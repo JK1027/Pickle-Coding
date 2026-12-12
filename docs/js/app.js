@@ -53,7 +53,7 @@
           <span class="no">${String(i + 1).padStart(2, "0")}</span>
         </div>
         <div class="body">
-          <div class="ep">${esc(c.role.split("·")[0])}</div>
+          <div class="ep">${esc(c.role.split(" · ")[0])}</div>
           <h3>${esc(c.name)}</h3>
           <div class="en">${esc(c.en)}</div>
           <div class="et">${esc(c.epithet)} · ${esc(c.unit)}</div>

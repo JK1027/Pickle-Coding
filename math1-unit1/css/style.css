@@ -91,6 +91,7 @@ a { color: var(--teal); }
   padding: clamp(20px, 4vw, 64px) clamp(20px, 6vw, 96px);
   max-width: 760px;
   overflow-y: auto;
+  scrollbar-width: none;
 }
 .kicker {
   display: flex; align-items: center; gap: 10px;
@@ -121,11 +122,13 @@ a { color: var(--teal); }
   margin: 0 0 6px;
   text-shadow: 0 2px 12px rgba(0,0,0,.8);
 }
-.title-sub { color: var(--dim); font-size: 13px; margin: 0 0 30px; }
+.title-sub { color: var(--dim); font-size: 13px; margin: 0 0 22px; }
+.title-inner::-webkit-scrollbar { display: none; }
 .title-sub b { color: var(--amber); font-weight: 500; }
 
 .title-card {
   width: min(440px, 100%);
+  margin-bottom: 4px;
   background: linear-gradient(180deg, rgba(11,19,25,.90), rgba(6,11,15,.94));
   border: 1px solid var(--line);
   border-radius: var(--radius);

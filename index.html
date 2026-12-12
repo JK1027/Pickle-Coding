@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pickle-Coding · 프로젝트</title>
+<meta name="description" content="피클(Pickle)과 함께 만든 프로젝트 모음. 중1 수학 방탈출 '새벽의 수학관'을 포함합니다.">
+<meta name="theme-color" content="#05090c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#05090c; --panel:#0b1319; --line:rgba(255,255,255,.10);
+    --ink:#e8eef2; --dim:#93a4af; --dim2:#66757f;
+    --amber:#f2b969; --teal:#6fe0cf;
+    --serif:"Gowun Batang","Nanum Myeongjo",serif;
+    --sans:"Noto Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+    line-height:1.65;-webkit-font-smoothing:antialiased;
+    background-image:
+      radial-gradient(70% 50% at 15% 0%, rgba(111,224,207,.10), transparent 70%),
+      radial-gradient(60% 45% at 85% 10%, rgba(242,185,105,.07), transparent 70%);
+    background-attachment:fixed;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:clamp(28px,6vw,72px) clamp(18px,4vw,32px) 60px}
+  header.top{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:clamp(36px,7vw,72px)}
+  .brand{font-family:var(--serif);font-size:15px;letter-spacing:.34em;text-transform:uppercase;color:var(--amber)}
+  .brand small{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--dim2);margin-top:6px}
+  .top a{color:var(--dim);text-decoration:none;font-size:12px;letter-spacing:.1em;border-bottom:1px solid transparent}
+  .top a:hover{color:var(--teal);border-color:rgba(111,224,207,.4)}
+
+  .hero h1{
+    font-family:var(--serif);font-size:clamp(30px,5vw,46px);line-height:1.2;margin:0 0 12px;letter-spacing:-.01em;
+  }
+  .hero p{color:var(--dim);max-width:44em;margin:0 0 8px;font-size:14.5px}
+  .hero .en{font-size:10.5px;letter-spacing:.42em;text-transform:uppercase;color:var(--dim2);margin-bottom:34px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px;margin-top:36px}
+  .card{
+    display:flex;flex-direction:column;background:linear-gradient(180deg,#0d161c,#080f14);
+    border:1px solid var(--line);border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;
+    transition:transform .3s cubic-bezier(.2,.8,.2,1),border-color .3s,box-shadow .3s;
+  }
+  .card:hover{transform:translateY(-4px);border-color:rgba(111,224,207,.38);box-shadow:0 24px 60px rgba(0,0,0,.6)}
+  .thumb{position:relative;aspect-ratio:16/9;overflow:hidden;background:#060b0e}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s ease,filter .4s;filter:brightness(.85) saturate(.95)}
+  .card:hover .thumb img{transform:scale(1.05);filter:brightness(.95)}
+  .thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(6,11,14,.85))}
+  .thumb .tagline{
+    position:absolute;left:14px;bottom:12px;z-index:2;font-size:11px;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--amber);
+  }
+  .body{padding:18px 18px 20px;display:flex;flex-direction:column;flex:1}
+  .body h2{font-family:var(--serif);font-size:22px;margin:0 0 6px;letter-spacing:-.01em}
+  .body .desc{font-size:13px;color:var(--dim);margin:0 0 16px;flex:1}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
+  .tag{font-size:11px;color:#b9cfd8;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:999px;padding:4px 10px}
+  .enter{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    border-top:1px solid var(--line);padding-top:14px;font-size:13px;color:var(--teal);letter-spacing:.04em;
+  }
+  .enter span:last-child{transition:transform .25s}
+  .card:hover .enter span:last-child{transform:translateX(4px)}
+
+  .card.soon{
+    border-style:dashed;border-color:rgba(255,255,255,.12);align-items:center;justify-content:center;
+    text-align:center;padding:34px 22px;background:rgba(255,255,255,.012);
+  }
+  .card.soon:hover{transform:none;box-shadow:none;border-color:rgba(255,255,255,.2)}
+  .card.soon .plus{font-size:26px;color:var(--dim2);margin-bottom:10px}
+  .card.soon h2{font-size:17px;color:var(--dim)}
+  .card.soon p{font-size:12.5px;color:var(--dim2);margin:0}
+
+  footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11px;letter-spacing:.12em;color:var(--dim2);text-transform:uppercase}
+  footer a{color:var(--dim);text-decoration:none}
+  footer a:hover{color:var(--teal)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">Pickle-Coding<small>made with Pickle · vibe coding</small></div>
+    <a href="https://github.com/JK1027/Pickle-Coding" target="_blank" rel="noopener">GitHub 저장소 ↗</a>
+  </header>
+
+  <section class="hero">
+    <h1>말로 만드는 작은 프로그램들</h1>
+    <p>하고 싶은 것을 말로 던지면, 피클이 코드를 만들고 이곳에 올립니다. 각 프로젝트는 GitHub Pages에서 바로 실행됩니다.</p>
+    <div class="en">Projects · 2026</div>
+  </section>
+
+  <main class="grid">
+
+    <a class="card" href="./math1-unit1/">
+      <div class="thumb">
+        <img src="./math1-unit1/assets/img/title.jpg" alt="새벽의 학교 복도 — 새벽의 수학관 대표 이미지" loading="lazy">
+        <div class="tagline">Math · Grade 1 · Escape</div>
+      </div>
+      <div class="body">
+        <h2>새벽의 수학관</h2>
+        <p class="desc">기말고사 전날 밤, 학교에 갇혔다. 4개의 방에 걸린 수학 자물쇠를 풀고 새벽 4시의 정문을 열어라. 소인수분해·최대공약수·최소공배수를 방탈출로 익힌다.</p>
+        <div class="tags">
+          <span class="tag">중1 수학 1단원</span>
+          <span class="tag">4개 방</span>
+          <span class="tag">난이도 하·중·상</span>
+          <span class="tag">해설 포함</span>
+        </div>
+        <div class="enter"><span>입장하기</span><span>→</span></div>
+      </div>
+    </a>
+
+    <div class="card soon">
+      <div class="plus">＋</div>
+      <h2>다음 프로젝트</h2>
+      <p>새로운 앱과 게임이 이 자리에 추가됩니다.</p>
+    </div>
+
+  </main>
+
+  <footer>
+    <span>JK1027 · Pickle-Coding</span>
+    <span>made with <a href="https://github.com/JK1027/Pickle-Coding">GitHub</a></span>
+  </footer>
+
+</div>
+</body>
+</html>

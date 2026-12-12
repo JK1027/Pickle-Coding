@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일곱 번째 문 · 세계관 설정집</title>
+<meta name="description" content="새벽중학교 별관의 일곱 개 문, 다섯 문지기, 그리고 일곱 개의 열쇠 조각. 중1 수학 방탈출 시리즈 「일곱 번째 문」 세계관·캐릭터·사운드 설정집.">
+<meta name="theme-color" content="#070a0e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./css/style.css">
+</head>
+<body>
+
+<nav class="nav">
+  <div class="brand">일곱 번째 문<small>THE SEVENTH DOOR · WORLD BIBLE</small></div>
+  <div class="links">
+    <a href="#world">세계관</a>
+    <a href="#doors">일곱 문</a>
+    <a href="#cast">문지기</a>
+    <a href="#episodes">일곱 새벽</a>
+    <a href="#relations">관계도</a>
+    <a href="#sound">사운드</a>
+  </div>
+  <button class="sound-btn" id="soundBtn">BGM ♪</button>
+</nav>
+
+<header class="hero">
+  <div class="bg"><img src="./assets/world/keyvisual.jpg" alt="일곱 개의 문이 늘어선 새벽중 별관 복도와 다섯 문지기"></div>
+  <div class="shade"></div>
+  <div class="inner">
+    <div class="kicker">새벽중학교 별관 · 04:00</div>
+    <h1>일곱 번째 <em>문</em></h1>
+    <p class="sub">문 너머에는 수학 법칙으로 움직이는 일곱 개의 세계가 있다. 3년 전 열린 채 멈춘 마지막 문을 닫으려면, 다섯 문지기와 한 학생이 일곱 개의 열쇠 조각을 모아야 한다.</p>
+    <div class="meta">
+      <span>중1 수학 · 7개 단원</span>
+      <span>다섯 문지기</span>
+      <span>일곱 개의 열쇠 조각</span>
+      <span>일곱 번째 새벽 4시</span>
+    </div>
+    <span class="scroll"><i></i>문을 열다</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- 세계관 -->
+  <section class="section" id="world">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">01 · World</div>
+        <h2>세 문장으로 이 세계를 설명하면</h2>
+      </div>
+      <p>복잡한 설정은 필요 없다. 문 하나, 법칙 하나, 열쇠 조각 하나. 그 셋이 일곱 번 반복된다.</p>
+    </div>
+
+    <div class="premise">
+      <div class="reveal">
+        <p class="lead">세계는 <b>이야기</b>로 움직인다. 이야기가 오래 쌓인 곳에는 문이 생기고, 문 너머에는 그 이야기의 <b>법칙</b>이 절대적으로 통하는 세계가 있다.</p>
+        <div class="three" id="premiseThree"></div>
+        <p style="margin-top:26px;color:var(--dim2);font-size:11.5px;letter-spacing:.16em" id="motto"></p>
+      </div>
+      <div class="card-art reveal">
+        <img src="./assets/world/keyvisual.jpg" alt="일곱 개의 문 앞에 선 다섯 문지기">
+        <div class="cap">
+          <span>Key Visual</span>
+          <p>“문은, 그 세계의 법칙을 이해한 사람에게만 열린다.”</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="rules" id="rules"></div>
+  </section>
+
+  <!-- 일곱 문 -->
+  <section class="section tight" id="doors">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">02 · Seven Doors</div>
+        <h2>일곱 개의 문, 일곱 개의 단원</h2>
+      </div>
+      <p>각 문은 하나의 수학 단원과 대응한다. 문을 열면 놋쇠 원판 하나와, 다음 문의 단서가 나온다.</p>
+    </div>
+    <div class="doors reveal" id="doorsGrid"></div>
+  </section>
+
+  <!-- 문지기 -->
+  <section class="section tight" id="cast">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">03 · Keepers</div>
+        <h2>다섯 문지기</h2>
+      </div>
+      <p>카드를 누르면 외형·욕망·결핍·말투·목소리·실제 대화 장면까지 열린다.</p>
+    </div>
+    <div class="chars reveal" id="chars"></div>
+
+    <div class="sec-head reveal" style="margin-top:70px">
+      <div>
+        <div class="eyebrow">03.1 · Key Cast</div>
+        <h2>문 앞의 사람들</h2>
+      </div>
+      <p>목소리, 적, 문을 붙잡은 소녀, 그리고 기록 없는 아이.</p>
+    </div>
+    <div class="ksup" id="ksup"></div>
+
+    <div class="sec-head reveal" style="margin-top:70px">
+      <div>
+        <div class="eyebrow">03.2 · Supporting</div>
+        <h2>조연 — 열여섯 명</h2>
+      </div>
+      <p>각 세계의 사람들. 모두 자기 욕망과 결함을 갖고, 주인공에게 반대 질문을 던진다.</p>
+    </div>
+    <div class="groups" id="groups"></div>
+  </section>
+
+  <!-- 에피소드 -->
+  <section class="section" id="episodes">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">04 · Seven Dawns</div>
+        <h2>일곱 번의 새벽</h2>
+      </div>
+      <p>각 화의 끝에서 얻은 물건이 다음 화의 첫 장면에 나타난다. 우연은 없다.</p>
+    </div>
+    <div class="timeline" id="timeline"></div>
+  </section>
+
+  <!-- 관계도 -->
+  <section class="section tight" id="relations">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">05 · Resonance</div>
+        <h2>관계도 — 표 공명</h2>
+      </div>
+      <p>문지기의 표가 가까워지면 빛난다. 표가 공명하면 두 세계 사이에 1분짜리 문이 열린다.</p>
+    </div>
+    <div class="rel-wrap">
+      <div class="rel-svg reveal" id="relSvg"></div>
+      <div class="rel-note reveal">
+        <h3>여섯 개의 점, 열한 개의 선</h3>
+        <p>중심에는 늘 하린이 있다. 그녀의 목소리가 다섯 세계를 잇는 첫 번째 실이기 때문이다.</p>
+        <div class="rel-list" id="relList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 로드맵 -->
+  <section class="section tight" id="roadmap">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">06 · Roadmap</div>
+        <h2>중1 → 중2 → 중3</h2>
+      </div>
+      <p>문을 닫은 뒤, 책의 페이지가 비어 간다. 다섯 문지기의 이야기는 학년을 넘어 계속된다.</p>
+    </div>
+    <div class="road reveal" id="road"></div>
+  </section>
+
+  <!-- 사운드 -->
+  <section class="section" id="sound">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">07 · Sound</div>
+        <h2>문마다 다른 공기</h2>
+      </div>
+      <p>여섯 곡. 재생하면 하단 플레이어에서 이어 듣고, 진행 바를 눌러 이동할 수 있다.</p>
+    </div>
+    <div class="tracks reveal" id="tracks"></div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <span>© <span id="yr">2026</span> JK1027 · Pickle-Coding · 일곱 번째 문 v3.0</span>
+  <span>
+    <a href="./world-bible.md" target="_blank" rel="noopener">세계관 정본 ↗</a> ·
+    <a href="./episodes/README.md" target="_blank" rel="noopener">에피소드 청사진 ↗</a> ·
+    <a href="./sound-direction.md" target="_blank" rel="noopener">사운드 디렉션 ↗</a> ·
+    <a href="../">프로젝트 허브</a>
+  </span>
+</footer>
+
+<!-- player -->
+<div class="player" id="player" style="--c:var(--amber)">
+  <div class="pt">
+    <b id="pTitle">일곱 번째 문</b>
+    <small id="pSub">EP07 · 84 BPM</small>
+    <div class="pbar" id="pBar"><i></i></div>
+  </div>
+  <div class="pctrl">
+    <button id="pPrev" aria-label="이전 곡">◀</button>
+    <button class="main" id="pPlay" aria-label="재생/일시정지">▶</button>
+    <button id="pNext" aria-label="다음 곡">▶</button>
+  </div>
+</div>
+
+<!-- modal -->
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <div class="bd" id="modalBd"></div>
+  <div class="panel" id="modalPanel"></div>
+</div>
+
+<script src="./js/data.js"></script>
+<script src="./js/app.js"></script>
+</body>
+</html>

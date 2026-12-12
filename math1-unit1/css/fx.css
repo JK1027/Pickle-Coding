@@ -1,0 +1,243 @@
+/* ==========================================================================
+   fx.css — 인트로 영상 · 방 전환 연출 · 환경 효과
+   ========================================================================== */
+
+/* ── 인트로 영상 ── */
+.intro-layer {
+  position: fixed; inset: 0; z-index: 60;
+  background: #000;
+  opacity: 1; visibility: visible;
+  transition: opacity 1s ease, visibility 1s;
+  overflow: hidden;
+}
+.intro-layer.off { opacity: 0; visibility: hidden; pointer-events: none; }
+.intro-video {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  filter: brightness(.86) saturate(.95);
+  transform: scale(1.01);
+}
+.intro-shade {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(120% 85% at 50% 45%, transparent 28%, rgba(0,0,0,.55) 78%, rgba(0,0,0,.92) 100%),
+    linear-gradient(0deg, rgba(3,7,10,.92) 0%, rgba(3,7,10,.25) 34%, transparent 60%);
+}
+.intro-flicker {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(180,240,230,.05), transparent 40%);
+  animation: introFlick 6.5s steps(1, end) infinite;
+  opacity: .0;
+}
+@keyframes introFlick {
+  0%, 12%, 16%, 23%, 100% { opacity: 0; }
+  13% { opacity: .55; }
+  14% { opacity: .05; }
+  17% { opacity: .3; }
+}
+
+.intro-copy {
+  position: absolute; left: clamp(22px, 6vw, 92px); bottom: clamp(110px, 20vh, 180px);
+  z-index: 3; pointer-events: none;
+}
+.intro-kicker {
+  font-size: 11px; letter-spacing: .46em; color: var(--amber);
+  text-transform: uppercase; margin-bottom: 12px;
+  opacity: 0; animation: introUp 1.2s .35s ease forwards;
+}
+.intro-line {
+  font-family: var(--serif);
+  font-size: clamp(24px, 4vw, 46px);
+  line-height: 1.25; letter-spacing: -.01em;
+  text-shadow: 0 4px 30px rgba(0,0,0,.85), 0 0 60px rgba(255,205,140,.15);
+  opacity: 0; animation: introUp 1.4s .8s ease forwards;
+}
+@keyframes introUp {
+  from { opacity: 0; transform: translateY(16px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+.intro-controls {
+  position: absolute; right: clamp(16px, 4vw, 34px); bottom: clamp(28px, 5vh, 42px);
+  z-index: 5; display: flex; gap: 8px; align-items: center;
+}
+.intro-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  border: 1px solid rgba(255,255,255,.28);
+  background: rgba(6,11,15,.62);
+  color: #e4eef2; border-radius: 999px;
+  padding: 10px 16px; font-size: 12.5px; letter-spacing: .04em;
+  cursor: pointer; backdrop-filter: blur(8px);
+  transition: all .22s;
+}
+.intro-btn:hover { border-color: rgba(242,185,105,.7); color: #ffe6bf; background: rgba(30,22,12,.7); }
+.intro-btn .ico { font-size: 13px; }
+.intro-btn.skip { border-color: rgba(255,255,255,.4); }
+.intro-btn.skip .ff { font-size: 10px; letter-spacing: -.06em; opacity: .9; }
+.intro-progress {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+  background: rgba(255,255,255,.12); z-index: 5;
+}
+.intro-progress span {
+  display: block; height: 100%; width: 0%;
+  background: linear-gradient(90deg, var(--amber), #ffe9c7);
+  box-shadow: 0 0 12px rgba(242,185,105,.7);
+}
+.intro-replay { font-size: 12.5px; color: #b9c8d0; }
+.intro-replay span { color: var(--amber); }
+
+/* ── 방 전환 연출 ── */
+.tr-overlay {
+  position: fixed; inset: 0; z-index: 55;
+  pointer-events: none; visibility: hidden; opacity: 0;
+  background: #000; overflow: hidden;
+}
+.tr-overlay.on { visibility: visible; opacity: 1; pointer-events: auto; }
+.tr-overlay.running { animation: trOut 2.52s ease forwards; }
+@keyframes trOut {
+  0%, 34% { opacity: 1; }
+  62% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.tr-overlay.running .tr-corridor { animation: corridorRush 2.5s cubic-bezier(.33,0,.2,1) forwards; }
+.tr-overlay.running .tr-caption { animation: trCap 2.4s ease forwards; }
+.tr-overlay.running .tr-flash { animation: trFlash 2.4s ease-out forwards; }
+.tr-overlay.running .tr-slit { animation: doorOpen 1.5s 1s cubic-bezier(.2,.8,.2,1) forwards; }
+.tr-overlay.running .tr-steps { animation: trSteps 2.4s ease forwards; }
+
+.tr-corridor {
+  position: absolute; inset: -12%;
+  background: url("../assets/img/title.jpg") center 46% / cover no-repeat;
+  filter: brightness(.34) blur(7px) saturate(.85);
+  transform: scale(1.7);
+  opacity: 0;
+}
+@keyframes corridorRush {
+  0%   { opacity: 0;    transform: scale(1.72) translateY(1.5%); filter: brightness(.28) blur(11px) saturate(.7); }
+  22%  { opacity: .85;  }
+  62%  { opacity: .62;  transform: scale(1.22) translateY(-.4%); filter: brightness(.42) blur(3px) saturate(.95); }
+  100% { opacity: 0;    transform: scale(1.03); filter: brightness(.5) blur(2px); }
+}
+.tr-vignette {
+  position: absolute; inset: 0;
+  background: radial-gradient(90% 70% at 50% 50%, transparent 18%, rgba(0,0,0,.72) 72%, #000 100%);
+}
+.tr-grain {
+  position: absolute; inset: 0; opacity: .55; mix-blend-mode: overlay;
+  background-image: repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px);
+}
+.tr-flash {
+  position: absolute; inset: 0; opacity: 0;
+  background: radial-gradient(circle at 50% 52%, rgba(255,244,224,.92) 0%, rgba(255,208,150,.35) 26%, transparent 58%);
+}
+@keyframes trFlash {
+  0%, 18% { opacity: 0; }
+  30% { opacity: .5; }
+  34% { opacity: .05; }
+  46% { opacity: .34; }
+  50% { opacity: .04; }
+  100% { opacity: 0; }
+}
+.tr-slit {
+  position: absolute; left: 50%; top: 0; bottom: 0; width: 3px;
+  transform: translateX(-50%) scaleX(1);
+  transform-origin: center;
+  opacity: 0;
+  background: linear-gradient(180deg, transparent 0%, #ffd9a0 16%, #fff6e4 50%, #ffd9a0 84%, transparent 100%);
+  box-shadow: 0 0 70px 26px rgba(255,190,120,.42), 0 0 200px 80px rgba(255,170,90,.18);
+}
+@keyframes doorOpen {
+  0%   { opacity: 0; transform: translateX(-50%) scaleX(1) scaleY(.55); }
+  18%  { opacity: 1; transform: translateX(-50%) scaleX(2) scaleY(.9); }
+  100% { opacity: 0; transform: translateX(-50%) scaleX(760) scaleY(1.1); }
+}
+.tr-caption {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  z-index: 3; text-align: center; opacity: 0; width: min(90vw, 720px);
+}
+.tr-kicker {
+  font-size: 10.5px; letter-spacing: .5em; color: var(--amber);
+  text-transform: uppercase; margin-bottom: 12px;
+}
+.tr-title {
+  font-family: var(--serif); font-size: clamp(26px, 4.4vw, 44px);
+  letter-spacing: .02em; color: #f3f9fb;
+  text-shadow: 0 0 60px rgba(255,210,150,.35), 0 4px 24px rgba(0,0,0,.9);
+}
+.tr-sub { margin-top: 10px; font-size: 12.5px; color: #b9cbd2; letter-spacing: .18em; }
+@keyframes trCap {
+  0%, 6% { opacity: 0; transform: translate(-50%, -46%); filter: blur(8px); }
+  22% { opacity: 1; transform: translate(-50%, -50%); filter: none; }
+  62% { opacity: 1; transform: translate(-50%, -50%); }
+  78%, 100% { opacity: 0; transform: translate(-50%, -54%); filter: blur(4px); }
+}
+.tr-steps {
+  position: absolute; left: 50%; bottom: 13%; transform: translateX(-50%);
+  z-index: 3; font-size: 10.5px; letter-spacing: .34em; text-transform: uppercase;
+  color: rgba(214,228,234,.45); opacity: 0; white-space: nowrap;
+}
+@keyframes trSteps { 0%, 20% { opacity: 0; } 40% { opacity: 1; } 78%, 100% { opacity: 0; } }
+
+/* ── 방 안의 환경 효과 ── */
+.ambient { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+.flicker {
+  position: absolute; inset: 0; z-index: 6; pointer-events: none;
+  background: radial-gradient(120% 100% at 50% 42%, transparent 34%, rgba(0,0,0,.30) 100%);
+  animation: roomFlicker 17s steps(1, end) infinite;
+  opacity: .0;
+}
+@keyframes roomFlicker {
+  0%, 41%, 45%, 62%, 66%, 100% { opacity: 0; }
+  42% { opacity: .55; }
+  43% { opacity: .08; }
+  63% { opacity: .4; }
+  64% { opacity: .06; }
+}
+
+/* ── 자물쇠 해제 연출 ── */
+.burst { position: fixed; inset: 0; z-index: 45; pointer-events: none; }
+.burst span {
+  position: absolute; left: 50%; top: 50%;
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #ffe2ae;
+  box-shadow: 0 0 14px 3px rgba(255,196,120,.85);
+  animation: burstFly .95s ease-out forwards;
+}
+.burst::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%;
+  border: 1px solid rgba(255,214,160,.85);
+  box-shadow: 0 0 40px rgba(255,198,120,.5);
+  animation: ringOut .95s ease-out forwards;
+}
+@keyframes burstFly {
+  from { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  to { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.2); opacity: 0; }
+}
+@keyframes ringOut {
+  from { transform: scale(.4); opacity: .95; }
+  to { transform: scale(6.5); opacity: 0; }
+}
+
+/* ── 보정 ── */
+.portrait { background-position: 56% 26%; }
+.nav-tip { visibility: hidden; }
+.nav-tip.on { visibility: visible; }
+.hotspots.reveal .tag { opacity: 1; transform: translateX(-50%) translateY(2px); }
+.hotspots.reveal .hotspot { border-color: rgba(255,255,255,.55); }
+.nav-arrow[hidden] { display: none; }
+
+@media (max-width: 820px) {
+  .intro-controls { right: 14px; bottom: 20px; gap: 6px; }
+  .intro-btn { padding: 9px 13px; font-size: 11.5px; }
+  .intro-copy { bottom: 26vh; }
+  .tr-sub { font-size: 11px; letter-spacing: .1em; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tr-overlay.running .tr-corridor,
+  .tr-overlay.running .tr-flash,
+  .tr-overlay.running .tr-slit,
+  .tr-overlay.running .tr-caption { animation: none !important; }
+  .flicker, .intro-flicker { display: none; }
+}

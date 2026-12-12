@@ -121,6 +121,153 @@
     box.appendChild(frag);
   }
 
+  function buildAmbient() {
+    const box = $("ambient");
+    if (!box) return;
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < 14; i++) {
+      const d = document.createElement("span");
+      d.className = "mote";
+      d.style.left = Math.random() * 100 + "%";
+      d.style.top = Math.random() * 100 + "%";
+      d.style.animationDuration = 14 + Math.random() * 16 + "s";
+      d.style.animationDelay = -Math.random() * 24 + "s";
+      d.style.opacity = 0.18 + Math.random() * 0.4;
+      if (Math.random() > 0.75) { d.style.width = "3px"; d.style.height = "3px"; }
+      frag.appendChild(d);
+    }
+    box.appendChild(frag);
+  }
+
+  /* ───────────────────────── 인트로 영상 ───────────────────────── */
+  const intro = { active: false, timer: null };
+
+  function initIntro() {
+    const el = $("introLayer");
+    const v = $("introVideo");
+    if (!el || !v) return;
+    intro.active = true;
+    v.muted = true;
+
+    v.addEventListener("timeupdate", () => {
+      if (!v.duration) return;
+      $("introProgress").style.width =
+        Math.min(100, (v.currentTime / v.duration) * 100) + "%";
+    });
+    v.addEventListener("ended", endIntro);
+    v.addEventListener("error", () => { intro.timer = setTimeout(endIntro, 1200); });
+    v.addEventListener("click", () => { if (v.paused) v.play().catch(() => {}); });
+    $("introSkip").addEventListener("click", endIntro);
+    $("introSound").addEventListener("click", toggleIntroSound);
+    $("introReplay").addEventListener("click", showIntro);
+
+    const p = v.play();
+    if (p && p.catch) p.catch(() => { intro.timer = setTimeout(endIntro, 2200); });
+    intro.timer = setTimeout(() => { if (intro.active && v.paused) endIntro(); }, 8000);
+  }
+
+  function toggleIntroSound() {
+    const v = $("introVideo");
+    if (!v) return;
+    v.muted = !v.muted;
+    if (!v.muted && v.paused) v.play().catch(() => {});
+    $("introSound").innerHTML = v.muted
+      ? '<span class="ico">🔇</span><span>소리 켜기</span>'
+      : '<span class="ico">🔊</span><span>소리 끄기</span>';
+    Sound.sfx.click();
+  }
+
+  function endIntro() {
+    if (!intro.active) return;
+    intro.active = false;
+    clearTimeout(intro.timer);
+    $("introLayer").classList.add("off");
+    const v = $("introVideo");
+    setTimeout(() => { try { v.pause(); } catch (e) {} }, 1000);
+    if (state.bgm) Sound.playBgm();
+  }
+
+  function showIntro() {
+    const el = $("introLayer");
+    const v = $("introVideo");
+    if (!el || !v) return;
+    intro.active = true;
+    el.classList.remove("off");
+    v.currentTime = 0;
+    v.muted = true;
+    $("introSound").innerHTML = '<span class="ico">🔇</span><span>소리 켜기</span>';
+    $("introProgress").style.width = "0%";
+    Sound.stopBgm();
+    v.play().catch(() => {});
+    intro.timer = setTimeout(() => { if (intro.active && v.paused) endIntro(); }, 9500);
+  }
+
+  /* ───────────────────────── 방 전환 연출 ───────────────────────── */
+  const tr = { timers: [] };
+
+  function playTransition(room, label, onSwap, onDone) {
+    const o = $("trOverlay");
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!o || reduce) {
+      if (onSwap) onSwap();
+      if (onDone) onDone();
+      return;
+    }
+    tr.timers.forEach(clearTimeout);
+    tr.timers = [];
+
+    o.classList.remove("running", "on");
+    o.classList.add("on");
+    $("trKicker").textContent = `ROOM ${room.no} / ${pad(GAME.rooms.length)}`;
+    $("trTitle").textContent = room.name;
+    $("trSub").textContent = room.topic;
+    $("trSteps").textContent = label || "";
+
+    Sound.sfx.footsteps(4, 0.44, 0.06);
+    tr.timers.push(setTimeout(() => Sound.sfx.riser(), 140));
+    tr.timers.push(setTimeout(() => Sound.sfx.doorCreak(), 1000));
+    tr.timers.push(setTimeout(() => { if (onSwap) onSwap(); }, 700));
+
+    void o.offsetWidth;
+    o.classList.add("running");
+
+    tr.timers.push(setTimeout(() => {
+      o.classList.remove("running", "on");
+      if (onDone) onDone();
+    }, 2520));
+  }
+
+  function enterRoomFx(index, label) {
+    const room = GAME.rooms[index];
+    if (!room) return;
+    playTransition(room, label,
+      () => enterRoom(index, false),
+      () => {
+        if (!state.visited[room.id]) {
+          state.visited[room.id] = true;
+          save();
+          say(room.enter);
+        }
+      });
+  }
+
+  /* 자물쇠 해제 순간의 빛 입자 */
+  function flashBurst() {
+    const box = document.createElement("div");
+    box.className = "burst";
+    for (let i = 0; i < 18; i++) {
+      const s = document.createElement("span");
+      const a = (Math.PI * 2 * i) / 18 + Math.random() * 0.28;
+      const d = 80 + Math.random() * 170;
+      s.style.setProperty("--dx", Math.cos(a) * d + "px");
+      s.style.setProperty("--dy", Math.sin(a) * d + "px");
+      s.style.animationDelay = Math.random() * 0.06 + "s";
+      box.appendChild(s);
+    }
+    document.body.appendChild(box);
+    setTimeout(() => box.remove(), 1200);
+  }
+
   function syncTitleControls() {
     document.querySelectorAll("#diffSeg button").forEach((b) =>
       b.classList.toggle("on", b.dataset.diff === state.diff));
@@ -198,7 +345,7 @@
     applySound();
     save();
     showScreen("screen-game");
-    enterRoom(0, true);
+    enterRoomFx(0, "첫 번째 방 · 1학년 1반 교실");
   }
 
   function continueGame() {
@@ -216,7 +363,8 @@
     applyBright();
     applySound();
     showScreen("screen-game");
-    enterRoom(Math.min(state.room, GAME.rooms.length - 1), true);
+    const idx = Math.min(state.room, GAME.rooms.length - 1);
+    enterRoomFx(idx, "이어서 · " + GAME.rooms[idx].name);
     toast("이어서 진행합니다", "");
   }
 
@@ -276,6 +424,11 @@
       btn.addEventListener("click", () => onHotspot(room, h));
       box.appendChild(btn);
     });
+
+    /* 조사 지점 이름을 잠시 보여 준다 */
+    box.classList.add("reveal");
+    clearTimeout(box._revealTimer);
+    box._revealTimer = setTimeout(() => box.classList.remove("reveal"), 3400);
   }
 
   function onHotspot(room, h) {
@@ -327,6 +480,7 @@
 
     const nextRoom = GAME.rooms[idx + 1];
     const canGo = !!(nextRoom && roomSolved(room));
+    next.hidden = !nextRoom;
     next.disabled = !canGo;
     next.classList.toggle("ready", canGo);
     next.setAttribute("aria-label", canGo ? "다음 방으로" : "다음 방은 아직 잠겨 있습니다");
@@ -349,8 +503,7 @@
       toast("아직 이 방의 자물쇠가 열리지 않았다.", "warn");
       return;
     }
-    Sound.sfx.open();
-    enterRoom(target, true);
+    enterRoomFx(target, delta > 0 ? "복도 끝 · 다음 방" : "이전 방으로");
   }
 
   /* ───────────────────────── 대화 ───────────────────────── */
@@ -535,6 +688,8 @@
     state.solvedAt[room.id] = Date.now();
     save();
     Sound.sfx.unlock();
+    Sound.sfx.lockClick();
+    flashBurst();
     lockMsg("철컥 — 자물쇠가 열렸다.", true);
     $("lockSubmit").disabled = true;
 
@@ -834,6 +989,7 @@
 
     /* 키보드 */
     document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && intro.active) { endIntro(); return; }
       if (e.key === "Escape") {
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
@@ -873,7 +1029,9 @@
   /* ───────────────────────── 초기화 ───────────────────────── */
   function init() {
     buildMotes();
+    buildAmbient();
     bind();
+    initIntro();
 
     const saved = loadSave();
     if (saved) {
@@ -889,10 +1047,10 @@
     Sound.setSfx(state.sfx);
     Sound.setVolume(state.vol);
     if (state.bgm) {
-      // 첫 사용자 제스처에서 재생
+      // 인트로가 끝난 뒤 첫 사용자 제스처에서 배경 음악 시작
       const kick = () => {
         Sound.initBgm();
-        if ($("screen-title").classList.contains("active")) Sound.playBgm();
+        if (!intro.active && $("screen-title").classList.contains("active")) Sound.playBgm();
         document.removeEventListener("pointerdown", kick);
         document.removeEventListener("keydown", kick);
       };

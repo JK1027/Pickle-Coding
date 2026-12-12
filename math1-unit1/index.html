@@ -13,9 +13,27 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./css/style.css">
+<link rel="stylesheet" href="./css/fx.css">
 </head>
 <body>
 <div id="app">
+
+  <!-- ══════════════════════════ 인트로 영상 ══════════════════════════ -->
+  <div class="intro-layer" id="introLayer" aria-label="인트로 영상">
+    <video id="introVideo" class="intro-video" src="./assets/video/intro.mp4"
+           poster="./assets/video/poster.jpg" playsinline preload="auto" muted></video>
+    <div class="intro-shade"></div>
+    <div class="intro-flicker"></div>
+    <div class="intro-copy">
+      <div class="intro-kicker">Midnight · 01:00</div>
+      <div class="intro-line">새벽 1시, 학교는 잠겼다.</div>
+    </div>
+    <div class="intro-controls">
+      <button type="button" class="intro-btn" id="introSound"><span class="ico">🔇</span><span>소리 켜기</span></button>
+      <button type="button" class="intro-btn skip" id="introSkip">건너뛰기 <span class="ff">▶▶</span></button>
+    </div>
+    <div class="intro-progress"><span id="introProgress"></span></div>
+  </div>
 
   <!-- ══════════════════════════ 타이틀 ══════════════════════════ -->
   <section id="screen-title" class="screen active">
@@ -63,6 +81,7 @@
         <div class="title-actions">
           <button type="button" class="btn-primary" id="startBtn">입장하기</button>
           <button type="button" class="btn-ghost wide" id="continueBtn" hidden>이어하기</button>
+          <button type="button" class="btn-ghost wide intro-replay" id="introReplay"><span>▷</span> 인트로 영상</button>
         </div>
         <div class="continue-note" id="continueNote" hidden></div>
       </div>
@@ -79,7 +98,9 @@
     <div class="stage" id="stage">
       <div class="bg-layer" id="bgA"></div>
       <div class="bg-layer" id="bgB"></div>
+      <div class="ambient" id="ambient"></div>
       <div class="vignette"></div>
+      <div class="flicker" id="flicker"></div>
       <div class="grain"></div>
 
       <div class="hotspots" id="hotspots"></div>
@@ -295,6 +316,21 @@
         <button type="button" class="btn-ghost wide" id="resetBtn">처음부터 다시 시작</button>
       </div>
     </div>
+  </div>
+
+  <!-- ══════════════════════════ 방 전환 연출 ══════════════════════════ -->
+  <div class="tr-overlay" id="trOverlay" aria-hidden="true">
+    <div class="tr-corridor" id="trCorridor"></div>
+    <div class="tr-vignette"></div>
+    <div class="tr-grain"></div>
+    <div class="tr-flash" id="trFlash"></div>
+    <div class="tr-slit" id="trSlit"></div>
+    <div class="tr-caption">
+      <div class="tr-kicker" id="trKicker"></div>
+      <div class="tr-title" id="trTitle"></div>
+      <div class="tr-sub" id="trSub"></div>
+    </div>
+    <div class="tr-steps" id="trSteps"></div>
   </div>
 
   <div class="toasts" id="toasts"></div>

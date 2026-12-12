@@ -91,7 +91,8 @@
 .tr-overlay {
   position: fixed; inset: 0; z-index: 55;
   pointer-events: none; visibility: hidden; opacity: 0;
-  background: #000; overflow: hidden;
+  background: radial-gradient(90% 70% at 50% 50%, #060c10 0%, #000 70%);
+  overflow: hidden;
 }
 .tr-overlay.on { visibility: visible; opacity: 1; pointer-events: auto; }
 .tr-overlay.running { animation: trOut 2.52s ease forwards; }
@@ -109,15 +110,16 @@
 .tr-corridor {
   position: absolute; inset: -12%;
   background: url("../assets/img/title.jpg") center 46% / cover no-repeat;
-  filter: brightness(.34) blur(7px) saturate(.85);
+  filter: brightness(.52) blur(6px) saturate(.9);
   transform: scale(1.7);
   opacity: 0;
 }
 @keyframes corridorRush {
-  0%   { opacity: 0;    transform: scale(1.72) translateY(1.5%); filter: brightness(.28) blur(11px) saturate(.7); }
-  22%  { opacity: .85;  }
-  62%  { opacity: .62;  transform: scale(1.22) translateY(-.4%); filter: brightness(.42) blur(3px) saturate(.95); }
-  100% { opacity: 0;    transform: scale(1.03); filter: brightness(.5) blur(2px); }
+  0%   { opacity: .0;   transform: scale(1.74) translateY(1.8%); filter: brightness(.34) blur(12px) saturate(.7); }
+  14%  { opacity: .95;  }
+  52%  { opacity: .8;   transform: scale(1.4) translateY(.4%); filter: brightness(.58) blur(5px) saturate(.95); }
+  78%  { opacity: .45;  transform: scale(1.16) translateY(-.2%); filter: brightness(.66) blur(3px); }
+  100% { opacity: 0;    transform: scale(1.03); filter: brightness(.7) blur(2px); }
 }
 .tr-vignette {
   position: absolute; inset: 0;

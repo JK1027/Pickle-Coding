@@ -216,19 +216,16 @@
 
   function paint() {
     $$(".trk").forEach(row => {
-      const on = cur && row.dataset.track === cur.id;
+      const on = cur && !dismissed && row.dataset.track === cur.id;
       row.classList.toggle("playing", !!on);
       const btn = row.querySelector(".play");
       if (btn) btn.textContent = on && !audio.paused ? "❚❚" : "▶";
     });
     if (cur) {
-      if (dismissed) { player.classList.remove("on"); }
-      else {
-        player.classList.add("on");
-        pTitle.textContent = cur.title;
-        pSub.textContent = `${cur.ep} · ${cur.bpm}`;
-        pMain.textContent = audio.paused ? "▶" : "❚❚";
-      }
+      pTitle.textContent = cur.title;
+      pSub.textContent = `${cur.ep} · ${cur.bpm}`;
+      pMain.textContent = audio.paused ? "▶" : "❚❚";
+      player.classList.toggle("on", !dismissed);
     }
   }
 
@@ -236,7 +233,9 @@
     const t = trackById(id);
     if (!t) return;
     if (cur && cur.id === id) {
+      dismissed = false;
       if (audio.paused) audio.play(); else audio.pause();
+      paint();
       return;
     }
     cur = t;

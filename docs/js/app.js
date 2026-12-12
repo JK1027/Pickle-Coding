@@ -201,6 +201,7 @@
   const audio = new Audio();
   audio.preload = "metadata";
   let cur = null;
+  let dismissed = false;
   const player = $("#player");
   const pTitle = $("#pTitle");
   const pSub = $("#pSub");
@@ -209,6 +210,7 @@
   const pPrev = $("#pPrev");
   const pNext = $("#pNext");
   const pBarWrap = $("#pBar");
+  const pClose = $("#pClose");
 
   function trackById(id) { return B.tracks.find(t => t.id === id); }
 
@@ -220,10 +222,13 @@
       if (btn) btn.textContent = on && !audio.paused ? "❚❚" : "▶";
     });
     if (cur) {
-      player.classList.add("on");
-      pTitle.textContent = cur.title;
-      pSub.textContent = `${cur.ep} · ${cur.bpm}`;
-      pMain.textContent = audio.paused ? "▶" : "❚❚";
+      if (dismissed) { player.classList.remove("on"); }
+      else {
+        player.classList.add("on");
+        pTitle.textContent = cur.title;
+        pSub.textContent = `${cur.ep} · ${cur.bpm}`;
+        pMain.textContent = audio.paused ? "▶" : "❚❚";
+      }
     }
   }
 
@@ -235,6 +240,7 @@
       return;
     }
     cur = t;
+    dismissed = false;
     audio.src = t.file;
     audio.currentTime = 0;
     audio.play().catch(() => {});
@@ -266,6 +272,11 @@
   if (pMain) pMain.addEventListener("click", () => { if (!cur) play(B.tracks[0].id); else play(cur.id); });
   if (pPrev) pPrev.addEventListener("click", () => next(-1));
   if (pNext) pNext.addEventListener("click", () => next(1));
+  if (pClose) pClose.addEventListener("click", () => {
+    audio.pause();
+    dismissed = true;
+    player.classList.remove("on");
+  });
   if (pBarWrap) pBarWrap.addEventListener("click", ev => {
     if (!audio.duration) return;
     const r = pBarWrap.getBoundingClientRect();

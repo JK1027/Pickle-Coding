@@ -1023,7 +1023,7 @@
       resetStateKeepSettings();
       save();
       showScreen("screen-game");
-      enterRoom(0, true);
+      enterRoomFx(0, "다시 · 첫 번째 방");
     });
     $("endMenuBtn").addEventListener("click", () => {
       clearSave();

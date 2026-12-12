@@ -93,10 +93,18 @@
     if (el.id === "explainModal") maybeEnding();
   }
 
-  /* 마지막 방 해설을 닫으면 엔딩으로 */
+  /* 마지막 방 해설을 닫으면 전환 연출 뒤 엔딩으로 */
+  let endingPending = false;
   function maybeEnding() {
     const last = GAME.rooms[GAME.rooms.length - 1];
-    if (state.solved[last.id] && !endingShown) setTimeout(showEnding, 450);
+    if (!state.solved[last.id] || endingShown || endingPending) return;
+    endingPending = true;
+    playTransition(
+      { kicker: "FINALE · 04:00", name: "정문", topic: "새벽 4시 · 마지막 문" },
+      "마지막 문이 열린다",
+      null,
+      () => { endingPending = false; showEnding(); }
+    );
   }
   function anyModalOpen() {
     return !!document.querySelector(".modal.open");
@@ -218,7 +226,7 @@
 
     o.classList.remove("running", "on");
     o.classList.add("on");
-    $("trKicker").textContent = `ROOM ${room.no} / ${pad(GAME.rooms.length)}`;
+    $("trKicker").textContent = room.kicker || `ROOM ${room.no} / ${pad(GAME.rooms.length)}`;
     $("trTitle").textContent = room.name;
     $("trSub").textContent = room.topic;
     $("trSteps").textContent = label || "";

@@ -178,6 +178,7 @@ const Sound = (() => {
       tone(1240, 0.015, 0.03, { type: "square", gain: 0.03 });
       tone(176, 0.06, 0.13, { type: "sine", gain: 0.07 });
     },
+  };
 
   /* BGM */
   function initBgm() {

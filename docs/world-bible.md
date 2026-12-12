@@ -390,7 +390,7 @@ docs/
 │   ├── ep06-room-of-one-second.md
 │   └── ep07-seventh-door.md
 └── assets/
-    ├── characters/            # 초상 9종
+    ├── characters/            # 초상 10종
     ├── world/keyvisual.jpg    # 다섯 문지기 키비주얼
     └── bgm/                   # 테마 6곡
 ```

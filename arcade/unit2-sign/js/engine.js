@@ -1958,7 +1958,8 @@
     var slots = squadSlots(vis, vis.count);
     var depth = [1, 0.88, 0.78];
     var base = vis.hMul * squadScale();
-    var rowGap = base * 0.48;
+    /* 티어별 장비 크기에 맞춰 줄 간격을 조금씩 넓힌다 (몸통이 넓은 메카가 가장 넓게) */
+    var rowGap = base * (vis.tier === 2 ? 0.60 : (vis.tier === 1 ? 0.54 : 0.48));
     var spr = spriteOf(vis.kind);
     var ratio = spr.w / spr.h;
     var out = [], idx = 0;

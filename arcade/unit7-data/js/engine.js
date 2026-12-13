@@ -330,7 +330,6 @@
       }
       state.r2done = true;
       $('#r2next').hidden = false;
-      $('#sumCard').hidden = true;
     });
 
     $('#r2next').addEventListener('click', () => { Sound.click(); show('s-r3'); });

@@ -1455,7 +1455,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .standing {
   position: absolute; left: 34%; bottom: 126px;
   z-index: 11; pointer-events: none;
-  height: min(66vh, 600px);
+  height: calc(min(66vh, 600px) * var(--bust-scale, 1));
   opacity: 0; transform: translate(-50%, 22px);
   transition: opacity .42s ease, transform .52s cubic-bezier(.18,.82,.24,1);
   will-change: opacity, transform;
@@ -1477,7 +1477,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   background: linear-gradient(0deg, rgba(3,7,10,.92), rgba(3,7,10,.28) 62%, transparent);
   pointer-events: none;
 }
-@media (max-height: 620px) { .standing { height: 58vh; bottom: 118px; } }
+@media (max-height: 620px) { .standing { height: calc(min(58vh, 600px) * var(--bust-scale, 1)); bottom: 118px; } }
 
 /* ══════════════════════════ 소지품 (인벤토리) ══════════════════════════ */
 .inventory {
@@ -1514,7 +1514,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .hotspot.locked .ico { opacity: .5; }
 
 @media (max-width: 720px) {
-  .standing { left: 40%; bottom: 128px; height: min(38vh, 300px); }
+  .standing { left: 40%; bottom: 128px; height: calc(min(38vh, 300px) * var(--bust-scale, 1)); }
   .st-img { filter: drop-shadow(0 10px 22px rgba(0,0,0,.75)); }
   .inventory {
     right: auto; left: 8px; top: calc(var(--hud-h, 87px) + 6px); bottom: auto; transform: none;

@@ -182,7 +182,7 @@
     G.h = G.ground - G.horizon;
     G.blockW = Math.min(W * 0.27, H * 0.29);
     G.road = Math.max(G.blockW * 1.2, Math.min(W * 0.28, G.blockW * 1.7));
-    G.turretH = Math.min(G.wide ? H * 0.30 : H * 0.26, W * 0.44);
+    G.turretH = Math.min(G.wide ? H * 0.30 : H * 0.21, W * 0.42);
     G.f = G.zNear;
   }
 
@@ -563,6 +563,7 @@
 
   function hitBlock(b, prime, merged, sx) {
     if (b.dying > 0) return;
+    b.lastWrong = 0;
     var g = blockGeom(b);
     var cx = g.x + b.kx, cy = g.gy - g.h * 0.52;
     var have = b.f[prime] || 0;
@@ -600,13 +601,13 @@
 
     /* 같은 소수 2연속 적중 → 2² 묶음 탄 장전 */
     if (merged) {
-      float(cx, cy - g.h * 0.62, prime + '² 로 두 번!', '#c48d00', Math.max(13, g.w * 0.2), 'mg' + b.id);
+      float(cx, cy - Math.max(40, g.h * 0.62), prime + '² 로 두 번!', '#c48d00', Math.max(13, g.w * 0.2), 'mg' + b.id);
       S.chain = 0;
     } else if (S.chainPrime === prime && S.chain >= 1) {
       S.chain = 0; S.chainPrime = 0;
       S.mergeReady = prime;
       SFX.play('merge');
-      float(cx, cy - g.h * 0.62, prime + '×' + prime + ' = ' + prime + '²', '#c48d00', Math.max(12, g.w * 0.19), 'mg' + b.id);
+      float(cx, cy - Math.max(40, g.h * 0.62), prime + '×' + prime + ' = ' + prime + '²', '#c48d00', Math.max(12, g.w * 0.19), 'mg' + b.id);
       comboPop(prime + '² 장전!');
     } else {
       S.chain = 1; S.chainPrime = prime;
@@ -618,6 +619,10 @@
   function deflect(b, prime, cx, cy) {
     var g = blockGeom(b);
     b.wrong++;
+    /* 한 발 스친 탄은 '첫 시도 실패'로 치지 않는다 — 같은 소수를 계속 쓰면 실패 */
+    if (b.kind === 'one') b.missed = true;
+    else if (b.lastWrong === prime) b.missed = true;
+    b.lastWrong = prime;
     b.wrongT = 0.42;
     b.kx = (Math.random() < 0.5 ? -1 : 1) * 7;
     var code = missCodeFor(b, prime);
@@ -633,7 +638,7 @@
     if (!S.defT || now - S.defT > 260) { S.defT = now; SFX.play('deflect'); }
     shake(4);
     ring(cx, cy, '#b9c9da', 44);
-    float(cx, cy + g.h * 0.34, '×' + prime + ' ✕', '#b3304a', Math.max(11, g.w * 0.16), 'def' + b.id);
+    float(cx, cy + g.h * 0.58, '×' + prime + ' ✕', '#b3304a', Math.max(10, g.w * 0.15), 'def' + b.id);
     if (fresh) showFeed(code, b, prime, false, true);
     S.fireT = Math.max(S.fireT, 0.34);
     syncHUD();
@@ -641,11 +646,12 @@
 
   function breakBlock(b) {
     var g = blockGeom(b);
+    S.floats = S.floats.filter(function (f) { return f.tag !== 'mg' + b.id && f.tag !== 'q' + b.id; });
     var cx = g.x + b.kx, cy = g.gy - g.h * 0.52;
     var pts = 70 + factorsTotal(b) * 14;
     S.score += Math.round(pts * mult());
     S.broken++;
-    if (b.wrong === 0) {
+    if (!b.missed) {
       S.stat.firstTry++;
       S.stat.rows[rowIdx()].firstTry++;
     }
@@ -665,8 +671,8 @@
     }
     burst(cx, cy, 22, '#ffe9a8', 1.2);
     ring(cx, cy, '#ffc53d', g.w * 1.25);
-    float(cx, cy - g.h * 0.62, '완전 분해!', '#c48d00', Math.max(13, g.w * 0.2));
-    float(cx, cy + g.h * 0.1, '+' + Math.round(pts * mult()), '#22314a', 13);
+    float(cx, cy - Math.max(22, g.h * 0.3), '완전 분해!', '#c48d00', Math.max(13, g.w * 0.2));
+    float(cx, cy + Math.max(18, g.h * 0.5), '+' + Math.round(pts * mult()), '#22314a', 13);
     if (S.combo >= 3) comboPop('COMBO ×' + S.combo);
     if (S.mode === 'campaign' && !S.queue.length && S.blocks.filter(function (x) { return x.dying <= 0; }).length === 0 && S.spawned >= S.limit) {
       /* 마지막 블록이면 잠시 뒤 보스 */
@@ -686,7 +692,7 @@
 
   function passOne(b) {
     S.score += 40;
-    if (b.wrong === 0) {
+    if (!b.missed) {
       S.stat.firstTry++;
       S.stat.rows[rowIdx()].firstTry++;
     }
@@ -1158,7 +1164,12 @@
     syncHUDThrottled(dt);
   }
 
-  function clampX(x) { return clamp(x, -G.road * 1.34 - G.blockW * 0.12, G.road * 1.34 + G.blockW * 0.12); }
+  function turretHalfW() { return G.turretH * 0.886 / 2; }
+  function clampX(x) {
+    var lim = Math.min(G.road * 1.34, W / 2 - turretHalfW() - 5);
+    lim = Math.max(G.road * 1.02, lim);
+    return clamp(x, -lim, lim);
+  }
 
   /* ---------------------------------------------------------------- drawing */
   function drawPlay(t) {
@@ -1653,8 +1664,31 @@
     }
     ctx.restore();
 
-    /* muzzle flash — 포신 입 */
+    /* 포신 입 → 탄 발사 지점을 잇는 빔 (발사구가 허공에 뜨지 않게) */
     var mx = x, my = proj(S.turretX, G.blockW * 0.52, G.zNear).y + bob;
+    var mouthY = bottom - hh * 0.78 + bob;
+    var col0 = primeColor(S.prime);
+    ctx.save();
+    var beamH = Math.max(6, mouthY - my);
+    var bg2 = ctx.createLinearGradient(0, my, 0, mouthY);
+    bg2.addColorStop(0, col0 + '55');
+    bg2.addColorStop(0.45, col0 + '33');
+    bg2.addColorStop(1, col0 + '00');
+    ctx.fillStyle = bg2;
+    ctx.beginPath();
+    ctx.moveTo(mx - hh * 0.022, mouthY);
+    ctx.lineTo(mx + hh * 0.022, mouthY);
+    ctx.lineTo(mx + hh * 0.012, my);
+    ctx.lineTo(mx - hh * 0.012, my);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = col0 + (S.muzzle > 0.2 ? '99' : '55');
+    ctx.lineWidth = Math.max(1, hh * 0.006);
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(mx, mouthY - 2); ctx.lineTo(mx, my + 3); ctx.stroke();
+    ctx.restore();
+
+    /* muzzle flash — 탄 발사 지점 */
     if (S.muzzle > 0.01) {
       ctx.save();
       var fl = S.muzzle;

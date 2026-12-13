@@ -336,7 +336,7 @@
     const room = sd.rooms[Math.min(target.p.room || 0, sd.rooms.length - 1)];
     btn.hidden = false; note.hidden = false;
     btn.textContent = `이어하기 · ${DIFF_LABEL[target.stage]} ${room ? room.name : ""}`;
-    note.textContent = `${state.name || "기록자"} · 자물쇠 ${solvedCount(target.stage)}/${sd.rooms.length}`;
+    note.textContent = `${state.name || "기록자"} · ${target.stage === 1 ? "자물쇠" : "기록"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
   }
 
   /* ───────────────────────── 시작 · 이어하기 ───────────────────────── */
@@ -407,7 +407,7 @@
         { kicker: `${DIFF_LABEL[state.stage]} · ${room.clock}`, name: room.name, topic: room.topic, trueStage: state.stage === 2 },
         opts.label || "",
         () => {
-          hideDialogue();
+          cancelDialogue();
           setBg(room.bg);
           renderHotspots(room);
           updateHud(room);
@@ -431,7 +431,7 @@
     updateHud(room);
     updateNav();
     save();
-    if (!(opts.forceIntro || !prog().visited[room.id])) hideDialogue();
+    if (!(opts.forceIntro || !prog().visited[room.id])) cancelDialogue();
     if (opts.forceIntro || !prog().visited[room.id]) {
       prog().visited[room.id] = true;
       save();
@@ -569,6 +569,16 @@
     $("dialogue").classList.add("hidden");
     $("dlgCue").classList.remove("on");
     if (dialogueState.last.length) $("guideFab").classList.add("on");
+  }
+  function cancelDialogue() {
+    clearInterval(dialogueState.timer);
+    dialogueState.queue = [];
+    dialogueState.onDone = null;
+    dialogueState.typing = false;
+    dialogueState.last = [];
+    $("guideFab").classList.remove("on");
+    hideDialogue();
+    $("guideFab").classList.remove("on");
   }
   function say(lines, opts = {}) {
     const arr = (Array.isArray(lines) ? lines : [lines]).filter((l) => l && l.text);

@@ -1567,6 +1567,7 @@
       var secs = (state.tl / 1000);
       x.innerHTML = '<span class="hl">⏱ ' + secs.toFixed(1) + 's</span>';
       x.style.display = '';
+      $('hud-prog').textContent = '정답 ' + state.stats.correct;
     } else {
       x.style.display = 'none';
     }

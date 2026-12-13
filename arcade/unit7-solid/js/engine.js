@@ -659,12 +659,33 @@
     split: null, splitAt: 0, splitK: 0, flashAt: 0,
     parts: [], ripples: [], level: 0, levelShown: 0, pouring: false,
     cupTilt: 0, cupTiltT: 0, slosh: 0, spilled: false,
-    pieces: {}, folded: false, foldAt: 0, foldK: 0, netScale: 1, netPieces: [],
-    shake: 0, liftT: 0
+    pieces: {}, folded: false, foldAt: 0, foldK: 0, netScale: 1, netPieces: [], netBox: null,
+    shake: 0, liftT: 0, lw: 1, wide: false
   };
+
+  /* 캔버스가 가로로 넓어지면(와이드) 선·글자 두께도 같은 비율로 키운다 */
+  function inkK() { return sc.lw || 1; }
+
+  /* 모드별 무대 영역(캔버스 대비 비율). 와이드 캔버스에서는 세로 여유를
+     더 많이 써서 도형을 큼직하게 — 세로 9:16에서는 예전 비율 그대로. */
+  function sceneRegion(mode) {
+    var wide = sc.W / Math.max(1, sc.H) > 1.15;
+    if (mode === 'net') {
+      return wide ? { rx: 0.12, ry: 0.07, rw: 0.76, rh: 0.80 }
+        : { rx: 0.06, ry: 0.14, rw: 0.88, rh: 0.60 };
+    }
+    if (mode === 'pour') {
+      return wide ? { rx: 0.17, ry: 0.20, rw: 0.66, rh: 0.64 }
+        : { rx: 0.15, ry: 0.30, rw: 0.70, rh: 0.42 };
+    }
+    return wide ? { rx: 0.14, ry: 0.08, rw: 0.72, rh: 0.78 }
+      : { rx: 0.09, ry: 0.17, rw: 0.80, rh: 0.52 };
+  }
 
   function layoutScene(region) {
     region = region || { rx: 0.07, ry: 0.15, rw: 0.86, rh: 0.58 };
+    sc.wide = sc.W / Math.max(1, sc.H) > 1.15;
+    sc.lw = clamp(Math.min(sc.W, sc.H) / 560, 1, 2.1);
     fitView(sc.mesh, sc.W, sc.H, region.rx, region.ry, region.rw, region.rh);
     var c = proj(v3(0, 0, 0));
     sc.ctr = { x: c.x, y: c.y };
@@ -672,8 +693,16 @@
     sc.rpx = Math.max(12, Math.hypot(rx.x - c.x, rx.y - c.y));
     var b = SOLID[sc.kind] || SOLID.cylinder;
     sc.baseY = proj(v3(0, b.bottom, 0)).y;
+    applyNetFit();
     buildBackdrop(sc.W, sc.H, sc.baseY);
     buildMotes(sc.W, sc.H);
+  }
+
+  /* 전개도는 캔버스 크기에 맞춰 매번 다시 맞춘다(리사이즈 대응) */
+  function applyNetFit() {
+    if (!sc.netBox || !sc.netPieces.length) return;
+    var kw = sc.wide ? 0.80 : 0.82, kh = sc.wide ? 0.74 : 0.54;
+    sc.netScale = Math.min(kw * sc.W / sc.netBox.bw, kh * sc.H / sc.netBox.bh) / Math.max(1, CAM.s);
   }
 
   function setCanvasSize(w, h) {
@@ -713,12 +742,7 @@
     sc.folded = false; sc.foldK = 0; sc.drag = null; sc.liftT = 0;
     sc.netPieces = [];
     if (round.mode === 'net') buildNetPieces(round);
-    var b = SOLID[sc.kind] || SOLID.cylinder;
-    layoutScene(round.mode === 'net'
-      ? { rx: 0.06, ry: 0.14, rw: 0.88, rh: 0.60 }
-      : (round.mode === 'pour'
-        ? { rx: 0.15, ry: 0.30, rw: 0.70, rh: 0.42 }
-        : { rx: 0.09, ry: 0.17, rw: 0.80, rh: 0.52 }));
+    layoutScene(sceneRegion(round.mode));
     buildCandidates(round);
     sc.ready = true;
   }
@@ -919,12 +943,12 @@
     ctx.save();
     ctx.setLineDash([4, 4]);
     ctx.strokeStyle = 'rgba(122,88,42,.42)';
-    ctx.lineWidth = 1.1;
+    ctx.lineWidth = 1.1 * inkK();
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(c.x, c.y); ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = 'rgba(122,88,42,.7)';
-    ctx.font = '800 9px ui-monospace,monospace';
-    ctx.fillText('축', c.x + 4, c.y + 9);
+    ctx.font = '800 ' + (9 * inkK()).toFixed(1) + 'px ui-monospace,monospace';
+    ctx.fillText('축', c.x + 4 * inkK(), c.y + 9 * inkK());
     ctx.restore();
   }
 
@@ -984,28 +1008,29 @@
     ctx.fillStyle = 'rgba(255,255,255,' + (0.10 + 0.12 * pul) + ')';
     ctx.fill();
     ctx.shadowColor = 'rgba(126,240,255,.95)';
-    ctx.shadowBlur = strong ? 16 : 9;
+    ctx.shadowBlur = (strong ? 16 : 9) * inkK();
     ctx.strokeStyle = 'rgba(226,255,255,' + (0.82 + 0.18 * pul) + ')';
-    ctx.lineWidth = strong ? 3 : 2.2;
+    ctx.lineWidth = (strong ? 3 : 2.2) * inkK();
     ctx.lineJoin = 'round';
     ctx.stroke();
     ctx.shadowBlur = 0;
     ctx.strokeStyle = 'rgba(255,232,160,.92)';
-    ctx.lineWidth = 1.05;
+    ctx.lineWidth = 1.05 * inkK();
     ctx.stroke();
     ctx.restore();
   }
 
   function drawChip(ctx, txt, x, y, color) {
     ctx.save();
-    ctx.font = '800 10px Pretendard,"Noto Sans KR",sans-serif';
-    var w = ctx.measureText(txt).width + 16, h = 20;
+    var k = inkK();
+    ctx.font = '800 ' + (10 * k).toFixed(1) + 'px Pretendard,"Noto Sans KR",sans-serif';
+    var w = ctx.measureText(txt).width + 16 * k, h = 20 * k;
     x = clamp(x - w / 2, 4, sc.W - w - 4);
     y = clamp(y - h / 2, 4, sc.H - h - 4);
     ctx.fillStyle = 'rgba(255,255,255,.94)';
     ctx.strokeStyle = color || 'rgba(120,200,235,.7)';
-    ctx.lineWidth = 1.2;
-    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, y, w, h, 9); ctx.fill(); ctx.stroke(); }
+    ctx.lineWidth = 1.2 * k;
+    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, y, w, h, 9 * k); ctx.fill(); ctx.stroke(); }
     else { ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h); }
     ctx.fillStyle = '#1d5f80';
     ctx.textAlign = 'center';
@@ -1036,7 +1061,7 @@
     ctx.restore();
     drawSectionGlow(ctx, sec, t, !!sc.drag);
     var shape = (SHAPES[cand.shape] || {}).name || '';
-    drawChip(ctx, cand.name + ' · ' + shape, cp.x, cp.y - 24);
+    drawChip(ctx, cand.name + ' · ' + shape, cp.x, cp.y - 24 * inkK());
   }
 
   function drawTrail(ctx) {
@@ -1101,15 +1126,15 @@
         var tp = [], bp = [];
         sc.split.top.faces.forEach(function (f) { for (var i = 0; i < f.pts.length; i++) tp.push(f.pts[i]); });
         sc.split.bottom.faces.forEach(function (f) { for (var i = 0; i < f.pts.length; i++) bp.push(f.pts[i]); });
-        hullOutline(ctx, tp.map(tT), 'rgba(64,104,138,.5)', 1.3);
-        hullOutline(ctx, bp.map(tB), 'rgba(120,84,52,.45)', 1.3);
+        hullOutline(ctx, tp.map(tT), 'rgba(64,104,138,.5)', 1.3 * inkK());
+        hullOutline(ctx, bp.map(tB), 'rgba(120,84,52,.45)', 1.3 * inkK());
       }
       if (now() - sc.flashAt < 240) drawSectionGlow(ctx, sc.split.section, t, true);
     } else {
       var list2 = [];
       pushMeshFaces(list2, sc.mesh.faces, null, col, roundSolid ? 0.56 : 0.72);
       drawFaces(ctx, list2, { tiny: roundSolid });
-      if (roundSolid) hullOutline(ctx, sc.mesh.points, 'rgba(52,96,132,.55)', 1.6, true);
+      if (roundSolid) hullOutline(ctx, sc.mesh.points, 'rgba(52,96,132,.55)', 1.6 * inkK(), true);
     }
     if (ST.phase === 'aim') drawPreview(t);
     drawTrail(ctx);
@@ -1411,7 +1436,7 @@
       });
     });
     var bw = Math.max(0.1, maxX - minX), bh = Math.max(0.1, maxY - minY);
-    sc.netScale = Math.min(0.82 * sc.W / bw, 0.54 * sc.H / bh) / Math.max(1, CAM.s);
+    sc.netBox = { bw: bw, bh: bh };
     sc.netCenter = { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
     // 중심 정렬
     pieces.forEach(function (pc3) {
@@ -1514,14 +1539,14 @@
       var mv = [];
       pushMeshFaces(mv, sc.mesh.faces, null, [246, 232, 200], 0.95 * cover);
       drawFaces(ctx, mv, { tiny: false });
-      hullOutline(ctx, sc.mesh.points, 'rgba(150,120,70,' + (0.5 * cover) + ')', 1.4, true);
+      hullOutline(ctx, sc.mesh.points, 'rgba(150,120,70,' + (0.5 * cover) + ')', 1.4 * inkK(), true);
     }
     if (!sc.folded) {
       ctx.save();
       ctx.fillStyle = 'rgba(122,88,42,.5)';
-      ctx.font = '800 9.5px ui-monospace,monospace';
+      ctx.font = '800 ' + (9.5 * inkK()).toFixed(1) + 'px ui-monospace,monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('전개도 · 조각을 골라 붙이세요', sc.W / 2, sc.H - 8);
+      ctx.fillText('전개도 · 조각을 골라 붙이세요', sc.W / 2, sc.H - 8 * inkK());
       ctx.restore();
     }
     drawParts(ctx);
@@ -1804,36 +1829,45 @@
   }
 
   /* ------------------------------------------------------------- 캐비닛 크기 */
+  /* 모바일 세로(767px 이하)는 9:16 캐비닛 그대로.
+     태블릿·PC 가로(768px 이상)는 9:16 틀을 풀고, 가용 영역(최대 1120px 폭)을
+     4:3 ~ 16:10 사이 비율로 꽉 채우는 와이드 캔버스로 키운다. */
+  var WIDE_MIN_AR = 4 / 3, WIDE_MAX_AR = 16 / 10, WIDE_CAP = 1120, BAR_CAP = 880;
   function sizeCabinet() {
     if (ST.screen !== 'play') return;
     var cab = $('cabinet');
     if (!cab) return;
     var r = cab.getBoundingClientRect();
-    var maxW = Math.min(r.width, 560);
-    var maxH = r.height;
-    var w = Math.min(maxW, maxH * 9 / 16);
-    if (!(w > 40)) return;
-    var h = w * 16 / 9;
+    var maxW = r.width, maxH = r.height, w, h;
+    if ((global.innerWidth || 0) >= 768) {
+      maxW = Math.min(maxW, WIDE_CAP);
+      if (!(maxW > 120) || !(maxH > 90)) return;
+      var ar = clamp(maxW / maxH, WIDE_MIN_AR, WIDE_MAX_AR);
+      w = Math.min(maxW, maxH * ar);
+      h = w / ar;
+    } else {
+      maxW = Math.min(maxW, 560);
+      w = Math.min(maxW, maxH * 9 / 16);
+      if (!(w > 40)) return;
+      h = w * 16 / 9;
+    }
     var wr = $('wrap');
     wr.style.width = w.toFixed(1) + 'px';
     wr.style.height = h.toFixed(1) + 'px';
-    $('hud').style.width = w.toFixed(1) + 'px';
-    $('play-head').style.width = w.toFixed(1) + 'px';
-    $('controls').style.width = w.toFixed(1) + 'px';
+    var barW = Math.min(w, BAR_CAP).toFixed(1) + 'px';
+    $('hud').style.width = barW;
+    $('play-head').style.width = barW;
+    $('controls').style.width = barW;
     $('hud').classList.toggle('narrow', w < 392);
-    var prevW = sc.W;
+    var prevW = sc.W, prevH = sc.H;
     setCanvasSize(w, h);
-    if (ST.round && !sc.skipRelayout && (Math.abs(prevW - sc.W) > 1)) layoutCurrentScene();
+    if (ST.round && !sc.skipRelayout && (Math.abs(prevW - sc.W) > 1 || Math.abs(prevH - sc.H) > 1)) layoutCurrentScene();
   }
 
   function layoutCurrentScene() {
     if (!ST.round) return;
     var sel = ST.sel;
-    layoutScene(ST.round.mode === 'net'
-      ? { rx: 0.06, ry: 0.14, rw: 0.88, rh: 0.60 }
-      : (ST.round.mode === 'pour'
-        ? { rx: 0.15, ry: 0.30, rw: 0.70, rh: 0.42 }
-        : { rx: 0.09, ry: 0.17, rw: 0.80, rh: 0.52 }));
+    layoutScene(sceneRegion(ST.round.mode));
     buildCandidates(ST.round);
     ST.sel = clamp(sel, 0, Math.max(0, sc.cands.length - 1));
     renderTarget();

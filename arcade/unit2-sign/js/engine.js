@@ -1783,7 +1783,7 @@
     var ph = Math.max(11, fs * 1.95);
     var pw = Math.min(maxW, tw + fs * 1.5);
     var barH = Math.max(3, (L.a.y - L.topY) * 0.05);
-    var bottomY = L.topY - barH * 1.25;
+    var bottomY = L.topY - barH * 0.62;
     var y0 = bottomY - ph;
     return {
       shown: y0 >= 2, side: side, txt: txt, fs: fs, cx: L.cx,
@@ -1795,18 +1795,23 @@
     if (!R || !R.shown) return;
     var fs = R.fs, pw = R.x1 - R.x0, ph = R.y1 - R.y0;
     ctx.save();
-    ctx.fillStyle = chosen ? 'rgba(5,11,20,.9)' : 'rgba(5,11,20,.74)';
-    rr(ctx, R.x0, R.y0, pw, ph, ph * 0.34); ctx.fill();
+    /* 상단 빔에 얹힌 표지판 — 두 개의 짧은 지지대로 빔과 붙인다 */
+    ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.55 * emph).toFixed(3) + ')';
+    ctx.lineWidth = Math.max(1, ph * 0.09);
+    ctx.beginPath();
+    var strut = Math.max(1.5, R.barH * 0.7);
+    ctx.moveTo(R.x0 + ph * 0.42, R.y1); ctx.lineTo(R.x0 + ph * 0.42, R.y1 + strut);
+    ctx.moveTo(R.x1 - ph * 0.42, R.y1); ctx.lineTo(R.x1 - ph * 0.42, R.y1 + strut);
+    ctx.stroke();
+
+    ctx.fillStyle = chosen ? 'rgba(5,11,20,.92)' : 'rgba(5,11,20,.78)';
+    rr(ctx, R.x0, R.y0, pw, ph, ph * 0.24); ctx.fill();
     ctx.strokeStyle = 'rgba(' + rgb + ',' + (chosen ? 0.95 : 0.5) + ')';
     ctx.lineWidth = chosen ? 1.8 : 1.1;
     ctx.stroke();
-    /* 헤더 바와 패널을 잇는 짧은 리더 */
-    ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.5 * emph).toFixed(3) + ')';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(R.cx, R.y1);
-    ctx.lineTo(R.cx, R.y1 + Math.max(1, hgt * 0.02));
-    ctx.stroke();
+    /* 위쪽 액센트 라인 — 표지판 느낌 */
+    ctx.fillStyle = 'rgba(' + rgb + ',' + (0.7 * emph).toFixed(3) + ')';
+    rr(ctx, R.x0 + ph * 0.18, R.y0 + ph * 0.13, pw - ph * 0.36, Math.max(1, ph * 0.055), 1); ctx.fill();
 
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.font = monoFont(fs);

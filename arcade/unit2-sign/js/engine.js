@@ -1064,9 +1064,18 @@
     var best = null;
     for (var i = 0; i < S.zs.length; i++) if (!S.zs[i].dead && (!best || S.zs[i].z < best.z)) best = S.zs[i];
     if (!best) return;
+    var vis = squadVisual(S.squad);
     var from = proj(S.squadX, 16, G.zSquad - 20);
     var to = proj(best.x, best.hgt || 0, best.z);
-    S.bullets.push({ x1: from.x, y1: from.y - 14, x2: to.x, y2: to.y - (best.type === 'drone' ? 18 : 26), t: 0, dur: 0.17, zombie: best, col: '#7df6ff' });
+    var offs = vis.tier === 2 ? [-0.06, 0.06] : [0];
+    for (var bi = 0; bi < offs.length; bi++) {
+      S.bullets.push({
+        x1: from.x + offs[bi] * Math.abs(to.x - from.x),
+        y1: from.y - 14,
+        x2: to.x, y2: to.y - (best.type === 'drone' ? 18 : 26),
+        t: 0, dur: 0.17, zombie: best, col: vis.bolt
+      });
+    }
     SFX.play('shot');
     S.muzzle = 0.13;
   }
@@ -1780,50 +1789,56 @@
     ctx.restore();
   }
 
+  /* 병력 규모에 따른 분대 티어 — 인원이 늘면 캐릭터와 화기가 진화한다 */
+  function squadVisual(n) {
+    var m = Math.round(n);
+    if (m >= 19) return { tier: 2, count: clamp(Math.round(m / 4), 4, 6), perRow: 2, hMul: 102, gapX: 1.0, gapY: 0.74, label: '메카 분대', rgb: '201,164,255', bolt: '#c9a4ff' };
+    if (m >= 9) return { tier: 1, count: clamp(Math.round(m / 2), 5, 8), perRow: 3, hMul: 88, gapX: 0.82, gapY: 0.66, label: '정예 부대', rgb: '255,215,106', bolt: '#ffd76a' };
+    return { tier: 0, count: clamp(m, 1, 8), perRow: 4, hMul: 72, gapX: 0.64, gapY: 0.56, label: '', rgb: '125,246,255', bolt: '#7df6ff' };
+  }
+
   function drawSquad(t) {
     var base = proj(S.squadX, 0, G.zSquad);
-    var rounded = Math.round(S.squad);
-    var n = clamp(rounded, 1, 12);
-    var extra = Math.max(0, rounded - 12);
+    var vis = squadVisual(S.squad);
+    var n = vis.count;
     var s = clamp(base.s, 0.7, 1.4);
-    var h = 72 * s;
+    var h = vis.hMul * s;
 
     /* 분대 그림자 */
     ctx.fillStyle = 'rgba(0,0,0,.5)';
     ctx.beginPath(); ctx.ellipse(base.x, base.y + 2, h * (0.9 + n * 0.06), h * 0.2, 0, 0, 6.2832); ctx.fill();
     /* 발밑 발광 */
     var gl = ctx.createRadialGradient(base.x, base.y, 2, base.x, base.y, h * 2.6);
-    gl.addColorStop(0, 'rgba(120,240,255,.14)');
-    gl.addColorStop(1, 'rgba(120,240,255,0)');
+    gl.addColorStop(0, 'rgba(' + vis.rgb + ',.14)');
+    gl.addColorStop(1, 'rgba(' + vis.rgb + ',0)');
     ctx.fillStyle = gl;
     ctx.beginPath(); ctx.arc(base.x, base.y, h * 2.6, 0, 6.2832); ctx.fill();
 
-    var rows = Math.ceil(n / 4);
+    var rows = Math.ceil(n / vis.perRow);
     var idx = 0;
     for (var r = 0; r < rows; r++) {
-      var inRow = Math.min(4, n - r * 4);
-      var sc = 1 - r * 0.06;
+      var inRow = Math.min(vis.perRow, n - r * vis.perRow);
+      var sc = 1 - r * 0.05;
       for (var c = 0; c < inRow; c++) {
-        var ox = (c - (inRow - 1) / 2) * h * 0.64;
-        var oz = -r * h * 0.56;
+        var ox = (c - (inRow - 1) / 2) * h * vis.gapX;
+        var oz = -r * h * vis.gapY;
         var bobM = Math.abs(Math.sin(t * 9 + idx * 0.9)) * h * 0.05;
-        drawMarine(base.x + ox, base.y + oz - bobM, h * sc, idx, t);
+        drawMarine(base.x + ox, base.y + oz - bobM, h * sc, idx, t, vis.tier);
         idx++;
       }
     }
 
-    /* 12명을 넘는 병력은 +N 칩으로 표기 (HUD 숫자와 동기) */
-    if (extra > 0) {
-      var chipF = Math.max(10, h * 0.34);
-      ctx.font = '900 ' + chipF.toFixed(0) + 'px ui-monospace, Menlo, monospace';
-      var chipTxt = '+' + extra;
-      var cw = ctx.measureText(chipTxt).width + chipF * 0.9, ch2 = chipF * 1.5;
-      var cxp = base.x + h * 1.35, cyp = base.y - h * 0.95;
-      ctx.fillStyle = 'rgba(255,255,255,.94)';
-      rr(ctx, cxp - cw / 2, cyp - ch2 / 2, cw, ch2, ch2 / 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(47,159,224,.7)'; ctx.lineWidth = 1.6; ctx.stroke();
-      ctx.fillStyle = '#22314a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(chipTxt, cxp, cyp + 1);
+    /* 티어 표시 — 인원이 늘면 부대 이름이 바뀐다 */
+    if (vis.label) {
+      var lf = Math.max(9, h * 0.2);
+      ctx.font = '900 ' + lf.toFixed(0) + 'px ui-monospace, Menlo, monospace';
+      var lt = vis.label, lw = ctx.measureText(lt).width + lf * 1.5;
+      var lx = base.x, ly = base.y - h * (vis.gapY * (rows - 1) + 1.16);
+      ctx.fillStyle = vis.tier === 2 ? 'rgba(60,30,110,.78)' : 'rgba(80,56,0,.78)';
+      rr(ctx, lx - lw / 2, ly - lf * 0.85, lw, lf * 1.7, lf * 0.85); ctx.fill();
+      ctx.strokeStyle = 'rgba(' + vis.rgb + ',.85)'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(lt, lx, ly + 1);
     }
 
     /* 총구 화염 — 플라즈마 */
@@ -1831,40 +1846,45 @@
       var my = base.y - h * 0.8;
       for (var m = 0; m < 2; m++) {
         var mx = base.x + (m - 0.5) * h * 0.4 + h * 0.22;
-        glowOrb(mx, my, h * 0.28, '125,246,255', 0.6);
+        glowOrb(mx, my, h * 0.28, vis.rgb, 0.6);
         glowOrb(mx, my, h * 0.12, '255,255,255', 0.85);
-        ctx.strokeStyle = 'rgba(200,252,255,.7)';
+        ctx.strokeStyle = 'rgba(' + vis.rgb + ',.7)';
         ctx.lineWidth = Math.max(1.2, h * 0.045);
         ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, my - h * 0.34); ctx.stroke();
       }
     }
-
   }
 
-  /* SD 우주 해병 — 등 뒤 3인칭(스프라이트) */
-  function drawMarine(x, y, h, i, t) {
+  /* SD 우주 해병 — 등 뒤 3인칭(스프라이트) · 티어별 캐릭터 */
+  function drawMarine(x, y, h, i, t, tier) {
     var art = global.Unit2Art;
     if (!art) return;
-    var spr = art.get().marine[(i + Math.floor(t * 7)) % 2];
+    var pack = art.get();
+    var set = tier === 2 ? pack.mech : (tier === 1 ? pack.elite : pack.marine);
+    var spr = set[(i + Math.floor(t * 7)) % 2];
     var w = h * spr.w / spr.h;
     ctx.drawImage(spr.cv, x - w / 2, y - h, w, h);
-    /* 라이플 총구 전하 발광 */
+    /* 총구 전하 발광 */
+    var rgb = tier === 2 ? '201,164,255' : (tier === 1 ? '255,215,106' : '125,246,255');
     var mx = x + w * 0.34, my = y - h * 0.84;
     var g = ctx.createRadialGradient(mx, my, 0, mx, my, h * 0.14);
-    g.addColorStop(0, 'rgba(180,250,255,.55)');
-    g.addColorStop(1, 'rgba(120,240,255,0)');
+    g.addColorStop(0, 'rgba(' + rgb + ',.55)');
+    g.addColorStop(1, 'rgba(' + rgb + ',0)');
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(mx, my, h * 0.14, 0, 6.2832); ctx.fill();
   }
+  var BOLT_RGB = { '#7df6ff': '125,246,255', '#ffd76a': '255,215,106', '#c9a4ff': '201,164,255' };
+
   function drawBullets() {
     for (var i = 0; i < S.bullets.length; i++) {
       var b = S.bullets[i];
+      var rgb = BOLT_RGB[b.col] || '125,246,255';
       var k = clamp(b.t / b.dur, 0, 1);
       var x = lerp(b.x1, b.x2, k), y = lerp(b.y1, b.y2, k);
       var px = lerp(b.x1, b.x2, Math.max(0, k - 0.45)), py = lerp(b.y1, b.y2, Math.max(0, k - 0.45));
       /* 플라즈마 꼬리 */
-      ctx.strokeStyle = 'rgba(125,246,255,.5)';
-      ctx.lineWidth = 3.4;
+      ctx.strokeStyle = 'rgba(' + rgb + ',.5)';
+      ctx.lineWidth = b.col === '#c9a4ff' ? 4.6 : (b.col === '#ffd76a' ? 3.8 : 3.4);
       ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
       /* 흰 코어 */
       ctx.strokeStyle = 'rgba(240,255,255,.95)';
@@ -1874,7 +1894,7 @@
       ctx.lineTo(x, y);
       ctx.stroke();
       /* 탄두 발광 */
-      glowOrb(x, y, 7, '125,246,255', 0.85);
+      glowOrb(x, y, b.col === '#c9a4ff' ? 9 : 7, rgb, 0.85);
       ctx.fillStyle = '#ffffff';
       ctx.beginPath(); ctx.arc(x, y, 1.8, 0, 6.2832); ctx.fill();
     }
@@ -2031,25 +2051,15 @@
 
     /* 분대 (아래쪽) */
     var base = proj(0, 0, G.zSquad);
-    var bRounded = Math.round(S.squad);
-    var n = clamp(bRounded, 1, 12);
-    var sh3 = 74;
+    var vB = squadVisual(S.squad);
+    var n = vB.count;
+    var sh3 = vB.tier === 2 ? 94 : (vB.tier === 1 ? 84 : 72);
     var idx = 0;
-    for (var r2 = 0; r2 < Math.ceil(n / 4); r2++) {
-      var inRow = Math.min(4, n - r2 * 4);
+    for (var r2 = 0; r2 < Math.ceil(n / vB.perRow); r2++) {
+      var inRow = Math.min(vB.perRow, n - r2 * vB.perRow);
       for (var c3 = 0; c3 < inRow; c3++) {
-        drawMarine(base.x + (c3 - (inRow - 1) / 2) * 48, base.y - r2 * 26, sh3, idx++, t);
+        drawMarine(base.x + (c3 - (inRow - 1) / 2) * sh3 * vB.gapX, base.y - r2 * sh3 * vB.gapY, sh3, idx++, t, vB.tier);
       }
-    }
-    if (bRounded > 12) {
-      ctx.font = '900 13px ui-monospace, Menlo, monospace';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      var btw = ctx.measureText('+' + (bRounded - 12)).width + 16;
-      ctx.fillStyle = 'rgba(255,255,255,.94)';
-      rr(ctx, base.x + 96 - btw / 2, base.y - 70, btw, 22, 11); ctx.fill();
-      ctx.strokeStyle = 'rgba(47,159,224,.7)'; ctx.lineWidth = 1.6; ctx.stroke();
-      ctx.fillStyle = '#22314a';
-      ctx.fillText('+' + (bRounded - 12), base.x + 96, base.y - 58);
     }
     ctx.font = '900 12px ui-monospace, Menlo, monospace';
     ctx.textAlign = 'center';

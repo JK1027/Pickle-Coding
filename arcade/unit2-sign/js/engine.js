@@ -2032,25 +2032,34 @@
 
     var deckH = Math.max(40, h - hz);
 
-    /* ── 외계 군단 (게이트 뒤, 스프라이트) ── */
+    /* ── 외계 군단 ── */
     if (art) {
       var pack = art.get();
-      var aH = Math.min(deckH * 0.30, w * 0.105);
-      var spots = [[0.07, 'kid'], [0.15, 'kid'], [0.23, 'big'], [0.31, 'kid'], [0.39, 'kid'],
-                   [0.61, 'kid'], [0.69, 'big'], [0.77, 'kid'], [0.85, 'kid'], [0.93, 'kid']];
-      for (var i2 = 0; i2 < spots.length; i2++) {
-        var spr = pack.alien[spots[i2][1]][i2 % 2];
-        var hh = aH * (spots[i2][1] === 'big' ? 1.15 : 1);
-        var ww = hh * spr.w / spr.h;
-        var ax = w * spots[i2][0] + Math.sin(t * 1.6 + i2) * 2;
-        var ay = hz + deckH * 0.11 + (i2 % 3) * deckH * 0.012;
-        TX.drawImage(spr.cv, ax - ww / 2, ay - hh, ww, hh);
+      /* 1) 지평선 너머의 작은 무리 (게이트 뒤) */
+      var far = [[0.44, 'kid'], [0.48, 'big'], [0.52, 'kid'], [0.56, 'kid']];
+      for (var i1 = 0; i1 < far.length; i1++) {
+        var s1 = pack.alien[far[i1][1]][i1 % 2];
+        var h1 = Math.min(deckH * 0.13, w * 0.045);
+        var w1 = h1 * s1.w / s1.h;
+        var ax1 = vx + (far[i1][0] - 0.5) * w * 1.05;
+        var ay1 = hz + deckH * 0.035;
+        TX.drawImage(s1.cv, ax1 - w1 / 2, ay1 - h1, w1, h1);
+      }
+      /* 2) 앞쪽으로 새어 나온 무리 (게이트 옆) */
+      var near = [[0.14, 'kid', 0.20], [0.24, 'big', 0.26], [0.86, 'kid', 0.22], [0.78, 'big', 0.28]];
+      for (var i2 = 0; i2 < near.length; i2++) {
+        var s2 = pack.alien[near[i2][1]][i2 % 2];
+        var h2 = deckH * near[i2][2];
+        var w2 = h2 * s2.w / s2.h;
+        var ax2 = vx + (near[i2][0] - 0.5) * w * 1.15 + Math.sin(t * 1.6 + i2) * 2;
+        var ay2 = hz + deckH * (0.42 + (i2 % 2) * 0.08);
+        TX.drawImage(s2.cv, ax2 - w2 / 2, ay2 - h2, w2, h2);
       }
     }
 
     /* ── 홀로그램 게이트 두 개 ── */
     function gate(gx, gw, label, rgb, pulse) {
-      var gy = hz + deckH * 0.05;
+      var gy = hz + deckH * 0.14;
       var gh = deckH * 0.60;
       var alpha = 0.26 + pulse * 0.12;
       /* 발광 바닥 */
@@ -2129,12 +2138,12 @@
     /* ── 아군 해병 (스프라이트) ── */
     if (art) {
       var mpack = art.get().marine;
-      var mH = Math.min(deckH * 0.36, h * 0.24);
+      var mH = Math.min(deckH * 0.32, h * 0.22);
       for (var i3 = 0; i3 < 5; i3++) {
         var sprM = mpack[(i3 + Math.floor(t * 4)) % 2];
         var mw = mH * sprM.w / sprM.h;
-        var mx2 = vx + (i3 - 2) * mw * 0.72;
-        var my2 = h - 4 - (i3 % 2) * (mH * 0.06);
+        var mx2 = vx + (i3 - 2) * mw * 0.86;
+        var my2 = h - 4 - (i3 % 2) * (mH * 0.07);
         TX.drawImage(sprM.cv, mx2 - mw / 2, my2 - mH, mw, mH);
       }
     }

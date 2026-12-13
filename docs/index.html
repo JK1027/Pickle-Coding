@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./css/style.css?v=7">
+<link rel="stylesheet" href="./css/style.css?v=8">
 </head>
 <body>
 
@@ -17,6 +17,7 @@
   <div class="brand">일곱 번째 문<small>THE SEVENTH DOOR · WORLD BIBLE</small></div>
   <div class="links">
     <a href="#world">세계관</a>
+    <a href="#game">게임 규칙</a>
     <a href="#doors">일곱 문</a>
     <a href="#cast">문지기</a>
     <a href="#episodes">일곱 새벽</a>
@@ -37,6 +38,7 @@
       <span>중1 수학 · 7개 단원</span>
       <span>다섯 문지기</span>
       <span>일곱 개의 열쇠 조각</span>
+      <span>1단계 · 일반 엔딩 → 2단계 · 진엔딩</span>
       <span>일곱 번째 새벽 4시</span>
     </div>
     <span class="scroll"><i></i>문을 열다</span>
@@ -73,11 +75,56 @@
     <div class="rules" id="rules"></div>
   </section>
 
+  <!-- 게임 규칙 -->
+  <section class="section" id="game">
+    <div class="sec-head reveal">
+      <div>
+        <div class="eyebrow">02 · Game Rules</div>
+        <h2>2단계 난이도 · 진엔딩 · 인터랙티브 퍼즐</h2>
+      </div>
+      <p>1단계는 암산으로 핵심 개념을 확인하고 일반 엔딩에 닿는다. 2단계는 오개념 함정을 뚫고 진엔딩을 연다. 각 단원의 개념은 조작법이 된다.</p>
+    </div>
+
+    <p class="lead reveal" id="grLead"></p>
+    <div class="gr-stages reveal" id="grStages"></div>
+
+    <div class="gr-two">
+      <div class="gr-box reveal"><h3>1단계 출제 원칙 — 암산 · 핵심 개념</h3><ul id="grS1"></ul></div>
+      <div class="gr-box reveal"><h3>2단계 출제 원칙 — 오개념 · 실수 함정</h3><ul id="grS2"></ul></div>
+    </div>
+
+    <div class="gr-save reveal">
+      <h3>진행 저장 · 2단계 입장 암호</h3>
+      <div class="gr-rows" id="grSave"></div>
+    </div>
+
+    <div class="gr-gimmick reveal">
+      <div class="eyebrow">Interactive Puzzle</div>
+      <h3>단원별 맞춤 인터랙티브 퍼즐</h3>
+      <p id="grGLead"></p>
+      <div class="gr-two inner">
+        <div class="gr-box"><h4>원칙</h4><ul id="grGPrin"></ul></div>
+        <div class="gr-box"><h4>기본 조작 세트 (재사용)</h4><div class="gr-base" id="grGBase"></div></div>
+      </div>
+      <p class="gr-forbidden" id="grGForbidden"></p>
+    </div>
+
+    <div class="gr-table-wrap reveal">
+      <h3>화별 시그니처 인터랙티브 기믹</h3>
+      <div class="gr-scroll"><table class="gr-table" id="grMatrix"></table></div>
+    </div>
+
+    <div class="gr-table-wrap reveal">
+      <h3>화별 2단계 적용표</h3>
+      <div class="gr-scroll"><table class="gr-table wide" id="grStageMatrix"></table></div>
+    </div>
+  </section>
+
   <!-- 일곱 문 -->
   <section class="section tight" id="doors">
     <div class="sec-head reveal">
       <div>
-        <div class="eyebrow">02 · Seven Doors</div>
+        <div class="eyebrow">03 · Seven Doors</div>
         <h2>일곱 개의 문, 일곱 개의 단원</h2>
       </div>
       <p>각 문은 하나의 수학 단원과 대응한다. 문을 열면 놋쇠 원판 하나와, 다음 문의 단서가 나온다.</p>
@@ -89,7 +136,7 @@
   <section class="section tight" id="cast">
     <div class="sec-head reveal">
       <div>
-        <div class="eyebrow">03 · Keepers</div>
+        <div class="eyebrow">04 · Keepers</div>
         <h2>다섯 문지기</h2>
       </div>
       <p>카드를 누르면 외형·욕망·결핍·말투·목소리·실제 대화 장면까지 열린다.</p>
@@ -98,7 +145,7 @@
 
     <div class="sec-head reveal" style="margin-top:70px">
       <div>
-        <div class="eyebrow">03.1 · Key Cast</div>
+        <div class="eyebrow">04.1 · Key Cast</div>
         <h2>문 앞의 사람들</h2>
       </div>
       <p>목소리, 적, 문을 붙잡은 소녀, 그리고 기록 없는 아이.</p>
@@ -107,7 +154,7 @@
 
     <div class="sec-head reveal" style="margin-top:70px">
       <div>
-        <div class="eyebrow">03.2 · Supporting</div>
+        <div class="eyebrow">04.2 · Supporting</div>
         <h2>조연 — 열여섯 명</h2>
       </div>
       <p>각 세계의 사람들. 모두 자기 욕망과 결함을 갖고, 주인공에게 반대 질문을 던진다.</p>
@@ -119,7 +166,7 @@
   <section class="section" id="episodes">
     <div class="sec-head reveal">
       <div>
-        <div class="eyebrow">04 · Seven Dawns</div>
+        <div class="eyebrow">05 · Seven Dawns</div>
         <h2>일곱 번의 새벽</h2>
       </div>
       <p>각 화의 끝에서 얻은 물건이 다음 화의 첫 장면에 나타난다. 우연은 없다.</p>
@@ -131,7 +178,7 @@
   <section class="section tight" id="relations">
     <div class="sec-head reveal">
       <div>
-        <div class="eyebrow">05 · Resonance</div>
+        <div class="eyebrow">06 · Resonance</div>
         <h2>관계도 — 표 공명</h2>
       </div>
       <p>문지기의 표가 가까워지면 빛난다. 표가 공명하면 두 세계 사이에 1분짜리 문이 열린다.</p>
@@ -150,7 +197,7 @@
   <section class="section tight" id="roadmap">
     <div class="sec-head reveal">
       <div>
-        <div class="eyebrow">06 · Roadmap</div>
+        <div class="eyebrow">07 · Roadmap</div>
         <h2>중1 → 중2 → 중3</h2>
       </div>
       <p>문을 닫은 뒤, 책의 페이지가 비어 간다. 다섯 문지기의 이야기는 학년을 넘어 계속된다.</p>
@@ -162,7 +209,7 @@
   <section class="section" id="sound">
     <div class="sec-head reveal">
       <div>
-        <div class="eyebrow">07 · Sound</div>
+        <div class="eyebrow">08 · Sound</div>
         <h2>문마다 다른 공기</h2>
       </div>
       <p>여섯 곡. 재생하면 하단 플레이어에서 이어 듣고, 진행 바를 눌러 이동할 수 있다.</p>
@@ -173,7 +220,7 @@
 </main>
 
 <footer class="footer">
-  <span>© <span id="yr">2026</span> JK1027 · Pickle-Coding · 일곱 번째 문 v3.0</span>
+  <span>© <span id="yr">2026</span> JK1027 · Pickle-Coding · 일곱 번째 문 v3.1</span>
   <span>
     <a href="./world-bible.md" target="_blank" rel="noopener">세계관 정본 ↗</a> ·
     <a href="./episodes/README.md" target="_blank" rel="noopener">에피소드 청사진 ↗</a> ·
@@ -203,7 +250,7 @@
   <div class="panel" id="modalPanel"></div>
 </div>
 
-<script src="./js/data.js?v=7"></script>
-<script src="./js/app.js?v=7"></script>
+<script src="./js/data.js?v=8"></script>
+<script src="./js/app.js?v=8"></script>
 </body>
 </html>

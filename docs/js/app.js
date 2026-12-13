@@ -29,6 +29,35 @@
       `<div class="rule"><b>${esc(r.title)}</b><p>${esc(r.body)}</p></div>`).join("");
   }
 
+  /* ---------------- game rules ---------------- */
+  const GR = B.gameRules;
+  if (GR) {
+    const set = (id, html) => { const el = $("#" + id); if (el) el.innerHTML = html; };
+    set("grLead", esc(GR.lead));
+    set("grStages", GR.stages.map(s => `
+      <div class="gr-stage" style="--c:${s.color}">
+        <div class="gr-k"><b>${esc(s.key)}</b><span>${esc(s.label)}</span></div>
+        <div class="gr-ending">${esc(s.ending)}</div>
+        <div class="gr-goal">${esc(s.goal)}</div>
+        <div class="gr-meta"><span>${esc(s.who)}</span><span>해금 — ${esc(s.unlock)}</span></div>
+        <p>${esc(s.note)}</p>
+      </div>`).join(""));
+    set("grS1", GR.s1.map(t => `<li>${esc(t)}</li>`).join(""));
+    set("grS2", GR.s2.map(t => `<li>${esc(t)}</li>`).join(""));
+    set("grSave", GR.save.map(r => `<div><b>${esc(r.k)}</b><p>${esc(r.v)}</p></div>`).join(""));
+    if (GR.gimmick) {
+      set("grGLead", esc(GR.gimmick.lead));
+      set("grGPrin", GR.gimmick.principles.map(t => `<li>${esc(t)}</li>`).join(""));
+      set("grGBase", GR.gimmick.base.map(b => `<span><b>${esc(b.n)}</b>${esc(b.w)}</span>`).join(""));
+      set("grGForbidden", "금지 — " + esc(GR.gimmick.forbidden));
+    }
+    const tbl = (cols, rows) => `<thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows}</tbody>`;
+    set("grMatrix", tbl(["화", "단원", "시그니처 기믹", "두는 곳", "1단계 → 2단계"],
+      GR.matrix.map(m => `<tr><td class="ep">${esc(m.ep)}</td><td>${esc(m.unit)}</td><td><b>${esc(m.gimmick)}</b></td><td>${esc(m.room)}</td><td>${esc(m.ex)}</td></tr>`).join("")));
+    set("grStageMatrix", tbl(["화", "1단계 핵심 개념 (암산)", "암호", "2단계에서 달라지는 것", "대표 함정"],
+      GR.stageMatrix.map(m => `<tr><td class="ep">${esc(m.ep)}</td><td>${esc(m.s1)}</td><td><code>${esc(m.code)}</code></td><td>${esc(m.s2)}</td><td>${esc(m.trap)}</td></tr>`).join("")));
+  }
+
   /* ---------------- doors ---------------- */
   const doorsEl = $("#doorsGrid");
   if (doorsEl) {
@@ -102,11 +131,15 @@
             <span class="un">${esc(e.unit)} · ${esc(e.hero)}</span>
           </div>
           <p>${esc(e.logline)}</p>
+          <div class="stages"><span>1단계 — 암산 · 일반 엔딩</span><span>2단계 — 함정 · 진엔딩</span></div>
           <div class="tags">${e.highlights.map(h => `<span>${esc(h)}</span>`).join("")}</div>
           <div class="reward">다음 단서 — <b>${esc(e.reward)}</b></div>
-          <button class="toggle" data-tl="${e.id}">퍼즐·카메오 보기</button>
+          <button class="toggle" data-tl="${e.id}">1·2단계 · 퍼즐 보기</button>
           <div class="expand">
             <dl>
+              <dt>1단계 · 일반 엔딩</dt><dd>${esc(e.s1)}<br><b class="code">${esc(e.s1code)}</b> — ${esc(e.s1end)}</dd>
+              <dt>2단계 · 진엔딩</dt><dd>${esc(e.s2)}<br>함정 — ${e.s2traps.map(esc).join(" · ")}<br>${esc(e.s2end)}</dd>
+              <dt>시그니처 기믹</dt><dd>${esc(e.gimmick)}</dd>
               <dt>핵심 퍼즐</dt><dd>${e.puzzles.map(esc).join(" · ")}</dd>
               <dt>카메오</dt><dd>${esc(e.cameo)}</dd>
               <dt>다음 화</dt><dd>${esc(e.hook)}</dd>
@@ -120,7 +153,7 @@
       if (!btn) return;
       const tl = btn.closest(".tl");
       tl.classList.toggle("open");
-      btn.textContent = tl.classList.contains("open") ? "접기" : "퍼즐·카메오 보기";
+      btn.textContent = tl.classList.contains("open") ? "접기" : "1·2단계 · 퍼즐 보기";
     });
   }
 

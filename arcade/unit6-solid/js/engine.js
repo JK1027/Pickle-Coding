@@ -299,13 +299,13 @@
 
   /* --------------------------------------------------------------- palette */
   var PAL = {
-    cylinder: [196, 214, 240],
-    cone: [255, 176, 128],
-    frustum: [186, 160, 240],
-    sphere: [110, 220, 186],
-    cube: [255, 205, 110],
-    prism: [150, 186, 250],
-    water: [86, 176, 236]
+    cylinder: [92, 188, 226],
+    cone: [255, 150, 102],
+    frustum: [168, 144, 234],
+    sphere: [84, 212, 170],
+    cube: [255, 196, 90],
+    prism: [136, 172, 248],
+    water: [66, 160, 230]
   };
 
   /* ------------------------------------------------------------- 렌더 코어 */
@@ -710,12 +710,17 @@
   }
 
   /* 실루엣 외곽선 — 둥근 입체는 면마다 선을 그리지 않고 외곽만 또렷하게 */
-  function hullOutline(ctx, points, color, w) {
+  function hullOutline(ctx, points, color, w, gloss) {
     if (!points || points.length < 3) return;
     var pts = [], i;
     for (i = 0; i < points.length; i++) {
       var q = proj(points[i]);
       pts.push([q.x, q.y]);
+    }
+    var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    for (i = 0; i < pts.length; i++) {
+      if (pts[i][0] < minX) minX = pts[i][0]; if (pts[i][0] > maxX) maxX = pts[i][0];
+      if (pts[i][1] < minY) minY = pts[i][1]; if (pts[i][1] > maxY) maxY = pts[i][1];
     }
     pts.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
     function cr(o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }
@@ -736,9 +741,28 @@
     ctx.moveTo(h[0][0], h[0][1]);
     for (i = 1; i < h.length; i++) ctx.lineTo(h[i][0], h[i][1]);
     ctx.closePath();
+    if (gloss) {
+      ctx.save();
+      ctx.clip();
+      var bw = maxX - minX, bh = maxY - minY;
+      var gx = minX + bw * 0.32, gy = minY + bh * 0.22, gr = Math.max(8, Math.min(bw, bh) * 0.62);
+      var rg = ctx.createRadialGradient(gx, gy, 1, gx, gy, gr);
+      rg.addColorStop(0, 'rgba(255,255,255,.55)');
+      rg.addColorStop(0.45, 'rgba(255,255,255,.18)');
+      rg.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = rg;
+      ctx.fillRect(minX, minY, bw, bh);
+      // 오른쪽 아래 모서리 반사
+      var rg2 = ctx.createRadialGradient(minX + bw * 0.82, minY + bh * 0.86, 1, minX + bw * 0.82, minY + bh * 0.86, gr * 0.7);
+      rg2.addColorStop(0, 'rgba(255,255,255,.30)');
+      rg2.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = rg2;
+      ctx.fillRect(minX, minY, bw, bh);
+      ctx.restore();
+    }
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = 'rgba(255,255,255,.85)';
-    ctx.lineWidth = (w || 1.5) + 1.4;
+    ctx.strokeStyle = 'rgba(255,255,255,.9)';
+    ctx.lineWidth = (w || 1.5) + 1.5;
     ctx.stroke();
     ctx.strokeStyle = color;
     ctx.lineWidth = w || 1.5;
@@ -943,7 +967,7 @@
       var list2 = [];
       pushMeshFaces(list2, sc.mesh.faces, null, col, roundSolid ? 0.56 : 0.72);
       drawFaces(ctx, list2, { tiny: roundSolid });
-      if (roundSolid) hullOutline(ctx, sc.mesh.points, 'rgba(64,104,138,.52)', 1.5);
+      if (roundSolid) hullOutline(ctx, sc.mesh.points, 'rgba(52,96,132,.55)', 1.6, true);
     }
     if (ST.phase === 'aim') drawPreview(t);
     drawTrail(ctx);
@@ -1028,7 +1052,7 @@
     var wm = waterMesh(kind, frac);
     if (wm) pushMeshFaces(list, wm.faces, null, PAL.water, 0.84);
     drawFaces(ctx, list, { tiny: true });
-    hullOutline(ctx, sc.mesh.points, 'rgba(66,124,158,.5)', 1.5);
+    hullOutline(ctx, sc.mesh.points, 'rgba(52,110,146,.5)', 1.5, true);
 
     // 수면 링 + 물결
     if (frac > 0.02) {
@@ -1380,30 +1404,41 @@
     ctx.beginPath();
     ctx.moveTo(-TW * 0.06, deck); ctx.lineTo(TW * 1.06, deck); ctx.lineTo(TW * 1.12, TH * 1.02); ctx.lineTo(-TW * 0.12, TH * 1.02);
     ctx.closePath(); ctx.fill();
+    // 벽 선반 + 병
+    var shelfY = TH * 0.20;
+    ctx.fillStyle = 'rgba(206,164,112,.35)';
+    ctx.fillRect(TW * 0.03, shelfY, TW * 0.94, TH * 0.008);
+    [[0.13, 0.05, 0.10], [0.23, 0.04, 0.075], [0.72, 0.045, 0.09], [0.83, 0.055, 0.10]].forEach(function (j, i) {
+      var x = TW * j[0], w = TW * j[1], hh = TH * j[2];
+      ctx.fillStyle = ['rgba(126,196,214,.45)', 'rgba(240,180,150,.45)', 'rgba(186,176,232,.42)', 'rgba(255,206,120,.45)'][i % 4];
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x - w / 2, shelfY - hh, w, hh, w * 0.3); else ctx.rect(x - w / 2, shelfY - hh, w, hh);
+      ctx.fill();
+    });
 
     var save = { s: CAM.s, cx: CAM.cx, cy: CAM.cy };
     CAM.yaw = -0.44; CAM.pitch = 0.34;
     // 원기둥 + 물
     var cyl = meshOf('cylinder');
-    fitView(cyl, TW, TH, 0.04, 0.30, 0.46, 0.30);
+    fitView(cyl, TW, TH, 0.00, 0.36, 0.40, 0.26);
     var list = [];
-    pushMeshFaces(list, cyl.faces, null, PAL.cylinder, 0.56);
+    pushMeshFaces(list, cyl.faces, null, PAL.cylinder, 0.58);
     var wm = waterMesh('cylinder', 0.62);
-    if (wm) pushMeshFaces(list, wm.faces, null, PAL.water, 0.84);
+    if (wm) pushMeshFaces(list, wm.faces, null, PAL.water, 0.86);
     drawFaces(ctx, list, { tiny: true });
-    hullOutline(ctx, cyl.points, 'rgba(64,104,138,.5)', 1.3);
+    hullOutline(ctx, cyl.points, 'rgba(52,96,132,.5)', 1.4, true);
     var yW = waterLevelY(0.62, 'cylinder');
-    ctx.save(); surfaceRing(ctx, yW, 0.98, t, 'rgba(255,255,255,.85)', 1.4); ctx.restore();
+    ctx.save(); surfaceRing(ctx, yW, 0.98, t, 'rgba(255,255,255,.9)', 1.3); ctx.restore();
 
     // 구
     var sph = meshOf('sphere');
-    fitView(sph, TW, TH, 0.58, 0.20, 0.36, 0.28);
-    var l2 = []; pushMeshFaces(l2, sph.faces, null, PAL.sphere, 0.5); drawFaces(ctx, l2, { tiny: true });
-    hullOutline(ctx, sph.points, 'rgba(40,120,96,.5)', 1.3);
+    fitView(sph, TW, TH, 0.60, 0.24, 0.38, 0.28);
+    var l2 = []; pushMeshFaces(l2, sph.faces, null, PAL.sphere, 0.52); drawFaces(ctx, l2, { tiny: true });
+    hullOutline(ctx, sph.points, 'rgba(40,120,96,.5)', 1.4, true);
 
     // 원뿔(비스듬히 잘린 두 조각)
     var cone = meshOf('cone');
-    fitView(cone, TW, TH, 0.44, 0.60, 0.42, 0.26);
+    fitView(cone, TW, TH, 0.30, 0.52, 0.42, 0.26);
     var plane = { n: unit(v3(0.2, 1, 0.1)), d: 0.08 };
     var sp = splitMesh(cone, plane);
     var kk = 0.62 + Math.sin(t * 0.0016) * 0.06;
@@ -1418,8 +1453,8 @@
     var conePtsTop = [], conePtsBot = [];
     sp.top.faces.forEach(function (ff) { for (var ii = 0; ii < ff.pts.length; ii++) conePtsTop.push(ff.pts[ii]); });
     sp.bottom.faces.forEach(function (ff) { for (var ii = 0; ii < ff.pts.length; ii++) conePtsBot.push(ff.pts[ii]); });
-    hullOutline(ctx, conePtsTop.map(trT), 'rgba(160,90,50,.5)', 1.2);
-    hullOutline(ctx, conePtsBot.map(trB), 'rgba(160,90,50,.45)', 1.2);
+    hullOutline(ctx, conePtsTop.map(trT), 'rgba(160,90,50,.45)', 1.1);
+    hullOutline(ctx, conePtsBot.map(trB), 'rgba(160,90,50,.4)', 1.1);
 
     // 칼날 궤적
     ctx.save();

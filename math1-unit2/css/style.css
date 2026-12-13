@@ -1466,6 +1466,11 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   filter: drop-shadow(0 14px 34px rgba(0,0,0,.72)) saturate(.98) contrast(1.03);
   user-select: none; -webkit-user-drag: none;
 }
+/* 상반신 클로즈업 인물은 그림이 끊기는 아랫단을 부드럽게 녹인다 */
+.standing.st-fade .st-img {
+  -webkit-mask-image: linear-gradient(180deg, #000 84%, rgba(0,0,0,.55) 95%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 84%, rgba(0,0,0,.55) 95%, transparent 100%);
+}
 .st-glow {
   position: absolute; left: 50%; bottom: 2%; width: 150%; height: 62%;
   transform: translateX(-50%); pointer-events: none;
@@ -1482,7 +1487,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 /* ══════════════════════════ 소지품 (인벤토리) ══════════════════════════ */
 .inventory {
   position: absolute; right: 58px; top: 50%; transform: translateY(-50%);
-  z-index: 23; width: 88px; padding: 9px 8px 8px;
+  z-index: 23; width: 112px; padding: 9px 8px 8px;
   display: flex; flex-direction: column; gap: 7px;
   background: linear-gradient(180deg, rgba(7,14,17,.82), rgba(4,9,12,.9));
   border: 1px solid var(--line); border-radius: 12px;
@@ -1494,7 +1499,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .inv-count { font-size: 9.5px; color: var(--amber); font-family: var(--mono); }
 .inv-slots { display: flex; flex-direction: column; gap: 6px; }
 .inv-slot {
-  position: relative; width: 70px; height: 54px; border-radius: 9px; cursor: pointer;
+  position: relative; width: 94px; height: 56px; border-radius: 9px; cursor: pointer;
   border: 1px solid rgba(234,226,212,.16); background: rgba(255,255,255,.03);
   display: grid; place-items: center; padding: 0; transition: all .18s;
 }
@@ -1504,7 +1509,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .inv-slot.held { border-color: var(--amber); box-shadow: 0 0 0 1px rgba(224,168,106,.35), 0 0 18px rgba(224,168,106,.28); background: rgba(224,168,106,.14); }
 .inv-slot.pulse { animation: invPulse .9s ease; }
 @keyframes invPulse { 0% { transform: scale(1); } 35% { transform: scale(1.16); box-shadow: 0 0 0 3px rgba(224,168,106,.4); } 100% { transform: scale(1); } }
-.inv-desc { font-size: 9.5px; line-height: 1.45; color: var(--dim); min-height: 0; }
+.inv-desc { font-size: 9px; line-height: 1.5; color: var(--dim); min-height: 0; }
 .inv-desc:empty { display: none; }
 
 /* 손에 든 도구를 쓸 수 있는 핫스팟 */

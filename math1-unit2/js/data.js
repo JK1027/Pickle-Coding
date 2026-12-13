@@ -18,8 +18,8 @@ const GAME = {
 
   characters: {
     chaewon: { name: "윤채원", role: "두 번째 문지기 · 장부 수선공", img: "./assets/characters/chaewon.jpg", bust: "./assets/characters/chaewon-bust.png" },
-    yuna:    { name: "윤유나", role: "채원의 동생 · 기록 없는 아이", img: "./assets/characters/yuna.jpg", bust: "./assets/characters/yuna-bust.png", bustScale: 0.62 },
-    taesik:  { name: "윤태식", role: "가장 오래된 장부의 관리인", img: "./assets/characters/taesik.jpg", bust: "./assets/characters/taesik-bust.png", bustScale: 0.7 },
+    yuna:    { name: "윤유나", role: "채원의 동생 · 기록 없는 아이", img: "./assets/characters/yuna.jpg", bust: "./assets/characters/yuna-bust.png", bustScale: 0.62, bustFade: true },
+    taesik:  { name: "윤태식", role: "가장 오래된 장부의 관리인", img: "./assets/characters/taesik.jpg", bust: "./assets/characters/taesik-bust.png", bustScale: 0.7, bustFade: true },
     dohyeon: { name: "최도현", role: "열쇠를 찾는 사람들", img: "./assets/characters/dohyeon.jpg", bust: "./assets/characters/dohyeon-bust.png" },
     taeo:    { name: "강태오", role: "네 번째 문지기 · 항해사", img: "./assets/characters/taeo.jpg", bust: "./assets/characters/taeo-bust.png" },
     soyul:   { name: "한소율", role: "첫 번째 문지기 · 탐정", img: "./assets/characters/soyul.jpg", bust: "./assets/characters/soyul-bust.png" },

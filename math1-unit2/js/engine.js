@@ -865,6 +865,7 @@
     }
     /* 얼굴 크기가 인물마다 달라서, 상반신 클로즈업은 조금 줄여 세운다 */
     wrap.style.setProperty("--bust-scale", ch.bustScale || 1);
+    wrap.classList.toggle("st-fade", !!ch.bustFade);
     wrap.classList.add("on");
     wrap.dataset.who = who;
   }

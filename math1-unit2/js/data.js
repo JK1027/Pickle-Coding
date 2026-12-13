@@ -789,7 +789,7 @@ const GAME = {
             after: {
               prompt: "저울이 수평이다. 마지막 자물쇠에 넣을 수 — (−19)와 (+19)를 더한 값은?",
               fields: [
-                { key: "sum", label: "(−19) + (+19)의 값", answer: 0, width: 3,
+                { key: "sum", label: "(−19) + (+19)의 값 (수)", answer: 0, width: 3,
                   traps: {
                     "19": { who: "chaewon", text: "한쪽만 봤어. 두 접시를 합쳐야 해. 19와 −19." },
                     "38": { who: "chaewon", text: "38은 크기만 더한 값이야. 부호가 반대인 두 수를 더하면 0." },
@@ -947,7 +947,7 @@ const GAME = {
                 type: "fields",
                 lead: "(−2)²을 계산하면?",
                 fields: [
-                  { key: "sq", label: "(−2)²", answer: 4, width: 4,
+                  { key: "sq", label: "(−2)²의 값 (수)", answer: 4, width: 4,
                     traps: {
                       "-4": { who: "chaewon", text: "괄호 안에 마이너스가 있으면 두 번 곱해져. (−2)×(−2)=4야." },
                       "-2": { who: "chaewon", text: "제곱은 자기 자신을 두 번 곱하는 거야. (−2)×(−2)." },
@@ -959,7 +959,7 @@ const GAME = {
                 type: "fields",
                 lead: "그럼 −2²은?",
                 fields: [
-                  { key: "sq2", label: "−2²", answer: -4, width: 4,
+                  { key: "sq2", label: "−2²의 값 (수)", answer: -4, width: 4,
                     traps: {
                       "4": { who: "chaewon", text: "제곱이 붙는 건 2야. 마이너스는 괄호 밖에 있어. 2²을 먼저 계산하고, 부호를 붙여." },
                       "-2": { who: "chaewon", text: "2²은 4야. 앞의 −는 그대로 남아." },
@@ -1339,7 +1339,7 @@ const GAME = {
             icon: "✦",
             lead: "장부에 적을 두 값을 구하고, 채원이 마지막 줄에 남길 문장과 그 줄을 쓴 사람을 고르세요. ① 장부 첫 줄의 (+180)과 그 반수 (−180)를 더한 값 ② 유나의 나이(8)에서 장부의 기록(0)을 뺀 값.",
             fields: [
-              { key: "repay", label: "① (+180) + (−180)의 값", answer: 0, width: 4,
+              { key: "repay", label: "① (+180) + (−180)의 값 (수)", answer: 0, width: 4,
                 traps: {
                   "360": { who: "chaewon", text: "360은 크기만 더한 거야. 부호가 반대면 서로 지워져." },
                   "180": { who: "chaewon", text: "한쪽만 남았어. 180과 −180을 함께 더해야 해." },

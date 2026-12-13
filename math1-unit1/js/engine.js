@@ -543,6 +543,8 @@
     addObs($("navNext"), 4);
     addObs($("guideFab"), 4);
 
+    const tagObs = obsT.slice();
+
     Array.prototype.forEach.call(box.children, (btn) => {
       const h = btn.offsetHeight || 44, w = btn.offsetWidth || 44;
       const tag = btn.querySelector(".tag");
@@ -594,14 +596,14 @@
       const nx = Math.round(best.x), ny = Math.round(best.y);
       btn.style.left = nx + "px";
       btn.style.top = ny + "px";
-      /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI에 가리지 않는 자리 */
+      /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 라벨에 가리지 않는 자리 */
       if (tagW && tagH) {
         const marks = ["tag-up", "tag-right", "tag-left"];
         const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
         const area = (r) => {
           let sum = 0;
-          for (let i = 0; i < obsT.length; i++) {
-            const o = obsT[i];
+          for (let i = 0; i < tagObs.length; i++) {
+            const o = tagObs[i];
             const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
             const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
             if (ox > 0 && oy > 0) sum += ox * oy;
@@ -613,14 +615,15 @@
           { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
           { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
           { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
-        ].map((c) => ({ cls: c.cls, a: inView(c.r) ? area(c.r) : Infinity }));
+        ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
         let pick = null;
-        for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i].cls; break; }
+        for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
         if (pick === null) {
           let bestA = Infinity;
-          cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c.cls; } });
+          cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
         }
-        marks.forEach((m) => btn.classList.toggle(m, m === pick));
+        marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
+        if (pick && pick.a === 0) tagObs.push(pick.r);
       } else {
         btn.classList.remove("tag-up", "tag-right", "tag-left");
       }

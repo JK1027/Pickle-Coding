@@ -22,6 +22,12 @@
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
   function num(v) { v = parseInt(v, 10); return isFinite(v) && v > 0 ? v : 0; }
   function obj(v) { return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; }
+  /* 정확도는 게임이 0~1 소수로 저장한다 → % 로 표시 */
+  function pct(v) {
+    var n = Number(v);
+    if (!isFinite(n) || n <= 0) return 0;
+    return Math.round(n <= 1 ? n * 100 : n);
+  }
 
   function readSave(key) {
     try {
@@ -129,8 +135,8 @@
   }
 
   /* --------------------------------------------------------------- 기록 모달 */
-  function cell(label, value, unitTxt) {
-    return '<div><span>' + label + '</span><b>' + value + (unitTxt ? '<em>' + unitTxt + '</em>' : '') + '</b></div>';
+  function cell(label, value, unitTxt, wide) {
+    return '<div' + (wide ? ' class="wide"' : '') + '><span>' + label + '</span><b>' + value + (unitTxt ? '<em>' + unitTxt + '</em>' : '') + '</b></div>';
   }
 
   function recCard(n, st) {
@@ -141,14 +147,15 @@
         '<p class="rec-empty">아직 기록이 없어요 — 첫 판을 시작해 보세요.</p></div>';
     }
     var b = st.best;
+    var acc = pct(b.accuracy);
     var rows = '';
     rows += cell('최고 점수', num(b.score) ? num(b.score) : '—', num(b.score) ? '점' : '');
     rows += cell('등급', (b.grade && b.grade !== '-') ? b.grade : '—');
-    rows += cell('정확도', num(b.accuracy) ? num(b.accuracy) : '—', num(b.accuracy) ? '%' : '');
+    rows += cell('정확도', acc ? acc : '—', acc ? '%' : '');
     rows += cell('진행', st.progress);
     rows += cell('60초 타임어택', st.unit === 6 ? (st.ta || '—') : (num(st.ta.score) || '—'), (st.unit === 6 ? st.ta : num(st.ta.score)) ? '점' : '');
     rows += cell('무한 모드', st.unit === 6 ? (st.en || '—') : (num(st.en.score) || '—'), (st.unit === 6 ? st.en : num(st.en.score)) ? '점' : '');
-    rows += cell('마지막 플레이', fmtDate(st.save && st.save.updatedAt));
+    rows += cell('마지막 플레이', fmtDate(st.save && st.save.updatedAt), '', true);
     return '<div class="rec-unit" style="--accent:' + m.accent + ';--accent-soft:' + m.soft + '">' + head +
       '<div class="rec-grid">' + rows + '</div></div>';
   }

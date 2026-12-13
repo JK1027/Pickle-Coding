@@ -38,7 +38,9 @@
     } catch (e) { return null; }
   }
 
-  function pad(n) { return (n < 10 ? '0' : '') + n; }  /* 받침 유무에 따라 조사를 고른다 (예: 소인수분해는 / 문자와 식은) */
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  /* 받침 유무에 따라 조사를 고른다 (예: 소인수분해는 / 문자와 식은) */
   function josa(word, withJong, withoutJong) {
     var s = String(word || '');
     if (!s) return withoutJong;
@@ -47,6 +49,7 @@
     return ((c - 0xAC00) % 28) ? withJong : withoutJong;
   }
 
+  function fmtDate(iso) {
     if (!iso) return '—';
     var d = new Date(iso);
     if (isNaN(d.getTime())) return '—';

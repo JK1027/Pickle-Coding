@@ -937,6 +937,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 }
 .pan {
   position: absolute; bottom: 30px; width: 124px; height: 46px;
+  transform-origin: 50% 0;
+  transition: transform .6s cubic-bezier(.2,.8,.2,1);
 }
 .pan.plus { left: 2%; }
 .pan.minus { right: 2%; }

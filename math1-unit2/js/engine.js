@@ -1157,6 +1157,7 @@
             list.querySelectorAll("button").forEach((x) => (x.disabled = true));
             good();
             unlocked = true;
+            clearFeedback();
             setTimeout(() => { stageBox.innerHTML = ""; buildBoard(); }, 560);
           } else {
             bad(room, opt.who, opt.feedback, fbBox);
@@ -1576,7 +1577,7 @@
     function paint() {
       const s = sumPlus();
       const diff = s + pz.fixedValue;
-      angle = Math.max(-11, Math.min(11, diff * 0.55));
+      angle = Math.max(-9, Math.min(9, diff * 0.45));
       stage.innerHTML = `
         <div class="beam" style="transform:rotate(${angle}deg)">
           <span class="beam-pivot"></span>
@@ -1587,6 +1588,9 @@
           <div class="tray plus-tray"><div class="tray-head">+쪽 · 합 ${signed(s)}</div><div class="tray-body"></div></div>
           <div class="tray minus-tray"><div class="tray-head">−쪽 · 합 ${signed(pz.fixedValue)}</div><div class="tray-body"><span class="weight-chip fixed">${esc(pz.fixedLabel)} ${signed(pz.fixedValue)}</span></div></div>
         </div>`;
+      stage.querySelectorAll(".pan").forEach((p) => {
+        p.style.transform = `rotate(${-angle}deg)`;
+      });
       const tray = stage.querySelector(".plus-tray .tray-body");
       if (!plus.length) tray.innerHTML = '<span class="tray-empty">추를 올려 보세요</span>';
       plus.forEach((w) => {

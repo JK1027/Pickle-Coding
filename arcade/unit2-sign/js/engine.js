@@ -2002,6 +2002,22 @@
 
     var deckH = Math.max(40, h - hz);
 
+    /* ── 외계 군단 (게이트 뒤, 스프라이트) ── */
+    if (art) {
+      var pack = art.get();
+      var aH = Math.min(deckH * 0.30, w * 0.105);
+      var spots = [[0.07, 'kid'], [0.15, 'kid'], [0.23, 'big'], [0.31, 'kid'], [0.39, 'kid'],
+                   [0.61, 'kid'], [0.69, 'big'], [0.77, 'kid'], [0.85, 'kid'], [0.93, 'kid']];
+      for (var i2 = 0; i2 < spots.length; i2++) {
+        var spr = pack.alien[spots[i2][1]][i2 % 2];
+        var hh = aH * (spots[i2][1] === 'big' ? 1.15 : 1);
+        var ww = hh * spr.w / spr.h;
+        var ax = w * spots[i2][0] + Math.sin(t * 1.6 + i2) * 2;
+        var ay = hz + deckH * 0.11 + (i2 % 3) * deckH * 0.012;
+        TX.drawImage(spr.cv, ax - ww / 2, ay - hh, ww, hh);
+      }
+    }
+
     /* ── 홀로그램 게이트 두 개 ── */
     function gate(gx, gw, label, rgb, pulse) {
       var gy = hz + deckH * 0.05;
@@ -2062,21 +2078,6 @@
     gate(w * 0.295, w * 0.19, '+5', '120,240,255', 0.5 + 0.5 * Math.sin(t * 3));
     gate(w * 0.705, w * 0.19, '×2', '255,110,225', 0.5 + 0.5 * Math.sin(t * 3 + 2));
 
-    /* ── 외계 군단 (스프라이트) ── */
-    if (art) {
-      var pack = art.get();
-      var aH = Math.min(deckH * 0.34, w * 0.12);
-      var spots = [[0.10, 'kid'], [0.19, 'kid'], [0.27, 'big'], [0.36, 'kid'], [0.64, 'kid'], [0.73, 'big'], [0.81, 'kid'], [0.90, 'kid']];
-      for (var i2 = 0; i2 < spots.length; i2++) {
-        var spr = pack.alien[spots[i2][1]][i2 % 2];
-        var hh = aH * (spots[i2][1] === 'big' ? 1.18 : 1);
-        var ww = hh * spr.w / spr.h;
-        var ax = w * spots[i2][0] + Math.sin(t * 1.6 + i2) * 2;
-        var ay = hz + deckH * 0.13 + (i2 % 3) * deckH * 0.02;
-        TX.drawImage(spr.cv, ax - ww / 2, ay - hh, ww, hh);
-      }
-    }
-
     /* ── 플라즈마 탄 (짧게 발사되는 볼트) ── */
     for (var b2 = 0; b2 < 3; b2++) {
       var bx = w * (0.48 + b2 * 0.02);
@@ -2098,7 +2099,7 @@
     /* ── 아군 해병 (스프라이트) ── */
     if (art) {
       var mpack = art.get().marine;
-      var mH = Math.min(deckH * 0.30, h * 0.2);
+      var mH = Math.min(deckH * 0.36, h * 0.24);
       for (var i3 = 0; i3 < 5; i3++) {
         var sprM = mpack[(i3 + Math.floor(t * 4)) % 2];
         var mw = mH * sprM.w / sprM.h;

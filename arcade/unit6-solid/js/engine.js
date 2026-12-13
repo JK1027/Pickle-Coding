@@ -2521,7 +2521,7 @@
         sc.levelShown = lerp(sc.levelShown, Math.min(1, sc.level), Math.min(1, dt / 90));
         sc.cupTilt = lerp(sc.cupTilt, sc.cupTiltT, Math.min(1, dt / 110));
       }
-      if (ST.split) sc.splitK = easeOut(clamp((now() - sc.splitAt) / 720, 0, 1));
+      if (sc.split) sc.splitK = easeOut(clamp((now() - sc.splitAt) / 720, 0, 1));
       if (sc.folded) sc.foldK = easeInOut(clamp((now() - sc.foldAt) / 950, 0, 1));
       if (ST.mode === 'endless' && ST.phase === 'aim') {
         ST.tl -= dt;

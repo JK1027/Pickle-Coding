@@ -19,7 +19,7 @@
   /* 플레이 화면은 세로 스크롤 없이 한 화면에 고정 */
   body.playing{overflow:hidden;overscroll-behavior:none}
   body.playing .app{height:var(--app-h,100dvh);min-height:0}
-  .screen[data-screen="play"]{padding:0 clamp(6px,2vw,18px) 8px;min-height:0;overflow:hidden}
+  .screen[data-screen="play"]{padding:0 clamp(6px,2vw,18px) max(8px,env(safe-area-inset-bottom));min-height:0;overflow:hidden}
   body.playing .screen[data-screen="play"]{height:100%}
   @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
@@ -115,7 +115,7 @@
   .screen[data-screen="play"] .feed{bottom:10px}
   .screen[data-screen="play"] .canvas-wrap{border-radius:20px !important;
     box-shadow:0 0 0 4px #fff,0 0 0 5px var(--pk-line,#e3ecf5),0 18px 34px rgba(31,71,110,.20) !important}
-  .boss-tag{position:absolute;left:10px;top:10px;z-index:3;display:none;align-items:center;gap:6px;font-size:10.5px;font-weight:700;
+  .boss-tag{position:absolute;right:10px;top:10px;z-index:3;display:none;align-items:center;gap:6px;font-size:10.5px;font-weight:700;
     color:#ffd8de;background:rgba(30,8,14,.7);border:1px solid rgba(255,143,163,.35);border-radius:999px;padding:4px 10px;backdrop-filter:blur(6px)}
   .boss-tag.on{display:inline-flex}
   .boss-tag i{font-style:normal;color:#fff}
@@ -297,7 +297,7 @@
   }
   @media (max-width:560px){
     .screen{padding:0 11px 16px}
-    .screen[data-screen="play"]{padding:0 5px 5px}
+    .screen[data-screen="play"]{padding:0 5px max(5px,env(safe-area-inset-bottom))}
     .canvas-wrap{border-radius:15px}
     .hud{gap:6px}
     .hud-stage span{max-width:18vw}
@@ -501,6 +501,6 @@
 <script src="./js/data.js?v=9"></script>
 <script src="./js/art.js?v=7"></script>
 <script src="./js/audio.js?v=5"></script>
-<script src="./js/engine.js?v=53"></script>
+<script src="./js/engine.js?v=54"></script>
 </body>
 </html>

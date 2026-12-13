@@ -1783,7 +1783,7 @@
     var n = clamp(rounded, 1, 12);
     var extra = Math.max(0, rounded - 12);
     var s = clamp(base.s, 0.7, 1.4);
-    var h = 86 * s;
+    var h = 72 * s;
 
     /* 분대 그림자 */
     ctx.fillStyle = 'rgba(0,0,0,.5)';
@@ -1801,8 +1801,8 @@
       var inRow = Math.min(4, n - r * 4);
       var sc = 1 - r * 0.06;
       for (var c = 0; c < inRow; c++) {
-        var ox = (c - (inRow - 1) / 2) * h * 0.56;
-        var oz = -r * h * 0.5;
+        var ox = (c - (inRow - 1) / 2) * h * 0.64;
+        var oz = -r * h * 0.56;
         var bobM = Math.abs(Math.sin(t * 9 + idx * 0.9)) * h * 0.05;
         drawMarine(base.x + ox, base.y + oz - bobM, h * sc, idx, t);
         idx++;
@@ -1826,13 +1826,13 @@
     /* 총구 화염 — 플라즈마 */
     if (S.muzzle > 0) {
       var my = base.y - h * 0.8;
-      for (var m = 0; m < 3; m++) {
-        var mx = base.x + (m - 1) * h * 0.44 + h * 0.2;
-        glowOrb(mx, my, h * 0.5, '125,246,255', 0.72);
-        glowOrb(mx, my, h * 0.22, '255,255,255', 0.9);
-        ctx.strokeStyle = 'rgba(200,252,255,.8)';
-        ctx.lineWidth = Math.max(1.4, h * 0.07);
-        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, my - h * 0.5); ctx.stroke();
+      for (var m = 0; m < 2; m++) {
+        var mx = base.x + (m - 0.5) * h * 0.4 + h * 0.22;
+        glowOrb(mx, my, h * 0.28, '125,246,255', 0.6);
+        glowOrb(mx, my, h * 0.12, '255,255,255', 0.85);
+        ctx.strokeStyle = 'rgba(200,252,255,.7)';
+        ctx.lineWidth = Math.max(1.2, h * 0.045);
+        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, my - h * 0.34); ctx.stroke();
       }
     }
 
@@ -2021,12 +2021,12 @@
     var base = proj(0, 0, G.zSquad);
     var bRounded = Math.round(S.squad);
     var n = clamp(bRounded, 1, 12);
-    var sh3 = 84;
+    var sh3 = 74;
     var idx = 0;
     for (var r2 = 0; r2 < Math.ceil(n / 4); r2++) {
       var inRow = Math.min(4, n - r2 * 4);
       for (var c3 = 0; c3 < inRow; c3++) {
-        drawMarine(base.x + (c3 - (inRow - 1) / 2) * 52, base.y - r2 * 26, sh3, idx++, t);
+        drawMarine(base.x + (c3 - (inRow - 1) / 2) * 48, base.y - r2 * 26, sh3, idx++, t);
       }
     }
     if (bRounded > 12) {

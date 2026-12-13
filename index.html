@@ -7,7 +7,7 @@
 <meta name="description" content="중학생을 위한 수학 탐험 포털. 이야기를 따라가며 문을 여는 방탈출 시리즈 『여덟 번째 문』(EP01·EP02·EP08)과 개념이 조작법이 되는 수학 아케이드를 한곳에 모았습니다.">
 <meta name="theme-color" content="#dff2ff">
 <meta property="og:title" content="수학의 모험 · 중학 수학 어드벤처 파크">
-<meta property="og:description" content="방탈출 세 편과 수학 아케이드 두 게임. 중1 수학을 모험으로 익히는 공원에 입장하세요.">
+<meta property="og:description" content="방탈출 세 편과 수학 아케이드 세 게임. 중1 수학을 모험으로 익히는 공원에 입장하세요.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="./assets/hub-park-banner.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -219,7 +219,7 @@
   .park:hover .park-cta .arw{transform:translateX(3px)}
 
   /* ── 아케이드: 게임 카드 ─────────────────────────────── */
-  .games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:clamp(16px,2.4vw,22px)}
+  .games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:clamp(16px,2.4vw,22px)}
   .game{
     display:flex;gap:14px;align-items:flex-start;background:#fff;
     border:1px solid var(--line);border-radius:20px;padding:14px;
@@ -345,7 +345,7 @@
     </div>
     <div class="perk" role="listitem">
       <span class="ico" aria-hidden="true">🕹️</span>
-      <span><b>아케이드 2게임</b><small>2 · 7단원</small></span>
+      <span><b>아케이드 3게임</b><small>1 · 2 · 7단원</small></span>
     </div>
     <div class="perk" role="listitem">
       <span class="ico" aria-hidden="true">🗺️</span>
@@ -434,7 +434,7 @@
       <div class="zone-head">
         <span class="zone-badge badge-arcade">🕹️ Ride Zone · Math Arcade</span>
         <h2 id="arcade-title">🕹️ 수학 아케이드 · 어드벤처 파크</h2>
-        <p>개념이 곧 조작법이 되는 단원별 액션 게임. 지금 2·7단원 두 게임이 열려 있고, 8단원 자료와 나머지 단원 부스는 공원 지도에 준비 중으로 서 있습니다.</p>
+        <p>개념이 곧 조작법이 되는 단원별 액션 게임. 지금 1·2·7단원 세 게임이 열려 있고, 8단원 자료 부스를 비롯한 나머지 부스는 공원 지도에 준비 중으로 서 있습니다.</p>
       </div>
 
       <a class="park" href="./arcade/">
@@ -458,6 +458,20 @@
       </a>
 
       <div class="games">
+
+        <a class="game" href="./arcade/unit1-prime/">
+          <div class="game-art">
+            <img src="./arcade/assets/booth-1.jpg" width="220" height="220" loading="lazy"
+                 alt="소수 타일이 쌓인 광산 모양 부스 — 소수 타일 · 머지 디펜스">
+          </div>
+          <div class="game-body">
+            <div class="game-unit"><span>Unit 01 · 소인수분해</span><span class="chip-new">NEW</span></div>
+            <h4>소수 타일 · 머지 디펜스</h4>
+            <p>다가오는 합성수 블록을 소수 탄환(×2 ×3 ×5 ×7 ×11)으로 정확히 나눠 1로 만들고, 2×2 = 2² 머지 포격으로 보스를 깨는 5스테이지 · 블록 107.</p>
+            <span class="meta">5스테이지 + 60초 타임어택 · 약 10~15분</span>
+            <span class="go">바로 플레이 →</span>
+          </div>
+        </a>
 
         <a class="game" href="./arcade/unit2-sign/">
           <div class="game-art">

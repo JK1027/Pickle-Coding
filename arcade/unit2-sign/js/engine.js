@@ -245,6 +245,8 @@
 
   function resetFx() {
     S.zs = []; S.bullets = []; S.parts = []; S.floats = []; S.rings = []; S.barrels = [];
+    S.muzzles = [];
+    S.streamT = null;
     S.shake = 0; S.flash = null; S.muzzle = 0; S.invuln = 0; S.pass = null;
   }
 
@@ -254,7 +256,8 @@
       ri: -1, round: null, squad: D.STAGES[0].start, px: 0, viewX: 0, steerTo: null, lane: 0,
       score: 0, combo: 0, maxCombo: 0, feverOn: false, feverT: 0,
       hearts: 0, taLeft: 0, elapsed: 0, dist: 0, speed: MODES.campaign.base,
-      phase: 'gate', flowT: 0, gateZ: 2600, spawnT: 1.2, fireT: 0, waveT: 9, barT: 4, barFireT: 0,
+      phase: 'gate', flowT: 0, gateZ: 2600, fireT: 0, barT: 5,
+      waveN: 0, waveCd: 0.5, waveLast: 0,
       boss: null, done: false, dying: false, introIdx: 0, revives: 1,
       stat: {
         total: 0, firstTry: 0, misses: {},
@@ -284,6 +287,7 @@
     S.dying = false;
     S.combo = 0;
     S.revives = 1;
+    S.waveN = 0; S.waveCd = 0.6; S.waveLast = 0; S.barT = 5;
     if (S.feverOn) endFever();
     resetFx();
     el.bossTag.classList.remove('on');
@@ -323,7 +327,8 @@
       hearts: mode === 'endless' ? 3 : 0,
       taLeft: mode === 'timeattack' ? MODES.timeattack.time : 0,
       elapsed: 0, dist: 0, speed: MODES[mode].base,
-      phase: 'gate', flowT: 0, gateZ: 2600, spawnT: 1.2, fireT: 0, waveT: 9, barT: 4, barFireT: 0,
+      phase: 'gate', flowT: 0, gateZ: 2600, fireT: 0, barT: 5,
+      waveN: 0, waveCd: 0.5, waveLast: 0,
       boss: null, done: false, revives: 1,
       stat: { total: 0, firstTry: 0, misses: {}, rows: [{ badge: mode === 'timeattack' ? '⏱' : '∞', name: MODES[mode].label, total: 0, firstTry: 0 }] },
       stageCount: 1, lastPool: -1
@@ -365,7 +370,8 @@
     S.flowT = 0;
     S.done = false;
     S.answered = false;
-    S.spawnT = Math.min(S.spawnT, 0.9);
+    S.waveN = 0;
+    S.waveCd = 0.5;
     S.steerTo = null;
     el.laneBar.classList.remove('off');
     el.bossRow.classList.remove('on');
@@ -1047,153 +1053,160 @@
   }
 
   /* --------------------------------------------------------- 전투/웨이브 */
+  /* 광고 버전 좀비 서바이벌의 손맛 —
+     · 지평선(z 1760~2090)에서 왼쪽/오른쪽 레인을 따라 6~10마리 '무리'가 줄지어 몰려온다
+     · 분대는 적이 있든 없든 정면으로 쉴 새 없이 연사한다 (조준 자동 호밍 없음)
+     · 총알은 도로 위를 직진하고, 총알 x와 적 x가 겹친 채 z가 만나면 명중한다
+     → 플레이어가 직접 좌우로 서서 그 레인의 적을 쏘는 진짜 에임 */
+
+  var WAVE_Z = 1760;                 /* 무리가 나타나는 지평선 z */
+  var WAVE_ROW = 110;                /* 무리 안 줄 간격 (z) */
+  var BULLET_SPEED = 2600;           /* 총알 z 속도(월드 px/초) */
+  var BULLET_TAIL = 190;             /* 화면에 보이는 탄 뒤끌(월드) */
+  var BULLET_END = 1250;             /* 사거리 — 이 z를 넘으면 사라진다(저 멀리 저격 방지) */
+  var MUZZLE_UP = 0.60;              /* 총구 높이 = 유닛 키 × 0.60 */
+
+  function fireInterval(vis) {
+    var base = vis.tier === 2 ? 0.118 : (vis.tier === 1 ? 0.138 : 0.16);
+    return base / (S.feverOn ? 1.75 : 1);
+  }
+  function alienBaseH(type) {
+    return type === 'big' ? 100 : (type === 'shield' ? 84 : (type === 'drone' ? 58 : 70));
+  }
+  function alienAspect(type) {
+    return type === 'big' ? 1.172 : (type === 'shield' ? 0.586 : (type === 'drone' ? 1.675 : 0.761));
+  }
+
   function updateRunner(d) {
-    /* 배경 군단(장식) */
-    if (!deco.length) initDeco();
-    for (var di = 0; di < deco.length; di++) {
-      var dd = deco[di];
-      dd.z -= 52 * d;
-      dd.ph += d * 2.6;
-      if (dd.z < 980) {
-        dd.z = rnd(1500, 2150);
-        dd.x = rnd(-G.road * 1.6, G.road * 1.6);
-        dd.type = pick(['kid', 'kid', 'kid', 'kid', 'big', 'drone']);
-        dd.hgt = dd.type === 'drone' ? rnd(28, 46) : 0;
-      }
-    }
-
-    /* 외계 군단 스폰 — 시간이 갈수록 촘촘해진다 */
-    var stageLv = S.mode === 'campaign' ? S.stageIdx : Math.min(4, Math.floor(S.elapsed / 40));
-    if (S.zs.length < 20) {
-      S.spawnT -= d;
-      if (S.spawnT <= 0) {
-        var cnt = 3 + (Math.random() > 0.45 ? 1 : 0) + (stageLv > 2 ? 1 : 0);
-        for (var i = 0; i < cnt; i++) spawnAlien(stageLv);
-        S.spawnT = Math.max(0.85, 1.9 - stageLv * 0.12) + rnd(0, 0.5);
-      }
-    }
-    /* 주기적 총공세 */
-    S.waveT -= d;
-    if (S.waveT <= 0) {
-      S.waveT = rnd(11, 15);
-      var wc = 6 + stageLv;
-      for (var w = 0; w < wc; w++) setTimeout(function () { if (S && S.phase !== 'boss') spawnAlien(stageLv); }, w * 90);
-      toast('외계 군단 총공세!');
-      SFX.play('bossBreak');
-      flash('rgba(200,90,255,.10)', 0.4);
-    }
-    /* 보너스 배럴 */
-    S.barT -= d;
-    if (S.barT <= 0 && S.barrels.length < 2 && S.zs.length < 18) {
-      S.barT = rnd(6.5, 9.5);
-      spawnBarrel();
-    }
-
-    /* 자동 사격 */
-    S.fireT -= d;
-    if (S.fireT <= 0 && (S.zs.length || S.barrels.length)) {
-      var interval = 0.5 / (1 + S.squad * 0.05) / (S.feverOn ? 1.9 : 1);
-      S.fireT = Math.max(0.085, interval);
-      shootVolley();
-    }
-    /* 배럴 저격 */
-    S.barFireT -= d;
-    if (S.barFireT <= 0 && S.barrels.length) {
-      S.barFireT = 0.55;
-      shootBarrel();
-    }
-
+    updateWaves(d);
+    fire(d);
     updateEnemies(d);
     updateBarrels(d);
     updateBullets(d);
   }
 
-  function decoSpawn() {}
-
-  var deco = [];
-  function initDeco() {
-    deco = [];
-    for (var i = 0; i < 16; i++) {
-      var type = pick(['kid', 'kid', 'kid', 'kid', 'big', 'drone']);
-      deco.push({ x: rnd(-G.road * 1.6, G.road * 1.6), z: rnd(960, 1950), type: type, ph: rnd(0, 6.3), hp: 1, maxHp: 1, hgt: type === 'drone' ? rnd(28, 46) : 0, dead: false });
+  /* 레인별 웨이브 — 게이트 판정·보스 중에는 새 무리를 풀지 않는다 */
+  function updateWaves(d) {
+    S.barT -= d;
+    if (S.barT <= 0) {
+      S.barT = rnd(7.5, 11);
+      if (S.barrels.length < 2) spawnBarrel(0);
     }
+    if (S.phase !== 'gate') return;
+    S.waveCd -= d;
+    if (S.waveCd > 0) return;
+    if (S.zs.length >= 8) return;        /* 필드에 이미 무리가 쌓였으면 쉬어 간다 */
+    spawnWave();
   }
 
-  var ztypes = ['kid', 'kid', 'kid', 'drone', 'shield', 'big'];
-  function spawnAlien(lv) {
-    var type = pick(ztypes);
-    var lane = pick([-0.82, -0.58, -0.34, 0.34, 0.58, 0.82]);
+  /* 직전 무리와 반대 레인 위주 — 가끔 중앙 돌파 */
+  function nextWaveLane() {
+    var r = Math.random();
+    if (r < 0.15) return 0;
+    var lane = S.waveLast ? -S.waveLast : (Math.random() < 0.5 ? -1 : 1);
+    if (r < 0.72) return lane;
+    return -lane;
+  }
+
+  function waveType(lv) {
+    var r = Math.random();
+    if (lv >= 1 && r < 0.10) return 'shield';
+    if (lv >= 1 && r < 0.20) return 'big';
+    if (lv >= 3 && r < 0.27) return 'drone';
+    return 'kid';
+  }
+
+  function spawnWave() {
+    var lv = S.mode === 'campaign' ? S.stageIdx : Math.min(4, Math.floor(S.elapsed / 45));
+    var lane = nextWaveLane();
+    var count = clamp(6 + Math.floor(Math.random() * 4) + (lv >= 3 ? 1 : 0), 6, 10);
+    var cols = count >= 8 ? 3 : 2;
+    var cx = lane < 0 ? -G.road * 0.5 : (lane > 0 ? G.road * 0.5 : 0);
+    var gap = lane === 0 ? G.road * 0.40 : G.road * 0.34;
+    var sp = 236 + lv * 7;
+    for (var i = 0; i < count; i++) {
+      var r = Math.floor(i / cols), c = i % cols;
+      var nCols = Math.min(cols, count - r * cols);
+      var x = cx + (nCols > 1 ? (c - (nCols - 1) / 2) * gap : 0) + rnd(-3, 3);
+      var z = WAVE_Z + r * WAVE_ROW + rnd(-14, 14);
+      spawnAlienAt(x, z, waveType(lv), lv, sp);
+    }
+    S.waveN = (S.waveN || 0) + 1;
+    S.waveLast = lane;
+    S.waveCd = 1.8;
+    /* 무리가 오는 반대쪽 레인에 보너스 배럴 — 어느 쪽을 뚫을지 한눈에 보이게 */
+    if (lane !== 0 && S.barrels.length < 2 && Math.random() < 0.8) spawnBarrel(-lane);
+  }
+
+  function spawnAlienAt(x, z, type, lv, sp) {
     var hp = type === 'shield' ? 3 : (type === 'big' ? 2 : 1);
+    if (type === 'kid' && Math.random() < 0.24) hp = 2;   /* 2발짜리 상위 개체 */
     hp += Math.floor((lv || 0) / 3);
     S.zs.push({
-      x: lane * G.road + rnd(-8, 8), z: rnd(1150, 1850), hgt: type === 'drone' ? rnd(28, 46) : 0,
-      hp: hp, maxHp: hp, type: type, ph: rnd(0, 6.3), dead: false, hitT: 0
+      x: x, z: z, hgt: type === 'drone' ? rnd(30, 44) : 0,
+      hp: hp, maxHp: hp, type: type, sp: sp * rnd(0.96, 1.04),
+      wHalf: alienBaseH(type) * alienAspect(type) * 0.46,
+      ph: rnd(0, 6.3), dead: false, hitT: 0
     });
   }
 
-  function spawnBarrel() {
-    var val = Math.random() < 0.34 ? 4 : 2;
+  function spawnBarrel(lane) {
+    var val = Math.random() < 0.42 ? 4 : 2;
     if (Math.random() < 0.12) val = 6;
-    var side = Math.random() < 0.5 ? -1 : 1;
+    var side = lane || (Math.random() < 0.5 ? -1 : 1);
     S.barrels.push({
-      x: side * G.road * rnd(0.42, 0.62), z: rnd(1000, 1450),
-      hp: 3, maxHp: 3, val: val, ph: rnd(0, 6.3), dead: false, hitT: 0
+      x: side * G.road * 0.5, z: rnd(1240, 1420),
+      hp: 3, maxHp: 3, val: val, wHalf: 24, ph: rnd(0, 6.3), dead: false, hitT: 0
     });
   }
 
-  function shootVolley() {
+  /* 정면 연사 — 분대 대형 폭에 걸쳐 탄줄기를 뽑아낸다.
+     줄기마다 시차를 둬서 동시에 쏘는 커튼이 아니라 물결처럼 쏟아긴다. */
+  var shotSfxAt = -9;
+  function fire(d) {
     var vis = squadVisual(S.squad);
-    var n = vis.shots;
-    var targets = nearestTargets(n);
-    if (!targets.length) return;
-    var from = proj(S.viewX, 0, G.zSquad - 20);
-    var muzzleY = from.y - squadFit(vis).h * 0.95;
-    for (var i = 0; i < n; i++) {
-      var tg = targets[Math.min(i, targets.length - 1)];
-      if (!tg) continue;
-      var isB = tg.barrel;
-      var to = proj(tg.x, tg.hgt || 0, tg.z);
-      var off = (i - (n - 1) / 2) * Math.max(6, W * 0.018);
-      S.bullets.push({
-        x1: from.x + off, y1: muzzleY,
-        x2: to.x, y2: to.y - (isB ? 22 : (tg.type === 'drone' ? 18 : 26)),
-        t: 0, dur: 0.16, target: tg, kind: isB ? 'barrel' : 'enemy',
-        dmg: vis.dmg, col: vis.bolt
-      });
+    var fit = squadFit(vis);
+    var n = vis.streams;
+    var iv = fireInterval(vis);
+    if (!S.streamT || S.streamT.length !== n) {
+      S.streamT = [];
+      for (var q = 0; q < n; q++) S.streamT.push(iv * q / n);
     }
-    SFX.play('shot');
-    S.muzzle = 0.12;
-  }
-
-  function shootBarrel() {
-    var b = S.barrels[0];
-    if (!b) return;
-    var from = proj(S.viewX, 0, G.zSquad - 20);
-    var to = proj(b.x, 0, b.z);
-    S.bullets.push({
-      x1: from.x, y1: from.y - squadFit(squadVisual(S.squad)).h * 0.9, x2: to.x, y2: to.y - 22,
-      t: 0, dur: 0.18, target: b, kind: 'barrel', dmg: 1, col: '#ffe06a'
-    });
+    var units = squadLayout(vis, 0, 0), ax = 0;
+    for (var u2 = 0; u2 < units.length; u2++) ax = Math.max(ax, Math.abs(units[u2].x));
+    var half = Math.max(ax, fit.w * 0.7);
+    var step = n > 1 ? (half * 2) / (n - 1) : 0;
+    var mk = MUZZLE_UP * fit.h;
+    var z0 = G.zSquad + 26;
+    var fired = false;
+    for (var i = 0; i < n; i++) {
+      S.streamT[i] -= d;
+      if (S.streamT[i] > 0) continue;
+      S.streamT[i] += iv;
+      if (S.streamT[i] <= 0) S.streamT[i] = iv;
+      var wx = S.viewX + (step ? (i - (n - 1) / 2) * step : 0);
+      var wy = mk * (0.86 + 0.14 * (i % 2));
+      var p = proj(wx, wy, z0);
+      S.bullets.push({ x: wx, y: wy, z: z0, col: vis.bolt, dmg: vis.dmg });
+      S.muzzles.push({ x: p.x, y: p.y, s: p.s, life: 0.07, max: 0.07 });
+      fired = true;
+    }
+    if (!fired) return;
     S.muzzle = 0.1;
-  }
-
-  function nearestTargets(n) {
-    var arr = [];
-    for (var i = 0; i < S.zs.length; i++) if (!S.zs[i].dead) arr.push(S.zs[i]);
-    for (var b = 0; b < S.barrels.length; b++) if (!S.barrels[b].dead) arr.push(S.barrels[b]);
-    arr.sort(function (a, b) { return a.z - b.z; });
-    return arr.slice(0, n);
+    if (S.elapsed - shotSfxAt > 0.1) { shotSfxAt = S.elapsed; SFX.play('shot'); }
   }
 
   function updateEnemies(d) {
     for (var k = S.zs.length - 1; k >= 0; k--) {
       var z = S.zs[k];
       if (z.hitT > 0) z.hitT = Math.max(0, z.hitT - d);
-      var sp = z.type === 'drone' ? (118 + S.speed * 0.18) : (150 + S.speed * 0.28);
+      var sp = (z.sp || 240) + S.speed * 0.22;
       z.z -= sp * d;
       z.ph += d * (z.type === 'drone' ? 3.4 : 7);
-      if (z.type === 'drone') z.x = clamp(z.x + Math.sin(z.ph * 0.8) * 26 * d, -G.road * 1.05, G.road * 1.05);
-      if (z.z < G.zSquad + 34) {
+      if (z.type === 'drone') z.x = clamp(z.x + Math.sin(z.ph * 0.8) * 20 * d, -G.road * 1.05, G.road * 1.05);
+      /* 게이트 판정 중에는 조작할 수 없으니 적이 밀착하지 않고 멈춰 선다 */
+      if (S.phase !== 'gate' && z.z < G.zSquad + 250) { z.z += 60 * d; continue; }
+      if (z.z < G.zSquad + 40) {
         z.dead = true;
         S.zs.splice(k, 1);
         var dmg = z.type === 'big' ? 2 : (z.type === 'shield' ? 2 : 1);
@@ -1237,37 +1250,53 @@
     }
   }
 
+  /* 총알은 x가 고정된 채 z로 직진 — x가 겹치고 z가 만나는 적/배럴만 맞는다 */
   function updateBullets(d) {
-    for (var b = S.bullets.length - 1; b >= 0; b--) {
-      var bl = S.bullets[b];
-      bl.t += d;
-      if (bl.t >= bl.dur) {
-        var tg = bl.target;
-        if (tg && !tg.dead) {
-          if (bl.kind === 'barrel') hitBarrel(tg, bl.dmg);
-          else hitEnemy(tg, bl.dmg);
-        }
-        S.bullets.splice(b, 1);
+    for (var i = S.bullets.length - 1; i >= 0; i--) {
+      var b = S.bullets[i];
+      var zPrev = b.z;
+      b.z += BULLET_SPEED * d;
+      var hit = null, best = 1e9, k, e;
+      for (k = 0; k < S.zs.length; k++) {
+        e = S.zs[k];
+        if (e.dead || e.z < zPrev - 8 || e.z > b.z + 8) continue;
+        if (Math.abs(b.x - e.x) > e.wHalf + 5) continue;
+        if (e.z < best) { best = e.z; hit = e; }
       }
+      if (!hit) {
+        for (k = 0; k < S.barrels.length; k++) {
+          e = S.barrels[k];
+          if (e.dead || e.z < zPrev - 8 || e.z > b.z + 8) continue;
+          if (Math.abs(b.x - e.x) > e.wHalf + 5) continue;
+          if (e.z < best) { best = e.z; hit = e; }
+        }
+      }
+      if (hit) {
+        if (hit.val !== undefined) hitBarrel(hit, b.dmg);
+        else hitEnemy(hit, b.dmg);
+        S.bullets.splice(i, 1);
+        continue;
+      }
+      if (b.z > BULLET_END) S.bullets.splice(i, 1);
     }
   }
 
   function hitEnemy(z, dmg) {
     if (!z || z.dead) return;
-    z.hp -= dmg;
-    z.hitT = 0.14;
-    z.z += 10;                          /* 넉백 */
     var p = proj(z.x, z.hgt || 0, z.z);
-    var hx = p.x, hy = p.y - (z.type === 'drone' ? 18 : 26);
-    burst(hx, hy, 5, '#ffffff', 0.55);
+    var hx = p.x, hy = p.y - alienBaseH(z.type) * p.s * 0.55;
+    z.hp -= dmg;
+    z.hitT = 0.16;
+    z.z += 14;                          /* 넉백 */
+    burst(hx, hy, 7, '#ffffff', 0.6);
     if (z.hp <= 0) {
       z.dead = true;
       var idx = S.zs.indexOf(z);
       if (idx >= 0) S.zs.splice(idx, 1);
       var gain = (S.feverOn ? 2 : 1) * 8;
       S.score += gain;
-      burst(hx, hy, 18, z.type === 'big' ? '#9dff8a' : (z.type === 'shield' ? '#7dffe0' : '#c79bff'), 0.9);
-      ring(hx, hy, z.type === 'big' ? '#9dff8a' : '#c79bff', 26);
+      burst(hx, hy, 20, z.type === 'big' ? '#9dff8a' : (z.type === 'shield' ? '#7dffe0' : '#c79bff'), 0.95);
+      ring(hx, hy, z.type === 'big' ? '#9dff8a' : '#c79bff', 28);
       float(hx, hy - 8, '+' + gain, '#d8ffcf', 12);
       SFX.play('kill');
       S.shake = Math.max(S.shake, 3);
@@ -1281,7 +1310,7 @@
     b.hp -= dmg;
     b.hitT = 0.12;
     var p = proj(b.x, 0, b.z);
-    burst(p.x, p.y - 22, 4, '#ffe06a', 0.5);
+    burst(p.x, p.y - 24, 5, '#ffe06a', 0.55);
     if (b.hp <= 0) {
       b.dead = true;
       var idx = S.barrels.indexOf(b);
@@ -1289,10 +1318,10 @@
       S.squad = clamp(S.squad + b.val, 1, 999);
       S.score += 20;
       if (S.feverOn) S.feverT += 1.5;
-      burst(p.x, p.y - 20, 22, '#ffe06a', 1.1);
-      ring(p.x, p.y - 20, '#ffe06a', 38);
-      float(p.x, p.y - 34, '+' + b.val, '#ffe9a8', 22);
-      toast('에너지 셀 +' + b.val + ' · 분대 ' + D.disp(S.squad));
+      burst(p.x, p.y - 22, 24, '#ffe06a', 1.1);
+      ring(p.x, p.y - 22, '#ffe06a', 40);
+      float(p.x, p.y - 36, '+' + b.val, '#ffe9a8', 24);
+      float(p.x, p.y - 60, '분대 ' + D.disp(S.squad), '#fff6d6', 13);
       SFX.play('supply');
       if (S.round) refreshGateLabels();
       refreshPrompt();
@@ -1305,6 +1334,10 @@
     if (S.shake > 0) S.shake = Math.max(0, S.shake - d * 46);
     if (S.flash) { S.flash.a -= d * 2.2; if (S.flash.a <= 0) S.flash = null; }
     if (S.muzzle > 0) S.muzzle -= d;
+    for (var mi = S.muzzles.length - 1; mi >= 0; mi--) {
+      S.muzzles[mi].life -= d;
+      if (S.muzzles[mi].life <= 0) S.muzzles.splice(mi, 1);
+    }
     if (S.pass) { S.pass.t -= d; if (S.pass.t <= 0) S.pass = null; }
     for (var i = S.parts.length - 1; i >= 0; i--) {
       var p = S.parts[i];
@@ -1332,17 +1365,17 @@
     if (m >= 19) return {
       tier: 2, kind: 'mech', rows: [2, 2, 2], count: 6,
       label: '메카 분대', rgb: '201,164,255', bolt: '#c9a4ff',
-      shots: 3, dmg: 2, rate: 1.35
+      streams: 7, dmg: 2
     };
     if (m >= 9) return {
       tier: 1, kind: 'elite', rows: [2, 2, 2], count: 6,
       label: '정예 부대', rgb: '255,215,106', bolt: '#ffd76a',
-      shots: 2, dmg: 1, rate: 1.1
+      streams: 5, dmg: 1
     };
     return {
       tier: 0, kind: 'marine', rows: [2, 2], count: 4,
       label: '해병 분대', rgb: '125,246,255', bolt: '#7df6ff',
-      shots: 1, dmg: 1, rate: 1
+      streams: m >= 4 ? 3 : 2, dmg: 1
     };
   }
 
@@ -1621,22 +1654,18 @@
     drawDeck(t);
     drawLaneGlow();
 
-    /* 배경 군단(장식) → 배럴/실제 군단 → 게이트 순 */
-    if (!deco.length) initDeco();
-    var dsort = deco.slice().sort(function (a, b) { return b.z - a.z; });
-    for (var di = 0; di < dsort.length; di++) drawAlien(dsort[di], t, 0.66);
-
-    var ents = S.zs.concat(S.barrels).sort(function (a, b) { return b.z - a.z; });
-    for (var i = 0; i < ents.length; i++) {
-      if (ents[i].val !== undefined) drawBarrel(ents[i], t);
-      else drawAlien(ents[i], t);
-    }
-
-    if (S.round && (S.phase === 'gate' || S.phase === 'resolve') && S.gateZ > 160) {
-      var lv = D.gateVal(S.round.L, S.squad), rv = D.gateVal(S.round.R, S.squad);
-      var occ = S.px < 0 ? 0 : 1;
-      drawGate(0, S.gateZ, occ === 0, lv > rv, t);
-      drawGate(1, S.gateZ, occ === 1, rv > lv, t);
+    /* 화면의 외계인은 전부 실제 교전 대상 — 게이트도 같은 z 정렬에 넣어
+       앞쪽 외계인이 게이트 홀로그램에 가리지 않게 한다. */
+    var showGate = !!(S.round && (S.phase === 'gate' || S.phase === 'resolve') && S.gateZ > 160);
+    var ents = [];
+    for (var i = 0; i < S.zs.length; i++) ents.push({ z: S.zs[i].z, a: S.zs[i] });
+    for (var bi = 0; bi < S.barrels.length; bi++) ents.push({ z: S.barrels[bi].z, a: S.barrels[bi] });
+    if (showGate) ents.push({ z: S.gateZ, gate: true });
+    ents.sort(function (a, b) { return b.z - a.z; });
+    for (var k2 = 0; k2 < ents.length; k2++) {
+      if (ents[k2].gate) { drawGatePair(t); continue; }
+      if (ents[k2].a.val !== undefined) drawBarrel(ents[k2].a, t);
+      else drawAlien(ents[k2].a, t);
     }
 
     drawSquad(t);
@@ -1644,6 +1673,14 @@
     drawBullets();
     drawPass(t);
     drawHoloScan(t);
+  }
+
+  function drawGatePair(t) {
+    if (!S.round) return;
+    var lv = D.gateVal(S.round.L, S.squad), rv = D.gateVal(S.round.R, S.squad);
+    var occ = S.px < 0 ? 0 : 1;
+    drawGate(0, S.gateZ, occ === 0, lv > rv, t);
+    drawGate(1, S.gateZ, occ === 1, rv > lv, t);
   }
 
   function drawPass(t) {
@@ -1858,7 +1895,7 @@
 
   var ENEMY_ART = { kid: 'alien', big: 'brute', shield: 'guard', drone: 'drone' };
 
-  function drawAlien(z, t, mul) {
+  function drawAlien(z, t) {
     var p = proj(z.x, z.hgt || 0, z.z);
     var s = p.s;
     var art = global.Unit2Art;
@@ -1867,13 +1904,13 @@
     var isD = z.type === 'drone';
     var img = pack[ENEMY_ART[z.type] || 'alien'] || pack.alien;
     if (!img || !img.ok) return;
-    var hBase = isD ? 74 : (z.type === 'big' ? 122 : (z.type === 'shield' ? 100 : 88));
+    var hBase = alienBaseH(z.type);
     var hPx = hBase * s;
     if (hPx < 5) return;
     var wPx = hPx * img.w / img.h;
     var bob = isD ? Math.sin(z.ph * 0.8) * hPx * 0.07 : Math.abs(Math.sin(z.ph)) * hPx * 0.035;
     var x = p.x, y = p.y - bob;
-    var al = clamp(1.35 - z.z / 3400, 0.55, 1) * (mul || 1);
+    var al = clamp(1.35 - z.z / 3400, 0.55, 1);
 
     ctx.save();
     ctx.globalAlpha = al;
@@ -1899,7 +1936,7 @@
     if (z.hitT > 0) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = clamp(z.hitT * 6, 0, 0.75);
+      ctx.globalAlpha = clamp(z.hitT * 7, 0, 0.9);
       ctx.drawImage(img.cv, x - wPx / 2, y - hPx, wPx, hPx);
       ctx.restore();
     }
@@ -1912,14 +1949,15 @@
       ctx.restore();
     }
 
-    /* 체력 점 */
-    if (z.maxHp > 1) {
-      var pipW = Math.max(3, wPx * 0.18);
-      var pipY = y - hPx - Math.max(4, hPx * 0.06);
-      for (var i2 = 0; i2 < z.maxHp; i2++) {
-        ctx.fillStyle = i2 < z.hp ? 'rgba(255,235,150,.95)' : 'rgba(255,255,255,.18)';
-        ctx.fillRect(x - (z.maxHp * pipW) / 2 + i2 * pipW, pipY, pipW * 0.66, Math.max(1.6, hPx * 0.025));
-      }
+    /* 체력 바 — 2발 이상 필요한 적만, 너무 멀어 안 보일 때는 생략 */
+    if (z.maxHp > 1 && hPx > 13) {
+      var bw = Math.max(10, wPx * 0.9), bh = Math.max(2.4, hPx * 0.07);
+      var bx = x - bw / 2, by = y - hPx - Math.max(4, hPx * 0.10);
+      ctx.fillStyle = 'rgba(6,10,20,.78)';
+      rr(ctx, bx - 0.5, by - 0.5, bw + 1, bh + 1, bh); ctx.fill();
+      var f = clamp(z.hp / z.maxHp, 0, 1);
+      ctx.fillStyle = f > 0.55 ? 'rgba(150,240,170,.98)' : (f > 0.25 ? 'rgba(255,214,110,.98)' : 'rgba(255,120,140,.98)');
+      if (bw * f > 0.5) { rr(ctx, bx, by, bw * f, bh, bh * 0.5); ctx.fill(); }
     }
     ctx.restore();
   }
@@ -2033,16 +2071,12 @@
       drawMarine(u.x, u.y - bob, u.h, u.i, t, vis, lean);
     }
 
-    if (S.muzzle > 0) {
-      var my = y0 - fit.h * 0.72;
-      var muzzles = vis.tier === 2 ? 2 : 1;
-      for (var m = 0; m < muzzles; m++) {
-        var mx = x0 + (muzzles === 1 ? fit.w * 0.5 : (m - 0.5) * fit.w * 1.1);
-        glowOrb(mx, my, fit.h * 0.3, vis.rgb, 0.55);
-        glowOrb(mx, my, fit.h * 0.11, '255,255,255', 0.85);
-        ctx.strokeStyle = 'rgba(' + vis.rgb + ',.65)';
-        ctx.lineWidth = Math.max(1.2, fit.h * 0.045);
-        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, my - fit.h * 0.32); ctx.stroke();
+    if (S.muzzles && S.muzzles.length) {
+      for (var mi = 0; mi < S.muzzles.length; mi++) {
+        var mf = S.muzzles[mi];
+        var ma = clamp(mf.life / mf.max, 0, 1);
+        glowOrb(mf.x, mf.y, Math.max(3, 13 * mf.s), vis.rgb, 0.45 * ma);
+        glowOrb(mf.x, mf.y, Math.max(1.6, 5 * mf.s), '255,255,255', 0.85 * ma);
       }
     }
     return vis;
@@ -2096,7 +2130,6 @@
       glowOrb(x + w * 0.3, y - h * 0.72, h * 0.1, '255,255,255', 0.35);
     }
   }
-
   /* 캔버스 하단 분대 배지 — 캐릭터·게이트 글자와 겹치지 않는 전용 띠 */
   function drawSquadBadge(vis) {
     if (!vis) return;
@@ -2132,23 +2165,30 @@
 
   var BOLT_RGB = { '#7df6ff': '125,246,255', '#ffd76a': '255,215,106', '#c9a4ff': '201,164,255', '#ffe06a': '255,224,106' };
 
+  /* 도로 위를 직진하는 탄환 — 원근으로 좁아지는 궤적과 머리 발광 */
   function drawBullets() {
+    if (!S.bullets.length) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
     for (var i = 0; i < S.bullets.length; i++) {
       var b = S.bullets[i];
       var rgb = BOLT_RGB[b.col] || '125,246,255';
-      var k = clamp(b.t / b.dur, 0, 1);
-      var x = lerp(b.x1, b.x2, k), y = lerp(b.y1, b.y2, k);
-      var px = lerp(b.x1, b.x2, Math.max(0, k - 0.45)), py = lerp(b.y1, b.y2, Math.max(0, k - 0.45));
-      ctx.strokeStyle = 'rgba(' + rgb + ',.5)';
-      ctx.lineWidth = b.col === '#c9a4ff' ? 4.6 : (b.col === '#ffd76a' ? 3.8 : 3.4);
-      ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(x, y); ctx.stroke();
-      ctx.strokeStyle = 'rgba(240,255,255,.95)';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(px * 0.3 + x * 0.7, py * 0.3 + y * 0.7); ctx.lineTo(x, y); ctx.stroke();
-      glowOrb(x, y, b.col === '#c9a4ff' ? 9 : 7, rgb, 0.85);
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(x, y, 1.8, 0, 6.2832); ctx.fill();
+      var head = proj(b.x, b.y, b.z);
+      var tailZ = Math.max(G.zSquad + 26, b.z - BULLET_TAIL);
+      var tail = proj(b.x, b.y, tailZ);
+      var fade = clamp((BULLET_END - b.z) / 300, 0.12, 1);
+      ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.55 * fade).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(1.1, 4.6 * head.s);
+      ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(head.x, head.y); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * fade).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(0.7, 1.5 * head.s);
+      ctx.beginPath();
+      ctx.moveTo(lerp(tail.x, head.x, 0.42), lerp(tail.y, head.y, 0.42));
+      ctx.lineTo(head.x, head.y); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.9 * fade).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(head.x, head.y, Math.max(0.9, 2.4 * head.s), 0, 6.2832); ctx.fill();
     }
+    ctx.restore();
   }
 
   function drawFx() {

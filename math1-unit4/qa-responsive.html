@@ -31,10 +31,15 @@
   frame.src = "./index.html";
   frame.addEventListener("load", () => {
     const W2 = frame.contentWindow;
-    const D = W2.document;
-    setTimeout(() => {
+    let tries = 0;
+    const wait = setInterval(() => {
+      tries += 1;
+      if (!W2.__ep4 && tries < 60) return;
+      clearInterval(wait);
+      const D = W2.document;
       try {
-        D.getElementById("introSkip").click();
+        const skip = D.getElementById("introSkip");
+        if (skip) skip.click();
         W2.__ep4.state.name = "강태오";
         W2.__ep4.startStage(STAGE);
         if (ROOM) {
@@ -48,12 +53,12 @@
                 const room = rooms[idx];
                 (room.gate.clues || []).forEach((c) => { st.state.progress[STAGE].found[c] = true; });
                 st.openPuzzle(room);
-              }, 400);
+              }, 500);
             }
-          }, 400);
+          }, 500);
         }
       } catch (e) { document.getElementById("label").textContent += " ERR " + e.message; }
-    }, 350);
+    }, 100);
   });
 </script>
 </body>

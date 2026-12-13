@@ -1691,6 +1691,7 @@
     return Math.max(0, Math.round(150 * (1 - el / 11000)));
   }
   function feverOn() { return state.streak >= 3; }
+  function isRapid() { return state.mode === 'endless' || state.mode === 'challenge' || state.mode === 'timeattack'; }
   function syncFever() {
     var on = feverOn() && state.mode !== 'title' && state.screen === 'play';
     $('fever-badge').classList.toggle('on', on);
@@ -1723,6 +1724,7 @@
     var shape = SEC[r.solid][cut.id];
     registerAttempt();
     state.lastResult = shape;
+    state.speedAtCommit = state.attempts === 1 ? speedBonus() : 0;
     state.phase = 'cutting';
     state.cutAt = now();
     state.revealAt = now();
@@ -1737,7 +1739,7 @@
       state.ok = ok;
       if (ok) {
         state.stats.correct++;
-        var spd = state.attempts === 1 ? speedBonus() : 0;
+        var spd = state.speedAtCommit || 0;
         award(state.attempts === 1, 120, spd);
         A.correct(state.streak);
         setFeedback('<b>맞았습니다 — ' + SHAPES[shape].name + (spd > 0 ? ' · <span style="color:#f5c069">스피드 +' + spd + '</span>' : '') + '</b><p>' + (r.win || '') + '</p>' +
@@ -1754,7 +1756,7 @@
           { kind: 'cut', solid: r.solid, target: r.target, got: shape, targetCut: cutIdForShape(r, r.target, true), gotCut: cut.id });
       }
       updateHud();
-      if (state.mode === 'endless' || state.mode === 'challenge') onModeResult(ok);
+      if (isRapid()) onModeResult(ok);
     }, 700);
   }
 
@@ -1769,6 +1771,7 @@
     if (state.phase !== 'aim') return;
     var r = state.round;
     registerAttempt();
+    state.speedAtCommit = state.attempts === 1 ? speedBonus() : 0;
     state.phase = 'result';
     document.body.classList.add('is-result');
     var cap = r.vessel === 'sphere' ? 2 : 3;
@@ -1780,7 +1783,7 @@
     state.ok = ok;
     if (ok) {
       state.stats.correct++;
-      var spd2 = state.attempts === 1 ? speedBonus() : 0;
+      var spd2 = state.speedAtCommit || 0;
       award(state.attempts === 1, 120, spd2);
       A.correct(state.streak);
       var lvl = Math.min(1, level);
@@ -1801,13 +1804,14 @@
         { kind: 'ratio', vessel: r.vessel });
     }
     updateHud();
-    if (state.mode === 'endless' || state.mode === 'challenge') onModeResult(ok);
+    if (isRapid()) onModeResult(ok);
   }
 
   function commitFold() {
     if (state.phase !== 'aim') return;
     var r = state.round;
     registerAttempt();
+    state.speedAtCommit = state.attempts === 1 ? speedBonus() : 0;
     var ok = true;
     (r.pieces || []).forEach(function (p) {
       if ((state.pieces[p.type] || 0) !== p.need) ok = false;
@@ -1844,13 +1848,13 @@
       updateArea();
     } else {
       state.stats.correct++;
-      award(state.attempts === 1, 120, state.attempts === 1 ? speedBonus() : 0);
+      award(state.attempts === 1, 120, state.attempts === 1 ? (state.speedAtCommit || 0) : 0);
       A.correct(state.streak);
       setFeedback('<b>맞았습니다 — ' + (r.solid === 'tetra' ? '정사면체' : '삼각기둥') + '</b><p>' + (r.win || '') + '</p>' +
         (r.credit ? '<p class="cr">' + r.credit + '</p>' : '') +
         '<button class="btn primary small nx" data-act="next" type="button">' + (isLastRound() ? '스테이지 마무리' : '다음 →') + '</button>', 'good');
       updateHud();
-      if (state.mode === 'endless' || state.mode === 'challenge') onModeResult(true);
+      if (isRapid()) onModeResult(true);
     }
   }
 
@@ -1863,13 +1867,13 @@
       document.body.classList.add('is-result');
       state.ok = true;
       state.stats.correct++;
-      award(state.attempts === 1, 120, state.attempts === 1 ? speedBonus() : 0);
+      award(state.attempts === 1, 120, state.attempts === 1 ? (state.speedAtCommit || 0) : 0);
       A.correct(state.streak);
       setFeedback('<b>맞았습니다 — ' + r.area.answer + 'π</b><p>' + (r.win || '') + '</p>' +
         (r.area.eq ? '<p class="cr">' + r.area.eq + ' = ' + r.area.answer + 'π</p>' : '') +
         '<button class="btn primary small nx" data-act="next" type="button">' + (isLastRound() ? '스테이지 마무리' : '다음 →') + ' <span class="k">Enter</span></button>', 'good');
       updateHud();
-      if (state.mode === 'endless' || state.mode === 'challenge') onModeResult(true);
+      if (isRapid()) onModeResult(true);
     } else {
       registerMiss(r.miss);
       state.streak = 0;
@@ -2221,6 +2225,7 @@
   function drawSpeed(ctx, w, h, t) {
     if (!speedActive()) return;
     var b = speedBonus();
+    if (b < 5) return;
     var bw = 158, bh = 24, x = w / 2 - bw / 2, y = 9;
     ctx.save();
     roundRect(ctx, x, y, bw, bh, 12);
@@ -2413,13 +2418,13 @@
   }
 
   function actNext() {
-    if (state.mode === 'endless' || state.mode === 'challenge') return;
+    if (isRapid()) return;
     if (!document.querySelector('[data-act="next"]')) return;
     nextRound();
   }
 
   function actRetry() {
-    if (state.mode === 'endless' || state.mode === 'challenge') return;
+    if (isRapid()) return;
     state.phase = 'aim';
     state.spilled = false;
     setFeedback('', '');

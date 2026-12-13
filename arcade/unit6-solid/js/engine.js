@@ -2140,7 +2140,7 @@
       correct: state.stats.correct, acc: acc, best: state.save.best.ta || 0, isNew: isNew
     });
     $('report-title') && ($('report-title').textContent = '60초 타임어택');
-    $('report-best').textContent = '개인 최고 ' + (state.save.best.ta || 0) + '점';
+    $('report-best').textContent = '';
     show('report');
   }
 

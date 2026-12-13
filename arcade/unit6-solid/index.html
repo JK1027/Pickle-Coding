@@ -155,7 +155,8 @@
   .clear-credit{font-family:var(--mono);font-size:11px;color:var(--dim2);letter-spacing:.04em;margin-bottom:26px;min-height:1em}
 
   /* -------------------------------------------------------------- report */
-  .report-wrap{max-width:720px;margin:0 auto;width:100%;padding:14px 0 40px}
+  .report-wrap{max-width:720px;margin:0 auto;width:100%;padding:14px 0 34px;display:flex;flex-direction:column;min-height:calc(100dvh - 40px)}
+  #report-mount{margin:auto 0;width:100%}
   .report-top{display:flex;justify-content:flex-end;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap;min-height:0}
   .report-top:empty{display:none}
   .report-top h2{font-size:20px;margin:0;letter-spacing:-.01em}
@@ -188,23 +189,23 @@
   .t-modes .mode-card.ta b{color:#ffe3ae}
 
   /* ------------------------------------------------------- 인증 카드 */
-  .cert{position:relative;border-radius:22px;padding:26px 24px 20px;text-align:center;overflow:hidden;
+  .cert{position:relative;border-radius:24px;padding:30px 26px 24px;text-align:center;overflow:hidden;
     background:radial-gradient(120% 80% at 50% -10%,rgba(245,192,105,.18),transparent 62%),linear-gradient(180deg,#121c26,#0a1119);
     border:1px solid rgba(245,192,105,.4);box-shadow:0 30px 70px rgba(0,0,0,.55)}
   .cert::before{content:"";position:absolute;inset:9px;border:1px dashed rgba(245,192,105,.22);border-radius:15px;pointer-events:none}
   .cert-top{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--dim2);text-transform:uppercase;position:relative}
-  .cert-grade{position:relative;font-family:var(--mono);font-size:clamp(64px,16vw,96px);line-height:1;font-weight:900;letter-spacing:-.05em;margin:14px 0 0}
+  .cert-grade{position:relative;font-family:var(--mono);font-size:clamp(78px,19vw,118px);line-height:1;font-weight:900;letter-spacing:-.06em;margin:16px 0 0}
   .cert-grade[data-grade="S+"]{color:#ffe6a8;text-shadow:0 0 40px rgba(255,200,90,.75)}
   .cert-grade[data-grade="S"]{color:#9ff4e6;text-shadow:0 0 34px rgba(90,240,220,.6)}
   .cert-grade[data-grade="A"]{color:#bfe3ff;text-shadow:0 0 28px rgba(120,200,255,.45)}
   .cert-grade[data-grade="B"]{color:#d3dde6}
   .cert-grade[data-grade="C"]{color:#8fa3b4}
-  .cert-score{position:relative;font-size:clamp(34px,9vw,44px);font-weight:900;letter-spacing:-.03em;color:#fff;margin-top:2px}
+  .cert-score{position:relative;font-size:clamp(36px,10vw,52px);font-weight:900;letter-spacing:-.03em;color:#fff;margin-top:4px}
   .cert-score span{font-size:14px;color:var(--dim);margin-left:5px;font-weight:600}
-  .cert-rows{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+  .cert-rows{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:20px}
   .cert-rows div{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:12px;padding:9px 6px}
   .cert-rows span{display:block;font-size:10px;color:var(--dim2);margin-bottom:2px}
-  .cert-rows b{font-size:17px;font-weight:800}
+  .cert-rows b{font-size:20px;font-weight:800}
   .cert-foot{position:relative;margin-top:14px;font-size:10.5px;letter-spacing:.12em;color:var(--dim2)}
   .cert-best{position:relative;margin-top:6px;font-size:11.5px;color:var(--amber);font-weight:700}
   .cert-new{position:absolute;right:-38px;top:16px;transform:rotate(38deg);background:linear-gradient(90deg,#ffe6a8,#f5a623);color:#2a1400;
@@ -401,6 +402,6 @@
 <script src="../js/report.js?v=3"></script>
 <script src="./js/data.js?v=2"></script>
 <script src="./js/audio.js?v=3"></script>
-<script src="./js/engine.js?v=9"></script>
+<script src="./js/engine.js?v=10"></script>
 </body>
 </html>

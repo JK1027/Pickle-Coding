@@ -118,6 +118,8 @@
   .fx-chip.rapid{color:#c07a00;background:#fffaf0}
   .fx-chip.spread{color:#7a3fd0;background:#faf6ff}
   .fx-chip.shield{color:#0f8f86;background:#f1fffc}
+  .fx-chip.drone{color:#1a6fa8;background:#f2fbff}
+  .fx-chip.rocket{color:#c2500f;background:#fff6f0}
   .tab-hint{display:none}
 
   /* --------------------------------------------------------------- canvas */
@@ -313,6 +315,9 @@
   }
   @media (max-width:560px){
     .screen{padding:0 11px 16px}
+    .fx-chip{padding:2px 5px;font-size:8.5px;gap:3px}
+    .fx-chip i{font-size:9.5px}
+    .fx-chip b{font-size:8.5px}
     .screen[data-screen="play"]{padding:0 5px max(5px,env(safe-area-inset-bottom))}
     .canvas-wrap{border-radius:15px}
     .hud{gap:6px}
@@ -373,7 +378,7 @@
       <div class="t-copy">
         <p class="kicker">중1 수학 · 2단원 · 정수와 유리수</p>
         <h1>외계인 침공<span class="sub">부호 게이트</span></h1>
-        <p class="lead">우주 정거장 교량 위 두 개의 에너지 장벽 — <b>분대 숫자가 더 커지는 쪽</b>으로 붙어 <b>사격으로 깨부수고</b> 돌파하세요.<br>장벽은 그냥 지나갈 수 없습니다. 총은 멈추지 않으니, 쏘고 싶은 레인 앞으로 직접 움직이세요.</p>
+        <p class="lead">우주 정거장 교량 위 두 개의 에너지 장벽 — <b>분대 숫자가 더 커지는 쪽</b>으로 붙어 <b>사격으로 깨부수고</b> 돌파하세요.<br>장벽은 그냥 지나갈 수 없습니다. 총은 멈추지 않으니, 쏘고 싶은 레인 앞으로 직접 움직이세요. <b>집중 사격하면 장벽 숫자가 올라갑니다.</b></p>
         <div class="facts">
           <span>5스테이지 · 41게이트</span>
           <span>보스 31문제</span>
@@ -504,8 +509,10 @@
             <div class="pk-item rapid"><i>⚡</i><div><b>연사</b><span>5초간 사격 2배 · 황금 탄환</span></div></div>
             <div class="pk-item spread"><i>🔫</i><div><b>확산</b><span>5초간 좌우 부채꼴 탄막</span></div></div>
             <div class="pk-item shield"><i>🛡️</i><div><b>실드</b><span>피해 1회 완전 방어</span></div></div>
+            <div class="pk-item drone"><i>🛸</i><div><b>드론</b><span>10초간 호위 드론 2기 자동 사격</span></div></div>
+            <div class="pk-item rocket"><i>🚀</i><div><b>바주카</b><span>8초간 광역 폭발탄 연사</span></div></div>
           </div>
-          <p class="pk-note">노란 배럴은 <b>병력 +2~6</b>. 아이템은 총으로 쏴서 획득합니다.</p>
+          <p class="pk-note">노란 배럴은 <b>병력 +2~6</b>. 아이템은 총으로 쏴서 획득합니다. 바닥의 <b>톱니·전기 가시</b>는 부술 수 없으니 레인을 바꿔 피하세요.</p>
         </section>
       </aside>
 
@@ -558,9 +565,11 @@
     <div class="help-row"><span>레인 빠른 선택</span><kbd>1 2 / 좌·우 탭</kbd></div>
     <div class="help-row"><span>보스 정답 발사</span><kbd>1 2 3 4 / 탭</kbd></div>
     <div class="help-row"><span>칸막이 돌파</span><kbd>레인 장벽을 사격으로 파괴</kbd></div>
+    <div class="help-row"><span>장벽 숫자 올리기</span><kbd>그 레인에서 계속 사격</kbd></div>
+    <div class="help-row"><span>톱니·전기 가시</span><kbd>좌우로 피하기 (부술 수 없음)</kbd></div>
     <div class="help-row"><span>일시정지 · 나가기</span><kbd>Esc</kbd></div>
     <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
-    <p class="help-note">게이트의 식은 <b>지금 분대 숫자</b>에 적용됩니다. 칸막이는 <b>총으로 부숴야</b> 열리고, 못 부수고 부딪히면 식 없이 병력만 잃습니다. 결과가 <b>더 큰 쪽 장벽</b>으로 붙어 집중 사격하세요. 3연속 정답이면 피버(점수·연사 2배).</p>
+    <p class="help-note">게이트의 식은 <b>지금 분대 숫자</b>에 적용됩니다. 칸막이는 <b>총으로 부숴야</b> 열리고, 못 부수고 부딪히면 식 없이 병력만 잃습니다. <b>한 장벽에 계속 쏘면 그 게이트 숫자가 +1씩 올라</b> 위험 문이 이득 문으로 뒤집힐 수 있습니다(최대 +5). 보스전에서는 직접 사격으로 모선 실드를 깎고, 정답을 맞히면 <b>분대 전원 일제 포격</b>이 터집니다. 3연속 정답이면 피버(점수·연사 2배).</p>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
   </div>
 </div>
@@ -570,9 +579,9 @@
 
 <script src="../js/save.js?v=2"></script>
 <script src="../js/report.js?v=5"></script>
-<script src="./js/data.js?v=11"></script>
+<script src="./js/data.js?v=12"></script>
 <script src="./js/art.js?v=8"></script>
-<script src="./js/audio.js?v=6"></script>
-<script src="./js/engine.js?v=74"></script>
+<script src="./js/audio.js?v=7"></script>
+<script src="./js/engine.js?v=79"></script>
 </body>
 </html>

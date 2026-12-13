@@ -230,6 +230,55 @@
         case 'tick':
           tone({ type: 'square', freq: 1000, dur: 0.03, gain: 0.03 });
           break;
+        case 'gatePwr':
+          /* 장벽을 쏘아 게이트 숫자가 +1 올라갈 때 — 짧게 차오르는 틱 */
+          var gp = Math.max(1, Math.min(9, opt.n || 1));
+          tone({ type: 'triangle', freq: 480 + gp * 78, dur: 0.07, gain: 0.042 });
+          tone({ type: 'sine', freq: 760 + gp * 120, dur: 0.11, gain: 0.028, delay: 0.035 });
+          noise({ dur: 0.05, gain: 0.028, freq: 3800, q: 1.6, pow: 2.8 });
+          break;
+        case 'popChain':
+          /* 팝!팝!팝! — 증원 병력이 연달아 튀어오르는 팝콘 소리 */
+          var pc = Math.max(2, Math.min(7, opt.n || 3));
+          for (var pi = 0; pi < pc; pi++) {
+            var pdl = pi * 0.085;
+            tone({ type: 'sine', freq: 470 + pi * 92, slide: 980 + pi * 130, dur: 0.075, gain: 0.052, delay: pdl });
+            tone({ type: 'triangle', freq: 840 + pi * 130, slide: 1440, dur: 0.05, gain: 0.026, delay: pdl + 0.028 });
+          }
+          noise({ dur: 0.16, gain: 0.05, freq: 5400, q: 1.2, pow: 2.4, delay: 0.02 });
+          break;
+        case 'trapWarn':
+          tone({ type: 'square', freq: 700, dur: 0.06, gain: 0.028 });
+          tone({ type: 'square', freq: 940, dur: 0.07, gain: 0.026, delay: 0.11 });
+          break;
+        case 'trap':
+          /* 톱니·전기 가시에 밟혔다 — 쇠 긁힘 + 감전 */
+          noise({ dur: 0.14, gain: 0.11, freq: 2400, q: 2.4, pow: 1.5 });
+          tone({ type: 'sawtooth', freq: 950, slide: 280, dur: 0.18, gain: 0.05 });
+          tone({ type: 'sine', freq: 160, slide: 58, dur: 0.24, gain: 0.075, delay: 0.02 });
+          noise({ dur: 0.2, gain: 0.06, freq: 5200, q: 1.8, pow: 2.2, delay: 0.05 });
+          break;
+        case 'rocketLaunch':
+          noise({ dur: 0.26, gain: 0.085, freq: 1100, q: 0.6, pow: 1.2 });
+          tone({ type: 'sawtooth', freq: 200, slide: 640, dur: 0.22, gain: 0.045 });
+          break;
+        case 'boom':
+          noise({ dur: 0.5, gain: 0.19, freq: 420, q: 0.5, pow: 1.1 });
+          tone({ type: 'sine', freq: 140, slide: 42, dur: 0.42, gain: 0.13 });
+          tone({ type: 'square', freq: 92, slide: 44, dur: 0.3, gain: 0.05, delay: 0.02 });
+          break;
+        case 'bossVolley':
+          /* 정답 일제 포격 — 레이저·미사일 합창 */
+          for (var vi = 0; vi < 5; vi++) {
+            tone({ type: 'square', freq: 1560 - vi * 130, slide: 420, dur: 0.14, gain: 0.03, delay: vi * 0.028 });
+          }
+          noise({ dur: 0.32, gain: 0.1, freq: 2600, q: 0.9, pow: 1.4 });
+          tone({ type: 'sawtooth', freq: 170, slide: 58, dur: 0.34, gain: 0.06, delay: 0.06 });
+          break;
+        case 'bossChip':
+          /* 모선 실드에 직접 사격이 박히는 작은 틱 */
+          tone({ type: 'triangle', freq: 1500, slide: 880, dur: 0.04, gain: 0.018 });
+          break;
       }
     }
   };

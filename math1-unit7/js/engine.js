@@ -407,6 +407,7 @@
         { kicker: `${DIFF_LABEL[state.stage]} · ${room.clock}`, name: room.name, topic: room.topic, trueStage: state.stage === 2 },
         opts.label || "",
         () => {
+          hideDialogue();
           setBg(room.bg);
           renderHotspots(room);
           updateHud(room);
@@ -430,6 +431,7 @@
     updateHud(room);
     updateNav();
     save();
+    if (!(opts.forceIntro || !prog().visited[room.id])) hideDialogue();
     if (opts.forceIntro || !prog().visited[room.id]) {
       prog().visited[room.id] = true;
       save();

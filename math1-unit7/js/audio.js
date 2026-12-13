@@ -215,7 +215,7 @@ const Sound = (() => {
 
   function initBgm() {
     if (bgm) return;
-    bgm = new Audio("../docs/assets/bgm/ep07-dawn-theorem.mp3");
+    bgm = new Audio("./assets/audio/bgm.mp3");
     bgm.loop = true;
     bgm.volume = 0;
     bgm.preload = "auto";

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>중1 수학 아케이드 — 단원별 개념 게임 | 피클 아케이드</title>
+<meta name="description" content="중1 수학 7개 단원의 핵심 개념을 손으로 익히는 아케이드. 한 판 3분, 한 단원은 1차시. 지금은 6단원 입체도형을 플레이할 수 있습니다.">
+<meta name="theme-color" content="#070b11">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a1119'/%3E%3Cpath d='M7 11.5 L16 7 L25 11.5 V20.5 L16 25 L7 20.5 Z' fill='none' stroke='%2366e3d0' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M7 11.5 L16 16 L25 11.5 M16 16 V25' fill='none' stroke='%2366e3d0' stroke-width='1.4' opacity='.55'/%3E%3Ccircle cx='16' cy='16' r='2.2' fill='%23f5c069'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./css/arcade.css">
+<style>
+  .unit-card .cover.plain{display:grid;place-items:center;background:
+    radial-gradient(60% 60% at 50% 45%,rgba(102,227,208,.10),transparent 70%),
+    linear-gradient(160deg,#0c1721,#080e16)}
+  .unit-card .cover.plain .big{font-family:var(--mono);font-size:52px;font-weight:800;color:rgba(146,178,205,.16);letter-spacing:-.04em}
+  .unit-card .cover.plain .glyph{position:absolute;inset:0;display:grid;place-items:center;font-size:46px;opacity:.35;filter:saturate(.6)}
+  .hub-hero{display:flex;justify-content:space-between;gap:18px;align-items:flex-end;flex-wrap:wrap}
+  .hub-hero .note{font-size:12px;color:var(--dim2);max-width:26em;text-align:right}
+  @media(max-width:640px){.hub-hero .note{text-align:left}}
+</style>
+</head>
+<body>
+<div class="hub">
+
+  <header class="hub-top">
+    <a class="hub-brand" href="../">
+      <span class="hub-mark">
+        <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M7 11.5 L16 7 L25 11.5 V20.5 L16 25 L7 20.5 Z" fill="none" stroke="#66e3d0" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M7 11.5 L16 16 L25 11.5 M16 16 V25" fill="none" stroke="#66e3d0" stroke-width="1.4" opacity=".55"/>
+          <circle cx="16" cy="16" r="2.2" fill="#f5c069"/>
+        </svg>
+      </span>
+      <span>
+        <b>아케이드</b>
+        <span>Math · Grade 1</span>
+      </span>
+    </a>
+    <nav class="hub-nav">
+      <a class="btn ghost small" href="../">← 프로젝트</a>
+    </nav>
+  </header>
+
+  <section class="hero hub-hero">
+    <div>
+      <p class="eyebrow">The Arcade · 중1 수학</p>
+      <h1>개념이 손에 남는<br>한 판, 3분</h1>
+      <p>단원마다 게임 하나. 그 게임의 조작법이 곧 그 단원의 개념입니다. 계산량이 아니라 <b style="color:#f5c069">오개념 함정</b>으로 난이도를 올립니다.</p>
+      <div class="rule"><span>◆</span> 한 단원 = 6스테이지 · 1차시(20~40분) · 수업 마무리 리포트</div>
+    </div>
+    <p class="note">세로 화면(태블릿·스마트폰) 우선.<br>링크만 열면 설치·로그인 없이 바로 시작합니다.</p>
+  </section>
+
+  <main class="unit-grid">
+
+    <!-- 6단원 · 플레이 가능 -->
+    <a class="unit-card" href="./unit6-solid/">
+      <div class="cover">
+        <img src="./assets/cover-solid.svg" alt="원기둥·구·원뿔과 잘린 단면 — 6단원 입체도형" loading="lazy">
+        <span class="no">UNIT 06</span>
+        <span class="phase live">플레이 가능</span>
+      </div>
+      <div class="body">
+        <h2>도형 슬라이스 · 물 채우기</h2>
+        <p class="sub">입체도형 · 단면 · 부피 비</p>
+        <p class="desc">회전체와 다면체를 베어 단면을 만들고, 원뿔·구·원기둥에 물을 부어 1 : 2 : 3을 확인합니다. 마지막은 오개념 함정 보스전.</p>
+        <div class="tags">
+          <span class="tag">6스테이지 · 30문제</span>
+          <span class="tag">베기 · 붓기 · 접기</span>
+          <span class="tag">오개념 리포트</span>
+        </div>
+        <div class="enter"><span>플레이하기</span><span class="arw">→</span></div>
+      </div>
+    </a>
+
+    <!-- 준비 중 -->
+    <div class="unit-card is-soon">
+      <div class="cover plain">
+        <span class="glyph">✂️</span><span class="big">01</span>
+        <span class="no">UNIT 01</span>
+        <span class="phase soon">준비 중</span>
+      </div>
+      <div class="body">
+        <h2>소수 분해 퍼즐 액션</h2>
+        <p class="sub">소인수분해 · 최대공약수</p>
+        <p class="desc">떨어지는 합성수 블록을 소인수 카드로 쪼개 없앱니다. 1은 소수가 아니라는 함정.</p>
+        <div class="enter"><span>곧 열립니다</span><span class="arw">·</span></div>
+      </div>
+    </div>
+
+    <div class="unit-card is-soon">
+      <div class="cover plain">
+        <span class="glyph">↔️</span><span class="big">02</span>
+        <span class="no">UNIT 02</span>
+        <span class="phase soon">준비 중</span>
+      </div>
+      <div class="body">
+        <h2>수직선 서바이벌 · 리듬</h2>
+        <p class="sub">정수와 유리수 · 부호</p>
+        <p class="desc">부호를 방향으로 보고 좌우 점프해 목표 값에 착지합니다. (−)×(−) 부호 함정.</p>
+        <div class="enter"><span>곧 열립니다</span><span class="arw">·</span></div>
+      </div>
+    </div>
+
+    <div class="unit-card is-soon">
+      <div class="cover plain">
+        <span class="glyph">⚖️</span><span class="big">03</span>
+        <span class="no">UNIT 03</span>
+        <span class="phase soon">준비 중</span>
+      </div>
+      <div class="body">
+        <h2>양팔저울 방정식 러너</h2>
+        <p class="sub">문자와 식 · 등식</p>
+        <p class="desc">저울의 양쪽에 같은 무게를 올리고 빼서 x를 찾습니다. 이항 부호 함정.</p>
+        <div class="enter"><span>곧 열립니다</span><span class="arw">·</span></div>
+      </div>
+    </div>
+
+    <div class="unit-card is-soon">
+      <div class="cover plain">
+        <span class="glyph">🎯</span><span class="big">04</span>
+        <span class="no">UNIT 04</span>
+        <span class="phase soon">준비 중</span>
+      </div>
+      <div class="body">
+        <h2>좌표 레이더 · 드론 조종</h2>
+        <p class="sub">좌표평면과 그래프</p>
+        <p class="desc">순서쌍으로 조준하고 정비례·반비례 궤도로 통과합니다. x·y 순서 함정.</p>
+        <div class="enter"><span>곧 열립니다</span><span class="arw">·</span></div>
+      </div>
+    </div>
+
+    <div class="unit-card is-soon">
+      <div class="cover plain">
+        <span class="glyph">📐</span><span class="big">05</span>
+        <span class="no">UNIT 05</span>
+        <span class="phase soon">준비 중</span>
+      </div>
+      <div class="body">
+        <h2>합동 건축 · 각도 레이저</h2>
+        <p class="sub">평면도형 · 합동과 각</p>
+        <p class="desc">합동 조건으로 다리를 놓고 각도로 레이저를 반사합니다. SSA 함정.</p>
+        <div class="enter"><span>곧 열립니다</span><span class="arw">·</span></div>
+      </div>
+    </div>
+
+    <div class="unit-card is-soon">
+      <div class="cover plain">
+        <span class="glyph">📊</span><span class="big">07</span>
+        <span class="no">UNIT 07</span>
+        <span class="phase soon">준비 중</span>
+      </div>
+      <div class="body">
+        <h2>데이터 감찰관 · 미니 가게</h2>
+        <p class="sub">자료의 정리와 해석</p>
+        <p class="desc">위조 데이터를 적발해 도장 찍고, 상대도수로 물량을 배분합니다. 합계≠1 함정.</p>
+        <div class="enter"><span>곧 열립니다</span><span class="arw">·</span></div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="hub-foot">
+    <span>JK1027 · Pickle-Coding</span>
+    <span>made with Pickle</span>
+  </footer>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,499 @@
+/* ==========================================================================
+   6단원 · 입체도형 — 도형 슬라이스 · 물 채우기
+   data.js — 스테이지 6 · 문제 30 · 오개념 코드
+   출제 원칙(설정집 §3.1): 한두 자리 정수, 분모 3·2 분수, π는 계수만.
+   ========================================================================== */
+(function (global) {
+  'use strict';
+
+  var GAME = {
+    id: 'solid-slice',
+    unit: 6,
+    title: '도형 슬라이스 · 물 채우기',
+    subtitle: '중1 수학 6단원 · 입체도형',
+    tagline: '베고, 붓고, 접는다 — 단면과 부피 비가 손에 남는 30문제'
+  };
+
+  var SHAPES = {
+    circle:      { name: '원' },
+    bigCircle:   { name: '대원' },
+    ellipse:     { name: '타원' },
+    rect:        { name: '직사각형' },
+    square:      { name: '정사각형' },
+    triangle:    { name: '정삼각형' },
+    isoTriangle: { name: '이등변삼각형' },
+    trapezoid:   { name: '사다리꼴' },
+    hexagon:     { name: '정육각형' }
+  };
+
+  var MISS = {
+    'cut-direction': {
+      label: '절단 방향 혼동',
+      note: '축에 수직이면 원, 축을 포함하면 직사각형·삼각형·사다리꼴.',
+      line: '오늘은 <b>축에 수직 = 원, 축을 포함 = 직사각형·삼각형</b>만 다시 짚어 주세요.'
+    },
+    'cone-third': {
+      label: '뿔 부피 1/3 누락',
+      note: '같은 밑면·높이에서 원뿔은 원기둥의 1/3입니다.',
+      line: '오늘은 <b>원뿔 1 : 구 2 : 원기둥 3</b>을 칠판에 다시 써 주세요.'
+    },
+    'sphere-great': {
+      label: '구의 가장 큰 단면',
+      note: '구는 어느 방향으로 잘라도 원, 중심을 지나야 가장 큽니다.',
+      line: '오늘은 <b>구는 어느 쪽으로 잘라도 원, 중심을 지나야 대원</b>만 확인해 주세요.'
+    },
+    'cube-section': {
+      label: '다면체 단면 오인',
+      note: '정육면체도 베는 방향에 따라 삼각형·사각형·육각형이 나옵니다.',
+      line: '오늘은 <b>정육면체를 비스듬히 베면 삼각형·육각형</b>이 나온다는 것만 보여 주세요.'
+    },
+    'base-count': {
+      label: '겉넓이 밑면 개수 누락',
+      note: '원기둥·각기둥은 밑면 2개, 원뿔·각뿔은 밑면 1개입니다.',
+      line: '오늘은 <b>원기둥 밑면 2개, 원뿔 밑면 1개</b>만 짚고 겉넓이 공식을 다시 써 주세요.'
+    },
+    'radius-diameter': {
+      label: '지름과 반지름 혼동',
+      note: '지름 4의 반지름은 2. 넓이·부피에는 반지름을 넣습니다.',
+      line: '오늘은 <b>지름 4 → 반지름 2</b>로 바꿔 넣는 연습만 해 주세요.'
+    }
+  };
+
+  var CUBE_CUTS = [
+    { id: 'flat',  name: '윗면에 평행' },
+    { id: 'edge',  name: '두 모서리를 지나 세로로' },
+    { id: 'corner',name: '세 꼭짓점을 지나 비스듬히' },
+    { id: 'mid6',  name: '여섯 모서리 중점을 지나' }
+  ];
+  var ROUND_CUTS = [
+    { id: 'perp', name: '축에 수직' },
+    { id: 'axis', name: '축을 포함' },
+    { id: 'tilt', name: '축에 기울여' }
+  ];
+  var SPHERE_CUTS = [
+    { id: 'center', name: '중심을 지나게' },
+    { id: 'off',    name: '중심을 비껴가게' }
+  ];
+  var PRISM_CUTS = [
+    { id: 'vert', name: '옆면과 나란히 세로로' },
+    { id: 'base', name: '밑면에 평행' }
+  ];
+
+  var STAGES = [
+    /* ------------------------------------------------------------------ ① */
+    {
+      id: 's1', badge: '①', name: '튜토리얼 · 칼날의 방향',
+      concept: '회전체를 평면으로 자르면 그 자리에 <b>단면</b>이 나타납니다.',
+      intro: '원기둥의 가운데 세로선이 <b>축</b>이에요. 칼날을 어느 방향으로 세우느냐에 따라 단면의 모양이 달라집니다.',
+      tip: '방향 버튼(1·2·3) 또는 화면 끌기 → [베기] 또는 Enter',
+      minutes: '3분',
+      rounds: [
+        {
+          mode: 'slice', solid: 'cylinder', target: 'circle',
+          prompt: '원기둥을 잘라 <b>밑면과 똑같은 원</b> 단면을 만들어라',
+          cuts: ROUND_CUTS, miss: 'cut-direction',
+          win: '축에 수직인 칼날은 밑면과 똑같은 원을 남깁니다.',
+          hint: '축(가운데 세로선)에 직각으로 칼날을 눕혀 보세요.',
+          notes: {
+            rect: '축을 포함해 자르면 직사각형이 나와요. 밑면과 나란한 칼날이 필요합니다.',
+            ellipse: '비스듬히 지나가면 타원이 나와요. 칼날을 수평으로 눕혀 보세요.'
+          }
+        },
+        {
+          mode: 'slice', solid: 'cylinder', target: 'rect',
+          prompt: '이번엔 <b>가장 긴 직사각형</b> 단면을 만들어라',
+          cuts: ROUND_CUTS, miss: 'cut-direction',
+          win: '축을 포함하는 평면으로 자르면 가로가 지름, 세로가 높이인 직사각형이 나옵니다.',
+          hint: '칼날을 세로로 세워 축을 통과시켜 보세요.',
+          notes: {
+            circle: '수직으로 자르면 원이에요. 칼날을 세워 축을 따라가야 합니다.',
+            ellipse: '비스듬히 자르면 타원. 축을 통과하는 세로 칼날이 직사각형을 만듭니다.'
+          }
+        },
+        {
+          mode: 'slice', solid: 'cone', target: 'circle',
+          prompt: '원뿔에서도 <b>원</b> 단면을 만들어라',
+          cuts: ROUND_CUTS, miss: 'cut-direction',
+          win: '원뿔도 축에 수직으로 자르면 원 — 높이마다 크기만 달라집니다.',
+          hint: '원뿔의 축도 가운데 세로선이에요. 칼날을 수평으로.',
+          notes: {
+            isoTriangle: '축을 포함하면 이등변삼각형! 원은 축에 수직으로 잘라야 합니다.',
+            ellipse: '살짝 기울면 타원. 칼날을 완전히 눕혀 보세요.'
+          }
+        }
+      ]
+    },
+
+    /* ------------------------------------------------------------------ ② */
+    {
+      id: 's2', badge: '②', name: '기본 1 · 회전체의 단면',
+      concept: '원뿔·원기둥·원뿔대·구 — 회전체는 <b>잘리는 방향</b>이 단면의 이름을 정합니다.',
+      intro: '같은 원뿔이라도 세로로 가르면 삼각형, 가로로 가르면 원이 나옵니다. 네 가지 회전체를 차례로 베어 봅니다.',
+      tip: '칼날 방향 3개. 구는 <b>중심을 지나는지</b>가 관건.',
+      minutes: '6분',
+      rounds: [
+        {
+          mode: 'slice', solid: 'cone', target: 'isoTriangle',
+          prompt: '원뿔을 잘라 <b>삼각형</b> 단면을 만들어라',
+          cuts: ROUND_CUTS, miss: 'cut-direction',
+          win: '축을 포함해 세로로 가르면 꼭짓점과 밑면의 지름이 만나 이등변삼각형이 됩니다.',
+          notes: {
+            circle: '축에 수직으로 자르면 원이에요. 뿔을 세로로 갈라야 삼각형이 보입니다.',
+            ellipse: '비스듬히 자르면 타원. 축을 통과하는 세로 칼날을 세워 보세요.'
+          }
+        },
+        {
+          mode: 'slice', solid: 'cone', target: 'circle',
+          prompt: '원뿔을 잘라 <b>원</b> 단면을 만들어라',
+          cuts: ROUND_CUTS, miss: 'cut-direction',
+          win: '축에 수직으로 자르면 잘린 높이마다 크기가 다른 원이 나옵니다.',
+          notes: {
+            isoTriangle: '축을 포함하면 이등변삼각형. 원은 축에 수직으로 잘라야 합니다.',
+            ellipse: '기울이면 타원이에요. 칼날을 밑면과 나란히!'
+          }
+        },
+        {
+          mode: 'slice', solid: 'cylinder', target: 'ellipse',
+          prompt: '원기둥을 잘라 <b>타원</b> 단면을 만들어라',
+          cuts: ROUND_CUTS, miss: 'cut-direction',
+          win: '비스듬히 지나가는 평면은 원을 길게 늘인 타원을 남깁니다.',
+          notes: {
+            circle: '수직이면 원이에요. 칼날을 살짝 기울여야 타원이 됩니다.',
+            rect: '축을 포함하면 직사각형. 타원은 축을 비껴가게 기울여요.'
+          }
+        },
+        {
+          mode: 'slice', solid: 'frustum', target: 'trapezoid',
+          prompt: '원뿔대를 잘라 <b>사다리꼴</b> 단면을 만들어라',
+          cuts: ROUND_CUTS, miss: 'cut-direction',
+          win: '원뿔대를 축을 포함해 자르면 위아래 밑면이 나란한 등변사다리꼴이 나옵니다.',
+          notes: {
+            circle: '수직이면 원. 두 밑면이 함께 보이려면 축을 포함해 세로로!',
+            ellipse: '비스듬히면 타원이에요. 축을 통과하는 세로 칼날을 세워 보세요.'
+          }
+        },
+        {
+          mode: 'slice', solid: 'sphere', target: 'bigCircle',
+          prompt: '구를 잘라 <b>가장 큰 원(대원)</b>을 만들어라',
+          cuts: SPHERE_CUTS, miss: 'sphere-great',
+          win: '구는 어느 방향으로 잘라도 원이지만, 중심을 지날 때 반지름이 가장 큽니다.',
+          notes: {
+            circle: '중심을 비껴가면 작은 원이에요. 칼날을 구의 한가운데로 올려 보세요.'
+          }
+        },
+        {
+          mode: 'slice', solid: 'frustum', target: 'circle',
+          prompt: '원뿔대에서 <b>원</b> 단면을 만들어라',
+          cuts: ROUND_CUTS, miss: 'cut-direction',
+          win: '원뿔대도 축에 수직이면 원. 위아래 밑면과 나란합니다.',
+          notes: {
+            trapezoid: '축을 포함하면 사다리꼴. 원은 밑면과 나란히 잘라야 합니다.',
+            ellipse: '비스듬히는 타원. 칼날을 수평으로 눕혀 보세요.'
+          }
+        }
+      ]
+    },
+
+    /* ------------------------------------------------------------------ ③ */
+    {
+      id: 's3', badge: '③', name: '기본 2 · 다면체를 베다',
+      concept: '정육면체를 베면 <b>잘리는 면의 수만큼 변</b>이 생깁니다 — 삼각형·사각형·육각형까지.',
+      intro: '정육면체는 면 6 · 모서리 12 · 꼭짓점 8. 칼날이 지나는 면을 세면 단면의 변의 수가 보입니다. 삼각기둥도 함께.',
+      tip: '칼날 방향 4개. 마지막 두 문제는 삼각기둥입니다.',
+      minutes: '7분',
+      credit: '정육면체 — 면 6 · 모서리 12 · 꼭짓점 8',
+      rounds: [
+        {
+          mode: 'slice', solid: 'cube', target: 'square',
+          prompt: '정육면체를 잘라 <b>정사각형</b> 단면을 만들어라',
+          cuts: CUBE_CUTS, miss: 'cube-section',
+          win: '윗면에 평행하게 자르면 잘린 높이마다 정사각형이 나옵니다.',
+          notes: {
+            rect: '두 모서리를 지나 세로로 자르면 가로가 √2배인 직사각형이에요.',
+            triangle: '세 꼭짓점을 지나면 정삼각형. 정사각형은 윗면과 나란히!',
+            hexagon: '여섯 중점을 지나면 정육각형이에요.'
+          }
+        },
+        {
+          mode: 'slice', solid: 'cube', target: 'triangle',
+          prompt: '정육면체를 잘라 <b>정삼각형</b> 단면을 만들어라',
+          cuts: CUBE_CUTS, miss: 'cube-section',
+          win: '한 꼭짓점에서 만나는 세 모서리의 끝을 지나게 자르면 정삼각형이 나옵니다.',
+          notes: {
+            square: '윗면에 평행하면 정사각형. 꼭짓점 3개를 지나게 비스듬히 세워 보세요.',
+            rect: '세로로 세우면 직사각형. 세 꼭짓점을 함께 지나야 삼각형이에요.',
+            hexagon: '여섯 중점은 정육각형. 꼭짓점 3개만 지나게 줄여 보세요.'
+          }
+        },
+        {
+          mode: 'slice', solid: 'cube', target: 'rect',
+          prompt: '정육면체를 잘라 <b>직사각형</b> 단면을 만들어라',
+          cuts: CUBE_CUTS, miss: 'cube-section',
+          win: '마주 보는 두 모서리를 지나게 세로로 자르면 가로가 √2배 긴 직사각형이 나옵니다.',
+          notes: {
+            square: '윗면에 평행하면 정사각형. 모서리를 따라 세로로 세워 보세요.',
+            triangle: '비스듬히 세 꼭짓점을 지나면 정삼각형이에요.',
+            hexagon: '여섯 중점을 지나면 정육각형. 두 모서리만 지나게 해 보세요.'
+          }
+        },
+        {
+          mode: 'slice', solid: 'cube', target: 'hexagon',
+          prompt: '정육면체를 잘라 <b>정육각형</b> 단면을 만들어라',
+          cuts: CUBE_CUTS, miss: 'cube-section',
+          win: '여섯 모서리의 중점을 지나게 자르면 정육각형 — 정육면체 단면의 최대 변의 수입니다.',
+          notes: {
+            square: '수평으로 자르면 사각형. 여섯 면이 모두 잘리도록 비스듬히!',
+            rect: '세로로 자르면 사각형이에요. 여섯 모서리를 반씩 지나게 해 보세요.',
+            triangle: '세 꼭짓점은 삼각형. 칼날을 조금 옮겨 여섯 중점으로.'
+          }
+        },
+        {
+          mode: 'slice', solid: 'prism', target: 'rect',
+          prompt: '삼각기둥을 잘라 <b>직사각형</b> 단면을 만들어라',
+          cuts: PRISM_CUTS, miss: 'cube-section',
+          credit: '삼각기둥 — 면 5 · 모서리 9 · 꼭짓점 6',
+          win: '옆면과 나란히 세로로 자르면 직사각형 — 높이는 기둥의 높이입니다.',
+          notes: {
+            triangle: '밑면에 평행하면 밑면과 합동인 삼각형! 직사각형은 세로로 잘라야 합니다.'
+          }
+        },
+        {
+          mode: 'slice', solid: 'prism', target: 'triangle',
+          prompt: '삼각기둥을 잘라 <b>밑면과 합동인 삼각형</b>을 만들어라',
+          cuts: PRISM_CUTS, miss: 'cube-section',
+          credit: '삼각기둥 — 면 5 · 모서리 9 · 꼭짓점 6',
+          win: '밑면에 평행하게 자르면 어느 높이에서든 밑면과 합동인 삼각형이 나옵니다.',
+          notes: {
+            rect: '세로로 자르면 직사각형. 밑면과 나란한 칼날이 삼각형을 만듭니다.'
+          }
+        }
+      ]
+    },
+
+    /* ------------------------------------------------------------------ ④ */
+    {
+      id: 's4', badge: '④', name: '기본 3 · 물을 부어라',
+      concept: '같은 반지름, 높이 = 지름일 때 <b>원뿔 1 : 구 2 : 원기둥 3</b>.',
+      intro: '원뿔 컵 하나가 부피 1이에요. 세 그릇은 같은 반지름을 쓰고, 원기둥의 높이는 지름과 같습니다. 물을 부어 직접 확인하세요.',
+      tip: '[붓기] 한 번 = 원뿔 한 컵. 수위를 보고 [그만]으로 확인.',
+      minutes: '5분',
+      rounds: [
+        {
+          mode: 'pour', vessel: 'sphere', answer: 2, gauge: true,
+          prompt: '원뿔 컵으로 <b>구 그릇</b>을 가득 채워라',
+          fillNote: '같은 반지름의 구',
+          win: '구는 원뿔 2컵. 원뿔 1 : 구 2 : 원기둥 3의 가운데 값입니다.',
+          under: '아직 덜 찼습니다. 물이 모자라요 — 한 컵 더.',
+          over: '넘쳤어요! 구는 원뿔 2컵에서 가득 찹니다.',
+          miss: 'cone-third'
+        },
+        {
+          mode: 'pour', vessel: 'cylinder', answer: 3,
+          prompt: '원뿔 컵으로 <b>원기둥 그릇</b>을 가득 채워라',
+          fillNote: '높이 = 지름인 원기둥',
+          win: '원기둥은 원뿔 3컵. 원뿔의 세 배입니다.',
+          under: '아직 덜 찼습니다. 원기둥은 3컵이에요.',
+          over: '넘쳤어요! 원기둥은 원뿔 3컵에서 가득 찹니다.',
+          miss: 'cone-third'
+        },
+        {
+          mode: 'pour', vessel: 'cylinder', answer: 2, ghost: 'sphere',
+          prompt: '원뿔 컵으로 <b>원기둥에 구 하나 분량</b>만 채워라',
+          fillNote: '옆의 구(2컵)와 같은 양',
+          win: '구 2컵 = 원기둥의 2/3. 높이가 지름으로 같아서 구가 기둥의 2/3를 차지합니다.',
+          under: '구 하나보다 적어요. 구는 원뿔 2컵입니다.',
+          over: '구보다 많아요! 구 하나는 원뿔 2컵, 원기둥의 2/3입니다.',
+          miss: 'cone-third'
+        },
+        {
+          mode: 'pour', vessel: 'sphere', answer: 1,
+          prompt: '원뿔 컵으로 <b>구 그릇의 절반</b>만 채워라',
+          fillNote: '구 부피의 1/2',
+          win: '구 절반 = 원뿔 1컵. 구 전체가 2컵이라 절반은 1컵입니다.',
+          under: '절반보다 적어요. 구는 2컵이니 절반은 1컵.',
+          over: '절반을 넘었어요! 구 전체가 2컵입니다.',
+          miss: 'cone-third'
+        }
+      ]
+    },
+
+    /* ------------------------------------------------------------------ ⑤ */
+    {
+      id: 's5', badge: '⑤', name: '응용 · 전개도 공방',
+      concept: '겉넓이 = <b>전개도를 펼친 넓이</b>. 밑면의 개수가 공식의 첫 항을 정합니다.',
+      intro: '입체를 펼쳐 놓고 필요한 조각을 골라 붙여 보세요. 그다음 π가 몇 개인지 세면 겉넓이입니다.',
+      tip: '조각 카드 −/+ 로 전개도 완성 → [접기] → 겉넓이 계수 맞추기',
+      minutes: '6분',
+      rounds: [
+        {
+          mode: 'net', solid: 'cylinder',
+          prompt: '원기둥의 <b>전개도</b>를 만들고 겉넓이를 구하라',
+          pieces: [
+            { type: 'circle', label: '밑면 (원)', need: 2 },
+            { type: 'rect', label: '옆면 (직사각형)', need: 1 },
+            { type: 'sector', label: '부채꼴', need: 0 },
+            { type: 'triangle', label: '삼각형', need: 0 }
+          ],
+          area: { answer: 8, given: '반지름 1 · 높이 3', eq: '2π×1² + 2π×1×3 = 2π + 6π' },
+          win: '밑면 원 2개 + 옆면 직사각형 1개 → 겉넓이 8π.',
+          miss: 'base-count'
+        },
+        {
+          mode: 'net', solid: 'cone',
+          prompt: '원뿔의 <b>전개도</b>를 만들고 겉넓이를 구하라',
+          pieces: [
+            { type: 'circle', label: '밑면 (원)', need: 1 },
+            { type: 'sector', label: '옆면 (부채꼴)', need: 1 },
+            { type: 'rect', label: '직사각형', need: 0 },
+            { type: 'triangle', label: '삼각형', need: 0 }
+          ],
+          area: { answer: 4, given: '반지름 1 · 모선 3', eq: 'π×1² + π×1×3 = π + 3π' },
+          win: '밑면 원 1개 + 옆면 부채꼴 1개 → 겉넓이 4π. 원뿔의 밑면은 하나입니다.',
+          miss: 'base-count'
+        },
+        {
+          mode: 'net', solid: 'tetra',
+          prompt: '<b>정사면체</b>의 전개도를 만들어라',
+          pieces: [
+            { type: 'triangle', label: '정삼각형', need: 4 },
+            { type: 'square', label: '정사각형', need: 0 },
+            { type: 'circle', label: '원', need: 0 }
+          ],
+          credit: '정사면체 — 면 4 · 모서리 6 · 꼭짓점 4',
+          win: '정사면체는 정삼각형 4장. 정다면체 중 면이 가장 적습니다.',
+          miss: 'base-count'
+        },
+        {
+          mode: 'net', solid: 'prism',
+          prompt: '<b>삼각기둥</b>의 전개도를 만들어라',
+          pieces: [
+            { type: 'triangle', label: '삼각형 밑면', need: 2 },
+            { type: 'rect', label: '직사각형 옆면', need: 3 },
+            { type: 'circle', label: '원', need: 0 },
+            { type: 'sector', label: '부채꼴', need: 0 }
+          ],
+          credit: '삼각기둥 — 면 5 · 모서리 9 · 꼭짓점 6',
+          win: '삼각기둥은 삼각형 2장 + 직사각형 3장. 옆면이 세 개입니다.',
+          miss: 'base-count'
+        }
+      ]
+    },
+
+    /* ------------------------------------------------------------------ ⑥ */
+    {
+      id: 's6', badge: '⑥', name: '보스 · 함정 검문소',
+      concept: '함정만 모았습니다. 단면 · 부피 비 · 겉넓이를 한 번씩 다시 씁니다.',
+      intro: '틀려도 괜찮아요. 함정이 어디서 나를 잡았는지 확인하고 다음 칼을 세우면 됩니다.',
+      tip: '스테이지 1~5의 조작이 모두 나옵니다. 함정 7개.',
+      minutes: '7분',
+      boss: true,
+      rounds: [
+        {
+          mode: 'slice', solid: 'cone', target: 'circle',
+          prompt: '원뿔을 잘라 <b>원</b> 단면을 만들어라',
+          cuts: ROUND_CUTS, miss: 'cut-direction',
+          win: '축에 수직 = 원. 같은 원뿔도 세로로 가르면 삼각형이 됩니다.',
+          notes: {
+            isoTriangle: '축을 포함하면 이등변삼각형 — 그건 반대 방향이에요. 원은 축에 수직!',
+            ellipse: '비스듬히면 타원. 축에 딱 맞춰 직각으로 눕혀 보세요.'
+          }
+        },
+        {
+          mode: 'pour', vessel: 'cylinder', answer: 1,
+          prompt: '원뿔 컵으로 <b>원기둥에 뿔 하나 분량</b>만 채워라',
+          fillNote: '뿔 하나 = 원기둥의 1/3',
+          win: '뿔 하나는 원기둥의 1/3. 세 번 부어야 가득 찹니다.',
+          under: '아직 덜 찼어요. 뿔 하나는 원뿔 컵 1컵입니다.',
+          over: '넘쳤어요! 뿔 하나는 원기둥의 1/3, 1컵이면 충분합니다.',
+          miss: 'cone-third'
+        },
+        {
+          mode: 'slice', solid: 'cube', target: 'triangle',
+          prompt: '정육면체를 잘라 <b>정삼각형</b> 단면을 만들어라',
+          cuts: CUBE_CUTS, miss: 'cube-section',
+          win: '꼭짓점 3개를 지나는 비스듬한 칼날 → 정삼각형.',
+          notes: {
+            square: '윗면에 평행하면 정사각형. 꼭짓점을 향해 비스듬한 칼날이 필요합니다.',
+            rect: '세로로 세우면 직사각형. 칼날을 비스듬히 눕혀 세 꼭짓점을 지나게!',
+            hexagon: '여섯 중점은 정육각형. 칼날을 조금만 덜 비스듬히.'
+          }
+        },
+        {
+          mode: 'slice', solid: 'sphere', target: 'bigCircle',
+          prompt: '구를 잘라 <b>가장 큰 원(대원)</b>을 만들어라',
+          cuts: SPHERE_CUTS, miss: 'sphere-great',
+          win: '구는 어느 방향으로 잘라도 원이지만, 중심을 지날 때 반지름이 가장 큽니다.',
+          notes: {
+            circle: '중심을 비껴가면 작은 원이에요. 칼날을 구의 한가운데로 올려 보세요.'
+          }
+        },
+        {
+          mode: 'net', solid: 'cone',
+          prompt: '원뿔의 <b>전개도</b>를 만들고 겉넓이를 구하라',
+          pieces: [
+            { type: 'circle', label: '밑면 (원)', need: 1 },
+            { type: 'sector', label: '옆면 (부채꼴)', need: 1 },
+            { type: 'rect', label: '직사각형', need: 0 },
+            { type: 'triangle', label: '삼각형', need: 0 }
+          ],
+          area: { answer: 4, given: '반지름 1 · 모선 3', eq: 'π×1² + π×1×3 = π + 3π' },
+          win: '원뿔은 밑면 1개. 겉넓이 = π + 3π = 4π.',
+          miss: 'base-count'
+        },
+        {
+          mode: 'net', solid: 'cylinder', diameter: 4, height: 3,
+          prompt: '<b>지름 4, 높이 3</b>인 원기둥의 겉넓이를 구하라',
+          pieces: [
+            { type: 'circle', label: '밑면 (원)', need: 2 },
+            { type: 'rect', label: '옆면 (직사각형)', need: 1 },
+            { type: 'sector', label: '부채꼴', need: 0 },
+            { type: 'triangle', label: '삼각형', need: 0 }
+          ],
+          area: { answer: 20, given: '지름 4 → 반지름 2 · 높이 3', eq: '2π×2² + 2π×2×3 = 8π + 12π' },
+          win: '지름 4의 반지름은 2. 8π + 12π = 20π.',
+          miss: 'radius-diameter'
+        },
+        {
+          mode: 'slice', solid: 'cube', target: 'hexagon',
+          prompt: '마지막 — 정육면체를 잘라 <b>정육각형</b> 단면을 만들어라',
+          cuts: CUBE_CUTS, miss: 'cube-section',
+          win: '여섯 모서리의 중점을 지나면 정육각형. 정육면체 단면의 최대 변의 수입니다.',
+          notes: {
+            square: '수평은 사각형. 여섯 면이 모두 잘리도록 비스듬히!',
+            rect: '세로는 사각형. 여섯 모서리를 반씩 지나게 해 보세요.',
+            triangle: '꼭짓점 셋은 삼각형. 칼날을 조금 옮겨 여섯 중점으로.'
+          }
+        }
+      ]
+    }
+  ];
+
+  /* 무한 모드 — 이미 배운 개념만, 새 개념 없음 (§2.3) */
+  var ENDLESS_POOL = [
+    { mode: 'slice', solid: 'cylinder', target: 'circle', cuts: ROUND_CUTS, miss: 'cut-direction', win: '축에 수직 = 원', notes: {} },
+    { mode: 'slice', solid: 'cylinder', target: 'rect', cuts: ROUND_CUTS, miss: 'cut-direction', win: '축을 포함 = 직사각형', notes: {} },
+    { mode: 'slice', solid: 'cylinder', target: 'ellipse', cuts: ROUND_CUTS, miss: 'cut-direction', win: '비스듬히 = 타원', notes: {} },
+    { mode: 'slice', solid: 'cone', target: 'isoTriangle', cuts: ROUND_CUTS, miss: 'cut-direction', win: '축을 포함 = 이등변삼각형', notes: {} },
+    { mode: 'slice', solid: 'cone', target: 'circle', cuts: ROUND_CUTS, miss: 'cut-direction', win: '축에 수직 = 원', notes: {} },
+    { mode: 'slice', solid: 'frustum', target: 'trapezoid', cuts: ROUND_CUTS, miss: 'cut-direction', win: '축을 포함 = 사다리꼴', notes: {} },
+    { mode: 'slice', solid: 'cube', target: 'square', cuts: CUBE_CUTS, miss: 'cube-section', win: '윗면에 평행 = 정사각형', notes: {} },
+    { mode: 'slice', solid: 'cube', target: 'triangle', cuts: CUBE_CUTS, miss: 'cube-section', win: '세 꼭짓점 = 정삼각형', notes: {} },
+    { mode: 'slice', solid: 'cube', target: 'hexagon', cuts: CUBE_CUTS, miss: 'cube-section', win: '여섯 중점 = 정육각형', notes: {} },
+    { mode: 'slice', solid: 'sphere', target: 'bigCircle', cuts: SPHERE_CUTS, miss: 'sphere-great', win: '중심을 지나면 대원', notes: {} },
+    { mode: 'slice', solid: 'prism', target: 'rect', cuts: PRISM_CUTS, miss: 'cube-section', win: '세로 = 직사각형', notes: {} },
+    { mode: 'pour', vessel: 'sphere', answer: 2, miss: 'cone-third', win: '구 = 원뿔 2컵', under: '덜 찼어요', over: '넘쳤어요' },
+    { mode: 'pour', vessel: 'cylinder', answer: 3, miss: 'cone-third', win: '원기둥 = 원뿔 3컵', under: '덜 찼어요', over: '넘쳤어요' },
+    { mode: 'pour', vessel: 'cylinder', answer: 1, miss: 'cone-third', win: '뿔 하나 = 1/3', under: '덜 찼어요', over: '넘쳤어요' }
+  ];
+
+  var TOTAL = STAGES.reduce(function (a, s) { return a + s.rounds.length; }, 0);
+
+  global.UNIT6_DATA = {
+    GAME: GAME,
+    SHAPES: SHAPES,
+    MISS: MISS,
+    STAGES: STAGES,
+    ENDLESS_POOL: ENDLESS_POOL,
+    TOTAL_ROUNDS: TOTAL
+  };
+})(window);

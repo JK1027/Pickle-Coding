@@ -655,6 +655,7 @@
   }
 
   /* ------------------------------------------------------------------ pour */
+  /* 물 높이를 '월드 y'로 돌려준다. 원기둥은 바닥이 y=0, 구는 중심이 y=0. */
   function waterLevelY(frac, kind) {
     if (kind === 'cylinder') return frac * 2;
     var R = 1, lo = 0, hi = 2 * R, mid, v;
@@ -663,7 +664,7 @@
       v = (mid * mid * (3 * R - mid)) / (4 * R * R * R);
       if (v < frac) lo = mid; else hi = mid;
     }
-    return (lo + hi) / 2;
+    return (lo + hi) / 2 - R;
   }
   function vesselClip(ctx, kind) {
     if (kind === 'cylinder') {
@@ -692,7 +693,7 @@
     ctx.fillRect(0, levelPx, V.w, V.h - levelPx);
 
     /* 수면 — 출렁임 */
-    var rAt = (kind === 'cylinder') ? 1 : Math.sqrt(Math.max(0.001, 1 - Math.pow(y - 1, 2)));
+    var rAt = (kind === 'cylinder') ? 1 : Math.sqrt(Math.max(0.001, 1 - y * y));
     var pts = [], N = 64;
     for (var i = 0; i < N; i++) {
       var th = i / N * Math.PI * 2;
@@ -783,6 +784,7 @@
     var sc = Math.min(w, h);
     var r = sc * 0.072, H = sc * 0.19;
     var cx = Math.max(58, w * 0.12), cy = h * 0.78;
+    floorShadow(ctx, cx, cy + H * 0.55 + 4, r * 1.5, r * 0.34);
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(tilt);
@@ -1361,7 +1363,7 @@
     var oldS = V.s, oldX = V.cx, oldY = V.cy;
     V.s = base * 0.135; V.cx = r.width * 0.83; V.cy = r.height * 0.70 + bob * 0.7;
     drawCone(ctx);
-    V.s = base * 0.082; V.cx = r.width * 0.17; V.cy = r.height * 0.36 + bob * 0.4;
+    V.s = base * 0.078; V.cx = r.width * 0.13; V.cy = r.height * 0.32 + bob * 0.4;
     drawSphere(ctx);
     V.s = oldS; V.cx = oldX; V.cy = oldY;
   }

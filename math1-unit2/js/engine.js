@@ -24,7 +24,9 @@
     return (v < 0 ? "−" : "+") + body;
   }
   function signOf(v) {
-    return String(v == null ? "+" : v).replace(/[\u2212\u2013\u2014]/g, "-").trim() === "-" ? "-" : "+";
+    const t = String(v == null ? "+" : v).trim();
+    const c = t.charCodeAt(0);
+    return (t === "-" || c === 0x2212 || c === 0x2013 || c === 0x2014) ? "-" : "+";
   }
   function signed(n) {
     const v = Number(n);

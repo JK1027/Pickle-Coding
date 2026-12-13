@@ -23,6 +23,9 @@
     const body = Number.isInteger(s) ? String(s) : String(Math.round(s * 1000) / 1000);
     return (v < 0 ? "−" : "+") + body;
   }
+  function signOf(v) {
+    return String(v == null ? "+" : v).replace(/[\u2212\u2013\u2014]/g, "-").trim() === "-" ? "-" : "+";
+  }
   function signed(n) {
     const v = Number(n);
     if (!isFinite(v) || v === 0) return "0";
@@ -1346,19 +1349,20 @@
       const result = card.querySelector(".ink-result");
       let poured = 0;
 
-      order.factors.forEach((f, i) => {
+      order.factors.forEach((f) => {
         const b = document.createElement("button");
         b.type = "button";
-        b.className = "ink-bottle " + (f.sign === "-" ? "blue" : "red");
-        b.innerHTML = `<span class="cap">${f.sign === "-" ? "−" : "+"}</span><span class="glass"><span class="liquid"></span></span><span class="mag">${f.mag}</span>`;
-        b.setAttribute("aria-label", `잉크 병 ${f.sign === "-" ? "마이너스" : "플러스"} ${f.mag}`);
+        const fs = signOf(f.sign);
+        b.className = "ink-bottle " + (fs === "-" ? "blue" : "red");
+        b.innerHTML = `<span class="cap">${fs === "-" ? "−" : "+"}</span><span class="glass"><span class="liquid"></span></span><span class="mag">${f.mag}</span>`;
+        b.setAttribute("aria-label", `잉크 병 ${fs === "-" ? "마이너스" : "플러스"} ${f.mag}`);
         b.addEventListener("click", () => {
           if (b.classList.contains("poured")) return;
           b.classList.add("poured");
           b.disabled = true;
           Sound.sfx.bottle();
           poured++;
-          basin.classList.add("has-" + (f.sign === "-" ? "blue" : "red"));
+          basin.classList.add("has-" + (fs === "-" ? "blue" : "red"));
           basin.classList.toggle("mixing", poured === order.factors.length);
           if (poured === order.factors.length) {
             setTimeout(() => {

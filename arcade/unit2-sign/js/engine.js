@@ -156,7 +156,10 @@
       G.horizon = H * 0.42;
       G.cx = W / 2;
     }
-    G.f = clamp((H * 0.88 - G.horizon) * G.zSquad / G.h, 240, 1200);
+    /* 세로로 좁은 화면에서도 게이트 폭이 화면 안에 들어오도록 초점 거리를 제한 */
+    var fDepth = (H * 0.88 - G.horizon) * G.zSquad / G.h;
+    var fWidth = W * 0.84;
+    G.f = clamp(Math.min(fDepth, fWidth), 220, 1200);
   }
 
   function resizeTitle() {

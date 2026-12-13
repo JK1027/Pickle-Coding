@@ -676,9 +676,9 @@
 
   function shieldPoint() {
     var art = global.Unit2Art && global.Unit2Art.get();
-    var bossW = Math.min(W * 0.96, H * 0.56);
+    var bossW = Math.min(W * 0.92, H * 0.52);
     var bossH = bossW * (art ? art.boss.h / art.boss.w : 0.949);
-    var by0 = H * 0.03 + (1 - (S.boss ? S.boss.appear : 1)) * bossH * 0.85;
+    var by0 = H * 0.055 + (1 - (S.boss ? S.boss.appear : 1)) * bossH * 0.85;
     return { x: W / 2, y: by0 + bossH * 0.65 + bossW * 0.56 * 0.33 * 0.5 };
   }
 
@@ -1680,17 +1680,32 @@
     ctx.ellipse(L.cx, A.y, w * 0.95, Math.max(3, w * 0.18), 0, 0, 6.2832);
     ctx.fill();
 
-    /* ── 에너지 막 ── */
+    /* ── 에너지 막 (배경과 적이 비쳐 보이도록 옅게) ── */
     var mg = ctx.createLinearGradient(0, topY, 0, A.y);
-    mg.addColorStop(0, 'rgba(' + rgb + ',' + (0.40 * emph).toFixed(3) + ')');
-    mg.addColorStop(0.32, 'rgba(' + rgb + ',' + (0.13 * emph).toFixed(3) + ')');
-    mg.addColorStop(0.82, 'rgba(' + rgb + ',' + (0.08 * emph).toFixed(3) + ')');
-    mg.addColorStop(1, 'rgba(' + rgb + ',' + (0.26 * emph).toFixed(3) + ')');
+    mg.addColorStop(0, 'rgba(' + rgb + ',' + (0.20 * emph).toFixed(3) + ')');
+    mg.addColorStop(0.30, 'rgba(' + rgb + ',' + (0.06 * emph).toFixed(3) + ')');
+    mg.addColorStop(0.85, 'rgba(' + rgb + ',' + (0.04 * emph).toFixed(3) + ')');
+    mg.addColorStop(1, 'rgba(' + rgb + ',' + (0.17 * emph).toFixed(3) + ')');
     ctx.fillStyle = mg;
     ctx.beginPath();
     ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y);
     ctx.lineTo(B.x, topY); ctx.lineTo(A.x, topY);
     ctx.closePath(); ctx.fill();
+
+    /* 홀로그램 격자 — 세로 리브 + 가로 결 */
+    var ribs = Math.max(2, Math.round(w / 46));
+    ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.20 * emph).toFixed(3) + ')';
+    ctx.lineWidth = Math.max(0.8, w * 0.008);
+    ctx.beginPath();
+    for (var rj = 1; rj < ribs; rj++) {
+      var rx = A.x + (w * rj) / ribs;
+      ctx.moveTo(rx, topY); ctx.lineTo(rx, A.y);
+    }
+    for (var gj = 1; gj < 4; gj++) {
+      var gy = topY + (hgt * gj) / 4;
+      ctx.moveTo(A.x + 1, gy); ctx.lineTo(B.x - 1, gy);
+    }
+    ctx.stroke();
 
     /* ── 위로 흐르는 에너지 셰브런 ── */
     var n = 4 + Math.round(w / 30);
@@ -2044,7 +2059,7 @@
   function drawSquadBadge(vis) {
     if (!vis) return;
     var num = D.disp(Math.round(S.squad * 10) / 10);
-    var fs = clamp(W * 0.032, 9, 13);
+    var fs = clamp(W * 0.038, 11, 15);
     var lf = '800 ' + fs.toFixed(1) + 'px ui-monospace, Menlo, monospace';
     var nf = '900 ' + (fs * 1.05).toFixed(1) + 'px ui-monospace, Menlo, monospace';
     ctx.save();
@@ -2057,9 +2072,9 @@
     var pw = padX * 2 + nw + gap + lw + fs * 0.4;
     var ph = fs * 1.95;
     var bx = W / 2 - pw / 2, by = H - ph - Math.max(6, H * 0.012);
-    ctx.fillStyle = 'rgba(6,11,22,.66)';
+    ctx.fillStyle = 'rgba(5,9,18,.82)';
     rr(ctx, bx, by, pw, ph, ph / 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(' + vis.rgb + ',.55)';
+    ctx.strokeStyle = 'rgba(' + vis.rgb + ',.7)';
     ctx.lineWidth = 1.2; ctx.stroke();
     /* 왼쪽 색 표식 */
     ctx.fillStyle = 'rgba(' + vis.rgb + ',.95)';
@@ -2130,9 +2145,9 @@
     var ap = b ? b.appear : 1;
     var cx = W / 2;
     var art = global.Unit2Art && global.Unit2Art.get();
-    var bossW = Math.min(W * 0.96, H * 0.56);
+    var bossW = Math.min(W * 0.92, H * 0.52);
     var bossH = bossW * (art ? art.boss.h / art.boss.w : 0.949);
-    var by0 = H * 0.03 + (1 - ap) * bossH * 0.85;
+    var by0 = H * 0.055 + (1 - ap) * bossH * 0.85;
 
     if (b && b.hp > 0) {
       var fg = ctx.createRadialGradient(cx, by0 + bossH * 0.4, bossW * 0.1, cx, by0 + bossH * 0.4, bossW * 0.95);

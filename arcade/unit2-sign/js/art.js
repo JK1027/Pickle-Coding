@@ -21,14 +21,14 @@
   /* ------------------------------------------------------- 캐릭터 스프라이트
      각 스프라이트는 {cv, w, h, ok} — w/h 는 로드 전에도 쓸 수 있는 기본 비율. */
   var SRC = {
-    marine: [BASE + 'spr/marine.webp', 0.668],
-    elite:  [BASE + 'spr/elite.webp',  0.814],
-    mech:   [BASE + 'spr/mech.webp',   0.900],
-    alien:  [BASE + 'spr/alien.webp',  0.770],
-    brute:  [BASE + 'spr/brute.webp',  1.166],
-    guard:  [BASE + 'spr/guard.webp',  0.601],
-    drone:  [BASE + 'spr/drone.webp',  1.651],
-    boss:   [BASE + 'spr/boss.webp',   1.054]
+    marine: [BASE + 'spr/marine.webp', 0.657],
+    elite:  [BASE + 'spr/elite.webp',  0.807],
+    mech:   [BASE + 'spr/mech.webp',   0.896],
+    alien:  [BASE + 'spr/alien.webp',  0.761],
+    brute:  [BASE + 'spr/brute.webp',  1.172],
+    guard:  [BASE + 'spr/guard.webp',  0.586],
+    drone:  [BASE + 'spr/drone.webp',  1.675],
+    boss:   [BASE + 'spr/boss.webp',   1.056]
   };
 
   var sprites = {};

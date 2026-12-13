@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>수학 아케이드 어드벤처 파크 — 중1 수학 8단원 | 피클 아케이드</title>
-<meta name="description" content="중1 수학 8개 단원을 테마파크 보드게임 지도로. 지금은 2단원 정수와 유리수(외계인 침공 · 부호 게이트)와 7단원 입체도형(도형 슬라이스 · 물 채우기)을 바로 플레이할 수 있습니다.">
+<meta name="description" content="중1 수학 8개 단원을 테마파크 보드게임 지도로. 지금은 1단원 소인수분해(소수 타일 · 머지 디펜스), 2단원 정수와 유리수(외계인 침공 · 부호 게이트), 7단원 입체도형(도형 슬라이스 · 물 채우기)을 바로 플레이할 수 있습니다.">
 <meta name="theme-color" content="#8fd2f8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%238fd2f8'/%3E%3Ccircle cx='16' cy='13' r='6' fill='%23ffe681'/%3E%3Cpath d='M4 24h24v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z' fill='%237fd05a'/%3E%3C/svg%3E">
 <link rel="preload" as="image" href="./assets/park-map-bg.webp" type="image/webp" media="(min-width:1024px)">
@@ -42,7 +42,7 @@
           <li class="quick-head">단원 바로가기</li>
           <li><a href="./unit2-sign/"><span class="qno" style="--accent:#ff9f43">2</span><span class="qname">외계인 침공 · 부호 게이트</span><span class="qtag">PLAY</span></a></li>
           <li><a href="./unit7-solid/"><span class="qno" style="--accent:#4dabf7">7</span><span class="qname">도형 슬라이스 · 물 채우기</span><span class="qtag">PLAY</span></a></li>
-          <li><button type="button" class="is-soon" data-soon="1"><span class="qno" style="--accent:#ff6b6b">1</span><span class="qname">소수 분해 퍼즐 액션</span><span class="qtag soon">준비 중</span></button></li>
+          <li><a href="./unit1-prime/"><span class="qno" style="--accent:#ff6b6b">1</span><span class="qname">소수 타일 · 머지 디펜스</span><span class="qtag">PLAY</span></a></li>
           <li><button type="button" class="is-soon" data-soon="3"><span class="qno" style="--accent:#ffd23f">3</span><span class="qname">양팔저울 방정식 러너</span><span class="qtag soon">준비 중</span></button></li>
           <li><button type="button" class="is-soon" data-soon="4"><span class="qno" style="--accent:#4ecb71">4</span><span class="qname">좌표 레이더 · 드론 조종</span><span class="qtag soon">준비 중</span></button></li>
           <li><button type="button" class="is-soon" data-soon="6"><span class="qno" style="--accent:#33d1bb">6</span><span class="qname">합동 건축 · 각도 레이저</span><span class="qtag soon">준비 중</span></button></li>
@@ -68,7 +68,7 @@
       <p id="progress-line">여덟 단원, 별 24개를 모아요</p>
     </div>
     <ol class="stars">
-      <li class="unit-chip" data-chip="1" style="--accent:#ff6b6b;--accent-d:#e04848">
+      <li class="unit-chip live" data-chip="1" style="--accent:#ff6b6b;--accent-d:#e04848">
         <span class="u">1</span><span class="s" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span><span class="nm">소인수분해</span>
       </li>
       <li class="unit-chip live" data-chip="2" style="--accent:#ff9f43;--accent-d:#e07c1a">
@@ -106,24 +106,24 @@
       <!-- 부스 지도 (데스크톱: 일러스트 위 절대 배치 / 모바일: 세로 보드게임 코스) -->
       <div class="park-map">
 
-        <!-- UNIT 1 · 준비 중 -->
-        <button type="button" class="booth soon" data-soon="1" data-tail="bottom"
-                aria-label="UNIT 1 소인수분해 — 소수 분해 퍼즐 액션, 준비 중"
-                style="--x:9.5%;--y:88%;--w:17.4;--h:24;--bx:-1.7;--bb:17;--z:7;--accent:#ff6b6b;--accent-d:#e04848">
+        <!-- UNIT 1 · 플레이 가능 -->
+        <a class="booth live" href="./unit1-prime/" data-tail="bottom"
+           aria-label="UNIT 1 소인수분해 — 소수 타일 · 머지 디펜스, 바로 플레이"
+           style="--x:9.5%;--y:88%;--w:17.4;--h:24;--bx:-1.7;--bb:17;--z:7;--accent:#ff6b6b;--accent-d:#e04848">
           <span class="hit" aria-hidden="true"></span>
           <span class="bubble">
             <b>UNIT 1</b>
-            <span class="line"><span class="nm">소인수분해</span></span>
-            <span class="badge soon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span>
+            <span class="line"><span class="nm">소인수분해</span><span class="tick" aria-hidden="true">✓</span></span>
+            <span class="badge live" aria-hidden="true"></span>
           </span>
-          <span class="pin soon" aria-hidden="true"><svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>준비 중</span>
+          <span class="pin live" aria-hidden="true">바로 플레이</span>
           <span class="art-wrap" aria-hidden="true"><img src="./assets/booth-1.jpg" alt="" width="220" height="220" loading="lazy" decoding="async"></span>
           <span class="meta">
-            <span class="mt">소수 분해 퍼즐 액션</span>
-            <span class="mu">떨어지는 합성수를 소인수 카드로 쪼개요</span>
-            <span class="cta">준비 중</span>
+            <span class="mt">소수 타일 · 머지 디펜스</span>
+            <span class="mu">합성수를 소수 탄환으로 쪼개 1로 만들어요</span>
+            <span class="cta">바로 플레이</span>
           </span>
-        </button>
+        </a>
 
         <!-- UNIT 2 · 플레이 가능 -->
         <a class="booth live" href="./unit2-sign/" data-tail="bottom"
@@ -250,6 +250,12 @@
         <p>한 판 60초</p>
       </div>
 
+      <a class="challenge" href="./unit1-prime/" aria-label="UNIT 1 60초 타임어택 하러 가기 — 소수 타일">
+        <span class="ico" aria-hidden="true">⏱</span>
+        <span class="txt"><b>UNIT 1 · 60초 타임어택</b><i>소수 타일 · 소인수분해</i></span>
+        <span class="rec none" data-rec="1">기록 없음</span>
+      </a>
+
       <a class="challenge" href="./unit2-sign/" aria-label="UNIT 2 60초 타임어택 하러 가기 — 부호 게이트">
         <span class="ico" aria-hidden="true">⏱</span>
         <span class="txt"><b>UNIT 2 · 60초 타임어택</b><i>부호 게이트 · 정수와 유리수</i></span>
@@ -264,6 +270,10 @@
 
       <div class="dock-card">
         <h3>내 최고 기록</h3>
+        <div class="best-row" style="--accent:#ff6b6b">
+          <span class="l"><i class="dot"></i><b>UNIT 1</b><span data-stage="1">시작 전</span></span>
+          <span class="v" data-best="1">—</span>
+        </div>
         <div class="best-row" style="--accent:#ff9f43">
           <span class="l"><i class="dot"></i><b>UNIT 2</b><span data-stage="2">시작 전</span></span>
           <span class="v" data-best="2">—</span>
@@ -283,7 +293,7 @@
   <footer class="foot">
     <span>JK1027 · Pickle-Coding</span>
     <span>MATH ARCADE · ADVENTURE PARK</span>
-    <span>지금은 UNIT 2 · 6 플레이 가능</span>
+    <span>지금은 UNIT 1 · 2 · 7 플레이 가능</span>
     <span>made with Pickle</span>
   </footer>
 </div>
@@ -307,6 +317,7 @@
         별은 게임 진행에서 자동으로 쌓여요 — <b>시작 1개 · 중반 2개 · 클리어 3개</b>. 기록은 서버로 보내지 않고 이 기기의 브라우저에만 남습니다.
       </p>
       <div class="modal-foot">
+        <a href="./unit1-prime/">UNIT 1 플레이</a>
         <a href="./unit2-sign/">UNIT 2 플레이</a>
         <a href="./unit7-solid/" class="ghost">UNIT 7 플레이</a>
       </div>

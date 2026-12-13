@@ -7,7 +7,7 @@
   'use strict';
 
   var META = {
-    1: { name: '소인수분해', short: '소인수분해' },
+    1: { name: '소인수분해', short: '소인수분해', game: '소수 타일 · 머지 디펜스', key: 'arcade.1.prime-merge.save', stages: 5, href: './unit1-prime/', accent: '#ff6b6b', soft: '#fff0ef' },
     2: { name: '정수와 유리수', game: '외계인 침공 · 부호 게이트', key: 'arcade.2.sign-survival.save', stages: 5, href: './unit2-sign/', accent: '#ff9f43', soft: '#fff4e6' },
     3: { name: '문자와 식' },
     4: { name: '좌표평면과 그래프' },
@@ -16,7 +16,7 @@
     7: { name: '입체도형', game: '도형 슬라이스 · 물 채우기', key: 'arcade.7.solid-slice.save', stages: 6, href: './unit7-solid/', accent: '#4dabf7', soft: '#eaf5ff' },
     8: { name: '자료의 정리와 해석' }
   };
-  var PLAYABLE = [2, 7];
+  var PLAYABLE = [1, 2, 7];
 
   /* ------------------------------------------------------------------ util */
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -58,6 +58,20 @@
   }
 
   /* ---------------------------------------------------------------- 상태 */
+  /* 1단원 저장값: { stage(0-based 최고 도달), cleared, best{score,grade,accuracy}, timeattack{score}, endless{score}, updatedAt } */
+  function state1(s) {
+    var out = { unit: 1, stars: 0, played: false, progress: '시작 전', best: {}, ta: 0, en: 0, taScore: 0, enScore: 0, save: null };
+    if (!s) return out;
+    var b = obj(s.best), ta = obj(s.timeattack), en = obj(s.endless);
+    var played = !!s.cleared || num(s.stage) > 0 || num(b.score) > 0 || num(ta.score) > 0 || num(en.score) > 0;
+    out.save = s; out.best = b; out.ta = ta; out.en = en; out.played = played;
+    out.taScore = num(ta.score); out.enScore = num(en.score);
+    out.stars = s.cleared ? 3 : (num(s.stage) >= 2 ? 2 : (played ? 1 : 0));
+    out.progress = s.cleared ? '클리어' : (played ? Math.min(META[1].stages, num(s.stage) + 1) + '/' + META[1].stages : '시작 전');
+    out.next = s.cleared ? 0 : Math.min(META[1].stages, num(s.stage) + 1);
+    return out;
+  }
+
   /* 2단원 저장값: { stage(0-based 최고 도달), cleared, best{score,grade,accuracy}, timeattack{...}, endless{...}, updatedAt } */
   function state2(s) {
     var out = { unit: 2, stars: 0, played: false, progress: '시작 전', best: {}, ta: {}, en: {}, save: null };
@@ -68,6 +82,7 @@
     out.stars = s.cleared ? 3 : (num(s.stage) >= 2 ? 2 : (played ? 1 : 0));
     out.progress = s.cleared ? '클리어' : (played ? Math.min(META[2].stages, num(s.stage) + 1) + '/' + META[2].stages : '시작 전');
     out.next = s.cleared ? 0 : Math.min(META[2].stages, num(s.stage) + 1);
+    out.taScore = num(ta.score); out.enScore = num(en.score);
     return out;
   }
 
@@ -80,6 +95,7 @@
     var played = stage > 1 || (num(b.score) + num(b.ta) + num(b.endless)) > 0;
     var cleared = stage > META[7].stages;
     out.save = s; out.best = b; out.ta = num(b.ta); out.en = num(b.endless); out.played = played;
+    out.taScore = num(b.ta); out.enScore = num(b.endless);
     out.stars = cleared ? 3 : (stage >= 4 ? 2 : (played ? 1 : 0));
     out.progress = cleared ? '클리어' : (played ? Math.min(META[7].stages, Math.max(1, stage)) + '/' + META[7].stages : '시작 전');
     out.next = cleared ? 0 : Math.min(META[7].stages, Math.max(1, stage));
@@ -87,13 +103,13 @@
   }
 
   function readStates() {
-    return { 2: state2(readSave(META[2].key)), 7: state7(readSave(META[7].key)) };
+    return { 1: state1(readSave(META[1].key)), 2: state2(readSave(META[2].key)), 7: state7(readSave(META[7].key)) };
   }
 
   /* --------------------------------------------------------------- 화면 갱신 */
   function paint() {
     var st = readStates();
-    var total = st[2].stars + st[7].stars;
+    var total = st[1].stars + st[2].stars + st[7].stars;
 
     var totalEl = $('#star-total');
     if (totalEl) totalEl.textContent = String(total);
@@ -110,7 +126,7 @@
     var line = $('#progress-line');
     if (line) {
       if (total === 0) {
-        line.textContent = '아직 기록이 없어요 · UNIT 2부터 출발!';
+        line.textContent = '아직 기록이 없어요 · UNIT 1부터 출발!';
       } else {
         var next = '';
         for (var i = 0; i < PLAYABLE.length; i++) {
@@ -123,7 +139,7 @@
 
     $$('[data-rec]').forEach(function (el) {
       var n = num(el.getAttribute('data-rec'));
-      var v = n === 6 ? st[6].ta : num(st[2].ta.score);
+      var v = st[n] ? num(st[n].taScore) : 0;
       if (v > 0) { el.textContent = '최고 ' + v + '점'; el.classList.remove('none'); }
       else { el.textContent = '기록 없음'; el.classList.add('none'); }
     });
@@ -164,8 +180,8 @@
     rows += cell('등급', (b.grade && b.grade !== '-') ? b.grade : '—');
     rows += cell('정확도', acc ? acc : '—', acc ? '%' : '');
     rows += cell('진행', st.progress);
-    rows += cell('60초 타임어택', st.unit === 6 ? (st.ta || '—') : (num(st.ta.score) || '—'), (st.unit === 6 ? st.ta : num(st.ta.score)) ? '점' : '');
-    rows += cell('무한 모드', st.unit === 6 ? (st.en || '—') : (num(st.en.score) || '—'), (st.unit === 6 ? st.en : num(st.en.score)) ? '점' : '');
+    rows += cell('60초 타임어택', num(st.taScore) || '—', num(st.taScore) ? '점' : '');
+    rows += cell('무한 모드', num(st.enScore) || '—', num(st.enScore) ? '점' : '');
     rows += cell('마지막 플레이', fmtDate(st.save && st.save.updatedAt), '', true);
     return '<div class="rec-unit" style="--accent:' + m.accent + ';--accent-soft:' + m.soft + '">' + head +
       '<div class="rec-grid">' + rows + '</div></div>';
@@ -175,7 +191,7 @@
     var body = $('#records-body');
     if (!body) return;
     var st = readStates();
-    body.innerHTML = recCard(2, st[2]) + recCard(6, st[6]);
+    body.innerHTML = recCard(1, st[1]) + recCard(2, st[2]) + recCard(7, st[7]);
   }
 
   /* ------------------------------------------------------------------ 토스트 */

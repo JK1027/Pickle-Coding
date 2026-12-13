@@ -344,7 +344,20 @@
     for (const n of [state.stage, 1, 2]) {
       if (hasProgress(n) && !stageComplete(n)) { target = n; break; }
     }
-    if (!target) { btn.hidden = true; note.hidden = true; return; }
+    /* 끝까지 끝낸 단계가 있으면 엔딩 화면(2단계 암호)을 다시 열 수 있게 한다 */
+    const eb = $("endingBtn");
+    if (!target) {
+      const trueDone = hasProgress(2) && stageComplete(2);
+      const normalDone = hasProgress(1) && stageComplete(1);
+      if (eb) {
+        eb.hidden = !(trueDone || normalDone);
+        if (!eb.hidden) eb.textContent = `엔딩 다시 보기 · ${trueDone ? "진엔딩" : "일반 엔딩"}`;
+      }
+      btn.hidden = true;
+      note.hidden = true;
+      return;
+    }
+    if (eb) eb.hidden = true;
     const p = prog(target);
     const sd = stageData(target);
     const room = sd.rooms[Math.min(p.room || 0, sd.rooms.length - 1)];
@@ -2450,6 +2463,10 @@
       startStage(1);
     });
     $("continueBtn").addEventListener("click", continueGame);
+    $("endingBtn").addEventListener("click", () => {
+      Sound.sfx.click();
+      showEnding(hasProgress(2) && stageComplete(2) ? "true" : "normal");
+    });
     $("stage2Btn").addEventListener("click", openStage2);
     $("playerName").addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); $("startBtn").click(); }

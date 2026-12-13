@@ -29,7 +29,7 @@
     document.body.style.height = (H * scale) + "px";
   }
   document.getElementById("label").textContent = W + "×" + H + (ROOM ? " · " + ROOM : "") + (PUZZLE ? " · 퍼즐" : "");
-  frame.src = "./index.html";
+  frame.src = "./index.html?cb=" + Date.now();
   frame.addEventListener("load", () => {
     const W2 = frame.contentWindow;
     let tries = 0;

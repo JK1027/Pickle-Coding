@@ -108,7 +108,7 @@ const BIBLE = {
     { n: 2, name: "부호의 시장", world: "부호의 시장", unit: "정수와 유리수", keeper: "윤채원", color: "#2E6FD9", genre: "마법 시장", ep: "EP02" },
     { n: 3, name: "이름의 서고", world: "이름의 서고", unit: "문자와 식", keeper: "정민준", color: "#B03A2E", genre: "암호·서고", ep: "EP03" },
     { n: 4, name: "빈 좌표", world: "좌표의 바다", unit: "좌표평면과 그래프", keeper: "강태오", color: "#F08A4B", genre: "시간 여행", ep: "EP04" },
-    { n: 5, name: "0.5도의 탑", world: "작도의 성", unit: "기본 도형·작도와 합동", keeper: "최도경", color: "#C9974A", genre: "공간 건축", ep: "EP05" },
+    { n: 5, name: "0.5도의 탑", world: "작도의 성", unit: "기본 도형과 작도", keeper: "최도경", color: "#C9974A", genre: "공간 건축", ep: "EP05" },
     { n: 6, name: "1초의 방", world: "펼침의 방", unit: "평면도형의 성질", keeper: "최도경 · 한소율", color: "#7FC8A9", genre: "공간 건축", ep: "EP06" },
     { n: 7, name: "뿔의 방", world: "뿔의 방", unit: "입체도형의 성질", keeper: "최도경 · 한소율", color: "#8FBF9F", genre: "공간 건축", ep: "EP07" },
     { n: 8, name: "여덟 번째 문", world: "기록의 방", unit: "자료의 정리와 해석", keeper: "다섯 문지기 + 하린", color: "#EFE7D6", genre: "기록 미스터리", ep: "EP08" },

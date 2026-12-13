@@ -58,7 +58,7 @@
   .track--escape:hover{border-color:rgba(242,185,105,.5)}
   .track--arcade:hover{border-color:rgba(111,224,207,.5)}
   .track-thumb{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;background:#060b0e}
-  .track-thumb img{width:100%;height:100%;object-fit:cover;display:block;filter:brightness(.82) saturate(.95);transition:transform .6s ease,filter .4s}
+  .track-thumb img{width:100%;height:100%;object-fit:cover;display:block;filter:brightness(.9) saturate(.95);transition:transform .6s ease,filter .4s}
   .track:hover .track-thumb img{transform:scale(1.04);filter:brightness(.95)}
   .track-thumb::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 40%,rgba(6,11,14,.9))}
   .track-badge{
@@ -75,7 +75,7 @@
     padding-bottom:7px;border-bottom:1px solid rgba(255,255,255,.05);
   }
   .track-list li:last-child{border-bottom:0;padding-bottom:0}
-  .track-list b{font-family:var(--serif);font-weight:400;font-size:12px;letter-spacing:.14em;color:var(--ink);flex:0 0 42px}
+  .track-list b{font-family:var(--serif);font-weight:400;font-size:12px;letter-spacing:.14em;color:var(--ink);flex:0 0 auto;white-space:nowrap;min-width:46px}
   .track-list span{margin-left:auto;color:var(--dim2);font-size:11px;text-align:right}
   .track-cta{display:flex;flex-wrap:wrap;gap:9px;margin-top:auto}
   .btn{
@@ -165,7 +165,7 @@
   }
   .game:hover{transform:translateY(-3px);border-color:rgba(111,224,207,.4);box-shadow:0 18px 42px rgba(0,0,0,.5)}
   .game-art{
-    flex:0 0 86px;width:86px;height:86px;border-radius:12px;overflow:hidden;
+    flex:0 0 92px;width:92px;height:92px;border-radius:12px;overflow:hidden;
     background:#060b0e;border:1px solid rgba(255,255,255,.08);
   }
   .game-art img{width:100%;height:100%;object-fit:cover;display:block}
@@ -173,7 +173,7 @@
   .game-unit{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--dim2);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   .game-unit .new{color:#160f03;background:var(--amber);font-weight:700;letter-spacing:.12em;padding:1px 6px;border-radius:999px;font-size:9px}
   .game h4{font-family:var(--serif);font-size:15.5px;font-weight:400;margin:3px 0 4px;line-height:1.35;letter-spacing:-.01em}
-  .game p{font-size:11.5px;color:var(--dim);margin:0;line-height:1.5}
+  .game p{font-size:12px;color:#9dadb7;margin:0;line-height:1.55}
   .game .go{margin-top:auto;padding-top:8px;font-size:11.5px;color:var(--teal);letter-spacing:.04em}
 
   footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11px;letter-spacing:.12em;color:var(--dim2);text-transform:uppercase}
@@ -340,7 +340,7 @@
           <div class="game-body">
             <div class="game-unit"><span>Unit 02 · 정수와 유리수</span></div>
             <h4>외계인 침공 · 부호 게이트</h4>
-            <p>두 홀로그램 게이트 중 분대가 커지는 쪽을 골라 돌파하고, 모선의 실드를 식으로 깨는 41게이트·31보스 아케이드.</p>
+            <p>게이트에서 분대가 커지는 쪽을 고르고, 모선의 실드를 식으로 깨는 41게이트 · 31보스.</p>
             <div class="go">플레이 →</div>
           </div>
         </a>
@@ -350,7 +350,7 @@
           <div class="game-body">
             <div class="game-unit"><span>Unit 06 · 입체도형</span></div>
             <h4>도형 슬라이스 · 물 채우기</h4>
-            <p>회전체와 다면체를 베어 단면을 만들고, 원뿔·구·원기둥에 물을 부어 1 : 2 : 3 부피 비를 확인하는 6스테이지 30문제.</p>
+            <p>도형을 베어 단면을 만들고, 원뿔·구·원기둥 1 : 2 : 3 부피 비를 확인하는 30문제.</p>
             <div class="go">플레이 →</div>
           </div>
         </a>
@@ -360,7 +360,7 @@
           <div class="game-body">
             <div class="game-unit"><span>Unit 07 · 자료의 정리와 해석</span><span class="new">NEW</span></div>
             <h4>데이터 감찰관 · 미니 가게</h4>
-            <p>축이 잘린 그래프를 복원하고, 상대도수 위조표를 잡아낸 뒤, 지난주 비율대로 간식 100개를 배분해 러시 아워를 버티는 3라운드.</p>
+            <p>잘린 축을 되돌리고 위조 상대도수표를 잡아, 간식 100개를 비율대로 나누는 3라운드.</p>
             <div class="go">플레이 →</div>
           </div>
         </a>

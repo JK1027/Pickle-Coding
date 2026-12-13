@@ -358,13 +358,13 @@ img,svg{display:block}
   /* 말풍선 모서리 상태 배지 — ▶ 플레이 가능 / 🔒 준비 중 */
   .booth .bubble .badge{
     display:grid;place-items:center;position:absolute;top:-.5em;right:-.5em;
-    width:1.42em;height:1.42em;border-radius:50%;font-size:.9em;line-height:1;
+    width:1.55em;height:1.55em;border-radius:50%;font-size:.9em;line-height:1;
     box-shadow:0 .16em .38em rgba(20,50,80,.3),0 0 0 2px #fff;
   }
   .booth .bubble .badge.live{background:linear-gradient(180deg,#5fdd8b,#22b45f);color:#fff}
   .booth .bubble .badge.live::before{content:"▶";font-size:.62em;transform:translateX(.02em)}
-  .booth .bubble .badge.soon{background:#fff;color:#9aabbd}
-  .booth .bubble .badge.soon svg{width:.76em;height:.76em}
+  .booth .bubble .badge.soon{background:#fff;color:#7e90a6}
+  .booth .bubble .badge.soon svg{width:.8em;height:.8em}
 
   .booth:hover .bubble,.booth:focus-visible .bubble{
     transform:translateX(-50%) translateY(-.18em);

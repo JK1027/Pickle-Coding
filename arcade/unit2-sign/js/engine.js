@@ -1685,7 +1685,7 @@
     mg.addColorStop(0, 'rgba(' + rgb + ',' + (0.20 * emph).toFixed(3) + ')');
     mg.addColorStop(0.30, 'rgba(' + rgb + ',' + (0.06 * emph).toFixed(3) + ')');
     mg.addColorStop(0.85, 'rgba(' + rgb + ',' + (0.04 * emph).toFixed(3) + ')');
-    mg.addColorStop(1, 'rgba(' + rgb + ',' + (0.17 * emph).toFixed(3) + ')');
+    mg.addColorStop(1, 'rgba(' + rgb + ',' + (0.11 * emph).toFixed(3) + ')');
     ctx.fillStyle = mg;
     ctx.beginPath();
     ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y);
@@ -1949,7 +1949,7 @@
   function squadLayout(vis, x0, y0) {
     var slots = squadSlots(vis, vis.count);
     var depth = [1, 0.88, 0.78];
-    var rowGap = vis.hMul * 0.42;
+    var rowGap = vis.hMul * 0.48;
     var spr = spriteOf(vis.kind);
     var ratio = spr.w / spr.h;
     var out = [], idx = 0;

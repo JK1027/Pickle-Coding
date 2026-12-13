@@ -1792,8 +1792,8 @@
   /* 병력 규모에 따른 분대 티어 — 인원이 늘면 캐릭터와 화기가 진화한다 */
   function squadVisual(n) {
     var m = Math.round(n);
-    if (m >= 19) return { tier: 2, count: clamp(Math.round(m / 4), 4, 6), perRow: 2, hMul: 102, gapX: 1.0, gapY: 0.74, label: '메카 분대', rgb: '201,164,255', bolt: '#c9a4ff' };
-    if (m >= 9) return { tier: 1, count: clamp(Math.round(m / 2), 5, 8), perRow: 3, hMul: 88, gapX: 0.82, gapY: 0.66, label: '정예 부대', rgb: '255,215,106', bolt: '#ffd76a' };
+    if (m >= 19) return { tier: 2, count: clamp(Math.round(m / 4), 4, 6), perRow: 3, hMul: 88, gapX: 0.88, gapY: 0.70, label: '메카 분대', rgb: '201,164,255', bolt: '#c9a4ff' };
+    if (m >= 9) return { tier: 1, count: clamp(Math.round(m / 2), 5, 8), perRow: 4, hMul: 84, gapX: 0.74, gapY: 0.62, label: '정예 부대', rgb: '255,215,106', bolt: '#ffd76a' };
     return { tier: 0, count: clamp(m, 1, 8), perRow: 4, hMul: 72, gapX: 0.64, gapY: 0.56, label: '', rgb: '125,246,255', bolt: '#7df6ff' };
   }
 

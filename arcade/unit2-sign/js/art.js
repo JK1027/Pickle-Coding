@@ -158,7 +158,7 @@
       g.fillStyle = 'rgba(' + visorRGB + ',.9)';
       ell(g, 27.5, 18, 2.6, 6, -0.15); g.fill();
       ell(g, 60.5, 18, 2.6, 6, 0.15); g.fill();
-      g.fillStyle = rg(g, 44, 18, 2, 22, [[0, 'rgba(' + visorRGB + ',.32)'], [1, 'rgba(' + visorRGB + ',0)']]);
+      g.fillStyle = rg(g, 44, 18, 2, elite ? 16 : 22, [[0, 'rgba(' + visorRGB + ',' + (elite ? '.20' : '.32') + ')'], [1, 'rgba(' + visorRGB + ',0)']]);
       g.beginPath(); g.arc(44, 18, 22, 0, 6.2832); g.fill();
       g.strokeStyle = 'rgba(24,40,64,.4)'; g.lineWidth = 1.6;
       g.beginPath(); g.moveTo(44, 1); g.lineTo(44, 8); g.stroke();

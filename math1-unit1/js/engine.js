@@ -1868,10 +1868,12 @@
 
   function renderPrimeDial(body, pz, room, done) {
     if (pz.first) {
-      const note = document.createElement("div");
-      note.className = "dial-note";
-      note.textContent = "첫 칸 · 다이얼의 첫 번째 숫자";
-      body.appendChild(note);
+      if (!pz.first.prompt) {
+        const note = document.createElement("div");
+        note.className = "dial-note";
+        note.textContent = "첫 칸 · 다이얼의 첫 번째 숫자";
+        body.appendChild(note);
+      }
       buildFields(body, [{ key: "first", label: pz.first.prompt, answer: pz.first.answer, width: pz.first.width || 2 }]);
     }
 

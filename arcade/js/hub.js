@@ -38,8 +38,15 @@
     } catch (e) { return null; }
   }
 
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
-  function fmtDate(iso) {
+  function pad(n) { return (n < 10 ? '0' : '') + n; }  /* 받침 유무에 따라 조사를 고른다 (예: 소인수분해는 / 문자와 식은) */
+  function josa(word, withJong, withoutJong) {
+    var s = String(word || '');
+    if (!s) return withoutJong;
+    var c = s.charCodeAt(s.length - 1);
+    if (c < 0xAC00 || c > 0xD7A3) return withoutJong;
+    return ((c - 0xAC00) % 28) ? withJong : withoutJong;
+  }
+
     if (!iso) return '—';
     var d = new Date(iso);
     if (isNaN(d.getTime())) return '—';
@@ -183,7 +190,7 @@
     if (soon) {
       var n = soon.getAttribute('data-soon');
       var nm = META[n] ? 'UNIT ' + n + ' ' + META[n].name : '이 단원';
-      toast(nm + '은 곧 열릴 예정이에요!');
+      toast(nm + josa(nm, '은', '는') + ' 곧 열릴 예정이에요!');
       var d = soon.closest('details');
       if (d) d.open = false;
       return;

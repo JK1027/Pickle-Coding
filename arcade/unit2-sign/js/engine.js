@@ -1928,7 +1928,7 @@
       }
     }
 
-    if (vis.label) {
+    if (vis.label && !(S.phase === 'gate' && S.gateZ < 780)) {
       var lf = Math.max(9, h * 0.19);
       ctx.font = '900 ' + lf.toFixed(0) + 'px ui-monospace, Menlo, monospace';
       var lt = vis.label, lw = ctx.measureText(lt).width + lf * 1.5;

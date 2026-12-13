@@ -981,7 +981,7 @@
         z.z -= (150 + S.speed * 0.28) * d;
         z.ph += d * 7;
       }
-      if (z.z < G.zPass + 12) {
+      if (z.z < G.zSquad + 32) {
         S.zs.splice(k, 1);
         S.squad = Math.max(1, S.squad - 1);
         SFX.play('hurt'); shake(6);

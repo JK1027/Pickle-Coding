@@ -165,6 +165,7 @@
     pathFrom(ctx, pts); ctx.stroke(); ctx.restore();
   }
   function axisLine(ctx, top, bottom, label) {
+    if (V.plain) return;   /* 타이틀 아트의 장식 도형에는 축선을 그리지 않는다 */
     ctx.save();
     ctx.setLineDash([5, 6]);
     ctx.strokeStyle = 'rgba(206,132,14,.38)';
@@ -822,7 +823,7 @@
     ctx.fillStyle = 'rgba(72,104,140,.9)';
     ctx.font = '600 10px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('원뿔 컵', cx, cy + H * 0.55 + 16);
+    ctx.fillText('원뿔 컵', cx, cy + H * 0.55 + 22);
     ctx.textAlign = 'left';
     ctx.restore();
 

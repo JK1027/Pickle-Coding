@@ -675,7 +675,7 @@
         : { rx: 0.06, ry: 0.14, rw: 0.88, rh: 0.60 };
     }
     if (mode === 'pour') {
-      return wide ? { rx: 0.17, ry: 0.20, rw: 0.66, rh: 0.64 }
+      return wide ? { rx: 0.17, ry: 0.24, rw: 0.60, rh: 0.54 }
         : { rx: 0.15, ry: 0.30, rw: 0.70, rh: 0.42 };
     }
     return wide ? { rx: 0.14, ry: 0.08, rw: 0.72, rh: 0.78 }

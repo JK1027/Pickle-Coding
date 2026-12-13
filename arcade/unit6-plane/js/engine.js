@@ -1299,46 +1299,40 @@
       var sweep = aim + Math.sin(S.t * 0.9 + i) * 0.18;
       var half = (pl.towerDeg || 120) * Math.PI / 360;
       var R = view.u * 0.66;
+      var sqB = 0.62;
+      var steps = Math.max(8, Math.round(half * 26));
       g.save();
-      g.globalAlpha = 0.72 + 0.14 * Math.sin(S.t * 4);
-      // 부채꼴 (바닥에 눕힘)
-      g.save();
-      g.translate(pl.x, pl.y);
-      g.scale(1, 0.62);
-      g.globalCompositeOperation = 'lighter';
       g.beginPath();
-      g.moveTo(0, 0);
-      g.arc(0, 0, R, sweep - half, sweep + half);
+      g.moveTo(pl.x, pl.y);
+      for (var k = 0; k <= steps; k++) {
+        var aa = sweep - half + (2 * half) * k / steps;
+        g.lineTo(pl.x + Math.cos(aa) * R, pl.y + Math.sin(aa) * R * sqB);
+      }
       g.closePath();
-      var sg = g.createRadialGradient(0, 0, 0, 0, 0, R);
-      sg.addColorStop(0, 'rgba(255,236,168,0.85)');
-      sg.addColorStop(0.35, 'rgba(255,214,102,0.42)');
-      sg.addColorStop(0.8, 'rgba(255,197,61,0.16)');
+      var sg = g.createRadialGradient(pl.x, pl.y, 0, pl.x, pl.y, R);
+      sg.addColorStop(0, 'rgba(255,238,176,0.62)');
+      sg.addColorStop(0.45, 'rgba(255,214,102,0.30)');
+      sg.addColorStop(0.85, 'rgba(255,197,61,0.12)');
       sg.addColorStop(1, 'rgba(255,197,61,0.02)');
       g.fillStyle = sg;
       g.fill();
       // 가장자리 아치
       g.beginPath();
-      g.arc(0, 0, R * 0.97, sweep - half, sweep + half);
-      g.strokeStyle = 'rgba(255,196,40,0.75)';
-      g.lineWidth = 3.5;
-      g.stroke();
-      g.beginPath();
-      g.moveTo(0, 0);
-      g.lineTo(Math.cos(sweep - half) * R * 0.97, Math.sin(sweep - half) * R * 0.97);
-      g.moveTo(0, 0);
-      g.lineTo(Math.cos(sweep + half) * R * 0.97, Math.sin(sweep + half) * R * 0.97);
-      g.strokeStyle = 'rgba(255,196,40,0.30)';
-      g.lineWidth = 2;
+      for (var k2 = 0; k2 <= steps; k2++) {
+        var a2 = sweep - half + (2 * half) * k2 / steps;
+        var px2 = pl.x + Math.cos(a2) * R * 0.98, py2 = pl.y + Math.sin(a2) * R * sqB * 0.98;
+        if (k2 === 0) g.moveTo(px2, py2); else g.lineTo(px2, py2);
+      }
+      g.strokeStyle = 'rgba(255,196,40,0.55)';
+      g.lineWidth = 2.6;
       g.stroke();
       // 스캔 라인
       g.beginPath();
-      g.moveTo(0, 0);
-      g.lineTo(Math.cos(sweep) * R, Math.sin(sweep) * R);
-      g.strokeStyle = 'rgba(255,246,200,0.95)';
-      g.lineWidth = 4;
+      g.moveTo(pl.x, pl.y);
+      g.lineTo(pl.x + Math.cos(sweep) * R, pl.y + Math.sin(sweep) * R * sqB);
+      g.strokeStyle = 'rgba(255,246,200,0.85)';
+      g.lineWidth = 3;
       g.stroke();
-      g.restore();
       g.restore();
 
       // 탑 몸체

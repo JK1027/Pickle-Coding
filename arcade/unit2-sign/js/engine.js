@@ -2234,14 +2234,14 @@
 
       /* 숫자 판 — 밝은 실드 위에서도 읽히게 어두운 받침 */
       ctx.fillStyle = 'rgba(4,12,22,.62)';
-      rr(ctx, cx - shW * 0.2, shY + shH * 0.12, shW * 0.4, shH * 0.62, shH * 0.14); ctx.fill();
+      rr(ctx, cx - shW * 0.21, shY + shH * 0.08, shW * 0.42, shH * 0.70, shH * 0.16); ctx.fill();
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = '900 ' + (shH * 0.40).toFixed(0) + 'px ui-monospace, Menlo, monospace';
       ctx.fillStyle = 'rgba(240,255,255,1)';
       ctx.fillText(String(b.hp), cx, shY + shH * 0.36);
-      ctx.font = '700 ' + Math.max(9, shH * 0.13).toFixed(0) + 'px ui-monospace, Menlo, monospace';
-      ctx.fillStyle = 'rgba(190,246,255,.92)';
-      ctx.fillText('겹 남음', cx, shY + shH * 0.64);
+      ctx.font = '800 ' + Math.max(9, shH * 0.15).toFixed(0) + 'px ui-monospace, Menlo, monospace';
+      ctx.fillStyle = 'rgba(215,250,255,.98)';
+      ctx.fillText('겹 남음', cx, shY + shH * 0.62);
 
       ctx.fillStyle = 'rgba(0,20,30,.55)';
       rr(ctx, shX + shW * 0.07, shY + shH * 0.82, shW * 0.86, Math.max(4, shH * 0.09), 99); ctx.fill();

@@ -1487,10 +1487,12 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 .stage.scene-fit .bg-layer { transform: none; }
 /* 장면 프레임 모드 — 반신은 방 그림 바로 아래에 서고, 대사창 위까지만 쓴다 */
 .stage.scene-fit .standing {
-  bottom: auto;
-  top: calc(var(--scene-bottom, 60%) + 2px);
-  height: min(calc(100% - var(--scene-bottom, 60%) - var(--dlg-h, 132px) - 16px), 44vh);
+  top: auto;
+  bottom: calc(var(--dlg-h, 132px) + 2px);
+  height: min(34vh, 320px);
+  left: 30%;
 }
+.stage.scene-fit .standing .st-floor { display: none; }
 /* 장면 프레임 모드 — 방 그림을 가리지 않게 소지품과 장치 버튼은 HUD 아래 한 줄로 */
 .stage.scene-fit .inventory {
   right: auto; left: 10px; top: calc(var(--hud-h, 87px) + 6px); bottom: auto; transform: none;

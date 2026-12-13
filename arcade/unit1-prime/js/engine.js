@@ -664,7 +664,7 @@
       burst(cx, cy, 14, '#ffe9a8', 1.3);
       shake(3);
     }
-    S.sparks.push({ x: cx, y: cy, r: g.w * 0.5, life: 0.3, max: 0.3, col: primeColor(prime) });
+    /* 숫자를 가리던 원형 플래시는 제거 — 확장 링과 파편으로만 타격을 보여 준다 */
 
     if (b.n === 1) {
       breakBlock(b);

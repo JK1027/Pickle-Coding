@@ -247,8 +247,12 @@
     };
     if (mode === 'campaign') S.platform.sides = 4 + 0;
     // 재료 지급: 시작 시 살짝
-    S.res.star = mode === 'campaign' && idx === 0 ? 1 : 2;
-    S.res.wood = mode === 'campaign' && idx === 0 ? 1 : 1;
+    if (mode === 'campaign') {
+      S.res.star = idx === 0 ? 1 : 2;
+      S.res.wood = 1;
+    } else {
+      S.res.star = 5; S.res.wood = 3; S.res.gem = 2;
+    }
     placePlots();
     S.player.x = view.cx; S.player.y = view.cy + view.u * 0.18;
     layout();

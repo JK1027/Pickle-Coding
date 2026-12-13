@@ -386,6 +386,14 @@
 
   function setPrompt(html) { el.prompt.innerHTML = html; }
 
+  /* 분대 수가 바뀌면(배럴·피격) 게이트 안내도 즉시 갱신 */
+  function refreshPrompt() {
+    if (!S || !S.round) return;
+    if (S.phase === 'gate') {
+      setPrompt('<span class="pl">분대 <b>' + D.disp(S.squad) + '</b></span><span class="pm">더 커지는 게이트로!</span>');
+    }
+  }
+
   /* ------------------------------------------------------ 좌우 이동 (연속) */
   function clampPX(x) { return clamp(x, -G.road + 6, G.road - 6); }
 
@@ -1192,6 +1200,7 @@
       if (S.squad <= 1) { toast('분대 전멸 위기 — 게이트로 회복!'); }
     }
     if (S.round) refreshGateLabels();
+    refreshPrompt();
     syncHUD();
   }
 
@@ -1263,6 +1272,7 @@
       toast('에너지 셀 +' + b.val + ' · 분대 ' + D.disp(S.squad));
       SFX.play('supply');
       if (S.round) refreshGateLabels();
+      refreshPrompt();
       syncHUD();
     }
   }

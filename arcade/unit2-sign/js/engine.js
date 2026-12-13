@@ -1631,14 +1631,16 @@
     var fs = Math.max(10, hgt * 0.26);
     ctx.font = '900 ' + fs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
     var tw = ctx.measureText(txt).width;
-    if (tw > w * 0.9) {
-      fs = Math.max(8, fs * (w * 0.9) / tw);
+    /* 라벨 판(패딩 포함)이 레인 폭을 넘지 않게 — 두 게이트가 중앙에서 겹치지 않는다 */
+    var cw = tw / Math.max(1, fs);
+    if (tw + fs * 0.95 > w) {
+      fs = Math.max(7, w / (cw + 0.95));
       ctx.font = '900 ' + fs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
       tw = ctx.measureText(txt).width;
     }
     var mid = { x: (a.x + b.x) / 2, y: c.y + hgt * 0.3 };
     var rgb = LANE_COL[side];
-    var pw = tw + fs * 0.95, ph = fs * 1.55;
+    var pw = Math.min(w, tw + fs * 0.95), ph = fs * 1.55;
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

@@ -1170,7 +1170,7 @@
   }
 
   function drawRunner(t) {
-    if (el.hint) el.hint.style.opacity = '1';
+    if (el.hint) el.hint.classList.remove('hide');
     drawSky(t);
     drawGround();
     drawRoad();
@@ -1434,7 +1434,7 @@
 
   /* ------------------------------------------------------------ boss draw */
   function drawBossScene(t) {
-    if (el.hint) el.hint.style.opacity = '0';
+    if (el.hint) el.hint.classList.add('hide');
     drawSky(t);
     drawGround();
     drawRoad();
@@ -1476,17 +1476,13 @@
       ctx.moveTo(cx - R * 0.8, headY + R * 0.5); ctx.lineTo(cx - R * 1.12, headY + R * (1.02 + swing / R));
       ctx.moveTo(cx + R * 0.8, headY + R * 0.5); ctx.lineTo(cx + R * 1.12, headY + R * (1.02 - swing / R));
       ctx.stroke();
-      /* 손톱 */
-      ctx.strokeStyle = '#cfe8c4'; ctx.lineWidth = Math.max(1.5, R * 0.03);
-      for (var f = -1; f <= 1; f += 2) {
-        for (var n2 = 0; n2 < 3; n2++) {
-          var hx = cx + f * R * 1.12, hy = headY + R * 1.02;
-          ctx.beginPath();
-          ctx.moveTo(hx + f * R * (0.04 + n2 * 0.02), hy);
-          ctx.lineTo(hx + f * R * (0.11 + n2 * 0.02), hy + R * 0.16);
-          ctx.stroke();
-        }
-      }
+      /* 손끝 하이라이트 */
+      ctx.fillStyle = '#6d9a5c';
+      [-1, 1].forEach(function (f) {
+        ctx.beginPath();
+        ctx.arc(cx + f * R * 1.12, headY + R * 1.02, R * 0.1, 0, 6.2832);
+        ctx.fill();
+      });
       /* 머리 */
       var headG = ctx.createLinearGradient(0, headY - R * 0.6, 0, headY + R * 0.4);
       headG.addColorStop(0, '#7aa864');

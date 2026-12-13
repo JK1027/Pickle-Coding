@@ -44,7 +44,7 @@
           <li><a href="./unit7-solid/"><span class="qno" style="--accent:#4dabf7">7</span><span class="qname">도형 슬라이스 · 물 채우기</span><span class="qtag">PLAY</span></a></li>
           <li><a href="./unit1-prime/"><span class="qno" style="--accent:#ff6b6b">1</span><span class="qname">소수 타일 · 머지 디펜스</span><span class="qtag">PLAY</span></a></li>
           <li><a href="./unit6-plane/"><span class="qno" style="--accent:#33d1bb">6</span><span class="qname">평면도형 쉘터 · 타일 공방</span><span class="qtag">PLAY</span></a></li>
-          <li><button type="button" class="is-soon" data-soon="3"><span class="qno" style="--accent:#ffd23f">3</span><span class="qname">양팔저울 방정식 러너</span><span class="qtag soon">준비 중</span></button></li>
+          <li><a href="./unit3-expr/"><span class="qno" style="--accent:#ffd23f">3</span><span class="qname">수식 레시피 · 컨베이어 공방</span><span class="qtag">PLAY</span></a></li>
           <li><button type="button" class="is-soon" data-soon="4"><span class="qno" style="--accent:#4ecb71">4</span><span class="qname">좌표 레이더 · 드론 조종</span><span class="qtag soon">준비 중</span></button></li>
           <li><button type="button" class="is-soon" data-soon="8"><span class="qno" style="--accent:#a58cf5">8</span><span class="qname">데이터 감찰관 · 미니 가게</span><span class="qtag soon">준비 중</span></button></li>
         </ul>
@@ -74,7 +74,7 @@
       <li class="unit-chip live" data-chip="2" style="--accent:#ff9f43;--accent-d:#e07c1a">
         <span class="u">2</span><span class="s" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span><span class="nm">정수와 유리수</span>
       </li>
-      <li class="unit-chip" data-chip="3" style="--accent:#ffd23f;--accent-d:#e0a800">
+      <li class="unit-chip live" data-chip="3" style="--accent:#ffd23f;--accent-d:#e0a800">
         <span class="u">3</span><span class="s" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span><span class="nm">문자와 식</span>
       </li>
       <li class="unit-chip" data-chip="4" style="--accent:#4ecb71;--accent-d:#2ea356">
@@ -144,24 +144,24 @@
           </span>
         </a>
 
-        <!-- UNIT 3 · 준비 중 -->
-        <button type="button" class="booth soon" data-soon="3" data-tail="bottom"
-                aria-label="UNIT 3 문자와 식 — 양팔저울 방정식 러너, 준비 중"
-                style="--x:26.75%;--y:50%;--w:14.5;--h:24;--bx:0.2;--bb:16.7;--z:3;--accent:#ffd23f;--accent-d:#e0a800">
+        <!-- UNIT 3 · 플레이 가능 -->
+        <a class="booth live" href="./unit3-expr/" data-tail="bottom"
+           aria-label="UNIT 3 문자와 식 — 수식 레시피 · 컨베이어 공방, 바로 플레이"
+           style="--x:26.75%;--y:50%;--w:14.5;--h:24;--bx:0.2;--bb:16.7;--z:3;--accent:#ffd23f;--accent-d:#e0a800">
           <span class="hit" aria-hidden="true"></span>
           <span class="bubble">
             <b>UNIT 3</b>
-            <span class="line"><span class="nm">문자와 식</span></span>
-            <span class="badge soon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span>
+            <span class="line"><span class="nm">문자와 식</span><span class="tick" aria-hidden="true">✓</span></span>
+            <span class="badge live" aria-hidden="true"></span>
           </span>
-          <span class="pin soon" aria-hidden="true"><svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>준비 중</span>
+          <span class="pin live" aria-hidden="true">바로 플레이</span>
           <span class="art-wrap" aria-hidden="true"><img src="./assets/booth-3.jpg" alt="" width="220" height="220" loading="lazy" decoding="async"></span>
           <span class="meta">
-            <span class="mt">양팔저울 방정식 러너</span>
-            <span class="mu">저울을 균형 잡아 x를 찾아요</span>
-            <span class="cta">준비 중</span>
+            <span class="mt">수식 레시피 · 컨베이어 공방</span>
+            <span class="mu">같은 항끼리 붙이고, 저울 양변을 똑같이 깎아요</span>
+            <span class="cta">바로 플레이</span>
           </span>
-        </button>
+        </a>
 
         <!-- UNIT 4 · 준비 중 -->
         <button type="button" class="booth soon" data-soon="4" data-tail="bottom"
@@ -262,6 +262,12 @@
         <span class="rec none" data-rec="2">기록 없음</span>
       </a>
 
+      <a class="challenge" href="./unit3-expr/" aria-label="UNIT 3 60초 타임어택 하러 가기 — 수식 레시피">
+        <span class="ico" aria-hidden="true">⏱</span>
+        <span class="txt"><b>UNIT 3 · 60초 타임어택</b><i>수식 레시피 · 문자와 식</i></span>
+        <span class="rec none" data-rec="3">기록 없음</span>
+      </a>
+
       <a class="challenge" href="./unit6-plane/" aria-label="UNIT 6 60초 타임어택 하러 가기 — 평면도형 쉘터">
         <span class="ico" aria-hidden="true">⏱</span>
         <span class="txt"><b>UNIT 6 · 60초 타임어택</b><i>평면도형 쉘터 · 내각과 부채꼴</i></span>
@@ -284,6 +290,10 @@
           <span class="l"><i class="dot"></i><b>UNIT 2</b><span data-stage="2">시작 전</span></span>
           <span class="v" data-best="2">—</span>
         </div>
+        <div class="best-row" style="--accent:#ffd23f">
+          <span class="l"><i class="dot"></i><b>UNIT 3</b><span data-stage="3">시작 전</span></span>
+          <span class="v" data-best="3">—</span>
+        </div>
         <div class="best-row" style="--accent:#33d1bb">
           <span class="l"><i class="dot"></i><b>UNIT 6</b><span data-stage="6">시작 전</span></span>
           <span class="v" data-best="6">—</span>
@@ -303,7 +313,7 @@
   <footer class="foot">
     <span>JK1027 · Pickle-Coding</span>
     <span>MATH ARCADE · ADVENTURE PARK</span>
-    <span>지금은 UNIT 1 · 2 · 6 · 7 플레이 가능</span>
+    <span>지금은 UNIT 1 · 2 · 3 · 6 · 7 플레이 가능</span>
     <span>made with Pickle</span>
   </footer>
 </div>
@@ -329,6 +339,7 @@
       <div class="modal-foot">
         <a href="./unit1-prime/">UNIT 1 플레이</a>
         <a href="./unit2-sign/">UNIT 2 플레이</a>
+        <a href="./unit3-expr/">UNIT 3 플레이</a>
         <a href="./unit6-plane/">UNIT 6 플레이</a>
         <a href="./unit7-solid/" class="ghost">UNIT 7 플레이</a>
       </div>

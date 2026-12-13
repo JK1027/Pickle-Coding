@@ -187,6 +187,13 @@
     var faces = idx.map(function (f) { return { pts: f.map(function (i) { return V[i]; }), mat: 'side' }; });
     return finalize(faces, v3(0, 0, 0));
   }
+  function meshTetra(a) {
+    a = a || 0.78;
+    var V = [v3(a, a, a), v3(a, -a, -a), v3(-a, a, -a), v3(-a, -a, a)];
+    var idx = [[0, 1, 2], [0, 3, 1], [0, 2, 3], [1, 3, 2]];
+    var faces = idx.map(function (f) { return { pts: f.map(function (i) { return V[i]; }), mat: 'side' }; });
+    return finalize(faces, v3(0, 0, 0));
+  }
   var PRISM_R = 1.16;
   function meshPrism(y0, y1) {
     var base = [];
@@ -222,6 +229,7 @@
     if (kind === 'sphere') return meshSphere(1.06, 30, 16);
     if (kind === 'cube') return meshBox(1.0);
     if (kind === 'prism') return meshPrism(-1, 1);
+    if (kind === 'tetra') return meshTetra(0.78);
     return meshCylinder(1, -1, 1);
   }
   var MESH = {};
@@ -1500,7 +1508,14 @@
       ctx.restore();
     }
     drawFaces(ctx, list, {});
-    if (sc.foldK > 0.96) hullOutline(ctx, sc.mesh.points, 'rgba(140,120,80,.45)', 1.3);
+    // 접힘이 끝나면 같은 자리에 메시를 덮어 단단한 입체로 마감
+    if (sc.foldK > 0.86) {
+      var cover = clamp((sc.foldK - 0.86) / 0.14, 0, 1);
+      var mv = [];
+      pushMeshFaces(mv, sc.mesh.faces, null, [246, 232, 200], 0.95 * cover);
+      drawFaces(ctx, mv, { tiny: false });
+      hullOutline(ctx, sc.mesh.points, 'rgba(150,120,70,' + (0.5 * cover) + ')', 1.4, true);
+    }
     if (!sc.folded) {
       ctx.save();
       ctx.fillStyle = 'rgba(122,88,42,.5)';

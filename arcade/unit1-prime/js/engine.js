@@ -506,7 +506,7 @@
       bu.life -= dt;
       bu.spin += dt * 12;
       if (S.phase === 'boss' && S.boss && !S.boss.down) {
-        if (bu.prevZ < S.bossZ && bu.z >= S.bossZ) {
+        if (bu.prevZ < bossZ && bu.z >= bossZ) {
           var bs = bossSize();
           var sx = G.cx + bu.x * (G.f / bossZ);
           if (Math.abs(sx - bs.x) < bs.w * 0.46) {
@@ -629,7 +629,6 @@
     }
     S.combo = 0; if (S.feverOn) endFever();
     S.chain = 0; S.chainPrime = 0;
-    S.score = Math.max(0, S.score - 6);
     var now = performance.now();
     if (!S.defT || now - S.defT > 260) { S.defT = now; SFX.play('deflect'); }
     shake(4);
@@ -801,6 +800,8 @@
     b.slots = cur.slots.slice();
     b.filled = [];
     b.wrong = 0;
+    b.counted = {};
+    b.wrongT = 0;
     b.t = cur.kind === 'factor' ? 16 : 18;
     b.total = b.t;
     b.hitT = 0;
@@ -832,14 +833,19 @@
     var idx = b.slots.indexOf(prime);
     if (idx < 0) {
       b.wrong++;
-      b.t = Math.max(2, b.t - 2);
       var code = bossMissCode(c, prime);
-      S.stat.misses[code] = (S.stat.misses[code] || 0) + 1;
+      b.counted = b.counted || {};
+      var fresh = !b.counted[code];
+      if (fresh) {
+        b.counted[code] = true;
+        S.stat.misses[code] = (S.stat.misses[code] || 0) + 1;
+      }
       S.combo = 0; if (S.feverOn) endFever();
       S.chain = 0; S.chainPrime = 0;
-      SFX.play('deflect');
-      shake(4);
-      showBossFeed(code, c, prime);
+      var now = performance.now();
+      if (!S.defT || now - S.defT > 260) { S.defT = now; SFX.play('deflect'); }
+      shake(3);
+      if (fresh) showBossFeed(code, c, prime);
       syncHUD();
       return;
     }

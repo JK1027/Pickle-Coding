@@ -320,8 +320,8 @@ a { color: var(--amber); }
 .bg-ambient {
   position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background-position: center; background-size: cover;
-  filter: blur(30px) brightness(.42) saturate(.72);
-  transform: scale(1.18);
+  filter: blur(34px) brightness(.5) saturate(.78);
+  transform: scale(1.12);
   opacity: 0; transition: opacity .9s ease;
 }
 .stage.scene-fit .bg-ambient { opacity: .9; }
@@ -1444,6 +1444,12 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   pointer-events: none;
 }
 @media (max-height: 620px) { .standing { height: 58vh; bottom: 118px; } }
+/* 장면 프레임 모드 — 반신은 방 그림 바로 아래에 서고, 대사창 위까지만 쓴다 */
+.stage.scene-fit .standing {
+  bottom: auto;
+  top: calc(var(--scene-bottom, 60%) + 2px);
+  height: min(calc(100% - var(--scene-bottom, 60%) - var(--dlg-h, 132px) - 16px), 46vh);
+}
 
 /* ══════════════════════════ 소지품 (인벤토리) ══════════════════════════ */
 .inventory {

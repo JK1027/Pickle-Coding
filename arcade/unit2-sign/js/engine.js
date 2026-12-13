@@ -148,9 +148,11 @@
       G.imgX = (W - iw * sc) / 2;
       G.imgY = dy;
       G.horizon = dy + (A.HORIZON || 0.605) * ih * sc;
+      G.cx = G.imgX + (A.vanishX ? A.vanishX(W, H) : 0.5) * iw * sc;
     } else {
       G.img = null;
       G.horizon = H * 0.42;
+      G.cx = W / 2;
     }
     G.f = clamp((H * 0.88 - G.horizon) * G.zSquad / G.h, 240, 1200);
   }
@@ -197,7 +199,8 @@
 
   function proj(x, y, z) {
     var s = G.f / Math.max(1, z);
-    return { x: W / 2 + x * s, y: G.horizon + (G.h - y) * s, s: s };
+    var cx = (G.cx === undefined) ? W / 2 : G.cx;
+    return { x: cx + x * s, y: G.horizon + (G.h - y) * s, s: s };
   }
 
   /* ----------------------------------------------------------------- save */
@@ -1834,7 +1837,7 @@
 
     var b = S.boss;
     var ap = b ? b.appear : 1;
-    var cx = W / 2;
+    var cx = (G.cx === undefined) ? W / 2 : G.cx;
     var art = global.Unit2Art && global.Unit2Art.get();
     var bossW = Math.min(W * 0.95, H * 0.85);
     var bossH = bossW * (art ? art.boss.h / art.boss.w : 0.717);
@@ -1977,6 +1980,7 @@
     var im = art ? ((w / h) < 0.9 ? art.bg.tall : art.bg.wide) : null;
     var ok = !!(im && im.naturalWidth);
     var hz;
+    var vx = w / 2;
 
     if (ok) {
       var iw = im.naturalWidth, ih = im.naturalHeight;
@@ -1986,6 +1990,7 @@
       if (dy > 0) dy = 0;
       TX.drawImage(im, dx, dy, iw * s, ih * s);
       hz = dy + (art.HORIZON || 0.605) * ih * s;
+      vx = dx + (art.vanishX ? art.vanishX(w, h) : 0.5) * iw * s;
     } else {
       var g = TX.createLinearGradient(0, 0, 0, h);
       g.addColorStop(0, '#05030f');
@@ -2075,12 +2080,12 @@
       TX.fillText(label, gx, gy + gh * 0.36);
       TX.restore();
     }
-    gate(w * 0.295, w * 0.19, '+5', '120,240,255', 0.5 + 0.5 * Math.sin(t * 3));
-    gate(w * 0.705, w * 0.19, '×2', '255,110,225', 0.5 + 0.5 * Math.sin(t * 3 + 2));
+    gate(vx - w * 0.115, w * 0.175, '+5', '120,240,255', 0.5 + 0.5 * Math.sin(t * 3));
+    gate(vx + w * 0.115, w * 0.175, '×2', '255,110,225', 0.5 + 0.5 * Math.sin(t * 3 + 2));
 
     /* ── 플라즈마 탄 (짧게 발사되는 볼트) ── */
     for (var b2 = 0; b2 < 3; b2++) {
-      var bx = w * (0.48 + b2 * 0.02);
+      var bx = vx - w * 0.02 + b2 * w * 0.02;
       var byy = h - deckH * 0.10;
       var tx = bx + (b2 - 1) * w * 0.022;
       var ty = byy - deckH * 0.30;
@@ -2103,7 +2108,7 @@
       for (var i3 = 0; i3 < 5; i3++) {
         var sprM = mpack[(i3 + Math.floor(t * 4)) % 2];
         var mw = mH * sprM.w / sprM.h;
-        var mx2 = w * 0.5 + (i3 - 2) * mw * 0.72;
+        var mx2 = vx + (i3 - 2) * mw * 0.72;
         var my2 = h - 4 - (i3 % 2) * (mH * 0.06);
         TX.drawImage(sprM.cv, mx2 - mw / 2, my2 - mH, mw, mH);
       }

@@ -498,8 +498,10 @@
   A.bg.tall.onload = function () { A.bg.tallOK = true; };
   A.bg.wide.onerror = function () { A.bg.wideOK = false; };
   A.bg.tall.onerror = function () { A.bg.tallOK = false; };
-  /* 배경 이미지의 소실점(지평선) 높이 비율 — 두 배경 모두 0.605 */
+  /* 배경 이미지의 소실점 높이(0.605)와 가로 위치(이미지 폭 대비) */
   A.HORIZON = 0.605;
+  A.VANISH = { wide: 0.415, tall: 0.5 };
+  A.vanishX = function (w, h) { return (w / h) < 1.05 ? A.VANISH.tall : A.VANISH.wide; };
 
   /* --------------------------------------------------------------- 스프라이트 */
   var sprites = null;

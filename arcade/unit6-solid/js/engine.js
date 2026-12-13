@@ -375,10 +375,12 @@
       var tiny = tinyFace || Math.abs(area2) / 2 < 26;
 
       var spec = Math.pow(Math.max(0, dot(n, unit(add(LIGHT, VIEW)))), 8);
-      var g;
-      try {
-        g = ctx.createLinearGradient(0, minY, 0, Math.max(minY + 1, maxY));
-      } catch (e) { g = null; }
+      var g = null;
+      if (f.mat !== 'paper') {
+        try {
+          g = ctx.createLinearGradient(0, minY, 0, Math.max(minY + 1, maxY));
+        } catch (e) { g = null; }
+      }
       if (g) {
         g.addColorStop(0, rgba(mix(col, [255, 255, 255], 0.18 + spec * 0.42), alpha));
         g.addColorStop(0.55, rgba(col, alpha * 0.94));

@@ -445,7 +445,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 .nav-tip.on { opacity: 1; }
 
 .puzzle-fab {
-  position: absolute; left: 50%; bottom: 26px; transform: translateX(-50%);
+  position: absolute; left: 50%; bottom: 172px; transform: translateX(-50%);
   z-index: 19; display: inline-flex; align-items: center; gap: 8px;
   border: 1px solid rgba(232,160,106,.5);
   background: linear-gradient(180deg, rgba(38,25,14,.9), rgba(14,11,8,.94));

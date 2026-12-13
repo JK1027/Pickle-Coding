@@ -138,7 +138,10 @@
     var h = w * 16 / 9;
     el.wrap.style.width = w.toFixed(2) + 'px';
     el.wrap.style.height = h.toFixed(2) + 'px';
-    if (el.hud) el.hud.style.width = w.toFixed(2) + 'px';
+    if (el.hud) {
+      el.hud.style.width = w.toFixed(2) + 'px';
+      el.hud.classList.toggle('narrow', w < 400);
+    }
     if (el.controls) el.controls.style.width = w.toFixed(2) + 'px';
     resizePlay(w, h);
   }

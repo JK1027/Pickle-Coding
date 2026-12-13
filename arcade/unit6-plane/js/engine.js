@@ -110,7 +110,7 @@
     var oldCx = view.cx, oldCy = view.cy, oldRx = view.rx, oldRy = view.ry, oldU = view.u;
     var maxW = Math.max(280, document.documentElement.clientWidth - 12);
     var cw = Math.min(el.cabinet.clientWidth || 360, maxW);
-    var ch = el.cabinet.clientHeight || 520;
+    var ch = (el.cabinet.clientHeight || 520) - 8;
     var vw = window.innerWidth;
     var asp;
     if (vw >= 1024) {
@@ -2150,6 +2150,7 @@
           timeLeft: S.timeLeft, res: JSON.parse(JSON.stringify(S.res)),
           sides: S.platform.sides, rooms: builtRooms(), towers: builtTowers(),
           slimes: S.slimes.length, nodes: S.nodes.length,
+          nodeList: S.nodes.map(function (n) { return { x: Math.round(n.x), y: Math.round(n.y), t: n.type }; }),
           mission: S.mission ? { q: S.mission.quest.q, kind: S.mission.kind, a: S.mission.order.indexOf(S.mission.quest.a) } : null,
           boss: S.boss ? { hp: S.boss.hp, on: !!S.boss.on } : null,
           player: { x: Math.round(S.player.x), y: Math.round(S.player.y) },

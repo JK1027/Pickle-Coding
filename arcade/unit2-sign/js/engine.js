@@ -128,11 +128,19 @@
 
   var LANE_COL = ['120,240,255', '255,110,225'];
 
-  /* 9:16 캔버스가 화면의 주인공 — 남는 공간 안에서 폭·높이를 맞춘다 */
+  /* 9:16 캔버스가 화면의 주인공 — 남는 공간 안에서 폭·높이를 맞춘다.
+     데스크톱·태블릿(넓은 화면)에서는 폭 상한을 풀어 창 높이가 허락하는 만큼
+     크게 키우고, 모바일에서는 예전처럼 480px 상한으로 한 화면에 맞춘다. */
+  function cabinetCapW() {
+    var vw = global.innerWidth || 0;
+    var cw = el.cabinet ? el.cabinet.getBoundingClientRect().width : 0;
+    return Math.max(vw, cw) >= 768 ? 720 : 480;
+  }
+
   function sizeCabinet() {
     if (!el.cabinet || screen !== 'play') return;
     var r = el.cabinet.getBoundingClientRect();
-    var maxW = Math.min(r.width, 480);
+    var maxW = Math.min(r.width, cabinetCapW());
     var maxH = r.height;
     var w = Math.min(maxW, maxH * 9 / 16);
     if (!(w > 40)) return;
@@ -404,7 +412,11 @@
   }
 
   /* ------------------------------------------------------ 좌우 이동 (연속) */
-  function clampPX(x) { return clamp(x, -G.road + 6, G.road - 6); }
+  /* 분대 대형이 도로 밖으로 삐져나가지 않게 대형 절반 폭만큼 안쪽까지만 */
+  function clampPX(x) {
+    var lim = Math.max(8, G.road - squadFit(squadVisual(S ? S.squad : 0)).span / 2 - 4);
+    return clamp(x, -lim, lim);
+  }
 
   function laneOf(x) {
     if (x < -5) return 0;
@@ -419,7 +431,7 @@
 
   function steerLane(i) {
     if (!S || S.phase !== 'gate') return;
-    S.steerTo = i === 0 ? -G.road * 0.55 : G.road * 0.55;
+    S.steerTo = clampPX(i === 0 ? -G.road * 0.55 : G.road * 0.55);
     SFX.play('click');
   }
 
@@ -1135,6 +1147,7 @@
     var targets = nearestTargets(n);
     if (!targets.length) return;
     var from = proj(S.viewX, 0, G.zSquad - 20);
+    var muzzleY = from.y - squadFit(vis).h * 0.95;
     for (var i = 0; i < n; i++) {
       var tg = targets[Math.min(i, targets.length - 1)];
       if (!tg) continue;
@@ -1142,7 +1155,7 @@
       var to = proj(tg.x, tg.hgt || 0, tg.z);
       var off = (i - (n - 1) / 2) * Math.max(6, W * 0.018);
       S.bullets.push({
-        x1: from.x + off, y1: from.y - vis.gunY,
+        x1: from.x + off, y1: muzzleY,
         x2: to.x, y2: to.y - (isB ? 22 : (tg.type === 'drone' ? 18 : 26)),
         t: 0, dur: 0.16, target: tg, kind: isB ? 'barrel' : 'enemy',
         dmg: vis.dmg, col: vis.bolt
@@ -1158,7 +1171,7 @@
     var from = proj(S.viewX, 0, G.zSquad - 20);
     var to = proj(b.x, 0, b.z);
     S.bullets.push({
-      x1: from.x, y1: from.y - 46, x2: to.x, y2: to.y - 22,
+      x1: from.x, y1: from.y - squadFit(squadVisual(S.squad)).h * 0.9, x2: to.x, y2: to.y - 22,
       t: 0, dur: 0.18, target: b, kind: 'barrel', dmg: 1, col: '#ffe06a'
     });
     S.muzzle = 0.1;
@@ -1311,23 +1324,25 @@
   }
 
   /* 병력 규모에 따른 분대 티어 — 인원이 늘면 화력이 확실히 강해진다.
-     rows: 앞줄부터의 인원 구성(원근 대형). 3기씩 3줄 = 최대 9기 표시. */
+     rows: 앞줄부터의 인원 구성(원근 종대). 2열씩 3줄 = 최대 6기 표시.
+     2열로 두는 이유: 부대가 도로 한쪽 레인 안에 또렷이 들어가야
+     플레이어가 어느 레인에 섰는지 보이고 뒤 게이트가 가리지 않는다. */
   function squadVisual(n) {
     var m = Math.round(n);
     if (m >= 19) return {
-      tier: 2, kind: 'mech', rows: [3, 3, 3], count: 9, hMul: 80,
+      tier: 2, kind: 'mech', rows: [2, 2, 2], count: 6,
       label: '메카 분대', rgb: '201,164,255', bolt: '#c9a4ff',
-      shots: 3, dmg: 2, gunY: 60, rate: 1.35
+      shots: 3, dmg: 2, rate: 1.35
     };
     if (m >= 9) return {
-      tier: 1, kind: 'elite', rows: [3, 3, 3], count: 9, hMul: 86,
+      tier: 1, kind: 'elite', rows: [2, 2, 2], count: 6,
       label: '정예 부대', rgb: '255,215,106', bolt: '#ffd76a',
-      shots: 2, dmg: 1, gunY: 58, rate: 1.1
+      shots: 2, dmg: 1, rate: 1.1
     };
     return {
-      tier: 0, kind: 'marine', rows: [3, 3], count: 6, hMul: 92,
+      tier: 0, kind: 'marine', rows: [2, 2], count: 4,
       label: '해병 분대', rgb: '125,246,255', bolt: '#7df6ff',
-      shots: 1, dmg: 1, gunY: 52, rate: 1
+      shots: 1, dmg: 1, rate: 1
     };
   }
 
@@ -1587,7 +1602,7 @@
     var x0 = side * G.road, x1 = 0;
     var a = proj(x0, 0, 340), b = proj(x1, 0, 340), c = proj(x1, 0, 4300), d = proj(x0, 0, 4300);
     var lg = ctx.createLinearGradient(0, H, 0, G.horizon);
-    lg.addColorStop(0, 'rgba(' + rgb + ',.10)');
+    lg.addColorStop(0, 'rgba(' + rgb + ',.14)');
     lg.addColorStop(1, 'rgba(' + rgb + ',0)');
     quad(a, b, c, d, lg);
   }
@@ -1949,28 +1964,43 @@
   }
 
   /* 분대 자리 계산 — 화면 하단 레인 안의 원근 V자 대형.
-     앞줄 3 · 뒷줄은 반 칸 엇갈려, 뒤로 갈수록 작고 높게 앉힌다.
+     앞줄 2 · 뒷줄로 갈수록 작고 높게 앉혀 종대처럼 보이게 한다.
      뒷줄의 머리는 앞줄 머리 위로 올라가므로 서로 가리지 않는다. */
-  /* 화면 폭이 좁으면 분대도 같은 비율로 작아져 레인 안에 여유 있게 들어간다 */
-  function squadScale() { return clamp(G.road / 106.4, 0.82, 1.3); }
+
+  /* 부대 전체 폭 상한 — 한쪽 레인 폭(G.road)의 76%.
+     도로를 다 덮으면 왼쪽/오른쪽 레인 구분이 사라지고 뒤 게이트·외계 군단이 가린다. */
+  var SQUAD_LANE_FILL = 0.76;
+
+  /* 레인 폭에 맞춘 유닛 크기 — 대형 폭이 레인 안에 쏙 들어오는 최대치.
+     넓은 PC 화면에서도 같은 비율을 유지해 레인 구분이 흐려지지 않는다. */
+  function squadFit(vis) {
+    var spr = spriteOf(vis.kind);
+    var ratio = (spr && spr.h) ? spr.w / spr.h : 0.78;
+    var cols = (vis.rows && vis.rows[0]) || 2;
+    var spanK = (cols - 1) * 1.16 + 1;       /* 대형 전체 폭 = 유닛 폭 × spanK */
+    var laneW = Math.max(48, G.road);
+    var hW = laneW * SQUAD_LANE_FILL / (spanK * ratio);
+    var hCap = H * 0.078;                    /* 세로 상한 — 게이트·적 시야 확보 */
+    var h = Math.min(hW, hCap);
+    return { h: h, w: h * ratio, span: h * ratio * spanK, ratio: ratio };
+  }
 
   function squadLayout(vis, x0, y0) {
     var slots = squadSlots(vis, vis.count);
     var depth = [1, 0.88, 0.78];
-    var base = vis.hMul * squadScale();
+    var fit = squadFit(vis);
+    var base = fit.h;
     /* 티어별 장비 크기에 맞춰 줄 간격을 조금씩 넓힌다 (몸통이 넓은 메카가 가장 넓게) */
-    var rowGap = base * (vis.tier === 2 ? 0.60 : (vis.tier === 1 ? 0.54 : 0.48));
-    var spr = spriteOf(vis.kind);
-    var ratio = spr.w / spr.h;
+    var rowGap = base * (vis.tier === 2 ? 0.76 : (vis.tier === 1 ? 0.70 : 0.64));
+    var ratio = fit.ratio;
     var out = [], idx = 0;
     for (var si = slots.length - 1; si >= 0; si--) {
       var slot = slots[si], r = slot.row, cnt = slot.cnt;
       var sc = depth[r] || 0.8;
       var h = base * sc;
       var step = h * ratio * 1.16;          /* 스프라이트 폭 + 여백 → 좌우로 겹치지 않음 */
-      var off = (r % 2 && cnt === vis.rows[0]) ? step * 0.5 : 0;
       for (var c = 0; c < cnt; c++) {
-        var ux = x0 + off + (c - (cnt - 1) / 2) * step;
+        var ux = x0 + (c - (cnt - 1) / 2) * step;
         out.push({ x: ux, y: y0 - r * rowGap, h: h, w: h * ratio, row: r, i: idx++ });
       }
     }
@@ -1982,17 +2012,18 @@
     var x0 = (cx === undefined ? base.x : cx);
     var y0 = (baseY === undefined ? base.y : baseY);
     var vis = squadVisual(S.squad);
+    var fit = squadFit(vis);
     var units = squadLayout(vis, x0, y0);
 
-    /* 발밑 바닥 발광(분대 전체) */
-    var hm = vis.hMul * squadScale();
-    var gl = ctx.createRadialGradient(x0, y0, 2, x0, y0, hm * 2.4);
+    /* 발밑 바닥 발광(분대 전체) — 대형 폭 안으로 묶어 레인 밖으로 새지 않게 */
+    var gw = fit.span;
+    var gl = ctx.createRadialGradient(x0, y0, 2, x0, y0, gw * 0.78);
     gl.addColorStop(0, 'rgba(' + vis.rgb + ',.16)');
     gl.addColorStop(0.55, 'rgba(' + vis.rgb + ',.05)');
     gl.addColorStop(1, 'rgba(' + vis.rgb + ',0)');
     ctx.fillStyle = gl;
     ctx.beginPath();
-    ctx.ellipse(x0, y0, hm * 1.5, hm * 0.34, 0, 0, 6.2832);
+    ctx.ellipse(x0, y0, gw * 0.68, gw * 0.2, 0, 0, 6.2832);
     ctx.fill();
 
     var lean = clamp((S.px - S.viewX) * 0.02, -1, 1);
@@ -2003,15 +2034,15 @@
     }
 
     if (S.muzzle > 0) {
-      var my = y0 - hm * 0.62;
+      var my = y0 - fit.h * 0.72;
       var muzzles = vis.tier === 2 ? 2 : 1;
       for (var m = 0; m < muzzles; m++) {
-        var mx = x0 + (muzzles === 1 ? hm * 0.26 : (m - 0.5) * hm * 0.6);
-        glowOrb(mx, my, hm * 0.28, vis.rgb, 0.55);
-        glowOrb(mx, my, hm * 0.1, '255,255,255', 0.85);
+        var mx = x0 + (muzzles === 1 ? fit.w * 0.5 : (m - 0.5) * fit.w * 1.1);
+        glowOrb(mx, my, fit.h * 0.3, vis.rgb, 0.55);
+        glowOrb(mx, my, fit.h * 0.11, '255,255,255', 0.85);
         ctx.strokeStyle = 'rgba(' + vis.rgb + ',.65)';
-        ctx.lineWidth = Math.max(1.2, hm * 0.04);
-        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, my - hm * 0.3); ctx.stroke();
+        ctx.lineWidth = Math.max(1.2, fit.h * 0.045);
+        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, my - fit.h * 0.32); ctx.stroke();
       }
     }
     return vis;
@@ -2673,6 +2704,13 @@
         W: W, H: H, tier: vis.tier, count: vis.count,
         units: units, panels: panels,
         squadTop: units.length ? Math.min.apply(null, units.map(function (u) { return u.y0; })) : 0,
+        squadBBox: units.length ? [
+          Math.min.apply(null, units.map(function (u) { return u.x0; })),
+          Math.min.apply(null, units.map(function (u) { return u.y0; })),
+          Math.max.apply(null, units.map(function (u) { return u.x1; })),
+          Math.max.apply(null, units.map(function (u) { return u.y1; }))
+        ] : null,
+        laneEdges: [G.cx - G.road, G.cx, G.cx + G.road],
         panelBottom: panels.length ? Math.max.apply(null, panels.map(function (p) { return p.y1; })) : null
       };
     }

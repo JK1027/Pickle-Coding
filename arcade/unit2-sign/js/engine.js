@@ -115,7 +115,7 @@
   /* -------------------------------------------------------------- viewport */
   var screen = 'title';
   var cv, ctx, W = 0, H = 0, DPR = 1;
-  var G = { f: 620, h: 168, horizon: 0, zSquad: 460, zPass: 420, road: 200, gateTop: 164 };
+  var G = { f: 620, h: 168, horizon: 0, zSquad: 460, zPass: 420, road: 200, gateTop: 200 };
   var TC, TX, TW = 0, TH = 0, TDPR = 1;
   var stars = [], nebula = [], ufos = [];
 
@@ -1522,7 +1522,7 @@
 
   /* 홀로그램 에너지 바리케이드 — 메탈 프레임 + 시안/마젠타 에너지 막 */
   function drawGate(g, side, z, chosen, better, t) {
-    var x0 = side === 0 ? -188 : 6, x1 = side === 0 ? -6 : 188;
+    var x0 = side === 0 ? -252 : 6, x1 = side === 0 ? -6 : 252;
     var yTop = G.gateTop;
     var a = proj(x0, 0, z), b = proj(x1, 0, z), c = proj(x1, yTop, z), d = proj(x0, yTop, z);
     var fade = clamp((z - 500) / 430, 0.12, 1) * clamp(1.08 - z / 7000, 0.55, 1);
@@ -1619,7 +1619,7 @@
 
     /* 라벨 — 굵고 선명하게 */
     var labelA = clamp((z - 520) / 260, 0, 1);
-    var fs = Math.max(9, hgt * 0.28);
+    var fs = Math.max(10, hgt * 0.22);
     if (w > 30 && labelA > 0.02) {
       var txt = D.gateLabel(g, S.squad);
       ctx.font = '900 ' + fs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
@@ -1792,7 +1792,7 @@
     ctx.font = '900 ' + Math.max(10, h * 0.48).toFixed(0) + 'px ui-monospace, Menlo, monospace';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     var tw = ctx.measureText(badge).width;
-    var bw2 = tw + 18, bh2 = h * 0.78, bx = base.x, by = base.y - h * 2.12;
+    var bw2 = tw + 18, bh2 = h * 0.74, bx = base.x, by = base.y - h * 2.34;
     ctx.fillStyle = 'rgba(8,14,28,.86)';
     rr(ctx, bx - bw2 / 2, by - bh2 / 2, bw2, bh2, bh2 / 2); ctx.fill();
     ctx.strokeStyle = 'rgba(125,246,255,.85)'; ctx.lineWidth = 1.6; ctx.stroke();

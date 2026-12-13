@@ -1291,9 +1291,9 @@
   /* 병력 규모에 따른 분대 티어 — 인원이 늘면 화력이 확실히 강해진다 */
   function squadVisual(n) {
     var m = Math.round(n);
-    if (m >= 19) return { tier: 2, count: clamp(Math.round(m / 4), 5, 8), perRow: 4, hMul: 100, gapX: 0.80, gapY: 0.66, label: '메카 분대', rgb: '201,164,255', bolt: '#c9a4ff', shots: 3, dmg: 2, gunY: 82, rate: 1.35 };
-    if (m >= 9) return { tier: 1, count: clamp(Math.round(m / 2), 6, 9), perRow: 5, hMul: 92, gapX: 0.70, gapY: 0.60, label: '정예 부대', rgb: '255,215,106', bolt: '#ffd76a', shots: 2, dmg: 1, gunY: 76, rate: 1.1 };
-    return { tier: 0, count: clamp(m, 1, 8), perRow: 4, hMul: 86, gapX: 0.62, gapY: 0.56, label: '', rgb: '125,246,255', bolt: '#7df6ff', shots: 1, dmg: 1, gunY: 70, rate: 1 };
+    if (m >= 19) return { tier: 2, count: clamp(Math.round(m / 4), 5, 8), perRow: 3, hMul: 98, gapX: 0.62, gapY: 0.55, label: '메카 분대', rgb: '201,164,255', bolt: '#c9a4ff', shots: 3, dmg: 2, gunY: 82, rate: 1.35 };
+    if (m >= 9) return { tier: 1, count: clamp(Math.round(m / 2), 5, 9), perRow: 3, hMul: 90, gapX: 0.60, gapY: 0.55, label: '정예 부대', rgb: '255,215,106', bolt: '#ffd76a', shots: 2, dmg: 1, gunY: 76, rate: 1.1 };
+    return { tier: 0, count: clamp(m, 1, 6), perRow: 3, hMul: 84, gapX: 0.58, gapY: 0.54, label: '', rgb: '125,246,255', bolt: '#7df6ff', shots: 1, dmg: 1, gunY: 70, rate: 1 };
   }
 
   /* ----------------------------------------------------------------- draw */
@@ -1868,7 +1868,7 @@
     var h = vis.hMul * s;
     /* 무리가 도로 폭을 넘지 않도록 살짝 축소 */
     var groupW = Math.min(vis.perRow, n) * h * vis.gapX;
-    if (groupW > G.road * 2.0) h *= (G.road * 2.0) / groupW;
+    if (groupW > G.road * 1.7) h *= (G.road * 1.7) / groupW;
 
     ctx.fillStyle = 'rgba(0,0,0,.5)';
     ctx.beginPath(); ctx.ellipse(base.x, base.y + 2, h * (0.9 + n * 0.06), h * 0.2, 0, 0, 6.2832); ctx.fill();

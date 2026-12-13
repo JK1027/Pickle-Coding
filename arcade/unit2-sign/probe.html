@@ -7,7 +7,7 @@
 <title>unit2-sign layout probe</title>
 <style>
   html,body{margin:0;background:#0b1218;color:#cfe9f5;font:11px/1.35 ui-monospace,Menlo,monospace}
-  #hdr{padding:6px 10px;white-space:pre-wrap;max-height:190px;overflow:auto;border-bottom:1px solid #1d2c3a}
+  #hdr{display:none}
   #stage{padding:6px 10px}
   iframe{border:0;background:#eaf7ff;transform-origin:top left;display:block}
 </style>
@@ -117,6 +117,7 @@
       errors: errs
     };
     hdr.textContent = JSON.stringify(out, null, 1);
+    window.__data = out;
   }
   window.__probe = report;
 </script>

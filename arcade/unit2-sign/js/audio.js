@@ -1,6 +1,7 @@
 /* ==========================================================================
    arcade/unit2-sign/js/audio.js — Web Audio 합성 효과음 (외부 음원 없음)
-   총소리·게이트 통과·좀비 격파·피버·보스 실드 파괴를 오실레이터와 노이즈로 만든다.
+   플라즈마 블래스터·홀로그램 게이트·외계 크리처 격파·피버·모선 실드 파괴를
+   오실레이터와 노이즈로 만든다.
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -101,20 +102,28 @@
           tone({ type: 'triangle', freq: 659.25, dur: 0.3, gain: 0.055, delay: 0.2 });
           break;
         case 'shot':
-          noise({ dur: 0.05, gain: 0.055, freq: 2400, q: 1.2, pow: 3 });
-          tone({ type: 'square', freq: 950, slide: 320, dur: 0.05, gain: 0.022 });
+          /* 플라즈마 블래스터 — 짧고 경쾌한 「피유」 */
+          tone({ type: 'square', freq: 1680, slide: 460, dur: 0.055, gain: 0.02 });
+          tone({ type: 'sawtooth', freq: 980, slide: 280, dur: 0.07, gain: 0.014, delay: 0.006 });
+          tone({ type: 'sine', freq: 2400, slide: 1200, dur: 0.04, gain: 0.012 });
+          noise({ dur: 0.035, gain: 0.022, freq: 4200, q: 1.8, pow: 3.2 });
           break;
         case 'bossShot':
-          tone({ type: 'sawtooth', freq: 1200, slide: 220, dur: 0.09, gain: 0.04 });
-          noise({ dur: 0.06, gain: 0.05, freq: 3200 });
+          tone({ type: 'sawtooth', freq: 1400, slide: 200, dur: 0.1, gain: 0.04 });
+          tone({ type: 'square', freq: 700, slide: 180, dur: 0.08, gain: 0.018, delay: 0.01 });
+          noise({ dur: 0.07, gain: 0.04, freq: 3600 });
           break;
         case 'kill':
-          noise({ dur: 0.12, gain: 0.07, freq: 900, pow: 2 });
-          tone({ type: 'sine', freq: 320, slide: 120, dur: 0.12, gain: 0.04 });
+          /* 외계 크리처가 통통 터지는 소리 */
+          tone({ type: 'sine', freq: 300, slide: 760, dur: 0.09, gain: 0.045 });
+          tone({ type: 'triangle', freq: 620, slide: 1180, dur: 0.07, gain: 0.026, delay: 0.03 });
+          noise({ dur: 0.1, gain: 0.05, freq: 1500, q: 1.1, pow: 2.2 });
           break;
         case 'gateUp':
-          tone({ type: 'triangle', freq: 523.25, dur: 0.1, gain: 0.06 });
-          tone({ type: 'triangle', freq: 783.99, dur: 0.14, gain: 0.055, delay: 0.08 });
+          /* 홀로그램 게이트 통과 — 유리처럼 맑은 차임 */
+          tone({ type: 'triangle', freq: 587.33, dur: 0.1, gain: 0.055 });
+          tone({ type: 'sine', freq: 880, dur: 0.16, gain: 0.05, delay: 0.06 });
+          tone({ type: 'sine', freq: 1760, dur: 0.1, gain: 0.02, delay: 0.12 });
           break;
         case 'gateDown':
           tone({ type: 'sawtooth', freq: 392, dur: 0.12, gain: 0.05, slide: 220 });
@@ -130,8 +139,10 @@
           });
           break;
         case 'bossHit':
-          noise({ dur: 0.16, gain: 0.14, freq: 1800, q: 1.4 });
-          tone({ type: 'square', freq: 220, slide: 110, dur: 0.2, gain: 0.06 });
+          /* 모선 에너지 실드에 탄환이 꿇히는 소리 */
+          noise({ dur: 0.16, gain: 0.13, freq: 2600, q: 1.8 });
+          tone({ type: 'square', freq: 320, slide: 120, dur: 0.2, gain: 0.05 });
+          tone({ type: 'sine', freq: 1500, slide: 500, dur: 0.12, gain: 0.02 });
           break;
         case 'bossBreak':
           noise({ dur: 0.7, gain: 0.22, freq: 700, q: 0.5, pow: 1.2 });
@@ -150,8 +161,8 @@
           tone({ type: 'triangle', freq: 700 + (opt.n || 0) * 60, dur: 0.08, gain: 0.04 });
           break;
         case 'hurt':
-          noise({ dur: 0.18, gain: 0.1, freq: 500, q: 0.6 });
-          tone({ type: 'sawtooth', freq: 200, slide: 90, dur: 0.2, gain: 0.05 });
+          noise({ dur: 0.18, gain: 0.09, freq: 700, q: 0.7 });
+          tone({ type: 'sawtooth', freq: 260, slide: 90, dur: 0.2, gain: 0.045 });
           break;
         case 'clear':
           [392, 523, 659, 784, 1046].forEach(function (f, i) {

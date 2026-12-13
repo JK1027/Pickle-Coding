@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>EP03 레이아웃 검수 프레임</title>
+<style>
+  body { margin: 0; background: #111; font: 12px/1.4 sans-serif; color: #ccc; }
+  .row { padding: 6px 8px; }
+  .label { font: 700 12px/1.6 monospace; color: #9fd; }
+  iframe { display: block; border: 1px solid #444; background: #000; }
+</style>
+</head>
+<body>
+  <div class="row">
+    <div class="label">1440 x 900</div>
+    <iframe id="f1440" src="./index.html?qa=1440" width="1440" height="900" title="1440 검수"></iframe>
+  </div>
+  <div class="row">
+    <div class="label">768 x 1024</div>
+    <iframe id="f768" src="./index.html?qa=768" width="768" height="1024" title="768 검수"></iframe>
+  </div>
+  <div class="row">
+    <div class="label">390 x 844</div>
+    <iframe id="f390" src="./index.html?qa=390" width="390" height="844" title="390 검수"></iframe>
+  </div>
+</body>
+</html>

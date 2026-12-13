@@ -40,7 +40,7 @@ button{font-family:inherit;font-size:inherit;color:inherit}
 .skip:focus{top:12px}
 
 /* ─────────────────────────── 상단 바 ─────────────────────────── */
-.bar{
+.topbar{
   position:sticky;top:8px;z-index:40;
   max-width:900px;margin:10px auto 0;
   display:flex;align-items:center;gap:10px;
@@ -306,7 +306,7 @@ input[type=range]:disabled{opacity:.5;cursor:not-allowed}
   :root{--ch:196px}
 }
 @media (max-width:440px){
-  .bar{margin:8px 8px 0;padding:7px 9px;gap:8px}
+  .topbar{margin:8px 8px 0;padding:7px 9px;gap:8px}
   .bwrap i{display:none}
   .bwrap b{font-size:13.5px}
   .mark{width:36px;height:36px;border-radius:11px}

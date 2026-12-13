@@ -1331,8 +1331,8 @@
     V.plain = true;
     var bob = Math.sin(t / 1400) * 4;
     var base = Math.min(r.width, r.height);
-    V.s = base * 0.245;
-    V.cx = r.width * 0.50;
+    V.s = base * 0.215;
+    V.cx = r.width * 0.48;
     V.cy = r.height * 0.56 + bob;
 
     drawCylinder(ctx);
@@ -1367,9 +1367,9 @@
 
     /* 작은 원뿔 + 구 */
     var oldS = V.s, oldX = V.cx, oldY = V.cy;
-    V.s = base * 0.135; V.cx = r.width * 0.83; V.cy = r.height * 0.70 + bob * 0.7;
+    V.s = base * 0.115; V.cx = r.width * 0.86; V.cy = r.height * 0.70 + bob * 0.7;
     drawCone(ctx);
-    V.s = base * 0.078; V.cx = r.width * 0.13; V.cy = r.height * 0.32 + bob * 0.4;
+    V.s = base * 0.07; V.cx = r.width * 0.12; V.cy = r.height * 0.30 + bob * 0.4;
     drawSphere(ctx);
     V.s = oldS; V.cx = oldX; V.cy = oldY;
     V.plain = false;

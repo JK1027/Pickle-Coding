@@ -188,7 +188,7 @@
       S.questIdx++;
       guard++;
       if (!preferDeg) break;
-    } while (guard < pool.length && (!/\d+\s*°/.test(q.o[q.a]) || q.code === S.lastCode));
+    } while (guard < pool.length && (!(/중심각/.test(q.q) && /\d+\s*°/.test(q.o[q.a])) || q.code === S.lastCode));
     if (q.code === S.lastCode && pool.length > 1) {
       var alt = pool[S.questIdx % pool.length];
       if (alt.code !== q.code) { q = alt; S.questIdx++; }
@@ -197,6 +197,7 @@
     return q;
   }
   function degreeFromQuest(q) {
+    if (!/중심각/.test(q.q)) return 90;
     var m = /(\d+)\s*°/.exec(q.o[q.a] || '');
     if (m) {
       var v = parseInt(m[1], 10);
@@ -499,7 +500,7 @@
   function spawnBoss() {
     if (!S || S.boss) return;
     var g = curStage().goal;
-    S.boss = { on: true, hp: g.boss || 3, maxHp: g.boss || 3, x: view.cx, y: view.cy - view.ry * 0.82, flash: 0, atk: 0, t: 0 };
+    S.boss = { on: true, hp: g.boss || 3, maxHp: g.boss || 3, x: view.cx, y: view.cy - view.ry * 0.62, flash: 0, atk: 0, t: 0 };
     el.boss_tag.classList.add('on');
     el.boss_hp.textContent = hearts(S.boss.hp, '♥');
     addText(view.cx, view.cy - view.ry * 0.5, '슬라임 킹 등장!', '#b33049', 16);

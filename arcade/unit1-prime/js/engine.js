@@ -62,6 +62,7 @@
     el.introGo = $('#btn-intro-go'); el.introBack = $('#btn-intro-back');
     el.hudBadge = $('#hud-badge'); el.hudName = $('#hud-name'); el.hudDots = $('#hud-dots');
     el.hearts = $('#hud-hearts');
+    el.comboChip = $('#hud-combo'); el.comboChipN = $('#hud-combo-n'); el.comboChipBar = $('#hud-combo-bar');
     el.hud = $('.screen[data-screen="play"] .hud');
     el.feverBadge = $('#fever-badge'); el.score = $('#hud-score'); el.hudTime = $('#hud-time');
     el.home = $('#btn-home');
@@ -236,15 +237,15 @@
       stage: D.STAGES[stageIdx || 0],
       blocks: [], bullets: [], pickups: [], shards: [], floats: [], rings: [], sparks: [], ghosts: [],
       prime: 2, mergeReady: 0, chain: 0, chainPrime: 0,
-      score: 0, combo: 0, maxCombo: 0, feverOn: false, feverT: 0,
+      score: 0, combo: 0, maxCombo: 0, comboT: 0, feverOn: false, feverT: 0, feverCd: 0,
       hearts: 3, elapsed: 0, taLeft: mode === 'timeattack' ? MODES.timeattack.time : 0,
       phase: 'round', done: false,
       fireT: 0, spawnT: 1.15, spawnGap: 3.2, queue: [], lastLane: -1,
       speed: 110, interval: 3.2, limit: 0, spawned: 0, broken: 0,
       boss: null, bossT: 0,
       rapidT: 0, pierceT: 0, slowT: 0, shield: false, itemT: 11,
-      shake: 0, flash: null, hitstop: 0, hurtT: 0, muzzle: 0, recoil: 0,
-      turretX: 0, turretTX: 0,
+      shake: 0, flash: null, hitstop: 0, hurtT: 0, muzzle: 0, recoil: 0, zoom: 0,
+      turretX: 0, turretTX: 0, lockId: 0,
       stat: { total: 0, firstTry: 0, misses: {}, rows: baseRows() },
       finishedAll: false, lastItem: ''
     };
@@ -276,6 +277,7 @@
     S.spawnT = 1.15;
     S.roundEndT = 0;
     S.hearts = 3;
+    S.lockId = 0; S.zoom = 0; S.comboT = 0; S.feverCd = 0;
     el.bossTag.classList.remove('on');
     el.feverBadge.classList.remove('on');
     el.hudTime.classList.remove('on');
@@ -412,6 +414,58 @@
 
   function factorsLeft(b) { return D.countOf(b.f); }
 
+  /* ------------------------------------------------------------- 조준 잠금
+     블록을 톡 치면 그 블록만 조준(lock). 앞에 다른 블록이 있어도 잠금 블록을 맞힌다.
+     드래그하면 잠금이 풀리고 자유 조준으로 돌아간다. */
+  function lockedBlock() {
+    if (!S || !S.lockId) return null;
+    for (var i = 0; i < S.blocks.length; i++) {
+      var b = S.blocks[i];
+      if (b.id === S.lockId && b.dying <= 0) return b;
+    }
+    return null;
+  }
+
+  function aimBlock() {
+    var lb = lockedBlock();
+    if (lb) return lb;
+    var best = null;
+    for (var i = 0; i < S.blocks.length; i++) {
+      var b = S.blocks[i];
+      if (b.dying > 0) continue;
+      if (Math.abs(laneX(b.lane) - S.turretX) > G.road * 0.66) continue;
+      if (!best || b.z < best.z) best = b;
+    }
+    /* 지금 조준한 레인에 블록이 없으면 가장 가까운 블록을 안내한다 */
+    if (!best) {
+      for (var j = 0; j < S.blocks.length; j++) {
+        var bb = S.blocks[j];
+        if (bb.dying > 0) continue;
+        if (!best || bb.z < best.z) best = bb;
+      }
+    }
+    return best;
+  }
+
+  function blockAtScreen(sx, sy) {
+    var best = null;
+    for (var i = 0; i < S.blocks.length; i++) {
+      var b = S.blocks[i];
+      if (b.dying > 0) continue;
+      var g = blockGeom(b);
+      var cx = g.x + b.kx, cy = g.gy - g.h * 0.5;
+      if (Math.abs(sx - cx) < g.w * 0.56 + 6 && Math.abs(sy - cy) < g.h * 0.56 + 6) {
+        if (!best || b.z < best.z) best = b;
+      }
+    }
+    return best;
+  }
+
+  function setLock(b) {
+    if (!b) { S.lockId = 0; return; }
+    S.lockId = (S.lockId === b.id) ? 0 : b.id;
+  }
+
   function blockFace(b) {
     var st = S.stage;
     var isExpo = S.mode === 'campaign' && st && st.expo;
@@ -441,6 +495,8 @@
       b.born += dt;
       if (b.wrongT > 0) b.wrongT -= dt;
       if (b.hitT > 0) b.hitT -= dt;
+      if (b.punch > 0) b.punch = Math.max(0, b.punch - dt * 6.5);
+      if (b.numPop > 0) b.numPop = Math.max(0, b.numPop - dt * 5.5);
       b.kx *= Math.pow(0.001, dt);
       b.ph += dt * 2.2;
       if (b.dying > 0) {
@@ -507,29 +563,35 @@
       bu.spin += dt * 12;
       if (S.phase === 'boss' && S.boss && !S.boss.down) {
         if (bu.prevZ < bossZ && bu.z >= bossZ) {
-          var bs = bossSize();
           var sx = G.cx + bu.x * (G.f / bossZ);
-          if (Math.abs(sx - bs.x) < bs.w * 0.46) {
-            bossTry(bu.prime, bu.merged, sx);
-            bu.dead = true;
-            S.muzzle = 0.6;
-          }
+          bossTry(bu.prime, bu.merged, sx);
+          bu.dead = true;
+          S.muzzle = 0.6;
         }
       } else {
-        /* 가장 가까운(=z가 작은) 블록부터 검사 */
+        /* 잠금된 블록이 있으면 그 블록만 본다 — 앞의 블록을 건너뛴다 */
+        var lockB = lockedBlock();
         var best = null;
-        for (var k = 0; k < S.blocks.length; k++) {
-          var b = S.blocks[k];
-          if (b.dying > 0) continue;
-          if (bu.prevZ < b.z && bu.z >= b.z) {
-            var g = blockGeom(b);
-            var bx = g.x + b.kx;
-            if (Math.abs(G.cx + bu.x * g.s - bx) < Math.max(24, g.w * 0.56)) {
-              if (!best || b.z < best.z) best = b;
+        if (lockB) {
+          if (bu.prevZ < lockB.z && bu.z >= lockB.z) {
+            var gl0 = blockGeom(lockB);
+            if (Math.abs(G.cx + bu.x * gl0.s - (gl0.x + lockB.kx)) < Math.max(24, gl0.w * 0.62)) best = lockB;
+          }
+        } else {
+          /* 가장 가까운(=z가 작은) 블록부터 검사 */
+          for (var k = 0; k < S.blocks.length; k++) {
+            var b = S.blocks[k];
+            if (b.dying > 0) continue;
+            if (bu.prevZ < b.z && bu.z >= b.z) {
+              var g = blockGeom(b);
+              var bx = g.x + b.kx;
+              if (Math.abs(G.cx + bu.x * g.s - bx) < Math.max(24, g.w * 0.56)) {
+                if (!best || b.z < best.z) best = b;
+              }
             }
           }
         }
-        if (!best) {
+        if (!best && !lockB) {
           for (var m = 0; m < S.pickups.length; m++) {
             var pk = S.pickups[m];
             if (pk.z < 0 || pk.taken) continue;
@@ -576,6 +638,9 @@
     if (!b.f[prime]) delete b.f[prime];
     b.n = D.product(b.f);
     b.hitT = 0.16;
+    b.punch = 1;
+    b.numPop = 1;
+    S.zoom = Math.max(S.zoom, 0.0035);
     b.lastPrime = prime;
 
     S.score += Math.round((12 * take) * mult());
@@ -586,8 +651,9 @@
     /* 갈라져 나가는 소인수 타일 + 파편 */
     for (var i = 0; i < take; i++) {
       S.ghosts.push({
-        x: cx + rnd(-6, 6), y: cy, vx: rnd(-130, 130), vy: rnd(-220, -80),
-        life: 0.85, max: 0.85, text: String(prime), size: g.w * 0.34
+        x: cx + rnd(-4, 4), y: cy - g.h * 0.1, vx: rnd(-60, 60),
+        vy: rnd(-230, -140), life: 0.72, max: 0.72,
+        text: '÷' + prime, size: Math.max(11, g.w * 0.20), col: primeColor(prime)
       });
       burst(cx, cy, 9, primeColor(prime), 1);
     }
@@ -638,7 +704,7 @@
     if (!S.defT || now - S.defT > 260) { S.defT = now; SFX.play('deflect'); }
     shake(4);
     ring(cx, cy, '#b9c9da', 44);
-    float(cx, cy + Math.max(20, g.h * 0.62), '×' + prime + ' ✕', '#b3304a', Math.max(10, g.w * 0.15), 'def' + b.id);
+    float(cx, cy - Math.max(26, g.h * 0.68), '×' + prime + ' ✕', '#b3304a', Math.max(11, g.w * 0.17), 'def' + b.id);
     if (fresh) showFeed(code, b, prime, false, true);
     S.fireT = Math.max(S.fireT, 0.34);
     syncHUD();
@@ -660,6 +726,7 @@
     SFX.play('break');
     if (navigator.vibrate) { try { navigator.vibrate(14); } catch (e) {} }
     shake(5);
+    S.zoom = Math.max(S.zoom, 0.011);
     S.hitstop = 0.045;
     for (var i = 0; i < 16; i++) {
       S.shards.push({
@@ -790,6 +857,9 @@
     };
     S.blocks.forEach(function (b) { b.dying = 0.15; });
     S.pickups.length = 0;
+    S.lockId = 0;
+    S.turretTX = 0; S.turretX = 0;
+    S.combo = 0; S.comboT = 0;
     el.bossTag.classList.add('on');
     el.timerbar.classList.add('on');
     el.feverBadge.classList.remove('on');
@@ -849,9 +919,13 @@
       }
       S.combo = 0; if (S.feverOn) endFever();
       S.chain = 0; S.chainPrime = 0;
+      b.wrongT = 0.35;
       var now = performance.now();
       if (!S.defT || now - S.defT > 260) { S.defT = now; SFX.play('deflect'); }
       shake(3);
+      var bsx = bossSize();
+      var plateTop = bsx.base - bsx.h * 0.42 - Math.min(bsx.h * 0.31, 116) / 2;
+      float(sx, plateTop - Math.max(16, W * 0.04), '×' + prime + ' ✕', '#b3304a', Math.max(13, W * 0.035), 'bw' + prime);
       if (fresh) showBossFeed(code, c, prime);
       syncHUD();
       return;
@@ -971,6 +1045,7 @@
     b.appear = Math.min(1, b.appear + dt * 2.2);
     if (b.shatter > 0) b.shatter -= dt;
     if (b.hitT > 0) b.hitT -= dt;
+    if (b.wrongT > 0) b.wrongT -= dt;
     if (S.phase === 'boss') {
       if (b.cur) {
         b.t -= dt;
@@ -1002,10 +1077,13 @@
     return m;
   }
 
+  /* 콤보는 2.3초 안에 다음 적중이 이어져야 유지된다. 5연속이면 피버(×2) burst. */
+  var COMBO_MS = 2.3;
   function addCombo(n) {
     S.combo += n;
+    S.comboT = COMBO_MS;
     S.maxCombo = Math.max(S.maxCombo, S.combo);
-    if (S.combo >= 3 && !S.feverOn) startFever();
+    if (S.combo >= 5 && !S.feverOn && S.feverCd <= 0) startFever();
     SFX.play('combo', { n: Math.min(6, S.combo) });
     syncHUD();
   }
@@ -1013,15 +1091,20 @@
   function startFever() {
     S.feverOn = true;
     S.feverT = 5.5;
+    S.comboT = COMBO_MS;
     el.feverBadge.classList.add('on');
     document.body.classList.add('fever');
     SFX.play('fever');
     comboPop('FEVER ×2!');
+    toast('피버! 5.5초 동안 점수가 두 배', 1600);
   }
 
   function endFever() {
     S.feverOn = false;
     S.feverT = 0;
+    S.combo = 0;
+    S.comboT = 0;
+    S.feverCd = 1.4;
     el.feverBadge.classList.remove('on');
     document.body.classList.remove('fever');
   }
@@ -1058,6 +1141,7 @@
     S.rings.push({ x: x, y: y, r: 4, max: r || 60, life: 0.42, maxLife: 0.42, col: col || '#fff' });
   }
   function toast(msg, ms) {
+    if (el.feed.classList.contains('on')) return; /* 피드백 카드와 겹치지 않게 */
     el.toast.textContent = msg;
     el.toast.classList.add('show');
     clearTimeout(el.toast._t);
@@ -1119,6 +1203,12 @@
     if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 42);
     if (S.muzzle > 0) S.muzzle = Math.max(0, S.muzzle - dt * 7);
     if (S.recoil > 0) S.recoil = Math.max(0, S.recoil - dt * 9);
+    if (S.zoom > 0) S.zoom = Math.max(0, S.zoom - dt * 0.075);
+    if (S.comboT > 0) {
+      S.comboT -= dt;
+      if (S.comboT <= 0) { S.comboT = 0; if (!S.feverOn) S.combo = 0; }
+    }
+    if (S.feverCd > 0) S.feverCd = Math.max(0, S.feverCd - dt);
 
     if (S.feverOn) {
       S.feverT -= dt;
@@ -1177,11 +1267,16 @@
     if (!ctx) return;
     ctx.save();
     if (S && S.shake > 0) ctx.translate(rnd(-1, 1) * S.shake * 0.5, rnd(-1, 1) * S.shake * 0.5);
+    if (S && S.zoom > 0.0005) {
+      var z = 1 + S.zoom;
+      ctx.translate(G.cx, H * 0.6); ctx.scale(z, z); ctx.translate(-G.cx, -H * 0.6);
+    }
     drawBackground(t);
     drawField(t);
     drawBlockShadows();
     drawPickups(t);
     drawBlocks(t);
+    drawReticles(t);
     drawBoss(t);
     drawBullets();
     drawTurret(t);
@@ -1245,30 +1340,32 @@
         grd.addColorStop(1, 'rgba(255,255,255,' + Math.max(0.05, a).toFixed(3) + ')');
         ctx.fillStyle = grd; ctx.fill();
       }
-      /* 레인 경계 결정선 */
-      [x - laneHalf, x + laneHalf].forEach(function (edge) {
-        var a1 = proj(edge, 0, 1750), a2 = proj(edge, 0, 430);
-        var lg = ctx.createLinearGradient(0, a1.y, 0, a2.y);
-        lg.addColorStop(0, 'rgba(160,240,255,0)');
-        lg.addColorStop(0.6, 'rgba(150,235,255,0.22)');
-        lg.addColorStop(1, 'rgba(255,255,255,0.55)');
-        ctx.strokeStyle = lg; ctx.lineWidth = Math.max(1, W * 0.004);
-        ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(a2.x, a2.y); ctx.stroke();
-      });
     }
+    /* 레인 경계 결정선 — 안쪽 두 줄만 또렷하게, 바깥 두 줄은 옅게 */
+    [-laneHalf * 3, -laneHalf, laneHalf, laneHalf * 3].forEach(function (edge, k) {
+      var outer = (k === 0 || k === 3);
+      var a1 = proj(edge, 0, 1750), a2 = proj(edge, 0, 430);
+      var lg = ctx.createLinearGradient(0, a1.y, 0, a2.y);
+      lg.addColorStop(0, 'rgba(160,240,255,0)');
+      lg.addColorStop(0.6, outer ? 'rgba(150,235,255,0.10)' : 'rgba(150,235,255,0.22)');
+      lg.addColorStop(1, outer ? 'rgba(255,255,255,0.26)' : 'rgba(255,255,255,0.55)');
+      ctx.strokeStyle = lg; ctx.lineWidth = Math.max(1, W * (outer ? 0.003 : 0.004));
+      ctx.beginPath(); ctx.moveTo(a1.x, a1.y); ctx.lineTo(a2.x, a2.y); ctx.stroke();
+    });
 
-    /* 다가오는 화살표 — 길이 살아 있음을 보여 준다 */
-    var scroll = (t * 0.42) % 1;
-    for (var n = 0; n < 5; n++) {
-      var zz = 1750 - ((n + scroll) / 5) * 1300;
-      var za = zz, zb = zz - 46;
-      if (zb < 440) continue;
+    /* 길이 살아 있음을 보여 주는 물결 화살표 — 바닥에 붙는 얇은 갈매기 */
+    var scroll = (t * 0.5) % 1;
+    for (var n = 0; n < 7; n++) {
+      var zz = 1700 - ((n + scroll) / 7) * 1180;
+      if (zz < 520) continue;
+      var al = 0.16 * (1 - (zz - 440) / 1400) + 0.045;
       for (var l = 0; l < 3; l++) {
         var lx = laneX(l);
-        var q1 = proj(lx - laneHalf * 0.24, 0, za), q2 = proj(lx + laneHalf * 0.24, 0, za), q3 = proj(lx, 0, zb);
-        var al = 0.20 * (1 - (zz - 440) / 1400) + 0.05;
-        ctx.fillStyle = 'rgba(90,200,240,' + al.toFixed(3) + ')';
-        ctx.beginPath(); ctx.moveTo(q1.x, q1.y); ctx.lineTo(q2.x, q2.y); ctx.lineTo(q3.x, q3.y); ctx.closePath(); ctx.fill();
+        var sc = G.f / zz;
+        var q1 = proj(lx - G.road * 0.22, 0, zz), q2 = proj(lx + G.road * 0.22, 0, zz), q3 = proj(lx, 0, zz - 54);
+        ctx.strokeStyle = 'rgba(38,130,180,' + al.toFixed(3) + ')';
+        ctx.lineWidth = Math.max(1, W * 0.0035);
+        ctx.beginPath(); ctx.moveTo(q1.x, q1.y); ctx.lineTo(q3.x, q3.y); ctx.lineTo(q2.x, q2.y); ctx.stroke();
       }
     }
 
@@ -1308,6 +1405,33 @@
     return ['#eef7ff', '#d9edff', '#78bff5', '#1a6fae'];
   }
 
+  function drawReticles(t) {
+    var b = lockedBlock();
+    if (!b) return;
+    var g = blockGeom(b);
+    var cx = g.x + b.kx, cy = g.gy - g.h * 0.5, w = g.w, h = g.h;
+    var pad = Math.max(4, w * 0.07), len = w * 0.22;
+    var pulse = 1 + 0.045 * Math.sin(t * 9);
+    var x0 = cx - (w / 2 + pad) * pulse, x1 = cx + (w / 2 + pad) * pulse;
+    var y0 = cy - (h / 2 + pad) * pulse, y1 = cy + (h / 2 + pad) * pulse;
+    ctx.save();
+    ctx.strokeStyle = '#2f9fe0';
+    ctx.lineWidth = Math.max(2.4, w * 0.045);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x0, y0 + len); ctx.lineTo(x0, y0); ctx.lineTo(x0 + len, y0);
+    ctx.moveTo(x1 - len, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + len);
+    ctx.moveTo(x0, y1 - len); ctx.lineTo(x0, y1); ctx.lineTo(x0 + len, y1);
+    ctx.moveTo(x1 - len, y1); ctx.lineTo(x1, y1); ctx.lineTo(x1, y1 - len);
+    ctx.stroke();
+    /* 위쪽 화살표 — "이 블록만 조준" */
+    ctx.strokeStyle = '#1a6fae';
+    ctx.beginPath();
+    ctx.moveTo(cx - len * 0.48, y0 - len * 0.6); ctx.lineTo(cx, y0 - 3); ctx.lineTo(cx + len * 0.48, y0 - len * 0.6);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawBlocks(t) {
     var list = S.blocks.slice().sort(function (a, b) { return b.z - a.z; });
     for (var i = 0; i < list.length; i++) drawBlock(list[i], t);
@@ -1323,6 +1447,11 @@
     var dying = b.dying > 0;
     ctx.save();
     ctx.globalAlpha = dying ? clamp(b.dying / 0.26, 0, 1) : 1;
+    /* 맞은 순간 블록이 살짝 부풀며 눌리는 손맛 */
+    if (b.punch > 0) {
+      var ps = 1 + b.punch * 0.07;
+      ctx.translate(cx, cy); ctx.scale(ps, ps); ctx.translate(-cx, -cy);
+    }
 
     /* 뒤판 그림자 */
     ctx.fillStyle = 'rgba(40,70,100,0.16)';
@@ -1357,6 +1486,7 @@
     /* 숫자 */
     var face = blockFace(b);
     var fs = Math.max(11, w * (face.length > 5 ? 0.22 : face.length > 3 ? 0.30 : face.length > 2 ? 0.36 : 0.46));
+    fs *= 1 + (b.numPop || 0) * 0.13;
     ctx.fillStyle = pal[3];
     ctx.font = '900 ' + fs.toFixed(1) + 'px ' + FONT;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1388,9 +1518,13 @@
         ctx.fillStyle = pal[2]; ctx.fill();
       }
       if (b.kind === 'one') {
-        ctx.font = '800 ' + (w * 0.11).toFixed(1) + 'px ' + FONT;
-        ctx.fillStyle = pal[3];
-        ctx.fillText('소수 아님', cx, cy + h * 0.32);
+        var lf = Math.max(7.5, w * 0.105);
+        ctx.font = '900 ' + lf.toFixed(1) + 'px ' + FONT;
+        var lw = ctx.measureText('소수 아님').width + lf * 1.2;
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        rr(ctx, cx - lw / 2, cy - h * 0.40, lw, lf * 1.5, lf * 0.75); ctx.fill();
+        ctx.fillStyle = '#7d8da6';
+        ctx.fillText('소수 아님', cx, cy - h * 0.40 + lf * 0.76);
       }
     }
 
@@ -1548,7 +1682,7 @@
     ctx.restore();
 
     /* 가슴판 — 두 수 · 요청 · 소인수 자리 */
-    if (b.cur) drawBossPlate(b, x, base - hh * 0.35, ww, hh);
+    if (b.cur) drawBossPlate(b, x, base - hh * 0.42, ww, hh);
 
     /* 파괴 섬광 */
     if (b.shatter > 0) {
@@ -1562,8 +1696,8 @@
 
   function drawBossPlate(b, x, cy, ww, hh) {
     var c = b.cur;
-    var pw = Math.min(G.wide ? W * 0.30 : W * 0.74, ww * 0.96, 360);
-    var ph = Math.min(hh * 0.40, 132);
+    var pw = Math.min(G.wide ? W * 0.27 : W * 0.68, ww * 0.88, 340);
+    var ph = Math.min(hh * 0.31, 116);
     var px = x - pw / 2, py = cy - ph / 2;
     ctx.save();
     ctx.globalAlpha = 0.96;
@@ -1582,7 +1716,7 @@
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     ctx.fillStyle = '#7d8da6';
     ctx.font = '900 ' + Math.max(9, ph * 0.10).toFixed(1) + 'px ' + FONT;
-    var reqTxt = c.kind === 'factor' ? '소인수분해' : (c.kind === 'gcd' ? '최대공약수' : '최소공배수');
+    var reqTxt = c.kind === 'factor' ? (c.target + ' 소인수분해') : (c.kind === 'gcd' ? '최대공약수' : '최소공배수');
     ctx.fillText(reqTxt, px + pad, py + ph * 0.16);
 
     /* 요청 배지 */
@@ -1595,12 +1729,22 @@
     ctx.textAlign = 'center';
     ctx.fillText(badge, px + pw - pad - bw / 2, py + ph * 0.16);
 
-    /* 두 수 / 목표 수 */
+    /* 두 수 / 남은 수 — 자리를 채울수록 나눈 결과가 보인다 */
+    var filledProd = 1;
+    for (var q = 0; q < b.filled.length; q++) filledProd *= b.filled[q];
+    var remainN = c.kind === 'factor' ? Math.round(c.target / Math.max(1, filledProd)) : 0;
     ctx.textAlign = 'center'; ctx.fillStyle = '#22314a';
-    var main = c.kind === 'factor' ? String(c.target) : (c.a + '  ·  ' + c.b);
+    var main = c.kind === 'factor' ? String(remainN) : (c.a + '  ·  ' + c.b);
     var mfs = Math.min(ph * 0.34, pw * (c.kind === 'factor' ? 0.26 : 0.20));
+    if (c.kind === 'factor' && remainN !== c.target) {
+      ctx.save();
+      ctx.font = '800 ' + Math.max(8, ph * 0.1).toFixed(1) + 'px ' + FONT;
+      ctx.fillStyle = '#7d8da6';
+      ctx.fillText('÷ ' + filledProd + ' →', px + pw / 2, py + ph * 0.31);
+      ctx.restore();
+    }
     ctx.font = '900 ' + mfs.toFixed(1) + 'px ' + FONT;
-    ctx.fillText(main, px + pw / 2, py + ph * 0.44);
+    ctx.fillText(main, px + pw / 2, py + ph * 0.48);
 
     /* 소인수 자리 */
     var slots = b.slots, filled = b.filled;
@@ -1626,6 +1770,14 @@
       ctx.fillStyle = '#7d8da6';
       ctx.font = '900 ' + Math.max(9, pr * 1.1).toFixed(1) + 'px ' + FONT;
       ctx.fillText('+' + (total - maxShow), startX + maxShow * gap, yy);
+    }
+    if (b.wrongT > 0) {
+      ctx.save();
+      ctx.globalAlpha = clamp(b.wrongT / 0.35, 0, 1) * 0.95;
+      ctx.strokeStyle = '#e2576f';
+      ctx.lineWidth = 4;
+      rr(ctx, px - 2, py - 2, pw + 4, ph + 4, 18); ctx.stroke();
+      ctx.restore();
     }
     ctx.restore();
   }
@@ -1763,14 +1915,15 @@
     for (i = 0; i < S.ghosts.length; i++) {
       var gh = S.ghosts[i];
       ctx.save();
-      ctx.globalAlpha = clamp(gh.life / gh.max, 0, 1);
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(gh.x, gh.y, gh.size * 0.6, 0, 6.2832); ctx.fill();
-      ctx.strokeStyle = '#c48d00'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = '#8a6100';
-      ctx.font = '900 ' + (gh.size * 0.8).toFixed(1) + 'px ' + FONT;
+      var ga = clamp(gh.life / gh.max, 0, 1);
+      ctx.globalAlpha = ga * ga;
+      ctx.font = '900 ' + gh.size.toFixed(1) + 'px ' + FONT;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(gh.text, gh.x, gh.y + 0.5);
+      ctx.lineWidth = Math.max(2, gh.size * 0.26);
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+      ctx.strokeText(gh.text, gh.x, gh.y);
+      ctx.fillStyle = gh.col || '#8a6100';
+      ctx.fillText(gh.text, gh.x, gh.y);
       ctx.restore();
     }
     for (i = 0; i < S.floats.length; i++) {
@@ -1901,6 +2054,24 @@
     for (var i = 0; i < 3; i++) hs += '<span class="h' + (i < S.hearts ? '' : ' off') + '">♥</span>';
     if (hs !== heartSig) { heartSig = hs; el.hearts.innerHTML = hs; }
 
+    if (el.comboChip) {
+      var showC = S.combo >= 2 && !S.feverOn;
+      el.comboChip.classList.toggle('on', showC);
+      if (showC) {
+        var mtxt = '×' + mult().toFixed(1);
+        if (el.comboChipN.textContent !== mtxt) el.comboChipN.textContent = mtxt;
+        el.comboChipBar.style.width = Math.round(clamp(S.comboT / COMBO_MS, 0, 1) * 100) + '%';
+      }
+    }
+    if (S.phase === 'round') {
+      var hp = tutPrime(aimBlock());
+      el.wbtns.forEach(function (btn) {
+        btn.classList.toggle('hint', !!hp && +btn.getAttribute('data-prime') === hp);
+      });
+    } else {
+      el.wbtns.forEach(function (btn) { btn.classList.remove('hint'); });
+    }
+
     if (S.mode === 'campaign') {
       var dots = D.STAGES.map(function (s, i) {
         return '<span class="pdot ' + (i < S.stageIdx ? 'done' : i === S.stageIdx ? 'on' : '') + '"></span>';
@@ -1917,13 +2088,8 @@
   }
 
   function playPrompt() {
-    var nearest = null;
-    for (var i = 0; i < S.blocks.length; i++) {
-      var b = S.blocks[i];
-      if (b.dying > 0) continue;
-      if (!nearest || b.z < nearest.z) nearest = b;
-    }
-    var left = S.limit - S.spawned + S.blocks.length;
+    var nearest = aimBlock();
+    if (!nearest) nearest = null;
     if (!nearest) {
       return '<span class="pl">' + (S.stage ? S.stage.badge + ' ' + S.stage.name : MODES[S.mode].label) + '</span>' +
         '<span class="sep">·</span><span class="pm">' + (S.queue.length ? '블록이 내려옵니다' : '다음 웨이브 준비') + '</span>';
@@ -1931,8 +2097,21 @@
     var face = blockFace(nearest);
     var cnt = nearest.kind === 'one' ? 0 : factorsLeft(nearest);
     var req = blockReq(nearest);
-    return '<span class="pl">' + (req ? '<b>' + req + '</b> ' : '가까운 블록 ') + '<b>' + face + '</b></span><span class="sep">·</span>' +
-      '<span class="pm">' + (nearest.kind === 'one' ? '쏘지 말고 통과!' : '남은 소인수 <b class="big">' + cnt + '</b>개') + '</span>';
+    var isLock = !!(S.lockId && nearest.id === S.lockId);
+    var lockMark = isLock ? '<span class="lock">🎯</span>' : '';
+    var hp = tutPrime(nearest);
+    var hint = hp ? ' · <span class="big">×' + hp + '</span>로 나뉨' : '';
+    return lockMark + '<span class="pl">' + (req ? '<b>' + req + '</b> ' : (isLock ? '조준 블록 ' : '가까운 블록 ')) + '<b>' + face + '</b></span><span class="sep">·</span>' +
+      '<span class="pm">' + (nearest.kind === 'one' ? '쏘지 말고 통과!' : '남은 소인수 <b class="big">' + cnt + '</b>개') + hint + '</span>';
+  }
+
+  /* 새 플레이어의 첫 블록에만 — 지금 블록을 나누는 소수를 짚어 준다 */
+  function tutPrime(b) {
+    if (!b || b.kind === 'one') return 0;
+    if (S.mode !== 'campaign' || S.stageIdx !== 0) return 0;
+    if ((save.best.score || 0) > 0 || S.broken > 1) return 0;
+    var keys = Object.keys(b.f).map(Number).sort(function (a, c) { return a - c; });
+    return keys[0] || 0;
   }
 
   function setPrompt(html) { if (el.prompt.innerHTML !== html) el.prompt.innerHTML = html; }
@@ -2082,12 +2261,12 @@
     } else {
       q = c.target + ' = ' + D.expo(D.factorize(c.target).f);
     }
-    el.feed.className = 'feed on';
+    el.feed.className = 'feed on mini';
     el.feed.innerHTML =
       '<div class="ft"><span class="tag">보스</span>' + m.label + '</div>' +
-      '<div class="fq">' + q + '</div><p>' + m.note + '</p>';
+      '<div class="fq">' + q + '</div>';
     clearTimeout(feedT);
-    feedT = setTimeout(function () { el.feed.classList.remove('on'); }, 3200);
+    feedT = setTimeout(function () { el.feed.classList.remove('on'); }, 3000);
   }
 
   /* -------------------------------------------------------------- progress */
@@ -2247,9 +2426,22 @@
       SFX.unlock();
       var r = el.cv.getBoundingClientRect();
       var lx = (e.clientX - r.left) * (W / Math.max(1, r.width));
+      var ly = (e.clientY - r.top) * (H / Math.max(1, r.height));
       ptr = { id: e.pointerId, last: lx, start: lx, moved: 0, t: Date.now() };
-      /* 탭 즉시 그 위치로 조준 */
-      S.turretTX = clampX((lx - G.cx) / (G.f / G.zNear));
+      /* 블록을 톡 치면 그 블록만 조준(잠금). 빈 곳을 치면 잠금 해제 + 그 자리로 조준 */
+      if (S.phase === 'round') {
+        var tb = blockAtScreen(lx, ly);
+        if (tb) {
+          setLock(tb);
+          S.turretTX = clampX(laneX(tb.lane));
+          ptr.lockTap = true;
+        } else {
+          S.lockId = 0;
+          S.turretTX = clampX((lx - G.cx) / (G.f / G.zNear));
+        }
+      } else {
+        S.turretTX = clampX((lx - G.cx) / (G.f / G.zNear));
+      }
       try { el.cv.setPointerCapture(e.pointerId); } catch (err) {}
       el.cv.classList.add('grabbing');
     }, { passive: false });
@@ -2262,6 +2454,7 @@
       var dx = lx - ptr.last;
       ptr.last = lx;
       ptr.moved += Math.abs(lx - ptr.start);
+      if (ptr.moved > 7 && S.lockId) { S.lockId = 0; ptr.lockTap = false; }
       S.turretTX = clampX(S.turretTX + dx);
       S.turretX = clampX(S.turretX + dx);
     }, { passive: false });

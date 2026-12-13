@@ -111,16 +111,16 @@
     touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none}
   #cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
   #cv.grabbing{cursor:grabbing}
-  .feed{position:absolute;left:10px;right:10px;bottom:10px;z-index:4;display:none;max-width:620px;
-    border-radius:14px;padding:11px 13px;border:1px solid rgba(255,143,163,.42);
-    box-shadow:0 16px 40px rgba(0,0,0,.5);animation:feedIn .22s ease both}
+  .feed{position:absolute;left:50%;transform:translateX(-50%);top:8px;z-index:4;display:none;
+    width:min(620px,calc(100% - 16px));max-height:92px;overflow:hidden;
+    border-radius:14px;padding:9px 12px;border:1px solid rgba(255,143,163,.42);
+    box-shadow:0 16px 40px rgba(0,0,0,.5);animation:feedDown .22s ease both}
   .feed.on{display:block}
-  .feed .ft{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800;color:#ffb3bf;margin-bottom:3px}
-  .feed.good .ft{color:#8df2df}
-  .feed .ft .tag{font-family:var(--mono);font-size:9px;letter-spacing:.06em;color:#ffb3bf;border:1px solid currentColor;border-radius:4px;padding:0 4px;opacity:.8}
-  .feed .fq{font-family:var(--mono);font-size:11.5px;line-height:1.55}
-  .feed .fq b{color:#22314a}
-  .feed p{margin:4px 0 0;font-size:11.5px;line-height:1.5}
+  @keyframes feedDown{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translateX(-50%)}}
+  .feed .ft{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800;color:#ffb3bf;margin-bottom:2px}
+  .feed .ft .tag{font-size:8.5px;letter-spacing:.05em;padding:0 4px;opacity:.9}
+  .feed .fq{font-size:11px;line-height:1.45;white-space:normal}
+  .feed p{margin:2px 0 0;font-size:10.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   @keyframes feedIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
   /* ---------------------------------------------------------------- intro */
@@ -232,7 +232,7 @@
     .fx-chip{padding:2px 5px;font-size:8.5px;gap:3px}
     .fx-chip i{font-size:9.5px}
     .fx-chip b{font-size:8.5px}
-    .feed{bottom:8px;padding:9px 11px;left:8px;right:8px}
+    .feed{top:6px;padding:8px 10px;max-height:82px;width:calc(100% - 12px)}
     .feed .fq{font-size:10.5px}
     .feed p{font-size:10.5px}
     .intro-foot{flex-direction:column;align-items:stretch;gap:10px}
@@ -256,7 +256,7 @@
     .screen,.feed,.clear-badge,.record-ribbon,.cert-new{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=3">
+<link rel="stylesheet" href="./park.css?v=4">
 </head>
 <body>
 
@@ -288,7 +288,7 @@
         </div>
         <div class="t-modes">
           <button class="mode-card" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>제한 시간 · 점수 등급 · 인증 카드</span></button>
-          <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 웨이브</b><span>하트 3개 · 30초마다 가속</span></button>
+          <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 웨이브</b><span>하트 3개 · 갈수록 빨라짐</span></button>
         </div>
         <p class="t-best" id="title-best">아직 기록이 없어요</p>
         <button class="t-reset" id="btn-reset" type="button">이 기기 기록 지우기</button>
@@ -345,6 +345,7 @@
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">소수와 합성수</span></div>
           <div class="dots" id="hud-dots"></div>
           <div class="hud-hearts" id="hud-hearts"><span class="h">♥</span><span class="h">♥</span><span class="h">♥</span></div>
+          <span class="hud-combo" id="hud-combo"><b id="hud-combo-n">×1.2</b><i id="hud-combo-bar"></i></span>
           <span class="fever-badge" id="fever-badge">FEVER ×2</span>
           <span class="hud-time" id="hud-time"></span>
           <span class="score" id="hud-score">0</span>
@@ -367,11 +368,11 @@
         </div>
         <div class="controls" id="controls">
           <div class="weapon-bar" id="weapon-bar">
-            <button class="wbtn" data-prime="2" type="button" aria-label="2로 나누기"><span class="wk">1</span><b class="wp">×2</b><span class="wl">2</span></button>
-            <button class="wbtn" data-prime="3" type="button" aria-label="3으로 나누기"><span class="wk">2</span><b class="wp">×3</b><span class="wl">3</span></button>
-            <button class="wbtn" data-prime="5" type="button" aria-label="5로 나누기"><span class="wk">3</span><b class="wp">×5</b><span class="wl">5</span></button>
-            <button class="wbtn" data-prime="7" type="button" aria-label="7로 나누기"><span class="wk">4</span><b class="wp">×7</b><span class="wl">7</span></button>
-            <button class="wbtn" data-prime="11" type="button" aria-label="11로 나누기"><span class="wk">5</span><b class="wp">×11</b><span class="wl">11</span></button>
+            <button class="wbtn" data-prime="2" type="button" aria-label="2로 나누기"><span class="wk">1</span><b class="wp">×2</b><span class="wl">짝수</span></button>
+            <button class="wbtn" data-prime="3" type="button" aria-label="3으로 나누기"><span class="wk">2</span><b class="wp">×3</b><span class="wl">자리합</span></button>
+            <button class="wbtn" data-prime="5" type="button" aria-label="5로 나누기"><span class="wk">3</span><b class="wp">×5</b><span class="wl">끝 0·5</span></button>
+            <button class="wbtn" data-prime="7" type="button" aria-label="7로 나누기"><span class="wk">4</span><b class="wp">×7</b><span class="wl">49·77</span></button>
+            <button class="wbtn" data-prime="11" type="button" aria-label="11로 나누기"><span class="wk">5</span><b class="wp">×11</b><span class="wl">121</span></button>
             <div class="merge-slot" id="merge-slot" aria-hidden="true"><b id="mtext">2²</b><span>머지</span><i class="mchain" id="mchain"></i></div>
           </div>
           <div class="tab-hint" aria-hidden="true"><kbd>드래그</kbd> 조준 <i>·</i> <kbd>A</kbd><kbd>D</kbd> 이동 <i>·</i> <kbd>1~5</kbd> 소수 선택 <i>·</i> <kbd>Enter</kbd></div>
@@ -406,7 +407,7 @@
             <div class="pk-item drone"><i>❄</i><div><b>감속</b><span>8초간 블록이 느리게 내려옴</span></div></div>
             <div class="pk-item shield"><i>🛡️</i><div><b>실드</b><span>블록 1개 침입을 막아 줌</span></div></div>
           </div>
-          <p class="pk-note">아이템 수정은 블록처럼 내려옵니다. <b>아무 소수 탄이나 맞히면 획득</b>. 3연속 적중이면 피버(점수 ×2).</p>
+          <p class="pk-note">아이템 수정은 블록처럼 내려옵니다. <b>아무 소수 탄이나 맞히면 획득</b>. 2.3초 안에 5연속 적중이면 피버(5.5초 점수 ×2).</p>
         </section>
       </aside>
 
@@ -457,6 +458,7 @@
     <div class="help-row"><span>사격</span><kbd>자동 연사 · 고른 소수</kbd></div>
     <div class="help-row"><span>소수 고르기</span><kbd>1 2 3 4 5 / 아래 버튼</kbd></div>
     <div class="help-row"><span>블록 쪼개기</span><kbd>나누어떨어지는 소수로 사격</kbd></div>
+    <div class="help-row"><span>블록 하나만 조준</span><kbd>블록을 톡 — 잠금(🎯), 드래그하면 해제</kbd></div>
     <div class="help-row"><span>2² 머지 탄</span><kbd>같은 소수 2연속 적중 → 자동 장전</kbd></div>
     <div class="help-row"><span>블록이 방어선에 닿으면</span><kbd>하트 1 감소</kbd></div>
     <div class="help-row"><span>1 블록</span><kbd>쏘지 말고 통과 — 에너지 보너스</kbd></div>
@@ -472,9 +474,9 @@
 
 <script src="../js/save.js?v=2"></script>
 <script src="../js/report.js?v=5"></script>
-<script src="./js/data.js?v=4"></script>
+<script src="./js/data.js?v=5"></script>
 <script src="./js/art.js?v=2"></script>
 <script src="./js/audio.js?v=2"></script>
-<script src="./js/engine.js?v=8"></script>
+<script src="./js/engine.js?v=9"></script>
 </body>
 </html>

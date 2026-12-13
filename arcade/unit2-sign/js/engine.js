@@ -1204,7 +1204,7 @@
     var x0 = side === 0 ? -176 : 6, x1 = side === 0 ? -6 : 176;
     var yTop = G.gateTop;
     var a = proj(x0, 0, z), b = proj(x1, 0, z), c = proj(x1, yTop, z), d = proj(x0, yTop, z);
-    var fade = clamp(1.35 - z / 2600, 0.18, 1);
+    var fade = clamp((z - 500) / 430, 0.12, 1) * clamp(1.08 - z / 7000, 0.55, 1);
     var w = Math.abs(b.x - a.x);
     if (w < 2) return;
 
@@ -1367,7 +1367,7 @@
     }
     /* 분대 숫자 배지 */
     var badge = D.disp(S.squad);
-    ctx.font = '900 ' + Math.max(12, h * 0.8).toFixed(0) + 'px ui-monospace, Menlo, monospace';
+    ctx.font = '900 ' + Math.max(11, h * 0.66).toFixed(0) + 'px ui-monospace, Menlo, monospace';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     var tw = ctx.measureText(badge).width;
     var bw = tw + 20, bh = h * 1.1, bx = base.x, by = base.y - h * 2.5;

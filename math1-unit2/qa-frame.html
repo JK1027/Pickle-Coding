@@ -14,14 +14,16 @@
 </head>
 <body>
 <div id="lab"></div>
-<figure id="wrap"><iframe id="fr" src="./index.html" title="부호의 시장 QA 프레임"></iframe></figure>
+<figure id="wrap"><iframe id="fr" title="부호의 시장 QA 프레임"></iframe></figure>
 <script>
   const q = new URLSearchParams(location.search);
   const w = Number(q.get("w") || 390), h = Number(q.get("h") || 844);
+  const v = q.get("v") || "1";
   const wrap = document.getElementById("wrap");
   wrap.style.width = w + "px";
   wrap.style.height = h + "px";
   document.getElementById("lab").textContent = w + " × " + h;
+  document.getElementById("fr").src = "./index.html?v=" + encodeURIComponent(v);
 </script>
 </body>
 </html>

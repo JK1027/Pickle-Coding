@@ -493,7 +493,7 @@
     setPrompt('<span class="pl">분대 <b>' + D.disp(S.squad) + '</b></span><span class="pm">' +
       (good ? '게이트 통과!' : '손해 — 다음 게이트를 노려요') + '</span>');
     S.phase = 'resolve';
-    S.flowT = good ? 0.62 : 1.5;
+    S.flowT = good ? 0.62 : 2.4;
   }
 
   function afterRound() {
@@ -612,7 +612,7 @@
       b.pending = 'stay';
       b.hitT = 0;
       S.phase = 'bossHit';
-      S.flowT = 1.5;
+      S.flowT = 2.4;
       el.bossBtns[i].className = 'bad';
       el.bossBtns.forEach(function (btn) { btn.disabled = true; });
       SFX.play('miss'); SFX.play('hurt');
@@ -846,7 +846,7 @@
       '<p>' + m.note + '</p>' +
       numberlineSvg(cho, oth);
     clearTimeout(el.feed._t);
-    el.feed._t = setTimeout(function () { el.feed.classList.remove('on'); }, 2600);
+    el.feed._t = setTimeout(function () { el.feed.classList.remove('on'); }, 2400);
   }
 
   function showFeedGood(combo, cho, before) {

@@ -49,7 +49,10 @@
       } else if (act === 'pourat') {
         U.scene.level = +(q.get('lv') || 0.5); U.scene.levelShown = Math.min(1, U.scene.level); U.scene.pouring = false;
       } else if (act === 'pourhold') {
-        U.state.round && (U.scene.level = 0.30, U.scene.levelShown = 0.30, U.scene.pouring = true, U.scene.cupTiltT = 0.95, U.scene.cupTilt = 0.9);
+        if (U.state.round) {
+          U.scene.pouring = true; U.scene.cupTiltT = 0.95;
+          setInterval(function () { if (U.state.round) { U.scene.level = 0.45; U.scene.levelShown = 0.45; U.scene.cupTilt = 0.9; } }, 40);
+        }
       } else if (act === 'net') {
         (U.state.round.pieces || []).forEach(function(p){ U.state.pieces[p.type] = p.need; });
         U.commitFold();

@@ -791,6 +791,39 @@
     return true;
   }
 
+  /* 물: 면을 겹치지 않고 실루엣 한 장 + 수면 타원으로 그린다(밴딩 없음) */
+  function waterBody(ctx, kind, frac) {
+    if (frac <= 0.004) return;
+    var wm = waterMesh(kind, frac);
+    if (!wm) return;
+    var h = hullPoints(wm.points);
+    if (!pathPoly(ctx, h)) return;
+    var minY = 1e9, maxY = -1e9;
+    h.forEach(function (p) { if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1]; });
+    var g = ctx.createLinearGradient(0, minY, 0, maxY);
+    g.addColorStop(0, 'rgba(126,208,246,.92)');
+    g.addColorStop(0.5, 'rgba(74,170,228,.92)');
+    g.addColorStop(1, 'rgba(40,130,196,.94)');
+    ctx.fillStyle = g;
+    ctx.fill();
+    // 수면
+    var y = waterLevelY(frac, kind), rad = levelRadius(frac, kind);
+    var ringPts = [];
+    for (var i = 0; i < 34; i++) {
+      var a = i / 34 * Math.PI * 2;
+      ringPts.push(proj(v3(Math.cos(a) * rad * 0.99, y, Math.sin(a) * rad * 0.99)));
+    }
+    ctx.beginPath();
+    ctx.moveTo(ringPts[0].x, ringPts[0].y);
+    for (i = 1; i < ringPts.length; i++) ctx.lineTo(ringPts[i].x, ringPts[i].y);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(178,232,255,.72)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.92)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
+
   /* 유리 그릇: 면을 겹쳐 칠하지 않고 실루엣 한 장으로 그려 물이 비치게 */
   function glassShell(ctx, mesh, kind, rimColor, skipRim) {
     var h = hullPoints(mesh.points);
@@ -1148,10 +1181,7 @@
     drawShadow(ctx, kind === 'sphere' ? 1.0 : 1.0, b.bottom);
 
     var frac = sc.levelShown;
-    var list = [];
-    var wm = waterMesh(kind, frac);
-    if (wm) pushMeshFaces(list, wm.faces, null, PAL.water, 0.9);
-    drawFaces(ctx, list, { tiny: true });
+    waterBody(ctx, kind, frac);
     glassShell(ctx, sc.mesh, kind, 'rgba(56,116,152,.55)');
 
     // 수면 링 + 물결

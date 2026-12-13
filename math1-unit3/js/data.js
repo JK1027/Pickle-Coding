@@ -713,8 +713,8 @@ const GAME = {
                 prompt: "2(x+1) = ?",
                 options: [
                   { text: "2x + 2", ok: true },
-                  { text: "2x + 1", who: "minjun", text: "괄호 안 전체에 2를 곱해야 합니다. 2×x와 2×1 둘 다요." },
-                  { text: "x + 2", who: "minjun", text: "2×x가 빠졌습니다. 2x+2입니다." },
+                  { text: "2x + 1", who: "minjun", feedback: "괄호 안 전체에 2를 곱해야 합니다. 2×x와 2×1 둘 다요." },
+                  { text: "x + 2", who: "minjun", feedback: "2×x가 빠졌습니다. 2x+2입니다." },
                 ],
               },
               {
@@ -723,8 +723,8 @@ const GAME = {
                 prompt: "2(x+1) = 2x+2",
                 options: [
                   { text: "항등식 — x가 어떤 수든 항상 참", ok: true },
-                  { text: "방정식 — x가 특정한 수일 때만 참", who: "pilju", text: "…양쪽이 완전히 같아졌어. x가 뭐든 참이야. 그게 항등식이지." },
-                  { text: "불능 — 만족하는 x가 없다", who: "pilju", text: "…답이 없는 게 아니야. 모든 수가 답이야." },
+                  { text: "방정식 — x가 특정한 수일 때만 참", who: "pilju", feedback: "…양쪽이 완전히 같아졌어. x가 뭐든 참이야. 그게 항등식이지." },
+                  { text: "불능 — 만족하는 x가 없다", who: "pilju", feedback: "…답이 없는 게 아니야. 모든 수가 답이야." },
                 ],
               },
               {
@@ -732,9 +732,9 @@ const GAME = {
                 lead: "문 B의 x+1 = x 는 어떤 식인가요?",
                 prompt: "x + 1 = x",
                 options: [
-                  { text: "항등식 — 모든 수가 답", who: "minjun", text: "x를 정리하면 1=0이 됩니다. 참이 될 수 없는 식입니다." },
+                  { text: "항등식 — 모든 수가 답", who: "minjun", feedback: "x를 정리하면 1=0이 됩니다. 참이 될 수 없는 식입니다." },
                   { text: "불능 — 만족하는 x가 없다", ok: true },
-                  { text: "방정식 — x=1", who: "minjun", text: "x=1을 넣으면 2=1이 됩니다. 성립하지 않습니다." },
+                  { text: "방정식 — x=1", who: "minjun", feedback: "x=1을 넣으면 2=1이 됩니다. 성립하지 않습니다." },
                 ],
               },
               {
@@ -873,17 +873,17 @@ const GAME = {
             line: {
               prompt: "세 번째 글자 — x + x + x = 3x 를 정리하면?",
               options: [
-                { text: "x = 1", who: "pilju", text: "…정리하면 3x=3x야. 양쪽이 완전히 같아." },
+                { text: "x = 1", who: "pilju", feedback: "…정리하면 3x=3x야. 양쪽이 완전히 같아." },
                 { text: "모든 수 — 항등식", ok: true },
-                { text: "답이 없다 — 불능", who: "pilju", text: "…답이 없는 게 아니야. 모든 수가 답이야." },
+                { text: "답이 없다 — 불능", who: "pilju", feedback: "…답이 없는 게 아니야. 모든 수가 답이야." },
               ],
             },
             writer: {
               prompt: "카드에 이름을 적는 사람은?",
               options: [
                 { text: "민준", ok: true },
-                { text: "한서준", who: "seojun", text: "…저는 이름을 지우는 일만 해 왔습니다. 적는 일은 서기관의 몫입니다." },
-                { text: "장필주", who: "pilju", text: "…나는 3년 동안 이름을 불러 왔어. 적는 건 네 차례야." },
+                { text: "한서준", who: "seojun", feedback: "…저는 이름을 지우는 일만 해 왔습니다. 적는 일은 서기관의 몫입니다." },
+                { text: "장필주", who: "pilju", feedback: "…나는 3년 동안 이름을 불러 왔어. 적는 건 네 차례야." },
               ],
             },
             wrong: { who: "pilju", text: "…하나씩. 양변에 같은 조작을." },
@@ -1041,9 +1041,9 @@ const GAME = {
                 lead: "3(x − 5) 를 괄호를 풀어 쓰면?",
                 prompt: "3(x − 5) = ?",
                 options: [
-                  { text: "3x − 5", who: "minjun", text: "괄호 안 전체에 3을 곱해야 합니다. 3×x와 3×(−5) 둘 다요. 5만 그대로 두면 틀립니다." },
+                  { text: "3x − 5", who: "minjun", feedback: "괄호 안 전체에 3을 곱해야 합니다. 3×x와 3×(−5) 둘 다요. 5만 그대로 두면 틀립니다." },
                   { text: "3x − 15", ok: true },
-                  { text: "3x + 15", who: "minjun", text: "(−5)×3 = −15입니다. 부호가 반대가 되었습니다." },
+                  { text: "3x + 15", who: "minjun", feedback: "(−5)×3 = −15입니다. 부호가 반대가 되었습니다." },
                 ],
               },
               {
@@ -1203,8 +1203,8 @@ const GAME = {
                 prompt: "2x + 5x = ?",
                 options: [
                   { text: "7x", ok: true },
-                  { text: "7x²", who: "minjun", text: "더할 때는 문자가 그대로 남습니다. 곱할 때만 x²이 됩니다." },
-                  { text: "10x", who: "minjun", text: "2+5=7입니다. 계수끼리 더하세요." },
+                  { text: "7x²", who: "minjun", feedback: "더할 때는 문자가 그대로 남습니다. 곱할 때만 x²이 됩니다." },
+                  { text: "10x", who: "minjun", feedback: "2+5=7입니다. 계수끼리 더하세요." },
                 ],
               },
               {
@@ -1486,16 +1486,16 @@ const GAME = {
               prompt: "벽의 빈자리에 민준이 새긴 이름은?",
               options: [
                 { text: "정서연", ok: true },
-                { text: "미상", who: "pilju", text: "…미상은 이름이 아니야. 모른다는 뜻이지." },
-                { text: "하늘", who: "haneul", text: "…하늘은, 하늘이 쓸 거야." },
+                { text: "미상", who: "pilju", feedback: "…미상은 이름이 아니야. 모른다는 뜻이지." },
+                { text: "하늘", who: "haneul", feedback: "…하늘은, 하늘이 쓸 거야." },
               ],
             },
             writer: {
               prompt: "이름을 처음으로 부르는 사람은?",
               options: [
                 { text: "민준", ok: true },
-                { text: "장필주", who: "pilju", text: "…나는 3년 동안 불렀어. 이제 네가 부를 차례야." },
-                { text: "한서준", who: "seojun", text: "…저는 이름을 지우는 사람입니다. 부르는 일은 제 몫이 아닙니다." },
+                { text: "장필주", who: "pilju", feedback: "…나는 3년 동안 불렀어. 이제 네가 부를 차례야." },
+                { text: "한서준", who: "seojun", feedback: "…저는 이름을 지우는 사람입니다. 부르는 일은 제 몫이 아닙니다." },
               ],
             },
             wrong: { who: "pilju", text: "…천천히. 이름은 값이 아니야." },

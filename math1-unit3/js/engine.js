@@ -1144,7 +1144,7 @@
       input.autocomplete = "off";
       input.spellcheck = false;
       input.maxLength = f.width || 6;
-      input.placeholder = "?".repeat(Math.min(4, f.width || 3));
+      input.placeholder = "?";
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
@@ -1548,6 +1548,7 @@
         ops.push("−" + k);
       }
       if (btn) Sound.sfx.step();
+      clearFeedback();
       paint();
     }
 

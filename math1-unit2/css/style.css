@@ -1066,7 +1066,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 }
 .step-dot.now { border-color: var(--amber); color: var(--amber-bright); box-shadow: 0 0 12px rgba(224,168,106,.25); }
 .step-dot.ok { border-color: rgba(127,214,196,.5); color: var(--teal); background: rgba(127,214,196,.1); }
-.sub { font-size: 9.5px; letter-spacing: .22em; color: var(--dim-2); text-transform: uppercase; }
+.sub { font-size: 10.5px; letter-spacing: .18em; color: var(--dim); text-transform: uppercase; }
 .writer-list { flex-direction: row; flex-wrap: wrap; }
 .writer-list .opt { width: auto; }
 .writer-wrap, .after-wrap { display: flex; flex-direction: column; gap: 10px; }

@@ -2139,7 +2139,9 @@
     openModal("explainModal");
   }
   function afterExplanationClosed() {
-    if (state.stage === 1 && stageComplete(1) && !state.normalSeen && !endingShown) {
+    /* 이미 본 엔딩이라도, 이번 판에서 1단계를 끝까지 풀었다면 다시 보여 준다.
+       (엔딩 화면의 2단계 암호를 다시 확인하러 오는 경우가 있다) */
+    if (state.stage === 1 && stageComplete(1) && !endingShown) {
       endingShown = true;
       playTransition(
         { kicker: "FINALE · 05:04", name: "장부가 0이 되다", topic: "일반 엔딩 · 열쇠 조각 2" },
@@ -2149,7 +2151,7 @@
       );
       return;
     }
-    if (state.stage === 2 && stageComplete(2) && !state.trueSeen && !endingShown) {
+    if (state.stage === 2 && stageComplete(2) && !endingShown) {
       endingShown = true;
       playTransition(
         { kicker: "TRUE · 05:10", name: "0은 시작이다", topic: "진엔딩 · 0번 창고", trueStage: true },

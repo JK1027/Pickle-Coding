@@ -754,7 +754,7 @@
       if (f.pts.length < 3) continue;
       collectFace(list, f.pts, tr, {
         mat: f.mat,
-        color: f.mat === 'cut' ? [255, 251, 233] : color,
+        color: f.mat === 'cut' ? mix([255, 252, 240], color, 0.14) : color,
         alpha: f.mat === 'cut' ? Math.min(0.94, alpha + 0.28) : alpha,
         flat: color === PAL.water
       });

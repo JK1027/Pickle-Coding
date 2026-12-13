@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>외계인 침공 · 부호 게이트 — 중1 수학 2단원 | 피클 아케이드</title>
-<meta name="description" content="중1 수학 2단원 정수와 유리수. 우주 정거장 교량 위 두 홀로그램 게이트 중 분대가 더 커지는 쪽을 골라 외계인 군단을 돌파하고, 모선의 에너지 실드를 식으로 깨는 41게이트 · 31보스 아케이드.">
+<meta name="description" content="중1 수학 2단원 정수와 유리수. 우주 정거장 교량 위 두 에너지 장벽 중 분대가 더 커지는 쪽을 골라 사격으로 깨부수고 외계 군단을 돌파하며, 모선의 에너지 실드를 식으로 깨는 41게이트 · 31보스 아케이드.">
 <meta name="theme-color" content="#eaf7ff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a1119'/%3E%3Cpath d='M7 11.5 L16 7 L25 11.5 V20.5 L16 25 L7 20.5 Z' fill='none' stroke='%2366e3d0' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M7 11.5 L16 16 L25 11.5 M16 16 V25' fill='none' stroke='%2366e3d0' stroke-width='1.4' opacity='.55'/%3E%3Ccircle cx='16' cy='16' r='2.2' fill='%23f5c069'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../css/arcade.css?v=2">
@@ -108,6 +108,17 @@
   .timerbar.on{display:block}
   .timerbar i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#ff9aa9,#ffd166);transform-origin:left center}
   .timerbar i.low{background:linear-gradient(90deg,#ff6a6a,#ff9c46)}
+  /* 아이템 효과 배지 */
+  .fx-row{display:none;flex-wrap:wrap;justify-content:center;gap:4px;padding:2px 0 0}
+  .fx-row.on{display:flex}
+  .fx-chip{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:800;line-height:1;
+    padding:4px 8px;border-radius:999px;border:1.5px solid currentColor;background:#fff;white-space:nowrap}
+  .fx-chip i{font-style:normal;font-size:11px;line-height:1}
+  .fx-chip b{font-family:var(--mono);font-size:10.5px}
+  .fx-chip.rapid{color:#c07a00;background:#fffaf0}
+  .fx-chip.spread{color:#7a3fd0;background:#faf6ff}
+  .fx-chip.shield{color:#0f8f86;background:#f1fffc}
+  .tab-hint{display:none}
 
   /* --------------------------------------------------------------- canvas */
   .cabinet{position:relative;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:2px 0}
@@ -343,7 +354,7 @@
     .screen,.feed,.clear-badge,.record-ribbon,.cert-new{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=6">
+<link rel="stylesheet" href="./park.css?v=8">
 </head>
 <body>
 
@@ -362,7 +373,7 @@
       <div class="t-copy">
         <p class="kicker">중1 수학 · 2단원 · 정수와 유리수</p>
         <h1>외계인 침공<span class="sub">부호 게이트</span></h1>
-        <p class="lead">우주 정거장 교량 위 두 홀로그램 게이트, <b>분대 숫자가 더 커지는 쪽</b>을 골라 외계 군단을 돌파하세요.<br>총은 멈추지 않습니다 — <b>분대가 서 있는 레인 앞으로 직진</b>하니, 쏘고 싶은 외계인 떼 앞으로 직접 움직이세요.</p>
+        <p class="lead">우주 정거장 교량 위 두 개의 에너지 장벽 — <b>분대 숫자가 더 커지는 쪽</b>으로 붙어 <b>사격으로 깨부수고</b> 돌파하세요.<br>장벽은 그냥 지나갈 수 없습니다. 총은 멈추지 않으니, 쏘고 싶은 레인 앞으로 직접 움직이세요.</p>
         <div class="facts">
           <span>5스테이지 · 41게이트</span>
           <span>보스 31문제</span>
@@ -406,44 +417,98 @@
 
   <!-- ============================================================= PLAY -->
   <section class="screen" data-screen="play">
-    <div class="hud">
-      <button class="icon-btn" id="btn-home" aria-label="나가기">✕</button>
-      <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">부호는 방향</span></div>
-      <div class="dots" id="hud-dots"></div>
-      <div class="hud-squad" id="hud-squad"><span>분대</span><b id="squad-val">10</b></div>
-      <span class="fever-badge" id="fever-badge">FEVER ×2</span>
-      <span class="hud-time" id="hud-time"></span>
-      <span class="score" id="hud-score">0</span>
-      <div class="hud-right">
-        <button class="icon-btn" id="btn-sound2" aria-label="소리">🔊</button>
-      </div>
-    </div>
+    <div class="play-shell">
 
-    <div class="stage">
-      <div class="play-head">
-        <p class="prompt" id="prompt" aria-live="polite"></p>
-        <div class="timerbar" id="timerbar"><i id="timerfill"></i></div>
-      </div>
-      <div class="cabinet" id="cabinet">
-        <div class="canvas-wrap" id="wrap">
-          <canvas id="cv" role="img" aria-label="외계인 침공 게임 화면: 우주 정거장 교량 위 두 홀로그램 게이트와 외계 군단, 아래에 우주 해병 분대"></canvas>
-          <div class="boss-tag" id="boss-tag">모선 · 실드 <i id="boss-shield">5</i></div>
-          <div class="feed" id="feed"></div>
+      <!-- ─────────── 좌측: 학습 대시보드 (PC 전용) ─────────── -->
+      <aside class="side-panel side-l" aria-label="부호 학습 대시보드">
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">📖</span>부호 계산 핵심 가이드</h3>
+          <p class="pk-sub" id="side-guide-stage">① 부호는 방향</p>
+          <div class="pk-rows" id="side-guide"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🏆</span>진행도 · 최고 점수</h3>
+          <div class="pk-prog" id="side-progress"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">📊</span>이번 판 기록</h3>
+          <div class="pk-rows" id="side-run"></div>
+        </section>
+      </aside>
+
+      <!-- ─────────── 중앙: 9:16 아케이드 캐비닛 ─────────── -->
+      <div class="stage">
+        <div class="hud">
+          <button class="icon-btn" id="btn-home" aria-label="나가기">✕</button>
+          <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">부호는 방향</span></div>
+          <div class="dots" id="hud-dots"></div>
+          <div class="hud-squad" id="hud-squad"><span>분대</span><b id="squad-val">10</b></div>
+          <span class="fever-badge" id="fever-badge">FEVER ×2</span>
+          <span class="hud-time" id="hud-time"></span>
+          <span class="score" id="hud-score">0</span>
+          <div class="hud-right">
+            <button class="icon-btn" id="btn-sound2" aria-label="소리">🔊</button>
+          </div>
+        </div>
+
+        <div class="play-head">
+          <p class="prompt" id="prompt" aria-live="polite"></p>
+          <div class="timerbar" id="timerbar"><i id="timerfill"></i></div>
+          <div class="fx-row" id="fx-row"></div>
+        </div>
+        <div class="cabinet" id="cabinet">
+          <div class="canvas-wrap" id="wrap">
+            <canvas id="cv" role="img" aria-label="외계인 침공 게임 화면: 우주 정거장 교량 위 두 홀로그램 게이트와 외계 군단, 아래에 우주 해병 분대"></canvas>
+            <div class="boss-tag" id="boss-tag">모선 · 실드 <i id="boss-shield">5</i></div>
+            <div class="feed" id="feed"></div>
+          </div>
+        </div>
+        <div class="controls" id="controls">
+          <div class="lane-bar" id="lane-bar">
+            <button class="lane-tap l" data-lane="0" type="button"><span class="lt">◀ 왼쪽</span><b id="lane-l">+5</b></button>
+            <span class="drag-hint" aria-hidden="true"><i>↔</i><em>끌어서 이동</em></span>
+            <button class="lane-tap r" data-lane="1" type="button"><b id="lane-r">−5</b><span class="lt">오른쪽 ▶</span></button>
+          </div>
+          <div class="boss-row" id="boss-row">
+            <button data-opt="0" type="button"><i>1</i><b class="ov"></b></button>
+            <button data-opt="1" type="button"><i>2</i><b class="ov"></b></button>
+            <button data-opt="2" type="button"><i>3</i><b class="ov"></b></button>
+            <button data-opt="3" type="button"><i>4</i><b class="ov"></b></button>
+          </div>
+          <div class="tab-hint" aria-hidden="true"><kbd>드래그</kbd> 이동 <i>·</i> <kbd>1</kbd><kbd>2</kbd> 레인 <i>·</i> <kbd>Enter</kbd></div>
         </div>
       </div>
-      <div class="controls" id="controls">
-        <div class="lane-bar" id="lane-bar">
-          <button class="lane-tap l" data-lane="0" type="button"><span class="lt">◀ 왼쪽</span><b id="lane-l">+5</b></button>
-          <span class="drag-hint" aria-hidden="true"><i>↔</i><em>끌어서 이동</em></span>
-          <button class="lane-tap r" data-lane="1" type="button"><b id="lane-r">−5</b><span class="lt">오른쪽 ▶</span></button>
-        </div>
-        <div class="boss-row" id="boss-row">
-          <button data-opt="0" type="button"><i>1</i><b class="ov"></b></button>
-          <button data-opt="1" type="button"><i>2</i><b class="ov"></b></button>
-          <button data-opt="2" type="button"><i>3</i><b class="ov"></b></button>
-          <button data-opt="3" type="button"><i>4</i><b class="ov"></b></button>
-        </div>
-      </div>
+
+      <!-- ─────────── 우측: 조작 · 티어 안내 (PC 전용) ─────────── -->
+      <aside class="side-panel side-r" aria-label="조작과 분대 티어 안내">
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🎮</span>키보드 &amp; 마우스</h3>
+          <div class="pk-keys">
+            <div class="pk-key"><kbd>드래그</kbd><span>분대 좌우 이동</span></div>
+            <div class="pk-key"><kbd>← →</kbd><span>꾹 눌러 연속 이동</span></div>
+            <div class="pk-key"><kbd>A</kbd><kbd>D</kbd><span>같은 이동</span></div>
+            <div class="pk-key"><kbd>1</kbd><kbd>2</kbd><span>레인 즉시 선택</span></div>
+            <div class="pk-key"><kbd>Enter</kbd><span>시작 · 다음 단계</span></div>
+            <div class="pk-key"><kbd>M</kbd><span>소리 켜고 끄기</span></div>
+            <div class="pk-key"><kbd>Esc</kbd><span>나가기</span></div>
+          </div>
+          <p class="pk-note">사격은 자동 연사 — <b>서 있는 레인</b> 정면으로 쏩니다. 칸막이도 총으로 부숴야 열립니다.</p>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🛡️</span>분대 티어</h3>
+          <div class="pk-rows" id="side-tier"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🎁</span>아이템 도감</h3>
+          <div class="pk-items">
+            <div class="pk-item rapid"><i>⚡</i><div><b>연사</b><span>5초간 사격 2배 · 황금 탄환</span></div></div>
+            <div class="pk-item spread"><i>🔫</i><div><b>확산</b><span>5초간 좌우 부채꼴 탄막</span></div></div>
+            <div class="pk-item shield"><i>🛡️</i><div><b>실드</b><span>피해 1회 완전 방어</span></div></div>
+          </div>
+          <p class="pk-note">노란 배럴은 <b>병력 +2~6</b>. 아이템은 총으로 쏴서 획득합니다.</p>
+        </section>
+      </aside>
+
     </div>
   </section>
 
@@ -492,10 +557,10 @@
     <div class="help-row"><span>화력</span><kbd>인원 ↑ = 탄 줄기 ↑</kbd></div>
     <div class="help-row"><span>레인 빠른 선택</span><kbd>1 2 / 좌·우 탭</kbd></div>
     <div class="help-row"><span>보스 정답 발사</span><kbd>1 2 3 4 / 탭</kbd></div>
-    <div class="help-row"><span>게이트 통과</span><kbd>서 있는 레인으로 자동</kbd></div>
+    <div class="help-row"><span>칸막이 돌파</span><kbd>레인 장벽을 사격으로 파괴</kbd></div>
     <div class="help-row"><span>일시정지 · 나가기</span><kbd>Esc</kbd></div>
     <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
-    <p class="help-note">게이트의 식은 <b>지금 분대 숫자</b>에 적용됩니다. 외계 군단은 왼쪽·오른쪽 레인으로 무리 지어 몰려오니, <b>쏠 레인으로 직접 이동</b>해 뚫고 <b>결과가 더 큰 쪽</b> 게이트로 미끄러지세요. 3연속 정답이면 피버(점수·연사 2배).</p>
+    <p class="help-note">게이트의 식은 <b>지금 분대 숫자</b>에 적용됩니다. 칸막이는 <b>총으로 부숴야</b> 열리고, 못 부수고 부딪히면 식 없이 병력만 잃습니다. 결과가 <b>더 큰 쪽 장벽</b>으로 붙어 집중 사격하세요. 3연속 정답이면 피버(점수·연사 2배).</p>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
   </div>
 </div>
@@ -507,7 +572,7 @@
 <script src="../js/report.js?v=5"></script>
 <script src="./js/data.js?v=10"></script>
 <script src="./js/art.js?v=8"></script>
-<script src="./js/audio.js?v=5"></script>
-<script src="./js/engine.js?v=72"></script>
+<script src="./js/audio.js?v=6"></script>
+<script src="./js/engine.js?v=73"></script>
 </body>
 </html>

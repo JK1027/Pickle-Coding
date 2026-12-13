@@ -169,6 +169,64 @@
             tone({ type: 'triangle', freq: f, dur: 0.34, gain: 0.055, delay: i * 0.1 });
           });
           break;
+        case 'gateHit':
+          /* 장벽에 총알이 박히는 유리 틱 */
+          tone({ type: 'triangle', freq: 2200, slide: 1500, dur: 0.045, gain: 0.030 });
+          noise({ dur: 0.05, gain: 0.05, freq: 4600, q: 1.6, pow: 2.6 });
+          tone({ type: 'square', freq: 320, slide: 220, dur: 0.05, gain: 0.02 });
+          break;
+        case 'shatter':
+          /* 와장창 — 유리 파쇄 */
+          noise({ dur: 0.07, gain: 0.20, freq: 5200, q: 0.7, pow: 2.0 });
+          noise({ dur: 0.26, gain: 0.17, freq: 3400, q: 0.5, pow: 1.6, delay: 0.02 });
+          noise({ dur: 0.5, gain: 0.10, freq: 1500, q: 0.4, pow: 1.2, delay: 0.04 });
+          [2600, 3400, 2100, 2900, 1700].forEach(function (f, i) {
+            tone({ type: 'triangle', freq: f, slide: f * 0.55, dur: 0.09, gain: 0.022, delay: 0.012 * i });
+          });
+          tone({ type: 'sine', freq: 140, slide: 52, dur: 0.28, gain: 0.10 });
+          break;
+        case 'thud':
+          /* 둔탁한 쾅 — 나쁜 게이트에 들이받을 때 */
+          tone({ type: 'sine', freq: 120, slide: 42, dur: 0.36, gain: 0.16 });
+          noise({ dur: 0.16, gain: 0.13, freq: 320, q: 0.6, pow: 1.5 });
+          tone({ type: 'square', freq: 74, slide: 40, dur: 0.3, gain: 0.06, delay: 0.01 });
+          break;
+        case 'pop':
+          /* 펑! 펑! — 팝콘 증원 */
+          tone({ type: 'sine', freq: 520, slide: 1180, dur: 0.08, gain: 0.05, delay: opt.delay || 0 });
+          tone({ type: 'triangle', freq: 900, slide: 1500, dur: 0.06, gain: 0.028, delay: (opt.delay || 0) + 0.03 });
+          break;
+        case 'itemGet':
+          /* 아이템 획득 — 밝은 아르페지오 */
+          [784, 1046, 1318].forEach(function (f, i) {
+            tone({ type: 'triangle', freq: f, dur: 0.14, gain: 0.05, delay: i * 0.055 });
+          });
+          noise({ dur: 0.2, gain: 0.05, freq: 5200, q: 1.6, pow: 2.6 });
+          break;
+        case 'item':
+          tone({ type: 'sine', freq: 660, slide: 990, dur: 0.07, gain: 0.04 });
+          noise({ dur: 0.09, gain: 0.05, freq: 2600, q: 1.2 });
+          break;
+        case 'barrierWarn':
+          tone({ type: 'square', freq: 220, dur: 0.1, gain: 0.05 });
+          tone({ type: 'square', freq: 220, dur: 0.1, gain: 0.05, delay: 0.16 });
+          break;
+        case 'barrierBreak':
+          noise({ dur: 0.45, gain: 0.2, freq: 900, q: 0.5, pow: 1.2 });
+          tone({ type: 'sawtooth', freq: 220, slide: 60, dur: 0.4, gain: 0.09 });
+          [880, 1320, 1760].forEach(function (f, i) {
+            tone({ type: 'triangle', freq: f, dur: 0.12, gain: 0.035, delay: 0.05 * i });
+          });
+          break;
+        case 'crack':
+          noise({ dur: 0.05, gain: 0.06, freq: 3000, q: 1.4, pow: 3 });
+          break;
+        case 'shieldBreak':
+          [1320, 990, 660, 440].forEach(function (f, i) {
+            tone({ type: 'sine', freq: f, dur: 0.14, gain: 0.04, delay: 0.05 * i });
+          });
+          noise({ dur: 0.24, gain: 0.07, freq: 4200, q: 1.1, pow: 2 });
+          break;
         case 'tick':
           tone({ type: 'square', freq: 1000, dur: 0.03, gain: 0.03 });
           break;

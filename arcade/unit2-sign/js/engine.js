@@ -2482,6 +2482,8 @@
     drag: function (dx) { if (S && S.phase === 'gate') { S.px = clampPX(S.px + dx); S.steerTo = null; } },
     edge: function (z) { return [proj(-G.road, 0, z).x, proj(G.road, 0, z).x]; },
     centerX: function (z) { return proj(0, 0, z).x; },
+    resolve: function () { if (S && S.round) resolveGate(); },
+    boss: function () { if (S && S.mode === 'campaign') { S.ri = S.stage.rounds.length; startBoss(); } },
     skip: function () { if (S && S.phase === 'gate') S.gateZ = G.zPass + 1; }
   };
 

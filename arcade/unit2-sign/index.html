@@ -201,6 +201,8 @@
   .grade-badge[data-grade="S+"]{background:linear-gradient(160deg,#fff4cf,#ffc94d);color:#3a2500;border-color:#ffe6a8;
     box-shadow:0 14px 40px rgba(255,200,90,.4)}
   .report .rep-head .sub .hl{color:var(--zgreen)}
+  .report .rep-grid{grid-template-columns:repeat(3,1fr)}
+  @media(max-width:560px){.report .rep-grid{grid-template-columns:1fr 1fr}}
 
   /* ------------------------------------------------------------ cert card */
   .cert{position:relative;border-radius:22px;padding:24px 22px 18px;text-align:center;overflow:hidden;margin-top:16px;
@@ -454,6 +456,6 @@
 <script src="../js/report.js?v=5"></script>
 <script src="./js/data.js?v=5"></script>
 <script src="./js/audio.js?v=3"></script>
-<script src="./js/engine.js?v=11"></script>
+<script src="./js/engine.js?v=12"></script>
 </body>
 </html>

@@ -531,6 +531,8 @@
     if (b.pending === 'die') {
       S.phase = 'bossDown';
       S.flowT = 1.7;
+      el.bossRow.classList.remove('on');
+      el.timerbar.classList.remove('on');
       setPrompt('<span class="boss-q"><span class="lbl">방패 파괴</span><b>' + b.name + ' 격파!</b></span>');
       SFX.play('bossWin');
       return;

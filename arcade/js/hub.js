@@ -71,29 +71,29 @@
     return out;
   }
 
-  /* 6단원 저장값: { stage(1-based 이어하기 지점, 클리어 후 7), best{score,grade,accuracy,endless,ta}, updatedAt } */
-  function state6(s) {
-    var out = { unit: 6, stars: 0, played: false, progress: '시작 전', best: {}, ta: 0, en: 0, save: null };
+  /* 7단원 저장값: { stage(1-based 이어하기 지점, 클리어 후 7), best{score,grade,accuracy,endless,ta}, updatedAt } */
+  function state7(s) {
+    var out = { unit: 7, stars: 0, played: false, progress: '시작 전', best: {}, ta: 0, en: 0, save: null };
     if (!s) return out;
     var b = obj(s.best);
     var stage = num(s.stage);
     var played = stage > 1 || (num(b.score) + num(b.ta) + num(b.endless)) > 0;
-    var cleared = stage > META[6].stages;
+    var cleared = stage > META[7].stages;
     out.save = s; out.best = b; out.ta = num(b.ta); out.en = num(b.endless); out.played = played;
     out.stars = cleared ? 3 : (stage >= 4 ? 2 : (played ? 1 : 0));
-    out.progress = cleared ? '클리어' : (played ? Math.min(META[6].stages, Math.max(1, stage)) + '/' + META[6].stages : '시작 전');
-    out.next = cleared ? 0 : Math.min(META[6].stages, Math.max(1, stage));
+    out.progress = cleared ? '클리어' : (played ? Math.min(META[7].stages, Math.max(1, stage)) + '/' + META[7].stages : '시작 전');
+    out.next = cleared ? 0 : Math.min(META[7].stages, Math.max(1, stage));
     return out;
   }
 
   function readStates() {
-    return { 2: state2(readSave(META[2].key)), 6: state6(readSave(META[6].key)) };
+    return { 2: state2(readSave(META[2].key)), 7: state7(readSave(META[7].key)) };
   }
 
   /* --------------------------------------------------------------- 화면 갱신 */
   function paint() {
     var st = readStates();
-    var total = st[2].stars + st[6].stars;
+    var total = st[2].stars + st[7].stars;
 
     var totalEl = $('#star-total');
     if (totalEl) totalEl.textContent = String(total);

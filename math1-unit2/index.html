@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
 <link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./css/style.css?v=7">
+<link rel="stylesheet" href="./css/style.css?v=8">
 <script>
   /* 진단용: 로드 중 오류를 읽을 수 있게 남긴다 (사용자 화면에는 영향 없음) */
   window.__errors = [];
@@ -101,6 +101,18 @@
 
       <div class="hotspots" id="hotspots"></div>
 
+      <aside class="inventory" id="inventory" hidden aria-label="소지품">
+        <div class="inv-head"><span class="inv-kicker">소지품</span><span class="inv-count" id="invCount">0</span></div>
+        <div class="inv-slots" id="invSlots"></div>
+        <div class="inv-desc" id="invDesc"></div>
+      </aside>
+
+      <div class="standing" id="standing" aria-hidden="true">
+        <div class="st-glow"></div>
+        <img class="st-img" id="standingImg" alt="" decoding="async">
+        <div class="st-floor"></div>
+      </div>
+
       <button type="button" class="nav-arrow left" id="navPrev" aria-label="이전 구역">‹</button>
       <button type="button" class="nav-arrow right" id="navNext" aria-label="다음 구역">›</button>
       <div class="nav-tip" id="navTip">다음 구역이 열렸다 →</div>
@@ -128,7 +140,6 @@
       <button type="button" class="puzzle-fab" id="puzzleFab"><span class="ico">▣</span><span id="puzzleFabText">장치 열기</span></button>
 
       <div class="dialogue hidden" id="dialogue" tabindex="0" role="button" aria-label="대화 계속">
-        <div class="portrait" id="portrait"></div>
         <div class="dlg-body">
           <div class="dlg-name"><span id="dlgName">윤채원</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
           <div class="dlg-text" id="dlgText"></div>
@@ -143,6 +154,11 @@
   <section id="screen-ending" class="screen">
     <div class="end-bg" id="endBg"></div>
     <div class="end-shade"></div>
+    <div class="end-cinema" id="endCinema" hidden>
+      <video id="endVideo" class="end-video" playsinline preload="auto" muted></video>
+      <div class="end-cinema-fade"></div>
+      <button type="button" class="end-skip" id="endSkip">건너뛰기 <span>▶▶</span></button>
+    </div>
     <div class="end-scroll">
       <div class="end-inner">
         <div class="end-label" id="endLabel">NORMAL ENDING</div>
@@ -343,8 +359,8 @@
   <noscript><p style="position:fixed;inset:auto 0 0 0;padding:16px;background:#111;color:#eee;font-family:sans-serif">이 게임은 자바스크립트가 필요합니다.</p></noscript>
 </div>
 
-<script src="./js/data.js?v=8"></script>
+<script src="./js/data.js?v=9"></script>
 <script src="./js/audio.js?v=5"></script>
-<script src="./js/engine.js?v=6"></script>
+<script src="./js/engine.js?v=7"></script>
 </body>
 </html>

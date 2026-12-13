@@ -12,17 +12,24 @@ const GAME = {
     subtitle: "중학교 1학년 수학 · 2단원",
     unit: "정수와 유리수",
     tagline: "빚이 무게가 되는 시장.",
-    version: "1.0",
+    version: "3.1",
     password: "DOOR2-0",
   },
 
   characters: {
-    chaewon: { name: "윤채원", role: "두 번째 문지기 · 장부 수선공", img: "./assets/characters/chaewon.jpg" },
-    yuna:    { name: "윤유나", role: "채원의 동생 · 기록 없는 아이", img: "./assets/characters/yuna.jpg" },
-    taesik:  { name: "윤태식", role: "가장 오래된 장부의 관리인", img: "./assets/characters/taesik.jpg" },
-    dohyeon: { name: "최도현", role: "열쇠를 찾는 사람들", img: "./assets/characters/dohyeon.jpg" },
-    taeo:    { name: "강태오", role: "네 번째 문지기 · 항해사", img: "./assets/characters/taeo.jpg" },
-    soyul:   { name: "한소율", role: "첫 번째 문지기 · 탐정", img: "./assets/characters/soyul.jpg" },
+    chaewon: { name: "윤채원", role: "두 번째 문지기 · 장부 수선공", img: "./assets/characters/chaewon.jpg", bust: "./assets/characters/chaewon-bust.png" },
+    yuna:    { name: "윤유나", role: "채원의 동생 · 기록 없는 아이", img: "./assets/characters/yuna.jpg", bust: "./assets/characters/yuna-bust.png" },
+    taesik:  { name: "윤태식", role: "가장 오래된 장부의 관리인", img: "./assets/characters/taesik.jpg", bust: "./assets/characters/taesik-bust.png" },
+    dohyeon: { name: "최도현", role: "열쇠를 찾는 사람들", img: "./assets/characters/dohyeon.jpg", bust: "./assets/characters/dohyeon-bust.png" },
+    taeo:    { name: "강태오", role: "네 번째 문지기 · 항해사", img: "./assets/characters/taeo.jpg", bust: "./assets/characters/taeo-bust.png" },
+    soyul:   { name: "한소율", role: "첫 번째 문지기 · 탐정", img: "./assets/characters/soyul.jpg", bust: "./assets/characters/soyul-bust.png" },
+  },
+
+  /* 손에 쥐는 물건들 — 구역에서 찾아 소지품에 넣고, 장면에 직접 쓴다 */
+  items: {
+    signCoin:   { name: "부호 동전",   short: "동전",  icon: "◉", desc: "앞면에 +, 뒷면에 −, 가장자리에 작은 저울이 새겨진 동전. 시장의 나침반 홈에 맞을 것 같다." },
+    inkBundle:  { name: "잉크 꾸러미", short: "잉크",  icon: "◍", desc: "태오가 던져 준 붉은 병 둘, 푸른 병 둘. 그릇에 부으면 부호가 드러난다." },
+    spareRope:  { name: "여분의 로프", short: "로프",  icon: "⌇", desc: "한 칸이 1씩 새겨진 짧은 로프. 0에서 얼마나 떨어졌는지 재거나, 높이 걸린 줄을 끌어내리는 데 쓴다." },
   },
 
   intro: {
@@ -69,7 +76,7 @@ const GAME = {
             { who: "yuna", text: "언니, 나도 갈래." },
             { who: "chaewon", text: "유나는 여기 있어. 물 차가워." },
             { who: "you", text: "알겠어요. 0에 서면 나갈 수 있는 거죠?" },
-            { who: "chaewon", text: "응. 판자는 네 장. 밟아 봐." },
+            { who: "chaewon", text: "응. 판자는 여섯 장. 그중 네 장만 밟아. 다 밟으면 물에 빠져." },
           ],
           hotspots: [
             {
@@ -109,10 +116,13 @@ const GAME = {
             {
               id: "coin", x: 34, y: 82, label: "계단의 동전", icon: "◉",
               lines: [
-                { who: "narr", text: "계단에 동전 하나. 앞면에 +, 뒷면에 −. 작은 저울이 그려져 있다." },
-                { who: "chaewon", text: "첫 번째 문에서 떨어진 거야. 시장 입구까지, 이게 길을 열어 줬어." },
+                { who: "narr", text: "계단에 동전 하나가 떨어져 있다. 앞면에 +, 뒷면에 −. 가장자리에 작은 저울이 새겨져 있다." },
+                { who: "chaewon", text: "그거 주워. 시장의 나침반은 그 동전으로 움직여. 어느 쪽을 보여 주느냐에 따라 방향이 정해져." },
+                { who: "narr", text: "(동전을 집자 손바닥에서 무게가 느껴진다. 생각보다 묵직하다.)" },
+                { who: "chaewon", text: "잘 챙겨. 여기서는 그런 작은 게 길을 열어. 다음 구역에 나침반이 있을 거야." },
               ],
               found: "부호 동전 — +와 −, 그리고 작은 저울.",
+              give: "signCoin",
             },
           ],
           gate: {
@@ -173,20 +183,24 @@ const GAME = {
             { who: "narr", text: "(다리 끝에 시장이 있다. 좌판은 전부 덮여 있고, 물이 타일 위로 오르내린다.)" },
             { who: "chaewon", text: "조수 시장이야. 물이 밀면 +, 빠지면 −. 타일을 밟으면 그만큼 배가 움직여." },
             { who: "you", text: "배를 타고 가야 돼요?" },
-            { who: "chaewon", text: "+5까지. 장부의 180은 그 너머에 있어." },
+            { who: "chaewon", text: "응. 지금 배는 −7에 있어. 여기서 타일 다섯 장을 밟아 +5까지 끌어올려." },
+            { who: "chaewon", text: "장부의 180은 그 너머에 있어. 5에 닿으면 다음 물길이 열려." },
             { who: "narr", text: "(하늘에서 작은 배가 내려앉는다. 나침반이 울린다.)" },
-            { who: "taeo", text: "채원! 잉크. 3분 늦었어." },
+            { who: "taeo", text: "채원! 잉크 가져왔어. 3분 늦었네." },
             { who: "chaewon", text: "3분이면 이자 붙어야지." },
-            { who: "taeo", text: "다음에. 근데 너, 장부 고치러 왔어?" },
+            { who: "taeo", text: "다음에. 근데 너, 아직도 장부 고치러 다니는 거야?" },
             { who: "chaewon", text: "응. 갚으러." },
-            { who: "taeo", text: "갚으러? 너 그거 안 갚고 버티던 거잖아." },
-            { who: "chaewon", text: "갚으면 끝나니까. 아직 안 갚았어." },
-            { who: "taeo", text: "그게 무슨 소리야." },
-            { who: "chaewon", text: "그냥 그런 거야. 너도 뭐 하나 빚져 봐." },
-            { who: "taeo", text: "생각해 볼게. 잉크는 여기. 다음에 값 받을게." },
+            { who: "taeo", text: "갚으면 장부가 닫혀. 그러면 너도 여기서 나가야 해. 그거 알지?" },
+            { who: "chaewon", text: "알아. 그래서 아직 못 갚았어." },
+            { who: "taeo", text: "그럼 오늘은 왜? 어제까지 안 갚던 사람이." },
+            { who: "chaewon", text: "유나 생일이야. 장부에 나이를 적어 줘야 해. 0 말고, 여덟이라고." },
+            { who: "taeo", text: "…그건 장부를 닫는 일이랑 다른 문제잖아." },
+            { who: "chaewon", text: "다른 문제라서 해 보는 거야." },
+            { who: "taeo", text: "잉크는 여기 두고 갈게. 값은 다음에 받을게." },
             { who: "narr", text: "(배가 다시 떠오른다. 나침반이 (4, 12)를 가리키다 사라진다.)" },
             { who: "you", text: "저 사람도 여기 갇힌 거예요?" },
             { who: "chaewon", text: "아니. 저쪽은 자기 문이 있어. 나만 못 나가." },
+            { who: "chaewon", text: "자, 배부터. −7에서 +5까지, 타일 다섯 장. 한 장도 건너뛰면 안 돼." },
           ],
           hotspots: [
             {
@@ -200,19 +214,26 @@ const GAME = {
             },
             {
               id: "boat", x: 26, y: 50, label: "물에 뜬 배", icon: "◈",
-              lines: [
-                { who: "narr", text: "빈 배가 수직선 위에 떠 있다. 배 밑으로 −10부터 +10까지 눈금이 보인다." },
-                { who: "chaewon", text: "배를 놓으면, 그 자리가 값이야. 지금은 −7." },
+              need: "signCoin",
+              needLines: [
+                { who: "narr", text: "빈 배가 수직선 위에 떠 있다. 뱃머리에 동전 모양 홈이 파여 있고, 나침반 바늘이 힘없이 돌고 있다." },
+                { who: "chaewon", text: "나침반에 동전을 넣어야 배가 제자리를 잡아. 0의 다리에서 주운 그 동전." },
               ],
-              found: "수직선 위의 배 — 지금 −7.",
+              lines: [
+                { who: "narr", text: "(동전을 홈에 끼우자 나침반이 멈춘다. 배 밑으로 −10부터 +10까지 눈금이 드러난다.)" },
+                { who: "chaewon", text: "바늘이 가리키는 자리가 지금 값이야. −7. 여기서 시작해서 다섯 장을 밟아 +5까지 갈 거야." },
+              ],
+              found: "수직선 위의 배 — 출발은 −7, 도착은 +5.",
             },
             {
               id: "pack", x: 74, y: 44, label: "떨어진 잉크 꾸러미", icon: "▣",
               lines: [
                 { who: "narr", text: "태오가 던진 꾸러미. 붉은 병 둘, 푸른 병 둘. 깨지지 않았다." },
                 { who: "taeo", text: "(하늘에서) 3분 늦은 값은, 다음에 받아 줄게!" },
+                { who: "chaewon", text: "주워. 잉크 상점에 가면 그릇이 있어. 거기서 이 병을 부어야 주문서를 풀 수 있어." },
               ],
               found: "잉크 꾸러미 — 붉은 병 둘, 푸른 병 둘.",
+              give: "inkBundle",
             },
             {
               id: "gauge", x: 88, y: 30, label: "수위 표시", icon: "▤",
@@ -297,16 +318,19 @@ const GAME = {
             { who: "narr", text: "(도현이 대답하지 못한다. 장부 접시를 만지작거리다 돌아선다.)" },
             { who: "you", text: "저 사람, 계속 따라올 것 같은데요." },
             { who: "chaewon", text: "그래도 지금은 문이 급해. 로프부터 묶어." },
+            { who: "chaewon", text: "로프 길이만 알면 배를 부두에 붙일 수 있어. 0에서 배까지 몇 칸인지, 부호 빼고 세면 돼." },
           ],
           hotspots: [
             {
-              id: "rope", x: 44, y: 66, label: "짧은 로프", icon: "◉",
+              id: "rope", x: 44, y: 66, label: "여분의 로프", icon: "◉",
               lines: [
-                { who: "narr", text: "로프에 눈금이 있다. 0에서 배까지, 한 칸이 1씩." },
+                { who: "narr", text: "난간에 짧은 로프가 코일 채로 걸려 있다. 눈금이 있다. 0에서 배까지, 한 칸이 1씩." },
                 { who: "narr", text: "부호는 없다. 방향이 아니라 길이를 재는 줄이다." },
                 { who: "chaewon", text: "길이는 마이너스가 없어. 0에서 얼마나 멀었는지, 그것만 남아." },
+                { who: "chaewon", text: "이 로프 챙겨. 길이도 재고, 높이 걸린 줄도 끌어내릴 수 있어." },
               ],
-              found: "로프 눈금 — 0에서 배까지의 거리.",
+              found: "로프 눈금 — 0에서 배까지의 거리. 여분의 로프를 챙겼다.",
+              give: "spareRope",
             },
             {
               id: "boat8", x: 18, y: 52, label: "−8의 배", icon: "◈",
@@ -353,7 +377,7 @@ const GAME = {
             title: "절댓값 부두",
             sub: "THE ABSOLUTE PIER",
             icon: "◉",
-            lead: "로프를 묶으려면 0에서 배까지의 거리를 알아야 합니다. 세 가지를 차례로 확인하세요.",
+            lead: "로프를 묶으려면 세 가지를 차례로 확인해야 합니다. ① 배는 −8에 매여 있을 때 0에서 몇 칸 떨어져 있는가 ② −8과 +8 중 0에서 더 먼 쪽 ③ −3과 −7 중 0에서 더 가까운 쪽.",
             steps: [
               {
                 type: "fields",
@@ -446,11 +470,17 @@ const GAME = {
             },
             {
               id: "basin", x: 50, y: 62, label: "놋쇠 그릇", icon: "◉",
-              lines: [
-                { who: "narr", text: "커다란 놋쇠 그릇. 안쪽이 매끈하다. 무엇을 부어도 흔적이 남지 않는다." },
-                { who: "chaewon", text: "0이 되면 아무 일도 없었던 것 같지? 근데 두 병은 여기 있었어." },
+              need: "inkBundle",
+              needLines: [
+                { who: "narr", text: "커다란 놋쇠 그릇. 바닥이 매끈해서 아무것도 남지 않는다." },
+                { who: "chaewon", text: "여기엔 먼저 잉크를 부어야 해. 조수 시장에서 태오가 던져 준 꾸러미, 아직 갖고 있지?" },
               ],
-              found: "놋쇠 그릇 — 섞으면 흔적이 지워진다.",
+              lines: [
+                { who: "narr", text: "(꾸러미를 풀어 붉은 병과 푸른 병을 그릇에 부어 본다. 섞인 잉크가 곧바로 투명해진다.)" },
+                { who: "chaewon", text: "봤지? 같은 색끼리는 붉게, 다른 색끼리는 푸르게 남아. 섞은 뒤에는 흔적만 남고 값은 사라져." },
+                { who: "chaewon", text: "이제 주문서 네 장을 그 방식으로 풀면 돼." },
+              ],
+              found: "놋쇠 그릇 — 같은 색은 붉게, 다른 색은 푸르게 남는다.",
             },
             {
               id: "orders", x: 60, y: 84, label: "주문서", icon: "▤",
@@ -471,9 +501,9 @@ const GAME = {
             },
           ],
           gate: {
-            clues: ["reds", "blues", "orders"],
+            clues: ["reds", "blues", "orders", "basin"],
             nudge: [
-              { who: "chaewon", text: "병부터 봐. 무슨 색이 무슨 부호인지 모르면 섞어도 몰라." },
+              { who: "chaewon", text: "병부터 봐. 무슨 색이 무슨 부호인지 모르면 섞어도 몰라. 그다음 그릇에 부어 봐." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -571,12 +601,18 @@ const GAME = {
             { who: "yuna", text: "분모는 2가 더 작은데." },
             { who: "chaewon", text: "분모는 조각 수야. 크기는 0에서 얼마나 떨어졌는지로 봐." },
             { who: "you", text: "소수로 바꿔 보면 되겠네요. −0.5, −0.33." },
-            { who: "chaewon", text: "그게 제일 빨라." },
+            { who: "chaewon", text: "그게 제일 빨라. 가격표 여섯 장을 작은 것부터 차례로 걸어. 왼쪽부터야." },
           ],
           hotspots: [
             {
               id: "tags", x: 50, y: 40, label: "가격표 줄", icon: "▤",
+              need: "spareRope",
+              needLines: [
+                { who: "narr", text: "가격표 여섯 장이 높이 매달려 있다. 바람에 돌아가서 숫자가 잘 보이지 않는다." },
+                { who: "chaewon", text: "줄이 높아. 절대값 부두에서 챙긴 로프로 끌어내리자." },
+              ],
               lines: [
+                { who: "narr", text: "(로프를 걸어 줄을 끌어내리자 가격표가 눈높이로 내려온다.)" },
                 { who: "narr", text: "가격표 여섯 장. −3/2, −1/2, −1/3, 0, +1/4, +0.7." },
                 { who: "narr", text: "표마다 매다는 고리가 있다. 작은 것일수록 왼쪽 고리에 걸린다." },
               ],
@@ -845,6 +881,8 @@ const GAME = {
             { who: "chaewon", text: "아니. 0은 시작이야. 0이 없으면 1도 없어." },
             { who: "narr", text: "(벽에 04:00:01이 새겨져 있다. 1초만 유난히 깊다.)" },
             { who: "you", text: "여기 1초가 파여 있어요. 다른 숫자보다 깊어." },
+            { who: "chaewon", text: "창고지기의 검산판이 벽에 걸려 있어. 네 칸이 비어 있고. 그걸 채워야 창고 안쪽 문이 열려." },
+            { who: "taesik", text: "(어둠 저편에서) 채운다고 열리는 게 아니다. 왜 그런 답인지 같이 적어야 한다." },
           ],
           hotspots: [
             {
@@ -1116,16 +1154,18 @@ const GAME = {
             { who: "chaewon", text: "선생님. 빚 180, 오늘 0 됐어요." },
             { who: "taesik", text: "0이라. 네가 갚은 게 아니야." },
             { who: "chaewon", text: "네?" },
-            { who: "taesik", text: "내가 서명했어. 3년 전, 네 아버지가 아니라." },
+            { who: "taesik", text: "장부의 180은 네 아버지가 진 빚이 아니야. 아버지가 한재우에게 빌려준 돈이었어. 3년 전, 문을 열 자금으로." },
+            { who: "taesik", text: "그런데 문이 열린 밤에 장부가 뒤집혔어. 빌려준 돈이 빚으로 적히고, 서명은 내가 했지. 네 아버지 대신에." },
             { who: "chaewon", text: "왜요." },
-            { who: "taesik", text: "그 빚은 한재우한테 갔어. 3년 전 문 열 자금으로." },
+            { who: "taesik", text: "네 아버지가 사라질 수밖에 없었어. 서명이 내 이름이면, 빚도 내 몫이니까. 그날 밤 나는 아버지를 먼저 빼냈어." },
             { who: "you", text: "한재우… 문을 연 사람이요?" },
-            { who: "taesik", text: "그래. 네 아버지는 돈을 빌려준 쪽이고. 그날 밤 아버지는 내가 먼저 빼냈어." },
+            { who: "taesik", text: "그래. 돈을 받아 간 사람이야." },
             { who: "chaewon", text: "아버지가 어디 있어요." },
             { who: "taesik", text: "모른다. 그 뒤로 나도 못 찾았어." },
             { who: "narr", text: "(태식이 장부를 덮는다. 손가락이 떨린다.)" },
-            { who: "taesik", text: "빚은 혼자 지는 게 아니야. 그걸 말하려고 3년을 기다렸어." },
+            { who: "taesik", text: "빚은 혼자 지는 게 아니야. 네가 3년 동안 혼자 지고 있었다는 것도, 사실은 아니었어." },
             { who: "chaewon", text: "알겠어요. 지금은 문부터." },
+            { who: "chaewon", text: "배를 −1까지 끌어내면 물길이 돌아와. 바닥 타일 다섯 장, 한 장도 건너뛰지 마." },
           ],
           hotspots: [
             {

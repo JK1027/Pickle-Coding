@@ -38,7 +38,7 @@
 
   /* ───────────────────────── 상태 ───────────────────────── */
   function blankProgress() {
-    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, endingSeen: false };
+    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, items: {}, endingSeen: false };
   }
   const state = {
     name: "",
@@ -52,12 +52,15 @@
     trueSeen: false,
     progress: { 1: blankProgress(), 2: blankProgress() },
     traps: [],
+    heldItem: null,
     stageStartedAt: 0,
     elapsed: 0,
     lastEnding: null,
   };
 
   let bgFront = "A";
+  let nudgeRoomId = null;
+  let layoutRaf = 0;
   const dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [] };
   let endingShown = false;
   let resetArmed = false;
@@ -354,6 +357,8 @@
   /* ───────────────────────── 시작 · 이어하기 ───────────────────────── */
   function startStage(n, opts = {}) {
     state.stage = n;
+    nudgeRoomId = null;
+    state.heldItem = null;
     if (!opts.resume) {
       state.progress[n] = blankProgress();
       state.stageStartedAt = Date.now();
@@ -483,12 +488,20 @@
   function renderHotspots(room) {
     const box = $("hotspots");
     box.innerHTML = "";
+    const need = nudgeRoomId === room.id ? missingClues(room) : [];
     room.hotspots.forEach((h) => {
+      if (h.ifSolved && !roomSolved(room)) return;
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "hotspot" + (prog().found[h.id] ? " done" : "");
+      const locked = !!(h.need && !hasItem(h.need));
+      const usable = !!(h.need && state.heldItem === h.need && hasItem(h.need));
+      btn.className = "hotspot" + (prog().found[h.id] ? " done" : "") + (need.includes(h.id) ? " need" : "")
+        + (locked ? " locked" : "") + (usable ? " usable" : "");
       btn.style.left = h.x + "%";
       btn.style.top = h.y + "%";
+      btn.dataset.px = h.x;
+      btn.dataset.py = h.y;
+      btn.dataset.id = h.id;
       btn.setAttribute("aria-label", h.label);
       btn.innerHTML = `<span class="ico">${h.icon}</span><span class="tag">${esc(h.label)}</span>`;
       btn.addEventListener("mouseenter", () => Sound.sfx.hover());
@@ -498,18 +511,281 @@
     box.classList.add("reveal");
     clearTimeout(box._revealTimer);
     box._revealTimer = setTimeout(() => box.classList.remove("reveal"), 3600);
+    relayout();
   }
+  function relayout() {
+    if (layoutRaf) return;
+    layoutRaf = requestAnimationFrame(() => { layoutRaf = 0; layoutHotspots(); });
+  }
+
+  /* ───────────── 핫스팟 안전 배치 ─────────────
+     방 배경 위 좌표(%)를 기본으로 두되, 대사창·HUD·소지품·장치 버튼·구역 화살표가
+     덮는 영역만큼만 최소로 밀어낸다. 그래서 어느 화면 크기에서도
+     버튼과 라벨이 반신 스탠딩이나 UI에 가려지지 않는다. */
+  function uiMetrics() {
+    const root = document.documentElement;
+    const hud = document.querySelector(".hud");
+    if (hud) root.style.setProperty("--hud-h", Math.round(hud.offsetHeight) + "px");
+    const dlg = $("dialogue");
+    if (dlg) {
+      const min = window.innerWidth <= 720 ? 132 : window.innerHeight <= 720 ? 118 : 160;
+      const h = Math.max(min, dlg.offsetHeight + 4);
+      root.style.setProperty("--dlg-h", Math.round(h) + "px");
+    }
+  }
+  function rectsOverlap(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+  function layoutHotspots() {
+    const box = $("hotspots");
+    if (!box || !box.children.length) { uiMetrics(); return; }
+    uiMetrics();
+    const W = box.clientWidth, H = box.clientHeight;
+    if (!W || !H) return;
+    const base = box.getBoundingClientRect();
+    const root = getComputedStyle(document.documentElement);
+    const dlgH = parseFloat(root.getPropertyValue("--dlg-h")) || 160;
+    const obs = [];
+    const obsT = [];
+    const addObs = (el, gap, force) => {
+      if (!el || (el.hidden && !force)) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return;
+      if (getComputedStyle(el).display === "none") return;
+      const r0 = { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height };
+      obsT.push(r0);
+      obs.push({ x: r0.x - gap, y: r0.y - gap, w: r0.w + gap * 2, h: r0.h + gap * 2 });
+    };
+    /* 대사창은 자리만큼 항상 비워 둔다(열리고 닫혀도 같은 자리 유지) */
+    const dlg = $("dialogue");
+    if (dlg) {
+      const r = dlg.getBoundingClientRect();
+      const bt = parseFloat(getComputedStyle(dlg).bottom) || 0;
+      const band = { x: r.left - base.left, y: H - bt - dlgH, w: r.width, h: dlgH + bt + 6 };
+      if (H - bt - dlgH > 0) {
+        obsT.push(band);
+        obs.push({ x: band.x - 8, y: band.y - 8, w: band.w + 16, h: band.h + 8 });
+      }
+    }
+    addObs(document.querySelector(".hud"), 4);
+    addObs($("inventory"), 6);
+    addObs($("puzzleFab"), 8);
+    addObs($("navPrev"), 4);
+    addObs($("navNext"), 4);
+    addObs($("guideFab"), 4);
+
+    const tagObs = obsT.slice();
+
+    Array.prototype.forEach.call(box.children, (btn) => {
+      const h = btn.offsetHeight || 44, w = btn.offsetWidth || 44;
+      const tag = btn.querySelector(".tag");
+      const tagW = tag ? tag.offsetWidth : 0;
+      const tagH = tag ? tag.offsetHeight : 24;
+      const px = parseFloat(btn.dataset.px) || 50;
+      const py = parseFloat(btn.dataset.py) || 50;
+      const limX = (cx) => Math.min(Math.max(cx, w / 2 + 8), W - w / 2 - 8);
+      const limY = (cy) => Math.min(Math.max(cy, h / 2 + 8), H - h / 2 - 8);
+      let cx = limX(px / 100 * W);
+      let cy = limY(py / 100 * H);
+      if (tagW) { cx = Math.min(Math.max(cx, 10 + tagW / 2), W - 10 - tagW / 2); cx = limX(cx); }
+      const areaAt = (tx, ty) => {
+        const r = { x: tx - w / 2, y: ty - h / 2, w, h };
+        let sum = 0;
+        for (let i = 0; i < obs.length; i++) {
+          const o = obs[i];
+          const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+          const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+          if (ox > 0 && oy > 0) sum += ox * oy;
+        }
+        return sum;
+      };
+      /* 지금 위치가 막혔으면, 닿아 있는 장애물마다 상/하/좌/우 후보를 만들고
+         "가장 빨리 벗어나면서 가장 적게 움직이는" 자리를 고른다. */
+      let best = { x: cx, y: cy, a: areaAt(cx, cy) };
+      for (let step = 0; step < 4 && best.a > 0; step++) {
+        const r = { x: best.x - w / 2, y: best.y - h / 2, w, h };
+        const cands = [];
+        const push = (tx, ty) => {
+          const x = limX(tx), y = limY(ty);
+          cands.push({ x, y, a: areaAt(x, y), d: Math.abs(x - best.x) + Math.abs(y - best.y) * 1.2 });
+        };
+        obs.forEach((o) => {
+          if (!rectsOverlap(r, o)) return;
+          push(best.x, o.y - h / 2 - 2);
+          push(best.x, o.y + o.h + h / 2 + 2);
+          push(o.x - w / 2 - 2, best.y);
+          push(o.x + o.w + w / 2 + 2, best.y);
+          push(o.x - w / 2 - 2, o.y + o.h + h / 2 + 2);
+          push(o.x + o.w + w / 2 + 2, o.y + o.h + h / 2 + 2);
+        });
+        if (!cands.length) break;
+        cands.sort((a, b) => (a.a - b.a) || (a.d - b.d));
+        if (cands[0].a >= best.a) break;
+        best = cands[0];
+      }
+      const nx = Math.round(best.x), ny = Math.round(best.y);
+      btn.style.left = nx + "px";
+      btn.style.top = ny + "px";
+      /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 라벨에 가리지 않는 자리 */
+      if (tagW && tagH) {
+        const marks = ["tag-up", "tag-right", "tag-left"];
+        const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
+        const area = (r) => {
+          let sum = 0;
+          for (let i = 0; i < tagObs.length; i++) {
+            const o = tagObs[i];
+            const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+            const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+            if (ox > 0 && oy > 0) sum += ox * oy;
+          }
+          return sum;
+        };
+        const cands = [
+          { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
+          { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
+          { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
+          { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
+        ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
+        let pick = null;
+        for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
+        if (pick === null) {
+          let bestA = Infinity;
+          cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
+        }
+        marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
+        if (pick && pick.a === 0) tagObs.push(pick.r);
+      } else {
+        btn.classList.remove("tag-up", "tag-right", "tag-left");
+      }
+    });
+  }
+  function progressFound(id) { return !!prog().found[id]; }
+
+  /* ─────────────────────── 소지품 — 방에서 찾은 도구를 손에 쥔다 ─────────────────────── */
+  function itemDef(id) {
+    const it = (GAME.items && GAME.items[id]) || null;
+    return it || { name: id, short: id, icon: "◆", desc: "" };
+  }
+  /* 받춨에 따라 조사를 고른다 — "동전을" / "잉크를" / "접시가" */
+  function josa(word, withBatchim, without) {
+    const s = String(word || "");
+    const c = s.charCodeAt(s.length - 1);
+    if (c < 0xac00 || c > 0xd7a3) return s + withBatchim;
+    return s + ((c - 0xac00) % 28 ? withBatchim : without);
+  }
+  function objParticle(word) { return josa(word, "을", "를"); }
+  function subjParticle(word) { return josa(word, "이", "가"); }
+  function hasItem(id) { return !!(id && prog().items[id]); }
+  function giveItem(id) {
+    if (!id || hasItem(id)) return false;
+    prog().items[id] = true;
+    save();
+    renderInventory(id);
+    toast("소지품 · " + itemDef(id).name, "good");
+    Sound.sfx.pickup();
+    return true;
+  }
+  function selectItem(id) {
+    state.heldItem = state.heldItem === id ? null : id;
+    renderInventory();
+    Sound.sfx.click();
+  }
+  function renderInventory(pulseId) {
+    const box = $("inventory");
+    const slots = $("invSlots");
+    if (!box || !slots) return;
+    const ids = Object.keys(prog().items || {}).filter((k) => prog().items[k]);
+    box.hidden = ids.length === 0;
+    slots.innerHTML = "";
+    ids.forEach((id) => {
+      const d = itemDef(id);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.item = id;
+      b.className = "inv-slot" + (state.heldItem === id ? " held" : "") + (pulseId === id ? " pulse" : "");
+      b.innerHTML = `<span class="ic">${d.icon}</span><span class="nm">${esc(d.short || d.name)}</span>`;
+      b.setAttribute("aria-label", d.name + (state.heldItem === id ? " · 손에 듦" : " · 손에 들기"));
+      b.addEventListener("click", () => selectItem(id));
+      b.addEventListener("mouseenter", () => { const el = $("invDesc"); if (el) el.textContent = d.desc || ""; });
+      slots.appendChild(b);
+    });
+    if ($("invCount")) $("invCount").textContent = ids.length;
+    if ($("invDesc")) $("invDesc").textContent = state.heldItem ? itemDef(state.heldItem).desc || "" : "";
+    updateHeldTargets(ids);
+    relayout();
+  }
+  function updateHeldTargets(ids) {
+    document.querySelectorAll(".hotspot.usable").forEach((el) => el.classList.remove("usable"));
+    if (!state.heldItem) return;
+    const list = ids || Object.keys(prog().items || {});
+    if (!list.includes(state.heldItem)) { state.heldItem = null; return; }
+    const room = currentRoom();
+    if (!room || !room.hotspots) return;
+    document.querySelectorAll(".hotspot").forEach((el) => {
+      const h = room.hotspots.find((x) => x.id === el.dataset.id);
+      if (h && h.need === state.heldItem) el.classList.add("usable");
+    });
+  }
+  function useItemFx(itemId) {
+    const d = itemDef(itemId);
+    const chip = document.querySelector(`.inv-slot[data-item="${itemId}"]`);
+    if (chip) { chip.classList.remove("pulse"); void chip.offsetWidth; chip.classList.add("pulse"); }
+    toast(`${objParticle(d.name)} 쓴다`, "");
+    Sound.sfx.lockClick();
+  }
+
+  /* 구역의 핵심 단서 — 장치를 열기 전에 반드시 살펴봐야 하는 곳 */
+  function clueIds(room) {
+    const ids = (room.gate && room.gate.clues) || [];
+    return ids.filter((id) => room.hotspots.some((h) => h.id === id));
+  }
+  function clueHotspots(room) {
+    return clueIds(room).map((id) => room.hotspots.find((h) => h.id === id)).filter(Boolean);
+  }
+  function missingClues(room) {
+    return clueIds(room).filter((id) => !progressFound(id));
+  }
+
   function onHotspot(room, h, btn) {
     Sound.sfx.click();
-    const fresh = !prog().found[h.id];
+
+    /* 손에 쥔 도구가 있어야 열리는 곳 */
+    if (h.need && !hasItem(h.need)) {
+      const lines = h.needLines && h.needLines.length
+        ? h.needLines
+        : [{ who: "chaewon", text: "지금은 안 열려. 다른 것부터 찾아보자." }];
+      say(lines);
+      toast(`${subjParticle(`『${itemDef(h.need).name}』`)} 필요하다`, "warn");
+      return;
+    }
+    if (h.need) useItemFx(h.need);
+
+    const fresh = !progressFound(h.id);
     prog().found[h.id] = true;
     save();
     if (btn) btn.classList.add("done");
     if (fresh && h.found) {
-      const key = !!(room.gate && room.gate.clues && room.gate.clues.indexOf(h.id) >= 0);
+      const key = clueIds(room).includes(h.id);
       toast((key ? "핵심 단서 기록 · " : "단서 기록 · ") + h.found, key ? "clue" : "");
       Sound.sfx.pen();
+    }
+    if (fresh && h.give) giveItem(h.give);
+    if (h.openPuzzle) {
       updateFab(room);
+      say(h.lines || [], { onDone: () => openPuzzle(room) });
+      return;
+    }
+    updateFab(room);
+    if (nudgeRoomId === room.id) {
+      const left = missingClues(room);
+      if (left.length) {
+        if (btn) btn.classList.remove("need");
+      } else {
+        nudgeRoomId = null;
+        renderHotspots(room);
+        toast("단서를 모두 찾았다 · 장치를 열 수 있어");
+        Sound.sfx.unlock();
+      }
     }
     say(h.lines);
   }
@@ -539,6 +815,7 @@
     $("fragChip").setAttribute("aria-label", "열쇠 조각");
 
     updateFab(room);
+    renderInventory();
   }
 
   function updateNav() {
@@ -574,16 +851,20 @@
   }
 
   /* ───────────────────────── 대화 ───────────────────────── */
+  /* ─────────── 반신 스탠딩 — 말하는 사람이 대사창 위로 올라온다 ─────────── */
   function portraitFor(who) {
-    const p = $("portrait");
+    const wrap = $("standing");
+    const img = $("standingImg");
+    if (!wrap || !img) return;
     const ch = GAME.characters[who];
-    if (ch) {
-      p.classList.remove("off");
-      p.style.backgroundImage = `url("${ch.img}")`;
-    } else {
-      p.classList.add("off");
-      p.style.backgroundImage = "none";
+    if (!ch || !ch.bust) return;   /* 나레이션 동안에는 마지막 인물을 그대로 둔다 */
+    if (img.dataset.who !== who) {
+      img.dataset.who = who;
+      img.src = ch.bust;
+      img.alt = ch.name + " 반신";
     }
+    wrap.classList.add("on");
+    wrap.dataset.who = who;
   }
   function nameFor(line) {
     if (line.who === "you") return state.name || "나";
@@ -598,11 +879,15 @@
   function showDialogueBox() {
     $("dialogue").classList.remove("hidden");
     $("guideFab").classList.remove("on");
+    relayout();
   }
   function hideDialogue() {
     $("dialogue").classList.add("hidden");
     $("dlgCue").classList.remove("on");
+    const st = $("standing");
+    if (st) st.classList.remove("on");
     if (dialogueState.last.length) $("guideFab").classList.add("on");
+    relayout();
   }
   function cancelDialogue() {
     clearInterval(dialogueState.timer);
@@ -648,6 +933,7 @@
         dialogueState.typing = false;
         $("dlgCue").classList.add("on");
         $("dlgCue").textContent = dialogueState.queue.length ? "클릭하여 계속 ▼" : "클릭하여 닫기 ▶";
+        relayout();
       }
     }, 18);
   }
@@ -722,6 +1008,8 @@
     if (!gate.ready) {
       Sound.sfx.wrong();
       toast(`아직 살펴보지 않은 곳 · ${gate.missing.length}곳`, "warn");
+      nudgeRoomId = room.id;
+      renderHotspots(room);
       say(room.gate && room.gate.nudge && room.gate.nudge.length
         ? room.gate.nudge
         : [{ who: "chaewon", text: "아직 주변을 다 안 살펴봤어. 단서부터 확인해 보자." }]);
@@ -737,6 +1025,16 @@
     lead.className = "puzzle-lead";
     lead.innerHTML = `<b>${esc(room.name)}</b> · ${esc(pz.lead || "")}`;
     body.appendChild(lead);
+
+    /* 현장에서 확인한 핵심 단서를 장치 앞에서 다시 볼 수 있게 모아 두기 */
+    const foundClues = clueHotspots(room).filter((h) => progressFound(h.id));
+    if (foundClues.length) {
+      const board = document.createElement("div");
+      board.className = "clue-board";
+      board.innerHTML = `<div class="cb-head">현장에서 확인한 단서<span>${foundClues.length}</span></div>`
+        + foundClues.map((h) => `<div class="cb-item"><b>${esc(h.label)}</b><span>${esc(h.found || "")}</span></div>`).join("");
+      body.appendChild(board);
+    }
 
     const render = {
       choice: renderChoice,
@@ -1921,6 +2219,65 @@
     }
     return { hints, wrong };
   }
+  /* ─────────── 엔딩 컷신 — 엔딩 배경 첫 장면과 이어지는 짧은 영상 ─────────── */
+  const endFilm = { timer: null, finish: null };
+  function stopEndingFilm() {
+    clearTimeout(endFilm.timer);
+    const wrap = $("endCinema");
+    const v = $("endVideo");
+    if (v) { try { v.pause(); } catch (e) {} }
+    if (wrap) { wrap.hidden = true; wrap.classList.remove("off"); }
+    endFilm.finish = null;
+  }
+  function playEndingFilm(kind) {
+    const wrap = $("endCinema");
+    const v = $("endVideo");
+    const sfx = () => { Sound.sfx.dawn(); setTimeout(() => Sound.sfx.success(), 900); };
+    if (!wrap || !v) { sfx(); return; }
+    stopEndingFilm();
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { sfx(); return; }
+
+    const src = kind === "true" ? "./assets/video/ending-true.mp4" : "./assets/video/ending-normal.mp4";
+    let done = false;
+    Sound.stopBgm();
+    wrap.hidden = false;
+    wrap.classList.remove("off");
+    v.src = src;
+    v.load();
+    v.currentTime = 0;
+    v.volume = Math.max(0.15, state.vol);
+    v.muted = !state.sfx;
+
+    function finish() {
+      if (done) return;
+      done = true;
+      clearTimeout(endFilm.timer);
+      wrap.classList.add("off");
+      setTimeout(() => {
+        try { v.pause(); } catch (e) {}
+        wrap.hidden = true;
+      }, 900);
+      sfx();
+      if (state.bgm) setTimeout(() => Sound.playBgm(), 1400);
+    }
+    endFilm.finish = finish;
+    v.onended = finish;
+    v.onerror = finish;
+    $("endSkip").onclick = () => { Sound.sfx.click(); finish(); };
+
+    const pr = v.play();
+    if (pr && pr.catch) {
+      pr.catch(() => {
+        v.muted = true;
+        const pr2 = v.play();
+        if (pr2 && pr2.catch) pr2.catch(() => finish());
+      });
+    }
+    /* 영상이 끝나지 않아도 6초 뒤에는 엔딩 화면으로 */
+    endFilm.timer = setTimeout(finish, 6000);
+  }
+
   function showEnding(kind) {
     endingShown = true;
     state.lastEnding = kind;
@@ -1981,23 +2338,24 @@
     });
 
     $("againBtn").textContent = kind === "true" ? "1단계부터 다시" : "1단계 다시 하기";
-    $("againBtn").onclick = () => startStage(1);
+    $("againBtn").onclick = () => { stopEndingFilm(); startStage(1); };
     $("endTitleBtn").onclick = () => {
+      stopEndingFilm();
       showScreen("screen-title");
       refreshContinue();
       Sound.stopBgm();
       if (state.bgm) setTimeout(() => Sound.playBgm(), 400);
     };
     $("toStage2Btn").onclick = () => {
+      stopEndingFilm();
       closeAllModals();
       startStage(2, { label: "2단계 · 0번 창고" });
     };
 
     showScreen("screen-ending");
-    Sound.sfx.dawn();
-    setTimeout(() => Sound.sfx.success(), 900);
     const scroll = document.querySelector(".end-scroll");
     if (scroll) scroll.scrollTop = 0;
+    playEndingFilm(kind);
     save();
   }
   function closeAllModals() {
@@ -2208,6 +2566,8 @@
       if (!state.progress[1]) state.progress[1] = blankProgress();
       if (!state.progress[2]) state.progress[2] = blankProgress();
       state.traps = state.traps || [];
+      if (state.heldItem === undefined) state.heldItem = null;
+      [1, 2].forEach((n) => { if (!state.progress[n].items) state.progress[n].items = {}; });
     }
     buildMotes();
     buildAmbient();
@@ -2230,6 +2590,14 @@
     refreshContinue();
     showScreen("screen-title");
     initIntro();
+    let rzTimer = 0;
+    const onResize = () => {
+      clearTimeout(rzTimer);
+      rzTimer = setTimeout(relayout, 90);
+    };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

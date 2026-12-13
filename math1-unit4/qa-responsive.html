@@ -38,8 +38,8 @@
       clearInterval(wait);
       const D = W2.document;
       try {
-        const skip = D.getElementById("introSkip");
-        if (skip) skip.click();
+        const il = D.getElementById("introLayer");
+        if (il) il.classList.add("off");
         W2.__ep4.state.name = "강태오";
         W2.__ep4.startStage(STAGE);
         if (ROOM) {
@@ -53,9 +53,9 @@
                 const room = rooms[idx];
                 (room.gate.clues || []).forEach((c) => { st.state.progress[STAGE].found[c] = true; });
                 st.openPuzzle(room);
-              }, 500);
+              }, 600);
             }
-          }, 500);
+          }, 2800);
         }
       } catch (e) { document.getElementById("label").textContent += " ERR " + e.message; }
     }, 100);

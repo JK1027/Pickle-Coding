@@ -11,11 +11,12 @@
     2: { name: '정수와 유리수', game: '외계인 침공 · 부호 게이트', key: 'arcade.2.sign-survival.save', stages: 5, href: './unit2-sign/', accent: '#ff9f43', soft: '#fff4e6' },
     3: { name: '문자와 식' },
     4: { name: '좌표평면과 그래프' },
-    5: { name: '평면도형' },
-    6: { name: '입체도형', game: '도형 슬라이스 · 물 채우기', key: 'arcade.6.solid-slice.save', stages: 6, href: './unit6-solid/', accent: '#4dabf7', soft: '#eaf5ff' },
-    7: { name: '자료의 정리와 해석' }
+    5: { name: '기본 도형' },
+    6: { name: '평면도형의 성질' },
+    7: { name: '입체도형', game: '도형 슬라이스 · 물 채우기', key: 'arcade.7.solid-slice.save', stages: 6, href: './unit7-solid/', accent: '#4dabf7', soft: '#eaf5ff' },
+    8: { name: '자료의 정리와 해석' }
   };
-  var PLAYABLE = [2, 6];
+  var PLAYABLE = [2, 7];
 
   /* ------------------------------------------------------------------ util */
   function $(sel, root) { return (root || document).querySelector(sel); }

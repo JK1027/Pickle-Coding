@@ -1670,7 +1670,14 @@
   }
 
   /* ================================================================= 흐름 */
+  var LEGACY_KEY = 'arcade.6.solid-slice.save';   /* 2022 개정 교육과정 8단원 체제 이전 키 */
   function loadSave() {
+    try {
+      if (!global.localStorage.getItem(SAVE_KEY)) {
+        var old = global.localStorage.getItem(LEGACY_KEY);
+        if (old) global.localStorage.setItem(SAVE_KEY, old);
+      }
+    } catch (e) { }
     ST.save = global.ArcadeSave.read(SAVE_KEY, SAVE_DEF);
     if (!ST.save.best) ST.save.best = { score: 0, grade: '-', accuracy: 0, ta: 0, endless: 0 };
     if (!ST.save.misses) ST.save.misses = {};
@@ -2314,6 +2321,7 @@
       misses: misses,
       teacherLine: misses.length ? ((MISS[misses[0].code] || {}).line || '') : '오늘은 단면과 부피 비를 모두 정확히 짚었습니다. 다음 단원으로 넘어가도 좋아요.',
       modeLabel: '수업 모드 · 6스테이지 · ' + D.TOTAL_ROUNDS + '문제',
+      unitLabel: '7단원 · 입체도형의 성질',
       title: '수업 마무리 리포트'
     };
     var best = ST.save.best;
@@ -2344,6 +2352,7 @@
       stages: [], misses: missArr(),
       teacherLine: '무한 모드 ' + ST.score + '점' + (isNew ? ' — 개인 최고 기록 갱신!' : '') + '. 최고 콤보 ×' + ST.bestStreak + '. 같은 개념을 더 빠르게 다시 쓰는 연습입니다.',
       modeLabel: '무한 모드 · 콤보 ×' + ST.bestStreak,
+      unitLabel: '7단원 · 입체도형의 성질',
       title: '무한 모드 결과'
     };
     global.ArcadeReport.mount($('report-mount'), data);
@@ -2365,6 +2374,7 @@
       stages: [], misses: missArr(),
       teacherLine: win ? '함정 5개를 실수 없이 통과했습니다 — S등급.' : '챌린지는 실수 1회에 끝납니다. 같은 함정을 한 번 더 확인하고 다시 도전해 보세요.',
       modeLabel: '챌린지 모드 · 실수 1회 종료',
+      unitLabel: '7단원 · 입체도형의 성질',
       title: '챌린지 모드 결과'
     };
     global.ArcadeReport.mount($('report-mount'), data);
@@ -2416,7 +2426,7 @@
           '<div><span>정답</span><b>' + d.correct + '</b></div>' +
           '<div><span>정확도</span><b>' + Math.round(d.acc * 100) + '%</b></div>' +
         '</div>' +
-        '<div class="cert-foot">' + dateStr() + ' · 중1 수학 6단원 · 입체도형</div>' +
+        '<div class="cert-foot">' + dateStr() + ' · 중1 수학 7단원 · 입체도형</div>' +
         '<div class="cert-best">개인 최고 ' + (d.best || 0).toLocaleString() + '점' + (d.isNew ? ' · 방금 갱신!' : '') + '</div>' +
       '</div>';
   }

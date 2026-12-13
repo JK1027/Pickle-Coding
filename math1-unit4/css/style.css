@@ -1353,7 +1353,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .cg-legend i.cg-key { display: inline-block; width: 18px; height: 2px; margin-right: 6px; vertical-align: 3px; background: var(--teal); }
 .cg-legend i.cg-key.hyperbola { background: var(--amber); }
 .cg-svg {
-  display: block; width: 100%; height: auto; max-height: 46vh;
+  display: block; width: 100%; height: auto; max-height: min(46vh, 400px);
   background: linear-gradient(180deg, rgba(6,14,20,.7), rgba(3,8,12,.6));
   border: 1px solid var(--line); border-radius: 12px;
   touch-action: manipulation; cursor: crosshair;
@@ -1380,7 +1380,12 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   font-size: 13px; color: var(--ink); min-height: 22px;
 }
 .cg-read b { font-family: var(--mono); color: var(--amber-bright); }
-.cg-controls { display: flex; gap: 8px; align-items: center; }
+.cg-controls {
+  display: flex; gap: 8px; align-items: center;
+  position: sticky; bottom: 0; z-index: 2;
+  padding: 8px 0 2px;
+  background: linear-gradient(0deg, #081116 72%, transparent);
+}
 .cg-controls .btn-primary { width: auto; flex: 1; }
 .cg-fallback { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11px; color: var(--dim); }
 .cg-fallback label { display: inline-flex; align-items: center; gap: 5px; }
@@ -1424,7 +1429,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 
 /* ══════════════════════════ EP04 · 그래프 위 점 읽기 ══════════════════════════ */
 .gr-svg {
-  display: block; width: 100%; height: auto; max-height: 44vh;
+  display: block; width: 100%; height: auto; max-height: min(44vh, 380px);
   background: linear-gradient(180deg, rgba(6,14,20,.7), rgba(3,8,12,.6));
   border: 1px solid var(--line); border-radius: 12px;
 }

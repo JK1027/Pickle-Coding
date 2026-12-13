@@ -612,7 +612,7 @@
     } else {
       S.chain = 1; S.chainPrime = prime;
     }
-    float(cx, cy + g.h * 0.16, disp(b.n), '#22314a', Math.max(12, g.w * 0.2), 'q' + b.id);
+    float(cx, cy - g.h * 0.16, disp(b.n), '#22314a', Math.max(11, g.w * 0.18), 'q' + b.id);
     syncMergeUI();
   }
 
@@ -638,7 +638,7 @@
     if (!S.defT || now - S.defT > 260) { S.defT = now; SFX.play('deflect'); }
     shake(4);
     ring(cx, cy, '#b9c9da', 44);
-    float(cx, cy + g.h * 0.58, '×' + prime + ' ✕', '#b3304a', Math.max(10, g.w * 0.15), 'def' + b.id);
+    float(cx, cy + Math.max(20, g.h * 0.62), '×' + prime + ' ✕', '#b3304a', Math.max(10, g.w * 0.15), 'def' + b.id);
     if (fresh) showFeed(code, b, prime, false, true);
     S.fireT = Math.max(S.fireT, 0.34);
     syncHUD();
@@ -1043,7 +1043,7 @@
         }
       }
     }
-    S.floats.push({ x: x, y: y, text: text, col: col || '#22314a', size: size || 16, life: 1.0, max: 1.0, vy: -46, tag: tag || '' });
+    S.floats.push({ x: x, y: y, text: text, col: col || '#22314a', size: size || 16, life: tag.indexOf('q') === 0 ? 0.7 : 1.0, max: tag.indexOf('q') === 0 ? 0.7 : 1.0, vy: tag.indexOf('q') === 0 ? -120 : -46, tag: tag || '' });
   }
   function burst(x, y, n, col, spread) {
     spread = spread || 0.7;

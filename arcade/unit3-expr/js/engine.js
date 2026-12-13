@@ -153,7 +153,7 @@
     var g = {
       W: W, H: H, an: an,
       cx: W / 2,
-      benchY: counter.y,
+      benchY: counter.y - H * 0.012,
       beltY: belt.y,
       oven: oven,
       chef: chef,
@@ -602,9 +602,11 @@
         idx++;
         return;
       }
+      var ref = R.tokens.filter(function (q) { return q.state !== 'gone'; })[0];
       var t = {
         id: 'n' + (R.uid = (R.uid || 0) + 1), label: lab,
-        x: mx, y: my, px: mx, py: my, hx: mx, hy: my, w: 80, h: 46, size: 22,
+        x: mx, y: my, px: mx, py: my, hx: mx, hy: my,
+        w: ref ? ref.w : 100, h: ref ? ref.h : 74, size: ref ? ref.size : 36,
         state: 'pop', pop: 0, shake: 0, alpha: 0
       };
       R.tokens.push(t);
@@ -1070,24 +1072,46 @@
 
   function drawBench(G) {
     /* 접시 */
-    var cy = G.benchY + G.tokenH * 0.30;
     var live = R.tokens.filter(function (t) { return t.state !== 'gone'; });
-    var span = 0;
-    live.forEach(function (t) { span = Math.max(span, Math.abs(t.hx !== undefined ? t.hx : t.x - G.cx) + t.w * 0.5); });
-    var prx = Math.min(G.W * 0.46, Math.max(G.W * 0.22, span + 34));
-    ctx.save();
-    A.softShadow(ctx, G.cx, cy + G.tokenH * 0.16, prx * 0.92, G.tokenH * 0.26, 0.16);
-    ctx.beginPath();
-    ctx.ellipse(G.cx, cy, prx, G.tokenH * 0.58, 0, 0, Math.PI * 2);
-    var pg = ctx.createLinearGradient(0, cy - G.tokenH * 0.5, 0, cy + G.tokenH * 0.5);
-    pg.addColorStop(0, 'rgba(255,255,255,0.96)');
-    pg.addColorStop(1, 'rgba(236,220,189,0.96)');
-    ctx.fillStyle = pg;
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(150,120,60,0.30)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.restore();
+    if (live.length) {
+      var x0 = 1e9, x1 = -1e9;
+      live.forEach(function (t) {
+        var hx = t.hx !== undefined ? t.hx : t.x;
+        x0 = Math.min(x0, hx - t.w * 0.5);
+        x1 = Math.max(x1, hx + t.w * 0.5);
+      });
+      x0 = Math.max(G.W * 0.03, x0 - 22);
+      x1 = Math.min(G.W * 0.97, x1 + 22);
+      var th = G.tokenH * 1.10;
+      var ty = G.benchY - th * 0.50;
+      ctx.save();
+      A.softShadow(ctx, (x0 + x1) / 2, ty + th * 0.94, (x1 - x0) * 0.52, th * 0.20, 0.22);
+      A.roundRect(ctx, x0, ty, x1 - x0, th, th * 0.24);
+      var tg = ctx.createLinearGradient(0, ty, 0, ty + th);
+      tg.addColorStop(0, '#f7dfb2');
+      tg.addColorStop(0.55, '#eec98d');
+      tg.addColorStop(1, '#dcae6c');
+      ctx.fillStyle = tg;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(160,116,54,0.45)';
+      ctx.stroke();
+      /* 나무 결 */
+      ctx.save();
+      A.roundRect(ctx, x0 + 3, ty + 3, x1 - x0 - 6, th - 6, th * 0.20);
+      ctx.clip();
+      ctx.strokeStyle = 'rgba(150,104,44,0.14)';
+      ctx.lineWidth = 1.4;
+      for (var wl = 1; wl < 4; wl++) {
+        var wy = ty + (th * wl) / 4;
+        ctx.beginPath();
+        ctx.moveTo(x0, wy);
+        ctx.bezierCurveTo(x0 + (x1 - x0) * 0.3, wy - 3, x0 + (x1 - x0) * 0.7, wy + 3, x1, wy);
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.restore();
+    }
 
     R.tokens.forEach(function (t) {
       if (t.state === 'gone' && t.alpha <= 0) return;

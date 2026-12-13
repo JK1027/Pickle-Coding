@@ -484,6 +484,15 @@
     const it = (GAME.items && GAME.items[id]) || null;
     return it || { name: id, short: id, icon: "◆", desc: "" };
   }
+  /* 받침에 따라 조사를 고른다 — "열쇠를" / "거름망을" / "회원증이" */
+  function josa(word, withBatchim, without) {
+    const s = String(word || "");
+    const c = s.charCodeAt(s.length - 1);
+    if (c < 0xac00 || c > 0xd7a3) return s + withBatchim;
+    return s + ((c - 0xac00) % 28 ? withBatchim : without);
+  }
+  function objParticle(word) { return josa(word, "을", "를"); }
+  function subjParticle(word) { return josa(word, "이", "가"); }
   function hasItem(id) { return !!(id && prog().items[id]); }
   function giveItem(id) {
     if (!id || hasItem(id)) return false;
@@ -537,7 +546,7 @@
     const d = itemDef(itemId);
     const chip = document.querySelector(`.inv-slot[data-item="${itemId}"]`);
     if (chip) { chip.classList.remove("pulse"); void chip.offsetWidth; chip.classList.add("pulse"); }
-    toast(`${d.name}을(를) 쓴다`, "");
+    toast(`${objParticle(d.name)} 쓴다`, "");
     Sound.sfx.lockClick();
   }
 
@@ -562,13 +571,13 @@
         ? h.needLines
         : [{ who: "soyul", text: "지금은 안 열려. 다른 것부터 찾아보자." }];
       say(lines);
-      toast(`『${itemDef(h.need).name}』이(가) 필요하다`, "warn");
+      toast(`${subjParticle(`『${itemDef(h.need).name}』`)} 필요하다`, "warn");
       return;
     }
     if (h.openTool) {
       if (!hasItem(h.openTool)) {
         say(h.lines || [{ who: "soyul", text: "직접 볼 수는 없을 것 같다." }]);
-        toast(`『${itemDef(h.openTool).name}』을(를) 대 볼 수 있을 것 같다`, "warn");
+        toast(`${objParticle(`『${itemDef(h.openTool).name}』`)} 대 볼 수 있을 것 같다`, "warn");
         return;
       }
       openToolView(room, h);
@@ -840,7 +849,7 @@
     if (pz.need && !hasItem(pz.need)) {
       Sound.sfx.lockClick();
       say(pz.needLines || [{ who: "soyul", text: "아직 열 수 없어. 열쇠가 필요해." }]);
-      toast(`『${itemDef(pz.need).name}』이(가) 필요하다`, "warn");
+      toast(`${subjParticle(`『${itemDef(pz.need).name}』`)} 필요하다`, "warn");
       return;
     }
     const missing = missingClues(room);
@@ -2964,7 +2973,7 @@
     $("puzzleFab").addEventListener("click", () => openPuzzle(currentRoom()));
     $("dialogue").addEventListener("click", advanceDialogue);
     $("dialogue").addEventListener("keydown", (e) => {
-      if (e.key === " " || e.key === "Enter") { e.preventDefault(); advanceDialogue(); }
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); advanceDialogue(); }
     });
     $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
 
@@ -3001,7 +3010,9 @@
       }
       if ((e.key === " " || e.key === "Enter") && $("screen-game").classList.contains("active")) {
         const tag = document.activeElement.tagName;
-        if (tag !== "INPUT" && tag !== "BUTTON" && tag !== "TEXTAREA" && !$("dialogue").classList.contains("hidden")) {
+        const dlgOpen = !$("dialogue").classList.contains("hidden");
+        /* 대사창이 열려 있으면, 핫스팟에 초점이 있어도 대사를 넘긴다 */
+        if (dlgOpen && tag !== "INPUT" && tag !== "TEXTAREA") {
           e.preventDefault(); advanceDialogue();
         }
       }

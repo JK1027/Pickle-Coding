@@ -1527,6 +1527,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 .sieve-caption.on { opacity: 1; transform: none; }
 .sieve-caption b { color: var(--amber-bright); }
 .sieve-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.sieve-actions .btn-primary { width: auto; min-width: 150px; padding: 13px 20px; font-size: 14px; }
 
 /* ══════════════════════════ 배전함 (소수 회로 스위치) ══════════════════════════ */
 .fuse-panel {

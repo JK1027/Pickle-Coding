@@ -373,7 +373,7 @@ const GAME = {
           id: "s1r3", no: "03", name: "수학동아리실", nameEn: "MATH CLUB ROOM",
           topic: "약수 · 약수의 개수", clock: "01:40", bg: "./assets/img/room2.jpg",
           enter: [
-            { who: "narr", text: "(회원증을 카드 리더에 대자 문이 스스로 열렸다. 분필과 오래된 종이 냄새가 났다.)" },
+            { who: "narr", text: "(동아리실 문을 지나자 분필과 오래된 종이 냄새가 났다. 3년 동안 닫혀 있던 방이다.)" },
             { who: "harin", text: "여기가 소수회 방이에요. 3년 동안 안 열었죠." },
             { who: "soyul", text: "먼지가 이만큼 쌓였는데, 칠판 글씨는 또렷해. 이상하다." },
             { who: "harin", text: "모니터에 입력창이 떠 있어요. 암호는 '약수의 개수'라고 적혀 있고요." },

@@ -25,10 +25,10 @@
   }
   function signed(n) {
     const v = Number(n);
-    if (v === 0) return "0";
+    if (!isFinite(v) || v === 0) return "0";
     const s = Math.abs(v);
     const body = Number.isInteger(s) ? String(s) : String(Math.round(s * 1000) / 1000);
-    return (v < 0 ? "−" : "") + body;
+    return (v < 0 ? "−" : "+") + body;
   }
 
   /* ───────────────────────── 상태 ───────────────────────── */

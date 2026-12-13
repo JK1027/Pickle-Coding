@@ -1055,7 +1055,7 @@
       if (pl.kind === 'tower' && pl.built) continue;
       // 빈 터
       var locked = pl.kind === 'tower' && !towersOpen();
-      var rr = view.u * 0.20 * (1 + (near ? 0.06 : 0));
+      var rr = view.u * 0.165 * (1 + (near ? 0.07 : 0));
       var sq = view.sq;
       g.save();
       // 바닥 원
@@ -1154,107 +1154,118 @@
 
   function drawRoom(g, pl, near) {
     var k = 1 + pl.pop * 0.20;
-    var s = view.u * 0.078 * k;
+    var s = view.u * 0.100 * k;
     var sq = 0.55;
     var n = pl.poly;
-    var wallH = s * 1.15;
-    var roofH = s * 1.25;
     var cx = pl.x, by = pl.y;
-    var rot = Math.PI / n;
+    var drumW = s * 1.72, drumH = s * 1.25;
     var rc = { 3: '#ef8a52', 4: '#45b3d4', 5: '#b28df0', 6: '#5fc78a' }[n] || '#ef8a52';
 
-    A.shadow(g, cx, by + s * 0.22, s * 1.25, s * 0.46, 0.26);
+    A.shadow(g, cx, by + s * 0.10, drumW * 0.62, drumW * 0.24, 0.28);
 
-    var base = A.polyPoints(cx, by, s, n, sq, rot);
-    var top = A.polyPoints(cx, by - wallH, s * 0.97, n, sq, rot);
-    var apex = { x: cx, y: by - wallH - roofH };
-
-    // 바닥 받침
+    // 몸체
+    var bg = g.createLinearGradient(cx - drumW / 2, 0, cx + drumW / 2, 0);
+    bg.addColorStop(0, '#fffdf7');
+    bg.addColorStop(0.45, '#fff3dd');
+    bg.addColorStop(1, '#e8d3ae');
     g.beginPath();
-    g.moveTo(base[0].x, base[0].y);
-    for (var i = 0; i < base.length; i++) g.lineTo(base[i].x, base[i].y);
-    g.closePath();
-    g.fillStyle = '#e9d8b6';
+    A.roundRect(g, cx - drumW / 2, by - drumH, drumW, drumH, s * 0.30);
+    g.fillStyle = bg;
     g.fill();
-
-    // 벽면 (아래에서 위로 늘어선 사각형)
-    for (var w = 0; w < n; w++) {
-      var a1 = base[w], a2 = base[(w + 1) % n], b1 = top[w], b2 = top[(w + 1) % n];
-      var mid = (a1.x + a2.x) / 2;
-      var lite = 0.5 + (mid - cx) / (s * 2.4);
-      g.beginPath();
-      g.moveTo(a1.x, a1.y); g.lineTo(a2.x, a2.y); g.lineTo(b2.x, b2.y); g.lineTo(b1.x, b1.y);
-      g.closePath();
-      g.fillStyle = shade('#fffaf0', -0.05 - lite * 0.10);
-      g.fill();
-    }
-    // 벽 테두리
-    g.beginPath();
-    g.moveTo(base[0].x, base[0].y);
-    for (var i2 = 0; i2 < base.length; i2++) g.lineTo(base[i2].x, base[i2].y);
-    g.closePath();
-    g.strokeStyle = 'rgba(190,160,110,0.55)';
-    g.lineWidth = Math.max(1.4, s * 0.06);
+    g.strokeStyle = 'rgba(190,160,110,0.7)';
+    g.lineWidth = Math.max(1.4, s * 0.055);
     g.stroke();
 
-    // 문 (앞면)
-    var dw = s * 0.62, dh = wallH * 0.95;
+    // 문
+    var dw = drumW * 0.34, dh = drumH * 0.66;
     g.beginPath();
-    g.moveTo(cx - dw / 2, by - s * 0.06);
-    g.lineTo(cx - dw / 2, by - s * 0.06 - dh);
-    g.quadraticCurveTo(cx, by - s * 0.06 - dh * 1.45, cx + dw / 2, by - s * 0.06 - dh);
-    g.lineTo(cx + dw / 2, by - s * 0.06);
+    g.moveTo(cx - dw / 2, by - s * 0.05);
+    g.lineTo(cx - dw / 2, by - dh);
+    g.quadraticCurveTo(cx, by - dh - dw * 0.42, cx + dw / 2, by - dh);
+    g.lineTo(cx + dw / 2, by - s * 0.05);
     g.closePath();
     g.fillStyle = '#c98b4b';
     g.fill();
     g.strokeStyle = '#a06c36';
-    g.lineWidth = Math.max(1, s * 0.045);
+    g.lineWidth = Math.max(1, s * 0.04);
     g.stroke();
 
-    // 지붕 (다각뿔)
-    var order = [];
-    for (var f = 0; f < n; f++) {
-      var m1 = top[f], m2 = top[(f + 1) % n];
-      order.push({ i: f, y: (m1.y + m2.y) / 2, lite: 0.5 + ((m1.x + m2.x) / 2 - cx) / (s * 2.2) });
-    }
-    order.sort(function (p, q) { return p.y - q.y; });
-    order.forEach(function (o) {
-      var p1 = top[o.i], p2 = top[(o.i + 1) % n];
-      g.beginPath();
-      g.moveTo(p1.x, p1.y); g.lineTo(p2.x, p2.y); g.lineTo(apex.x, apex.y);
-      g.closePath();
-      var amt = -0.16 + (1 - o.lite) * 0.34;
-      g.fillStyle = shade(rc, amt);
-      g.fill();
-      g.strokeStyle = shade(rc, -0.30);
-      g.lineWidth = Math.max(1, s * 0.035);
-      g.stroke();
-    });
-
-    // 꼭대기 장식 + 레벨 별
+    // 창
     g.beginPath();
-    g.arc(apex.x, apex.y - s * 0.05, s * 0.14, 0, 7);
-    g.fillStyle = '#ffd166';
+    g.arc(cx + drumW * 0.33, by - drumH * 0.62, s * 0.16, 0, 7);
+    g.fillStyle = '#ffe28a';
     g.fill();
-    g.strokeStyle = '#d99a00';
-    g.lineWidth = Math.max(1, s * 0.03);
+    g.strokeStyle = 'rgba(190,160,110,0.8)';
+    g.lineWidth = Math.max(1, s * 0.035);
     g.stroke();
 
+    // 다각형 지붕 판
+    var topY = by - drumH;
+    var plate = A.polyPoints(cx, topY, drumW * 0.56, n, sq, Math.PI / n);
+    g.beginPath();
+    g.moveTo(plate[0].x, plate[0].y);
+    for (var i2 = 1; i2 < plate.length; i2++) g.lineTo(plate[i2].x, plate[i2].y);
+    g.closePath();
+    // 지붕 두께
+    g.fillStyle = shade(rc, -0.30);
+    g.fill();
+    g.save();
+    g.translate(0, -s * 0.14);
+    g.beginPath();
+    g.moveTo(plate[0].x, plate[0].y);
+    for (var i3 = 1; i3 < plate.length; i3++) g.lineTo(plate[i3].x, plate[i3].y);
+    g.closePath();
+    var rg = g.createLinearGradient(0, topY - drumW * 0.5, 0, topY);
+    rg.addColorStop(0, shade(rc, 0.22));
+    rg.addColorStop(1, rc);
+    g.fillStyle = rg;
+    g.fill();
+    g.strokeStyle = shade(rc, -0.22);
+    g.lineWidth = Math.max(1.2, s * 0.05);
+    g.stroke();
+    // 안쪽 판
+    var inner = A.polyPoints(cx, topY - s * 0.14, drumW * 0.34, n, sq, Math.PI / n);
+    g.beginPath();
+    g.moveTo(inner[0].x, inner[0].y);
+    for (var i4 = 1; i4 < inner.length; i4++) g.lineTo(inner[i4].x, inner[i4].y);
+    g.closePath();
+    g.fillStyle = 'rgba(255,255,255,0.32)';
+    g.fill();
+    g.restore();
+
+    // 깃발
+    var poleH = s * 0.62;
+    g.beginPath();
+    g.moveTo(cx, topY - s * 0.16);
+    g.lineTo(cx, topY - s * 0.16 - poleH);
+    g.strokeStyle = '#b07a3e';
+    g.lineWidth = Math.max(1.2, s * 0.05);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(cx, topY - s * 0.16 - poleH);
+    g.lineTo(cx + s * 0.40, topY - s * 0.16 - poleH * 0.78);
+    g.lineTo(cx, topY - s * 0.16 - poleH * 0.56);
+    g.closePath();
+    g.fillStyle = shade(rc, -0.1);
+    g.fill();
+
+    // 레벨 별
     if (pl.level > 0) {
-      g.font = '900 ' + Math.max(8, s * 0.52) + 'px Pretendard, system-ui, sans-serif';
+      g.font = '900 ' + Math.max(8, s * 0.54) + 'px Pretendard, system-ui, sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'alphabetic';
-      g.fillStyle = '#ffb302';
-      g.strokeStyle = 'rgba(255,255,255,0.9)';
+      g.strokeStyle = 'rgba(255,255,255,0.92)';
       g.lineWidth = 3;
+      g.fillStyle = '#ffb302';
       var stars = new Array(pl.level + 1).join('★');
-      g.strokeText(stars, cx, apex.y - s * 0.30);
-      g.fillText(stars, cx, apex.y - s * 0.30);
+      var sy = topY - s * 0.16 - poleH - s * 0.22;
+      g.strokeText(stars, cx, sy);
+      g.fillText(stars, cx, sy);
     }
 
     if (near) {
       g.beginPath();
-      g.ellipse(cx, by + s * 0.26, s * 1.30, s * 0.52, 0, 0, 7);
+      g.ellipse(cx, by + s * 0.14, drumW * 0.72, drumW * 0.30, 0, 0, 7);
       g.strokeStyle = 'rgba(47,159,224,0.7)';
       g.lineWidth = 2.5;
       g.setLineDash([6, 5]);

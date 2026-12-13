@@ -401,6 +401,15 @@
   }
 
   /* ------------------------------------------------------------------ 건설 */
+  function stepBack(plot) {
+    if (!S || !plot) return;
+    var p = S.player;
+    var ny = p.y + view.u * 0.22;
+    var maxY = view.cy + view.ry * 0.98;
+    p.y = Math.min(ny, maxY);
+    p.vx = 0; p.vy = 0; p.target = null;
+  }
+
   function buildRoom(pi) {
     var p = S.plots[pi];
     if (!p) return;
@@ -418,6 +427,7 @@
     addScore(120, null);
     SFX.play('build');
     view.shake = 6;
+    stepBack(p);
     checkGoal();
     syncHud(); syncSide();
   }
@@ -433,6 +443,7 @@
     addText(p.x, p.y - view.u * 0.14, '방 Lv.' + p.level, '#2f9fe0', 12);
     addScore(90, null);
     SFX.play('build');
+    stepBack(p);
     syncHud(); syncSide();
   }
 
@@ -449,6 +460,7 @@
     addText(p.x, p.y - view.u * 0.20, '탐조등 ' + p.towerDeg + '°', '#c48d00', 13);
     addScore(110, null);
     SFX.play('build');
+    stepBack(p);
     checkGoal();
     syncHud(); syncSide();
   }
@@ -1872,9 +1884,14 @@
       var c = D.codes[k] || { label: k, note: '' };
       return { code: k, count: run.misses[k], label: c.label, note: c.note };
     }).sort(function (a, b) { return b.count - a.count; }).slice(0, 3);
-    var clearedLabel = run.cleared ? '⑤ 최종 방어까지' : (run.stages.length ? run.stages[run.stages.length - 1].badge + ' ' + run.stages[run.stages.length - 1].name + '까지' : '기록 없음');
+    var lastRow = run.stages.length ? run.stages[run.stages.length - 1] : null;
+    var clearedLabel = run.cleared ? '⑤ 최종 방어까지'
+      : (run.mode !== 'campaign' ? (run.mode === 'timeattack' ? '⏱ 60초 타임어택' : '∞ 무한 확장')
+        : (lastRow ? lastRow.badge + ' ' + lastRow.name + '까지' : '기록 없음'));
     var teacher;
-    if (misses.length) {
+    if (!run.attempts) {
+      teacher = '이번 판에는 미션을 풀지 않았어요. 빈 터에 서서 <b>방을 지어</b> 개념을 확인해 보세요.';
+    } else if (misses.length) {
       var first = D.codes[misses[0].code];
       teacher = '오늘은 <b>' + esc(misses[0].label) + '</b> 하나만 다시 짚어 주세요. ' + esc(first ? first.note : '');
     } else {

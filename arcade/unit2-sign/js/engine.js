@@ -956,10 +956,10 @@
     S.camX = lerp(S.camX, S.lane === 0 ? -16 : 16, Math.min(1, d * 6));
 
     /* 외계 군단 스폰 */
-    if (S.zs.length < 14) {
+    if (S.zs.length < 16) {
       S.spawnT -= d;
       if (S.spawnT <= 0) {
-        var n = Math.random() > 0.45 ? 3 : 2;
+        var n = Math.random() > 0.3 ? 3 : 2;
         for (var i = 0; i < n; i++) spawnAlien();
         S.spawnT = rnd(1.5, 2.4);
       }
@@ -1026,7 +1026,7 @@
     var lane = pick([-78, -26, 30, 82]);
     var hp = type === 'shield' ? 3 : (type === 'big' ? 2 : 1);
     S.zs.push({
-      x: lane + rnd(-12, 12), z: rnd(1150, 1900), hgt: type === 'drone' ? rnd(28, 46) : 0,
+      x: lane + rnd(-12, 12), z: rnd(980, 1750), hgt: type === 'drone' ? rnd(28, 46) : 0,
       hp: hp, maxHp: hp, type: type, ph: rnd(0, 6.3), dead: false
     });
   }
@@ -1659,7 +1659,7 @@
     var frames = pack.alien[z.type] || pack.alien.kid;
     var frame = Math.sin(z.ph * 1.1) > 0 ? 0 : 1;
     var img = isD ? pack.drone : frames[frame];
-    var hBase = isD ? 60 : (z.type === 'big' ? 108 : 76);
+    var hBase = isD ? 64 : (z.type === 'big' ? 118 : 84);
     var hPx = hBase * s;
     if (hPx < 5) return;
     var wPx = hPx * img.w / img.h;

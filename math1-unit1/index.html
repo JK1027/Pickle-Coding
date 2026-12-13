@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>일곱 번째 문 · EP01 1시의 교실 — 중1 수학 1단원 방탈출</title>
-<meta name="description" content="중학교 1학년 수학 1단원(소인수분해)을 학교 미스터리 방탈출로 익히는 웹 게임. 소수 카드 다이얼, 약수 블록, 네 개의 자물쇠, 그리고 두 개의 엔딩.">
+<meta name="description" content="중학교 1학년 수학 1단원(소인수분해)을 학교 미스터리 방탈출로 익히는 웹 게임. 소수 카드 다이얼, 약수 블록, 다섯 개의 자물쇠, 그리고 두 개의 엔딩.">
 <meta name="theme-color" content="#070a10">
 <meta property="og:title" content="일곱 번째 문 — EP01 1시의 교실">
 <meta property="og:description" content="새벽 1시, 1초 늦은 교실. 네 개의 자물쇠를 풀면, 없던 문이 열린다.">
@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
 <link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./css/style.css?v=3">
+<link rel="stylesheet" href="./css/style.css?v=4">
 <script>
   /* 진단용: 로드 중 오류를 읽을 수 있게 남긴다 (사용자 화면에는 영향 없음) */
   window.__errors = [];
@@ -59,7 +59,7 @@
       <div class="kicker">새벽중학교 별관 · 일곱 번째 새벽까지 6일</div>
       <h1 class="game-title">일곱 번째 <span class="accent">문</span></h1>
       <div class="title-en">THE SEVENTH DOOR · EP01</div>
-      <p class="title-lead">새벽 1시, 교실에서 깨어났다. 교문은 잠겼고 신호는 끊겼다.<br>네 개의 방, 네 개의 자물쇠. 그리고 1초 늦게 멈춘 학교의 시계.<br>이유를 이해한 사람만, 문을 열 수 있다.</p>
+      <p class="title-lead">새벽 1시, 교실에서 깨어났다. 교문은 잠겼고 신호는 끊겼다.<br>다섯 개의 방, 다섯 개의 자물쇠. 그리고 1초 늦게 멈춘 학교의 시계.<br>이유를 이해한 사람만, 문을 열 수 있다.</p>
       <p class="title-sub">중1 수학 1단원 · <b>소인수분해</b></p>
 
       <div class="title-card">
@@ -75,7 +75,7 @@
         </div>
 
         <div class="title-actions">
-          <button type="button" class="btn-primary" id="startBtn">1단계 · 네 개의 자물쇠</button>
+          <button type="button" class="btn-primary" id="startBtn">1단계 · 다섯 개의 자물쇠</button>
           <button type="button" class="btn-ghost wide" id="continueBtn" hidden>이어하기</button>
           <button type="button" class="btn-ghost wide stage2-btn" id="stage2Btn"><span class="lock-mini">▸</span> 2단계 입장 · 암호</button>
         </div>
@@ -128,8 +128,19 @@
 
       <button type="button" class="puzzle-fab" id="puzzleFab"><span class="ico">▣</span><span id="puzzleFabText">자물쇠 열기</span></button>
 
+      <aside class="inventory" id="inventory" hidden aria-label="소지품">
+        <div class="inv-head"><span class="inv-kicker">소지품</span><span class="inv-count" id="invCount">0</span></div>
+        <div class="inv-slots" id="invSlots"></div>
+        <div class="inv-desc" id="invDesc"></div>
+      </aside>
+
+      <div class="standing" id="standing" aria-hidden="true">
+        <div class="st-glow"></div>
+        <img class="st-img" id="standingImg" alt="" decoding="async">
+        <div class="st-floor"></div>
+      </div>
+
       <div class="dialogue hidden" id="dialogue" tabindex="0" role="button" aria-label="대화 계속">
-        <div class="portrait" id="portrait"></div>
         <div class="dlg-body">
           <div class="dlg-name"><span id="dlgName">하린</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
           <div class="dlg-text" id="dlgText"></div>
@@ -144,6 +155,11 @@
   <section id="screen-ending" class="screen">
     <div class="end-bg" id="endBg"></div>
     <div class="end-shade"></div>
+    <div class="end-cinema" id="endCinema" hidden>
+      <video id="endVideo" class="end-video" playsinline preload="auto" muted></video>
+      <div class="end-cinema-fade"></div>
+      <button type="button" class="end-skip" id="endSkip">건너뛰기 <span>▶▶</span></button>
+    </div>
     <div class="end-scroll">
       <div class="end-inner">
         <div class="end-label" id="endLabel">NORMAL ENDING</div>
@@ -199,6 +215,21 @@
         </div>
       </div>
       <div class="puzzle-body" id="puzzleBody"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════ 관찰 · 도구 모달 ══════════════════════════ -->
+  <div class="modal" id="toolModal" role="dialog" aria-modal="true" aria-labelledby="toolTitle">
+    <div class="modal-card tool-card">
+      <button type="button" class="close-x" data-close aria-label="닫기">×</button>
+      <div class="modal-head">
+        <div class="modal-icon amber" id="toolIcon">◫</div>
+        <div>
+          <h3 id="toolTitle">관찰</h3>
+          <div class="sub" id="toolSub">OBSERVE</div>
+        </div>
+      </div>
+      <div class="tool-body" id="toolBody"></div>
     </div>
   </div>
 
@@ -340,8 +371,8 @@
   <div class="toasts" id="toasts"></div>
 </div>
 
-<script src="./js/data.js?v=6"></script>
+<script src="./js/data.js?v=7"></script>
 <script src="./js/audio.js?v=2"></script>
-<script src="./js/engine.js?v=5"></script>
+<script src="./js/engine.js?v=6"></script>
 </body>
 </html>

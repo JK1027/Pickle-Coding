@@ -19,10 +19,18 @@ const GAME = {
   },
 
   characters: {
-    soyul:  { name: "한소율", role: "1학년 1반 · 첫 번째 문지기",     img: "./assets/characters/soyul.jpg" },
-    harin:  { name: "하린",   role: "방송실의 목소리",               img: "./assets/characters/harin.jpg" },
-    suchan: { name: "배수찬", role: "방송부",                        img: "./assets/characters/suchan.jpg" },
-    jihun:  { name: "오지훈", role: "1학년 1반 · 전교 1등",           img: "./assets/characters/jihun.jpg" },
+    soyul:  { name: "한소율", role: "1학년 1반 · 첫 번째 문지기",     img: "./assets/characters/soyul.jpg",  bust: "./assets/characters/soyul-bust.png" },
+    harin:  { name: "하린",   role: "방송실의 목소리",               img: "./assets/characters/harin.jpg",  bust: "./assets/characters/harin-bust.png" },
+    suchan: { name: "배수찬", role: "방송부",                        img: "./assets/characters/suchan.jpg", bust: "./assets/characters/suchan-bust.png" },
+    jihun:  { name: "오지훈", role: "1학년 1반 · 전교 1등",           img: "./assets/characters/jihun.jpg",  bust: "./assets/characters/jihun-bust.png" },
+  },
+
+  /* 손에 쥐는 물건들 — 방에서 찾아 소지품에 넣고, 장면에 직접 쓴다 */
+  items: {
+    drawerKey:  { name: "작은 열쇠",     short: "열쇠",    icon: "🗝", desc: "교탁 손잡이에 테이프로 붙어 있던 열쇠. 서랍에 맞을 것 같다." },
+    sieve:      { name: "소수 거름망",   short: "거름망",  icon: "◫", desc: "구멍이 뚫린 셀로판지. 수 위에 대면 소수만 남는다." },
+    brassKey:   { name: "놋쇠 태엽 열쇠", short: "놋쇠 열쇠", icon: "🔑", desc: "07번 사물함에서 나온 묵직한 열쇠. 배전함 잠금쇠에 맞을 것 같다." },
+    memberCard: { name: "소수회 회원증",  short: "회원증",   icon: "▣", desc: "2·3·5·7이 새겨진 회원증. 동아리실 카드 리더에 대면 열린다." },
   },
 
   intro: {
@@ -38,7 +46,7 @@ const GAME = {
     1: {
       key: 1,
       label: "STAGE 1",
-      name: "기본 · 네 개의 자물쇠",
+      name: "기본 · 다섯 개의 자물쇠",
       tagline: "암산으로 푸는 핵심 개념 → 일반 엔딩",
       start: { kicker: "STAGE 1 · 01:00", name: "1시의 교실", topic: "소수 · 소인수분해 · 약수 · 최대공약수 · 최소공배수" },
       rooms: [
@@ -75,13 +83,31 @@ const GAME = {
           hotspots: [
             {
               id: "board", x: 63, y: 30, label: "칠판", icon: "▤",
+              openTool: "sieve",
               lines: [
                 { who: "narr", text: "칠판에는 지우지 않은 분필 글씨가 남아 있다. 오늘 수업의 흔적이다." },
                 { who: "narr", text: "『1부터 20까지의 수를 적고, 소수에만 동그라미를 쳐라.』" },
                 { who: "narr", text: "그 옆에 다른 필체로: '동그라미의 수가 다이얼의 첫 번째 숫자다. — 소수회'" },
-                { who: "harin", text: "1은 소수가 아니에요. 여기서 한 개씩 더 세는 사람이 많죠." },
+                { who: "narr", text: "(수들이 격자에 가지런히 적혀 있다. 그 위에 무언가를 얹어 본 자국이 남아 있다.)" },
+                { who: "harin", text: "이 칸들, 손으로 하나씩 세지 않아도 돼요. 거름망이 있으면 한 번에 걸러지죠." },
               ],
-              found: "ⓐ 1부터 20까지 소수의 개수를 세어야 한다.",
+              found: "ⓐ 칠판의 1~20 격자 — 거름망을 얹어 소수만 남긴다.",
+            },
+            {
+              id: "drawer", x: 76, y: 60, label: "교탁 서랍", icon: "▤",
+              need: "drawerKey",
+              needLines: [
+                { who: "narr", text: "교탁 서랍은 잠겨 있다. 손잡이 아래에 테이프를 뜯은 자국이 남아 있다." },
+                { who: "soyul", text: "열쇠가 어딘가 붙어 있었던 모양인데. 교탁을 다시 봐야겠다." },
+              ],
+              lines: [
+                { who: "narr", text: "(작은 열쇠를 돌리자 서랍이 열린다. 안쪽에 동아리 물품이 가지런히 들어 있다.)" },
+                { who: "narr", text: "맨 위에 비닐에 싼 셀로판지 한 장. 격자 모양으로 구멍이 뚫려 있다." },
+                { who: "soyul", text: "이거… 수 위에 대 보라는 거네." },
+                { who: "harin", text: "소수 거름망이에요. 3년 전에도 이걸로 칠판을 걸렀죠." },
+              ],
+              found: "서랍 안의 소수 거름망 — 타공된 셀로판지.",
+              give: "sieve",
             },
             {
               id: "notebook", x: 40, y: 63, label: "책상 위 공책", icon: "✎",
@@ -105,14 +131,15 @@ const GAME = {
             },
             {
               id: "desk", x: 72, y: 52, label: "교탁", icon: "▭",
+              give: "drawerKey",
               lines: [
                 { who: "narr", text: "교탁 위에는 출석부와 작은 액자가 놓여 있다." },
                 { who: "narr", text: "액자 속 글씨: '오늘도 이유를 묻는 사람만 통과한다.'" },
                 { who: "harin", text: "3년 전까지 이 방을 쓰던 동아리 회장이 남긴 말이에요." },
-                { who: "soyul", text: "3년 전에 여기서 무슨 일이 있었어요." },
-                { who: "harin", text: "나가서 말할게요. 지금은 문부터 여는 게 순서예요." },
+                { who: "narr", text: "(서랍은 잠겨 있다. 손잡이를 돌리다가, 손끝에 작은 열쇠가 걸린다. 테이프로 붙어 있다.)" },
+                { who: "soyul", text: "교탁 열쇠. 서랍에 맞겠지." },
               ],
-              found: "낡은 액자 — '이유를 묻는 사람만 통과한다.'",
+              found: "교탁 손잡이에 테이프로 붙은 작은 열쇠.",
             },
             {
               id: "ledger", x: 27, y: 68, label: "창가 책상의 장부", icon: "▤",
@@ -149,6 +176,15 @@ const GAME = {
           puzzle: {
             type: "primeDial",
             title: "사물함 다이얼", sub: "THE PRIME CARD DIAL", icon: "▣",
+            reward: "memberCard",
+            rewardLine: "사물함 안쪽에서 소수회 회원증이 나온다. 2·3·5·7이 새겨져 있다.",
+            requireBefore: {
+              flag: "sieveDone",
+              lines: [
+                { who: "soyul", text: "잠깐. 첫 칸에 넣을 수를 아직 못 정했어." },
+                { who: "harin", text: "칠판에 거름망을 얹어 보세요. 스무 개를 하나씩 세는 것보다 정확해요." },
+              ],
+            },
             lead: "첫 칸에 다이얼의 첫 번째 숫자를 넣고, 소수 카드를 꽂아 액정의 TARGET을 만드세요. 카드마다 지수를 돌릴 수 있습니다.",
             first: {
               prompt: "① 첫 번째 칸", answer: 8, width: 2,
@@ -191,7 +227,150 @@ const GAME = {
 
         /* ─────────────────────────── S1 R2 ─────────────────────────── */
         {
-          id: "s1r2", no: "02", name: "수학동아리실", nameEn: "MATH CLUB ROOM",
+          id: "s1r2", no: "02", name: "별관 복도", nameEn: "ANNEX CORRIDOR",
+          topic: "소수 회로 · 합성수 걸러 내기", clock: "01:25", bg: "./assets/img/room-corridor.jpg",
+          enter: [
+            { who: "narr", text: "(교실 문을 나서자 복도가 눈앞에 길게 뻗어 있다. 형광등은 전부 꺼져 있고, 오른쪽 창으로 달빛만 비스듬히 들어온다.)" },
+            { who: "soyul", text: "복도 불도 안 들어와. 비상등까지 꺼져 있고." },
+            { who: "harin", text: "별관 배전함이 내려가 있어요. 3년 전부터요." },
+            { who: "narr", text: "(바닥 먼지에 발자국이 겹겹이 남아 있다. 오래된 것과, 방금 지나간 것. 방금 것은 두 갈래다.)" },
+            { who: "soyul", text: "한 명은 방송실 쪽으로, 한 명은 동아리실 쪽으로 갔어." },
+            { who: "harin", text: "동아리실 문은 카드 리더예요. 전원이 없으면 회원증을 대도 안 열려요." },
+            { who: "soyul", text: "그럼 전원부터. 배전함이 어디 있지." },
+            { who: "harin", text: "게시판 옆, 회색 철함이에요. 잠금쇠가 태엽식이라 열쇠가 필요하죠." },
+            { who: "harin", text: "…3년 전에도, 누가 그 열쇠를 사물함에 넣어 두곤 했어요." },
+            { who: "soyul", text: "사물함부터 열어 볼게." },
+          ],
+          hotspots: [
+            {
+              id: "lockers", x: 9, y: 44, label: "사물함 줄", icon: "▮",
+              give: "brassKey",
+              lines: [
+                { who: "narr", text: "복도 왼쪽으로 사물함이 길게 이어져 있다. 대부분 잠겨 있고, 손잡이마다 먼지가 앉아 있다." },
+                { who: "narr", text: "(일곱 번째 사물함만 아주 조금 열려 있다. 번호판에 '07'.)" },
+                { who: "narr", text: "문을 당기자 안쪽에서 비닐봉지가 떨어진다. 안에 놋쇠 열쇠 하나와 접힌 쪽지." },
+                { who: "narr", text: "『전원 넣고, 문 열고, 조용히 들어갈 것. — 수찬』" },
+                { who: "soyul", text: "수찬이 글씨야. 이걸 여기 두고 간 거야." },
+                { who: "harin", text: "태엽식 잠금쇠에 맞는 열쇠예요. 배전함에 대 보세요." },
+              ],
+              found: "07번 사물함 — 놋쇠 태엽 열쇠와 수찬의 쪽지.",
+            },
+            {
+              id: "board2", x: 25, y: 27, label: "게시판", icon: "▤",
+              lines: [
+                { who: "narr", text: "게시판에는 3년 전 학급 게시물이 그대로 압정에 꽂혀 있다. 종이가 바람에 조금씩 떨린다." },
+                { who: "narr", text: "『별관 배전 회로 — 소수 번호 회로만 살아 있음. 1번은 예비, 9번은 폐쇄.』" },
+                { who: "narr", text: "『소수 회로가 모두 서야 전원이 들어온다. — 시설부』" },
+                { who: "soyul", text: "번호순으로 스위치가 열두 개. 소수 번호만 올리면 되겠네." },
+                { who: "harin", text: "9번은 3×3이에요. 소수가 아니라서 폐쇄됐다고 적혀 있네요." },
+              ],
+              found: "별관 배전 회로 — 소수 번호 회로만 살아 있다. 1번은 예비, 9번은 폐쇄.",
+            },
+            {
+              id: "fuse", x: 33, y: 35, label: "배전함", icon: "▣",
+              need: "brassKey",
+              needLines: [
+                { who: "narr", text: "회색 철함. 뚜껑에 태엽식 잠금쇠가 걸려 있다. 손으로 당겨도 꿈쩍하지 않는다." },
+                { who: "soyul", text: "열쇠가 필요해. 복도 어딘가에 있을 거야." },
+              ],
+              openPuzzle: true,
+              lines: [
+                { who: "narr", text: "(놋쇠 열쇠를 잠금쇠에 넣고 두 번 돌린다. 안에서 태엽이 감기는 소리가 난다.)" },
+                { who: "narr", text: "뚜껑이 열리고, 번호가 붙은 회로 스위치 열두 개가 나란히 서 있다." },
+                { who: "harin", text: "살아 있는 회로만 올려야 해요. 하나라도 틀리면 차단기가 다시 내려가요." },
+              ],
+              found: "배전함 열림 — 1번부터 12번까지 회로 스위치.",
+            },
+            {
+              id: "prints", x: 58, y: 74, label: "먼지 위의 발자국", icon: "◇",
+              lines: [
+                { who: "narr", text: "먼지가 앉은 바닥에 발자국이 겹쳐 있다. 오래된 자국 위에 새 자국이 얹혀 있다." },
+                { who: "narr", text: "새 자국은 두 갈래. 하나는 운동화, 하나는 넓적한 슬리퍼 발." },
+                { who: "soyul", text: "슬리퍼… 방송부실에서 소리 듣던 애가 여기까지 온 건가." },
+                { who: "harin", text: "수찬이는 밤에 방송 들으러 올 때, 늘 슬리퍼였어요." },
+                { who: "soyul", text: "그럼 지금 이 복도에 수찬이도 있다는 거야?" },
+                { who: "harin", text: "…그 애는 방금, 방송실에서 전화를 받았잖아요." },
+                { who: "narr", text: "(발자국은 동아리실 문 앞에서 끊긴다. 그 문 앞만, 먼지가 지워져 있다.)" },
+              ],
+              found: "복도 발자국 — 운동화와 슬리퍼. 동아리실 문 앞에서 끊긴다.",
+            },
+            {
+              id: "windowC", x: 80, y: 40, label: "창문", icon: "◫",
+              lines: [
+                { who: "narr", text: "복도 창이 반쯤 열려 있다. 차가운 밤 공기가 들어와 뺨을 스친다." },
+                { who: "narr", text: "운동장 건너 본관에는 불이 하나도 없다. 그런데 3층 창 하나만, 아주 흐리게 켜져 있다." },
+                { who: "soyul", text: "저쪽, 3학년 교무실이야." },
+                { who: "harin", text: "지금은 아무도 없을 텐데요." },
+              ],
+              found: "본관 3층 창의 희미한 불빛.",
+            },
+            {
+              id: "door2", x: 52, y: 47, label: "수학동아리실 문", icon: "▯",
+              ifSolved: true,
+              need: "memberCard",
+              needLines: [
+                { who: "narr", text: "문 옆 카드 리더에 붉은 램프가 들어와 있다. 전원은 살아 있다." },
+                { who: "soyul", text: "카드가 필요해. 소수회 회원증… 사물함에서 나온 그거." },
+              ],
+              lines: [
+                { who: "narr", text: "(회원증을 리더에 대자 짧은 신호음이 울린다. 붉은 램프가 초록으로 바뀌고, 잠금이 풀린다.)" },
+                { who: "harin", text: "문이 열렸어요. 안쪽은 3년 동안 아무도 안 들어갔어요." },
+                { who: "soyul", text: "…먼지 냄새, 여기서부터 나는데." },
+              ],
+              goto: "s1r3",
+            },
+          ],
+          clues: ["lockers", "board2"],
+          exitHotspot: "door2",
+          fabLabel: "배전함 열기",
+          puzzle: {
+            type: "levers",
+            title: "별관 배전함", sub: "PRIME CIRCUIT BREAKER", icon: "⚡",
+            need: "brassKey",
+            lead: "번호가 붙은 회로 스위치 열두 개. 게시판의 규칙대로, 살아 있는 회로만 올려 전원을 넣으세요.",
+            note: "게시판 — '별관 회로는 소수 번호에만 물려 있다. 1번은 예비, 9번은 폐쇄.'",
+            count: 12,
+            answer: [2, 3, 5, 7, 11],
+            traps: {
+              1: { who: "soyul", text: "1번은 예비 회로야. 게시판에도 1번은 소수 회로가 아니라고 적혀 있었어." },
+              4: { who: "soyul", text: "4는 2×2. 2로 나눠지니까 소수가 아니야. 회로가 튀었다." },
+              6: { who: "soyul", text: "6은 2×3이야. 소수 회로가 아니야." },
+              8: { who: "harin", text: "8은 2의 세제곱이에요. 합성수라서 회로가 살아 있지 않아요." },
+              9: { who: "harin", text: "9는 3×3이에요. 게시판에 폐쇄라고 적힌 회로죠." },
+              10: { who: "harin", text: "10은 2×5. 소수가 아니에요." },
+              12: { who: "soyul", text: "12는 약수가 여섯 개야. 소수가 아니지." },
+            },
+            missing: { who: "soyul", text: "소수 회로가 아직 다 서지 않았어. 12까지 소수를 다시 세어 봐." },
+            wrong: { who: "soyul", text: "차단기가 내려가고, 배전함에서 탄 냄새가 난다. 소수만 남겨야 해." },
+            solveLines: [
+              { who: "narr", text: "(스위치를 하나씩 올리자 배전함 안에서 낮은 웅— 소리가 난다. 복도 형광등이 한 칸씩, 끊기듯 켜진다.)" },
+              { who: "soyul", text: "2, 3, 5, 7, 11. 다섯 개. 소수 회로만 살아 있어." },
+              { who: "harin", text: "불이 들어왔어요. 동아리실 카드 리더에도 전원이 들어왔고요." },
+              { who: "narr", text: "(동아리실 문 옆 리더의 붉은 램프가 깜빡인다. 회원증을 대라는 신호다.)" },
+              { who: "soyul", text: "회원증… 소수회 회원증. 이제 쓸 때가 됐네." },
+            ],
+            explanation: `
+              <h4>소수 회로 — 소수와 합성수</h4>
+              <p><b>소수</b>는 1보다 큰 자연수 중에서 1과 자기 자신만을 약수로 가지는 수입니다.
+              2, 3, 5, 7, 11, 13, 17, 19 …</p>
+              <p><b>1은 소수가 아닙니다.</b> 약수가 1 하나뿐이라 소수도, 합성수도 아니에요.
+              그래서 1번 회로는 '예비'로 남아 있습니다.</p>
+              <p>4 = 2×2, 6 = 2×3, 8 = 2×2×2, 9 = 3×3, 10 = 2×5, 12 = 2×2×3처럼
+              <b>합성수</b>는 1과 자기 자신 말고도 약수가 있습니다. 그 회로는 폐쇄되어 있습니다.</p>
+              <p>12 이하의 소수: <b>2, 3, 5, 7, 11</b> → 모두 <b>5개</b>.</p>
+              <p class="answer-line">정답 — 2 · 3 · 5 · 7 · 11 (5개 회로)</p>`,
+          },
+          hints: [
+            "소수는 1과 자기 자신만으로 나누어떨어지는 수예요. 1은 여기 들어가지 않아요.",
+            "12까지 소수를 세어 보세요. 2, 3, 5, 7, 11 — 다섯 개예요. 9는 3×3이라 합성수예요.",
+            "2, 3, 5, 7, 11번만 올리세요. 1번은 예비, 나머지 합성수 회로는 폐쇄되어 있어요.",
+          ],
+          next: "s1r3",
+        },
+
+        /* ─────────────────────────── S1 R3 ─────────────────────────── */
+        {
+          id: "s1r3", no: "03", name: "수학동아리실", nameEn: "MATH CLUB ROOM",
           topic: "약수 · 약수의 개수", clock: "01:40", bg: "./assets/img/room2.jpg",
           enter: [
             { who: "narr", text: "(회원증을 카드 리더에 대자 문이 스스로 열렸다. 분필과 오래된 종이 냄새가 났다.)" },
@@ -304,12 +483,12 @@ const GAME = {
             "짝을 지어 세 보세요. 1↔24, 2↔12, 3↔8, 4↔6. 넷이면 여덟 개예요.",
             "24의 약수는 1, 2, 3, 4, 6, 8, 12, 24 — 여덟 개예요. 1과 24도 잊지 마세요.",
           ],
-          next: "s1r3",
+          next: "s1r4",
         },
 
         /* ─────────────────────────── S1 R3 ─────────────────────────── */
         {
-          id: "s1r3", no: "03", name: "방송실", nameEn: "BROADCAST ROOM",
+          id: "s1r4", no: "04", name: "방송실", nameEn: "BROADCAST ROOM",
           topic: "최대공약수 활용", clock: "02:20", bg: "./assets/img/room3.jpg",
           enter: [
             { who: "narr", text: "(키카드를 대자 문이 열렸다. 붉은 램프가 켜져 있고, 콘솔에는 아직 온기가 남아 있다.)" },
@@ -438,12 +617,12 @@ const GAME = {
             "6과 8을 각각 소인수분해해 보세요. 6=2×3, 8=2×2×2. 공통인 소인수만, 지수가 작은 쪽으로.",
             "최대공약수는 2예요. 그래서 2명. 6÷2=3개, 8÷2=4개씩 받아요.",
           ],
-          next: "s1r4",
+          next: "s1r5",
         },
 
-        /* ─────────────────────────── S1 R4 ─────────────────────────── */
+        /* ─────────────────────────── S1 R5 ─────────────────────────── */
         {
-          id: "s1r4", no: "04", name: "교무실", nameEn: "TEACHERS' OFFICE",
+          id: "s1r5", no: "05", name: "교무실", nameEn: "TEACHERS' OFFICE",
           topic: "최소공배수 · 마지막 자물쇠", clock: "03:20", bg: "./assets/img/room4.jpg",
           enter: [
             { who: "narr", text: "(열쇠를 돌리자 교무실 문이 열렸다. 초록색 비상구 표시가 벽에 걸려 있고, 그 아래 큰 금고가 있다.)" },

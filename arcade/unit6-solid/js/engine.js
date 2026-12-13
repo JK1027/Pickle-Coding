@@ -549,8 +549,8 @@
     ctx.lineWidth = 1.4; ctx.stroke();
 
     /* 빛무리 */
-    var rg = ctx.createRadialGradient(0, -8, 2, 0, -8, cw * 0.55);
-    rg.addColorStop(0, ok ? 'rgba(255,196,70,.4)' : 'rgba(200,120,150,.35)');
+    var rg = ctx.createRadialGradient(0, -8, 2, 0, -8, cw * 0.42);
+    rg.addColorStop(0, ok ? 'rgba(255,196,70,.2)' : 'rgba(200,120,150,.18)');
     rg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = rg;
     roundRect(ctx, x0, y0, cw, chh, 12); ctx.fill();

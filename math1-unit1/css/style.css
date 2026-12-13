@@ -411,8 +411,12 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 }
 .hotspot:hover { transform: translate(-50%, -50%) scale(1.12); background: rgba(232,160,106,.18); border-color: rgba(232,160,106,.75); box-shadow: 0 0 26px rgba(232,160,106,.28); }
 .hotspot.tag-up .tag { top: auto; bottom: calc(100% + 8px); }
+.hotspot.tag-right .tag { left: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
+.hotspot.tag-left .tag { left: auto; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
 .hotspot:hover .tag, .hotspot:focus-visible .tag, .hotspots.reveal .hotspot .tag { opacity: 1; transform: translateX(-50%) translateY(2px); }
 .hotspot.tag-up:hover .tag, .hotspot.tag-up:focus-visible .tag, .hotspots.reveal .hotspot.tag-up .tag { transform: translateX(-50%) translateY(-2px); }
+.hotspot.tag-right:hover .tag, .hotspot.tag-right:focus-visible .tag, .hotspots.reveal .hotspot.tag-right .tag { transform: translateY(-50%) translateX(2px); }
+.hotspot.tag-left:hover .tag, .hotspot.tag-left:focus-visible .tag, .hotspots.reveal .hotspot.tag-left .tag { transform: translateY(-50%) translateX(-2px); }
 .hotspots.reveal .hotspot .tag { background: rgba(4,7,11,.72); }
 .hotspot:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; }
 .hotspot.done { border-color: rgba(255,255,255,.14); background: rgba(8,11,16,.18); }

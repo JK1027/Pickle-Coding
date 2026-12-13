@@ -514,12 +514,15 @@
     const root = getComputedStyle(document.documentElement);
     const dlgH = parseFloat(root.getPropertyValue("--dlg-h")) || 160;
     const obs = [];
+    const obsT = [];
     const addObs = (el, gap, force) => {
       if (!el || (el.hidden && !force)) return;
       const r = el.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) return;
       if (getComputedStyle(el).display === "none") return;
-      obs.push({ x: r.left - base.left - gap, y: r.top - base.top - gap, w: r.width + gap * 2, h: r.height + gap * 2 });
+      const r0 = { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height };
+      obsT.push(r0);
+      obs.push({ x: r0.x - gap, y: r0.y - gap, w: r0.w + gap * 2, h: r0.h + gap * 2 });
     };
     /* 대사창은 자리만큼 항상 비워 둔다(열리고 닫혀도 같은 자리 유지) */
     const dlg = $("dialogue");
@@ -528,7 +531,10 @@
       const r = dlg.getBoundingClientRect();
       const bt = parseFloat(getComputedStyle(dlg).bottom) || 0;
       dlgBand = { x: r.left - base.left, y: H - bt - dlgH, w: r.width, h: dlgH + bt + 6 };
-      if (H - bt - dlgH > 0) obs.push({ x: dlgBand.x - 8, y: dlgBand.y - 8, w: dlgBand.w + 16, h: dlgBand.h + 8 });
+      if (H - bt - dlgH > 0) {
+        obsT.push({ x: dlgBand.x, y: dlgBand.y, w: dlgBand.w, h: dlgBand.h });
+        obs.push({ x: dlgBand.x - 8, y: dlgBand.y - 8, w: dlgBand.w + 16, h: dlgBand.h + 8 });
+      }
     }
     addObs(document.querySelector(".hud"), 4);
     addObs($("inventory"), 6);
@@ -588,29 +594,35 @@
       const nx = Math.round(best.x), ny = Math.round(best.y);
       btn.style.left = nx + "px";
       btn.style.top = ny + "px";
-      /* 라벨 위치 — 아래가 HUD·대사창·소지품·FAB에 닿으면 위로 뒤집는다 */
+      /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI에 가리지 않는 자리 */
       if (tagW && tagH) {
-        const below = { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH };
-        const above = { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH };
+        const marks = ["tag-up", "tag-right", "tag-left"];
         const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
         const area = (r) => {
           let sum = 0;
-          for (let i = 0; i < obs.length; i++) {
-            const o = obs[i];
+          for (let i = 0; i < obsT.length; i++) {
+            const o = obsT[i];
             const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
             const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
             if (ox > 0 && oy > 0) sum += ox * oy;
           }
           return sum;
         };
-        const da = area(below), aa = area(above);
-        let useUp;
-        if (da === 0 && inView(below)) useUp = false;
-        else if (aa === 0 && inView(above)) useUp = true;
-        else useUp = aa < da;
-        btn.classList.toggle("tag-up", useUp);
+        const cands = [
+          { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
+          { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
+          { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
+          { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
+        ].map((c) => ({ cls: c.cls, a: inView(c.r) ? area(c.r) : Infinity }));
+        let pick = null;
+        for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i].cls; break; }
+        if (pick === null) {
+          let bestA = Infinity;
+          cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c.cls; } });
+        }
+        marks.forEach((m) => btn.classList.toggle(m, m === pick));
       } else {
-        btn.classList.remove("tag-up");
+        btn.classList.remove("tag-up", "tag-right", "tag-left");
       }
     });
   }

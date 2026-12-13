@@ -31,6 +31,10 @@
     var stages = d.stages || [];
     var misses = (d.misses || []).slice(0, 3);
 
+    var extra = (d.extra || []).map(function (x) {
+      return '<div class="rep-stat"><span>' + esc(x.label) + '</span><b>' + x.value + '</b></div>';
+    }).join('');
+
     var bars = stages.map(function (st) {
       var r = st.total > 0 ? st.firstTry / st.total : 0;
       return '' +
@@ -66,6 +70,7 @@
           '<div class="rep-stat"><span>클리어 단계</span><b style="font-size:15px">' + esc(d.clearedLabel || '—') + '</b></div>' +
           '<div class="rep-stat"><span>첫 시도 정답</span><b>' + (d.firstTry || 0) + '<em>/' + (d.totalRounds || 0) + '</em></b></div>' +
           '<div class="rep-stat"><span>걸린 시간</span><b style="font-size:16px">' + fmtTime(d.elapsedMs) + '</b></div>' +
+          extra +
         '</div>' +
         '<section class="rep-sec">' +
           '<h3>스테이지별 첫 시도 정답</h3>' +

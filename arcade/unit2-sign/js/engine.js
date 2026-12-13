@@ -559,7 +559,7 @@
   function stageClear() {
     var st = S.stage;
     S.score += 500;
-    save.stage = Math.min(D.STAGES.length - 1, S.stageIdx + 1);
+    save.stage = Math.max(save.stage || 0, Math.min(D.STAGES.length - 1, S.stageIdx + 1));
     if (S.stageIdx >= D.STAGES.length - 1) { save.cleared = true; save.stage = D.STAGES.length - 1; S.finishedAll = true; }
     saveNow();
     SFX.play('clear');
@@ -661,6 +661,10 @@
       totalRounds: S.stat.total,
       elapsedMs: S.elapsed * 1000,
       stages: S.stat.rows.filter(function (r) { return r.total > 0; }),
+      extra: [
+        { label: '최종 점수', value: S.score.toLocaleString() },
+        { label: '최대 콤보', value: String(S.maxCombo) }
+      ],
       misses: missList(),
       teacherLine: top ? top.line : '오늘은 <b>부호를 방향으로</b> 읽는 것만 다시 짚어 주세요.'
     };

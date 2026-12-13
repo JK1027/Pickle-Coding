@@ -272,13 +272,18 @@ body.fever .hud-squad b{color:#8a6100 !important}
 
 /* ---------------------------------------------------------------- 인트로 */
 .intro-wrap{
+  flex:0 1 auto !important;
+  justify-content:flex-start !important;
+  width:100%;
+  max-width:560px;
+  margin:auto !important;
   background:#fff;
   border:1.5px solid var(--pk-line);
   border-radius:26px;
-  padding:22px 22px 20px;
+  padding:24px 24px 22px;
   box-shadow:var(--pk-shadow);
-  margin-top:10px;
 }
+.screen[data-screen="intro"]{justify-content:center}
 .intro-top .istep{color:var(--pk-dim) !important}
 .idot{background:#e3ecf5}
 .idot.done{background:#8fd8c9}

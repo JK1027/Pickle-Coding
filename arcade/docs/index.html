@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>중1 수학 아케이드·시뮬레이션 설정집 · 뷰어</title>
+<meta name="description" content="중1 수학 아케이드·시뮬레이션 설정집(arcade-bible.md) 교사·제작자 열람용 뷰어. arcade-bible.md를 직접 읽어 항상 최신 내용을 보여 줍니다.">
+<meta name="theme-color" content="#070a0f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1018'/%3E%3Cpath d='M9 23 L16 8 L23 23' fill='none' stroke='%235eead4' stroke-width='2.4' stroke-linejoin='round'/%3E%3Cpath d='M12.6 18.5 H19.4' stroke='%237dd3fc' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --h: 60px;
+    --bg: #070a0f;
+    --panel: #0b111a;
+    --panel2: #0f1725;
+    --line: rgba(148,178,210,.14);
+    --line2: rgba(148,178,210,.26);
+    --tx: #e8eef7;
+    --tx2: #a9b8cb;
+    --tx3: #71839a;
+    --accent: #5eead4;
+    --accent2: #7dd3fc;
+    --gold: #fbbf24;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --r: 12px;
+  }
+  *,*::before,*::after{ box-sizing: border-box; }
+  [hidden]{ display: none !important; }
+  html{ scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body{
+    margin: 0;
+    min-height: 100vh;
+    color: var(--tx);
+    background:
+      radial-gradient(900px 620px at 8% -8%, rgba(94,234,212,.10), transparent 62%),
+      radial-gradient(1000px 700px at 100% -4%, rgba(125,211,252,.075), transparent 58%),
+      radial-gradient(760px 620px at 50% 104%, rgba(167,139,250,.06), transparent 62%),
+      var(--bg);
+    background-attachment: fixed;
+    font-family: "Noto Sans KR", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+    font-size: 16px;
+    line-height: 1.85;
+    font-weight: 400;
+    -webkit-font-smoothing: antialiased;
+    overflow-wrap: break-word;
+  }
+  a{ color: var(--accent2); }
+
+  /* ---------- header ---------- */
+  .hdr{
+    position: sticky; top: 0; z-index: 50;
+    height: var(--h);
+    display: flex; align-items: center; gap: 12px;
+    padding: 0 16px;
+    background: rgba(7,10,15,.82);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    backdrop-filter: blur(16px) saturate(150%);
+    border-bottom: 1px solid var(--line);
+  }
+  .prog{
+    position: absolute; left: 0; bottom: -1px; height: 2px; width: 0;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    box-shadow: 0 0 14px rgba(94,234,212,.55);
+    transition: width .12s linear;
+  }
+  .mark{
+    width: 30px; height: 30px; flex: 0 0 auto;
+    display: grid; place-items: center;
+    border-radius: 9px;
+    background: linear-gradient(145deg, rgba(94,234,212,.20), rgba(125,211,252,.10));
+    border: 1px solid rgba(94,234,212,.32);
+    color: var(--accent);
+    font-family: var(--mono); font-size: 14px; font-weight: 700;
+    box-shadow: 0 0 18px rgba(94,234,212,.14);
+  }
+  .brand{ display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+  .brand b{ font-size: 14px; font-weight: 700; letter-spacing: -.01em; color: #eef6ff; white-space: nowrap; }
+  .brand small{
+    font-size: 9.5px; letter-spacing: .18em; color: var(--tx3);
+    font-family: var(--mono); text-transform: uppercase; white-space: nowrap;
+  }
+  .crumb{
+    display: none; align-items: center; gap: 8px; min-width: 0;
+    padding-left: 14px; margin-left: 6px;
+    border-left: 1px solid var(--line);
+    color: var(--tx2); font-size: 12.5px; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  .crumb .cnum{ font-family: var(--mono); font-size: 11px; color: var(--accent); letter-spacing: .06em; }
+  .spacer{ flex: 1 1 auto; }
+  .chip{
+    font-family: var(--mono); font-size: 11px; letter-spacing: .04em;
+    color: var(--accent);
+    padding: 3px 9px; border-radius: 999px;
+    border: 1px solid rgba(94,234,212,.30);
+    background: rgba(94,234,212,.09);
+    white-space: nowrap;
+  }
+  .menu-btn{
+    display: inline-flex; align-items: center; gap: 7px;
+    font: inherit; font-size: 13px; color: var(--tx);
+    background: rgba(148,178,210,.07);
+    border: 1px solid var(--line2);
+    border-radius: 9px; padding: 7px 12px; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .menu-btn:active{ transform: translateY(1px); }
+  .menu-btn .bars{ display: inline-block; width: 13px; height: 9px; position: relative; }
+  .menu-btn .bars::before,.menu-btn .bars::after{
+    content: ''; position: absolute; left: 0; right: 0; height: 1.5px; border-radius: 2px;
+    background: var(--accent);
+  }
+  .menu-btn .bars::before{ top: 0; box-shadow: 0 4px 0 var(--accent); }
+  .menu-btn .bars::after{ bottom: 0; }
+
+  /* ---------- layout ---------- */
+  .wrap{ display: block; }
+  .toc{
+    position: fixed; z-index: 40;
+    left: 0; right: 0; top: var(--h);
+    max-height: calc(100vh - var(--h));
+    overflow-y: auto;
+    padding: 16px 14px 26px;
+    background: rgba(8,12,18,.97);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--line2);
+    transform: translateY(-10px);
+    opacity: 0; pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+    overscroll-behavior: contain;
+  }
+  .toc.open{ transform: none; opacity: 1; pointer-events: auto; }
+  .toc-head{
+    display: flex; align-items: baseline; justify-content: space-between;
+    padding: 0 8px 12px;
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase;
+    color: var(--tx3);
+  }
+  .toc-head .cnt{ color: var(--accent); letter-spacing: .08em; }
+  .toc nav{ display: flex; flex-direction: column; gap: 2px; }
+  .toc-item{
+    display: flex; align-items: baseline; gap: 10px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    border-left: 2px solid transparent;
+    color: var(--tx2);
+    text-decoration: none;
+    font-size: 13.5px; line-height: 1.45;
+    transition: background .14s ease, color .14s ease, border-color .14s ease;
+  }
+  .toc-item .num{
+    font-family: var(--mono); font-size: 10.5px; color: var(--tx3);
+    min-width: 13px; text-align: right; flex: 0 0 auto;
+  }
+  .toc-item .txt{ min-width: 0; }
+  .toc-item:hover{ background: rgba(148,178,210,.06); color: var(--tx); }
+  .toc-item:focus-visible{ outline: 2px solid var(--accent2); outline-offset: 1px; }
+  .toc-item.active{
+    color: #fff;
+    background: linear-gradient(90deg, rgba(94,234,212,.16), rgba(94,234,212,.015));
+    border-left-color: var(--accent);
+  }
+  .toc-item.active .num{ color: var(--accent); }
+  .toc-sub{
+    display: none; flex-direction: column; gap: 1px;
+    margin: 1px 0 8px; padding-left: 25px;
+  }
+  .toc-sub.open{ display: flex; }
+  .toc-sub a{
+    display: flex; align-items: baseline; gap: 8px;
+    padding: 4px 8px; border-radius: 7px;
+    color: var(--tx3); text-decoration: none;
+    font-size: 12.5px; line-height: 1.5;
+  }
+  .toc-sub a .num{ font-family: var(--mono); font-size: 10px; min-width: 22px; }
+  .toc-sub a:hover{ color: var(--tx2); background: rgba(148,178,210,.05); }
+  .toc-sub a.active{ color: var(--accent2); background: rgba(125,211,252,.09); }
+  .toc-sub a.active .num{ color: var(--accent2); }
+
+  .scrim{
+    display: block;
+    position: fixed; inset: var(--h) 0 0; z-index: 35;
+    background: rgba(2,5,9,.55);
+    opacity: 0; pointer-events: none;
+    transition: opacity .18s ease;
+  }
+  .scrim.show{ opacity: 1; pointer-events: auto; }
+
+  main{ min-width: 0; padding: 30px 18px 120px; }
+  .doc{ max-width: 860px; margin: 0 auto; }
+
+  /* ---------- document ---------- */
+  .doc-meta{ display: flex; flex-wrap: wrap; gap: 7px; margin: 4px 0 14px; }
+  .doc-meta span{
+    font-size: 11.5px; letter-spacing: .02em; color: var(--tx3);
+    padding: 3px 10px; border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(148,178,210,.045);
+    white-space: nowrap;
+  }
+  .doc-meta span.v{
+    color: var(--accent); border-color: rgba(94,234,212,.30); background: rgba(94,234,212,.09);
+    font-family: var(--mono); letter-spacing: .04em;
+  }
+  .doc-meta span.mono{ font-family: var(--mono); font-size: 11px; }
+
+  .md-body > :first-child{ margin-top: 0; }
+  .md-body h1{
+    font-size: clamp(27px, 4.2vw, 39px);
+    font-weight: 800; line-height: 1.32; letter-spacing: -.025em;
+    color: #f2f8ff;
+    margin: 10px 0 24px; padding-bottom: 24px;
+    border-bottom: 1px solid var(--line);
+    position: relative;
+  }
+  .md-body h1::after{
+    content: ''; position: absolute; left: 0; bottom: -1px; width: 84px; height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+  .md-body h2{
+    display: flex; align-items: baseline; gap: 11px;
+    font-size: clamp(20px, 2.4vw, 25px);
+    font-weight: 800; line-height: 1.42; letter-spacing: -.015em;
+    color: #eef6ff;
+    margin: 56px 0 18px; padding-bottom: 13px;
+    border-bottom: 1px solid var(--line);
+    scroll-margin-top: calc(var(--h) + 22px);
+  }
+  .md-body h2::before{
+    content: ''; flex: 0 0 auto;
+    width: 4px; height: .92em; border-radius: 3px;
+    background: linear-gradient(180deg, var(--accent), var(--accent2));
+    transform: translateY(.06em);
+  }
+  .md-body h3{
+    display: flex; align-items: baseline; gap: 9px;
+    font-size: clamp(17px, 2vw, 19px);
+    font-weight: 700; line-height: 1.5; color: #dce9f7;
+    margin: 34px 0 10px;
+    scroll-margin-top: calc(var(--h) + 22px);
+  }
+  .md-body h3::before{
+    content: ''; flex: 0 0 auto;
+    width: 6px; height: 6px; border-radius: 2px;
+    background: var(--accent2); opacity: .85;
+    transform: translateY(-2px);
+  }
+  .md-body h4{
+    font-size: 15px; font-weight: 700; color: var(--tx2);
+    letter-spacing: .02em; margin: 26px 0 8px;
+    scroll-margin-top: calc(var(--h) + 22px);
+  }
+  .md-body h1, .md-body h2, .md-body h3{ scroll-margin-top: calc(var(--h) + 22px); }
+  .anchor{
+    margin-left: 2px; font-size: .72em; font-weight: 400;
+    color: var(--tx3); text-decoration: none; border: 0;
+    opacity: 0; transition: opacity .15s ease, color .15s ease;
+  }
+  .md-body h1:hover .anchor, .md-body h2:hover .anchor, .md-body h3:hover .anchor{ opacity: .9; }
+  .anchor:hover{ color: var(--accent2); }
+  @media (hover: none){ .anchor{ opacity: .32; } }
+
+  .md-body p{ margin: 0 0 15px; color: var(--tx2); }
+  .md-body strong{ color: #fff; font-weight: 700; }
+  .md-body em{ font-style: italic; color: #d9ecff; }
+  .md-body a{
+    color: var(--accent2); text-decoration: none;
+    border-bottom: 1px solid rgba(125,211,252,.34);
+    transition: border-color .15s ease, color .15s ease;
+  }
+  .md-body a:hover{ color: #bae8ff; border-bottom-color: var(--accent2); }
+
+  .md-body ul, .md-body ol{ margin: 0 0 18px; padding-left: 1.45em; }
+  .md-body li{ margin: 7px 0; color: var(--tx2); }
+  .md-body li::marker{ color: var(--accent); font-weight: 700; }
+  .md-body li > ul, .md-body li > ol{ margin: 7px 0 5px; }
+  .md-body li > ul > li, .md-body li > ol > li{ margin: 5px 0; }
+  .md-body li > ul > li::marker{ color: var(--accent2); }
+
+  .md-body blockquote{
+    margin: 24px 0; padding: 18px 22px;
+    border-left: 3px solid var(--accent);
+    border-radius: 0 14px 14px 0;
+    background: linear-gradient(96deg, rgba(94,234,212,.10), rgba(94,234,212,.025) 58%, rgba(94,234,212,0));
+    color: #d3e5f2;
+  }
+  .md-body blockquote p{ margin: 0; color: inherit; }
+  .md-body blockquote p + p{ margin-top: 12px; }
+  .md-body blockquote strong{ color: #fff; }
+  .md-body blockquote em{ color: var(--accent); font-style: normal; font-weight: 600; }
+
+  .md-body hr{
+    height: 1px; border: 0; margin: 42px 0;
+    background: linear-gradient(90deg, transparent, var(--line2) 24%, var(--line2) 76%, transparent);
+  }
+
+  .md-body code{
+    font-family: var(--mono);
+    font-size: .86em; line-height: 1.6;
+    color: #a9e9ff;
+    background: rgba(125,211,252,.10);
+    border: 1px solid rgba(125,211,252,.16);
+    padding: .1em .42em;
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+  }
+  .code-wrap{
+    margin: 20px 0; border: 1px solid var(--line); border-radius: var(--r);
+    background: #060a10; overflow: hidden;
+    box-shadow: 0 12px 32px -22px rgba(0,0,0,.9);
+  }
+  .code-bar{
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 12px;
+    background: rgba(148,178,210,.05);
+    border-bottom: 1px solid var(--line);
+  }
+  .code-bar .lang{
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: .16em;
+    text-transform: uppercase; color: var(--tx3);
+  }
+  .code-bar .copy{
+    font: inherit; font-family: var(--mono); font-size: 11px;
+    color: var(--tx2); background: rgba(148,178,210,.07);
+    border: 1px solid var(--line2); border-radius: 6px;
+    padding: 3px 9px; cursor: pointer;
+    transition: color .15s ease, border-color .15s ease, background .15s ease;
+  }
+  .code-bar .copy:hover{ color: var(--accent); border-color: rgba(94,234,212,.4); }
+  .code-bar .copy.ok{ color: var(--accent); border-color: rgba(94,234,212,.5); background: rgba(94,234,212,.1); }
+  .md-body .highlighter-rouge{
+    margin: 20px 0; border: 1px solid var(--line); border-radius: var(--r);
+    background: #060a10; overflow: hidden;
+  }
+  .md-body pre{
+    margin: 0; padding: 16px 18px;
+    overflow-x: auto;
+    font-size: 13px; line-height: 1.75;
+    tab-size: 2;
+  }
+  .md-body pre code{
+    font-size: inherit; color: #c6dcf1;
+    background: none; border: 0; padding: 0; border-radius: 0;
+    white-space: pre;
+  }
+
+  .table-wrap{
+    margin: 20px 0; overflow-x: auto;
+    border: 1px solid var(--line); border-radius: var(--r);
+    background: rgba(11,17,26,.62);
+    -webkit-overflow-scrolling: touch;
+  }
+  .md-body table{
+    width: 100%; border-collapse: collapse;
+    font-size: 14px; line-height: 1.65;
+  }
+  .md-body thead th{
+    background: rgba(148,178,210,.075);
+    color: #cfe2f4;
+    font-size: 12.5px; font-weight: 700; letter-spacing: .01em;
+    text-align: left; vertical-align: bottom;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line2);
+    white-space: nowrap;
+  }
+  .md-body tbody td{
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(148,178,210,.075);
+    color: var(--tx2); vertical-align: top;
+  }
+  .md-body tbody tr:last-child td{ border-bottom: 0; }
+  .md-body tbody tr:nth-child(even){ background: rgba(148,178,210,.022); }
+  .md-body tbody tr:hover{ background: rgba(94,234,212,.045); }
+  .md-body tbody td:first-child{ color: #dfebf8; font-weight: 600; }
+  .md-body tbody td code{ white-space: nowrap; }
+  .md-body th.ac, .md-body td.ac{ text-align: center; }
+  .md-body th.ar, .md-body td.ar{ text-align: right; }
+
+  .doc-foot{
+    margin-top: 64px; padding-top: 22px;
+    border-top: 1px solid var(--line);
+    color: var(--tx3); font-size: 12.5px; line-height: 1.8;
+  }
+  .doc-foot p{ margin: 8px 0 0; color: var(--tx3); }
+  .doc-foot .foot-row{
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 18px;
+    font-family: var(--mono); font-size: 11px; color: var(--tx3);
+  }
+  .doc-foot code{ font-size: 11px; }
+  .doc-foot .muted{ opacity: .78; }
+
+  /* ---------- loading / error ---------- */
+  .is-loading{ min-height: 52vh; display: grid; place-items: center; }
+  .loading{ text-align: center; color: var(--tx3); font-size: 13.5px; }
+  .spinner{
+    width: 26px; height: 26px; margin: 0 auto 14px;
+    border-radius: 50%;
+    border: 2px solid rgba(94,234,212,.18);
+    border-top-color: var(--accent);
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin{ to{ transform: rotate(360deg); } }
+
+  .error{ padding: 6px 0 10px; }
+  .error .tag{
+    display: inline-block; font-family: var(--mono); font-size: 10.5px;
+    letter-spacing: .16em; text-transform: uppercase;
+    color: var(--gold); border: 1px solid rgba(251,191,36,.32);
+    background: rgba(251,191,36,.08); border-radius: 999px; padding: 3px 10px;
+  }
+  .error h2{ display: block; margin: 16px 0 8px; font-size: 22px; font-weight: 800; border: 0; padding: 0; }
+  .error h2::before{ display: none; }
+  .error p{ color: var(--tx2); font-size: 14px; }
+  .error h3{ display: block; font-size: 15px; margin: 26px 0 6px; }
+  .error h3::before{ display: none; }
+  .error ol{ margin: 0 0 14px; padding-left: 1.3em; font-size: 14px; }
+  .error li{ margin: 8px 0; color: var(--tx2); }
+  .error .hint{
+    font-size: 12.5px; color: var(--tx3);
+    padding: 12px 14px; border-radius: 10px;
+    background: rgba(148,178,210,.05); border: 1px solid var(--line);
+  }
+  .error .retry{
+    margin-top: 16px; font: inherit; font-size: 13px;
+    color: #04120f; background: linear-gradient(135deg, var(--accent), #9af5e6);
+    border: 0; border-radius: 9px; padding: 9px 18px; cursor: pointer; font-weight: 700;
+  }
+  .error .retry:active{ transform: translateY(1px); }
+
+  .totop{
+    position: fixed; right: 16px; bottom: 18px; z-index: 30;
+    width: 42px; height: 42px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 16px; color: var(--accent);
+    background: rgba(10,16,24,.9);
+    border: 1px solid rgba(94,234,212,.3);
+    box-shadow: 0 10px 30px -12px rgba(0,0,0,.9);
+    cursor: pointer; text-decoration: none;
+    opacity: 0; pointer-events: none; transform: translateY(8px);
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  .totop.show{ opacity: 1; pointer-events: auto; transform: none; }
+
+  /* ---------- responsive ---------- */
+  @media (min-width: 620px){
+    .brand b{ font-size: 15px; }
+    .hdr{ padding: 0 22px; }
+    main{ padding: 38px 30px 130px; }
+  }
+  @media (min-width: 1001px){
+    .wrap{
+      display: grid; grid-template-columns: 292px minmax(0,1fr);
+      max-width: 1440px; margin: 0 auto;
+      align-items: start;
+    }
+    .toc{
+      position: sticky; top: var(--h);
+      height: calc(100vh - var(--h)); max-height: none;
+      transform: none; opacity: 1; pointer-events: auto;
+      background: transparent;
+      -webkit-backdrop-filter: none; backdrop-filter: none;
+      border-bottom: 0; border-right: 1px solid var(--line);
+      padding: 26px 12px 40px 20px;
+    }
+    .toc-head{ padding: 0 10px 14px; }
+    .menu-btn{ display: none; }
+    .scrim{ display: none !important; }
+    .crumb{ display: flex; }
+    main{ padding: 44px 52px 150px; }
+    .md-body{ font-size: 16px; }
+  }
+  @media (min-width: 1240px){
+    .wrap{ grid-template-columns: 310px minmax(0,1fr); }
+    .doc{ max-width: 880px; }
+  }
+  @media (max-width: 430px){
+    .brand small{ display: none; }
+  }
+  @media (max-width: 560px){
+    .md-body table{ font-size: 13px; min-width: 460px; }
+    .md-body thead th{ padding: 9px 11px; }
+    .md-body tbody td{ padding: 9px 11px; }
+    .md-body h2{ margin-top: 44px; }
+    .md-body blockquote{ padding: 15px 16px; }
+    .doc-meta span.mono{ display: none; }
+    .totop{ right: 12px; bottom: 12px; }
+  }
+  .toc::-webkit-scrollbar{ width: 6px; }
+  .toc::-webkit-scrollbar-thumb{ background: rgba(148,178,210,.22); border-radius: 3px; }
+  .toc::-webkit-scrollbar-track{ background: transparent; }
+
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior: auto; }
+    *{ animation-duration: .001ms !important; transition-duration: .001ms !important; }
+  }
+
+  @media print{
+    body{ background: #fff; color: #111; }
+    .hdr, .toc, .scrim, .totop, .prog, .code-bar .copy, .anchor{ display: none !important; }
+    .wrap{ display: block; }
+    main{ padding: 0; }
+    .doc{ max-width: none; }
+    .md-body, .md-body p, .md-body li, .md-body td{ color: #111; }
+    .md-body h1, .md-body h2, .md-body h3, .md-body strong{ color: #000; }
+    .md-body blockquote, .code-wrap, .table-wrap{ background: none; border-color: #bbb; }
+    .md-body pre code{ color: #000; }
+    .md-body a{ color: #000; border: 0; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hdr" id="top">
+  <div class="mark" aria-hidden="true">A</div>
+  <div class="brand">
+    <b>아케이드 설정집</b>
+    <small>THE ARCADE · PRODUCTION BIBLE</small>
+  </div>
+  <div class="crumb" aria-hidden="true">
+    <span class="cnum" id="crumbNum"></span>
+    <span id="crumbTxt"></span>
+  </div>
+  <div class="spacer"></div>
+  <span class="chip" id="verChip" hidden></span>
+  <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="toc">
+    <span class="bars" aria-hidden="true"></span>목차
+  </button>
+  <div class="prog" id="prog"></div>
+</header>
+
+<div class="layout wrap">
+  <aside class="toc" id="toc" aria-label="설정집 목차">
+    <div class="toc-head"><span>Contents</span><span class="cnt" id="tocCount"></span></div>
+    <nav id="tocNav"></nav>
+  </aside>
+
+  <main>
+    <article class="doc is-loading" id="doc" aria-busy="true">
+      <div class="loading">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>설정집을 불러오는 중…</p>
+      </div>
+    </article>
+  </main>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<a class="totop" id="totop" href="#top" aria-label="맨 위로">↑</a>
+
+<noscript>
+  <p style="padding:24px;color:#fbbf24">이 뷰어는 자바스크립트로 arcade-bible.md를 읽어 표시합니다. 브라우저에서 자바스크립트를 허용해 주세요.</p>
+</noscript>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ==MARKDOWN-CORE== */
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function inline(src) {
+    var s = String(src);
+    var codes = [];
+    // 1) 코드 스팬을 먼저 보호 (그 안의 * | _ 등을 마크다운으로 오해하지 않게)
+    s = s.replace(/`([^`]+)`/g, function (_, c) {
+      codes.push(c);
+      return '\u0001' + (codes.length - 1) + '\u0001';
+    });
+    // 2) HTML 이스케이프
+    s = esc(s);
+    // 3) 링크
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (_, text, url) {
+      var href = url;
+      if (!/^(https?:\/\/|mailto:|#|\.{0,2}\/|\/)/i.test(href)) href = '#';
+      var ext = /^https?:\/\//i.test(href);
+      return '<a href="' + esc(href) + '"' + (ext ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + text + '</a>';
+    });
+    // 4) 굵게 → 기울임
+    s = s.replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '<strong>$1</strong>');
+    s = s.replace(/(^|[^*])\*(?=\S)([^*\n]*?\S)\*(?!\*)/g, '$1<em>$2</em>');
+    // 5) 코드 스팬 복원
+    s = s.replace(/\u0001(\d+)\u0001/g, function (_, i) {
+      return '<code>' + esc(codes[+i]) + '</code>';
+    });
+    return s;
+  }
+
+  function renderMarkdown(src) {
+    var lines = String(src).replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '').split('\n');
+    var meta = {};
+    var out = [];
+    var i = 0;
+    var hid = 0;
+
+    // ---- YAML frontmatter ----
+    if (lines.length && lines[0].trim() === '---') {
+      var j = 1;
+      while (j < lines.length && lines[j].trim() !== '---') j++;
+      if (j < lines.length) {
+        for (var k = 1; k < j; k++) {
+          var fm = lines[k].match(/^([A-Za-z_][\w.-]*):\s*(.*)$/);
+          if (fm) meta[fm[1]] = fm[2].trim().replace(/^["']/, '').replace(/["']$/, '');
+        }
+        i = j + 1;
+      }
+    }
+
+    var headingRe = /^(#{1,4})\s+(.*)$/;
+    var listRe = /^(\s*)([-*+]|\d{1,2}[.)])\s+(.*)$/;
+    var hrRe = /^\s*(-{3,}|\*{3,}|_{3,})\s*$/;
+
+    function isSep(l) {
+      return l.indexOf('|') > -1 && l.indexOf('-') > -1 && /^\s*\|?[\s:|-]+\|[\s:|-]*\s*$/.test(l);
+    }
+    function rowCells(line) {
+      var s = line.trim();
+      if (s.charAt(0) === '|') s = s.slice(1);
+      if (s.charAt(s.length - 1) === '|') s = s.slice(0, -1);
+      var cells = [], cur = '', inCode = false;
+      for (var p = 0; p < s.length; p++) {
+        var ch = s.charAt(p);
+        if (ch === '\\' && s.charAt(p + 1) === '|') { cur += '|'; p++; continue; }
+        if (ch === '`') { inCode = !inCode; cur += ch; continue; }
+        if (ch === '|' && !inCode) { cells.push(cur); cur = ''; continue; }
+        cur += ch;
+      }
+      cells.push(cur);
+      return cells;
+    }
+    function isBlockStart(L, idx) {
+      if (/^```/.test(L)) return true;
+      if (headingRe.test(L)) return true;
+      if (hrRe.test(L)) return true;
+      if (/^\s*>/.test(L)) return true;
+      if (listRe.test(L)) return true;
+      if (L.indexOf('|') > -1 && idx + 1 < lines.length && isSep(lines[idx + 1])) return true;
+      return false;
+    }
+
+    function renderList(items) {
+      var idx = 0;
+      function build(indent) {
+        var ordered = items[idx].ordered;
+        var html = ordered ? '<ol>' : '<ul>';
+        while (idx < items.length && items[idx].indent >= indent) {
+          if (items[idx].indent > indent) break;
+          var it = items[idx++];
+          var sub = '';
+          if (idx < items.length && items[idx].indent > it.indent) sub = build(items[idx].indent);
+          html += '<li>' + inline(it.text) + sub + '</li>';
+        }
+        html += ordered ? '</ol>' : '</ul>';
+        return html;
+      }
+      var html = '';
+      while (idx < items.length) {
+        var before = idx;
+        html += build(items[idx].indent);
+        if (idx === before) idx++;
+      }
+      return html;
+    }
+
+    while (i < lines.length) {
+      var line = lines[i];
+
+      if (!line.trim()) { i++; continue; }
+
+      // fenced code
+      if (/^```/.test(line)) {
+        var lang = line.slice(3).trim();
+        var buf = [];
+        i++;
+        while (i < lines.length && !/^```/.test(lines[i])) { buf.push(lines[i]); i++; }
+        if (i < lines.length) i++;
+        out.push(
+          '<div class="code-wrap"><div class="code-bar"><span class="lang">' + esc(lang || 'text') +
+          '</span><button type="button" class="copy">복사</button></div><pre><code>' +
+          esc(buf.join('\n')) + '</code></pre></div>'
+        );
+        continue;
+      }
+
+      // heading
+      var hm = line.match(headingRe);
+      if (hm) {
+        var lvl = hm[1].length;
+        var id = 'sec-' + (++hid);
+        out.push(
+          '<h' + lvl + ' id="' + id + '">' + inline(hm[2].trim()) +
+          '<a class="anchor" href="#' + id + '" aria-label="이 절 링크">#</a></h' + lvl + '>'
+        );
+        i++;
+        continue;
+      }
+
+      // horizontal rule
+      if (hrRe.test(line)) {
+        out.push('<hr>');
+        i++;
+        continue;
+      }
+
+      // blockquote
+      if (/^\s*>/.test(line)) {
+        var bq = [];
+        while (i < lines.length && /^\s*>/.test(lines[i])) {
+          bq.push(lines[i].replace(/^\s*>\s?/, ''));
+          i++;
+        }
+        var paras = [], curp = [];
+        for (var bi = 0; bi < bq.length; bi++) {
+          if (bq[bi].trim() === '') {
+            if (curp.length) { paras.push(curp); curp = []; }
+          } else {
+            curp.push(bq[bi]);
+          }
+        }
+        if (curp.length) paras.push(curp);
+        out.push('<blockquote>' + paras.map(function (p) {
+          return '<p>' + p.map(inline).join('<br>') + '</p>';
+        }).join('') + '</blockquote>');
+        continue;
+      }
+
+      // table
+      if (line.indexOf('|') > -1 && i + 1 < lines.length && isSep(lines[i + 1])) {
+        var header = rowCells(line);
+        var aligns = rowCells(lines[i + 1]).map(function (c) {
+          var t = c.trim();
+          if (/^:-+:$/.test(t)) return 'ac';
+          if (/^-+:$/.test(t)) return 'ar';
+          return 'al';
+        });
+        i += 2;
+        var rows = [];
+        while (i < lines.length && lines[i].trim() !== '' && lines[i].indexOf('|') > -1) {
+          rows.push(rowCells(lines[i]));
+          i++;
+        }
+        var t2 = ['<div class="table-wrap"><table><thead><tr>'];
+        for (var ci = 0; ci < header.length; ci++) {
+          t2.push('<th class="' + (aligns[ci] || 'al') + '">' + inline(header[ci].trim()) + '</th>');
+        }
+        t2.push('</tr></thead><tbody>');
+        for (var ri = 0; ri < rows.length; ri++) {
+          t2.push('<tr>');
+          for (var cj = 0; cj < header.length; cj++) {
+            t2.push('<td class="' + (aligns[cj] || 'al') + '">' + inline((rows[ri][cj] || '').trim()) + '</td>');
+          }
+          t2.push('</tr>');
+        }
+        t2.push('</tbody></table></div>');
+        out.push(t2.join(''));
+        continue;
+      }
+
+      // list
+      if (listRe.test(line)) {
+        var items = [];
+        while (i < lines.length) {
+          var L = lines[i];
+          if (!L.trim()) {
+            var k2 = i + 1;
+            while (k2 < lines.length && !lines[k2].trim()) k2++;
+            var km = k2 < lines.length ? lines[k2].match(listRe) : null;
+            var curIndent = items.length ? items[items.length - 1].indent : 0;
+            if (km && (km[1] || '').replace(/\t/g, '  ').length > curIndent) { i = k2; continue; }
+            break;
+          }
+          var lm = L.match(listRe);
+          if (lm) {
+            items.push({
+              indent: (lm[1] || '').replace(/\t/g, '  ').length,
+              ordered: /^\d/.test(lm[2]),
+              text: lm[3]
+            });
+            i++;
+            continue;
+          }
+          if (/^\s+/.test(L) && items.length) {
+            items[items.length - 1].text += ' ' + L.trim();
+            i++;
+            continue;
+          }
+          break;
+        }
+        if (items.length) out.push(renderList(items));
+        continue;
+      }
+
+      // paragraph
+      var para = [];
+      while (i < lines.length) {
+        var PL = lines[i];
+        if (!PL.trim()) break;
+        if (para.length && isBlockStart(PL, i)) break;
+        para.push(PL.trim());
+        i++;
+      }
+      if (para.length) out.push('<p>' + para.map(inline).join('<br>') + '</p>');
+      else i++; // 안전장치
+    }
+
+    return { meta: meta, html: out.join('\n') };
+  }
+  /* ==END-MARKDOWN-CORE== */
+
+  /* ---------- page ---------- */
+  var docEl = document.getElementById('doc');
+  var tocEl = document.getElementById('toc');
+  var tocNav = document.getElementById('tocNav');
+  var tocCount = document.getElementById('tocCount');
+  var menuBtn = document.getElementById('menuBtn');
+  var scrim = document.getElementById('scrim');
+  var prog = document.getElementById('prog');
+  var verChip = document.getElementById('verChip');
+  var crumbNum = document.getElementById('crumbNum');
+  var crumbTxt = document.getElementById('crumbTxt');
+  var totop = document.getElementById('totop');
+
+  var chapters = [];
+  var ticking = false;
+
+  function headerH() {
+    var v = getComputedStyle(document.documentElement).getPropertyValue('--h');
+    return parseFloat(v) || 60;
+  }
+
+  function metaBar(meta) {
+    var bits = [];
+    if (meta.version) bits.push('<span class="v">v' + esc(String(meta.version).replace(/^v/i, '')) + '</span>');
+    if (meta.date) bits.push('<span>' + esc(meta.date) + '</span>');
+    if (meta.owner) bits.push('<span>' + esc(meta.owner) + '</span>');
+    bits.push('<span class="mono">arcade/docs/arcade-bible.md</span>');
+    return '<div class="doc-meta">' + bits.join('') + '</div>';
+  }
+
+  function footerInfo(text) {
+    var chars = text.replace(/\s/g, '').length;
+    var minutes = Math.max(1, Math.round(chars / 500));
+    var stamp = new Date().toLocaleString('ko-KR', {
+      month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
+    return '<footer class="doc-foot">' +
+      '<div class="foot-row"><span>출처 · <code>arcade/docs/arcade-bible.md</code></span>' +
+      '<span>' + chars.toLocaleString('ko-KR') + '자 · 약 ' + minutes + '분 분량</span></div>' +
+      '<p>이 뷰어는 <code>arcade-bible.md</code>를 직접 읽어 그립니다. 설정집을 고치고 <b>새로고침</b>하면 뷰어도 바로 최신이 됩니다.</p>' +
+      '<p class="muted">교사·제작자 열람용 · 북마크 전용 페이지(허브에 링크하지 않음) · ' + esc(stamp) + ' 불러옴</p>' +
+      '</footer>';
+  }
+
+  function buildTOC() {
+    tocNav.innerHTML = '';
+    chapters = [];
+    var nodes = docEl.querySelectorAll('h2, h3');
+    var cur = null;
+
+    Array.prototype.forEach.call(nodes, function (h) {
+      var text = (h.textContent || '').replace(/#\s*$/, '').trim();
+      if (h.tagName === 'H2') {
+        var m = text.match(/^(\d+)\.\s*(.*)$/);
+        cur = { id: h.id, el: h, num: m ? m[1] : '', label: m ? m[2] : text, subs: [] };
+        chapters.push(cur);
+      } else if (cur) {
+        var m2 = text.match(/^(\d+(?:\.\d+)+)\.?\s*(.*)$/);
+        cur.subs.push({ id: h.id, el: h, num: m2 ? m2[1] : '', label: m2 ? m2[2] : text });
+      }
+    });
+
+    chapters.forEach(function (ch) {
+      var a = document.createElement('a');
+      a.className = 'toc-item';
+      a.href = '#' + ch.id;
+      a.dataset.id = ch.id;
+      var n = document.createElement('span');
+      n.className = 'num';
+      n.textContent = ch.num;
+      var t = document.createElement('span');
+      t.className = 'txt';
+      t.textContent = ch.label;
+      a.appendChild(n);
+      a.appendChild(t);
+      a.addEventListener('click', function (e) { e.preventDefault(); goTo(ch.id); });
+      tocNav.appendChild(a);
+      ch.link = a;
+
+      if (ch.subs.length) {
+        var wrap = document.createElement('div');
+        wrap.className = 'toc-sub';
+        ch.subs.forEach(function (sub) {
+          var sa = document.createElement('a');
+          sa.href = '#' + sub.id;
+          sa.dataset.id = sub.id;
+          var sn = document.createElement('span');
+          sn.className = 'num';
+          sn.textContent = sub.num;
+          var st = document.createElement('span');
+          st.className = 'txt';
+          st.textContent = sub.label;
+          sa.appendChild(sn);
+          sa.appendChild(st);
+          sa.addEventListener('click', function (e) { e.preventDefault(); goTo(sub.id); });
+          wrap.appendChild(sa);
+          sub.link = sa;
+        });
+        ch.subWrap = wrap;
+        tocNav.appendChild(wrap);
+      }
+    });
+
+    tocCount.textContent = chapters.length ? chapters.length + '장' : '';
+  }
+
+  function goTo(id) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    closeToc();
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    try { history.replaceState(null, '', '#' + id); } catch (e) { location.hash = id; }
+  }
+
+  function updateActive() {
+    if (!chapters.length) return;
+    var probe = headerH() + 92;
+    var cur = chapters[0];
+
+    for (var i = 0; i < chapters.length; i++) {
+      if (chapters[i].el.getBoundingClientRect().top <= probe) cur = chapters[i];
+      else break;
+    }
+    var docH = document.documentElement.scrollHeight;
+    if (window.innerHeight + window.scrollY >= docH - 4) cur = chapters[chapters.length - 1];
+
+    var activeSub = null;
+    for (var j = 0; j < cur.subs.length; j++) {
+      if (cur.subs[j].el.getBoundingClientRect().top <= probe + 12) activeSub = cur.subs[j];
+      else break;
+    }
+
+    chapters.forEach(function (ch) {
+      var on = ch === cur;
+      ch.link.classList.toggle('active', on);
+      if (on) ch.link.setAttribute('aria-current', 'true');
+      else ch.link.removeAttribute('aria-current');
+      if (ch.subWrap) {
+        ch.subWrap.classList.toggle('open', on);
+        Array.prototype.forEach.call(ch.subWrap.children, function (sa) {
+          sa.classList.toggle('active', !!activeSub && sa.dataset.id === activeSub.id);
+        });
+      }
+    });
+
+    crumbNum.textContent = cur.num ? 'CH ' + cur.num : '';
+    crumbTxt.textContent = cur.label;
+  }
+
+  function updateProgress() {
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    prog.style.width = (p * 100).toFixed(2) + '%';
+    totop.classList.toggle('show', window.scrollY > 700);
+  }
+
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      ticking = false;
+      updateActive();
+      updateProgress();
+    });
+  }
+
+  function openToc() {
+    tocEl.classList.add('open');
+    scrim.hidden = false;
+    scrim.classList.add('show');
+    menuBtn.setAttribute('aria-expanded', 'true');
+  }
+  function closeToc() {
+    if (!tocEl.classList.contains('open')) return;
+    tocEl.classList.remove('open');
+    scrim.classList.remove('show');
+    menuBtn.setAttribute('aria-expanded', 'false');
+    window.setTimeout(function () { if (!tocEl.classList.contains('open')) scrim.hidden = true; }, 220);
+  }
+
+  function stripTags(s) {
+    return String(s).replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+
+  // GitHub Pages는 front matter가 있는 .md를 .html로 변환해 내보낸다.
+  // 그 경우에는 변환된 HTML을 그대로 받아 쓰고, 마크다운 파서는 건너뛴다.
+  function isHtmlDoc(text) {
+    var head = String(text).trim().slice(0, 300);
+    if (head.charAt(0) !== '<') return false;
+    if (/^#{1,6}\s/m.test(text)) return false;
+    return /<(h[1-6]|p|table|ul|ol|blockquote|div|section)\b/i.test(text);
+  }
+
+  function decorateHtml() {
+    var n = 0;
+    Array.prototype.forEach.call(docEl.querySelectorAll('.md-body h1, .md-body h2, .md-body h3, .md-body h4'), function (h) {
+      if (!h.id) h.id = 'sec-' + (++n);
+    });
+    Array.prototype.forEach.call(docEl.querySelectorAll('.md-body table'), function (t) {
+      var p = t.parentNode;
+      if (p && p.classList && p.classList.contains('table-wrap')) return;
+      var w = document.createElement('div');
+      w.className = 'table-wrap';
+      if (p) { p.insertBefore(w, t); w.appendChild(t); }
+    });
+  }
+
+  function paint(meta, contentHtml, plainText) {
+    var title = meta.title || '중1 수학 아케이드·시뮬레이션 설정집';
+    document.title = title + ' · 설정집 뷰어';
+
+    if (meta.version) {
+      verChip.textContent = 'v' + String(meta.version).replace(/^v/i, '');
+      verChip.hidden = false;
+      verChip.title = meta.subtitle || '';
+    }
+
+    docEl.classList.remove('is-loading', 'is-error');
+    docEl.removeAttribute('aria-busy');
+    docEl.innerHTML = metaBar(meta) + '<div class="md-body">' + contentHtml + '</div>' + footerInfo(plainText);
+    decorateHtml();
+
+    buildTOC();
+    updateActive();
+    updateProgress();
+
+    if (location.hash.length > 1) {
+      var target = document.getElementById(location.hash.slice(1));
+      if (target) window.setTimeout(function () { target.scrollIntoView({ block: 'start' }); }, 60);
+    }
+  }
+
+  function renderDoc(text) {
+    if (isHtmlDoc(text)) {
+      var dom = null;
+      try { dom = new DOMParser().parseFromString(text, 'text/html'); } catch (e) { dom = null; }
+      var root = dom ? (dom.querySelector('.markdown-body') || dom.body) : null;
+      var content;
+
+      if (root) {
+        var first = root.querySelector('h1');
+        if (first && first.querySelector('a') && /Pickle-Coding/.test(first.textContent)) {
+          first.parentNode.removeChild(first); // Jekyll 테마가 붙인 저장소 링크 제목
+        }
+        content = root.innerHTML;
+      } else {
+        content = text.replace(/^[\s\S]*?<body[^>]*>/i, '').replace(/<\/body>[\s\S]*$/i, '');
+      }
+      content = content.replace(/<script[\s\S]*?<\/script>/gi, '');
+
+      var meta = {};
+      var h1 = content.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+      if (h1) meta.title = stripTags(h1[1]);
+      var vm = text.match(/설정집\s*v(\d+(?:\.\d+)?)/);
+      if (vm) meta.version = vm[1];
+
+      paint(meta, content, stripTags(content));
+      return;
+    }
+
+    var res = renderMarkdown(text);
+    paint(res.meta || {}, res.html, text);
+  }
+
+  function showError(err) {
+    var isFile = location.protocol === 'file:';
+    docEl.classList.remove('is-loading');
+    docEl.classList.add('is-error');
+    docEl.removeAttribute('aria-busy');
+    document.title = '설정집을 불러오지 못했습니다 · 아케이드';
+    tocNav.innerHTML = '';
+    tocCount.textContent = '';
+
+    var reason = isFile
+      ? '브라우저가 <code>file://</code>로 연 페이지의 <code>fetch()</code>를 차단했습니다. 파일은 정상이고, 여는 방식만 바꾸면 됩니다.'
+      : '설정집 파일을 읽지 못했습니다. (' + esc(err && err.message ? err.message : '알 수 없는 오류') + ')';
+
+    docEl.innerHTML =
+      '<div class="error">' +
+        '<span class="tag">Viewer notice</span>' +
+        '<h2>설정집을 불러오지 못했습니다</h2>' +
+        '<p>' + reason + '</p>' +
+        '<h3>이렇게 열어 주세요</h3>' +
+        '<ol>' +
+          '<li><b>GitHub Pages (권장)</b> — <a href="https://jk1027.github.io/Pickle-Coding/arcade/docs/">jk1027.github.io/Pickle-Coding/arcade/docs/</a></li>' +
+          '<li><b>로컬 웹서버</b> — <code>arcade/docs</code> 폴더에서 <code>python3 -m http.server 8000</code> 실행 후 <a href="http://localhost:8000/">localhost:8000</a> 접속</li>' +
+        '</ol>' +
+        '<p class="hint">이 뷰어는 같은 폴더의 <code>arcade-bible.md</code>를 <code>fetch()</code>로 읽어 그립니다. ' +
+        '브라우저 보안 규칙상 <code>file://</code>로 연 페이지는 같은 폴더의 파일도 읽지 못합니다. ' +
+        '파일을 더블클릭해 열지 말고 위 두 가지 방법 중 하나로 열어 주세요.</p>' +
+        '<button class="retry" id="retry" type="button">다시 시도</button>' +
+      '</div>';
+
+    var retry = document.getElementById('retry');
+    if (retry) retry.addEventListener('click', load);
+  }
+
+  // 1순위: 원본 마크다운(로컬 서버 · .nojekyll 환경)
+  // 2순위: GitHub Pages가 변환해 둔 HTML(저장소에 front matter가 있는 .md는 .html로만 서빙된다)
+  var SOURCES = ['./arcade-bible.md', './arcade-bible.html'];
+
+  function load() {
+    docEl.classList.add('is-loading');
+    docEl.classList.remove('is-error');
+    docEl.setAttribute('aria-busy', 'true');
+    docEl.innerHTML = '<div class="loading"><div class="spinner" aria-hidden="true"></div><p>설정집을 불러오는 중…</p></div>';
+    tocCount.textContent = '';
+
+    var lastErr = null;
+
+    function attempt(idx) {
+      if (idx >= SOURCES.length) {
+        showError(lastErr || new Error('설정집을 찾지 못했습니다'));
+        return;
+      }
+      fetch(SOURCES[idx], { cache: 'no-cache' })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status + ' · ' + SOURCES[idx]);
+          return res.text();
+        })
+        .then(function (text) {
+          if (!text || text.trim().length < 200) throw new Error('본문이 비어 있습니다 · ' + SOURCES[idx]);
+          renderDoc(text);
+        })
+        .catch(function (err) {
+          lastErr = err;
+          attempt(idx + 1);
+        });
+    }
+
+    attempt(0);
+  }
+
+  /* ---------- events ---------- */
+  menuBtn.addEventListener('click', function () {
+    if (tocEl.classList.contains('open')) closeToc();
+    else openToc();
+  });
+  scrim.addEventListener('click', closeToc);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeToc();
+  });
+
+  docEl.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('.copy') : null;
+    if (!btn) return;
+    var wrap = btn.closest('.code-wrap');
+    var pre = wrap ? wrap.querySelector('pre') : null;
+    if (!pre) return;
+    var text = pre.innerText;
+
+    var done = function (label) {
+      btn.textContent = label;
+      btn.classList.add('ok');
+      window.setTimeout(function () {
+        btn.textContent = '복사';
+        btn.classList.remove('ok');
+      }, 1600);
+    };
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done('복사됨'); }, function () { fallback(); });
+    } else {
+      fallback();
+    }
+
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done('복사됨'); }
+      catch (err) { done('실패'); }
+      document.body.removeChild(ta);
+    }
+  });
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', function () {
+    updateActive();
+    updateProgress();
+    if (window.innerWidth >= 1001) {
+      tocEl.classList.remove('open');
+      scrim.classList.remove('show');
+      scrim.hidden = true;
+      menuBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>

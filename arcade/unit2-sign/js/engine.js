@@ -121,6 +121,8 @@
 
   /* 레인 색 — 왼쪽은 시안, 오른쪽은 마젠타 홀로그램 */
   var LANE_COL = ['120,240,255', '255,110,225'];
+  /* 게이트 반쪽(6~252)의 중심 — 분대·카메라가 이 레인 중심으로 이동한다 */
+  var LANE_X = 129;
 
   function resizePlay() {
     var r = el.wrap.getBoundingClientRect();
@@ -228,7 +230,7 @@
   function makeCampaignState() {
     return {
       mode: 'campaign', stageIdx: 0, stage: D.STAGES[0],
-      ri: -1, round: null, squad: D.STAGES[0].start, lane: 1, squadX: 55, camX: 18,
+      ri: -1, round: null, squad: D.STAGES[0].start, lane: 1, squadX: LANE_X, camX: 18,
       score: 0, combo: 0, maxCombo: 0, feverOn: false, feverT: 0,
       hearts: 0, taLeft: 0, elapsed: 0, dist: 0, speed: MODES.campaign.base,
       phase: 'gate', flowT: 0, gateZ: 2400, spawnT: 1.2, fireT: 0,
@@ -294,7 +296,7 @@
     SFX.unlock();
     S = {
       mode: mode, stageIdx: -1, stage: null,
-      ri: -1, round: null, squad: 12, lane: 1, squadX: 55, camX: 18,
+      ri: -1, round: null, squad: 12, lane: 1, squadX: LANE_X, camX: 18,
       score: 0, combo: 0, maxCombo: 0, feverOn: false, feverT: 0,
       hearts: mode === 'endless' ? 3 : 0,
       taLeft: mode === 'timeattack' ? MODES.timeattack.time : 0,
@@ -950,10 +952,10 @@
   }
 
   function updateRunner(d) {
-    /* 분대·카메라 레인 이동 */
-    var tx = S.lane === 0 ? -55 : 55;
+    /* 분대·카메라 레인 이동 — 게이트 반쪽의 중심과 정확히 일치 */
+    var tx = S.lane === 0 ? -LANE_X : LANE_X;
     S.squadX = lerp(S.squadX, tx, Math.min(1, d * 9));
-    S.camX = lerp(S.camX, S.lane === 0 ? -16 : 16, Math.min(1, d * 6));
+    S.camX = lerp(S.camX, S.lane === 0 ? -LANE_X * 0.12 : LANE_X * 0.12, Math.min(1, d * 6));
 
     /* 배경 군단 이동 */
     if (!deco.length) initDeco();
@@ -963,7 +965,7 @@
       dd.ph += d * 2.6;
       if (dd.z < 980) {
         dd.z = rnd(1780, 2150);
-        dd.x = rnd(-205, 205);
+        dd.x = rnd(-215, 215);
         dd.type = pick(['kid', 'kid', 'kid', 'kid', 'big', 'drone']);
         dd.hgt = dd.type === 'drone' ? rnd(28, 46) : 0;
       }
@@ -1040,14 +1042,14 @@
     deco = [];
     for (var i = 0; i < 16; i++) {
       var type = pick(['kid', 'kid', 'kid', 'kid', 'big', 'drone']);
-      deco.push({ x: rnd(-205, 205), z: rnd(960, 1950), type: type, ph: rnd(0, 6.3), hp: 1, maxHp: 1, hgt: type === 'drone' ? rnd(28, 46) : 0, dead: false });
+      deco.push({ x: rnd(-215, 215), z: rnd(960, 1950), type: type, ph: rnd(0, 6.3), hp: 1, maxHp: 1, hgt: type === 'drone' ? rnd(28, 46) : 0, dead: false });
     }
   }
 
   var ztypes = ['kid', 'kid', 'kid', 'drone', 'shield', 'big'];
   function spawnAlien() {
     var type = pick(ztypes);
-    var lane = pick([-78, -26, 30, 82]);
+    var lane = pick([-205, -145, -85, 85, 145, 205]);
     var hp = type === 'shield' ? 3 : (type === 'big' ? 2 : 1);
     S.zs.push({
       x: lane + rnd(-12, 12), z: rnd(1100, 1800), hgt: type === 'drone' ? rnd(28, 46) : 0,
@@ -1777,7 +1779,9 @@
 
   function drawSquad(t) {
     var base = proj(S.squadX, 0, G.zSquad);
-    var n = clamp(Math.round(S.squad), 1, 12);
+    var rounded = Math.round(S.squad);
+    var n = clamp(rounded, 1, 12);
+    var extra = Math.max(0, rounded - 12);
     var s = clamp(base.s, 0.7, 1.4);
     var h = 86 * s;
 
@@ -1791,18 +1795,32 @@
     ctx.fillStyle = gl;
     ctx.beginPath(); ctx.arc(base.x, base.y, h * 2.6, 0, 6.2832); ctx.fill();
 
-    var rows = Math.ceil(n / 5);
+    var rows = Math.ceil(n / 4);
     var idx = 0;
     for (var r = 0; r < rows; r++) {
-      var inRow = Math.min(5, n - r * 5);
+      var inRow = Math.min(4, n - r * 4);
       var sc = 1 - r * 0.06;
       for (var c = 0; c < inRow; c++) {
-        var ox = (c - (inRow - 1) / 2) * h * 0.62;
-        var oz = -r * h * 0.46;
+        var ox = (c - (inRow - 1) / 2) * h * 0.56;
+        var oz = -r * h * 0.5;
         var bobM = Math.abs(Math.sin(t * 9 + idx * 0.9)) * h * 0.05;
         drawMarine(base.x + ox, base.y + oz - bobM, h * sc, idx, t);
         idx++;
       }
+    }
+
+    /* 12명을 넘는 병력은 +N 칩으로 표기 (HUD 숫자와 동기) */
+    if (extra > 0) {
+      var chipF = Math.max(10, h * 0.34);
+      ctx.font = '900 ' + chipF.toFixed(0) + 'px ui-monospace, Menlo, monospace';
+      var chipTxt = '+' + extra;
+      var cw = ctx.measureText(chipTxt).width + chipF * 0.9, ch2 = chipF * 1.5;
+      var cxp = base.x + h * 1.35, cyp = base.y - h * 0.95;
+      ctx.fillStyle = 'rgba(255,255,255,.94)';
+      rr(ctx, cxp - cw / 2, cyp - ch2 / 2, cw, ch2, ch2 / 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(47,159,224,.7)'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = '#22314a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(chipTxt, cxp, cyp + 1);
     }
 
     /* 총구 화염 — 플라즈마 */
@@ -2001,14 +2019,25 @@
 
     /* 분대 (아래쪽) */
     var base = proj(0, 0, G.zSquad);
-    var n = clamp(Math.round(S.squad), 1, 12);
+    var bRounded = Math.round(S.squad);
+    var n = clamp(bRounded, 1, 12);
     var sh3 = 84;
     var idx = 0;
-    for (var r2 = 0; r2 < Math.ceil(n / 5); r2++) {
-      var inRow = Math.min(5, n - r2 * 5);
+    for (var r2 = 0; r2 < Math.ceil(n / 4); r2++) {
+      var inRow = Math.min(4, n - r2 * 4);
       for (var c3 = 0; c3 < inRow; c3++) {
-        drawMarine(base.x + (c3 - (inRow - 1) / 2) * 48, base.y - r2 * 24, sh3, idx++, t);
+        drawMarine(base.x + (c3 - (inRow - 1) / 2) * 52, base.y - r2 * 26, sh3, idx++, t);
       }
+    }
+    if (bRounded > 12) {
+      ctx.font = '900 13px ui-monospace, Menlo, monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      var btw = ctx.measureText('+' + (bRounded - 12)).width + 16;
+      ctx.fillStyle = 'rgba(255,255,255,.94)';
+      rr(ctx, base.x + 96 - btw / 2, base.y - 70, btw, 22, 11); ctx.fill();
+      ctx.strokeStyle = 'rgba(47,159,224,.7)'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = '#22314a';
+      ctx.fillText('+' + (bRounded - 12), base.x + 96, base.y - 58);
     }
     ctx.font = '900 12px ui-monospace, Menlo, monospace';
     ctx.textAlign = 'center';

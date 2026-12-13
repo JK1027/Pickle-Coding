@@ -22,7 +22,7 @@ const GAME = {
     taesik:  { name: "윤태식", role: "가장 오래된 장부의 관리인", img: "./assets/characters/taesik.jpg" },
     dohyeon: { name: "최도현", role: "열쇠를 찾는 사람들", img: "./assets/characters/dohyeon.jpg" },
     taeo:    { name: "강태오", role: "네 번째 문지기 · 항해사", img: "./assets/characters/taeo.jpg" },
-    soyul:   { name: "한소율", role: "첫 번째 문지기 · 방송의 목소리", img: "./assets/characters/soyul.jpg" },
+    soyul:   { name: "한소율", role: "첫 번째 문지기 · 탐정", img: "./assets/characters/soyul.jpg" },
   },
 
   intro: {
@@ -127,7 +127,7 @@ const GAME = {
             title: "0의 다리",
             sub: "THE BRIDGE OF ZERO",
             icon: "▤",
-            lead: "판자를 눌러 밟으세요. 밟은 판자의 수가 지금 값에 더해집니다. 다리에서 확인한 값과 장수에 맞으면 다리가 이어집니다.",
+            lead: "지금 값은 −7입니다. 판자를 네 장 밟아 값을 정확히 0으로 만드세요. 밟은 판자의 수가 차례로 더해지고, 한 번 밟은 판자는 물에 잠깁니다.",
             start: -7,
             target: 0,
             need: 4,
@@ -243,7 +243,7 @@ const GAME = {
             title: "조수 시장",
             sub: "THE TIDE MARKET",
             icon: "◈",
-            lead: "타일을 눌러 밟으세요. 밟은 수만큼 배가 수직선 위를 옮겨 갑니다. 배가 닿아야 할 자리는 시장에서 확인한 그대로입니다.",
+            lead: "지금 배는 −7에 있습니다. 타일 다섯 장을 밟아 배를 정확히 +5에 닿게 하세요. 밟은 수가 차례로 더해지고, 한 장도 건너뛸 수 없습니다.",
             start: -7,
             target: 5,
             need: 5,
@@ -287,13 +287,13 @@ const GAME = {
             { who: "chaewon", text: "거리엔 마이너스가 없어. 8칸이면 8." },
             { who: "narr", text: "(회색 코트 남자가 부두로 걸어온다. 목에 낡은 장부 접시가 걸려 있다.)" },
             { who: "dohyeon", text: "채원. 그 장부 나 줘." },
-            { who: "chaewon", text: "왜." },
+            { who: "chaewon", text: "왜요." },
             { who: "dohyeon", text: "거기 문이 있어. 일곱 번째 문 단서야." },
-            { who: "chaewon", text: "그럼 왜 가져가. 열면 되잖아." },
+            { who: "chaewon", text: "그럼 왜 가져가요. 열면 되잖아요." },
             { who: "dohyeon", text: "열면 이 시장 무너져." },
-            { who: "chaewon", text: "알고 있으면서 열 거야?" },
+            { who: "chaewon", text: "알고 있으면서 열 거예요?" },
             { who: "dohyeon", text: "나는 여동생을 문에서 잃었어. 너는 아직 안 잃었고." },
-            { who: "chaewon", text: "유나는 기록이 없어. 그건 잃은 거야, 아닌 거야?" },
+            { who: "chaewon", text: "유나는 기록이 없어요. 그건 잃은 거예요, 아닌 거예요?" },
             { who: "narr", text: "(도현이 대답하지 못한다. 장부 접시를 만지작거리다 돌아선다.)" },
             { who: "you", text: "저 사람, 계속 따라올 것 같은데요." },
             { who: "chaewon", text: "그래도 지금은 문이 급해. 로프부터 묶어." },
@@ -357,9 +357,9 @@ const GAME = {
             steps: [
               {
                 type: "fields",
-                lead: "로프를 매려면 0에서 배까지의 거리를 재야 합니다. 배의 값은 부두에서 확인한 그대로입니다.",
+                lead: "배는 −8에 매여 있습니다. 0에서 배까지의 거리는 몇 칸인가요? 방향(부호)은 세지 않습니다.",
                 fields: [
-                  { key: "abs", label: "0에서 배까지 (칸)", answer: 8, width: 3,
+                  { key: "abs", label: "0에서 −8까지의 거리 (칸)", answer: 8, width: 3,
                     traps: {
                       "-8": { who: "chaewon", text: "거리에는 부호가 없어. −8은 방향까지 말한 값이고, 거리는 8이야." },
                       "16": { who: "chaewon", text: "16은 −8과 +8 사이의 거리야. 로프는 0에서 배까지, 한쪽만 재." },
@@ -482,7 +482,7 @@ const GAME = {
             title: "부호 잉크 믹서",
             sub: "THE SIGN INK MIXER",
             icon: "◐",
-            lead: "주문서의 두 병을 눌러 그릇에 부으세요. 섞인 뒤에 결과의 색(부호)과 수를 고르면 됩니다. 색의 규칙은 상점에서 확인한 그대로입니다.",
+            lead: "주문서 네 장의 식을 차례로 계산하세요. 같은 색(부호)끼리 곱하거나 나누면 붉게(+), 다른 색끼리는 푸르게(−) 남습니다. 병을 눌러 붓고, 결과의 부호와 크기를 고르세요.",
             orders: [
               {
                 expr: "(+2) × (+4)", op: "×",
@@ -629,7 +629,7 @@ const GAME = {
             title: "가격표 걸기",
             sub: "HANG THE PRICE TAGS",
             icon: "▤",
-            lead: "가격표를 작은 수부터 차례로 누르세요. 여섯 장을 모두 걸면 검산합니다.",
+            lead: "가격표 여섯 장(−3/2, −1/2, −1/3, 0, +1/4, +0.7)을 작은 수부터 차례로 거세요. 여섯 장을 모두 걸면 검산합니다. 음수는 0에서 멀수록 작습니다.",
             cards: [
               { id: "a", label: "−3/2", value: -1.5, note: "−1.5" },
               { id: "b", label: "−1/2", value: -0.5, note: "−0.5" },
@@ -640,8 +640,8 @@ const GAME = {
             ],
             wrong: { who: "chaewon", text: "순서가 하나 틀렸어. 음수는 0에서 멀수록 작아. 소수로 바꿔서 다시 봐." },
             wrongPairs: {
-              "c-b": { who: "yuna", text: "분모 말고, 0에서 얼마나 떨어진지 봐. −1/3은 −0.33, −1/2은 −0.5야. −1/2이 더 작아." },
-              "b-c": { who: "yuna", text: "분모가 아니라, 0에서 얼마나 먼지야. −1/2은 −0.5, −1/3은 −0.333…이야." },
+              "c-b": { who: "yuna", text: "분모 말고, 0에서 얼마나 떨어진지 봐요. −1/3은 −0.33, −1/2은 −0.5예요. −1/2이 더 작아요." },
+              "b-c": { who: "yuna", text: "분모가 아니라, 0에서 얼마나 먼지예요. −1/2은 −0.5, −1/3은 −0.333…이에요." },
               "d-a": { who: "chaewon", text: "음수는 0보다 작아. −1.5는 0보다 왼쪽에 있어." },
               "e-f": { who: "chaewon", text: "+1/4은 0.25, +0.7은 0.7. 0.25가 더 작아." },
             },
@@ -740,7 +740,7 @@ const GAME = {
             title: "큰 저울",
             sub: "THE GREAT BALANCE",
             icon: "◈",
-            lead: "−쪽 접시에는 채원이 서 있습니다. +쪽 접시에 추를 올려 저울을 수평으로 만드세요. 모든 추를 올릴 필요는 없습니다.",
+            lead: "−쪽 접시에는 채원이 서 있고, 그 무게는 −19로 적혀 있습니다. +쪽 접시에 추를 골라 올려 +쪽 합을 19로 만드세요. 모든 추를 올릴 필요는 없습니다.",
             weights: [
               { id: "A", value: 9 }, { id: "B", value: -4 }, { id: "C", value: 3 }, { id: "D", value: -7 },
               { id: "E", value: 1 }, { id: "F", value: -2 }, { id: "G", value: -6 }, { id: "H", value: 6 },
@@ -751,9 +751,9 @@ const GAME = {
             under: { who: "chaewon", text: "아직 모자라. +쪽이 −19를 이겨야 해. 합이 19가 되는 조합을 찾아." },
             over: { who: "chaewon", text: "이번엔 넘쳤어. +쪽이 19보다 커지면 저울이 반대로 기울어." },
             after: {
-              prompt: "저울이 수평이다. 마지막 자물쇠에 넣을 수 — 두 접시를 합친 값은?",
+              prompt: "저울이 수평이다. 마지막 자물쇠에 넣을 수 — (−19)와 (+19)를 더한 값은?",
               fields: [
-                { key: "sum", label: "(−쪽 합) + (+쪽 합)", answer: 0, width: 3,
+                { key: "sum", label: "(−19) + (+19)의 값", answer: 0, width: 3,
                   traps: {
                     "19": { who: "chaewon", text: "한쪽만 봤어. 두 접시를 합쳐야 해. 19와 −19." },
                     "38": { who: "chaewon", text: "38은 크기만 더한 값이야. 부호가 반대인 두 수를 더하면 0." },
@@ -903,7 +903,7 @@ const GAME = {
             title: "0번 창고의 검산",
             sub: "AUDIT THE ZERO",
             icon: "▤",
-            lead: "창고의 장부는 값이 0이 된 물건들로 검산되어 있습니다. 네 가지를 차례로 확인하세요.",
+            lead: "검산판의 네 칸을 차례로 채우세요. ① (−2)² ② −2² ③ −7과 −3 중 더 큰 수 ④ 180 ÷ 0의 값(나눌 수 있는지).",
             steps: [
               {
                 type: "fields",
@@ -1043,7 +1043,7 @@ const GAME = {
             title: "거꾸로 된 잉크 주문",
             sub: "THE REVERSED INK ORDER",
             icon: "◐",
-            lead: "병을 눌러 붓고, 결과의 색과 수를 고르세요. 답이 맞으면 안개가 걷히고, 틀리면 안개가 그대로 남습니다.",
+            lead: "주문서 세 장의 식을 차례로 계산하세요. 음수가 짝수 개면 붉게(+), 홀수 개면 푸르게(−) 남습니다. 병을 눌러 붓고, 결과의 부호와 크기를 고르세요.",
             orders: [
               {
                 expr: "(−2) × (−3)", op: "×",
@@ -1112,7 +1112,7 @@ const GAME = {
           topic: "−0 · 절댓값과 수의 순서 · 빚 180의 진실", clock: "05:09", bg: "./assets/img/room-dry.jpg",
           enter: [
             { who: "narr", text: "(물이 빠진 시장. 배가 진흙에 박혀 있다. 바닥에 −0이라고 적힌 타일이 하나 놓여 있다.)" },
-            { who: "taesik", text: "여기까지 내려온 사람은 오래없어." },
+            { who: "taesik", text: "여기까지 내려온 사람은, 오래없었어." },
             { who: "chaewon", text: "선생님. 빚 180, 오늘 0 됐어요." },
             { who: "taesik", text: "0이라. 네가 갚은 게 아니야." },
             { who: "chaewon", text: "네?" },
@@ -1182,7 +1182,7 @@ const GAME = {
             title: "−0의 바닥",
             sub: "THE BOTTOM OF MINUS ZERO",
             icon: "◎",
-            lead: "바닥의 타일을 밟아 배를 옮기세요. 먼저 −0 타일의 값을 판정합니다.",
+            lead: "배는 −5에 있습니다. 바닥 타일 다섯 장을 한 장도 건너뛰지 않고 밟아 −1에 닿게 하세요. 먼저 −0 타일의 값을 판정합니다.",
             preQuestion: {
               prompt: "타일 하나에 −0이라고 적혀 있습니다. 이 타일의 값은?",
               options: [
@@ -1297,17 +1297,17 @@ const GAME = {
             title: "마지막 줄",
             sub: "THE LAST LINE",
             icon: "✦",
-            lead: "장부의 마지막 줄에 적을 값을 구하고, 채원이 그 줄에 남길 문장을 고르세요.",
+            lead: "장부에 적을 두 값을 구하고, 채원이 마지막 줄에 남길 문장과 그 줄을 쓴 사람을 고르세요. ① 장부 첫 줄의 (+180)과 그 반수 (−180)를 더한 값 ② 유나의 나이(8)에서 장부의 기록(0)을 뺀 값.",
             fields: [
-              { key: "repay", label: "장부 첫 줄의 값과 그 반수를 더하면", answer: 0, width: 4,
+              { key: "repay", label: "① (+180) + (−180)의 값", answer: 0, width: 4,
                 traps: {
                   "360": { who: "chaewon", text: "360은 크기만 더한 거야. 부호가 반대면 서로 지워져." },
                   "180": { who: "chaewon", text: "한쪽만 남았어. 180과 −180을 함께 더해야 해." },
                   "-180": { who: "chaewon", text: "−180 하나만 본 거야. 180이 있잖아." },
                 } },
-              { key: "age", label: "유나의 나이에서 장부의 기록을 빼면", answer: 8, width: 3,
+              { key: "age", label: "② 8 − 0의 값 (유나의 나이)", answer: 8, width: 3,
                 traps: {
-                  "0": { who: "yuna", text: "0은 장부에 적힌 거야. 나이는 여덟이야." },
+                  "0": { who: "yuna", text: "0은 장부에 적힌 거예요. 나이는 여덟이에요." },
                   "-8": { who: "chaewon", text: "0을 빼도 값은 그대로야. 8에서 0을 빼면 8." },
                   "80": { who: "chaewon", text: "빼기가 아니야. 8 − 0. 자릿수를 붙이지 마." },
                 } },

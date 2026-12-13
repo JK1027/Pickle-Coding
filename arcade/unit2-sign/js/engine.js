@@ -86,6 +86,7 @@
     el.feverBadge = $('#fever-badge'); el.score = $('#hud-score'); el.hudTime = $('#hud-time');
     el.home = $('#btn-home');
     el.prompt = $('#prompt'); el.timerbar = $('#timerbar'); el.timerfill = $('#timerfill');
+    el.playHead = $('.play-head');
     el.cabinet = $('#cabinet'); el.wrap = $('#wrap'); el.cv = $('#cv'); el.controls = $('#controls');
     el.bossTag = $('#boss-tag'); el.bossShield = $('#boss-shield');
     el.feed = $('#feed');
@@ -138,6 +139,7 @@
     var h = w * 16 / 9;
     el.wrap.style.width = w.toFixed(2) + 'px';
     el.wrap.style.height = h.toFixed(2) + 'px';
+    if (el.playHead) el.playHead.style.width = w.toFixed(2) + 'px';
     if (el.hud) {
       el.hud.style.width = w.toFixed(2) + 'px';
       el.hud.classList.toggle('narrow', w < 400);
@@ -1688,8 +1690,8 @@
 
     /* 에너지 막 */
     var grd = ctx.createLinearGradient(0, c.y, 0, a.y);
-    grd.addColorStop(0, 'rgba(' + rgb + ',' + (0.60 * emph).toFixed(3) + ')');
-    grd.addColorStop(0.35, 'rgba(' + rgb + ',' + (0.32 * emph).toFixed(3) + ')');
+    grd.addColorStop(0, 'rgba(' + rgb + ',' + (0.66 * emph).toFixed(3) + ')');
+    grd.addColorStop(0.35, 'rgba(' + rgb + ',' + (0.38 * emph).toFixed(3) + ')');
     grd.addColorStop(1, 'rgba(' + rgb + ',' + (0.14 * emph).toFixed(3) + ')');
     quad(a, b, c, d, grd);
 

@@ -549,29 +549,47 @@
       let cx = limX(px / 100 * W);
       let cy = limY(py / 100 * H);
       if (tagW) { cx = Math.min(Math.max(cx, 10 + tagW / 2), W - 10 - tagW / 2); cx = limX(cx); }
-      const fits = (tx, ty) => {
+      const areaAt = (tx, ty) => {
         const r = { x: tx - w / 2, y: ty - h / 2, w, h };
-        return !obs.some((o) => rectsOverlap(r, o));
+        let sum = 0;
+        for (let i = 0; i < obs.length; i++) {
+          const o = obs[i];
+          const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+          const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+          if (ox > 0 && oy > 0) sum += ox * oy;
+        }
+        return sum;
       };
-      for (let i = 0; i < 6 && !fits(cx, cy); i++) {
-        const r = { x: cx - w / 2, y: cy - h / 2, w, h };
-        const hit = obs.find((o) => rectsOverlap(r, o));
-        if (!hit) break;
-        const cands = [
-          { x: cx, y: limY(hit.y - h / 2 - 2) },
-          { x: cx, y: limY(hit.y + hit.h + h / 2 + 2) },
-          { x: limX(hit.x - w / 2 - 2), y: cy },
-          { x: limX(hit.x + hit.w + w / 2 + 2), y: cy }
-        ].map((c) => ({ x: c.x, y: c.y, d: Math.abs(c.x - cx) + Math.abs(c.y - cy) * 1.25, ok: fits(c.x, c.y) }))
-          .filter((c) => c.ok)
-          .sort((a, b) => a.d - b.d);
-        if (cands.length) { cx = cands[0].x; cy = cands[0].y; break; }
-        cy = limY(hit.y - h / 2 - 2);
+      /* 지금 위치가 막혔으면, 닿아 있는 장애물 마다 상/하/좌/우 후보를 만들고
+         "가장 빨리 벗어나면서 가장 적게 움직이는" 자리를 고른다. */
+      let best = { x: cx, y: cy, a: areaAt(cx, cy) };
+      for (let step = 0; step < 4 && best.a > 0; step++) {
+        const r = { x: best.x - w / 2, y: best.y - h / 2, w, h };
+        const cands = [];
+        const push = (tx, ty) => {
+          const x = limX(tx), y = limY(ty);
+          cands.push({ x, y, a: areaAt(x, y), d: Math.abs(x - best.x) + Math.abs(y - best.y) * 1.2 });
+        };
+        obs.forEach((o) => {
+          if (!rectsOverlap(r, o)) return;
+          push(best.x, o.y - h / 2 - 2);
+          push(best.x, o.y + o.h + h / 2 + 2);
+          push(o.x - w / 2 - 2, best.y);
+          push(o.x + o.w + w / 2 + 2, best.y);
+          /* 장애물 아래로 내려가되 가로로도 조금 비켜 보는 후보 */
+          push(o.x - w / 2 - 2, o.y + o.h + h / 2 + 2);
+          push(o.x + o.w + w / 2 + 2, o.y + o.h + h / 2 + 2);
+        });
+        if (!cands.length) break;
+        cands.sort((a, b) => (a.a - b.a) || (a.d - b.d));
+        if (cands[0].a >= best.a) break;
+        best = cands[0];
       }
-      btn.style.left = Math.round(cx) + "px";
-      btn.style.top = Math.round(cy) + "px";
-      const limit = (dlgBand && cx > dlgBand.x - 12 && cx < dlgBand.x + dlgBand.w + 12) ? dlgBand.y - 6 : H - 6;
-      btn.classList.toggle("tag-up", cy + h / 2 + 8 + tagH > limit);
+      const nx = Math.round(best.x), ny = Math.round(best.y);
+      btn.style.left = nx + "px";
+      btn.style.top = ny + "px";
+      const limit = (dlgBand && nx > dlgBand.x - 12 && nx < dlgBand.x + dlgBand.w + 12) ? dlgBand.y - 6 : H - 6;
+      btn.classList.toggle("tag-up", ny + h / 2 + 8 + tagH > limit);
     });
   }
   function progressFound(id) { return !!prog().found[id]; }

@@ -83,7 +83,6 @@
       el.classList.toggle('done', at > i + 1);
       el.classList.toggle('now', at === i + 1);
     });
-    $('#steps').style.visibility = id === 's-title' ? 'hidden' : 'visible';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   function fb(el, kind, html) {
@@ -115,9 +114,9 @@
     $('#r1bars').innerHTML = R1.bars.map(b => {
       const pct = Math.max(4, ((b.value - start) / range) * 100);
       return '<div class="barcol"><div class="bar" style="height:' + pct.toFixed(1) + '%;--c:' + b.color + '">' +
-        '<span class="bval">' + b.value + '</span><span class="bico" aria-hidden="true">' + b.icon + '</span></div></div>';
+        '<span class="bval">' + b.value + '</span></div></div>';
     }).join('');
-    $('#r1names').innerHTML = R1.bars.map(b => '<span>' + b.name + '</span>').join('');
+    $('#r1names').innerHTML = R1.bars.map(b => '<span><em aria-hidden="true">' + b.icon + '</em>' + b.name + '</span>').join('');
 
     const labels = [];
     for (let v = 0; v <= R1.max; v += 20) if (v >= start) labels.push(v);
@@ -154,6 +153,9 @@
     $('#r1next').hidden = true;
     $('#r1fb').hidden = true;
     $('#axisRange').disabled = false;
+    $('#r1check').disabled = false;
+    $('#r1check').textContent = '복원 확인';
+    $('.hint', $('#r1check').closest('.card')).innerHTML = '슬라이더를 <b>0</b>까지 내려 축을 복원한 뒤 <b>복원 확인</b>을 누르세요.';
     $$('#r1steps [data-d]').forEach(b => { b.disabled = false; });
     renderR1();
   }
@@ -194,8 +196,11 @@
         '복원 완료 — 세로축이 <b>0</b>에서 시작합니다. 롤러코스터 92표, 관람차 66표로 실제 차이는 약 <b>1.4배</b>예요. ' +
         '막대 높이만 보고 “2배”라고 말하면 안 됩니다.');
       $('#r1next').hidden = false;
+      $('#r1check').disabled = true;
+      $('#r1check').textContent = '복원 완료';
+      $('.hint', $('#r1check').closest('.card')).innerHTML = '세로축이 0부터 시작합니다. 이제 막대 높이가 실제 비율과 같아요.';
       writeSave(1);
-      $('#r1next').focus({ preventScroll: true });
+      $('#r1fb').scrollIntoView({ behavior: 'smooth', block: 'center' });
     });
 
     $('#r1next').addEventListener('click', () => { Sound.click(); show('s-r2'); });
@@ -430,6 +435,7 @@
     }).join('');
 
     fb($('#resFb'), good ? 'ok' : 'bad', line);
+    $('#simCard').hidden = true;
     $('#resultCard').hidden = false;
     $('#resultCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     writeSave(3);

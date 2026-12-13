@@ -73,9 +73,9 @@ window.UNIT7Rush = (function () {
         start: { x: LW * 0.5 + (Math.random() * 90 - 45), y: 505 },
         spot: {
           x: s.x + ((slot % 3) - 1) * 17,
-          y: 246 + Math.floor(slot / 3) * 14
+          y: BASE + 30 + Math.floor(slot / 3) * 14
         },
-        counter: { x: s.x + ((slot % 2) ? 26 : -26), y: COUNTER_Y + 58 },
+        counter: { x: s.x + ((slot % 2) ? 26 : -26), y: BASE + 18 },
         exit: { x: s.x + (k % 2 ? -1 : 1) * (120 + (k % 5) * 12), y: 520 }
       };
       guests.push(g);
@@ -211,29 +211,29 @@ window.UNIT7Rush = (function () {
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(34,49,74,.08)'; ctx.stroke();
 
       // 간판
-      rr(ctx, x - 52, top + 26, 104, 32, 16);
+      rr(ctx, x - 52, top + 18, 104, 30, 15);
       ctx.fillStyle = s.accent; ctx.fill();
       ctx.fillStyle = '#22314a';
       ctx.font = '700 19px "Pretendard","Noto Sans KR",system-ui,sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(s.icon + ' ' + s.name, x, top + 43);
+      ctx.fillText(s.icon + ' ' + s.name, x, top + 34);
 
       // 진열대
-      rr(ctx, x - w / 2 + 12, COUNTER_Y + 6, w - 24, 34, 10);
+      rr(ctx, x - w / 2 + 12, COUNTER_Y + 12, w - 24, 30, 10);
       ctx.fillStyle = s.accent; ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.6)';
-      for (let i = 0; i < 5; i++) circle(ctx, x - 44 + i * 22, COUNTER_Y + 22, 7, 'rgba(255,255,255,.75)');
+      for (let i = 0; i < 5; i++) circle(ctx, x - 44 + i * 22, COUNTER_Y + 27, 7, 'rgba(255,255,255,.75)');
 
       // 재고 표시
       const left = Math.max(0, s.stock - servedAt(si, t));
       const soldOut = left <= 0;
-      rr(ctx, x - 42, BASE - 34, 84, 26, 13);
+      rr(ctx, x - 40, BASE - 24, 80, 22, 11);
       ctx.fillStyle = soldOut ? '#ffe3e3' : '#fff';
       ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = soldOut ? '#ff8787' : '#e3ecf5'; ctx.stroke();
       ctx.fillStyle = soldOut ? '#e03131' : '#4f6484';
       ctx.font = '800 14px "Pretendard","Noto Sans KR",system-ui,sans-serif';
-      ctx.fillText(soldOut ? '품절!' : '재고 ' + left, x, BASE - 21);
+      ctx.fillText(soldOut ? '품절!' : '재고 ' + left, x, BASE - 12);
     }
 
     function drawGuest(g, t) {

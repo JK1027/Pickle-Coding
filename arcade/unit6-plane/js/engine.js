@@ -202,7 +202,7 @@
       var v = parseInt(m[1], 10);
       if (v >= 40 && v <= 320) return v;
     }
-    return 120;
+    return 90;
   }
 
   /* ------------------------------------------------------------------- 시작 */
@@ -499,7 +499,7 @@
   function spawnBoss() {
     if (!S || S.boss) return;
     var g = curStage().goal;
-    S.boss = { on: true, hp: g.boss || 3, maxHp: g.boss || 3, x: view.cx, y: view.cy - view.ry * 1.02, flash: 0, atk: 0, t: 0 };
+    S.boss = { on: true, hp: g.boss || 3, maxHp: g.boss || 3, x: view.cx, y: view.cy - view.ry * 0.82, flash: 0, atk: 0, t: 0 };
     el.boss_tag.classList.add('on');
     el.boss_hp.textContent = hearts(S.boss.hp, '♥');
     addText(view.cx, view.cy - view.ry * 0.5, '슬라임 킹 등장!', '#b33049', 16);
@@ -800,7 +800,7 @@
       var aim = Math.atan2(tw.y - view.cy, tw.x - view.cx);
       var sweep = aim + Math.sin(S.t * 0.9 + t) * 0.18;
       var half = (tw.towerDeg || 120) * Math.PI / 360;
-      var R = view.u * 0.82;
+      var R = view.u * 0.66;
       for (var s2 = S.slimes.length - 1; s2 >= 0; s2--) {
         var sl2 = S.slimes[s2];
         var vx = sl2.x - tw.x, vy = (sl2.y - tw.y) / 0.62;
@@ -825,7 +825,7 @@
       b.t += dt;
       if (b.flash > 0) b.flash -= dtReal * 2;
       var bd = Math.hypot(b.x - view.cx, b.y - view.cy);
-      var bs = view.u * 0.10 * (1 + (b.maxHp - b.hp) * 0.0);
+      var bs = view.u * 0.085;
       if (bd > platR * 1.25) {
         b.x += (view.cx - b.x) / bd * bs * dt;
         b.y += (view.cy - b.y) / bd * bs * dt;
@@ -1297,7 +1297,7 @@
       var aim = Math.atan2(pl.y - view.cy, pl.x - view.cx);
       var sweep = aim + Math.sin(S.t * 0.9 + i) * 0.18;
       var half = (pl.towerDeg || 120) * Math.PI / 360;
-      var R = view.u * 0.82;
+      var R = view.u * 0.66;
       g.save();
       g.globalAlpha = 0.72 + 0.14 * Math.sin(S.t * 4);
       // 부채꼴 (바닥에 눕힘)

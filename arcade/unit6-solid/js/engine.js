@@ -1898,8 +1898,9 @@
     var st = state.stats;
     st.endedAt = now();
     var nonTut = st.perStage.filter(function (p) { return p.idx > 0; });
-    var ntFirst = nonTut.reduce(function (a, p) { return a + p.firstTry; }, 0);
-    var ntTotal = nonTut.reduce(function (a, p) { return a + p.total; }, 0);
+    var pool = nonTut.length ? nonTut : st.perStage;
+    var ntFirst = pool.reduce(function (a, p) { return a + p.firstTry; }, 0);
+    var ntTotal = pool.reduce(function (a, p) { return a + p.total; }, 0);
     var grade = gradeFor(ntFirst, ntTotal, st.misses);
     var misses = missArr();
 

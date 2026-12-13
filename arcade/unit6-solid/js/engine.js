@@ -698,7 +698,7 @@
     if (round.mode === 'net') buildNetPieces(round);
     var b = SOLID[sc.kind] || SOLID.cylinder;
     layoutScene(round.mode === 'net'
-      ? { rx: 0.05, ry: 0.10, rw: 0.90, rh: 0.50 }
+      ? { rx: 0.06, ry: 0.14, rw: 0.88, rh: 0.60 }
       : (round.mode === 'pour'
         ? { rx: 0.15, ry: 0.30, rw: 0.70, rh: 0.42 }
         : { rx: 0.07, ry: 0.15, rw: 0.86, rh: 0.58 }));
@@ -1356,7 +1356,7 @@
       });
     });
     var bw = Math.max(0.1, maxX - minX), bh = Math.max(0.1, maxY - minY);
-    sc.netScale = Math.min(0.86 * sc.W / bw, 0.60 * sc.H / bh) / Math.max(1, CAM.s);
+    sc.netScale = Math.min(0.82 * sc.W / bw, 0.54 * sc.H / bh) / Math.max(1, CAM.s);
     sc.netCenter = { x: (minX + maxX) / 2, y: (minY + maxY) / 2 };
     // 중심 정렬
     pieces.forEach(function (pc3) {
@@ -1760,7 +1760,7 @@
     if (!ST.round) return;
     var sel = ST.sel;
     layoutScene(ST.round.mode === 'net'
-      ? { rx: 0.05, ry: 0.10, rw: 0.90, rh: 0.50 }
+      ? { rx: 0.06, ry: 0.14, rw: 0.88, rh: 0.60 }
       : (ST.round.mode === 'pour'
         ? { rx: 0.15, ry: 0.30, rw: 0.70, rh: 0.42 }
         : { rx: 0.07, ry: 0.15, rw: 0.86, rh: 0.58 }));

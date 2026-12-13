@@ -588,8 +588,30 @@
       const nx = Math.round(best.x), ny = Math.round(best.y);
       btn.style.left = nx + "px";
       btn.style.top = ny + "px";
-      const limit = (dlgBand && nx > dlgBand.x - 12 && nx < dlgBand.x + dlgBand.w + 12) ? dlgBand.y - 6 : H - 6;
-      btn.classList.toggle("tag-up", ny + h / 2 + 8 + tagH > limit);
+      /* 라벨 위치 — 아래가 HUD·대사창·소지품·FAB에 닿으면 위로 뒤집는다 */
+      if (tagW && tagH) {
+        const below = { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH };
+        const above = { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH };
+        const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
+        const area = (r) => {
+          let sum = 0;
+          for (let i = 0; i < obs.length; i++) {
+            const o = obs[i];
+            const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+            const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+            if (ox > 0 && oy > 0) sum += ox * oy;
+          }
+          return sum;
+        };
+        const da = area(below), aa = area(above);
+        let useUp;
+        if (da === 0 && inView(below)) useUp = false;
+        else if (aa === 0 && inView(above)) useUp = true;
+        else useUp = aa < da;
+        btn.classList.toggle("tag-up", useUp);
+      } else {
+        btn.classList.remove("tag-up");
+      }
     });
   }
   function progressFound(id) { return !!prog().found[id]; }

@@ -1566,12 +1566,13 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 
 /* ══════════════════════════ 모바일 ══════════════════════════ */
 @media (max-width: 720px) {
-  .standing { left: 42%; bottom: 132px; height: min(44vh, 320px); }
+  .standing { left: 40%; bottom: 128px; height: min(38vh, 300px); }
   .st-img { filter: drop-shadow(0 10px 22px rgba(0,0,0,.75)); }
   .inventory {
-    right: 8px; top: auto; bottom: 146px; transform: none;
-    width: auto; max-width: calc(100% - 120px);
-    flex-direction: row; align-items: center; gap: 6px; padding: 6px 7px;
+    right: auto; left: 8px; top: 56px; bottom: auto; transform: none;
+    width: auto; max-width: calc(100% - 130px);
+    flex-direction: row; align-items: center; gap: 6px; padding: 5px 7px;
+    background: linear-gradient(180deg, rgba(9,13,19,.72), rgba(6,9,13,.82));
   }
   .inv-head { flex-direction: column; gap: 0; padding: 0 2px; }
   .inv-kicker { display: none; }

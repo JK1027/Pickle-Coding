@@ -138,8 +138,9 @@
   .gate-btn[data-lane="0"].on{border-color:rgba(102,227,208,.65);background:linear-gradient(180deg,rgba(102,227,208,.16),rgba(102,227,208,.04));box-shadow:0 0 0 1px rgba(102,227,208,.2),0 10px 26px rgba(41,180,160,.18)}
   .gate-btn[data-lane="1"].on{border-color:rgba(102,227,208,.65);background:linear-gradient(180deg,rgba(102,227,208,.16),rgba(102,227,208,.04));box-shadow:0 0 0 1px rgba(102,227,208,.2),0 10px 26px rgba(41,180,160,.18)}
   .gate-btn.on b{color:#d8fff6}
-  .gate-btn.good{border-color:rgba(120,240,140,.6);background:rgba(120,240,140,.1)}
-  .gate-btn.bad{border-color:rgba(255,143,163,.55);background:rgba(255,143,163,.08)}
+  .gate-btn.good,.gate-btn.on.good{border-color:rgba(120,240,140,.72);background:rgba(120,240,140,.12);box-shadow:none}
+  .gate-btn.bad,.gate-btn.on.bad{border-color:rgba(255,143,163,.72);background:rgba(255,143,163,.1);box-shadow:none}
+  .gate-btn.bad b,.gate-btn.on.bad b{color:#ffc3cc}
   .gate-btn:disabled{opacity:.5}
   .boss-row{display:none;grid-template-columns:1fr 1fr;gap:8px}
   .boss-row.on{display:grid}
@@ -278,6 +279,8 @@
     .intro-meta{text-align:center}
     .t-modes{grid-template-columns:1fr}
     .cert-rows{grid-template-columns:1fr 1fr}
+    .clear-actions{width:100%;flex-direction:column}
+    .clear-actions .btn{width:100%}
   }
   @media (max-width:380px){
     .gate-btn b{font-size:17px}
@@ -448,8 +451,8 @@
 
 <script src="../js/save.js?v=2"></script>
 <script src="../js/report.js?v=4"></script>
-<script src="./js/data.js?v=4"></script>
+<script src="./js/data.js?v=5"></script>
 <script src="./js/audio.js?v=3"></script>
-<script src="./js/engine.js?v=6"></script>
+<script src="./js/engine.js?v=7"></script>
 </body>
 </html>

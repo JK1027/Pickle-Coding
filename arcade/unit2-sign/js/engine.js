@@ -382,7 +382,7 @@
       S.hearts = S.mode === 'endless' ? S.hearts - 1 : S.hearts;
       SFX.play('gateDown'); SFX.play('miss');
       shake(11); flash('rgba(255,90,110,.18)', 0.55);
-      slowmo = 0.35;
+      slowmo = 0.35; slowT = 0.42;
       showFeedBad(code, chosenG, otherG, n, cho, oth);
       syncHUD();
       if (S.mode === 'endless' && S.hearts <= 0) {
@@ -394,6 +394,8 @@
       toast('분대 전멸 직전 — 마지막 1명이 버텼다');
       shake(14);
     }
+    setPrompt('<span class="pl">분대 <b>' + D.disp(S.squad) + '</b></span><span class="pm">' +
+      (good ? '게이트 통과!' : '손해 — 다음 게이트를 노려요') + '</span>');
     S.phase = 'resolve';
     S.flowT = good ? 0.72 : 1.55;
     S.resolveGood = good;
@@ -713,7 +715,7 @@
     el.toast.textContent = msg;
     el.toast.classList.add('show');
     clearTimeout(el.toast._t);
-    el.toast._t = setTimeout(function () { el.toast.classList.remove('show'); }, ms || 1700);
+    el.toast._t = setTimeout(function () { el.toast.classList.remove('show'); el.toast.textContent = ''; }, ms || 1700);
   }
   function comboPop(text) {
     el.combo.textContent = text;
@@ -1168,6 +1170,7 @@
   }
 
   function drawRunner(t) {
+    if (el.hint) el.hint.style.opacity = '1';
     drawSky(t);
     drawGround();
     drawRoad();
@@ -1431,6 +1434,7 @@
 
   /* ------------------------------------------------------------ boss draw */
   function drawBossScene(t) {
+    if (el.hint) el.hint.style.opacity = '0';
     drawSky(t);
     drawGround();
     drawRoad();
@@ -1550,6 +1554,14 @@
       rr(ctx, shX + shW * 0.07, shY + shH * 0.79, shW * 0.86, Math.max(5, R * 0.07), 99); ctx.fill();
       ctx.fillStyle = hpR > 0.4 ? 'rgba(255,200,110,.95)' : 'rgba(255,120,130,.95)';
       rr(ctx, shX + shW * 0.07, shY + shH * 0.79, shW * 0.86 * hpR, Math.max(5, R * 0.07), 99); ctx.fill();
+      /* 방패 남은 겹 */
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '900 ' + (R * 0.3).toFixed(0) + 'px ui-monospace, Menlo, monospace';
+      ctx.fillStyle = 'rgba(255,232,190,.95)';
+      ctx.fillText(String(b.hp), cx, shY + shH * 0.42);
+      ctx.font = '700 ' + Math.max(8, R * 0.07).toFixed(0) + 'px ui-monospace, Menlo, monospace';
+      ctx.fillStyle = 'rgba(255,210,170,.55)';
+      ctx.fillText('겹', cx, shY + shH * 0.6);
       ctx.restore();
 
       /* 보스 이름 */

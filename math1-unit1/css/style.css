@@ -320,12 +320,21 @@ a { color: var(--amber); }
 .bg-ambient {
   position: absolute; inset: 0; z-index: 0; pointer-events: none;
   background-position: center; background-size: cover;
-  filter: blur(34px) brightness(.5) saturate(.78);
+  filter: blur(34px) brightness(.56) saturate(.8);
   transform: scale(1.12);
   opacity: 0; transition: opacity .9s ease;
 }
-.stage.scene-fit .bg-ambient { opacity: .9; }
-body.stage2 .bg-ambient { filter: blur(30px) brightness(.36) saturate(.6) hue-rotate(-6deg); }
+.stage.scene-fit .bg-ambient { opacity: .92; }
+body.stage2 .bg-ambient { filter: blur(34px) brightness(.4) saturate(.66) hue-rotate(-6deg); }
+/* 장면 프레임 모드 — 여백이 검게 죽지 않도록 비네트를 살짝 풀어 준다 */
+.stage.scene-fit .vignette {
+  background: radial-gradient(130% 95% at 50% 42%, transparent 34%, rgba(0,0,0,.44) 78%, rgba(0,0,0,.86) 100%);
+}
+/* 프레임 모드에서 방 이동 화살표는 방 그림의 아래 모서리에 붙인다 */
+.stage.scene-fit .nav-arrow {
+  top: calc(var(--scene-bottom, 50%) + 18px);
+  height: 54px;
+}
 .bg-layer {
   position: absolute; inset: 0;
   background-position: center; background-size: cover;

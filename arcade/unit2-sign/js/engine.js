@@ -1770,7 +1770,7 @@
     });
     el.cont.addEventListener('click', function () {
       SFX.unlock(); SFX.play('click');
-      startCampaign(save.cleared ? 0 : (save.stage || 0), true);
+      startCampaign(save.stage || 0, true);
     });
     el.ta.addEventListener('click', function () { SFX.unlock(); SFX.play('start'); startMode('timeattack'); });
     el.end.addEventListener('click', function () { SFX.unlock(); SFX.play('start'); startMode('endless'); });
@@ -1841,6 +1841,7 @@
     if (save.endless.score > 0) parts.push('무한 ' + save.endless.score.toLocaleString() + '점');
     el.titleBest.innerHTML = parts.length ? '최고 기록 — ' + parts.join(' · ') : '아직 기록이 없어요 · 첫 판을 열어 보세요';
     el.cont.style.display = (save.stage > 0 || save.cleared || save.best.score > 0) ? '' : 'none';
+    el.cont.textContent = save.stage > 0 ? '이어하기 · ' + (save.stage + 1) + '단계' : '이어하기';
   }
 
   /* ----------------------------------------------------------------- init */

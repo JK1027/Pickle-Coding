@@ -93,8 +93,9 @@ a.back:hover{color:var(--pk-ink) !important;border-color:#bcd6ef !important}
 
 /* ---------------------------------------------------------------- 타이틀 */
 .t-top p, .t-copy .kicker{color:#c48d00 !important;letter-spacing:.12em}
-.t-copy h1{color:var(--pk-ink) !important;text-shadow:0 2px 0 #fff}
+.t-copy h1{color:var(--pk-ink) !important;text-shadow:none !important}
 .t-copy h1 .sub{
+  text-shadow:none !important;
   background-image:linear-gradient(100deg,#2f6bd8,#7a4ee0 48%,#e0539a) !important;
   background-clip:text !important;
   -webkit-background-clip:text !important;

@@ -679,3 +679,17 @@ body.fever .hud-squad b{color:#8a6100 !important}
   .report .rep-head,.report .rep-grid,.report .rep-line,.report .rep-note{grid-column:1/-1}
   .report .rep-sec{margin:0}
 }
+
+/* 클리어 화면 — PC 와이드에서는 빈 배경에 글자만 뜬 느낌이 나지 않도록 카드로 묶는다 */
+@media (min-width:1024px) and (min-aspect-ratio:4/3){
+  .clear-wrap{
+    flex:0 1 auto;max-width:860px;background:#fff;border:1.5px solid var(--pk-line);border-radius:28px;
+    padding:34px 40px 30px;box-shadow:var(--pk-shadow);margin:auto;
+  }
+  .clear-badge{font-size:46px;line-height:1;padding:2px 6px}
+  .clear-rows{gap:10px;margin-top:6px}
+  .clear-rows div{min-width:124px;padding:12px 18px}
+  .clear-rows b{font-size:22px}
+  .clear-actions{margin-top:22px}
+  .clear-actions .btn{min-width:150px;justify-content:center}
+}

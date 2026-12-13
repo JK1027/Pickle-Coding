@@ -238,7 +238,7 @@
   function makeCampaignState() {
     return {
       mode: 'campaign', stageIdx: 0, stage: D.STAGES[0],
-      ri: -1, round: null, squad: D.STAGES[0].start, px: 0, viewX: 0, steerTo: null,
+      ri: -1, round: null, squad: D.STAGES[0].start, px: 0, viewX: 0, steerTo: null, lane: 0,
       score: 0, combo: 0, maxCombo: 0, feverOn: false, feverT: 0,
       hearts: 0, taLeft: 0, elapsed: 0, dist: 0, speed: MODES.campaign.base,
       phase: 'gate', flowT: 0, gateZ: 2600, spawnT: 1.2, fireT: 0, waveT: 9, barT: 4, barFireT: 0,
@@ -305,7 +305,7 @@
     SFX.unlock();
     S = {
       mode: mode, stageIdx: -1, stage: null,
-      ri: -1, round: null, squad: 12, px: 0, viewX: 0, steerTo: null,
+      ri: -1, round: null, squad: 12, px: 0, viewX: 0, steerTo: null, lane: 0,
       score: 0, combo: 0, maxCombo: 0, feverOn: false, feverT: 0,
       hearts: mode === 'endless' ? 3 : 0,
       taLeft: mode === 'timeattack' ? MODES.timeattack.time : 0,
@@ -1868,7 +1868,7 @@
     var h = vis.hMul * s;
     /* 무리가 도로 폭을 넘지 않도록 살짝 축소 */
     var groupW = Math.min(vis.perRow, n) * h * vis.gapX;
-    if (groupW > G.road * 1.72) h *= (G.road * 1.72) / groupW;
+    if (groupW > G.road * 2.0) h *= (G.road * 2.0) / groupW;
 
     ctx.fillStyle = 'rgba(0,0,0,.5)';
     ctx.beginPath(); ctx.ellipse(base.x, base.y + 2, h * (0.9 + n * 0.06), h * 0.2, 0, 0, 6.2832); ctx.fill();

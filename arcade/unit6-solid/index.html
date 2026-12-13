@@ -156,7 +156,8 @@
 
   /* -------------------------------------------------------------- report */
   .report-wrap{max-width:720px;margin:0 auto;width:100%;padding:14px 0 34px;display:flex;flex-direction:column;min-height:calc(100dvh - 40px)}
-  #report-mount{margin:auto 0;width:100%}
+  .report-body{margin:auto 0;width:100%}
+  #report-mount{width:100%}
   .report-top{display:flex;justify-content:flex-end;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap;min-height:0}
   .report-top:empty{display:none}
   .report-top h2{font-size:20px;margin:0;letter-spacing:-.01em}
@@ -193,7 +194,7 @@
     background:radial-gradient(120% 80% at 50% -10%,rgba(245,192,105,.18),transparent 62%),linear-gradient(180deg,#121c26,#0a1119);
     border:1px solid rgba(245,192,105,.4);box-shadow:0 30px 70px rgba(0,0,0,.55)}
   .cert::before{content:"";position:absolute;inset:9px;border:1px dashed rgba(245,192,105,.22);border-radius:15px;pointer-events:none}
-  .cert-top{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--dim2);text-transform:uppercase;position:relative}
+  .cert-top{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--dim2);text-transform:uppercase;position:relative;padding-right:52px}
   .cert-grade{position:relative;font-family:var(--mono);font-size:clamp(78px,19vw,118px);line-height:1;font-weight:900;letter-spacing:-.06em;margin:16px 0 0}
   .cert-grade[data-grade="S+"]{color:#ffe6a8;text-shadow:0 0 40px rgba(255,200,90,.75)}
   .cert-grade[data-grade="S"]{color:#9ff4e6;text-shadow:0 0 34px rgba(90,240,220,.6)}
@@ -368,13 +369,15 @@
       <div class="report-top">
         <span class="record-ribbon" id="record-ribbon">★ 신기록!</span>
       </div>
-      <div id="report-mount"></div>
-      <div class="report-actions">
-        <button class="btn primary" id="btn-report-again" type="button">다시 플레이</button>
-        <button class="btn ghost" id="btn-report-home" type="button">아케이드 홈</button>
-        <button class="btn ghost" id="btn-teacher" type="button">교사용 크게 보기</button>
+      <div class="report-body">
+        <div id="report-mount"></div>
+        <div class="report-actions">
+          <button class="btn primary" id="btn-report-again" type="button">다시 플레이</button>
+          <button class="btn ghost" id="btn-report-home" type="button">아케이드 홈</button>
+          <button class="btn ghost" id="btn-teacher" type="button">교사용 크게 보기</button>
+        </div>
+        <p id="report-best"></p>
       </div>
-      <p id="report-best"></p>
     </div>
   </section>
 
@@ -402,6 +405,6 @@
 <script src="../js/report.js?v=3"></script>
 <script src="./js/data.js?v=2"></script>
 <script src="./js/audio.js?v=3"></script>
-<script src="./js/engine.js?v=10"></script>
+<script src="./js/engine.js?v=11"></script>
 </body>
 </html>

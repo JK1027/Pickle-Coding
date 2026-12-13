@@ -2099,7 +2099,7 @@
     $('report-mount').innerHTML =
       '<div class="cert">' +
         (d.isNew ? '<div class="cert-new">NEW</div>' : '') +
-        '<div class="cert-top"><span>60초 타임어택</span><span>' + dateStr() + '</span></div>' +
+        '<div class="cert-top"><span>60초 타임어택</span></div>' +
         '<div class="cert-grade" data-grade="' + d.grade + '">' + d.grade + '</div>' +
         '<div class="cert-score">' + d.score.toLocaleString() + '<span>점</span></div>' +
         '<div class="cert-rows">' +
@@ -2107,7 +2107,7 @@
           '<div><span>정답</span><b>' + d.correct + '</b></div>' +
           '<div><span>정확도</span><b>' + Math.round(d.acc * 100) + '%</b></div>' +
         '</div>' +
-        '<div class="cert-foot">중1 수학 6단원 · 입체도형</div>' +
+        '<div class="cert-foot">' + dateStr() + ' · 중1 수학 6단원 · 입체도형</div>' +
         '<div class="cert-best">개인 최고 ' + (d.best || 0).toLocaleString() + '점' + (d.isNew ? ' · 방금 갱신!' : '') + '</div>' +
       '</div>';
   }

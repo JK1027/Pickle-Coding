@@ -22,6 +22,7 @@
 
   /* 플레이 화면은 세로 스크롤 0 — HUD + 미션 + 9:16 캔버스 + 조작 바 */
   body.playing{overflow:hidden;overscroll-behavior:none}
+  html.playing{overflow:hidden;overscroll-behavior:none}
   body.playing .app{height:var(--app-h,100dvh);height:var(--app-h,100svh);min-height:0;max-width:1180px}
   .screen[data-screen="play"]{padding:0 6px max(6px,env(safe-area-inset-bottom));min-height:0;overflow:hidden;box-sizing:border-box}
   body.playing .screen[data-screen="play"]{height:100%;flex:1 1 auto}
@@ -300,6 +301,6 @@
 <script src="../js/report.js?v=3"></script>
 <script src="./js/data.js?v=3"></script>
 <script src="./js/audio.js?v=4"></script>
-<script src="./js/engine.js?v=62"></script>
+<script src="./js/engine.js?v=63"></script>
 </body>
 </html>

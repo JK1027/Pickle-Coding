@@ -1767,7 +1767,22 @@
     $$('.screen').forEach(function (s) { s.classList.toggle('on', s.getAttribute('data-screen') === name); });
     document.body.setAttribute('data-screen', name);
     document.body.classList.toggle('playing', name === 'play');
+    document.documentElement.classList.toggle('playing', name === 'play');
+    if (name === 'play') nudgeSize();
     try { window.scrollTo(0, 0); } catch (e) {}
+  }
+
+  /* 플레이 화면 전환 직후에는 레이아웃이 아직 안정되지 않을 수 있어
+     몇 프레임에 걸쳐 캐비닛 크기를 다시 잡아 준다(폰·태블릿·PC 공통). */
+  var nudgeT = [];
+  function nudgeSize() {
+    nudgeT.forEach(function (t) { global.clearTimeout(t); });
+    nudgeT = [];
+    [0, 120, 420].forEach(function (ms) {
+      nudgeT.push(global.setTimeout(function () {
+        if (ST.screen === 'play') sizeCabinet();
+      }, ms));
+    });
   }
 
   function goTitle() {

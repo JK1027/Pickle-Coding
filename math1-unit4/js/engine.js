@@ -85,7 +85,11 @@
     m.classList.add("open");
     Sound.sfx.open();
     const focusable = m.querySelector("input, button:not(.close-x)");
-    if (focusable) setTimeout(() => focusable.focus(), 90);
+    m.scrollTop = 0;
+    if (focusable) setTimeout(() => {
+      try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); }
+      m.scrollTop = 0;
+    }, 90);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;

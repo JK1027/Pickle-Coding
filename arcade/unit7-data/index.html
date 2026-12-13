@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>데이터 감찰관 · 미니 가게 경영 — 중1 수학 7단원 | 피클 아케이드</title>
+<meta name="description" content="중1 수학 7단원 자료의 정리와 해석. 축 왜곡 그래프를 복원하고 상대도수 위조표를 잡아낸 뒤, 지난주 상대도수대로 간식 100개를 배분해 러시 아워를 버티는 3라운드 아케이드.">
+<meta name="theme-color" content="#8fd2f8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%238fd2f8'/%3E%3Crect x='7' y='17' width='4' height='8' rx='1.5' fill='%23fff'/%3E%3Crect x='13' y='13' width='4' height='12' rx='1.5' fill='%23ffc53d'/%3E%3Crect x='19' y='9' width='4' height='16' rx='1.5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./css/park.css?v=1">
+<script>window.__errs=[];addEventListener('error',function(e){window.__errs.push(String(e.message||e.error))});</script>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 바로 가기</a>
+
+<header class="bar">
+  <a class="brand" href="../" aria-label="수학 아케이드로 돌아가기">
+    <span class="mark" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 32 32">
+        <circle cx="14" cy="13" r="7" fill="none" stroke="#22314a" stroke-width="2.6"/>
+        <path d="M19.2 18.2 26 25" stroke="#22314a" stroke-width="3" stroke-linecap="round"/>
+        <rect x="9" y="15" width="2.6" height="3.4" rx="1" fill="#22314a"/>
+        <rect x="12.7" y="12" width="2.6" height="6.4" rx="1" fill="#22314a"/>
+        <rect x="16.4" y="14" width="2.6" height="4.4" rx="1" fill="#22314a"/>
+      </svg>
+    </span>
+    <span class="bwrap"><b>데이터 감찰관</b><i>7단원 · 자료의 정리와 해석</i></span>
+  </a>
+  <div class="steps" id="steps" aria-label="라운드 진행">
+    <i data-s="1">1</i><i data-s="2">2</i><i data-s="3">3</i>
+  </div>
+  <button type="button" class="snd" id="sndBtn" aria-label="소리 끄기">🔊</button>
+</header>
+
+<main id="main" class="app">
+
+  <!-- ═══════════════════════════════ 타이틀 ═══════════════════════════════ -->
+  <section class="screen on" id="s-title">
+    <div class="hero card">
+      <div class="hero-copy">
+        <p class="kicker">중1 수학 · 7단원</p>
+        <h1>데이터<br><span>감찰관</span></h1>
+        <p class="lead">공원에 올라온 서류의 <b>위조</b>를 잡고, 지난주 <b>상대도수</b>로 오늘 간식 물량을 배분하세요. 숫자는 맞아도 그래프는 거짓말을 합니다.</p>
+        <ul class="facts">
+          <li>3라운드</li><li>약 5분</li><li>도장 · 물량 배분</li>
+        </ul>
+        <button type="button" class="btn primary xl" id="startBtn">감찰 시작하기</button>
+        <p class="best" id="bestLine">아직 기록이 없어요.</p>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 420 340" role="img">
+          <defs>
+            <linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#bfe8ff"/><stop offset="1" stop-color="#eaf7ff"/>
+            </linearGradient>
+            <linearGradient id="goldG" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffe681"/><stop offset="1" stop-color="#ffb302"/>
+            </linearGradient>
+          </defs>
+          <rect x="6" y="6" width="408" height="328" rx="30" fill="url(#skyG)"/>
+          <circle cx="330" cy="72" r="30" fill="#ffe681"/>
+          <ellipse cx="90" cy="250" rx="180" ry="90" fill="#c8ecad"/>
+          <ellipse cx="350" cy="262" rx="150" ry="80" fill="#b7e59a"/>
+          <!-- 부스 3개 -->
+          <g>
+            <rect x="52" y="150" width="86" height="84" rx="12" fill="#fff" stroke="#e3ecf5" stroke-width="3"/>
+            <path d="M46 150h98l-8-20H54z" fill="#ff8a5b"/>
+            <path d="M60 130h14v20H52zM88 130h14v20H81zM116 130h14v20H109z" fill="#fff"/>
+            <rect x="66" y="186" width="58" height="26" rx="8" fill="#ffe7b0"/>
+            <text x="95" y="205" font-size="17" text-anchor="middle">🍿</text>
+          </g>
+          <g>
+            <rect x="160" y="136" width="96" height="98" rx="13" fill="#fff" stroke="#e3ecf5" stroke-width="3"/>
+            <path d="M153 136h110l-9-22H162z" fill="#4dabf7"/>
+            <path d="M168 114h16v22h-25zM198 114h16v22h-25zM228 114h16v22h-25z" fill="#fff"/>
+            <rect x="176" y="176" width="64" height="28" rx="9" fill="#d3e9ff"/>
+            <text x="208" y="197" font-size="18" text-anchor="middle">🥤</text>
+            <rect x="180" y="210" width="56" height="14" rx="7" fill="#f2f7fc"/>
+          </g>
+          <g>
+            <rect x="278" y="158" width="86" height="76" rx="12" fill="#fff" stroke="#e3ecf5" stroke-width="3"/>
+            <path d="M272 158h98l-8-20h-82z" fill="#ff7fb0"/>
+            <path d="M286 138h14v20h-22zM314 138h14v20h-22zM342 138h14v20h-22z" fill="#fff"/>
+            <rect x="292" y="192" width="58" height="24" rx="8" fill="#ffdceb"/>
+            <text x="321" y="210" font-size="16" text-anchor="middle">🍦</text>
+          </g>
+          <!-- 감찰관 -->
+          <g>
+            <ellipse cx="208" cy="300" rx="46" ry="12" fill="rgba(31,71,110,.12)"/>
+            <path d="M188 268h40v26h-40z" fill="#22314a" rx="6"/>
+            <rect x="182" y="228" width="52" height="52" rx="22" fill="#22314a"/>
+            <circle cx="208" cy="212" r="26" fill="#ffe0c2"/>
+            <path d="M182 206a26 26 0 0 1 52 0z" fill="#22314a"/>
+            <rect x="178" y="202" width="60" height="7" rx="3.5" fill="#22314a"/>
+            <circle cx="199" cy="214" r="3.4" fill="#22314a"/>
+            <circle cx="217" cy="214" r="3.4" fill="#22314a"/>
+            <path d="M203 224q5 4 10 0" stroke="#c9744a" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+            <circle cx="248" cy="238" r="20" fill="rgba(255,255,255,.7)" stroke="#ffc53d" stroke-width="5"/>
+            <path d="M262 252l14 15" stroke="#ffc53d" stroke-width="6" stroke-linecap="round"/>
+          </g>
+          <text x="66" y="292" font-size="13" font-weight="700" fill="#22314a" opacity=".55">상대도수 0.5</text>
+        </svg>
+      </div>
+    </div>
+
+    <div class="rounds">
+      <div class="rcard"><span class="rno">1</span><b>축 왜곡 팩트체크</b><p>세로축 0점을 끌어내려 과장된 그래프를 복원합니다.</p></div>
+      <div class="rcard"><span class="rno">2</span><b>상대도수 함정</b><p>합계가 1이 아닌 표에서 위조 칸을 찾아 고칩니다.</p></div>
+      <div class="rcard"><span class="rno">3</span><b>러시 아워 타이쿤</b><p>상대도수대로 100개 물량을 배분하고 개장합니다.</p></div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════ 라운드 1 ═══════════════════════════════ -->
+  <section class="screen" id="s-r1">
+    <div class="rhead">
+      <span class="pill">ROUND 1</span>
+      <h2>축 왜곡 팩트체크</h2>
+      <p>공원 입구에 붙은 인기 그래프. 숫자는 진짜지만, 세로축이 수상합니다.</p>
+    </div>
+
+    <div class="card claim">
+      <span class="tag-lite">공원 안내판 주장</span>
+      <b>“롤러코스터가 관람차보다 2배 인기!”</b>
+    </div>
+
+    <div class="card chartcard" id="chartCard">
+      <div class="card-top">
+        <h3>놀이기구 인기 투표</h3>
+        <span class="unit" id="axisOut">세로축 40</span>
+      </div>
+      <div class="chart">
+        <div class="yaxis" id="r1yaxis"></div>
+        <div class="chart-main">
+          <div class="cbody">
+            <div class="grid" id="r1grid"></div>
+            <div class="bars" id="r1bars"></div>
+          </div>
+          <div class="names" id="r1names"></div>
+        </div>
+      </div>
+      <p class="note" id="r1note"></p>
+    </div>
+
+    <div class="card ctrl">
+      <div class="ctrl-head">
+        <b>세로축 시작점</b>
+        <span class="axis-val"><b id="axisOut2">40</b>표</span>
+      </div>
+      <div class="slider-row" id="r1steps">
+        <button type="button" class="step" data-d="-5" aria-label="5 내리기">−5</button>
+        <input type="range" id="axisRange" min="0" max="40" step="1" value="40" aria-label="세로축 시작점">
+        <button type="button" class="step" data-d="5" aria-label="5 올리기">+5</button>
+      </div>
+      <p class="hint">슬라이더를 <b>0</b>까지 내려 축을 복원한 뒤 <b>복원 확인</b>을 누르세요.</p>
+      <button type="button" class="btn primary" id="r1check">복원 확인</button>
+    </div>
+
+    <div class="fb" id="r1fb" hidden></div>
+    <button type="button" class="btn next" id="r1next" hidden>다음 라운드 →</button>
+  </section>
+
+  <!-- ═══════════════════════════════ 라운드 2 ═══════════════════════════════ -->
+  <section class="screen" id="s-r2">
+    <div class="rhead">
+      <span class="pill">ROUND 2</span>
+      <h2>상대도수 함정 팩트체크</h2>
+      <p>주간 간식 판매표에 위조된 칸이 하나 있습니다. 콕 집어 고치세요.</p>
+    </div>
+
+    <div class="card tablecard">
+      <div class="card-top">
+        <h3>지난주 간식 판매</h3>
+        <span class="unit">전체 200개</span>
+      </div>
+      <table class="stbl">
+        <thead><tr><th>간식</th><th>도수</th><th>상대도수</th></tr></thead>
+        <tbody id="r2body"></tbody>
+        <tfoot><tr><th>합계</th><td class="fq">200</td><td class="relcell"><span id="r2sum">1.10</span></td></tr></tfoot>
+      </table>
+      <p class="note" id="r2hint">상대도수 칸을 눌러 위조를 지적하세요.</p>
+    </div>
+
+    <div class="card fix" id="fixCard" hidden>
+      <p class="fixq" id="fixQ"></p>
+      <div class="chips" id="fixChips"></div>
+    </div>
+
+    <div class="card quiz" id="sumCard" hidden>
+      <p class="fixq">이 표의 <b>상대도수 합</b>은 얼마일까요?</p>
+      <div class="chips two" id="sumBtns">
+        <button type="button" data-v="1">1</button>
+        <button type="button" data-v="100">100</button>
+      </div>
+    </div>
+
+    <div class="fb" id="r2fb" hidden></div>
+    <button type="button" class="btn next" id="r2next" hidden>다음 라운드 →</button>
+  </section>
+
+  <!-- ═══════════════════════════════ 라운드 3 ═══════════════════════════════ -->
+  <section class="screen" id="s-r3">
+    <div class="rhead">
+      <span class="pill">ROUND 3</span>
+      <h2>공원 손님 러시 아워 타이쿤</h2>
+      <p>지난주 상대도수대로 오늘 100개 물량을 배분하고 개장하세요.</p>
+    </div>
+
+    <div class="card relcard">
+      <div class="card-top"><h3>지난주 간식 판매 비율</h3><span class="unit">상대도수</span></div>
+      <div class="relbars" id="relbars"></div>
+    </div>
+
+    <div class="card alloc" id="allocCard">
+      <div class="alloc-top">
+        <b>오늘 준비할 물량</b>
+        <span class="remain" id="remain">100개 남음</span>
+      </div>
+      <div class="stalls" id="stalls"></div>
+      <button type="button" class="btn primary xl" id="openBtn" disabled>개장하기!</button>
+      <p class="hint">물량을 모두 나눠야 개장할 수 있어요. 상대도수 × 100명 = 준비할 개수.</p>
+    </div>
+
+    <div class="card simcard" id="simCard" hidden>
+      <canvas id="rushCanvas" aria-label="공원 손님 러시 아워 연출"></canvas>
+    </div>
+
+    <div class="card result" id="resultCard" hidden>
+      <div class="res-head" id="resHead"></div>
+      <div class="res-rows" id="resRows"></div>
+      <div class="fb" id="resFb" hidden></div>
+      <div class="res-btns">
+        <button type="button" class="btn ghost" id="retryBtn">다시 배분</button>
+        <button type="button" class="btn primary" id="reportBtn">검수 보고서 →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════════════════════════ 보고서 ═══════════════════════════════ -->
+  <section class="screen" id="s-report">
+    <div class="rhead">
+      <span class="pill">REPORT</span>
+      <h2>검수 보고서</h2>
+      <p>오늘 잡은 위조와 오늘 고칠 하나.</p>
+    </div>
+
+    <div class="card report">
+      <div class="rep-top">
+        <div class="grade g-A" id="reportGrade">A</div>
+        <div class="rep-stats">
+          <div><i>걸린 시간</i><b id="repTime">0:00</b></div>
+          <div><i>정확도</i><b id="repAcc">100%</b></div>
+          <div><i>오답</i><b id="repMiss">0회</b></div>
+        </div>
+      </div>
+      <ul class="rep-list" id="repList"></ul>
+      <p class="rep-line" id="repLine"></p>
+    </div>
+
+    <div class="rep-btns">
+      <button type="button" class="btn ghost" id="homeBtn">처음으로</button>
+      <button type="button" class="btn primary" id="againBtn">다시 플레이</button>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">중1 수학 7단원 · 자료의 정리와 해석 · 3라운드 MVP</footer>
+
+<div class="stamp" id="stamp" aria-live="polite"></div>
+
+<script src="./js/data.js?v=1"></script>
+<script src="./js/rush.js?v=1"></script>
+<script src="./js/engine.js?v=1"></script>
+</body>
+</html>

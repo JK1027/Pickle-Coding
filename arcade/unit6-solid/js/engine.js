@@ -106,7 +106,7 @@
     return PRISM_V.map(function (v) { return [v[0], 0, v[2]]; }).concat(PRISM_V.map(function (v) { return [v[0], p.h, v[2]]; }));
   }
 
-  function layout(points, fx, fy, fit) {
+  function layout(points, fx, fy, fit, maxS) {
     var raw = points.map(function (p) { return [(p[0] - p[2]) * K, -p[1] + (p[0] + p[2]) * KY]; });
     var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     raw.forEach(function (p) {
@@ -115,6 +115,7 @@
     });
     var bw = Math.max(0.001, maxX - minX), bh = Math.max(0.001, maxY - minY);
     var s = Math.min(V.w * (fit || 0.62) / bw, V.h * (fit || 0.62) / bh);
+    if (maxS) s = Math.min(s, maxS);
     V.s = s;
     V.cx = V.w * (fx === undefined ? 0.5 : fx) - ((minX + maxX) / 2) * s;
     V.cy = V.h * (fy === undefined ? 0.5 : fy) - ((minY + maxY) / 2) * s;
@@ -451,7 +452,7 @@
 
   function drawBlade(ctx, sec, t) {
     var pts = sec.poly.map(P);
-    var big = scalePoly(pts, 1.45);
+    var big = scalePoly(pts, 1.2);
     var pulse = 0.55 + 0.2 * Math.sin(t / 300);
 
     ctx.save();
@@ -522,8 +523,8 @@
 
   function drawSectionCard(ctx, w, h, sec, prog, ok, target) {
     if (prog <= 0) return;
-    var cw = clamp(w * 0.25, 92, 160), chh = cw * 0.92;
-    var cx = w - cw / 2 - 10, cy = Math.max(chh / 2 + 10, h * 0.40);
+    var cw = clamp(w * 0.27, 100, 176), chh = cw * 1.05;
+    var cx = w - cw / 2 - 10, cy = Math.max(chh / 2 + 8, h * 0.42);
     var sc = easeOutBack(prog);
     var alpha = clamp(prog * 1.6, 0, 1);
 
@@ -542,14 +543,14 @@
     ctx.lineWidth = 1.4; ctx.stroke();
 
     /* 빛무리 */
-    var rg = ctx.createRadialGradient(0, -4, 2, 0, -4, cw * 0.55);
+    var rg = ctx.createRadialGradient(0, -8, 2, 0, -8, cw * 0.55);
     rg.addColorStop(0, ok ? 'rgba(245,192,105,.22)' : 'rgba(140,190,210,.12)');
     rg.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = rg;
     roundRect(ctx, x0, y0, cw, chh, 12); ctx.fill();
 
     ctx.save();
-    shapePath(ctx, sec.shape, 0, -6, Math.min(cw * 0.24, 26));
+    shapePath(ctx, sec.shape, 0, -chh * 0.16, Math.min(cw * 0.2, 28));
     var sg = ctx.createLinearGradient(0, -30, 0, 30);
     if (ok) { sg.addColorStop(0, 'rgba(255,224,160,.85)'); sg.addColorStop(1, 'rgba(226,150,60,.55)'); }
     else { sg.addColorStop(0, 'rgba(170,215,232,.55)'); sg.addColorStop(1, 'rgba(90,140,170,.4)'); }
@@ -557,19 +558,19 @@
     ctx.strokeStyle = ok ? 'rgba(255,245,220,1)' : 'rgba(205,235,248,.9)';
     ctx.lineWidth = 2; ctx.stroke();
     if (sec.shape === 'bigCircle') {
-      ctx.beginPath(); ctx.arc(0, -6, cw * 0.09, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(0, -chh * 0.16, cw * 0.08, 0, Math.PI * 2);
       ctx.strokeStyle = 'rgba(255,245,220,.6)'; ctx.lineWidth = 1.3; ctx.stroke();
     }
     ctx.restore();
 
-    ctx.fillStyle = ok ? 'rgba(255,232,190,.98)' : 'rgba(198,226,240,.95)';
-    ctx.font = '800 ' + Math.round(cw * 0.115) + 'px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(SHAPES[sec.shape] ? SHAPES[sec.shape].name : '', 0, chh / 2 - 22);
+    ctx.fillStyle = ok ? 'rgba(255,232,190,.98)' : 'rgba(198,226,240,.95)';
+    ctx.font = '800 ' + Math.round(cw * 0.105) + 'px system-ui, sans-serif';
+    ctx.fillText(SHAPES[sec.shape] ? SHAPES[sec.shape].name : '', 0, chh / 2 - 34);
     if (!ok && target) {
-      ctx.fillStyle = 'rgba(140,170,185,.85)';
-      ctx.font = '600 ' + Math.round(cw * 0.088) + 'px system-ui, sans-serif';
-      ctx.fillText('목표 ' + (SHAPES[target] ? SHAPES[target].name : ''), 0, chh / 2 - 8);
+      ctx.fillStyle = 'rgba(140,170,185,.9)';
+      ctx.font = '600 ' + Math.round(cw * 0.086) + 'px system-ui, sans-serif';
+      ctx.fillText('목표  ' + (SHAPES[target] ? SHAPES[target].name : ''), 0, chh / 2 - 15);
     }
     ctx.textAlign = 'left';
     ctx.restore();
@@ -733,63 +734,101 @@
     ctx.restore();
   }
 
-  function drawVessel(ctx, kind) {
+  function drawVesselBack(ctx, kind) {
     if (kind === 'sphere') {
-      var c = P([0, 0, 0]);
-      ctx.beginPath(); ctx.arc(c[0], c[1], V.s, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(160,248,232,.92)'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.beginPath(); ctx.arc(c[0] - V.s * 0.32, c[1] - V.s * 0.38, V.s * 0.6, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(160,255,245,.05)'; ctx.fill();
+      var c = P([0, 0, 0]), R = V.s;
+      var g = ctx.createRadialGradient(c[0] - R * 0.35, c[1] - R * 0.4, R * 0.08, c[0], c[1], R * 1.12);
+      g.addColorStop(0, 'rgba(150,255,236,.16)');
+      g.addColorStop(0.6, 'rgba(70,170,185,.07)');
+      g.addColorStop(1, 'rgba(30,80,110,.04)');
+      ctx.beginPath(); ctx.arc(c[0], c[1], R, 0, Math.PI * 2);
+      ctx.fillStyle = g; ctx.fill();
+      return;
+    }
+    var bot = circle3(1, 0, 64), top = circle3(1, 2, 64);
+    var sil = hull(top.map(P).concat(bot.map(P)));
+    pathFrom(ctx, sil);
+    ctx.fillStyle = 'rgba(9,22,32,.22)';
+    ctx.fill();
+  }
+
+  function drawVesselFront(ctx, kind) {
+    if (kind === 'sphere') {
+      var c = P([0, 0, 0]), R = V.s;
+      ctx.beginPath(); ctx.arc(c[0], c[1], R, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(170,250,236,.95)'; ctx.lineWidth = 2.2; ctx.stroke();
       /* 입구 */
       ctx.beginPath();
-      ctx.ellipse(c[0], c[1] - V.s * 1.02, V.s * 0.2, V.s * 0.08, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = 'rgba(170,245,232,.55)'; ctx.lineWidth = 1.4; ctx.stroke();
+      ctx.ellipse(c[0], c[1] - R * 0.985, R * 0.26, R * 0.095, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(7,15,22,.92)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(200,255,246,.95)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(c[0], c[1] - R * 0.985, R * 0.26, R * 0.095, 0, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.strokeStyle = 'rgba(150,240,225,.45)'; ctx.lineWidth = 1.2; ctx.stroke();
       return;
     }
     var bot = circle3(1, 0, 64), top = circle3(1, 2, 64);
     var botP = bot.map(P), topP = top.map(P);
     var sil = hull(topP.concat(botP));
-    pathFrom(ctx, sil);
-    ctx.fillStyle = 'rgba(9,22,32,.28)';
-    ctx.fill();
     strokeBody(ctx);
     pathFrom(ctx, sil); ctx.stroke();
     ctx.beginPath();
     topP.forEach(function (p, i) { i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); });
     ctx.closePath();
-    ctx.strokeStyle = 'rgba(160,248,232,.8)'; ctx.lineWidth = 1.7; ctx.stroke();
+    ctx.fillStyle = 'rgba(7,15,22,.55)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(200,255,246,.9)'; ctx.lineWidth = 1.8; ctx.stroke();
   }
 
   function drawCup(ctx, w, h, t, tilt) {
-    var cx = w * 0.13, cy = h * 0.80;
     var sc = Math.min(w, h);
-    var r = sc * 0.075, H = sc * 0.20;
+    var r = sc * 0.072, H = sc * 0.19;
+    var cx = Math.max(58, w * 0.12), cy = h * 0.78;
     ctx.save();
     ctx.translate(cx, cy);
     ctx.rotate(tilt);
+
+    var rimY = -H * 0.45, apexY = H * 0.55;
     ctx.beginPath();
-    ctx.moveTo(0, -H);
-    ctx.lineTo(-r, -r * 0.18);
-    ctx.ellipse(0, 0, r, r * 0.3, 0, Math.PI, 0, true);
+    ctx.moveTo(-r, rimY);
+    ctx.lineTo(0, apexY);
+    ctx.lineTo(r, rimY);
+    ctx.ellipse(0, rimY, r, r * 0.3, 0, 0, Math.PI, true);
     ctx.closePath();
     ctx.fillStyle = 'rgba(120,225,255,.16)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(160,240,255,.8)';
-    ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.lineWidth = 1.7; ctx.stroke();
+
+    /* 입구 */
     ctx.beginPath();
-    ctx.ellipse(0, 0, r, r * 0.3, 0, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(200,248,255,.55)'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.ellipse(0, rimY, r, r * 0.3, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(8,18,26,.5)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(200,248,255,.75)'; ctx.lineWidth = 1.4; ctx.stroke();
+
+    /* 눈금 */
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.55, apexY - H * 0.34); ctx.lineTo(r * 0.55, apexY - H * 0.34);
+    ctx.strokeStyle = 'rgba(200,245,255,.35)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.restore();
+
+    /* 라벨 */
+    ctx.save();
+    ctx.fillStyle = 'rgba(170,225,245,.7)';
+    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('원뿔 컵', cx, cy + H * 0.55 + 16);
+    ctx.textAlign = 'left';
     ctx.restore();
 
     if (tilt < -0.08) {
-      var sx = cx + Math.sin(-tilt) * H * 0.9, sy = cy - Math.cos(tilt) * H;
-      var tgt = P([0, 2, 0]);
+      var sx = cx + Math.sin(-tilt) * H * 0.9 + r * 0.8, sy = cy - H * 0.5;
+      var tgt = state.round.vessel === 'sphere' ? P([0, 1, 0]) : P([0, 2, 0]);
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(sx, sy);
-      ctx.quadraticCurveTo((sx + tgt[0]) / 2, sy - 20, tgt[0] - V.s * 0.04, tgt[1] + 4);
-      ctx.strokeStyle = 'rgba(160,230,255,.8)';
-      ctx.lineWidth = 3.2;
+      ctx.quadraticCurveTo((sx + tgt[0]) / 2, sy - 22, tgt[0] - V.s * 0.04, tgt[1] + 4);
+      ctx.strokeStyle = 'rgba(165,230,255,.85)';
+      ctx.lineWidth = 3.4;
       ctx.setLineDash([7, 5]);
       ctx.lineDashOffset = -(t / 26) % 12;
       ctx.stroke();
@@ -798,24 +837,24 @@
   }
 
   function drawGauge(ctx, w, h, t) {
-    var gw = 86, gh = 78;
-    var x = 12, y = h - gh - 10;
+    var gw = 104, gh = 88;
+    var x = w - gw - 10, y = 10;
     ctx.save();
-    roundRect(ctx, x, y, gw, gh, 10);
-    ctx.fillStyle = 'rgba(8,17,25,.72)';
-    ctx.strokeStyle = 'rgba(146,178,205,.16)';
+    roundRect(ctx, x, y, gw, gh, 11);
+    ctx.fillStyle = 'rgba(8,17,25,.76)';
+    ctx.strokeStyle = 'rgba(146,178,205,.18)';
     ctx.lineWidth = 1;
     ctx.fill(); ctx.stroke();
 
-    ctx.fillStyle = 'rgba(160,195,212,.75)';
+    ctx.fillStyle = 'rgba(160,195,212,.8)';
     ctx.font = '700 8.5px system-ui, sans-serif';
-    ctx.fillText('부피 비 (컵)', x + 9, y + 13);
+    ctx.fillText('부피 비 1 : 2 : 3', x + 10, y + 14);
 
     var caps = [1, 2, 3], labels = ['뿔', '구', '기둥'];
-    var baseY = y + gh - 14, unitH = 12, bw = 11;
+    var baseY = y + gh - 16, unitH = 14, bw = 12;
     var targetCap = state.round.vessel === 'sphere' ? 2 : 3;
     for (var i = 0; i < 3; i++) {
-      var bx = x + 12 + i * 24;
+      var bx = x + 16 + i * 28;
       var barH = caps[i] * unitH;
       ctx.fillStyle = 'rgba(255,255,255,.06)';
       roundRect(ctx, bx, baseY - barH, bw, barH, 3); ctx.fill();
@@ -829,13 +868,13 @@
       }
       if (caps[i] === targetCap) {
         ctx.strokeStyle = 'rgba(245,192,105,' + (0.55 + 0.3 * Math.sin(t / 300)) + ')';
-        ctx.lineWidth = 1.2;
-        roundRect(ctx, bx - 1.5, baseY - barH - 1.5, bw + 3, barH + 3, 4); ctx.stroke();
+        ctx.lineWidth = 1.3;
+        roundRect(ctx, bx - 2, baseY - barH - 2, bw + 4, barH + 4, 5); ctx.stroke();
       }
-      ctx.fillStyle = 'rgba(170,200,215,.8)';
-      ctx.font = '600 8.5px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(175,205,220,.85)';
+      ctx.font = '600 9px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(labels[i], bx + bw / 2, baseY + 10);
+      ctx.fillText(labels[i], bx + bw / 2, baseY + 12);
       ctx.textAlign = 'left';
     }
     ctx.restore();
@@ -864,7 +903,7 @@
       ? circle3(1, 0, 16).concat(circle3(1, 2, 16))
       : [[1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0], [0, -1, 0]];
     var hasGauge = (r.gauge || state.phase === 'result') && !r.ghost;
-    layout(pts, hasGauge ? 0.62 : 0.55, 0.52, 0.58);
+    layout(pts, r.ghost ? 0.62 : 0.53, 0.50, 0.5, Math.min(w, h) * 0.30);
 
     if (r.ghost === 'sphere') {
       ctx.save();
@@ -885,8 +924,9 @@
     }
 
     floorShadow(ctx, V.cx, V.cy + V.s * 1.02 + 8, V.s * 0.9, V.s * 0.18);
-    drawVessel(ctx, kind);
+    drawVesselBack(ctx, kind);
     drawWater(ctx, kind, state.waterShown, t);
+    drawVesselFront(ctx, kind);
     if (r.vessel === 'cylinder' && state.poured <= 3) drawTicks(ctx, kind, w, h);
 
     if (state.phase === 'result') {
@@ -961,6 +1001,15 @@
     ctx.restore();
   }
 
+  function netLabel(ctx, txt, x, y, on) {
+    ctx.save();
+    ctx.fillStyle = on ? 'rgba(255,242,210,.8)' : 'rgba(150,185,200,.42)';
+    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(txt, x, y);
+    ctx.restore();
+  }
+
   function drawNet(ctx, w, h, t) {
     var r = state.round, pieces = state.pieces;
     var cx = w * 0.52, cy = h * 0.5;
@@ -974,10 +1023,15 @@
       drawPiece(ctx, 'rect', 0, 0, rectW, rectH, pieces.rect >= 1, t);
       drawPiece(ctx, 'circle', 0, -rectH * 0.5 - base * 0.44, base * 0.44, null, pieces.circle >= 1, t);
       drawPiece(ctx, 'circle', 0, rectH * 0.5 + base * 0.44, base * 0.44, null, pieces.circle >= 2, t);
+      netLabel(ctx, '옆면', 0, 4, pieces.rect >= 1);
+      netLabel(ctx, '밑면', 0, -rectH * 0.5 - base * 0.44 - base * 0.44 - 7, pieces.circle >= 1);
+      netLabel(ctx, '밑면', 0, rectH * 0.5 + base * 0.44 + base * 0.44 + 15, pieces.circle >= 2);
     } else if (r.solid === 'cone') {
       var R = base * 0.98;
       drawPiece(ctx, 'sector', 0, -base * 0.08, R, null, pieces.sector >= 1, t);
       drawPiece(ctx, 'circle', 0, base * 0.98, base * 0.36, null, pieces.circle >= 1, t);
+      netLabel(ctx, '옆면 (부채꼴)', 0, -base * 0.55, pieces.sector >= 1);
+      netLabel(ctx, '밑면', 0, base * 0.98 + base * 0.36 + 14, pieces.circle >= 1);
     } else if (r.solid === 'tetra') {
       var side = base * 0.8, hh = side * Math.sqrt(3) / 2;
       for (var i = 0; i < 4; i++) {
@@ -985,6 +1039,7 @@
         var py = (i % 2 ? -hh / 2 : hh / 2) * 0.95;
         drawPiece(ctx, 'triangle', px, py, side, null, pieces.triangle >= i + 1, t, i % 2 ? 1 : -1);
       }
+      netLabel(ctx, '정삼각형 4장', 0, base * 1.05, pieces.triangle >= 4);
     } else if (r.solid === 'prism') {
       var rw = base * 0.62, rh = base * 1.05;
       for (var j = 0; j < 3; j++) {
@@ -992,6 +1047,9 @@
       }
       drawPiece(ctx, 'triangle', 0, -rh / 2 - base * 0.3, rw * 0.95, null, pieces.triangle >= 1, t, 1);
       drawPiece(ctx, 'triangle', 0, rh / 2 + base * 0.3, rw * 0.95, null, pieces.triangle >= 2, t, -1);
+      netLabel(ctx, '옆면 3장', 0, 4, pieces.rect >= 3);
+      netLabel(ctx, '밑면', 0, -rh / 2 - base * 0.3 - rw * 0.5, pieces.triangle >= 1);
+      netLabel(ctx, '밑면', 0, rh / 2 + base * 0.3 + rw * 0.6, pieces.triangle >= 2);
     }
     ctx.restore();
 
@@ -1144,35 +1202,40 @@
       dlabel(ctx, '이번 칼날 · ' + (SHAPES[d.got] || {}).name, w * 0.74, h - 10, 'rgba(200,225,240,.9)');
       ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = 'rgba(255,255,255,.1)';
       ctx.beginPath(); ctx.moveTo(w / 2, 12); ctx.lineTo(w / 2, h - 22); ctx.stroke(); ctx.restore();
-    } else if (d.kind === 'third') {
-      /* 원기둥 3등분 + 원뿔 1 */
-      var cx = w * 0.3, cy = h * 0.52, cw = w * 0.16, chh = h * 0.62;
-      ctx.save();
-      ctx.strokeStyle = 'rgba(160,245,232,.9)'; ctx.lineWidth = 1.5;
-      ctx.strokeRect(cx - cw / 2, cy - chh / 2, cw, chh);
-      for (var i = 1; i < 3; i++) {
-        ctx.beginPath(); ctx.setLineDash([3, 3]);
-        ctx.moveTo(cx - cw / 2, cy - chh / 2 + chh * i / 3);
-        ctx.lineTo(cx + cw / 2, cy - chh / 2 + chh * i / 3);
-        ctx.strokeStyle = 'rgba(245,192,105,.55)'; ctx.stroke();
-      }
-      ctx.setLineDash([]);
-      ctx.fillStyle = 'rgba(120,215,255,.32)';
-      ctx.fillRect(cx - cw / 2, cy - chh / 2 + chh * 2 / 3, cw, chh / 3);
-      ctx.restore();
-      /* 원뿔 아이콘 3개 */
-      for (var k = 0; k < 3; k++) {
-        var px = w * 0.58 + k * w * 0.12, py = cy + chh / 2;
+    } else if (d.kind === 'ratio') {
+      var items = [
+        { k: 'cone', cap: 1, n: '원뿔', x: 0.17 },
+        { k: 'sphere', cap: 2, n: '구', x: 0.5 },
+        { k: 'cylinder', cap: 3, n: '원기둥', x: 0.83 }
+      ];
+      items.forEach(function (it) {
+        var gx = w * it.x, top = 22, hgt = 36;
+        var on = it.k === d.vessel;
+        var col = on ? 'rgba(245,192,105,.95)' : 'rgba(160,225,240,.6)';
+        ctx.save();
+        ctx.strokeStyle = col; ctx.lineWidth = 1.6;
+        ctx.fillStyle = on ? 'rgba(245,192,105,.14)' : 'rgba(120,200,220,.06)';
         ctx.beginPath();
-        ctx.moveTo(px, py - chh / 3);
-        ctx.lineTo(px + w * 0.045, py);
-        ctx.lineTo(px - w * 0.045, py);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(120,225,255,.35)';
-        ctx.strokeStyle = 'rgba(160,235,255,.9)'; ctx.lineWidth = 1.3;
+        if (it.k === 'cone') {
+          ctx.moveTo(gx, top); ctx.lineTo(gx + 13, top + hgt); ctx.lineTo(gx - 13, top + hgt); ctx.closePath();
+        } else if (it.k === 'sphere') {
+          ctx.arc(gx, top + hgt / 2, 16, 0, Math.PI * 2);
+        } else {
+          ctx.rect(gx - 11, top, 22, hgt);
+        }
         ctx.fill(); ctx.stroke();
-      }
-      dlabel(ctx, '원기둥 = 원뿔 3개', w * 0.68, h - 10, 'rgba(245,192,105,.95)');
+        var uw = 9, gap = 3, total = it.cap * uw + (it.cap - 1) * gap;
+        for (var u = 0; u < it.cap; u++) {
+          var ux = gx - total / 2 + u * (uw + gap), uy = top + hgt + 10;
+          ctx.fillStyle = on ? 'rgba(245,192,105,.75)' : 'rgba(120,210,240,.5)';
+          ctx.fillRect(ux, uy, uw, 9);
+        }
+        ctx.fillStyle = on ? 'rgba(245,192,105,.98)' : 'rgba(180,210,225,.8)';
+        ctx.font = '700 10px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(it.n + ' ' + it.cap + '컵', gx, h - 8);
+        ctx.restore();
+      });
     } else if (d.kind === 'great') {
       var gx = w * 0.3, gy = h * 0.46, gr = h * 0.35;
       ctx.save();
@@ -1260,9 +1323,9 @@
     V.w = r.width; V.h = r.height;
     var bob = Math.sin(t / 1400) * 4;
     var base = Math.min(r.width, r.height);
-    V.s = base * 0.19;
-    V.cx = r.width * 0.46;
-    V.cy = r.height * 0.55 + bob;
+    V.s = base * 0.245;
+    V.cx = r.width * 0.50;
+    V.cy = r.height * 0.56 + bob;
 
     drawCylinder(ctx);
     /* 물 */
@@ -1272,9 +1335,9 @@
     state.waterShown = saveFrac;
 
     /* 떠 있는 단면 디스크 */
-    var dp = P([0, 1.9, 0]);
+    var dp = P([0, 2.55, 0]);
     ctx.save();
-    ctx.translate(dp[0], dp[1] - 34 + bob * 0.6);
+    ctx.translate(dp[0], dp[1] - 6 + bob * 0.6);
     var g = ctx.createLinearGradient(0, -18, 0, 18);
     g.addColorStop(0, 'rgba(255,224,160,.95)');
     g.addColorStop(1, 'rgba(226,150,60,.7)');
@@ -1296,9 +1359,9 @@
 
     /* 작은 원뿔 + 구 */
     var oldS = V.s, oldX = V.cx, oldY = V.cy;
-    V.s = base * 0.115; V.cx = r.width * 0.80; V.cy = r.height * 0.70 + bob * 0.7;
+    V.s = base * 0.135; V.cx = r.width * 0.83; V.cy = r.height * 0.70 + bob * 0.7;
     drawCone(ctx);
-    V.s = base * 0.075; V.cx = r.width * 0.15; V.cy = r.height * 0.34 + bob * 0.4;
+    V.s = base * 0.082; V.cx = r.width * 0.17; V.cy = r.height * 0.36 + bob * 0.4;
     drawSphere(ctx);
     V.s = oldS; V.cx = oldX; V.cy = oldY;
   }
@@ -1671,7 +1734,7 @@
       else A.wrong();
       setFeedback('<b>' + (state.poured < r.answer ? '아직 덜 찼어요' : '넘쳤어요') + ' — ' + state.poured + '컵</b><p>' + msg + '</p>' +
         '<button class="btn small nx" data-act="retry" type="button">다시 붓기 <span class="k">R</span></button>', 'bad',
-        { kind: 'third' });
+        { kind: 'ratio', vessel: r.vessel });
     }
     updateHud();
     if (state.mode === 'endless' || state.mode === 'challenge') onModeResult(ok);

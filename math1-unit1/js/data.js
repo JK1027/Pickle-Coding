@@ -130,9 +130,9 @@ const GAME = {
               lines: [
                 { who: "narr", text: "교실 뒤 사물함. 하나만 다이얼 자물쇠가 채워져 있다." },
                 { who: "narr", text: "다이얼에는 네 개의 카드 꽂이가 있고, 옆에 작은 액정이 있다." },
-                { who: "harin", text: "첫 번째 숫자를 넣고, 소수 카드를 꽂아 12를 만들면 열려요." },
+                { who: "soyul", text: "첫 칸은 칠판 규칙이, 카드는 책상 위 공책이 정해 주겠네." },
               ],
-              found: "사물함 다이얼 — 첫 숫자와 12.",
+              found: "사물함 다이얼 — 첫 칸과 카드. 답은 방 안의 기록에 있다.",
             },
             {
               id: "jihunDesk", x: 53, y: 57, label: "오지훈의 책상", icon: "✎",
@@ -145,12 +145,13 @@ const GAME = {
               found: "오지훈의 오답 노트 — 틀린 문제가 없다.",
             },
           ],
+          clues: ["board", "notebook"],
           puzzle: {
             type: "primeDial",
             title: "사물함 다이얼", sub: "THE PRIME CARD DIAL", icon: "▣",
-            lead: "첫 번째 숫자를 넣고, 소수 카드를 꽂아 곱이 12가 되게 만드세요. 카드마다 지수를 돌릴 수 있어요.",
+            lead: "첫 칸에 다이얼의 첫 번째 숫자를 넣고, 소수 카드를 꽂아 액정의 TARGET을 만드세요. 카드마다 지수를 돌릴 수 있습니다.",
             first: {
-              prompt: "ⓐ 1부터 20까지 소수의 개수", answer: 8, width: 2,
+              prompt: "① 다이얼의 첫 번째 숫자", answer: 8, width: 2,
               traps: {
                 9: { who: "harin", text: "1은 소수가 아니에요. 약수가 하나뿐인 수는 소수도, 합성수도 아니에요." },
                 7: { who: "soyul", text: "하나 빠졌어. 2, 3, 5, 7, 11, 13, 17, 19. 여덟 개야." },
@@ -269,13 +270,14 @@ const GAME = {
               ],
             },
           ],
+          clues: ["notice", "papers"],
           puzzle: {
             type: "divisorBlocks",
             title: "약수 블록", sub: "DIVISOR BLOCKS", icon: "▩",
-            lead: "24 타일에서 약수 블록을 하나씩 떼어 내세요. 24를 나머지 없이 나누는 수만 블록이 됩니다. 다 떼면 개수가 기록돼요.",
+            lead: "타일의 수를 나머지 없이 나누는 블록만 떼어 내세요. 하나도 남기지 말고 전부 떼면 개수가 기록됩니다.",
             target: 24,
             range: 24,
-            countLabel: "24의 약수의 개수", answer: 8, width: 2,
+            countLabel: "약수의 개수", answer: 8, width: 2,
             countTraps: {
               6: { who: "harin", text: "1과 자기 자신도 약수예요. 그걸 빼면 답이 하나 모자라요." },
               7: { who: "soyul", text: "하나 남았어. 1, 2, 3, 4, 6, 8, 12, 24. 여덟 개야." },
@@ -391,23 +393,23 @@ const GAME = {
               found: "동쪽 하늘의 새벽빛 · '3분 12초'.",
             },
           ],
+          clues: ["doc", "mic"],
           puzzle: {
             type: "fields",
             title: "콘솔 자물쇠", sub: "THE CONSOLE LOCK", icon: "▤",
-            lead: "사탕 6개와 초콜릿 8개를, 최대한 많은 학생에게 똑같이 나누어 주세요. 남는 것은 없습니다.",
-            dataNote: "사탕 6개 · 초콜릿 8개 · 남김없이 똑같이",
+            lead: "콘솔에 세 칸을 입력하세요. 나눠 줄 기록과 조건은 콘솔 위 서류에 남아 있습니다.",
             fields: [
-              { key: "n", label: "① 똑같이 나누어 줄 수 있는 학생 수의 최댓값", answer: 2, width: 2, traps: {
+              { key: "n", label: "① 학생 수", answer: 2, width: 2, traps: {
                 1: { who: "soyul", text: "한 명한테 다 주면 '최대한 많은'이 아니야. 둘 다 나누는 수를 찾아." },
                 24: { who: "soyul", text: "24는 6과 8을 곱한 값이야. 곱이 아니라, 공통으로 나누는 수." },
                 48: { who: "soyul", text: "48은 두 수의 공배수야. 학생 수는 공약수에서 골라야 해." },
                 14: { who: "harin", text: "6+8이에요. 더하는 게 아니라, 둘 다 나머지 없이 나누는 수를 찾아야죠." },
               } },
-              { key: "candy", label: "② 한 학생이 받는 사탕의 수", answer: 3, width: 2, traps: {
+              { key: "candy", label: "② 사탕", answer: 3, width: 2, traps: {
                 6: { who: "soyul", text: "사탕 6개를 둘한테 나누면, 한 명이 6개는 아니지." },
                 2: { who: "harin", text: "2는 학생 수예요. 한 명이 받는 사탕의 수는 6÷2로 구하죠." },
               } },
-              { key: "choco", label: "③ 한 학생이 받는 초콜릿의 수", answer: 4, width: 2, traps: {
+              { key: "choco", label: "③ 초콜릿", answer: 4, width: 2, traps: {
                 8: { who: "soyul", text: "초콜릿 8개를 둘한테 나누면 8개씩이 아니야. 8÷2." },
                 3: { who: "harin", text: "3은 사탕의 수예요. 초콜릿은 8÷2로 구해요." },
                 2: { who: "harin", text: "2는 학생 수예요. 한 명이 받는 초콜릿의 수는 8÷2로 구하죠." },
@@ -514,18 +516,19 @@ const GAME = {
               found: "동쪽 하늘이 밝아오고 있다.",
             },
           ],
+          clues: ["papers4", "notice4"],
           puzzle: {
             type: "final",
             title: "비상구 금고", sub: "THE LAST LOCK", icon: "✦",
-            lead: "두 종이 처음으로 다시 함께 울리는 시간을 넣고, 그때 종 A가 울린 횟수를 넣으세요.",
+            lead: "금고 액정에 두 칸을 입력하세요. 종의 주기와 조건은 교탁 위 야간 점검표에 적혀 있습니다.",
             fields: [
-              { key: "lcm", label: "① 두 종이 처음으로 다시 함께 울리는 시간 (초)", answer: 12, width: 3, traps: {
+              { key: "lcm", label: "① 동시 울림 (초)", answer: 12, width: 3, traps: {
                 24: { who: "soyul", text: "24는 4×6이야. 공배수긴 한데, '처음'은 아니야. 더 작은 게 있어." },
                 10: { who: "harin", text: "10은 4의 배수도, 6의 배수도 아니에요. 둘 다 나누어떨어져야 함께 울리죠." },
                 6: { who: "harin", text: "6은 종 B만 울리는 때예요. 종 A는 4초마다 울리죠." },
                 4: { who: "soyul", text: "4는 종 A의 주기야. 두 종이 함께 울리려면, 둘의 공배수여야 해." },
               } },
-              { key: "bellA", label: "② 그 순간까지 종 A가 울린 횟수", answer: 3, width: 2, traps: {
+              { key: "bellA", label: "② 종 A 횟수", answer: 3, width: 2, traps: {
                 4: { who: "soyul", text: "4는 주기(초)야. 울린 횟수는 시간을 주기로 나눠. 12÷4." },
                 2: { who: "soyul", text: "12÷4는 3이야. 2가 나오려면 주기가 6이어야 해." },
                 12: { who: "harin", text: "12번이 아니라, 12초 동안 4초마다. 12÷4를 해 보세요." },
@@ -605,7 +608,7 @@ const GAME = {
             { who: "soyul", text: "지훈이. 너야말로 왜 여기 있어." },
             { who: "jihun", text: "야자 끝나고 나가려는데 문이 잠겼어. 핸드폰도 안 터지고." },
             { who: "jihun", text: "아까부터 사물함 붙잡고 있던데, 답 나왔어? 20까지 소수 몇 개야." },
-            { who: "soyul", text: "여덟." },
+            { who: "soyul", text: "1은 안 세." },
             { who: "jihun", text: "아홉 아냐? 1도 세야 하는 거 아니야?" },
             { who: "soyul", text: "1은 약수가 하나야. 소수는 약수가 둘이어야 하고." },
             { who: "jihun", text: "그런 건 시험에 안 나와." },
@@ -660,19 +663,21 @@ const GAME = {
               id: "locker2", x: 40, y: 44, label: "다시 잠긴 사물함", icon: "▣",
               lines: [
                 { who: "narr", text: "사물함 다이얼이 다시 잠겨 있다. 카드 꽂이에 1·2·3·5·7 다섯 장이 꽂혀 있다." },
+                { who: "narr", text: "다이얼 옆에 누가 긁어 쓴 글씨가 있다. '첫 칸 — 20까지, 약수가 둘인 수만.'" },
                 { who: "narr", text: "이번에는 1이 적힌 카드가 한 장 더 있다. 카드가 아주 따뜻하다." },
                 { who: "soyul", text: "1이 끼어 있어. 방금 누가 1을 소수로 셌고." },
                 { who: "harin", text: "그렇게 세면, 문이 한 칸 모자라게 걸려요." },
               ],
-              found: "카드 다섯 장 — 1이 끼어 있다.",
+              found: "카드 다섯 장 — 1이 끼어 있다. 첫 칸은 20까지, 약수가 둘인 수.",
             },
           ],
+          clues: ["locker2"],
           puzzle: {
             type: "primeDial",
             title: "1이 끼어 있는 다이얼", sub: "THE DIAL WITH ONE EXTRA CARD", icon: "▣",
-            lead: "1부터 20까지 소수의 개수를 넣고, 목표 8을 소수 카드로 만드세요. 1 카드는 꽂지 마세요.",
+            lead: "첫 칸에 다이얼의 첫 번째 숫자를 넣고, 소수 카드로 액정의 TARGET을 만드세요. 카드 한 장은 꽂히지 않습니다.",
             first: {
-              prompt: "ⓐ 1부터 20까지 소수의 개수", answer: 8, width: 2,
+              prompt: "① 다이얼의 첫 번째 숫자", answer: 8, width: 2,
               traps: {
                 9: { who: "soyul", text: "1은 소수가 아니야. 약수가 하나뿐인 수는 소수도, 합성수도 아니야." },
                 7: { who: "soyul", text: "하나 빠졌어. 2, 3, 5, 7, 11, 13, 17, 19. 여덟 개야." },
@@ -742,10 +747,11 @@ const GAME = {
               lines: [
                 { who: "narr", text: "말린 도면 옆에 계산이 적혀 있다. '24의 약수: 2, 3, 4, 6, 8, 12 → 6개'." },
                 { who: "narr", text: "1과 24가 지워져 있다. 누군가 일부러 뺀 것 같다." },
+                { who: "narr", text: "그 아래에 아직 지워지지 않은 식이 하나 있다. '2³ = □'." },
                 { who: "jihun", text: "1과 자기 자신은 빼는 거 아니야? 약수 개수 구할 때." },
                 { who: "soyul", text: "아니. 1과 자기 자신도 약수야." },
               ],
-              found: "계산에서 1과 24가 지워져 있다 — 6개.",
+              found: "계산에서 1과 24가 지워져 있다 — 6개. 그 아래 '2³ = □'.",
             },
             {
               id: "clocks2", x: 40, y: 20, label: "멈춘 시계들", icon: "◷",
@@ -785,14 +791,15 @@ const GAME = {
               found: "수리실 문 — 바깥이 멀게 보인다.",
             },
           ],
+          clues: ["computer2"],
           puzzle: {
             type: "divisorBlocks",
             title: "6개로 적힌 답", sub: "THE ANSWER WRITTEN AS SIX", icon: "▩",
-            lead: "누가 24의 약수 블록을 여섯 개만 떼어 뒀어요. 빠진 블록을 찾아 전부 떼고, 개수를 다시 적으세요.",
+            lead: "누가 블록 몇 개를 먼저 떼어 뒀습니다. 빠진 블록을 찾아 하나도 남기지 말고 전부 떼어 낸 뒤, 개수를 다시 기록하세요.",
             target: 24,
             range: 24,
             preset: [2, 3, 4, 6, 8, 12],
-            countLabel: "24의 약수의 개수", answer: 8, width: 2,
+            countLabel: "약수의 개수", answer: 8, width: 2,
             countTraps: {
               6: { who: "harin", text: "1과 자기 자신도 약수예요. 그걸 빼면 답이 하나 모자라요." },
               7: { who: "soyul", text: "하나 남았어. 1, 2, 3, 4, 6, 8, 12, 24. 여덟 개야." },
@@ -838,9 +845,9 @@ const GAME = {
             { who: "narr", text: "(옥상 계단을 올라 종탑에 닿는다. 거대한 톱니가 천천히, 아주 천천히 돌고 있다.)" },
             { who: "narr", text: "(종은 세 개. 그런데 이번에는 두 개만 울린다. 4초, 6초.)" },
             { who: "harin", text: "문을 닫으려면, 두 종이 함께 울리는 순간에 초침을 맞춰야 해요." },
-            { who: "soyul", text: "12초. 그때 종 A는 세 번 울려." },
+            { who: "soyul", text: "처음엎치는 순간. 그때 종이 몇 번 울렸는지까지 맞춰야 해." },
             { who: "jihun", text: "잠깐. 4×6은 24야. 곱하면 안 돼?" },
-            { who: "soyul", text: "곱하면 24야. 근데 두 종이 처음 만나는 건 12초야." },
+            { who: "soyul", text: "곱한 24는 공배수야. 근데 '처음' 만나는 순간은 더 앞이야." },
             { who: "harin", text: "그리고 초침이 1초에 걸려 있어요. 아버님은 1초를 빼려던 거예요." },
             { who: "soyul", text: "1초를 빼면, 문이 닫혀." },
           ],
@@ -887,12 +894,13 @@ const GAME = {
               found: "틈으로 들어오는 새벽빛.",
             },
           ],
+          clues: ["pendulum", "face3"],
           puzzle: {
             type: "clockFinal",
             title: "1초를 빼면", sub: "SUBTRACT ONE SECOND", icon: "◷",
-            lead: "두 종이 처음 함께 울리는 시간을 넣고, 초침을 맞춘 뒤, 수리 일지에 쓸 문장을 고르세요.",
+            lead: "두 칸을 채우고, 초침을 보정한 뒤, 수리 일지의 마지막 줄을 고르세요.",
             fields: [
-              { key: "lcm", label: "① 종 A(4초)와 종 B(6초)가 처음 다시 함께 울리는 시간 (초)", answer: 12, width: 3, traps: {
+              { key: "lcm", label: "① 동시 울림 (초)", answer: 12, width: 3, traps: {
                 24: { who: "soyul", text: "4×6은 24야. 그런데 '처음' 만나는 시간은 더 작아. 4와 6의 공배수를 봐." },
                 10: { who: "harin", text: "10은 4의 배수도, 6의 배수도 아니에요." },
                 6: { who: "harin", text: "6은 종 B의 주기예요. 함께 울리려면 둘의 공배수여야 하죠." },

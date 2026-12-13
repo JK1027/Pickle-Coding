@@ -418,6 +418,49 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   font-size: 10px; display: grid; place-items: center; font-weight: 700;
 }
 
+/* 아직 보지 않은 핵심 단서 — 자물쇠를 먼저 열려 하면 강조된다 */
+.hotspot.need {
+  border-color: rgba(232,160,106,.95);
+  background: rgba(232,160,106,.16);
+  animation: needPulse 1.5s ease-in-out infinite;
+  z-index: 1;
+}
+.hotspot.need .ico { color: #ffd9b3; }
+.hotspot.need::before { border-color: rgba(232,160,106,.6); }
+@keyframes needPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(232,160,106,.14), 0 0 12px rgba(232,160,106,.3); }
+  50% { box-shadow: 0 0 0 6px rgba(232,160,106,.2), 0 0 30px rgba(232,160,106,.6); }
+}
+
+/* 자물쇠 앞에서 다시 보는 발견 단서 */
+.clue-board {
+  margin: 4px 0 16px; padding: 10px 12px;
+  border: 1px solid rgba(232,160,106,.32); border-radius: 10px;
+  background: rgba(232,160,106,.07);
+}
+.clue-board .cb-head {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+  font-size: 10.5px; letter-spacing: .14em; color: var(--amber); text-transform: uppercase;
+}
+.clue-board .cb-head span {
+  background: rgba(232,160,106,.2); border: 1px solid rgba(232,160,106,.35);
+  border-radius: 999px; padding: 1px 7px; font-size: 10px; color: #f6e7d2; letter-spacing: 0;
+}
+.clue-board .cb-item {
+  display: grid; grid-template-columns: 92px 1fr; gap: 8px; padding: 4px 0;
+  border-top: 1px dashed rgba(255,255,255,.08); font-size: 12.5px; line-height: 1.55; color: #e8dfd0;
+}
+.clue-board .cb-item:first-of-type { border-top: 0; }
+.clue-board .cb-item b { color: #f4ecdd; font-weight: 500; }
+
+/* 단서 모달 — 이 방에서 찾은 단서 */
+.clue-list { margin-bottom: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,.02); }
+.clue-list .cl-head { font-size: 11px; letter-spacing: .1em; color: var(--amber); margin-bottom: 6px; }
+.clue-list .cl-head b { color: #f6e7d2; }
+.clue-list .cl-item { display: grid; grid-template-columns: 92px 1fr; gap: 8px; padding: 4px 0; border-top: 1px dashed rgba(255,255,255,.07); font-size: 12.5px; color: #e8dfd0; }
+.clue-list .cl-item:first-of-type { border-top: 0; }
+.clue-list .cl-item b { color: #f4ecdd; font-weight: 500; }
+
 /* 방 이동 */
 .nav-arrow {
   position: absolute; top: 50%; transform: translateY(-50%);
@@ -1244,6 +1287,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 }
 
 @media (max-width: 720px) {
+  .clue-board .cb-item, .clue-list .cl-item { grid-template-columns: 76px 1fr; font-size: 12px; }
   .title-inner { justify-content: flex-start; padding-top: 40px; padding-bottom: 60px; }
   .game-title { font-size: clamp(38px, 12vw, 56px); }
   .title-lead { font-size: 13.5px; }

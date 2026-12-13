@@ -37,6 +37,7 @@
   };
 
   let bgFront = "A";
+  let nudgeRoomId = null;
   let dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [] };
   let puzzleCtx = null;
   let endingShown = false;
@@ -446,10 +447,11 @@
   function renderHotspots(room) {
     const box = $("hotspots");
     box.innerHTML = "";
+    const need = nudgeRoomId === room.id ? missingClues(room) : [];
     room.hotspots.forEach((h) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "hotspot" + (progressFound(h.id) ? " done" : "");
+      btn.className = "hotspot" + (progressFound(h.id) ? " done" : "") + (need.includes(h.id) ? " need" : "");
       btn.style.left = h.x + "%";
       btn.style.top = h.y + "%";
       btn.setAttribute("aria-label", h.label);
@@ -464,6 +466,18 @@
   }
   function progressFound(id) { return !!prog().found[id]; }
 
+  /* 방의 핵심 단서 — 자물쇠를 열기 전에 반드시 확인해야 하는 물건들 */
+  function clueIds(room) {
+    const ids = Array.isArray(room.clues) ? room.clues : [];
+    return ids.filter((id) => room.hotspots.some((h) => h.id === id));
+  }
+  function clueHotspots(room) {
+    return clueIds(room).map((id) => room.hotspots.find((h) => h.id === id)).filter(Boolean);
+  }
+  function missingClues(room) {
+    return clueIds(room).filter((id) => !progressFound(id));
+  }
+
   function onHotspot(room, h, btn) {
     Sound.sfx.click();
     const fresh = !progressFound(h.id);
@@ -473,6 +487,17 @@
     if (fresh && h.found) {
       toast("단서 기록 · " + h.found);
       Sound.sfx.pen();
+    }
+    if (nudgeRoomId === room.id) {
+      const left = missingClues(room);
+      if (left.length) {
+        if (btn) btn.classList.remove("need");
+      } else {
+        nudgeRoomId = null;
+        renderHotspots(room);
+        toast("단서를 모두 찾았다 · 자물쇠를 열 수 있어");
+        Sound.sfx.unlock();
+      }
     }
     say(h.lines);
   }
@@ -682,6 +707,8 @@
     if (roomSolved(room)) { showExplanation(room); return; }
     const pz = room.puzzle;
     if (!pz) return;
+    const missing = missingClues(room);
+    if (missing.length) { nudgeRoomClues(room, missing); return; }
     puzzleCtx = { room, pz };
     $("puzzleTitle").textContent = pz.title;
     $("puzzleSub").textContent = pz.sub || "LOCK DEVICE";
@@ -692,6 +719,16 @@
     lead.className = "puzzle-lead";
     lead.innerHTML = `<b>${esc(room.name)}</b> · ${esc(pz.lead || "")}`;
     body.appendChild(lead);
+
+    /* 발견한 단서를 자물쇠 앞에서 다시 볼 수 있게 모아 두기 */
+    const foundClues = clueHotspots(room).filter((h) => progressFound(h.id));
+    if (foundClues.length) {
+      const board = document.createElement("div");
+      board.className = "clue-board";
+      board.innerHTML = `<div class="cb-head">발견한 단서<span>${foundClues.length}</span></div>`
+        + foundClues.map((h) => `<div class="cb-item"><b>${esc(h.label)}</b><span>${esc(h.found || "")}</span></div>`).join("");
+      body.appendChild(board);
+    }
 
     const render = {
       choice: renderChoice,
@@ -710,6 +747,19 @@
     if (!render) { body.innerHTML += "<p>이 자물쇠는 아직 준비 중입니다.</p>"; return; }
     render(body, pz, room, () => completePuzzle(room));
     openModal("puzzleModal");
+  }
+
+  /* 단서를 다 보지 않고 자물쇠를 열려 할 때 — 방 안을 먼저 살피게 한다 */
+  function nudgeRoomClues(room, missing) {
+    nudgeRoomId = room.id;
+    Sound.sfx.lockClick();
+    renderHotspots(room);
+    toast(`아직 단서가 ${missing.length}개 남았다 · 방 안을 먼저 살펴보자`, "warn");
+    const left = missing.length;
+    say([
+      { who: "soyul", text: "잠깐. 이 자물쇠, 아직 열면 안 되겠어." },
+      { who: "harin", text: `아직 확인하지 않은 단서가 ${left}개 남았어요. 이 방 안의 물건부터 보고 오세요.` },
+    ]);
   }
 
   function completePuzzle(room) {
@@ -1972,7 +2022,7 @@
     const all = divisorsOf(pz.target);
     const wrap = document.createElement("div");
     wrap.className = "blocks";
-    wrap.innerHTML = `<div class="blocks-head"><span class="dial-kicker">TILE</span><span class="tile-num">${pz.target}</span><span class="blocks-count">떼어 낸 블록 <b>0</b> / ${all.length}</span></div>`;
+    wrap.innerHTML = `<div class="blocks-head"><span class="dial-kicker">TILE</span><span class="tile-num">${pz.target}</span><span class="blocks-count">떼어 낸 블록 <b>0</b></span></div>`;
     body.appendChild(wrap);
 
     const grid = document.createElement("div");
@@ -2231,6 +2281,14 @@
     $("hintTitle").textContent = room.name + " · 단서";
     const list = $("hintList");
     list.innerHTML = "";
+    const foundHere = room.hotspots.filter((h) => progressFound(h.id) && h.found);
+    if (foundHere.length) {
+      const box = document.createElement("div");
+      box.className = "clue-list";
+      box.innerHTML = `<div class="cl-head">이 방에서 찾은 단서 <b>${foundHere.length}</b></div>`
+        + foundHere.map((h) => `<div class="cl-item"><b>${esc(h.label)}</b><span>${esc(h.found)}</span></div>`).join("");
+      list.appendChild(box);
+    }
     room.hints.forEach((text, i) => {
       const el = document.createElement("div");
       if (i < used) {

@@ -558,7 +558,7 @@
     var st = S.stage;
     S.score += 500;
     save.stage = Math.min(D.STAGES.length - 1, S.stageIdx + 1);
-    if (S.stageIdx >= D.STAGES.length - 1) { save.cleared = true; save.stage = D.STAGES.length - 1; }
+    if (S.stageIdx >= D.STAGES.length - 1) { save.cleared = true; save.stage = D.STAGES.length - 1; S.finishedAll = true; }
     saveNow();
     SFX.play('clear');
     if (S.stageIdx >= D.STAGES.length - 1) { endRun('campaign'); return; }
@@ -642,7 +642,7 @@
     var top = missList()[0];
     var clearedLabel;
     if (mode === 'campaign') {
-      clearedLabel = save.cleared ? '모든 스테이지 · 최종 보스까지' : (S.stage ? S.stage.name : '1단계');
+      clearedLabel = S.finishedAll ? '모든 스테이지 · 최종 보스까지' : (S.stage ? S.stage.name : '1단계');
     } else if (mode === 'timeattack') {
       clearedLabel = '60초 · 게이트 ' + S.stat.total + '개';
     } else {

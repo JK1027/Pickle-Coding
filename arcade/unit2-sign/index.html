@@ -364,10 +364,10 @@
     </div>
 
     <div class="stage">
-      <p class="prompt" id="prompt"></p>
+      <p class="prompt" id="prompt" aria-live="polite"></p>
       <div class="timerbar" id="timerbar"><i id="timerfill"></i></div>
       <div class="canvas-wrap" id="wrap">
-        <canvas id="cv"></canvas>
+        <canvas id="cv" role="img" aria-label="좀비 서바이벌 게임 화면: 도로 위 두 게이트와 좀비, 아래에 분대"></canvas>
         <div class="boss-tag" id="boss-tag">보스 · 방패 <i id="boss-shield">5</i></div>
         <div class="lane-hint" id="lane-hint">
           <span class="ch" data-ch="0">◀ 왼쪽</span><span>·</span><span class="ch" data-ch="1">오른쪽 ▶</span>
@@ -450,6 +450,6 @@
 <script src="../js/report.js?v=4"></script>
 <script src="./js/data.js?v=4"></script>
 <script src="./js/audio.js?v=3"></script>
-<script src="./js/engine.js?v=5"></script>
+<script src="./js/engine.js?v=6"></script>
 </body>
 </html>

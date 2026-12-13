@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>unit2-sign layout probe</title>
+<style>
+  html,body{margin:0;background:#0b1218;color:#cfe9f5;font:11px/1.35 ui-monospace,Menlo,monospace}
+  #hdr{display:none}
+  #stage{padding:6px 10px}
+  iframe{border:0;background:#eaf7ff;transform-origin:top left;display:block}
+</style>
+</head>
+<body>
+<div id="hdr">waiting…</div>
+<div id="stage"><iframe id="f" title="probe"></iframe></div>
+<script>
+  var q = new URLSearchParams(location.search);
+  var w = +(q.get('w') || 390), h = +(q.get('h') || 844);
+  var act = q.get('act') || 'gate';
+  var f = document.getElementById('f'), hdr = document.getElementById('hdr');
+  var errs = [], worst = { panelUnit: 0, headHead: 0, panelPanel: 0, minGap: 9999, samples: 0, panelSeen: 0 };
+
+  f.width = w; f.height = h;
+  f.style.width = w + 'px'; f.style.height = h + 'px';
+  var scale = +(q.get('s') || 1);
+  f.style.transform = 'scale(' + scale + ')';
+  document.getElementById('stage').style.height = (h * scale + 10) + 'px';
+
+  function ov(a, b) {
+    var x = Math.min(a.x1 || a.hx1, b.x1 || b.hx1) - Math.max(a.x0 || a.hx0, b.x0 || b.hx0);
+    var y = Math.min(a.y1 || a.hy1, b.y1 || b.hy1) - Math.max(a.y0 || a.hy0, b.y0 || b.hy0);
+    return (x > 0.5 && y > 0.5) ? Math.min(x, y) : 0;
+  }
+  function headOv(a, b) {
+    var x = Math.min(a.hx1, b.hx1) - Math.max(a.hx0, b.hx0);
+    var y = Math.min(a.hy1, b.hy1) - Math.max(a.hy0, b.hy0);
+    return (x > 0.5 && y > 0.5) ? Math.min(x, y) : 0;
+  }
+
+  function sample() {
+    var win = f.contentWindow, P = win.PickleUnit2;
+    if (!P || !P.layout) return;
+    var L = P.layout();
+    if (!L) return;
+    worst.samples++;
+    if (L.panels.length) {
+      worst.panelSeen++;
+      L.panels.forEach(function (p) {
+        L.units.forEach(function (u) { worst.panelUnit = Math.max(worst.panelUnit, ov(p, u)); });
+      });
+      if (L.panels.length > 1) worst.panelPanel = Math.max(worst.panelPanel, ov(L.panels[0], L.panels[1]));
+      var gap = Math.min.apply(null, L.units.map(function (u) { return u.y0; })) -
+                Math.max.apply(null, L.panels.map(function (p) { return p.y1; }));
+      worst.minGap = Math.min(worst.minGap, gap);
+    }
+    for (var i = 0; i < L.units.length; i++)
+      for (var j = i + 1; j < L.units.length; j++)
+        worst.headHead = Math.max(worst.headHead, headOv(L.units[i], L.units[j]));
+  }
+
+  var started = false;
+  f.onload = function () {
+    if (started) return;
+    started = true;
+    var win = f.contentWindow, d = f.contentDocument;
+    win.addEventListener('error', function (e) { errs.push('error: ' + (e.message || e.type)); });
+    win.addEventListener('unhandledrejection', function (e) { errs.push('reject: ' + e.reason); });
+    setTimeout(function () {
+      var b = d.querySelector('#btn-start') || d.querySelector('#btn-continue');
+      if (b) b.click();
+      setTimeout(function () {
+        var g = d.querySelector('#btn-intro-go'); if (g) g.click();
+        setTimeout(function () {
+          if (act === 'boss') { win.PickleUnit2.boss(); }
+          var iv = setInterval(sample, 220);
+          setTimeout(function () { clearInterval(iv); report(); }, act === 'boss' ? 2600 : 6200);
+        }, 500);
+      }, 320);
+    }, 350);
+  };
+  f.src = './?probe=' + Date.now();
+
+  function report() {
+    var win = f.contentWindow, d = f.contentDocument;
+    var P = win.PickleUnit2;
+    if (!P) { hdr.textContent = 'GAME DID NOT INIT\n' + errs.join('\n'); return; }
+    var g = P.geom(), st = P.state();
+    var wrap = d.getElementById('wrap').getBoundingClientRect();
+    var scr = d.querySelector('[data-screen=play]').getBoundingClientRect();
+    var bar = d.querySelector('.lane-bar').getBoundingClientRect();
+    var pr = d.getElementById('prompt').getBoundingClientRect();
+    var L = P.layout() || {};
+    var out = {
+      viewport: [win.innerWidth, win.innerHeight],
+      docH: d.documentElement.scrollHeight,
+      outerDocH: document.documentElement.scrollHeight,
+      play: { h: +scr.height.toFixed(1), bottom: +scr.bottom.toFixed(1) },
+      prompt: { h: +pr.height.toFixed(1), text: d.getElementById('prompt').textContent },
+      canvas: { w: +wrap.width.toFixed(1), h: +wrap.height.toFixed(1),
+                top: +wrap.top.toFixed(1), bottom: +wrap.bottom.toFixed(1) },
+      bar: { top: +bar.top.toFixed(1), bottom: +bar.bottom.toFixed(1) },
+      fits: wrap.top >= 0 && wrap.bottom <= win.innerHeight + 0.5 &&
+            bar.bottom <= win.innerHeight + 0.5 && d.documentElement.scrollHeight <= win.innerHeight + 1,
+      hudW: +d.querySelector('.hud').getBoundingClientRect().width.toFixed(1),
+      geom: { W: +(g.cx * 2).toFixed(1), road: +g.road.toFixed(2), horizon: +(g.horizon / wrap.height).toFixed(4) },
+      tier: L.tier, units: L.units ? L.units.length : 0,
+      worst: {
+        panelUnitPx: +worst.panelUnit.toFixed(1),
+        headHeadPx: +worst.headHead.toFixed(1),
+        panelPanelPx: +worst.panelPanel.toFixed(1),
+        minPanelSquadGap: worst.minGap === 9999 ? null : +worst.minGap.toFixed(1),
+        samples: worst.samples, withPanels: worst.panelSeen
+      },
+      state: { phase: st.phase, squad: st.squad, gateZ: +st.gateZ.toFixed(0) },
+      errors: errs
+    };
+    hdr.textContent = JSON.stringify(out, null, 1);
+    window.__data = out;
+  }
+  window.__probe = report;
+</script>
+</body>
+</html>

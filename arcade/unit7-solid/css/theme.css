@@ -278,3 +278,133 @@
   .t-art{display:none}
   .t-modes{display:none}
 }
+
+/* ==========================================================================
+   PC 3단 콘솔 — 좌/우 대시보드 카드 (park.css 화이트·크림 톤)
+   카드 자체는 1024px 이상에서만 보이고, 배치는 index.html 셸이 담당한다.
+   ========================================================================== */
+.scard{
+  width:100%;box-sizing:border-box;
+  background:#fff;
+  border:1.5px solid var(--pk-line,#e3ecf5);
+  border-radius:18px;
+  padding:12px 13px;
+  box-shadow:0 4px 0 #edf3f9,0 10px 24px rgba(31,71,110,.08);
+}
+.scard h4{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 9px;
+  font-size:12px;font-weight:900;color:var(--pk-ink);letter-spacing:-.02em;line-height:1.25}
+.scard h4 .sct{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scard h4 .scs{flex:0 0 auto;font-size:8.5px;font-weight:900;color:#b4862c;background:#fffaf0;
+  border:1px solid #f2e2b0;border-radius:99px;padding:1px 7px;white-space:nowrap}
+
+/* 공식 가이드 */
+.srule{margin:0 0 9px}
+.srule:last-child{margin-bottom:0}
+.srule-lb{display:block;font-size:8.5px;font-weight:900;letter-spacing:.1em;color:#b4862c;margin-bottom:4px}
+.srule ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+.srule li{display:flex;gap:5px;align-items:flex-start;font-size:11px;line-height:1.4;color:var(--pk-soft)}
+.srule li b{flex:0 0 auto;color:var(--pk-ink);font-weight:900}
+.srule li span{color:var(--pk-soft);min-width:0}
+.sform li{justify-content:space-between;align-items:center;gap:8px;padding:2.5px 0;border-bottom:1px dashed #eef4fa}
+.sform li:last-child{border-bottom:0;padding-bottom:0}
+.sform li span{font-size:10px;color:var(--pk-soft)}
+.sform code{font-family:var(--mono);font-size:10px;font-weight:800;color:#0b7d63;
+  background:#f2fbf7;border:1px solid #d8f1e7;border-radius:6px;padding:1px 5px;white-space:nowrap}
+
+/* 부피 비 */
+.svol{display:flex;align-items:center;gap:4px;margin:0 0 9px;padding:7px 9px;border-radius:12px;
+  background:linear-gradient(180deg,#fffdf4,#fff6df);border:1.5px solid #ffe6b0}
+.svol-lb{font-size:8px;font-weight:900;letter-spacing:.08em;color:#b4862c;margin-right:2px;white-space:nowrap}
+.svol b{font-size:10.5px;font-weight:900;padding:1px 5px;border-radius:6px;white-space:nowrap}
+.svol .v1{color:#b4600a;background:#fff0d6}
+.svol .v2{color:#0b7d63;background:#e8faf3}
+.svol .v3{color:#14587e;background:#e7f4fd}
+.svol i{font-style:normal;font-size:9.5px;color:#cbd8e6}
+
+/* 현재 스테이지 · 최고 기록 */
+.sstage .srow{display:flex;align-items:center;gap:6px;min-width:0}
+.sstage .srow b{flex:0 0 auto;font-size:14px;color:#c48d00;line-height:1}
+.sstage .srow span{font-size:11.5px;font-weight:900;color:var(--pk-ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sstage .ssub{margin:3px 0 0;font-size:9px;color:var(--pk-dim);font-family:var(--mono);letter-spacing:.02em}
+.sdots{display:flex;gap:3px;margin-top:6px}
+.sdot{flex:1 1 auto;max-width:34px;height:5px;border-radius:99px;background:#e3ecf5}
+.sdot.done{background:#8fd8c9}
+.sdot.on{background:var(--pk-gold)}
+.sbest{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:9px}
+.sbestrow{background:#f7fbff;border:1px solid #e3eef8;border-radius:10px;padding:5px 6px;text-align:center}
+.sbestrow span{display:block;font-size:8px;font-weight:800;color:var(--pk-dim)}
+.sbestrow b{font-family:var(--mono);font-size:14px;line-height:1.15;color:var(--pk-ink)}
+.sbestrow[data-hl="true"] b{color:#c48d00}
+.snote{margin:6px 0 0;font-size:8.5px;color:var(--pk-dim);text-align:right;font-family:var(--mono)}
+
+/* 조작 가이드 */
+.skey{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.skey li{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 0;
+  border-bottom:1px dashed #eef4fa;font-size:10.5px;color:var(--pk-soft);min-width:0}
+.skey li:first-child{padding-top:0}
+.skey li:last-child{border-bottom:0;padding-bottom:0}
+.skey li span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.skey kbd{flex:0 0 auto;font-family:var(--mono);font-size:8.5px;font-weight:800;color:var(--pk-ink);
+  background:#f4f9ff;border:1px solid #e0ecf6;border-radius:6px;padding:1px 5px;white-space:nowrap}
+
+/* 지금 모드 */
+.scard.now{background:linear-gradient(180deg,#ffffff,#f8fcff)}
+.scard.now .smode{margin:0;font-size:10px;line-height:1.5;color:var(--pk-soft)}
+.scard.now .smode b{color:#0b7d63;font-weight:900}
+.scard.now .stip{margin:7px 0 0;padding:6px 8px;border-radius:10px;
+  background:#fffdf4;border:1px solid #ffe6b0;font-size:9px;line-height:1.5;color:#7a5c14}
+
+/* ==========================================================================
+   태블릿 (가로 768 ~ 1023px) — 사이드 카드 숨김, 캔버스·터치 영역 확대
+   ========================================================================== */
+@media (min-width:768px) and (max-width:1023px){
+  .screen[data-screen="play"] .stage{gap:5px}
+  .hud{height:42px;padding:0 8px;margin-bottom:3px}
+  .hud .icon-btn{width:32px;height:32px;font-size:14px;border-radius:9px}
+  .hud-stage b{font-size:15px}
+  .hud-stage span{font-size:12.5px}
+  .pdot{width:11px;height:4px}
+  .prompt{font-size:15px;min-height:30px;padding:4px 6px}
+  .timerbar{height:5px}
+  .swipe-hint{font-size:11.5px;padding:6px 14px;bottom:12px}
+  .target-card{left:10px;top:10px;padding:7px 9px 6px;border-radius:14px}
+  .target-card .cap{font-size:9px}
+  .target-card canvas{width:54px;height:54px}
+  .target-card .nm{font-size:11.5px}
+  .meter{right:10px;top:10px;padding:8px 10px}
+  .meter .mm-lb{font-size:9px}
+  .meter .mm-bar{width:70px;height:7px}
+  .meter b{font-size:11.5px}
+  .feed{padding:10px;border-radius:16px}
+  .fb-in{gap:9px}
+  .fb-diag{width:88px;height:68px}
+  .fb-body b{font-size:13.5px}
+  .fb-body p{font-size:12px}
+  .fb-body .nx{padding:8px 12px;font-size:12.5px}
+  .controls{gap:7px}
+  .cut-row{height:46px}
+  .cut-btn{font-size:12px;border-radius:13px;gap:5px}
+  .cut-btn .num{font-size:10px;padding:0 4px}
+  .btn.big{min-height:52px;font-size:16px;border-radius:14px}
+  .pour-row{height:54px;gap:6px}
+  .pour-row .btn{font-size:13px;border-radius:14px}
+  .piece-row{gap:6px}
+  .piece{padding:6px 8px;border-radius:12px;min-height:38px}
+  .pc-ic{font-size:13px}
+  .pc-lb{font-size:10.5px}
+  .pc-ctl button{width:22px;height:22px;font-size:13px;border-radius:7px}
+  .pc-ctl b{font-size:13px;min-width:14px}
+  .area-row{height:44px;gap:6px}
+  .area-row .step{width:36px;height:36px;font-size:16px}
+  .area-row .ar-val{font-size:17px;min-width:52px}
+  .area-row .btn{height:38px;font-size:13.5px}
+  .toast{font-size:13.5px;padding:11px 18px}
+}
+
+/* ==========================================================================
+   모바일 (세로 767px 이하) — 사이드 카드 완전 숨김 · 9:16 한 화면 몰입
+   ========================================================================== */
+@media (max-width:767px){
+  .side{display:none}
+}

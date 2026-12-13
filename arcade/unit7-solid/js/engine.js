@@ -1809,7 +1809,7 @@
     var cab = $('cabinet');
     if (!cab) return;
     var r = cab.getBoundingClientRect();
-    var maxW = Math.min(r.width, 480);
+    var maxW = Math.min(r.width, 560);
     var maxH = r.height;
     var w = Math.min(maxW, maxH * 9 / 16);
     if (!(w > 40)) return;
@@ -1878,6 +1878,7 @@
     renderTarget();
     updateMeter();
     setFever(ST.streak >= 3);
+    renderSide();
     document.body.classList.remove('is-result');
   }
 
@@ -2032,6 +2033,72 @@
     var cap = capOf(), cups = sc.level * cap;
     $('cup-val').textContent = (Math.round(cups * 10) / 10) + '컵 / ' + cap;
     $('cup-fill').style.width = clamp(sc.level, 0, 1) * 100 + '%';
+  }
+
+  /* ------------------------------------------------- PC 3단 콘솔 사이드 카드 */
+  var MODE_INFO = {
+    slice: {
+      tag: '✂️ 스와이프 베기',
+      desc: '도형 위를 쓸어 베거나 <b>칼날 방향</b>을 고른 뒤 [베기]를 누릅니다.',
+      tip: '축에 수직 = 원, 축을 포함 = 직사각형 · 이등변삼각형 · 사다리꼴'
+    },
+    pour: {
+      tag: '💧 물 붓기',
+      desc: '화면을 <b>꾹 눌러</b> 물을 붓고, 목표 수위에서 [확인]을 누릅니다.',
+      tip: '원뿔 1 : 구 2 : 원기둥 3 — 같은 반지름, 원기둥 높이 = 지름'
+    },
+    net: {
+      tag: '📐 전개도 조립',
+      desc: '조각 카드의 <b>− / +</b>로 전개도를 완성하고 [전개도 접기]를 누릅니다.',
+      tip: '겉넓이 = 펼친 넓이 — 밑면 개수가 공식의 첫 항을 정합니다'
+    }
+  };
+  function renderSide() {
+    var stEl = $('side-stage');
+    if (!stEl) return;                       /* 모바일·태블릿은 카드가 숨겨져 있음 */
+    var st = STAGES[ST.stageIdx] || STAGES[0];
+    var lesson = ST.mode === 'lesson';
+    var nm = lesson
+      ? st.name.replace(/^[^·]*·\s*/, '')
+      : (ST.mode === 'endless' ? '무한 모드' : (ST.mode === 'timeattack' ? '60초 타임어택' : '챌린지 모드'));
+    var badge = lesson ? st.badge : (ST.mode === 'endless' ? '∞' : (ST.mode === 'timeattack' ? '⏱' : '★'));
+    var totalR = (ST.rounds && ST.rounds.length) || 0;
+    var roundNo = Math.min(ST.roundIdx + 1, totalR || 1);
+    var dots = '';
+    if (lesson) {
+      STAGES.forEach(function (s, i) {
+        dots += '<i class="sdot' + (i < ST.stageIdx ? ' done' : (i === ST.stageIdx ? ' on' : '')) + '"></i>';
+      });
+    }
+    stEl.innerHTML =
+      '<div class="srow"><b>' + badge + '</b><span>' + esc(nm) + '</span></div>' +
+      '<p class="ssub">' + (lesson
+        ? (ST.stageIdx + 1) + ' / ' + STAGES.length + ' 스테이지 · ' + roundNo + ' / ' + (totalR || 1) + ' 문제'
+        : '라운드 ' + (ST.roundIdx + 1)) + '</p>' +
+      (dots ? '<div class="sdots">' + dots + '</div>' : '');
+
+    var best = ST.save.best || {};
+    var grade = (best.grade && best.grade !== '-') ? best.grade : '–';
+    $('side-best').innerHTML =
+      '<div class="sbestrow" data-hl="' + (grade !== '–') + '"><span>수업 최고</span><b>' + esc(String(grade)) + '</b></div>' +
+      '<div class="sbestrow" data-hl="' + ((best.ta || 0) > 0) + '"><span>60초</span><b>' + (best.ta || 0) + '</b></div>' +
+      '<div class="sbestrow" data-hl="' + ((best.endless || 0) > 0) + '"><span>무한</span><b>' + (best.endless || 0) + '</b></div>' +
+      '<p class="snote">최고 점수 ' + (best.score || 0) + '점</p>';
+
+    var r = ST.round;
+    var info = (r && MODE_INFO[r.mode]) || MODE_INFO.slice;
+    $('side-mode-tag').textContent = info.tag;
+    var goal = '';
+    if (r && r.mode === 'slice') goal = '목표 단면 <b>' + esc(SHAPES[r.target].name) + '</b>을 만들어 보세요.';
+    else if (r && r.mode === 'pour') goal = '목표는 <b>' + (r.vessel === 'sphere' ? (r.ghost ? '구 절반' : '구 그릇') : '원기둥 그릇') + '</b> 가득.';
+    else if (r && r.mode === 'net') goal = '이번엔 <b>' + esc(goalSolidName(r.solid)) + ' 전개도</b>를 접습니다.';
+    $('side-mode').innerHTML = info.desc + (goal ? '<br>' + goal : '');
+    var tip = (r && (r.hint || r.fillNote)) ? (r.hint || r.fillNote) : info.tip;
+    $('side-tip').innerHTML = '💡 ' + esc(tip);
+  }
+  function goalSolidName(solid) {
+    return solid === 'cylinder' ? '원기둥' : solid === 'cone' ? '원뿔'
+      : solid === 'prism' ? '삼각기둥' : solid === 'tetra' ? '정사면체' : '입체';
   }
 
   function setFeedback(html, cls, diag) {

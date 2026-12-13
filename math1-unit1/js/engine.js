@@ -466,6 +466,8 @@
         + (locked ? " locked" : "") + (usable ? " usable" : "");
       btn.style.left = h.x + "%";
       btn.style.top = h.y + "%";
+      btn.dataset.px = h.x;
+      btn.dataset.py = h.y;
       btn.dataset.id = h.id;
       btn.setAttribute("aria-label", h.label);
       btn.innerHTML = `<span class="ico">${h.icon}</span><span class="tag">${esc(h.label)}</span>`;
@@ -476,6 +478,101 @@
     box.classList.add("reveal");
     clearTimeout(box._revealTimer);
     box._revealTimer = setTimeout(() => box.classList.remove("reveal"), 3600);
+    relayout();
+  }
+  let layoutRaf = 0;
+  function relayout() {
+    if (layoutRaf) return;
+    layoutRaf = requestAnimationFrame(() => { layoutRaf = 0; layoutHotspots(); });
+  }
+
+  /* ───────────── 핫스팟 안전 배치 ─────────────
+     방 배경 위 좌표(%)를 기본으로 두되, 대사창·HUD·소지품·FAB·방 이동 화살표가
+     덮는 영역만큼만 최소로 밀어낸다. 그래서 어느 화면 크기에서도
+     버튼과 라벨이 반신 스탠딩이나 UI에 가려지지 않는다. */
+  function uiMetrics() {
+    const root = document.documentElement;
+    const hud = document.querySelector(".hud");
+    if (hud) root.style.setProperty("--hud-h", Math.round(hud.offsetHeight) + "px");
+    const dlg = $("dialogue");
+    if (dlg) {
+      const min = window.innerWidth <= 720 ? 132 : window.innerHeight <= 720 ? 118 : 160;
+      const h = Math.max(min, dlg.offsetHeight + 4);
+      root.style.setProperty("--dlg-h", Math.round(h) + "px");
+    }
+  }
+  function rectsOverlap(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+  function layoutHotspots() {
+    const box = $("hotspots");
+    if (!box || !box.children.length) { uiMetrics(); return; }
+    uiMetrics();
+    const W = box.clientWidth, H = box.clientHeight;
+    if (!W || !H) return;
+    const base = box.getBoundingClientRect();
+    const root = getComputedStyle(document.documentElement);
+    const dlgH = parseFloat(root.getPropertyValue("--dlg-h")) || 160;
+    const obs = [];
+    const addObs = (el, gap, force) => {
+      if (!el || (el.hidden && !force)) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return;
+      if (getComputedStyle(el).display === "none") return;
+      obs.push({ x: r.left - base.left - gap, y: r.top - base.top - gap, w: r.width + gap * 2, h: r.height + gap * 2 });
+    };
+    /* 대사창은 자리만큼 항상 비워 둔다(열리고 닫혀도 같은 자리 유지) */
+    const dlg = $("dialogue");
+    let dlgBand = null;
+    if (dlg) {
+      const r = dlg.getBoundingClientRect();
+      const bt = parseFloat(getComputedStyle(dlg).bottom) || 0;
+      dlgBand = { x: r.left - base.left, y: H - bt - dlgH, w: r.width, h: dlgH + bt + 6 };
+      if (H - bt - dlgH > 0) obs.push({ x: dlgBand.x - 8, y: dlgBand.y - 8, w: dlgBand.w + 16, h: dlgBand.h + 8 });
+    }
+    addObs(document.querySelector(".hud"), 4);
+    addObs($("inventory"), 6);
+    addObs($("puzzleFab"), 8);
+    addObs($("navPrev"), 4);
+    addObs($("navNext"), 4);
+    addObs($("guideFab"), 4);
+
+    Array.prototype.forEach.call(box.children, (btn) => {
+      const h = btn.offsetHeight || 44, w = btn.offsetWidth || 44;
+      const tag = btn.querySelector(".tag");
+      const tagW = tag ? tag.offsetWidth : 0;
+      const tagH = tag ? tag.offsetHeight : 24;
+      const px = parseFloat(btn.dataset.px) || 50;
+      const py = parseFloat(btn.dataset.py) || 50;
+      const limX = (cx) => Math.min(Math.max(cx, w / 2 + 8), W - w / 2 - 8);
+      const limY = (cy) => Math.min(Math.max(cy, h / 2 + 8), H - h / 2 - 8);
+      let cx = limX(px / 100 * W);
+      let cy = limY(py / 100 * H);
+      if (tagW) { cx = Math.min(Math.max(cx, 10 + tagW / 2), W - 10 - tagW / 2); cx = limX(cx); }
+      const fits = (tx, ty) => {
+        const r = { x: tx - w / 2, y: ty - h / 2, w, h };
+        return !obs.some((o) => rectsOverlap(r, o));
+      };
+      for (let i = 0; i < 6 && !fits(cx, cy); i++) {
+        const r = { x: cx - w / 2, y: cy - h / 2, w, h };
+        const hit = obs.find((o) => rectsOverlap(r, o));
+        if (!hit) break;
+        const cands = [
+          { x: cx, y: limY(hit.y - h / 2 - 2) },
+          { x: cx, y: limY(hit.y + hit.h + h / 2 + 2) },
+          { x: limX(hit.x - w / 2 - 2), y: cy },
+          { x: limX(hit.x + hit.w + w / 2 + 2), y: cy }
+        ].map((c) => ({ x: c.x, y: c.y, d: Math.abs(c.x - cx) + Math.abs(c.y - cy) * 1.25, ok: fits(c.x, c.y) }))
+          .filter((c) => c.ok)
+          .sort((a, b) => a.d - b.d);
+        if (cands.length) { cx = cands[0].x; cy = cands[0].y; break; }
+        cy = limY(hit.y - h / 2 - 2);
+      }
+      btn.style.left = Math.round(cx) + "px";
+      btn.style.top = Math.round(cy) + "px";
+      const limit = (dlgBand && cx > dlgBand.x - 12 && cx < dlgBand.x + dlgBand.w + 12) ? dlgBand.y - 6 : H - 6;
+      btn.classList.toggle("tag-up", cy + h / 2 + 8 + tagH > limit);
+    });
   }
   function progressFound(id) { return !!prog().found[id]; }
 
@@ -530,6 +627,7 @@
     if ($("invCount")) $("invCount").textContent = ids.length;
     if ($("invDesc")) $("invDesc").textContent = state.heldItem ? itemDef(state.heldItem).desc || "" : "";
     updateHeldTargets(ids);
+    relayout();
   }
   function updateHeldTargets(ids) {
     document.querySelectorAll(".hotspot.usable").forEach((el) => el.classList.remove("usable"));
@@ -725,6 +823,7 @@
   function showDialogueBox() {
     $("dialogue").classList.remove("hidden");
     $("guideFab").classList.remove("on");
+    relayout();
   }
   function hideDialogue() {
     $("dialogue").classList.add("hidden");
@@ -732,6 +831,7 @@
     const st = $("standing");
     if (st) st.classList.remove("on");
     if (dialogueState.last.length) $("guideFab").classList.add("on");
+    relayout();
   }
   function cancelDialogue() {
     clearInterval(dialogueState.timer);
@@ -780,6 +880,7 @@
         dialogueState.typing = false;
         $("dlgCue").classList.add("on");
         $("dlgCue").textContent = dialogueState.queue.length ? "클릭하여 계속 ▼" : "클릭하여 닫기 ▶";
+        relayout();
       }
     }, 18);
   }
@@ -2996,8 +3097,7 @@
     });
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        if (intro.active) { endIntro(true); return; }
+      if (e.key === "Escape") {        if (intro.active) { endIntro(true); return; }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
         if (!$("dialogue").classList.contains("hidden")) hideDialogue();
@@ -3052,6 +3152,14 @@
     refreshContinue();
     showScreen("screen-title");
     initIntro();
+    let rzTimer = 0;
+    const onResize = () => {
+      clearTimeout(rzTimer);
+      rzTimer = setTimeout(relayout, 90);
+    };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

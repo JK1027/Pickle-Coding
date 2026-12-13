@@ -1055,7 +1055,7 @@
       if (pl.kind === 'tower' && pl.built) continue;
       // 빈 터
       var locked = pl.kind === 'tower' && !towersOpen();
-      var rr = view.u * 0.165 * (1 + (near ? 0.07 : 0));
+      var rr = view.u * 0.150 * (1 + (near ? 0.07 : 0));
       var sq = view.sq;
       g.save();
       // 바닥 원
@@ -1154,7 +1154,7 @@
 
   function drawRoom(g, pl, near) {
     var k = 1 + pl.pop * 0.20;
-    var s = view.u * 0.100 * k;
+    var s = view.u * 0.128 * k;
     var sq = 0.55;
     var n = pl.poly;
     var cx = pl.x, by = pl.y;
@@ -2151,6 +2151,7 @@
       grant: function (t, n) { if (!S) return; S.res[t] = (S.res[t] || 0) + (n || 5); syncHud(); },
       teleport: function (i) { if (!S) return; var p = S.plots[i]; S.player.x = p.x; S.player.y = p.y; },
       plotAt: function (i) { return S && S.plots[i]; },
+      hurt: function (n) { if (!S) return; for (var i = 0; i < (n || 1); i++) hurtBase(); },
       layout: layout,
       view: view
     };

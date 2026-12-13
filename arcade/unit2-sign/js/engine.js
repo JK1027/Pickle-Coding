@@ -1600,7 +1600,8 @@
     var x0 = side === 0 ? -ROAD : 0, x1 = side === 0 ? 0 : ROAD;
     var yTop = G.gateTop;
     var a = proj(x0, 0, z), b = proj(x1, 0, z), c = proj(x1, yTop, z), d = proj(x0, yTop, z);
-    var fade = clamp((z - 380) / 380, 0.12, 1) * clamp(1.12 - z / 7000, 0.6, 1);
+    /* 게이트는 분대 앞에서 가장 선명해야 한다 — 지나갈 때(430) 알파 1 */
+    var fade = clamp((z - 300) / 110, 0.04, 1) * clamp((5000 - z) / 1400, 0.3, 1);
     var w = Math.abs(b.x - a.x);
     if (w < 2) return;
 
@@ -1626,9 +1627,9 @@
 
     /* 에너지 막 */
     var grd = ctx.createLinearGradient(0, c.y, 0, a.y);
-    grd.addColorStop(0, 'rgba(' + rgb + ',' + (0.52 * emph).toFixed(3) + ')');
-    grd.addColorStop(0.35, 'rgba(' + rgb + ',' + (0.26 * emph).toFixed(3) + ')');
-    grd.addColorStop(1, 'rgba(' + rgb + ',' + (0.10 * emph).toFixed(3) + ')');
+    grd.addColorStop(0, 'rgba(' + rgb + ',' + (0.60 * emph).toFixed(3) + ')');
+    grd.addColorStop(0.35, 'rgba(' + rgb + ',' + (0.32 * emph).toFixed(3) + ')');
+    grd.addColorStop(1, 'rgba(' + rgb + ',' + (0.14 * emph).toFixed(3) + ')');
     quad(a, b, c, d, grd);
 
     /* 흐르는 에너지 줄무늬 */
@@ -1693,7 +1694,7 @@
     });
 
     /* 라벨 — 굵고 선명하게, 레인 폭에 맞춰 축소 */
-    var labelA = clamp((z - 460) / 260, 0, 1);
+    var labelA = clamp((z - 350) / 80, 0, 1);
     var fs = Math.max(11, hgt * 0.28);
     if (w > 26 && labelA > 0.02) {
       var txt = D.gateLabel(g, S.squad);

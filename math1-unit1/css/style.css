@@ -1455,6 +1455,19 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   top: calc(var(--scene-bottom, 60%) + 2px);
   height: min(calc(100% - var(--scene-bottom, 60%) - var(--dlg-h, 132px) - 16px), 46vh);
 }
+/* 장면 프레임 모드 — 방 그림을 가리지 않게 소지품과 자물쇠 버튼은 HUD 아래 한 줄로 */
+.stage.scene-fit .inventory {
+  right: auto; left: 10px; top: calc(var(--hud-h, 87px) + 6px); bottom: auto; transform: none;
+  width: auto; max-width: calc(100% - 180px);
+  flex-direction: row; align-items: center; gap: 7px; padding: 6px 8px;
+}
+.stage.scene-fit .inventory .inv-head { flex-direction: column; gap: 0; padding: 0 2px; }
+.stage.scene-fit .inventory .inv-kicker { display: none; }
+.stage.scene-fit .inventory .inv-slots { flex-direction: row; gap: 6px; }
+.stage.scene-fit .inventory .inv-desc { display: none; }
+.stage.scene-fit .puzzle-fab {
+  left: auto; right: 12px; top: calc(var(--hud-h, 87px) + 8px); bottom: auto;
+}
 
 /* ══════════════════════════ 소지품 (인벤토리) ══════════════════════════ */
 .inventory {

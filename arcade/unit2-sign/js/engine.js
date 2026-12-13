@@ -3696,9 +3696,9 @@
       ctx.stroke();
     }
 
-    /* 경고 삼각 표지 — 멀리서도 한눈에 */
+    /* 경고 삼각 표지 — 장애물 바로 위에 (멈리서도 한눈에) */
     if (w > 14) {
-      var wy = y - w * (t.kind === 'saw' ? 1.5 : 1.1) - 5;
+      var wy = y - w * (t.kind === 'saw' ? 0.88 : 1.16) - 4;
       var size = Math.max(6, w * 0.19);
       var blink = 0.55 + 0.45 * Math.sin(tm * 7 + t.ph);
       ctx.beginPath();

@@ -1547,6 +1547,11 @@
     requestAnimationFrame(loop);
   }
 
+  /* QA 훅 — 상태를 읽기만 한다 (검수용) */
+  window.__arc = function () {
+    return { screen: screen, mode: mode, view: view, S: S, R: R, map: A.map, tall: A.tallMode };
+  };
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })();

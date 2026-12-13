@@ -256,6 +256,7 @@
     }
     placePlots();
     S.player.x = view.cx; S.player.y = view.cy + view.u * 0.18;
+    for (var ni = 0; ni < 3; ni++) spawnNode(true);
     layout();
     show('play');
     syncHud(); syncSide();
@@ -553,20 +554,24 @@
     syncHud();
   }
   function spawnNode(force) {
-    if (!force && S.nodes.length >= (view.tall ? 7 : 9)) return;
-    var a = rnd(0, Math.PI * 2);
-    var rr = rnd(0.52, 0.94);
-    var x = view.cx + Math.cos(a) * view.rx * rr;
-    var y = view.cy + Math.sin(a) * view.ry * rr;
-    // 터와 겹치지 않게
-    for (var i = 0; i < S.plots.length; i++) {
-      var p = S.plots[i];
-      if (Math.hypot(p.x - x, p.y - y) < view.u * 0.22) return;
+    if (!force && S.nodes.length >= (view.tall ? 8 : 10)) return;
+    for (var tryN = 0; tryN < 10; tryN++) {
+      var a = rnd(0, Math.PI * 2);
+      var rr = rnd(0.50, 0.95);
+      var x = view.cx + Math.cos(a) * view.rx * rr;
+      var y = view.cy + Math.sin(a) * view.ry * rr;
+      var bad = false;
+      for (var i = 0; i < S.plots.length; i++) {
+        var p = S.plots[i];
+        if (Math.hypot(p.x - x, p.y - y) < view.u * 0.26) { bad = true; break; }
+      }
+      if (bad) continue;
+      if (Math.hypot(view.cx - x, view.cy - y) < view.u * 0.48) continue;
+      var r = Math.random();
+      var type = r < 0.48 ? 'star' : (r < 0.82 ? 'wood' : 'gem');
+      S.nodes.push({ x: x, y: y, type: type, t: rnd(0, 6), pull: 0 });
+      return;
     }
-    if (Math.hypot(view.cx - x, view.cy - y) < view.u * 0.5) return;
-    var r = Math.random();
-    var type = r < 0.48 ? 'star' : (r < 0.82 ? 'wood' : 'gem');
-    S.nodes.push({ x: x, y: y, type: type, t: rnd(0, 6), pull: 0 });
   }
 
   function collectNode(n, i) {
@@ -741,7 +746,7 @@
 
     // 노드
     S.nodeT -= dt;
-    if (S.nodeT <= 0) { S.nodeT = rnd(0.9, 1.6); spawnNode(false); }
+    if (S.nodeT <= 0) { S.nodeT = rnd(0.75, 1.25); spawnNode(false); }
     for (var n = S.nodes.length - 1; n >= 0; n--) {
       var nd2 = S.nodes[n];
       nd2.t += dt;

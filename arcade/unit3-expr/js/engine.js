@@ -572,6 +572,9 @@
     var letr = function (s) { return /[a-z]/.test(s) && !/[()]/.test(s); };
     if ((num(la) && letr(lb)) || (num(lb) && letr(la))) return 'diff-term';
     if (/[()]/.test(la) || /[()]/.test(lb)) return 'dist-miss';
+    var L1 = String(la).replace(/[^a-z]/gi, ''), L2 = String(lb).replace(/[^a-z]/gi, '');
+    if (L1 && L1 === L2) return 'no-pair';
+    if (num(la) && num(lb)) return 'no-pair';
     return 'diff-term';
   }
 

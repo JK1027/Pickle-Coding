@@ -820,17 +820,17 @@
     var ticks = '';
     for (var v = Math.ceil(min / step) * step; v <= max; v += step) {
       var x = X(v);
-      ticks += '<line x1="' + x.toFixed(1) + '" y1="24" x2="' + x.toFixed(1) + '" y2="29" stroke="rgba(146,178,205,.4)" stroke-width="1"/>' +
-        '<text x="' + x.toFixed(1) + '" y="41" fill="rgba(146,178,205,.65)" font-size="8" text-anchor="middle" font-family="monospace">' + D.disp(v) + '</text>';
+      ticks += '<line x1="' + x.toFixed(1) + '" y1="24" x2="' + x.toFixed(1) + '" y2="29" stroke="#c3d2e2" stroke-width="1"/>' +
+        '<text x="' + x.toFixed(1) + '" y="41" fill="#7d8da6" font-size="8" text-anchor="middle" font-family="monospace">' + D.disp(v) + '</text>';
     }
     var goodX = X(hi), badX = X(lo);
     return '<svg class="nline" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
-      '<line x1="' + pad + '" y1="24" x2="' + (w - pad) + '" y2="24" stroke="rgba(146,178,205,.35)" stroke-width="1.2"/>' +
+      '<line x1="' + pad + '" y1="24" x2="' + (w - pad) + '" y2="24" stroke="#cbd8e6" stroke-width="1.2"/>' +
       ticks +
-      '<circle cx="' + badX.toFixed(1) + '" cy="24" r="4" fill="#ff8fa3"/>' +
-      '<text x="' + badX.toFixed(1) + '" y="14" fill="#ffb3c0" font-size="10" text-anchor="middle" font-family="monospace">' + D.disp(lo) + '</text>' +
-      '<circle cx="' + goodX.toFixed(1) + '" cy="24" r="4" fill="#8df2df"/>' +
-      '<text x="' + goodX.toFixed(1) + '" y="14" fill="#8df2df" font-size="10" text-anchor="middle" font-family="monospace">' + D.disp(hi) + '</text>' +
+      '<circle cx="' + badX.toFixed(1) + '" cy="24" r="4" fill="#e2576f"/>' +
+      '<text x="' + badX.toFixed(1) + '" y="14" fill="#c23a55" font-size="10" text-anchor="middle" font-family="monospace">' + D.disp(lo) + '</text>' +
+      '<circle cx="' + goodX.toFixed(1) + '" cy="24" r="4" fill="#1f9e8a"/>' +
+      '<text x="' + goodX.toFixed(1) + '" y="14" fill="#1f8a72" font-size="10" text-anchor="middle" font-family="monospace">' + D.disp(hi) + '</text>' +
       '</svg>';
   }
 

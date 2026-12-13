@@ -12,6 +12,7 @@
 </head>
 <body>
 <a class="skip" href="#park">공원 지도로 바로 가기</a>
+<h1 class="sr-only">수학 아케이드 어드벤처 파크 — 중1 수학 7단원 보드게임 지도</h1>
 
 <div class="page">
 
@@ -27,7 +28,7 @@
       </span>
       <span>
         <b>수학 아케이드</b>
-        <i>ADVENTURE PARK</i>
+        <i>어드벤처 파크</i>
       </span>
     </a>
 
@@ -51,10 +52,11 @@
       <button class="nav-btn" type="button" id="btn-records" aria-haspopup="dialog">내 기록</button>
     </nav>
 
-    <p class="stamp" aria-label="내가 모은 별">
+    <p class="stamp">
       <span class="star-ico" aria-hidden="true">⭐</span>
+      <span class="sr-only">내가 모은 별</span>
       <b id="star-total">0</b>
-      <span>/ 21</span>
+      <span aria-hidden="true">/ 21</span>
     </p>
   </header>
 
@@ -165,6 +167,17 @@
             <path d="M-7 34 0 44M7 34 0 44" stroke="#a5713f" stroke-width="1.6"/>
           </g>
 
+          <!-- 원거리 폭포 절벽 (먼 언덕 뒤) -->
+          <g opacity=".97">
+            <path d="M1092 472 1102 336q2-18 22-22l76-14v172z" fill="#c6b79c"/>
+            <path d="M1114 472 1124 344q2-14 18-18l58-10v156z" fill="#d6c8ad"/>
+            <rect x="1158" y="306" width="26" height="170" rx="13" fill="url(#fallG)"/>
+            <rect x="1166" y="312" width="6" height="158" rx="3" fill="#fff" opacity=".55"/>
+            <ellipse cx="1171" cy="466" rx="40" ry="12" fill="#cdeffb"/>
+            <ellipse cx="1171" cy="468" rx="16" ry="5" fill="#fff" opacity=".7"/>
+            <path d="M1126 346q12-10 26-8-15 6-19 16z" fill="#9fd97f"/>
+          </g>
+
           <!-- 먼 언덕 -->
           <path d="M0 470C90 418 190 400 300 420c120 24 220-14 340-18 120-4 220 26 340 18 100-6 160 20 220 10v90H0z" fill="#c9eec3"/>
           <path d="M0 496c120-26 240-10 360-16 130-6 240 18 360 10 120-8 220 12 340 4v84H0z" fill="#aee5a6" opacity=".85"/>
@@ -201,19 +214,6 @@
             </g>
             <path d="M81 0v-26" stroke="#c9b6f0" stroke-width="3"/>
             <path d="M81-25l22 7-22 7z" fill="#ff8fa3"/>
-          </g>
-
-          <!-- 폭포 절벽 -->
-          <g>
-            <ellipse cx="1168" cy="476" rx="64" ry="17" fill="url(#waterG)"/>
-            <path d="M1104 474 1116 366q4-24 30-28l54-8v144z" fill="#cbb99a"/>
-            <path d="M1104 474 1116 366q4-24 30-28l54-8v30l-46 10q-14 4-16 22l-10 82z" fill="#dbcdb0"/>
-            <rect x="1160" y="332" width="28" height="134" rx="14" fill="url(#fallG)"/>
-            <rect x="1168" y="338" width="7" height="122" rx="3.5" fill="#fff" opacity=".6"/>
-            <ellipse cx="1174" cy="466" rx="24" ry="9" fill="#fff" opacity=".85"/>
-            <ellipse cx="1120" cy="468" rx="13" ry="7" fill="#b9a98b"/>
-            <ellipse cx="1200" cy="472" rx="16" ry="8" fill="#b9a98b"/>
-            <path d="M1128 358q10-8 22-6-12 4-16 14z" fill="#a8cf7a" opacity=".8"/>
           </g>
 
           <!-- 잔디 -->
@@ -545,7 +545,8 @@
 
   <footer class="foot">
     <span>JK1027 · Pickle-Coding</span>
-    <span>중1 수학 7단원 · 지금은 UNIT 2 · 6 플레이 가능</span>
+    <span>MATH ARCADE · ADVENTURE PARK</span>
+    <span>지금은 UNIT 2 · 6 플레이 가능</span>
     <span>made with Pickle</span>
   </footer>
 </div>

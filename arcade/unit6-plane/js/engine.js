@@ -1990,7 +1990,7 @@
         else if (screen === 'intro') { show('title'); }
         return;
       }
-      if (screen === 'title' && k === 'enter') { e.preventDefault(); newRun('campaign', save.stage >= stageCount() ? 0 : save.stage); return; }
+      if (screen === 'title' && k === 'enter') { e.preventDefault(); openIntro(save.stage >= stageCount() ? 0 : save.stage); return; }
       if (screen === 'intro' && k === 'enter') { e.preventDefault(); var i = parseInt(el.btn_intro_go.dataset.idx, 10) || 0; newRun('campaign', i); return; }
       if (screen !== 'play' || !S) return;
       if (S.mission) {
@@ -2046,8 +2046,8 @@
     paintTitle();
     bindInput();
 
-    el.btn_start.addEventListener('click', function () { SFX.unlock(); newRun('campaign', save.stage >= stageCount() ? 0 : save.stage); });
-    el.btn_continue.addEventListener('click', function () { SFX.unlock(); newRun('campaign', save.stage >= stageCount() ? 0 : save.stage); });
+    el.btn_start.addEventListener('click', function () { SFX.unlock(); openIntro(save.stage >= stageCount() ? 0 : save.stage); });
+    el.btn_continue.addEventListener('click', function () { SFX.unlock(); openIntro(save.stage >= stageCount() ? 0 : save.stage); });
     el.btn_timeattack.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
     el.btn_endless.addEventListener('click', function () { SFX.unlock(); newRun('endless', 0); });
     el.btn_reset.addEventListener('click', function () {

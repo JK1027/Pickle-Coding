@@ -261,7 +261,9 @@
       stageCount: 1, lastPool: -1
     };
     resetFx();
-    document.body.classList.remove('fever');
+    endFever();
+    el.combo.classList.remove('show');
+    el.combo.textContent = '';
     show('play');
     el.hudBadge.textContent = mode === 'timeattack' ? '⏱' : '∞';
     el.hudName.textContent = MODES[mode].label;
@@ -567,7 +569,7 @@
     var acc = S.stat.total ? S.stat.firstTry / S.stat.total : 0;
     el.clearRows.innerHTML =
       '<div><span>점수</span><b>' + S.score.toLocaleString() + '</b></div>' +
-      '<div><span>게이트 정답</span><b>' + S.stat.firstTry + '<em>/' + S.stat.total + '</em></b></div>' +
+      '<div><span>첫 시도 정답</span><b>' + S.stat.firstTry + '<em>/' + S.stat.total + '</em></b></div>' +
       '<div><span>최대 콤보</span><b>' + S.maxCombo + '</b></div>' +
       '<div><span>정답률</span><b>' + Math.round(acc * 100) + '<em>%</em></b></div>';
     el.clearNext.textContent = '다음 스테이지 →';
@@ -598,7 +600,9 @@
     accrueMisses(S.stat.misses);
     save.updatedAt = SAVE.nowIso();
     SAVE.write(SAVE_KEY, save);
-    document.body.classList.remove('fever');
+    endFever();
+    el.combo.classList.remove('show');
+    el.combo.textContent = '';
     renderReport(mode, acc, grade, isNew);
     show('report');
   }
@@ -613,16 +617,16 @@
       return 'C';
     }
     if (mode === 'timeattack') {
-      if (score >= 3200) return 'S+';
-      if (score >= 2300) return 'S';
-      if (score >= 1500) return 'A';
-      if (score >= 800) return 'B';
+      if (score >= 4200) return 'S+';
+      if (score >= 3100) return 'S';
+      if (score >= 2000) return 'A';
+      if (score >= 1000) return 'B';
       return 'C';
     }
-    if (score >= 4600) return 'S+';
-    if (score >= 3200) return 'S';
-    if (score >= 2000) return 'A';
-    if (score >= 1000) return 'B';
+    if (score >= 6200) return 'S+';
+    if (score >= 4400) return 'S';
+    if (score >= 2800) return 'A';
+    if (score >= 1400) return 'B';
     return 'C';
   }
 
@@ -660,13 +664,16 @@
     };
     global.ArcadeReport.mount(el.reportMount, d);
     el.ribbon.classList.toggle('on', !!isNew);
+    var headEl = el.reportMount.querySelector('.rep-head');
+    if (headEl) headEl.appendChild(el.ribbon);
     el.reportCert.innerHTML = mode === 'campaign' ? '' : certHtml(mode, grade, acc, isNew);
-    var bestLine = '이 기기 최고 기록 — 스테이지 ' + (save.best.score || 0).toLocaleString() + '점' +
-      (save.best.grade ? ' (' + save.best.grade + ')' : '') +
-      ' · 타임어택 ' + (save.timeattack.score || 0).toLocaleString() + '점' +
-      ' · 무한 ' + (save.endless.score || 0).toLocaleString() + '점';
-    el.reportBest.textContent = bestLine;
-    el.reportStage.style.display = mode === 'campaign' ? '' : 'none';
+    var best = [];
+    if (save.best.score) best.push('스테이지 ' + save.best.score.toLocaleString() + '점' + (save.best.grade ? ' (' + save.best.grade + ')' : ''));
+    if (save.timeattack.score) best.push('타임어택 ' + save.timeattack.score.toLocaleString() + '점' + (save.timeattack.grade ? ' (' + save.timeattack.grade + ')' : ''));
+    if (save.endless.score) best.push('무한 ' + save.endless.score.toLocaleString() + '점' + (save.endless.grade ? ' (' + save.endless.grade + ')' : ''));
+    el.reportBest.textContent = best.length ? '이 기기 최고 기록 — ' + best.join(' · ') : '';
+    el.reportStage.style.display = '';
+    el.reportStage.textContent = mode === 'campaign' ? '스테이지 선택' : '모드 선택';
     el.teacher.style.display = '';
   }
 
@@ -1184,7 +1191,7 @@
   }
 
   function drawGate(g, side, z, chosen, better) {
-    var x0 = side === 0 ? -196 : 6, x1 = side === 0 ? -6 : 196;
+    var x0 = side === 0 ? -176 : 6, x1 = side === 0 ? -6 : 176;
     var yTop = G.gateTop;
     var a = proj(x0, 0, z), b = proj(x1, 0, z), c = proj(x1, yTop, z), d = proj(x0, yTop, z);
     var fade = clamp(1.35 - z / 2600, 0.18, 1);
@@ -1203,8 +1210,8 @@
     ctx.fill();
     /* 패널 */
     var grd = ctx.createLinearGradient(0, c.y, 0, a.y);
-    if (chosen) { grd.addColorStop(0, 'rgba(102,227,208,.22)'); grd.addColorStop(1, 'rgba(20,60,60,.42)'); }
-    else { grd.addColorStop(0, 'rgba(120,150,170,.12)'); grd.addColorStop(1, 'rgba(10,24,28,.46)'); }
+    if (chosen) { grd.addColorStop(0, 'rgba(102,227,208,.17)'); grd.addColorStop(1, 'rgba(20,60,60,.36)'); }
+    else { grd.addColorStop(0, 'rgba(120,150,170,.09)'); grd.addColorStop(1, 'rgba(10,24,28,.4)'); }
     quad(a, b, c, d, grd);
 
     ctx.strokeStyle = chosen ? 'rgba(140,255,230,.95)' : 'rgba(146,200,210,.4)';
@@ -1223,14 +1230,19 @@
     ctx.fillRect(a.x - 1.5, c.y, 3, a.y - c.y);
     ctx.fillRect(b.x - 1.5, c.y, 3, b.y - c.y);
 
-    /* 라벨 */
-    var fs = clamp(w * 0.26, 10, 36);
-    if (w > 38) {
-      var mid = { x: (a.x + b.x) / 2, y: (a.y + c.y) / 2 };
+    /* 라벨 — 패널 안에 맞춰 그리고, 통과 직전에는 흐려진다 */
+    var labelA = clamp((z - 520) / 260, 0, 1);
+    if (w > 38 && labelA > 0.02) {
+      var txt = D.gateLabel(g, S.squad);
+      var fs = clamp(w * 0.24, 10, 34);
       ctx.font = '800 ' + fs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
+      var tw = ctx.measureText(txt).width;
+      if (tw > w * 0.84) { fs = fs * (w * 0.84) / tw; ctx.font = '800 ' + fs.toFixed(0) + 'px ui-monospace, Menlo, monospace'; }
+      var mid = { x: (a.x + b.x) / 2, y: c.y + (a.y - c.y) * 0.66 };
+      ctx.globalAlpha = fade * labelA;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = chosen ? '#eafff9' : 'rgba(226,242,246,.9)';
-      ctx.fillText(D.gateLabel(g, S.squad), mid.x, mid.y);
+      ctx.fillText(txt, mid.x, mid.y);
     }
     if (S.answered && better) {
       ctx.strokeStyle = 'rgba(120,240,140,.9)'; ctx.lineWidth = 3;

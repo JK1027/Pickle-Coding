@@ -2513,7 +2513,7 @@
     $("endTitle").textContent = end.title;
     $("endName").innerHTML = `<b>${esc(state.name || "항해사")}</b> · ${esc(GAME.meta.title)} ${kind === "true" ? "진엔딩" : "일반 엔딩"}`;
     $("endStats").innerHTML = `
-      <div class="stat"><div class="k">서고 시간</div><div class="v">${fmtTime(state.elapsed)}</div></div>
+      <div class="stat"><div class="k">항해 시간</div><div class="v">${fmtTime(state.elapsed)}</div></div>
       <div class="stat"><div class="k">단서</div><div class="v">${hints}</div></div>
       <div class="stat"><div class="k">오답</div><div class="v">${wrong}</div></div>
       <div class="stat"><div class="k">등급</div><div class="v rank">${rank}</div></div>`;
@@ -2816,5 +2816,5 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
-  window.__ep4 = { state, GAME, startStage, showEnding };
+  window.__ep4 = { state, GAME, startStage, enterRoom, openPuzzle, showEnding };
 })();

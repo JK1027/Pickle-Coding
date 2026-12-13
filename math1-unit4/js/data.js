@@ -131,7 +131,7 @@ const GAME = {
             },
           ],
           gate: {
-            clues: ["signC", "chartPocket"],
+            clues: ["signC", "chartPocket", "compassChest"],
             nudge: [
               { who: "jeongho", text: "표지판부터. 어느 것이 멀쩡한지 봐야지." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },

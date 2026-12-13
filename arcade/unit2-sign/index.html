@@ -58,7 +58,7 @@
   /* ------------------------------------------------------------------ hud */
   .hud{position:relative;top:auto;z-index:20;display:flex;align-items:center;gap:6px;padding:5px 2px;
     background:transparent}
-  .screen[data-screen="play"] .hud{flex:0 0 auto;padding:5px 8px !important;margin:0 0 5px !important;gap:6px;border-radius:14px}
+  .screen[data-screen="play"] .hud{flex:0 0 auto;padding:5px 8px !important;margin:0 auto 5px !important;gap:6px;border-radius:14px}
   .hud .icon-btn{width:34px;height:34px;font-size:14px;flex:0 0 auto}
   .hud-stage{display:flex;align-items:center;gap:6px;min-width:0}
   .hud-stage b{font-size:15px;color:var(--zgreen);flex:0 0 auto}
@@ -112,6 +112,7 @@
     touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none}
   #cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
   #cv.grabbing{cursor:grabbing}
+  .screen[data-screen="play"] .feed{bottom:10px}
   .screen[data-screen="play"] .canvas-wrap{border-radius:20px !important;
     box-shadow:0 0 0 4px #fff,0 0 0 5px var(--pk-line,#e3ecf5),0 18px 34px rgba(31,71,110,.20) !important}
   .boss-tag{position:absolute;left:10px;top:10px;z-index:3;display:none;align-items:center;gap:6px;font-size:10.5px;font-weight:700;
@@ -141,7 +142,7 @@
   @keyframes feedIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
   /* ------------------------------------------------------------- controls */
-  .controls{flex:0 0 auto;display:flex;flex-direction:column;gap:5px;padding-top:1px}
+  .controls{flex:0 0 auto;display:flex;flex-direction:column;gap:5px;padding-top:1px;margin:0 auto}
   .lane-bar{display:flex;align-items:stretch;gap:6px;height:42px}
   .lane-bar.off{display:none}
   .lane-tap{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:6px;
@@ -425,7 +426,7 @@
           <div class="feed" id="feed"></div>
         </div>
       </div>
-      <div class="controls">
+      <div class="controls" id="controls">
         <div class="lane-bar" id="lane-bar">
           <button class="lane-tap l" data-lane="0" type="button"><span class="lt">◀ 왼쪽</span><b id="lane-l">+5</b></button>
           <span class="drag-hint" aria-hidden="true"><i>↔</i><em>끌어서 이동</em></span>

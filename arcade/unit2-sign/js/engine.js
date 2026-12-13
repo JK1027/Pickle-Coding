@@ -82,11 +82,11 @@
     el.introTip = $('#intro-tip'); el.introRounds = $('#intro-rounds');
     el.introGo = $('#btn-intro-go'); el.introBack = $('#btn-intro-back');
     el.hudBadge = $('#hud-badge'); el.hudName = $('#hud-name'); el.hudDots = $('#hud-dots');
-    el.squadVal = $('#squad-val'); el.hudSquad = $('#hud-squad');
+    el.squadVal = $('#squad-val'); el.hudSquad = $('#hud-squad'); el.hud = $('.screen[data-screen="play"] .hud');
     el.feverBadge = $('#fever-badge'); el.score = $('#hud-score'); el.hudTime = $('#hud-time');
     el.home = $('#btn-home');
     el.prompt = $('#prompt'); el.timerbar = $('#timerbar'); el.timerfill = $('#timerfill');
-    el.cabinet = $('#cabinet'); el.wrap = $('#wrap'); el.cv = $('#cv');
+    el.cabinet = $('#cabinet'); el.wrap = $('#wrap'); el.cv = $('#cv'); el.controls = $('#controls');
     el.bossTag = $('#boss-tag'); el.bossShield = $('#boss-shield');
     el.feed = $('#feed');
     el.laneBar = $('#lane-bar'); el.laneL = $('#lane-l'); el.laneR = $('#lane-r');
@@ -138,6 +138,8 @@
     var h = w * 16 / 9;
     el.wrap.style.width = w.toFixed(2) + 'px';
     el.wrap.style.height = h.toFixed(2) + 'px';
+    if (el.hud) el.hud.style.width = w.toFixed(2) + 'px';
+    if (el.controls) el.controls.style.width = w.toFixed(2) + 'px';
     resizePlay(w, h);
   }
 

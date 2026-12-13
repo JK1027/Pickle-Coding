@@ -424,7 +424,6 @@
     if (R.d.k === 'merge') {
       R.drag = { t: t, x: p.x, y: p.y, moved: 0, ox: t.x, oy: t.y };
       t.state = 'drag';
-      R.sel = t;
     } else {
       act(t);
     }
@@ -453,9 +452,15 @@
       var dx = Math.abs(o.x - t.x), dy = Math.abs(o.y - t.y);
       if (dx < (o.w + t.w) * 0.36 && dy < (o.h + t.h) * 0.46) { other = o; break; }
     }
-    if (other) { tryMerge(t, other); }
-    else if (d.moved > 10) { t.state = 'bench'; t.x = t.hx; t.y = t.hy; R.sel = null; }
-    else { t.state = 'bench'; t.x = t.hx; t.y = t.hy; }
+    if (other) { tryMerge(t, other); e.preventDefault(); return; }
+    t.state = 'bench'; t.x = t.hx; t.y = t.hy;
+    if (d.moved <= 10) {
+      /* 탭 두 번 폴백 */
+      if (R.sel && R.sel !== t) { tryMerge(R.sel, t); R.sel = null; }
+      else { R.sel = (R.sel === t ? null : t); if (R.sel) SFX.play('grab'); }
+    } else {
+      R.sel = null;
+    }
     e.preventDefault();
   }
 
@@ -1059,10 +1064,14 @@
   function drawBench(G) {
     /* 접시 */
     var cy = G.benchY + G.tokenH * 0.30;
+    var live = R.tokens.filter(function (t) { return t.state !== 'gone'; });
+    var span = 0;
+    live.forEach(function (t) { span = Math.max(span, Math.abs(t.hx !== undefined ? t.hx : t.x - G.cx) + t.w * 0.5); });
+    var prx = Math.min(G.W * 0.46, Math.max(G.W * 0.22, span + 34));
     ctx.save();
-    A.softShadow(ctx, G.cx, cy + G.tokenH * 0.16, G.W * 0.40, G.tokenH * 0.26, 0.16);
+    A.softShadow(ctx, G.cx, cy + G.tokenH * 0.16, prx * 0.92, G.tokenH * 0.26, 0.16);
     ctx.beginPath();
-    ctx.ellipse(G.cx, cy, G.W * 0.42, G.tokenH * 0.60, 0, 0, Math.PI * 2);
+    ctx.ellipse(G.cx, cy, prx, G.tokenH * 0.58, 0, 0, Math.PI * 2);
     var pg = ctx.createLinearGradient(0, cy - G.tokenH * 0.5, 0, cy + G.tokenH * 0.5);
     pg.addColorStop(0, 'rgba(255,255,255,0.96)');
     pg.addColorStop(1, 'rgba(236,220,189,0.96)');
@@ -1488,7 +1497,6 @@
     el.cv.addEventListener('pointermove', onMove);
     el.cv.addEventListener('pointerup', onUp);
     el.cv.addEventListener('pointercancel', onUp);
-    el.cv.addEventListener('click', onTapSelect);
 
     document.addEventListener('keydown', function (e) {
       if (screen === 'title' && (e.key === 'Enter' || e.key === ' ')) { newRun('campaign', 0); return; }

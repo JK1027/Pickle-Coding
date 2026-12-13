@@ -687,6 +687,8 @@
   }
 
   function completePuzzle(room) {
+    const staleFb = document.querySelector("#puzzleBody .fb");
+    if (staleFb) staleFb.remove();
     prog().solved[room.id] = true;
     prog().solvedAt = prog().solvedAt || {};
     prog().solvedAt[room.id] = Date.now();
@@ -775,6 +777,8 @@
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
         input.value = input.value.replace(f.decimal ? /[^0-9.\-]/g : /[^0-9]/g, "");
+        const fb = container.querySelector(".fb");
+        if (fb) fb.remove();
       });
       input.addEventListener("keydown", (e) => {
         if (e.key === "Enter") { e.preventDefault(); const b = container.querySelector(".btn-primary"); if (b) b.click(); }
@@ -1160,6 +1164,8 @@
         if (numEq(v, pz.repairAnswer)) {
           prog().repairs[room.id] = true;
           save();
+          const stale = body.querySelector(".fb");
+          if (stale) stale.remove();
           Sound.sfx.unlock();
           repairWrap.innerHTML = `<div class="repair-ok">표가 고쳐졌다. 05:00 = ${pz.repairAnswer}일. 합계 1,000일, 상대도수의 합 1.000.</div>`;
           const bad = rows.find((r) => r.tamper);
@@ -1268,6 +1274,7 @@
     const found = { odd: !!prog().tapeFound, no: prog().tapeFound ? prog().tapeFoundNo : null };
     const fieldWrap = document.createElement("div");
     fieldWrap.className = "tape-fields";
+    body.appendChild(fieldWrap);
 
     function showFields() {
       if (fieldWrap.dataset.open) return;
@@ -1419,7 +1426,7 @@
         bar.style.height = h + "%";
       });
       const factor = origin < maxVal ? (maxVal - origin) / Math.max(1, 250 - origin) : 0;
-      readout.innerHTML = `세로축 ${origin}부터 · 300일 막대와 250일 막대의 높이 차이 <b>×${factor.toFixed(1)}</b>${origin === 0 ? " · 원래 차이 1.2배" : ""}`;
+      readout.innerHTML = `세로축 ${origin}부터 · 300일 막대와 250일 막대의 높이 차이 <b>×${factor.toFixed(1)}</b>${origin === 0 ? " (원래 차이)" : " (과장)"}`;
       chart.classList.toggle("clear", origin === 0);
       if (range && Number(range.value) !== origin) range.value = origin;
       if (numInput && numInput.value !== String(origin)) numInput.value = String(origin);
@@ -1982,6 +1989,7 @@
       location.reload();
     });
 
+    $("explainClose").addEventListener("click", () => closeModal("explainModal"));
     $("hintBtn").addEventListener("click", openHints);
     $("hintNext").addEventListener("click", revealHint);
     $("navPrev").addEventListener("click", () => goRoom(-1));

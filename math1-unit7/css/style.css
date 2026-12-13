@@ -465,9 +465,9 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   border-radius: 14px; padding: 14px;
   box-shadow: 0 24px 60px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.04);
   cursor: pointer;
-  transition: opacity .25s, transform .25s;
+  transition: opacity .25s, transform .25s, visibility .25s;
 }
-.dialogue.hidden { opacity: 0; transform: translateX(-50%) translateY(14px); pointer-events: none; }
+.dialogue.hidden { opacity: 0; visibility: hidden; transform: translateX(-50%) translateY(14px); pointer-events: none; }
 .portrait {
   width: 88px; min-width: 88px; height: 112px; border-radius: 9px;
   background: center 18% / cover no-repeat;

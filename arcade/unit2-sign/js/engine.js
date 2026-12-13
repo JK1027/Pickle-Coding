@@ -426,7 +426,7 @@
         S.squad = st.start;
         toast('증원 분대 도착 · 분대 ' + D.disp(st.start));
         SFX.play('supply');
-        float(W / 2, H * 0.55, '보급', '#8df2df', 22);
+        popcornSquad(st.start);
       }
       S.round = st.rounds[S.ri];
     } else {
@@ -1246,6 +1246,16 @@
     }
   }
   function ring(x, y, col, r) {
+    /* 같은 자리에 링이 겹겹이 쌓여 과녁처럼 보이던 문제 — 근처에 살아 있는 링이 있으면 새로 만들지 않고 수명만 늘린다 */
+    for (var i = 0; i < S.rings.length; i++) {
+      var e = S.rings[i];
+      if (e.life > 0.12 && Math.abs(e.x - x) < 30 && Math.abs(e.y - y) < 30) {
+        e.life = Math.max(e.life, 0.34);
+        e.max = Math.max(e.max, r || e.max);
+        e.col = col || e.col;
+        return;
+      }
+    }
     S.rings.push({ x: x, y: y, r: 4, max: r || 60, life: 0.45, maxLife: 0.45, col: col || '#fff' });
   }
   function toast(msg, ms) {
@@ -1396,7 +1406,7 @@
     var R = gateHeaderRect(side);
     var L = gateSpan(side, S.gateZ);
     var fx = R && R.shown ? R.cx : L.cx;
-    var fy = R && R.shown ? Math.max(11, R.y0 - 13) : L.topY - 6;
+    var fy = R && R.shown ? Math.max(11, R.y0 - 26) : L.topY - 6;
     float(fx, fy, '▲ +' + g.bonus, '#b6ffd2', 15, 'gp' + side);
     SFX.play('gatePwr', { n: g.bonus });
     refreshGateLabels();
@@ -3193,16 +3203,7 @@
       rr(ctx, bx2, by2, bw2, bh2, bh2 * 0.5); ctx.fill();
       ctx.fillStyle = better ? 'rgba(120,250,230,.98)' : 'rgba(255,118,138,.98)';
       if (bw2 * hpR > 0.6) { rr(ctx, bx2, by2, bw2 * hpR, bh2, bh2 * 0.5); ctx.fill(); }
-      if (w > 70) {
-        var hfs = Math.max(7, Math.min(bh2 * 1.5, w * 0.05));
-        ctx.font = '900 ' + hfs.toFixed(1) + 'px ui-monospace, Menlo, monospace';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.lineWidth = 2.4;
-        ctx.strokeStyle = 'rgba(2,8,14,.85)';
-        ctx.strokeText(String(Math.max(0, g.hp)), L.cx, by2 + bh2 * 0.5);
-        ctx.fillStyle = '#f2ffff';
-        ctx.fillText(String(Math.max(0, g.hp)), L.cx, by2 + bh2 * 0.5);
-      }
+      /* 내구도 숫자는 게임 내부 값이라 플레이어에게 의미가 없다 — 바만 보여 준다 */
       /* 금 간 자국 */
       if (hpR < 1) {
         var nCr = Math.round((1 - hpR) * 8);
@@ -3399,7 +3400,10 @@
   }
 
   function gateHeaderRect(side) {
-    if (!S || !S.round) return null;
+    if (!S || !S.round || !S.gates) return null;
+    /* 식 표지판은 분대가 서 있는 레인 게이트에만 — 두 판이 가운데서 겹쳐 글자가 잘리던 문제 */
+    var occ = S.px < 0 ? 0 : 1;
+    if (side !== occ && !S.gates[occ].broken) return { shown: false, side: side };
     var L = gateSpan(side, S.gateZ);
     if (L.w < 40) return { shown: false, side: side };
     var txt = gateLabelOf(side, S.squad);
@@ -3407,9 +3411,9 @@
     var fs = clamp(L.w * 0.28, 9, 24);
     var tw = formulaWidth(txt, fs);
     var chipW = bonus > 0 ? fs * 1.6 : 0;
-    var maxW = L.w * 1.5;
+    var maxW = L.w * 1.7;
     if (tw + chipW + fs * 1.5 > maxW) {
-      fs = Math.max(7, fs * maxW / (tw + chipW + fs * 1.5));
+      fs = Math.max(10.5, fs * maxW / (tw + chipW + fs * 1.5));
       tw = formulaWidth(txt, fs);
       chipW = bonus > 0 ? fs * 1.6 : 0;
     }
@@ -3420,7 +3424,7 @@
     var y0 = bottomY - ph;
     /* 식이 판 안에 다 들어가지 않거나, 작아서 읽기 어려운 거리면 일찍 숨긴다 —
        그때는 하단 레인 버튼이 같은 식을 크게 보여 준다. */
-    var fits = tw + chipW + fs * 1.4 <= pw + 0.5 && fs >= 13;
+    var fits = tw + chipW + fs * 1.4 <= pw + 0.5 && fs >= 10.5;
     return {
       shown: y0 >= 2 && fits, side: side, txt: txt, fs: fs, cx: L.cx, tw: tw, chipW: chipW,
       x0: L.cx - pw / 2, y0: y0, x1: L.cx + pw / 2, y1: y0 + ph, barH: barH,
@@ -4200,7 +4204,7 @@
       ctx.globalAlpha = alp;
       ctx.translate(pb.x, pb.y - kp * 46);
       ctx.scale(sc, sc);
-      ctx.font = '900 ' + Math.round(clamp(W * 0.086, 22, 42)) + 'px ui-monospace, Menlo, monospace';
+      ctx.font = '900 ' + Math.round(clamp(W * 0.072, 20, 36)) + 'px ui-monospace, Menlo, monospace';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(8,14,24,.85)';
       ctx.strokeText(pb.text, 0, 0);

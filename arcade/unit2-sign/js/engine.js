@@ -114,7 +114,7 @@
   /* -------------------------------------------------------------- viewport */
   var screen = 'title';
   var cv, ctx, W = 0, H = 0, DPR = 1;
-  var G = { f: 620, h: 150, horizon: 0, zSquad: 560, zPass: 520, road: 96 };
+  var G = { f: 620, h: 168, horizon: 0, zSquad: 460, zPass: 420, road: 200, gateTop: 152 };
   var TC, TX, TW = 0, TH = 0, TDPR = 1;
   var stars = [], skyline = [], dust = [];
 
@@ -126,8 +126,8 @@
     el.cv.width = Math.round(W * DPR); el.cv.height = Math.round(H * DPR);
     ctx = el.cv.getContext('2d');
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    G.f = clamp(H * 1.06, 430, 900);
-    G.horizon = H * 0.42;
+    G.f = clamp(H * 0.94, 380, 820);
+    G.horizon = H * 0.4;
     buildBackdrop();
   }
 
@@ -184,7 +184,7 @@
   function makeCampaignState() {
     return {
       mode: 'campaign', stageIdx: 0, stage: D.STAGES[0],
-      ri: -1, round: null, squad: D.STAGES[0].start, lane: 1, squadX: 22, camX: 8,
+      ri: -1, round: null, squad: D.STAGES[0].start, lane: 1, squadX: 55, camX: 18,
       score: 0, combo: 0, maxCombo: 0, feverOn: false, feverT: 0,
       hearts: 0, taLeft: 0, elapsed: 0, dist: 0, speed: MODES.campaign.base,
       phase: 'gate', flowT: 0, gateZ: 2400, spawnT: 1.2, fireT: 0,
@@ -250,7 +250,7 @@
     SFX.unlock();
     S = {
       mode: mode, stageIdx: -1, stage: null,
-      ri: -1, round: null, squad: 12, lane: 1, squadX: 22, camX: 8,
+      ri: -1, round: null, squad: 12, lane: 1, squadX: 55, camX: 18,
       score: 0, combo: 0, maxCombo: 0, feverOn: false, feverT: 0,
       hearts: mode === 'endless' ? 3 : 0,
       taLeft: mode === 'timeattack' ? MODES.timeattack.time : 0,
@@ -889,29 +889,29 @@
 
   function updateRunner(d) {
     /* 분대·카메라 레인 이동 */
-    var tx = S.lane === 0 ? -22 : 22;
+    var tx = S.lane === 0 ? -55 : 55;
     S.squadX = lerp(S.squadX, tx, Math.min(1, d * 9));
-    S.camX = lerp(S.camX, S.lane === 0 ? -7 : 7, Math.min(1, d * 6));
+    S.camX = lerp(S.camX, S.lane === 0 ? -16 : 16, Math.min(1, d * 6));
 
     /* 좀비 스폰 */
-    if (S.zs.length < 12) {
+    if (S.zs.length < 14) {
       S.spawnT -= d;
       if (S.spawnT <= 0) {
-        var n = Math.random() > 0.72 ? 2 : 1;
+        var n = Math.random() > 0.45 ? 3 : 2;
         for (var i = 0; i < n; i++) spawnZombie();
-        S.spawnT = rnd(0.8, 1.7);
+        S.spawnT = rnd(1.5, 2.4);
       }
     }
     /* 자동 사격 */
     S.fireT -= d;
     if (S.fireT <= 0 && S.zs.length) {
-      S.fireT = Math.max(0.08, 0.5 / (1 + S.squad * 0.045) / (S.feverOn ? 2 : 1));
+      S.fireT = Math.max(0.08, 0.55 / (1 + S.squad * 0.05) / (S.feverOn ? 2 : 1));
       shootNearest();
     }
     /* 좀비 이동 */
     for (var k = S.zs.length - 1; k >= 0; k--) {
       var z = S.zs[k];
-      z.z -= (95 + S.speed * 0.16) * d;
+      z.z -= (150 + S.speed * 0.28) * d;
       z.ph += d * 7;
       if (z.z < G.zPass + 12) {
         S.zs.splice(k, 1);
@@ -955,9 +955,9 @@
   var ztypes = ['kid', 'kid', 'kid', 'shield', 'big'];
   function spawnZombie() {
     var type = pick(ztypes);
-    var lane = pick([-26, 0, 26]);
+    var lane = pick([-55, 0, 55]);
     S.zs.push({
-      x: lane + rnd(-6, 6), z: rnd(1700, 2400), hp: type === 'shield' ? 3 : (type === 'big' ? 2 : 1),
+      x: lane + rnd(-14, 14), z: rnd(1500, 2150), hp: type === 'shield' ? 3 : (type === 'big' ? 2 : 1),
       maxHp: type === 'shield' ? 3 : (type === 'big' ? 2 : 1),
       type: type, ph: rnd(0, 6.3), dead: false
     });
@@ -1101,7 +1101,7 @@
   }
 
   function drawRoad() {
-    var ROAD = G.road, zN = 330, zF = 5200;
+    var ROAD = G.road, zN = 275, zF = 5200;
     var a = proj(-ROAD, 0, zN), b = proj(-ROAD, 0, zF), c = proj(ROAD, 0, zF), d = proj(ROAD, 0, zN);
     var g = ctx.createLinearGradient(0, G.horizon, 0, H);
     g.addColorStop(0, '#0c1d20');
@@ -1125,23 +1125,39 @@
     var seg = 150, dash = 78;
     var off = S.dist % seg;
     for (var i = 0; i < 20; i++) {
-      var z0 = 420 - off + i * seg;
-      if (z0 < 330) continue;
+      var z0 = 380 - off + i * seg;
+      if (z0 < 275) continue;
       var z1 = z0 + dash;
-      var p1 = proj(-3, 0, z0), p2 = proj(-3, 0, z1), p3 = proj(3, 0, z1), p4 = proj(3, 0, z0);
+      var p1 = proj(-4, 0, z0), p2 = proj(-4, 0, z1), p3 = proj(4, 0, z1), p4 = proj(4, 0, z0);
       var al = clamp(1 - z0 / 4200, 0.05, 0.55);
       quad(p1, p2, p3, p4, 'rgba(200,240,220,' + al.toFixed(3) + ')');
     }
 
     /* 좌우 레인 안내선 */
-    [-48, 48].forEach(function (x) {
-      var p1 = proj(x, 0, 420), p2 = proj(x, 0, 3600);
+    [-100, 100].forEach(function (x) {
+      var p1 = proj(x, 0, 360), p2 = proj(x, 0, 3600);
       var lg = ctx.createLinearGradient(p1.x, p1.y, p2.x, p2.y);
       lg.addColorStop(0, 'rgba(146,178,205,.22)');
       lg.addColorStop(1, 'rgba(146,178,205,0)');
       ctx.strokeStyle = lg; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
     });
+
+    /* 가장자리 네온 포스트 — 속도감 */
+    var off2 = S.dist % 240;
+    for (var k = 0; k < 10; k++) {
+      var zp = 275 - off2 + k * 240;
+      if (zp < 275) continue;
+      [-1, 1].forEach(function (sgn) {
+        var p = proj(sgn * (G.road + 16), 0, zp);
+        var hh = 34 * p.s;
+        var al = clamp(1 - zp / 3600, 0.06, 0.55);
+        ctx.fillStyle = 'rgba(245,192,105,' + (al * 0.9).toFixed(3) + ')';
+        ctx.fillRect(p.x - Math.max(1, 1.6 * p.s), p.y - hh, Math.max(2, 3.2 * p.s), hh);
+        ctx.fillStyle = 'rgba(255,240,190,' + al.toFixed(3) + ')';
+        ctx.fillRect(p.x - Math.max(1, 1.6 * p.s), p.y - hh, Math.max(2, 3.2 * p.s), Math.max(2, 4 * p.s));
+      });
+    }
   }
 
   function drawRunner(t) {
@@ -1168,8 +1184,8 @@
   }
 
   function drawGate(g, side, z, chosen, better) {
-    var x0 = side === 0 ? -92 : 8, x1 = side === 0 ? -8 : 92;
-    var yTop = 128;
+    var x0 = side === 0 ? -196 : 6, x1 = side === 0 ? -6 : 196;
+    var yTop = G.gateTop;
     var a = proj(x0, 0, z), b = proj(x1, 0, z), c = proj(x1, yTop, z), d = proj(x0, yTop, z);
     var fade = clamp(1.35 - z / 2600, 0.18, 1);
     var w = Math.abs(b.x - a.x);
@@ -1195,8 +1211,8 @@
     ctx.fillRect(b.x - 1.5, c.y, 3, b.y - c.y);
 
     /* 라벨 */
-    var fs = clamp(w * 0.34, 9, 30);
-    if (w > 46) {
+    var fs = clamp(w * 0.26, 10, 36);
+    if (w > 38) {
       var mid = { x: (a.x + b.x) / 2, y: (a.y + c.y) / 2 };
       ctx.font = '800 ' + fs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1214,8 +1230,8 @@
 
   function drawZombie(z, t) {
     var p = proj(z.x, 0, z.z);
-    var s = p.s * 1.15;
-    var h = 40 * s;
+    var s = p.s * 1.1;
+    var h = 52 * s;
     if (h < 3) return;
     var sway = Math.sin(z.ph) * 3 * s;
     var x = p.x + sway, y = p.y;
@@ -1278,7 +1294,7 @@
     var base = proj(S.squadX, 0, G.zSquad);
     var n = clamp(Math.round(S.squad), 1, 12);
     var s = clamp(base.s, 0.7, 1.4);
-    var h = 22 * s;
+    var h = 28 * s;
     /* 분대 그림자 */
     ctx.fillStyle = 'rgba(0,0,0,.4)';
     ctx.beginPath(); ctx.ellipse(base.x, base.y + 2, h * (0.9 + n * 0.06), h * 0.24, 0, 0, 6.2832); ctx.fill();

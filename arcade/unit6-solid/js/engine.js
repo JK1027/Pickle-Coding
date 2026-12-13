@@ -294,7 +294,7 @@
       top.push({ pts: sec.slice(), mat: 'cut', nrm: plane.n });
       bot.push({ pts: sec.slice().reverse(), mat: 'cut', nrm: mul(plane.n, -1) });
     }
-    return { top: { faces: top }, bottom: { faces: bot }, section: sec };
+    return { top: { faces: top }, bottom: { faces: bot }, section: sec, plane: plane };
   }
 
   /* --------------------------------------------------------------- palette */
@@ -510,6 +510,44 @@
     c.fillStyle = sg;
     c.beginPath(); c.ellipse(W * 0.5, baseY, W * 0.5, H * 0.06, 0, 0, 6.3); c.fill();
 
+    // 5b) 공방 소품 — 물병(왼쪽 아래) · 나무자(오른쪽 아래) · 종이
+    c.save();
+    // 종이 한 장
+    c.fillStyle = 'rgba(255,252,242,.55)';
+    c.beginPath();
+    if (c.roundRect) c.roundRect(W * 0.06, H * 0.78, W * 0.24, H * 0.09, 8); else c.rect(W * 0.06, H * 0.78, W * 0.24, H * 0.09);
+    c.fill();
+    // 물병
+    var jx = W * 0.1, jy = H * 0.86, jw = W * 0.1, jh = H * 0.1;
+    c.fillStyle = 'rgba(180,225,245,.75)';
+    c.beginPath();
+    if (c.roundRect) c.roundRect(jx, jy - jh, jw, jh, jw * 0.28); else c.rect(jx, jy - jh, jw, jh);
+    c.fill();
+    c.fillStyle = 'rgba(90,170,215,.8)';
+    c.beginPath();
+    if (c.roundRect) c.roundRect(jx + 2, jy - jh * 0.62, jw - 4, jh * 0.62 - 2, jw * 0.24); else c.rect(jx + 2, jy - jh * 0.62, jw - 4, jh * 0.62);
+    c.fill();
+    c.fillStyle = 'rgba(255,255,255,.6)';
+    c.beginPath(); c.ellipse(jx + jw * 0.5, jy - jh, jw * 0.5, jh * 0.09, 0, 0, 6.3); c.fill();
+    c.strokeStyle = 'rgba(120,90,55,.35)'; c.lineWidth = 1;
+    c.beginPath(); c.ellipse(jx + jw * 0.5, jy, jw * 0.5, jh * 0.09, 0, 0, 6.3); c.stroke();
+    // 나무자
+    c.save();
+    c.translate(W * 0.72, H * 0.9);
+    c.rotate(-0.06);
+    c.fillStyle = 'rgba(247,214,150,.9)';
+    c.fillRect(0, 0, W * 0.24, H * 0.022);
+    c.strokeStyle = 'rgba(150,110,60,.55)'; c.lineWidth = 0.9;
+    c.strokeRect(0, 0, W * 0.24, H * 0.022);
+    for (var tk = 1; tk < 10; tk++) {
+      c.beginPath();
+      c.moveTo(W * 0.24 * tk / 10, 0);
+      c.lineTo(W * 0.24 * tk / 10, H * 0.012);
+      c.stroke();
+    }
+    c.restore();
+    c.restore();
+
     // 6) 비네트
     var vg = c.createRadialGradient(W * 0.5, H * 0.46, Math.min(W, H) * 0.3, W * 0.5, H * 0.46, Math.max(W, H) * 0.78);
     vg.addColorStop(0, 'rgba(120,80,40,0)');
@@ -607,7 +645,7 @@
   };
 
   function layoutScene(region) {
-    region = region || { rx: 0.05, ry: 0.12, rw: 0.90, rh: 0.60 };
+    region = region || { rx: 0.07, ry: 0.15, rw: 0.86, rh: 0.58 };
     fitView(sc.mesh, sc.W, sc.H, region.rx, region.ry, region.rw, region.rh);
     var c = proj(v3(0, 0, 0));
     sc.ctr = { x: c.x, y: c.y };
@@ -659,7 +697,7 @@
     var b = SOLID[sc.kind] || SOLID.cylinder;
     layoutScene(round.mode === 'net'
       ? { rx: 0.05, ry: 0.10, rw: 0.90, rh: 0.50 }
-      : { rx: 0.05, ry: 0.12, rw: 0.90, rh: 0.60 });
+      : { rx: 0.07, ry: 0.15, rw: 0.86, rh: 0.58 });
     buildCandidates(round);
     sc.ready = true;
   }
@@ -1673,7 +1711,7 @@
     var sel = ST.sel;
     layoutScene(ST.round.mode === 'net'
       ? { rx: 0.05, ry: 0.10, rw: 0.90, rh: 0.50 }
-      : { rx: 0.05, ry: 0.12, rw: 0.90, rh: 0.60 });
+      : { rx: 0.07, ry: 0.15, rw: 0.86, rh: 0.58 });
     buildCandidates(ST.round);
     ST.sel = clamp(sel, 0, Math.max(0, sc.cands.length - 1));
     renderTarget();
@@ -2496,9 +2534,10 @@
         if (ST.tl <= 0) { ST.tl = 0; timeAttackEnd(); }
       }
       updateParts(dt);
-      draw(ts);
+      try { draw(ts); }
+      catch (err) { if (!frame._warned) { frame._warned = true; if (global.console) console.error('draw error', err); } }
     } else if (ST.screen === 'title') {
-      drawTitleArt(ts);
+      try { drawTitleArt(ts); } catch (err) { if (!frame._warned) { frame._warned = true; if (global.console) console.error('title error', err); } }
     } else {
       updateParts(dt);
     }

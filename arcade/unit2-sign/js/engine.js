@@ -1787,17 +1787,6 @@
       }
     }
 
-    /* 분대 숫자 배지 */
-    var badge = D.disp(S.squad);
-    ctx.font = '900 ' + Math.max(10, h * 0.48).toFixed(0) + 'px ui-monospace, Menlo, monospace';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    var tw = ctx.measureText(badge).width;
-    var bw2 = tw + 16, bh2 = h * 0.66, bx = base.x, by = base.y + h * 0.34;
-    ctx.fillStyle = 'rgba(8,14,28,.86)';
-    rr(ctx, bx - bw2 / 2, by - bh2 / 2, bw2, bh2, bh2 / 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(125,246,255,.85)'; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.fillStyle = '#d6fbff';
-    ctx.fillText(badge, bx, by + 1);
   }
 
   /* SD 우주 해병 — 등 뒤 3인칭(스프라이트) */

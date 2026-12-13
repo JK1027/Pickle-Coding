@@ -1450,7 +1450,7 @@
     var b = S.boss;
     var ap = b ? b.appear : 1;
     var cx = W / 2;
-    var R = Math.min(W * 0.25, H * 0.27) * (0.72 + 0.28 * ap);
+    var R = Math.min(W * 0.26, H * 0.33) * (0.72 + 0.28 * ap);
     var bob = Math.sin(t * 1.7) * R * 0.035;
     var headY = H * 0.27 + (1 - ap) * R * 1.9 + bob;
 
@@ -1578,12 +1578,12 @@
     /* 분대 (아래쪽) */
     var base = proj(0, 0, G.zSquad);
     var n = clamp(Math.round(S.squad), 1, 12);
-    var sh = 22;
+    var sh = 26;
     var idx = 0;
     for (var r2 = 0; r2 < Math.ceil(n / 5); r2++) {
       var inRow = Math.min(5, n - r2 * 5);
       for (var c3 = 0; c3 < inRow; c3++) {
-        drawSoldier(base.x + (c3 - (inRow - 1) / 2) * 18, base.y - r2 * 11, sh, idx++, t);
+        drawSoldier(base.x + (c3 - (inRow - 1) / 2) * 21, base.y - r2 * 13, sh, idx++, t);
       }
     }
     ctx.font = '900 12px ui-monospace, Menlo, monospace';

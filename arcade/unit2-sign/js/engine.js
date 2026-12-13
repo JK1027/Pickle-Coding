@@ -1245,7 +1245,7 @@
       ctx.font = '800 ' + fs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
       var tw = ctx.measureText(txt).width;
       if (tw > w * 0.84) { fs = fs * (w * 0.84) / tw; ctx.font = '800 ' + fs.toFixed(0) + 'px ui-monospace, Menlo, monospace'; }
-      var mid = { x: (a.x + b.x) / 2, y: c.y + (a.y - c.y) * 0.66 };
+      var mid = { x: (a.x + b.x) / 2, y: c.y + (a.y - c.y) * 0.24 };
       ctx.globalAlpha = fade * labelA;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = chosen ? '#eafff9' : 'rgba(226,242,246,.9)';

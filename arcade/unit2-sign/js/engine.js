@@ -172,6 +172,9 @@
     G.road = W * 0.28;                  /* 분대 평면에서 도로 반폭 (px) */
     G.f = G.zSquad;                     /* 분대 평면에서 s = 1 */
     G.zPass = G.zSquad;                 /* 게이트는 분대가 서 있는 바로 그 평면을 지난다 */
+    /* 게이트 높이는 카메라 높이에 비례 — 어떤 화면비에서도 상단 헤더가
+       분대 머리 위(화면 0.50H 부근)에 오고, 캐릭터와 겹치지 않는다. */
+    G.gateTop = G.h * 1.2;
   }
 
   function resizeTitle() {
@@ -364,7 +367,7 @@
     el.laneBtns.forEach(function (b) { b.classList.remove('good', 'bad'); b.disabled = false; });
     refreshGateLabels();
     syncHUD();
-    setPrompt('<span class="pl">분대 <b>' + D.disp(S.squad) + '</b></span><span class="pm">더 커지는 게이트로!</span>');
+    setPrompt(promptGate());
   }
 
   function pickPoolRound() {
@@ -386,11 +389,17 @@
 
   function setPrompt(html) { el.prompt.innerHTML = html; }
 
+  /* 상단 안내 — 조각 사이를 '·'로 확실히 띄운다(붙어 보이던 문제 수정) */
+  function promptGate() {
+    return '<span class="pl">분대 <b>' + D.disp(S.squad) + '</b></span>' +
+      '<span class="sep">·</span><span class="pm">더 커지는 게이트로!</span>';
+  }
+
   /* 분대 수가 바뀌면(배럴·피격) 게이트 안내도 즉시 갱신 */
   function refreshPrompt() {
     if (!S || !S.round) return;
     if (S.phase === 'gate') {
-      setPrompt('<span class="pl">분대 <b>' + D.disp(S.squad) + '</b></span><span class="pm">더 커지는 게이트로!</span>');
+      setPrompt(promptGate());
     }
   }
 
@@ -503,7 +512,8 @@
       toast('분대 전멸 직전 — 마지막 1명이 버텼다');
       shake(15);
     }
-    setPrompt('<span class="pl">분대 <b>' + D.disp(S.squad) + '</b></span><span class="pm">' +
+    setPrompt('<span class="pl">분대 <b>' + D.disp(S.squad) + '</b></span>' +
+      '<span class="sep">·</span><span class="pm">' +
       (good ? '게이트 통과!' : '손해 — 다음 게이트를 노려요') + '</span>');
     S.phase = 'resolve';
     S.flowT = good ? 0.62 : 2.4;
@@ -667,7 +677,7 @@
   function shieldPoint() {
     var art = global.Unit2Art && global.Unit2Art.get();
     var bossW = Math.min(W * 0.96, H * 0.56);
-    var bossH = bossW * (art ? art.boss.h / art.boss.w : 0.717);
+    var bossH = bossW * (art ? art.boss.h / art.boss.w : 0.949);
     var by0 = H * 0.03 + (1 - (S.boss ? S.boss.appear : 1)) * bossH * 0.85;
     return { x: W / 2, y: by0 + bossH * 0.65 + bossW * 0.56 * 0.33 * 0.5 };
   }
@@ -1300,12 +1310,36 @@
     }
   }
 
-  /* 병력 규모에 따른 분대 티어 — 인원이 늘면 화력이 확실히 강해진다 */
+  /* 병력 규모에 따른 분대 티어 — 인원이 늘면 화력이 확실히 강해진다.
+     rows: 앞줄부터의 인원 구성(원근 대형). 3기씩 3줄 = 최대 9기 표시. */
   function squadVisual(n) {
     var m = Math.round(n);
-    if (m >= 19) return { tier: 2, count: clamp(Math.round(m / 4), 5, 8), perRow: 3, hMul: 98, gapX: 0.62, gapY: 0.55, label: '메카 분대', rgb: '201,164,255', bolt: '#c9a4ff', shots: 3, dmg: 2, gunY: 82, rate: 1.35 };
-    if (m >= 9) return { tier: 1, count: clamp(Math.round(m / 2), 5, 9), perRow: 3, hMul: 90, gapX: 0.60, gapY: 0.55, label: '정예 부대', rgb: '255,215,106', bolt: '#ffd76a', shots: 2, dmg: 1, gunY: 76, rate: 1.1 };
-    return { tier: 0, count: clamp(m, 1, 6), perRow: 3, hMul: 84, gapX: 0.58, gapY: 0.54, label: '', rgb: '125,246,255', bolt: '#7df6ff', shots: 1, dmg: 1, gunY: 70, rate: 1 };
+    if (m >= 19) return {
+      tier: 2, kind: 'mech', rows: [3, 3, 3], count: 9, hMul: 80,
+      label: '메카 분대', rgb: '201,164,255', bolt: '#c9a4ff',
+      shots: 3, dmg: 2, gunY: 60, rate: 1.35
+    };
+    if (m >= 9) return {
+      tier: 1, kind: 'elite', rows: [3, 3, 3], count: 9, hMul: 86,
+      label: '정예 부대', rgb: '255,215,106', bolt: '#ffd76a',
+      shots: 2, dmg: 1, gunY: 58, rate: 1.1
+    };
+    return {
+      tier: 0, kind: 'marine', rows: [3, 3], count: 6, hMul: 92,
+      label: '해병 분대', rgb: '125,246,255', bolt: '#7df6ff',
+      shots: 1, dmg: 1, gunY: 52, rate: 1
+    };
+  }
+
+  /* 표시 인원 — 분대 수가 적으면 앞줄부터 채운다 */
+  function squadSlots(vis, n) {
+    var list = [], left = Math.max(0, Math.min(n, vis.count));
+    for (var r = 0; r < vis.rows.length && left > 0; r++) {
+      var cnt = Math.min(vis.rows[r], left);
+      left -= cnt;
+      list.push({ row: r, cnt: cnt });
+    }
+    return list;
   }
 
   /* ----------------------------------------------------------------- draw */
@@ -1586,17 +1620,12 @@
     if (S.round && (S.phase === 'gate' || S.phase === 'resolve') && S.gateZ > 160) {
       var lv = D.gateVal(S.round.L, S.squad), rv = D.gateVal(S.round.R, S.squad);
       var occ = S.px < 0 ? 0 : 1;
-      drawGate(S.round.L, 0, S.gateZ, occ === 0, lv > rv, t);
-      drawGate(S.round.R, 1, S.gateZ, occ === 1, rv > lv, t);
+      drawGate(0, S.gateZ, occ === 0, lv > rv, t);
+      drawGate(1, S.gateZ, occ === 1, rv > lv, t);
     }
 
     drawSquad(t);
-    if (S.round && (S.phase === 'gate' || S.phase === 'resolve') && S.gateZ > 160) {
-      var lv2 = D.gateVal(S.round.L, S.squad), rv2 = D.gateVal(S.round.R, S.squad);
-      var occ2 = S.px < 0 ? 0 : 1;
-      drawGateLabel(S.round.L, 0, S.gateZ, occ2 === 0, lv2 > rv2, t);
-      drawGateLabel(S.round.R, 1, S.gateZ, occ2 === 1, rv2 > lv2, t);
-    }
+    drawSquadBadge(squadVisual(S.squad));
     drawBullets();
     drawPass(t);
     drawHoloScan(t);
@@ -1615,159 +1644,170 @@
     ctx.restore();
   }
 
-  /* 게이트 식 라벨 — 분대를 가리지 않도록 게이트 위에 마지막으로 얹는다 */
-  function drawGateLabel(g, side, z, chosen, better, t) {
+  /* ═══════════════════════ 홀로그램 에너지 게이트 ═══════════════════════
+     바닥에서 솟는 발광 기둥 + 상단 헤더 바 + 헤더 위 식 패널.
+     패널은 게이트 상단(화면 0.50H 부근)에 붙어 분대 머리 위로 올라가므로
+     캐릭터·배지와 절대 겹치지 않는다. 멀어서 읽을 수 없을 때는 그리지 않는다. */
+  function gateSpan(side, z) {
     var ROAD = G.road;
-    var x0 = side === 0 ? -ROAD : 0, x1 = side === 0 ? 0 : ROAD;
-    var a = proj(x0, 0, z), b = proj(x1, 0, z), c = proj(x1, G.gateTop, z);
-    var w = Math.abs(b.x - a.x);
-    if (w < 24) return;
-    var hgt = a.y - c.y;
-    var fade = clamp((z - 300) / 110, 0.04, 1) * clamp((5000 - z) / 1400, 0.3, 1);
-    var labelA = clamp((z - 350) / 80, 0, 1);
-    var alpha = fade * labelA;
-    if (alpha <= 0.02 || hgt < 12) return;
-    var txt = D.gateLabel(g, S.squad);
-    var fs = Math.max(10, hgt * 0.26);
-    ctx.font = '900 ' + fs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
-    var tw = ctx.measureText(txt).width;
-    /* 라벨 판(패딩 포함)이 레인 폭을 넘지 않게 — 두 게이트가 중앙에서 겹치지 않는다 */
-    var cw = tw / Math.max(1, fs);
-    if (tw + fs * 0.95 > w) {
-      fs = Math.max(7, w / (cw + 0.95));
-      ctx.font = '900 ' + fs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
-      tw = ctx.measureText(txt).width;
-    }
-    var mid = { x: (a.x + b.x) / 2, y: c.y + hgt * 0.14 };
-    var rgb = LANE_COL[side];
-    var pw = Math.min(w, tw + fs * 0.95), ph = fs * 1.55;
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    /* 어두운 판 — 어떤 배경에서도 식이 읽히게 */
-    ctx.fillStyle = chosen ? 'rgba(6,12,22,.72)' : 'rgba(6,12,22,.52)';
-    rr(ctx, mid.x - pw / 2, mid.y - ph / 2, pw, ph, ph * 0.34); ctx.fill();
-    ctx.strokeStyle = 'rgba(' + rgb + ',' + (chosen ? 0.95 : 0.5) + ')';
-    ctx.lineWidth = chosen ? 2 : 1.1;
-    ctx.stroke();
-    ctx.shadowColor = 'rgba(' + rgb + ',.95)';
-    ctx.shadowBlur = chosen ? 16 : 8;
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(txt, mid.x, mid.y + 0.5);
-    ctx.shadowBlur = 0;
-    var tagFs = Math.max(6, fs * 0.25);
-    ctx.font = '700 ' + tagFs.toFixed(1) + 'px ui-monospace, Menlo, monospace';
-    ctx.fillStyle = 'rgba(' + rgb + ',' + (chosen ? 0.95 : 0.55) + ')';
-    ctx.fillText(side === 0 ? '◀ LEFT' : 'RIGHT ▶', mid.x, mid.y + ph * 0.72);
-    if (S.answered && better) {
-      ctx.strokeStyle = 'rgba(150,240,180,.95)';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(mid.x, mid.y, Math.max(9, w * 0.13), 0, 6.2832);
-      ctx.stroke();
-    }
-    ctx.restore();
+    var x0 = side === 0 ? -ROAD : 0;
+    var x1 = side === 0 ? 0 : ROAD;
+    var a = proj(x0, 0, z), b = proj(x1, 0, z);
+    return { a: a, b: b, topY: a.y - G.gateTop * a.s, cx: (a.x + b.x) / 2, w: b.x - a.x };
   }
 
-  /* 홀로그램 게이트 — 왼쪽 레인 전체 / 오른쪽 레인 전체를 빈틈없이 */
-  function drawGate(g, side, z, chosen, better, t) {
-    var ROAD = G.road;
-    var x0 = side === 0 ? -ROAD : 0, x1 = side === 0 ? 0 : ROAD;
-    var yTop = G.gateTop;
-    var a = proj(x0, 0, z), b = proj(x1, 0, z), c = proj(x1, yTop, z), d = proj(x0, yTop, z);
-    /* 게이트는 분대 앞에서 가장 선명해야 한다 — 지나갈 때(430) 알파 1 */
-    var fade = clamp((z - 300) / 110, 0.04, 1) * clamp((5000 - z) / 1400, 0.3, 1);
-    var w = Math.abs(b.x - a.x);
-    if (w < 2) return;
-
+  function drawGate(side, z, chosen, better, t) {
+    var L = gateSpan(side, z);
+    var A = L.a, B = L.b, topY = L.topY, w = L.b.x - A.x;
+    if (w < 3) return;
     var rgb = LANE_COL[side];
-    var pulse = 0.7 + 0.3 * Math.sin(t * 3.2 + side * 1.9);
-    var emph = chosen ? 1 : 0.5;
-    var hgt = a.y - c.y;
-    var midX = (a.x + b.x) / 2;
-    var pw = Math.max(3.5, w * 0.075);
-    var beamH = Math.max(3, hgt * 0.055);
+    var pulse = 0.72 + 0.28 * Math.sin(t * 3 + side * 1.7);
+    var emph = chosen ? 1 : 0.52;
+    var fade = clamp((z - 235) / 140, 0, 1) * clamp((5200 - z) / 1600, 0.25, 1);
+    if (fade <= 0.02) return;
+    var hgt = A.y - topY;
 
     ctx.save();
     ctx.globalAlpha = fade;
 
-    /* 바닥 접지 발광 */
-    var gg = ctx.createRadialGradient(midX, a.y, 1, midX, a.y, Math.max(10, w * 0.95));
-    gg.addColorStop(0, 'rgba(' + rgb + ',' + (0.34 * emph * pulse).toFixed(3) + ')');
+    /* ── 바닥 접지 발광 ── */
+    var gg = ctx.createRadialGradient(L.cx, A.y, 1, L.cx, A.y, w * 0.95);
+    gg.addColorStop(0, 'rgba(' + rgb + ',' + (0.40 * emph * pulse).toFixed(3) + ')');
+    gg.addColorStop(0.5, 'rgba(' + rgb + ',' + (0.13 * emph).toFixed(3) + ')');
     gg.addColorStop(1, 'rgba(' + rgb + ',0)');
     ctx.fillStyle = gg;
     ctx.beginPath();
-    ctx.ellipse(midX, a.y, Math.max(10, w * 0.95), Math.max(4, w * 0.2), 0, 0, 6.2832);
+    ctx.ellipse(L.cx, A.y, w * 0.95, Math.max(3, w * 0.18), 0, 0, 6.2832);
     ctx.fill();
 
-    /* 에너지 막 */
-    var grd = ctx.createLinearGradient(0, c.y, 0, a.y);
-    grd.addColorStop(0, 'rgba(' + rgb + ',' + (0.66 * emph).toFixed(3) + ')');
-    grd.addColorStop(0.35, 'rgba(' + rgb + ',' + (0.38 * emph).toFixed(3) + ')');
-    grd.addColorStop(1, 'rgba(' + rgb + ',' + (0.14 * emph).toFixed(3) + ')');
-    quad(a, b, c, d, grd);
+    /* ── 에너지 막 ── */
+    var mg = ctx.createLinearGradient(0, topY, 0, A.y);
+    mg.addColorStop(0, 'rgba(' + rgb + ',' + (0.40 * emph).toFixed(3) + ')');
+    mg.addColorStop(0.32, 'rgba(' + rgb + ',' + (0.13 * emph).toFixed(3) + ')');
+    mg.addColorStop(0.82, 'rgba(' + rgb + ',' + (0.08 * emph).toFixed(3) + ')');
+    mg.addColorStop(1, 'rgba(' + rgb + ',' + (0.26 * emph).toFixed(3) + ')');
+    ctx.fillStyle = mg;
+    ctx.beginPath();
+    ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y);
+    ctx.lineTo(B.x, topY); ctx.lineTo(A.x, topY);
+    ctx.closePath(); ctx.fill();
 
-    /* 흐르는 에너지 줄무늬 */
-    for (var s2 = 0; s2 < 4; s2++) {
-      var yy = c.y + ((t * (60 + s2 * 24) + s2 * hgt * 0.25) % Math.max(18, hgt));
-      ctx.strokeStyle = 'rgba(255,255,255,' + (0.10 * emph).toFixed(3) + ')';
-      ctx.lineWidth = Math.max(1, hgt * 0.012);
-      ctx.beginPath(); ctx.moveTo(a.x + 2, yy); ctx.lineTo(b.x - 2, yy); ctx.stroke();
+    /* ── 위로 흐르는 에너지 셰브런 ── */
+    var n = 4 + Math.round(w / 30);
+    for (var i = 0; i < n; i++) {
+      var ph = (t * 0.55 + i / n) % 1;
+      var yy = A.y - ph * hgt;
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.05 + 0.12 * emph * (1 - ph)).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(1, w * 0.011);
+      ctx.beginPath();
+      ctx.moveTo(A.x + w * 0.03, yy);
+      ctx.lineTo(L.cx, yy - w * 0.11);
+      ctx.lineTo(B.x - w * 0.03, yy);
+      ctx.stroke();
     }
 
-    /* 스캔라인 */
-    var step = Math.max(3, hgt / 22);
-    ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.12 * emph + 0.04).toFixed(3) + ')';
+    /* ── 스캔라인 ── */
+    var step = Math.max(4, hgt / 26);
+    ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.05 + 0.05 * emph).toFixed(3) + ')';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    for (var y = c.y + step; y < a.y - 1; y += step) {
-      ctx.moveTo(a.x + 1, y); ctx.lineTo(b.x - 1, y);
+    for (var y = topY + step; y < A.y - 1; y += step) {
+      ctx.moveTo(A.x + 0.5, y); ctx.lineTo(B.x - 0.5, y);
     }
     ctx.stroke();
 
-    /* 막 테두리 글로우 */
-    ctx.save();
-    ctx.shadowColor = 'rgba(' + rgb + ',.95)';
-    ctx.shadowBlur = 16 * emph;
-    ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.55 + 0.4 * emph).toFixed(3) + ')';
-    ctx.lineWidth = chosen ? 3 : 1.8;
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath();
-    ctx.stroke();
-    ctx.restore();
-
-    /* 상단 메탈 빔 + 발광 스트립 */
-    ctx.fillStyle = '#22303f';
-    rr(ctx, d.x - pw * 0.35, c.y - beamH, (c.x - d.x) + pw * 0.7, beamH, beamH * 0.35); ctx.fill();
-    ctx.fillStyle = 'rgba(' + rgb + ',' + (0.9 * emph).toFixed(3) + ')';
-    ctx.fillRect(d.x, c.y - beamH * 0.62, Math.max(1, c.x - d.x), Math.max(1.4, beamH * 0.24));
-    ctx.fillStyle = 'rgba(255,255,255,' + (0.55 * emph).toFixed(3) + ')';
-    ctx.fillRect(d.x, c.y - beamH * 0.62, Math.max(1, c.x - d.x), Math.max(1, beamH * 0.08));
-
-    /* 좌우 메탈 포스트 (가운데는 양쪽이 겹쳐 정확히 한 줄) */
-    [[a.x, a.y], [b.x, b.y]].forEach(function (P) {
-      var px = P[0], py0 = P[1];
-      var mg = ctx.createLinearGradient(px - pw / 2, 0, px + pw / 2, 0);
-      mg.addColorStop(0, '#5c6f8c');
-      mg.addColorStop(0.33, '#2b3a52');
-      mg.addColorStop(0.62, '#16202f');
-      mg.addColorStop(1, '#0a1120');
-      ctx.fillStyle = mg;
-      rr(ctx, px - pw / 2, c.y - pw * 0.5, pw, py0 - c.y + pw * 0.5, pw * 0.28); ctx.fill();
-      ctx.strokeStyle = 'rgba(6,10,18,.85)';
-      ctx.lineWidth = Math.max(1, pw * 0.1);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(' + rgb + ',' + (0.85 * emph).toFixed(3) + ')';
-      ctx.fillRect(px - Math.max(1, pw * 0.1), c.y, Math.max(1.4, pw * 0.2), py0 - c.y);
-      ctx.fillStyle = 'rgba(200,225,255,.35)';
-      for (var v2 = 1; v2 <= 3; v2++) {
-        var vy = c.y + (py0 - c.y) * (v2 / 4);
-        ctx.beginPath(); ctx.arc(px, vy, Math.max(0.8, pw * 0.09), 0, 6.2832); ctx.fill();
-      }
-      ctx.fillStyle = 'rgba(' + rgb + ',.95)';
-      rr(ctx, px - pw * 0.4, c.y - beamH - pw * 0.3, pw * 0.8, pw * 0.5, pw * 0.2); ctx.fill();
+    /* ── 좌우 발광 기둥 ── */
+    [A, B].forEach(function (P) {
+      var pw = Math.max(4, w * 0.1);
+      var pg = ctx.createLinearGradient(P.x - pw, 0, P.x + pw, 0);
+      pg.addColorStop(0, 'rgba(' + rgb + ',0)');
+      pg.addColorStop(0.45, 'rgba(' + rgb + ',' + (0.55 * emph).toFixed(3) + ')');
+      pg.addColorStop(0.5, 'rgba(255,255,255,' + (0.9 * emph).toFixed(3) + ')');
+      pg.addColorStop(0.55, 'rgba(' + rgb + ',' + (0.55 * emph).toFixed(3) + ')');
+      pg.addColorStop(1, 'rgba(' + rgb + ',0)');
+      ctx.fillStyle = pg;
+      ctx.fillRect(P.x - pw, topY, pw * 2, A.y - topY);
     });
 
+    /* ── 상단 헤더 바 ── */
+    var barH = Math.max(3, hgt * 0.05);
+    ctx.fillStyle = chosen ? 'rgba(8,15,27,.94)' : 'rgba(8,15,27,.74)';
+    rr(ctx, A.x - barH * 0.5, topY - barH * 0.6, w + barH, barH, barH * 0.45); ctx.fill();
+    ctx.strokeStyle = 'rgba(' + rgb + ',' + (chosen ? 0.95 : 0.45) + ')';
+    ctx.lineWidth = Math.max(1, barH * 0.15); ctx.stroke();
+    ctx.fillStyle = 'rgba(' + rgb + ',' + (0.95 * emph).toFixed(3) + ')';
+    ctx.fillRect(A.x, topY - barH * 0.18, w, Math.max(1.2, barH * 0.22));
+    ctx.fillStyle = 'rgba(255,255,255,' + (0.42 * emph).toFixed(3) + ')';
+    ctx.fillRect(A.x, topY - barH * 0.18, w, Math.max(0.8, barH * 0.07));
+
+    /* ── 헤더 위 식 패널 ── */
+    drawGateHeader(gateHeaderRect(side), rgb, chosen, better, emph, hgt);
+    ctx.restore();
+  }
+
+  /* 게이트 식 — 상단 헤더 바 바로 위. 레인 폭 안에서만 그리고, 읽을 수 없는
+     거리에서는 생략한다(그때는 하단 레인 버튼이 같은 식을 크게 보여 준다).
+     위치 계산(gateHeaderRect)과 그리기를 분리해 검수에서 겹침을 수치로 확인한다. */
+  function monoFont(v) { return '900 ' + v.toFixed(1) + 'px ui-monospace, Menlo, monospace'; }
+
+  function gateHeaderRect(side) {
+    if (!S || !S.round) return null;
+    var L = gateSpan(side, S.gateZ);
+    if (L.w < 40) return { shown: false, side: side };
+    var g = side === 0 ? S.round.L : S.round.R;
+    var txt = D.gateLabel(g, S.squad);
+    var fs = clamp(L.w * 0.26, 9, 20);
+    ctx.font = monoFont(fs);
+    var tw = ctx.measureText(txt).width;
+    var maxW = L.w * 1.16;
+    if (tw + fs * 1.5 > maxW) {
+      fs = Math.max(7, fs * maxW / (tw + fs * 1.5));
+      ctx.font = monoFont(fs);
+      tw = ctx.measureText(txt).width;
+    }
+    var ph = Math.max(11, fs * 1.95);
+    var pw = Math.min(maxW, tw + fs * 1.5);
+    var barH = Math.max(3, (L.a.y - L.topY) * 0.05);
+    var bottomY = L.topY - barH * 1.25;
+    var y0 = bottomY - ph;
+    return {
+      shown: y0 >= 2, side: side, txt: txt, fs: fs, cx: L.cx,
+      x0: L.cx - pw / 2, y0: y0, x1: L.cx + pw / 2, y1: y0 + ph, barH: barH
+    };
+  }
+
+  function drawGateHeader(R, rgb, chosen, better, emph, hgt) {
+    if (!R || !R.shown) return;
+    var fs = R.fs, pw = R.x1 - R.x0, ph = R.y1 - R.y0;
+    ctx.save();
+    ctx.fillStyle = chosen ? 'rgba(5,11,20,.9)' : 'rgba(5,11,20,.74)';
+    rr(ctx, R.x0, R.y0, pw, ph, ph * 0.34); ctx.fill();
+    ctx.strokeStyle = 'rgba(' + rgb + ',' + (chosen ? 0.95 : 0.5) + ')';
+    ctx.lineWidth = chosen ? 1.8 : 1.1;
+    ctx.stroke();
+    /* 헤더 바와 패널을 잇는 짧은 리더 */
+    ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.5 * emph).toFixed(3) + ')';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(R.cx, R.y1);
+    ctx.lineTo(R.cx, R.y1 + Math.max(1, hgt * 0.02));
+    ctx.stroke();
+
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = monoFont(fs);
+    if (chosen) {
+      ctx.shadowColor = 'rgba(' + rgb + ',.95)';
+      ctx.shadowBlur = Math.min(18, fs * 1.2);
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(R.txt, R.cx, R.y0 + ph * 0.53);
+    ctx.shadowBlur = 0;
+
+    if (S.answered && better) {
+      ctx.strokeStyle = 'rgba(150,240,180,.95)';
+      ctx.lineWidth = 2.2;
+      rr(ctx, R.x0 - 1.5, R.y0 - 1.5, pw + 3, ph + 3, ph * 0.36); ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -1781,6 +1821,8 @@
     ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
   }
 
+  var ENEMY_ART = { kid: 'alien', big: 'brute', shield: 'guard', drone: 'drone' };
+
   function drawAlien(z, t, mul) {
     var p = proj(z.x, z.hgt || 0, z.z);
     var s = p.s;
@@ -1788,14 +1830,13 @@
     if (!art) return;
     var pack = art.get();
     var isD = z.type === 'drone';
-    var frames = pack.alien[z.type] || pack.alien.kid;
-    var frame = Math.sin(z.ph * 1.1) > 0 ? 0 : 1;
-    var img = isD ? pack.drone : frames[frame];
-    var hBase = isD ? 64 : (z.type === 'big' ? 118 : 84);
+    var img = pack[ENEMY_ART[z.type] || 'alien'] || pack.alien;
+    if (!img || !img.ok) return;
+    var hBase = isD ? 74 : (z.type === 'big' ? 122 : (z.type === 'shield' ? 100 : 88));
     var hPx = hBase * s;
     if (hPx < 5) return;
     var wPx = hPx * img.w / img.h;
-    var bob = isD ? Math.sin(z.ph * 0.8) * hPx * 0.07 : Math.abs(Math.sin(z.ph)) * hPx * 0.03;
+    var bob = isD ? Math.sin(z.ph * 0.8) * hPx * 0.07 : Math.abs(Math.sin(z.ph)) * hPx * 0.035;
     var x = p.x, y = p.y - bob;
     var al = clamp(1.35 - z.z / 3400, 0.55, 1) * (mul || 1);
 
@@ -1803,12 +1844,18 @@
     ctx.globalAlpha = al;
 
     if (!isD) {
-      ctx.fillStyle = 'rgba(0,0,0,.45)';
-      ctx.beginPath();
-      ctx.ellipse(p.x, p.y + Math.max(1, hPx * 0.02), wPx * 0.42, Math.max(1.5, hPx * 0.09), 0, 0, 6.2832);
-      ctx.fill();
+      /* 발밑 원근 그림자 */
+      ctx.save();
+      ctx.translate(p.x, p.y + 1);
+      ctx.scale(1, 0.26);
+      var sg = ctx.createRadialGradient(0, 0, wPx * 0.08, 0, 0, wPx * 0.52);
+      sg.addColorStop(0, 'rgba(3,6,14,.6)');
+      sg.addColorStop(1, 'rgba(3,6,14,0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(0, 0, wPx * 0.52, 0, 6.2832); ctx.fill();
+      ctx.restore();
     } else {
-      glowOrb(p.x, p.y, hPx * 0.55, '125,246,255', 0.12);
+      glowOrb(p.x, p.y, hPx * 0.62, '125,246,255', 0.12);
     }
 
     ctx.drawImage(img.cv, x - wPx / 2, y - hPx, wPx, hPx);
@@ -1817,40 +1864,23 @@
     if (z.hitT > 0) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = clamp(z.hitT * 6, 0, 0.9);
+      ctx.globalAlpha = clamp(z.hitT * 6, 0, 0.75);
       ctx.drawImage(img.cv, x - wPx / 2, y - hPx, wPx, hPx);
       ctx.restore();
     }
 
-    /* 방패 외계인 — 전방 에너지 실드 */
+    /* 방패 외계인 — 들고 있는 실드 앞쪽에 맥동하는 보호막 광 */
     if (z.type === 'shield') {
-      var shW = wPx * 0.95, shH = hPx * 0.5;
-      var shX = x, shY = y - hPx * 0.38;
       ctx.save();
-      ctx.globalAlpha = al * (0.55 + 0.22 * Math.sin(t * 3 + z.ph));
-      var sg = ctx.createLinearGradient(shX - shW / 2, shY - shH / 2, shX + shW / 2, shY + shH / 2);
-      sg.addColorStop(0, 'rgba(170,250,255,.30)');
-      sg.addColorStop(1, 'rgba(80,160,255,.14)');
-      ctx.fillStyle = sg;
-      ctx.beginPath();
-      ctx.moveTo(shX, shY - shH / 2);
-      ctx.lineTo(shX + shW / 2, shY - shH * 0.22);
-      ctx.lineTo(shX + shW / 2, shY + shH * 0.22);
-      ctx.lineTo(shX, shY + shH / 2);
-      ctx.lineTo(shX - shW / 2, shY + shH * 0.22);
-      ctx.lineTo(shX - shW / 2, shY - shH * 0.22);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(180,252,255,.75)';
-      ctx.lineWidth = Math.max(1, hPx * 0.02);
-      ctx.stroke();
+      ctx.globalAlpha = al * (0.18 + 0.12 * Math.sin(t * 3 + z.ph));
+      glowOrb(x, y - hPx * 0.45, wPx * 0.62, '125,255,240', 0.5);
       ctx.restore();
     }
 
     /* 체력 점 */
     if (z.maxHp > 1) {
       var pipW = Math.max(3, wPx * 0.18);
-      var pipY = y - hPx - Math.max(4, hPx * 0.07);
+      var pipY = y - hPx - Math.max(4, hPx * 0.06);
       for (var i2 = 0; i2 < z.maxHp; i2++) {
         ctx.fillStyle = i2 < z.hp ? 'rgba(255,235,150,.95)' : 'rgba(255,255,255,.18)';
         ctx.fillRect(x - (z.maxHp * pipW) / 2 + i2 * pipW, pipY, pipW * 0.66, Math.max(1.6, hPx * 0.025));
@@ -1898,79 +1928,149 @@
     ctx.restore();
   }
 
-  function drawSquad(t) {
-    var base = proj(S.viewX, 0, G.zSquad);
-    var vis = squadVisual(S.squad);
-    var n = vis.count;
-    var s = clamp(base.s, 0.7, 1.5);
-    var rows = Math.ceil(n / vis.perRow);
-    var h = vis.hMul * s;
-    /* 무리가 도로 폭을 넘지 않도록 살짝 축소 */
-    var groupW = Math.min(vis.perRow, n) * h * vis.gapX;
-    if (groupW > G.road * 1.7) h *= (G.road * 1.7) / groupW;
-
-    ctx.fillStyle = 'rgba(0,0,0,.5)';
-    ctx.beginPath(); ctx.ellipse(base.x, base.y + 2, h * (0.9 + n * 0.06), h * 0.2, 0, 0, 6.2832); ctx.fill();
-    var gl = ctx.createRadialGradient(base.x, base.y, 2, base.x, base.y, h * 2.8);
-    gl.addColorStop(0, 'rgba(' + vis.rgb + ',.15)');
-    gl.addColorStop(1, 'rgba(' + vis.rgb + ',0)');
-    ctx.fillStyle = gl;
-    ctx.beginPath(); ctx.arc(base.x, base.y, h * 2.8, 0, 6.2832); ctx.fill();
-
-    var idx = 0;
-    for (var r = 0; r < rows; r++) {
-      var inRow = Math.min(vis.perRow, n - r * vis.perRow);
-      var sc = 1 - r * 0.05;
-      for (var c = 0; c < inRow; c++) {
-        var ox = (c - (inRow - 1) / 2) * h * vis.gapX;
-        var oz = -r * h * vis.gapY;
-        var bobM = Math.abs(Math.sin(t * 9 + idx * 0.9)) * h * 0.05;
-        drawMarine(base.x + ox, base.y + oz - bobM, h * sc, idx, t, vis.tier);
-        idx++;
+  /* 분대 자리 계산 — 화면 하단 레인 안의 원근 V자 대형.
+     앞줄 3 · 뒷줄은 반 칸 엇갈려, 뒤로 갈수록 작고 높게 앉힌다.
+     뒷줄의 머리는 앞줄 머리 위로 올라가므로 서로 가리지 않는다. */
+  function squadLayout(vis, x0, y0) {
+    var slots = squadSlots(vis, vis.count);
+    var depth = [1, 0.9, 0.81];
+    var rowGap = vis.hMul * 0.33;
+    var spr = spriteOf(vis.kind);
+    var ratio = spr.w / spr.h;
+    var out = [], idx = 0;
+    for (var si = slots.length - 1; si >= 0; si--) {
+      var slot = slots[si], r = slot.row, cnt = slot.cnt;
+      var sc = depth[r] || 0.8;
+      var h = vis.hMul * sc;
+      var step = h * ratio * 1.16;          /* 스프라이트 폭 + 여백 → 좌우로 겹치지 않음 */
+      var off = (r % 2 && cnt === vis.rows[0]) ? step * 0.5 : 0;
+      for (var c = 0; c < cnt; c++) {
+        var ux = x0 + off + (c - (cnt - 1) / 2) * step * (1 - r * 0.04);
+        out.push({ x: ux, y: y0 - r * rowGap, h: h, w: h * ratio, row: r, i: idx++ });
       }
     }
+    return out;
+  }
 
-    if (vis.label && !(S.phase === 'gate' && S.gateZ < 780)) {
-      var lf = Math.max(9, h * 0.19);
-      ctx.font = '900 ' + lf.toFixed(0) + 'px ui-monospace, Menlo, monospace';
-      var lt = vis.label, lw = ctx.measureText(lt).width + lf * 1.5;
-      var lx = base.x, ly = base.y - h * (vis.gapY * (rows - 1) + 1.18);
-      ctx.fillStyle = vis.tier === 2 ? 'rgba(60,30,110,.82)' : 'rgba(80,56,0,.82)';
-      rr(ctx, lx - lw / 2, ly - lf * 0.85, lw, lf * 1.7, lf * 0.85); ctx.fill();
-      ctx.strokeStyle = 'rgba(' + vis.rgb + ',.9)'; ctx.lineWidth = 1.4; ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(lt, lx, ly + 1);
+  function drawSquad(t, cx, baseY) {
+    var base = proj(S.viewX, 0, G.zSquad);
+    var x0 = (cx === undefined ? base.x : cx);
+    var y0 = (baseY === undefined ? base.y : baseY);
+    var vis = squadVisual(S.squad);
+    var units = squadLayout(vis, x0, y0);
+
+    /* 발밑 바닥 발광(분대 전체) */
+    var gl = ctx.createRadialGradient(x0, y0, 2, x0, y0, vis.hMul * 2.4);
+    gl.addColorStop(0, 'rgba(' + vis.rgb + ',.16)');
+    gl.addColorStop(0.55, 'rgba(' + vis.rgb + ',.05)');
+    gl.addColorStop(1, 'rgba(' + vis.rgb + ',0)');
+    ctx.fillStyle = gl;
+    ctx.beginPath();
+    ctx.ellipse(x0, y0, vis.hMul * 1.5, vis.hMul * 0.34, 0, 0, 6.2832);
+    ctx.fill();
+
+    var lean = clamp((S.px - S.viewX) * 0.02, -1, 1);
+    for (var k = 0; k < units.length; k++) {
+      var u = units[k];
+      var bob = Math.abs(Math.sin(t * 9 + u.i * 0.85)) * u.h * 0.05;
+      drawMarine(u.x, u.y - bob, u.h, u.i, t, vis, lean);
     }
 
     if (S.muzzle > 0) {
-      var my = base.y - h * 0.82;
+      var my = y0 - vis.hMul * 0.62;
       var muzzles = vis.tier === 2 ? 2 : 1;
       for (var m = 0; m < muzzles; m++) {
-        var mx = base.x + (muzzles === 1 ? h * 0.22 : (m - 0.5) * h * 0.62);
-        glowOrb(mx, my, h * 0.3, vis.rgb, 0.6);
-        glowOrb(mx, my, h * 0.12, '255,255,255', 0.85);
-        ctx.strokeStyle = 'rgba(' + vis.rgb + ',.7)';
-        ctx.lineWidth = Math.max(1.2, h * 0.045);
-        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, my - h * 0.36); ctx.stroke();
+        var mx = x0 + (muzzles === 1 ? vis.hMul * 0.26 : (m - 0.5) * vis.hMul * 0.6);
+        glowOrb(mx, my, vis.hMul * 0.28, vis.rgb, 0.55);
+        glowOrb(mx, my, vis.hMul * 0.1, '255,255,255', 0.85);
+        ctx.strokeStyle = 'rgba(' + vis.rgb + ',.65)';
+        ctx.lineWidth = Math.max(1.2, vis.hMul * 0.04);
+        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, my - vis.hMul * 0.3); ctx.stroke();
       }
+    }
+    return vis;
+  }
+
+  function spriteOf(kind) {
+    var art = global.Unit2Art;
+    if (!art) return { cv: null, w: 0.67, h: 1 };
+    var pack = art.get();
+    return pack[kind] || pack.marine;
+  }
+
+  /* 해병 한 명 — 발밑 원근 그림자 + 네온 접지광 위에 스프라이트 */
+  function drawMarine(x, y, h, i, t, vis, lean) {
+    var spr = spriteOf(vis.kind);
+    var w = h * spr.w / spr.h;
+
+    /* 원근 타원 그림자 */
+    ctx.save();
+    ctx.translate(x, y + 1.5);
+    ctx.scale(1, 0.26);
+    var sg = ctx.createRadialGradient(0, 0, w * 0.1, 0, 0, w * 0.56);
+    sg.addColorStop(0, 'rgba(3,6,14,.66)');
+    sg.addColorStop(0.55, 'rgba(3,6,14,.38)');
+    sg.addColorStop(1, 'rgba(3,6,14,0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.arc(0, 0, w * 0.56, 0, 6.2832); ctx.fill();
+    ctx.restore();
+
+    /* 접지 네온 */
+    glowOrb(x, y - h * 0.04, w * 0.72, vis.rgb, 0.13);
+
+    if (spr.ok) {
+      ctx.save();
+      if (lean) {
+        ctx.translate(x, y);
+        ctx.transform(1, 0, lean * 0.06, 1, 0, 0);
+        ctx.drawImage(spr.cv, -w / 2, -h, w, h);
+      } else {
+        ctx.drawImage(spr.cv, x - w / 2, y - h, w, h);
+      }
+      ctx.restore();
+    } else {
+      /* 이미지 로드 전 실루엣 폴백 */
+      ctx.fillStyle = 'rgba(' + vis.rgb + ',.55)';
+      rr(ctx, x - w / 2, y - h, w, h, w * 0.3); ctx.fill();
+    }
+
+    /* 총구 화염 위치 표시용 (엔진이 참조) */
+    if (S.muzzle > 0 && i % 3 === 0) {
+      glowOrb(x + w * 0.3, y - h * 0.72, h * 0.1, '255,255,255', 0.35);
     }
   }
 
-  function drawMarine(x, y, h, i, t, tier) {
-    var art = global.Unit2Art;
-    if (!art) return;
-    var pack = art.get();
-    var set = tier === 2 ? pack.mech : (tier === 1 ? pack.elite : pack.marine);
-    var spr = set[(i + Math.floor(t * 7)) % 2];
-    var w = h * spr.w / spr.h;
-    ctx.drawImage(spr.cv, x - w / 2, y - h, w, h);
-    var rgb = tier === 2 ? '201,164,255' : (tier === 1 ? '255,215,106' : '125,246,255');
-    var mx = x + w * 0.34, my = y - h * 0.84;
-    var g = ctx.createRadialGradient(mx, my, 0, mx, my, h * 0.14);
-    g.addColorStop(0, 'rgba(' + rgb + ',.55)');
-    g.addColorStop(1, 'rgba(' + rgb + ',0)');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(mx, my, h * 0.14, 0, 6.2832); ctx.fill();
+  /* 캔버스 하단 분대 배지 — 캐릭터·게이트 글자와 겹치지 않는 전용 띠 */
+  function drawSquadBadge(vis) {
+    if (!vis) return;
+    var num = D.disp(Math.round(S.squad * 10) / 10);
+    var fs = clamp(W * 0.032, 9, 13);
+    var lf = '800 ' + fs.toFixed(1) + 'px ui-monospace, Menlo, monospace';
+    var nf = '900 ' + (fs * 1.05).toFixed(1) + 'px ui-monospace, Menlo, monospace';
+    ctx.save();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.font = nf;
+    var nw = ctx.measureText(num).width;
+    ctx.font = lf;
+    var lw = ctx.measureText(vis.label).width;
+    var padX = fs * 0.85, gap = fs * 0.6;
+    var pw = padX * 2 + nw + gap + lw + fs * 0.4;
+    var ph = fs * 1.95;
+    var bx = W / 2 - pw / 2, by = H - ph - Math.max(6, H * 0.012);
+    ctx.fillStyle = 'rgba(6,11,22,.66)';
+    rr(ctx, bx, by, pw, ph, ph / 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(' + vis.rgb + ',.55)';
+    ctx.lineWidth = 1.2; ctx.stroke();
+    /* 왼쪽 색 표식 */
+    ctx.fillStyle = 'rgba(' + vis.rgb + ',.95)';
+    rr(ctx, bx + padX * 0.45, by + ph * 0.28, Math.max(2, fs * 0.16), ph * 0.44, fs * 0.1); ctx.fill();
+    ctx.fillStyle = '#eaf7ff';
+    ctx.font = nf;
+    ctx.fillText(num, bx + padX, by + ph * 0.53);
+    ctx.fillStyle = 'rgba(' + vis.rgb + ',.92)';
+    ctx.font = lf;
+    ctx.fillText(vis.label, bx + padX + nw + gap, by + ph * 0.53);
+    ctx.restore();
   }
 
   var BOLT_RGB = { '#7df6ff': '125,246,255', '#ffd76a': '255,215,106', '#c9a4ff': '201,164,255', '#ffe06a': '255,224,106' };
@@ -2031,7 +2131,7 @@
     var cx = W / 2;
     var art = global.Unit2Art && global.Unit2Art.get();
     var bossW = Math.min(W * 0.96, H * 0.56);
-    var bossH = bossW * (art ? art.boss.h / art.boss.w : 0.717);
+    var bossH = bossW * (art ? art.boss.h / art.boss.w : 0.949);
     var by0 = H * 0.03 + (1 - ap) * bossH * 0.85;
 
     if (b && b.hp > 0) {
@@ -2042,14 +2142,18 @@
       ctx.fillStyle = fg;
       ctx.fillRect(0, 0, W, H);
 
-      if (art) ctx.drawImage(art.boss.cv, cx - bossW / 2, by0, bossW, bossH);
+      if (art && art.boss.ok) ctx.drawImage(art.boss.cv, cx - bossW / 2, by0, bossW, bossH);
 
-      [-1, 1].forEach(function (sg) {
-        var ex = cx + sg * bossW * 0.087;
-        var ey = by0 + bossH * 0.315;
-        var pulse = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.4 + sg));
-        glowOrb(ex, ey, bossW * 0.09, '255,70,170', 0.55 * pulse);
-      });
+      /* 모선 아래 접지 그림자 — 떠 있는 느낌 대신 무게감 */
+      ctx.save();
+      ctx.translate(cx, by0 + bossH * 0.985);
+      ctx.scale(1, 0.22);
+      var bsg = ctx.createRadialGradient(0, 0, bossW * 0.05, 0, 0, bossW * 0.5);
+      bsg.addColorStop(0, 'rgba(3,5,12,.7)');
+      bsg.addColorStop(1, 'rgba(3,5,12,0)');
+      ctx.fillStyle = bsg;
+      ctx.beginPath(); ctx.arc(0, 0, bossW * 0.5, 0, 6.2832); ctx.fill();
+      ctx.restore();
 
       var shW = bossW * 0.56, shH = shW * 0.33;
       var shX = cx - shW / 2, shY = by0 + bossH * 0.65;
@@ -2136,22 +2240,9 @@
       ctx.fillText(b.name, cx, 8 + nmFs * 0.98);
     }
 
-    /* 분대 (아래쪽, 정중앙) */
-    var base = proj(0, 0, G.zSquad);
-    var vB = squadVisual(S.squad);
-    var n = vB.count;
-    var sh3 = vB.tier === 2 ? 100 : (vB.tier === 1 ? 92 : 86);
-    var idx = 0;
-    for (var r2 = 0; r2 < Math.ceil(n / vB.perRow); r2++) {
-      var inRow = Math.min(vB.perRow, n - r2 * vB.perRow);
-      for (var c3 = 0; c3 < inRow; c3++) {
-        drawMarine(base.x + (c3 - (inRow - 1) / 2) * sh3 * vB.gapX, base.y - r2 * sh3 * vB.gapY, sh3, idx++, t, vB.tier);
-      }
-    }
-    ctx.font = '900 12px ui-monospace, Menlo, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#bff6ff';
-    ctx.fillText(D.disp(S.squad), base.x, base.y + 18);
+    /* 분대 (아래쪽, 정중앙) — 게이트전과 같은 원근 대형 */
+    drawSquad(t, W / 2, proj(0, 0, G.zSquad).y);
+    drawSquadBadge(squadVisual(S.squad));
 
     drawBullets();
     drawHoloScan(t);
@@ -2197,7 +2288,8 @@
       var pack = art.get();
       var far = [[0.44, 'kid'], [0.48, 'big'], [0.52, 'kid'], [0.56, 'kid']];
       for (var i1 = 0; i1 < far.length; i1++) {
-        var s1 = pack.alien[far[i1][1]][i1 % 2];
+        var s1 = pack[ENEMY_ART[far[i1][1]]] || pack.alien;
+        if (!s1.ok) continue;
         var h1 = Math.min(deckH * 0.13, w * 0.045);
         var w1 = h1 * s1.w / s1.h;
         var ax1 = vx + (far[i1][0] - 0.5) * w * 1.05;
@@ -2206,7 +2298,8 @@
       }
       var near = [[0.14, 'kid', 0.20], [0.24, 'big', 0.26], [0.86, 'kid', 0.22], [0.78, 'big', 0.28]];
       for (var i2 = 0; i2 < near.length; i2++) {
-        var s2 = pack.alien[near[i2][1]][i2 % 2];
+        var s2 = pack[ENEMY_ART[near[i2][1]]] || pack.alien;
+        if (!s2.ok) continue;
         var h2 = deckH * near[i2][2];
         var w2 = h2 * s2.w / s2.h;
         var ax2 = vx + (near[i2][0] - 0.5) * w * 1.15 + Math.sin(t * 1.6 + i2) * 2;
@@ -2287,12 +2380,13 @@
 
     if (art) {
       var mpack = art.get().marine;
-      var mH = Math.min(deckH * 0.32, h * 0.22);
+      var mH = Math.min(deckH * 0.34, h * 0.235);
       for (var i3 = 0; i3 < 5; i3++) {
-        var sprM = mpack[(i3 + Math.floor(t * 4)) % 2];
+        var sprM = mpack;
+        if (!sprM.ok) continue;
         var mw = mH * sprM.w / sprM.h;
-        var mx2 = vx + (i3 - 2) * mw * 0.86;
-        var my2 = h - 4 - (i3 % 2) * (mH * 0.07);
+        var mx2 = vx + (i3 - 2) * mw * 0.84;
+        var my2 = h - 4 - (i3 % 2) * (mH * 0.06) - Math.abs(Math.sin(t * 8 + i3)) * mH * 0.02;
         TX.drawImage(sprM.cv, mx2 - mw / 2, my2 - mH, mw, mH);
       }
     }
@@ -2526,7 +2620,33 @@
     centerX: function (z) { return proj(0, 0, z).x; },
     resolve: function () { if (S && S.round) resolveGate(); },
     boss: function () { if (S && S.mode === 'campaign') { S.ri = S.stage.rounds.length; startBoss(); } },
-    skip: function () { if (S && S.phase === 'gate') S.gateZ = G.zPass + 1; }
+    skip: function () { if (S && S.phase === 'gate') S.gateZ = G.zPass + 1; },
+    /* 검수용 — 분대·게이트 헤더의 화면 사각형을 돌려준다(그리기와 같은 계산) */
+    layout: function () {
+      if (!S || screen !== 'play') return null;
+      var vis = squadVisual(S.squad);
+      var base = proj(S.viewX, 0, G.zSquad);
+      var units = squadLayout(vis, base.x, base.y).map(function (u) {
+        return {
+          x0: u.x - u.w / 2, y0: u.y - u.h, x1: u.x + u.w / 2, y1: u.y,
+          hx0: u.x - u.w / 2, hy0: u.y - u.h, hx1: u.x + u.w / 2, hy1: u.y - u.h * 0.7,
+          row: u.row
+        };
+      });
+      var panels = [];
+      if (S.round && (S.phase === 'gate' || S.phase === 'resolve') && S.gateZ > 160) {
+        [0, 1].forEach(function (sd) {
+          var r = gateHeaderRect(sd);
+          if (r && r.shown) panels.push(r);
+        });
+      }
+      return {
+        W: W, H: H, tier: vis.tier, count: vis.count,
+        units: units, panels: panels,
+        squadTop: units.length ? Math.min.apply(null, units.map(function (u) { return u.y0; })) : 0,
+        panelBottom: panels.length ? Math.max.apply(null, panels.map(function (p) { return p.y1; })) : null
+      };
+    }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

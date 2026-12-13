@@ -85,8 +85,11 @@
   /* ---------------------------------------------------------------- stage */
   .stage{flex:1;display:flex;flex-direction:column;gap:4px;min-height:0;padding-bottom:0}
   .play-head{flex:0 0 auto;margin:0 auto}
-  .screen[data-screen="play"] .prompt{min-height:0;height:22px;padding:0 4px;font-size:clamp(12.5px,2.6vw,15px);
-    line-height:22px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .screen[data-screen="play"] .prompt{min-height:0;height:24px;padding:0 4px;font-size:clamp(12.5px,2.6vw,15px);
+    line-height:24px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+  .screen[data-screen="play"] .prompt .pl b{font-size:clamp(14px,3vw,17px)}
+  .screen[data-screen="play"] .prompt .sep{color:rgba(255,255,255,.28);margin:0 7px;font-weight:400}
+  .screen[data-screen="play"] .prompt .pm{letter-spacing:-.01em}
   .screen[data-screen="play"] .hud.narrow .hud-stage span{display:none}
   .screen[data-screen="play"] .hud.narrow .hud-stage b{font-size:13px}
   .screen[data-screen="play"] .prompt .pl{font-size:12px}
@@ -114,7 +117,7 @@
     touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none}
   #cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
   #cv.grabbing{cursor:grabbing}
-  .screen[data-screen="play"] .feed{bottom:10px}
+  .screen[data-screen="play"] .feed{bottom:44px}
   .screen[data-screen="play"] .canvas-wrap{border-radius:20px !important;
     box-shadow:0 0 0 4px #fff,0 0 0 5px var(--pk-line,#e3ecf5),0 18px 34px rgba(31,71,110,.20) !important}
   .boss-tag{position:absolute;right:10px;top:10px;z-index:3;display:none;align-items:center;gap:6px;font-size:10.5px;font-weight:700;
@@ -151,7 +154,7 @@
     padding:0 9px;border-radius:12px;border:1.5px solid var(--line2);background:#fff;color:var(--ink);
     cursor:pointer;box-shadow:0 3px 0 #e3ecf5;transition:transform .12s,border-color .16s,background .16s}
   .lane-tap .lt{font-size:9.5px;letter-spacing:.02em;color:var(--dim);white-space:nowrap;flex:0 0 auto}
-  .lane-tap b{font-family:var(--mono);font-size:15px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lane-tap b{font-family:var(--mono);font-size:16.5px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .lane-tap.l{flex-direction:row}
   .lane-tap.l.on{border-color:#8fcaf2;background:linear-gradient(180deg,#f2fbff,#e2f3ff);box-shadow:0 3px 0 #bfe2fa}
   .lane-tap.r.on{border-color:#ffb8c9;background:linear-gradient(180deg,#fff8fa,#ffedf2);box-shadow:0 3px 0 #ffd3dd}
@@ -340,7 +343,7 @@
     .screen,.feed,.clear-badge,.record-ribbon,.cert-new{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=5">
+<link rel="stylesheet" href="./park.css?v=6">
 </head>
 <body>
 
@@ -501,8 +504,8 @@
 <script src="../js/save.js?v=2"></script>
 <script src="../js/report.js?v=5"></script>
 <script src="./js/data.js?v=10"></script>
-<script src="./js/art.js?v=7"></script>
+<script src="./js/art.js?v=8"></script>
 <script src="./js/audio.js?v=5"></script>
-<script src="./js/engine.js?v=63"></script>
+<script src="./js/engine.js?v=64"></script>
 </body>
 </html>

@@ -710,7 +710,7 @@
       ? { rx: 0.06, ry: 0.14, rw: 0.88, rh: 0.60 }
       : (round.mode === 'pour'
         ? { rx: 0.15, ry: 0.30, rw: 0.70, rh: 0.42 }
-        : { rx: 0.07, ry: 0.15, rw: 0.86, rh: 0.58 }));
+        : { rx: 0.09, ry: 0.17, rw: 0.80, rh: 0.52 }));
     buildCandidates(round);
     sc.ready = true;
   }
@@ -1773,7 +1773,7 @@
       ? { rx: 0.06, ry: 0.14, rw: 0.88, rh: 0.60 }
       : (ST.round.mode === 'pour'
         ? { rx: 0.15, ry: 0.30, rw: 0.70, rh: 0.42 }
-        : { rx: 0.07, ry: 0.15, rw: 0.86, rh: 0.58 }));
+        : { rx: 0.09, ry: 0.17, rw: 0.80, rh: 0.52 }));
     buildCandidates(ST.round);
     ST.sel = clamp(sel, 0, Math.max(0, sc.cands.length - 1));
     renderTarget();
@@ -1916,13 +1916,18 @@
   }
 
   /* ---------------------------------------------------------------- 조작부 */
+  var CUT_SHORT = {
+    flat: '윗면 평행', edge: '모서리 세로', corner: '꼭짓점 비스듬', mid6: '중점 여섯',
+    perp: '축에 수직', axis: '축 포함', tilt: '비스듬', center: '중심 지나게', off: '비껴가게',
+    vert: '세로로', base: '밑면 평행'
+  };
   function renderControls() {
     var r = ST.round, c = $('controls');
     if (!r) return;
     if (r.mode === 'slice') {
       var btns = r.cuts.map(function (cut, i) {
         return '<button class="cut-btn' + (i === ST.sel ? ' on' : '') + '" data-act="cut" data-i="' + i + '" type="button">' +
-          '<span class="num">' + (i + 1) + '</span><span class="nm">' + esc(cut.name) + '</span></button>';
+          '<span class="num">' + (i + 1) + '</span><span class="nm">' + esc(CUT_SHORT[cut.id] || cut.name) + '</span></button>';
       }).join('');
       c.innerHTML = '<div class="cut-row">' + btns + '</div>' +
         '<button class="btn lime big" data-act="commit" type="button">이 방향으로 베기 <span class="k">Enter</span></button>';

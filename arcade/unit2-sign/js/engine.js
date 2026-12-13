@@ -1562,7 +1562,7 @@
     var emph = chosen ? 1 : 0.45;
     var hgt = a.y - c.y;
     var midX = (a.x + b.x) / 2;
-    var pw = Math.max(3, w * 0.055);
+    var pw = Math.max(4, w * 0.085);
     var beamH = Math.max(4, hgt * 0.055);
 
     ctx.save();
@@ -1631,6 +1631,9 @@
       mg.addColorStop(1, '#0a1120');
       ctx.fillStyle = mg;
       rr(ctx, px - pw / 2, c.y - pw * 0.5, pw, py0 - c.y + pw * 0.5, pw * 0.28); ctx.fill();
+      ctx.strokeStyle = 'rgba(6,10,18,.85)';
+      ctx.lineWidth = Math.max(1, pw * 0.1);
+      ctx.stroke();
       /* 세로 발광 스트립 */
       ctx.fillStyle = 'rgba(' + rgb + ',' + (0.85 * emph).toFixed(3) + ')';
       ctx.fillRect(px - Math.max(1, pw * 0.1), c.y, Math.max(1.4, pw * 0.2), py0 - c.y);
@@ -1824,6 +1827,13 @@
     var spr = art.get().marine[(i + Math.floor(t * 7)) % 2];
     var w = h * spr.w / spr.h;
     ctx.drawImage(spr.cv, x - w / 2, y - h, w, h);
+    /* 라이플 총구 전하 발광 */
+    var mx = x + w * 0.34, my = y - h * 0.84;
+    var g = ctx.createRadialGradient(mx, my, 0, mx, my, h * 0.14);
+    g.addColorStop(0, 'rgba(180,250,255,.55)');
+    g.addColorStop(1, 'rgba(120,240,255,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(mx, my, h * 0.14, 0, 6.2832); ctx.fill();
   }
   function drawBullets() {
     for (var i = 0; i < S.bullets.length; i++) {

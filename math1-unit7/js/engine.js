@@ -16,7 +16,7 @@
 
   /* ───────────────────────── 상태 ───────────────────────── */
   function blankProgress() {
-    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, repairs: {}, tapeFound: false };
+    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, repairs: {}, tapeFound: false, endingSeen: false };
   }
   const state = {
     name: "",
@@ -202,12 +202,14 @@
   function toggleIntroSound() {
     intro.sound = !intro.sound;
     Sound.unlockAudio();
+    state.bgm = intro.sound;
+    Sound.setBgm(state.bgm);
+    syncTitleControls();
+    save();
     if (intro.sound) {
-      Sound.setBgm(true);
       Sound.sfx.chime();
       $("introSound").innerHTML = '<span class="ico">🔊</span><span>소리 끄기</span>';
     } else {
-      Sound.stopBgm();
       $("introSound").innerHTML = '<span class="ico">🔇</span><span>소리 켜기</span>';
     }
   }
@@ -482,7 +484,7 @@
     $("progressFill").style.width = (n / total * 100) + "%";
 
     const fragTotal = stageData().rooms.length + (state.stage === 1 ? 1 : 0);
-    const fragNow = Math.min(fragTotal, n + ((state.stage === 1 && state.normalSeen) || (state.stage === 2 && state.trueSeen) ? 1 : 0));
+    const fragNow = Math.min(fragTotal, n + (prog().endingSeen ? 1 : 0));
     const dots = $("fragDots");
     dots.innerHTML = "";
     for (let i = 0; i < fragTotal; i++) {
@@ -491,6 +493,7 @@
       dots.appendChild(s);
     }
     $("fragLabel").textContent = `${fragNow}/${fragTotal}`;
+    $("fragChip").setAttribute("aria-label", state.stage === 1 ? "열쇠 조각" : "기록 조각");
 
     const fab = $("puzzleFab");
     if (roomSolved(room)) {
@@ -1104,6 +1107,27 @@
     sumBtn.className = "btn-ghost small sum-btn";
     sumBtn.textContent = "합계 검산";
     wrap.appendChild(sumBtn);
+
+    const rowFallback = document.createElement("div");
+    rowFallback.className = "tape-fallback";
+    rowFallback.innerHTML = `<label class="inline-num">칸 번호 <input type="text" inputmode="numeric" maxlength="1" aria-label="칸 번호 (1~6)"></label>`;
+    const rowFallbackBtn = document.createElement("button");
+    rowFallbackBtn.type = "button"; rowFallbackBtn.className = "btn-ghost small"; rowFallbackBtn.textContent = "검산";
+    rowFallback.appendChild(rowFallbackBtn);
+    wrap.appendChild(rowFallback);
+    const rowInput = rowFallback.querySelector("input");
+    const runRowFallback = () => {
+      const n = Number(rowInput.value.trim());
+      if (!n || n < 1 || n > rows.length) {
+        setFeedback(body, "soyul", "1번부터 6번까지야. 시간대 순서대로야.");
+        return;
+      }
+      auditRow(n - 1);
+      const tr = wrap.querySelector(`tr[data-i="${n - 1}"]`);
+      if (tr) tr.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    };
+    rowFallbackBtn.addEventListener("click", () => { Sound.sfx.pen(); runRowFallback(); });
+    rowInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); runRowFallback(); } });
 
     const repairWrap = document.createElement("div");
     repairWrap.className = "repair-wrap";
@@ -1820,9 +1844,11 @@
     if (kind === "normal") {
       state.normalSeen = true;
       state.unlocked = true;
+      prog(1).endingSeen = true;
     } else {
       state.trueSeen = true;
       state.unlocked = true;
+      prog(2).endingSeen = true;
     }
     save();
 
@@ -2022,6 +2048,9 @@
     $("navNext").addEventListener("click", () => goRoom(1));
     $("puzzleFab").addEventListener("click", () => openPuzzle(currentRoom()));
     $("dialogue").addEventListener("click", advanceDialogue);
+    $("dialogue").addEventListener("keydown", (e) => {
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); advanceDialogue(); }
+    });
     $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
 
     $("copyCode").addEventListener("click", copyPassword);

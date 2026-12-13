@@ -38,6 +38,8 @@ body {
   color: var(--ink);
   font-family: var(--sans);
   line-height: 1.62;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
 }

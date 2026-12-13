@@ -393,7 +393,7 @@
         var n = S.queue.shift();
         spawnBlock(n, chooseLane());
         S.spawned++;
-        S.spawnT = S.interval * (S.spawned > 4 ? 0.94 : 1);
+        S.spawnT = S.interval * Math.max(0.72, 1 - S.spawned * 0.012);
         if (S.spawned >= S.limit) S.queueDone = true;
       }
     } else {
@@ -635,6 +635,7 @@
     ring(cx, cy, '#b9c9da', 44);
     float(cx, cy + g.h * 0.34, '×' + prime + ' ✕', '#b3304a', Math.max(11, g.w * 0.16), 'def' + b.id);
     if (fresh) showFeed(code, b, prime, false, true);
+    S.fireT = Math.max(S.fireT, 0.34);
     syncHUD();
   }
 

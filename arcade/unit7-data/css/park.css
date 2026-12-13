@@ -231,10 +231,13 @@ input[type=range]:disabled{opacity:.5;cursor:not-allowed}
 .st-name i{display:block;font-style:normal;font-size:10px;font-weight:800;color:#5b6f8c;margin-top:1px}
 .st-num{font-size:11px;font-weight:800;text-align:right;color:var(--soft);white-space:nowrap}
 .st-num b{font-size:25px;font-weight:900;color:var(--ink);margin-right:1px}
-.st-btns{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
-.st-btns button{border:none;background:rgba(255,255,255,.88);border-radius:11px;padding:9px 4px;font-weight:900;font-size:12.5px;color:var(--ink);cursor:pointer;box-shadow:0 2px 0 rgba(31,71,110,.08)}
-.st-btns button:hover{background:#fff}
-.st-btns button:active{transform:translateY(2px);box-shadow:none}
+input[type=range].st-range{
+  grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:12px;margin:8px 0 2px;
+  border-radius:999px;background:rgba(255,255,255,.85);outline:none;cursor:pointer;
+  box-shadow:inset 0 1px 3px rgba(31,71,110,.14);
+}
+input[type=range].st-range::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:4px solid var(--c);box-shadow:0 3px 8px rgba(31,71,110,.25);cursor:grab}
+input[type=range].st-range::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;border:4px solid var(--c);box-shadow:0 3px 8px rgba(31,71,110,.25);cursor:grab}
 #openBtn{margin-top:12px}
 .simcard{padding:8px;background:linear-gradient(160deg,#eaf7ff,#dff2ff)}
 #rushCanvas{display:block;width:100%;border-radius:18px;background:#dff2ff}
@@ -304,7 +307,6 @@ input[type=range]:disabled{opacity:.5;cursor:not-allowed}
 @media (min-width:760px){
   .stalls{grid-template-columns:repeat(3,1fr)}
   .stall{padding:12px 12px}
-  .st-btns{grid-template-columns:repeat(2,1fr)}
 }
 @media (max-width:760px){
   .hero{grid-template-columns:1fr;padding:18px;gap:12px}

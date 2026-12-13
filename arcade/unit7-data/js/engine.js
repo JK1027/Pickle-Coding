@@ -96,7 +96,7 @@
     s.textContent = text;
     s.className = 'stamp show ' + (tone || '');
     clearTimeout(stamp._t);
-    stamp._t = setTimeout(() => { s.className = 'stamp'; }, 1500);
+    stamp._t = setTimeout(() => { s.className = 'stamp'; s.textContent = ''; }, 1500);
   }
   function shake(el) {
     if (!el) return;
@@ -369,12 +369,9 @@
       '<div class="st-top"><span class="st-ic" aria-hidden="true">' + s.icon + '</span>' +
       '<span class="st-name">' + s.name + '<i>상대도수 ' + s.rel.toFixed(1) + '</i></span></div>' +
       '<div class="st-num"><b id="num' + i + '">' + state.alloc[i] + '</b><span>개</span></div>' +
-      '<div class="st-btns">' +
-      '<button type="button" data-i="' + i + '" data-d="-10">−10</button>' +
-      '<button type="button" data-i="' + i + '" data-d="-1">−1</button>' +
-      '<button type="button" data-i="' + i + '" data-d="1">+1</button>' +
-      '<button type="button" data-i="' + i + '" data-d="10">+10</button>' +
-      '</div></div>'
+      '<input type="range" class="st-range" data-i="' + i + '" min="0" max="' + R3.total +
+      '" step="1" value="' + state.alloc[i] + '" aria-label="' + s.name + ' 물량">' +
+      '</div>'
     ).join('');
   }
 
@@ -442,14 +439,12 @@
   }
 
   function bindR3() {
-    $('#stalls').addEventListener('click', e => {
-      const btn = e.target.closest('button[data-d]');
-      if (!btn) return;
-      const i = +btn.dataset.i, d = +btn.dataset.d;
-      const next = state.alloc[i] + d;
-      if (next < 0 || next > R3.total) return;
+    $('#stalls').addEventListener('input', e => {
+      const r = e.target.closest('.st-range');
+      if (!r) return;
+      const i = +r.dataset.i;
+      state.alloc[i] = Math.max(0, Math.min(R3.total, Math.round(+r.value)));
       Sound.click();
-      state.alloc[i] = next;
       renderAlloc();
     });
 

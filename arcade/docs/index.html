@@ -1053,7 +1053,9 @@
     updateProgress();
 
     if (location.hash.length > 1) {
-      var target = document.getElementById(location.hash.slice(1));
+      var frag = location.hash.slice(1);
+      try { frag = decodeURIComponent(frag); } catch (e) { /* 이미 해독된 해시 */ }
+      var target = document.getElementById(frag);
       if (target) window.setTimeout(function () { target.scrollIntoView({ block: 'start' }); }, 60);
     }
   }

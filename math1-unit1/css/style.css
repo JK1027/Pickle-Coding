@@ -1294,6 +1294,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .modal-actions { position: sticky; bottom: 0; background: linear-gradient(0deg, #0a0e14 70%, transparent); padding-top: 8px; }
   .puzzle-actions { position: sticky; bottom: 0; background: linear-gradient(0deg, #0a0e14 70%, transparent); padding: 10px 0 2px; }
   .puzzle-actions .btn-primary { width: 100%; }
+  .puzzle-body { padding-bottom: 62px; }
 
   .doors { grid-template-columns: 1fr; }
   .door { flex-direction: row; align-items: center; flex-wrap: wrap; }

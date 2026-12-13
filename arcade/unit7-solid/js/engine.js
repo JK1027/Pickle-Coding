@@ -1237,22 +1237,30 @@
       var midx = (spout.x + top.x) / 2 - 6, midy = (spout.y + top.y) / 2;
       ctx.save();
       ctx.lineCap = 'round';
-      for (var s = 0; s < 3; s++) {
-        ctx.strokeStyle = 'rgba(150,220,255,' + (0.55 - s * 0.14) + ')';
-        ctx.lineWidth = 6 - s * 1.8;
+      var layers = [
+        ['rgba(96,182,236,.55)', 13],
+        ['rgba(140,212,248,.75)', 9],
+        ['rgba(196,236,255,.9)', 5],
+        ['rgba(255,255,255,.95)', 2]
+      ];
+      for (var s = 0; s < layers.length; s++) {
+        ctx.strokeStyle = layers[s][0];
+        ctx.lineWidth = layers[s][1];
         ctx.beginPath();
         ctx.moveTo(spout.x, spout.y);
         ctx.quadraticCurveTo(midx + Math.sin(t * 0.02 + s) * 2, midy, top.x, top.y);
         ctx.stroke();
       }
-      ctx.strokeStyle = 'rgba(255,255,255,.85)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(spout.x, spout.y);
-      ctx.quadraticCurveTo(midx, midy, top.x, top.y);
-      ctx.stroke();
       ctx.restore();
-      if (Math.random() < 0.4) spawnParts(1, top.x + rnd(-6, 6), top.y, 'drop', 60);
+      // 물방울 튐
+      if (Math.random() < 0.7) {
+        var kk = rnd(0.2, 0.85);
+        var px2 = (1 - kk) * (1 - kk) * spout.x + 2 * (1 - kk) * kk * midx + kk * kk * top.x;
+        var py2 = (1 - kk) * (1 - kk) * spout.y + 2 * (1 - kk) * kk * midy + kk * kk * top.y;
+        spawnParts(1, px2 + rnd(-3, 3), py2, 'drop', 40);
+      }
+      if (Math.random() < 0.35) spawnParts(1, top.x + rnd(-8, 8), top.y, 'drop', 90);
+      if (Math.random() < 0.12) sc.ripples.push({ life: 0 });
     }
 
     drawParts(ctx);

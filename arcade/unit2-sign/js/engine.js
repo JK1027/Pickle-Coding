@@ -1909,7 +1909,7 @@
     var ap = b ? b.appear : 1;
     var cx = (G.cx === undefined) ? W / 2 : G.cx;
     var art = global.Unit2Art && global.Unit2Art.get();
-    var bossW = Math.min(W * 0.95, H * 0.85);
+    var bossW = Math.min(W * 0.9, H * 0.8);
     var bossH = bossW * (art ? art.boss.h / art.boss.w : 0.717);
     var by0 = H * 0.03 + (1 - ap) * bossH * 0.85;
 
@@ -1999,22 +1999,31 @@
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = '900 ' + (shH * 0.34).toFixed(0) + 'px ui-monospace, Menlo, monospace';
       ctx.fillStyle = 'rgba(235,253,255,.97)';
-      ctx.fillText(String(b.hp), cx, shY + shH * 0.30);
-      ctx.font = '700 ' + Math.max(8, shH * 0.11).toFixed(0) + 'px ui-monospace, Menlo, monospace';
-      ctx.fillStyle = 'rgba(190,240,255,.6)';
-      ctx.fillText('겹 남음', cx, shY + shH * 0.57);
+      ctx.fillText(String(b.hp), cx, shY + shH * 0.28);
+      ctx.font = '700 ' + Math.max(9, shH * 0.12).toFixed(0) + 'px ui-monospace, Menlo, monospace';
+      ctx.fillStyle = 'rgba(200,246,255,.8)';
+      ctx.fillText('겹 남음', cx, shY + shH * 0.52);
 
       ctx.fillStyle = 'rgba(0,20,30,.55)';
-      rr(ctx, shX + shW * 0.07, shY + shH * 0.80, shW * 0.86, Math.max(4, shH * 0.09), 99); ctx.fill();
+      rr(ctx, shX + shW * 0.07, shY + shH * 0.82, shW * 0.86, Math.max(4, shH * 0.09), 99); ctx.fill();
       ctx.fillStyle = hpR > 0.4 ? 'rgba(130,245,255,.95)' : 'rgba(255,120,190,.95)';
-      rr(ctx, shX + shW * 0.07, shY + shH * 0.80, shW * 0.86 * hpR, Math.max(4, shH * 0.09), 99); ctx.fill();
+      rr(ctx, shX + shW * 0.07, shY + shH * 0.82, shW * 0.86 * hpR, Math.max(4, shH * 0.09), 99); ctx.fill();
       ctx.restore();
 
       /* 보스 이름 */
       ctx.font = '800 ' + Math.max(10, bossW * 0.035).toFixed(0) + 'px ui-monospace, Menlo, monospace';
       ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(232,205,255,.9)';
-      ctx.fillText(b.name, cx, Math.max(24, by0 + bossH * 0.06));
+      var nmFs = Math.max(10, bossW * 0.032);
+      ctx.font = '800 ' + nmFs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
+      var nmW = ctx.measureText(b.name).width + nmFs * 1.6;
+      ctx.fillStyle = 'rgba(8,10,22,.6)';
+      rr(ctx, cx - nmW / 2, 8, nmW, nmFs * 1.9, nmFs);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(150,240,255,.35)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#eaf8ff';
+      ctx.fillText(b.name, cx, 8 + nmFs * 0.98);
     }
 
     /* 분대 (아래쪽) */

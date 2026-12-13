@@ -410,9 +410,9 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none;
 }
 .hotspot:hover { transform: translate(-50%, -50%) scale(1.12); background: rgba(232,160,106,.18); border-color: rgba(232,160,106,.75); box-shadow: 0 0 26px rgba(232,160,106,.28); }
-.hotspot .tag.up { top: auto; bottom: calc(100% + 8px); }
+.hotspot.tag-up .tag { top: auto; bottom: calc(100% + 8px); }
 .hotspot:hover .tag, .hotspot:focus-visible .tag, .hotspots.reveal .hotspot .tag { opacity: 1; transform: translateX(-50%) translateY(2px); }
-.hotspot:hover .tag.up, .hotspot:focus-visible .tag.up, .hotspots.reveal .hotspot .tag.up { transform: translateX(-50%) translateY(-2px); }
+.hotspot.tag-up:hover .tag, .hotspot.tag-up:focus-visible .tag, .hotspots.reveal .hotspot.tag-up .tag { transform: translateX(-50%) translateY(-2px); }
 .hotspots.reveal .hotspot .tag { background: rgba(4,7,11,.72); }
 .hotspot:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; }
 .hotspot.done { border-color: rgba(255,255,255,.14); background: rgba(8,11,16,.18); }

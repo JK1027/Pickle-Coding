@@ -1985,6 +1985,10 @@
   function makeEndlessRound() {
     var pool = D.ENDLESS_POOL;
     var t = pool[Math.floor(Math.random() * pool.length)];
+    for (var tries = 0; tries < 6 && state.lastEndlessKey === (t.solid + ':' + (t.target || t.vessel) + ':' + (t.answer || '')); tries++) {
+      t = pool[Math.floor(Math.random() * pool.length)];
+    }
+    state.lastEndlessKey = t.solid + ':' + (t.target || t.vessel) + ':' + (t.answer || '');
     var r = JSON.parse(JSON.stringify(t));
     if (r.mode === 'slice') {
       r.prompt = '단면이 <b>' + SHAPES[r.target].name + '</b>이 되게 잘라라';

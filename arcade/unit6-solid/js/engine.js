@@ -101,7 +101,11 @@
     if (solid === 'cone') { var k = SOLID.cone; return circle3(k.r, 0, 16).concat([[0, k.h, 0]]); }
     if (solid === 'frustum') { var f = SOLID.frustum; return circle3(f.r1, 0, 16).concat(circle3(f.r2, f.h, 16)); }
     if (solid === 'sphere') { var s = SOLID.sphere; return [[s.R, 0, 0], [-s.R, 0, 0], [0, 0, s.R], [0, 0, -s.R], [0, s.R, 0], [0, -s.R, 0]]; }
-    if (solid === 'cube') { var a = SOLID.cube.a; return [[a, a, a], [-a, -a, -a], [a, a, -a], [-a, -a, a]]; }
+    if (solid === 'cube') {
+      var a = SOLID.cube.a, out = [];
+      for (var i = 0; i < 8; i++) out.push([(i & 1 ? a : -a), (i & 2 ? a : -a), (i & 4 ? a : -a)]);
+      return out;
+    }
     var p = SOLID.prism;
     return PRISM_V.map(function (v) { return [v[0], 0, v[2]]; }).concat(PRISM_V.map(function (v) { return [v[0], p.h, v[2]]; }));
   }

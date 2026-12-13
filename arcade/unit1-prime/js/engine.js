@@ -1415,7 +1415,7 @@
       var bu = S.bullets[i];
       var p = proj(bu.x, G.blockW * 0.52, bu.z);
       var s = p.s;
-      var r = G.blockW * 0.11 * s * (bu.merged ? 1.5 : 1);
+      var r = G.blockW * 0.092 * s * (bu.merged ? 1.38 : 1);
       var col = primeColor(bu.prime);
 
       /* 꼬리 */

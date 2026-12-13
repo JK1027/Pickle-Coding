@@ -1562,7 +1562,7 @@
     var emph = chosen ? 1 : 0.45;
     var hgt = a.y - c.y;
     var midX = (a.x + b.x) / 2;
-    var pw = Math.max(4, w * 0.085);
+    var pw = Math.max(4, w * 0.1);
     var beamH = Math.max(4, hgt * 0.055);
 
     ctx.save();
@@ -1579,9 +1579,9 @@
 
     /* 에너지 막 */
     var grd = ctx.createLinearGradient(0, c.y, 0, a.y);
-    grd.addColorStop(0, 'rgba(' + rgb + ',' + (0.46 * emph).toFixed(3) + ')');
-    grd.addColorStop(0.35, 'rgba(' + rgb + ',' + (0.24 * emph).toFixed(3) + ')');
-    grd.addColorStop(1, 'rgba(' + rgb + ',' + (0.09 * emph).toFixed(3) + ')');
+    grd.addColorStop(0, 'rgba(' + rgb + ',' + (0.58 * emph).toFixed(3) + ')');
+    grd.addColorStop(0.35, 'rgba(' + rgb + ',' + (0.30 * emph).toFixed(3) + ')');
+    grd.addColorStop(1, 'rgba(' + rgb + ',' + (0.12 * emph).toFixed(3) + ')');
     quad(a, b, c, d, grd);
 
     /* 흐르는 에너지 줄무늬 */
@@ -1650,7 +1650,7 @@
 
     /* 라벨 — 굵고 선명하게 */
     var labelA = clamp((z - 520) / 260, 0, 1);
-    var fs = Math.max(10, hgt * 0.22);
+    var fs = Math.max(11, hgt * 0.26);
     if (w > 30 && labelA > 0.02) {
       var txt = D.gateLabel(g, S.squad);
       ctx.font = '900 ' + fs.toFixed(0) + 'px ui-monospace, Menlo, monospace';

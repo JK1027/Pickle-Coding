@@ -2714,7 +2714,7 @@
     setTimeout(() => {
       closeModal("passwordModal");
       Sound.playBgm();
-      const has = hasProgress(2);
+      const has = hasProgress(2) && !stageComplete(2);
       startStage(2, { resume: has, label: "2단계 · 암호로 입장" });
     }, 620);
   }

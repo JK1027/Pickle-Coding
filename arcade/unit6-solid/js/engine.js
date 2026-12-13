@@ -167,7 +167,7 @@
     ctx.lineWidth = 1.1;
     ctx.beginPath(); ctx.moveTo(top[0], top[1]); ctx.lineTo(bottom[0], bottom[1]); ctx.stroke();
     ctx.restore();
-    if (label) {
+    if (label && !V.plain) {
       ctx.save();
       ctx.fillStyle = 'rgba(245,192,105,.62)';
       ctx.font = '600 10.5px system-ui, sans-serif';
@@ -1323,6 +1323,7 @@
     ctx.clearRect(0, 0, r.width, r.height);
 
     V.w = r.width; V.h = r.height;
+    V.plain = true;
     var bob = Math.sin(t / 1400) * 4;
     var base = Math.min(r.width, r.height);
     V.s = base * 0.245;
@@ -1366,6 +1367,7 @@
     V.s = base * 0.078; V.cx = r.width * 0.13; V.cy = r.height * 0.32 + bob * 0.4;
     drawSphere(ctx);
     V.s = oldS; V.cx = oldX; V.cy = oldY;
+    V.plain = false;
   }
 
   /* ----------------------------------------------------------------- state */
@@ -2325,7 +2327,7 @@
     });
     $('btn-home').addEventListener('click', function () { goTitle(); });
     $('btn-report-again').addEventListener('click', function () { startLesson(false); });
-    $('btn-report-home').addEventListener('click', function () { goTitle(); });
+    $('btn-report-home').addEventListener('click', function () { window.location.href = '../'; });
     $('btn-endless').addEventListener('click', function () { A.unlock(); startEndless(); });
     $('btn-challenge').addEventListener('click', function () { A.unlock(); startChallenge(); });
     $('btn-how').addEventListener('click', function () { $('help').classList.add('on'); });

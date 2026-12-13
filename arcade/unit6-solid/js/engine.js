@@ -700,7 +700,7 @@
     layoutScene(round.mode === 'net'
       ? { rx: 0.05, ry: 0.10, rw: 0.90, rh: 0.50 }
       : (round.mode === 'pour'
-        ? { rx: 0.09, ry: 0.27, rw: 0.82, rh: 0.46 }
+        ? { rx: 0.15, ry: 0.30, rw: 0.70, rh: 0.42 }
         : { rx: 0.07, ry: 0.15, rw: 0.86, rh: 0.58 }));
     buildCandidates(round);
     sc.ready = true;
@@ -788,10 +788,10 @@
     var minY = 1e9, maxY = -1e9;
     h.forEach(function (p) { if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1]; });
     var g = ctx.createLinearGradient(0, minY, 0, maxY);
-    g.addColorStop(0, 'rgba(255,255,255,.34)');
-    g.addColorStop(0.35, 'rgba(226,244,252,.12)');
-    g.addColorStop(0.75, 'rgba(178,214,232,.16)');
-    g.addColorStop(1, 'rgba(255,255,255,.26)');
+    g.addColorStop(0, 'rgba(255,255,255,.42)');
+    g.addColorStop(0.35, 'rgba(214,240,252,.16)');
+    g.addColorStop(0.75, 'rgba(160,204,226,.22)');
+    g.addColorStop(1, 'rgba(255,255,255,.34)');
     ctx.fillStyle = g;
     ctx.fill();
     ctx.strokeStyle = rimColor || 'rgba(120,170,200,.55)';
@@ -1091,7 +1091,7 @@
     for (j = 0; j < nLat; j++) {
       var p1 = Math.PI * j / nLat, p2 = Math.PI * (j + 1) / nLat;
       var y1 = R * Math.cos(p1), y2 = R * Math.cos(p2);
-      if (y1 < y - 0.0005) continue;
+      if (y2 > y + 0.0005) continue;   // 수면보다 위에 있는 행은 물이 아니다
       for (i = 0; i < nLon; i++) {
         var a1 = i / nLon * Math.PI * 2, a2 = (i + 1) / nLon * Math.PI * 2;
         var q = [
@@ -1100,8 +1100,8 @@
           v3(R * Math.sin(p2) * Math.cos(a2), y2, R * Math.sin(p2) * Math.sin(a2)),
           v3(R * Math.sin(p2) * Math.cos(a1), y2, R * Math.sin(p2) * Math.sin(a1))
         ];
-        // 수면 아래로는 자른다
-        q = q.map(function (p) { return p.y < y ? v3(p.x, y, p.z) : p; });
+        // 수면 위로 솟은 꼭짓점은 수면 높이로 눌러 준다
+        q = q.map(function (p) { return p.y > y ? v3(p.x, y, p.z) : p; });
         faces.push({ pts: q, mat: 'side' });
       }
     }
@@ -1169,7 +1169,7 @@
 
     // 컵
     var tilt = sc.cupTilt;
-    var cupPos = v3(-1.16, 1.52 + Math.sin(t * 0.0012) * 0.03, 0.28);
+    var cupPos = v3(-0.86, 1.34 + Math.sin(t * 0.0012) * 0.03, 0.28);
     var tr = function (p) {
       var q = rotAxis(p, v3(0, 0, 1), -tilt * 1.02);
       q = rotAxis(q, v3(1, 0, 0), 0.10);
@@ -1761,7 +1761,7 @@
     layoutScene(ST.round.mode === 'net'
       ? { rx: 0.05, ry: 0.10, rw: 0.90, rh: 0.50 }
       : (ST.round.mode === 'pour'
-        ? { rx: 0.09, ry: 0.27, rw: 0.82, rh: 0.46 }
+        ? { rx: 0.15, ry: 0.30, rw: 0.70, rh: 0.42 }
         : { rx: 0.07, ry: 0.15, rw: 0.86, rh: 0.58 }));
     buildCandidates(ST.round);
     ST.sel = clamp(sel, 0, Math.max(0, sc.cands.length - 1));

@@ -322,9 +322,9 @@ a { color: var(--amber); }
   background-position: center; background-size: cover;
   filter: blur(26px) brightness(.4) saturate(.72);
   transform: scale(1.1);
-  opacity: 0; transition: opacity .9s ease;
+  opacity: 0; visibility: hidden; transition: opacity .9s ease, visibility .9s;
 }
-.stage.scene-fit .bg-ambient { opacity: .95; }
+.stage.scene-fit .bg-ambient { opacity: .95; visibility: visible; }
 body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rotate(-6deg); }
 /* 프레임 모드에서 방 이동 화살표는 방 그림의 아래 모서리에 붙인다 */
 .stage.scene-fit .nav-arrow {

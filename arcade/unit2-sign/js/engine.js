@@ -955,13 +955,27 @@
     S.squadX = lerp(S.squadX, tx, Math.min(1, d * 9));
     S.camX = lerp(S.camX, S.lane === 0 ? -16 : 16, Math.min(1, d * 6));
 
+    /* 배경 군단 이동 */
+    if (!deco.length) initDeco();
+    for (var di = 0; di < deco.length; di++) {
+      var dd = deco[di];
+      dd.z -= 52 * d;
+      dd.ph += d * 2.6;
+      if (dd.z < 980) {
+        dd.z = rnd(1780, 2150);
+        dd.x = rnd(-205, 205);
+        dd.type = pick(['kid', 'kid', 'kid', 'kid', 'big', 'drone']);
+        dd.hgt = dd.type === 'drone' ? rnd(28, 46) : 0;
+      }
+    }
+
     /* 외계 군단 스폰 */
-    if (S.zs.length < 22) {
+    if (S.zs.length < 16) {
       S.spawnT -= d;
       if (S.spawnT <= 0) {
-        var n = Math.random() > 0.4 ? 5 : 4;
+        var n = Math.random() > 0.35 ? 4 : 3;
         for (var i = 0; i < n; i++) spawnAlien();
-        S.spawnT = rnd(1.4, 2.2);
+        S.spawnT = rnd(1.5, 2.4);
       }
     }
     /* 자동 사격 */
@@ -1020,13 +1034,23 @@
     }
   }
 
+  /* 배경 군단(장식) — 쏠 수 없고 분대에 닿지 않는다. 교량 위 밀집감만 담당 */
+  var deco = [];
+  function initDeco() {
+    deco = [];
+    for (var i = 0; i < 16; i++) {
+      var type = pick(['kid', 'kid', 'kid', 'kid', 'big', 'drone']);
+      deco.push({ x: rnd(-205, 205), z: rnd(960, 1950), type: type, ph: rnd(0, 6.3), hp: 1, maxHp: 1, hgt: type === 'drone' ? rnd(28, 46) : 0, dead: false });
+    }
+  }
+
   var ztypes = ['kid', 'kid', 'kid', 'drone', 'shield', 'big'];
   function spawnAlien() {
     var type = pick(ztypes);
     var lane = pick([-78, -26, 30, 82]);
     var hp = type === 'shield' ? 3 : (type === 'big' ? 2 : 1);
     S.zs.push({
-      x: lane + rnd(-12, 12), z: rnd(850, 1500), hgt: type === 'drone' ? rnd(28, 46) : 0,
+      x: lane + rnd(-12, 12), z: rnd(1100, 1800), hgt: type === 'drone' ? rnd(28, 46) : 0,
       hp: hp, maxHp: hp, type: type, ph: rnd(0, 6.3), dead: false
     });
   }
@@ -1490,7 +1514,11 @@
     if (el.hint) el.hint.classList.remove('hide');
     drawBackground(t);
 
-    /* 외계 군단 (먼 것부터) */
+    /* 배경 군단(장식) → 실제 군단 → 게이트 순서 */
+    if (!deco.length) initDeco();
+    var dsort = deco.slice().sort(function (a, b) { return b.z - a.z; });
+    for (var di = 0; di < dsort.length; di++) drawAlien(dsort[di], t, 0.72);
+
     var zs = S.zs.slice().sort(function (a, b) { return b.z - a.z; });
     for (var i = 0; i < zs.length; i++) drawAlien(zs[i], t);
 
@@ -1674,7 +1702,7 @@
     ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
   }
 
-  function drawAlien(z, t) {
+  function drawAlien(z, t, mul) {
     var p = proj(z.x, z.hgt || 0, z.z);
     var s = p.s;
     var art = global.Unit2Art;
@@ -1690,7 +1718,7 @@
     var wPx = hPx * img.w / img.h;
     var bob = isD ? Math.sin(z.ph * 0.8) * hPx * 0.07 : Math.abs(Math.sin(z.ph)) * hPx * 0.03;
     var x = p.x, y = p.y - bob;
-    var al = clamp(1.35 - z.z / 3400, 0.55, 1);
+    var al = clamp(1.35 - z.z / 3400, 0.55, 1) * (mul || 1);
 
     ctx.save();
     ctx.globalAlpha = al;

@@ -956,12 +956,12 @@
     S.camX = lerp(S.camX, S.lane === 0 ? -16 : 16, Math.min(1, d * 6));
 
     /* 외계 군단 스폰 */
-    if (S.zs.length < 18) {
+    if (S.zs.length < 22) {
       S.spawnT -= d;
       if (S.spawnT <= 0) {
-        var n = Math.random() > 0.35 ? 4 : 3;
+        var n = Math.random() > 0.4 ? 5 : 4;
         for (var i = 0; i < n; i++) spawnAlien();
-        S.spawnT = rnd(1.5, 2.4);
+        S.spawnT = rnd(1.4, 2.2);
       }
     }
     /* 자동 사격 */
@@ -1026,7 +1026,7 @@
     var lane = pick([-78, -26, 30, 82]);
     var hp = type === 'shield' ? 3 : (type === 'big' ? 2 : 1);
     S.zs.push({
-      x: lane + rnd(-12, 12), z: rnd(900, 1560), hgt: type === 'drone' ? rnd(28, 46) : 0,
+      x: lane + rnd(-12, 12), z: rnd(850, 1500), hgt: type === 'drone' ? rnd(28, 46) : 0,
       hp: hp, maxHp: hp, type: type, ph: rnd(0, 6.3), dead: false
     });
   }
@@ -1037,9 +1037,9 @@
     if (!best) return;
     var from = proj(S.squadX, 16, G.zSquad - 20);
     var to = proj(best.x, best.hgt || 0, best.z);
-    S.bullets.push({ x1: from.x, y1: from.y - 14, x2: to.x, y2: to.y - (best.type === 'drone' ? 18 : 26), t: 0, dur: 0.1, zombie: best, col: '#7df6ff' });
+    S.bullets.push({ x1: from.x, y1: from.y - 14, x2: to.x, y2: to.y - (best.type === 'drone' ? 18 : 26), t: 0, dur: 0.17, zombie: best, col: '#7df6ff' });
     SFX.play('shot');
-    S.muzzle = 0.08;
+    S.muzzle = 0.13;
   }
 
   function updateFx(d) {
@@ -1748,7 +1748,7 @@
     var base = proj(S.squadX, 0, G.zSquad);
     var n = clamp(Math.round(S.squad), 1, 12);
     var s = clamp(base.s, 0.7, 1.4);
-    var h = 66 * s;
+    var h = 86 * s;
 
     /* 분대 그림자 */
     ctx.fillStyle = 'rgba(0,0,0,.5)';
@@ -1766,8 +1766,8 @@
       var inRow = Math.min(5, n - r * 5);
       var sc = 1 - r * 0.06;
       for (var c = 0; c < inRow; c++) {
-        var ox = (c - (inRow - 1) / 2) * h * 0.68;
-        var oz = -r * h * 0.5;
+        var ox = (c - (inRow - 1) / 2) * h * 0.62;
+        var oz = -r * h * 0.46;
         var bobM = Math.abs(Math.sin(t * 9 + idx * 0.9)) * h * 0.05;
         drawMarine(base.x + ox, base.y + oz - bobM, h * sc, idx, t);
         idx++;
@@ -1776,7 +1776,7 @@
 
     /* 총구 화염 — 플라즈마 */
     if (S.muzzle > 0) {
-      var my = base.y - h * 0.86;
+      var my = base.y - h * 0.8;
       for (var m = 0; m < 3; m++) {
         var mx = base.x + (m - 1) * h * 0.44 + h * 0.2;
         glowOrb(mx, my, h * 0.5, '125,246,255', 0.72);
@@ -1964,12 +1964,12 @@
     /* 분대 (아래쪽) */
     var base = proj(0, 0, G.zSquad);
     var n = clamp(Math.round(S.squad), 1, 12);
-    var sh3 = 68;
+    var sh3 = 84;
     var idx = 0;
     for (var r2 = 0; r2 < Math.ceil(n / 5); r2++) {
       var inRow = Math.min(5, n - r2 * 5);
       for (var c3 = 0; c3 < inRow; c3++) {
-        drawMarine(base.x + (c3 - (inRow - 1) / 2) * 38, base.y - r2 * 20, sh3, idx++, t);
+        drawMarine(base.x + (c3 - (inRow - 1) / 2) * 48, base.y - r2 * 24, sh3, idx++, t);
       }
     }
     ctx.font = '900 12px ui-monospace, Menlo, monospace';

@@ -1,19 +1,19 @@
 /* ==========================================================================
-   일곱 번째 문 · EP07 — 자료의 정리와 해석
+   여덟 번째 문 · EP08 — 자료의 정리와 해석
    data.js — 스토리 · 방 · 퍼즐 · 단서 · 해설
-   세계관 정본: docs/world-bible.md v3.1 · docs/episodes/ep07-seventh-door.md
+   세계관 정본: docs/world-bible.md v4.0 · docs/episodes/ep08-eighth-door.md
    ========================================================================== */
 
 const GAME = {
   meta: {
-    title: "일곱 번째 문",
-    titleEn: "THE SEVENTH DOOR",
-    episode: "EP07",
-    subtitle: "중학교 1학년 수학 · 7단원",
+    title: "여덟 번째 문",
+    titleEn: "THE EIGHTH DOOR",
+    episode: "EP08",
+    subtitle: "중학교 1학년 수학 · 8단원",
     unit: "자료의 정리와 해석",
     tagline: "새벽 4시, 기록되지 않은 1분.",
     version: "1.0",
-    password: "DOOR7-05",
+    password: "DOOR8-05",
   },
 
   characters: {
@@ -23,13 +23,13 @@ const GAME = {
     minjun:   { name: "정민준", role: "세 번째 문지기 · 서기관",      img: "./assets/characters/minjun.jpg" },
     taeo:     { name: "강태오", role: "네 번째 문지기 · 항해사",      img: "./assets/characters/taeo.jpg" },
     dogyeong: { name: "최도경", role: "다섯 번째 문지기 · 건축가",    img: "./assets/characters/dogyeong.jpg" },
-    yeoreum:  { name: "한여름", role: "일곱 번째 문지기",             img: "./assets/characters/yeoreum.jpg" },
+    yeoreum:  { name: "한여름", role: "여덟 번째 문지기",             img: "./assets/characters/yeoreum.jpg" },
     jaeu:     { name: "한재우", role: "문을 여는 사람",               img: "./assets/characters/jaeu.jpg" },
   },
 
   intro: {
     beats: [
-      { kicker: "06:40 · 새벽중학교 별관", line: "원래 없던 문이, 일곱 개 있었다." },
+      { kicker: "06:40 · 새벽중학교 별관", line: "원래 없던 문이, 여덟 개 있었다." },
       { kicker: "06:42 · 문 앞", line: "표 다섯 개가, 한꺼번에 울렸다." },
       { kicker: "06:44 · 하린", line: "3년치 테이프, 1,095개." },
       { kicker: "06:46 · 문 안쪽", line: "3년 만에, 목소리가 들렸다." },
@@ -561,7 +561,7 @@ const GAME = {
           id: "s1r6", no: "06", name: "마지막 문", nameEn: "THE LAST DOOR",
           topic: "평균 · 마지막 한 줄", clock: "07:00", bg: "./assets/img/room-door.jpg",
           enter: [
-            { who: "narr", text: "(마지막 문. 일곱 조각이 놋쇠 원판 위에서 시계 문자판을 이룬다. 4:00.)" },
+            { who: "narr", text: "(마지막 문. 여덟 조각이 놋쇠 원판 위에서 시계 문자판을 이룬다. 4:00.)" },
             { who: "harin", text: "마지막 자물쇠는, 평균이에요. 2, 4, 6, 8." },
             { who: "soyul", text: "평균은 전부 더해서 개수로 나눠. 20÷4." },
             { who: "jaeu", text: "…문을 열면, 여름이가 돌아와." },
@@ -570,12 +570,12 @@ const GAME = {
           ],
           hotspots: [
             {
-              id: "keys6", x: 38, y: 84, label: "일곱 조각", icon: "✦",
+              id: "keys6", x: 38, y: 84, label: "여덟 조각", icon: "✦",
               lines: [
-                { who: "narr", text: "바닥의 일곱 조각. 1부터 7까지 새겨져 있다. 마지막 조각만 아직 자리가 비어 있다." },
-                { who: "minjun", text: "일곱 번째 조각은, 문을 닫는 사람에게 돌아갑니다." },
+                { who: "narr", text: "바닥의 여덟 조각. 1부터 8까지 새겨져 있다. 마지막 조각만 아직 자리가 비어 있다." },
+                { who: "minjun", text: "여덟 번째 조각은, 문을 닫는 사람에게 돌아갑니다." },
               ],
-              found: "일곱 조각 — 마지막 조각만 비어 있다.",
+              found: "여덟 조각 — 마지막 조각만 비어 있다.",
             },
             {
               id: "book6", x: 49, y: 73, label: "문 앞의 책", icon: "▤",
@@ -620,7 +620,7 @@ const GAME = {
             line: {
               prompt: "책의 마지막 줄은?",
               options: [
-                { text: "“그래서, 우리는 문을 열어 두었다.”", who: "yeoreum", feedback: "문을 열어 두면, 여섯 세계가 겹쳐. …내가 3년 동안 막고 있던 거야." },
+                { text: "“그래서, 우리는 문을 열어 두었다.”", who: "yeoreum", feedback: "문을 열어 두면, 일곱 세계가 겹쳐. …내가 3년 동안 막고 있던 거야." },
                 { text: "“그래서, 우리는 문을 닫았다.”", who: "harin", feedback: "닫기만 하면, 3년이 없던 일이 돼요. …이야기가 끝나요." },
                 { text: "“그래서, 우리는 문을 닫았다. 대신, 이야기를 열어 두었다.”", ok: true },
               ],
@@ -628,9 +628,9 @@ const GAME = {
             wrong: { who: "soyul", text: "숫자부터. 평균은 전부 더해서 개수로 나눈 값이야." },
             solveLines: [
               { who: "soyul", text: "5. …문이 열린다." },
-              { who: "narr", text: "(일곱 번째 조각이 제자리에 들어간다. 문자판이 4:00을 가리킨다.)" },
+              { who: "narr", text: "(여덟 번째 조각이 제자리에 들어간다. 문자판이 4:00을 가리킨다.)" },
               { who: "yeoreum", text: "그래서, 우리는 문을 닫았다. 대신, 이야기를 열어 두었다." },
-              { who: "narr", text: "(문이 닫힌다. 소리가 나지 않는다. 벽에 일곱 개의 책등이 꽂힌다.)" },
+              { who: "narr", text: "(문이 닫힌다. 소리가 나지 않는다. 벽에 여덟 개의 책등이 꽂힌다.)" },
             ],
             explanation: `
               <h4>평균의 마지막 자물쇠</h4>
@@ -666,7 +666,7 @@ const GAME = {
           "— 새벽 4시, 하린",
         ],
         note: "책의 첫 페이지가 백지다. 그리고 04:00 테이프 자리만, 빈 채로 꽂혀 있다. 2단계에서 이 빈칸의 정체가 드러납니다.",
-        outro: "문이 사라진 자리에 일곱 개의 책등이 남았다. 해가 떴다. 그런데 책의 첫 페이지는, 아직 백지였다.",
+        outro: "문이 사라진 자리에 여덟 개의 책등이 남았다. 해가 떴다. 그런데 책의 첫 페이지는, 아직 백지였다.",
       },
       recap: [
         { title: "자료의 부재", body: "기록이 없는 것과 일이 없는 것은 다르다. 결측값을 0으로 채우면 평균도 비율도 틀어진다." },
@@ -694,7 +694,7 @@ const GAME = {
             { who: "yeoreum", text: "…들어왔어? 여긴, 이야기가 쌓이는 방이야." },
             { who: "harin", text: "여름아. 미안해. 내가 읽지 않았으면—" },
             { who: "yeoreum", text: "아니. 회장님이 읽어서, 문이 열렸어. …그건, 좋은 일이었어." },
-            { who: "yeoreum", text: "내가 손을 놓으면, 문이 닫혀. 문이 닫히면, 여섯 세계가 접혀." },
+            { who: "yeoreum", text: "내가 손을 놓으면, 문이 닫혀. 문이 닫히면, 일곱 세계가 접혀." },
             { who: "harin", text: "이제, 다른 일도 할 수 있어. 네 이야기를, 내가 적을게." },
             { who: "narr", text: "(여름이 잠시, 벽의 숫자를 본다.)" },
             { who: "yeoreum", text: "…회장님. 하나만 물어봐도 돼?" },
@@ -1098,7 +1098,7 @@ const GAME = {
               prompt: "거울이 완전히 깨졌다. 이제, 책의 마지막 줄을 고르세요.",
               type: "final-line",
               lineOptions: [
-                { text: "“그래서, 우리는 문을 열어 두었다.”", who: "yeoreum", feedback: "문을 열어 두면, 여섯 세계가 겹쳐. …내가 3년 동안 막고 있던 거야." },
+                { text: "“그래서, 우리는 문을 열어 두었다.”", who: "yeoreum", feedback: "문을 열어 두면, 일곱 세계가 겹쳐. …내가 3년 동안 막고 있던 거야." },
                 { text: "“기록이 없으면, 일도 없었다.”", who: "harin", feedback: "그건, 제가 3년 동안 믿었던 문장이에요. …이제는 아니에요." },
                 { text: "“기록되지 않은 1분도, 있었다.”", ok: true },
                 { text: "“상대도수의 합은 100이다.”", who: "soyul", feedback: "합은 1이야. 100은 백분율." },
@@ -1145,7 +1145,7 @@ const GAME = {
           "이제는, 책이 붙잡고 있다.",
         ],
         note: "이면 — 04:00 계급은 0이 아니라 1,095 중 1이었다. 문이 여름을 붙잡은 것이지, 여름이 문을 붙잡은 게 아니었다. 여름의 일기를 책에 넣자, 문은 붙잡을 이유를 잃고 사라졌다. 책의 첫 페이지는 다음 학년의 빈 페이지로 남았다.",
-        outro: "새벽 4시, 학교의 시계가 3년 만에 제 시간을 가리켰다. 일곱 개의 책등 위로, 해가 떴다.",
+        outro: "새벽 4시, 학교의 시계가 3년 만에 제 시간을 가리켰다. 여덟 개의 책등 위로, 해가 떴다.",
       },
       recap: [
         { title: "기록 오류", body: "상자 라벨이 아니라 테이프의 시각을 믿어야 한다. 04:00은 1,095 중 1." },

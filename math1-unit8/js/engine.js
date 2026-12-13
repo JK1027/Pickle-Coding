@@ -1,5 +1,5 @@
 /* ==========================================================================
-   engine.js — EP07 진행 엔진
+   engine.js — EP08 진행 엔진
    화면 · 인트로 · 방 이동 · 대화 · 퍼즐(선택/표 검산/히스토그램/세 문/축/마지막 줄)
    · 단서 · 저장 · 두 엔딩 · 2단계 암호
    ========================================================================== */
@@ -7,7 +7,7 @@
 (() => {
   "use strict";
 
-  const SAVE_KEY = "seventhDoor.ep07.v1";
+  const SAVE_KEY = "eighthDoor.ep08.v1";
   const $ = (id) => document.getElementById(id);
   const pad = (n) => String(n).padStart(2, "0");
   const esc = (s) => String(s == null ? "" : s)
@@ -485,7 +485,7 @@
     $("progressLabel").textContent = `진행 ${n} / ${total}`;
     $("progressFill").style.width = (n / total * 100) + "%";
 
-    const fragTotal = stageData().rooms.length + (state.stage === 1 ? 1 : 0);
+    const fragTotal = stageData().rooms.length + (state.stage === 1 ? 2 : 0);
     const fragNow = Math.min(fragTotal, n + (prog().endingSeen ? 1 : 0));
     const dots = $("fragDots");
     dots.innerHTML = "";
@@ -1780,8 +1780,8 @@
     if (state.stage === 1 && stageComplete(1) && !state.normalSeen && !endingShown) {
       endingShown = true;
       playTransition(
-        { kicker: "FINALE · 07:00", name: "일곱 번째 새벽", topic: "문을 닫는다 · 책이 남는다" },
-        "일곱째 열쇠",
+        { kicker: "FINALE · 07:00", name: "여덟 번째 새벽", topic: "문을 닫는다 · 책이 남는다" },
+        "여덟째 열쇠",
         null,
         () => showEnding("normal")
       );
@@ -1965,7 +1965,7 @@
   }
   function submitPassword() {
     const raw = ($("passwordInput").value || "").trim().toUpperCase().replace(/\s+/g, "");
-    const ok = /^DOOR7[-–]?05$/.test(raw);
+    const ok = /^DOOR8[-–]?05$/.test(raw);
     const msg = $("passwordMsg");
     if (!ok) {
       msg.textContent = "그 문은 아직 안 열렸어.";
@@ -2141,5 +2141,5 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
-  window.__ep7 = { state, GAME, startStage, showEnding };
+  window.__ep8 = { state, GAME, startStage, showEnding };
 })();

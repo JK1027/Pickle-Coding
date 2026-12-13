@@ -1,15 +1,15 @@
-# 일곱 번째 문 · EP07 — 자료의 정리와 해석
+# 여덟 번째 문 · EP08 — 자료의 정리와 해석
 
-중학교 1학년 수학 7단원(자료의 정리와 해석)을 기록 미스터리 방탈출로 익히는 웹 게임입니다.
-세계관 정본은 [`../docs/world-bible.md`](../docs/world-bible.md) v3.1과
-[`../docs/episodes/ep07-seventh-door.md`](../docs/episodes/ep07-seventh-door.md)입니다.
+중학교 1학년 수학 8단원(자료의 정리와 해석)을 기록 미스터리 방탈출로 익히는 웹 게임입니다.
+세계관 정본은 [`../docs/world-bible.md`](../docs/world-bible.md) v4.0과
+[`../docs/episodes/ep08-eighth-door.md`](../docs/episodes/ep08-eighth-door.md)입니다.
 
 ## 플레이
 
-- **1단계 · 기록의 문** — 6개 방, 암산으로 푸는 핵심 개념. 통과하면 **일반 엔딩**과 **2단계 입장 암호 `DOOR7-05`**.
+- **1단계 · 기록의 문** — 6개 방, 암산으로 푸는 핵심 개념. 통과하면 **일반 엔딩**과 **2단계 입장 암호 `DOOR8-05`**.
 - **2단계 · 기록되지 않은 방** — 4개 방, 오개념·실수 함정. 통과하면 **진엔딩**.
-- 다른 기기에서는 타이틀의 `2단계 입장 · 암호`에 `DOOR7-05`를 입력하면 1단계를 건너뜁니다.
-- 진행은 `localStorage`에 자동 저장됩니다. (키: `seventhDoor.ep07.v1`)
+- 다른 기기에서는 타이틀의 `2단계 입장 · 암호`에 `DOOR8-05`를 입력하면 1단계를 건너뜁니다.
+- 진행은 `localStorage`에 자동 저장됩니다. (키: `eighthDoor.ep08.v1`)
 
 ## 시그니처 기믹
 
@@ -23,11 +23,11 @@
 ## 파일
 
 ```
-math1-unit7/
+math1-unit8/
 ├── index.html          # 화면·모달 구조
 ├── css/style.css       # 종이·잉크 테마, 반응형
 ├── js/data.js          # 스토리·방·퍼즐·단서·해설 데이터 (문제 수정은 여기)
-├── js/audio.js         # Web Audio 효과음 + EP07 BGM
+├── js/audio.js         # Web Audio 효과음 + EP08 BGM
 ├── js/engine.js        # 진행·퍼즐 렌더러·저장·엔딩
 └── assets/             # 배경 8장, 문지기 초상 8장, BGM
 ```

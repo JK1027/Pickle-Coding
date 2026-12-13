@@ -249,6 +249,7 @@
     };
     S.roundLimit = 0;
     if (mode === 'campaign') S.roundLimit = rd.k === 'scale' ? 30 + rd.steps.length * 8 : 26;
+    if (QA_FREEZE) S.roundLimit = 0;
 
     if (rd.k === 'pick') setupPick();
     else if (rd.k === 'merge') setupMerge();
@@ -717,6 +718,7 @@
     }
 
     syncOrder();
+    syncHud();
     fbCard(true, '서빙 완료!', kind === 'merge' ? '같은 항끼리 정확히 합쳤어요.' : (R.d.out ? R.d.out + ' — 정답이에요.' : '정답이에요.'));
 
     var wait = 900;
@@ -1556,6 +1558,8 @@
   window.__arc = function () {
     return { screen: screen, mode: mode, view: view, S: S, R: R, map: A.map, tall: A.tallMode };
   };
+  window.__arcJump = function (stageIdx) { newRun('campaign', stageIdx || 0); };
+  window.__arcRound = function (i) { if (S && S.rounds[i]) { S.roundIdx = i; startRound(i); } };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();

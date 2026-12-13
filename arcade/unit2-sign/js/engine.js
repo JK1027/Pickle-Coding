@@ -3372,6 +3372,17 @@
     return runs;
   }
 
+  /* 분대가 화면에서 차지하는 맨 윗변 — 게이트 식 표지판이 머리 뒤로 숨지 않게 */
+  function squadScreenTop() {
+    var vis = squadVisual(S.squad);
+    var fit = squadFit(vis);
+    var base = proj(0, 0, G.zSquad);
+    var units = squadLayout(vis, base.x, base.y, rowScreenXs());
+    var t = 1e9;
+    for (var i = 0; i < units.length; i++) t = Math.min(t, units[i].y - units[i].h);
+    return t > 1e8 ? base.y - fit.h : t;
+  }
+
   function formulaWidth(txt, fs) {
     var w = 0;
     formulaRuns(txt).forEach(function (r) {
@@ -3422,6 +3433,9 @@
     var barH = Math.max(3, (L.a.y - L.topY) * 0.05);
     var bottomY = L.topY - barH * 0.62;
     var y0 = bottomY - ph;
+    /* 게이트가 가까우면 표지판이 분대 머리 뒤로 들어가 글자가 가려진다 — 분대 위로 밀어 올린다 */
+    var sTop = squadScreenTop();
+    if (y0 + ph > sTop - 8) y0 = Math.max(2, sTop - 8 - ph);
     /* 식이 판 안에 다 들어가지 않거나, 작아서 읽기 어려운 거리면 일찍 숨긴다 —
        그때는 하단 레인 버튼이 같은 식을 크게 보여 준다. */
     var fits = tw + chipW + fs * 1.4 <= pw + 0.5 && fs >= 10.5;

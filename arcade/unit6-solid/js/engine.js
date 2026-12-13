@@ -1424,7 +1424,6 @@
       ? '내 최고 기록 ' + state.save.best.grade + '등급 · 무한 모드 ' + (state.save.best.endless || 0) + '점'
       : ((state.save.best.endless || 0) > 0 ? '무한 모드 최고 ' + state.save.best.endless + '점' : '아직 기록이 없어요');
     $('record-ribbon').classList.remove('on');
-    $('report-title').textContent = '수업 마무리 리포트';
     show('title');
   }
 
@@ -1918,7 +1917,8 @@
       }),
       misses: misses,
       teacherLine: misses.length ? (MISS[misses[0].code] || {}).line || '' : '오늘은 단면과 부피 비를 모두 정확히 짚었습니다. 다음 단원으로 넘어가도 좋아요.',
-      modeLabel: '수업 모드 · 6스테이지 · ' + D.TOTAL_ROUNDS + '문제'
+      modeLabel: '수업 모드 · 6스테이지 · ' + D.TOTAL_ROUNDS + '문제',
+      title: '수업 마무리 리포트'
     };
 
     var best = state.save.best;
@@ -1929,7 +1929,6 @@
       writeSave();
     }
     window.ArcadeReport.mount($('report-mount'), data);
-    $('report-title').textContent = '수업 마무리 리포트';
     $('report-best').textContent = '이 기기 최고 기록 · ' + state.save.best.grade + '등급 / 무한 모드 ' + (state.save.best.endless || 0) + '점';
     $('record-ribbon').classList.remove('on');
     show('report');
@@ -1950,10 +1949,10 @@
       stages: [],
       misses: missArr(),
       teacherLine: '무한 모드 ' + state.score + '점' + (isNew ? ' — 개인 최고 기록 갱신!' : '') + '. 최고 콤보 ×' + state.bestStreak + '. 같은 개념을 더 빠르게 다시 쓰는 연습입니다.',
-      modeLabel: '무한 모드 · 콤보 ×' + state.bestStreak
+      modeLabel: '무한 모드 · 콤보 ×' + state.bestStreak,
+      title: '무한 모드 결과'
     };
     window.ArcadeReport.mount($('report-mount'), data);
-    $('report-title').textContent = '무한 모드 결과';
     $('report-best').textContent = '무한 모드 최고 ' + (state.save.best.endless || 0) + '점';
     $('record-ribbon').classList.toggle('on', isNew);
     show('report');
@@ -1972,10 +1971,10 @@
       stages: [],
       misses: missArr(),
       teacherLine: win ? '함정 5개를 실수 없이 통과했습니다 — S등급.' : '챌린지는 실수 1회에 끝납니다. 같은 함정을 한 번 더 확인하고 다시 도전해 보세요.',
-      modeLabel: '챌린지 모드 · 실수 1회 종료'
+      modeLabel: '챌린지 모드 · 실수 1회 종료',
+      title: '챌린지 모드 결과'
     };
     window.ArcadeReport.mount($('report-mount'), data);
-    $('report-title').textContent = '챌린지 모드 결과';
     $('report-best').textContent = '챌린지 · ' + (win ? 'S등급 달성' : cleared + '라운드 통과');
     $('record-ribbon').classList.remove('on');
     show('report');

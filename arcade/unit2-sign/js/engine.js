@@ -571,12 +571,13 @@
     el.clearBadge.textContent = st.badge;
     el.clearTitle.textContent = st.name + ' 클리어';
     el.clearConc.innerHTML = st.recap;
-    var acc = S.stat.total ? S.stat.firstTry / S.stat.total : 0;
+    var srow = S.stat.rows[S.stageIdx] || { firstTry: 0, total: 0 };
+    var sacc = srow.total ? srow.firstTry / srow.total : 0;
     el.clearRows.innerHTML =
-      '<div><span>점수</span><b>' + S.score.toLocaleString() + '</b></div>' +
-      '<div><span>첫 시도 정답</span><b>' + S.stat.firstTry + '<em>/' + S.stat.total + '</em></b></div>' +
+      '<div><span>누적 점수</span><b>' + S.score.toLocaleString() + '</b></div>' +
+      '<div><span>이번 스테이지 정답</span><b>' + srow.firstTry + '<em>/' + srow.total + '</em></b></div>' +
       '<div><span>최대 콤보</span><b>' + S.maxCombo + '</b></div>' +
-      '<div><span>정답률</span><b>' + Math.round(acc * 100) + '<em>%</em></b></div>';
+      '<div><span>이번 정답률</span><b>' + Math.round(sacc * 100) + '<em>%</em></b></div>';
     el.clearNext.textContent = '다음 스테이지 →';
     el.clearNext.style.display = '';
     S.phase = 'done';

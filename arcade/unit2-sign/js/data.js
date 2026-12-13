@@ -97,6 +97,16 @@
       label: '1을 곱하면 그대로',
       note: '1을 곱해도 값은 늘지 않습니다.',
       line: '오늘은 <b>×1은 그대로</b>라는 것만 짚어 주세요.'
+    },
+    'zero-add': {
+      label: '0을 더하면 그대로',
+      note: '0을 더해도 분대는 늘지 않습니다. 게이트를 지나도 화력은 그대로입니다.',
+      line: '오늘은 <b>0을 더해도 그대로</b>라는 것만 확인해 주세요.'
+    },
+    'zero-div': {
+      label: '0을 나누면 0',
+      note: '0을 0이 아닌 수로 나누면 0입니다. 나누는 수가 음수여도 0입니다.',
+      line: '오늘은 <b>0 ÷ (−5) = 0</b>처럼 0은 그대로 0이라는 것만 짚어 주세요.'
     }
   };
 
@@ -220,7 +230,7 @@
         { L: { op: '+', x: -4, miss: 'neg-add-sign' }, R: { op: '+', x: -9, miss: 'neg-add-sign' } },
         { L: { op: '+', x: 12, miss: 'neg-add-sign' }, R: { op: '-', x: 3, miss: 'neg-add-sign' } },
         { L: { op: '+', x: -6, miss: 'neg-add-sign' }, R: { op: '+', x: 2, miss: 'neg-add-sign' } },
-        { L: { op: '+', x: 9, miss: 'neg-add-sign' }, R: { op: '+', x: 0, miss: 'zero-trap' } },
+        { L: { op: '+', x: 9, miss: 'neg-add-sign' }, R: { op: '+', x: 0, miss: 'zero-add' } },
         { L: { op: '+', x: -2, miss: 'neg-add-sign' }, R: { op: '+', x: -8, miss: 'neg-add-sign' } },
         { L: { op: '+', x: 4, miss: 'neg-add-sign' }, R: { op: '+', x: 6, miss: 'neg-add-sign' } }
       ],
@@ -295,7 +305,7 @@
           { q: '(−3) × (−7)', a: 21, opts: [{ v: -21, code: 'neg-neg-product' }, { v: -10, code: 'neg-neg-product' }, { v: 10, code: 'neg-neg-product' }] },
           { q: '(−48) ÷ 6', a: -8, opts: [{ v: 8, code: 'neg-div-sign' }, { v: -42, code: 'neg-div-sign' }, { v: 42, code: 'neg-div-sign' }] },
           { q: '(−2) × 5 × (−1)', a: 10, opts: [{ v: -10, code: 'neg-neg-product' }, { v: -7, code: 'neg-neg-product' }, { v: 7, code: 'neg-neg-product' }] },
-          { q: '0 ÷ (−5)', a: 0, opts: [{ v: -5, code: 'zero-trap' }, { v: 5, code: 'zero-trap' }, { v: 1, code: 'zero-trap' }] },
+          { q: '0 ÷ (−5)', a: 0, opts: [{ v: -5, code: 'zero-div' }, { v: 5, code: 'zero-div' }, { v: 1, code: 'zero-div' }] },
           { q: '(−1) × (−1) × (−1)', a: -1, opts: [{ v: 1, code: 'neg-mult-sign' }, { v: 3, code: 'neg-mult-sign' }, { v: -3, code: 'neg-mult-sign' }] }
         ]
       }

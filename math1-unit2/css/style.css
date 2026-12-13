@@ -1357,6 +1357,13 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .toasts { top: 76px; width: 92%; }
 }
 
+@media (max-width: 420px) {
+  #progressLabel { display: none; }
+  .hud-meta { gap: 5px; font-size: 9px; }
+  .room-title { font-size: 16px; }
+  .puzzle-fab { top: 86px; }
+}
+
 @media (max-width: 400px) {
   .hud-left { max-width: 44%; }
   .progress { width: 74px; }

@@ -350,6 +350,7 @@
   }
   function startStage(n, opts = {}) {
     state.stage = n;
+    nudgeRoomId = null;
     if (!opts.resume) {
       resetStageProgress(n);
       state.stageStartedAt = Date.now();

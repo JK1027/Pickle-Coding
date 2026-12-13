@@ -452,7 +452,7 @@
   /* 상단 안내 — 조각 사이를 '·'로 확실히 띄운다(붙어 보이던 문제 수정) */
   function promptGate() {
     return '<span class="pl">분대 <b>' + D.disp(S.squad) + '</b></span>' +
-      '<span class="sep">·</span><span class="pm">더 커지는 게이트로!</span>';
+      '<span class="sep">·</span><span class="pm">더 큰 쪽 장벽을 쏴서 깨고 돌파!</span>';
   }
 
   /* 분대 수가 바뀌면(배럴·피격) 게이트 안내도 즉시 갱신 */

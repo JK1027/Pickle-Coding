@@ -121,6 +121,9 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     view.w = w; view.h = h; view.dpr = dpr;
     view.tall = asp < 0.95;
+    /* 배경 매핑을 먼저 확정 — geom()이 그리기 전에도 정확한 좌표를 얻도록 */
+    A.tallMode = view.tall;
+    A.map = A.mapFor(w, h, view.tall);
 
     if (tctx && el.cv_title) sizeTitle();
     if (R) layoutRound();

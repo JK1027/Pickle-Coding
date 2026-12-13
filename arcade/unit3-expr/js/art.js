@@ -346,23 +346,32 @@
     ctx.restore();
   };
 
+  /* 배경 매핑 — 그리기 전에도 좌표를 계산할 수 있게 순수 함수로 분리 */
+  A.mapFor = function (w, h, useTall) {
+    var im = useTall ? A.bg.tall : A.bg.wide;
+    var ok = useTall ? A.bg.okT : A.bg.okW;
+    var iw = ok ? im.naturalWidth : 1680;
+    var ih = ok ? im.naturalHeight : 945;
+    var s = Math.max(w / iw, h / ih);
+    var dw = iw * s, dh = ih * s;
+    var dx = (w - dw) / 2;
+    var focus = useTall ? 0.47 : 0.5;
+    var dy = h * focus - dh * 0.5;
+    dy = Math.min(0, Math.max(h - dh, dy));
+    dx = Math.min(0, Math.max(w - dw, dx));
+    return { s: s, dx: dx, dy: dy, iw: iw, ih: ih };
+  };
+
   /* --------------------------------------------------------------- 배경 그리기 */
   A.drawBg = function (ctx, w, h, useTall, opts) {
     var im = useTall ? A.bg.tall : A.bg.wide;
     var ok = useTall ? A.bg.okT : A.bg.okW;
     A.tallMode = useTall;
     if (ok) {
-      var iw = im.naturalWidth, ih = im.naturalHeight;
-      var s = Math.max(w / iw, h / ih);
-      /* 살짝 확대해 여유를 두고, 세로는 위쪽을 조금 자른다 */
-      var dw = iw * s, dh = ih * s;
-      var dx = (w - dw) / 2;
-      var focus = useTall ? 0.46 : 0.5;         /* 화면에 담고 싶은 세로 중심 */
-      var dy = h * focus - dh * (useTall ? 0.50 : 0.52);
-      dy = Math.min(0, Math.max(h - dh, dy));
-      dx = Math.min(0, Math.max(w - dw, dx));
-      A.map = { s: s, dx: dx, dy: dy, iw: iw, ih: ih };
-      ctx.drawImage(im, dx, dy, dw, dh);
+      var m = A.mapFor(w, h, useTall);
+      A.map = m;
+      var dw = m.iw * m.s, dh = m.ih * m.s;
+      ctx.drawImage(im, m.dx, m.dy, dw, dh);
       var vg = ctx.createLinearGradient(0, 0, 0, h);
       vg.addColorStop(0, 'rgba(255,255,255,0.06)');
       vg.addColorStop(0.7, 'rgba(255,255,255,0)');
@@ -387,6 +396,7 @@
 
   /* --------------------------------------------------------------- 타이틀 미리보기 */
   A.drawTitle = function (ctx, w, h, t) {
+    var keepMap = A.map, keepTall = A.tallMode;
     ctx.clearRect(0, 0, w, h);
     var useTall = h > w * 1.02;
     A.drawBg(ctx, w, h, useTall);
@@ -451,6 +461,7 @@
       ctx.fill();
     }
     ctx.restore();
+    A.map = keepMap; A.tallMode = keepTall;
   };
 
   global.Art3 = A;

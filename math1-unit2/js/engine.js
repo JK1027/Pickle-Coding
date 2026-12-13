@@ -1043,7 +1043,7 @@
       bridge.querySelectorAll(".plank").forEach((b) => {
         const on = steps.some((s) => s.id === b.dataset.id);
         b.classList.toggle("stepped", on);
-        b.disabled = on || steps.length >= Math.max(pz.need, 6);
+        b.disabled = on || steps.length >= pz.need;
       });
     }
 
@@ -1218,7 +1218,7 @@
         tiles.querySelectorAll(".tide-tile").forEach((t) => {
           const on = steps.some((s) => s.key === t.dataset.key);
           t.classList.toggle("used", on);
-          t.disabled = on;
+          t.disabled = on || steps.length >= pz.need;
         });
       }
       pz.tiles.forEach((t, i) => {
@@ -1281,7 +1281,7 @@
         }
         const pool = pz.tiles.map((t, i) => ({ ...t, key: "t" + i }));
         reset();
-        wanted.forEach((w) => {
+        wanted.slice(0, pz.need).forEach((w) => {
           const idx = pool.findIndex((p) => !p.__used && p.value === w);
           if (idx >= 0) {
             const p = pool[idx];

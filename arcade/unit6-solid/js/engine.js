@@ -1508,6 +1508,7 @@
     renderTarget();
     renderControls();
     setFeedback('', '');
+    document.body.classList.remove('is-result');
   }
 
   function renderDots() {
@@ -1678,6 +1679,7 @@
 
     setTimeout(function () {
       state.phase = 'result';
+      document.body.classList.add('is-result');
       var ok = shape === r.target;
       state.ok = ok;
       if (ok) {
@@ -1713,6 +1715,7 @@
     var r = state.round;
     registerAttempt();
     state.phase = 'result';
+    document.body.classList.add('is-result');
     var cap = r.vessel === 'sphere' ? 2 : 3;
     var targetFrac = r.answer / cap;
     state.lastTargetFrac = targetFrac;
@@ -1768,6 +1771,7 @@
     A.fold();
     state.folded = true;
     state.phase = 'folded';
+    document.body.classList.add('is-result');
     if (r.area) {
       setFeedback('<b>전개도 완성</b><p>' + (r.area.given || '') + ' — 이제 겉넓이를 π 단위로 맞춰 보세요.</p>', 'good');
       var ar = document.querySelector('.area-row');
@@ -1794,6 +1798,7 @@
     registerAttempt();
     if (state.coeff === r.area.answer) {
       state.phase = 'result';
+      document.body.classList.add('is-result');
       state.ok = true;
       state.stats.correct++;
       award(state.attempts === 1, 120);
@@ -2184,9 +2189,9 @@
   function actRetry() {
     if (state.mode === 'endless' || state.mode === 'challenge') return;
     state.phase = 'aim';
-    state.poured = state.poured;
     state.spilled = false;
     setFeedback('', '');
+    document.body.classList.remove('is-result');
   }
 
   function updateArea() {
@@ -2218,7 +2223,7 @@
       if (act === 'plus-area') { state.coeff = Math.min(60, state.coeff + 1); A.tick(); updateArea(); return; }
       if (act === 'minus-area') { state.coeff = Math.max(0, state.coeff - 1); A.tick(); updateArea(); return; }
       if (act === 'retry-area') { state.phase = 'folded'; setFeedback('<b>다시 계산</b><p>밑면 + 옆면을 다시 더해 보세요.</p>', 'bad'); return; }
-      if (act === 'unfold') { state.folded = false; state.phase = 'aim'; setFeedback('', ''); renderControls(); return; }
+      if (act === 'unfold') { state.folded = false; state.phase = 'aim'; setFeedback('', ''); document.body.classList.remove('is-result'); renderControls(); return; }
 
       if (state.phase !== 'aim' && act !== 'commit-area' && act !== 'next' && act !== 'retry') return;
 

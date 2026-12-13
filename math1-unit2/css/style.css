@@ -462,6 +462,13 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .puzzle-fab .ico { color: var(--amber); }
 .puzzle-fab.solved { border-color: var(--line-strong); color: #d9cfbf; }
 .puzzle-fab.solved .ico { color: var(--teal); }
+.puzzle-fab.locked { border-color: rgba(234,226,212,.24); color: #cbbfae; }
+.puzzle-fab.locked .ico { color: #9c8a72; }
+.puzzle-fab.locked::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit;
+  box-shadow: 0 0 0 1px rgba(224,168,106,.12), inset 0 0 18px rgba(224,168,106,.08);
+  pointer-events: none;
+}
 
 /* 대화 */
 .dialogue {
@@ -528,6 +535,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   animation: toastIn .3s ease both; max-width: min(520px, 90vw);
 }
 .toast.warn { border-color: rgba(184,73,79,.5); color: #ffd2c8; }
+.toast.clue { border-color: rgba(224,168,106,.55); color: #ffe6c6; }
 .toast.out { opacity: 0; transform: translateY(-6px); transition: all .4s; }
 @keyframes toastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 
@@ -1022,6 +1030,19 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .inline-num input { width: 120px; background: rgba(0,0,0,.5); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; color: #fff3e2; font-family: var(--mono); }
 
 /* 단서 */
+.clue-block { margin-bottom: 14px; }
+.clue-head { font-family: var(--mono); font-size: 9.5px; letter-spacing: .14em; color: var(--dim); margin-bottom: 7px; text-transform: uppercase; }
+.clue-list { display: flex; flex-direction: column; gap: 5px; }
+.clue-item {
+  display: flex; gap: 8px; align-items: flex-start;
+  font-size: 12px; line-height: 1.55; color: #d6cab6;
+  background: rgba(234,226,212,.03); border: 1px solid rgba(234,226,212,.08);
+  border-radius: 6px; padding: 7px 10px;
+}
+.clue-item.key { border-color: rgba(224,168,106,.34); background: rgba(224,168,106,.07); color: #ffe6c6; }
+.clue-item.dim { color: var(--dim-2); border-style: dashed; }
+.clue-ico { color: var(--amber); font-size: 12px; line-height: 1.5; }
+.clue-txt { flex: 1; }
 .hint-list { display: flex; flex-direction: column; gap: 8px; }
 .hint-item {
   font-size: 13px; line-height: 1.65; color: #e8ddca;

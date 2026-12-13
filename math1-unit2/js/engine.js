@@ -397,6 +397,35 @@
   /* ───────────────────────── 방 ───────────────────────── */
   function currentRoom() { return stageData().rooms[prog().room]; }
   function roomSolved(room) { return !!prog().solved[room.id]; }
+
+  /* 현장 단서 게이트 — 핵심 단서를 살펴보기 전에는 장치가 열리지 않는다 */
+  function gateState(room) {
+    const clues = (room.gate && room.gate.clues) || [];
+    const missing = clues.filter((id) => !prog().found[id]);
+    return { total: clues.length, missing, ready: missing.length === 0 };
+  }
+  function updateFab(room) {
+    const fab = $("puzzleFab");
+    if (!fab || !room) return;
+    if (roomSolved(room)) {
+      fab.classList.add("solved");
+      fab.classList.remove("locked");
+      $("puzzleFabText").textContent = "해설 다시 보기";
+      fab.setAttribute("aria-label", room.name + " 해설 다시 보기");
+    } else {
+      fab.classList.remove("solved");
+      const g = gateState(room);
+      fab.classList.toggle("locked", !g.ready);
+      if (g.ready) {
+        $("puzzleFabText").textContent = "장치 열기";
+        fab.setAttribute("aria-label", "장치 열기");
+      } else {
+        $("puzzleFabText").textContent = `단서 ${g.total - g.missing.length}/${g.total}`;
+        fab.setAttribute("aria-label", `현장 단서 ${g.total}곳 중 ${g.total - g.missing.length}곳 확인 · 장치를 열려면 남은 곳을 살펴보세요`);
+      }
+    }
+    fab.hidden = false;
+  }
   function setBg(url) {
     const cur = $("bg" + bgFront);
     const next = $("bg" + (bgFront === "A" ? "B" : "A"));
@@ -477,8 +506,10 @@
     save();
     if (btn) btn.classList.add("done");
     if (fresh && h.found) {
-      toast("단서 기록 · " + h.found);
+      const key = !!(room.gate && room.gate.clues && room.gate.clues.indexOf(h.id) >= 0);
+      toast((key ? "핵심 단서 기록 · " : "단서 기록 · ") + h.found, key ? "clue" : "");
       Sound.sfx.pen();
+      updateFab(room);
     }
     say(h.lines);
   }
@@ -507,15 +538,7 @@
     $("fragLabel").textContent = `${Math.min(fragNow, fragTotal)}/${fragTotal}`;
     $("fragChip").setAttribute("aria-label", "열쇠 조각");
 
-    const fab = $("puzzleFab");
-    if (roomSolved(room)) {
-      fab.classList.add("solved");
-      $("puzzleFabText").textContent = "해설 다시 보기";
-    } else {
-      fab.classList.remove("solved");
-      $("puzzleFabText").textContent = "장치 열기";
-    }
-    fab.hidden = false;
+    updateFab(room);
   }
 
   function updateNav() {
@@ -695,6 +718,16 @@
     if (roomSolved(room)) { showExplanation(room); return; }
     const pz = room.puzzle;
     if (!pz) return;
+    const gate = gateState(room);
+    if (!gate.ready) {
+      Sound.sfx.wrong();
+      toast(`아직 살펴보지 않은 곳 · ${gate.missing.length}곳`, "warn");
+      say(room.gate && room.gate.nudge && room.gate.nudge.length
+        ? room.gate.nudge
+        : [{ who: "chaewon", text: "아직 주변을 다 안 살펴봤어. 단서부터 확인해 보자." }]);
+      updateFab(room);
+      return;
+    }
     $("puzzleTitle").textContent = pz.title;
     $("puzzleSub").textContent = pz.sub || "SIGN DEVICE";
     $("puzzleIcon").textContent = pz.icon || "◈";
@@ -997,7 +1030,7 @@
     const meter = document.createElement("div");
     meter.className = "sign-meter";
     meter.innerHTML = `
-      <div class="meter-top"><span class="meter-now">−7</span><span class="meter-label">지금 서 있는 값</span></div>
+      <div class="meter-top"><span class="meter-now">${signed(pz.start)}</span><span class="meter-label">지금 서 있는 값</span></div>
       <div class="meter-track"><span class="meter-zero"></span><span class="meter-mark"></span></div>
       <div class="meter-scale"><span>−10</span><span>0</span><span>+10</span></div>`;
     wrap.appendChild(meter);
@@ -1021,7 +1054,7 @@
 
     const fallback = document.createElement("div");
     fallback.className = "tape-fallback";
-    fallback.innerHTML = `<label class="inline-num">판자 이름 <input type="text" inputmode="text" maxlength="12" placeholder="A C D E" aria-label="밟을 판자 이름"></label>`;
+    fallback.innerHTML = `<label class="inline-num">판자 이름 <input type="text" inputmode="text" maxlength="12" placeholder="네 장의 이름" aria-label="밟을 판자 이름"></label>`;
     const fbBtn = ghostButton("이 순서로 밟기");
     fallback.appendChild(fbBtn);
     body.insertBefore(fallback, fbBox);
@@ -1080,7 +1113,7 @@
 
     btn.addEventListener("click", () => {
       if (!steps.length) {
-        setFeedback(fbBox, "chaewon", "판자를 하나도 안 밟았어. 네 장이야.");
+        setFeedback(fbBox, "chaewon", `판자를 하나도 안 밟았어. ${pz.need}장이야.`);
         Sound.sfx.wrong();
         return;
       }
@@ -1089,7 +1122,7 @@
         const overHit = steps.length > pz.need && pz.over;
         const t = shortHit || overHit || {
           who: "chaewon",
-          text: steps.length < pz.need ? `네 장이야. 아직 ${pz.need - steps.length}장 남았어.` : "네 장이야. 더 밟으면 다리가 무너져.",
+          text: steps.length < pz.need ? `${pz.need}장이야. 아직 ${pz.need - steps.length}장 남았어.` : `${pz.need}장이야. 더 밟으면 다리가 무너져.`,
         };
         bad(room, t.who, t.text, fbBox);
         return;
@@ -1195,7 +1228,7 @@
 
       const fallback = document.createElement("div");
       fallback.className = "tape-fallback";
-      fallback.innerHTML = `<label class="inline-num">이동 순서 <input type="text" inputmode="text" maxlength="18" placeholder="+4, -2, ..." aria-label="이동 순서"></label>`;
+      fallback.innerHTML = `<label class="inline-num">이동 순서 <input type="text" inputmode="text" maxlength="18" placeholder="타일의 수를 쉼표로" aria-label="이동 순서"></label>`;
       const fbBtn = ghostButton("이 순서로 밟기");
       fallback.appendChild(fbBtn);
       body.insertBefore(fallback, fbBox);
@@ -1259,7 +1292,7 @@
           const overHit = steps.length > pz.need && pz.over;
           const t = shortHit || overHit || {
             who: "chaewon",
-            text: steps.length < pz.need ? `다섯 장이야. 아직 ${pz.need - steps.length}장 남았어.` : "다섯 장이야. 더 밟으면 물이 넘쳐.",
+            text: steps.length < pz.need ? `${pz.need}장이야. 아직 ${pz.need - steps.length}장 남았어.` : `${pz.need}장이야. 더 밟으면 물이 넘쳐.`,
           };
           bad(room, t.who, t.text, fbBox);
           return;
@@ -1277,7 +1310,7 @@
         const inp = fallback.querySelector("input");
         const raw = (inp.value || "").replace(/−/g, "-").split(",").map((s) => s.trim()).filter(Boolean);
         if (raw.length !== pz.need) {
-          setFeedback(fbBox, "chaewon", `다섯 개를 쉼표로 나눠 적어. 예: +4, -2, +6, -1, +5`);
+          setFeedback(fbBox, "chaewon", `${pz.need}개를 쉼표로 나눠 적어.`);
           return;
         }
         const wanted = raw.map((s) => Number(s));
@@ -1508,7 +1541,7 @@
       b.type = "button";
       b.className = "price-tag";
       b.dataset.id = c.id;
-      b.innerHTML = `<span class="tag-hole"></span><span class="tag-val">${esc(c.label)}</span><span class="tag-note">${esc(c.note || "")}</span>`;
+      b.innerHTML = `<span class="tag-hole"></span><span class="tag-val">${esc(c.label)}</span>`;
       b.setAttribute("aria-label", `가격표 ${c.label}`);
       b.addEventListener("click", () => {
         if (b.disabled) return;
@@ -1836,6 +1869,19 @@
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
     $("hintTitle").textContent = room.name + " · 단서";
+    const clueHead = $("clueHead");
+    const clueList = $("clueList");
+    if (clueHead && clueList) {
+      const keyIds = (room.gate && room.gate.clues) || [];
+      const found = room.hotspots.filter((h) => prog().found[h.id]);
+      const keyFound = found.filter((h) => keyIds.indexOf(h.id) >= 0).length;
+      clueHead.textContent = keyIds.length
+        ? `현장에서 기록한 단서 · 핵심 ${keyFound}/${keyIds.length}`
+        : `현장에서 기록한 단서 · ${found.length}곳`;
+      clueList.innerHTML = found.length
+        ? found.map((h) => `<div class="clue-item${keyIds.indexOf(h.id) >= 0 ? " key" : ""}"><span class="clue-ico">${esc(h.icon)}</span><span class="clue-txt">${esc(h.found || h.label)}</span></div>`).join("")
+        : '<div class="clue-item dim">아직 기록한 단서가 없습니다. 구역의 빛나는 곳을 눌러 살펴보세요.</div>';
+    }
     const list = $("hintList");
     list.innerHTML = "";
     room.hints.forEach((text, i) => {

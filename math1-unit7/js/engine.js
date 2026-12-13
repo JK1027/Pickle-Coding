@@ -315,8 +315,8 @@
     if (row) row.hidden = !state.unlocked;
     const s2 = $("stage2Btn");
     if (s2) s2.innerHTML = state.unlocked
-      ? '<span class="lock-mini">⌘</span> 2단계 · 기록되지 않은 방'
-      : '<span class="lock-mini">⌘</span> 2단계 입장 · 암호';
+      ? '<span class="lock-mini">▸</span> 2단계 · 기록되지 않은 방'
+      : '<span class="lock-mini">▸</span> 2단계 입장 · 암호';
   }
 
   function refreshContinue() {

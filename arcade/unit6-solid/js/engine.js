@@ -2221,6 +2221,25 @@
     } else if (state.phase === 'aim') {
       drawSpeed(ctx, dim.w, dim.h, t);
     }
+    if (state.mode === 'timeattack' && state.phase === 'aim') drawPB(ctx, dim.w, dim.h);
+  }
+
+  function drawPB(ctx, w, h) {
+    var pb = state.save.best.ta || 0;
+    if (!pb) return;
+    var beaten = state.score > pb;
+    var txt = beaten ? 'PB 돌파!' : '최고 ' + pb.toLocaleString();
+    ctx.save();
+    ctx.font = '700 11px system-ui, sans-serif';
+    var tw = ctx.measureText(txt).width;
+    roundRect(ctx, w - tw - 26, 12, tw + 18, 22, 11);
+    ctx.fillStyle = beaten ? 'rgba(245,192,105,.18)' : 'rgba(8,17,25,.7)';
+    ctx.strokeStyle = beaten ? 'rgba(245,192,105,.75)' : 'rgba(146,178,205,.2)';
+    ctx.lineWidth = 1.1;
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = beaten ? 'rgba(255,228,180,.98)' : 'rgba(180,205,220,.8)';
+    ctx.fillText(txt, w - tw - 17, 27);
+    ctx.restore();
   }
 
   function drawSpeed(ctx, w, h, t) {

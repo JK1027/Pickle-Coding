@@ -44,7 +44,7 @@ math1-unit3/
 ├── js/data.js          # 스토리·구역·퍼즐·단서·해설 데이터 (문제 수정은 여기)
 ├── js/audio.js         # Web Audio 효과음 + EP03 BGM(ep03-glyph-archive.mp3)
 ├── js/engine.js        # 진행·퍼즐 렌더러·저장·엔딩
-└── assets/             # 배경 11장 + 타이틀·엔딩 2장, 초상 5장, 반신 4장, BGM, 엔딩 컷신 2편
+└── assets/             # 배경 10장 + 타이틀·엔딩 3장, 초상 4장, 반신 4장, BGM, 엔딩 컷신 2편
 ```
 
 문제를 고칠 때는 `data.js`의 해당 구역 `puzzle`을 수정합니다. 퍼즐 타입은

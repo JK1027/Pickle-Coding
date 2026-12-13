@@ -21,7 +21,6 @@ const GAME = {
     haneul:  { name: "하늘", role: "이름을 잃은 소녀", img: "./assets/characters/haneul.jpg", bust: "./assets/characters/haneul-bust.png", bustScale: 0.66, bustFade: true },
     seojun:  { name: "한서준", role: "서고의 정리자", img: "./assets/characters/seojun.jpg", bust: "./assets/characters/seojun-bust.png", bustScale: 0.92 },
     pilju:   { name: "장필주", role: "서고지기 · 마지막 증인", img: "./assets/characters/pilju.jpg", bust: "./assets/characters/pilju-bust.png", bustScale: 0.94, bustFade: true },
-    soyul:   { name: "한소율", role: "첫 번째 문지기 · 탐정", img: "./assets/characters/soyul.jpg" },
   },
 
   /* 손에 쥐는 물건 — 구역에서 찾아 소지품에 넣고, 다른 구역에서 직접 쓴다 */

@@ -329,7 +329,7 @@
       z: zsum / pts.length,
       front: dot(n, VIEW) >= 0,
       mat: extra.mat, color: extra.color, alpha: extra.alpha,
-      glow: extra.glow, nrm: extra.nrm || null
+      glow: extra.glow, nrm: extra.nrm || null, flat: !!extra.flat
     };
     out.push(f);
   }
@@ -346,7 +346,7 @@
       var lam = Math.max(0, dot(n, LIGHT));
       var back = !f.front;
       var base = f.color;
-      var l = back ? 0.62 : (0.72 + 0.52 * lam);
+      var l = f.flat ? (back ? 0.86 : (0.94 + 0.12 * lam)) : (back ? 0.62 : (0.72 + 0.52 * lam));
       var col = [
         clamp(base[0] * l + 18, 0, 255),
         clamp(base[1] * l + 18, 0, 255),
@@ -746,7 +746,8 @@
       collectFace(list, f.pts, tr, {
         mat: f.mat,
         color: f.mat === 'cut' ? [255, 251, 233] : color,
-        alpha: f.mat === 'cut' ? Math.min(0.94, alpha + 0.28) : alpha
+        alpha: f.mat === 'cut' ? Math.min(0.94, alpha + 0.28) : alpha,
+        flat: color === PAL.water
       });
     }
   }

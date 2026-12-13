@@ -75,6 +75,9 @@
   var lastTs = 0, rafId = 0;
 
   var view = { w: 360, h: 640, dpr: 1, tall: true };
+  /* 검수용 — ?qa=freeze 로 벨트와 라운드 타이머를 멈춘다 (학생 화면에서는 영향 없음) */
+  var QA_FREEZE = /[?&]qa=(freeze|slow)/.test(location.search);
+  var QA_SLOW = /[?&]qa=slow/.test(location.search);
 
   /* --------------------------------------------------------------- 화면 전환 */
   function show(name) {
@@ -789,7 +792,7 @@
     R.t += dt;
 
     /* 라운드 제한 시간 */
-    if (S.roundLimit > 0 && !R.done) {
+    if (S.roundLimit > 0 && !R.done && !QA_FREEZE) {
       var left = S.roundLimit - R.t;
       if (left <= 0 && !R.timeout) {
         R.timeout = true;
@@ -800,6 +803,8 @@
     var G = R.G || geom();
     var beltSpeed = G.W * 0.20 * (S.speed || 1);
     if (mode !== 'campaign') beltSpeed = G.W * (0.18 + Math.min(0.16, S.t * 0.0022)) * (S.speed || 1);
+    if (QA_FREEZE) beltSpeed = 0;
+    else if (QA_SLOW) beltSpeed *= 0.25;
 
     /* 벨트 이동 */
     if (R.d.k === 'pick' || R.d.k === 'scale') {

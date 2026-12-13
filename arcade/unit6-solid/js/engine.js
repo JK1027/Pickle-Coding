@@ -693,7 +693,7 @@
     sc.split = null; sc.splitK = 0; sc.parts.length = 0; sc.trail.length = 0;
     sc.level = 0; sc.levelShown = 0; sc.pouring = false; sc.cupTilt = 0; sc.cupTiltT = 0;
     sc.spilled = false; sc.slosh = 0; sc.ripples.length = 0; sc.shake = 0;
-    sc.pieces = {}; sc.folded = false; sc.foldK = 0; sc.drag = null; sc.liftT = 0;
+    sc.folded = false; sc.foldK = 0; sc.drag = null; sc.liftT = 0;
     sc.netPieces = [];
     if (round.mode === 'net') buildNetPieces(round);
     var b = SOLID[sc.kind] || SOLID.cylinder;
@@ -1385,7 +1385,7 @@
     var seen = {}, idx = 0;
     sc.netPieces.forEach(function (pc) {
       seen[pc.type] = (seen[pc.type] || 0) + 1;
-      if ((sc.pieces[pc.type] || 0) < seen[pc.type]) {
+      if ((ST.pieces[pc.type] || 0) < seen[pc.type]) {
         // 아직 놓지 않은 조각: 점선 윤곽만
         var ghost = [];
         if (pc.mode === 'grid') {

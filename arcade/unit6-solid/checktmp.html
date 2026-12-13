@@ -8,13 +8,14 @@
  #f{display:block;border:0;background:#fff;box-shadow:0 4px 18px rgba(0,0,0,.12)}
 </style></head><body>
 <div id="bar"><span>검수 하네스</span><b id="info"></b><span id="fit"></span></div>
-<iframe id="f" src="./?pv=2" title="check"></iframe>
+<iframe id="f" title="check"></iframe>
 <script>
 (function(){
   var q = new URLSearchParams(location.search);
   var w = +(q.get('w') || 390), h = +(q.get('h') || 844);
   var f = document.getElementById('f');
   f.style.width = w + 'px'; f.style.height = h + 'px';
+  f.src = './?pv=' + Date.now();
   document.getElementById('info').textContent = w + '×' + h + ' · stage=' + (q.get('stage')||'-') + ' round=' + (q.get('round')||'-') + ' act=' + (q.get('act')||'-');
   function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
   function waitUnit(){

@@ -66,7 +66,11 @@
   function eqOf(g, n, val) {
     var lb = D.gateLabel(g, n);
     var left = g.expr ? lb : (D.disp(n) + ' ' + lb.charAt(0) + ' ' + lb.slice(1));
-    return left + ' = ' + D.disp(val);
+    /* 식의 정확한 값과 실제로 적용된(반올림된) 분대 수가 다르면 ≈ 로 표시 */
+    var exact = 0;
+    try { exact = D.gateVal(g, n); } catch (e) { exact = val; }
+    var shown = Math.round(val);
+    return left + (Math.abs(exact - shown) < 1e-9 ? ' = ' : ' ≈ ') + D.disp(shown);
   }
   /* 사이드 기준 식 표기 — 사격 증원(+n)이 붙은 실제 값으로 보여 준다 */
   function eqOfSide(side, n, val) {
@@ -141,6 +145,8 @@
   var BAD_RGB = '255,84,104';
   var GATE_CLEAR = 780;              /* 게이트 뒤 안전 간격(z) — 약 1.8~2초 주행 */
   var SHARD_COLS = ['#c8ffff', '#8ff8ee', '#ffffff', '#63e6dc', '#b8f6ff'];
+  /* 분대 수 상한 — 게이트 식이 두 자리를 넘지 않게 묶는다(암산 가능 범위). */
+  var SQ_MAX = 99;
 
   /* 특수 아이템 5종 — 병력 배럴과 함께 드물게 등장한다 */
   var PICKUP_META = {
@@ -467,8 +473,15 @@
 
   function refreshGateLabels() {
     if (!S || !S.round) return;
-    el.laneL.textContent = gateLabelOf(0, S.squad);
-    el.laneR.textContent = gateLabelOf(1, S.squad);
+    var htmls = [0, 1].map(function (sd) {
+      var b = gateBonusOf(sd);
+      return labelHtml(gateLabelOf(sd, S.squad)) + (b > 0 ? '<i class="gb">+' + b + '</i>' : '');
+    });
+    el.laneL.innerHTML = htmls[0];
+    el.laneR.innerHTML = htmls[1];
+    /* 식이 길면 좌·우 글자를 접어 식에 폭을 내준다(모바일) */
+    var raw = [gateLabelOf(0, S.squad) + (gateBonusOf(0) ? ' +9' : ''), gateLabelOf(1, S.squad) + (gateBonusOf(1) ? ' +9' : '')];
+    if (el.laneBar) el.laneBar.classList.toggle('long', Math.max(raw[0].length, raw[1].length) > 10);
   }
 
   function setPrompt(html) { el.prompt.innerHTML = html; }
@@ -551,7 +564,9 @@
     var left = lane === 0;
     var chosenSide = lane, otherSide = 1 - lane;
     var cho = left ? lv : rv, oth = left ? rv : lv;
-    var good = cho >= oth - 1e-9;
+    /* 분대는 정수로만 — 식 결과가 나누어떨어지지 않으면 반올림해 두 자리 안에서 돈다 */
+    var choR = Math.round(cho), othR = Math.round(oth);
+    var good = choR >= othR;
     var gt = S.gates[lane];
     var before = n;
 
@@ -578,7 +593,7 @@
         ring(W / 2, H * 0.72, '#8df2df', 140);
       }
       if (S.mode === 'endless' && !shielded) S.hearts = Math.max(0, S.hearts - 1);
-      S.squad = clamp(before - (shielded ? 0 : 1), 1, 999);
+      S.squad = clamp(before - (shielded ? 0 : 1), 1, SQ_MAX);
       slamGate(lane, shielded ? 0 : 1);
       showFeedBlocked(chosenSide, n, cho);
       syncHUD();
@@ -599,13 +614,15 @@
     var added = Math.max(0, Math.round((cho - before) * 10) / 10);
     if (!good && S.shield) {
       S.shield = false; S.shieldFlash = 0.7;
-      cho = before; added = 0;
+      cho = before; choR = before; added = 0;
       SFX.play('shieldBreak');
       toast('실드가 게이트 충격을 막아냈다');
       ring(W / 2, H * 0.72, '#8df2df', 140);
     }
-    var wiped = cho <= 0;
-    S.squad = clamp(cho, 1, 999);
+    var next = clamp(Math.round(cho), 1, SQ_MAX);
+    added = Math.max(0, next - before);
+    var wiped = next <= 1;
+    S.squad = next;
 
     if (good) {
       S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
@@ -617,7 +634,7 @@
       if (S.combo >= 3 && !S.feverOn) startFever();
       if (S.combo >= 3) comboPop('COMBO ×' + S.combo);
       syncHUD();
-      if (!wiped && added > 0) showFeedGood(S.combo, cho, before);
+      if (!wiped && added > 0) showFeedGood(S.combo, next, before);
     } else {
       S.combo = 0;
       if (S.feverOn) endFever();
@@ -625,8 +642,8 @@
       S.stat.misses[code] = (S.stat.misses[code] || 0) + 1;
       if (S.mode === 'endless') S.hearts = Math.max(0, S.hearts - 1);
       SFX.play('gateDown'); SFX.play('miss');
-      passBad(lane, cho, oth, before);
-      showFeedBad(code, chosenSide, otherSide, n, cho, oth);
+      passBad(lane, choR, othR, before);
+      showFeedBad(code, chosenSide, otherSide, n, choR, othR);
       syncHUD();
       if (S.mode === 'endless' && S.hearts <= 0) {
         S.phase = 'resolve'; S.flowT = 1.4; S.dying = true;
@@ -782,6 +799,18 @@
     if (b.pending === 'die') {
       S.phase = 'bossDown';
       S.flowT = 1.7;
+      /* 격파 연출 — 보스 몸통에서 연쇄 폭발이 터지며 무너진다 */
+      var gm2 = bossGeom();
+      for (var bi = 0; bi < 3; bi++) {
+        var ex = gm2.cx + rnd(-gm2.bossW * 0.34, gm2.bossW * 0.34);
+        var ey = gm2.by0 + gm2.bossH * rnd(0.30, 0.72);
+        burst(ex, ey, 34, bi % 2 ? '#ffd08a' : '#ff9fd0', 1.5);
+        ring(ex, ey, '#ffdfae', 70 + bi * 26);
+      }
+      burst(gm2.cx, gm2.by0 + gm2.bossH * 0.5, 46, '#fff4d4', 1.7);
+      ring(gm2.cx, gm2.by0 + gm2.bossH * 0.5, '#ffe6a8', 150);
+      bigPop('실드 전개 붕괴!', '#ffe6a8', gm2.cx, gm2.by0 + gm2.bossH * 0.52);
+      shake(22); flash('rgba(255,232,190,.26)', 0.9);
       el.bossRow.classList.remove('on');
       el.timerbar.classList.remove('on');
       setPrompt('<span class="boss-q"><span class="lbl">방패 파괴</span><b>' + b.name + ' 격파!</b></span>');
@@ -1201,6 +1230,11 @@
         }
       }
     }
+    /* 같은 자리에서 겹치지 않게 — 최근에 뜬 숫자 근처면 한 칸씩 아래로 비켜 놓는다 */
+    for (var j = S.floats.length - 1; j >= 0; j--) {
+      var ex = S.floats[j];
+      if (ex.life > 0.55 && Math.abs(ex.x - x) < 46 && Math.abs(ex.y - y) < 20) y = ex.y + 19;
+    }
     S.floats.push({ x: x, y: y, text: text, col: col || '#fff', size: size || 16, life: 1.1, max: 1.1, vy: -38, tag: tag || '' });
   }
   function burst(x, y, n, col, spread) {
@@ -1286,9 +1320,47 @@
     return { expr: '{n} ' + (g.op === '÷' ? '÷' : '×') + ' ' + xs + ' + ' + b, miss: g.miss };
   }
 
+  /* 게이트 식 라벨 — 사격 증원(+n)은 덧셈·뺄셈 게이트에서만 숫자에 녹이고,
+     곱셈·나눗셈·식 게이트는 식 모양을 그대로 둔 채 '+n' 칩으로 따로 보여 준다.
+     (예전에는 "(12 + (−3²)) + 3"처럼 식이 늘어나 읽기 어려웠다) */
   function gateLabelOf(side, n) {
-    var d = effDef(side);
-    return d ? D.gateLabel(d, n) : '';
+    var gs = S && S.gates ? S.gates[side] : null;
+    var d = (gs && gs.def) || (!S || !S.round ? null : (side === 0 ? S.round.L : S.round.R));
+    if (!d) return '';
+    var b = gs ? (gs.bonus || 0) : 0;
+    if (b > 0 && !d.expr && (d.op === '+' || d.op === '-')) return D.gateLabel(effDef(side), n);
+    return D.gateLabel(d, n);
+  }
+
+  /* 식에 녹이지 않은 사격 증원분 — 곱셈·나눗셈·식 게이트에서만 0보다 크다 */
+  function gateBonusOf(side) {
+    var gs = S && S.gates ? S.gates[side] : null;
+    if (!gs || !gs.def) return 0;
+    var b = gs.bonus || 0;
+    if (!b) return 0;
+    return (!gs.def.expr && (gs.def.op === '+' || gs.def.op === '-')) ? 0 : b;
+  }
+
+  /* 식 표기 — ² 를 위첨자로 올리고 괄호 묶음(−3)·(1/2)을 한 덩이로 보여 준다.
+     (−2)² 와 (−2²) 의 차이가 한눈에 읽히게 하는 것이 목적. */
+  function labelHtml(txt) {
+    if (!txt) return '';
+    var out = '', i = 0;
+    while (i < txt.length) {
+      var c = txt.charAt(i);
+      if (c === '(') {
+        var j = txt.indexOf(')', i);
+        if (j > i && j - i <= 6 && !/[+×÷]/.test(txt.slice(i + 1, j))) {
+          out += '<span class="grp">' + txt.slice(i, j + 1) + '</span>';
+          i = j + 1;
+          continue;
+        }
+      }
+      if (c === '²' || c === '³') { out += '<sup>' + (c === '²' ? '2' : '3') + '</sup>'; i++; continue; }
+      out += c === '−' ? '−' : c;
+      i++;
+    }
+    return out;
   }
 
   function gateValOf(side, n) {
@@ -1324,7 +1396,7 @@
     var R = gateHeaderRect(side);
     var L = gateSpan(side, S.gateZ);
     var fx = R && R.shown ? R.cx : L.cx;
-    var fy = R && R.shown ? Math.max(12, R.y0 - 9) : L.topY - 6;
+    var fy = R && R.shown ? Math.max(11, R.y0 - 13) : L.topY - 6;
     float(fx, fy, '▲ +' + g.bonus, '#b6ffd2', 15, 'gp' + side);
     SFX.play('gatePwr', { n: g.bonus });
     refreshGateLabels();
@@ -1502,7 +1574,7 @@
     var py = y === undefined ? H * 0.52 : y;
     /* 최근 팝업과 겹치지 않게 위로 한 칸씩 올린다 */
     for (var i = 0; i < S.pops.length; i++) {
-      if (S.pops[i].t < 0.3 && Math.abs(S.pops[i].y - py) < 30) py = S.pops[i].y - 34;
+      if (S.pops[i].t < 0.55 && Math.abs(S.pops[i].y - py) < 56) py = Math.min(py, S.pops[i].y) - 52;
     }
     S.pops.push({
       x: x === undefined ? W / 2 : x,
@@ -2084,7 +2156,7 @@
       syncHUD();
       return;
     }
-    S.squad -= dmg;
+    S.squad = Math.round(S.squad - dmg);
     SFX.play('hurt'); shake(11);
     flash('rgba(255,70,90,.16)', 0.5);
     float(x || W / 2, y || H * 0.72, '−' + dmg, '#ff9aa9', 17);
@@ -2096,7 +2168,7 @@
         toast('하트 −1 · 분대 8 재편성');
       }
     } else {
-      S.squad = Math.max(1, S.squad);
+      S.squad = clamp(S.squad, 1, SQ_MAX);
       if (S.squad <= 1) { toast('분대 전멸 위기 — 게이트로 회복!'); }
     }
     if (S.round) refreshGateLabels();
@@ -2392,7 +2464,7 @@
     if (!S || !n) return;
     var fx = x === undefined ? W / 2 : x;
     var fy = y === undefined ? H * 0.62 : y;
-    S.squad = clamp(S.squad + n, 1, 999);
+    S.squad = clamp(S.squad + n, 1, SQ_MAX);
     SFX.play('supply');
     float(fx, fy - 14, '+' + n, '#ffe9a8', 24);
     float(fx, fy - 38, '분대 ' + D.disp(S.squad), '#fff6d6', 13);
@@ -3285,30 +3357,74 @@
      위치 계산(gateHeaderRect)과 그리기를 분리해 검수에서 겹침을 수치로 확인한다. */
   function monoFont(v) { return '900 ' + v.toFixed(1) + 'px ui-monospace, Menlo, monospace'; }
 
+  /* 식 문자열을 위첨자 런으로 나눈다 — ²·³ 은 작게 올려 그려 (−2)² 와 (−2²) 를 구분한다 */
+  function formulaRuns(txt) {
+    var runs = [], buf = '';
+    for (var i = 0; i < txt.length; i++) {
+      var c = txt.charAt(i);
+      if (c === '²' || c === '³') {
+        if (buf) { runs.push({ t: buf, exp: false }); buf = ''; }
+        runs.push({ t: c === '²' ? '2' : '3', exp: true });
+      } else buf += c;
+    }
+    if (buf) runs.push({ t: buf, exp: false });
+    return runs;
+  }
+
+  function formulaWidth(txt, fs) {
+    var w = 0;
+    formulaRuns(txt).forEach(function (r) {
+      ctx.font = monoFont(r.exp ? fs * 0.66 : fs);
+      w += ctx.measureText(r.t).width;
+    });
+    return w;
+  }
+
+  function drawFormula(txt, cx, baseY, fs, color) {
+    var runs = formulaRuns(txt), ws = [], total = 0, i;
+    for (i = 0; i < runs.length; i++) {
+      ctx.font = monoFont(runs[i].exp ? fs * 0.66 : fs);
+      ws.push(ctx.measureText(runs[i].t).width);
+      total += ws[i];
+    }
+    var x = cx - total / 2;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    for (i = 0; i < runs.length; i++) {
+      ctx.font = monoFont(runs[i].exp ? fs * 0.66 : fs);
+      ctx.fillStyle = color;
+      ctx.fillText(runs[i].t, x, runs[i].exp ? baseY - fs * 0.36 : baseY);
+      x += ws[i];
+    }
+    return total;
+  }
+
   function gateHeaderRect(side) {
     if (!S || !S.round) return null;
     var L = gateSpan(side, S.gateZ);
     if (L.w < 40) return { shown: false, side: side };
     var txt = gateLabelOf(side, S.squad);
-    var fs = clamp(L.w * 0.26, 9, 20);
-    ctx.font = monoFont(fs);
-    var tw = ctx.measureText(txt).width;
-    var maxW = L.w * 1.16;
-    if (tw + fs * 1.5 > maxW) {
-      fs = Math.max(7, fs * maxW / (tw + fs * 1.5));
-      ctx.font = monoFont(fs);
-      tw = ctx.measureText(txt).width;
+    var bonus = gateBonusOf(side);
+    var fs = clamp(L.w * 0.28, 9, 24);
+    var tw = formulaWidth(txt, fs);
+    var chipW = bonus > 0 ? fs * 1.6 : 0;
+    var maxW = L.w * 1.5;
+    if (tw + chipW + fs * 1.5 > maxW) {
+      fs = Math.max(7, fs * maxW / (tw + chipW + fs * 1.5));
+      tw = formulaWidth(txt, fs);
+      chipW = bonus > 0 ? fs * 1.6 : 0;
     }
-    var ph = Math.max(11, fs * 1.95);
-    var pw = Math.min(maxW, tw + fs * 1.5);
+    var ph = Math.max(12, fs * 2.0);
+    var pw = Math.min(maxW, tw + chipW + fs * 1.5);
     var barH = Math.max(3, (L.a.y - L.topY) * 0.05);
     var bottomY = L.topY - barH * 0.62;
     var y0 = bottomY - ph;
-    var gs = S.gates[side];
+    /* 식이 판 안에 다 들어가지 않거나, 작아서 읽기 어려운 거리면 일찍 숨긴다 —
+       그때는 하단 레인 버튼이 같은 식을 크게 보여 준다. */
+    var fits = tw + chipW + fs * 1.4 <= pw + 0.5 && fs >= 13;
     return {
-      shown: y0 >= 2, side: side, txt: txt, fs: fs, cx: L.cx,
+      shown: y0 >= 2 && fits, side: side, txt: txt, fs: fs, cx: L.cx, tw: tw, chipW: chipW,
       x0: L.cx - pw / 2, y0: y0, x1: L.cx + pw / 2, y1: y0 + ph, barH: barH,
-      bonus: gs ? (gs.bonus || 0) : 0
+      bonus: bonus
     };
   }
 
@@ -3337,14 +3453,23 @@
     rr(ctx, R.x0 + ph * 0.18, R.y0 + ph * 0.13, pw - ph * 0.36, Math.max(1, ph * 0.055), 1); ctx.fill();
 
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = monoFont(fs);
     if (chosen) {
       ctx.shadowColor = 'rgba(' + rgb + ',.95)';
       ctx.shadowBlur = Math.min(18, fs * 1.2);
     }
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText(R.txt, R.cx, R.y0 + ph * 0.53);
+    var labelCx = R.cx - (R.chipW ? R.chipW * 0.5 : 0);
+    drawFormula(R.txt, labelCx, R.y0 + ph * 0.53 + fs * 0.34, fs, '#ffffff');
     ctx.shadowBlur = 0;
+    /* 사격 증원 칩 — 식 모양을 건드리지 않고 옆에 '+n' 만 붙인다 */
+    if (R.chipW) {
+      var chH = ph * 0.56, chX = R.x1 - R.chipW - ph * 0.16, chY = R.y0 + (ph - chH) / 2;
+      ctx.fillStyle = 'rgba(122,240,190,.92)';
+      rr(ctx, chX, chY, R.chipW, chH, chH * 0.34); ctx.fill();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = monoFont(chH * 0.66);
+      ctx.fillStyle = '#04281e';
+      ctx.fillText('+' + R.bonus, chX + R.chipW / 2, chY + chH * 0.53);
+    }
 
     if (S.answered && better) {
       ctx.strokeStyle = 'rgba(150,240,180,.95)';
@@ -3436,7 +3561,7 @@
   /* 병력 배럴 + 특수 아이템 — 색·아이콘·라벨로 한눈에 구분 */
   function drawPickup(b, t) {
     var p = proj(b.x, 0, b.z);
-    var hPx = 88 * (G.scl || 1) * p.s;
+    var hPx = 76 * (G.scl || 1) * p.s;
     if (hPx < 6) return;
     var wPx = hPx * 0.68;
     var x = p.x, y = p.y;
@@ -3446,7 +3571,7 @@
     var rgb = kind === 'troop' ? '255,224,106' : meta.rgb;
     ctx.save();
     ctx.globalAlpha = clamp(1.3 - b.z / 2200, 0.5, 1);
-    glowOrb(x, y - hPx * 0.2, hPx * 1.35, rgb, (kind === 'troop' ? 0.16 : 0.28) * pulse);
+    glowOrb(x, y - hPx * 0.2, hPx * 1.12, rgb, (kind === 'troop' ? 0.14 : 0.24) * pulse);
     ctx.fillStyle = 'rgba(0,0,0,.45)';
     ctx.beginPath(); ctx.ellipse(x, y, wPx * 0.5, hPx * 0.08, 0, 0, 6.2832); ctx.fill();
     var g = ctx.createLinearGradient(x - wPx / 2, 0, x + wPx / 2, 0);
@@ -4097,6 +4222,19 @@
     var bossW = Math.min(W * 0.92, H * 0.52);
     var bossH = bossW * (art ? art.boss.h / art.boss.w : 0.949);
     var by0 = H * 0.055 + (1 - ap) * bossH * 0.85;
+
+    /* 격파 연출 — hp가 0이 된 뒤에도 몸통이 잠시 남아 흔들리며 사라진다.
+       (예전에는 실드가 깨지는 순간 보스가 통째로 사라져 타격감이 없었다) */
+    if (b && b.hp <= 0 && (S.phase === 'bossHit' || S.phase === 'bossDown')) {
+      var dAlpha = clamp(S.phase === 'bossDown' ? (b.appear === undefined ? 1 : b.appear) : 1, 0, 1);
+      if (dAlpha > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = dAlpha * 0.92;
+        var dky = Math.sin(t * 26) * bossW * 0.012 * (1 - dAlpha);
+        if (art && art.boss.ok) ctx.drawImage(art.boss.cv, cx - bossW / 2 + dky, H * 0.055, bossW, bossH);
+        ctx.restore();
+      }
+    }
 
     if (b && b.hp > 0) {
       var fg = ctx.createRadialGradient(cx, by0 + bossH * 0.4, bossW * 0.1, cx, by0 + bossH * 0.4, bossW * 0.95);

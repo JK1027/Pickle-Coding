@@ -168,7 +168,16 @@
     cursor:pointer;box-shadow:0 3px 0 #e3ecf5;transition:transform .12s,border-color .16s,background .16s}
   .lane-tap .lt{font-size:9.5px;letter-spacing:.02em;color:var(--dim);white-space:nowrap;flex:0 0 auto}
   .lane-tap b{font-family:var(--mono);font-size:16.5px;font-weight:900;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* 식 표기 — 위첨자·괄호 묶음·사격 증원 칩 */
+  .lane-tap b sup{font-size:.62em;vertical-align:.55em;line-height:0;letter-spacing:0}
+  .lane-tap b .grp{border-radius:4px;background:rgba(140,200,255,.18);padding:0 1px}
+  .lane-tap b .gb{font-style:normal;font-size:.62em;line-height:1;display:inline-block;vertical-align:middle;margin-left:4px;padding:.26em .38em;
+    border-radius:5px;background:#1f8f6f;color:#eafff7;letter-spacing:0}
   .lane-tap.l{flex-direction:row}
+  .lane-bar.long .lane-tap .lt{font-size:0;flex:0 0 9px;width:9px}
+  .lane-bar.long .lane-tap.l .lt::before{content:"◀";font-size:10px}
+  .lane-bar.long .lane-tap.r .lt::before{content:"▶";font-size:10px}
+  .lane-bar.long .lane-tap b{font-size:13px;text-align:center;flex:1}
   .lane-tap.l.on{border-color:#8fcaf2;background:linear-gradient(180deg,#f2fbff,#e2f3ff);box-shadow:0 3px 0 #bfe2fa}
   .lane-tap.r.on{border-color:#ffb8c9;background:linear-gradient(180deg,#fff8fa,#ffedf2);box-shadow:0 3px 0 #ffd3dd}
   .lane-tap.good{border-color:#7fd8a0;background:linear-gradient(180deg,#f4fff8,#e6faee);box-shadow:0 3px 0 #c8ecd6}
@@ -254,7 +263,27 @@
     box-shadow:0 14px 40px rgba(255,200,90,.4)}
   .report .rep-head .sub .hl{color:var(--zgreen)}
   .report .rep-grid{grid-template-columns:repeat(3,1fr)}
-  @media(max-width:560px){.report .rep-grid{grid-template-columns:1fr 1fr}}
+  @media(max-width:560px){
+    .report .rep-grid{grid-template-columns:1fr 1fr}
+    /* 긴 문장 항목(클리어 단계)은 두 칸을 쓴다 — 카드 높이가 들쭉날쭉해지던 문제 */
+    .report .rep-stat:nth-child(2){grid-column:span 2}
+  }
+
+  /* ── PC 와이드 — 게임 화면이 넓게 퍼지므로 안내·결과 화면도 같은 폭을 쓴다 ── */
+  @media (min-width:1024px) and (min-aspect-ratio:4/3){
+    .intro-wrap{max-width:760px;padding:10px 0 26px}
+    .intro-wrap h2{font-size:34px;margin-bottom:12px}
+    .intro-concept{font-size:16.5px}
+    .intro-text{font-size:15px;line-height:1.78}
+    .intro-tip{font-size:13.5px;padding:12px 15px}
+    .intro-dots{margin-bottom:12px}
+    .clear-wrap{max-width:820px}
+    .clear-wrap h2{font-size:38px}
+    .clear-conc{font-size:15px}
+    .report-wrap{max-width:1080px}
+    .report .rep-grid{grid-template-columns:repeat(3,1fr)}
+    .report-actions{margin-top:20px}
+  }
 
   /* ------------------------------------------------------------ cert card */
   .cert{position:relative;border-radius:22px;padding:24px 22px 18px;text-align:center;overflow:hidden;margin-top:16px;
@@ -359,7 +388,7 @@
     .screen,.feed,.clear-badge,.record-ribbon,.cert-new{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=8">
+<link rel="stylesheet" href="./park.css?v=9">
 </head>
 <body>
 
@@ -582,6 +611,6 @@
 <script src="./js/data.js?v=12"></script>
 <script src="./js/art.js?v=8"></script>
 <script src="./js/audio.js?v=7"></script>
-<script src="./js/engine.js?v=80"></script>
+<script src="./js/engine.js?v=81"></script>
 </body>
 </html>

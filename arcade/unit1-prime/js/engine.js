@@ -657,7 +657,12 @@
       });
       burst(cx, cy, 9, primeColor(prime), 1);
     }
-    ring(cx, cy, primeColor(prime), g.w * 0.8);
+    ring(cx, cy, primeColor(prime), g.w * (merged ? 1.25 : 0.8));
+    if (merged) {
+      ring(cx, cy, '#ffd166', g.w * 1.5);
+      burst(cx, cy, 14, '#ffe9a8', 1.3);
+      shake(3);
+    }
     S.sparks.push({ x: cx, y: cy, r: g.w * 0.5, life: 0.3, max: 0.3, col: primeColor(prime) });
 
     if (b.n === 1) {
@@ -924,8 +929,10 @@
       if (!S.defT || now - S.defT > 260) { S.defT = now; SFX.play('deflect'); }
       shake(3);
       var bsx = bossSize();
-      var plateTop = bsx.base - bsx.h * 0.42 - Math.min(bsx.h * 0.31, 116) / 2;
-      float(sx, plateTop - Math.max(16, W * 0.04), '×' + prime + ' ✕', '#b3304a', Math.max(13, W * 0.035), 'bw' + prime);
+      var bpw = Math.min(G.wide ? W * 0.27 : W * 0.68, bsx.w * 0.88, 340);
+      var bph = Math.min(bsx.h * 0.31, 116);
+      float(bsx.x, bsx.base - bsx.h * 0.42 + bph / 2 + Math.max(20, W * 0.055),
+        '×' + prime + ' ✕', '#b3304a', Math.max(12, W * 0.032), 'bw' + b.idx + '_' + prime);
       if (fresh) showBossFeed(code, c, prime);
       syncHUD();
       return;
@@ -1096,7 +1103,6 @@
     document.body.classList.add('fever');
     SFX.play('fever');
     comboPop('FEVER ×2!');
-    toast('피버! 5.5초 동안 점수가 두 배', 1600);
   }
 
   function endFever() {
@@ -1255,10 +1261,14 @@
     syncHUDThrottled(dt);
   }
 
-  function turretHalfW() { return G.turretH * 0.886 / 2; }
+  function turretHalfW() {
+    var spr = (Art && Art.get) ? Art.get().turret : null;
+    var ar = (spr && spr.ok && spr.h) ? spr.w / spr.h : 0.886;
+    return G.turretH * ar / 2;
+  }
   function clampX(x) {
-    var lim = Math.min(G.road * 1.34, W / 2 - turretHalfW() - 5);
-    lim = Math.max(G.road * 1.02, lim);
+    var lim = Math.min(G.road * 1.34, W / 2 - turretHalfW() - 10);
+    lim = Math.max(G.road * 0.9, lim);
     return clamp(x, -lim, lim);
   }
 
@@ -1736,7 +1746,7 @@
     ctx.textAlign = 'center'; ctx.fillStyle = '#22314a';
     var main = c.kind === 'factor' ? String(remainN) : (c.a + '  ·  ' + c.b);
     var mfs = Math.min(ph * 0.34, pw * (c.kind === 'factor' ? 0.26 : 0.20));
-    if (c.kind === 'factor' && remainN !== c.target) {
+    if (c.kind === 'factor' && remainN !== c.target && remainN > 1) {
       ctx.save();
       ctx.font = '800 ' + Math.max(8, ph * 0.1).toFixed(1) + 'px ' + FONT;
       ctx.fillStyle = '#7d8da6';
@@ -1744,7 +1754,7 @@
       ctx.restore();
     }
     ctx.font = '900 ' + mfs.toFixed(1) + 'px ' + FONT;
-    ctx.fillText(main, px + pw / 2, py + ph * 0.48);
+    ctx.fillText(main, px + pw / 2, py + (c.kind === 'factor' && remainN !== c.target && remainN > 1 ? 0.52 : 0.44) * ph);
 
     /* 소인수 자리 */
     var slots = b.slots, filled = b.filled;
@@ -1788,7 +1798,7 @@
     var hh = G.turretH;
     var spr = Art.get().turret;
     var ww = hh * (spr.ok ? spr.w / spr.h : 0.886);
-    var bottom = H - H * 0.004;
+    var bottom = H - Math.max(6, H * 0.012);
     var bob = Math.sin(t * 2.4) * hh * 0.006 + S.recoil * hh * 0.02;
     var x = p.x;
 
@@ -2240,6 +2250,7 @@
     } else if (b) {
       q = '남은 수 ' + b.n + ' = ' + D.expo(f);
     }
+    el.toast.classList.remove('show'); /* 카드와 겹치지 않게 토스트는 내린다 */
     el.feed.className = 'feed on' + (mini ? ' mini' : '');
     el.feed.innerHTML =
       '<div class="ft"><span class="tag">' + (isLeak ? '방어선' : '소인수') + '</span>' + m.label + '</div>' +
@@ -2261,6 +2272,7 @@
     } else {
       q = c.target + ' = ' + D.expo(D.factorize(c.target).f);
     }
+    el.toast.classList.remove('show');
     el.feed.className = 'feed on mini';
     el.feed.innerHTML =
       '<div class="ft"><span class="tag">보스</span>' + m.label + '</div>' +

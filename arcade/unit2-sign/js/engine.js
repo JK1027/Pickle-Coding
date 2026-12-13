@@ -1948,8 +1948,8 @@
      뒷줄의 머리는 앞줄 머리 위로 올라가므로 서로 가리지 않는다. */
   function squadLayout(vis, x0, y0) {
     var slots = squadSlots(vis, vis.count);
-    var depth = [1, 0.9, 0.81];
-    var rowGap = vis.hMul * 0.33;
+    var depth = [1, 0.88, 0.78];
+    var rowGap = vis.hMul * 0.42;
     var spr = spriteOf(vis.kind);
     var ratio = spr.w / spr.h;
     var out = [], idx = 0;
@@ -1960,7 +1960,7 @@
       var step = h * ratio * 1.16;          /* 스프라이트 폭 + 여백 → 좌우로 겹치지 않음 */
       var off = (r % 2 && cnt === vis.rows[0]) ? step * 0.5 : 0;
       for (var c = 0; c < cnt; c++) {
-        var ux = x0 + off + (c - (cnt - 1) / 2) * step * (1 - r * 0.04);
+        var ux = x0 + off + (c - (cnt - 1) / 2) * step * (1 - r * 0.09);
         out.push({ x: ux, y: y0 - r * rowGap, h: h, w: h * ratio, row: r, i: idx++ });
       }
     }

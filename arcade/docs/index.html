@@ -266,6 +266,8 @@
   @media (hover: none){ .anchor{ opacity: .32; } }
 
   .md-body p{ margin: 0 0 15px; color: var(--tx2); }
+  .md-body p, .md-body li, .md-body blockquote p,
+  .md-body th, .md-body td{ word-break: keep-all; overflow-wrap: break-word; }
   .md-body strong{ color: #fff; font-weight: 700; }
   .md-body em{ font-style: italic; color: #d9ecff; }
   .md-body a{
@@ -868,7 +870,7 @@
     var cur = null;
 
     Array.prototype.forEach.call(nodes, function (h) {
-      var text = (h.textContent || '').replace(/#\s*$/, '').trim();
+      var text = (h.textContent || '').replace(/#+\s*$/, '').trim();
       if (h.tagName === 'H2') {
         var m = text.match(/^(\d+)\.\s*(.*)$/);
         cur = { id: h.id, el: h, num: m ? m[1] : '', label: m ? m[2] : text, subs: [] };
@@ -1014,6 +1016,13 @@
     var n = 0;
     Array.prototype.forEach.call(docEl.querySelectorAll('.md-body h1, .md-body h2, .md-body h3, .md-body h4'), function (h) {
       if (!h.id) h.id = 'sec-' + (++n);
+      if (h.querySelector('.anchor')) return;
+      var a = document.createElement('a');
+      a.className = 'anchor';
+      a.href = '#' + h.id;
+      a.setAttribute('aria-label', '이 절 링크');
+      a.textContent = '#';
+      h.appendChild(a);
     });
     Array.prototype.forEach.call(docEl.querySelectorAll('.md-body table'), function (t) {
       var p = t.parentNode;

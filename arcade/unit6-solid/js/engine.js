@@ -340,6 +340,8 @@
     list.sort(function (a, b) { return b.z - a.z; });
     for (var i = 0; i < list.length; i++) {
       var f = list[i];
+      // 단면 캡은 카메라를 등지는 쪽(맞붙은 면)을 생략해 유리에 비쳐 보이지 않게
+      if (f.mat === 'cut' && !f.front) continue;
       var n = f.nrm || f.n;
       var lam = Math.max(0, dot(n, LIGHT));
       var back = !f.front;
@@ -387,11 +389,11 @@
       ctx.fill();
 
       if (f.mat === 'cut') {
-        ctx.strokeStyle = 'rgba(255,255,255,' + (0.9 * Math.min(1, alpha + 0.2)) + ')';
-        ctx.lineWidth = 1.6;
+        ctx.strokeStyle = 'rgba(255,255,255,' + (0.95 * Math.min(1, alpha + 0.2)) + ')';
+        ctx.lineWidth = 1.8;
         ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,214,120,' + (0.6 * alpha) + ')';
-        ctx.lineWidth = 0.8;
+        ctx.strokeStyle = 'rgba(240,196,96,.75)';
+        ctx.lineWidth = 1.0;
         ctx.stroke();
       } else if (!tiny) {
         ctx.strokeStyle = rgba(shade(base, 0.55), 0.42);
@@ -741,8 +743,8 @@
       if (f.pts.length < 3) continue;
       collectFace(list, f.pts, tr, {
         mat: f.mat,
-        color: f.mat === 'cut' ? [255, 247, 219] : color,
-        alpha: f.mat === 'cut' ? Math.min(1, alpha + 0.32) : alpha
+        color: f.mat === 'cut' ? [255, 251, 233] : color,
+        alpha: f.mat === 'cut' ? Math.min(0.94, alpha + 0.28) : alpha
       });
     }
   }
@@ -970,8 +972,8 @@
     if (!sp) return null;
     var n = sp.plane.n, pivot = sp.pivot;
     var axis = Math.abs(n.y) > 0.92 ? v3(1, 0, 0) : unit(cross(n, v3(0, 1, 0)));
-    var sep = (which === 'top' ? 1 : -0.5) * 0.66 * k;
-    var ang = (which === 'top' ? 0.09 : -0.05) * k;
+    var sep = (which === 'top' ? 1 : -0.5) * 0.46 * k;
+    var ang = (which === 'top' ? 0.075 : -0.045) * k;
     return function (p) {
       var q = rotAxis(sub(p, pivot), axis, ang);
       return add(add(q, pivot), mul(n, sep));

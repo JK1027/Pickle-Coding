@@ -957,7 +957,7 @@
     var type = pick(ztypes);
     var lane = pick([-55, 0, 55]);
     S.zs.push({
-      x: lane + rnd(-14, 14), z: rnd(1500, 2150), hp: type === 'shield' ? 3 : (type === 'big' ? 2 : 1),
+      x: lane + rnd(-14, 14), z: rnd(1150, 1900), hp: type === 'shield' ? 3 : (type === 'big' ? 2 : 1),
       maxHp: type === 'shield' ? 3 : (type === 'big' ? 2 : 1),
       type: type, ph: rnd(0, 6.3), dead: false
     });
@@ -1193,6 +1193,14 @@
 
     ctx.save();
     ctx.globalAlpha = fade;
+    /* 바닥 접지 발광 */
+    var gg = ctx.createRadialGradient((a.x + b.x) / 2, a.y, 1, (a.x + b.x) / 2, a.y, Math.max(10, w * 0.7));
+    gg.addColorStop(0, chosen ? 'rgba(140,255,230,.30)' : 'rgba(140,200,210,.13)');
+    gg.addColorStop(1, 'rgba(140,255,230,0)');
+    ctx.fillStyle = gg;
+    ctx.beginPath();
+    ctx.ellipse((a.x + b.x) / 2, a.y, Math.max(10, w * 0.7), Math.max(4, w * 0.16), 0, 0, 6.2832);
+    ctx.fill();
     /* 패널 */
     var grd = ctx.createLinearGradient(0, c.y, 0, a.y);
     if (chosen) { grd.addColorStop(0, 'rgba(102,227,208,.22)'); grd.addColorStop(1, 'rgba(20,60,60,.42)'); }
@@ -1204,6 +1212,11 @@
     ctx.beginPath();
     ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath();
     ctx.stroke();
+
+    /* 상단 빔 */
+    ctx.strokeStyle = chosen ? 'rgba(180,255,240,.95)' : 'rgba(150,190,200,.45)';
+    ctx.lineWidth = chosen ? 4 : 2.5;
+    ctx.beginPath(); ctx.moveTo(d.x, c.y); ctx.lineTo(c.x, c.y); ctx.stroke();
 
     /* 기둥 */
     ctx.fillStyle = chosen ? 'rgba(140,255,230,.75)' : 'rgba(120,160,170,.3)';
@@ -1305,15 +1318,16 @@
     ctx.fillStyle = gl;
     ctx.beginPath(); ctx.arc(base.x, base.y, h * 2.2, 0, 6.2832); ctx.fill();
 
-    var rows = Math.ceil(n / 4);
+    var rows = Math.ceil(n / 5);
     var idx = 0;
     for (var r = 0; r < rows; r++) {
-      var inRow = Math.min(4, n - r * 4);
+      var inRow = Math.min(5, n - r * 5);
+      var sc = 1 - r * 0.05;
       for (var c = 0; c < inRow; c++) {
-        var ox = (c - (inRow - 1) / 2) * h * 0.7;
-        var oz = -r * h * 0.28;
+        var ox = (c - (inRow - 1) / 2) * h * 0.62;
+        var oz = -r * h * 0.58;
         var bob = Math.sin(t * 11 + idx * 0.8) * h * 0.05;
-        drawSoldier(base.x + ox, base.y + oz + bob, h, idx, t);
+        drawSoldier(base.x + ox, base.y + oz + bob, h * sc, idx, t);
         idx++;
       }
     }
@@ -1796,6 +1810,14 @@
     resizePlay();
     requestAnimationFrame(function (t) { last = t; requestAnimationFrame(frame); });
   }
+
+  /* 개발·검증용 최소 핸들 (게임 동작에는 관여하지 않음) */
+  global.PickleUnit2 = {
+    state: function () { return S; },
+    data: D,
+    choose: chooseLane,
+    answer: bossAnswer
+  };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

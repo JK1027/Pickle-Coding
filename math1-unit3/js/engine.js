@@ -14,28 +14,6 @@
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
-  /* 수 표기 — 음수는 유니코드 마이너스 */
-  function fnum(n) {
-    const v = Number(n);
-    if (!isFinite(v)) return "?";
-    if (Object.is(v, -0) || v === 0) return "0";
-    const s = Math.abs(v);
-    const body = Number.isInteger(s) ? String(s) : String(Math.round(s * 1000) / 1000);
-    return (v < 0 ? "−" : "+") + body;
-  }
-  function signOf(v) {
-    const t = String(v == null ? "+" : v).trim();
-    const c = t.charCodeAt(0);
-    return (t === "-" || c === 0x2212 || c === 0x2013 || c === 0x2014) ? "-" : "+";
-  }
-  function signed(n) {
-    const v = Number(n);
-    if (!isFinite(v) || v === 0) return "0";
-    const s = Math.abs(v);
-    const body = Number.isInteger(s) ? String(s) : String(Math.round(s * 1000) / 1000);
-    return (v < 0 ? "−" : "+") + body;
-  }
-
   /* ───────────────────────── 상태 ───────────────────────── */
   function blankProgress() {
     return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, items: {}, endingSeen: false };
@@ -1685,7 +1663,109 @@
   }
 
 
-/* ───────────────────────── 해설 ───────────────────────── */
+  /* ───────────────────────── 퍼즐: final ───────────────────────── */
+  function renderFinal(body, pz, room, done) {
+    buildFields(body, pz.fields);
+    const q = document.createElement("div");
+    q.className = "puzzle-question small";
+    q.textContent = pz.line.prompt;
+    body.appendChild(q);
+    const list = document.createElement("div");
+    list.className = "opt-list compact";
+    body.appendChild(list);
+    let picked = null;
+    pz.line.options.forEach((opt) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "opt line-opt";
+      b.innerHTML = `<span class="opt-mark">◇</span><span>${esc(opt.text)}</span>`;
+      b.addEventListener("click", () => {
+        if (writerPicked) return;
+        list.querySelectorAll(".opt").forEach((x) => x.classList.remove("picked"));
+        b.classList.add("picked");
+        picked = opt;
+        Sound.sfx.click();
+      });
+      list.appendChild(b);
+    });
+
+    const writerWrap = document.createElement("div");
+    writerWrap.className = "writer-wrap";
+    body.appendChild(writerWrap);
+    let writerPicked = null;
+
+    const fbBox = feedbackHost(body);
+    const btn = submitButton("마지막 줄 쓰기");
+    const row = document.createElement("div");
+    row.className = "puzzle-actions";
+    row.appendChild(btn);
+    body.appendChild(row);
+
+    btn.addEventListener("click", () => {
+      const vals = readFields(body);
+      if (pz.fields.some((f) => vals[f.key] === "")) {
+        Sound.sfx.wrong();
+        setFeedback(fbBox, "pilju", "값부터. 두 칸을 다 채워.");
+        return;
+      }
+      const trap = findTrap(pz.fields, vals);
+      if (trap) { bad(room, trap.who, trap.text, fbBox); return; }
+      if (!pz.fields.every((f) => numEq(vals[f.key], f.answer))) {
+        bad(room, pz.wrong.who, pz.wrong.text, fbBox);
+        return;
+      }
+      if (!picked) {
+        Sound.sfx.wrong();
+        setFeedback(fbBox, "pilju", "마지막 글자를 아직 고르지 않았어.");
+        return;
+      }
+      if (!picked.ok) {
+        bad(room, picked.who, picked.feedback, fbBox);
+        list.querySelectorAll(".opt").forEach((x) => x.classList.remove("picked"));
+        picked = null;
+        return;
+      }
+      if (!writerPicked) {
+        list.querySelectorAll(".opt").forEach((x) => (x.disabled = true));
+        showWriter();
+      }
+    });
+
+    function showWriter() {
+      writerWrap.innerHTML = "";
+      const q2 = document.createElement("div");
+      q2.className = "puzzle-question small";
+      q2.textContent = pz.writer.prompt;
+      writerWrap.appendChild(q2);
+      const wl = document.createElement("div");
+      wl.className = "opt-list compact writer-list";
+      writerWrap.appendChild(wl);
+      pz.writer.options.forEach((w) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "opt";
+        b.innerHTML = `<span class="opt-mark">◇</span><span>${esc(w.text)}</span>`;
+        b.addEventListener("click", () => {
+          if (writerPicked && writerPicked.ok) return;
+          if (w.ok) {
+            writerPicked = w;
+            b.classList.add("correct");
+            b.querySelector(".opt-mark").textContent = "◆";
+            wl.querySelectorAll("button").forEach((x) => (x.disabled = true));
+            good();
+            btn.disabled = true;
+            setTimeout(done, 620);
+          } else {
+            bad(room, w.who, w.feedback, fbBox);
+          }
+        });
+        wl.appendChild(b);
+      });
+      writerWrap.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }
+
+  /* ───────────────────────── 해설 ───────────────────────── */
   function showExplanation(room) {
     $("explainTitle").textContent = room.name + " · 해설";
     $("explainBody").innerHTML = room.puzzle.explanation || "";

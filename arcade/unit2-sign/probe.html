@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>unit2-sign layout probe</title>
+<style>
+  html,body{margin:0;background:#0b1218;color:#cfe9f5;font:11px/1.35 ui-monospace,Menlo,monospace}
+  #hdr{padding:6px 10px;white-space:pre-wrap;max-height:150px;overflow:auto;border-bottom:1px solid #1d2c3a}
+  #stage{padding:6px 10px}
+  iframe{border:0;background:#eaf7ff;transform-origin:top left;display:block}
+  #lab{color:#7fd8ff}
+</style>
+</head>
+<body>
+<div id="hdr">waiting…</div>
+<div id="stage"><iframe id="f" title="probe"></iframe></div>
+<script>
+  var q = new URLSearchParams(location.search);
+  var w = +(q.get('w') || 390), h = +(q.get('h') || 844);
+  var f = document.getElementById('f'), hdr = document.getElementById('hdr');
+  var errs = [];
+  var scale = Math.min(1, (innerWidth - 24) / w, (innerHeight - 170) / h);
+  if (q.get('s')) scale = +q.get('s');
+  f.width = w; f.height = h;
+  f.style.width = w + 'px'; f.style.height = h + 'px';
+  f.style.transform = 'scale(' + scale + ')';
+  document.getElementById('stage').style.height = (h * scale + 10) + 'px';
+  var started = false;
+  f.onload = function () {
+    if (started) return;
+    started = true;
+    var win = f.contentWindow, d = f.contentDocument;
+    win.addEventListener('error', function (e) { errs.push('error: ' + (e.message || e.type)); });
+    win.addEventListener('unhandledrejection', function (e) { errs.push('reject: ' + e.reason); });
+    setTimeout(function () {
+      var b = d.querySelector('#btn-start'); if (b) b.click();
+      setTimeout(function () {
+        var g = d.querySelector('#btn-intro-go'); if (g) g.click();
+        setTimeout(report, 1700);
+      }, 300);
+    }, 350);
+  };
+  f.src = './?probe=' + Date.now();
+
+  function report() {
+    var win = f.contentWindow, d = f.contentDocument;
+    var P = win.PickleUnit2;
+    if (!P) { hdr.textContent = 'GAME DID NOT INIT\n' + errs.join('\n'); return; }
+    var g = P.geom(), st = P.state();
+    var wrap = d.getElementById('wrap').getBoundingClientRect();
+    var scrEl = d.querySelector('[data-screen=play]');
+    var scr = scrEl.getBoundingClientRect();
+    var hud = d.querySelector('.hud').getBoundingClientRect();
+    var bar = d.querySelector('.lane-bar').getBoundingClientRect();
+    var pr = d.getElementById('prompt').getBoundingClientRect();
+    var cab = d.getElementById('cabinet').getBoundingClientRect();
+    var out = {
+      viewport: [win.innerWidth, win.innerHeight],
+      page: { docH: d.documentElement.scrollHeight, bodyH: d.body.scrollHeight, scrollY: win.scrollY, vhVar: d.documentElement.style.getPropertyValue('--app-h') },
+      play: { h: +scr.height.toFixed(1), scrollH: scrEl.scrollHeight, bottom: +scr.bottom.toFixed(1) },
+      hud: { h: +hud.height.toFixed(1), top: +hud.top.toFixed(1) },
+      cabinet: { h: +cab.height.toFixed(1) },
+      prompt: { h: +pr.height.toFixed(1), top: +pr.top.toFixed(1) },
+      canvas: {
+        w: +wrap.width.toFixed(1), h: +wrap.height.toFixed(1), ratio: +(wrap.width / wrap.height).toFixed(4),
+        top: +wrap.top.toFixed(1), bottom: +wrap.bottom.toFixed(1), left: +wrap.left.toFixed(1), right: +wrap.right.toFixed(1)
+      },
+      bar: { h: +bar.height.toFixed(1), top: +bar.top.toFixed(1), bottom: +bar.bottom.toFixed(1) },
+      fits: wrap.top >= 0 && wrap.bottom <= win.innerHeight + 0.5 && bar.bottom <= win.innerHeight + 0.5 && d.documentElement.scrollHeight <= win.innerHeight + 1,
+      geom: {
+        W: g.cx * 2, cx: g.cx, road: +g.road.toFixed(3),
+        horizon: +g.horizon.toFixed(2), horizonRatio: +(g.horizon / wrap.height).toFixed(4),
+        f: g.f, zSquad: g.zSquad, zPass: g.zPass
+      },
+      symmetry: [600, 1000, 2000, 3000].map(function (z) {
+        var e = P.edge(z);
+        return { z: z, leftGap: +(g.cx - e[0]).toFixed(4), rightGap: +(e[1] - g.cx).toFixed(4), center: +(P.centerX(z) - g.cx).toFixed(5) };
+      }),
+      touch: { canvas: win.getComputedStyle(d.getElementById('cv')).touchAction, body: win.getComputedStyle(d.body).overscrollBehavior },
+      state: { phase: st.phase, squad: st.squad, px: +st.px.toFixed(2), zs: st.zs.length, gateZ: +st.gateZ.toFixed(1) },
+      errors: errs
+    };
+    hdr.textContent = JSON.stringify(out, null, 1);
+  }
+
+  window.__probe = report;
+</script>
+</body>
+</html>

@@ -651,9 +651,10 @@
     /* 갈라져 나가는 소인수 타일 + 파편 */
     for (var i = 0; i < take; i++) {
       S.ghosts.push({
-        x: cx + rnd(-4, 4), y: cy - g.h * 0.1, vx: rnd(-60, 60),
-        vy: rnd(-230, -140), life: 0.72, max: 0.72,
-        text: '÷' + prime, size: Math.max(11, g.w * 0.20), col: primeColor(prime)
+        x: cx + rnd(-g.w * 0.18, g.w * 0.18), y: cy - g.h * 0.48,
+        vx: (Math.random() < 0.5 ? -1 : 1) * rnd(50, 120),
+        vy: rnd(-180, -110), life: 0.62, max: 0.62,
+        text: '÷' + prime, size: Math.max(11, g.w * 0.19), col: primeColor(prime)
       });
       burst(cx, cy, 9, primeColor(prime), 1);
     }
@@ -672,13 +673,13 @@
 
     /* 같은 소수 2연속 적중 → 2² 묶음 탄 장전 */
     if (merged) {
-      float(cx, cy - Math.max(40, g.h * 0.62), prime + '² 로 두 번!', '#c48d00', Math.max(13, g.w * 0.2), 'mg' + b.id);
+      float(cx, cy + Math.max(26, g.h * 0.66), prime + '² 로 두 번!', '#c48d00', Math.max(13, g.w * 0.2), 'mg' + b.id);
       S.chain = 0;
     } else if (S.chainPrime === prime && S.chain >= 1) {
       S.chain = 0; S.chainPrime = 0;
       S.mergeReady = prime;
       SFX.play('merge');
-      float(cx, cy - Math.max(40, g.h * 0.62), prime + '×' + prime + ' = ' + prime + '²', '#c48d00', Math.max(12, g.w * 0.19), 'mg' + b.id);
+      float(cx, cy + Math.max(26, g.h * 0.66), prime + '×' + prime + ' = ' + prime + '²', '#c48d00', Math.max(12, g.w * 0.19), 'mg' + b.id);
       comboPop(prime + '² 장전!');
     } else {
       S.chain = 1; S.chainPrime = prime;

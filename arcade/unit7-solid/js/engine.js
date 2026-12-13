@@ -678,7 +678,7 @@
       return wide ? { rx: 0.17, ry: 0.24, rw: 0.60, rh: 0.54 }
         : { rx: 0.15, ry: 0.30, rw: 0.70, rh: 0.42 };
     }
-    return wide ? { rx: 0.14, ry: 0.08, rw: 0.72, rh: 0.78 }
+    return wide ? { rx: 0.14, ry: 0.18, rw: 0.72, rh: 0.70 }
       : { rx: 0.09, ry: 0.17, rw: 0.80, rh: 0.52 };
   }
 

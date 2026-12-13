@@ -1109,13 +1109,38 @@
 
   function drawBackground(t) {
     if (G.img) {
-      ctx.drawImage(G.img, G.imgX, G.imgY, G.img.width * G.imgS, G.img.height * G.imgS);
+      var sway = Math.sin(t * 0.35) * Math.min(6, W * 0.006);
+      ctx.drawImage(G.img, G.imgX + sway, G.imgY, G.img.width * G.imgS, G.img.height * G.imgS);
       drawBeacons(t);
+      /* 소실점 빛무리(모선 빔) */
+      var pulse = 0.5 + 0.5 * Math.sin(t * 1.6);
+      var vr = Math.max(40, W * 0.09);
+      var vg0 = ctx.createRadialGradient(G.cx, G.horizon, 1, G.cx, G.horizon, vr);
+      vg0.addColorStop(0, 'rgba(190,150,255,' + (0.10 + 0.08 * pulse).toFixed(3) + ')');
+      vg0.addColorStop(1, 'rgba(150,110,255,0)');
+      ctx.fillStyle = vg0;
+      ctx.beginPath(); ctx.arc(G.cx, G.horizon, vr, 0, 6.2832); ctx.fill();
+      drawSpeedDust(t);
       return;
     }
     drawSky(t);
     drawGround();
     drawBridge(t);
+  }
+
+  /* 달려오는 빛줄기 — 데크 가장자리에서 카메라로 흘러온다 */
+  function drawSpeedDust(t) {
+    for (var i = 0; i < 11; i++) {
+      var z = 2600 - ((t * 760 + i * 173) % 2250);
+      if (z < 330) continue;
+      var x = (i % 2 ? 1 : -1) * (G.road - 28 + (i % 3) * 7);
+      var p = proj(x, 2 + (i % 4) * 2, z);
+      var a = clamp((1 - z / 2600) * 0.55, 0.05, 0.55);
+      var len = Math.max(2, 62 * p.s);
+      ctx.strokeStyle = 'rgba(175,245,255,' + a.toFixed(3) + ')';
+      ctx.lineWidth = Math.max(1, 2.2 * p.s);
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, p.y - len); ctx.stroke();
+    }
   }
 
   /* 배경에 박힌 경고 비콘을 천천히 점멸시킨다 */
@@ -1764,10 +1789,10 @@
 
     /* 분대 숫자 배지 */
     var badge = D.disp(S.squad);
-    ctx.font = '900 ' + Math.max(11, h * 0.62).toFixed(0) + 'px ui-monospace, Menlo, monospace';
+    ctx.font = '900 ' + Math.max(10, h * 0.48).toFixed(0) + 'px ui-monospace, Menlo, monospace';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     var tw = ctx.measureText(badge).width;
-    var bw2 = tw + 20, bh2 = h * 1.0, bx = base.x, by = base.y - h * 2.08;
+    var bw2 = tw + 18, bh2 = h * 0.78, bx = base.x, by = base.y - h * 2.12;
     ctx.fillStyle = 'rgba(8,14,28,.86)';
     rr(ctx, bx - bw2 / 2, by - bh2 / 2, bw2, bh2, bh2 / 2); ctx.fill();
     ctx.strokeStyle = 'rgba(125,246,255,.85)'; ctx.lineWidth = 1.6; ctx.stroke();

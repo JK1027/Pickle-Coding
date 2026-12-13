@@ -1579,6 +1579,12 @@
     }
 
     drawSquad(t);
+    if (S.round && (S.phase === 'gate' || S.phase === 'resolve') && S.gateZ > 160) {
+      var lv2 = D.gateVal(S.round.L, S.squad), rv2 = D.gateVal(S.round.R, S.squad);
+      var occ2 = S.px < 0 ? 0 : 1;
+      drawGateLabel(S.round.L, 0, S.gateZ, occ2 === 0, lv2 > rv2, t);
+      drawGateLabel(S.round.R, 1, S.gateZ, occ2 === 1, rv2 > lv2, t);
+    }
     drawBullets();
     drawPass(t);
     drawHoloScan(t);
@@ -1594,6 +1600,58 @@
     ctx.shadowColor = 'rgba(' + S.pass.col + ',.9)';
     ctx.shadowBlur = 16 * a.s;
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.restore();
+  }
+
+  /* 게이트 식 라벨 — 분대를 가리지 않도록 게이트 위에 마지막으로 얹는다 */
+  function drawGateLabel(g, side, z, chosen, better, t) {
+    var ROAD = G.road;
+    var x0 = side === 0 ? -ROAD : 0, x1 = side === 0 ? 0 : ROAD;
+    var a = proj(x0, 0, z), b = proj(x1, 0, z), c = proj(x1, G.gateTop, z);
+    var w = Math.abs(b.x - a.x);
+    if (w < 24) return;
+    var hgt = a.y - c.y;
+    var fade = clamp((z - 300) / 110, 0.04, 1) * clamp((5000 - z) / 1400, 0.3, 1);
+    var labelA = clamp((z - 350) / 80, 0, 1);
+    var alpha = fade * labelA;
+    if (alpha <= 0.02 || hgt < 12) return;
+    var txt = D.gateLabel(g, S.squad);
+    var fs = Math.max(10, hgt * 0.26);
+    ctx.font = '900 ' + fs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
+    var tw = ctx.measureText(txt).width;
+    if (tw > w * 0.9) {
+      fs = Math.max(8, fs * (w * 0.9) / tw);
+      ctx.font = '900 ' + fs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
+      tw = ctx.measureText(txt).width;
+    }
+    var mid = { x: (a.x + b.x) / 2, y: c.y + hgt * 0.3 };
+    var rgb = LANE_COL[side];
+    var pw = tw + fs * 0.95, ph = fs * 1.55;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    /* 어두운 판 — 어떤 배경에서도 식이 읽히게 */
+    ctx.fillStyle = chosen ? 'rgba(6,12,22,.72)' : 'rgba(6,12,22,.52)';
+    rr(ctx, mid.x - pw / 2, mid.y - ph / 2, pw, ph, ph * 0.34); ctx.fill();
+    ctx.strokeStyle = 'rgba(' + rgb + ',' + (chosen ? 0.95 : 0.5) + ')';
+    ctx.lineWidth = chosen ? 2 : 1.1;
+    ctx.stroke();
+    ctx.shadowColor = 'rgba(' + rgb + ',.95)';
+    ctx.shadowBlur = chosen ? 16 : 8;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(txt, mid.x, mid.y + 0.5);
+    ctx.shadowBlur = 0;
+    var tagFs = Math.max(6, fs * 0.25);
+    ctx.font = '700 ' + tagFs.toFixed(1) + 'px ui-monospace, Menlo, monospace';
+    ctx.fillStyle = 'rgba(' + rgb + ',' + (chosen ? 0.95 : 0.55) + ')';
+    ctx.fillText(side === 0 ? '◀ LEFT' : 'RIGHT ▶', mid.x, mid.y + ph * 0.72);
+    if (S.answered && better) {
+      ctx.strokeStyle = 'rgba(150,240,180,.95)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(mid.x, mid.y, Math.max(9, w * 0.13), 0, 6.2832);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -1696,39 +1754,6 @@
       rr(ctx, px - pw * 0.4, c.y - beamH - pw * 0.3, pw * 0.8, pw * 0.5, pw * 0.2); ctx.fill();
     });
 
-    /* 라벨 — 굵고 선명하게, 레인 폭에 맞춰 축소 */
-    var labelA = clamp((z - 350) / 80, 0, 1);
-    var fs = Math.max(11, hgt * 0.28);
-    if (w > 26 && labelA > 0.02) {
-      var txt = D.gateLabel(g, S.squad);
-      ctx.font = '900 ' + fs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
-      var tw = ctx.measureText(txt).width;
-      if (tw > w * 0.9) { fs = fs * (w * 0.9) / tw; ctx.font = '900 ' + fs.toFixed(0) + 'px ui-monospace, Menlo, monospace'; }
-      var mid = { x: midX, y: c.y + hgt * 0.30 };
-      ctx.globalAlpha = fade * labelA;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = Math.max(2, fs * 0.14);
-      ctx.strokeStyle = 'rgba(6,10,20,.85)';
-      ctx.strokeText(txt, mid.x, mid.y);
-      ctx.save();
-      ctx.shadowColor = 'rgba(' + rgb + ',.95)';
-      ctx.shadowBlur = 14 * emph + 6;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(txt, mid.x, mid.y);
-      ctx.restore();
-      var tagFs = Math.max(6, fs * 0.26);
-      ctx.font = '700 ' + tagFs.toFixed(1) + 'px ui-monospace, Menlo, monospace';
-      ctx.fillStyle = 'rgba(' + rgb + ',' + (0.65 + 0.35 * emph).toFixed(3) + ')';
-      ctx.fillText(side === 0 ? '◀ LEFT' : 'RIGHT ▶', mid.x, mid.y + fs * 0.78);
-    }
-
-    if (S.answered && better) {
-      ctx.strokeStyle = 'rgba(150,240,180,.9)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(midX, c.y + hgt * 0.3, Math.max(10, w * 0.14), 0, 6.2832);
-      ctx.stroke();
-    }
     ctx.restore();
   }
 

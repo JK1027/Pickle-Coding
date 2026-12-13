@@ -12,11 +12,11 @@
     3: { name: '문자와 식' },
     4: { name: '좌표평면과 그래프' },
     5: { name: '기본 도형' },
-    6: { name: '평면도형의 성질' },
+    6: { name: '평면도형의 성질', short: '평면도형', game: '평면도형 쉘터 · 타일 공방', key: 'arcade.6.shelter-craft.save', stages: 5, href: './unit6-plane/', accent: '#33d1bb', soft: '#eefbf8' },
     7: { name: '입체도형', game: '도형 슬라이스 · 물 채우기', key: 'arcade.7.solid-slice.save', stages: 6, href: './unit7-solid/', accent: '#4dabf7', soft: '#eaf5ff' },
     8: { name: '자료의 정리와 해석' }
   };
-  var PLAYABLE = [1, 2, 7];
+  var PLAYABLE = [1, 2, 6, 7];
 
   /* ------------------------------------------------------------------ util */
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -86,6 +86,21 @@
     return out;
   }
 
+  /* 6단원 저장값: { stage(0-based 다음 스테이지), cleared, best{score,grade,accuracy}, timeattack{score,grade,accuracy}, endless{score}, misses, updatedAt } */
+  function state6(s) {
+    var out = { unit: 6, stars: 0, played: false, progress: '시작 전', best: {}, ta: {}, en: {}, save: null, taScore: 0, enScore: 0 };
+    if (!s) return out;
+    var b = obj(s.best), ta = obj(s.timeattack), en = obj(s.endless);
+    var stage = num(s.stage);
+    var played = !!s.cleared || stage > 0 || num(b.score) > 0 || num(ta.score) > 0 || num(en.score) > 0;
+    out.save = s; out.best = b; out.ta = ta; out.en = en; out.played = played;
+    out.taScore = num(ta.score); out.enScore = num(en.score);
+    out.stars = s.cleared ? 3 : (stage >= 3 ? 2 : (played ? 1 : 0));
+    out.progress = s.cleared ? '클리어' : (played ? Math.min(META[6].stages, Math.max(1, stage + 1)) + '/' + META[6].stages : '시작 전');
+    out.next = s.cleared ? 0 : Math.min(META[6].stages, Math.max(1, stage + 1));
+    return out;
+  }
+
   /* 7단원 저장값: { stage(1-based 이어하기 지점, 클리어 후 7), best{score,grade,accuracy,endless,ta}, updatedAt } */
   function state7(s) {
     var out = { unit: 7, stars: 0, played: false, progress: '시작 전', best: {}, ta: 0, en: 0, save: null };
@@ -103,13 +118,18 @@
   }
 
   function readStates() {
-    return { 1: state1(readSave(META[1].key)), 2: state2(readSave(META[2].key)), 7: state7(readSave(META[7].key)) };
+    return {
+      1: state1(readSave(META[1].key)),
+      2: state2(readSave(META[2].key)),
+      6: state6(readSave(META[6].key)),
+      7: state7(readSave(META[7].key))
+    };
   }
 
   /* --------------------------------------------------------------- 화면 갱신 */
   function paint() {
     var st = readStates();
-    var total = st[1].stars + st[2].stars + st[7].stars;
+    var total = st[1].stars + st[2].stars + st[6].stars + st[7].stars;
 
     var totalEl = $('#star-total');
     if (totalEl) totalEl.textContent = String(total);
@@ -191,7 +211,7 @@
     var body = $('#records-body');
     if (!body) return;
     var st = readStates();
-    body.innerHTML = recCard(1, st[1]) + recCard(2, st[2]) + recCard(7, st[7]);
+    body.innerHTML = recCard(1, st[1]) + recCard(2, st[2]) + recCard(6, st[6]) + recCard(7, st[7]);
   }
 
   /* ------------------------------------------------------------------ 토스트 */

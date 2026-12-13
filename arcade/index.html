@@ -106,9 +106,9 @@
             <linearGradient id="grassG" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stop-color="#a8ea7c"/><stop offset=".45" stop-color="#89dc64"/><stop offset="1" stop-color="#63c247"/>
             </linearGradient>
-            <linearGradient id="tileG" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#ff7b7b"/><stop offset=".16" stop-color="#ffa94d"/><stop offset=".33" stop-color="#ffd93d"/>
-              <stop offset=".5" stop-color="#5ed47a"/><stop offset=".68" stop-color="#4fc9c6"/><stop offset=".85" stop-color="#5aa9f0"/><stop offset="1" stop-color="#a98af5"/>
+            <linearGradient id="tileG" x1="0" y1="0" x2="1" y2="0">
+              <stop offset=".02" stop-color="#ff6b6b"/><stop offset=".16" stop-color="#ff9f43"/><stop offset=".3" stop-color="#ffd93d"/>
+              <stop offset=".46" stop-color="#63d471"/><stop offset=".62" stop-color="#3ecfc7"/><stop offset=".78" stop-color="#54a9f2"/><stop offset=".95" stop-color="#a98af5"/>
             </linearGradient>
             <linearGradient id="waterG" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stop-color="#a9e8ff"/><stop offset="1" stop-color="#5cbdf0"/>
@@ -117,7 +117,7 @@
               <stop offset="0" stop-color="#f0fdff"/><stop offset="1" stop-color="#8dd9f7"/>
             </linearGradient>
             <radialGradient id="sunG">
-              <stop offset="0" stop-color="#fff6c4" stop-opacity=".95"/><stop offset="1" stop-color="#fff6c4" stop-opacity="0"/>
+              <stop offset="0" stop-color="#fff6c4" stop-opacity=".8"/><stop offset=".6" stop-color="#fff6c4" stop-opacity=".35"/><stop offset="1" stop-color="#fff6c4" stop-opacity="0"/>
             </radialGradient>
             <linearGradient id="castleW" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stop-color="#f0ebff"/><stop offset="1" stop-color="#cec4f2"/>
@@ -151,8 +151,8 @@
 
           <!-- 하늘 -->
           <rect width="1200" height="800" fill="url(#sky)"/>
-          <circle cx="940" cy="96" r="132" fill="url(#sunG)"/>
-          <circle cx="940" cy="96" r="45" fill="#ffe89b"/>
+          <circle cx="940" cy="96" r="112" fill="url(#sunG)"/>
+          <circle cx="940" cy="96" r="42" fill="#ffe89b"/>
           <use href="#cloud" x="34" y="54" width="216" height="84"/>
           <use href="#cloud" x="330" y="26" width="152" height="58" opacity=".85"/>
           <use href="#cloud" x="36" y="176" width="120" height="46" opacity=".7"/>
@@ -250,20 +250,25 @@
           <use href="#bush" x="1010" y="540" width="72" height="36"/>
           <use href="#bush" x="150" y="690" width="66" height="33"/>
           <use href="#bush" x="470" y="628" width="60" height="30"/>
+          <use href="#bush" x="884" y="700" width="64" height="32"/>
+          <use href="#bush" x="252" y="760" width="58" height="29"/>
+          <use href="#bush" x="1064" y="742" width="62" height="31"/>
 
           <!-- 꽃 -->
           <g>
-            <g fill="#fff"><circle cx="500" cy="600" r="4"/><circle cx="566" cy="646" r="3.4"/><circle cx="742" cy="666" r="4"/><circle cx="912" cy="574" r="3.6"/><circle cx="260" cy="486" r="3.4"/></g>
-            <g fill="#ffd93d"><circle cx="500" cy="600" r="1.8"/><circle cx="566" cy="646" r="1.6"/><circle cx="742" cy="666" r="1.8"/><circle cx="912" cy="574" r="1.6"/><circle cx="260" cy="486" r="1.5"/></g>
+            <g fill="#fff"><circle cx="500" cy="600" r="4"/><circle cx="566" cy="646" r="3.4"/><circle cx="742" cy="666" r="4"/><circle cx="912" cy="574" r="3.6"/><circle cx="260" cy="486" r="3.4"/>
+              <circle cx="330" cy="612" r="3.6"/><circle cx="946" cy="722" r="3.4"/><circle cx="214" cy="700" r="3"/><circle cx="700" cy="588" r="3.2"/><circle cx="1128" cy="640" r="3.4"/></g>
+            <g fill="#ffd93d"><circle cx="500" cy="600" r="1.8"/><circle cx="566" cy="646" r="1.6"/><circle cx="742" cy="666" r="1.8"/><circle cx="912" cy="574" r="1.6"/><circle cx="260" cy="486" r="1.5"/>
+              <circle cx="330" cy="612" r="1.6"/><circle cx="946" cy="722" r="1.5"/><circle cx="214" cy="700" r="1.4"/><circle cx="700" cy="588" r="1.5"/><circle cx="1128" cy="640" r="1.6"/></g>
           </g>
 
           <!-- 보드게임 타일 길 -->
           <path id="route" d="M78 724C122 694 150 656 185 620C236 566 96 522 135 435C176 356 286 348 370 330C444 314 500 262 560 230C612 202 612 350 655 430C700 512 762 584 850 610C926 634 916 470 975 390C1008 344 1030 396 1066 430"
                 fill="none" stroke="#3f9c4e" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/>
           <path d="M78 724C122 694 150 656 185 620C236 566 96 522 135 435C176 356 286 348 370 330C444 314 500 262 560 230C612 202 612 350 655 430C700 512 762 584 850 610C926 634 916 470 975 390C1008 344 1030 396 1066 430"
-                fill="none" stroke="#fff6df" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+                fill="none" stroke="#fff6df" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/>
           <path d="M78 724C122 694 150 656 185 620C236 566 96 522 135 435C176 356 286 348 370 330C444 314 500 262 560 230C612 202 612 350 655 430C700 512 762 584 850 610C926 634 916 470 975 390C1008 344 1030 396 1066 430"
-                fill="none" stroke="url(#tileG)" stroke-width="38" stroke-dasharray="24 18"/>
+                fill="none" stroke="url(#tileG)" stroke-width="40" stroke-dasharray="30 18"/>
 
           <!-- 스타트 · 피니시 -->
           <g transform="translate(30 686)">

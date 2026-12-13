@@ -291,6 +291,7 @@
     ctx.fillStyle = g; ctx.fill();
     ctx.strokeStyle = 'rgba(48,88,138,.9)'; ctx.lineWidth = 1.9; ctx.stroke();
 
+    if (V.s < 45) return;   /* 작은 장식 구에는 적도선을 그리지 않는다 */
     var eq = circle3(s.R, 0, 64);
     var back = [], front = [];
     eq.forEach(function (p, i) { (p[0] + p[2] > 0 ? front : back).push(P(p)); });

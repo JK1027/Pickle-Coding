@@ -311,6 +311,10 @@
     }
     const row = $("stage2CodeRow");
     if (row) row.hidden = !state.unlocked;
+    const s2 = $("stage2Btn");
+    if (s2) s2.innerHTML = state.unlocked
+      ? '<span class="lock-mini">⌘</span> 2단계 · 기록되지 않은 방'
+      : '<span class="lock-mini">⌘</span> 2단계 입장 · 암호';
   }
 
   function refreshContinue() {
@@ -777,7 +781,7 @@
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
         input.value = input.value.replace(f.decimal ? /[^0-9.\-]/g : /[^0-9]/g, "");
-        const fb = container.querySelector(".fb");
+        const fb = document.querySelector("#puzzleBody .fb");
         if (fb) fb.remove();
       });
       input.addEventListener("keydown", (e) => {
@@ -967,7 +971,11 @@
         inp.placeholder = "?";
         inp.setAttribute("aria-label", `${d.name}의 답`);
         inp.dataset.key = d.key;
-        inp.addEventListener("input", () => { inp.value = inp.value.replace(/[^0-9.\-]/g, ""); });
+        inp.addEventListener("input", () => {
+          inp.value = inp.value.replace(/[^0-9.\-]/g, "");
+          const fb = document.querySelector("#puzzleBody .fb");
+          if (fb) fb.remove();
+        });
         inp.addEventListener("keydown", (e) => {
           if (e.key === "Enter") { e.preventDefault(); const b = body.querySelector(".puzzle-actions .btn-primary"); if (b) b.click(); }
         });
@@ -1426,7 +1434,7 @@
         bar.style.height = h + "%";
       });
       const factor = origin < maxVal ? (maxVal - origin) / Math.max(1, 250 - origin) : 0;
-      readout.innerHTML = `세로축 ${origin}부터 · 300일 막대와 250일 막대의 높이 차이 <b>×${factor.toFixed(1)}</b>${origin === 0 ? " (원래 차이)" : " (과장)"}`;
+      readout.innerHTML = `세로축 ${origin}부터 · 300일 막대와 250일 막대의 높이 차이 <b>×${factor.toFixed(1)}</b>${origin === 0 ? " (원래 차이)" : origin <= 5 ? " (아직 0이 아님)" : " (과장)"}`;
       chart.classList.toggle("clear", origin === 0);
       if (range && Number(range.value) !== origin) range.value = origin;
       if (numInput && numInput.value !== String(origin)) numInput.value = String(origin);
@@ -1437,6 +1445,8 @@
       origin = Math.max(0, Math.min(max, Math.round(v)));
       paint();
       if (origin === pz.target) {
+        const stale = document.querySelector("#puzzleBody .fb");
+        if (stale) stale.remove();
         if (fromUser) { Sound.sfx.chime(); Sound.sfx.mirror(); }
         showAfter();
       } else if (pz.nearTrap && origin > 0 && origin <= pz.nearTrap && !nearShown) {
@@ -1581,6 +1591,8 @@
 
     function showWriter() {
       if (writerWrap.dataset.open) return;
+      const stale = document.querySelector("#puzzleBody .fb");
+      if (stale) stale.remove();
       writerWrap.dataset.open = "1";
       const q = document.createElement("div");
       q.className = "puzzle-question small";
@@ -1642,6 +1654,8 @@
     }
     function renderStep() {
       const step = pz.steps[idx];
+      const stale = document.querySelector("#puzzleBody .fb");
+      if (stale) stale.remove();
       if (!step) { done(); return; }
       stepCounter.textContent = `검산 ${idx + 1} / ${pz.steps.length}`;
       bar.querySelectorAll(".step-dot").forEach((d, i) => d.classList.toggle("now", i === idx));
@@ -1894,6 +1908,17 @@
   }
 
   /* ───────────────────────── 암호 ───────────────────────── */
+  function stage2HasProgress() {
+    const p = prog(2);
+    return Object.keys(p.solved).length > 0 || p.room > 0 || Object.keys(p.found).length > 0;
+  }
+  function openStage2() {
+    if (state.unlocked) {
+      startStage(2, { resume: stage2HasProgress() && !state.trueSeen, label: "2단계 · 기록되지 않은 방" });
+    } else {
+      openPassword();
+    }
+  }
   function openPassword() {
     $("passwordInput").value = "";
     $("passwordMsg").textContent = "";
@@ -1920,7 +1945,8 @@
     setTimeout(() => {
       closeModal("passwordModal");
       Sound.playBgm();
-      startStage(2, { label: "2단계 · 암호로 입장" });
+      const has = Object.keys(prog(2).solved).length > 0 || prog(2).room > 0;
+      startStage(2, { resume: has, label: "2단계 · 암호로 입장" });
     }, 620);
   }
 
@@ -1944,7 +1970,7 @@
       startStage(1);
     });
     $("continueBtn").addEventListener("click", continueGame);
-    $("stage2Btn").addEventListener("click", openPassword);
+    $("stage2Btn").addEventListener("click", openStage2);
     $("playerName").addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); $("startBtn").click(); }
     });
@@ -2000,6 +2026,10 @@
 
     $("copyCode").addEventListener("click", copyPassword);
     $("passwordSubmit").addEventListener("click", submitPassword);
+    $("passwordInput").addEventListener("input", () => {
+      $("passwordMsg").textContent = "";
+      $("passwordMsg").classList.remove("ok");
+    });
     $("passwordInput").addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); submitPassword(); }
     });

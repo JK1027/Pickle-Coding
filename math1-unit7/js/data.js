@@ -988,7 +988,7 @@ const GAME = {
                 23: { who: "soyul", text: "227÷10=22.7. 반올림하지 말고 그대로 적어." },
                 227: { who: "soyul", text: "227은 전부 더한 값이야. 개수 10으로 나눠야 해." },
               } },
-              { key: "median", name: "중앙값", tone: "teal", question: "10개의 중앙값", answer: 21, width: 3, traps: {
+              { key: "median", name: "중앙값", tone: "teal", question: "10개의 중앙값", answer: 21, width: 4, traps: {
                 22.7: { who: "chaewon", text: "22.7은 평균이야. 중앙값은 크기 순서의 가운데, 5번째와 6번째의 평균." },
                 20: { who: "chaewon", text: "5번째는 20, 6번째는 22야. 두 수의 한가운데를 봐." },
                 22: { who: "chaewon", text: "가운데 두 개는 20과 22야. 그 둘을 반으로 나눠. …전체를 나누는 게 아니고." },

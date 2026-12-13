@@ -699,7 +699,9 @@
     var b = SOLID[sc.kind] || SOLID.cylinder;
     layoutScene(round.mode === 'net'
       ? { rx: 0.05, ry: 0.10, rw: 0.90, rh: 0.50 }
-      : { rx: 0.07, ry: 0.15, rw: 0.86, rh: 0.58 });
+      : (round.mode === 'pour'
+        ? { rx: 0.09, ry: 0.27, rw: 0.82, rh: 0.46 }
+        : { rx: 0.07, ry: 0.15, rw: 0.86, rh: 0.58 }));
     buildCandidates(round);
     sc.ready = true;
   }
@@ -750,17 +752,11 @@
   }
 
   /* 실루엣 외곽선 — 둥근 입체는 면마다 선을 그리지 않고 외곽만 또렷하게 */
-  function hullOutline(ctx, points, color, w, gloss) {
-    if (!points || points.length < 3) return;
+  function hullPoints(points) {
     var pts = [], i;
     for (i = 0; i < points.length; i++) {
       var q = proj(points[i]);
       pts.push([q.x, q.y]);
-    }
-    var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
-    for (i = 0; i < pts.length; i++) {
-      if (pts[i][0] < minX) minX = pts[i][0]; if (pts[i][0] > maxX) maxX = pts[i][0];
-      if (pts[i][1] < minY) minY = pts[i][1]; if (pts[i][1] > maxY) maxY = pts[i][1];
     }
     pts.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
     function cr(o, a, b) { return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]); }
@@ -774,27 +770,82 @@
       up.push(pts[i]);
     }
     lo.pop(); up.pop();
-    var h = lo.concat(up);
-    if (h.length < 3) return;
-    ctx.save();
+    return lo.concat(up);
+  }
+  function pathPoly(ctx, h) {
+    if (!h || h.length < 3) return false;
     ctx.beginPath();
     ctx.moveTo(h[0][0], h[0][1]);
-    for (i = 1; i < h.length; i++) ctx.lineTo(h[i][0], h[i][1]);
+    for (var i = 1; i < h.length; i++) ctx.lineTo(h[i][0], h[i][1]);
     ctx.closePath();
+    return true;
+  }
+
+  /* 유리 그릇: 면을 겹쳐 칠하지 않고 실루엣 한 장으로 그려 물이 비치게 */
+  function glassShell(ctx, mesh, kind, rimColor, skipRim) {
+    var h = hullPoints(mesh.points);
+    if (!pathPoly(ctx, h)) return;
+    var minY = 1e9, maxY = -1e9;
+    h.forEach(function (p) { if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1]; });
+    var g = ctx.createLinearGradient(0, minY, 0, maxY);
+    g.addColorStop(0, 'rgba(255,255,255,.34)');
+    g.addColorStop(0.35, 'rgba(226,244,252,.12)');
+    g.addColorStop(0.75, 'rgba(178,214,232,.16)');
+    g.addColorStop(1, 'rgba(255,255,255,.26)');
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.strokeStyle = rimColor || 'rgba(120,170,200,.55)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    // 위 테두리(입구)
+    if (!skipRim) {
+      var b = SOLID[kind] || SOLID.cylinder;
+      var topRing = ring(kind === 'sphere' ? b.r : 0.985, b.top - (kind === 'sphere' ? 0 : 0.01), 30).map(proj);
+      ctx.beginPath();
+      ctx.moveTo(topRing[0].x, topRing[0].y);
+      for (var i = 1; i < topRing.length; i++) ctx.lineTo(topRing[i].x, topRing[i].y);
+      ctx.closePath();
+      ctx.strokeStyle = 'rgba(255,255,255,.85)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+    // 왼쪽 세로 하이라이트
+    var lx = h[0][0], ly0 = minY, ly1 = maxY;
+    var lg = ctx.createLinearGradient(0, ly0, 0, ly1);
+    lg.addColorStop(0, 'rgba(255,255,255,0)');
+    lg.addColorStop(0.3, 'rgba(255,255,255,.55)');
+    lg.addColorStop(0.7, 'rgba(255,255,255,.2)');
+    lg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.strokeStyle = lg;
+    ctx.lineWidth = Math.max(2, (maxY - minY) * 0.02);
+    ctx.beginPath();
+    ctx.moveTo(lx + (h[1] ? (h[1][0] - h[0][0]) * 0.25 : 4), ly0 + (ly1 - ly0) * 0.1);
+    ctx.lineTo(lx + 6, ly1 - (ly1 - ly0) * 0.1);
+    ctx.stroke();
+  }
+
+  function hullOutline(ctx, points, color, w, gloss) {
+    var h = hullPoints(points);
+    if (!pathPoly(ctx, h)) return;
+    var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    h.forEach(function (p) {
+      if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
+      if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
+    });
+    ctx.save();
     if (gloss) {
       ctx.save();
       ctx.clip();
       var bw = maxX - minX, bh = maxY - minY;
       var gx = minX + bw * 0.32, gy = minY + bh * 0.22, gr = Math.max(8, Math.min(bw, bh) * 0.62);
       var rg = ctx.createRadialGradient(gx, gy, 1, gx, gy, gr);
-      rg.addColorStop(0, 'rgba(255,255,255,.55)');
-      rg.addColorStop(0.45, 'rgba(255,255,255,.18)');
+      rg.addColorStop(0, 'rgba(255,255,255,.5)');
+      rg.addColorStop(0.45, 'rgba(255,255,255,.15)');
       rg.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = rg;
       ctx.fillRect(minX, minY, bw, bh);
-      // 오른쪽 아래 모서리 반사
       var rg2 = ctx.createRadialGradient(minX + bw * 0.82, minY + bh * 0.86, 1, minX + bw * 0.82, minY + bh * 0.86, gr * 0.7);
-      rg2.addColorStop(0, 'rgba(255,255,255,.30)');
+      rg2.addColorStop(0, 'rgba(255,255,255,.28)');
       rg2.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = rg2;
       ctx.fillRect(minX, minY, bw, bh);
@@ -1088,11 +1139,10 @@
 
     var frac = sc.levelShown;
     var list = [];
-    pushMeshFaces(list, sc.mesh.faces, null, [206, 228, 240], 0.24);
     var wm = waterMesh(kind, frac);
-    if (wm) pushMeshFaces(list, wm.faces, null, PAL.water, 0.84);
+    if (wm) pushMeshFaces(list, wm.faces, null, PAL.water, 0.9);
     drawFaces(ctx, list, { tiny: true });
-    hullOutline(ctx, sc.mesh.points, 'rgba(52,110,146,.5)', 1.5, true);
+    glassShell(ctx, sc.mesh, kind, 'rgba(56,116,152,.55)');
 
     // 수면 링 + 물결
     if (frac > 0.02) {
@@ -1125,10 +1175,7 @@
       q = rotAxis(q, v3(1, 0, 0), 0.10);
       return add(q, cupPos);
     };
-    var lc = [];
-    pushMeshFaces(lc, cupMesh().faces, tr, [236, 246, 252], 0.42);
-    drawFaces(ctx, lc, { tiny: true });
-    hullOutline(ctx, cupMesh().points.map(tr), 'rgba(90,140,170,.45)', 1.2);
+    glassShell(ctx, { points: cupMesh().points.map(tr) }, 'cylinder', 'rgba(120,160,186,.55)', true);
     // 컵 테두리
     ctx.save();
     var lip = [], i;
@@ -1713,7 +1760,9 @@
     var sel = ST.sel;
     layoutScene(ST.round.mode === 'net'
       ? { rx: 0.05, ry: 0.10, rw: 0.90, rh: 0.50 }
-      : { rx: 0.07, ry: 0.15, rw: 0.86, rh: 0.58 });
+      : (ST.round.mode === 'pour'
+        ? { rx: 0.09, ry: 0.27, rw: 0.82, rh: 0.46 }
+        : { rx: 0.07, ry: 0.15, rw: 0.86, rh: 0.58 }));
     buildCandidates(ST.round);
     ST.sel = clamp(sel, 0, Math.max(0, sc.cands.length - 1));
     renderTarget();
@@ -1755,6 +1804,7 @@
     sizeCabinet();
     sc.skipRelayout = false;
     buildScene(r);
+    renderTarget();
     updateMeter();
     setFever(ST.streak >= 3);
     document.body.classList.remove('is-result');
@@ -1867,10 +1917,10 @@
         '<button class="btn lime big" data-act="commit" type="button">이 방향으로 베기 <span class="k">Enter</span></button>';
     } else if (r.mode === 'pour') {
       c.innerHTML = '<div class="pour-row">' +
-        '<button class="btn hold" data-pour="hold" type="button">물 붓기<small>꾹 누르고 있기</small></button>' +
-        '<button class="btn" data-act="pour" type="button">한 컵<small>+</small></button>' +
-        '<button class="btn" data-act="undo" type="button">빼기<small>−</small></button>' +
-        '<button class="btn" data-act="commit" type="button">그만<small>확인</small></button></div>';
+        '<button class="btn hold" data-pour="hold" type="button">붓기<small>꾹</small></button>' +
+        '<button class="btn" data-act="pour" type="button">+1컵</button>' +
+        '<button class="btn" data-act="undo" type="button">−1컵</button>' +
+        '<button class="btn" data-act="commit" type="button">확인</button></div>';
       var hb = c.querySelector('[data-pour="hold"]');
       if (hb) {
         hb.addEventListener('pointerdown', function (e) { e.preventDefault(); startPour(); });

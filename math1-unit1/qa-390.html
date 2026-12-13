@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>EP01 · 390×844 검수</title>
+<style>
+  body { margin: 0; background: #15181d; font-family: "Noto Sans KR", sans-serif; color: #ddd; }
+  .row { display: flex; gap: 14px; padding: 14px; }
+  .cell { display: flex; flex-direction: column; gap: 6px; }
+  .cell b { font-size: 11px; letter-spacing: .12em; color: #e8a06a; }
+  iframe { width: 390px; height: 844px; border: 1px solid #333; background: #000; }
+</style>
+</head>
+<body>
+  <div class="row">
+    <div class="cell"><b>TITLE 390×844</b><iframe id="f1" src="./index.html?qa=title"></iframe></div>
+    <div class="cell"><b>ROOM 1 · DIALOGUE</b><iframe id="f2" src="./index.html?qa=room"></iframe></div>
+    <div class="cell"><b>PRIME DIAL MODAL</b><iframe id="f3" src="./index.html?qa=dial"></iframe></div>
+    <div class="cell"><b>DIVISOR BLOCKS</b><iframe id="f4" src="./index.html?qa=blocks"></iframe></div>
+  </div>
+  <script>
+    function when(fr, fn) {
+      fr.addEventListener("load", function () {
+        setTimeout(function () {
+          try { fn(fr.contentWindow, fr.contentDocument); } catch (e) { console.error(e); }
+        }, 900);
+      });
+    }
+    var f2 = document.getElementById("f2");
+    when(f2, function (w) {
+      w.__ep1.startStage(1);
+      setTimeout(function () { w.__ep1.state.name = "소율"; }, 100);
+    });
+    var f3 = document.getElementById("f3");
+    when(f3, function (w) {
+      w.__ep1.startStage(1);
+      setTimeout(function () { w.__ep1.openPuzzle(w.__ep1.currentRoom()); }, 2600);
+    });
+    var f4 = document.getElementById("f4");
+    when(f4, function (w) {
+      w.__ep1.state.progress[1].solved["s1r1"] = true;
+      w.__ep1.state.progress[1].room = 1;
+      w.__ep1.startStage(1, { resume: true });
+      setTimeout(function () { w.__ep1.openPuzzle(w.__ep1.currentRoom()); }, 2600);
+    });
+  </script>
+</body>
+</html>

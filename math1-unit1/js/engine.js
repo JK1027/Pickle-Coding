@@ -507,7 +507,7 @@
       $("puzzleFabText").textContent = "해설 다시 보기";
     } else {
       fab.classList.remove("solved");
-      $("puzzleFabText").textContent = state.stage === 1 ? "자물쇠 열기" : "수리 기록 열기";
+      $("puzzleFabText").textContent = state.stage === 1 ? "자물쇠 열기" : "장치 열기";
     }
     fab.hidden = false;
   }
@@ -540,7 +540,7 @@
       toast("아직 이 방의 자물쇠가 열리지 않았다.", "warn");
       return;
     }
-    enterRoom(target, { transition: true, label: delta > 0 ? "다음 기록으로" : "이전 기록으로" });
+    enterRoom(target, { transition: true, label: delta > 0 ? "다음 방으로" : "이전 방으로" });
   }
 
   /* ───────────────────────── 대화 ───────────────────────── */
@@ -1818,7 +1818,7 @@
   function renderPrimeDial(body, pz, room, done) {
     if (pz.first) {
       const note = document.createElement("div");
-      note.className = "data-note";
+      note.className = "dial-note";
       note.textContent = "첫 칸 · 다이얼의 첫 번째 숫자";
       body.appendChild(note);
       buildFields(body, [{ key: "first", label: pz.first.prompt, answer: pz.first.answer, width: pz.first.width || 2 }]);

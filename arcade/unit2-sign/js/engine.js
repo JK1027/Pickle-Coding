@@ -497,6 +497,7 @@
       S.flowT = S.boss.hp <= 0 ? 1.5 : 0.5;
       el.bossBtns[i].className = 'good';
       el.bossBtns.forEach(function (btn) { btn.disabled = true; });
+      if (S.boss.hp <= 0) { el.bossRow.classList.remove('on'); el.timerbar.classList.remove('on'); }
       el.bossShield.textContent = Math.max(0, S.boss.hp);
       SFX.play('bossHit'); if (S.boss.hp <= 0) SFX.play('bossBreak');
       var sp = shieldPoint();

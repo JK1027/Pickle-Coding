@@ -1720,7 +1720,7 @@
     var base = proj(S.squadX, 0, G.zSquad);
     var n = clamp(Math.round(S.squad), 1, 12);
     var s = clamp(base.s, 0.7, 1.4);
-    var h = 58 * s;
+    var h = 66 * s;
 
     /* 분대 그림자 */
     ctx.fillStyle = 'rgba(0,0,0,.5)';
@@ -1738,8 +1738,8 @@
       var inRow = Math.min(5, n - r * 5);
       var sc = 1 - r * 0.06;
       for (var c = 0; c < inRow; c++) {
-        var ox = (c - (inRow - 1) / 2) * h * 0.6;
-        var oz = -r * h * 0.48;
+        var ox = (c - (inRow - 1) / 2) * h * 0.68;
+        var oz = -r * h * 0.5;
         var bobM = Math.abs(Math.sin(t * 9 + idx * 0.9)) * h * 0.05;
         drawMarine(base.x + ox, base.y + oz - bobM, h * sc, idx, t);
         idx++;
@@ -1748,9 +1748,9 @@
 
     /* 총구 화염 — 플라즈마 */
     if (S.muzzle > 0) {
-      var my = base.y - h * 1.02;
+      var my = base.y - h * 0.86;
       for (var m = 0; m < 3; m++) {
-        var mx = base.x + (m - 1) * h * 0.52;
+        var mx = base.x + (m - 1) * h * 0.44 + h * 0.2;
         glowOrb(mx, my, h * 0.5, '125,246,255', 0.72);
         glowOrb(mx, my, h * 0.22, '255,255,255', 0.9);
         ctx.strokeStyle = 'rgba(200,252,255,.8)';
@@ -1860,8 +1860,8 @@
       });
 
       /* 중앙 에너지 실드 */
-      var shW = bossW * 0.62, shH = shW * 0.34;
-      var shX = cx - shW / 2, shY = by0 + bossH * 0.60;
+      var shW = bossW * 0.56, shH = shW * 0.33;
+      var shX = cx - shW / 2, shY = by0 + bossH * 0.65;
       var hpR = b.hp / b.maxHp;
 
       ctx.save();
@@ -1926,10 +1926,10 @@
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.font = '900 ' + (shH * 0.34).toFixed(0) + 'px ui-monospace, Menlo, monospace';
       ctx.fillStyle = 'rgba(235,253,255,.97)';
-      ctx.fillText(String(b.hp), cx, shY + shH * 0.33);
-      ctx.font = '700 ' + Math.max(8, shH * 0.12).toFixed(0) + 'px ui-monospace, Menlo, monospace';
+      ctx.fillText(String(b.hp), cx, shY + shH * 0.30);
+      ctx.font = '700 ' + Math.max(8, shH * 0.11).toFixed(0) + 'px ui-monospace, Menlo, monospace';
       ctx.fillStyle = 'rgba(190,240,255,.6)';
-      ctx.fillText('겹 남음', cx, shY + shH * 0.58);
+      ctx.fillText('겹 남음', cx, shY + shH * 0.57);
 
       ctx.fillStyle = 'rgba(0,20,30,.55)';
       rr(ctx, shX + shW * 0.07, shY + shH * 0.80, shW * 0.86, Math.max(4, shH * 0.09), 99); ctx.fill();
@@ -1940,19 +1940,19 @@
       /* 보스 이름 */
       ctx.font = '800 ' + Math.max(10, bossW * 0.035).toFixed(0) + 'px ui-monospace, Menlo, monospace';
       ctx.textAlign = 'center';
-      ctx.fillStyle = 'rgba(232,205,255,.82)';
-      ctx.fillText(b.name, cx, Math.max(14, by0 - 8));
+      ctx.fillStyle = 'rgba(232,205,255,.9)';
+      ctx.fillText(b.name, cx, Math.max(24, by0 + bossH * 0.06));
     }
 
     /* 분대 (아래쪽) */
     var base = proj(0, 0, G.zSquad);
     var n = clamp(Math.round(S.squad), 1, 12);
-    var sh3 = 52;
+    var sh3 = 68;
     var idx = 0;
     for (var r2 = 0; r2 < Math.ceil(n / 5); r2++) {
       var inRow = Math.min(5, n - r2 * 5);
       for (var c3 = 0; c3 < inRow; c3++) {
-        drawMarine(base.x + (c3 - (inRow - 1) / 2) * 26, base.y - r2 * 16, sh3, idx++, t);
+        drawMarine(base.x + (c3 - (inRow - 1) / 2) * 38, base.y - r2 * 20, sh3, idx++, t);
       }
     }
     ctx.font = '900 12px ui-monospace, Menlo, monospace';
@@ -2077,15 +2077,22 @@
       }
     }
 
-    /* ── 플라즈마 탄 궤적 ── */
+    /* ── 플라즈마 탄 (짧게 발사되는 볼트) ── */
     for (var b2 = 0; b2 < 3; b2++) {
-      var bx = w * (0.47 + b2 * 0.028), byy = h - 10;
-      TX.strokeStyle = 'rgba(125,246,255,.32)';
+      var bx = w * (0.48 + b2 * 0.02);
+      var byy = h - deckH * 0.10;
+      var tx = bx + (b2 - 1) * w * 0.022;
+      var ty = byy - deckH * 0.30;
+      TX.strokeStyle = 'rgba(125,246,255,.5)';
       TX.lineWidth = 4;
-      TX.beginPath(); TX.moveTo(bx, byy); TX.lineTo(bx - w * 0.015 + b2 * w * 0.015, hz + deckH * 0.28); TX.stroke();
-      TX.strokeStyle = 'rgba(255,255,255,.85)';
+      TX.beginPath(); TX.moveTo(bx, byy); TX.lineTo(tx, ty); TX.stroke();
+      TX.strokeStyle = 'rgba(255,255,255,.9)';
       TX.lineWidth = 1.4;
-      TX.beginPath(); TX.moveTo(bx, byy); TX.lineTo(bx - w * 0.015 + b2 * w * 0.015, hz + deckH * 0.28); TX.stroke();
+      TX.beginPath(); TX.moveTo(bx, byy); TX.lineTo(tx, ty); TX.stroke();
+      TX.fillStyle = '#e6fdff';
+      TX.beginPath(); TX.arc(tx, ty, 2.4, 0, 6.2832); TX.fill();
+      TX.fillStyle = 'rgba(125,246,255,.35)';
+      TX.beginPath(); TX.arc(tx, ty, 7, 0, 6.2832); TX.fill();
     }
 
     /* ── 아군 해병 (스프라이트) ── */

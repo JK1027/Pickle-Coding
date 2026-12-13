@@ -58,116 +58,112 @@
 
   /* ------------------------------------------------------- 우주 해병대(등 뒤) */
   function marineSprite(frame) {
-    return sprite(88, 122, function (g, W, H) {
-      var step = frame ? 2.2 : -2.2;
-      var white = '#f4f8ff', whiteD = '#b8c7dd', steel = '#8fa3bf';
-      var navy = '#101b2e', plate = '#33455f', cyan = '#7df6ff';
+    return sprite(88, 122, function (g) {
+      var step = frame ? 2.4 : -2.4;
+      var ink = '#08101e';
+      var suitL = '#ffffff', suit = '#d3dded', suitD = '#8fa4c2';
+      var steel = '#3b5072', dark = '#131d2f';
+      var cyan = '#7df6ff';
 
       /* ── 다리 ── */
-      g.fillStyle = lg(g, 0, 66, 0, 104, [[0, '#d7e0ee'], [1, '#8496b1']]);
-      g.strokeStyle = INK; g.lineWidth = 2.4;
-      rr(g, 27, 66 + step, 13, 30, 6); g.fill(); g.stroke();
-      rr(g, 44, 66 - step, 13, 30, 6); g.fill(); g.stroke();
+      [-1, 1].forEach(function (s) {
+        var lx = 44 + s * 11;
+        var ly = 66 + (s > 0 ? step : -step);
+        g.fillStyle = lg(g, lx - 8, 66, lx + 8, 104, [[0, suit], [0.6, suitD], [1, '#6b7f9c']]);
+        rr(g, lx - 8, ly, 16, 32, 7); g.fill();
+        g.strokeStyle = ink; g.lineWidth = 2.6; g.stroke();
+        /* 무릎 패드 */
+        g.fillStyle = steel; rr(g, lx - 9, ly + 16, 18, 11, 5); g.fill();
+        g.strokeStyle = ink; g.lineWidth = 1.8; g.stroke();
+        /* 부츠 */
+        g.fillStyle = lg(g, 0, 96, 0, 110, [[0, '#2e4260'], [1, '#0f1828']]);
+        rr(g, lx - 10, ly + 27, 20, 13, 4); g.fill();
+        g.strokeStyle = ink; g.lineWidth = 2.2; g.stroke();
+        g.fillStyle = 'rgba(125,246,255,.55)';
+        g.fillRect(lx - 7, ly + 30, 14, 1.6);
+      });
 
-      /* 무릎 패드 */
-      g.fillStyle = plate;
-      rr(g, 26, 82 + step, 15, 10, 5); g.fill();
-      rr(g, 43, 82 - step, 15, 10, 5); g.fill();
-
-      /* 부츠 */
-      g.fillStyle = lg(g, 0, 94, 0, 108, [[0, '#2b3c58'], [1, '#151f33']]);
-      rr(g, 25, 96 + step, 17, 11, 4); g.fill(); g.stroke();
-      rr(g, 42, 96 - step, 17, 11, 4); g.fill(); g.stroke();
-
-      /* ── 몸통(등판) ── */
-      var tg = lg(g, 22, 26, 62, 72, [[0, '#ffffff'], [0.45, '#e4ecf7'], [1, steel]]);
-      g.fillStyle = tg;
-      rr(g, 24, 26, 40, 46, 13); g.fill();
-      g.strokeStyle = INK; g.lineWidth = 2.6; g.stroke();
-
-      /* 등판 패널 라인 */
-      g.strokeStyle = 'rgba(28,46,72,.35)'; g.lineWidth = 1.4;
-      g.beginPath(); g.moveTo(44, 30); g.lineTo(44, 68); g.stroke();
-      g.beginPath(); g.moveTo(30, 44); g.lineTo(38, 44); g.moveTo(50, 44); g.lineTo(58, 44); g.stroke();
-      /* 측면 판금 하이라이트 */
-      g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.6;
-      g.beginPath(); g.moveTo(28, 34); g.lineTo(28, 60); g.stroke();
+      /* ── 몸통 (어깨가 넓은 실루엣) ── */
+      g.fillStyle = lg(g, 24, 24, 64, 76, [[0, suitL], [0.45, suit], [1, suitD]]);
+      g.beginPath();
+      g.moveTo(30, 30);
+      g.quadraticCurveTo(44, 20, 58, 30);
+      g.lineTo(63, 64);
+      g.quadraticCurveTo(44, 74, 25, 64);
+      g.closePath(); g.fill();
+      g.strokeStyle = ink; g.lineWidth = 2.8; g.stroke();
 
       /* ── 백팩 ── */
-      g.fillStyle = lg(g, 0, 30, 0, 60, [[0, '#3b4f6e'], [1, '#1f2c42']]);
-      rr(g, 32, 31, 24, 28, 7); g.fill();
-      g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
-      /* 백팩 라이트 */
-      g.fillStyle = rg(g, 44, 40, 1, 16, [[0, 'rgba(125,246,255,.55)'], [1, 'rgba(125,246,255,0)']]);
-      g.fillRect(28, 26, 32, 30);
+      g.fillStyle = lg(g, 30, 28, 58, 62, [[0, '#41597b'], [0.5, '#22314a'], [1, '#111a2b']]);
+      rr(g, 32, 30, 24, 31, 7); g.fill();
+      g.strokeStyle = ink; g.lineWidth = 2.4; g.stroke();
+      /* 백팩 발광 */
+      g.fillStyle = rg(g, 44, 42, 1, 19, [[0, 'rgba(125,246,255,.55)'], [1, 'rgba(125,246,255,0)']]);
+      g.beginPath(); g.arc(44, 42, 19, 0, 6.2832); g.fill();
       g.fillStyle = cyan;
-      rr(g, 35, 37, 18, 3.4, 1.7); g.fill();
-      rr(g, 35, 44, 18, 3.4, 1.7); g.fill();
-      g.fillStyle = '#ffffff';
-      rr(g, 37, 38, 8, 1.4, 0.7); g.fill();
-      rr(g, 37, 45, 8, 1.4, 0.7); g.fill();
-      /* 어깨 스트랩 */
-      g.strokeStyle = plate; g.lineWidth = 3;
-      g.beginPath(); g.moveTo(30, 34); g.lineTo(26, 60); g.moveTo(58, 34); g.lineTo(62, 60); g.stroke();
+      rr(g, 36, 36.5, 16, 4.2, 2.1); g.fill();
+      rr(g, 36, 44.5, 16, 4.2, 2.1); g.fill();
+      g.fillStyle = '#eafeff';
+      rr(g, 38, 37.8, 7, 1.7, 0.85); g.fill();
+      rr(g, 38, 45.8, 7, 1.7, 0.85); g.fill();
 
       /* ── 어깨 갑옷 ── */
       [-1, 1].forEach(function (s) {
-        var cx = 44 + s * 24;
-        g.fillStyle = lg(g, cx - 12, 26, cx + 12, 42, [[0, '#ffffff'], [1, '#aebfd6']]);
-        ell(g, cx, 34, 13, 10, s * 0.28); g.fill();
-        g.strokeStyle = INK; g.lineWidth = 2.2; g.stroke();
-        g.strokeStyle = 'rgba(125,246,255,.55)'; g.lineWidth = 1.6;
-        g.beginPath();
-        g.arc(cx, 34, 10, s > 0 ? -0.8 : Math.PI, s > 0 ? 0.5 : Math.PI + 1.3);
-        g.stroke();
+        g.save();
+        g.translate(44 + s * 25, 33);
+        g.rotate(s * 0.2);
+        g.fillStyle = lg(g, -14, -12, 14, 12, [[0, suitL], [0.6, suit], [1, suitD]]);
+        rr(g, -14, -12, 28, 24, 10); g.fill();
+        g.strokeStyle = ink; g.lineWidth = 2.6; g.stroke();
+        g.fillStyle = 'rgba(125,246,255,.8)';
+        g.fillRect(-10, 4.5, 20, 2.4);
+        g.restore();
       });
 
-      /* ── 팔 ── */
-      g.strokeStyle = lg(g, 58, 38, 70, 60, [[0, '#dfe8f5'], [1, '#9db0c8']]);
-      g.lineWidth = 9;
-      g.beginPath(); g.moveTo(65, 40); g.lineTo(69, 58); g.stroke();
-      g.strokeStyle = INK; g.lineWidth = 1.6;
-      g.beginPath(); g.moveTo(65, 40); g.lineTo(69, 58); g.stroke();
-      g.fillStyle = plate;
-      ell(g, 70, 60, 5.5, 5); g.fill();
+      /* ── 왼팔 ── */
+      g.strokeStyle = suitD; g.lineWidth = 10;
+      g.beginPath(); g.moveTo(24, 40); g.lineTo(20, 62); g.stroke();
+      g.strokeStyle = ink; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(24, 40); g.lineTo(20, 62); g.stroke();
+      g.fillStyle = steel; ell(g, 20, 64, 5.5, 5); g.fill();
+      g.strokeStyle = ink; g.lineWidth = 1.6; g.stroke();
 
-      /* ── 플라즈마 라이플 ── */
+      /* ── 플라즈마 라이플 (오른 어깨 위로) ── */
       g.save();
-      g.translate(68, 50); g.rotate(-0.92);
-      g.fillStyle = lg(g, -5, -26, 5, 12, [[0, '#3c5375'], [1, '#16233a']]);
-      rr(g, -5, -26, 10, 34, 3); g.fill();
-      g.strokeStyle = INK; g.lineWidth = 2; g.stroke();
-      g.fillStyle = '#0f1a2c';
-      rr(g, -3.6, -28, 7.2, 6, 2); g.fill();
+      g.translate(64, 54); g.rotate(-0.9);
+      g.fillStyle = lg(g, -5, -30, 5, 14, [[0, '#40587a'], [1, '#101a2b']]);
+      rr(g, -5, -28, 10, 34, 3); g.fill();
+      g.strokeStyle = ink; g.lineWidth = 2.2; g.stroke();
+      g.fillStyle = '#0e1829';
+      rr(g, -3.6, -31, 7.2, 6, 2); g.fill();
       g.fillStyle = cyan;
-      rr(g, -1.2, -25, 2.4, 26, 1.2); g.fill();
+      rr(g, -1.3, -27, 2.6, 27, 1.3); g.fill();
       g.fillStyle = '#ffffff';
-      rr(g, -0.7, -24, 1.4, 12, 0.7); g.fill();
-      g.fillStyle = plate;
-      rr(g, -4, 2, 8, 8, 2); g.fill();
+      rr(g, -0.7, -26, 1.4, 12, 0.7); g.fill();
+      g.fillStyle = steel;
+      rr(g, -4.5, 1, 9, 9, 2); g.fill();
       g.restore();
 
       /* ── 헬멧(뒤통수) ── */
-      g.fillStyle = lg(g, 24, 2, 64, 34, [[0, '#ffffff'], [0.55, '#e7eef9'], [1, '#b3c2d8']]);
-      ell(g, 44, 17, 17.5, 17); g.fill();
-      g.strokeStyle = INK; g.lineWidth = 2.6; g.stroke();
-      /* 헬멧 패널 */
-      g.strokeStyle = 'rgba(38,58,88,.32)'; g.lineWidth = 1.4;
-      g.beginPath(); g.arc(44, 17, 12, -1.1, 1.1); g.stroke();
-      g.beginPath(); g.moveTo(44, 1); g.lineTo(44, 7); g.stroke();
-      /* 목 링 */
-      g.fillStyle = '#2c3d59';
-      rr(g, 32, 29, 24, 6, 3); g.fill();
-      g.strokeStyle = INK; g.lineWidth = 1.6; g.stroke();
-      /* 뒤통수 라이트 */
-      g.fillStyle = rg(g, 44, 24, 1, 9, [[0, 'rgba(125,246,255,.85)'], [1, 'rgba(125,246,255,0)']]);
-      g.beginPath(); g.arc(44, 24, 9, 0, 6.2832); g.fill();
-      g.fillStyle = cyan;
-      ell(g, 44, 24, 3.2, 2.2); g.fill();
+      g.fillStyle = lg(g, 26, 2, 62, 34, [[0, suitL], [0.55, suit], [1, suitD]]);
+      ell(g, 44, 17, 18, 17.5); g.fill();
+      g.strokeStyle = ink; g.lineWidth = 2.8; g.stroke();
       /* 바이저 빛이 옆으로 새는 표현 */
+      g.fillStyle = 'rgba(125,246,255,.9)';
+      ell(g, 27.5, 18, 2.6, 6, -0.15); g.fill();
+      ell(g, 60.5, 18, 2.6, 6, 0.15); g.fill();
+      g.fillStyle = rg(g, 44, 18, 2, 22, [[0, 'rgba(125,246,255,.32)'], [1, 'rgba(125,246,255,0)']]);
+      g.beginPath(); g.arc(44, 18, 22, 0, 6.2832); g.fill();
+      /* 헬멧 패널 */
+      g.strokeStyle = 'rgba(24,40,64,.4)'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(44, 1); g.lineTo(44, 8); g.stroke();
+      g.beginPath(); g.arc(44, 17, 13, Math.PI * 0.15, Math.PI * 0.85); g.stroke();
+      /* 목 링 */
+      g.fillStyle = dark;
+      rr(g, 32, 29, 24, 6, 3); g.fill();
+      g.strokeStyle = ink; g.lineWidth = 1.6; g.stroke();
       g.fillStyle = 'rgba(125,246,255,.55)';
-      ell(g, 29, 18, 2.2, 4.6, -0.2); g.fill();
-      ell(g, 59, 18, 2.2, 4.6, 0.2); g.fill();
+      g.fillRect(36, 31, 16, 1.6);
     });
   }
 

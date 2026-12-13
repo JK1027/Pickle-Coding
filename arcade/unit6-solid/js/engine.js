@@ -346,7 +346,8 @@
       var lam = Math.max(0, dot(n, LIGHT));
       var back = !f.front;
       var base = f.color;
-      var l = f.flat ? (back ? 0.86 : (0.94 + 0.12 * lam)) : (back ? 0.62 : (0.72 + 0.52 * lam));
+      var l = f.mat === 'paper' ? (back ? 0.84 : (0.9 + 0.16 * lam))
+        : (f.flat ? (back ? 0.86 : (0.94 + 0.12 * lam)) : (back ? 0.62 : (0.72 + 0.52 * lam)));
       var col = [
         clamp(base[0] * l + 18, 0, 255),
         clamp(base[1] * l + 18, 0, 255),
@@ -394,6 +395,12 @@
         ctx.stroke();
         ctx.strokeStyle = 'rgba(240,196,96,.75)';
         ctx.lineWidth = 1.0;
+        ctx.stroke();
+      } else if (f.mat === 'paper') {
+        // 조각 칸 사이 이음만 메운다(격자선 없이 종이 면처럼)
+        ctx.strokeStyle = rgba(col, alpha * 0.96);
+        ctx.lineWidth = 1.2;
+        ctx.lineJoin = 'round';
         ctx.stroke();
       } else if (!tiny) {
         ctx.strokeStyle = rgba(shade(base, 0.55), 0.42);
@@ -1453,6 +1460,7 @@
       ctx.restore();
     }
     drawFaces(ctx, list, {});
+    if (sc.foldK > 0.96) hullOutline(ctx, sc.mesh.points, 'rgba(140,120,80,.45)', 1.3);
     if (!sc.folded) {
       ctx.save();
       ctx.fillStyle = 'rgba(122,88,42,.5)';

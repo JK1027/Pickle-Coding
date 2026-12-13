@@ -752,12 +752,12 @@
       nd2.t += dt;
       var dx = p.x - nd2.x, dy = p.y - nd2.y;
       var dd = Math.hypot(dx, dy);
-      if (dd < view.u * 0.22) {
-        var pull = Math.min(1, (view.u * 0.22 - dd) / (view.u * 0.16));
-        nd2.x += dx / dd * view.u * 1.8 * pull * dt;
-        nd2.y += dy / dd * view.u * 1.8 * pull * dt;
+      if (dd < view.u * 0.30) {
+        var pull = Math.min(1, (view.u * 0.30 - dd) / (view.u * 0.20));
+        nd2.x += dx / dd * view.u * 2.2 * pull * dt;
+        nd2.y += dy / dd * view.u * 2.2 * pull * dt;
       }
-      if (Math.hypot(p.x - nd2.x, p.y - nd2.y) < view.u * 0.075) { collectNode(nd2, n); }
+      if (Math.hypot(p.x - nd2.x, p.y - nd2.y) < view.u * 0.095) { collectNode(nd2, n); }
     }
 
     // 슬라임

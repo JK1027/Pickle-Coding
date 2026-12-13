@@ -4,44 +4,67 @@
 <meta charset="utf-8">
 <title>EP01 · 390×844 검수</title>
 <style>
-  body { margin: 0; background: #15181d; font-family: "Noto Sans KR", sans-serif; color: #ddd; }
-  .row { display: flex; gap: 14px; padding: 14px; }
-  .cell { display: flex; flex-direction: column; gap: 6px; }
-  .cell b { font-size: 11px; letter-spacing: .12em; color: #e8a06a; }
-  iframe { width: 390px; height: 844px; border: 1px solid #333; background: #000; }
+  body { margin: 0; background: #15181d; font-family: "Noto Sans KR", sans-serif; color: #ddd; display: flex; gap: 12px; padding: 10px; }
+  .bar { display: flex; flex-direction: column; gap: 6px; width: 220px; }
+  .bar b { font-size: 11px; letter-spacing: .12em; color: #e8a06a; margin-bottom: 4px; }
+  .bar button { padding: 7px 9px; font-size: 12px; background: #222831; color: #eee; border: 1px solid #3a4250; border-radius: 6px; cursor: pointer; text-align: left; }
+  .bar button:hover { border-color: #e8a06a; }
+  .frame { width: 390px; height: 844px; border: 1px solid #333; background: #000; }
 </style>
 </head>
 <body>
-  <div class="row">
-    <div class="cell"><b>TITLE 390×844</b><iframe id="f1" src="./index.html?qa=title"></iframe></div>
-    <div class="cell"><b>ROOM 1 · DIALOGUE</b><iframe id="f2" src="./index.html?qa=room"></iframe></div>
-    <div class="cell"><b>PRIME DIAL MODAL</b><iframe id="f3" src="./index.html?qa=dial"></iframe></div>
-    <div class="cell"><b>DIVISOR BLOCKS</b><iframe id="f4" src="./index.html?qa=blocks"></iframe></div>
+  <div class="bar">
+    <b>390×844 QA</b>
+    <button data-go="title">타이틀</button>
+    <button data-go="stage1">1단계 시작</button>
+    <button data-go="dial">소수 다이얼</button>
+    <button data-go="blocks">약수 블록</button>
+    <button data-go="stage2">2단계 시작</button>
+    <button data-go="clock">멈춘 시계</button>
+    <button data-go="normal">일반 엔딩</button>
+    <button data-go="true">진엔딩</button>
   </div>
+  <iframe class="frame" id="fr" src="./index.html?qa=390"></iframe>
   <script>
-    function when(fr, fn) {
-      fr.addEventListener("load", function () {
-        setTimeout(function () {
-          try { fn(fr.contentWindow, fr.contentDocument); } catch (e) { console.error(e); }
-        }, 900);
-      });
+    var fr = document.getElementById("fr");
+    function api() {
+      try { return fr.contentWindow.__ep1; } catch (e) { return null; }
     }
-    var f2 = document.getElementById("f2");
-    when(f2, function (w) {
-      w.__ep1.startStage(1);
-      setTimeout(function () { w.__ep1.state.name = "소율"; }, 100);
-    });
-    var f3 = document.getElementById("f3");
-    when(f3, function (w) {
-      w.__ep1.startStage(1);
-      setTimeout(function () { w.__ep1.openPuzzle(w.__ep1.currentRoom()); }, 2600);
-    });
-    var f4 = document.getElementById("f4");
-    when(f4, function (w) {
-      w.__ep1.state.progress[1].solved["s1r1"] = true;
-      w.__ep1.state.progress[1].room = 1;
-      w.__ep1.startStage(1, { resume: true });
-      setTimeout(function () { w.__ep1.openPuzzle(w.__ep1.currentRoom()); }, 2600);
+    function run(kind) {
+      var a = api();
+      if (!a) { console.warn("not ready"); return; }
+      var w = fr.contentWindow;
+      if (kind === "title") { w.location.reload(); return; }
+      if (kind === "stage1") { a.startStage(1); return; }
+      if (kind === "stage2") { a.state.unlocked = true; a.startStage(2); return; }
+      if (kind === "dial") { a.startStage(1); setTimeout(function () { a.openPuzzle(a.currentRoom()); }, 2400); return; }
+      if (kind === "blocks") {
+        a.state.progress[1].solved["s1r1"] = true;
+        a.startStage(1, { resume: true });
+        setTimeout(function () {
+          a.state.progress[1].room = 1;
+          a.startStage(1, { resume: true });
+          setTimeout(function () { a.openPuzzle(a.currentRoom()); }, 2400);
+        }, 200);
+        return;
+      }
+      if (kind === "clock") {
+        a.state.unlocked = true;
+        a.state.progress[2].solved["s2r1"] = true;
+        a.state.progress[2].solved["s2r2"] = true;
+        a.startStage(2, { resume: true });
+        setTimeout(function () {
+          a.state.progress[2].room = 2;
+          a.startStage(2, { resume: true });
+          setTimeout(function () { a.openPuzzle(a.currentRoom()); }, 2400);
+        }, 200);
+        return;
+      }
+      if (kind === "normal") { a.showEnding("normal"); return; }
+      if (kind === "true") { a.showEnding("true"); return; }
+    }
+    document.querySelectorAll("[data-go]").forEach(function (b) {
+      b.addEventListener("click", function () { run(b.dataset.go); });
     });
   </script>
 </body>

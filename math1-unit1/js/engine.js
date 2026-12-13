@@ -562,13 +562,17 @@
       let h = Math.min(avail, fitH / need);                      /* 조금 잘라서 물건을 크게 */
       h = Math.max(h, Math.min(avail, fitH));
       h = Math.round(h);
-      rect = { x: side, y: Math.round(top + (avail - h) * 0.34), w: fw, h };
+      rect = { x: side, y: Math.round(top), w: fw, h };
     }
     sceneRect = rect;
     frame.style.left = rect.x + "px";
     frame.style.top = rect.y + "px";
     frame.style.width = rect.w + "px";
     frame.style.height = rect.h + "px";
+    if (fit) {
+      stage.style.setProperty("--scene-top", rect.y + "px");
+      stage.style.setProperty("--scene-bottom", (rect.y + rect.h) + "px");
+    }
     return rect;
   }
 

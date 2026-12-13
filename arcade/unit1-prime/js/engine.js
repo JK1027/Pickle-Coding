@@ -1043,7 +1043,8 @@
         }
       }
     }
-    S.floats.push({ x: x, y: y, text: text, col: col || '#22314a', size: size || 16, life: tag.indexOf('q') === 0 ? 0.7 : 1.0, max: tag.indexOf('q') === 0 ? 0.7 : 1.0, vy: tag.indexOf('q') === 0 ? -120 : -46, tag: tag || '' });
+    var isQ = (tag || '').indexOf('q') === 0;
+    S.floats.push({ x: x, y: y, text: text, col: col || '#22314a', size: size || 16, life: isQ ? 0.7 : 1.0, max: isQ ? 0.7 : 1.0, vy: isQ ? -120 : -46, tag: tag || '' });
   }
   function burst(x, y, n, col, spread) {
     spread = spread || 0.7;

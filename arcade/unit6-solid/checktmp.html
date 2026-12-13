@@ -17,9 +17,12 @@
   f.style.width = w + 'px'; f.style.height = h + 'px';
   document.getElementById('info').textContent = w + '×' + h + ' · stage=' + (q.get('stage')||'-') + ' round=' + (q.get('round')||'-') + ' act=' + (q.get('act')||'-');
   function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
-  f.addEventListener('load', function(){
-    var win = f.contentWindow, U = win.UNIT6;
-    if (!U) return;
+  function waitUnit(){
+    var win = f.contentWindow;
+    if (win && win.UNIT6 && win.UNIT6.state && win.UNIT6.state.screen) return Promise.resolve(win.UNIT6);
+    return new Promise(function(r){ setTimeout(function(){ r(waitUnit()); }, 60); });
+  }
+  waitUnit().then(function(U){
     (async function(){
       await sleep(350);
       var act = q.get('act') || '';

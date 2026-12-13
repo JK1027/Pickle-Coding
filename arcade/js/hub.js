@@ -1,0 +1,226 @@
+/* ==========================================================================
+   중1 수학 아케이드 — 어드벤처 파크 허브 스크립트
+   · localStorage 의 실제 게임 저장값(arcade.{단원}.{게임id}.save)만 읽어
+     진도 별 · 최고 기록 · 내 기록 모달을 채운다. (서버 전송 없음)
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var META = {
+    1: { name: '소인수분해', short: '소인수분해' },
+    2: { name: '정수와 유리수', game: '외계인 침공 · 부호 게이트', key: 'arcade.2.sign-survival.save', stages: 5, href: './unit2-sign/', accent: '#ff9f43', soft: '#fff4e6' },
+    3: { name: '문자와 식' },
+    4: { name: '좌표평면과 그래프' },
+    5: { name: '평면도형' },
+    6: { name: '입체도형', game: '도형 슬라이스 · 물 채우기', key: 'arcade.6.solid-slice.save', stages: 6, href: './unit6-solid/', accent: '#4dabf7', soft: '#eaf5ff' },
+    7: { name: '자료의 정리와 해석' }
+  };
+  var PLAYABLE = [2, 6];
+
+  /* ------------------------------------------------------------------ util */
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  function num(v) { v = parseInt(v, 10); return isFinite(v) && v > 0 ? v : 0; }
+  function obj(v) { return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; }
+
+  function readSave(key) {
+    try {
+      var raw = window.localStorage.getItem(key);
+      if (!raw) return null;
+      var o = JSON.parse(raw);
+      return (o && typeof o === 'object') ? o : null;
+    } catch (e) { return null; }
+  }
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  /* ---------------------------------------------------------------- 상태 */
+  /* 2단원 저장값: { stage(0-based 최고 도달), cleared, best{score,grade,accuracy}, timeattack{...}, endless{...}, updatedAt } */
+  function state2(s) {
+    var out = { unit: 2, stars: 0, played: false, progress: '시작 전', best: {}, ta: {}, en: {}, save: null };
+    if (!s) return out;
+    var b = obj(s.best), ta = obj(s.timeattack), en = obj(s.endless);
+    var played = !!s.cleared || num(s.stage) > 0 || num(b.score) > 0 || num(ta.score) > 0 || num(en.score) > 0;
+    out.save = s; out.best = b; out.ta = ta; out.en = en; out.played = played;
+    out.stars = s.cleared ? 3 : (num(s.stage) >= 2 ? 2 : (played ? 1 : 0));
+    out.progress = s.cleared ? '클리어' : (played ? Math.min(META[2].stages, num(s.stage) + 1) + '/' + META[2].stages : '시작 전');
+    out.next = s.cleared ? 0 : Math.min(META[2].stages, num(s.stage) + 1);
+    return out;
+  }
+
+  /* 6단원 저장값: { stage(1-based 이어하기 지점, 클리어 후 7), best{score,grade,accuracy,endless,ta}, updatedAt } */
+  function state6(s) {
+    var out = { unit: 6, stars: 0, played: false, progress: '시작 전', best: {}, ta: 0, en: 0, save: null };
+    if (!s) return out;
+    var b = obj(s.best);
+    var stage = num(s.stage);
+    var played = stage > 1 || (num(b.score) + num(b.ta) + num(b.endless)) > 0;
+    var cleared = stage > META[6].stages;
+    out.save = s; out.best = b; out.ta = num(b.ta); out.en = num(b.endless); out.played = played;
+    out.stars = cleared ? 3 : (stage >= 4 ? 2 : (played ? 1 : 0));
+    out.progress = cleared ? '클리어' : (played ? Math.min(META[6].stages, Math.max(1, stage)) + '/' + META[6].stages : '시작 전');
+    out.next = cleared ? 0 : Math.min(META[6].stages, Math.max(1, stage));
+    return out;
+  }
+
+  function readStates() {
+    return { 2: state2(readSave(META[2].key)), 6: state6(readSave(META[6].key)) };
+  }
+
+  /* --------------------------------------------------------------- 화면 갱신 */
+  function paint() {
+    var st = readStates();
+    var total = st[2].stars + st[6].stars;
+
+    var totalEl = $('#star-total');
+    if (totalEl) totalEl.textContent = String(total);
+
+    $$('[data-chip]').forEach(function (li) {
+      var n = num(li.getAttribute('data-chip'));
+      var stars = st[n] ? st[n].stars : 0;
+      li.classList.toggle('on', stars > 0);
+      $$('.s i', li).forEach(function (it, i) { it.classList.toggle('on', i < stars); });
+      var label = 'UNIT ' + n + ' ' + (META[n] ? META[n].name : '') + (PLAYABLE.indexOf(n) < 0 ? ' · 준비 중' : ' · 별 ' + stars + '개');
+      li.setAttribute('aria-label', label);
+    });
+
+    var line = $('#progress-line');
+    if (line) {
+      if (total === 0) {
+        line.textContent = '아직 기록이 없어요 · UNIT 2부터 출발!';
+      } else {
+        var next = '';
+        for (var i = 0; i < PLAYABLE.length; i++) {
+          var n = PLAYABLE[i], s = st[n];
+          if (s.stars < 3) { next = 'UNIT ' + n + ' ' + (s.stars === 0 ? '첫 판' : s.next + '스테이지') + ' 도전!'; break; }
+        }
+        line.textContent = '별 ' + total + '개 획득 · ' + (next || '모든 단원 클리어!');
+      }
+    }
+
+    $$('[data-rec]').forEach(function (el) {
+      var n = num(el.getAttribute('data-rec'));
+      var v = n === 6 ? st[6].ta : num(st[2].ta.score);
+      if (v > 0) { el.textContent = '최고 ' + v + '점'; el.classList.remove('none'); }
+      else { el.textContent = '기록 없음'; el.classList.add('none'); }
+    });
+
+    $$('[data-best]').forEach(function (el) {
+      var n = num(el.getAttribute('data-best'));
+      var s = st[n];
+      var score = s ? num(s.best.score) : 0;
+      var grade = s && s.best ? String(s.best.grade || '') : '';
+      if (score > 0) {
+        el.innerHTML = score + '<em>점</em>' + (grade && grade !== '-' ? ' <em>' + grade + '</em>' : '');
+      } else { el.textContent = '—'; }
+    });
+
+    $$('[data-stage]').forEach(function (el) {
+      var n = num(el.getAttribute('data-stage'));
+      var s = st[n];
+      el.textContent = s && s.played ? s.progress : '시작 전';
+    });
+  }
+
+  /* --------------------------------------------------------------- 기록 모달 */
+  function cell(label, value, unitTxt) {
+    return '<div><span>' + label + '</span><b>' + value + (unitTxt ? '<em>' + unitTxt + '</em>' : '') + '</b></div>';
+  }
+
+  function recCard(n, st) {
+    var m = META[n];
+    var head = '<header><span class="u-no">UNIT ' + n + '</span><b>' + m.game + '</b><span>' + m.name + '</span></header>';
+    if (!st.played) {
+      return '<div class="rec-unit" style="--accent:' + m.accent + ';--accent-soft:' + m.soft + '">' + head +
+        '<p class="rec-empty">아직 기록이 없어요 — 첫 판을 시작해 보세요.</p></div>';
+    }
+    var b = st.best;
+    var rows = '';
+    rows += cell('최고 점수', num(b.score) ? num(b.score) : '—', num(b.score) ? '점' : '');
+    rows += cell('등급', (b.grade && b.grade !== '-') ? b.grade : '—');
+    rows += cell('정확도', num(b.accuracy) ? num(b.accuracy) : '—', num(b.accuracy) ? '%' : '');
+    rows += cell('진행', st.progress);
+    rows += cell('60초 타임어택', st.unit === 6 ? (st.ta || '—') : (num(st.ta.score) || '—'), (st.unit === 6 ? st.ta : num(st.ta.score)) ? '점' : '');
+    rows += cell('무한 모드', st.unit === 6 ? (st.en || '—') : (num(st.en.score) || '—'), (st.unit === 6 ? st.en : num(st.en.score)) ? '점' : '');
+    rows += cell('마지막 플레이', fmtDate(st.save && st.save.updatedAt));
+    return '<div class="rec-unit" style="--accent:' + m.accent + ';--accent-soft:' + m.soft + '">' + head +
+      '<div class="rec-grid">' + rows + '</div></div>';
+  }
+
+  function renderRecords() {
+    var body = $('#records-body');
+    if (!body) return;
+    var st = readStates();
+    body.innerHTML = recCard(2, st[2]) + recCard(6, st[6]);
+  }
+
+  /* ------------------------------------------------------------------ 토스트 */
+  var toastEl = $('#toast'), toastTimer = null;
+  function toast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2600);
+  }
+
+  /* ------------------------------------------------------------------ 이벤트 */
+  document.addEventListener('click', function (e) {
+    var soon = e.target.closest ? e.target.closest('[data-soon]') : null;
+    if (soon) {
+      var n = soon.getAttribute('data-soon');
+      var nm = META[n] ? 'UNIT ' + n + ' ' + META[n].name : '이 단원';
+      toast(nm + '은 곧 열릴 예정이에요!');
+      var d = soon.closest('details');
+      if (d) d.open = false;
+      return;
+    }
+    var q = $('.quick');
+    if (q && q.open && !q.contains(e.target)) q.open = false;
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      var q = $('.quick');
+      if (q) q.open = false;
+    }
+  });
+
+  var dlg = $('#records');
+  var openBtn = $('#btn-records');
+  if (openBtn && dlg) {
+    openBtn.addEventListener('click', function () {
+      renderRecords();
+      if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); }
+      else dlg.setAttribute('open', '');
+    });
+  }
+  var closeBtn = $('#btn-close-records');
+  if (closeBtn && dlg) {
+    closeBtn.addEventListener('click', function () {
+      if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open');
+    });
+  }
+  if (dlg) {
+    dlg.addEventListener('click', function (e) {
+      if (e.target !== dlg) return;
+      var r = dlg.getBoundingClientRect();
+      var inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      if (!inside && typeof dlg.close === 'function') dlg.close();
+    });
+  }
+
+  /* 게임에서 돌아왔을 때(뒤로 가기 · bfcache) 기록을 다시 읽는다 */
+  window.addEventListener('pageshow', paint);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) paint();
+  });
+
+  paint();
+})();

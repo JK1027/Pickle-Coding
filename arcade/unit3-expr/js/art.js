@@ -401,29 +401,28 @@
     var useTall = h > w * 1.02;
     A.drawBg(ctx, w, h, useTall);
 
-    var an = A.anchor();
-    var c = A.iu(0.5, an.belt);
-    var cy = A.iu(0.5, an.counter).y;
+    var c = { x: w * 0.5, y: h * 0.855 };
+    var cy = h * 0.70;
 
     /* 벨트 위를 흐르는 항 칩 */
     var labels = ['3a', 'x', '−a', '8', '2x'];
     var r = Math.min(w, h) * 0.082;
     for (var i = 0; i < labels.length; i++) {
-      var bx = ((i * 0.28 + t * 0.06) % 1.15 - 0.08) * w;
+      var bx = ((i * 0.26 + t * 0.07) % 1.16 - 0.08) * w;
       var bob = Math.sin(t * 2 + i) * r * 0.06;
-      A.softShadow(ctx, bx, c.y + r * 0.92, r * 0.82, r * 0.22, 0.22);
+      A.softShadow(ctx, bx, c.y + r * 0.86, r * 0.82, r * 0.22, 0.22);
       A.chip(ctx, {
-        x: bx, y: c.y + bob, w: r * 2.25, h: r * 1.55,
-        label: labels[i], size: r * 0.86,
-        glow: i === 2 ? 1.3 : 0
+        x: bx, y: c.y + bob, w: r * 2.15, h: r * 1.5,
+        label: labels[i], size: r * 0.82,
+        glow: i === 2 ? 1.25 : 0
       });
     }
 
-    /* 조리대 위 접시 */
+    /* 접시 */
     ctx.save();
-    A.softShadow(ctx, w * 0.5, cy + r * 0.4, r * 2.4, r * 0.5, 0.18);
+    A.softShadow(ctx, w * 0.46, cy + r * 0.5, w * 0.24, r * 0.34, 0.16);
     ctx.beginPath();
-    ctx.ellipse(w * 0.5, cy, w * 0.30, r * 0.62, 0, 0, Math.PI * 2);
+    ctx.ellipse(w * 0.46, cy, w * 0.23, r * 0.56, 0, 0, Math.PI * 2);
     var pg = ctx.createLinearGradient(0, cy - r, 0, cy + r);
     pg.addColorStop(0, '#ffffff');
     pg.addColorStop(1, '#ecdcbd');
@@ -432,21 +431,23 @@
     ctx.strokeStyle = 'rgba(150,120,60,0.35)';
     ctx.lineWidth = 2;
     ctx.stroke();
+    /* 접시 위의 항 두 개 */
+    A.chip(ctx, { x: w * 0.39, y: cy - r * 0.18, w: r * 1.5, h: r * 1.0, label: 'x', size: r * 0.58 });
+    A.chip(ctx, { x: w * 0.53, y: cy - r * 0.18, w: r * 1.5, h: r * 1.0, label: '8', size: r * 0.58 });
     ctx.restore();
 
     /* 셰프 */
     if (A.spr.chef.ok) {
-      var p = A.iu(an.chef[0], an.chef[1]);
-      var ch = (h > w ? h * 0.30 : h * 0.44);
+      var ch = (h > w * 1.05 ? h * 0.30 : h * 0.46);
       var cw = ch * A.spr.chef.w / A.spr.chef.h;
+      var px2 = w * 0.76, py2 = h * 0.845;
       var bob2 = Math.sin(t * 2.2) * ch * 0.012;
-      A.softShadow(ctx, p.x, p.y, cw * 0.34, ch * 0.04, 0.26);
-      ctx.drawImage(A.spr.chef.im, p.x - cw / 2, p.y - ch + bob2, cw, ch);
+      A.softShadow(ctx, px2, py2, cw * 0.30, ch * 0.04, 0.24);
+      ctx.drawImage(A.spr.chef.im, px2 - cw / 2, py2 - ch + bob2, cw, ch);
     }
 
     /* 오븐 불빛 */
-    var ov = A.iu(an.oven[0], an.oven[1]);
-    A.ovenGlow(ctx, ov.x, ov.y, Math.min(w, h) * 0.20, 0.9, t);
+    A.ovenGlow(ctx, w * 0.09, h * 0.42, Math.min(w, h) * 0.22, 0.9, t);
 
     /* 반짝이 */
     ctx.save();

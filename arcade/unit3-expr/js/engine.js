@@ -656,6 +656,8 @@
     S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
     if (S.combo >= 3 && S.fever <= 0) {
       S.fever = 5.5;
+      document.body.classList.add('fever');
+      if (el.hud_fever) el.hud_fever.classList.add('on');
       SFX.play('fever');
       comboPop('FEVER ×2', 'fever');
     }
@@ -782,7 +784,11 @@
     S.t += dt;
     if (S.fever > 0) {
       S.fever -= dt;
-      if (S.fever <= 0) { S.fever = 0; document.body.classList.remove('fever'); }
+      if (S.fever <= 0) {
+        S.fever = 0;
+        document.body.classList.remove('fever');
+        if (el.hud_fever) el.hud_fever.classList.remove('on');
+      }
     }
     if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 3);
     if (S.flash > 0) S.flash = Math.max(0, S.flash - dt * 2.2);
@@ -862,6 +868,7 @@
           markChips();
           R.bullets.splice(bi, 1);
           chip.state = 'gone';
+          syncHud();
           if (R.step >= R.d.steps.length) {
             SFX.play('balance');
             setTimeout(function () { if (R && !R.done) serve('scale'); }, 320);

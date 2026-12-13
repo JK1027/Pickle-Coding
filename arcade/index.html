@@ -7,8 +7,9 @@
 <meta name="description" content="중1 수학 7개 단원을 테마파크 보드게임 지도로. 지금은 2단원 정수와 유리수(외계인 침공 · 부호 게이트)와 6단원 입체도형(도형 슬라이스 · 물 채우기)을 바로 플레이할 수 있습니다.">
 <meta name="theme-color" content="#8fd2f8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%238fd2f8'/%3E%3Ccircle cx='16' cy='13' r='6' fill='%23ffe681'/%3E%3Cpath d='M4 24h24v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z' fill='%237fd05a'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./css/hub.css?v=2">
-<script src="./js/hub.js?v=1" defer></script>
+<link rel="preload" as="image" href="./assets/park-map-bg.webp" type="image/webp" media="(min-width:1024px)">
+<link rel="stylesheet" href="./css/hub.css?v=3">
+<script src="./js/hub.js?v=2" defer></script>
 </head>
 <body>
 <a class="skip" href="#park">공원 지도로 바로 가기</a>
@@ -96,223 +97,23 @@
 
     <section class="park" id="park" aria-label="테마파크 보드게임 지도 — 단원 부스 일곱 곳">
 
-      <!-- 배경 일러스트 (전부 SVG 벡터) -->
-      <div class="park-scene" aria-hidden="true">
-        <svg class="scene" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
-          <defs>
-            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#6fc4f4"/><stop offset=".42" stop-color="#b7e4fc"/><stop offset="1" stop-color="#e9f9ff"/>
-            </linearGradient>
-            <linearGradient id="grassG" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#a8ea7c"/><stop offset=".45" stop-color="#89dc64"/><stop offset="1" stop-color="#63c247"/>
-            </linearGradient>
-            <linearGradient id="tileG" x1="0" y1="0" x2="1" y2="0">
-              <stop offset=".02" stop-color="#ff6b6b"/><stop offset=".16" stop-color="#ff9f43"/><stop offset=".3" stop-color="#ffd93d"/>
-              <stop offset=".46" stop-color="#63d471"/><stop offset=".62" stop-color="#3ecfc7"/><stop offset=".78" stop-color="#54a9f2"/><stop offset=".95" stop-color="#a98af5"/>
-            </linearGradient>
-            <linearGradient id="waterG" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#a9e8ff"/><stop offset="1" stop-color="#5cbdf0"/>
-            </linearGradient>
-            <linearGradient id="fallG" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#f0fdff"/><stop offset="1" stop-color="#8dd9f7"/>
-            </linearGradient>
-            <radialGradient id="sunG">
-              <stop offset="0" stop-color="#fff6c4" stop-opacity=".8"/><stop offset=".6" stop-color="#fff6c4" stop-opacity=".35"/><stop offset="1" stop-color="#fff6c4" stop-opacity="0"/>
-            </radialGradient>
-            <linearGradient id="castleW" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#f0ebff"/><stop offset="1" stop-color="#cec4f2"/>
-            </linearGradient>
-            <linearGradient id="castleR" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#bda4f3"/><stop offset="1" stop-color="#8f74d8"/>
-            </linearGradient>
-            <symbol id="cloud" viewBox="0 0 120 46">
-              <g fill="#fff">
-                <ellipse cx="34" cy="30" rx="30" ry="15"/>
-                <ellipse cx="62" cy="21" rx="27" ry="18"/>
-                <ellipse cx="90" cy="30" rx="24" ry="13"/>
-                <rect x="10" y="27" width="100" height="15" rx="7.5"/>
-              </g>
-            </symbol>
-            <symbol id="tree" viewBox="0 0 80 92">
-              <ellipse cx="40" cy="86" rx="23" ry="5" fill="#3f8f3a" opacity=".22"/>
-              <rect x="35" y="54" width="10" height="32" rx="4" fill="#a5713f"/>
-              <circle cx="40" cy="40" r="27" fill="#4fae4a"/>
-              <circle cx="22" cy="50" r="16" fill="#5cbd54"/>
-              <circle cx="58" cy="50" r="16" fill="#5cbd54"/>
-              <circle cx="40" cy="24" r="15" fill="#6ccd5f"/>
-            </symbol>
-            <symbol id="bush" viewBox="0 0 80 40">
-              <ellipse cx="40" cy="36" rx="30" ry="5" fill="#3f8f3a" opacity=".18"/>
-              <circle cx="24" cy="26" r="14" fill="#57b94f"/>
-              <circle cx="44" cy="22" r="17" fill="#63c75a"/>
-              <circle cx="63" cy="27" r="12" fill="#4fae4a"/>
-            </symbol>
-          </defs>
+      <!-- 생성형 3D 일러스트 배경 (데스크톱: 지도 전체 / 모바일: 상단 히어로) -->
+      <div class="park-scene" aria-hidden="true"></div>
 
-          <!-- 하늘 -->
-          <rect width="1200" height="800" fill="url(#sky)"/>
-          <circle cx="940" cy="96" r="112" fill="url(#sunG)"/>
-          <circle cx="940" cy="96" r="42" fill="#ffe89b"/>
-          <use href="#cloud" x="34" y="54" width="216" height="84"/>
-          <use href="#cloud" x="330" y="26" width="152" height="58" opacity=".85"/>
-          <use href="#cloud" x="36" y="176" width="120" height="46" opacity=".7"/>
-          <use href="#cloud" x="742" y="30" width="150" height="58" opacity=".8"/>
-          <use href="#cloud" x="1046" y="196" width="128" height="50" opacity=".7"/>
-
-          <!-- 열기구 -->
-          <g transform="translate(404 138)">
-            <path d="M0 -34a27 30 0 0 1 27 30c0 16-13 24-27 38-14-14-27-22-27-38a27 30 0 0 1 27-30z" fill="#ff9db4"/>
-            <path d="M0 -34c7 10 10 21 10 32 0 11-4 22-10 36-6-14-10-25-10-36 0-11 3-22 10-32z" fill="#fff" opacity=".55"/>
-            <path d="M-8 34h16l-2 9H-6z" fill="#c98a4b"/>
-            <path d="M-7 34 0 44M7 34 0 44" stroke="#a5713f" stroke-width="1.6"/>
-          </g>
-
-          <!-- 원거리 폭포 절벽 (먼 언덕 뒤) -->
-          <g opacity=".97">
-            <path d="M1106 474 1116 352q2-18 22-22l62-10v154z" fill="#c6b79c"/>
-            <path d="M1128 474 1138 360q2-14 18-18l46-8v140z" fill="#d6c8ad"/>
-            <rect x="1146" y="338" width="32" height="132" rx="16" fill="url(#fallG)"/>
-            <rect x="1156" y="344" width="7" height="120" rx="3.5" fill="#fff" opacity=".55"/>
-            <ellipse cx="1162" cy="464" rx="27" ry="9" fill="#cdeffb"/>
-            <ellipse cx="1162" cy="466" rx="13" ry="4" fill="#fff" opacity=".75"/>
-            <path d="M1130 352q12-10 26-8-15 6-19 16z" fill="#9fd97f"/>
-          </g>
-
-          <!-- 먼 언덕 -->
-          <path d="M0 470C90 418 190 400 300 420c120 24 220-14 340-18 120-4 220 26 340 18 100-6 160 20 220 10v90H0z" fill="#c9eec3"/>
-          <path d="M0 496c120-26 240-10 360-16 130-6 240 18 360 10 120-8 220 12 340 4v84H0z" fill="#aee5a6" opacity=".85"/>
-
-          <!-- 관람차 -->
-          <g transform="translate(170 314)" opacity=".96">
-            <path d="M-38 70 0 6 38 70" fill="none" stroke="#e3a8bd" stroke-width="7" stroke-linecap="round"/>
-            <circle r="76" fill="none" stroke="#ffd1e0" stroke-width="9"/>
-            <circle r="57" fill="none" stroke="#fff" stroke-width="5" opacity=".92"/>
-            <g stroke="#fff" stroke-width="5" opacity=".92">
-              <path d="M-76 0h152M0-76v152M-54-54 54 54M-54 54 54-54"/>
-            </g>
-            <circle r="11" fill="#fff" stroke="#ffb3c9" stroke-width="5"/>
-            <g fill="#fff" stroke="#ffb3c9" stroke-width="3">
-              <circle cx="0" cy="-76" r="10"/><circle cx="54" cy="-54" r="10"/><circle cx="76" cy="0" r="10"/>
-              <circle cx="54" cy="54" r="10"/><circle cx="0" cy="76" r="10"/><circle cx="-54" cy="54" r="10"/>
-              <circle cx="-76" cy="0" r="10"/><circle cx="-54" cy="-54" r="10"/>
-            </g>
-          </g>
-
-          <!-- 성 -->
-          <g transform="translate(672 210)" opacity=".97">
-            <rect x="0" y="76" width="40" height="120" rx="4" fill="url(#castleW)"/>
-            <path d="M-7 78 20 38 47 78z" fill="url(#castleR)"/>
-            <rect x="132" y="70" width="42" height="126" rx="4" fill="url(#castleW)"/>
-            <path d="M125 72 153 30 181 72z" fill="url(#castleR)"/>
-            <rect x="58" y="44" width="46" height="132" rx="4" fill="url(#castleW)"/>
-            <path d="M51 46 81 2 111 46z" fill="url(#castleR)"/>
-            <rect x="20" y="96" width="132" height="100" rx="6" fill="url(#castleW)"/>
-            <path d="M62 196v-38a18 18 0 0 1 36 0v38z" fill="#8f74d8" opacity=".72"/>
-            <g fill="#fff" opacity=".9">
-              <rect x="28" y="112" width="10" height="16" rx="5"/><rect x="146" y="104" width="10" height="16" rx="5"/>
-              <rect x="72" y="64" width="10" height="14" rx="5"/><rect x="112" y="120" width="10" height="14" rx="5"/>
-            </g>
-            <path d="M81 0v-26" stroke="#c9b6f0" stroke-width="3"/>
-            <path d="M81-25l22 7-22 7z" fill="#ff8fa3"/>
-          </g>
-
-          <!-- 잔디 -->
-          <path d="M0 480c160-24 320-10 480-18 160-8 320 10 480 0 80-5 140 8 240 0v338H0z" fill="url(#grassG)"/>
-          <g fill="#fff" opacity=".12">
-            <ellipse cx="300" cy="560" rx="120" ry="26"/><ellipse cx="860" cy="520" rx="140" ry="24"/>
-            <ellipse cx="620" cy="660" rx="110" ry="22"/><ellipse cx="120" cy="700" rx="90" ry="20"/>
-          </g>
-
-          <!-- 연못 + 다리 -->
-          <g>
-            <ellipse cx="600" cy="752" rx="196" ry="46" fill="#3f9c4e" opacity=".18"/>
-            <ellipse cx="600" cy="748" rx="186" ry="42" fill="url(#waterG)"/>
-            <ellipse cx="566" cy="742" rx="58" ry="10" fill="#e8fbff" opacity=".6"/>
-            <g transform="translate(600 742)">
-              <path d="M-64 26q64-38 128 0" fill="none" stroke="#b07840" stroke-width="11" stroke-linecap="round"/>
-              <path d="M-64 20q64-38 128 0" fill="none" stroke="#e0aa69" stroke-width="5" stroke-linecap="round"/>
-              <path d="M-52 12v14M0 -2v16M52 12v14" stroke="#b07840" stroke-width="4" stroke-linecap="round"/>
-            </g>
-            <g fill="#3f9c4e">
-              <path d="M430 726q-6-16 4-24 4 12-4 24zM438 728q6-16-2-24-6 12 2 24z"/>
-              <path d="M760 730q-6-16 4-24 4 12-4 24zM768 732q6-16-2-24-6 12 2 24z"/>
-            </g>
-          </g>
-
-          <!-- 나무 · 덤불 -->
-          <use href="#tree" x="22" y="586" width="92" height="106"/>
-          <use href="#tree" x="306" y="676" width="86" height="99"/>
-          <use href="#tree" x="996" y="672" width="96" height="110"/>
-          <use href="#tree" x="1148" y="556" width="76" height="87"/>
-          <use href="#tree" x="892" y="474" width="66" height="76"/>
-          <use href="#bush" x="238" y="520" width="74" height="37"/>
-          <use href="#bush" x="700" y="508" width="68" height="34"/>
-          <use href="#bush" x="1010" y="540" width="72" height="36"/>
-          <use href="#bush" x="150" y="690" width="66" height="33"/>
-          <use href="#bush" x="470" y="628" width="60" height="30"/>
-          <use href="#bush" x="884" y="700" width="64" height="32"/>
-          <use href="#bush" x="252" y="760" width="58" height="29"/>
-          <use href="#bush" x="1064" y="742" width="62" height="31"/>
-
-          <!-- 꽃 -->
-          <g>
-            <g fill="#fff"><circle cx="500" cy="600" r="4"/><circle cx="566" cy="646" r="3.4"/><circle cx="742" cy="666" r="4"/><circle cx="912" cy="574" r="3.6"/><circle cx="260" cy="486" r="3.4"/>
-              <circle cx="330" cy="612" r="3.6"/><circle cx="946" cy="722" r="3.4"/><circle cx="214" cy="700" r="3"/><circle cx="700" cy="588" r="3.2"/><circle cx="1128" cy="640" r="3.4"/></g>
-            <g fill="#ffd93d"><circle cx="500" cy="600" r="1.8"/><circle cx="566" cy="646" r="1.6"/><circle cx="742" cy="666" r="1.8"/><circle cx="912" cy="574" r="1.6"/><circle cx="260" cy="486" r="1.5"/>
-              <circle cx="330" cy="612" r="1.6"/><circle cx="946" cy="722" r="1.5"/><circle cx="214" cy="700" r="1.4"/><circle cx="700" cy="588" r="1.5"/><circle cx="1128" cy="640" r="1.6"/></g>
-          </g>
-
-          <!-- 보드게임 타일 길 -->
-          <path id="route" d="M78 724C122 694 150 656 185 620C236 566 96 522 135 435C176 356 286 348 370 330C444 314 500 262 560 230C612 202 612 350 655 430C700 512 762 584 850 610C926 634 916 470 975 390C1008 344 1030 396 1066 430"
-                fill="none" stroke="#3f9c4e" stroke-width="60" stroke-linecap="round" stroke-linejoin="round" opacity=".16"/>
-          <path d="M78 724C122 694 150 656 185 620C236 566 96 522 135 435C176 356 286 348 370 330C444 314 500 262 560 230C612 202 612 350 655 430C700 512 762 584 850 610C926 634 916 470 975 390C1008 344 1030 396 1066 430"
-                fill="none" stroke="#fff6df" stroke-width="50" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M78 724C122 694 150 656 185 620C236 566 96 522 135 435C176 356 286 348 370 330C444 314 500 262 560 230C612 202 612 350 655 430C700 512 762 584 850 610C926 634 916 470 975 390C1008 344 1030 396 1066 430"
-                fill="none" stroke="url(#tileG)" stroke-width="40" stroke-dasharray="30 18"/>
-
-          <!-- 스타트 · 피니시 -->
-          <g transform="translate(30 686)">
-            <rect x="44" y="34" width="9" height="36" rx="4" fill="#c9974f"/>
-            <rect x="0" y="0" width="112" height="38" rx="10" fill="#fff8e6" stroke="#e6a94f" stroke-width="4"/>
-            <text x="56" y="26" text-anchor="middle" font-size="20" font-weight="900" fill="#a86a10" letter-spacing="1">START</text>
-          </g>
-          <g transform="translate(1030 398)">
-            <rect x="0" y="0" width="7" height="42" rx="3.5" fill="#c9974f"/>
-            <rect x="58" y="0" width="7" height="42" rx="3.5" fill="#c9974f"/>
-            <rect x="-2" y="2" width="69" height="24" rx="5" fill="#fff8e6" stroke="#e6a94f" stroke-width="3"/>
-            <text x="32.5" y="20" text-anchor="middle" font-size="13.5" font-weight="900" fill="#a86a10" letter-spacing=".4">FINISH</text>
-            <circle cx="3.5" cy="42" r="5" fill="#b07840"/><circle cx="61.5" cy="42" r="5" fill="#b07840"/>
-          </g>
-        </svg>
-      </div>
-
-      <!-- 부스 지도 (데스크톱: 지도 위 절대 배치 / 모바일: 세로 보드게임 경로) -->
+      <!-- 부스 지도 (데스크톱: 일러스트 위 절대 배치 / 모바일: 세로 보드게임 코스) -->
       <div class="park-map">
 
         <!-- UNIT 1 · 준비 중 -->
-        <button type="button" class="booth soon" data-soon="1" aria-label="UNIT 1 소인수분해 — 소수 분해 퍼즐 액션, 준비 중"
-                style="--x:15.42%;--y:77.5%;--accent:#ff6b6b;--accent-d:#e04848">
-          <span class="bubble"><b>UNIT 1</b><span>소인수분해</span></span>
-          <span class="art-wrap">
-            <svg class="booth-art" viewBox="0 0 120 104" aria-hidden="true" focusable="false">
-              <ellipse cx="60" cy="96" rx="40" ry="6.5" fill="#2f7a3a" opacity=".18"/>
-              <rect x="28" y="50" width="64" height="42" rx="7" fill="#fffdf6" stroke="#eadfc8" stroke-width="1.6"/>
-              <rect x="28" y="78" width="64" height="7" fill="#f4e9d2" opacity=".8"/>
-              <path d="M52 92V76a8 8 0 0 1 16 0v16z" fill="#cfe3f5" stroke="#b6cfe6" stroke-width="1.4"/>
-              <rect x="34" y="58" width="13" height="12" rx="3" fill="#cdeeff" stroke="#fff" stroke-width="1.6"/>
-              <rect x="73" y="58" width="13" height="12" rx="3" fill="#cdeeff" stroke="#fff" stroke-width="1.6"/>
-              <path d="M18 34h84l7 16H11z" fill="#ff6b6b"/>
-              <path d="M20 34h9l-6 16h-9zM40 34h9l-6 16h-9zM60 34h9l-6 16h-9zM80 34h9l-6 16h-9z" fill="#fff" opacity=".9"/>
-              <rect x="33" y="12" width="54" height="23" rx="11.5" fill="#ff6b6b" stroke="#fff" stroke-width="2.6"/>
-              <g transform="translate(60 23.5)">
-                <path d="M0-2.8-6 2.4M0-2.8 6 2.4" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>
-                <circle cx="0" cy="-6.4" r="3.4" fill="#fff"/><circle cx="-7" cy="5" r="3" fill="#fff"/><circle cx="7" cy="5" r="3" fill="#fff"/>
-              </g>
-            </svg>
-            <span class="lock-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
-            </span>
+        <button type="button" class="booth soon" data-soon="1" data-tail="bottom"
+                aria-label="UNIT 1 소인수분해 — 소수 분해 퍼즐 액션, 준비 중"
+                style="--x:9.5%;--y:88%;--w:17.4;--h:24;--bx:-1.7;--bb:17;--z:7;--accent:#ff6b6b;--accent-d:#e04848">
+          <span class="hit" aria-hidden="true"></span>
+          <span class="bubble">
+            <b>UNIT 1</b>
+            <span class="line"><span class="nm">소인수분해</span></span>
           </span>
+          <span class="pin soon" aria-hidden="true"><svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>준비 중</span>
+          <span class="art-wrap" aria-hidden="true"><img src="./assets/booth-1.jpg" alt="" width="220" height="220" loading="lazy" decoding="async"></span>
           <span class="meta">
             <span class="mt">소수 분해 퍼즐 액션</span>
             <span class="mu">떨어지는 합성수를 소인수 카드로 쪼개요</span>
@@ -321,30 +122,16 @@
         </button>
 
         <!-- UNIT 2 · 플레이 가능 -->
-        <a class="booth live" href="./unit2-sign/" aria-label="UNIT 2 정수와 유리수 — 외계인 침공 · 부호 게이트, 바로 플레이"
-           style="--x:11.25%;--y:54.38%;--accent:#ff9f43;--accent-d:#e07c1a">
-          <span class="bubble"><b>UNIT 2</b><span>정수와 유리수</span><span class="tick" aria-hidden="true">✓</span></span>
-          <span class="art-wrap">
-            <svg class="booth-art" viewBox="0 0 120 104" aria-hidden="true" focusable="false">
-              <ellipse cx="60" cy="96" rx="38" ry="6" fill="#2f7a3a" opacity=".18"/>
-              <path d="M44 66 30 92h60L76 66z" fill="#ffe9a0" opacity=".5"/>
-              <path d="M30 76 22 92M90 76 98 92" stroke="#b9adde" stroke-width="4.4" stroke-linecap="round"/>
-              <ellipse cx="60" cy="72" rx="42" ry="12.5" fill="#b6a9ea"/>
-              <path d="M18 68a42 22 0 0 1 84 0z" fill="#cfc6f5"/>
-              <path d="M18 68a42 22 0 0 1 84 0" fill="none" stroke="#a99ee6" stroke-width="2"/>
-              <g fill="#fff59b"><circle cx="33" cy="70" r="2.8"/><circle cx="47" cy="74.5" r="2.8"/><circle cx="73" cy="74.5" r="2.8"/><circle cx="87" cy="70" r="2.8"/></g>
-              <path d="M60 44a19 17 0 0 0-19 17h38a19 17 0 0 0-19-17z" fill="#b6f3f8" opacity=".9"/>
-              <ellipse cx="60" cy="61" rx="19" ry="5.6" fill="#8ee3ee" opacity=".8"/>
-              <g>
-                <path d="M60 44v-7" stroke="#8fe08a" stroke-width="2"/><circle cx="60" cy="35" r="2.6" fill="#ff8fa3"/>
-                <ellipse cx="60" cy="53" rx="8.6" ry="9.6" fill="#8fe08a"/>
-                <ellipse cx="56.6" cy="52" rx="3.2" ry="4.4" fill="#20304a"/>
-                <ellipse cx="63.4" cy="52" rx="3.2" ry="4.4" fill="#20304a"/>
-                <circle cx="55.6" cy="50.6" r="1.1" fill="#fff"/><circle cx="62.4" cy="50.6" r="1.1" fill="#fff"/>
-              </g>
-            </svg>
-            <span class="play-badge">바로 플레이</span>
+        <a class="booth live" href="./unit2-sign/" data-tail="bottom"
+           aria-label="UNIT 2 정수와 유리수 — 외계인 침공 · 부호 게이트, 바로 플레이"
+           style="--x:17.5%;--y:65%;--w:14;--h:21.5;--bx:-3.3;--bb:15.7;--z:5;--accent:#ff9f43;--accent-d:#e07c1a">
+          <span class="hit" aria-hidden="true"></span>
+          <span class="bubble">
+            <b>UNIT 2</b>
+            <span class="line"><span class="nm">정수와 유리수</span><span class="tick" aria-hidden="true">✓</span></span>
           </span>
+          <span class="pin live" aria-hidden="true">바로 플레이</span>
+          <span class="art-wrap" aria-hidden="true"><img src="./assets/booth-2.jpg" alt="" width="220" height="220" loading="lazy" decoding="async"></span>
           <span class="meta">
             <span class="mt">외계인 침공 · 부호 게이트</span>
             <span class="mu">정수와 유리수 · 부호와 사칙연산</span>
@@ -353,31 +140,16 @@
         </a>
 
         <!-- UNIT 3 · 준비 중 -->
-        <button type="button" class="booth soon" data-soon="3" aria-label="UNIT 3 문자와 식 — 양팔저울 방정식 러너, 준비 중"
-                style="--x:30.83%;--y:41.25%;--accent:#ffd23f;--accent-d:#e0a800">
-          <span class="bubble"><b>UNIT 3</b><span>문자와 식</span></span>
-          <span class="art-wrap">
-            <svg class="booth-art" viewBox="0 0 120 104" aria-hidden="true" focusable="false">
-              <ellipse cx="60" cy="96" rx="40" ry="6.5" fill="#2f7a3a" opacity=".18"/>
-              <rect x="28" y="50" width="64" height="42" rx="7" fill="#fffdf6" stroke="#eadfc8" stroke-width="1.6"/>
-              <rect x="28" y="78" width="64" height="7" fill="#f4e9d2" opacity=".8"/>
-              <path d="M52 92V76a8 8 0 0 1 16 0v16z" fill="#cfe3f5" stroke="#b6cfe6" stroke-width="1.4"/>
-              <rect x="34" y="58" width="13" height="12" rx="3" fill="#cdeeff" stroke="#fff" stroke-width="1.6"/>
-              <rect x="73" y="58" width="13" height="12" rx="3" fill="#cdeeff" stroke="#fff" stroke-width="1.6"/>
-              <path d="M18 34h84l7 16H11z" fill="#ffd23f"/>
-              <path d="M20 34h9l-6 16h-9zM40 34h9l-6 16h-9zM60 34h9l-6 16h-9zM80 34h9l-6 16h-9z" fill="#fff" opacity=".9"/>
-              <rect x="33" y="12" width="54" height="23" rx="11.5" fill="#ffc61f" stroke="#fff" stroke-width="2.6"/>
-              <g transform="translate(60 23.5)">
-                <path d="M-10-5h20" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
-                <path d="M0-8v3" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
-                <circle cx="0" cy="-9.4" r="2.1" fill="#fff"/>
-                <circle cx="-10" cy="2" r="3.4" fill="#fff"/><circle cx="10" cy="2" r="3.4" fill="#fff"/>
-              </g>
-            </svg>
-            <span class="lock-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
-            </span>
+        <button type="button" class="booth soon" data-soon="3" data-tail="bottom"
+                aria-label="UNIT 3 문자와 식 — 양팔저울 방정식 러너, 준비 중"
+                style="--x:26.75%;--y:50%;--w:14.5;--h:24;--bx:0.2;--bb:16.7;--z:3;--accent:#ffd23f;--accent-d:#e0a800">
+          <span class="hit" aria-hidden="true"></span>
+          <span class="bubble">
+            <b>UNIT 3</b>
+            <span class="line"><span class="nm">문자와 식</span></span>
           </span>
+          <span class="pin soon" aria-hidden="true"><svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>준비 중</span>
+          <span class="art-wrap" aria-hidden="true"><img src="./assets/booth-3.jpg" alt="" width="220" height="220" loading="lazy" decoding="async"></span>
           <span class="meta">
             <span class="mt">양팔저울 방정식 러너</span>
             <span class="mu">저울을 균형 잡아 x를 찾아요</span>
@@ -386,30 +158,16 @@
         </button>
 
         <!-- UNIT 4 · 준비 중 -->
-        <button type="button" class="booth soon" data-soon="4" aria-label="UNIT 4 좌표평면과 그래프 — 좌표 레이더 · 드론 조종, 준비 중"
-                style="--x:46.67%;--y:28.75%;--accent:#4ecb71;--accent-d:#2ea356">
-          <span class="bubble"><b>UNIT 4</b><span>좌표평면</span></span>
-          <span class="art-wrap">
-            <svg class="booth-art" viewBox="0 0 120 104" aria-hidden="true" focusable="false">
-              <ellipse cx="60" cy="96" rx="40" ry="6.5" fill="#2f7a3a" opacity=".18"/>
-              <rect x="28" y="50" width="64" height="42" rx="7" fill="#fffdf6" stroke="#eadfc8" stroke-width="1.6"/>
-              <rect x="28" y="78" width="64" height="7" fill="#f4e9d2" opacity=".8"/>
-              <path d="M52 92V76a8 8 0 0 1 16 0v16z" fill="#cfe3f5" stroke="#b6cfe6" stroke-width="1.4"/>
-              <rect x="34" y="58" width="13" height="12" rx="3" fill="#cdeeff" stroke="#fff" stroke-width="1.6"/>
-              <rect x="73" y="58" width="13" height="12" rx="3" fill="#cdeeff" stroke="#fff" stroke-width="1.6"/>
-              <path d="M18 34h84l7 16H11z" fill="#4ecb71"/>
-              <path d="M20 34h9l-6 16h-9zM40 34h9l-6 16h-9zM60 34h9l-6 16h-9zM80 34h9l-6 16h-9z" fill="#fff" opacity=".9"/>
-              <rect x="33" y="12" width="54" height="23" rx="11.5" fill="#41bd64" stroke="#fff" stroke-width="2.6"/>
-              <g transform="translate(60 23.5)">
-                <circle r="8.6" fill="none" stroke="#fff" stroke-width="2"/>
-                <path d="M-11 0h22M0-11v22" stroke="#fff" stroke-width="1.7"/>
-                <circle cx="4.6" cy="-4.6" r="2.6" fill="#fff"/>
-              </g>
-            </svg>
-            <span class="lock-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
-            </span>
+        <button type="button" class="booth soon" data-soon="4" data-tail="bottom"
+                aria-label="UNIT 4 좌표평면과 그래프 — 좌표 레이더 · 드론 조종, 준비 중"
+                style="--x:52%;--y:44%;--w:12;--h:32;--bx:0;--bb:16.7;--z:1;--accent:#4ecb71;--accent-d:#2ea356">
+          <span class="hit" aria-hidden="true"></span>
+          <span class="bubble">
+            <b>UNIT 4</b>
+            <span class="line"><span class="nm">좌표평면</span></span>
           </span>
+          <span class="pin soon" aria-hidden="true"><svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>준비 중</span>
+          <span class="art-wrap" aria-hidden="true"><img src="./assets/booth-4.jpg" alt="" width="220" height="220" loading="lazy" decoding="async"></span>
           <span class="meta">
             <span class="mt">좌표 레이더 · 드론 조종</span>
             <span class="mu">순서쌍으로 조준해 궤도를 통과해요</span>
@@ -418,29 +176,16 @@
         </button>
 
         <!-- UNIT 5 · 준비 중 -->
-        <button type="button" class="booth soon" data-soon="5" aria-label="UNIT 5 평면도형 — 합동 건축 · 각도 레이저, 준비 중"
-                style="--x:54.58%;--y:53.75%;--accent:#33d1bb;--accent-d:#17a893">
-          <span class="bubble"><b>UNIT 5</b><span>평면도형</span></span>
-          <span class="art-wrap">
-            <svg class="booth-art" viewBox="0 0 120 104" aria-hidden="true" focusable="false">
-              <ellipse cx="60" cy="96" rx="40" ry="6.5" fill="#2f7a3a" opacity=".18"/>
-              <rect x="28" y="50" width="64" height="42" rx="7" fill="#fffdf6" stroke="#eadfc8" stroke-width="1.6"/>
-              <rect x="28" y="78" width="64" height="7" fill="#f4e9d2" opacity=".8"/>
-              <path d="M52 92V76a8 8 0 0 1 16 0v16z" fill="#cfe3f5" stroke="#b6cfe6" stroke-width="1.4"/>
-              <rect x="34" y="58" width="13" height="12" rx="3" fill="#cdeeff" stroke="#fff" stroke-width="1.6"/>
-              <rect x="73" y="58" width="13" height="12" rx="3" fill="#cdeeff" stroke="#fff" stroke-width="1.6"/>
-              <path d="M18 34h84l7 16H11z" fill="#33d1bb"/>
-              <path d="M20 34h9l-6 16h-9zM40 34h9l-6 16h-9zM60 34h9l-6 16h-9zM80 34h9l-6 16h-9z" fill="#fff" opacity=".9"/>
-              <rect x="33" y="12" width="54" height="23" rx="11.5" fill="#2ac6b0" stroke="#fff" stroke-width="2.6"/>
-              <g transform="translate(60 23.5)">
-                <path d="M-9.6 7 0-7.6 9.6 7z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/>
-                <circle cx="0" cy="2" r="1.8" fill="#fff"/>
-              </g>
-            </svg>
-            <span class="lock-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
-            </span>
+        <button type="button" class="booth soon" data-soon="5" data-tail="top"
+                aria-label="UNIT 5 평면도형 — 합동 건축 · 각도 레이저, 준비 중"
+                style="--x:49.5%;--y:63%;--w:14;--h:25.5;--bx:0;--bb:-3.3;--z:4;--accent:#33d1bb;--accent-d:#17a893">
+          <span class="hit" aria-hidden="true"></span>
+          <span class="bubble">
+            <b>UNIT 5</b>
+            <span class="line"><span class="nm">평면도형</span></span>
           </span>
+          <span class="pin soon" aria-hidden="true"><svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>준비 중</span>
+          <span class="art-wrap" aria-hidden="true"><img src="./assets/booth-5.jpg" alt="" width="220" height="220" loading="lazy" decoding="async"></span>
           <span class="meta">
             <span class="mt">합동 건축 · 각도 레이저</span>
             <span class="mu">합동 조건으로 다리를 놓고 각도로 반사해요</span>
@@ -449,26 +194,16 @@
         </button>
 
         <!-- UNIT 6 · 플레이 가능 -->
-        <a class="booth live" href="./unit6-solid/" aria-label="UNIT 6 입체도형 — 도형 슬라이스 · 물 채우기, 바로 플레이"
-           style="--x:70.83%;--y:76.25%;--accent:#4dabf7;--accent-d:#2a86d6">
-          <span class="bubble"><b>UNIT 6</b><span>입체도형</span><span class="tick" aria-hidden="true">✓</span></span>
-          <span class="art-wrap">
-            <svg class="booth-art" viewBox="0 0 120 104" aria-hidden="true" focusable="false">
-              <ellipse cx="60" cy="94" rx="34" ry="6" fill="#2f7a3a" opacity=".18"/>
-              <path d="M32 82h56l-6 11H38z" fill="#d7c9a8"/>
-              <rect x="38" y="77" width="44" height="6" rx="3" fill="#eadfc4"/>
-              <path d="M60 16 96 36v34L60 90 24 70V36z" fill="#eaf6ff" stroke="#b9dcf2" stroke-width="2"/>
-              <path d="M60 16 96 36 60 56 24 36z" fill="#d6eeff"/>
-              <path d="M24 36 60 56v34L24 70z" fill="#bae1fa"/>
-              <path d="M96 36 60 56v34l36-20z" fill="#9ed3f4"/>
-              <path d="M24 58 60 78v12L24 70z" fill="#5ab8ea"/>
-              <path d="M96 58 60 78v12l36-20z" fill="#45a8dd"/>
-              <path d="M24 58 60 78l36-20" fill="none" stroke="#eafaff" stroke-width="2.4" opacity=".85"/>
-              <path d="M24 56 60 76l36-20" fill="none" stroke="#fff" stroke-width="2" opacity=".35"/>
-              <path d="M78 20c0 3.6-3 5-6 8-3-3-6-4.4-6-8a6 6 0 0 1 12 0z" fill="#8fdcff"/>
-            </svg>
-            <span class="play-badge">바로 플레이</span>
+        <a class="booth live" href="./unit6-solid/" data-tail="bottom"
+           aria-label="UNIT 6 입체도형 — 도형 슬라이스 · 물 채우기, 바로 플레이"
+           style="--x:73.5%;--y:81.5%;--w:15;--h:27.5;--bx:-0.5;--bb:19.3;--z:6;--accent:#4dabf7;--accent-d:#2a86d6">
+          <span class="hit" aria-hidden="true"></span>
+          <span class="bubble">
+            <b>UNIT 6</b>
+            <span class="line"><span class="nm">입체도형</span><span class="tick" aria-hidden="true">✓</span></span>
           </span>
+          <span class="pin live" aria-hidden="true">바로 플레이</span>
+          <span class="art-wrap" aria-hidden="true"><img src="./assets/booth-6.jpg" alt="" width="220" height="220" loading="lazy" decoding="async"></span>
           <span class="meta">
             <span class="mt">도형 슬라이스 · 물 채우기</span>
             <span class="mu">입체도형 · 단면 · 부피 비</span>
@@ -477,30 +212,16 @@
         </a>
 
         <!-- UNIT 7 · 준비 중 -->
-        <button type="button" class="booth soon" data-soon="7" aria-label="UNIT 7 자료의 정리와 해석 — 데이터 감찰관 · 미니 가게, 준비 중"
-                style="--x:81.25%;--y:48.75%;--accent:#a58cf5;--accent-d:#7d5fe0">
-          <span class="bubble"><b>UNIT 7</b><span>자료와 해석</span></span>
-          <span class="art-wrap">
-            <svg class="booth-art" viewBox="0 0 120 104" aria-hidden="true" focusable="false">
-              <ellipse cx="60" cy="96" rx="40" ry="6.5" fill="#2f7a3a" opacity=".18"/>
-              <rect x="28" y="50" width="64" height="42" rx="7" fill="#fffdf6" stroke="#eadfc8" stroke-width="1.6"/>
-              <rect x="28" y="78" width="64" height="7" fill="#f4e9d2" opacity=".8"/>
-              <path d="M52 92V76a8 8 0 0 1 16 0v16z" fill="#cfe3f5" stroke="#b6cfe6" stroke-width="1.4"/>
-              <rect x="34" y="58" width="13" height="12" rx="3" fill="#cdeeff" stroke="#fff" stroke-width="1.6"/>
-              <rect x="73" y="58" width="13" height="12" rx="3" fill="#cdeeff" stroke="#fff" stroke-width="1.6"/>
-              <path d="M18 34h84l7 16H11z" fill="#a58cf5"/>
-              <path d="M20 34h9l-6 16h-9zM40 34h9l-6 16h-9zM60 34h9l-6 16h-9zM80 34h9l-6 16h-9z" fill="#fff" opacity=".9"/>
-              <rect x="33" y="12" width="54" height="23" rx="11.5" fill="#9678f0" stroke="#fff" stroke-width="2.6"/>
-              <g transform="translate(60 23.5)" fill="#fff">
-                <rect x="-9.5" y="0" width="5.2" height="8" rx="1.6"/>
-                <rect x="-2.6" y="-4.4" width="5.2" height="12.4" rx="1.6"/>
-                <rect x="4.3" y="-8.6" width="5.2" height="16.6" rx="1.6"/>
-              </g>
-            </svg>
-            <span class="lock-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>
-            </span>
+        <button type="button" class="booth soon" data-soon="7" data-tail="right"
+                aria-label="UNIT 7 자료의 정리와 해석 — 데이터 감찰관 · 미니 가게, 준비 중"
+                style="--x:78%;--y:49.5%;--w:13;--h:36.5;--bx:-9.5;--bb:16.3;--z:2;--accent:#a58cf5;--accent-d:#7d5fe0">
+          <span class="hit" aria-hidden="true"></span>
+          <span class="bubble">
+            <b>UNIT 7</b>
+            <span class="line"><span class="nm">자료와 해석</span></span>
           </span>
+          <span class="pin soon" aria-hidden="true"><svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>준비 중</span>
+          <span class="art-wrap" aria-hidden="true"><img src="./assets/booth-7.jpg" alt="" width="220" height="220" loading="lazy" decoding="async"></span>
           <span class="meta">
             <span class="mt">데이터 감찰관 · 미니 가게</span>
             <span class="mu">위조 데이터를 적발하고 물량을 배분해요</span>
@@ -510,6 +231,7 @@
 
       </div>
     </section>
+
 
     <!-- ==================================================== 바로 도전 패널 -->
     <aside class="dock" aria-labelledby="dock-title">

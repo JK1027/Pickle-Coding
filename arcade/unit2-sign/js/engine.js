@@ -1951,17 +1951,21 @@
   /* 분대 자리 계산 — 화면 하단 레인 안의 원근 V자 대형.
      앞줄 3 · 뒷줄은 반 칸 엇갈려, 뒤로 갈수록 작고 높게 앉힌다.
      뒷줄의 머리는 앞줄 머리 위로 올라가므로 서로 가리지 않는다. */
+  /* 화면 폭이 좁으면 분대도 같은 비율로 작아져 레인 안에 여유 있게 들어간다 */
+  function squadScale() { return clamp(G.road / 106.4, 0.82, 1.3); }
+
   function squadLayout(vis, x0, y0) {
     var slots = squadSlots(vis, vis.count);
     var depth = [1, 0.88, 0.78];
-    var rowGap = vis.hMul * 0.48;
+    var base = vis.hMul * squadScale();
+    var rowGap = base * 0.48;
     var spr = spriteOf(vis.kind);
     var ratio = spr.w / spr.h;
     var out = [], idx = 0;
     for (var si = slots.length - 1; si >= 0; si--) {
       var slot = slots[si], r = slot.row, cnt = slot.cnt;
       var sc = depth[r] || 0.8;
-      var h = vis.hMul * sc;
+      var h = base * sc;
       var step = h * ratio * 1.16;          /* 스프라이트 폭 + 여백 → 좌우로 겹치지 않음 */
       var off = (r % 2 && cnt === vis.rows[0]) ? step * 0.5 : 0;
       for (var c = 0; c < cnt; c++) {
@@ -1980,13 +1984,14 @@
     var units = squadLayout(vis, x0, y0);
 
     /* 발밑 바닥 발광(분대 전체) */
-    var gl = ctx.createRadialGradient(x0, y0, 2, x0, y0, vis.hMul * 2.4);
+    var hm = vis.hMul * squadScale();
+    var gl = ctx.createRadialGradient(x0, y0, 2, x0, y0, hm * 2.4);
     gl.addColorStop(0, 'rgba(' + vis.rgb + ',.16)');
     gl.addColorStop(0.55, 'rgba(' + vis.rgb + ',.05)');
     gl.addColorStop(1, 'rgba(' + vis.rgb + ',0)');
     ctx.fillStyle = gl;
     ctx.beginPath();
-    ctx.ellipse(x0, y0, vis.hMul * 1.5, vis.hMul * 0.34, 0, 0, 6.2832);
+    ctx.ellipse(x0, y0, hm * 1.5, hm * 0.34, 0, 0, 6.2832);
     ctx.fill();
 
     var lean = clamp((S.px - S.viewX) * 0.02, -1, 1);
@@ -1997,15 +2002,15 @@
     }
 
     if (S.muzzle > 0) {
-      var my = y0 - vis.hMul * 0.62;
+      var my = y0 - hm * 0.62;
       var muzzles = vis.tier === 2 ? 2 : 1;
       for (var m = 0; m < muzzles; m++) {
-        var mx = x0 + (muzzles === 1 ? vis.hMul * 0.26 : (m - 0.5) * vis.hMul * 0.6);
-        glowOrb(mx, my, vis.hMul * 0.28, vis.rgb, 0.55);
-        glowOrb(mx, my, vis.hMul * 0.1, '255,255,255', 0.85);
+        var mx = x0 + (muzzles === 1 ? hm * 0.26 : (m - 0.5) * hm * 0.6);
+        glowOrb(mx, my, hm * 0.28, vis.rgb, 0.55);
+        glowOrb(mx, my, hm * 0.1, '255,255,255', 0.85);
         ctx.strokeStyle = 'rgba(' + vis.rgb + ',.65)';
-        ctx.lineWidth = Math.max(1.2, vis.hMul * 0.04);
-        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, my - vis.hMul * 0.3); ctx.stroke();
+        ctx.lineWidth = Math.max(1.2, hm * 0.04);
+        ctx.beginPath(); ctx.moveTo(mx, my); ctx.lineTo(mx, my - hm * 0.3); ctx.stroke();
       }
     }
     return vis;

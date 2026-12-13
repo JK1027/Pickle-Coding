@@ -1638,7 +1638,7 @@
       ctx.font = '900 ' + fs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
       tw = ctx.measureText(txt).width;
     }
-    var mid = { x: (a.x + b.x) / 2, y: c.y + hgt * 0.3 };
+    var mid = { x: (a.x + b.x) / 2, y: c.y + hgt * 0.14 };
     var rgb = LANE_COL[side];
     var pw = Math.min(w, tw + fs * 0.95), ph = fs * 1.55;
     ctx.save();

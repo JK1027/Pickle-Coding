@@ -43,7 +43,7 @@
         W2.__ep4.state.name = "강태오";
         W2.__ep4.startStage(STAGE);
         if (ROOM) {
-          setTimeout(() => {
+          setTimeout(() => { try {
             const rooms = W2.GAME.stages[STAGE].rooms;
             const idx = rooms.findIndex((r) => r.id === ROOM);
             if (idx >= 0) W2.__ep4.enterRoom(idx, { transition: false, forceIntro: false });
@@ -55,6 +55,7 @@
                 st.openPuzzle(room);
               }, 600);
             }
+          } catch (e) { document.getElementById("label").textContent += " ERR2 " + e.message; }
           }, 2800);
         }
       } catch (e) { document.getElementById("label").textContent += " ERR " + e.message; }

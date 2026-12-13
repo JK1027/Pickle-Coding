@@ -115,12 +115,19 @@ const GAME = {
               found: "부호 동전 — +와 −, 그리고 작은 저울.",
             },
           ],
+          gate: {
+            clues: ["planks", "lantern"],
+            nudge: [
+              { who: "chaewon", text: "판자부터 봐. 뭐가 적혀 있는지도 모르고 밟으면 물에 빠져." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
           puzzle: {
             type: "planks",
             title: "0의 다리",
             sub: "THE BRIDGE OF ZERO",
             icon: "▤",
-            lead: "판자를 눌러 밟으세요. 밟은 판자의 수가 지금 값에 더해집니다. 네 장을 밟아 0에 서면 다리가 이어집니다.",
+            lead: "판자를 눌러 밟으세요. 밟은 판자의 수가 지금 값에 더해집니다. 다리에서 확인한 값과 장수에 맞으면 다리가 이어집니다.",
             start: -7,
             target: 0,
             need: 4,
@@ -224,12 +231,19 @@ const GAME = {
               found: "닫힌 좌판 — 새벽의 시장은 값이 없다.",
             },
           ],
+          gate: {
+            clues: ["tiles", "boat"],
+            nudge: [
+              { who: "chaewon", text: "타일이랑 배를 먼저 봐. 어디서 출발하는지도 모르잖아." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
           puzzle: {
             type: "tide",
             title: "조수 시장",
             sub: "THE TIDE MARKET",
             icon: "◈",
-            lead: "타일을 눌러 밟으세요. 밟은 수만큼 배가 수직선 위를 옮겨 갑니다. 다섯 장을 밟아 +5에 닿으면 조수가 멈춥니다.",
+            lead: "타일을 눌러 밟으세요. 밟은 수만큼 배가 수직선 위를 옮겨 갑니다. 배가 닿아야 할 자리는 시장에서 확인한 그대로입니다.",
             start: -7,
             target: 5,
             need: 5,
@@ -327,6 +341,13 @@ const GAME = {
               found: "유나의 초 — 오늘 켜기로 했다.",
             },
           ],
+          gate: {
+            clues: ["rope", "boat8"],
+            nudge: [
+              { who: "chaewon", text: "로프부터. 배가 어디에 매여 있는지 봐야 길이를 재지." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
           puzzle: {
             type: "multi",
             title: "절댓값 부두",
@@ -336,9 +357,9 @@ const GAME = {
             steps: [
               {
                 type: "fields",
-                lead: "배는 −8에 있다. 0에서 배까지의 거리 |−8|은 얼마일까?",
+                lead: "로프를 매려면 0에서 배까지의 거리를 재야 합니다. 배의 값은 부두에서 확인한 그대로입니다.",
                 fields: [
-                  { key: "abs", label: "|−8| (칸)", answer: 8, width: 3,
+                  { key: "abs", label: "0에서 배까지 (칸)", answer: 8, width: 3,
                     traps: {
                       "-8": { who: "chaewon", text: "거리에는 부호가 없어. −8은 방향까지 말한 값이고, 거리는 8이야." },
                       "16": { who: "chaewon", text: "16은 −8과 +8 사이의 거리야. 로프는 0에서 배까지, 한쪽만 재." },
@@ -449,12 +470,19 @@ const GAME = {
               found: "유나의 푸른 손끝.",
             },
           ],
+          gate: {
+            clues: ["reds", "blues", "orders"],
+            nudge: [
+              { who: "chaewon", text: "병부터 봐. 무슨 색이 무슨 부호인지 모르면 섞어도 몰라." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
           puzzle: {
             type: "ink",
             title: "부호 잉크 믹서",
             sub: "THE SIGN INK MIXER",
             icon: "◐",
-            lead: "주문서의 두 병을 눌러 그릇에 부으세요. 섞인 뒤에 결과의 색(부호)과 수를 고르면 됩니다. 같은 색끼리는 붉게, 다른 색끼리는 푸르게 남습니다.",
+            lead: "주문서의 두 병을 눌러 그릇에 부으세요. 섞인 뒤에 결과의 색(부호)과 수를 고르면 됩니다. 색의 규칙은 상점에서 확인한 그대로입니다.",
             orders: [
               {
                 expr: "(+2) × (+4)", op: "×",
@@ -589,6 +617,13 @@ const GAME = {
               found: "0의 가격표 — 어느 쪽에도 붙지 않는다.",
             },
           ],
+          gate: {
+            clues: ["tags", "flipped"],
+            nudge: [
+              { who: "chaewon", text: "표부터 봐. 뒤집힌 표도 있고. 순서는 그다음이야." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
           puzzle: {
             type: "sort",
             title: "가격표 걸기",
@@ -693,12 +728,19 @@ const GAME = {
               found: "유나의 초 — 저울이 서면 켠다.",
             },
           ],
+          gate: {
+            clues: ["weights"],
+            nudge: [
+              { who: "chaewon", text: "추부터 세 봐. 접시에 뭘 올릴지도 모르고 저울을 세우겠어." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
           puzzle: {
             type: "balance",
             title: "큰 저울",
             sub: "THE GREAT BALANCE",
             icon: "◈",
-            lead: "−쪽 접시에는 채원(−19)이 서 있습니다. +쪽 접시에 추를 올려 두 접시의 합이 0이 되게 하세요. 모든 추를 올릴 필요는 없습니다.",
+            lead: "−쪽 접시에는 채원이 서 있습니다. +쪽 접시에 추를 올려 저울을 수평으로 만드세요. 모든 추를 올릴 필요는 없습니다.",
             weights: [
               { id: "A", value: 9 }, { id: "B", value: -4 }, { id: "C", value: 3 }, { id: "D", value: -7 },
               { id: "E", value: 1 }, { id: "F", value: -2 }, { id: "G", value: -6 }, { id: "H", value: 6 },
@@ -708,6 +750,17 @@ const GAME = {
             target: 19,
             under: { who: "chaewon", text: "아직 모자라. +쪽이 −19를 이겨야 해. 합이 19가 되는 조합을 찾아." },
             over: { who: "chaewon", text: "이번엔 넘쳤어. +쪽이 19보다 커지면 저울이 반대로 기울어." },
+            after: {
+              prompt: "저울이 수평이다. 마지막 자물쇠에 넣을 수 — 두 접시를 합친 값은?",
+              fields: [
+                { key: "sum", label: "(−쪽 합) + (+쪽 합)", answer: 0, width: 3,
+                  traps: {
+                    "19": { who: "chaewon", text: "한쪽만 봤어. 두 접시를 합쳐야 해. 19와 −19." },
+                    "38": { who: "chaewon", text: "38은 크기만 더한 값이야. 부호가 반대인 두 수를 더하면 0." },
+                    "-38": { who: "chaewon", text: "부호를 두 번 붙였어. (−19)+(+19)." },
+                  } },
+              ],
+            },
             solveLines: [
               { who: "chaewon", text: "19. 맞았어." },
               { who: "narr", text: "(저울이 천천히 수평이 된다. −쪽 바다가 물러난다.)" },
@@ -807,9 +860,10 @@ const GAME = {
               id: "zeroShelf", x: 16, y: 40, label: "0 라벨 선반", icon: "▯",
               lines: [
                 { who: "narr", text: "선반마다 백지 라벨. 값이 0이 된 물건들 — 쓰지 못한 지폐, 팔리지 않은 물건, 불지 못한 초." },
+                { who: "narr", text: "맨 아래 칸의 라벨 하나에 180÷0이 찍혀 있다. 나눗셈 자리가 비어 있다." },
                 { who: "chaewon", text: "값이 0이 되면 여기로 와. 근데 없어지진 않아." },
               ],
-              found: "0 라벨 선반 — 값이 0이 된 물건들.",
+              found: "0 라벨 선반 — 값이 0이 된 물건들, 그리고 180÷0.",
             },
             {
               id: "candle2", x: 30, y: 82, label: "유나의 초", icon: "◍",
@@ -823,9 +877,10 @@ const GAME = {
               id: "wall1", x: 84, y: 26, label: "벽의 04:00:01", icon: "◷",
               lines: [
                 { who: "narr", text: "벽에 새겨진 04:00:01. 1초가 유난히 깊게 파여 있다." },
+                { who: "narr", text: "옆에 창고지기의 검산판이 걸려 있다. (−2)² · −2² · −7과 −3 · 180÷0, 네 칸이 비어 있다." },
                 { who: "chaewon", text: "우리 시장 시계는 04:00:00에서 멈췄어. 1초가 어디로 갔지?" },
               ],
-              found: "벽의 04:00:01 — 1초가 깊다.",
+              found: "벽의 04:00:01 — 1초가 깊다. 옆에 검산판 네 칸.",
             },
             {
               id: "blankFrames", x: 66, y: 62, label: "빈 액자", icon: "▧",
@@ -836,6 +891,13 @@ const GAME = {
               found: "빈 액자들 — 하나에 작은 손자국.",
             },
           ],
+          gate: {
+            clues: ["wall1", "zeroShelf"],
+            nudge: [
+              { who: "chaewon", text: "창고부터 봐. 검산판이 어디 붙어 있는지도 안 보고 자물쇠부터 만지지 마." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
           puzzle: {
             type: "multi",
             title: "0번 창고의 검산",
@@ -969,6 +1031,13 @@ const GAME = {
               found: "안개 병 — 틀린 답에서만 안개가 남는다.",
             },
           ],
+          gate: {
+            clues: ["orders2", "mirrorInk"],
+            nudge: [
+              { who: "chaewon", text: "거울이랑 주문서부터. 거꾸로 된 걸 모르면 답도 거꾸로 나와." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
           puzzle: {
             type: "ink",
             title: "거꾸로 된 잉크 주문",
@@ -1071,9 +1140,10 @@ const GAME = {
               id: "dryBoat", x: 20, y: 52, label: "진흙에 걸린 배", icon: "◈",
               lines: [
                 { who: "narr", text: "배가 뱃머리부터 진흙에 박혀 있다. 물이 빠지면서 그대로 굳었다." },
+                { who: "chaewon", text: "−1까지 끌어내면 다시 떠. 바닥 타일은 다섯 장, 한 장도 건너뛸 수 없어." },
                 { who: "chaewon", text: "조수가 멈추면 배는 갈 곳을 잃어. 우리도 그랬지." },
               ],
-              found: "진흙에 박힌 배 — 조수가 멈춘 자리.",
+              found: "진흙에 박힌 배 — −1까지, 타일 다섯 장.",
             },
             {
               id: "clerk", x: 78, y: 40, label: "장부고", icon: "▣",
@@ -1100,12 +1170,19 @@ const GAME = {
               found: "젖은 초 — 말라야 켜진다.",
             },
           ],
+          gate: {
+            clues: ["minusZero", "dryBoat"],
+            nudge: [
+              { who: "chaewon", text: "바닥부터 봐. −0이 뭔지 정하기 전엔 배도 못 띄워." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
           puzzle: {
             type: "tide",
             title: "−0의 바닥",
             sub: "THE BOTTOM OF MINUS ZERO",
             icon: "◎",
-            lead: "바닥의 타일을 밟아 배를 −1로 옮기세요. 다섯 장을 밟아야 합니다. 먼저 −0 타일의 값을 판정합니다.",
+            lead: "바닥의 타일을 밟아 배를 옮기세요. 먼저 −0 타일의 값을 판정합니다.",
             preQuestion: {
               prompt: "타일 하나에 −0이라고 적혀 있습니다. 이 타일의 값은?",
               options: [
@@ -1169,9 +1246,10 @@ const GAME = {
               id: "lastLine", x: 58, y: 36, label: "장부의 마지막 줄", icon: "▣",
               lines: [
                 { who: "narr", text: "빈 줄. 위에는 +180, 아래에는 −1. 가운데가 비어 있다." },
+                { who: "chaewon", text: "유나는 여덟 살이야. 장부엔 0이라고 적혀 있지만." },
                 { who: "chaewon", text: "여기에 뭘 적어야, 이 장부가 끝날까." },
               ],
-              found: "장부의 마지막 줄 — 가운데가 비어 있다.",
+              found: "장부의 마지막 줄 — 위 +180, 아래 −1. 유나는 여덟 살, 장부엔 0.",
             },
             {
               id: "minusPan", x: 30, y: 56, label: "−쪽 접시", icon: "◐",
@@ -1207,6 +1285,13 @@ const GAME = {
               found: "유나의 초 — 심지가 말랐다.",
             },
           ],
+          gate: {
+            clues: ["lastLine", "minusPan"],
+            nudge: [
+              { who: "chaewon", text: "장부 마지막 줄부터. 접시 위에 누가 서 있는지도 보고." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
           puzzle: {
             type: "final",
             title: "마지막 줄",
@@ -1214,13 +1299,13 @@ const GAME = {
             icon: "✦",
             lead: "장부의 마지막 줄에 적을 값을 구하고, 채원이 그 줄에 남길 문장을 고르세요.",
             fields: [
-              { key: "repay", label: "장부의 180과 −180을 더하면", answer: 0, width: 4,
+              { key: "repay", label: "장부 첫 줄의 값과 그 반수를 더하면", answer: 0, width: 4,
                 traps: {
                   "360": { who: "chaewon", text: "360은 크기만 더한 거야. 부호가 반대면 서로 지워져." },
                   "180": { who: "chaewon", text: "한쪽만 남았어. 180과 −180을 함께 더해야 해." },
                   "-180": { who: "chaewon", text: "−180 하나만 본 거야. 180이 있잖아." },
                 } },
-              { key: "age", label: "유나의 나이 8에서 기록 0을 빼면", answer: 8, width: 3,
+              { key: "age", label: "유나의 나이에서 장부의 기록을 빼면", answer: 8, width: 3,
                 traps: {
                   "0": { who: "yuna", text: "0은 장부에 적힌 거야. 나이는 여덟이야." },
                   "-8": { who: "chaewon", text: "0을 빼도 값은 그대로야. 8에서 0을 빼면 8." },

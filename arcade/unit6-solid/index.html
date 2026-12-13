@@ -177,6 +177,39 @@
   .help-row kbd{font-family:var(--mono);font-size:11px;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:var(--ink)}
   .help-card .btn{margin-top:16px;width:100%}
 
+  /* --------------------------------------------------------------- fever */
+  .fever-badge{display:none;font-family:var(--mono);font-size:10px;font-weight:900;letter-spacing:.08em;color:#2a1400;
+    background:linear-gradient(120deg,#ffe6a8,#f5a623);border-radius:999px;padding:3px 9px;white-space:nowrap;flex:0 0 auto}
+  .fever-badge.on{display:inline-block;animation:feverPulse 1s ease-in-out infinite}
+  @keyframes feverPulse{0%,100%{box-shadow:0 0 12px rgba(245,166,35,.45);transform:scale(1)}50%{box-shadow:0 0 26px rgba(245,166,35,.85);transform:scale(1.07)}}
+  body.fever .canvas-wrap{border-color:rgba(245,192,105,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px rgba(245,192,105,.22),0 0 52px rgba(245,166,35,.16)}
+  body.fever .score{color:#ffd98a}
+  .t-modes .mode-card.ta{grid-column:1/-1;border-color:rgba(245,192,105,.4);background:linear-gradient(120deg,rgba(245,192,105,.14),rgba(245,192,105,.03))}
+  .t-modes .mode-card.ta b{color:#ffe3ae}
+
+  /* ------------------------------------------------------- 인증 카드 */
+  .cert{position:relative;border-radius:22px;padding:26px 24px 20px;text-align:center;overflow:hidden;
+    background:radial-gradient(120% 80% at 50% -10%,rgba(245,192,105,.18),transparent 62%),linear-gradient(180deg,#121c26,#0a1119);
+    border:1px solid rgba(245,192,105,.4);box-shadow:0 30px 70px rgba(0,0,0,.55)}
+  .cert::before{content:"";position:absolute;inset:9px;border:1px dashed rgba(245,192,105,.22);border-radius:15px;pointer-events:none}
+  .cert-top{display:flex;justify-content:space-between;gap:8px;font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:var(--dim2);text-transform:uppercase;position:relative}
+  .cert-grade{position:relative;font-family:var(--mono);font-size:clamp(64px,16vw,96px);line-height:1;font-weight:900;letter-spacing:-.05em;margin:14px 0 0}
+  .cert-grade[data-grade="S+"]{color:#ffe6a8;text-shadow:0 0 40px rgba(255,200,90,.75)}
+  .cert-grade[data-grade="S"]{color:#9ff4e6;text-shadow:0 0 34px rgba(90,240,220,.6)}
+  .cert-grade[data-grade="A"]{color:#bfe3ff;text-shadow:0 0 28px rgba(120,200,255,.45)}
+  .cert-grade[data-grade="B"]{color:#d3dde6}
+  .cert-grade[data-grade="C"]{color:#8fa3b4}
+  .cert-score{position:relative;font-size:clamp(34px,9vw,44px);font-weight:900;letter-spacing:-.03em;color:#fff;margin-top:2px}
+  .cert-score span{font-size:14px;color:var(--dim);margin-left:5px;font-weight:600}
+  .cert-rows{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}
+  .cert-rows div{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:12px;padding:9px 6px}
+  .cert-rows span{display:block;font-size:10px;color:var(--dim2);margin-bottom:2px}
+  .cert-rows b{font-size:17px;font-weight:800}
+  .cert-foot{position:relative;margin-top:14px;font-size:10.5px;letter-spacing:.12em;color:var(--dim2)}
+  .cert-best{position:relative;margin-top:6px;font-size:11.5px;color:var(--amber);font-weight:700}
+  .cert-new{position:absolute;right:-38px;top:16px;transform:rotate(38deg);background:linear-gradient(90deg,#ffe6a8,#f5a623);color:#2a1400;
+    font-size:10.5px;font-weight:900;letter-spacing:.12em;padding:5px 44px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+
   /* --------------------------------------------------------------- combo */
   .combo-pop{position:fixed;z-index:60;left:50%;top:22%;transform:translate(-50%,0) scale(.7);opacity:0;pointer-events:none;
     font-family:var(--mono);font-weight:900;font-size:26px;color:var(--amber);text-shadow:0 0 24px rgba(245,192,105,.6);transition:.2s}
@@ -251,6 +284,9 @@
           <button class="btn xl" id="btn-continue" type="button">이어하기</button>
         </div>
         <div class="t-modes">
+          <button class="mode-card ta" id="btn-timeattack" type="button">
+            <b>⏱ 60초 타임어택</b><span>제한 시간 안에 최대한 많이 · 기록 인증 카드</span>
+          </button>
           <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 모드</b><span>콤보로 점수 쌓기 · 20초 판정</span></button>
           <button class="mode-card" id="btn-challenge" type="button"><b>★ 챌린지 모드</b><span>함정 5개 · 실수 1회면 종료</span></button>
         </div>
@@ -288,6 +324,7 @@
       <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">튜토리얼</span></div>
       <div class="dots" id="hud-dots"></div>
       <span class="hud-prog" id="hud-prog">전체 1 / 30</span>
+      <span class="fever-badge" id="fever-badge">FEVER ×2</span>
       <span class="hud-extra" id="hud-extra" style="display:none"></span>
       <span class="score" id="hud-score">0</span>
       <button class="icon-btn" id="btn-sound2" aria-label="소리">🔊</button>
@@ -320,6 +357,7 @@
       <p class="clear-stat" id="clear-stat"></p>
       <p class="clear-credit" id="clear-credit"></p>
       <button class="btn primary xl" id="btn-clear-next" type="button">다음 스테이지 →</button>
+      <button class="btn ghost" id="btn-clear-ta" type="button">⏱ 60초 타임어택 도전</button>
     </div>
   </section>
 
@@ -362,7 +400,7 @@
 <script src="../js/save.js?v=2"></script>
 <script src="../js/report.js?v=3"></script>
 <script src="./js/data.js?v=2"></script>
-<script src="./js/audio.js?v=2"></script>
-<script src="./js/engine.js?v=7"></script>
+<script src="./js/audio.js?v=3"></script>
+<script src="./js/engine.js?v=8"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@
   var SAVE_DEF = {
     version: 1,
     stage: 1,
-    best: { score: 0, grade: '-', accuracy: 0, endless: 0 },
+    best: { score: 0, grade: '-', accuracy: 0, endless: 0, ta: 0 },
     misses: {},
     updatedAt: null
   };
@@ -525,7 +525,7 @@
     if (prog <= 0) return;
     var cw = clamp(w * 0.27, 100, 176), chh = cw * 1.05;
     var cx = w - cw / 2 - 10, cy = Math.max(chh / 2 + 8, h * 0.42);
-    var sc = easeOutBack(prog);
+    var sc = easeOut(prog);
     var alpha = clamp(prog * 1.6, 0, 1);
 
     ctx.save();
@@ -586,11 +586,11 @@
       var p = pts[Math.floor(Math.random() * pts.length)];
       var dx = p[0] - c[0], dy = p[1] - c[1];
       var len = Math.max(1, Math.hypot(dx, dy));
-      var sp = 0.12 + Math.random() * 0.32;
+      var sp = 0.05 + Math.random() * 0.14;
       parts.push({
         x: p[0], y: p[1],
-        vx: dx / len * sp * 90 + (Math.random() - 0.5) * 0.14,
-        vy: dy / len * sp * 60 - 0.16 - Math.random() * 0.2,
+        vx: dx / len * sp * 40 + (Math.random() - 0.5) * 0.06,
+        vy: dy / len * sp * 26 - 0.05 - Math.random() * 0.07,
         life: 520 + Math.random() * 420, age: 0,
         size: 1.6 + Math.random() * 2.4,
         color: Math.random() < 0.55 ? '255,214,140' : '255,255,255',
@@ -950,12 +950,13 @@
     }
 
     drawCup(ctx, w, h, t, state.cupTilt);
+    if (state.phase === 'aim') hint(w, h, '화면을 꾹 눌러 물 붓기 · 떼면 멈춤', w < 460 ? 34 : 0);
     drawOverflow(ctx, kind, w, h, t);
     if (hasGauge) drawGauge(ctx, w, h, t);
 
     /* 컵 카운터 */
     ctx.save();
-    var label = '부은 컵 ' + state.poured;
+    var label = '물 ' + (Math.round(state.poured * 10) / 10) + '컵';
     ctx.font = '700 12px system-ui, sans-serif';
     var tw = ctx.measureText(label).width;
     roundRect(ctx, w - tw - 34, h - 40, tw + 22, 28, 8);
@@ -1382,9 +1383,17 @@
     phase: 'aim',
     attempts: 0,
     poured: 0,
+    level: 0,
+    pouring: false,
+    lastCupTick: 0,
     waterShown: 0,
     slosh: 0,
     spilled: false,
+    fever: false,
+    roundStart: 0,
+    lastReport: 'lesson',
+    lastEndlessKey: '',
+    taDone: false,
     overflowAt: 0,
     lastTargetFrac: 1,
     pieces: {},
@@ -1422,9 +1431,11 @@
     var st = state.save.stage;
     var started = st > 1 || state.save.best.grade !== '-' || (state.save.best.endless || 0) > 0;
     $('btn-continue').style.display = (started && st <= STAGES.length && state.save.stage <= STAGES.length) ? '' : 'none';
-    $('title-best').textContent = state.save.best.grade !== '-'
-      ? '내 최고 기록 ' + state.save.best.grade + '등급 · 무한 모드 ' + (state.save.best.endless || 0) + '점'
-      : ((state.save.best.endless || 0) > 0 ? '무한 모드 최고 ' + state.save.best.endless + '점' : '아직 기록이 없어요');
+    var bits = [];
+    if (state.save.best.grade !== '-') bits.push('수업 모드 ' + state.save.best.grade + '등급');
+    if ((state.save.best.ta || 0) > 0) bits.push('60초 최고 ' + state.save.best.ta + '점');
+    if ((state.save.best.endless || 0) > 0) bits.push('무한 모드 ' + state.save.best.endless + '점');
+    $('title-best').textContent = bits.length ? '내 기록 · ' + bits.join(' · ') : '아직 기록이 없어요';
     $('record-ribbon').classList.remove('on');
     show('title');
   }
@@ -1479,6 +1490,10 @@
     state.phase = 'aim';
     state.attempts = 0;
     state.poured = 0;
+    state.level = 0;
+    state.pouring = false;
+    state.lastCupTick = 0;
+    state.roundStart = now();
     state.waterShown = 0;
     state.slosh = 0;
     state.spilled = false;
@@ -1498,12 +1513,16 @@
     if (state.mode === 'endless') {
       state.tlMax = Math.max(11000, 24000 - state.roundIdx * 1100);
       state.tl = state.tlMax;
-      if (state.roundIdx > 0 && state.roundIdx % 4 === 0) toast('속도 상승! 판정이 빨라집니다');
+      if (state.roundIdx > 0 && state.roundIdx % 4 === 0) { toast('속도 상승! 판정이 빨라집니다'); A.speedup(); }
+    } else if (state.mode === 'timeattack') {
+      state.tlMax = 60000;
     }
 
     $('prompt').innerHTML = r.prompt || '';
-    var badge = state.mode === 'lesson' ? STAGES[state.stageIdx].badge : (state.mode === 'endless' ? '∞' : '★');
-    var nm = state.mode === 'lesson' ? STAGES[state.stageIdx].name : (state.mode === 'endless' ? '무한 모드' : '챌린지 모드');
+    var badge = state.mode === 'lesson' ? STAGES[state.stageIdx].badge
+      : (state.mode === 'endless' ? '∞' : (state.mode === 'timeattack' ? '⏱' : '★'));
+    var nm = state.mode === 'lesson' ? STAGES[state.stageIdx].name
+      : (state.mode === 'endless' ? '무한 모드' : (state.mode === 'timeattack' ? '60초 타임어택' : '챌린지 모드'));
     $('hud-badge').textContent = badge;
     $('hud-name').textContent = nm;
     renderDots();
@@ -1512,9 +1531,15 @@
     renderControls();
     setFeedback('', '');
     document.body.classList.remove('is-result');
+    syncFever();
   }
 
   function renderDots() {
+    if (state.mode === 'timeattack') {
+      $('hud-dots').innerHTML = '';
+      $('hud-prog').textContent = '정답 ' + state.stats.correct;
+      return;
+    }
     var n = state.rounds.length, out = '';
     for (var i = 0; i < n; i++) {
       out += '<span class="pdot' + (i < state.roundIdx ? ' done' : (i === state.roundIdx ? ' on' : '')) + '"></span>';
@@ -1537,6 +1562,10 @@
       x.style.display = '';
     } else if (state.mode === 'challenge') {
       x.innerHTML = '기회 ' + '♥'.repeat(Math.max(0, state.lives));
+      x.style.display = '';
+    } else if (state.mode === 'timeattack') {
+      var secs = (state.tl / 1000);
+      x.innerHTML = '<span class="hl">⏱ ' + secs.toFixed(1) + 's</span>';
       x.style.display = '';
     } else {
       x.style.display = 'none';
@@ -1577,7 +1606,7 @@
     } else if (r.mode === 'pour') {
       c.innerHTML =
         '<div class="pour-row">' +
-          '<button class="btn primary big" data-act="pour" id="btn-pour" type="button">붓기 <span class="k">Space</span></button>' +
+          '<button class="btn primary big" data-act="pour" id="btn-pour" type="button">한 컵 붓기 <span class="k">Space</span></button>' +
           '<button class="btn ghost" data-act="undo" type="button">한 컵 빼기</button>' +
           '<button class="btn amber" data-act="commit" id="btn-commit" type="button">그만 · 확인</button>' +
         '</div>';
@@ -1651,18 +1680,39 @@
     state.save.misses[code] = (state.save.misses[code] || 0) + 1;
     writeSave();
   }
-  function award(firstTime, base) {
+  function speedActive() {
+    if (state.mode === 'challenge') return true;
+    if (state.mode === 'lesson') return !STAGES[state.stageIdx].tutorial;
+    return false;
+  }
+  function speedBonus() {
+    if (!speedActive() || state.phase !== 'aim') return 0;
+    var el = now() - (state.roundStart || now());
+    return Math.max(0, Math.round(150 * (1 - el / 11000)));
+  }
+  function feverOn() { return state.streak >= 3; }
+  function syncFever() {
+    var on = feverOn() && state.mode !== 'title' && state.screen === 'play';
+    $('fever-badge').classList.toggle('on', on);
+    document.body.classList.toggle('fever', on);
+    if (on && !state.fever) { state.fever = true; A.fever(); toast('🔥 피버! 정답마다 점수 2배'); }
+    if (!on && state.fever) { state.fever = false; if (state.screen === 'play') A.feverOff(); }
+  }
+  function award(firstTime, base, speed) {
     if (firstTime) {
       state.stats.firstTry++;
       var ps = state.stats.perStage[state.stats.perStage.length - 1];
       if (ps) ps.firstTry++;
-      state.score += base + (state.streak * 10) + (state.mode === 'endless' ? Math.floor(state.tl / 400) : 0);
+      var mult = feverOn() ? 2 : 1;
+      state.score += Math.round((base + state.streak * 10) * mult) + (speed || 0) +
+        (state.mode === 'endless' ? Math.floor(state.tl / 400) : 0);
       state.streak++;
       state.bestStreak = Math.max(state.bestStreak, state.streak);
-      if (state.mode === 'endless' && state.streak >= 2) popCombo(state.streak);
+      if ((state.mode === 'endless' || state.mode === 'timeattack') && state.streak >= 2) popCombo(state.streak);
     } else {
       state.score += Math.round(base * 0.4);
     }
+    syncFever();
     updateHud();
   }
 
@@ -1676,9 +1726,9 @@
     state.phase = 'cutting';
     state.cutAt = now();
     state.revealAt = now();
-    state.shake = 1;
+    state.shake = 0;
     A.slice();
-    spawnShards(section3D(r.solid, cut.id), 26);
+    spawnShards(section3D(r.solid, cut.id), 10);
 
     setTimeout(function () {
       state.phase = 'result';
@@ -1687,14 +1737,16 @@
       state.ok = ok;
       if (ok) {
         state.stats.correct++;
-        award(state.attempts === 1, 120);
+        var spd = state.attempts === 1 ? speedBonus() : 0;
+        award(state.attempts === 1, 120, spd);
         A.correct(state.streak);
-        setFeedback('<b>맞았습니다 — ' + SHAPES[shape].name + '</b><p>' + (r.win || '') + '</p>' +
+        setFeedback('<b>맞았습니다 — ' + SHAPES[shape].name + (spd > 0 ? ' · <span style="color:#f5c069">스피드 +' + spd + '</span>' : '') + '</b><p>' + (r.win || '') + '</p>' +
           (r.credit ? '<p class="cr">' + r.credit + '</p>' : '') +
           '<button class="btn primary small nx" data-act="next" type="button">' + (isLastRound() ? '스테이지 마무리' : '다음 →') + ' <span class="k">Enter</span></button>', 'good');
       } else {
         registerMiss(r.miss);
         state.streak = 0;
+        syncFever();
         var note = (r.notes && r.notes[shape]) ? r.notes[shape] : '칼날 방향을 바꿔 다시 세워 보세요.';
         A.wrong();
         setFeedback('<b>단면이 ' + SHAPES[shape].name + '이 나왔어요</b><p>' + note + '</p>' +
@@ -1722,23 +1774,29 @@
     var cap = r.vessel === 'sphere' ? 2 : 3;
     var targetFrac = r.answer / cap;
     state.lastTargetFrac = targetFrac;
-    var ok = state.poured === r.answer;
+    var level = clamp(state.level, 0, 1.2);
+    var diff = level - targetFrac;
+    var ok = level <= 1.004 && Math.abs(diff) <= 0.08;
     state.ok = ok;
     if (ok) {
       state.stats.correct++;
-      award(state.attempts === 1, 120);
+      var spd2 = state.attempts === 1 ? speedBonus() : 0;
+      award(state.attempts === 1, 120, spd2);
       A.correct(state.streak);
-      spawnSparks(P([0, waterLevelY(Math.min(1, state.poured / cap), r.vessel), 0])[0],
-        P([0, waterLevelY(Math.min(1, state.poured / cap), r.vessel), 0])[1], 26, V.s * 0.9);
-      setFeedback('<b>정확합니다 — ' + state.poured + '컵</b><p>' + (r.win || '') + '</p>' +
+      var lvl = Math.min(1, level);
+      spawnSparks(P([0, waterLevelY(lvl, r.vessel), 0])[0],
+        P([0, waterLevelY(lvl, r.vessel), 0])[1], 26, V.s * 0.9);
+      setFeedback('<b>적중! ' + (Math.round(level * cap * 10) / 10) + '컵' + (spd2 > 0 ? ' · <span style="color:#f5c069">스피드 +' + spd2 + '</span>' : '') + '</b><p>' + (r.win || '') + '</p>' +
         '<button class="btn primary small nx" data-act="next" type="button">' + (isLastRound() ? '스테이지 마무리' : '다음 →') + ' <span class="k">Enter</span></button>', 'good');
     } else {
       registerMiss(r.miss);
       state.streak = 0;
-      var msg = state.poured < r.answer ? (r.under || '조금 더 부어야 해요.') : (r.over || '넘쳤어요!');
-      if (state.poured > r.answer) { state.spilled = true; state.overflowAt = now(); A.overflow(); }
+      syncFever();
+      var over = level > targetFrac + 0.08 || level > 1.004;
+      var msg = over ? (r.over || '넘쳤어요!') : (r.under || '조금 더 부어야 해요.');
+      if (over) { state.spilled = true; state.overflowAt = now(); A.overflow(); }
       else A.wrong();
-      setFeedback('<b>' + (state.poured < r.answer ? '아직 덜 찼어요' : '넘쳤어요') + ' — ' + state.poured + '컵</b><p>' + msg + '</p>' +
+      setFeedback('<b>' + (over ? '넘쳤어요' : '아직 덜 찼어요') + ' — ' + (Math.round(level * cap * 10) / 10) + '컵</b><p>' + msg + '</p>' +
         '<button class="btn small nx" data-act="retry" type="button">다시 붓기 <span class="k">R</span></button>', 'bad',
         { kind: 'ratio', vessel: r.vessel });
     }
@@ -1760,6 +1818,7 @@
       var extraCircle = (state.pieces.circle || 0) !== cNeed;
       registerMiss(extraCircle ? 'base-count' : r.miss);
       state.streak = 0;
+      syncFever();
       A.wrong();
       var msg;
       if (r.solid === 'cone' && cNeed === 1 && (state.pieces.circle || 0) >= 2) msg = '원뿔의 밑면은 <b>1개</b>예요. 밑면 2개는 원기둥입니다.';
@@ -1785,7 +1844,7 @@
       updateArea();
     } else {
       state.stats.correct++;
-      award(state.attempts === 1, 120);
+      award(state.attempts === 1, 120, state.attempts === 1 ? speedBonus() : 0);
       A.correct(state.streak);
       setFeedback('<b>맞았습니다 — ' + (r.solid === 'tetra' ? '정사면체' : '삼각기둥') + '</b><p>' + (r.win || '') + '</p>' +
         (r.credit ? '<p class="cr">' + r.credit + '</p>' : '') +
@@ -1804,7 +1863,7 @@
       document.body.classList.add('is-result');
       state.ok = true;
       state.stats.correct++;
-      award(state.attempts === 1, 120);
+      award(state.attempts === 1, 120, state.attempts === 1 ? speedBonus() : 0);
       A.correct(state.streak);
       setFeedback('<b>맞았습니다 — ' + r.area.answer + 'π</b><p>' + (r.win || '') + '</p>' +
         (r.area.eq ? '<p class="cr">' + r.area.eq + ' = ' + r.area.answer + 'π</p>' : '') +
@@ -1814,6 +1873,7 @@
     } else {
       registerMiss(r.miss);
       state.streak = 0;
+      syncFever();
       A.wrong();
       var msg = r.miss === 'radius-diameter'
         ? (r.diameter ? '지름 ' + r.diameter + '의 반지름은 <b>' + (r.diameter / 2) + '</b>. πr²에는 반지름을 넣어요.' : '반지름을 다시 확인하세요.')
@@ -1827,6 +1887,11 @@
   function onModeResult(ok) {
     var nx = document.querySelector('[data-act="next"]');
     if (nx) nx.style.display = 'none';
+    if (state.mode === 'timeattack') {
+      if (!ok) state.tl = Math.max(0, state.tl - 3000);
+      setTimeout(nextRound, ok ? 720 : 950);
+      return;
+    }
     if (state.mode === 'endless') {
       if (!ok) {
         state.lives--;
@@ -1849,6 +1914,8 @@
   function isLastRound() { return state.roundIdx >= state.rounds.length - 1; }
 
   function nextRound() {
+    if (state.screen !== 'play') return;
+    if (state.mode === 'timeattack' && state.taDone) return;
     if (state.mode === 'lesson') {
       if (isLastRound()) { stageClear(); return; }
       state.roundIdx++; startRound(); return;
@@ -1856,6 +1923,11 @@
     if (state.mode === 'endless') {
       state.roundIdx++;
       state.rounds[state.roundIdx] = makeEndlessRound();
+      startRound(); return;
+    }
+    if (state.mode === 'timeattack') {
+      state.roundIdx++;
+      state.rounds[state.roundIdx] = makeTARound();
       startRound(); return;
     }
     if (isLastRound()) { challengeEnd(true); return; }
@@ -1932,6 +2004,8 @@
       writeSave();
     }
     window.ArcadeReport.mount($('report-mount'), data);
+    $('btn-teacher').style.display = '';
+    state.lastReport = 'lesson';
     $('report-best').textContent = '이 기기 최고 기록 · ' + state.save.best.grade + '등급 / 무한 모드 ' + (state.save.best.endless || 0) + '점';
     $('record-ribbon').classList.remove('on');
     show('report');
@@ -1956,6 +2030,8 @@
       title: '무한 모드 결과'
     };
     window.ArcadeReport.mount($('report-mount'), data);
+    state.lastReport = 'endless';
+    $('btn-teacher').style.display = '';
     $('report-best').textContent = '무한 모드 최고 ' + (state.save.best.endless || 0) + '점';
     $('record-ribbon').classList.toggle('on', isNew);
     show('report');
@@ -1978,8 +2054,89 @@
       title: '챌린지 모드 결과'
     };
     window.ArcadeReport.mount($('report-mount'), data);
+    state.lastReport = 'challenge';
+    $('btn-teacher').style.display = '';
     $('report-best').textContent = '챌린지 · ' + (win ? 'S등급 달성' : cleared + '라운드 통과');
     $('record-ribbon').classList.remove('on');
+    show('report');
+  }
+
+  /* ------------------------------------------------------- 60초 타임어택 */
+  var TA_POOL = null;
+  function taPool() {
+    if (TA_POOL) return TA_POOL;
+    TA_POOL = [];
+    STAGES.forEach(function (st) {
+      st.rounds.forEach(function (r) { if (r.mode !== 'net') TA_POOL.push(r); });
+    });
+    return TA_POOL;
+  }
+  function taKey(t) { return t.solid + ':' + (t.target || t.vessel) + ':' + (t.answer || '') + ':' + (t.cuts ? t.cuts.length : 0); }
+  function makeTARound() {
+    var pool = taPool();
+    var t = pool[Math.floor(Math.random() * pool.length)];
+    for (var i = 0; i < 7 && state.lastTAKey === taKey(t); i++) t = pool[Math.floor(Math.random() * pool.length)];
+    state.lastTAKey = taKey(t);
+    return JSON.parse(JSON.stringify(t));
+  }
+  function taGrade(sc) {
+    if (sc >= 4000) return 'S+';
+    if (sc >= 2800) return 'S';
+    if (sc >= 1800) return 'A';
+    if (sc >= 1000) return 'B';
+    return 'C';
+  }
+  function dateStr() {
+    var d = new Date();
+    return d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.';
+  }
+  function mountCert(d) {
+    $('record-ribbon').classList.remove('on');
+    $('report-mount').innerHTML =
+      '<div class="cert">' +
+        (d.isNew ? '<div class="cert-new">NEW</div>' : '') +
+        '<div class="cert-top"><span>60초 타임어택</span><span>' + dateStr() + '</span></div>' +
+        '<div class="cert-grade" data-grade="' + d.grade + '">' + d.grade + '</div>' +
+        '<div class="cert-score">' + d.score.toLocaleString() + '<span>점</span></div>' +
+        '<div class="cert-rows">' +
+          '<div><span>최대 콤보</span><b>×' + d.combo + '</b></div>' +
+          '<div><span>정답</span><b>' + d.correct + '</b></div>' +
+          '<div><span>정확도</span><b>' + Math.round(d.acc * 100) + '%</b></div>' +
+        '</div>' +
+        '<div class="cert-foot">중1 수학 6단원 · 입체도형</div>' +
+        '<div class="cert-best">개인 최고 ' + (d.best || 0).toLocaleString() + '점' + (d.isNew ? ' · 방금 갱신!' : '') + '</div>' +
+      '</div>';
+  }
+  function startTimeAttack() {
+    state.mode = 'timeattack';
+    state.stageIdx = 0;
+    state.stats = { firstTry: 0, total: 0, attempts: 0, correct: 0, misses: {}, perStage: [], startedAt: now(), endedAt: 0 };
+    state.score = 0; state.streak = 0; state.bestStreak = 0; state.lives = 0;
+    state.roundIdx = 0;
+    state.lastTAKey = '';
+    state.rounds = [makeTARound()];
+    state.tl = 60000; state.tlMax = 60000; state.taDone = false;
+    state.lastReport = 'ta';
+    $('btn-teacher').style.display = 'none';
+    show('play');
+    startRound();
+    toast('60초! 최대한 많이 맞혀라');
+  }
+  function timeAttackEnd() {
+    if (state.taDone) return;
+    state.taDone = true;
+    state.pouring = false;
+    var best = state.save.best;
+    var isNew = state.score > (best.ta || 0);
+    if (isNew) { best.ta = state.score; writeSave(); }
+    if (isNew) A.record(); else A.clear();
+    var acc = state.stats.attempts ? state.stats.correct / state.stats.attempts : 0;
+    mountCert({
+      grade: taGrade(state.score), score: state.score, combo: state.bestStreak,
+      correct: state.stats.correct, acc: acc, best: state.save.best.ta || 0, isNew: isNew
+    });
+    $('report-title') && ($('report-title').textContent = '60초 타임어택');
+    $('report-best').textContent = '개인 최고 ' + (state.save.best.ta || 0) + '점';
     show('report');
   }
 
@@ -2048,15 +2205,46 @@
     drawParts(ctx);
     ctx.restore();
 
-    if (state.mode === 'endless') {
+    if (state.mode === 'endless' || state.mode === 'timeattack') {
       var frac = state.tlMax ? clamp(state.tl / state.tlMax, 0, 1) : 1;
       ctx.save();
       ctx.fillStyle = 'rgba(255,255,255,.07)';
-      ctx.fillRect(0, 0, dim.w, 3);
-      ctx.fillStyle = frac < 0.3 ? 'rgba(255,120,140,.95)' : 'rgba(102,227,208,.9)';
-      ctx.fillRect(0, 0, dim.w * frac, 3);
+      ctx.fillRect(0, 0, dim.w, 4);
+      ctx.fillStyle = frac < 0.22 ? 'rgba(255,110,130,.98)' : (frac < 0.45 ? 'rgba(245,192,105,.95)' : 'rgba(102,227,208,.92)');
+      ctx.fillRect(0, 0, dim.w * frac, 4);
       ctx.restore();
+    } else if (state.phase === 'aim') {
+      drawSpeed(ctx, dim.w, dim.h, t);
     }
+  }
+
+  function drawSpeed(ctx, w, h, t) {
+    if (!speedActive()) return;
+    var b = speedBonus();
+    var bw = 158, bh = 24, x = w / 2 - bw / 2, y = 9;
+    ctx.save();
+    roundRect(ctx, x, y, bw, bh, 12);
+    ctx.fillStyle = 'rgba(8,17,25,.78)';
+    ctx.strokeStyle = 'rgba(245,192,105,' + (0.3 + 0.3 * (b / 150)) + ')';
+    ctx.lineWidth = 1.2;
+    ctx.fill(); ctx.stroke();
+
+    var innerW = bw - 6;
+    var f = b / 150;
+    if (f > 0.01) {
+      var g = ctx.createLinearGradient(x, 0, x + innerW, 0);
+      g.addColorStop(0, 'rgba(245,192,105,.85)');
+      g.addColorStop(1, 'rgba(255,143,163,.85)');
+      ctx.fillStyle = g;
+      roundRect(ctx, x + 3, y + bh - 5, innerW * f, 2.6, 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = b > 60 ? 'rgba(255,224,170,.98)' : 'rgba(200,215,225,.8)';
+    ctx.font = '800 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('⚡ 스피드 +' + b, w / 2, y + 14);
+    ctx.textAlign = 'left';
+    ctx.restore();
   }
 
   function drawSliceScene(w, h, t) {
@@ -2086,15 +2274,16 @@
     }
   }
 
-  function hint(w, h, text) {
+  function hint(w, h, text, dy) {
     ctx.save();
     ctx.font = '600 11.5px system-ui, sans-serif';
     var tw = ctx.measureText(text).width;
+    var y = h - 33 - (dy || 0);
     ctx.fillStyle = 'rgba(8,18,26,.62)';
-    roundRect(ctx, w / 2 - tw / 2 - 12, h - 33, tw + 24, 23, 12);
+    roundRect(ctx, w / 2 - tw / 2 - 12, y, tw + 24, 23, 12);
     ctx.fill();
     ctx.fillStyle = 'rgba(170,200,215,.85)';
-    ctx.fillText(text, w / 2 - tw / 2, h - 17);
+    ctx.fillText(text, w / 2 - tw / 2, y + 16);
     ctx.restore();
   }
 
@@ -2128,14 +2317,26 @@
     if (state.screen === 'play' && state.round) {
       if (state.round.mode === 'pour') {
         var cap = state.round.vessel === 'sphere' ? 2 : 3;
-        var target = clamp(state.poured / cap, 0, 1);
-        state.waterShown = lerp(state.waterShown, target, Math.min(1, dt / 90));
-        state.cupTilt = lerp(state.cupTilt, state.cupTiltTarget, Math.min(1, dt / 90));
-        state.slosh = lerp(state.slosh, 0, Math.min(1, dt / 700));
+        if (state.pouring && state.phase === 'aim') {
+          state.level = Math.min(1.12, state.level + dt / 1000 * 0.55);
+          var cupNow = Math.floor(state.level * cap + 0.0001);
+          if (cupNow > state.lastCupTick) { state.lastCupTick = cupNow; A.tick(); }
+          if (state.level > 1) spillNow();
+        }
+        state.poured = state.level * cap;
+        state.waterShown = lerp(state.waterShown, Math.min(1, state.level), Math.min(1, dt / 70));
+        state.cupTilt = lerp(state.cupTilt, state.cupTiltTarget, Math.min(1, dt / 80));
+        state.slosh = state.pouring ? 0.65 : lerp(state.slosh, 0, Math.min(1, dt / 700));
       }
       if (state.mode === 'endless' && state.phase !== 'result') {
         state.tl -= dt;
         if (state.tl <= 0) { state.tl = 0; timeOut(); }
+      }
+      if (state.mode === 'timeattack') {
+        state.tl -= dt;
+        state.hudAcc = (state.hudAcc || 0) + dt;
+        if (state.hudAcc > 100) { state.hudAcc = 0; updateHud(); }
+        if (state.tl <= 0) { state.tl = 0; if (!state.taDone) timeAttackEnd(); }
       }
       draw(t);
     } else if (state.screen === 'title') {
@@ -2152,6 +2353,7 @@
     state.ok = false;
     registerMiss(state.round.miss);
     state.streak = 0;
+    syncFever();
     state.lives--;
     A.wrong();
     setFeedback('<b>시간 초과</b><p>다음 판은 더 빠르게. 같은 개념이에요.</p>', 'bad');
@@ -2161,31 +2363,53 @@
   }
 
   /* --------------------------------------------------------------- actions */
+  function capOf() { return state.round.vessel === 'sphere' ? 2 : 3; }
+
+  /* 한 컵 버튼(폴백) */
   function actPour() {
     if (state.phase !== 'aim') return;
-    var r = state.round;
-    var cap = r.vessel === 'sphere' ? 2 : 3;
-    if (state.poured >= cap + 1) return;
-    state.poured++;
+    var cap =capOf();
+    if (state.level >= 1.1) return;
+    state.level = Math.min(1.12, state.level + 1 / cap);
+    state.waterShown = Math.min(1, state.level);
     state.cupTiltTarget = -0.5;
     state.slosh = 1;
     A.pour();
     setTimeout(function () { state.cupTiltTarget = 0; }, 430);
-    if (state.poured > cap) {
-      state.spilled = true;
-      state.overflowAt = now();
-      A.overflow();
-      var rim = P([0, 2, 0]);
-      spawnDrops(rim[0], rim[1], 12);
-    }
+    if (state.level > 1) spillNow();
     setFeedback('', '');
   }
 
   function actUndo() {
-    if (state.phase !== 'aim' || state.poured <= 0) return;
-    state.poured--;
-    if (state.poured <= (state.round.vessel === 'sphere' ? 2 : 3)) state.spilled = false;
+    if (state.phase !== 'aim' || state.level <= 0) return;
+    state.level = Math.max(0, state.level - 1 / capOf());
+    state.waterShown = Math.min(1, state.level);
+    if (state.level <= 1) state.spilled = false;
     A.tick();
+  }
+
+  function spillNow() {
+    if (state.spilled) return;
+    state.spilled = true;
+    state.overflowAt = now();
+    A.splashBig();
+    var rim = P([0, 2, 0]);
+    spawnDrops(rim[0], rim[1], 12);
+  }
+
+  function startPour() {
+    if (state.phase !== 'aim' || state.round.mode !== 'pour' || state.pouring) return;
+    if (state.level >= 1.1) return;
+    state.pouring = true;
+    state.cupTiltTarget = -0.5;
+    state.slosh = 1;
+    A.pourStart();
+  }
+  function stopPour() {
+    if (!state.pouring) return;
+    state.pouring = false;
+    state.cupTiltTarget = 0;
+    A.pourStop();
   }
 
   function actNext() {
@@ -2253,6 +2477,7 @@
     var drag = { on: false, x: 0, y: 0, acc: 0, moved: false };
     cv.addEventListener('pointerdown', function (e) {
       if (state.phase !== 'aim') return;
+      if (state.round.mode === 'pour') { startPour(); return; }
       drag.on = true; drag.x = e.clientX; drag.y = e.clientY; drag.acc = 0; drag.moved = false;
       try { cv.setPointerCapture(e.pointerId); } catch (err) {}
     });
@@ -2275,11 +2500,13 @@
       }
     });
     cv.addEventListener('pointerup', function () {
+      if (state.pouring) { stopPour(); return; }
       if (!drag.on) return;
       drag.on = false;
-      if (state.round.mode === 'pour' && !drag.moved) actPour();
     });
-    cv.addEventListener('pointercancel', function () { drag.on = false; });
+    cv.addEventListener('pointercancel', function () { drag.on = false; stopPour(); });
+    cv.addEventListener('pointerleave', function () { stopPour(); });
+    window.addEventListener('blur', function () { stopPour(); });
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && state.screen === 'title') { startLesson(false); return; }
@@ -2326,13 +2553,21 @@
       state.stageIdx++; openIntro();
     });
     $('btn-home').addEventListener('click', function () { goTitle(); });
-    $('btn-report-again').addEventListener('click', function () { startLesson(false); });
+    $('btn-report-again').addEventListener('click', function () {
+      if (state.lastReport === 'ta') { startTimeAttack(); return; }
+      if (state.lastReport === 'endless') { startEndless(); return; }
+      if (state.lastReport === 'challenge') { startChallenge(); return; }
+      startLesson(false);
+    });
     $('btn-report-home').addEventListener('click', function () { window.location.href = '../'; });
     $('btn-endless').addEventListener('click', function () { A.unlock(); startEndless(); });
     $('btn-challenge').addEventListener('click', function () { A.unlock(); startChallenge(); });
+    $('btn-timeattack').addEventListener('click', function () { A.unlock(); startTimeAttack(); });
+    $('btn-clear-ta').addEventListener('click', function () { A.unlock(); startTimeAttack(); });
     $('btn-how').addEventListener('click', function () { $('help').classList.add('on'); });
     $('btn-help-close').addEventListener('click', function () { $('help').classList.remove('on'); });
     $('btn-teacher').addEventListener('click', function () {
+      if (state.lastReport === 'ta') return;
       var m = $('report-mount');
       m.classList.toggle('teacher');
       this.textContent = m.classList.contains('teacher') ? '학생 화면으로' : '교사용 크게 보기';

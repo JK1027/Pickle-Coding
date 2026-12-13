@@ -127,6 +127,26 @@
     },
     speedup: function () {
       tone({ freq: 440, slide: 880, dur: 0.18, type: 'square', gain: 0.035 });
+    },
+    fever: function () {
+      [392, 523, 659, 880, 1175].forEach(function (f, i) {
+        tone({ freq: f, dur: 0.26, type: 'triangle', gain: 0.05, delay: i * 0.055 });
+        tone({ freq: f * 2, dur: 0.16, type: 'sine', gain: 0.02, delay: i * 0.055 });
+      });
+      noise({ dur: 0.45, freq: 4200, freqTo: 1800, gain: 0.03, q: 1.1 });
+    },
+    feverOff: function () {
+      tone({ freq: 620, slide: 320, dur: 0.28, type: 'sine', gain: 0.04 });
+    },
+    pourStart: function () {
+      noise({ dur: 0.7, freq: 620, freqTo: 900, gain: 0.09, q: 0.5, pow: 0.7 });
+    },
+    pourStop: function () {
+      noise({ dur: 0.16, freq: 1000, freqTo: 500, gain: 0.06, q: 0.6 });
+    },
+    splashBig: function () {
+      noise({ dur: 0.38, freq: 1200, freqTo: 380, gain: 0.14, q: 0.45, pow: 1.1 });
+      tone({ freq: 140, slide: 90, dur: 0.3, type: 'sawtooth', gain: 0.05 });
     }
   };
 

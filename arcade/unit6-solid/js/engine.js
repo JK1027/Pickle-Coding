@@ -798,7 +798,7 @@
     ctx.lineWidth = 1.6;
     ctx.stroke();
     // 위 테두리(입구)
-    if (!skipRim) {
+    if (!skipRim && kind !== 'sphere') {
       var b = SOLID[kind] || SOLID.cylinder;
       var topRing = ring(kind === 'sphere' ? b.r : 0.985, b.top - (kind === 'sphere' ? 0 : 0.01), 30).map(proj);
       ctx.beginPath();
@@ -1087,7 +1087,7 @@
     if (frac <= 0.004) return null;
     var y = waterLevelY(frac, kind);
     if (kind !== 'sphere') return meshCylinder(0.985, -1.0, Math.max(-0.985, y), 40);
-    var R = 1.06, nLon = 34, nLat = 18, faces = [], j, i;
+    var R = 1.06, nLon = 32, nLat = 24, faces = [], j, i;
     for (j = 0; j < nLat; j++) {
       var p1 = Math.PI * j / nLat, p2 = Math.PI * (j + 1) / nLat;
       var y1 = R * Math.cos(p1), y2 = R * Math.cos(p2);

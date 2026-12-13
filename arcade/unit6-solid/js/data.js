@@ -87,6 +87,7 @@
       intro: '원기둥의 가운데 세로선이 <b>축</b>이에요. 칼날을 어느 방향으로 세우느냐에 따라 단면의 모양이 달라집니다.',
       tip: '방향 버튼(1·2·3) 또는 화면 끌기 → [베기] 또는 Enter',
       minutes: '3분',
+      tutorial: true,
       rounds: [
         {
           mode: 'slice', solid: 'cylinder', target: 'circle',

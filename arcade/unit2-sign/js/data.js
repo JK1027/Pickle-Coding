@@ -1,0 +1,402 @@
+/* ==========================================================================
+   2단원 · 정수와 유리수 — 좀비 서바이벌 · 부호 게이트
+   data.js — 스테이지 5 · 게이트 43 · 보스 24 · 오개념 코드
+   --------------------------------------------------------------------------
+   출제 원칙(설정집 §3.1): 한두 자리 정수, 분모 2·3·4·6 분수, 한 자리 소수.
+   게이트는 "지금 분대 숫자에 적용되는 식"이다. 두 게이트 중 결과가 더 큰 쪽이 정답.
+   · op 게이트  : {op:'+', x:5}          →  n + 5          라벨 "+5"
+   · 식 게이트  : {expr:'{n} − 3×(−2)'}  →  식을 그대로 계산  라벨 "12 − 3×(−2)"
+   라벨과 값이 어긋나지 않도록 식 게이트는 같은 문자열을 파서로 계산한다.
+   ========================================================================== */
+(function (global) {
+  'use strict';
+
+  var GAME = {
+    id: 'sign-survival',
+    unit: 2,
+    title: '좀비 서바이벌 · 부호 게이트',
+    subtitle: '중1 수학 2단원 · 정수와 유리수',
+    tagline: '부호는 방향 — 더 커지는 게이트로 돌파하고, 보스의 방패를 식으로 깬다',
+    rounds: 43,
+    bossRounds: 24
+  };
+
+  /* ---------------------------------------------------------------- 오개념 */
+  var MISS = {
+    'neg-add-sign': {
+      label: '음수를 더할 때의 방향',
+      note: '+(−a)는 왼쪽으로 a만큼, 곧 −a와 같습니다.',
+      line: '오늘은 <b>+(−a)는 왼쪽으로 a</b>만큼이라는 것만 짚어 주세요.'
+    },
+    'minus-minus': {
+      label: '−(−a)의 부호',
+      note: '−(−a) = +a. 빼기가 두 번 겹치면 방향이 두 번 뒤집힙니다.',
+      line: '오늘은 <b>−(−a) = +a</b>를 수직선에서 두 번 뒤집기로 보여 주세요.'
+    },
+    'neg-mult-sign': {
+      label: '음수 곱셈의 부호',
+      note: '(−)×(+)는 (−). 부호가 한 번만 뒤집힙니다.',
+      line: '오늘은 <b>음수×양수는 음수</b>라는 것만 확인해 주세요.'
+    },
+    'neg-neg-product': {
+      label: '(−)×(−)의 부호',
+      note: '(−)×(−)는 (+). 부호가 두 번 뒤집히면 양수가 됩니다.',
+      line: '오늘은 <b>(−)×(−) = +</b>를 두 번 뒤집기로 설명해 주세요.'
+    },
+    'neg-div-sign': {
+      label: '음수 나눗셈의 부호',
+      note: '나눗셈도 곱셈과 같은 부호 규칙입니다. (−)÷(−)는 (+).',
+      line: '오늘은 <b>나눗셈의 부호 규칙은 곱셈과 같다</b>만 짚어 주세요.'
+    },
+    'div-fraction': {
+      label: '분수로 나누기',
+      note: '÷(1/2) = ×2. 나누는 수의 역수를 곱합니다.',
+      line: '오늘은 <b>÷(1/2) = ×2</b>, <b>÷0.5 = ×2</b>만 다시 짚어 주세요.'
+    },
+    'mul-fraction': {
+      label: '분수 곱하기',
+      note: '×(1/2)는 절반, ÷2와 같습니다. 곱한다고 늘지 않습니다.',
+      line: '오늘은 <b>×(1/2) = ÷2</b>를 한 번만 확인해 주세요.'
+    },
+    'rational-mul': {
+      label: '유리수 곱셈의 부호',
+      note: '부호를 먼저 정하고, 분자끼리·분모끼리 곱합니다.',
+      line: '오늘은 <b>유리수도 부호를 먼저 정한다</b>만 짚어 주세요.'
+    },
+    'fraction-sum': {
+      label: '분모가 다른 분수의 덧셈',
+      note: '분모가 다르면 통분해서 계산합니다. −1/2 + 1/3 = −3/6 + 2/6.',
+      line: '오늘은 <b>통분한 뒤 분자끼리 더한다</b>만 확인해 주세요.'
+    },
+    'abs-value': {
+      label: '절댓값의 부호',
+      note: '|−6| = 6이지만 −|−6| = −6. 앞에 붙은 부호는 남습니다.',
+      line: '오늘은 <b>−|−6| = −6</b>처럼 앞의 부호가 남는다는 것만 짚어 주세요.'
+    },
+    'pow-sign': {
+      label: '(−2)² 과 −2²',
+      note: '(−2)² = +4, −2² = −4. 괄호 안의 음수까지 제곱되는지가 다릅니다.',
+      line: '오늘은 <b>(−2)² = 4, −2² = −4</b>를 나란히 써 주세요.'
+    },
+    'order-mixed': {
+      label: '혼합계산의 순서',
+      note: '곱셈·나눗셈을 먼저, 덧셈·뺄셈을 나중에 계산합니다.',
+      line: '오늘은 <b>곱셈 먼저, 덧셈 나중</b>만 표시해 가며 풀어 주세요.'
+    },
+    'neg-compare': {
+      label: '음수의 대소 비교',
+      note: '수직선에서 오른쪽이 큽니다. −1/2 < −1/3, −7 < −3.',
+      line: '오늘은 <b>수직선에서 오른쪽이 크다</b>만 다시 짚어 주세요.'
+    },
+    'zero-trap': {
+      label: '0이 되는 계산',
+      note: '0을 곱하거나 0이 되면 분대가 사라집니다. 0은 가장 작은 결과입니다.',
+      line: '오늘은 <b>0을 곱하면 0</b>이라는 것만 확인해 주세요.'
+    },
+    'one-trap': {
+      label: '1을 곱하면 그대로',
+      note: '1을 곱해도 값은 늘지 않습니다.',
+      line: '오늘은 <b>×1은 그대로</b>라는 것만 짚어 주세요.'
+    }
+  };
+
+  /* ------------------------------------------------------------ 수 표기/계산 */
+  function isFrac(x) { return x && typeof x === 'object' && typeof x.a === 'number' && typeof x.b === 'number'; }
+
+  function fracVal(x) { return x.a / x.b; }
+
+  function fmt(n) {
+    if (!isFinite(n)) return '0';
+    var r = Math.round(n * 1000) / 1000;
+    if (Math.abs(r - Math.round(r)) < 1e-9) return String(Math.round(r));
+    return String(r);
+  }
+
+  function disp(n) { return fmt(n).replace(/-/g, '−'); }
+
+  /* 게이트 식 파서 — + − × ÷, 괄호, 소수, ² 만 지원. eval은 쓰지 않는다. */
+  var cache = {};
+  function makeEval(src) {
+    if (cache[src]) return cache[src];
+    var s = src.replace(/\s+/g, '');
+    var i = 0;
+    function fail() { throw new Error('bad expr: ' + src + ' @' + i); }
+    function num() {
+      var st = i;
+      while (i < s.length && /[0-9.]/.test(s[i])) i++;
+      if (st === i) fail();
+      return parseFloat(s.slice(st, i));
+    }
+    function primary() {
+      if (s[i] === '(') { i++; var v = expr(); if (s[i] !== ')') fail(); i++; return v; }
+      if (s[i] === '|') { i++; var w = expr(); if (s[i] !== '|') fail(); i++; return Math.abs(w); }
+      return num();
+    }
+    function power() {
+      var v = primary();
+      while (s[i] === '²') { i++; v = v * v; }
+      return v;
+    }
+    function unary() {
+      if (s[i] === '-' || s[i] === '−') { i++; return -unary(); }
+      return power();
+    }
+    function term() {
+      var v = unary();
+      for (;;) {
+        var c = s[i];
+        if (c === '*' || c === '×') { i++; v *= unary(); }
+        else if (c === '/' || c === '÷') { i++; v /= unary(); }
+        else if (c === '(' || (c >= '0' && c <= '9')) { v *= unary(); } /* 3(−2) */
+        else break;
+      }
+      return v;
+    }
+    function expr() {
+      var v = term();
+      for (;;) {
+        var c = s[i];
+        if (c === '+') { i++; v += term(); }
+        else if (c === '-' || c === '−') { i++; v -= term(); }
+        else break;
+      }
+      return v;
+    }
+    var fn = function (n) {
+      i = 0;
+      var src2 = s.replace(/\{n\}/g, '(' + n + ')');
+      var saved = s; s = src2;
+      try {
+        var v = expr();
+        if (i < s.length) fail();
+        return v;
+      } finally { s = saved; }
+    };
+    cache[src] = fn;
+    return fn;
+  }
+
+  function gateLabel(g, n) {
+    if (g.expr) return g.expr.replace(/\{n\}/g, disp(n)).replace(/\s+/g, ' ');
+    var x = isFrac(g.x) ? g.x : null;
+    var neg = x ? x.a < 0 : g.x < 0;
+    var abs = x ? Math.abs(x.a) + '/' + x.b : fmt(Math.abs(g.x));
+    if (g.op === '+' || g.op === '-') {
+      if (g.op === '+' && !neg) return '+' + abs;
+      if (g.op === '+' && neg) return '+(−' + abs + ')';
+      if (g.op === '-' && !neg) return '−' + abs;
+      return '−(−' + abs + ')';
+    }
+    var sign = g.op === '×' || g.op === '*' ? '×' : '÷';
+    if (neg) return sign + '(−' + abs + ')';
+    if (x || abs.indexOf('.') >= 0) return sign + '(' + abs + ')';
+    return sign + abs;
+  }
+
+  function gateVal(g, n) {
+    if (g.expr) return makeEval(g.expr)(n);
+    var x = isFrac(g.x) ? fracVal(g.x) : g.x;
+    if (g.op === '+') return n + x;
+    if (g.op === '-') return n - x;
+    if (g.op === '*' || g.op === '×') return n * x;
+    return n / x;
+  }
+
+  /* ---------------------------------------------------------------- 스테이지 */
+  /* 게이트 라운드: L(왼쪽 레인) · R(오른쪽 레인). 값이 더 큰 쪽이 정답.
+     각 게이트의 miss = 그 게이트를 골랐을 때 짚어 줄 오개념 코드. */
+  var STAGES = [
+    /* ================================================================== ① */
+    {
+      id: 's1', badge: '①', name: '튜토리얼 · 부호는 방향',
+      concept: '<b>+</b>는 오른쪽, <b>−</b>는 왼쪽. 분대 숫자도 수직선 위를 움직입니다.',
+      intro: '좀비 떼가 몰려옵니다. 도로 위 두 게이트 중 <b>분대가 더 커지는 쪽</b>을 통과하세요. 게이트의 식은 지금 분대 숫자에 그대로 적용됩니다.',
+      tip: '← → / A D / 화면 왼쪽·오른쪽 탭',
+      recap: '부호는 값이 아니라 <b>방향</b>입니다. +(+)는 오른쪽, +(−)는 왼쪽.',
+      minutes: '3분', start: 10, supplyEvery: 3,
+      rounds: [
+        { L: { op: '+', x: 5, miss: 'neg-add-sign' }, R: { op: '-', x: 5, miss: 'neg-add-sign' } },
+        { L: { op: '+', x: 3, miss: 'neg-add-sign' }, R: { op: '+', x: 7, miss: 'neg-add-sign' } },
+        { L: { op: '+', x: -4, miss: 'neg-add-sign' }, R: { op: '+', x: -9, miss: 'neg-add-sign' } },
+        { L: { op: '+', x: 12, miss: 'neg-add-sign' }, R: { op: '-', x: 3, miss: 'neg-add-sign' } },
+        { L: { op: '+', x: -6, miss: 'neg-add-sign' }, R: { op: '+', x: 2, miss: 'neg-add-sign' } },
+        { L: { op: '+', x: 9, miss: 'neg-add-sign' }, R: { op: '+', x: 0, miss: 'zero-trap' } },
+        { L: { op: '+', x: -2, miss: 'neg-add-sign' }, R: { op: '+', x: -8, miss: 'neg-add-sign' } },
+        { L: { op: '+', x: 4, miss: 'neg-add-sign' }, R: { op: '+', x: 6, miss: 'neg-add-sign' } }
+      ],
+      boss: {
+        name: '보스 · 꼬마 좀비 대장',
+        intro: '방패에 적힌 식의 값을 고르세요. 정답 탄환만이 방패를 깹니다.',
+        hp: 4,
+        questions: [
+          { q: '(−3) + 8', a: 5, opts: [{ v: -5, code: 'neg-add-sign' }, { v: 11, code: 'neg-add-sign' }, { v: -11, code: 'neg-add-sign' }] },
+          { q: '−6 + (−4)', a: -10, opts: [{ v: 10, code: 'neg-add-sign' }, { v: -2, code: 'neg-add-sign' }, { v: 2, code: 'neg-add-sign' }] },
+          { q: '7 − (−3)', a: 10, opts: [{ v: 4, code: 'minus-minus' }, { v: -10, code: 'minus-minus' }, { v: -4, code: 'minus-minus' }] },
+          { q: '|−5| + (−8)', a: -3, opts: [{ v: 3, code: 'abs-value' }, { v: 13, code: 'abs-value' }, { v: -13, code: 'abs-value' }] }
+        ]
+      }
+    },
+
+    /* ================================================================== ② */
+    {
+      id: 's2', badge: '②', name: '정수 덧셈·뺄셈',
+      concept: '<b>−(−a) = +a</b>. 빼기가 두 번 겹치면 방향이 두 번 뒤집힙니다.',
+      intro: '이번 구간에는 <b>−(−4)</b>처럼 부호가 겹친 게이트가 나옵니다. 괄호 앞의 빼기를 먼저 방향으로 바꿔 보세요.',
+      tip: '−(−a)는 +a. 절댓값 |−6|은 0에서 떨어진 거리 6.',
+      recap: '−(−a) = +a, −|−6| = −6. 겹친 부호를 하나씩 방향으로 바꾸면 됩니다.',
+      minutes: '4분', start: 8, supplyEvery: 3,
+      rounds: [
+        { L: { op: '-', x: -4, miss: 'minus-minus' }, R: { op: '+', x: -4, miss: 'minus-minus' } },
+        { L: { op: '-', x: 9, miss: 'neg-add-sign' }, R: { op: '+', x: 9, miss: 'neg-add-sign' } },
+        { L: { op: '-', x: -7, miss: 'minus-minus' }, R: { op: '-', x: 7, miss: 'minus-minus' } },
+        { L: { expr: '{n} + |−6|', miss: 'abs-value' }, R: { expr: '{n} − |−6|', miss: 'abs-value' } },
+        { L: { op: '-', x: -2, miss: 'minus-minus' }, R: { op: '+', x: -2, miss: 'minus-minus' } },
+        { L: { op: '-', x: 5, miss: 'minus-minus' }, R: { op: '-', x: -5, miss: 'minus-minus' } },
+        { L: { op: '+', x: -8, miss: 'neg-add-sign' }, R: { op: '+', x: 8, miss: 'neg-add-sign' } },
+        { L: { expr: '{n} − |−3|', miss: 'abs-value' }, R: { expr: '{n} + |−3|', miss: 'abs-value' } }
+      ],
+      boss: {
+        name: '보스 · 방패 좀비',
+        intro: '방패의 식을 계산해 정답 탄환을 쏘세요. 부호가 겹친 식이 나옵니다.',
+        hp: 5,
+        questions: [
+          { q: '−4 − (−9)', a: 5, opts: [{ v: -13, code: 'minus-minus' }, { v: 13, code: 'minus-minus' }, { v: -5, code: 'minus-minus' }] },
+          { q: '2 − 8', a: -6, opts: [{ v: 6, code: 'neg-add-sign' }, { v: -10, code: 'neg-add-sign' }, { v: 10, code: 'neg-add-sign' }] },
+          { q: '−12 − (−12)', a: 0, opts: [{ v: -24, code: 'minus-minus' }, { v: 24, code: 'minus-minus' }, { v: 12, code: 'minus-minus' }] },
+          { q: '−7과 −3 중 더 큰 수', a: -3, opts: [{ v: -7, code: 'neg-compare' }, { v: 7, code: 'neg-compare' }, { v: 3, code: 'neg-compare' }] },
+          { q: '|−7| − |−4|', a: 3, opts: [{ v: 11, code: 'abs-value' }, { v: -3, code: 'abs-value' }, { v: 7, code: 'abs-value' }] }
+        ]
+      }
+    },
+
+    /* ================================================================== ③ */
+    {
+      id: 's3', badge: '③', name: '곱셈·나눗셈',
+      concept: '<b>(−)×(−) = +</b>. 부호가 두 번 뒤집히면 양수가 됩니다.',
+      intro: '게이트가 <b>×2</b>, <b>÷(−3)</b>처럼 곱셈·나눗셈으로 바뀝니다. 부호를 먼저 정하고 수를 계산하세요.',
+      tip: '부호를 먼저! (−)×(−)=+, (−)÷(−)=+, 분수로 나누면 역수 곱.',
+      recap: '곱셈·나눗셈은 부호를 먼저 정합니다. ÷(1/2) = ×2.',
+      minutes: '4분', start: 6, supplyEvery: 3,
+      rounds: [
+        { L: { op: '×', x: 3, miss: 'neg-mult-sign' }, R: { op: '×', x: -3, miss: 'neg-mult-sign' } },
+        { L: { op: '×', x: -1, miss: 'neg-mult-sign' }, R: { op: '×', x: 2, miss: 'neg-mult-sign' } },
+        { L: { op: '÷', x: -3, miss: 'neg-div-sign' }, R: { op: '÷', x: 3, miss: 'neg-div-sign' } },
+        { L: { op: '×', x: { a: 1, b: 2 }, miss: 'mul-fraction' }, R: { op: '÷', x: { a: 1, b: 2 }, miss: 'div-fraction' } },
+        { L: { op: '×', x: -2, miss: 'neg-mult-sign' }, R: { op: '+', x: 3, miss: 'neg-mult-sign' } },
+        { L: { op: '×', x: 0, miss: 'zero-trap' }, R: { op: '+', x: 6, miss: 'zero-trap' } },
+        { L: { op: '÷', x: { a: 1, b: 3 }, miss: 'div-fraction' }, R: { op: '×', x: { a: 1, b: 3 }, miss: 'div-fraction' } },
+        { L: { op: '÷', x: 2, miss: 'neg-div-sign' }, R: { op: '÷', x: -2, miss: 'neg-div-sign' } }
+      ],
+      boss: {
+        name: '보스 · 쌍둥이 좀비',
+        intro: '두 좀비가 방패를 겹쳤습니다. 식의 값을 골라 하나씩 깨세요.',
+        hp: 5,
+        questions: [
+          { q: '(−3) × (−7)', a: 21, opts: [{ v: -21, code: 'neg-neg-product' }, { v: -10, code: 'neg-neg-product' }, { v: 10, code: 'neg-neg-product' }] },
+          { q: '(−48) ÷ 6', a: -8, opts: [{ v: 8, code: 'neg-div-sign' }, { v: -42, code: 'neg-div-sign' }, { v: 42, code: 'neg-div-sign' }] },
+          { q: '(−2) × 5 × (−1)', a: 10, opts: [{ v: -10, code: 'neg-neg-product' }, { v: -7, code: 'neg-neg-product' }, { v: 7, code: 'neg-neg-product' }] },
+          { q: '0 ÷ (−5)', a: 0, opts: [{ v: -5, code: 'zero-trap' }, { v: 5, code: 'zero-trap' }, { v: 1, code: 'zero-trap' }] },
+          { q: '(−1) × (−1) × (−1)', a: -1, opts: [{ v: 1, code: 'neg-mult-sign' }, { v: 3, code: 'neg-mult-sign' }, { v: -3, code: 'neg-mult-sign' }] }
+        ]
+      }
+    },
+
+    /* ================================================================== ④ */
+    {
+      id: 's4', badge: '④', name: '혼합계산·유리수',
+      concept: '곱셈·나눗셈을 먼저, <b>÷(1/2) = ×2</b>. 이제 게이트에 식이 통째로 적힙니다.',
+      intro: '게이트에 <b>12 − 3×(−2)</b>처럼 식이 적혀 있습니다. 식을 계산한 값이 새 분대 숫자가 됩니다. 두 식을 모두 계산해 더 큰 쪽을 고르세요.',
+      tip: '곱셈 먼저 → 부호 → 분수는 역수 곱. 두 게이트를 다 계산해야 합니다.',
+      recap: '혼합계산은 곱셈·나눗셈 먼저. 유리수도 부호를 먼저 정합니다.',
+      minutes: '4분', start: 12, supplyEvery: 3,
+      rounds: [
+        { L: { expr: '{n} + 2×(−3)', miss: 'order-mixed' }, R: { expr: '{n} − 2×(−3)', miss: 'order-mixed' } },
+        { L: { expr: '{n} ÷ (1/2)', miss: 'div-fraction' }, R: { expr: '{n} × (1/2)', miss: 'div-fraction' } },
+        { L: { expr: '{n} + (−1/2)×8', miss: 'rational-mul' }, R: { expr: '{n} − (−1/2)×8', miss: 'rational-mul' } },
+        { L: { expr: '{n} − (−2)×3', miss: 'minus-minus' }, R: { expr: '{n} + (−2)×3', miss: 'minus-minus' } },
+        { L: { expr: '{n} × 0.5', miss: 'mul-fraction' }, R: { expr: '{n} ÷ 0.5', miss: 'div-fraction' } },
+        { L: { expr: '{n} + (−3)²', miss: 'pow-sign' }, R: { expr: '{n} + (−3²)', miss: 'pow-sign' } },
+        { L: { expr: '{n} ÷ 3', miss: 'neg-div-sign' }, R: { expr: '{n} ÷ (−3)', miss: 'neg-div-sign' } },
+        { L: { expr: '{n} + (−2)²', miss: 'pow-sign' }, R: { expr: '{n} − (−2)²', miss: 'pow-sign' } }
+      ],
+      boss: {
+        name: '보스 · 거대 좀비',
+        intro: '방패의 식은 혼합계산입니다. 순서와 부호를 확인하고 발사하세요.',
+        hp: 7,
+        questions: [
+          { q: '(−2)² − 3', a: 1, opts: [{ v: -7, code: 'pow-sign' }, { v: 7, code: 'pow-sign' }, { v: -1, code: 'order-mixed' }] },
+          { q: '−2² + 6', a: 2, opts: [{ v: 10, code: 'pow-sign' }, { v: -10, code: 'pow-sign' }, { v: -2, code: 'pow-sign' }] },
+          { q: '(−12) ÷ (−3) × (−2)', a: -8, opts: [{ v: 8, code: 'neg-div-sign' }, { v: 2, code: 'neg-div-sign' }, { v: -2, code: 'neg-div-sign' }] },
+          { q: '−1/2 + 1/3', a: -1 / 6, opts: [{ v: 1 / 6, code: 'fraction-sum' }, { v: -5 / 6, code: 'fraction-sum' }, { v: 5 / 6, code: 'fraction-sum' }] },
+          { q: '3 − 4 × (−2)', a: 11, opts: [{ v: 2, code: 'order-mixed' }, { v: -5, code: 'order-mixed' }, { v: -11, code: 'order-mixed' }] },
+          { q: '8 ÷ (−1/2)', a: -16, opts: [{ v: 16, code: 'div-fraction' }, { v: -4, code: 'div-fraction' }, { v: 4, code: 'div-fraction' }] },
+          { q: '(−0.5) × (−6)', a: 3, opts: [{ v: -3, code: 'rational-mul' }, { v: 6, code: 'rational-mul' }, { v: -6, code: 'rational-mul' }] }
+        ]
+      }
+    },
+
+    /* ================================================================== ⑤ */
+    {
+      id: 's5', badge: '⑤', name: '보스전 · 오개념 총집합',
+      concept: '<b>(−2)²</b>과 <b>−2²</b>, <b>−1/2</b>과 <b>−1/3</b>. 함정만 모았습니다.',
+      intro: '최종 보스입니다. 게이트에도, 방패에도 그동안 배운 함정이 전부 나옵니다. 한 번 틀린 함정은 다시 나오지 않으니, 식을 끝까지 읽으세요.',
+      tip: '괄호 위치, 연산 순서, 음수 대소 — 세 가지만 확인하면 됩니다.',
+      recap: '(완료) 오개념을 피하는 것이 곧 실력입니다.',
+      minutes: '5분', start: 12, supplyEvery: 3,
+      rounds: [
+        { L: { expr: '{n} + (−2)²', miss: 'pow-sign' }, R: { expr: '{n} + (−2²)', miss: 'pow-sign' } },
+        { L: { expr: '{n} − (−3)×(−2)', miss: 'neg-neg-product' }, R: { expr: '{n} + (−3)×(−2)', miss: 'neg-neg-product' } },
+        { L: { expr: '{n} × (−1/2)', miss: 'rational-mul' }, R: { expr: '{n} × (1/2)', miss: 'rational-mul' } },
+        { L: { expr: '{n} ÷ (−2) × (−3)', miss: 'order-mixed' }, R: { expr: '{n} ÷ 2 + 3', miss: 'order-mixed' } },
+        { L: { expr: '{n} − 4 × (−2)', miss: 'order-mixed' }, R: { expr: '{n} + 4 × (−2)', miss: 'order-mixed' } },
+        { L: { expr: '{n} ÷ 2', miss: 'neg-div-sign' }, R: { expr: '{n} ÷ (−2)', miss: 'neg-div-sign' } },
+        { L: { expr: '{n} × (−1/2)', miss: 'rational-mul' }, R: { expr: '{n} + (−1/2)×6', miss: 'minus-minus' } },
+        { L: { expr: '{n} + (−1/2)×6', miss: 'minus-minus' }, R: { expr: '{n} − (−1/2)×6', miss: 'minus-minus' } },
+        { L: { expr: '{n} × 2 − 5', miss: 'order-mixed' }, R: { expr: '{n} − 2×5', miss: 'order-mixed' } }
+      ],
+      boss: {
+        name: '최종 보스 · 좀비 킹',
+        intro: '방패가 10겹입니다. 함정을 피해 정답 탄환을 계속 쏘세요.',
+        hp: 10,
+        questions: [
+          { q: '(−2)² − 2²', a: 0, opts: [{ v: 8, code: 'pow-sign' }, { v: -8, code: 'pow-sign' }, { v: 4, code: 'pow-sign' }] },
+          { q: '−3 − (−8)', a: 5, opts: [{ v: -11, code: 'minus-minus' }, { v: 11, code: 'minus-minus' }, { v: -5, code: 'minus-minus' }] },
+          { q: '(−1/2) ÷ (−1/4)', a: 2, opts: [{ v: -2, code: 'div-fraction' }, { v: 1 / 8, code: 'div-fraction' }, { v: 8, code: 'div-fraction' }] },
+          { q: '−1/2과 −1/3 중 더 큰 수', a: -1 / 3, opts: [{ v: -1 / 2, code: 'neg-compare' }, { v: 1 / 2, code: 'neg-compare' }, { v: 1 / 3, code: 'neg-compare' }] },
+          { q: '−7 + 4', a: -3, opts: [{ v: 3, code: 'neg-add-sign' }, { v: -11, code: 'neg-add-sign' }, { v: 11, code: 'neg-add-sign' }] },
+          { q: '(−3)² ÷ (−9)', a: -1, opts: [{ v: 1, code: 'neg-div-sign' }, { v: 3, code: 'neg-div-sign' }, { v: -3, code: 'neg-div-sign' }] },
+          { q: '5 − 2 × (−3)', a: 11, opts: [{ v: -9, code: 'order-mixed' }, { v: -1, code: 'order-mixed' }, { v: 5, code: 'order-mixed' }] },
+          { q: '−|−6| + 10', a: 4, opts: [{ v: 16, code: 'abs-value' }, { v: -16, code: 'abs-value' }, { v: -4, code: 'abs-value' }] },
+          { q: '(−2)³', a: -8, opts: [{ v: 8, code: 'pow-sign' }, { v: -6, code: 'pow-sign' }, { v: 6, code: 'pow-sign' }] },
+          { q: '1/2 − 2/3', a: -1 / 6, opts: [{ v: 1 / 6, code: 'fraction-sum' }, { v: -5 / 6, code: 'fraction-sum' }, { v: 5 / 6, code: 'fraction-sum' }] }
+        ]
+      }
+    }
+  ];
+
+  /* 무한·타임어택용 게이트 풀 — 스테이지 순서를 난이도 단계로 쓴다 */
+  var POOL = [];
+  STAGES.forEach(function (st, si) {
+    st.rounds.forEach(function (r) { POOL.push({ stage: si, tier: Math.min(3, Math.floor(si / 1.5)), L: r.L, R: r.R }); });
+  });
+
+  /* 보스 문제 풀 — 무한 모드 후반 '보스 습격'에 쓴다 */
+  var BOSS_POOL = [];
+  STAGES.forEach(function (st, si) {
+    st.boss.questions.forEach(function (q) { BOSS_POOL.push({ stage: si, q: q }); });
+  });
+
+  global.Unit2Data = {
+    GAME: GAME,
+    MISS: MISS,
+    STAGES: STAGES,
+    POOL: POOL,
+    BOSS_POOL: BOSS_POOL,
+    fmt: fmt,
+    disp: disp,
+    evalExpr: makeEval,
+    gateLabel: gateLabel,
+    gateVal: gateVal,
+    isFrac: isFrac
+  };
+})(window);

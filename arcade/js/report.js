@@ -58,7 +58,7 @@
           '<div class="grade-badge" data-grade="' + esc(grade) + '">' + esc(grade) + '</div>' +
           '<div>' +
             '<h2>' + esc(d.title || '수업 마무리 리포트') + '</h2>' +
-            '<p class="sub">6단원 · 입체도형 &nbsp;|&nbsp; ' + esc(d.modeLabel || '수업 모드') + '</p>' +
+            '<p class="sub">' + esc(d.unitLabel || '6단원 · 입체도형') + ' &nbsp;|&nbsp; ' + esc(d.modeLabel || '수업 모드') + '</p>' +
           '</div>' +
         '</div>' +
         '<div class="rep-grid">' +

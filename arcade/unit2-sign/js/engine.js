@@ -1960,7 +1960,7 @@
       var step = h * ratio * 1.16;          /* 스프라이트 폭 + 여백 → 좌우로 겹치지 않음 */
       var off = (r % 2 && cnt === vis.rows[0]) ? step * 0.5 : 0;
       for (var c = 0; c < cnt; c++) {
-        var ux = x0 + off + (c - (cnt - 1) / 2) * step * (1 - r * 0.09);
+        var ux = x0 + off + (c - (cnt - 1) / 2) * step;
         out.push({ x: ux, y: y0 - r * rowGap, h: h, w: h * ratio, row: r, i: idx++ });
       }
     }

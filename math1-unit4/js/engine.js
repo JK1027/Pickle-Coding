@@ -41,6 +41,7 @@
   let layoutRaf = 0;
   const dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [] };
   let endingShown = false;
+  let saveDisabled = false;
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
@@ -50,6 +51,7 @@
 
   /* ───────────────────────── 저장 ───────────────────────── */
   function save() {
+    if (saveDisabled) return; /* 진행 기록을 지운 직후에는 다시 쓰지 않는다 */
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* 저장 불가 환경 */ }
   }
   function loadSave() {
@@ -65,6 +67,15 @@
   }
 
   /* ───────────────────────── 유틸 ───────────────────────── */
+  /* ── 항해 시간 ──
+     시작 시각만 저장하면 이어하기 때 자리를 비운 시간까지 더해진다.
+     탭을 떠날 때 그 구간을 elapsed에 적립하고 현재 구간을 새로 시작한다. */
+  function accrueClock(keepRunning) {
+    if (!state.stageStartedAt) return;
+    state.elapsed = (state.elapsed || 0) + Math.max(0, Date.now() - state.stageStartedAt);
+    state.stageStartedAt = keepRunning ? Date.now() : 0;
+  }
+  function startClock() { state.stageStartedAt = Date.now(); }
   function fmtTime(ms) {
     const total = Math.max(0, Math.round(ms / 1000));
     const h = Math.floor(total / 3600);
@@ -390,11 +401,11 @@
     state.heldItem = null;
     if (!opts.resume) {
       state.progress[n] = blankProgress();
-      state.stageStartedAt = Date.now();
       state.elapsed = 0;
-    } else if (!state.stageStartedAt) {
-      state.stageStartedAt = Date.now();
+      if (n === 1) state.traps = []; /* 함정 회고는 이번 여정 기준 */
     }
+    /* 이어하기·새 단계 모두 지금부터 새 구간을 센다 (비운 시간 제외) */
+    startClock();
     endingShown = false;
     state.lastEnding = null;
     Sound.unlockAudio();
@@ -418,6 +429,7 @@
     }
     if (!target) { startStage(1); return; }
     state.stage = target;
+    startClock(); /* 자리를 비운 시간은 항해 시간에 넣지 않는다 */
     Sound.unlockAudio();
     applyBright();
     applySound();
@@ -2291,6 +2303,8 @@
       if (!target) return;
       if (pt.x === target.x && pt.y === target.y) {
         placeTarget(target);
+        /* 다음 섬은 새로 찍게 — 남아 있는 입력값이 다음 탭을 덮지 않게 비운다 */
+        fallback.querySelectorAll("input").forEach((i) => (i.value = ""));
         Sound.sfx.pickup();
         clearFeedback();
         if (cur >= pz.targets.length) {
@@ -2664,7 +2678,7 @@
     state.lastEnding = kind;
     const sd = stageData(kind === "true" ? 2 : 1);
     const end = sd.ending;
-    state.elapsed = Date.now() - (state.stageStartedAt || Date.now());
+    accrueClock(false); /* 이번 구간까지 적립하고 시계를 멈춘다 — 다시 볼 때 재계산하지 않는다 */
     if (kind === "normal") {
       state.normalSeen = true;
       state.unlocked = true;
@@ -2869,6 +2883,7 @@
     $("showCodeBtn").addEventListener("click", copyPassword);
     $("toTitleBtn").addEventListener("click", () => {
       closeModal("settingsModal");
+      accrueClock(false);
       save();
       showScreen("screen-title");
       syncTitleControls();
@@ -2895,6 +2910,7 @@
         return;
       }
       clearInterval(resetTick);
+      saveDisabled = true; /* pagehide 저장이 기록을 되살리지 않게 */
       clearSave();
       resetArmed = false;
       location.reload();
@@ -3021,6 +3037,8 @@
     applyBright();
     Sound.setSfx(state.sfx);
     Sound.setVolume(state.vol);
+    /* 저장된 BGM 꺼짐을 첫 화면부터 적용한다 — 시작 버튼에서 소리가 잠깐 나지 않게 */
+    if (!state.bgm) Sound.setBgm(false);
     if (state.bgm) {
       const kick = () => {
         Sound.unlockAudio();
@@ -3035,6 +3053,18 @@
     refreshContinue();
     showScreen("screen-title");
     initIntro(savedHasProgress(saved));
+    /* 탭을 떠날 때 현재 구간을 적립해 두고 저장한다 (닫아도 시간이 부풀지 않게).
+       진행 중인 구간이 없으면(타이틀·엔딩) 저장하지 않아, 다른 창의 최신 세이브를 덮지 않는다. */
+    const leave = () => {
+      if (!state.stageStartedAt) return;
+      accrueClock(false);
+      save();
+    };
+    window.addEventListener("pagehide", leave);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") leave();
+      else if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+    });
     let rzTimer = 0;
     const onResize = () => {
       clearTimeout(rzTimer);

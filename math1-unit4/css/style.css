@@ -562,7 +562,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .dlg-cue.on { opacity: .9; animation: cueFloat 1.6s ease-in-out infinite; }
 @keyframes cueFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
 .guide-fab {
-  position: absolute; right: 16px; bottom: 150px; z-index: 19;
+  position: absolute; right: 16px; bottom: calc(var(--dlg-h, 160px) + 22px); z-index: 19;
   width: 34px; height: 34px; border-radius: 50%;
   border: 1px solid var(--line); background: rgba(5,9,12,.7);
   color: var(--dim); cursor: pointer; opacity: 0; pointer-events: none;
@@ -572,7 +572,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .guide-fab::before { content: "…"; }
 
 /* 토스트 */
-.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 80; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 55; /* 모달(60)보다 아래 — 시트 지문을 가리지 않게 */ display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast {
   background: rgba(6,10,13,.95); border: 1px solid rgba(224,168,106,.35);
   color: #ffe6c8; font-size: 12px; padding: 9px 14px; border-radius: 8px;
@@ -1163,7 +1163,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .portrait { width: 58px; min-width: 58px; height: 76px; }
   .dlg-text { font-size: 13.5px; line-height: 1.62; }
   .dlg-cue { font-size: 9.5px; }
-  .guide-fab { bottom: 160px; right: 10px; }
+  .guide-fab { bottom: calc(var(--dlg-h, 132px) + 22px); right: 10px; }
 
   .modal { padding: 0; align-items: flex-end; }
   .modal-card {
@@ -1173,7 +1173,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .puzzle-card { width: 100%; }
   .modal-head h3 { font-size: 17px; }
   .modal-icon { width: 36px; height: 36px; font-size: 16px; }
-  .modal-actions { position: sticky; bottom: 0; background: linear-gradient(0deg, #081116 70%, transparent); padding-top: 8px; }
+  .modal-actions:last-child { position: sticky; bottom: 0; background: linear-gradient(0deg, #081116 70%, transparent); padding-top: 8px; }
   .puzzle-actions, .puzzle-controls { position: sticky; bottom: 0; background: linear-gradient(0deg, #081116 70%, transparent); padding: 10px 0 2px; }
   .puzzle-actions .btn-primary, .puzzle-controls .btn-primary { flex: 1; min-width: 0; }
 
@@ -1514,3 +1514,49 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 .stage.scene-fit .puzzle-fab:hover { transform: translateY(-1px); }
 .stage.scene-fit .puzzle-fab.solved,
 .stage.scene-fit .puzzle-fab.locked { transform: none; }
+
+/* ═══════════════════ 짧은 가로 화면 (844×390 등) ═══════════════════
+   '대화 다시 보기'(guideFab)가 오른쪽 '다음 구역' 화살표(navNext)를 덮어
+   화살표 아래쪽 탭이 먹히던 문제. guideFab은 대사창이 닫혀 있을 때만 보이므로
+   (대사창이 열리면 opacity 0 · pointer-events none) 화면 아래 오른쪽으로 내린다. */
+@media (max-height: 560px) and (orientation: landscape) {
+  .guide-fab { right: 10px; bottom: 10px; }
+}
+
+/* 장면 프레임 모드에서는 방 이동 화살표가 장면 아래 모서리에 붙는다.
+   '대화 다시 보기'는 그 화살표와 같은 줄, 화살표 왼쪽에 두어 서로 덮지 않게 한다. */
+.stage.scene-fit .guide-fab {
+  top: calc(var(--scene-bottom, 50%) + 22px);
+  bottom: auto;
+  right: 56px;
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  .stage.scene-fit .guide-fab { top: auto; bottom: 10px; right: 10px; }
+}
+
+/* 짧은 가로 화면 — 시트가 낮아 주요 버튼이 접히므로 조작 줄을 바닥에 고정한다 */
+@media (max-height: 560px) {
+  .modal { padding: 8px; }
+  .modal-card { max-height: calc(100vh - 16px); }
+  .modal-actions:last-child {
+    position: sticky; bottom: 0; z-index: 2;
+    background: linear-gradient(0deg, #081116 72%, transparent);
+    padding-top: 8px;
+  }
+  .puzzle-actions, .puzzle-controls {
+    position: sticky; bottom: 0; z-index: 2;
+    background: linear-gradient(0deg, #081116 72%, transparent);
+    padding: 8px 0 2px;
+  }
+}
+
+/* 설정 시트는 조작 줄이 두 줄이라, 짧은 화면에서 둘 다 바닥에 붙으면 겹친다.
+   설정에서는 고정하지 않고 시트를 그대로 스크롤하게 둔다(위 X·아래 계속하기). */
+@media (max-height: 560px) and (orientation: landscape) {
+  #settingsModal .modal-actions:last-child,
+  #settingsModal .modal-actions {
+    position: static;
+    background: none;
+    padding-top: 0;
+  }
+}

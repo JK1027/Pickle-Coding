@@ -7,6 +7,7 @@
 <meta name="description" content="문을 닫고 그 밤을 책으로 적었다. 새 학년, 책의 장이 하나씩 백지가 된다. 중2 수학 방탈출 시리즈 시즌 2 『빈 페이지』 세계관·캐릭터·여덟 장 설계 정본.">
 <meta name="theme-color" content="#f7f3ea">
 <meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23f7f3ea'/><rect x='7' y='5' width='18' height='22' fill='none' stroke='%23a8382c' stroke-width='2'/><line x1='11' y1='13' x2='21' y2='13' stroke='%231c1a16' stroke-width='1.8'/><line x1='11' y1='18' x2='18' y2='18' stroke='%231c1a16' stroke-width='1.8'/></svg>">
 <style>
 *{box-sizing:border-box}
 :root{
@@ -45,7 +46,7 @@ img{display:block;max-width:100%}
 #prog{position:fixed;top:0;left:0;height:2px;width:0;background:var(--red);z-index:60;transition:width .1s linear}
 
 /* layout */
-.wrap{display:grid;grid-template-columns:var(--nav) minmax(0,1fr);gap:0;max-width:1480px;margin:0 auto}
+.wrap{display:grid;grid-template-columns:var(--nav) minmax(0,1fr);gap:0;max-width:1560px;margin:0 auto}
 nav.side{
   position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;
   padding:34px 22px 60px;border-right:1px solid var(--line);
@@ -77,9 +78,10 @@ main{min-width:0;padding:0 clamp(16px,4vw,56px) 90px}
 header.hero{position:relative;margin:0 calc(-1 * clamp(16px,4vw,56px)) 0;min-height:min(74vh,620px);display:flex;align-items:flex-end;overflow:hidden}
 header.hero img.hv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%}
 header.hero .veil{position:absolute;inset:0;background:
-  linear-gradient(180deg, rgba(12,12,10,.35) 0%, rgba(12,12,10,.15) 35%, var(--paper) 96%),
-  radial-gradient(60% 50% at 80% 20%, rgba(0,0,0,.35), transparent 70%)}
-header.hero .inner{position:relative;padding:0 clamp(20px,5vw,64px) clamp(26px,5vw,52px);color:#fff;width:100%}
+  linear-gradient(180deg, rgba(10,10,8,.42) 0%, rgba(10,10,8,.14) 26%, rgba(10,10,8,.52) 78%, rgba(10,10,8,.80) 100%),
+  linear-gradient(90deg, rgba(8,8,6,.62) 0%, rgba(8,8,6,.12) 52%, transparent 78%),
+  radial-gradient(70% 60% at 85% 15%, rgba(0,0,0,.30), transparent 72%)}
+header.hero .inner{position:relative;padding:0 clamp(20px,5vw,64px) clamp(26px,5vw,52px);color:#fff;width:100%;text-shadow:0 2px 18px rgba(0,0,0,.45)}
 header.hero .kick{font-size:11.5px;letter-spacing:.28em;text-transform:uppercase;opacity:.85}
 header.hero h1{font-family:var(--serif);font-size:clamp(42px,7vw,86px);line-height:1.02;margin:.18em 0 .1em;letter-spacing:.01em;text-shadow:0 8px 30px rgba(0,0,0,.35)}
 header.hero h1 em{font-style:normal;color:#f0d9a8}
@@ -88,13 +90,14 @@ header.hero .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
 header.hero .meta span{font-size:11.5px;letter-spacing:.04em;padding:5px 11px;border:1px solid rgba(255,255,255,.35);border-radius:999px;backdrop-filter:blur(3px);background:rgba(0,0,0,.16)}
 
 /* generic section */
-.sec{padding:clamp(46px,7vw,90px) 0 6px}
+.sec{scroll-margin-top:48px;padding:clamp(46px,7vw,90px) 0 6px}
 .sec > h2{font-family:var(--serif);font-size:clamp(23px,3vw,31px);line-height:1.3;margin:0 0 .5em;letter-spacing:.005em}
 .eyebrow{font-size:10.5px;letter-spacing:.24em;color:var(--faint);text-transform:uppercase;margin-bottom:10px}
 .lead{font-size:17px;color:var(--ink2)}
 
 /* prose */
-.prose{max-width:78ch}
+.prose{max-width:76ch}
+.prose h3,.prose h2{scroll-margin-top:56px}
 .prose h2{font-family:var(--serif);font-size:clamp(22px,2.6vw,28px);margin:2.2em 0 .7em;line-height:1.32;padding-top:.2em;border-top:1px solid var(--line)}
 .prose h2:first-child{border-top:0;margin-top:0}
 .prose h3{font-size:17.5px;margin:1.9em 0 .55em;letter-spacing:-.01em}
@@ -126,6 +129,7 @@ tbody tr:hover{background:rgba(168,56,44,.03)}
 tbody tr:last-child td{border-bottom:0}
 td strong{color:var(--red)}
 .box{color:var(--faint)}
+.ref{border-bottom:1px dotted var(--faint);color:var(--muted)}
 
 /* cast + bgs */
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;margin:26px 0 10px}
@@ -143,7 +147,7 @@ td strong{color:var(--red)}
 .bgc figcaption b{display:block;font-size:13.4px;color:var(--ink);margin-bottom:.15em}
 
 /* episodes */
-.ep{padding:clamp(34px,5vw,58px) 0 10px;border-top:1px solid var(--line);margin-top:clamp(34px,5vw,58px)}
+.ep{scroll-margin-top:56px;padding:clamp(34px,5vw,58px) 0 10px;border-top:1px solid var(--line);margin-top:clamp(34px,5vw,58px)}
 .ep:first-of-type{border-top:0;margin-top:0}
 .ep-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;margin-bottom:26px}
 .ep-num{font-family:var(--serif);font-size:clamp(34px,5vw,54px);line-height:1;color:var(--faint);letter-spacing:-.02em}
@@ -383,7 +387,7 @@ html[data-theme="dark"] .mobar{background:rgba(20,19,15,.94)}
 <div class="tw"><table><thead><tr><th>인물</th><th>말투</th><th>금지</th></tr></thead><tbody><tr><td>소율</td><td>짧게 끊어 말한다. 결론부터 말하려다 멈춘다</td><td>감정을 설명하는 대사</td></tr><tr><td>채원</td><td>숫자로 말한다. 숫자가 감정을 대신한다</td><td>울면서 하는 대사</td></tr><tr><td>민준</td><td>이름을 정확히 부른다. 대명사를 안 쓴다</td><td>"너"라고 부르기</td></tr><tr><td>태오</td><td>시간을 말한다. "3분" "지금"</td><td>"곧" "조금"</td></tr><tr><td>도경</td><td>치수를 말한다. "2밀리" "0.5도"</td><td>"대충" "거의"</td></tr><tr><td>하린</td><td>활자처럼 정확한 문장. 존댓말</td><td>소리 지르기</td></tr><tr><td>여름</td><td>말이 중간에 끊긴다. 문장이 하나 빠져 있다</td><td>완성된 긴 문장</td></tr><tr><td>은솔·한결·노을·두리·시온·봄·다인</td><td>자기 직업의 단어로 말한다</td><td>설정 설명하는 대사</td></tr></tbody></table></div>
 <hr>
 <h2 id="bh36">5. 에피소드 아크</h2>
-<blockquote class="quote">구역별 설계·정답 수치·단서 목록은 [<code>episodes/</code>](./episodes/)의 장별 문서에 있다. 이 장은 한 장에 6줄씩, 전체를 한눈에 보기 위한 요약이다.</blockquote>
+<blockquote class="quote">구역별 설계·정답 수치·단서 목록은 <span class="ref"><code>episodes/</code></span>의 장별 문서에 있다. 이 장은 한 장에 6줄씩, 전체를 한눈에 보기 위한 요약이다.</blockquote>
 <h3 id="bh37">S2-EP01 「끝나지 않는 영수증」 — 유리수와 순환소수</h3>
 <ul><li><strong>로그라인</strong> — 시장의 인쇄소가 밤새 영수증을 뽑는다. 영수증은 끝나지 않는다. 채원은 끝을 끊어야 유나의 기록을 되찾는다. 5장이 백지가 되기 전에.</li><li><strong>수학</strong> — 유리수와 소수, 유한소수 판별, 순환소수와 순환마디, 순환소수의 분수 표현.</li><li><strong>감정</strong> — 채원은 유나의 기록을 값으로 사 왔다. 이번에는 값이 아니라 <strong>끝</strong>을 줘야 한다.</li><li><strong>1단계 (일반 엔딩)</strong> — 1/8=0.125, 1/3=0.3̄, 2/9=0.2̄, 0.5̄=5/9, 7/40 유한소수. 영수증이 끊기고 유나의 이름이 인쇄된다. 마지막 줄은 비어 있다.</li><li><strong>2단계 (진엔딩)</strong> — 영수증 뒷면의 날짜가 앞면과 다르다. 유나의 기록은 지워진 것이 아니라 아직 인쇄되지 않은 것. 함정 — 0.3̄=0.3, 3/12를 무한소수로, 0.9̄≠1, 유한소수 판별에서 약분 생략.</li><li><strong>시그니처 기믹</strong> — 나눗셈 릴 + 9·99·90 접시.</li><li><strong>다음 화로</strong> — 끝자리 33이 찍힌 영수증. 뒷면에 색인 번호.</li></ul>
 <h3 id="bh38">S2-EP02 「이름을 세는 법」 — 식의 계산</h3>
@@ -1000,7 +1004,15 @@ html[data-theme="dark"] .mobar{background:rgba(20,19,15,.94)}
 
   // mobile sheet
   var sheet=document.getElementById('sheet'), sn=document.getElementById('sheetNav'), side=document.getElementById('side');
-  if(side && sn) sn.innerHTML=side.innerHTML;
+  if(side && sn){
+    sn.innerHTML=side.innerHTML;
+    var old=sn.querySelector('.tools'); if(old) old.remove();
+    [].forEach.call(sn.querySelectorAll('[id]'),function(e){e.removeAttribute('id');});
+    var tl=document.createElement('div'); tl.className='tools';
+    [['밤/낮',toggleTheme],['글자 +',function(){fs=Math.min(20,fs+1);applyFs();}],['글자 −',function(){fs=Math.max(13,fs-1);applyFs();}]]
+      .forEach(function(pair){var b=document.createElement('button');b.type='button';b.textContent=pair[0];b.addEventListener('click',pair[1]);tl.appendChild(b);});
+    sn.appendChild(tl);
+  }
   var opener=document.getElementById('openSheet'), closer=document.getElementById('closeSheet');
   function openSheet(){ sheet.hidden=false; document.body.style.overflow='hidden'; }
   function closeSheet(){ sheet.hidden=true; document.body.style.overflow=''; }

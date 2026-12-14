@@ -389,6 +389,7 @@
     }
     const row = $("stage2CodeRow");
     if (row) row.hidden = !state.unlocked;
+    if ($("showCodeBtn")) $("showCodeBtn").textContent = state.unlocked ? passwordText() : "보기";
     const s2 = $("stage2Btn");
     if (s2) s2.innerHTML = state.unlocked
       ? '<span class="lock-mini">▸</span> 2단계 · 같은 이름의 두 사람'

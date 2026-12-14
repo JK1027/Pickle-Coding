@@ -375,7 +375,7 @@
     if (R.d.k === 'scale') {
       var scW = Math.min(G.W * 0.72, G.H * (view.tall ? 0.46 : 0.52));
       R.scale = {
-        x: G.cx + G.W * 0.01,
+        x: G.cx - G.W * (view.tall ? 0.06 : -0.01),
         y: G.benchY + G.H * 0.03 - scW * 0.30,
         w: scW,
         tilt: 0, tiltV: 0, flash: 0

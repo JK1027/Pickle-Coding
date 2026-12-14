@@ -435,7 +435,7 @@
       var avail = (y + h) - cy;
       var nCl = (card.claims || []).length;
       var gap = Math.max(6, avail * 0.05);
-      var chH = Math.min((avail - gap * (nCl - 1)) / nCl, 86);
+      var chH = Math.min((avail - gap * (nCl - 1)) / nCl, Math.max(86, bh * 0.2));
       var blockH = chH * nCl + gap * (nCl - 1);
       var startY = cy + Math.max(0, (avail - blockH) / 2);
       L.claims = (card.claims || []).map(function (s, i) {
@@ -735,20 +735,24 @@
     rows.forEach(function (o) { maxLv = Math.max(maxLv, o.leaves.length); });
     var slotW = Math.min((r.w - stemW - 18) / Math.max(1, maxLv), rowH * 0.92);
     var sz = Math.min(slotW * 0.84, rowH * 0.66);
+    /* 내용 폭에 맞춘 가운데 판 — 넓은 화면에서 흰 여백만 커지지 않게 */
+    var need = stemW + 18 + maxLv * (sz * 1.16) + 14;
+    var pw = Math.min(r.w, Math.max(need, Math.min(r.w, 190)));
+    var px = r.x + (r.w - pw) / 2;
     ctx.save();
     ctx.fillStyle = 'rgba(247,251,255,.9)';
-    rr(ctx, r.x, r.y, r.w, r.h, Math.min(14, rowH * 0.26));
+    rr(ctx, px, r.y, pw, r.h, Math.min(14, rowH * 0.26));
     ctx.fill();
     ctx.strokeStyle = 'rgba(196,220,240,.9)'; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.fillStyle = 'rgba(255,244,217,.95)';
-    rr(ctx, r.x + 2, r.y + 2, stemW, r.h - 4, Math.min(11, rowH * 0.22));
+    rr(ctx, px + 2, r.y + 2, stemW, r.h - 4, Math.min(11, rowH * 0.22));
     ctx.fill();
     ctx.restore();
-    txt(ctx, '줄기', r.x + 2 + stemW / 2, r.y + Math.min(11, rowH * 0.26), Math.min(9, rowH * 0.22), '#a97a1a', 800, 'center');
+    txt(ctx, '줄기', px + 2 + stemW / 2, r.y + Math.min(11, rowH * 0.26), Math.min(9, rowH * 0.22), '#a97a1a', 800, 'center');
     rows.forEach(function (o, i) {
       var cy = r.y + rowH * i + rowH / 2 + Math.min(4, rowH * 0.06);
-      txt(ctx, o.stem, r.x + 2 + stemW / 2, cy + sz * 0.36, Math.min(sz * 0.72, rowH * 0.44), GOLD_D, 900, 'center');
-      var lx = r.x + stemW + 12;
+      txt(ctx, o.stem, px + 2 + stemW / 2, cy + sz * 0.36, Math.min(sz * 0.72, rowH * 0.44), GOLD_D, 900, 'center');
+      var lx = px + stemW + 12;
       o.leaves.forEach(function (d, k) {
         var cx = lx + k * (sz * 1.16);
         var cyy = r.y + rowH * i + rowH / 2;
@@ -763,7 +767,7 @@
       if (i < rows.length - 1) {
         ctx.save();
         ctx.strokeStyle = 'rgba(226,204,160,.55)'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(r.x + 4, r.y + rowH * (i + 1)); ctx.lineTo(r.x + r.w - 4, r.y + rowH * (i + 1)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(px + 4, r.y + rowH * (i + 1)); ctx.lineTo(px + pw - 4, r.y + rowH * (i + 1)); ctx.stroke();
         ctx.restore();
       }
     });

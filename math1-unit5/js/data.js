@@ -14,7 +14,7 @@ const GAME = {
     tagline: "완벽하면, 어디가 문인지 모른다.",
     version: "1.0",
     password: "DOOR5-70",
-    endingVideo: false,
+    endingVideo: true,
     hero: "dogyeong",
     heroName: "최도경",
   },

@@ -34,8 +34,11 @@
 }
 
 *{box-sizing:border-box}
-html,body{height:100%;margin:0;padding:0}
+/* 긴 화면(리포트)에서 배경 그라디언트가 화면 높이에서 끊겨 가로 이음매가 생기던 문제:
+   루트 박스를 내용만큼 키우고(min-height) body 가 최소 화면 높이를 갖게 한다 */
+html{min-height:100%;margin:0;padding:0}
 body{
+  min-height:100vh;min-height:100dvh;margin:0;padding:0;
   color:var(--pk-ink);
   font-family:"Pretendard","Noto Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
   line-height:1.6;
@@ -186,7 +189,8 @@ body.fever .score{color:#a97500}
 body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 
 /* 피드백 카드 */
-.feed{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);z-index:6;display:none;width:calc(100% - 18px);max-width:660px;
+/* 피드백 카드는 캔버스 위에 뜨는 안내판 — 터치를 잡아먹지 않게 통과시킨다 */
+.feed{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);z-index:6;display:none;width:calc(100% - 18px);max-width:660px;pointer-events:none;
   border-radius:16px;padding:8px 12px;border:2px solid #ffd0d9;
   background:linear-gradient(180deg,#fffdf9,#fff5f7);color:#a3344a;
   box-shadow:0 14px 30px rgba(120,40,70,.20);font-size:12.5px;font-weight:700;line-height:1.5}
@@ -200,7 +204,7 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 .feed b{color:#8a2b40}
 .feed.good b{color:#1f7a3d}
 
-.boss-tag{position:absolute;left:10px;top:8px;z-index:4;display:none;align-items:center;gap:6px;font-size:10.5px;font-weight:800;
+.boss-tag{position:absolute;left:10px;top:8px;z-index:4;display:none;align-items:center;gap:6px;font-size:10.5px;font-weight:800;pointer-events:none;
   color:#a3344a;background:rgba(255,255,255,.94);border:1.5px solid #ffd0d9;border-radius:999px;padding:4px 11px;
   box-shadow:0 4px 12px rgba(226,87,111,.18)}
 .boss-tag.on{display:inline-flex}
@@ -258,6 +262,12 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   background:linear-gradient(120deg,#ffe681,#ffc53d);border-radius:999px;padding:5px 12px;animation:pop .5s both;box-shadow:0 3px 0 #d99a00}
 .record-ribbon.on{display:inline-flex}
 .report-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+/* 리포트가 길어도 주요 버튼은 화면 안 — 내용은 그 밑으로 흐른다 */
+.screen[data-screen="report"] .report-actions{position:sticky;bottom:0;z-index:7;margin-top:12px;
+  padding:10px 0 max(8px,env(safe-area-inset-bottom));
+  background:#f7fcff;border-top:1px solid rgba(34,49,74,.07);
+  box-shadow:0 -10px 22px rgba(31,71,110,.08);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .report{color:var(--pk-ink)}
 .report .rep-head h2{color:var(--pk-ink)}
 .report .rep-head .sub{color:var(--pk-soft)}
@@ -304,21 +314,42 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 .cert-foot{position:relative;margin-top:12px;font-size:10px;letter-spacing:.1em;color:var(--pk-dim)}
 .cert-best{position:relative;margin-top:5px;font-size:11.5px;color:#8a6100;font-weight:700}
 .cert-new{position:absolute;right:-38px;top:16px;transform:rotate(38deg);background:linear-gradient(90deg,#ffd76a,#ffb302);color:#3a2500;
-  font-size:10.5px;font-weight:900;letter-spacing:.12em;padding:5px 44px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  font-size:10.5px;font-weight:900;letter-spacing:.12em;padding:5px 44px;box-shadow:0 6px 18px rgba(0,0,0,.35);pointer-events:none}
+/* NEW BEST 리본이 인증서 머리글을 덮지 않도록 오른쪽을 비운다 */
+.cert[data-new="1"] .cert-top{padding-right:96px}
 
 /* ---------------------------------------------------------------- 도움말 */
-.help{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(20,40,60,.35);backdrop-filter:blur(4px)}
+.help{position:fixed;inset:0;z-index:88;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(20,40,60,.35);backdrop-filter:blur(4px)}
 .help.on{display:flex}
-.help-card{width:100%;max-width:470px;max-height:86dvh;overflow:auto;background:#fff;border:1.5px solid var(--pk-line);border-radius:24px;padding:20px;box-shadow:var(--pk-shadow)}
-.help-card h3{margin:0 0 4px;font-size:18px;color:var(--pk-ink)}
-.help-card .sub{margin:0 0 14px;font-size:12px;color:var(--pk-dim)}
+.help-card{width:100%;max-width:470px;max-height:86dvh;display:flex;flex-direction:column;overflow:hidden;
+  background:#fff;border:1.5px solid var(--pk-line);border-radius:24px;padding:20px 20px 14px;box-shadow:var(--pk-shadow)}
+.help-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:3px;-webkit-overflow-scrolling:touch}
+.help-sec{margin:0 0 12px}
+.help-sec h4{margin:0 0 3px;font-size:10.5px;font-weight:900;letter-spacing:.01em;color:#c48d00}
+.help-stage-name{margin:0 0 5px;font-size:12.5px;font-weight:900;color:var(--pk-ink)}
+.help-concept{font-size:11.5px;line-height:1.55;color:var(--pk-soft);background:#fffdf4;border-left:3px solid var(--pk-gold);border-radius:0 9px 9px 0;padding:7px 9px;margin:0 0 6px}
+.help-rows{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.help-rows .help-row{padding:4px 0}
+.help-card h3{margin:0 0 4px;font-size:18px;color:var(--pk-ink);flex:0 0 auto}
+.help-card .sub{margin:0 0 10px;font-size:12px;color:var(--pk-dim);flex:0 0 auto}
 .help-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--pk-line);font-size:12.5px;color:var(--pk-ink)}
 .help-row:last-of-type{border-bottom:none}
-.help-row span{color:var(--pk-soft)}
-.help-row kbd{font-family:var(--mono);font-size:11px;background:#f4f9ff;border:1.5px solid var(--pk-line);border-radius:8px;padding:2px 7px;color:var(--pk-ink);white-space:nowrap}
-.help-card .btn{margin-top:14px;width:100%}
-.help-note{font-size:11.5px;color:var(--pk-soft);margin:10px 0 0;line-height:1.55}
+.help-row span{color:var(--pk-soft);min-width:0}
+.help-row kbd{font-family:var(--mono);font-size:11px;background:#f4f9ff;border:1.5px solid var(--pk-line);border-radius:8px;padding:2px 7px;color:var(--pk-ink);white-space:nowrap;flex:0 0 auto;max-width:62%;text-align:right;line-height:1.35;word-break:keep-all}
+.help-card .btn{margin-top:12px;width:100%;flex:0 0 auto}
+.help-note{font-size:11.5px;color:var(--pk-soft);margin:10px 0 2px;line-height:1.55}
 .help-note b{color:var(--pk-ink)}
+
+/* ---------------------------------------------------------------- 일시정지 */
+.pause{position:fixed;inset:0;z-index:78;display:none;align-items:center;justify-content:center;padding:18px;
+  background:rgba(20,40,60,.34);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.pause.on{display:flex}
+.pause-card{width:100%;max-width:400px;max-height:88dvh;overflow:auto;background:#fff;border:1.5px solid var(--pk-line);
+  border-radius:24px;padding:22px 20px 18px;box-shadow:var(--pk-shadow);text-align:center;animation:pop .28s cubic-bezier(.2,1.4,.4,1) both}
+.pause-card h3{margin:0 0 4px;font-size:19px;color:var(--pk-ink)}
+.pause-card .sub{margin:0 0 16px;font-size:12px;color:var(--pk-dim)}
+.pause-actions{display:flex;flex-direction:column;gap:8px}
+.pause-actions .btn{width:100%}
 
 /* --------------------------------------------------------------- juice */
 .combo-pop{position:fixed;z-index:60;left:50%;top:22%;transform:translate(-50%,0);opacity:0;pointer-events:none;
@@ -476,6 +507,12 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .clear-actions .btn{width:100%}
   .pad-hint{font-size:9px;height:14px;gap:4px}
   .pad-hint kbd{font-size:8px}
+  .help-card{max-height:92dvh;padding:15px 14px 11px;border-radius:18px}
+  .help-row{font-size:12px;padding:5px 0}
+  .pause-card{padding:18px 15px 14px;border-radius:20px}
+  .screen[data-screen="report"] .report-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;
+    margin-top:10px;padding:9px 0 max(8px,env(safe-area-inset-bottom));border-radius:16px 16px 0 0}
+  .screen[data-screen="report"] .report-actions .btn{padding:9px 10px;font-size:12.5px;border-radius:12px;width:100%}
   .report .rep-grid{grid-template-columns:1fr 1fr}
 }
 @media (max-width:380px){

@@ -4717,6 +4717,9 @@
   }
 
   function nextStage() {
+    /* 클리어 화면에서만 동작 — '다음' 연타로 스테이지를 건너뛰지 않게 */
+    var on = document.querySelector('.screen.on');
+    if (on && on.dataset.screen !== 'clear') return;
     if (!S) return show('title');
     var next = S.stageIdx + 1;
     if (next >= D.STAGES.length) return endRun('campaign');

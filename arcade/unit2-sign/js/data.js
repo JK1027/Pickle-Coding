@@ -142,9 +142,14 @@
       if (s[i] === '|') { i++; var w = expr(); if (s[i] !== '|') fail(); i++; return Math.abs(w); }
       return num();
     }
+    var SUPN = { '²': 2, '³': 3, '⁴': 4, '⁵': 5 };
     function power() {
       var v = primary();
-      while (s[i] === '²') { i++; v = v * v; }
+      while (SUPN[s[i]]) {
+        var e = SUPN[s[i++]];
+        var b = v;
+        for (var k = 1; k < e; k++) v *= b;
+      }
       return v;
     }
     function unary() {

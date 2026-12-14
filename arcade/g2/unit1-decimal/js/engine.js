@@ -904,7 +904,7 @@
     var room = innerBottom - (hintY + 16);
     if (room > 104) {
       var cx0 = L.tray.x + L.tray.w / 2;
-      var th = Math.min(room - 40, 132);
+      var th = Math.min(room - 40, 170);
       var ty = innerBottom - th - 26;
       A.drawTurret(ctx, cx0 - th * 0.34, ty, th, { t: S.t, bob: true });
       A.mtx(ctx, 'CYCLE TURRET', cx0, innerBottom - 8, Math.max(8, Math.min(11, L.tray.w * 0.028)), '#9aabc0', 800, 'center');
@@ -1362,7 +1362,7 @@
           '<span class="grade">' + (save.ta.grade || '-') + '</span></div>' +
           '<p>카드 ' + (save.ta.solved || 0) + '장 검수</p></div>' +
         '<div class="rec-card"><h4>∞ 무한 검수</h4><div class="big"><b>' + (save.endless.score || 0) + '</b><span>점</span></div>' +
-          '<p>카드 ' + (save.endless.solved || 0) + '장 · 라인 ' + (save.endless.solved ? '유지' : '—') + '</p></div>' +
+          '<p>카드 ' + (save.endless.solved || 0) + '장 검수' + (save.endless.score ? ' · ' + save.endless.score + '점' : '') + '</p></div>' +
         '<div class="rec-card"><h4>★ 챌린지</h4><div class="big"><b>' + (save.challenge.solved || 0) + '</b><span>문항</span></div>' +
           '<p>최고 ' + (save.challenge.score || 0) + '점 · 실수 1회면 종료</p></div>' +
         '<div class="rec-card rec-wide"><h4>📦 스테이지별 최고</h4><div class="rec-bars">' + stageBars + '</div></div>' +

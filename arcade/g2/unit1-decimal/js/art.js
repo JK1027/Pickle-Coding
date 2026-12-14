@@ -533,7 +533,7 @@
   function decimalLayout(b, nDigits) {
     var pad = Math.max(10, b.w * 0.035);
     var inner = { x: b.x + pad, y: b.y + pad + 12, w: b.w - pad * 2, h: b.h - pad * 2 - 12 };
-    var size = clamp(inner.w * 0.14, 34, 78);
+    var size = 38;
     var wide = inner.w > inner.h;
     var trayH = clamp(inner.h * (wide ? 0.36 : 0.42), 132, 244);
     var trayW = Math.min(inner.w * 0.92, wide ? 640 : inner.w);
@@ -564,6 +564,7 @@
     var size = L.size;
     var totalDigits = task.digits.length;
     var plateW = clamp(tray.w * 0.185, 42, 78);
+    size = Math.max(24, Math.min(46, plateW * 0.62));
     var plateH = plateW * 1.16;
     var gap = plateW * 0.16;
     ctx.save();
@@ -927,15 +928,16 @@
       ctx.fill();
       ctx.restore();
       mtx(ctx, String(i + 1), r.x + badge * 0.9, r.y + r.h / 2 + 1, badge * 0.42, ok || bad ? '#fff' : '#7d8da6', 900, 'center', 'middle');
-      /* 보기 내용 */
+      /* 보기 내용 — 카드 안에서 가운데 */
       var label = task.choices[i];
-      var cx = r.x + badge * 1.7, availW = r.w - badge * 2.2;
+      var areaX = r.x + badge * 1.55, availW = r.w - badge * 2.4;
+      var ccx = areaX + availW / 2;
       var fs = Math.min(r.h * 0.46, 30);
       if (label.indexOf('/') >= 0) {
         var pr = label.split('/');
-        drawFraction(ctx, cx + Math.min(availW * 0.22, 40), r.y + r.h / 2, fs * 0.82, pr[0], pr[1], {});
+        drawFraction(ctx, ccx, r.y + r.h / 2, fs * 0.82, pr[0], pr[1], {});
       } else {
-        mtx(ctx, label, cx + 2, r.y + r.h / 2 + 1, fs, INK, 900, 'left', 'middle');
+        mtx(ctx, label, ccx, r.y + r.h / 2 + 1, fs, INK, 900, 'center', 'middle');
       }
     }
     return { hit: hit };

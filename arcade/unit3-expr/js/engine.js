@@ -1249,7 +1249,9 @@
     var st = D.stages[S.stageIdx >= 0 ? S.stageIdx : 0];
     el.hud_badge.textContent = mode === 'campaign' ? (st.badge || '') : (mode === 'timeattack' ? '⏱' : '∞');
     el.hud_name.textContent = mode === 'campaign' ? st.name : (mode === 'timeattack' ? '60초 타임어택' : '무한 웨이브');
-    if (!el.hud_dots._built || el.hud_dots._n !== S.rounds.length) {
+    /* 타임어택·무한은 라운드가 끝없이 늘어 점을 그리면 HUD를 넘친다 — 캠페인에서만 점을 그린다 */
+    el.hud_dots.style.display = (mode === 'campaign') ? '' : 'none';
+    if (mode === 'campaign' && (!el.hud_dots._built || el.hud_dots._n !== S.rounds.length)) {
       el.hud_dots.innerHTML = '';
       for (var i = 0; i < S.rounds.length; i++) {
         var d = document.createElement('i');
@@ -1413,7 +1415,9 @@
 
   function endRun() {
     if (!run) return;
-    var acc = run.total ? run.firstTry / run.total : 0;
+    /* 끝까지 푼 라운드가 없어도 시도가 있으면 그 수를 분모로 쓴다 (0/0 표시 방지) */
+    var denom = run.total || run.attempts || 0;
+    var acc = denom ? run.firstTry / denom : 0;
     run.elapsedMs = Date.now() - run.startAt;
     var grade = gradeOf(acc);
     if (mode === 'timeattack') writeBest('timeattack', S.score, grade, acc);
@@ -1428,7 +1432,7 @@
   function renderReport(acc, grade) {
     var stages = Object.keys(run.stageStats).map(function (k) { return run.stageStats[k]; })
       .sort(function (a, b) { return a.order - b.order; });
-    if (!stages.length) stages = [{ badge: '', name: '연습', firstTry: 0, total: run.total }];
+    if (!stages.length) stages = [{ badge: '', name: '연습', firstTry: run.firstTry || 0, total: run.total || run.attempts || 0 }];
     var missArr = Object.keys(run.misses).map(function (c) {
       var ci = codeInfo(c);
       return { code: c, label: ci.label, note: ci.note, count: run.misses[c] };
@@ -1458,7 +1462,7 @@
       accuracy: acc,
       clearedLabel: clearedLabel,
       firstTry: run.firstTry,
-      totalRounds: run.total,
+      totalRounds: run.total || run.attempts || 0,
       elapsedMs: run.elapsedMs,
       stages: stages.map(function (s) {
         return { badge: s.badge || '', name: s.name || '', firstTry: s.firstTry, total: s.total };
@@ -1533,6 +1537,9 @@
       show('title'); paintTitleBest();
     };
     el.btn_clear_next.onclick = function () {
+      // 클리어 화면에서만 동작 — '다음' 연타로 스테이지를 건너뛰지 않게
+      var on = document.querySelector('.screen.on');
+      if (on && on.dataset.screen !== 'clear') return;
       SFX.play('click');
       if (S.stageIdx >= D.stages.length - 1) { endRun(); }
       else { openIntro(S.stageIdx + 1, true); }
@@ -1610,6 +1617,8 @@
   function boot() {
     loadSave();
     bind();
+    /* 저장된 소리 설정을 아이콘에도 반영 (이어서 열었을 때 실제 상태와 아이콘이 같도록) */
+    try { el.btn_sound.textContent = SFX.enabled() ? '🔊' : '🔇'; } catch (e) {}
     paintTitleBest();
     sizeTitle();
     show('title');

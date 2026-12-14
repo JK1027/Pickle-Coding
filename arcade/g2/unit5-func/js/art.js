@@ -189,8 +189,11 @@
 
     if (kind === 'tap') {
       var hintH = 14;
-      out.radar = { x: rest.x, y: rest.y, w: rest.w, h: Math.max(120, rest.h - hintH - 2) };
-      out.hint = { x: rest.x, y: rest.y + rest.h - hintH, w: rest.w, h: hintH };
+      var rh2 = Math.max(120, rest.h - hintH - 2);
+      var rw2 = Math.min(rest.w, rh2 * 1.32);
+      var rx2 = rest.x + (rest.w - rw2) / 2;
+      out.radar = { x: rx2, y: rest.y, w: rw2, h: rh2 };
+      out.hint = { x: rx2, y: rest.y + rest.h - hintH, w: rw2, h: hintH };
       out.console = null; out.plates = null;
       return out;
     }

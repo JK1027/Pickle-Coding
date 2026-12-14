@@ -301,7 +301,7 @@
 
     /* pair — 두 카드 + 두 램프 */
     if (kind === 'pair' || kind === 'verdict') {
-      var railH = clamp(rest.h * 0.19, 34, 64);
+      var railH = clamp(rest.h * 0.185, 34, 106);
       out.rails = [
         { x: rest.x, y: rest.y, w: rest.w, h: railH, idx: 0 },
         { x: rest.x, y: rest.y + railH + gap, w: rest.w, h: railH, idx: 1 }
@@ -326,11 +326,15 @@
     }
 
     /* scale / elim / sub — 이중 레일 + 마디 + 해독 노트 */
-    var railH = clamp(rest.h * 0.235, 46, 108 * K);
-    var slotH = clamp(rest.h * 0.098, 20, 34 * K);
-    var toolH = clamp(rest.h * 0.152, 44, 94 * K);
-    var noteH = clamp(rest.h * 0.132, 40, 78 * K);
+    var railH = clamp(rest.h * 0.255, 46, 186);
+    var slotH = clamp(rest.h * 0.100, 20, 58);
+    var toolH = clamp(rest.h * 0.165, 44, 116);
+    var noteH = clamp(rest.h * 0.135, 40, 96);
     var deckH = railH * 2 + slotH + toolH + noteH + gap * 3;
+    if (deckH > rest.h) {
+      var f = rest.h / deckH;
+      railH *= f; slotH *= f; toolH *= f; noteH *= f; deckH = rest.h;
+    }
     var y0 = rest.y + Math.max(0, (rest.h - deckH) / 2);
     out.rails = [
       { x: rest.x, y: y0, w: rest.w, h: railH, idx: 0 },

@@ -208,16 +208,6 @@
     body.innerHTML = ORDER.map(function (n) { return recCard(n, st[n]); }).join('');
   }
 
-  /* ------------------------------------------------------------------ 토스트 */
-  var toastEl = $('#toast'), toastTimer = null;
-  function toast(msg) {
-    if (!toastEl) return;
-    toastEl.textContent = msg;
-    toastEl.classList.add('show');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2600);
-  }
-
   /* ------------------------------------------------------------------ 모달 */
   var dlg = $('#records');
   var openBtns = $$('[data-open-records]');

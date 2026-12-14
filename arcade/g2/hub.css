@@ -453,18 +453,6 @@ img,svg{display:block}
 .foot a{color:#7d9ab5}
 .foot a:hover{color:#2f6fa8}
 
-/* ------------------------------------------------------------------ 토스트 */
-.toast{
-  position:fixed;left:50%;bottom:22px;z-index:90;
-  transform:translate(-50%,16px) scale(.98);opacity:0;pointer-events:none;
-  max-width:calc(100% - 28px);
-  padding:11px 18px;border-radius:999px;
-  background:#22314a;color:#fff;font-size:13px;font-weight:800;text-align:center;
-  box-shadow:0 16px 36px rgba(20,45,70,.35);
-  transition:opacity .22s,transform .22s;
-}
-.toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
-
 /* --------------------------------------------------------------- 기록 모달 */
 dialog.modal{
   width:min(560px,calc(100% - 28px));
@@ -598,6 +586,6 @@ dialog.modal::backdrop{background:rgba(18,44,74,.42);backdrop-filter:blur(3px)}
   *{animation-duration:.001ms !important;animation-iteration-count:1 !important;transition-duration:.001ms !important}
 }
 @media print{
-  .topbar,.dock,.foot,.toast{display:none}
+  .topbar,.dock,.foot{display:none}
   body{background:#fff}
 }

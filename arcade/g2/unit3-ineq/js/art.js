@@ -247,7 +247,7 @@
       var btnH = clamp(rest.h * 0.23, 46, 74);
       out.field = { x: rest.x, y: rest.y, w: rest.w, h: rest.h - btnH - gap };
       out.dropBtn = { x: rest.x + rest.w * 0.14, y: rest.y + rest.h - btnH, w: rest.w * 0.72, h: btnH };
-      out.line = { x: out.field.x + out.field.w * 0.015, y: out.field.y + out.field.h * 0.18, w: out.field.w * 0.97, h: out.field.h * 0.66 };
+      out.line = { x: out.field.x + out.field.w * 0.015, y: out.field.y + out.field.h * 0.20, w: out.field.w * 0.97, h: out.field.h * 0.64 };
       out.gates = [];
     } else {
       var gGap = clamp(rest.w * 0.055, 8, 30);
@@ -289,7 +289,7 @@
     drawIneq(ctx, text, cx, r.y + r.h * 0.52, size, { maxW: r.w - 26, color: INK, opColor: GOLD_D });
 
     /* 귀퉁이 라벨 */
-    mtx(ctx, opts.tag || 'GATE RUN', r.x + 14, r.y + r.h - 6, Math.max(7, r.h * 0.105), '#c3cfdc', 700);
+    mtx(ctx, opts.tag || 'GATE RUN', r.x + r.w - 12, r.y + 13, Math.max(7, r.h * 0.11), '#c3cfdc', 700, 'right');
   }
 
   /* ---------------------------------------------------------------- gates */
@@ -497,8 +497,8 @@
     var t = o.t || 0;
     var lo = o.range[0], hi = o.range[1];
     var n = hi - lo;
-    var y = r.y + r.h * 0.66;
-    var x0 = r.x + 20, x1 = r.x + r.w - 20;
+    var y = r.y + r.h * 0.74;
+    var x0 = r.x + 20, x1 = r.x + r.w - 22;
     var step = (x1 - x0) / n;
     function px(v) { return x0 + (v - lo) * step; }
 

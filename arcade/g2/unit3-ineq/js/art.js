@@ -219,7 +219,7 @@
   }
 
   function deckHeader(ctx, b, text, right) {
-    var fs = Math.max(9, Math.min(12, b.w * 0.026));
+    var fs = Math.max(9, Math.min(13, b.w * 0.024));
     mtx(ctx, text, b.x + b.w * 0.035, b.y + fs * 2.1, fs, '#93a6bd', 700);
     if (right) mtx(ctx, right, b.x + b.w * 0.965, b.y + fs * 2.1, fs, '#b6c4d4', 700, 'right');
   }
@@ -307,7 +307,7 @@
 
     /* --- 표지판 (게이트 위) --- */
     var plateW = Math.min(r.w * 0.98, r.h * 1.05);
-    var plateH = Math.max(30, r.h * 0.235);
+    var plateH = clamp(r.h * 0.235, 30, 86);
     var plateY = r.y;
     ctx.save();
     shadow(ctx, state === 'bad' ? 'rgba(226,87,111,.35)' : 'rgba(31,71,110,.18)', 14, 5);
@@ -327,7 +327,7 @@
     ctx.lineTo(cx + plateW * 0.32, r.y - 5);
     ctx.stroke();
     ctx.restore();
-    var fs = Math.min(plateH * 0.60, plateW * 0.24);
+    var fs = Math.min(plateH * 0.62, plateW * 0.26, 42);
     drawIneq(ctx, label, cx, plateY + plateH / 2, fs, { maxW: plateW - 14, color: INK, opColor: lineCol });
 
     /* --- 아치 --- */

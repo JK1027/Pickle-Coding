@@ -354,12 +354,13 @@
         var m = A.measure(ctx, tk.label, G.tokenH * 0.56);
         maxW2 = Math.max(maxW2, m.w);
       });
-      var tw = Math.min(G.W * (perRow >= 4 ? 0.225 : 0.30), maxW2 + 30);
+      var tw = Math.min(G.W * (perRow >= 4 ? 0.235 : 0.30), maxW2 + 30);
+      tw = Math.min(tw, (G.W - (perRow + 1) * 10) / perRow);
       R.tokens.forEach(function (tk, ix) {
         var row = Math.floor(ix / perRow);
         var k = ix % perRow;
         var cnt = Math.min(perRow, n - row * perRow);
-        var span = Math.min(G.W * 0.92, cnt * (tw + 12));
+        var span = Math.min(G.W - tw - 14, cnt * (tw + 12));
         var step = cnt > 1 ? span / (cnt - 1) : 0;
         var x0 = G.cx - (cnt > 1 ? span / 2 : 0);
         tk.w = tw; tk.h = G.tokenH;
@@ -635,7 +636,7 @@
       var row = Math.floor(ix / perRow);
       var k = ix % perRow;
       var cnt = Math.min(perRow, n - row * perRow);
-      var span = Math.min(G.W * 0.92, cnt * (tw + 12));
+      var span = Math.min(G.W - tw - 14, cnt * (tw + 12));
       var step = cnt > 1 ? span / (cnt - 1) : 0;
       var x0 = G.cx - (cnt > 1 ? span / 2 : 0);
       tk.hx = x0 + step * k;
@@ -1006,7 +1007,7 @@
 
   function drawChef(G) {
     if (!A.spr.chef.ok) return;
-    var ch = G.H * (view.tall ? 0.235 : 0.34);
+    var ch = G.H * (view.tall ? 0.165 : 0.34);
     var cw = ch * A.spr.chef.w / A.spr.chef.h;
     var bob = Math.sin((S ? S.t : 0) * 2.2) * ch * 0.012;
     var px = G.chef.x, py = G.chef.y + ch * 0.10;

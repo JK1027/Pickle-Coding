@@ -212,7 +212,7 @@
       hit: [], dust: [], texts: [],
       e1: null, e2: null, notes: [],
       pair: null, dial: null, joint: null, slotPick: null, cursor: null, seal: null, plates: null,
-      erase: 0, twist: 0, worldFlip: 0, seq: 0,
+      erase: 0, twist: 0, worldFlip: 0, seq: 0, scaled: null,
       boss: mode === 'campaign' && st.boss ? { hp: st.rounds.length, max: st.rounds.length, hit: 0, line: energy, maxLine: Math.max(energy, 1) } : null,
       chipsSig: ''
     };
@@ -258,7 +258,7 @@
     if (!S.round) return;
     S.stepIdx = 0;
     S.sub = { phase: 'run', wrongs: 0, doneT: 0 };
-    S.dust = []; S.texts = []; S.notes = [];
+    S.dust = []; S.texts = []; S.notes = []; S.scaled = null;
     S.e1 = { a: S.round.sys.e1.a, b: S.round.sys.e1.b, c: S.round.sys.e1.c };
     S.e2 = { a: S.round.sys.e2.a, b: S.round.sys.e2.b, c: S.round.sys.e2.c };
     beginStep();
@@ -331,7 +331,7 @@
     S.round = r;
     S.stepIdx = 0;
     S.sub = { phase: 'run', wrongs: 0, doneT: 0 };
-    S.dust = []; S.texts = []; S.notes = [];
+    S.dust = []; S.texts = []; S.notes = []; S.scaled = null;
     S.e1 = { a: r.sys.e1.a, b: r.sys.e1.b, c: r.sys.e1.c };
     S.e2 = { a: r.sys.e2.a, b: r.sys.e2.b, c: r.sys.e2.c };
     beginStep();
@@ -499,6 +499,7 @@
       S.dial.phase = 'ok';
       var tgt = st.target === 1 ? S.e1 : S.e2;
       tgt.a *= opt.m; tgt.b *= opt.m; tgt.c *= opt.m;
+      S.scaled = { idx: st.target, mult: opt.m };
       addScore(20);
       S.erase = 0.5;
       SFX.play('clack');
@@ -529,8 +530,8 @@
       S.erase = 0.9;
       spawnDust();
       SFX.play('erase');
-      var note = st.result + (st.solved ? '  ·  ' + st.solved : '');
-      S.notes.push(st.result + (st.solved && st.solved.indexOf('÷') < 0 ? ' → ' + st.solved : ''));
+      if (st.solved && st.solved.indexOf('÷') === 0) S.notes.push(st.result);
+      else S.notes.push(st.result + (st.solved && st.solved !== st.result ? ' → ' + st.solved : ''));
       if (st.solved && st.solved.indexOf('÷') === 0) S.notes.push(st.solved);
       setTimeout(function () { if (S && S.sub.phase === 'run') { SFX.play('clack'); } }, 320);
       renderFeed('good', '소거 성공 — ' + st.result, (st.note || '') + (st.steps ? '  ' + st.steps : ''), '');
@@ -688,7 +689,7 @@
     if (step.type === 'scale') {
       var o = step.opts[idxOfOk(step.opts)];
       var tgt = step.target === 1 ? S.e1 : S.e2;
-      if (tgt && o) { tgt.a *= o.m; tgt.b *= o.m; tgt.c *= o.m; }
+      if (tgt && o) { tgt.a *= o.m; tgt.b *= o.m; tgt.c *= o.m; S.scaled = { idx: step.target, mult: o.m }; }
     }
     if (step.type === 'elim') S.notes.push(step.result + (step.solved ? ' → ' + step.solved : ''));
     if (step.type === 'sub') { S.notes.push(step.result); if (step.simplified) S.notes.push(step.simplified); }
@@ -905,7 +906,7 @@
     var hi2 = (st.type === 'scale' && st.target === 2) ? st.hi : '';
     var state1 = st.type === 'scale' && st.target === 1 && S.dial.phase === 'ok' ? 'ok' : 'idle';
     var state2 = st.type === 'scale' && st.target === 2 && S.dial.phase === 'ok' ? 'ok' : 'idle';
-    A.drawRail(ctx, r1, S.e1, { state: state1, t: t, hiVar: hi1 || (st.type === 'elim' ? st.hi : ''), hi: hi1 });
+    A.drawRail(ctx, r1, S.e1, { state: state1, t: t, hiVar: hi1 || (st.type === 'elim' ? st.hi : ''), hi: hi1, scaleBadge: badgeFor(0) });
     ctx.save();
     if (twist) ctx.translate(-twist * 0.55, 0);
     if (st.type === 'sub') {
@@ -916,7 +917,7 @@
     } else {
       A.drawRail(ctx, r2, S.e2, {
         state: state2, t: t, hiVar: hi2 || (st.type === 'elim' ? st.hi : ''), hi: hi2,
-        scaleBadge: (st.type === 'scale' && S.dial.phase === 'ok') ? ('×' + st.mult) : ''
+        scaleBadge: badgeFor(1)
       });
     }
     ctx.restore();
@@ -958,6 +959,12 @@
     if (L.notes && L.notes.on) A.drawNotePanel(ctx, L.notes, S.notes.slice(-2), { t: t });
   }
 
+  function badgeFor(railIdx) {
+    var idx = railIdx === 0 ? 1 : 2;
+    if (!S || !S.scaled || S.scaled.idx !== idx) return '';
+    return '×' + S.scaled.mult;
+  }
+
   function drawStrike(r1, r2, k) {
     if (!k) return;
     ctx.save();
@@ -986,10 +993,30 @@
       hits: S.hit
     });
     S._graph = g;
-    /* 조작 안내 — 그래프 아래 남는 띄에 */
-    var hintY = L.rest.y + L.rest.h - 4;
-    if (hintY > L.graph.y + L.graph.h + 8) {
-      A.txt(ctx, '그래프를 탭해 옮기고, 같은 자리를 다시 탭하면 봉인  ·  방향키 + Enter', L.rest.x + L.rest.w / 2, hintY, 10, '#a8b6c8', 700, 'center');
+    /* 좌표 확인 판 — 그래프 아래 남는 띄에 */
+    var below = L.rest.y + L.rest.h - (L.graph.y + L.graph.h);
+    if (below > 52 && S.cursor) {
+      var pr = {
+        x: L.rest.x + L.rest.w * 0.10, y: L.graph.y + L.graph.h + 6,
+        w: L.rest.w * 0.80, h: Math.min(46, below - 14)
+      };
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,.94)';
+      ctx.strokeStyle = S.seal.phase === 'bad' ? 'rgba(226,87,111,.75)' : 'rgba(255,214,120,.9)';
+      ctx.lineWidth = 1.5;
+      A.rr(ctx, pr.x, pr.y, pr.w, pr.h, 10);
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+      var fs = Math.min(13, pr.h * 0.42);
+      A.mtx(ctx, '가로 x = ' + S.cursor.x + '   ·   세로 y = ' + S.cursor.y,
+        pr.x + pr.w / 2, pr.y + pr.h * 0.42, fs, INK, 900, 'center');
+      A.txt(ctx, '같은 자리를 다시 탭하면 봉인  ·  봉인 버튼 · Enter',
+        pr.x + pr.w / 2, pr.y + pr.h * 0.80, Math.min(9.5, pr.h * 0.26), '#8b9bb0', 700, 'center');
+    } else {
+      var hintY = L.rest.y + L.rest.h - 4;
+      if (hintY > L.graph.y + L.graph.h + 8) {
+        A.txt(ctx, '그래프를 탭해 옮기고, 같은 자리를 다시 탭하면 봉인  ·  방향키 + Enter', L.rest.x + L.rest.w / 2, hintY, 10, '#8b9bb0', 700, 'center');
+      }
     }
   }
 
@@ -1098,10 +1125,10 @@
         '<button class="chip" data-act="sloty" type="button"><b>y</b><span>y 자리에 넣기</span></button>';
     } else {
       cls = 'chips on five';
-      html = '<button class="chip" data-act="left" type="button"><b>◀</b><span>x</span></button>' +
-        '<button class="chip" data-act="right" type="button"><b>▶</b><span>x</span></button>' +
-        '<button class="chip" data-act="down" type="button"><b>▼</b><span>y</span></button>' +
-        '<button class="chip" data-act="up" type="button"><b>▲</b><span>y</span></button>' +
+      html = '<button class="chip" data-act="left" type="button"><b>◀</b><span>x −1</span></button>' +
+        '<button class="chip" data-act="right" type="button"><b>▶</b><span>x +1</span></button>' +
+        '<button class="chip" data-act="down" type="button"><b>▼</b><span>y −1</span></button>' +
+        '<button class="chip" data-act="up" type="button"><b>▲</b><span>y +1</span></button>' +
         '<button class="chip scan" data-act="seal" type="button"><b>◆</b><span>봉인</span></button>';
     }
     var sig = st ? st.type + '|' + (st.opts ? st.opts.length : '') + '|' + (st.cards ? st.cards.length : '') : '';

@@ -89,6 +89,9 @@
        입력 칸이 있으면 그 칸, 없으면 카드 자체에 초점을 둔다. 그 밖의 창은 첫 버튼. */
     const card = m.querySelector(".modal-card");
     let focusable = m.querySelector("input");
+    /* 격자 퍼즐은 점을 눌러 찍는 것이 기본이라, 첫 칸에 초점을 두면 휴대폰 자판이
+       올라와 격자를 가린다. 이때는 카드에만 초점을 둔다. */
+    if (focusable && m.id === "puzzleModal" && m.querySelector(".cg-stage")) focusable = null;
     if (!focusable) {
       if (m.id === "puzzleModal") {
         focusable = card;
@@ -1999,17 +2002,17 @@
     const xBase = cfg.xmin <= 0 && cfg.xmax >= 0 ? px(0) : px(cfg.xmin);
     for (let x = Math.ceil(cfg.xmin); x <= cfg.xmax; x++) {
       if (x % step !== 0 || x === 0) continue;
-      const t = svgEl("text", { x: px(x), y: Math.min(H - 6, yBase + 12), class: "cg-tick" });
+      const t = svgEl("text", { x: px(x), y: Math.min(H - 6, yBase + 12), class: "cg-tick", "aria-hidden": "true" });
       t.textContent = x;
       svg.appendChild(t);
     }
     for (let y = Math.ceil(cfg.ymin); y <= cfg.ymax; y++) {
       if (y % step !== 0 || y === 0) continue;
-      const t = svgEl("text", { x: Math.max(9, xBase - 6), y: py(y) + 3, class: "cg-tick", "text-anchor": "end" });
+      const t = svgEl("text", { x: Math.max(9, xBase - 6), y: py(y) + 3, class: "cg-tick", "text-anchor": "end", "aria-hidden": "true" });
       t.textContent = y;
       svg.appendChild(t);
     }
-    const o = svgEl("text", { x: xBase + 3, y: yBase + 11, class: "cg-tick origin" });
+    const o = svgEl("text", { x: xBase + 3, y: yBase + 11, class: "cg-tick origin", "aria-hidden": "true" });
     o.textContent = "O";
     svg.appendChild(o);
   }

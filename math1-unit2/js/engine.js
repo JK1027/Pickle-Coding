@@ -995,6 +995,22 @@
 
   /* ───────────────────────── 대화 ───────────────────────── */
   /* ─────────── 반신 스탠딩 — 말하는 사람이 대사창 위로 올라온다 ─────────── */
+  /* 반신 그림은 한 장에 0.5~1MB다. 대사가 빨리 넘어가면 화면 쪽 img 의 요청이
+     중간에 취소되어(ERR_ABORTED) 다음 등장에서 다시 받아야 한다.
+     인물별 로더를 하나씩 붙들어 두고, 다 받은 뒤에 화면에 건다. */
+  const bustLoaders = {};
+  function loadBust(url, apply) {
+    let e = bustLoaders[url];
+    if (!e) {
+      const el = new Image();
+      e = bustLoaders[url] = { el, ready: false, apply: null };
+      el.onload = () => { e.ready = true; if (e.apply) e.apply(); };
+      el.onerror = () => { e.ready = true; if (e.apply) e.apply(); };
+      el.src = url;
+    }
+    e.apply = apply;
+    if (e.ready) apply();
+  }
   function portraitFor(who) {
     const wrap = $("standing");
     const img = $("standingImg");
@@ -1003,8 +1019,10 @@
     if (!ch || !ch.bust) return;   /* 나레이션 동안에는 마지막 인물을 그대로 둔다 */
     if (img.dataset.who !== who) {
       img.dataset.who = who;
-      img.src = ch.bust;
       img.alt = ch.name + " 반신";
+      loadBust(ch.bust, () => {
+        if (img.dataset.who === who) img.src = ch.bust;
+      });
     }
     /* 얼굴 크기가 인물마다 달라서, 상반신 클로즈업은 조금 줄여 세운다 */
     wrap.style.setProperty("--bust-scale", ch.bustScale || 1);

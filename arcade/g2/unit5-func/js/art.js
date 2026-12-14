@@ -340,12 +340,15 @@
       if (vx === 0) continue;
       if (dense && vx % 2 !== 0) continue;
       var tx = g.px(vx);
+      if (tx < g.plot.x + fs * 0.8 || tx > g.plot.x + g.plot.w - fs * 0.8) continue;
       mtx(ctx, String(vx), tx, (hasX ? g.py(0) : g.plot.y + g.plot.h) + fs + 2, fs, 'rgba(90,115,145,.85)', 700, 'center');
     }
     for (var vy = Math.ceil(g.gy[0]); vy <= Math.floor(g.gy[1]); vy++) {
       if (vy === 0) continue;
       if (dense && vy % 2 !== 0) continue;
-      mtx(ctx, String(vy), (hasY ? g.px(0) : g.plot.x) - 4, g.py(vy) + 1, fs, 'rgba(90,115,145,.85)', 700, 'right', 'middle');
+      var ty = g.py(vy);
+      if (ty < g.plot.y + fs * 0.7 || ty > g.plot.y + g.plot.h - fs * 0.2) continue;
+      mtx(ctx, String(vy), (hasY ? g.px(0) : g.plot.x) - 4, ty + 1, fs, 'rgba(90,115,145,.85)', 700, 'right', 'middle');
     }
     if (hasX && hasY) mtx(ctx, 'O', g.px(0) - 4, g.py(0) + fs + 2, fs, 'rgba(90,115,145,.9)', 800, 'right');
     mtx(ctx, 'x', g.plot.x + g.plot.w - 2, (hasX ? g.py(0) : g.plot.y + g.plot.h) - 4, fs + 1, 'rgba(70,105,140,.9)', 900, 'right');

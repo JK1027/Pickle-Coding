@@ -41,6 +41,7 @@
   let layoutRaf = 0;
   const dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [] };
   let endingShown = false;
+  let saveDisabled = false; /* 진행 기록을 지운 직후에는 다시 쓰지 않는다 */
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
@@ -50,6 +51,7 @@
 
   /* ───────────────────────── 저장 ───────────────────────── */
   function save() {
+    if (saveDisabled) return;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* 저장 불가 환경 */ }
   }
   function loadSave() {
@@ -63,6 +65,16 @@
   function clearSave() {
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   }
+
+  /* ───────────────────────── 진행 시간 ─────────────────────────
+     시작 시각만 저장하면 이어하기·다른 탭에 다녀온 시간까지 경과 시간에 더해진다.
+     구간이 끝날 때(탭을 떠날 때·엔딩·타이틀 복귀) 그 구간만 elapsed에 적립하고 시계를 새로 건다. */
+  function accrueClock(keepRunning) {
+    if (!state.stageStartedAt) return;
+    state.elapsed = (state.elapsed || 0) + Math.max(0, Date.now() - state.stageStartedAt);
+    state.stageStartedAt = keepRunning ? Date.now() : 0;
+  }
+  function startClock() { state.stageStartedAt = Date.now(); }
 
   /* ───────────────────────── 유틸 ───────────────────────── */
   function fmtTime(ms) {
@@ -78,11 +90,16 @@
     el.className = "toast " + kind;
     el.textContent = text;
     box.appendChild(el);
+    /* 모바일에서 알림이 화면을 덮지 않게 최근 3개만 남긴다 */
+    while (box.children.length > 3) box.removeChild(box.firstChild);
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2800);
   }
   function openModal(id) {
     const m = $(id);
     if (!m) return;
+    /* 시트를 열 때 남아 있던 알림은 지운다 — 모바일에서 시트 머리·지문을 덮는다 */
+    const tbox = $("toasts");
+    if (tbox) tbox.innerHTML = "";
     m.classList.add("open");
     Sound.sfx.open();
     const focusable = m.querySelector("input, button:not(.close-x)");
@@ -343,6 +360,8 @@
     return Object.keys(p.solved).length > 0 || p.room > 0 || Object.keys(p.found).length > 0;
   }
   function refreshContinue() {
+    /* 엔딩을 본 뒤 타이틀로 돌아오면 2단계 버튼 라벨도 함께 갱신한다 */
+    syncTitleControls();
     const btn = $("continueBtn");
     const note = $("continueNote");
     let target = null;
@@ -379,11 +398,11 @@
     state.heldItem = null;
     if (!opts.resume) {
       state.progress[n] = blankProgress();
-      state.stageStartedAt = Date.now();
       state.elapsed = 0;
-    } else if (!state.stageStartedAt) {
-      state.stageStartedAt = Date.now();
+      if (n === 1) state.traps = []; /* 함정 회고는 이번 여정 기준 */
     }
+    /* 이어하기·새 단계 모두 지금부터 새 구간을 센다 (비운 시간 제외) */
+    startClock();
     endingShown = false;
     state.lastEnding = null;
     Sound.unlockAudio();
@@ -407,6 +426,7 @@
     }
     if (!target) { startStage(1); return; }
     state.stage = target;
+    startClock(); /* 자리를 비운 시간은 경과 시간에 넣지 않는다 */
     Sound.unlockAudio();
     applyBright();
     applySound();
@@ -971,6 +991,21 @@
 
   /* ───────────────────────── 대화 ───────────────────────── */
   /* ─────────── 반신 스탠딩 — 말하는 사람이 대사창 위로 올라온다 ─────────── */
+  /* 반신 그림은 한 장에 0.2~0.7MB다. 대사가 빨리 넘어갈 때 화면 쪽 img 요청이 중간에
+     취소되어(ERR_ABORTED) 같은 그림을 다시 받는 일이 없게, 인물별 로더를 붙들어 둔다. */
+  const bustLoaders = {};
+  function loadBust(url, who, apply) {
+    let e = bustLoaders[who];
+    if (!e) {
+      const el = new Image();
+      e = bustLoaders[who] = { el, ready: false, apply: null };
+      el.onload = () => { e.ready = true; if (e.apply) e.apply(); };
+      el.onerror = () => { e.ready = true; if (e.apply) e.apply(); };
+      el.src = url;
+    }
+    e.apply = apply;
+    if (e.ready) apply();
+  }
   function portraitFor(who) {
     const wrap = $("standing");
     const img = $("standingImg");
@@ -986,8 +1021,10 @@
     }
     if (img.dataset.who !== key) {
       img.dataset.who = key;
-      img.src = ch.bust;
       img.alt = ch.name + " 반신";
+      /* 바로 src를 바꾸면 앞 인물 그림 요청이 취소된다(ERR_ABORTED) —
+         미리 받아 둔 뒤에만 건다 */
+      loadBust(ch.bust, key, () => { if (img.dataset.who === key) img.src = ch.bust; });
     }
     /* 얼굴 크기가 인물마다 달라서, 상반신 클로즈업은 조금 줄여 세운다 */
     wrap.style.setProperty("--bust-scale", ch.bustScale || 1);
@@ -3610,10 +3647,8 @@
     state.lastEnding = kind;
     const sd = stageData(kind === "true" ? 2 : 1);
     const end = sd.ending;
-    /* 처음 끝낸 판에서만 경과 시간을 잰다 — 엔딩 다시 보기에서 시간이 부풀지 않게 */
-    if (!prog(kind === "true" ? 2 : 1).endingSeen) {
-      state.elapsed = Date.now() - (state.stageStartedAt || Date.now());
-    }
+    /* 이번 구간까지 적립하고 시계를 멈춘다 — 엔딩 다시 보기에서 시간이 부풀지 않게 */
+    accrueClock(false);
     if (kind === "normal") {
       state.normalSeen = true;
       state.unlocked = true;
@@ -3817,6 +3852,7 @@
     $("showCodeBtn").addEventListener("click", copyPassword);
     $("toTitleBtn").addEventListener("click", () => {
       closeModal("settingsModal");
+      accrueClock(false);   /* 타이틀로 나가면 시계를 멈춘다 — 돌아올 때 새 구간 */
       save();
       showScreen("screen-title");
       refreshContinue();
@@ -3842,6 +3878,7 @@
         return;
       }
       clearInterval(resetTick);
+      saveDisabled = true; /* pagehide 저장이 지운 기록을 되살리지 않게 */
       clearSave();
       resetArmed = false;
       location.reload();
@@ -3991,6 +4028,18 @@
     refreshContinue();
     showScreen("screen-title");
     initIntro(savedHasProgress(saved));
+    /* 탭을 떠날 때 현재 구간을 적립해 두고 저장한다 (닫아도 시간이 부풀지 않게).
+       진행 중인 구간이 없으면(타이틀·엔딩) 저장하지 않아 다른 창의 최신 세이브를 덮지 않는다. */
+    const leave = () => {
+      if (!state.stageStartedAt) return;
+      accrueClock(false);
+      save();
+    };
+    window.addEventListener("pagehide", leave);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") leave();
+      else if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+    });
     let rzTimer = 0;
     const onResize = () => {
       clearTimeout(rzTimer);

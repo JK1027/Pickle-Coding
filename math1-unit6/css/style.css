@@ -571,8 +571,17 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .guide-fab.on { opacity: .8; pointer-events: auto; }
 .guide-fab::before { content: "…"; }
 
+/* 낮은 가로 화면(휴대폰 가로 등)에서는 '대화 다시 보기(…)'가 다음 구역 화살표를 덮지 않게
+   화살표 왼쪽으로 비켜 둔다 */
+@media (max-height: 560px) {
+  .guide-fab { right: 50px; bottom: calc(var(--dlg-h, 118px) + 8px); }
+  .stage.scene-fit .guide-fab { right: 50px; bottom: calc(var(--dlg-h, 118px) + 8px); }
+}
+
+
 /* 토스트 */
-.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 80; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+/* 토스트는 모달(z 60) 아래에 둔다 — 장치를 열자마자 토스트가 제목·지문을 덮지 않게 */
+.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 55; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast {
   background: rgba(6,10,13,.95); border: 1px solid rgba(224,168,106,.35);
   color: #ffe6c8; font-size: 12px; padding: 9px 14px; border-radius: 8px;
@@ -1719,4 +1728,14 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .diag-svg { max-width: 246px; }
   .sector-svg { max-width: 246px; }
   .uv-stage { height: 168px; }
+}
+
+/* 아주 낮은 가로 화면에서는 타이틀 머리말을 줄여 시작 버튼이 첫 화면에 들어오게 한다 */
+@media (max-height: 480px) {
+  .title-inner { padding-top: 10px; padding-bottom: 10px; }
+  .title-lead { display: none; }
+  .game-title { font-size: clamp(30px, 6vw, 42px); margin: 4px 0 2px; }
+  .title-en { margin-top: 2px; margin-bottom: 8px; }
+  .title-sub { margin-bottom: 8px; }
+  .title-card .title-hint { display: none; }
 }

@@ -3698,7 +3698,7 @@
     }
     buildMotes();
     buildAmbient();
-    /* 암호는 data.js 한 곳에서만 — 정적 표기가 납아도 화면은 실제 값으로 맞춘다 */
+    /* 암호는 data.js 한 곳에서만 — 정적 표기가 낡아도 화면은 실제 값으로 맞춘다 */
     ["passwordCode", "showCodeBtn"].forEach((id) => {
       const el = $(id);
       if (el) el.textContent = GAME.meta.password;
@@ -3713,7 +3713,7 @@
     applyBright();
     Sound.setSfx(state.sfx);
     Sound.setVolume(state.vol);
-    /* 저장된 ‘배경 음악 끄짐’을 첫 화면부터 지킨다 (재생은 조작 뒤에) */
+    /* 저장된 ‘배경 음악 꺼짐’을 첫 화면부터 지킨다 (재생은 조작 뒤에) */
     if (!state.bgm) Sound.setBgm(false);
     if (state.bgm) {
       const kick = () => {
@@ -3736,7 +3736,7 @@
     };
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
-    /* 웹폰트가 늦게 도착해 HUD·대사창 높이가 바뀌면 단서 자리가 납을 수 있다 — 한 번 더 앉힌다 */
+    /* 웹폰트가 늦게 도착해 HUD·대사창 높이가 바뀌면 단서 자리가 낡을 수 있다 — 한 번 더 앉힌다 */
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => relayout());
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
   }

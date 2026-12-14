@@ -910,23 +910,11 @@
     A.txt(ctx, '되풀이되는 자리에만, 자릿수만큼 점을 찍어요', L.tray.x + L.tray.w / 2, hintY,
       Math.max(9, Math.min(12, L.tray.w * 0.032)), '#8fa2b8', 800, 'center');
     var room = L.inner.y + L.inner.h - hintY;
-    if (room > 96) {
+    if (room > 104) {
       var cx0 = L.tray.x + L.tray.w / 2;
-      var baseY = hintY + Math.min(room - 26, 96);
-      var bw = Math.min(L.tray.w * 0.5, 210);
-      ctx.save();
-      A.shadow(ctx, 'rgba(31,71,110,.14)', 16, 8);
-      ctx.fillStyle = 'rgba(255,255,255,.92)';
-      A.rr(ctx, cx0 - bw / 2, baseY - 16, bw, 30, 15); ctx.fill();
-      A.noShadow(ctx);
-      ctx.strokeStyle = '#dfe8f2'; ctx.lineWidth = 1.6; ctx.stroke();
-      ctx.fillStyle = '#43536e';
-      A.rr(ctx, cx0 - bw * 0.075, baseY - 54, bw * 0.15, 40, 9); ctx.fill();
-      ctx.beginPath();
-      ctx.fillStyle = '#ffc53d';
-      ctx.arc(cx0, baseY - 56, bw * 0.045, 0, Math.PI * 2); ctx.fill();
-      A.mtx(ctx, 'CYCLE TURRET', cx0, baseY + 2, Math.max(8, Math.min(11, bw * 0.05)), '#9aabc0', 800, 'center', 'middle');
-      ctx.restore();
+      var th = Math.min(room - 30, 132);
+      A.drawTurret(ctx, cx0 - th * 0.34, hintY + 22, th, { t: S.t, bob: true });
+      A.mtx(ctx, 'CYCLE TURRET', cx0, hintY + 26 + th + 12, Math.max(8, Math.min(11, L.tray.w * 0.028)), '#9aabc0', 800, 'center');
     }
     S.hit = out.hit;
   }

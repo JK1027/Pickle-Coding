@@ -14,12 +14,12 @@
   var GOLD = '#ffc53d', GOLD_D = '#c48d00', SKY = '#4dabf7';
   var MINT = '#2fbfa0', MINT_D = '#1f8f78', ROSE = '#e2576f', VIOLET = '#8b7cf0';
 
-  var IMG = { wide: null, tall: null, scanner: null, boss: null, loaded: 0, total: 4 };
+  var IMG = { wide: null, tall: null, scanner: null, boss: null, turret: null, loaded: 0, total: 5 };
 
   function load(cb) {
     var list = [
       ['wide', 'bg-wide.jpg'], ['tall', 'bg-tall.jpg'],
-      ['scanner', 'spr/scanner.webp'], ['boss', 'spr/boss.webp']
+      ['scanner', 'spr/scanner.webp'], ['boss', 'spr/boss.webp'], ['turret', 'spr/turret.webp']
     ];
     list.forEach(function (it) {
       var im = new Image();
@@ -302,6 +302,18 @@
     return { x: x, y: y, w: w, h: h };
   }
 
+  function drawTurret(ctx, x, y, h, opts) {
+    opts = opts || {};
+    if (!IMG.turret || !IMG.turret.width) return;
+    var w = h * (IMG.turret.width / IMG.turret.height);
+    ctx.save();
+    if (opts.alpha !== undefined) ctx.globalAlpha = opts.alpha;
+    if (opts.bob !== false) y += Math.sin((opts.t || 0) * 1.6) * h * 0.02;
+    ctx.drawImage(IMG.turret, x, y, w, h);
+    ctx.restore();
+    return { x: x, y: y, w: w, h: h };
+  }
+
   function drawBoss(ctx, x, y, h, opts) {
     opts = opts || {};
     if (!IMG.boss || !IMG.boss.width) return;
@@ -490,9 +502,15 @@
     var pad = Math.max(10, b.w * 0.035);
     var inner = { x: b.x + pad, y: b.y + pad + 12, w: b.w - pad * 2, h: b.h - pad * 2 - 12 };
     var size = clamp(inner.w * 0.14, 34, 78);
-    var trayH = clamp(inner.h * (inner.w > inner.h ? 0.34 : 0.46), 132, 262);
-    var tray = { x: inner.x + inner.w * 0.04, y: inner.y + inner.h * 0.08, w: inner.w * 0.92, h: trayH };
-    return { inner: inner, tray: tray, size: size };
+    var wide = inner.w > inner.h;
+    var trayH = clamp(inner.h * (wide ? 0.36 : 0.42), 132, 244);
+    var trayW = Math.min(inner.w * 0.92, wide ? 760 : inner.w);
+    var tray = {
+      x: inner.x + (inner.w - trayW) / 2,
+      y: inner.y + inner.h * (wide ? 0.08 : 0.10),
+      w: trayW, h: trayH
+    };
+    return { inner: inner, tray: tray, size: size, wide: wide };
   }
 
   function drawDecimalTray(ctx, L, task, state, t) {
@@ -516,7 +534,10 @@
     var plateW = clamp(tray.w * 0.185, 42, 78);
     var plateH = plateW * 1.16;
     var gap = plateW * 0.16;
-    var leadW = size * 0.62;
+    ctx.save();
+    ctx.font = '900 ' + size + 'px ' + MONO;
+    var leadW = ctx.measureText('0.').width + plateW * 0.12;
+    ctx.restore();
     var trailW = size * 0.42;
     var allW = leadW + totalDigits * plateW + (totalDigits - 1) * gap + trailW;
     var startX = tray.x + (tray.w - allW) / 2;
@@ -525,7 +546,7 @@
 
     /* 조준 렌즈 */
     ctx.save();
-    ctx.globalAlpha = 0.35;
+    ctx.globalAlpha = 0.16;
     ctx.strokeStyle = '#e7b95a';
     ctx.setLineDash([4, 7]);
     ctx.lineWidth = 1.4;
@@ -623,6 +644,8 @@
   function fracLayout(b, tall) {
     var pad = Math.max(10, b.w * 0.035);
     var inner = { x: b.x + pad, y: b.y + pad + 12, w: b.w - pad * 2, h: b.h - pad * 2 - 12 };
+    var maxW = tall ? inner.w : Math.min(inner.w, 940);
+    if (maxW < inner.w) inner = { x: inner.x + (inner.w - maxW) / 2, y: inner.y, w: maxW, h: inner.h };
     var wide = inner.w > inner.h * 1.15;
     var pct = { x: inner.x + inner.w * 0.06, y: inner.y + inner.h * 0.06, w: inner.w * 0.88, h: clamp(inner.h * 0.15, 40, 66) };
     var slotW = clamp(inner.w * (wide ? 0.11 : 0.15), 40, 74);
@@ -764,6 +787,8 @@
   function choiceLayout(b, count, tall) {
     var pad = Math.max(10, b.w * 0.035);
     var inner = { x: b.x + pad, y: b.y + pad + 12, w: b.w - pad * 2, h: b.h - pad * 2 - 12 };
+    var maxW = tall ? inner.w : Math.min(inner.w, 900);
+    if (maxW < inner.w) inner = { x: inner.x + (inner.w - maxW) / 2, y: inner.y, w: maxW, h: inner.h };
     var topH = inner.h * 0.30;
     var gx = inner.x + inner.w * 0.04, gw = inner.w * 0.92;
     var gy = inner.y + topH;
@@ -992,7 +1017,7 @@
     clamp: clamp, lerp: lerp, shadow: shadow, noShadow: noShadow,
     drawBackdrop: drawBackdrop, drawBoard: drawBoard, deckHeader: deckHeader,
     drawFraction: drawFraction, drawDecimal: drawDecimal, decWidth: decWidth,
-    drawBelt: drawBelt, drawScanner: drawScanner, drawBoss: drawBoss,
+    drawBelt: drawBelt, drawScanner: drawScanner, drawBoss: drawBoss, drawTurret: drawTurret,
     drawScanPanel: drawScanPanel, drawCard: drawCard, drawBins: drawBins, classifyLayout: classifyLayout,
     decimalLayout: decimalLayout, drawDecimalTray: drawDecimalTray,
     fracLayout: fracLayout, drawFracBench: drawFracBench,

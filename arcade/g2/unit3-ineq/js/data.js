@@ -355,6 +355,7 @@
       bad = c + b; code = 'move-no-inverse';
       note = '옮기면 부호가 바뀌어요. ' + neg(b) + '을 옮기면 ' + neg(-b) + '.';
       steps = q + '  →  x ' + sg + ' ' + neg(ans);
+      return { q: q, steps: [G('이 부등식의 해는?', { ok: 'x ' + sg + ' ' + neg(ans), bad: 'x ' + sg + ' ' + neg(bad), code: code, note: note, steps: steps })] };
     } else if (kind === 1) {
       /* ax ⋈ c (a > 0) */
       a = ri(2, 5); ans = ri(-4, 5); c = a * ans; sg = pick(SIGN);
@@ -425,7 +426,7 @@
     if (inc) sg = pick(['≤', '≥']); else sg = pick(['<', '>']);
     var dir = sg === '≤' || sg === '<' ? 'left' : 'right';
     return {
-      q: '수직선에  x ' + sg + ' ' + bd + '  표시',
+      q: '수직선에  x ' + sg + ' ' + neg(bd) + '  표시',
       steps: [LD({
         boundary: bd, include: inc, dir: dir,
         range: [bd - 5, bd + 5],
@@ -460,6 +461,10 @@
     TOTAL: TOTAL,
     OPP: OPP,
     genRound: genRound,
+    genGate: genGate,
+    genLever: genLever,
+    genLand: genLand,
+    genSeq: genSeq,
     neg: neg
   };
 })(window);

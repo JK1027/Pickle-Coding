@@ -311,6 +311,10 @@
     var lv = Math.min(2, Math.floor(S.solved / 3));
     if (mode === 'campaign') lv = Math.min(2, S.stageIdx);
     var r = D.genRound(lv);
+    if (!r || !r.steps || !r.steps.length) {
+      /* 생성 실패 시에도 판이 끊기지 않게 */
+      r = { q: 'x + 3 > 7', steps: [G('이 부등식의 해는?', { ok: 'x > 4', bad: 'x < 4', code: 'ineq-flip-miss', note: '3을 빼면 x > 4예요. 방향은 그대로입니다.', steps: 'x > 4' })] };
+    }
     S.rounds.push(r);
     S.roundIdx = S.rounds.length - 1;
     S.round = r;

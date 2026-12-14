@@ -508,7 +508,8 @@
     if (maxW < inner.w) {
       inner = { x: inner.x + (inner.w - maxW) / 2, y: inner.y, w: maxW, h: inner.h };
     }
-    var binsH = clamp(inner.h * 0.26, 84, 146);
+    var tallish = inner.w / inner.h < 0.9;
+    var binsH = clamp(inner.h * (tallish ? 0.29 : 0.26), 84, tallish ? 210 : 150);
     var binsY = inner.y + inner.h - binsH;
     var gap = inner.w * 0.05;
     var bw = (inner.w - gap) / 2;
@@ -517,9 +518,9 @@
       { x: inner.x + bw + gap, y: binsY, w: bw, h: binsH }
     ];
     var beltH = clamp(inner.h * 0.15, 46, 92);
-    var beltY = inner.y + inner.h * 0.43;
+    var beltY = inner.y + inner.h * (tallish ? 0.50 : 0.43);
     var belt = { x: inner.x + inner.w * 0.04, y: beltY, w: inner.w * 0.92, h: beltH };
-    var cardS = clamp(Math.min(beltH * 1.5, inner.w * 0.26), 58, 108);
+    var cardS = clamp(Math.min(beltH * 1.5, inner.w * 0.26), 58, tallish ? 130 : 110);
     var entryX = inner.x + inner.w * 0.84;
     var gateX = inner.x + inner.w * 0.24;
     return {

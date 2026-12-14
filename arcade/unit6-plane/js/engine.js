@@ -53,10 +53,14 @@
   var carryScore = 0, pendingCarry = 0;
   var S = null;
   var run = null;           // 세션 누적 기록
-  var save = { version: SAVE_VERSION, stage: 0, cleared: false, best: {}, timeattack: {}, endless: {}, misses: {}, updatedAt: '' };
+  function freshSave() {
+    return { version: SAVE_VERSION, stage: 0, cleared: false, best: {}, timeattack: {}, endless: {}, misses: {}, updatedAt: '' };
+  }
+  var save = freshSave();
   var lastTs = 0;
 
   function loadSave() {
+    save = freshSave();                       /* 기록을 지운 뒤에는 메모리에 있던 값도 비운다 */
     var raw = window.ArcadeSave.read(KEY, null);
     if (raw && typeof raw === 'object') {
       save = {

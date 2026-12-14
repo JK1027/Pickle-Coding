@@ -1275,7 +1275,13 @@
       multi: renderMulti,
     }[pz.type];
     if (!render) { body.innerHTML += "<p>이 기록 장치를 이 화면에서는 열 수 없습니다. 화면을 새로 고친 뒤 다시 시도해 주세요.</p>"; return; }
-    render(body, pz, room, () => completePuzzle(room));
+    try {
+      render(body, pz, room, () => completePuzzle(room));
+    } catch (err) {
+      body.insertAdjacentHTML("beforeend",
+        `<div class="device-error">이 장치를 여는 중 문제가 생겼습니다. 화면을 새로 고친 뒤 다시 시도해 주세요.</div>`);
+      if (window.console && console.error) console.error(err);
+    }
     openModal("puzzleModal");
   }
 
@@ -1463,7 +1469,10 @@
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
-        input.value = input.value.replace(/[^0-9./\-−–]/g, "");
+        input.value = input.value
+          .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+          .replace(/[−–—‒]/g, "-")
+          .replace(/[^0-9./-]/g, "");
         const fb = document.querySelector("#puzzleBody .fb");
         if (fb) fb.remove();
       });
@@ -1999,7 +2008,8 @@
     const box = document.createElement("div");
     box.className = "vault-fields";
     wrap.appendChild(box);
-    fieldsForm(box, pz, room, () => {
+    const dj = (pz.mode === "frac" || pz.fields) ? pz : Object.assign({}, pz, { fields: [pz.field] });
+    fieldsForm(box, dj, room, () => {
       const snip = document.createElement("div");
       snip.className = "snip-line";
       snip.innerHTML = "<span>✂</span>";

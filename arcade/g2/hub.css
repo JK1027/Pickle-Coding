@@ -349,6 +349,7 @@ img,svg{display:block}
 }
 .booth .stat .prog.done{background:#eafaf1;border-color:#c5efd9;color:#129a5b}
 .booth .stat .best{font-size:11px;font-weight:900;color:#2f4560;white-space:nowrap}
+.booth .stat .best::before{content:"최고 ";font-size:9.5px;font-weight:800;color:#9fb0c4}
 .booth .stat .best em{font-style:normal;font-size:9.5px;color:#9fb0c4;font-weight:800;margin-left:2px}
 .booth .stat .grade{
   display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;
@@ -533,10 +534,11 @@ dialog.modal::backdrop{background:rgba(18,44,74,.42);backdrop-filter:blur(3px)}
 }
 @media(max-width:900px){
   .hero{grid-template-columns:minmax(0,1fr);gap:16px}
-  .hero-art{order:-1;aspect-ratio:16/8}
+  .hero-art{order:-1;aspect-ratio:auto;height:clamp(180px,28vw,300px)}
   .hero-desc{max-width:none}
 }
 @media(max-width:640px){
+  .topbar{position:static}
   .page{padding:10px 12px 32px}
   .topbar{padding:8px 10px;gap:7px}
   .brand b{font-size:15px}

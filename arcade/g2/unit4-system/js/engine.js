@@ -907,7 +907,10 @@
     var hi2 = (st.type === 'scale' && st.target === 2) ? st.hi : '';
     var state1 = st.type === 'scale' && st.target === 1 && S.dial.phase === 'ok' ? 'ok' : 'idle';
     var state2 = st.type === 'scale' && st.target === 2 && S.dial.phase === 'ok' ? 'ok' : 'idle';
-    A.drawRail(ctx, r1, S.e1, { state: state1, t: t, hiVar: hi1 || (st.type === 'elim' ? st.hi : ''), hi: hi1, scaleBadge: badgeFor(0) });
+    A.drawRail(ctx, r1, S.e1, {
+      state: state1, t: t, hiVar: hi1 || (st.type === 'elim' ? st.hi : ''), hi: hi1,
+      scaleBadge: badgeFor(0), label: st.type === 'sub' ? st.card : ''
+    });
     ctx.save();
     if (twist) ctx.translate(-twist * 0.55, 0);
     if (st.type === 'sub') {
@@ -934,7 +937,7 @@
         drawStrike(r1, r2, S.erase);
       }
     }
-    A.drawSlotLine(ctx, L.slot, { result: result, good: good, zero: zero });
+    A.drawSlotLine(ctx, L.slot, { result: result, good: good, zero: zero, label: st.type === 'sub' ? '대입 슬롯' : undefined });
 
     /* 안내 + 조작 */
     if (st.type === 'scale') {

@@ -412,12 +412,13 @@
     ctx.fill(); ctx.stroke();
     txt(ctx, o.badge || (r.idx === 0 ? '①' : '②'), r.x + 6 + bh / 2, r.y + r.h / 2 + 0.5, Math.max(10, bh * 0.62), r.idx === 0 ? '#1668a8' : GOLD_D, 900, 'center', 'middle');
 
-    /* 식 */
+    /* 식 (label 이 있으면 그 표기를 그대로 쓴다 — y = 2x 카드 등) */
+    var line = o.label || fmtEq(eq);
     var fs = Math.min(r.h * 0.46, r.w * 0.090, 27 * K);
     var ex = r.x + 6 + bh + Math.max(6, r.w * 0.03);
     var maxW = r.w * (o.scaleBadge ? 0.66 : 0.86) - bh;
-    fs = fit(ctx, fmtEq(eq), maxW, fs, 900);
-    drawEqLine(ctx, fmtEq(eq), ex, r.y + r.h * 0.48, fs, {
+    fs = fit(ctx, line, maxW, fs, 900);
+    drawEqLine(ctx, line, ex, r.y + r.h * 0.48, fs, {
       lineColor: state === 'bad' ? '#a3344a' : INK,
       hiVar: o.hiVar, xColor: o.hiVar === 'x' ? '#0f7fbf' : '#1e6fd0', yColor: o.hiVar === 'y' ? '#a06d00' : '#8a6100'
     });

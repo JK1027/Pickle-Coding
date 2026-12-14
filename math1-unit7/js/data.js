@@ -603,7 +603,10 @@ const GAME = {
               found: "왼쪽 손잡이 — 기둥의 부피 계수(1~40)를 맞춘다. 반지름 2, 높이 5.",
             },
             {
-              id: "rightHandle", x: 63, y: 52, label: "오른쪽 손잡이", icon: "◷",
+              id: "rightHandle", x: 63, y: 52, label: "오른쪽 손잡이", icon: "◷", need: "brass",
+              needLines: [
+                { who: "soyul", text: "각도를 재려면 자가 있어요. 아까 주운 부러진 황동 조각이요." },
+              ],
               lines: [
                 { who: "narr", text: "오른쪽 손잡이는 각도판. 0도부터 360도까지 눈금이 있고, 지금은 0도에 멈춰 있다." },
                 { who: "soyul", text: "이건 부채꼴의 중심각이에요. 제가 잴게요." },
@@ -1145,7 +1148,10 @@ const GAME = {
               found: "반쯤 열린 원판 문 — 세 겹(기둥·뿔·구). 세 도형의 부피를 모두 맞춰야 전부 열린다.",
             },
             {
-              id: "sideDoorL", x: 12, y: 40, label: "벽의 작은 원판", icon: "◎",
+              id: "sideDoorL", x: 12, y: 40, label: "벽의 작은 원판", icon: "◎", need: "pencil",
+              needLines: [
+                { who: "yerin", text: "그 원판은 지워진 눈금이 있어요. 제 연필로 덧그려야 숫자가 보여요." },
+              ],
               lines: [
                 { who: "narr", text: "왼쪽 벽에 작은 원판이 있다. 원판 테두리에 반지름 2, 높이 5가 새겨져 있다." },
                 { who: "you", text: "기둥의 부피를 묻는 원판입니다. 밑넓이 4π에 높이 5." },

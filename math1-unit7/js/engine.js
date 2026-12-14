@@ -885,7 +885,7 @@
     $("progressLabel").textContent = `진행 ${n} / ${total}`;
     $("progressFill").style.width = (n / total * 100) + "%";
 
-    /* 열쇠 조각 6 — 이 화의 보상은 조각 하나. 1단계를 끝내면 얻는다. */
+    /* 열쇠 조각 7 — 이 화의 보상은 조각 하나. 1단계를 끝내면 얻는다. */
     const fragTotal = 1;
     const fragNow = stageComplete(1) ? 1 : 0;
     const dots = $("fragDots");
@@ -896,7 +896,7 @@
       dots.appendChild(s);
     }
     $("fragLabel").textContent = `${Math.min(fragNow, fragTotal)}/${fragTotal}`;
-    $("fragChip").setAttribute("aria-label", "열쇠 조각 6");
+    $("fragChip").setAttribute("aria-label", "열쇠 조각 7");
 
     updateFab(room);
     renderInventory();

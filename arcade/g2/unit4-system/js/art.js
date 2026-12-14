@@ -175,6 +175,14 @@
     ctx.restore();
     return cx - startX;
   }
+  function eqWidth(ctx, s, size) {
+    var parts = String(s).split('='), left = parts[0], right = parts[1] || '';
+    var w = 0;
+    for (var i = 0; i < left.length; i++) w += measure(ctx, left[i], size, 900, true);
+    w += size * 0.84;
+    for (var j = 0; j < right.length; j++) w += measure(ctx, right[j], size, 900, true);
+    return w;
+  }
   function showVar(ctx, s, x, y, size, color, weight) {
     ctx.font = (weight || 900) + ' ' + size + 'px ' + MONO;
     ctx.fillStyle = color || INK;
@@ -418,6 +426,9 @@
     var ex = r.x + 6 + bh + Math.max(6, r.w * 0.03);
     var maxW = r.w * (o.scaleBadge ? 0.66 : 0.86) - bh;
     fs = fit(ctx, line, maxW, fs, 900);
+    var total = eqWidth(ctx, line, fs);
+    var avail2 = r.w - (ex - r.x) - 8;
+    if (total < avail2) ex += (avail2 - total) / 2;
     drawEqLine(ctx, line, ex, r.y + r.h * 0.48, fs, {
       lineColor: state === 'bad' ? '#a3344a' : INK,
       hiVar: o.hiVar, xColor: o.hiVar === 'x' ? '#0f7fbf' : '#1e6fd0', yColor: o.hiVar === 'y' ? '#a06d00' : '#8a6100'

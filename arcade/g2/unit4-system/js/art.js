@@ -1049,8 +1049,8 @@
     var imgH = r.h * 1.30;
     var bob = Math.sin(t * 2.2) * r.h * 0.02;
     drawBossImg(ctx, r.x + r.h * 0.50, r.y + r.h * 0.96 + bob, imgH, { alpha: 1 });
-    txt(ctx, '레일 검문관', r.x + r.h * 0.95, r.y + r.h * 0.40, Math.max(10, r.h * 0.26), INK, 900);
-    txt(ctx, '남은 봉인', r.x + r.h * 0.95, r.y + r.h * 0.78, Math.max(8, r.h * 0.19), DIM, 800);
+    txt(ctx, '레일 검문관', r.x + r.h * 1.28, r.y + r.h * 0.40, Math.max(10, r.h * 0.26), INK, 900);
+    txt(ctx, '남은 봉인', r.x + r.h * 1.28, r.y + r.h * 0.78, Math.max(8, r.h * 0.19), DIM, 800);
 
     var segW = Math.min(17, (r.w * 0.30) / Math.max(1, boss.max));
     var bx = r.x + r.w - 10 - segW * boss.max;

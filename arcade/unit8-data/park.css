@@ -581,3 +581,30 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .side-panel .pk-f em{margin-left:0}
 .side-panel .pk-rows{min-width:0}
 .pk-card{min-width:0;overflow:hidden}
+
+/* ---------------------------------------------- 인트로 · 클리어 배경(관제소) */
+.screen[data-screen="intro"],.screen[data-screen="clear"]{
+  background-image:
+    linear-gradient(180deg,rgba(255,255,255,.80),rgba(255,255,255,.90)),
+    url('./assets/bg-wide.jpg');
+  background-size:cover;background-position:center;background-repeat:no-repeat;
+  border-radius:26px;margin:6px 0 10px;
+}
+@media (max-width:767px){
+  .screen[data-screen="intro"],.screen[data-screen="clear"]{
+    background-image:linear-gradient(180deg,rgba(255,255,255,.80),rgba(255,255,255,.90)),url('./assets/bg-tall.jpg');
+    border-radius:20px;margin:4px 0 8px;
+  }
+}
+.intro-wrap{max-width:600px;position:relative;box-shadow:0 18px 44px rgba(31,71,110,.18)}
+.intro-art{position:absolute;right:14px;top:12px;width:76px;height:auto;filter:drop-shadow(0 6px 12px rgba(20,70,110,.18))}
+@media (max-width:560px){.intro-art{width:58px;right:8px;top:8px}}
+.intro-top{padding-right:88px}
+.screen[data-screen="intro"] .intro-wrap{padding-top:22px}
+.screen[data-screen="clear"]{justify-content:center;align-items:center}
+.clear-wrap{flex:0 0 auto;background:rgba(255,255,255,.93);border:1.5px solid #fff;border-radius:28px;
+  box-shadow:0 18px 44px rgba(31,71,110,.16);padding:26px 26px 22px;max-width:560px}
+.clear-gems{align-items:flex-end;gap:12px;margin-bottom:8px}
+.clear-gems img:nth-child(1){width:62px;height:auto}
+.clear-gems img:nth-child(2){width:46px;height:auto;margin-bottom:0}
+@media (max-width:560px){.clear-wrap{padding:20px 16px 18px;border-radius:22px}}

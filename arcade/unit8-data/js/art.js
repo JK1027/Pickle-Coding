@@ -759,7 +759,7 @@
     });
 
     /* 검사 보고서 카드 + 자라나는 막대 */
-    var cw = w * 0.48, chh = h * 0.30, cx = w * 0.06, cy = h * 0.60;
+    var cw = w * 0.48, chh = h * 0.30, cx = w * 0.06, cy = h * (h < w * 0.75 ? 0.46 : 0.57);
     ctx.save();
     ctx.translate(cx + cw / 2, cy + chh / 2);
     ctx.rotate(-0.035);
@@ -812,7 +812,7 @@
 
     /* 감찰관 */
     var ih = Math.min(h * 0.50, w * 0.46);
-    drawInspector(ctx, w * 0.53, h * 0.24 + Math.sin(t * 1.1) * S0 * 0.01, ih, { tilt: Math.sin(t * 0.8) * 0.02 });
+    drawInspector(ctx, w * 0.54, h * (h < w * 0.75 ? 0.17 : 0.24) + Math.sin(t * 1.1) * S0 * 0.01, ih, { tilt: Math.sin(t * 0.8) * 0.02 });
   }
 
   global.Art8 = {

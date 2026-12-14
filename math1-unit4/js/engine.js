@@ -714,6 +714,8 @@
     addObs($("guideFab"), 4);
 
     const tagObs = obsT.slice();
+    /* 이미 놓인 핫스팟 — 같은 자리로 밀려 두 버튼이 겹치지 않게 따로 띄운다 */
+    const placedRects = [];
 
     Array.prototype.forEach.call(box.children, (btn) => {
       const h = btn.offsetHeight || 44, w = btn.offsetWidth || 44;
@@ -762,7 +764,24 @@
         if (cands[0].a >= best.a) break;
         best = cands[0];
       }
-      const nx = Math.round(best.x), ny = Math.round(best.y);
+      const nx0 = Math.round(best.x), ny0 = Math.round(best.y);
+      let nx = nx0, ny = ny0;
+      const sep = Math.max(18, Math.round(w * 0.5));
+      const collides = (x, y) => placedRects.some((r) => rectsOverlap({ x: x - w / 2 - 4, y: y - h / 2 - 4, w: w + 8, h: h + 8 }, r));
+      if (placedRects.length && collides(nx, ny)) {
+        const cands = [];
+        for (let ring = 1; ring <= 5; ring++) {
+          [[0, -1], [0, 1], [-1, 0], [1, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([dx, dy]) => {
+            const x = limX(nx0 + dx * sep * ring);
+            const y = limY(ny0 + dy * sep * ring);
+            if (x === nx0 && y === ny0) return;
+            cands.push({ x, y, hit: collides(x, y) ? 1 : 0, a: areaAt(x, y), d: Math.abs(x - nx0) + Math.abs(y - ny0) });
+          });
+        }
+        cands.sort((a, b) => (a.hit - b.hit) || (a.a - b.a) || (a.d - b.d));
+        if (cands.length) { nx = Math.round(cands[0].x); ny = Math.round(cands[0].y); }
+      }
+      placedRects.push({ x: nx - w / 2, y: ny - h / 2, w, h });
       btn.style.left = nx + "px";
       btn.style.top = ny + "px";
       /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 라벨에 가리지 않는 자리 */

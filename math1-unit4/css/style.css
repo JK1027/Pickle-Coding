@@ -1560,3 +1560,18 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
     padding-top: 0;
   }
 }
+
+/* 짧은 가로 화면 — 소지품을 HUD 아래 왼쪽 한 줄로 옮겨 오른쪽 좌표 핫스팟 자리를 비운다 */
+@media (max-height: 560px) and (orientation: landscape) {
+  .inventory {
+    right: auto; left: 10px; top: calc(var(--hud-h, 90px) + 6px); bottom: auto; transform: none;
+    width: auto; max-width: calc(100% - 200px);
+    flex-direction: row; align-items: center; gap: 6px; padding: 5px 7px;
+  }
+  .inventory .inv-head { flex-direction: column; gap: 0; padding: 0 2px; }
+  .inventory .inv-kicker { display: none; }
+  .inventory .inv-slots { flex-direction: row; gap: 5px; }
+  .inventory .inv-slot { width: 42px; height: 40px; }
+  .inventory .inv-slot .nm { display: none; }
+  .inventory .inv-desc { display: none; }
+}

@@ -230,7 +230,7 @@
   /* o = {x, y, w, tilt, left, right, flash, t} — y 는 기둥 꼭대기(회전축) */
   A.scale = function (ctx, o) {
     var x = o.x, py = o.y, W = o.w;
-    var beam = W * 0.52;
+    var beam = W * 0.46;
     ctx.save();
 
     /* 그림자 */
@@ -291,7 +291,7 @@
     ctx.restore();
 
     /* 접시 두 개 */
-    var panW = W * 0.255, panH = W * 0.056, chainLen = W * 0.125;
+    var panW = W * 0.30, panH = W * 0.060, chainLen = W * 0.115;
     var ends = [
       { bx: x - beam * Math.cos(tilt), by: py - beam * Math.sin(tilt), label: o.left, side: -1 },
       { bx: x + beam * Math.cos(tilt), by: py + beam * Math.sin(tilt), label: o.right, side: 1 }
@@ -324,7 +324,7 @@
       ctx.stroke();
       /* 접시 위 글자 */
       if (e.label !== undefined) {
-        var fs = W * 0.105;
+        var fs = W * 0.115;
         var m = A.measure(ctx, e.label, fs);
         var fit2 = Math.min(1, (panW * 0.94) / Math.max(1, m.w));
         A.label(ctx, e.label, e.bx, panY - fs * 0.62, fs * fit2, '#3a2c12');

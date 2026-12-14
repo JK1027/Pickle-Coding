@@ -78,7 +78,7 @@
     box-shadow: 0 0 18px rgba(94,234,212,.14);
   }
   .brand{ display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
-  .brand b{ font-size: 14px; font-weight: 700; letter-spacing: -.01em; color: #eef6ff; white-space: nowrap; }
+  .brand b{ font-size: 14px; font-weight: 700; letter-spacing: -.01em; color: #eef6ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .brand small{
     font-size: 9.5px; letter-spacing: .18em; color: var(--tx3);
     font-family: var(--mono); text-transform: uppercase; white-space: nowrap;
@@ -102,6 +102,7 @@
   }
   .menu-btn{
     display: inline-flex; align-items: center; gap: 7px;
+    flex: 0 0 auto; white-space: nowrap;
     font: inherit; font-size: 13px; color: var(--tx);
     background: rgba(148,178,210,.07);
     border: 1px solid var(--line2);
@@ -500,7 +501,12 @@
     .doc{ max-width: 880px; }
   }
   @media (max-width: 430px){
+    /* 학년 탭이 3개가 되면서 360px 폭에서는 제목이 탭과 겹친다 — 마크만 남긴다 */
+    .hdr{ gap: 9px; }
+    .brand b{ display: none; }
     .brand small{ display: none; }
+    .docswitch a{ padding: 6px 8px; }
+    .menu-btn{ padding: 7px 10px; }
   }
   @media (max-width: 560px){
     .md-body table{ font-size: 13px; min-width: 460px; }
@@ -550,6 +556,7 @@
   <nav class="docswitch" aria-label="문서 전환">
     <a href="./index.html" class="" aria-label="중1 아케이드 설정집" title="중1 아케이드 설정집">중1</a>
     <a href="./grade2.html" class="on" aria-label="중2 아케이드 기획·문제 설계서" title="중2 아케이드 기획·문제 설계서">중2</a>
+    <a href="./grade3.html" class="" aria-label="중3 아케이드 설정·기획서" title="중3 아케이드 설정·기획서">중3</a>
   </nav>
   <span class="chip" id="verChip" hidden></span>
   <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="toc">

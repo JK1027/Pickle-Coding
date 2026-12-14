@@ -302,7 +302,7 @@
     /* pair — 두 카드 + 두 램프 */
     if (kind === 'pair' || kind === 'verdict') {
       var railH = clamp(rest.h * 0.185, 34, 106);
-      var cH0 = clamp(rest.h * 0.40, 110 * K, 210 * K);
+      var cH0 = clamp(rest.h * 0.46, 118 * K, 244 * K);
       var needH = railH * 2 + gap * 3 + cH0;
       if (needH > rest.h) { railH *= (rest.h - cH0 - gap * 3) / (railH * 2); }
       var deckH2 = railH * 2 + gap * 3 + cH0;
@@ -314,7 +314,7 @@
       var cy = y02 + railH * 2 + gap * 2;
       var ch = rest.h - (cy - rest.y);
       out.pairCards = [];
-      var cH = Math.min(Math.max(96 * K, Math.min(ch * 0.92, cH0)), 210 * K);
+      var cH = Math.min(Math.max(96 * K, Math.min(ch * 0.92, cH0)), 244 * K);
       var cyy = cy + Math.max(0, (ch - cH) / 2);
       if (kind === 'pair') {
         var cw = (rest.w - gap) / 2;

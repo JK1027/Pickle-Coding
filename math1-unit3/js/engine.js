@@ -74,6 +74,8 @@
   }
   function toast(text, kind = "") {
     const box = $("toasts");
+    /* 모바일에서 알림이 화면을 덮지 않게 최근 3개만 남긴다 */
+    while (box.children.length >= 3) box.removeChild(box.firstChild);
     const el = document.createElement("div");
     el.className = "toast " + kind;
     el.textContent = text;
@@ -85,7 +87,7 @@
     if (!m) return;
     /* 시트를 열 때 남아 있던 알림은 지운다 — 모바일에서 시트 머리를 덮는다 */
     const tbox = $("toasts");
-    if (tbox) { tbox.innerHTML = ""; tbox._revealTimer = null; }
+    if (tbox) tbox.innerHTML = "";
     m.classList.add("open");
     Sound.sfx.open();
     const focusable = m.querySelector("input, button:not(.close-x)");

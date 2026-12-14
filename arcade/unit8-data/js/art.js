@@ -132,7 +132,7 @@
      mode 'cols'  : 계급 칸 (가로로 늘어선 칸 + 위로 자라는 막대) */
   function layoutBins(b, bins, mode, tall) {
     var pad = Math.max(10, b.w * 0.035);
-    var top = b.y + Math.max(28, b.h * 0.07);
+    var top = b.y + Math.max(30, b.h * (mode === 'rows' ? 0.07 : 0.095));
     var bottom = b.y + b.h - Math.max(10, b.h * 0.03);
     var L = { mode: mode, rects: [], area: null };
     if (mode === 'rows') {
@@ -227,7 +227,7 @@
     /* cols + 막대 : 히스토그램 축 */
     var maxC = 1;
     counts.forEach(function (c) { maxC = Math.max(maxC, c); });
-    var scaleMax = Math.max(4, maxC + 0.6);
+    var scaleMax = Math.max(5, maxC + 1);
     var areaTop = L.area.y + 4;
     var areaH = L.area.h - 6;
     /* 눈금 · 격자 */
@@ -242,9 +242,9 @@
     ctx.restore();
     for (var tI = 0; tI <= 3; tI++) {
       var vv = Math.round(scaleMax * tI / 3), yy = L.baseY - (areaH * tI / 3);
-      txt(ctx, String(vv), L.area.x - 6, yy + 3.5, Math.min(11, areaH * 0.05), DIM, 800, 'right');
+      txt(ctx, String(vv), L.area.x - 6, yy + 4, Math.min(13, Math.max(9, b.w * 0.011)), DIM, 800, 'right');
     }
-    txt(ctx, '도수', L.area.x - 6, L.area.y + Math.min(14, areaH * 0.07), Math.min(10, areaH * 0.05), '#8fa6bd', 800, 'right');
+    txt(ctx, '도수', L.area.x - 6, L.area.y + Math.min(14, areaH * 0.07), Math.min(12, Math.max(9, b.w * 0.01)), '#8fa6bd', 800, 'right');
     ctx.save();
     ctx.strokeStyle = 'rgba(120,148,176,.55)'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(L.area.x, L.area.y); ctx.lineTo(L.area.x, L.baseY); ctx.stroke();
@@ -264,7 +264,7 @@
       /* 막대 */
       var bh = Math.max(0, (c / scaleMax) * areaH * 0.92);
       if (c > 0) {
-        var bx = r.x + r.w * 0.16, bw = r.w * 0.68;
+        var bx = r.x + r.w * 0.07, bw = r.w * 0.86;
         var by = r.y - bh;
         var gb = ctx.createLinearGradient(0, by, 0, r.y);
         gb.addColorStop(0, '#7fd7ff');
@@ -400,7 +400,7 @@
       rows.forEach(function (o) { maxLv = Math.max(maxLv, o.leaves.length); });
       var sz = Math.min(rowH2 * 0.62, 78, (w - stemW - 20) / Math.max(4, maxLv) * 0.9);
       L.leafSize = sz;
-      var slotW = (w - stemW - 20) / Math.max(3, maxLv);
+      var slotW = Math.min(sz * 1.2, (w - stemW - 20) / Math.max(3, maxLv));
       rows.forEach(function (o, ri) {
         var ry = by + ri * rowH2;
         L.rowYs.push(ry);

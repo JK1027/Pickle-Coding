@@ -657,7 +657,7 @@
     var label = '남은 자료 ' + remain;
     var fs = Math.max(9, Math.min(13, act.w * 0.032));
     var w = A.measure(ctx, label, fs, 900) + fs * 2.2, h = fs * 2.1;
-    var x = act.x + act.w - w - act.w * 0.03, y = act.y + act.h * 0.02;
+    var x = act.x + act.w - w - act.w * 0.03, y = act.y + act.h * 0.012;
     ctx.save();
     ctx.fillStyle = 'rgba(255,255,255,.94)';
     A.rr(ctx, x, y, w, h, h / 2); ctx.fill();

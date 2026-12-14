@@ -1018,7 +1018,7 @@
       firstTry: S.stageStats.firstTry, total: Math.max(1, S.stageStats.total),
       attempts: S.stageStats.attempts, correct: S.stageStats.correct
     });
-    run.elapsedMs = elapsed();
+    run.elapsedMs = mode === 'timeattack' ? S.limitT * 1000 : elapsed();
     var acc = run.attempts ? run.correct / run.attempts : 0;
     var grade = gradeOf(acc, S.score);
     if (mode === 'timeattack') {

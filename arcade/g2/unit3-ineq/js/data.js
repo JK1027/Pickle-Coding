@@ -336,6 +336,8 @@
   function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
   function neg(n) { return n < 0 ? '−' + Math.abs(n) : String(n); }
+  /* 받침에 맞는 조사 — 2로 / 3으로 */
+  function ro(n) { return [1, 2, 4, 5, 7, 8].indexOf(Math.abs(n) % 10) >= 0 ? '로' : '으로'; }
   function coeff(a) { return a === 1 ? 'x' : a === -1 ? '−x' : neg(a) + 'x'; }
 
   function mkLever(op, sign0, sign1, rhs, code, note, steps, slow) {
@@ -361,7 +363,7 @@
       a = ri(2, 5); ans = ri(-4, 5); if (ans === 0) ans = 2; c = a * ans; sg = pick(SIGN);
       q = a + 'x ' + sg + ' ' + neg(c);
       code = 'ineq-flip-miss';
-      note = '양수 ' + a + '으로 나누면 방향은 그대로예요.';
+      note = '양수 ' + a + ro(a) + ' 나누면 방향은 그대로예요.';
       steps = q + '  →  x ' + sg + ' ' + neg(ans);
       return { q: q, steps: [G('이 부등식의 해는?', { ok: 'x ' + sg + ' ' + neg(ans), bad: 'x ' + OPP[sg] + ' ' + neg(ans), code: code, note: note, steps: steps })] };
     } else if (kind === 2) {
@@ -398,7 +400,7 @@
         }),
         mkLever(minus ? '÷(−' + a + ')' : '÷' + a, sg, sg1, neg(s),
           minus ? 'div-neg-no-flip' : 'ineq-flip-miss',
-          minus ? '음수로 나누면 방향이 뒤집혀요.' : '양수 ' + a + '으로 나누면 방향은 그대로예요.',
+          minus ? '음수로 나누면 방향이 뒤집혀요.' : '양수 ' + a + ro(a) + ' 나누면 방향은 그대로예요.',
           okL + '  →  x ' + sg1 + ' ' + neg(s))
       ]
     };
@@ -420,7 +422,7 @@
     return {
       q: a + 'x ' + sg + ' ' + neg(c),
       steps: [mkLever('÷' + a, sg, sg, neg(ans), 'ineq-flip-miss',
-        '양수 ' + a + '으로 나누면 방향은 그대로예요.', a + 'x ' + sg + ' ' + neg(c) + '  →  x ' + sg + ' ' + neg(ans))]
+        '양수 ' + a + ro(a) + ' 나누면 방향은 그대로예요.', a + 'x ' + sg + ' ' + neg(c) + '  →  x ' + sg + ' ' + neg(ans))]
     };
   }
 

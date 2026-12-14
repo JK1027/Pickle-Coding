@@ -1,7 +1,7 @@
 /* ==========================================================================
    여덟 번째 문 · EP01 — 1시의 교실 (소인수분해)
    data.js — 스토리 · 방 · 퍼즐 · 단서 · 해설
-   세계관 정본: docs/world-bible.md v3.1 · docs/episodes/ep01-midnight-classroom.md
+   세계관 정본: docs/world-bible.md v4.0 · docs/episodes/ep01-midnight-classroom.md
    1단계(암산 핵심 개념) → 일반 엔딩 / 2단계(오개념 함정) → 진엔딩
    시그니처 기믹: 소수 카드 다이얼 + 약수 블록
    ========================================================================== */
@@ -14,7 +14,7 @@ const GAME = {
     subtitle: "중학교 1학년 수학 · 1단원",
     unit: "소인수분해",
     tagline: "새벽 1시, 1초 늦은 교실.",
-    version: "3.1",
+    version: "4.0",
     password: "DOOR1-12",
   },
 
@@ -31,6 +31,7 @@ const GAME = {
     sieve:      { name: "소수 거름망",   short: "거름망",  icon: "◫", desc: "구멍이 뚫린 셀로판지. 수 위에 대면 소수만 남는다." },
     brassKey:   { name: "놋쇠 태엽 열쇠", short: "놋쇠 열쇠", icon: "🔑", desc: "07번 사물함에서 나온 묵직한 열쇠. 배전함 잠금쇠에 맞을 것 같다." },
     memberCard: { name: "소수회 회원증",  short: "회원증",   icon: "▣", desc: "2·3·5·7이 새겨진 회원증. 동아리실 카드 리더에 대면 열린다." },
+    broadcastCard: { name: "방송실 키카드", short: "키카드", icon: "▰", desc: "동아리 컴퓨터 서랍에서 나온 검은 카드. 방송실 문에 대면 열린다." },
   },
 
   intro: {
@@ -123,7 +124,7 @@ const GAME = {
               id: "notebook", x: 40, y: 63, label: "책상 위 공책", icon: "✎",
               lines: [
                 { who: "narr", text: "책상 위에 공책이 펼쳐져 있다. 내 글씨가 아니다." },
-                { who: "narr", text: "『12 = □ × □』" },
+                { who: "narr", text: "『12 = □ × □ × □』" },
                 { who: "narr", text: "아래에 작게: '소수 카드를 다이얼에 꽂아라. 곱이 12가 되면 사물함이 열린다. — 소수회'" },
                 { who: "soyul", text: "곱해서 12가 되는 소수. 2, 3, 5, 7 중에서 골라 보면 되겠다." },
                 { who: "soyul", text: "12는 2×2×3. 2 카드 두 장에, 3 카드 한 장." },
@@ -451,7 +452,7 @@ const GAME = {
               id: "shelf", x: 6, y: 45, label: "책장", icon: "▮",
               lines: [
                 { who: "narr", text: "문제집이 빽빽한 책장. 한 권이 뽑혀 있다." },
-                { who: "narr", text: "펼쳐진 페이지: '약수가 3개인 수는 소수의 제곱이다. 예) 4 = 1, 2, 4'" },
+                { who: "narr", text: "펼쳐진 페이지: '약수가 3개인 수는 소수의 제곱이다. 4의 약수: 1, 2, 4'" },
                 { who: "soyul", text: "약수가 세 개면, 소수의 제곱. 4, 9, 25처럼." },
                 { who: "harin", text: "그 페이지는 누가 접어 둔 거예요. 컴퓨터는 24만 물을 거고요." },
               ],
@@ -485,6 +486,7 @@ const GAME = {
             },
             {
               id: "computer", x: 47, y: 50, label: "동아리 컴퓨터", icon: "▣",
+              openPuzzle: true,
               lines: [
                 { who: "narr", text: "오래된 컴퓨터의 모니터가 켜져 있다. 초록 글씨로 약수 블록 판이 떠 있다." },
                 { who: "harin", text: "24 타일에서 약수 블록을 떼어 내면 돼요. 하나도 남기지 말고요." },
@@ -496,6 +498,7 @@ const GAME = {
           puzzle: {
             type: "divisorBlocks",
             title: "약수 블록", sub: "DIVISOR BLOCKS", icon: "▩",
+            reward: "broadcastCard",
             lead: "타일의 수 24를 나머지 없이 나누는 수(약수)의 블록만 떼어 내세요. 하나도 남기지 말고 전부 떼면, 24의 약수의 개수를 입력하는 칸이 열립니다.",
             target: 24,
             range: 24,
@@ -551,6 +554,7 @@ const GAME = {
           hotspots: [
             {
               id: "console", x: 55, y: 75, label: "오디오 콘솔", icon: "▤",
+              openPuzzle: true,
               lines: [
                 { who: "narr", text: "수십 개의 페이더가 빛나는 콘솔. 가운데에 작은 자물쇠가 채워져 있다." },
                 { who: "harin", text: "축제 때 학급 대표에게 물품을 나눠 준 기록이 여기 남아 있어요." },
@@ -943,19 +947,19 @@ const GAME = {
               lines: [
                 { who: "narr", text: "사물함 다이얼이 다시 잠겨 있다. 카드 꽂이에 1·2·3·5·7 다섯 장이 꽂혀 있다." },
                 { who: "narr", text: "다이얼 옆에 누가 긁어 쓴 글씨가 있다. '첫 칸 — 20까지, 약수가 둘인 수만.'" },
-                { who: "narr", text: "이번에는 1이 적힌 카드가 한 장 더 있다. 카드가 아주 따뜻하다." },
-                { who: "soyul", text: "1이 끼어 있어. 방금 누가 1을 소수로 셌고요." },
-                { who: "harin", text: "그렇게 세면, 문이 한 칸 모자라게 걸려요." },
-                { who: "soyul", text: "1은 약수가 하나. 소수가 아니야. 카드부터 빼." },
+                { who: "narr", text: "그중 1이 적힌 카드만 유난히 따뜻하다. 방금 누가 만진 것처럼." },
+                { who: "soyul", text: "1이 끼어 있어. 방금 누가 이 카드를 꽂았고요." },
+                { who: "harin", text: "카드는 다섯 장인데, 전부가 소수는 아니에요. 한 장은 빼야 해요." },
+                { who: "soyul", text: "어느 쪽이지. 카드부터 하나씩 따져 보자." },
               ],
-              found: "카드 다섯 장 — 1이 끼어 있다. 첫 칸은 20까지 소수(약수가 둘인 수)의 개수. 1은 약수가 하나라 소수가 아니다.",
+              found: "카드 다섯 장 — 그중 하나는 소수가 아니다. 첫 칸은 20까지 소수(약수가 둘인 수)의 개수.",
             },
           ],
           clues: ["locker2"],
           puzzle: {
             type: "primeDial",
             title: "1이 끼어 있는 다이얼", sub: "THE DIAL WITH ONE EXTRA CARD", icon: "▣",
-            lead: "① 1부터 20까지 소수(약수가 2개인 수)의 개수를 첫 칸에 넣고, ② 소수 카드로 곱이 액정의 TARGET(8)이 되게 만드세요. 카드 다섯 장 중 '1'은 약수가 1개라 소수가 아니고, 꽂아도 다이얼이 걸립니다.",
+            lead: "① 1부터 20까지 소수(약수가 2개인 수)의 개수를 첫 칸에 넣고, ② 소수 카드로 곱이 액정의 TARGET(8)이 되게 만드세요. 카드 다섯 장 중에는 소수가 아닌 카드가 하나 섞여 있습니다. 그 카드를 꽂으면 다이얼이 걸립니다.",
             first: {
               prompt: "① 1부터 20까지 소수(약수가 2개인 수)의 개수 (개)", answer: 8, width: 2,
               traps: {

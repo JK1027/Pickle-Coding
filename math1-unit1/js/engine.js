@@ -8,7 +8,10 @@
 (() => {
   "use strict";
 
-  const SAVE_KEY = "seventhDoor.ep01.v2";
+  const SAVE_KEY = "seventhDoor.ep01.v2"; /* 이름은 바꾸지 않는다 — 저장된 진행 기록이 사라진다 */
+  const DEFAULT_NAME = "탐정";
+  const ANON_NAMES = [DEFAULT_NAME, "이름 없는 기록자"];
+  const isAnonName = (n) => !n || ANON_NAMES.includes(n);
   const $ = (id) => document.getElementById(id);
   const pad = (n) => String(n).padStart(2, "0");
   const esc = (s) => String(s == null ? "" : s)
@@ -27,8 +30,10 @@
     vol: 0.45,
     bright: 0.9,
     unlocked: false,
-    normalSeen: false,
+    normalSeen: false,   /* 최초 클리어 기록 — 저장해 두고 지우지 않는다 */
     trueSeen: false,
+    runNormalSeen: false, /* 이번 판에서 엔딩을 다시 봤는지 — 새 판마다 초기화 */
+    runTrueSeen: false,
     progress: { 1: blankProgress(), 2: blankProgress() },
     traps: [],
     heldItem: null,
@@ -44,6 +49,7 @@
   let endingShown = false;
   let resetArmed = false;
   let resetTimer = null;
+  let resetTick = null;
   const tr = { timers: [] };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
@@ -160,7 +166,17 @@
   /* 인트로 — 7초 영상(intro.mp4). 자동 재생이 막히면 포스터에서 8초 뒤 넘어간다. */
   const intro = { active: false, timer: null, sound: false };
   const introVideo = () => $("introVideo");
-  function initIntro() {
+  /* 이어하기 세이브가 있으면 인트로를 다시 보여 주지 않는다 */
+  function savedHasProgress(d) {
+    if (!d) return false;
+    if (d.unlocked || d.normalSeen || d.trueSeen) return true;
+    const pr = d.progress || {};
+    return [1, 2].some((n) => {
+      const p = pr[n] || {};
+      return Object.keys(p.solved || {}).length > 0 || (p.room || 0) > 0 || Object.keys(p.found || {}).length > 0;
+    });
+  }
+  function initIntro(skipNow) {
     const v = introVideo();
     if (v) {
       v.addEventListener("ended", () => endIntro(false));
@@ -173,6 +189,13 @@
     if ($("introSkip")) $("introSkip").addEventListener("click", () => endIntro(true));
     if ($("introSound")) $("introSound").addEventListener("click", toggleIntroSound);
     if ($("introReplay")) $("introReplay").addEventListener("click", showIntro);
+    if (skipNow) {
+      /* 첫 화면부터 타이틀을 바로 쓸 수 있게 — '인트로' 버튼으로 언제든 다시 본다 */
+      intro.active = false;
+      const el = $("introLayer");
+      if (el) { el.classList.add("off"); }
+      return;
+    }
     showIntro();
   }
 
@@ -347,7 +370,7 @@
     const room = sd.rooms[Math.min(target.p.room || 0, sd.rooms.length - 1)];
     btn.hidden = false; note.hidden = false;
     btn.textContent = `이어하기 · ${DIFF_LABEL[target.stage]} ${room ? room.name : ""}`;
-    note.textContent = `${state.name || "탐정"} · ${target.stage === 1 ? "자물쇠" : "수리"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
+    note.textContent = `${state.name || DEFAULT_NAME} · ${target.stage === 1 ? "자물쇠" : "수리"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
   }
 
   /* ───────────────────────── 시작 · 이어하기 ───────────────────────── */
@@ -367,6 +390,9 @@
     }
     endingShown = false;
     state.lastEnding = null;
+    /* 새 판 — 이번 판에서 엔딩을 다시 볼 수 있게 한다(최초 클리어 기록 normalSeen/trueSeen 은 보존) */
+    state.runNormalSeen = false;
+    state.runTrueSeen = false;
     Sound.unlockAudio();
     applySound();
     applyBright();
@@ -452,6 +478,17 @@
       save();
       say(room.enter);
     }
+  }
+
+  /* 탭 지점에서 가장 가까운 핫스팟 — 겹쳐 있어도 의도한 자리를 집게 한다 */
+  function hotspotNearest(box, x, y) {
+    let best = null, bd = Infinity;
+    Array.prototype.forEach.call(box.querySelectorAll(".hotspot"), (btn) => {
+      const r = btn.getBoundingClientRect();
+      const d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y);
+      if (d < bd) { bd = d; best = btn; }
+    });
+    return best;
   }
 
   function renderHotspots(room) {
@@ -557,12 +594,16 @@
       const side = Math.round(Math.min(14, W * 0.032));
       const fw = W - side * 2;
       const span = sceneSpanX();
-      const need = Math.min(1, (span.hi - span.lo + 14) / 100); /* 핫스팟 + 여백이 다 보이는 가로 비율 */
+      /* 핫스팟이 모두 보이는 가장 좁은 가로 창 — 여백은 6%만 둔다.
+         창을 방의 물건 무리 중심으로 옮겨(background-position-x) 세로 화면에서도
+         장면을 최대한 크게 쓸 수 있게 한다. */
+      const need = Math.max(0.34, Math.min(1, (span.hi - span.lo + 6) / 100));
       const fitH = fw / (16 / 9);                                /* 하나도 안 잘리는 높이 */
-      let h = Math.min(avail, fitH / need);                      /* 조금 잘라서 물건을 크게 */
+      let h = Math.min(avail, fitH / need);                      /* 잘라서 물건을 크게 */
       h = Math.max(h, Math.min(avail, fitH));
       h = Math.round(h);
-      rect = { x: side, y: Math.round(top), w: fw, h };
+      const px = Math.max(0, Math.min(1, (span.lo + span.hi) / 200));
+      rect = { x: side, y: Math.round(top), w: fw, h, px };
     }
     sceneRect = rect;
     frame.style.left = rect.x + "px";
@@ -572,6 +613,7 @@
     if (fit) {
       stage.style.setProperty("--scene-top", rect.y + "px");
       stage.style.setProperty("--scene-bottom", (rect.y + rect.h) + "px");
+      stage.style.setProperty("--scene-px", Math.round((rect.px == null ? 0.5 : rect.px) * 1000) / 10 + "%");
     }
     return rect;
   }
@@ -585,8 +627,9 @@
     const k = fit ? 1 : 1.02; /* 넓은 화면에서는 .bg-layer 가 scale(1.02) */
     const scale = Math.max(rect.w / BG_W, rect.h / BG_H) * k;
     const w = BG_W * scale, h = BG_H * scale;
-    const cx = rect.x + rect.w / 2, cy = rect.y + rect.h / 2;
-    return { x: cx - w / 2, y: cy - h / 2, w, h };
+    const p = fit ? (rect.px == null ? 0.5 : rect.px) : 0.5;
+    /* background-position: p% 이면 그림의 p% 지점이 상자의 p% 지점에 온다 */
+    return { x: rect.x + (rect.w - w) * p, y: rect.y + (rect.h - h) * 0.5, w, h };
   }
   function layoutHotspots() {
     const box = $("hotspots");
@@ -802,6 +845,7 @@
   }
 
   function onHotspot(room, h, btn) {
+    if (btn && typeof btn.blur === "function") btn.blur();
     Sound.sfx.click();
 
     /* 손에 쥔 도구가 있어야 열리는 것들 */
@@ -843,7 +887,9 @@
     }
     if (fresh && h.give) giveItem(h.give);
     if (h.openPuzzle) {
-      say(h.lines || [], { onDone: () => openPuzzle(room) });
+      /* 첫 진입에만 연출 대사를 보여 주고, 그 뒤에는 장치를 바로 연다 */
+      if (fresh) say(h.lines || [], { onDone: () => openPuzzle(room) });
+      else openPuzzle(room);
       return;
     }
     if (nudgeRoomId === room.id) {
@@ -879,8 +925,8 @@
     $("progressLabel").textContent = `진행 ${n} / ${total}`;
     $("progressFill").style.width = (n / total * 100) + "%";
 
-    const fragTotal = stageData().rooms.length + (state.stage === 1 ? 1 : 0);
-    const fragNow = Math.min(fragTotal, n + (prog().endingSeen ? 1 : 0));
+    const fragTotal = stageData().rooms.length;
+    const fragNow = Math.min(fragTotal, n);
     const dots = $("fragDots");
     dots.innerHTML = "";
     for (let i = 0; i < fragTotal; i++) {
@@ -962,8 +1008,13 @@
     return line.tag || (ch ? ch.role : "");
   }
   function showDialogueBox() {
-    $("dialogue").classList.remove("hidden");
+    const dlg = $("dialogue");
+    dlg.classList.remove("hidden");
     $("guideFab").classList.remove("on");
+    /* 대사창이 열리면 포커스를 옮긴다 — 핫스팟 버튼에 초점이 남아
+       Enter/Space가 그 버튼을 다시 눌러 대사가 처음부터 재시작되는 것을 막는다.
+       클릭 기본 동작(초점 정리)이 끝난 뒤에 옮긴다 — 0ms 에서는 브라우저가 도로 버린다. */
+    setTimeout(() => { try { dlg.focus({ preventScroll: true }); } catch (e) { dlg.focus(); } }, 60);
     relayout();
   }
   function hideDialogue() {
@@ -2358,7 +2409,7 @@
       if (pz.forbidden && stateMap[pz.forbidden] > 0) {
         wrap.classList.add("stuck");
         Sound.sfx.lockClick();
-        const msg = pz.forbiddenMsg || { who: "soyul", text: "1은 소수가 아니야. 약수가 하나뿐인 수는 소수도 아니고, 1은 그것도 아니야." };
+        const msg = pz.forbiddenMsg || { who: "soyul", text: "1은 약수가 1개뿐이라 소수도, 합성수도 아니야. 카드에서 빼자." };
         fail(msg.who, msg.text);
         return;
       }
@@ -2494,6 +2545,17 @@
       q.textContent = "남김없이 떼었다. 약수의 개수를 기록하세요.";
       countWrap.appendChild(q);
       buildFields(countWrap, [{ key: "count", label: pz.countLabel, answer: pz.answer, width: pz.width || 2 }]);
+      /* 블록을 다 떼면 개수 칸이 시트 아래로 밀려 있다 — 손으로 찾지 않게 보이는 자리로 */
+      setTimeout(() => {
+        const inp = countWrap.querySelector("input");
+        if (!inp) return;
+        const card = countWrap.closest(".modal-card");
+        if (!card) { inp.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
+        const ir = inp.getBoundingClientRect(), cr = card.getBoundingClientRect();
+        if (ir.bottom > cr.bottom - 12 || ir.top < cr.top + 12) {
+          card.scrollTo({ top: card.scrollTop + (ir.top - cr.top) - 24, behavior: "smooth" });
+        }
+      }, 120);
       const actions = document.createElement("div");
       actions.className = "puzzle-actions";
       const b = submitButton("기록하기");
@@ -2857,7 +2919,7 @@
     openModal("explainModal");
   }
   function afterExplanationClosed() {
-    if (state.stage === 1 && stageComplete(1) && !state.normalSeen && !endingShown) {
+    if (state.stage === 1 && stageComplete(1) && !state.runNormalSeen && !endingShown) {
       endingShown = true;
       playTransition(
         { kicker: "FINALE · 04:00", name: "별관 복도 끝", topic: "없던 문이 열린다 · 조각 1" },
@@ -2867,7 +2929,7 @@
       );
       return;
     }
-    if (state.stage === 2 && stageComplete(2) && !state.trueSeen && !endingShown) {
+    if (state.stage === 2 && stageComplete(2) && !state.runTrueSeen && !endingShown) {
       endingShown = true;
       playTransition(
         { kicker: "TRUE · 04:00:00", name: "멈춘 시계탑", topic: "1초를 빼면, 문이 닫힌다", trueStage: true },
@@ -3008,10 +3070,12 @@
     state.elapsed = Date.now() - (state.stageStartedAt || Date.now());
     if (kind === "normal") {
       state.normalSeen = true;
+      state.runNormalSeen = true;
       state.unlocked = true;
       prog(1).endingSeen = true;
     } else {
       state.trueSeen = true;
+      state.runTrueSeen = true;
       state.unlocked = true;
       prog(2).endingSeen = true;
     }
@@ -3025,7 +3089,7 @@
     $("endBg").style.backgroundImage = `url("${end.bg}")`;
     $("endLabel").textContent = end.label;
     $("endTitle").textContent = end.title;
-    $("endName").innerHTML = `<b>${esc(state.name || "탐정")}</b> · ${esc(GAME.meta.title)} EP01 ${kind === "true" ? "진엔딩" : "일반 엔딩"}`;
+    $("endName").innerHTML = `<b>${esc(state.name || DEFAULT_NAME)}</b> · ${esc(GAME.meta.title)} EP01 ${kind === "true" ? "진엔딩" : "일반 엔딩"}`;
     $("endStats").innerHTML = `
       <div class="stat"><div class="k">기록 시간</div><div class="v">${fmtTime(state.elapsed)}</div></div>
       <div class="stat"><div class="k">단서</div><div class="v">${hints}</div></div>
@@ -3156,7 +3220,7 @@
     });
     $("startBtn").addEventListener("click", () => {
       const name = ($("playerName").value || "").trim();
-      state.name = name || "이름 없는 기록자";
+      state.name = name || DEFAULT_NAME;
       Sound.unlockAudio();
       applySound();
       startStage(1);
@@ -3196,12 +3260,22 @@
     $("resetBtn").addEventListener("click", () => {
       if (!resetArmed) {
         resetArmed = true;
-        $("resetBtn").textContent = "정말 지울까요? 한 번 더 누르면 초기화됩니다";
+        const wait = 9;
+        let left = wait;
         Sound.sfx.wrong();
         clearTimeout(resetTimer);
-        resetTimer = setTimeout(() => { resetArmed = false; $("resetBtn").textContent = "진행 기록 지우기"; }, 4200);
+        clearInterval(resetTick);
+        const paint = () => { $("resetBtn").textContent = `정말 지울까요? ${left}초 안에 한 번 더 누르면 초기화`; };
+        paint();
+        resetTick = setInterval(() => {
+          left -= 1;
+          if (left <= 0) { clearInterval(resetTick); resetArmed = false; $("resetBtn").textContent = "진행 기록 지우기"; return; }
+          paint();
+        }, 1000);
+        resetTimer = setTimeout(() => { clearInterval(resetTick); }, wait * 1000);
         return;
       }
+      clearInterval(resetTick);
       clearSave();
       resetArmed = false;
       location.reload();
@@ -3213,6 +3287,29 @@
     $("navPrev").addEventListener("click", () => goRoom(-1));
     $("navNext").addEventListener("click", () => goRoom(1));
     $("puzzleFab").addEventListener("click", () => openPuzzle(currentRoom()));
+
+    /* 겹친 핫스팟 — 누른 자리에서 가장 가까운 것 하나만 연다 (좌표는 그대로) */
+    $("hotspots").addEventListener("click", (e) => {
+      if (!e.detail) return; /* 키보드 활성화(detail 0)는 그대로 둔다 */
+      const btn = e.target && e.target.closest ? e.target.closest(".hotspot") : null;
+      if (!btn) return;
+      const near = hotspotNearest($("hotspots"), e.clientX, e.clientY);
+      if (!near || near === btn) return;
+      e.preventDefault(); e.stopPropagation();
+      const room = currentRoom();
+      const h = room && room.hotspots.find((x) => x.id === near.dataset.id);
+      if (h) onHotspot(room, h, near);
+    }, true);
+
+    /* 피드백은 어떤 상태 변경이든 즉시 지운다 — 틀린 문구가 남지 않게 */
+    const pbody = $("puzzleBody");
+    const clearPuzzleFeedback = () => { const fb = pbody.querySelector(".fb"); if (fb) fb.remove(); };
+    pbody.addEventListener("pointerdown", (e) => {
+      if (e.target && e.target.closest && e.target.closest(".btn-primary")) return;
+      clearPuzzleFeedback();
+    }, true);
+    pbody.addEventListener("input", clearPuzzleFeedback, true);
+
     $("dialogue").addEventListener("click", advanceDialogue);
     $("dialogue").addEventListener("keydown", (e) => {
       if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); advanceDialogue(); }
@@ -3275,7 +3372,7 @@
     buildMotes();
     buildAmbient();
     bind();
-    $("playerName").value = state.name && state.name !== "이름 없는 기록자" ? state.name : "";
+    $("playerName").value = isAnonName(state.name) ? "" : state.name;
     applyBright();
     Sound.setSfx(state.sfx);
     Sound.setVolume(state.vol);
@@ -3292,7 +3389,7 @@
     syncTitleControls();
     refreshContinue();
     showScreen("screen-title");
-    initIntro();
+    initIntro(savedHasProgress(saved));
     let rzTimer = 0;
     const onResize = () => {
       clearTimeout(rzTimer);

@@ -1233,7 +1233,7 @@
   /* ───────────────────────── 퍼즐: 입력 ───────────────────────── */
   function buildFields(container, fields) {
     const grid = document.createElement("div");
-    grid.className = "field-grid";
+    grid.className = "field-grid" + (fields.length >= 4 ? " cols-2" : "");
     fields.forEach((f) => {
       const wrap = document.createElement("label");
       wrap.className = "field";

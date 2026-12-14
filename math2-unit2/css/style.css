@@ -1612,3 +1612,9 @@ sup { font-size: .66em; vertical-align: .48em; line-height: 0; letter-spacing: 0
   .field-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; }
   .field .f-label { min-height: 2.9em; }
 }
+
+/* 네 칸 이상이면 2×2로 — 아래 한 칸만 남아 어색하게 비지 않게 */
+.field-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 560px) {
+  .field-grid.cols-2 { grid-template-columns: 1fr; }
+}

@@ -256,23 +256,24 @@
     path(-1, 0); path(1, 1);
     ctx.restore();
 
-    /* 길 위의 숫자 · 주사위 · 동전 */
+    /* 길 위의 표식 — 갈림길에 숫자, 두 길 끝에 + 와 × */
+    var forkY = cy + h * 0.20;
     var items = [
-      { s: '3', x: cx - w * 0.22, y: cy - h * 0.02 },
-      { s: '2', x: cx + w * 0.22, y: cy - h * 0.05 },
-      { s: '×', x: cx - w * 0.34, y: cy - h * 0.12 },
-      { s: '5', x: cx + w * 0.34, y: cy - h * 0.17 }
+      { s: '3', x: cx - w * 0.13, y: forkY, c: MINT_D, b: MINT },
+      { s: '2', x: cx + w * 0.13, y: forkY, c: MINT_D, b: MINT },
+      { s: '+', x: cx - w * 0.30, y: cy - h * 0.01, c: GOLD_D, b: GOLD },
+      { s: '×', x: cx + w * 0.30, y: cy - h * 0.04, c: GOLD_D, b: GOLD }
     ];
     items.forEach(function (it, i) {
       var bob = Math.sin(t * 1.6 + i * 1.1) * h * 0.012;
       ctx.save();
-      ctx.fillStyle = 'rgba(255,255,255,.95)';
-      ctx.strokeStyle = i % 2 ? GOLD : MINT;
+      ctx.fillStyle = 'rgba(255,255,255,.96)';
+      ctx.strokeStyle = it.b;
       ctx.lineWidth = 2;
-      rr(ctx, it.x - w * 0.062, it.y - w * 0.055 + bob, w * 0.124, w * 0.11, w * 0.03);
+      rr(ctx, it.x - w * 0.058, it.y - w * 0.052 + bob, w * 0.116, w * 0.104, w * 0.028);
       ctx.fill(); ctx.stroke();
-      mtx(ctx, it.s, it.x, it.y + w * 0.022 + bob, w * 0.062, i % 2 ? GOLD_D : MINT_D, 900, 'center');
       ctx.restore();
+      mtx(ctx, it.s, it.x, it.y + w * 0.022 + bob, w * 0.058, it.c, 900, 'center');
     });
 
     /* 아래: 확률 카드 */
@@ -293,8 +294,8 @@
 
     /* 안내원 */
     if (IMG.guide && IMG.guide.complete && IMG.guide.width) {
-      var gh = h * 0.30, gw = gh * (IMG.guide.width / IMG.guide.height);
-      var bx = w - gw * 0.62, by = h - gh * 0.86;
+      var gh = h * 0.28, gw = gh * (IMG.guide.width / IMG.guide.height);
+      var bx = w - gw * 0.86, by = h - gh * 0.94;
       ctx.save();
       ctx.globalAlpha = 0.98;
       ctx.drawImage(IMG.guide, bx, by + Math.sin(t * 1.4) * h * 0.008, gw, gh);
@@ -358,20 +359,34 @@
     y0 += headH + 5; h -= headH + 5;
 
     var rows = d.rows, cols = d.cols;
-    var hintH = Math.min(20, h * 0.10);
-    var hdrW = d.bundle ? Math.min(30, w * 0.085) : 0;
+    var hintH = Math.min(22, h * 0.10);
+    var hdrW = d.bundle ? Math.min(34, w * 0.085) : 0;
     var gap = Math.max(3, Math.min(6, w * 0.014));
-    var cw = (w - hdrW - gap * (cols - 1)) / cols;
+    var availW = w - hdrW;
+    var cwMax = Math.min(118, availW * 0.46);
+    var cw = Math.min((availW - gap * (cols - 1)) / cols, cwMax);
+    var gridW = cw * cols + gap * (cols - 1);
+    var gx = x0 + hdrW + Math.max(0, (availW - gridW) / 2);
     var ch = (h - hintH - gap * (rows - 1)) / rows;
-    var cellH = Math.min(ch, cw * 1.5);
+    var cellH = Math.min(ch, cw * 1.02);
     var gridH = cellH * rows + gap * (rows - 1);
-    var gy = y0 + Math.max(0, (h - hintH - gridH) / 2);
+    var gy = y0 + Math.max(0, (h - hintH - gridH) * 0.42);
+
+    /* 사건 판 트레이 — 빈 자리가 판의 일부로 읽히게 */
+    ctx.save();
+    ctx.fillStyle = 'rgba(240,253,248,.78)';
+    ctx.strokeStyle = 'rgba(47,191,160,.28)';
+    ctx.setLineDash([6, 5]);
+    ctx.lineWidth = 1.3;
+    rr(ctx, gx - hdrW - 10, gy - 10, gridW + hdrW + 20, gridH + hintH + 20, 16);
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
 
     var labels = [];
     for (var r = 0; r < rows; r++) {
       if (d.bundle) {
         var first = d.cells[r * cols];
-        var hb = { x: x0, y: gy + r * (cellH + gap), w: hdrW - gap, h: cellH };
+        var hb = { x: gx - hdrW - 4, y: gy + r * (cellH + gap), w: hdrW - 2, h: cellH };
         var rowAll = true, rowMarked = 0;
         for (var c2 = 0; c2 < cols; c2++) { if (!marks[r * cols + c2]) rowAll = false; else rowMarked++; }
         ctx.save();
@@ -389,7 +404,7 @@
         var idx = r * cols + c;
         var cellObj = d.cells[idx];
         if (!cellObj) continue;
-        var bx = x0 + hdrW + c * (cw + gap);
+        var bx = gx + c * (cw + gap);
         var by = gy + r * (cellH + gap);
         var on = !!marks[idx];
         var state = d.state || 'idle';
@@ -438,7 +453,7 @@
 
     var hint = d.state === 'ok' ? '빠짐없이 셌어요' : d.state === 'bad' ? '빠뜨리거나 더 센 칸이 있어요'
       : (d.bundle ? '칸을 탭하거나, 줄 머리를 탭해 한 줄씩 세세요' : '물음에 맞는 칸을 모두 탭하세요');
-    txt(ctx, hint, x0 + w / 2, gy + gridH + hintH * 0.66, Math.min(10.5, hintH * 0.52),
+    txt(ctx, hint, gx + gridW / 2, gy + gridH + hintH * 0.72, Math.min(11, hintH * 0.55),
       d.state === 'bad' ? ROSE_D : DIM, 800, 'center');
   }
 
@@ -602,18 +617,22 @@
     var rows = Math.ceil(d.total / cols);
     var gap = Math.max(2, Math.min(5, w * 0.012));
     var bandH = tall ? fieldH * 0.46 : fieldH * 0.52;
-    var cw = (w - gap * (cols - 1)) / cols;
+    var laneAreaW = tall ? w : (w - Math.min(w * 0.36, 220) - 12);
+    var cwMax = d.total <= 6 ? 104 : 92;
+    var cw = Math.min((laneAreaW - gap * (cols - 1)) / cols, cwMax);
+    var gridW = cw * cols + gap * (cols - 1);
+    var gx = x0 + Math.max(0, (laneAreaW - gridW) / 2);
     var ch = (bandH - gap * (rows - 1)) / rows;
-    var cellH = Math.min(ch, cw * 1.15);
+    var cellH = Math.min(ch, cw * 1.10);
     var gridH = cellH * rows + gap * (rows - 1);
-    var gy = y0 + Math.max(0, (bandH - gridH) / 2);
+    var gy = y0 + Math.max(0, (bandH - gridH) * 0.45);
 
-    txt(ctx, '터널 ' + d.total + '칸 · 사건 ' + d.hit + '칸', x0 + 2, gy - 3, Math.min(10.5, bandH * 0.12), DIM, 800);
+    txt(ctx, '터널 ' + d.total + '칸 · 사건 ' + d.hit + '칸', gx, Math.max(y0 + 8, gy - 4), Math.min(11, bandH * 0.13), DIM, 800);
 
     for (var i = 0; i < d.total; i++) {
       var lane = d.lanes[i] || { label: String(i + 1), ok: false };
       var r0 = Math.floor(i / cols), c0 = i % cols;
-      var bx = x0 + c0 * (cw + gap);
+      var bx = gx + c0 * (cw + gap);
       var by = gy + r0 * (cellH + gap);
       ctx.save();
       if (lane.ok) {

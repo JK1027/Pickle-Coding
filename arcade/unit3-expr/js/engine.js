@@ -443,7 +443,9 @@
         it.h = G.chipH;
         it.size = Math.min(base, it.h * (A.fracOf(it.label) ? 0.60 : 0.52));
         /* 오프셋은 비율로 유지 — 처음 한 번만 자리를 잡는다 */
-        var slot = (k + 0.5) / cnt + (it.lane % 2 ? 0.5 / cnt : 0);
+        /* 두 줄 배치에서 줄마다 어긋나게 두면 어떤 순간에도 절반이 화면 밖으로 잘린다.
+           두 줄을 같은 자리에 놓아, 한 순간에 네 보기가 모두 온전히 보이게 한다. */
+        var slot = (k + 0.5) / cnt;
         if (!it.init) { it.off = slot % 1; it.init = true; }
         it.x = it.off * G.W + it.w * 0.5;
         it.y = G.beltY + (lanes === 2 && it.lane ? laneGap : (lanes === 2 ? -laneGap : 0));

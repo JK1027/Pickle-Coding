@@ -710,8 +710,7 @@
     ctx.lineTo(A.wx(G, cxR - 0.02), A.wy(G, midY));
     ctx.stroke();
     ctx.restore();
-    label(ctx, G, cxL, midY - h * 0.66, '△ABC', '#0b5b63', Math.max(10, G.R * 0.062));
-    label(ctx, G, cxR, midY - h * 0.66, '△DEF', '#0b5b63', Math.max(10, G.R * 0.062));
+    /* 도형 이름(△ABC·△DEF)은 꼭짓점 라벨이 대신한다 — 변·각을 가리키는 문제에서 글자가 겹치지 않게 */
     if (pts.length) {
       var txt = pts.map(function (v) { return v; }).join(', ');
       label(ctx, G, 0, 0.80, '주어진 길이 ' + txt, 'rgba(13,95,102,0.8)', Math.max(10, G.R * 0.06));
@@ -800,6 +799,16 @@
     } else if (parts === 'AAA') {
       arcAt(v[0], v[1], v[2], 0.10); arcAt(v[1], v[0], v[2], 0.10); arcAt(v[2], v[0], v[1], 0.10);
     }
+    /* 꼭짓점 이름 — '변 AB', '∠B'처럼 어느 꼭짓점을 말하는지 도형에서 바로 읽히게 */
+    var names = mirror ? ['D', 'E', 'F'] : ['A', 'B', 'C'];
+    var fs = Math.max(10, G.R * 0.062);
+    var off = 0.058;
+    var at = [
+      [v[0].x - off, v[0].y - off * 0.9],
+      [v[1].x + off, v[1].y - off * 0.9],
+      [v[2].x, v[2].y + off * 1.15]
+    ];
+    for (var k = 0; k < 3; k++) label(ctx, G, at[k][0], at[k][1], names[k], '#0d5f66', fs);
   }
 
   /* ④ 도구 */

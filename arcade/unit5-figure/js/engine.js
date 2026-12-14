@@ -101,9 +101,14 @@
       hideFeed();
       if (el.toast) { clearTimeout(el.toast._t); el.toast.classList.remove('show'); el.toast.textContent = ''; }
       if (el.combo_pop) { el.combo_pop.classList.remove('show'); el.combo_pop.textContent = ''; }
+      popQueue.length = 0; clearTimeout(popTimer); popTimer = 0;
     }
-    if (name === 'play') layout();
-    else document.body.classList.remove('fever');
+    if (name === 'play') {
+      /* 새 판이 일시정지·도움말 상태를 물려받지 않게 시작할 때 한 번 풀어 준다 */
+      paused = false; helpPaused = false;
+      if (el.pause) el.pause.classList.remove('on');
+      layout();
+    } else document.body.classList.remove('fever');
     window.scrollTo(0, 0);
   }
 
@@ -146,11 +151,22 @@
     el.help.classList.remove('on');
     if (helpPaused) { helpPaused = false; setPaused(false); }
   }
+  /* '이 스테이지 처음부터' — 버린 판의 시도는 리포트 집계에서 빼 준다.
+     (누적 점수·오개념 진단은 그대로 이어 간다. 정답률만 실제로 센 판으로 남긴다) */
+  function dropStageStats() {
+    if (!S || !S.stageStats || !run) return;
+    var s = S.stageStats;
+    run.attempts = Math.max(0, run.attempts - s.attempts);
+    run.correct = Math.max(0, run.correct - s.correct);
+    run.firstTry = Math.max(0, run.firstTry - s.firstTry);
+    run.total = Math.max(0, run.total - s.total);
+  }
+
   function restartStage() {
     if (!S) { show('title'); return; }
     var idx = S.stageIdx, m = S.mode;
     setPaused(false);
-    if (m === 'campaign') startStage(idx);
+    if (m === 'campaign') { dropStageStats(); startStage(idx); }
     else newRun(m, 0);
   }
 
@@ -165,11 +181,20 @@
     clearTimeout(toast._t);
     toast._t = setTimeout(function () { el.toast.classList.remove('show'); }, 2400);
   }
+  /* 콤보 팝은 한 자리에서만 뜬다 — 같은 순간에 두 문구가 오면(피버 + 결계 파괴)
+     나중 것이 앞 것을 덮어써 한쪽이 사라지므로, 짧게 줄 세워 차례로 보여 준다. */
+  var popQueue = [], popTimer = 0;
   function comboPop(txt) {
+    if (popTimer) { if (popQueue[popQueue.length - 1] !== txt) popQueue.push(txt); return; }
     el.combo_pop.textContent = txt;
     el.combo_pop.classList.remove('show');
     void el.combo_pop.offsetWidth;
     el.combo_pop.classList.add('show');
+    popTimer = setTimeout(function () {
+      popTimer = 0;
+      var next = popQueue.shift();
+      if (next !== undefined && screen === 'play') comboPop(next);
+    }, 680);
   }
 
   /* ---------------------------------------------------------------- 레이아웃 */
@@ -354,6 +379,9 @@
     } else {
       mis.opts = shuffle((m.opts || []).map(function (o, i) { return { t: o.t, ok: !!o.ok, code: o.code || null, i: i }; }));
     }
+    /* 낸 문항 수 — '첫 시도 정답 n/m'의 분모. 오답·시간 초과로 끝난 문항도 여기 들어간다 */
+    if (S.stageStats) S.stageStats.total++;
+    if (run) run.total++;
     S.mis = mis;
     S.hint = null;
     S.whiffs = 0;
@@ -437,7 +465,6 @@
       S.maxCombo = Math.max(S.maxCombo, S.combo);
       if (run) run.maxCombo = Math.max(run.maxCombo || 0, S.maxCombo);
       S.kills++;
-      run.total++;
       var speed = clamp(mis.lockT / mis.lockMax, 0, 1);
       var mult = 1 + Math.min(S.combo, 5) * 0.15;
       if (S.feverT > 0) mult *= 2;
@@ -508,7 +535,7 @@
     renderFeed('bad', info.label, info.note);
     renderChips(true);
     loseEnergy();
-    if (!S) return;
+    if (!S || screen !== 'play') return;
     S.gap = 3.2;
     syncHud(); syncSide(); setPrompt();
   }
@@ -558,7 +585,7 @@
       renderChips(true);
     }
     loseEnergy();
-    if (!S) return;
+    if (!S || screen !== 'play') return;
     S.gap = 3.2;
     syncHud(); syncSide(); setPrompt();
   }
@@ -599,6 +626,15 @@
         return '세 변·두 변과 끼인각·한 변과 양 끝각이 같으면 포개집니다.';
       }
       if (m.scene && m.scene.t === 'tools') return '자와 컴퍼스로 길이와 각을 옮깁니다.';
+      if (m.scene && m.scene.t === 'beam') return '직선은 양쪽으로, 반직선은 한쪽으로, 선분은 두 점 사이에서 끝나요.';
+      if (m.scene && m.scene.t === 'angle') return '90°보다 작으면 예각, 90°면 직각, 90°보다 크면 둔각이에요.';
+      if (m.scene && m.scene.t === 'lines') return '두 직선이 90°로 만나면 수직이에요.';
+      if (m.scene && m.scene.t === 'points') return '점이 움직인 자취가 선, 선이 움직인 자취가 면이에요.';
+      if (m.scene && m.scene.t === 'parallel') {
+        return m.scene.notParallel
+          ? '평행하지 않은 두 직선에서는 동위각의 크기가 같지 않아요.'
+          : '평행한 두 직선에서는 동위각·엇각의 크기가 같고, 동측내각은 합이 180°예요.';
+      }
       return o ? o.t : '';
     }
     var sc = mis.m.scene;
@@ -663,9 +699,16 @@
     el.res_kills.textContent = S.mode === 'campaign' ? (S.kills + '/' + goal) : (S.kills + '개');
     el.res_combo.textContent = S.combo;
     el.hud_score.textContent = S.score;
-    var hs = '';
-    for (var i = 0; i < S.maxEnergy; i++) hs += '<span class="h' + (i < S.energy ? '' : ' off') + '">♥</span>';
-    el.hud_energy.innerHTML = hs;
+    /* 하트(수정 에너지)는 작도·무한 작도 전용 — 타임어택은 시계로만 판정한다 */
+    if (S.mode === 'timeattack') {
+      el.hud_energy.innerHTML = '';
+      el.hud_energy.style.display = 'none';
+    } else {
+      el.hud_energy.style.display = '';
+      var hs = '';
+      for (var i = 0; i < S.maxEnergy; i++) hs += '<span class="h' + (i < S.energy ? '' : ' off') + '">♥</span>';
+      el.hud_energy.innerHTML = hs;
+    }
     var dots = '';
     for (var d = 0; d < D.stages.length; d++) {
       dots += '<span class="pdot' + (d < S.stageIdx ? ' done' : (d === S.stageIdx ? ' on' : '')) + '"></span>';
@@ -721,7 +764,7 @@
       '<div class="pk-kv"><span>정답률</span><b>' + acc + '<small>%</small></b></div>' +
       '<div class="pk-kv"><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
       '<div class="pk-kv"><span>점수</span><b>' + S.score + '</b></div>' +
-      '<div class="pk-kv"><span>남은 수정</span><b>' + (mode === 'timeattack' ? Math.ceil(S.timeLeft) + '초' : S.energy + '/' + S.maxEnergy) + '</b></div>';
+      '<div class="pk-kv"><span>' + (mode === 'timeattack' ? '남은 시간' : '남은 수정') + '</span><b>' + (mode === 'timeattack' ? Math.ceil(S.timeLeft) + '초' : S.energy + '/' + S.maxEnergy) + '</b></div>';
 
     var angleRows;
     if (st.id === 's3') angleRows = [['동위각', '같은 쪽 같은 위치'], ['엇각', '반대쪽 안쪽'], ['평행 조건', '동위각이 같으면'], ['평행하지 않으면', '동위각 다름']];
@@ -750,7 +793,6 @@
       return;
     }
     var ask = mis.m.ask;
-    if (mis.kind === 'pick') ask += ' <span class="pl">칩을 탭</span>';
     el.prompt.innerHTML = '<span class="pl">' + (mis.kind === 'aim' ? '조준' : '판정') + '</span>' + ask;
   }
 
@@ -1262,20 +1304,13 @@
       correct: S.stageStats.correct
     });
     run.elapsedMs = Date.now() - run.startAt;
-    var acc = run.attempts ? run.correct / run.attempts : 0;
-    var grade = gradeOf(acc, S.score);
-    if (mode === 'timeattack') {
-      if (S.score > (save.timeattack.score || 0)) save.timeattack = { score: S.score, grade: grade, accuracy: acc };
-    } else if (mode === 'endless') {
-      if (S.score > (save.endless.score || 0)) save.endless = { score: S.score };
-    }
     writeFinalBest();
     renderReport();
     show('report');
   }
 
-  function gradeOf(acc, score) {
-    if (mode === 'campaign') {
+  function gradeOf(acc, score, m) {
+    if ((m || mode) === 'campaign') {
       if (acc >= 0.93) return 'S';
       if (acc >= 0.80) return 'A';
       if (acc >= 0.62) return 'B';
@@ -1287,12 +1322,31 @@
     return 'C';
   }
 
+  /* 모드마다 최고 기록을 따로 남긴다 — 타임어택 점수가 작도 모드 최고 기록을 덮지 않게 */
+  function bestOf(m) {
+    if (m === 'timeattack') return save.timeattack || {};
+    if (m === 'endless') return save.endless || {};
+    return save.best || {};
+  }
+
   function writeFinalBest() {
     var acc = run.attempts ? run.correct / run.attempts : 0;
-    var grade = gradeOf(acc, S ? S.score : 0);
     var score = S ? S.score : 0;
-    if (score > (save.best.score || 0)) save.best = { score: score, grade: grade, accuracy: acc };
-    Object.keys(run.misses).forEach(function (k) { save.misses[k] = (save.misses[k] || 0) + run.misses[k]; });
+    var m = run.mode || mode;
+    var grade = gradeOf(acc, score, m);
+    var prev = bestOf(m).score || 0;
+    /* 동점은 신기록이 아니다 — 'NEW BEST' 리본이 이유 없이 뜨지 않도록 */
+    run.newBest = score > 0 && score > prev;
+    if (score > prev) {
+      if (m === 'campaign') save.best = { score: score, grade: grade, accuracy: acc };
+      else if (m === 'timeattack') save.timeattack = { score: score, grade: grade, accuracy: acc };
+      else save.endless = { score: score, grade: grade, accuracy: acc };
+    }
+    /* 같은 판의 오개념을 두 번 더하지 않는다 (리포트를 두 번 열어도) */
+    if (!run.missesSaved) {
+      run.missesSaved = true;
+      Object.keys(run.misses).forEach(function (k) { save.misses[k] = (save.misses[k] || 0) + run.misses[k]; });
+    }
     writeSave();
   }
 
@@ -1300,7 +1354,7 @@
   function renderReport() {
     if (!run) return;
     var acc = run.attempts ? run.correct / run.attempts : 0;
-    var grade = gradeOf(acc, S ? S.score : 0);
+    var grade = gradeOf(acc, S ? S.score : 0, run.mode);
     var misses = Object.keys(run.misses).filter(function (k) { return k !== 'timeout'; }).map(function (k) {
       var c = D.codes[k] || { label: k, note: '', tag: '' };
       /* 공용 리포트가 code 칸을 찍더라도 개발용 키가 드러나지 않게 짧은 개념 이름을 넘긴다 */
@@ -1314,8 +1368,7 @@
     if (!run.attempts) {
       teacher = '이번 판에는 결정을 파열하지 못했어요. 발광기를 <b>끌어</b> 방향을 먼저 맞춰 보게 하세요.';
     } else if (misses.length) {
-      var first = D.codes[misses[0].code];
-      teacher = '오늘은 <b>' + esc(misses[0].label) + '</b> 하나만 다시 짚어 주세요. ' + esc(first ? first.note : '');
+      teacher = '오늘은 <b>' + esc(misses[0].label) + '</b> 하나만 다시 짚어 주세요. ' + esc(misses[0].note || '');
     } else {
       teacher = '모든 결정을 한 번에 맞혔어요. <b>맞꼭지각·동위각</b>을 학생이 직접 그려 설명하게 해 보세요.';
     }
@@ -1333,14 +1386,15 @@
       misses: misses,
       teacherLine: teacher,
       extra: [
-        { label: '결정 파열', value: run.total + '개' },
+        { label: '결정 파열', value: run.correct + '개' },
         { label: '최고 콤보', value: Math.max(run.maxCombo || 0, S ? S.maxCombo : 0) + '연속' },
         { label: '수정 수리', value: (run.repairs || 0) ? (run.repairs + '회') : '없음' }
       ]
     });
     var score = S ? S.score : 0;
     var bestCombo = Math.max(run.maxCombo || 0, S ? S.maxCombo : 0);
-    var isNew = save.best && save.best.score === score && score > 0;
+    var isNew = !!run.newBest;
+    var myBest = Math.max(bestOf(run.mode).score || 0, score);
     el.report_cert.innerHTML =
       '<div class="cert"' + (isNew ? ' data-new="1"' : '') + '>' +
         (isNew ? '<span class="cert-new">NEW BEST</span>' : '') +
@@ -1353,20 +1407,26 @@
           '<div><span>최고 콤보</span><b>' + bestCombo + '</b></div>' +
         '</div>' +
         '<div class="cert-foot">' + new Date().toLocaleDateString('ko-KR') + ' · 이 기기에만 저장됨</div>' +
-        '<div class="cert-best">개인 최고 ' + Math.max(save.best.score || 0, score) + '점</div>' +
+        '<div class="cert-best">개인 최고 ' + (myBest ? myBest + '점' : '—') + '</div>' +
       '</div>';
     el.record_ribbon.classList.toggle('on', !!isNew);
-    el.report_best.textContent = '최고 기록 ' + (save.best.score || 0) + '점 · ' + (save.best.grade || '-') + '등급 · 진행 ' + save.stage + '/' + D.stages.length;
+    var bm = bestOf(run.mode);
+    el.report_best.textContent = bm.score
+      ? ('최고 기록 ' + bm.score + '점 · ' + (bm.grade || '-') + '등급' +
+        (run.mode === 'campaign' ? (' · 진행 ' + save.stage + '/' + D.stages.length) : ''))
+      : '이 모드의 최고 기록은 아직 없어요';
   }
 
   /* ---------------------------------------------------------------- 타이틀 */
   function paintTitle() {
     var best = save.best && save.best.score ? save.best : null;
     var ta = save.timeattack && save.timeattack.score ? save.timeattack : null;
+    var en = save.endless && save.endless.score ? save.endless : null;
     var parts = [];
     if (best) parts.push('최고 <b>' + best.score + '점</b> · ' + (best.grade || '-') + '등급');
     if (save.stage > 0) parts.push('진행 <b>' + save.stage + '/' + D.stages.length + '</b>' + (save.cleared ? ' (완주)' : ''));
     if (ta) parts.push('타임어택 <b>' + ta.score + '점</b>');
+    if (en) parts.push('무한 <b>' + en.score + '점</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 결정을 파열해 보세요.';
     el.btn_continue.style.display = save.stage > 0 ? '' : 'none';
   }
@@ -1561,8 +1621,8 @@
     el.btn_clear_home.addEventListener('click', function () { window.location.href = '../'; });
     el.btn_report_again.addEventListener('click', function () { var m = run ? run.mode : 'campaign'; newRun(m, 0); });
     el.btn_report_stage.addEventListener('click', function () {
-      if (mode === 'campaign') openIntro(Math.min(save.stage, D.stages.length - 1));
-      else { paintTitle(); show('title'); }
+      /* '스테이지 선택'은 모드와 상관없이 저장된 스테이지의 인트로를 연다 */
+      openIntro(Math.min(save.stage, D.stages.length - 1));
     });
     el.btn_report_home.addEventListener('click', function () { window.location.href = '../'; });
     el.btn_sound.addEventListener('click', toggleSound);

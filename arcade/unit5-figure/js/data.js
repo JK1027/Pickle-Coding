@@ -193,7 +193,7 @@
 
         pick('㉠처럼 A와 B를 지나 <b>양쪽으로 끝없이</b> 뻗는 빛의 이름은?',
           { t: 'beam', type: 'line', ang: 55 },
-          [O('직선 AB', 'line-name'), P('반직선 AB'), O('반직선 BA', 'line-name'), O('선분 AB', 'segment-ray')], 'line-name'),
+          [P('직선 AB'), O('반직선 AB', 'line-name'), O('반직선 BA', 'line-name'), O('선분 AB', 'segment-ray')], 'line-name'),
 
         pick('㉠처럼 A에서 시작해 B를 지나 <b>한쪽으로만</b> 뻗는 빛의 이름은?',
           { t: 'beam', type: 'rayAB', ang: 55 },

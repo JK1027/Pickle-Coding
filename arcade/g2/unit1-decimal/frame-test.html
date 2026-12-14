@@ -6,7 +6,7 @@
 <title>frame test</title>
 <style>
   html,body{margin:0;background:#1b2430;height:100%}
-  .wrap{display:flex;align-items:flex-start;justify-content:center;padding:0}
+  .wrap{display:flex;align-items:flex-start;justify-content:flex-start;padding:0}
   iframe{border:0;display:block;background:#fff}
 </style>
 </head>
@@ -18,8 +18,11 @@
   var h = parseInt(q.get('h') || '844', 10);
   var extra = q.get('q') || '';
   var fr = document.getElementById('fr');
+  var scale = Math.min(1, (window.innerHeight - 8) / h, (window.innerWidth - 8) / w);
   fr.style.width = w + 'px';
   fr.style.height = h + 'px';
+  fr.style.transform = 'scale(' + scale + ')';
+  fr.style.transformOrigin = 'top left';
   fr.src = './index.html' + (extra ? ('?' + extra) : '');
 </script>
 </body>

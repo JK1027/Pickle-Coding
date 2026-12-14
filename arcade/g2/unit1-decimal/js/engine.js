@@ -1033,12 +1033,20 @@
   function syncPadHint() {
     if (!el.padhint) return;
     var k = S && S.task ? S.task.kind : '';
+    var small = (window.innerWidth || 400) < 430;
     var h = '';
-    if (k === 'classify') h = '<b>카드를 길게 눌러 스캔</b><i>·</i><b>칸을 탭해 판정</b><i>·</i><kbd>←</kbd><kbd>→</kbd> 칸 <i>·</i><kbd>Esc</kbd> 일시정지';
-    else if (k === 'cycle') h = '<b>되풀이되는 자리를 탭</b><i>·</i><kbd>1</kbd>~<kbd>3</kbd> 자리 <i>·</i><kbd>Enter</kbd> 확인 <i>·</i><kbd>Esc</kbd> 일시정지';
-    else if (k === 'frac') h = '<b>숫자 키로 분자</b><i>·</i><b>9·90·99 분모</b><i>·</i><kbd>Enter</kbd> 조립 <i>·</i><kbd>Esc</kbd> 일시정지';
-    else if (k === 'choice') h = '<b>보기 카드를 탭</b><i>·</i><kbd>1</kbd>~<kbd>4</kbd> 보기 <i>·</i><kbd>Esc</kbd> 일시정지';
-    else h = '<b>카드를 길게 눌러 스캔</b><i>·</i><kbd>Esc</kbd> 일시정지';
+    if (k === 'classify') {
+      h = small ? '<b>카드를 길게 눌러 스캔</b><i>·</i><b>칸을 탭해 판정</b>'
+        : '<b>카드를 길게 눌러 스캔</b><i>·</i><b>칸을 탭해 판정</b><i>·</i><kbd>←</kbd><kbd>→</kbd> 칸 <i>·</i><kbd>Esc</kbd> 일시정지';
+    } else if (k === 'cycle') {
+      h = small ? '<b>되풀이되는 자리를 탭</b><i>·</i><b>확인으로 제출</b>'
+        : '<b>되풀이되는 자리를 탭</b><i>·</i><kbd>1</kbd>~<kbd>3</kbd> 자리 <i>·</i><kbd>Enter</kbd> 확인 <i>·</i><kbd>Esc</kbd> 일시정지';
+    } else if (k === 'frac') {
+      h = small ? '<b>숫자 키로 분자</b><i>·</i><b>9·90·99 분모</b><i>·</i><b>조립</b>'
+        : '<b>숫자 키로 분자</b><i>·</i><b>9·90·99 분모</b><i>·</i><kbd>Enter</kbd> 조립 <i>·</i><kbd>Esc</kbd> 일시정지';
+    } else if (k === 'choice') {
+      h = small ? '<b>보기 카드를 탭</b>' : '<b>보기 카드를 탭</b><i>·</i><kbd>1</kbd>~<kbd>4</kbd> 보기 <i>·</i><kbd>Esc</kbd> 일시정지';
+    } else h = '<b>카드를 길게 눌러 스캔</b>';
     el.padhint.innerHTML = h;
   }
 

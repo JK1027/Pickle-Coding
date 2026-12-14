@@ -705,7 +705,9 @@
     addObs($("guideFab"), 4);
 
     const tagObs = obsT.slice();
+    const placed = [];
 
+    /* 1패스 — 버튼 자리: HUD·대사창·소지품·장치 버튼·화살표가 덮는 영역만 최소로 피한다 */
     Array.prototype.forEach.call(box.children, (btn) => {
       const h = btn.offsetHeight || 44, w = btn.offsetWidth || 44;
       const tag = btn.querySelector(".tag");
@@ -756,37 +758,46 @@
       const nx = Math.round(best.x), ny = Math.round(best.y);
       btn.style.left = nx + "px";
       btn.style.top = ny + "px";
-      /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 라벨에 가리지 않는 자리 */
-      if (tagW && tagH) {
-        const marks = ["tag-up", "tag-right", "tag-left"];
-        const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
-        const area = (r) => {
-          let sum = 0;
-          for (let i = 0; i < tagObs.length; i++) {
-            const o = tagObs[i];
-            const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
-            const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
-            if (ox > 0 && oy > 0) sum += ox * oy;
-          }
-          return sum;
-        };
-        const cands = [
-          { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
-          { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
-          { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
-          { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
-        ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
-        let pick = null;
-        for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
-        if (pick === null) {
-          let bestA = Infinity;
-          cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
-        }
-        marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
-        if (pick && pick.a === 0) tagObs.push(pick.r);
-      } else {
-        btn.classList.remove("tag-up", "tag-right", "tag-left");
+      placed.push({ btn, tagW, tagH, x: nx, y: ny, w, h });
+    });
+
+    /* 2패스 — 라벨 자리: 아래·위·오른쪽·왼쪽 중 UI·다른 핫스팟 버튼·이미 놓은 라벨에
+       가리지 않는 자리를 고른다. (버튼 좌표가 모두 정해진 뒤에 재야 다른 핫스팟을 덮지 않는다) */
+    placed.forEach((p) => {
+      const { btn, tagW, tagH, x: nx, y: ny, w, h } = p;
+      const marks = ["tag-up", "tag-right", "tag-left"];
+      if (!tagW || !tagH) {
+        marks.forEach((m) => btn.classList.remove(m));
+        return;
       }
+      const avoid = tagObs.concat(placed
+        .filter((q) => q !== p)
+        .map((q) => ({ x: q.x - q.w / 2 - 2, y: q.y - q.h / 2 - 2, w: q.w + 4, h: q.h + 4 })));
+      const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
+      const area = (r) => {
+        let sum = 0;
+        for (let i = 0; i < avoid.length; i++) {
+          const o = avoid[i];
+          const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+          const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+          if (ox > 0 && oy > 0) sum += ox * oy;
+        }
+        return sum;
+      };
+      const cands = [
+        { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
+        { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
+        { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
+        { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
+      ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
+      let pick = null;
+      for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
+      if (pick === null) {
+        let bestA = Infinity;
+        cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
+      }
+      marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
+      if (pick && pick.a === 0) tagObs.push(pick.r);
     });
   }
   function progressFound(id) { return !!prog().found[id]; }
@@ -1614,7 +1625,7 @@
     });
   }
 
-  /* ───────────────────────── 퍼즐: tide (조수 슬라이더) ───────────────────────── */
+  /* ───────────────────────── 퍼즐: tide (조수 타일) ───────────────────────── */
   function renderTide(body, pz, room, done) {
     const fbBox = feedbackHost(body);
     const stageBox = document.createElement("div");
@@ -2170,7 +2181,8 @@
         const trap = findTrap(pz.after.fields, vals);
         if (trap) { bad(room, trap.who, trap.text, fbBox); return; }
         if (!numEq(vals[f.key], f.answer)) {
-          bad(room, pz.wrong.who, pz.wrong.text, fbBox);
+          const w = pz.wrong || { who: "chaewon", text: "두 접시를 합쳐야 해. (−19)와 (+19)를 더한 값." };
+          bad(room, w.who, w.text, fbBox);
           return;
         }
         b2.disabled = true;
@@ -2729,7 +2741,8 @@
     })();
     $("dialogue").addEventListener("click", advanceDialogue);
     $("dialogue").addEventListener("keydown", (e) => {
-      if (e.key === " " || e.key === "Enter") { e.preventDefault(); advanceDialogue(); }
+      /* 문서 쪽 전역 처리로 새어 나가 한 번에 두 줄이 넘어가지 않게 막는다 */
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); advanceDialogue(); }
     });
     $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
 

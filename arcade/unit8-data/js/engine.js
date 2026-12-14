@@ -1171,6 +1171,14 @@
     next: function () { if (S && S.sub && S.sub.phase === 'done') nextRound(); }
   };
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  /* 허브의 '바로 도전' 카드: ?mode=ta / ?mode=endless 로 들어오면 그 모드로 바로 시작 */
+  function startFromQuery() {
+    var m = '';
+    try { m = (new URLSearchParams(window.location.search).get('mode') || '').toLowerCase(); } catch (e) { m = ''; }
+    if (m === 'ta' || m === 'timeattack') { newRun('timeattack', 0); }
+    else if (m === 'endless') { newRun('endless', 0); }
+  }
+  function bootAll() { boot(); startFromQuery(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootAll);
+  else bootAll();
 })();

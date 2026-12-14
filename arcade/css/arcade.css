@@ -137,7 +137,7 @@ a.unit-card:hover .enter .arw{transform:translateX(4px)}
   font-family:var(--mono);font-size:34px;font-weight:800;letter-spacing:-.02em;
   background:#12202c;border:1px solid var(--line2);color:var(--dim);
 }
-.grade-badge[data-grade="S"]{background:linear-gradient(160deg,#ffe6a8,#e0a83a);color:#3a2500;border-color:#ffe6a8;box-shadow:0 12px 34px rgba(224,168,58,.3)}
+.grade-badge[data-grade="S"],.grade-badge[data-grade="S+"]{background:linear-gradient(160deg,#ffe6a8,#e0a83a);color:#3a2500;border-color:#ffe6a8;box-shadow:0 12px 34px rgba(224,168,58,.3)}
 .grade-badge[data-grade="A"]{background:linear-gradient(160deg,#9ff4e6,#3ac6b1);color:#042620;border-color:#9ff4e6;box-shadow:0 12px 30px rgba(58,198,177,.24)}
 .grade-badge[data-grade="B"]{background:linear-gradient(160deg,#bfe3ff,#63a8dd);color:#082033;border-color:#bfe3ff}
 .grade-badge[data-grade="C"]{background:linear-gradient(160deg,#d3dde6,#8fa3b4);color:#1a252f;border-color:#d3dde6}

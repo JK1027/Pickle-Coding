@@ -22,7 +22,7 @@
     'hud-score', 'hud-fever', 'feed', 'order', 'o-tag', 'o-ask2', 'o-ex', 'o-aim',
     'boss-tag', 'boss-hp', 'side-guide-stage', 'side-guide', 'side-progress', 'side-run', 'side-facil',
     'clear-badge', 'clear-title', 'clear-conc', 'clear-rows', 'btn-clear-next', 'btn-clear-report',
-    'btn-clear-home', 'combo-pop', 'toast', 'help', 'btn-help-close', 'btn-home', 'btn-sound2',
+    'btn-clear-home', 'combo-pop', 'toast', 'help', 'btn-help-close', 'btn-home',
     'report-mount', 'report-cert', 'report-best', 'record-ribbon', 'btn-report-again', 'btn-report-stage',
     'btn-report-home'].forEach(function (k) { el[k.replace(/-/g, '_')] = $(k); });
 
@@ -228,7 +228,7 @@
       mode: 'campaign', stageIdx: idx,
       rounds: st.rounds, roundIdx: 0,
       hp: 5, maxHp: 5, speed: 1, t: 0,
-      score: 0, combo: 0, maxCombo: 0, fever: 0,
+      score: (run && run.carry) ? run.carry : 0, combo: 0, maxCombo: 0, fever: 0,
       parts: [], texts: [], rings: [], shake: 0, flash: 0,
       timeLeft: 0,
       boss: st.boss ? { hp: st.rounds.length, max: st.rounds.length, hit: 0, dead: 0 } : null,
@@ -1347,7 +1347,7 @@
   /* =====================================================================
      인트로 · 클리어 · 리포트
      ===================================================================== */
-  function openIntro(idx) {
+  function openIntro(idx, cont) {
     var st = D.stages[idx];
     el.intro_step.textContent = (idx + 1) + ' / ' + D.stages.length;
     el.intro_dots.innerHTML = D.stages.map(function (_, i) {
@@ -1361,8 +1361,9 @@
     el.intro_rounds.textContent = '주문 ' + st.rounds.length + '개 · 약 ' + Math.max(2, Math.round(st.rounds.length * 0.35)) + '분';
     el.btn_intro_go.onclick = function () {
       SFX.play('click');
-      show('play');
-      startStage(idx);
+      /* 새 판이면 run 을 새로 만들고, 다음 스테이지로 이어가면 같은 판 기록에 쌓는다 */
+      if (cont && run && run.mode === 'campaign') { show('play'); startStage(idx); }
+      else newRun('campaign', idx);
     };
     show('intro');
   }
@@ -1403,6 +1404,7 @@
     }
     if (S && S.stageIdx >= 0) save.stage = Math.max(save.stage, Math.min(D.stages.length, S.stageIdx + 1));
     if (S && S.stageIdx === D.stages.length - 1) save.cleared = true;
+    if (run) run.carry = S.score;
     Object.keys(run.misses).forEach(function (c) {
       save.misses[c] = (save.misses[c] || 0) + run.misses[c];
     });
@@ -1415,7 +1417,8 @@
     run.elapsedMs = Date.now() - run.startAt;
     var grade = gradeOf(acc);
     if (mode === 'timeattack') writeBest('timeattack', S.score, grade, acc);
-    else writeBest('endless', S.score, grade, acc);
+    else if (mode === 'endless') writeBest('endless', S.score, grade, acc);
+    /* 수업 모드는 스테이지마다 best 에 이미 기록된다 */
     S.fever = 0;
     renderReport(acc, grade);
     show('report');
@@ -1436,12 +1439,19 @@
       : (mode === 'timeattack' ? '60초 타임어택' : '무한 웨이브');
 
     var top = missArr[0];
-    var teacher = top
-      ? '오늘은 <b>' + esc(top.label) + '</b>만 다시 짚어 주세요. ' + esc(top.note)
-      : '오늘은 서빙이 모두 정확했어요. <b>한 단계 위 스테이지</b>로 넘어가면 됩니다.';
+    var teacher;
+    if (!run.attempts) {
+      teacher = mode === 'timeattack'
+        ? '60초 동안 주문을 하나도 받지 않았어요. 벨트의 칩을 <b>탭</b>해 오븐에 넣는 것부터 다시 연습해 보세요.'
+        : '이번 판에는 주문을 마무리하지 못했어요. 벨트 칩을 <b>탭</b>해 오븐에 넣는 것부터 다시 연습해 보세요.';
+    } else {
+      teacher = top
+        ? '오늘은 <b>' + esc(top.label) + '</b>만 다시 짚어 주세요. ' + esc(top.note)
+        : '오늘은 서빙이 모두 정확했어요. <b>한 단계 위 스테이지</b>로 넘어가면 됩니다.';
+    }
 
     window.ArcadeReport.mount(el.report_mount, {
-      title: '수업 마무리 리포트',
+      title: mode === 'campaign' ? '수업 마무리 리포트' : (mode === 'timeattack' ? '60초 타임어택 리포트' : '무한 웨이브 리포트'),
       unitLabel: D.unitLabel,
       modeLabel: mode === 'campaign' ? '수업 모드' : (mode === 'timeattack' ? '60초 타임어택' : '무한 웨이브'),
       grade: grade,
@@ -1514,7 +1524,6 @@
       toast('이 기기 기록을 지웠어요');
     };
     el.btn_sound.onclick = function () { var on = SFX.toggle(); el.btn_sound.textContent = on ? '🔊' : '🔇'; };
-    el.btn_sound2.onclick = el.btn_sound.onclick;
     el.btn_how.onclick = function () { el.help.classList.add('on'); };
     el.btn_help_close.onclick = function () { el.help.classList.remove('on'); };
     el.help.onclick = function (e) { if (e.target === el.help) el.help.classList.remove('on'); };
@@ -1526,7 +1535,7 @@
     el.btn_clear_next.onclick = function () {
       SFX.play('click');
       if (S.stageIdx >= D.stages.length - 1) { endRun(); }
-      else { openIntro(S.stageIdx + 1); }
+      else { openIntro(S.stageIdx + 1, true); }
     };
     el.btn_clear_report.onclick = function () { endRun(); };
     el.btn_clear_home.onclick = function () { show('title'); paintTitleBest(); };
@@ -1615,6 +1624,14 @@
   window.__arcJump = function (stageIdx) { newRun('campaign', stageIdx || 0); };
   window.__arcRound = function (i) { if (S && S.rounds[i]) { S.roundIdx = i; startRound(i); } };
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  /* 허브의 '바로 도전' 카드: ?mode=ta / ?mode=endless 로 들어오면 그 모드로 바로 시작 */
+  function startFromQuery() {
+    var m = '';
+    try { m = (new URLSearchParams(window.location.search).get('mode') || '').toLowerCase(); } catch (e) { m = ''; }
+    if (m === 'ta' || m === 'timeattack') { newRun('timeattack', 0); }
+    else if (m === 'endless') { newRun('endless', 0); }
+  }
+  function bootAll() { boot(); startFromQuery(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootAll);
+  else bootAll();
 })();

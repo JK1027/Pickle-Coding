@@ -1128,20 +1128,20 @@
   function gradeFor(mode, acc, score, full) {
     if (mode === 'campaign') {
       if (!full) return acc >= 0.8 ? 'A' : acc >= 0.65 ? 'B' : 'C';
-      if (acc >= 0.92) return 'S+';
+      if (acc >= 0.92) return 'S';
       if (acc >= 0.82) return 'S';
       if (acc >= 0.68) return 'A';
       if (acc >= 0.5) return 'B';
       return 'C';
     }
     if (mode === 'timeattack') {
-      if (score >= 4200) return 'S+';
+      if (score >= 4200) return 'S';
       if (score >= 3100) return 'S';
       if (score >= 2000) return 'A';
       if (score >= 1000) return 'B';
       return 'C';
     }
-    if (score >= 6200) return 'S+';
+    if (score >= 6200) return 'S';
     if (score >= 4400) return 'S';
     if (score >= 2800) return 'A';
     if (score >= 1400) return 'B';
@@ -1188,7 +1188,7 @@
     el.ribbon.classList.toggle('on', !!isNew);
     var headEl = el.reportMount.querySelector('.rep-head');
     if (headEl) headEl.appendChild(el.ribbon);
-    el.reportCert.innerHTML = mode === 'campaign' ? '' : certHtml(mode, grade, acc, isNew);
+    el.reportCert.innerHTML = certHtml(mode, grade, acc, isNew);
     var best = [];
     if (save.best.score) best.push('스테이지 ' + save.best.score.toLocaleString() + '점' + (save.best.grade ? ' (' + save.best.grade + ')' : ''));
     if (save.timeattack.score) best.push('타임어택 ' + save.timeattack.score.toLocaleString() + '점' + (save.timeattack.grade ? ' (' + save.timeattack.grade + ')' : ''));
@@ -1200,15 +1200,16 @@
   }
 
   function certHtml(mode, grade, acc, isNew) {
-    var best = mode === 'timeattack' ? save.timeattack : save.endless;
+    var best = mode === 'timeattack' ? save.timeattack : (mode === 'endless' ? save.endless : save.best);
+    var tag = mode === 'timeattack' ? '60S ATTACK' : (mode === 'endless' ? 'ENDLESS' : 'CAMPAIGN');
     return '' +
       '<div class="cert">' + (isNew ? '<span class="cert-new">NEW</span>' : '') +
-      '<div class="cert-top"><span>Pickle Arcade · Unit 02</span><span>' + (mode === 'timeattack' ? '60S ATTACK' : 'ENDLESS') + '</span></div>' +
+      '<div class="cert-top"><span>Pickle Arcade · Unit 02</span><span>' + tag + '</span></div>' +
       '<div class="cert-grade" data-grade="' + grade + '">' + grade + '</div>' +
       '<div class="cert-score">' + S.score.toLocaleString() + '<span>점</span></div>' +
       '<div class="cert-rows">' +
       '<div><span>정답률</span><b>' + Math.round(acc * 100) + '%</b></div>' +
-      '<div><span>' + (mode === 'timeattack' ? '게이트' : '웨이브') + '</span><b>' + (mode === 'timeattack' ? S.stat.total : (S.ri + 1)) + '</b></div>' +
+      '<div><span>' + (mode === 'timeattack' ? '게이트' : (mode === 'endless' ? '웨이브' : '스테이지')) + '</span><b>' + (mode === 'timeattack' ? S.stat.total : (mode === 'endless' ? (S.ri + 1) : (S.stageIdx + 1))) + '</b></div>' +
       '<div><span>최고 점수</span><b>' + (best.score || 0).toLocaleString() + '</b></div>' +
       '</div>' +
       '<div class="cert-best">개인 최고 기록 · ' + (best.grade || '—') + '</div>' +
@@ -4883,7 +4884,15 @@
     }
   };
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  /* 허브의 '바로 도전' 카드: ?mode=ta / ?mode=endless 로 들어오면 그 모드로 바로 시작 */
+  function startFromQuery() {
+    var m = '';
+    try { m = (new URLSearchParams(window.location.search).get('mode') || '').toLowerCase(); } catch (e) { m = ''; }
+    if (m === 'ta' || m === 'timeattack') { startMode('timeattack'); }
+    else if (m === 'endless') { startMode('endless'); }
+  }
+  function bootAll() { init(); startFromQuery(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootAll);
+  else bootAll();
 
 })(window);

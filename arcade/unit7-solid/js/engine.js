@@ -2500,6 +2500,7 @@
       writeSave();
     }
     global.ArcadeReport.mount($('report-mount'), data);
+    mountLessonCert(grade, false, '수업 모드', best.score || 0);
     $('btn-teacher').style.display = '';
     ST.lastReport = 'lesson';
     $('report-best').textContent = '이 기기 최고 기록 · ' + best.grade + '등급 / 무한 모드 ' + (best.endless || 0) + '점';
@@ -2525,6 +2526,7 @@
       title: '무한 모드 결과'
     };
     global.ArcadeReport.mount($('report-mount'), data);
+    mountLessonCert(data.grade, isNew, '무한 모드', best.endless || 0);
     ST.lastReport = 'endless';
     $('btn-teacher').style.display = '';
     $('report-best').textContent = '무한 모드 최고 ' + (best.endless || 0) + '점';
@@ -2547,6 +2549,7 @@
       title: '챌린지 모드 결과'
     };
     global.ArcadeReport.mount($('report-mount'), data);
+    mountLessonCert(grade, false, '챌린지 모드', ST.score || 0);
     ST.lastReport = 'challenge';
     $('btn-teacher').style.display = '';
     $('report-best').textContent = '챌린지 · ' + (win ? 'S등급 달성' : cleared + '라운드 통과');
@@ -2570,25 +2573,16 @@
     ST.lastTAKey = taKey(t);
     return JSON.parse(JSON.stringify(t));
   }
-  function taGrade(sc2) {
-    if (sc2 >= 4000) return 'S+';
-    if (sc2 >= 2800) return 'S';
-    if (sc2 >= 1800) return 'A';
-    if (sc2 >= 1000) return 'B';
-    return 'C';
-  }
   function dateStr() {
     var d = new Date();
     return d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '.';
   }
   function mountCert(d) {
-    $('record-ribbon').classList.remove('on');
-    $('btn-teacher').style.display = 'none';
-    $('report-mount').innerHTML =
+    $('report-cert').innerHTML =
       '<div class="cert">' +
         (d.isNew ? '<div class="cert-new">NEW</div>' : '') +
-        '<div class="cert-top">60초 타임어택</div>' +
-        '<div class="cert-grade">' + d.grade + '</div>' +
+        '<div class="cert-top">' + (d.tag || '60초 타임어택') + '</div>' +
+        '<div class="cert-grade"' + (d.grade ? ' data-grade="' + d.grade + '"' : '') + '>' + d.grade + '</div>' +
         '<div class="cert-score">' + d.score.toLocaleString() + '<span>점</span></div>' +
         '<div class="cert-rows">' +
           '<div><span>최대 콤보</span><b>×' + d.combo + '</b></div>' +
@@ -2598,6 +2592,15 @@
         '<div class="cert-foot">' + dateStr() + ' · 중1 수학 7단원 · 입체도형</div>' +
         '<div class="cert-best">개인 최고 ' + (d.best || 0).toLocaleString() + '점' + (d.isNew ? ' · 방금 갱신!' : '') + '</div>' +
       '</div>';
+  }
+  /* 수업·무한·챌린지 리포트에 붙는 등급 인증카드 (모든 모드 공통) */
+  function mountLessonCert(grade, isNew, tag, bestScore) {
+    mountCert({
+      tag: tag, grade: grade, score: ST.score,
+      combo: Math.max(1, ST.bestStreak), correct: ST.stats.correct || 0,
+      acc: ST.stats.attempts ? (ST.stats.correct || 0) / ST.stats.attempts : 0,
+      best: bestScore == null ? (ST.score || 0) : bestScore, isNew: !!isNew
+    });
   }
   function startTimeAttack() {
     ST.mode = 'timeattack';
@@ -2618,12 +2621,29 @@
     var best = ST.save.best;
     var isNew = ST.score > (best.ta || 0);
     if (isNew) { best.ta = ST.score; writeSave(); A.record(); } else A.clear();
-    var acc = ST.stats.attempts ? ST.stats.correct / ST.stats.attempts : 0;
-    mountCert({
-      grade: taGrade(ST.score), score: ST.score, combo: ST.bestStreak,
-      correct: ST.stats.correct, acc: acc, best: best.ta || 0, isNew: isNew
+    var attempts = ST.stats.attempts || 0;
+    var correct = ST.stats.correct || 0;
+    var acc = attempts ? correct / attempts : 0;
+    var grade = gradeFor(correct, Math.max(1, attempts), ST.stats.misses);
+    var misses = missArr();
+    global.ArcadeReport.mount($('report-mount'), {
+      grade: grade,
+      accuracy: acc,
+      firstTry: correct, totalRounds: attempts,
+      clearedLabel: '⏱ 60초 타임어택 · ' + correct + '문제 정답',
+      elapsedMs: 60000,
+      stages: [{ badge: '⏱', name: '60초 타임어택', total: attempts, firstTry: correct }],
+      misses: misses,
+      teacherLine: misses.length ? ((MISS[misses[0].code] || {}).line || '') : (attempts ? '60초 동안 한 문제도 틀리지 않았습니다 — 무한 모드로 넘어가 보세요.' : '이번 판에는 문제를 풀지 않았어요. 도형을 쓸어 베는 조작부터 다시 연습해 보세요.'),
+      modeLabel: '60초 타임어택 · 콤보 ×' + ST.bestStreak,
+      unitLabel: '7단원 · 입체도형의 성질',
+      title: '60초 타임어택 리포트'
     });
-    $('report-best').textContent = '';
+    mountLessonCert(grade, isNew, '60초 타임어택', best.ta || 0);
+    $('btn-teacher').style.display = '';
+    $('report-best').textContent = '60초 타임어택 최고 ' + (best.ta || 0).toLocaleString() + '점';
+    $('record-ribbon').classList.toggle('on', isNew);
+    ST.lastReport = 'ta';
     show('report');
   }
 
@@ -3061,8 +3081,16 @@
     global.requestAnimationFrame(frame);
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  /* 허브의 '바로 도전' 카드: ?mode=ta / ?mode=endless 로 들어오면 그 모드로 바로 시작 */
+  function startFromQuery() {
+    var m = '';
+    try { m = (new URLSearchParams(window.location.search).get('mode') || '').toLowerCase(); } catch (e) { m = ''; }
+    if (m === 'ta' || m === 'timeattack') { startTimeAttack(); }
+    else if (m === 'endless') { startEndless(); }
+  }
+  function bootAll() { boot(); startFromQuery(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootAll);
+  else bootAll();
 
   global.UNIT6 = {
     state: ST, scene: sc,

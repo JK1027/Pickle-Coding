@@ -1475,7 +1475,9 @@
      ===================================================================== */
   function paintTitle() {
     if (!tctx || !el.cv_title) return;
-    var w = el.cv_title._w || 300, h = el.cv_title._h || 300;
+    if (!el.cv_title._w || !el.cv_title._h) sizeTitle();
+    if (!el.cv_title._w || !el.cv_title._h) return;
+    var w = el.cv_title._w, h = el.cv_title._h;
     A.drawTitle(tctx, w, h, S ? S.t : performance.now() / 1000);
   }
 

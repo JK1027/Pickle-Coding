@@ -573,7 +573,7 @@
           rr(ctx, bx, by, Math.max(bw2, fs * 0.9), bhh, 6);
           ctx.stroke();
           ctx.setLineDash([]);
-          mtx(ctx, '?', cx + w / 2, r.y + r.h * 0.48 + 1, fs * 0.9, 'rgba(196,141,0,.55)', 900, 'center', 'middle');
+          mtx(ctx, '?', cx + w / 2, r.y + r.h * 0.48 + 1, fs * 1.0, 'rgba(150,100,0,.85)', 900, 'center', 'middle');
           ctx.restore();
           boxes.push({ id: 'slot', v: ch, x: bx - 4, y: by - 4, w: Math.max(bw2, fs * 0.9) + 8, h: bhh + 8 });
         } else {

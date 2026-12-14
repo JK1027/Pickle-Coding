@@ -16,7 +16,7 @@
 
   /* ───────────────────────── 상태 ───────────────────────── */
   function blankProgress() {
-    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, items: {}, endingSeen: false };
+    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, wrongStreak: {}, items: {}, endingSeen: false };
   }
   const state = {
     name: "",
@@ -37,6 +37,7 @@
   };
 
   let bgFront = "A";
+  let saveDisabled = false; /* 진행 기록 지우기 직후 — 다시 쓰지 않는다 */
   let nudgeRoomId = null;
   let layoutRaf = 0;
   const dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [] };
@@ -50,6 +51,7 @@
 
   /* ───────────────────────── 저장 ───────────────────────── */
   function save() {
+    if (saveDisabled) return;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* 저장 불가 환경 */ }
   }
   function loadSave() {
@@ -61,7 +63,31 @@
     } catch (e) { return null; }
   }
   function clearSave() {
+    saveDisabled = true;
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  }
+
+  /* ─── 기록 시간 ───
+     stageStartedAt = 지금 화면을 보고 있는 구간의 시작, elapsed = 지난 구간들의 합.
+     탭을 떠나 있던 시간(다른 화면에 있던 시간, 앱을 닫아 둔 시간)은 빼고 실제로
+     플레이한 구간만 더한다. */
+  function clockAccrue() {
+    if (!state.stageStartedAt) return;
+    const seg = Date.now() - state.stageStartedAt;
+    if (seg > 0) state.elapsed = (Number(state.elapsed) || 0) + seg;
+    state.stageStartedAt = 0;
+    save();
+  }
+  function clockTotal() {
+    const seg = state.stageStartedAt ? Math.max(0, Date.now() - state.stageStartedAt) : 0;
+    return (Number(state.elapsed) || 0) + seg;
+  }
+  function clockOnGame(running) {
+    if (running) {
+      if (!state.stageStartedAt) state.stageStartedAt = Date.now();
+    } else if (state.stageStartedAt) {
+      clockAccrue();
+    }
   }
 
   /* ───────────────────────── 유틸 ───────────────────────── */
@@ -304,6 +330,8 @@
 
   function showScreen(id) {
     document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === id));
+    /* 기록 시간은 게임 화면을 보고 있는 동안만 간다 */
+    clockOnGame(id === "screen-game");
   }
   function applyBright() {
     document.documentElement.style.setProperty("--bright", state.bright.toFixed(2));
@@ -377,10 +405,8 @@
     state.heldItem = null;
     if (!opts.resume) {
       state.progress[n] = blankProgress();
-      state.stageStartedAt = Date.now();
+      state.stageStartedAt = 0;
       state.elapsed = 0;
-    } else if (!state.stageStartedAt) {
-      state.stageStartedAt = Date.now();
     }
     endingShown = false;
     state.lastEnding = null;
@@ -742,6 +768,28 @@
       btn.style.top = ny + "px";
       placed.push({ btn, nx, ny, w, h, tagW, tagH });
     });
+
+    /* 버튼끼리 겹칠 때 — 낮은 가로 화면에서는 두 물건의 자리가 같은 높이로 밀려
+       한 버튼이 다른 버튼 아래에 깔린다. 뒤에 놓인 버튼을 좌우로만 밀어 살린다. */
+    for (let i = 0; i < placed.length; i++) {
+      for (let j = i + 1; j < placed.length; j++) {
+        const a = placed[i], b = placed[j];
+        const ra = { x: a.nx - a.w / 2, y: a.ny - a.h / 2, w: a.w, h: a.h };
+        const rb = { x: b.nx - b.w / 2, y: b.ny - b.h / 2, w: b.w, h: b.h };
+        if (!rectsOverlap(ra, rb)) continue;
+        const ox = Math.min(ra.x + ra.w, rb.x + rb.w) - Math.max(ra.x, rb.x);
+        const rightRoom = W - (rb.x + rb.w) - 8;
+        const leftRoom = rb.x - 8;
+        const need = ox + 6;
+        let dx;
+        if (rightRoom >= need) dx = need;
+        else if (leftRoom >= need) dx = -need;
+        else dx = rightRoom >= leftRoom ? rightRoom : -leftRoom;
+        const nx = Math.round(Math.min(Math.max(b.nx + dx, b.w / 2 + 8), W - b.w / 2 - 8));
+        b.nx = nx;
+        b.btn.style.left = nx + "px";
+      }
+    }
 
     /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 핫스팟 버튼·앞서 놓은 라벨에 가리지 않는 자리.
        버튼을 모두 놓은 뒤에 계산해야 라벨이 이웃 버튼을 덮지 않는다. */
@@ -1150,8 +1198,39 @@
     save();
   }
   function markWrong(room) {
-    prog().wrong[room.id] = (prog().wrong[room.id] || 0) + 1;
+    const p = prog();
+    p.wrong[room.id] = (p.wrong[room.id] || 0) + 1;
+    /* 같은 방에서 세 번 연속 틀리면 잠깐 잠근다 — 아무 수나 넣어 넘기는 것을 막되, 길게 잠기지는 않게 */
+    p.wrongStreak = p.wrongStreak || {};
+    p.wrongStreak[room.id] = (p.wrongStreak[room.id] || 0) + 1;
+    const hot = p.wrongStreak[room.id] >= 3;
+    if (hot) p.wrongStreak[room.id] = 0;
     save();
+    if (hot) setTimeout(() => lockBriefly($("puzzleBody")), 1400);
+  }
+  function resetStreak(room) {
+    const p = prog();
+    p.wrongStreak = p.wrongStreak || {};
+    p.wrongStreak[room.id] = 0;
+  }
+  /* 연속 오답 잠금 — 4초 뒤에 스스로 풀린다 */
+  function lockBriefly(bodyEl) {
+    if (!bodyEl || !bodyEl.isConnected) return;
+    const old = bodyEl.querySelector(".pz-lock");
+    if (old) old.remove();
+    const wrap = document.createElement("div");
+    wrap.className = "pz-lock";
+    wrap.innerHTML = '<div class="pz-lock-box"><b>잠깐 멈춘다</b>'
+      + '<span>같은 자리에서 세 번 틀렸다. <em>4</em>초 뒤에 다시 열린다.</span></div>';
+    bodyEl.appendChild(wrap);
+    bodyEl.classList.add("locked");
+    const em = wrap.querySelector("em");
+    let left = 4;
+    const t = setInterval(() => {
+      left -= 1;
+      if (em) em.textContent = String(Math.max(0, left));
+      if (left <= 0) { clearInterval(t); wrap.remove(); bodyEl.classList.remove("locked"); }
+    }, 1000);
   }
   function bad(room, who, text, body) {
     markWrong(room);
@@ -1218,6 +1297,7 @@
 
   function completePuzzle(room) {
     clearFeedback();
+    resetStreak(room);
     prog().solved[room.id] = true;
     prog().solvedAt = prog().solvedAt || {};
     prog().solvedAt[room.id] = Date.now();
@@ -1313,13 +1393,12 @@
       input.inputMode = f.decimal || decimalAllowed ? "decimal" : "numeric";
       input.autocomplete = "off";
       input.spellcheck = false;
-      input.maxLength = f.width || 6;
-      input.placeholder = "?";
+      input.maxLength = (f.width || 6) + 3; /* 분수(12/5)까지 들어가게 여유 */
+      input.placeholder = f.ph || "숫자만";
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
-        input.value = input.value.replace(f.decimal ? /[^0-9.\-]/g : /[^0-9\-]/g, "");
-        input.value = input.value.replace(/(?!^)-/g, "");
+        input.value = cleanNumText(input.value, !!f.decimal);
         clearFeedback();
       });
       input.addEventListener("keydown", (e) => {
@@ -1333,7 +1412,43 @@
       grid.appendChild(wrap);
     });
     container.appendChild(grid);
+    /* 입력 형식 안내 — 무엇을 어떻게 적는지 칸 옆에서 바로 보이게 */
+    const guide = document.createElement("div");
+    guide.className = "input-guide";
+    guide.textContent = "숫자만 적으세요 · 단위(살·개·cm)는 빼고 · 분수는 3/4처럼 적어도 됩니다";
+    container.appendChild(guide);
     return grid;
+  }
+  /* 입력칸 정리 — 전각 숫자·유니코드 빼기표를 일반 숫자로 바꾸고, 숫자·소수점·앞자리 - ·분수 / 만 남긴다 */
+  function cleanNumText(raw, decimalAllowed) {
+    let v = String(raw == null ? "" : raw)
+      .replace(/[−–—]/g, "-")
+      .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+      .replace(/[．]/g, ".");
+    v = v.replace(decimalAllowed ? /[^0-9.\-\/]/g : /[^0-9\-\/]/g, "");
+    const neg = v.trim().startsWith("-");
+    v = v.replace(/-/g, "");
+    const parts = v.split("/");
+    if (parts.length > 2) v = parts[0] + "/" + parts.slice(1).join("");
+    return (neg ? "-" : "") + v;
+  }
+  /* 적힌 값을 수로 읽는다 — "12", "-3", "3/4"(=0.75), "6/2"(=3) */
+  function parseNum(v) {
+    if (v == null) return NaN;
+    const s = String(v).trim()
+      .replace(/[−–—]/g, "-")
+      .replace(/[,\s]/g, "")
+      .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+    if (!s) return NaN;
+    const m = s.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);
+    if (m) {
+      const den = Number(m[2]);
+      if (!den) return NaN;
+      return Number(m[1]) / den;
+    }
+    if (!/^-?\d+(?:\.\d+)?$/.test(s)) return NaN;
+    const n = Number(s);
+    return isFinite(n) ? n : NaN;
   }
   function readFields(container) {
     const out = {};
@@ -1346,8 +1461,8 @@
   }
   function numEq(a, b) {
     if (a === "" || a == null) return false;
-    const x = Number(a);
-    const y = Number(b);
+    const x = parseNum(a);
+    const y = parseNum(b);
     if (!isFinite(x) || !isFinite(y)) return false;
     return Math.abs(x - y) < 1e-6;
   }
@@ -1450,6 +1565,7 @@
             return;
           }
           good();
+          resetStreak(room);
           markStep(idx, true);
           idx++;
           setTimeout(renderStep, 380);
@@ -1469,6 +1585,7 @@
               b.querySelector(".opt-mark").textContent = "◆";
               list.querySelectorAll("button").forEach((x) => (x.disabled = true));
               good();
+              resetStreak(room);
               markStep(idx, true);
               idx++;
               setTimeout(renderStep, 420);
@@ -1484,6 +1601,51 @@
   }
 
     /* ───────────────────────── 퍼즐: cards (문장 카드 조립) ───────────────────────── */
+  /* 타일 순서가 달라도 같은 식이면 통과시킨다.
+     (x×2+3 = 2×x+3, (x−5)×3 = 3×(x−5) — 둘 다 맞는 식이다) */
+  const CARD_PREC = { "+": 1, "-": 1, "×": 2, "÷": 2 };
+  function evalCards(tokens, xv) {
+    const out = [];
+    const ops = [];
+    for (const raw of tokens) {
+      const t = raw === "−" ? "-" : raw;
+      if (/^\d+(?:\.\d+)?$/.test(t)) out.push(Number(t));
+      else if (t === "x") out.push(xv);
+      else if (t === "(") ops.push(t);
+      else if (t === ")") {
+        while (ops.length && ops[ops.length - 1] !== "(") out.push(ops.pop());
+        if (!ops.length) return NaN;
+        ops.pop();
+      } else if (CARD_PREC[t]) {
+        while (ops.length && (CARD_PREC[ops[ops.length - 1]] || 0) >= CARD_PREC[t]) out.push(ops.pop());
+        ops.push(t);
+      } else return NaN;
+    }
+    while (ops.length) { const o = ops.pop(); if (o === "(") return NaN; out.push(o); }
+    const st = [];
+    for (const tok of out) {
+      if (typeof tok === "number") { st.push(tok); continue; }
+      const b = st.pop();
+      const a = st.pop();
+      if (a === undefined || b === undefined) return NaN;
+      if (tok === "+") st.push(a + b);
+      else if (tok === "-") st.push(a - b);
+      else if (tok === "×") st.push(a * b);
+      else if (tok === "÷") { if (!b) return NaN; st.push(a / b); }
+      else return NaN;
+    }
+    return st.length === 1 ? st[0] : NaN;
+  }
+  function cardEquals(placed, r) {
+    if (placed.join("|") === r.answer.join("|")) return true;
+    for (const xv of [2, 5, 7.5]) {
+      const a = evalCards(r.answer, xv);
+      const b = evalCards(placed, xv);
+      if (!isFinite(a) || !isFinite(b)) return false;
+      if (Math.abs(a - b) > 1e-9) return false;
+    }
+    return true;
+  }
   function renderCards(body, pz, room, done) {
     const dots = document.createElement("div");
     dots.className = "order-dots";
@@ -1603,10 +1765,11 @@
           setFeedback(fbBox, "pilju", "빈 칸이 있어. 타일을 다 놓아야 해.");
           return;
         }
-        if (placed.join("|") === r.answer.join("|")) {
+        if (cardEquals(placed, r)) {
           btn.disabled = true;
           resetBtn.disabled = true;
           good();
+          resetStreak(room);
           idx++;
           setTimeout(renderRound, 620);
           return;
@@ -1641,8 +1804,15 @@
     let leftOps = [];
     let rightOps = [];
     let solved = false;
+    /* 각 접시에 실제로 가한 변환 — (처음값 + b) / d 로 표현된다.
+       같은 양을 나눠 빼더라도 횟수가 다를 수 있으므로(3 = 1+1+1) 조작 이름이 아니라
+       변환 자체를 비교해야 저울이 바로 선다. */
+    const leftT = { b: 0, d: 1 };
+    const rightT = { b: 0, d: 1 };
 
-    function isLevel() { return leftOps.join("|") === rightOps.join("|"); }
+    function isLevel() {
+      return Math.abs(leftT.b - rightT.b) < 1e-9 && Math.abs(leftT.d - rightT.d) < 1e-9;
+    }
     function tilt() {
       if (isLevel()) return 0;
       return leftOps.length > rightOps.length ? -7 : 7;
@@ -1708,6 +1878,9 @@
         side.x /= 2;
         side.num /= 2;
         ops.push("÷2");
+        const T = sideName === "left" ? leftT : rightT;
+        T.b /= 2;
+        T.d *= 2;
       } else {
         const k = Number(String(op).replace(/[^0-9]/g, ""));
         if (side.num < k) {
@@ -1716,6 +1889,8 @@
         }
         side.num -= k;
         ops.push("−" + k);
+        const T = sideName === "left" ? leftT : rightT;
+        T.b -= k * T.d;
       }
       if (btn) Sound.sfx.step();
       clearFeedback();
@@ -1748,6 +1923,7 @@
       left.x = pz.left.x; left.num = pz.left.num;
       right.x = pz.right.x; right.num = pz.right.num;
       leftOps = []; rightOps = [];
+      leftT.b = 0; leftT.d = 1; rightT.b = 0; rightT.d = 1;
       clearFeedback();
       paint();
     });
@@ -1767,6 +1943,7 @@
           }
           left.x /= 2; left.num /= 2; right.num /= 2;
           leftOps.push("÷2"); rightOps.push("÷2");
+          leftT.b /= 2; leftT.d *= 2; rightT.b /= 2; rightT.d *= 2;
         } else if (/^-\d+$/.test(tok)) {
           const k = Number(tok.slice(1));
           if (left.num < k || right.num < k) {
@@ -1775,6 +1952,7 @@
           }
           left.num -= k; right.num -= k;
           leftOps.push("−" + k); rightOps.push("−" + k);
+          leftT.b -= k * leftT.d; rightT.b -= k * rightT.d;
         } else {
           setFeedback(fbBox, "pilju", "‘-3’이나 ‘÷2’처럼 적어. 양변에 같은 조작만 할 수 있어.");
           return;
@@ -2094,8 +2272,9 @@
     const end = sd.ending;
     /* 처음 끝낸 판에서만 경과 시간을 잰다 — 엔딩 다시 보기에서 시간이 부풀지 않게 */
     if (!prog(kind === "true" ? 2 : 1).endingSeen) {
-      state.elapsed = Date.now() - (state.stageStartedAt || Date.now());
+      state.elapsed = clockTotal();
     }
+    state.stageStartedAt = 0; /* 엔딩 화면에서는 시간이 멈춘다 */
     if (kind === "normal") {
       state.normalSeen = true;
       state.unlocked = true;
@@ -2445,11 +2624,20 @@
       if (!state.progress[2]) state.progress[2] = blankProgress();
       state.traps = state.traps || [];
       if (state.heldItem === undefined) state.heldItem = null;
+      /* 저장된 시작 시각은 지난 구간의 시각이다 — 다시 열었으니 지금부터 새로 잰다.
+         (그대로 두면 앱을 닫아 둔 시간이 기록에 더해진다) */
+      state.stageStartedAt = 0;
       [1, 2].forEach((n) => { if (!state.progress[n].items) state.progress[n].items = {}; });
+      [1, 2].forEach((n) => { if (!state.progress[n].wrongStreak) state.progress[n].wrongStreak = {}; });
     }
     buildMotes();
     buildAmbient();
     bind();
+    /* 2단계 암호는 data.js 한 곳에만 — 정적 표기가 낡아도 화면은 실제 값으로 맞춘다 */
+    ["passwordCode", "showCodeBtn"].forEach((id) => {
+      const el = $(id);
+      if (el) el.textContent = GAME.meta.password;
+    });
     $("playerName").value = state.name && state.name !== "서기관" ? state.name : "";
     applyBright();
     Sound.setSfx(state.sfx);

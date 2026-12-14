@@ -642,6 +642,12 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 @media (max-width:560px){.clear-wrap{padding:20px 16px 18px;border-radius:22px}}
 
 .cert-top{padding-right:72px}
+/* 좁은 화면에서는 리본을 작은 라벨로 — 단원명을 가리지 않게 */
+@media (max-width:560px){
+  .cert-new{right:9px;top:9px;transform:none;padding:4px 9px;border-radius:999px;font-size:9px;letter-spacing:.08em;box-shadow:0 4px 12px rgba(224,163,0,.35)}
+  .cert-top{padding-right:92px;font-size:9px}
+  .cert-top span{white-space:nowrap}
+}
 
 /* ==========================================================================
    짧은 세로 화면(360×740 등) — 제목 화면이 스크롤 없이 한 화면에 들어오게

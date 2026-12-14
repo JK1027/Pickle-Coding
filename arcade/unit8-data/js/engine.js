@@ -951,7 +951,7 @@
       misses: misses,
       teacherLine: teacher,
       extra: [
-        { label: '해결한 검사', value: (S ? S.solved : 0) + '건' },
+        { label: '해결한 검사', value: run.total + '건' },
         { label: '최고 콤보', value: (S ? S.maxCombo : 0) + '연속' },
         { label: '남은 에너지', value: (S ? S.energy : 0) + '/' + (S ? S.maxEnergy : 0) }
       ]

@@ -608,3 +608,5 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .clear-gems img:nth-child(1){width:62px;height:auto}
 .clear-gems img:nth-child(2){width:46px;height:auto;margin-bottom:0}
 @media (max-width:560px){.clear-wrap{padding:20px 16px 18px;border-radius:22px}}
+
+.cert-top{padding-right:72px}

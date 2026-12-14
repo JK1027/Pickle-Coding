@@ -4340,6 +4340,9 @@
       if (!state.progress[2]) state.progress[2] = blankProgress();
       state.traps = state.traps || [];
       if (state.heldItem === undefined) state.heldItem = null;
+      /* 새로 연 화면에서는 아직 진행 중인 구간이 없다 — 이어하기/새 단계에서 새로 건다.
+         (앱이 강제 종료돼 pagehide가 못 돈 세이브의 옛 시작 시각으로 시간이 부풀지 않게) */
+      state.stageStartedAt = 0;
       [1, 2].forEach((n) => { if (!state.progress[n].items) state.progress[n].items = {}; });
     }
     buildMotes();

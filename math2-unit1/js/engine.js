@@ -620,7 +620,7 @@
       const side = Math.round(Math.min(14, W * 0.032));
       const fw = W - side * 2;
       const span = sceneSpanX();
-      const need = Math.min(1, (span.hi - span.lo + 14) / 100); /* 핫스팟 + 여백이 다 보이는 가로 비율 */
+      const need = Math.min(1, (span.hi - span.lo + 8) / 100); /* 핫스팟 + 여백이 다 보이는 가로 비율 */
       const fitH = fw / (16 / 9);                                /* 하나도 안 잘리는 높이 */
       let h = Math.min(avail, fitH / need);                      /* 조금 잘라서 물건을 크게 */
       h = Math.max(h, Math.min(avail, fitH));

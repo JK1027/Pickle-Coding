@@ -1375,3 +1375,29 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .puzzle-fab:hover { transform: translateY(-1px); }
   .puzzle-fab.solved, .puzzle-fab.locked { transform: none; }
 }
+
+/* 낮은 가로 화면에서는 타이틀이 스크롤 없이 한눈에 들어오게 압축한다.
+   (justify-content:center + overflow 조합에서는 위쪽 제목이 잘려 닿을 수 없었다) */
+@media (max-height: 560px) {
+  .title-inner { justify-content: flex-start; padding: 8px 18px 52px; }
+  .kicker { font-size: 9.5px; letter-spacing: .22em; }
+  .game-title { font-size: 30px; line-height: 1.05; margin: 4px 0 2px; }
+  .title-en { display: none; }
+  .title-lead {
+    font-size: 11.5px; line-height: 1.45; margin: 0 0 6px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .title-sub { display: none; }
+  .title-card { padding: 10px 14px; }
+  .field-row { margin-bottom: 8px; }
+  .field-row > label { margin-bottom: 5px; }
+  .name-input { padding: 8px 10px; font-size: 13.5px; }
+  .toggles { margin: 0 0 10px; gap: 6px; }
+  .toggle { padding: 5px 10px; font-size: 10.5px; }
+  #startBtn { padding: 9px 12px; font-size: 13px; }
+  #continueBtn, #stage2Btn { padding: 8px 12px; font-size: 12px; }
+  .title-actions { gap: 6px; }
+  .continue-note { margin-top: 4px; }
+  .title-hint { display: none; }
+  .title-foot { padding: 6px 18px; font-size: 9.5px; }
+}

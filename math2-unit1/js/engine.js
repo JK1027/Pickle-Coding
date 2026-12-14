@@ -946,7 +946,8 @@
       toast((key ? "핵심 단서 기록 · " : "단서 기록 · ") + h.found, key ? "clue" : "");
       Sound.sfx.pen();
     }
-    if (fresh && h.give) giveItem(h.give);
+    if (fresh && h.giveAll) h.giveAll.forEach((id) => giveItem(id));
+    else if (fresh && h.give) giveItem(h.give);
     if (h.openPuzzle) {
       if (fresh) say(h.lines || [], { onDone: () => openPuzzle(room) });
       else openPuzzle(room);

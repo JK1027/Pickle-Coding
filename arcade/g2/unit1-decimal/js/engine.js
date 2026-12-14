@@ -757,7 +757,7 @@
     ctx.save();
     /* 게이트 바닥 판 */
     ctx.fillStyle = 'rgba(255,197,61,.22)';
-    rr(ctx, archX - archW * 1.25, archBot - 3, archW * 2.5, 8, 4);
+    A.rr(ctx, archX - archW * 1.25, archBot - 3, archW * 2.5, 8, 4);
     ctx.fill();
     /* 기둥 */
     ctx.lineCap = 'round';
@@ -772,7 +772,7 @@
     /* 머리 */
     var hy = archTop + cs * 0.1;
     ctx.fillStyle = scanning ? 'rgba(120,220,255,.95)' : 'rgba(255,255,255,.95)';
-    rr(ctx, archX - archW * 1.06, hy - cs * 0.16, archW * 2.12, cs * 0.22, cs * 0.09);
+    A.rr(ctx, archX - archW * 1.06, hy - cs * 0.16, archW * 2.12, cs * 0.22, cs * 0.09);
     ctx.fill();
     ctx.strokeStyle = scanning ? '#4dabf7' : '#bfe0ff';
     ctx.lineWidth = 2; ctx.stroke();
@@ -1555,10 +1555,14 @@
     var dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
     if (screen === 'play' && S) {
-      if (S.phase === 'run' && !S.paused) update(dt);
-      render();
-      syncTimer();
-      if (!S.paused) syncHudLight();
+      try {
+        if (S.phase === 'run' && !S.paused) update(dt);
+        render();
+        syncTimer();
+        if (!S.paused) syncHudLight();
+      } catch (err) {
+        window.__arcade1 && (window.__arcade1.lastError = String(err && err.message || err));
+      }
     } else if (screen === 'title' && tctx && el.cv_title) {
       if (!el.cv_title._w) sizeTitle();
       var w = el.cv_title._w || 320, h = el.cv_title._h || 320;

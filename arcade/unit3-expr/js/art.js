@@ -298,36 +298,42 @@
     ];
     ends.forEach(function (e) {
       var panY = e.by + chainLen;
+      var ph = panH * 1.9;
       /* 사슬 */
-      ctx.strokeStyle = 'rgba(150,103,26,0.55)';
-      ctx.lineWidth = Math.max(1, W * 0.006);
-      [-0.82, 0.82].forEach(function (k) {
+      ctx.strokeStyle = 'rgba(150,103,26,0.45)';
+      ctx.lineWidth = Math.max(1, W * 0.005);
+      [-0.80, 0.80].forEach(function (k) {
         ctx.beginPath();
         ctx.moveTo(e.bx, e.by);
-        ctx.lineTo(e.bx + panW * 0.5 * k, panY);
+        ctx.lineTo(e.bx + panW * 0.5 * k, panY - ph * 0.2);
         ctx.stroke();
       });
-      /* 접시 */
+      /* 접시(그릇) */
       ctx.save();
-      A.softShadow(ctx, e.bx, panY + panH * 0.55, panW * 0.55, panH * 0.8, 0.18);
+      A.softShadow(ctx, e.bx, panY + ph * 0.9, panW * 0.52, ph * 0.5, 0.20);
       ctx.beginPath();
-      ctx.moveTo(e.bx - panW * 0.5, panY);
-      ctx.quadraticCurveTo(e.bx, panY + panH * 2.1, e.bx + panW * 0.5, panY);
-      ctx.closePath();
-      var pg = ctx.createLinearGradient(0, panY, 0, panY + panH * 1.4);
-      pg.addColorStop(0, '#fffdf6');
-      pg.addColorStop(1, '#e5d7b8');
+      ctx.ellipse(e.bx, panY, panW * 0.5, ph * 0.5, 0, 0, Math.PI * 2);
+      var pg = ctx.createLinearGradient(0, panY - ph * 0.5, 0, panY + ph * 0.5);
+      pg.addColorStop(0, '#ffffff');
+      pg.addColorStop(0.55, '#fbf4e2');
+      pg.addColorStop(1, '#e2d3b2');
       ctx.fillStyle = pg;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(150,120,60,0.45)';
-      ctx.lineWidth = Math.max(1, W * 0.005);
+      ctx.lineWidth = Math.max(1.2, W * 0.006);
+      ctx.strokeStyle = 'rgba(160,128,66,0.55)';
+      ctx.stroke();
+      /* 안쪽 그늘 테두리 */
+      ctx.beginPath();
+      ctx.ellipse(e.bx, panY - ph * 0.04, panW * 0.40, ph * 0.34, 0, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(120,96,44,0.22)';
+      ctx.lineWidth = Math.max(1, W * 0.004);
       ctx.stroke();
       /* 접시 위 글자 */
       if (e.label !== undefined) {
         var fs = W * 0.115;
         var m = A.measure(ctx, e.label, fs);
-        var fit2 = Math.min(1, (panW * 0.94) / Math.max(1, m.w));
-        A.label(ctx, e.label, e.bx, panY - fs * 0.62, fs * fit2, '#3a2c12');
+        var fit2 = Math.min(1, (panW * 0.82) / Math.max(1, m.w));
+        A.label(ctx, e.label, e.bx, panY, fs * fit2, '#3a2c12');
       }
       ctx.restore();
     });

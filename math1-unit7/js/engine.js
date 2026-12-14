@@ -4001,6 +4001,7 @@
       stopEndingFilm();
       showScreen("screen-title");
       refreshContinue();
+      syncTitleControls();
       Sound.stopBgm();
       if (state.bgm) setTimeout(() => Sound.playBgm(), 400);
     };

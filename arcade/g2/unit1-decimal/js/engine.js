@@ -812,7 +812,7 @@
     A.drawBelt(ctx, L.belt, S.t, { speed: S.card && (S.card.hold || S.card.auto) ? 12 : (S.feverT > 0 ? 78 : 48) });
 
     /* 검수 로봇 — 벨트 앞에서 카드를 지켜본다 */
-    var mh = Math.min(L.belt.h * 2.2, L.inner.h * 0.26, 116);
+    var mh = Math.min(L.belt.h * 1.95, L.inner.w * 0.22, 96);
     if (mh > 46) {
       A.drawScanner(ctx, L.inner.x + L.inner.w * 0.005, L.belt.y + L.belt.h * 0.34 - mh * 0.92, mh,
         { flip: true, t: S.t, alpha: 1, bob: false });
@@ -894,13 +894,30 @@
     }, S.t);
     /* 포탑 조준선 */
     ctx.save();
-    ctx.globalAlpha = 0.35;
+    ctx.globalAlpha = 0.3;
     ctx.strokeStyle = '#8b7cf0';
     ctx.setLineDash([5, 6]);
     ctx.beginPath();
     ctx.moveTo(L.tray.x + L.tray.w / 2, L.tray.y + L.tray.h * 0.9);
     ctx.lineTo(L.tray.x + L.tray.w / 2, L.tray.y + L.tray.h * 0.2);
     ctx.stroke();
+    ctx.restore();
+
+    /* 아래쪽 포탑 데크 */
+    var baseY = Math.min(view.h - 26, L.tray.y + L.tray.h + Math.max(70, L.inner.h * 0.30));
+    var cx0 = L.tray.x + L.tray.w / 2;
+    ctx.save();
+    A.shadow(ctx, 'rgba(31,71,110,.16)', 16, 8);
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    A.rr(ctx, cx0 - L.tray.w * 0.22, baseY - 14, L.tray.w * 0.44, 26, 13); ctx.fill();
+    A.noShadow(ctx);
+    ctx.strokeStyle = '#dfe8f2'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = '#43536e';
+    A.rr(ctx, cx0 - L.tray.w * 0.05, baseY - 48, L.tray.w * 0.1, 36, 8); ctx.fill();
+    ctx.beginPath();
+    ctx.fillStyle = '#ffc53d';
+    ctx.arc(cx0, baseY - 50, L.tray.w * 0.035, 0, Math.PI * 2); ctx.fill();
+    A.mtx(ctx, 'CYCLE TURRET', cx0, baseY + 2, Math.max(8, Math.min(11, L.tray.w * 0.028)), '#9aabc0', 800, 'center', 'middle');
     ctx.restore();
     S.hit = out.hit;
   }

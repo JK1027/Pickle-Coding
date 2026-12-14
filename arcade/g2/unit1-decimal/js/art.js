@@ -443,7 +443,7 @@
       ctx.arc(r.x + r.w * 0.2, r.y + r.h * 0.46, isz * 0.72, 0, Math.PI * 2);
       ctx.fill();
       txt(ctx, icons[i], r.x + r.w * 0.2, r.y + r.h * 0.46, isz * 0.9, colsD[i], 900, 'center', 'middle');
-      var lfs = Math.max(11, Math.min(18, r.w * 0.11));
+      var lfs = Math.max(10, Math.min(18, r.w * 0.105));
       txt(ctx, labels[i], r.x + r.w * 0.32, r.y + r.h * 0.42, lfs, INK, 900);
       txt(ctx, subs[i], r.x + r.w * 0.32, r.y + r.h * 0.58, Math.max(8, lfs * 0.62), DIM, 700);
 
@@ -476,7 +476,7 @@
     var beltH = clamp(inner.h * 0.15, 46, 92);
     var beltY = inner.y + inner.h * 0.43;
     var belt = { x: inner.x + inner.w * 0.04, y: beltY, w: inner.w * 0.92, h: beltH };
-    var cardS = clamp(Math.min(beltH * 1.5, inner.w * 0.2), 58, 108);
+    var cardS = clamp(Math.min(beltH * 1.5, inner.w * 0.26), 58, 108);
     var entryX = inner.x + inner.w * 0.84;
     var gateX = inner.x + inner.w * 0.24;
     return {
@@ -490,8 +490,8 @@
     var pad = Math.max(10, b.w * 0.035);
     var inner = { x: b.x + pad, y: b.y + pad + 12, w: b.w - pad * 2, h: b.h - pad * 2 - 12 };
     var size = clamp(inner.w * 0.14, 34, 78);
-    var trayH = clamp(inner.h * 0.30, 110, 190);
-    var tray = { x: inner.x + inner.w * 0.04, y: inner.y + inner.h * 0.13, w: inner.w * 0.92, h: trayH };
+    var trayH = clamp(inner.h * (inner.w > inner.h ? 0.34 : 0.42), 132, 250);
+    var tray = { x: inner.x + inner.w * 0.04, y: inner.y + inner.h * 0.08, w: inner.w * 0.92, h: trayH };
     return { inner: inner, tray: tray, size: size };
   }
 
@@ -513,7 +513,7 @@
     /* 소수 표기 */
     var size = L.size;
     var totalDigits = task.digits.length;
-    var plateW = clamp(tray.w * 0.13, 34, 66);
+    var plateW = clamp(tray.w * 0.16, 40, 74);
     var plateH = plateW * 1.16;
     var gap = plateW * 0.16;
     var leadW = size * 0.62;

@@ -80,6 +80,8 @@
     el.reportBest = $('#report-best'); el.reportAgain = $('#btn-report-again');
     el.reportStage = $('#btn-report-stage'); el.reportHome = $('#btn-report-home'); el.teacher = $('#btn-teacher');
     el.help = $('#help'); el.helpClose = $('#btn-help-close');
+    el.pause = $('#pause'); el.pauseMeta = $('#pause-meta');
+    el.pauseResume = $('#btn-pause-resume'); el.pauseRestart = $('#btn-pause-restart'); el.pauseQuit = $('#btn-pause-quit');
     el.combo = $('#combo-pop'); el.toast = $('#toast');
     el.cvTitle = $('#cv-title');
     el.fxRow = $('#fx-row');
@@ -92,9 +94,42 @@
     screen = name;
     el.screens.forEach(function (s) { s.classList.toggle('on', s.getAttribute('data-screen') === name); });
     document.body.classList.toggle('playing', name === 'play');
+    if (name !== 'play' && el.pause) { paused = false; el.pause.classList.remove('on'); }
     if (name === 'title') { resizeTitle(); refreshTitleBest(); }
     if (name === 'play') { requestAnimationFrame(function () { sizeCabinet(); }); }
     try { window.scrollTo(0, 0); } catch (e) {}
+  }
+
+  /* ---------------------------------------------------------------- pause
+     교실에서 잠깐 화면을 멈추고 싶을 때 — Esc / ✕ / 탭 전환으로 연다.
+     멈추는 동안 게임 시간(S.elapsed)·보스 타이머·블록이 모두 멈춘다. */
+  var paused = false;
+  function pauseText() {
+    if (!S || !el.pauseMeta) return;
+    var label = S.mode === 'campaign'
+      ? (S.stage ? S.stage.badge + ' ' + S.stage.name : '스테이지 모드')
+      : MODES[S.mode].label;
+    var bits = [label, '점수 ' + S.score.toLocaleString()];
+    if (S.mode === 'campaign') bits.push('하트 ' + S.hearts);
+    else if (S.mode === 'timeattack') bits.push('남은 시간 ' + S.taLeft.toFixed(0) + '초');
+    el.pauseMeta.textContent = bits.join(' · ');
+  }
+  function setPaused(on) {
+    if (on) {
+      if (!S || S.done || screen !== 'play' || !el.pause) return;
+      pauseText();
+      el.pause.classList.add('on');
+      paused = true;
+      keys.left = false; keys.right = false;
+      ptr = null;
+      if (el.cv) el.cv.classList.remove('grabbing');
+      SFX.play('click');
+    } else {
+      if (!paused) return;
+      paused = false;
+      if (el.pause) el.pause.classList.remove('on');
+      last = 0; /* 멈춘 시간이 dt로 넘어오지 않게 */
+    }
   }
 
   /* -------------------------------------------------------------- viewport */
@@ -271,7 +306,6 @@
     S.mergeReady = 0; S.chain = 0; S.chainPrime = 0;
     S.phase = 'round'; S.boss = null; S.done = false;
     S.combo = 0; if (S.feverOn) endFever();
-    S.hearts = Math.max(1, S.hearts);
     S.rapidT = 0; S.pierceT = 0; S.slowT = 0; S.shield = false; S.itemT = 11;
     S.turretX = 0; S.turretTX = 0; S.hurtT = 0; S.shake = 0; S.flash = null;
     S.spawnT = 1.15;
@@ -480,12 +514,6 @@
   function blockReq(b) {
     if (!b.pair) return '';
     return b.pair.kind === 'gcd' ? 'GCD' : 'LCM';
-  }
-
-  function blockSub(b) {
-    if (b.kind === 'one') return '소인수 없음';
-    var c = factorsLeft(b);
-    return '남은 소인수 ' + c + '개';
   }
 
   function updateBlocks(dt) {
@@ -757,12 +785,6 @@
     return b.totalFactors || 3;
   }
 
-  function ghostFormula(b, cx, cy) {
-    S.floats.push({
-      x: cx, y: cy - 26, text: (b.orig || b.n) + ' = 1', col: '#8a6100', size: 12, life: 1.3, max: 1.3, vy: -26, tag: 'f' + cx.toFixed(0)
-    });
-  }
-
   function passOne(b) {
     S.score += 40;
     if (!b.missed) {
@@ -793,6 +815,7 @@
     S.shake = 10;
     S.flash = { col: 'rgba(255,90,110,', a: 0.3 };
     SFX.play('leak');
+    popHearts();
     if (navigator.vibrate) { try { navigator.vibrate([28, 40, 28]); } catch (e) {} }
     showFeed('left-composite', b, 0, true);
     syncHUD();
@@ -1019,6 +1042,7 @@
       S.hurtT = 0.6;
       S.flash = { col: 'rgba(255,90,110,', a: 0.3 };
       SFX.play('leak');
+      popHearts();
     }
     showBossFeed(code, c, 0);
     b.t = b.total;
@@ -1121,6 +1145,13 @@
     return p === 2 ? '#4dabf7' : p === 3 ? '#3cbb78' : p === 5 ? '#9a7bf0' : p === 7 ? '#e0a300' : '#e2576f';
   }
   function shake(m) { S.shake = Math.max(S.shake, m); }
+  /* 하트를 잃을 때 HUD 하트가 한 번 튀어 오른다 */
+  function popHearts() {
+    if (!el.hearts) return;
+    el.hearts.classList.remove('pop');
+    void el.hearts.offsetWidth;
+    el.hearts.classList.add('pop');
+  }
   function float(x, y, text, col, size, tag) {
     if (x < 64) x = 64;
     if (x > W - 64) x = W - 64;
@@ -1234,8 +1265,13 @@
     var dir = 0;
     if (keys.left) dir -= 1;
     if (keys.right) dir += 1;
-    if (dir) S.turretX = clampX(S.turretX + dir * G.road * 3.1 * dt);
-    S.turretX = lerp(S.turretX, S.turretTX, Math.min(1, dt * 22));
+    if (dir) {
+      /* 키 이동은 조준 목표(turretTX)도 함께 옮긴다 — 다음 lerp가 되돌리지 않게 */
+      S.turretTX = clampX(S.turretTX + dir * G.road * 2.6 * dt);
+      S.turretX = clampX(S.turretX + dir * G.road * 2.6 * dt);
+    } else {
+      S.turretX = lerp(S.turretX, S.turretTX, Math.min(1, dt * 22));
+    }
     S.turretX = clampX(S.turretX);
 
     updateFx(dt);
@@ -2312,6 +2348,7 @@
     S.done = true;
     S.phase = 'done';
     el.feed.classList.remove('on');
+    if (el.toast) { el.toast.classList.remove('show'); el.toast.textContent = ''; } /* 리포트 위로 토스트가 남지 않게 */
     var acc = S.stat.total ? S.stat.firstTry / S.stat.total : 0;
     var grade = gradeFor(mode, acc, S.score, mode === 'campaign' && S.finishedAll);
     var isNew = false;
@@ -2342,22 +2379,19 @@
     if (mode === 'campaign') {
       if (!full) return acc >= 0.8 ? 'A' : acc >= 0.65 ? 'B' : 'C';
       if (acc >= 0.92) return 'S';
-      if (acc >= 0.82) return 'S';
-      if (acc >= 0.68) return 'A';
-      if (acc >= 0.5) return 'B';
+      if (acc >= 0.82) return 'A';
+      if (acc >= 0.68) return 'B';
       return 'C';
     }
     if (mode === 'timeattack') {
       if (score >= 4200) return 'S';
-      if (score >= 3100) return 'S';
-      if (score >= 2100) return 'A';
-      if (score >= 1100) return 'B';
+      if (score >= 3100) return 'A';
+      if (score >= 2100) return 'B';
       return 'C';
     }
     if (score >= 6000) return 'S';
-    if (score >= 4200) return 'S';
-    if (score >= 2700) return 'A';
-    if (score >= 1400) return 'B';
+    if (score >= 4200) return 'A';
+    if (score >= 2700) return 'B';
     return 'C';
   }
 
@@ -2414,7 +2448,7 @@
     var best = mode === 'timeattack' ? save.timeattack : (mode === 'endless' ? save.endless : save.best);
     var tag = mode === 'timeattack' ? '60S ATTACK' : (mode === 'endless' ? 'ENDLESS' : 'CAMPAIGN');
     return '' +
-      '<div class="cert">' + (isNew ? '<span class="cert-new">NEW</span>' : '') +
+      '<div class="cert"' + (isNew ? ' data-new="1"' : '') + '>' + (isNew ? '<span class="cert-new">NEW</span>' : '') +
       '<div class="cert-top"><span>Pickle Arcade · Unit 01</span><span>' + tag + '</span></div>' +
       '<div class="cert-grade" data-grade="' + grade + '">' + grade + '</div>' +
       '<div class="cert-score">' + S.score.toLocaleString() + '<span>점</span></div>' +
@@ -2433,7 +2467,7 @@
 
   function bindInput() {
     el.cv.addEventListener('pointerdown', function (e) {
-      if (!S || S.done) return;
+      if (!S || S.done || paused) return;
       if (ptr) return;
       e.preventDefault();
       SFX.unlock();
@@ -2492,6 +2526,11 @@
         return;
       }
       var k = e.key;
+      if (paused) {
+        if (k === 'm' || k === 'M') { toggleSound(); return; }
+        if (k === 'Escape' || k === 'Enter' || k === ' ') { e.preventDefault(); setPaused(false); }
+        return;
+      }
       if (screen === 'play' && S && !S.done) {
         if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); keys.left = true; }
         if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); keys.right = true; }
@@ -2503,7 +2542,7 @@
       }
       if (k === 'm' || k === 'M') toggleSound();
       if (k === 'Escape') {
-        if (screen === 'play') exitPlay();
+        if (screen === 'play') setPaused(true);
         else if (screen === 'intro' || screen === 'clear' || screen === 'report') show('title');
       }
       if (k === 'Enter') {
@@ -2536,6 +2575,22 @@
     el.helpClose.addEventListener('click', function () { el.help.classList.remove('on'); });
     el.help.addEventListener('click', function (e) { if (e.target === el.help) el.help.classList.remove('on'); });
 
+    /* ---- 일시정지 카드 ---- */
+    el.pauseResume.addEventListener('click', function () { setPaused(false); });
+    el.pauseRestart.addEventListener('click', function () {
+      setPaused(false);
+      if (!S) return show('title');
+      SFX.play('start');
+      if (S.mode === 'campaign') startCampaign(S.stageIdx, true);
+      else startMode(S.mode);
+    });
+    el.pauseQuit.addEventListener('click', function () { setPaused(false); exitPlay(); });
+    el.pause.addEventListener('click', function (e) { if (e.target === el.pause) setPaused(false); });
+    /* 탭을 벗어나면(교실에서 화면 전환) 자동으로 멈춘다 */
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && screen === 'play' && S && !S.done && !paused) setPaused(true);
+    });
+
     el.start.addEventListener('click', function () { SFX.unlock(); SFX.play('start'); startCampaign(0, true); });
     el.cont.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); startCampaign(save.stage || 0, true); });
     el.ta.addEventListener('click', function () { SFX.unlock(); SFX.play('start'); startMode('timeattack'); });
@@ -2550,7 +2605,7 @@
 
     el.introGo.addEventListener('click', startFromIntro);
     el.introBack.addEventListener('click', function () { show('title'); });
-    el.home.addEventListener('click', exitPlay);
+    el.home.addEventListener('click', function () { setPaused(true); });
     el.clearNext.addEventListener('click', nextStage);
     el.clearReport.addEventListener('click', function () {
       if (S) {
@@ -2625,7 +2680,7 @@
     last = t;
     if (screen === 'play' && S) {
       if (!G.img && Art && Art.ready(W, H)) layoutScene();
-      update(dt);
+      if (!paused) update(dt);
       drawPlay(t / 1000);
     } else if (screen === 'title') {
       drawTitle(t / 1000);

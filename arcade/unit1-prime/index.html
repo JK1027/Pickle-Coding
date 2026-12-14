@@ -198,6 +198,19 @@
   .help-card .btn{margin-top:14px;width:100%}
   .help-note{font-size:11.5px;color:var(--dim2);margin:10px 0 0;line-height:1.55}
 
+  /* ---------------------------------------------------------------- pause */
+  .pause{position:fixed;inset:0;z-index:85;display:none;align-items:center;justify-content:center;padding:18px;
+    background:rgba(20,40,60,.38);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .pause.on{display:flex}
+  .pause-card{width:100%;max-width:360px;background:#fff;border:1.5px solid var(--line2);border-radius:22px;
+    padding:20px 18px 16px;text-align:center;box-shadow:0 24px 60px rgba(20,50,80,.28);animation:pop .28s both}
+  .pause-k{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--dim2);text-transform:uppercase}
+  .pause-card h3{margin:6px 0 4px;font-size:22px;letter-spacing:-.02em;color:#22314a}
+  .pause-sub{margin:0 0 14px;font-size:12.5px;color:#4f6484;line-height:1.5}
+  .pause-actions{display:flex;flex-direction:column;gap:8px}
+  .pause-actions .btn{width:100%}
+  .pause-note{margin:11px 0 0;font-size:11px;color:#7d8da6;line-height:1.5}
+
   /* --------------------------------------------------------------- juice */
   .combo-pop{position:fixed;z-index:60;left:50%;top:32%;transform:translate(-50%,0);opacity:0;pointer-events:none;
     font-family:var(--mono);font-weight:900;font-size:26px;color:var(--amber);text-shadow:0 2px 0 #fff,0 0 24px rgba(245,192,105,.6)}
@@ -213,12 +226,13 @@
 
   /* -------------------------------------------------------------- mobile */
   @media (max-width:820px){
-    .t-main{grid-template-columns:1fr;gap:6px}
+    .t-main{grid-template-columns:1fr;gap:6px;align-content:center}
     .t-art{order:-1;max-height:176px;min-height:132px;aspect-ratio:16/9}
     .t-copy h1{font-size:clamp(30px,8.4vw,44px)}
     .t-copy .lead{font-size:13px;margin-top:12px}
     .t-copy .facts{margin-top:12px}
     .t-cta{margin-top:16px}
+    .screen[data-screen="title"] .t-top{padding-top:10px}
   }
   @media (max-width:560px){
     .screen{padding:0 11px 16px}
@@ -256,7 +270,7 @@
     .screen,.feed,.clear-badge,.record-ribbon,.cert-new{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=5">
+<link rel="stylesheet" href="./park.css?v=6">
 </head>
 <body>
 
@@ -277,9 +291,9 @@
         <h1>소수 타일<span class="sub">머지 디펜스</span></h1>
         <p class="lead">수정 채석장으로 굴러 내려오는 <b>합성수 블록</b>을 <b>소수 탄환</b>으로 쪼개세요. 맞는 소수로 때릴 때마다 블록이 <b>24 → 12 → 6 → 3 → 1</b>로 갈라지고, 마지막 한 조각이 터집니다. 같은 소수를 두 번 연속 맞히면 <b>2×2 = 2²</b> 묶음 탄이 장전됩니다.</p>
         <div class="facts">
-          <span>5스테이지 · 블록 107</span>
+          <span>5스테이지 · 블록 108</span>
           <span>소수 5종 무기</span>
-          <span>약 12~18분</span>
+          <span>약 15~20분</span>
           <span>오개념 리포트</span>
         </div>
         <div class="t-cta">
@@ -341,7 +355,7 @@
       <!-- ─────────── 중앙: 아케이드 캐비닛 ─────────── -->
       <div class="stage">
         <div class="hud">
-          <button class="icon-btn" id="btn-home" aria-label="나가기">✕</button>
+          <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">소수와 합성수</span></div>
           <div class="dots" id="hud-dots"></div>
           <div class="hud-hearts" id="hud-hearts"><span class="h">♥</span><span class="h">♥</span><span class="h">♥</span></div>
@@ -391,7 +405,7 @@
             <div class="pk-key"><kbd>4</kbd><kbd>5</kbd><span>×7 · ×11</span></div>
             <div class="pk-key"><kbd>Enter</kbd><span>시작 · 다음 단계</span></div>
             <div class="pk-key"><kbd>M</kbd><span>소리 켜고 끄기</span></div>
-            <div class="pk-key"><kbd>Esc</kbd><span>나가기</span></div>
+            <div class="pk-key"><kbd>Esc</kbd><span>일시정지</span></div>
           </div>
           <p class="pk-note">사격은 <b>자동 연사</b> — 지금 고른 소수가 계속 날아갑니다. 쏘고 싶은 블록 앞으로 직접 움직이세요.</p>
         </section>
@@ -462,7 +476,7 @@
     <div class="help-row"><span>2² 머지 탄</span><kbd>같은 소수 2연속 적중 → 자동 장전</kbd></div>
     <div class="help-row"><span>블록이 방어선에 닿으면</span><kbd>하트 1 감소</kbd></div>
     <div class="help-row"><span>1 블록</span><kbd>쏘지 말고 통과 — 에너지 보너스</kbd></div>
-    <div class="help-row"><span>일시정지 · 나가기</span><kbd>Esc</kbd></div>
+    <div class="help-row"><span>일시정지 (한 번 더 누르면 계속)</span><kbd>Esc / ✕</kbd></div>
     <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
     <p class="help-note">합성수 블록은 <b>소인수로만</b> 쪼갤 수 있어요. 나누어떨어지지 않는 소수로 때리면 블록이 금속처럼 <b>튕겨 나갑니다</b>. <b>1은 소수가 아니고 소인수도 없어요</b> — 쏘지 말고 통과시키면 보너스를 받습니다. 거듭제곱 블록 <b>2³은 2를 세 번</b> 곱한 수예요.</p>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
@@ -472,11 +486,26 @@
 <div class="combo-pop" id="combo-pop"></div>
 <div class="toast" id="toast"></div>
 
+<!-- ============================================================== PAUSE -->
+<div class="pause" id="pause">
+  <div class="pause-card">
+    <span class="pause-k">PAUSE</span>
+    <h3>잠깐 멈췄어요</h3>
+    <p class="pause-sub" id="pause-meta">점수 0</p>
+    <div class="pause-actions">
+      <button class="btn lime" id="btn-pause-resume" type="button">계속하기 <span class="k">Esc</span></button>
+      <button class="btn" id="btn-pause-restart" type="button">이 스테이지 처음부터</button>
+      <button class="btn ghost" id="btn-pause-quit" type="button">나가기</button>
+    </div>
+    <p class="pause-note">나가도 이 기기의 최고 기록·오개념 기록은 남아요.</p>
+  </div>
+</div>
+
 <script src="../js/save.js?v=2"></script>
-<script src="../js/report.js?v=5"></script>
-<script src="./js/data.js?v=5"></script>
+<script src="../js/report.js?v=6"></script>
+<script src="./js/data.js?v=6"></script>
 <script src="./js/art.js?v=2"></script>
 <script src="./js/audio.js?v=2"></script>
-<script src="./js/engine.js?v=15"></script>
+<script src="./js/engine.js?v=16"></script>
 </body>
 </html>

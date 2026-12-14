@@ -48,7 +48,7 @@
     var missHtml = misses.length ? misses.map(function (m) {
       return '' +
         '<div class="miss-card">' +
-          '<span class="cnt">' + m.count + '회 · ' + esc(m.code) + '</span>' +
+          '<span class="cnt">' + m.count + '회</span>' +
           '<b>' + esc(m.label) + '</b>' +
           '<p>' + esc(m.note || '') + '</p>' +
         '</div>';

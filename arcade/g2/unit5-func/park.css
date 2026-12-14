@@ -192,7 +192,7 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   box-shadow:0 14px 30px rgba(120,40,70,.20);font-size:12.5px;font-weight:700;line-height:1.5;
   pointer-events:none;user-select:none}
 .feed.on{display:block;animation:feedIn .2s ease both}
-@keyframes feedIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes feedIn{from{opacity:0;transform:translate(0,10px)}to{opacity:1;transform:translate(0,0)}}
 .feed .ft{display:block;font-size:11px;letter-spacing:.02em;color:#c23a55;font-weight:900;margin-bottom:2px}
 .feed .fb{color:var(--pk-soft);font-weight:700}
 .feed.good{border-color:#bfe9cf;background:linear-gradient(180deg,#f8fffb,#eefcf6);color:#1f7a3d}

@@ -205,7 +205,7 @@
     var rows = n / cols;
     var g2 = Math.max(5, gap);
     var cw = (rest.w - g2 * (cols - 1)) / cols;
-    var chh = Math.min((rest.h - g2 * (rows - 1)) / rows, clamp(rest.h * 0.34, 92, 156));
+    var chh = Math.min((rest.h - g2 * (rows - 1)) / rows, clamp(rest.h * 0.42, 108, 200));
     var blockH = chh * rows + g2 * (rows - 1);
     var top0 = rest.y + Math.max(0, (rest.h - blockH) / 2);
     out.plates = [];

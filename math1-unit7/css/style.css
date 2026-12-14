@@ -1488,7 +1488,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 }
 .stage.scene-fit .bg-layer { transform: none; }
 /* 프레임 모드에서는 '대화 다시 보기'가 방 이동 화살표를 덮지 않게 그 위로 올린다 */
-.stage.scene-fit .guide-fab { bottom: calc(var(--dlg-h, 132px) + 64px); right: 10px; }
+.stage.scene-fit .guide-fab { bottom: calc(var(--dlg-h, 132px) + 104px); right: 10px; }
 /* 장면 프레임 모드 — 반신은 방 그림 바로 아래에 서고, 대사창 위까지만 쓴다 */
 .stage.scene-fit .standing {
   top: auto;

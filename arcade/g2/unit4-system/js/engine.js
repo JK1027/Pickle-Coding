@@ -787,20 +787,20 @@
     }
     var bb = B;
     if (S.boss) {
-      var sh = clamp(B.h * 0.098, 30, 50);
-      bb = { x: B.x, y: B.y + sh + 5, w: B.w, h: B.h - sh - 5 };
+      var sh = clamp(B.h * 0.098, 40, 62);
+      bb = { x: B.x, y: B.y + sh + 4, w: B.w, h: B.h - sh - 4 };
     }
     A.drawBoard(ctx, bb, {});
     S.hit = [];
 
     var kind = S.step ? S.step.type : 'pair';
     var L = A.layout(bb, view.tall, kind);
-    A.deckHeader(ctx, bb, 'RAIL CONTROL · DECK ' + stageBadge(),
-      mode === 'timeattack' ? Math.ceil(Math.max(0, 60 - S.limitT)) + 's' : Math.ceil(Math.max(0, S.timeLeft)) + 's');
-
     if (S.boss) {
-      var strip = { x: B.x + B.w * 0.015, y: B.y + B.h * 0.012, w: B.w * 0.97, h: clamp(B.h * 0.094, 30, 50) };
+      var strip = { x: B.x + B.w * 0.012, y: B.y + B.h * 0.006, w: B.w * 0.976, h: clamp(B.h * 0.096, 40, 60) };
       A.drawBossStrip(ctx, strip, S.boss, S.t);
+    } else {
+      A.deckHeader(ctx, bb, 'RAIL CONTROL · DECK ' + stageBadge(),
+        mode === 'timeattack' ? Math.ceil(Math.max(0, 60 - S.limitT)) + 's' : Math.ceil(Math.max(0, S.timeLeft)) + 's');
     }
     if (!S.step) { ctx.restore(); return; }
 

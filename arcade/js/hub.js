@@ -14,9 +14,9 @@
     5: { name: '기본 도형과 작도', short: '기본 도형', game: '레이저 작도 · 크리스탈 기하 공방', key: 'arcade.5.laser-atelier.save', stages: 5, href: './unit5-figure/', accent: '#5ac8dd', soft: '#eefbfe' },
     6: { name: '평면도형의 성질', short: '평면도형', game: '평면도형 쉘터 · 타일 공방', key: 'arcade.6.shelter-craft.save', stages: 5, href: './unit6-plane/', accent: '#33d1bb', soft: '#eefbf8' },
     7: { name: '입체도형', game: '도형 슬라이스 · 물 채우기', key: 'arcade.7.solid-slice.save', stages: 6, href: './unit7-solid/', accent: '#4dabf7', soft: '#eaf5ff' },
-    8: { name: '자료의 정리와 해석' }
+    8: { name: '자료의 정리와 해석', short: '자료와 해석', game: '데이터 팩트체크 · 통계 관제소', key: 'arcade.8.data-audit.save', stages: 5, href: './unit8-data/', accent: '#a58cf5', soft: '#f4f1ff' }
   };
-  var PLAYABLE = [1, 2, 3, 4, 5, 6, 7];
+  var PLAYABLE = [1, 2, 3, 4, 5, 6, 7, 8];
 
   /* ------------------------------------------------------------------ util */
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -162,6 +162,21 @@
     return out;
   }
 
+  /* 8단원 저장값: { stage(0-based 다음 스테이지), cleared, best{score,grade,accuracy}, timeattack{score,grade}, endless{score}, misses, updatedAt } */
+  function state8(s) {
+    var out = { unit: 8, stars: 0, played: false, progress: '시작 전', best: {}, ta: {}, en: {}, save: null, taScore: 0, enScore: 0 };
+    if (!s) return out;
+    var b = obj(s.best), ta = obj(s.timeattack), en = obj(s.endless);
+    var stage = num(s.stage);
+    var played = !!s.cleared || stage > 0 || num(b.score) > 0 || num(ta.score) > 0 || num(en.score) > 0;
+    out.save = s; out.best = b; out.ta = ta; out.en = en; out.played = played;
+    out.taScore = num(ta.score); out.enScore = num(en.score);
+    out.stars = s.cleared ? 3 : (stage >= 3 ? 2 : (played ? 1 : 0));
+    out.progress = s.cleared ? '클리어' : (played ? Math.min(META[8].stages, Math.max(1, stage + 1)) + '/' + META[8].stages : '시작 전');
+    out.next = s.cleared ? 0 : Math.min(META[8].stages, Math.max(1, stage + 1));
+    return out;
+  }
+
   function readStates() {
     return {
       1: state1(readSave(META[1].key)),
@@ -170,7 +185,8 @@
       4: state4(readSave(META[4].key)),
       5: state5(readSave(META[5].key)),
       6: state6(readSave(META[6].key)),
-      7: state7(readSave(META[7].key))
+      7: state7(readSave(META[7].key)),
+      8: state8(readSave(META[8].key))
     };
   }
 

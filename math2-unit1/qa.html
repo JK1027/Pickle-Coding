@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA · 뷰포트 확인</title>
+<style>
+  html, body { margin: 0; background: #14100c; color: #d8cdb8; font: 12px/1.5 -apple-system, sans-serif; }
+  #label { position: fixed; left: 8px; top: 6px; z-index: 2; letter-spacing: .08em; opacity: .7; }
+  #wrap { position: absolute; left: 0; top: 24px; outline: 1px solid rgba(255,255,255,.25); }
+  iframe { display: block; border: 0; background: #000; }
+</style>
+</head>
+<body>
+<div id="label"></div>
+<div id="wrap"><iframe id="f" title="game"></iframe></div>
+<script>
+  const p = new URLSearchParams(location.search);
+  const w = Math.max(320, Math.min(1600, parseInt(p.get("w") || "390", 10)));
+  const h = Math.max(320, Math.min(1200, parseInt(p.get("h") || "844", 10)));
+  document.getElementById("label").textContent = w + " × " + h;
+  const f = document.getElementById("f");
+  f.width = w; f.height = h;
+  f.src = "./?qa=" + w + "x" + h;
+</script>
+</body>
+</html>

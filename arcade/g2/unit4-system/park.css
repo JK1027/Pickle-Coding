@@ -762,6 +762,12 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .dots i.on{background:var(--pk-gold)}
 @media (max-width:560px){ .dots{display:none} }
 
+/* 조작 칩 줄 — 넓은 화면에서 과하게 늘어나지 않게 */
+@media (min-width:768px){
+  .chips{max-width:720px;margin:0 auto}
+  .chips .chip{max-width:none}
+}
+
 /* 클리어 화면 지표 카드 — 모바일에서 2×2 */
 @media (max-width:560px){
   .clear-rows{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px;margin-bottom:18px}

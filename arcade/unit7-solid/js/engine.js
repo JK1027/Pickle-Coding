@@ -643,6 +643,7 @@
   /* --------------------------------------------------------- 게임 상태 */
   var ST = {
     screen: 'title', mode: 'lesson', stageIdx: 0, rounds: [], roundIdx: 0, round: null,
+    paused: false, pauseT0: 0,
     phase: 'aim', attempts: 0, sel: 0, ok: false, score: 0, streak: 0, bestStreak: 0, lives: 3,
     tl: 0, tlMax: 0, taDone: false, roundStart: 0, roundEnd: 0, speedAt: 0,
     lastReport: 'lesson', lastTAKey: '', lastEndlessKey: '', cupCount: 0,
@@ -1768,6 +1769,12 @@
     document.body.setAttribute('data-screen', name);
     document.body.classList.toggle('playing', name === 'play');
     document.documentElement.classList.toggle('playing', name === 'play');
+    if (name !== 'play') {
+      /* 플레이 화면을 떠나면 콤보 팝업·토스트가 다음 화면을 가리지 않게 즉시 닫는다 */
+      var cp = $('combo-pop'), ts = $('toast');
+      if (cp) cp.classList.remove('show');
+      if (ts) ts.classList.remove('show');
+    }
     if (name === 'play') nudgeSize();
     try { window.scrollTo(0, 0); } catch (e) {}
   }
@@ -1785,7 +1792,79 @@
     });
   }
 
+  /* ============================================================= 일시정지 */
+  function pauseGame() {
+    if (ST.screen !== 'play' || !ST.round || ST.paused) return;
+    ST.paused = true;
+    ST.pauseT0 = now();
+    stopPour();
+    var hb = document.querySelector('[data-pour="hold"]');
+    if (hb) hb.classList.remove('on');
+    var stg = STAGES[ST.stageIdx] || STAGES[0];
+    var nm = stg.name.replace(/^[^·]*·\s*/, '');
+    $('pause-title').textContent = ST.mode === 'lesson' ? stg.badge + ' ' + nm
+      : (ST.mode === 'endless' ? '∞ 무한 모드' : (ST.mode === 'timeattack' ? '⏱ 60초 타임어택' : '★ 챌린지 모드'));
+    $('pause-goal').innerHTML = ST.round.prompt || '';
+    var bits = [];
+    if (ST.mode === 'lesson') {
+      var done = 0;
+      for (var s = 0; s < ST.stageIdx; s++) done += STAGES[s].rounds.length;
+      bits.push('전체 ' + (done + ST.roundIdx + 1) + ' / ' + D.TOTAL_ROUNDS + '문제');
+      bits.push('이 스테이지 ' + (ST.roundIdx + 1) + ' / ' + ST.rounds.length);
+    } else if (ST.mode === 'timeattack') {
+      bits.push('남은 시간 ' + (Math.max(0, ST.tl) / 1000).toFixed(1) + '초');
+      bits.push('정답 ' + ST.stats.correct);
+    } else if (ST.mode === 'endless') {
+      bits.push('라운드 ' + (ST.roundIdx + 1));
+      bits.push('목숨 ' + Math.max(0, ST.lives));
+    } else {
+      bits.push('라운드 ' + (ST.roundIdx + 1) + ' / ' + ST.rounds.length);
+    }
+    bits.push('점수 ' + ST.score);
+    $('pause-stats').innerHTML = bits.map(function (b) { return '<span>' + esc(b) + '</span>'; }).join('');
+    $('btn-restart').textContent = ST.mode === 'lesson' ? '이 스테이지 처음부터' : '이 모드 처음부터';
+    $('pause-ov').classList.add('on');
+    $('pause-ov').setAttribute('aria-hidden', 'false');
+    document.body.classList.add('paused');
+  }
+
+  function closePause() {
+    ST.paused = false;
+    var ov = $('pause-ov');
+    if (ov) { ov.classList.remove('on'); ov.setAttribute('aria-hidden', 'true'); }
+    document.body.classList.remove('paused');
+  }
+
+  function resumeGame() {
+    if (!ST.paused) return;
+    var d = now() - (ST.pauseT0 || now());
+    ST.roundStart += d;
+    if (ST.stats.startedAt) ST.stats.startedAt += d;
+    if (sc.splitAt) sc.splitAt += d;
+    if (sc.foldAt) sc.foldAt += d;
+    lastT = now();
+    closePause();
+  }
+
+  function restartHere() {
+    closePause();
+    if (ST.mode === 'lesson') {
+      var snap = ST.stageSnap;
+      if (snap) {
+        ST.score = snap.score;
+        ST.streak = 0; ST.bestStreak = snap.bestStreak;
+        ST.stats = JSON.parse(JSON.stringify(snap.stats));
+      }
+      beginStage();
+      return;
+    }
+    if (ST.mode === 'timeattack') startTimeAttack();
+    else if (ST.mode === 'endless') startEndless();
+    else startChallenge();
+  }
+
   function goTitle() {
+    if (ST.paused) closePause(true);
     var st = ST.save.stage || 1;
     var started = st > 1 || (ST.save.best.grade && ST.save.best.grade !== '-') || (ST.save.best.endless || 0) > 0;
     $('btn-continue').style.display = started ? '' : 'none';
@@ -1841,6 +1920,11 @@
     }
     show('play');
     requestAnimationFrame(function () { sizeCabinet(); startRound(); });
+    /* '이 스테이지 처음부터'를 위해 스테이지 시작 시점 기록을 남긴다 */
+    ST.stageSnap = {
+      score: ST.score, bestStreak: ST.bestStreak,
+      stats: JSON.parse(JSON.stringify(ST.stats))
+    };
   }
 
   /* ------------------------------------------------------------- 캐비닛 크기 */
@@ -1856,12 +1940,15 @@
     var maxW = r.width, maxH = r.height, w, h;
     if ((global.innerWidth || 0) >= 768) {
       maxW = Math.min(maxW, WIDE_CAP);
+      /* 캔버스 액자(10~11px 테두리)가 아래 조작 바를 덮지 않게 위아래 여유를 뺀다 */
+      maxH = maxH - 24;
       if (!(maxW > 120) || !(maxH > 90)) return;
       var ar = clamp(maxW / maxH, WIDE_MIN_AR, WIDE_MAX_AR);
       w = Math.min(maxW, maxH * ar);
       h = w / ar;
     } else {
       maxW = Math.min(maxW, 560);
+      maxH = maxH - 16;
       w = Math.min(maxW, maxH * 9 / 16);
       if (!(w > 40)) return;
       h = w * 16 / 9;
@@ -1893,7 +1980,7 @@
 
   function startRound() {
     var r = ST.round = ST.rounds[ST.roundIdx];
-    ST.phase = 'aim'; ST.attempts = 0; ST.sel = 0; ST.cupCount = 0; ST.coeff = 0;
+    ST.phase = 'aim'; ST.attempts = 0; ST.sel = 0; ST.cupCount = 0; ST.coeff = 0; ST.ok = false;
     ST.roundStart = now(); ST.pieces = {};
     (r.pieces || []).forEach(function (p) { ST.pieces[p.type] = 0; });
     ST.tlMax = 0;
@@ -1996,7 +2083,7 @@
       ctx.fill(); ctx.stroke();
     } else if (r.mode === 'pour') {
       $('tc-cap').textContent = '목표';
-      $('tc-name').textContent = r.vessel === 'sphere' ? (r.ghost ? '구 절반' : '구 그릇') : (r.ghost ? '구 하나만큼' : '원기둥');
+      $('tc-name').textContent = r.vessel === 'sphere' ? (r.ghost ? '구 절반' : '구 그릇') : (r.ghost ? '구 하나만큼' : (r.answer === 1 ? '원기둥 1/3' : '원기둥'));
       ctx.strokeStyle = '#2f9fe0'; ctx.fillStyle = 'rgba(120,200,240,.22)'; ctx.lineWidth = 1.5;
       if (r.vessel === 'sphere') { ctx.beginPath(); ctx.arc(w / 2, h / 2, w * 0.36, 0, 6.3); ctx.fill(); ctx.stroke(); }
       else { ctx.beginPath(); ctx.rect(w * 0.24, h * 0.2, w * 0.52, h * 0.6); ctx.fill(); ctx.stroke(); }
@@ -2139,7 +2226,7 @@
     $('side-mode-tag').textContent = info.tag;
     var goal = '';
     if (r && r.mode === 'slice') goal = '목표 단면 <b>' + esc(SHAPES[r.target].name) + '</b>을 만들어 보세요.';
-    else if (r && r.mode === 'pour') goal = '목표는 <b>' + (r.vessel === 'sphere' ? (r.ghost ? '구 절반' : '구 그릇') : '원기둥 그릇') + '</b> 가득.';
+    else if (r && r.mode === 'pour') goal = '목표는 <b>' + (r.vessel === 'sphere' ? (r.ghost ? '구 절반' : '구 그릇') : (r.ghost ? '구 하나만큼' : (r.answer === 1 ? '원기둥의 1/3' : '원기둥 그릇'))) + '</b>.';
     else if (r && r.mode === 'net') goal = '이번엔 <b>' + esc(goalSolidName(r.solid)) + ' 전개도</b>를 접습니다.';
     $('side-mode').innerHTML = info.desc + (goal ? '<br>' + goal : '');
     var tip = (r && (r.hint || r.fillNote)) ? (r.hint || r.fillNote) : info.tip;
@@ -2287,7 +2374,7 @@
     var cap = capOf(), targetFrac = r.answer / cap;
     var level = clamp(sc.level, 0, 1.2);
     var diff = level - targetFrac;
-    var ok = level <= 1.004 && Math.abs(diff) <= 0.085;
+    var ok = level <= 1.004 && Math.abs(diff) <= 0.10;
     ST.ok = ok;
     var nx = '<button class="btn lime nx" data-act="next" type="button">' + (isLastRound() ? '스테이지 마무리' : '다음 →') + '</button>';
     var shownCups = Math.round(level * cap * 10) / 10;
@@ -2301,7 +2388,7 @@
     } else {
       registerMiss(r.miss);
       ST.streak = 0; setFever(false);
-      var over = level > targetFrac + 0.085 || level > 1.004;
+      var over = level > targetFrac + 0.10 || level > 1.004;
       if (over) spill(); else A.wrong();
       setFeedback('<b>' + (over ? '넘쳤어요' : '아직 덜 찼어요') + ' — ' + shownCups + '컵</b><p>' +
         (over ? (r.over || '넘쳤어요!') : (r.under || '조금 더 부어야 해요.')) + '</p>' +
@@ -2316,10 +2403,12 @@
   function commitFold() {
     if (ST.phase !== 'aim' || !ST.round || ST.round.mode !== 'net') return;
     var r = ST.round;
-    ST.attempts++; ST.stats.attempts++;
     var ok = true;
     (r.pieces || []).forEach(function (p) { if ((ST.pieces[p.type] || 0) !== p.need) ok = false; });
     if (!ok) {
+      /* 전개도 조각을 틀린 것도 1회 시도 */
+      ST.attempts++; ST.stats.attempts++;
+      ST.ok = false;
       var cNeed = 0, cGot = ST.pieces.circle || 0;
       (r.pieces || []).forEach(function (p) { if (p.type === 'circle') cNeed = p.need; });
       registerMiss(cGot !== cNeed ? 'base-count' : r.miss);
@@ -2333,8 +2422,12 @@
       setFeedback('<b>전개도가 맞지 않아요</b><p>' + msg + '</p>' +
         '<button class="btn nx" data-act="unfold" type="button">다시 맞추기</button>', 'bad',
         { kind: (r.solid === 'cylinder' || r.solid === 'cone') ? 'base' : null });
+      updateHud();
+      if (isRapid()) onModeResult(false);
       return;
     }
+    /* 겉넓이 문제는 [접기] → [π 계수 확인]을 한 번의 시도로 친다 */
+    if (!r.area) { ST.attempts++; ST.stats.attempts++; }
     A.fold();
     sc.folded = true;
     sc.foldAt = now();
@@ -2377,6 +2470,7 @@
     } else {
       registerMiss(r.miss);
       ST.streak = 0; setFever(false);
+      ST.ok = false;
       A.wrong();
       var msg = r.miss === 'radius-diameter'
         ? (r.diameter ? '지름 ' + r.diameter + '의 반지름은 <b>' + (r.diameter / 2) + '</b>. πr²에는 반지름을 넣어요.' : '반지름을 다시 확인하세요.')
@@ -2384,6 +2478,8 @@
       setFeedback('<b>' + ST.coeff + 'π 는 아니에요</b><p>' + msg + '</p>' +
         '<button class="btn nx" data-act="retry-area" type="button">다시 계산</button>', 'bad',
         { kind: r.miss === 'radius-diameter' ? 'diam' : 'base' });
+      updateHud();
+      if (isRapid()) onModeResult(false);
     }
   }
 
@@ -2494,21 +2590,23 @@
       title: '수업 마무리 리포트'
     };
     var best = ST.save.best;
-    if (data.accuracy > (best.accuracy || 0) || best.grade === '-') {
+    var isNew = data.accuracy > (best.accuracy || 0) || best.grade === '-';
+    if (isNew) {
       best.accuracy = data.accuracy; best.grade = data.grade;
       best.score = Math.max(best.score || 0, ST.score);
       writeSave();
     }
     global.ArcadeReport.mount($('report-mount'), data);
-    mountLessonCert(grade, false, '수업 모드', best.score || 0);
+    mountLessonCert(grade, isNew, '수업 모드', best.score || 0);
     $('btn-teacher').style.display = '';
     ST.lastReport = 'lesson';
     $('report-best').textContent = '이 기기 최고 기록 · ' + best.grade + '등급 / 무한 모드 ' + (best.endless || 0) + '점';
-    $('record-ribbon').classList.remove('on');
+    $('record-ribbon').classList.toggle('on', isNew);
     show('report');
   }
 
   function endlessEnd() {
+    if (ST.screen === 'report') return;
     var best = ST.save.best;
     var isNew = ST.score > (best.endless || 0);
     if (isNew) { best.endless = ST.score; writeSave(); A.record(); } else A.clear();
@@ -2535,6 +2633,7 @@
   }
 
   function challengeEnd(win) {
+    if (ST.screen === 'report') return;
     var cleared = win ? 5 : ST.roundIdx;
     var grade = win ? 'S' : (ST.roundIdx >= 3 ? 'A' : (ST.roundIdx >= 2 ? 'B' : 'C'));
     A.clear();
@@ -2745,6 +2844,7 @@
   function actRetry() {
     if (isRapid()) return;
     if (!ST.round) return;
+    if (ST.phase === 'result' && ST.ok) return;
     ST.phase = 'aim';
     sc.spilled = false;
     sc.split = null; sc.splitK = 0;
@@ -2780,6 +2880,7 @@
   function frame(ts) {
     var dt = Math.min(64, ts - lastT || 16);
     lastT = ts;
+    if (ST.paused) { global.requestAnimationFrame(frame); return; }
     if (ST.screen === 'play' && ST.round) {
       if (ST.round.mode === 'pour') {
         if (sc.pouring && ST.phase === 'aim') {
@@ -2872,7 +2973,7 @@
     var drag = null;
 
     cv.addEventListener('pointerdown', function (e) {
-      if (!ST.round) return;
+      if (!ST.round || ST.paused) return;
       A.unlock();
       if (ST.phase !== 'aim') return;
       if (ST.round.mode === 'pour') { startPour(); return; }
@@ -2888,7 +2989,7 @@
     });
 
     cv.addEventListener('pointermove', function (e) {
-      if (!drag) return;
+      if (!drag || ST.paused) return;
       var p = canvasPos(e);
       drag.len += Math.hypot(p.x - drag.p1.x, p.y - drag.p1.y);
       drag.p1 = p;
@@ -2941,9 +3042,10 @@
     document.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('[data-act]') : null;
       if (!b) return;
+      if (ST.paused) return;
       var act = b.getAttribute('data-act');
       if (act === 'cut') {
-        if (ST.phase === 'result') actRetry();
+        if (ST.phase === 'result') { if (!ST.ok) actRetry(); else return; }
         ST.sel = parseInt(b.getAttribute('data-i'), 10) || 0;
         var cd = sc.cands[ST.sel];
         if (cd && cd.spec.drag) cd.d = 0;
@@ -2952,10 +3054,18 @@
         return;
       }
       if (act === 'plus' || act === 'minus') {
+        if (ST.phase === 'result') return;
         var tp = b.getAttribute('data-type');
         if (act === 'plus' && (ST.pieces[tp] || 0) < 8) ST.pieces[tp] = (ST.pieces[tp] || 0) + 1;
         if (act === 'minus' && (ST.pieces[tp] || 0) > 0) ST.pieces[tp] = (ST.pieces[tp] || 0) - 1;
         A.tick();
+        setFeedback('');
+        /* 접은 뒤 조각을 바꾸면 다시 펼친 것으로 친다(겉넓이 확인 전 상태로) */
+        if (ST.phase === 'folded') {
+          sc.folded = false; sc.foldK = 0; ST.phase = 'aim'; ST.coeff = 0;
+          var ar0 = document.querySelector('.area-row');
+          if (ar0) ar0.style.display = 'none';
+        }
         renderControls();
         return;
       }
@@ -2974,6 +3084,9 @@
         else if (ST.round.mode === 'pour') commitPour();
         return;
       }
+      if (act === 'pour' || act === 'undo') {
+        if (ST.phase === 'result') { if (ST.ok) return; actRetry(); }
+      }
       if (act === 'pour') { actPour(); return; }
       if (act === 'undo') { actUndo(); return; }
       if (act === 'fold') { commitFold(); return; }
@@ -2981,12 +3094,23 @@
 
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && ST.screen === 'title') { A.unlock(); startLesson(false); return; }
+      if (e.key === 'Escape' && $('help').classList.contains('on')) { $('help').classList.remove('on'); return; }
       if (ST.screen !== 'play' || !ST.round) return;
       var k = e.key;
+      if (k === 'Escape') {
+        e.preventDefault();
+        if ($('help').classList.contains('on')) { $('help').classList.remove('on'); return; }
+        if (ST.paused) resumeGame(); else pauseGame();
+        return;
+      }
+      if (ST.paused) {
+        if (k === 'Enter' || k === ' ') { e.preventDefault(); resumeGame(); }
+        return;
+      }
       if (k >= '1' && k <= '6' && ST.round.mode === 'slice') {
         var i = parseInt(k, 10) - 1;
         if (i < sc.cands.length) {
-          if (ST.phase === 'result') actRetry();
+          if (ST.phase === 'result') { if (!ST.ok) actRetry(); else return; }
           ST.sel = i;
           var cd = sc.cands[i];
           if (cd && cd.spec.drag) cd.d = 0;
@@ -3015,9 +3139,7 @@
           e.preventDefault();
         }
       }
-      if (k === 'Escape') goTitle();
     });
-
     $('btn-start').addEventListener('click', function () { A.unlock(); startLesson(false); });
     $('btn-continue').addEventListener('click', function () { A.unlock(); startLesson(true); });
     $('btn-intro-go').addEventListener('click', beginStage);
@@ -3030,7 +3152,15 @@
     });
     $('btn-clear-ta').addEventListener('click', function () { A.unlock(); startTimeAttack(); });
     $('btn-clear-home').addEventListener('click', function () { window.location.href = '../'; });
-    $('btn-home').addEventListener('click', goTitle);
+    $('btn-home').addEventListener('click', pauseGame);
+    $('btn-guide').addEventListener('click', function () {
+      if (ST.screen === 'play') pauseGame();
+      $('help').classList.add('on');
+    });
+    $('btn-resume').addEventListener('click', resumeGame);
+    $('btn-pause-guide').addEventListener('click', function () { $('help').classList.add('on'); });
+    $('btn-restart').addEventListener('click', restartHere);
+    $('btn-quit').addEventListener('click', goTitle);
     $('btn-report-again').addEventListener('click', function () {
       if (ST.lastReport === 'ta') { startTimeAttack(); return; }
       if (ST.lastReport === 'endless') { startEndless(); return; }

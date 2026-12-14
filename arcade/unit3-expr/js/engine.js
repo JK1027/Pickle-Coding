@@ -78,6 +78,11 @@
   /* 검수용 — ?qa=freeze 로 벨트와 라운드 타이머를 멈춘다 (학생 화면에서는 영향 없음) */
   var QA_FREEZE = /[?&]qa=(freeze|slow)/.test(location.search);
   var QA_SLOW = /[?&]qa=slow/.test(location.search);
+  var QA_AUTO = /[?&]qaAuto=1/.test(location.search);
+  var QA_STAGE = (function () {
+    var m = /[?&]stage=(\d+)/.exec(location.search);
+    return m ? Math.max(0, Math.min(D.stages.length - 1, parseInt(m[1], 10) - 1)) : 2;
+  })();
 
   /* --------------------------------------------------------------- 화면 전환 */
   function show(name) {
@@ -1595,6 +1600,7 @@
     sizeTitle();
     show('title');
     requestAnimationFrame(loop);
+    if (QA_AUTO) setTimeout(function () { if (typeof window.__arcRound === 'function') { } newRun('campaign', QA_STAGE); }, 150);
   }
 
   /* QA 훅 — 상태를 읽기만 한다 (검수용) */

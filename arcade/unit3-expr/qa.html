@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>QA · 반응형 검수 프레임</title>
+<style>
+  body{margin:0;background:#20242c;color:#dfe7f0;font:12px/1.4 system-ui,sans-serif}
+  .row{display:flex;gap:14px;padding:12px;align-items:flex-start;flex-wrap:wrap}
+  .box{background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+  .cap{padding:4px 8px;font-weight:700;color:#9fb0c4;background:#151a20;font-size:11px}
+  iframe{border:0;display:block;background:#fff}
+</style></head>
+<body>
+<div class="row">
+  <div class="box"><div class="cap">모바일 390×844</div>
+    <iframe id="f1" src="./?qa=freeze&qaAuto=1" width="390" height="844"></iframe></div>
+  <div class="box"><div class="cap">태블릿 768×1024</div>
+    <iframe id="f2" src="./?qa=freeze&qaAuto=1" width="768" height="1024"></iframe></div>
+  <div class="box"><div class="cap">PC 1280×720</div>
+    <iframe id="f3" src="./?qa=freeze&qaAuto=1" width="1280" height="720"></iframe></div>
+  <div class="box"><div class="cap">PC 1920×945</div>
+    <iframe id="f4" src="./?qa=freeze&qaAuto=1" width="1920" height="945"></iframe></div>
+</div>
+</body></html>

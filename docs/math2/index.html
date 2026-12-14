@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>빈 페이지 · 중2 수학 방탈출 시즌 2 설정집</title>
+<meta name="description" content="문을 닫고 그 밤을 책으로 적었다. 새 학년, 책의 장이 하나씩 백지가 된다. 중2 수학 방탈출 시리즈 시즌 2 『빈 페이지』 세계관·캐릭터·여덟 장 설계 정본.">
+<meta name="theme-color" content="#f7f3ea">
+<meta name="robots" content="noindex, nofollow">
+<style>
+*{box-sizing:border-box}
+:root{
+  --paper:#f7f3ea; --paper2:#efe8da; --card:#fffdf7;
+  --ink:#1c1a16; --ink2:#3a352c; --muted:#6f675a; --faint:#a49b8c;
+  --line:rgba(28,26,22,.13); --line2:rgba(28,26,22,.07);
+  --red:#a8382c; --blue:#2f4a72; --gold:#8a6a2f;
+  --shadow:0 18px 44px -28px rgba(40,32,18,.55);
+  --serif:"AppleMyungjo","Nanum Myeongjo","Batang","바탕",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",system-ui,sans-serif;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --nav:286px;
+}
+html[data-theme="dark"]{
+  --paper:#14130f; --paper2:#1b1a15; --card:#1e1d17;
+  --ink:#ece5d6; --ink2:#d8cfbd; --muted:#a79d8a; --faint:#786f5f;
+  --line:rgba(236,229,214,.15); --line2:rgba(236,229,214,.08);
+  --red:#e2826f; --blue:#9db6dd; --gold:#d8b46a;
+  --shadow:0 18px 44px -28px rgba(0,0,0,.8);
+}
+html{scroll-behavior:smooth}
+body{
+  margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+  font-size:16px;line-height:1.86;letter-spacing:-.012em;
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+  background-image:
+    radial-gradient(120% 70% at 50% -10%, rgba(168,56,44,.05), transparent 60%),
+    repeating-linear-gradient(0deg, transparent 0 27px, var(--line2) 27px 28px),
+    radial-gradient(90% 60% at 100% 0%, rgba(47,74,114,.05), transparent 55%);
+}
+a{color:inherit}
+img{display:block;max-width:100%}
+.mono{font-family:var(--mono);font-size:.86em}
+
+/* progress */
+#prog{position:fixed;top:0;left:0;height:2px;width:0;background:var(--red);z-index:60;transition:width .1s linear}
+
+/* layout */
+.wrap{display:grid;grid-template-columns:var(--nav) minmax(0,1fr);gap:0;max-width:1480px;margin:0 auto}
+nav.side{
+  position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;
+  padding:34px 22px 60px;border-right:1px solid var(--line);
+  background:linear-gradient(180deg, rgba(255,253,247,.6), transparent 40%);
+  scrollbar-width:thin;
+}
+html[data-theme="dark"] nav.side{background:linear-gradient(180deg, rgba(30,29,23,.7), transparent 40%)}
+nav.side .brand{font-family:var(--serif);font-size:19px;letter-spacing:.02em;line-height:1.3}
+nav.side .brand small{display:block;font-family:var(--sans);font-size:10.5px;letter-spacing:.18em;color:var(--faint);margin-top:6px;text-transform:uppercase}
+nav.side .grp{margin-top:26px;font-size:10.5px;letter-spacing:.2em;color:var(--faint);text-transform:uppercase}
+nav.side a{
+  display:block;text-decoration:none;color:var(--muted);font-size:13.2px;line-height:1.45;
+  padding:5px 10px;border-left:1px solid transparent;margin-left:-1px;
+}
+nav.side a:hover{color:var(--ink);border-left-color:var(--line);background:rgba(0,0,0,.02)}
+nav.side a.on{color:var(--red);border-left-color:var(--red);font-weight:600}
+nav.side .ep-a{display:flex;gap:8px;align-items:baseline}
+nav.side .ep-a i{font-style:normal;font-family:var(--mono);font-size:11px;color:var(--faint);min-width:18px}
+.tools{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
+.tools button{
+  font:inherit;font-size:12px;color:var(--muted);background:var(--card);border:1px solid var(--line);
+  border-radius:999px;padding:5px 12px;cursor:pointer;
+}
+.tools button:hover{color:var(--ink);border-color:var(--faint)}
+
+main{min-width:0;padding:0 clamp(16px,4vw,56px) 90px}
+
+/* hero */
+header.hero{position:relative;margin:0 calc(-1 * clamp(16px,4vw,56px)) 0;min-height:min(74vh,620px);display:flex;align-items:flex-end;overflow:hidden}
+header.hero img.hv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 42%}
+header.hero .veil{position:absolute;inset:0;background:
+  linear-gradient(180deg, rgba(12,12,10,.35) 0%, rgba(12,12,10,.15) 35%, var(--paper) 96%),
+  radial-gradient(60% 50% at 80% 20%, rgba(0,0,0,.35), transparent 70%)}
+header.hero .inner{position:relative;padding:0 clamp(20px,5vw,64px) clamp(26px,5vw,52px);color:#fff;width:100%}
+header.hero .kick{font-size:11.5px;letter-spacing:.28em;text-transform:uppercase;opacity:.85}
+header.hero h1{font-family:var(--serif);font-size:clamp(42px,7vw,86px);line-height:1.02;margin:.18em 0 .1em;letter-spacing:.01em;text-shadow:0 8px 30px rgba(0,0,0,.35)}
+header.hero h1 em{font-style:normal;color:#f0d9a8}
+header.hero p.sub{max-width:46ch;font-size:15.5px;line-height:1.8;color:rgba(255,255,255,.92);margin:.6em 0 0}
+header.hero .meta{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+header.hero .meta span{font-size:11.5px;letter-spacing:.04em;padding:5px 11px;border:1px solid rgba(255,255,255,.35);border-radius:999px;backdrop-filter:blur(3px);background:rgba(0,0,0,.16)}
+
+/* generic section */
+.sec{padding:clamp(46px,7vw,90px) 0 6px}
+.sec > h2{font-family:var(--serif);font-size:clamp(23px,3vw,31px);line-height:1.3;margin:0 0 .5em;letter-spacing:.005em}
+.eyebrow{font-size:10.5px;letter-spacing:.24em;color:var(--faint);text-transform:uppercase;margin-bottom:10px}
+.lead{font-size:17px;color:var(--ink2)}
+
+/* prose */
+.prose{max-width:78ch}
+.prose h2{font-family:var(--serif);font-size:clamp(22px,2.6vw,28px);margin:2.2em 0 .7em;line-height:1.32;padding-top:.2em;border-top:1px solid var(--line)}
+.prose h2:first-child{border-top:0;margin-top:0}
+.prose h3{font-size:17.5px;margin:1.9em 0 .55em;letter-spacing:-.01em}
+.prose h4{font-size:15.5px;margin:1.5em 0 .4em;color:var(--ink2)}
+.prose p{margin:.72em 0;color:var(--ink2)}
+.prose strong{color:var(--ink);font-weight:700}
+.prose ul,.prose ol{margin:.7em 0 .9em;padding-left:1.3em;color:var(--ink2)}
+.prose li{margin:.28em 0}
+.prose li::marker{color:var(--faint)}
+.prose code{font-family:var(--mono);font-size:.86em;background:var(--paper2);padding:.12em .38em;border-radius:4px;color:var(--blue);border:1px solid var(--line2)}
+.prose hr{border:0;border-top:1px solid var(--line);margin:2.4em 0}
+.prose blockquote{
+  margin:1.2em 0;padding:.85em 1.1em;background:linear-gradient(90deg, rgba(168,56,44,.05), transparent 80%);
+  border-left:2px solid var(--red);color:var(--ink2);font-size:15.2px;
+}
+.prose blockquote p{margin:0}
+.line-quote{
+  font-family:var(--serif);font-size:clamp(18px,2.2vw,22px);line-height:1.7;
+  padding:1.1em 1.3em;border-left:3px solid var(--gold);
+  background:linear-gradient(90deg, rgba(138,106,47,.08), transparent 85%);
+}
+.prose pre.code{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;font-size:12.6px;line-height:1.7;box-shadow:var(--shadow)}
+.prose pre.code code{background:none;border:0;padding:0;color:var(--ink2)}
+.tw{overflow-x:auto;margin:1.1em 0 1.4em;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:var(--shadow)}
+table{border-collapse:collapse;width:100%;font-size:13.4px;line-height:1.65}
+th,td{padding:9px 12px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line2)}
+thead th{background:var(--paper2);font-size:12px;letter-spacing:.03em;color:var(--ink2);white-space:nowrap;border-bottom:1px solid var(--line)}
+tbody tr:hover{background:rgba(168,56,44,.03)}
+tbody tr:last-child td{border-bottom:0}
+td strong{color:var(--red)}
+.box{color:var(--faint)}
+
+/* cast + bgs */
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:18px;margin:26px 0 10px}
+.cast{margin:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.cast img{width:100%;aspect-ratio:3/4;object-fit:cover;object-position:50% 22%;background:var(--paper2)}
+.cast figcaption{padding:13px 14px 16px}
+.cast b{font-size:15px;letter-spacing:.01em}
+.cast .age{margin-left:7px;font-size:11.5px;color:var(--faint);letter-spacing:.02em}
+.cast p{margin:.4em 0 0;font-size:12.8px;line-height:1.66;color:var(--muted)}
+.cast em{display:block;margin-top:.5em;font-style:normal;font-size:11.5px;color:var(--red);letter-spacing:.01em}
+.bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin:24px 0 0}
+.bgc{margin:0;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--card);box-shadow:var(--shadow)}
+.bgc img{width:100%;aspect-ratio:16/9;object-fit:cover}
+.bgc figcaption{padding:11px 13px 14px;font-size:12.6px;color:var(--muted)}
+.bgc figcaption b{display:block;font-size:13.4px;color:var(--ink);margin-bottom:.15em}
+
+/* episodes */
+.ep{padding:clamp(34px,5vw,58px) 0 10px;border-top:1px solid var(--line);margin-top:clamp(34px,5vw,58px)}
+.ep:first-of-type{border-top:0;margin-top:0}
+.ep-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:18px;align-items:center;margin-bottom:26px}
+.ep-num{font-family:var(--serif);font-size:clamp(34px,5vw,54px);line-height:1;color:var(--faint);letter-spacing:-.02em}
+.ep-tit .ep-unit{font-size:11.5px;letter-spacing:.16em;color:var(--red);text-transform:uppercase}
+.ep-tit h2{font-family:var(--serif);font-size:clamp(23px,3.2vw,34px);margin:.12em 0 .35em;line-height:1.25}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chips span{font-size:11.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--card)}
+.ep-face{width:104px;height:134px;object-fit:cover;object-position:50% 20%;border-radius:10px;border:1px solid var(--line);box-shadow:var(--shadow)}
+.toc-ep{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin:26px 0 8px}
+.toc-ep a{text-decoration:none;border:1px solid var(--line);border-radius:12px;padding:14px 15px;background:var(--card);box-shadow:var(--shadow)}
+.toc-ep a span{font-family:var(--mono);font-size:11px;color:var(--faint)}
+.toc-ep a b{display:block;font-size:15px;margin:.2em 0 .1em}
+.toc-ep a i{font-style:normal;font-size:12px;color:var(--muted)}
+.toc-ep a:hover{border-color:var(--faint)}
+
+footer.foot{margin-top:80px;padding-top:26px;border-top:1px solid var(--line);color:var(--faint);font-size:12px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+/* mobile */
+.mobar{display:none;position:sticky;top:0;z-index:50;align-items:center;gap:12px;
+  padding:10px 16px;background:rgba(247,243,234,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+html[data-theme="dark"] .mobar{background:rgba(20,19,15,.94)}
+.mobar b{font-family:var(--serif);font-size:16px}
+.mobar button{margin-left:auto;font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;cursor:pointer;color:var(--ink)}
+.sheet{display:none}
+
+@media (max-width:1020px){
+  .wrap{grid-template-columns:1fr}
+  nav.side{display:none}
+  .mobar{display:flex}
+  .sheet{display:block;position:fixed;inset:0;z-index:70;background:var(--paper);padding:18px 18px 60px;overflow-y:auto}
+  .sheet[hidden]{display:none}
+  .sheet .top{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+  .sheet .top b{font-family:var(--serif);font-size:17px}
+  .sheet .top button{margin-left:auto;font:inherit;font-size:20px;line-height:1;border:0;background:none;color:var(--ink);cursor:pointer}
+  .ep-face{width:78px;height:100px}
+  header.hero{min-height:62vh}
+}
+@media (max-width:560px){
+  body{font-size:15.2px;line-height:1.84}
+  .ep-head{grid-template-columns:auto minmax(0,1fr);gap:12px}
+  .ep-face{display:none}
+  table{font-size:12.4px}
+  th,td{padding:8px 9px}
+  .prose h2{font-size:21px}
+  .gal{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+}
+@media print{
+  nav.side,.mobar,.sheet,#prog{display:none}
+  body{background:#fff}
+  .wrap{display:block}
+}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+
+<div class="mobar"><b>빈 페이지</b><button id="openSheet">목차</button><button id="themeM">밤/낮</button></div>
+<div class="sheet" id="sheet" hidden>
+  <div class="top"><b>빈 페이지 · 목차</b><button id="closeSheet" aria-label="닫기">✕</button></div>
+  <div id="sheetNav"></div>
+</div>
+
+<div class="wrap">
+<nav class="side" id="side">
+  <div class="brand">빈 페이지<small>Blank Page · Season 2</small></div>
+  <div class="grp">설정집</div>
+  <a href="#bh1">0. 한눈에 보기</a><a href="#bh5">1. 게임 기본 디자인 규칙</a><a href="#bh16">2. 세계의 규칙 — 책</a><a href="#bh24">3. 사건의 연쇄</a><a href="#bh29">4. 인물</a><a href="#bh36">5. 에피소드 아크</a><a href="#bh45">6. 관계</a><a href="#bh49">7. 적 — 하린</a><a href="#bh50">8. 톤과 문체</a><a href="#bh51">9. 학년 로드맵</a><a href="#bh52">10. 용어집</a><a href="#bh53">11. 파일 맵</a>
+  <div class="grp">여덟 장</div>
+  <a class="ep-a" href="#ep01"><i>01</i><span>끝나지 않는 영수증</span></a><a class="ep-a" href="#ep02"><i>02</i><span>이름을 세는 법</span></a><a class="ep-a" href="#ep03"><i>03</i><span>얼마까지 버티는가</span></a><a class="ep-a" href="#ep04"><i>04</i><span>두 사람의 해</span></a><a class="ep-a" href="#ep05"><i>05</i><span>기울어진 항로</span></a><a class="ep-a" href="#ep06"><i>06</i><span>세 집에 똑같이 가까운 자리</span></a><a class="ep-a" href="#ep07"><i>07</i><span>같은 이름의 두 사람</span></a><a class="ep-a" href="#ep08"><i>08</i><span>마지막 문장</span></a>
+  <div class="grp">보기</div>
+  <a href="#toc">여덟 장 한눈에</a>
+  <a href="#cast">인물 초상</a>
+  <a href="#art">배경 · 화풍</a>
+  <div class="tools">
+    <button id="themeD">밤/낮</button>
+    <button id="fsUp">글자 +</button>
+    <button id="fsDown">글자 −</button>
+  </div>
+</nav>
+
+<main>
+<header class="hero">
+  <img class="hv" src="assets/key-visual.jpg" alt="보존서고에 선 다섯 문지기와 떠 있는 백지">
+  <div class="veil"></div>
+  <div class="inner">
+    <div class="kick">새벽중학교 도서관 별관 3층 · 보존서고 · 21:00</div>
+    <h1>빈 <em>페이지</em></h1>
+    <p class="sub">문을 닫고, 그 밤을 책으로 적었다. 책은 1년 동안 아침 방송에서 읽혔다. 새 학년 첫날, 1장이 백지가 되었다. 백지가 된 장은 문이 되어, 무너진 채로 열린다.</p>
+    <div class="meta">
+      <span>중2 수학 · 8단원 = 8장</span>
+      <span>여덟 개의 마지막 문장</span>
+      <span>1단계 → 반쯤 읽힌 페이지</span>
+      <span>2단계 → 완전히 읽힌 페이지</span>
+      <span>매일 자정</span>
+    </div>
+  </div>
+</header>
+
+<section class="sec" id="toc">
+  <div class="eyebrow">Eight Chapters</div>
+  <h2>여덟 장 한눈에</h2>
+  <p class="lead">단원 번호와 장 번호가 같다. 학생이 "3단원 할래" 하면 3장이 나온다. 모든 장은 그 장만으로 읽힌다 — 첫 10줄 안에 누가·어디·무엇을·언제까지가 다 있다.</p>
+  <div class="toc-ep">
+    <a href="#ep01"><span>EP01</span><b>끝나지 않는 영수증</b><i>Ⅰ 유리수와 순환소수</i></a><a href="#ep02"><span>EP02</span><b>이름을 세는 법</b><i>Ⅱ 식의 계산</i></a><a href="#ep03"><span>EP03</span><b>얼마까지 버티는가</b><i>Ⅲ 일차부등식</i></a><a href="#ep04"><span>EP04</span><b>두 사람의 해</b><i>Ⅳ 연립일차방정식</i></a><a href="#ep05"><span>EP05</span><b>기울어진 항로</b><i>Ⅴ 일차함수</i></a><a href="#ep06"><span>EP06</span><b>세 집에 똑같이 가까운 자리</b><i>Ⅵ 삼각형과 사각형의 성질</i></a><a href="#ep07"><span>EP07</span><b>같은 이름의 두 사람</b><i>Ⅶ 도형의 닮음과 피타고라스</i></a><a href="#ep08"><span>EP08</span><b>마지막 문장</b><i>Ⅷ 경우의 수와 확률</i></a>
+  </div>
+</section>
+
+<section class="sec" id="bible">
+  <div class="eyebrow">World Bible</div>
+  <h2>설정집 정본</h2>
+  <div class="prose">
+  <blockquote class="quote"><strong>중2 수학 방탈출 시리즈 · 시즌 2 세계관·캐릭터·스토리 정본 v1.0</strong> (2022 개정 교육과정 중2 8단원 체제) 『여덟 번째 문』(중1, 시즌 1)의 후속작. 시즌 1에서 문을 닫고 그 밤을 책으로 적은 다음 해의 이야기다. <strong>독자의 규칙</strong> — <em>"읽는 사람이 있는 동안, 지워진 것은 다시 적힌다."</em></blockquote>
+<hr>
+<h2 id="bh1">0. 한눈에 보기</h2>
+<p><strong>세 문장으로 이 세계를 설명하면</strong></p>
+<ol><li>문을 닫고, 그 밤을 책으로 적었다. 책은 1년 동안 학교 방송에서 읽혔다.</li><li>새 학년이 시작된 날, 책의 장이 하나씩 <strong>백지</strong>가 된다. 백지가 된 장은 문이 되어, 무너진 채로 열린다.</li><li>장을 되살리는 방법은 하나뿐이다. 그 장을 <strong>다시 읽는 것.</strong> 여덟 장의 마지막 문장이 지워지기 전에, 자정까지.</li></ol>
+<div class="tw"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>시리즈명</td><td><strong>빈 페이지</strong> (THE BLANK PAGE) — 여덟 번째 문 시즌 2</td></tr><tr><td>학년</td><td>중2 수학 · 2022 개정 교육과정 8단원 = 8장</td></tr><tr><td>무대</td><td>새벽중학교 도서관 별관 3층 <strong>보존서고</strong>, 그리고 백지가 된 여덟 장</td></tr><tr><td>규칙</td><td>장은 <strong>읽히는 동안에만</strong> 글자로 남는다. 읽히지 않은 장은 백지가 된다</td></tr><tr><td>수집품</td><td><strong>여덟 개의 마지막 문장</strong> — 모으면 책의 머리말이 된다</td></tr><tr><td>사건</td><td>새 학년 첫날, 1장이 백지가 되었다. 하루에 한 장씩 옮는다</td></tr><tr><td>주인공</td><td><strong>한소율</strong>(중2) — 이번에는 문을 여는 사람이 아니라 <strong>읽는 사람</strong></td></tr><tr><td>함께 읽는 사람</td><td>다섯 문지기 — 윤채원·정민준·강태오·최도경, 그리고 여름</td></tr><tr><td>적</td><td><strong>하린</strong>(19, 졸업생) — 책을 쓴 사람. 여덟 장을 지우면 여름이 나온다고 믿는다</td></tr><tr><td>마감</td><td><strong>자정.</strong> 그날의 낭독이 자정을 넘기면, 그 장은 그날 읽히지 않은 것이 된다</td></tr><tr><td>분위기</td><td>종이와 잉크. 무섭지 않게, 조용하게. 사라지는 것은 소리가 나지 않는다</td></tr><tr><td>게임 구조</td><td><strong>2단계</strong> — 1단계(기본) → 일반 엔딩 「반쯤 읽힌 페이지」, 2단계(심화) → 진엔딩 「완전히 읽힌 페이지」</td></tr><tr><td>출제 원칙</td><td>1단계는 <strong>암산으로 풀리는 핵심 개념</strong>, 2단계는 <strong>오개념·실수 함정</strong> (1장)</td></tr><tr><td>퍼즐 방식</td><td>종이를 만지는 손동작이 개념이 되는 <strong>시그니처 기믹 2개</strong>를 장마다 (1.5~1.6)</td></tr></tbody></table></div>
+<h3 id="bh2">0.1 여덟 장 청사진 (2022 개정 교육과정 중2)</h3>
+<p>중2 수학은 8단원이다. 단원 번호와 장 번호를 1:1로 맞춘다. 학생이 "4단원 할래" 하고 들어오면 4장이 나와야 한다.</p>
+<div class="tw"><table><thead><tr><th>화</th><th>단원</th><th>장 제목</th><th>무대 (백지가 된 장)</th><th>시점</th><th>비고</th></tr></thead><tbody><tr><td>S2-EP01</td><td>Ⅰ. 유리수와 순환소수</td><td>「끝나지 않는 영수증」</td><td>부호의 시장 · 2년째 인쇄소</td><td>채원</td><td>1장 = 첫 백지</td></tr><tr><td>S2-EP02</td><td>Ⅱ. 식의 계산</td><td>「이름을 세는 법」</td><td>이름의 서고 · 2층 색인실</td><td>민준</td><td></td></tr><tr><td>S2-EP03</td><td>Ⅲ. 일차부등식</td><td>「얼마까지 버티는가」</td><td>작도의 성 · 적재 부두</td><td>도경</td><td></td></tr><tr><td>S2-EP04</td><td>Ⅳ. 연립일차방정식</td><td>「두 사람의 해」</td><td>좌표의 바다 · 두 등대 사이</td><td>소율</td><td>하린의 흔적 첫 발견</td></tr><tr><td>S2-EP05</td><td>Ⅴ. 일차함수</td><td>「기울어진 항로」</td><td>좌표의 바다 · 기운 항로</td><td>태오</td><td></td></tr><tr><td>S2-EP06</td><td>Ⅵ. 삼각형과 사각형의 성질</td><td>「세 집에 똑같이 가까운 자리」</td><td>펼침의 방 · 세 마을</td><td>도경</td><td>여름의 필체 확인</td></tr><tr><td>S2-EP07</td><td>Ⅶ. 도형의 닮음과 피타고라스 정리</td><td>「같은 이름의 두 사람」</td><td>이름의 서고 · 거울 서가</td><td>민준</td><td>지운 사람의 정체 확정</td></tr><tr><td>S2-EP08</td><td>Ⅷ. 경우의 수와 확률</td><td>「마지막 문장」</td><td>기록의 방 · 마지막 페이지</td><td>하린 → 소율</td><td>시즌 결말</td></tr></tbody></table></div>
+<p><strong>단원별 세부 개념 (교과서 목차 기준)</strong></p>
+<div class="tw"><table><thead><tr><th>단원</th><th>세부 개념</th></tr></thead><tbody><tr><td>Ⅰ</td><td>유리수와 소수 · 유리수의 소수 표현 · 순환소수의 분수 표현</td></tr><tr><td>Ⅱ</td><td>지수법칙 1 · 지수법칙 2 · 단항식의 곱셈과 나눗셈 · 다항식의 덧셈과 뺄셈 · 단항식과 다항식의 곱셈과 나눗셈</td></tr><tr><td>Ⅲ</td><td>부등식과 그 해 · 부등식의 성질 · 일차부등식의 풀이</td></tr><tr><td>Ⅳ</td><td>연립일차방정식과 그 해 · 연립일차방정식의 풀이</td></tr><tr><td>Ⅴ</td><td>함수 · 일차함수와 그 그래프 · 절편 · 기울기와 성질 · 식 구하기와 활용 · 일차함수와 일차방정식 · 그래프와 연립일차방정식</td></tr><tr><td>Ⅵ</td><td>이등변삼각형의 성질 · 직각삼각형의 합동 조건 · 삼각형의 외심 · 삼각형의 내심 · 평행사변형의 성질 · 평행사변형이 되는 조건 · 여러 가지 사각형의 성질</td></tr><tr><td>Ⅶ</td><td>닮은 도형 · 삼각형의 닮음 조건 · 평행선 사이의 선분의 길이의 비 · 삼각형의 무게중심 · 피타고라스 정리</td></tr><tr><td>Ⅷ</td><td>사건과 경우의 수 · 확률의 뜻 · 확률의 기본 성질 · 확률의 계산</td></tr></tbody></table></div>
+<h3 id="bh3">0.2 시즌 1에서 이어지는 것, 바뀌는 것</h3>
+<div class="tw"><table><thead><tr><th>항목</th><th>시즌 1 『여덟 번째 문』</th><th>시즌 2 『빈 페이지』</th></tr></thead><tbody><tr><td>주인공의 역할</td><td>문을 여는 사람 (이유를 찾는 사람)</td><td><strong>읽는 사람</strong> (기억하는 사람)</td></tr><tr><td>적</td><td>한재우 — 잃은 딸을 되찾으려 <strong>문을 여는</strong> 사람</td><td>하린 — 잃은 사람을 붙잡으려 <strong>책을 지우는</strong> 사람</td></tr><tr><td>수집품</td><td>놋쇠 열쇠 조각 8개</td><td><strong>마지막 문장 8개</strong> (모으면 머리말)</td></tr><tr><td>2단계 입장 암호</td><td><code>DOOR{화}-{답}</code></td><td><code>S2-DOOR{장}-{답}</code></td></tr><tr><td>마감</td><td>여덟 번째 새벽 4시</td><td><strong>그날 자정</strong> (마지막 화만 자정을 넘긴다)</td></tr><tr><td>수집 동기</td><td>조각을 모아야 문이 닫힌다</td><td>문장을 모아야 책이 남는다</td></tr><tr><td>인물</td><td>소율 1학년, 문지기 다섯</td><td><strong>모두 한 학년 진급.</strong> 소율 중2, 세계도 2년째</td></tr><tr><td>화풍·연출</td><td>밤의 학교, 신비와 모험</td><td><strong>종이·활자·연필 자국.</strong> 사라지는 것은 조용하다</td></tr><tr><td>실패의 의미</td><td>틀린 답은 단서다</td><td>틀린 답은 <strong>연필 자국</strong>이 되어 지워진 문장을 가리킨다</td></tr><tr><td>감정의 중심</td><td>아버지를 찾는 딸</td><td><strong>읽어 주는 사람이 있는가</strong></td></tr></tbody></table></div>
+<p><strong>진급은 학생에게만 일어나지 않았다.</strong> 책이 1년 동안 읽히는 동안, 여덟 세계도 1년을 살았다. 시장에는 2년째 영수증이 쌓였고, 서고에는 2층이 열렸고, 작도의 성에는 새 부두가 들어섰다. 그 1년을 쓴 사람은 여름이다. 그래서 시즌 2의 수학은 중2다 — 여름이 중2가 되었기 때문이다.</p>
+<h3 id="bh4">0.3 한 장만 읽어도 알 수 있게 (Standalone)</h3>
+<p>시즌 2는 시즌 1을 안 한 학생이 1장부터 바로 들어와도 된다. 그러려면 세 가지를 지킨다.</p>
+<div class="tw"><table><thead><tr><th>규칙</th><th>내용</th></tr></thead><tbody><tr><td><strong>첫 10줄 안에 넷</strong></td><td>누가(3줄) · 어디(2줄) · 무엇을 하러(3줄) · 언제까지(2줄). 10줄이 지나면 이미 문 앞이다</td></tr><tr><td><strong>이전 이야기는 카드 한 장</strong></td><td>화면 모서리에 「1년 전 — 문을 닫고, 그 밤을 책으로 적었다」 두 줄. 누르면 세 줄이 펼쳐진다. 안 눌러도 진행에 지장 없음</td></tr><tr><td><strong>모르는 이름은 그 자리에서</strong></td><td>처음 나오는 인물은 이름 옆에 역할 한 줄을 붙인다. "하린 — 책을 쓴 사람". 독자가 외울 필요 없게</td></tr></tbody></table></div>
+<hr>
+<h2 id="bh5">1. 게임 기본 디자인 규칙</h2>
+<blockquote class="quote"><strong>이 장은 선택이 아니라 정본이다.</strong> 모든 장은 <strong>1단계(기본) → 일반 엔딩</strong>, <strong>2단계(심화) → 진엔딩</strong>의 두 층으로 만들고, 각 단원의 개념을 <strong>종이를 만지는 손동작</strong>으로 체험하는 시그니처 기믹을 2개 둔다. 입력창만 반복하는 '화면으로 푸는 문제집'은 만들지 않는다.</blockquote>
+<h3 id="bh6">1.1 두 단계와 두 엔딩</h3>
+<div class="tw"><table><thead><tr><th>단계</th><th>난이도</th><th>문제의 목적</th><th>도달하는 결말</th><th>해금</th></tr></thead><tbody><tr><td><strong>1단계</strong></td><td>기본 · 거의 모든 학생</td><td>각 단원의 <strong>핵심 개념 확인</strong></td><td><strong>일반 엔딩 — 「반쯤 읽힌 페이지」</strong> 장의 줄거리가 돌아온다</td><td>처음부터</td></tr><tr><td><strong>2단계</strong></td><td>심화 · 도전자</td><td><strong>오개념·실수</strong>를 함정으로</td><td><strong>진엔딩 — 「완전히 읽힌 페이지」</strong> 그 장의 <strong>마지막 문장</strong>이 돌아온다</td><td>1단계 통과 후</td></tr></tbody></table></div>
+<ul><li><strong>1단계를 통과하면 장은 절반쯤 읽힌다.</strong> 방의 불이 켜지고, 사라지던 사람이 다시 서고, 다음 장의 위치가 남는다. 대신 <strong>문장 하나가 비어 있다.</strong> 마지막 줄이 지워진 채로 장이 닫힌다.</li><li><strong>2단계는 그 빈 줄을 채운다.</strong> 여름이 쓴 마지막 문장이 돌아오고, 1단계에서 본 장면의 의미가 뒤집힌다.</li><li><strong>2단계는 짧고 굵게.</strong> 1단계가 8~10문제라면 2단계는 <strong>핵심 심화 2~3문제 + 변형 방 1~2개</strong>. 1단계 방의 숫자만 바꾼 반복은 금지한다.</li><li><strong>엔딩의 차이는 정보량이다.</strong> 일반 엔딩은 줄거리를, 진엔딩은 <strong>한 문장</strong>을 준다. 그 문장이 여덟 개 모이면 책의 머리말이 된다. 어느 쪽도 "실패"가 아니다.</li></ul>
+<h3 id="bh7">1.2 1단계 출제 원칙 — 암산으로 풀리는 핵심 개념</h3>
+<ol><li><strong>필산을 시키지 않는다.</strong> 종이를 꺼내야 하는 계산은 1단계에 두지 않는다. 수치는 한두 자리 정수, 분모가 2·4·5·8·10인 분수, 2·3·5의 거듭제곱 안에서 고른다.</li><li><strong>한 문제에 개념 하나.</strong> 그 단원의 핵심 질문만 확인한다. 소수는 끝나는가 / 지수는 더하는가 곱하는가 / 부등호는 언제 뒤집히는가 / 두 조건이 만나는 곳은 어디인가 / 기울기는 무엇을 세는가 / 외심은 어느 점인가 / 닮으면 무엇이 같아지는가 / 경우의 수는 무엇을 세는가.</li><li><strong>계산 단계는 두 번까지.</strong> <code>1/8 = 0.125</code> (O) · <code>(3x²y)² ÷ 6x³y²</code> (X — 2단계로 보낸다).</li><li><strong>답은 짧게 떨어진다.</strong> 정수 또는 짧은 기호. 분수가 필요하면 분모나 분자만 묻는다. ("0.1̄2̄을 기약분수로 나타낼 때 분모는?")</li><li><strong>힌트는 3단계.</strong> 힌트는 정답이 아니라 <strong>개념</strong>을 말한다. 3번째 힌트에서만 답을 보여 준다.</li><li><strong>1단계 마지막 자물쇠의 답이 2단계 입장 암호가 된다.</strong></li></ol>
+<h3 id="bh8">1.3 2단계 출제 원칙 — 오개념·실수 함정</h3>
+<ol><li><strong>함정은 그 단원에서 학생들이 실제로 많이 하는 오개념</strong>으로 만든다. 장별 대표 함정은 1.7 표에 고정해 두었다.</li><li><strong>함정은 문제가 아니라 미스터리의 장치다.</strong> 지워진 자리, 덧쓴 숫자, 두 번 인쇄된 영수증, 반대로 접힌 도면. 플레이어가 "이 숫자가 왜 반대지?"를 먼저 느끼고 계산하게 만든다.</li><li><strong>오답에는 캐릭터의 짚기 대사가 따라온다.</strong> "오답입니다"로 끝내지 않는다. 그 문지기의 말투로 <strong>실수 지점만 1~2문장</strong> 짚고, 정답은 말하지 않는다.</li></ol>
+<ul><li>채원 — "0.333…은 0.3이 아니야. 점이 없으면 다른 수야."</li><li>민준 — "지수는 곱하는 횟수야. 더하는 횟수가 아니야."</li><li>도경 — "음수를 곱했어. 부등호가 뒤집혀야 해."</li></ul>
+<ol><li><strong>함정 답도 자국을 남긴다.</strong> 함정을 밟으면 종이에 <strong>연필 자국</strong>이 생기고, 그 자국이 진엔딩에서 지워진 문장의 위치를 가리킨다. (2.4 — <em>틀린 답은 자국이다.</em>)</li><li><strong>2단계에도 필산은 없다.</strong> 심화는 계산량이 아니라 <strong>개념의 경계</strong>로 만든다.</li></ol>
+<h3 id="bh9">1.4 진행 저장과 2단계 입장 암호</h3>
+<div class="tw"><table><thead><tr><th>항목</th><th>규칙</th></tr></thead><tbody><tr><td>자동 저장</td><td>단계별 진행을 <code>localStorage</code>에 저장한다. 같은 기기에서는 이어서 플레이</td></tr><tr><td>2단계 해금</td><td>1단계 일반 엔딩을 본 순간 해금. 해금 상태도 <code>localStorage</code>에 저장</td></tr><tr><td>2단계 입장 암호</td><td>일반 엔딩 화면에 <strong>암호 한 줄</strong>을 띄운다. 다른 기기(학교 컴퓨터·태블릿)에서 그 암호를 입력하면 1단계를 건너뛰고 2단계로 바로 들어간다</td></tr><tr><td>암호 형식</td><td><code>S2-DOOR{장번호}-{1단계 마지막 자물쇠의 답}</code> — 장마다 고정. 예) S2-EP01 <code>S2-DOOR1-33</code></td></tr><tr><td>오입력</td><td>"그 장은 아직 백지야." 한 줄. 진행에는 영향 없음</td></tr><tr><td>모은 문장</td><td>진엔딩에서 얻은 마지막 문장은 <strong>책갈피</strong>에 저장된다. 8장에서 책갈피를 펼친다</td></tr></tbody></table></div>
+<h3 id="bh10">1.5 시그니처 기믹 표준 — 종이를 만지는 네 가지 손동작</h3>
+<blockquote class="quote">시즌 1의 방탈출 표준 기믹(인벤토리·필터·겹치기·연쇄 잠금)을 계승하되, 시즌 2의 무대가 <strong>책과 종이</strong>이므로 표준을 종이 쪽으로 옮긴다. 모든 장은 아래 네 가지 중 <strong>최소 두 가지</strong>를 쓰고, 그중 하나는 그 단원의 개념 자체를 조작하게 만든다.</blockquote>
+<div class="tw"><table><thead><tr><th>#</th><th>표준 기믹</th><th>무엇을 하는가</th><th>조작</th><th>이 시리즈의 적용 예</th><th>폴백</th></tr></thead><tbody><tr><td><strong>①</strong></td><td><strong>연필 소묘 — 눌린 자국 드러내기</strong></td><td>백지 위를 연필 옆면으로 문질러, 지워진 글자가 눌러 놓은 홈을 드러낸다</td><td>연필을 집어 종이 위를 문지르기 (드래그), 자국이 진해질 때까지</td><td>지워진 마지막 문장 읽기, 지운 사람의 필체 확인, 덧쓴 숫자 아래 원래 값</td><td>「문지르기」 버튼을 누른 채 유지, 3초에 한 번씩 진해짐</td></tr><tr><td><strong>②</strong></td><td><strong>겹쳐 읽기 — 두 장 포개기</strong></td><td>반투명 장을 다른 장 위에 포개야 한 문장이 완성된다</td><td>장을 끌어 옮기고 돌리기</td><td>두 규칙 카드를 겹쳐 교차점 찾기, 앞뒤로 인쇄된 영수증 겹치기</td><td>「겹쳐 보기」 버튼 → 겹쳤을 때 보이는 값을 목록으로</td></tr><tr><td><strong>③</strong></td><td><strong>지우개 — 지워야 보이는 것</strong></td><td>위에 덧쓴 것을 지우면 아래의 원래 것이 드러난다. 단, 잘못 지우면 필요한 줄도 사라진다</td><td>지우개로 문질러 지우기, 지운 양만큼 남은 잉크 게이지</td><td>순환마디 위에 덧쓴 점 지우기, 틀린 풀이를 지워 진짜 해 남기기</td><td>「여기만 지우기」 체크 후 실행</td></tr><tr><td><strong>④</strong></td><td><strong>낭독 — 순서대로 소리 내어 읽기</strong></td><td>흩어진 문장 조각을 페이지 순서대로 놓고, 낭독대에서 읽어야 문이 열린다</td><td>조각을 순서대로 배열 → 낭독대에서 재생</td><td>장의 첫 문장 복원, 여름의 끊긴 말 잇기, 책의 머리말 완성</td><td>배열 없이 번호 입력으로 순서 제출</td></tr></tbody></table></div>
+<p><strong>규격 원칙</strong></p>
+<ol><li><strong>한 장에 새 조작은 2개까지.</strong> 네 표준 중 두 개를 고르고, 나머지 문제는 기본 조작(숫자 입력·카드 선택·수직선 밀대·다이얼)을 재사용한다.</li><li><strong>개념 = 조작.</strong> 손동작이 곧 그 단원의 개념이어야 한다. (소묘는 '드러내기' = 유한소수 판별, 겹치기는 '동시에' = 연립, 지우개는 '빼기' = 지수 나눗셈, 낭독은 '순서' = 경우의 수)</li><li><strong>실패가 보이게.</strong> 잘못 문지르면 종이가 찢어지고, 잘못 지우면 필요한 줄까지 사라지고, 겹친 장이 어긋나면 두 선이 만나지 않는다.</li><li><strong>모든 기믹에 폴백.</strong> 드래그가 어려운 기기에서는 같은 문제를 탭·입력으로 풀 수 있게 한다.</li><li><strong>연쇄는 3단계까지.</strong> 잠금 사슬이 3단계를 넘으면 학생이 "무엇을 아직 안 했는지"를 잃는다.</li></ol>
+<h3 id="bh11">1.6 장별 시그니처 기믹 (2개씩)</h3>
+<div class="tw"><table><thead><tr><th>화</th><th>단원</th><th>기믹 A</th><th>기믹 B</th><th>두는 방</th><th>1단계 예시 → 2단계 함정</th></tr></thead><tbody><tr><td>S2-EP01</td><td>유리수와 순환소수</td><td><strong>나눗셈 릴</strong> — 끝없이 도는 나눗셈 테이프에 점 두 개를 찍어 마디를 닫는다</td><td><strong>9·99·90 접시</strong> — 순환소수를 접시에 부어 분수로 되돌린다</td><td>인쇄소 · 되돌림 접시대</td><td>1/3 = 0.3̄에 점 찍기 → 0.1̄2̄에 9 접시를 고르는 함정</td></tr><tr><td>S2-EP02</td><td>식의 계산</td><td><strong>이름 도장</strong> — 같은 이름 도장을 겹쳐 찍어 지수를 만든다</td><td><strong>지수 지우개</strong> — 겹친 도장을 지워 나눗셈을 한다</td><td>색인실 · 도장방</td><td>a³ = 도장 3번 → (a²)³에서 2+3으로 찍는 함정</td></tr><tr><td>S2-EP03</td><td>일차부등식</td><td><strong>적재 저울</strong> — 짐을 실으면 다리가 휘고 한계선이 뜬다</td><td><strong>뒤집힘 판</strong> — 음수 쪽으로 기울이면 판이 뒤집히며 부등호가 뒤집힌다</td><td>적재 부두 · 경계 다리</td><td>x+3&gt;5 → x&gt;2 → −2x&gt;6에서 방향을 안 뒤집는 함정</td></tr><tr><td>S2-EP04</td><td>연립일차방정식</td><td><strong>두 직선 교차판</strong> — 규칙 카드를 직선으로 밀어 교차점을 만든다</td><td><strong>가감 접시</strong> — 두 식 카드를 겹쳐 더하거나 빼 한 문자를 없앤다</td><td>두 등대 · 가감 접시대</td><td>x+y=9, x−y=3 → (6,3) → (3,6)으로 읽는 함정</td></tr><tr><td>S2-EP05</td><td>일차함수</td><td><strong>기울기 레일</strong> — 배의 항로를 기울기 손잡이로 맞춰 부두에 닿게 한다</td><td><strong>두 점 자</strong> — 두 점을 찍으면 식이 뜨는 자</td><td>기운 항로 · 부두 입구</td><td>y=2x+3의 기울기 2 → 증가량을 뒤집어 1/2로 놓는 함정</td></tr><tr><td>S2-EP06</td><td>삼각형과 사각형의 성질</td><td><strong>접어서 만드는 수직이등분선</strong> — 종이의 세 꼭짓점을 겹쳐 접으면 세 변의 수직이등분선이 접히고, 접힌 선이 만나는 자리에 우물을 판다</td><td><strong>쟁반 밀어 넣기</strong> — 세 각을 접어 각의 이등분선을 만들고, 그 자리에 쟁반(내접원)을 밀어 넣는다</td><td>세 마을 · 우물 자리</td><td>두 각 65°·50° → 65° → 외심과 내심 자리를 바꾸는 함정</td></tr><tr><td>S2-EP07</td><td>도형의 닮음과 피타고라스</td><td><strong>확대 격자 + 면적 타일</strong> — 2배로 키우면 타일이 4장 필요함을 센다</td><td><strong>피타고라스 타일 퍼즐</strong> — a²·b² 조각을 옮겨 c²를 채운다</td><td>거울 서가 · 타일 마당</td><td>5-12-13의 빗변 13 → 닮음비 2배에 넓이 2배로 답하는 함정</td></tr><tr><td>S2-EP08</td><td>경우의 수와 확률</td><td><strong>6×6 표 채우기</strong> — 주사위 두 개의 표 36칸을 손으로 채운다</td><td><strong>주머니 시뮬레이터</strong> — 구슬을 넣고 뽑아 확률을 확인한다</td><td>기록의 방 · 주머니</td><td>합이 7인 경우 6가지 → 경우의 수를 11로 세는 함정</td></tr></tbody></table></div>
+<h3 id="bh12">1.7 장별 2단계 적용표</h3>
+<div class="tw"><table><thead><tr><th>화</th><th>1단계 핵심 개념 (암산)</th><th>마지막 답 · 암호</th><th>2단계에서 달라지는 것</th><th>대표 함정</th></tr></thead><tbody><tr><td>S2-EP01</td><td>1/8=0.125 · 1/3=0.3̄ · 2/9=0.2̄ · 0.5̄=5/9 · 7/40 유한소수</td><td>33 · <code>S2-DOOR1-33</code></td><td>영수증의 뒷면이 앞면과 같은 날짜가 아니다. 유나의 기록은 지워진 것이 아니라 <strong>아직 인쇄되지 않은 것</strong></td><td>0.3̄=0.3 · 3/12를 무한소수로 · 0.9̄≠1 · 유한소수 판별에서 약분 생략</td></tr><tr><td>S2-EP02</td><td>a²×a³=a⁵ · (a²)³=a⁶ · x⁸÷x⁵=x³ · 3x·2x=6x² · a⁰=1</td><td>1 · <code>S2-DOOR2-1</code></td><td>색인 카드의 이름이 두 사람 몫이다. 한 이름이 두 곳에 적혀 있다</td><td>a²×a³=a⁶ · (a²)³=a⁵ · a⁰=0 · 3x·4x=12x · −(x−3)=−x−3</td></tr><tr><td>S2-EP03</td><td>x+3&gt;5 → x&gt;2 · 2x&lt;8 → x&lt;4 · −2x&gt;6 → x&lt;−3 · x−1≤2 → x≤3</td><td>4 · <code>S2-DOOR3-4</code></td><td>다리의 한계는 무게가 아니라 <strong>사람 수</strong>로 적혀 있다. 어른과 아이를 같은 1로 세면 안 된다</td><td>음수를 곱해도 부등호 유지 · −x&gt;5 → x&gt;−5 · 이상과 초과 · 해는 하나</td></tr><tr><td>S2-EP04</td><td>x+y=7, x−y=1 → (4,3) · 2x+y=10, x−y=2 → (4,2) · 평행이면 해 없음</td><td>6 · <code>S2-DOOR4-6</code></td><td>두 등대의 불빛이 만나는 자리는 <strong>바다 위</strong>다. 배가 지나갈 수 없는 자리</td><td>(x,y) 순서 · 한 식만 풀기 · 해가 없는데 억지로 찾기 · 가감 시 부호</td></tr><tr><td>S2-EP05</td><td>y=2x+3 기울기 2 · y=−x+1 · x=4일 때 y=2x−1 → 7 · (0,1),(2,5) → y=2x+1</td><td>2 · <code>S2-DOOR5-2</code></td><td>항로의 기울기가 바뀐 것이 아니라 <strong>바다가 기울었다.</strong> 배는 곧게 가는데 길이 휜다</td><td>기울기 뒤집기 · y절편과 x절편 · 평행과 일치 · 일차함수가 아닌 것</td></tr><tr><td>S2-EP06</td><td>삼각형 65°·50° → 65° · 사각형 360° · 이등변 두 밑각 · 외심까지 거리 같음</td><td>65 · <code>S2-DOOR6-65</code></td><td>세 마을 우물은 외심이 아니라 <strong>내심</strong> 자리였다. 세 길에서 같은 거리</td><td>외심과 내심 혼동 · 둔각삼각형 외심의 위치 · 평행사변형 조건 하나 빠뜨림</td></tr><tr><td>S2-EP07</td><td>닮음비 2:3 → 넓이비 4:9 · 무게중심 2:1 · 3-4-5 → 5 · 5-12-13 → 13</td><td>13 · <code>S2-DOOR7-13</code></td><td>거울 서가의 두 사람은 닮음이 아니라 <strong>합동</strong>이었다. 같은 사람이 두 번 적힌 것</td><td>닮음비에 넓이비를 그대로 · 무게중심 1:2 방향 · 빗변 아닌 변에 피타고라스</td></tr><tr><td>S2-EP08</td><td>1/2 · 1/4 · 두 주사위 합 7 → 6/36 · 여사건 · 5개 중 2개 → 10가지</td><td>6 · <code>S2-DOOR8-6</code></td><td>하린의 계산에는 <strong>독자</strong>가 빠져 있었다. 표본공간을 여덟 장으로 잡은 것이 처음부터 틀렸다</td><td>두 주사위 경우의 수 11 · 확률이 1보다 큼 · 여사건 생략 · 표본공간 축소</td></tr></tbody></table></div>
+<h3 id="bh13">1.8 방탈출 연출 규격 (시즌 1 v4.0 계승)</h3>
+<p>시즌 2는 아래 여섯 가지를 <strong>그대로</strong> 지킨다. 새로 만드는 화면도 이 규격 위에서 만든다.</p>
+<div class="tw"><table><thead><tr><th>#</th><th>규격</th><th>내용</th></tr></thead><tbody><tr><td>1</td><td><strong>단서 게이팅</strong></td><td>방의 단서를 <strong>모두 확인해야</strong> 자물쇠가 열린다. 문제만 풀고 넘어가면 "다른 것을 눌러볼 이유"가 없다. 자물쇠 옆에 <strong>단서 3칸 체크</strong>를 항상 띄운다</td></tr><tr><td>2</td><td><strong>소지품 인벤토리</strong></td><td>바닥·책상의 물건을 주워 가방에 넣고 대상에 끌어다 쓴다. 시즌 2의 기본 소지품은 <strong>연필 · 지우개 · 돋보기 · 접는 자</strong> 넷</td></tr><tr><td>3</td><td><strong>반신 스탠딩</strong></td><td>캐릭터 반신은 대사창 <strong>위</strong>에 서고, 버튼·핫스팟을 가리지 않는다. 모바일 390 · 태블릿 768 · PC 1440에서 검증</td></tr><tr><td>4</td><td><strong>초상 레이아웃</strong></td><td>대사창 왼쪽 <code>#bgFrame</code>에 상황 이미지를 넣고, <code>sceneImageRect()</code>로 화면비에 맞춰 자른다. 인물 초상은 <code>object-fit: contain</code>으로 얼굴이 잘리지 않게</td></tr><tr><td>5</td><td><strong>엔딩 컷신</strong></td><td>일반 엔딩 2컷, 진엔딩 3컷. 컷마다 한 줄 자막. 진엔딩 마지막 컷에서 <strong>마지막 문장</strong>이 손글씨로 나타난다</td></tr><tr><td>6</td><td><strong>단원 테마 BGM</strong></td><td>장마다 테마 1곡. 방 이동 시 크로스페이드, 컷신에서는 −6dB. 소리는 기본 꺼짐, 시작 화면에서 켠다</td></tr></tbody></table></div>
+<p><strong>추가 규격 — 종이의 물성</strong></p>
+<ul><li>방의 배경은 <strong>종이</strong>다. 지워진 부분은 잉크가 아니라 <strong>종이의 결</strong>로 보인다. 빈 곳에 커서를 올리면 종이가 살짝 눌린다.</li><li>사라지는 연출은 <strong>소리가 없다.</strong> 사람이 백지가 될 때 효과음 대신 주변이 조용해진다. (8장 — 무섭지 않게)</li><li>글자는 손글씨와 활자를 구분한다. <strong>하린은 활자</strong>, <strong>여름은 손글씨</strong>. 필체 차이가 단서다.</li></ul>
+<h3 id="bh14">1.9 오프닝 10줄 규격</h3>
+<p>모든 장은 첫 10줄 안에 넷을 말한다. 대사든 지문이든 상관없다. 10줄이 지나면 주인공은 이미 문 앞에 서 있어야 한다.</p>
+<div class="tw"><table><thead><tr><th>줄</th><th>무엇을</th><th>예 (S2-EP01)</th></tr></thead><tbody><tr><td>1~3</td><td><strong>누가</strong> — 이름, 지금 처지</td><td>"윤채원, 열여덟. 시장 장부소장 대리."</td></tr><tr><td>4~5</td><td><strong>어디</strong> — 장소의 이상한 점 하나</td><td>"인쇄소의 영수증이 어제부터 끝나지 않는다."</td></tr><tr><td>6~8</td><td><strong>무엇을 하러</strong> — 오늘의 목표</td><td>"끝나지 않는 영수증을 끊고, 유나의 기록을 되찾는다."</td></tr><tr><td>9~10</td><td><strong>언제까지</strong> — 마감과 대가</td><td>"자정까지. 못 끊으면 이 장은 백지가 된다."</td></tr></tbody></table></div>
+<h3 id="bh15">1.10 중2 아케이드와의 역할 분담</h3>
+<p>같은 저장소의 <code>arcade/</code>에서 <strong>둘째 피클이 중2 아케이드</strong>(<code>arcade/docs/grade2.html</code>, 3분 한 판 · 5스테이지)를 만들고 있다. 두 게임은 학년과 단원이 같으므로 <strong>손동작이 겹치면 학생이 두 번 배운다.</strong> 그래서 단원마다 한쪽이 가져간다.</p>
+<div class="tw"><table><thead><tr><th>단원</th><th>아케이드가 가져간 손동작 (3분 판)</th><th>방탈출이 가져간 손동작 (이 설정집)</th><th>겹치지 않게 한 것</th></tr></thead><tbody><tr><td>Ⅰ 유리수와 순환소수</td><td><strong>소수 검수 컨베이어</strong> — 분모를 스캔해 유한·순환 두 칸에 던지기</td><td><strong>나눗셈 릴</strong> — 직접 나눠 나머지가 되풀이되는 순간을 잡아 점을 찍는다</td><td>아케이드는 '판정', 방탈출은 '나눗셈 그 자체'. 방탈출에는 분류 벨트를 두지 않는다</td></tr><tr><td>Ⅱ 식의 계산</td><td><strong>지수 합체</strong> — 같은 밑 카드를 겹쳐 지수를 합치고, 레이저로 괄호를 조사</td><td><strong>이름 도장 · 지수 지우개</strong> — 도장을 겹쳐 찍고, 지우개로 덜어 낸다</td><td>아케이드는 '합체', 방탈출은 '찍기와 지우기'. 방탈출에는 합체 판을 두지 않는다</td></tr><tr><td>Ⅲ 일차부등식</td><td><strong>부등호 게이트 러너</strong> — 달리며 레버를 스와이프해 방향을 뒤집는다</td><td><strong>적재 저울 · 뒤집힘 판</strong> — 짐을 실어 다리가 휘고, 판이 뒤집히며 부등호가 뒤집힌다</td><td>아케이드는 '달리기', 방탈출은 '세우기'. 방탈출에는 게이트 러너를 두지 않는다</td></tr><tr><td>Ⅳ 연립일차방정식</td><td><strong>가감법 해독 관제소</strong> — 식 카드를 정수배로 복제해 레일에서 소거</td><td><strong>두 직선 교차판</strong> — 등대 두 개의 불빛을 물리적으로 교차시킨다</td><td>아케이드는 '계산대', 방탈출은 '공간'. 방탈출의 가감 접시는 소거가 아니라 <strong>겹쳐 읽기</strong>로만 쓴다</td></tr><tr><td>Ⅴ 일차함수</td><td><strong>기울기 레이저 조준</strong> — a·b 이중 손잡이로 표적 점을 꿰뚫는다</td><td><strong>기울기 레일</strong> — 배의 항로를 맞춰 부두에 닿게 한다. 기운 것은 배가 아니라 바다다</td><td>아케이드는 '조준', 방탈출은 '도착'. 방탈출에는 표적 점 사격을 두지 않는다</td></tr><tr><td>Ⅵ 삼각형과 사각형</td><td><strong>기하 성질 쉘터 · 작도 공방</strong> — 컴퍼스로 외심·내심 원을 그리고 사각형을 진화시킨다</td><td><strong>종이 접기</strong> — 꼭짓점을 겹쳐 접어 수직이등분선과 각의 이등분선을 만들고, 쟁반을 밀어 넣는다</td><td>아케이드는 '컴퍼스', 방탈출은 '접기'. 방탈출에는 컴퍼스 작도를 두지 않는다 (종이의 물성으로 통일)</td></tr><tr><td>Ⅶ 닮음·피타고라스</td><td><strong>닮음 스케일 슬라이더 · 직각 브리지</strong> — 도형을 m배로 키워 넓이 게이지를 본다</td><td><strong>확대 격자 · 타일 옮기기</strong> — 종이 타일을 잘라 옮겨 a²+b²=c²를 손으로 채운다</td><td>아케이드는 '슬라이더', 방탈출은 '자르고 옮기기'. 방탈출에는 배율 슬라이더를 두지 않는다</td></tr><tr><td>Ⅷ 경우의 수와 확률</td><td><strong>사건 분기 터널 · 위조 확률 적발</strong> — 갈림길을 잇고 곱하며 위조 카드에 도장</td><td><strong>6×6 표 채우기 · 주머니</strong> — 36칸을 손으로 채우고 구슬을 뽑는다</td><td>아케이드는 '터널', 방탈출은 '표와 주머니'. 방탈출에는 분기 터널을 두지 않는다</td></tr></tbody></table></div>
+<p><strong>규칙 셋</strong></p>
+<ol><li><strong>한 단원에 한 손동작.</strong> 같은 단원의 두 게임이 같은 조작을 쓰면, 방탈출 쪽이 물러난다. (방탈출은 서사와 방이 있으므로 조작을 바꿔도 재미가 남는다)</li><li><strong>오개념 이름은 맞춘다.</strong> 아케이드의 오개념 코드(약분 먼저, 뒤집힘 누락, 순환마디 자릿수, 순서쌍 순서, 기울기·절편 바꿈, SSA 합동, 닮음비를 넓이비로)와 이 설정집의 함정 이름을 <strong>같은 말</strong>로 적는다. 학생이 두 게임에서 같은 이름의 실수를 만나면 한 번 배운 것이 두 번 확인된다.</li><li><strong>확률은 마지막에 한 번 더.</strong> 8장의 '표본공간에 독자가 없다'는 방탈출만의 서사적 오류다. 아케이드의 위조 확률 적발과 <strong>같은 개념(표본공간 세기)을 다른 얼굴로</strong> 한 번 더 만난다.</li></ol>
+<hr>
+<h2 id="bh16">2. 세계의 규칙 — 책</h2>
+<h3 id="bh17">2.1 왜 책인가</h3>
+<p>시즌 1의 마지막에 다섯 문지기는 여덟째 열쇠로 여덟 번째 문을 닫았다. 닫으면 문 너머의 세계는 사라진다. 하린은 그 대신 <strong>그 밤을 책으로 적었다.</strong> 적힌 문은 닫혀도 사라지지 않는다. 1년 동안 책은 살아 있었고, 여름은 책 속에서 여덟 세계를 계속 지켰다.</p>
+<p>문제는 책이 <strong>읽히는 동안에만</strong> 살아 있다는 것이다. 읽는 사람이 없으면 글자는 남아도 장은 잊힌다. 잊힌 장은 백지가 되고, 백지는 문이 된다. 문이 열리면 그 세계가 이쪽으로 새어 나오는 것이 아니라, <strong>이쪽이 그 세계로 빨려 들어간다.</strong> 그래서 방탈출이다. 플레이어는 백지가 된 장 속으로 들어가, 무너진 방을 다시 세운다.</p>
+<h3 id="bh18">2.2 책의 다섯 규칙</h3>
+<div class="tw"><table><thead><tr><th>#</th><th>규칙</th><th>무엇을 뜻하는가</th><th>게임에서</th></tr></thead><tbody><tr><td>1</td><td><strong>읽히는 동안에만 글자다</strong></td><td>낭독이 끊긴 장부터 백지가 된다</td><td>그날의 낭독이 자정을 넘기면 그 장이 열린다</td></tr><tr><td>2</td><td><strong>백지는 문이다</strong></td><td>백지가 된 장은 무너진 채로 열려 있다</td><td>방이 곧 장이다. 방을 고치면 장이 돌아온다</td></tr><tr><td>3</td><td><strong>자국은 남는다</strong></td><td>지워도 눌린 홈은 사라지지 않는다</td><td>연필 소묘로 지워진 문장을 읽는다. 틀린 답도 자국을 남긴다</td></tr><tr><td>4</td><td><strong>장은 수학으로 서 있다</strong></td><td>그 장의 줄거리는 그 단원의 법칙으로 짜여 있다</td><td>1단계 = 줄거리, 2단계 = 마지막 문장</td></tr><tr><td>5</td><td><strong>마지막 문장은 여름이 썼다</strong></td><td>여덟 장의 마지막 줄은 모두 여름의 손글씨다</td><td>2단계 보상이 그 문장. 여덟 개를 모으면 머리말</td></tr></tbody></table></div>
+<p><strong>규칙 5의 의미</strong> — 여름은 1년 동안 여덟 세계의 다음 장을 썼다. 매 장의 마지막 문장은 그 장을 닫는 못이다. 못이 빠지면 장이 열린 채 흩어진다. 하린은 그 못을 하나씩 뽑고 있다. 못이 빠진 장은 열리고, 그 장을 닫고 있던 여름의 일부도 함께 빠진다. 하린은 그것을 모른다.</p>
+<h3 id="bh19">2.3 백지</h3>
+<p>백지가 된 장은 하얗지 않다. <strong>거의 하얗다.</strong> 종이의 결이 남아 있고, 가장자리에 먹이 번진 테두리가 있고, 문장이 있던 자리는 아주 얕게 눌려 있다. 방 안에서는 종이 냄새가 나고, 발소리가 나지 않는다. 방의 사물은 <strong>선으로만</strong> 남아 있다. 의자는 의자의 윤곽이고, 문은 문틀의 홈이다. 그래서 방을 걸어 다니면 사물을 통과할 수 있다. 통과하면 종이가 젖은 소리가 난다.</p>
+<p><strong>백지의 세 가지 상태</strong></p>
+<div class="tw"><table><thead><tr><th>상태</th><th>겉모습</th><th>게임에서</th></tr></thead><tbody><tr><td>반백지</td><td>줄거리의 절반이 남아 있다. 사람은 있지만 이름이 없다</td><td>1단계 시작 상태</td></tr><tr><td>백지</td><td>윤곽만 남았다. 소리도 이름도 없다</td><td>1단계를 못 넘기고 자정이 지나면</td></tr><tr><td>젖은 백지</td><td>먹이 번진 자국. 다시 읽으면 여기서부터 적힌다</td><td>2단계 실패 후 재도전 상태 (벌이 아니라 표시)</td></tr></tbody></table></div>
+<h3 id="bh20">2.4 연필 자국</h3>
+<p>지워진 글자는 사라지지 않는다. 종이가 눌린 채로 남는다. 연필 옆면으로 종이를 문지르면 홈에 흑연이 끼어 글자가 드러난다. 실제로 되는 일이고, 시즌 2의 중심 기믹이다.</p>
+<ul><li><strong>지워진 문장을 읽는 방법</strong> — 연필 소묘. 플레이어가 문지를수록 자국이 진해진다. 너무 세게 문지르면 종이가 찢어진다(되돌리기 1회).</li><li><strong>틀린 답도 자국을 남긴다</strong> — 자물쇠에 틀린 답을 넣으면 그 숫자가 종이를 누른다. 나중에 그 자리를 문지르면 오답 목록이 드러나고, 그 오답들이 진엔딩의 지도가 된다.</li><li><strong>필체가 단서다</strong> — 하린의 활자와 여름의 손글씨. 지워진 자리의 홈이 활자면 하린이 쓴 것이고, 흘려 쓴 손글씨면 여름이 쓴 것이다. 4장에서 플레이어는 처음으로 홈의 필체를 확인하고, 7장에서 정체를 확정한다.</li></ul>
+<h3 id="bh21">2.5 여름의 마지막 문장 — 여덟 개</h3>
+<p>각 장의 진엔딩 보상. 모으면 책의 <strong>머리말</strong>이 된다. 한 문장에 사실 하나, 형용사는 하나까지.</p>
+<div class="tw"><table><thead><tr><th>화</th><th>단원</th><th>마지막 문장</th></tr></thead><tbody><tr><td>S2-EP01</td><td>유리수와 순환소수</td><td>"끝나지 않는 수는 끝나지 않아서 끝난 것이 아니다. 접으면 한 자리에 담긴다."</td></tr><tr><td>S2-EP02</td><td>식의 계산</td><td>"같은 이름은 부른 만큼 겹친다. 겹친 이름을 지우면 처음 이름이 남는다."</td></tr><tr><td>S2-EP03</td><td>일차부등식</td><td>"한계는 넘지 않으려고 있는 것이 아니라, 넘어도 되는 곳을 알려고 있다."</td></tr><tr><td>S2-EP04</td><td>연립일차방정식</td><td>"두 사람을 동시에 만족하는 자리는 하나뿐이어도, 그 자리를 찾는 길은 여럿이다."</td></tr><tr><td>S2-EP05</td><td>일차함수</td><td>"빠른 길은 기울기가 큰 길이 아니라, 끝까지 이어진 길이다."</td></tr><tr><td>S2-EP06</td><td>삼각형과 사각형의 성질</td><td>"세 집에 똑같이 가까운 자리는 하나다. 그래서 누구도 뒤에 남지 않는다."</td></tr><tr><td>S2-EP07</td><td>도형의 닮음과 피타고라스</td><td>"닮은 것은 같은 것이 아니다. 크기가 달라도 같은 이름으로 불린다."</td></tr><tr><td>S2-EP08</td><td>경우의 수와 확률</td><td>"읽는 사람이 있으면, 지워진 것은 다시 적힌다."</td></tr></tbody></table></div>
+<h3 id="bh22">2.6 낭독</h3>
+<p>책은 소리 내어 읽어야 살아난다. 눈으로만 읽으면 글자가 흐려진다. 그래서 1년 동안 책을 읽은 것은 <strong>방송부</strong>였다. 배수찬이 매주 금요일 아침 방송에서 한 장씩 읽었다. 그것이 학교의 아침이 되었다.</p>
+<ul><li><strong>낭독대</strong> — 보존서고 가운데의 오래된 마이크. 책을 펴 놓는 받침이 붙어 있다. 이 마이크에 대고 읽어야 장이 닫힌다.</li><li><strong>끊긴 낭독</strong> — 새 학년에 방송부가 폐지되고, 배수찬이 졸업반이 되면서 낭독이 끊겼다. 끊긴 지 이틀 만에 1장이 백지가 되었다.</li><li><strong>읽는 사람의 조건</strong> — 잘 읽을 필요는 없다. 끝까지 읽기만 하면 된다. 이 규칙이 시즌 2의 주제다.</li></ul>
+<h3 id="bh23">2.7 책의 시계</h3>
+<p>책의 안쪽 표지에는 시계가 하나 인쇄되어 있다. 이 시계는 <strong>자정에 멈춘다.</strong> 자정을 넘기면 그날의 낭독은 없던 일이 되고, 그 장은 백지로 넘어간다.</p>
+<ul><li>각 장은 밤 9시(낭독 시간)에 시작해 자정에 끝난다. 세 시간.</li><li>화면 오른쪽 위에 <strong>책의 시계</strong>가 항상 떠 있다. 남은 시간이 줄면 종이 가장자리부터 노랗게 탄다.</li><li><strong>마지막 장(8장)만</strong> 자정을 넘길 수 있다. 시계가 자정을 지나면 책 전체가 하얘지고, 그다음 첫 해가 뜬다. (8장 — 결말)</li></ul>
+<hr>
+<h2 id="bh24">3. 사건의 연쇄</h2>
+<h3 id="bh25">3.1 1년 전 — 읽힌 1년</h3>
+<div class="tw"><table><thead><tr><th>때</th><th>사건</th></tr></thead><tbody><tr><td>시즌 1 마지막 밤</td><td>여덟째 열쇠로 문을 닫는다. 하린이 그 밤을 책으로 적는다. 책의 첫 페이지는 백지</td></tr><tr><td>그해 봄</td><td>책이 도서관 별관 3층 보존서고에 들어간다. 제목은 『여덟 번째 문』</td></tr><tr><td>그해 여름</td><td>배수찬이 방송부에서 책을 읽기 시작한다. 매주 금요일, 한 장씩</td></tr><tr><td>그해 가을</td><td>책이 두꺼워진다. 읽히는 동안 여름이 다음 장을 쓴다. 여덟 세계가 2년째를 살기 시작한다</td></tr><tr><td>그해 겨울</td><td>다섯 문지기가 한 층씩 자란다. 시장에 2년째 영수증이 쌓이고, 서고에 2층이 열린다</td></tr><tr><td>새 학년 첫날</td><td>방송부 폐지. 배수찬은 졸업반. 하린은 졸업. <strong>낭독이 끊긴다</strong></td></tr><tr><td>이틀 뒤</td><td>1장이 백지가 된다. 하루에 한 장씩 옮기 시작한다</td></tr></tbody></table></div>
+<h3 id="bh26">3.2 지금 — 여덟 밤</h3>
+<div class="tw"><table><thead><tr><th>밤</th><th>사건</th><th>다음 장을 여는 것</th></tr></thead><tbody><tr><td><strong>1일차</strong></td><td>소율이 보존서고에서 1장이 백지인 것을 발견한다. 채원의 시장으로 들어간다</td><td>끝나지 않는 영수증의 <strong>끝자리</strong> — 33</td></tr><tr><td><strong>2일차</strong></td><td>2장이 백지. 서고 2층 색인실. 이름이 겹쳐 불린다</td><td>색인 카드에 두 번 적힌 이름</td></tr><tr><td><strong>3일차</strong></td><td>3장이 백지. 적재 부두. 다리가 사람 수를 세고 있다</td><td>다리 난간에 새겨진 <strong>한계선</strong></td></tr><tr><td><strong>4일차</strong></td><td>4장이 백지. 두 등대 사이. 소율이 처음으로 홈의 필체를 본다</td><td>불빛이 만나는 물 위의 점</td></tr><tr><td><strong>5일차</strong></td><td>5장이 백지. 바다가 기울었다</td><td>기울기 손잡이에 남은 손자국</td></tr><tr><td><strong>6일차</strong></td><td>6장이 백지. 세 마을. 여름의 손글씨를 확인한다</td><td>우물 세 개의 위치</td></tr><tr><td><strong>7일차</strong></td><td>7장이 백지. 거울 서가. <strong>지운 사람이 하린임을 확정한다</strong></td><td>두 번 적힌 이름</td></tr><tr><td><strong>8일차</strong></td><td>8장이 백지. 마지막 페이지. 하린과 마주 앉는다</td><td>여덟 개의 마지막 문장</td></tr><tr><td><strong>8일차 자정</strong></td><td>책을 지울 것인가, 읽을 것인가</td><td>결말 — 머리말</td></tr></tbody></table></div>
+<p><strong>규칙</strong> — 각 장의 끝에서 플레이어는 <strong>마지막 문장 하나</strong>와 <strong>다음 장의 단서 하나</strong>를 얻는다. 단서는 물건이다. 영수증, 색인 카드, 난간 조각, 등대 유리, 기울기 손잡이, 우물 두레박, 거울 조각. 다음 장은 그 물건에서 시작한다. 우연은 없다.</p>
+<h3 id="bh27">3.3 인과 사슬</h3>
+<pre class="code"><code>[시즌 1] 문을 닫고 밤을 책으로 적음
+        │
+        └─ 1년 동안 방송부가 낭독 → 여덟 세계가 2년째를 삶
+                │
+[새 학년] 낭독 중단 + 하린 졸업
+        │
+        ├─ 하린: "읽어 줄 사람이 없으면 여름은 영원히 갇힌다"
+        │        → 마지막 문장을 하나씩 지우기 시작
+        │
+        └─ 1장 백지 → 2장 → … → 8장 (하루에 한 장)
+                │
+[1일차~8일차] 소율과 문지기들이 장을 다시 읽는다
+        │        각 장에서 마지막 문장 하나 회수
+        │
+        └─ 8장: 하린의 계산 오류(표본공간에 독자가 없다)
+                → 여름이 마지막 페이지의 '쓴 사람'이 된다
+                → 책이 닫히지 않고 계속 읽힌다</code></pre>
+<h3 id="bh28">3.4 하린의 계산 — 왜 하필 지금인가</h3>
+<p>하린은 1년 동안 매주 금요일, 방송실 문 밖에서 자기 책이 읽히는 것을 들었다. 그 소리가 여름을 붙잡고 있다는 것을 알았다. 그래서 낭독이 끊긴 첫날, 그녀는 두 가지를 동시에 깨달았다.</p>
+<ol><li>이제 읽어 줄 사람이 없다.</li><li>읽히지 않는 책 속에서 여름은 <strong>나이를 먹지 못한 채 잊힌다.</strong></li></ol>
+<p>하린이 고른 답은 지우기였다. 여덟 장을 다 지우면 책이 닫히고, 책이 닫히면 안에 있던 사람이 나온다 — 그녀는 그렇게 계산했다. 그 계산에는 한 가지가 빠져 있었다. 여름은 책에 <strong>적힌</strong> 사람이라는 것. 지우면 나오는 것이 아니라 없어진다. (8장에서 회수)</p>
+<p>하린은 나쁜 사람이 아니다. 그녀는 여름 한 사람만 사람으로 센다. 나머지는 글자로 센다. 시즌 1의 소율이 "사람을 고장 난 기계처럼" 다뤘다면, 하린은 "사람을 글자처럼" 다룬다. 둘 다 사랑에서 나온 결함이다.</p>
+<hr>
+<h2 id="bh29">4. 인물</h2>
+<blockquote class="quote">다섯 문지기의 시즌 1 전문은 시즌 1 설정집의 <code>characters/</code>에 있다. 이 장은 <strong>시즌 2의 상태</strong>만 정의한다.</blockquote>
+<h3 id="bh30">4.1 진급표</h3>
+<div class="tw"><table><thead><tr><th>인물</th><th>시즌 1</th><th>시즌 2</th><th>달라진 것</th></tr></thead><tbody><tr><td>한소율</td><td>중1, 14</td><td><strong>중2, 15</strong></td><td>문을 여는 사람에서 읽는 사람으로. 아버지는 돌아왔고, 이번에는 자기가 남기는 쪽이다</td></tr><tr><td>윤채원</td><td>17, 장부 수선공</td><td>18, 장부소장 대리</td><td>유나의 기록을 되찾았다. 이번에는 그 기록이 지워진다</td></tr><tr><td>정민준</td><td>19, 서기관</td><td>20, 서고 부관</td><td>어머니의 이름을 되찾았다. 이번에는 같은 이름이 두 사람 몫이다</td></tr><tr><td>강태오</td><td>22, 항로사</td><td>23, 항로사</td><td>고향 항구를 찾았다. 이번에는 항로 자체가 휜다</td></tr><tr><td>최도경</td><td>32, 건축가</td><td>33, 건축가</td><td>탑을 다시 세웠다. 이번에는 다리가 무게를 못 견딘다</td></tr><tr><td>하린</td><td>18, 소수회 전 회장</td><td><strong>19, 졸업생</strong></td><td>책을 쓴 사람. 지금은 지우는 사람</td></tr><tr><td>여름</td><td>14 → 17, 여덟 번째 문</td><td><strong>18, 책 속의 열여덟 살</strong></td><td>여덟 장의 마지막 문장에 흩어져 있다</td></tr></tbody></table></div>
+<blockquote class="quote"><strong>연속성 정리</strong> — 시즌 1의 나이 표기는 세계마다 시간이 다르게 흐른 탓에 학년과 어긋나 있었다. 시즌 2는 <strong>학년을 기준</strong>으로 삼고, 각 인물의 나이는 자기 세계에서 산 햇수로 적는다. 소율만 학교 학년(중2)과 나이가 일치한다.</blockquote>
+<h3 id="bh31">4.2 다섯 문지기 — 시즌 2</h3>
+<div class="tw"><table><thead><tr><th>이름</th><th>이번 시즌의 자리</th><th>원하는 것</th><th>두려워하는 것</th><th>결함</th><th>이 시즌의 질문</th></tr></thead><tbody><tr><td><strong>한소율</strong></td><td>읽는 사람. 책을 들고 여덟 장을 다닌다</td><td>여름을 잊지 않는 것</td><td>자기가 읽은 것이 마지막이 되는 것</td><td>끝까지 읽기 전에 결론을 낸다</td><td>"끝까지 읽으면 뭐가 달라져?"</td></tr><tr><td><strong>윤채원</strong></td><td>1장. 영수증을 끊는다</td><td>유나의 기록을 종이에 남기는 것</td><td>유나가 다시 지워지는 것</td><td>값을 매기면 사랑도 계산한다</td><td>"끝나지 않는 것은 값이 없는 것인가?"</td></tr><tr><td><strong>정민준</strong></td><td>2장. 이름을 센다</td><td>같은 이름의 두 사람을 구별하는 것</td><td>자기가 붙인 이름이 지워지는 것</td><td>이름을 붙이면 이해했다고 착각한다</td><td>"같은 이름이면 같은 사람인가?"</td></tr><tr><td><strong>강태오</strong></td><td>5장. 기운 항로를 고친다</td><td>제 시간에 닿는 것</td><td>또 늦는 것</td><td>남의 시간은 재고 자기 시간은 미룬다</td><td>"늦으면 안 되는 것인가, 닿으면 되는 것인가?"</td></tr><tr><td><strong>최도경</strong></td><td>3장·6장. 다리와 우물</td><td>한계를 정확히 아는 것</td><td>자기가 정한 한계로 누가 다치는 것</td><td>정확함을 돌봄으로 착각한다</td><td>"정확하면 안전한가?"</td></tr></tbody></table></div>
+<p><strong>시즌 2의 소율</strong> — 시즌 1에서 소율은 이유를 찾는 사람이었다. 시즌 2에서 그녀는 이유를 <strong>읽어 주는</strong> 사람이 된다. 그녀의 결함은 조급함이다. 1단계를 빨리 끝내고 결론부터 말한다. 진엔딩에서 그녀는 처음으로 <strong>끝까지 읽는다</strong> — 마지막 문장까지. 그것이 시즌 2의 클라이맥스다.</p>
+<h3 id="bh32">4.3 시즌 2의 네 사람</h3>
+<div class="tw"><table><thead><tr><th>이름</th><th>나이</th><th>자리</th><th>이번 시즌에 하는 일</th><th>한 줄</th></tr></thead><tbody><tr><td><strong>하린</strong></td><td>19</td><td>책의 저자 · 지우는 사람</td><td>마지막 문장을 하나씩 지운다. 8장에서 마주 앉는다</td><td>"지우개는 사람을 지우지 않아. 문장만 지워."</td></tr><tr><td><strong>여름</strong></td><td>18</td><td>책 속의 열여덟 살</td><td>여덟 문장에 흩어져 있다. 장마다 말이 끊긴다</td><td>"끝까지 읽어 줘. 나는 내 이야기를 못 읽어."</td></tr><tr><td><strong>한재우</strong></td><td>43</td><td>전 새벽중 물리 교사</td><td>딸을 지우려는 하린을 말린다. 그러나 방법이 없다</td><td>"문은 열어서가 아니라, 적어서 남는 거였어."</td></tr><tr><td><strong>배수찬</strong></td><td>18</td><td>방송부 · 마지막 낭독자</td><td>졸업 전에 마지막 낭독을 하려 한다. 마이크를 지킨다</td><td>"읽는 건 잘하는 게 아니야. 그냥 끝까지 하는 거야."</td></tr></tbody></table></div>
+<h3 id="bh33">4.4 장마다 새로 태어난 사람 — 일곱 명</h3>
+<p>시즌 2의 조연은 <strong>여름이 쓴 사람</strong>이다. 각 장에 그 장에만 사는 사람이 하나씩 있고, 장이 백지가 되면 그 사람부터 흐려진다. 플레이어는 그를 구하러 가는 것이지, 문제를 풀러 가는 것이 아니다.</p>
+<div class="tw"><table><thead><tr><th>화</th><th>이름</th><th>나이</th><th>사는 곳</th><th>원하는 것</th><th>결함</th><th>한 줄</th></tr></thead><tbody><tr><td>S2-EP01</td><td><strong>은솔</strong></td><td>17</td><td>시장 인쇄소 견습</td><td>영수증의 끝을 보는 것</td><td>끝을 못 보면 시작도 못 한다</td><td>"끝이 없으면 잠을 못 자요. 진짜로요."</td></tr><tr><td>S2-EP02</td><td><strong>한결</strong></td><td>15</td><td>서고 2층 사서</td><td>자기 이름이 몇 번 불렸는지 아는 것</td><td>세는 일에 집착해 사람을 못 본다</td><td>"이름은 불린 횟수만큼 무거워져요."</td></tr><tr><td>S2-EP03</td><td><strong>노을</strong></td><td>34</td><td>적재 부두 짐꾼 반장</td><td>다시는 아무것도 무너뜨리지 않는 것</td><td>한계를 넘겨 본 사람은 한계를 믿지 않는다</td><td>"한계는 숫자야. 기분이 아니야."</td></tr><tr><td>S2-EP04</td><td><strong>두리</strong></td><td>13</td><td>두 마을 배달 아이</td><td>두 집에 모두 돌아가는 것</td><td>한 번에 한 곳만 고를 수 있다고 믿는다</td><td>"여기도 제 집인데, 저기도 제 집이에요."</td></tr><tr><td>S2-EP05</td><td><strong>시온</strong></td><td>20</td><td>항로사 수습</td><td>제 시간에 닿는 것</td><td>늦을까 봐 일찍 떠나 엉뚱한 곳에 닿는다</td><td>"늦는 것보다 일찍 가서 기다리는 게 무서워요."</td></tr><tr><td>S2-EP06</td><td><strong>봄</strong></td><td>12</td><td>세 마을 우물지기</td><td>세 집에 똑같이 가까운 자리를 찾는 것</td><td>모두를 만족시키려다 아무도 못 만족시킨다</td><td>"한 군데만 가까우면, 나머지는 화내잖아요."</td></tr><tr><td>S2-EP07</td><td><strong>다인</strong></td><td>17</td><td>거울 서가의 소녀</td><td>자기만의 이름을 갖는 것</td><td>자기를 언니의 복사본으로 센다</td><td>"저는 언니랑 똑같이 생겼어요. 근데 언니가 아니에요."</td></tr></tbody></table></div>
+<blockquote class="quote"><strong>여덟 번째 사람은 여름이다.</strong> 8장에는 새 인물을 두지 않는다. 여름이 그 자리에 앉는다.</blockquote>
+<h3 id="bh34">4.5 인물 설계 원칙 (시즌 2)</h3>
+<ul><li><strong>조연은 여름이 쓴 사람이다.</strong> 각 장의 조연은 자기 장의 마지막 문장이 지워지면 흐려진다. 그래서 플레이어는 문제를 풀면서 사람 하나를 지킨다. 문제와 사람이 같은 것을 가리키게 만든다.</li><li><strong>결함은 직업의 그림자다.</strong> (시즌 1 계승) 끝을 보려는 견습은 시작을 못 하고, 이름을 세는 사서는 사람을 못 보고, 한계를 넘겨 본 반장은 한계를 믿지 않는다.</li><li><strong>적은 주인공들의 미래다.</strong> 하린은 "한 사람만 남기려다 여덟 세계를 지우는" 사람이다. 문지기들도 언젠가 그렇게 될 수 있다.</li><li><strong>모든 인물은 2인 대화 장면을 갖는다.</strong> 대화는 정보가 아니라 관계의 변화를 보여 준다.</li><li><strong>이름은 쉽게.</strong> 한 글자도 어려우면 안 된다. (시즌 1 v2의 실패 — 현학적인 이름과 관료제식 조직명은 쓰지 않는다)</li></ul>
+<h3 id="bh35">4.6 말투</h3>
+<div class="tw"><table><thead><tr><th>인물</th><th>말투</th><th>금지</th></tr></thead><tbody><tr><td>소율</td><td>짧게 끊어 말한다. 결론부터 말하려다 멈춘다</td><td>감정을 설명하는 대사</td></tr><tr><td>채원</td><td>숫자로 말한다. 숫자가 감정을 대신한다</td><td>울면서 하는 대사</td></tr><tr><td>민준</td><td>이름을 정확히 부른다. 대명사를 안 쓴다</td><td>"너"라고 부르기</td></tr><tr><td>태오</td><td>시간을 말한다. "3분" "지금"</td><td>"곧" "조금"</td></tr><tr><td>도경</td><td>치수를 말한다. "2밀리" "0.5도"</td><td>"대충" "거의"</td></tr><tr><td>하린</td><td>활자처럼 정확한 문장. 존댓말</td><td>소리 지르기</td></tr><tr><td>여름</td><td>말이 중간에 끊긴다. 문장이 하나 빠져 있다</td><td>완성된 긴 문장</td></tr><tr><td>은솔·한결·노을·두리·시온·봄·다인</td><td>자기 직업의 단어로 말한다</td><td>설정 설명하는 대사</td></tr></tbody></table></div>
+<hr>
+<h2 id="bh36">5. 에피소드 아크</h2>
+<blockquote class="quote">구역별 설계·정답 수치·단서 목록은 [<code>episodes/</code>](./episodes/)의 장별 문서에 있다. 이 장은 한 장에 6줄씩, 전체를 한눈에 보기 위한 요약이다.</blockquote>
+<h3 id="bh37">S2-EP01 「끝나지 않는 영수증」 — 유리수와 순환소수</h3>
+<ul><li><strong>로그라인</strong> — 시장의 인쇄소가 밤새 영수증을 뽑는다. 영수증은 끝나지 않는다. 채원은 끝을 끊어야 유나의 기록을 되찾는다. 5장이 백지가 되기 전에.</li><li><strong>수학</strong> — 유리수와 소수, 유한소수 판별, 순환소수와 순환마디, 순환소수의 분수 표현.</li><li><strong>감정</strong> — 채원은 유나의 기록을 값으로 사 왔다. 이번에는 값이 아니라 <strong>끝</strong>을 줘야 한다.</li><li><strong>1단계 (일반 엔딩)</strong> — 1/8=0.125, 1/3=0.3̄, 2/9=0.2̄, 0.5̄=5/9, 7/40 유한소수. 영수증이 끊기고 유나의 이름이 인쇄된다. 마지막 줄은 비어 있다.</li><li><strong>2단계 (진엔딩)</strong> — 영수증 뒷면의 날짜가 앞면과 다르다. 유나의 기록은 지워진 것이 아니라 아직 인쇄되지 않은 것. 함정 — 0.3̄=0.3, 3/12를 무한소수로, 0.9̄≠1, 유한소수 판별에서 약분 생략.</li><li><strong>시그니처 기믹</strong> — 나눗셈 릴 + 9·99·90 접시.</li><li><strong>다음 화로</strong> — 끝자리 33이 찍힌 영수증. 뒷면에 색인 번호.</li></ul>
+<h3 id="bh38">S2-EP02 「이름을 세는 법」 — 식의 계산</h3>
+<ul><li><strong>로그라인</strong> — 서고 2층의 색인 카드가 같은 이름을 여러 번 곱해 부른다. 한결은 자기 이름이 몇 번 불렸는지 세고 있다. 2장이 백지가 되기 전에.</li><li><strong>수학</strong> — 지수법칙 1·2, 단항식의 곱셈과 나눗셈, 다항식의 덧셈과 뺄셈, 단항식과 다항식의 곱셈과 나눗셈.</li><li><strong>감정</strong> — 민준은 이름을 붙이는 사람이다. 이번에는 같은 이름이 두 사람 몫이라는 것을 견뎌야 한다.</li><li><strong>1단계 (일반 엔딩)</strong> — a²×a³=a⁵, (a²)³=a⁶, x⁸÷x⁵=x³, 3x·2x=6x², a⁰=1. 색인이 정리되고 한결의 이름이 한 번만 남는다. 마지막 카드는 비어 있다.</li><li><strong>2단계 (진엔딩)</strong> — 그 이름은 두 사람 몫이었다. 한 명은 이쪽에, 한 명은 책 속에. 함정 — a²×a³=a⁶, (a²)³=a⁵, a⁰=0, 3x·4x=12x, −(x−3)=−x−3.</li><li><strong>시그니처 기믹</strong> — 이름 도장 + 지수 지우개.</li><li><strong>다음 화로</strong> — 색인 카드 뒤에 적힌 톤수 — 4. 적재 부두의 다리 번호.</li></ul>
+<h3 id="bh39">S2-EP03 「얼마까지 버티는가」 — 일차부등식</h3>
+<ul><li><strong>로그라인</strong> — 작도의 성 새 부두의 다리가 짐을 못 견딘다. 난간에는 사람 수가 새겨져 있다. 노을은 다시는 아무것도 무너뜨리지 않으려 한다.</li><li><strong>수학</strong> — 부등식과 그 해, 부등식의 성질, 일차부등식의 풀이.</li><li><strong>감정</strong> — 도경은 한계를 계산하는 사람이다. 이번에는 자기가 정한 한계로 누가 다칠 뻔했다.</li><li><strong>1단계 (일반 엔딩)</strong> — x+3&gt;5 → x&gt;2, 2x&lt;8 → x&lt;4, −2x&gt;6 → x&lt;−3, x−1≤2 → x≤3. 다리가 버티고 노을이 짐을 내린다. 난간의 마지막 칸은 비어 있다.</li><li><strong>2단계 (진엔딩)</strong> — 한계는 무게가 아니라 사람 수로 적혀 있었다. 어른과 아이를 같은 1로 세면 안 된다. 함정 — 음수를 곱해도 부등호 유지, −x&gt;5 → x&gt;−5, 이상과 초과, 해는 하나.</li><li><strong>시그니처 기믹</strong> — 적재 저울 + 뒤집힘 판.</li><li><strong>다음 화로</strong> — 난간에서 떨어진 나무 조각. 등대 번호 4.</li></ul>
+<h3 id="bh40">S2-EP04 「두 사람의 해」 — 연립일차방정식</h3>
+<ul><li><strong>로그라인</strong> — 두 등대의 불빛이 물 위의 한 점에서 만난다. 배는 그 점으로 갈 수 없다. 두리에게는 두 집이 있고, 배는 한 번에 한 곳만 갈 수 있다. 소율이 처음으로 지워진 자리의 필체를 본다.</li><li><strong>수학</strong> — 연립일차방정식과 그 해, 대입법과 가감법, 해가 없는 경우와 무수히 많은 경우.</li><li><strong>감정</strong> — 소율은 두 사람을 동시에 구하려 한다. 처음으로 "둘 다는 안 된다"는 말을 듣는다.</li><li><strong>1단계 (일반 엔딩)</strong> — x+y=7·x−y=1 → (4,3), 2x+y=10·x−y=2 → (4,2), 평행이면 해 없음. 두 불빛이 만나고 두리가 두 집을 오가는 길이 생긴다. 마지막 문장이 비어 있다.</li><li><strong>2단계 (진엔딩)</strong> — 불빛이 만나는 자리는 바다 위다. 배가 지나갈 수 없는 자리. 그래서 두리에게는 배가 아니라 <strong>길</strong>이 필요하다. 함정 — (x,y) 순서, 한 식만 풀기, 해가 없는데 억지로 찾기, 가감 시 부호.</li><li><strong>시그니처 기믹</strong> — 두 직선 교차판 + 가감 접시.</li><li><strong>다음 화로</strong> — 등대 유리 조각. 유리에 기울기가 새겨져 있다.</li></ul>
+<h3 id="bh41">S2-EP05 「기울어진 항로」 — 일차함수</h3>
+<ul><li><strong>로그라인</strong> — 바다가 기울었다. 항로도가 함수 그래프가 되고, 배는 기울기를 따라 흐른다. 태오는 제 시간에 닿아야 한다. 시온은 일찍 떠나 엉뚱한 곳에 닿는다.</li><li><strong>수학</strong> — 함수, 일차함수와 그래프, 절편, 기울기와 성질, 식 구하기, 일차함수와 일차방정식, 그래프와 연립일차방정식.</li><li><strong>감정</strong> — 태오는 남의 시간만 쟀다. 이번에는 자기 도착 시간을 재야 한다.</li><li><strong>1단계 (일반 엔딩)</strong> — y=2x+3의 기울기 2, y=−x+1, x=4일 때 y=2x−1 → 7, 두 점 (0,1)·(2,5) → y=2x+1. 배가 부두에 닿는다. 항로의 마지막 구간이 비어 있다.</li><li><strong>2단계 (진엔딩)</strong> — 기울기가 바뀐 것이 아니라 바다가 기울었다. 배는 곧게 가는데 길이 휜다. 함정 — 기울기 뒤집기, y절편과 x절편, 평행과 일치, 일차함수가 아닌 것.</li><li><strong>시그니처 기믹</strong> — 기울기 레일 + 두 점 자.</li><li><strong>다음 화로</strong> — 기울기 손잡이에 남은 손자국. 세 개의 점 — 세 마을.</li></ul>
+<h3 id="bh42">S2-EP06 「세 집에 똑같이 가까운 자리」 — 삼각형과 사각형의 성질</h3>
+<ul><li><strong>로그라인</strong> — 세 마을의 우물이 하나뿐이다. 봄은 세 집에서 똑같이 먼 자리를 찾는다. 그 자리는 우물이 아니라 길이었다. 여름의 손글씨를 처음으로 확인한다.</li><li><strong>수학</strong> — 이등변삼각형의 성질, 직각삼각형의 합동 조건, 외심, 내심, 평행사변형의 성질과 조건, 여러 가지 사각형.</li><li><strong>감정</strong> — 도경은 모두에게 정확한 자리를 주려 한다. 어떤 자리는 모두에게 정확할 수 없다는 것을 배운다.</li><li><strong>1단계 (일반 엔딩)</strong> — 65°·50° → 65°, 사각형 360°, 이등변 두 밑각, 외심까지 거리 같음. 우물이 열린다. 우물 아래 문장 하나가 비어 있다.</li><li><strong>2단계 (진엔딩)</strong> — 세 집에서 같은 <strong>거리</strong>가 아니라 세 <strong>길</strong>에서 같은 거리 — 내심. 함정 — 외심과 내심 혼동, 둔각삼각형 외심의 위치, 평행사변형 조건 하나 빠뜨림.</li><li><strong>시그니처 기믹</strong> — 접어서 만드는 수직이등분선 + 쟁반 밀어 넣기.</li><li><strong>다음 화로</strong> — 우물 두레박에 붙은 거울 조각. 거울 서가의 위치.</li></ul>
+<h3 id="bh43">S2-EP07 「같은 이름의 두 사람」 — 도형의 닮음과 피타고라스 정리</h3>
+<ul><li><strong>로그인</strong> — 거울 서가에는 같은 얼굴이 둘 있다. 다인은 자기가 언니의 복사본이라고 믿는다. 민준은 두 이름이 같은 사람을 가리키는지 확인해야 한다. <strong>지운 사람이 하린임이 확정된다.</strong></li><li><strong>수학</strong> — 닮은 도형, 닮음비와 넓이비, 삼각형의 닮음 조건, 평행선 사이 선분의 비, 무게중심, 피타고라스 정리.</li><li><strong>감정</strong> — 민준은 이름을 붙이는 사람이다. 이번에는 이름이 아니라 <strong>사람</strong>을 구별해야 한다.</li><li><strong>1단계 (일반 엔딩)</strong> — 닮음비 2:3 → 넓이비 4:9, AA 닮음, 평행선 3:4 → x, 무게중심 2:1, 3-4-5 → 5, 5-12-13 → 13. 거울이 갈라지고 다인이 자기 이름을 갖는다. 마지막 문장이 비어 있다.</li><li><strong>2단계 (진엔딩)</strong> — 두 사람은 닮음이 아니라 <strong>합동</strong>이었다. 같은 사람이 두 번 적힌 것. 그리고 그 필체는 하린의 활자가 아니라 여름의 손글씨였다. 함정 — 닮음비에 넓이비를 그대로, 무게중심 1:2 방향, 빗변 아닌 변에 피타고라스.</li><li><strong>시그니처 기믹</strong> — 확대 격자 + 피타고라스 타일.</li><li><strong>다음 화로</strong> — 거울 조각에 비친 마지막 페이지. 여덟 문장의 자리.</li></ul>
+<h3 id="bh44">S2-EP08 「마지막 문장」 — 경우의 수와 확률</h3>
+<ul><li><strong>로그라인</strong> — 마지막 장. 하린이 지우개를 들고 앉아 있다. 여름의 목소리는 여덟 문장에 흩어져 있다. 소율은 처음으로 끝까지 읽는다.</li><li><strong>수학</strong> — 사건과 경우의 수, 확률의 뜻, 확률의 기본 성질, 확률의 계산.</li><li><strong>감정</strong> — 하린은 여름 한 사람을 사람으로 셌다. 소율은 여덟 세계를 사람으로 센다. 둘 다 맞고, 둘 다 틀렸다.</li><li><strong>1단계 (일반 엔딩)</strong> — 1/2, 1/4, 두 주사위 합 7 → 6/36, 여사건, 5개 중 2개 → 10가지. 여덟 문장이 모여 머리말이 된다. 마지막 줄이 비어 있다.</li><li><strong>2단계 (진엔딩)</strong> — 하린의 계산에는 독자가 빠져 있었다. 표본공간을 여덟 장으로 잡은 것이 틀렸다. 여름이 마지막 페이지의 <strong>쓴 사람</strong>이 된다. 함정 — 두 주사위 경우의 수 11, 확률이 1보다 큼, 여사건 생략, 표본공간 축소.</li><li><strong>시그니처 기믹</strong> — 6×6 표 + 주머니 시뮬레이터.</li><li><strong>결말</strong> — 책은 닫히지 않는다. 여름은 3년을 잊고 밖에 서고, 소율이 아침 방송에서 그 책을 읽는다. 잊은 사람과 읽는 사람이 같은 교실에 있다.</li></ul>
+<hr>
+<h2 id="bh45">6. 관계</h2>
+<h3 id="bh46">6.1 표 공명 — 시즌 2 규칙</h3>
+<p>시즌 1에서 문지기의 표는 서로 가까우면 빛났다. 시즌 2에서 표는 <strong>하얘진다.</strong> 표는 그 문지기가 지켜 온 세계가 얼마나 읽혔는지를 나타내기 때문이다. 장이 백지가 되면 그 장의 표도 하얘지고, 표가 다 하얘진 문지기는 자기 세계를 잊는다.</p>
+<div class="tw"><table><thead><tr><th>문지기</th><th>표</th><th>하얘지면 잃는 것</th></tr></thead><tbody><tr><td>소율</td><td>소수회 회원증</td><td>자기 이름을 읽는 속도</td></tr><tr><td>채원</td><td>장부의 한 줄</td><td>유나의 생일</td></tr><tr><td>민준</td><td>백지 카드</td><td>어머니의 이름</td></tr><tr><td>태오</td><td>나침반</td><td>고향 항구의 방향</td></tr><tr><td>도경</td><td>청사진</td><td>0.5도의 감각</td></tr></tbody></table></div>
+<p><strong>공명</strong> — 두 표가 3m 안에 있으면 하얀 부분이 잠깐 되돌아온다. 이때 다른 문지기가 카메오로 등장한다. 카메오는 1~3줄. 카메오가 남긴 물건이 다음 장의 단서가 된다.</p>
+<h3 id="bh47">6.2 관계의 변화</h3>
+<div class="tw"><table><thead><tr><th>관계</th><th>처음</th><th>마지막</th></tr></thead><tbody><tr><td>소율 ↔ 여름</td><td>목소리만 들리는 사람</td><td>같은 교실에 앉은 두 사람. 한 명은 잊었고 한 명은 읽는다</td></tr><tr><td>하린 ↔ 여름</td><td>책을 쓴 사람과 책에 적힌 사람</td><td>쓴 사람과 읽는 사람 — 여름이 저자가 된다</td></tr><tr><td>채원 ↔ 유나</td><td>기록을 되찾은 언니</td><td>기록을 만들어 주는 언니</td></tr><tr><td>민준 ↔ 한결</td><td>이름을 세는 사서와 이름을 붙이는 서기관</td><td>이름을 부탁하는 사람과 이름을 불러 주는 사람</td></tr><tr><td>태오 ↔ 시온</td><td>늦는 사람과 일찍 가는 사람</td><td>같이 기다리는 두 사람</td></tr><tr><td>도경 ↔ 노을</td><td>한계를 정하는 사람과 넘겨 본 사람</td><td>한계를 같이 재는 두 사람</td></tr><tr><td>하린 ↔ 한재우</td><td>서로를 원망하던 두 사람</td><td>딸을 잃은 두 사람. 마지막에 같은 편</td></tr></tbody></table></div>
+<h3 id="bh48">6.3 하린과 소율 — 이 시즌의 두 축</h3>
+<p>두 사람은 세 번 마주 앉는다. 세 번 모두 같은 탁자, 같은 책, 다른 대답.</p>
+<div class="tw"><table><thead><tr><th>장면</th><th>어디</th><th>하린이 말하는 것</th><th>소율이 말하는 것</th></tr></thead><tbody><tr><td>1장 끝</td><td>보존서고 (목소리만)</td><td>"읽어 줄 사람이 없으면, 지우는 게 낫지 않아?"</td><td>"아직 안 읽었어."</td></tr><tr><td>7장 끝</td><td>거울 서가</td><td>"여름은 글자야. 글자는 지울 수 있어."</td><td>"글자를 읽는 사람은 사람이야."</td></tr><tr><td>8장</td><td>마지막 페이지</td><td>"그럼 네가 읽어. 끝까지."</td><td>"읽을게. 대신 네가 들어."</td></tr></tbody></table></div>
+<hr>
+<h2 id="bh49">7. 적 — 하린</h2>
+<p><strong>하린(19)</strong> 은 새벽중을 졸업했다. 그녀는 3년 전 그 밤을 기억하는 유일한 사람이었고, 1년 전 그 밤을 책으로 적은 사람이다. 지금 그녀는 도서관 사서 보조로 학교에 남아 있다. 낮에는 책을 정리하고, 밤에는 책을 지운다.</p>
+<ul><li><strong>그녀가 믿는 것</strong> — "여덟 장을 다 지우면 책이 닫히고, 여름이 나온다."</li><li><strong>그녀가 두려워하는 것</strong> — "여름이 책 속에서 나이를 먹지 못한 채 잊히는 것."</li><li><strong>그녀가 하지 않는 것</strong> — 사람을 다치게 하는 일. 그녀는 <strong>지우개만</strong> 쓴다. 그녀는 자기가 문장을 지운다고 생각한다. 사람을 지운다고 생각하지 않는다.</li><li><strong>그녀의 결함</strong> — 사람을 글자로 센다. 여름만 사람으로 세고, 여덟 세계는 이야기로 센다.</li><li><strong>그녀의 약점</strong> — 그녀는 <strong>읽어 본 적이 없다.</strong> 자기 책을 소리 내어 읽어 본 적이 한 번도 없다. 그래서 마지막 문장이 무엇을 하고 있는지 모른다.</li><li><strong>그녀의 계산 오류</strong> — 여덟 장을 지우면 여름이 나올 확률을 1로 계산했다. 표본공간을 여덟 장으로 잡았기 때문이다. 확률의 분모에는 <strong>읽는 사람</strong>이 들어 있어야 한다. 그녀는 분모에서 독자를 빼먹었다. (8장에서 소율이 이 오류를 짚는다)</li></ul>
+<p><strong>시즌 1의 적과 다른 점</strong> — 한재우는 문을 열어 딸을 되찾으려 했다. 하린은 책을 지워 여름을 꺼내려 한다. 둘 다 사랑이고, 둘 다 한 사람을 위해 여럿을 건다. 시즌 3에서 한재우와 하린이 같은 편에 서는 장면이 복선이다.</p>
+<hr>
+<h2 id="bh50">8. 톤과 문체</h2>
+<ul><li><strong>종이의 온도.</strong> 무섭지 않게, 조용하게. 백지는 비명이 아니라 침묵으로 온다. 사라지는 사람은 소리 없이 흐려지고, 남은 사람이 나중에 알아차린다.</li><li><strong>수학은 이유로 이긴다.</strong> (시즌 1 계승) 정답은 장을 열고, 이유는 책을 남긴다. 해설은 보상이 아니라 이야기의 일부다.</li><li><strong>틀린 답은 자국이다.</strong> 실패에 벌을 주지 않는다. 오답은 종이에 눌린 채 남아, 나중에 지워진 문장을 가리킨다.</li><li><strong>적을 이기는 것은 힘이 아니라 질문이다.</strong> 8장의 클라이맥스는 싸움이 아니라 <strong>한 문제의 오류를 짚는 일</strong>이다. 소율은 하린의 계산에서 빠진 항을 말한다.</li><li><strong>모든 장은 자정에 끝난다.</strong> 마지막 장만 자정을 넘겨 첫 해를 본다.</li><li><strong>조작도 이야기다.</strong> 잘못 문지르면 종이가 찢어지고, 잘못 지우면 필요한 줄이 사라지고, 겹친 장이 어긋나면 두 선이 만나지 않는다.</li></ul>
+<p><strong>문체</strong> — 한 문장에 하나의 사실. 형용사는 하나까지. 숫자는 정확하게. 감정은 문장 길이로. 대사는 소리 내어 읽었을 때 자연스럽게.</p>
+<p><strong>금기</strong> — "운명", "선택받은", "세계의 균형" 같은 추상어. 적이 웃으며 악한 말을 하는 연출. 주인공 혼자 모든 것을 해결하는 결말. 수학을 마법처럼 쓰는 것. <strong>지우개를 악마처럼 그리는 것</strong> — 지우개는 도구다. 나쁜 것은 도구가 아니라, 지우기로 결정한 사람이다.</p>
+<p><strong>백지를 다루는 법</strong> — 3가지</p>
+<ol><li>백지는 <strong>벌이 아니다.</strong> 백지는 아직 읽히지 않은 것이다. 화면은 하얗지만 무섭게 어둡지 않다.</li><li>사라짐은 <strong>부분</strong>으로 보여 준다. 손끝이 먼저 흐려지고, 이름이 먼저 사라진다. 통째로 사라지는 연출은 쓰지 않는다.</li><li>남은 사람의 반응으로 보여 준다. 사라진 사람을 보여 주는 대신, 그 사람 이름을 부르는 사람을 보여 준다.</li></ol>
+<hr>
+<h2 id="bh51">9. 학년 로드맵</h2>
+<div class="tw"><table><thead><tr><th>학년</th><th>아크</th><th>핵심 질문</th><th>장 수</th></tr></thead><tbody><tr><td>중1</td><td><strong>여덟 번째 문</strong></td><td>문을 닫을 것인가, 적을 것인가</td><td>8</td></tr><tr><td>중2</td><td><strong>빈 페이지</strong></td><td>지울 것인가, 읽을 것인가</td><td>8</td></tr><tr><td>중3</td><td><strong>마지막 이야기</strong></td><td>누가 누구를 읽는가</td><td>7</td></tr></tbody></table></div>
+<p><strong>시즌 1 로드맵에서 바뀐 것</strong> — 시즌 1 설정집 v4.0은 중2를 6화(EP09~EP14)로 잡았다. 중2 수학이 8단원이므로 <strong>8장으로 개편</strong>하고, 화 번호를 <code>S2-EP01~08</code>로 분리했다. 시즌 1의 EP09~EP14에 있던 소재(채원의 끝나지 않는 소수, 태오의 함수가 아닌 항로, 도경의 성질이 사람에게 옮는 이야기, 같은 이름의 두 사람, 하린의 확률)는 그대로 살아 있다.</p>
+<div class="tw"><table><thead><tr><th>시즌 1 v4.0 (중2 6화)</th><th>시즌 2 (8장)</th><th>어떻게 살아남았나</th></tr></thead><tbody><tr><td>EP09 · 유리수·식의 계산·부등식 (채원)</td><td>1·2·3장</td><td>한 단원에 한 장으로 나눴다. 채원의 빚은 1장, 민준의 이름은 2장, 도경의 다리는 3장</td></tr><tr><td>EP10 · 일차함수 (태오)</td><td>5장</td><td>항로가 함수가 아니게 되는 이야기 그대로</td></tr><tr><td>EP11 · 도형의 성질 (도경)</td><td>6장</td><td>이등변삼각형의 성질이 사람에게 옮는 이야기 → 세 마을 우물</td></tr><tr><td>EP12 · 도형의 닮음 (도경·민준)</td><td>7장</td><td>"같은 이름의 두 사람" 제목까지 그대로</td></tr><tr><td>EP13 · 확률 (하린)</td><td>8장</td><td>하린의 확률 계산 오류가 시즌 최종 진실이 된다</td></tr><tr><td>EP14 · 종합</td><td>8장</td><td>종합은 따로 두지 않고 8장에 합쳤다</td></tr></tbody></table></div>
+<p><strong>시즌 3 훅</strong> — 8장 마지막, 책을 덮자 책등에 아홉 번째 장의 제목이 인쇄된다. 「아직 쓰이지 않은」. 중3의 일곱 장은 그 아홉 번째 장에서 시작한다.</p>
+<hr>
+<h2 id="bh52">10. 용어집</h2>
+<div class="tw"><table><thead><tr><th>용어</th><th>뜻</th></tr></thead><tbody><tr><td>보존서고</td><td>도서관 별관 3층의 오래된 서고. 책이 놓인 방. 낭독대가 있다</td></tr><tr><td>책</td><td>하린이 쓴 『여덟 번째 문』. 여덟 장과 머리말, 마지막 페이지로 되어 있다</td></tr><tr><td>장</td><td>책의 한 단원. 하나의 세계와 하나의 수학 단원에 대응한다</td></tr><tr><td>백지</td><td>읽히지 않아 잊힌 장. 무너진 채로 열려 있는 방</td></tr><tr><td>반백지</td><td>절반만 남은 장. 사람은 있지만 이름이 없다</td></tr><tr><td>연필 자국</td><td>지워진 글자가 종이를 누른 홈. 소묘로 드러난다</td></tr><tr><td>마지막 문장</td><td>각 장을 닫는 못. 모두 여름의 손글씨다</td></tr><tr><td>머리말</td><td>여덟 문장을 이어 붙인 글. 책을 계속 읽히게 하는 것</td></tr><tr><td>낭독대</td><td>보존서고 가운데의 마이크. 여기서 읽어야 장이 닫힌다</td></tr><tr><td>책의 시계</td><td>표지 안쪽의 시계. 자정에 멈춘다</td></tr><tr><td>독자</td><td>읽는 사람. 시즌 2에서 가장 중요한 역할</td></tr><tr><td>지우는 사람</td><td>하린. 문장을 지우는 사람. 사람을 지운다고 생각하지 않는다</td></tr></tbody></table></div>
+<hr>
+<h2 id="bh53">11. 파일 맵</h2>
+<pre class="code"><code>docs/math2/
+├── index.html                 # 설정집 뷰어 (PC·모바일)
+├── world-bible.md             # 이 문서 (정본)
+└── episodes/
+    ├── README.md                       # 여덟 장 한눈에 · 공통 규격
+    ├── ep01-receipt-without-end.md      # Ⅰ 유리수와 순환소수
+    ├── ep02-counting-names.md           # Ⅱ 식의 계산
+    ├── ep03-how-much-it-holds.md         # Ⅲ 일차부등식
+    ├── ep04-solution-for-two.md          # Ⅳ 연립일차방정식
+    ├── ep05-tilted-route.md              # Ⅴ 일차함수
+    ├── ep06-closest-to-three.md          # Ⅵ 삼각형과 사각형의 성질
+    ├── ep07-two-with-one-name.md         # Ⅶ 도형의 닮음과 피타고라스
+    └── ep08-last-sentence.md             # Ⅷ 경우의 수와 확률</code></pre>
+<p><strong>이미지 에셋</strong> — <code>docs/math2/assets/</code> (모두 16:9 배경 1600px, 초상 1086×1448, JPEG)</p>
+<div class="tw"><table><thead><tr><th>파일</th><th>무엇</th><th>쓰는 곳</th></tr></thead><tbody><tr><td><code>key-visual.jpg</code></td><td>시즌 2 키비주얼 — 보존서고, 다섯 문지기, 떠 있는 백지</td><td>뷰어 첫 화면 · 설정집 표지</td></tr><tr><td><code>char-soyul.jpg</code></td><td>한소율 (중2) — 책과 연필, 손끝의 흑연</td><td>4장 · 8장</td></tr><tr><td><code>char-harin.jpg</code></td><td>하린 (19) — 지우개와 지운 종이</td><td>7장 · 8장</td></tr><tr><td><code>char-yeoreum.jpg</code></td><td>여름 (18) — 백지 위에 서서 조금 비치는 사람</td><td>8장</td></tr><tr><td><code>char-chaewon.jpg</code></td><td>윤채원 (18) — 장부와 주판</td><td>1장</td></tr><tr><td><code>char-minjun.jpg</code></td><td>정민준 (20) — 색인 카드와 도장</td><td>2장 · 7장</td></tr><tr><td><code>char-dogyeong.jpg</code></td><td>최도경 (33) — 청사진과 놋쇠 손</td><td>3장 · 6장</td></tr><tr><td><code>char-taeo.jpg</code></td><td>강태오 (23) — 나침반과 해도</td><td>5장</td></tr><tr><td><code>bg-storeroom.jpg</code></td><td>보존서고 — 낭독대와 백지가 떠 있는 밤</td><td>프롤로그 · 화 사이</td></tr><tr><td><code>bg-blank-room.jpg</code></td><td>백지가 된 방 — 윤곽만 남은 가구</td><td>1단계 진입 화면</td></tr><tr><td><code>bg-printshop.jpg</code></td><td>부호의 시장 인쇄소 — 끝나지 않는 영수증</td><td>1장</td></tr><tr><td><code>bg-three-villages.jpg</code></td><td>세 마을과 우물 — 종이 위의 판</td><td>6장</td></tr></tbody></table></div>
+<p><strong>그림 규격</strong> — 반실사 · 시네마틱 조명 · 청록 그림자와 호박색 등불 · 필름 그레인. 인물은 얼굴이 잘리지 않게 <code>object-fit: contain</code>, 배경은 <code>sceneImageRect()</code>로 화면비에 맞춰 자른다. 글자·로고·워터마크는 넣지 않는다.</p>
+<p><strong>시즌 1과의 관계</strong> — 시즌 1 설정집은 <code>docs/world-bible.md</code>와 <code>docs/episodes/</code>에 있다. 시즌 2는 <code>docs/math2/</code>에 독립해 있고, 공개 메인 화면에서는 <strong>링크하지 않는다.</strong> 설정집은 직접 주소로만 연다.</p>
+<hr>
+<p><em>빈 페이지 v1.0 · 2026-12-14 · 중2 수학 방탈출 시리즈 시즌 2</em></p>
+  </div>
+</section>
+
+<section class="sec" id="cast">
+  <div class="eyebrow">Cast · Year 2</div>
+  <h2>인물 초상</h2>
+  <p class="lead">한 학년 진급했다. 소율은 중2, 나머지는 각자의 세계에서 한 층 위의 자리를 맡았다. 조연은 여름이 쓴 사람이라 <b>종이 인형</b>으로 그린다 — 윤곽만 있고, 그 장이 살아나야 색이 든다.</p>
+  <div class="gal">
+  <figure class="cast">
+  <img src="assets/char-soyul.jpg" alt="한소율" loading="lazy">
+  <figcaption>
+    <b>한소율</b><span class="age">15 · 중2</span>
+    <p>읽는 사람. 이번에는 문을 여는 사람이 아니라 끝까지 읽는 사람이다.</p>
+    <em>늘 결론부터 말한다</em>
+  </figcaption>
+</figure><figure class="cast">
+  <img src="assets/char-harin.jpg" alt="하린" loading="lazy">
+  <figcaption>
+    <b>하린</b><span class="age">19 · 졸업생</span>
+    <p>책을 쓴 사람. 지금은 책을 지우는 사람. 여름 한 사람만 사람으로 센다.</p>
+    <em>지우개만 쓴다</em>
+  </figcaption>
+</figure><figure class="cast">
+  <img src="assets/char-yeoreum.jpg" alt="여름" loading="lazy">
+  <figcaption>
+    <b>여름</b><span class="age">18 · 책 속</span>
+    <p>여덟 장의 마지막 문장에 흩어져 있다. 말이 중간에 끊긴다.</p>
+    <em>끝까지 읽히기를 기다린다</em>
+  </figcaption>
+</figure><figure class="cast">
+  <img src="assets/char-chaewon.jpg" alt="윤채원" loading="lazy">
+  <figcaption>
+    <b>윤채원</b><span class="age">18 · 장부소장 대리</span>
+    <p>1장. 끝나지 않는 영수증을 끊는다. 유나의 기록을 지킨다.</p>
+    <em>값을 매기면 사랑도 계산한다</em>
+  </figcaption>
+</figure><figure class="cast">
+  <img src="assets/char-minjun.jpg" alt="정민준" loading="lazy">
+  <figcaption>
+    <b>정민준</b><span class="age">20 · 서고 부관</span>
+    <p>2장·7장. 같은 이름의 두 사람을 구별한다.</p>
+    <em>이름을 붙이면 이해했다고 착각한다</em>
+  </figcaption>
+</figure><figure class="cast">
+  <img src="assets/char-dogyeong.jpg" alt="최도경" loading="lazy">
+  <figcaption>
+    <b>최도경</b><span class="age">33 · 건축가</span>
+    <p>3장·6장. 한계와 거리를 잰다. 놋쇠 손이 부러진 채로.</p>
+    <em>정확함을 돌봄으로 착각한다</em>
+  </figcaption>
+</figure><figure class="cast">
+  <img src="assets/char-taeo.jpg" alt="강태오" loading="lazy">
+  <figcaption>
+    <b>강태오</b><span class="age">23 · 항로사</span>
+    <p>5장. 기운 항로에서 제 시간에 닿는다.</p>
+    <em>남의 시간은 재고 자기 시간은 미룬다</em>
+  </figcaption>
+</figure>
+  </div>
+</section>
+
+<section class="sec" id="art">
+  <div class="eyebrow">Art Direction</div>
+  <h2>배경 · 화풍</h2>
+  <p class="lead">반실사 · 시네마틱 조명 · 청록 그림자와 호박색 등불 · 필름 그레인. 시즌 2의 소재는 <b>종이와 활자</b>다. 지워진 부분은 잉크가 아니라 종이의 결로 보이고, 사라지는 연출에는 소리를 넣지 않는다.</p>
+  <div class="bgrid">
+  <figure class="bgc">
+  <img src="assets/bg-storeroom.jpg" alt="보존서고" loading="lazy">
+  <figcaption><b>보존서고</b><p>낭독대와 떠 있는 백지. 프롤로그와 화 사이.</p></figcaption>
+</figure><figure class="bgc">
+  <img src="assets/bg-printshop.jpg" alt="부호의 시장 · 인쇄소" loading="lazy">
+  <figcaption><b>부호의 시장 · 인쇄소</b><p>끝나지 않는 영수증이 바닥에 감긴다. 1장.</p></figcaption>
+</figure><figure class="bgc">
+  <img src="assets/bg-blank-room.jpg" alt="백지가 된 방" loading="lazy">
+  <figcaption><b>백지가 된 방</b><p>가구가 윤곽으로만 남았다. 1단계 진입 화면.</p></figcaption>
+</figure><figure class="bgc">
+  <img src="assets/bg-three-villages.jpg" alt="세 마을과 우물" loading="lazy">
+  <figcaption><b>세 마을과 우물</b><p>종이 위의 판. 세 집과 우물 하나. 6장.</p></figcaption>
+</figure>
+  </div>
+</section>
+
+<section class="sec" id="episodes">
+  <div class="eyebrow">Episode Blueprints</div>
+  <h2>여덟 장 설계도</h2>
+  <p class="lead">방마다 단서 3개를 모두 확인해야 자물쇠가 열린다. 1단계를 통과하면 장의 줄거리가 돌아오고 마지막 줄 하나가 비어 있다. 2단계를 통과하면 그 줄이 여름의 손글씨로 채워진다.</p>
+  
+<article class="ep" id="ep01">
+  <header class="ep-head">
+    <div class="ep-num">01</div>
+    <div class="ep-tit">
+      <div class="ep-unit">Ⅰ 유리수와 순환소수</div>
+      <h2>끝나지 않는 영수증</h2>
+      <div class="chips">
+        <span>시점 채원</span>
+        <span>S2-DOOR1-33</span>
+        <span class="mono">EP01</span>
+      </div>
+    </div>
+    <img class="ep-face" src="assets/char-chaewon.jpg" alt="채원 초상" loading="lazy">
+  </header>
+  <div class="prose"><blockquote class="quote">시장의 인쇄소가 밤새 영수증을 뽑는다. 영수증은 끝나지 않는다. 채원은 끝을 끊어야 유나의 기록을 되찾는다. 1장이 백지가 되기 전에.</blockquote>
+<div class="tw"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>화</td><td>S2-EP01 · 1장</td></tr><tr><td>단원</td><td>Ⅰ. 유리수와 순환소수 — 유리수와 소수 · 유리수의 소수 표현 · 순환소수의 분수 표현</td></tr><tr><td>시점</td><td>윤채원 (18, 장부소장 대리)</td></tr><tr><td>조연</td><td>은솔 (17, 인쇄소 견습) — 여름이 쓴 사람</td></tr><tr><td>무대</td><td>부호의 시장 · 2년째 인쇄소</td></tr><tr><td>마감</td><td>자정</td></tr><tr><td>보상</td><td>마지막 문장 1 · 영수증(끝자리 33 · 뒷면 색인 번호)</td></tr><tr><td>2단계 암호</td><td><code>S2-DOOR1-33</code></td></tr></tbody></table></div>
+<hr>
+<h2 id="ep01h1">0. 오프닝 10줄 (그대로 쓰는 지문·대사)</h2>
+<ol><li>윤채원, 열여덟. 부호의 시장 장부소장 대리.</li><li>오늘 아침, 시장의 모든 영수증이 같은 시각에 찍혔다. 21시 00분.</li><li>지금은 밤 열한 시다. 영수증은 아직 인쇄 중이다.</li><li>인쇄소 벽에 주문서가 붙어 있다. "끝나지 않는 영수증은 끊지 않는다."</li><li>종이 냄새가 골목 끝까지 올라온다. 시장 사람들은 그 냄새를 피해 문을 닫았다.</li><li>채원은 영수증의 끝을 끊어야 한다. 끝을 끊어야 유나의 출생 기록이 인쇄된다.</li><li>은솔은 열일곱, 인쇄소 견습. 사흘째 잠을 못 자서 손끝이 떨린다.</li><li>1장의 진짜 끝은 인쇄소 안쪽 금고에 있다. 금고에는 숫자 네 자리가 아니라 분수 하나가 걸려 있다.</li><li>밤 열두 시까지. 그때까지 끊지 못하면 이 장은 백지가 된다.</li><li>채원은 연필을 귀에 꽂고 문을 연다. 종이가 그녀의 발목을 스친다.</li></ol>
+<hr>
+<h2 id="ep01h2">1. 스토리 비트</h2>
+<div class="tw"><table><thead><tr><th>%</th><th>장면</th><th>무슨 일이</th></tr></thead><tbody><tr><td>0~10</td><td>인쇄소 문</td><td>주문서, 소지품 네 개(연필·지우개·돋보기·접는 자), 첫 단서</td></tr><tr><td>10~25</td><td>벨트</td><td>유한소수와 순환소수의 구별. 은솔이 "끝이 없으면 잠을 못 잔다"고 말한다</td></tr><tr><td>25~50</td><td>나눗셈 릴</td><td>직접 나눠 보며 순환마디를 찾는다. 릴이 감기는 소리</td></tr><tr><td>50~70</td><td>되돌림 접시대</td><td>순환소수를 분수로 되돌린다. 9·99·90 접시</td></tr><tr><td>70~85</td><td>금고</td><td>마지막 자물쇠 — 0.1̄2̄의 분모 33. 은솔이 직접 손잡이를 돌린다</td></tr><tr><td>85~100</td><td>영수증 절단</td><td>영수증이 끊긴다. 유나의 이름이 인쇄된다. 마지막 줄만 비어 있다</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep01h3">2. 방 구성</h2>
+<div class="tw"><table><thead><tr><th>방</th><th>이름</th><th>무엇이 있는가</th><th>하는 일</th><th>정답</th><th>기믹</th><th>단서</th></tr></thead><tbody><tr><td>ROOM 0</td><td>인쇄소 문</td><td>주문서, 잉크병, 소지품 선반</td><td>규칙 확인 · 소지품 받기</td><td>—</td><td>기본 조작</td><td>① 주문서 ② 잉크 얼룩의 분수 ③ 은솔의 장갑</td></tr><tr><td>ROOM 1</td><td>벨트</td><td>흐르는 분수 카드 6장, 두 칸(유한·순환)</td><td>카드를 판정해 칸에 던진다</td><td>3/8 유한 · 5/12 순환 · 7/20 유한 · 6/15 유한 · 2/9 순환 · 9/24 유한</td><td>기본 조작</td><td>① 카드 뒷면의 소인수 메모 ② 벨트 밑 낙하물 ③ 은솔의 말 "6/15는 반으로 접히죠"</td></tr><tr><td>ROOM 2</td><td>나눗셈 릴</td><td>계속 도는 나눗셈 테이프, 점 두 개를 찍는 펀치</td><td>나머지가 되풀이되는 순간에 점을 찍어 마디를 닫는다</td><td>1/3 → 3 · 1/6 → 6 · 2/11 → 18</td><td><strong>나눗셈 릴</strong></td><td>① 테이프에 남은 나머지 자국 ② 벽의 점 두 개 그림 ③ 은솔의 손톱 밑 잉크</td></tr><tr><td>ROOM 3</td><td>되돌림 접시대</td><td>접시 셋(9·99·90), 순환소수가 적힌 컵</td><td>컵을 접시에 부어 분수로 되돌린다</td><td>0.5̄ = 5/9 · 0.3̄ = 1/3 · 0.1̄2̄ = 4/33</td><td><strong>9·99·90 접시</strong></td><td>① 접시 밑의 10배·100배 각인 ② 컵의 안쪽 눈금 ③ 은솔의 영수증 메모 "빼고 나누기"</td></tr><tr><td>ROOM 4</td><td>금고</td><td>금고, 절단기 손잡이</td><td>0.1̄2̄을 기약분수로 만들고 분모를 넣는다</td><td><strong>33</strong></td><td>기본 조작 + 릴</td><td>① 금고 앞 긁힌 자국 ② 절단기 옆 날짜 ③ 은솔의 장갑 안쪽 99</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep01h4">3. 1단계 설계 — 암산으로 되는 핵심 개념</h2>
+<div class="tw"><table><thead><tr><th>#</th><th>문제</th><th>정답</th><th>힌트(개념만)</th></tr></thead><tbody><tr><td>1</td><td>3/8은 유한소수인가, 순환소수인가</td><td>유한 (0.375)</td><td>분모 8의 소인수는 2뿐</td></tr><tr><td>2</td><td>1/3을 소수로 쓰면 되풀이되는 숫자는</td><td>3</td><td>나머지가 1로 돌아온다</td></tr><tr><td>3</td><td>7/40은 어느 쪽인가</td><td>유한 (0.175)</td><td>40 = 2×2×2×5</td></tr><tr><td>4</td><td>0.5̄를 분수로</td><td>5/9</td><td>한 자리 순환은 분모 9</td></tr><tr><td>5</td><td>2/9의 순환마디</td><td>2</td><td>9로 나누면 같은 수가 돈다</td></tr><tr><td>6</td><td>5/12는 어느 쪽인가</td><td>순환 (0.41666…)</td><td>12 = 2×2×3, 3이 남는다</td></tr><tr><td><strong>자물쇠</strong></td><td>0.1̄2̄을 기약분수로 나타낼 때 분모</td><td><strong>33</strong></td><td>12/99를 약분한다</td></tr></tbody></table></div>
+<p><strong>1단계 엔딩</strong> — 영수증이 끊긴다. 유나의 이름이 인쇄되어 나온다. 영수증 맨 끝 줄만 하얗게 비어 있다.</p>
+<hr>
+<h2 id="ep01h5">4. 2단계 설계 — 함정</h2>
+<div class="tw"><table><thead><tr><th>#</th><th>문제</th><th>정답</th><th>함정 답</th><th>오개념 이름</th><th>짚기 대사 (채원)</th></tr></thead><tbody><tr><td>1</td><td>0.9̄는 1과 같은가</td><td>같다</td><td>0.9</td><td>끝없는 소수를 어림함</td><td>"0.999…는 1이야. 1/3을 세 번 더하면 1이 되잖아."</td></tr><tr><td>2</td><td>6/15는 유한인가</td><td>유한 (2/5)</td><td>순환</td><td>약분 먼저</td><td>"약분을 먼저 해. 15 안에 3이 있지만 6도 3으로 나뉘어."</td></tr><tr><td>3</td><td>0.3̄를 분수로</td><td>1/3</td><td>3/10</td><td>순환소수 분모를 10으로</td><td>"분모가 10이면 0.3이지 0.333…이 아니야."</td></tr><tr><td>4</td><td>0.23̄(0.2333…)를 분수로</td><td>7/30</td><td>23/99</td><td>되풀이 안 하는 자리 빼기 누락</td><td>"되풀이 안 하는 2를 빼고 90으로 나눠. 99가 아니야."</td></tr><tr><td><strong>변형 방</strong></td><td>0.1̄2̄ = 4/33임을 접시로 직접 확인</td><td>—</td><td>—</td><td>—</td><td>같은 기믹, 숫자만 바뀐 방 (1/11, 2/11)</td></tr></tbody></table></div>
+<p><strong>2단계 진입</strong> — 영수증 뒷면이 앞면과 다른 날짜다. 앞면은 오늘, 뒷면은 <strong>1년 전</strong>. 유나의 기록은 지워진 것이 아니라 <strong>아직 인쇄되지 않은 것</strong>이었다. 인쇄를 멈춘 사람은 하린이다.</p>
+<hr>
+<h2 id="ep01h6">5. 단서 게이팅 · 소지품</h2>
+<div class="tw"><table><thead><tr><th>방</th><th>단서 3개 (모두 확인해야 자물쇠 활성)</th><th>자물쇠</th></tr></thead><tbody><tr><td>ROOM 1</td><td>주문서 · 잉크 얼룩의 분수 · 은솔의 장갑</td><td>두 칸 판정기</td></tr><tr><td>ROOM 2</td><td>테이프의 나머지 자국 · 점 두 개 그림 · 손톱 밑 잉크</td><td>마디 닫개</td></tr><tr><td>ROOM 3</td><td>접시 밑 10배·100배 각인 · 컵 눈금 · "빼고 나누기" 메모</td><td>접시 걸쇠</td></tr><tr><td>ROOM 4</td><td>금고 긁힌 자국 · 절단기 날짜 · 장갑 안쪽 99</td><td><strong>금고 (33)</strong></td></tr></tbody></table></div>
+<p><strong>소지품</strong> — 연필 · 지우개 · 돋보기 · 접는 자. ROOM 2에서 <strong>펀치(점 찍개)</strong>, ROOM 3에서 <strong>접시 3장</strong>이 추가된다.</p>
+<hr>
+<h2 id="ep01h7">6. 진엔딩 — 마지막 문장</h2>
+<div class="tw"><table><thead><tr><th>컷</th><th>그림</th><th>자막</th></tr></thead><tbody><tr><td>1</td><td>인쇄소 바닥, 끊긴 영수증이 부채처럼 펼쳐진다</td><td>"끝났다. 사흘 만에."</td></tr><tr><td>2</td><td>은솔이 절단기 손잡이를 직접 돌린다. 잉크가 손등에 묻는다</td><td>"제가 끊었어요. 제 손으로."</td></tr><tr><td>3</td><td>영수증 끝자락에 손글씨 한 줄이 나타난다</td><td>여름의 문장</td></tr></tbody></table></div>
+<blockquote class="quote line-quote"><strong>"끝나지 않는 수는 끝나지 않아서 끝난 것이 아니다. 접으면 한 자리에 담긴다."</strong></blockquote>
+<p><strong>연출</strong> — 3컷 모두 채원의 어깨 너머. 마지막 자막은 활자가 아니라 <strong>손글씨</strong>로, 천천히 눌러쓴다. 그 필체가 하린의 활자와 다르다는 것이 4장의 단서가 된다.</p>
+<hr>
+<h2 id="ep01h8">7. 연출 규격</h2>
+<div class="tw"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>배경</td><td><code>assets/bg-printshop.jpg</code> (ROOM 1~4), ROOM 0은 같은 배경의 바깥쪽 크롭</td></tr><tr><td>반신</td><td>채원(<code>assets/char-chaewon.jpg</code>) 오른쪽 아래, 대사창 위. 은솔은 <strong>종이 인형</strong>(윤곽선만, 반투명) — 여름이 쓴 사람이기 때문</td></tr><tr><td>BGM</td><td>「영수증 행진곡」 96 BPM — 타자기·종이 넘김·톱니. 컷신에서는 −6dB</td></tr><tr><td>효과음</td><td>릴 감기는 소리, 접시 부딪히는 소리, 절단기 '딱'. 사라지는 연출에는 소리를 넣지 않는다</td></tr><tr><td>색</td><td>인쇄소는 호박색, 영수증은 크림색, 백지는 순백</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep01h9">8. 대사 샘플</h2>
+<blockquote class="quote"><strong>은솔</strong> — "끝이 없으면 잠을 못 자요. 진짜로요. 세어도 세어도 다음 장이 나와요." <strong>채원</strong> — "끝이 없는 게 아니라, 아직 안 접은 거야." <strong>은솔</strong> — "접으면 끝나요?" <strong>채원</strong> — "끝나. 대신 그 자리에 담겨. 버리지 않아도 돼." <strong>은솔</strong> — "……장부소장님은 왜 이걸 끊으러 왔어요?" <strong>채원</strong> — "동생 기록이 아직 안 인쇄됐어. 사흘째." <strong>은솔</strong> — "그럼 제가 끊을게요. 제 영수증이니까." <strong>채원</strong> — (돋보기를 내려놓으며) "그래. 네가 끊어."</blockquote>
+<hr>
+<h2 id="ep01h10">9. 다음 장으로 / 복선</h2>
+<ul><li><strong>다음 장의 물건</strong> — 끊긴 영수증. 뒷면에 <strong>색인 번호 12-4</strong>가 찍혀 있다. 서고 2층 색인실의 네 번째 서랍.</li><li><strong>복선 ①</strong> — 지워진 자리의 홈이 손글씨. 채원은 그 필체를 모른다. (4장·6장에서 다시 본다)</li><li><strong>복선 ②</strong> — 영수증 뒷면의 날짜가 1년 전. 인쇄를 멈춘 사람이 있다.</li><li><strong>복선 ③</strong> — 유나의 기록은 '지워진 것'이 아니라 '아직 인쇄되지 않은 것'. 지우개가 아니라 <strong>인쇄를 멈추는 일</strong>이 벌어지고 있다.</li></ul></div>
+</article>
+<article class="ep" id="ep02">
+  <header class="ep-head">
+    <div class="ep-num">02</div>
+    <div class="ep-tit">
+      <div class="ep-unit">Ⅱ 식의 계산</div>
+      <h2>이름을 세는 법</h2>
+      <div class="chips">
+        <span>시점 민준</span>
+        <span>S2-DOOR2-1</span>
+        <span class="mono">EP02</span>
+      </div>
+    </div>
+    <img class="ep-face" src="assets/char-minjun.jpg" alt="민준 초상" loading="lazy">
+  </header>
+  <div class="prose"><blockquote class="quote">서고 2층의 색인 카드가 같은 이름을 여러 번 곱해 부른다. 한결은 자기 이름이 몇 번 불렸는지 세고 있다. 2장이 백지가 되기 전에.</blockquote>
+<div class="tw"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>화</td><td>S2-EP02 · 2장</td></tr><tr><td>단원</td><td>Ⅱ. 식의 계산 — 지수법칙 1·2 · 단항식의 곱셈과 나눗셈 · 다항식의 덧셈과 뺄셈 · 단항식과 다항식의 곱셈과 나눗셈</td></tr><tr><td>시점</td><td>정민준 (20, 서고 부관)</td></tr><tr><td>조연</td><td>한결 (15, 2층 사서) — 여름이 쓴 사람</td></tr><tr><td>무대</td><td>이름의 서고 · 2층 색인실</td></tr><tr><td>마감</td><td>자정</td></tr><tr><td>보상</td><td>마지막 문장 1 · 색인 카드(뒷면 톤수 4)</td></tr><tr><td>2단계 암호</td><td><code>S2-DOOR2-1</code></td></tr></tbody></table></div>
+<hr>
+<h2 id="ep02h1">0. 오프닝 10줄</h2>
+<ol><li>정민준, 스무 살. 이름의 서고 부관.</li><li>서고 2층은 1년 전에 열렸다. 그 뒤로 아무도 올라오지 않았다. 계단에 먼지가 두껍다.</li><li>오늘 아침부터 색인 카드가 스스로 이름을 곱한다. a가 a³이 되고, 다시 a⁹가 된다.</li><li>한결, 열다섯. 2층 사서. 이름이 몇 번 불렸는지 세는 일을 한다.</li><li>한결의 이름표에는 같은 이름이 두 번 적혀 있다. 잉크로 한 번, 연필로 한 번.</li><li>민준은 이름을 한 번만 남겨야 한다. 두 번 적힌 이름은 두 사람 몫이기 때문이다.</li><li>서고의 규칙은 하나다. 이름은 부른 횟수만큼 겹친다.</li><li>겹친 이름을 지우면 남는 것이 있다. 0이 아니다.</li><li>2장이 백지가 되기까지 세 시간. 자정까지.</li><li>민준은 첫 번째 서랍을 당긴다. 카드가 손끝에서 두 겹으로 갈라진다.</li></ol>
+<hr>
+<h2 id="ep02h2">1. 스토리 비트</h2>
+<div class="tw"><table><thead><tr><th>%</th><th>장면</th><th>무슨 일이</th></tr></thead><tbody><tr><td>0~10</td><td>2층 계단</td><td>먼지, 소지품, 한결의 이름표(두 번 적힘)</td></tr><tr><td>10~30</td><td>색인실</td><td>같은 이름이 겹쳐 불린 카드들. 지수법칙으로 이름을 정리한다</td></tr><tr><td>30~55</td><td>도장방</td><td>이름 도장을 겹쳐 찍어 지수를 만든다. (a²)³을 도장으로 확인</td></tr><tr><td>55~70</td><td>지우개 선반</td><td>겹친 도장을 지워 나눗셈을 한다. x⁸÷x⁵ = x³</td></tr><tr><td>70~85</td><td>색인 금고</td><td>마지막 자물쇠 — 식의 계수 1</td></tr><tr><td>85~100</td><td>이름 부르기</td><td>민준이 두 이름을 다 남기고, 한 번 크게 부른다</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep02h3">2. 방 구성</h2>
+<div class="tw"><table><thead><tr><th>방</th><th>이름</th><th>무엇이 있는가</th><th>하는 일</th><th>정답</th><th>기믹</th><th>단서</th></tr></thead><tbody><tr><td>ROOM 0</td><td>2층 계단</td><td>낡은 난간, 소지품 선반, 방명록</td><td>규칙 확인 · 소지품</td><td>—</td><td>기본 조작</td><td>① 방명록의 마지막 줄 ② 난간에 새긴 a² ③ 한결의 이름표</td></tr><tr><td>ROOM 1</td><td>색인실</td><td>카드 서랍 12개, 겹쳐 불린 이름</td><td>카드의 이름을 지수법칙으로 정리</td><td>a²×a³=a⁵ · x⁸÷x⁵=x³ · 3x·2x=6x²</td><td>기본 조작</td><td>① 서랍 순서표 ② 카드 여백의 도장 자국 ③ 한결의 연필 메모 "부른 만큼"</td></tr><tr><td>ROOM 2</td><td>도장방</td><td>이름 도장 6개, 잉크판, 겹쳐 찍는 틀</td><td>도장을 겹쳐 찍어 지수를 만든다</td><td>(a²)³ = a⁶ · (2x)³ = 8x³</td><td><strong>이름 도장</strong></td><td>① 틀 옆의 작은 숫자 ② 잉크판 긁힌 횟수 ③ 한결의 손바닥 도장 자국</td></tr><tr><td>ROOM 3</td><td>지우개 선반</td><td>겹친 도장이 찍힌 종이, 지우개</td><td>겹친 도장을 지워 나눗셈을 한다</td><td>a⁶÷a² = a⁴ · x⁵÷x⁵ = 1</td><td><strong>지수 지우개</strong></td><td>① 선반의 남은 잉크 양 ② 지운 종이 뭉치 ③ "다 지워도 1" 메모</td></tr><tr><td>ROOM 4</td><td>색인 금고</td><td>식이 새겨진 금고, 두 이름이 적힌 카드</td><td>식을 정리해 계수를 넣는다</td><td><strong>1</strong></td><td>기본 조작 + 지우개</td><td>① 금고 테두리의 괄호 ② 카드 뒷면 톤수 4 ③ 두 이름의 필체 차이</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep02h4">3. 1단계 설계</h2>
+<div class="tw"><table><thead><tr><th>#</th><th>문제</th><th>정답</th><th>힌트(개념만)</th></tr></thead><tbody><tr><td>1</td><td>a² × a³</td><td>a⁵</td><td>곱할 때 지수는 더한다</td></tr><tr><td>2</td><td>(a²)³</td><td>a⁶</td><td>괄호 밖 지수는 안쪽에 곱한다</td></tr><tr><td>3</td><td>x⁸ ÷ x⁵</td><td>x³</td><td>나눗셈은 지수를 뺀다</td></tr><tr><td>4</td><td>3x × 2x</td><td>6x²</td><td>계수는 계수끼리, 문자는 문자끼리</td></tr><tr><td>5</td><td>a⁰</td><td>1</td><td>같은 것을 같은 횟수로 나누면 1</td></tr><tr><td>6</td><td>2(x + 3)</td><td>2x + 6</td><td>괄호 안 모든 항에 곱한다</td></tr><tr><td><strong>자물쇠</strong></td><td>(3x²y)² ÷ 9x²y 의 계수</td><td><strong>1</strong></td><td>9x⁴y² ÷ 9x²y. 계수가 1이면 1을 쓴다</td></tr></tbody></table></div>
+<p><strong>1단계 엔딩</strong> — 색인이 정리된다. 한결의 이름이 한 번만 남는다. 마지막 카드 한 장이 백지로 남는다.</p>
+<hr>
+<h2 id="ep02h5">4. 2단계 설계 — 함정</h2>
+<div class="tw"><table><thead><tr><th>#</th><th>문제</th><th>정답</th><th>함정 답</th><th>오개념 이름</th><th>짚기 대사 (민준)</th></tr></thead><tbody><tr><td>1</td><td>a² × a³</td><td>a⁵</td><td>a⁶</td><td>곱셈에서 지수를 곱함</td><td>"지수는 곱한 횟수다. 두 번 곱하고 세 번 곱하면 다섯 번이다."</td></tr><tr><td>2</td><td>(a²)³</td><td>a⁶</td><td>a⁵</td><td>거듭제곱에서 지수를 더함</td><td>"괄호 밖 지수는 안쪽에 곱한다. 두 번을 세 번 반복하면 여섯 번이다."</td></tr><tr><td>3</td><td>(2x)³</td><td>8x³</td><td>2x³</td><td>계수의 거듭제곱 누락</td><td>"2도 세 번 곱해진다. 계수와 문자를 따로 세지 마라."</td></tr><tr><td>4</td><td>3x − (x − 3)</td><td>2x + 3</td><td>2x − 3</td><td>괄호 앞 − 배분 누락</td><td>"−는 안쪽 모든 항의 부호를 바꾼다. −3이 +3이 된다."</td></tr><tr><td><strong>변형 방</strong></td><td>x⁵ ÷ x⁵ = 1임을 지우개로 확인</td><td>—</td><td>—</td><td>—</td><td>같은 기믹, 숫자만 바뀐 방 (a⁷÷a⁷, y³÷y³)</td></tr></tbody></table></div>
+<p><strong>2단계 진입</strong> — 이름표의 두 이름은 필체가 다르다. 잉크 쪽은 활자, 연필 쪽은 손글씨. 활자는 하린이 1년 전 색인을 만들며 적은 것, 손글씨는 여름이 2층을 열며 적은 것. <strong>한결은 하린이 적은 이름이 아니라 여름이 쓴 사람이다.</strong></p>
+<hr>
+<h2 id="ep02h6">5. 단서 게이팅 · 소지품</h2>
+<div class="tw"><table><thead><tr><th>방</th><th>단서 3개</th><th>자물쇠</th></tr></thead><tbody><tr><td>ROOM 1</td><td>서랍 순서표 · 도장 자국 · "부른 만큼" 메모</td><td>색인 서랍</td></tr><tr><td>ROOM 2</td><td>틀의 작은 숫자 · 잉크판 긁힌 횟수 · 손바닥 도장</td><td>도장 틀</td></tr><tr><td>ROOM 3</td><td>남은 잉크 양 · 지운 종이 뭉치 · "다 지워도 1"</td><td>지우개 걸쇠</td></tr><tr><td>ROOM 4</td><td>괄호 테두리 · 카드 뒷면 톤수 · 두 필체</td><td><strong>금고 (1)</strong></td></tr></tbody></table></div>
+<p><strong>소지품</strong> — 연필 · 지우개 · 돋보기 · 접는 자. ROOM 2에서 <strong>이름 도장 세트</strong>, ROOM 3에서 <strong>덧지우개</strong>.</p>
+<hr>
+<h2 id="ep02h7">6. 진엔딩 — 마지막 문장</h2>
+<div class="tw"><table><thead><tr><th>컷</th><th>그림</th><th>자막</th></tr></thead><tbody><tr><td>1</td><td>금고가 열리고 색인 카드가 두 장 나온다. 같은 이름, 다른 필체</td><td>"두 사람이 아니라, 두 번 적힌 한 사람."</td></tr><tr><td>2</td><td>민준이 카드 한 장을 지우지 않고 책에 끼운다</td><td>"지우면 1이 아니라 0이 된다."</td></tr><tr><td>3</td><td>한결의 이름을 소리 내어 부른다. 카드 가장자리에 손글씨가 번진다</td><td>여름의 문장</td></tr></tbody></table></div>
+<blockquote class="quote line-quote"><strong>"같은 이름은 부른 만큼 겹친다. 겹친 이름을 지우면 처음 이름이 남는다."</strong></blockquote>
+<hr>
+<h2 id="ep02h8">7. 연출 규격</h2>
+<div class="tw"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>배경</td><td><code>assets/bg-storeroom.jpg</code>(계단·1단계 진입), 2층은 같은 배경의 어두운 크롭 + 서랍 벽</td></tr><tr><td>반신</td><td>민준(<code>assets/char-minjun.jpg</code>) 왼쪽 아래. 한결은 종이 인형(손글씨 윤곽)</td></tr><tr><td>BGM</td><td>「이름의 층계」 84 BPM — 도장 찍는 소리, 종이 넘김, 낮은 현</td></tr><tr><td>효과음</td><td>도장 '쿵', 지우개 '사각사각', 서랍 '드르륵'</td></tr><tr><td>색</td><td>잉크 남색과 크림. 도장은 검붉은 잉크</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep02h9">8. 대사 샘플</h2>
+<blockquote class="quote"><strong>한결</strong> — "이름은 불린 횟수만큼 무거워져요. 제 이름은 두 번 불렸어요." <strong>민준</strong> — "두 번 불렸으면 두 번 무거운 게 아니라, 두 번 기억된 거다." <strong>한결</strong> — "그럼 지우면 가벼워져요?" <strong>민준</strong> — "지우면 없어진다. 가벼워지는 게 아니라." <strong>한결</strong> — "……선생님은 이름을 붙이는 사람이잖아요. 붙인 걸 지운 적 있어요?" <strong>민준</strong> — (한참 뒤) "있다. 어머니 이름을." <strong>한결</strong> — "그때 0이 됐어요?" <strong>민준</strong> — "1이 됐다. 남은 한 사람이 나였으니까."</blockquote>
+<hr>
+<h2 id="ep02h10">9. 다음 장으로 / 복선</h2>
+<ul><li><strong>다음 장의 물건</strong> — 색인 카드 뒷면에 톤수 <strong>4</strong>가 찍혀 있다. 작도의 성 부두, 4번 다리.</li><li><strong>복선 ①</strong> — 필체 두 가지. 활자는 하린, 손글씨는 여름. (4장·6장에서 다시)</li><li><strong>복선 ②</strong> — a⁰ = 1. "다 지워도 남는 것이 있다"가 8장에서 회수된다.</li><li><strong>복선 ③</strong> — 2층은 1년 전에 열렸다. 그때 여덟 세계가 2년째를 살기 시작했다.</li></ul></div>
+</article>
+<article class="ep" id="ep03">
+  <header class="ep-head">
+    <div class="ep-num">03</div>
+    <div class="ep-tit">
+      <div class="ep-unit">Ⅲ 일차부등식</div>
+      <h2>얼마까지 버티는가</h2>
+      <div class="chips">
+        <span>시점 도경</span>
+        <span>S2-DOOR3-4</span>
+        <span class="mono">EP03</span>
+      </div>
+    </div>
+    <img class="ep-face" src="assets/char-dogyeong.jpg" alt="도경 초상" loading="lazy">
+  </header>
+  <div class="prose"><blockquote class="quote">작도의 성 새 부두의 다리가 짐을 못 견딘다. 난간에는 사람 수가 새겨져 있다. 도경은 자기가 정한 한계로 누가 다칠 뻔한 것을 다시 계산한다.</blockquote>
+<div class="tw"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>화</td><td>S2-EP03 · 3장</td></tr><tr><td>단원</td><td>Ⅲ. 일차부등식 — 부등식과 그 해 · 부등식의 성질 · 일차부등식의 풀이</td></tr><tr><td>시점</td><td>최도경 (33, 건축가)</td></tr><tr><td>조연</td><td>노을 (34, 짐꾼 반장) — 여름이 쓴 사람</td></tr><tr><td>무대</td><td>작도의 성 · 적재 부두 4번 다리</td></tr><tr><td>마감</td><td>자정</td></tr><tr><td>보상</td><td>마지막 문장 1 · 난간 나무 조각(등대 번호 4)</td></tr><tr><td>2단계 암호</td><td><code>S2-DOOR3-4</code></td></tr></tbody></table></div>
+<hr>
+<h2 id="ep03h1">0. 오프닝 10줄</h2>
+<ol><li>최도경, 서른셋. 작도의 성 건축가. 왼손은 놋쇠다.</li><li>성 동쪽에 새 부두가 섰다. 어제 저녁, 4번 다리가 반쯤 휘었다.</li><li>난간에는 숫자가 하나 새겨져 있다. 6.</li><li>노을, 서른넷. 짐꾼 반장. 삼 년 전 이 부두에서 다리를 무너뜨린 사람이다.</li><li>오늘 밤 짐이 들어온다. 어른 다섯, 아이 넷. 마지막 배는 자정에 온다.</li><li>도경은 얼마까지 실을 수 있는지 계산해야 한다. 숫자로. 기분이 아니라.</li><li>다리 옆에 한계선이 있다. 넘으면 다리가 휜다. 넘기 전에는 아무 일도 없다.</li><li>어제 휜 것은 다리가 아니라 도경이 정한 한계였다.</li><li>3장이 백지가 되면 이 부두도 사라진다. 노을도 사라진다.</li><li>자정까지. 도경은 접는 자를 편다.</li></ol>
+<hr>
+<h2 id="ep03h2">1. 스토리 비트</h2>
+<div class="tw"><table><thead><tr><th>%</th><th>장면</th><th>무슨 일이</th></tr></thead><tbody><tr><td>0~10</td><td>부두 입구</td><td>짐 목록, 소지품, 난간의 6</td></tr><tr><td>10~30</td><td>짐의 방</td><td>짐표에 적힌 부등식을 푼다. 해를 수직선에 칠한다</td></tr><tr><td>30~55</td><td>적재 저울</td><td>아이 넷을 태운 뒤 어른 몇 명까지인가</td></tr><tr><td>55~70</td><td>뒤집힘 판</td><td>음수 방향(되돌림 짐)에서 부등호가 뒤집힌다</td></tr><tr><td>70~85</td><td>난간 금고</td><td>자연수 해의 개수 4</td></tr><tr><td>85~100</td><td>출항</td><td>노을이 짐을 직접 내리고, 다리가 곧게 선다</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep03h3">2. 방 구성</h2>
+<div class="tw"><table><thead><tr><th>방</th><th>이름</th><th>무엇이 있는가</th><th>하는 일</th><th>정답</th><th>기믹</th><th>단서</th></tr></thead><tbody><tr><td>ROOM 0</td><td>부두 입구</td><td>짐 목록판, 접는 자, 난간</td><td>규칙 확인</td><td>—</td><td>기본 조작</td><td>① 난간의 6 ② 짐 목록의 무게 ③ 노을의 장부</td></tr><tr><td>ROOM 1</td><td>짐의 방</td><td>짐표 다섯 장, 수직선 밀대</td><td>부등식을 풀고 해를 수직선에 칠한다</td><td>x&gt;2 · x&lt;4 · x&lt;−3 · x≤3</td><td>기본 조작</td><td>① 짐표 뒷면 ② 수직선의 ●● ③ 노을의 말 "숫자는 기분이 아니야"</td></tr><tr><td>ROOM 2</td><td>적재 저울</td><td>판, 추, 한계선 600</td><td>아이 넷을 태운 뒤 어른 몇 명까지</td><td><strong>a ≤ 5</strong></td><td><strong>적재 저울</strong></td><td>① 어른 추 80 ② 아이 추 50 ③ 한계선 600</td></tr><tr><td>ROOM 3</td><td>뒤집힘 판</td><td>되돌림 짐(음수), 뒤집히는 판</td><td>음수를 곱하면 판이 뒤집힌다</td><td>−2x &gt; 6 → x &lt; −3 · −x ≤ 5 → x ≥ −5</td><td><strong>뒤집힘 판</strong></td><td>① 판 밑의 화살표 ② 노을의 손목 흉터 ③ 물때 선</td></tr><tr><td>ROOM 4</td><td>난간 금고</td><td>난간에 새긴 식 3x−5≤7</td><td>자연수 해의 개수를 넣는다</td><td><strong>4</strong></td><td>기본 조작</td><td>① 난간 나무 조각 ② 노을의 계산 노트 ③ 4번 다리 표지</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep03h4">3. 1단계 설계</h2>
+<div class="tw"><table><thead><tr><th>#</th><th>문제</th><th>정답</th><th>힌트(개념만)</th></tr></thead><tbody><tr><td>1</td><td>x + 3 &gt; 5</td><td>x &gt; 2</td><td>같은 수를 더하고 빼는 동안 방향은 그대로</td></tr><tr><td>2</td><td>2x &lt; 8</td><td>x &lt; 4</td><td>양수로 나누면 방향 그대로</td></tr><tr><td>3</td><td>−2x &gt; 6</td><td>x &lt; −3</td><td>음수로 나누면 방향이 뒤집힌다</td></tr><tr><td>4</td><td>x − 1 ≤ 2</td><td>x ≤ 3</td><td>이항하면 부호가 바뀐다</td></tr><tr><td>5</td><td>x = 3은 2x − 1 &lt; 8의 해인가</td><td>참 (5 &lt; 8)</td><td>대입해서 확인</td></tr><tr><td><strong>자물쇠</strong></td><td>3x − 5 ≤ 7의 자연수 해의 개수</td><td><strong>4</strong> (1,2,3,4)</td><td>자연수는 1부터. 경계 포함</td></tr></tbody></table></div>
+<p><strong>1단계 엔딩</strong> — 다리가 버틴다. 노을이 짐을 내린다. 난간의 마지막 칸 하나가 비어 있다.</p>
+<hr>
+<h2 id="ep03h5">4. 2단계 설계 — 함정</h2>
+<div class="tw"><table><thead><tr><th>#</th><th>문제</th><th>정답</th><th>함정 답</th><th>오개념 이름</th><th>짚기 대사 (도경)</th></tr></thead><tbody><tr><td>1</td><td>−x &gt; 5</td><td>x &lt; −5</td><td>x &gt; −5</td><td>음수 나눗셈에서 반전 누락</td><td>"−1로 나눴어. 부등호가 뒤집혀야 해."</td></tr><tr><td>2</td><td>5x − 2 ≥ 3x + 4</td><td>x ≥ 3</td><td>x ≥ 1</td><td>이항하며 부호를 안 바꿈</td><td>"x를 왼쪽으로 모으면 2x ≥ 6이다. 1이 아니다."</td></tr><tr><td>3</td><td>x &lt; 3의 자연수 해</td><td>1, 2</td><td>0, 1, 2</td><td>자연수에 0 포함</td><td>"자연수는 1부터다. 0은 자연수가 아니다."</td></tr><tr><td>4</td><td>x/2 ≥ 3</td><td>x ≥ 6</td><td>x ≥ 1.5</td><td>분수 나눗셈을 곱셈으로 착각</td><td>"2로 나눈 것을 되돌리려면 곱한다. 6이다."</td></tr><tr><td><strong>변형 방</strong></td><td>어른 몇 명까지인지 뒤집힘 판으로 다시</td><td>—</td><td>—</td><td>—</td><td>같은 기믹, 숫자만 바뀐 방 (짐 70·40, 한계 500)</td></tr></tbody></table></div>
+<p><strong>2단계 진입</strong> — 난간의 6은 사람 수가 아니라 <strong>무게 600</strong>이었다. 어른 80, 아이 50. 어른과 아이를 같은 1로 세면 안 된다. 노을이 삼 년 전에 그렇게 세어 다리를 무너뜨렸다.</p>
+<hr>
+<h2 id="ep03h6">5. 단서 게이팅 · 소지품</h2>
+<div class="tw"><table><thead><tr><th>방</th><th>단서 3개</th><th>자물쇠</th></tr></thead><tbody><tr><td>ROOM 1</td><td>짐표 뒷면 · 수직선의 ●● · "숫자는 기분이 아니야"</td><td>짐표 걸쇠</td></tr><tr><td>ROOM 2</td><td>어른 추 80 · 아이 추 50 · 한계선 600</td><td>저울 잠금</td></tr><tr><td>ROOM 3</td><td>판 밑 화살표 · 손목 흉터 · 물때 선</td><td>뒤집힘 판 축</td></tr><tr><td>ROOM 4</td><td>난간 나무 조각 · 계산 노트 · 4번 표지</td><td><strong>난간 금고 (4)</strong></td></tr></tbody></table></div>
+<p><strong>소지품</strong> — 연필 · 지우개 · 돋보기 · 접는 자. ROOM 2에서 <strong>추 두 개</strong>, ROOM 3에서 <strong>되돌림 짐</strong>.</p>
+<hr>
+<h2 id="ep03h7">6. 진엔딩 — 마지막 문장</h2>
+<div class="tw"><table><thead><tr><th>컷</th><th>그림</th><th>자막</th></tr></thead><tbody><tr><td>1</td><td>노을이 마지막 짐을 내린다. 다리가 곧게 선다</td><td>"넘지 않았다. 딱 맞췄다."</td></tr><tr><td>2</td><td>도경이 난간의 6을 손으로 문지른다. 그 아래 600이 드러난다</td><td>"6명이 아니라 600킬로였다."</td></tr><tr><td>3</td><td>노을이 자기 장부에 한 줄을 적는다. 손글씨가 난간에 번진다</td><td>여름의 문장</td></tr></tbody></table></div>
+<blockquote class="quote line-quote"><strong>"한계는 넘지 않으려고 있는 것이 아니라, 넘어도 되는 곳을 알려고 있다."</strong></blockquote>
+<hr>
+<h2 id="ep03h8">7. 연출 규격</h2>
+<div class="tw"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>배경</td><td>작도의 성 부두 — <code>assets/bg-three-villages.jpg</code>의 다리 부분을 쓰지 않고 별도 크롭(돌다리·물때). v1.1에서 전용 배경 제작</td></tr><tr><td>반신</td><td>도경(<code>assets/char-dogyeong.jpg</code>) 오른쪽, 놋쇠 손이 화면 안에 들어오게. 노을은 종이 인형(굵은 윤곽)</td></tr><tr><td>BGM</td><td>「적재의 왈츠」 72 BPM — 낮은 첼로, 나무 삐걱임, 물소리</td></tr><tr><td>효과음</td><td>판이 기우는 '끼익', 추 떨어지는 '탕', 부등호가 뒤집히는 '철컥'</td></tr><tr><td>실패 연출</td><td>저울이 기울고 다리가 휜다. 숫자가 아니라 <strong>세계가 먼저</strong> 반응한다</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep03h9">8. 대사 샘플</h2>
+<blockquote class="quote"><strong>노을</strong> — "한계는 숫자야. 기분이 아니야. 그런데 삼 년 전엔 제 기분이 숫자보다 컸어요." <strong>도경</strong> — "그래서 다리가 내려갔지." <strong>노을</strong> — "이번엔 제가 세겠습니다. 어른 다섯, 아이 넷." <strong>도경</strong> — "아이를 어른으로 세면 넘어. 반으로 세야 해." <strong>노을</strong> — "……반으로 세는 게 맞아요?" <strong>도경</strong> — "무게가 그렇다면 그렇다. 정확한 게 안전한 거야." <strong>노을</strong> — "정확하면, 아무도 안 다쳐요?" <strong>도경</strong> — (접는 자를 접으며) "정확하면, 다친 사람이 몇 명인지는 알 수 있어."</blockquote>
+<hr>
+<h2 id="ep03h10">9. 다음 장으로 / 복선</h2>
+<ul><li><strong>다음 장의 물건</strong> — 난간에서 떨어진 나무 조각. 등대 번호 <strong>4</strong>와 물때가 묻어 있다.</li><li><strong>복선 ①</strong> — 지워진 자리의 홈이 손글씨. 도경은 "활자가 아니다"라고만 말한다.</li><li><strong>복선 ②</strong> — 3장이 백지가 되면 부두도 노을도 사라진다. 조연이 먼저 흐려진다.</li><li><strong>복선 ③</strong> — "넘어도 되는 곳"이라는 말이 8장 하린의 선택 앞에서 다시 나온다.</li></ul></div>
+</article>
+<article class="ep" id="ep04">
+  <header class="ep-head">
+    <div class="ep-num">04</div>
+    <div class="ep-tit">
+      <div class="ep-unit">Ⅳ 연립일차방정식</div>
+      <h2>두 사람의 해</h2>
+      <div class="chips">
+        <span>시점 소율</span>
+        <span>S2-DOOR4-6</span>
+        <span class="mono">EP04</span>
+      </div>
+    </div>
+    <img class="ep-face" src="assets/char-soyul.jpg" alt="소율 초상" loading="lazy">
+  </header>
+  <div class="prose"><blockquote class="quote">두 등대의 불빛이 물 위의 한 점에서 만난다. 배는 그 점으로 갈 수 없다. 두리에게는 두 집이 있고, 배는 한 번에 한 곳만 간다. 소율이 처음으로 지워진 자리의 필체를 본다.</blockquote>
+<div class="tw"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>화</td><td>S2-EP04 · 4장</td></tr><tr><td>단원</td><td>Ⅳ. 연립일차방정식 — 연립일차방정식과 그 해 · 연립일차방정식의 풀이</td></tr><tr><td>시점</td><td>한소율 (15, 중2)</td></tr><tr><td>조연</td><td>두리 (13, 두 마을 배달 아이) — 여름이 쓴 사람</td></tr><tr><td>무대</td><td>좌표의 바다 · 두 등대 사이</td></tr><tr><td>마감</td><td>자정</td></tr><tr><td>보상</td><td>마지막 문장 1 · 등대 유리 조각(기울기 각인)</td></tr><tr><td>2단계 암호</td><td><code>S2-DOOR4-6</code></td></tr></tbody></table></div>
+<hr>
+<h2 id="ep04h1">0. 오프닝 10줄</h2>
+<ol><li>한소율, 열다섯. 중2. 이번에는 문을 여는 사람이 아니라 읽는 사람이다.</li><li>4장이 백지가 되었다. 책에서 네 번째 장이 통째로 하얘졌고, 무대는 좌표의 바다 두 등대 사이였다.</li><li>두 등대의 불빛이 물 위의 한 점에서 만난다. 배는 그 점으로 갈 수 없다. 물이 거기서만 잔잔하다.</li><li>두리, 열세 살. 두 마을 배달 아이. 오늘 밤 마지막 배를 놓쳤다.</li><li>두리에게는 두 집이 있다. 한 번에 한 곳만 갈 수 있다.</li><li>소율은 두리에게 길을 만들어 줘야 한다. 두 집에 다 돌아가는 길.</li><li>등대의 규칙은 하나다. 배는 두 규칙을 동시에 지켜야 움직인다.</li><li>한 규칙만 지키면 배는 물 위를 맴돈다.</li><li>자정까지. 4장이 넘어가면 이 바다도, 두리도 백지다.</li><li>소율이 등대 아래에 앉는다. 바닥에 지워진 글씨가 있다.</li></ol>
+<hr>
+<h2 id="ep04h2">1. 스토리 비트</h2>
+<div class="tw"><table><thead><tr><th>%</th><th>장면</th><th>무슨 일이</th></tr></thead><tbody><tr><td>0~10</td><td>등대 아래</td><td>지워진 글씨, 소지품, 두리의 두 집</td></tr><tr><td>10~30</td><td>등대 규칙판</td><td>두 식을 읽고 해를 확인한다. 순서쌍</td></tr><tr><td>30~55</td><td>교차판</td><td>두 직선을 밀어 교차점을 만든다. 평행이면 만나지 않는다</td></tr><tr><td>55~70</td><td>가감 접시대</td><td>두 식을 포개 더하거나 빼서 문자 하나를 없앤다</td></tr><tr><td>70~85</td><td>물 위의 점</td><td>마지막 자물쇠 — x의 값 6</td></tr><tr><td>85~100</td><td>길 만들기</td><td>해는 배의 자리가 아니라 길의 자리였다</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep04h3">2. 방 구성</h2>
+<div class="tw"><table><thead><tr><th>방</th><th>이름</th><th>무엇이 있는가</th><th>하는 일</th><th>정답</th><th>기믹</th><th>단서</th></tr></thead><tbody><tr><td>ROOM 0</td><td>등대 아래</td><td>지워진 글씨, 규칙판, 소지품</td><td>규칙 확인</td><td>—</td><td>기본 조작</td><td>① 지워진 글씨의 홈 ② 규칙판 두 줄 ③ 두리의 배낭</td></tr><tr><td>ROOM 1</td><td>규칙판</td><td>식 두 개가 새겨진 판, 순서쌍 카드</td><td>순서쌍이 두 식을 다 만족하는지 확인</td><td>(4,3) · (4,2)</td><td>기본 조작</td><td>① 판의 못 자국 ② 카드 뒷면 ③ 두리의 쪽지</td></tr><tr><td>ROOM 2</td><td>교차판</td><td>두 직선 레일, 물 위 격자</td><td>두 직선을 밀어 교차점을 만든다</td><td>x+y=9 / x−y=3 → x=6</td><td><strong>두 직선 교차판</strong></td><td>① 레일 눈금 ② 평행한 두 레일 ③ 등대 회전표</td></tr><tr><td>ROOM 3</td><td>가감 접시대</td><td>식 카드 두 장, 접시, 소거대</td><td>카드를 겹쳐 더하거나 빼 한 문자를 없앤다</td><td>2x+y=10, x−y=2 → (4,2)</td><td><strong>가감 접시</strong></td><td>① 접시 밑 부호 ② 소거대 자국 ③ 두리의 두 집 주소</td></tr><tr><td>ROOM 4</td><td>물 위의 점</td><td>금고, 물 위에 뜬 점</td><td>x의 값을 넣는다</td><td><strong>6</strong></td><td>기본 조작 + 교차판</td><td>① 점의 좌표 ② 등대 유리 ③ 회전표의 4</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep04h4">3. 1단계 설계</h2>
+<div class="tw"><table><thead><tr><th>#</th><th>문제</th><th>정답</th><th>힌트(개념만)</th></tr></thead><tbody><tr><td>1</td><td>x+y=7, x−y=1</td><td>(4, 3)</td><td>두 식을 다 넣어 확인. 순서쌍은 (x, y)</td></tr><tr><td>2</td><td>2x+y=10, x−y=2</td><td>(4, 2)</td><td>더하면 3x=12</td></tr><tr><td>3</td><td>x+y=3, 2x+2y=6</td><td>해가 무수히 많다</td><td>두 식이 같은 직선</td></tr><tr><td>4</td><td>x+y=1, x+y=3</td><td>해가 없다</td><td>평행하면 만나지 않는다</td></tr><tr><td>5</td><td>y=2x, x+y=9</td><td>(3, 6)</td><td>대입하면 3x=9</td></tr><tr><td><strong>자물쇠</strong></td><td>x+y=9, x−y=3의 x의 값</td><td><strong>6</strong></td><td>더하면 2x=12</td></tr></tbody></table></div>
+<p><strong>1단계 엔딩</strong> — 두 불빛이 만난다. 두리에게 두 집을 오가는 길이 생긴다. 길의 마지막 표지판만 하얗다.</p>
+<hr>
+<h2 id="ep04h5">4. 2단계 설계 — 함정</h2>
+<div class="tw"><table><thead><tr><th>#</th><th>문제</th><th>정답</th><th>함정 답</th><th>오개념 이름</th><th>짚기 대사 (소율)</th></tr></thead><tbody><tr><td>1</td><td>x+y=9, x−y=3의 해</td><td>(6, 3)</td><td>(3, 6)</td><td>순서쌍 순서 바꿈</td><td>"순서쌍은 (x, y)야. 6이 x고 3이 y야."</td></tr><tr><td>2</td><td>(3, 1)은 x+y=4, x−y=1의 해인가</td><td>아니다</td><td>맞다</td><td>한 식만 만족</td><td>"3−1은 2야. 1이 아니야. 두 식을 다 봐야 해."</td></tr><tr><td>3</td><td>2x+3y=12, 2x−y=4의 해</td><td>(3, 2)</td><td>(2, 3)</td><td>가감 시 부호</td><td>"빼면 4y=8, y=2. 대입하면 2x=6이야."</td></tr><tr><td>4</td><td>3x+y=7, 6x+2y=15</td><td>해가 없다</td><td>(1, 4)</td><td>해가 없음을 모름</td><td>"두 번째 식은 첫 식의 두 배에서 1이 모자라. 만나지 않아."</td></tr><tr><td><strong>변형 방</strong></td><td>물 위의 점을 가감 접시로 다시 확인</td><td>—</td><td>—</td><td>—</td><td>같은 기믹, 숫자만 바뀐 방 (x+y=8, x−y=2)</td></tr></tbody></table></div>
+<p><strong>2단계 진입</strong> — 불빛이 만나는 자리는 <strong>바다 위</strong>다. 배가 지나갈 수 없는 자리. 그래서 두리에게 필요한 것은 배가 아니라 <strong>길</strong>이었다. 두 조건을 동시에 만족하는 자리는 하나지만, 그 자리에 이르는 길은 여럿이다. 그리고 소율은 바닥의 홈을 돋보기로 본다. <strong>활자가 아니라 손글씨다.</strong></p>
+<hr>
+<h2 id="ep04h6">5. 단서 게이팅 · 소지품</h2>
+<div class="tw"><table><thead><tr><th>방</th><th>단서 3개</th><th>자물쇠</th></tr></thead><tbody><tr><td>ROOM 1</td><td>못 자국 · 카드 뒷면 · 두리의 쪽지</td><td>규칙판 잠금</td></tr><tr><td>ROOM 2</td><td>레일 눈금 · 평행 레일 · 등대 회전표</td><td>교차판 축</td></tr><tr><td>ROOM 3</td><td>접시 밑 부호 · 소거대 자국 · 두 집 주소</td><td>접시 걸쇠</td></tr><tr><td>ROOM 4</td><td>점의 좌표 · 등대 유리 · 회전표의 4</td><td><strong>물 위 금고 (6)</strong></td></tr></tbody></table></div>
+<p><strong>소지품</strong> — 연필 · 지우개 · 돋보기 · 접는 자. ROOM 1에서 <strong>순서쌍 카드</strong>, ROOM 3에서 <strong>식 카드 두 장</strong>.</p>
+<hr>
+<h2 id="ep04h7">6. 진엔딩 — 마지막 문장</h2>
+<div class="tw"><table><thead><tr><th>컷</th><th>그림</th><th>자막</th></tr></thead><tbody><tr><td>1</td><td>물 위의 점이 길로 바뀐다. 두 마을 사이에 흙길 한 줄</td><td>"배는 못 가. 길은 갈 수 있어."</td></tr><tr><td>2</td><td>두리가 두 집 사이를 뛴다. 한 번에 한 곳, 그러나 오가는 길은 하나</td><td>"여기도 집이고, 저기도 집이다."</td></tr><tr><td>3</td><td>소율이 등대 유리에 비친 손글씨를 읽는다</td><td>여름의 문장</td></tr></tbody></table></div>
+<blockquote class="quote line-quote"><strong>"두 사람을 동시에 만족하는 자리는 하나뿐이어도, 그 자리를 찾는 길은 여럿이다."</strong></blockquote>
+<p><strong>연출</strong> — 마지막 컷에서 소율의 눈이 홈에 오래 머문다. 4장은 소율이 "이 필체를 어디서 봤지"라고 말하지 않고 넘어간다. (6장에서 확인)</p>
+<hr>
+<h2 id="ep04h8">7. 연출 규격</h2>
+<div class="tw"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>배경</td><td>좌표의 바다 — 물 위 격자와 두 등대. v1.1 전용 배경. 임시로 <code>assets/bg-blank-room.jpg</code> 위에 격자를 얹은 연출</td></tr><tr><td>반신</td><td>소율(<code>assets/char-soyul.jpg</code>) 왼쪽 아래. 두리는 종이 인형(작은 윤곽, 항상 아래쪽)</td></tr><tr><td>BGM</td><td>「두 개의 불빛」 88 BPM — 하프, 물방울, 낮은 북</td></tr><tr><td>효과음</td><td>레일 미끄러지는 소리, 접시 맞물리는 '철커덕', 물 위에 점이 떨어지는 '톡'</td></tr><tr><td>실패 연출</td><td>두 레일이 평행하게 흘러가 만나지 않는다. 억지로 만나게 하면 물이 갈라진다</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep04h9">8. 대사 샘플</h2>
+<blockquote class="quote"><strong>두리</strong> — "여기도 제 집인데, 저기도 제 집이에요. 배는 한 번에 한 군데만 가요." <strong>소율</strong> — "배는 그래. 근데 네 발은 둘 다 갈 수 있잖아." <strong>두리</strong> — "……그럼 배는 왜 있어요?" <strong>소율</strong> — "짐을 옮기려고. 사람은 걸어가." <strong>두리</strong> — "선생님은 어디로 가요?" <strong>소율</strong> — (잠깐) "……둘 다. 아직은 둘 다 가야 돼." <strong>두리</strong> — "그럼 선생님도 해가 두 개네요." <strong>소율</strong> — "그래. 그래서 아직 못 정했어."</blockquote>
+<hr>
+<h2 id="ep04h10">9. 다음 장으로 / 복선</h2>
+<ul><li><strong>다음 장의 물건</strong> — 등대 유리 조각. 유리에 기울기 눈금이 새겨져 있다.</li><li><strong>복선 ①</strong> — 지워진 글씨가 활자가 아니라 손글씨. 소율이 처음으로 알아본다. (6장 여름 필체, 7장 하린 확정)</li><li><strong>복선 ②</strong> — "두 사람을 동시에" — 소율이 여름과 세계를 동시에 구하려는 마음이 여기서 시작된다.</li><li><strong>복선 ③</strong> — 멀리, 다른 배 위에 한재우가 서 있다. (한 컷, 대사 없음)</li></ul></div>
+</article>
+<article class="ep" id="ep05">
+  <header class="ep-head">
+    <div class="ep-num">05</div>
+    <div class="ep-tit">
+      <div class="ep-unit">Ⅴ 일차함수</div>
+      <h2>기울어진 항로</h2>
+      <div class="chips">
+        <span>시점 태오</span>
+        <span>S2-DOOR5-2</span>
+        <span class="mono">EP05</span>
+      </div>
+    </div>
+    <img class="ep-face" src="assets/char-taeo.jpg" alt="태오 초상" loading="lazy">
+  </header>
+  <div class="prose"><blockquote class="quote">바다가 기울었다. 항로도가 함수 그래프가 되고, 배는 기울기를 따라 흐른다. 태오는 제 시간에 닿아야 한다. 시온은 일찍 떠나 엉뚱한 곳에 닿는다.</blockquote>
+<div class="tw"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>화</td><td>S2-EP05 · 5장</td></tr><tr><td>단원</td><td>Ⅴ. 일차함수 — 함수 · 일차함수와 그 그래프 · 절편 · 기울기와 성질 · 식 구하기와 활용 · 일차함수와 일차방정식 · 그래프와 연립일차방정식</td></tr><tr><td>시점</td><td>강태오 (23, 항로사)</td></tr><tr><td>조연</td><td>시온 (20, 항로사 수습) — 여름이 쓴 사람</td></tr><tr><td>무대</td><td>좌표의 바다 · 기운 항로</td></tr><tr><td>마감</td><td>자정</td></tr><tr><td>보상</td><td>마지막 문장 1 · 기울기 손잡이(손자국)</td></tr><tr><td>2단계 암호</td><td><code>S2-DOOR5-2</code></td></tr></tbody></table></div>
+<hr>
+<h2 id="ep05h1">0. 오프닝 10줄</h2>
+<ol><li>강태오, 스물셋. 항로사.</li><li>5장이 백지가 되었다. 어제까지 수평이던 바다가 오늘은 기울어 있다. 물이 오른쪽으로 흐른다.</li><li>항로도가 함수 그래프가 되었다. 배는 y = ax + b를 따라서만 움직인다.</li><li>시온, 스무 살. 항로사 수습. 늘 일찍 떠나서 엉뚱한 곳에 닿는다.</li><li>오늘 밤 부두에 닿아야 한다. 5장의 마지막 짐이 그 배에 실려 있다.</li><li>태오는 배의 항로를 고쳐야 한다. 기울기와 절편, 두 손잡이뿐이다.</li><li>잘못 맞추면 배는 바다 밖으로 흘러간다. 물이 기운 쪽으로 계속 미끄러진다.</li><li>시온은 벌써 두 번 떠났다. 두 번 다 다른 섬에 닿았다.</li><li>자정까지. 5장이 넘어가면 이 항로도 백지다.</li><li>태오가 손잡이를 잡는다. 손잡이에 누가 잡았던 자국이 남아 있다.</li></ol>
+<hr>
+<h2 id="ep05h2">1. 스토리 비트</h2>
+<div class="tw"><table><thead><tr><th>%</th><th>장면</th><th>무슨 일이</th></tr></thead><tbody><tr><td>0~10</td><td>항로 입구</td><td>기운 바다, 손잡이의 손자국, 소지품</td></tr><tr><td>10~30</td><td>항로도</td><td>함수값 계산. x를 넣으면 y가 나온다</td></tr><tr><td>30~55</td><td>기울기 레일</td><td>기울기를 맞춰 배를 부두 쪽으로 흘려보낸다</td></tr><tr><td>55~70</td><td>절편 부두</td><td>y절편과 x절편을 구분한다. 두 점으로 식을 세운다</td></tr><tr><td>70~85</td><td>등대 창</td><td>마지막 자물쇠 — 기울기 2</td></tr><tr><td>85~100</td><td>도착</td><td>늦은 것이 아니라 길이 휜 것이었다</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep05h3">2. 방 구성</h2>
+<div class="tw"><table><thead><tr><th>방</th><th>이름</th><th>무엇이 있는가</th><th>하는 일</th><th>정답</th><th>기믹</th><th>단서</th></tr></thead><tbody><tr><td>ROOM 0</td><td>항로 입구</td><td>손잡이, 항로도, 소지품</td><td>규칙 확인</td><td>—</td><td>기본 조작</td><td>① 손자국 ② 항로도 눈금 ③ 시온의 출항 일지</td></tr><tr><td>ROOM 1</td><td>항로도</td><td>함수 카드, 값표</td><td>x를 넣어 y를 구한다</td><td>x=4일 때 y=2x−1 → 7</td><td>기본 조작</td><td>① 값표 여백 ② 함수 카드 ③ "일찍 떠나면" 메모</td></tr><tr><td>ROOM 2</td><td>기울기 레일</td><td>배, 기울기 손잡이, 부두</td><td>기울기를 맞춰 부두에 닿게</td><td>y=2x+3의 기울기 2</td><td><strong>기울기 레일</strong></td><td>① 레일 각도 눈금 ② 손잡이 손자국 ③ 시온의 노 젓는 자세</td></tr><tr><td>ROOM 3</td><td>절편 부두</td><td>절편 표지, 두 점 자, 종이</td><td>y절편·x절편을 구분하고 두 점으로 식을 세운다</td><td>y절편 3 · (0,1),(2,5) → y=2x+1</td><td><strong>두 점 자</strong></td><td>① 부두 말뚝 번호 ② 자의 눈금 ③ 두 점의 좌표</td></tr><tr><td>ROOM 4</td><td>등대 창</td><td>금고, 기울기 각인 유리</td><td>기울기를 넣는다</td><td><strong>2</strong></td><td>기본 조작 + 레일</td><td>① 유리의 각인 ② 창틀의 흠 ③ 등대 기록</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep05h4">3. 1단계 설계</h2>
+<div class="tw"><table><thead><tr><th>#</th><th>문제</th><th>정답</th><th>힌트(개념만)</th></tr></thead><tbody><tr><td>1</td><td>y=2x+3의 기울기</td><td>2</td><td>x가 1 늘 때 y가 얼마나 늘어나는가</td></tr><tr><td>2</td><td>y=2x+3의 y절편</td><td>3</td><td>x=0일 때의 y</td></tr><tr><td>3</td><td>y=−x+1의 기울기</td><td>−1</td><td>x 앞의 수</td></tr><tr><td>4</td><td>y=2x−1에서 x=4일 때 y</td><td>7</td><td>2×4−1</td></tr><tr><td>5</td><td>(0,1)과 (2,5)를 지나는 일차함수</td><td>y=2x+1</td><td>두 점으로 기울기를 먼저</td></tr><tr><td><strong>자물쇠</strong></td><td>(0,−1)과 (3,5)를 지나는 직선의 기울기</td><td><strong>2</strong></td><td>y의 증가 ÷ x의 증가 = 6÷3</td></tr></tbody></table></div>
+<p><strong>1단계 엔딩</strong> — 배가 부두에 닿는다. 항로의 마지막 구간 한 줄이 하얗게 비어 있다.</p>
+<hr>
+<h2 id="ep05h5">4. 2단계 설계 — 함정</h2>
+<div class="tw"><table><thead><tr><th>#</th><th>문제</th><th>정답</th><th>함정 답</th><th>오개념 이름</th><th>짚기 대사 (태오)</th></tr></thead><tbody><tr><td>1</td><td>(0,2)와 (4,10)을 지나는 직선의 기울기</td><td>2</td><td>1/2</td><td>기울기 뒤집기</td><td>"기울기는 y의 증가를 x의 증가로 나눈 값이야. 8÷4다."</td></tr><tr><td>2</td><td>y=4x−7의 x절편</td><td>7/4</td><td>−7</td><td>x절편과 y절편 혼동</td><td>"x절편은 y=0일 때의 x다. 식 뒤의 수가 아니야."</td></tr><tr><td>3</td><td>y=3x+1과 평행한 직선</td><td>기울기 3</td><td>절편이 3</td><td>평행 조건 혼동</td><td>"평행은 기울기가 같을 때다. 절편은 상관없어."</td></tr><tr><td>4</td><td>일차함수가 아닌 것</td><td>y=2/x, y=x²</td><td>y=5x</td><td>일차함수 판별</td><td>"분모에 x가 있거나 차수가 2면 일차가 아니다."</td></tr><tr><td><strong>변형 방</strong></td><td>같은 문제를 두 점 자로 다시</td><td>—</td><td>—</td><td>—</td><td>같은 기믹, 숫자만 바뀐 방 ((0,3),(3,9))</td></tr></tbody></table></div>
+<p><strong>2단계 진입</strong> — 기울기가 바뀐 것이 아니라 <strong>바다가 기울었다.</strong> 배는 곧게 가는데 길이 휜다. 태오가 12분 늦은 것도, 시온이 엉뚱한 섬에 닿은 것도 항로 탓이 아니었다. 손잡이에는 태오보다 작은 손자국이 남아 있다. 시온이 먼저 와서 맞춰 본 흔적이다.</p>
+<hr>
+<h2 id="ep05h6">5. 단서 게이팅 · 소지품</h2>
+<div class="tw"><table><thead><tr><th>방</th><th>단서 3개</th><th>자물쇠</th></tr></thead><tbody><tr><td>ROOM 1</td><td>값표 여백 · 함수 카드 · "일찍 떠나면"</td><td>항로도 걸쇠</td></tr><tr><td>ROOM 2</td><td>레일 각도 눈금 · 손자국 · 노 젓는 자세</td><td>기울기 손잡이</td></tr><tr><td>ROOM 3</td><td>말뚝 번호 · 자의 눈금 · 두 점 좌표</td><td>절편 표지</td></tr><tr><td>ROOM 4</td><td>유리 각인 · 창틀 흠 · 등대 기록</td><td><strong>등대 창 금고 (2)</strong></td></tr></tbody></table></div>
+<p><strong>소지품</strong> — 연필 · 지우개 · 돋보기 · 접는 자. ROOM 2에서 <strong>기울기 손잡이 키</strong>, ROOM 3에서 <strong>두 점 자</strong>.</p>
+<hr>
+<h2 id="ep05h7">6. 진엔딩 — 마지막 문장</h2>
+<div class="tw"><table><thead><tr><th>컷</th><th>그림</th><th>자막</th></tr></thead><tbody><tr><td>1</td><td>배가 부두에 닿는다. 물이 더 이상 미끄러지지 않는다</td><td>"닿았다. 12분 늦지 않게."</td></tr><tr><td>2</td><td>시온이 손잡이를 만진다. 자기 손자국 위에 태오의 손이 겹친다</td><td>"제가 먼저 맞춰 봤어요. 안 맞아서 두 번 갔어요."</td></tr><tr><td>3</td><td>배 위에서 기운 바다가 천천히 수평으로 돌아온다. 손글씨가 물 위에 뜬다</td><td>여름의 문장</td></tr></tbody></table></div>
+<blockquote class="quote line-quote"><strong>"빠른 길은 기울기가 큰 길이 아니라, 끝까지 이어진 길이다."</strong></blockquote>
+<hr>
+<h2 id="ep05h8">7. 연출 규격</h2>
+<div class="tw"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>배경</td><td>기운 바다 — 수평선이 8° 기울고 물결이 한쪽으로 흐른다. v1.1 전용 배경</td></tr><tr><td>반신</td><td>태오(<code>assets/char-taeo.jpg</code>) 오른쪽. 시온은 종이 인형(키가 작고 항상 흔들림)</td></tr><tr><td>BGM</td><td>「기운 항로」 92 BPM — 만돌린, 물소리, 낮은 드럼</td></tr><tr><td>효과음</td><td>돛 펴지는 소리, 노 젓는 소리, 손잡이가 걸리는 '딸깍'</td></tr><tr><td>실패 연출</td><td>배가 바다 밖으로 흘러간다. 화면이 기운 채로 남는다 (되돌아오는 데 3초)</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep05h9">8. 대사 샘플</h2>
+<blockquote class="quote"><strong>시온</strong> — "늦는 것보다 일찍 가서 기다리는 게 무서워요. 기다리는 동안 아무것도 못 하잖아요." <strong>태오</strong> — "기다리면 돼. 늦는 것만 아니면." <strong>시온</strong> — "선생님은 늦어 본 적 있어요?" <strong>태오</strong> — "12분. 그 12분에 누나를 잃었어." <strong>시온</strong> — "……그럼 지금은 안 늦었어요?" <strong>태오</strong> — (손잡이를 돌리며) "지금은 안 늦었다. 이번엔 내가 도착했어." <strong>시온</strong> — "저는 아직 도착을 못 해 봤어요." <strong>태오</strong> — "그럼 같이 가. 기다리는 건 내가 할게."</blockquote>
+<hr>
+<h2 id="ep05h10">9. 다음 장으로 / 복선</h2>
+<ul><li><strong>다음 장의 물건</strong> — 기울기 손잡이. 손잡이 옆면에 <strong>세 개의 점</strong>이 새겨져 있다. 세 마을.</li><li><strong>복선 ①</strong> — 시온이 먼저 맞춰 본 손자국. 조연이 주인공보다 먼저 시도했다는 사실이 8장에서 다시 나온다.</li><li><strong>복선 ②</strong> — 일차함수와 일차방정식(5.6) — 그래프 위의 점이 곧 해. 4장의 교차점과 이어진다.</li><li><strong>복선 ③</strong> — 바다가 기운 이유는 아무도 말하지 않는다. 독자는 안다. 책이 기울었다는 것을.</li></ul></div>
+</article>
+<article class="ep" id="ep06">
+  <header class="ep-head">
+    <div class="ep-num">06</div>
+    <div class="ep-tit">
+      <div class="ep-unit">Ⅵ 삼각형과 사각형의 성질</div>
+      <h2>세 집에 똑같이 가까운 자리</h2>
+      <div class="chips">
+        <span>시점 도경</span>
+        <span>S2-DOOR6-65</span>
+        <span class="mono">EP06</span>
+      </div>
+    </div>
+    <img class="ep-face" src="assets/char-dogyeong.jpg" alt="도경 초상" loading="lazy">
+  </header>
+  <div class="prose"><blockquote class="quote">세 마을의 우물이 하나뿐이다. 봄은 세 집에서 똑같이 먼 자리를 찾는다. 그 자리는 집이 아니라 길 사이에 있었다. 여름의 손글씨를 처음으로 확인한다.</blockquote>
+<div class="tw"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>화</td><td>S2-EP06 · 6장</td></tr><tr><td>단원</td><td>Ⅵ. 삼각형과 사각형의 성질 — 이등변삼각형 · 직각삼각형의 합동 조건 · 외심 · 내심 · 평행사변형의 성질과 조건 · 여러 가지 사각형</td></tr><tr><td>시점</td><td>최도경 (33, 건축가)</td></tr><tr><td>조연</td><td>봄 (12, 세 마을 우물지기) — 여름이 쓴 사람</td></tr><tr><td>무대</td><td>펼침의 방 · 세 마을</td></tr><tr><td>마감</td><td>자정</td></tr><tr><td>보상</td><td>마지막 문장 1 · 우물 두레박의 거울 조각</td></tr><tr><td>2단계 암호</td><td><code>S2-DOOR6-65</code></td></tr></tbody></table></div>
+<hr>
+<h2 id="ep06h1">0. 오프닝 10줄</h2>
+<ol><li>최도경, 서른셋. 작도의 성 건축가. 사흘 전 부두에서 돌아왔다.</li><li>6장이 백지가 되었다. 펼침의 방에 세 마을이 접힌 채 떠 있다. 종이를 펴면 마을이 서고, 접으면 사라진다.</li><li>세 마을에는 우물이 하나뿐이다. 물을 대려면 세 집에서 똑같이 가까워야 한다.</li><li>봄, 열두 살. 세 마을 우물지기. 어른이 없다. 마을에서 우물을 지킬 수 있는 사람이 봄뿐이다.</li><li>봄은 세 집이 다 만족하는 자리를 찾고 있다. 한 집만 가까우면 나머지가 화를 낸다.</li><li>도경은 자리를 정해야 한다. 자와 컴퍼스는 없다. 이 방에는 종이뿐이다.</li><li>규칙은 하나다. 종이는 접힌 자리에만 선이 생긴다.</li><li>접힌 선이 만나는 곳에 못을 박으면 우물이 선다. 못을 잘못 박으면 세 집이 다 멀어진다.</li><li>자정까지. 6장이 넘어가면 세 마을이 백지가 된다.</li><li>도경은 종이 귀퉁이를 잡고 첫 번째로 접는다.</li></ol>
+<hr>
+<h2 id="ep06h2">1. 스토리 비트</h2>
+<div class="tw"><table><thead><tr><th>%</th><th>장면</th><th>무슨 일이</th></tr></thead><tbody><tr><td>0~10</td><td>펼침의 방</td><td>접힌 마을, 소지품, 봄의 요청</td></tr><tr><td>10~30</td><td>마을 광장</td><td>각도 계산. 이등변삼각형과 사각형의 내각</td></tr><tr><td>30~55</td><td>접는 방</td><td>종이를 접어 수직이등분선을 만든다. 세 선이 만나는 자리</td></tr><tr><td>55~70</td><td>각 접기</td><td>세 각을 접어 각의 이등분선. 쟁반(내접원)을 밀어 넣는다</td></tr><tr><td>70~85</td><td>우물 금고</td><td>마지막 자물쇠 — 나머지 각 65</td></tr><tr><td>85~100</td><td>우물</td><td>우물은 집이 아니라 길 사이에 있다</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep06h3">2. 방 구성</h2>
+<div class="tw"><table><thead><tr><th>방</th><th>이름</th><th>무엇이 있는가</th><th>하는 일</th><th>정답</th><th>기믹</th><th>단서</th></tr></thead><tbody><tr><td>ROOM 0</td><td>펼침의 방</td><td>접힌 세 마을, 종이 상자, 소지품</td><td>규칙 확인</td><td>—</td><td>기본 조작</td><td>① 접힌 자국 ② 마을 지도 ③ 봄의 두레박</td></tr><tr><td>ROOM 1</td><td>마을 광장</td><td>각도기 없는 종이 삼각형·사각형, 못</td><td>내각과 이등변삼각형의 각을 구한다</td><td>꼭지각 40° → 밑각 70° · 밑각 65° → 꼭지각 50° · 사각형 100·80·70 → 110°</td><td>기본 조작</td><td>① 종이 삼각형 ② 광장의 각 표시 ③ 봄의 노래</td></tr><tr><td>ROOM 2</td><td>접는 방</td><td>큰 종이, 세 꼭짓점 표시</td><td>꼭짓점을 겹쳐 접어 수직이등분선을 만들고 만나는 자리에 못을 박는다</td><td>세 변의 수직이등분선 교점 = 외심</td><td><strong>접어서 만드는 수직이등분선</strong></td><td>① 접힌 선의 교점 ② 종이 두께 ③ 봄의 손톱 자국</td></tr><tr><td>ROOM 3</td><td>각 접기</td><td>세 각이 그려진 종이, 쟁반</td><td>세 각을 접어 각의 이등분선을 만들고 쟁반을 밀어 넣는다</td><td>각의 이등분선 교점 = 내심, 세 변까지 거리 같음</td><td><strong>쟁반 밀어 넣기</strong></td><td>① 접힌 각 ② 쟁반 지름 ③ 봄의 말 "길에서 같은 거리"</td></tr><tr><td>ROOM 4</td><td>우물 금고</td><td>삼각형 두 각 65°·50°, 우물 뚜껑</td><td>나머지 각을 넣는다</td><td><strong>65</strong></td><td>기본 조작 + 접기</td><td>① 두레박 거울 ② 뚜껑의 각 ③ 마을 셋의 위치</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep06h4">3. 1단계 설계</h2>
+<div class="tw"><table><thead><tr><th>#</th><th>문제</th><th>정답</th><th>힌트(개념만)</th></tr></thead><tbody><tr><td>1</td><td>이등변삼각형 꼭지각 40°일 때 한 밑각</td><td>70°</td><td>(180−40)÷2</td></tr><tr><td>2</td><td>이등변삼각형 한 밑각 65°일 때 꼭지각</td><td>50°</td><td>밑각 두 개가 130°</td></tr><tr><td>3</td><td>사각형 세 각이 100°, 80°, 70°일 때 나머지</td><td>110°</td><td>사각형 내각의 합 360°</td></tr><tr><td>4</td><td>외심 O에서 OA = 5일 때 OB</td><td>5</td><td>외심은 세 꼭짓점에서 같은 거리</td></tr><tr><td>5</td><td>평행사변형 한 각 70°일 때 이웃한 각</td><td>110°</td><td>이웃한 각의 합 180°</td></tr><tr><td><strong>자물쇠</strong></td><td>삼각형 두 각이 65°, 50°일 때 나머지 각</td><td><strong>65</strong></td><td>180−115</td></tr></tbody></table></div>
+<p><strong>1단계 엔딩</strong> — 우물이 열린다. 세 마을에 물이 흐른다. 우물 아래 문장 한 줄이 비어 있다.</p>
+<hr>
+<h2 id="ep06h5">4. 2단계 설계 — 함정</h2>
+<div class="tw"><table><thead><tr><th>#</th><th>문제</th><th>정답</th><th>함정 답</th><th>오개념 이름</th><th>짚기 대사 (도경)</th></tr></thead><tbody><tr><td>1</td><td>세 <strong>변</strong>에서 같은 거리에 있는 점</td><td>내심</td><td>외심</td><td>외심과 내심 혼동</td><td>"변까지 같은 거리는 내심이야. 꼭짓점까지 같은 거리가 외심이고."</td></tr><tr><td>2</td><td>직각삼각형의 외심 위치</td><td>빗변의 중점</td><td>한 꼭짓점</td><td>외심 위치 오해</td><td>"직각삼각형의 외심은 늘 빗변 위에 있다. 중점이다."</td></tr><tr><td>3</td><td>사각형이 평행사변형이 되는 조건</td><td>두 쌍의 대변이 평행 · 한 쌍이 평행하고 길이가 같다 · 대각선이 서로를 이등분</td><td>한 쌍만 평행</td><td>평행사변형 조건 누락</td><td>"한 쌍만 평행하면 사다리꼴이야. 평행사변형이 아니야."</td></tr><tr><td>4</td><td>마름모는 정사각형인가</td><td>아니다</td><td>그렇다</td><td>사각형의 포함관계</td><td>"정사각형은 마름모에 각이 직각이라는 조건이 더 붙은 거야. 반대는 아니다."</td></tr><tr><td>5</td><td>이등변삼각형에서 두 각이 같으면</td><td>두 변이 같다</td><td>아무것도 아니다</td><td>이등변 정리의 역</td><td>"각이 같으면 마주 보는 변이 같아. 역도 성립한다."</td></tr><tr><td><strong>변형 방</strong></td><td>우물 자리를 쟁반으로 다시</td><td>—</td><td>—</td><td>—</td><td>같은 기믹, 숫자만 바뀐 방 (꼭지각 30°, 밑각 75°)</td></tr></tbody></table></div>
+<p><strong>2단계 진입</strong> — 세 집에서 같은 <strong>거리</strong>가 아니라, 세 <strong>길</strong>에서 같은 거리. 봄이 찾던 자리는 집들의 한가운데가 아니라 길들이 만나는 모퉁이였다. 그리고 우물 두레박에 붙은 거울 조각에 손글씨가 비친다. <strong>활자가 아니다.</strong> 여름이 쓴 것이다.</p>
+<hr>
+<h2 id="ep06h6">5. 단서 게이팅 · 소지품</h2>
+<div class="tw"><table><thead><tr><th>방</th><th>단서 3개</th><th>자물쇠</th></tr></thead><tbody><tr><td>ROOM 1</td><td>종이 삼각형 · 광장의 각 표시 · 봄의 노래</td><td>광장 못</td></tr><tr><td>ROOM 2</td><td>접힌 선의 교점 · 종이 두께 · 손톱 자국</td><td>접는 방 자물쇠</td></tr><tr><td>ROOM 3</td><td>접힌 각 · 쟁반 지름 · "길에서 같은 거리"</td><td>쟁반 걸쇠</td></tr><tr><td>ROOM 4</td><td>두레박 거울 · 뚜껑의 각 · 세 마을 위치</td><td><strong>우물 금고 (65)</strong></td></tr></tbody></table></div>
+<p><strong>소지품</strong> — 연필 · 지우개 · 돋보기 · 접는 자. ROOM 2에서 <strong>큰 종이 세 장</strong>, ROOM 3에서 <strong>쟁반</strong>.</p>
+<hr>
+<h2 id="ep06h7">6. 진엔딩 — 마지막 문장</h2>
+<div class="tw"><table><thead><tr><th>컷</th><th>그림</th><th>자막</th></tr></thead><tbody><tr><td>1</td><td>접힌 종이가 펴지며 우물이 선다. 세 집에서 길 세 개가 우물로 모인다</td><td>"집이 아니라 길이었다."</td></tr><tr><td>2</td><td>봄이 두레박을 내린다. 물 위에 손글씨가 비친다. 봄이 그것을 읽는다</td><td>"누가 쓴 글씨예요? 활자가 아니에요."</td></tr><tr><td>3</td><td>도경이 접힌 종이를 펴서 품에 넣는다. 접힌 자국이 남는다</td><td>여름의 문장</td></tr></tbody></table></div>
+<blockquote class="quote line-quote"><strong>"세 집에 똑같이 가까운 자리는 하나다. 그래서 누구도 뒤에 남지 않는다."</strong></blockquote>
+<p><strong>연출</strong> — 거울 조각에 비친 글씨는 3초만 보인다. 플레이어가 읽으려 하면 사라진다. 6장의 목적은 <strong>필체를 기억하는 것</strong>이다.</p>
+<hr>
+<h2 id="ep06h8">7. 연출 규격</h2>
+<div class="tw"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>배경</td><td><code>assets/bg-three-villages.jpg</code> (세 마을과 우물). 접는 방은 같은 배경 위에 종이 접힌 선을 오버레이</td></tr><tr><td>반신</td><td>도경(<code>assets/char-dogyeong.jpg</code>) 왼쪽. 봄은 종이 인형(작고 셋으로 접힌 윤곽)</td></tr><tr><td>BGM</td><td>「세 개의 길」 76 BPM — 첼로, 종이 접는 소리, 물 두레박</td></tr><tr><td>효과음</td><td>종이 접히는 '사각', 못 박히는 '톡', 물 떨어지는 소리</td></tr><tr><td>실패 연출</td><td>접힌 선이 만나지 않는다. 못을 잘못 박으면 세 집이 종이째 멀어진다</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep06h9">8. 대사 샘플</h2>
+<blockquote class="quote"><strong>봄</strong> — "한 군데만 가까우면, 나머지는 화내잖아요. 셋 다 만족하는 데는 없어요?" <strong>도경</strong> — "있다. 다만 집에 붙어 있지 않아." <strong>봄</strong> — "집에 없으면 어디 있어요?" <strong>도경</strong> — "길에. 세 길이 만나는 데." <strong>봄</strong> — "그럼 집에서 멀어요." <strong>도경</strong> — "똑같이 멀어. 셋 다 똑같이." <strong>봄</strong> — "……그럼 아무도 안 서운하겠네요." <strong>도경</strong> — (종이를 접으며) "그래. 대신 아무도 가깝지 않아. 그게 공평이라는 거다."</blockquote>
+<hr>
+<h2 id="ep06h10">9. 다음 장으로 / 복선</h2>
+<ul><li><strong>다음 장의 물건</strong> — 우물 두레박에 붙은 <strong>거울 조각</strong>. 거울 서가의 위치가 비쳐 있다.</li><li><strong>복선 ①</strong> — 필체 확정. 활자(하린)와 손글씨(여름)가 처음으로 나란히 확인된다.</li><li><strong>복선 ②</strong> — "누구도 뒤에 남지 않는다"는 문장이 8장에서 하린의 선택과 정면으로 부딪힌다.</li><li><strong>복선 ③</strong> — 접힌 자국은 접은 사람의 손버릇. (시즌 1의 접힌 밑그림과 같은 장치)</li></ul></div>
+</article>
+<article class="ep" id="ep07">
+  <header class="ep-head">
+    <div class="ep-num">07</div>
+    <div class="ep-tit">
+      <div class="ep-unit">Ⅶ 도형의 닮음과 피타고라스</div>
+      <h2>같은 이름의 두 사람</h2>
+      <div class="chips">
+        <span>시점 민준</span>
+        <span>S2-DOOR7-13</span>
+        <span class="mono">EP07</span>
+      </div>
+    </div>
+    <img class="ep-face" src="assets/char-minjun.jpg" alt="민준 초상" loading="lazy">
+  </header>
+  <div class="prose"><blockquote class="quote">거울 서가에는 같은 얼굴이 둘 있다. 다인은 자기가 언니의 복사본이라고 믿는다. 민준은 이름이 같은 두 사람이 정말 같은 사람인지 확인해야 한다. 그리고 지운 사람이 누구인지 알게 된다.</blockquote>
+<div class="tw"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>화</td><td>S2-EP07 · 7장</td></tr><tr><td>단원</td><td>Ⅶ. 도형의 닮음과 피타고라스 정리 — 닮은 도형 · 삼각형의 닮음 조건 · 평행선 사이 선분의 길이의 비 · 무게중심 · 피타고라스 정리</td></tr><tr><td>시점</td><td>정민준 (20, 서고 부관)</td></tr><tr><td>조연</td><td>다인 (17, 거울 서가의 소녀) — 여름이 쓴 사람</td></tr><tr><td>무대</td><td>이름의 서고 · 3층 거울 서가</td></tr><tr><td>마감</td><td>자정</td></tr><tr><td>보상</td><td>마지막 문장 1 · 거울 조각(마지막 페이지가 비친다)</td></tr><tr><td>2단계 암호</td><td><code>S2-DOOR7-13</code></td></tr></tbody></table></div>
+<hr>
+<h2 id="ep07h1">0. 오프닝 10줄</h2>
+<ol><li>정민준, 스무 살. 이름의 서고 부관.</li><li>7장이 백지가 되었다. 2층 위에 3층이 있었다. 아무도 올라가지 않던 층, 거울 서가.</li><li>서가에는 같은 얼굴이 둘 있다. 다인과, 다인의 언니. 닮았지만 크기가 다르다.</li><li>다인, 열일곱. 거울 서가의 소녀. 자기 이름이 두 번 적혀 있다고 믿는다.</li><li>민준은 확인해야 한다. 이름이 같다고 같은 사람이 아니고, 닮았다고 같은 사람이 아니다.</li><li>거울은 닮은 것을 비추고, 서가는 다른 것을 적는다. 둘을 헷갈리면 이름이 하나 사라진다.</li><li>7장이 넘어가면 다인도 백지가 된다. 서가도, 이름도.</li><li>세 시간 남았다. 자정까지.</li><li>주머니에 넣은 우물의 거울 조각이 뜨겁다. 조각에 마지막 페이지가 비친다.</li><li>민준이 3층 계단을 오른다. 계단은 열세 칸이다. 오르면서 센다. 하나, 둘, …열셋.</li></ol>
+<hr>
+<h2 id="ep07h2">1. 스토리 비트</h2>
+<div class="tw"><table><thead><tr><th>%</th><th>장면</th><th>무슨 일이</th></tr></thead><tbody><tr><td>0~10</td><td>3층 계단</td><td>거울 조각, 열세 칸, 소지품</td></tr><tr><td>10~30</td><td>거울 앞</td><td>닮음비와 넓이비. 두 얼굴의 크기 비교</td></tr><tr><td>30~55</td><td>확대 격자</td><td>도형을 2배로 키우면 타일이 4장. 넓이비를 손으로 센다</td></tr><tr><td>55~70</td><td>타일 마당</td><td>a²·b² 조각을 옮겨 c²를 채운다. 피타고라스</td></tr><tr><td>70~85</td><td>평행선 복도</td><td>평행선 사이 선분의 비와 무게중심 2:1</td></tr><tr><td>85~100</td><td>거울 서가 금고</td><td>마지막 자물쇠 — 빗변 13. 지우개 가루를 발견한다</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep07h3">2. 방 구성</h2>
+<div class="tw"><table><thead><tr><th>방</th><th>이름</th><th>무엇이 있는가</th><th>하는 일</th><th>정답</th><th>기믹</th><th>단서</th></tr></thead><tbody><tr><td>ROOM 0</td><td>3층 계단</td><td>열세 칸, 거울 조각, 소지품</td><td>규칙 확인</td><td>—</td><td>기본 조작</td><td>① 계단 수 13 ② 거울 조각 ③ 다인의 이름표</td></tr><tr><td>ROOM 1</td><td>거울 앞</td><td>두 얼굴, 닮음비 표, 크기 격자</td><td>닮음비에서 넓이비·부피비를 구한다</td><td>2:3 → 4:9 · 1:2 → 1:8</td><td>기본 조작</td><td>① 격자 눈금 ② 이름표 두 장 ③ 다인의 말 "제가 복사본이에요"</td></tr><tr><td>ROOM 2</td><td>확대 격자</td><td>격자판, 종이 도형, 타일</td><td>도형을 2배로 키워 타일을 센다</td><td>2배 → 넓이 4배</td><td><strong>확대 격자</strong></td><td>① 타일 개수 ② 격자 가장자리 ③ 언니의 초상 크기</td></tr><tr><td>ROOM 3</td><td>타일 마당</td><td>a²·b²·c² 타일, 홈</td><td>조각을 옮겨 c²를 채운다</td><td>3-4-5 · 6-8-10 · 5-12-13</td><td><strong>피타고라스 타일</strong></td><td>① 타일 홈 ② 마당의 직각 표시 ③ 다인의 손</td></tr><tr><td>ROOM 4</td><td>거울 서가 금고</td><td>금고, 지운 자리, 지우개 가루</td><td>빗변을 넣는다</td><td><strong>13</strong></td><td>기본 조작 + 타일</td><td>① 지우개 가루 ② 활자 홈 ③ 두 번 적힌 이름</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep07h4">3. 1단계 설계</h2>
+<div class="tw"><table><thead><tr><th>#</th><th>문제</th><th>정답</th><th>힌트(개념만)</th></tr></thead><tbody><tr><td>1</td><td>닮음비 2:3일 때 넓이비</td><td>4:9</td><td>넓이는 제곱으로 커진다</td></tr><tr><td>2</td><td>닮음비 1:2일 때 부피비</td><td>1:8</td><td>부피는 세제곱</td></tr><tr><td>3</td><td>3, 4가 직각을 끼는 두 변일 때 빗변</td><td>5</td><td>9+16=25</td></tr><tr><td>4</td><td>6, 8이 두 변일 때 빗변</td><td>10</td><td>3-4-5의 2배</td></tr><tr><td>5</td><td>무게중심이 중선 12를 나누는 길이 (꼭짓점에서)</td><td>8</td><td>2:1, 꼭짓점 쪽이 2</td></tr><tr><td>6</td><td>평행선이 3:4로 나눌 때 다른 변 6의 대응</td><td>8</td><td>같은 비</td></tr><tr><td><strong>자물쇠</strong></td><td>5, 12가 두 변일 때 빗변</td><td><strong>13</strong></td><td>25+144=169</td></tr></tbody></table></div>
+<p><strong>1단계 엔딩</strong> — 거울이 갈라지고 다인이 자기 이름표를 얻는다. 서가의 마지막 칸이 하얗다.</p>
+<hr>
+<h2 id="ep07h5">4. 2단계 설계 — 함정</h2>
+<div class="tw"><table><thead><tr><th>#</th><th>문제</th><th>정답</th><th>함정 답</th><th>오개념 이름</th><th>짚기 대사 (민준)</th></tr></thead><tbody><tr><td>1</td><td>닮음비 2:3인 두 도형의 넓이비</td><td>4:9</td><td>2:3</td><td>닮음비를 넓이비로</td><td>"길이가 두 배면 넓이는 네 배다. 판이 통째로 늘어난다."</td></tr><tr><td>2</td><td>무게중심이 중선 12를 나눌 때 짧은 쪽</td><td>4</td><td>8</td><td>무게중심 1:2 방향</td><td>"꼭짓점에서 8, 변에서 4다. 긴 쪽이 꼭짓점 쪽이다."</td></tr><tr><td>3</td><td>8, 15가 두 변일 때 빗변</td><td>17</td><td>23</td><td>피타고라스 계산</td><td>"더하는 게 아니라 각각 제곱해서 더한다. 64+225=289."</td></tr><tr><td>4</td><td>두 삼각형이 닮음이 되는 조건</td><td>AA · SAS · SSS</td><td>SSA</td><td>닮음 조건 혼동</td><td>"끼인각이 아니면 두 가지로 그려진다. SSA는 닮음 조건이 아니다."</td></tr><tr><td><strong>변형 방</strong></td><td>같은 문제를 타일로 다시</td><td>—</td><td>—</td><td>—</td><td>같은 기믹, 숫자만 바뀐 방 (9-12-15)</td></tr></tbody></table></div>
+<p><strong>2단계 진입</strong> — 두 사람은 닮음이 아니라 <strong>합동</strong>이었다. 같은 사람이 두 번 적힌 것이다. 그리고 지워진 자리에 <strong>네모 반듯한 지우개 가루</strong>가 남아 있다. 서고의 지우개는 둥글고, 도서관 보존서고의 지우개만 네모다. <strong>지운 사람은 하린이다.</strong> 그녀는 활자로 지웠고, 여름은 손글씨로 썼다.</p>
+<hr>
+<h2 id="ep07h6">5. 단서 게이팅 · 소지품</h2>
+<div class="tw"><table><thead><tr><th>방</th><th>단서 3개</th><th>자물쇠</th></tr></thead><tbody><tr><td>ROOM 1</td><td>격자 눈금 · 이름표 두 장 · "복사본"이라는 말</td><td>거울 걸쇠</td></tr><tr><td>ROOM 2</td><td>타일 개수 · 격자 가장자리 · 초상 크기</td><td>확대 격자 축</td></tr><tr><td>ROOM 3</td><td>타일 홈 · 직각 표시 · 다인의 손</td><td>타일 판</td></tr><tr><td>ROOM 4</td><td>지우개 가루 · 활자 홈 · 두 번 적힌 이름</td><td><strong>거울 서가 금고 (13)</strong></td></tr></tbody></table></div>
+<p><strong>소지품</strong> — 연필 · 지우개 · 돋보기 · 접는 자. ROOM 2에서 <strong>격자판</strong>, ROOM 3에서 <strong>타일 세 벌</strong>.</p>
+<hr>
+<h2 id="ep07h7">6. 진엔딩 — 마지막 문장</h2>
+<div class="tw"><table><thead><tr><th>컷</th><th>그림</th><th>자막</th></tr></thead><tbody><tr><td>1</td><td>거울이 두 사람을 비춘다. 크기는 다르고 모양은 같다. 다인이 자기 이름을 쓴다</td><td>"저는 언니가 아니에요. 저는 저예요."</td></tr><tr><td>2</td><td>민준이 지우개 가루를 손에 올린다. 네모난 가루. 활자 홈</td><td>"활자로 지웠다. 활자를 쓰는 사람은 한 사람뿐이다."</td></tr><tr><td>3</td><td>거울 조각에 마지막 페이지가 비친다. 여덟 문장의 자리</td><td>여름의 문장</td></tr></tbody></table></div>
+<blockquote class="quote line-quote"><strong>"닮은 것은 같은 것이 아니다. 크기가 달라도 같은 이름으로 불린다."</strong></blockquote>
+<hr>
+<h2 id="ep07h8">7. 연출 규격</h2>
+<div class="tw"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>배경</td><td>거울 서가 — <code>assets/bg-storeroom.jpg</code>의 좌우반전 크롭 + 거울 프레임. 3층은 더 차갑고 푸르게</td></tr><tr><td>반신</td><td>민준(<code>assets/char-minjun.jpg</code>) 오른쪽. 다인은 종이 인형(거울에 하나 더 비친다)</td></tr><tr><td>BGM</td><td>「두 개의 거울」 80 BPM — 첼레스타, 유리, 낮은 숨</td></tr><tr><td>효과음</td><td>유리 '징', 타일 맞물리는 '짹', 종이 지우개 '사각'</td></tr><tr><td>실패 연출</td><td>두 도형이 어긋나 겹치지 않는다. 지우개로 너무 지우면 필요한 이름까지 사라진다</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep07h9">8. 대사 샘플</h2>
+<blockquote class="quote"><strong>다인</strong> — "저는 언니랑 똑같이 생겼어요. 근데 언니가 아니에요." <strong>민준</strong> — "닮았다는 건 같은 게 아니야. 크기가 다르면 넓이는 네 배씩 벌어져." <strong>다인</strong> — "그럼 저는 언니의 몇 배예요?" <strong>민준</strong> — "몇 배가 아니야. 너는 너야." <strong>다인</strong> — "이름이 두 번 적혀 있으면, 한 번은 지워야 해요?" <strong>민준</strong> — "아니. 두 번 적혀 있어도 사람은 하나야. 지울 필요 없어." <strong>다인</strong> — "……선생님, 손에 뭐가 묻었어요?" <strong>민준</strong> — (가루를 보며) "지우개 가루. 네모나다."</blockquote>
+<hr>
+<h2 id="ep07h10">9. 다음 장으로 / 복선</h2>
+<ul><li><strong>다음 장의 물건</strong> — 거울 조각. 마지막 페이지와 여덟 문장의 자리가 비친다.</li><li><strong>복선 ①</strong> — 지운 사람이 하린임을 확정. 활자로 지웠고 손글씨로 쓰였다.</li><li><strong>복선 ②</strong> — 한재우가 계단 아래에서 민준을 부른다. "그 여자 말을 믿지 마. 나도 그랬어." (한 컷, 2줄)</li><li><strong>복선 ③</strong> — 합동과 닮음의 구별이 8장에서 다시 쓰인다. 여름이 두 번 적힌 사람.</li></ul></div>
+</article>
+<article class="ep" id="ep08">
+  <header class="ep-head">
+    <div class="ep-num">08</div>
+    <div class="ep-tit">
+      <div class="ep-unit">Ⅷ 경우의 수와 확률</div>
+      <h2>마지막 문장</h2>
+      <div class="chips">
+        <span>시점 하린 · 소율</span>
+        <span>S2-DOOR8-6</span>
+        <span class="mono">EP08</span>
+      </div>
+    </div>
+    <img class="ep-face" src="assets/char-harin.jpg" alt="하린 · 소율 초상" loading="lazy">
+  </header>
+  <div class="prose"><blockquote class="quote">마지막 장. 하린이 지우개를 들고 앉아 있다. 여름의 목소리는 여덟 문장에 흩어져 있다. 소율은 처음으로 끝까지 읽는다.</blockquote>
+<div class="tw"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>화</td><td>S2-EP08 · 8장 (마지막 장)</td></tr><tr><td>단원</td><td>Ⅷ. 경우의 수와 확률 — 사건과 경우의 수 · 확률의 뜻 · 확률의 기본 성질 · 확률의 계산</td></tr><tr><td>시점</td><td>하린 → 소율 (중간에 바뀐다)</td></tr><tr><td>조연</td><td>여름 (18, 책 속의 열여덟 살)</td></tr><tr><td>무대</td><td>기록의 방 · 마지막 페이지</td></tr><tr><td>마감</td><td>자정 (시계가 자정을 넘기면 책 전체가 하얘진다)</td></tr><tr><td>보상</td><td>여덟 번째 문장 = 머리말</td></tr><tr><td>2단계 암호</td><td><code>S2-DOOR8-6</code></td></tr></tbody></table></div>
+<hr>
+<h2 id="ep08h1">0. 오프닝 10줄</h2>
+<ol><li>하린, 열아홉. 이 책을 쓴 사람. 오늘 밤 이 책을 지우는 사람.</li><li>보존서고에서 마지막 장이 백지가 되었다. 여덟 장이 다 하얗다. 낭독대만 남았다.</li><li>여름은 여덟 문장에 흩어져 있다. 하린은 그 문장을 다 지우면 여름이 나온다고 계산했다.</li><li>오늘 밤 자정까지 마지막 문장 하나를 지우면 계산이 끝난다.</li><li>소율, 열다섯. 중2. 여덟 장을 돌아 여덟 문장을 모아 왔다.</li><li>소율은 지우러 온 것이 아니다. 읽으러 왔다. 끝까지.</li><li>책의 시계는 열한 시 오십 분을 가리킨다. 자정을 넘기면 책이 통째로 하얘진다.</li><li>책상 위에 주머니 하나가 놓여 있다. 구슬이 여덟 개. 여름의 문장 수와 같다.</li><li>하린은 지우개를 들고 있다. 소율은 연필을 들고 있다.</li><li>소율이 말한다. "읽어도 돼요? 처음부터."</li></ol>
+<hr>
+<h2 id="ep08h2">1. 스토리 비트</h2>
+<div class="tw"><table><thead><tr><th>%</th><th>장면</th><th>무슨 일이</th></tr></thead><tbody><tr><td>0~10</td><td>기록의 방</td><td>하린과 소율이 마주 앉는다. 여덟 구슬</td></tr><tr><td>10~25</td><td>6×6 표</td><td>두 주사위의 경우의 수 36칸을 채운다. 합이 7인 경우 6</td></tr><tr><td>25~45</td><td>주머니</td><td>구슬을 뽑아 확률을 확인한다. 여사건</td></tr><tr><td>45~60</td><td>하린의 계산</td><td>하린이 자기 계산을 보여 준다. 확률 1</td></tr><tr><td>60~80</td><td>빠진 항</td><td>소율이 분모에서 빠진 것을 찾는다. 독자</td></tr><tr><td>80~95</td><td>마지막 페이지</td><td>여름이 쓴 사람이 된다. 3년을 잊는다</td></tr><tr><td>95~100</td><td>아침</td><td>소율이 방송에서 책을 읽는다. 책등에 아홉 번째 장</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep08h3">2. 방 구성</h2>
+<div class="tw"><table><thead><tr><th>방</th><th>이름</th><th>무엇이 있는가</th><th>하는 일</th><th>정답</th><th>기믹</th><th>단서</th></tr></thead><tbody><tr><td>ROOM 0</td><td>기록의 방</td><td>낭독대, 여덟 구슬, 책의 시계</td><td>규칙 확인, 소지품</td><td>—</td><td>기본 조작</td><td>① 시계 ② 구슬 여덟 ③ 하린의 계산 노트</td></tr><tr><td>ROOM 1</td><td>6×6 표</td><td>두 주사위, 빈 표 36칸</td><td>표를 채우고 합이 7인 경우를 센다</td><td><strong>6</strong></td><td><strong>6×6 표 채우기</strong></td><td>① 표의 테두리 ② 주사위 눈 ③ 하린의 여백 계산</td></tr><tr><td>ROOM 2</td><td>주머니</td><td>구슬 주머니, 뽑기 접시</td><td>확률과 여사건을 계산한다</td><td>1/2 · 1/4 · 2/3</td><td><strong>주머니</strong></td><td>① 구슬 색 ② 접시 홈 ③ 여덟 구슬의 무게</td></tr><tr><td>ROOM 3</td><td>하린의 계산</td><td>칠판, 분모 8, 확률 1</td><td>하린의 계산을 검산한다</td><td>오류: 분모에 독자가 없다</td><td>기본 조작</td><td>① 분모 8 ② 여덟 장 목록 ③ 지운 자리 여덟</td></tr><tr><td>ROOM 4</td><td>마지막 페이지</td><td>마지막 페이지, 펜, 지우개</td><td>빈 줄에 이름을 넣는다</td><td>쓴 사람: 한여름</td><td><strong>낭독</strong></td><td>① 빈 줄 ② 여름의 손글씨 ③ 여덟 문장</td></tr><tr><td>ROOM 5</td><td>아침 (엔딩)</td><td>방송실, 마이크, 책</td><td>책을 읽는다</td><td>—</td><td>낭독</td><td>책등의 아홉 번째 장</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep08h4">3. 1단계 설계</h2>
+<div class="tw"><table><thead><tr><th>#</th><th>문제</th><th>정답</th><th>힌트(개념만)</th></tr></thead><tbody><tr><td>1</td><td>주사위 한 개를 던져 짝수가 나올 확률</td><td>1/2</td><td>3/6을 약분</td></tr><tr><td>2</td><td>동전 두 개를 던져 둘 다 앞일 확률</td><td>1/4</td><td>경우의 수 4</td></tr><tr><td>3</td><td>주사위 두 개의 합이 7일 확률</td><td>6/36 = 1/6</td><td>표를 그려 센다</td></tr><tr><td>4</td><td>5명 중 2명을 뽑는 경우의 수</td><td>10</td><td>순서를 세지 않는다</td></tr><tr><td>5</td><td>확률 1/3인 사건이 일어나지 않을 확률</td><td>2/3</td><td>전체는 1</td></tr><tr><td><strong>자물쇠</strong></td><td>주사위 두 개의 합이 7인 경우의 수</td><td><strong>6</strong></td><td>(1,6)(2,5)(3,4)(4,3)(5,2)(6,1)</td></tr></tbody></table></div>
+<p><strong>1단계 엔딩</strong> — 여덟 문장이 모여 머리말이 된다. 마지막 줄 하나가 비어 있다. 그 줄은 '쓴 사람'이다.</p>
+<hr>
+<h2 id="ep08h5">4. 2단계 설계 — 함정</h2>
+<div class="tw"><table><thead><tr><th>#</th><th>문제</th><th>정답</th><th>함정 답</th><th>오개념 이름</th><th>짚기 대사 (소율)</th></tr></thead><tbody><tr><td>1</td><td>주사위 두 개를 던질 때 일어나는 모든 경우의 수</td><td>36</td><td>11</td><td>경우의 수를 합으로 셈</td><td>"합이 2부터 12까지 열한 가지지만, 나오는 방법은 서른여섯 가지야."</td></tr><tr><td>2</td><td>주사위 두 개의 합이 7일 확률</td><td>6/36 = 1/6</td><td>6/11</td><td>표본공간 축소</td><td>"분모는 열한 가지가 아니라 서른여섯 가지야. 표를 봐."</td></tr><tr><td>3</td><td>'적어도 하나'가 앞면일 확률 (동전 두 개)</td><td>3/4</td><td>1/2</td><td>여사건 생략</td><td>"둘 다 뒤일 확률 1/4을 1에서 빼. 3/4이야."</td></tr><tr><td>4</td><td>확률이 6/5인 사건</td><td>있을 수 없다</td><td>있다</td><td>확률의 범위</td><td>"확률은 0과 1 사이야. 1을 넘으면 경우를 잘못 센 거야."</td></tr><tr><td><strong>변형 방 1</strong></td><td>여덟 구슬 중 하나를 뽑을 확률로 다시</td><td>—</td><td>—</td><td>—</td><td>같은 기믹, 숫자만 바뀐 방</td></tr><tr><td><strong>변형 방 2</strong></td><td>하린의 분모 8을 검산</td><td>—</td><td>—</td><td>—</td><td>칠판에 여덟 장을 붙여 보고, 그 옆에 '읽는 사람'을 붙인다</td></tr></tbody></table></div>
+<p><strong>2단계 진입 — 하린의 계산</strong> 하린은 칠판에 적어 두었다. <em>"여덟 장을 다 지우면 여름이 나온다. 확률 1."</em> 분모는 8이었다. 여덟 장. 그런데 사건이 일어나는 표본공간에는 <strong>읽는 사람</strong>이 들어 있어야 한다. 하린의 분모에는 독자가 없었다. 지우면 0, 읽으면 1. 그녀는 1년 동안 자기 책을 소리 내어 읽어 본 적이 없었다.</p>
+<hr>
+<h2 id="ep08h6">5. 단서 게이팅 · 소지품</h2>
+<div class="tw"><table><thead><tr><th>방</th><th>단서 3개</th><th>자물쇠</th></tr></thead><tbody><tr><td>ROOM 1</td><td>표의 테두리 · 주사위 눈 · 여백 계산</td><td>6×6 표 걸쇠</td></tr><tr><td>ROOM 2</td><td>구슬 색 · 접시 홈 · 여덟 구슬의 무게</td><td>주머니 끈</td></tr><tr><td>ROOM 3</td><td>분모 8 · 여덟 장 목록 · 지운 자리 여덟</td><td>칠판 잠금</td></tr><tr><td>ROOM 4</td><td>빈 줄 · 여름의 손글씨 · 여덟 문장</td><td><strong>마지막 페이지 (쓴 사람: 한여름)</strong></td></tr></tbody></table></div>
+<p><strong>소지품</strong> — 연필 · 지우개 · 돋보기 · 접는 자 + 여덟 개의 마지막 문장(책갈피).</p>
+<hr>
+<h2 id="ep08h7">6. 진엔딩 — 마지막 문장</h2>
+<div class="tw"><table><thead><tr><th>컷</th><th>그림</th><th>자막</th></tr></thead><tbody><tr><td>1</td><td>소율이 여덟 문장을 이어 읽는다. 책의 시계가 자정을 넘긴다. 하얘지던 페이지에 글자가 돌아온다</td><td>"읽는 사람이 있으면, 지워진 것은 다시 적힌다."</td></tr><tr><td>2</td><td>여름이 마지막 페이지에 자기 이름을 쓴다. '쓴 사람: 한여름'. 글자가 뜨거워지고, 여름의 손이 페이지를 떠난다</td><td>"내가 쓴 걸 나는 못 읽어. 네가 읽어 줘."</td></tr><tr><td>3</td><td>아침. 방송실. 소율이 책을 읽는다. 교실에 여름이 앉아 있다. 자기가 누군지 모르는 얼굴로 웃는다</td><td>"1장. 끝나지 않는 영수증."</td></tr></tbody></table></div>
+<blockquote class="quote line-quote"><strong>"읽는 사람이 있으면, 지워진 것은 다시 적힌다."</strong></blockquote>
+<p><strong>결말의 대가</strong> — 여름은 밖으로 나오지만 3년을 잊는다. 하린은 그 옆에 앉아 처음으로 자기 책을 소리 내어 읽는다. 책등에는 아홉 번째 장의 제목이 인쇄되어 있다. <strong>「아직 쓰이지 않은」</strong></p>
+<hr>
+<h2 id="ep08h8">7. 연출 규격</h2>
+<div class="tw"><table><thead><tr><th>항목</th><th>내용</th></tr></thead><tbody><tr><td>배경</td><td><code>assets/bg-storeroom.jpg</code>(기록의 방) → <code>assets/bg-blank-room.jpg</code>(마지막 페이지) → 방송실(아침, 밝은 크림)</td></tr><tr><td>반신</td><td>하린(<code>assets/char-harin.jpg</code>) 오른쪽, 소율(<code>assets/char-soyul.jpg</code>) 왼쪽. 여름(<code>assets/char-yeoreum.jpg</code>)은 컷신에서만, 가장자리가 비치는 상태로</td></tr><tr><td>BGM</td><td>「머리말」 68 BPM — 피아노 한 대, 종이 넘김. 마지막 컷에서 4성부로 넓어진다</td></tr><tr><td>효과음</td><td>책장 넘김, 연필 '사각', 방송 마이크 켜지는 '팅'. 여름이 나오는 순간은 <strong>무음 3초</strong></td></tr><tr><td>색</td><td>밤은 청록, 아침은 크림과 연노랑. 백지는 끝까지 순백</td></tr></tbody></table></div>
+<hr>
+<h2 id="ep08h9">8. 대사 샘플</h2>
+<blockquote class="quote"><strong>하린</strong> — "여덟 장을 다 지우면 여름이 나와. 나는 그렇게 계산했어." <strong>소율</strong> — "분모가 여덟이에요?" <strong>하린</strong> — "응. 여덟 장." <strong>소율</strong> — "읽는 사람은 어디 있어요?" <strong>하린</strong> — "……" <strong>소율</strong> — "지우면 0이에요. 읽으면 1이고요. 누나 분모엔 사람이 없어요." <strong>하린</strong> — (지우개를 내려놓으며) "그럼 네가 읽어. 끝까지." <strong>소율</strong> — "읽을게요. 대신 누나가 들어요. 앉아서."</blockquote>
+<hr>
+<h2 id="ep08h10">9. 시즌을 닫으며 / 다음 시즌으로</h2>
+<ul><li><strong>닫히는 것</strong> — 여덟 문장이 머리말이 되어 책이 남는다. 여름이 밖에 선다. 하린이 읽는 사람이 된다.</li><li><strong>남는 것</strong> — 여름의 3년. 잊힌 것은 사라진 것이 아니다. 읽으면 돌아온다. (a⁰=1, 2장)</li><li><strong>시즌 3 훅</strong> — 책등의 아홉 번째 장 「아직 쓰이지 않은」. 중3의 일곱 장은 그 장에서 시작한다.</li><li><strong>아케이드와의 연결</strong> — 8장의 '표본공간을 잘못 세면 확률이 뒤집힌다'는 중2 아케이드의 위조 확률 적발과 같은 개념이다. 방탈출을 끝낸 학생이 아케이드에서 같은 함정을 한 번 더 만난다.</li></ul></div>
+</article>
+</section>
+
+<footer class="foot">
+  <span>빈 페이지 · 중2 수학 방탈출 시즌 2 · 설정집 v1.0</span>
+  <span>2026. 12. 14</span>
+</footer>
+</main>
+</div>
+
+<script>
+(function(){
+  var root=document.documentElement, prog=document.getElementById('prog');
+  function onScroll(){
+    var h=document.documentElement, max=h.scrollHeight-h.clientHeight;
+    prog.style.width=(max>0?(h.scrollTop/max*100):0)+'%';
+  }
+  addEventListener('scroll',onScroll,{passive:true}); onScroll();
+
+  // theme
+  var saved=null; try{saved=localStorage.getItem('bp-theme');}catch(e){}
+  if(saved==='dark') root.setAttribute('data-theme','dark');
+  function toggleTheme(){ var d=root.getAttribute('data-theme')==='dark'; if(d) root.removeAttribute('data-theme'); else root.setAttribute('data-theme','dark'); try{localStorage.setItem('bp-theme', d?'light':'dark');}catch(e){} }
+  ['themeD','themeM'].forEach(function(id){var b=document.getElementById(id); if(b) b.addEventListener('click',toggleTheme);});
+
+  // font size
+  var fs=16; try{var s=localStorage.getItem('bp-fs'); if(s) fs=parseInt(s,10)||16;}catch(e){}
+  function applyFs(){ document.body.style.fontSize=fs+'px'; try{localStorage.setItem('bp-fs',fs);}catch(e){} }
+  applyFs();
+  var up=document.getElementById('fsUp'), dn=document.getElementById('fsDown');
+  if(up) up.addEventListener('click',function(){ fs=Math.min(20,fs+1); applyFs(); });
+  if(dn) dn.addEventListener('click',function(){ fs=Math.max(13,fs-1); applyFs(); });
+
+  // scrollspy
+  var links=[].slice.call(document.querySelectorAll('nav.side a[href^="#"]'));
+  var targets=links.map(function(a){return document.getElementById(a.getAttribute('href').slice(1));}).filter(Boolean);
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if(e.isIntersecting){
+          links.forEach(function(a){a.classList.toggle('on', a.getAttribute('href')==='#'+e.target.id);});
+        }
+      });
+    },{rootMargin:'-12% 0px -78% 0px'});
+    targets.forEach(function(t){io.observe(t);});
+  }
+
+  // mobile sheet
+  var sheet=document.getElementById('sheet'), sn=document.getElementById('sheetNav'), side=document.getElementById('side');
+  if(side && sn) sn.innerHTML=side.innerHTML;
+  var opener=document.getElementById('openSheet'), closer=document.getElementById('closeSheet');
+  function openSheet(){ sheet.hidden=false; document.body.style.overflow='hidden'; }
+  function closeSheet(){ sheet.hidden=true; document.body.style.overflow=''; }
+  if(opener) opener.addEventListener('click',openSheet);
+  if(closer) closer.addEventListener('click',closeSheet);
+  if(sn) sn.addEventListener('click',function(e){ if(e.target.closest('a')) closeSheet(); });
+  addEventListener('keydown',function(e){ if(e.key==='Escape') closeSheet(); });
+})();
+</script>
+</body>
+</html>

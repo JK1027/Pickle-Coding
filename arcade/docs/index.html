@@ -117,6 +117,25 @@
   .menu-btn .bars::before{ top: 0; box-shadow: 0 4px 0 var(--accent); }
   .menu-btn .bars::after{ bottom: 0; }
 
+  /* ---------- 문서 전환 (중1 설정집 · 중2 기획서) ---------- */
+  .docswitch{
+    display: inline-flex; align-items: center; gap: 2px; flex: 0 0 auto;
+    padding: 2px; margin-left: 2px;
+    border-radius: 999px;
+    border: 1px solid var(--line2);
+    background: rgba(148,178,210,.06);
+  }
+  .docswitch a{
+    font-size: 11.5px; font-weight: 700; line-height: 1;
+    color: var(--tx3); text-decoration: none;
+    padding: 6px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .docswitch a:hover{ color: var(--tx); }
+  .docswitch a.on{
+    color: #04120f;
+    background: linear-gradient(135deg, var(--accent), #9af5e6);
+  }
+
   /* ---------- layout ---------- */
   .wrap{ display: block; }
   .toc{
@@ -528,6 +547,10 @@
     <span id="crumbTxt"></span>
   </div>
   <div class="spacer"></div>
+  <nav class="docswitch" aria-label="문서 전환">
+    <a href="./index.html" class="on" aria-label="중1 아케이드 설정집" title="중1 아케이드 설정집">중1</a>
+    <a href="./grade2.html" class="" aria-label="중2 아케이드 기획·문제 설계서" title="중2 아케이드 기획·문제 설계서">중2</a>
+  </nav>
   <span class="chip" id="verChip" hidden></span>
   <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="toc">
     <span class="bars" aria-hidden="true"></span>목차

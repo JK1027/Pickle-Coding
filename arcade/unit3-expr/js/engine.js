@@ -375,9 +375,9 @@
     }
 
     if (R.d.k === 'scale') {
-      var scW = Math.min(G.W * (view.tall ? 0.64 : 0.72), G.H * (view.tall ? 0.46 : 0.52));
+      var scW = Math.min(G.W * (view.tall ? 0.62 : 0.72), G.H * (view.tall ? 0.46 : 0.52));
       R.scale = {
-        x: G.cx - G.W * (view.tall ? 0.06 : -0.01),
+        x: G.cx + G.W * (view.tall ? 0.005 : 0.01),
         y: G.benchY + G.H * 0.03 - scW * 0.30,
         w: scW,
         tilt: 0, tiltV: 0, flash: 0
@@ -1009,7 +1009,7 @@
 
   function drawChef(G) {
     if (!A.spr.chef.ok) return;
-    var ch = G.H * (view.tall ? 0.145 : 0.34);
+    var ch = G.H * (view.tall ? 0.135 : 0.34);
     var cw = ch * A.spr.chef.w / A.spr.chef.h;
     var bob = Math.sin((S ? S.t : 0) * 2.2) * ch * 0.012;
     var px = G.chef.x, py = G.chef.y + ch * 0.10;

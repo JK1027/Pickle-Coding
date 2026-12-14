@@ -1,0 +1,1210 @@
+/* ==========================================================================
+   빈 페이지 · S2-EP04 — 두 사람의 해 (연립일차방정식)
+   data.js — 스토리 · 방 · 퍼즐 · 단서 · 해설
+   세계관 정본: docs/math2/world-bible.md (S2 1.0) · docs/math2/episodes/ep04-solution-for-two.md
+   1단계(암산 핵심 개념) → 일반 엔딩 / 2단계(오개념 함정) → 진엔딩
+   시그니처 기믹: 두 직선 교차판 · 가감 접시
+   ========================================================================== */
+
+/* 정답은 평문으로 두지 않는다 — 화면 소스에서 바로 읽히지 않도록 저장한다. (시즌 2 공통 규칙) */
+const _KB = [
+  "UzItRE9PUjQtNg==", /* 1 2단계 암호 */
+  "NCwz",             /* 2 (4,3) */
+  "Myw2",             /* 3 (3,6) */
+  "Niwz",             /* 4 (6,3) */
+  "NCwy",             /* 5 (4,2) */
+  "NS8yLDMvMg==",     /* 6 (5/2, 3/2) */
+  "Mywy",             /* 7 (3,2) */
+  "NSwz",             /* 8 (5,3) */
+  "Ng=="              /* 9 6 */
+];
+const K = {};
+_KB.forEach((s, i) => {
+  try { K["k" + (i + 1)] = decodeURIComponent(escape(atob(s))); }
+  catch (e) { K["k" + (i + 1)] = ""; }
+});
+
+const GAME = {
+  meta: {
+    title: "빈 페이지",
+    titleEn: "THE BLANK PAGE",
+    episode: "S2-EP04",
+    subtitle: "중학교 2학년 수학 · 4단원",
+    unit: "연립일차방정식",
+    tagline: "자정, 4장이 백지가 된다.",
+    version: "1.0",
+    password: K.k1,
+    endingVideo: false,
+  },
+
+  characters: {
+    soyul:   { name: "한소율", role: "중2 · 읽는 사람",         img: "./assets/characters/soyul.jpg",
+               bust: "./assets/characters/soyul-bust.png", bustScale: 0.94, bustFade: true },
+    duri:    { name: "두리",   role: "13 · 두 마을 배달 아이",  img: "./assets/characters/duri.jpg",
+               bust: "./assets/characters/duri-bust.png", bustScale: 1.02 },
+    yeoreum: { name: "여름",   role: "18 · 책 속의 열여덟 살",  img: "./assets/characters/yeoreum.jpg", bustFade: true },
+  },
+
+  intro: {
+    beats: [
+      { kicker: "22:40 · 새벽중학교 보존서고", line: "네 번째 장이 백지가 되었다. 오늘은 소율이 읽는다." },
+      { kicker: "22:44 · 좌표의 바다", line: "두 등대의 불빛이 물 위 한 점에서 만난다." },
+      { kicker: "22:46 · 두 등대 사이", line: "배는 그 점으로 갈 수 없다. 물이 거기서만 잔잔하다." },
+      { kicker: "22:50 · 등대 아래", line: "두리, 열세 살. 오늘 밤 마지막 배를 놓쳤다." },
+      { kicker: "23:00 · 자정까지", line: "두 집에 다 돌아가는 길. 두 규칙을 동시에." },
+    ],
+  },
+
+  stages: {
+    1: {
+      key: 1,
+      label: "STAGE 1",
+      name: "기본 · 다섯 개의 자물쇠",
+      shortName: "다섯 개의 자물쇠",
+      tagline: "암산으로 푸는 핵심 개념 → 일반 엔딩",
+      start: { kicker: "STAGE 1 · 22:50", name: "등대 아래", topic: "연립일차방정식과 그 해" },
+      finale: { kicker: "FINALE · 23:58", name: "두 불빛이 만나는 자리", topic: "두 식 · 하나의 점" },
+      rooms: [
+        /* ─────────────────────────── S1-R1 ─────────────────────────── */
+        {
+          id: "s1r1", no: "01", name: "등대 아래", nameEn: "BELOW THE LIGHTHOUSE",
+          topic: "연립일차방정식과 그 해", clock: "22:50", bg: "./assets/img/room-base.jpg",
+          enter: [
+            { who: "narr", text: "(보존서고. 소율이 4장을 폈다. 장의 위쪽 가장자리가 이미 하얗다.)" },
+            { who: "soyul", text: "4장. 「두 사람의 해」. 읽을게." },
+            { who: "narr", text: "(글자가 소리가 되고, 소리가 물소리가 된다. 발밑이, 젖어 있다.)" },
+            { who: "narr", text: "(등대 아래. 돌바닥에 물이 얇게 고여 있고, 등불 하나가 계단에 걸려 있다.)" },
+            { who: "duri", text: "두리예요. 열세 살이고, 두 마을에 짐을 날라요." },
+            { who: "soyul", text: "두 마을." },
+            { who: "duri", text: "여기도 제 집인데, 저기도 제 집이에요. 배는 한 번에 한 군데만 가요." },
+            { who: "narr", text: "(두리의 배낭이 젖어 있다. 오늘 밤 마지막 배를 놓쳤다.)" },
+            { who: "duri", text: "자정이 지나면, 이 바다도 백지가 된다면서요." },
+            { who: "soyul", text: "응. 4장이 넘어가면." },
+            { who: "duri", text: "그럼 저는 어느 집에도 못 가요. 한 번에 한 곳만 가니까." },
+            { who: "soyul", text: "…아니. 두 규칙을 같이 지키면 돼." },
+            { who: "narr", text: "(바닥에 지워진 글씨가 있다. 손바닥만 한 홈. 등대 벽에는 규칙판이 하나 걸려 있다.)" },
+          ],
+          hotspots: [
+            {
+              id: "erased", x: 31, y: 74, label: "지워진 글씨", icon: "◈",
+              lines: [
+                { who: "narr", text: "돌바닥에 손바닥만 한 홈이 파여 있다. 글자였다가, 지워졌다." },
+                { who: "soyul", text: "…읽을 수 있어. 조금." },
+                { who: "duri", text: "저건 매번 그래요. 누가 급하게 지워요. 손으로요." },
+                { who: "narr", text: "(홈의 가장자리가 둥글다. 활자가 아니라, 손으로 쓴 것이다.)" },
+              ],
+              found: "지워진 글씨 — 손으로 쓴 홈. 활자가 아니다.",
+            },
+            {
+              id: "ruleBoard", x: 72, y: 36, label: "규칙판", icon: "▤",
+              lines: [
+                { who: "narr", text: "등대 벽의 낡은 판. 두 줄이 새겨져 있다. 'x + y = 7', 'x − y = 1'." },
+                { who: "soyul", text: "두 식. 같이 지켜야 하는 거야." },
+                { who: "duri", text: "배는 원래 규칙이 하나예요. 하나만 지키면 맴돌아요." },
+                { who: "narr", text: "(판 아래에 작은 못 자국. 카드가 하나 걸려 있었다.)" },
+              ],
+              found: "규칙판 — x + y = 7 과 x − y = 1, 두 줄.",
+            },
+            {
+              id: "lamp", x: 86, y: 22, label: "걸린 등불", icon: "◉",
+              lines: [
+                { who: "narr", text: "계단 난간에 걸린 등불. 불빛이 물 위에서 두 갈래로 갈라진다." },
+                { who: "duri", text: "저 불빛, 두 개예요. 물에 비치면 두 개가 돼요." },
+                { who: "soyul", text: "…하나는 물에 비친 거야." },
+                { who: "duri", text: "그런 것도 세면 두 개예요?" },
+              ],
+              found: "등불 하나가 물에 비쳐 두 갈래로 보인다.",
+            },
+            {
+              id: "bag", x: 17, y: 62, label: "두리의 배낭", icon: "▮",
+              lines: [
+                { who: "narr", text: "배낭에 물이 배어 있다. 안쪽에 마을 이름표 두 장." },
+                { who: "narr", text: "'서쪽 마을 · 두리', '동쪽 마을 · 두리'. 같은 이름이 두 번." },
+                { who: "duri", text: "두 집 다 제 집이에요. 이름은 하나인데, 집은 두 개예요." },
+                { who: "soyul", text: "…이름 하나로 집 둘을 오가는 거네." },
+              ],
+              found: "두리의 배낭 — 같은 이름표 두 장.",
+            },
+          ],
+          gate: {
+            clues: ["erased", "ruleBoard"],
+            nudge: [
+              { who: "soyul", text: "바닥의 글씨와 규칙판. 두 개부터." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "choice",
+            title: "규칙 확인 카드", sub: "THE CHECK CARD", icon: "◈",
+            lead: "규칙판 아래에 카드가 꽂혀 있습니다. '두 규칙을 동시에 지키는 순서쌍은 무엇인가.'",
+            prompt: "x + y = 7 과 x − y = 1 을 동시에 만족하는 순서쌍은?",
+            options: [
+              { text: "(4, 3) — 4 + 3 = 7이고, 4 − 3 = 1이다.", ok: true },
+              { text: "(3, 4) — 3 + 4 = 7이므로 두 식을 다 만족한다.", who: "duri", feedback: "3 + 4는 7이 맞아요. 그런데 3 − 4는 −1이에요. 1이 아니에요." },
+              { text: "(5, 2) — 5 + 2 = 7이므로 해다.", who: "soyul", feedback: "5 + 2는 7이지만, 5 − 2는 3이야. 한 식만 맞으면 해가 아니야." },
+              { text: "두 식이 있으니 해가 무수히 많다.", who: "soyul", feedback: "무수히 많으려면 두 식이 같은 직선이어야 해. 여기는 달라." },
+            ],
+            wrong: { who: "soyul", text: "…두 식에 다 넣어 봐야 해. 하나만 보고 넘기지 마." },
+            solveLines: [
+              { who: "soyul", text: "(4, 3). 4+3은 7, 4−3은 1." },
+              { who: "duri", text: "…넣어 보면 아는 거예요? 그냥 보면 몰라요." },
+              { who: "soyul", text: "보는 게 아니라, 넣어 보는 거야." },
+              { who: "narr", text: "(카드가 떨어진다. 뒤에 한 줄. '두 식을 다 만족하는 순서쌍 = 해.')" },
+            ],
+            explanation: `
+              <h4>연립일차방정식과 그 해</h4>
+              <p>미지수가 2개인 일차방정식 두 개를 한 쌍으로 묶은 것을 <b>연립일차방정식</b>이라고 합니다.
+              두 식을 <b>동시에</b> 만족하는 x, y의 값의 쌍을 그 <b>해</b>라고 하고, (x, y) 꼴로 씁니다.</p>
+              <p>(4, 3)을 넣어 봅시다. x = 4, y = 3일 때</p>
+              <ul>
+                <li>x + y = 4 + 3 = 7 → 참</li>
+                <li>x − y = 4 − 3 = 1 → 참</li>
+              </ul>
+              <p>두 식이 모두 참이므로 (4, 3)은 해입니다. (5, 2)는 첫 식만 참이므로 해가 아닙니다.
+              해인지 확인하는 가장 확실한 방법은 <b>두 식에 모두 넣어 보는 것</b>입니다.</p>
+              <p class="answer-line">정답 — (${K.k2})</p>`,
+          },
+          hints: [
+            "해는 두 식을 동시에 만족하는 순서쌍이에요. 후보를 하나씩 두 식에 넣어 보세요.",
+            "(4, 3)을 넣으면 4 + 3 = 7, 4 − 3 = 1이에요. 두 식이 모두 참인지 보면 됩니다.",
+            `${K.k2}이 해예요. (3, 4)는 3 − 4 = −1이라 두 번째 식이 거짓이에요.`,
+          ],
+          next: "s1r2",
+        },
+
+        /* ─────────────────────────── S1-R2 ─────────────────────────── */
+        {
+          id: "s1r2", no: "02", name: "규칙판", nameEn: "THE RULE BOARD",
+          topic: "해가 무수히 많을 때 · 해가 없을 때", clock: "23:05", bg: "./assets/img/room-rules.jpg",
+          enter: [
+            { who: "narr", text: "(등대 안쪽. 청동 판이 벽에 박혀 있고, 카드가 못에 걸려 있다.)" },
+            { who: "soyul", text: "카드가 두 장. 판에 못이 두 개." },
+            { who: "duri", text: "규칙이 두 개면, 배가 두 번 움직여요." },
+            { who: "soyul", text: "…아니. 한 번에 두 규칙을 지켜야 움직여." },
+            { who: "duri", text: "그게 돼요?" },
+            { who: "soyul", text: "돼. 대신, 안 되는 경우도 있어." },
+            { who: "narr", text: "(첫 카드에 x + y = 3, 그 아래 2x + 2y = 6. 둘째 카드에 x + y = 1, x + y = 3.)" },
+            { who: "duri", text: "…두 번째는 이상해요. 같은 게 두 개예요." },
+            { who: "soyul", text: "그래서 물어보는 거야." },
+          ],
+          hotspots: [
+            {
+              id: "twoLines", x: 52, y: 33, label: "겹친 두 식", icon: "▤",
+              lines: [
+                { who: "narr", text: "첫 카드. x + y = 3, 그리고 2x + 2y = 6." },
+                { who: "soyul", text: "둘째 식은 첫째 식의 두 배야." },
+                { who: "duri", text: "그럼 같은 규칙이에요?" },
+                { who: "soyul", text: "…같은 직선이야. 규칙이 하나인 것과 같아." },
+              ],
+              found: "첫 카드 — x + y = 3 과 2x + 2y = 6. 둘째가 첫째의 두 배.",
+            },
+            {
+              id: "cardBack", x: 26, y: 57, label: "카드 뒷면", icon: "◫",
+              lines: [
+                { who: "narr", text: "카드 뒷면에 손글씨. '만나면 하나, 안 만나면 없음.'" },
+                { who: "duri", text: "만나요? 안 만나요?" },
+                { who: "soyul", text: "직선이 만나는지 보면 돼." },
+                { who: "narr", text: "(못 자국이 세 개. 카드가 하나 더 있었던 것 같다.)" },
+              ],
+              found: "카드 뒷면 — '만나면 하나, 안 만나면 없음.'",
+            },
+            {
+              id: "duriNote", x: 76, y: 66, label: "두리의 쪽지", icon: "✎",
+              lines: [
+                { who: "narr", text: "두리의 쪽지. 배 시간표가 적혀 있다. 맨 아래 한 줄." },
+                { who: "narr", text: "'두 규칙이 같은 말이면, 배는 두 번 갈 수 있다.'" },
+                { who: "duri", text: "제가 쓴 거예요. 맞는지 몰라서요." },
+                { who: "soyul", text: "…절반은 맞아." },
+              ],
+              found: "두리의 쪽지 — '두 규칙이 같은 말이면, 배는 두 번 갈 수 있다.'",
+            },
+            {
+              id: "boltMarks", x: 88, y: 30, label: "못 자국", icon: "◈",
+              lines: [
+                { who: "narr", text: "판 가장자리의 못 자국. 카드를 걸었던 자리다." },
+                { who: "soyul", text: "세 개. 하나는 빠졌어." },
+                { who: "duri", text: "빠진 카드는 어디로 갔어요?" },
+                { who: "soyul", text: "…누가 가져갔지." },
+              ],
+              found: "못 자국 세 개 — 카드 하나가 사라졌다.",
+            },
+          ],
+          gate: {
+            clues: ["twoLines", "cardBack"],
+            nudge: [
+              { who: "soyul", text: "겹친 두 식과 카드 뒷면. 둘 다 봐." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "규칙판 · 두 장", sub: "TWO CARDS", icon: "▤",
+            lead: "카드는 두 장입니다. 두 식이 만나는지, 겹치는지 보고 고르세요.",
+            steps: [
+              {
+                type: "choice",
+                lead: "카드 1 — x + y = 3 과 2x + 2y = 6",
+                prompt: "두 식을 함께 만족하는 순서쌍은 몇 개인가?",
+                options: [
+                  { text: "해가 무수히 많다. 두 식이 같은 직선이므로", ok: true },
+                  { text: "해가 없다. 두 식이 서로 다르므로", who: "duri", feedback: "다르게 생겼어도 같은 직선일 수 있어요. 2x + 2y = 6은 양변을 2로 나누면 x + y = 3이에요." },
+                  { text: "(1, 2) 하나뿐이다. x + y = 3을 만족하므로", who: "soyul", feedback: "(1, 2)는 둘째 식도 만족해. 그리고 (2, 1), (0, 3)도 그래. 하나가 아니야." },
+                  { text: "해가 두 개다. 식이 두 개이므로", who: "soyul", feedback: "식의 개수와 해의 개수는 달라. 두 식이 같은 직선이면 해는 한 줄 전부야." },
+                ],
+              },
+              {
+                type: "choice",
+                lead: "카드 2 — x + y = 1 과 x + y = 3",
+                prompt: "두 식을 함께 만족하는 순서쌍은?",
+                options: [
+                  { text: "해가 없다. 두 직선이 평행하므로", ok: true },
+                  { text: "해가 무수히 많다. 좌변이 같으므로", who: "duri", feedback: "좌변이 같아도 우변이 달라요. x + y가 1이면서 3일 수는 없어요." },
+                  { text: "(2, −1)이다. 2 + (−1) = 1이므로", who: "soyul", feedback: "그 점은 둘째 식에서 2 + (−1) = 1이야. 3이 아니야." },
+                  { text: "(3, 0)이다. 3 + 0 = 3이므로", who: "soyul", feedback: "첫째 식에서 3 + 0 = 3이야. 1이 아니야. 둘 다 만족해야 해." },
+                ],
+              },
+            ],
+            wrong: { who: "soyul", text: "…두 식을 겹쳐 봐. 같은 직선인지, 나란한지." },
+            solveLines: [
+              { who: "soyul", text: "첫째는 무수히 많고, 둘째는 없어." },
+              { who: "duri", text: "없으면… 저는 어디로 가요?" },
+              { who: "soyul", text: "없는 건 이 카드뿐이야. 다른 길을 찾으면 돼." },
+              { who: "narr", text: "(카드 두 장이 판에서 떨어진다. 못 하나가 비어 있다.)" },
+            ],
+            explanation: `
+              <h4>해가 무수히 많을 때 · 해가 없을 때</h4>
+              <p>두 일차방정식의 해는 <b>두 직선이 만나는 점</b>입니다. 그래서 경우가 세 가지입니다.</p>
+              <ul>
+                <li><b>한 점에서 만난다</b> → 해가 하나 (보통의 경우)</li>
+                <li><b>같은 직선이다</b> → 해가 무수히 많다. 2x + 2y = 6은 양변을 2로 나누면 x + y = 3이므로 첫째 식과 같은 직선입니다.</li>
+                <li><b>평행하다</b> → 해가 없다. x + y = 1과 x + y = 3은 기울기가 같고 y절편이 달라, 만나지 않습니다.</li>
+              </ul>
+              <p>기울기가 같고 y절편이 다르면 평행합니다. 기울기도 y절편도 같으면 같은 직선입니다.</p>
+              <p class="answer-line">정답 — 카드 1: 해가 무수히 많다 · 카드 2: 해가 없다</p>`,
+          },
+          hints: [
+            "두 식의 해는 두 직선이 만나는 점이에요. 겹치면 어떻게 되는지, 나란하면 어떻게 되는지 생각해 보세요.",
+            "2x + 2y = 6은 양변을 2로 나누면 x + y = 3이에요. 첫째 식과 같아요. x + y = 1과 x + y = 3은 나란해요.",
+            "카드 1은 같은 직선이라 해가 무수히 많고, 카드 2는 평행해서 해가 없어요.",
+          ],
+          next: "s1r3",
+        },
+
+        /* ─────────────────────────── S1-R3 ─────────────────────────── */
+        {
+          id: "s1r3", no: "03", name: "교차판", nameEn: "THE CROSSING BOARD",
+          topic: "교차점이 곧 해", clock: "23:20", bg: "./assets/img/room-cross.jpg",
+          enter: [
+            { who: "narr", text: "(등대 밖. 물 위에 나무 레일 두 개가 떠 있다. 격자처럼 보인다.)" },
+            { who: "duri", text: "교차판이에요. 배는 여기서만 방향을 바꿔요." },
+            { who: "soyul", text: "레일이 두 개. 하나는 y = 2x, 하나는 x + y = 9." },
+            { who: "duri", text: "두 규칙을 다 지키는 자리가 하나 있어요. 거기서만 물이 잔잔해요." },
+            { who: "soyul", text: "그 자리를 찾으면 돼." },
+            { who: "narr", text: "(물 위에 격자가 떠오른다. 0부터 9까지. 손을 대면 점이 따라온다.)" },
+            { who: "duri", text: "…저는 한 번에 한 곳만 갈 수 있어요." },
+            { who: "soyul", text: "지금은 두 곳을 같이 보는 거야." },
+          ],
+          hotspots: [
+            {
+              id: "railMarks", x: 44, y: 58, label: "레일 눈금", icon: "◫",
+              lines: [
+                { who: "narr", text: "나무 레일에 눈금이 새겨져 있다. 0부터 9까지, 한 칸씩." },
+                { who: "soyul", text: "칸이 하나씩. 반 칸은 없어." },
+                { who: "duri", text: "배는 칸에만 설 수 있어요. 칸 사이엔 못 서요." },
+              ],
+              found: "레일 눈금 — 0부터 9까지 한 칸씩.",
+            },
+            {
+              id: "parallelRails", x: 21, y: 72, label: "나란한 레일", icon: "▭",
+              lines: [
+                { who: "narr", text: "저 아래에 나란한 레일 두 개가 있다. 끝까지 만나지 않는다." },
+                { who: "duri", text: "저기엔 배가 못 가요. 만나는 데가 없어서요." },
+                { who: "soyul", text: "…해가 없는 자리야. 평행하면 안 만나." },
+                { who: "narr", text: "(나란한 레일 위에, 아무것도 없다. 물만 지나간다.)" },
+              ],
+              found: "나란한 레일 — 끝까지 만나지 않는다. 해가 없는 자리.",
+            },
+            {
+              id: "turnTable", x: 79, y: 33, label: "등대 회전표", icon: "◉",
+              lines: [
+                { who: "narr", text: "등대 옆의 회전표. 불빛이 도는 각도가 적혀 있다." },
+                { who: "narr", text: "'한 바퀴에 한 점. 그 점에서만 물이 잔잔하다.'" },
+                { who: "soyul", text: "한 점." },
+                { who: "duri", text: "두 규칙이 만나는 데요?" },
+                { who: "soyul", text: "응. 두 규칙이 만나는 데." },
+              ],
+              found: "등대 회전표 — '한 바퀴에 한 점.'",
+            },
+            {
+              id: "duriBoat", x: 12, y: 43, label: "두리의 배", icon: "▯",
+              lines: [
+                { who: "narr", text: "작은 배가 레일 옆에 매여 있다. 노가 하나뿐이다." },
+                { who: "duri", text: "노가 하나면 한쪽으로만 가요. 돌아오려면 두 번 저어야 해요." },
+                { who: "soyul", text: "…두 번. 그럼 두 집 다 갈 수 있네." },
+                { who: "duri", text: "네? 한 번에 한 곳인데요." },
+              ],
+              found: "두리의 배 — 노가 하나. 두 번 저으면 두 집.",
+            },
+          ],
+          gate: {
+            clues: ["railMarks", "parallelRails", "turnTable"],
+            nudge: [
+              { who: "soyul", text: "레일 눈금과 나란한 레일, 그리고 회전표. 셋 다 봐." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "두 직선 교차판", sub: "THE CROSSING BOARD", icon: "▫",
+            lead: "물 위의 격자를 눌러, 두 레일이 동시에 지나가는 자리에 배를 세우세요. 두 규칙을 다 지켜야 물이 잔잔해집니다.",
+            steps: [
+              {
+                type: "intersect",
+                lead: "y = 2x 와 x + y = 9. 두 레일이 함께 지나가는 칸을 눌러라.",
+                l1: { a: 2, b: -1, c: 0, label: "y = 2x" },
+                l2: { a: 1, b: 1, c: 9, label: "x + y = 9" },
+                minX: 0, maxX: 9, minY: 0, maxY: 9,
+                prompt: "두 레일이 만나는 칸을 눌러 배를 세우세요.",
+                soft: { who: "duri", text: "…한 규칙만 지켰어요. 배가 맴돌아요." },
+                done: { who: "soyul", text: "(3, 6). 둘 다 지킨다." },
+              },
+              {
+                type: "fields",
+                lead: "물이 잔잔해진 자리를 순서쌍으로 적으세요.",
+                fields: [
+                  { key: "xy", kind: "pair", label: "두 레일이 만나는 점", example: "예: (2, 1)", width: 12,
+                    answer: K.k3, traps: {
+                      "6,3": { who: "duri", text: "저는 6이 먼저인 줄 알았어요. 순서쌍은 (x, y)예요. 3이 x, 6이 y예요." },
+                      "9,0": { who: "soyul", text: "9 + 0 = 9는 맞지만, 0 = 2×9는 아니야. 첫째 식을 봐." },
+                      "0,9": { who: "soyul", text: "0 + 9 = 9는 맞지만, 9 = 2×0은 아니야." },
+                    } },
+                ],
+                wrong: { who: "soyul", text: "…두 식에 넣어 봐. 둘 다 참이어야 해." },
+              },
+            ],
+            wrong: { who: "soyul", text: "두 규칙을 동시에 지켜야 해. 하나만 지키면 맴돌아." },
+            solveLines: [
+              { who: "soyul", text: "(3, 6). 6 = 2×3, 3 + 6 = 9." },
+              { who: "duri", text: "물이 잔잔해요. …여기서만요." },
+              { who: "soyul", text: "여기서만. 그게 해야." },
+              { who: "narr", text: "(격자가 한 번 밝아졌다가, 다시 물이 된다. 레일 위에 표시가 하나 남는다.)" },
+            ],
+            explanation: `
+              <h4>교차점이 곧 해</h4>
+              <p>y = 2x는 기울기 2, y절편 0인 직선입니다. x + y = 9는 y = −x + 9, 기울기 −1인 직선입니다.
+              두 직선은 한 점에서 만나고, 그 점이 연립방정식의 해입니다.</p>
+              <p>y = 2x를 x + y = 9에 대입하면 x + 2x = 9 → 3x = 9 → <b>x = 3</b>, <b>y = 6</b>.</p>
+              <p>검산: 6 = 2×3 (참), 3 + 6 = 9 (참). 순서쌍은 <b>(3, 6)</b>입니다.
+              순서를 바꾼 (6, 3)은 3 = 2×6이 거짓이므로 해가 아닙니다.</p>
+              <p class="answer-line">정답 — (${K.k3})</p>`,
+          },
+          hints: [
+            "두 식을 모두 만족하는 칸을 찾아요. y = 2x는 x가 1이면 y가 2, x가 2면 y가 4인 식이에요.",
+            "x + y = 9에 y = 2x를 넣으면 x + 2x = 9, 3x = 9예요.",
+            `x = 3, y = 6이에요. 검산하면 6 = 2×3, 3 + 6 = 9로 둘 다 맞아요. 답은 ${K.k3}.`,
+          ],
+          next: "s1r4",
+        },
+
+        /* ─────────────────────────── S1-R4 ─────────────────────────── */
+        {
+          id: "s1r4", no: "04", name: "가감 접시대", nameEn: "THE BALANCE TABLE",
+          topic: "가감법", clock: "23:38", bg: "./assets/img/room-plates.jpg",
+          enter: [
+            { who: "narr", text: "(물가의 돌턱. 놋쇠 접시 두 개가 마주 보고 걸려 있다.)" },
+            { who: "duri", text: "접시대예요. 짐을 겹쳐서 무게를 맞출 때 써요." },
+            { who: "soyul", text: "2x + y = 10. 그리고 x − y = 2." },
+            { who: "duri", text: "두 장을 겹쳐 놓으면, 한 글자가 없어진다고 했어요." },
+            { who: "soyul", text: "…y가 없어지겠네. 하나는 +y, 하나는 −y니까." },
+            { who: "duri", text: "없어지면요?" },
+            { who: "soyul", text: "하나만 남아. 그럼 풀 수 있어." },
+            { who: "narr", text: "(접시 한가운데에 카드를 얹는 홈. 부호를 뒤집는 손잡이도 하나 있다.)" },
+          ],
+          hotspots: [
+            {
+              id: "plateSign", x: 24, y: 68, label: "접시 밑 부호", icon: "◈",
+              lines: [
+                { who: "narr", text: "접시 밑에 부호가 새겨져 있다. 위는 +, 아래는 −." },
+                { who: "soyul", text: "더하는 접시와 빼는 접시." },
+                { who: "duri", text: "빼는 접시는, 부호를 뒤집어서 얹는대요." },
+                { who: "soyul", text: "…그럼 둘 다 더하는 거네. 하나는 뒤집어서." },
+              ],
+              found: "접시 밑 부호 — 빼기는 부호를 뒤집어 더하는 것.",
+            },
+            {
+              id: "clearMark", x: 55, y: 46, label: "소거대 자국", icon: "▭",
+              lines: [
+                { who: "narr", text: "접시가 닿는 자리의 자국. 오래 눌린 자리가 두 줄." },
+                { who: "soyul", text: "여기서 y가 지워졌어. 자국이 그 모양이야." },
+                { who: "duri", text: "지워진 자리만 남아요?" },
+                { who: "soyul", text: "응. 지워진 게 증거야." },
+              ],
+              found: "소거대 자국 — y가 지워진 자리.",
+            },
+            {
+              id: "addressNote", x: 78, y: 24, label: "두 집 주소", icon: "✎",
+              lines: [
+                { who: "narr", text: "쪽지에 두 주소가 적혀 있다. 서쪽 마을 4번지, 동쪽 마을 2번지." },
+                { who: "soyul", text: "4와 2." },
+                { who: "duri", text: "…그거, 방금 나온 수예요?" },
+                { who: "soyul", text: "아직 안 나왔어. 근데 나올 거야." },
+              ],
+              found: "두 집 주소 — 4번지와 2번지.",
+            },
+            {
+              id: "otherCard", x: 41, y: 20, label: "빠진 카드", icon: "▫",
+              lines: [
+                { who: "narr", text: "못에 카드 하나가 더 걸려 있다. 3x − y = 5." },
+                { who: "soyul", text: "이건 아직 안 써." },
+                { who: "duri", text: "왜 안 써요?" },
+                { who: "soyul", text: "…지금 필요한 건 두 장이야. 이건 다음." },
+              ],
+              found: "빠진 카드 — 3x − y = 5. 아직 쓰지 않는다.",
+            },
+          ],
+          gate: {
+            clues: ["plateSign", "clearMark", "addressNote"],
+            nudge: [
+              { who: "soyul", text: "접시 밑 부호와 소거대 자국, 주소 쪽지. 셋 다 봐." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "가감 접시", sub: "THE BALANCE TABLE", icon: "◱",
+            lead: "카드 두 장을 접시에 겹쳐 더하세요. 부호를 뒤집어 얹으면 빼는 것과 같습니다. 한 문자를 없애면 나머지 하나를 풀 수 있습니다.",
+            steps: [
+              {
+                type: "elim",
+                lead: "2x + y = 10 과 x − y = 2. 겹쳐서 한 문자를 없애세요.",
+                eqs: [
+                  { a: 2, b: 1, c: 10, label: "2x + y = 10" },
+                  { a: 1, b: -1, c: 2, label: "x − y = 2" },
+                ],
+                answer: K.k5,
+                traps: {
+                  "2,4": { who: "duri", text: "…저는 2가 먼저인 줄 알았어요. (x, y)니까 4가 먼저예요." },
+                  "5,0": { who: "soyul", text: "2×5 + 0 = 10은 맞아. 그런데 5 − 0 = 5야. 둘째 식은 2여야 해." },
+                  "4,0": { who: "soyul", text: "x는 4가 맞아. 그런데 y도 넣어야 해. 2x + y = 10에 넣어 봐." },
+                },
+                prompt: "남은 문자를 풀고, 해를 순서쌍으로 적으세요.",
+                combineWrong: { who: "soyul", text: "x도 y도 남았어. 하나를 없애야 풀 수 있어." },
+              },
+              {
+                type: "choice",
+                lead: "가감법에서 두 식을 더하는 까닭은?",
+                prompt: "가감법의 목적은?",
+                options: [
+                  { text: "계수가 같은 문자를 없애서, 문자 하나만 남기기 위해", ok: true },
+                  { text: "두 식의 값을 서로 비교하기 위해", who: "duri", feedback: "비교하는 게 아니라, 하나를 없애요. 그러면 남은 하나를 풀 수 있어요." },
+                  { text: "해를 두 배로 만들기 위해", who: "soyul", feedback: "해는 그대로야. 없애는 건 문자의 계수지, 해가 아니야." },
+                  { text: "부등호의 방향을 바꾸기 위해", who: "soyul", feedback: "여기는 등식이야. 방향이 없어. 없애는 건 문자야." },
+                ],
+              },
+            ],
+            wrong: { who: "soyul", text: "…계수가 같은 문자를 봐. 여기선 y야." },
+            solveLines: [
+              { who: "soyul", text: "더하면 3x = 12. x는 4, y는 2." },
+              { who: "duri", text: "4번지, 2번지. …주소랑 같아요." },
+              { who: "soyul", text: "우연이 아니야. 4장이 그렇게 썼어." },
+              { who: "narr", text: "(접시가 맞물리며 '철커덕' 소리를 낸다. 홈이 비어 있다.)" },
+            ],
+            explanation: `
+              <h4>가감법 — 더하거나 빼서 한 문자 없애기</h4>
+              <p>2x + y = 10과 x − y = 2를 그대로 더하면 y와 −y가 0이 됩니다.</p>
+              <p class="formula">(2x + y) + (x − y) = 10 + 2 → 3x = 12 → x = 4</p>
+              <p>x = 4를 x − y = 2에 넣으면 4 − y = 2 → <b>y = 2</b>. 검산하면 2×4 + 2 = 10, 4 − 2 = 2로 둘 다 참입니다.</p>
+              <p>계수의 부호가 다르면 <b>더하고</b>, 같으면 <b>빼서</b> 없앱니다.
+              빼기는 부호를 바꾸어 더하는 것과 같으므로, 접시에서는 카드를 뒤집어 얹습니다.</p>
+              <p class="answer-line">정답 — (${K.k5})</p>`,
+          },
+          hints: [
+            "두 식의 y 계수를 보세요. +1과 −1이에요. 그대로 더하면 어떻게 될까요?",
+            "(2x + y) + (x − y) = 3x이고, 10 + 2 = 12예요. 3x = 12.",
+            `x = 4예요. x − y = 2에 넣으면 4 − y = 2라서 y = 2예요. 해는 ${K.k5}.`,
+          ],
+          next: "s1r5",
+        },
+
+        /* ─────────────────────────── S1-R5 ─────────────────────────── */
+        {
+          id: "s1r5", no: "05", name: "물 위의 점", nameEn: "THE POINT ON THE WATER",
+          topic: "자물쇠 · x의 값", clock: "23:52", bg: "./assets/img/room-point.jpg",
+          enter: [
+            { who: "narr", text: "(물가. 바위에 쇠금고가 사슬로 묶여 있다. 다이얼은 하나.)" },
+            { who: "duri", text: "금고는 두 규칙이 만나는 자리를 묻는다고 했어요." },
+            { who: "soyul", text: "x + y = 9, x − y = 3." },
+            { who: "duri", text: "이번엔 y가 없어질까요?" },
+            { who: "soyul", text: "더하면. y가 +1, −1이니까." },
+            { who: "narr", text: "(금고 옆 물 위에 점 하나가 떠 있다. 잔잔한 자리다.)" },
+            { who: "duri", text: "저 점이요. 두 불빛이 만나는 자리예요." },
+            { who: "soyul", text: "…근데 배는 못 가. 물이 거기서만 잔잔해서." },
+            { who: "duri", text: "네? 그럼 저긴 왜 있어요?" },
+            { who: "soyul", text: "…길을 만들 거야. 배 말고." },
+          ],
+          hotspots: [
+            {
+              id: "pointCoord", x: 63, y: 55, label: "물 위의 점", icon: "◉",
+              lines: [
+                { who: "narr", text: "물 위에 뜬 점. 그 자리만 물이 잔잔하다. 파문이 없다." },
+                { who: "soyul", text: "…여기만 조용해." },
+                { who: "duri", text: "배는 여기 못 와요. 물이 얕아서요." },
+                { who: "soyul", text: "그럼 걸어오면 돼." },
+              ],
+              found: "물 위의 점 — 그 자리만 잔잔하다. 배는 닿지 못한다.",
+            },
+            {
+              id: "vaultDial", x: 46, y: 42, label: "금고 다이얼", icon: "▣",
+              lines: [
+                { who: "narr", text: "쇠금고. 다이얼에 0부터 9까지. 옆에 한 줄. 'x의 값.'" },
+                { who: "soyul", text: "해 전체가 아니라, x만." },
+                { who: "duri", text: "y는 안 물어봐요?" },
+                { who: "soyul", text: "문 하나는 하나만 열어. 나머지는 다음 문." },
+              ],
+              found: "금고 다이얼 — 'x의 값'을 넣는다.",
+            },
+            {
+              id: "glassShard", x: 78, y: 66, label: "등대 유리", icon: "◈",
+              lines: [
+                { who: "narr", text: "물가에 유리 조각이 떨어져 있다. 두껍고, 가장자리에 눈금이 새겨져 있다." },
+                { who: "soyul", text: "…기울기 눈금이야." },
+                { who: "duri", text: "그게 뭐예요?" },
+                { who: "soyul", text: "다음 장에 쓸 거야. 아마." },
+                { who: "narr", text: "(유리를 주머니에 넣는다. 차갑다. 아직 물기가 있다.)" },
+              ],
+              found: "등대 유리 조각 — 기울기 눈금이 새겨져 있다.",
+            },
+            {
+              id: "turnFour", x: 20, y: 30, label: "회전표의 4", icon: "◫",
+              lines: [
+                { who: "narr", text: "회전표에 4가 찍혀 있다. 손때가 묻은 숫자다." },
+                { who: "duri", text: "4번 등대요. 여기요." },
+                { who: "soyul", text: "…4장, 4번 등대." },
+                { who: "duri", text: "같은 거예요?" },
+                { who: "soyul", text: "같은지는 아직 몰라." },
+              ],
+              found: "회전표의 4 — 4번 등대.",
+            },
+          ],
+          gate: {
+            clues: ["pointCoord", "vaultDial", "glassShard"],
+            nudge: [
+              { who: "soyul", text: "물 위의 점, 다이얼, 유리 조각. 셋 다 봐." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "물 위의 금고", sub: "THE VAULT ON THE WATER", icon: "▣",
+            lead: "x + y = 9 와 x − y = 3. 두 식을 겹쳐 x의 값을 구하고, 금고에 넣으세요.",
+            steps: [
+              {
+                type: "choice",
+                lead: "x + y = 9 와 x − y = 3 을 그대로 더하면?",
+                prompt: "두 식을 더한 결과는?",
+                options: [
+                  { text: "2x = 12 — y가 사라진다", ok: true },
+                  { text: "2y = 6 — x가 사라진다", who: "duri", feedback: "더하면 x가 2x가 돼요. x는 안 사라져요. y가 +1과 −1이라 사라져요." },
+                  { text: "2x = 6", who: "soyul", feedback: "9 + 3 = 12야. 9 − 3이 아니야. 더했으니까." },
+                  { text: "x = 12", who: "soyul", feedback: "2x = 12까지 왔으면, 2로 한 번 더 나눠야 x야." },
+                ],
+              },
+              {
+                type: "fields",
+                lead: "금고에 넣을 값을 적으세요. 다이얼은 0부터 9까지입니다.",
+                fields: [
+                  { key: "x", label: "x의 값 (숫자만)", answer: K.k9, width: 3, traps: {
+                    3: { who: "duri", text: "3은 y예요. 6 + 3 = 9, 6 − 3 = 3. x는 6이에요." },
+                    12: { who: "soyul", text: "12는 2x의 값이야. 2로 나누면 6이야." },
+                    9: { who: "soyul", text: "9는 x + y의 값이야. x만 묻고 있어." },
+                  } },
+                ],
+                wrong: { who: "soyul", text: "2x = 12에서 한 번 더 나눠. 그리고 넣어 봐." },
+              },
+            ],
+            wrong: { who: "soyul", text: "…y를 먼저 없애. 계수가 +1과 −1이야." },
+            solveLines: [
+              { who: "soyul", text: "2x = 12. x는 6." },
+              { who: "narr", text: "(다이얼이 여섯 번 돌아간다. 금고 문이 열리고, 안에서 표지판 하나가 나온다.)" },
+              { who: "duri", text: "…표지판이에요. 글씨가 없어요." },
+              { who: "soyul", text: "마지막 칸만 하얗다. 길의 끝." },
+              { who: "duri", text: "저는 여기로 가면 돼요?" },
+              { who: "soyul", text: "응. 두 번 걸으면, 두 집 다." },
+            ],
+            explanation: `
+              <h4>가감법으로 x만 구하기</h4>
+              <p>x + y = 9와 x − y = 3을 더하면</p>
+              <p class="formula">(x + y) + (x − y) = 9 + 3 → 2x = 12 → x = 6</p>
+              <p>x = 6을 x + y = 9에 넣으면 6 + y = 9 → y = 3. 해는 (6, 3)입니다.
+              금고는 그중 x의 값만 묻습니다. 정답은 <b>6</b>.</p>
+              <p>해 전체를 구하지 않아도, 한 문자를 없애면 나머지 하나는 바로 나옵니다.</p>
+              <p class="answer-line">정답 — x = ${K.k9}</p>`,
+          },
+          hints: [
+            "두 식의 y 계수가 +1과 −1이에요. 그대로 더하면 y가 사라져요.",
+            "(x + y) + (x − y) = 2x이고, 9 + 3 = 12예요. 2x = 12.",
+            `x = ${K.k9}이에요. 금고는 x만 묻고 있어요. y는 3이지만 넣는 값은 ${K.k9}이에요.`,
+          ],
+          next: null,
+        },
+      ],
+      ending: {
+        id: "normal",
+        label: "NORMAL ENDING · 일반 엔딩",
+        title: "두 불빛이 만나는 자리",
+        bg: "./assets/img/ending-normal-1.jpg",
+        cuts: [
+          { bg: "./assets/img/ending-normal-1.jpg", caption: "두 불빛이 물 위 한 점에서 만난다." },
+          { bg: "./assets/img/ending-normal-2.jpg", caption: "두 마을 사이에 길이 한 줄 생긴다." },
+        ],
+        letterTitle: "두리의 쪽지",
+        letter: [
+          "선생님.",
+          "오늘 처음으로 두 집을 다 갔어요.",
+          "한 번에 한 곳만 가는 배는, 두 번 타면 되더라고요.",
+          "",
+          "그런데 선생님은요?",
+          "선생님도 해가 두 개죠.",
+          "",
+          "— 두리",
+        ],
+        note: "길의 마지막 표지판은 아직 하얗다. 금고에서 나온 등대 유리에는 기울기 눈금이 새겨져 있다. 2단계에서 그 눈금이 무엇을 가리키는지 확인합니다.",
+        outro: "불빛이 만났다. 두리는 두 집 사이를 뛰었다. 4장의 마지막 줄만 아직 비어 있다.",
+      },
+      recap: [
+        { title: "연립일차방정식", body: "일차방정식 두 개를 한 쌍으로 묶은 것. 해는 두 식을 동시에 만족하는 순서쌍 (x, y)." },
+        { title: "검산", body: "순서쌍을 두 식에 넣어 둘 다 참인지 확인한다. (4,3)은 4+3=7, 4−3=1." },
+        { title: "해가 무수히 많을 때", body: "두 식이 같은 직선. 2x+2y=6은 x+y=3과 같다." },
+        { title: "해가 없을 때", body: "두 직선이 평행. x+y=1과 x+y=3은 만나지 않는다." },
+        { title: "교차점", body: "두 직선이 만나는 점이 곧 연립방정식의 해다." },
+      ],
+    },
+
+    2: {
+      key: 2,
+      label: "STAGE 2",
+      name: "심화 · 다시 읽는 밤",
+      shortName: "다시 읽는 밤",
+      tagline: "오개념·실수 함정 → 진엔딩",
+      start: { kicker: "STAGE 2 · 23:40", name: "등대 아래", topic: "순서쌍의 순서 · 한 식만 만족" },
+      finale: { kicker: "TRUE · 23:59", name: "두 사람의 해", topic: "길은 여럿" },
+      rooms: [
+        /* ─────────────────────────── S2-R1 ─────────────────────────── */
+        {
+          id: "s2r1", no: "01", name: "등대 아래", nameEn: "BELOW THE LIGHTHOUSE",
+          topic: "순서쌍의 순서", clock: "23:40", bg: "./assets/img/room-base.jpg",
+          enter: [
+            { who: "narr", text: "(같은 등대. 같은 바닥. 그런데 규칙판의 두 줄이 다르다.)" },
+            { who: "soyul", text: "다시 읽는 밤이야. 이 장은 아직 닫히지 않았어." },
+            { who: "duri", text: "…이번엔 제가 먼저 찾아볼게요." },
+            { who: "narr", text: "(두리가 배낭에서 연필을 꺼낸다. 손이 조금 떨린다.)" },
+            { who: "soyul", text: "좋아. 대신, 순서를 먼저 확인해." },
+            { who: "duri", text: "순서요?" },
+            { who: "soyul", text: "순서쌍은 (x, y)야. 그게 이 장의 함정이야." },
+          ],
+          hotspots: [
+            {
+              id: "board2", x: 72, y: 36, label: "규칙판의 두 줄", icon: "▤",
+              lines: [
+                { who: "narr", text: "규칙판. 이번엔 x + y = 9, x − y = 3." },
+                { who: "soyul", text: "아까 봤던 식이야." },
+                { who: "duri", text: "답도 아까 그거예요?" },
+                { who: "soyul", text: "구하는 건 같아. 적는 순서가 달라." },
+              ],
+              found: "규칙판 — x + y = 9, x − y = 3.",
+            },
+            {
+              id: "orderMark", x: 33, y: 76, label: "바닥의 순서 표시", icon: "◈",
+              lines: [
+                { who: "narr", text: "지워진 글씨 옆에 작은 표시가 있다. 괄호 두 개, 그 안에 점 두 개." },
+                { who: "soyul", text: "( , ). 앞이 x, 뒤가 y." },
+                { who: "duri", text: "…저는 늘 큰 수를 앞에 썼어요." },
+                { who: "soyul", text: "그게 함정이야. 큰 수가 먼저가 아니야." },
+              ],
+              found: "바닥의 순서 표시 — ( , ) 앞이 x, 뒤가 y.",
+            },
+            {
+              id: "duriPencil", x: 19, y: 63, label: "두리의 연필", icon: "✎",
+              lines: [
+                { who: "narr", text: "연필 끝이 뭉툭하다. 쪽지에 6과 3이 여러 번 적혀 있다." },
+                { who: "narr", text: "'(6, 3)', '(3, 6)', '(6, 3)' — 지우고 다시 적은 자국." },
+                { who: "duri", text: "어느 쪽이 맞는지 몰라서요." },
+                { who: "soyul", text: "둘 다 넣어 보면 알아." },
+              ],
+              found: "두리의 연필 — (6, 3)과 (3, 6)을 지우고 다시 적었다.",
+            },
+            {
+              id: "lamp2", x: 86, y: 22, label: "걸린 등불", icon: "◉",
+              lines: [
+                { who: "narr", text: "등불이 흔들린다. 물 위의 두 갈래 불빛이 겹쳐 있다." },
+                { who: "soyul", text: "이번엔 두 갈래가 한 자리에 있어." },
+                { who: "duri", text: "…좋은 거예요?" },
+                { who: "soyul", text: "좋은 거야. 잠깐이지만." },
+              ],
+              found: "등불의 두 갈래가 한 자리에 겹쳐 있다.",
+            },
+          ],
+          gate: {
+            clues: ["board2", "orderMark"],
+            nudge: [
+              { who: "soyul", text: "규칙판과 바닥의 순서 표시. 둘부터." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "순서쌍 · 다시", sub: "ORDER AGAIN", icon: "◈",
+            lead: "이번 장의 첫 함정입니다. 순서쌍은 (x, y) 순서입니다. 넣어서 확인하세요.",
+            steps: [
+              {
+                type: "choice",
+                lead: "(6, 3)을 두 식에 넣어 확인하면?",
+                prompt: "(6, 3)은 x + y = 9, x − y = 3의 해인가?",
+                options: [
+                  { text: "해다 — 6 + 3 = 9, 6 − 3 = 3으로 둘 다 참", ok: true },
+                  { text: "해다 — 3 + 6 = 9, 3 − 6 = −3으로 둘 다 참", who: "duri", feedback: "3 − 6은 −3이에요. 3이 아니에요. 그래서 (3, 6)은 해가 아니에요." },
+                  { text: "해가 아니다 — 6 − 3 = 3이므로 둘째 식이 거짓", who: "soyul", feedback: "6 − 3은 3이야. 참이야. 둘째 식을 다시 봐." },
+                  { text: "알 수 없다 — y의 값을 모르므로", who: "soyul", feedback: "순서쌍이 y를 정해 줘. 뒤가 y야. 3이 y야." },
+                ],
+              },
+              {
+                type: "fields",
+                lead: "두 식의 해를 순서쌍으로 적으세요.",
+                fields: [
+                  { key: "xy", kind: "pair", label: "해 (x, y)", example: "예: (2, 1)", width: 12,
+                    answer: K.k4, traps: {
+                      "3,6": { who: "duri", text: "…저는 큰 수를 먼저 썼어요. 순서쌍은 (x, y)예요. 6이 x, 3이 y예요." },
+                      "9,3": { who: "soyul", text: "9는 x + y의 값이야. x는 6이야." },
+                      "6,9": { who: "soyul", text: "6 + 9 = 15야. 첫째 식이 9여야 해." },
+                    } },
+                ],
+                wrong: { who: "soyul", text: "…앞이 x, 뒤가 y야. 넣어서 확인해." },
+              },
+            ],
+            wrong: { who: "soyul", text: "…순서를 먼저 봐. (x, y)." },
+            solveLines: [
+              { who: "soyul", text: "(6, 3). 6 + 3 = 9, 6 − 3 = 3." },
+              { who: "duri", text: "(6, 3). …이번엔 안 틀렸어요." },
+              { who: "soyul", text: "응. 안 틀렸어." },
+              { who: "narr", text: "(연필이 바닥에 떨어진다. 두리가 그것을 다시 줍는다.)" },
+            ],
+            explanation: `
+              <h4>함정 — 순서쌍의 순서를 바꾸는 것</h4>
+              <p>순서쌍은 <b>(x, y)</b> 순서입니다. 앞이 x, 뒤가 y입니다.</p>
+              <p>(6, 3): 6 + 3 = 9 (참), 6 − 3 = 3 (참) → 해입니다.<br>
+              (3, 6): 3 + 6 = 9 (참), 3 − 6 = −3 (거짓) → 해가 아닙니다.</p>
+              <p>두 식 중 하나라도 거짓이면 해가 아닙니다. 특히 <b>x − y</b>처럼 빼기가 들어 있으면
+              순서를 바꾸었을 때 값이 달라지므로, 반드시 두 식에 넣어 확인해야 합니다.</p>
+              <p class="answer-line">정답 — (${K.k4})</p>`,
+          },
+          hints: [
+            "순서쌍은 (x, y)예요. 앞의 수가 x, 뒤의 수가 y예요.",
+            "6 − 3 = 3은 참이지만, 3 − 6 = −3은 거짓이에요. 그래서 (3, 6)은 해가 아니에요.",
+            `해는 ${K.k4}이에요. 6 + 3 = 9, 6 − 3 = 3으로 둘 다 참이에요.`,
+          ],
+          next: "s2r2",
+        },
+
+        /* ─────────────────────────── S2-R2 ─────────────────────────── */
+        {
+          id: "s2r2", no: "02", name: "규칙판", nameEn: "THE RULE BOARD",
+          topic: "한 식만 만족하는 순서쌍 · 분수 해", clock: "23:46", bg: "./assets/img/room-rules.jpg",
+          enter: [
+            { who: "narr", text: "(규칙판 앞. 카드 두 장이 다시 걸려 있다. 이번엔 겹쳐 있다.)" },
+            { who: "duri", text: "x + y = 4, x − y = 1." },
+            { who: "soyul", text: "…해가 정수가 아닐 수도 있어." },
+            { who: "duri", text: "정수요?" },
+            { who: "soyul", text: "1, 2, 3 같은 수. 아닐 수도 있다는 거야." },
+            { who: "duri", text: "그럼 어떻게 적어요?" },
+            { who: "soyul", text: "분수로. 아니면 소수로." },
+          ],
+          hotspots: [
+            {
+              id: "card31", x: 50, y: 30, label: "겹친 카드", icon: "▤",
+              lines: [
+                { who: "narr", text: "카드에 x + y = 4, x − y = 1. 그 아래 누군가 (3, 1)이라고 적어 두었다." },
+                { who: "duri", text: "누가 적어 놨어요." },
+                { who: "soyul", text: "확인해 보자. 맞는지." },
+                { who: "narr", text: "(3 + 1 = 4는 맞다. 3 − 1은 2다. 1이 아니다.)" },
+              ],
+              found: "겹친 카드 — (3, 1)이라는 답이 적혀 있다.",
+            },
+            {
+              id: "halfMark", x: 27, y: 58, label: "반 칸 표시", icon: "◫",
+              lines: [
+                { who: "narr", text: "판 아래에 반 칸 표시가 있다. 눈금 사이를 반으로 나눈 자국." },
+                { who: "soyul", text: "여기선 반 칸도 써." },
+                { who: "duri", text: "배는 칸에만 서는데요." },
+                { who: "soyul", text: "배가 아니라 사람이 갈 거니까." },
+              ],
+              found: "반 칸 표시 — 정수가 아닌 해도 있다.",
+            },
+            {
+              id: "fracNote", x: 76, y: 66, label: "분수 쪽지", icon: "✎",
+              lines: [
+                { who: "narr", text: "쪽지에 '5/2'와 '3/2'가 적혀 있다. 누가 지우다 만 흔적." },
+                { who: "soyul", text: "5/2는 2.5야. 3/2는 1.5." },
+                { who: "duri", text: "…그런 수도 있어요?" },
+                { who: "soyul", text: "응. 사람 수가 아니면, 얼마든." },
+              ],
+              found: "분수 쪽지 — 5/2 와 3/2.",
+            },
+            {
+              id: "bolt3", x: 88, y: 32, label: "못 자국", icon: "◈",
+              lines: [
+                { who: "narr", text: "못 자국이 이번엔 두 개. 빠진 카드는 아직 없다." },
+                { who: "soyul", text: "이번엔 다 있어." },
+                { who: "duri", text: "다 있으면 좋은 거예요?" },
+                { who: "soyul", text: "확인할 게 줄어. 그 정도." },
+              ],
+              found: "못 자국 두 개 — 카드는 다 있다.",
+            },
+          ],
+          gate: {
+            clues: ["card31", "halfMark"],
+            nudge: [
+              { who: "soyul", text: "겹친 카드와 반 칸 표시. 둘이 핵심이야." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "한 식만 만족", sub: "ONE EQUATION ONLY", icon: "▤",
+            lead: "카드에 적힌 (3, 1)이 정말 해인지 확인하고, 실제 해를 구하세요. 정수가 아닐 수 있습니다.",
+            steps: [
+              {
+                type: "choice",
+                lead: "(3, 1)은 x + y = 4, x − y = 1의 해인가?",
+                prompt: "(3, 1)에 대한 판정은?",
+                options: [
+                  { text: "아니다 — 3 + 1 = 4는 참이지만 3 − 1 = 2라서 둘째 식이 거짓", ok: true },
+                  { text: "맞다 — 3 + 1 = 4이므로 해다", who: "duri", feedback: "첫째 식만 봤어요. 둘째 식에 넣으면 3 − 1 = 2예요. 1이 아니에요." },
+                  { text: "맞다 — 두 식의 값이 모두 4이므로", who: "soyul", feedback: "둘째 식의 값은 4가 아니라 1이야. 3 − 1 = 2야." },
+                  { text: "알 수 없다 — 두 식을 더해야 하므로", who: "soyul", feedback: "판정은 넣어 보면 돼. 더할 필요 없어." },
+                ],
+              },
+              {
+                type: "fields",
+                lead: "두 식의 해를 순서쌍으로 적으세요. 정수가 아니면 분수나 소수로 적어도 됩니다.",
+                fields: [
+                  { key: "xy", kind: "pair", label: "해 (x, y) · 분수 가능", example: "예: (2, 1) 또는 (5/2, 3/2)", width: 16,
+                    answer: K.k6, traps: {
+                      "1.5,2.5": { who: "duri", text: "순서가 바뀌었어요. 앞이 x예요. 2.5가 x예요." },
+                      "3,1": { who: "soyul", text: "그건 카드에 적힌 값이야. 둘째 식에 넣으면 2가 나와. 1이 아니야." },
+                      "2,2": { who: "soyul", text: "2 + 2 = 4는 맞지만, 2 − 2 = 0이야. 1이 아니야." },
+                      "4,1": { who: "duri", text: "4 + 1 = 5예요. 첫째 식이 4여야 해요." },
+                    } },
+                ],
+                wrong: { who: "soyul", text: "…더해서 2x를 만든 다음, 반으로 나눠." },
+              },
+            ],
+            wrong: { who: "soyul", text: "…한 식만 맞으면 해가 아니야. 둘 다 봐." },
+            solveLines: [
+              { who: "soyul", text: "더하면 2x = 5. x는 5/2." },
+              { who: "duri", text: "2.5…요." },
+              { who: "soyul", text: "그리고 y는 3/2. 1.5." },
+              { who: "narr", text: "(카드가 두 장으로 갈라진다. 반 칸 자리에 물이 고인다.)" },
+            ],
+            explanation: `
+              <h4>함정 — 한 식만 만족하는 순서쌍</h4>
+              <p>(3, 1)은 첫째 식 3 + 1 = 4를 만족하지만, 둘째 식 3 − 1 = 2 ≠ 1을 만족하지 않습니다.
+              <b>두 식을 모두</b> 만족해야 해입니다.</p>
+              <p>실제 해: 두 식을 더하면 (x + y) + (x − y) = 4 + 1 → 2x = 5 → <b>x = 5/2 = 2.5</b>.
+              x + y = 4에 넣으면 5/2 + y = 4 → <b>y = 3/2 = 1.5</b>.</p>
+              <p>해가 반드시 정수일 필요는 없습니다. 분수나 소수로 적어도 됩니다.</p>
+              <p class="answer-line">정답 — (3, 1)은 해가 아니다 · 해는 (${K.k6})</p>`,
+          },
+          hints: [
+            "(3, 1)을 둘째 식에 넣어 보세요. 3 − 1은 1이 아니에요.",
+            "두 식을 더하면 y가 사라져요. (x + y) + (x − y) = 2x, 4 + 1 = 5.",
+            `2x = 5라서 x = 5/2 = 2.5예요. x + y = 4에 넣으면 y = 3/2 = 1.5예요. 해는 (${K.k6}).`,
+          ],
+          next: "s2r3",
+        },
+
+        /* ─────────────────────────── S2-R3 ─────────────────────────── */
+        {
+          id: "s2r3", no: "03", name: "가감 접시대", nameEn: "THE BALANCE TABLE",
+          topic: "가감할 때의 부호", clock: "23:52", bg: "./assets/img/room-plates.jpg",
+          enter: [
+            { who: "narr", text: "(접시대. 이번엔 카드에 x의 계수가 둘 다 2다.)" },
+            { who: "duri", text: "2x + 3y = 12, 2x − y = 4." },
+            { who: "soyul", text: "x 계수가 같아. 그대로 더하면 안 없어져." },
+            { who: "duri", text: "그럼 어떻게 해요?" },
+            { who: "soyul", text: "빼. 빼는 건, 부호를 뒤집어 더하는 거야." },
+            { who: "duri", text: "…뒤집어서, 더한다." },
+            { who: "soyul", text: "응. 접시 손잡이가 그거야." },
+          ],
+          hotspots: [
+            {
+              id: "bothTwo", x: 33, y: 26, label: "두 카드의 x", icon: "▤",
+              lines: [
+                { who: "narr", text: "두 카드 모두 x의 계수가 2다. 2x + 3y = 12, 2x − y = 4." },
+                { who: "soyul", text: "더하면 4x가 돼. x가 안 없어져." },
+                { who: "duri", text: "그럼 y를 없애요?" },
+                { who: "soyul", text: "y 계수는 3과 −1이야. 그것도 안 없어져. 그래서 빼." },
+              ],
+              found: "두 카드 — x의 계수가 둘 다 2. 그대로 더하면 4x.",
+            },
+            {
+              id: "flipHandle", x: 62, y: 47, label: "뒤집개 손잡이", icon: "◫",
+              lines: [
+                { who: "narr", text: "접시 옆 손잡이. 돌리면 카드의 부호가 전부 뒤집힌다." },
+                { who: "soyul", text: "2x − y = 4가 −2x + y = −4가 돼." },
+                { who: "duri", text: "그럼 더하면… x가 없어져요." },
+                { who: "soyul", text: "맞아. 그리고 4y = 8이 남아." },
+              ],
+              found: "뒤집개 손잡이 — 카드의 부호를 전부 뒤집는다.",
+            },
+            {
+              id: "signScar", x: 22, y: 66, label: "부호 자국", icon: "✎",
+              lines: [
+                { who: "narr", text: "접시 밑에 손톱으로 긁은 자국. '빼기 = 부호 바꿔 더하기.'" },
+                { who: "soyul", text: "누가 여러 번 긁었어." },
+                { who: "duri", text: "…저처럼요." },
+                { who: "soyul", text: "그럼 이번엔 안 긁어도 돼." },
+              ],
+              found: "부호 자국 — '빼기는 부호를 바꿔 더하기'.",
+            },
+            {
+              id: "twoHomes2", x: 80, y: 24, label: "두 집 주소", icon: "◈",
+              lines: [
+                { who: "narr", text: "쪽지의 주소가 3번지, 2번지로 바뀌어 있다." },
+                { who: "duri", text: "주소가 바뀌었어요." },
+                { who: "soyul", text: "이번 장의 답이 바뀌면, 주소도 바뀌어." },
+              ],
+              found: "두 집 주소 — 3번지와 2번지.",
+            },
+          ],
+          gate: {
+            clues: ["bothTwo", "flipHandle", "signScar"],
+            nudge: [
+              { who: "soyul", text: "두 카드의 x, 뒤집개 손잡이, 부호 자국. 셋 다." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "가감 접시 · 부호", sub: "SIGNS IN THE PLATES", icon: "◱",
+            lead: "x의 계수가 같습니다. 카드 하나의 부호를 뒤집어 더하면 x가 사라집니다. 남은 문자를 풀어 해를 구하세요.",
+            steps: [
+              {
+                type: "elim",
+                lead: "2x + 3y = 12 와 2x − y = 4. 부호를 뒤집어 겹쳐 보세요.",
+                eqs: [
+                  { a: 2, b: 3, c: 12, label: "2x + 3y = 12" },
+                  { a: 2, b: -1, c: 4, label: "2x − y = 4" },
+                ],
+                answer: K.k7,
+                traps: {
+                  "2,3": { who: "duri", text: "…부호를 뒤집다가 순서를 바꿨어요. x가 3, y가 2예요." },
+                  "4,1": { who: "soyul", text: "2×4 + 3×1 = 11이야. 12가 아니야. 다시 넣어 봐." },
+                  "3,0": { who: "soyul", text: "x는 3이 맞아. y도 넣어 봐. 2×3 + 3y = 12." },
+                },
+                prompt: "남은 문자를 풀고, 해를 순서쌍으로 적으세요.",
+                combineWrong: { who: "soyul", text: "x도 y도 남았어. 카드 하나의 부호를 뒤집어 봐." },
+              },
+              {
+                type: "choice",
+                lead: "2x − y = 4의 부호를 뒤집으면?",
+                prompt: "부호를 뒤집은 식은?",
+                options: [
+                  { text: "−2x + y = −4", ok: true },
+                  { text: "2x + y = 4", who: "duri", feedback: "한 항만 바꾸면 안 돼요. 양변 전부의 부호를 바꿔요. 우변 4도 −4가 돼요." },
+                  { text: "−2x + y = 4", who: "soyul", feedback: "우변도 바꿔야 해. 4가 −4가 돼. 그래야 등식이 유지돼." },
+                  { text: "−2x − y = −4", who: "soyul", feedback: "−y의 부호를 바꾸면 +y야. 전부 바꿔." },
+                ],
+              },
+            ],
+            wrong: { who: "soyul", text: "…x 계수가 같으면 빼. 빼기는 부호를 바꿔 더하는 거야." },
+            solveLines: [
+              { who: "soyul", text: "뒤집어 더하면 4y = 8. y는 2, x는 3." },
+              { who: "duri", text: "3번지, 2번지. …이번엔 제가 뒤집었어요." },
+              { who: "soyul", text: "응. 이번엔 네가." },
+              { who: "narr", text: "(접시가 두 번 울린다. 물 위에 표지판이 하나 더 뜬다.)" },
+            ],
+            explanation: `
+              <h4>함정 — 가감할 때 부호를 틀리는 것</h4>
+              <p>2x + 3y = 12와 2x − y = 4는 x의 계수가 같습니다. 그대로 더하면 4x + 2y = 16이 되어
+              문자가 둘 다 남습니다. 이때는 <b>빼야</b> 합니다.</p>
+              <p>빼기는 둘째 식의 부호를 모두 바꾸어 더하는 것과 같습니다.<br>
+              2x − y = 4 → <b>−2x + y = −4</b> (양변 전부의 부호를 바꿉니다)</p>
+              <p class="formula">(2x + 3y) + (−2x + y) = 12 + (−4) → 4y = 8 → y = 2</p>
+              <p>y = 2를 2x − y = 4에 넣으면 2x − 2 = 4 → 2x = 6 → <b>x = 3</b>. 해는 (3, 2)이고,
+              2×3 + 3×2 = 12, 2×3 − 2 = 4로 둘 다 참입니다.</p>
+              <p class="answer-line">정답 — (${K.k7})</p>`,
+          },
+          hints: [
+            "x의 계수가 둘 다 2예요. 더하면 4x가 되어 없어지지 않아요. 빼야 해요.",
+            "빼기는 둘째 식의 부호를 모두 바꿔 더하는 거예요. 2x − y = 4 → −2x + y = −4.",
+            `더하면 4y = 8이라 y = 2예요. 2x − 2 = 4에서 x = 3이에요. 해는 (${K.k7}).`,
+          ],
+          next: "s2r4",
+        },
+
+        /* ─────────────────────────── S2-R4 ─────────────────────────── */
+        {
+          id: "s2r4", no: "04", name: "물 위의 점", nameEn: "THE POINT ON THE WATER",
+          topic: "해가 없는 경우 · 마지막 문장", clock: "23:58", bg: "./assets/img/room-point.jpg",
+          enter: [
+            { who: "narr", text: "(물 위의 점 앞. 표지판이 두 개로 늘어 있다. 하나는 글씨가 없다.)" },
+            { who: "duri", text: "이번엔 3x + y = 7, 6x + 2y = 15." },
+            { who: "soyul", text: "…이상해. 둘째 식이 첫째 식의 두 배쯤인데." },
+            { who: "duri", text: "두 배면 같아요?" },
+            { who: "soyul", text: "두 배면 같아. 근데 두 배에서 1이 모자라." },
+            { who: "narr", text: "(두리가 표지판을 든다. 아직 글씨가 없다.)" },
+            { who: "duri", text: "…이건 뭐예요?" },
+            { who: "soyul", text: "마지막 줄. 이 장이 닫히면 적힐 거야." },
+          ],
+          hotspots: [
+            {
+              id: "parallel2", x: 58, y: 36, label: "평행한 두 식", icon: "▤",
+              lines: [
+                { who: "narr", text: "3x + y = 7, 6x + 2y = 15. 둘째 식은 첫째 식의 두 배에서 1이 모자란다." },
+                { who: "soyul", text: "만나지 않아. 기울기가 같아." },
+                { who: "duri", text: "그럼 배는요?" },
+                { who: "soyul", text: "못 가. 갈 자리가 없어." },
+              ],
+              found: "평행한 두 식 — 3x + y = 7 과 6x + 2y = 15.",
+            },
+            {
+              id: "blankSign", x: 34, y: 68, label: "빈 표지판", icon: "▭",
+              lines: [
+                { who: "narr", text: "글씨 없는 표지판. 손으로 만지면 아직 물기가 있다." },
+                { who: "duri", text: "여기 뭐라고 적혀요?" },
+                { who: "soyul", text: "아직 안 적혔어. 4장이 닫혀야 적혀." },
+                { who: "duri", text: "그럼 제가 적어도 돼요?" },
+                { who: "soyul", text: "…아니. 이건 누가 쓴 거야." },
+              ],
+              found: "빈 표지판 — 아직 글씨가 없다.",
+            },
+            {
+              id: "shard2", x: 74, y: 62, label: "유리 조각", icon: "◈",
+              lines: [
+                { who: "narr", text: "주머니의 유리 조각. 눈금이 빛을 받아 반짝인다." },
+                { who: "soyul", text: "…이 눈금, 기울기야." },
+                { who: "duri", text: "기울기가 뭐예요?" },
+                { who: "soyul", text: "직선이 얼마나 비스듬한지. 다음 장에서 배울 거야." },
+              ],
+              found: "유리 조각의 눈금 — 기울기.",
+            },
+            {
+              id: "twoSigns", x: 14, y: 40, label: "두 번째 표지판", icon: "◫",
+              lines: [
+                { who: "narr", text: "표지판이 하나 더 있다. 이쪽엔 길이 그려져 있다. 갈래가 셋." },
+                { who: "duri", text: "길이 세 개예요." },
+                { who: "soyul", text: "…도착지는 하나인데, 길은 여럿이야." },
+              ],
+              found: "두 번째 표지판 — 도착지는 하나, 길은 셋.",
+            },
+          ],
+          gate: {
+            clues: ["parallel2", "blankSign", "shard2"],
+            nudge: [
+              { who: "soyul", text: "평행한 두 식, 빈 표지판, 유리 조각. 셋 다 봐." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "만나지 않는 두 식", sub: "NEVER MEET", icon: "▣",
+            lead: "먼저 해가 있는지 확인하고, 마지막으로 이 장의 마지막 줄을 고르세요.",
+            steps: [
+              {
+                type: "choice",
+                lead: "3x + y = 7 과 6x + 2y = 15",
+                prompt: "두 식을 함께 만족하는 순서쌍은?",
+                options: [
+                  { text: "해가 없다 — 두 직선이 평행하다", ok: true },
+                  { text: "(1, 4)다 — 3×1 + 4 = 7이므로", who: "duri", feedback: "둘째 식에 넣으면 6 + 8 = 14예요. 15가 아니에요." },
+                  { text: "해가 무수히 많다 — 둘째가 첫째의 두 배이므로", who: "soyul", feedback: "두 배에서 1이 모자라. 6x + 2y = 14여야 같은 직선이야. 15면 나란해." },
+                  { text: "(3, −2)다 — 9 − 2 = 7이므로", who: "soyul", feedback: "둘째 식에서 18 − 4 = 14야. 15가 아니야." },
+                ],
+              },
+              {
+                type: "elim",
+                lead: "이번엔 표지판에 그려진 길이다. x + y = 8 과 x − y = 2.",
+                eqs: [
+                  { a: 1, b: 1, c: 8, label: "x + y = 8" },
+                  { a: 1, b: -1, c: 2, label: "x − y = 2" },
+                ],
+                answer: K.k8,
+                traps: {
+                  "3,5": { who: "duri", text: "순서가 바뀌었어요. 앞이 x예요. 5가 x예요." },
+                  "5,0": { who: "soyul", text: "5 + 0 = 5야. 첫째 식은 8이야. 다시 넣어 봐." },
+                  "10,0": { who: "soyul", text: "10은 2x의 값이야. 2로 나누면 5야." },
+                },
+                prompt: "표지판의 길이 만나는 자리를 순서쌍으로 적으세요.",
+                combineWrong: { who: "soyul", text: "y가 +1과 −1이야. 그대로 더하면 사라져." },
+              },
+              {
+                type: "line",
+                lead: "4장의 마지막 줄. 빈 표지판에 손글씨가 드러난다.",
+                prompt: "이 장의 마지막 줄은?",
+                options: [
+                  { text: "두 사람을 동시에 만족하는 자리는 하나뿐이어도, 그 자리를 찾는 길은 여럿이다.", ok: true },
+                  { text: "두 사람이 한자리에 서려면, 한 사람이 자리를 비켜야 한다.", who: "duri", feedback: "…저는 그렇게 생각했어요. 근데 선생님이 두 번 걸으면 된다고 했어요." },
+                  { text: "두 식이 만나지 않으면, 두 사람도 만나지 않는다.", who: "soyul", feedback: "만나지 않는 건 두 직선이야. 사람은 아니야." },
+                  { text: "해는 언제나 하나다. 둘이면 그것은 해가 아니다.", who: "soyul", feedback: "해가 무수히 많을 때도, 없을 때도 있어. 하나뿐인 건 '만나는 경우'야." },
+                ],
+                note: "이 줄은 활자가 아니다. 손글씨다. 소율은 그 필체를 어디서 봤는지 말하지 않는다.",
+              },
+            ],
+            wrong: { who: "soyul", text: "…기울기부터 봐. 둘이 같은지." },
+            solveLines: [
+              { who: "soyul", text: "해가 없어. 두 직선이 나란해." },
+              { who: "duri", text: "그럼 저기엔 못 가요?" },
+              { who: "soyul", text: "여기엔. 근데 다른 길이 있어." },
+              { who: "yeoreum", text: "두 사람을 동시에 만족하는 자리는… 하나뿐이어도," },
+              { who: "yeoreum", text: "그 자리를 찾는 길은… 여럿이다." },
+              { who: "narr", text: "(표지판에 손글씨가 드러난다. 4장이 닫힌다. 소리가 나지 않는다.)" },
+            ],
+            explanation: `
+              <h4>함정 — 해가 없음을 모르는 것</h4>
+              <p>6x + 2y = 15의 양변을 2로 나누면 3x + y = 7.5입니다. 첫째 식은 3x + y = 7.
+              기울기는 같고 y절편만 다르므로 <b>두 직선은 평행</b>하고, 만나는 점이 없습니다.
+              따라서 <b>해가 없습니다</b>.</p>
+              <p>해가 무수히 많으려면 두 식이 같은 직선이어야 합니다. 둘째 식의 우변이 14였다면 3x + y = 7과 같아져
+              해가 무수히 많았을 것입니다. 1이 모자라므로 나란합니다.</p>
+              <p>표지판의 길: x + y = 8, x − y = 2 → 더하면 2x = 10 → x = 5, y = 3. 해는 <b>(5, 3)</b>.</p>
+              <p class="answer-line">정답 — 해가 없다 · (${K.k8}) · “두 사람을 동시에 만족하는 자리는 하나뿐이어도, 그 자리를 찾는 길은 여럿이다.”</p>`,
+          },
+          hints: [
+            "둘째 식 6x + 2y = 15의 양변을 2로 나누면 3x + y = 7.5예요. 첫째 식과 나란해요.",
+            "기울기가 같고 y절편이 다르면 만나지 않아요. 그래서 해가 없어요.",
+            `표지판의 길은 x + y = 8, x − y = 2예요. 더하면 2x = 10, x = 5, y = 3이에요. 해는 (${K.k8}).`,
+          ],
+          next: null,
+        },
+      ],
+      ending: {
+        id: "true",
+        label: "TRUE ENDING · 진엔딩",
+        title: "두 사람의 해",
+        bg: "./assets/img/ending-true-1.jpg",
+        cuts: [
+          { bg: "./assets/img/ending-true-1.jpg", caption: "바다 위의 점이 길이 된다." },
+          { bg: "./assets/img/ending-true-2.jpg", caption: "등대 유리에 비친 손글씨. 활자가 아니다." },
+          { bg: "./assets/img/ending-true-3.jpg", caption: "소율이 처음으로, 그 필체를 알아본다." },
+        ],
+        letterTitle: "여름의 마지막 문장",
+        letter: [
+          "두 사람을 동시에 만족하는 자리는 하나뿐이어도,",
+          "그 자리를 찾는 길은 여럿이다.",
+          "",
+          "— 4장, 마지막 줄 (손글씨)",
+        ],
+        noteKicker: "이면 · 필체",
+        note: "지워진 글씨는 활자가 아니라 손글씨였다. 소율은 그 필체를 어디서 봤는지 말하지 않는다. 6장에서 확인된다.",
+        outro: "두리에게 길이 생겼다. 4장이 닫혔다. 소율은 유리 조각을 주머니에 넣고, 등대 아래를 한 번 더 보았다.",
+      },
+      recap: [
+        { title: "순서쌍의 순서", body: "(x, y). (6,3)과 (3,6)은 다르다. 빼기가 있으면 특히 확인한다." },
+        { title: "한 식만 만족", body: "두 식을 모두 만족해야 해다. (3,1)은 x+y=4만 만족한다." },
+        { title: "분수 해", body: "해가 정수일 필요는 없다. 2x=5 → x=5/2=2.5." },
+        { title: "가감법의 부호", body: "계수가 같으면 빼고, 부호가 다르면 더한다. 빼기는 부호를 바꿔 더하기." },
+        { title: "해가 없는 판별", body: "평행하면 해가 없다. 3x+y=7과 6x+2y=15 → 3x+y=7.5." },
+      ],
+    },
+  },
+};

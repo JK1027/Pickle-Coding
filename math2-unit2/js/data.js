@@ -10,7 +10,7 @@ const GAME = {
     ep: "EP02",
     unit: "Ⅱ. 식의 계산",
     chapter: "2장 「이름을 세는 법」",
-    /* 일반 엔딩에서 보여 주는 2단계 입장 암호 (S2-DOOR2-1) */
+    /* 일반 엔딩에서 보여 주는 2단계 입장 암호 (인코딩) */
     passwordEnc: "UzItRE9PUjItMQ==",
     saveKey: "blankPage.ep02.v1",
   },

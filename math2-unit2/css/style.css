@@ -1606,3 +1606,9 @@ sup { font-size: .66em; vertical-align: .48em; line-height: 0; letter-spacing: 0
   .title-en { font-size: 8.5px; letter-spacing: .12em; white-space: nowrap; }
   .kicker { font-size: 10px; letter-spacing: .22em; }
 }
+
+/* 입력이 많은 방 — 칸 폭을 넓혀 지문이 한 줄에 가깝게, 칸은 같은 높이에 정렬 */
+@media (min-width: 560px) {
+  .field-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; }
+  .field .f-label { min-height: 2.9em; }
+}

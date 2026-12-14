@@ -184,12 +184,12 @@ const GAME = {
             lead: "세 장의 카드를 정리해 서랍을 닫는다. 계수와 지수는 따로 센다.",
             fields: [
               {
-                key: "e1", label: "a² × a³ = a^□ · 빈칸의 지수", ans: "h:300ca0d0",
+                key: "e1", label: "a² × a³ = a^□ 의 지수", ans: "h:300ca0d0",
                 format: "숫자만", width: 3,
                 traps: { "h:330ca589": { who: "minjun", text: "지수를 곱했다. 두 번 부르고 세 번 부르면 다섯 번 불린 것이다." } },
               },
               {
-                key: "e2", label: "x⁸ ÷ x⁵ = x^□ · 빈칸의 지수", ans: "h:360caa42",
+                key: "e2", label: "x⁸ ÷ x⁵ = x^□ 의 지수", ans: "h:360caa42",
                 format: "숫자만", width: 3,
                 traps: {
                   "h:1eeb2efd": { who: "minjun", text: "나눗셈에서 지수를 더했다. 부른 횟수를 덜어 내는 것이다." },
@@ -197,7 +197,7 @@ const GAME = {
                 },
               },
               {
-                key: "c3", label: "3x × 2x = □x² · 빈칸의 계수", ans: "h:330ca589",
+                key: "c3", label: "3x × 2x = □x² 의 계수", ans: "h:330ca589",
                 format: "숫자만", width: 3,
                 traps: { "h:300ca0d0": { who: "hangyeol", text: "3과 2를 더했어요? 계수는 계수끼리 곱해요." } },
               },
@@ -282,12 +282,12 @@ const GAME = {
             },
             fields: [
               {
-                key: "e1", label: "(a²)³ = a^□ · 빈칸의 지수", ans: "h:330ca589",
+                key: "e1", label: "(a²)³ = a^□ 의 지수", ans: "h:330ca589",
                 format: "숫자만", width: 3,
                 traps: { "h:300ca0d0": { who: "minjun", text: "괄호 밖 지수를 안쪽에 더했다. 반복은 더하기가 아니라 곱하기다." } },
               },
               {
-                key: "c2", label: "(2x)³ = □x³ · 빈칸의 계수", ans: "h:3d0cb547",
+                key: "c2", label: "(2x)³ = □x³ 의 계수", ans: "h:3d0cb547",
                 format: "숫자만", width: 3,
                 traps: {
                   "h:370cabd5": { who: "minjun", text: "2도 세 번 곱해진다. 계수를 그대로 두지 않는다." },
@@ -367,7 +367,7 @@ const GAME = {
             },
             fields: [
               {
-                key: "e1", label: "a⁶ ÷ a² = a^□ · 빈칸의 지수", ans: "h:310ca263",
+                key: "e1", label: "a⁶ ÷ a² = a^□ 의 지수", ans: "h:310ca263",
                 format: "숫자만", width: 3,
                 traps: {
                   "h:360caa42": { who: "minjun", text: "지수를 나눴다. 나눗셈에서 지수는 빼는 것이다." },
@@ -375,7 +375,7 @@ const GAME = {
                 },
               },
               {
-                key: "e2", label: "x⁵ ÷ x⁵ = □ · 남는 값", ans: "h:340ca71c",
+                key: "e2", label: "x⁵ ÷ x⁵ 의 값", ans: "h:340ca71c",
                 format: "숫자만", width: 3,
                 traps: {
                   "h:350ca8af": { who: "hangyeol", text: "다 지우면 0이 아니라 카드 한 장이 남아요. 그게 이름 하나예요." },
@@ -447,12 +447,12 @@ const GAME = {
             lead: "괄호를 풀어 식을 정리하고, 마지막 칸에 계수를 넣는다.",
             fields: [
               {
-                key: "k1", label: "2(x + 3) = 2x + □ · 빈칸의 상수", ans: "h:330ca589",
+                key: "k1", label: "2(x+3)의 상수항", ans: "h:330ca589",
                 format: "숫자만", width: 3,
                 traps: { "h:360caa42": { who: "minjun", text: "괄호 안 첫 항에만 곱했다. 3에도 2를 곱해야 한다." } },
               },
               {
-                key: "k2", label: "3x − (x − 3) = □x + □ · x의 계수", ans: "h:370cabd5",
+                key: "k2", label: "3x−(x−3)의 x의 계수", ans: "h:370cabd5",
                 format: "숫자만", width: 3,
                 traps: {
                   "h:310ca263": { who: "minjun", text: "빼는 식의 부호를 바꾸지 않았다. −(x−3)은 −x+3이다." },
@@ -460,12 +460,12 @@ const GAME = {
                 },
               },
               {
-                key: "k3", label: "3x − (x − 3)의 상수항", ans: "h:360caa42",
+                key: "k3", label: "3x−(x−3)의 상수항", ans: "h:360caa42",
                 format: "숫자만", width: 3,
                 traps: { "h:16cd0d51": { who: "minjun", text: "−는 안쪽 모든 항의 부호를 바꾼다. −3이 +3이 된다." } },
               },
               {
-                key: "k4", label: "(3x²y)² ÷ 9x²y 의 계수", ans: "h:340ca71c",
+                key: "k4", label: "(3x²y)²÷9x²y의 계수", ans: "h:340ca71c",
                 format: "숫자만", width: 3,
                 traps: {
                   "h:72452f0e": { who: "minjun", text: "계수 3을 제곱하지 않았다. (3x²y)²의 계수는 9다." },
@@ -570,12 +570,12 @@ const GAME = {
             },
             fields: [
               {
-                key: "m1", label: "a² × a³ = a^□ · 빈칸의 지수", ans: "h:300ca0d0",
+                key: "m1", label: "a² × a³ = a^□ 의 지수", ans: "h:300ca0d0",
                 format: "숫자만", width: 3,
                 traps: { "h:330ca589": { who: "minjun", text: "곱셈에서 지수를 곱했다. 부른 횟수는 더해진다." } },
               },
               {
-                key: "m2", label: "(a²)³ = a^□ · 빈칸의 지수", ans: "h:330ca589",
+                key: "m2", label: "(a²)³ = a^□ 의 지수", ans: "h:330ca589",
                 format: "숫자만", width: 3,
                 traps: { "h:300ca0d0": { who: "minjun", text: "거듭제곱에서 지수를 더했다. 반복은 곱이다." } },
               },
@@ -650,7 +650,7 @@ const GAME = {
             },
             fields: [
               {
-                key: "z1", label: "a⁰ = □ · 남는 값", ans: "h:340ca71c",
+                key: "z1", label: "a⁰ 의 값", ans: "h:340ca71c",
                 format: "숫자만", width: 3,
                 traps: {
                   "h:350ca8af": { who: "hangyeol", text: "0은 없는 것이에요. 이름을 다 지워도 카드는 남아요." },
@@ -729,14 +729,14 @@ const GAME = {
             lead: "마지막 두 식을 정리하면 2장의 마지막 줄이 돌아온다.",
             fields: [
               {
-                key: "s1", label: "3x × 4x = □x² · 빈칸의 계수", ans: "h:1deb2d6a",
+                key: "s1", label: "3x × 4x = □x² 의 계수", ans: "h:1deb2d6a",
                 format: "숫자만", width: 3,
                 traps: {
                   "h:320ca3f6": { who: "hangyeol", text: "3과 4를 더했어요? 계수는 곱해요." },
                 },
               },
               {
-                key: "s2", label: "−(x − 3) = −x + □ · 빈칸의 상수", ans: "h:360caa42",
+                key: "s2", label: "−(x−3) = −x + □ 의 상수", ans: "h:360caa42",
                 format: "숫자만", width: 3,
                 traps: { "h:16cd0d51": { who: "minjun", text: "−는 안쪽 모든 항의 부호를 바꾼다. −3이 +3이 된다." } },
               },

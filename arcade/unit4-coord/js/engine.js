@@ -1592,6 +1592,9 @@
     });
     el.btn_home.addEventListener('click', exitToTitle);
     el.btn_clear_next.addEventListener('click', function () {
+      /* 클리어 화면에서만 동작 — '다음' 연타로 스테이지를 건너뛰지 않게 */
+      var on = document.querySelector('.screen.on');
+      if (on && on.dataset.screen !== 'clear') return;
       if (el.btn_clear_next.dataset.last === '1') {
         run.elapsedMs = Date.now() - run.startAt;
         writeFinalBest(); renderReport(); show('report');

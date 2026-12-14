@@ -218,65 +218,6 @@
     toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2600);
   }
 
-  /* ------------------------------------------------- 게임 폴더 준비 상태 확인
-     병렬로 단원이 올라오는 중이라, 아직 없는 단원은 "준비 중"으로 바꾼다.
-     네트워크·file:// 로 확인이 안 되면 그냥 플레이 가능한 상태로 둔다(실패 시 열림). */
-  var SOON = {};
-  function checkReady() {
-    if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
-    var base = location.href.replace(/[?#].*$/, '');
-    ORDER.forEach(function (n, i) {
-      var card = $('[data-unit="' + n + '"]');
-      if (!card) return;
-      var url = new URL(META[n].href + 'index.html', base).href;
-      setTimeout(function () {
-        fetch(url, { method: 'HEAD', cache: 'no-store' }).then(function (res) {
-          /* 404/410 만 "준비 중" — 그 외 응답(405 등)이나 실패는 열어 둔다 */
-          if (res.status === 404 || res.status === 410) markSoon(n, card);
-        }).catch(function () { /* 확인 실패 — 열린 상태 유지 */ });
-      }, i * 60);
-    });
-  }
-
-  function markSoon(n, card) {
-    SOON[n] = true;
-    card.classList.add('soon');
-    var badge = $('.badge', card);
-    if (badge) { badge.classList.remove('live'); badge.classList.add('soon'); badge.textContent = '준비 중'; }
-    $$('.acts a', card).forEach(function (a) {
-      a.setAttribute('data-soon-href', a.getAttribute('href'));
-      a.removeAttribute('href');
-      a.setAttribute('aria-disabled', 'true');
-      a.setAttribute('tabindex', '-1');
-    });
-    var row = $('[data-row="' + n + '"]');
-    if (row) row.classList.add('soon');
-
-    /* 이어서 입장 버튼이 준비 중인 부스를 가리키게 되면, 열린 부스로 돌린다 */
-    var resume = $('#btn-resume'), label = $('#resume-label');
-    if (resume && label && (resume.getAttribute('href') || '').indexOf(META[n].href) === 0) {
-      var alt = 0;
-      for (var i = 0; i < ORDER.length; i++) { if (!SOON[ORDER[i]]) { alt = ORDER[i]; break; } }
-      if (alt) {
-        resume.setAttribute('href', META[alt].href);
-        label.textContent = META[alt].num + '단원 입장';
-      } else {
-        resume.setAttribute('href', '#booths');
-        label.textContent = '준비 중이에요';
-      }
-    }
-  }
-
-  document.addEventListener('click', function (e) {
-    var soon = e.target.closest ? e.target.closest('[data-soon-href]') : null;
-    if (soon) {
-      e.preventDefault();
-      var card = soon.closest('[data-unit]');
-      var n = card ? card.getAttribute('data-unit') : '';
-      toast(META[n] ? META[n].num + '단원 ' + META[n].name + ' — 곧 열릴 예정이에요!' : '곧 열릴 예정이에요!');
-    }
-  });
-
   /* ------------------------------------------------------------------ 모달 */
   var dlg = $('#records');
   var openBtns = $$('[data-open-records]');
@@ -311,5 +252,4 @@
   if (anyPlayed) {
     $$('.hero-tag b').forEach(function (b) { b.textContent = '내 기록 불러옴'; });
   }
-  checkReady();
 })();

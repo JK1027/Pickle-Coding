@@ -448,7 +448,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 
 /* 자물쇠 앞에서 다시 보는 발견 단서 */
 .clue-board {
-  margin: 4px 0 16px; padding: 10px 12px;
+  margin: 4px 0 14px; padding: 10px 12px; max-height: 148px; overflow-y: auto;
   border: 1px solid rgba(224,168,106,.32); border-radius: 10px;
   background: rgba(224,168,106,.07);
 }
@@ -572,7 +572,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .guide-fab::before { content: "…"; }
 
 /* 토스트 */
-.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 80; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 55; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast {
   background: rgba(6,10,13,.95); border: 1px solid rgba(224,168,106,.35);
   color: #ffe6c8; font-size: 12px; padding: 9px 14px; border-radius: 8px;
@@ -1487,6 +1487,8 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   height: 50px;
 }
 .stage.scene-fit .bg-layer { transform: none; }
+/* 프레임 모드에서는 '대화 다시 보기'가 방 이동 화살표를 덮지 않게 그 위로 올린다 */
+.stage.scene-fit .guide-fab { bottom: calc(var(--dlg-h, 132px) + 64px); right: 10px; }
 /* 장면 프레임 모드 — 반신은 방 그림 바로 아래에 서고, 대사창 위까지만 쓴다 */
 .stage.scene-fit .standing {
   top: auto;
@@ -1722,7 +1724,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   background: radial-gradient(120% 80% at 50% 0%, rgba(224,168,106,.07), rgba(6,12,16,.5) 70%);
   display: flex; flex-direction: column; align-items: center; gap: 8px;
 }
-.fold-svg { width: 100%; max-width: 300px; height: auto; display: block; touch-action: pan-y; }
+.fold-svg { width: 100%; max-width: 272px; max-height: 206px; height: auto; display: block; touch-action: pan-y; }
 .fold-shadow { fill: rgba(0, 0, 0, .5); }
 .fold-quad { stroke: rgba(24, 16, 8, .18); stroke-width: .6; stroke-linejoin: round; }
 .fold-crease { stroke: rgba(58, 40, 20, .42); stroke-width: .9; stroke-dasharray: 4 3; transition: stroke .3s; }
@@ -1769,7 +1771,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   background: radial-gradient(120% 80% at 50% 0%, rgba(127,214,196,.06), rgba(6,12,16,.5) 70%);
   display: flex; flex-direction: column; align-items: center; gap: 6px;
 }
-.pour-svg { width: 100%; max-width: 290px; height: auto; display: block; }
+.pour-svg { width: 100%; max-width: 262px; max-height: 202px; height: auto; display: block; }
 .pour-body { fill: rgba(20, 30, 35, .92); stroke: rgba(234, 226, 212, .34); stroke-width: 1.6; }
 .pour-bottom { fill: rgba(12, 20, 24, .95); stroke: rgba(234, 226, 212, .28); stroke-width: 1.2; }
 .pour-water { fill: rgba(127, 214, 196, .52); }

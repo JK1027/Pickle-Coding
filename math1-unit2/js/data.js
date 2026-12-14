@@ -541,7 +541,7 @@ const GAME = {
                 },
                 magTraps: {
                   "6": { who: "chaewon", text: "2와 4를 더했어. 곱하는 거야. 2×4." },
-                  "2": { who: "chaewon", text: "2×4는 8이야. 병의 수를 세어 봐." },
+                  "2": { who: "chaewon", text: "크기는 병에 적힌 2와 4를 곱해서 구해. 2×4=8이야." },
                 },
               },
               {

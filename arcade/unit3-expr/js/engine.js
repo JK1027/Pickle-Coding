@@ -373,7 +373,7 @@
     }
 
     if (R.d.k === 'scale') {
-      var scW = Math.min(G.W * 0.72, G.H * (view.tall ? 0.46 : 0.52));
+      var scW = Math.min(G.W * (view.tall ? 0.64 : 0.72), G.H * (view.tall ? 0.46 : 0.52));
       R.scale = {
         x: G.cx - G.W * (view.tall ? 0.06 : -0.01),
         y: G.benchY + G.H * 0.03 - scW * 0.30,
@@ -1282,12 +1282,7 @@
       el.timerbar.classList.remove('on');
     }
 
-    if (S.boss) {
-      el.boss_tag.classList.add('on');
-      el.boss_hp.textContent = '♥'.repeat(Math.max(0, S.boss.hp));
-    } else {
-      el.boss_tag.classList.remove('on');
-    }
+    if (el.boss_tag) el.boss_tag.classList.remove('on');
     syncSide();
   }
 
@@ -1384,6 +1379,7 @@
       '<div><span>첫 시도 정답</span><b>' + Math.round(acc * 100) + '<em>%</em></b></div>' +
       '<div><span>최대 콤보</span><b>' + S.maxCombo + '</b></div>';
     el.btn_clear_next.textContent = S.stageIdx >= D.stages.length - 1 ? '수업 리포트 보기' : '다음 스테이지 →';
+    if (el.btn_clear_report) el.btn_clear_report.style.display = (S.stageIdx >= D.stages.length - 1) ? 'none' : '';
     show('clear');
   }
 

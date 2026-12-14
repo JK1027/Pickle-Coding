@@ -41,6 +41,7 @@
   let endingShown = false;
   let resetArmed = false;
   let resetTimer = null;
+  let resetTick = null;
   const tr = { timers: [] };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
@@ -150,10 +151,27 @@
   }
 
   const intro = { active: false, timer: null, beatTimer: null, idx: 0, sound: false };
-  function initIntro() {
+  /* 이어하기 세이브가 있으면 인트로를 다시 보여 주지 않는다 */
+  function savedHasProgress(d) {
+    if (!d) return false;
+    if (d.unlocked || d.normalSeen || d.trueSeen) return true;
+    const pr = d.progress || {};
+    return [1, 2].some((n) => {
+      const p = pr[n] || {};
+      return Object.keys(p.solved || {}).length > 0 || (p.room || 0) > 0 || Object.keys(p.found || {}).length > 0;
+    });
+  }
+  function initIntro(skipNow) {
     if ($("introSkip")) $("introSkip").addEventListener("click", () => endIntro(true));
     if ($("introSound")) $("introSound").addEventListener("click", toggleIntroSound);
     if ($("introReplay")) $("introReplay").addEventListener("click", showIntro);
+    if (skipNow) {
+      /* 첫 화면부터 타이틀을 바로 쓸 수 있게 — '인트로' 버튼으로 언제든 다시 본다 */
+      intro.active = false;
+      const el = $("introLayer");
+      if (el) el.classList.add("off");
+      return;
+    }
     showIntro();
   }
 
@@ -461,6 +479,16 @@
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   }
   let layoutRaf = 0;
+  /* 탭 지점에서 가장 가까운 핫스팟 — 겹쳐 있어도 엉뚱한 물건이 열리지 않게 */
+  function hotspotNearest(box, x, y) {
+    let best = null, bd = Infinity;
+    Array.prototype.forEach.call(box.querySelectorAll(".hotspot"), (btn) => {
+      const r = btn.getBoundingClientRect();
+      const d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y);
+      if (d < bd) { bd = d; best = btn; }
+    });
+    return best;
+  }
   function relayout() {
     if (layoutRaf) return;
     layoutRaf = requestAnimationFrame(() => { layoutRaf = 0; layoutHotspots(); });
@@ -685,6 +713,7 @@
       btn.style.top = (ir ? ir.y + h.y / 100 * ir.h : h.y / 100 * box.clientHeight) + "px";
       btn.dataset.px = h.x;
       btn.dataset.py = h.y;
+      btn.dataset.id = h.id;
       btn.setAttribute("aria-label", h.label);
       btn.innerHTML = `<span class="ico">${h.icon}</span><span class="tag">${esc(h.label)}</span>`;
       btn.addEventListener("mouseenter", () => Sound.sfx.hover());
@@ -699,6 +728,8 @@
   function progressFound(id) { return !!prog().found[id]; }
 
   function onHotspot(room, h, btn) {
+    /* Enter/Space 가 포커스된 버튼을 다시 눌러 같은 대사가 처음부터 재생되는 것을 막는다 */
+    if (btn && typeof btn.blur === "function") btn.blur();
     Sound.sfx.click();
     const fresh = !progressFound(h.id);
     prog().found[h.id] = true;
@@ -914,6 +945,23 @@
     const fb = container.querySelector(".fb");
     if (fb) fb.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
+  /* 시트가 길어 입력 칸이 화면 밖으로 밀렸을 때, 그 칸이 보이는 자리로 카드를 스크롤한다 */
+  function revealPuzzleInputs(root) {
+    if (!root || !root.querySelectorAll) return;
+    const inps = Array.prototype.slice.call(root.querySelectorAll("input[data-key]"));
+    if (!inps.length) return;
+    const card = inps[0].closest(".modal-card");
+    if (!card) { inps[0].scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
+    const cr = card.getBoundingClientRect();
+    /* 아직 보이지 않는 첫 입력 칸을 기준으로 스크롤한다 */
+    const inp = inps.find((i) => {
+      const r = i.getBoundingClientRect();
+      return r.bottom > cr.bottom - 12 || r.top < cr.top + 12;
+    });
+    if (!inp) return;
+    const ir = inp.getBoundingClientRect();
+    card.scrollTo({ top: card.scrollTop + (ir.top - cr.top) - 24, behavior: "smooth" });
+  }
   function shakeCard() {
     const card = $("puzzleModal").querySelector(".modal-card");
     card.classList.remove("shake");
@@ -933,6 +981,8 @@
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
+    const _pbody = $("puzzleBody");
+    if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
     const pz = room.puzzle;
     if (!pz) return;
@@ -2035,7 +2085,7 @@
     openModal("explainModal");
   }
   function afterExplanationClosed() {
-    if (state.stage === 1 && stageComplete(1) && !state.normalSeen && !endingShown) {
+    if (state.stage === 1 && stageComplete(1) && !endingShown) {
       endingShown = true;
       playTransition(
         { kicker: "FINALE · 07:00", name: "여덟 번째 새벽", topic: "문을 닫는다 · 책이 남는다" },
@@ -2045,7 +2095,7 @@
       );
       return;
     }
-    if (state.stage === 2 && stageComplete(2) && !state.trueSeen && !endingShown) {
+    if (state.stage === 2 && stageComplete(2) && !endingShown) {
       endingShown = true;
       playTransition(
         { kicker: "TRUE · 04:00", name: "기록되지 않은 1분", topic: "이야기를 열어 두다", trueStage: true },
@@ -2365,12 +2415,22 @@
     $("resetBtn").addEventListener("click", () => {
       if (!resetArmed) {
         resetArmed = true;
-        $("resetBtn").textContent = "정말 지울까요? 한 번 더 누르면 초기화됩니다";
+        const wait = 9;
+        let left = wait;
         Sound.sfx.wrong();
         clearTimeout(resetTimer);
-        resetTimer = setTimeout(() => { resetArmed = false; $("resetBtn").textContent = "진행 기록 지우기"; }, 4200);
+        clearInterval(resetTick);
+        const paint = () => { $("resetBtn").textContent = `정말 지울까요? ${left}초 안에 한 번 더 누르면 초기화`; };
+        paint();
+        resetTick = setInterval(() => {
+          left -= 1;
+          if (left <= 0) { clearInterval(resetTick); resetArmed = false; $("resetBtn").textContent = "진행 기록 지우기"; return; }
+          paint();
+        }, 1000);
+        resetTimer = setTimeout(() => { clearInterval(resetTick); }, wait * 1000);
         return;
       }
+      clearInterval(resetTick);
       clearSave();
       resetArmed = false;
       location.reload();
@@ -2382,6 +2442,55 @@
     $("navPrev").addEventListener("click", () => goRoom(-1));
     $("navNext").addEventListener("click", () => goRoom(1));
     $("puzzleFab").addEventListener("click", () => openPuzzle(currentRoom()));
+
+    /* 조작 뒤에 새로 나타난 입력 칸이 시트 아래로 밀려 있으면 보이는 자리로 올린다 */
+    (function () {
+      const pbody = $("puzzleBody");
+      if (!pbody || !window.MutationObserver) return;
+      const seen = new WeakSet();
+      const obs = new MutationObserver((muts) => {
+        /* 퍼즐을 처음 그릴 때는 건드리지 않는다 — 문제 지문부터 읽게 */
+        if (Date.now() - Number(pbody.dataset.openedAt || 0) < 700) return;
+        let target = null;
+        muts.forEach((m) => {
+          Array.prototype.forEach.call(m.addedNodes, (n) => {
+            if (!n.querySelectorAll) return;
+            const list = [];
+            if (n.matches && n.matches("input[data-key]")) list.push(n);
+            n.querySelectorAll("input[data-key]").forEach((i) => list.push(i));
+            list.forEach((i) => { if (!seen.has(i)) { seen.add(i); target = i; } });
+          });
+        });
+        if (target) setTimeout(() => revealPuzzleInputs(pbody), 140);
+      });
+      obs.observe(pbody, { childList: true, subtree: true });
+    })();
+
+
+    /* 겹친 핫스팟 — 누른 자리에서 가장 가까운 것 하나만 연다 (좌표는 그대로) */
+    $("hotspots").addEventListener("click", (e) => {
+      if (!e.detail) return; /* 키보드 활성화(detail 0)는 그대로 둔다 */
+      const btn = e.target && e.target.closest ? e.target.closest(".hotspot") : null;
+      if (!btn) return;
+      const near = hotspotNearest($("hotspots"), e.clientX, e.clientY);
+      if (!near || near === btn) return;
+      e.preventDefault(); e.stopPropagation();
+      const room = currentRoom();
+      const h = room && room.hotspots.find((x) => x.id === near.dataset.id);
+      if (h) onHotspot(room, h, near);
+    }, true);
+
+    /* 틀린 문구가 상태 변경 뒤에 남지 않게 — 퍼즐을 조작하면 피드백을 지운다 */
+    (function () {
+      const pbody = $("puzzleBody");
+      if (!pbody) return;
+      const clearPuzzleFeedback = () => { const fb = pbody.querySelector(".fb"); if (fb) fb.remove(); };
+      pbody.addEventListener("pointerdown", (e) => {
+        if (e.target && e.target.closest && e.target.closest(".btn-primary")) return;
+        clearPuzzleFeedback();
+      }, true);
+      pbody.addEventListener("input", clearPuzzleFeedback, true);
+    })();
     $("dialogue").addEventListener("click", advanceDialogue);
     $("dialogue").addEventListener("keydown", (e) => {
       if (e.key === " " || e.key === "Enter") { e.preventDefault(); advanceDialogue(); }
@@ -2421,7 +2530,9 @@
       }
       if ((e.key === " " || e.key === "Enter") && $("screen-game").classList.contains("active")) {
         const tag = document.activeElement.tagName;
-        if (tag !== "INPUT" && tag !== "BUTTON" && tag !== "TEXTAREA" && !$("dialogue").classList.contains("hidden")) {
+        /* 대사창이 열려 있으면 핫스팟에 초점이 남아 있어도 대사를 넘긴다 */
+        const dlgOpen = !$("dialogue").classList.contains("hidden");
+        if (dlgOpen && tag !== "INPUT" && tag !== "TEXTAREA") {
           e.preventDefault(); advanceDialogue();
         }
       }
@@ -2458,7 +2569,7 @@
     syncTitleControls();
     refreshContinue();
     showScreen("screen-title");
-    initIntro();
+    initIntro(savedHasProgress(saved));
     let rzTimer = 0;
     const onResize = () => {
       clearTimeout(rzTimer);

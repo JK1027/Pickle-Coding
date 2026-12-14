@@ -754,6 +754,8 @@
       const nx = Math.round(best.x), ny = Math.round(best.y);
       btn.style.left = nx + "px";
       btn.style.top = ny + "px";
+      /* 놓은 버튼도 다음 버튼에게는 장애물이다 — 낮은 가로 화면에서 두 물건이 포개지지 않게 */
+      obs.push({ x: nx - w / 2 - 2, y: ny - h / 2 - 2, w: w + 4, h: h + 4 });
       /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 라벨에 가리지 않는 자리 */
       if (tagW && tagH) {
         const marks = ["tag-up", "tag-right", "tag-left"];

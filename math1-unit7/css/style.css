@@ -1852,3 +1852,8 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .title-hint { display: none; }
   .title-foot { padding: 6px 18px; }
 }
+
+/* 낮은 가로 화면 — 라벨을 조금 줄여 핫스팟 사이·UI에 덜 걸리게 */
+@media (max-height: 560px) {
+  .hotspot .tag { font-size: 10px; padding: 2px 7px; max-width: min(170px, 34vw); }
+}

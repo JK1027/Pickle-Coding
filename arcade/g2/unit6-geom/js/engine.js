@@ -279,6 +279,7 @@
     S.pickPin = '';
     S.keyIdx = 0;
     S.hit = []; S.pins = []; S.optBoxes = [];
+    if (el.feed) el.feed.className = 'feed';
     var PROMPT = {
       fold: '조각을 접어 두 밑각을 확인하고 <b>각도 카드</b>를 고르세요',
       verdict: '성질이 맞는지 <b>판정 카드</b>를 고르세요',

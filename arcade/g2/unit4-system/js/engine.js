@@ -1744,7 +1744,13 @@
       sealPoint(); return 'seal-wrong';
     },
     tap: function (x, y) {
-      pointerDown({ clientX: x, clientY: y, pointerType: 'mouse', pointerId: 1 });
+      /* 캔버스 좌표 → 화면 좌표로 바꿔 실제 탭과 같은 경로를 탄다 */
+      var r = el.wrap.getBoundingClientRect();
+      pointerDown({
+        clientX: r.left + x * r.width / view.w,
+        clientY: r.top + y * r.height / view.h,
+        pointerType: 'mouse', pointerId: 1
+      });
     },
     tapEl: function (sel) { var b = document.querySelector(sel); if (b) b.click(); },
     move: function (dx, dy) { moveCursor(dx, dy); },

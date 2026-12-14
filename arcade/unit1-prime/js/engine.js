@@ -1,5 +1,5 @@
 /* ==========================================================================
-   1단원 · 소수와 소인수분해 — 소수 타일 · 머지 디펜스
+   1단원 · 소인수분해 — 소수 타일 · 머지 디펜스
    engine.js — 9:16 세로 아케이드 · 3레인 원근 타일 디펜스 + 보스 소인수 실드
    · 조작: 캔버스 좌우 드래그(1:1) / ←→·A D 꾹 / 1~5 소수 선택 / 아래 버튼
    · 개념: 합성수 블록을 나누어떨어지는 소수로 사격해 1로 만든다 (소인수분해)
@@ -2380,7 +2380,7 @@
     }
     var d = {
       title: mode === 'campaign' ? '수업 마무리 리포트' : (mode === 'timeattack' ? '타임어택 리포트' : '무한 웨이브 리포트'),
-      unitLabel: '1단원 · 소수와 소인수분해',
+      unitLabel: '1단원 · 소인수분해',
       modeLabel: MODES[mode].label,
       grade: grade,
       accuracy: acc,
@@ -2424,7 +2424,7 @@
       '<div><span>최고 점수</span><b>' + (best.score || 0).toLocaleString() + '</b></div>' +
       '</div>' +
       '<div class="cert-best">개인 최고 기록 · ' + (best.grade || '—') + '</div>' +
-      '<div class="cert-foot">소수와 소인수분해 · 소수 타일 · ' + new Date().toLocaleDateString('ko-KR') + '</div>' +
+      '<div class="cert-foot">소인수분해 · 소수 타일 · ' + new Date().toLocaleDateString('ko-KR') + '</div>' +
       '</div>';
   }
   /* ---------------------------------------------------------------- input */
@@ -2589,6 +2589,9 @@
   }
 
   function nextStage() {
+    /* 클리어 화면에서만 동작 — '다음' 연타로 스테이지를 건너뛰지 않게 */
+    var on = document.querySelector('.screen.on');
+    if (on && on.dataset.screen !== 'clear') return;
     if (!S) return show('title');
     var next = S.stageIdx + 1;
     if (next >= D.STAGES.length) return endRun('campaign');

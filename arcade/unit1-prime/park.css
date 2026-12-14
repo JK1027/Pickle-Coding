@@ -788,3 +788,26 @@ body.fever .hud-squad b{color:#8a6100 !important}
 /* 프롬프트가 캔버스 흰 테두리(10px)에 가리지 않도록 아래 여백 확보 */
 .play-head{padding-bottom:8px}
 @media (max-width:767px){ .play-head{padding-bottom:6px} }
+
+/* ==========================================================================
+   짧은 세로 화면(360×740 등) — 제목 화면이 스크롤 없이 한 화면에 들어오게
+   · 390×844 이상에서는 적용하지 않는다(max-height:780px).
+   ========================================================================== */
+@media (max-width:560px) and (max-height:780px){
+  .screen[data-screen="title"] .t-top{padding:8px 0 2px}
+  .screen[data-screen="title"] .t-main{padding:4px 0 2px;gap:10px}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 6px;font-size:10px}
+  .screen[data-screen="title"] .t-copy h1{font-size:27px}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:9px;font-size:12.5px;line-height:1.5}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:9px;gap:4px}
+  .screen[data-screen="title"] .t-copy .facts span{font-size:10px;padding:3px 8px}
+  .screen[data-screen="title"] .t-cta{margin-top:12px;gap:8px}
+  .screen[data-screen="title"] .t-cta .btn.xl{padding:11px 17px;font-size:14.5px;border-radius:12px}
+  .screen[data-screen="title"] .t-modes{margin-top:7px;gap:6px}
+  .screen[data-screen="title"] .mode-card{padding:8px 10px}
+  .screen[data-screen="title"] .mode-card b{font-size:12px}
+  .screen[data-screen="title"] .mode-card span{font-size:9.5px}
+  .screen[data-screen="title"] .t-best{margin-top:8px;font-size:10.5px}
+  .screen[data-screen="title"] .t-reset{margin-top:2px;font-size:10px}
+  .screen[data-screen="title"] .t-art{max-height:150px;min-height:0}
+}

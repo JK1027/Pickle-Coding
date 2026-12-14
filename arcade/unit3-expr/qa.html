@@ -2,21 +2,22 @@
 <html lang="ko"><head><meta charset="utf-8">
 <title>QA · 반응형 검수 프레임</title>
 <style>
-  body{margin:0;background:#20242c;color:#dfe7f0;font:12px/1.4 system-ui,sans-serif}
-  .row{display:flex;gap:14px;padding:12px;align-items:flex-start;flex-wrap:wrap}
-  .box{background:#fff;border-radius:8px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.4)}
-  .cap{padding:4px 8px;font-weight:700;color:#9fb0c4;background:#151a20;font-size:11px}
+  body{margin:0;background:#20242c;overflow:hidden}
+  #box{transform-origin:0 0}
   iframe{border:0;display:block;background:#fff}
 </style></head>
 <body>
-<div class="row">
-  <div class="box"><div class="cap">모바일 390×844 · 1단원 픽</div>
-    <iframe id="f1" src="./?qa=freeze&qaAuto=1&stage=1" width="390" height="844"></iframe></div>
-  <div class="box"><div class="cap">태블릿 768×1024 · 4단원 저울</div>
-    <iframe id="f2" src="./?qa=freeze&qaAuto=1&stage=4" width="768" height="1024"></iframe></div>
-  <div class="box"><div class="cap">PC 1280×720 · 5단원 보스</div>
-    <iframe id="f3" src="./?qa=freeze&qaAuto=1&stage=5" width="1280" height="720"></iframe></div>
-  <div class="box"><div class="cap">PC 1920×945 · 3단원 합체</div>
-    <iframe id="f4" src="./?qa=freeze&qaAuto=1&stage=3" width="1920" height="945"></iframe></div>
-</div>
+<div id="box"><iframe id="f" src="./?qa=freeze&qaAuto=1"></iframe></div>
+<script>
+  var q = new URLSearchParams(location.search);
+  var w = parseInt(q.get('w') || '390', 10);
+  var h = parseInt(q.get('h') || '844', 10);
+  var st = q.get('stage') || '2';
+  var f = document.getElementById('f');
+  f.width = w; f.height = h;
+  f.src = './?qa=freeze&qaAuto=1&stage=' + st;
+  var vw = window.innerWidth, vh = window.innerHeight;
+  var k = Math.min(1, vw / w, vh / h);
+  document.getElementById('box').style.transform = 'scale(' + k + ')';
+</script>
 </body></html>

@@ -410,6 +410,18 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 .hotspot:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; }
 .hotspot.done { border-color: rgba(255,255,255,.14); background: rgba(8,11,16,.18); }
 .hotspot.done::before { display: none; }
+.hotspot.need {
+  border-color: rgba(232,160,106,.95);
+  background: rgba(232,160,106,.16);
+  animation: needPulse 1.5s ease-in-out infinite;
+  z-index: 1;
+}
+.hotspot.need .ico { color: #ffd9b3; }
+.hotspot.need::before { border-color: rgba(232,160,106,.6); }
+@keyframes needPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(232,160,106,.14), 0 0 12px rgba(232,160,106,.3); }
+  50% { box-shadow: 0 0 0 6px rgba(232,160,106,.2), 0 0 30px rgba(232,160,106,.6); }
+}
 .hotspot.done .ico { opacity: .34; }
 .hotspot.done::after {
   content: "✓"; position: absolute; right: -5px; top: -5px;
@@ -458,6 +470,13 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 .puzzle-fab .ico { color: var(--amber); }
 .puzzle-fab.solved { border-color: var(--line-strong); color: #d9cfbf; }
 .puzzle-fab.solved .ico { color: var(--teal); }
+.puzzle-fab.locked { border-color: rgba(234,226,212,.24); color: #cbbfae; }
+.puzzle-fab.locked .ico { color: #9c8a72; }
+.puzzle-fab.locked::after {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit;
+  box-shadow: 0 0 0 1px rgba(224,168,106,.12), inset 0 0 18px rgba(224,168,106,.08);
+  pointer-events: none;
+}
 
 /* 대화 */
 .dialogue {
@@ -524,6 +543,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   animation: toastIn .3s ease both; max-width: min(520px, 90vw);
 }
 .toast.warn { border-color: rgba(200,85,61,.5); color: #ffd2c8; }
+.toast.clue { border-color: rgba(224,168,106,.55); color: #ffe6c6; }
 .toast.out { opacity: 0; transform: translateY(-6px); transition: all .4s; }
 @keyframes toastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 

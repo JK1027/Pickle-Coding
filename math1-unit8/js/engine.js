@@ -38,6 +38,7 @@
   let bgFront = "A";
   let dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [] };
   let puzzleCtx = null;
+  let nudgeRoomId = null;
   let endingShown = false;
   let resetArmed = false;
   let resetTimer = null;
@@ -363,6 +364,7 @@
   }
   function startStage(n, opts = {}) {
     state.stage = n;
+    nudgeRoomId = null;
     if (!opts.resume) {
       resetStageProgress(n);
       state.stageStartedAt = Date.now();
@@ -403,6 +405,42 @@
   /* ───────────────────────── 방 ───────────────────────── */
   function currentRoom() { return stageData().rooms[prog().room]; }
   function roomSolved(room) { return !!prog().solved[room.id]; }
+
+  /* 현장 단서 게이트 — 핵심 단서를 살펴보기 전에는 기록 장치가 열리지 않는다 */
+  function clueIds(room) {
+    const ids = (room.gate && room.gate.clues) || [];
+    return ids.filter((id) => room.hotspots.some((h) => h.id === id));
+  }
+  function missingClues(room) {
+    return clueIds(room).filter((id) => !progressFound(id));
+  }
+  function gateState(room) {
+    const clues = clueIds(room);
+    const missing = missingClues(room);
+    return { total: clues.length, missing, ready: missing.length === 0 };
+  }
+  function updateFab(room) {
+    const fab = $("puzzleFab");
+    if (!fab || !room) return;
+    if (roomSolved(room)) {
+      fab.classList.add("solved");
+      fab.classList.remove("locked");
+      $("puzzleFabText").textContent = "해설 다시 보기";
+      fab.setAttribute("aria-label", room.name + " 해설 다시 보기");
+    } else {
+      fab.classList.remove("solved");
+      const g = gateState(room);
+      fab.classList.toggle("locked", !g.ready);
+      if (g.ready) {
+        $("puzzleFabText").textContent = "기록 장치 열기";
+        fab.setAttribute("aria-label", "기록 장치 열기");
+      } else {
+        $("puzzleFabText").textContent = `단서 ${g.total - g.missing.length}/${g.total}`;
+        fab.setAttribute("aria-label", `현장 단서 ${g.total}곳 중 ${g.total - g.missing.length}곳 확인 · 장치를 열려면 남은 곳을 살펴보세요`);
+      }
+    }
+    fab.hidden = false;
+  }
   function setBg(url) {
     const cur = $("bg" + bgFront);
     const next = $("bg" + (bgFront === "A" ? "B" : "A"));
@@ -702,13 +740,14 @@
   function renderHotspots(room) {
     const box = $("hotspots");
     box.innerHTML = "";
+    const need = nudgeRoomId === room.id ? missingClues(room) : [];
     uiMetrics();
     layoutScene();
     const ir = sceneImageRect();
     room.hotspots.forEach((h) => {
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "hotspot" + (progressFound(h.id) ? " done" : "");
+      btn.className = "hotspot" + (progressFound(h.id) ? " done" : "") + (need.includes(h.id) ? " need" : "");
       btn.style.left = (ir ? ir.x + h.x / 100 * ir.w : h.x / 100 * box.clientWidth) + "px";
       btn.style.top = (ir ? ir.y + h.y / 100 * ir.h : h.y / 100 * box.clientHeight) + "px";
       btn.dataset.px = h.x;
@@ -732,12 +771,24 @@
     if (btn && typeof btn.blur === "function") btn.blur();
     Sound.sfx.click();
     const fresh = !progressFound(h.id);
+    const key = clueIds(room).includes(h.id);
     prog().found[h.id] = true;
     save();
     if (btn) btn.classList.add("done");
     if (fresh && h.found) {
-      toast("단서 기록 · " + h.found);
+      toast((key ? "핵심 단서 기록 · " : "단서 기록 · ") + h.found, key ? "clue" : "");
       Sound.sfx.pen();
+    }
+    updateFab(room);
+    if (nudgeRoomId === room.id) {
+      if (missingClues(room).length) {
+        if (btn) btn.classList.remove("need");
+      } else {
+        nudgeRoomId = null;
+        renderHotspots(room);
+        toast("단서를 모두 찾았다 · 기록 장치가 열린다");
+        Sound.sfx.unlock();
+      }
     }
     say(h.lines);
   }
@@ -766,15 +817,7 @@
     $("fragLabel").textContent = `${fragNow}/${fragTotal}`;
     $("fragChip").setAttribute("aria-label", state.stage === 1 ? "열쇠 조각" : "기록 조각");
 
-    const fab = $("puzzleFab");
-    if (roomSolved(room)) {
-      fab.classList.add("solved");
-      $("puzzleFabText").textContent = "해설 다시 보기";
-    } else {
-      fab.classList.remove("solved");
-      $("puzzleFabText").textContent = "기록 장치 열기";
-    }
-    fab.hidden = false;
+    updateFab(room);
   }
 
   function updateNav() {
@@ -986,6 +1029,18 @@
     if (roomSolved(room)) { showExplanation(room); return; }
     const pz = room.puzzle;
     if (!pz) return;
+    const gate = gateState(room);
+    if (!gate.ready) {
+      Sound.sfx.wrong();
+      toast(`아직 살펴보지 않은 곳 · ${gate.missing.length}곳`, "warn");
+      nudgeRoomId = room.id;
+      renderHotspots(room);
+      say(room.gate && room.gate.nudge && room.gate.nudge.length
+        ? room.gate.nudge
+        : [{ who: "soyul", text: "아직 주변을 다 살펴보지 않았어. 단서부터 확인하자." }]);
+      updateFab(room);
+      return;
+    }
     puzzleCtx = { room, pz };
     $("puzzleTitle").textContent = pz.title;
     $("puzzleSub").textContent = pz.sub || "RECORD DEVICE";

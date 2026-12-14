@@ -124,6 +124,13 @@ const GAME = {
               found: "하린의 헤드폰 — 한쪽이 콘솔에.",
             },
           ],
+          gate: {
+            clues: ["shelf", "clock"],
+            nudge: [
+              { who: "soyul", text: "04:00 칸부터 봐. 라벨이 왜 비어 있는지가 단서야." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
           puzzle: {
             type: "choice",
             title: "04:00의 빈 라벨",
@@ -215,6 +222,13 @@ const GAME = {
               found: "동쪽 하늘에 얇은 새벽빛.",
             },
           ],
+          gate: {
+            clues: ["ledger", "shelves2"],
+            nudge: [
+              { who: "harin", text: "장부부터 봐 주세요. 05:00 줄에 누가 손을 댔어요." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
           puzzle: {
             type: "table",
             title: "위조된 장부",
@@ -318,6 +332,13 @@ const GAME = {
               found: "홀 끝의 낮은 문 — 계급을 세면 열린다.",
             },
           ],
+          gate: {
+            clues: ["bars", "papers3"],
+            nudge: [
+              { who: "dogyeong", text: "막대를 봐. 폭부터. 바닥의 기록지도 같이." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
           puzzle: {
             type: "histogram",
             title: "막대의 법칙",
@@ -431,6 +452,13 @@ const GAME = {
               found: "세 개의 놋쇠 계기 — 문의 답을 기다린다.",
             },
           ],
+          gate: {
+            clues: ["middoor", "rightdoor"],
+            nudge: [
+              { who: "chaewon", text: "가운데 문과 오른쪽 문. 놋쇠판의 숫자부터 확인해." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
           puzzle: {
             type: "doors",
             title: "세 개의 문",
@@ -519,6 +547,13 @@ const GAME = {
               found: "새벽이 가까워지고 있다.",
             },
           ],
+          gate: {
+            clues: ["mirror5", "shards"],
+            nudge: [
+              { who: "dogyeong", text: "거울부터. 세로축이 어디서 시작하는지 봐." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
           puzzle: {
             type: "axis",
             title: "잘린 축 복원",
@@ -614,6 +649,13 @@ const GAME = {
               found: "문틈의 새벽빛.",
             },
           ],
+          gate: {
+            clues: ["book6", "keys6"],
+            nudge: [
+              { who: "harin", text: "책이에요. 마지막 줄이 아직 비어 있어요." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
           puzzle: {
             type: "final",
             title: "마지막 자물쇠",
@@ -756,6 +798,13 @@ const GAME = {
               found: "문틀의 손자국 — 3년 동안 같은 자리.",
             },
           ],
+          gate: {
+            clues: ["wall", "tape"],
+            nudge: [
+              { who: "taeo", text: "벽의 숫자부터. 04:00:00이 아니야." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
           puzzle: {
             type: "tape",
             title: "05:00 상자의 테이프",
@@ -866,6 +915,13 @@ const GAME = {
               found: "거울 속 하린 — 3년 동안의 오독.",
             },
           ],
+          gate: {
+            clues: ["ledger2", "compare", "boundary"],
+            nudge: [
+              { who: "soyul", text: "장부, 두 학교의 기록, 계급의 벽. 셋 다 봐야 해." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
           puzzle: {
             type: "multi",
             title: "이면의 검산",
@@ -984,6 +1040,13 @@ const GAME = {
               found: "최빈값 12 — 두 번 나온 값.",
             },
           ],
+          gate: {
+            clues: ["data3", "left3", "right3"],
+            nudge: [
+              { who: "chaewon", text: "두루마리의 숫자부터. 그리고 세 문의 놋쇠판." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
           puzzle: {
             type: "doors",
             title: "세 가지 진실",
@@ -1087,6 +1150,13 @@ const GAME = {
               found: "책의 첫 페이지 — 다음 사람의 빈 페이지.",
             },
           ],
+          gate: {
+            clues: ["mirror4", "book4"],
+            nudge: [
+              { who: "dogyeong", text: "거울 두 겹이야. 바깥 거울의 축부터 봐." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
           puzzle: {
             type: "axis",
             title: "0과 0에 가까운 수",

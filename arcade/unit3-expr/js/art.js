@@ -291,7 +291,7 @@
     ctx.restore();
 
     /* 접시 두 개 */
-    var panW = W * 0.215, panH = W * 0.052, chainLen = W * 0.135;
+    var panW = W * 0.255, panH = W * 0.056, chainLen = W * 0.125;
     var ends = [
       { bx: x - beam * Math.cos(tilt), by: py - beam * Math.sin(tilt), label: o.left, side: -1 },
       { bx: x + beam * Math.cos(tilt), by: py + beam * Math.sin(tilt), label: o.right, side: 1 }

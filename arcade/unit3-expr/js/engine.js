@@ -370,7 +370,7 @@
       var scW = Math.min(G.W * 0.66, G.H * (view.tall ? 0.44 : 0.52));
       R.scale = {
         x: G.cx + G.W * 0.02,
-        y: G.benchY - G.H * (view.tall ? 0.185 : 0.21),
+        y: G.benchY - G.H * (view.tall ? 0.155 : 0.165),
         w: scW,
         tilt: 0, tiltV: 0, flash: 0
       };
@@ -1063,6 +1063,7 @@
       A.softShadow(ctx, it.x, it.y + it.h * 0.56, it.w * 0.42, it.h * 0.16, 0.20);
       A.chip(ctx, {
         x: it.x, y: it.y, w: it.w, h: it.h, label: it.label, size: it.size,
+        tone: (R.d.k === 'scale' ? A.toneOf('×') : undefined),
         alpha: it.alpha, glow: it.cool > 0 ? 0 : 0.55, pressed: false
       });
       /* 키 안내 (좁은 화면 제외) */

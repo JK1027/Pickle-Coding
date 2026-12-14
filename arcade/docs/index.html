@@ -1125,9 +1125,10 @@
     if (retry) retry.addEventListener('click', load);
   }
 
-  // 1순위: 원본 마크다운(로컬 서버 · .nojekyll 환경)
-  // 2순위: GitHub Pages가 변환해 둔 HTML(저장소에 front matter가 있는 .md는 .html로만 서빙된다)
-  var SOURCES = ['./arcade-bible.md', './arcade-bible.html'];
+  // 1순위: GitHub Pages가 변환해 둔 HTML(저장소에 front matter가 있는 .md는 .html로만 서빙된다)
+  // 2순위: 원본 마크다운(로컬 서버 · .nojekyll 환경) — 1순위가 404면 이쪽으로 떨어진다
+  //        (순서를 .html 먼저 두어 라이브에서 불필요한 404 요청이 콘솔·네트워크에 남지 않게 한다)
+  var SOURCES = ['./arcade-bible.html', './arcade-bible.md'];
 
   function load() {
     docEl.classList.add('is-loading');

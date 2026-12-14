@@ -46,7 +46,7 @@ body{
     radial-gradient(90% 50% at 8% 0%, rgba(255,231,154,.55), transparent 62%),
     radial-gradient(70% 46% at 96% 4%, rgba(158,231,255,.6), transparent 66%),
     linear-gradient(180deg,#eaf7ff 0%,#f3fbff 42%,#f7fdf3 100%) !important;
-  background-attachment:fixed;
+  background-attachment:scroll;
   overflow-x:hidden;
 }
 a{color:inherit;text-decoration:none}
@@ -170,7 +170,7 @@ a.back:hover{color:var(--pk-ink);border-color:#bcd6ef}
 .prompt b{color:#1668a8}
 .prompt .pl{color:var(--pk-soft);font-weight:700;font-size:12px;margin-right:4px}
 .prompt .pm{color:var(--pk-ink)}
-.timerbar{height:5px;border-radius:99px;background:#e3ecf5;overflow:hidden;margin:1px 2px 3px}
+.timerbar{height:5px;border-radius:99px;background:#e3ecf5;overflow:hidden;margin:2px auto 4px;width:min(560px,86%)}
 .timerbar i{display:block;height:100%;width:100%;border-radius:99px;
   background:linear-gradient(90deg,#7fe3c4,#2fbfa0);transform-origin:left center;transition:background .25s}
 .timerbar i.low{background:linear-gradient(90deg,#ffb36b,#ff6b6b)}

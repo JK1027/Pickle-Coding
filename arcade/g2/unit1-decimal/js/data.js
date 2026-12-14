@@ -1,0 +1,397 @@
+/* ==========================================================================
+   arcade/g2/unit1-decimal/js/data.js — 「소수 검수 컨베이어」
+   중2 수학 Ⅰ단원 · 유리수와 순환소수
+   · 5스테이지 15문항 (판정 6 · 순환마디 3 · 분수 조립 4 · 보스 3)
+   · 오개념 코드 10종 (arcade/docs/grade2-plan.md 3.1)
+   ========================================================================== */
+(function (global) {
+  'use strict';
+
+  var CODES = {
+    'denom-2-5-miss': {
+      label: '2와 5만 남았는데 순환으로 봄',
+      note: '분모의 소인수가 2와 5뿐이면 유한소수예요. 2로만 나누어떨어지면 소수가 끝납니다.'
+    },
+    'denom-extra-prime': {
+      label: '3·7·11이 남았는데 유한으로 봄',
+      note: '2와 5가 아닌 소인이 남아 있으면 소수가 끝없이 되풀이됩니다.'
+    },
+    'reduce-skip': {
+      label: '약분 전 분모로 판정',
+      note: '약분이 먼저예요. 약분한 뒤의 분모에 어떤 소인이 남는지 보세요.'
+    },
+    'cycle-digit': {
+      label: '순환마디 자릿수를 잘못 셈',
+      note: '되풀이되는 부분만, 자릿수만큼 점을 찍어요.'
+    },
+    'cycle-dot-span': {
+      label: '되풀이 안 되는 자리에도 점',
+      note: '되풀이되지 않는 자리에는 점이 없어요.'
+    },
+    'cycle-dot-count': {
+      label: '두 자리 순환마디에 점 하나',
+      note: '순환마디가 두 자리면 점도 두 개예요.'
+    },
+    'cycle-to-frac-denom': {
+      label: '분모를 10·100으로 씀',
+      note: '순환소수의 분모는 9·99·90·900이에요. 10이나 100이 아니에요.'
+    },
+    'cycle-sub-miss': {
+      label: '(전체 − 되풀이 안 하는 부분) 누락',
+      note: '되풀이되지 않는 자리를 빼고 90으로 나눠요.'
+    },
+    'nines-count': {
+      label: '9의 개수를 틀림',
+      note: '순환마디 자릿수만큼 9를 씁니다. 두 자리면 99예요.'
+    },
+    'cycle-add-decimal': {
+      label: '순환소수를 어림 소수로 계산',
+      note: '순환소수는 분수로 바꾼 뒤 계산해요. 0.5̇은 0.5가 아니에요.'
+    }
+  };
+
+  /* --------------------------------------------------------------- 문제 15 */
+  var STAGES = [
+    {
+      badge: '①',
+      name: '검수 입문',
+      short: '검수 입문',
+      concept: '유한소수와 순환소수는 분모의 소인수로 갈린다',
+      text: '벨트 위로 분수 카드가 흘러옵니다. <b>카드를 눌러 스캔</b>하면 분모가 소인수로 쪼개져요. <b>2와 5만 남으면 유한</b>, 다른 소수가 남으면 <b>순환</b> 칸으로 던지세요.',
+      tip: '스캔은 <b>길게 누르기</b>(1.3초) 또는 <b>S</b>. 판정은 <b>←/Enter = 유한</b>, <b>→/Space = 순환</b>.',
+      rule: '분모가 2와 5만으로 이루어지면 유한소수',
+      guide: ['① 유한/순환 구별', '② 분모를 소인수로 스캔', '③ 초록 램프 = 유한'],
+      rounds: [
+        {
+          kind: 'classify', n: 3, d: 8, answer: 'finite',
+          prompt: '<span class="pl">벨트 위</span> <b>3/8</b> — 유한소수일까, 순환소수일까?',
+          code: 'denom-2-5-miss'
+        },
+        {
+          kind: 'classify', n: 5, d: 12, answer: 'cycle',
+          prompt: '<span class="pl">벨트 위</span> <b>5/12</b> — 유한소수일까, 순환소수일까?',
+          code: 'denom-extra-prime'
+        },
+        {
+          kind: 'classify', n: 7, d: 20, answer: 'finite',
+          prompt: '<span class="pl">벨트 위</span> <b>7/20</b> — 유한소수일까, 순환소수일까?',
+          code: 'denom-2-5-miss'
+        }
+      ]
+    },
+    {
+      badge: '②',
+      name: '약분 먼저',
+      short: '약분 먼저',
+      concept: '약분한 뒤의 분모로 판정한다',
+      text: '이 구역에는 <b>약분해야 보이는 카드</b>가 섞여 있습니다. 스캔하면 <b>약분한 분수</b>와 그 분모의 소인수가 함께 뜹니다. 겉으로 보이는 분모에 속지 마세요.',
+      tip: '6/15는 분모 15만 보면 3이 남지만, <b>6/15 = 2/5</b>라서 유한소수예요.',
+      rule: '약분 → 분모의 소인수 확인 → 판정',
+      guide: ['① 약분한 분수 확인', '② 남은 소인수 세기', '③ 겉분모 함정 주의'],
+      rounds: [
+        {
+          kind: 'classify', n: 6, d: 15, answer: 'finite',
+          prompt: '<span class="pl">약분 함정</span> <b>6/15</b> — 약분하고 나면?',
+          code: 'reduce-skip'
+        },
+        {
+          kind: 'classify', n: 9, d: 24, answer: 'finite',
+          prompt: '<span class="pl">약분 함정</span> <b>9/24</b> — 약분하고 나면?',
+          code: 'reduce-skip'
+        },
+        {
+          kind: 'classify', n: 4, d: 14, answer: 'cycle',
+          prompt: '<span class="pl">약분 함정</span> <b>4/14</b> — 약분하고 나면?',
+          code: 'denom-extra-prime'
+        }
+      ]
+    },
+    {
+      badge: '③',
+      name: '순환마디 읽기',
+      short: '순환마디',
+      concept: '되풀이되는 부분에만, 자릿수만큼 점을 찍는다',
+      text: '라인 끝 <b>순환마디 포탑</b>입니다. 소수 표기에서 <b>되풀이되는 자리</b>를 탭해 점을 찍으세요. 두 자리가 되풀이되면 점도 두 개입니다.',
+      tip: '0.1666…은 6만 되풀이돼요. 1에는 점을 찍지 않습니다. → <b>0.16̇</b>',
+      rule: '되풀이되는 자리만, 자릿수만큼 점',
+      guide: ['① 되풀이 부분 찾기', '② 자릿수만큼 점 찍기', '③ 확인'],
+      rounds: [
+        {
+          kind: 'cycle', digits: ['3', '3', '3'], dots: [0],
+          notation: '0.3̇',
+          prompt: '<span class="pl">0.333…</span> 되풀이되는 자리에 점을 찍으세요',
+          code: 'cycle-digit'
+        },
+        {
+          kind: 'cycle', digits: ['1', '6', '6'], dots: [1],
+          notation: '0.16̇',
+          prompt: '<span class="pl">0.1666…</span> 되풀이되는 자리에 점을 찍으세요',
+          code: 'cycle-dot-span'
+        },
+        {
+          kind: 'cycle', digits: ['2', '7', '2'], dots: [0, 1],
+          notation: '0.2̇7̇',
+          prompt: '<span class="pl">0.272727…</span> 되풀이되는 자리에 점을 찍으세요',
+          code: 'cycle-dot-count'
+        }
+      ]
+    },
+    {
+      badge: '④',
+      name: '순환소수 → 분수',
+      short: '분수 조립',
+      concept: '순환마디 자릿수만큼 9, 되풀이 안 하는 자리는 0',
+      text: '조립대에서 순환소수를 분수로 되돌립니다. <b>분모 카드 9·90·99</b>는 옆에 항상 있습니다. 분자를 입력하고 분모 카드를 골라 <b>조립</b>하세요.',
+      tip: '0.12̇은 (12−1)/90 = 11/90. 되풀이되지 않는 <b>1을 빼는 것</b>을 잊지 마세요.',
+      rule: '순환마디 1자리 → 9 · 2자리 → 99 · 앞에 안 되풀이 자리 → 90',
+      guide: ['① 순환마디 자릿수 세기', '② 9·90·99 고르기', '③ 되풀이 안 하는 자리 빼기'],
+      rounds: [
+        {
+          kind: 'frac', digits: ['3'], dots: [0], value: [1, 3],
+          prompt: '<span class="pl">0.3̇</span> 분수로 조립하세요',
+          code: 'cycle-to-frac-denom'
+        },
+        {
+          kind: 'frac', digits: ['1', '2'], dots: [1], value: [11, 90],
+          prompt: '<span class="pl">0.12̇</span> 분수로 조립하세요',
+          code: 'cycle-sub-miss'
+        },
+        {
+          kind: 'frac', digits: ['2', '7'], dots: [0, 1], value: [3, 11],
+          prompt: '<span class="pl">0.2̇7̇</span> 분수로 조립하세요',
+          code: 'nines-count'
+        }
+      ]
+    },
+    {
+      badge: '⑤',
+      name: '최종 검수 · 포탑 보스',
+      short: '최종 검수',
+      concept: '판정·표기·분수를 섞어서',
+      text: '포탑이 라인을 막고 있습니다. <b>문제당 조작은 하나</b> — 조립이거나 고르기. 실수하면 <b>라인 한 칸</b>이 꺼집니다.',
+      tip: '0.5̇ + 0.3̇은 소수로 더하면 0.8이 아니라 <b>8/9</b>. 분수로 바꿔 계산하세요.',
+      rule: '실수 1회 = 라인 1칸 손실',
+      guide: ['① 섞인 3문제', '② 실수 1회당 라인 1칸', '③ 포탑 실드 3겹'],
+      boss: true,
+      rounds: [
+        {
+          kind: 'frac', digits: ['5'], dots: [0], value: [8, 9],
+          prompt: '<span class="pl">0.5̇ + 0.3̇</span> 분수로 조립하세요',
+          code: 'cycle-add-decimal'
+        },
+        {
+          kind: 'choice', prompt: '<span class="pl">0.8̇ × 3</span> 계산 결과는?',
+          choices: ['8/3', '2.4', '8/9', '2.7'], answer: 0,
+          explain: '8/9 × 3 = 8/3 = 2.6̇. 소수 2.4로 어림하면 어긋나요.',
+          code: 'cycle-add-decimal'
+        },
+        {
+          kind: 'choice', prompt: '다음 중 <b>유한소수</b>로 나타낼 수 있는 분수는?',
+          choices: ['1/25', '1/6', '7/12', '5/18'], answer: 0,
+          explain: '25 = 5×5. 나머지는 분모에 3이 섞여 있어요.',
+          code: 'denom-extra-prime'
+        }
+      ]
+    }
+  ];
+
+  /* ------------------------------------------------------------- 소인수분해 */
+  function primeFactors(n) {
+    var out = [], d = 2;
+    while (d * d <= n) {
+      while (n % d === 0) { out.push(d); n /= d; }
+      d++;
+    }
+    if (n > 1) out.push(n);
+    return out;
+  }
+  function gcd(a, b) { while (b) { var t = a % b; a = b; b = t; } return a; }
+  function reduce(n, d) { var g = gcd(n, d); return [n / g, d / g]; }
+  function isFiniteDen(d) {
+    var f = primeFactors(d);
+    for (var i = 0; i < f.length; i++) if (f[i] !== 2 && f[i] !== 5) return false;
+    return true;
+  }
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+  function rnd(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+
+  /* 분모 스캔 정보 — 약분 → 소인수 */
+  function scanInfo(n, d) {
+    var r = reduce(n, d);
+    var f = primeFactors(r[1]);
+    var extra = f.filter(function (p) { return p !== 2 && p !== 5; });
+    return {
+      rn: r[0], rd: r[1], reduced: r[0] !== n || r[1] !== d, factors: f,
+      extra: extra, finite: extra.length === 0
+    };
+  }
+
+  /* ------------------------------------------------------------ 문제 생성기 */
+  var FINITE_D = [4, 5, 8, 10, 16, 20, 25, 40, 50];
+  var CYCLE_D = [3, 6, 7, 9, 11, 12, 14, 15, 18, 21, 22, 24, 30, 45];
+
+  function genClassify(level) {
+    var finite = Math.random() < 0.5;
+    var pool = finite ? FINITE_D : CYCLE_D;
+    var d = pick(pool);
+    if (level >= 2 && Math.random() < 0.5) d = pick(pool.concat(pool));
+    var n = rnd(1, Math.min(d - 1, 29));
+    /* 너무 자명한 1/2 · 1/3은 살짝 피한다 */
+    var info = scanInfo(n, d);
+    var answer = info.finite ? 'finite' : 'cycle';
+    var code;
+    if (info.reduced) code = 'reduce-skip';
+    else code = info.finite ? 'denom-2-5-miss' : 'denom-extra-prime';
+    return {
+      kind: 'classify', n: n, d: d, answer: answer, code: code,
+      prompt: '<span class="pl">벨트 위</span> <b>' + n + '/' + d + '</b> — 유한소수일까, 순환소수일까?'
+    };
+  }
+
+  var CYCLE_TPL = [
+    { digits: ['3', '3', '3'], dots: [0], notation: '0.3̇' },
+    { digits: ['1', '6', '6'], dots: [1], notation: '0.16̇' },
+    { digits: ['2', '7', '2'], dots: [0, 1], notation: '0.2̇7̇' },
+    { digits: ['4', '5', '4'], dots: [0, 1], notation: '0.4̇5̇' },
+    { digits: ['8', '3', '3'], dots: [1], notation: '0.83̇' },
+    { digits: ['0', '9', '0'], dots: [0, 1], notation: '0.0̇9̇' },
+    { digits: ['4', '1', '6'], dots: [2], notation: '0.416̇' },
+    { digits: ['6', '3', '6'], dots: [0, 1], notation: '0.6̇3̇' }
+  ];
+  var FRAC_TPL = [
+    { digits: ['3'], dots: [0], value: [1, 3] },
+    { digits: ['6'], dots: [0], value: [2, 3] },
+    { digits: ['1'], dots: [0], value: [1, 9] },
+    { digits: ['1', '2'], dots: [1], value: [11, 90] },
+    { digits: ['2', '7'], dots: [0, 1], value: [3, 11] },
+    { digits: ['4', '5'], dots: [0, 1], value: [5, 11] },
+    { digits: ['8', '3'], dots: [1], value: [5, 6] },
+    { digits: ['1', '6'], dots: [1], value: [1, 6] },
+    { digits: ['0', '9'], dots: [0, 1], value: [1, 11] },
+    { digits: ['6', '3'], dots: [0, 1], value: [7, 11] }
+  ];
+
+  function decText(t) {
+    var s = '0.' + t.digits.join('');
+    return s + (t.notation ? '' : '…');
+  }
+
+  function genCycle() {
+    var t = pick(CYCLE_TPL);
+    return {
+      kind: 'cycle', digits: t.digits.slice(), dots: t.dots.slice(), notation: t.notation,
+      prompt: '<span class="pl">' + decText(t) + '…</span> 되풀이되는 자리에 점을 찍으세요',
+      code: t.dots.length > 1 ? 'cycle-dot-count' : 'cycle-digit'
+    };
+  }
+
+  function genFrac() {
+    var t = pick(FRAC_TPL);
+    return {
+      kind: 'frac', digits: t.digits.slice(), dots: t.dots.slice(), value: t.value.slice(),
+      prompt: '<span class="pl">0.' + t.digits.join('') + (t.dots.length ? '…' : '') + '</span> 분수로 조립하세요',
+      code: 'cycle-to-frac-denom'
+    };
+  }
+
+  function choiceSet() {
+    var sets = [
+      {
+        prompt: '<span class="pl">0.5̇ + 0.3̇</span> 계산 결과는?',
+        choices: ['8/9', '0.8', '4/9', '0.9'], answer: 0,
+        explain: '5/9 + 3/9 = 8/9. 소수로 어림하면 0.8로 보이지만 정확한 값이 아니에요.',
+        code: 'cycle-add-decimal'
+      },
+      {
+        prompt: '<span class="pl">0.8̇ × 3</span> 계산 결과는?',
+        choices: ['8/3', '2.4', '8/9', '2.7'], answer: 0,
+        explain: '8/9 × 3 = 8/3 = 2.6̇. 소수 2.4로 어림하면 어긋나요.',
+        code: 'cycle-add-decimal'
+      },
+      {
+        prompt: '<span class="pl">0.4̇ + 0.2̇</span> 계산 결과는?',
+        choices: ['2/3', '0.6', '1/3', '6/10'], answer: 0,
+        explain: '4/9 + 2/9 = 6/9 = 2/3. 0.6은 어림값이에요.',
+        code: 'cycle-add-decimal'
+      },
+      {
+        prompt: '<span class="pl">0.1̇ × 9</span> 계산 결과는?',
+        choices: ['1', '0.9', '1/9', '0.1'], answer: 0,
+        explain: '1/9 × 9 = 1. 0.111… × 9 = 0.999… = 1이에요.',
+        code: 'cycle-add-decimal'
+      }
+    ];
+    var s = pick(sets);
+    return {
+      kind: 'choice', prompt: s.prompt, choices: s.choices.slice(), answer: s.answer,
+      explain: s.explain, code: s.code
+    };
+  }
+
+  function genFiniteChoice() {
+    var finitePool = ['1/25', '3/8', '7/20', '9/40', '1/16'];
+    var cycPool = ['1/6', '7/12', '5/18', '2/21', '5/24'];
+    var ok = pick(finitePool);
+    var rest = [];
+    while (rest.length < 3) {
+      var c = pick(cycPool);
+      if (rest.indexOf(c) < 0) rest.push(c);
+    }
+    var all = [ok].concat(rest);
+    /* 섞기 */
+    for (var i = all.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = all[i]; all[i] = all[j]; all[j] = t;
+    }
+    return {
+      kind: 'choice', prompt: '다음 중 <b>유한소수</b>로 나타낼 수 있는 분수는?',
+      choices: all, answer: all.indexOf(ok),
+      explain: ok + '만 분모의 소인수가 2와 5뿐이에요. 나머지는 3이 섞여 있습니다.',
+      code: 'denom-extra-prime'
+    };
+  }
+
+  function genChoice() { return Math.random() < 0.45 ? genFiniteChoice() : choiceSet(); }
+
+  function genRound(level) {
+    var r = Math.random();
+    if (r < 0.34) return genClassify(level);
+    if (r < 0.56) return genCycle();
+    if (r < 0.80) return genFrac();
+    return genChoice();
+  }
+
+  /* 스테이지별 생성 비중 — 무한·타임어택에서 단계가 오르면 판정이 줄고 조립이 는다 */
+  function genForStage(stageIdx, level) {
+    if (stageIdx <= 1) return Math.random() < 0.72 ? genClassify(level) : genCycle();
+    if (stageIdx === 2) return Math.random() < 0.66 ? genCycle() : genClassify(level);
+    if (stageIdx === 3) return Math.random() < 0.66 ? genFrac() : genClassify(level);
+    var r = Math.random();
+    if (r < 0.36) return genClassify(level);
+    if (r < 0.56) return genCycle();
+    if (r < 0.78) return genFrac();
+    return genChoice();
+  }
+
+  /* 화면에 보여줄 소수 표기 — 캔버스가 직접 그린다 */
+  function decView(t) {
+    return { lead: '0.', digits: t.digits.slice(), dots: t.dots.slice(), trail: t.notation ? '' : '…' };
+  }
+
+  global.ARC1 = {
+    unit: 'g2.1',
+    gameId: 'decimal-conveyor',
+    unitLabel: '중2 수학 · Ⅰ단원 · 유리수와 순환소수',
+    title: '소수 검수 컨베이어',
+    stages: STAGES,
+    codes: CODES,
+    util: {
+      primeFactors: primeFactors, gcd: gcd, reduce: reduce, isFiniteDen: isFiniteDen,
+      scanInfo: scanInfo, pick: pick, rnd: rnd, decView: decView
+    },
+    gen: {
+      classify: genClassify, cycle: genCycle, frac: genFrac, choice: genChoice,
+      round: genRound, forStage: genForStage
+    }
+  };
+})(window);

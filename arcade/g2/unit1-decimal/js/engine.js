@@ -35,16 +35,20 @@
   var screen = 'title';
   var mode = 'campaign';
   var S = null, run = null, B = null;
-  var save = {
-    version: SAVE_VERSION, stage: 0, cleared: false, plays: 0,
-    best: {}, ta: {}, endless: {}, challenge: {}, stageBest: {}, misses: {}, updatedAt: ''
-  };
+  function defaultSave() {
+    return {
+      version: SAVE_VERSION, stage: 0, cleared: false, plays: 0,
+      best: {}, ta: {}, endless: {}, challenge: {}, stageBest: {}, misses: {}, updatedAt: ''
+    };
+  }
+  var save = defaultSave();
   var view = { w: 360, h: 620, dpr: 1, tall: true };
   var lastTs = 0;
 
   /* ------------------------------------------------------------------ save */
   function loadSave() {
     var raw = window.ArcadeSave.read(KEY, null);
+    save = defaultSave();
     if (raw && typeof raw === 'object') {
       save = {
         version: SAVE_VERSION,

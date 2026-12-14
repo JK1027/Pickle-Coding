@@ -325,6 +325,11 @@
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
     }
+    /* 암호는 data.js 한 곳에서만 — 정적 표기가 낡아도 화면은 실제 값으로 맞춘다 */
+    ["passwordCode", "showCodeBtn"].forEach((id) => {
+      const el = $(id);
+      if (el) el.textContent = GAME.meta.password;
+    });
     const row = $("stage2CodeRow");
     if (row) row.hidden = !state.unlocked;
     const s2 = $("stage2Btn");
@@ -926,7 +931,7 @@
       dots.appendChild(s);
     }
     $("fragLabel").textContent = `${Math.min(fragNow, fragTotal)}/${fragTotal}`;
-    $("fragChip").setAttribute("aria-label", "열쇠 조각 6");
+    $("fragChip").setAttribute("aria-label", `열쇠 조각 6 · ${Math.min(fragNow, fragTotal)}/${fragTotal}`);
 
     updateFab(room);
     renderInventory();
@@ -3605,7 +3610,10 @@
     state.lastEnding = kind;
     const sd = stageData(kind === "true" ? 2 : 1);
     const end = sd.ending;
-    state.elapsed = Date.now() - (state.stageStartedAt || Date.now());
+    /* 처음 끝낸 판에서만 경과 시간을 잰다 — 엔딩 다시 보기에서 시간이 부풀지 않게 */
+    if (!prog(kind === "true" ? 2 : 1).endingSeen) {
+      state.elapsed = Date.now() - (state.stageStartedAt || Date.now());
+    }
     if (kind === "normal") {
       state.normalSeen = true;
       state.unlocked = true;
@@ -3628,7 +3636,7 @@
     $("endName").innerHTML = `<b>${esc(state.name || "건축가")}</b> · ${esc(GAME.meta.title)} ${kind === "true" ? "진엔딩" : "일반 엔딩"}`;
     $("endStats").innerHTML = `
       <div class="stat"><div class="k">경과 시간</div><div class="v">${fmtTime(state.elapsed)}</div></div>
-      <div class="stat"><div class="k">단서</div><div class="v">${hints}</div></div>
+      <div class="stat"><div class="k">힌트</div><div class="v">${hints}</div></div>
       <div class="stat"><div class="k">오답</div><div class="v">${wrong}</div></div>
       <div class="stat"><div class="k">등급</div><div class="v rank">${rank}</div></div>`;
     $("letterTitle").textContent = end.letterTitle;
@@ -3896,7 +3904,8 @@
     })();
     $("dialogue").addEventListener("click", advanceDialogue);
     $("dialogue").addEventListener("keydown", (e) => {
-      if (e.key === " " || e.key === "Enter") { e.preventDefault(); advanceDialogue(); }
+      /* 문서 핸들러까지 올라가 한 번에 두 줄이 넘어가지 않게 여기서 멈춘다 */
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); advanceDialogue(); }
     });
     $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
 
@@ -3966,6 +3975,8 @@
     applyBright();
     Sound.setSfx(state.sfx);
     Sound.setVolume(state.vol);
+    /* 저장된 ‘배경 음악 꺼짐’을 첫 화면부터 지킨다 (재생은 첫 조작 뒤에) */
+    if (!state.bgm) Sound.setBgm(false);
     if (state.bgm) {
       const kick = () => {
         Sound.unlockAudio();

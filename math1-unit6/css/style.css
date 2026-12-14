@@ -1163,7 +1163,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .portrait { width: 58px; min-width: 58px; height: 76px; }
   .dlg-text { font-size: 13.5px; line-height: 1.62; }
   .dlg-cue { font-size: 9.5px; }
-  .guide-fab { bottom: 160px; right: 10px; }
+  /* 대화 다시 보기 버튼이 다음 구역 화살표를 덮지 않게 — 화살표 옆으로 비켜 둔다 */
+  .guide-fab { bottom: calc(var(--dlg-h, 132px) + 8px); right: 50px; }
 
   .modal { padding: 0; align-items: flex-end; }
   .modal-card {
@@ -1216,6 +1217,11 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .wc-tile, .wc-slot { height: 38px; min-width: 34px; padding: 0 6px; font-size: 13px; }
   .pb-eq { font-size: 16px; }
   .pb-acts { gap: 4px; }
+}
+
+@media (hover: none) {
+  /* 터치 화면에는 hover가 없어 라벨이 사라지므로, 무슨 물건인지 늘 보이게 한다 */
+  .hotspot .tag { opacity: 1; background: rgba(3,6,9,.7); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1485,6 +1491,11 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   top: auto;
   bottom: calc(var(--dlg-h, 132px) + 8px);
   height: 50px;
+}
+/* 장면 프레임 모드에서도 ‘대화 다시 보기’는 화살표를 가리지 않게 그 옆에 둔다 */
+.stage.scene-fit .guide-fab {
+  bottom: calc(var(--dlg-h, 132px) + 8px);
+  right: 50px;
 }
 .stage.scene-fit .bg-layer { transform: none; }
 /* 장면 프레임 모드 — 반신은 방 그림 바로 아래에 서고, 대사창 위까지만 쓴다 */

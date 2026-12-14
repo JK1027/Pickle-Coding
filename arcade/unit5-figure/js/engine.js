@@ -150,8 +150,9 @@
     var cw = Math.max(300, el.cabinet.clientWidth || 360);
     var shellH = shell ? shell.clientHeight : 0;
     if (shellH < 200) shellH = window.innerHeight - 20;
+    /* 캔버스 테두리(흰 링 9px)와 간격까지 예산에 넣는다 — 아래 조작 안내가 가리지 않도록 */
     var used = (hudEl ? hudEl.offsetHeight : 44) + (headEl ? headEl.offsetHeight : 46) +
-      (ctlEl ? ctlEl.offsetHeight : 18) + 14;
+      (ctlEl ? ctlEl.offsetHeight : 18) + 26;
     var ch = Math.max(220, shellH - used);
     var vw = window.innerWidth;
     var asp;

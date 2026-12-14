@@ -2867,7 +2867,7 @@
         <g class="rail-dock" id="railDock">
           <line x1="${gx(dockX)}" y1="${gy(0)}" x2="${gx(dockX)}" y2="${gy(dockY)}" />
           <circle cx="${gx(dockX)}" cy="${gy(dockY)}" r="5" />
-          <text class="rail-dock-label" x="${gx(dockX) - 6}" y="${gy(dockY) - 9}" text-anchor="end">부두 (${dockX}, ${dockY})</text>
+          <text class="rail-dock-label" x="${gx(dockX)}" y="${gy(dockY) + 17}" text-anchor="middle">부두 (${dockX}, ${dockY})</text>
         </g>
         <g class="rail-ship" id="railShip" style="transform: translate(${gx(0)}px, ${gy(eq.b)}px)">
           <path class="hull" d="M -12 2 L 12 2 L 7 9 L -7 9 Z" />

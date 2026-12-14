@@ -1907,3 +1907,11 @@ body {
 .ruler-points .ruler-pt.on text { fill: var(--amber-bright); }
 .ruler-icpt text { fill: #9fe6d3; }
 .ruler-icpt .icpt-guide { stroke: rgba(131,216,199,.45); stroke-width: 1; stroke-dasharray: 4 3; }
+
+/* 좁은 화면 — 두 점 자 그래프·칩을 줄여 입력 칸까지 한 화면에 */
+@media (max-width: 520px) {
+  .ruler-plot svg { max-height: 30vh; }
+  .rr-chip { padding: 5px 8px; font-size: 10px; }
+  .ruler-readout, .rail-readout { font-size: 11.5px; padding: 7px 10px; }
+  .puzzle-actions .btn-primary { min-width: 0; width: 100%; }
+}

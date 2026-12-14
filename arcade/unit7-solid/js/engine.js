@@ -624,7 +624,9 @@
     if (solid === 'cube') {
       if (id === 'flat') return { n: NY, drag: true, range: 0.66, gest: 0 };
       if (id === 'edge') return { n: N_EDGE, d: 0, gest: 90 };
-      if (id === 'corner') return { n: N_DIAG, d: 0.568, gest: 45 };
+      /* d = 1/√3 이면 세 꼭짓점을 '정확히' 지나 수치 오차로 육각형이 되기 쉬우므로
+         0.58(중심에서 1.0046)로 아주 살짝 밖에 세워 진짜 삼각형 단면을 만든다. */
+      if (id === 'corner') return { n: N_DIAG, d: 0.58, gest: 45 };
       if (id === 'mid6') return { n: N_DIAG, d: 0, gest: 45 };
     }
     if (solid === 'prism') {
@@ -667,20 +669,29 @@
   /* 캔버스가 가로로 넓어지면(와이드) 선·글자 두께도 같은 비율로 키운다 */
   function inkK() { return sc.lw || 1; }
 
-  /* 모드별 무대 영역(캔버스 대비 비율). 와이드 캔버스에서는 세로 여유를
-     더 많이 써서 도형을 큼직하게 — 세로 9:16에서는 예전 비율 그대로. */
+  /* 모드별 무대 영역(캔버스 대비 비율). 캔버스 비율을 세 단계로 나눈다 —
+     wide(가로) · square(태블릿 세로) · tall(9:16 폰).
+     square 단계가 필요한 이유: 768×1024 세로 태블릿에서 4:3 캔버스만 쓰면
+     화면 위아래가 크게 비어 도형이 작게 보인다. */
+  function sceneTier() {
+    var ar = sc.W / Math.max(1, sc.H);
+    return ar > 1.15 ? 'wide' : (ar > 0.84 ? 'square' : 'tall');
+  }
   function sceneRegion(mode) {
-    var wide = sc.W / Math.max(1, sc.H) > 1.15;
+    var t = sceneTier();
     if (mode === 'net') {
-      return wide ? { rx: 0.12, ry: 0.07, rw: 0.76, rh: 0.80 }
-        : { rx: 0.06, ry: 0.14, rw: 0.88, rh: 0.60 };
+      if (t === 'wide') return { rx: 0.12, ry: 0.07, rw: 0.76, rh: 0.80 };
+      if (t === 'square') return { rx: 0.08, ry: 0.07, rw: 0.84, rh: 0.82 };
+      return { rx: 0.06, ry: 0.14, rw: 0.88, rh: 0.60 };
     }
     if (mode === 'pour') {
-      return wide ? { rx: 0.17, ry: 0.24, rw: 0.60, rh: 0.54 }
-        : { rx: 0.15, ry: 0.30, rw: 0.70, rh: 0.42 };
+      if (t === 'wide') return { rx: 0.17, ry: 0.24, rw: 0.60, rh: 0.54 };
+      if (t === 'square') return { rx: 0.16, ry: 0.25, rw: 0.66, rh: 0.58 };
+      return { rx: 0.15, ry: 0.30, rw: 0.70, rh: 0.42 };
     }
-    return wide ? { rx: 0.14, ry: 0.18, rw: 0.72, rh: 0.70 }
-      : { rx: 0.09, ry: 0.17, rw: 0.80, rh: 0.52 };
+    if (t === 'wide') return { rx: 0.14, ry: 0.18, rw: 0.72, rh: 0.70 };
+    if (t === 'square') return { rx: 0.10, ry: 0.13, rw: 0.80, rh: 0.74 };
+    return { rx: 0.09, ry: 0.17, rw: 0.80, rh: 0.52 };
   }
 
   function layoutScene(region) {
@@ -702,7 +713,9 @@
   /* 전개도는 캔버스 크기에 맞춰 매번 다시 맞춘다(리사이즈 대응) */
   function applyNetFit() {
     if (!sc.netBox || !sc.netPieces.length) return;
-    var kw = sc.wide ? 0.80 : 0.82, kh = sc.wide ? 0.74 : 0.54;
+    var t = sceneTier();
+    var kw = t === 'wide' ? 0.80 : (t === 'square' ? 0.86 : 0.82);
+    var kh = t === 'wide' ? 0.74 : (t === 'square' ? 0.76 : 0.54);
     sc.netScale = Math.min(kw * sc.W / sc.netBox.bw, kh * sc.H / sc.netBox.bh) / Math.max(1, CAM.s);
   }
 
@@ -864,10 +877,12 @@
     var minY = 1e9, maxY = -1e9;
     h.forEach(function (p) { if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1]; });
     var g = ctx.createLinearGradient(0, minY, 0, maxY);
-    g.addColorStop(0, 'rgba(255,255,255,.42)');
-    g.addColorStop(0.35, 'rgba(214,240,252,.16)');
-    g.addColorStop(0.75, 'rgba(160,204,226,.22)');
-    g.addColorStop(1, 'rgba(255,255,255,.34)');
+    /* 유리 그릇이 크림색 작업대 위에서 거의 보이지 않던 문제 — 푸른 기를 올려
+       빈 그릇 상태에서도 형태가 읽히게 한다(물은 이 아래에 먼저 그려진다). */
+    g.addColorStop(0, 'rgba(222,244,255,.62)');
+    g.addColorStop(0.35, 'rgba(180,222,246,.34)');
+    g.addColorStop(0.75, 'rgba(152,204,232,.40)');
+    g.addColorStop(1, 'rgba(230,247,255,.54)');
     ctx.fillStyle = g;
     ctx.fill();
     ctx.strokeStyle = rimColor || 'rgba(120,170,200,.55)';
@@ -1754,7 +1769,12 @@
     try {
       if (!global.localStorage.getItem(SAVE_KEY)) {
         var old = global.localStorage.getItem(LEGACY_KEY);
-        if (old) global.localStorage.setItem(SAVE_KEY, old);
+        if (old) {
+          global.localStorage.setItem(SAVE_KEY, old);
+          /* 이사가 끝난 옛 키는 지운다. 남겨 두면 '기기 기록 지우기' 직후
+             loadSave가 옛 키를 되살려 기록이 지워지지 않는다. */
+          global.localStorage.removeItem(LEGACY_KEY);
+        }
       }
     } catch (e) { }
     ST.save = global.ArcadeSave.read(SAVE_KEY, SAVE_DEF);
@@ -1844,6 +1864,7 @@
     if (sc.foldAt) sc.foldAt += d;
     lastT = now();
     closePause();
+    if (ST.nextPending) { ST.nextPending = false; nextRound(); }
   }
 
   function restartHere() {
@@ -1943,7 +1964,10 @@
       /* 캔버스 액자(10~11px 테두리)가 아래 조작 바를 덮지 않게 위아래 여유를 뺀다 */
       maxH = maxH - 24;
       if (!(maxW > 120) || !(maxH > 90)) return;
-      var ar = clamp(maxW / maxH, WIDE_MIN_AR, WIDE_MAX_AR);
+      /* 세로 태블릿(768×1024 등)은 가용 영역이 위아래로 길다. 4:3 하한을 그대로 두면
+         캔버스 위아래가 절반씩 비어 도형이 작게 보이므로, 세로 화면에서는 정사각형 쪽까지 허용. */
+      var portrait = (global.innerHeight || 0) > (global.innerWidth || 0) * 1.05;
+      var ar = clamp(maxW / maxH, portrait ? 0.84 : WIDE_MIN_AR, WIDE_MAX_AR);
       w = Math.min(maxW, maxH * ar);
       h = w / ar;
     } else {
@@ -1980,6 +2004,7 @@
 
   function startRound() {
     var r = ST.round = ST.rounds[ST.roundIdx];
+    ST.nextPending = false;
     ST.phase = 'aim'; ST.attempts = 0; ST.sel = 0; ST.cupCount = 0; ST.coeff = 0; ST.ok = false;
     ST.roundStart = now(); ST.pieces = {};
     (r.pieces || []).forEach(function (p) { ST.pieces[p.type] = 0; });
@@ -2065,6 +2090,24 @@
   }
 
   /* ------------------------------------------------------------ 목표 카드 */
+  /* 물 붓기 목표 이름 — 목표량(answer/cap)에서 바로 만든다.
+     '구 그릇의 절반'처럼 그릇이 같아도 양이 다른 문제에서 이름이 어긋나지 않게. */
+  function pourGoalName(r) {
+    if (!r) return '';
+    if (r.vessel === 'sphere') {
+      var fs = r.answer / 2;
+      if (fs >= 0.999) return '구 그릇';
+      if (Math.abs(fs - 0.5) < 0.02) return '구 절반';
+      return '구 ' + Math.round(fs * 100) + '%';
+    }
+    if (r.ghost) return '구 하나만큼';
+    var fc = r.answer / 3;
+    if (fc >= 0.999) return '원기둥';
+    if (Math.abs(fc - 1 / 3) < 0.02) return '원기둥 1/3';
+    if (Math.abs(fc - 2 / 3) < 0.02) return '원기둥 2/3';
+    return '원기둥 ' + Math.round(fc * 100) + '%';
+  }
+
   function renderTarget() {
     var r = ST.round, card = $('target-card');
     if (!r) return;
@@ -2083,7 +2126,7 @@
       ctx.fill(); ctx.stroke();
     } else if (r.mode === 'pour') {
       $('tc-cap').textContent = '목표';
-      $('tc-name').textContent = r.vessel === 'sphere' ? (r.ghost ? '구 절반' : '구 그릇') : (r.ghost ? '구 하나만큼' : (r.answer === 1 ? '원기둥 1/3' : '원기둥'));
+      $('tc-name').textContent = pourGoalName(r);
       ctx.strokeStyle = '#2f9fe0'; ctx.fillStyle = 'rgba(120,200,240,.22)'; ctx.lineWidth = 1.5;
       if (r.vessel === 'sphere') { ctx.beginPath(); ctx.arc(w / 2, h / 2, w * 0.36, 0, 6.3); ctx.fill(); ctx.stroke(); }
       else { ctx.beginPath(); ctx.rect(w * 0.24, h * 0.2, w * 0.52, h * 0.6); ctx.fill(); ctx.stroke(); }
@@ -2226,7 +2269,7 @@
     $('side-mode-tag').textContent = info.tag;
     var goal = '';
     if (r && r.mode === 'slice') goal = '목표 단면 <b>' + esc(SHAPES[r.target].name) + '</b>을 만들어 보세요.';
-    else if (r && r.mode === 'pour') goal = '목표는 <b>' + (r.vessel === 'sphere' ? (r.ghost ? '구 절반' : '구 그릇') : (r.ghost ? '구 하나만큼' : (r.answer === 1 ? '원기둥의 1/3' : '원기둥 그릇'))) + '</b>.';
+    else if (r && r.mode === 'pour') goal = '목표는 <b>' + esc(pourGoalName(r)) + '</b>.';
     else if (r && r.mode === 'net') goal = '이번엔 <b>' + esc(goalSolidName(r.solid)) + ' 전개도</b>를 접습니다.';
     $('side-mode').innerHTML = info.desc + (goal ? '<br>' + goal : '');
     var tip = (r && (r.hint || r.fillNote)) ? (r.hint || r.fillNote) : info.tip;
@@ -2333,6 +2376,8 @@
     var r = ST.round;
     var ok = shape === r.target;
     ST.ok = ok;
+    markCutResult(ok);
+    lockControls();
     var nx = '<button class="btn lime nx" data-act="next" type="button">' + (isLastRound() ? '스테이지 마무리' : '다음 →') +
       (isRapid() ? '' : ' <span class="k">Enter</span>') + '</button>';
     if (ok) {
@@ -2371,6 +2416,7 @@
     ST.attempts++; ST.stats.attempts++;
     stopPour();
     ST.phase = 'result';
+    lockControls();
     var cap = capOf(), targetFrac = r.answer / cap;
     var level = clamp(sc.level, 0, 1.2);
     var diff = level - targetFrac;
@@ -2432,6 +2478,7 @@
     sc.folded = true;
     sc.foldAt = now();
     ST.phase = r.area ? 'folded' : 'result';
+    if (!r.area) lockControls();
     if (r.area) {
       setFeedback('<b>전개도 완성</b><p>' + (r.area.given || '') + ' — 이제 겉넓이를 π 단위로 맞춰 보세요.</p>', 'good');
       var ar = document.querySelector('.area-row');
@@ -2459,6 +2506,7 @@
     if (ST.coeff === r.area.answer) {
       ST.phase = 'result';
       ST.ok = true;
+      lockControls();
       ST.stats.correct++;
       award(ST.attempts === 1, 120, takeSpeed());
       A.correct(ST.streak);
@@ -2512,6 +2560,9 @@
 
   function nextRound() {
     if (ST.screen !== 'play') return;
+    /* 일시정지 중에는 다음 문제로 넘기지 않는다 — 오버레이 뒤에서 판이 바뀌면
+       학생이 보지 못한 새 문제의 시간만 흐르게 된다. 계속하기에서 이어서 넘긴다. */
+    if (ST.paused) { ST.nextPending = true; return; }
     if (ST.mode === 'timeattack' && ST.taDone) return;
     if (ST.mode === 'lesson') {
       if (isLastRound()) { stageClear(); return; }
@@ -2920,6 +2971,7 @@
     if (ST.phase === 'result') return;
     ST.phase = 'result';
     ST.ok = false;
+    lockControls();
     registerMiss(ST.round.miss);
     ST.streak = 0; setFever(false);
     ST.lives--;
@@ -3034,6 +3086,21 @@
 
   function markCutButtons() {
     $$('.cut-btn').forEach(function (b, i) { b.classList.toggle('on', i === ST.sel); });
+  }
+
+  /* 정답/오답이 난 뒤에는 조작 바를 잠근다 — 결과 화면에서 '베기'를 다시 눌러도
+     아무 일이 없어 손가락이 헛도는 일이 없도록. renderControls()가 다시 그리면 풀린다. */
+  function lockControls() {
+    var c = $('controls');
+    if (!c) return;
+    Array.prototype.forEach.call(c.querySelectorAll('button'), function (b) { b.disabled = true; });
+  }
+  /* 방은 버튼에 정답(초록)·오답(빨강)을 표시 */
+  function markCutResult(ok) {
+    $$('.cut-btn').forEach(function (b, i) {
+      b.classList.toggle('good', !!ok && i === ST.sel);
+      b.classList.toggle('bad', !ok && i === ST.sel);
+    });
   }
 
   function bind() {

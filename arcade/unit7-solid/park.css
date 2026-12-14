@@ -275,6 +275,7 @@ body.fever .hud-squad b{color:#8a6100 !important}
   flex:0 1 auto !important;
   justify-content:flex-start !important;
   width:100%;
+  box-sizing:border-box;            /* 폰에서 가로로 삐져나가 잘리지 않게 */
   max-width:560px;
   margin:auto !important;
   background:#fff;

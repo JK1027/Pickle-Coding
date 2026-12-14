@@ -48,6 +48,14 @@
 .intro-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}
 .intro-meta{font-family:var(--mono);font-size:11px;color:var(--pk-dim);letter-spacing:.06em}
 
+/* 조작 바 잠금 — 정답/오답 결과 화면에서는 [베기]를 다시 눌러도 아무 일이 없으므로
+   버튼을 흐리게 해 헛터치를 막는다(다음 문제가 시작되면 renderControls가 다시 그린다).
+   결과가 난 칸은 초록/빨강 표시가 보이도록 흐림을 풀어 둔다. */
+#controls .btn[disabled]{cursor:default}
+#controls .cut-btn[disabled]{cursor:default}
+#controls .cut-btn.good[disabled],
+#controls .cut-btn.bad[disabled]{opacity:1}
+
 /* ------------------------------------------------------------------ HUD */
 .screen[data-screen="play"]{color:var(--pk-ink)}
 .hud{flex:0 0 auto;display:flex;align-items:center;gap:5px;padding:3px 6px;margin:0 auto 2px;
@@ -455,4 +463,11 @@ body.paused .combo-pop{display:none}
   .cut-row{gap:3px}
   .cut-btn{padding:0 2px;font-size:9.5px;gap:0}
   .cut-btn .num{display:none}
+}
+
+/* 리포트 하단 버튼 — 좁은 폰에서는 한 줄에 3개를 우겨넣지 않고 2+1로 나눠
+   '교사용 크게 보기'가 두 줄로 쪼개지지 않게 한다. */
+@media (max-width:560px){
+  .report-actions{flex-wrap:wrap;gap:7px}
+  .report-actions .btn{flex:1 1 46%;min-width:0;white-space:nowrap}
 }

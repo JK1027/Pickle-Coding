@@ -93,7 +93,7 @@
           mode: 'slice', solid: 'cylinder', target: 'circle',
           prompt: '원기둥을 잘라 <b>밑면과 똑같은 원</b> 단면을 만들어라',
           cuts: ROUND_CUTS, miss: 'cut-direction',
-          win: '축에 수직인 칼날은 밑면과 똑같은 원을 남깁니다.',
+          win: '축에 수직인 칼날은 밑면과 같은 모양의 원을 남깁니다(높이에 따라 크기만 달라집니다).',
           hint: '축(가운데 세로선)에 직각으로 칼날을 눕혀 보세요.',
           notes: {
             rect: '축을 포함해 자르면 직사각형이 나와요. 밑면과 나란한 칼날이 필요합니다.',

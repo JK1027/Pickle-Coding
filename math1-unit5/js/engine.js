@@ -2488,7 +2488,7 @@
     const max = pz.max == null ? 180 : pz.max;
     const target = pz.target;
     const incoming = pz.incoming == null ? target : pz.incoming;
-    let value = Math.round(((min + max) / 2) / step) * step;
+    let value = Math.round((min + max) / 2);
     if (value === target) value = target + step <= max ? target + step : target - step;
 
     const W = 400, H = 268;
@@ -2547,7 +2547,7 @@
     const angleMark = svgEl("path", { class: "gm-angmark" });
     svg.appendChild(angleMark);
 
-    const dial = gmDial(body, { min, max, step, value, ariaLabel: (pz.dialLabel || "거울 각도") });
+    const dial = gmDial(body, { min, max, step: 1, value, ariaLabel: (pz.dialLabel || "거울 각도") });
     function paint() {
       const v = value;
       dial.label.innerHTML = `${esc(pz.dialLabel || "거울 각도")} <b>${v}${pz.unit || "도"}</b>`;
@@ -2567,7 +2567,8 @@
       svg.setAttribute("aria-label", `거울 ${v}도, 빛이 ${v}도 방향으로 나간다`);
     }
     function setValue(v) {
-      value = Math.max(min, Math.min(max, Math.round(v / step) * step));
+      /* 5° 눈금이지만 72°처럼 5의 배수가 아닌 각도도 맞출 수 있게 1° 단위로 움직인다 */
+      value = Math.max(min, Math.min(max, Math.round(v)));
       paint();
       Sound.sfx.tick();
     }
@@ -2578,6 +2579,7 @@
     });
     dial.minus.addEventListener("click", () => setValue(value - step));
     dial.plus.addEventListener("click", () => setValue(value + step));
+    dial.row.querySelector(".gm-range").setAttribute("aria-valuetext", value + "도");
     paint();
 
     const fbBox = feedbackHost(body);

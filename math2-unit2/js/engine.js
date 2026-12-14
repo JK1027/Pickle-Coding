@@ -54,12 +54,12 @@
     let h = 0x811c9dc5;
     for (let i = 0; i < str.length; i++) {
       h ^= str.charCodeAt(i) & 0xff;
-      h = (h * 0x01000193) >>> 0;
+      h = Math.imul(h, 0x01000193) >>> 0;
       /* 한글·기호가 섞여도 같은 값이 나오게 바이트 단위로 한 번 더 */
       const c = str.charCodeAt(i);
       if (c > 0xff) {
         h ^= (c >> 8) & 0xff;
-        h = (h * 0x01000193) >>> 0;
+        h = Math.imul(h, 0x01000193) >>> 0;
       }
     }
     return "h:" + ("00000000" + h.toString(16)).slice(-8);

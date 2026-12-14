@@ -407,6 +407,7 @@
   /* 레버 생성 — 음수 게이트(뒤집어야 함)와 양수 게이트(그대로)를 섞는다 */
   function genLever(level, needFlip) {
     var a = ri(2, 5), ans = ri(-4, 4), sg = pick(SIGN), c;
+    if (ans === 0) ans = 3;
     if (needFlip) {
       c = -a * ans;
       return {

@@ -527,8 +527,8 @@
       ctx.restore();
     }
     /* 직선 이름 */
-    label(ctx, G, -1.16, ym + 0.075, 'm', '#0d5f66');
-    label(ctx, G, -1.16, yn - 0.085, 'n', '#0d5f66');
+    label(ctx, G, -1.03, ym + 0.085, 'm', '#0d5f66');
+    label(ctx, G, -1.03, yn - 0.095, 'n', '#0d5f66');
     /* A(위 교차점)의 빛나는 각 — +x 방향과 횡단선 아래쪽 사이 */
     ctx.save();
     var rA = G.R * 0.34;
@@ -729,44 +729,53 @@
       var dx = q.x - p.x, dy = q.y - p.y;
       var L = Math.hypot(dx, dy) || 1;
       var nx = -dy / L, ny = dx / L;
-      var off = Math.max(5, G.R * 0.026);
-      var gap = Math.max(4, G.R * 0.02);
-      ctx.save();
-      ctx.strokeStyle = '#c2691a';
-      ctx.lineWidth = 2;
+      var off = Math.max(7, G.R * 0.038);
+      var gap = Math.max(8, G.R * 0.038) / G.R;   /* 장면 단위 */
       for (var i = 0; i < n; i++) {
         var t = (i - (n - 1) / 2) * gap;
         var bx = mx + dx / L * t, by = my + dy / L * t;
-        ctx.beginPath();
-        ctx.moveTo(A.wx(G, bx - nx * off / G.R), A.wy(G, by - ny * off / G.R));
-        ctx.lineTo(A.wx(G, bx + nx * off / G.R), A.wy(G, by + ny * off / G.R));
-        ctx.stroke();
+        var x1 = A.wx(G, bx - nx * off / G.R), y1 = A.wy(G, by - ny * off / G.R);
+        var x2 = A.wx(G, bx + nx * off / G.R), y2 = A.wy(G, by + ny * off / G.R);
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+        ctx.lineWidth = 6.5;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.strokeStyle = '#c2691a';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+        ctx.restore();
       }
-      ctx.restore();
     }
     function arcAt(p, q1, q2, rFrac) {
       var a1 = Math.atan2(q1.y - p.y, q1.x - p.x);
       var a2 = Math.atan2(q2.y - p.y, q2.x - p.x);
-      var rad = G.R * (rFrac || 0.075);
+      var rad = G.R * (rFrac || 0.105);
       ctx.save();
-      ctx.strokeStyle = '#c2691a';
-      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.arc(A.wx(G, p.x), A.wy(G, p.y), rad, -Math.max(a1, a2), -Math.min(a1, a2), false);
+      ctx.strokeStyle = 'rgba(255,255,255,0.95)';
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(A.wx(G, p.x), A.wy(G, p.y), rad, -Math.max(a1, a2), -Math.min(a1, a2), false);
+      ctx.strokeStyle = '#c2691a';
+      ctx.lineWidth = 2.6;
       ctx.stroke();
       ctx.restore();
     }
     if (parts === 'SSS') {
       ticks(v[0], v[1], 1); ticks(v[1], v[2], 2); ticks(v[2], v[0], 3);
     } else if (parts === 'SAS') {
-      ticks(v[0], v[1], 1); ticks(v[0], v[2], 2); arcAt(v[0], v[1], v[2], 0.09);
+      ticks(v[0], v[1], 1); ticks(v[0], v[2], 2); arcAt(v[0], v[1], v[2], 0.11);
     } else if (parts === 'ASA') {
-      ticks(v[0], v[1], 1); arcAt(v[0], v[1], v[2], 0.08); arcAt(v[1], v[0], v[2], 0.08);
+      ticks(v[0], v[1], 1); arcAt(v[0], v[1], v[2], 0.10); arcAt(v[1], v[0], v[2], 0.10);
     } else if (parts === 'SSA') {
       /* 두 변 + 끼인각이 아닌 각 */
-      ticks(v[0], v[1], 1); ticks(v[1], v[2], 2); arcAt(v[0], v[1], v[2], 0.08);
+      ticks(v[0], v[1], 1); ticks(v[1], v[2], 2); arcAt(v[0], v[1], v[2], 0.10);
     } else if (parts === 'AAA') {
-      arcAt(v[0], v[1], v[2], 0.08); arcAt(v[1], v[0], v[2], 0.08); arcAt(v[2], v[0], v[1], 0.08);
+      arcAt(v[0], v[1], v[2], 0.10); arcAt(v[1], v[0], v[2], 0.10); arcAt(v[2], v[0], v[1], 0.10);
     }
   }
 

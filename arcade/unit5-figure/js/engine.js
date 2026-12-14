@@ -994,9 +994,9 @@
     if (!b) return;
     var cx = G.cx, cy = G.cy;
     var scale = 0.72 + 0.28 * (b.cores / b.maxCores);
-    var size = Math.min(G.pw, G.ph) * 0.52 * scale;
+    var size = Math.min(G.pw, G.ph) * 0.44 * scale;
     ctx.save();
-    ctx.globalAlpha = 0.22;
+    ctx.globalAlpha = 0.15;
     A.drawCrystal(ctx, G, 0, 0, 0, {});
     var s = A.spr.golem;
     if (s.ok) {
@@ -1008,8 +1008,8 @@
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (b.shield / b.maxShield));
-    ctx.strokeStyle = 'rgba(226,87,111,0.45)';
-    ctx.lineWidth = Math.max(3, G.R * 0.05);
+    ctx.strokeStyle = 'rgba(226,87,111,0.38)';
+    ctx.lineWidth = Math.max(2.4, G.R * 0.030);
     ctx.lineCap = 'round';
     ctx.stroke();
     if (b.flash > 0) {

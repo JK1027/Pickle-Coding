@@ -678,7 +678,7 @@
     S.flash = 0.5; S.flashColor = 'rgba(255,120,140,0.22)';
     SFX.play('wrong');
     var note = ci.note;
-    if (need) note = '지금은 ' + need + ' 이(가) 필요해요. ' + ci.note;
+    if (need) note = '지금 필요한 칩은 ' + need + ' 예요. ' + ci.note;
     fbCard(false, ci.label, note);
     hurt();
   }

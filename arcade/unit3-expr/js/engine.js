@@ -1492,10 +1492,10 @@
      부트
      ===================================================================== */
   function bind() {
-    el.btn_start.onclick = function () { SFX.play('click'); newRun('campaign', 0); };
+    el.btn_start.onclick = function () { SFX.play('click'); openIntro(0); };
     el.btn_continue.onclick = function () {
       SFX.play('click');
-      newRun('campaign', save.cleared ? 0 : Math.min(save.stage, D.stages.length - 1));
+      openIntro(save.cleared ? 0 : Math.min(save.stage, D.stages.length - 1));
     };
     el.btn_timeattack.onclick = function () { SFX.play('click'); newRun('timeattack', 0); };
     el.btn_endless.onclick = function () { SFX.play('click'); newRun('endless', 0); };
@@ -1533,7 +1533,7 @@
     el.cv.addEventListener('pointercancel', onUp);
 
     document.addEventListener('keydown', function (e) {
-      if (screen === 'title' && (e.key === 'Enter' || e.key === ' ')) { newRun('campaign', 0); return; }
+      if (screen === 'title' && (e.key === 'Enter' || e.key === ' ')) { openIntro(0); return; }
       if (e.key === 'Escape') {
         if (screen === 'play') { show('title'); paintTitleBest(); el.help.classList.remove('on'); }
       }

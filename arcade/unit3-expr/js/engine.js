@@ -344,6 +344,8 @@
     }
 
     if (R.d.k === 'merge') {
+      /* 합체 트레이는 벨트 위에 — 공방의 유일한 작업면 */
+      G.benchY = G.beltY - G.H * 0.006;
       var n = R.tokens.length;
       var rows = n <= 3 || !G.tall ? 1 : (n <= 6 ? 2 : 3);
       if (G.tall && n > 4) rows = 2;

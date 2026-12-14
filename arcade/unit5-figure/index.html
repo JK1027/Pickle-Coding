@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>레이저 작도 · 크리스탈 기하 공방 — 중1 수학 5단원 | 피클 아케이드</title>
+<meta name="description" content="중1 수학 5단원 기본 도형과 작도. 수정 기하 공방의 작도대에서 발광기를 돌려 레이저를 쏘고, 맞꼭지각·동위각·엇각 크리스탈을 파열시키며 삼각형의 작도와 합동 조건(SSS·SAS·ASA)까지 익히는 5스테이지 레이저 작도 아케이드.">
+<meta name="theme-color" content="#eafcf7">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23eafcf7'/%3E%3Cpath d='M6 26L26 6' stroke='%2312a08f' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='3.4' fill='%23ffc53d' stroke='%23c48d00' stroke-width='1.3'/%3E%3Cpath d='M16 16l7-7' stroke='%237ef0d4' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../css/arcade.css?v=2">
+<link rel="stylesheet" href="./park.css?v=1">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============================================================ TITLE -->
+  <section class="screen on" data-screen="title">
+    <div class="t-top">
+      <a class="back" href="../">← 아케이드</a>
+      <div class="t-tools">
+        <button class="icon-btn" id="btn-sound" aria-label="소리 켜고 끄기">🔊</button>
+        <button class="icon-btn" id="btn-how" aria-label="조작 도움말">?</button>
+      </div>
+    </div>
+    <div class="t-main">
+      <div class="t-copy">
+        <p class="kicker">중1 수학 · 5단원 · 기본 도형과 작도</p>
+        <h1>레이저 작도<span class="sub">크리스탈 기하 공방</span></h1>
+        <p class="lead">수정 기하 공방의 <b>작도대</b>가 켜졌어요. 가운데 <b>발광기를 끌어 돌리고</b> <b>탭해서 빔을 발사</b>하세요. 각의 관계로 결정을 골라 파열시키고, <b>맞꼭지각·동위각·엇각</b>과 <b>삼각형의 작도·합동 조건</b>을 손으로 확인합니다.</p>
+        <div class="facts">
+          <span>5스테이지 · 결정 45</span>
+          <span>직선 · 각 · 평행선</span>
+          <span>삼각형 작도 · 합동</span>
+          <span>약 15~20분</span>
+        </div>
+        <div class="t-cta">
+          <button class="btn lime xl" id="btn-start" type="button">작도 시작 <span class="k">Enter</span></button>
+          <button class="btn xl" id="btn-continue" type="button">이어하기</button>
+        </div>
+        <div class="t-modes">
+          <button class="mode-card" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>60초 동안 결정 폭주 · 점수 등급</span></button>
+          <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 작도</b><span>수정 3개 · 점점 빨라지는 조준</span></button>
+        </div>
+        <p class="t-best" id="title-best">아직 기록이 없어요</p>
+        <button class="t-reset" id="btn-reset" type="button">이 기기 기록 지우기</button>
+      </div>
+      <div class="t-art"><canvas id="cv-title" aria-label="레이저 작도 미리보기"></canvas></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ INTRO -->
+  <section class="screen" data-screen="intro">
+    <div class="intro-wrap">
+      <div class="intro-top">
+        <button class="btn ghost small" id="btn-intro-back" type="button">← 나가기</button>
+        <span class="istep" id="intro-step">1 / 5</span>
+      </div>
+      <div class="intro-dots" id="intro-dots"></div>
+      <div class="intro-badge" id="intro-badge">①</div>
+      <h2 id="intro-name">점 · 선 · 면</h2>
+      <p class="intro-concept" id="intro-concept"></p>
+      <p class="intro-text" id="intro-text"></p>
+      <div class="intro-tip"><span>💠</span><div id="intro-tip"></div></div>
+      <div class="intro-foot">
+        <span class="intro-meta" id="intro-rounds">결정 9개 · 3분</span>
+        <button class="btn lime" id="btn-intro-go" type="button">작도 시작</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================= PLAY -->
+  <section class="screen" data-screen="play">
+    <div class="play-shell">
+
+      <aside class="side-panel side-l" aria-label="기하 학습 대시보드">
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">📖</span>이번 스테이지</h3>
+          <p class="pk-sub" id="side-guide-stage">① 점 · 선 · 면</p>
+          <div class="pk-rows" id="side-guide"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">💠</span>작도 진도</h3>
+          <div class="pk-prog" id="side-progress"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">📊</span>이번 판 기록</h3>
+          <div class="pk-rows" id="side-run"></div>
+        </section>
+      </aside>
+
+      <div class="stage">
+        <div class="hud">
+          <button class="icon-btn" id="btn-home" aria-label="나가기">✕</button>
+          <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">점 · 선 · 면</span></div>
+          <div class="dots" id="hud-dots"></div>
+          <span class="hud-time" id="hud-time">60</span>
+          <div class="hud-res">
+            <span class="chip-pill kill" title="파열한 결정"><i>💠</i><b id="res-kills">0/9</b></span>
+            <span class="chip-pill combo" id="pill-combo" title="연속 정답"><i>⚡</i><b id="res-combo">0</b></span>
+          </div>
+          <div class="hearts" id="hud-energy" aria-label="수정 에너지"></div>
+          <span class="score" id="hud-score">0</span>
+        </div>
+
+        <div class="play-head">
+          <p class="prompt" id="prompt" aria-live="polite"></p>
+          <div class="timerbar" id="timerbar"><i id="timerfill"></i></div>
+        </div>
+
+        <div class="cabinet" id="cabinet">
+          <div class="canvas-wrap" id="wrap">
+            <canvas id="cv" role="img" aria-label="레이저 작도 게임 화면: 작도대 가운데 발광기, 조준 빔, 각도 표시, 크리스탈 결정"></canvas>
+            <div class="feed" id="feed"></div>
+            <div class="boss-tag" id="boss-tag"><span>기하 골렘</span><i id="boss-hp">◆◆◆</i></div>
+          </div>
+        </div>
+
+        <div class="controls" id="controls">
+          <div class="chips" id="chips" role="group" aria-label="도구 칩"></div>
+          <div class="pad-hint" id="padhint" aria-hidden="true">
+            <b>끌어서 조준</b><i>·</i><b>탭하면 발사</b><i>·</i><kbd>← →</kbd> 5° 회전 <i>·</i> <kbd>Enter</kbd> 발사 <i>·</i> <kbd>1~4</kbd> 칩 선택
+          </div>
+        </div>
+      </div>
+
+      <aside class="side-panel side-r" aria-label="조작과 개념 안내">
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🎮</span>조작</h3>
+          <div class="pk-keys">
+            <div class="pk-key"><kbd>끌기</kbd><span>빔 방향 돌리기</span></div>
+            <div class="pk-key"><kbd>탭</kbd><span>빔 발사</span></div>
+            <div class="pk-key"><kbd>← →</kbd><span>5°씩 회전</span></div>
+            <div class="pk-key"><kbd>Enter</kbd><span>발사</span></div>
+            <div class="pk-key"><kbd>1 2 3 4</kbd><span>도구 칩 선택</span></div>
+            <div class="pk-key"><kbd>M</kbd><span>소리</span></div>
+            <div class="pk-key"><kbd>Esc</kbd><span>나가기</span></div>
+          </div>
+          <p class="pk-note">오른쪽 위 숫자가 <b>지금 조준한 각도</b>예요. 빔이 결정에 가까워지면 <b>딱 붙습니다</b>.</p>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">📐</span>개념 카드</h3>
+          <div class="pk-rows" id="side-angle"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🚨</span>오개념 경보</h3>
+          <div class="pk-rows" id="side-codes"></div>
+        </section>
+      </aside>
+
+    </div>
+  </section>
+
+  <!-- ============================================================ CLEAR -->
+  <section class="screen" data-screen="clear">
+    <div class="clear-wrap">
+      <div class="clear-badge" id="clear-badge">①</div>
+      <h2 id="clear-title">스테이지 클리어</h2>
+      <p class="clear-conc" id="clear-conc"></p>
+      <div class="clear-rows" id="clear-rows"></div>
+      <div class="clear-actions">
+        <button class="btn lime xl" id="btn-clear-next" type="button">다음 스테이지 →</button>
+        <button class="btn" id="btn-clear-report" type="button">수업 리포트</button>
+        <button class="btn ghost" id="btn-clear-home" type="button">아케이드 홈</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================== REPORT -->
+  <section class="screen" data-screen="report">
+    <div class="report-wrap">
+      <div class="report-top">
+        <span class="record-ribbon" id="record-ribbon">★ 신기록!</span>
+      </div>
+      <div id="report-mount"></div>
+      <div id="report-cert"></div>
+      <div class="report-actions">
+        <button class="btn lime" id="btn-report-again" type="button">다시 플레이</button>
+        <button class="btn" id="btn-report-stage" type="button">스테이지 선택</button>
+        <button class="btn ghost" id="btn-report-home" type="button">아케이드 홈</button>
+      </div>
+      <p id="report-best" class="t-best"></p>
+    </div>
+  </section>
+
+</div>
+
+<!-- ============================================================== HELP -->
+<div class="help" id="help">
+  <div class="help-card">
+    <h3>조작 한눈에</h3>
+    <p class="sub">터치·마우스·키보드 어느 쪽으로도 끝까지 플레이할 수 있어요.</p>
+    <div class="help-row"><span>빔 방향 돌리기</span><kbd>화면 끌기 / ← →</kbd></div>
+    <div class="help-row"><span>빔 발사</span><kbd>탭 / Enter</kbd></div>
+    <div class="help-row"><span>도구 칩 고르기</span><kbd>탭 / 1 2 3 4</kbd></div>
+    <div class="help-row"><span>일시정지 · 나가기</span><kbd>Esc</kbd></div>
+    <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
+    <p class="help-note">작도대 가운데 <b>발광기</b>에서 빛이 나갑니다. 화면을 끌면 빛이 따라 돌고, 결정에 가까워지면 <b>딱 붙어요</b>. 탭해서 발사하면 맞은 결정이 <b>파열</b>합니다. 틀린 결정은 그 함정의 이름이 1~2줄로 뜨고, 수정이 하나 깎입니다. 수정이 다 닳아도 수업 모드에서는 <b>수정 수리</b>로 이어집니다.</p>
+    <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
+  </div>
+</div>
+
+<div class="combo-pop" id="combo-pop"></div>
+<div class="toast" id="toast"></div>
+
+<script src="../js/save.js?v=2"></script>
+<script src="../js/report.js?v=5"></script>
+<script src="./js/data.js?v=1"></script>
+<script src="./js/art.js?v=1"></script>
+<script src="./js/audio.js?v=1"></script>
+<script src="./js/engine.js?v=1"></script>
+</body>
+</html>

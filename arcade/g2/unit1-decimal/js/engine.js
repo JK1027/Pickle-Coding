@@ -255,6 +255,7 @@
 
   function startRound(i) {
     S.roundIdx = i;
+    S.roundT = 0;
     S.sub = { phase: 'run', wrongs: 0, doneT: 0 };
     S.flies = []; S.texts = []; S.stampT = 0;
     S.hl = -1; S.drag = null; S.scan = null; S.nudge = 0;
@@ -599,6 +600,7 @@
   function update(dt) {
     if (!S || S.paused) return;
     S.t += dt;
+    S.roundT = (S.roundT || 0) + dt;
     if (S.feverT > 0) { S.feverT -= dt; if (S.feverT <= 0) document.body.classList.remove('fever'); }
     if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 1.7);
     if (S.flash > 0) S.flash = Math.max(0, S.flash - dt * 1.9);
@@ -750,7 +752,7 @@
 
     /* 스캐너 아치 — 라인의 검문 게이트 */
     var archX = L.gateX;
-    var archW = Math.max(18, cs * 0.34);
+    var archW = Math.max(22, cs * 0.6);
     var archTop = L.cardY - cs * 0.42;
     var archBot = L.belt.y + L.belt.h * 0.62;
     var scanning = S.card && (S.card.hold || S.card.auto);
@@ -777,6 +779,7 @@
     ctx.strokeStyle = scanning ? '#4dabf7' : '#bfe0ff';
     ctx.lineWidth = 2; ctx.stroke();
     /* 램프 */
+    A.mtx(ctx, 'SCAN GATE', archX, hy - cs * 0.24, Math.max(7, cs * 0.13), '#9fb6cd', 800, 'center', 'bottom');
     var lampCol = info ? (info.finite ? '#4ecb71' : '#ff8fa3') : (scanning ? '#ffc53d' : '#cbd9e8');
     ctx.beginPath();
     ctx.fillStyle = lampCol;
@@ -804,14 +807,16 @@
     }
     ctx.restore();
 
-    /* 검수 로봇 — 벨트 왼쪽 끝에서 지켜본다 */
-    var mh = Math.min(L.belt.h * 2.4, L.inner.h * 0.28, 120);
-    if (mh > 46) {
-      A.drawScanner(ctx, L.inner.x - mh * 0.06, archBot - mh * 0.92, mh, { flip: true, t: S.t, alpha: 0.98 });
-    }
 
     /* 벨트 */
     A.drawBelt(ctx, L.belt, S.t, { speed: S.card && (S.card.hold || S.card.auto) ? 12 : (S.feverT > 0 ? 78 : 48) });
+
+    /* 검수 로봇 — 벨트 앞에서 카드를 지켜본다 */
+    var mh = Math.min(L.belt.h * 2.2, L.inner.h * 0.26, 116);
+    if (mh > 46) {
+      A.drawScanner(ctx, L.inner.x + L.inner.w * 0.005, L.belt.y + L.belt.h * 0.34 - mh * 0.92, mh,
+        { flip: true, t: S.t, alpha: 1, bob: false });
+    }
 
     /* 카드 */
     if (S.card) {
@@ -821,14 +826,34 @@
       var sc = S.card.scan > 0 && S.card.scan < 1 ? 1 + Math.sin(S.t * 18) * 0.012 : 1;
       A.drawCard(ctx, rect, t.n, t.d, { state: S.card.state, scale: sc });
       S.hit.push({ id: 'card', x: rect.x, y: rect.y, w: rect.w, h: rect.h });
-      /* 진행 게이지 */
-      ctx.save();
-      var pgW = cs * 0.82, pgX = cx - pgW / 2, pgY = rect.y + cs + 6;
-      ctx.fillStyle = 'rgba(255,255,255,.8)';
-      A.rr(ctx, pgX, pgY, pgW, 4, 2); ctx.fill();
-      ctx.fillStyle = S.card.scanned ? '#4ecb71' : '#4dabf7';
-      A.rr(ctx, pgX, pgY, pgW * (S.card.scanned ? 1 : S.card.scan), 4, 2); ctx.fill();
-      ctx.restore();
+      /* 스캔 결과 — 카드 바로 위에 분해 칩 */
+      if (S.card.scanned && info) {
+        var txt1 = info.reduced
+          ? (t.n + '/' + t.d + ' = ' + info.rn + '/' + info.rd)
+          : ('분모 ' + info.rd + ' = ' + (info.factors.join(' · ') || '1'));
+        var fs2 = Math.max(10, Math.min(15, cs * 0.24));
+        var tw = A.measure(ctx, txt1, fs2, 900) + fs2 * 1.8;
+        var bx2 = cx - tw / 2, by2 = rect.y - fs2 * 2.6;
+        ctx.save();
+        A.shadow(ctx, 'rgba(31,71,110,.16)', 12, 4);
+        ctx.fillStyle = info.finite ? '#f2fff9' : '#fff6f8';
+        A.rr(ctx, bx2, by2, tw, fs2 * 1.9, fs2 * 0.95); ctx.fill();
+        A.noShadow(ctx);
+        ctx.strokeStyle = info.finite ? '#8fe0c8' : '#ffb3c1';
+        ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.restore();
+        A.txt(ctx, txt1, cx, by2 + fs2 * 1.32, fs2, info.finite ? '#1f8f78' : '#c23a55', 900, 'center');
+        if (info.extra.length) {
+          var tag = '남은 소인수 ' + info.extra.join(' · ');
+          A.txt(ctx, tag, cx, by2 - fs2 * 0.5, Math.max(8, fs2 * 0.8), '#c23a55', 800, 'center');
+        }
+      } else if ((S.roundT || 0) < 6.5 && S.card.state === 'run') {
+        var pulse = 0.6 + 0.4 * Math.sin(S.t * 4);
+        ctx.save();
+        ctx.globalAlpha = pulse;
+        A.txt(ctx, '길게 눌러 스캔', cx, rect.y - 12, Math.max(9, cs * 0.18), '#2f7fb8', 900, 'center');
+        ctx.restore();
+      }
       if (S.card.state === 'ok') {
         ctx.save();
         ctx.globalAlpha = 0.9;

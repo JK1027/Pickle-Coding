@@ -537,6 +537,11 @@
   function update(dt) {
     if (!S || S.paused) return;
     S.t += dt;
+    /* 타임어택은 벽시계 기준 — 연출 중에도 줄어든다 */
+    if (mode === 'timeattack' && S.phase === 'run') {
+      S.limitT += dt;
+      if (S.limitT >= 60) { endRun('time'); return; }
+    }
     if (S.feverT > 0) { S.feverT -= dt; if (S.feverT <= 0) document.body.classList.remove('fever'); }
     if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 1.7);
     if (S.flash > 0) S.flash = Math.max(0, S.flash - dt * 1.9);
@@ -564,11 +569,6 @@
     }
     if (!S.step) return;
     if (S.readyT > 0) { S.readyT -= dt; return; }
-
-    if (mode === 'timeattack') {
-      S.limitT += dt;
-      if (S.limitT >= 60) { endRun('time'); return; }
-    }
 
     if (S.sel.phase !== 'idle') return;
     S.timeLeft -= dt;
@@ -853,9 +853,13 @@
     var acc = run.attempts ? run.correct / run.attempts : 0;
     var grade = gradeOf(acc, S.score);
     if (mode === 'timeattack') {
-      if (S.score > (save.ta.score || 0)) save.ta = { score: S.score, grade: grade, accuracy: acc, solved: S.solved };
+      if (S.score > (save.ta.score || 0) || S.solved > (save.ta.solved || 0)) {
+        save.ta = { score: Math.max(S.score, save.ta.score || 0), grade: grade, accuracy: acc, solved: Math.max(S.solved, save.ta.solved || 0) };
+      }
     } else if (mode === 'endless') {
-      if (S.score > (save.endless.score || 0)) save.endless = { score: S.score, solved: S.solved };
+      if (S.score > (save.endless.score || 0) || S.solved > (save.endless.solved || 0)) {
+        save.endless = { score: Math.max(S.score, save.endless.score || 0), solved: Math.max(S.solved, save.endless.solved || 0) };
+      }
     } else if (mode === 'challenge') {
       if (S.solved > (save.challenge.solved || 0) || S.score > (save.challenge.score || 0)) {
         save.challenge = {

@@ -50,12 +50,14 @@
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
+  let saveDisabled = false;
   const tr = { timers: [] };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
   /* ───────────────────────── 저장 ───────────────────────── */
   function save() {
+    if (saveDisabled) return; /* 진행 기록 지우기 직후 — 다시 쓰지 않는다 */
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
   }
   function loadSave() {
@@ -69,6 +71,23 @@
   }
   function clearSave() {
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+  }
+
+  /* ─── 기록 시간 ───
+     stageStartedAt = 지금 화면을 보고 있는 구간의 시작, elapsed = 지난 구간들의 합.
+     탭을 떠나 있던 시간(자리를 비웠거나 다음 날 이어하기)은 빼고, 실제로 플레이한
+     시간만 센다. 예전에는 시작 시각만 저장해 두고 엔딩에서 빼서, 하루 뒤에
+     이어하기만 해도 '기록 시간 24:00:00'처럼 부풀었다. */
+  function clockAccrue() {
+    if (!state.stageStartedAt) return;
+    const seg = Date.now() - state.stageStartedAt;
+    if (seg > 0) state.elapsed = (Number(state.elapsed) || 0) + seg;
+    state.stageStartedAt = Date.now();
+    save();
+  }
+  function clockTotal() {
+    const seg = state.stageStartedAt ? Math.max(0, Date.now() - state.stageStartedAt) : 0;
+    return (Number(state.elapsed) || 0) + seg;
   }
 
   /* ───────────────────────── 유틸 ───────────────────────── */
@@ -378,6 +397,7 @@
     state.progress[n] = blankProgress();
   }
   function startStage(n, opts = {}) {
+    const switchingStage = state.stage !== n;
     state.stage = n;
     nudgeRoomId = null;
     state.heldItem = null;
@@ -385,7 +405,10 @@
       resetStageProgress(n);
       state.stageStartedAt = Date.now();
       state.elapsed = 0;
-    } else if (!state.stageStartedAt) {
+    } else {
+      /* 이어하기 — 끊긴 동안의 시간은 세지 않고 지금부터 다시 센다.
+         다른 단계로 옴기면 그 단계의 기록 시간을 새로 센다. */
+      if (switchingStage) state.elapsed = 0;
       state.stageStartedAt = Date.now();
     }
     endingShown = false;
@@ -3067,7 +3090,8 @@
     state.lastEnding = kind;
     const sd = stageData(kind === "true" ? 2 : 1);
     const end = sd.ending;
-    state.elapsed = Date.now() - (state.stageStartedAt || Date.now());
+    state.elapsed = clockTotal();
+    state.stageStartedAt = 0;
     if (kind === "normal") {
       state.normalSeen = true;
       state.runNormalSeen = true;
@@ -3276,6 +3300,7 @@
         return;
       }
       clearInterval(resetTick);
+      saveDisabled = true;
       clearSave();
       resetArmed = false;
       location.reload();
@@ -3304,9 +3329,18 @@
     /* 피드백은 어떤 상태 변경이든 즉시 지운다 — 틀린 문구가 남지 않게 */
     const pbody = $("puzzleBody");
     const clearPuzzleFeedback = () => { const fb = pbody.querySelector(".fb"); if (fb) fb.remove(); };
+    /* 피드백은 지우되, 누르는 순간(pointerdown)에는 지우지 않는다.
+       .fb 가 사라지면 카드 높이가 줄어 가운데 정렬이 다시 잡히고, 그 순간 버튼이
+       손가락 밑에서 움직여 pointerup 이 다른 곳에 닿는다 → 클릭이 통째로 씹혔다.
+       같은 피드백 노드가 남아 있을 때만 조금 뒤에 지운다(새 피드백은 건드리지 않는다). */
+    const scheduleFeedbackClear = () => {
+      const fb = pbody.querySelector(".fb");
+      if (!fb) return;
+      setTimeout(() => { if (fb.parentNode === pbody) fb.remove(); }, 320);
+    };
     pbody.addEventListener("pointerdown", (e) => {
       if (e.target && e.target.closest && e.target.closest(".btn-primary")) return;
-      clearPuzzleFeedback();
+      scheduleFeedbackClear();
     }, true);
     pbody.addEventListener("input", clearPuzzleFeedback, true);
 
@@ -3376,6 +3410,11 @@
     applyBright();
     Sound.setSfx(state.sfx);
     Sound.setVolume(state.vol);
+    /* 저장된 BGM 꺼짐을 첫 화면부터 적용한다 — 예전에는 사운드 엔진 기본값이 켜짐이라
+       시작 버튼을 누를 때 잠깐 소리가 났다. (켜짐은 첫 터치 뒤 kick 이 처리한다) */
+    if (!state.bgm) Sound.setBgm(false);
+    /* 기록 시간 — 이번 세션은 지금부터 센다(지난 세션 몫은 elapsed 에 쌓여 있다) */
+    state.stageStartedAt = Date.now();
     if (state.bgm) {
       const kick = () => {
         Sound.unlockAudio();
@@ -3397,6 +3436,9 @@
     };
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
+    /* 탭을 떠날 때 그때까지의 플레이 시간을 쌓아 둔다 */
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") clockAccrue(); });
+    window.addEventListener("pagehide", clockAccrue);
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
   }
 

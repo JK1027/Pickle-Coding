@@ -504,7 +504,7 @@ const GAME = {
             range: 24,
             countLabel: "24의 약수의 개수 (개)", answer: 8, width: 2,
             countTraps: {
-              6: { who: "harin", text: "1과 자기 자신도 약수예요. 그걸 빼면 답이 하나 모자라요." },
+              6: { who: "harin", text: "1과 자기 자신도 약수예요. 둘 다 빼면 두 개가 모자라요." },
               7: { who: "soyul", text: "하나 남았어. 1, 2, 3, 4, 6, 8, 12, 24. 여덟 개야." },
               4: { who: "harin", text: "약수를 절반만 셌어요. 12랑 24도 24의 약수예요." },
             },
@@ -648,8 +648,8 @@ const GAME = {
             fields: [
               { key: "n", label: "① 최대 학생 수 (명)", answer: 2, width: 2, traps: {
                 1: { who: "soyul", text: "한 명한테 다 주면 '최대한 많은'이 아니야. 둘 다 나누는 수를 찾아." },
-                24: { who: "soyul", text: "24는 6과 8을 곱한 값이야. 곱이 아니라, 공통으로 나누는 수." },
-                48: { who: "soyul", text: "48은 두 수의 공배수야. 학생 수는 공약수에서 골라야 해." },
+                24: { who: "soyul", text: "24는 6과 8의 공배수야. 학생 수는 둘 다 나누는 공약수에서 골라야 해." },
+                48: { who: "soyul", text: "48은 6과 8을 곱한 값이야. 곱한 수가 아니라, 공통으로 나누는 수를 찾아야 해." },
                 14: { who: "harin", text: "6+8이에요. 더하는 게 아니라, 둘 다 나머지 없이 나누는 수를 찾아야죠." },
               } },
               { key: "candy", label: "② 1인당 사탕 (개)", answer: 3, width: 2, traps: {
@@ -1110,7 +1110,7 @@ const GAME = {
             preset: [2, 3, 4, 6, 8, 12],
             countLabel: "24의 약수의 개수 (개)", answer: 8, width: 2,
             countTraps: {
-              6: { who: "harin", text: "1과 자기 자신도 약수예요. 그걸 빼면 답이 하나 모자라요." },
+              6: { who: "harin", text: "1과 자기 자신도 약수예요. 둘 다 빼면 두 개가 모자라요." },
               7: { who: "soyul", text: "하나 남았어. 1, 2, 3, 4, 6, 8, 12, 24. 여덟 개야." },
             },
             after: {

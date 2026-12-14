@@ -610,6 +610,13 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 }
 .toast.warn { border-color: rgba(200,85,61,.5); color: #ffd2c8; }
 .toast.out { opacity: 0; transform: translateY(-6px); transition: all .4s; }
+/* 짧은 화면(가로로 눌린 휴대폰 등) — 방 이동 화살표와 자물쇠·대화 버튼이 겹치지 않게
+   버튼을 화살표 왼쪽으로 비키고, '대화 다시 보기'는 HUD 아래 오른쪽으로 옮긴다. */
+@media (max-height: 560px) {
+  .puzzle-fab { right: 64px; }
+  .guide-fab { top: calc(var(--hud-h, 90px) + 10px); bottom: auto; right: 12px; }
+}
+
 @keyframes toastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 
 /* ───────────────────────── 모달 공통 ───────────────────────── */

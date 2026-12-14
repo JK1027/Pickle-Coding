@@ -162,7 +162,7 @@
       beltY: belt.y,
       oven: oven,
       chef: chef,
-      chipH: clamp(H * (view.tall ? 0.078 : 0.088), 38, 74),
+      chipH: clamp(H * (view.tall ? 0.070 : 0.088), 36, 74),
       tokenH: clamp(H * (view.tall ? 0.082 : 0.094), 40, 76)
     };
     g.chipH = Math.min(g.chipH, W * 0.20);
@@ -338,7 +338,7 @@
         it.x = it.off * G.W + it.w * 0.5;
         it.y = G.beltY + (lanes === 2 && it.lane ? G.laneGap : (lanes === 2 ? -G.laneGap : 0));
       });
-      G.laneGap = lanes === 2 ? G.chipH * 0.62 : 0;
+      G.laneGap = lanes === 2 ? G.chipH * 0.52 : 0;
       G.lanes = lanes;
       R.G = G;
     }

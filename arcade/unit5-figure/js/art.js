@@ -385,7 +385,7 @@
     dot(ctx, G, 0, 0, '#0d5f66');
     dot(ctx, G, bx, by, '#0d5f66');
     label(ctx, G, bx + Math.cos(a) * 0.085 - Math.sin(a) * 0.02, by + Math.sin(a) * 0.085 + Math.cos(a) * 0.02, sc.nameB || 'B', '#0d5f66');
-    label(ctx, G, -Math.cos(a) * 0.11 - Math.sin(a) * 0.10, -Math.sin(a) * 0.11 + Math.cos(a) * 0.10, sc.nameA || 'A', '#0d5f66');
+    label(ctx, G, -0.085, -0.145, sc.nameA || 'A', '#0d5f66');
   }
 
   /* 직선/반직선/선분 이름 장면 — ㉠ 빔의 생김새 */

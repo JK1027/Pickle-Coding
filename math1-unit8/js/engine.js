@@ -865,6 +865,22 @@
     showStanding(who);
   }
   /* ─────────── 반신 스탠딩 — 말하는 사람이 대사창 위로 올라온다 ─────────── */
+  /* 반신 그림은 한 장에 0.6~1MB다. 대사가 빨리 넘어가면 화면 쪽 img 의 요청이
+     중간에 취소되어(ERR_ABORTED) 다음 등장에서 다시 받아야 한다.
+     인물별 로더를 하나씩 붙들어 두고, 다 받은 뒤에 화면에 건다. */
+  const bustLoaders = {};
+  function loadBust(url, apply) {
+    let e = bustLoaders[url];
+    if (!e) {
+      const el = new Image();
+      e = bustLoaders[url] = { el, ready: false, apply: null };
+      el.onload = () => { e.ready = true; if (e.apply) e.apply(); };
+      el.onerror = () => { e.ready = true; if (e.apply) e.apply(); };
+      el.src = url;
+    }
+    e.apply = apply;
+    if (e.ready) apply();
+  }
   function showStanding(who) {
     const wrap = $("standing");
     const img = $("standingImg");
@@ -873,8 +889,10 @@
     if (!ch || !ch.bust) return;   /* 나레이션 동안에는 마지막 인물을 그대로 둔다 */
     if (img.dataset.who !== who) {
       img.dataset.who = who;
-      img.src = ch.bust;
       img.alt = ch.name + " 반신";
+      loadBust(ch.bust, () => {
+        if (img.dataset.who === who) img.src = ch.bust;
+      });
     }
     wrap.style.setProperty("--bust-scale", ch.bustScale || 1);
     wrap.classList.toggle("st-fade", !!ch.bustFade);
@@ -2540,15 +2558,19 @@
       const pbody = $("puzzleBody");
       if (!pbody) return;
       const clearPuzzleFeedback = () => { const fb = pbody.querySelector(".fb"); if (fb) fb.remove(); };
-      pbody.addEventListener("pointerdown", (e) => {
-        if (e.target && e.target.closest && e.target.closest(".btn-primary")) return;
-        clearPuzzleFeedback();
-      }, true);
+      /* 피드백은 '누른 뒤'에 지운다. pointerdown에서 지우면 그 순간 시트 높이가 줄어
+         (가운데·아래 정렬된 카드가 움직여) 손가락을 떼기 전에 보기가 밀리고,
+         그 탭이 통째로 먹힌다. */
+      pbody.addEventListener("pointerup", clearPuzzleFeedback, true);
       pbody.addEventListener("input", clearPuzzleFeedback, true);
     })();
     $("dialogue").addEventListener("click", advanceDialogue);
     $("dialogue").addEventListener("keydown", (e) => {
-      if (e.key === " " || e.key === "Enter") { e.preventDefault(); advanceDialogue(); }
+      if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        e.stopPropagation(); /* document 핸들러가 같은 키로 또 넘기지 않게 */
+        advanceDialogue();
+      }
     });
     $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
 

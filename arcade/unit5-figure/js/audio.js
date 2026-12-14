@@ -5,13 +5,20 @@
 (function (global) {
   'use strict';
 
-  var ac = null, master = null, enabled = true;
+  var ac = null, master = null, enabled = true, resumeT = 0;
   var STORE = 'arcade.5.laser-atelier.sound';
 
   try { if (localStorage.getItem(STORE) === '0') enabled = false; } catch (e) {}
 
   function ensure() {
-    if (ac) { if (ac.state === 'suspended') ac.resume(); return ac; }
+    if (ac) {
+      /* 브라우저가 오디오 장치를 열지 못해도 게임은 그대로 돌아가야 한다 */
+      if (ac.state === 'suspended' && Date.now() - resumeT > 900) {
+        resumeT = Date.now();
+        try { var pr = ac.resume(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+      }
+      return ac;
+    }
     var AC = global.AudioContext || global.webkitAudioContext;
     if (!AC) return null;
     try {

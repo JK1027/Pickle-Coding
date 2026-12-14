@@ -405,10 +405,12 @@
       ctx.moveTo(A.wx(G, -dx * 1.3), A.wy(G, -dy * 1.3));
       ctx.lineTo(A.wx(G, dx * 1.3), A.wy(G, dy * 1.3));
     } else if (sc.type === 'rayAB') {
-      ctx.moveTo(A.wx(G, 0.3 * dx), A.wy(G, 0.3 * dy));
+      /* 반직선 AB — A(왼쪽 점)에서 시작해 B를 지나 오른쪽 끝까지 */
+      ctx.moveTo(A.wx(G, -0.3 * dx), A.wy(G, -0.3 * dy));
       ctx.lineTo(A.wx(G, dx * 1.3), A.wy(G, dy * 1.3));
     } else if (sc.type === 'rayBA') {
-      ctx.moveTo(A.wx(G, -0.3 * dx), A.wy(G, -0.3 * dy));
+      /* 반직선 BA — B(오른쪽 점)에서 시작해 A를 지나 왼쪽 끝까지 */
+      ctx.moveTo(A.wx(G, 0.3 * dx), A.wy(G, 0.3 * dy));
       ctx.lineTo(A.wx(G, -dx * 1.3), A.wy(G, -dy * 1.3));
     } else {
       ctx.moveTo(A.wx(G, -0.3 * dx), A.wy(G, -0.3 * dy));
@@ -423,12 +425,17 @@
     /* 양 끝 표시 */
     if (sc.type === 'line') {
       arrowsOn(ctx, G, -dx * 1.3, -dy * 1.3, dx * 1.3, dy * 1.3, true);
+      dot(ctx, G, -0.3 * dx, -0.3 * dy, '#0d5f66', Math.max(2.4, G.R * 0.013));
+      dot(ctx, G, 0.3 * dx, 0.3 * dy, '#0d5f66', Math.max(2.4, G.R * 0.013));
     } else if (sc.type === 'rayAB') {
-      arrowsOn(ctx, G, 0.3 * dx, 0.3 * dy, dx * 1.3, dy * 1.3, false);
-      dot(ctx, G, 0.3 * dx, 0.3 * dy, '#0d5f66');
+      /* 시작점 A 를 크게, 지나는 점 B 를 함께 찍는다 */
+      arrowsOn(ctx, G, -0.3 * dx, -0.3 * dy, dx * 1.3, dy * 1.3, false);
+      dot(ctx, G, -0.3 * dx, -0.3 * dy, '#0d5f66', Math.max(3, G.R * 0.016));
+      dot(ctx, G, 0.3 * dx, 0.3 * dy, '#0d5f66', Math.max(2.4, G.R * 0.013));
     } else if (sc.type === 'rayBA') {
-      arrowsOn(ctx, G, -0.3 * dx, -0.3 * dy, -dx * 1.3, -dy * 1.3, false);
-      dot(ctx, G, -0.3 * dx, -0.3 * dy, '#0d5f66');
+      arrowsOn(ctx, G, 0.3 * dx, 0.3 * dy, -dx * 1.3, -dy * 1.3, false);
+      dot(ctx, G, 0.3 * dx, 0.3 * dy, '#0d5f66', Math.max(3, G.R * 0.016));
+      dot(ctx, G, -0.3 * dx, -0.3 * dy, '#0d5f66', Math.max(2.4, G.R * 0.013));
     } else {
       dot(ctx, G, -0.3 * dx, -0.3 * dy, '#0d5f66');
       dot(ctx, G, 0.3 * dx, 0.3 * dy, '#0d5f66');
@@ -500,9 +507,10 @@
       { color: 'rgba(14,94,102,0.82)', lw: 2.6 });
     /* 평행한 두 직선 (평행하지 않으면 살짝 벌어진다) */
     if (sc.notParallel) {
+      /* B(횡단선과 n의 교점)를 중심으로 살짝 기울인다 — 점 B가 직선 위에 정확히 놓이도록 */
       line(ctx, G, -1.28, ym, 1.28, ym, { color: 'rgba(14,94,102,0.82)', lw: 2.6 });
       var tilt = 0.055;
-      line(ctx, G, -1.28, yn, 1.28, yn + tilt * 2, { color: 'rgba(14,94,102,0.82)', lw: 2.6 });
+      line(ctx, G, -1.28, yn + tilt, 1.28, yn - tilt, { color: 'rgba(14,94,102,0.82)', lw: 2.6 });
     } else {
       line(ctx, G, -1.28, ym, 1.28, ym, { color: 'rgba(14,94,102,0.82)', lw: 2.6 });
       line(ctx, G, -1.28, yn, 1.28, yn, { color: 'rgba(14,94,102,0.82)', lw: 2.6 });
@@ -610,9 +618,15 @@
       return { x: -len / 2, y: y, len: len, ang: 0 };
     });
 
+    /* 애니메이션은 '답이 맞았는지'가 아니라 '이 세 막대로 삼각형이 만들어지는지'로 정한다.
+       만들 수 있는 조합인데 '안 된다'고 답했다면 막대는 그래도 삼각형으로 붙어야 하고,
+       만들 수 없는 조합이면 정답을 골라도 막대는 무너져야 한다. */
+    var can = !!tri;
+    /* 길이가 '?'인 막대가 있으면 만들 수 있는지 자체를 판정할 수 없다 → 연출 없이 그대로 둔다 */
+    var undecided = nums.some(function (v) { return v === null; });
     var t = demo && demo.t ? demo.t : 0;
-    if (demo && demo.ok && tri) t = Math.min(1, t);
-    else if (demo && !demo.ok) t = 0;
+    if (demo) t = Math.min(1, Math.max(0, demo.t));
+    var fallT = (demo && !can && !undecided) ? t : 0;
 
     for (var i = 0; i < 3; i++) {
       var b = bars[i];
@@ -630,12 +644,11 @@
         x1 = (b.x + b.len) * (1 - ease) + target.x1 * ease;
         y1 = b.y * (1 - ease) + target.y1 * ease;
       } else {
-        var fall = demo && !demo.ok ? Math.min(1, t) : 0;
-        x0 = b.x; y0 = b.y - fall * 0.4;
-        x1 = b.x + b.len; y1 = b.y - fall * 0.75;
+        x0 = b.x; y0 = b.y - fallT * 0.4;
+        x1 = b.x + b.len; y1 = b.y - fallT * 0.75;
       }
-      drawRod(ctx, G, x0, y0, x1, y1, thick, i, demo && !demo.ok ? Math.min(1, t) : 0);
-      if (!(demo && demo.t > 0.15)) {
+      drawRod(ctx, G, x0, y0, x1, y1, thick, i, fallT);
+      if (!(demo && demo.t > 0.15 && !undecided)) {
         var mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
         label(ctx, G, mx, my + 0.045, nums[i] === null ? '?' : String(nums[i]), '#0b5b63', Math.max(12, G.R * 0.095));
       }
@@ -643,7 +656,7 @@
     if (tri && t > 0.98) {
       for (var k = 0; k < 3; k++) dot(ctx, G, tri[k].x, tri[k].y, '#12a08f', Math.max(3, G.R * 0.018));
     }
-    if (demo && demo.t > 0 && !demo.ok) {
+    if (demo && demo.t > 0.35 && !can && !undecided) {
       label(ctx, G, 0, 0.72, '— 만들 수 없다 —', '#c23a55', Math.max(13, G.R * 0.075));
     }
   }
@@ -652,13 +665,17 @@
     var cols = ['#5bdcb4', '#7cc6ff', '#c8a6ff'];
     var colsD = ['#1f9d7c', '#2c82c8', '#7c5fd6'];
     var px0 = A.wx(G, x0), py0 = A.wy(G, y0), px1 = A.wx(G, x1), py1 = A.wy(G, y1);
+    /* 막대가 기울어져도 음영이 일정하도록, 그라데이션은 막대에 수직인 방향으로 */
+    var ddx = px1 - px0, ddy = py1 - py0;
+    var L = Math.hypot(ddx, ddy) || 1;
+    var nx = -ddy / L, ny = ddx / L;
     ctx.save();
     ctx.lineCap = 'round';
     ctx.globalAlpha = 1 - fall * 0.45;
     ctx.strokeStyle = 'rgba(10,60,60,0.16)';
     ctx.lineWidth = thick + 4;
     ctx.beginPath(); ctx.moveTo(px0, py0 + thick * 0.32); ctx.lineTo(px1, py1 + thick * 0.32); ctx.stroke();
-    var g = ctx.createLinearGradient(px0, py0 - thick / 2, px0, py0 + thick / 2);
+    var g = ctx.createLinearGradient(px0 - nx * thick / 2, py0 - ny * thick / 2, px0 + nx * thick / 2, py0 + ny * thick / 2);
     g.addColorStop(0, '#ffffff');
     g.addColorStop(0.28, cols[i % 3]);
     g.addColorStop(1, colsD[i % 3]);
@@ -667,7 +684,10 @@
     ctx.beginPath(); ctx.moveTo(px0, py0); ctx.lineTo(px1, py1); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,0.55)';
     ctx.lineWidth = thick * 0.26;
-    ctx.beginPath(); ctx.moveTo(px0, py0 - thick * 0.20); ctx.lineTo(px1, py1 - thick * 0.20); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(px0 - nx * thick * 0.20, py0 - ny * thick * 0.20);
+    ctx.lineTo(px1 - nx * thick * 0.20, py1 - ny * thick * 0.20);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -696,8 +716,11 @@
       var txt = pts.map(function (v) { return v; }).join(', ');
       label(ctx, G, 0, 0.80, '주어진 길이 ' + txt, 'rgba(13,95,102,0.8)', Math.max(10, G.R * 0.06));
     }
-    if (demo && demo.t > 0.7) {
-      label(ctx, G, 0, -0.80, demo.ok ? '≡ 합동!' : '≡ 아님', demo.ok ? '#12a08f' : '#c23a55', Math.max(13, G.R * 0.085));
+    /* 표시된 부분이 합동을 말해 주는지(SSS·SAS·ASA) 아닌지(SSA·AAA)는 도형이 정한다. */
+    var canSay = !(parts === 'SSA' || parts === 'AAA');
+    if (demo && demo.t > 0.45) {
+      label(ctx, G, 0, -0.80, canSay ? '≡ 이 표시만으로 합동' : '≡ 합동이라 말할 수 없다',
+        canSay ? '#12a08f' : '#c23a55', Math.max(12.5, G.R * 0.072));
     }
   }
 

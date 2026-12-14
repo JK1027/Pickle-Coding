@@ -187,10 +187,13 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 
 /* 피드백 카드 */
 .feed{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);z-index:6;display:none;width:calc(100% - 18px);max-width:660px;
-  border-radius:16px;padding:8px 12px;border:2px solid #ffd0d9;
+  border-radius:16px;padding:8px 30px 8px 12px;border:2px solid #ffd0d9;pointer-events:none;
   background:linear-gradient(180deg,#fffdf9,#fff5f7);color:#a3344a;
   box-shadow:0 14px 30px rgba(120,40,70,.20);font-size:12.5px;font-weight:700;line-height:1.5}
 .feed.on{display:block;animation:feedIn .2s ease both}
+.feed .fd-x{position:absolute;right:5px;top:5px;width:20px;height:20px;border-radius:50%;pointer-events:auto;cursor:pointer;
+  border:1.5px solid #ffd0d9;background:#fff;color:#c23a55;font-size:11px;line-height:1;display:grid;place-items:center;padding:0}
+.feed .fd-x:hover{background:#fff2f5}
 @keyframes feedIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
 .feed .ft{display:block;font-size:11px;letter-spacing:.02em;color:#c23a55;font-weight:900;margin-bottom:2px}
 .feed .fb{color:var(--pk-soft);font-weight:700}
@@ -364,8 +367,21 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 .cert-new{position:absolute;right:-38px;top:16px;transform:rotate(38deg);background:linear-gradient(90deg,#ffd76a,#ffb302);color:#3a2500;
   font-size:10.5px;font-weight:900;letter-spacing:.12em;padding:5px 44px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 
+/* 신기록 NEW 리본이 모드 라벨을 덮지 않도록 */
+.cert[data-new] .cert-top{padding-right:58px}
+
 /* ---------------------------------------------------------------- 도움말 */
-.help{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(20,40,60,.35);backdrop-filter:blur(4px)}
+.pause{position:fixed;inset:0;z-index:85;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(20,40,60,.42);backdrop-filter:blur(6px)}
+.pause.on{display:flex}
+.pause-card{width:100%;max-width:360px;max-height:88dvh;overflow:auto;background:#fff;border:1.5px solid var(--pk-line);border-radius:22px;
+  padding:20px 18px 16px;box-shadow:var(--pk-shadow);animation:pop .26s both}
+.pause-k{font-family:var(--mono);font-size:10.5px;letter-spacing:.16em;color:var(--pk-dim);text-transform:uppercase}
+.pause-card h3{margin:6px 0 4px;font-size:22px;letter-spacing:-.02em;color:var(--pk-ink)}
+.pause-sub{margin:0 0 14px;font-size:12.5px;color:var(--pk-soft);line-height:1.5}
+.pause-actions{display:flex;flex-direction:column;gap:8px}
+.pause-actions .btn{width:100%}
+.pause-note{margin:11px 0 0;font-size:11px;color:var(--pk-dim);line-height:1.5}
+.help{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(20,40,60,.35);backdrop-filter:blur(4px)}
 .help.on{display:flex}
 .help-card{width:100%;max-width:470px;max-height:86dvh;overflow:auto;background:#fff;border:1.5px solid var(--pk-line);border-radius:24px;padding:20px;box-shadow:var(--pk-shadow)}
 .help-card h3{margin:0 0 4px;font-size:18px;color:var(--pk-ink)}
@@ -374,7 +390,7 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 .help-row:last-of-type{border-bottom:none}
 .help-row span{color:var(--pk-soft)}
 .help-row kbd{font-family:var(--mono);font-size:11px;background:#f4f9ff;border:1.5px solid var(--pk-line);border-radius:8px;padding:2px 7px;color:var(--pk-ink);white-space:nowrap}
-.help-card .btn{margin-top:14px;width:100%}
+.help-card .btn{margin-top:14px;width:100%;position:sticky;bottom:-1px;box-shadow:0 -12px 18px rgba(10,30,50,.10)}
 .help-note{font-size:11.5px;color:var(--pk-soft);margin:10px 0 0;line-height:1.55}
 .help-note b{color:var(--pk-ink)}
 
@@ -512,6 +528,9 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .canvas-wrap{border-radius:18px;box-shadow:0 0 0 5px #fff,0 0 0 6px var(--pk-line),0 14px 28px rgba(31,71,110,.18)}
   #cv{border-radius:18px}
   .hud{gap:4px;padding:5px 7px;border-radius:14px;margin-bottom:4px}
+  /* HUD 아이콘은 보이는 크기를 유지하고 터치 영역만 넓힌다 */
+  .hud .icon-btn{position:relative}
+  .hud .icon-btn::after{content:"";position:absolute;inset:-6px;border-radius:16px}
   .hud .dots{display:none}
   .hud-stage span{display:none}
   .hud-stage b{font-size:13px}
@@ -524,7 +543,7 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .chip-pill b{font-size:11px}
   .chip-pill i{font-size:9.5px}
   .prompt{font-size:12.5px;min-height:18px;max-height:36px}
-  .feed{bottom:6px;width:calc(100% - 10px);padding:6px 9px;border-radius:13px;font-size:11.5px}
+  .feed{bottom:6px;width:calc(100% - 10px);padding:6px 26px 6px 9px;border-radius:13px;font-size:11.5px}
   .feed .ft{font-size:10px}
   .intro-wrap{padding:16px 15px 15px;border-radius:22px}
   .intro-foot{flex-direction:column;align-items:stretch;gap:10px}
@@ -542,11 +561,16 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .chip:only-child{flex:1 1 100%}
   .chips.short .chip{flex:1 1 20%;padding:6px 5px;max-width:none}
   .report .rep-grid{grid-template-columns:1fr 1fr}
+  /* 인증 카드 아래 액션이 화면 밖으로 밀리지 않게 여백을 줄인다 (다른 단원과 같은 방식) */
+  .report-actions{margin-top:14px}
+  .report-actions .btn{flex:1 1 40%}
+  .report-wrap{padding-bottom:10px}
 }
 @media (max-width:380px){
   .hud .icon-btn{width:28px;height:28px}
   .score{font-size:10.5px}
   .pad-hint{font-size:8.5px}
+  .chip span{font-size:11.5px}
 }
 @media (max-height:700px) and (min-width:561px){
   .screen[data-screen="play"] .hud{padding:4px 8px;margin-bottom:3px}

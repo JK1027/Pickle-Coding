@@ -899,12 +899,14 @@
     var hintY = confirmY + btnH + 26;
     A.txt(ctx, '되풀이되는 자리에만, 자릿수만큼 점을 찍어요', L.tray.x + L.tray.w / 2, hintY,
       Math.max(9, Math.min(12, L.tray.w * 0.032)), '#8fa2b8', 800, 'center');
-    var room = L.inner.y + L.inner.h - hintY;
+    var innerBottom = L.inner.y + L.inner.h;
+    var room = innerBottom - (hintY + 16);
     if (room > 104) {
       var cx0 = L.tray.x + L.tray.w / 2;
-      var th = Math.min(room - 30, 132);
-      A.drawTurret(ctx, cx0 - th * 0.34, hintY + 22, th, { t: S.t, bob: true });
-      A.mtx(ctx, 'CYCLE TURRET', cx0, hintY + 26 + th + 12, Math.max(8, Math.min(11, L.tray.w * 0.028)), '#9aabc0', 800, 'center');
+      var th = Math.min(room - 40, 132);
+      var ty = innerBottom - th - 26;
+      A.drawTurret(ctx, cx0 - th * 0.34, ty, th, { t: S.t, bob: true });
+      A.mtx(ctx, 'CYCLE TURRET', cx0, innerBottom - 8, Math.max(8, Math.min(11, L.tray.w * 0.028)), '#9aabc0', 800, 'center');
     }
     S.hit = out.hit;
   }

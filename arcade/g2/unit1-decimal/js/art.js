@@ -535,10 +535,10 @@
     var size = clamp(inner.w * 0.14, 34, 78);
     var wide = inner.w > inner.h;
     var trayH = clamp(inner.h * (wide ? 0.36 : 0.42), 132, 244);
-    var trayW = Math.min(inner.w * 0.92, wide ? 760 : inner.w);
+    var trayW = Math.min(inner.w * 0.92, wide ? 640 : inner.w);
     var tray = {
       x: inner.x + (inner.w - trayW) / 2,
-      y: inner.y + inner.h * (wide ? 0.08 : 0.10),
+      y: inner.y + inner.h * (wide ? 0.13 : 0.10),
       w: trayW, h: trayH
     };
     return { inner: inner, tray: tray, size: size, wide: wide };
@@ -706,28 +706,34 @@
       L.submit = { x: inner.x + inner.w * 0.12, y: kyEnd + 12, w: inner.w * 0.76, h: Math.max(40, Math.min(50, inner.h * 0.09)) };
       L.hintY = L.submit.y + L.submit.h + 22;
     } else {
-      /* ── 가로: 왼쪽 소수·분수 · 오른쪽 카드·키패드 ── */
-      L.pct = { x: inner.x + inner.w * 0.04, y: inner.y + inner.h * 0.05, w: inner.w * 0.44, h: clamp(inner.h * 0.16, 46, 70) };
-      var slotW2 = clamp(inner.w * 0.075, 50, 78);
-      var cx2 = inner.x + inner.w * 0.25;
-      var cy2 = inner.y + inner.h * 0.52;
-      L.num = { x: cx2 - slotW2 / 2, y: cy2 - slotW2 - 10, w: slotW2, h: slotW2 };
-      L.den = { x: cx2 - slotW2 / 2, y: cy2 + 10, w: slotW2, h: slotW2 };
+      /* ── 가로: 왼쪽 소수·분수 조립 · 오른쪽 분모 카드·키패드 ── */
+      L.pct = { x: inner.x + inner.w * 0.07, y: inner.y + inner.h * 0.08, w: inner.w * 0.36, h: clamp(inner.h * 0.16, 52, 74) };
+      var slotW2 = clamp(inner.w * 0.085, 56, 82);
+      var cx2 = inner.x + inner.w * 0.22;
+      var cy2 = inner.y + inner.h * 0.50;
+      L.num = { x: cx2 - slotW2 / 2, y: cy2 - slotW2 - 12, w: slotW2, h: slotW2 };
+      L.den = { x: cx2 - slotW2 / 2, y: cy2 + 12, w: slotW2, h: slotW2 };
       L.barY = cy2;
-      var cw2 = clamp(inner.w * 0.1, 52, 76), ch2 = cw2 * 0.46, gap2 = 12;
-      var cxStart = inner.x + inner.w * 0.52;
-      L.cards = [0, 1, 2].map(function (i) { return { x: cxStart + i * (cw2 + gap2), y: inner.y + inner.h * 0.12, w: cw2, h: ch2 }; });
+      L.numLabel = { x: cx2, y: L.num.y - 10 };
+      /* 분모 카드 — 분수 오른쪽에 세로로 */
+      var cw2 = clamp(inner.w * 0.085, 54, 76), ch2 = cw2 * 0.5, gap2 = 12;
+      var cxCard = inner.x + inner.w * 0.37;
+      var cyCard = cy2 - (ch2 * 3 + gap2 * 2) / 2;
+      L.cards = [0, 1, 2].map(function (i) { return { x: cxCard, y: cyCard + i * (ch2 + gap2), w: cw2, h: ch2 }; });
+      /* 키패드 */
       var kCols2 = 6, kgap2 = 8;
-      var keyW2 = Math.min((inner.w * 0.42 - kgap2 * (kCols2 - 1)) / kCols2, 62);
-      var keyH2 = Math.min(keyW2 * 0.86, 46);
-      var kx2 = inner.x + inner.w * 0.52;
-      var ky2 = inner.y + inner.h * 0.36;
+      var keyAreaW = inner.w * 0.4;
+      var keyW2 = Math.min((keyAreaW - kgap2 * (kCols2 - 1)) / kCols2, 66);
+      var keyH2 = Math.min(keyW2 * 0.86, 48);
+      var kx2 = inner.x + inner.w * 0.55;
+      var ky2 = inner.y + inner.h * 0.30;
       for (var k = 0; k < 10; k++) {
         L.keys.push({ id: String(k), x: kx2 + (k % kCols2) * (keyW2 + kgap2), y: ky2 + Math.floor(k / kCols2) * (keyH2 + kgap2), w: keyW2, h: keyH2 });
       }
       L.keys.push({ id: 'del', x: kx2 + 5 * (keyW2 + kgap2), y: ky2 + (keyH2 + kgap2), w: keyW2, h: keyH2 });
-      L.submit = { x: inner.x + inner.w * 0.52, y: ky2 + 2 * (keyH2 + kgap2) + 14, w: inner.w * 0.4, h: Math.max(42, Math.min(54, inner.h * 0.1)) };
-      L.hintY = L.submit.y + L.submit.h + 22;
+      var kyEnd2 = ky2 + 2 * (keyH2 + kgap2);
+      L.submit = { x: kx2, y: kyEnd2 + 16, w: Math.min(keyAreaW, 380), h: Math.max(44, Math.min(54, inner.h * 0.09)) };
+      L.hintY = Math.max(kyEnd2 + 16 + 70, inner.y + inner.h * 0.82);
     }
     return L;
   }
@@ -763,6 +769,10 @@
     ctx.restore();
 
     /* 분모 카드 9 · 90 · 99 */
+    if (L.cards && L.cards.length) {
+      var c0 = L.cards[0];
+      mtx(ctx, '분모 카드', c0.x + c0.w / 2, c0.y - 9, Math.max(8, c0.h * 0.22), '#b6c4d4', 700, 'center');
+    }
     for (var i = 0; i < 3; i++) {
       var r = L.cards[i];
       var sel = String(state.den) === ['9', '90', '99'][i];
@@ -780,7 +790,6 @@
       ctx.restore();
       mtx(ctx, ['9', '90', '99'][i], r.x + r.w / 2, r.y + r.h / 2 + 1,
         Math.min(r.h * 0.5, r.w * 0.44), sel ? '#5a3c00' : '#a97500', 900, 'center', 'middle');
-      mtx(ctx, '분모', r.x + r.w / 2, r.y + r.h + 10, Math.max(7, r.h * 0.19), '#b6c4d4', 700, 'center');
     }
 
     /* 숫자 키패드 */
@@ -797,10 +806,11 @@
     /* 개념 힌트 */
     var hintLines = ['순환마디 1자리 → 9 · 2자리 → 99', '되풀이 안 하는 자리가 앞에 있으면 → 90'];
     var hy = L.hintY || (inner.y + inner.h * 0.9);
+    var hintCX = L.wide ? inner.x + inner.w * 0.24 : inner.x + inner.w / 2;
     if (hy < inner.y + inner.h - 16) {
       hintLines.forEach(function (s, i) {
-        mtx(ctx, s, inner.x + inner.w / 2, hy + i * Math.max(14, inner.h * 0.026),
-          Math.max(9, Math.min(12.5, inner.w * 0.032)), '#8fa2b8', 700, 'center');
+        mtx(ctx, s, hintCX, hy + i * Math.max(15, inner.h * 0.028),
+          Math.max(9, Math.min(12.5, inner.w * 0.03)), '#8fa2b8', 700, 'center');
       });
     }
     if (state.hint) {

@@ -774,3 +774,9 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 
 /* 보스 표시는 캔버스 띠에서 그린다 */
 .boss-tag{display:none !important}
+
+/* 데스크톱 칩 줄 — 가운데 정렬, 과하게 늘어나지 않게 */
+@media (min-width:768px){
+  .chips{max-width:780px;margin:0 auto;justify-content:center}
+  .chips .chip{max-width:340px}
+}

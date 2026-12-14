@@ -61,6 +61,7 @@
     el.introTip = $('#intro-tip'); el.introRounds = $('#intro-rounds');
     el.introGo = $('#btn-intro-go'); el.introBack = $('#btn-intro-back');
     el.hudBadge = $('#hud-badge'); el.hudName = $('#hud-name'); el.hudDots = $('#hud-dots');
+    el.hudLeft = $('#hud-left'); el.hudLeftN = $('#hud-left-n'); el.hudLeftT = $('#hud-left-t');
     el.hearts = $('#hud-hearts');
     el.comboChip = $('#hud-combo'); el.comboChipN = $('#hud-combo-n'); el.comboChipBar = $('#hud-combo-bar');
     el.hud = $('.screen[data-screen="play"] .hud');
@@ -69,7 +70,7 @@
     el.prompt = $('#prompt'); el.timerbar = $('#timerbar'); el.timerfill = $('#timerfill');
     el.playHead = $('.play-head');
     el.cabinet = $('#cabinet'); el.wrap = $('#wrap'); el.cv = $('#cv'); el.controls = $('#controls');
-    el.bossTag = $('#boss-tag'); el.bossShield = $('#boss-shield'); el.bossReq = $('#boss-req');
+    el.hudLeftEm = $('#hud-left-em');
     el.feed = $('#feed');
     el.weaponBar = $('#weapon-bar'); el.wbtns = $$('.wbtn');
     el.mergeSlot = $('#merge-slot'); el.mtext = $('#mtext'); el.mchain = $('#mchain');
@@ -80,6 +81,10 @@
     el.reportBest = $('#report-best'); el.reportAgain = $('#btn-report-again');
     el.reportStage = $('#btn-report-stage'); el.reportHome = $('#btn-report-home'); el.teacher = $('#btn-teacher');
     el.help = $('#help'); el.helpClose = $('#btn-help-close');
+    el.btnGuide = $('#btn-guide'); el.pauseGuide = $('#btn-pause-guide');
+    el.helpScroll = $('#help-scroll'); el.helpStageSec = $('#help-stage-sec'); el.helpStageH = $('#help-stage-h'); el.helpStageName = $('#help-stage-name');
+    el.helpStageRows = $('#help-stage-rows'); el.helpWeapons = $('#help-weapons'); el.helpItems = $('#help-items');
+    el.helpMiss = $('#help-miss');
     el.pause = $('#pause'); el.pauseMeta = $('#pause-meta');
     el.pauseResume = $('#btn-pause-resume'); el.pauseRestart = $('#btn-pause-restart'); el.pauseQuit = $('#btn-pause-quit');
     el.combo = $('#combo-pop'); el.toast = $('#toast');
@@ -92,6 +97,7 @@
   var screen = 'title';
   function show(name) {
     screen = name;
+    if (helpOpen) closeHelp();
     el.screens.forEach(function (s) { s.classList.toggle('on', s.getAttribute('data-screen') === name); });
     document.body.classList.toggle('playing', name === 'play');
     if (name !== 'play' && el.pause) { paused = false; el.pause.classList.remove('on'); }
@@ -104,6 +110,7 @@
      교실에서 잠깐 화면을 멈추고 싶을 때 — Esc / ✕ / 탭 전환으로 연다.
      멈추는 동안 게임 시간(S.elapsed)·보스 타이머·블록이 모두 멈춘다. */
   var paused = false;
+  var helpOpen = false;
   function pauseText() {
     if (!S || !el.pauseMeta) return;
     var label = S.mode === 'campaign'
@@ -156,7 +163,15 @@
     var wide = isWide();
     var maxW = Math.min(r.width, wide ? 1160 : cabinetCapW());
     var maxH = r.height;
-    var AR = wide ? clamp(maxW / Math.max(1, maxH), 1.34, 1.58) : 9 / 16;
+    if (!(maxW > 40) || !(maxH > 40)) return;
+    /* 비율은 공간에 맞춰 늘린다 — 남는 여백을 그대로 두지 않는다.
+       · 가로 화면: 와이드(1.34~1.58) 그대로
+       · 세로 태블릿: 옆으로 비던 폭을 캔버스에 준다(최대 0.80)
+       · 세로 폰: 9:16 근처에서 아래로 비는 높이를 채운다(0.50~0.625) */
+    var AR;
+    if (wide) AR = clamp(maxW / maxH, 1.34, 1.58);
+    else if (maxW >= 560) AR = clamp(maxW / maxH, 9 / 16, 0.80);
+    else AR = clamp(maxW / maxH, 0.50, 0.625);
     var w = Math.min(maxW, maxH * AR);
     if (!(w > 40)) return;
     var h = w / AR;
@@ -312,13 +327,12 @@
     S.roundEndT = 0;
     S.hearts = 3;
     S.lockId = 0; S.zoom = 0; S.comboT = 0; S.feverCd = 0;
-    el.bossTag.classList.remove('on');
     el.feverBadge.classList.remove('on');
     el.hudTime.classList.remove('on');
     el.hudBadge.textContent = st.badge;
     el.hudName.textContent = st.name;
     document.body.classList.remove('fever');
-    el.feed.classList.remove('on');
+    hideFeed();
     save.stage = Math.max(save.stage || 0, idx);
     saveNow();
     syncWeapons();
@@ -354,10 +368,10 @@
     el.hudBadge.textContent = mode === 'timeattack' ? '⏱' : '∞';
     el.hudName.textContent = MODES[mode].label;
     el.hudDots.innerHTML = '';
-    el.bossTag.classList.remove('on');
     el.timerbar.classList.remove('on');
     el.hudTime.classList.add('on');
     el.combo.classList.remove('show');
+    hideFeed();
     syncWeapons();
     syncHUD();
     nextPoolBlock(1.0);
@@ -403,7 +417,7 @@
     S.blocks.push(b);
     S.stat.total++;
     S.stat.rows[rowIdx()].total++;
-    if (n === 1) toast('1은 소수가 아니에요 — 쏘지 말고 통과!', 1900);
+    if (n === 1) toast('1은 소수가 아니에요 — 쏘지 말고 통과!', 2800);
     return b;
   }
 
@@ -498,6 +512,7 @@
   function setLock(b) {
     if (!b) { S.lockId = 0; return; }
     S.lockId = (S.lockId === b.id) ? 0 : b.id;
+    if (S.lockId) hideFeed(); /* 다른 블록을 잠갔으면 직전 피드백은 걷는다 */
   }
 
   function blockFace(b) {
@@ -661,6 +676,9 @@
       deflect(b, prime, cx, cy);
       return;
     }
+    /* 다음 블록으로 넘어갔으면 직전 오답 카드는 걷는다.
+       카드가 설명한 바로 그 블록을 계속 작업하는 중이면 읽을 시간을 지킨다. */
+    if (feedBlockId && feedBlockId !== b.id) hideFeed();
     var take = merged ? Math.min(2, have) : 1;
     b.f[prime] -= take;
     if (!b.f[prime]) delete b.f[prime];
@@ -842,8 +860,8 @@
       var kind = pick(kinds.filter(function (k) { return k !== S.lastItem; }));
       S.lastItem = kind;
       S.pickups.push({ kind: kind, lane: chooseLane(), x: 0, z: 1620, ph: rnd(0, 6.3), taken: false, spin: rnd(0, 6.3) });
-      S.pickups[S.pickups.length - 1].x = laneX(S.pickups[S.pickups.length - 1].lane);
-      toast('수정 아이템이 내려옵니다 — 아무 소수 탄이나 맞히세요');
+      if (S.pickups.length && S.pickups[S.pickups.length - 1]) S.pickups[S.pickups.length - 1].x = laneX(S.pickups[S.pickups.length - 1].lane);
+      toast('수정 아이템이 내려옵니다 — 아무 소수 탄이나 맞히세요', 2400);
     }
   }
 
@@ -889,11 +907,11 @@
     S.lockId = 0;
     S.turretTX = 0; S.turretX = 0;
     S.combo = 0; S.comboT = 0;
-    el.bossTag.classList.add('on');
     el.timerbar.classList.add('on');
     el.feverBadge.classList.remove('on');
     SFX.play('bossWarn');
-    toast('보스 등장 — 가슴판의 소인수 자리를 채우세요', 2400);
+    hideFeed();
+    toast('보스 등장 — 가슴판의 소인수 자리를 채우세요', 2600);
     nextBossFloor();
   }
 
@@ -902,6 +920,7 @@
     b.idx++;
     if (b.idx >= b.floors.length) { bossDown(); return; }
     var cur = b.floors[b.idx];
+    hideFeed(); /* 층이 바뀌면 저층 피드백은 걷는다 */
     b.cur = cur;
     b.slots = cur.slots.slice();
     b.filled = [];
@@ -913,10 +932,6 @@
     b.hitT = 0;
     S.stat.total++;
     S.stat.rows[rowIdx()].total++;
-    el.bossTag.classList.remove('on');
-    el.bossTag.classList.add('on');
-    el.bossShield.textContent = Math.max(0, b.hp);
-    el.bossReq.textContent = cur.req === 'FACTOR' ? '분해' : cur.req;
     el.timerbar.classList.add('on');
     updateTimerUI();
     syncHUD();
@@ -1020,8 +1035,6 @@
     burst(pt.x, pt.y - 20, 40, '#ffd166', 1.6);
     ring(pt.x, pt.y - 20, '#ffc53d', 180);
     float(pt.x, pt.y - 90, '실드 파괴!', '#c48d00', 20);
-    el.bossShield.textContent = Math.max(0, b.hp);
-    el.bossTag.classList.remove('on');
     S.phase = 'bossWait';
     S.bossWaitT = 1.15;
     syncHUD();
@@ -1065,10 +1078,10 @@
       });
     }
     ring(pt.x, pt.y, '#ffffff', 260);
-    el.bossTag.classList.remove('on');
     el.timerbar.classList.remove('on');
     S.phase = 'bossDown';
     S.flowT = 1.4;
+    hideFeed();
   }
 
   function updateBoss(dt) {
@@ -1183,7 +1196,7 @@
     el.toast.textContent = msg;
     el.toast.classList.add('show');
     clearTimeout(el.toast._t);
-    el.toast._t = setTimeout(function () { el.toast.classList.remove('show'); el.toast.textContent = ''; }, ms || 1700);
+    el.toast._t = setTimeout(function () { el.toast.classList.remove('show'); el.toast.textContent = ''; }, ms || 2200);
   }
   function comboPop(text) {
     el.combo.textContent = text;
@@ -2101,6 +2114,28 @@
     for (var i = 0; i < 3; i++) hs += '<span class="h' + (i < S.hearts ? '' : ' off') + '">♥</span>';
     if (hs !== heartSig) { heartSig = hs; el.hearts.innerHTML = hs; }
 
+    /* 남은 블록 — 이번 스테이지 총 블록과 현재 남은 블록을 1:1 로.
+       보스전에서는 같은 자리에 '남은 층'을 보여 준다. */
+    if (el.hudLeft) {
+      var inBoss = S.mode === 'campaign' && !!S.boss && (S.phase === 'boss' || S.phase === 'bossWait');
+      var showLeft = S.mode === 'campaign' && S.phase === 'round' && S.limit > 0;
+      el.hudLeft.classList.toggle('on', showLeft || inBoss);
+      if (inBoss) {
+        if (el.hudLeftEm.textContent !== '보스') el.hudLeftEm.textContent = '보스';
+        if (el.hudLeftN.textContent !== String(Math.max(0, S.boss.hp))) el.hudLeftN.textContent = Math.max(0, S.boss.hp);
+        if (el.hudLeftT.textContent !== '/' + S.boss.maxHp) el.hudLeftT.textContent = '/' + S.boss.maxHp;
+        el.hudLeft.classList.remove('low');
+      } else if (showLeft) {
+        if (el.hudLeftEm.textContent !== '블록') el.hudLeftEm.textContent = '블록';
+        var alive = 0;
+        for (var bi = 0; bi < S.blocks.length; bi++) if (S.blocks[bi].dying <= 0) alive++;
+        var rem = S.queue.length + alive;
+        if (el.hudLeftN.textContent !== String(rem)) el.hudLeftN.textContent = rem;
+        if (el.hudLeftT.textContent !== '/' + S.limit) el.hudLeftT.textContent = '/' + S.limit;
+        el.hudLeft.classList.toggle('low', rem <= 3);
+      }
+    }
+
     if (el.comboChip) {
       var showC = S.combo >= 2 && !S.feverOn;
       el.comboChip.classList.toggle('on', showC);
@@ -2192,7 +2227,7 @@
       var p = +btn.getAttribute('data-prime');
       var ok = allowed.indexOf(p) >= 0;
       btn.classList.toggle('locked', !ok);
-      btn.disabled = !ok;
+      btn.setAttribute('aria-disabled', ok ? 'false' : 'true');
       btn.classList.toggle('on', !!(S && S.prime === p));
       btn.setAttribute('aria-pressed', S && S.prime === p ? 'true' : 'false');
     });
@@ -2209,6 +2244,7 @@
     if (S.prime === p) return;
     S.prime = p;
     S.chain = 0; S.chainPrime = 0;
+    hideFeed(); /* 무기를 바꿨으면 직전 오답 카드는 지금 상태와 무관하다 */
     if (S.mergeReady && S.mergeReady !== p) { /* 다른 소수로 바꾸면 장전 유지 */ }
     SFX.play('click');
     syncWeapons();
@@ -2224,6 +2260,15 @@
     { title: '5·7·11 확장', rows: [['25 = 5²', '5로 두 번'], ['77 = 7×11', '7 다음 11'], ['105 = 3×5×7', '세 소수']] },
     { title: '거듭제곱 표현', rows: [['2³ = 2×2×2', '지수 = 곱한 횟수'], ['3²×2 = 18', '3 두 번, 2 한 번'], ['2³ ≠ 2×3', '가장 흔한 함정']] },
     { title: '최대공약수·최소공배수', rows: [['GCD', '공통 소인수만'], ['LCM', '모든 소인수 가장 많이'], ['12·18 → GCD 6', '2 × 3']] }
+  ];
+
+  /* 무기 5종 — 사이드 카드와 가이드 시트가 같은 문구를 쓴다 */
+  var WEAPON_ROWS = [
+    ['×2', '짝수는 모두 나뉨 · 유일한 짝수 소수', '짝수'],
+    ['×3', '자리 합이 3의 배수면 나뉨', '자리합'],
+    ['×5', '끝자리가 0 또는 5', '끝 0·5'],
+    ['×7', '49 · 77 · 105에 자주', '49·77'],
+    ['×11', '121 · 55 · 77에 자주', '121']
   ];
 
   var panelSig = {};
@@ -2259,20 +2304,25 @@
 
     if (el.sideWeapons && !el.sideWeapons._filled) {
       el.sideWeapons._filled = true;
-      el.sideWeapons.innerHTML = [
-        ['×2', '짝수는 모두 나뉨 · 유일한 짝수 소수'],
-        ['×3', '자리 합이 3의 배수면 나뉨'],
-        ['×5', '끝자리가 0 또는 5'],
-        ['×7', '49 · 77 · 105에 자주'],
-        ['×11', '121 · 55 · 77에 자주']
-      ].map(function (r) {
+      el.sideWeapons.innerHTML = WEAPON_ROWS.map(function (r) {
         return '<div class="pk-f"><b>' + r[0] + '</b>' + r[1] + '</div>';
       }).join('');
     }
   }
 
-  /* -------------------------------------------------------------- feedback */
+  /* -------------------------------------------------------------- feedback
+     오개념 카드는 상태가 바뀌면(다른 무기·다른 블록 적중·스테이지 전환) 즉시 걷고,
+     보이는 동안에는 최소 읽기 시간을 준다. 카드는 pointer-events:none 이라
+     화면 위에 떠 있어도 그 아래 캔버스 드래그·탭을 막지 않는다. */
   var feedT = null;
+  var feedBlockId = 0;
+  var FEED_MS = { mini: 3400, leak: 4200, normal: 3600, boss: 4000 };
+  function hideFeed() {
+    if (!el.feed) return;
+    clearTimeout(feedT);
+    feedBlockId = 0;
+    el.feed.classList.remove('on');
+  }
   function showFeed(code, b, prime, isLeak, mini) {
     var m = MISS[code] || { label: code, note: '' };
     var f = b ? b.f : {};
@@ -2288,13 +2338,14 @@
       q = '남은 수 ' + b.n + ' = ' + D.expo(f);
     }
     el.toast.classList.remove('show'); /* 카드와 겹치지 않게 토스트는 내린다 */
+    feedBlockId = (b && b.id) || 0;
     el.feed.className = 'feed on' + (mini ? ' mini' : '');
     el.feed.innerHTML =
       '<div class="ft"><span class="tag">' + (isLeak ? '방어선' : '소인수') + '</span>' + m.label + '</div>' +
       (q ? '<div class="fq">' + q + '</div>' : '') +
       (mini ? '' : '<p>' + m.note + '</p>');
     clearTimeout(feedT);
-    feedT = setTimeout(function () { el.feed.classList.remove('on'); }, mini ? 1800 : (isLeak ? 3000 : 2600));
+    feedT = setTimeout(function () { el.feed.classList.remove('on'); }, mini ? FEED_MS.mini : (isLeak ? FEED_MS.leak : FEED_MS.normal));
   }
 
   function showBossFeed(code, c, prime) {
@@ -2310,12 +2361,75 @@
       q = c.target + ' = ' + D.expo(D.factorize(c.target).f);
     }
     el.toast.classList.remove('show');
+    feedBlockId = 0;
     el.feed.className = 'feed on mini';
     el.feed.innerHTML =
       '<div class="ft"><span class="tag">보스</span>' + m.label + '</div>' +
       '<div class="fq">' + q + '</div>';
     clearTimeout(feedT);
-    feedT = setTimeout(function () { el.feed.classList.remove('on'); }, 3000);
+    feedT = setTimeout(function () { el.feed.classList.remove('on'); }, FEED_MS.boss);
+  }
+
+  /* ------------------------------------------------------------- guide 순서
+     터치 기기에서는 좌·우 사이드 카드가 숨어 있어 무기·아이템·스테이지 가이드를
+     다시 볼 곳이 없다. HUD ? 와 일시정지 카드가 같은 시트를 연다. */
+  var HELP_ITEMS = [
+    ['⚡ 연사', '8초 사격 2배'],
+    ['➤ 관통', '8초 탄이 2개 꿰뚫음'],
+    ['❄ 감속', '8초 느리게 내려움'],
+    ['🛡️ 실드', '침입 1회 막아 줌']
+  ];
+  function helpRow(k, v) {
+    return '<div class="help-row"><span>' + k + '</span><kbd>' + v + '</kbd></div>';
+  }
+  function fillHelp() {
+    var mode = S ? S.mode : 'campaign';
+    var st = null;
+    if (mode === 'campaign') {
+      var idx = Math.min(D.STAGES.length - 1, S ? S.stageIdx : (save.stage || 0));
+      st = D.STAGES[idx];
+    }
+    var gd = st ? GUIDES[D.STAGES.indexOf(st)] : null;
+    if (el.helpStageH) el.helpStageH.textContent = st ? '지금 스테이지' : '지금 모드';
+    el.helpStageName.textContent = st ? st.badge + ' ' + st.name : MODES[mode].label;
+    var concept = '';
+    if (st) concept = '<div class="help-concept">' + st.concept + '</div>';
+    else if (mode === 'timeattack') concept = '<div class="help-concept">60초 동안 최대한 많은 블록을 쪼개세요. 시간이 끝나면 리포트가 열립니다.</div>';
+    else if (mode === 'endless') concept = '<div class="help-concept">하트 3개로 버티세요. 갈수록 빨라지고 블록도 세집니다.</div>';
+    el.helpStageRows.innerHTML = concept + (gd ? gd.rows.map(function (r) { return helpRow(r[0], r[1]); }).join('') : '');
+
+    var allowed = (mode === 'campaign' && S && S.stage) ? S.stage.weapons : [2, 3, 5, 7, 11];
+    el.helpWeapons.innerHTML = WEAPON_ROWS.map(function (r) {
+      var p = +r[0].replace('×', '');
+      var lock = allowed.indexOf(p) < 0 ? ' <small class="locked">아직 잠김</small>' : '';
+      return helpRow(r[0] + ' ' + r[2] + lock, r[1]);
+    }).join('');
+    el.helpItems.innerHTML = HELP_ITEMS.map(function (r) { return helpRow(r[0], r[1]); }).join('');
+
+    var misses = S ? Object.keys(S.stat.misses).sort(function (a, b) { return S.stat.misses[b] - S.stat.misses[a]; }) : [];
+    if (!misses.length) {
+      el.helpMiss.innerHTML = '<div class="help-row"><span>아직 없어요 — 여기에 놓친 개념이 쌓입니다</span></div>';
+    } else {
+      el.helpMiss.innerHTML = misses.slice(0, 4).map(function (code) {
+        var m = MISS[code] || { label: code, note: '' };
+        return '<div class="help-row"><span>' + m.label + '<br><small>' + m.note + '</small></span><kbd>' + S.stat.misses[code] + '회</kbd></div>';
+      }).join('');
+    }
+  }
+  function openHelp() {
+    helpOpen = true;
+    fillHelp();
+    el.help.classList.add('on');
+    el.help.scrollTop = 0;
+    if (el.helpScroll) el.helpScroll.scrollTop = 0;
+    keys.left = false; keys.right = false;
+    ptr = null;
+    if (el.cv) el.cv.classList.remove('grabbing');
+    SFX.play('click');
+  }
+  function closeHelp() {
+    helpOpen = false;
+    if (el.help) el.help.classList.remove('on');
   }
 
   /* -------------------------------------------------------------- progress */
@@ -2347,7 +2461,7 @@
     if (!S || S.done) return;
     S.done = true;
     S.phase = 'done';
-    el.feed.classList.remove('on');
+    hideFeed();
     if (el.toast) { el.toast.classList.remove('show'); el.toast.textContent = ''; } /* 리포트 위로 토스트가 남지 않게 */
     var acc = S.stat.total ? S.stat.firstTry / S.stat.total : 0;
     var grade = gradeFor(mode, acc, S.score, mode === 'campaign' && S.finishedAll);
@@ -2520,9 +2634,19 @@
       btn.addEventListener('click', function () { selectPrime(+btn.getAttribute('data-prime')); });
     });
 
+    /* 머지 슬롯도 톡하면 지금 상태를 바로 알려 준다 — 빈 탭으로 끝나지 않게 */
+    if (el.mergeSlot) {
+      el.mergeSlot.addEventListener('click', function () {
+        if (!S || S.done) return;
+        SFX.play('tick');
+        if (S.mergeReady) toast(S.mergeReady + '² 탄 장전됨 — 다음 탄이 두 번 나눕니다', 2200);
+        else toast('같은 소수 2연속 적중하면 2² 탄이 장전됩니다 (지금 ' + (S.chain || 0) + '/2)', 2600);
+      });
+    }
+
     document.addEventListener('keydown', function (e) {
       if (el.help.classList.contains('on')) {
-        if (e.key === 'Escape') el.help.classList.remove('on');
+        if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); closeHelp(); }
         return;
       }
       var k = e.key;
@@ -2571,9 +2695,11 @@
 
     el.btnSound.addEventListener('click', toggleSound);
     el.btnSound2.addEventListener('click', toggleSound);
-    el.btnHow.addEventListener('click', function () { el.help.classList.add('on'); SFX.play('click'); });
-    el.helpClose.addEventListener('click', function () { el.help.classList.remove('on'); });
-    el.help.addEventListener('click', function (e) { if (e.target === el.help) el.help.classList.remove('on'); });
+    el.btnHow.addEventListener('click', openHelp);
+    if (el.btnGuide) el.btnGuide.addEventListener('click', openHelp);
+    if (el.pauseGuide) el.pauseGuide.addEventListener('click', openHelp);
+    el.helpClose.addEventListener('click', closeHelp);
+    el.help.addEventListener('click', function (e) { if (e.target === el.help) closeHelp(); });
 
     /* ---- 일시정지 카드 ---- */
     el.pauseResume.addEventListener('click', function () { setPaused(false); });
@@ -2680,7 +2806,7 @@
     last = t;
     if (screen === 'play' && S) {
       if (!G.img && Art && Art.ready(W, H)) layoutScene();
-      if (!paused) update(dt);
+      if (!paused && !helpOpen) update(dt);
       drawPlay(t / 1000);
     } else if (screen === 'title') {
       drawTitle(t / 1000);

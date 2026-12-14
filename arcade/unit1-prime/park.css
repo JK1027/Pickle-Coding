@@ -194,13 +194,6 @@ body.fever .canvas-wrap{
 body.fever .score{color:#c48d00 !important}
 body.fever .hud-squad{border-color:#ffe6a8 !important;background:linear-gradient(180deg,#fffbee,#fff4d6) !important}
 body.fever .hud-squad b{color:#8a6100 !important}
-.boss-tag{
-  color:#a3344a !important;
-  background:rgba(255,255,255,.92) !important;
-  border:1.5px solid #ffd0d9 !important;
-  box-shadow:0 4px 12px rgba(226,87,111,.18);
-}
-.boss-tag i{color:#e2576f !important}
 .lane-hint{color:rgba(34,49,74,.55) !important}
 .lane-hint .ch.on{color:#2f9fe0 !important}
 
@@ -729,8 +722,6 @@ body.fever .hud-squad b{color:#8a6100 !important}
 .merge-slot.ready .mchain{color:#a97500}
 
 /* 보스 — 두 수 · 요청 배지 */
-.boss-tag b{font-family:var(--mono);font-size:11px}
-.boss-tag .rq{font-size:9.5px;letter-spacing:.08em;color:#c23a55;font-weight:900;margin-left:4px}
 
 /* 안내 문구의 핵심 단어 */
 .prompt .big{font-family:var(--mono);font-size:clamp(15px,3vw,19px);font-weight:900;color:#2f9fe0}

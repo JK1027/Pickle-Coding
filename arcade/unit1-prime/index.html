@@ -62,6 +62,13 @@
   .hud-stage{display:flex;align-items:center;gap:6px;min-width:0}
   .hud-stage b{font-size:15px;color:var(--zgreen);flex:0 0 auto}
   .hud-stage span{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:26vw}
+  /* 남은 블록 — 이번 스테이지 실제 구성과 1:1 */
+  .hud-left{display:none;align-items:baseline;gap:2px;flex:0 0 auto;font-family:var(--mono);font-size:10px;font-weight:800;
+    color:#7d8da6;background:#f2f8ff;border:1.5px solid #dbe9f7;border-radius:999px;padding:2px 7px;line-height:1.25;white-space:nowrap}
+  .hud-left.on{display:inline-flex}
+  .hud-left em{font-style:normal;font-size:9px;color:#8ea3bb;font-weight:800}
+  .hud-left b{font-size:11.5px;color:#22314a;font-weight:900;letter-spacing:-.02em}
+  .hud-left.low b{color:#e2576f}
   .dots{display:flex;gap:4px;align-items:center;flex:0 0 auto}
   .pdot{width:11px;height:4px;border-radius:99px;background:rgba(255,255,255,.12);transition:.3s}
   .pdot.done{background:rgba(168,245,122,.55)}
@@ -112,7 +119,7 @@
   #cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:none}
   #cv.grabbing{cursor:grabbing}
   .feed{position:absolute;left:50%;transform:translateX(-50%);top:8px;z-index:4;display:none;
-    width:min(620px,calc(100% - 16px));max-height:92px;overflow:hidden;
+    width:min(620px,calc(100% - 16px));max-height:132px;overflow:hidden;pointer-events:none;
     border-radius:14px;padding:9px 12px;border:1px solid rgba(255,143,163,.42);
     box-shadow:0 16px 40px rgba(0,0,0,.5);animation:feedDown .22s ease both}
   .feed.on{display:block}
@@ -165,6 +172,13 @@
     background:linear-gradient(120deg,#ffe6a8,#f5c069);border-radius:999px;padding:5px 12px;animation:pop .5s both}
   .record-ribbon.on{display:inline-flex}
   .report-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  /* 리포트가 길어도 주요 버튼은 항상 화면 안에 — 내용은 그 밑으로 흐른다 */
+  .screen[data-screen="report"] .report-actions{position:sticky;bottom:0;z-index:7;
+    margin-top:12px;padding:10px 0 max(8px,env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,#f7fcff,#f7fcff);
+    border-top:1px solid rgba(34,49,74,.07);
+    box-shadow:0 -10px 22px rgba(31,71,110,.08);
+    backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
   .report .rep-grid{grid-template-columns:repeat(3,1fr)}
   @media(max-width:560px){.report .rep-grid{grid-template-columns:1fr 1fr}}
 
@@ -186,17 +200,27 @@
     font-size:10.5px;font-weight:900;letter-spacing:.12em;padding:5px 44px;box-shadow:0 6px 18px rgba(0,0,0,.2)}
 
   /* ---------------------------------------------------------------- help */
-  .help{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(20,40,60,.35);backdrop-filter:blur(6px)}
+  .help{position:fixed;inset:0;z-index:92;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(20,40,60,.35);backdrop-filter:blur(6px)}
   .help.on{display:flex}
-  .help-card{width:100%;max-width:470px;max-height:86dvh;overflow:auto;background:#fff;border:1px solid var(--line2);border-radius:20px;padding:20px;animation:pop .3s both}
-  .help-card h3{margin:0 0 4px;font-size:18px}
-  .help-card .sub{margin:0 0 14px;font-size:12px;color:var(--dim2)}
-  .help-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+  .help-card{width:100%;max-width:470px;max-height:86dvh;display:flex;flex-direction:column;overflow:hidden;
+    background:#fff;border:1px solid var(--line2);border-radius:20px;padding:18px 18px 14px;animation:pop .3s both}
+  .help-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:3px;-webkit-overflow-scrolling:touch}
+  .help-card h3{margin:0 0 4px;font-size:18px;flex:0 0 auto}
+  .help-card .sub{margin:0 0 10px;font-size:12px;color:var(--dim2);flex:0 0 auto}
+  .help-sec{margin:0 0 12px}
+  .help-sec h4{margin:0 0 3px;font-size:10.5px;font-weight:900;letter-spacing:.01em;color:#c48d00}
+  .help-stage-name{margin:0 0 5px;font-size:12.5px;font-weight:900;color:#22314a}
+  .help-concept{font-size:11.5px;line-height:1.55;color:#4f6484;background:#fffdf4;border-left:3px solid #ffc53d;border-radius:0 9px 9px 0;padding:7px 9px;margin:0 0 6px}
+  .help-concept b{color:#8a6100}
+  .help-rows .help-row span small{display:block;font-size:10.5px;color:#8ea3bb;line-height:1.45;margin-top:2px}
+  .help-rows .help-row span small.locked{display:inline-block;margin-left:5px;font-size:9.5px;font-weight:900;color:#b3304a;background:#fff1f4;border:1px solid #ffd3dd;border-radius:999px;padding:0 5px;vertical-align:1px}
+  .help-rows{display:flex;flex-direction:column}
+  .help-row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px}
   .help-row:last-of-type{border-bottom:none}
-  .help-row span{color:var(--dim)}
-  .help-row kbd{font-family:var(--mono);font-size:11px;background:#f4f9ff;border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:var(--ink);white-space:nowrap}
-  .help-card .btn{margin-top:14px;width:100%}
-  .help-note{font-size:11.5px;color:var(--dim2);margin:10px 0 0;line-height:1.55}
+  .help-row span{color:var(--dim);min-width:0}
+  .help-row kbd{font-family:var(--mono);font-size:11px;background:#f4f9ff;border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:var(--ink);flex:0 0 auto;max-width:62%;text-align:right;line-height:1.35;word-break:keep-all}
+  .help-card .btn{margin-top:10px;width:100%;flex:0 0 auto}
+  .help-note{font-size:11.5px;color:var(--dim2);margin:10px 0 2px;line-height:1.55}
 
   /* ---------------------------------------------------------------- pause */
   .pause{position:fixed;inset:0;z-index:85;display:none;align-items:center;justify-content:center;padding:18px;
@@ -217,8 +241,9 @@
   .combo-pop.show{animation:comboPop .9s cubic-bezier(.2,1.4,.4,1) both}
   @keyframes comboPop{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}18%{opacity:1;transform:translate(-50%,0) scale(1.1)}70%{opacity:1;transform:translate(-50%,-8px) scale(1)}100%{opacity:0;transform:translate(-50%,-26px) scale(.96)}}
   .toast{position:fixed;z-index:60;left:50%;top:max(92px,calc(env(safe-area-inset-top) + 84px));transform:translateX(-50%);background:#fff;
-    border:1.5px solid var(--line2);color:var(--ink);font-size:12.5px;padding:9px 16px;border-radius:999px;
-    opacity:0;pointer-events:none;transition:.25s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis;
+    border:1.5px solid var(--line2);color:var(--ink);font-size:12.5px;padding:9px 16px;border-radius:16px;
+    opacity:0;pointer-events:none;transition:.25s;text-align:center;line-height:1.4;
+    width:max-content;max-width:min(92vw,460px);
     box-shadow:0 10px 24px rgba(31,71,110,.18)}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px)}
   body.fever .score{color:#c48d00}
@@ -246,7 +271,7 @@
     .fx-chip{padding:2px 5px;font-size:8.5px;gap:3px}
     .fx-chip i{font-size:9.5px}
     .fx-chip b{font-size:8.5px}
-    .feed{top:6px;padding:8px 10px;max-height:82px;width:calc(100% - 12px)}
+    .feed{top:6px;padding:8px 10px;max-height:124px;width:calc(100% - 12px)}
     .feed .fq{font-size:10.5px}
     .feed p{font-size:10.5px}
     .intro-foot{flex-direction:column;align-items:stretch;gap:10px}
@@ -261,6 +286,14 @@
     .hud-stage span{display:none}
     .hud .icon-btn{width:30px;height:30px}
     .hud-hearts{font-size:11px}
+    .hud-left{padding:2px 5px}
+  }
+  @media (max-width:560px){
+    .help-card{max-height:92dvh;padding:15px 14px 11px;border-radius:18px}
+    .help-row{font-size:12px;padding:5px 0}
+    .toast{font-size:12px;padding:8px 14px}
+    .screen[data-screen="report"] .report-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;border-radius:16px 16px 0 0}
+    .screen[data-screen="report"] .report-actions .btn{padding:9px 10px;font-size:12.5px;border-radius:12px;width:100%}
   }
   @media (max-height:700px) and (min-width:561px){
     .screen[data-screen="play"] .hud{padding:3px 8px !important;margin-bottom:3px !important}
@@ -270,7 +303,7 @@
     .screen,.feed,.clear-badge,.record-ribbon,.cert-new{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=6">
+<link rel="stylesheet" href="./park.css?v=7">
 </head>
 <body>
 
@@ -357,6 +390,7 @@
         <div class="hud">
           <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">소수와 합성수</span></div>
+          <span class="hud-left" id="hud-left"><em id="hud-left-em">블록</em><b id="hud-left-n">22</b><span id="hud-left-t">/22</span></span>
           <div class="dots" id="hud-dots"></div>
           <div class="hud-hearts" id="hud-hearts"><span class="h">♥</span><span class="h">♥</span><span class="h">♥</span></div>
           <span class="hud-combo" id="hud-combo"><b id="hud-combo-n">×1.2</b><i id="hud-combo-bar"></i></span>
@@ -364,6 +398,7 @@
           <span class="hud-time" id="hud-time"></span>
           <span class="score" id="hud-score">0</span>
           <div class="hud-right">
+            <button class="icon-btn" id="btn-guide" aria-label="조작·가이드 보기">?</button>
             <button class="icon-btn" id="btn-sound2" aria-label="소리">🔊</button>
           </div>
         </div>
@@ -376,7 +411,6 @@
         <div class="cabinet" id="cabinet">
           <div class="canvas-wrap" id="wrap">
             <canvas id="cv" role="img" aria-label="소수 타일 게임 화면: 수정 채석장 길로 합성수 블록이 내려오고, 아래 소수 발사대가 소수 탄환을 쏘아 블록을 쪼갠다"></canvas>
-            <div class="boss-tag" id="boss-tag">보스 <i id="boss-shield">3</i><span class="rq" id="boss-req">GCD</span></div>
             <div class="feed" id="feed"></div>
           </div>
         </div>
@@ -387,7 +421,7 @@
             <button class="wbtn" data-prime="5" type="button" aria-label="5로 나누기"><span class="wk">3</span><b class="wp">×5</b><span class="wl">끝 0·5</span></button>
             <button class="wbtn" data-prime="7" type="button" aria-label="7로 나누기"><span class="wk">4</span><b class="wp">×7</b><span class="wl">49·77</span></button>
             <button class="wbtn" data-prime="11" type="button" aria-label="11로 나누기"><span class="wk">5</span><b class="wp">×11</b><span class="wl">121</span></button>
-            <div class="merge-slot" id="merge-slot" aria-hidden="true"><b id="mtext">2²</b><span>머지</span><i class="mchain" id="mchain"></i></div>
+            <button class="merge-slot" id="merge-slot" type="button" aria-label="2² 머지 탄 상태 보기"><b id="mtext">2²</b><span>머지</span><i class="mchain" id="mchain"></i></button>
           </div>
           <div class="tab-hint" aria-hidden="true"><kbd>드래그</kbd> 조준 <i>·</i> <kbd>A</kbd><kbd>D</kbd> 이동 <i>·</i> <kbd>1~5</kbd> 소수 선택 <i>·</i> <kbd>Enter</kbd></div>
         </div>
@@ -451,13 +485,13 @@
       </div>
       <div id="report-mount"></div>
       <div id="report-cert"></div>
+      <p id="report-best" class="t-best"></p>
       <div class="report-actions">
         <button class="btn lime" id="btn-report-again" type="button">다시 플레이</button>
         <button class="btn" id="btn-report-stage" type="button">스테이지 선택</button>
         <button class="btn ghost" id="btn-report-home" type="button">아케이드 홈</button>
         <button class="btn ghost" id="btn-teacher" type="button">교사용 크게 보기</button>
       </div>
-      <p id="report-best" class="t-best"></p>
     </div>
   </section>
 
@@ -465,20 +499,42 @@
 
 <!-- ============================================================== HELP -->
 <div class="help" id="help">
-  <div class="help-card">
-    <h3>조작 한눈에</h3>
-    <p class="sub">키보드·터치 어느 쪽으로도 끝까지 플레이할 수 있어요.</p>
-    <div class="help-row"><span>발사대 좌우 이동</span><kbd>화면 드래그 / ← → 꾹 / A D</kbd></div>
-    <div class="help-row"><span>사격</span><kbd>자동 연사 · 고른 소수</kbd></div>
-    <div class="help-row"><span>소수 고르기</span><kbd>1 2 3 4 5 / 아래 버튼</kbd></div>
-    <div class="help-row"><span>블록 쪼개기</span><kbd>나누어떨어지는 소수로 사격</kbd></div>
-    <div class="help-row"><span>블록 하나만 조준</span><kbd>블록을 톡 — 잠금(🎯), 드래그하면 해제</kbd></div>
-    <div class="help-row"><span>2² 머지 탄</span><kbd>같은 소수 2연속 적중 → 자동 장전</kbd></div>
-    <div class="help-row"><span>블록이 방어선에 닿으면</span><kbd>하트 1 감소</kbd></div>
-    <div class="help-row"><span>1 블록</span><kbd>쏘지 말고 통과 — 에너지 보너스</kbd></div>
-    <div class="help-row"><span>일시정지 (한 번 더 누르면 계속)</span><kbd>Esc / ✕</kbd></div>
-    <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
-    <p class="help-note">합성수 블록은 <b>소인수로만</b> 쪼갤 수 있어요. 나누어떨어지지 않는 소수로 때리면 블록이 금속처럼 <b>튕겨 나갑니다</b>. <b>1은 소수가 아니고 소인수도 없어요</b> — 쏘지 말고 통과시키면 보너스를 받습니다. 거듭제곱 블록 <b>2³은 2를 세 번</b> 곱한 수예요.</p>
+  <div class="help-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <h3 id="help-title">조작 한눈에</h3>
+    <p class="sub" id="help-sub">키보드·터치 어느 쪽으로도 끝까지 플레이할 수 있어요.</p>
+    <div class="help-scroll" id="help-scroll">
+      <section class="help-sec" id="help-stage-sec">
+        <h4 id="help-stage-h">지금 스테이지</h4>
+        <p class="help-stage-name" id="help-stage-name">① 소수와 합성수</p>
+        <div class="help-rows" id="help-stage-rows"></div>
+      </section>
+      <section class="help-sec">
+        <h4>소수 무기 — 지금 고른 소수가 계속 날아갑니다</h4>
+        <div class="help-rows" id="help-weapons"></div>
+      </section>
+      <section class="help-sec">
+        <h4>수정 아이템 — 아무 소수 탄이나 맞히면 획득</h4>
+        <div class="help-rows" id="help-items"></div>
+      </section>
+      <section class="help-sec">
+        <h4>조작</h4>
+        <div class="help-row"><span>발사대 좌우 이동</span><kbd>화면 드래그 / ← → 꾹 / A D</kbd></div>
+        <div class="help-row"><span>사격</span><kbd>자동 연사 · 고른 소수</kbd></div>
+        <div class="help-row"><span>소수 고르기</span><kbd>1 2 3 4 5 / 아래 버튼</kbd></div>
+        <div class="help-row"><span>블록 쪼개기</span><kbd>나누어떨어지는 소수로 사격</kbd></div>
+        <div class="help-row"><span>블록 하나만 조준</span><kbd>블록을 톡 — 잠금(🎯), 드래그하면 해제</kbd></div>
+        <div class="help-row"><span>2² 머지 탄</span><kbd>같은 소수 2연속 적중 → 자동 장전</kbd></div>
+        <div class="help-row"><span>블록이 방어선에 닿으면</span><kbd>하트 1 감소</kbd></div>
+        <div class="help-row"><span>1 블록</span><kbd>쏘지 말고 통과 — 에너지 보너스</kbd></div>
+        <div class="help-row"><span>일시정지 (한 번 더 누르면 계속)</span><kbd>Esc / ✕</kbd></div>
+        <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
+      </section>
+      <section class="help-sec" id="help-miss-sec">
+        <h4>이번 판 오개념 — 놓쳤으면 여기서 다시</h4>
+        <div class="help-rows" id="help-miss"></div>
+      </section>
+      <p class="help-note">합성수 블록은 <b>소인수로만</b> 쪼갤 수 있어요. 나누어떨어지지 않는 소수로 때리면 블록이 금속처럼 <b>튕겨 나갑니다</b>. <b>1은 소수가 아니고 소인수도 없어요</b> — 쏘지 말고 통과시키면 보너스를 받습니다. 거듭제곱 블록 <b>2³은 2를 세 번</b> 곱한 수예요.</p>
+    </div>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
   </div>
 </div>
@@ -494,6 +550,7 @@
     <p class="pause-sub" id="pause-meta">점수 0</p>
     <div class="pause-actions">
       <button class="btn lime" id="btn-pause-resume" type="button">계속하기 <span class="k">Esc</span></button>
+      <button class="btn" id="btn-pause-guide" type="button">조작 · 가이드 보기</button>
       <button class="btn" id="btn-pause-restart" type="button">이 스테이지 처음부터</button>
       <button class="btn ghost" id="btn-pause-quit" type="button">나가기</button>
     </div>
@@ -506,6 +563,6 @@
 <script src="./js/data.js?v=6"></script>
 <script src="./js/art.js?v=2"></script>
 <script src="./js/audio.js?v=2"></script>
-<script src="./js/engine.js?v=16"></script>
+<script src="./js/engine.js?v=17"></script>
 </body>
 </html>

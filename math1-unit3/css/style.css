@@ -421,6 +421,11 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .hotspot.tag-right:hover .tag, .hotspot.tag-right:focus-visible .tag, .hotspots.reveal .hotspot.tag-right .tag { transform: translateY(-50%) translateX(2px); }
 .hotspot.tag-left:hover .tag, .hotspot.tag-left:focus-visible .tag, .hotspots.reveal .hotspot.tag-left .tag { transform: translateY(-50%) translateX(-2px); }
 .hotspots.reveal .hotspot .tag { background: rgba(3,6,9,.72); }
+/* 터치 기기에는 hover가 없다 — 라벨이 사라지면 무슨 물건인지 알 수 없어 상시 표시한다 */
+@media (hover: none) {
+  .hotspot .tag { opacity: 1; background: rgba(3,6,9,.66); font-size: 10px; padding: 2px 7px; }
+  .hotspot.done .tag { opacity: .55; }
+}
 .hotspot:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; }
 .hotspot.done { border-color: rgba(255,255,255,.14); background: rgba(6,10,13,.18); }
 .hotspot.done::before { display: none; }
@@ -572,7 +577,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .guide-fab::before { content: "…"; }
 
 /* 토스트 */
-.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 80; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+/* 토스트는 모달(z 60) 아래에 둔다 — 장치를 열자마자 토스트가 제목·지문을 덮지 않게 */
+.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 55; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast {
   background: rgba(6,10,13,.95); border: 1px solid rgba(224,168,106,.35);
   color: #ffe6c8; font-size: 12px; padding: 9px 14px; border-radius: 8px;
@@ -1390,3 +1396,9 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 .stage.scene-fit .puzzle-fab:hover { transform: translateY(-1px); }
 .stage.scene-fit .puzzle-fab.solved,
 .stage.scene-fit .puzzle-fab.locked { transform: none; }
+/* 낮은 가로 화면(휴대폰 가로 등)에서는 '대화 다시 보기(…)'가 다음 구역 화살표를 덮지 않게
+   화살표 왼쪽 위로 비켜 둔다 */
+@media (max-height: 560px) and (min-width: 721px) {
+  .guide-fab { right: 56px; bottom: calc(var(--dlg-h, 118px) + 10px); }
+  .stage.scene-fit .guide-fab { right: 56px; bottom: calc(var(--dlg-h, 118px) + 10px); }
+}

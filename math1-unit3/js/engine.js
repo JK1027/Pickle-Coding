@@ -941,7 +941,7 @@
       dots.appendChild(s);
     }
     $("fragLabel").textContent = `${Math.min(fragNow, fragTotal)}/${fragTotal}`;
-    $("fragChip").setAttribute("aria-label", "열쇠 조각");
+    $("fragChip").setAttribute("aria-label", `열쇠 조각 ${Math.min(fragNow, fragTotal)}/${fragTotal}`);
 
     updateFab(room);
     renderInventory();
@@ -981,6 +981,21 @@
 
   /* ───────────────────────── 대화 ───────────────────────── */
   /* ─────────── 반신 스탠딩 — 말하는 사람이 대사창 위로 올라온다 ─────────── */
+  /* 반신 그림은 한 장에 0.2~0.7MB다. 대사가 빨리 넘어갈 때 화면 쪽 img 요청이 중간에 취소되어
+     (ERR_ABORTED) 같은 그림을 다시 받는 일이 없게, 인물별 로더를 붙들어 두고 다 받은 뒤 건다. */
+  const bustLoaders = {};
+  function loadBust(url, who, apply) {
+    let e = bustLoaders[who];
+    if (!e) {
+      const el = new Image();
+      e = bustLoaders[who] = { el, ready: false, apply: null };
+      el.onload = () => { e.ready = true; if (e.apply) e.apply(); };
+      el.onerror = () => { e.ready = true; if (e.apply) e.apply(); };
+      el.src = url;
+    }
+    e.apply = apply;
+    if (e.ready) apply();
+  }
   function portraitFor(who) {
     const wrap = $("standing");
     const img = $("standingImg");
@@ -989,8 +1004,9 @@
     if (!ch || !ch.bust) return;   /* 나레이션 동안에는 마지막 인물을 그대로 둔다 */
     if (img.dataset.who !== who) {
       img.dataset.who = who;
-      img.src = ch.bust;
       img.alt = ch.name + " 반신";
+      /* 바로 src 를 바꾸면 앞 인물 그림 요청이 취소된다 — 미리 받아 둔 뒤에만 건다 */
+      loadBust(ch.bust, who, () => { if (img.dataset.who === who) img.src = ch.bust; });
     }
     /* 얼굴 크기가 인물마다 달라서, 상반신 클로즈업은 조금 줄여 세운다 */
     wrap.style.setProperty("--bust-scale", ch.bustScale || 1);
@@ -2076,7 +2092,10 @@
     state.lastEnding = kind;
     const sd = stageData(kind === "true" ? 2 : 1);
     const end = sd.ending;
-    state.elapsed = Date.now() - (state.stageStartedAt || Date.now());
+    /* 처음 끝낸 판에서만 경과 시간을 잰다 — 엔딩 다시 보기에서 시간이 부풀지 않게 */
+    if (!prog(kind === "true" ? 2 : 1).endingSeen) {
+      state.elapsed = Date.now() - (state.stageStartedAt || Date.now());
+    }
     if (kind === "normal") {
       state.normalSeen = true;
       state.unlocked = true;
@@ -2369,7 +2388,8 @@
     })();
     $("dialogue").addEventListener("click", advanceDialogue);
     $("dialogue").addEventListener("keydown", (e) => {
-      if (e.key === " " || e.key === "Enter") { e.preventDefault(); advanceDialogue(); }
+      /* 문서 핸들러까지 올라가 한 번에 두 줄이 넘어가지 않게 여기서 멈춘다 */
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); advanceDialogue(); }
     });
     $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
 
@@ -2434,6 +2454,8 @@
     applyBright();
     Sound.setSfx(state.sfx);
     Sound.setVolume(state.vol);
+    /* 저장된 ‘배경 음악 꺼짐’을 첫 화면부터 지킨다 — 켜 둔 채 시작 버튼에서 잠깐 흘리지 않게 */
+    if (!state.bgm) Sound.setBgm(false);
     if (state.bgm) {
       const kick = () => {
         Sound.unlockAudio();

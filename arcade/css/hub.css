@@ -393,6 +393,8 @@ img,svg{display:block}
     background:rgba(255,255,255,.92);color:#8496ac;
     box-shadow:0 .22em .5em rgba(30,60,90,.16),0 0 0 1px rgba(255,255,255,.85) inset;
   }
+  /* 부스별 입구 표지 높이 보정 (지도 위 건물 위치에 맞춤) */
+  .booth[data-pinlift] .pin{bottom:calc(var(--pinlift) * 1cqw)}
   .booth:hover .pin,.booth:focus-visible .pin{opacity:1;transform:translate(-50%,50%) scale(1)}
   .booth:hover .pin.live,.booth:focus-visible .pin.live{
     transform:translate(-50%,50%) scale(1.07);

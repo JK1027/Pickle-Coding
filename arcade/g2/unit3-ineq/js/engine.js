@@ -757,7 +757,7 @@
     }
 
     /* 러너 */
-    var rh = Math.min(L.field.h * 0.34, L.field.w * 0.24, 150);
+    var rh = Math.min(L.field.h * 0.34, L.field.w * 0.26, 190);
     var rxp = cx0, ryp = L.field.y + L.field.h * 0.95;
     var tilt = 0;
     if (S.gate.side >= 0) {
@@ -986,7 +986,7 @@
       attempts: S.stageStats.attempts, correct: S.stageStats.correct
     });
     save.stage = Math.max(save.stage, S.stageIdx + 1);
-    if (S.stageIdx + 1 >= D.STAGES.length) { save.cleared = true; run.cleared = true; }
+    if (S.stageIdx + 1 >= D.STAGES.length) { save.cleared = true; run.cleared = true; writeFinalBest(); }
     var prev = save.stageBest[S.stageIdx];
     if (!prev || S.score > prev.score) save.stageBest[S.stageIdx] = { score: S.score, grade: gradeOf(accNow(), S.score) };
     writeSave();
@@ -1053,11 +1053,28 @@
 
   function writeFinalBest() {
     var acc = run.attempts ? run.correct / run.attempts : 0;
-    var grade = gradeOf(acc, S ? S.score : 0);
     var score = S ? S.score : 0;
-    if (score > (save.best.score || 0)) save.best = { score: score, grade: grade, accuracy: acc };
-    Object.keys(run.misses).forEach(function (k) { save.misses[k] = (save.misses[k] || 0) + run.misses[k]; });
+    /* 모드별 최고 기록 분리 — 수업 모드 최고는 "완주한 판"에서만 갱신한다 */
+    if (!run.bestSaved && (run.mode !== 'campaign' || run.cleared)) {
+      if (run.mode === 'campaign' && score > (save.best.score || 0)) {
+        save.best = { score: score, grade: gradeOf(acc, score), accuracy: acc };
+      }
+      run.bestSaved = true;
+    }
+    if (!run.missSaved) {
+      Object.keys(run.misses).forEach(function (k) { save.misses[k] = (save.misses[k] || 0) + run.misses[k]; });
+      run.missSaved = true;
+    }
     writeSave();
+  }
+
+  /* 모드별 최고 점수 */
+  function bestOf(m) {
+    m = m || (run ? run.mode : mode);
+    if (m === 'timeattack') return save.ta.score || 0;
+    if (m === 'endless') return save.endless.score || 0;
+    if (m === 'challenge') return save.challenge.score || 0;
+    return save.best.score || 0;
   }
 
   /* ------------------------------------------------------------------ 리포트 */
@@ -1103,7 +1120,8 @@
       ]
     });
     var score = S ? S.score : 0;
-    var isNew = save.best && save.best.score === score && score > 0;
+    var modeBest = bestOf(run.mode);
+    var isNew = modeBest === score && score > 0;
     el.report_cert.innerHTML =
       '<div class="cert">' +
         (isNew ? '<span class="cert-new">NEW BEST</span>' : '') +
@@ -1116,10 +1134,10 @@
           '<div><span>최고 콤보</span><b>' + (S ? S.maxCombo : 0) + '</b></div>' +
         '</div>' +
         '<div class="cert-foot">' + new Date().toLocaleDateString('ko-KR') + ' · 이 기기에만 저장됨</div>' +
-        '<div class="cert-best">개인 최고 ' + Math.max(save.best.score || 0, score) + '점</div>' +
+        '<div class="cert-best">이 모드 최고 ' + Math.max(modeBest, score) + '점</div>' +
       '</div>';
     el.record_ribbon.classList.toggle('on', !!isNew);
-    el.report_best.textContent = '최고 기록 ' + (save.best.score || 0) + '점 · ' + (save.best.grade || '-') + '등급 · 진행 ' + save.stage + '/' + D.STAGES.length;
+    el.report_best.textContent = '이 모드 최고 ' + Math.max(modeBest, score) + '점 · 진행 ' + save.stage + '/' + D.STAGES.length + ' · 수업 모드 최고 ' + (save.best.score || 0) + '점';
   }
 
   /* ---------------------------------------------------------------- 타이틀 */

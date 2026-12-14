@@ -760,13 +760,15 @@
     /* 러너 */
     drawRunner(ctx, w * 0.5, h * (tall ? 0.86 : 0.80), h * 0.20, { t: t, glow: true });
 
-    /* 아래 레버 조각 */
-    var lever = { x: w * 0.14, y: h * 0.87, w: w * 0.72, h: Math.max(38, h * 0.11) };
-    if (!tall) lever = { x: w * 0.10, y: h * 0.80, w: w * 0.80, h: Math.max(34, h * 0.14) };
-    drawLever(ctx, lever, {
-      sign: '<', flipped: false, k: 0.12, op: '÷(−2)', rhs: '4', t: t,
-      state: 'idle', hint: '스와이프로 부등호를 뒤집어요', tag: 'SIGN LEVER'
-    });
+    /* 아래 레버 조각 — 캔버스가 충분히 크지 않으면 생략 */
+    if (h >= 320) {
+      var lever = { x: w * 0.14, y: h * 0.87, w: w * 0.72, h: Math.max(46, h * 0.11) };
+      if (!tall) lever = { x: w * 0.10, y: h * 0.80, w: w * 0.80, h: Math.max(44, h * 0.14) };
+      drawLever(ctx, lever, {
+        sign: '<', flipped: false, k: 0.12, op: '÷(−2)', rhs: '4', t: t,
+        state: 'idle', hint: '스와이프로 부등호를 뒤집어요', tag: 'SIGN LEVER'
+      });
+    }
   }
 
   global.Art3 = {

@@ -788,6 +788,24 @@
       p.classList.add("off");
       p.style.backgroundImage = "none";
     }
+    showStanding(who);
+  }
+  /* ─────────── 반신 스탠딩 — 말하는 사람이 대사창 위로 올라온다 ─────────── */
+  function showStanding(who) {
+    const wrap = $("standing");
+    const img = $("standingImg");
+    if (!wrap || !img) return;
+    const ch = GAME.characters[who];
+    if (!ch || !ch.bust) return;   /* 나레이션 동안에는 마지막 인물을 그대로 둔다 */
+    if (img.dataset.who !== who) {
+      img.dataset.who = who;
+      img.src = ch.bust;
+      img.alt = ch.name + " 반신";
+    }
+    wrap.style.setProperty("--bust-scale", ch.bustScale || 1);
+    wrap.classList.toggle("st-fade", !!ch.bustFade);
+    wrap.classList.add("on");
+    wrap.dataset.who = who;
   }
   function nameFor(line) {
     if (line.who === "you") return state.name || "나";
@@ -806,6 +824,8 @@
   function hideDialogue() {
     $("dialogue").classList.add("hidden");
     $("dlgCue").classList.remove("on");
+    const st = $("standing");
+    if (st) st.classList.remove("on");
     if (dialogueState.last.length) $("guideFab").classList.add("on");
   }
   function cancelDialogue() {
@@ -2085,6 +2105,70 @@
     return { hints, wrong };
   }
 
+  /* ─────────── 엔딩 컷신 — 엔딩 배경 첫 장면과 이어지는 짧은 영상 ─────────── */
+  const endFilm = { timer: null, finish: null };
+  function stopEndingFilm() {
+    clearTimeout(endFilm.timer);
+    const wrap = $("endCinema");
+    const v = $("endVideo");
+    if (v) { try { v.pause(); } catch (e) {} }
+    if (wrap) { wrap.hidden = true; wrap.classList.remove("off"); }
+    endFilm.finish = null;
+  }
+  function playEndingFilm(kind) {
+    const wrap = $("endCinema");
+    const v = $("endVideo");
+    const sfx = () => { Sound.sfx.dawn(); setTimeout(() => Sound.sfx.success(), 900); };
+    if (!wrap || !v) { sfx(); return; }
+    stopEndingFilm();
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { sfx(); return; }
+
+    if (!GAME.meta.endingVideo) { sfx(); return; }
+    const src = kind === "true" ? "./assets/video/ending-true.mp4" : "./assets/video/ending-normal.mp4";
+    let done = false;
+    Sound.stopBgm();
+    wrap.hidden = false;
+    wrap.classList.remove("off");
+    v.src = src;
+    v.load();
+    v.currentTime = 0;
+    v.volume = Math.max(0.15, state.vol);
+    v.muted = !state.sfx;
+
+    function finish() {
+      if (done) return;
+      done = true;
+      clearTimeout(endFilm.timer);
+      wrap.classList.add("off");
+      setTimeout(() => {
+        try { v.pause(); } catch (e) {}
+        wrap.hidden = true;
+      }, 900);
+      sfx();
+      if (state.bgm) setTimeout(() => Sound.playBgm(), 1400);
+    }
+    endFilm.finish = finish;
+    v.onended = finish;
+    v.onerror = finish;
+    $("endSkip").onclick = () => { Sound.sfx.click(); finish(); };
+
+    /* 자동재생이 막히면 음소거로 한 번, 그래도 막히면 조금 뒤 한 번 더 시도하고,
+       그래도 안 되면 영상 없이 엔딩 화면으로 넘어간다. */
+    const tryPlay = (attempt) => {
+      const pr = v.play();
+      if (!pr || !pr.catch) return;
+      pr.catch(() => {
+        if (attempt === 0) { v.muted = true; tryPlay(1); return; }
+        if (attempt === 1) { setTimeout(() => tryPlay(2), 420); return; }
+        finish();
+      });
+    };
+    tryPlay(0);
+    /* 영상이 끝나지 않아도 6초 뒤에는 엔딩 화면으로 */
+    endFilm.timer = setTimeout(finish, 6000);
+  }
+
   function showEnding(kind) {
     endingShown = true;
     state.lastEnding = kind;
@@ -2145,23 +2229,24 @@
     });
 
     $("againBtn").textContent = kind === "true" ? "1단계부터 다시" : "1단계 다시 하기";
-    $("againBtn").onclick = () => startStage(1);
+    $("againBtn").onclick = () => { stopEndingFilm(); startStage(1); };
     $("endTitleBtn").onclick = () => {
+      stopEndingFilm();
       showScreen("screen-title");
       refreshContinue();
       Sound.stopBgm();
       if (state.bgm) setTimeout(() => Sound.playBgm(), 400);
     };
     $("toStage2Btn").onclick = () => {
+      stopEndingFilm();
       closeAllModals();
       startStage(2, { label: "2단계 · 기록되지 않은 방" });
     };
 
     showScreen("screen-ending");
-    Sound.sfx.dawn();
-    setTimeout(() => Sound.sfx.success(), 900);
     const scroll = document.querySelector(".end-scroll");
     if (scroll) scroll.scrollTop = 0;
+    playEndingFilm(kind);
     save();
   }
 

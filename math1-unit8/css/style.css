@@ -1255,3 +1255,62 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 .stage.scene-fit .puzzle-fab:hover { transform: translateY(-1px); }
 .stage.scene-fit .puzzle-fab.solved,
 .stage.scene-fit .puzzle-fab.locked { transform: none; }
+
+/* ═══════════════════════ 반신 스탠딩 ═══════════════════════ */
+/* 말하는 사람이 방 그림 위로 올라선다. 핫스팟(z 10)보다 아래에 두어 버튼을 가리지 않는다. */
+.standing {
+  position: absolute; left: 36%; bottom: 120px;
+  z-index: 9; pointer-events: none;
+  height: calc(min(58vh, 520px) * var(--bust-scale, 1));
+  opacity: 0; transform: translate(-50%, 22px);
+  transition: opacity .42s ease, transform .52s cubic-bezier(.18,.82,.24,1);
+  will-change: opacity, transform;
+}
+.standing.on { opacity: 1; transform: translate(-50%, 0); }
+.st-img {
+  display: block; height: 100%; width: auto; max-width: none;
+  filter: drop-shadow(0 14px 34px rgba(0,0,0,.72)) saturate(.98) contrast(1.03);
+  user-select: none; -webkit-user-drag: none;
+}
+/* 상반신 클로즈업 인물은 그림이 끊기는 아랫단을 부드럽게 녹인다 */
+.standing.st-fade .st-img {
+  -webkit-mask-image: linear-gradient(180deg, #000 84%, rgba(0,0,0,.55) 95%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 84%, rgba(0,0,0,.55) 95%, transparent 100%);
+}
+.st-glow {
+  position: absolute; left: 50%; bottom: 2%; width: 150%; height: 62%;
+  transform: translateX(-50%); pointer-events: none;
+  background: radial-gradient(46% 52% at 50% 62%, rgba(232,160,106,.16), rgba(80,140,160,.07) 46%, transparent 72%);
+  filter: blur(14px); opacity: .85;
+}
+.st-floor {
+  position: absolute; left: -8%; right: -8%; bottom: -2px; height: 9%;
+  background: linear-gradient(0deg, rgba(4,7,11,.92), rgba(4,7,11,.28) 62%, transparent);
+}
+@media (max-width: 720px) {
+  .standing { left: 42%; bottom: 120px; height: calc(min(34vh, 280px) * var(--bust-scale, 1)); }
+  .st-img { filter: drop-shadow(0 10px 22px rgba(0,0,0,.75)); }
+}
+
+/* ═══════════════════════ 엔딩 컷신 ═══════════════════════ */
+/* 엔딩 배경 첫 장면과 이어지는 5초 영상. 영상이 끝나거나 건너뛰면 엔딩 화면으로 넘어간다. */
+.end-cinema {
+  position: absolute; inset: 0; z-index: 8; background: #04070b;
+  opacity: 1; transition: opacity .85s ease;
+}
+.end-cinema[hidden] { display: none; }
+.end-cinema.off { opacity: 0; pointer-events: none; }
+.end-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.end-cinema-fade {
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(120% 90% at 50% 46%, transparent 30%, rgba(0,0,0,.55) 82%), linear-gradient(0deg, rgba(4,7,11,.92), transparent 42%);
+}
+.end-skip {
+  position: absolute; right: 18px; bottom: 18px; z-index: 2;
+  border: 1px solid rgba(234,226,212,.28); background: rgba(5,9,13,.6);
+  color: #e6dccb; border-radius: 999px; padding: 8px 15px; font-size: 11.5px;
+  letter-spacing: .06em; cursor: pointer; backdrop-filter: blur(6px);
+  transition: all .2s;
+}
+.end-skip:hover { border-color: rgba(232,160,106,.6); color: #ffe0c2; background: rgba(232,160,106,.14); }
+.end-skip span { color: var(--amber); font-size: 10px; }

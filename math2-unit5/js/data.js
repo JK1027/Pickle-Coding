@@ -104,7 +104,7 @@ const GAME = {
           ],
           hotspots: [
             {
-              id: "handleMark", x: 74, y: 62, label: "손잡이의 손자국", icon: "✛",
+              id: "handleMark", x: 72, y: 56, label: "손잡이의 손자국", icon: "✛",
               lines: [
                 { who: "narr", text: "(놋쇠 손잡이를 들어 본다. 손바닥이 닿는 자리에 자국이 하나. 태오의 손이 덮어도 다 가리지 못한다.)" },
                 { who: "taeo", text: "작은 손이야. 여자 손이고, 오래 잡고 있었어. 자리가 파여." },
@@ -127,7 +127,7 @@ const GAME = {
               found: "항로도 눈금 — 가로축은 동쪽 거리, 세로축은 북쪽 거리. 눈금 하나가 1해리. 이 항로는 가로 1에 세로 2.",
             },
             {
-              id: "logbook", x: 84, y: 76, label: "시온의 출항 일지", icon: "▤",
+              id: "logbook", x: 87, y: 84, label: "시온의 출항 일지", icon: "▤",
               lines: [
                 { who: "narr", text: "(부두 말뚝에 일지가 끈으로 묶여 있다. 두 장이 찢겨 나갔다.)" },
                 { who: "narr", text: "『1차 출항 — 21:10 출발. 21:48 도착. 섬 이름 없음.』" },
@@ -356,7 +356,7 @@ const GAME = {
           ],
           hotspots: [
             {
-              id: "railGauge", x: 30, y: 90, label: "레일 각도 눈금", icon: "▤",
+              id: "railGauge", x: 44, y: 90, label: "레일 각도 눈금", icon: "▤",
               lines: [
                 { who: "narr", text: "(레일 옆 철판에 눈금이 새겨져 있다. 가로 1, 세로 1, 2, 3…)" },
                 { who: "narr", text: "『가로 1에 세로 2 — 이 항로의 기울기』" },
@@ -367,7 +367,7 @@ const GAME = {
               found: "레일 각도 눈금 — 가로 1에 세로 2. 이 항로의 기울기는 2. 뒤집으면 1/2이 되어 다른 길이 된다.",
             },
             {
-              id: "handAgain", x: 26, y: 60, label: "손잡이의 자국", icon: "✛",
+              id: "handAgain", x: 24, y: 48, label: "손잡이의 자국", icon: "✛",
               lines: [
                 { who: "narr", text: "(손잡이를 만지자, 자국이 손바닥에 잡힌다. 두 겹이다. 작은 것과, 더 작은 것.)" },
                 { who: "sion", text: "…두 겹이에요. 제가 두 번 잡았어요." },
@@ -389,7 +389,7 @@ const GAME = {
               found: "시온의 노 젓는 자세 — 노를 젓던 방향이 한쪽으로 쏠려 있다. 물이 흐르는 쪽으로 밀렸다.",
             },
             {
-              id: "railHandle", x: 16, y: 74, label: "기울기 손잡이", icon: "▣",
+              id: "railHandle", x: 13, y: 86, label: "기울기 손잡이", icon: "▣",
               openPuzzle: true,
               lines: [
                 { who: "narr", text: "(손잡이를 잡는다. 놋쇠가 차갑다. 레일이 손끝에서 조금씩 기운다.)" },
@@ -1013,7 +1013,7 @@ const GAME = {
           ],
           hotspots: [
             {
-              id: "glassTwo", x: 58, y: 20, label: "유리의 두 줄", icon: "◈",
+              id: "glassTwo", x: 46, y: 26, label: "유리의 두 줄", icon: "◈",
               lines: [
                 { who: "narr", text: "(유리에 두 줄이 새겨져 있다. 활자가 아니라 손톱으로 긁은 글씨다.)" },
                 { who: "narr", text: "『y = 3x + 1 과 평행한 직선 — 기울기는?』" },
@@ -1026,7 +1026,7 @@ const GAME = {
               found: "유리의 두 줄 — 『y = 3x + 1과 평행한 직선의 기울기』 · 『일차함수가 아닌 것 하나』",
             },
             {
-              id: "frameGlow", x: 72, y: 28, label: "창틀의 빛", icon: "◇",
+              id: "frameGlow", x: 66, y: 22, label: "창틀의 빛", icon: "◇",
               lines: [
                 { who: "narr", text: "(창틈으로 불빛이 샌다. 물 위로 등대 불이 길게 비친다. 그 빛이 곧은 선이다.)" },
                 { who: "sion", text: "빛은 곧아요. 물만 기울었어요." },

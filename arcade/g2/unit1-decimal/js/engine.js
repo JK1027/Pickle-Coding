@@ -812,13 +812,6 @@
     /* 벨트 */
     A.drawBelt(ctx, L.belt, S.t, { speed: S.card && (S.card.hold || S.card.auto) ? 12 : (S.feverT > 0 ? 78 : 48) });
 
-    /* 검수 로봇 — 벨트 앞에서 카드를 지켜본다 */
-    var mh = Math.min(L.belt.h * 1.95, L.inner.w * 0.22, 96);
-    if (mh > 46) {
-      A.drawScanner(ctx, L.inner.x + L.inner.w * 0.005, L.belt.y + L.belt.h * 0.34 - mh * 0.92, mh,
-        { flip: true, t: S.t, alpha: 1, bob: false });
-    }
-
     /* 카드 */
     if (S.card) {
       var cx = A.lerp(L.entryX, L.gateX, clamp(S.card.p, 0, 1));
@@ -1729,6 +1722,10 @@
         task: S.task ? { kind: S.task.kind, n: S.task.n, d: S.task.d, dots: S.task.dots, value: S.task.value, answer: S.task.answer } : null,
         num: S.num, den: S.den, dots: Object.keys(S.dots).map(Number),
         boss: S.boss ? { hp: S.boss.hp, line: S.boss.line } : null,
+        elapsed: Math.round(elapsed() / 1000),
+        attempts: run ? run.attempts : 0, correct: run ? run.correct : 0,
+        misses: run ? JSON.parse(JSON.stringify(run.misses)) : {},
+        stageStats: S.stageStats ? { attempts: S.stageStats.attempts, total: S.stageStats.total, misses: JSON.parse(JSON.stringify(S.stageStats.misses)) } : null,
         hit: (S.hit || []).map(function (h) { return { id: h.id, i: h.i, bin: h.bin, x: h.x, y: h.y, w: h.w, h: h.h }; }),
         view: { w: view.w, h: view.h }
       };

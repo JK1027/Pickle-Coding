@@ -2117,6 +2117,7 @@
     let cur = 0;
     let afterIdx = 0;
     let finished = false;
+    let afterStarted = false;
 
     const read = document.createElement("div");
     read.className = "cg-read";
@@ -2247,7 +2248,7 @@
       if (finished) return;
       if (isPick) {
         /* 정답을 이미 찍었으면 더 찍지 않는다 — 다시 누를 때 아래 질문이 중복으로 생기지 않게 */
-        if (pickIdx != null && pz.dots[pickIdx] && pz.dots[pickIdx].ok) return;
+        if (afterStarted) return;
         if (pickIdx == null) {
           Sound.sfx.wrong();
           setFeedback(fbBox, "jeongho", "격자 위의 점을 하나 골라. 두 항로가 만나는 점.");
@@ -2260,6 +2261,7 @@
           hit.dot.classList.remove("sel");
           moveBoat(d);
           good();
+          afterStarted = true;
           hideControls();
           showAfterChoice();
         } else {

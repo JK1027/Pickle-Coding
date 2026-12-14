@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <title>EP05 QA FRAME (임시 · 검수 후 삭제)</title>
 <style>
-  html,body{margin:0;background:#0b0b0b;color:#e8e8e8;font:12px/1.5 monospace}
-  #log{white-space:pre-wrap;padding:10px;max-height:40vh;overflow:auto}
-  .row{display:flex;gap:10px;padding:6px}
+  html,body{margin:0;background:#0b0b0b;color:#e8e8e8;font:12px/1.45 monospace}
+  #log{white-space:pre-wrap;padding:8px;max-height:44vh;overflow:auto}
+  .row{display:flex;gap:10px;padding:6px;align-items:flex-start}
   .frame{position:relative;overflow:hidden;border:1px solid #333;background:#000}
   .frame iframe{border:0;transform-origin:top left;position:absolute;left:0;top:0}
   .cap{position:absolute;left:4px;top:4px;z-index:5;background:#000a;padding:2px 6px;color:#9fe;font-size:11px}
 </style>
 </head>
 <body>
-<div id="log">EP05 QA — 시작 대기</div>
+<div id="log"></div>
 <div class="row" id="row"></div>
 <script>
 const VIEWS = [
@@ -21,14 +21,16 @@ const VIEWS = [
   { w: 768, h: 1024, scale: 0.46 },
   { w: 390, h: 844, scale: 1 }
 ];
-const params = new URLSearchParams(location.search);
-const MODE = params.get("mode") || "play";
+const P = new URLSearchParams(location.search);
+const MODE = P.get("mode") || "play";
+const VI = Number(P.get("v") || 0);
 const OUT = [];
-const logEl = document.getElementById("log");
-function log(s) { OUT.push(s); logEl.textContent = OUT.join("\n"); window.__qa = OUT; }
+const el = document.getElementById("log");
+function log(s) { OUT.push(s); el.textContent = OUT.join("\n"); window.__qa = OUT; }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+window.addEventListener("error", (e) => log("HARNESS ERROR: " + e.message + " @" + e.lineno));
 
-function makeFrame(v, i) {
+function makeFrame(v) {
   const row = document.getElementById("row");
   const box = document.createElement("div");
   box.className = "frame";
@@ -47,73 +49,70 @@ function makeFrame(v, i) {
 }
 
 function ready(f) {
-  return new Promise((res) => {
+  return new Promise((res, rej) => {
+    let n = 0;
     const t = setInterval(() => {
-      const d = f.contentDocument;
-      if (d && d.querySelector("#startBtn") && f.contentWindow.eval("typeof GAME")) { clearInterval(t); res(); }
+      n++;
+      try {
+        const d = f.contentDocument;
+        if (d && d.querySelector("#startBtn") && f.contentWindow.eval("typeof GAME === 'object'")) { clearInterval(t); res(); }
+      } catch (e) { /* 아직 로드 중 */ }
+      if (n > 300) { clearInterval(t); rej(new Error("iframe load timeout")); }
     }, 100);
   });
 }
 
-function bindErrors(f, sink) {
-  const w = f.contentWindow;
+function bind(f, sink) {
+  const w = f.contentWindow, d = f.contentDocument;
   w.addEventListener("error", (e) => sink.push("error: " + (e.message || "")));
   w.addEventListener("unhandledrejection", (e) => sink.push("rejection: " + String(e.reason)));
-  const d = f.contentDocument;
   d.addEventListener("error", (e) => {
     const t = e.target;
-    if (t && (t.tagName === "IMG" || t.tagName === "VIDEO" || t.tagName === "SOURCE")) sink.push("resource: " + (t.src || t.currentSrc));
+    if (t && (t.tagName === "IMG" || t.tagName === "VIDEO")) sink.push("resource: " + (t.src || t.currentSrc));
   }, true);
 }
 
-async function dismiss(d, max = 300) {
+async function dismiss(d, max = 400) {
   for (let i = 0; i < max; i++) {
     const dlg = d.querySelector("#dialogue");
-    if (!dlg || dlg.classList.contains("hidden")) { await sleep(40); return; }
+    if (!dlg || dlg.classList.contains("hidden")) { await sleep(50); return; }
     dlg.click();
-    await sleep(40);
+    await sleep(45);
   }
 }
+async function tap(d, el) { if (!el) throw new Error("요소 없음"); el.click(); await sleep(260); await dismiss(d); }
 
-async function hot(d, id) {
-  const el = d.querySelector('.hotspot[data-id="' + id + '"]');
-  if (!el) throw new Error("hotspot 없음 " + id);
-  el.click();
-  await sleep(200);
-  await dismiss(d);
-}
-
-async function pick(d, sel, text) {
+async function pick(d, sel, text, wait = 700) {
   const el = [...d.querySelectorAll(sel)].find((e) => (e.textContent || "").includes(text));
   if (!el) throw new Error("못 찾음 " + sel + " / " + text);
-  el.click();
-  await sleep(620);
+  el.click(); await sleep(wait);
 }
-async function last(d, sel) {
-  for (let i = 0; i < 20; i++) {
+async function press(d, sel, wait = 700) {
+  for (let i = 0; i < 25; i++) {
     const list = d.querySelectorAll(sel);
-    if (list.length) { list[list.length - 1].click(); await sleep(520); return; }
+    if (list.length) { list[list.length - 1].click(); await sleep(wait); return; }
     await sleep(100);
   }
   throw new Error("없음 " + sel);
 }
-function field(d, key, v) {
+function setField(d, key, v) {
   const el = d.querySelector('#puzzleBody input[data-key="' + key + '"]');
   if (!el) throw new Error("필드 없음 " + key);
   el.value = String(v);
   el.dispatchEvent(new Event("input", { bubbles: true }));
 }
-function range(d, v, idx = 0) {
-  const el = d.querySelectorAll(".gm-range")[idx];
+function setRange(d, v, i = 0) {
+  const el = d.querySelectorAll(".gm-range")[i];
   if (!el) throw new Error("range 없음");
   el.value = v;
   el.dispatchEvent(new Event("input", { bubbles: true }));
+  el.dispatchEvent(new Event("change", { bubbles: true }));
 }
-const submit = (d) => last(d, "#puzzleBody .puzzle-actions .btn-primary");
+const submit = (d) => press(d, "#puzzleBody .puzzle-actions .btn-primary", 620);
 
 const SOLVE = {
-  async s1r1(d) { await pick(d, "#puzzleBody .opt", "바닥 판"); await submit(d); field(d, "d", 8); await submit(d); field(d, "v", 35); await submit(d); },
-  async s1r2(d) { range(d, 72); await submit(d); field(d, "tri", 60); await submit(d); },
+  async s1r1(d) { await pick(d, "#puzzleBody .opt", "바닥 판"); await submit(d); setField(d, "d", 8); await submit(d); setField(d, "v", 35); await submit(d); },
+  async s1r2(d) { setRange(d, 72); await sleep(200); await submit(d); setField(d, "tri", 60); await submit(d); },
   async s1r3(d) {
     await pick(d, "#puzzleBody .opt", "한 직선에서"); await submit(d);
     await pick(d, "#puzzleBody .opt", "꼬인 위치"); await submit(d);
@@ -121,53 +120,52 @@ const SOLVE = {
     await pick(d, "#puzzleBody .opt", "평행하다"); await submit(d);
   },
   async s1r4(d) {
-    await pick(d, ".gm-chip", "5 m"); await sleep(200);
-    d.querySelectorAll(".gm-pick")[0].click(); await sleep(250);
-    range(d, 3, 0);
-    d.querySelector(".gm-place").click(); await sleep(300);
-    field(d, "ap", 5); await submit(d);
+    await pick(d, ".gm-chip", "5 m", 500);
+    d.querySelectorAll(".gm-pick")[0].click(); await sleep(400);
+    setRange(d, 3, 0); await sleep(200);
+    d.querySelector(".gm-place").click(); await sleep(500);
+    setField(d, "ap", 5); await submit(d);
   },
   async s1r5(d) {
     for (const label of ["꼭짓점 O", "P (윗변)", "Q (오른변)", "교점 R"]) {
-      d.querySelector('.gm-pick[aria-label="' + label + '"]').click();
-      await sleep(220);
+      d.querySelector('.gm-pick[aria-label="' + label + '"]').click(); await sleep(320);
     }
     await submit(d);
-    field(d, "half", 45); await submit(d);
+    setField(d, "half", 45); await submit(d);
   },
-  async s1r6(d) { await pick(d, "#puzzleBody .opt", "SSS"); await submit(d); field(d, "hyp", 5); await submit(d); await pick(d, "#puzzleBody .opt", "SAS"); await submit(d); await pick(d, "#puzzleBody .opt", "ASA"); await submit(d); },
+  async s1r6(d) { await pick(d, "#puzzleBody .opt", "SSS"); await submit(d); setField(d, "hyp", 5); await submit(d); await pick(d, "#puzzleBody .opt", "SAS"); await submit(d); await pick(d, "#puzzleBody .opt", "ASA"); await submit(d); },
   async s1r7(d) {
-    for (const v of ["합동이다", "합동이다", "합동이 아니다", "합동이다"]) { await pick(d, ".gm-verdict", v); }
-    field(d, "third", 70); await submit(d);
+    for (const v of ["합동이다", "합동이다", "합동이 아니다", "합동이다"]) await pick(d, ".gm-verdict", v, 750);
+    setField(d, "third", 70); await submit(d);
   },
-  async s2r1(d) { range(d, 35); await submit(d); field(d, "corr", 108); await submit(d); },
+  async s2r1(d) { setRange(d, 35); await sleep(200); await submit(d); setField(d, "corr", 108); await submit(d); },
   async s2r2(d) {
     await pick(d, "#puzzleBody .opt", "합동이 아니다"); await submit(d);
     await pick(d, "#puzzleBody .opt", "합동이 아니다"); await submit(d);
     await pick(d, "#puzzleBody .opt", "SAS"); await submit(d);
-    field(d, "sum", 180); await submit(d);
+    setField(d, "sum", 180); await submit(d);
   },
   async s2r3(d) {
     await pick(d, "#puzzleBody .opt", "그릴 수 없다"); await submit(d);
-    field(d, "max", 8); await submit(d);
+    setField(d, "max", 8); await submit(d);
     await pick(d, "#puzzleBody .opt", "두 가지로"); await submit(d);
     await pick(d, "#puzzleBody .opt", "평행하지 않다"); await submit(d);
   },
   async s2r4(d) {
-    for (const v of ["합동이다", "합동이다", "합동이 아니다", "합동이다"]) { await pick(d, ".gm-verdict", v); }
-    field(d, "slit", "0.5"); await submit(d);
+    for (const v of ["합동이다", "합동이다", "합동이 아니다", "합동이다"]) await pick(d, ".gm-verdict", v, 750);
+    setField(d, "slit", "0.5"); await submit(d);
   }
 };
 
 function metrics(d) {
   const sel = [".hotspot", ".hud", "#dialogue", "#inventory", ".puzzle-fab", "#navPrev", "#navNext"];
   const rs = [];
-  sel.forEach((s) => d.querySelectorAll(s).forEach((el) => {
-    const cs = d.defaultView.getComputedStyle(el);
-    if (cs.display === "none" || cs.visibility === "hidden" || el.hidden) return;
-    const r = el.getBoundingClientRect();
+  sel.forEach((s) => d.querySelectorAll(s).forEach((e) => {
+    const cs = d.defaultView.getComputedStyle(e);
+    if (cs.display === "none" || cs.visibility === "hidden" || e.hidden) return;
+    const r = e.getBoundingClientRect();
     if (r.width < 2 || r.height < 2) return;
-    rs.push({ k: s + (el.dataset.id ? "#" + el.dataset.id : ""), x: r.left, y: r.top, w: r.width, h: r.height });
+    rs.push({ k: s + (e.dataset.id ? "#" + e.dataset.id : ""), x: r.left, y: r.top, w: r.width, h: r.height });
   }));
   const bad = [];
   for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) {
@@ -177,130 +175,109 @@ function metrics(d) {
     if (ox > 3 && oy > 3) bad.push([a.k, b.k, Math.round(ox), Math.round(oy)]);
   }
   const off = rs.filter((r) => r.x < -2 || r.y < -2 || r.x + r.w > d.defaultView.innerWidth + 2).map((r) => r.k);
-  return { overlaps: bad, off, scrollW: d.documentElement.scrollWidth, vw: d.defaultView.innerWidth,
-           labels: [...d.querySelectorAll(".hotspot .tag")].map((t) => { const r = t.getBoundingClientRect(); return [t.textContent, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; }) };
+  return { ov: bad, off, sw: d.documentElement.scrollWidth, vw: d.defaultView.innerWidth };
 }
 
-async function runView(f, v) {
-  const d = f.contentDocument;
-  const res = { view: v.w + "x" + v.h, steps: 0, fails: [] };
-  d.querySelector("#introSkip").click();
-  await sleep(400);
-  d.querySelector("#startBtn").click();
-  await sleep(2700);
-  await dismiss(d);
+async function playView(f) {
+  const d = () => f.contentDocument;
+  const W = () => f.contentWindow;
+  const res = { view: VIEWS[VI].w + "x" + VIEWS[VI].h, fails: [], rooms: [] };
+  await tap(d(), d().querySelector("#introSkip"));
   await sleep(300);
-  const stage1 = f.contentWindow.eval("GAME.stages[1].rooms.map(r=>r.id)");
-  const stage2 = f.contentWindow.eval("GAME.stages[2].rooms.map(r=>r.id)");
-  async function playStage(ids) {
+  d().querySelector("#startBtn").click();
+  await sleep(2900);
+  await dismiss(d());
+  await sleep(400);
+  log("· 1단계 시작");
+
+  async function stage(n) {
+    const ids = W().eval("GAME.stages[" + n + "].rooms.map(r=>r.id)");
     for (let i = 0; i < ids.length; i++) {
       const id = ids[i];
-      const hs = f.contentWindow.eval('GAME.stages[' + (ids === stage1 ? 1 : 2) + '].rooms[' + i + '].hotspots.map(h=>h.id)');
-      for (const h of hs) {
-        try { await hot(d, h); } catch (e) { res.fails.push(id + ":" + e.message); }
-      }
-      await sleep(200);
-      const m = metrics(d);
-      res["room_" + id] = { overlaps: m.overlaps.length, off: m.off.length, first: m.overlaps.slice(0, 3), scrollW: m.scrollW, vw: m.vw };
-      d.querySelector("#puzzleFab").click();
-      await sleep(300);
-      try { await SOLVE[id](d); } catch (e) { res.fails.push("puzzle " + id + ": " + e.message); }
-      await sleep(1400);
-      await dismiss(d);
-      await sleep(600);
-      const ex = d.querySelector("#explainModal");
-      if (ex && ex.classList.contains("open")) { d.querySelector("#explainClose").click(); await sleep(1000); }
-      else res.fails.push("no explanation " + id);
-      res["solved_" + id] = f.contentWindow.eval('document.getElementById("progressLabel").textContent');
-      await sleep(600);
+      const hs = W().eval("GAME.stages[" + n + "].rooms[" + i + "].hotspots.map(h=>h.id)");
+      for (const h of hs) { try { await tap(d(), d().querySelector('.hotspot[data-id="' + h + '"]')); } catch (e) { res.fails.push(id + " hot " + h + ": " + e.message); } }
+      const m = metrics(d());
+      res.rooms.push({ id, ov: m.ov.length, off: m.off.length, sw: m.sw, vw: m.vw, first: m.ov.slice(0, 2) });
+      d().querySelector("#puzzleFab").click();
+      await sleep(420);
+      try { await SOLVE[id](d()); } catch (e) { res.fails.push(id + " solve: " + e.message); }
+      await sleep(1500);
+      await dismiss(d());
+      await sleep(700);
+      const ex = d().querySelector("#explainModal");
+      if (ex && ex.classList.contains("open")) { d().querySelector("#explainClose").click(); await sleep(1100); }
+      else { res.fails.push(id + " no explanation"); break; }
+      res["solved_" + id] = d().querySelector("#progressLabel").textContent;
+      log("  " + id + " → " + res["solved_" + id] + (res.fails.length ? " (fails " + res.fails.length + ")" : ""));
       if (i < ids.length - 1) {
-        const nx = d.querySelector("#navNext");
-        if (nx.disabled) { res.fails.push("nav locked at " + id); break; }
-        nx.click(); await sleep(2700); await dismiss(d);
+        const nx = d().querySelector("#navNext");
+        if (nx.disabled) { res.fails.push(id + " nav locked"); break; }
+        nx.click(); await sleep(2900); await dismiss(d());
       }
-      res.steps++;
     }
   }
-  await playStage(stage1);
-  await sleep(2600);
-  res.normalEnding = d.querySelector("#endLabel") ? d.querySelector("#endLabel").textContent : "none";
-  res.password = d.querySelector("#passwordCode") ? d.querySelector("#passwordCode").textContent : "none";
-  res.endSeen1 = !!d.querySelector("#screen-ending.active");
-  const to2 = d.querySelector("#toStage2Btn");
-  if (to2) { to2.click(); await sleep(3000); await dismiss(d); await sleep(400); await playStage(stage2); await sleep(2800); }
-  res.trueEnding = d.querySelector("#endLabel") ? d.querySelector("#endLabel").textContent : "none";
-  res.endSeen2 = !!d.querySelector("#screen-ending.active");
-  res.title = d.querySelector("#endTitle") ? d.querySelector("#endTitle").textContent : "";
-  res.errs = (f.contentWindow.__errors || []).map((e) => e.type + ": " + e.message);
-  res.brokenImgs = [...d.images].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src);
+  await stage(1);
+  await sleep(3200);
+  res.normal = d().querySelector("#endLabel").textContent + " | " + d().querySelector("#endTitle").textContent;
+  res.end1 = d().querySelector("#screen-ending").classList.contains("active");
+  log("· 일반 엔딩: " + res.normal + " / ending screen " + res.end1);
+  const to2 = d().querySelector("#toStage2Btn");
+  if (to2 && res.end1) { to2.click(); await sleep(3200); await dismiss(d()); await sleep(400); await stage(2); await sleep(3200);
+    res.true = d().querySelector("#endLabel").textContent + " | " + d().querySelector("#endTitle").textContent;
+    res.end2 = d().querySelector("#screen-ending").classList.contains("active");
+    log("· 진엔딩: " + res.true + " / ending screen " + res.end2);
+  }
+  res.errs = (W().__errors || []).map((e) => e.type + ": " + e.message).slice(0, 6);
+  res.broken = [...d().images].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src);
   return res;
 }
 
-async function pose(f, roomIndex, stage, openPuzzle) {
-  const d = f.contentDocument;
-  d.querySelector("#introSkip").click();
-  await sleep(300);
-  const W = f.contentWindow;
-  // 저장을 건너뛰고 방을 직접 연다
-  W.eval("(() => { document.getElementById('startBtn').click(); })()");
-  await sleep(2600);
-  await dismiss(d);
+async function layoutPose(f, stage, room) {
+  const d = () => f.contentDocument, W = () => f.contentWindow;
+  await tap(d(), d().querySelector("#introSkip"));
   await sleep(200);
+  /* 저장 상태를 심어 그 방부터 시작하게 한다 */
+  W().eval(`(() => {
+    const st = ${JSON.stringify({ stage: 1 })}; // placeholder
+  })()`);
+  const seed = W().eval(`(() => {
+    const S = GAME.stages[${stage}];
+    const p = { room: ${room}, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, items: {}, endingSeen: false };
+    S.rooms.forEach((r, i) => { if (i < ${room}) p.solved[r.id] = true; p.found = p.found || {}; });
+    const st = { name: "최도경", stage: ${stage}, bgm: false, sfx: false, vol: 0.4, bright: 0.92,
+      unlocked: true, normalSeen: true, trueSeen: false, traps: [], heldItem: null,
+      progress: { 1: { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, items: {}, endingSeen: false },
+                  2: { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, items: {}, endingSeen: false } } };
+    st.progress[${stage}] = p;
+    localStorage.setItem("eighthDoor.ep05.v1", JSON.stringify(st));
+    return "seeded";
+  })()`);
+  d().querySelector("#continueBtn").click();
+  await sleep(3000); await dismiss(d());
+  for (const h of W().eval("GAME.stages[" + stage + "].rooms[" + room + "].hotspots.map(h=>h.id)")) {
+    try { await tap(d(), d().querySelector('.hotspot[data-id="' + h + '"]')); } catch (e) {}
+  }
+  log("· layout pose ready · " + VI + " · " + seed);
 }
 
 (async () => {
   const errs = [];
-  if (MODE === "pose") {
-    const v = VIEWS[Number(params.get("v") || 0)];
-    const f = makeFrame(v, 0);
+  try {
+    const f = makeFrame(VIEWS[VI]);
     await ready(f);
-    bindErrors(f, errs);
-    const d = f.contentDocument;
-    d.querySelector("#introSkip").click();
-    await sleep(300);
-    d.querySelector("#startBtn").click();
-    await sleep(2800);
-    await dismiss(d);
-    const room = Number(params.get("room") || 0);
-    const stage = Number(params.get("stage") || 1);
-    for (let i = 0; i < room; i++) {
-      const ids = f.contentWindow.eval("GAME.stages[" + stage + "].rooms[" + i + "].hotspots.map(h=>h.id)");
-      for (const h of ids) { try { await hot(d, h); } catch (e) {} }
-      f.contentWindow.eval("(() => { const p = GAME.stages[" + stage + "].rooms[" + i + "]; })()");
-      d.querySelector("#puzzleFab").click(); await sleep(200);
-      try { await SOLVE[f.contentWindow.eval("GAME.stages[" + stage + "].rooms[" + i + "].id")](d); } catch (e) {}
-      await sleep(1200); await dismiss(d); await sleep(500);
-      const ex = d.querySelector("#explainModal");
-      if (ex && ex.classList.contains("open")) { d.querySelector("#explainClose").click(); await sleep(900); }
-      await sleep(400);
-      d.querySelector("#navNext").click(); await sleep(2700); await dismiss(d);
+    bind(f, errs);
+    if (MODE === "layout") {
+      await layoutPose(f, Number(P.get("stage") || 1), Number(P.get("room") || 0));
+      window.__poseReady = true;
+    } else {
+      const r = await playView(f);
+      log(JSON.stringify(r, null, 1));
+      window.__qaDone = true;
     }
-    if (openPuzzle) {
-      const ids = f.contentWindow.eval("GAME.stages[" + stage + "].rooms[" + room + "].hotspots.map(h=>h.id)");
-      for (const h of ids) { try { await hot(d, h); } catch (e) {} }
-      d.querySelector("#puzzleFab").click(); await sleep(400);
-      const pz = f.contentWindow.eval("GAME.stages[" + stage + "].rooms[" + room + "].puzzle.type");
-      if (pz === "mirror") { range(d, 108); }
-      if (pz === "construct") { try { await pick(d, ".gm-chip", "3 m"); } catch (e) {} }
-      if (pz === "congruence") { try { range(d, 60, 0); } catch (e) {} }
-    }
-    await sleep(600);
-    log("POSE ready · " + v.w + "x" + v.h + " · errs " + errs.length);
-    window.__poseReady = true;
-    return;
+    log("errs: " + JSON.stringify(errs.slice(0, 8)));
+  } catch (e) {
+    log("FATAL: " + e.message + "\n" + (e.stack || "").split("\n").slice(0, 4).join("\n"));
   }
-  for (let i = 0; i < VIEWS.length; i++) {
-    const f = makeFrame(VIEWS[i], i);
-    await ready(f);
-    bindErrors(f, errs);
-    log("▶ " + VIEWS[i].w + "×" + VIEWS[i].h + " 시작");
-    const r = await runView(f, VIEWS[i]);
-    log(JSON.stringify(r, null, 1));
-    await sleep(300);
-  }
-  log("== 전체 오류 ==");
-  log(JSON.stringify(errs.slice(0, 20), null, 1));
-  window.__qaDone = true;
 })();
 </script>
 </body>

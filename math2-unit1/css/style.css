@@ -1571,15 +1571,20 @@ body {
   transition: opacity .45s ease;
 }
 .rub-cover.done { pointer-events: none; opacity: .96; }
-.rub-cover .rc {
+.rub-cover::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
   background:
-    radial-gradient(circle at 40% 30%, rgba(150, 136, 112, .55), rgba(64, 56, 45, .6) 70%),
-    #3a3226;
-  box-shadow: inset 0 0 3px rgba(0, 0, 0, .45);
+    repeating-linear-gradient(92deg, rgba(255, 255, 255, .035) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(4deg, rgba(0, 0, 0, .06) 0 1px, transparent 1px 5px),
+    radial-gradient(80% 60% at 30% 20%, rgba(180, 160, 128, .12), transparent 70%);
+  mix-blend-mode: screen;
+}
+.rub-cover .rc {
+  background: #3a3226;
   transition: opacity .4s ease;
 }
 .rub-cover .rc.gone { opacity: 0; }
-.rub-cover.eraser .rc { background: radial-gradient(circle at 40% 30%, rgba(190, 176, 156, .6), rgba(96, 84, 68, .55) 70%), #4a4032; }
+.rub-cover.eraser .rc { background: #4a4032; }
 .rub-tip { position: absolute; left: 0; right: 0; top: 202px; text-align: center; font-size: 11.5px; color: var(--dim); }
 .rub-meter { position: absolute; left: 0; right: 0; top: 226px; height: 4px; border-radius: 2px; background: rgba(244, 234, 214, .12); overflow: hidden; }
 .rub-meter span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--amber), var(--amber-bright)); transition: width .2s; }

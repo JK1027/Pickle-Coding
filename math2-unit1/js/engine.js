@@ -1025,7 +1025,7 @@
       toast("아직 이 방의 기록 장치가 열리지 않았다.", "warn");
       return;
     }
-    enterRoom(target, { transition: true, label: delta > 0 ? "다음 기록으로" : "이전 기록으로" });
+    enterRoom(target, { transition: true, label: delta > 0 ? "다음 방으로" : "이전 방으로" });
   }
 
   /* ───────────────────────── 대화 ───────────────────────── */
@@ -1651,13 +1651,21 @@
       if (!alt.dataset.down || revealed) return;
       const r = cover.getBoundingClientRect();
       clearAt(r.left + Math.random() * r.width, r.top + Math.random() * r.height);
-    }, 80);
+    }, 60);
     alt.addEventListener("pointerdown", () => { alt.dataset.down = "1"; });
     alt.addEventListener("pointerup", () => { delete alt.dataset.down; });
     alt.addEventListener("pointerleave", () => { delete alt.dataset.down; });
     alt.addEventListener("click", () => {
+      if (revealed) return;
       const r = cover.getBoundingClientRect();
-      clearAt(r.left + r.width * 0.5, r.top + r.height * 0.5);
+      /* 한 번 눌러도 손으로 문지른 만큼 — 5×5칸을 지운다 (드래그가 어려운 기기용) */
+      const cx = r.left + (0.08 + Math.random() * 0.84) * r.width;
+      const cy = r.top + (0.1 + Math.random() * 0.8) * r.height;
+      for (let dy = -2; dy <= 2; dy++) {
+        for (let dx = -2; dx <= 2; dx++) {
+          clearAt(cx + (dx * r.width) / 26, cy + (dy * r.height) / 10);
+        }
+      }
     });
     stage.appendChild(alt);
     puzzleCleanup = () => clearInterval(hold);

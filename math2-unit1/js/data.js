@@ -157,8 +157,8 @@ const GAME = {
               give: "pencil",
               lines: [
                 { who: "narr", text: "(계산대 위에 연필이 놓여 있다. 끝이 뭉툭하고, 옆면이 닳아 있다.)" },
-                { who: "chaewon", text: "채원 씨가 쓰던 거예요? …아니, 채원 씨가 나한테 줬죠." },
                 { who: "chaewon", text: "종이가 눌린 자리는 연필 옆면으로 문지르면 드러나. 챙겨." },
+                { who: "eunsol", text: "그 연필… 제가 아침에 여기 놨어요. 왜인지는 기억이 안 나지만요." },
               ],
             },
             {
@@ -196,7 +196,7 @@ const GAME = {
             dataNote: "3/8 = 3 ÷ 8",
             fields: [
               {
-                key: "d", label: "3/8을 소수로 (숫자만, 예: 0.375)", answer: K.k2, width: 6, decimal: true,
+                key: "d", label: "3/8을 소수로 (숫자만, 예: 0.375)", answer: K.k2, width: 6, example: "예: 0.375",
                 traps: {
                   "0.3": { who: "chaewon", text: "0.3에서 끊었어. 8로 나누면 나머지가 남아. 나머지가 0이 될 때까지 나눠." },
                   "0.38": { who: "chaewon", text: "반올림하지 마. 이 기계는 정확한 값을 받아. 8로 끝까지 나눠." },
@@ -268,7 +268,7 @@ const GAME = {
               found: "찢긴 영수증 조각 — 5/12. 0.666…이 계속 이어진다.",
             },
             {
-              id: "gauge", x: 76, y: 62, label: "벨트 눈금 메모", icon: "▤",
+              id: "gauge", x: 16, y: 64, label: "벨트 눈금 메모", icon: "▤",
               lines: [
                 { who: "narr", text: "(벨트 옆 철판에 연필로 눌러쓴 메모가 있다.)" },
                 { who: "narr", text: "『나머지가 0이면 끝. 나머지가 돌아오면 마디.』" },
@@ -316,13 +316,13 @@ const GAME = {
             },
             fields: [
               {
-                key: "a", label: "7/40을 소수로 (예: 0.175)", answer: K.k3, width: 6, decimal: true,
+                key: "a", label: "7/40을 소수로 (예: 0.175)", answer: K.k3, width: 6, example: "예: 0.175",
                 traps: {
                   "0.142": { who: "eunsol", text: "7 ÷ 40은 0.175예요. 40에 7이 몇 번 들어가는지부터." },
                 },
               },
               {
-                key: "b", label: "5/12에서 되풀이되는 숫자 (한 자리, 예: 6)", answer: K.k4, width: 2,
+                key: "b", label: "5/12에서 되풀이되는 숫자 (한 자리, 예: 6)", answer: K.k4, width: 2, example: "예: 6",
                 traps: {
                   "4": { who: "chaewon", text: "4는 되풀이하지 않아. 0.4 다음에 6이 계속 와." },
                   "41": { who: "eunsol", text: "0.41666…이에요. 되풀이되는 건 6 하나예요." },
@@ -616,7 +616,7 @@ const GAME = {
               found: "금고 앞 긁힌 자국 — 0.121212… → 12/99 → 4/33. 누군가 여러 번 다시 계산했다.",
             },
             {
-              id: "cutterDate", x: 74, y: 58, label: "절단기 옆 날짜", icon: "▤",
+              id: "cutterDate", x: 76, y: 50, label: "절단기 옆 날짜", icon: "▤",
               lines: [
                 { who: "narr", text: "(절단기 옆면에 작은 명판이 붙어 있다. 수리 날짜가 찍혀 있다.)" },
                 { who: "narr", text: "『최근 수리 — 작년 오늘. 인쇄를 멈춤.』" },
@@ -655,7 +655,7 @@ const GAME = {
             title: "금고 원판", sub: "FRACTION DIAL · DENOMINATOR", icon: "▣",
             lead: "원판에 0.121212… 가 새겨져 있습니다. 이것을 기약분수로 나타냈을 때의 분모를 넣으세요.",
             dec: `0.${R("12")}`,
-            field: { key: "den", label: "기약분수의 분모 (숫자만)", answer: K.k8, width: 3 },
+            field: { key: "den", label: "기약분수의 분모 (숫자만)", answer: K.k8, width: 3, example: "예: 12" },
             traps: {
               "99": { who: "chaewon", text: "99는 약분하기 전의 분모야. 12와 99는 3으로 나뉘어." },
               "990": { who: "eunsol", text: "990은 0.1222…처럼 되풀이 않는 자리가 앞에 있을 때예요." },
@@ -813,19 +813,19 @@ const GAME = {
             },
             fields: [
               {
-                key: "a", label: "0.999… 와 1은 같은 수인가? (같으면 1, 다르면 0)", answer: K.k10, width: 2,
+                key: "a", label: "0.999… 와 1은 같은 수인가? (같으면 1, 다르면 0)", answer: K.k10, width: 2, example: "1 또는 0",
                 traps: {
                   "0": { who: "chaewon", text: "0.999…는 1이야. 1/3을 세 번 더하면 3/3, 그게 0.999…야." },
                 },
               },
               {
-                key: "b", label: "6/15은 유한소수인가? (유한이면 1, 순환이면 0)", answer: K.k10, width: 2,
+                key: "b", label: "6/15은 유한소수인가? (유한이면 1, 순환이면 0)", answer: K.k10, width: 2, example: "1 또는 0",
                 traps: {
                   "0": { who: "eunsol", text: "약분을 먼저 해요. 15에 3이 있어도 6도 3으로 나뉘어요. 6/15 = 2/5 = 0.4." },
                 },
               },
               {
-                key: "c", label: "0.333… 를 기약분수로 (예: 1/3)", answer: K.k6, width: 4, reduced: true,
+                key: "c", label: "0.333… 를 기약분수로 (예: 1/3)", answer: K.k6, width: 4, example: "예: 1/3", reduced: true,
                 reducedMsg: { who: "chaewon", text: "값은 같아. 다만 기약분수로는 1/3이야. 분자와 분모를 3으로 나눠." },
                 traps: {
                   "3/10": { who: "chaewon", text: "분모가 10이면 0.3이지, 0.333…이 아니야." },
@@ -1025,8 +1025,8 @@ const GAME = {
             lead: "0.121212… 를 기약분수로 나타내 분자와 분모를 넣으세요. 약분을 끝까지 해야 원판이 돌아갑니다.",
             dec: `0.${R("12")}`,
             fields: [
-              { key: "num", label: "분자", answer: K.k13, width: 3 },
-              { key: "den", label: "분모", answer: K.k8, width: 3 },
+              { key: "num", label: "분자", answer: K.k13, width: 3, example: "예: 4" },
+              { key: "den", label: "분모", answer: K.k8, width: 3, example: "예: 33" },
             ],
             requireReduced: true,
             traps: {

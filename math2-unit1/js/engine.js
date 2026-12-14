@@ -1223,6 +1223,7 @@
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
+    cancelDialogue();
     const pz = room.puzzle;
     if (!pz) return;
     if (pz.need && !hasItem(pz.need)) {

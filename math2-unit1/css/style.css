@@ -1566,11 +1566,12 @@ body {
 .rub-cover {
   display: grid; grid-template-columns: repeat(26, 1fr); grid-template-rows: repeat(10, 1fr);
   gap: 0; overflow: hidden; cursor: crosshair; touch-action: none;
-  background: #2b241a;
+  background: transparent;
   border: 1px solid rgba(70, 58, 40, .8);
   transition: opacity .45s ease;
 }
-.rub-cover.done { pointer-events: none; opacity: .96; }
+.rub-cover.done { pointer-events: none; }
+.rub-cover.done::after { opacity: 0; transition: opacity .5s ease; }
 .rub-cover::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background:

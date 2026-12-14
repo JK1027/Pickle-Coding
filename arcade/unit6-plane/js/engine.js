@@ -22,6 +22,8 @@
     'res-wood', 'res-gem', 'pill-star', 'pill-wood', 'pill-gem', 'goal-room', 'hud-goal', 'hud-hearts',
     'hud-score', 'mission', 'm-tag', 'm-code', 'm-q', 'm-opts', 'm-fb', 'm-skip', 'feed', 'boss-tag',
     'boss-hp', 'side-guide-stage', 'side-guide', 'side-progress', 'side-run', 'side-facil',
+    'pause', 'pause-meta', 'btn-pause-resume', 'btn-pause-help', 'btn-pause-restart', 'btn-pause-quit',
+    'btn-pause-sound', 'help-guide', 'help-guide-name',
     'clear-badge', 'clear-title', 'clear-conc', 'clear-rows', 'btn-clear-next', 'btn-clear-report',
     'btn-clear-home', 'combo-pop', 'toast', 'help', 'btn-help-close', 'btn-home', 'btn-sound2',
     'report-mount', 'report-cert', 'report-best', 'record-ribbon', 'btn-report-again', 'btn-report-stage',
@@ -47,6 +49,8 @@
   /* ----------------------------------------------------------------- state */
   var screen = 'title';     // title | intro | play | clear | report
   var mode = 'campaign';    // campaign | timeattack | endless
+  var paused = false;
+  var carryScore = 0, pendingCarry = 0;
   var S = null;
   var run = null;           // 세션 누적 기록
   var save = { version: SAVE_VERSION, stage: 0, cleared: false, best: {}, timeattack: {}, endless: {}, misses: {}, updatedAt: '' };
@@ -88,6 +92,9 @@
     var list = document.querySelectorAll('.screen');
     for (var i = 0; i < list.length; i++) list[i].classList.toggle('on', list[i].getAttribute('data-screen') === name);
     document.body.classList.toggle('playing', name === 'play');
+    if (el.toast) el.toast.classList.remove('show');
+    if (el.combo_pop) el.combo_pop.classList.remove('show');
+    if (name !== 'play') setPaused(false);
     if (name === 'play') { layout(); }
     else document.body.classList.remove('fever');
   }
@@ -103,6 +110,48 @@
     el.combo_pop.classList.remove('show');
     void el.combo_pop.offsetWidth;
     el.combo_pop.classList.add('show');
+  }
+
+  /* ---------------------------------------------------------------- 일시정지
+     ✕·Esc는 바로 나가지 않고 멈춤 카드를 연다. 교실에서 잘못 눌러 판을 날리지 않게. */
+  function canPause() { return screen === 'play' && !!S && S.phase !== 'clear'; }
+  function pauseMeta() {
+    if (!el.pause_meta) return;
+    if (!S) { el.pause_meta.textContent = ''; return; }
+    var bits = [];
+    if (mode === 'campaign') {
+      var st0 = curStage(), g0 = st0.goal || {};
+      bits.push(st0.badge + ' ' + st0.name);
+      bits.push('목표 방 ' + builtRooms() + '/' + (g0.rooms || 0) + (g0.towers ? ' · 탑 ' + builtTowers() + '/' + g0.towers : ''));
+    } else {
+      bits.push(mode === 'timeattack' ? '⏱ 60초 타임어택' : '∞ 무한 확장');
+      bits.push('방 ' + builtRooms() + '채');
+    }
+    bits.push('점수 ' + S.score);
+    el.pause_meta.textContent = bits.join(' · ');
+  }
+  function syncPauseSound() {
+    if (!el.btn_pause_sound) return;
+    var on = SFX.enabled();
+    el.btn_pause_sound.textContent = on ? '🔊 켜짐' : '🔇 꺼짐';
+    el.btn_pause_sound.classList.toggle('ghost', !on);
+  }
+  function setPaused(v) {
+    paused = !!v;
+    if (el.pause) el.pause.classList.toggle('on', paused);
+    if (!paused) return;
+    if (S) { S.joy.on = false; S.joy.dx = 0; S.joy.dy = 0; S.keys = {}; }
+    pauseMeta();
+    syncPauseSound();
+    SFX.play('click');
+  }
+  function restartStage() {
+    if (!S) return;
+    setPaused(false);
+    SFX.play('click');
+    if (mode === 'campaign') startStage(S.stageIdx);
+    else newRun(mode, 0);
+    toast('이 스테이지를 처음부터 시작해요');
   }
 
   /* ---------------------------------------------------------------- 레이아웃 */
@@ -207,12 +256,12 @@
   }
 
   /* ------------------------------------------------------------------- 시작 */
-  function newRun(m, stageIdx) {
+  function newRun(m, stageIdx, carry) {
     mode = m;
     run = {
       mode: m, startAt: Date.now(), elapsedMs: 0,
       stages: [], misses: {}, attempts: 0, correct: 0, firstTry: 0, total: 0,
-      cleared: false
+      cleared: false, carry: Math.max(0, carry || 0)
     };
     startStage(stageIdx || 0);
   }
@@ -247,6 +296,10 @@
       hpFx: 0
     };
     if (mode === 'campaign') S.platform.sides = 4 + 0;
+    el.boss_tag.classList.remove('on');
+    el.timerbar.classList.remove('on');
+    el.mission.classList.remove('on');
+    el.m_fb.className = 'm-fb'; el.m_fb.innerHTML = '';
     // 재료 지급: 시작 시 살짝
     if (mode === 'campaign') {
       S.res.star = idx === 0 ? 1 : 2;
@@ -323,6 +376,13 @@
       b.type = 'button';
       b.className = 'm-opt';
       b.innerHTML = '<i>' + (di + 1) + '</i><span>' + esc(m.quest.o[orig]) + '</span>';
+      /* 터지는 즉시 반응 — pointerdown에서 먼저 처리하고 click은 예비로 */
+      b.addEventListener('pointerdown', function (e) {
+        e.stopPropagation();
+        if (paused) return;
+        e.preventDefault();
+        answer(di);
+      });
       b.addEventListener('click', function (e) { e.stopPropagation(); answer(di); });
       el.m_opts.appendChild(b);
     });
@@ -343,12 +403,17 @@
 
   function shortGood(quest) {
     var c = quest.code && D.codes[quest.code];
-    return c ? c.label + ' — 정확합니다.' : '정확합니다.';
+    return (c && c.good) ? c.good : '정확합니다 — 다음 방으로 넘어가요.';
+  }
+
+  function lockOptions() {
+    if (!el.m_opts) return;
+    for (var i = 0; i < el.m_opts.children.length; i++) el.m_opts.children[i].disabled = true;
   }
 
   function answer(di) {
     var m = S && S.mission;
-    if (!m || m.locked || m.resolved) return;
+    if (!m || m.locked || m.resolved || paused) return;
     var orig = m.order[di];
     var correct = orig === m.quest.a;
     S.stageStats.attempts++; run.attempts++;
@@ -356,6 +421,7 @@
     if (correct) {
       m.resolved = true; m.locked = true;
       if (btn) btn.classList.add('good');
+      lockOptions();
       S.stageStats.correct++; run.correct++;
       if (m.wrongCount === 0) { S.stageStats.firstTry++; run.firstTry++; }
       S.combo++;
@@ -366,7 +432,7 @@
       SFX.play('correct');
       showFb(true, m.quest);
       syncHud(); syncSide();
-      setTimeout(function () { closeMission(true); }, 620);
+      setTimeout(function () { closeMission(true); }, 1150);
     } else {
       m.wrongCount++;
       m.locked = true;
@@ -375,6 +441,7 @@
       S.combo = 0;
       if (btn) { btn.classList.add('bad'); btn.disabled = true; }
       m.order.forEach(function (o, k) { if (o === m.quest.a && el.m_opts.children[k]) el.m_opts.children[k].classList.add('good'); });
+      lockOptions();
       SFX.play('wrong');
       S.flash = 0.25; S.flashColor = '#ff8fa3'; view.shake = 7;
       showFb(false, m.quest);
@@ -401,9 +468,12 @@
       S.surge = 4.5;
       for (var i = 0; i < 2; i++) spawnSlime(true);
       toast('슬라임이 몰려옵니다 — 잠깐 피하세요!');
+      // 보스전은 터가 없어 다시 열리지 않는다 — 틀려도 다시 도전할 수 있게 예약
+      if (kind === 'boss') bossRetry(1600);
     }
     setPrompt();
     syncSide();
+    if (paused) pauseMeta();
   }
 
   /* ------------------------------------------------------------------ 건설 */
@@ -508,6 +578,14 @@
     SFX.play('bossSpawn');
     view.shake = 14;
     setTimeout(function () { if (S && S.boss && S.boss.on && S.phase === 'run') openMission(-1, 'boss'); }, 1100);
+  }
+
+  /* 보스전 재개 — 틀렸거나 건너뛰어도 몇 초 뒤 다시 물어본다 */
+  function bossRetry(delay) {
+    setTimeout(function () {
+      if (!S || !S.boss || !S.boss.on || S.phase !== 'run' || S.mission || screen !== 'play') return;
+      openMission(-1, 'boss');
+    }, delay || 1500);
   }
 
   function checkGoal() {
@@ -1680,6 +1758,10 @@
       el.hud_time.classList.add('on');
       el.hud_time.textContent = Math.ceil(S.timeLeft) + '초';
       el.hud_time.classList.toggle('hot', S.timeLeft <= 10);
+    } else {
+      el.hud_time.classList.remove('on', 'hot');
+      el.hud_time.textContent = '';
+      el.timerbar.classList.remove('on');
     }
   }
 
@@ -1794,6 +1876,7 @@
     el.mission.classList.remove('on');
     SFX.play('clear');
     S.score += 300 + S.hp * 40;
+    carryScore = S.score;
     run.stages.push({
       badge: mode === 'campaign' ? curStage().badge : (mode === 'timeattack' ? '⏱' : '∞'),
       name: mode === 'campaign' ? curStage().name : (mode === 'timeattack' ? '60초 타임어택' : '무한 확장'),
@@ -1940,23 +2023,33 @@
       '</div>';
     el.record_ribbon.classList.toggle('on', !!isNew);
     el.report_best.textContent = '최고 기록 ' + (save.best.score || 0) + '점 · ' + (save.best.grade || '-') + '등급 · 진행 ' + save.stage + '/' + stageCount();
+    if (el.btn_report_stage) el.btn_report_stage.textContent = run.mode === 'campaign' ? '이어서 짓기' : '모드 선택';
   }
 
   /* --------------------------------------------------------------- 타이틀 */
   function paintTitle() {
     var best = save.best && save.best.score ? save.best : null;
     var ta = save.timeattack && save.timeattack.score ? save.timeattack : null;
+    var en = save.endless && save.endless.score ? save.endless : null;
     var parts = [];
     if (best) parts.push('최고 <b>' + best.score + '점</b> · ' + (best.grade || '-') + '등급');
     if (save.stage > 0) parts.push('진행 <b>' + save.stage + '/' + stageCount() + '</b>' + (save.cleared ? ' (완주)' : ''));
     if (ta) parts.push('타임어택 <b>' + ta.score + '점</b>');
+    if (en) parts.push('무한 <b>' + en.score + '점</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 쉘터를 지어 보세요.';
-    el.btn_continue.style.display = save.stage > 0 ? '' : 'none';
+    /* 두 버튼이 같은 일을 하지 않게: 큰 버튼=이어서(진행 단계), 보조=처음부터 */
+    var hasProgress = save.stage > 0;
+    var contIdx = Math.min(save.stage, stageCount() - 1);
+    el.btn_start.innerHTML = (hasProgress ? '이어서 짓기 · ' + (contIdx + 1) + '단계' : '쉘터 짓기') + ' <span class="k">Enter</span>';
+    el.btn_continue.textContent = '처음부터 짓기';
+    el.btn_continue.style.display = hasProgress ? '' : 'none';
   }
 
   /* ------------------------------------------------------------------ 인트로 */
-  function openIntro(idx) {
+  function openIntro(idx, carry) {
+    idx = Math.max(0, Math.min(stageCount() - 1, idx || 0));
     var st = D.stages[idx];
+    pendingCarry = Math.max(0, carry || 0);
     el.intro_step.textContent = (idx + 1) + ' / ' + stageCount();
     el.intro_dots.innerHTML = D.stages.map(function (s, i) {
       return '<span class="idot' + (i < idx ? ' done' : (i === idx ? ' on' : '')) + '"></span>';
@@ -1969,6 +2062,32 @@
     el.intro_rounds.textContent = '방 ' + st.goal.rooms + '곳' + (st.goal.towers ? ' · 감시탑 ' + st.goal.towers + '기' : '') + (st.goal.boss ? ' · 보스' : '') + ' · 3분';
     el.btn_intro_go.dataset.idx = String(idx);
     show('intro');
+  }
+
+  /* ---------------------------------------------------- 도움말·공식 (일시정지에서도) */
+  function openHelp() {
+    var st = (mode === 'campaign' && S) ? curStage() : null;
+    var rows = st ? (st.guide || []) : [
+      ['부채꼴의 비율', '중심각 ÷ 360'],
+      ['호의 길이', '2πr × (중심각/360)'],
+      ['부채꼴의 넓이', 'πr² × (중심각/360)'],
+      ['대각선 총 개수', 'n(n−3) ÷ 2'],
+      ['정n각형 한 외각', '360° ÷ n']
+    ];
+    if (el.help_guide_name) {
+      el.help_guide_name.textContent = st ? (st.badge + ' ' + st.name + ' — ' + st.concept)
+        : (mode === 'timeattack' ? '60초 타임어택 · 전 단원 공식' : (mode === 'endless' ? '무한 확장 · 전 단원 공식' : '전 단원 공식 모음'));
+    }
+    if (el.help_guide) {
+      el.help_guide.innerHTML = rows.map(function (g) {
+        return '<div class="help-row"><span>' + esc(g[0]) + '</span><b>' + esc(g[1]) + '</b></div>';
+      }).join('');
+    }
+    el.help.classList.add('on');
+    SFX.play('click');
+  }
+  function closeHelp() {
+    el.help.classList.remove('on');
   }
 
   /* ------------------------------------------------------------------ 입력 */
@@ -2018,14 +2137,18 @@
     document.addEventListener('keydown', function (e) {
       var k = e.key.toLowerCase();
       if (k === 'm') { toggleSound(); return; }
+      if (el.help && el.help.classList.contains('on')) { if (k === 'escape') { e.preventDefault(); closeHelp(); } return; }
       if (k === 'escape') {
-        if (screen === 'play') { exitToTitle(); }
-        else if (screen === 'intro') { show('title'); }
+        if (screen === 'play') {
+          e.preventDefault();
+          if (paused) setPaused(false);
+          else if (canPause()) setPaused(true);
+        } else if (screen === 'intro') { show('title'); }
         return;
       }
-      if (screen === 'title' && k === 'enter') { e.preventDefault(); openIntro(save.stage >= stageCount() ? 0 : save.stage); return; }
-      if (screen === 'intro' && k === 'enter') { e.preventDefault(); var i = parseInt(el.btn_intro_go.dataset.idx, 10) || 0; newRun('campaign', i); return; }
-      if (screen !== 'play' || !S) return;
+      if (screen === 'title' && k === 'enter') { e.preventDefault(); openIntro(save.stage > 0 ? Math.min(save.stage, stageCount() - 1) : 0, 0); return; }
+      if (screen === 'intro' && k === 'enter') { e.preventDefault(); var i = parseInt(el.btn_intro_go.dataset.idx, 10) || 0; newRun('campaign', i, pendingCarry); return; }
+      if (screen !== 'play' || !S || paused) return;
       if (S.mission) {
         var n = parseInt(k, 10);
         if (n >= 1 && n <= 4) { e.preventDefault(); answer(n - 1); }
@@ -2052,8 +2175,11 @@
   }
 
   function exitToTitle() {
+    setPaused(false);
     S = null;
     el.mission.classList.remove('on');
+    el.boss_tag.classList.remove('on');
+    el.timerbar.classList.remove('on');
     document.body.classList.remove('fever');
     paintTitle();
     show('title');
@@ -2066,7 +2192,7 @@
     var dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
     if (screen === 'play' && S) {
-      update(dt);
+      if (paused) render(0); else update(dt);
     } else if (screen === 'title' && tctx && el.cv_title) {
       var w = el.cv_title._w || 320, h = el.cv_title._h || 320;
       A.drawTitle(tctx, w, h, ts / 1000);
@@ -2079,29 +2205,46 @@
     paintTitle();
     bindInput();
 
-    el.btn_start.addEventListener('click', function () { SFX.unlock(); openIntro(save.stage >= stageCount() ? 0 : save.stage); });
-    el.btn_continue.addEventListener('click', function () { SFX.unlock(); openIntro(save.stage >= stageCount() ? 0 : save.stage); });
+    el.btn_start.addEventListener('click', function () {
+      SFX.unlock();
+      openIntro(save.stage > 0 ? Math.min(save.stage, stageCount() - 1) : 0, 0);
+    });
+    el.btn_continue.addEventListener('click', function () { SFX.unlock(); openIntro(0, 0); });
     el.btn_timeattack.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
     el.btn_endless.addEventListener('click', function () { SFX.unlock(); newRun('endless', 0); });
     el.btn_reset.addEventListener('click', function () {
+      if (!window.confirm('이 기기의 기록(최고 점수·진행 단계·오개념)을 모두 지울까요? 되돌릴 수 없어요.')) return;
       window.ArcadeSave.reset(KEY);
       loadSave(); paintTitle();
       toast('이 기기의 기록을 지웠어요');
     });
-    el.btn_intro_back.addEventListener('click', function () { show('title'); });
+    el.btn_intro_back.addEventListener('click', function () { pendingCarry = 0; show('title'); });
     el.btn_intro_go.addEventListener('click', function () {
       var i = parseInt(el.btn_intro_go.dataset.idx, 10) || 0;
-      newRun('campaign', i);
+      newRun('campaign', i, pendingCarry);
     });
-    el.btn_home.addEventListener('click', exitToTitle);
+    /* ✕ 는 바로 나가지 않고 일시정지 카드를 연다 */
+    el.btn_home.addEventListener('click', function () { if (canPause()) setPaused(true); });
+    if (el.btn_pause_resume) el.btn_pause_resume.addEventListener('click', function () { setPaused(false); });
+    if (el.btn_pause_help) el.btn_pause_help.addEventListener('click', function () { openHelp(); });
+    if (el.btn_pause_restart) el.btn_pause_restart.addEventListener('click', restartStage);
+    if (el.btn_pause_quit) el.btn_pause_quit.addEventListener('click', function () { setPaused(false); exitToTitle(); });
+    if (el.btn_pause_sound) el.btn_pause_sound.addEventListener('click', function () { toggleSound(); syncPauseSound(); if (SFX.enabled()) SFX.play('click'); });
+    if (el.pause) el.pause.addEventListener('click', function (e) { if (e.target === el.pause) setPaused(false); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden && canPause() && !paused) setPaused(true);
+    });
     el.m_skip.addEventListener('click', function (e) {
       e.stopPropagation();
       var m = S && S.mission;
-      if (!m) return;
+      if (!m || m.locked) return;   /* 이미 답을 골랐으면 닫기 무시 — 채점 결과를 잃지 않게 */
       el.mission.classList.remove('on');
       S.mission = null; S.phase = 'run';
-      if (m.plot >= 0) S.plots[m.plot].gauge = 0;
+      /* 닫은 터는 잠깐 잠그고, 보스전은 몇 초 뒤 다시 물어본다 */
+      if (m.plot >= 0) { S.plots[m.plot].gauge = 0; S.plots[m.plot].armed = false; }
+      if (m.kind === 'boss') bossRetry(900);
       setPrompt();
+      syncSide();
     });
     el.btn_clear_next.addEventListener('click', function () {
       /* 클리어 화면에서만 동작 — '다음' 연타로 스테이지를 건너뛰지 않게 */
@@ -2113,7 +2256,8 @@
         renderReport();
         show('report');
       } else {
-        startStage(S.stageIdx + 1);
+        /* 다음 스테이지도 개념 카드를 보고 시작한다 (점수는 이어짐) */
+        openIntro(S.stageIdx + 1, carryScore);
       }
     });
     el.btn_clear_report.addEventListener('click', function () {
@@ -2126,14 +2270,14 @@
       newRun(m, 0);
     });
     el.btn_report_stage.addEventListener('click', function () {
-      if (mode === 'campaign') openIntro(Math.min(save.stage, stageCount() - 1));
+      if (mode === 'campaign') openIntro(Math.min(save.stage, stageCount() - 1), 0);
       else { paintTitle(); show('title'); }
     });
     el.btn_report_home.addEventListener('click', function () { window.location.href = '../'; });
     el.btn_sound.addEventListener('click', toggleSound);
-    el.btn_how.addEventListener('click', function () { el.help.classList.add('on'); });
-    el.btn_help_close.addEventListener('click', function () { el.help.classList.remove('on'); });
-    el.help.addEventListener('click', function (e) { if (e.target === el.help) el.help.classList.remove('on'); });
+    el.btn_how.addEventListener('click', function () { openHelp(); });
+    el.btn_help_close.addEventListener('click', function () { closeHelp(); });
+    el.help.addEventListener('click', function (e) { if (e.target === el.help) closeHelp(); });
 
     el.btn_sound.textContent = SFX.enabled() ? '🔊' : '🔇';
 
@@ -2179,6 +2323,8 @@
       plotAt: function (i) { return S && S.plots[i]; },
       hurt: function (n) { if (!S) return; for (var i = 0; i < (n || 1); i++) hurtBase(); },
       layout: layout,
+      pause: setPaused,
+      paused: function () { return paused; },
       view: view
     };
   }

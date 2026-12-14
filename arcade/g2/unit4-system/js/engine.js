@@ -11,6 +11,7 @@
   'use strict';
 
   var D = window.SYS, A = window.Art4, SFX = window.SFX4;
+  var C_INK = '#22314a', C_SOFT = '#4f6484', C_DIM = '#7d8da6';
   var KEY = 'arcade.g2.4.system-solver.save';
   var SAVE_VERSION = 1;
 
@@ -950,7 +951,7 @@
       A.rr(ctx, box.x, box.y, box.w, box.h, 12);
       ctx.fill(); ctx.stroke();
       var fs = Math.min(box.h * 0.30, box.w * 0.06, 14);
-      A.txt(ctx, '카드가 정의하는 문자 자리에 넣으세요', box.x + box.w / 2, box.y + box.h * 0.36, fs, SOFT, 800, 'center');
+      A.txt(ctx, '카드가 정의하는 문자 자리에 넣으세요', box.x + box.w / 2, box.y + box.h * 0.36, fs, C_SOFT, 800, 'center');
       A.mtx(ctx, st.card.length > 12 ? st.card : (st.card + '  →  ?'), box.x + box.w / 2, box.y + box.h * 0.70, Math.min(box.h * 0.34, 18), '#8a6100', 900, 'center');
       ctx.restore();
     }
@@ -1009,7 +1010,7 @@
       ctx.restore();
       var fs = Math.min(13, pr.h * 0.42);
       A.mtx(ctx, '가로 x = ' + S.cursor.x + '   ·   세로 y = ' + S.cursor.y,
-        pr.x + pr.w / 2, pr.y + pr.h * 0.42, fs, INK, 900, 'center');
+        pr.x + pr.w / 2, pr.y + pr.h * 0.42, fs, C_INK, 900, 'center');
       A.txt(ctx, '같은 자리를 다시 탭하면 봉인  ·  봉인 버튼 · Enter',
         pr.x + pr.w / 2, pr.y + pr.h * 0.80, Math.min(9.5, pr.h * 0.26), '#8b9bb0', 700, 'center');
     } else {

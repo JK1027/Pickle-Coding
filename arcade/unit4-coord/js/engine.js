@@ -25,7 +25,7 @@
     'btn-clear-home', 'combo-pop', 'toast', 'help', 'btn-help-close', 'btn-home',
     'report-mount', 'report-cert', 'report-best', 'record-ribbon', 'btn-report-again', 'btn-report-stage',
     'btn-report-home', 'pause', 'pause-meta', 'btn-pause-resume', 'btn-pause-guide', 'btn-pause-restart',
-    'btn-pause-quit', 'help-scroll', 'help-stage-name', 'help-concept', 'help-stage-rows', 'help-miss',
+    'btn-pause-quit', 'btn-pause-sound', 'help-scroll', 'help-stage-name', 'help-concept', 'help-stage-rows', 'help-miss',
     'btn-guide'].forEach(function (k) { el[k.replace(/-/g, '_')] = $(k); });
 
   var ctx = el.cv.getContext('2d');
@@ -89,11 +89,15 @@
     if (helpOpen) closeHelp(true);
     paused = false;
     if (el.pause) el.pause.classList.remove('on');
+    /* 판 단위 연출(피버 테두리·토스트·콤보 팝)은 화면을 옮길 때 함께 걷는다.
+       남겨 두면 '이 스테이지 처음부터'로 새로 연 판이 피버 중인 것처럼 보인다. */
+    document.body.classList.remove('fever');
+    if (el.toast) el.toast.classList.remove('show');
+    if (el.combo_pop) el.combo_pop.classList.remove('show');
     var list = document.querySelectorAll('.screen');
     for (var i = 0; i < list.length; i++) list[i].classList.toggle('on', list[i].getAttribute('data-screen') === name);
     document.body.classList.toggle('playing', name === 'play');
     if (name === 'play') layout();
-    else document.body.classList.remove('fever');
     window.scrollTo(0, 0);
   }
   function toast(msg) {
@@ -121,6 +125,7 @@
     if (screen !== 'play' || !S || S.phase !== 'run') return;
     paused = true;
     pauseMeta();
+    syncSoundBtn();
     el.pause.classList.add('on');
     SFX.play('click');
   }
@@ -265,6 +270,9 @@
   function startStage(idx) {
     var st = D.stages[idx];
     var energy = mode === 'campaign' ? 6 : 3;
+    /* 이 판을 시작할 시점의 누적 집계를 적어 둔다 — '이 스테이지 처음부터'로
+       버린 판의 시도·오답이 리포트에 남지 않게 되돌릴 기준점 */
+    if (run) run.mark = snapshotRun();
     S = {
       mode: mode,
       stageIdx: mode === 'campaign' ? idx : 0,
@@ -299,6 +307,22 @@
   }
 
   /* ---------------------------------------------------------------- 미션 */
+  function snapshotRun() {
+    var m = {};
+    Object.keys(run.misses).forEach(function (k) { m[k] = run.misses[k]; });
+    return { attempts: run.attempts, correct: run.correct, firstTry: run.firstTry, total: run.total, misses: m };
+  }
+  function rollbackRun() {
+    var mk = run && run.mark;
+    if (!mk) return;
+    run.attempts = mk.attempts;
+    run.correct = mk.correct;
+    run.firstTry = mk.firstTry;
+    run.total = mk.total;
+    run.misses = {};
+    Object.keys(mk.misses).forEach(function (k) { run.misses[k] = mk.misses[k]; });
+  }
+
   function curStage() { return D.stages[S ? S.stageIdx : 0] || D.stages[0]; }
 
   function clockFor() {
@@ -516,7 +540,8 @@
         }
       } else {
         var seg = mis.segs[ci];
-        if (seg.i === mis.m.seg) resolve(true, null, { x: seg.mid[0], y: seg.mid[1] }, seg);
+        /* 4번째 인자는 sol, 5번째가 seg — 정답 카드에 구간 설명이 붙도록 자리를 맞춘다 */
+        if (seg.i === mis.m.seg) resolve(true, null, { x: seg.mid[0], y: seg.mid[1] }, null, seg);
         else resolve(false, mis.m.code, { x: seg.mid[0], y: seg.mid[1] }, null, seg);
       }
       return;
@@ -578,7 +603,7 @@
           S.boss.cores--; S.boss.shield = 3; S.boss.flash = 0.6;
           S.shake = 12; S.flash = 0.3; S.flashColor = '#ffd166';
           ringAt(pt.x, pt.y, 0.2, 1.2, '#ffd166');
-          SFX.play('bossHit');
+          SFX.play(S.boss.cores > 0 ? 'bossHit' : 'bossDown');
           comboPop(S.boss.cores > 0 ? '코어 파괴!' : '코어 전멸!');
         }
       }
@@ -587,17 +612,14 @@
       if (mode !== 'campaign') done = false;
       S.pendingClear = done;
       S.miss = null;
-      S.gap = 0.42;
+      /* 정답 카드도 두 줄을 읽을 틈을 준다 (0.42초는 첫 줄에서 끝났다) */
+      S.gap = 0.7;
       syncHud(); syncSide(); setPrompt();
       return;
     }
 
     /* 오답 */
-    if (code) {
-      run.misses[code] = (run.misses[code] || 0) + 1;
-      S.stageStats.misses = S.stageStats.misses || {};
-      S.stageStats.misses[code] = (S.stageStats.misses[code] || 0) + 1;
-    }
+    if (code) noteMiss(code);
     S.combo = 0;
     S.maxCombo = S.maxCombo;
     document.body.classList.remove('fever');
@@ -616,6 +638,13 @@
     syncHud(); syncSide(); setPrompt();
   }
 
+  function noteMiss(code) {
+    if (!code) return;
+    run.misses[code] = (run.misses[code] || 0) + 1;
+    S.stageStats.misses = S.stageStats.misses || {};
+    S.stageStats.misses[code] = (S.stageStats.misses[code] || 0) + 1;
+  }
+
   function loseEnergy() {
     if (!S) return;
     if (mode === 'timeattack') {
@@ -625,8 +654,7 @@
     }
     S.energy--;
     S.hpFx = 1;
-    var hs = el.hud_energy.querySelectorAll('.h');
-    if (hs.length && S.energy >= 0) hs[Math.min(hs.length - 1, S.energy)] && hs[Math.min(hs.length - 1, S.energy)].classList.add('lost');
+    S.lostAt = S.energy;
     if (S.energy <= 0) {
       if (mode === 'endless') { endRun(); return; }
       /* 수업 모드 — 멈추지 않는다: 긴급 수리 */
@@ -650,7 +678,7 @@
       sol = solutionOf(mis.m.rule);
     }
     SFX.play('timeout');
-    run.misses['timeout'] = (run.misses['timeout'] || 0) + 1;
+    noteMiss('timeout');
     S.stageStats.attempts++; run.attempts++;
     S.combo = 0; S.feverT = 0;
     document.body.classList.remove('fever');
@@ -672,8 +700,9 @@
   function goodNote(mis, pt, seg) {
     if (mis.kind === 'graph') return seg ? seg.label + ' 구간 · ' + seg.note : '';
     if (mis.kind === 'pick') {
-      var note = D.codes[mis.m.code];
-      return note ? note.note : '';
+      /* 코드의 note는 '틀렸을 때' 설명이라, 맞힌 판에는 함정 이름만 긍정문으로 쓴다 */
+      var info = D.codes[mis.m.code];
+      return info ? '‘' + info.label + '’ 함정을 피했습니다.' : '';
     }
     var r = mis.m.rule;
     if (r.type === 'point') return 'x가 가로, y가 세로 — 순서를 지켰습니다.';
@@ -749,7 +778,11 @@
     el.res_combo.textContent = S.combo;
     el.hud_score.textContent = S.score;
     var hs = '';
-    for (var i = 0; i < S.maxEnergy; i++) hs += '<span class="h' + (i < S.energy ? '' : ' off') + '">♥</span>';
+    /* 방금 꺼진 하트만 한 번 두근이게 — syncHud가 innerHTML을 다시 쓰므로 여기서 붙인다 */
+    var justLost = (S.hpFx > 0.55 && typeof S.lostAt === 'number' && S.lostAt >= S.energy) ? S.lostAt : -1;
+    for (var i = 0; i < S.maxEnergy; i++) {
+      hs += '<span class="h' + (i < S.energy ? '' : ' off') + (i === justLost ? ' lost' : '') + '">♥</span>';
+    }
     el.hud_energy.innerHTML = hs;
     /* 타임어택은 에너지 대신 제한 시간이 자원 — 하트가 늘 가득해서 오해를 준다 */
     el.hud_energy.style.display = mode === 'timeattack' ? 'none' : '';
@@ -865,6 +898,9 @@
     if (!S) return;
     var dt = dtReal;
     S.t += dt;
+    /* 실제로 판이 돈 시간만 센다 — 일시정지·가이드 시트 때문에 늘어난 시간은
+       리포트의 '걸린 시간'에 넣지 않는다 */
+    if (run && S.phase === 'run') run.elapsedMs += dtReal * 1000;
     if (S.flash > 0) S.flash -= dtReal * 2.8;
     if (S.shake > 0) S.shake = Math.max(0, S.shake - dtReal * 26);
     if (S.hpFx > 0) S.hpFx -= dtReal * 1.6;
@@ -934,14 +970,18 @@
 
     var mis = S.miss;
     var stage = curStage();
-    var isGraph = !!(mis && mis.graphObj && G.graph);
+    /* 그래프는 표적과 표적 사이(정답 0.7초·오답 2.8초)에도 그대로 남긴다.
+       미션 객체에만 매달아 두면 그 틈에 격자만 덩그러니 남아, 어느 구간을
+       짚어야 했는지 보여 주는 오답 힌트가 맥락을 잃는다. */
+    var gObj = (mis && mis.graphObj) || (S.graph ? (S.lastGraph || D.graphs.run) : null);
+    var isGraph = !!(gObj && G.graph);
 
     A.drawPanel(ctx, G, { graph: isGraph });
     if (S.boss) drawBoss();
     A.drawSweep(ctx, G, S.t);
     if (isGraph) {
-      A.drawGrid(ctx, G, { graph: true, yLabel: mis.graphObj.yLabel });
-      A.drawGraph(ctx, G, mis.graphObj, {});
+      A.drawGrid(ctx, G, { graph: true, yLabel: gObj.yLabel });
+      A.drawGraph(ctx, G, gObj, {});
     } else {
       A.drawGrid(ctx, G, { quads: mode !== 'campaign' ? false : !!stage.showQuads });
     }
@@ -1399,7 +1439,10 @@
     if (mode === 'campaign') {
       save.stage = Math.max(save.stage, S.stageIdx + 1);
       if (S.stageIdx + 1 >= D.stages.length) { save.cleared = true; run.cleared = true; }
-      Object.keys(run.misses).forEach(function (k) { save.misses[k] = (save.misses[k] || 0) + run.misses[k]; });
+      /* 이 스테이지에서 걸린 함정만 더한다 — run.misses는 판 전체 누적이라
+         그대로 더하면 앞 스테이지 오답이 매 스테이지 다시 쌓인다 */
+      var sm = S.stageStats.misses || {};
+      Object.keys(sm).forEach(function (k) { save.misses[k] = (save.misses[k] || 0) + sm[k]; });
       writeSave();
     }
     var last = mode === 'campaign' && S.stageIdx + 1 >= D.stages.length;
@@ -1433,7 +1476,7 @@
       attempts: S.stageStats.attempts,
       correct: S.stageStats.correct
     });
-    run.elapsedMs = Date.now() - run.startAt;
+    run.elapsedMs = run.elapsedMs || (Date.now() - run.startAt);
     var acc = run.attempts ? run.correct / run.attempts : 0;
     var grade = gradeOf(acc, S.score);
     if (mode === 'timeattack') {
@@ -1540,10 +1583,12 @@
   function paintTitle() {
     var best = save.best && save.best.score ? save.best : null;
     var ta = save.timeattack && save.timeattack.score ? save.timeattack : null;
+    var en = save.endless && save.endless.score ? save.endless : null;
     var parts = [];
     if (best) parts.push('최고 <b>' + best.score + '점</b> · ' + (best.grade || '-') + '등급');
     if (save.stage > 0) parts.push('진행 <b>' + save.stage + '/' + D.stages.length + '</b>' + (save.cleared ? ' (완주)' : ''));
     if (ta) parts.push('타임어택 <b>' + ta.score + '점</b>');
+    if (en) parts.push('무한 <b>' + en.score + '점</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 표적을 격추해 보세요.';
     el.btn_continue.style.display = save.stage > 0 ? '' : 'none';
   }
@@ -1650,8 +1695,14 @@
   }
 
   function toggleSound() {
-    var on = SFX.toggle();
-    el.btn_sound.textContent = on ? '🔊' : '🔇';
+    SFX.toggle();
+    syncSoundBtn();
+  }
+
+  function syncSoundBtn() {
+    var on = SFX.enabled();
+    if (el.btn_sound) el.btn_sound.textContent = on ? '🔊' : '🔇';
+    if (el.btn_pause_sound) el.btn_pause_sound.textContent = on ? '🔊 소리 켜짐' : '🔇 소리 꺼짐';
   }
 
   function exitToTitle() {
@@ -1688,6 +1739,7 @@
     el.btn_timeattack.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
     el.btn_endless.addEventListener('click', function () { SFX.unlock(); newRun('endless', 0); });
     el.btn_reset.addEventListener('click', function () {
+      if (!window.confirm('이 기기의 기록(최고 점수·진행 단계·오개념)을 모두 지울까요? 되돌릴 수 없어요.')) return;
       window.ArcadeSave.reset(KEY);
       loadSave(); paintTitle();
       toast('이 기기의 기록을 지웠어요');
@@ -1703,7 +1755,6 @@
       var on = document.querySelector('.screen.on');
       if (on && on.dataset.screen !== 'clear') return;
       if (el.btn_clear_next.dataset.last === '1') {
-        run.elapsedMs = Date.now() - run.startAt;
         writeFinalBest(); renderReport(); show('report');
       } else {
         mode = 'campaign';
@@ -1711,7 +1762,6 @@
       }
     });
     el.btn_clear_report.addEventListener('click', function () {
-      run.elapsedMs = Date.now() - run.startAt;
       writeFinalBest(); renderReport(); show('report');
     });
     el.btn_clear_home.addEventListener('click', function () { window.location.href = '../'; });
@@ -1726,17 +1776,21 @@
     el.btn_pause_restart.addEventListener('click', function () {
       closePause();
       if (!S) return;
-      if (mode === 'campaign') startStage(S.stageIdx);
-      else newRun(mode, 0);
+      if (mode === 'campaign') {
+        /* 버린 판의 시도·오답은 집계에서 되돌린 뒤 같은 스테이지를 다시 연다 */
+        rollbackRun();
+        startStage(S.stageIdx);
+      } else newRun(mode, 0);
     });
     el.btn_pause_quit.addEventListener('click', function () { closePause(); exitToTitle(); });
+    if (el.btn_pause_sound) el.btn_pause_sound.addEventListener('click', toggleSound);
     el.pause.addEventListener('click', function (e) { if (e.target === el.pause) closePause(); });
     el.btn_sound.addEventListener('click', toggleSound);
     el.btn_how.addEventListener('click', openHelp);
     el.btn_guide.addEventListener('click', openHelp);
     el.btn_help_close.addEventListener('click', function () { closeHelp(); });
     el.help.addEventListener('click', function (e) { if (e.target === el.help) closeHelp(); });
-    el.btn_sound.textContent = SFX.enabled() ? '🔊' : '🔇';
+    syncSoundBtn();
 
     var rt = null;
     window.addEventListener('resize', function () {

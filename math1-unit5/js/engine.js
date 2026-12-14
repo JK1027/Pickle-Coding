@@ -3500,6 +3500,11 @@
     }
     buildMotes();
     buildAmbient();
+    /* 엔딩 진입 순간에 그림이 비지 않도록 미리 받아 둔다 */
+    [1, 2].forEach((n) => {
+      const bg = GAME.stages[n] && GAME.stages[n].ending && GAME.stages[n].ending.bg;
+      if (bg) { const im = new Image(); im.decoding = "async"; im.src = bg; }
+    });
     bind();
     $("playerName").value = state.name && state.name !== "최도경" ? state.name : "";
     applyBright();

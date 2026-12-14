@@ -785,3 +785,7 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .chips.three .chip{max-width:260px}
   .chips.five .chip{max-width:200px}
 }
+
+@media (max-width:560px){
+  .hud #btn-pause{order:12;margin-left:0}
+}

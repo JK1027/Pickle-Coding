@@ -1049,7 +1049,7 @@
 
     /* 실드 3겹 */
     var s = Math.max(6, Math.min(h * 0.17, 10));
-    var pipY = rect.y + h * 0.72;
+    var pipY = rect.y + h * 0.68;
     for (var i = 0; i < 3; i++) {
       var alive = boss.hp > i;
       ctx.save();

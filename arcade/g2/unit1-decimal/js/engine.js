@@ -777,7 +777,7 @@
     ctx.strokeStyle = scanning ? '#4dabf7' : '#bfe0ff';
     ctx.lineWidth = 2; ctx.stroke();
     /* 램프 */
-    if (gateRoom) A.mtx(ctx, 'SCAN GATE', archX, hy - cs * 0.24, Math.max(7, cs * 0.13), '#9fb6cd', 800, 'center', 'bottom');
+    if (gateRoom && !(S.card && S.card.scanned)) A.mtx(ctx, 'SCAN GATE', archX, hy - cs * 0.24, Math.max(7, cs * 0.13), '#9fb6cd', 800, 'center', 'bottom');
     var lampCol = info ? (info.finite ? '#4ecb71' : '#ff8fa3') : (scanning ? '#ffc53d' : '#cbd9e8');
     ctx.beginPath();
     ctx.fillStyle = lampCol;

@@ -60,7 +60,7 @@
     f.width = w; f.height = h;
     f.style.transformOrigin = 'top left';
     f.style.transform = 'scale(' + scale + ')';
-    f.src = './index.html' + (q.get('mode') ? '?mode=' + q.get('mode') : '') + (extra ? '#' + extra : '');
+    f.src = './index.html?_=' + Date.now() + (q.get('mode') ? '&mode=' + q.get('mode') : '') + (extra ? '#' + extra : '');
     cell.appendChild(f);
     document.getElementById('grid').appendChild(cell);
     frames.push({ f: f, w: w, h: h });

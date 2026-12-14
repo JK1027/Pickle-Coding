@@ -2978,6 +2978,8 @@
       if (Math.abs(a - target) < 1e-9) {
         solvedRail = true;
         lockBtn.disabled = true;
+        lockBtn.hidden = true;   /* 도착한 뒤에는 누를 것이 남지 않게 — 헛탭 방지 */
+        marks.classList.add("done");
         ship.style.transform = `translate(${gx(dockX)}px, ${gy(dockY)}px)`;
         dockG.classList.add("hit");
         Sound.sfx.chime(); Sound.sfx.unlock();

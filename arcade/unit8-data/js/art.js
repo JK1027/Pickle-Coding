@@ -229,7 +229,10 @@
     /* cols + 막대 : 히스토그램 축 */
     var maxC = 1;
     counts.forEach(function (c) { maxC = Math.max(maxC, c); });
-    var scaleMax = Math.max(5, maxC + 1);
+    /* 눈금 숫자가 정수로 떨어지고, 막대 높이가 그 눈금과 정확히 맞도록 4칸 배수로 잡는다.
+       (예전에는 막대에 0.92를 곱해 도수 5짜리 막대가 눈금 4.6쯤에서 멈췄다) */
+    var SEG = 4;
+    var scaleMax = Math.max(SEG, Math.ceil(maxC * 1.15 / SEG) * SEG);
     var bwAll = L.rects.length ? (L.rects[L.rects.length - 1].x + L.rects[L.rects.length - 1].w - L.rects[0].x) : 600;
     var areaTop = L.area.y + 4;
     var areaH = L.area.h - 6;
@@ -238,16 +241,17 @@
     ctx.strokeStyle = 'rgba(150,180,205,.28)';
     ctx.lineWidth = 1;
     if (ctx.setLineDash) ctx.setLineDash([5, 5]);
-    for (var gI = 1; gI <= 3; gI++) {
-      var gy = L.baseY - (areaH * gI / 3);
+    for (var gI = 1; gI <= SEG; gI++) {
+      var gy = L.baseY - (areaH * gI / SEG);
       ctx.beginPath(); ctx.moveTo(L.area.x, gy); ctx.lineTo(L.area.x + L.area.w, gy); ctx.stroke();
     }
     ctx.restore();
-    for (var tI = 0; tI <= 3; tI++) {
-      var vv = Math.round(scaleMax * tI / 3), yy = L.baseY - (areaH * tI / 3);
+    for (var tI = 0; tI <= SEG; tI++) {
+      var vv = Math.round(scaleMax * tI / SEG), yy = L.baseY - (areaH * tI / SEG);
       txt(ctx, String(vv), L.area.x - 6, yy + 4, Math.min(13, Math.max(9, bwAll * 0.011)), DIM, 800, 'right');
     }
-    txt(ctx, '도수', L.area.x - 6, L.area.y + Math.min(14, areaH * 0.07), Math.min(12, Math.max(9, bwAll * 0.01)), '#8fa6bd', 800, 'right');
+    /* 축 이름은 축 위쪽 바깥에 — 맨 위 눈금 숫자와 겹치지 않게 */
+    txt(ctx, '도수', L.area.x - 6, L.area.y - 12, Math.min(12, Math.max(9, bwAll * 0.01)), '#8fa6bd', 800, 'right');
     ctx.save();
     ctx.strokeStyle = 'rgba(120,148,176,.55)'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(L.area.x, L.area.y); ctx.lineTo(L.area.x, L.baseY); ctx.stroke();
@@ -265,7 +269,7 @@
       ctx.stroke();
 
       /* 막대 */
-      var bh = Math.max(0, (c / scaleMax) * areaH * 0.92);
+      var bh = Math.max(0, (c / scaleMax) * areaH);
       if (c > 0) {
         var bx = r.x + r.w * 0.07, bw = r.w * 0.86;
         var by = r.y - bh;

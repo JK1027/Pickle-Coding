@@ -420,6 +420,7 @@
     var state = o.state || 'idle';
     var flipped = !!o.flipped;
     var k = o.k || 0; /* 0..1 손잡이 위치 */
+    var accent = o.accent || '';
     ctx.save();
     /* 트랙 */
     ctx.fillStyle = 'rgba(255,248,230,.96)';
@@ -566,9 +567,10 @@
       ctx.fillStyle = 'rgba(255,255,255,.97)';
       ctx.strokeStyle = 'rgba(210,224,238,.95)';
       ctx.lineWidth = 1.4;
-      rr(ctx, mx - lw / 2, y - rnH - 40, lw, fs + 8, 6);
+      var labY = Math.max(r.y + 8, y - rnH - 40);
+      rr(ctx, mx - lw / 2, labY, lw, fs + 8, 6);
       ctx.fill(); ctx.stroke();
-      mtx(ctx, lbl, mx, y - rnH - 40 + (fs + 8) / 2 + 1, fs, INK, 800, 'center', 'middle');
+      mtx(ctx, lbl, mx, labY + (fs + 8) / 2 + 1, fs, INK, 800, 'center', 'middle');
       ctx.restore();
     }
 
@@ -735,59 +737,36 @@
   /* ---------------------------------------------------------------- title */
   function drawTitle(ctx, w, h, t) {
     ctx.clearRect(0, 0, w, h);
-    var bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#eaf7ff'); bg.addColorStop(1, '#fff8e6');
-    ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
-
-    /* 다리 원근 */
-    ctx.save();
-    var hz = h * 0.30;
-    var vpx = w * 0.5;
-    ctx.strokeStyle = 'rgba(255,255,255,.9)';
-    ctx.fillStyle = 'rgba(255,255,255,.55)';
-    ctx.beginPath();
-    ctx.moveTo(vpx - 8, hz); ctx.lineTo(vpx + 8, hz);
-    ctx.lineTo(w * 0.96, h); ctx.lineTo(w * 0.04, h);
-    ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,214,120,.85)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(vpx - 8, hz); ctx.lineTo(w * 0.04, h);
-    ctx.moveTo(vpx + 8, hz); ctx.lineTo(w * 0.96, h);
-    ctx.stroke();
-    for (var i = 1; i <= 4; i++) {
-      var k = i / 5;
-      var yy = lerp(hz, h, k * k);
-      var hw = (w * 0.46) * k * k;
-      ctx.strokeStyle = 'rgba(255,255,255,.55)';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(vpx - hw, yy); ctx.lineTo(vpx + hw, yy); ctx.stroke();
+    var tall = h > w * 1.05;
+    if (!cover(ctx, tall ? IMG.tall : IMG.wide, w, h)) {
+      var bg0 = ctx.createLinearGradient(0, 0, 0, h);
+      bg0.addColorStop(0, '#eaf7ff'); bg0.addColorStop(1, '#fff8e6');
+      ctx.fillStyle = bg0; ctx.fillRect(0, 0, w, h);
     }
-    ctx.restore();
+    ctx.fillStyle = 'rgba(255,255,255,.22)';
+    ctx.fillRect(0, 0, w, h);
 
     /* 두 게이트 */
-    var gH = h * 0.30, gW = w * 0.26;
-    var gateY = h * 0.40;
+    var gH = h * (tall ? 0.34 : 0.40), gW = w * (tall ? 0.30 : 0.23);
+    var gateY = h * (tall ? 0.30 : 0.22);
     var drift = Math.sin(t * 1.2) * 3;
-    drawGate(ctx, { x: w * 0.20 - gW / 2, y: gateY + drift, w: gW, h: gH }, {
+    drawGate(ctx, { x: w * 0.5 - gW - w * 0.035, y: gateY + drift, w: gW, h: gH }, {
       side: 0, label: 'x > 4', t: t, key: '1'
     });
-    drawGate(ctx, { x: w * 0.80 - gW / 2, y: gateY - drift, w: gW, h: gH }, {
+    drawGate(ctx, { x: w * 0.5 + w * 0.035, y: gateY - drift, w: gW, h: gH }, {
       side: 1, label: 'x < 4', t: t, key: '2'
     });
 
     /* 러너 */
-    drawRunner(ctx, w * 0.5, h * 0.94, h * 0.26, { t: t, glow: true });
+    drawRunner(ctx, w * 0.5, h * (tall ? 0.86 : 0.80), h * 0.20, { t: t, glow: true });
 
-    /* 레버 조각 */
-    ctx.save();
-    ctx.globalAlpha = 0.9;
-    ctx.font = '900 ' + Math.round(h * 0.10) + 'px ' + MONO;
-    ctx.fillStyle = 'rgba(34,49,74,.9)';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('<  →  >', w * 0.5, h * 0.13);
-    ctx.restore();
+    /* 아래 레버 조각 */
+    var lever = { x: w * 0.14, y: h * 0.87, w: w * 0.72, h: Math.max(38, h * 0.11) };
+    if (!tall) lever = { x: w * 0.10, y: h * 0.80, w: w * 0.80, h: Math.max(34, h * 0.14) };
+    drawLever(ctx, lever, {
+      sign: '<', flipped: false, k: 0.12, op: '÷(−2)', rhs: '4', t: t,
+      state: 'idle', hint: '스와이프로 부등호를 뒤집어요', tag: 'SIGN LEVER'
+    });
   }
 
   global.Art3 = {

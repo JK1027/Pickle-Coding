@@ -672,7 +672,9 @@
 
     var kind = stepKind();
     var L = A.layout(bb, view.tall, kind);
-    A.deckHeader(ctx, bb, 'GATE RUN · BRIDGE ' + stageBadge(), mode === 'timeattack' ? Math.ceil(Math.max(0, 60 - S.limitT)) + 's' : Math.ceil(Math.max(0, S.timeLeft)) + 's');
+    if (!S.boss) {
+      A.deckHeader(ctx, bb, 'GATE RUN · BRIDGE ' + stageBadge(), mode === 'timeattack' ? Math.ceil(Math.max(0, 60 - S.limitT)) + 's' : Math.ceil(Math.max(0, S.timeLeft)) + 's');
+    }
 
     if (S.boss) {
       var strip = { x: B.x + B.w * 0.015, y: B.y + B.h * 0.012, w: B.w * 0.97, h: clamp(B.h * 0.098, 32, 52) };
@@ -850,14 +852,7 @@
     el.hud_badge.textContent = stageBadge();
     el.hud_name.textContent = stageName();
     if (el.hud_time) el.hud_time.classList.add('on');
-    if (el.boss_tag) {
-      el.boss_tag.classList.toggle('on', !!S.boss);
-      if (S.boss && el.boss_hp) {
-        var hpk = '';
-        for (var b = 0; b < S.boss.max; b++) hpk += b < S.boss.hp ? '◆' : '◇';
-        el.boss_hp.textContent = hpk;
-      }
-    }
+    if (el.boss_tag) el.boss_tag.classList.remove('on');
     el.hud_dots.innerHTML = D.STAGES.map(function (s, i) {
       var on = mode === 'campaign' && i <= S.stageIdx;
       return '<i class="' + (on ? 'on' : '') + '"></i>';
@@ -899,20 +894,19 @@
     var round = S.round;
     el.side_guide.innerHTML =
       '<div class="pk-kv"><span>문항</span><b>' + (mode === 'campaign' ? (S.roundIdx + 1) + '/' + S.totalRounds : S.solved + 1) + '</b></div>' +
-      '<div class="pk-kv"><span>스텝</span><b>' + (S.stepIdx + 1) + '/' + (round ? round.steps.length : 1) + '</b></div>' +
-      '<div class="pk-f"><b>개념</b><em>' + esc(stripTags(mode === 'campaign' ? st.concept : '게이트 · 레버 · 착지')) + '</em></div>';
+      '<div class="pk-kv"><span>스텝</span><b>' + (S.stepIdx + 1) + '/' + (round ? round.steps.length : 1) + '</b></div>';
+    var acc0 = S.stageStats.attempts ? Math.round(S.stageStats.correct / S.stageStats.attempts * 100) : 100;
     var prog = '';
     D.STAGES.forEach(function (s, i) {
-      var cls = 'pk-dot';
-      if (mode === 'campaign') cls += i < S.stageIdx ? ' done' : (i === S.stageIdx ? ' on' : '');
+      var cls = '';
+      if (mode === 'campaign') cls = i < S.stageIdx ? 'done' : (i === S.stageIdx ? 'on' : '');
       prog += '<i class="' + cls + '"></i>';
     });
     el.side_progress.innerHTML = '<div class="pk-dots">' + prog + '</div>' +
       '<div class="pk-prog-top"><b>' + (mode === 'campaign' ? S.solved + '/' + S.totalRounds : S.solved) + '</b><span>통과한 게이트</span></div>';
-    var acc = S.stageStats.attempts ? Math.round(S.stageStats.correct / S.stageStats.attempts * 100) : 100;
     el.side_run.innerHTML =
       '<div class="pk-stat"><span>점수</span><b>' + S.score + '</b></div>' +
-      '<div class="pk-stat"><span>정답률</span><b>' + acc + '%</b></div>' +
+      '<div class="pk-stat"><span>정답률</span><b>' + acc0 + '%</b></div>' +
       '<div class="pk-stat"><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
       '<div class="pk-stat"><span>트랙</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.side_concept.innerHTML =

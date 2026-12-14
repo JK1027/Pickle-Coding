@@ -452,7 +452,7 @@ const GAME = {
                 traps: { "h:360caa42": { who: "minjun", text: "괄호 안 첫 항에만 곱했다. 3에도 2를 곱해야 한다." } },
               },
               {
-                key: "k2", label: "3x − (x − 3) = □x + 3 · 빈칸의 계수", ans: "h:370cabd5",
+                key: "k2", label: "3x − (x − 3) = □x + □ · x의 계수", ans: "h:370cabd5",
                 format: "숫자만", width: 3,
                 traps: {
                   "h:310ca263": { who: "minjun", text: "빼는 식의 부호를 바꾸지 않았다. −(x−3)은 −x+3이다." },

@@ -579,14 +579,15 @@
     if (Math.random() < 0.55) {
       /* y = kx + m ,  x + y = c  → 대입 */
       var k = ri(1, 3), m = y - k * x;
-      var card = 'y = ' + (k === 1 ? 'x' : k + 'x') + (m === 0 ? '' : (m > 0 ? ' + ' + m : ' − ' + Math.abs(m)));
+      var rhs = (k === 1 ? 'x' : k + 'x') + (m === 0 ? '' : (m > 0 ? ' + ' + m : ' − ' + Math.abs(m)));
+      var card = 'y = ' + rhs;
       var sys = { e1: E(-k, 1, m), e2: E(1, 1, x + y) };
       var subStep = {
         type: 'sub', card: card, var: 'y', slots: ['x', 'y'], code: 'substitute-miss',
-        result: 'x + (' + (k === 1 ? 'x' : k + 'x') + (m === 0 ? '' : (m > 0 ? ' + ' + m : ' − ' + Math.abs(m))) + ') = ' + (x + y),
+        result: 'x + (' + rhs + ') = ' + (x + y),
         simplified: (k + 1) + 'x = ' + ((k + 1) * x),
-        note: 'y 자리에 ' + (k === 1 ? 'x' : k + 'x') + '를 넣고 동류항을 모아요.',
-        steps: 'y = ' + card + '  →  대입  →  ' + (k + 1) + 'x = ' + ((k + 1) * x)
+        note: 'y 자리에 ' + rhs + '를 넣고 동류항을 모아요.',
+        steps: card + '  →  대입  →  ' + (k + 1) + 'x = ' + ((k + 1) * x)
       };
       return { q: fmtSys(sys), sys: sys, steps: [subStep, pointStep(x, y)] };
     }

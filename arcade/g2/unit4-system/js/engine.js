@@ -1587,15 +1587,20 @@
     if (!lastTs) lastTs = ts;
     var dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
-    if (screen === 'play' && S) {
-      if (S.phase === 'run' && !S.paused) update(dt);
-      render();
-      syncTimer();
-      syncHudLight();
-    } else if (screen === 'title' && tctx && el.cv_title) {
-      if (!el.cv_title._w) sizeTitle();
-      var w = el.cv_title._w || 320, h = el.cv_title._h || 320;
-      A.drawTitle(tctx, w, h, ts / 1000);
+    /* 한 프레임의 오류가 화면을 멈추지 않게 감싼다 */
+    try {
+      if (screen === 'play' && S) {
+        if (S.phase === 'run' && !S.paused) update(dt);
+        render();
+        syncTimer();
+        syncHudLight();
+      } else if (screen === 'title' && tctx && el.cv_title) {
+        if (!el.cv_title._w) sizeTitle();
+        var w = el.cv_title._w || 320, h = el.cv_title._h || 320;
+        A.drawTitle(tctx, w, h, ts / 1000);
+      }
+    } catch (err) {
+      window.__frameErr = (err && err.stack) || String(err);
     }
   }
 
@@ -1747,6 +1752,7 @@
     jump: function (stage, round) { newRun('campaign', stage || 0); if (round) { S.roundIdx = round; startRound(round); } },
     elapsed: function () { return elapsed(); },
     run: function () { return run; },
+    err: function () { return window.__frameErr || ''; },
     /* 검수용 임시 자동주행 — 빌드 마감 전에 제거한다 */
     auto: function (ms) {
       if (window.__autoT) clearInterval(window.__autoT);

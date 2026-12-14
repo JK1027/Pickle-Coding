@@ -2123,10 +2123,12 @@
         '<div class="cert-best">개인 최고 ' + Math.max((bestOf(run.mode) || { score: 0 }).score || 0, score) + '점</div>' +
       '</div>';
     el.record_ribbon.classList.toggle('on', !!isNew);
-    var bb = bestOf(run.mode) || { score: 0 };
-    el.report_best.textContent = run.mode === 'campaign'
-      ? '최고 기록 ' + bb.score + '점 · ' + (bb.grade || '-') + '등급 · 진행 ' + save.stage + '/' + stageCount()
-      : (run.mode === 'timeattack' ? '타임어택 최고 ' : '무한 확장 최고 ') + bb.score + '점';
+    var bb = bestOf(run.mode);
+    el.report_best.textContent = !bb
+      ? '이 모드 첫 기록이에요 — 다음 판에서 최고 점수에 도전해 보세요.'
+      : (run.mode === 'campaign'
+        ? '최고 기록 ' + bb.score + '점 · ' + (bb.grade || '-') + '등급 · 진행 ' + save.stage + '/' + stageCount()
+        : (run.mode === 'timeattack' ? '타임어택 최고 ' : '무한 확장 최고 ') + bb.score + '점');
     if (el.btn_report_stage) el.btn_report_stage.textContent = run.mode === 'campaign' ? '이어서 짓기' : '모드 선택';
   }
 

@@ -2815,6 +2815,7 @@
       const read = document.createElement("div");
       read.className = "pg-read";
       read.textContent = step.foldPrompt || "종이를 눌러 조작하세요.";
+      wrap.appendChild(read);
       const svg = svgNode("svg", { viewBox: "0 0 100 100", class: "paper-svg", role: "img",
         "aria-label": label || "종이 도형" });
       svg.dataset.tri = JSON.stringify(tri);
@@ -2826,7 +2827,6 @@
       const gMark = svgNode("g", { class: "pg-marks" });
       svg.appendChild(gCrease);
       svg.appendChild(gMark);
-      wrap.appendChild(read);
       return { tri, labels, wrap, read, svg, gCrease, gMark };
     }
     function svgPt(svg, evt) {
@@ -2957,7 +2957,7 @@
     /* ── 각 접기: 각의 이등분선 ── */
     function stepFoldAngle(step) {
       const base = paperBase(step, "세 각을 접는 종이");
-      const { tri, labels, read, svg, gCrease } = base;
+      const { tri, labels, read, svg, gCrease, wrap } = base;
       const N = 3;
       const angs = tri.map((V, i) => angAt(V, tri[(i + 2) % 3], tri[(i + 1) % 3]));
       const state = tri.map((V, i) => ({ t: angs[i] * 0.18, done: false }));
@@ -2991,7 +2991,7 @@
           <input type="range" min="0" max="${ang.toFixed(1)}" step="0.5" value="${state[i].t.toFixed(1)}"
             aria-label="${esc(labels[i])} 각을 접는 양">
           <span class="pg-num"></span>`;
-        stepWrap.insertBefore(row, read.nextSibling || null);
+        wrap.insertBefore(row, svg);
         const input = row.querySelector("input");
         const num = row.querySelector(".pg-num");
         rows.push(row);
@@ -3029,7 +3029,7 @@
     /* ── 쟁반 밀어 넣기 (내심) ── */
     function stepTray(step) {
       const base = paperBase(step, "쟁반을 밀어 넣는 종이");
-      const { tri, labels, read, svg, gCrease } = base;
+      const { tri, labels, read, svg, gCrease, wrap } = base;
       const I = incenter(tri[0], tri[1], tri[2]);
       const inr = lineDist(I, tri[0], tri[1]);
       const tol = step.tol || 3;
@@ -3050,7 +3050,7 @@
       let finished = false;
       const readDist = document.createElement("div");
       readDist.className = "pg-dist";
-      stepWrap.insertBefore(readDist, read.nextSibling || null);
+      wrap.insertBefore(readDist, svg);
       read.textContent = "종이를 눌러 쟁반을 옮기세요. 쟁반이 세 변에 다 닿아야 합니다.";
 
       function place(p) {

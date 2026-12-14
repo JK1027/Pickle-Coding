@@ -16,7 +16,7 @@
 
   /* ───────────────────────── 상태 ───────────────────────── */
   function blankProgress() {
-    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, items: {}, endingSeen: false };
+    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, wrongStreak: {}, items: {}, endingSeen: false };
   }
   const state = {
     name: "",
@@ -43,6 +43,7 @@
   let layoutRaf = 0;
   const dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [] };
   let endingShown = false;
+  let saveDisabled = false;
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
@@ -52,6 +53,7 @@
 
   /* ───────────────────────── 저장 ───────────────────────── */
   function save() {
+    if (saveDisabled) return; /* 기록 지우기 뒤에는 되살리지 않는다 */
     state.savedAt = Date.now();
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* 저장 불가 환경 */ }
   }
@@ -64,6 +66,7 @@
     } catch (e) { return null; }
   }
   function clearSave() {
+    saveDisabled = true; /* 같은 창에서 뒤늦은 저장이 기록을 되살리지 않게 */
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   }
 
@@ -321,6 +324,13 @@
 
   function showScreen(id) {
     document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === id));
+  }
+  /* 2단계 입장 암호가 index.html 정적 표기에 남지 않게 — 화면은 언제나 data.js 값으로 맞춘다 */
+  function syncPasswordText() {
+    ["passwordCode", "showCodeBtn"].forEach((id) => {
+      const el = $(id);
+      if (el) el.textContent = GAME.meta.password;
+    });
   }
   function applyBright() {
     document.documentElement.style.setProperty("--bright", state.bright.toFixed(2));
@@ -1187,8 +1197,39 @@
     save();
   }
   function markWrong(room) {
-    prog().wrong[room.id] = (prog().wrong[room.id] || 0) + 1;
+    const p = prog();
+    p.wrong[room.id] = (p.wrong[room.id] || 0) + 1;
+    /* 같은 방에서 세 번 연속 틀리면 잠깐 잠근다 — 아무 수나 넣어 넘기는 것을 막되, 길게 잠기지는 않게 */
+    p.wrongStreak = p.wrongStreak || {};
+    p.wrongStreak[room.id] = (p.wrongStreak[room.id] || 0) + 1;
+    const hot = p.wrongStreak[room.id] >= 3;
+    if (hot) p.wrongStreak[room.id] = 0;
     save();
+    if (hot) setTimeout(() => lockBriefly($("puzzleBody")), 1400);
+  }
+  function resetStreak(room) {
+    if (!room) return;
+    const p = prog();
+    p.wrongStreak = p.wrongStreak || {};
+    p.wrongStreak[room.id] = 0;
+  }
+  /* 연속 오답 잠금 — 4초 뒤에 스스로 풀린다 */
+  function lockBriefly(bodyEl) {
+    if (!bodyEl || !bodyEl.isConnected) return;
+    if (bodyEl.querySelector(".pz-lock")) return;
+    const wrap = document.createElement("div");
+    wrap.className = "pz-lock";
+    wrap.innerHTML = '<div class="pz-lock-box"><b>잠깐 멈춘다</b>'
+      + '<span>같은 자리에서 세 번 틀렸다. <em>4</em>초 뒤에 다시 열린다.</span></div>';
+    bodyEl.appendChild(wrap);
+    bodyEl.classList.add("locked");
+    const em = wrap.querySelector("em");
+    let left = 4;
+    const t = setInterval(() => {
+      left -= 1;
+      if (em) em.textContent = String(Math.max(0, left));
+      if (left <= 0) { clearInterval(t); wrap.remove(); bodyEl.classList.remove("locked"); }
+    }, 1000);
   }
   function bad(room, who, text, body) {
     markWrong(room);
@@ -1261,6 +1302,7 @@
 
   function completePuzzle(room) {
     clearFeedback();
+    resetStreak(room);
     prog().solved[room.id] = true;
     prog().solvedAt = prog().solvedAt || {};
     prog().solvedAt[room.id] = Date.now();
@@ -1331,6 +1373,7 @@
           b.querySelector(".opt-mark").textContent = "◆";
           list.querySelectorAll("button").forEach((x) => (x.disabled = true));
           good();
+          resetStreak(room);
           setTimeout(done, 520);
         } else {
           b.classList.add("bad");
@@ -1356,13 +1399,12 @@
       input.inputMode = f.decimal || decimalAllowed ? "decimal" : "numeric";
       input.autocomplete = "off";
       input.spellcheck = false;
-      input.maxLength = f.width || 6;
-      input.placeholder = "?";
+      input.maxLength = (f.width || 6) + 3; /* 분수(1/2)까지 들어가게 여유 */
+      input.placeholder = f.ph || "숫자만";
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
-        input.value = input.value.replace(f.decimal ? /[^0-9.\-]/g : /[^0-9\-]/g, "");
-        input.value = input.value.replace(/(?!^)-/g, "");
+        input.value = cleanNumText(input.value, !!f.decimal);
         clearFeedback();
       });
       input.addEventListener("keydown", (e) => {
@@ -1376,7 +1418,43 @@
       grid.appendChild(wrap);
     });
     container.appendChild(grid);
+    /* 입력 형식 안내 — 무엇을 어떻게 적는지 칸 옆에서 바로 보이게 */
+    const guide = document.createElement("div");
+    guide.className = "input-guide";
+    guide.textContent = "숫자만 적으세요 · 단위(m·도)는 빼고 · 분수는 1/2처럼 적어도 됩니다";
+    container.appendChild(guide);
     return grid;
+  }
+  /* 입력칸 정리 — 전각 숫자·유니코드 빼기표를 일반 숫자로 바꾸고, 숫자·소수점·앞자리 - ·분수 / 만 남긴다 */
+  function cleanNumText(raw, decimalAllowed) {
+    let v = String(raw == null ? "" : raw)
+      .replace(/[−–—]/g, "-")
+      .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+      .replace(/[．]/g, ".");
+    v = v.replace(decimalAllowed ? /[^0-9.\-\/]/g : /[^0-9\-\/]/g, "");
+    const neg = v.trim().startsWith("-");
+    v = v.replace(/-/g, "");
+    const parts = v.split("/");
+    if (parts.length > 2) v = parts[0] + "/" + parts.slice(1).join("");
+    return (neg ? "-" : "") + v;
+  }
+  /* 적힌 값을 수로 읽는다 — "8", "0.5", "1/2"(=0.5), "１２" */
+  function parseNum(v) {
+    if (v == null) return NaN;
+    const s = String(v).trim()
+      .replace(/[−–—]/g, "-")
+      .replace(/[,\s]/g, "")
+      .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+    if (!s) return NaN;
+    const m = s.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);
+    if (m) {
+      const den = Number(m[2]);
+      if (!den) return NaN;
+      return Number(m[1]) / den;
+    }
+    if (!/^-?\d+(?:\.\d+)?$/.test(s)) return NaN;
+    const n = Number(s);
+    return isFinite(n) ? n : NaN;
   }
   function readFields(container) {
     const out = {};
@@ -1389,8 +1467,8 @@
   }
   function numEq(a, b) {
     if (a === "" || a == null) return false;
-    const x = Number(a);
-    const y = Number(b);
+    const x = parseNum(a);
+    const y = parseNum(b);
     if (!isFinite(x) || !isFinite(y)) return false;
     return Math.abs(x - y) < 1e-6;
   }
@@ -1430,6 +1508,7 @@
       }
       btn.disabled = true;
       good();
+      resetStreak(room);
       done();
     });
   }
@@ -1493,6 +1572,7 @@
             return;
           }
           good();
+          resetStreak(room);
           markStep(idx, true);
           idx++;
           setTimeout(renderStep, 380);
@@ -1512,6 +1592,7 @@
               b.querySelector(".opt-mark").textContent = "◆";
               list.querySelectorAll("button").forEach((x) => (x.disabled = true));
               good();
+              resetStreak(room);
               markStep(idx, true);
               idx++;
               setTimeout(renderStep, 420);
@@ -1650,6 +1731,7 @@
           btn.disabled = true;
           resetBtn.disabled = true;
           good();
+          resetStreak(room);
           idx++;
           setTimeout(renderRound, 620);
           return;
@@ -1868,6 +1950,7 @@
         controls.querySelectorAll("button").forEach((b) => (b.disabled = true));
         fallback.querySelectorAll("button").forEach((b) => (b.disabled = true));
         good();
+        resetStreak(room);
         done();
       });
       answerBox.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -2006,6 +2089,7 @@
             b.querySelector(".opt-mark").textContent = "◆";
             wl.querySelectorAll("button").forEach((x) => (x.disabled = true));
             good();
+            resetStreak(room);
             btn.disabled = true;
             setTimeout(done, 620);
           } else {
@@ -2254,6 +2338,7 @@
         finished = true;
         stage.querySelectorAll("button").forEach((b) => (b.disabled = true));
         good();
+        resetStreak(room);
         done();
         return;
       }
@@ -2274,6 +2359,7 @@
             b.querySelector(".opt-mark").textContent = "◆";
             list.querySelectorAll("button").forEach((x) => (x.disabled = true));
             good();
+            resetStreak(room);
             afterIdx += 1;
             setTimeout(() => {
               qEl.remove();
@@ -2304,6 +2390,7 @@
           hit.dot.classList.remove("sel");
           moveBoat(d);
           good();
+          resetStreak(room);
           showAfterChoice();
         } else {
           const fb = d.feedback || pz.pickHint;
@@ -2428,6 +2515,7 @@
           sel = null;
           matched += 1;
           good();
+          resetStreak(room);
           clearFeedback();
           if (matched === pz.stories.length) showFields();
           else setFeedback(fbBox, "jeongsik", `‘${s.text}’ — 맞아. ${matched}/4.`);
@@ -2463,6 +2551,7 @@
         }
         btn.disabled = true;
         good();
+        resetStreak(room);
         done();
       });
       note.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -2541,6 +2630,7 @@
       }
       btn.disabled = true;
       good();
+      resetStreak(room);
       done();
     });
   }
@@ -2729,6 +2819,7 @@
         }
         solvedMirror = true;
         good();
+        resetStreak(room);
         showFields();
         return;
       }
@@ -2746,6 +2837,7 @@
       }
       btn.disabled = true;
       good();
+      resetStreak(room);
       done();
     });
   }
@@ -2796,6 +2888,7 @@
         }
         btn.disabled = true;
         good();
+        resetStreak(room);
         done();
         return;
       }
@@ -2926,6 +3019,7 @@
         }
         pillar = d;
         good();
+        resetStreak(room);
         showFields();
       });
       /* 반지름을 고르기 전에는 기둥을 그리지 않는다 (선 위에 엉뚱한 점이 미리 앉지 않게) */
@@ -3097,6 +3191,7 @@
       }
       if (val === pair.fits) {
         good();
+        resetStreak(room);
         aligned = true;
         paint();
         idx += 1;
@@ -3172,6 +3267,7 @@
       state = "done";
       btn.disabled = true;
       good();
+      resetStreak(room);
       done();
     });
 
@@ -3725,6 +3821,7 @@
       document.addEventListener("pointerdown", kick, { once: true });
       document.addEventListener("keydown", kick, { once: true });
     }
+    syncPasswordText();
     syncTitleControls();
     refreshContinue();
     showScreen("screen-title");

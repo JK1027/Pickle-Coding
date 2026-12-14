@@ -1303,7 +1303,7 @@
     var grade = gradeOf(acc, S ? S.score : 0);
     var misses = Object.keys(run.misses).filter(function (k) { return k !== 'timeout'; }).map(function (k) {
       var c = D.codes[k] || { label: k, note: '', tag: '' };
-      /* 공용 리포트는 code 칸을 그대로 찍는다 — 개발용 키 대신 짧은 개념 이름을 넘긴다 */
+      /* 공용 리포트가 code 칸을 찍더라도 개발용 키가 드러나지 않게 짧은 개념 이름을 넘긴다 */
       return { code: c.tag || '', count: run.misses[k], label: c.label, note: c.note };
     }).sort(function (a, b) { return b.count - a.count; }).slice(0, 3);
     var lastRow = run.stages.length ? run.stages[run.stages.length - 1] : null;

@@ -368,7 +368,8 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   font-size:10.5px;font-weight:900;letter-spacing:.12em;padding:5px 44px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 
 /* 신기록 NEW 리본이 모드 라벨을 덮지 않도록 */
-.cert[data-new] .cert-top{padding-right:58px}
+.cert[data-new] .cert-top{padding-right:74px}
+.cert[data-new] .cert-new{right:-44px;top:20px;padding:5px 42px}
 
 /* ---------------------------------------------------------------- 도움말 */
 .pause{position:fixed;inset:0;z-index:85;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(20,40,60,.42);backdrop-filter:blur(6px)}

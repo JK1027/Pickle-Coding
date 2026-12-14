@@ -647,53 +647,58 @@
     var maxW = tall ? inner.w : Math.min(inner.w, 940);
     if (maxW < inner.w) inner = { x: inner.x + (inner.w - maxW) / 2, y: inner.y, w: maxW, h: inner.h };
     var wide = inner.w > inner.h * 1.15;
-    var pct = { x: inner.x + inner.w * 0.06, y: inner.y + inner.h * 0.06, w: inner.w * 0.88, h: clamp(inner.h * 0.15, 40, 66) };
-    var slotW = clamp(inner.w * (wide ? 0.11 : 0.15), 40, 74);
-    var slotH = slotW * 1.05;
-    var fracCX, fracCY;
-    if (wide) {
-      fracCX = inner.x + inner.w * 0.34;
-      fracCY = inner.y + inner.h * 0.44;
+    var L = { inner: inner, wide: wide, keys: [] };
+
+    if (!wide) {
+      /* ── 세로: 소수 → 분수 슬롯 + 분모 카드 → 키패드 → 조립 ── */
+      L.pct = { x: inner.x + inner.w * 0.06, y: inner.y + inner.h * 0.03, w: inner.w * 0.88, h: clamp(inner.h * 0.12, 42, 64) };
+      var slotW = clamp(inner.w * 0.2, 44, 70);
+      var cx = inner.x + inner.w * 0.30;
+      var cy = inner.y + inner.h * 0.29;
+      L.num = { x: cx - slotW / 2, y: cy - slotW - 8, w: slotW, h: slotW };
+      L.den = { x: cx - slotW / 2, y: cy + 8, w: slotW, h: slotW };
+      L.barY = cy;
+      var cardW = clamp(inner.w * 0.17, 46, 64), cardH = cardW * 0.52, cgap = 8;
+      var cardX = inner.x + inner.w * 0.62;
+      var cardY = cy - (cardH * 3 + cgap * 2) / 2;
+      L.cards = [0, 1, 2].map(function (i) { return { x: cardX, y: cardY + i * (cardH + cgap), w: cardW, h: cardH }; });
+      var kCols = 6, kGap = 6;
+      var keyW = Math.min((inner.w * 0.9 - kGap * (kCols - 1)) / kCols, 62);
+      var keyH = Math.min(keyW * 0.86, 44);
+      var kx = inner.x + (inner.w - (keyW * kCols + kGap * (kCols - 1))) / 2;
+      var ky = inner.y + inner.h * 0.55;
+      for (var i = 0; i < 10; i++) {
+        L.keys.push({ id: String(i), x: kx + (i % kCols) * (keyW + kGap), y: ky + Math.floor(i / kCols) * (keyH + kGap), w: keyW, h: keyH });
+      }
+      L.keys.push({ id: 'del', x: kx + 5 * (keyW + kGap), y: ky + (keyH + kGap), w: keyW, h: keyH });
+      var kyEnd = ky + 2 * (keyH + kGap);
+      L.submit = { x: inner.x + inner.w * 0.12, y: kyEnd + 12, w: inner.w * 0.76, h: Math.max(40, Math.min(50, inner.h * 0.09)) };
+      L.hintY = L.submit.y + L.submit.h + 22;
     } else {
-      fracCX = inner.x + inner.w * 0.34;
-      fracCY = inner.y + inner.h * 0.32;
+      /* ── 가로: 왼쪽 소수·분수 · 오른쪽 카드·키패드 ── */
+      L.pct = { x: inner.x + inner.w * 0.04, y: inner.y + inner.h * 0.05, w: inner.w * 0.44, h: clamp(inner.h * 0.16, 46, 70) };
+      var slotW2 = clamp(inner.w * 0.075, 50, 78);
+      var cx2 = inner.x + inner.w * 0.25;
+      var cy2 = inner.y + inner.h * 0.52;
+      L.num = { x: cx2 - slotW2 / 2, y: cy2 - slotW2 - 10, w: slotW2, h: slotW2 };
+      L.den = { x: cx2 - slotW2 / 2, y: cy2 + 10, w: slotW2, h: slotW2 };
+      L.barY = cy2;
+      var cw2 = clamp(inner.w * 0.1, 52, 76), ch2 = cw2 * 0.46, gap2 = 12;
+      var cxStart = inner.x + inner.w * 0.52;
+      L.cards = [0, 1, 2].map(function (i) { return { x: cxStart + i * (cw2 + gap2), y: inner.y + inner.h * 0.12, w: cw2, h: ch2 }; });
+      var kCols2 = 6, kgap2 = 8;
+      var keyW2 = Math.min((inner.w * 0.42 - kgap2 * (kCols2 - 1)) / kCols2, 62);
+      var keyH2 = Math.min(keyW2 * 0.86, 46);
+      var kx2 = inner.x + inner.w * 0.52;
+      var ky2 = inner.y + inner.h * 0.36;
+      for (var k = 0; k < 10; k++) {
+        L.keys.push({ id: String(k), x: kx2 + (k % kCols2) * (keyW2 + kgap2), y: ky2 + Math.floor(k / kCols2) * (keyH2 + kgap2), w: keyW2, h: keyH2 });
+      }
+      L.keys.push({ id: 'del', x: kx2 + 5 * (keyW2 + kgap2), y: ky2 + (keyH2 + kgap2), w: keyW2, h: keyH2 });
+      L.submit = { x: inner.x + inner.w * 0.52, y: ky2 + 2 * (keyH2 + kgap2) + 14, w: inner.w * 0.4, h: Math.max(42, Math.min(54, inner.h * 0.1)) };
+      L.hintY = L.submit.y + L.submit.h + 22;
     }
-    var num = { x: fracCX - slotW / 2, y: fracCY - slotH * 1.12, w: slotW, h: slotH };
-    var den = { x: fracCX - slotW / 2, y: fracCY + slotH * 0.12, w: slotW, h: slotH };
-    var barY = fracCY - slotH * 0.06;
-    var cardW = clamp(inner.w * 0.16, 44, 74), cardH = cardW * 0.62;
-    var gap = cardH * 0.16;
-    var cards = [];
-    var cardX = wide ? inner.x + inner.w * 0.62 : inner.x + inner.w * 0.205;
-    var cardY = fracCY - (cardH * 3 + gap * 2) / 2;
-    for (var i = 0; i < 3; i++) {
-      cards.push({ x: cardX, y: cardY + i * (cardH + gap), w: cardW, h: cardH });
-    }
-    var keyW, keyH, keys = [];
-    var kCols = 5, kRows = 2;
-    var padX = inner.x + inner.w * 0.06;
-    var keyAreaW = wide ? inner.w * 0.5 : inner.w * 0.88;
-    keyW = Math.min((keyAreaW - (kCols - 1) * 6) / kCols, 64);
-    keyH = Math.min(keyW * 0.82, 46);
-    var keysY = inner.y + inner.h * (wide ? 0.62 : 0.58);
-    for (var k = 0; k < 10; k++) {
-      var cIdx = k % kCols, rIdx = Math.floor(k / kCols);
-      keys.push({
-        id: String(k), x: padX + cIdx * (keyW + 6), y: keysY + rIdx * (keyH + 6),
-        w: keyW, h: keyH
-      });
-    }
-    var del = { id: 'del', x: padX + 5 * (keyW + 6), y: keysY, w: keyW, h: keyH };
-    var subW = Math.min(inner.w * 0.4, 220), subH = Math.min(52, inner.h * 0.1);
-    var sub = {
-      x: wide ? inner.x + inner.w * 0.55 : inner.x + (inner.w - subW) / 2,
-      y: wide ? keysY + keyH * 0.6 : inner.y + inner.h * 0.82,
-      w: subW, h: Math.max(40, subH)
-    };
-    return {
-      inner: inner, wide: wide, pct: pct, num: num, den: den, barY: barY, slotW: slotW,
-      cards: cards, keys: keys, del: del, submit: sub, cardH: cardH
-    };
+    return L;
   }
 
   function drawFracBench(ctx, L, task, state, t) {
@@ -710,10 +715,10 @@
     noShadow(ctx);
     ctx.strokeStyle = '#f2cf86'; ctx.lineWidth = 1.8; ctx.stroke();
     ctx.restore();
-    var dsize = clamp(p.h * 0.5, 20, 34);
+    var dsize = clamp(p.h * 0.5, 20, 36);
     var dec = { lead: '0.', digits: task.digits, dots: task.dots, trail: task.dots && task.dots.length ? '' : '…' };
-    drawDecimal(ctx, p.x + p.w / 2, p.y + p.h * 0.56, dsize, dec, { dotColor: ROSE });
-    mtx(ctx, '→ ?', p.x + p.w - 10, p.y + p.h * 0.56, dsize * 0.7, '#b6c4d4', 800, 'right', 'middle');
+    drawDecimal(ctx, p.x + p.w * 0.46, p.y + p.h * 0.56, dsize, dec, { dotColor: ROSE });
+    mtx(ctx, '= ?', p.x + p.w * 0.86, p.y + p.h * 0.56, dsize * 0.62, '#b6c4d4', 800, 'center', 'middle');
 
     /* 분수 슬롯 */
     drawSlot(ctx, L.num, state.num === '' ? '?' : state.num, state.numFocus, '분자');
@@ -721,8 +726,8 @@
     ctx.save();
     ctx.strokeStyle = '#22314a'; ctx.lineWidth = 3; ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(L.num.x - 8, L.barY);
-    ctx.lineTo(L.num.x + L.num.w + 8, L.barY);
+    ctx.moveTo(L.num.x - 9, L.barY);
+    ctx.lineTo(L.num.x + L.num.w + 9, L.barY);
     ctx.stroke();
     ctx.restore();
 
@@ -743,26 +748,33 @@
       ctx.lineWidth = sel ? 2.4 : 1.6; ctx.stroke();
       ctx.restore();
       mtx(ctx, ['9', '90', '99'][i], r.x + r.w / 2, r.y + r.h / 2 + 1,
-        Math.min(r.h * 0.46, r.w * 0.42), sel ? '#5a3c00' : '#a97500', 900, 'center', 'middle');
-      mtx(ctx, '분모', r.x + r.w / 2, r.y + r.h + 10, Math.max(7, r.h * 0.17), '#b6c4d4', 700, 'center');
+        Math.min(r.h * 0.5, r.w * 0.44), sel ? '#5a3c00' : '#a97500', 900, 'center', 'middle');
+      mtx(ctx, '분모', r.x + r.w / 2, r.y + r.h + 10, Math.max(7, r.h * 0.19), '#b6c4d4', 700, 'center');
     }
 
     /* 숫자 키패드 */
     for (var k = 0; k < L.keys.length; k++) {
       var kr = L.keys[k];
-      hit.push({ id: 'key', v: kr.id, x: kr.x, y: kr.y, w: kr.w, h: kr.h });
-      drawPlainBtn(ctx, kr, kr.id, 'key', false);
+      hit.push({ id: kr.id === 'del' ? 'del' : 'key', v: kr.id, x: kr.x, y: kr.y, w: kr.w, h: kr.h });
+      drawPlainBtn(ctx, kr, kr.id === 'del' ? '⌫' : kr.id, 'key', false);
     }
-    hit.push({ id: 'del', x: L.del.x, y: L.del.y, w: L.del.w, h: L.del.h });
-    drawPlainBtn(ctx, L.del, '⌫', 'key', false);
 
     /* 조립 버튼 */
     hit.push({ id: 'submit', x: L.submit.x, y: L.submit.y, w: L.submit.w, h: L.submit.h });
     drawBtn(ctx, L.submit, '조립 · 확인', 'check', state.nudge ? 1 : 0);
 
+    /* 개념 힌트 */
+    var hintLines = ['순환마디 1자리 → 9 · 2자리 → 99', '되풀이 안 하는 자리가 앞에 있으면 → 90'];
+    var hy = L.hintY || (inner.y + inner.h * 0.9);
+    if (hy < inner.y + inner.h - 16) {
+      hintLines.forEach(function (s, i) {
+        mtx(ctx, s, inner.x + inner.w / 2, hy + i * Math.max(14, inner.h * 0.026),
+          Math.max(8, Math.min(11.5, inner.w * 0.028)), '#8fa2b8', 700, 'center');
+      });
+    }
     if (state.hint) {
-      mtx(ctx, state.hint, inner.x + inner.w * 0.5, inner.y + inner.h * 0.95,
-        Math.max(9, Math.min(12, inner.w * 0.028)), '#c23a55', 800, 'center');
+      mtx(ctx, state.hint, inner.x + inner.w / 2, inner.y + inner.h - 6,
+        Math.max(9, Math.min(12, inner.w * 0.03)), '#c23a55', 800, 'center');
     }
     return { hit: hit };
   }

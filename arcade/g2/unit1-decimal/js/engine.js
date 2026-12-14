@@ -929,8 +929,8 @@
       var rr = D.util.reduce(parseInt(S.num, 10), S.den);
       ctx.save();
       ctx.globalAlpha = clamp(S.stampT * 1.2, 0, 1);
-      A.txt(ctx, '= ' + rr[0] + '/' + rr[1] + ' ✓', L.num.x + L.num.w / 2, L.den.y + L.den.h + (L.wide ? 34 : 26),
-        Math.max(12, Math.min(20, L.slotW * 0.3)), '#1f8f78', 900, 'center');
+      A.txt(ctx, '= ' + rr[0] + '/' + rr[1] + ' ✓', L.num.x + L.num.w / 2, L.den.y + L.den.h + (L.wide ? 34 : 24),
+        Math.max(12, Math.min(22, L.num.w * 0.34)), '#1f8f78', 900, 'center');
       ctx.restore();
     }
     S.hit = out.hit;

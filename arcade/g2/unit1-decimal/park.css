@@ -765,3 +765,9 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .chips.five .chip{flex:1 1 17%}
   .chips.five .chip span{font-size:10px}
 }
+
+/* 클리어 화면 지표 — 모바일 2×2 */
+@media (max-width:560px){
+  .clear-rows{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+  .clear-rows div{min-width:0}
+}

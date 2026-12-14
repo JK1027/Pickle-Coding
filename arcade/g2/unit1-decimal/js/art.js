@@ -460,23 +460,28 @@
   function classifyLayout(b, tall) {
     var pad = Math.max(10, b.w * 0.035);
     var inner = { x: b.x + pad, y: b.y + pad + 12, w: b.w - pad * 2, h: b.h - pad * 2 - 12 };
-    var binsH = clamp(inner.h * 0.30, 86, 150);
+    /* 넓은 화면에서 벨트가 지나치게 길어지지 않게 가운데로 모은다 */
+    var maxW = tall ? inner.w : Math.min(inner.w, 880);
+    if (maxW < inner.w) {
+      inner = { x: inner.x + (inner.w - maxW) / 2, y: inner.y, w: maxW, h: inner.h };
+    }
+    var binsH = clamp(inner.h * 0.26, 84, 146);
     var binsY = inner.y + inner.h - binsH;
-    var gap = inner.w * 0.045;
+    var gap = inner.w * 0.05;
     var bw = (inner.w - gap) / 2;
     var bins = [
       { x: inner.x, y: binsY, w: bw, h: binsH },
       { x: inner.x + bw + gap, y: binsY, w: bw, h: binsH }
     ];
-    var beltH = clamp(inner.h * 0.155, 44, 96);
-    var beltY = inner.y + inner.h * 0.44;
-    var belt = { x: inner.x + inner.w * 0.02, y: beltY, w: inner.w * 0.96, h: beltH };
-    var cardS = clamp(Math.min(beltH * 1.35, inner.w * 0.19), 54, 104);
+    var beltH = clamp(inner.h * 0.15, 46, 92);
+    var beltY = inner.y + inner.h * 0.43;
+    var belt = { x: inner.x + inner.w * 0.04, y: beltY, w: inner.w * 0.92, h: beltH };
+    var cardS = clamp(Math.min(beltH * 1.5, inner.w * 0.2), 58, 108);
     var entryX = inner.x + inner.w * 0.84;
-    var gateX = inner.x + inner.w * 0.20;
+    var gateX = inner.x + inner.w * 0.24;
     return {
       inner: inner, bins: bins, belt: belt, cardS: cardS, entryX: entryX, gateX: gateX,
-      cardY: beltY - cardS + beltH * 0.22
+      cardY: beltY - cardS + beltH * 0.18
     };
   }
 

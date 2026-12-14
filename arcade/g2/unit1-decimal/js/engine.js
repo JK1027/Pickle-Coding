@@ -272,6 +272,7 @@
       S.clock = mode === 'timeattack' ? 16 : (mode === 'challenge' ? 18 : 26);
     }
     S.timeLeft = S.clock;
+    S.readyT = task.kind === 'classify' ? 0.9 : 0.5;
     setPrompt(task.prompt);
     syncHud(); syncSide(); syncChips();
     if (task.kind === 'cycle' || task.kind === 'frac') SFX.play('paper');
@@ -614,6 +615,7 @@
     }
 
     if (!S.task) return;
+    if (S.readyT > 0) { S.readyT -= dt; return; }
 
     if (S.task.kind === 'classify') {
       if (!S.card) return;
@@ -742,38 +744,67 @@
         panel.x + panel.w * 0.055, panel.y + panel.h * 0.98, Math.max(8, panel.h * 0.16), '#9aabc0', 700);
     }
 
-    /* 스캐너 아치 */
+    /* 스캐너 아치 — 라인의 검문 게이트 */
     var archX = L.gateX;
-    var archW = Math.max(14, cs * 0.24);
-    var archTop = L.cardY - cs * 0.34;
-    var archBot = L.belt.y + L.belt.h * 0.4;
+    var archW = Math.max(18, cs * 0.34);
+    var archTop = L.cardY - cs * 0.42;
+    var archBot = L.belt.y + L.belt.h * 0.62;
+    var scanning = S.card && (S.card.hold || S.card.auto);
     ctx.save();
-    ctx.strokeStyle = 'rgba(77,171,247,.5)';
-    ctx.lineWidth = Math.max(3, cs * 0.05);
+    /* 게이트 바닥 판 */
+    ctx.fillStyle = 'rgba(255,197,61,.22)';
+    rr(ctx, archX - archW * 1.25, archBot - 3, archW * 2.5, 8, 4);
+    ctx.fill();
+    /* 기둥 */
     ctx.lineCap = 'round';
+    ctx.strokeStyle = scanning ? 'rgba(77,171,247,.9)' : 'rgba(77,171,247,.45)';
+    ctx.lineWidth = Math.max(5, cs * 0.075);
     ctx.beginPath();
     ctx.moveTo(archX - archW, archBot);
-    ctx.lineTo(archX - archW, archTop);
-    ctx.quadraticCurveTo(archX, archTop - cs * 0.2, archX + archW, archTop);
-    ctx.lineTo(archX + archW, archBot);
+    ctx.lineTo(archX - archW, archTop + cs * 0.12);
+    ctx.moveTo(archX + archW, archBot);
+    ctx.lineTo(archX + archW, archTop + cs * 0.12);
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,197,61,.75)';
-    ctx.lineWidth = Math.max(1.5, cs * 0.02);
-    ctx.stroke();
-    if (S.card && (S.card.hold || S.card.auto)) {
+    /* 머리 */
+    var hy = archTop + cs * 0.1;
+    ctx.fillStyle = scanning ? 'rgba(120,220,255,.95)' : 'rgba(255,255,255,.95)';
+    rr(ctx, archX - archW * 1.06, hy - cs * 0.16, archW * 2.12, cs * 0.22, cs * 0.09);
+    ctx.fill();
+    ctx.strokeStyle = scanning ? '#4dabf7' : '#bfe0ff';
+    ctx.lineWidth = 2; ctx.stroke();
+    /* 램프 */
+    var lampCol = info ? (info.finite ? '#4ecb71' : '#ff8fa3') : (scanning ? '#ffc53d' : '#cbd9e8');
+    ctx.beginPath();
+    ctx.fillStyle = lampCol;
+    ctx.arc(archX + archW * 0.72, hy - cs * 0.05, Math.max(2.6, cs * 0.045), 0, Math.PI * 2);
+    ctx.fill();
+    if (scanning) {
       var beam = ctx.createLinearGradient(0, archTop, 0, archBot);
-      beam.addColorStop(0, 'rgba(120,220,255,.5)');
+      beam.addColorStop(0, 'rgba(120,220,255,.55)');
       beam.addColorStop(1, 'rgba(120,220,255,0)');
       ctx.fillStyle = beam;
       ctx.beginPath();
       ctx.moveTo(archX - archW, archBot);
       ctx.lineTo(archX + archW, archBot);
-      ctx.lineTo(archX + archW * 0.7, archTop);
-      ctx.lineTo(archX - archW * 0.7, archTop);
+      ctx.lineTo(archX + archW * 0.72, archTop);
+      ctx.lineTo(archX - archW * 0.72, archTop);
       ctx.closePath();
       ctx.fill();
+      /* 스캔 선 */
+      var sy = A.lerp(archTop, archBot, (Math.sin(S.t * 6) + 1) / 2);
+      ctx.strokeStyle = 'rgba(255,255,255,.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(archX - archW, sy); ctx.lineTo(archX + archW, sy);
+      ctx.stroke();
     }
     ctx.restore();
+
+    /* 검수 로봇 — 벨트 왼쪽 끝에서 지켜본다 */
+    var mh = Math.min(L.belt.h * 2.4, L.inner.h * 0.28, 120);
+    if (mh > 46) {
+      A.drawScanner(ctx, L.inner.x - mh * 0.06, archBot - mh * 0.92, mh, { flip: true, t: S.t, alpha: 0.98 });
+    }
 
     /* 벨트 */
     A.drawBelt(ctx, L.belt, S.t, { speed: S.card && (S.card.hold || S.card.auto) ? 12 : (S.feverT > 0 ? 78 : 48) });
@@ -1033,6 +1064,7 @@
     }
     el.chips.innerHTML = html;
     updateChipStates();
+    if (screen === 'play') requestAnimationFrame(layout);
   }
 
   function updateChipStates() {
@@ -1371,6 +1403,7 @@
     var h = hitAt(p.x, p.y);
     S.hl = -1;
     if (!S.task) return;
+    if (S.readyT > 0) { S.readyT -= dt; return; }
 
     if (S.task.kind === 'classify') {
       if (h && h.id === 'bin') { answerClassify(h.bin); return; }

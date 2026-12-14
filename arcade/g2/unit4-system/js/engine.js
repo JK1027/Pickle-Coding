@@ -1758,31 +1758,7 @@
     jump: function (stage, round) { newRun('campaign', stage || 0); if (round) { S.roundIdx = round; startRound(round); } },
     elapsed: function () { return elapsed(); },
     run: function () { return run; },
-    err: function () { return window.__frameErr || ''; },
-    /* 검수용 임시 자동주행 — 빌드 마감 전에 제거한다 */
-    auto: function (ms) {
-      if (window.__autoT) clearInterval(window.__autoT);
-      window.__autoLog = [];
-      window.__autoT = setInterval(function () {
-        var s = window.__arcade4.snap();
-        if (s.screen === 'play' && s.phase === 'run') {
-          window.__autoLog.push(s.stage + '/' + s.round + '/' + s.stepIdx + ':' + s.kind);
-          window.__arcade4.answer();
-        } else if (s.screen === 'clear') {
-          var b = document.getElementById('btn-clear-next');
-          window.__autoLog.push('clear');
-          if (b) b.click();
-        } else if (s.screen === 'report') {
-          window.__autoLog.push('REPORT');
-          clearInterval(window.__autoT); window.__autoT = null;
-        }
-      }, ms || 520);
-      return 'auto';
-    },
-    stop: function () {
-      if (window.__autoT) { clearInterval(window.__autoT); window.__autoT = null; }
-      return window.__autoLog || [];
-    }
+    err: function () { return window.__frameErr || ''; }
   };
 
   function startFromQuery() {

@@ -472,7 +472,7 @@
       var nameY = r.y + r.h * 0.17;
       for (var hI = 0; hI < max; hI++) {
         var px2 = rightX - tw / 2 + hI * (pipW + pipGap);
-        rr(ctx, px2, nameY + r.h * 0.06, pipW, Math.max(3, r.h * 0.020), 1.5);
+        rr(ctx, px2, nameY + Math.max(9, r.h * 0.075), pipW, Math.max(3.5, r.h * 0.022), 1.5);
         ctx.fillStyle = hI < hp ? ROSE : 'rgba(226,87,111,.16)';
         ctx.fill();
       }

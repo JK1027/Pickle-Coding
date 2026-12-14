@@ -812,3 +812,9 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 
 /* 리포트 마지막 카드가 하단 고정 버튼에 가리지 않게 */
 .screen[data-screen="report"] .report-wrap{padding-bottom:104px}
+
+/* 클리어 화면 지표 — 좁은 화면에서는 2×2 */
+@media (max-width:560px){
+  .clear-rows{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%;max-width:330px}
+  .clear-rows div{min-width:0}
+}

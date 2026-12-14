@@ -25,7 +25,7 @@
     'side-guide-stage', 'side-guide', 'side-progress', 'side-run', 'side-angle', 'side-codes',
     'clear-badge', 'clear-title', 'clear-conc', 'clear-rows', 'btn-clear-next', 'btn-clear-report',
     'btn-clear-home', 'combo-pop', 'toast', 'help', 'btn-help-close', 'btn-home',
-    'report-mount', 'report-cert', 'report-best', 'record-ribbon', 'btn-report-again', 'btn-report-stage',
+    'report-mount', 'report-cert', 'report-best', 'record-ribbon', 'btn-report-again', 'btn-report-stage', 'stage-banner',
     'btn-report-home'].forEach(function (k) { el[k.replace(/-/g, '_')] = $(k); });
 
   var ctx = el.cv.getContext('2d');
@@ -216,7 +216,22 @@
     show('play');
     syncHud(); syncSide();
     nextMission();
+    showBanner();
     SFX.play('start');
+  }
+
+  /* ------------------------------------------------------------ 스테이지 배너 */
+  function showBanner() {
+    if (!el.stage_banner) return;
+    var st = curStage();
+    var badge = mode === 'campaign' ? st.badge : (mode === 'timeattack' ? '⏱' : '∞');
+    var name = mode === 'campaign' ? st.name : (mode === 'timeattack' ? '60초 타임어택' : '무한 작도');
+    el.stage_banner.innerHTML = '<b>' + esc(badge) + '</b><span>' + esc(name) + '</span>';
+    el.stage_banner.classList.remove('on');
+    void el.stage_banner.offsetWidth;
+    el.stage_banner.classList.add('on');
+    clearTimeout(showBanner._t);
+    showBanner._t = setTimeout(function () { el.stage_banner.classList.remove('on'); }, 2000);
   }
 
   /* ---------------------------------------------------------------- 미션 */
@@ -362,7 +377,7 @@
         ringCenter(0.4, '#ffd166');
       }
       S.shake = 5; S.flash = 0.16; S.flashColor = '#c9ffef';
-      if (S.combo > 0 && S.combo >= 3) triggerFever();
+      if (S.combo > 0 && S.combo % 3 === 0) triggerFever();
       else if (S.combo >= 2) comboPop(S.combo + ' COMBO!');
       renderFeed('good', goodTitle(mis, crystal), goodNote(mis, crystal));
       bumpPill('pill-combo');
@@ -437,7 +452,7 @@
   }
 
   function timeout() {
-    var mis = S.miss;
+    var mis = S.mis;
     if (!mis || mis.res) return;
     var sol = null;
     if (mis.kind === 'pick') {
@@ -478,7 +493,11 @@
       for (var i = 0; i < mis.opts.length; i++) if (mis.opts[i].ok) o = mis.opts[i];
       var m = mis.m;
       if (m.scene && m.scene.t === 'triangle') return '가장 긴 막대 < 나머지 두 막대의 합 — 삼각형이 붙었어요.';
-      if (m.scene && m.scene.t === 'congruence') return '같은 표시끼리 대응하면 합동 조건이 됩니다.';
+      if (m.scene && m.scene.t === 'congruence') {
+        return m.code === 'congruence-parts'
+          ? '같은 표시(눈금·호)가 붙은 부분끼리 대응해요.'
+          : '조건을 만족하면 두 삼각형은 포개집니다.';
+      }
       if (m.scene && m.scene.t === 'tools') return '자와 컴퍼스로 길이와 각을 옮깁니다.';
       return o ? o.t : '';
     }
@@ -657,7 +676,9 @@
     var mis = S.mis;
     var wasOn = el.chips.classList.contains('on');
     el.padhint.style.display = 'none';
-    el.chips.className = 'chips on' + (done ? ' done' : '');
+    var maxLen = 0;
+    for (var q = 0; q < mis.opts.length; q++) maxLen = Math.max(maxLen, mis.opts[q].t.length);
+    el.chips.className = 'chips on' + (done ? ' done' : '') + (maxLen <= 6 ? ' short' : '');
     if (!wasOn) requestAnimationFrame(function () { if (screen === 'play') layout(); });
     var html = '';
     for (var i = 0; i < mis.opts.length; i++) {

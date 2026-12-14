@@ -111,6 +111,7 @@
         <div class="cabinet" id="cabinet">
           <div class="canvas-wrap" id="wrap">
             <canvas id="cv" role="img" aria-label="레이저 작도 게임 화면: 작도대 가운데 발광기, 조준 빔, 각도 표시, 크리스탈 결정"></canvas>
+            <div class="stage-banner" id="stage-banner" aria-hidden="true"><b>①</b><span>점 · 선 · 면</span></div>
             <div class="feed" id="feed"></div>
             <div class="boss-tag" id="boss-tag"><span>기하 골렘</span><i id="boss-hp">◆◆◆</i></div>
           </div>
@@ -154,6 +155,11 @@
   <!-- ============================================================ CLEAR -->
   <section class="screen" data-screen="clear">
     <div class="clear-wrap">
+      <div class="clear-gems" aria-hidden="true">
+        <img src="./assets/spr/crystal.webp" alt="" width="42" height="42">
+        <img src="./assets/spr/crystal-rose.webp" alt="" width="54" height="54">
+        <img src="./assets/spr/crystal.webp" alt="" width="42" height="42">
+      </div>
       <div class="clear-badge" id="clear-badge">①</div>
       <h2 id="clear-title">스테이지 클리어</h2>
       <p class="clear-conc" id="clear-conc"></p>

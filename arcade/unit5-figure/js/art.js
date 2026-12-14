@@ -578,7 +578,7 @@
     var known = nums.filter(function (v) { return v !== null; });
     var maxL = Math.max.apply(null, known.concat([1]));
     var scale = 1.55 / maxL;           /* 장면 단위 — 가장 긴 막대가 1.55 */
-    var thick = Math.max(9, G.R * 0.052);
+    var thick = Math.max(10, G.R * 0.068);
 
     /* 삼각형 꼭짓점 (성립할 때만) */
     var tri = null;

@@ -762,6 +762,8 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .dots i.on{background:var(--pk-gold)}
 @media (max-width:560px){ .dots{display:none} }
 
-/* 피드백 배너 자리 — 캔버스 맨 아래에 고정 */
-.feed{left:5px;right:5px;margin:0 auto;width:calc(100% - 10px)}
+/* 피드백 배너 자리 — 캔버스 맨 아래에 고정 (translateX 는 끈다) */
+.feed{left:5px;right:5px;bottom:6px;margin:0;width:auto;max-width:none;transform:none}
+.feed.on{transform:none;animation:feedIn2 .2s ease both}
+@keyframes feedIn2{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (max-width:560px){ .intro-art{width:52px;right:6px;top:6px} }

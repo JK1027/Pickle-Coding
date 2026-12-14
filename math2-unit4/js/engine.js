@@ -1,5 +1,5 @@
 /* ==========================================================================
-   engine.js — S2-EP03 「얼마까지 버티는가」 진행 엔진
+   engine.js — S2-EP04 「두 사람의 해」 진행 엔진
    화면 · 인트로 · 방 이동 · 대화 · 검산 장치(수직선·저울·뒤집힘 판·마지막 줄)
    · 단서 · 저장 · 두 엔딩(컷신) · 2단계 암호
    ========================================================================== */
@@ -3365,8 +3365,10 @@
     openModal("passwordModal");
   }
   function submitPassword() {
-    const raw = ($("passwordInput").value || "").trim().toUpperCase().replace(/\s+/g, "");
-    const ok = /^S2[-–]?DOOR3[-–]?4$/.test(raw);
+    const key = (v) => String(v == null ? "" : v).toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const raw = ($("passwordInput").value || "").trim();
+    const want = GAME.meta.password;
+    const ok = raw !== "" && key(raw) === key(want);
     const msg = $("passwordMsg");
     if (!ok) {
       msg.textContent = "그 장은 아직 백지야.";

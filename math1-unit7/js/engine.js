@@ -504,6 +504,9 @@
     const box = $("hotspots");
     box.innerHTML = "";
     const need = nudgeRoomId === room.id ? missingClues(room) : [];
+    /* 소율의 회원증 — 손에 들면 아직 살펴보지 않은 단서 자리가 청록으로 빛난다 */
+    const cardLit = !!(state.heldItem === "card" && hasItem("card"));
+    const lit = cardLit ? missingClues(room) : [];
     uiMetrics();
     layoutScene();
     const ir = sceneImageRect();
@@ -514,6 +517,7 @@
       const locked = !!(h.need && !hasItem(h.need));
       const usable = !!(h.need && state.heldItem === h.need && hasItem(h.need));
       btn.className = "hotspot" + (prog().found[h.id] ? " done" : "") + (need.includes(h.id) ? " need" : "")
+        + (lit.includes(h.id) ? " glow" : "")
         + (locked ? " locked" : "") + (usable ? " usable" : "");
       btn.style.left = (ir ? ir.x + h.x / 100 * ir.w : h.x / 100 * box.clientWidth) + "px";
       btn.style.top = (ir ? ir.y + h.y / 100 * ir.h : h.y / 100 * box.clientHeight) + "px";
@@ -827,6 +831,7 @@
   }
   function updateHeldTargets(ids) {
     document.querySelectorAll(".hotspot.usable").forEach((el) => el.classList.remove("usable"));
+    document.querySelectorAll(".hotspot.glow").forEach((el) => el.classList.remove("glow"));
     if (!state.heldItem) return;
     const list = ids || Object.keys(prog().items || {});
     if (!list.includes(state.heldItem)) { state.heldItem = null; return; }
@@ -836,6 +841,13 @@
       const h = room.hotspots.find((x) => x.id === el.dataset.id);
       if (h && h.need === state.heldItem) el.classList.add("usable");
     });
+    /* 회원증을 손에 들면 남은 단서 자리를 표시한다 */
+    if (state.heldItem === "card") {
+      const left = missingClues(room);
+      document.querySelectorAll(".hotspot").forEach((el) => {
+        if (left.includes(el.dataset.id)) el.classList.add("glow");
+      });
+    }
   }
   function useItemFx(itemId) {
     const d = itemDef(itemId);
@@ -3715,7 +3727,9 @@
         Sound.sfx.wrong();
         wrap.classList.add("overflow");
         setTimeout(() => wrap.classList.remove("overflow"), 620);
-        msgEl.textContent = "넘쳤습니다. 뿔이 기둥과 같은 부피라고 적힌 메모가 틀렸다는 뜻이에요.";
+        msgEl.textContent = cfg.trapNote
+          ? "넘쳤습니다. 뿔이 기둥과 같은 부피라고 적힌 메모가 틀렸다는 뜻이에요."
+          : `넘쳤습니다. 뿔은 기둥의 ${need}분의 1이라 ${need}번이면 가득 차고, ${need + 1}번째는 넘칩니다.`;
         if (cfg.trapNote) setFeedback(fbHost, "soyul", cfg.trapNote);
         return;
       }
@@ -3778,7 +3792,7 @@
     if (state.stage === 1 && stageComplete(1) && !endingShown) {
       endingShown = true;
       playTransition(
-        { kicker: "FINALE · 06:39", name: (GAME.meta.finaleName || "두 손이 함께 연 문"), topic: "일반 엔딩 · " + (GAME.meta.finaleFrag || "열쇠 조각 7") },
+        { kicker: "FINALE · 06:59", name: (GAME.meta.finaleName || "두 손이 함께 연 문"), topic: "일반 엔딩 · " + (GAME.meta.finaleFrag || "열쇠 조각 7") },
         (GAME.meta.finaleFrag || "열쇠 조각 7"),
         null,
         () => showEnding("normal")
@@ -3788,7 +3802,7 @@
     if (state.stage === 2 && stageComplete(2) && !endingShown) {
       endingShown = true;
       playTransition(
-        { kicker: "TRUE · 06:59", name: "0.5초", topic: "진엔딩 · 0.5초의 방", trueStage: true },
+        { kicker: "TRUE · 07:19", name: "0.5초", topic: "진엔딩 · 0.5초의 방", trueStage: true },
         "진엔딩",
         null,
         () => showEnding("true")
@@ -4218,7 +4232,11 @@
     })();
     $("dialogue").addEventListener("click", advanceDialogue);
     $("dialogue").addEventListener("keydown", (e) => {
-      if (e.key === " " || e.key === "Enter") { e.preventDefault(); advanceDialogue(); }
+      if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        e.stopPropagation(); /* document 핸들러가 같은 키로 또 넘기지 않게 */
+        advanceDialogue();
+      }
     });
     $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
 
@@ -4315,5 +4333,5 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
-  window.__ep06 = { state, GAME, startStage, enterRoom, openPuzzle, showEnding };
+  window.__ep07 = { state, GAME, startStage, enterRoom, openPuzzle, showEnding };
 })();

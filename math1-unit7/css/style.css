@@ -446,6 +446,19 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   50% { box-shadow: 0 0 0 6px rgba(224,168,106,.2), 0 0 30px rgba(224,168,106,.6); }
 }
 
+/* 소율의 회원증을 손에 들었을 때 — 아직 살펴보지 않은 단서 자리 */
+.hotspot.glow {
+  border-color: rgba(127,214,196,.92);
+  background: rgba(127,214,196,.14);
+  animation: glowPulse 1.9s ease-in-out infinite;
+}
+.hotspot.glow .ico { color: #bff3e8; }
+.hotspot.glow::before { border-color: rgba(127,214,196,.55); }
+@keyframes glowPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(127,214,196,.14), 0 0 14px rgba(127,214,196,.32); }
+  50% { box-shadow: 0 0 0 7px rgba(127,214,196,.16), 0 0 30px rgba(127,214,196,.55); }
+}
+
 /* 자물쇠 앞에서 다시 보는 발견 단서 */
 .clue-board {
   margin: 2px 0 12px; padding: 9px 12px; max-height: 122px; overflow-y: auto;

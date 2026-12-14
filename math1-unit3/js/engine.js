@@ -83,6 +83,9 @@
   function openModal(id) {
     const m = $(id);
     if (!m) return;
+    /* 시트를 열 때 남아 있던 알림은 지운다 — 모바일에서 시트 머리를 덮는다 */
+    const tbox = $("toasts");
+    if (tbox) { tbox.innerHTML = ""; tbox._revealTimer = null; }
     m.classList.add("open");
     Sound.sfx.open();
     const focusable = m.querySelector("input, button:not(.close-x)");
@@ -351,6 +354,7 @@
       }
       btn.hidden = true;
       note.hidden = true;
+      syncTitleControls();
       return;
     }
     if (eb) eb.hidden = true;
@@ -361,6 +365,7 @@
     note.hidden = false;
     btn.textContent = `이어하기 · ${DIFF_LABEL[target]} ${room ? room.name : ""}`;
     note.textContent = `${state.name || "서기관"} · 자물쇠 ${solvedCount(target)}/${sd.rooms.length}`;
+    syncTitleControls();
   }
 
   /* ───────────────────────── 시작 · 이어하기 ───────────────────────── */
@@ -681,7 +686,7 @@
     addObs($("navNext"), 4);
     addObs($("guideFab"), 4);
 
-    const tagObs = obsT.slice();
+    const placed = [];
 
     Array.prototype.forEach.call(box.children, (btn) => {
       const h = btn.offsetHeight || 44, w = btn.offsetWidth || 44;
@@ -733,37 +738,47 @@
       const nx = Math.round(best.x), ny = Math.round(best.y);
       btn.style.left = nx + "px";
       btn.style.top = ny + "px";
-      /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 라벨에 가리지 않는 자리 */
-      if (tagW && tagH) {
-        const marks = ["tag-up", "tag-right", "tag-left"];
-        const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
-        const area = (r) => {
-          let sum = 0;
-          for (let i = 0; i < tagObs.length; i++) {
-            const o = tagObs[i];
-            const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
-            const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
-            if (ox > 0 && oy > 0) sum += ox * oy;
-          }
-          return sum;
-        };
-        const cands = [
-          { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
-          { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
-          { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
-          { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
-        ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
-        let pick = null;
-        for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
-        if (pick === null) {
-          let bestA = Infinity;
-          cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
-        }
-        marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
-        if (pick && pick.a === 0) tagObs.push(pick.r);
-      } else {
+      placed.push({ btn, nx, ny, w, h, tagW, tagH });
+    });
+
+    /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 핫스팟 버튼·앞서 놓은 라벨에 가리지 않는 자리.
+       버튼을 모두 놓은 뒤에 계산해야 라벨이 이웃 버튼을 덮지 않는다. */
+    const tagObs = obsT.slice();
+    placed.forEach((p) => tagObs.push({ x: p.nx - p.w / 2 - 5, y: p.ny - p.h / 2 - 5, w: p.w + 10, h: p.h + 10 }));
+    placed.forEach((p, pi) => {
+      const { btn, nx, ny, w, h, tagW, tagH } = p;
+      if (!(tagW && tagH)) {
         btn.classList.remove("tag-up", "tag-right", "tag-left");
+        return;
       }
+      const marks = ["tag-up", "tag-right", "tag-left"];
+      const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
+      const ownIdx = obsT.length + pi;
+      const area = (r) => {
+        let sum = 0;
+        for (let i = 0; i < tagObs.length; i++) {
+          if (i === ownIdx) continue;
+          const o = tagObs[i];
+          const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+          const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+          if (ox > 0 && oy > 0) sum += ox * oy;
+        }
+        return sum;
+      };
+      const cands = [
+        { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
+        { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
+        { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
+        { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
+      ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
+      let pick = null;
+      for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
+      if (pick === null) {
+        let bestA = Infinity;
+        cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
+      }
+      marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
+      if (pick) tagObs.push(pick.r);
     });
   }
   function progressFound(id) { return !!prog().found[id]; }
@@ -1899,7 +1914,7 @@
         });
         wl.appendChild(b);
       });
-      writerWrap.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      writerWrap.scrollIntoView({ block: "center", behavior: "smooth" });
     }
   }
 
@@ -2342,7 +2357,9 @@
       const pbody = $("puzzleBody");
       if (!pbody) return;
       const clearPuzzleFeedback = () => { const fb = pbody.querySelector(".fb"); if (fb) fb.remove(); };
-      pbody.addEventListener("pointerdown", (e) => {
+      /* 피드백은 '누른 뒤'에 지운다. pointerdown에서 지우면 카드 높이가 줄어
+         가운데 정렬된 시트가 움직이고, 손을 떼는 순간 다른 요소가 눌려 버튼이 먹히지 않는다. */
+      pbody.addEventListener("click", (e) => {
         if (e.target && e.target.closest && e.target.closest(".btn-primary")) return;
         clearPuzzleFeedback();
       }, true);

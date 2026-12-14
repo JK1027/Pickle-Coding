@@ -1166,6 +1166,12 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .guide-fab { bottom: 160px; right: 10px; }
 
   .modal { padding: 0; align-items: flex-end; }
+  /* 시트를 내려 읽어도 닫기 버튼이 화면에 남는다 */
+  .close-x {
+    position: sticky; top: 2px; float: right; margin: -10px -6px 0 6px;
+    z-index: 6; background: rgba(8, 17, 22, .92); border: 1px solid var(--line);
+    border-radius: 999px; backdrop-filter: blur(6px);
+  }
   .modal-card {
     width: 100%; max-height: 92vh; border-radius: 16px 16px 0 0;
     padding: 20px 16px calc(18px + env(safe-area-inset-bottom));
@@ -1215,7 +1221,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .stats { grid-template-columns: 1fr 1fr; }
   .wc-tile, .wc-slot { height: 38px; min-width: 34px; padding: 0 6px; font-size: 13px; }
   .pb-eq { font-size: 16px; }
-  .pb-acts { gap知识产权: 4px; }
+  .pb-acts { gap: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

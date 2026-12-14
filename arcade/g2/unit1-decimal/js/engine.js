@@ -294,7 +294,7 @@
 
   function nextGenerated() {
     var level = Math.min(2, Math.floor(S.solved / 4));
-    var stageForGen = mode === 'campaign' ? S.stageIdx : Math.min(4, S.stageIdx);
+    var stageForGen = mode === 'campaign' ? S.stageIdx : Math.min(4, Math.floor(S.solved / 3));
     var task = D.gen.forStage(stageForGen, level);
     S.rounds.push(task);
     startRound(S.rounds.length - 1);
@@ -746,10 +746,6 @@
       w: panelW, h: clamp(L.inner.h * 0.15, 44, 62)
     };
     A.drawScanPanel(ctx, panel, info, S.card ? S.card.scan : 0, {});
-    if (!S.card || !info) {
-      A.mtx(ctx, S.card && (S.card.hold || S.card.auto) ? '스캔 중…' : '카드를 길게 눌러 스캔',
-        panel.x + panel.w * 0.055, panel.y + panel.h * 0.98, Math.max(8, panel.h * 0.16), '#9aabc0', 700);
-    }
 
     /* 스캐너 아치 — 라인의 검문 게이트 */
     var archX = L.gateX;
@@ -1230,6 +1226,8 @@
   }
 
   function writeFinalBest() {
+    if (run.finalized) return;
+    run.finalized = true;
     var acc = run.attempts ? run.correct / run.attempts : 0;
     var grade = gradeOf(acc, S ? S.score : 0);
     var score = S ? S.score : 0;

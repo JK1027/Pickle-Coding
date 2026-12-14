@@ -490,7 +490,7 @@
     var pad = Math.max(10, b.w * 0.035);
     var inner = { x: b.x + pad, y: b.y + pad + 12, w: b.w - pad * 2, h: b.h - pad * 2 - 12 };
     var size = clamp(inner.w * 0.14, 34, 78);
-    var trayH = clamp(inner.h * (inner.w > inner.h ? 0.34 : 0.42), 132, 250);
+    var trayH = clamp(inner.h * (inner.w > inner.h ? 0.34 : 0.46), 132, 262);
     var tray = { x: inner.x + inner.w * 0.04, y: inner.y + inner.h * 0.08, w: inner.w * 0.92, h: trayH };
     return { inner: inner, tray: tray, size: size };
   }
@@ -513,7 +513,7 @@
     /* 소수 표기 */
     var size = L.size;
     var totalDigits = task.digits.length;
-    var plateW = clamp(tray.w * 0.16, 40, 74);
+    var plateW = clamp(tray.w * 0.185, 42, 78);
     var plateH = plateW * 1.16;
     var gap = plateW * 0.16;
     var leadW = size * 0.62;
@@ -522,6 +522,24 @@
     var startX = tray.x + (tray.w - allW) / 2;
     var cy = tray.y + tray.h * 0.56;
     var top = cy - plateH / 2;
+
+    /* 조준 렌즈 */
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.strokeStyle = '#e7b95a';
+    ctx.setLineDash([4, 7]);
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(tray.x + tray.w / 2, cy, Math.min(tray.h * 0.42, tray.w * 0.36), 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(tray.x + tray.w * 0.12, cy);
+    ctx.lineTo(tray.x + tray.w * 0.2, cy);
+    ctx.moveTo(tray.x + tray.w * 0.8, cy);
+    ctx.lineTo(tray.x + tray.w * 0.88, cy);
+    ctx.stroke();
+    ctx.restore();
 
     mtx(ctx, '0.', startX, cy, size, INK, 900, 'left', 'middle');
     var px = startX + leadW;
@@ -565,26 +583,11 @@
     }
     mtx(ctx, '…', px + trailW * 0.1, cy, size, '#9aabc0', 900, 'left', 'middle');
 
-    /* 포탑 */
-    var turX = tray.x + tray.w * 0.5, turY = tray.y + tray.h - (tray.h * 0.16);
-    ctx.save();
-    ctx.fillStyle = '#dfe8f2';
-    rr(ctx, turX - tray.w * 0.13, turY - 6, tray.w * 0.26, Math.max(10, tray.h * 0.1), 8);
-    ctx.fill();
-    ctx.fillStyle = '#43536e';
-    rr(ctx, turX - tray.w * 0.045, turY - tray.h * 0.20, tray.w * 0.09, tray.h * 0.2, 6);
-    ctx.fill();
-    ctx.fillStyle = '#ffc53d';
-    ctx.beginPath();
-    ctx.arc(turX, turY - tray.h * 0.21, tray.w * 0.033, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
     /* 확인 버튼 */
-    var btnW = Math.min(tray.w * 0.42, 210), btnH = Math.max(38, Math.min(52, tray.h * 0.26));
-    var btn = { x: tray.x + (tray.w - btnW) / 2, y: tray.y + tray.h * 1.12, w: btnW, h: btnH };
+    var btnW = Math.min(tray.w * 0.62, 260), btnH = Math.max(40, Math.min(50, tray.h * 0.22));
+    var btn = { x: tray.x + (tray.w - btnW) / 2, y: tray.y + tray.h + Math.max(16, tray.h * 0.09), w: btnW, h: btnH };
     hit.push({ id: 'confirm', rect: btn });
-    drawBtn(ctx, btn, '확인 · 점 찍기 완료', 'check', state.nudge ? 1 : 0);
+    drawBtn(ctx, btn, '확인', 'check', state.nudge ? 1 : 0);
     return { hit: hit, confirm: btn };
   }
 
@@ -598,7 +601,7 @@
     rr(ctx, r.x, r.y, r.w, r.h, Math.min(14, r.h * 0.4)); ctx.fill();
     noShadow(ctx);
     ctx.strokeStyle = '#f2b52c'; ctx.lineWidth = 1.6; ctx.stroke();
-    var fs = Math.min(r.h * 0.42, r.w * 0.16);
+    var fs = fitSize(ctx, label, r.w - 14, Math.min(r.h * 0.42, r.w * 0.16), 900, 9);
     txt(ctx, label, r.x + r.w / 2, r.y + r.h / 2, fs, '#3a2500', 900, 'center', 'middle');
     ctx.restore();
   }

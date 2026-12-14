@@ -903,22 +903,31 @@
     ctx.stroke();
     ctx.restore();
 
-    /* 아래쪽 포탑 데크 */
-    var baseY = Math.min(view.h - 26, L.tray.y + L.tray.h + Math.max(70, L.inner.h * 0.30));
-    var cx0 = L.tray.x + L.tray.w / 2;
-    ctx.save();
-    A.shadow(ctx, 'rgba(31,71,110,.16)', 16, 8);
-    ctx.fillStyle = 'rgba(255,255,255,.9)';
-    A.rr(ctx, cx0 - L.tray.w * 0.22, baseY - 14, L.tray.w * 0.44, 26, 13); ctx.fill();
-    A.noShadow(ctx);
-    ctx.strokeStyle = '#dfe8f2'; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.fillStyle = '#43536e';
-    A.rr(ctx, cx0 - L.tray.w * 0.05, baseY - 48, L.tray.w * 0.1, 36, 8); ctx.fill();
-    ctx.beginPath();
-    ctx.fillStyle = '#ffc53d';
-    ctx.arc(cx0, baseY - 50, L.tray.w * 0.035, 0, Math.PI * 2); ctx.fill();
-    A.mtx(ctx, 'CYCLE TURRET', cx0, baseY + 2, Math.max(8, Math.min(11, L.tray.w * 0.028)), '#9aabc0', 800, 'center', 'middle');
-    ctx.restore();
+    /* 아래쪽 포탑 데크 — 남는 공간을 채우는 장식 */
+    var confirmY = L.tray.y + L.tray.h + Math.max(16, L.tray.h * 0.09);
+    var btnH = Math.max(40, Math.min(50, L.tray.h * 0.22));
+    var hintY = confirmY + btnH + 26;
+    A.txt(ctx, '되풀이되는 자리에만, 자릿수만큼 점을 찍어요', L.tray.x + L.tray.w / 2, hintY,
+      Math.max(9, Math.min(12, L.tray.w * 0.032)), '#8fa2b8', 800, 'center');
+    var room = L.inner.y + L.inner.h - hintY;
+    if (room > 96) {
+      var cx0 = L.tray.x + L.tray.w / 2;
+      var baseY = hintY + Math.min(room - 26, 96);
+      var bw = Math.min(L.tray.w * 0.5, 210);
+      ctx.save();
+      A.shadow(ctx, 'rgba(31,71,110,.14)', 16, 8);
+      ctx.fillStyle = 'rgba(255,255,255,.92)';
+      A.rr(ctx, cx0 - bw / 2, baseY - 16, bw, 30, 15); ctx.fill();
+      A.noShadow(ctx);
+      ctx.strokeStyle = '#dfe8f2'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.fillStyle = '#43536e';
+      A.rr(ctx, cx0 - bw * 0.075, baseY - 54, bw * 0.15, 40, 9); ctx.fill();
+      ctx.beginPath();
+      ctx.fillStyle = '#ffc53d';
+      ctx.arc(cx0, baseY - 56, bw * 0.045, 0, Math.PI * 2); ctx.fill();
+      A.mtx(ctx, 'CYCLE TURRET', cx0, baseY + 2, Math.max(8, Math.min(11, bw * 0.05)), '#9aabc0', 800, 'center', 'middle');
+      ctx.restore();
+    }
     S.hit = out.hit;
   }
 
@@ -1041,9 +1050,22 @@
     el.hud_energy.innerHTML = html;
   }
 
+  function syncPadHint() {
+    if (!el.padhint) return;
+    var k = S && S.task ? S.task.kind : '';
+    var h = '';
+    if (k === 'classify') h = '<b>카드를 길게 눌러 스캔</b><i>·</i><b>칸을 탭해 판정</b><i>·</i><kbd>←</kbd><kbd>→</kbd> 칸 <i>·</i><kbd>Esc</kbd> 일시정지';
+    else if (k === 'cycle') h = '<b>되풀이되는 자리를 탭</b><i>·</i><kbd>1</kbd>~<kbd>3</kbd> 자리 <i>·</i><kbd>Enter</kbd> 확인 <i>·</i><kbd>Esc</kbd> 일시정지';
+    else if (k === 'frac') h = '<b>숫자 키로 분자</b><i>·</i><b>9·90·99 분모</b><i>·</i><kbd>Enter</kbd> 조립 <i>·</i><kbd>Esc</kbd> 일시정지';
+    else if (k === 'choice') h = '<b>보기 카드를 탭</b><i>·</i><kbd>1</kbd>~<kbd>4</kbd> 보기 <i>·</i><kbd>Esc</kbd> 일시정지';
+    else h = '<b>카드를 길게 눌러 스캔</b><i>·</i><kbd>Esc</kbd> 일시정지';
+    el.padhint.innerHTML = h;
+  }
+
   function syncSide() {
     if (!S) return;
     var st = curStage();
+    syncPadHint();
     el.side_guide_stage.textContent = stageBadge() + ' ' + stageName();
     var guide = (mode === 'campaign' ? st.guide : (mode === 'timeattack'
       ? ['60초 동안 최대한 많이', '판정 → 표기 → 분수 순서', '정답마다 점수']

@@ -228,6 +228,7 @@
     var maxC = 1;
     counts.forEach(function (c) { maxC = Math.max(maxC, c); });
     var scaleMax = Math.max(5, maxC + 1);
+    var bwAll = L.rects.length ? (L.rects[L.rects.length - 1].x + L.rects[L.rects.length - 1].w - L.rects[0].x) : 600;
     var areaTop = L.area.y + 4;
     var areaH = L.area.h - 6;
     /* 눈금 · 격자 */
@@ -242,9 +243,9 @@
     ctx.restore();
     for (var tI = 0; tI <= 3; tI++) {
       var vv = Math.round(scaleMax * tI / 3), yy = L.baseY - (areaH * tI / 3);
-      txt(ctx, String(vv), L.area.x - 6, yy + 4, Math.min(13, Math.max(9, b.w * 0.011)), DIM, 800, 'right');
+      txt(ctx, String(vv), L.area.x - 6, yy + 4, Math.min(13, Math.max(9, bwAll * 0.011)), DIM, 800, 'right');
     }
-    txt(ctx, '도수', L.area.x - 6, L.area.y + Math.min(14, areaH * 0.07), Math.min(12, Math.max(9, b.w * 0.01)), '#8fa6bd', 800, 'right');
+    txt(ctx, '도수', L.area.x - 6, L.area.y + Math.min(14, areaH * 0.07), Math.min(12, Math.max(9, bwAll * 0.01)), '#8fa6bd', 800, 'right');
     ctx.save();
     ctx.strokeStyle = 'rgba(120,148,176,.55)'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(L.area.x, L.area.y); ctx.lineTo(L.area.x, L.baseY); ctx.stroke();

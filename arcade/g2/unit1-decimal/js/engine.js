@@ -1259,10 +1259,13 @@
       : (run.mode !== 'campaign' ? (run.mode === 'timeattack' ? '⏱ 60초 타임어택' : (run.mode === 'endless' ? '∞ 무한 검수' : '★ 챌린지'))
         : (lastRow ? lastRow.badge + ' ' + lastRow.name + '까지' : '기록 없음'));
     var teacher;
+    var conceptMiss = misses.filter(function (m) { return m.code !== 'timeout'; })[0];
     if (!run.attempts) {
       teacher = '이번 판에는 검수를 통과하지 못했어요. <b>분모를 소인수로 쪼개는 것</b>부터 다시 해 보게 하세요.';
+    } else if (conceptMiss) {
+      teacher = '오늘은 <b>' + esc(conceptMiss.label) + '</b> 하나만 다시 짚어 주세요. ' + esc((D.codes[conceptMiss.code] || {}).note || '');
     } else if (misses.length) {
-      teacher = '오늘은 <b>' + esc(misses[0].label) + '</b> 하나만 다시 짚어 주세요. ' + esc((D.codes[misses[0].code] || {}).note || '');
+      teacher = '판정은 맞았지만 <b>시간에 쫓겼어요</b>. 카드를 스캔하는 손을 먼저 익히게 해 주세요.';
     } else {
       teacher = '모든 카드를 한 번에 통과했어요. <b>2와 5만 남으면 유한</b>이라는 기준을 학생이 직접 설명하게 해 보세요.';
     }

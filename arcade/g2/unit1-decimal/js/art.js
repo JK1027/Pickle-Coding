@@ -52,6 +52,37 @@
     ctx.fillText(s, x, y);
     ctx.restore();
   }
+  /* 캔버스는 조합 문자(U+0307)를 합성하지 못하므로 점을 직접 찍는다 */
+  function drawMarked(ctx, s, x, y, size, color, weight, align, base) {
+    ctx.save();
+    ctx.font = (weight || 700) + ' ' + size + 'px ' + SANS;
+    ctx.fillStyle = color || INK;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = base || 'alphabetic';
+    var plain = String(s).replace(/\u0307/g, '');
+    var total = ctx.measureText(plain).width;
+    var cx = align === 'center' ? x - total / 2 : (align === 'right' ? x - total : x);
+    var chars = String(s).split('');
+    var prev = null;
+    for (var i = 0; i < chars.length; i++) {
+      var ch = chars[i];
+      if (ch === '\u0307') {
+        if (prev) {
+          ctx.beginPath();
+          ctx.fillStyle = color || INK;
+          ctx.arc(prev.x + prev.w / 2, y - size * 0.72, Math.max(1.7, size * 0.075), 0, Math.PI * 2);
+          ctx.fill();
+        }
+        continue;
+      }
+      var w = ctx.measureText(ch).width;
+      ctx.fillText(ch, cx, y);
+      prev = { x: cx, w: w };
+      cx += w;
+    }
+    ctx.restore();
+  }
+
   function mtx(ctx, s, x, y, size, color, weight, align, base) {
     ctx.save();
     ctx.font = (weight || 700) + ' ' + size + 'px ' + MONO;
@@ -651,10 +682,10 @@
 
     if (!wide) {
       /* ── 세로: 소수 → 분수 슬롯 + 분모 카드 → 키패드 → 조립 ── */
-      L.pct = { x: inner.x + inner.w * 0.06, y: inner.y + inner.h * 0.03, w: inner.w * 0.88, h: clamp(inner.h * 0.12, 42, 64) };
+      L.pct = { x: inner.x + inner.w * 0.06, y: inner.y + inner.h * 0.025, w: inner.w * 0.88, h: clamp(inner.h * 0.11, 40, 58) };
       var slotW = clamp(inner.w * 0.2, 44, 70);
       var cx = inner.x + inner.w * 0.30;
-      var cy = inner.y + inner.h * 0.29;
+      var cy = inner.y + inner.h * 0.315;
       L.num = { x: cx - slotW / 2, y: cy - slotW - 8, w: slotW, h: slotW };
       L.den = { x: cx - slotW / 2, y: cy + 8, w: slotW, h: slotW };
       L.barY = cy;
@@ -842,7 +873,7 @@
     var lh = fs * 1.3;
     var startY = r.y + r.h / 2 - (lines.length - 1) * lh / 2;
     lines.forEach(function (ln, i) {
-      txt(ctx, ln, r.x + r.w / 2, startY + i * lh + fs * 0.35, fs, INK, 900, 'center');
+      drawMarked(ctx, ln, r.x + r.w / 2, startY + i * lh + fs * 0.35, fs, INK, 900, 'center');
     });
   }
 
@@ -1041,7 +1072,7 @@
   global.Art1 = {
     load: load, rr: rr, txt: txt, mtx: mtx, measure: measure, fitSize: fitSize, cover: cover,
     clamp: clamp, lerp: lerp, shadow: shadow, noShadow: noShadow,
-    drawBackdrop: drawBackdrop, drawBoard: drawBoard, deckHeader: deckHeader,
+    drawMarked: drawMarked, drawBackdrop: drawBackdrop, drawBoard: drawBoard, deckHeader: deckHeader,
     drawFraction: drawFraction, drawDecimal: drawDecimal, decWidth: decWidth,
     drawBelt: drawBelt, drawScanner: drawScanner, drawBoss: drawBoss, drawTurret: drawTurret,
     drawScanPanel: drawScanPanel, drawCard: drawCard, drawBins: drawBins, classifyLayout: classifyLayout,

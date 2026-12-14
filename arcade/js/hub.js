@@ -96,8 +96,8 @@
     out.save = s; out.best = b; out.ta = ta; out.en = en; out.played = played;
     out.taScore = num(ta.score); out.enScore = num(en.score);
     out.stars = s.cleared ? 3 : (stage >= 3 ? 2 : (played ? 1 : 0));
-    out.progress = s.cleared ? '클리어' : (played ? Math.min(META[3].stages, Math.max(1, stage)) + '/' + META[3].stages : '시작 전');
-    out.next = s.cleared ? 0 : Math.min(META[3].stages, Math.max(1, stage));
+    out.progress = s.cleared ? '클리어' : (played ? Math.min(META[3].stages, Math.max(1, stage + 1)) + '/' + META[3].stages : '시작 전');
+    out.next = s.cleared ? 0 : Math.min(META[3].stages, Math.max(1, stage + 1));
     return out;
   }
 

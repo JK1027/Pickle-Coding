@@ -1575,3 +1575,20 @@ body { background: #080b10; }
   .puzzle-fab { bottom: calc(var(--dlg-h, 118px) + 46px); }
   .nav-tip { display: none; }
 }
+
+/* 위첨자 — 390px에서도 지수가 작아지지 않게 */
+sup { font-size: .66em; vertical-align: .48em; line-height: 0; letter-spacing: 0; }
+.stamp-formula sup, .f-label sup { font-size: .62em; }
+/* 도장 칩 — 종이 위 검붉은 잉크가 읽히게 */
+.stamp-chip {
+  background: #e9dcc2; color: #8c2620;
+  border-color: rgba(140,38,32,.55);
+  box-shadow: inset 0 0 0 1px rgba(140,38,32,.18), 0 2px 6px rgba(0,0,0,.45);
+}
+.stamp-formula { letter-spacing: .01em; }
+/* 종이 안: 겹을 먼저, 설명은 아래 줄 */
+.stamp-paper { flex-direction: column; align-items: flex-start; gap: 6px; }
+.stamp-paper .stamp-row { width: 100%; }
+.stamp-note { width: 100%; }
+.erase-stamp { background: #e9dcc2; color: #8c2620; }
+.erase-stamp.gone { background: rgba(233,220,194,.06); color: transparent; }

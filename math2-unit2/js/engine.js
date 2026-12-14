@@ -1216,6 +1216,16 @@
     return b;
   }
 
+  /* 위첨자를 제대로 세우기 — a² 같은 글자를 <sup>로 바꾼다 */
+  const SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
+  function supHTML(text) {
+    return esc(text).replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, (m) => {
+      let out = "";
+      for (const ch of m) out += SUP.indexOf(ch);
+      return `<sup>${out}</sup>`;
+    });
+  }
+
   /* ───────────────────────── 퍼즐: 입력 ───────────────────────── */
   function buildFields(container, fields) {
     const grid = document.createElement("div");
@@ -1223,7 +1233,7 @@
     fields.forEach((f) => {
       const wrap = document.createElement("label");
       wrap.className = "field";
-      wrap.innerHTML = `<span class="f-label">${f.label}</span>`;
+      wrap.innerHTML = `<span class="f-label">${supHTML(f.label)}</span>`;
       const row = document.createElement("div");
       row.className = "f-row";
       const input = document.createElement("input");
@@ -1336,7 +1346,7 @@
       const sub = board.querySelector(".stamp-note");
       const head = document.createElement("div");
       head.className = "stamp-head";
-      head.innerHTML = `<span class="stamp-formula">${esc(card.formula || "")}</span><span class="stamp-count">찍은 횟수 <b>0</b> / ${card.repeats}</span>`;
+      head.innerHTML = `<span class="stamp-formula">${supHTML(card.formula || "")}</span><span class="stamp-count">찍은 횟수 <b>0</b> / ${card.repeats}</span>`;
       board.insertBefore(head, paper);
       let n = 0;
       const paint = () => {
@@ -1344,7 +1354,7 @@
         for (let i = 0; i < n; i++) {
           const c = document.createElement("span");
           c.className = "stamp-chip";
-          c.textContent = card.base;
+          c.innerHTML = supHTML(card.base);
           c.style.setProperty("--i", i);
           row.appendChild(c);
         }
@@ -1398,7 +1408,7 @@
     const board = document.createElement("div");
     board.className = "stamp-board modes";
     board.innerHTML = `
-      <div class="stamp-head"><span class="stamp-formula">겹침틀 · ${esc(cfg.base)}</span><span class="stamp-count">찍은 겹 <b>0</b></span></div>
+      <div class="stamp-head"><span class="stamp-formula">겹침틀 · ${supHTML(cfg.base)}</span><span class="stamp-count">찍은 겹 <b>0</b></span></div>
       <div class="stamp-paper"><div class="stamp-row"></div></div>
       <div class="stamp-mode-actions"></div>
       <div class="stamp-note"></div>`;
@@ -1413,7 +1423,7 @@
       chips.forEach((t, i) => {
         const c = document.createElement("span");
         c.className = "stamp-chip" + (i === 0 ? " first" : "");
-        c.textContent = t;
+        c.innerHTML = supHTML(t);
         c.style.setProperty("--i", i);
         row.appendChild(c);
       });
@@ -1425,7 +1435,7 @@
       const b = document.createElement("button");
       b.type = "button";
       b.className = "stamp-mode-btn";
-      b.innerHTML = `<span class="sm-label">${esc(m.label)}</span><span class="sm-chip">${esc(m.chip)}</span>`;
+      b.innerHTML = `<span class="sm-label">${esc(m.label)}</span><span class="sm-chip">${supHTML(m.chip)}</span>`;
       b.addEventListener("click", () => {
         if (chips.length > cfg.repeat + 1) return;
         Sound.sfx.stamp();
@@ -1481,7 +1491,7 @@
         for (let i = 0; i < sh.count; i++) {
           const c = document.createElement("span");
           c.className = "erase-stamp" + (i < sh.count - left ? " gone" : "");
-          c.textContent = sh.base;
+          c.innerHTML = supHTML(sh.base);
           sheet.appendChild(c);
         }
         countEl.textContent = left;

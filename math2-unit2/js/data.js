@@ -73,7 +73,7 @@ const GAME = {
           },
           hotspots: [
             {
-              id: "guestbook", x: 21, y: 66, icon: "📖", label: "방명록",
+              id: "guestbook", x: 21, y: 66, icon: "▤", label: "방명록",
               found: "방명록의 마지막 줄",
               lines: [
                 { who: "narr", text: "계단참 선반 위의 방명록. 마지막 줄에는 오늘 날짜와 한결의 이름, 그리고 ‘3회’." },
@@ -89,7 +89,7 @@ const GAME = {
               ],
             },
             {
-              id: "nametag", x: 49, y: 47, icon: "🏷", label: "이름표",
+              id: "nametag", x: 49, y: 47, icon: "◈", label: "이름표",
               found: "두 번 적힌 이름표",
               lines: [
                 { who: "narr", text: "한결의 이름표에는 ‘한결’이 두 번 적혀 있다. 잉크로 한 번, 연필로 한 번." },
@@ -97,7 +97,7 @@ const GAME = {
               ],
             },
             {
-              id: "landing", x: 84, y: 40, icon: "🚪", label: "2층 문",
+              id: "landing", x: 84, y: 40, icon: "▯", label: "2층 문",
               found: "",
               lines: [
                 { who: "narr", text: "2층 문. 문틀에 종이 테가 붙어 있다. 문은 방명록의 규칙을 이해해야 열린다." },
@@ -105,7 +105,7 @@ const GAME = {
             },
           ],
           puzzle: {
-            type: "fields", title: "2층 문 · 첫 자물쇠", sub: "DOOR LOCK · 1/5", icon: "🔒",
+            type: "fields", title: "2층 문 · 첫 자물쇠", sub: "DOOR LOCK · 1/5", icon: "▣",
             lead: "난간의 a·a와 방명록의 ‘3회’는 같은 규칙을 가리킨다.",
             fields: [
               {
@@ -148,7 +148,7 @@ const GAME = {
           },
           hotspots: [
             {
-              id: "drawerchart", x: 14, y: 40, icon: "🗄", label: "서랍 순서표",
+              id: "drawerchart", x: 14, y: 40, icon: "▥", label: "서랍 순서표",
               found: "서랍 순서표",
               lines: [
                 { who: "narr", text: "서랍마다 지수가 적혀 있다. a², a³, a⁴… 순서는 하나씩 늘어난다." },
@@ -164,7 +164,7 @@ const GAME = {
               ],
             },
             {
-              id: "memo", x: 78, y: 56, icon: "📝", label: "연필 메모",
+              id: "memo", x: 78, y: 56, icon: "✎", label: "연필 메모",
               found: "한결의 연필 메모",
               lines: [
                 { who: "narr", text: "카드 아래에 연필로 눌러 쓴 메모. ‘부른 만큼’." },
@@ -172,7 +172,7 @@ const GAME = {
               ],
             },
             {
-              id: "window2", x: 44, y: 26, icon: "🪟", label: "창문",
+              id: "window2", x: 44, y: 26, icon: "▢", label: "창문",
               found: "",
               lines: [
                 { who: "narr", text: "밖은 이미 어둡다. 유리창에 서고 안의 등불만 비친다." },
@@ -180,7 +180,7 @@ const GAME = {
             },
           ],
           puzzle: {
-            type: "fields", title: "색인 서랍 · 세 장의 카드", sub: "INDEX LOCK · 2/5", icon: "🗃",
+            type: "fields", title: "색인 서랍 · 세 장의 카드", sub: "INDEX LOCK · 2/5", icon: "▤",
             lead: "세 장의 카드를 정리해 서랍을 닫는다. 계수와 지수는 따로 센다.",
             fields: [
               {
@@ -238,7 +238,7 @@ const GAME = {
           },
           hotspots: [
             {
-              id: "framenum", x: 30, y: 58, icon: "🔢", label: "겹침틀",
+              id: "framenum", x: 30, y: 58, icon: "№", label: "겹침틀",
               found: "겹침틀의 작은 숫자",
               lines: [
                 { who: "narr", text: "도장을 겹쳐 찍는 나무틀. 옆면에 2, 3, 3… 작은 숫자가 새겨져 있다." },
@@ -246,7 +246,7 @@ const GAME = {
               ],
             },
             {
-              id: "inkscratch", x: 66, y: 70, icon: "🖋", label: "잉크판",
+              id: "inkscratch", x: 66, y: 70, icon: "✒", label: "잉크판",
               found: "잉크판이 긁힌 횟수",
               lines: [
                 { who: "narr", text: "잉크판 한쪽이 세 줄로 긁혀 있다. 같은 자리를 세 번 눌렀다는 뜻이다." },
@@ -254,7 +254,7 @@ const GAME = {
               ],
             },
             {
-              id: "palm", x: 46, y: 82, icon: "✋", label: "손바닥 자국",
+              id: "palm", x: 46, y: 82, icon: "☞", label: "손바닥 자국",
               found: "손바닥 도장 자국",
               lines: [
                 { who: "narr", text: "종이 귀퉁이에 손바닥 모양의 도장이 찍혀 있다. 잉크가 번져 있다." },
@@ -262,7 +262,7 @@ const GAME = {
               ],
             },
             {
-              id: "hanging", x: 82, y: 30, icon: "🧵", label: "매달린 카드",
+              id: "hanging", x: 82, y: 30, icon: "≋", label: "매달린 카드",
               found: "",
               lines: [
                 { who: "narr", text: "천장에서 카드가 실에 매달려 있다. 바람이 없는데 조금씩 흔들린다." },
@@ -330,7 +330,7 @@ const GAME = {
           },
           hotspots: [
             {
-              id: "inkgauge", x: 24, y: 44, icon: "🫙", label: "잉크 단지",
+              id: "inkgauge", x: 24, y: 44, icon: "▮", label: "잉크 단지",
               found: "남은 잉크의 양",
               lines: [
                 { who: "narr", text: "잉크 단지에 눈금이 있다. 여섯 칸 중 두 칸이 비어 있다." },
@@ -338,7 +338,7 @@ const GAME = {
               ],
             },
             {
-              id: "paperwad", x: 62, y: 74, icon: "🗞", label: "지운 종이",
+              id: "paperwad", x: 62, y: 74, icon: "▨", label: "지운 종이",
               found: "지운 종이 뭉치",
               lines: [
                 { who: "narr", text: "지운 종이 뭉치를 펴 보면, 지운 자리에 도장 자국이 아주 얕게 남아 있다." },
@@ -346,7 +346,7 @@ const GAME = {
               ],
             },
             {
-              id: "memozero", x: 81, y: 52, icon: "📜", label: "벽의 메모",
+              id: "memozero", x: 81, y: 52, icon: "▭", label: "벽의 메모",
               found: "‘다 지워도 1’ 메모",
               lines: [
                 { who: "narr", text: "선반에 붙은 메모. ‘다 지워도 1. 종이가 남으니까.’" },
@@ -426,7 +426,7 @@ const GAME = {
               ],
             },
             {
-              id: "tone4", x: 72, y: 66, icon: "🃏", label: "카드 뒷면",
+              id: "tone4", x: 72, y: 66, icon: "▤", label: "카드 뒷면",
               found: "카드 뒷면의 톤수 4",
               lines: [
                 { who: "narr", text: "금고 안쪽 카드의 뒷면. 톤수 4가 찍혀 있다. 적재 부두의 4번 다리." },
@@ -443,7 +443,7 @@ const GAME = {
             },
           ],
           puzzle: {
-            type: "fields", title: "색인 금고 · 마지막 다이얼", sub: "SAFE · 5/5", icon: "🔐",
+            type: "fields", title: "색인 금고 · 마지막 다이얼", sub: "SAFE · 5/5", icon: "▣",
             lead: "괄호를 풀어 식을 정리하고, 마지막 칸에 계수를 넣는다.",
             fields: [
               {
@@ -533,7 +533,7 @@ const GAME = {
           },
           hotspots: [
             {
-              id: "s2card", x: 50, y: 74, icon: "🃏", label: "카드 두 장",
+              id: "s2card", x: 50, y: 74, icon: "▤", label: "카드 두 장",
               found: "겹쳐 놓은 카드 두 장",
               lines: [
                 { who: "narr", text: "카드 두 장을 겹치면 이름의 윤곽이 정확히 포개진다. 같은 이름이 두 번 적힌 것뿐이다." },
@@ -541,7 +541,7 @@ const GAME = {
               ],
             },
             {
-              id: "s2print", x: 26, y: 42, icon: "🖨", label: "활자 카드",
+              id: "s2print", x: 26, y: 42, icon: "▦", label: "활자 카드",
               found: "활자로 적힌 이름",
               lines: [
                 { who: "narr", text: "한 장은 활자로 찍혀 있다. 1년 전 색인을 만들 때 쓴 활자다." },
@@ -549,7 +549,7 @@ const GAME = {
               ],
             },
             {
-              id: "s2pencil", x: 76, y: 52, icon: "✏", label: "연필 카드",
+              id: "s2pencil", x: 76, y: 52, icon: "✎", label: "연필 카드",
               found: "연필로 적힌 이름",
               lines: [
                 { who: "narr", text: "다른 한 장은 연필 손글씨. 2층을 열며 여름이 적은 이름이다." },
@@ -615,14 +615,14 @@ const GAME = {
           },
           hotspots: [
             {
-              id: "s2gauge", x: 22, y: 46, icon: "🫙", label: "잉크 단지",
+              id: "s2gauge", x: 22, y: 46, icon: "▮", label: "잉크 단지",
               found: "비어 있는 눈금",
               lines: [
                 { who: "narr", text: "잉크 단지의 눈금이 전부 비어 있다. 오늘 밤 일곱 번 찍고 일곱 번 지웠다." },
               ],
             },
             {
-              id: "s2wad", x: 60, y: 72, icon: "🗞", label: "지운 종이",
+              id: "s2wad", x: 60, y: 72, icon: "▨", label: "지운 종이",
               found: "겹이 지워진 종이",
               lines: [
                 { who: "narr", text: "종이에는 도장이 하나도 없다. 대신 카드의 네 귀퉁이가 아직 말려 있다." },
@@ -630,7 +630,7 @@ const GAME = {
               ],
             },
             {
-              id: "s2memo", x: 80, y: 50, icon: "📜", label: "벽의 메모",
+              id: "s2memo", x: 80, y: 50, icon: "▭", label: "벽의 메모",
               found: "‘다 지워도 1’ 메모의 뒷면",
               lines: [
                 { who: "narr", text: "메모를 뒤집으면 뒤에 한 줄 더 있다. ‘0은 없는 것. 1은 남은 것.’" },
@@ -708,7 +708,7 @@ const GAME = {
               ],
             },
             {
-              id: "s2sign", x: 68, y: 66, icon: "➕", label: "부호가 바뀐 자리",
+              id: "s2sign", x: 68, y: 66, icon: "＋", label: "부호가 바뀐 자리",
               found: "−가 바꾼 부호",
               lines: [
                 { who: "narr", text: "카드 아래 종이에 3x−(x−3)이 적혀 있고, −3 위에 +3이 덧쓸려 있다." },
@@ -725,7 +725,7 @@ const GAME = {
             },
           ],
           puzzle: {
-            type: "fields", title: "금고 · 마지막 두 식", sub: "SAFE · 같은 이름", icon: "🔐",
+            type: "fields", title: "금고 · 마지막 두 식", sub: "SAFE · 같은 이름", icon: "▣",
             lead: "마지막 두 식을 정리하면 2장의 마지막 줄이 돌아온다.",
             fields: [
               {

@@ -655,7 +655,7 @@ const GAME = {
             title: "금고 원판", sub: "FRACTION DIAL · DENOMINATOR", icon: "▣",
             lead: "원판에 0.121212… 가 새겨져 있습니다. 이것을 기약분수로 나타냈을 때의 분모를 넣으세요.",
             dec: `0.${R("12")}`,
-            field: { key: "den", label: "기약분수의 분모 (숫자만)", answer: K.k8, width: 3, example: "예: 12" },
+            field: { key: "den", label: "기약분수의 분모 (숫자만)", answer: K.k8, width: 3, example: "숫자만" },
             traps: {
               "99": { who: "chaewon", text: "99는 약분하기 전의 분모야. 12와 99는 3으로 나뉘어." },
               "990": { who: "eunsol", text: "990은 0.1222…처럼 되풀이 않는 자리가 앞에 있을 때예요." },

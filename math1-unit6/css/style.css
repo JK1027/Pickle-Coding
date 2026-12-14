@@ -1514,7 +1514,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 .stage.scene-fit .puzzle-fab.solved,
 .stage.scene-fit .puzzle-fab.locked { transform: none; }
 
-/* ═══════════ EP05 기믹 — 거울·각도기 · 컴퍼스 작도 · 합동 포개기 ═══════════ */
+/* ═══════════ 공용 기믹 — 거울·각도기 · 컴퍼스 작도 · 합동 포개기 (다른 화에서 사용) ═══════════ */
 .gm-stage {
   position: relative; border: 1px solid var(--line); border-radius: 12px;
   background: radial-gradient(120% 90% at 50% 0%, rgba(23, 62, 107, .38), rgba(6, 12, 16, .92));

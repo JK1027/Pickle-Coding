@@ -853,6 +853,7 @@
         ctx.beginPath(); ctx.moveTo(cx - 11, cy); ctx.lineTo(cx + 11, cy); ctx.stroke();
       }
       /* 좌표 라벨 */
+      if (o.minimal) { ctx.restore(); if (o.hits) o.hits.push({ id: 'graph', x: px(lo) - cell * 0.5, y: py(hi) - cell * 0.5, w: (span + 1) * cell, h: (span + 1) * cell }); return { px: px, py: py, cell: cell, lo: lo, hi: hi }; }
       var lab = '(' + o.cursor.x + ', ' + o.cursor.y + ')';
       var lw = measure(ctx, lab, 10, 800, true) + 10;
       var lx = clamp(cx - lw / 2, r.x + 2, r.x + r.w - lw - 2);

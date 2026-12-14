@@ -489,7 +489,8 @@ dialog.modal::backdrop{background:rgba(18,44,74,.42);backdrop-filter:blur(3px)}
   font-size:16px;line-height:1;color:#7d8da6;cursor:pointer;
 }
 .modal-x:hover{background:#f4f9ff;color:var(--ink)}
-.modal-body{padding:14px 18px 18px;overflow:auto;display:grid;gap:12px;flex:1 1 auto;min-height:0}
+.modal-body{padding:14px 18px 18px;overflow:auto;flex:1 1 auto;min-height:0}
+.rec-unit + .rec-unit{margin-top:12px}
 .rec-unit{border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .rec-unit > header{
   display:flex;align-items:center;gap:8px;padding:9px 12px;

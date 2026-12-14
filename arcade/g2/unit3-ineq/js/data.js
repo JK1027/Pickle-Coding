@@ -383,8 +383,10 @@
     var k = minus ? -a : a;
     var c = k * (s - d);
     var q = (minus ? '−' + a : a) + '(x − ' + d + ') ' + sg + ' ' + neg(c);
-    var okL = coeff(k) + ' ' + (minus ? '+ ' : '− ') + a * d + ' ' + sg + ' ' + neg(c);
-    var badL = coeff(k) + (minus ? ' − ' : ' − ') + a * d + ' ' + sg + ' ' + neg(c);
+    var okL = coeff(k) + ' ' + (minus ? '+ ' : '− ') + (a * d) + ' ' + sg + ' ' + neg(c);
+    var badL = minus
+      ? (coeff(k) + ' − ' + (a * d) + ' ' + sg + ' ' + neg(c))
+      : (coeff(k) + ' − ' + d + ' ' + sg + ' ' + neg(c));
     var sg1 = minus ? OPP[sg] : sg;
     return {
       q: q,

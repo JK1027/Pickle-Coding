@@ -422,6 +422,11 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .hotspot.tag-left:hover .tag, .hotspot.tag-left:focus-visible .tag, .hotspots.reveal .hotspot.tag-left .tag { transform: translateY(-50%) translateX(-2px); }
 .hotspots.reveal .hotspot .tag { background: rgba(3,6,9,.72); }
 .hotspot:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; }
+@media (hover: none) {
+  /* 터치 화면에는 hover가 없어 라벨이 사라지므로, 무슨 물건인지 늘 보이게 한다 */
+  .hotspot .tag { opacity: 1; background: rgba(3,6,9,.7); }
+  .hotspot.done .tag { opacity: .55; }
+}
 .hotspot.done { border-color: rgba(255,255,255,.14); background: rgba(6,10,13,.18); }
 .hotspot.done::before { display: none; }
 .hotspot.done .ico { opacity: .34; }

@@ -54,6 +54,8 @@
     traps: [],
     heldItem: null,
     stageStartedAt: 0,
+    elapsedBase: 0,
+    savedAt: 0,
     elapsed: 0,
     lastEnding: null,
   };
@@ -72,6 +74,7 @@
 
   /* ───────────────────────── 저장 ───────────────────────── */
   function save() {
+    state.savedAt = Date.now();
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* 저장 불가 환경 */ }
   }
   function loadSave() {
@@ -93,6 +96,21 @@
     const m = Math.floor((total % 3600) / 60);
     const s = total % 60;
     return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+  }
+  /* 장부 시간 — 이번 판에서 실제로 화면을 켜 둔 시간만 센다.
+     탭을 닫아 둔 시간이나 ‘엔딩 다시 보기’로 다시 연 시간은 들어가지 않는다. */
+  function sessionElapsed() {
+    const base = state.elapsedBase || 0;
+    return base + (state.stageStartedAt ? Math.max(0, Date.now() - state.stageStartedAt) : 0);
+  }
+  function resumeClock() {
+    /* 마지막 저장 시점까지만 더한다. 저장 시각이 없는 옛 세이브는 멈춰 있던 시간을 모르므로
+       지난 시간을 장부 시간에 넣지 않는다. */
+    if (state.stageStartedAt) {
+      const until = Math.min(Date.now(), state.savedAt || state.stageStartedAt);
+      state.elapsedBase = (state.elapsedBase || 0) + Math.max(0, until - state.stageStartedAt);
+    }
+    state.stageStartedAt = Date.now();
   }
   function toast(text, kind = "") {
     const box = $("toasts");
@@ -393,9 +411,15 @@
     if (!opts.resume) {
       state.progress[n] = blankProgress();
       state.stageStartedAt = Date.now();
+      state.elapsedBase = 0;
       state.elapsed = 0;
+      /* 새 여정 — 지난 판에서 밟은 함정을 이번 여정 집계에 이어 쓰지 않는다 */
+      if (n === 1) state.traps = [];
     } else if (!state.stageStartedAt) {
       state.stageStartedAt = Date.now();
+      state.elapsedBase = state.elapsedBase || 0;
+    } else {
+      resumeClock();
     }
     endingShown = false;
     state.lastEnding = null;
@@ -414,6 +438,8 @@
   function continueGame() {
     const saved = loadSave();
     if (saved) Object.assign(state, saved);
+    state.elapsedBase = state.elapsedBase || 0;
+    resumeClock();
     let target = null;
     for (const n of [state.stage, 1, 2]) {
       if (hasProgress(n) && !stageComplete(n)) { target = n; break; }
@@ -955,7 +981,7 @@
       dots.appendChild(s);
     }
     $("fragLabel").textContent = `${Math.min(fragNow, fragTotal)}/${fragTotal}`;
-    $("fragChip").setAttribute("aria-label", "열쇠 조각");
+    $("fragChip").setAttribute("aria-label", `열쇠 조각 · ${Math.min(fragNow, fragTotal)}/${fragTotal}`);
 
     updateFab(room);
     renderInventory();
@@ -1131,7 +1157,8 @@
     if (el) el.remove();
     container.insertAdjacentHTML("beforeend", feedbackBlock(who, text));
     const fb = container.querySelector(":scope > .fb");
-    if (fb) fb.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    /* 부드러운 스크롤로 시트가 흘러가면 그 사이 누른 클릭이 다른 곳에 떨어진다 — 바로 옮긴다 */
+    if (fb) fb.scrollIntoView({ block: "nearest" });
   }
   /* 시트가 길어 입력 칸이 화면 밖으로 밀렸을 때, 그 칸이 보이는 자리로 카드를 스크롤한다 */
   function revealPuzzleInputs(root) {
@@ -2469,7 +2496,10 @@
     state.lastEnding = kind;
     const sd = stageData(kind === "true" ? 2 : 1);
     const end = sd.ending;
-    state.elapsed = Date.now() - (state.stageStartedAt || Date.now());
+    /* 처음 끝낸 판에서만 시간을 잰다 — ‘엔딩 다시 보기’에서 장부 시간이 부풀지 않게 */
+    if (!prog(kind === "true" ? 2 : 1).endingSeen) state.elapsed = sessionElapsed();
+    state.elapsedBase = state.elapsed;
+    state.stageStartedAt = Date.now();
     if (kind === "normal") {
       state.normalSeen = true;
       state.unlocked = true;
@@ -2529,6 +2559,7 @@
       stopEndingFilm();
       showScreen("screen-title");
       refreshContinue();
+      syncTitleControls();
       Sound.stopBgm();
       if (state.bgm) setTimeout(() => Sound.playBgm(), 400);
     };
@@ -2675,6 +2706,7 @@
       save();
       showScreen("screen-title");
       refreshContinue();
+      syncTitleControls();
       Sound.stopBgm();
       if (state.bgm) setTimeout(() => Sound.playBgm(), 500);
     });
@@ -2746,12 +2778,14 @@
       if (h) onHotspot(room, h, near);
     }, true);
 
-    /* 틀린 문구가 상태 변경 뒤에 남지 않게 — 퍼즐을 조작하면 피드백을 지운다 */
+    /* 틀린 문구가 상태 변경 뒤에 남지 않게 — 퍼즐을 조작하면 피드백을 지운다.
+       pointerdown 에서 지우면 그 자리에서 시트가 다시 흘러내려, 그 클릭이 엉뚱한 곳에 떨어진다.
+       클릭이 이미 정해진 뒤(click)에 지운다. */
     (function () {
       const pbody = $("puzzleBody");
       if (!pbody) return;
       const clearPuzzleFeedback = () => { const fb = pbody.querySelector(".fb"); if (fb) fb.remove(); };
-      pbody.addEventListener("pointerdown", (e) => {
+      pbody.addEventListener("click", (e) => {
         if (e.target && e.target.closest && e.target.closest(".btn-primary")) return;
         clearPuzzleFeedback();
       }, true);
@@ -2821,10 +2855,17 @@
     buildMotes();
     buildAmbient();
     bind();
+    /* 암호는 data.js 한 곳에서만 — 정적 표기가 낡아도 화면은 실제 값으로 맞춘다 */
+    ["passwordCode", "showCodeBtn"].forEach((id) => {
+      const el = $(id);
+      if (el) el.textContent = GAME.meta.password;
+    });
     $("playerName").value = state.name && state.name !== "장부 수선공" ? state.name : "";
     applyBright();
     Sound.setSfx(state.sfx);
     Sound.setVolume(state.vol);
+    /* 저장된 ‘배경 음악 꺼짐’을 첫 화면부터 지킨다 (재생은 첫 조작 뒤에) */
+    if (!state.bgm) Sound.setBgm(false);
     if (state.bgm) {
       const kick = () => {
         Sound.unlockAudio();

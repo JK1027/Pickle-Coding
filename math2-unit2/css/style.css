@@ -1600,3 +1600,9 @@ sup { font-size: .66em; vertical-align: .48em; line-height: 0; letter-spacing: 0
 .stamp-note { width: 100%; }
 .erase-stamp { background: #e9dcc2; color: #8c2620; }
 .erase-stamp.gone { background: rgba(233,220,194,.06); color: transparent; }
+
+/* 390px에서 영문 부제가 어색하게 끊기지 않게 */
+@media (max-width: 430px) {
+  .title-en { font-size: 8.5px; letter-spacing: .12em; white-space: nowrap; }
+  .kicker { font-size: 10px; letter-spacing: .22em; }
+}

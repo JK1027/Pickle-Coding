@@ -468,7 +468,7 @@ const GAME = {
                 key: "k4", label: "(3x²y)² ÷ 9x²y 의 계수", ans: "h:340ca71c",
                 format: "숫자만", width: 3,
                 traps: {
-                  "h:360caa42": { who: "minjun", text: "계수도 제곱해서 나눈다. 3이 아니라 9가 된다." },
+                  "h:72452f0e": { who: "minjun", text: "계수 3을 제곱하지 않았다. (3x²y)²의 계수는 9다." },
                   "h:3c0cb3b4": { who: "hangyeol", text: "나누기를 아직 안 했어요. 9를 9로 나누면 1이에요." },
                 },
               },

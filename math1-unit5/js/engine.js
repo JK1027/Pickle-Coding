@@ -3186,14 +3186,18 @@
     v.onerror = finish;
     $("endSkip").onclick = () => { Sound.sfx.click(); finish(); };
 
-    const pr = v.play();
-    if (pr && pr.catch) {
+    /* 자동재생이 막히면 음소거로 한 번, 그래도 막히면 조금 뒤 한 번 더 시도하고,
+       그래도 안 되면 영상 없이 엔딩 화면으로 넘어간다. */
+    const tryPlay = (attempt) => {
+      const pr = v.play();
+      if (!pr || !pr.catch) return;
       pr.catch(() => {
-        v.muted = true;
-        const pr2 = v.play();
-        if (pr2 && pr2.catch) pr2.catch(() => finish());
+        if (attempt === 0) { v.muted = true; tryPlay(1); return; }
+        if (attempt === 1) { setTimeout(() => tryPlay(2), 420); return; }
+        finish();
       });
-    }
+    };
+    tryPlay(0);
     /* 영상이 끝나지 않아도 6초 뒤에는 엔딩 화면으로 */
     endFilm.timer = setTimeout(finish, 6000);
   }

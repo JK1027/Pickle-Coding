@@ -212,7 +212,7 @@ a { color: var(--amber); }
 .game-title .accent { color: var(--amber); }
 .title-en {
   font-size: 10.5px; letter-spacing: .44em; color: var(--dim-2);
-  text-transform: uppercase; margin-bottom: 20px;
+  text-transform: uppercase; margin-top: 6px; margin-bottom: 20px;
 }
 .title-lead {
   font-family: var(--serif);

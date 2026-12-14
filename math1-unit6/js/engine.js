@@ -588,7 +588,10 @@
       let h = Math.min(avail, fitH / need);                      /* 조금 잘라서 물건을 크게 */
       h = Math.max(h, Math.min(avail, fitH));
       h = Math.round(h);
-      rect = { x: side, y: Math.round(top), w: fw, h };
+      /* 세로로 긴 화면에서는 장면을 HUD와 대사창 사이에 가운데로 둔다
+         (위에 붙이면 아래가 크게 비어 보인다) */
+      const yMid = Math.round(top + Math.max(0, avail - h) / 2);
+      rect = { x: side, y: yMid, w: fw, h };
     }
     sceneRect = rect;
     frame.style.left = rect.x + "px";

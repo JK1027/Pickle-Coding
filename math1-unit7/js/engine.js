@@ -41,6 +41,7 @@
   let layoutRaf = 0;
   const dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [] };
   let endingShown = false;
+  let saveDisabled = false; /* 진행 기록을 지운 직후에는 다시 쓰지 않는다 */
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
@@ -50,6 +51,7 @@
 
   /* ───────────────────────── 저장 ───────────────────────── */
   function save() {
+    if (saveDisabled) return;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* 저장 불가 환경 */ }
   }
   function loadSave() {
@@ -63,6 +65,16 @@
   function clearSave() {
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   }
+
+  /* ───────────────────────── 진행 시간 ─────────────────────────
+     시작 시각만 저장하면 이어하기·다른 탭에 다녀온 시간까지 경과 시간에 더해진다.
+     구간이 끝날 때(탭을 떠날 때·엔딩·타이틀 복귀) 그 구간만 elapsed에 적립하고 시계를 새로 건다. */
+  function accrueClock(keepRunning) {
+    if (!state.stageStartedAt) return;
+    state.elapsed = (state.elapsed || 0) + Math.max(0, Date.now() - state.stageStartedAt);
+    state.stageStartedAt = keepRunning ? Date.now() : 0;
+  }
+  function startClock() { state.stageStartedAt = Date.now(); }
 
   /* ───────────────────────── 유틸 ───────────────────────── */
   function fmtTime(ms) {
@@ -374,11 +386,11 @@
     state.heldItem = null;
     if (!opts.resume) {
       state.progress[n] = blankProgress();
-      state.stageStartedAt = Date.now();
       state.elapsed = 0;
-    } else if (!state.stageStartedAt) {
-      state.stageStartedAt = Date.now();
+      if (n === 1) state.traps = []; /* 함정 회고는 이번 여정 기준 */
     }
+    /* 이어하기·새 단계 모두 지금부터 새 구간을 센다 (비운 시간 제외) */
+    startClock();
     endingShown = false;
     state.lastEnding = null;
     Sound.unlockAudio();
@@ -402,6 +414,7 @@
     }
     if (!target) { startStage(1); return; }
     state.stage = target;
+    startClock(); /* 자리를 비운 시간은 경과 시간에 넣지 않는다 */
     Sound.unlockAudio();
     applyBright();
     applySound();
@@ -978,6 +991,21 @@
 
   /* ───────────────────────── 대화 ───────────────────────── */
   /* ─────────── 반신 스탠딩 — 말하는 사람이 대사창 위로 올라온다 ─────────── */
+  /* 반신 그림은 한 장에 0.2~0.7MB다. 대사가 빨리 넘어갈 때 화면 쪽 img 요청이 중간에
+     취소되어(ERR_ABORTED) 같은 그림을 다시 받는 일이 없게, 인물별 로더를 붙들어 둔다. */
+  const bustLoaders = {};
+  function loadBust(url, who, apply) {
+    let e = bustLoaders[who];
+    if (!e) {
+      const el = new Image();
+      e = bustLoaders[who] = { el, ready: false, apply: null };
+      el.onload = () => { e.ready = true; if (e.apply) e.apply(); };
+      el.onerror = () => { e.ready = true; if (e.apply) e.apply(); };
+      el.src = url;
+    }
+    e.apply = apply;
+    if (e.ready) apply();
+  }
   function portraitFor(who) {
     const wrap = $("standing");
     const img = $("standingImg");
@@ -993,8 +1021,9 @@
     }
     if (img.dataset.who !== key) {
       img.dataset.who = key;
-      img.src = ch.bust;
       img.alt = ch.name + " 반신";
+      /* 바로 src를 바꾸면 앞 인물 그림 요청이 취소된다(ERR_ABORTED) — 미리 받아 둔 뒤에만 건다 */
+      loadBust(ch.bust, key, () => { if (img.dataset.who === key) img.src = ch.bust; });
     }
     /* 얼굴 크기가 인물마다 달라서, 상반신 클로즈업은 조금 줄여 세운다 */
     wrap.style.setProperty("--bust-scale", ch.bustScale || 1);
@@ -1092,9 +1121,20 @@
   }
 
   /* ───────────────────────── 공통 피드백 ───────────────────────── */
+  /* 퍼즐 함정의 who:"you"는 플레이어(건축가)다 — 주인공 이름으로 답한다 */
+  function speakerName(who) {
+    const hero = GAME.meta.hero || "dogyeong";
+    if (who === "you" || who === hero) {
+      const h = GAME.characters[hero];
+      return state.name || (h && h.name) || "건축가";
+    }
+    const c = GAME.characters[who];
+    return c ? c.name : "작도의 성";
+  }
   function feedbackBlock(who, text) {
-    const ch = GAME.characters[who];
-    const name = ch ? ch.name : "작도의 성";
+    const key = who === "you" ? (GAME.meta.hero || "dogyeong") : who;
+    const ch = GAME.characters[key];
+    const name = speakerName(who);
     const img = ch && ch.img
       ? `<span class="fb-portrait" style="background-image:url('${ch.img}')"></span>`
       : `<span class="fb-mono" aria-hidden="true">${esc((name || "?").slice(0, 1))}</span>`;
@@ -1105,7 +1145,7 @@
     if (el) el.remove();
     container.insertAdjacentHTML("beforeend", feedbackBlock(who, text));
     const fb = container.querySelector(":scope > .fb");
-    if (fb) fb.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (fb) fb.scrollIntoView({ block: "nearest" });
   }
   /* 시트가 길어 입력 칸이 화면 밖으로 밀렸을 때, 그 칸이 보이는 자리로 카드를 스크롤한다 */
   function revealPuzzleInputs(root) {
@@ -3941,7 +3981,8 @@
     state.lastEnding = kind;
     const sd = stageData(kind === "true" ? 2 : 1);
     const end = sd.ending;
-    state.elapsed = Date.now() - (state.stageStartedAt || Date.now());
+    /* 이번 구간까지 적립하고 시계를 멈춘다 — 엔딩 다시 보기에서 시간이 부풀지 않게 */
+    accrueClock(false);
     if (kind === "normal") {
       state.normalSeen = true;
       state.unlocked = true;
@@ -3978,7 +4019,7 @@
     tnote.hidden = kind !== "true";
     tnote.innerHTML = `<div class="tn-kicker">이면 · ${esc(GAME.meta.stage2Name || "이면")}</div><p>${esc(end.note)}</p>${
       state.traps.length
-        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
+        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(speakerName(t.who))} — ${esc(t.text)}`).join("<br>")}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
         : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">각도는 언제나 검산에서 이깁니다.</span></div>`
     }`;
 
@@ -4146,6 +4187,7 @@
     $("showCodeBtn").addEventListener("click", copyPassword);
     $("toTitleBtn").addEventListener("click", () => {
       closeModal("settingsModal");
+      accrueClock(false);   /* 타이틀로 나가면 시계를 멈춘다 — 돌아올 때 새 구간 */
       save();
       showScreen("screen-title");
       refreshContinue();
@@ -4171,6 +4213,7 @@
         return;
       }
       clearInterval(resetTick);
+      saveDisabled = true; /* pagehide 저장이 지운 기록을 되살리지 않게 */
       clearSave();
       resetArmed = false;
       location.reload();
@@ -4225,7 +4268,9 @@
       const pbody = $("puzzleBody");
       if (!pbody) return;
       const clearPuzzleFeedback = () => { const fb = pbody.querySelector(".fb"); if (fb) fb.remove(); };
-      pbody.addEventListener("pointerdown", (e) => {
+      /* pointerdown에서 지우면 피드백이 사라지며 아래 버튼이 위로 밀려 그 탭이 씹힌다 —
+         누른 동작이 끝난 뒤(click)에 지운다. */
+      pbody.addEventListener("click", (e) => {
         if (e.target && e.target.closest && e.target.closest(".btn-primary")) return;
         clearPuzzleFeedback();
       }, true);
@@ -4307,6 +4352,8 @@
     applyBright();
     Sound.setSfx(state.sfx);
     Sound.setVolume(state.vol);
+    /* 저장된 ‘배경 음악 꺼짐’을 첫 화면부터 지킨다 (재생은 첫 조작 뒤에) */
+    if (!state.bgm) Sound.setBgm(false);
     if (state.bgm) {
       const kick = () => {
         Sound.unlockAudio();
@@ -4321,6 +4368,18 @@
     refreshContinue();
     showScreen("screen-title");
     initIntro(savedHasProgress(saved));
+    /* 탭을 떠날 때 현재 구간을 적립해 두고 저장한다 (닫아도 시간이 부풀지 않게).
+       진행 중인 구간이 없으면(타이틀·엔딩) 저장하지 않아 다른 창의 최신 세이브를 덮지 않는다. */
+    const leave = () => {
+      if (!state.stageStartedAt) return;
+      accrueClock(false);
+      save();
+    };
+    window.addEventListener("pagehide", leave);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") leave();
+      else if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+    });
     let rzTimer = 0;
     const onResize = () => {
       clearTimeout(rzTimer);

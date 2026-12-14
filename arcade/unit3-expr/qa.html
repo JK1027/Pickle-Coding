@@ -15,7 +15,7 @@
   var st = q.get('stage') || '2';
   var f = document.getElementById('f');
   f.width = w; f.height = h;
-  f.src = './?qa=freeze&qaAuto=1&stage=' + st;
+  f.src = './?qa=freeze&qaAuto=1&stage=' + st + '&cb=' + Date.now();
   var vw = window.innerWidth, vh = window.innerHeight;
   var k = Math.min(1, vw / w, vh / h);
   document.getElementById('box').style.transform = 'scale(' + k + ')';

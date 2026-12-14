@@ -202,6 +202,7 @@
     layout();
     show('play');
     syncHud(); syncSide(); syncChips();
+    requestAnimationFrame(layout);
     if (mode === 'campaign') beginRound(0);
     else nextGenerated();
     showBanner();
@@ -296,6 +297,8 @@
       setPrompt(st.ask || '두 직선이 만나는 점을 찍으세요');
     }
     syncHud(); syncSide(); syncChips();
+    /* 칩 줄 높이가 바뀌면 캔버스 높이를 다시 맞춘다 */
+    if (screen === 'play') requestAnimationFrame(layout);
   }
 
   function startCursor(st) {

@@ -423,7 +423,15 @@
           L.groups.push({ x: x + i * gw + 6, y: by, w: gw - 12, h: gh });
         });
       }
-      var cy = by + gh + (groups.length ? Math.max(8, bh * 0.04) : 0);
+      /* 보기 위에 함께 보여줄 작은 줄기와 잎 그림 */
+      L.leafFig = null;
+      if (card.leafRows && card.leafRows.length) {
+        var figGap = Math.max(6, bh * 0.03);
+        var figH = Math.min(bh * 0.44, Math.max(70, bh * 0.3));
+        L.leafFig = { x: x, y: by + gh + (groups.length ? figGap : 0), w: w, h: figH };
+        gh = L.leafFig.y + figH - by;
+      }
+      var cy = by + gh + ((groups.length || L.leafFig) ? Math.max(8, bh * 0.04) : 0);
       var avail = (y + h) - cy;
       var nCl = (card.claims || []).length;
       var gap = Math.max(6, avail * 0.05);
@@ -684,6 +692,7 @@
       var leadS = fitSize(ctx, card.lead, L.w - 10, Math.min(L.bodyH * 0.075, 15), 800, 8);
       txt(ctx, card.lead, L.x + L.w / 2, L.bodyY - Math.min(4, L.bodyH * 0.02), leadS, SOFT, 800, 'center', 'bottom');
     }
+    if (L.leafFig && card.leafRows) drawMiniLeaf(ctx, L.leafFig, card.leafRows);
     (L.groups || []).forEach(function (gr, gi) {
       var g = card.groups[gi];
       ctx.save();
@@ -713,6 +722,50 @@
       ctx.restore();
       var size = fitSize(ctx, cl.s, cl.w - 24, Math.min(cl.h * 0.44, 18), 900, 8);
       txt(ctx, cl.s, cl.x + cl.w / 2, cl.y + cl.h * 0.62, size, INK, 900, 'center');
+    });
+  }
+
+  /* ------------------------------------------------------- 작은 줄기와 잎 그림 */
+  /* claim 카드 위에 붙는 축소판 — 눈으로 잎을 셀 수 있게 그린다 */
+  function drawMiniLeaf(ctx, r, rows) {
+    var n = rows.length || 1;
+    var rowH = r.h / n;
+    var stemW = Math.max(26, Math.min(r.w * 0.16, 54));
+    var maxLv = 1;
+    rows.forEach(function (o) { maxLv = Math.max(maxLv, o.leaves.length); });
+    var slotW = Math.min((r.w - stemW - 18) / Math.max(1, maxLv), rowH * 0.92);
+    var sz = Math.min(slotW * 0.84, rowH * 0.66);
+    ctx.save();
+    ctx.fillStyle = 'rgba(247,251,255,.9)';
+    rr(ctx, r.x, r.y, r.w, r.h, Math.min(14, rowH * 0.26));
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(196,220,240,.9)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,244,217,.95)';
+    rr(ctx, r.x + 2, r.y + 2, stemW, r.h - 4, Math.min(11, rowH * 0.22));
+    ctx.fill();
+    ctx.restore();
+    txt(ctx, '줄기', r.x + 2 + stemW / 2, r.y + Math.min(11, rowH * 0.26), Math.min(9, rowH * 0.22), '#a97a1a', 800, 'center');
+    rows.forEach(function (o, i) {
+      var cy = r.y + rowH * i + rowH / 2 + Math.min(4, rowH * 0.06);
+      txt(ctx, o.stem, r.x + 2 + stemW / 2, cy + sz * 0.36, Math.min(sz * 0.72, rowH * 0.44), GOLD_D, 900, 'center');
+      var lx = r.x + stemW + 12;
+      o.leaves.forEach(function (d, k) {
+        var cx = lx + k * (sz * 1.16);
+        var cyy = r.y + rowH * i + rowH / 2;
+        ctx.save();
+        ctx.fillStyle = '#fff';
+        rr(ctx, cx, cyy - sz * 0.5, sz * 0.92, sz, sz * 0.22);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,197,61,.9)'; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.restore();
+        txt(ctx, String(d), cx + sz * 0.46, cyy + sz * 0.22, sz * 0.62, INK, 900, 'center');
+      });
+      if (i < rows.length - 1) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(226,204,160,.55)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(r.x + 4, r.y + rowH * (i + 1)); ctx.lineTo(r.x + r.w - 4, r.y + rowH * (i + 1)); ctx.stroke();
+        ctx.restore();
+      }
     });
   }
 

@@ -52,8 +52,8 @@
         },
         {
           kind: 'card', ask: 'wrong',
-          /* 잎은 작은 수부터 늘어놓는다 — 1줄기에 4가 뒤늦게 붙어 순서가 깨진 그림.
-             (원자료 8,12,15,21,23,26,31,34,36,7 → 1줄기 2·5, 3줄기 1·4·6) */
+          /* 원자료 7·8·12·15·21·23·26·31·34·36 (10개)에 없는 14가 1줄기 끝에 끼어들어
+             순서(2·5 뒤)가 깨진 그림. 3줄기의 4(34)도 그대로 있어야 한다. */
           prompt: '위조 보고서입니다 — 잎의 <b>순서가 흐트러졌어요</b>. 잘못 놓인 잎 하나에 도장을 찍으세요',
           card: {
             type: 'leaf',
@@ -61,7 +61,7 @@
               { stem: '0', leaves: [7, 8] },
               { stem: '1', leaves: [2, 5, 4] },
               { stem: '2', leaves: [1, 3, 6] },
-              { stem: '3', leaves: [1, 6] }
+              { stem: '3', leaves: [1, 4, 6] }
             ]
           },
           spots: [{ r: 1, k: 2 }],
@@ -77,10 +77,10 @@
               { stem: '0', leaves: [7, 8] },
               { stem: '1', leaves: [2, 5] },
               { stem: '2', leaves: [1, 3, 6] },
-              { stem: '3', leaves: [4, 6] }
+              { stem: '3', leaves: [1, 4, 6] }
             ]
           },
-          spots: [{ r: 3, k: 1 }],
+          spots: [{ r: 3, k: 2 }],
           answer: 0,
           code: 'stem-count'
         },
@@ -89,7 +89,13 @@
           prompt: '이 그림의 <b>원자료 개수</b>는 몇 개일까요?',
           card: {
             type: 'claim',
-            lead: '줄기와 잎 그림 · 줄기 0~3',
+            lead: '잎을 모두 세어 보세요',
+            leafRows: [
+              { stem: '0', leaves: [7, 8] },
+              { stem: '1', leaves: [2, 5] },
+              { stem: '2', leaves: [1, 3, 6] },
+              { stem: '3', leaves: [1, 4, 6] }
+            ],
             claims: ['9개', '10개', '11개'],
             groups: []
           },
@@ -156,19 +162,14 @@
         },
         {
           kind: 'card', ask: 'wrong',
-          prompt: "경계값 <b>20</b>을 잘못 넣은 칸을 찾으세요",
+          prompt: '경계값 <b>20</b>에 대한 설명 중 <b>틀린 것</b>을 찾으세요',
           card: {
-            type: 'table',
-            head: ['계급', '도수'],
-            rows: [
-              ['10 ~ 20', '3'],
-              ['20 ~ 30', '2'],
-              ['30 ~ 40', '3'],
-              ['40 ~ 50', '2']
-            ],
-            foot: '합계 10  (20은 20 이상 칸)'
+            type: 'claim',
+            lead: '계급 10 이상 20 미만 · 20 이상 30 미만',
+            claims: ['20은 10 이상 20 미만 칸에 들어간다', '20은 20 이상 30 미만 칸에 들어간다'],
+            groups: []
           },
-          spots: [{ r: 1, c: 1 }],
+          spots: [{ c: 0 }, { c: 1 }],
           answer: 0,
           code: 'boundary-eq'
         }
@@ -484,16 +485,20 @@
 
   /* 상대도수 오류 (표의 한 칸) */
   function genRelWrong() {
-    var total = 20, doList, i, sum = 0;
+    var total = 20, doList, i;
     var raw = [4, 6, 8, 2], perm = [0, 1, 2, 3];
     for (i = perm.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = perm[i]; perm[i] = perm[j]; perm[j] = t; }
     doList = perm.map(function (k) { return raw[k]; });
     var rows = [], bad = rnd(0, 3);
+    /* 위조값은 옳은 값과 겹치지 않는 다른 상대도수로 — 두 칸이 같은 값으로 보이는 일 없게 */
+    var pool = ['0.1', '0.2', '0.3', '0.4', '0.5', '0.6', '0.7', '0.8', '0.9'];
+    var right = doList.map(function (d) { return (d / total).toFixed(1); });
+    var free = pool.filter(function (v) { return right.indexOf(v) < 0; });
+    var fake = pick(free.length ? free : pool);
     for (i = 0; i < 4; i++) {
       var f = i * 2, rel = doList[i] / total;
-      var shown = (i === bad) ? (rel * 2).toFixed(1) : rel.toFixed(2).replace(/0$/, '');
+      var shown = (i === bad) ? fake : rel.toFixed(2).replace(/0$/, '');
       rows.push([f + ' ~ ' + (f + 2), String(doList[i]), shown]);
-      sum += rel;
     }
     return {
       kind: 'card', ask: 'wrong',
@@ -535,11 +540,22 @@
 
   /* 도수 vs 비율 */
   function genCountVsRate() {
-    var an = pick([30, 40, 50]), bn = 20;
-    var ar = pick([0.2, 0.25, 0.3]), br = pick([0.35, 0.4, 0.45]);
-    var ah = Math.round(an * ar), bh = Math.round(bn * br);
-    var aBetter = ar > br;
-    var sA = Math.round(ar * 100), sB = Math.round(br * 100);
+    var an = pick([30, 40, 50]), bn = pick([20, 25, 30]);
+    var aRate, bRate, tries = 0;
+    do {
+      aRate = pick([0.2, 0.25, 0.3, 0.35, 0.4]);
+      bRate = pick([0.2, 0.25, 0.3, 0.35, 0.4]);
+      tries++;
+    } while (aRate === bRate && tries < 12);
+    if (aRate === bRate) bRate = aRate >= 0.35 ? 0.2 : 0.4;
+    var ah = Math.round(an * aRate), bh = Math.round(bn * bRate);
+    if (ah / an === bh / bn) bh = bh + 1 <= bn ? bh + 1 : bh - 1;
+    var sA = Math.round(ah / an * 100), sB = Math.round(bh / bn * 100);
+    /* 보기 두 개가 같은 백분율로 보이면 비교 문제가 성립하지 않는다 */
+    if (sA === sB) bh = sA > 50 ? bh - 1 : (bh + 1 <= bn ? bh + 1 : bh - 1);
+    /* 보기에 쓰는 백분율은 반드시 그림의 (명 중 명)과 같은 값에서 계산 */
+    sA = Math.round(ah / an * 100); sB = Math.round(bh / bn * 100);
+    var aBetter = ah / an > bh / bn;
     return {
       kind: 'card', ask: 'right',
       prompt: '두 반의 만족 비율, <b>어느 쪽이 더 높을까요?</b>',

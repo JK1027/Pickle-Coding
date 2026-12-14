@@ -189,7 +189,8 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 .feed{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);z-index:6;display:none;width:calc(100% - 18px);max-width:660px;
   border-radius:16px;padding:8px 12px;border:2px solid #ffd0d9;
   background:linear-gradient(180deg,#fffdf9,#fff5f7);color:#a3344a;
-  box-shadow:0 14px 30px rgba(120,40,70,.20);font-size:12.5px;font-weight:700;line-height:1.5}
+  box-shadow:0 14px 30px rgba(120,40,70,.20);font-size:12.5px;font-weight:700;line-height:1.5;
+  pointer-events:none;user-select:none}
 .feed.on{display:block;animation:feedIn .2s ease both}
 @keyframes feedIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
 .feed .ft{display:block;font-size:11px;letter-spacing:.02em;color:#c23a55;font-weight:900;margin-bottom:2px}
@@ -316,6 +317,12 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   background:linear-gradient(120deg,#ffe681,#ffc53d);border-radius:999px;padding:5px 12px;animation:pop .5s both;box-shadow:0 3px 0 #d99a00}
 .record-ribbon.on{display:inline-flex}
 .report-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+/* 리포트가 길어도 주요 버튼은 화면 안 — 내용은 그 밑으로 흐른다 */
+.screen[data-screen="report"] .report-actions{position:sticky;bottom:0;z-index:7;margin-top:12px;
+  padding:10px 0 max(8px,env(safe-area-inset-bottom));
+  background:#f7fcff;border-top:1px solid rgba(34,49,74,.07);
+  box-shadow:0 -10px 22px rgba(31,71,110,.08);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .report{color:var(--pk-ink)}
 .report .rep-head h2{color:var(--pk-ink)}
 .report .rep-head .sub{color:var(--pk-soft)}
@@ -365,7 +372,7 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   font-size:10.5px;font-weight:900;letter-spacing:.12em;padding:5px 44px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 
 /* ---------------------------------------------------------------- 도움말 */
-.help{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(20,40,60,.35);backdrop-filter:blur(4px)}
+.help{position:fixed;inset:0;z-index:92;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(20,40,60,.35);backdrop-filter:blur(4px)}
 .help.on{display:flex}
 .help-card{width:100%;max-width:470px;max-height:86dvh;overflow:auto;background:#fff;border:1.5px solid var(--pk-line);border-radius:24px;padding:20px;box-shadow:var(--pk-shadow)}
 .help-card h3{margin:0 0 4px;font-size:18px;color:var(--pk-ink)}
@@ -377,6 +384,28 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 .help-card .btn{margin-top:14px;width:100%}
 .help-note{font-size:11.5px;color:var(--pk-soft);margin:10px 0 0;line-height:1.55}
 .help-note b{color:var(--pk-ink)}
+.help-guide-name{margin:14px 0 6px;font-size:11px;font-weight:800;color:#a97500;letter-spacing:.02em}
+.help-guide{display:flex;flex-direction:column;gap:5px}
+.help-guide:empty{display:none}
+.help-guide .hg{display:flex;justify-content:space-between;gap:10px;padding:7px 10px;border-radius:11px;
+  background:linear-gradient(180deg,#fffdf4,#fff8e6);border:1.5px solid #ffe6b0;font-size:12px;color:#6b5320;line-height:1.45}
+.help-guide .hg b{font-weight:900;color:#8a6100;white-space:nowrap}
+
+/* --------------------------------------------------------------- pause */
+.pause{position:fixed;inset:0;z-index:88;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(20,40,60,.42);backdrop-filter:blur(6px)}
+.pause.on{display:flex}
+.pause-card{width:100%;max-width:380px;max-height:88dvh;overflow:auto;background:#fff;border:1.5px solid var(--pk-line);
+  border-radius:24px;padding:20px;box-shadow:0 24px 60px rgba(24,50,80,.28);animation:pauseIn .18s ease both}
+@keyframes pauseIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.pause-k{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--pk-dim);font-weight:800}
+.pause-card h3{margin:5px 0 3px;font-size:20px;letter-spacing:-.02em;color:var(--pk-ink)}
+.pause-sub{margin:0 0 13px;font-size:11.5px;color:var(--pk-soft);line-height:1.5}
+.pause-actions{display:flex;flex-direction:column;gap:8px}
+.pause-actions .btn{width:100%}
+.pause-sound{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:11px;
+  border-top:1px dashed rgba(34,49,74,.12);font-size:11.5px;color:var(--pk-soft);font-weight:700}
+.pause-sound .btn{min-width:96px}
+.pause-note{margin:10px 0 0;font-size:10.5px;color:var(--pk-dim);line-height:1.55}
 
 /* --------------------------------------------------------------- juice */
 .combo-pop{position:fixed;z-index:60;left:50%;top:22%;transform:translate(-50%,0);opacity:0;pointer-events:none;
@@ -542,6 +571,9 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .chip:only-child{flex:1 1 100%}
   .chips.short .chip{flex:1 1 20%;padding:6px 5px;max-width:none}
   .report .rep-grid{grid-template-columns:1fr 1fr}
+  .screen[data-screen="report"] .report-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;
+    margin-top:10px;padding:9px 0 max(8px,env(safe-area-inset-bottom));border-radius:16px 16px 0 0}
+  .screen[data-screen="report"] .report-actions .btn{padding:9px 10px;font-size:12.5px;border-radius:12px;width:100%}
 }
 @media (max-width:380px){
   .hud .icon-btn{width:28px;height:28px}
@@ -553,7 +585,7 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .prompt{height:20px;line-height:20px}
 }
 @media (prefers-reduced-motion:reduce){
-  .screen,.feed,.clear-badge,.record-ribbon,.cert-new,.chip-pill{animation:none!important}
+  .screen,.feed,.clear-badge,.record-ribbon,.cert-new,.chip-pill,.pause-card{animation:none!important}
 }
 
 /* ==========================================================================

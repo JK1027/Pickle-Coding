@@ -151,25 +151,69 @@
   function drawBoard(ctx, b, opts) {
     opts = opts || {};
     ctx.save();
-    shadow(ctx, 'rgba(31,71,110,.16)', 26, 12);
+    shadow(ctx, 'rgba(31,71,110,.18)', 26, 12);
     var g = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
-    g.addColorStop(0, 'rgba(255,255,255,.95)');
-    g.addColorStop(1, 'rgba(248,253,255,.91)');
+    g.addColorStop(0, 'rgba(255,255,255,.72)');
+    g.addColorStop(0.55, 'rgba(255,255,255,.52)');
+    g.addColorStop(1, 'rgba(255,252,244,.62)');
     ctx.fillStyle = g;
     rr(ctx, b.x, b.y, b.w, b.h, Math.min(26, b.w * 0.045));
     ctx.fill();
     noShadow(ctx);
-    ctx.strokeStyle = 'rgba(255,255,255,.95)';
+    ctx.strokeStyle = 'rgba(255,255,255,.96)';
     ctx.lineWidth = 2.5; ctx.stroke();
-    ctx.strokeStyle = 'rgba(210,224,238,.9)';
+    ctx.strokeStyle = 'rgba(210,224,238,.75)';
     ctx.lineWidth = 1; ctx.stroke();
     if (opts.dashed !== false) {
       ctx.save();
       ctx.setLineDash([4, 6]);
-      ctx.strokeStyle = 'rgba(34,49,74,.07)';
+      ctx.strokeStyle = 'rgba(34,49,74,.06)';
       rr(ctx, b.x + 7, b.y + 7, b.w - 14, b.h - 14, Math.min(20, b.w * 0.04));
       ctx.stroke();
       ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  /* 다리 바닥 — 러너가 서 있는 원근 트랙 */
+  function drawTrack(ctx, field, opts) {
+    opts = opts || {};
+    var cx = field.x + field.w / 2;
+    var topW = field.w * 0.30, botW = field.w * 0.86;
+    var ty = field.y + field.h * 0.34, by = field.y + field.h;
+    ctx.save();
+    var g = ctx.createLinearGradient(0, ty, 0, by);
+    g.addColorStop(0, 'rgba(255,255,255,.06)');
+    g.addColorStop(0.45, 'rgba(255,249,235,.30)');
+    g.addColorStop(1, 'rgba(255,244,222,.62)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(cx - topW / 2, ty);
+    ctx.lineTo(cx + topW / 2, ty);
+    ctx.lineTo(cx + botW / 2, by);
+    ctx.lineTo(cx - botW / 2, by);
+    ctx.closePath();
+    ctx.fill();
+
+    /* 골드 난간 */
+    ctx.strokeStyle = 'rgba(255,197,61,.55)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - topW / 2, ty); ctx.lineTo(cx - botW / 2, by);
+    ctx.moveTo(cx + topW / 2, ty); ctx.lineTo(cx + botW / 2, by);
+    ctx.stroke();
+
+    /* 가로 칸 — 진행감 */
+    var tt = opts.t || 0;
+    for (var i = 0; i < 5; i++) {
+      var k = ((i / 5) + (tt * 0.10) % (1 / 5)) % 1;
+      var y = lerp(ty, by, k * k);
+      var half = lerp(topW, botW, k * k) / 2;
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.10 + k * 0.30).toFixed(2) + ')';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - half, y); ctx.lineTo(cx + half, y);
+      ctx.stroke();
     }
     ctx.restore();
   }
@@ -206,12 +250,12 @@
       out.line = { x: out.field.x + out.field.w * 0.06, y: out.field.y + out.field.h * 0.40, w: out.field.w * 0.88, h: out.field.h * 0.44 };
       out.gates = [];
     } else {
-      var gGap = clamp(rest.w * 0.05, 8, 34);
-      var gw2 = Math.min((rest.w - gGap) / 2, rest.h * 0.92);
-      var gy = rest.y + rest.h * 0.02;
-      var gh = rest.h * 0.80;
+      var gGap = clamp(rest.w * 0.055, 8, 30);
+      var gw2 = Math.min((rest.w - gGap) / 2, rest.h * 1.05);
+      var gh = rest.h * 0.72;
+      var gy = rest.y + rest.h * 0.05;
       var gx = rest.x + (rest.w - (gw2 * 2 + gGap)) / 2;
-      out.field = { x: rest.x, y: gy, w: rest.w, h: gh };
+      out.field = { x: rest.x, y: gy, w: rest.w, h: gh + rest.h * 0.20 };
       out.gates = [
         { x: gx, y: gy, w: gw2, h: gh, side: 0 },
         { x: gx + gw2 + gGap, y: gy, w: gw2, h: gh, side: 1 }
@@ -331,8 +375,8 @@
     ctx.restore();
 
     /* 해 판 — 게이트에 적힌 해 */
-    var plateW = r.w * 0.92, plateH = Math.max(30, r.h * 0.22);
-    var plateY = r.y + r.h * 0.46 - plateH / 2;
+    var plateW = Math.min(r.w * 0.96, r.h * 0.96), plateH = Math.max(32, r.h * 0.26);
+    var plateY = r.y + r.h * 0.42 - plateH / 2;
     ctx.save();
     shadow(ctx, state === 'bad' ? 'rgba(226,87,111,.35)' : 'rgba(31,71,110,.18)', 14, 5);
     ctx.fillStyle = state === 'ok' ? 'rgba(235,255,244,.97)' : state === 'bad' ? 'rgba(255,240,244,.97)' : 'rgba(255,255,255,.96)';
@@ -763,7 +807,7 @@
     load: load, rr: rr, txt: txt, mtx: mtx, measure: measure, fitSize: fitSize, cover: cover,
     clamp: clamp, lerp: lerp, shadow: shadow, noShadow: noShadow,
     drawIneq: drawIneq,
-    drawBackdrop: drawBackdrop, drawBoard: drawBoard, deckHeader: deckHeader,
+    drawBackdrop: drawBackdrop, drawBoard: drawBoard, deckHeader: deckHeader, drawTrack: drawTrack,
     layout: layout, drawProblemCard: drawProblemCard, drawGate: drawGate,
     drawLever: drawLever, drawNumberLine: drawNumberLine, drawRunner: drawRunner,
     drawBossStrip: drawBossStrip, drawBtn: drawBtn, drawDropButton: drawDropButton,

@@ -265,8 +265,16 @@
       if (S.stageIdx >= 3) return 9.6;
       return S.stageIdx >= 1 ? 9.2 : 10.0;
     }
-    if (step.type === 'lever') return step.slow ? 12.0 : 8.6;
+    if (step.type === 'lever') return step.slow ? 16.0 : 10.0;
     return 16;
+  }
+
+  /* 레버 구간 — 러너가 게이트로 걸어가는 시간(초) */
+  function leverTravel(step) {
+    if (mode === 'timeattack') return 2.6;
+    if (mode === 'challenge') return 2.4;
+    if (mode === 'endless') return Math.max(2.0, 2.8 - Math.floor(S.solved / 4) * 0.15);
+    return step.slow ? 5.2 : 3.4;
   }
 
   function beginStep() {
@@ -282,9 +290,10 @@
       S.lever = null; S.land = null;
       setPrompt(S.step.ask || '해가 맞는 게이트로 달려 들어가세요');
     } else if (S.step.type === 'lever') {
-      S.gate = { side: 0, phase: 'idle', t: 0, badSide: -1, okSide: -1, p: 0 };
+      S.gate = { side: 0, phase: 'run', t: 0, pt: 0, badSide: -1, okSide: -1, p: 0 };
       S.lever = { sign: S.step.sign0, flipped: false, k: 0, anim: 0, swipe: 0 };
       S.land = null;
+      S.travel = leverTravel(S.step);
       setPrompt('음수 게이트 — 레버를 <b>아래로</b> 뒤집어 방향을 바꾸세요');
     } else {
       S.gate = null; S.lever = null;
@@ -477,16 +486,13 @@
   /* ------------------------------------------------------------- 레버 판정 */
   function flipLever() {
     if (!S || !S.lever || S.sub.phase !== 'run') return;
-    if (S.gate.phase !== 'idle') return;
+    if (S.gate.phase !== 'run') return;
     S.lever.sign = D.OPP[S.lever.sign] || S.lever.sign;
     S.lever.flipped = !S.lever.flipped;
     S.lever.anim = 0.45;
-    S.flash = 0.26; S.flashColor = '#ffe9a8';
+    S.flash = 0.22; S.flashColor = '#ffe9a8';
     SFX.play('flip');
     S.worldFlip = 0.5;
-    /* 레버를 당기면 그대로 게이트로 달려든다 — 판단은 그 순간에 끝난다 */
-    S.gate.phase = 'dash';
-    S.gate.t = 0;
     syncHud();
   }
 
@@ -512,7 +518,8 @@
         if (S.sub.wrongs >= 2) revealAndAdvance(st);
         else {
           S.lever.sign = st.sign0; S.lever.flipped = false; S.lever.k = 0;
-          S.gate.phase = 'idle'; S.timeLeft = Math.max(3.6, S.clock * 0.62);
+          S.gate.phase = 'run'; S.gate.t = 0; S.gate.pt = 0;
+          S.timeLeft = Math.max(3.6, S.clock * 0.62);
         }
       }, 900);
     }
@@ -620,12 +627,10 @@
         if (S.gate.t >= 0.40) { S.gate.t = 0; resolveGate(); }
       }
     } else if (S.step.type === 'lever') {
-      if (S.gate.phase === 'idle') {
+      if (S.gate.phase === 'run') {
         S.timeLeft -= dt;
-        if (S.timeLeft <= 0) { S.timeLeft = 0; resolveLever(); }
-      } else if (S.gate.phase === 'dash') {
-        S.gate.t += dt;
-        if (S.gate.t >= 0.42) { S.gate.t = 0; resolveLever(); }
+        S.gate.pt = Math.min(1, S.gate.pt + dt / (S.travel || 3));
+        if (S.gate.pt >= 1 || S.timeLeft <= 0) { S.timeLeft = Math.max(0, S.timeLeft); resolveLever(); }
       } else if (S.gate.phase === 'pass' || S.gate.phase === 'miss') {
         S.gate.t += dt;
       }
@@ -729,6 +734,7 @@
     var t = S.t, st = S.step;
     var gy = L.gates[0].y + L.gates[0].h;
     var cx0 = L.field.x + L.field.w / 2;
+    A.drawTrack(ctx, L.field, { t: t });
     trackGlow(L, cx0);
 
     /* 두 게이트 */
@@ -780,6 +786,7 @@
     var t = S.t, st = S.step;
     var g = L.gates[0];
     var cx = g.x + g.w / 2;
+    A.drawTrack(ctx, L.field, { t: t });
     trackGlow(L, cx);
     var state = 'idle';
     if (S.gate.phase === 'pass') state = 'ok';
@@ -788,10 +795,11 @@
     S.hit.push({ id: 'gate', i: 0, x: g.x, y: g.y, w: g.w, h: g.h });
 
     var rh = Math.min(L.field.h * 0.40, L.field.w * 0.30, 140);
-    var ryp = g.y + g.h + L.field.h * 0.12;
-    var k = S.gate.phase === 'pass' ? 1 : (S.gate.phase === 'miss' ? 0.5 : 0);
-    if (S.gate.phase === 'pass') ryp = A.lerp(ryp, g.y + g.h * 0.6, clamp(S.gate.t / 0.35, 0, 1));
-    A.drawRunner(ctx, cx, ryp, rh, { t: t, glow: true });
+    var pt = clamp(S.gate.pt || 0, 0, 1);
+    var ryp = A.lerp(g.y + g.h + L.field.h * 0.12, g.y + g.h * 0.74, pt * pt);
+    var fx = Math.min(1, pt * 1.15);
+    var rsz = rh * (1 - fx * 0.18);
+    A.drawRunner(ctx, cx, ryp, rsz, { t: t, glow: true });
 
     /* 레버 */
     A.drawLever(ctx, L.lever, {
@@ -1000,7 +1008,7 @@
     run.carry = S.score;
     var acc = accNow();
     el.clear_badge.textContent = last ? '★' : curStage().badge;
-    el.clear_title.textContent = last ? 'Ⅲ단원 클리어 — 게이트 러너 완주!' : '스테이지 클리어';
+    el.clear_title.textContent = last ? '3단원 클리어 — 게이트 러너 완주!' : '스테이지 클리어';
     el.clear_conc.innerHTML = last
       ? '다섯 스테이지를 모두 통과했어요. <b>게이트 선택</b>부터 <b>음수 게이트의 레버</b>, <b>수직선 착지</b>까지 손으로 확인했습니다.'
       : '게이트 <b>' + S.solved + '개</b>를 통과하고 다음 구간이 열렸어요.<br><span style="font-size:12.5px;color:#7d8da6">방금 확인한 개념 — ' + esc(stripTags(curStage().concept)) + '</span>';
@@ -1091,7 +1099,7 @@
     window.ArcadeReport.mount(el.report_mount, {
       title: run.mode === 'campaign' ? '수업 마무리 리포트'
         : (run.mode === 'timeattack' ? '60초 타임어택 리포트' : (run.mode === 'endless' ? '무한 러너 리포트' : '챌린지 리포트')),
-      unitLabel: '중2 Ⅲ단원 · 일차부등식',
+      unitLabel: '중2 3단원 · 일차부등식',
       modeLabel: run.mode === 'campaign' ? '수업 모드' : (run.mode === 'timeattack' ? '타임어택' : (run.mode === 'endless' ? '무한 러너' : '챌린지')),
       grade: grade,
       accuracy: acc,

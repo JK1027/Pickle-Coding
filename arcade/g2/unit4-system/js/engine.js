@@ -797,11 +797,11 @@
     if (!S.step) { ctx.restore(); return; }
 
     /* 문제 카드 — 식이 그대로 있는 문항은 중괄호 시스템으로, 문장 문항은 글로 */
-    var sysMode = (kind === 'pair' || kind === 'card' || kind === 'point') && S.round.q.indexOf(',') >= 0;
+    var sysMode = L.sys && (kind === 'card' || kind === 'point') && S.round.q.indexOf(',') >= 0;
     if (sysMode) {
       A.drawProblemCard(ctx, L.sys, '', { tag: 'SYSTEM' });
       A.drawSystem(ctx, { x: L.sys.x + 8, y: L.sys.y + 4, w: L.sys.w - 16, h: L.sys.h - 8 }, S.round.sys, { max: 26 });
-    } else {
+    } else if (L.sys) {
       A.drawProblemCard(ctx, L.sys, S.round.q, { tag: kind === 'point' ? 'SEAL THE CROSSING' : 'SYSTEM' });
     }
 
@@ -872,9 +872,11 @@
     var avail = L.rest.y + L.rest.h - y0;
     var n = st.opts.length;
     var gap = Math.min(9, avail * 0.05);
-    var ph = Math.min((avail - gap * (n - 1)) / n, 74);
+    var ph = Math.min((avail - gap * (n - 1)) / n, 78);
+    var tot = n * ph + gap * (n - 1);
+    var startY = y0 + Math.max(0, (avail - tot) / 2);
     for (var i = 0; i < n; i++) {
-      var r = { x: L.rest.x + L.rest.w * 0.02, y: y0 + i * (ph + gap), w: L.rest.w * 0.96, h: ph };
+      var r = { x: L.rest.x + L.rest.w * 0.02, y: startY + i * (ph + gap), w: L.rest.w * 0.96, h: ph };
       var state = 'idle';
       if (S.plates.pick === i) state = S.plates.phase === 'ok' ? 'ok' : (S.plates.phase === 'bad' ? 'bad' : 'idle');
       if (S.plates.phase !== 'idle' && i === S.plates.okIdx) state = 'ok';
@@ -901,7 +903,7 @@
     if (st.type === 'sub') {
       A.drawSubRail(ctx, r2, S.e2, {
         state: S.slotPick.phase === 'ok' ? 'ok' : (S.slotPick.phase === 'bad' ? 'bad' : 'idle'),
-        t: t, var: st.var, card: st.card, topLimit: 0, hits: S.hit
+        t: t, var: st.var, card: null, topLimit: 0, hits: S.hit
       });
     } else {
       A.drawRail(ctx, r2, S.e2, {

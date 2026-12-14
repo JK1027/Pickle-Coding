@@ -391,8 +391,8 @@
           steps: [
             {
               type: 'elim', op: '−', code: 'sign-add-sub', zero: true,
-              result: '0 = 1', solved: '', hi: 'x',
-              note: '빼면 0=1 — 거짓이에요. 두 직선은 평행합니다.',
+              result: '0 = −1', solved: '', hi: 'x',
+              note: '빼면 0=−1 — 거짓이에요. 두 직선은 평행합니다.',
               steps: '(x+y) − (x+y) = 2 − 3  →  0 = −1'
             },
             {

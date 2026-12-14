@@ -257,9 +257,12 @@
     var gap = clamp(inner.h * 0.020, 4, 9);
 
     var compact = (kind === 'point');
-    var cardH = clamp(inner.h * (compact ? 0.13 : 0.19), compact ? 40 : 48, compact ? 66 : 96);
-    var sys = { x: inner.x, y: inner.y, w: inner.w, h: cardH };
-    var rest = { x: inner.x, y: sys.y + cardH + gap, w: inner.w, h: inner.h - cardH - gap };
+    var railKind = (kind === 'pair' || kind === 'scale' || kind === 'elim' || kind === 'sub');
+    var cardH = railKind ? 0 : clamp(inner.h * (compact ? 0.13 : 0.19), compact ? 40 : 48, compact ? 66 : 96);
+    var sys = railKind ? null : { x: inner.x, y: inner.y, w: inner.w, h: cardH };
+    var rest = railKind
+      ? { x: inner.x, y: inner.y, w: inner.w, h: inner.h }
+      : { x: inner.x, y: sys.y + cardH + gap, w: inner.w, h: inner.h - cardH - gap };
     out.sys = sys; out.rest = rest;
 
     if (kind === 'point') {
@@ -278,11 +281,13 @@
 
     if (kind === 'card') {
       var n = 2;
-      var ph = Math.min((rest.h - gap) / 2, rest.h * 0.44);
+      var ph = Math.min((rest.h - gap * (n - 1)) / n, 76);
+      var totalH = n * ph + gap * (n - 1);
+      var y00 = rest.y + Math.max(0, (rest.h - totalH) / 2);
       out.plates = [];
       for (var i = 0; i < n; i++) {
         out.plates.push({
-          x: rest.x + rest.w * 0.02, y: rest.y + i * (ph + gap),
+          x: rest.x + rest.w * 0.02, y: y00 + i * (ph + gap),
           w: rest.w * 0.96, h: ph
         });
       }
@@ -301,14 +306,16 @@
       var cy = rest.y + railH * 2 + gap * 2;
       var ch = rest.h - (cy - rest.y);
       out.pairCards = [];
+      var cH = Math.min(Math.max(58, ch * 0.78), 116);
+      var cyy = cy + Math.max(0, (ch - cH) / 2);
       if (kind === 'pair') {
         var cw = (rest.w - gap) / 2;
         out.pairCards = [
-          { x: rest.x, y: cy + ch * 0.10, w: cw, h: Math.max(58, ch * 0.78), idx: 0 },
-          { x: rest.x + cw + gap, y: cy + ch * 0.10, w: cw, h: Math.max(58, ch * 0.78), idx: 1 }
+          { x: rest.x, y: cyy, w: cw, h: cH, idx: 0 },
+          { x: rest.x + cw + gap, y: cyy, w: cw, h: cH, idx: 1 }
         ];
       } else {
-        out.pairCards = [{ x: rest.x + rest.w * 0.22, y: cy + ch * 0.10, w: rest.w * 0.56, h: Math.max(58, ch * 0.78), idx: 0 }];
+        out.pairCards = [{ x: rest.x + rest.w * 0.22, y: cyy, w: rest.w * 0.56, h: cH, idx: 0 }];
       }
       out.notes = { x: rest.x, y: cy, w: rest.w, h: ch, on: false };
       out.graph = null;
@@ -316,7 +323,7 @@
     }
 
     /* scale / elim / sub — 이중 레일 + 마디 */
-    var rh2 = clamp(rest.h * 0.25, 40, 84);
+    var rh2 = clamp(rest.h * 0.235, 40, 92);
     var slotH = clamp(rest.h * 0.135, 22, 46);
     out.rails = [
       { x: rest.x, y: rest.y, w: rest.w, h: rh2, idx: 0 },

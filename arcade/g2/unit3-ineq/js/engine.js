@@ -898,8 +898,8 @@
     el.side_guide_stage.textContent = (mode === 'campaign' ? st.badge + ' ' + st.name : stageName());
     var round = S.round;
     el.side_guide.innerHTML =
-      '<div class="pk-f"><b>문항 ' + (mode === 'campaign' ? (S.roundIdx + 1) + '/' + S.totalRounds : S.solved + 1) + '</b>' +
-      '<em>' + (S.stepIdx + 1) + '/' + (round ? round.steps.length : 1) + ' 스텝</em></div>' +
+      '<div class="pk-kv"><span>문항</span><b>' + (mode === 'campaign' ? (S.roundIdx + 1) + '/' + S.totalRounds : S.solved + 1) + '</b></div>' +
+      '<div class="pk-kv"><span>스텝</span><b>' + (S.stepIdx + 1) + '/' + (round ? round.steps.length : 1) + '</b></div>' +
       '<div class="pk-f"><b>개념</b><em>' + esc(stripTags(mode === 'campaign' ? st.concept : '게이트 · 레버 · 착지')) + '</em></div>';
     var prog = '';
     D.STAGES.forEach(function (s, i) {
@@ -916,7 +916,7 @@
       '<div class="pk-stat"><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
       '<div class="pk-stat"><span>트랙</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.side_concept.innerHTML =
-      '<div class="pk-f"><b>' + esc(st.concept) + '</b></div>' +
+      '<div class="pk-f"><b>' + (st.concept || '') + '</b></div>' +
       '<div class="pk-f"><b>이번 문제</b><em>' + esc(round ? round.q : '') + '</em></div>';
     var codes = Object.keys(S.stageStats.misses).map(function (k) { return { k: k, c: S.stageStats.misses[k] }; })
       .sort(function (a, b) { return b.c - a.c; }).slice(0, 3);

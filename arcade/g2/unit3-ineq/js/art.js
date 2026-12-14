@@ -441,14 +441,14 @@
     var pre = 'x';
     var rhs = o.rhs || '';
     var preW = measure(ctx, pre + ' ', fs, 900, true);
-    var signW = Math.max(fs * 0.9, measure(ctx, sign, fs * 1.1, 900, true));
+    var signW = Math.max(fs * 1.15, measure(ctx, sign, fs * 1.1, 900, true) + fs * 0.5);
     var rhsW = measure(ctx, ' ' + rhs, fs, 900, true);
     var total = preW + signW + rhsW;
     var sx = cx - total / 2;
 
     mtx(ctx, pre, sx, readY, fs, INK, 900, 'left', 'middle');
     /* 부등호 동전 */
-    var coin = { x: sx + preW + signW / 2, y: readY, rx: signW * 0.62, ry: fs * 0.66 };
+    var coin = { x: sx + preW + signW / 2, y: readY, rx: signW * 0.52, ry: fs * 0.62 };
     ctx.save();
     var cg = ctx.createLinearGradient(coin.x, coin.y - coin.ry, coin.x, coin.y + coin.ry);
     if (state === 'flipping') { cg.addColorStop(0, '#ffe9a8'); cg.addColorStop(1, '#ffb703'); }

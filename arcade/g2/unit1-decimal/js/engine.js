@@ -632,7 +632,7 @@
           S.card.scanned = true;
           S.card.hold = false; S.card.auto = false;
           SFX.play('scanDone');
-          syncHud();
+          syncHud(); syncChips();
         }
       } else if (S.card.scan < 1 && !scanning && S.card.scan > 0) {
         /* 살짝만 남긴다 — 손을 떼도 진행은 유지 */
@@ -1723,6 +1723,7 @@
     scan: function () { startScanAuto(); },
     next: function () { if (S && S.sub && S.sub.phase === 'done') nextRound(); },
     setNum: function (v) { S.num = String(v); syncChips(); },
+    setClock: function (v) { if (S) { S.clock = v; S.timeLeft = v; } },
     setDen: function (v) { S.den = v; syncChips(); },
     answer: function () {
       if (!S || !S.task) return;

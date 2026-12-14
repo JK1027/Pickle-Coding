@@ -391,7 +391,7 @@
     ctx.fillRect(0, 0, w, h * 0.2);
     ctx.restore();
     mtx(ctx, 'FRAC', w * 0.5, h * 0.145, Math.max(7, w * 0.085), '#b08d3c', 800, 'center');
-    drawFraction(ctx, w / 2, h * 0.55, Math.min(w * 0.34, h * 0.3), n, d, { color: '#22314a' });
+    drawFraction(ctx, w / 2, h * 0.58, Math.min(w * 0.40, h * 0.34), n, d, { color: '#22314a' });
     /* 구겨진 모서리 */
     ctx.beginPath();
     ctx.moveTo(w, h * 0.84);

@@ -232,6 +232,8 @@
         run.correct = Math.max(0, run.correct - (ss.correct || 0));
         delete run.stageStats['s' + S.stageIdx];
       }
+      /* 버린 판에서 쌓인 오개념도 되돌린다 — 이어서 하는 판의 리포트에 남지 않게 */
+      if (S.missBase) run.misses = JSON.parse(JSON.stringify(S.missBase));
       startStage(S.stageIdx);
     } else newRun(mode, 0);
   }
@@ -357,6 +359,7 @@
       boss: st.boss ? { lock: 0, max: 3, dead: 0, hit: 0 } : null,
       ovenHot: 0, roundLimit: 0, mult: 1
     };
+    S.missBase = run ? JSON.parse(JSON.stringify(run.misses)) : {};
     show('play');
     layout();
     startRound(0);
@@ -459,19 +462,22 @@
         p.w = Math.max(ch * 1.5, Math.min(G.W * 0.34, m.w + ch * 0.75));
         p.h = ch;
       });
-      var seatA = G.W * 0.20, seatB = G.W * 0.36;
+      var TA = view.tall ? 0.24 : 0.20, TB = view.tall ? 0.47 : 0.36;
+      var seatA = G.W * TA, seatB = G.W * TB;
       if (R.tool === 'pow') {
-        R.pieces[0].hx = G.W * 0.30; R.pieces[0].hy = G.benchY;
+        R.pieces[0].hx = G.W * (view.tall ? 0.30 : 0.30); R.pieces[0].hy = G.benchY;
       } else {
         R.pieces[0].hx = seatA; R.pieces[0].hy = G.benchY;
         if (R.pieces[1]) { R.pieces[1].hx = seatB; R.pieces[1].hy = G.benchY; }
       }
       R.pieces.forEach(function (p) { if (p.state === 'bench' || p.state === 'seated') { p.x = p.hx; p.y = p.hy; } });
       if (R.seatIdx >= 0) R.pieces[R.seatIdx].state = 'seated';
-      R.plateBox = { x: G.W * 0.055, y: G.benchY - ch * 0.82, w: G.W * 0.435, h: ch * 1.64 };
+      R.plateBox = view.tall
+        ? { x: G.W * 0.06, y: G.benchY - ch * 0.80, w: G.W * 0.56, h: ch * 1.60 }
+        : { x: G.W * 0.055, y: G.benchY - ch * 0.82, w: G.W * 0.435, h: ch * 1.64 };
       if (R.frameOn) {
-        var fw = G.W * 0.185, fh = ch * 1.34;
-        R.frameBox = { x: G.W * 0.565, y: G.benchY - fh * 0.5, w: fw, h: fh };
+        var fw = G.W * (view.tall ? 0.24 : 0.185), fh = ch * (view.tall ? 1.5 : 1.34);
+        R.frameBox = { x: G.W * (view.tall ? 0.665 : 0.565), y: G.benchY - fh * 0.5, w: fw, h: fh };
         var xr = R.frameBox.x;
         R.pieces.forEach(function (p) {
           /* 틀이 카드를 덮지 않게 — 두 번째 카드는 조금 왼쪽으로 */
@@ -505,8 +511,8 @@
       var cp = G.cardH;
       R.plateBox = { x: G.W * 0.13, y: G.benchY - cp * 0.16, w: G.W * 0.62, h: cp * 1.18 };
       var n = R.pieces.length + (R.paren ? 1 : 0);
-      var pw2 = Math.min(G.W * 0.30, cp * 2.2), ph2 = cp * 0.92;
-      var span = G.W * 0.62;
+      var pw2 = Math.min(G.W * (view.tall ? 0.26 : 0.30), cp * 2.2), ph2 = cp * 0.92;
+      var span = G.W * (view.tall ? 0.44 : 0.62);
       var step = n > 1 ? span / (n - 1) : 0;
       var x0 = G.W * 0.5 - (n > 1 ? span / 2 : 0);
       R.pieces.forEach(function (p, ix) {
@@ -839,12 +845,25 @@
       return;
     }
     if (d.moved <= 8) {
-      /* 탭 폴백 — 카드를 두드리면 틀(거듭제곱 문제)로, 아니면 안내 */
-      if (rd.tool === 'pow') doFrame(t);
-      else if (rd.tool === 'mul') { R.sel = t; SFX.play('grab'); }
-      else toast('나누는 카드를 왼쪽 카드 위로 끌어 놓아요');
+      /* 탭 폴백 — 두 번 탭으로도 겹치기/나누기가 된다 (터치·키보드) */
+      if (rd.tool === 'pow') { doFrame(t); return; }
+      if (R.sel && R.sel !== t) {
+        var a = R.sel; R.sel = null;
+        if (rd.tool === 'mul') { doMerge(a, t); return; }
+        if (rd.tool === 'div') {
+          var seated = (R.seatIdx >= 0) ? R.pieces[R.seatIdx] : null;
+          if (t === seated) { doDiv(a, t); return; }   /* 앉은 카드를 두드림 → 들고 있던 카드로 나눔 */
+          if (a === seated) { doDiv(t, a); return; }
+          doDiv(a, t); return;
+        }
+        return;
+      }
+      R.sel = t;
+      SFX.play('grab');
+      toast(rd.tool === 'div' ? '나뉘는 카드는 접시에 있어요 — 나누는 카드를 한 번 더 탭' : '한 장 더 탭하면 합체돼요');
     }
   }
+
 
   function doMerge(a, b) {
     var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
@@ -1768,6 +1787,29 @@
   /* ---------------------------------------------------------------- laser */
   function drawLaser(G) {
     var ch = R.laserCl || G.cardH;
+    /* 표현식 아래 받침 매트 — 항이 허공에 뜨지 않게 */
+    var x0 = 1e9, x1 = -1e9;
+    if (R.headBox) { x0 = Math.min(x0, R.headBox.x - R.headBox.w / 2); x1 = Math.max(x1, R.headBox.x + R.headBox.w / 2); }
+    R.groups.forEach(function (g) {
+      x0 = Math.min(x0, g.coefBox.x - g.coefBox.w / 2);
+      x1 = Math.max(x1, g.bbox.x + g.bbox.w);
+    });
+    if (x1 > x0) {
+      var pad = ch * 0.55, mh = ch * 1.5;
+      ctx.save();
+      A.softShadow(ctx, (x0 + x1) / 2, R.laserY + mh * 0.46, (x1 - x0) * 0.52, mh * 0.16, 0.20);
+      A.roundRect(ctx, x0 - pad, R.laserY - mh * 0.5, (x1 - x0) + pad * 2, mh, mh * 0.22);
+      var mg = ctx.createLinearGradient(0, R.laserY - mh * 0.5, 0, R.laserY + mh * 0.5);
+      mg.addColorStop(0, 'rgba(255,253,246,0.95)');
+      mg.addColorStop(0.55, 'rgba(252,244,226,0.95)');
+      mg.addColorStop(1, 'rgba(238,222,192,0.95)');
+      ctx.fillStyle = mg;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(190,150,90,0.45)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
     if (R.headBox) {
       A.chip(ctx, {
         x: R.headBox.x, y: R.laserY, w: R.headBox.w, h: R.headBox.h,
@@ -2270,9 +2312,27 @@
         e.preventDefault();
       }
       if (e.key === 'Enter' && R.phase === 'manip') {
-        /* 키 폴백 — Enter 로 지금 할 수 있는 첫 동작 */
-        if (R.d.k === 'fuse' && R.d.tool === 'pow') doFrame(R.pieces[0]);
-        else if (R.d.k === 'plate' && R.paren && !R.paren.open) openParen();
+        /* 키 폴백 — Enter 로 지금 할 수 있는 동작 */
+        if (R.d.k === 'fuse') {
+          if (R.d.tool === 'pow') doFrame(R.pieces[0]);
+          else if (R.d.tool === 'mul') doMerge(R.pieces[0], R.pieces[1]);
+          else doDiv(R.pieces[1], R.pieces[0]);
+        } else if (R.d.k === 'plate' && R.paren && !R.paren.open) openParen();
+        e.preventDefault();
+      }
+      if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && R.phase === 'manip') {
+        var list = R.pieces.filter(function (x) { return x.state === 'bench' || x.state === 'seated'; })
+          .sort(function (a, b) { return a.x - b.x; });
+        if (!list.length) return;
+        var cur = list.indexOf(R.sel);
+        cur = (e.key === 'ArrowRight') ? Math.min(list.length - 1, cur + 1) : Math.max(0, cur - 1);
+        R.sel = list[cur];
+        if (R.d.k === 'fuse') SFX.play('grab');
+        e.preventDefault();
+      }
+      if ((e.key === 't' || e.key === 'T') && R.d.k === 'fuse' && R.frameOn && R.phase === 'manip') {
+        var pk = R.sel && R.sel.state !== 'seated' ? R.sel : R.pieces[0];
+        if (R.d.tool === 'pow') doFrame(pk); else frameTrap(pk);
         e.preventDefault();
       }
     });

@@ -506,6 +506,7 @@
     const room = sd.rooms[index];
     if (!room) return;
     prog().room = index;
+    wrongStreak = 0;
     applyBright();
     if (opts.transition) {
       playTransition(
@@ -760,7 +761,7 @@
       /* 지금 위치가 막혔으면, 닿아 있는 장애물마다 상/하/좌/우 후보를 만들고
          "가장 빨리 벗어나면서 가장 적게 움직이는" 자리를 고른다. */
       let best = { x: cx, y: cy, a: areaAt(cx, cy) };
-      for (let step = 0; step < 4 && best.a > 0; step++) {
+      for (let step = 0; step < 6 && best.a > 0; step++) {
         const r = { x: best.x - w / 2, y: best.y - h / 2, w, h };
         const cands = [];
         const push = (tx, ty) => {
@@ -823,7 +824,8 @@
         cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
       }
       marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
-      if (pick && pick.a === 0) tagObs.push(pick.r);
+      /* 이미 놓은 라벨도 다음 라벨이 피하도록 남긴다 — 라벨끼리 겹치는 자리를 줄인다 */
+      if (pick) tagObs.push(pick.r);
     });
   }
   function progressFound(id) { return !!prog().found[id]; }
@@ -1202,9 +1204,48 @@
     Sound.sfx.wrong();
     shakeCard();
     if (body) setFeedback(body, who, text);
+    /* 같은 자리에서 세 번 연속 틀리면 잠깐 쉬게 한다 — 찍기로 넘기는 것을 막고,
+       틀린 이유를 다시 읽을 틈을 준다. (4초, 다음 오답부터 다시 센다) */
+    wrongStreak += 1;
+    if (wrongStreak >= 3) {
+      wrongStreak = 0;
+      startCooldown(4);
+    }
   }
   function good() {
+    wrongStreak = 0;
     Sound.sfx.pickup();
+  }
+
+  /* 3연속 오답 뒤의 짧은 대기 — 퍼즐 조작 버튼만 잠기고 화면·대사는 그대로 둔다 */
+  let wrongStreak = 0;
+  function startCooldown(sec) {
+    const body = $("puzzleBody");
+    if (!body || body.dataset.cd === "1") return;
+    body.dataset.cd = "1";
+    const btns = Array.prototype.slice.call(body.querySelectorAll("button")).filter((b) => !b.disabled);
+    btns.forEach((b) => { b.dataset.cdOff = "1"; b.disabled = true; });
+    const note = document.createElement("p");
+    note.className = "cd-note";
+    note.setAttribute("role", "status");
+    note.setAttribute("aria-live", "polite");
+    body.appendChild(note);
+    let left = sec;
+    const paint = () => { note.textContent = `연속으로 세 번 틀렸어요. ${left}초 뒤에 다시 검산할 수 있습니다.`; };
+    paint();
+    note.scrollIntoView({ block: "nearest" });
+    const tick = setInterval(() => {
+      left -= 1;
+      if (left <= 0) {
+        clearInterval(tick);
+        note.textContent = "이제 다시 검산할 수 있습니다.";
+        btns.forEach((b) => { if (b.dataset.cdOff) { delete b.dataset.cdOff; b.disabled = false; } });
+        delete body.dataset.cd;
+        setTimeout(() => note.remove(), 1600);
+        return;
+      }
+      paint();
+    }, 1000);
   }
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
@@ -1347,6 +1388,18 @@
   }
 
   /* ───────────────────────── 퍼즐: fields ───────────────────────── */
+  /* 입력 칸 아래 — 어떤 형식으로 적으면 되는지 한 줄로 안내한다 */
+  function fieldNote(fields, decimalAllowed) {
+    const hasNum = fields.some((f) => typeof f.answer === "number");
+    if (!hasNum) return;
+    const dec = fields.some((f) => f.decimal) || decimalAllowed;
+    const el = document.createElement("p");
+    el.className = "field-note";
+    el.textContent = dec
+      ? "숫자만 적으세요. 마이너스는 −(또는 -), 분수는 1/2처럼 적어도 됩니다. 예: −3 · 1/2"
+      : "숫자만 적으세요. 마이너스는 −(또는 -)로 적습니다. 예: −3";
+    return el;
+  }
   function buildFields(container, fields, decimalAllowed = true) {
     const grid = document.createElement("div");
     grid.className = "field-grid";
@@ -1364,8 +1417,11 @@
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
-        input.value = input.value.replace(f.decimal ? /[^0-9.\-]/g : /[^0-9\-]/g, "");
-        input.value = input.value.replace(/(?!^)-/g, "");
+        /* 자판·붙여넣기에서 온 유니크 마이너스(−, –, —)와 전각 숫자를 먼저 살린다 */
+        let v = input.value.replace(/[０-９＋－]/g, (c) => FULLWIDTH[c] || c).replace(/[−–—]/g, "-");
+        v = f.decimal ? v.replace(/[^0-9.\-/]/g, "") : v.replace(/[^0-9\-/]/g, "");
+        v = v.replace(/(?!^)-/g, "");
+        if (v !== input.value) input.value = v;
         clearFeedback();
       });
       input.addEventListener("keydown", (e) => {
@@ -1379,21 +1435,43 @@
       grid.appendChild(wrap);
     });
     container.appendChild(grid);
+    const note = fieldNote(fields, decimalAllowed);
+    if (note) container.appendChild(note);
     return grid;
+  }
+  /* 입력 정규화 — 붙여넣기·자판에 따라 달라지는 표기를 한 가지로 맞춘다.
+     · 공백(띄어쓰기) 제거 · 전각 숫자/부호 변환 · 유니크 마이너스(−)와 대시(–, —)를 -
+     · 뒤에 붙은 마이너스(-4 대신 4-) 교정 · ‘1/2’ 같은 분수는 값으로 읽는다 */
+  const FULLWIDTH = { "０": "0", "１": "1", "２": "2", "３": "3", "４": "4", "５": "5", "６": "6", "７": "7", "８": "8", "９": "9", "＋": "+", "－": "-" };
+  function normNum(raw) {
+    let v = String(raw == null ? "" : raw);
+    v = v.replace(/[０-９＋－]/g, (c) => FULLWIDTH[c] || c);
+    v = v.replace(/\s+/g, "").replace(/[−–—]/g, "-");
+    v = v.replace(/^\+/, "");
+    if (/^[\d.]+-$/.test(v)) v = "-" + v.slice(0, -1);
+    return v;
+  }
+  function numVal(v) {
+    if (v === "" || v == null) return NaN;
+    const s = String(v);
+    const m = s.match(/^(-?\d+)\/(\d+)$/);
+    if (m) {
+      const b = Number(m[2]);
+      return b ? Number(m[1]) / b : NaN;
+    }
+    return Number(s);
   }
   function readFields(container) {
     const out = {};
     container.querySelectorAll("input[data-key]").forEach((i) => {
-      let v = i.value.trim().replace(/[−–—]/g, "-");
-      if (/^\d+\.?\d*-$/.test(v)) v = "-" + v.slice(0, -1);
-      out[i.dataset.key] = v;
+      out[i.dataset.key] = normNum(i.value);
     });
     return out;
   }
   function numEq(a, b) {
     if (a === "" || a == null) return false;
-    const x = Number(a);
-    const y = Number(b);
+    const x = numVal(a);
+    const y = numVal(b);
     if (!isFinite(x) || !isFinite(y)) return false;
     return Math.abs(x - y) < 1e-6;
   }

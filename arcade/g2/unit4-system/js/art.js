@@ -774,8 +774,10 @@
     ctx.beginPath(); ctx.moveTo(px(0), py(hi) - 12); ctx.lineTo(px(0) - 4, py(hi) - 6); ctx.lineTo(px(0) + 4, py(hi) - 6); ctx.closePath(); ctx.fill();
     /* 눈금 숫자 */
     var fs = Math.max(7, Math.min(11, cell * 0.42));
+    if (o.minimal) fs = Math.max(6.5, Math.min(8, cell * 0.34));
     for (var v2 = lo; v2 <= hi; v2++) {
       if (v2 === 0) continue;
+      if (o.minimal && v2 % 1 !== 0) continue;
       if (hi - lo > 6 && v2 % 2 !== 0) continue;
       mtx(ctx, String(v2), px(v2), py(0) + fs + 3, fs, DIM, 700, 'center');
       mtx(ctx, String(v2), px(0) - 5, py(v2) + 1, fs, DIM, 700, 'right', 'middle');
@@ -1067,34 +1069,50 @@
       bg0.addColorStop(0, '#eaf7ff'); bg0.addColorStop(1, '#fff8e6');
       ctx.fillStyle = bg0; ctx.fillRect(0, 0, w, h);
     }
-    ctx.fillStyle = 'rgba(255,255,255,.20)';
+    ctx.fillStyle = 'rgba(255,255,255,.18)';
     ctx.fillRect(0, 0, w, h);
 
-    var pad = w * 0.06;
-    var top = h * (tall ? 0.12 : 0.10);
-    var railH = Math.min(h * 0.14, 54);
-    var r1 = { x: pad, y: top, w: w - pad * 2, h: railH, idx: 0 };
-    var r2 = { x: pad, y: top + railH + railH * 0.55, w: w - pad * 2, h: railH, idx: 1 };
-    var drift = Math.sin(t * 1.1) * 2;
+    var padX = w * 0.06;
+    var railH = Math.min(h * 0.135, 52);
+    var topY = h * 0.10;
+    var r1 = { x: padX, y: topY, w: w - padX * 2, h: railH, idx: 0 };
+    var r2 = { x: padX, y: topY + railH + railH * 0.52, w: w - padX * 2, h: railH, idx: 1 };
+    var drift = Math.sin(t * 1.1) * 1.6;
     ctx.save();
     ctx.translate(0, drift);
     drawRail(ctx, r1, { a: 2, b: 3, c: 13 }, { state: 'idle', t: t, hi: 'x', hiVar: 'x' });
-    drawRail(ctx, r2, { a: 2, b: 2, c: 10 }, { state: 'ok', t: t, hi: 'x', hiVar: 'x', scaleBadge: '②×2' });
+    drawRail(ctx, r2, { a: 2, b: 2, c: 10 }, { state: 'ok', t: t, hi: 'x', hiVar: 'x', scaleBadge: '×2' });
     ctx.restore();
-    /* 소거 슬롯의 결과 한 줄 */
-    var slot = { x: r1.x + w * 0.06, y: r1.y + r1.h + 2, w: (w - pad * 2) * 0.88, h: r2.y - (r1.y + r1.h) - 4 };
-    if (slot.h > 16) drawSlotLine(ctx, slot, { result: 'y = 3', good: true });
 
-    /* 교점 미니 그래프 */
-    var gs = Math.min(w * 0.52, h * 0.30);
-    var gr = { x: (w - gs) / 2, y: r2.y + r2.h + h * 0.05, w: gs, h: gs * 0.82 };
-    drawGraph(ctx, gr, {
-      range: [0, 4], t: t, sys: { e1: { a: 2, b: 3, c: 13 }, e2: { a: 2, b: 2, c: 10 } },
-      cursor: { x: 2, y: 3 }, sealState: 'ok', solved: true, answer: { x: 2, y: 3 }
-    });
+    /* 소거 결과 한 줄 */
+    var slotGap = r2.y - (r1.y + r1.h);
+    if (slotGap > 14) {
+      var midY = r1.y + r1.h + slotGap / 2;
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,.97)';
+      ctx.strokeStyle = 'rgba(78,203,113,.85)';
+      ctx.lineWidth = 1.6;
+      var sw = Math.min(w * 0.42, 120), shh = Math.min(slotGap - 4, 26);
+      rr(ctx, w / 2 - sw / 2, midY - shh / 2, sw, shh, 9);
+      ctx.fill(); ctx.stroke();
+      mtx(ctx, 'y = 3', w / 2, midY + 1, Math.min(shh * 0.6, 15), MINT_D, 900, 'center', 'middle');
+      ctx.restore();
+    }
 
-    /* 해독관 */
-    drawOperator(ctx, w * 0.80, Math.min(h - 6, gr.y + gr.h + h * 0.16), h * 0.17, { t: t, glow: true });
+    /* 교점 그래프 — 왼쪽 아래 */
+    var gy = r2.y + r2.h + h * 0.06;
+    var avail = h - gy - h * 0.03;
+    var gs = Math.min(w * 0.44, avail);
+    if (gs > 54) {
+      drawGraph(ctx, { x: padX, y: gy, w: gs, h: gs }, {
+        range: [0, 3], t: t, minimal: gs < 130,
+        sys: { e1: { a: 2, b: 3, c: 13 }, e2: { a: 2, b: 2, c: 10 } },
+        cursor: { x: 2, y: 3 }, sealState: 'ok', solved: true, answer: { x: 2, y: 3 }
+      });
+    }
+    /* 해독관 — 오른쪽 아래 */
+    var opH = Math.min(h * 0.30, avail * 1.05, 150);
+    if (opH > 40) drawOperator(ctx, w - padX - opH * 0.30, h - h * 0.03, opH, { t: t, glow: true });
   }
 
   global.Art4 = {

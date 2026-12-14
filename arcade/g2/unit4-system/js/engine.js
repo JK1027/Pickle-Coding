@@ -1367,9 +1367,11 @@
   function openRecords() {
     var m = save.misses || {};
     var top = Object.keys(m).sort(function (a, b) { return m[b] - m[a]; }).slice(0, 3);
+    var maxStage = 1;
+    D.STAGES.forEach(function (st, i) { var bb = save.stageBest[i]; if (bb && bb.score > maxStage) maxStage = bb.score; });
     var stageBars = D.STAGES.map(function (st, i) {
       var b = save.stageBest[i];
-      var r = b ? clamp((b.score || 0) / 2600, 0, 1) : 0;
+      var r = b ? clamp((b.score || 0) / maxStage, 0, 1) : 0;
       var cls = r >= 0.8 ? 'fill' : (r >= 0.55 ? 'fill mid' : 'fill low');
       return '<div class="rec-bar"><span class="nm">' + st.badge + ' ' + esc(st.short || st.name) + '</span>' +
         '<span class="track"><span class="' + cls + '" style="width:' + Math.round(r * 100) + '%"></span></span>' +

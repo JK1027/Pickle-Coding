@@ -358,12 +358,12 @@
       return { q: q, steps: [G('이 부등식의 해는?', { ok: 'x ' + sg + ' ' + neg(ans), bad: 'x ' + sg + ' ' + neg(bad), code: code, note: note, steps: steps })] };
     } else if (kind === 1) {
       /* ax ⋈ c (a > 0) */
-      a = ri(2, 5); ans = ri(-4, 5); c = a * ans; sg = pick(SIGN);
+      a = ri(2, 5); ans = ri(-4, 5); if (ans === 0) ans = 2; c = a * ans; sg = pick(SIGN);
       q = a + 'x ' + sg + ' ' + neg(c);
-      bad = neg(-ans); code = 'ineq-flip-miss';
+      code = 'ineq-flip-miss';
       note = '양수 ' + a + '으로 나누면 방향은 그대로예요.';
       steps = q + '  →  x ' + sg + ' ' + neg(ans);
-      return { q: q, steps: [G('이 부등식의 해는?', { ok: 'x ' + sg + ' ' + neg(ans), bad: 'x ' + OPP[sg] + ' ' + bad, code: code, note: note, steps: steps })] };
+      return { q: q, steps: [G('이 부등식의 해는?', { ok: 'x ' + sg + ' ' + neg(ans), bad: 'x ' + OPP[sg] + ' ' + neg(ans), code: code, note: note, steps: steps })] };
     } else if (kind === 2) {
       /* −ax ⋈ c */
       a = ri(2, 4); ans = ri(-4, 4); if (ans === 0) ans = 2;

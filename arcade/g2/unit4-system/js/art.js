@@ -17,6 +17,8 @@
   var BRASS = '#c9a227', CREAM = '#fffdf4';
 
   var IMG = { wide: null, tall: null, operator: null, boss: null, loaded: 0, total: 4 };
+  /* 화면 크기에 따른 글자·요소 배율 (layout() 이 매 프레임 갱신) */
+  var K = 1;
 
   function load(cb) {
     var list = [
@@ -244,7 +246,8 @@
 
   /* --------------------------------------------------------------- layout */
   function layout(b, tall, kind) {
-    var pad = clamp(b.w * 0.032, 8, 18);
+    K = clamp(Math.min(b.w, b.h) / 560, 0.85, 1.45);
+    var pad = clamp(b.w * 0.032, 8, 26);
     var inner = { x: b.x + pad, y: b.y + pad, w: b.w - pad * 2, h: b.h - pad * 2 };
     var headH = 12;
     inner.y += headH; inner.h -= headH;
@@ -306,7 +309,7 @@
       var cy = rest.y + railH * 2 + gap * 2;
       var ch = rest.h - (cy - rest.y);
       out.pairCards = [];
-      var cH = Math.min(Math.max(96, ch * 0.62), 176);
+      var cH = Math.min(Math.max(96 * K, ch * 0.62), 176 * K);
       var cyy = cy + Math.max(0, (ch - cH) / 2);
       if (kind === 'pair') {
         var cw = (rest.w - gap) / 2;
@@ -323,10 +326,10 @@
     }
 
     /* scale / elim / sub — 이중 레일 + 마디 + 해독 노트 */
-    var railH = clamp(rest.h * 0.235, 46, 104);
-    var slotH = clamp(rest.h * 0.098, 20, 34);
-    var toolH = clamp(rest.h * 0.155, 44, 92);
-    var noteH = clamp(rest.h * 0.135, 40, 74);
+    var railH = clamp(rest.h * 0.235, 46, 108 * K);
+    var slotH = clamp(rest.h * 0.098, 20, 34 * K);
+    var toolH = clamp(rest.h * 0.152, 44, 94 * K);
+    var noteH = clamp(rest.h * 0.132, 40, 78 * K);
     var deckH = railH * 2 + slotH + toolH + noteH + gap * 3;
     var y0 = rest.y + Math.max(0, (rest.h - deckH) / 2);
     out.rails = [
@@ -359,7 +362,7 @@
     ctx.fill();
     ctx.restore();
     mtx(ctx, opts.tag || 'RAIL CONTROL', r.x + r.w - 9, r.y + Math.max(9, r.h * 0.16), Math.max(7, Math.min(9.5, r.h * 0.12)), '#c3cfdc', 700, 'right');
-    txt(ctx, label, r.x + r.w / 2, r.y + r.h * 0.6, Math.min(r.h * 0.34, r.w * 0.062, 15), INK, 900, 'center');
+    txt(ctx, label, r.x + r.w / 2, r.y + r.h * 0.6, Math.min(r.h * 0.34, r.w * 0.062, 15 * K), INK, 900, 'center');
   }
 
   /* 식 판 — 왼쪽에 레일 번호, 오른쪽에 계수 눈금 */
@@ -401,7 +404,7 @@
     mtx(ctx, o.badge || (r.idx === 0 ? '①' : '②'), r.x + 6 + bh / 2, r.y + r.h / 2, Math.max(9, bh * 0.56), r.idx === 0 ? '#1668a8' : GOLD_D, 900, 'center', 'middle');
 
     /* 식 */
-    var fs = Math.min(r.h * 0.46, r.w * 0.115, 27);
+    var fs = Math.min(r.h * 0.46, r.w * 0.090, 27 * K);
     var ex = r.x + 6 + bh + Math.max(6, r.w * 0.03);
     var maxW = r.w * (o.scaleBadge ? 0.66 : 0.86) - bh;
     fs = fit(ctx, fmtEq(eq), maxW, fs, 900);
@@ -486,9 +489,9 @@
       noShadow(ctx);
       ctx.strokeStyle = good ? 'rgba(47,191,160,.9)' : bad ? 'rgba(226,87,111,.9)' : 'rgba(255,214,120,.95)';
       ctx.lineWidth = 1.8; ctx.stroke();
-      var fs = Math.min(b.h * 0.52, b.w * 0.26, 30);
+      var fs = Math.min(b.h * 0.52, b.w * 0.12, 30 * K);
       mtx(ctx, sign, b.x + b.w * 0.30, b.y + b.h * 0.54, fs, good ? MINT_D : bad ? ROSE : '#8a6100', 900, 'center', 'middle');
-      txt(ctx, i === 0 ? '더하기' : '빼기', b.x + b.w * 0.62, b.y + b.h * 0.56, Math.min(b.h * 0.30, b.w * 0.11, 14), good ? MINT_D : bad ? ROSE : SOFT, 900, 'center');
+      txt(ctx, i === 0 ? '더하기' : '빼기', b.x + b.w * 0.62, b.y + b.h * 0.56, Math.min(b.h * 0.30, b.w * 0.055, 15 * K), good ? MINT_D : bad ? ROSE : SOFT, 900, 'center');
       if (o.hits) o.hits.push({ id: 'joint', i: i, x: b.x, y: b.y, w: b.w, h: b.h });
     }
     ctx.restore();
@@ -518,9 +521,9 @@
       ctx.strokeStyle = good ? 'rgba(47,191,160,.9)' : bad ? 'rgba(226,87,111,.9)' : 'rgba(255,214,120,.95)';
       ctx.lineWidth = 1.7; ctx.stroke();
       var lab = o2.m === 1 ? '그대로' : '×' + o2.m;
-      txt(ctx, lab, b.x + b.w / 2, b.y + b.h * 0.55, Math.min(b.h * 0.42, b.w * 0.22, 19), good ? MINT_D : bad ? ROSE : '#8a6100', 900, 'center');
+      txt(ctx, lab, b.x + b.w / 2, b.y + b.h * 0.55, Math.min(b.h * 0.42, b.w * 0.11, 20 * K), good ? MINT_D : bad ? ROSE : '#8a6100', 900, 'center');
       var sub = o2.m === 1 ? '복제 없음' : (o2.m === 2 ? '한 번 복제' : '두 번 복제');
-      txt(ctx, sub, b.x + b.w / 2, b.y + b.h * 0.86, Math.min(b.h * 0.22, b.w * 0.12, 9.5), DIM, 700, 'center');
+      txt(ctx, sub, b.x + b.w / 2, b.y + b.h * 0.86, Math.min(b.h * 0.22, b.w * 0.07, 10.5 * K), DIM, 700, 'center');
       if (o.hits) o.hits.push({ id: 'mult', i: i, m: o2.m, x: b.x, y: b.y, w: b.w, h: b.h });
     }
     ctx.restore();
@@ -535,7 +538,7 @@
     var s = fmtEq(eq);
     var bh = Math.min(r.h * 0.62, 26);
     var ex = r.x + 6 + bh + Math.max(6, r.w * 0.03);
-    var fs = Math.min(r.h * 0.46, r.w * 0.115, 27);
+    var fs = Math.min(r.h * 0.46, r.w * 0.090, 27 * K);
     fs = fit(ctx, s, r.w * 0.86 - bh, fs, 900);
     var left = s.split('=')[0];
     var cx = ex;
@@ -616,7 +619,7 @@
     var lab = '(' + (pair.x < 0 ? '−' + Math.abs(pair.x) : pair.x) + ', ' + (pair.y < 0 ? '−' + Math.abs(pair.y) : pair.y) + ')';
     var hasLamp = !!o.lamps;
     var keyY = r.y + r.h * (hasLamp ? 0.28 : 0.48);
-    mtx(ctx, lab, r.x + r.w / 2, keyY, Math.min(r.h * 0.30, r.w * 0.22, 30), state === 'bad' ? '#a3344a' : INK, 900, 'center', 'middle');
+    mtx(ctx, lab, r.x + r.w / 2, keyY, Math.min(r.h * 0.30, r.w * 0.20, 32 * K), state === 'bad' ? '#a3344a' : INK, 900, 'center', 'middle');
 
     /* 두 램프 줄 — ①/② 에 대입한 식까지 보여 준다 */
     var n = 2;
@@ -633,7 +636,7 @@
       ctx.lineWidth = 1.4;
       rr(ctx, r.x + 7, ry, rowW, rowH, Math.min(7, rowH * 0.4));
       ctx.fill(); ctx.stroke();
-      var fs = Math.max(8, Math.min(11.5, rowH * 0.62));
+      var fs = Math.max(8, Math.min(11.5 * K, rowH * 0.62));
       mtx(ctx, i === 0 ? '①' : '②', r.x + 15, ry + rowH / 2 + 1, fs, res === false ? ROSE : (res ? MINT_D : DIM), 900, 'center', 'middle');
       var eqTxt = o.eqs ? substLine(o.eqs[i], pair, res === null || res === undefined) : (i === 0 ? '식 ① 검문' : '식 ② 검문');
       var mark = res === true ? ' ✓' : res === false ? ' ✗' : '';
@@ -692,7 +695,7 @@
       ctx.fill(); ctx.stroke();
       mtx(ctx, o.key, r.x + 16, r.y + r.h / 2 + 1, 11, DIM, 900, 'center', 'middle');
     }
-    var fs = Math.min(r.h * 0.34, r.w * 0.075, 21);
+    var fs = Math.min(r.h * 0.34, r.w * 0.075, 21 * K);
     var maxW = r.w - (o.key ? 52 : 26);
     while (fs > 9 && measure(ctx, label, fs, 900) > maxW) fs -= 0.5;
     var lines = wrap(ctx, label, maxW, fs, 900);
@@ -928,7 +931,7 @@
     rr(ctx, r.x, r.y, r.w, r.h, 12);
     ctx.fill(); ctx.stroke();
     ctx.setLineDash([]);
-    var fs = Math.max(8, Math.min(10, r.h * 0.17));
+    var fs = Math.max(8, Math.min(10 * K, r.h * 0.17));
     mtx(ctx, '해독 노트', r.x + 9, r.y + fs + 4, fs, 'rgba(138,97,0,.8)', 800);
     if (!notes.length) {
       mtx(ctx, '레일을 겹치면 여기에 한 줄이 남습니다', r.x + r.w / 2, r.y + r.h * 0.62, Math.min(10.5, r.h * 0.24), 'rgba(150,160,175,.9)', 700, 'center');
@@ -947,7 +950,7 @@
       rr(ctx, b.x, b.y, b.w, b.h, 7);
       ctx.fill(); ctx.stroke();
       var s = notes[i];
-      var z = Math.min(12, chH * 0.58);
+      var z = Math.min(12 * K, chH * 0.58);
       while (z > 7 && measure(ctx, s, z, 800, true) > b.w - 14) z -= 0.5;
       mtx(ctx, s, b.x + b.w / 2, b.y + b.h / 2 + 1, z, '#8a6100', 800, 'center', 'middle');
     }

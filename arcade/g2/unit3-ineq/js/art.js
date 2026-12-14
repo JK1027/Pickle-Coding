@@ -244,10 +244,10 @@
       var gw = Math.min(out.field.w * 0.70, out.field.h * 1.02);
       out.gates = [{ x: out.field.x + (out.field.w - gw) / 2, y: out.field.y + out.field.h * 0.04, w: gw, h: out.field.h * 0.86 }];
     } else if (kind === 'land') {
-      var btnH = clamp(rest.h * 0.24, 48, 78);
+      var btnH = clamp(rest.h * 0.23, 46, 74);
       out.field = { x: rest.x, y: rest.y, w: rest.w, h: rest.h - btnH - gap };
-      out.dropBtn = { x: rest.x + rest.w * 0.16, y: rest.y + rest.h - btnH, w: rest.w * 0.68, h: btnH };
-      out.line = { x: out.field.x + out.field.w * 0.06, y: out.field.y + out.field.h * 0.40, w: out.field.w * 0.88, h: out.field.h * 0.44 };
+      out.dropBtn = { x: rest.x + rest.w * 0.14, y: rest.y + rest.h - btnH, w: rest.w * 0.72, h: btnH };
+      out.line = { x: out.field.x + out.field.w * 0.015, y: out.field.y + out.field.h * 0.18, w: out.field.w * 0.97, h: out.field.h * 0.66 };
       out.gates = [];
     } else {
       var gGap = clamp(rest.w * 0.055, 8, 30);
@@ -496,57 +496,60 @@
     var t = o.t || 0;
     var lo = o.range[0], hi = o.range[1];
     var n = hi - lo;
-    var y = r.y + r.h * 0.52;
-    var x0 = r.x + 10, x1 = r.x + r.w - 10;
+    var y = r.y + r.h * 0.66;
+    var x0 = r.x + 20, x1 = r.x + r.w - 20;
     var step = (x1 - x0) / n;
     function px(v) { return x0 + (v - lo) * step; }
 
     ctx.save();
     /* 착지대 배경 */
-    ctx.fillStyle = 'rgba(255,253,246,.92)';
-    rr(ctx, r.x, r.y, r.w, r.h, 14); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,224,168,.95)';
+    var bgG = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+    bgG.addColorStop(0, 'rgba(255,255,255,.90)');
+    bgG.addColorStop(1, 'rgba(255,249,235,.88)');
+    ctx.fillStyle = bgG;
+    rr(ctx, r.x, r.y, r.w, r.h, 16); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,214,120,.95)';
     ctx.lineWidth = 1.6; ctx.stroke();
 
     /* 색칠된 해 영역 */
     if (o.shade && o.dir) {
       var bx = px(o.shadeBoundary);
-      var sx = o.dir === 'right' ? bx : x0;
-      var ex = o.dir === 'right' ? x1 : bx;
-      ctx.fillStyle = 'rgba(120,220,255,.30)';
-      ctx.fillRect(Math.min(sx, ex), y - 13, Math.abs(ex - sx), 26);
+      var sx = o.dir === 'right' ? bx : x0 - 6;
+      var ex = o.dir === 'right' ? x1 + 6 : bx;
+      ctx.fillStyle = 'rgba(120,220,255,.32)';
+      ctx.fillRect(Math.min(sx, ex), y - 15, Math.abs(ex - sx), 30);
     }
 
     /* 축 */
     ctx.strokeStyle = '#5b6b83';
-    ctx.lineWidth = 2.2;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(x0 - 6, y); ctx.lineTo(x1 + 6, y);
+    ctx.moveTo(x0 - 10, y); ctx.lineTo(x1 + 12, y);
     ctx.stroke();
-    /* 양끝 화살표 */
     ctx.beginPath();
-    ctx.moveTo(x1 + 12, y); ctx.lineTo(x1 + 4, y - 5); ctx.lineTo(x1 + 4, y + 5); ctx.closePath();
+    ctx.moveTo(x1 + 18, y); ctx.lineTo(x1 + 9, y - 5.5); ctx.lineTo(x1 + 9, y + 5.5); ctx.closePath();
     ctx.fillStyle = '#5b6b83'; ctx.fill();
 
     /* 눈금 */
+    var fs = Math.max(10, Math.min(16, step * 0.46));
     for (var v = lo; v <= hi; v++) {
       var x = px(v);
-      ctx.strokeStyle = '#8fa1b8';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = v === o.boundary ? '#c48d00' : '#8fa1b8';
+      ctx.lineWidth = v === o.boundary ? 2.2 : 1.6;
       ctx.beginPath();
-      ctx.moveTo(x, y - 7); ctx.lineTo(x, y + 7);
+      ctx.moveTo(x, y - 8); ctx.lineTo(x, y + 8);
       ctx.stroke();
-      mtx(ctx, String(v).replace('-', '−'), x, y + 22, Math.max(9, Math.min(14, step * 0.32)), v === o.boundary ? GOLD_D : SOFT, v === o.boundary ? 900 : 700, 'center');
+      mtx(ctx, String(v).replace('-', '−'), x, y + 12 + fs, fs, v === o.boundary ? GOLD_D : SOFT, v === o.boundary ? 900 : 700, 'center');
     }
 
     /* 목표 경계 표시 (점선) */
     if (o.boundary !== undefined && o.boundary >= lo && o.boundary <= hi) {
       ctx.save();
       ctx.setLineDash([3, 4]);
-      ctx.strokeStyle = 'rgba(226,87,111,.55)';
+      ctx.strokeStyle = 'rgba(226,87,111,.5)';;
       ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(px(o.boundary), y - 30); ctx.lineTo(px(o.boundary), y + 10);
+      ctx.moveTo(px(o.boundary), y - r.h * 0.40); ctx.lineTo(px(o.boundary), y - 4);
       ctx.stroke();
       ctx.restore();
     }
@@ -556,36 +559,23 @@
       var mx = px(o.marker);
       var bob = Math.sin(t * 4) * 2;
       ctx.save();
-      var g = ctx.createLinearGradient(mx, y - 46, mx, y);
-      g.addColorStop(0, 'rgba(77,171,247,.10)'); g.addColorStop(1, 'rgba(77,171,247,.36)');
-      ctx.fillStyle = g;
-      rr(ctx, mx - 3, y - 44 + bob, 6, 40, 3); ctx.fill();
-
-      var rnH = Math.min(r.h * 0.52, step * 2.1);
-      if (o.runner !== false) drawRunner(ctx, mx, y + bob, rnH, { t: t, alpha: 1, glow: true });
-      else {
-        ctx.fillStyle = '#4dabf7';
-        ctx.beginPath(); ctx.arc(mx, y - rnH * 0.2, rnH * 0.16, 0, Math.PI * 2); ctx.fill();
-      }
-      /* 현재 값 라벨 */
+      var rnH = Math.min(r.h * 0.52, step * 2.2);
+      drawRunner(ctx, mx, y - 6 + bob, rnH, { t: t, alpha: 1, glow: true });
       var lbl = String(o.marker).replace('-', '−');
-      var lw = Math.max(22, r.h * 0.16 * 2.2);
-      ctx.fillStyle = 'rgba(255,255,255,.96)';
+      var lw = Math.max(24, fs * 2.4);
+      ctx.fillStyle = 'rgba(255,255,255,.97)';
       ctx.strokeStyle = 'rgba(210,224,238,.95)';
       ctx.lineWidth = 1.4;
-      rr(ctx, mx - lw / 2, y - rnH - 34, lw, 18, 6);
+      rr(ctx, mx - lw / 2, y - rnH - 40, lw, fs + 8, 6);
       ctx.fill(); ctx.stroke();
-      mtx(ctx, lbl, mx, y - rnH - 21, Math.max(10, r.h * 0.11), INK, 800, 'center');
+      mtx(ctx, lbl, mx, y - rnH - 40 + (fs + 8) / 2 + 1, fs, INK, 800, 'center', 'middle');
       ctx.restore();
     }
 
     /* 못 모양 안내 */
     if (o.state === 'ok' || o.state === 'bad') {
       var ok = o.state === 'ok';
-      ctx.save();
-      ctx.globalAlpha = 0.9;
-      txt(ctx, ok ? '착지 성공' : '다시', r.x + r.w / 2, r.y + r.h * 0.13, Math.max(10, r.h * 0.13), ok ? MINT_D : ROSE, 900, 'center');
-      ctx.restore();
+      txt(ctx, ok ? '착지 성공' : '다시 착지', r.x + r.w / 2, r.y + r.h * 0.15, Math.max(11, r.h * 0.11), ok ? MINT_D : ROSE, 900, 'center');
     }
     ctx.restore();
   }

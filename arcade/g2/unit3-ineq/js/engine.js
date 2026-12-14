@@ -816,6 +816,7 @@
 
   function renderLandStep(L) {
     var t = S.t, st = S.step;
+    A.drawTrack(ctx, L.field, { t: t });
     A.drawNumberLine(ctx, L.line, {
       range: st.range || [-5, 5],
       boundary: st.boundary,
@@ -828,18 +829,6 @@
       t: t
     });
     S.hit.push({ id: 'line', x: L.line.x, y: L.line.y, w: L.line.w, h: L.line.h });
-
-    /* 이동 버튼 */
-    var bw = L.line.w * 0.16, bh = L.line.h * 0.5;
-    var by = L.line.y + L.line.h * 0.24;
-    var bl = { x: L.line.x - bw - 6, y: by, w: bw, h: bh };
-    var br = { x: L.line.x + L.line.w + 6, y: by, w: bw, h: bh };
-    /* 좁은 화면에서는 선 안쪽으로 */
-    if (bl.x < B.x + 4) { bl.x = L.line.x + 2; br.x = L.line.x + L.line.w - bw - 2; }
-    A.drawBtn(ctx, bl, '◀', '', { kind: 'plain' });
-    A.drawBtn(ctx, br, '▶', '', { kind: 'plain' });
-    S.hit.push({ id: 'left', x: bl.x, y: bl.y, w: bl.w, h: bl.h });
-    S.hit.push({ id: 'right', x: br.x, y: br.y, w: br.w, h: br.h });
 
     /* 착지 버튼 */
     A.drawDropButton(ctx, L.dropBtn, { hold: S.land.hold });
@@ -1295,8 +1284,6 @@
 
     if (S.step.type === 'land') {
       if (h && h.id === 'drop') { holding = true; holdT = 0; return; }
-      if (h && h.id === 'left') { moveMarker(-1); return; }
-      if (h && h.id === 'right') { moveMarker(1); return; }
       if (h && h.id === 'line') {
         /* 선을 탭해서 이동 */
         var stp = S.step;

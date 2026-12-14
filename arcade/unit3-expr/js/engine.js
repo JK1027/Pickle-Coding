@@ -1297,7 +1297,11 @@
   function syncSide() {
     if (!S) return;
     var st = D.stages[S.stageIdx >= 0 ? S.stageIdx : 0];
-    if (el.side_guide_stage) el.side_guide_stage.textContent = (st.badge || '') + ' ' + st.name;
+    if (el.side_guide_stage) {
+      el.side_guide_stage.textContent = S.stageIdx >= 0
+        ? ((st.badge || '') + ' ' + st.name)
+        : '전 단원 · ' + (mode === 'timeattack' ? '60초 타임어택' : '무한 웨이브');
+    }
     if (el.side_guide) {
       var rows = '';
       if (R) {

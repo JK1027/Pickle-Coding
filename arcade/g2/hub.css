@@ -526,7 +526,7 @@ dialog.modal::backdrop{background:rgba(18,44,74,.42);backdrop-filter:blur(3px)}
 
 /* ---------------------------------------------------------------- 반응형 */
 @media(min-width:1200px){
-  .dock{position:sticky;top:88px}
+  .dock{position:sticky;top:98px}
 }
 @media(min-width:1024px) and (max-width:1199px){
   .dock{grid-template-columns:1fr 1fr;align-items:start}

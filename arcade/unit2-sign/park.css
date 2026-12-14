@@ -216,6 +216,10 @@ body.fever .hud-squad b{color:#8a6100 !important}
 .feed .fq{color:#8a6100 !important}
 .feed .fq b{color:var(--pk-ink) !important}
 .feed p{color:var(--pk-soft) !important}
+/* 피드백 닫기 버튼 — 밝은 테마에서도 보이게 */
+.feed .fd-x{background:#fff !important;border:1.5px solid var(--pk-line2) !important;color:var(--pk-soft) !important;
+  box-shadow:0 2px 6px rgba(31,71,110,.12)}
+.feed .fd-x:hover{background:var(--pk-line) !important;color:var(--pk-ink) !important}
 
 /* ---------------------------------------------------------------- 조작 버튼 */
 .gate-btn{

@@ -311,7 +311,7 @@
     if (row) row.hidden = !state.unlocked;
     const s2 = $("stage2Btn");
     if (s2) s2.innerHTML = state.unlocked
-      ? '<span class="lock-mini">▸</span> 2단계 · 0.5초의 방'
+      ? '<span class="lock-mini">▸</span> 2단계 · 접힌 도시'
       : '<span class="lock-mini">▸</span> 2단계 입장 · 암호';
   }
 
@@ -3417,7 +3417,7 @@
     if (state.stage === 2 && stageComplete(2) && !endingShown) {
       endingShown = true;
       playTransition(
-        { kicker: "TRUE · 06:59", name: "0.5초", topic: "진엔딩 · 0.5초의 방", trueStage: true },
+        { kicker: "TRUE · 06:59", name: "접힌 자국", topic: "진엔딩 · 접힌 도시", trueStage: true },
         "진엔딩",
         null,
         () => showEnding("true")
@@ -3591,7 +3591,7 @@
     $("passwordCode").textContent = GAME.meta.password;
     const tnote = $("trueNote");
     tnote.hidden = kind !== "true";
-    tnote.innerHTML = `<div class="tn-kicker">이면 · 0.5초의 방</div><p>${esc(end.note)}</p>${
+    tnote.innerHTML = `<div class="tn-kicker">이면 · 접힌 도시</div><p>${esc(end.note)}</p>${
       state.traps.length
         ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
         : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">각도는 언제나 검산에서 이깁니다.</span></div>`
@@ -3622,7 +3622,7 @@
     $("toStage2Btn").onclick = () => {
       stopEndingFilm();
       closeAllModals();
-      startStage(2, { label: "2단계 · 0.5초의 방" });
+      startStage(2, { label: "2단계 · 접힌 도시" });
     };
 
     showScreen("screen-ending");
@@ -3656,7 +3656,7 @@
   }
   function openStage2() {
     if (state.unlocked) {
-      startStage(2, { resume: stage2HasProgress() && !state.trueSeen, label: "2단계 · 0.5초의 방" });
+      startStage(2, { resume: stage2HasProgress() && !state.trueSeen, label: "2단계 · 접힌 도시" });
     } else {
       openPassword();
     }

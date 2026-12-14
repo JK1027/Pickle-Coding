@@ -1,13 +1,13 @@
 /* ==========================================================================
-   일곱 번째 문 · EP02 — 정수와 유리수
+   여덟 번째 문 · EP02 — 정수와 유리수
    data.js — 스토리 · 방 · 퍼즐 · 단서 · 해설
    세계관 정본: docs/world-bible.md v3.1 · docs/episodes/ep02-market-of-signs.md
    ========================================================================== */
 
 const GAME = {
   meta: {
-    title: "일곱 번째 문",
-    titleEn: "THE SEVENTH DOOR",
+    title: "여덟 번째 문",
+    titleEn: "THE EIGHTH DOOR",
     episode: "EP02",
     subtitle: "중학교 1학년 수학 · 2단원",
     unit: "정수와 유리수",

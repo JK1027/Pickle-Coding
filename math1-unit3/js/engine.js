@@ -426,6 +426,9 @@
     const cur = $("bg" + bgFront);
     const next = $("bg" + (bgFront === "A" ? "B" : "A"));
     next.style.backgroundImage = `url("${url}")`;
+    const amb = $("bgAmbient");
+    if (amb) amb.style.backgroundImage = `url("${url}")`;
+    relayout();
     requestAnimationFrame(() => {
       next.classList.add("show");
       cur.classList.remove("show");
@@ -479,6 +482,9 @@
   function renderHotspots(room) {
     const box = $("hotspots");
     box.innerHTML = "";
+    uiMetrics();
+    layoutScene();
+    const ir = sceneImageRect();
     const need = nudgeRoomId === room.id ? missingClues(room) : [];
     room.hotspots.forEach((h) => {
       if (h.ifSolved && !roomSolved(room)) return;
@@ -488,8 +494,8 @@
       const usable = !!(h.need && state.heldItem === h.need && hasItem(h.need));
       btn.className = "hotspot" + (prog().found[h.id] ? " done" : "") + (need.includes(h.id) ? " need" : "")
         + (locked ? " locked" : "") + (usable ? " usable" : "");
-      btn.style.left = h.x + "%";
-      btn.style.top = h.y + "%";
+      btn.style.left = (ir ? ir.x + h.x / 100 * ir.w : h.x / 100 * box.clientWidth) + "px";
+      btn.style.top = (ir ? ir.y + h.y / 100 * ir.h : h.y / 100 * box.clientHeight) + "px";
       btn.dataset.px = h.x;
       btn.dataset.py = h.y;
       btn.dataset.id = h.id;
@@ -527,10 +533,92 @@
   function rectsOverlap(a, b) {
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   }
+  /* ───────────── 장면 프레임 ─────────────
+     배경 그림은 .bg-frame 안에서 background-size: cover 로 그려진다.
+     세로로 긴 화면(모바일 390×844 등)에서는 잘라내지 않은 한 장면을 HUD와 대사창 사이에
+     가운데로 넣고, 그 사각형 밖은 흐린 배경으로 채운다. 핫스팟 좌표는 언제나
+     배경 그림이 실제로 그려진 사각형(sceneImageRect)을 기준으로 계산하므로,
+     화면 비율이 무엇이든 버튼이 제 물건 위에 놓인다. */
+  const BG_W = 1600, BG_H = 900;
+  let sceneRect = null;
+
+  /* 이 방에서 화면에 담아야 하는 배경의 가로 범위(%) — 핫스팟이 전부 들어오게 */
+  function sceneSpanX() {
+    const room = currentRoom();
+    const list = (room && room.hotspots) || [];
+    if (!list.length) return { lo: 0, hi: 100 };
+    let lo = 100, hi = 0;
+    list.forEach((h) => { lo = Math.min(lo, h.x); hi = Math.max(hi, h.x); });
+    return { lo, hi };
+  }
+
+  function layoutScene() {
+    const stage = $("stage"), frame = $("bgFrame");
+    if (!stage || !frame) return null;
+    const W = stage.clientWidth, H = stage.clientHeight;
+    if (!W || !H) return null;
+    const fit = W / H < 1.26;
+    stage.classList.toggle("scene-fit", fit);
+    let rect;
+    if (!fit) {
+      rect = { x: 0, y: 0, w: W, h: H };
+    } else {
+      const root = getComputedStyle(document.documentElement);
+      const dlgH = parseFloat(root.getPropertyValue("--dlg-h")) || 132;
+      const hud = document.querySelector(".hud");
+      let top = hud ? hud.getBoundingClientRect().bottom : 0;
+      [$("inventory"), $("puzzleFab")].forEach((el) => {
+        if (!el || el.hidden) return;
+        if (getComputedStyle(el).display === "none") return;
+        const r = el.getBoundingClientRect();
+        if (r.height > 4) top = Math.max(top, r.bottom);
+      });
+      const stageTop = stage.getBoundingClientRect().top;
+      top = top - stageTop + 6;
+      const bottom = H - dlgH - 8;
+      const avail = Math.max(120, bottom - top);
+      const side = Math.round(Math.min(14, W * 0.032));
+      const fw = W - side * 2;
+      const span = sceneSpanX();
+      const need = Math.min(1, (span.hi - span.lo + 14) / 100); /* 핫스팟 + 여백이 다 보이는 가로 비율 */
+      const fitH = fw / (16 / 9);                                /* 하나도 안 잘리는 높이 */
+      let h = Math.min(avail, fitH / need);                      /* 조금 잘라서 물건을 크게 */
+      h = Math.max(h, Math.min(avail, fitH));
+      h = Math.round(h);
+      /* 세로로 긴 화면에서는 장면을 HUD와 대사창 사이에 가운데로 둔다 */
+      const yMid = Math.round(top + Math.max(0, avail - h) / 2);
+      rect = { x: side, y: yMid, w: fw, h };
+    }
+    sceneRect = rect;
+    frame.style.left = rect.x + "px";
+    frame.style.top = rect.y + "px";
+    frame.style.width = rect.w + "px";
+    frame.style.height = rect.h + "px";
+    if (fit) {
+      stage.style.setProperty("--scene-top", rect.y + "px");
+      stage.style.setProperty("--scene-bottom", (rect.y + rect.h) + "px");
+    }
+    return rect;
+  }
+
+  /* 배경 그림이 실제로 그려진 사각형 (background-size: cover) */
+  function sceneImageRect() {
+    const rect = sceneRect || layoutScene();
+    if (!rect) return null;
+    const stage = $("stage");
+    const fit = !!(stage && stage.classList.contains("scene-fit"));
+    const k = fit ? 1 : 1.02; /* 넓은 화면에서는 .bg-layer 가 scale(1.02) */
+    const scale = Math.max(rect.w / BG_W, rect.h / BG_H) * k;
+    const w = BG_W * scale, h = BG_H * scale;
+    const cx = rect.x + rect.w / 2, cy = rect.y + rect.h / 2;
+    return { x: cx - w / 2, y: cy - h / 2, w, h };
+  }
   function layoutHotspots() {
     const box = $("hotspots");
-    if (!box || !box.children.length) { uiMetrics(); return; }
+    if (!box || !box.children.length) { uiMetrics(); layoutScene(); return; }
     uiMetrics();
+    layoutScene();
+    const ir = sceneImageRect();
     const W = box.clientWidth, H = box.clientHeight;
     if (!W || !H) return;
     const base = box.getBoundingClientRect();
@@ -576,8 +664,8 @@
       const py = parseFloat(btn.dataset.py) || 50;
       const limX = (cx) => Math.min(Math.max(cx, w / 2 + 8), W - w / 2 - 8);
       const limY = (cy) => Math.min(Math.max(cy, h / 2 + 8), H - h / 2 - 8);
-      let cx = limX(px / 100 * W);
-      let cy = limY(py / 100 * H);
+      let cx = limX(ir ? ir.x + px / 100 * ir.w : px / 100 * W);
+      let cy = limY(ir ? ir.y + py / 100 * ir.h : py / 100 * H);
       if (tagW) { cx = Math.min(Math.max(cx, 10 + tagW / 2), W - 10 - tagW / 2); cx = limX(cx); }
       const areaAt = (tx, ty) => {
         const r = { x: tx - w / 2, y: ty - h / 2, w, h };

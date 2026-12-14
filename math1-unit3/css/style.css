@@ -1332,3 +1332,55 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 }
 .end-skip:hover { border-color: rgba(224,168,106,.6); color: #ffe0c2; background: rgba(224,168,106,.14); }
 .end-skip span { color: var(--amber); font-size: 10px; }
+/* ═══════════════════════ 장면 프레임 (모바일 세로 · 핫스팟 정합) ═══════════════════════ */
+/* 배경 그림이 실제로 그려지는 사각형.
+   넓은 화면에서는 화면 전체, 세로로 긴 화면에서는 잘라내지 않은 한 장면이 들어간다.
+   .bg-layer 의 상자와 핫스팟 좌표의 기준이 같은 사각형이라 버튼이 늘 물건 위에 놓인다. */
+.bg-frame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; z-index: 1; overflow: hidden; }
+.stage.scene-fit .bg-frame {
+  border-radius: 10px;
+  box-shadow: 0 26px 64px rgba(0,0,0,.62), 0 0 0 1px rgba(234,226,212,.08);
+}
+/* 장면 프레임 바깥을 채우는 흐린 배경 — 세로 화면에서 검은 여백 대신 방이 이어지는 느낌 */
+.bg-ambient {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background-position: center; background-size: cover;
+  filter: blur(26px) brightness(.4) saturate(.72);
+  transform: scale(1.1);
+  opacity: 0; visibility: hidden; transition: opacity .9s ease, visibility .9s;
+}
+.stage.scene-fit .bg-ambient { opacity: .95; visibility: visible; }
+body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rotate(6deg); }
+/* 프레임 모드에서 방 이동 화살표는 방 그림의 아래 모서리에 붙인다 */
+.stage.scene-fit .nav-arrow {
+  top: auto;
+  bottom: calc(var(--dlg-h, 132px) + 8px);
+  height: 50px;
+}
+.stage.scene-fit .nav-tip { display: none; }
+.stage.scene-fit .bg-layer { transform: none; }
+.stage.scene-fit .guide-fab { bottom: calc(var(--dlg-h, 132px) + 104px); right: 10px; }
+.stage.scene-fit .standing {
+  top: auto;
+  bottom: calc(var(--dlg-h, 132px) + 2px);
+  height: calc(min(34vh, 320px) * var(--bust-scale, 1));
+  left: 30%;
+}
+.stage.scene-fit .standing .st-floor { display: none; }
+.stage.scene-fit .inventory {
+  right: auto; left: 10px; top: calc(var(--hud-h, 87px) + 6px); bottom: auto; transform: none;
+  width: auto; max-width: calc(100% - 190px);
+  flex-direction: row; align-items: center; gap: 7px; padding: 6px 8px;
+}
+.stage.scene-fit .inventory .inv-head { flex-direction: column; gap: 0; padding: 0 2px; }
+.stage.scene-fit .inventory .inv-kicker { display: none; }
+.stage.scene-fit .inventory .inv-slots { flex-direction: row; gap: 6px; }
+.stage.scene-fit .inventory .inv-slot { width: 52px; height: 40px; }
+.stage.scene-fit .inventory .inv-slot .nm { font-size: 9px; }
+.stage.scene-fit .inventory .inv-desc { display: none; }
+.stage.scene-fit .puzzle-fab {
+  left: auto; right: 12px; top: calc(var(--hud-h, 87px) + 8px); bottom: auto; transform: none;
+}
+.stage.scene-fit .puzzle-fab:hover { transform: translateY(-1px); }
+.stage.scene-fit .puzzle-fab.solved,
+.stage.scene-fit .puzzle-fab.locked { transform: none; }

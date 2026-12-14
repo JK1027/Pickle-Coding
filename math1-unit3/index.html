@@ -93,8 +93,11 @@
   <!-- ══════════════════════════ 게임 ══════════════════════════ -->
   <section id="screen-game" class="screen">
     <div class="stage" id="stage">
-      <div class="bg-layer" id="bgA"></div>
-      <div class="bg-layer" id="bgB"></div>
+      <div class="bg-ambient" id="bgAmbient" aria-hidden="true"></div>
+      <div class="bg-frame" id="bgFrame">
+        <div class="bg-layer" id="bgA"></div>
+        <div class="bg-layer" id="bgB"></div>
+      </div>
       <div class="ambient" id="ambient"></div>
       <div class="vignette"></div>
       <div class="flicker" id="flicker"></div>

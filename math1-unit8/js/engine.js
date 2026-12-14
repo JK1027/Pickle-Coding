@@ -389,6 +389,9 @@
     const cur = $("bg" + bgFront);
     const next = $("bg" + (bgFront === "A" ? "B" : "A"));
     next.style.backgroundImage = `url("${url}")`;
+    const amb = $("bgAmbient");
+    if (amb) amb.style.backgroundImage = `url("${url}")`;
+    relayout();
     requestAnimationFrame(() => {
       next.classList.add("show");
       cur.classList.remove("show");
@@ -439,15 +442,249 @@
     }
   }
 
+  /* ───────────── 핫스팟 안전 배치 ─────────────
+     방 배경 위 좌표(%)를 기본으로 두되, 대사창·HUD·장치 버튼·구역 화살표가
+     덮는 영역만큼만 최소로 밀어낸다. 그래서 어느 화면 크기에서도
+     버튼과 라벨이 배경 그림이나 UI에 가려지지 않는다. */
+  function uiMetrics() {
+    const root = document.documentElement;
+    const hud = document.querySelector(".hud");
+    if (hud) root.style.setProperty("--hud-h", Math.round(hud.offsetHeight) + "px");
+    const dlg = $("dialogue");
+    if (dlg) {
+      const min = window.innerWidth <= 720 ? 132 : window.innerHeight <= 720 ? 118 : 160;
+      const h = Math.max(min, dlg.offsetHeight + 4);
+      root.style.setProperty("--dlg-h", Math.round(h) + "px");
+    }
+  }
+  function rectsOverlap(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+  let layoutRaf = 0;
+  function relayout() {
+    if (layoutRaf) return;
+    layoutRaf = requestAnimationFrame(() => { layoutRaf = 0; layoutHotspots(); });
+  }
+  /* ───────────── 장면 프레임 ─────────────
+     배경 그림은 .bg-frame 안에서 background-size: cover 로 그려진다.
+     세로로 긴 화면(모바일 390×844 등)에서는 잘라내지 않은 한 장면을 HUD와 대사창 사이에
+     가운데로 넣고, 그 사각형 밖은 흐린 배경으로 채운다. 핫스팟 좌표는 언제나
+     배경 그림이 실제로 그려진 사각형(sceneImageRect)을 기준으로 계산하므로,
+     화면 비율이 무엇이든 버튼이 제 물건 위에 놓인다. */
+  const BG_W = 1600, BG_H = 900;
+  let sceneRect = null;
+
+  /* 이 방에서 화면에 담아야 하는 배경의 가로 범위(%) — 핫스팟이 전부 들어오게 */
+  function sceneSpanX() {
+    const room = currentRoom();
+    const list = (room && room.hotspots) || [];
+    if (!list.length) return { lo: 0, hi: 100 };
+    let lo = 100, hi = 0;
+    list.forEach((h) => { lo = Math.min(lo, h.x); hi = Math.max(hi, h.x); });
+    return { lo, hi };
+  }
+
+  function layoutScene() {
+    const stage = $("stage"), frame = $("bgFrame");
+    if (!stage || !frame) return null;
+    const W = stage.clientWidth, H = stage.clientHeight;
+    if (!W || !H) return null;
+    const fit = W / H < 1.26;
+    stage.classList.toggle("scene-fit", fit);
+    let rect;
+    if (!fit) {
+      rect = { x: 0, y: 0, w: W, h: H };
+    } else {
+      const root = getComputedStyle(document.documentElement);
+      const dlgH = parseFloat(root.getPropertyValue("--dlg-h")) || 132;
+      const hud = document.querySelector(".hud");
+      let top = hud ? hud.getBoundingClientRect().bottom : 0;
+      [$("inventory"), $("puzzleFab")].forEach((el) => {
+        if (!el || el.hidden) return;
+        if (getComputedStyle(el).display === "none") return;
+        const r = el.getBoundingClientRect();
+        if (r.height > 4) top = Math.max(top, r.bottom);
+      });
+      const stageTop = stage.getBoundingClientRect().top;
+      top = top - stageTop + 6;
+      const bottom = H - dlgH - 8;
+      const avail = Math.max(120, bottom - top);
+      const side = Math.round(Math.min(14, W * 0.032));
+      const fw = W - side * 2;
+      const span = sceneSpanX();
+      const need = Math.min(1, (span.hi - span.lo + 14) / 100); /* 핫스팟 + 여백이 다 보이는 가로 비율 */
+      const fitH = fw / (16 / 9);                                /* 하나도 안 잘리는 높이 */
+      let h = Math.min(avail, fitH / need);                      /* 조금 잘라서 물건을 크게 */
+      h = Math.max(h, Math.min(avail, fitH));
+      h = Math.round(h);
+      /* 세로로 긴 화면에서는 장면을 HUD와 대사창 사이에 가운데로 둔다 */
+      const yMid = Math.round(top + Math.max(0, avail - h) / 2);
+      rect = { x: side, y: yMid, w: fw, h };
+    }
+    sceneRect = rect;
+    frame.style.left = rect.x + "px";
+    frame.style.top = rect.y + "px";
+    frame.style.width = rect.w + "px";
+    frame.style.height = rect.h + "px";
+    if (fit) {
+      stage.style.setProperty("--scene-top", rect.y + "px");
+      stage.style.setProperty("--scene-bottom", (rect.y + rect.h) + "px");
+    }
+    return rect;
+  }
+
+  /* 배경 그림이 실제로 그려진 사각형 (background-size: cover) */
+  function sceneImageRect() {
+    const rect = sceneRect || layoutScene();
+    if (!rect) return null;
+    const stage = $("stage");
+    const fit = !!(stage && stage.classList.contains("scene-fit"));
+    const k = fit ? 1 : 1.02; /* 넓은 화면에서는 .bg-layer 가 scale(1.02) */
+    const scale = Math.max(rect.w / BG_W, rect.h / BG_H) * k;
+    const w = BG_W * scale, h = BG_H * scale;
+    const cx = rect.x + rect.w / 2, cy = rect.y + rect.h / 2;
+    return { x: cx - w / 2, y: cy - h / 2, w, h };
+  }
+  function layoutHotspots() {
+    const box = $("hotspots");
+    if (!box || !box.children.length) { uiMetrics(); layoutScene(); return; }
+    uiMetrics();
+    layoutScene();
+    const ir = sceneImageRect();
+    const W = box.clientWidth, H = box.clientHeight;
+    if (!W || !H) return;
+    const base = box.getBoundingClientRect();
+    const root = getComputedStyle(document.documentElement);
+    const dlgH = parseFloat(root.getPropertyValue("--dlg-h")) || 160;
+    const obs = [];
+    const obsT = [];
+    const addObs = (el, gap, force) => {
+      if (!el || (el.hidden && !force)) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return;
+      if (getComputedStyle(el).display === "none") return;
+      const r0 = { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height };
+      obsT.push(r0);
+      obs.push({ x: r0.x - gap, y: r0.y - gap, w: r0.w + gap * 2, h: r0.h + gap * 2 });
+    };
+    /* 대사창은 자리만큼 항상 비워 둔다(열리고 닫혀도 같은 자리 유지) */
+    const dlg = $("dialogue");
+    if (dlg) {
+      const r = dlg.getBoundingClientRect();
+      const bt = parseFloat(getComputedStyle(dlg).bottom) || 0;
+      const band = { x: r.left - base.left, y: H - bt - dlgH, w: r.width, h: dlgH + bt + 6 };
+      if (H - bt - dlgH > 0) {
+        obsT.push(band);
+        obs.push({ x: band.x - 8, y: band.y - 8, w: band.w + 16, h: band.h + 8 });
+      }
+    }
+    addObs(document.querySelector(".hud"), 4);
+    addObs($("inventory"), 6);
+    addObs($("puzzleFab"), 8);
+    addObs($("navPrev"), 4);
+    addObs($("navNext"), 4);
+    addObs($("guideFab"), 4);
+
+    const tagObs = obsT.slice();
+
+    Array.prototype.forEach.call(box.children, (btn) => {
+      const h = btn.offsetHeight || 44, w = btn.offsetWidth || 44;
+      const tag = btn.querySelector(".tag");
+      const tagW = tag ? tag.offsetWidth : 0;
+      const tagH = tag ? tag.offsetHeight : 24;
+      const px = parseFloat(btn.dataset.px) || 50;
+      const py = parseFloat(btn.dataset.py) || 50;
+      const limX = (cx) => Math.min(Math.max(cx, w / 2 + 8), W - w / 2 - 8);
+      const limY = (cy) => Math.min(Math.max(cy, h / 2 + 8), H - h / 2 - 8);
+      let cx = limX(ir ? ir.x + px / 100 * ir.w : px / 100 * W);
+      let cy = limY(ir ? ir.y + py / 100 * ir.h : py / 100 * H);
+      if (tagW) { cx = Math.min(Math.max(cx, 10 + tagW / 2), W - 10 - tagW / 2); cx = limX(cx); }
+      const areaAt = (tx, ty) => {
+        const r = { x: tx - w / 2, y: ty - h / 2, w, h };
+        let sum = 0;
+        for (let i = 0; i < obs.length; i++) {
+          const o = obs[i];
+          const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+          const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+          if (ox > 0 && oy > 0) sum += ox * oy;
+        }
+        return sum;
+      };
+      /* 지금 위치가 막혔으면, 닿아 있는 장애물마다 상/하/좌/우 후보를 만들고
+         "가장 빨리 벗어나면서 가장 적게 움직이는" 자리를 고른다. */
+      let best = { x: cx, y: cy, a: areaAt(cx, cy) };
+      for (let step = 0; step < 4 && best.a > 0; step++) {
+        const r = { x: best.x - w / 2, y: best.y - h / 2, w, h };
+        const cands = [];
+        const push = (tx, ty) => {
+          const x = limX(tx), y = limY(ty);
+          cands.push({ x, y, a: areaAt(x, y), d: Math.abs(x - best.x) + Math.abs(y - best.y) * 1.2 });
+        };
+        obs.forEach((o) => {
+          if (!rectsOverlap(r, o)) return;
+          push(best.x, o.y - h / 2 - 2);
+          push(best.x, o.y + o.h + h / 2 + 2);
+          push(o.x - w / 2 - 2, best.y);
+          push(o.x + o.w + w / 2 + 2, best.y);
+          push(o.x - w / 2 - 2, o.y + o.h + h / 2 + 2);
+          push(o.x + o.w + w / 2 + 2, o.y + o.h + h / 2 + 2);
+        });
+        if (!cands.length) break;
+        cands.sort((a, b) => (a.a - b.a) || (a.d - b.d));
+        if (cands[0].a >= best.a) break;
+        best = cands[0];
+      }
+      const nx = Math.round(best.x), ny = Math.round(best.y);
+      btn.style.left = nx + "px";
+      btn.style.top = ny + "px";
+      /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 라벨에 가리지 않는 자리 */
+      if (tagW && tagH) {
+        const marks = ["tag-up", "tag-right", "tag-left"];
+        const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
+        const area = (r) => {
+          let sum = 0;
+          for (let i = 0; i < tagObs.length; i++) {
+            const o = tagObs[i];
+            const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+            const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+            if (ox > 0 && oy > 0) sum += ox * oy;
+          }
+          return sum;
+        };
+        const cands = [
+          { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
+          { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
+          { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
+          { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
+        ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
+        let pick = null;
+        for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
+        if (pick === null) {
+          let bestA = Infinity;
+          cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
+        }
+        marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
+        if (pick && pick.a === 0) tagObs.push(pick.r);
+      } else {
+        btn.classList.remove("tag-up", "tag-right", "tag-left");
+      }
+    });
+  }
+
   function renderHotspots(room) {
     const box = $("hotspots");
     box.innerHTML = "";
+    uiMetrics();
+    layoutScene();
+    const ir = sceneImageRect();
     room.hotspots.forEach((h) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "hotspot" + (progressFound(h.id) ? " done" : "");
-      btn.style.left = h.x + "%";
-      btn.style.top = h.y + "%";
+      btn.style.left = (ir ? ir.x + h.x / 100 * ir.w : h.x / 100 * box.clientWidth) + "px";
+      btn.style.top = (ir ? ir.y + h.y / 100 * ir.h : h.y / 100 * box.clientHeight) + "px";
+      btn.dataset.px = h.x;
+      btn.dataset.py = h.y;
       btn.setAttribute("aria-label", h.label);
       btn.innerHTML = `<span class="ico">${h.icon}</span><span class="tag">${esc(h.label)}</span>`;
       btn.addEventListener("mouseenter", () => Sound.sfx.hover());
@@ -457,6 +694,7 @@
     box.classList.add("reveal");
     clearTimeout(box._revealTimer);
     box._revealTimer = setTimeout(() => box.classList.remove("reveal"), 3600);
+    relayout();
   }
   function progressFound(id) { return !!prog().found[id]; }
 
@@ -2136,6 +2374,14 @@
     refreshContinue();
     showScreen("screen-title");
     initIntro();
+    let rzTimer = 0;
+    const onResize = () => {
+      clearTimeout(rzTimer);
+      rzTimer = setTimeout(relayout, 90);
+    };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

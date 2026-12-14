@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>일곱 번째 문 · EP02 부호의 시장 — 중1 수학 2단원 방탈출</title>
+<title>여덟 번째 문 · EP02 부호의 시장 — 중1 수학 2단원 방탈출</title>
 <meta name="description" content="중학교 1학년 수학 2단원(정수와 유리수)을 부호의 시장 미스터리 방탈출로 익히는 웹 게임. 조수 슬라이더, 부호 잉크 믹서, 큰 저울, 그리고 두 개의 엔딩.">
 <meta name="theme-color" content="#050b0d">
-<meta property="og:title" content="일곱 번째 문 — EP02 부호의 시장">
+<meta property="og:title" content="여덟 번째 문 — EP02 부호의 시장">
 <meta property="og:description" content="빚이 무게가 되는 시장. 180이 +180으로 뒤집힌 장부. 부호로 시장을 세워라.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="./assets/img/title.jpg">
@@ -57,7 +57,7 @@
     <div class="title-inner">
       <div class="kicker">새벽중학교 별관 · 이틀째 새벽</div>
       <h1 class="game-title">부호의 <span class="accent">시장</span></h1>
-      <div class="title-en">THE SEVENTH DOOR · EP02 · 정수와 유리수</div>
+      <div class="title-en">THE EIGHTH DOOR · EP02 · 정수와 유리수</div>
       <p class="title-lead">2층 계단참의 문 너머, 빚이 무게가 되는 시장.<br>장부의 180은 +180으로 뒤집혀 있고, 동생 유나의 나이 칸은 0이다.<br>부호를 이해한 사람만, 큰 저울을 세울 수 있다.</p>
       <p class="title-sub">중1 수학 2단원 · <b>정수와 유리수</b></p>
 
@@ -85,7 +85,7 @@
     </div>
 
     <div class="title-foot">
-      <span>일곱 번째 문 · EP02</span>
+      <span>여덟 번째 문 · EP02</span>
       <a href="../index.html">← 프로젝트 목록</a>
     </div>
   </section>
@@ -93,8 +93,11 @@
   <!-- ══════════════════════════ 게임 ══════════════════════════ -->
   <section id="screen-game" class="screen">
     <div class="stage" id="stage">
-      <div class="bg-layer" id="bgA"></div>
-      <div class="bg-layer" id="bgB"></div>
+      <div class="bg-ambient" id="bgAmbient" aria-hidden="true"></div>
+      <div class="bg-frame" id="bgFrame">
+        <div class="bg-layer" id="bgA"></div>
+        <div class="bg-layer" id="bgB"></div>
+      </div>
       <div class="ambient" id="ambient"></div>
       <div class="vignette"></div>
       <div class="flicker" id="flicker"></div>
@@ -198,7 +201,7 @@
           <button type="button" class="btn-primary" id="againBtn">다시 하기</button>
           <button type="button" class="btn-ghost" id="endTitleBtn">타이틀로</button>
         </div>
-        <p class="end-foot">일곱 번째 문 · EP02</p>
+        <p class="end-foot">여덟 번째 문 · EP02</p>
       </div>
     </div>
   </section>

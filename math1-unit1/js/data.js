@@ -1,5 +1,5 @@
 /* ==========================================================================
-   일곱 번째 문 · EP01 — 1시의 교실 (소인수분해)
+   여덟 번째 문 · EP01 — 1시의 교실 (소인수분해)
    data.js — 스토리 · 방 · 퍼즐 · 단서 · 해설
    세계관 정본: docs/world-bible.md v3.1 · docs/episodes/ep01-midnight-classroom.md
    1단계(암산 핵심 개념) → 일반 엔딩 / 2단계(오개념 함정) → 진엔딩
@@ -8,8 +8,8 @@
 
 const GAME = {
   meta: {
-    title: "일곱 번째 문",
-    titleEn: "THE SEVENTH DOOR",
+    title: "여덟 번째 문",
+    titleEn: "THE EIGHTH DOOR",
     episode: "EP01",
     subtitle: "중학교 1학년 수학 · 1단원",
     unit: "소인수분해",

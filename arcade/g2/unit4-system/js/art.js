@@ -302,14 +302,19 @@
     /* pair — 두 카드 + 두 램프 */
     if (kind === 'pair' || kind === 'verdict') {
       var railH = clamp(rest.h * 0.185, 34, 106);
+      var cH0 = clamp(rest.h * 0.40, 110 * K, 210 * K);
+      var needH = railH * 2 + gap * 3 + cH0;
+      if (needH > rest.h) { railH *= (rest.h - cH0 - gap * 3) / (railH * 2); }
+      var deckH2 = railH * 2 + gap * 3 + cH0;
+      var y02 = rest.y + Math.max(0, (rest.h - deckH2) / 2);
       out.rails = [
-        { x: rest.x, y: rest.y, w: rest.w, h: railH, idx: 0 },
-        { x: rest.x, y: rest.y + railH + gap, w: rest.w, h: railH, idx: 1 }
+        { x: rest.x, y: y02, w: rest.w, h: railH, idx: 0 },
+        { x: rest.x, y: y02 + railH + gap, w: rest.w, h: railH, idx: 1 }
       ];
-      var cy = rest.y + railH * 2 + gap * 2;
+      var cy = y02 + railH * 2 + gap * 2;
       var ch = rest.h - (cy - rest.y);
       out.pairCards = [];
-      var cH = Math.min(Math.max(96 * K, ch * 0.62), 176 * K);
+      var cH = Math.min(Math.max(96 * K, Math.min(ch * 0.92, cH0)), 210 * K);
       var cyy = cy + Math.max(0, (ch - cH) / 2);
       if (kind === 'pair') {
         var cw = (rest.w - gap) / 2;
@@ -405,7 +410,7 @@
     ctx.lineWidth = 1.4;
     rr(ctx, r.x + 6, r.y + (r.h - bh) / 2 - 1, bh, bh, bh * 0.3);
     ctx.fill(); ctx.stroke();
-    mtx(ctx, o.badge || (r.idx === 0 ? '①' : '②'), r.x + 6 + bh / 2, r.y + r.h / 2, Math.max(9, bh * 0.56), r.idx === 0 ? '#1668a8' : GOLD_D, 900, 'center', 'middle');
+    txt(ctx, o.badge || (r.idx === 0 ? '①' : '②'), r.x + 6 + bh / 2, r.y + r.h / 2 + 0.5, Math.max(10, bh * 0.62), r.idx === 0 ? '#1668a8' : GOLD_D, 900, 'center', 'middle');
 
     /* 식 */
     var fs = Math.min(r.h * 0.46, r.w * 0.090, 27 * K);
@@ -628,7 +633,7 @@
     /* 두 램프 줄 — ①/② 에 대입한 식까지 보여 준다 */
     var n = 2;
     var rowTop = r.y + r.h * (hasLamp ? 0.50 : 0.72);
-    var rowH = Math.min((r.h * (hasLamp ? 0.44 : 0.24)) / n, 26);
+    var rowH = Math.min((r.h * (hasLamp ? 0.46 : 0.24)) / n, 34);
     var rowW = r.w - 14;
     for (var i = 0; i < n; i++) {
       var res = o.lamps ? o.lamps[i] : null;
@@ -640,8 +645,8 @@
       ctx.lineWidth = 1.4;
       rr(ctx, r.x + 7, ry, rowW, rowH, Math.min(7, rowH * 0.4));
       ctx.fill(); ctx.stroke();
-      var fs = Math.max(8, Math.min(11.5 * K, rowH * 0.62));
-      mtx(ctx, i === 0 ? '①' : '②', r.x + 15, ry + rowH / 2 + 1, fs, res === false ? ROSE : (res ? MINT_D : DIM), 900, 'center', 'middle');
+      var fs = Math.max(8.5, Math.min(14 * K, rowH * 0.56));
+      txt(ctx, i === 0 ? '①' : '②', r.x + 16, ry + rowH / 2 + 1, fs + 1, res === false ? ROSE : (res ? MINT_D : DIM), 900, 'center', 'middle');
       var eqTxt = o.eqs ? substLine(o.eqs[i], pair, res === null || res === undefined) : (i === 0 ? '식 ① 검문' : '식 ② 검문');
       var mark = res === true ? ' ✓' : res === false ? ' ✗' : '';
       mtx(ctx, eqTxt + mark, r.x + 26, ry + rowH / 2 + 1, fs, res === false ? '#a3344a' : (res ? '#1f7a3d' : SOFT), 800, 'left', 'middle');
@@ -795,7 +800,7 @@
         ctx.save();
         ctx.fillStyle = li === 0 ? 'rgba(30,111,208,.95)' : 'rgba(196,141,0,.95)';
         ctx.beginPath(); ctx.arc(bx2, by2, Math.max(6, cell * 0.18), 0, Math.PI * 2); ctx.fill();
-        mtx(ctx, li === 0 ? '①' : '②', bx2, by2 + 1, Math.max(7, cell * 0.22), '#fff', 900, 'center', 'middle');
+        txt(ctx, li === 0 ? '①' : '②', bx2, by2 + 1, Math.max(8, cell * 0.26), '#fff', 900, 'center', 'middle');
         ctx.restore();
       }
     }

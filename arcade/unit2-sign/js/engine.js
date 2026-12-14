@@ -178,11 +178,23 @@
     el.help.classList.remove('on');
     if (helpPaused) { helpPaused = false; setPaused(false); }
   }
+  /* '이 스테이지 처음부터' — 버린 판의 시도는 그 스테이지 집계에서 빼 준다.
+     (누적 점수·오개념 진단은 그대로 이어 간다. 리포트 정답률만 실제 판으로 남긴다) */
+  function resetStageStat(idx) {
+    if (!S || !S.stat || !S.stat.rows || !S.stat.rows[idx]) return;
+    var row = S.stat.rows[idx];
+    S.stat.total = Math.max(0, S.stat.total - row.total);
+    S.stat.firstTry = Math.max(0, S.stat.firstTry - row.firstTry);
+    row.total = 0; row.firstTry = 0;
+  }
+
   function restartStage() {
     setPaused(false);
     if (!S) return show('title');
-    if (S.mode === 'campaign') { enterStage(S.stageIdx); show('play'); startRound(); }
-    else { startMode(S.mode); }
+    if (S.mode === 'campaign') {
+      resetStageStat(S.stageIdx);
+      enterStage(S.stageIdx); show('play'); startRound();
+    } else { startMode(S.mode); }
   }
 
   /* -------------------------------------------------------------- viewport */
@@ -1523,7 +1535,8 @@
     SFX.play('shatter');
     var p = proj(side === 0 ? -G.road * 0.5 : G.road * 0.5, G.gateTop * 0.5, S.gateZ);
     ring(p.x, p.y, GOOD_RGB, 80);
-    float(p.x, p.y - 26, '장벽 파쇄!', '#bdfaff', 16);
+    /* 두 장벽이 거의 같은 순간에 깨지면 같은 문구가 두 번 겹쳐 뜬다 — 태그로 하나만 유지 */
+    float(p.x, p.y - 26, '장벽 파쇄!', '#bdfaff', 16, 'shatter');
   }
 
   /* 40~48조각 유리 파편 — 게이트 평면에서 사방으로 */
@@ -1893,7 +1906,7 @@
   /* PC 사이드 대시보드 — 현재 스테이지와 연계된 부호 공식·진행도·티어 */
   var GUIDE_ROWS = [
     { badge: '①', title: '부호는 방향', rows: [['+(−a)', '왼쪽으로 a'], ['−a', '왼쪽으로 a'], ['+(−a) = −a', '빼기와 같은 방향']] },
-    { badge: '②', title: '뺼셈은 방향 뒤집기', rows: [['−(−a) = +a', '두 번 뒤집기'], ['−(+a) = −a', '한 번 뒤집기'], ['a − (−b) = a + b', '부호가 바뀈다']] },
+    { badge: '②', title: '뺄셈은 방향 뒤집기', rows: [['−(−a) = +a', '두 번 뒤집기'], ['−(+a) = −a', '한 번 뒤집기'], ['a − (−b) = a + b', '부호가 바뀈다']] },
     { badge: '③', title: '곱셈·나눗셈의 부호', rows: [['(−)×(−) = (+)', '음수끼리'], ['(−)÷(−) = (+)', '나눗셈도 같다'], ['÷(1/2) = ×2', '역수 곱']] },
     { badge: '④', title: '혼합계산 순서', rows: [['× ÷ 먼저', '그다음 + −'], ['(−2)² = +4', '괄호까지 제곱'], ['−2² = −4', '앞 부호는 남는다']] },
     { badge: '⑤', title: '함정 총정리', rows: [['(−2)² ≠ −2²', '4 vs −4'], ['−1/2 < −1/3', '수직선 오른쪽이 크다'], ['0 × a = 0', '가장 작은 결과']] }
@@ -1928,8 +1941,12 @@
     html += '<div class="pk-stat"><span>게이트</span><b>' + Math.min(S.ri + 1, rounds || 99) + '<small>/' + (rounds || '∞') + '</small></b></div>';
     if (hp !== null) html += '<div class="pk-stat"><span>보스 실드</span><b>' + hp + '<small>겹</small></b></div>';
     html += '<div class="pk-stat"><span>현재 점수</span><b>' + S.score.toLocaleString() + '</b></div>';
-    html += '<div class="pk-stat"><span>최고 점수</span><b>' + (save.best.score || 0).toLocaleString() + '</b></div>';
-    html += '<div class="pk-stat"><span>최대 콤보</span><b>' + Math.max(S.maxCombo, save.best.combo || 0) + '</b></div>';
+    /* 최고 점수·최대 콤보는 지금 모드의 기록으로 — 타임어택 중에 스테이지 최고 점수가 뜨던 문제 */
+    var bestScore = S.mode === 'timeattack' ? (save.timeattack.score || 0)
+      : (S.mode === 'endless' ? (save.endless.score || 0) : (save.best.score || 0));
+    var bestCombo = S.mode === 'campaign' ? (save.best.combo || 0) : 0;
+    html += '<div class="pk-stat"><span>최고 점수</span><b>' + bestScore.toLocaleString() + '</b></div>';
+    html += '<div class="pk-stat"><span>최대 콤보</span><b>' + Math.max(S.maxCombo, bestCombo) + '</b></div>';
     if (el.sideProgress && html !== progSig) { progSig = html; el.sideProgress.innerHTML = html; }
     var rp = S.stat.total ? Math.round(S.stat.firstTry / S.stat.total * 100) : 0;
     var rh = '<div class="pk-kv"><span>정답</span><b>' + S.stat.firstTry + '<small> / ' + S.stat.total + '</small></b></div>' +

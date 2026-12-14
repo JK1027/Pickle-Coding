@@ -302,117 +302,114 @@
     var hueA = side === 0 ? 'rgba(120,220,255,' : 'rgba(255,214,120,';
     var hueB = side === 0 ? 'rgba(77,171,247,' : 'rgba(255,197,61,';
     var lineCol = side === 0 ? SKY : GOLD_D;
-    var archR = Math.min(r.w * 0.46, r.h * 0.5);
-    var baseY = r.y + r.h;
     var cx = r.x + r.w / 2;
-    var archTop = r.y + r.h * 0.03;
+    var baseY = r.y + r.h;
+
+    /* --- 표지판 (게이트 위) --- */
+    var plateW = Math.min(r.w * 0.98, r.h * 1.05);
+    var plateH = Math.max(30, r.h * 0.235);
+    var plateY = r.y;
+    ctx.save();
+    shadow(ctx, state === 'bad' ? 'rgba(226,87,111,.35)' : 'rgba(31,71,110,.18)', 14, 5);
+    ctx.fillStyle = state === 'ok' ? 'rgba(235,255,244,.98)' : state === 'bad' ? 'rgba(255,240,244,.98)' : 'rgba(255,255,255,.97)';
+    rr(ctx, cx - plateW / 2, plateY, plateW, plateH, Math.min(14, plateH * 0.38));
+    ctx.fill();
+    noShadow(ctx);
+    ctx.strokeStyle = state === 'ok' ? 'rgba(78,203,113,.85)' : state === 'bad' ? 'rgba(226,87,111,.85)' : hueB + '.6)';
+    ctx.lineWidth = 2; ctx.stroke();
+    /* 위에서 내려오는 매다는 줄 */
+    ctx.strokeStyle = 'rgba(160,180,200,.45)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(cx - plateW * 0.32, r.y);
+    ctx.lineTo(cx - plateW * 0.32, r.y - 5);
+    ctx.moveTo(cx + plateW * 0.32, r.y);
+    ctx.lineTo(cx + plateW * 0.32, r.y - 5);
+    ctx.stroke();
+    ctx.restore();
+    var fs = Math.min(plateH * 0.60, plateW * 0.24);
+    drawIneq(ctx, label, cx, plateY + plateH / 2, fs, { maxW: plateW - 14, color: INK, opColor: lineCol });
+
+    /* --- 아치 --- */
+    var ay = plateY + plateH + Math.max(6, r.h * 0.035);
+    var ah = baseY - ay;
+    var postW = Math.max(7, r.w * 0.095);
+    var span = Math.min(r.w * 0.76, ah * 1.05);
+    var leftX = cx - span / 2, rightX = cx + span / 2;
+    var postTop = ay + Math.max(10, ah * 0.26);
 
     ctx.save();
     /* 바닥 발광 */
-    var fg = ctx.createRadialGradient(cx, baseY, 2, cx, baseY, r.w * 0.7);
-    fg.addColorStop(0, hueA + '.42)');
+    var fg = ctx.createRadialGradient(cx, baseY, 2, cx, baseY, r.w * 0.66);
+    fg.addColorStop(0, hueA + '.40)');
     fg.addColorStop(1, hueA + '0)');
     ctx.fillStyle = fg;
     ctx.beginPath();
-    ctx.ellipse(cx, baseY, r.w * 0.55, r.h * 0.10, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, baseY, r.w * 0.5, Math.max(6, ah * 0.075), 0, 0, Math.PI * 2);
     ctx.fill();
 
-    /* 아치 기둥 */
-    var postW = Math.max(7, r.w * 0.085);
-    var postH = r.h * 0.74;
-    var span = r.w * 0.78;
-    var leftX = cx - span / 2, rightX = cx + span / 2;
-    var topY = baseY - postH;
-    ctx.lineCap = 'round';
-    var lg = ctx.createLinearGradient(0, topY, 0, baseY);
-    if (state === 'ok') {
-      lg.addColorStop(0, 'rgba(78,203,113,.95)'); lg.addColorStop(1, 'rgba(47,191,160,.35)');
-    } else if (state === 'bad') {
-      lg.addColorStop(0, 'rgba(226,87,111,.95)'); lg.addColorStop(1, 'rgba(226,87,111,.30)');
-    } else {
-      lg.addColorStop(0, hueB + '.92)'); lg.addColorStop(1, hueB + '.26)');
+    /* 홀로그램 막 */
+    var active = state === 'commit' || state === 'hover';
+    ctx.globalAlpha = active ? 0.55 : 0.30;
+    var vg = ctx.createLinearGradient(0, postTop, 0, baseY);
+    vg.addColorStop(0, hueA + '.55)');
+    vg.addColorStop(1, hueA + '.04)');
+    ctx.fillStyle = vg;
+    ctx.beginPath();
+    ctx.moveTo(leftX + postW * 0.4, baseY);
+    ctx.lineTo(rightX - postW * 0.4, baseY);
+    ctx.lineTo(rightX - postW * 0.4, postTop);
+    ctx.quadraticCurveTo(cx, ay - ah * 0.06, leftX + postW * 0.4, postTop);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 0.5;
+    ctx.strokeStyle = 'rgba(255,255,255,.75)';
+    ctx.lineWidth = 1.3;
+    for (var k = 0; k < 3; k++) {
+      var yy = lerp(postTop, baseY, ((t * 0.42 + k * 0.33) % 1));
+      ctx.beginPath();
+      ctx.moveTo(leftX + postW * 0.5, yy);
+      ctx.lineTo(rightX - postW * 0.5, yy);
+      ctx.stroke();
     }
+    ctx.globalAlpha = 1;
+
+    /* 기둥 */
+    ctx.lineCap = 'round';
+    var lg = ctx.createLinearGradient(0, postTop, 0, baseY);
+    if (state === 'ok') { lg.addColorStop(0, 'rgba(78,203,113,.95)'); lg.addColorStop(1, 'rgba(47,191,160,.35)'); }
+    else if (state === 'bad') { lg.addColorStop(0, 'rgba(226,87,111,.95)'); lg.addColorStop(1, 'rgba(226,87,111,.30)'); }
+    else { lg.addColorStop(0, hueB + '.92)'); lg.addColorStop(1, hueB + '.28)'); }
     ctx.strokeStyle = lg;
     ctx.lineWidth = postW;
     ctx.beginPath();
-    ctx.moveTo(leftX, baseY); ctx.lineTo(leftX, topY + r.h * 0.10);
-    ctx.moveTo(rightX, baseY); ctx.lineTo(rightX, topY + r.h * 0.10);
+    ctx.moveTo(leftX, baseY); ctx.lineTo(leftX, postTop);
+    ctx.moveTo(rightX, baseY); ctx.lineTo(rightX, postTop);
     ctx.stroke();
 
     /* 아치 머리 */
+    ctx.strokeStyle = state === 'ok' ? 'rgba(78,203,113,.95)' : state === 'bad' ? 'rgba(226,87,111,.95)' : hueB + '.88)';
+    ctx.lineWidth = postW * 0.95;
     ctx.beginPath();
-    ctx.strokeStyle = state === 'ok' ? 'rgba(78,203,113,.95)' : state === 'bad' ? 'rgba(226,87,111,.95)' : hueB + '.85)';
-    ctx.lineWidth = postW * 0.92;
-    ctx.moveTo(leftX, topY + r.h * 0.10);
-    ctx.quadraticCurveTo(cx, topY - r.h * 0.10, rightX, topY + r.h * 0.10);
+    ctx.moveTo(leftX, postTop);
+    ctx.quadraticCurveTo(cx, ay - ah * 0.06, rightX, postTop);
     ctx.stroke();
 
-    /* 홀로그램 막 (스캔선) */
-    ctx.save();
-    ctx.globalAlpha = state === 'hover' || state === 'commit' ? 0.55 : 0.24;
-    var vg = ctx.createLinearGradient(0, topY, 0, baseY);
-    vg.addColorStop(0, hueA + '.55)');
-    vg.addColorStop(1, hueA + '.02)');
-    ctx.fillStyle = vg;
+    /* 램프 */
     ctx.beginPath();
-    ctx.moveTo(leftX + postW * 0.5, baseY);
-    ctx.lineTo(rightX - postW * 0.5, baseY);
-    ctx.lineTo(rightX - postW * 0.5, topY + r.h * 0.14);
-    ctx.quadraticCurveTo(cx, topY + r.h * 0.0, leftX + postW * 0.5, topY + r.h * 0.14);
-    ctx.closePath();
+    ctx.fillStyle = state === 'ok' ? '#4ecb71' : state === 'bad' ? '#e2576f' : (active ? GOLD : 'rgba(203,217,232,.9)');
+    ctx.arc(cx, ay - ah * 0.02, Math.max(3, postW * 0.42), 0, Math.PI * 2);
     ctx.fill();
-    /* 흐르는 선 */
-    ctx.globalAlpha = 0.55;
-    ctx.strokeStyle = 'rgba(255,255,255,.7)';
-    ctx.lineWidth = 1.4;
-    for (var k = 0; k < 3; k++) {
-      var yy = lerp(topY + r.h * 0.16, baseY, ((t * 0.35 + k * 0.33) % 1));
-      ctx.beginPath();
-      ctx.moveTo(leftX + postW * 0.7, yy);
-      ctx.lineTo(rightX - postW * 0.7, yy);
-      ctx.stroke();
-    }
-    ctx.restore();
 
-    /* 해 판 — 게이트에 적힌 해 */
-    var plateW = Math.min(r.w * 0.96, r.h * 0.96), plateH = Math.max(32, r.h * 0.26);
-    var plateY = r.y + r.h * 0.42 - plateH / 2;
-    ctx.save();
-    shadow(ctx, state === 'bad' ? 'rgba(226,87,111,.35)' : 'rgba(31,71,110,.18)', 14, 5);
-    ctx.fillStyle = state === 'ok' ? 'rgba(235,255,244,.97)' : state === 'bad' ? 'rgba(255,240,244,.97)' : 'rgba(255,255,255,.96)';
-    rr(ctx, cx - plateW / 2, plateY, plateW, plateH, Math.min(14, plateH * 0.4));
-    ctx.fill();
-    noShadow(ctx);
-    ctx.strokeStyle = state === 'ok' ? 'rgba(78,203,113,.85)' : state === 'bad' ? 'rgba(226,87,111,.85)' : hueB + '.55)';
-    ctx.lineWidth = 1.8; ctx.stroke();
-    ctx.restore();
-    var fs = Math.min(plateH * 0.62, plateW * 0.20);
-    drawIneq(ctx, label, cx, plateY + plateH / 2, fs, { maxW: plateW - 12, color: INK, opColor: lineCol });
-
-    /* 아래쪽 키 힌트 */
+    /* 키 힌트 */
     var hint = o.key || (side === 0 ? '1' : '2');
-    ctx.save();
-    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    ctx.fillStyle = 'rgba(255,255,255,.94)';
     ctx.strokeStyle = 'rgba(210,224,238,.95)';
     ctx.lineWidth = 1.4;
-    rr(ctx, cx - 13, baseY - r.h * 0.005 - 2, 26, 20, 7);
+    rr(ctx, cx - 13, baseY - 15, 26, 20, 7);
     ctx.fill(); ctx.stroke();
-    mtx(ctx, hint, cx, baseY + 11, 11, DIM, 800, 'center');
+    mtx(ctx, hint, cx, baseY - 1, 11, DIM, 800, 'center');
     ctx.restore();
-
-    /* 진행 중 화살표 */
-    if (o.progress !== undefined && o.progress > 0 && state === 'commit') {
-      ctx.save();
-      ctx.globalAlpha = 0.7;
-      ctx.fillStyle = hueB + '.8)';
-      for (var a = 0; a < 3; a++) {
-        var ay = lerp(baseY - r.h * 0.02, topY + r.h * 0.2, ((t * 1.6 + a * 0.3) % 1));
-        ctx.beginPath();
-        ctx.moveTo(cx - 7, ay); ctx.lineTo(cx, ay - 7); ctx.lineTo(cx + 7, ay);
-        ctx.closePath(); ctx.fill();
-      }
-      ctx.restore();
-    }
   }
 
   /* ---------------------------------------------------------------- lever */

@@ -751,8 +751,8 @@
     }
 
     /* 러너 */
-    var rh = Math.min(L.field.h * 0.44, L.field.w * 0.24, 150);
-    var rxp = cx0, ryp = gy + L.field.h * 0.13;
+    var rh = Math.min(L.field.h * 0.34, L.field.w * 0.24, 150);
+    var rxp = cx0, ryp = L.field.y + L.field.h * 0.95;
     var tilt = 0;
     if (S.gate.side >= 0) {
       var target = L.gates[S.gate.side];
@@ -760,12 +760,11 @@
       if (S.gate.phase === 'dash') k = clamp(S.gate.t / 0.40, 0, 1);
       else if (S.gate.phase === 'pass' || S.gate.phase === 'miss') k = 1;
       rxp = A.lerp(cx0, target.x + target.w / 2, k);
-      ryp = A.lerp(ryp, target.y + target.h * 0.62, k);
+      ryp = A.lerp(ryp, target.y + target.h * 0.80, k);
       rh = A.lerp(rh, rh * 0.55, k);
       tilt = 0.10 * Math.sin(S.t * 22) * k;
     } else {
-      /* 대기 중 — 살짝 앞뒤로 */
-      ryp += Math.sin(t * 3.2) * L.field.h * 0.008;
+      ryp += Math.sin(t * 3.2) * L.field.h * 0.006;
     }
     A.drawRunner(ctx, rxp, ryp, rh, { t: t, glow: true, tilt: tilt });
 
@@ -794,9 +793,9 @@
     A.drawGate(ctx, g, { side: 1, label: st.op, t: t, state: state, key: '⌄', hint: '' });
     S.hit.push({ id: 'gate', i: 0, x: g.x, y: g.y, w: g.w, h: g.h });
 
-    var rh = Math.min(L.field.h * 0.40, L.field.w * 0.30, 140);
+    var rh = Math.min(L.field.h * 0.34, L.field.w * 0.30, 140);
     var pt = clamp(S.gate.pt || 0, 0, 1);
-    var ryp = A.lerp(g.y + g.h + L.field.h * 0.12, g.y + g.h * 0.74, pt * pt);
+    var ryp = A.lerp(L.field.y + L.field.h * 0.97, g.y + g.h * 0.86, pt * pt);
     var fx = Math.min(1, pt * 1.15);
     var rsz = rh * (1 - fx * 0.18);
     A.drawRunner(ctx, cx, ryp, rsz, { t: t, glow: true });

@@ -765,3 +765,7 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .dots i{width:15px;height:5px;border-radius:99px;background:#e3ecf5;display:block;transition:.2s}
 .dots i.on{background:var(--pk-gold)}
 @media (max-width:560px){ .dots{display:none} }
+
+/* 피드백 배너 자리 — 캔버스 맨 아래에 고정 */
+.feed{left:5px;right:5px;margin:0 auto;width:calc(100% - 10px)}
+@media (max-width:560px){ .intro-art{width:52px;right:6px;top:6px} }

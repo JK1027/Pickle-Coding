@@ -670,10 +670,14 @@
     A.drawBoard(ctx, bb, {});
     S.hit = [];
 
+    /* 피드백 배너가 놓이는 아래 띄를 비워 둔다 — 레버·착지 버튼을 가리지 않게 */
+    var feedH = clamp(bb.h * 0.055, 26, 40);
+    var content = { x: bb.x, y: bb.y, w: bb.w, h: bb.h - feedH };
+
     var kind = stepKind();
-    var L = A.layout(bb, view.tall, kind);
+    var L = A.layout(content, view.tall, kind);
     if (!S.boss) {
-      A.deckHeader(ctx, bb, 'GATE RUN · BRIDGE ' + stageBadge(), mode === 'timeattack' ? Math.ceil(Math.max(0, 60 - S.limitT)) + 's' : Math.ceil(Math.max(0, S.timeLeft)) + 's');
+      A.deckHeader(ctx, content, 'GATE RUN · BRIDGE ' + stageBadge(), mode === 'timeattack' ? Math.ceil(Math.max(0, 60 - S.limitT)) + 's' : Math.ceil(Math.max(0, S.timeLeft)) + 's');
     }
 
     if (S.boss) {

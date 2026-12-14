@@ -331,12 +331,12 @@
     drawIneq(ctx, label, cx, plateY + plateH / 2, fs, { maxW: plateW - 14, color: INK, opColor: lineCol });
 
     /* --- 아치 --- */
-    var ay = plateY + plateH + Math.max(6, r.h * 0.035);
+    var ay = plateY + plateH + 2;
     var ah = baseY - ay;
-    var postW = Math.max(7, r.w * 0.095);
-    var span = Math.min(r.w * 0.76, ah * 1.05);
+    var postW = Math.max(7, r.w * 0.10);
+    var span = Math.min(r.w * 0.90, ah * 1.25);
     var leftX = cx - span / 2, rightX = cx + span / 2;
-    var postTop = ay + Math.max(10, ah * 0.26);
+    var postTop = ay + Math.max(8, ah * 0.17);
 
     ctx.save();
     /* 바닥 발광 */

@@ -1569,11 +1569,18 @@ body { background: #080b10; }
   .stamp-mode-btn { font-size: 11.5px; padding: 7px 10px; }
 }
 
-/* 짧은 가로 화면 — 대화 다시 보기 버튼이 다음 방 화살표와 겹치지 않게 */
+/* 짧은 가로 화면 — 장치 버튼과 대화 다시 보기가 화살표·핫스팟을 덮지 않게 */
 @media (max-height: 560px) {
-  .guide-fab { right: 70px; bottom: calc(var(--dlg-h, 118px) + 10px); }
-  .puzzle-fab { bottom: calc(var(--dlg-h, 118px) + 46px); }
+  .puzzle-fab {
+    left: 56px; right: auto; transform: none;
+    bottom: calc(var(--dlg-h, 118px) + 8px);
+    padding: 8px 14px; font-size: 12px;
+  }
+  .puzzle-fab:hover { transform: translateY(-2px); }
+  .puzzle-fab.locked::after { box-shadow: none; }
+  .guide-fab { right: 12px; bottom: calc(var(--dlg-h, 118px) + 8px); }
   .nav-tip { display: none; }
+  .nav-arrow { height: 62px; }
 }
 
 /* 위첨자 — 390px에서도 지수가 작아지지 않게 */

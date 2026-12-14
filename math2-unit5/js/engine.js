@@ -3639,6 +3639,11 @@
   }
 
   function copyPassword() {
+    /* 1단계를 마치기 전에는 암호를 보여 주지 않는다 — 마지막 자물쇠의 답이 암호다 */
+    if (!state.unlocked) {
+      toast("1단계를 마치면 암호가 열립니다", "warn");
+      return;
+    }
     const text = GAME.meta.password;
     const done = () => toast("암호를 복사했습니다 · " + text);
     if (navigator.clipboard && navigator.clipboard.writeText) {

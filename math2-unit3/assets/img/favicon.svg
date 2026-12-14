@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <rect width="32" height="32" rx="6" fill="#070d12"/>
+  <!-- 다리 아치 -->
+  <path d="M4 24c0-7.7 5.4-14 12-14s12 6.3 12 14" fill="none" stroke="#e8a06a" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- 난간 -->
+  <path d="M4 19h24" stroke="#efe6d2" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- 새겨진 600 -->
+  <text x="16" y="31" font-family="monospace" font-size="9" fill="#ffd9ac" text-anchor="middle">600</text>
+</svg>

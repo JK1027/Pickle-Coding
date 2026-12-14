@@ -1009,7 +1009,7 @@
 
   function drawChef(G) {
     if (!A.spr.chef.ok) return;
-    var ch = G.H * (view.tall ? 0.165 : 0.34);
+    var ch = G.H * (view.tall ? 0.145 : 0.34);
     var cw = ch * A.spr.chef.w / A.spr.chef.h;
     var bob = Math.sin((S ? S.t : 0) * 2.2) * ch * 0.012;
     var px = G.chef.x, py = G.chef.y + ch * 0.10;

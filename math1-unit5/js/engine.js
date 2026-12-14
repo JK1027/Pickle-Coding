@@ -863,7 +863,7 @@
     if (h.need && !hasItem(h.need)) {
       const lines = h.needLines && h.needLines.length
         ? h.needLines
-        : [{ who: "taeo", text: "지금은 열리지 않습니다. 다른 것부터 찾아보죠." }];
+        : [{ who: "jeongsik", text: "지금은 열리지 않습니다. 다른 것부터 찾아보죠." }];
       say(lines);
       toast(`${subjParticle(`『${itemDef(h.need).name}』`)} 필요하다`, "warn");
       return;
@@ -965,6 +965,21 @@
 
   /* ───────────────────────── 대화 ───────────────────────── */
   /* ─────────── 반신 스탠딩 — 말하는 사람이 대사창 위로 올라온다 ─────────── */
+  /* 반신 그림은 한 장에 0.5~1MB다. 대사가 빨리 넘어가면 화면 쪽 img 의 요청이 중간에 취소되어
+     (ERR_ABORTED) 다음 등장에서 또 받아야 한다. 인물별 로더를 붙들어 두고 다 받은 뒤 화면에 건다. */
+  const bustLoaders = {};
+  function loadBust(url, apply) {
+    let e = bustLoaders[url];
+    if (!e) {
+      const el = new Image();
+      e = bustLoaders[url] = { el, ready: false, apply: null };
+      el.onload = () => { e.ready = true; if (e.apply) e.apply(); };
+      el.onerror = () => { e.ready = true; if (e.apply) e.apply(); };
+      el.src = url;
+    }
+    e.apply = apply;
+    if (e.ready) apply();
+  }
   function portraitFor(who) {
     const wrap = $("standing");
     const img = $("standingImg");
@@ -980,8 +995,9 @@
     }
     if (img.dataset.who !== key) {
       img.dataset.who = key;
-      img.src = ch.bust;
       img.alt = ch.name + " 반신";
+      /* 바로 src 를 바꾸면 앞 인물 그림 요청이 취소된다 — 미리 받아 둔 뒤에만 건다 */
+      loadBust(ch.bust, () => { if (img.dataset.who === key) img.src = ch.bust; });
     }
     /* 얼굴 크기가 인물마다 달라서, 상반신 클로즈업은 조금 줄여 세운다 */
     wrap.style.setProperty("--bust-scale", ch.bustScale || 1);
@@ -1156,7 +1172,7 @@
       renderHotspots(room);
       say(room.gate && room.gate.nudge && room.gate.nudge.length
         ? room.gate.nudge
-        : [{ who: "taeo", text: "아직 주변을 다 살펴보지 않았습니다. 단서부터 확인하죠." }]);
+        : [{ who: "jeongsik", text: "아직 주변을 다 살펴보지 않았습니다. 단서부터 확인하죠." }]);
       updateFab(room);
       return;
     }
@@ -2613,6 +2629,7 @@
       const hit = Math.abs(v - target) < 0.001;
       stage.classList.toggle("hit", hit);
       beam.classList.toggle("hit", hit);
+      dial.range.setAttribute("aria-valuetext", v + "도");
       svg.setAttribute("aria-label", `거울 ${v}도, 빛이 ${v}도 방향으로 나간다`);
     }
     function setValue(v) {
@@ -2746,9 +2763,10 @@
     /* ── 수직이등분선 ── */
     function buildPerp() {
       const ab = pz.ab || 8;
-      const A = { x: 70, y: 214 }, B = { x: 330, y: 214 };
+      /* A·B를 조금 올려 두 원의 교점 두 개와 기둥이 그림 안에 모두 들어오게 한다 */
+      const A = { x: 70, y: 170 }, B = { x: 330, y: 170 };
       const scale = (B.x - A.x) / ab;
-      const mid = { x: (A.x + B.x) / 2, y: 214 };
+      const mid = { x: (A.x + B.x) / 2, y: A.y };
       svg.appendChild(svgEl("line", { x1: A.x, y1: A.y, x2: B.x, y2: B.y, class: "gm-base" }));
       svg.appendChild(svgEl("line", { x1: 18, y1: A.y, x2: W - 18, y2: A.y, class: "gm-ground" }));
       [[A, "A"], [B, "B"]].forEach(([p, t]) => {
@@ -2775,7 +2793,7 @@
       const offsetRow = document.createElement("div");
       offsetRow.className = "gm-dial hidden";
       offsetRow.innerHTML = '<span class="gm-val">AB 중점에서 기둥까지 <b>0 m</b></span>'
-        + '<input type="range" class="gm-range" min="0" max="' + (pz.maxOffset || 6) + '" step="1" value="0" aria-label="중점에서 기둥까지 거리">'
+        + '<input type="range" class="gm-range" min="0" max="' + (pz.maxOffset || 5) + '" step="1" value="0" aria-label="중점에서 기둥까지 거리">'
         + '<button type="button" class="gm-nudge gm-place">기둥 세우기</button>';
       body.insertBefore(offsetRow, fbBox);
 
@@ -2863,7 +2881,7 @@
         good();
         showFields();
       });
-      paintPillar(0);
+      /* 반지름을 고르기 전에는 기둥을 그리지 않는다 (선 위에 엉뚱한 점이 미리 앉지 않게) */
     }
 
     /* ── 각의 이등분선 ── */
@@ -2892,6 +2910,11 @@
         const lb = svgEl("text", { x: p.x + 12, y: p.y - 8, class: "gm-nodelabel" });
         lb.textContent = key;
         const act = () => {
+          if (idx >= order.length) {
+            /* 이미 O→P→Q→R 순서를 다 지났다 — 헛클릭이 오답·함정으로 기록되지 않게 */
+            toast("이미 작도를 마쳤다 · 검산하기를 눌러", "warn");
+            return;
+          }
           if (key === order[idx]) {
             marks[key] = true;
             c.classList.add("on");
@@ -2961,7 +2984,9 @@
     body.insertBefore(dial.row, verdictRow);
 
     const btn = submitButton("검산하기");
-    actionsRow(body, btn);
+    const actions = actionsRow(body, btn);
+    /* 판정 단계에서는 검산 버튼을 숨긴다 — 판정 버튼을 가리지 않고 네 쌍 판정에 집중하게 */
+    actions.style.display = "none";
     let state = "verdict";  /* verdict → fields → done */
 
     function triPoints(sides) {
@@ -2993,6 +3018,10 @@
       svg.innerHTML = "";
       svg.appendChild(svgEl("polygon", { points: polyPoints(s0, 100, 132, 0), class: "gm-tri target" }));
       svg.appendChild(svgEl("polygon", { points: polyPoints(s1, 292, 132, rot), class: "gm-tri piece" + (aligned ? (pair.fits ? " fit" : " off") : "") }));
+      /* 돌려서 0도에 맞추면, 실제로 문의 조각 위에 포개 본 모습을 그려 준다 — 남는 자투리가 눈에 보이게 */
+      if (aligned) {
+        svg.appendChild(svgEl("polygon", { points: polyPoints(s1, 100, 132, 0), class: "gm-tri " + (pair.fits ? "fit" : "off") }));
+      }
       const t1 = svgEl("text", { x: 100, y: 212, class: "gm-nodelabel dim", "text-anchor": "middle" });
       t1.textContent = "문의 조각";
       const t2 = svgEl("text", { x: 292, y: 212, class: "gm-nodelabel dim", "text-anchor": "middle" });
@@ -3006,13 +3035,19 @@
       dial.label.innerHTML = "회전 <b>" + rot + "°</b>";
       dial.range.value = rot;
       dial.num.value = rot;
-      givenEl.innerHTML = `<b>${esc(pair.id)}쌍</b> · ${esc(pair.given)} <span class="dim">— ${esc(pair.note || "")}</span>`;
+      givenEl.innerHTML = `<b>${esc(pair.id)}</b>번 · ${esc(pair.given)} <span class="dim">— ${esc(pair.note || "")}</span>`;
       progRow.innerHTML = pairs.map((p, i) => `<span class="gm-chip ${i < idx ? "done" : ""} ${i === idx ? "on" : ""}">${esc(p.id)}</span>`).join("")
         + `<span class="gm-chip-label">${idx + 1} / ${pairs.length}</span>`;
     }
     function judge(val) {
       const pair = pairs[idx];
       if (!pair) return;
+      if (!rotAligned()) {
+        /* 조각을 돌려 포개 보지 않고 바로 판정하면, 기믹을 건너뛰지 않게 한 번 짚어 준다 */
+        toast("먼저 오른쪽 조각을 돌려 포개 보세요", "warn");
+        Sound.sfx.wrong();
+        return;
+      }
       if (val === pair.fits) {
         good();
         aligned = true;
@@ -3063,6 +3098,7 @@
       body.insertBefore(fieldBox, fbBox);
       btn.textContent = "검산하기";
       btn.disabled = false;
+      actions.style.display = "";
       dial.row.classList.add("hidden");
       verdictRow.classList.add("hidden");
       btn.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -3294,7 +3330,7 @@
     tnote.innerHTML = `<div class="tn-kicker">이면 · 실린 도면 보관소</div><p>${esc(end.note)}</p>${
       state.traps.length
         ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
-        : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">부호는 언제나 검산에서 이깁니다.</span></div>`
+        : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">각도는 언제나 검산에서 이깁니다.</span></div>`
     }`;
 
     const note = $("endingNote");
@@ -3644,5 +3680,5 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
-  window.__ep4 = { state, GAME, startStage, enterRoom, openPuzzle, showEnding };
+  window.__ep5 = { state, GAME, startStage, enterRoom, openPuzzle, showEnding };
 })();

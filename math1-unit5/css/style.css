@@ -1,6 +1,7 @@
 /* ==========================================================================
-   여덟 번째 문 · EP04 — style.css
-   빈 좌표: 황혼 남색 · 주황 · 시안 좌표선 (격자 지도 클릭 · 항로 그래프)
+   여덟 번째 문 · EP05 — style.css
+   0.5도의 탑: 밤의 청람 · 놋쇠 · 청사진 (거울 각도 · 컴퍼스 작도 · 합동 포개기)
+   EP04의 격자·그래프 스타일은 재사용을 위해 남겨 둔다.
    ========================================================================== */
 
 :root {
@@ -572,7 +573,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .guide-fab::before { content: "…"; }
 
 /* 토스트 */
-.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 80; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+/* 토스트는 모달(z 60)보다 아래에 둔다 — 장치를 열자마자 토스트가 제목·지문을 덮지 않게 */
+.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 55; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast {
   background: rgba(6,10,13,.95); border: 1px solid rgba(224,168,106,.35);
   color: #ffe6c8; font-size: 12px; padding: 9px 14px; border-radius: 8px;
@@ -598,7 +600,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .modal-card {
   position: relative;
   width: min(620px, 100%);
-  max-height: min(88vh, 860px);
+  max-height: min(92vh, 900px);
   overflow-y: auto;
   background:
     linear-gradient(180deg, rgba(12,20,25,.98), rgba(6,11,14,.99)),
@@ -648,7 +650,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 
 /* 퍼즐 */
 .puzzle-card { width: min(760px, 100%); }
-.puzzle-body { display: flex; flex-direction: column; gap: 14px; }
+.puzzle-body { display: flex; flex-direction: column; gap: 10px; }
 .puzzle-lead { font-size: 13.5px; color: #d8cebd; margin: 0; line-height: 1.65; }
 .puzzle-lead b { color: var(--amber-bright); font-weight: 500; }
 .puzzle-lead.small { font-size: 12.5px; color: var(--dim); }
@@ -1513,6 +1515,11 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 .stage.scene-fit .puzzle-fab:hover { transform: translateY(-1px); }
 .stage.scene-fit .puzzle-fab.solved,
 .stage.scene-fit .puzzle-fab.locked { transform: none; }
+/* 장면 프레임 모드 — '대화 다시 보기(…)'가 방 이동 화살표(›)를 덮어 탭을 먹지 않게 비켜 둔다 */
+.stage.scene-fit .guide-fab {
+  right: 54px;
+  bottom: calc(var(--dlg-h, 132px) + 10px);
+}
 
 /* ═══════════ EP05 기믹 — 거울·각도기 · 컴퍼스 작도 · 합동 포개기 ═══════════ */
 .gm-stage {
@@ -1522,6 +1529,15 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 }
 .gm-stage.hit { box-shadow: inset 0 0 40px rgba(255, 201, 143, .18), 0 0 0 1px rgba(224, 168, 106, .35); }
 .gm-svg { display: block; width: 100%; height: auto; }
+/* 장치 그림이 세로로 길어 시트 밖으로 밀리는 일을 막는다 — 낮은 화면에서는 그림을 줄여
+   회전·판정·검산 같은 조작 줄이 한 화면에 들어오게 한다. */
+@media (max-height: 1080px) {
+  .gm-svg { width: auto; height: auto; max-height: min(34vh, 340px); max-width: 100%; margin: 0 auto; }
+}
+@media (max-height: 800px) {
+  .clue-board { max-height: 88px; overflow-y: auto; }
+  .gm-svg { max-height: min(24vh, 200px); }
+}
 .gm-rail { stroke: rgba(127, 200, 169, .55); stroke-width: 1.6; }
 .gm-ground { stroke: rgba(234, 226, 212, .12); stroke-width: 1; }
 .gm-ring { fill: none; stroke: rgba(201, 151, 74, .45); stroke-width: 1.2; }
@@ -1608,6 +1624,8 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 .gm-anglearc { fill: none; stroke: rgba(127, 214, 196, .5); stroke-width: 1.4; }
 .gm-anglearc.on { stroke: var(--teal); }
 @media (max-width: 520px) {
+  /* 작은 화면에서는 현장 단서를 접어 두어 판정 버튼이 시트 안에 들어오게 한다 */
+  .clue-board { max-height: 92px; overflow-y: auto; }
   .gm-val { font-size: 11px; }
   .gm-val b { font-size: 13.5px; }
   .gm-num span { display: none; }

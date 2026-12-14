@@ -771,3 +771,6 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .clear-rows{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
   .clear-rows div{min-width:0}
 }
+
+/* 보스 표시는 캔버스 띠에서 그린다 */
+.boss-tag{display:none !important}

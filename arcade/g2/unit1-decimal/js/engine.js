@@ -685,7 +685,8 @@
   /* ------------------------------------------------------------------ 렌더 */
   function workB() {
     if (!S || !S.boss) return B;
-    var sh = clamp(B.h * 0.105, 40, 60);
+    var sh = view.tall ? clamp(B.h * 0.14, 64, 90) : clamp(B.h * 0.12, 46, 66);
+    S._stripH = sh;
     return { x: B.x, y: B.y + sh + 4, w: B.w, h: B.h - sh - 4 };
   }
 
@@ -703,7 +704,7 @@
     S.hit = [];
 
     if (S.boss) {
-      var strip = { x: B.x + B.w * 0.015, y: B.y + B.h * 0.012, w: B.w * 0.97, h: clamp(B.h * 0.09, 38, 56) };
+      var strip = { x: B.x + B.w * 0.015, y: B.y + B.h * 0.012, w: B.w * 0.97, h: (S._stripH || 60) - 6 };
       A.drawBossStrip(ctx, strip, S.boss, S.t);
     }
 

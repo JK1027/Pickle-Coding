@@ -722,7 +722,7 @@
 
     /* 분수 슬롯 */
     drawSlot(ctx, L.num, state.num === '' ? '?' : state.num, state.numFocus, '분자');
-    drawSlot(ctx, L.den, state.den ? String(state.den) : '?', false, '분모');
+    drawSlot(ctx, L.den, state.den ? String(state.den) : '?', false, '분모', true);
     ctx.save();
     ctx.strokeStyle = '#22314a'; ctx.lineWidth = 3; ctx.lineCap = 'round';
     ctx.beginPath();
@@ -769,7 +769,7 @@
     if (hy < inner.y + inner.h - 16) {
       hintLines.forEach(function (s, i) {
         mtx(ctx, s, inner.x + inner.w / 2, hy + i * Math.max(14, inner.h * 0.026),
-          Math.max(8, Math.min(11.5, inner.w * 0.028)), '#8fa2b8', 700, 'center');
+          Math.max(9, Math.min(12.5, inner.w * 0.032)), '#8fa2b8', 700, 'center');
       });
     }
     if (state.hint) {
@@ -779,7 +779,7 @@
     return { hit: hit };
   }
 
-  function drawSlot(ctx, r, text, focus, label) {
+  function drawSlot(ctx, r, text, focus, label, labelBottom) {
     ctx.save();
     ctx.setLineDash([5, 5]);
     ctx.strokeStyle = focus ? '#ffc53d' : '#cbd9e8';
@@ -791,7 +791,8 @@
     rr(ctx, r.x, r.y, r.w, r.h, Math.min(14, r.w * 0.2));
     ctx.fill();
     mtx(ctx, text, r.x + r.w / 2, r.y + r.h / 2 + 1, Math.min(r.h * 0.55, r.w * 0.5), INK, 900, 'center', 'middle');
-    mtx(ctx, label, r.x + r.w / 2, r.y - 8, Math.max(7, r.h * 0.17), '#b6c4d4', 700, 'center', 'bottom');
+    if (labelBottom) mtx(ctx, label, r.x + r.w / 2, r.y + r.h + Math.max(10, r.h * 0.3), Math.max(8, r.h * 0.2), '#b6c4d4', 700, 'center');
+    else mtx(ctx, label, r.x + r.w / 2, r.y - 8, Math.max(7, r.h * 0.17), '#b6c4d4', 700, 'center', 'bottom');
     ctx.restore();
   }
 
@@ -997,31 +998,44 @@
     ctx.strokeStyle = '#d8cfff'; ctx.lineWidth = 1.8; ctx.stroke();
     ctx.restore();
 
-    var bh = rect.h * 0.92;
-    drawBoss(ctx, rect.x + rect.w - bh * 0.86, rect.y + rect.h * 0.06, bh, { hit: boss.hit > 0, t: t, bob: false });
-    txt(ctx, '순환마디 포탑', rect.x + rect.w * 0.035, rect.y + rect.h * 0.42, Math.min(rect.h * 0.28, 14), '#6b4fc4', 900);
+    var h = rect.h, w = rect.w;
+    var fs = Math.max(10, Math.min(14, h * 0.3));
+    var padX = Math.max(10, w * 0.03);
+    txt(ctx, '순환마디 포탑', rect.x + padX, rect.y + h * 0.38, fs, '#6b4fc4', 900);
+
     /* 실드 3겹 */
-    var seg = Math.ceil(boss.max / 3);
+    var s = Math.max(6, Math.min(h * 0.17, 10));
+    var pipY = rect.y + h * 0.72;
     for (var i = 0; i < 3; i++) {
-      var alive = boss.hp > i * seg;
-      var s = Math.min(rect.h * 0.2, 11);
+      var alive = boss.hp > i;
       ctx.save();
       ctx.fillStyle = alive ? '#8b7cf0' : '#e3ddfb';
-      var cx = rect.x + rect.w * 0.055 + i * s * 1.6, cy = rect.y + rect.h * 0.62;
+      var cx = rect.x + padX + s * 0.6 + i * s * 1.7;
       ctx.beginPath();
-      ctx.moveTo(cx, cy + s * 0.5);
-      ctx.lineTo(cx + s * 0.5, cy - s * 0.4);
-      ctx.lineTo(cx + s, cy + s * 0.5);
+      ctx.moveTo(cx, pipY + s * 0.42);
+      ctx.lineTo(cx + s * 0.44, pipY - s * 0.34);
+      ctx.lineTo(cx + s * 0.88, pipY + s * 0.42);
       ctx.closePath();
       ctx.fill();
       ctx.restore();
     }
-    mtx(ctx, '실드 ' + boss.hp + '/' + boss.max, rect.x + rect.w * 0.055, rect.y + rect.h * 0.92,
-      Math.min(rect.h * 0.2, 10), '#8b7cf0', 800);
+    mtx(ctx, '실드 ' + boss.hp + '/3', rect.x + padX + s * 0.6 + 3 * s * 1.7 + s * 0.5, pipY + s * 0.36,
+      Math.max(8, Math.min(11, h * 0.22)), '#8b7cf0', 800);
+
+    /* 보스 스프라이트 (넓은 화면만) */
+    var spriteW = 0;
+    if (w > 620 && IMG.boss && IMG.boss.width) {
+      var bh = h * 0.96;
+      spriteW = bh * (IMG.boss.width / IMG.boss.height);
+      drawBoss(ctx, rect.x + w - spriteW - padX, rect.y + h * 0.02, bh, { hit: boss.hit > 0, t: t, bob: false });
+    }
+
     /* 라인 칸 */
-    var lw = rect.w * 0.22;
-    mtx(ctx, '라인', rect.x + rect.w * 0.44, rect.y + rect.h * 0.5, Math.min(rect.h * 0.2, 10), '#9aabc0', 800, 'right', 'middle');
-    drawLineCells(ctx, rect.x + rect.w * 0.46, rect.y + rect.h * 0.3, lw, Math.max(7, rect.h * 0.22), boss.line, boss.maxLine);
+    var cellsW = Math.min(w * 0.32, 130);
+    var cellsX = rect.x + w - spriteW - padX - cellsW;
+    mtx(ctx, '라인', cellsX - Math.max(6, h * 0.16), rect.y + h * 0.56,
+      Math.max(8, Math.min(11, h * 0.22)), '#9aabc0', 800, 'right');
+    drawLineCells(ctx, cellsX, rect.y + h * 0.34, cellsW, Math.max(8, h * 0.26), boss.line, boss.maxLine);
   }
 
   global.Art1 = {

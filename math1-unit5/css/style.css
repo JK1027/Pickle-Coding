@@ -1481,7 +1481,9 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rotate(6deg); }
 /* 프레임 모드에서 방 이동 화살표는 방 그림의 아래 모서리에 붙인다 */
 .stage.scene-fit .nav-arrow {
-  top: calc(var(--scene-bottom, 50%) + 14px);
+  /* 세로 화면에서는 대사창 위로 올려 붙인다 — 대사창과 겹치지 않게 */
+  top: auto;
+  bottom: calc(var(--dlg-h, 132px) + 8px);
   height: 50px;
 }
 .stage.scene-fit .bg-layer { transform: none; }

@@ -19,12 +19,15 @@
 const VIEWS = [
   { w: 1440, h: 900, scale: 0.62 },
   { w: 768, h: 1024, scale: 0.46 },
-  { w: 390, h: 844, scale: 1 }
+  { w: 390, h: 844, scale: 1 },
+  { w: 1440, h: 900, scale: 1 },
+  { w: 768, h: 1024, scale: 0.9 }
 ];
 const P = new URLSearchParams(location.search);
 const MODE = P.get("mode") || "play";
 const VI = Number(P.get("v") || 0);
 const OUT = [];
+if (new URLSearchParams(location.search).get("bare") === "1") document.getElementById("log").style.display = "none";
 const el = document.getElementById("log");
 function log(s) { OUT.push(s); el.textContent = OUT.join("\n"); window.__qa = OUT; }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -285,6 +288,19 @@ async function layoutPose(f, stage, room) {
     bind(f, errs);
     if (MODE === "layout") {
       await layoutPose(f, Number(P.get("stage") || 1), Number(P.get("room") || 0));
+      if (P.get("open") === "1") {
+        const d = f.contentDocument;
+        d.querySelector("#puzzleFab").click();
+        await sleep(500);
+        const pz = f.contentWindow.eval("GAME.stages[" + Number(P.get("stage") || 1) + "].rooms[" + Number(P.get("room") || 0) + "].puzzle.type");
+        if (P.get("gimmick") === "1") {
+          if (pz === "mirror") { setRange(d, 72); await sleep(150); }
+          if (pz === "construct") { try { await pick(d, ".gm-chip", "5 m", 400); clickSvg(d.querySelectorAll(".gm-pick")[0]); await sleep(300); setRange(d, 3, 0); } catch (e) {} }
+          if (pz === "congruence") { setRange(d, 60, 0); await sleep(150); }
+        } else if (P.get("verdict") === "1") {
+          try { await pick(d, ".gm-verdict", "합동이다", 400); } catch (e) {}
+        }
+      }
       window.__poseReady = true;
     } else {
       const r = await playView(f);

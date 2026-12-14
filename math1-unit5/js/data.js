@@ -22,8 +22,8 @@ const GAME = {
   characters: {
     dogyeong: { name: "최도경", role: "다섯 번째 문지기 · 건축가", img: "./assets/characters/dogyeong.jpg", bust: "./assets/characters/dogyeong-bust.png", bustScale: 0.9 },
     jeongsik: { name: "박정식", role: "도경의 스승 · 은퇴 건축가", img: "./assets/characters/jeongsik.jpg", bust: "./assets/characters/jeongsik-bust.png", bustScale: 0.86 },
-    yerin:    { name: "김예린", role: "도경의 전 제자 · 정형 설계실", img: null, bust: null, noStand: true },
-    jaehyun:  { name: "이재현", role: "정형 대표 · 도시를 정육면체로", img: null, bust: null, noStand: true },
+    yerin:    { name: "김예린", role: "도경의 전 제자 · 정형 설계실", img: "./assets/characters/yerin.jpg", bust: "./assets/characters/yerin-bust.png", bustScale: 0.84 },
+    jaehyun:  { name: "이재현", role: "정형 대표 · 도시를 정육면체로", img: "./assets/characters/jaehyun.jpg", bust: "./assets/characters/jaehyun-bust.png", bustScale: 0.9 },
     radio:    { name: "소율 (전파)", role: "88.5MHz", img: "./assets/characters/soyul.jpg" },
   },
 
@@ -754,7 +754,7 @@ const GAME = {
               ],
               lines: [
                 { who: "narr", text: "반쪽 도면을 홈에 대자 상자가 열린다. 안에 놋쇠 볼트와 ‘0.5’가 새겨진 작은 판이 있다." },
-                { who: "you", text: "이 판, 도면의 각도와 0.5도 어긋나 있습니다. 철골을 세울 때 이만큼 틀아졌어요." },
+                { who: "you", text: "이 판, 도면의 각도와 0.5도 어긋나 있습니다. 철골을 세울 때 이만큼 틀어졌어요." },
                 { who: "jeongsik", text: "…0.5도는 어디서나 같은 얼굴로 나타나는군." },
               ],
               found: "철골 상자 — 반쪽 도면으로 열었다. ‘0.5’가 새겨진 판.",
@@ -972,7 +972,7 @@ const GAME = {
       ending: {
         label: "NORMAL ENDING",
         title: "0.5도 기울어진 채로",
-        bg: "./assets/img/room-door.jpg",
+        bg: "./assets/img/ending.jpg",
         letterTitle: "예린에게 남긴 도면 한 장",
         letter: [
           "네가 맞았어. 0.5도는 네가 틀린 게 아니라, 내가 확인하지 않은 거였어.",
@@ -1526,7 +1526,7 @@ const GAME = {
       ending: {
         label: "TRUE ENDING",
         title: "문의 각",
-        bg: "./assets/img/room-finaldoor.jpg",
+        bg: "./assets/img/ending-true.jpg",
         letterTitle: "박정식의 자",
         letter: [
           "스승의 자를 부러뜨렸다. 50년 동안 0.5도씩 틀린 채로 이 도시의 직각을 재 온 자다.",

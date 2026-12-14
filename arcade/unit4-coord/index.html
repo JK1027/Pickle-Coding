@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>좌표 레이더 · 드론 관제 — 중1 수학 4단원 | 피클 아케이드</title>
+<meta name="description" content="중1 수학 4단원 좌표평면과 그래프. 하늘 공원 관제탑에서 좌표 격자를 직접 짚어 드론을 착륙시키고, 사분면·상황 그래프·정비례 y=ax·반비례 y=a/x 궤도를 조준해 요격하는 5스테이지 좌표 레이더 아케이드.">
+<meta name="theme-color" content="#eaf7ff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23eaf7ff'/%3E%3Cpath d='M5 16h22M16 5v22' stroke='%232f9fe0' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='22' cy='10' r='4' fill='%23ffc53d' stroke='%23c48d00' stroke-width='1.4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../css/arcade.css?v=2">
+<link rel="stylesheet" href="./park.css?v=3">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============================================================ TITLE -->
+  <section class="screen on" data-screen="title">
+    <div class="t-top">
+      <a class="back" href="../">← 아케이드</a>
+      <div class="t-tools">
+        <button class="icon-btn" id="btn-sound" aria-label="소리 켜고 끄기">🔊</button>
+        <button class="icon-btn" id="btn-how" aria-label="조작 도움말">?</button>
+      </div>
+    </div>
+    <div class="t-main">
+      <div class="t-copy">
+        <p class="kicker">중1 수학 · 4단원 · 좌표평면과 그래프</p>
+        <h1>좌표 레이더<span class="sub">드론 관제</span></h1>
+        <p class="lead">하늘 공원 관제탑의 <b>레이더 유리</b>가 켜졌어요. 화면을 <b>끌어서 조준점</b>을 옮기고 <b>탭해서 발사</b>하세요. 목표 좌표 <b>(x, y)</b>를 직접 짚어 드론을 착륙시키고, <b>사분면·그래프·정비례·반비례</b> 궤도를 조준해 요격합니다.</p>
+        <div class="facts">
+          <span>5스테이지 · 표적 48</span>
+          <span>순서쌍 · 사분면 · 그래프</span>
+          <span>정비례 · 반비례</span>
+          <span>약 15~20분</span>
+        </div>
+        <div class="t-cta">
+          <button class="btn lime xl" id="btn-start" type="button">관제 시작 <span class="k">Enter</span></button>
+          <button class="btn xl" id="btn-continue" type="button">이어하기</button>
+        </div>
+        <div class="t-modes">
+          <button class="mode-card" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>60초 동안 표적 폭주 · 점수 등급</span></button>
+          <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 관제</b><span>에너지 3 · 점점 빨라지는 침입</span></button>
+        </div>
+        <p class="t-best" id="title-best">아직 기록이 없어요</p>
+        <button class="t-reset" id="btn-reset" type="button">이 기기 기록 지우기</button>
+      </div>
+      <div class="t-art"><canvas id="cv-title" aria-label="좌표 레이더 미리보기"></canvas></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ INTRO -->
+  <section class="screen" data-screen="intro">
+    <div class="intro-wrap">
+      <div class="intro-top">
+        <button class="btn ghost small" id="btn-intro-back" type="button">← 나가기</button>
+        <span class="istep" id="intro-step">1 / 5</span>
+      </div>
+      <div class="intro-dots" id="intro-dots"></div>
+      <div class="intro-badge" id="intro-badge">①</div>
+      <h2 id="intro-name">순서쌍과 좌표</h2>
+      <p class="intro-concept" id="intro-concept"></p>
+      <p class="intro-text" id="intro-text"></p>
+      <div class="intro-tip"><span>🎯</span><div id="intro-tip"></div></div>
+      <div class="intro-foot">
+        <span class="intro-meta" id="intro-rounds">표적 9기 · 3분</span>
+        <button class="btn lime" id="btn-intro-go" type="button">출격</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================= PLAY -->
+  <section class="screen" data-screen="play">
+    <div class="play-shell">
+
+      <aside class="side-panel side-l" aria-label="좌표 학습 대시보드">
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">📖</span>이번 스테이지</h3>
+          <p class="pk-sub" id="side-guide-stage">① 순서쌍과 좌표</p>
+          <div class="pk-rows" id="side-guide"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🎯</span>관제 진도</h3>
+          <div class="pk-prog" id="side-progress"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">📊</span>이번 판 기록</h3>
+          <div class="pk-rows" id="side-run"></div>
+        </section>
+      </aside>
+
+      <div class="stage">
+        <div class="hud">
+          <button class="icon-btn" id="btn-home" aria-label="나가기">✕</button>
+          <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">순서쌍과 좌표</span></div>
+          <div class="dots" id="hud-dots"></div>
+          <span class="hud-time" id="hud-time">60</span>
+          <div class="hud-res">
+            <span class="chip-pill kill" title="격추한 표적"><i>🎯</i><b id="res-kills">0/9</b></span>
+            <span class="chip-pill combo" id="pill-combo" title="연속 정답"><i>⚡</i><b id="res-combo">0</b></span>
+          </div>
+          <div class="hearts" id="hud-energy" aria-label="레이더 에너지"></div>
+          <span class="score" id="hud-score">0</span>
+        </div>
+
+        <div class="play-head">
+          <p class="prompt" id="prompt" aria-live="polite"></p>
+          <div class="timerbar" id="timerbar"><i id="timerfill"></i></div>
+        </div>
+
+        <div class="cabinet" id="cabinet">
+          <div class="canvas-wrap" id="wrap">
+            <canvas id="cv" role="img" aria-label="좌표 레이더 게임 화면: 1~4사분면 격자와 축, 조준점, 표적 드론"></canvas>
+            <div class="feed" id="feed"></div>
+            <div class="boss-tag" id="boss-tag"><span>감시 코어</span><i id="boss-hp">♥♥♥</i></div>
+          </div>
+        </div>
+
+        <div class="controls" id="controls">
+          <div class="pad-hint" aria-hidden="true">
+            <b>끌어서 조준</b><i>·</i><b>탭하면 발사</b><i>·</i><kbd>← ↑ ↓ →</kbd> 이동 <i>·</i> <kbd>Enter</kbd> 발사 <i>·</i> <kbd>1~4</kbd> 후보 선택
+          </div>
+        </div>
+      </div>
+
+      <aside class="side-panel side-r" aria-label="조작과 표적 안내">
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🎮</span>조작</h3>
+          <div class="pk-keys">
+            <div class="pk-key"><kbd>끌기</kbd><span>조준점 이동</span></div>
+            <div class="pk-key"><kbd>탭</kbd><span>그 자리로 발사</span></div>
+            <div class="pk-key"><kbd>← → ↑ ↓</kbd><span>한 칸씩 조준</span></div>
+            <div class="pk-key"><kbd>Enter</kbd><span>발사</span></div>
+            <div class="pk-key"><kbd>1 2 3 4</kbd><span>후보 선택</span></div>
+            <div class="pk-key"><kbd>M</kbd><span>소리</span></div>
+            <div class="pk-key"><kbd>Esc</kbd><span>나가기</span></div>
+          </div>
+          <p class="pk-note">조준점 옆 숫자가 <b>지금 조준한 좌표</b>예요. 목표 좌표와 나란히 놓고 확인하세요.</p>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🧭</span>좌표 읽기</h3>
+          <div class="pk-rows" id="side-axis"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🚨</span>오개념 경보</h3>
+          <div class="pk-rows" id="side-codes"></div>
+        </section>
+      </aside>
+
+    </div>
+  </section>
+
+  <!-- ============================================================ CLEAR -->
+  <section class="screen" data-screen="clear">
+    <div class="clear-wrap">
+      <div class="clear-badge" id="clear-badge">①</div>
+      <h2 id="clear-title">스테이지 클리어</h2>
+      <p class="clear-conc" id="clear-conc"></p>
+      <div class="clear-rows" id="clear-rows"></div>
+      <div class="clear-actions">
+        <button class="btn lime xl" id="btn-clear-next" type="button">다음 스테이지 →</button>
+        <button class="btn" id="btn-clear-report" type="button">수업 리포트</button>
+        <button class="btn ghost" id="btn-clear-home" type="button">아케이드 홈</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================== REPORT -->
+  <section class="screen" data-screen="report">
+    <div class="report-wrap">
+      <div class="report-top">
+        <span class="record-ribbon" id="record-ribbon">★ 신기록!</span>
+      </div>
+      <div id="report-mount"></div>
+      <div id="report-cert"></div>
+      <div class="report-actions">
+        <button class="btn lime" id="btn-report-again" type="button">다시 플레이</button>
+        <button class="btn" id="btn-report-stage" type="button">스테이지 선택</button>
+        <button class="btn ghost" id="btn-report-home" type="button">아케이드 홈</button>
+      </div>
+      <p id="report-best" class="t-best"></p>
+    </div>
+  </section>
+
+</div>
+
+<!-- ============================================================== HELP -->
+<div class="help" id="help">
+  <div class="help-card">
+    <h3>조작 한눈에</h3>
+    <p class="sub">터치·마우스·키보드 어느 쪽으로도 끝까지 플레이할 수 있어요.</p>
+    <div class="help-row"><span>조준점 옮기기</span><kbd>화면 끌기 / ← → ↑ ↓</kbd></div>
+    <div class="help-row"><span>발사</span><kbd>탭 / Enter</kbd></div>
+    <div class="help-row"><span>후보 드론 고르기</span><kbd>탭 / 1 2 3 4</kbd></div>
+    <div class="help-row"><span>일시정지 · 나가기</span><kbd>Esc</kbd></div>
+    <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
+    <p class="help-note">격자 한 칸이 <b>1</b>이에요. 조준점 옆에 표시되는 숫자가 <b>지금 조준한 (x, y)</b>입니다. 정답이면 목표 지점이 빛나며 궤도가 그려지고, 틀리면 <b>어디를 어떻게 봐야 하는지</b> 1~2줄이 뜹니다. 에너지가 다 닳아도 수업 모드에서는 <b>긴급 수리</b>로 이어집니다.</p>
+    <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
+  </div>
+</div>
+
+<div class="combo-pop" id="combo-pop"></div>
+<div class="toast" id="toast"></div>
+
+<script src="../js/save.js?v=2"></script>
+<script src="../js/report.js?v=5"></script>
+<script src="./js/data.js?v=5"></script>
+<script src="./js/art.js?v=8"></script>
+<script src="./js/audio.js?v=3"></script>
+<script src="./js/engine.js?v=13"></script>
+</body>
+</html>

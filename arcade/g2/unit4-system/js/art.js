@@ -306,7 +306,7 @@
       var cy = rest.y + railH * 2 + gap * 2;
       var ch = rest.h - (cy - rest.y);
       out.pairCards = [];
-      var cH = Math.min(Math.max(58, ch * 0.78), 116);
+      var cH = Math.min(Math.max(96, ch * 0.62), 176);
       var cyy = cy + Math.max(0, (ch - cH) / 2);
       if (kind === 'pair') {
         var cw = (rest.w - gap) / 2;
@@ -322,18 +322,21 @@
       return out;
     }
 
-    /* scale / elim / sub — 이중 레일 + 마디 */
-    var rh2 = clamp(rest.h * 0.235, 40, 92);
-    var slotH = clamp(rest.h * 0.135, 22, 46);
+    /* scale / elim / sub — 이중 레일 + 마디 + 해독 노트 */
+    var railH = clamp(rest.h * 0.235, 46, 104);
+    var slotH = clamp(rest.h * 0.098, 20, 34);
+    var toolH = clamp(rest.h * 0.155, 44, 92);
+    var noteH = clamp(rest.h * 0.135, 40, 74);
+    var deckH = railH * 2 + slotH + toolH + noteH + gap * 3;
+    var y0 = rest.y + Math.max(0, (rest.h - deckH) / 2);
     out.rails = [
-      { x: rest.x, y: rest.y, w: rest.w, h: rh2, idx: 0 },
-      { x: rest.x, y: rest.y + rh2 + slotH, w: rest.w, h: rh2, idx: 1 }
+      { x: rest.x, y: y0, w: rest.w, h: railH, idx: 0 },
+      { x: rest.x, y: y0 + railH + slotH, w: rest.w, h: railH, idx: 1 }
     ];
-    out.slot = { x: rest.x + rest.w * 0.05, y: rest.y + rh2 + 2, w: rest.w * 0.90, h: slotH - 4 };
-    var by = rest.y + rh2 * 2 + slotH + gap;
-    var bh = Math.max(38, rest.h - (by - rest.y));
-    out.tool = { x: rest.x + rest.w * 0.03, y: by + Math.min(6, bh * 0.05), w: rest.w * 0.94, h: Math.min(bh - 6, clamp(bh * 0.40, 44, 96)) };
-    out.notes = { x: rest.x, y: out.tool.y + out.tool.h + 3, w: rest.w, h: Math.max(0, rest.y + rest.h - (out.tool.y + out.tool.h + 3)), on: false };
+    out.slot = { x: rest.x + rest.w * 0.05, y: y0 + railH + 2, w: rest.w * 0.90, h: slotH - 4 };
+    var by = y0 + railH * 2 + slotH + gap;
+    out.tool = { x: rest.x + rest.w * 0.03, y: by, w: rest.w * 0.94, h: toolH };
+    out.notes = { x: rest.x, y: by + toolH + gap, w: rest.w, h: noteH, on: true };
     out.graph = null; out.plates = []; out.pairCards = [];
     return out;
   }
@@ -454,7 +457,7 @@
       ctx.fill(); ctx.stroke();
       mtx(ctx, o.result, r.x + r.w / 2, midY + 1, Math.min(19, r.h * 0.42), col, 900, 'center', 'middle');
     } else {
-      mtx(ctx, '소거 슬롯', r.x + r.w / 2, midY + 1, Math.min(10, r.h * 0.34), 'rgba(150,120,40,.65)', 800, 'center', 'middle');
+      mtx(ctx, o.label === undefined ? '소거 슬롯' : o.label, r.x + r.w / 2, midY + 1, Math.min(10, r.h * 0.34), 'rgba(150,120,40,.65)', 800, 'center', 'middle');
     }
     ctx.restore();
   }
@@ -605,29 +608,36 @@
     else if (state === 'bad') { g.addColorStop(0, '#fff6f8'); g.addColorStop(1, '#ffe6ec'); }
     else { g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#fffaf0'); }
     ctx.fillStyle = g;
-    rr(ctx, r.x, r.y, r.w, r.h, Math.min(16, r.h * 0.22));
+    rr(ctx, r.x, r.y, r.w, r.h, Math.min(16, r.h * 0.18));
     ctx.fill(); noShadow(ctx);
     ctx.strokeStyle = state === 'ok' ? 'rgba(78,203,113,.9)' : state === 'bad' ? 'rgba(226,87,111,.9)' : 'rgba(255,214,120,.9)';
     ctx.lineWidth = 2; ctx.stroke();
 
     var lab = '(' + (pair.x < 0 ? '−' + Math.abs(pair.x) : pair.x) + ', ' + (pair.y < 0 ? '−' + Math.abs(pair.y) : pair.y) + ')';
-    var keyY = r.y + r.h * 0.40;
-    mtx(ctx, lab, r.x + r.w / 2, keyY, Math.min(r.h * 0.34, r.w * 0.24, 30), state === 'bad' ? '#a3344a' : INK, 900, 'center', 'middle');
+    var hasLamp = !!o.lamps;
+    var keyY = r.y + r.h * (hasLamp ? 0.28 : 0.48);
+    mtx(ctx, lab, r.x + r.w / 2, keyY, Math.min(r.h * 0.30, r.w * 0.22, 30), state === 'bad' ? '#a3344a' : INK, 900, 'center', 'middle');
 
-    /* 두 램프 */
-    var n = 2, ly = r.y + r.h * 0.76;
-    var lw = Math.min(r.w * 0.9, 96), lx = r.x + (r.w - lw) / 2;
+    /* 두 램프 줄 — ①/② 에 대입한 식까지 보여 준다 */
+    var n = 2;
+    var rowTop = r.y + r.h * (hasLamp ? 0.50 : 0.72);
+    var rowH = Math.min((r.h * (hasLamp ? 0.44 : 0.24)) / n, 26);
+    var rowW = r.w - 14;
     for (var i = 0; i < n; i++) {
-      var lr = { x: lx + i * (lw / 2) + 3, y: ly - 7, w: lw / 2 - 6, h: 14 };
-      var res = o.lamps ? o.lamps[i] : null;  /* true / false / null */
+      var res = o.lamps ? o.lamps[i] : null;
+      var ry = rowTop + i * (rowH + 2);
       var col = res === true ? '#4ecb71' : res === false ? ROSE : 'rgba(205,218,232,.9)';
       ctx.save();
       ctx.fillStyle = res === null || res === undefined ? 'rgba(247,251,255,.95)' : (res ? 'rgba(233,255,242,.98)' : 'rgba(255,240,244,.98)');
       ctx.strokeStyle = col;
       ctx.lineWidth = 1.4;
-      rr(ctx, lr.x, lr.y, lr.w, lr.h, 7);
+      rr(ctx, r.x + 7, ry, rowW, rowH, Math.min(7, rowH * 0.4));
       ctx.fill(); ctx.stroke();
-      mtx(ctx, (i === 0 ? '①' : '②') + (res === true ? ' ✓' : res === false ? ' ✗' : ''), lr.x + lr.w / 2, lr.y + lr.h / 2 + 1, Math.max(8, Math.min(11, lr.h * 0.82)), res === false ? ROSE : (res ? MINT_D : DIM), 900, 'center', 'middle');
+      var fs = Math.max(8, Math.min(11.5, rowH * 0.62));
+      mtx(ctx, i === 0 ? '①' : '②', r.x + 15, ry + rowH / 2 + 1, fs, res === false ? ROSE : (res ? MINT_D : DIM), 900, 'center', 'middle');
+      var eqTxt = o.eqs ? substLine(o.eqs[i], pair, res === null || res === undefined) : (i === 0 ? '식 ① 검문' : '식 ② 검문');
+      var mark = res === true ? ' ✓' : res === false ? ' ✗' : '';
+      mtx(ctx, eqTxt + mark, r.x + 26, ry + rowH / 2 + 1, fs, res === false ? '#a3344a' : (res ? '#1f7a3d' : SOFT), 800, 'left', 'middle');
       ctx.restore();
     }
     /* 선택 키 */
@@ -643,6 +653,19 @@
     }
     if (o.hits) o.hits.push({ id: 'pair', i: r.idx || 0, x: r.x, y: r.y, w: r.w, h: r.h });
     ctx.restore();
+  }
+
+  /* 대입한 식 — 2x+3y=12 , (3,2) → 6 + 6 = 12 (검문 전에는 6 + 6 = ?) */
+  function substLine(e, p, hide) {
+    var vx = e.a * p.x, vy = e.b * p.y;
+    var s = '';
+    if (e.a !== 0) s += (vx < 0 ? '−' + Math.abs(vx) : String(vx));
+    if (e.b !== 0) {
+      if (s) s += vy < 0 ? ' − ' + Math.abs(vy) : ' + ' + vy;
+      else s += (vy < 0 ? '−' + Math.abs(vy) : String(vy));
+    }
+    if (hide) return s + ' = ?';
+    return s + ' = ' + (e.c < 0 ? '−' + Math.abs(e.c) : e.c);
   }
 
   /* 판정 카드 — 긴 문장 */
@@ -751,8 +774,23 @@
 
     /* 두 직선 */
     if (o.sys) {
-      drawLineOf(ctx, o.sys.e1, { px: px, py: py, lo: lo, hi: hi, cell: cell }, 0, o.lineGlow);
-      drawLineOf(ctx, o.sys.e2, { px: px, py: py, lo: lo, hi: hi, cell: cell }, 1, o.lineGlow);
+      var g2 = { px: px, py: py, lo: lo, hi: hi, cell: cell };
+      var ends = [linePts(o.sys.e1, g2), linePts(o.sys.e2, g2)];
+      drawLineOf(ctx, o.sys.e1, g2, 0, o.lineGlow);
+      drawLineOf(ctx, o.sys.e2, g2, 1, o.lineGlow);
+      for (var li = 0; li < 2; li++) {
+        var ed = ends[li];
+        if (!ed) continue;
+        /* 끝점 중 화면 오른쪽·위쪽에 가까운 쪽에 ①·② 배지 */
+        var pickP = (ed[1][0] * 0.6 + (hi - ed[1][1]) * 0.4) > (ed[0][0] * 0.6 + (hi - ed[0][1]) * 0.4) ? ed[1] : ed[0];
+        var bx2 = clamp(g2.px(pickP[0]), r.x + 10, r.x + r.w - 10);
+        var by2 = clamp(g2.py(pickP[1]), r.y + 10, r.y + r.h - 10);
+        ctx.save();
+        ctx.fillStyle = li === 0 ? 'rgba(30,111,208,.95)' : 'rgba(196,141,0,.95)';
+        ctx.beginPath(); ctx.arc(bx2, by2, Math.max(6, cell * 0.18), 0, Math.PI * 2); ctx.fill();
+        mtx(ctx, li === 0 ? '①' : '②', bx2, by2 + 1, Math.max(7, cell * 0.22), '#fff', 900, 'center', 'middle');
+        ctx.restore();
+      }
     }
 
     /* 정답 교점 — 봉인 뒤에만 */
@@ -816,31 +854,36 @@
     return { px: px, py: py, cell: cell, lo: lo, hi: hi };
   }
 
-  function drawLineOf(ctx, e, g, idx, glow) {
-    /* ax + by = c  →  y = (c − ax)/b */
+  function linePts(e, g) {
     var pts = [];
     if (e.b !== 0) {
       for (var x = g.lo; x <= g.hi; x++) {
         var y = (e.c - e.a * x) / e.b;
         if (y >= g.lo - 0.001 && y <= g.hi + 0.001) pts.push([x, y]);
       }
-      /* 범위를 벗어나면 양 끝을 계산 */
       var yLo = (e.c - e.a * g.lo) / e.b, yHi = (e.c - e.a * g.hi) / e.b;
       if (!pts.length) {
-        if ((yLo < g.lo && yHi < g.lo) || (yLo > g.hi && yHi > g.hi)) return;
+        if ((yLo < g.lo && yHi < g.lo) || (yLo > g.hi && yHi > g.hi)) return null;
         pts = [[g.lo, clamp(yLo, g.lo, g.hi)], [g.hi, clamp(yHi, g.lo, g.hi)]];
       }
     } else {
       var xv = e.c / e.a;
-      if (xv < g.lo || xv > g.hi) return;
+      if (xv < g.lo || xv > g.hi) return null;
       pts = [[xv, g.lo], [xv, g.hi]];
     }
-    if (pts.length < 2) return;
-    var a = pts[0], b = pts[pts.length - 1];
+    if (pts.length < 2) return null;
+    return [pts[0], pts[pts.length - 1]];
+  }
+
+  function drawLineOf(ctx, e, g, idx, glow) {
+    /* ax + by = c  →  y = (c − ax)/b */
+    var ends = linePts(e, g);
+    if (!ends) return;
+    var a = ends[0], b = ends[1];
     ctx.save();
     ctx.lineCap = 'round';
     if (glow) {
-      ctx.strokeStyle = idx === 0 ? 'rgba(255,197,61,.35)' : 'rgba(255,197,61,.35)';
+      ctx.strokeStyle = 'rgba(255,197,61,.35)';
       ctx.lineWidth = 9;
       ctx.beginPath(); ctx.moveTo(g.px(a[0]), g.py(a[1])); ctx.lineTo(g.px(b[0]), g.py(b[1])); ctx.stroke();
     }
@@ -869,6 +912,43 @@
       var s = notes[i];
       var z = fs;
       while (z > 7 && measure(ctx, s, z, 800, true) > b.w - 8) z -= 0.5;
+      mtx(ctx, s, b.x + b.w / 2, b.y + b.h / 2 + 1, z, '#8a6100', 800, 'center', 'middle');
+    }
+    ctx.restore();
+  }
+
+  /* 해독 노트 패널 — 소거 결과가 쌓이는 자리 */
+  function drawNotePanel(ctx, r, notes, o) {
+    o = o || {};
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,252,242,.92)';
+    ctx.strokeStyle = 'rgba(196,141,0,.28)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([5, 4]);
+    rr(ctx, r.x, r.y, r.w, r.h, 12);
+    ctx.fill(); ctx.stroke();
+    ctx.setLineDash([]);
+    var fs = Math.max(8, Math.min(10, r.h * 0.17));
+    mtx(ctx, '해독 노트', r.x + 9, r.y + fs + 4, fs, 'rgba(138,97,0,.8)', 800);
+    if (!notes.length) {
+      mtx(ctx, '레일을 겹치면 여기에 한 줄이 남습니다', r.x + r.w / 2, r.y + r.h * 0.62, Math.min(10.5, r.h * 0.24), 'rgba(150,160,175,.9)', 700, 'center');
+      ctx.restore();
+      return;
+    }
+    var top = r.y + fs + 9;
+    var avail = r.h - (top - r.y) - 5;
+    var n = notes.length;
+    var chH = Math.min(24, (avail - 4 * (n - 1)) / n);
+    for (var i = 0; i < n; i++) {
+      var b = { x: r.x + 8, y: top + i * (chH + 4), w: r.w - 16, h: chH };
+      ctx.fillStyle = 'rgba(255,247,224,.98)';
+      ctx.strokeStyle = 'rgba(255,214,120,.95)';
+      ctx.lineWidth = 1.2;
+      rr(ctx, b.x, b.y, b.w, b.h, 7);
+      ctx.fill(); ctx.stroke();
+      var s = notes[i];
+      var z = Math.min(12, chH * 0.58);
+      while (z > 7 && measure(ctx, s, z, 800, true) > b.w - 14) z -= 0.5;
       mtx(ctx, s, b.x + b.w / 2, b.y + b.h / 2 + 1, z, '#8a6100', 800, 'center', 'middle');
     }
     ctx.restore();
@@ -1011,7 +1091,7 @@
     drawProblemCard: drawProblemCard, drawSystem: drawSystem, drawRail: drawRail,
     drawSlotLine: drawSlotLine, drawJoint: drawJoint, drawDial: drawDial,
     drawSubRail: drawSubRail, drawPairCard: drawPairCard, drawPlate: drawPlate,
-    drawGraph: drawGraph, drawNotes: drawNotes, drawDust: drawDust,
+    drawGraph: drawGraph, drawNotes: drawNotes, drawNotePanel: drawNotePanel, drawDust: drawDust,
     drawOperator: drawOperator, drawBossStrip: drawBossStrip, drawTitle: drawTitle,
     fmtEq: fmtEq, IMG: IMG
   };

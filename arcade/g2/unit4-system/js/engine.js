@@ -111,6 +111,16 @@
     el.combo_pop.classList.add('show');
   }
 
+  /* 스텝·판이 바뀌면 이전 타이머가 새 스텝을 넘기지 못하게 한다 */
+  function later(fn, ms) {
+    var seq = S ? S.seq : -1;
+    setTimeout(function () {
+      if (!S || S.seq !== seq) return;
+      if (S.sub && S.sub.phase !== 'run') return;
+      fn();
+    }, ms);
+  }
+
   /* ---------------------------------------------------------------- 레이아웃 */
   function sizeTitle() {
     if (!el.cv_title) return;
@@ -202,12 +212,13 @@
       hit: [], dust: [], texts: [],
       e1: null, e2: null, notes: [],
       pair: null, dial: null, joint: null, slotPick: null, cursor: null, seal: null, plates: null,
-      erase: 0, twist: 0, worldFlip: 0,
+      erase: 0, twist: 0, worldFlip: 0, seq: 0,
       boss: mode === 'campaign' && st.boss ? { hp: st.rounds.length, max: st.rounds.length, hit: 0, line: energy, maxLine: Math.max(energy, 1) } : null,
       chipsSig: ''
     };
     layout();
     show('play');
+    if (el.feed) el.feed.className = 'feed';
     syncHud(); syncSide(); syncChips();
     if (mode === 'campaign') startRound(0);
     else nextGenerated();
@@ -270,6 +281,7 @@
 
   function beginStep() {
     S.step = S.round.steps[S.stepIdx] || S.round.steps[0];
+    S.seq = (S.seq || 0) + 1;
     var st = S.step;
     S.clock = clockFor(st);
     S.timeLeft = S.clock;
@@ -416,7 +428,7 @@
         toast('레일 재가동 — 칸 2');
         renderHearts();
       } else if (mode === 'endless' || mode === 'challenge') {
-        setTimeout(function () { if (S && S.phase === 'run') endRun('line'); }, 700);
+        later(function () { endRun('line'); }, 700);
       }
     }
   }
@@ -463,14 +475,13 @@
       goodScore(110, 9);
       SFX.play('seal');
       renderFeed('good', '두 램프 모두 통과 — ' + D.fmtPair(card.x, card.y), st.note || '', '');
-      setTimeout(function () { if (S && S.sub.phase === 'run') nextStep(); }, 620);
+      later(nextStep, 620);
     } else {
       S.pair.phase = 'bad';
       S.pair.lamps = chk;
       addMiss(st.code || 'pair-order', '한 램프가 막혔어요',
         (st.note || '') + (st.steps ? '  ' + st.steps : ''));
-      setTimeout(function () {
-        if (!S || S.sub.phase !== 'run') return;
+      later(function () {
         if (S.sub.wrongs >= 2) revealAndAdvance(st);
         else { S.pair.phase = 'idle'; S.pair.pick = -1; S.pair.lamps = [null, null]; S.timeLeft = Math.max(4, S.clock * 0.6); }
       }, 1000);
@@ -493,14 +504,13 @@
       SFX.play('clack');
       renderFeed('good', '딸깍 — ' + (st.target === 1 ? '①' : '②') + ' ×' + opt.m + ' 복제',
         st.note || '', '');
-      setTimeout(function () { if (S && S.sub.phase === 'run') nextStep(); }, 620);
+      later(nextStep, 620);
     } else {
       S.dial.phase = 'bad';
       S.twist = 0.7;
       addMiss(st.code || 'coefficient-not-matched', '계수가 어긋나 레일이 비틀렸어요',
         (opt.m === 1 ? '복제하지 않으면 계수가 맞지 않아요. ' : '') + (st.note || '') + (st.steps ? '  ' + st.steps : ''));
-      setTimeout(function () {
-        if (!S || S.sub.phase !== 'run') return;
+      later(function () {
         if (S.sub.wrongs >= 2) revealAndAdvance(st);
         else { S.dial.phase = 'idle'; S.dial.pick = -1; S.timeLeft = Math.max(5, S.clock * 0.62); }
       }, 1000);
@@ -524,15 +534,14 @@
       if (st.solved && st.solved.indexOf('÷') === 0) S.notes.push(st.solved);
       setTimeout(function () { if (S && S.sub.phase === 'run') { SFX.play('clack'); } }, 320);
       renderFeed('good', '소거 성공 — ' + st.result, (st.note || '') + (st.steps ? '  ' + st.steps : ''), '');
-      setTimeout(function () { if (S && S.sub.phase === 'run') nextStep(); }, 920);
+      later(nextStep, 920);
     } else {
       S.joint.phase = 'bad';
       S.twist = 0.7;
       var code = st.code || 'sign-add-sub';
       addMiss(code, '레일이 겹치지 않았어요',
         (st.code === 'coefficient-not-matched' ? '계수를 맞춰야 소거돼요. ' : '') + (st.note || '') + (st.steps ? '  ' + st.steps : ''));
-      setTimeout(function () {
-        if (!S || S.sub.phase !== 'run') return;
+      later(function () {
         if (S.sub.wrongs >= 2) revealAndAdvance(st);
         else { S.joint.phase = 'idle'; S.joint.pick = -1; S.timeLeft = Math.max(4.6, S.clock * 0.62); }
       }, 1000);
@@ -568,14 +577,13 @@
       S.notes.push(st.result);
       if (st.simplified) S.notes.push(st.simplified);
       renderFeed('good', 'y 자리에 ' + st.card + ' 를 넣었어요', (st.note || '') + (st.steps ? '  ' + st.steps : ''), '');
-      setTimeout(function () { if (S && S.sub.phase === 'run') nextStep(); }, 900);
+      later(nextStep, 900);
     } else {
       S.slotPick.phase = 'bad';
       S.twist = 0.6;
       addMiss(st.code || 'substitute-miss', v + ' 자리에 넣으면 정리가 안 돼요',
         (st.card.indexOf('y =') === 0 ? '이 카드는 y를 x로 바꾸는 카드예요. y 자리에 넣어요. ' : '') + (st.note || ''));
-      setTimeout(function () {
-        if (!S || S.sub.phase !== 'run') return;
+      later(function () {
         if (S.sub.wrongs >= 2) revealAndAdvance(st);
         else { S.slotPick.phase = 'idle'; S.slotPick.v = ''; S.timeLeft = Math.max(5, S.clock * 0.62); }
       }, 1000);
@@ -614,7 +622,7 @@
       SFX.play('seal');
       bumpPill();
       renderFeed('good', '교점 봉인 — ' + D.fmtPair(st.x, st.y), (st.note || '') + (st.steps ? '  ' + st.steps : ''), '');
-      setTimeout(function () { if (S && S.sub.phase === 'run') nextStep(); }, 760);
+      later(nextStep, 760);
     } else {
       S.seal.phase = 'bad';
       S.seal.t = 0;
@@ -622,8 +630,7 @@
       addMiss(swapped ? 'pair-order' : (st.code || 'pair-order'),
         swapped ? 'x와 y를 바꿔 찍었어요' : '교점이 아니에요',
         swapped ? '순서쌍은 (x, y) 순서예요. 가로가 x, 세로가 y.' : ('두 직선이 만나는 곳을 찍어야 해요. ' + (st.note || '')));
-      setTimeout(function () {
-        if (!S || S.sub.phase !== 'run') return;
+      later(function () {
         if (S.sub.wrongs >= 2) revealAndAdvance(st);
         else { S.seal.phase = 'idle'; S.timeLeft = Math.max(6, S.clock * 0.62); }
       }, 900);
@@ -641,13 +648,12 @@
       goodScore(120, 9);
       SFX.play('seal');
       renderFeed('good', '판정 통과 — ' + stripTags(st.opts[i].label), (st.note || '') + (st.steps ? '  ' + st.steps : ''), '');
-      setTimeout(function () { if (S && S.sub.phase === 'run') nextStep(); }, 620);
+      later(nextStep, 620);
     } else {
       S.plates.phase = 'bad';
       addMiss(st.opts[i].code || 'one-eq-only', '판정이 반대예요',
         (st.note || '') + (st.steps ? '  ' + st.steps : ''));
-      setTimeout(function () {
-        if (!S || S.sub.phase !== 'run') return;
+      later(function () {
         if (S.sub.wrongs >= 2) revealAndAdvance(st);
         else { S.plates.phase = 'idle'; S.plates.pick = -1; S.timeLeft = Math.max(5, S.clock * 0.6); }
       }, 1000);
@@ -764,7 +770,7 @@
     addMiss('time-out', '시간 초과 — 레일이 멈췄어요', hintOf(step));
     if (step.type === 'pair') { S.pair.phase = 'bad'; S.pair.lamps = pairCheck(step.cards[S.pair.pick >= 0 ? S.pair.pick : 0]); }
     if (step.type === 'point') S.seal.phase = 'bad';
-    setTimeout(function () { if (S && S.sub.phase === 'run') revealAndAdvance(step); }, 900);
+    later(function () { revealAndAdvance(step); }, 900);
   }
 
   /* ------------------------------------------------------------------ 렌더 */
@@ -836,23 +842,24 @@
       var eq = i === 0 ? S.round.sys.e1 : S.round.sys.e2;
       A.drawRail(ctx, L.rails[i], eq, { state: 'idle', t: t });
     }
-    A.drawSlotLine(ctx, { x: L.rails[0].x + L.rails[0].w * 0.05, y: L.rails[0].y + L.rails[0].h, w: L.rails[0].w * 0.9, h: L.rails[1].y - (L.rails[0].y + L.rails[0].h) }, {});
+    A.drawSlotLine(ctx, { x: L.rails[0].x + L.rails[0].w * 0.05, y: L.rails[0].y + L.rails[0].h, w: L.rails[0].w * 0.9, h: L.rails[1].y - (L.rails[0].y + L.rails[0].h) }, { label: '검문 램프' });
+    var eqs = [S.round.sys.e1, S.round.sys.e2];
 
     if (S.pair.phase === 'idle') {
       for (var j = 0; j < st.cards.length; j++) {
         var r = L.pairCards[j] || L.pairCards[0];
         A.drawPairCard(ctx, { x: r.x, y: r.y, w: r.w, h: r.h, idx: j }, st.cards[j], {
-          state: 'idle', t: t, lamps: null, key: String(j + 1)
+          state: 'idle', t: t, lamps: null, key: String(j + 1), eqs: eqs
         });
       }
-      A.mtx(ctx, '카드를 탭 → ① · ② 램프가 차례로 켜집니다', L.rest.x + L.rest.w / 2, L.pairCards[0].y - 5, 9.5, '#a8b6c8', 700, 'center');
+      A.mtx(ctx, '두 램프가 모두 ✓ 인 카드가 해예요', L.rest.x + L.rest.w / 2, L.pairCards[0].y - 6, 9.5, '#a8b6c8', 700, 'center');
     } else {
       var wide = {
         x: L.pairCards[0].x, y: L.pairCards[0].y,
         w: L.pairCards[1].x + L.pairCards[1].w - L.pairCards[0].x, h: L.pairCards[0].h, idx: 0
       };
       A.drawPairCard(ctx, wide, st.cards[S.pair.pick >= 0 ? S.pair.pick : 0], {
-        state: S.pair.phase === 'ok' ? 'ok' : 'bad', t: t, lamps: S.pair.lamps
+        state: S.pair.phase === 'ok' ? 'ok' : 'bad', t: t, lamps: S.pair.lamps, eqs: eqs
       });
     }
   }
@@ -865,7 +872,8 @@
       var pc = { x: L.rest.x + L.rest.w * 0.26, y: L.rest.y + 2, w: L.rest.w * 0.48, h: Math.min(56, L.rest.h * 0.30), idx: 0 };
       A.drawPairCard(ctx, pc, st.pairShown, {
         state: S.plates.phase === 'idle' ? 'idle' : (S.plates.phase === 'ok' ? 'ok' : 'bad'),
-        lamps: S.plates.phase === 'idle' ? null : pairCheck(st.pairShown)
+        lamps: S.plates.phase === 'idle' ? null : pairCheck(st.pairShown),
+        eqs: [S.round.sys.e1, S.round.sys.e2]
       });
     }
     var y0 = st.pairShown ? L.rest.y + Math.min(56, L.rest.h * 0.30) + 6 : L.rest.y;
@@ -947,7 +955,7 @@
     }
 
     /* 해독 노트 */
-    if (S.notes.length) A.drawNotes(ctx, L.notes, S.notes.slice(-2), { t: t });
+    if (L.notes && L.notes.on) A.drawNotePanel(ctx, L.notes, S.notes.slice(-2), { t: t });
   }
 
   function drawStrike(r1, r2, k) {

@@ -760,3 +760,8 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .chips.three .chip{flex:1 1 30%}
 .chips.five .chip{flex:1 1 17%}
 .chips.five .chip span{font-size:12px}
+
+/* HUD 스테이지 점 — 이 파일에서 처음으로 스타일을 준다 */
+.dots i{width:15px;height:5px;border-radius:99px;background:#e3ecf5;display:block;transition:.2s}
+.dots i.on{background:var(--pk-gold)}
+@media (max-width:560px){ .dots{display:none} }

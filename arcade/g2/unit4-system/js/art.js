@@ -798,8 +798,10 @@
         if (!ed) continue;
         /* 끝점 중 화면 오른쪽·위쪽에 가까운 쪽에 ①·② 배지 */
         var pickP = (ed[1][0] * 0.6 + (hi - ed[1][1]) * 0.4) > (ed[0][0] * 0.6 + (hi - ed[0][1]) * 0.4) ? ed[1] : ed[0];
-        var bx2 = clamp(g2.px(pickP[0]), r.x + 10, r.x + r.w - 10);
-        var by2 = clamp(g2.py(pickP[1]), r.y + 10, r.y + r.h - 10);
+        /* 축·눈금과 겹치지 않게 그래프 안쪽으로 조금 당긴다 */
+        var cxm = g2.px((lo + hi) / 2), cym = g2.py((lo + hi) / 2);
+        var bx2 = clamp(g2.px(pickP[0]) + (cxm - g2.px(pickP[0])) * 0.13, r.x + 12, r.x + r.w - 12);
+        var by2 = clamp(g2.py(pickP[1]) + (cym - g2.py(pickP[1])) * 0.13, r.y + 12, r.y + r.h - 12);
         ctx.save();
         ctx.fillStyle = li === 0 ? 'rgba(30,111,208,.95)' : 'rgba(196,141,0,.95)';
         ctx.beginPath(); ctx.arc(bx2, by2, Math.max(6, cell * 0.18), 0, Math.PI * 2); ctx.fill();

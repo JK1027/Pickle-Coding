@@ -1398,7 +1398,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 .stage.scene-fit .puzzle-fab.locked { transform: none; }
 /* 낮은 가로 화면(휴대폰 가로 등)에서는 '대화 다시 보기(…)'가 다음 구역 화살표를 덮지 않게
    화살표 왼쪽 위로 비켜 둔다 */
-@media (max-height: 560px) and (min-width: 721px) {
+@media (max-height: 560px) {
   .guide-fab { right: 56px; bottom: calc(var(--dlg-h, 118px) + 10px); }
   .stage.scene-fit .guide-fab { right: 56px; bottom: calc(var(--dlg-h, 118px) + 10px); }
 }

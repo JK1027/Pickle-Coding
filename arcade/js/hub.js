@@ -10,13 +10,13 @@
     1: { name: '소인수분해', short: '소인수분해', game: '소수 타일 · 머지 디펜스', key: 'arcade.1.prime-merge.save', stages: 5, href: './unit1-prime/', accent: '#ff6b6b', soft: '#fff0ef' },
     2: { name: '정수와 유리수', game: '외계인 침공 · 부호 게이트', key: 'arcade.2.sign-survival.save', stages: 5, href: './unit2-sign/', accent: '#ff9f43', soft: '#fff4e6' },
     3: { name: '문자와 식', short: '문자와 식', game: '수식 레시피 · 컨베이어 공방', key: 'arcade.3.expr-workshop.save', stages: 5, href: './unit3-expr/', accent: '#ffd23f', soft: '#fffbe6' },
-    4: { name: '좌표평면과 그래프' },
+    4: { name: '좌표평면과 그래프', short: '좌표평면', game: '좌표 레이더 · 드론 관제', key: 'arcade.4.coord-radar.save', stages: 5, href: './unit4-coord/', accent: '#4ecb71', soft: '#eefaf1' },
     5: { name: '기본 도형' },
     6: { name: '평면도형의 성질', short: '평면도형', game: '평면도형 쉘터 · 타일 공방', key: 'arcade.6.shelter-craft.save', stages: 5, href: './unit6-plane/', accent: '#33d1bb', soft: '#eefbf8' },
     7: { name: '입체도형', game: '도형 슬라이스 · 물 채우기', key: 'arcade.7.solid-slice.save', stages: 6, href: './unit7-solid/', accent: '#4dabf7', soft: '#eaf5ff' },
     8: { name: '자료의 정리와 해석' }
   };
-  var PLAYABLE = [1, 2, 3, 6, 7];
+  var PLAYABLE = [1, 2, 3, 4, 6, 7];
 
   /* ------------------------------------------------------------------ util */
   function $(sel, root) { return (root || document).querySelector(sel); }
@@ -132,11 +132,27 @@
     return out;
   }
 
+  /* 4단원 저장값: { stage(0-based 다음 스테이지), cleared, best{score,grade,accuracy}, timeattack{...}, endless{...}, misses, updatedAt } */
+  function state4(s) {
+    var out = { unit: 4, stars: 0, played: false, progress: '시작 전', best: {}, ta: {}, en: {}, save: null, taScore: 0, enScore: 0 };
+    if (!s) return out;
+    var b = obj(s.best), ta = obj(s.timeattack), en = obj(s.endless);
+    var stage = num(s.stage);
+    var played = !!s.cleared || stage > 0 || num(b.score) > 0 || num(ta.score) > 0 || num(en.score) > 0;
+    out.save = s; out.best = b; out.ta = ta; out.en = en; out.played = played;
+    out.taScore = num(ta.score); out.enScore = num(en.score);
+    out.stars = s.cleared ? 3 : (stage >= 3 ? 2 : (played ? 1 : 0));
+    out.progress = s.cleared ? '클리어' : (played ? Math.min(META[4].stages, Math.max(1, stage + 1)) + '/' + META[4].stages : '시작 전');
+    out.next = s.cleared ? 0 : Math.min(META[4].stages, Math.max(1, stage + 1));
+    return out;
+  }
+
   function readStates() {
     return {
       1: state1(readSave(META[1].key)),
       2: state2(readSave(META[2].key)),
       3: state3(readSave(META[3].key)),
+      4: state4(readSave(META[4].key)),
       6: state6(readSave(META[6].key)),
       7: state7(readSave(META[7].key))
     };
@@ -145,7 +161,8 @@
   /* --------------------------------------------------------------- 화면 갱신 */
   function paint() {
     var st = readStates();
-    var total = st[1].stars + st[2].stars + st[3].stars + st[6].stars + st[7].stars;
+    var total = 0;
+    PLAYABLE.forEach(function (n) { total += st[n] ? st[n].stars : 0; });
 
     var totalEl = $('#star-total');
     if (totalEl) totalEl.textContent = String(total);
@@ -227,7 +244,7 @@
     var body = $('#records-body');
     if (!body) return;
     var st = readStates();
-    body.innerHTML = recCard(1, st[1]) + recCard(2, st[2]) + recCard(3, st[3]) + recCard(6, st[6]) + recCard(7, st[7]);
+    body.innerHTML = PLAYABLE.map(function (n) { return recCard(n, st[n]); }).join('');
   }
 
   /* ------------------------------------------------------------------ 토스트 */

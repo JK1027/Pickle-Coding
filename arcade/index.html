@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>수학 아케이드 어드벤처 파크 — 중1 수학 8단원 | 피클 아케이드</title>
-<meta name="description" content="중1 수학 8개 단원을 테마파크 보드게임 지도로. 지금은 1단원 소인수분해(소수 타일 · 머지 디펜스), 2단원 정수와 유리수(외계인 침공 · 부호 게이트), 6단원 평면도형의 성질(평면도형 쉘터 · 타일 공방), 7단원 입체도형(도형 슬라이스 · 물 채우기)을 바로 플레이할 수 있습니다.">
+<meta name="description" content="중1 수학 8개 단원을 테마파크 보드게임 지도로. 지금은 1단원 소인수분해(소수 타일 · 머지 디펜스), 2단원 정수와 유리수(외계인 침공 · 부호 게이트), 4단원 좌표평면과 그래프(좌표 레이더 · 드론 관제), 6단원 평면도형의 성질(평면도형 쉘터 · 타일 공방), 7단원 입체도형(도형 슬라이스 · 물 채우기)을 바로 플레이할 수 있습니다.">
 <meta name="theme-color" content="#8fd2f8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%238fd2f8'/%3E%3Ccircle cx='16' cy='13' r='6' fill='%23ffe681'/%3E%3Cpath d='M4 24h24v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z' fill='%237fd05a'/%3E%3C/svg%3E">
 <link rel="preload" as="image" href="./assets/park-map-bg.webp" type="image/webp" media="(min-width:1024px)">
-<link rel="stylesheet" href="./css/hub.css?v=8">
-<script src="./js/hub.js?v=3" defer></script>
+<link rel="stylesheet" href="./css/hub.css?v=9">
+<script src="./js/hub.js?v=4" defer></script>
 </head>
 <body>
 <a class="skip" href="#park">공원 지도로 바로 가기</a>
@@ -45,7 +45,7 @@
           <li><a href="./unit1-prime/"><span class="qno" style="--accent:#ff6b6b">1</span><span class="qname">소수 타일 · 머지 디펜스</span><span class="qtag">PLAY</span></a></li>
           <li><a href="./unit6-plane/"><span class="qno" style="--accent:#33d1bb">6</span><span class="qname">평면도형 쉘터 · 타일 공방</span><span class="qtag">PLAY</span></a></li>
           <li><a href="./unit3-expr/"><span class="qno" style="--accent:#ffd23f">3</span><span class="qname">수식 레시피 · 컨베이어 공방</span><span class="qtag">PLAY</span></a></li>
-          <li><button type="button" class="is-soon" data-soon="4"><span class="qno" style="--accent:#4ecb71">4</span><span class="qname">좌표 레이더 · 드론 조종</span><span class="qtag soon">준비 중</span></button></li>
+          <li><a href="./unit4-coord/"><span class="qno" style="--accent:#4ecb71">4</span><span class="qname">좌표 레이더 · 드론 관제</span><span class="qtag">PLAY</span></a></li>
           <li><button type="button" class="is-soon" data-soon="8"><span class="qno" style="--accent:#a58cf5">8</span><span class="qname">데이터 감찰관 · 미니 가게</span><span class="qtag soon">준비 중</span></button></li>
         </ul>
       </details>
@@ -77,7 +77,7 @@
       <li class="unit-chip live" data-chip="3" style="--accent:#ffd23f;--accent-d:#e0a800">
         <span class="u">3</span><span class="s" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span><span class="nm">문자와 식</span>
       </li>
-      <li class="unit-chip" data-chip="4" style="--accent:#4ecb71;--accent-d:#2ea356">
+      <li class="unit-chip live" data-chip="4" style="--accent:#4ecb71;--accent-d:#2ea356">
         <span class="u">4</span><span class="s" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span><span class="nm">좌표평면</span>
       </li>
       <li class="unit-chip" data-chip="5" style="--accent:#33d1bb;--accent-d:#17a893">
@@ -163,24 +163,24 @@
           </span>
         </a>
 
-        <!-- UNIT 4 · 준비 중 -->
-        <button type="button" class="booth soon" data-soon="4" data-tail="bottom"
-                aria-label="UNIT 4 좌표평면과 그래프 — 좌표 레이더 · 드론 조종, 준비 중"
-                style="--x:52%;--y:44%;--w:12;--h:32;--bx:0;--bb:16.7;--z:1;--accent:#4ecb71;--accent-d:#2ea356">
+        <!-- UNIT 4 · 플레이 가능 -->
+        <a class="booth live" href="./unit4-coord/" data-tail="bottom"
+           aria-label="UNIT 4 좌표평면과 그래프 — 좌표 레이더 · 드론 관제, 바로 플레이"
+           style="--x:52%;--y:44%;--w:12;--h:32;--bx:0;--bb:16.7;--z:1;--accent:#4ecb71;--accent-d:#2ea356">
           <span class="hit" aria-hidden="true"></span>
           <span class="bubble">
             <b>UNIT 4</b>
-            <span class="line"><span class="nm">좌표평면</span></span>
-            <span class="badge soon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg></span>
+            <span class="line"><span class="nm">좌표평면</span><span class="tick" aria-hidden="true">✓</span></span>
+            <span class="badge live" aria-hidden="true"></span>
           </span>
-          <span class="pin soon" aria-hidden="true"><svg class="lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>준비 중</span>
+          <span class="pin live" aria-hidden="true">바로 플레이</span>
           <span class="art-wrap" aria-hidden="true"><img src="./assets/booth-4.jpg" alt="" width="220" height="220" loading="lazy" decoding="async"></span>
           <span class="meta">
-            <span class="mt">좌표 레이더 · 드론 조종</span>
-            <span class="mu">순서쌍으로 조준해 궤도를 통과해요</span>
-            <span class="cta">준비 중</span>
+            <span class="mt">좌표 레이더 · 드론 관제</span>
+            <span class="mu">좌표를 짚어 착륙시키고 정비례·반비례 궤도를 요격해요</span>
+            <span class="cta">바로 플레이</span>
           </span>
-        </button>
+        </a>
 
         <!-- UNIT 6 · 플레이 가능 -->
         <a class="booth live" href="./unit6-plane/" data-tail="top"
@@ -268,6 +268,12 @@
         <span class="rec none" data-rec="3">기록 없음</span>
       </a>
 
+      <a class="challenge" href="./unit4-coord/" aria-label="UNIT 4 60초 타임어택 하러 가기 — 좌표 레이더">
+        <span class="ico" aria-hidden="true">⏱</span>
+        <span class="txt"><b>UNIT 4 · 60초 타임어택</b><i>좌표 레이더 · 사분면과 그래프</i></span>
+        <span class="rec none" data-rec="4">기록 없음</span>
+      </a>
+
       <a class="challenge" href="./unit6-plane/" aria-label="UNIT 6 60초 타임어택 하러 가기 — 평면도형 쉘터">
         <span class="ico" aria-hidden="true">⏱</span>
         <span class="txt"><b>UNIT 6 · 60초 타임어택</b><i>평면도형 쉘터 · 내각과 부채꼴</i></span>
@@ -294,6 +300,10 @@
           <span class="l"><i class="dot"></i><b>UNIT 3</b><span data-stage="3">시작 전</span></span>
           <span class="v" data-best="3">—</span>
         </div>
+        <div class="best-row" style="--accent:#4ecb71">
+          <span class="l"><i class="dot"></i><b>UNIT 4</b><span data-stage="4">시작 전</span></span>
+          <span class="v" data-best="4">—</span>
+        </div>
         <div class="best-row" style="--accent:#33d1bb">
           <span class="l"><i class="dot"></i><b>UNIT 6</b><span data-stage="6">시작 전</span></span>
           <span class="v" data-best="6">—</span>
@@ -313,7 +323,7 @@
   <footer class="foot">
     <span>JK1027 · Pickle-Coding</span>
     <span>MATH ARCADE · ADVENTURE PARK</span>
-    <span>지금은 UNIT 1 · 2 · 3 · 6 · 7 플레이 가능</span>
+    <span>지금은 UNIT 1 · 2 · 3 · 4 · 6 · 7 플레이 가능</span>
     <span>made with Pickle</span>
   </footer>
 </div>
@@ -340,6 +350,7 @@
         <a href="./unit1-prime/">UNIT 1 플레이</a>
         <a href="./unit2-sign/">UNIT 2 플레이</a>
         <a href="./unit3-expr/">UNIT 3 플레이</a>
+        <a href="./unit4-coord/">UNIT 4 플레이</a>
         <a href="./unit6-plane/">UNIT 6 플레이</a>
         <a href="./unit7-solid/" class="ghost">UNIT 7 플레이</a>
       </div>

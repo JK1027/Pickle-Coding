@@ -448,7 +448,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 
 /* 자물쇠 앞에서 다시 보는 발견 단서 */
 .clue-board {
-  margin: 4px 0 14px; padding: 10px 12px; max-height: 148px; overflow-y: auto;
+  margin: 2px 0 12px; padding: 9px 12px; max-height: 122px; overflow-y: auto;
   border: 1px solid rgba(224,168,106,.32); border-radius: 10px;
   background: rgba(224,168,106,.07);
 }
@@ -1719,12 +1719,12 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 
 /* ── ① 전개도 접기 ── */
 .fold-wrap {
-  margin: 4px 0 2px; padding: 10px 10px 12px;
+  margin: 2px 0 0; padding: 8px 10px 9px;
   border: 1px solid var(--line); border-radius: 12px;
   background: radial-gradient(120% 80% at 50% 0%, rgba(224,168,106,.07), rgba(6,12,16,.5) 70%);
-  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
 }
-.fold-svg { width: 100%; max-width: 272px; max-height: 206px; height: auto; display: block; touch-action: pan-y; }
+.fold-svg { width: 100%; max-width: 250px; max-height: 176px; height: auto; display: block; touch-action: pan-y; }
 .fold-shadow { fill: rgba(0, 0, 0, .5); }
 .fold-quad { stroke: rgba(24, 16, 8, .18); stroke-width: .6; stroke-linejoin: round; }
 .fold-crease { stroke: rgba(58, 40, 20, .42); stroke-width: .9; stroke-dasharray: 4 3; transition: stroke .3s; }
@@ -1766,12 +1766,12 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 
 /* ── ② 물 붓기 ── */
 .pour-wrap {
-  margin: 4px 0 2px; padding: 10px 10px 6px;
+  margin: 2px 0 0; padding: 8px 10px 4px;
   border: 1px solid var(--line); border-radius: 12px;
   background: radial-gradient(120% 80% at 50% 0%, rgba(127,214,196,.06), rgba(6,12,16,.5) 70%);
   display: flex; flex-direction: column; align-items: center; gap: 6px;
 }
-.pour-svg { width: 100%; max-width: 262px; max-height: 202px; height: auto; display: block; }
+.pour-svg { width: 100%; max-width: 238px; max-height: 174px; height: auto; display: block; }
 .pour-body { fill: rgba(20, 30, 35, .92); stroke: rgba(234, 226, 212, .34); stroke-width: 1.6; }
 .pour-bottom { fill: rgba(12, 20, 24, .95); stroke: rgba(234, 226, 212, .28); stroke-width: 1.2; }
 .pour-water { fill: rgba(127, 214, 196, .52); }

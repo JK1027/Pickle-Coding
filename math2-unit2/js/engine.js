@@ -155,8 +155,11 @@
     if (!m) return;
     m.classList.add("open");
     Sound.sfx.open();
+    /* 자동 초점이 시트를 아래로 끌어내려 제목·닫기 버튼을 가리지 않게 */
     const focusable = m.querySelector("input, button:not(.close-x)");
-    if (focusable) setTimeout(() => focusable.focus(), 90);
+    if (focusable) setTimeout(() => { try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); } }, 90);
+    const card = m.querySelector(".modal-card");
+    if (card) setTimeout(() => { card.scrollTop = 0; }, 60);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;

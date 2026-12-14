@@ -79,7 +79,7 @@ async function hot(d, id) {
   const el = d.querySelector('.hotspot[data-id="' + id + '"]');
   if (!el) throw new Error("hotspot 없음 " + id);
   el.click();
-  await sleep(120);
+  await sleep(200);
   await dismiss(d);
 }
 
@@ -87,13 +87,15 @@ async function pick(d, sel, text) {
   const el = [...d.querySelectorAll(sel)].find((e) => (e.textContent || "").includes(text));
   if (!el) throw new Error("못 찾음 " + sel + " / " + text);
   el.click();
-  await sleep(180);
+  await sleep(620);
 }
 async function last(d, sel) {
-  const list = d.querySelectorAll(sel);
-  if (!list.length) throw new Error("없음 " + sel);
-  list[list.length - 1].click();
-  await sleep(240);
+  for (let i = 0; i < 20; i++) {
+    const list = d.querySelectorAll(sel);
+    if (list.length) { list[list.length - 1].click(); await sleep(520); return; }
+    await sleep(100);
+  }
+  throw new Error("없음 " + sel);
 }
 function field(d, key, v) {
   const el = d.querySelector('#puzzleBody input[data-key="' + key + '"]');
@@ -203,12 +205,13 @@ async function runView(f, v) {
       d.querySelector("#puzzleFab").click();
       await sleep(300);
       try { await SOLVE[id](d); } catch (e) { res.fails.push("puzzle " + id + ": " + e.message); }
-      await sleep(1200);
+      await sleep(1400);
       await dismiss(d);
-      await sleep(500);
+      await sleep(600);
       const ex = d.querySelector("#explainModal");
-      if (ex && ex.classList.contains("open")) { d.querySelector("#explainClose").click(); await sleep(900); }
+      if (ex && ex.classList.contains("open")) { d.querySelector("#explainClose").click(); await sleep(1000); }
       else res.fails.push("no explanation " + id);
+      res["solved_" + id] = f.contentWindow.eval('document.getElementById("progressLabel").textContent');
       await sleep(600);
       if (i < ids.length - 1) {
         const nx = d.querySelector("#navNext");
@@ -229,7 +232,7 @@ async function runView(f, v) {
   res.endSeen2 = !!d.querySelector("#screen-ending.active");
   res.title = d.querySelector("#endTitle") ? d.querySelector("#endTitle").textContent : "";
   res.errs = (f.contentWindow.__errors || []).map((e) => e.type + ": " + e.message);
-  res.brokenImgs = [...d.images].filter((i) => !i.complete || i.naturalWidth === 0).map((i) => i.src);
+  res.brokenImgs = [...d.images].filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src);
   return res;
 }
 

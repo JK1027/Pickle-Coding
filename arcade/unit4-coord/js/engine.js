@@ -209,7 +209,7 @@
     if (mode === 'campaign' && st.boss) {
       S.boss = { cores: st.boss, maxCores: st.boss, shield: 3, maxShield: 3, flash: 0, t: 0 };
     }
-    S.queue = shuffle(st.missions.slice());
+    S.queue = st.missions.length ? [st.missions[0]].concat(shuffle(st.missions.slice(1))) : [];
     layout();
     show('play');
     syncHud(); syncSide();
@@ -853,6 +853,7 @@
 
     drawReveals();
     if (mis && mis.m.ghost) drawGhost(mis.m.ghost);
+    drawTargetPlate();
     if (mis && mis.kind === 'pick') drawCands(mis);
     if (mis && mis.kind === 'graph') drawSegMarks(mis);
     if (S.hint) drawHint();
@@ -945,11 +946,16 @@
     for (var i = 0; i < mis.cands.length; i++) {
       var c = mis.cands[i];
       var px = A.wx(G, c.p[0]), py = A.wy(G, c.p[1]);
-      var bob = Math.sin(S.t * 2.6 + i * 1.3) * G.u * 0.06;
-      var size = G.u * 0.78;
-      A.drawDrone(ctx, 'raider', px, py - size * 0.16 + bob, size, { shadow: false });
+      var bob = Math.sin(S.t * 2.6 + i * 1.3) * G.u * 0.045;
+      var size = G.u * 0.74;
+      A.drawDrone(ctx, 'raider', px, py + bob, size, { shadow: false });
+      /* 좌표 핀 — 격자점을 정확히 표시 */
+      ctx.beginPath();
+      ctx.arc(px, py, Math.max(1.8, G.u * 0.045), 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(226,87,111,0.85)';
+      ctx.fill();
       /* 표식 번호 */
-      var bx = px + G.u * 0.30, by = py + G.u * 0.26 + bob;
+      var bx = px + G.u * 0.34, by = py + G.u * 0.30 + bob;
       ctx.beginPath();
       ctx.arc(bx, by, G.u * 0.17, 0, Math.PI * 2);
       ctx.fillStyle = '#fff';
@@ -1023,6 +1029,71 @@
     ctx.setLineDash([]);
     ctx.globalAlpha = a;
     chip(ctx, px + G.u * 0.46, py - G.u * 0.62, '정답 ' + ptTxt(h.x, h.y), '#fff1e0', '#b35a00');
+    ctx.restore();
+  }
+
+  /* 화면 안 표적 명세 — 문제의 핵심 값만 크게 */
+  function targetSpec(mis) {
+    if (!mis) return null;
+    if (mis.kind === 'pick') return { tag: 'SCAN', val: '후보 1~' + mis.cands.length };
+    if (mis.kind === 'graph') return null;   /* 그래프는 제목·표식이 이미 안내한다 */
+    var r = mis.m.rule;
+    if (!r) return null;
+    if (r.type === 'point') return { tag: '좌표', val: ptTxt(r.p[0], r.p[1]) };
+    if (r.type === 'reflect') {
+      var ax = r.axis === 'x' ? 'x축' : (r.axis === 'y' ? 'y축' : '원점');
+      return { tag: ax + ' 대칭', val: ptTxt(r.from[0], r.from[1]) };
+    }
+    if (r.type === 'quad') return { tag: '영역', val: '제' + r.q + '사분면' };
+    if (r.type === 'line') return { tag: '그래프', val: 'y = ' + sgnTxt(r.a) + 'x' };
+    if (r.type === 'inverse') return { tag: '그래프', val: 'xy = ' + sgnTxt(r.a) };
+    return null;
+  }
+
+  function drawTargetPlate() {
+    if (!S || !S.miss || !G) return;
+    var spec = targetSpec(S.miss);
+    if (!spec) return;
+    var fs1 = Math.max(8.5, Math.min(11, G.u * 0.12));
+    var fs2 = Math.max(14, Math.min(24, G.u * 0.25));
+    var pad = fs2 * 0.55;
+    ctx.save();
+    ctx.font = '900 ' + fs2.toFixed(1) + 'px ' + MONO;
+    var vw = ctx.measureText(spec.val).width;
+    ctx.font = '800 ' + fs1.toFixed(1) + 'px ' + MONO;
+    var tw = ctx.measureText(spec.tag).width;
+    var w = Math.max(vw, tw) + pad * 2 + 5;
+    var h = fs1 * 1.5 + fs2 * 1.15 + pad * 1.15;
+    var x = G.px + Math.max(26, G.u * 0.34);
+    var y = G.py + Math.max(30, G.u * 0.46);
+
+    ctx.shadowColor = 'rgba(8,50,74,0.20)';
+    ctx.shadowBlur = 8;
+    ctx.shadowOffsetY = 2;
+    A.roundRect(ctx, x, y, w, h, Math.min(12, h * 0.34));
+    ctx.fillStyle = 'rgba(255,255,255,0.94)';
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = 'rgba(47,159,224,0.45)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    /* 왼쪽 시안 띠 */
+    ctx.beginPath();
+    ctx.moveTo(x + 4, y + h * 0.24);
+    ctx.lineTo(x + 4, y + h * 0.76);
+    ctx.strokeStyle = '#2fbfa0';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = 'rgba(16,86,120,0.60)';
+    ctx.font = '800 ' + fs1.toFixed(1) + 'px ' + MONO;
+    ctx.fillText(spec.tag, x + pad + 3, y + pad * 0.55);
+    ctx.fillStyle = '#0e4f74';
+    ctx.font = '900 ' + fs2.toFixed(1) + 'px ' + MONO;
+    ctx.fillText(spec.val, x + pad + 3, y + pad * 0.55 + fs1 * 1.45);
     ctx.restore();
   }
 

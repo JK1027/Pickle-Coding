@@ -188,7 +188,7 @@
     ctx.stroke();
 
     /* 모서리 브래킷 */
-    var L = Math.min(G.pw, G.ph) * 0.07;
+    var L = Math.min(30, Math.min(G.pw, G.ph) * 0.05);
     var b = 11;
     ctx.save();
     ctx.strokeStyle = 'rgba(24,140,170,0.62)';
@@ -358,13 +358,13 @@
     ctx.textAlign = 'left';
     ctx.textBaseline = 'bottom';
     if (opts.graph) {
-      ctx.fillText('시간(분)', G.px + G.pw - 20, ya - 7);
-      ctx.save();
-      ctx.translate(xa + afs + 6, G.py + 96);
-      ctx.rotate(-Math.PI / 2);
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(opts.yLabel || '값', 0, 0);
-      ctx.restore();
+      ctx.textAlign = 'right';
+      ctx.fillText('시간(분)', G.px + G.pw - 16, ya - 9);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.font = '900 ' + (afs - 1).toFixed(1) + 'px "Pretendard","Noto Sans KR",sans-serif';
+      ctx.fillStyle = 'rgba(14,127,134,0.92)';
+      ctx.fillText(opts.yLabel || '값', xa + 18, G.py + 30);
     } else {
       ctx.fillText('x', G.px + G.pw - 16, ya - 7);
       ctx.textAlign = 'left';
@@ -434,10 +434,19 @@
 
     /* 그래프 제목 */
     ctx.font = '900 ' + Math.max(11, Math.min(15, G.u * 0.22)).toFixed(1) + 'px "Pretendard","Noto Sans KR",sans-serif';
-    ctx.fillStyle = 'rgba(16,86,120,0.70)';
-    ctx.textAlign = 'right';
-    ctx.textBaseline = 'top';
-    ctx.fillText(g.title || '', G.px + G.pw - 16, G.py + 12);
+    ctx.save();
+    var tw = ctx.measureText(g.title || '').width;
+    A.roundRect(ctx, G.px + G.pw / 2 - tw / 2 - 10, G.py + 9, tw + 20, Math.max(11, Math.min(15, G.u * 0.22)) * 1.6, 9);
+    ctx.fillStyle = 'rgba(255,255,255,0.82)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(47,159,224,0.30)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(16,86,120,0.85)';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(g.title || '', G.px + G.pw / 2, G.py + 9 + Math.max(11, Math.min(15, G.u * 0.22)) * 0.8);
+    ctx.restore();
     ctx.restore();
   };
 

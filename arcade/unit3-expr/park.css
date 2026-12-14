@@ -157,7 +157,7 @@ a.back:hover{color:var(--pk-ink) !important;border-color:#bcd6ef !important}
 .o-ask{color:#a97500 !important}
 .o-ex{color:var(--pk-ink) !important}
 .o-aim{color:#1f7a3d !important}
-.prompt{color:var(--pk-dim) !important}
+.prompt{color:var(--pk-soft) !important}
 .timerbar{background:#e3ecf5 !important}
 .timerbar i{background:linear-gradient(90deg,#ffc53d,#ff9f43) !important}
 .timerbar i.low{background:linear-gradient(90deg,#ff8fa3,#ff6b6b) !important}

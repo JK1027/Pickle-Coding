@@ -1519,15 +1519,15 @@
         return;
       }
       if (pz.pairTraps && vals.num != null && vals.den != null) {
-        const pair = `${vals.num}/${vals.den}`;
-        for (const k of Object.keys(pz.pairTraps)) {
-          if (numEq(pair, k)) {
-            const pt = pz.pairTraps[k];
-            recordTrap(room, pt.who, pt.text);
-            Sound.sfx.wrong(); shakeCard(); setFeedback(container, pt.who, pt.text);
-            noteWrong(room, container);
-            return;
-          }
+        /* 함정은 '쓴 꼴'로 견준다 — 12/99와 4/33은 값이 같아 숫자로 견주면 정답까지 잡힌다 */
+        const pair = normRaw(`${vals.num}/${vals.den}`);
+        const hitKey = Object.keys(pz.pairTraps).find((k) => normRaw(k) === pair);
+        if (hitKey) {
+          const pt = pz.pairTraps[hitKey];
+          recordTrap(room, pt.who, pt.text);
+          Sound.sfx.wrong(); shakeCard(); setFeedback(container, pt.who, pt.text);
+          noteWrong(room, container);
+          return;
         }
       }
       if (pz.requireReduced && pz.fields.some((f) => f.key === "num" || f.key === "den")) {

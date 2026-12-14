@@ -933,7 +933,7 @@ const GAME = {
             dec: { prefix: "0.23", rep: "3" },
             scales: ["10", "100", "1000"],
             needPair: ["10", "100"],
-            field: { key: "f", label: "기약분수 (예: 7/30)", answer: K.k9, width: 6, example: "예: 7/30" },
+            field: { key: "f", label: "기약분수 (예: 7/30)", answer: K.k9, width: 6, example: "예: 분수" },
             traps: {
               "23/99": { who: "chaewon", text: "99로 나누면 0.232323…이야. 되풀이하지 않는 2를 빼야 해." },
               "23/90": { who: "eunsol", text: "분자에서 2를 빼는 걸 잊었어요. 100배와 10배를 빼면 21이에요." },
@@ -1025,8 +1025,8 @@ const GAME = {
             lead: "0.121212… 를 기약분수로 나타내 분자와 분모를 넣으세요. 약분을 끝까지 해야 원판이 돌아갑니다.",
             dec: `0.${R("12")}`,
             fields: [
-              { key: "num", label: "분자", answer: K.k13, width: 3, example: "예: 4" },
-              { key: "den", label: "분모", answer: K.k8, width: 3, example: "예: 33" },
+              { key: "num", label: "분자", answer: K.k13, width: 3, example: "숫자만" },
+              { key: "den", label: "분모", answer: K.k8, width: 3, example: "숫자만" },
             ],
             requireReduced: true,
             pairTraps: {

@@ -514,7 +514,7 @@ const GAME = {
               found: "절벽 B — A와 같은 반지름으로 원을 그린다. 교점 두 개가 생긴다.",
             },
             {
-              id: "chasm", x: 50, y: 56, label: "안개 낀 골짜기", icon: "≋",
+              id: "chasm", x: 56, y: 63, label: "안개 낀 골짜기", icon: "≋",
               lines: [
                 { who: "narr", text: "두 절벽 사이. 아래가 보이지 않는다. 안개가 천천히 올라온다." },
                 { who: "yerin", text: "기둥이 조금만 어긋나도 여기로 떨어집니다. 그래서 작도로 잽니다." },
@@ -522,7 +522,7 @@ const GAME = {
               found: "골짜기 — 두 절벽 사이 8 m. 기둥은 A, B에서 같은 거리에 서야 한다.",
             },
             {
-              id: "socket", x: 50, y: 44, label: "기둥 받침", icon: "◉",
+              id: "socket", x: 42, y: 40, label: "기둥 받침", icon: "◉",
               lines: [
                 { who: "narr", text: "골짜기 위, 공중에 기둥 받침이 떠 있다. 아직 어느 쪽으로도 치우치지 않았다." },
                 { who: "you", text: "받침은 수직이등분선 위에 있어야 합니다. 그러면 AP와 BP가 같아집니다." },

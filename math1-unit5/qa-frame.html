@@ -109,6 +109,10 @@ function setRange(d, v, i = 0) {
   el.dispatchEvent(new Event("change", { bubbles: true }));
 }
 const submit = (d) => press(d, "#puzzleBody .puzzle-actions .btn-primary", 620);
+function clickSvg(el) {
+  if (!el) throw new Error("SVG 요소 없음");
+  el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, view: el.ownerDocument.defaultView }));
+}
 
 const SOLVE = {
   async s1r1(d) {
@@ -125,14 +129,14 @@ const SOLVE = {
   },
   async s1r4(d) {
     await pick(d, ".gm-chip", "5 m", 500);
-    d.querySelectorAll(".gm-pick")[0].click(); await sleep(400);
+    clickSvg(d.querySelectorAll(".gm-pick")[0]); await sleep(400);
     setRange(d, 3, 0); await sleep(250);
     d.querySelector(".gm-place").click(); await sleep(700);
     setField(d, "ap", 5); await submit(d);
   },
   async s1r5(d) {
     for (const label of ["꼭짓점 O", "P (윗변)", "Q (오른변)", "교점 R"]) {
-      d.querySelector('.gm-pick[aria-label="' + label + '"]').click(); await sleep(340);
+      clickSvg(d.querySelector('.gm-pick[aria-label="' + label + '"]')); await sleep(340);
     }
     await press(d, "#puzzleBody .puzzle-actions .btn-primary", 700);
     setField(d, "half", 45); await submit(d);

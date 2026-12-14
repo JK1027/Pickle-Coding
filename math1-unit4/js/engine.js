@@ -85,11 +85,24 @@
     if (!m) return;
     m.classList.add("open");
     Sound.sfx.open();
-    const focusable = m.querySelector("input, button:not(.close-x)");
+    /* 장치(퍼즐)는 정답 보기에 초점을 두지 않는다 — Enter 한 번에 보기가 골라지면 안 된다.
+       입력 칸이 있으면 그 칸, 없으면 카드 자체에 초점을 둔다. 그 밖의 창은 첫 버튼. */
+    const card = m.querySelector(".modal-card");
+    let focusable = m.querySelector("input");
+    if (!focusable) {
+      if (m.id === "puzzleModal") {
+        focusable = card;
+        if (card && !card.hasAttribute("tabindex")) card.setAttribute("tabindex", "-1");
+      } else {
+        focusable = m.querySelector("button:not(.close-x)");
+      }
+    }
     m.scrollTop = 0;
+    if (card) card.scrollTop = 0;
     if (focusable) setTimeout(() => {
       try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); }
       m.scrollTop = 0;
+      if (card) card.scrollTop = 0;
     }, 90);
   }
   function closeModal(m) {
@@ -429,7 +442,7 @@
       fab.classList.add("solved");
       fab.classList.remove("locked");
       $("puzzleFabText").textContent = "해설 다시 보기";
-      fab.setAttribute("aria-label", room.name + " 해설 다시 보기");
+      fab.setAttribute("aria-label", "해설 다시 보기");
     } else {
       fab.classList.remove("solved");
       const g = gateState(room);
@@ -616,7 +629,10 @@
       let h = Math.min(avail, fitH / need);                      /* 조금 잘라서 물건을 크게 */
       h = Math.max(h, Math.min(avail, fitH));
       h = Math.round(h);
-      rect = { x: side, y: Math.round(top), w: fw, h };
+      /* 16:9 장면을 세로 화면에 다 담으면 아래가 비므로, 남는 높이를 위아래로 나눠
+         장면을 대사창 바로 위가 아니라 화면 가운데에 둔다 (주변은 흐린 방 배경이 채운다). */
+      const slack = Math.max(0, avail - h);
+      rect = { x: side, y: Math.round(top + slack * 0.45), w: fw, h };
     }
     sceneRect = rect;
     frame.style.left = rect.x + "px";
@@ -970,7 +986,12 @@
     const img = $("standingImg");
     if (!wrap || !img) return;
     const ch = GAME.characters[who];
-    if (!ch || !ch.bust) return;   /* 나레이션 동안에는 마지막 인물을 그대로 둔다 */
+    if (!ch || !ch.bust) {
+      /* 나레이션 동안에는 마지막 인물을 그대로 둔다. 반신이 없는 인물(채원·전파)이
+         말할 때는 앞 인물의 반신이 남아 엉뚱한 사람이 말하는 것처럼 보이지 않게 내린다. */
+      if (who !== "narr") wrap.classList.remove("on");
+      return;
+    }
     if (img.dataset.who !== who) {
       img.dataset.who = who;
       img.src = ch.bust;
@@ -2107,7 +2128,9 @@
     const fallback = document.createElement("div");
     fallback.className = "cg-fallback";
     if (!isPick) {
-      fallback.innerHTML = '<span class="dim">직접 입력</span><label>x <input type="text" inputmode="numeric" maxlength="3" aria-label="x 좌표"></label><label>y <input type="text" inputmode="numeric" maxlength="3" aria-label="y 좌표"></label>';
+      /* 음수 좌표를 적어야 하는 방이 있으므로 숫자 키패드(inputmode=numeric)가 아니라
+         부호까지 칠 수 있는 자판을 연다. */
+      fallback.innerHTML = '<span class="dim">직접 입력</span><label>x <input type="text" inputmode="text" maxlength="3" aria-label="x 좌표"></label><label>y <input type="text" inputmode="text" maxlength="3" aria-label="y 좌표"></label>';
     }
     const btn = submitButton(isPick ? "이 점 찍기" : "이 좌표에 찍기");
     controls.appendChild(btn);
@@ -2176,6 +2199,9 @@
       cur += 1;
       paintTargets();
     }
+    function hideControls() {
+      stage.querySelectorAll(".cg-controls, .cg-fallback").forEach((el) => (el.style.display = "none"));
+    }
     function showAfterChoice() {
       const q = pz.afterChoices[afterIdx];
       if (!q) {
@@ -2220,6 +2246,8 @@
     btn.addEventListener("click", () => {
       if (finished) return;
       if (isPick) {
+        /* 정답을 이미 찍었으면 더 찍지 않는다 — 다시 누를 때 아래 질문이 중복으로 생기지 않게 */
+        if (pickIdx != null && pz.dots[pickIdx] && pz.dots[pickIdx].ok) return;
         if (pickIdx == null) {
           Sound.sfx.wrong();
           setFeedback(fbBox, "jeongho", "격자 위의 점을 하나 골라. 두 항로가 만나는 점.");
@@ -2232,6 +2260,7 @@
           hit.dot.classList.remove("sel");
           moveBoat(d);
           good();
+          hideControls();
           showAfterChoice();
         } else {
           const fb = d.feedback || pz.pickHint;
@@ -2261,7 +2290,7 @@
         clearFeedback();
         if (cur >= pz.targets.length) {
           if (pz.afterChoices && pz.afterChoices.length) {
-            stage.querySelectorAll(".cg-controls, .cg-fallback").forEach((el) => (el.style.display = "none"));
+            hideControls();
             showAfterChoice();
           } else {
             finished = true;
@@ -2341,6 +2370,7 @@
       const b = document.createElement("button");
       b.type = "button";
       b.className = "gm-graph";
+      b.setAttribute("aria-label", `항로 그래프 ${i + 1}`);
       b.appendChild(miniGraph({ points: gr.points, xmax: 6, ymax: 6 }, 160, 112));
       b.addEventListener("click", () => {
         if (b.classList.contains("ok")) return;
@@ -2688,6 +2718,7 @@
     $("endTitleBtn").onclick = () => {
       stopEndingFilm();
       showScreen("screen-title");
+      syncTitleControls();
       refreshContinue();
       Sound.stopBgm();
       if (state.bgm) setTimeout(() => Sound.playBgm(), 400);
@@ -2835,6 +2866,7 @@
       closeModal("settingsModal");
       save();
       showScreen("screen-title");
+      syncTitleControls();
       refreshContinue();
       Sound.stopBgm();
       if (state.bgm) setTimeout(() => Sound.playBgm(), 500);
@@ -2907,15 +2939,14 @@
       if (h) onHotspot(room, h, near);
     }, true);
 
-    /* 틀린 문구가 상태 변경 뒤에 남지 않게 — 퍼즐을 조작하면 피드백을 지운다 */
+    /* 퍼즐을 조작하면 직전 오답 피드백을 지운다.
+       pointerdown 에서 지우면 그 순간 시트 내용이 줄어들어, 손가락을 떼기 전에
+       보기·점이 움직이고 그 탭이 통째로 사라진다. 그래서 손을 뗀 뒤(pointerup)에 지운다. */
     (function () {
       const pbody = $("puzzleBody");
       if (!pbody) return;
       const clearPuzzleFeedback = () => { const fb = pbody.querySelector(".fb"); if (fb) fb.remove(); };
-      pbody.addEventListener("pointerdown", (e) => {
-        if (e.target && e.target.closest && e.target.closest(".btn-primary")) return;
-        clearPuzzleFeedback();
-      }, true);
+      pbody.addEventListener("pointerup", clearPuzzleFeedback, true);
       pbody.addEventListener("input", clearPuzzleFeedback, true);
     })();
     $("dialogue").addEventListener("click", advanceDialogue);

@@ -584,7 +584,7 @@ const GAME = {
           enter: [
             { who: "narr", text: "(돛의 협곡. 구름 절벽 사이에 커다란 돛 세 장이 걸려 있고, 바람이 세차게 지나간다.)" },
             { who: "jeongho", text: "돛의 협곡은 정비례야. 돛이 늘어나면 속도도 같은 비율로 늘어." },
-            { who: "you", text: "돛 3장에 속도 3, 돛 6장에 속도 6. 그런 뜻입니까?" },
+            { who: "you", text: "돛 하나에 속도 3. 그러면 3장에 9, 6장에 18인가요?" },
             { who: "jeongho", text: "이 협곡에서는 y = 3x 야. 돛 하나에 속도 3씩 붙어." },
             { who: "jeongho", text: "y를 x로 나누면 늘 3이야. 나눈 값이 일정하면 정비례라고 해." },
             { who: "you", text: "돛 4장이면 12, 돛 9장이면 27이군요." },
@@ -707,8 +707,8 @@ const GAME = {
             { who: "you", text: "속력 3이면 8시간, 속력 6이면 4시간." },
             { who: "jeongho", text: "속력 8이면? 시간을 읽어 봐." },
             { who: "narr", text: "(물소리 사이로 시계 초침 소리가 섞인다. 한 번, 두 번… 마흔두 번 울린다.)" },
-            { who: "jeongho", text: "…서정우가 가까워지고 있어. 서두르자. 1분 남았다." },
-            { who: "you", text: "1분이면 됩니다. 이 해협만 넘으면 빈 좌표죠?" },
+            { who: "jeongho", text: "…서정우가 가까워지고 있어. 서두르자. 3분 남았다." },
+            { who: "you", text: "3분이면 됩니다. 이 해협만 넘으면 빈 좌표죠?" },
             { who: "jeongho", text: "그래. 마지막 자물쇠가 기다리고 있어." },
           ],
           hotspots: [
@@ -910,7 +910,7 @@ const GAME = {
               ],
             },
             fields: [
-              { key: "y", label: "x = 4일 때 y (= 12인지 확인)", answer: 12, width: 3,
+              { key: "y", label: "x = 4일 때 y값", answer: 12, width: 3,
                 traps: {
                   "4": { who: "jeongho", text: "4는 x야. 물어본 건 y값이야." },
                   "7": { who: "taeo", text: "3×4는 12야. 3+4가 아니야." },

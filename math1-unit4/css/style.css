@@ -1182,6 +1182,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .puzzle-question { font-size: 15px; }
   .opt { font-size: 12.5px; padding: 11px 12px; }
 
+  .clue-board .cb-item { grid-template-columns: 76px 1fr; font-size: 12px; }
   .wc-sentence { font-size: 13px; }
   .wc-card { font-size: 11.5px; padding: 8px 10px; }
   .wc-card.b { margin-left: -16px; }
@@ -1353,7 +1354,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .cg-legend i.cg-key { display: inline-block; width: 18px; height: 2px; margin-right: 6px; vertical-align: 3px; background: var(--teal); }
 .cg-legend i.cg-key.hyperbola { background: var(--amber); }
 .cg-svg {
-  display: block; width: 100%; height: auto; max-height: min(46vh, 400px);
+  display: block; width: 100%; max-width: 480px; height: auto; margin: 0 auto;
   background: linear-gradient(180deg, rgba(6,14,20,.7), rgba(3,8,12,.6));
   border: 1px solid var(--line); border-radius: 12px;
   touch-action: manipulation; cursor: crosshair;
@@ -1429,7 +1430,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 
 /* ══════════════════════════ EP04 · 그래프 위 점 읽기 ══════════════════════════ */
 .gr-svg {
-  display: block; width: 100%; height: auto; max-height: min(44vh, 380px);
+  display: block; width: 100%; max-width: 480px; height: auto; margin: 0 auto;
   background: linear-gradient(180deg, rgba(6,14,20,.7), rgba(3,8,12,.6));
   border: 1px solid var(--line); border-radius: 12px;
 }
@@ -1455,7 +1456,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 @media (max-width: 620px) {
   .gm-wrap { grid-template-columns: 1fr; }
   .gm-col.right { order: 2; }
-  .cg-svg, .gr-svg { max-height: 40vh; }
+  .cg-svg, .gr-svg { max-height: none; max-width: 100%; }
   .cg-target { font-size: 10.5px; padding: 4px 9px; }
   .relation-opt .mini-graph { width: 96px; flex: 0 0 96px; }
 }
@@ -1478,6 +1479,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   opacity: 0; visibility: hidden; transition: opacity .9s ease, visibility .9s;
 }
 .stage.scene-fit .bg-ambient { opacity: .95; visibility: visible; }
+/* 장면 프레임 위아래로 남는 자리는 흐린 방 배경이 채운다 — 너무 어두우면 빈 화면처럼 보인다 */
+.stage.scene-fit .bg-ambient { filter: blur(22px) brightness(.52) saturate(.82); }
 body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rotate(6deg); }
 /* 프레임 모드에서 방 이동 화살표는 방 그림의 아래 모서리에 붙인다 */
 .stage.scene-fit .nav-arrow {

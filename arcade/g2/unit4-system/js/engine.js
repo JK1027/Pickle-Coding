@@ -1494,7 +1494,7 @@
       var g = S._graph;
       if (!g) return;
       var gx = (p.x - g.px(g.lo)) / g.cell + g.lo;
-      var gy = (p.y - g.py(g.lo)) / g.cell + g.lo;
+      var gy = (g.py(g.lo) - p.y) / g.cell + g.lo;   /* y축은 위로 갈수록 커진다 */
       setCursor(gx, gy);
     }
   }

@@ -411,24 +411,22 @@
     rr(ctx, r.x + 3, ly - 1.5, r.w - 6, 3.2, 1.6);
     ctx.fill();
 
-    /* 번호 배지 */
+    /* 번호 배지 + 식 — 두 요소를 한 덩어리로 가운데 정렬한다 */
     var bh = Math.min(r.h * 0.62, 26);
+    var line = o.label || fmtEq(eq);
+    var fs = Math.min(r.h * 0.46, r.w * 0.090, 27 * K);
+    var maxW = r.w * (o.scaleBadge ? 0.66 : 0.90) - bh - 12;
+    fs = fit(ctx, line, maxW, fs, 900);
+    var total = eqWidth(ctx, line, fs);
+    var groupW = total + bh + 10;
+    var startX = r.x + Math.max(6, (r.w - groupW) / 2);
+    var ex = startX + bh + 10;
     ctx.fillStyle = o.badgeFill || (r.idx === 0 ? '#e8f4ff' : '#fff6df');
     ctx.strokeStyle = o.badgeStroke || (r.idx === 0 ? '#9ccbf5' : '#ffd98a');
     ctx.lineWidth = 1.4;
-    rr(ctx, r.x + 6, r.y + (r.h - bh) / 2 - 1, bh, bh, bh * 0.3);
+    rr(ctx, startX, r.y + (r.h - bh) / 2 - 1, bh, bh, bh * 0.3);
     ctx.fill(); ctx.stroke();
-    txt(ctx, o.badge || (r.idx === 0 ? '①' : '②'), r.x + 6 + bh / 2, r.y + r.h / 2 + 0.5, Math.max(10, bh * 0.62), r.idx === 0 ? '#1668a8' : GOLD_D, 900, 'center', 'middle');
-
-    /* 식 (label 이 있으면 그 표기를 그대로 쓴다 — y = 2x 카드 등) */
-    var line = o.label || fmtEq(eq);
-    var fs = Math.min(r.h * 0.46, r.w * 0.090, 27 * K);
-    var ex = r.x + 6 + bh + Math.max(6, r.w * 0.03);
-    var maxW = r.w * (o.scaleBadge ? 0.66 : 0.86) - bh;
-    fs = fit(ctx, line, maxW, fs, 900);
-    var total = eqWidth(ctx, line, fs);
-    var avail2 = r.w - (ex - r.x) - 8;
-    if (total < avail2) ex += (avail2 - total) / 2;
+    txt(ctx, o.badge || (r.idx === 0 ? '①' : '②'), startX + bh / 2, r.y + r.h / 2 + 0.5, Math.max(10, bh * 0.62), r.idx === 0 ? '#1668a8' : GOLD_D, 900, 'center', 'middle');
     drawEqLine(ctx, line, ex, r.y + r.h * 0.48, fs, {
       lineColor: state === 'bad' ? '#a3344a' : INK,
       hiVar: o.hiVar, xColor: o.hiVar === 'x' ? '#0f7fbf' : '#1e6fd0', yColor: o.hiVar === 'y' ? '#a06d00' : '#8a6100'

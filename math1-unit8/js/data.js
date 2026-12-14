@@ -29,11 +29,11 @@ const GAME = {
 
   intro: {
     beats: [
-      { kicker: "06:40 · 새벽중학교 별관", line: "원래 없던 문이, 여덟 개 있었다." },
-      { kicker: "06:42 · 문 앞", line: "표 다섯 개가, 한꺼번에 울렸다." },
-      { kicker: "06:44 · 하린", line: "3년치 테이프, 1,095개." },
-      { kicker: "06:46 · 문 안쪽", line: "3년 만에, 목소리가 들렸다." },
-      { kicker: "06:48 · 한여름", line: "…아빠?" },
+      { kicker: "07:00 · 새벽중학교 별관", line: "원래 없던 문이, 여덟 개 있었다." },
+      { kicker: "07:02 · 문 앞", line: "표 다섯 개가, 한꺼번에 울렸다." },
+      { kicker: "07:04 · 하린", line: "3년치 테이프, 1,095개." },
+      { kicker: "07:06 · 문 안쪽", line: "3년 만에, 목소리가 들렸다." },
+      { kicker: "07:08 · 한여름", line: "…아빠?" },
     ],
   },
 
@@ -43,14 +43,15 @@ const GAME = {
       label: "STAGE 1",
       name: "기본 · 기록의 문",
       tagline: "암산으로 푸는 핵심 개념 → 일반 엔딩",
-      start: { kicker: "STAGE 1 · 06:40", name: "기록의 문", topic: "도수 · 상대도수 · 계급 · 평균" },
+      start: { kicker: "STAGE 1 · 07:00", name: "기록의 문", topic: "도수 · 상대도수 · 계급 · 평균" },
       rooms: [
         /* ─────────────────────────── R1 ─────────────────────────── */
         {
           id: "s1r1", no: "01", name: "기록의 방", nameEn: "THE RECORDS ROOM",
-          topic: "자료의 부재 · 결측값", clock: "06:48", bg: "./assets/img/room-records.jpg",
+          topic: "자료의 부재 · 결측값", clock: "07:08", bg: "./assets/img/room-records.jpg",
           enter: [
             { who: "narr", text: "(별관 복도 끝. 문틀에는 손자국이 다섯 개 겹쳐 있다. 문은 닫혀 있지도, 열려 있지도 않다.)" },
+            { who: "narr", text: "(복도의 시계는 7시를 가리킨다. 문 안쪽 벽시계는 4시에서 멈춰 있다. 이 방에서는, 그 1분이 아직 끝나지 않았다.)" },
             { who: "soyul", text: "다들, 왔네." },
             { who: "chaewon", text: "빚 갚으러 왔어. …이번엔 진짜로." },
             { who: "minjun", text: "이름을 붙이러. …마지막 문의 이름을." },
@@ -152,7 +153,7 @@ const GAME = {
         /* ─────────────────────────── R2 ─────────────────────────── */
         {
           id: "s1r2", no: "02", name: "방송 기록고", nameEn: "THE BROADCAST ARCHIVE",
-          topic: "도수 · 상대도수 · 표 검산", clock: "06:51", bg: "./assets/img/room-archive.jpg",
+          topic: "도수 · 상대도수 · 표 검산", clock: "07:11", bg: "./assets/img/room-archive.jpg",
           enter: [
             { who: "narr", text: "(기록고. 3년치 테이프가 시간대별 상자에 꽂혀 있고, 낡은 릴테이프 기계가 천천히 돌고 있다.)" },
             { who: "harin", text: "제가 매일 새벽 4시에 녹음했어요. 3년, 1,095일. …그런데 04:00만, 한 번도 적히지 않았어요." },
@@ -265,7 +266,7 @@ const GAME = {
         /* ─────────────────────────── R3 ─────────────────────────── */
         {
           id: "s1r3", no: "03", name: "히스토그램 홀", nameEn: "THE HISTOGRAM HALL",
-          topic: "계급 · 계급의 크기 · 히스토그램", clock: "06:54", bg: "./assets/img/room-histogram.jpg",
+          topic: "계급 · 계급의 크기 · 히스토그램", clock: "07:14", bg: "./assets/img/room-histogram.jpg",
           enter: [
             { who: "narr", text: "(복도 양쪽 벽이 거대한 막대처럼 솟아 있다. 발밑에는 이상 지속 시간이 적힌 종이들이 흩어져 있다.)" },
             { who: "dogyeong", text: "재자. 0에서 50까지. 10씩." },
@@ -371,7 +372,7 @@ const GAME = {
         /* ─────────────────────────── R4 ─────────────────────────── */
         {
           id: "s1r4", no: "04", name: "평균의 방", nameEn: "THE ROOM OF MEANS",
-          topic: "평균 · 중앙값 · 최빈값", clock: "06:56", bg: "./assets/img/room-mean.jpg",
+          topic: "평균 · 중앙값 · 최빈값", clock: "07:16", bg: "./assets/img/room-mean.jpg",
           enter: [
             { who: "narr", text: "(둥근 방. 세 개의 문이 나란히 서 있고, 문마다 놋쇠판에 숫자 하나가 새겨져 있다.)" },
             { who: "soyul", text: "평균은 전체를 말하고, 중앙값은 가운데 사람을 말해. …둘 다 필요해." },
@@ -467,7 +468,7 @@ const GAME = {
         /* ─────────────────────────── R5 ─────────────────────────── */
         {
           id: "s1r5", no: "05", name: "왜곡의 거울", nameEn: "THE MIRROR OF DISTORTION",
-          topic: "그래프 해석 · 잘린 축", clock: "06:58", bg: "./assets/img/room-mirror.jpg",
+          topic: "그래프 해석 · 잘린 축", clock: "07:18", bg: "./assets/img/room-mirror.jpg",
           enter: [
             { who: "narr", text: "(복도 끝, 거대한 거울. 거울 속 막대그래프가 기이하게 솟아 있다.)" },
             { who: "narr", text: "02:00과 03:00의 차이는 두 배도 안 되는데, 거울 속에서는 여섯 배로 보인다." },
@@ -559,7 +560,7 @@ const GAME = {
         /* ─────────────────────────── R6 ─────────────────────────── */
         {
           id: "s1r6", no: "06", name: "마지막 문", nameEn: "THE LAST DOOR",
-          topic: "평균 · 마지막 한 줄", clock: "07:00", bg: "./assets/img/room-door.jpg",
+          topic: "평균 · 마지막 한 줄", clock: "07:20", bg: "./assets/img/room-door.jpg",
           enter: [
             { who: "narr", text: "(마지막 문. 여덟 조각이 놋쇠 원판 위에서 시계 문자판을 이룬다. 4:00.)" },
             { who: "harin", text: "마지막 자물쇠는, 평균이에요. 2, 4, 6, 8." },
@@ -1144,7 +1145,7 @@ const GAME = {
           "",
           "이제는, 책이 붙잡고 있다.",
         ],
-        note: "이면 — 04:00 계급은 0이 아니라 1,095 중 1이었다. 문이 여름을 붙잡은 것이지, 여름이 문을 붙잡은 게 아니었다. 여름의 일기를 책에 넣자, 문은 붙잡을 이유를 잃고 사라졌다. 책의 첫 페이지는 다음 학년의 빈 페이지로 남았다.",
+        note: "이면 — 04:00 계급은 0이 아니라 1,095 중 1이었다. 문이 여름을 붙잡은 것이지, 여름이 문을 붙잡은 게 아니었다. 여름의 일기를 책에 넣자, 문은 붙잡을 이유를 잃고 사라졌다. 책의 첫 페이지는 다음 학년의 빈 페이지로 남았다. 3년 전 04:00:01에 빠진 1초가, 그 1분을 채우고 시계를 제자리에 돌려놓았다.",
         outro: "새벽 4시, 학교의 시계가 3년 만에 제 시간을 가리켰다. 여덟 개의 책등 위로, 해가 떴다.",
       },
       recap: [

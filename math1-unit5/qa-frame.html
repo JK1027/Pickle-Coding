@@ -29,6 +29,7 @@ const el = document.getElementById("log");
 function log(s) { OUT.push(s); el.textContent = OUT.join("\n"); window.__qa = OUT; }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 window.addEventListener("error", (e) => log("HARNESS ERROR: " + e.message + " @" + e.lineno));
+window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
 
 function makeFrame(v) {
   const row = document.getElementById("row");
@@ -42,7 +43,7 @@ function makeFrame(v) {
   const f = document.createElement("iframe");
   f.width = v.w; f.height = v.h;
   f.style.transform = "scale(" + v.scale + ")";
-  f.src = "./index.html";
+  f.src = "./index.html?qa=" + Date.now() + "-" + Math.random().toString(36).slice(2, 7);
   box.appendChild(f); box.appendChild(cap);
   row.appendChild(box);
   return f;
@@ -195,6 +196,9 @@ async function playView(f) {
   const d = () => f.contentDocument;
   const W = () => f.contentWindow;
   const res = { view: VIEWS[VI].w + "x" + VIEWS[VI].h, fails: [], rooms: [] };
+  try { W().eval("localStorage.removeItem('eighthDoor.ep05.v1')"); } catch (e) {}
+  const t0 = Date.now();
+  while (Date.now() - t0 < 6000 && d().readyState !== "complete") await sleep(100);
   await tap(d(), d().querySelector("#introSkip"));
   await sleep(300);
   d().querySelector("#startBtn").click();

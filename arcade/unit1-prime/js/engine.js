@@ -101,6 +101,8 @@
     el.screens.forEach(function (s) { s.classList.toggle('on', s.getAttribute('data-screen') === name); });
     document.body.classList.toggle('playing', name === 'play');
     if (name !== 'play' && el.pause) { paused = false; el.pause.classList.remove('on'); }
+    /* 새 판을 여는데 이전 일시정지 상태가 남아 있으면 첫 프레임부터 멈춰 버린다 */
+    if (name === 'play' && paused) { paused = false; if (el.pause) el.pause.classList.remove('on'); last = 0; }
     if (name === 'title') { resizeTitle(); refreshTitleBest(); }
     if (name === 'play') { requestAnimationFrame(function () { sizeCabinet(); }); }
     try { window.scrollTo(0, 0); } catch (e) {}
@@ -288,7 +290,7 @@
       blocks: [], bullets: [], pickups: [], shards: [], floats: [], rings: [], sparks: [], ghosts: [],
       prime: 2, mergeReady: 0, chain: 0, chainPrime: 0,
       score: 0, combo: 0, maxCombo: 0, comboT: 0, feverOn: false, feverT: 0, feverCd: 0,
-      hearts: 3, elapsed: 0, taLeft: mode === 'timeattack' ? MODES.timeattack.time : 0,
+      hearts: mode === 'timeattack' ? 0 : 3, elapsed: 0, taLeft: mode === 'timeattack' ? MODES.timeattack.time : 0,
       phase: 'round', done: false,
       fireT: 0, spawnT: 1.15, spawnGap: 3.2, queue: [], lastLane: -1,
       speed: 110, interval: 3.2, limit: 0, spawned: 0, broken: 0,
@@ -305,6 +307,15 @@
     if (fresh || !S || S.mode !== 'campaign' || S.done) { S = makeState('campaign', idx); }
     enterStage(idx);
     beginStageIntro(idx);
+  }
+
+  /* 판 전용 HUD 연출(피버·보스 타이머·콤보 팝·아이템 칩)을 한 번에 걷는다 */
+  function clearPlayChrome() {
+    document.body.classList.remove('fever');
+    if (el.feverBadge) el.feverBadge.classList.remove('on');
+    if (el.timerbar) el.timerbar.classList.remove('on');
+    if (el.combo) el.combo.classList.remove('show');
+    if (el.fxRow) { el.fxRow.classList.remove('on'); el.fxRow.innerHTML = ''; fxSig = ''; }
   }
 
   function enterStage(idx) {
@@ -327,11 +338,10 @@
     S.roundEndT = 0;
     S.hearts = 3;
     S.lockId = 0; S.zoom = 0; S.comboT = 0; S.feverCd = 0;
-    el.feverBadge.classList.remove('on');
+    clearPlayChrome();
     el.hudTime.classList.remove('on');
     el.hudBadge.textContent = st.badge;
     el.hudName.textContent = st.name;
-    document.body.classList.remove('fever');
     hideFeed();
     save.stage = Math.max(save.stage || 0, idx);
     saveNow();
@@ -371,6 +381,7 @@
     el.timerbar.classList.remove('on');
     el.hudTime.classList.add('on');
     el.combo.classList.remove('show');
+    clearPlayChrome();
     hideFeed();
     syncWeapons();
     syncHUD();
@@ -668,7 +679,6 @@
 
   function hitBlock(b, prime, merged, sx) {
     if (b.dying > 0) return;
-    b.lastWrong = 0;
     var g = blockGeom(b);
     var cx = g.x + b.kx, cy = g.gy - g.h * 0.52;
     var have = b.f[prime] || 0;
@@ -676,6 +686,9 @@
       deflect(b, prime, cx, cy);
       return;
     }
+    /* 정답을 맞힌 뒤에만 직전 오답을 지운다 — 오답 판정(deflect)보다 먼저 지우면
+       '같은 소수 2연속 오답 = 첫 시도 실패'가 영원히 성립하지 않는다. */
+    b.lastWrong = 0;
     /* 다음 블록으로 넘어갔으면 직전 오답 카드는 걷는다.
        카드가 설명한 바로 그 블록을 계속 작업하는 중이면 읽을 시간을 지킨다. */
     if (feedBlockId && feedBlockId !== b.id) hideFeed();
@@ -817,7 +830,6 @@
   }
 
   function leakBlock(b) {
-    S.stat.misses['left-composite'] = (S.stat.misses['left-composite'] || 0) + 1;
     S.combo = 0; if (S.feverOn) endFever();
     S.chain = 0; S.chainPrime = 0;
     if (S.shield) {
@@ -828,16 +840,19 @@
       syncHUD();
       return;
     }
-    S.hearts--;
+    S.stat.misses['left-composite'] = (S.stat.misses['left-composite'] || 0) + 1;
+    /* 하트는 캠페인·무한 모드의 판정 — 60초 타임어택은 타이머로만 끝난다(아케이드 공통 규약) */
+    var lossy = S.mode !== 'timeattack';
+    if (lossy) S.hearts--;
     S.hurtT = 0.6;
     S.shake = 10;
     S.flash = { col: 'rgba(255,90,110,', a: 0.3 };
     SFX.play('leak');
-    popHearts();
+    if (lossy) popHearts();
     if (navigator.vibrate) { try { navigator.vibrate([28, 40, 28]); } catch (e) {} }
     showFeed('left-composite', b, 0, true);
     syncHUD();
-    if (S.hearts <= 0) {
+    if (lossy && S.hearts <= 0) {
       S.hearts = 0;
       endRun(S.mode);
     }
@@ -1023,6 +1038,7 @@
     var b = S.boss;
     b.hp--;
     b.shatter = 0.5;
+    hideFeed(); /* 층을 깼으면 그 층의 오답 카드는 즉시 걷는다 */
     S.score += 420;
     if (b.wrong === 0) {
       S.stat.firstTry++;
@@ -2113,6 +2129,9 @@
     var hs = '';
     for (var i = 0; i < 3; i++) hs += '<span class="h' + (i < S.hearts ? '' : ' off') + '">♥</span>';
     if (hs !== heartSig) { heartSig = hs; el.hearts.innerHTML = hs; }
+    /* 60초 타임어택은 하트로 끝나지 않는다 — HUD에서도 감춘다 */
+    var hideHearts = S.mode === 'timeattack';
+    if (el.hearts.style.display !== (hideHearts ? 'none' : '')) el.hearts.style.display = hideHearts ? 'none' : '';
 
     /* 남은 블록 — 이번 스테이지 총 블록과 현재 남은 블록을 1:1 로.
        보스전에서는 같은 자리에 '남은 층'을 보여 준다. */
@@ -2322,6 +2341,7 @@
     clearTimeout(feedT);
     feedBlockId = 0;
     el.feed.classList.remove('on');
+    el.feed.classList.remove('mini');
   }
   function showFeed(code, b, prime, isLeak, mini) {
     var m = MISS[code] || { label: code, note: '' };
@@ -2670,7 +2690,7 @@
         else if (screen === 'intro' || screen === 'clear' || screen === 'report') show('title');
       }
       if (k === 'Enter') {
-        if (screen === 'title') { SFX.unlock(); startCampaign(save.stage || 0, true); }
+        if (screen === 'title') { SFX.unlock(); startCampaign(0, true); }
         else if (screen === 'intro') startFromIntro();
         else if (screen === 'clear') nextStage();
       }
@@ -2783,6 +2803,8 @@
     if (!S) return show('title');
     if (S.mode === 'campaign') {
       if (S.phase !== 'done' && S.stat.total > 0) { accrueMisses(S.stat.misses); saveNow(); }
+      /* 판을 떠날 때 피버·타이머 같은 판 전용 표시를 남기지 않는다 */
+      clearPlayChrome();
       show('title');
     } else {
       if (!S.done) endRun(S.mode); else show('title');

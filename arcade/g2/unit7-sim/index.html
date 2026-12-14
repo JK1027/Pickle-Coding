@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>닮음 스케일 슬라이스 · 피타고라스 직각 브리지 — 중2 수학 7단원 | 피클 아케이드</title>
+<meta name="description" content="중2 수학 7단원 도형의 닮음과 피타고라스 정리. 슬라이더로 도형을 m배로 늘려 넓이 m²·부피 m³를 확인하고, 세 변 카드로 직각 브리지를 조립하는 5스테이지 아케이드.">
+<meta name="theme-color" content="#fff8e6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff8e6'/%3E%3Ctext x='16' y='15' font-size='12' font-family='sans-serif' font-weight='700' fill='%2322314a' text-anchor='middle'%3E7%3C/text%3E%3Ctext x='16' y='27' font-size='11' font-family='sans-serif' font-weight='700' fill='%232fbfa0' text-anchor='middle'%3E%E2%96%B3%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../css/arcade.css?v=3">
+<link rel="stylesheet" href="./park.css?v=1">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============================================================ TITLE -->
+  <section class="screen on" data-screen="title">
+    <div class="t-top">
+      <a class="back" href="../../">← 아케이드</a>
+      <div class="t-tools">
+        <button class="icon-btn" id="btn-sound" aria-label="소리 켜고 끄기">🔊</button>
+        <button class="icon-btn" id="btn-how" aria-label="조작 도움말">?</button>
+      </div>
+    </div>
+    <div class="t-main">
+      <div class="t-copy">
+        <p class="kicker">중2 수학 · 7단원 · 도형의 닮음과 피타고라스 정리</p>
+        <h1>닮음 스케일 슬라이스<span class="sub">피타고라스 직각 브리지</span></h1>
+        <p class="lead">수정 계곡의 <b>스케일 작업장</b>. 슬라이더를 밀면 도형이 통째로 커지고 <b>넓이는 m²배</b>로 게이지가 뛰어요. 세 변 카드로 <b>직각 브리지</b>를 조립해 계곡을 건너세요. 한 문제 맞힐 때마다 <b>다리 조각이 하나씩 놓입니다.</b></p>
+        <div class="facts">
+          <span>5스테이지 · 18문항</span>
+          <span>스케일 슬라이더</span>
+          <span>직각 브리지 조립</span>
+          <span>약 17~21분</span>
+        </div>
+        <div class="t-cta">
+          <button class="btn lime xl" id="btn-start" type="button">출발 <span class="k">Enter</span></button>
+          <button class="btn xl" id="btn-continue" type="button">이어하기</button>
+        </div>
+        <div class="t-modes">
+          <button class="mode-card" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>60초 동안 문제가 쏟아짐 · 점수 등급</span></button>
+          <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 스케일</b><span>판재 3칸 · 갈수록 빨라짐</span></button>
+          <button class="mode-card" id="btn-challenge" type="button"><b>★ 챌린지</b><span>실수 1회면 작업장 정지</span></button>
+          <button class="mode-card" id="btn-records" type="button"><b>🏆 기록실</b><span>모드별 최고 기록 · 오개념</span></button>
+        </div>
+        <p class="t-best" id="title-best">아직 기록이 없어요</p>
+        <button class="t-reset" id="btn-reset" type="button">이 기기 기록 지우기</button>
+      </div>
+      <div class="t-art"><canvas id="cv-title" aria-label="닮음 스케일 작업장 미리보기"></canvas></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ INTRO -->
+  <section class="screen" data-screen="intro">
+    <div class="intro-wrap">
+      <img class="intro-art" src="./assets/spr/keeper.webp" alt="" aria-hidden="true">
+      <div class="intro-top">
+        <button class="btn ghost small" id="btn-intro-back" type="button">← 나가기</button>
+        <span class="istep" id="intro-step">1 / 5</span>
+      </div>
+      <div class="intro-dots" id="intro-dots"></div>
+      <div class="intro-badge" id="intro-badge">①</div>
+      <h2 id="intro-name">닮음과 닮음비</h2>
+      <p class="intro-concept" id="intro-concept"></p>
+      <p class="intro-text" id="intro-text"></p>
+      <div class="intro-tip"><span>🎮</span><div id="intro-tip"></div></div>
+      <div class="intro-foot">
+        <span class="intro-meta" id="intro-rounds">문항 3 · 약 3분</span>
+        <button class="btn lime" id="btn-intro-go" type="button">출발</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================= PLAY -->
+  <section class="screen" data-screen="play">
+    <div class="play-shell">
+
+      <aside class="side-panel side-l" aria-label="스케일 학습 대시보드">
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🔧</span>이번 스테이지</h3>
+          <p class="pk-sub" id="side-guide-stage">① 닮음과 닮음비</p>
+          <div class="pk-rows" id="side-guide"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🌉</span>다리 진도</h3>
+          <div class="pk-prog" id="side-progress"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">📊</span>이번 판 기록</h3>
+          <div class="pk-rows" id="side-run"></div>
+        </section>
+      </aside>
+
+      <div class="stage">
+        <div class="hud">
+          <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
+          <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">닮음과 닮음비</span></div>
+          <div class="dots" id="hud-dots"></div>
+          <span class="hud-time" id="hud-time">20</span>
+          <div class="hud-res">
+            <span class="chip-pill kill" title="놓은 다리 조각"><i>◆</i><b id="res-kills">0/3</b></span>
+            <span class="chip-pill combo" id="pill-combo" title="연속 정답"><i>⚡</i><b id="res-combo">0</b></span>
+          </div>
+          <div class="hearts" id="hud-energy" aria-label="남은 판재"></div>
+          <span class="score" id="hud-score">0</span>
+          <button class="icon-btn" id="btn-pause" aria-label="일시정지">⏸</button>
+        </div>
+
+        <div class="play-head">
+          <p class="prompt" id="prompt" aria-live="polite"></p>
+          <div class="timerbar" id="timerbar"><i id="timerfill"></i></div>
+        </div>
+
+        <div class="cabinet" id="cabinet">
+          <div class="canvas-wrap" id="wrap">
+            <canvas id="cv" role="img" aria-label="닮음 스케일 슬라이스 게임 화면: 스케일 작업대, 슬라이더, 넓이 게이지, 직각 브리지"></canvas>
+            <div class="stage-banner" id="stage-banner" aria-hidden="true"><b>①</b><span>닮음과 닮음비</span></div>
+            <div class="feed" id="feed"></div>
+          </div>
+        </div>
+
+        <div class="controls" id="controls">
+          <div class="chips" id="chips"></div>
+          <div class="pad-hint" id="padhint" aria-hidden="true">
+            <b>카드를 탭</b><i>·</i><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 선택 <i>·</i><kbd>← →</kbd> 슬라이더·이동 <i>·</i><kbd>Enter</kbd> 결정 <i>·</i><kbd>Esc</kbd> 일시정지
+          </div>
+        </div>
+      </div>
+
+      <aside class="side-panel side-r" aria-label="조작과 개념 안내">
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🎮</span>조작</h3>
+          <div class="pk-keys">
+            <div class="pk-key"><kbd>끌기</kbd><span>슬라이더 밀기</span></div>
+            <div class="pk-key"><kbd>탭</kbd><span>변·비 카드 고르기</span></div>
+            <div class="pk-key"><kbd>1 2 3</kbd><span>카드·배수 바로 고르기</span></div>
+            <div class="pk-key"><kbd>← →</kbd><span>배수·후보 옮기기</span></div>
+            <div class="pk-key"><kbd>Enter</kbd><span>고른 값 결정</span></div>
+            <div class="pk-key"><kbd>Esc</kbd><span>일시정지</span></div>
+          </div>
+          <p class="pk-note">슬라이더는 <b>손을 떼는 순간</b> 판정됩니다. 키보드는 <kbd>←</kbd><kbd>→</kbd>로 0.5배씩 움직이고 <kbd>Enter</kbd>로 결정해요.</p>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">📐</span>개념 카드</h3>
+          <div class="pk-rows" id="side-concept"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🚨</span>오개념 경보</h3>
+          <div class="pk-rows" id="side-codes"></div>
+        </section>
+      </aside>
+
+    </div>
+
+    <!-- 일시정지 카드 -->
+    <div class="pause" id="pause" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="pause-card">
+        <div class="pause-top"><span class="istep" id="pause-stage">① 닮음과 닮음비</span><span class="istep" id="pause-score">0점</span></div>
+        <h3 id="pause-title">일시정지</h3>
+        <p class="pause-sub">작업장을 멈췄어요. 타이머와 플레이 시간도 함께 멈춥니다.</p>
+        <div class="pause-rows" id="pause-rows"></div>
+        <div class="pause-actions">
+          <button class="btn lime xl" id="btn-resume" type="button">계속하기 <span class="k">Esc</span></button>
+          <button class="btn" id="btn-pause-restart" type="button">이 스테이지 다시</button>
+          <button class="btn" id="btn-pause-sound" type="button">소리 끄기</button>
+          <button class="btn ghost" id="btn-pause-exit" type="button">나가기</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ CLEAR -->
+  <section class="screen" data-screen="clear">
+    <div class="clear-wrap">
+      <div class="clear-gems" aria-hidden="true">
+        <img src="./assets/spr/keeper.webp" alt="" width="62" height="68">
+        <img src="./assets/spr/colossus.webp" alt="" width="52" height="64">
+      </div>
+      <div class="clear-badge" id="clear-badge">①</div>
+      <h2 id="clear-title">스테이지 클리어</h2>
+      <p class="clear-conc" id="clear-conc"></p>
+      <div class="clear-rows" id="clear-rows"></div>
+      <div class="clear-actions">
+        <button class="btn lime xl" id="btn-clear-next" type="button">다음 스테이지 →</button>
+        <button class="btn" id="btn-clear-report" type="button">수업 리포트</button>
+        <button class="btn ghost" id="btn-clear-home" type="button">아케이드 홈</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================== REPORT -->
+  <section class="screen" data-screen="report">
+    <div class="report-wrap">
+      <div class="report-top">
+        <span class="record-ribbon" id="record-ribbon">★ 신기록!</span>
+      </div>
+      <div id="report-mount"></div>
+      <div id="report-cert"></div>
+      <div class="report-actions">
+        <button class="btn lime" id="btn-report-again" type="button">다시 플레이</button>
+        <button class="btn" id="btn-report-stage" type="button">스테이지 선택</button>
+        <button class="btn ghost" id="btn-report-home" type="button">아케이드 홈</button>
+      </div>
+      <p id="report-best" class="t-best"></p>
+    </div>
+  </section>
+
+  <!-- ========================================================== RECORDS -->
+  <section class="screen" data-screen="records">
+    <div class="records-wrap">
+      <div class="records-top">
+        <button class="btn ghost small" id="btn-records-back" type="button">← 돌아가기</button>
+        <span class="istep">RECORD ROOM</span>
+      </div>
+      <h2>기록실</h2>
+      <p class="records-sub">이 기기에만 저장됩니다. 친구와 비교하지 않아요.</p>
+      <div id="records-mount"></div>
+      <div class="records-actions">
+        <button class="btn lime" id="btn-records-campaign" type="button">수업 모드 시작</button>
+        <button class="btn" id="btn-records-ta" type="button">60초 타임어택</button>
+        <button class="btn ghost" id="btn-records-clear" type="button">기록 지우기</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ============================================================== HELP -->
+<div class="help" id="help">
+  <div class="help-card">
+    <h3>조작 한눈에</h3>
+    <p class="sub">터치·마우스·키보드 어느 쪽으로도 끝까지 플레이할 수 있어요.</p>
+    <div class="help-row"><span>스케일 슬라이더 밀기</span><kbd>끌기 · ← →</kbd></div>
+    <div class="help-row"><span>배수 바로 고르기</span><kbd>1 ~ 6</kbd></div>
+    <div class="help-row"><span>변 카드·비 카드 고르기</span><kbd>카드 탭 · 1 2 3</kbd></div>
+    <div class="help-row"><span>후보 이동 · 결정</span><kbd>← → · Enter</kbd></div>
+    <div class="help-row"><span>일시정지 / 소리</span><kbd>Esc · M</kbd></div>
+    <p class="help-note">슬라이더는 <b>손을 떼면 판정</b>돼요. 다리가 곧게 서면 <b>a²+b²=c²</b>가 맞은 것, 꺾이면 빗변 자리를 다시 보세요. 3연속 정답이면 <b>스케일 ×2</b>.</p>
+    <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
+  </div>
+</div>
+
+<div class="combo-pop" id="combo-pop"></div>
+<div class="toast" id="toast"></div>
+
+<script src="../../js/save.js?v=2"></script>
+<script src="../../js/report.js?v=6"></script>
+<script src="./js/data.js?v=1"></script>
+<script src="./js/art.js?v=1"></script>
+<script src="./js/audio.js?v=1"></script>
+<script src="./js/engine.js?v=1"></script>
+</body>
+</html>

@@ -933,7 +933,7 @@ const GAME = {
             dec: { prefix: "0.23", rep: "3" },
             scales: ["10", "100", "1000"],
             needPair: ["10", "100"],
-            field: { key: "f", label: "기약분수 (예: 7/30)", answer: K.k9, width: 6 },
+            field: { key: "f", label: "기약분수 (예: 7/30)", answer: K.k9, width: 6, example: "예: 7/30" },
             traps: {
               "23/99": { who: "chaewon", text: "99로 나누면 0.232323…이야. 되풀이하지 않는 2를 빼야 해." },
               "23/90": { who: "eunsol", text: "분자에서 2를 빼는 걸 잊었어요. 100배와 10배를 빼면 21이에요." },
@@ -1029,7 +1029,7 @@ const GAME = {
               { key: "den", label: "분모", answer: K.k8, width: 3, example: "예: 33" },
             ],
             requireReduced: true,
-            traps: {
+            pairTraps: {
               "12/99": { who: "chaewon", text: "값은 맞아. 그런데 원판은 접힌 분수를 원해. 3으로 나눠." },
               "4/99": { who: "eunsol", text: "분모만 3으로 나눴어요. 분자도 같이 나눠야 해요." },
               "33/4": { who: "chaewon", text: "분자와 분모가 뒤집혔어. 12/99는 1보다 작아." },

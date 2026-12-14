@@ -1518,6 +1518,18 @@
         noteWrong(room, container);
         return;
       }
+      if (pz.pairTraps && vals.num != null && vals.den != null) {
+        const pair = `${vals.num}/${vals.den}`;
+        for (const k of Object.keys(pz.pairTraps)) {
+          if (numEq(pair, k)) {
+            const pt = pz.pairTraps[k];
+            recordTrap(room, pt.who, pt.text);
+            Sound.sfx.wrong(); shakeCard(); setFeedback(container, pt.who, pt.text);
+            noteWrong(room, container);
+            return;
+          }
+        }
+      }
       if (pz.requireReduced && pz.fields.some((f) => f.key === "num" || f.key === "den")) {
         const pair = `${vals.num || ""}/${vals.den || ""}`;
         if (!isReduced(pair)) {
@@ -1882,7 +1894,7 @@
           noteWrong(room, wrap);
           return;
         }
-        const trap = findTrap([pz.field], vals);
+        const trap = findTrap([Object.assign({ traps: pz.traps }, pz.field)], vals);
         if (trap) {
           Sound.sfx.wrong(); shakeCard(); setFeedback(wrap, trap.who, trap.text);
           recordTrap(room, trap.who, trap.text);
@@ -2013,7 +2025,9 @@
     const box = document.createElement("div");
     box.className = "vault-fields";
     wrap.appendChild(box);
-    const dj = (pz.mode === "frac" || pz.fields) ? pz : Object.assign({}, pz, { fields: [pz.field] });
+    const dj = (pz.mode === "frac" || pz.fields)
+      ? pz
+      : Object.assign({}, pz, { fields: [Object.assign({ traps: pz.traps }, pz.field)] });
     fieldsForm(box, dj, room, () => {
       const snip = document.createElement("div");
       snip.className = "snip-line";

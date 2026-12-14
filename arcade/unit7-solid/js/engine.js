@@ -686,7 +686,7 @@
     }
     if (mode === 'pour') {
       if (t === 'wide') return { rx: 0.17, ry: 0.24, rw: 0.60, rh: 0.54 };
-      if (t === 'square') return { rx: 0.16, ry: 0.25, rw: 0.66, rh: 0.58 };
+      if (t === 'square') return { rx: 0.18, ry: 0.33, rw: 0.62, rh: 0.50 };
       return { rx: 0.15, ry: 0.30, rw: 0.70, rh: 0.42 };
     }
     if (t === 'wide') return { rx: 0.14, ry: 0.18, rw: 0.72, rh: 0.70 };
@@ -1559,10 +1559,20 @@
     }
     if (!sc.folded) {
       ctx.save();
-      ctx.fillStyle = 'rgba(122,88,42,.5)';
-      ctx.font = '800 ' + (9.5 * inkK()).toFixed(1) + 'px ui-monospace,monospace';
+      /* 작업대(진한 나무색) 위에 글자만 놓으면 읽기 어려워 — 흰 알약 배경을 깐다 */
+      var k0 = inkK();
+      ctx.font = '800 ' + (9.5 * k0).toFixed(1) + 'px ui-monospace,monospace';
+      var txt = '전개도 · 조각을 골라 붙이세요';
+      var tw = ctx.measureText(txt).width + 18 * k0;
+      var th = 18 * k0;
+      var cx0 = sc.W / 2 - tw / 2, cy0 = sc.H - th - 7 * k0;
+      ctx.fillStyle = 'rgba(255,255,255,.88)';
+      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(cx0, cy0, tw, th, 9 * k0); ctx.fill(); }
+      else ctx.fillRect(cx0, cy0, tw, th);
+      ctx.fillStyle = 'rgba(122,88,42,.82)';
       ctx.textAlign = 'center';
-      ctx.fillText('전개도 · 조각을 골라 붙이세요', sc.W / 2, sc.H - 8 * inkK());
+      ctx.textBaseline = 'middle';
+      ctx.fillText(txt, sc.W / 2, cy0 + th / 2 + 0.5);
       ctx.restore();
     }
     drawParts(ctx);

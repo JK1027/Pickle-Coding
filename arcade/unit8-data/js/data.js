@@ -52,17 +52,19 @@
         },
         {
           kind: 'card', ask: 'wrong',
-          prompt: '위조 보고서입니다 — <b>잘못 들어간 잎 하나</b>를 찾아 도장을 찍으세요',
+          /* 잎은 작은 수부터 늘어놓는다 — 1줄기에 4가 뒤늦게 붙어 순서가 깨진 그림.
+             (원자료 8,12,15,21,23,26,31,34,36,7 → 1줄기 2·5, 3줄기 1·4·6) */
+          prompt: '위조 보고서입니다 — 잎의 <b>순서가 흐트러졌어요</b>. 잘못 놓인 잎 하나에 도장을 찍으세요',
           card: {
             type: 'leaf',
             rows: [
               { stem: '0', leaves: [7, 8] },
-              { stem: '1', leaves: [2, 4, 5] },
+              { stem: '1', leaves: [2, 5, 4] },
               { stem: '2', leaves: [1, 3, 6] },
-              { stem: '3', leaves: [6] }
+              { stem: '3', leaves: [1, 6] }
             ]
           },
-          spots: [{ r: 1, k: 1 }],
+          spots: [{ r: 1, k: 2 }],
           answer: 0,
           code: 'stem-leaf-swap'
         },
@@ -573,19 +575,22 @@
     var rows = [
       { stem: '0', leaves: [rnd(4, 6), rnd(7, 9)] },
       { stem: '1', leaves: [rnd(1, 3), rnd(4, 6)] },
-      { stem: '2', leaves: [rnd(1, 4), rnd(5, 8)] },
+      { stem: '2', leaves: [rnd(3, 5), rnd(6, 8)] },
       { stem: '3', leaves: [rnd(1, 5)] }
     ];
-    var r = rnd(1, 2);
-    var wrongLeaf = rows[r].leaves.pop();
-    var target = r === 1 ? 3 : 1;
-    rows[target].leaves.push(wrongLeaf);
-    rows[target].leaves.sort(function (a, b) { return a - b; });
+    /* 순서(작은 수부터)를 깨뜨려 눈으로 찾을 수 있게 — 큰 잎 뒤에 작은 잎을 붙인다 */
+    var target = rnd(1, 2);
+    var row = rows[target];
+    var last = row.leaves[row.leaves.length - 1];
+    var wrongLeaf = Math.max(0, Math.min(last - 1, rnd(0, 2)));
+    if (wrongLeaf >= last) wrongLeaf = last - 1;
+    row.leaves.push(wrongLeaf);
     return {
       kind: 'card', ask: 'wrong',
-      prompt: '위조된 줄기와 잎 그림 — <b>잘못 놓인 잎</b> 하나에 도장을 찍으세요',
+      prompt: '위조된 줄기와 잎 그림 — <b>순서가 흐트러진 잎</b> 하나에 도장을 찍으세요',
       card: { type: 'leaf', rows: rows },
-      spots: [{ r: target, k: rows[target].leaves.indexOf(wrongLeaf) }],
+      /* 방금 뒤에 붙인 잎 = 마지막 칸 */
+      spots: [{ r: target, k: rows[target].leaves.length - 1 }],
       answer: 0, code: 'stem-leaf-swap'
     };
   }

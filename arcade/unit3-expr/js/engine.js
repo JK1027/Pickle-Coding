@@ -100,6 +100,7 @@
       if (el.feed) { el.feed.className = 'feed'; el.feed.innerHTML = ''; }
       if (el.pause) el.pause.classList.remove('on');
       if (el.help) el.help.classList.remove('on');
+      if (el.hud_fever) el.hud_fever.classList.remove('on');
       paused = false; helpPaused = false;
     }
     if (name === 'play') { layout(); }
@@ -196,6 +197,8 @@
       if (ss) {
         run.firstTry = Math.max(0, run.firstTry - ss.firstTry);
         run.total = Math.max(0, run.total - ss.total);
+        /* 서빙 수도 같이 빼야 한다 — 버린 판의 서빙이 남으면 리포트의 '서빙 5 / 정답 2/2'처럼 어긋난다 */
+        run.correct = Math.max(0, run.correct - (ss.correct || 0));
         delete run.stageStats['s' + S.stageIdx];
       }
       startStage(S.stageIdx);
@@ -276,7 +279,7 @@
       var st = idx >= 0 ? D.stages[idx] : null;
       run.stageStats[key] = {
         badge: st ? st.badge : '', name: st ? st.short : '연습',
-        firstTry: 0, total: 0, order: idx >= 0 ? idx : 99
+        firstTry: 0, total: 0, correct: 0, order: idx >= 0 ? idx : 99
       };
     }
     return run.stageStats[key];
@@ -291,7 +294,7 @@
     mode = m;
     run = {
       mode: m, startAt: Date.now(), elapsedMs: 0,
-      stages: [], stageStats: {}, misses: {}, attempts: 0, correct: 0, firstTry: 0, total: 0,
+      stages: [], stageStats: {}, misses: {}, savedMisses: {}, attempts: 0, correct: 0, firstTry: 0, total: 0,
       cleared: false, lastCorrect: ''
     };
     if (m === 'campaign') {
@@ -627,7 +630,7 @@
         it.flyT = 0;
         it.sx = it.x; it.sy = it.y;
         SFX.play('grab');
-        goodHit();
+        /* 콤보는 '한 주문을 정확히 서빙했을 때' 오른다 — serve()에서 센다 */
       } else {
         it.cool = 1.6;
         badHit(it.code, it.label);
@@ -635,11 +638,13 @@
     } else if (R.d.k === 'scale') {
       if (it.cool > 0) return;
       if (it.ok) {
+        run.attempts++;
         it.sx = it.x; it.sy = it.y;
         R.bullets.push({ chip: it, t: 0 });
         it.cool = 0.5;
         SFX.play('bullet');
       } else {
+        run.attempts++;
         it.cool = 1.4;
         var need = R.d.steps[R.step].op;
         badHit(scaleCode(it.label, need), it.label, need);
@@ -658,7 +663,13 @@
       return { sym: sym, neg: neg, num: num, hasX: hasX };
     }
     var a = info(chip), b = info(need);
-    if (a.hasX || b.hasX) return 'wrong-op';
+    if (a.hasX || b.hasX) {
+      /* 문자항에 +x 대신 −x 를 쓴 경우는 '이항할 때 부호를 바꾸지 않음'으로 읽는다
+         (예: 4x+1=x+10 에서 −x 대신 +x) */
+      var addsub = /[+−\-]/.test(a.sym) && /[+−\-]/.test(b.sym);
+      if (a.hasX && b.hasX && addsub && a.sym !== b.sym) return 'sign-flip';
+      return 'wrong-op';
+    }
     if (a.num && b.num && a.num === b.num && a.neg !== b.neg) return 'sign-flip';
     if (a.num && b.num && a.num === b.num) return 'wrong-inverse';
     if (a.sym === b.sym) return 'wrong-inverse';
@@ -668,6 +679,7 @@
   /* --- merge 시도 --- */
   function tryMerge(a, b) {
     if (!a || !b || a === b) return;
+    if (run) run.attempts++;
     var pair = null;
     for (var i = 0; i < R.pairs.length; i++) {
       var p = R.pairs[i];
@@ -707,7 +719,7 @@
     ringFx(mx, my, 8, 46, 'rgba(255,214,120,0.9)');
     burst(mx, my, 10, ['#ffd166', '#ffe9a8', '#8fd8c9'], 1.0);
     SFX.play('snap');
-    addText(mx, my - 18, '+콤보', '#c48d00', 14);
+    addText(mx, my - 18, '+' + 50, '#c48d00', 14);
     bonus(50);
     syncHud();
 
@@ -759,7 +771,7 @@
   function checkMergeDone() {
     var left = R.pairs.filter(function (p) { return !p.used; }).length;
     if (left === 0) {
-      setTimeout(function () { if (R && !R.done) serve('merge'); }, 260);
+      later(260, function () { if (R && !R.done) serve('merge'); });
     }
   }
 
@@ -771,7 +783,7 @@
     return gain;
   }
 
-  function goodHit() {
+  function goodHit(silent) {
     S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
     if (S.combo >= 3 && S.fever <= 0) {
       S.fever = 5.5;
@@ -781,8 +793,7 @@
       comboPop('FEVER ×2', 'fever');
     }
     if (S.combo > 1) comboPop(S.combo + ' 연속!');
-    SFX.play('correct');
-    R.mistakes = R.mistakes;
+    if (!silent) SFX.play('correct');
   }
 
   function badHit(code, detail, need) {
@@ -801,6 +812,8 @@
   }
 
   function hurt() {
+    /* 하트는 캠페인·무한 모드의 판정 — 60초 타임어택은 타이머로만 끝난다(아케이드 공통 규약) */
+    if (S.mode === 'timeattack') { syncHud(); SFX.play('hurt'); return; }
     S.hp--;
     syncHud();
     SFX.play('hurt');
@@ -824,14 +837,17 @@
     if (R.mistakes === 0) run.firstTry++;
     var st = stageStat();
     st.total++;
+    st.correct++;
     if (R.mistakes === 0) st.firstTry++;
+    /* 정확히 서빙한 주문마다 콤보 — pick·merge·scale 어느 라운드든 같다 */
+    goodHit(true);
 
     var g = geom();
     var target = S.boss ? A.iu(A.anchor().boss[0], A.anchor().boss[1]) : g.oven;
     S.ovenHot = 1;
     burst(target.x, target.y, 16, ['#ffd166', '#fff3c4', '#8fd8c9', '#ff9f43'], 1.3);
     ringFx(target.x, target.y, 10, 70, 'rgba(255,214,120,0.9)');
-    addText(target.x, target.y - 40, '+' + bonus(kind === 'merge' ? 120 : 120), '#c48d00', 22);
+    addText(target.x, target.y - 40, '+' + bonus(120), '#c48d00', 22);
     SFX.play('serve');
 
     if (S.boss && !S.boss.dead) {
@@ -850,11 +866,7 @@
     syncHud();
     fbCard(true, '서빙 완료!', kind === 'merge' ? '같은 항끼리 정확히 합쳤어요.' : (R.d.out ? R.d.out + ' — 정답이에요.' : '정답이에요.'));
 
-    var wait = 900;
-    setTimeout(function () {
-      if (screen !== 'play') return;
-      nextRound();
-    }, wait);
+    later(900, function () { nextRound(); });
   }
 
   function nextRound() {
@@ -992,7 +1004,7 @@
           syncHud();
           if (R.step >= R.d.steps.length) {
             SFX.play('balance');
-            setTimeout(function () { if (R && !R.done) serve('scale'); }, 320);
+            later(320, function () { if (R && !R.done) serve('scale'); });
           }
         }
       }
@@ -1049,8 +1061,23 @@
     }
   }
 
+  /* 라운드 넘김 예약 — 멈춘 동안에는 넘기지 않는다(멈춘 화면 뒤에서 다음 주문이 시작되던 문제).
+     재시작으로 라운드 객체가 바뀌면 예약은 버린다. */
+  function later(ms, fn) {
+    var rid = R;
+    function step() {
+      if (screen !== 'play' || R !== rid) return;
+      if (paused) { setTimeout(step, 120); return; }
+      fn();
+    }
+    return setTimeout(step, ms);
+  }
+
   function timeoutRound() {
     if (!R || R.done) return;
+    /* 시간 초과는 실패한 주문 — 연속 콤보도 여기서 끊는다 */
+    S.combo = 0;
+    if (S.fever > 0) { S.fever = 0; document.body.classList.remove('fever'); }
     run.misses[R.d.code] = (run.misses[R.d.code] || 0) + 1;
     run.total++;
     var st = stageStat();
@@ -1059,7 +1086,7 @@
     hurt();
     R.done = true;
     syncOrder();
-    setTimeout(function () { if (screen === 'play') nextRound(); }, 1400);
+    later(1400, function () { nextRound(); });
   }
 
   /* =====================================================================
@@ -1377,6 +1404,9 @@
       dots[k].className = 'pdot' + (k < S.roundIdx ? ' done' : (k === S.roundIdx ? ' on' : ''));
     }
     el.hud_hearts.innerHTML = hearts(S.hp, S.maxHp);
+    /* 60초 타임어택은 하트로 끝나지 않는다 — HUD에서도 감춘다 */
+    var hideHearts = mode === 'timeattack';
+    if (el.hud_hearts.style.display !== (hideHearts ? 'none' : '')) el.hud_hearts.style.display = hideHearts ? 'none' : '';
     el.hud_score.textContent = S.score;
     el.hud_fever.classList.toggle('on', S.fever > 0);
 
@@ -1418,7 +1448,7 @@
       var rows = '';
       if (R) {
         rows += '<div class="pk-f cur"><b>' + esc(R.d.ex) + '</b></div>';
-        if (R.d.k === 'scale' && R.cur) rows += '<div class="pk-f"><b>' + esc(R.cur.l) + ' = ' + esc(R.cur.r) + '</b><em>지금 저울</em></div>';
+        if (R.d.k === 'scale' && R.cur && R.step > 0) rows += '<div class="pk-f"><b>' + esc(R.cur.l) + ' = ' + esc(R.cur.r) + '</b><em>지금 저울</em></div>';
         if (R.d.k === 'merge') {
           var left = R.pairs.filter(function (p) { return !p.used; }).length;
           rows += '<div class="pk-f"><b>' + left + '번</b><em>더 붙일 묶음</em></div>';
@@ -1514,11 +1544,15 @@
     if (!b.score || score > b.score) {
       save[slot] = { score: score, grade: grade, accuracy: acc };
     }
+    /* 오개념은 이번 판에서 아직 저장하지 않은 몫만 더한다 — 스테이지마다 누적분을 다시 더하지 않게 */
+    if (run) run.savedMisses = run.savedMisses || {};
     if (S && S.stageIdx >= 0) save.stage = Math.max(save.stage, Math.min(D.stages.length, S.stageIdx + 1));
     if (S && S.stageIdx === D.stages.length - 1) save.cleared = true;
     if (run) run.carry = S.score;
-    Object.keys(run.misses).forEach(function (c) {
-      save.misses[c] = (save.misses[c] || 0) + run.misses[c];
+    if (run) Object.keys(run.misses).forEach(function (c) {
+      var delta = run.misses[c] - (run.savedMisses[c] || 0);
+      if (delta > 0) save.misses[c] = (save.misses[c] || 0) + delta;
+      run.savedMisses[c] = run.misses[c];
     });
     writeSave();
   }
@@ -1554,7 +1588,9 @@
 
     var top = missArr[0];
     var teacher;
-    if (!run.attempts) {
+    /* merge·scale만 돈 판은 시도 수(attempts)가 0이 아니다 — '주문을 하나도 받지 않았다'는 안내가
+       서빙 기록과 모순되지 않도록 끝낸 주문(total)까지 함께 본다 */
+    if (!run.total && !run.attempts) {
       teacher = mode === 'timeattack'
         ? '60초 동안 주문을 하나도 받지 않았어요. 벨트의 칩을 <b>탭</b>해 오븐에 넣는 것부터 다시 연습해 보세요.'
         : '이번 판에는 주문을 마무리하지 못했어요. 벨트 칩을 <b>탭</b>해 오븐에 넣는 것부터 다시 연습해 보세요.';

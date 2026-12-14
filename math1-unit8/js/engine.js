@@ -48,8 +48,17 @@
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
   /* ───────────────────────── 저장 ───────────────────────── */
+  let saveOk = true;
+  function saveNote() {
+    const el = $("saveStateNote");
+    if (!el) return;
+    el.textContent = saveOk
+      ? "진행 상황은 자동 저장됩니다."
+      : "이 브라우저에서는 진행이 저장되지 않습니다. 창을 닫으면 처음부터 시작합니다.";
+  }
   function save() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); saveOk = true; }
+    catch (e) { if (saveOk) { saveOk = false; saveNote(); } }
   }
   function loadSave() {
     try {
@@ -63,6 +72,17 @@
   function clearSave() {
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
   }
+
+  /* ───────────────────────── 진행 시간 ─────────────────────────
+     시작 시각만 저장하면 이어하기·탭을 비운 시간·엔딩 다시 보기까지
+     기록 시간에 더해져 장부가 부풀어 오른다. 구간이 끝날 때(탭을 떠날 때·
+     엔딩·타이틀 복귀) 그 구간만 elapsed에 적립하고 시계를 새로 건다. */
+  function accrueClock(keepRunning) {
+    if (!state.stageStartedAt) return;
+    state.elapsed = (state.elapsed || 0) + Math.max(0, Date.now() - state.stageStartedAt);
+    state.stageStartedAt = keepRunning ? Date.now() : 0;
+  }
+  function startClock() { state.stageStartedAt = Date.now(); }
 
   /* ───────────────────────── 유틸 ───────────────────────── */
   function fmtTime(ms) {
@@ -367,11 +387,12 @@
     nudgeRoomId = null;
     if (!opts.resume) {
       resetStageProgress(n);
-      state.stageStartedAt = Date.now();
       state.elapsed = 0;
-    } else if (!state.stageStartedAt) {
-      state.stageStartedAt = Date.now();
+      /* 새 여정 — 지난 판에서 밟은 함정을 이번 여정 집계에 이어 쓰지 않는다 */
+      if (n === 1) state.traps = [];
     }
+    /* 이어하기·새 단계 모두 지금부터 새 구간을 센다 (비운 시간 제외) */
+    startClock();
     endingShown = false;
     state.lastEnding = null;
     Sound.unlockAudio();
@@ -393,6 +414,7 @@
     }
     if (!target) { startStage(1); return; }
     state.stage = target;
+    startClock(); /* 자리를 비운 시간은 기록 시간에 넣지 않는다 */
     Sound.unlockAudio();
     applyBright();
     applySound();
@@ -653,6 +675,7 @@
 
     const tagObs = obsT.slice();
 
+    const placed = [];
     Array.prototype.forEach.call(box.children, (btn) => {
       const h = btn.offsetHeight || 44, w = btn.offsetWidth || 44;
       const tag = btn.querySelector(".tag");
@@ -700,40 +723,67 @@
         if (cands[0].a >= best.a) break;
         best = cands[0];
       }
+      /* 장애물 사이가 좁아 여러 번 밀어도 빈 자리를 못 찾는 화면(휴대폰 가로 등)에서는
+         빈 자리를 조밀하게 훑어 본다 — 대사창·화살표 위에 버튼이 남지 않게.
+         물건에서 너무 멀어지지 않게 원래 자리에서 240px 안쪽만 본다. */
+      if (best.a > 0) {
+        const x0 = w / 2 + 8, x1 = W - w / 2 - 8;
+        const y0 = h / 2 + 8, y1 = H - h / 2 - 8;
+        let pick = null;
+        for (let ty = Math.max(y0, best.y - 240); ty <= Math.min(y1, best.y + 240); ty += 12) {
+          for (let tx = Math.max(x0, best.x - 240); tx <= Math.min(x1, best.x + 240); tx += 12) {
+            const a = areaAt(tx, ty);
+            const d = Math.abs(tx - best.x) + Math.abs(ty - best.y) * 1.2;
+            if (!pick || a < pick.a - 1 || (Math.abs(a - pick.a) <= 1 && d < pick.d)) pick = { x: tx, y: ty, a, d };
+          }
+        }
+        if (pick && pick.a < best.a) best = pick;
+      }
       const nx = Math.round(best.x), ny = Math.round(best.y);
       btn.style.left = nx + "px";
       btn.style.top = ny + "px";
-      /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 라벨에 가리지 않는 자리 */
-      if (tagW && tagH) {
-        const marks = ["tag-up", "tag-right", "tag-left"];
-        const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
-        const area = (r) => {
-          let sum = 0;
-          for (let i = 0; i < tagObs.length; i++) {
-            const o = tagObs[i];
-            const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
-            const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
-            if (ox > 0 && oy > 0) sum += ox * oy;
-          }
-          return sum;
-        };
-        const cands = [
-          { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
-          { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
-          { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
-          { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
-        ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
-        let pick = null;
-        for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
-        if (pick === null) {
-          let bestA = Infinity;
-          cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
+      /* 놓은 버튼도 다음 버튼에게는 장애물이다 — 낮은 가로 화면에서 두 물건이 포개지지 않게 */
+      obs.push({ x: nx - w / 2 - 2, y: ny - h / 2 - 2, w: w + 4, h: h + 4 });
+      placed.push({ btn, x: nx, y: ny, w, h, tag, tagW, tagH });
+    });
+
+    /* 라벨은 버튼을 다 놓은 뒤에 정한다. 라벨이 다른 물건의 버튼을 덮으면,
+       라벨을 누를 때(라벨은 클릭을 통과시킨다) 그 아래 물건이 열려 엉뚱한 단서가 나온다. */
+    placed.forEach((it) => {
+      const { btn, x: nx, y: ny, w, h, tagW, tagH } = it;
+      if (!tagW || !tagH) { btn.classList.remove("tag-up", "tag-right", "tag-left"); return; }
+      const others = [];
+      placed.forEach((o) => {
+        if (o === it) return;
+        others.push({ x: o.x - o.w / 2, y: o.y - o.h / 2, w: o.w, h: o.h });
+      });
+      const tagObsAll = tagObs.concat(others);
+      const marks = ["tag-up", "tag-right", "tag-left"];
+      const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
+      const area = (r) => {
+        let sum = 0;
+        for (let i = 0; i < tagObsAll.length; i++) {
+          const o = tagObsAll[i];
+          const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+          const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+          if (ox > 0 && oy > 0) sum += ox * oy;
         }
-        marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
-        if (pick && pick.a === 0) tagObs.push(pick.r);
-      } else {
-        btn.classList.remove("tag-up", "tag-right", "tag-left");
+        return sum;
+      };
+      const cands = [
+        { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
+        { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
+        { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
+        { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
+      ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
+      let pick = null;
+      for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
+      if (pick === null) {
+        let bestA = Infinity;
+        cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
       }
+      marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
+      if (pick && pick.a === 0) tagObs.push(pick.r);
     });
   }
 
@@ -815,7 +865,8 @@
       dots.appendChild(s);
     }
     $("fragLabel").textContent = `${fragNow}/${fragTotal}`;
-    $("fragChip").setAttribute("aria-label", state.stage === 1 ? "열쇠 조각" : "기록 조각");
+    const fragName = state.stage === 1 ? "열쇠 조각" : "기록 조각";
+    $("fragChip").setAttribute("aria-label", `${fragName} ${fragNow}/${fragTotal}`);
 
     updateFab(room);
   }
@@ -1081,7 +1132,7 @@
       final: renderFinal,
       multi: renderMulti,
     }[pz.type];
-    if (!render) { body.innerHTML += "<p>이 기록 장치는 아직 준비 중입니다.</p>"; return; }
+    if (!render) { body.innerHTML += "<p>이 기록 장치를 이 화면에서는 열 수 없습니다. 화면을 새로 고친 뒤 다시 시도해 주세요.</p>"; return; }
     render(body, pz, room, () => completePuzzle(room));
     openModal("puzzleModal");
   }
@@ -1595,8 +1646,10 @@
           repairWrap.innerHTML = `<div class="repair-ok">표가 고쳐졌다. 05:00 = ${pz.repairAnswer}일. 합계 1,000일, 상대도수의 합 1.000.</div>`;
           const bad = rows.find((r) => r.tamper);
           if (bad) { bad.freq = bad.trueFreq; bad.rel = bad.trueRel; bad.tamper = false; }
-          wrap.innerHTML = tableHTML(rows, pz.total, "일");
-          wrap.appendChild(audit);
+          /* 표만 새로 그린다 — 검산 버튼·칸 번호 입력은 그대로 두고 다시 연결한다 */
+          const tw = wrap.querySelector(".table-wrap");
+          if (tw) tw.outerHTML = tableHTML(rows, pz.total, "일");
+          bindCells();
           audit.innerHTML = "합계 검산 · 도수 합 1,000 ✓ · 상대도수 합 1.000 ✓";
           showAfter();
         } else {
@@ -1643,9 +1696,12 @@
       afterWrap.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
 
-    wrap.querySelectorAll(".cell-btn").forEach((cell) => {
-      cell.addEventListener("click", () => auditRow(Number(cell.dataset.i)));
-    });
+    function bindCells() {
+      wrap.querySelectorAll(".cell-btn").forEach((cell) => {
+        cell.addEventListener("click", () => auditRow(Number(cell.dataset.i)));
+      });
+    }
+    bindCells();
     sumBtn.addEventListener("click", () => {
       Sound.sfx.pen();
       const sumF = rows.reduce((s, r) => s + (r.blank ? 0 : r.freq), 0);
@@ -2297,7 +2353,8 @@
     state.lastEnding = kind;
     const sd = stageData(kind === "true" ? 2 : 1);
     const end = sd.ending;
-    state.elapsed = Date.now() - (state.stageStartedAt || Date.now());
+    /* 이번 구간까지 적립하고 시계를 멈춘다 — 엔딩 다시 보기에서 시간이 부풀지 않게 */
+    accrueClock(false);
     if (kind === "normal") {
       state.normalSeen = true;
       state.unlocked = true;
@@ -2355,6 +2412,9 @@
     $("againBtn").onclick = () => { stopEndingFilm(); startStage(1); };
     $("endTitleBtn").onclick = () => {
       stopEndingFilm();
+      accrueClock(false);
+      save();
+      syncTitleControls();
       showScreen("screen-title");
       refreshContinue();
       Sound.stopBgm();
@@ -2479,7 +2539,9 @@
     $("showCodeBtn").addEventListener("click", () => { copyPassword(); });
     $("toTitleBtn").addEventListener("click", () => {
       closeModal("settingsModal");
+      accrueClock(false);   /* 타이틀로 나가면 시계를 멈춘다 — 돌아올 때 새 구간 */
       save();
+      syncTitleControls();
       showScreen("screen-title");
       refreshContinue();
       Sound.stopBgm();
@@ -2633,6 +2695,8 @@
     applyBright();
     Sound.setSfx(state.sfx);
     Sound.setVolume(state.vol);
+    /* 저장된 ‘배경 음악 꺼짐’을 첫 화면부터 지킨다 (재생은 첫 조작 뒤에) */
+    if (!state.bgm) Sound.setBgm(false);
     if (state.bgm) {
       const kick = () => {
         Sound.unlockAudio();
@@ -2644,9 +2708,25 @@
       document.addEventListener("keydown", kick, { once: true });
     }
     syncTitleControls();
+    /* 저장이 막힌 환경(사생할 모드·저장 차단)에서는 처음부터 사실대로 알린다 */
+    try { localStorage.setItem(SAVE_KEY + ".probe", "1"); localStorage.removeItem(SAVE_KEY + ".probe"); }
+    catch (e) { saveOk = false; }
+    saveNote();
     refreshContinue();
     showScreen("screen-title");
     initIntro(savedHasProgress(saved));
+    /* 탭을 떠날 때 현재 구간을 적립해 두고 저장한다 (닫아도 시간이 부풀지 않게).
+       진행 중인 구간이 없으면(타이틀·엔딩) 저장하지 않아 다른 창의 최신 세이브를 덮지 않는다. */
+    const leave = () => {
+      if (!state.stageStartedAt) return;
+      accrueClock(false);
+      save();
+    };
+    window.addEventListener("pagehide", leave);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") leave();
+      else if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+    });
     let rzTimer = 0;
     const onResize = () => {
       clearTimeout(rzTimer);

@@ -1207,6 +1207,14 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .class-strip .class-chip { font-size: 9px; }
 }
 
+@media (hover: none) {
+  /* 터치 화면에는 hover가 없어 라벨이 사라지므로, 무슨 물건인지 늘 보이게 한다 */
+  .hotspot .tag { opacity: 1; background: rgba(4,7,11,.74); }
+  .hotspot.tag-up .tag { transform: translateX(-50%); }
+  .hotspot.tag-right .tag { transform: translateY(-50%); }
+  .hotspot.tag-left .tag { transform: translateY(-50%); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: .001ms !important;
@@ -1335,3 +1343,35 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 }
 .end-skip:hover { border-color: rgba(232,160,106,.6); color: #ffe0c2; background: rgba(232,160,106,.14); }
 .end-skip span { color: var(--amber); font-size: 10px; }
+
+/* ═══════════════════════ 낮은 가로 화면 (휴대폰 가로 등) ═══════════════════════ */
+/* 1) '대화 다시 보기(…)' 가 다음 방 화살표 위에 포개져, 화살표 아래쪽을 누르면 대화가
+      다시 열리던 문제 — 화살표 왼쪽, 대사창 바로 위로 비켜 둔다.
+   2) 카드가 세로로 스크롤되는 화면에서는 확인·닫기 버튼이 화면 밖으로 밀리지 않게
+      카드 아래에 붙여 둔다.
+   3) '기록 장치 열기'를 화면 가운데에서 비켜 HUD 아래 오른쪽으로 올린다 —
+      방 그림 한가운데를 가리지 않고, 핫스팟이 밀려날 자리도 줄어든다. */
+@media (max-height: 560px) {
+  .guide-fab,
+  .stage.scene-fit .guide-fab {
+    right: 54px;
+    bottom: calc(var(--dlg-h, 118px) + 14px);
+  }
+  .modal-actions {
+    position: sticky; bottom: 0;
+    background: linear-gradient(0deg, #0a0e14 74%, rgba(10,14,20,.86) 90%, transparent);
+    padding-top: 8px;
+  }
+  .puzzle-actions {
+    position: sticky; bottom: 0;
+    background: linear-gradient(0deg, #0a0e14 74%, rgba(10,14,20,.86) 90%, transparent);
+    padding: 8px 0 2px;
+  }
+  .puzzle-fab {
+    left: auto; right: 12px; top: calc(var(--hud-h, 95px) + 6px);
+    bottom: auto; transform: none;
+    padding: 9px 14px; font-size: 11.5px;
+  }
+  .puzzle-fab:hover { transform: translateY(-1px); }
+  .puzzle-fab.solved, .puzzle-fab.locked { transform: none; }
+}

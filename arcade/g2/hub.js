@@ -231,8 +231,8 @@
       var url = new URL(META[n].href + 'index.html', base).href;
       setTimeout(function () {
         fetch(url, { method: 'HEAD', cache: 'no-store' }).then(function (res) {
-          if (res.ok) return;
-          markSoon(n, card);
+          /* 404/410 만 "준비 중" — 그 외 응답(405 등)이나 실패는 열어 둔다 */
+          if (res.status === 404 || res.status === 410) markSoon(n, card);
         }).catch(function () { /* 확인 실패 — 열린 상태 유지 */ });
       }, i * 60);
     });

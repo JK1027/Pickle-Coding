@@ -32,6 +32,8 @@
     traps: [],
     heldItem: null,
     stageStartedAt: 0,
+    elapsedBase: 0,
+    savedAt: 0,
     elapsed: 0,
     lastEnding: null,
   };
@@ -50,6 +52,7 @@
 
   /* ───────────────────────── 저장 ───────────────────────── */
   function save() {
+    state.savedAt = Date.now();
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* 저장 불가 환경 */ }
   }
   function loadSave() {
@@ -71,6 +74,21 @@
     const m = Math.floor((total % 3600) / 60);
     const s = total % 60;
     return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+  }
+  /* 장부 시간 — 이번 판에서 실제로 화면을 켜 둔 시간만 센다.
+     탭을 닫아 둔 시간이나 ‘엔딩 다시 보기’로 다시 연 시간은 들어가지 않는다. */
+  function sessionElapsed() {
+    const base = state.elapsedBase || 0;
+    return base + (state.stageStartedAt ? Math.max(0, Date.now() - state.stageStartedAt) : 0);
+  }
+  function resumeClock() {
+    /* 마지막 저장 시점까지만 더한다. 저장 시각이 없는 옛 세이브는 멈춰 있던 시간을 모르므로
+       지난 시간을 장부 시간에 넣지 않는다. */
+    if (state.stageStartedAt) {
+      const until = Math.min(Date.now(), state.savedAt || state.stageStartedAt);
+      state.elapsedBase = (state.elapsedBase || 0) + Math.max(0, until - state.stageStartedAt);
+    }
+    state.stageStartedAt = Date.now();
   }
   function toast(text, kind = "") {
     const box = $("toasts");
@@ -375,9 +393,15 @@
     if (!opts.resume) {
       state.progress[n] = blankProgress();
       state.stageStartedAt = Date.now();
+      state.elapsedBase = 0;
       state.elapsed = 0;
+      /* 새 여정 — 지난 판에서 밟은 함정을 이번 여정 집계에 이어 쓰지 않는다 */
+      if (n === 1) state.traps = [];
     } else if (!state.stageStartedAt) {
       state.stageStartedAt = Date.now();
+      state.elapsedBase = state.elapsedBase || 0;
+    } else {
+      resumeClock();
     }
     endingShown = false;
     state.lastEnding = null;
@@ -396,6 +420,8 @@
   function continueGame() {
     const saved = loadSave();
     if (saved) Object.assign(state, saved);
+    state.elapsedBase = state.elapsedBase || 0;
+    resumeClock();
     let target = null;
     for (const n of [state.stage, 1, 2]) {
       if (hasProgress(n) && !stageComplete(n)) { target = n; break; }
@@ -710,7 +736,7 @@
       /* 지금 위치가 막혔으면, 닿아 있는 장애물마다 상/하/좌/우 후보를 만들고
          "가장 빨리 벗어나면서 가장 적게 움직이는" 자리를 고른다. */
       let best = { x: cx, y: cy, a: areaAt(cx, cy) };
-      for (let step = 0; step < 4 && best.a > 0; step++) {
+      for (let step = 0; step < 6 && best.a > 0; step++) {
         const r = { x: best.x - w / 2, y: best.y - h / 2, w, h };
         const cands = [];
         const push = (tx, ty) => {
@@ -731,9 +757,26 @@
         if (cands[0].a >= best.a) break;
         best = cands[0];
       }
+      /* 상·하·좌·우로도 자리가 없으면 장면 안을 격자로 훑어
+         UI에 가리지 않는 가장 가까운 자리를 찾는다 */
+      if (best.a > 0) {
+        let alt = null;
+        for (let ty = h / 2 + 8; ty <= H - h / 2 - 8; ty += 20) {
+          for (let tx = w / 2 + 8; tx <= W - w / 2 - 8; tx += 24) {
+            if (areaAt(tx, ty) > 0) continue;
+            const d = Math.abs(tx - best.x) + Math.abs(ty - best.y) * 1.2;
+            if (!alt || d < alt.d) alt = { x: tx, y: ty, a: 0, d };
+          }
+        }
+        if (alt) best = alt;
+      }
       const nx = Math.round(best.x), ny = Math.round(best.y);
       btn.style.left = nx + "px";
       btn.style.top = ny + "px";
+      /* 이미 놓은 단서는 다음 단서의 장애물이다 — 좁은 화면에서 여러 단서가
+         한 자리에 포개져 하나만 눌리던 것을 막는다. */
+      obs.push({ x: nx - w / 2 - 6, y: ny - h / 2 - 6, w: w + 12, h: h + 12 });
+      tagObs.push({ x: nx - w / 2, y: ny - h / 2, w, h });
       /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 라벨에 가리지 않는 자리 */
       if (tagW && tagH) {
         const marks = ["tag-up", "tag-right", "tag-left"];
@@ -925,7 +968,7 @@
       dots.appendChild(s);
     }
     $("fragLabel").textContent = `${Math.min(fragNow, fragTotal)}/${fragTotal}`;
-    $("fragChip").setAttribute("aria-label", "열쇠 조각");
+    $("fragChip").setAttribute("aria-label", `열쇠 조각 · ${Math.min(fragNow, fragTotal)}/${fragTotal}`);
 
     updateFab(room);
     renderInventory();
@@ -1108,7 +1151,8 @@
     if (el) el.remove();
     container.insertAdjacentHTML("beforeend", feedbackBlock(who, text));
     const fb = container.querySelector(":scope > .fb");
-    if (fb) fb.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    /* 부드러운 스크롤로 시트가 흘러가면 그 사이 누른 클릭이 다른 곳에 떨어진다 — 바로 옮긴다 */
+    if (fb) fb.scrollIntoView({ block: "nearest" });
   }
   /* 시트가 길어 입력 칸이 화면 밖으로 밀렸을 때, 그 칸이 보이는 자리로 카드를 스크롤한다 */
   function revealPuzzleInputs(root) {
@@ -2577,8 +2621,11 @@
         svg.appendChild(tx);
       }
     }
-    /* 들어온 빛 */
-    const in0 = gmPoint(Rc, 180 - incoming, 150);
+    /* 들어온 빛 — 나가는 빛과 문을 사이에 두고 대칭이 되게 그린다.
+       incoming 을 그대로 쓰면 보충각(35°/145°)일 때 들어온 빛과 문, 나가는 빛이
+       한 방향에 겹쳐 보인다. */
+    const inDeg = 180 - target;
+    const in0 = gmPoint(Rc, inDeg, 150);
     svg.appendChild(svgEl("line", { x1: in0.x, y1: in0.y, x2: Rc.x, y2: Rc.y, class: "gm-beam in" }));
     const inLabel = document.createElement("div");
     inLabel.className = "gm-float in";
@@ -2961,7 +3008,7 @@
     const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, class: "gm-svg", role: "img", "aria-label": "두 삼각형과 회전 조각" });
     stage.appendChild(svg);
     const fbBox = feedbackHost(body);
-    let rot = 38;
+    let rot = 40;   /* 5° 눈금에 맞춘 시작값 — 슬라이더와 숫자 표기가 어긋나지 않게 */
     let aligned = false;
     let uiDone = false;
     let fieldBox = null;
@@ -3292,7 +3339,10 @@
     state.lastEnding = kind;
     const sd = stageData(kind === "true" ? 2 : 1);
     const end = sd.ending;
-    state.elapsed = Date.now() - (state.stageStartedAt || Date.now());
+    /* 처음 끝낸 판에서만 시간을 잰다 — ‘엔딩 다시 보기’에서 장부 시간이 부풀지 않게 */
+    if (!prog(kind === "true" ? 2 : 1).endingSeen) state.elapsed = sessionElapsed();
+    state.elapsedBase = state.elapsed;
+    state.stageStartedAt = Date.now();
     if (kind === "normal") {
       state.normalSeen = true;
       state.unlocked = true;
@@ -3352,6 +3402,7 @@
       stopEndingFilm();
       showScreen("screen-title");
       refreshContinue();
+      syncTitleControls();
       Sound.stopBgm();
       if (state.bgm) setTimeout(() => Sound.playBgm(), 400);
     };
@@ -3499,6 +3550,7 @@
       save();
       showScreen("screen-title");
       refreshContinue();
+      syncTitleControls();
       Sound.stopBgm();
       if (state.bgm) setTimeout(() => Sound.playBgm(), 500);
     });
@@ -3570,12 +3622,14 @@
       if (h) onHotspot(room, h, near);
     }, true);
 
-    /* 틀린 문구가 상태 변경 뒤에 남지 않게 — 퍼즐을 조작하면 피드백을 지운다 */
+    /* 틀린 문구가 상태 변경 뒤에 남지 않게 — 퍼즐을 조작하면 피드백을 지운다.
+       pointerdown 에서 지우면 그 자리에서 시트가 다시 흘러내려, 그 클릭이 엉뚱한 곳에 떨어진다.
+       클릭이 이미 정해진 뒤(click)에 지운다. */
     (function () {
       const pbody = $("puzzleBody");
       if (!pbody) return;
       const clearPuzzleFeedback = () => { const fb = pbody.querySelector(".fb"); if (fb) fb.remove(); };
-      pbody.addEventListener("pointerdown", (e) => {
+      pbody.addEventListener("click", (e) => {
         if (e.target && e.target.closest && e.target.closest(".btn-primary")) return;
         clearPuzzleFeedback();
       }, true);
@@ -3583,7 +3637,8 @@
     })();
     $("dialogue").addEventListener("click", advanceDialogue);
     $("dialogue").addEventListener("keydown", (e) => {
-      if (e.key === " " || e.key === "Enter") { e.preventDefault(); advanceDialogue(); }
+      /* document 핸들러까지 같은 키가 올라가면 한 번에 두 줄이 넘어간다 */
+      if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); advanceDialogue(); }
     });
     $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
 
@@ -3643,6 +3698,11 @@
     }
     buildMotes();
     buildAmbient();
+    /* 암호는 data.js 한 곳에서만 — 정적 표기가 납아도 화면은 실제 값으로 맞춘다 */
+    ["passwordCode", "showCodeBtn"].forEach((id) => {
+      const el = $(id);
+      if (el) el.textContent = GAME.meta.password;
+    });
     /* 엔딩 진입 순간에 그림이 비지 않도록 미리 받아 둔다 */
     [1, 2].forEach((n) => {
       const bg = GAME.stages[n] && GAME.stages[n].ending && GAME.stages[n].ending.bg;
@@ -3653,6 +3713,8 @@
     applyBright();
     Sound.setSfx(state.sfx);
     Sound.setVolume(state.vol);
+    /* 저장된 ‘배경 음악 끄짐’을 첫 화면부터 지킨다 (재생은 조작 뒤에) */
+    if (!state.bgm) Sound.setBgm(false);
     if (state.bgm) {
       const kick = () => {
         Sound.unlockAudio();
@@ -3674,6 +3736,8 @@
     };
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
+    /* 웹폰트가 늦게 도착해 HUD·대사창 높이가 바뀌면 단서 자리가 납을 수 있다 — 한 번 더 앉힌다 */
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => relayout());
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
   }
 

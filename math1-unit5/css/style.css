@@ -423,6 +423,11 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .hotspot.tag-left:hover .tag, .hotspot.tag-left:focus-visible .tag, .hotspots.reveal .hotspot.tag-left .tag { transform: translateY(-50%) translateX(-2px); }
 .hotspots.reveal .hotspot .tag { background: rgba(3,6,9,.72); }
 .hotspot:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; }
+@media (hover: none) {
+  /* 터치 화면에는 hover가 없어 라벨이 사라지므로, 무슨 물건인지 늘 보이게 한다 */
+  .hotspot .tag { opacity: 1; background: rgba(3,6,9,.7); }
+  .hotspot.done .tag { opacity: .55; }
+}
 .hotspot.done { border-color: rgba(255,255,255,.14); background: rgba(6,10,13,.18); }
 .hotspot.done::before { display: none; }
 .hotspot.done .ico { opacity: .34; }
@@ -571,6 +576,11 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 }
 .guide-fab.on { opacity: .8; pointer-events: auto; }
 .guide-fab::before { content: "…"; }
+/* 짧은 화면(가로로 눌린 휴대폰) — ‘대화 다시 보기’가 다음 구역 화살표를 덮지 않게
+   HUD 아래 오른쪽으로 비킨다. 장면 프레임 모드는 자체 규칙이 따로 있다. */
+@media (max-height: 560px) {
+  .stage:not(.scene-fit) .guide-fab { top: calc(var(--hud-h, 90px) + 10px); bottom: auto; right: 12px; }
+}
 
 /* 토스트 */
 /* 토스트는 모달(z 60)보다 아래에 둔다 — 장치를 열자마자 토스트가 제목·지문을 덮지 않게 */
@@ -1628,7 +1638,6 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .clue-board { max-height: 92px; overflow-y: auto; }
   .gm-val { font-size: 11px; }
   .gm-val b { font-size: 13.5px; }
-  .gm-num span { display: none; }
   .gm-num input { width: 54px; }
   .gm-verdict { flex: 1 1 100%; }
 }

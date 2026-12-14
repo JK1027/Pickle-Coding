@@ -851,7 +851,7 @@
       for (var j = 0; j < st.cards.length; j++) {
         var r = L.pairCards[j] || L.pairCards[0];
         A.drawPairCard(ctx, { x: r.x, y: r.y, w: r.w, h: r.h, idx: j }, st.cards[j], {
-          state: 'idle', t: t, lamps: null, key: String(j + 1), eqs: eqs
+          state: 'idle', t: t, lamps: null, key: String(j + 1), eqs: eqs, hits: S.hit
         });
       }
       A.mtx(ctx, '두 램프가 모두 ✓ 인 카드가 해예요', L.rest.x + L.rest.w / 2, L.pairCards[0].y - 6, 9.5, '#a8b6c8', 700, 'center');
@@ -890,7 +890,7 @@
       var state = 'idle';
       if (S.plates.pick === i) state = S.plates.phase === 'ok' ? 'ok' : (S.plates.phase === 'bad' ? 'bad' : 'idle');
       if (S.plates.phase !== 'idle' && i === S.plates.okIdx) state = 'ok';
-      A.drawPlate(ctx, r, stripTags(st.opts[i].label), { state: state, i: i, key: String(i + 1) });
+      A.drawPlate(ctx, r, stripTags(st.opts[i].label), { state: state, i: i, key: String(i + 1), hits: S.hit });
     }
   }
 

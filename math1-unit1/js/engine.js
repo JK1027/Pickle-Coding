@@ -51,6 +51,12 @@
   let resetTimer = null;
   let resetTick = null;
   let saveDisabled = false;
+  /* 3연속 오답 — 3초 쉬었다가 다시 (P님 검토 기준: 짧은 대기) */
+  const COOL_SECONDS = 3;
+  let wrongStreak = 0;
+  let coolUntil = 0;
+  let coolTimer = null;
+  let lastHotspot = null; /* 검수용 — 마지막으로 연 핫스팟 id */
   const tr = { timers: [] };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
@@ -366,6 +372,8 @@
     }
     const row = $("stage2CodeRow");
     if (row) row.hidden = !state.unlocked;
+    /* 암호는 잠금이 풀린 뒤에만 DOM에 채운다 — 소스·초기 화면에 평문으로 두지 않는다 */
+    if (state.unlocked && $("showCodeBtn")) $("showCodeBtn").textContent = GAME.meta.password;
     const s2 = $("stage2Btn");
     if (s2) s2.innerHTML = state.unlocked
       ? '<span class="lock-mini">▸</span> 2단계 · 1시 1초의 교실'
@@ -427,6 +435,10 @@
   function continueGame() {
     const saved = loadSave();
     if (saved) Object.assign(state, saved);
+    /* 이어하기 — 저장된 "지금 구간 시작"은 지난 세션의 값이다. 떠나 있던 시간을
+       기록 시간에 더하지 않도록 지금부터 새 구간으로 센다(지난 구간 몫은 elapsed). */
+    state.elapsed = Number(state.elapsed) || 0;
+    state.stageStartedAt = Date.now();
     let target = null;
     for (const n of [state.stage, 1, 2]) {
       const p = prog(n);
@@ -696,7 +708,9 @@
     addObs($("guideFab"), 4);
 
     const tagObs = obsT.slice();
+    const placed = [];
 
+    /* 1단계 — 버튼(원) 자리. 앞서 놓인 핫스팟도 장애물로 두어 포개지지 않게 한다. */
     Array.prototype.forEach.call(box.children, (btn) => {
       const h = btn.offsetHeight || 44, w = btn.offsetWidth || 44;
       const tag = btn.querySelector(".tag");
@@ -748,6 +762,15 @@
       const nx = Math.round(best.x), ny = Math.round(best.y);
       btn.style.left = nx + "px";
       btn.style.top = ny + "px";
+      /* 이미 놓인 핫스팟도 장애물로 — 좁은 화면에서 두 버튼이 포개지지 않게 비켜난다 */
+      obs.push({ x: nx - w / 2, y: ny - h / 2, w, h });
+      tagObs.push({ x: nx - w / 2 - 8, y: ny - h / 2 - 8, w: w + 16, h: h + 16 });
+      /* 라벨은 모든 원이 놓인 뒤 2단계에서 */
+      placed.push({ btn, nx, ny, w, h, tagW, tagH });
+    });
+
+    /* 2단계 — 라벨. 원들이 다 자리 잡은 뒤에 놓아, 라벨이 다른 핫스팟을 덮지 않게 한다. */
+    placed.forEach(({ btn, nx, ny, w, h, tagW, tagH }) => {
       /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 라벨에 가리지 않는 자리 */
       if (tagW && tagH) {
         const marks = ["tag-up", "tag-right", "tag-left"];
@@ -868,6 +891,7 @@
   }
 
   function onHotspot(room, h, btn) {
+    lastHotspot = h.id;
     if (btn && typeof btn.blur === "function") btn.blur();
     Sound.sfx.click();
 
@@ -1147,9 +1171,50 @@
     state.traps.push({ stage: state.stage, room: room.id, who, text, at: Date.now() });
     save();
   }
-  function markWrong(room) {
+  function markWrong(room, opts) {
     prog().wrong[room.id] = (prog().wrong[room.id] || 0) + 1;
     save();
+    if (opts && opts.count === false) return;
+    wrongStreak += 1;
+    if (wrongStreak >= 3) { wrongStreak = 0; startCooldown(); }
+  }
+  /* ─── 3연속 오답 — 3초 대기 ───
+     정답을 하나라도 맞히면 연속 기록은 끊긴다. 대기 중에는 자물쇠 안의 어떤 누름도
+     받지 않고(캡처 단계에서 막는다), 남은 초를 화면에 보여 준다. */
+  function endCooldown() {
+    coolUntil = 0;
+    if (coolTimer) { clearInterval(coolTimer); coolTimer = null; }
+    const body = $("puzzleBody");
+    if (body) body.classList.remove("cooling");
+    const n = $("coolNote");
+    if (n) n.remove();
+  }
+  function startCooldown() {
+    const body = $("puzzleBody");
+    if (!body) return;
+    coolUntil = Date.now() + COOL_SECONDS * 1000;
+    body.classList.add("cooling");
+    let note = $("coolNote");
+    if (!note) {
+      note = document.createElement("div");
+      note.id = "coolNote";
+      note.className = "cool-note";
+      body.appendChild(note);
+    }
+    const paint = () => {
+      const left = Math.max(0, Math.ceil((coolUntil - Date.now()) / 1000));
+      note.textContent = left > 0 ? `연속 세 번 틀렸어요. ${left}초 뒤에 다시 해요.` : "";
+    };
+    paint();
+    if (coolTimer) clearInterval(coolTimer);
+    coolTimer = setInterval(() => {
+      if (Date.now() >= coolUntil) endCooldown();
+      else paint();
+    }, 200);
+  }
+  function resetWrongStreak() {
+    wrongStreak = 0;
+    endCooldown();
   }
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
@@ -1157,6 +1222,7 @@
     if (roomSolved(room)) { showExplanation(room); return; }
     const pz = room.puzzle;
     if (!pz) return;
+    resetWrongStreak();
     if (pz.requireBefore && !prog()[pz.requireBefore.flag]) {
       Sound.sfx.lockClick();
       say(pz.requireBefore.lines || []);
@@ -1226,6 +1292,7 @@
   function completePuzzle(room) {
     const staleFb = document.querySelector("#puzzleBody .fb");
     if (staleFb) staleFb.remove();
+    resetWrongStreak();
     prog().solved[room.id] = true;
     prog().solvedAt = prog().solvedAt || {};
     prog().solvedAt[room.id] = Date.now();
@@ -1314,7 +1381,7 @@
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
-        input.value = input.value.replace(f.decimal ? /[^0-9.\-]/g : /[^0-9]/g, "");
+        input.value = normalizeNumber(input.value, !!f.decimal);
         const fb = document.querySelector("#puzzleBody .fb");
         if (fb) fb.remove();
       });
@@ -1325,12 +1392,33 @@
       grid.appendChild(wrap);
     });
     container.appendChild(grid);
+    /* 입력 형식 안내 — 답 칸이 처음 나올 때 한 번 */
+    if (container.id === "puzzleBody" && !container.querySelector(".field-note")) {
+      const help = document.createElement("div");
+      help.className = "field-note";
+      help.textContent = "칸에는 숫자만 적으면 됩니다. 단위(개·명·초·번)와 띄어쓰기는 빼 주세요.";
+      container.appendChild(help);
+    }
     return grid;
   }
   function readFields(container) {
     const out = {};
     container.querySelectorAll("input[data-key]").forEach((i) => { out[i.dataset.key] = i.value.trim(); });
     return out;
+  }
+  /* 입력 정규화 — 전각 숫자·긴 줄표·쉼표·띄어쓰기를 막고, 단위가 붙어 들어와도 숫자만 남긴다.
+     "8개", " 12 ", "１２", "−3" 처럼 써도 같은 수로 읽는다. */
+  function normalizeNumber(raw, decimal) {
+    let s = String(raw == null ? "" : raw)
+      .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+      .replace(/[−–—－]/g, "-")
+      .replace(/[＋]/g, "+")
+      .replace(/[．]/g, ".")
+      .replace(/\s|,/g, "");
+    s = decimal ? s.replace(/[^0-9.\-]/g, "") : s.replace(/[^0-9\-]/g, "");
+    /* 맨 앞의 한 개만 부호로 남긴다 */
+    s = s.replace(/(?!^)-/g, "");
+    return s;
   }
   function numEq(a, b) {
     if (a === "" || a == null) return false;
@@ -2391,7 +2479,7 @@
 
     const fb = document.createElement("div");
     fb.className = "dial-fallback";
-    fb.innerHTML = `<label class="inline-num">식을 직접 입력 <input type="text" inputmode="text" maxlength="20" placeholder="2×2×3" aria-label="소인수분해 식"></label>`;
+    fb.innerHTML = `<label class="inline-num">식을 직접 입력 <input type="text" inputmode="text" maxlength="20" placeholder="2×3×5" aria-label="소인수분해 식"></label>`;
     wrap.appendChild(fb);
     const fbInput = fb.querySelector("input");
 
@@ -2544,10 +2632,10 @@
         if (pz.target % n !== 0) {
           const rest = pz.target % n;
           const q = Math.floor(pz.target / n);
-          setFeedback(body, "soyul", `${pz.target} ÷ ${n} = ${q} … ${rest}. 나머지가 남아. 이 수는 약수가 아니야.`);
+              setFeedback(body, "soyul", `${pz.target} ÷ ${n} = ${q} … ${rest}. 나머지가 남아. 이 수는 약수가 아니야.`);
           Sound.sfx.wrong();
           shakeCard();
-          markWrong(room);
+          markWrong(room, { count: false });
           return;
         }
         picked.add(n);
@@ -2597,6 +2685,7 @@
         }
         b.disabled = true;
         Sound.sfx.pickup();
+        resetWrongStreak();
         if (pz.after && pz.after.fields) showAfter();
         else done();
       });
@@ -2623,7 +2712,7 @@
         if (!pz.after.fields.every((f) => numEq(vals[f.key], f.answer))) {
           markWrong(room); Sound.sfx.wrong(); shakeCard(); setFeedback(body, "soyul", "2의 세제곱을 다시 계산해."); return;
         }
-        b.disabled = true; Sound.sfx.pickup(); done();
+        b.disabled = true; Sound.sfx.pickup(); resetWrongStreak(); done();
       });
     }
 
@@ -3152,6 +3241,7 @@
     $("endTitleBtn").onclick = () => {
       stopEndingFilm();
       showScreen("screen-title");
+      syncTitleControls();
       refreshContinue();
       Sound.stopBgm();
       if (state.bgm) setTimeout(() => Sound.playBgm(), 400);
@@ -3277,6 +3367,7 @@
       closeModal("settingsModal");
       save();
       showScreen("screen-title");
+      syncTitleControls();
       refreshContinue();
       Sound.stopBgm();
       if (state.bgm) setTimeout(() => Sound.playBgm(), 500);
@@ -3313,17 +3404,30 @@
     $("navNext").addEventListener("click", () => goRoom(1));
     $("puzzleFab").addEventListener("click", () => openPuzzle(currentRoom()));
 
-    /* 겹친 핫스팟 — 누른 자리에서 가장 가까운 것 하나만 연다 (좌표는 그대로) */
+    /* 겹친 핫스팟 — 누른 자리에서 가장 가까운 것 하나만 연다 (좌표는 그대로).
+       터치 화면에서는 이름표(라벨)도 눌린다 — 이름표를 눌렀는데 옆 물건이 열리던 문제를 막고,
+       이름표의 물건을 연다. (이름표가 다른 핫스팟 원 위에 걸친 자리만 그 원을 따른다) */
     $("hotspots").addEventListener("click", (e) => {
       if (!e.detail) return; /* 키보드 활성화(detail 0)는 그대로 둔다 */
       const btn = e.target && e.target.closest ? e.target.closest(".hotspot") : null;
       if (!btn) return;
       const near = hotspotNearest($("hotspots"), e.clientX, e.clientY);
-      if (!near || near === btn) return;
+      const onTag = !!(e.target.closest && e.target.closest(".tag"));
+      let pick = near;
+      if (onTag) {
+        /* 라벨을 눌렀어도, 그 자리가 다른 핫스팟의 원 안이면 그 원이 우선이다
+           (원의 한가운데를 라벨이 가로채면 물건을 못 누른다). 그 밖의 자리는 라벨의 물건 */
+        pick = btn;
+        if (near && near !== btn) {
+          const r = near.getBoundingClientRect();
+          if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) pick = near;
+        }
+      }
+      if (!pick || pick === btn) return;
       e.preventDefault(); e.stopPropagation();
       const room = currentRoom();
-      const h = room && room.hotspots.find((x) => x.id === near.dataset.id);
-      if (h) onHotspot(room, h, near);
+      const h = room && room.hotspots.find((x) => x.id === pick.dataset.id);
+      if (h) onHotspot(room, h, pick);
     }, true);
 
     /* 피드백은 어떤 상태 변경이든 즉시 지운다 — 틀린 문구가 남지 않게 */
@@ -3343,6 +3447,14 @@
       scheduleFeedbackClear();
     }, true);
     pbody.addEventListener("input", clearPuzzleFeedback, true);
+    /* 3연속 오답 대기 — 대기 중의 누름은 자물쇠 안에서 막고 남은 초를 보여 준다 */
+    pbody.addEventListener("click", (e) => {
+      if (Date.now() >= coolUntil) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const n = $("coolNote");
+      if (n) { n.classList.remove("pulse"); void n.offsetWidth; n.classList.add("pulse"); }
+    }, true);
 
     $("dialogue").addEventListener("click", advanceDialogue);
     $("dialogue").addEventListener("keydown", (e) => {
@@ -3445,5 +3557,5 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
-  window.__ep1 = { state, GAME, startStage, showEnding, openPuzzle, currentRoom };
+  window.__ep1 = { state, GAME, startStage, showEnding, openPuzzle, currentRoom, get lastHotspot() { return lastHotspot; } };
 })();

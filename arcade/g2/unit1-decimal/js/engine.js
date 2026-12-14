@@ -747,11 +747,12 @@
     };
     A.drawScanPanel(ctx, panel, info, S.card ? S.card.scan : 0, {});
 
-    /* 스캐너 아치 — 라인의 검문 게이트 */
+    /* 스캐너 아치 — 라인의 검문 게이트 (스캔 패널과 겹치지 않게) */
     var archX = L.gateX;
     var archW = Math.max(22, cs * 0.6);
-    var archTop = L.cardY - cs * 0.42;
+    var archTop = Math.max(panel.y + panel.h + 14, L.cardY - cs * 0.42);
     var archBot = L.belt.y + L.belt.h * 0.62;
+    var gateRoom = (archTop - (panel.y + panel.h)) > 34;
     var scanning = S.card && (S.card.hold || S.card.auto);
     ctx.save();
     /* 게이트 바닥 판 */
@@ -776,7 +777,7 @@
     ctx.strokeStyle = scanning ? '#4dabf7' : '#bfe0ff';
     ctx.lineWidth = 2; ctx.stroke();
     /* 램프 */
-    A.mtx(ctx, 'SCAN GATE', archX, hy - cs * 0.24, Math.max(7, cs * 0.13), '#9fb6cd', 800, 'center', 'bottom');
+    if (gateRoom) A.mtx(ctx, 'SCAN GATE', archX, hy - cs * 0.24, Math.max(7, cs * 0.13), '#9fb6cd', 800, 'center', 'bottom');
     var lampCol = info ? (info.finite ? '#4ecb71' : '#ff8fa3') : (scanning ? '#ffc53d' : '#cbd9e8');
     ctx.beginPath();
     ctx.fillStyle = lampCol;

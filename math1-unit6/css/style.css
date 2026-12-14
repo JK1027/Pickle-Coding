@@ -1078,7 +1078,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .true-note .tn-kicker { color: var(--teal); }
 .trap-recap { margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(127,214,196,.18); font-size: 12px; color: #e8ddca; line-height: 1.7; }
 .trap-recap b { color: #ffd9ac; }
-.trap-recap .dim { color: var(--dim-2); }
+.trap-recap .dim { color: #cfc7b8; }
 .password-card {
   background: linear-gradient(180deg, rgba(34,26,15,.9), rgba(11,10,8,.94));
   border: 1px solid rgba(224,168,106,.4);
@@ -1629,7 +1629,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 
 /* ── ① 대각선 ── */
 .diag-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 2px 0 0; }
-.diag-svg { width: 100%; max-width: 324px; height: auto; display: block; }
+.diag-svg { width: 100%; max-width: 296px; height: auto; display: block; }
 .diag-halo { fill: rgba(224, 168, 106, .045); stroke: rgba(224, 168, 106, .22); stroke-dasharray: 2 7; }
 .diag-poly { fill: rgba(127, 214, 196, .055); stroke: rgba(234, 226, 212, .5); stroke-width: 1.5; transition: stroke .3s; }
 .diag-wrap.done .diag-poly { stroke: rgba(127, 214, 196, .85); }
@@ -1647,7 +1647,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 
 /* ── ② 부채꼴 다이얼 ── */
 .sector-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 2px 0 0; }
-.sector-svg { width: 100%; max-width: 320px; height: auto; display: block; }
+.sector-svg { width: 100%; max-width: 292px; height: auto; display: block; }
 .sec-rim { fill: rgba(224, 168, 106, .04); stroke: rgba(234, 226, 212, .26); stroke-width: 1.2; }
 .sec-tick { stroke: rgba(234, 226, 212, .28); stroke-width: 1; }
 .sec-slot { fill: none; stroke: rgba(127, 214, 196, .4); stroke-dasharray: 4 5; stroke-width: 1.1; }
@@ -1664,7 +1664,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 /* ── ③ 자외선 등 ── */
 .uv-wrap { display: flex; flex-direction: column; gap: 6px; }
 .uv-stage {
-  position: relative; width: 100%; height: 224px; border-radius: 12px; overflow: hidden;
+  position: relative; width: 100%; height: 206px; border-radius: 12px; overflow: hidden;
   border: 1px solid var(--line); background: #0c1416; touch-action: none; cursor: none;
 }
 .uv-paper {
@@ -1698,4 +1698,14 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .diag-svg, .sector-svg { max-width: 268px; }
   .uv-stage { height: 190px; }
   .uv-mark { font-size: 10px; }
+}
+
+
+/* 퍼즐 모달이 길어져도 검산 버튼이 화면 안에 남도록 — 단서 보드는 접어 둔다 */
+.puzzle-card .clue-board { max-height: 126px; overflow-y: auto; }
+@media (max-height: 760px) {
+  .puzzle-card .clue-board { max-height: 88px; }
+  .diag-svg { max-width: 246px; }
+  .sector-svg { max-width: 246px; }
+  .uv-stage { height: 168px; }
 }

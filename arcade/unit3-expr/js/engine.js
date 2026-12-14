@@ -1021,7 +1021,7 @@
     if (!A.spr.boss.ok) return;
     var an = A.anchor();
     var p = A.iu(an.boss[0], an.boss[1]);
-    var bh = view.h * (view.tall ? 0.235 : 0.30);
+    var bh = view.h * (view.tall ? 0.205 : 0.30);
     var bw = bh * A.spr.boss.w / A.spr.boss.h;
     var hit = S.boss.hit;
     var shake = hit * 6;

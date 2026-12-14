@@ -140,10 +140,12 @@
       var rowH = Math.min(areaH / bins.length, b.h * 0.2);
       var totalH = rowH * bins.length;
       var startY = top + (areaH - totalH) / 2;
+      var rowW = Math.min(b.w - pad * 2, Math.max(360, b.h * 1.15));
+      var rowX = b.x + (b.w - rowW) / 2;
       for (var i = 0; i < bins.length; i++) {
-        L.rects.push({ x: b.x + pad, y: startY + i * rowH + 2, w: b.w - pad * 2, h: rowH - 4 });
+        L.rects.push({ x: rowX, y: startY + i * rowH + 2, w: rowW, h: rowH - 4 });
       }
-      L.area = { x: b.x + pad, y: startY, w: b.w - pad * 2, h: totalH };
+      L.area = { x: rowX, y: startY, w: rowW, h: totalH };
     } else {
       var binH = Math.min(b.h * 0.24, tall ? b.h * 0.2 : b.h * 0.22);
       var binY = bottom - binH;

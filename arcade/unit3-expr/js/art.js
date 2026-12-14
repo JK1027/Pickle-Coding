@@ -29,8 +29,8 @@
 
   /* 이미지 공간 앵커 — 배경 그림에서의 위치(0~1) */
   A.ANCH = {
-    tall: { counter: 0.545, belt: 0.797, oven: [0.075, 0.285], chef: [0.78, 0.615], boss: [0.20, 0.305] },
-    wide: { counter: 0.668, belt: 0.836, oven: [0.072, 0.375], chef: [0.79, 0.663], boss: [0.175, 0.375] }
+    tall: { counter: 0.500, belt: 0.797, oven: [0.075, 0.285], chef: [0.78, 0.615], boss: [0.20, 0.305] },
+    wide: { counter: 0.606, belt: 0.836, oven: [0.072, 0.375], chef: [0.79, 0.663], boss: [0.175, 0.375] }
   };
   A.tallMode = false;
   A.map = { s: 1, dx: 0, dy: 0, iw: 1, ih: 1 };

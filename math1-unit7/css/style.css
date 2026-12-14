@@ -1839,7 +1839,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .title-inner { justify-content: flex-start; padding: 8px 18px 56px; }
   .game-title { font-size: 30px; line-height: 1.05; margin: 6px 0 2px; }
   .title-en { display: none; }
-  .title-lead { font-size: 11.5px; line-height: 1.45; margin: 0 0 6px; max-height: 2.9em; overflow: hidden; }
+  .title-lead { font-size: 11.5px; line-height: 1.45; margin: 0 0 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .title-sub { display: none; }
   .title-card { padding: 10px 14px; }
   .field-row { margin-bottom: 8px; }

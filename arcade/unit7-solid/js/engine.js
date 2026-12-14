@@ -657,7 +657,7 @@
     kind: 'cylinder', mesh: null, baseY: 0, ctr: { x: 0, y: 0 }, rpx: 100,
     cands: [], drag: null, trail: [], hintDone: false,
     split: null, splitAt: 0, splitK: 0, flashAt: 0,
-    parts: [], ripples: [], level: 0, levelShown: 0, pouring: false,
+    parts: [], ripples: [], level: 0, levelShown: 0, pourTarget: 0, pouring: false,
     cupTilt: 0, cupTiltT: 0, slosh: 0, spilled: false,
     pieces: {}, folded: false, foldAt: 0, foldK: 0, netScale: 1, netPieces: [], netBox: null,
     shake: 0, liftT: 0, lw: 1, wide: false
@@ -737,7 +737,7 @@
     sc.kind = round.mode === 'pour' ? round.vessel : round.solid;
     sc.mesh = meshOf(sc.kind);
     sc.split = null; sc.splitK = 0; sc.parts.length = 0; sc.trail.length = 0;
-    sc.level = 0; sc.levelShown = 0; sc.pouring = false; sc.cupTilt = 0; sc.cupTiltT = 0;
+    sc.level = 0; sc.levelShown = 0; sc.pourTarget = 0; sc.pouring = false; sc.cupTilt = 0; sc.cupTiltT = 0;
     sc.spilled = false; sc.slosh = 0; sc.ripples.length = 0; sc.shake = 0;
     sc.folded = false; sc.foldK = 0; sc.drag = null; sc.liftT = 0;
     sc.netPieces = [];
@@ -2695,7 +2695,10 @@
     if (sc.level >= 1.02) return;
     sc.cupTiltT = 0.9;
     A.pour();
-    var target = Math.min(1.12, sc.level + 1 / cap);
+    /* 연타해도 목표량이 밀리지 않게 누적 목표(sc.pourTarget)에서 더한다 */
+    var base = Math.max(sc.level, sc.pourTarget || 0);
+    var target = Math.min(1.12, base + 1 / cap);
+    sc.pourTarget = target;
     var from = sc.level, t0 = now();
     sc.slosh = 1;
     var anim = setInterval(function () {
@@ -2710,6 +2713,7 @@
   function actUndo() {
     if (ST.phase !== 'aim' || sc.level <= 0) return;
     sc.level = Math.max(0, sc.level - 1 / capOf());
+    sc.pourTarget = Math.max(0, Math.min(sc.pourTarget || 0, sc.level));
     sc.levelShown = Math.min(1, sc.level);
     if (sc.level <= 1) sc.spilled = false;
     A.tick();
@@ -2744,7 +2748,7 @@
     ST.phase = 'aim';
     sc.spilled = false;
     sc.split = null; sc.splitK = 0;
-    if (ST.round.mode === 'pour') { sc.level = 0; sc.levelShown = 0; }
+    if (ST.round.mode === 'pour') { sc.level = 0; sc.levelShown = 0; sc.pourTarget = 0; }
     if (ST.round.mode === 'net') { sc.folded = false; sc.foldK = 0; }
     setFeedback('');
     renderControls();
@@ -2961,6 +2965,8 @@
       if (act === 'unfold') { actUnfold(); return; }
       if (act === 'next') { if (ST.phase === 'result') actNext(); return; }
       if (act === 'retry') { actRetry(); return; }
+      /* 전개도 접수(겉넓이)는 phase가 'folded'일 때 눌러야 하므로 aim 가드보다 먼저 처리한다 */
+      if (act === 'commit-area') { commitArea(); return; }
       if (ST.phase !== 'aim') return;
       if (act === 'commit') {
         if (!ST.round) return;
@@ -2971,7 +2977,6 @@
       if (act === 'pour') { actPour(); return; }
       if (act === 'undo') { actUndo(); return; }
       if (act === 'fold') { commitFold(); return; }
-      if (act === 'commit-area') { commitArea(); return; }
     });
 
     document.addEventListener('keydown', function (e) {
@@ -3018,6 +3023,8 @@
     $('btn-intro-go').addEventListener('click', beginStage);
     $('btn-intro-back').addEventListener('click', goTitle);
     $('btn-clear-next').addEventListener('click', function () {
+      /* 클리어 화면에서만 동작 — '다음' 연타로 스테이지를 건너뛰지 않게 */
+      if (ST.screen !== 'clear') return;
       if (ST.stageIdx >= STAGES.length - 1) { showReport(); return; }
       ST.stageIdx++; openIntro();
     });
@@ -3049,6 +3056,14 @@
     });
     $('btn-sound').addEventListener('click', toggleSound);
     $('btn-sound2').addEventListener('click', toggleSound);
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'm' && e.key !== 'M') return;
+      var t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      e.preventDefault();
+      toggleSound();
+    });
 
     var rt = null;
     function onResize() {
@@ -3064,17 +3079,24 @@
   }
 
   var soundOn = true;
+  /* 소리 설정 키 — 다른 단원과 같은 게임별 키를 쓰고, 옛 전역 키도 함께 읽는다 */
+  var SOUND_KEY = 'arcade.7.solid-slice.sound';
   function toggleSound() {
     soundOn = !soundOn;
     A.setEnabled(soundOn);
     [$('btn-sound'), $('btn-sound2')].forEach(function (b) { if (b) b.textContent = soundOn ? '🔊' : '🔇'; });
+    try { global.localStorage.setItem(SOUND_KEY, soundOn ? '1' : '0'); } catch (e) { }
     try { global.localStorage.setItem('arcade.sound', soundOn ? '1' : '0'); } catch (e) { }
   }
 
   /* ---------------------------------------------------------------- boot */
   function boot() {
     loadSave();
-    try { if (global.localStorage.getItem('arcade.sound') === '0') { soundOn = false; A.setEnabled(false); } } catch (e) { }
+    try {
+      var sv = global.localStorage.getItem(SOUND_KEY);
+      if (sv === null) sv = global.localStorage.getItem('arcade.sound');
+      if (sv === '0') { soundOn = false; A.setEnabled(false); }
+    } catch (e) { }
     [$('btn-sound'), $('btn-sound2')].forEach(function (b) { if (b) b.textContent = soundOn ? '🔊' : '🔇'; });
     bind();
     goTitle();

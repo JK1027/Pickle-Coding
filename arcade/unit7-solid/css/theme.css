@@ -52,7 +52,7 @@
 .screen[data-screen="play"]{color:var(--pk-ink)}
 .hud{flex:0 0 auto;display:flex;align-items:center;gap:5px;padding:3px 6px;margin:0 auto 2px;
   background:#fff;border:1.5px solid var(--pk-line);border-radius:14px;box-shadow:0 3px 0 #e9f1f8;height:36px;box-sizing:border-box}
-.hud .icon-btn{width:26px;height:26px;font-size:12px;border-radius:8px;box-shadow:none;flex:0 0 auto}
+.hud .icon-btn{width:30px;height:30px;font-size:13px;border-radius:9px;box-shadow:none;flex:0 0 auto}
 .hud-stage{display:flex;align-items:center;gap:5px;min-width:0}
 .hud-stage b{font-size:13px;color:#0f8f7d;flex:0 0 auto}
 .hud-stage span{font-size:11px;color:var(--pk-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:30vw}

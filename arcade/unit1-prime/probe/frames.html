@@ -23,6 +23,8 @@ var SIZES = [
   { w: 360, h: 740, label: '모바일 360x740' }
 ];
 var row = document.getElementById('row');
+var state = [];
+
 SIZES.forEach(function (s, i) {
   var d = document.createElement('div');
   d.className = 'box';
@@ -37,29 +39,87 @@ SIZES.forEach(function (s, i) {
   out.textContent = '측정 대기';
   d.appendChild(title); d.appendChild(f); d.appendChild(out);
   row.appendChild(d);
+  state.push({ title: null, play: null, errors: [], started: false });
 });
 
-function measure(i) {
+function attachErrors(i) {
   var f = document.getElementById('f' + i);
-  var o = document.getElementById('o' + i);
-  var s = SIZES[i];
   try {
-    var doc = f.contentDocument, win = f.contentWindow;
-    var de = doc.documentElement;
-    var sx = de.scrollWidth - de.clientWidth;
-    var sy = de.scrollHeight - de.clientHeight;
-    var canvas = doc.querySelector('#cv');
-    var cr = canvas ? canvas.getBoundingClientRect() : null;
-    var hud = doc.querySelector('.hud');
-    o.textContent = 'scrollX=' + sx + ' scrollY=' + sy +
-      '\nbodyScrollY=' + (doc.body.scrollHeight - win.innerHeight) +
-      '\ncanvas=' + (cr ? Math.round(cr.width) + 'x' + Math.round(cr.height) + ' @' + Math.round(cr.top) : '없음') +
-      '\nbtn=' + (doc.querySelector('.blade') ? Math.round(doc.querySelector('.blade').getBoundingClientRect().height) : 0) +
-      '\ninner=' + win.innerWidth + 'x' + win.innerHeight;
-  } catch (e) { o.textContent = 'ERR ' + e; }
+    var w = f.contentWindow;
+    if (w.__probeHooked) return;
+    w.__probeHooked = true;
+    w.addEventListener('error', function (e) {
+      state[i].errors.push(String(e.message) + ' @' + (e.filename || '').split('/').pop() + ':' + e.lineno);
+    });
+    w.addEventListener('unhandledrejection', function (e) {
+      state[i].errors.push('reject ' + String(e.reason));
+    });
+  } catch (e) {}
 }
-setTimeout(function () { SIZES.forEach(function (_, i) { measure(i); }); }, 2200);
-setInterval(function () { SIZES.forEach(function (_, i) { measure(i); }); }, 4000);
+
+function metrics(i) {
+  var f = document.getElementById('f' + i);
+  var s = SIZES[i];
+  var doc = f.contentDocument, win = f.contentWindow;
+  var de = doc.documentElement;
+  var canvas = doc.querySelector('#cv');
+  var cr = canvas ? canvas.getBoundingClientRect() : null;
+  var blade = doc.querySelector('.blade');
+  var br = blade ? blade.getBoundingClientRect() : null;
+  var screenNow = (doc.querySelector('.screen.on') || {}).dataset ? doc.querySelector('.screen.on').dataset.screen : '?';
+  return {
+    screen: screenNow,
+    sx: de.scrollWidth - de.clientWidth,
+    sy: Math.max(de.scrollHeight - de.clientHeight, doc.body.scrollHeight - win.innerHeight),
+    canvas: cr ? Math.round(cr.width) + 'x' + Math.round(cr.height) : '0x0',
+    canvasTop: cr ? Math.round(cr.top) : null,
+    bladeH: br ? Math.round(br.height) : null,
+    bladeBottom: br ? Math.round(br.bottom) : null,
+    vh: win.innerHeight,
+    errs: state[i].errors.slice(0, 3)
+  };
+}
+
+function measure(i, tag) {
+  var o = document.getElementById('o' + i);
+  try {
+    var m = metrics(i);
+    state[i][tag] = m;
+    var e = state[i].errors;
+    o.textContent = tag + ' [' + m.screen + '] scroll=' + m.sx + ',' + m.sy +
+      ' canvas=' + m.canvas + ' top=' + m.canvasTop +
+      ' blade=' + m.bladeH + ' bottom=' + m.bladeBottom + '/vh' + m.vh +
+      (e.length ? '\nERR: ' + e.join(' | ') : '\nERR: none');
+  } catch (err) { o.textContent = 'ERR ' + err; }
+}
+
+function start(i) {
+  var f = document.getElementById('f' + i);
+  try {
+    var w = f.contentWindow;
+    w.PickleUnit1.start('campaign', 0);
+    w.PickleUnit1.begin();
+    var st = w.PickleUnit1.state();
+    st.hearts = 99;
+    st.maxHearts = 5;
+    state[i].started = true;
+    return true;
+  } catch (e) { state[i].errors.push('start ' + e); return false; }
+}
+
+setTimeout(function () {
+  SIZES.forEach(function (_, i) { attachErrors(i); measure(i, 'title'); });
+  SIZES.forEach(function (_, i) { start(i); });
+  setTimeout(function () {
+    SIZES.forEach(function (_, i) { measure(i, 'play'); });
+  }, 1600);
+}, 1800);
+
+setInterval(function () {
+  SIZES.forEach(function (_, i) { if (state[i].started) measure(i, 'play'); });
+}, 4000);
+
+window.__report = function () { return JSON.stringify(state); };
 </script>
 </body>
 </html>

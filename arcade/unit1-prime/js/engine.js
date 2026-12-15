@@ -962,7 +962,7 @@
     var floors = D.bossFloors(S.stage);
     S.boss = {
       name: S.stage.boss.name, floors: floors, idx: 0, state: 'enter',
-      x: W / 2, y: H * 0.40, r: clamp(Math.min(W, H) * 0.145, 44, 92),
+      x: W / 2, y: H * 0.42, r: clamp(Math.min(W, H) * 0.185, 52, 128),
       t: 0, life: 1, maxLife: 1, hitT: 0, hurtT: 0, shieldFlash: 0, stroke: 0,
       crack: 0, entering: 1, flash: 0
     };
@@ -1059,8 +1059,8 @@
     b.flash = Math.max(0, b.flash - dt * 4);
     b.shieldFlash = Math.max(0, b.shieldFlash - dt);
     b.x = W / 2 + Math.sin(S.elapsed * 0.62) * W * 0.19;
-    b.y = H * 0.40 + Math.sin(S.elapsed * 1.15) * H * 0.012;
-    b.r = clamp(Math.min(W, H) * 0.145, 44, 92);
+    b.y = H * 0.42 + Math.sin(S.elapsed * 1.15) * H * 0.012;
+    b.r = clamp(Math.min(W, H) * 0.185, 52, 128);
     if (b.state === 'break') {
       b.t += dt;
       if (b.t > 0.9) {
@@ -1671,8 +1671,25 @@
     c.lineWidth = 2;
     c.beginPath(); c.arc(0, 0, r * 1.22, 0, 6.2832); c.stroke();
 
+    /* 바위 몸통 — 뒤에 깔리는 어두운 덩어리 */
+    c.save();
+    c.fillStyle = 'rgba(10,22,40,.55)';
+    c.beginPath();
+    c.ellipse(0, r * 0.55, r * 1.32, r * 0.95, 0, 0, 6.2832);
+    c.fill();
+    c.fillStyle = 'rgba(18,34,58,.85)';
+    c.beginPath();
+    c.moveTo(-r * 1.15, r * 1.1);
+    c.lineTo(-r * 1.32, r * 0.2);
+    c.lineTo(-r * 0.72, -r * 0.28);
+    c.lineTo(r * 0.82, -r * 0.24);
+    c.lineTo(r * 1.3, r * 0.3);
+    c.lineTo(r * 1.08, r * 1.12);
+    c.closePath();
+    c.fill();
+    c.restore();
     /* 코어 */
-    var col = gold ? { top: '#ffe9b0', bot: '#6d3d05', rim: '255,224,150', glow: '255,180,70' }
+    var col = gold ? { top: '#ffd98a', bot: '#5a3205', rim: '255,214,130', glow: '255,168,60' }
       : (b.cur && b.cur.kind === 'gcd'
         ? { top: '#9fe0ff', bot: '#0b3352', rim: '150,232,255', glow: '80,200,255' }
         : { top: '#cdbcff', bot: '#241550', rim: '200,178,255', glow: '170,140,255' });
@@ -1698,12 +1715,12 @@
     var numTxt = b.remaining > 1 ? disp(b.remaining) : '1';
     c.save();
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = '900 ' + (r * 0.8).toFixed(1) + 'px ' + FONT;
+    c.font = '900 ' + (r * 0.86).toFixed(1) + 'px ' + FONT;
     c.lineWidth = Math.max(3, r * 0.12);
     c.strokeStyle = gold ? 'rgba(255,248,226,.9)' : 'rgba(8,26,48,.85)';
     c.strokeText(numTxt, 0, 0);
     c.fillStyle = gold ? '#2a1600' : '#f4fbff';
-    c.fillText(numTxt, 0, 0);
+    c.fillText(numTxt, 0, r * 0.02);
     c.restore();
 
     /* 위쪽 요청 칩 */
@@ -2477,7 +2494,6 @@
     show('play');
     sizeCabinet();
     syncBlades(); syncHUD(); setPrompt();
-    toast('소수 칼날을 고르고 수정을 쓱— 베세요', 2400);
   }
 
   function nextStage() {

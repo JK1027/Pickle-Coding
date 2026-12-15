@@ -7,7 +7,7 @@
 <meta name="description" content="중학생을 위한 수학 탐험 포털. 중1 방탈출 『여덟 번째 문』과 중2 『빈 페이지』, 두 시즌 열여섯 편의 방탈출과 개념이 조작법이 되는 수학 아케이드를 한곳에 모았습니다.">
 <meta name="theme-color" content="#dff2ff">
 <meta property="og:title" content="수학의 모험 · 중학 수학 어드벤처 파크">
-<meta property="og:description" content="방탈출 두 시즌 열여섯 편과 수학 아케이드 여덟 게임. 중1·중2 수학을 모험으로 익히는 공원에 입장하세요.">
+<meta property="og:description" content="방탈출 두 시즌 열여섯 편과 수학 아케이드 두 학년 열여섯 게임. 중1·중2 수학을 모험으로 익히는 공원에 입장하세요.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="./assets/hub-park-banner.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -253,6 +253,19 @@
   .park:hover .park-cta{box-shadow:0 14px 28px rgba(107,75,232,.38)}
   .park-cta .arw{transition:transform .22s}
   .park:hover .park-cta .arw{transform:translateX(3px)}
+  /* 2학년 파크(중2) — 청록 톤으로 중1 파크와 구분 */
+  .park-g2{
+    margin-top:clamp(18px,2.8vw,26px);
+    background:linear-gradient(140deg,#e7f7f4 0%,#ffffff 52%,#f1f7ff 100%);
+    border-color:#cfeae5;box-shadow:0 10px 26px rgba(15,111,104,.08);
+  }
+  .park-g2:hover{border-color:#9ed8cf;box-shadow:0 26px 56px rgba(15,111,104,.18)}
+  .park-g2 .park-art{min-height:200px;background:#e0f3f0}
+  .park-g2 .pill{color:#0f6f68}
+  .park-g2 .park-body .kicker{color:#0f6f68}
+  .park-g2 .tag{background:#effaf8;border-color:#d3efeb;color:#2b6e68}
+  .park-g2 .park-cta{background:linear-gradient(160deg,#35978f,#0f6f68);box-shadow:0 10px 22px rgba(15,111,104,.26)}
+  .park-g2:hover .park-cta{box-shadow:0 14px 28px rgba(15,111,104,.36)}
 
   /* ── 아케이드: 게임 카드 ─────────────────────────────── */
   .games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:clamp(16px,2.4vw,22px)}
@@ -354,6 +367,7 @@
       <a href="#season2">📖 중2 빈 페이지</a>
       <a href="#arcade-section">🕹️ 수학 아케이드</a>
       <a class="ghost" href="./arcade/">🗺️ 파크 지도</a>
+      <a class="ghost" href="./arcade/g2/">🎢 2학년 파크</a>
     </nav>
   </div>
 </header>
@@ -387,11 +401,11 @@
     </div>
     <div class="perk" role="listitem">
       <span class="ico" aria-hidden="true">🕹️</span>
-      <span><b>아케이드 8게임</b><small>1 · 2 · 3 · 4 · 5 · 6 · 7 · 8단원</small></span>
+      <span><b>아케이드 16게임</b><small>중1 어드벤처 파크 8 · 중2 2학년 파크 8</small></span>
     </div>
     <div class="perk" role="listitem">
       <span class="ico" aria-hidden="true">🗺️</span>
-      <span><b>8개 단원 지도</b><small>어드벤처 파크 허브</small></span>
+      <span><b>학년별 파크 허브</b><small>중1 어드벤처 파크 · 중2 2학년 파크</small></span>
     </div>
     <div class="perk" role="listitem">
       <span class="ico" aria-hidden="true">⏱️</span>
@@ -740,8 +754,8 @@
     <section class="zone" id="arcade-section" aria-labelledby="arcade-title">
       <div class="zone-head">
         <span class="zone-badge badge-arcade">🕹️ Ride Zone · Math Arcade</span>
-        <h2 id="arcade-title">🕹️ 수학 아케이드 · 어드벤처 파크</h2>
-        <p>개념이 곧 조작법이 되는 단원별 액션 게임. 지금 1단원부터 8단원까지 여덟 게임이 모두 열려 있고, 공원 지도에서 부스별로 바로 들어갈 수 있습니다.</p>
+        <h2 id="arcade-title">🕹️ 수학 아케이드 · 두 개의 파크</h2>
+        <p>개념이 곧 조작법이 되는 단원별 액션 게임. 중1 어드벤처 파크와 중2 2학년 파크에 각각 1단원부터 8단원까지 여덟 게임이 모두 열려 있고, 공원 지도나 부스 카드에서 바로 들어갈 수 있습니다.</p>
       </div>
 
       <a class="park" href="./arcade/">
@@ -769,13 +783,13 @@
         <a class="game" href="./arcade/unit1-prime/">
           <div class="game-art">
             <img src="./arcade/assets/booth-1.jpg" width="220" height="220" loading="lazy"
-                 alt="소수 타일이 쌓인 광산 모양 부스 — 소수 타일 · 머지 디펜스">
+                 alt="공중으로 솟아오른 수정을 소수 칼날로 베어 가르는 광산 모양 부스 — 소수 칼날 · 슬라이스">
           </div>
           <div class="game-body">
             <div class="game-unit"><span>Unit 01 · 소인수분해</span><span class="chip-new">NEW</span></div>
-            <h4>소수 타일 · 머지 디펜스</h4>
-            <p>다가오는 합성수 블록을 소수 탄환(×2 ×3 ×5 ×7 ×11)으로 정확히 나눠 1로 만들고, 2×2 = 2² 머지 포격으로 보스를 깨는 5스테이지 · 블록 107.</p>
-            <span class="meta">5스테이지 + 60초 타임어택 · 약 10~15분</span>
+            <h4>소수 칼날 · 슬라이스</h4>
+            <p>공중으로 솟아오르는 합성수 수정을 소수 칼날(2·3·5·7·11)로 직접 스와이프해 베면 24 → 12 → 6 → 3처럼 실시간 분열·연쇄 베기. 보스 15층까지 이어지는 5스테이지.</p>
+            <span class="meta">5스테이지 + 보스 15층 · 60초 타임어택 · 약 10~15분</span>
             <span class="go">바로 플레이 →</span>
           </div>
         </a>
@@ -854,13 +868,13 @@
         <a class="game" href="./arcade/unit7-solid/">
           <div class="game-art">
             <img src="./arcade/assets/booth-6.jpg" width="220" height="220" loading="lazy"
-                 alt="파란 유리 온실 모양 부스 — 입체 도형 공방 (도형 슬라이스 · 물 채우기)">
+                 alt="컨베이어 벨트와 회전체가 놓인 공방 모양 부스 — 입체 공방 러시 (회전체 스핀 · 단면 · 부피)">
           </div>
           <div class="game-body">
             <div class="game-unit"><span>Unit 07 · 입체도형의 성질</span></div>
-            <h4>입체 도형 공방</h4>
-            <p>아크릴 도형을 스와이프로 베어 단면을 만들고, 물을 부어 원뿔 1 : 구 2 : 원기둥 3 부피 비를 확인하는 30문제.</p>
-            <span class="meta">6스테이지 · 30문제</span>
+            <h4>입체 공방 러시</h4>
+            <p>공방 컨베이어 벨트로 올라오는 주문을, 평면도형을 돌려 회전체로 깎고 쓸어 베어 단면을 내고 물을 부어 출고한다. 회전체 스핀·단면·부피 비를 다루는 30주문.</p>
+            <span class="meta">6스테이지 · 30주문 · 60초 러시</span>
             <span class="go">바로 플레이 →</span>
           </div>
         </a>
@@ -880,6 +894,26 @@
         </a>
 
       </div>
+
+      <a class="park park-g2" href="./arcade/g2/">
+        <div class="park-art">
+          <span class="pill">Grade 2 Park</span>
+          <img src="./arcade/g2/assets/park-hero.jpg" width="1915" height="821" loading="lazy" decoding="async"
+               alt="파스텔빛 2학년 파크 전경 — 여덟 개의 부스와 회전목마, 관람차">
+        </div>
+        <div class="park-body">
+          <span class="kicker">Grade 2 · 중2 수학 8단원</span>
+          <h3>2학년 파크 · 중2 아케이드</h3>
+          <p>유리수와 순환소수부터 경우의 수와 확률까지, 중2 여덟 단원을 여덟 부스로 옮긴 전용 허브. 값을 구하는 학년에서 관계와 근거를 다루는 학년으로 넘어갑니다.</p>
+          <ul class="tags">
+            <li class="tag">8개 단원 부스</li>
+            <li class="tag">단원당 5스테이지</li>
+            <li class="tag">60초 타임어택</li>
+            <li class="tag">별 3단계 기록</li>
+          </ul>
+          <span class="park-cta">2학년 파크 입장 <span class="arw" aria-hidden="true">→</span></span>
+        </div>
+      </a>
     </section>
 
   </main>

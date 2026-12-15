@@ -134,6 +134,14 @@
     }
     if (name === 'title') { resizeTitle(); refreshTitleBest(); }
     if (name === 'play') { requestAnimationFrame(function () { sizeCabinet(); }); }
+    try {
+      if (SFX.bgm) {
+        if (name === 'title') SFX.bgm('title');
+        else if (name === 'play') SFX.bgm(S && S.boss ? 'boss' : 'main');
+        else if (name === 'intro') SFX.bgm('main');
+        else SFX.bgm('result');
+      }
+    } catch (e) {}
     try { window.scrollTo(0, 0); } catch (e) {}
   }
 
@@ -162,11 +170,13 @@
       ptr = null;
       if (el.cv) el.cv.classList.remove('grabbing');
       SFX.play('click');
+      if (SFX.bgm) SFX.bgm('pause');
     } else {
       if (!paused) return;
       paused = false;
       if (el.pause) el.pause.classList.remove('on');
       last = 0; /* 멈춘 시간이 dt로 넘어오지 않게 */
+      if (SFX.bgm) SFX.bgm('resume');
     }
   }
   function openHelp() {
@@ -718,7 +728,7 @@
       float(W / 2, H * 0.44, '+' + gain, '#9df7a8', 20);
       passOpen(lane, before, added);
       if (S.combo >= 3 && !S.feverOn) startFever();
-      if (S.combo >= 3) comboPop('COMBO ×' + S.combo);
+      if (S.combo >= 3) { comboPop('COMBO ×' + S.combo); SFX.play('combo', { n: Math.min(9, S.combo) }); }
       syncHUD();
       if (!wiped && added > 0) showFeedGood(S.combo, next, before);
     } else {
@@ -796,6 +806,7 @@
     hideFeed();
     setPrompt('<span class="boss-q"><span class="lbl">보스 등장</span><b>' + b.name + '</b></span>');
     SFX.play('bossBreak');
+    if (SFX.bgm) SFX.bgm('boss');
     shake(8);
   }
 
@@ -1770,6 +1781,9 @@
     }
     if (S.mode === 'timeattack') {
       S.taLeft -= dt;
+      /* 타임어택 막판 5초 카운트 — 초가 줄수록 높은 틱 */
+      var taSec = Math.ceil(S.taLeft);
+      if (taSec <= 5 && taSec > 0 && taSec !== S.taBeep) { S.taBeep = taSec; SFX.play('countdown', { n: 6 - taSec }); }
       if (S.taLeft <= 0) { S.taLeft = 0; syncHUD(); return endRun('timeattack'); }
       S.speed = MODES.timeattack.base * (1 + Math.min(0.4, S.elapsed * 0.008));
     } else if (S.mode === 'endless') {
@@ -4895,6 +4909,7 @@
     if (global.Unit2Art && global.Unit2Art.get) { try { global.Unit2Art.get(); } catch (e) {} }
     refreshTitleBest();
     resizeTitle();
+    try { if (SFX.bgm) SFX.bgm('title'); } catch (e) {}
     requestAnimationFrame(function (t) { last = t; requestAnimationFrame(frame); });
   }
 

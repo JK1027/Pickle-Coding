@@ -104,6 +104,15 @@
       paused = false; helpPaused = false;
     }
     if (name === 'play') { layout(); }
+    try {
+      if (SFX.bgm) {
+        if (name === 'title') SFX.bgm('title');
+        else if (name === 'play') SFX.bgm(S && S.boss ? 'boss' : 'main');
+        else if (name === 'intro') SFX.bgm('main');
+        else SFX.bgm('result');
+      }
+    } catch (e) {}
+
   }
 
   function toast(msg) {
@@ -146,11 +155,13 @@
       paused = true;
       R.sel = null; R.drag = null;
       SFX.play('click');
+      if (SFX.bgm) SFX.bgm('pause');
     } else {
       if (!paused) return;
       paused = false;
       if (el.pause) el.pause.classList.remove('on');
       lastTs = 0; /* 멈춘 동안 흐른 실제 시각이 dt로 넘어오지 않게 */
+      if (SFX.bgm) SFX.bgm('resume');
     }
   }
   function syncPauseSound() {
@@ -337,7 +348,7 @@
     layout();
     startRound(0);
     syncHud();
-    if (st.boss) SFX.play('bossSpawn');
+    if (st.boss) { SFX.play('bossSpawn'); if (SFX.bgm) SFX.bgm('boss'); }
     else SFX.play('start');
   }
 
@@ -794,7 +805,7 @@
       SFX.play('fever');
       comboPop('FEVER ×2', 'fever');
     }
-    if (S.combo > 1) comboPop(S.combo + ' 연속!');
+    if (S.combo > 1) { comboPop(S.combo + ' 연속!'); SFX.play('combo', { n: Math.min(9, S.combo) }); }
     if (!silent) SFX.play('correct');
   }
 
@@ -931,6 +942,10 @@
     /* 타이머 */
     if (mode === 'timeattack') {
       S.timeLeft -= dt;
+      if (S.timeLeft <= 5 && S.timeLeft > 0) {
+        var t3sec = Math.ceil(S.timeLeft);
+        if (t3sec !== S.taBeep) { S.taBeep = t3sec; SFX.play('countdown', { n: 6 - t3sec }); }
+      }
       if (S.timeLeft <= 0) { S.timeLeft = 0; endRun(); return; }
     }
     if (mode === 'endless') {
@@ -1779,6 +1794,7 @@
     bind();
     /* 저장된 소리 설정을 아이콘에도 반영 (이어서 열었을 때 실제 상태와 아이콘이 같도록) */
     try { el.btn_sound.textContent = SFX.enabled() ? '🔊' : '🔇'; } catch (e) {}
+    try { if (SFX.bgm) SFX.bgm('title'); } catch (e) {}
     paintTitleBest();
     sizeTitle();
     show('title');

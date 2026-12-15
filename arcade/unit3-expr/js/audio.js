@@ -5,7 +5,8 @@
 (function (global) {
   'use strict';
 
-  var ac = null, master = null, enabled = true;
+  var ac = null, master = null, limiter = null, bgmGain = null, enabled = true;
+  var voices = 0, MAX_VOICES = 34;
   var STORE = 'arcade.3.expr-workshop.sound';
 
   try { if (localStorage.getItem(STORE) === '0') enabled = false; } catch (e) {}
@@ -16,17 +17,40 @@
     if (!AC) return null;
     try {
       ac = new AC();
+      /* 마스터 리미터 — 효과음이 겹칠 때 찢어지지 않게 출력을 눌러 준다 */
+      try {
+        limiter = ac.createDynamicsCompressor();
+        limiter.threshold.value = -9;
+        limiter.knee.value = 8;
+        limiter.ratio.value = 12;
+        limiter.attack.value = 0.004;
+        limiter.release.value = 0.24;
+        limiter.connect(ac.destination);
+      } catch (e2) { limiter = null; }
+      var out = limiter || ac.destination;
       master = ac.createGain();
       master.gain.value = 0.42;
-      master.connect(ac.destination);
+      master.connect(out);
+      /* BGM 버스 — SFX와 분리해 음량을 따로 낮춘다 */
+      bgmGain = ac.createGain();
+      bgmGain.gain.value = 0.0001;
+      try {
+        var lp = ac.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 3400;
+        lp.Q.value = 0.3;
+        bgmGain.connect(lp);
+        lp.connect(out);
+      } catch (e3) { bgmGain.connect(out); }
     } catch (e) { return null; }
     return ac;
   }
 
   function tone(o) {
     if (!enabled) return;
+    if (voices >= MAX_VOICES) return;
     var c = ensure(); if (!c) return;
-    var t0 = c.currentTime + (o.delay || 0);
+    var t0 = o.at !== undefined ? o.at : c.currentTime + (o.delay || 0);
     var dur = o.dur || 0.12;
     var osc = c.createOscillator(), g = c.createGain();
     osc.type = o.type || 'sine';
@@ -36,14 +60,16 @@
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(peak, t0 + (o.attack || 0.01));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(g); g.connect(master);
+    osc.connect(g); g.connect(o.dst || master);
+    voices++;
+    osc.onended = function () { voices = Math.max(0, voices - 1); };
     osc.start(t0); osc.stop(t0 + dur + 0.04);
   }
 
   function noise(o) {
     if (!enabled) return;
     var c = ensure(); if (!c) return;
-    var t0 = c.currentTime + (o.delay || 0);
+    var t0 = o.at !== undefined ? o.at : c.currentTime + (o.delay || 0);
     var dur = o.dur || 0.18;
     var len = Math.max(1, Math.floor(c.sampleRate * dur));
     var buf = c.createBuffer(1, len, c.sampleRate);
@@ -55,16 +81,172 @@
     f.frequency.value = o.freq || 1400;
     f.Q.value = o.q || 0.9;
     var g = c.createGain(); g.gain.value = o.gain === undefined ? 0.16 : o.gain;
-    src.connect(f); f.connect(g); g.connect(master);
+    src.connect(f); f.connect(g); g.connect(o.dst || master);
     src.start(t0); src.stop(t0 + dur + 0.02);
   }
 
+  /* ==========================================================================
+     BGM — Web Audio로 직접 만드는 가벼운 아케이드 루프 (외부 음원 없음)
+     · 4/4 한 마디 = 8분음표 8스텝, 4마디 진행을 25ms 룩어헤드로 미리 예약
+     · SFX보다 확실히 낮은 음량이라 교실에서도 말소리·효과음을 가리지 않는다
+     · 장면(title · main · boss · result)에 따라 템포·조성·음색이 바뀐다
+     ========================================================================== */
+  var MUSIC = {
+    tempo: 104,
+    root: 60,                    /* C4 — 모든 음의 기준 MIDI */
+    lead: 'triangle',
+    pad: 'sine',
+    level: 0.20,                 /* main 장면 BGM 버스 음량 — SFX보다 확실히 낮게 */
+    arp: [0, 1, 2, 3, 2, 1, 2, 3],
+    prog: [                      /* 4마디 진행 (root 기준 반음) — C 장조 공방 */
+      [0, 4, 7, 11],             /* Cmaj7 */
+      [-3, 0, 4, 7],             /* Am7  */
+      [-7, -3, 0, 4],            /* Fmaj7 */
+      [-5, -1, 2, 5]             /* G7   */
+    ],
+    boss: [
+      [0, 3, 7, 10],             /* Cm7   */
+      [-4, 0, 3, 7],             /* Ab   */
+      [-5, -1, 2, 5],            /* G7   */
+      [0, 3, 7, 10]
+    ]
+  };
+
+  function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+  var BGM = { want: 'off', track: '', timer: null, step: 0, next: 0, hidden: false, hold: false };
+
+  function bgmSpec(track) {
+    var b = MUSIC.tempo;
+    if (track === 'boss') return { bpm: Math.round(b * 1.12), prog: MUSIC.boss, level: 0.18, kick: 1, hat: 1, bass8: 1, pad: 0.8, drone: 1, sparse: 0 };
+    if (track === 'title') return { bpm: Math.round(b * 0.86), prog: MUSIC.prog, level: 0.16, kick: 0, hat: 0, bass8: 0, pad: 1, drone: 0, sparse: 1 };
+    if (track === 'result') return { bpm: Math.round(b * 0.95), prog: MUSIC.prog, level: 0.16, kick: 0, hat: 0, bass8: 0, pad: 1, drone: 0, sparse: 0 };
+    return { bpm: b, prog: MUSIC.prog, level: MUSIC.level, kick: 1, hat: 1, bass8: 0, pad: 1, drone: 0, sparse: 0 };
+  }
+
+  function bgmGainTo(v, sec) {
+    if (!bgmGain || !ac) return;
+    var t = ac.currentTime, g = bgmGain.gain, to = Math.max(0.0001, v);
+    try {
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(Math.max(0.0001, g.value), t);
+      g.exponentialRampToValueAtTime(to, t + (sec || 0.4));
+    } catch (e) { try { g.value = to; } catch (e2) {} }
+  }
+
+  /* 8분음표 한 스텝을 예약한다 */
+  function bgmStep(spec, step, t) {
+    var per = 8, bars = spec.prog.length;
+    var bar = Math.floor(step / per) % bars;
+    var s = ((step % per) + per) % per;
+    var ch = spec.prog[bar];
+    var beat = 60 / spec.bpm, barDur = beat * 4, base = MUSIC.root;
+    if (s === 0) {
+      /* 패드 — 마디를 받쳐 주는 부드러운 화음 */
+      tone({ at: t, dst: bgmGain, freq: mtof(base + ch[0] + 12), type: MUSIC.pad, dur: barDur * 0.92, gain: 0.017 * spec.pad, attack: 0.14 });
+      tone({ at: t, dst: bgmGain, freq: mtof(base + ch[2] + 12), type: MUSIC.pad, dur: barDur * 0.92, gain: 0.013 * spec.pad, attack: 0.18 });
+      if (spec.drone) tone({ at: t, dst: bgmGain, freq: mtof(base + ch[0] - 24), type: 'sawtooth', dur: barDur, gain: 0.012, attack: 0.22 });
+    }
+    /* 베이스 */
+    if (spec.bass8) {
+      tone({ at: t, dst: bgmGain, freq: mtof(base + ch[0] - 12), type: 'triangle', dur: 0.15, gain: 0.03, attack: 0.006 });
+    } else if (s === 0 || s === 4) {
+      tone({ at: t, dst: bgmGain, freq: mtof(base + ch[0] - 12), type: 'triangle', dur: beat * 0.72, gain: 0.042, attack: 0.008 });
+    }
+    /* 아르페지오 */
+    if (!(spec.sparse && s % 2 === 1)) {
+      var idx = MUSIC.arp[s % MUSIC.arp.length] % ch.length;
+      var oct = (s === 6 && bar % 2 === 1) ? 12 : 0;
+      tone({ at: t, dst: bgmGain, freq: mtof(base + ch[idx] + 12 + oct), type: MUSIC.lead, dur: 0.17, gain: 0.026, attack: 0.008 });
+      if (s === 3) tone({ at: t + 0.001, dst: bgmGain, freq: mtof(base + ch[(idx + 2) % ch.length] + 24), type: 'sine', dur: 0.22, gain: 0.008, attack: 0.02 });
+    }
+    /* 퍼커션 — 아주 작게 */
+    if (spec.kick && (s === 0 || (s === 4 && bar % 2 === 1))) {
+      tone({ at: t, dst: bgmGain, freq: 96, slide: 48, type: 'sine', dur: 0.13, gain: 0.045 });
+    }
+    if (spec.hat && s % 2 === 1) {
+      noise({ at: t, dst: bgmGain, dur: 0.03, gain: 0.006, freq: 6200, q: 0.7, pow: 2.6 });
+    }
+  }
+
+  function bgmTick() {
+    if (!ac || !BGM.timer || ac.state !== 'running') return;
+    var spec = bgmSpec(BGM.track);
+    var stepDur = 30 / spec.bpm;
+    if (BGM.next < ac.currentTime - 0.4) BGM.next = ac.currentTime + 0.05;  /* 따라잡기 폭주 방지 */
+    while (BGM.next < ac.currentTime + 0.16) {
+      bgmStep(spec, BGM.step, BGM.next);
+      BGM.step++;
+      BGM.next += stepDur;
+    }
+  }
+
+  function bgmStart(track) {
+    if (!enabled || BGM.hidden) return;
+    var c = ensure(); if (!c) return;
+    var was = !!BGM.timer;
+    if (was && BGM.track === track) { bgmGainTo(bgmSpec(track).level, 0.5); return; }
+    BGM.track = track;
+    BGM.step = 0;
+    BGM.next = c.currentTime + (was ? 0.12 : 0.08);
+    bgmGainTo(bgmSpec(track).level, was ? 0.3 : 0.7);
+    if (!BGM.timer) BGM.timer = setInterval(bgmTick, 30);
+  }
+
+  function bgmStop(sec) {
+    if (BGM.timer) { clearInterval(BGM.timer); BGM.timer = null; }
+    bgmGainTo(0.0001, sec === undefined ? 0.28 : sec);
+  }
+
+  /* 장면 전환 — 'title' | 'main' | 'boss' | 'result' | 'pause' | 'resume' | 'off' */
+  function bgmScene(scene) {
+    if (scene === 'off') { BGM.want = 'off'; BGM.hold = false; bgmStop(0.3); return; }
+    if (scene === 'pause') { BGM.hold = true; bgmStop(0.16); return; }
+    if (scene === 'resume') {
+      BGM.hold = false;
+      if (!BGM.want || BGM.want === 'off' || BGM.want === 'pause') BGM.want = 'main';
+      bgmStart(BGM.want);
+      return;
+    }
+    if (scene === 'play') scene = 'main';
+    BGM.want = scene;
+    BGM.hold = false;
+    if (!enabled) return;
+    bgmStart(scene);
+  }
+
+  /* 첫 터치·클릭·키 입력에서 오디오 잠금을 확실히 푼다 */
+  try {
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (evt) {
+      document.addEventListener(evt, function () {
+        ensure();
+        if (BGM.want !== 'off' && !BGM.hold && !BGM.timer) bgmStart(BGM.want);
+      }, { passive: true });
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) { BGM.hidden = true; bgmStop(0.12); }
+      else {
+        BGM.hidden = false;
+        if (BGM.want !== 'off' && !BGM.hold) bgmStart(BGM.want);
+      }
+    });
+  } catch (e) {}
+
   var SFX = {
-    unlock: function () { ensure(); },
+    unlock: function () {
+      ensure();
+      if (BGM.want !== 'off' && !BGM.hold && !BGM.timer) bgmStart(BGM.want);
+    },
+    bgm: bgmScene,
+    bgmState: function () {
+      return { want: BGM.want, track: BGM.track, running: !!BGM.timer, level: bgmGain ? bgmGain.gain.value : 0, ctx: ac ? ac.state : 'none', voices: voices };
+    },
     enabled: function () { return enabled; },
     setEnabled: function (v) {
       enabled = !!v;
       try { localStorage.setItem(STORE, enabled ? '1' : '0'); } catch (e) {}
+      if (!enabled) bgmStop(0.12);
+      else if (BGM.want !== 'off' && !BGM.hold) bgmStart(BGM.want);
       return enabled;
     },
     toggle: function () {
@@ -169,6 +351,17 @@
           break;
         case 'tick':
           tone({ type: 'square', freq: 1200, dur: 0.03, gain: 0.02 });
+          break;
+        case 'combo':
+          /* 연속 성공 — 콤보가 쌓일수록 음이 올라간다 (공방 마림바) */
+          var cn = Math.max(0, Math.min(9, opt.n || 0));
+          tone({ type: 'triangle', freq: 660 * Math.pow(2, cn / 12), dur: 0.09, gain: 0.045 });
+          tone({ type: 'sine', freq: 990 * Math.pow(2, cn / 12), dur: 0.13, gain: 0.026, delay: 0.03 });
+        case 'countdown':
+          /* 타임어택 막판 카운트 — 남은 초가 줄수록 높고 또렷하게 */
+          var cd = Math.max(1, Math.min(5, opt.n || 5));
+          tone({ type: 'square', freq: 1120 + (5 - cd) * 130, dur: 0.055, gain: 0.028 });
+          noise({ dur: 0.03, gain: 0.018, freq: 5200, q: 2.2, pow: 2.6 });
           break;
         default:
           break;

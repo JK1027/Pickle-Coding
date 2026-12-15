@@ -98,6 +98,15 @@
     for (var i = 0; i < list.length; i++) list[i].classList.toggle('on', list[i].getAttribute('data-screen') === name);
     document.body.classList.toggle('playing', name === 'play');
     if (name === 'play') layout();
+    try {
+      if (SFX.bgm) {
+        if (name === 'title') SFX.bgm('title');
+        else if (name === 'play') SFX.bgm(S && S.boss ? 'boss' : 'main');
+        else if (name === 'intro') SFX.bgm('main');
+        else SFX.bgm('result');
+      }
+    } catch (e) {}
+
     window.scrollTo(0, 0);
   }
   function toast(msg) {
@@ -128,10 +137,12 @@
     syncSoundBtn();
     el.pause.classList.add('on');
     SFX.play('click');
+    if (SFX.bgm) SFX.bgm('pause');
   }
   function closePause() {
     paused = false;
     el.pause.classList.remove('on');
+    if (SFX.bgm && screen === 'play') SFX.bgm(S && S.boss ? 'boss' : 'main');
   }
 
   /* --------------------------------------------------------------- 가이드 시트
@@ -176,10 +187,12 @@
     }
     el.help.classList.add('on');
     SFX.play('click');
+    if (SFX.bgm && screen === 'play') SFX.bgm('pause');
   }
   function closeHelp(quiet) {
     helpOpen = false;
     el.help.classList.remove('on');
+    if (SFX.bgm && screen === 'play' && !paused) SFX.bgm(S && S.boss ? 'boss' : 'main');
     if (!quiet && screen === 'play' && S && S.phase === 'run') openPause();
   }
 
@@ -302,6 +315,7 @@
     SFX.play('start');
     if (S.boss) {
       SFX.play('bossSpawn');
+      if (SFX.bgm) SFX.bgm('boss');
       toast('감시 코어 등장 — 코어 3개를 차례로 부수세요');
     }
   }
@@ -593,7 +607,7 @@
       S.shake = 5; S.flash = 0.16; S.flashColor = '#b9ffe9';
       SFX.play('hit');
       if (S.combo > 0 && S.combo % 3 === 0) triggerFever();
-      else if (S.combo >= 2) comboPop(S.combo + ' COMBO!');
+      else if (S.combo >= 2) { comboPop(S.combo + ' COMBO!'); SFX.play('combo', { n: Math.min(9, S.combo) }); }
       renderFeed('good', goodTitle(mis, pt), goodNote(mis, pt, seg));
       bumpPill('combo');
 
@@ -914,6 +928,10 @@
     }
     if (mode === 'timeattack') {
       S.timeLeft -= dtReal;
+      if (S.timeLeft <= 5 && S.timeLeft > 0) {
+        var t4sec = Math.ceil(S.timeLeft);
+        if (t4sec !== S.taBeep) { S.taBeep = t4sec; SFX.play('countdown', { n: 6 - t4sec }); }
+      }
       if (S.timeLeft <= 0) { S.timeLeft = 0; endRun(); return; }
       el.hud_time.textContent = Math.ceil(S.timeLeft) + '초';
       el.hud_time.classList.toggle('hot', S.timeLeft <= 10);
@@ -1733,6 +1751,7 @@
     loadSave();
     paintTitle();
     bindInput();
+    try { if (SFX.bgm) SFX.bgm('title'); } catch (e) {}
 
     el.btn_start.addEventListener('click', function () { SFX.unlock(); openIntro(save.stage >= D.stages.length ? 0 : save.stage); });
     el.btn_continue.addEventListener('click', function () { SFX.unlock(); openIntro(save.stage >= D.stages.length ? 0 : save.stage); });

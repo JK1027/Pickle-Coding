@@ -112,6 +112,14 @@
     if (name === 'play' && paused) { paused = false; if (el.pause) el.pause.classList.remove('on'); last = 0; }
     if (name === 'title') { resizeTitle(); refreshTitleBest(); }
     if (name === 'play') { requestAnimationFrame(function () { sizeCabinet(); }); }
+    try {
+      if (SFX.bgm) {
+        if (name === 'title') SFX.bgm('title');
+        else if (name === 'play') SFX.bgm(S && S.boss ? 'boss' : 'main');
+        else if (name === 'intro') SFX.bgm('main');
+        else SFX.bgm('result');
+      }
+    } catch (e) {}
     try { window.scrollTo(0, 0); } catch (e) {}
   }
 
@@ -144,11 +152,13 @@
       stroke = null;
       if (el.cv) el.cv.classList.remove('grabbing');
       SFX.play('click');
+      if (SFX.bgm) SFX.bgm('pause');
     } else {
       if (!paused) return;
       paused = false;
       if (el.pause) el.pause.classList.remove('on');
       last = 0;
+      if (SFX.bgm) SFX.bgm('resume');
     }
   }
 
@@ -970,6 +980,7 @@
     S.queue = [];
     loadBossFloor(0);
     SFX.play('bossWarn');
+    if (SFX.bgm) SFX.bgm('boss');
     pop(S.stage.boss.name, S.stage.boss.intro, '#ffd0a6', 2.4);
     setPrompt();
   }
@@ -1106,6 +1117,9 @@
     S.elapsed += dt;
     if (S.mode === 'timeattack') {
       S.taLeft -= dt;
+      /* 타임어택 막판 5초 카운트 — 초가 줄수록 높은 틱 */
+      var taSec = Math.ceil(S.taLeft);
+      if (taSec <= 5 && taSec > 0 && taSec !== S.taBeep) { S.taBeep = taSec; SFX.play('countdown', { n: 6 - taSec }); }
       if (S.taLeft <= 0) { S.taLeft = 0; endRun('timeattack'); return; }
     }
     if (S.mode === 'endless') {
@@ -2141,10 +2155,12 @@
     stroke = null;
     if (el.cv) el.cv.classList.remove('grabbing');
     SFX.play('click');
+    if (SFX.bgm && screen === 'play') SFX.bgm('pause');
   }
   function closeHelp() {
     helpOpen = false;
     if (el.help) el.help.classList.remove('on');
+    if (SFX.bgm && screen === 'play' && !paused) SFX.bgm('resume');
   }
 
   /* -------------------------------------------------------------- progress */
@@ -2559,6 +2575,7 @@
     cacheDom();
     cv = el.cv;
     SFX.setEnabled(SFX.enabled());
+    try { if (SFX.bgm) SFX.bgm('title'); } catch (e) {}
     el.btnSound.textContent = SFX.enabled() ? '🔊' : '🔇';
     el.btnSound2.textContent = SFX.enabled() ? '🔊' : '🔇';
     setAppHeight();

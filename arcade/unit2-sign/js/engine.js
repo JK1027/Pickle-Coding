@@ -215,7 +215,8 @@
   /* 게이트 연출 색 — 유리한 쪽은 청록 크리스탈, 불리한 쪽은 붉은 위험 장벽 */
   var GOOD_RGB = '78,240,218';
   var BAD_RGB = '255,84,104';
-  var GATE_CLEAR = 780;              /* 게이트 뒤 안전 간격(z) — 약 1.8~2초 주행 */
+  var GATE_GAP = 640;                /* 게이트 뒤 최소 간격(z) — 뒤쪽 적은 이 안쪽으로 붙지 않는다 */
+  var GATE_GAP_EASE = 260;           /* 그 간격에 가까워질수록 게이트 속도까지 서서히 줄이는 구간 */
   var SHARD_COLS = ['#c8ffff', '#8ff8ee', '#ffffff', '#63e6dc', '#b8f6ff'];
   /* 분대 수 상한 — 게이트 식이 두 자리를 넘지 않게 묶는다(암산 가능 범위). */
   var SQ_MAX = 99;
@@ -1567,7 +1568,7 @@
     var cx = lane === 0 ? -G.road * 0.5 : G.road * 0.5;
     S.pass = { z: G.zPass, col: GOOD_RGB, t: 0.5 };
     S.shocks.push({ from: G.zPass + 22, t: 0, life: 0.62, col: GOOD_RGB });
-    clearGateZone();
+    openGateFlow();
     SFX.play('gateUp');
     var p = proj(cx, G.gateTop * 0.5, G.zPass);
     for (var i = 0; i < 18; i++) {
@@ -1595,9 +1596,9 @@
     slowmo = 0.55; slowT = 0.3;
     var p = proj(cx, G.gateTop * 0.45, G.zPass);
     ring(p.x, p.y, BAD_RGB, 70);
-    /* 나쁜 문이라도 깨고 지나갔으니 게이트 뒤 안전 간격은 똑같이 비운다 */
+    /* 나쁜 문이라도 깨고 지나갔으니 통과 뒤 흐름은 똑같이 이어 준다 */
     S.shocks.push({ from: G.zPass + 22, t: 0, life: 0.5, col: BAD_RGB });
-    clearGateZone();
+    openGateFlow();
     var base = proj(S.viewX, 0, G.zSquad);
     if (oth > cho) bigPop('−' + D.disp(Math.abs(oth - cho)), '#ff9aa9', base.x, H * 0.56);
   }
@@ -1624,32 +1625,11 @@
     }
   }
 
-  /* 버퍼존 — 게이트가 깨지는 순간, 게이트 뒤(플레이어 쪽) 780px 안의 적을
-     충격파로 지우고, 바깥은 뒤로 날려 보낸다. 지나가자마자 얻어맞는 일 없음. */
-  function clearGateZone() {
-    var near = G.zPass + 470;
-    var far = G.zPass + GATE_CLEAR;
-    for (var i = S.zs.length - 1; i >= 0; i--) {
-      var e = S.zs[i];
-      if (e.z > far) continue;
-      var p = proj(e.x, e.hgt || 0, e.z);
-      if (e.z <= near) {
-        burst(p.x, p.y - 16, 9, '#c8ffff', 0.85);
-        S.zs.splice(i, 1);
-      } else {
-        e.knock = far - e.z + rnd(30, 120);
-        e.hitT = 0.22;
-        burst(p.x, p.y - 16, 4, '#9dfbff', 0.5);
-      }
-    }
-    for (var b = S.barrels.length - 1; b >= 0; b--) {
-      var bb = S.barrels[b];
-      if (bb.z < far) bb.knock = (bb.knock || 0) + (far - bb.z) + 60;
-    }
-    for (var d2 = 0; d2 < S.defs.length; d2++) {
-      var ff = S.defs[d2];
-      if (ff.z < far) ff.knock = (ff.knock || 0) + (far - ff.z) + 60;
-    }
+  /* 게이트를 통과했다 — 뒤쪽 적을 지우거나 뒤로 날려 보내지 않는다.
+     게이트 뒤 간격은 updateEnemies가 미리 비워 두므로(뒤쪽 적은 GATE_GAP 밖으로 붙지 않는다)
+     통과 순간 그대로 달려오는 흐름이 가장 자연스럽다. 앞서 지나간 적도 충격파에 지워지지 않고
+     그대로 교전한다. 여기서는 새 무리가 곧바로 겹쳐 나오지 않게 잠깐만 쉬어 준다. */
+  function openGateFlow() {
     S.waveCd = Math.max(S.waveCd, 0.75);
   }
 
@@ -2006,13 +1986,13 @@
     S.barT -= d;
     if (S.barT <= 0) {
       S.barT = rnd(7.5, 11);
-      if (S.barrels.length < 2) spawnBarrel(0);
+      if (S.barrels.length < 2 && spawnBarrel(0) === false) S.barT = 1.2;
     }
     /* 사격 파괴형 에너지 방벽 */
     S.defT -= d;
     if (S.defT <= 0) {
       S.defT = rnd(12, 17);
-      if (S.phase === 'gate' && !S.defs.length) spawnBarricade();
+      if (S.phase === 'gate' && !S.defs.length && spawnBarricade() === false) S.defT = 1.5;
     }
     if (S.phase !== 'gate') return;
     S.waveCd -= d;
@@ -2062,10 +2042,10 @@
     if (lane !== 0 && S.barrels.length < 2 && Math.random() < 0.8) spawnBarrel(-lane);
   }
 
-  /* 게이트 주변·뒤쪽(GATE_CLEAR)에는 적을 만들지 않는다 — 항상 그보다 뒤에서 스폰 */
+  /* 게이트 주변·뒤쪽에는 적을 만들지 않는다 — 항상 게이트 뒤 안전 간격 밖에서 스폰 */
   function safeWaveZ() {
     var z = WAVE_Z;
-    if (Math.abs(z - S.gateZ) < GATE_CLEAR + 160) z = S.gateZ + GATE_CLEAR + 160;
+    if (Math.abs(z - S.gateZ) < GATE_GAP + 300) z = S.gateZ + GATE_GAP + 300;
     if (z > 3300) return 0;
     return z;
   }
@@ -2100,6 +2080,18 @@
     return 'troop';
   }
 
+  /* 살아 있는 게이트 홀로그램과 z가 겹치지 않는 자리를 고른다.
+     앞(플레이어 쪽)을 우선하고, 앞에 자리가 없으면 게이트 뒤 안전 간격 밖으로 보낸다.
+     둘 다 안 되면 0 — 이번에는 놓지 않고 잠시 뒤에 다시 시도한다. */
+  function gateClearZ(z, ahead) {
+    if (!S || !S.round || S.phase !== 'gate') return z;
+    var dz = z - S.gateZ;
+    if (dz <= -ahead || dz >= GATE_GAP) return z;
+    if (S.gateZ - ahead >= 720) return S.gateZ - ahead;
+    var back = S.gateZ + GATE_GAP + rnd(60, 220);
+    return back <= 3200 ? back : 0;
+  }
+
   function spawnBarrel(lane) {
     var kind = pickKind();
     var val = 0;
@@ -2107,26 +2099,32 @@
       val = Math.random() < 0.42 ? 4 : 2;
       if (Math.random() < 0.12) val = 6;
     }
+    var z = gateClearZ(rnd(1240, 1420), 400);
+    if (!z) return false;                      /* 게이트와 겹치는 자리뿐 — 다음 기회에 */
     var side = lane || (Math.random() < 0.5 ? -1 : 1);
     S.barrels.push({
-      x: side * G.road * 0.52, z: rnd(1240, 1420),
+      x: side * G.road * 0.52, z: z,
       kind: kind, val: val,
       hp: 3, maxHp: 3, wHalf: 34, ph: rnd(0, 6.3), dead: false, hitT: 0, knock: 0
     });
+    return true;
   }
 
   /* 에너지 방어벽 — 레인 한쪽을 가로막는다. 부수면 병력 캡슐이 쏟아진다 */
   function spawnBarricade() {
+    var z = gateClearZ(1860, 480);
+    if (!z) return false;                      /* 게이트와 겹치는 자리뿐 — 다음 기회에 */
     var side = Math.random() < 0.5 ? -1 : 1;
     var hp = 15 + Math.floor(Math.random() * 6);          /* HP 15~20 */
     S.defs.push({
-      x: side * G.road * 0.5, z: 1860,
+      x: side * G.road * 0.5, z: z,
       hp: hp, maxHp: hp,
       wHalf: G.road * 0.44, hgt: 0.6, def: true,
       knock: 0, dead: false, hitT: 0, shakeT: 0
     });
     SFX.play('barrierWarn');
     toast('에너지 방벽 — 쏟아부어 부숴라!');
+    return true;
   }
 
   function updateDefs(d) {
@@ -2230,6 +2228,18 @@
         continue;
       }
       var sp = (z.sp || 240) + S.speed * 0.22;
+      /* 게이트 뒤 안전 간격 — 게이트가 살아 있는 동안 뒤쪽 적은 GATE_GAP 안쪽으로 붙지 않는다.
+         z를 잘라 세우면 도로 위에서 얼어붙은 것처럼 보이므로, 간격에 가까워질수록 속도를
+         게이트 속도까지 부드럽게 낮춰 같은 간격으로 따라오게 한다(멈춤·튕김 없음).
+         게이트 앞쪽(플레이어 쪽) 적은 그대로 전진해 정상 교전한다. */
+      if (S.phase === 'gate' && S.round) {
+        var gapZ = z.z - S.gateZ;
+        if (gapZ > 0 && gapZ < GATE_GAP + GATE_GAP_EASE) {
+          var ease = clamp((gapZ - GATE_GAP) / GATE_GAP_EASE, 0, 1);
+          var held = S.speed + (sp - S.speed) * ease;
+          if (held < sp) sp = held;
+        }
+      }
       z.z -= sp * d;
       if (z.type === 'drone') z.x = clamp(z.x + Math.sin(z.ph * 0.8) * 20 * d, -G.road * 1.05, G.road * 1.05);
       /* 게이트 판정 중에는 조작할 수 없으니 적이 밀착하지 않고 멈춰 선다 */
@@ -2498,7 +2508,9 @@
     var hx = p.x, hy = p.y - alienBaseH(z.type) * p.s * 0.55;
     z.hp -= dmg;
     z.hitT = 0.16;
-    z.z += 14;                          /* 넉백 */
+    /* 게이트 뒤(장벽 너머) 적은 총알에 밀리지 않는다 — 뒤 간격이 흔들리면
+       통과 순간 적들이 물러서는 것처럼 보인다. 앞쪽 교전은 그대로 넉백. */
+    if (!(S && S.round && S.phase === 'gate' && z.z > S.gateZ)) z.z += 14;
     burst(hx, hy, 7, '#ffffff', 0.6);
     if (z.hp <= 0) {
       z.dead = true;

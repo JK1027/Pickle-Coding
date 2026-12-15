@@ -287,6 +287,8 @@
     $("trSteps").textContent = label || "";
     buildTransitionPapers();
     Sound.sfx.paper();
+    /* 방을 넘는 동안 BGM을 살짝 내려 종이·문·발소리가 묻히지 않게 한다 */
+    Sound.duck && Sound.duck(1700, 0.6);
     tr.timers.push(setTimeout(() => Sound.sfx.footsteps(3, 0.32, 0.12), 120));
     tr.timers.push(setTimeout(() => Sound.sfx.doorCreak(), 780));
     tr.timers.push(setTimeout(() => { if (onSwap) onSwap(); }, 560));
@@ -1162,6 +1164,8 @@
     save();
     Sound.sfx.unlock();
     Sound.sfx.lockClick();
+    /* 해제음·파티클·flash가 한꺼번에 터지는 순간 — BGM을 눌러 효과음을 들리게 한다 */
+    Sound.duck && Sound.duck(1100, 0.55);
     flashBurst();
     const ok = document.createElement("div");
     ok.className = "ok-flash";
@@ -2245,6 +2249,14 @@
       const d = bar.querySelector(`.step-dot[data-i="${i}"]`);
       if (d) { d.classList.remove("now"); d.classList.add(ok ? "ok" : "now"); }
     }
+    /* 오답 뒤 입력칸(또는 첫 선택지)으로 커서를 돌려준다 — 손으로 다시 찾지 않게 */
+    function focusBack() {
+      let el = stepWrap.querySelector("input:not([type=hidden])");
+      if (!el) el = body.querySelector("input:not([type=hidden])");
+      if (!el) el = stepWrap.querySelector("button.opt:not([disabled])") || body.querySelector("button.opt:not([disabled])");
+      if (!el) return;
+      try { el.focus({ preventScroll: true }); if (el.select) el.select(); } catch (e) { try { el.focus(); } catch (e2) {} }
+    }
     function fail(w) {
       /* 선택지의 오답 문구는 feedback, 함정 표의 문구는 text 에 있다 */
       const msgText = w && (w.feedback || w.text);
@@ -2255,6 +2267,7 @@
       shakeCard();
       setFeedback(body, msg.who, msg.text);
       markWrong(room);
+      focusBack();
     }
     function next(ms) {
       markStep(idx, true);
@@ -2345,6 +2358,7 @@
         if (step.fields.some((f) => vals[f.key] === "")) {
           setFeedback(body, "dogyeong", "빈칸이 있다. 모든 칸을 채워야 검산한다.");
           Sound.sfx.wrong();
+          focusBack();
           return;
         }
         const trap = findTrap(step.fields, vals);
@@ -2373,11 +2387,12 @@
       const btn = row.querySelector("button");
       const submit = () => {
         const raw = input.value.trim();
-        if (!raw) { setFeedback(body, "dogyeong", "x와 부등호를 함께 적어라. 예: x>1."); Sound.sfx.wrong(); return; }
+        if (!raw) { setFeedback(body, "dogyeong", "x와 부등호를 함께 적어라. 예: x>1."); Sound.sfx.wrong(); focusBack(); return; }
         const got = parseIneq(raw);
         if (!got) {
           setFeedback(body, "dogyeong", "그 형태는 읽을 수 없다. 'x'와 부등호, 수를 함께 적어라. 예: x>1.");
           Sound.sfx.wrong();
+          focusBack();
           return;
         }
         const want = { op: canonOp(step.answer.op), v: step.answer.v };
@@ -2818,6 +2833,8 @@
   }
 
   /* ───────────────────────── 단서 ───────────────────────── */
+  /* 세 단계의 이름 — 정답을 주지 않고 사고만 이끄는 순서 */
+  const HINT_STEPS = ["접근", "식", "단서"];
   function openHints() {
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
@@ -2828,10 +2845,10 @@
       const el = document.createElement("div");
       if (i < used) {
         el.className = "hint-item";
-        el.innerHTML = `<span class="no">HINT ${i + 1}</span>${esc(text)}`;
+        el.innerHTML = `<span class="no">${i + 1} · ${HINT_STEPS[i] || "힌트"}</span>${esc(text)}`;
       } else {
         el.className = "hint-item locked";
-        el.innerHTML = `<span>🔒</span><span>${i + 1}번째 단서 — 아직 열지 않음</span>`;
+        el.innerHTML = `<span>🔒</span><span>${i + 1} · ${HINT_STEPS[i] || "힌트"} — 아직 열지 않음</span>`;
       }
       list.appendChild(el);
     });

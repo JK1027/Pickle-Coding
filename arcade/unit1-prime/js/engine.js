@@ -1938,7 +1938,7 @@
       el.sideBlades.innerHTML = D.PRIMES.map(function (p) {
         var b = D.BLADES[p];
         return '<div class="pk-f pk-bl"><i style="background:' + b.col + '"></i><b>×' + p + '</b><span>' + b.tip + '</span></div>';
-      });
+      }).join('');
     }
   }
 

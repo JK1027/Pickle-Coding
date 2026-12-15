@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>unit1-prime 뷰포트 점검</title>
+<style>
+  body{margin:0;background:#0d1526;color:#cfe4ff;font:13px/1.4 system-ui,sans-serif}
+  .row{display:flex;gap:16px;padding:14px;align-items:flex-start}
+  .box{background:#16233a;border:1px solid #2c3f5e;border-radius:8px;padding:8px}
+  .box h2{margin:0 0 6px;font-size:12px;font-weight:700;color:#8fd3ff}
+  iframe{border:0;display:block;background:#fff}
+  pre{margin:6px 0 0;font-size:11px;color:#9fb8d6;white-space:pre-wrap;max-width:390px}
+</style>
+</head>
+<body>
+<div class="row" id="row"></div>
+<script>
+var SIZES = [
+  { w: 1920, h: 945, label: 'PC 1920x945' },
+  { w: 1280, h: 720, label: 'PC 1280x720' },
+  { w: 768, h: 1024, label: '태블릿 768x1024' },
+  { w: 390, h: 844, label: '모바일 390x844' },
+  { w: 360, h: 740, label: '모바일 360x740' }
+];
+var row = document.getElementById('row');
+SIZES.forEach(function (s, i) {
+  var d = document.createElement('div');
+  d.className = 'box';
+  var title = document.createElement('h2');
+  title.textContent = s.label;
+  var f = document.createElement('iframe');
+  f.width = s.w; f.height = s.h;
+  f.src = '../?probe=' + i + '&t=' + Date.now();
+  f.id = 'f' + i;
+  var out = document.createElement('pre');
+  out.id = 'o' + i;
+  out.textContent = '측정 대기';
+  d.appendChild(title); d.appendChild(f); d.appendChild(out);
+  row.appendChild(d);
+});
+
+function measure(i) {
+  var f = document.getElementById('f' + i);
+  var o = document.getElementById('o' + i);
+  var s = SIZES[i];
+  try {
+    var doc = f.contentDocument, win = f.contentWindow;
+    var de = doc.documentElement;
+    var sx = de.scrollWidth - de.clientWidth;
+    var sy = de.scrollHeight - de.clientHeight;
+    var canvas = doc.querySelector('#cv');
+    var cr = canvas ? canvas.getBoundingClientRect() : null;
+    var hud = doc.querySelector('.hud');
+    o.textContent = 'scrollX=' + sx + ' scrollY=' + sy +
+      '\nbodyScrollY=' + (doc.body.scrollHeight - win.innerHeight) +
+      '\ncanvas=' + (cr ? Math.round(cr.width) + 'x' + Math.round(cr.height) + ' @' + Math.round(cr.top) : '없음') +
+      '\nbtn=' + (doc.querySelector('.blade') ? Math.round(doc.querySelector('.blade').getBoundingClientRect().height) : 0) +
+      '\ninner=' + win.innerWidth + 'x' + win.innerHeight;
+  } catch (e) { o.textContent = 'ERR ' + e; }
+}
+setTimeout(function () { SIZES.forEach(function (_, i) { measure(i); }); }, 2200);
+setInterval(function () { SIZES.forEach(function (_, i) { measure(i); }); }, 4000);
+</script>
+</body>
+</html>

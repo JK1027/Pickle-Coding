@@ -4955,7 +4955,12 @@
       <div class="stat"><div class="k">힌트 사용</div><div class="v">${hints}회</div></div>
       <div class="stat"><div class="k">등급</div><div class="v rank">${rank}</div></div>`;
     $("letterTitle").textContent = end.letterTitle;
-    $("letterBody").textContent = end.letter.join("\n");
+    /* 일반 엔딩은 찍힌 두 줄 위에 빨간 취소선이 남는다 (지워지지 않은 채 그어진다) */
+    $("letterBody").innerHTML = end.letter.map((line, i) => {
+      const text = esc(line);
+      if (kind === "true" || i > 1 || !line) return text;
+      return `<span class="strike">${text}</span>`;
+    }).join("\n");
     $("letterBody").className = kind === "true" ? "hand" : "";
     $("endOutro").textContent = end.outro;
 

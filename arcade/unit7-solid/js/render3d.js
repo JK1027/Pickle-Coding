@@ -860,10 +860,15 @@
   /* 입체 실루엣(단면·부피 다이어그램용) */
   function solidPath(ctx, solid, cx, cy, s) {
     ctx.beginPath();
-    if (solid === 'sphere') { ctx.arc(cx, cy, s * 0.78, 0, 6.3); }
-    else if (solid === 'cylinder') { ctx.rect(cx - s * 0.5, cy - s * 0.72, s, s * 1.44); }
-    else if (solid === 'cone') { ctx.moveTo(cx, cy - s * 0.82); ctx.lineTo(cx + s * 0.6, cy + s * 0.7); ctx.lineTo(cx - s * 0.6, cy + s * 0.7); ctx.closePath(); }
-    else { ctx.moveTo(cx - s * 0.52, cy + s * 0.7); ctx.lineTo(cx - s * 0.32, cy - s * 0.7); ctx.lineTo(cx + s * 0.32, cy - s * 0.7); ctx.lineTo(cx + s * 0.52, cy + s * 0.7); ctx.closePath(); }
+    if (solid === 'sphere') { ctx.arc(cx, cy, s * 0.84, 0, 6.3); }
+    else if (solid === 'cylinder') { ctx.rect(cx - s * 0.60, cy - s * 0.80, s * 1.20, s * 1.60); }
+    else if (solid === 'cone') {
+      ctx.moveTo(cx, cy - s * 0.92); ctx.lineTo(cx + s * 0.70, cy + s * 0.80);
+      ctx.lineTo(cx - s * 0.70, cy + s * 0.80); ctx.closePath();
+    } else {
+      ctx.moveTo(cx - s * 0.44, cy - s * 0.80); ctx.lineTo(cx + s * 0.44, cy - s * 0.80);
+      ctx.lineTo(cx + s * 0.74, cy + s * 0.80); ctx.lineTo(cx - s * 0.74, cy + s * 0.80); ctx.closePath();
+    }
   }
 
   R.clamp = clamp; R.lerp = lerp; R.easeOut = easeOut; R.easeInOut = easeInOut; R.easeOutBack = easeOutBack;

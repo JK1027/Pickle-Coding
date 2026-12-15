@@ -413,7 +413,7 @@
         for (var i = 1; i < poly.length; i++) ctx.lineTo(poly[i].x, poly[i].y);
         ctx.closePath();
         var pg = ctx.createLinearGradient(0, Math.min.apply(null, poly.map(function (p) { return p.y; })),
-          Math.max.apply(null, poly.map(function (p) { return p.y; })));
+          0, Math.max.apply(null, poly.map(function (p) { return p.y; })));
         pg.addColorStop(0, 'rgba(255,255,255,.86)');
         pg.addColorStop(0.5, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' + (col[2] | 0) + ',.62)');
         pg.addColorStop(1, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' + (col[2] | 0) + ',.42)');
@@ -1191,6 +1191,59 @@
 
   /* ============================================================ 타이틀 아트 */
   var TCV = null, TX = null, TW = 0, TH = 0;
+
+  /* 실루엣 한 장 + 그라데이션 + 광택 — 면을 겹쳐 칠하지 않아 밴딩이 없다 */
+  function glassFill(ctx, points, col) {
+    var h = R.hullPoints(points);
+    if (!R.pathPoly(ctx, h)) return null;
+    var minY = 1e9, maxY = -1e9, minX = 1e9, maxX = -1e9;
+    h.forEach(function (p) {
+      if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1];
+      if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
+    });
+    var c0 = 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' + (col[2] | 0) + ',';
+    var g = ctx.createLinearGradient(0, minY, 0, maxY);
+    g.addColorStop(0, 'rgba(255,255,255,.95)');
+    g.addColorStop(0.18, c0 + '.86)');
+    g.addColorStop(0.58, c0 + '.74)');
+    g.addColorStop(1, 'rgba(' + (col[0] * 0.58 | 0) + ',' + (col[1] * 0.58 | 0) + ',' + (col[2] * 0.58 | 0) + ',.9)');
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.save();
+    ctx.clip();
+    var w = Math.max(2, maxX - minX), hh = Math.max(2, maxY - minY);
+    var rg = ctx.createRadialGradient(minX + w * 0.30, minY + hh * 0.22, 1, minX + w * 0.30, minY + hh * 0.22, Math.max(w, hh) * 0.6);
+    rg.addColorStop(0, 'rgba(255,255,255,.78)');
+    rg.addColorStop(0.45, 'rgba(255,255,255,.18)');
+    rg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(minX, minY, w, hh);
+    ctx.restore();
+    return { h: h, w: w, hh: hh, minX: minX, minY: minY };
+  }
+
+  function stillShadow(ctx, cx, by, rpx) {
+    ctx.save();
+    ctx.beginPath();
+    var pts = [], n = 30;
+    for (var i = 0; i < n; i++) {
+      var a = i / n * Math.PI * 2;
+      var q = R.proj(R.v3(Math.cos(a) * 1.02, 0, Math.sin(a) * 1.02));
+      pts.push(q);
+    }
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    var g = ctx.createRadialGradient(cx, by, 1, cx, by, rpx * 1.35);
+    g.addColorStop(0, 'rgba(110,72,36,.30)');
+    g.addColorStop(0.6, 'rgba(110,72,36,.12)');
+    g.addColorStop(1, 'rgba(110,72,36,0)');
+    ctx.fillStyle = g;
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawTitleArt(t) {
     if (!TCV) { TCV = $('cv-title'); if (!TCV) return; TX = TCV.getContext('2d'); }
     var r = TCV.getBoundingClientRect();
@@ -1203,95 +1256,174 @@
     }
     var ctx = TX;
     ctx.clearRect(0, 0, TW, TH);
+
+    /* 1) 공방 배경 */
     var g = ctx.createLinearGradient(0, 0, 0, TH);
-    g.addColorStop(0, '#fff8e8'); g.addColorStop(0.55, '#ffedcf'); g.addColorStop(1, '#f3d6b0');
+    g.addColorStop(0, '#fff9ec'); g.addColorStop(0.5, '#ffeed6'); g.addColorStop(1, '#f4dcb9');
     ctx.fillStyle = g; ctx.fillRect(0, 0, TW, TH);
-    var lamp = ctx.createRadialGradient(TW * 0.5, -TH * 0.1, 2, TW * 0.5, -TH * 0.1, TH * 0.8);
-    lamp.addColorStop(0, 'rgba(255,246,210,.9)'); lamp.addColorStop(1, 'rgba(255,246,210,0)');
+    var lamp = ctx.createRadialGradient(TW * 0.5, -TH * 0.12, 2, TW * 0.5, -TH * 0.12, TH * 0.9);
+    lamp.addColorStop(0, 'rgba(255,247,214,.95)'); lamp.addColorStop(1, 'rgba(255,247,214,0)');
     ctx.fillStyle = lamp; ctx.fillRect(0, 0, TW, TH);
+    /* 뒤쪽 선반 */
+    ctx.save();
+    ctx.filter = 'blur(2.5px)';
+    var sy = TH * 0.13;
+    ctx.fillStyle = 'rgba(206,164,112,.28)';
+    ctx.fillRect(TW * 0.02, sy, TW * 0.96, TH * 0.008);
+    [[0.12, 0.05, 0.07], [0.22, 0.04, 0.05], [0.80, 0.045, 0.062], [0.90, 0.055, 0.072]].forEach(function (j, i) {
+      var x = TW * j[0], w = TW * j[1], hh = TH * j[2];
+      ctx.fillStyle = ['rgba(126,196,214,.45)', 'rgba(240,180,150,.45)', 'rgba(186,176,232,.42)', 'rgba(255,206,120,.45)'][i % 4];
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x - w / 2, sy - hh, w, hh, w * 0.3); else ctx.rect(x - w / 2, sy - hh, w, hh);
+      ctx.fill();
+    });
+    ctx.restore();
 
-    var save = { s: R.CAM.s, cx: R.CAM.cx, cy: R.CAM.cy, yaw: R.CAM.yaw };
-    R.CAM.yaw = -0.44; R.CAM.pitch = 0.34;
-
-    /* 벨트 */
-    var by = TH * 0.74;
-    var bg2 = ctx.createLinearGradient(0, by, 0, TH);
-    bg2.addColorStop(0, '#5b6a80'); bg2.addColorStop(1, '#2f394c');
-    ctx.fillStyle = bg2;
+    /* 2) 작업대 + 벨트 */
+    var deck = TH * 0.60;
+    var dg = ctx.createLinearGradient(0, deck, 0, TH);
+    dg.addColorStop(0, '#e9bd8c'); dg.addColorStop(0.35, '#d9a774'); dg.addColorStop(1, '#b8834f');
+    ctx.fillStyle = dg;
     ctx.beginPath();
-    ctx.moveTo(-TW * 0.06, by); ctx.lineTo(TW * 1.06, by);
+    ctx.moveTo(-TW * 0.06, deck); ctx.lineTo(TW * 1.06, deck);
     ctx.lineTo(TW * 1.12, TH * 1.02); ctx.lineTo(-TW * 0.12, TH * 1.02);
     ctx.closePath(); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.18)';
-    ctx.fillRect(-TW * 0.06, by - 1, TW * 1.12, 2);
-    for (var i2 = 0; i2 < 9; i2++) {
-      var bx = TW * (0.02 + i2 * 0.12) - (t * 0.02) % (TW * 0.12);
-      ctx.strokeStyle = 'rgba(255,255,255,.08)';
-      ctx.lineWidth = TW * 0.012;
+
+    var by = TH * 0.755;
+    var bg2 = ctx.createLinearGradient(0, by, 0, TH);
+    bg2.addColorStop(0, '#5b6a80'); bg2.addColorStop(0.18, '#46536a'); bg2.addColorStop(1, '#2f394c');
+    ctx.fillStyle = bg2;
+    ctx.beginPath();
+    ctx.moveTo(-TW * 0.05, by); ctx.lineTo(TW * 1.05, by);
+    ctx.lineTo(TW * 1.10, TH * 1.02); ctx.lineTo(-TW * 0.10, TH * 1.02);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(224,163,0,.55)';
+    ctx.fillRect(-TW * 0.05, by + 1, TW * 1.1, 1.6);
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-TW * 0.05, by); ctx.lineTo(TW * 1.05, by);
+    ctx.lineTo(TW * 1.10, TH * 1.02); ctx.lineTo(-TW * 0.10, TH * 1.02);
+    ctx.closePath(); ctx.clip();
+    var step = TW / 9, off = (t * 0.001 * TW * 0.02) % step;
+    for (var k = -step + off; k < TW + step; k += step) {
+      ctx.strokeStyle = 'rgba(255,255,255,.07)';
+      ctx.lineWidth = TW * 0.014;
       ctx.beginPath();
-      ctx.moveTo(bx, by + 4); ctx.lineTo(bx + TW * 0.03, TH * 0.99);
+      ctx.moveTo(k, by + 5); ctx.lineTo(k + TW * 0.035, TH);
       ctx.stroke();
     }
+    ctx.restore();
+    /* 벨트 위 주문 카드 두 장 */
+    [[0.24, '돌리기', '#2f9fe0', '원뿔'], [0.62, '단면', '#e0961a', '육각형']].forEach(function (tk, i) {
+      var cx = TW * tk[0], cy = by + TH * 0.10, w = TW * 0.24, h = TH * 0.115;
+      ctx.save();
+      ctx.fillStyle = 'rgba(20,30,45,.22)';
+      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(cx - w / 2 + 2, cy - h / 2 + 3, w, h, 8); ctx.fill(); }
+      ctx.fillStyle = '#fffcf2';
+      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(cx - w / 2, cy - h / 2, w, h, 8); ctx.fill(); }
+      ctx.fillStyle = tk[2];
+      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(cx - w / 2, cy - h / 2, w, h * 0.26, [8, 8, 0, 0]); ctx.fill(); }
+      ctx.strokeStyle = '#e8b93c'; ctx.lineWidth = 1.6;
+      if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(cx - w / 2, cy - h / 2, w, h, 8); ctx.stroke(); }
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '900 ' + (TW * 0.021).toFixed(1) + 'px Pretendard,"Noto Sans KR",sans-serif';
+      ctx.fillText(tk[1], cx, cy - h / 2 + h * 0.13);
+      ctx.fillStyle = '#22314a';
+      ctx.font = '900 ' + (TW * 0.030).toFixed(1) + 'px Pretendard,"Noto Sans KR",sans-serif';
+      ctx.fillText(tk[3], cx, cy + h * 0.14);
+      ctx.restore();
+    });
 
-    /* 회전 중인 원뿔 — 중심 */
-    R.fitView(R.meshOf('cone'), TW, TH, 0.14, 0.12, 0.42, 0.42);
-    var ang = (t * 0.00035) % (Math.PI * 2);
-    var part = R.revMeshOf('cone');
-    var list = [];
-    for (var k = 0; k < part.faces.length; k++) {
-      var f = part.faces[k];
-      R.collectFace(list, f.pts, null, { mat: 'side', color: R.PAL.cone, alpha: 0.72 });
+    var save = { s: R.CAM.s, cx: R.CAM.cx, cy: R.CAM.cy, yaw: R.CAM.yaw, pitch: R.CAM.pitch };
+    R.CAM.yaw = -0.44; R.CAM.pitch = 0.34;
+
+    /* 3) 회전 중인 원뿔 — 주인공 */
+    var coneMesh = R.revMeshOf('cone');
+    R.fitView(coneMesh, TW, TH, 0.26, 0.03, 0.44, 0.50);
+    var cc = R.proj(R.v3(0, 0, 0));
+    var crx = R.proj(R.v3(1, 0, 0));
+    var crpx = Math.max(10, Math.hypot(crx.x - cc.x, crx.y - cc.y));
+    stillShadow(ctx, cc.x, R.proj(R.v3(0, -1, 0)).y, crpx);
+    var ang = 0.55 * Math.PI + Math.sin(t * 0.0008) * 0.5;
+    var part = R.meshRev('cone', 0, ang, 34, true);
+    if (glassFill(ctx, part.points, R.PAL.cone)) {
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.strokeStyle = 'rgba(196,110,60,.85)'; ctx.lineWidth = 1.5; ctx.stroke();
     }
-    R.drawFaces(ctx, list, { tiny: false });
-    R.hullOutline(ctx, part.points, 'rgba(160,90,50,.5)', 1.4, true);
-    /* 현재 각도의 평면도형 */
+    /* 현재 각도의 평면도형 — 아크릴 판 */
     var poly = R.profilePoly('cone', ang).map(R.proj);
     ctx.beginPath();
     ctx.moveTo(poly[0].x, poly[0].y);
     for (var q = 1; q < poly.length; q++) ctx.lineTo(poly[q].x, poly[q].y);
     ctx.closePath();
-    ctx.fillStyle = 'rgba(255,255,255,.8)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,150,102,.95)';
-    ctx.lineWidth = 2;
+    var pg = ctx.createLinearGradient(0, poly[0].y, 0, poly[2] ? poly[2].y : poly[0].y);
+    pg.addColorStop(0, 'rgba(255,255,255,.92)');
+    pg.addColorStop(1, 'rgba(255,170,120,.72)');
+    ctx.fillStyle = pg; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.strokeStyle = 'rgba(196,110,60,.9)'; ctx.lineWidth = 1.2; ctx.stroke();
+    /* 회전 궤적 호 */
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,180,120,.5)';
+    ctx.setLineDash([3, 5]);
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.ellipse(cc.x, cc.y, crpx * 1.12, crpx * 0.36, 0, -0.4, Math.PI * 1.55);
     ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
 
-    /* 오른쪽 구 */
-    R.fitView(R.meshOf('sphere'), TW, TH, 0.64, 0.06, 0.34, 0.30);
-    var l2 = [];
-    var sph = R.meshOf('sphere');
-    for (var s2 = 0; s2 < sph.faces.length; s2++) {
-      R.collectFace(l2, sph.faces[s2].pts, null, { mat: 'side', color: R.PAL.sphere, alpha: 0.55 });
-    }
-    R.drawFaces(ctx, l2, { tiny: true });
-    R.hullOutline(ctx, sph.points, 'rgba(40,120,96,.5)', 1.4, true);
-
-    /* 왼쪽 원기둥(물) */
-    R.fitView(R.meshOf('cylinder'), TW, TH, -0.02, 0.46, 0.32, 0.26);
+    /* 4) 원기둥 + 물 (왼쪽 아래) */
     var cyl = R.meshOf('cylinder');
-    var l3 = [];
-    for (var s3 = 0; s3 < cyl.faces.length; s3++) {
-      R.collectFace(l3, cyl.faces[s3].pts, null, { mat: 'side', color: R.PAL.cylinder, alpha: 0.62 });
+    R.fitView(cyl, TW, TH, -0.03, 0.40, 0.30, 0.24);
+    var cc2 = R.proj(R.v3(0, 0, 0));
+    var c2r = R.proj(R.v3(1, 0, 0));
+    var c2px = Math.max(8, Math.hypot(c2r.x - cc2.x, c2r.y - cc2.y));
+    stillShadow(ctx, cc2.x, R.proj(R.v3(0, -1, 0)).y, c2px);
+    var wm = R.waterMesh('cylinder', 0.64);
+    if (wm) {
+      var wh = R.hullPoints(wm.points);
+      if (R.pathPoly(ctx, wh)) {
+        var wg = ctx.createLinearGradient(0, R.proj(R.v3(0, 1, 0)).y, 0, R.proj(R.v3(0, -1, 0)).y);
+        wg.addColorStop(0, 'rgba(150,220,250,.92)');
+        wg.addColorStop(1, 'rgba(46,140,205,.95)');
+        ctx.fillStyle = wg; ctx.fill();
+      }
     }
-    var wm = R.waterMesh('cylinder', 0.62);
-    if (wm) for (var s4 = 0; s4 < wm.faces.length; s4++) {
-      R.collectFace(l3, wm.faces[s4].pts, null, { mat: 'side', color: R.PAL.water, alpha: 0.86 });
+    if (glassFill(ctx, cyl.points, R.PAL.cylinder)) {
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2.6; ctx.stroke();
+      ctx.strokeStyle = 'rgba(56,116,152,.55)'; ctx.lineWidth = 1.3; ctx.stroke();
     }
-    R.drawFaces(ctx, l3, { tiny: true });
-    R.hullOutline(ctx, cyl.points, 'rgba(52,96,132,.5)', 1.4, true);
+    R.surfaceRing(ctx, R.waterLevelY(0.64, 'cylinder'), 0.99, t, 'rgba(255,255,255,.9)', 1.4);
 
-    /* 반짝이 + 비네트 */
-    for (var i = 0; i < 16; i++) {
-      var ph = i * 1.7, al = 0.25 + 0.5 * Math.abs(Math.sin(t * 0.0022 + ph));
-      var sx = TW * (0.1 + ((i * 37) % 100) / 100 * 0.8);
-      var sy = TH * (0.1 + ((i * 53) % 100) / 100 * 0.52);
-      ctx.fillStyle = 'rgba(255,244,190,' + al + ')';
-      ctx.beginPath(); ctx.arc(sx, sy, 1.1 + (i % 3) * 0.5, 0, 6.3); ctx.fill();
+    /* 5) 구 (오른쪽) */
+    var sph = R.meshOf('sphere');
+    R.fitView(sph, TW, TH, 0.68, 0.24, 0.32, 0.26);
+    var cc3 = R.proj(R.v3(0, 0, 0));
+    var c3r = R.proj(R.v3(1, 0, 0));
+    var c3px = Math.max(8, Math.hypot(c3r.x - cc3.x, c3r.y - cc3.y));
+    stillShadow(ctx, cc3.x, R.proj(R.v3(0, -1.06, 0)).y, c3px);
+    if (glassFill(ctx, sph.points, R.PAL.sphere)) {
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2.6; ctx.stroke();
+      ctx.strokeStyle = 'rgba(34,112,88,.55)'; ctx.lineWidth = 1.3; ctx.stroke();
     }
-    var vg = ctx.createRadialGradient(TW / 2, TH * 0.46, TW * 0.3, TW / 2, TH * 0.46, TW * 0.82);
-    vg.addColorStop(0, 'rgba(120,80,40,0)'); vg.addColorStop(1, 'rgba(96,62,28,.18)');
+
+    /* 6) 반짝이 + 비네트 */
+    for (var i = 0; i < 18; i++) {
+      var ph = i * 1.7, al = 0.22 + 0.5 * Math.abs(Math.sin(t * 0.0022 + ph));
+      var sx = TW * (0.08 + ((i * 37) % 100) / 100 * 0.84);
+      var sy2 = TH * (0.06 + ((i * 53) % 100) / 100 * 0.6);
+      ctx.fillStyle = 'rgba(255,238,170,' + al + ')';
+      ctx.beginPath(); ctx.arc(sx, sy2, 1.1 + (i % 3) * 0.6, 0, 6.3); ctx.fill();
+    }
+    var vg = ctx.createRadialGradient(TW / 2, TH * 0.44, TW * 0.34, TW / 2, TH * 0.44, TW * 0.84);
+    vg.addColorStop(0, 'rgba(120,80,40,0)'); vg.addColorStop(1, 'rgba(96,62,28,.20)');
     ctx.fillStyle = vg; ctx.fillRect(0, 0, TW, TH);
-    R.CAM.s = save.s; R.CAM.cx = save.cx; R.CAM.cy = save.cy; R.CAM.yaw = save.yaw;
+
+    R.CAM.s = save.s; R.CAM.cx = save.cx; R.CAM.cy = save.cy; R.CAM.yaw = save.yaw; R.CAM.pitch = save.pitch;
   }
 
   /* ==================================================== 오개념 다이어그램 */

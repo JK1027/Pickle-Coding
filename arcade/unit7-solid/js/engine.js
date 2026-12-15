@@ -2903,6 +2903,12 @@
   function bind() {
     bindCanvas();
 
+    /* 버튼을 누른 뒤 포커스가 남아 Enter가 그 버튼을 다시 누르는 일을 막는다 */
+    document.addEventListener('click', function (e) {
+      var bt = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (bt) global.setTimeout(function () { try { bt.blur(); } catch (err) { } }, 0);
+    });
+
     document.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('[data-act]') : null;
       if (!b) return;

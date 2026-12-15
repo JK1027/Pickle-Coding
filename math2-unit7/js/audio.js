@@ -245,6 +245,17 @@ const Sound = (() => {
     requestAnimationFrame(step);
   }
 
+  /* 덕킹 — 해제음·문소리 같은 효과음이 BGM에 묻히지 않게 잠깐 내렸다 올린다.
+     자물쇠가 열리는 순간(효과음 4~5개가 겹친다)과 방을 넘는 순간(종이·문소리)에 쓴다. */
+  let duckTimer = 0;
+  function duck(holdMs = 900, factor = 0.55) {
+    if (!bgm || !bgmOn || bgm.volume <= 0.01) return;
+    const base = bgmVolume;
+    clearTimeout(duckTimer);
+    fadeBgm(base * factor, 180);
+    duckTimer = setTimeout(() => { if (bgmOn) fadeBgm(base, 600); }, holdMs);
+  }
+
   function playBgm() {
     initBgm();
     if (!bgmOn) return;
@@ -257,8 +268,12 @@ const Sound = (() => {
 
   return {
     sfx,
+    duck,
     unlockAudio() { resume(); if (bgmOn) playBgm(); },
     initBgm, playBgm, stopBgm,
+    /* 검수용 — 지금 BGM 볼륨(페이드·덕킹 검증에 쓴다) */
+    get bgmNow() { return bgm ? bgm.volume : -1; },
+    get bgmTarget() { return bgmVolume; },
     get bgmOn() { return bgmOn; },
     get unlocked() { return unlocked; },
     setBgm(on) { bgmOn = !!on; if (bgmOn) playBgm(); else stopBgm(); },

@@ -648,7 +648,23 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 
 /* 퍼즐 */
 .puzzle-card { width: min(760px, 100%); }
-.puzzle-body { display: flex; flex-direction: column; gap: 14px; }
+.puzzle-body { display: flex; flex-direction: column; gap: 14px; position: relative; }
+/* 입력 형식 안내 — 장치마다 한 줄 */
+.input-guide { font-size: 11px; color: var(--dim-2); line-height: 1.5; margin-top: -6px; letter-spacing: .01em; }
+/* 연속 세 번 오답 — 장치를 4초 동안 잠근다 */
+.pz-lock {
+  position: absolute; inset: 0; z-index: 6; display: grid; place-items: center;
+  background: rgba(4, 7, 11, .82); backdrop-filter: blur(3px); border-radius: 12px;
+}
+.puzzle-body.locked { pointer-events: none; }
+.pz-lock-box {
+  display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center;
+  border: 1px solid rgba(224, 168, 106, .35); background: rgba(10, 14, 20, .9);
+  border-radius: 12px; padding: 16px 22px; max-width: 84%;
+}
+.pz-lock-box b { font-family: var(--serif); font-size: 15px; color: var(--amber-bright); font-weight: 400; }
+.pz-lock-box span { font-size: 12px; color: var(--dim); line-height: 1.55; }
+.pz-lock-box em { font-style: normal; font-family: var(--mono); color: #fff3e2; font-size: 15px; }
 .puzzle-lead { font-size: 13.5px; color: #d8cebd; margin: 0; line-height: 1.65; }
 .puzzle-lead b { color: var(--amber-bright); font-weight: 500; }
 .puzzle-lead.small { font-size: 12.5px; color: var(--dim); }
@@ -1361,7 +1377,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 }
 .cg-grid { stroke: rgba(234,226,212,.10); stroke-width: .7; }
 .cg-grid.axis { stroke: rgba(234,226,212,.42); stroke-width: 1.2; }
-.cg-tick { fill: var(--dim-2); font-size: 7.5px; font-family: var(--mono); text-anchor: middle; }
+.cg-tick { fill: var(--dim-2); font-size: 11px; font-family: var(--mono); text-anchor: middle; }
 .cg-tick.origin { fill: var(--dim); }
 .cg-curve { fill: none; stroke: var(--teal); stroke-width: 2; opacity: .9; }
 .cg-curve.hyperbola { stroke: var(--amber); }
@@ -1375,7 +1391,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .cg-boat.spin .cg-boat-hull { animation: boatSpin 1.2s cubic-bezier(.3,.1,.2,1); }
 @keyframes boatSpin { from { transform: rotate(0deg); } to { transform: rotate(720deg); } }
 .cg-placed { fill: var(--amber); stroke: #1a1208; stroke-width: 1; }
-.cg-placed-label { fill: var(--amber-bright); font-size: 8px; font-family: var(--sans); }
+.cg-placed-label { fill: var(--amber-bright); font-size: 10px; font-family: var(--sans); }
 .cg-read {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   font-size: 13px; color: var(--ink); min-height: 22px;
@@ -1437,7 +1453,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .gr-curve { fill: none; stroke: var(--teal); stroke-width: 2; }
 .gr-dot { fill: var(--amber-bright); stroke: #20160a; stroke-width: 1.2; }
 .gr-guide { stroke: rgba(255,201,143,.5); stroke-dasharray: 3 3; stroke-width: 1; }
-.gr-axis-label { fill: var(--dim); font-size: 8px; font-family: var(--sans); }
+.gr-axis-label { fill: var(--dim); font-size: 11px; font-family: var(--sans); }
 .gr-ctrl { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .gr-ctrl input[type="range"] { width: 100%; accent-color: #e0a86a; height: 24px; }
 .gr-read {

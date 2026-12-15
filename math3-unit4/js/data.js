@@ -1,0 +1,1557 @@
+/* ==========================================================================
+   꼭짓점 항로 · S3-EP04 — Ⅳ. 이차함수
+   data.js — 스토리 · 방 · 퍼즐 · 단서 · 힌트 · 해설
+   세계관 정본: docs/math3/world-bible.md (S3 1.0) · docs/math3/ep04.md
+   저장 키: ninthChapter.ep04.v1 · 2단계 암호: S3-CH4-4
+   1단계(암산 핵심 개념) → 일반 엔딩 / 2단계(오개념 함정) → 진엔딩
+   시그니처 기믹: 해도 접기(대칭축) · 수면 거울(a의 부호)
+   ========================================================================== */
+
+/* 2단계 암호는 소스에 평문으로 두지 않는다. */
+const _PW = String.fromCharCode(83, 51, 45, 67, 72, 52, 45, 52);   /* S3-CH4-4 */
+
+const GAME = {
+  meta: {
+    title: "꼭짓점 항로",
+    titleEn: "THE VERTEX ROUTE",
+    episode: "S3-EP04",
+    subtitle: "중학교 3학년 수학 · 4단원",
+    unit: "이차함수",
+    tagline: "꼭짓점은 끝이 아니야.",
+    version: "1.0",
+    password: _PW,
+    endingVideo: false,
+  },
+
+  characters: {
+    taeo: { name: "강태오", role: "24 · 항로사", img: "./assets/characters/taeo.jpg",
+            bust: "./assets/characters/taeo-bust.png", bustScale: 0.96 },
+    sion: { name: "시온", role: "21 · 항로사 수습", img: "./assets/characters/sion.jpg",
+            bust: "./assets/characters/sion-cut.png", bustScale: 0.72, bustFade: true },
+  },
+
+  intro: {
+    beats: [
+      { kicker: "03:10 · 해도실", line: "강태오, 스물넷. 항로사. 창밖의 바다가 다시 기울었다." },
+      { kicker: "03:15 · 1번 도면", line: "항로도 위의 선이 곡선이 되고, 배는 그 선을 따라 흐른다." },
+      { kicker: "03:20 · 교정지", line: "\"태오는 누나의 마지막 항로에 닿지 못한다. 그 항로는 정점에서 끝나기 때문이다.\"" },
+      { kicker: "03:30 · 기운 항로", line: "정점에 배가 한 척 걸려 있다. 내려오는 구간이 지워져 있다." },
+      { kicker: "04:50 · 배본", line: "새벽 다섯 시까지. 그때까지 긋지 못하면 이 줄은 부두 게시판에 붙는다." },
+    ],
+  },
+
+  stages: {
+    /* ═══════════════════════════════ 1단계 ═══════════════════════════════ */
+    1: {
+      key: 1,
+      label: "STAGE 1",
+      name: "기본 · 다섯 개의 자물쇠",
+      shortName: "다섯 개의 자물쇠",
+      tagline: "암산으로 푸는 핵심 개념 → 일반 엔딩",
+      start: { kicker: "STAGE 1 · 03:10", name: "해도실", topic: "1번 도면 · 끊긴 항로" },
+      finale: { kicker: "FINALE · 04:50", name: "부두", topic: "취소선 · 내려오는 구간" },
+      rooms: [
+        /* ─────────────────────────── ROOM 0 · 해도실 ─────────────────────────── */
+        {
+          id: "s1r0", no: "00", name: "해도실", nameEn: "THE CHART ROOM",
+          topic: "1번 도면 · 끊긴 항로", clock: "03:10", bg: "./assets/img/room-chartroom.jpg",
+          enter: [
+            { who: "narr", text: "(해도실. 창밖은 새벽 세 시의 바다다. 수평선에 배 한 척이 걸려 있다.)" },
+            { who: "taeo", text: "강태오, 스물넷. 항로사." },
+            { who: "narr", text: "(바다가 다시 기울었다. 항로도 위의 선이 곡선이 되고, 배는 그 선을 따라 흐른다.)" },
+            { who: "taeo", text: "오늘 새벽, 1번 도면에 교정지가 끼워져 있었어." },
+            { who: "taeo", text: "\"태오는 누나의 마지막 항로에 닿지 못한다. 그 항로는 정점에서 끝나기 때문이다.\"" },
+            { who: "narr", text: "(활자가 거꾸로 서 있다. 여름이 읽어 준 문장이다.)" },
+            { who: "taeo", text: "누나의 마지막 항로는 12년 전 거야. 나는 그 항로의 끝을 아직 긋지 못했어." },
+            { who: "sion", text: "선생님. 기운 항로에 배가 한 척 떠 있어요. 정점에 걸려 있고, 내려오는 구간이 지워져 있어요." },
+            { who: "taeo", text: "그 구간을 그려야 해. 도착을 세는 사람이 아니라, 도착한 뒤를 세는 사람으로." },
+            { who: "sion", text: "새벽 다섯 시까지예요. 못 그으면 이 줄은 부두 게시판에 붙어요." },
+            { who: "taeo", text: "(빨간 펜을 귀에 꽂으며) 1번 도면부터 펼치자. 물비린내가 나네." },
+          ],
+          hotspots: [
+            {
+              id: "chartBox", x: 24, y: 58, label: "도면함", icon: "▤",
+              lines: [
+                { who: "narr", text: "도면함에 1번부터 9번까지 도면이 세워져 있다. 1번만 뽑혀 있다." },
+                { who: "taeo", text: "1번 도면, 모눈이 깔려 있어. 한 칸이 1해리야." },
+                { who: "sion", text: "9번 도면은 비어 있어요." },
+                { who: "taeo", text: "9번은 아직 안 그렸어. 아홉 번째 장이 그래." },
+              ],
+              found: "1번 도면 — 모눈 한 칸이 1해리. 곡선이 정점에서 끊겨 있다.",
+            },
+            {
+              id: "proof", x: 58, y: 74, label: "교정지", icon: "▥",
+              lines: [
+                { who: "narr", text: "A4 한 장. 활자로 한 줄, 아래는 비어 있다." },
+                { who: "sion", text: "여백에 「정점」이라고 적혀 있어요. 유담 씨 글씨예요." },
+                { who: "taeo", text: "그 사람 계산에는 늘 그 단어가 있어. 정점에서 멈춘다고 믿는 거지." },
+                { who: "sion", text: "여백은 왜 비어 있어요?" },
+                { who: "taeo", text: "비어 있는 게 아니라 아직 안 쓴 자리야. 빨간 펜으로 고치라고 남겨 둔." },
+              ],
+              found: "교정지 — 찍힌 한 줄과 빈 여백. 여백에 「정점」.",
+            },
+            {
+              id: "log", x: 74, y: 32, label: "누나의 항로 기록", icon: "▭",
+              lines: [
+                { who: "narr", text: "벽에 붙은 항로 기록. 12년 전, 누나의 마지막 배가 지나간 자리다." },
+                { who: "taeo", text: "출항 03:00, 정점 도착 04:20. 그 뒤가 없어." },
+                { who: "sion", text: "돌아온 기록은요?" },
+                { who: "taeo", text: "없어. 정점에서 끝났으니까." },
+                { who: "sion", text: "…그럼 저도 정점에서 돌면 다시 못 오는 거예요. 그죠?" },
+                { who: "taeo", text: "시온, 그건 아직 내가 긋지 않은 구간이야." },
+              ],
+              found: "누나의 항로 기록 — 출항 03:00, 정점 04:20. 내려온 기록이 없다.",
+            },
+            {
+              id: "shelf", x: 40, y: 84, label: "소지품 선반", icon: "▧",
+              lines: [
+                { who: "narr", text: "선반에 빨간 펜, 활자집게, 돋보기, 그리고 접는 자가 놓여 있다." },
+                { who: "taeo", text: "접는 자는 해도를 접을 때 쓰는 거야. 모눈이 보이는 자." },
+                { who: "sion", text: "접으면 뭐가 보여요?" },
+                { who: "taeo", text: "두 점이 겹쳐. 겹치는 자리에 접는 선이 생겨." },
+              ],
+              found: "소지품 — 빨간 펜 · 활자집게 · 돋보기 · 접는 자.",
+            },
+            {
+              id: "window", x: 88, y: 30, label: "창밖의 배", icon: "◉",
+              lines: [
+                { who: "narr", text: "창밖, 기운 항로의 배가 정점에 걸려 있다. 돛이 수평선과 나란하다." },
+                { who: "sion", text: "저 배는요. 올라만 가요." },
+                { who: "taeo", text: "내려오는 구간이 지워졌어. 선이 없으면 배도 못 가." },
+                { who: "sion", text: "선을 그리면 가요?" },
+                { who: "taeo", text: "응. 정의역이 실수 전체니까." },
+              ],
+              found: "창밖의 배 — 정점에서 멈춰 있다. 내려오는 선이 지워졌다.",
+            },
+          ],
+          puzzle: null,
+          hints: [],
+          next: "s1r1",
+        },
+
+        /* ─────────────────────────── ROOM 1 · 폭 손잡이 ─────────────────────────── */
+        {
+          id: "s1r1", no: "01", name: "폭 손잡이", nameEn: "THE WIDTH DIAL",
+          topic: "y=ax² · 폭과 방향", clock: "03:25", bg: "./assets/img/room-dial.jpg",
+          enter: [
+            { who: "narr", text: "(갑판의 황동 다이얼. 표적판에 금빛 곡선이 한 줄 그어져 있다.)" },
+            { who: "sion", text: "이 손잡이로 항로의 폭을 정해요. 좁으면 빠르대요." },
+            { who: "taeo", text: "좁으면 빠른 게 아니라, 좁으면 가파른 거야." },
+            { who: "sion", text: "같은 말 아닌가요." },
+            { who: "taeo", text: "달라. 폭은 a가 정하고, 빠르기는 배가 정해." },
+            { who: "narr", text: "(표적판에 y=2x²의 곡선이 지나간다. 3해리 지점의 높이가 비어 있다.)" },
+            { who: "sion", text: "3해리면 6이죠? 2 곱하기 3." },
+            { who: "taeo", text: "시온, x를 먼저 제곱해. 3²은 9야." },
+            { who: "sion", text: "…그럼 18이에요." },
+            { who: "taeo", text: "그래. 다이얼의 눈금을 읽어." },
+          ],
+          hotspots: [
+            {
+              id: "target", x: 58, y: 46, label: "표적판의 눈금", icon: "◎",
+              lines: [
+                { who: "narr", text: "표적판에 동심원 세 개. 안쪽부터 1, 2, 3해리다." },
+                { who: "taeo", text: "가로가 x, 세로가 y야. 곡선이 어느 고리를 지나는지 봐." },
+                { who: "sion", text: "3해리에서 곡선이 제일 위에 있어요." },
+                { who: "taeo", text: "y가 커지는 자리야. 높이가 함숫값이야." },
+              ],
+              found: "표적판의 눈금 — 가로 x, 세로 y. 곡선이 지나는 높이가 함숫값.",
+            },
+            {
+              id: "curveRuler", x: 30, y: 66, label: "곡선자", icon: "◠",
+              lines: [
+                { who: "narr", text: "곡선자 세 자루가 걸려 있다. 휘어진 정도가 다르다." },
+                { who: "taeo", text: "3배로 휜 자, 1/3만큼 휜 자. 이 둘의 폭을 비교해." },
+                { who: "sion", text: "3배로 휜 게 더 좁아 보여요." },
+                { who: "taeo", text: "맞아. a의 절댓값이 클수록 폭이 좁아. 크다고 넓어지는 게 아니야." },
+              ],
+              found: "곡선자 — a의 절댓값이 클수록 폭이 좁다. 3배로 휜 쪽이 좁다.",
+            },
+            {
+              id: "memo", x: 76, y: 66, label: "시온의 메모", icon: "▤",
+              lines: [
+                { who: "narr", text: "다이얼 옆에 접힌 메모. 「좁으면 빠르다」." },
+                { who: "sion", text: "제가 적어 둔 거예요." },
+                { who: "taeo", text: "왜 그렇게 적었어?" },
+                { who: "sion", text: "좁은 길이 먼저 도착하는 것 같아서요." },
+                { who: "taeo", text: "폭과 속도는 달라. 폭은 a의 절댓값이 정해." },
+              ],
+              found: "시온의 메모 — 「좁으면 빠르다」. 폭과 속도를 섞은 말이다.",
+            },
+            {
+              id: "wheel", x: 20, y: 34, label: "황동 다이얼", icon: "◍",
+              lines: [
+                { who: "narr", text: "다이얼에 −2부터 2까지 눈금이 있다. 0도 있다." },
+                { who: "taeo", text: "a에 0을 넣으면 곡선이 안 생겨. 직선이 돼." },
+                { who: "sion", text: "그럼 이차함수가 아니에요?" },
+                { who: "taeo", text: "응. a≠0이어야 이차함수야." },
+              ],
+              found: "황동 다이얼 — a에 0을 넣으면 이차함수가 아니다.",
+            },
+            {
+              id: "deckMark", x: 46, y: 84, label: "갑판의 홈", icon: "▥",
+              lines: [
+                { who: "narr", text: "갑판에 곡선을 따라 홈이 파여 있다. 위로 볼록한 홈과 아래로 볼록한 홈." },
+                { who: "taeo", text: "부호가 방향을 정해. 음수면 꼭짓점이 위에 있어." },
+                { who: "sion", text: "그럼 위로 볼록이에요?" },
+                { who: "taeo", text: "응. y=−x²은 위로 볼록해." },
+              ],
+              found: "갑판의 홈 — a<0이면 위로 볼록, 꼭짓점이 가장 높다.",
+            },
+          ],
+          gate: {
+            clues: ["target", "curveRuler", "memo"],
+            nudge: [
+              { who: "taeo", text: "표적판 눈금, 곡선자, 그리고 시온의 메모. 셋부터 보자." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "폭 손잡이", sub: "THE WIDTH DIAL", icon: "◍",
+            lead: "a는 폭과 방향을 함께 정합니다. 다이얼의 눈금을 읽으세요.",
+            steps: [
+              {
+                type: "fields",
+                lead: "표적판에 y=2x²의 곡선이 지나갑니다. 3해리 지점의 높이를 읽습니다.",
+                prompt: "y=2x²에서 x=3일 때 y의 값은?",
+                fields: [
+                  { key: "y", label: "y의 값", answer: "18", example: "18", width: 4,
+                    traps: [
+                      { v: "6", who: "sion", text: "x를 먼저 제곱해요. 3²=9, 거기에 2를 곱해요. 2 곱하기 3이 아니에요." },
+                      { v: "9", who: "taeo", text: "9는 3²이야. a를 아직 안 곱했어." },
+                    ] },
+                ],
+                wrong: { who: "taeo", text: "x를 제곱하고 a를 곱해. 두 단계야." },
+              },
+              {
+                type: "choice",
+                lead: "곡선자 두 자루를 나란히 봅니다.",
+                prompt: "y=3x²과 y=(1/3)x² 중 폭이 좁은 것은?",
+                options: [
+                  { text: "y=3x²", ok: true },
+                  { text: "y=(1/3)x²", who: "sion", feedback: "a의 절댓값이 클수록 폭이 좁아. 크다고 넓어지는 게 아니야." },
+                ],
+              },
+              {
+                type: "choice",
+                lead: "갑판의 홈을 손으로 훑습니다.",
+                prompt: "y=−x²의 그래프 모양은?",
+                options: [
+                  { text: "위로 볼록", ok: true },
+                  { text: "아래로 볼록", who: "sion", feedback: "a가 음수면 꼭짓점이 위에 있고 위로 볼록해." },
+                ],
+              },
+              {
+                type: "choice",
+                lead: "다이얼을 −2에 맞추자 표적판에 점이 하나 찍힙니다.",
+                prompt: "y=−2x²이 지나는 점은?",
+                options: [
+                  { text: "(1, −2)", ok: true },
+                  { text: "(1, 2)", who: "sion", feedback: "a가 음수면 x를 넣은 값에 −가 붙어. 1²×(−2)=−2야." },
+                  { text: "(−1, 2)", who: "taeo", feedback: "x가 −1이어도 제곱하면 1이야. 부호는 a에서 와." },
+                ],
+              },
+              {
+                type: "choice",
+                lead: "도면 여백에 식 네 개가 적혀 있습니다.",
+                prompt: "다음 중 이차함수인 것은?",
+                options: [
+                  { text: "y=x²+2x", ok: true },
+                  { text: "y=2x+1", who: "sion", feedback: "x²항이 있어야 이차함수야. 2x+1은 일차함수야." },
+                  { text: "y=x+2", who: "taeo", feedback: "그것도 일차야. x²항이 없어." },
+                  { text: "y=3x−5", who: "sion", feedback: "일차야. 기울기만 있는 식이야." },
+                ],
+              },
+            ],
+            wrong: { who: "taeo", text: "a는 폭과 방향을 같이 정해. x는 먼저 제곱하고." },
+            solveLines: [
+              { who: "taeo", text: "18, y=3x², 위로 볼록, (1, −2), 그리고 y=x²+2x." },
+              { who: "sion", text: "다이얼이 스스로 돌아가요." },
+              { who: "taeo", text: "폭이 정해졌어. 이제 접는 선을 찾을 차례야." },
+              { who: "narr", text: "(황동 다이얼이 두 번 딸깍. 표적판의 곡선이 제 폭을 찾는다.)" },
+            ],
+            explanation: `
+              <h4>y=ax²의 폭과 방향</h4>
+              <p><b>이차함수</b>는 y=ax²+bx+c (a≠0) 꼴의 함수입니다. x²항이 없으면 일차함수입니다.</p>
+              <ul>
+                <li>y=2x²에 x=3을 넣으면 y=2×9=<b>18</b>입니다. x를 먼저 제곱합니다.</li>
+                <li><b>a의 절댓값</b>이 클수록 폭이 좁습니다. y=3x²이 y=(1/3)x²보다 좁습니다.</li>
+                <li><b>a의 부호</b>가 방향을 정합니다. a&gt;0이면 아래로 볼록, a&lt;0이면 위로 볼록.</li>
+                <li>a=0이면 x²항이 사라져 이차함수가 아닙니다.</li>
+              </ul>
+              <p class="answer-line">정답 — 18 · y=3x² · 위로 볼록 · (1, −2) · y=x²+2x</p>`,
+          },
+          hints: [
+            "표적판에 배를 올려 봐. 어느 폭이 이 표적을 지나지?",
+            "a는 폭과 방향을 같이 정해. 부호는 방향, 절댓값은 폭이야.",
+            "곡선자의 휘어진 정도를 봐. 3배로 휜 쪽이 좁아.",
+          ],
+          next: "s1r2",
+        },
+
+        /* ─────────────────────────── ROOM 2 · 접는 해도 ─────────────────────────── */
+        {
+          id: "s1r2", no: "02", name: "접는 해도", nameEn: "THE FOLDED CHART",
+          topic: "평행이동 · 대칭축", clock: "03:55", bg: "./assets/img/room-fold.jpg",
+          enter: [
+            { who: "narr", text: "(해도대. 모눈이 깔린 큰 해도가 펼쳐져 있고, 위에 접는 자가 놓여 있다.)" },
+            { who: "sion", text: "여기요. 접으면 두 점이 겹치는 자리가 있어요." },
+            { who: "taeo", text: "접는 선이 대칭축이야. 포물선은 그 선을 기준으로 좌우가 같아." },
+            { who: "sion", text: "그럼 식에도 그 선이 있어요?" },
+            { who: "taeo", text: "있어. (x−p)²의 p가 그 선의 자리야." },
+            { who: "narr", text: "(해도 위에 두 점이 금빛으로 찍혀 있다. 같은 높이, 다른 자리.)" },
+            { who: "sion", text: "이 두 점이 겹치면 되는 거죠?" },
+            { who: "taeo", text: "응. 다만 부호를 조심해. 접는 선은 움직인 방향 그대로야." },
+            { who: "sion", text: "식은 반대라고 들었는데요." },
+            { who: "taeo", text: "그래서 사람들이 자주 틀려. 접는 선 +2, 식은 (x−2)²." },
+          ],
+          hotspots: [
+            {
+              id: "twoPoints", x: 52, y: 38, label: "겹쳐지는 두 점", icon: "◉",
+              lines: [
+                { who: "narr", text: "해도 위 두 점. 왼쪽 0해리, 오른쪽 4해리. 높이는 같다." },
+                { who: "taeo", text: "같은 높이의 두 점을 잡으면 대칭축이 하나로 정해져." },
+                { who: "sion", text: "0과 4 사이면 2예요?" },
+                { who: "taeo", text: "응. 한가운데야. 접으면 정확히 겹쳐." },
+              ],
+              found: "겹쳐지는 두 점 — 0해리와 4해리, 같은 높이. 가운데가 접는 선.",
+            },
+            {
+              id: "crease", x: 64, y: 56, label: "접는 선의 눈금", icon: "▥",
+              lines: [
+                { who: "narr", text: "해도 한가운데에 희미한 접힌 자국이 있다. 눈금으로 2." },
+                { who: "taeo", text: "12년 전에도 여기를 접었어. 누나가 접었지." },
+                { who: "sion", text: "왜 접었어요?" },
+                { who: "taeo", text: "두 번 지나간 자리를 확인하려고. 그때는 몰랐지만." },
+              ],
+              found: "접는 선의 눈금 — 2. 12년 전에도 같은 자리를 접었다.",
+            },
+            {
+              id: "erased", x: 38, y: 70, label: "지워진 내려오는 구간", icon: "◌",
+              lines: [
+                { who: "narr", text: "오른쪽 아래 구간이 지워져 있다. 종이가 살짝 긁혀 있다." },
+                { who: "sion", text: "지운 자국이에요. 지우개로요." },
+                { who: "taeo", text: "이 장에는 지우개 자리가 없어. 지우면 종이가 찢겨." },
+                { who: "sion", text: "그런데 찢어지지 않았어요." },
+                { who: "taeo", text: "그래. 누가 아주 조심히 지웠어. 유담은 아니야." },
+              ],
+              found: "지워진 내려오는 구간 — 지우개 자국. 종이는 찢기지 않았다.",
+            },
+            {
+              id: "ruler", x: 22, y: 48, label: "접는 자", icon: "▭",
+              lines: [
+                { who: "narr", text: "접는 자에는 모눈이 새겨져 있다. 한 칸이 1해리." },
+                { who: "taeo", text: "자를 세우고 반대쪽을 접어. 종이를 대칭으로 옮기는 거야." },
+                { who: "sion", text: "한 번만 접어도 돼요?" },
+                { who: "taeo", text: "두 점이 겹치면 한 번이면 돼." },
+              ],
+              found: "접는 자 — 모눈 한 칸이 1해리. 세우고 반대쪽을 접는다.",
+            },
+            {
+              id: "note", x: 80, y: 76, label: "해도 밑의 메모", icon: "▤",
+              lines: [
+                { who: "narr", text: "해도 밑에 눌린 메모. 「위로 3, 오른쪽 2」." },
+                { who: "sion", text: "누나 글씨예요?" },
+                { who: "taeo", text: "응. 12년 전에 어디로 옮겼는지 적어 둔 거야." },
+                { who: "sion", text: "위로 3이면 x²+3, 오른쪽 2면 (x−2)²." },
+                { who: "taeo", text: "부호가 다르지. 그게 평행이동이야." },
+              ],
+              found: "해도 밑의 메모 — 「위로 3, 오른쪽 2」. 이동의 방향과 수.",
+            },
+          ],
+          gate: {
+            clues: ["twoPoints", "crease", "erased"],
+            nudge: [
+              { who: "taeo", text: "겹치는 두 점, 접는 선의 눈금, 그리고 지워진 구간. 셋부터 보자." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "접는 해도", sub: "FOLD THE CHART", icon: "▥",
+            lead: "해도를 접어 대칭축을 찾습니다. 접는 선은 움직인 방향 그대로입니다.",
+            steps: [
+              {
+                type: "choice",
+                lead: "해도 밑의 메모에 「위로 3」이라고 적혀 있습니다.",
+                prompt: "y=x²을 y축 방향으로 3만큼 평행이동한 식은?",
+                options: [
+                  { text: "y=x²+3", ok: true },
+                  { text: "y=x²−3", who: "sion", feedback: "위로 3이면 +3을 붙여. 아래로 갈 때 −야." },
+                  { text: "y=(x−3)²", who: "taeo", feedback: "그건 오른쪽으로 옮긴 식이야. 위로는 괄호 밖이야." },
+                ],
+              },
+              {
+                type: "choice",
+                lead: "메모의 다음 줄은 「오른쪽 2」입니다.",
+                prompt: "y=x²을 x축 방향으로 2만큼 평행이동한 식은?",
+                options: [
+                  { text: "y=(x−2)²", ok: true },
+                  { text: "y=(x+2)²", who: "sion", feedback: "오른쪽으로 2면 괄호 안이 (x−2). 부호가 반대야." },
+                  { text: "y=x²+2", who: "taeo", feedback: "그건 위로 2만큼 옮긴 식이야." },
+                ],
+              },
+              {
+                type: "foldAxis",
+                lead: "해도 위의 두 점을 겹치게 접어 보세요. 접는 선을 옮기고 「접기」를 누릅니다.",
+                prompt: "두 점이 겹치도록 접는 선을 옮기세요.",
+                graph: { a: 1, p: 2, q: 0, xMin: -1.5, xMax: 5.5, points: [[0, 4], [4, 4]] },
+                answer: 2,
+                step: 0.25,
+                wrong: { who: "taeo", text: "아직 안 겹쳤어. 두 점에서 같은 거리에 있는 선을 찾아." },
+              },
+              {
+                type: "fields",
+                lead: "접힌 자리를 식으로 적습니다.",
+                prompt: "이 해도의 접는 선(대칭축)을 x의 값으로 적으세요.",
+                fields: [
+                  { key: "x", label: "축 x =", answer: "2", example: "2", width: 3,
+                    traps: [
+                      { v: "-2", who: "sion", text: "접는 선은 움직인 방향 그대로야. 식의 부호와 반대인 이유를 생각해 봐." },
+                      { v: "4", who: "taeo", text: "4는 점의 자리야. 두 점의 한가운데를 봐." },
+                    ] },
+                ],
+                wrong: { who: "taeo", text: "두 점의 한가운데를 구해. (0+4)÷2." },
+              },
+            ],
+            wrong: { who: "taeo", text: "위로는 괄호 밖, 오른쪽은 괄호 안이야. 접는 선은 눈금으로 읽어." },
+            solveLines: [
+              { who: "taeo", text: "x²+3, (x−2)², 그리고 접는 선은 2." },
+              { who: "sion", text: "접었더니 진짜 겹쳐요." },
+              { who: "taeo", text: "두 점이 겹치면 축이 정해져. 그 축이 꼭짓점 자리야." },
+              { who: "narr", text: "(해도의 절반이 접혀 올라간다. 금빛 두 점이 한 점이 된다.)" },
+            ],
+            explanation: `
+              <h4>평행이동과 대칭축</h4>
+              <p>그래프를 옮겨도 모양은 그대로입니다. 옮긴 자리만 식에 적힙니다.</p>
+              <ul>
+                <li><b>위로 3</b> → y=x²<b>+3</b> (괄호 밖, 부호 그대로)</li>
+                <li><b>아래로 3</b> → y=x²−3</li>
+                <li><b>오른쪽 2</b> → y=<b>(x−2)</b>² (괄호 안, 부호 반대)</li>
+                <li><b>왼쪽 2</b> → y=(x+2)²</li>
+              </ul>
+              <p>y=(x−2)²의 꼭짓점은 (2, 0)이고, 대칭축은 <b>x=2</b>입니다. 접는 선은 움직인 방향 그대로 +2인데,
+              식의 괄호 안은 −2가 됩니다. 괄호를 0으로 만드는 값이 꼭짓점의 x이기 때문입니다.</p>
+              <p class="answer-line">정답 — y=x²+3 · y=(x−2)² · 축 x=2</p>`,
+          },
+          hints: [
+            "모눈을 접어 두 점이 겹치게 해 봐. 접는 선이 어디에 생기지?",
+            "포물선은 접는 선을 기준으로 좌우가 같아. 그 선이 대칭축이야.",
+            "접는 선의 눈금과 식의 괄호 부호를 나란히 놓고 봐. 둘이 반대지?",
+          ],
+          next: "s1r3",
+        },
+
+        /* ─────────────────────────── ROOM 3 · 꼭짓점 등대 ─────────────────────────── */
+        {
+          id: "s1r3", no: "03", name: "꼭짓점 등대", nameEn: "THE VERTEX BEACON",
+          topic: "y=a(x−p)²+q · 꼭짓점·축·최값", clock: "04:10", bg: "./assets/img/room-beacon.jpg",
+          enter: [
+            { who: "narr", text: "(등대의 렌즈실. 거대한 렌즈가 돌아가고, 바닥에 황동 좌표판이 깔려 있다.)" },
+            { who: "sion", text: "렌즈에 금빛 점이 하나 비쳐요. 곡선의 제일 높은 자리예요." },
+            { who: "taeo", text: "그게 꼭짓점이야. 식에서 그대로 읽어." },
+            { who: "sion", text: "어디를 봐요?" },
+            { who: "taeo", text: "세 자리야. a, 괄호 안, 괄호 밖. q가 꼭짓점의 높이야." },
+            { who: "narr", text: "(좌표판에 y=(x+3)²의 곡선이 새겨져 있다. 꼭짓점에 금빛 점이 없다.)" },
+            { who: "sion", text: "괄호가 0이 되는 x가 −3이니까… 꼭짓점은 (−3, 0)이에요." },
+            { who: "taeo", text: "그래. 부호를 그대로 옮기면 (3, 0)이 돼. 그게 제일 흔한 실수야." },
+            { who: "sion", text: "저는 그렇게 틀렸어요. 처음에." },
+            { who: "taeo", text: "다들 그렇게 틀려. 축 자를 다시 봐." },
+          ],
+          hotspots: [
+            {
+              id: "lens", x: 50, y: 28, label: "등대 렌즈", icon: "◉",
+              lines: [
+                { who: "narr", text: "렌즈가 한 바퀴 돌 때마다 곡선이 한 번씩 비친다. 제일 높은 점이 밝다." },
+                { who: "taeo", text: "제일 밝은 점이 꼭짓점이야. 곡선이 거기서 방향을 바꿔." },
+                { who: "sion", text: "멈추는 자리예요?" },
+                { who: "taeo", text: "잠깐 멈추는 자리. 끝나는 자리는 아니야." },
+              ],
+              found: "등대 렌즈 — 가장 밝은 점이 꼭짓점. 방향이 바뀌는 자리.",
+            },
+            {
+              id: "axisRuler", x: 24, y: 60, label: "축 자", icon: "▥",
+              lines: [
+                { who: "narr", text: "축 자에 눈금이 새겨져 있다. 축은 꼭짓점의 x좌표를 지나는 세로선." },
+                { who: "taeo", text: "축의 식은 x=p야. 꼭짓점의 x를 그대로 써." },
+                { who: "sion", text: "−(x+1)²+4면 축은 x=−1이에요?" },
+                { who: "taeo", text: "응. 꼭짓점이 (−1, 4)니까." },
+              ],
+              found: "축 자 — 축의 식은 x=p. 꼭짓점의 x좌표를 지난다.",
+            },
+            {
+              id: "plate", x: 68, y: 56, label: "황동 좌표판", icon: "▦",
+              lines: [
+                { who: "narr", text: "좌표판에 네 식이 새겨져 있다. 2(x−2)²+1, −(x+1)²+4, (1/2)(x−3)²−2, −2(x−1)²+5." },
+                { who: "taeo", text: "모두 y=a(x−p)²+q 꼴이야. p는 괄호 안, q는 괄호 밖." },
+                { who: "sion", text: "a가 크면 폭이 좁고, 음수면 위로 볼록." },
+                { who: "taeo", text: "그래. 그리고 a의 부호가 최댓값인지 최솟값인지를 정해." },
+              ],
+              found: "황동 좌표판 — 네 식 모두 표준형. p는 괄호 안, q는 괄호 밖.",
+            },
+            {
+              id: "topMemo", x: 80, y: 30, label: "시온의 「꼭대기」 메모", icon: "▤",
+              lines: [
+                { who: "narr", text: "렌즈 틀에 메모가 끼워져 있다. 「꼭대기에서 돌면 못 내려온다」." },
+                { who: "sion", text: "제가 적었어요. 두 번 적었어요." },
+                { who: "taeo", text: "두 번?" },
+                { who: "sion", text: "한 번은 저 때문에, 한 번은 누나 때문에요." },
+                { who: "taeo", text: "시온, 꼭대기는 끝이 아니야. 내려오는 길이 있어." },
+              ],
+              found: "시온의 「꼭대기」 메모 — 「꼭대기에서 돌면 못 내려온다」. 두 번 적혔다.",
+            },
+            {
+              id: "logbook", x: 44, y: 82, label: "등대 일지", icon: "▭",
+              lines: [
+                { who: "narr", text: "등대 일지. 12년 전 그날의 기록이 있다. 「정점 통과 04:20. 하강 기록 없음.」" },
+                { who: "taeo", text: "하강 기록이 없어. 그날 밤에 누가 지웠어." },
+                { who: "sion", text: "누가요?" },
+                { who: "taeo", text: "지금은 몰라. 대신 우리가 다시 그리면 돼." },
+              ],
+              found: "등대 일지 — 12년 전 정점 통과 04:20. 하강 기록 없음.",
+            },
+          ],
+          gate: {
+            clues: ["lens", "axisRuler", "topMemo"],
+            nudge: [
+              { who: "taeo", text: "렌즈의 금빛 점, 축 자의 눈금, 그리고 시온의 메모. 셋부터 보자." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "꼭짓점 등대", sub: "THE VERTEX BEACON", icon: "◉",
+            lead: "표준형 y=a(x−p)²+q 에서 꼭짓점·축·최값을 그대로 읽습니다.",
+            steps: [
+              {
+                type: "fields",
+                lead: "좌표판의 첫 식입니다.",
+                prompt: "y=(x+3)²의 꼭짓점은?",
+                fields: [
+                  { key: "p", label: "꼭짓점 x", answer: "-3", example: "-3", width: 4, decimal: true,
+                    traps: [{ v: "3", who: "sion", text: "괄호가 0이 되는 x가 −3이야. 괄호 안 부호를 그대로 쓰지 마." }] },
+                  { key: "q", label: "꼭짓점 y", answer: "0", example: "0", width: 4, decimal: true,
+                    traps: [{ v: "3", who: "taeo", text: "괄호 밖에 아무것도 없어. q는 0이야." }] },
+                ],
+                wrong: { who: "taeo", text: "괄호를 0으로 만드는 x를 찾아. 그리고 괄호 밖을 봐." },
+              },
+              {
+                type: "fields",
+                lead: "두 번째 식입니다. 2(x−2)²+1.",
+                prompt: "y=2(x−2)²+1의 꼭짓점은?",
+                fields: [
+                  { key: "p", label: "꼭짓점 x", answer: "2", example: "2", width: 4, decimal: true,
+                    traps: [{ v: "-2", who: "sion", text: "p는 괄호 안, q는 괄호 밖이야. 식에서 그대로 읽어." }] },
+                  { key: "q", label: "꼭짓점 y", answer: "1", example: "1", width: 4, decimal: true,
+                    traps: [{ v: "2", who: "taeo", text: "2는 a야. 꼭짓점의 높이는 괄호 밖의 수야." }] },
+                ],
+                wrong: { who: "taeo", text: "괄호 안이 0이 되는 x, 그때 남는 수가 q야." },
+              },
+              {
+                type: "fields",
+                lead: "세 번째 식의 축을 읽습니다.",
+                prompt: "y=−(x+1)²+4의 축은?",
+                fields: [
+                  { key: "x", label: "축 x =", answer: "-1", example: "-1", width: 4, decimal: true,
+                    traps: [{ v: "1", who: "sion", text: "축은 꼭짓점의 x좌표야. 꼭짓점이 (−1, 4)니까 축은 x=−1." }] },
+                ],
+                wrong: { who: "taeo", text: "축은 꼭짓점을 지나는 세로선이야. 꼭짓점의 x를 써." },
+              },
+              {
+                type: "fields",
+                lead: "네 번째 식의 최솟값을 읽습니다. a가 양수입니다.",
+                prompt: "y=(1/2)(x−3)²−2의 최솟값은?",
+                fields: [
+                  { key: "m", label: "최솟값", answer: "-2", example: "-2", width: 4, decimal: true,
+                    traps: [{ v: "3", who: "sion", text: "a가 양수면 꼭짓점의 y가 최솟값이야. 3은 꼭짓점의 x야." }] },
+                ],
+                wrong: { who: "taeo", text: "a가 양수면 아래로 볼록해. 제일 낮은 자리의 y를 읽어." },
+              },
+              {
+                type: "fields",
+                lead: "다섯 번째 식의 최댓값을 읽습니다. a가 음수입니다.",
+                prompt: "y=−2(x−1)²+5의 최댓값은?",
+                fields: [
+                  { key: "m", label: "최댓값", answer: "5", example: "5", width: 4, decimal: true,
+                    traps: [
+                      { v: "-2", who: "sion", text: "a가 음수면 꼭짓점의 y가 최댓값이야. −2는 a야." },
+                      { v: "1", who: "taeo", text: "1은 꼭짓점의 x야. 높이를 물었어." },
+                    ] },
+                ],
+                wrong: { who: "taeo", text: "a가 음수면 위로 볼록해. 제일 높은 자리의 y를 읽어." },
+              },
+            ],
+            wrong: { who: "taeo", text: "세 자리를 짚어 봐. a, 괄호 안, 괄호 밖." },
+            solveLines: [
+              { who: "taeo", text: "(−3, 0), (2, 1), 축 x=−1, 최솟값 −2, 최댓값 5." },
+              { who: "sion", text: "렌즈에 금빛 점이 다섯 개 비쳐요." },
+              { who: "taeo", text: "꼭짓점은 끝이 아니라 가장 높은 곳이야. 렌즈가 그걸 비춰." },
+              { who: "narr", text: "(렌즈가 한 바퀴 돌고, 좌표판의 빈자리에 금빛 점이 박힌다.)" },
+            ],
+            explanation: `
+              <h4>y=a(x−p)²+q 의 꼭짓점</h4>
+              <p>표준형에서 <b>꼭짓점은 (p, q)</b>, <b>축은 x=p</b>입니다. 세 자리를 순서대로 읽습니다.</p>
+              <ul>
+                <li>y=(x+3)² → 괄호가 0이 되는 x는 −3 → 꼭짓점 <b>(−3, 0)</b></li>
+                <li>y=2(x−2)²+1 → 꼭짓점 <b>(2, 1)</b> (2는 a, 1은 q)</li>
+                <li>y=−(x+1)²+4 → 꼭짓점 (−1, 4), 축 <b>x=−1</b></li>
+              </ul>
+              <p><b>최댓값·최솟값은 꼭짓점의 y</b>입니다. a&gt;0이면 아래로 볼록하므로 q가 최솟값,
+              a&lt;0이면 위로 볼록하므로 q가 최댓값입니다.</p>
+              <svg class="p-graph" viewBox="0 0 360 170" role="img" aria-label="y=(x+3)²의 그래프. 꼭짓점 (−3, 0)">
+                <line x1="10" y1="140" x2="350" y2="140" class="pg-axis"/>
+                <line x1="200" y1="10" x2="200" y2="165" class="pg-axis"/>
+                <path d="M20 26 Q200 140 330 26" class="pg-curve" transform="translate(0,0)"/>
+                <path d="M120 140 Q200 90 280 140" class="pg-curve2"/>
+                <circle cx="200" cy="140" r="4" class="pg-dot"/>
+                <text x="204" y="132" class="pg-lab">(−3, 0)</text>
+                <text x="300" y="134" class="pg-lab2">x</text>
+                <text x="204" y="22" class="pg-lab2">y</text>
+              </svg>
+              <p class="answer-line">정답 — (−3, 0) · (2, 1) · 축 x=−1 · 최솟값 −2 · 최댓값 5</p>`,
+          },
+          hints: [
+            "등대 렌즈에 금빛 점이 비쳐. 그 점의 좌표를 읽어.",
+            "괄호가 사라지는 x를 찾으면 그게 꼭짓점의 x야.",
+            "식의 세 자리(a·괄호 안·괄호 밖)를 손가락으로 짚어 봐. q가 어디 있지?",
+          ],
+          next: "s1r4",
+        },
+
+        /* ─────────────────────────── ROOM 4 · 수면 거울 ─────────────────────────── */
+        {
+          id: "s1r4", no: "04", name: "수면 거울", nameEn: "THE WATER MIRROR",
+          topic: "a의 부호 · 최댓값과 최솟값", clock: "04:25", bg: "./assets/img/room-mirror.jpg",
+          enter: [
+            { who: "narr", text: "(해도실 아래의 작은 물마당. 수면이 거울처럼 멈춰 있다.)" },
+            { who: "sion", text: "물에 비친 곡선이 위로 볼록해요. 원래 곡선은요?" },
+            { who: "taeo", text: "거울은 위아래를 뒤집어. 비친 게 위로 볼록이면 원래는 아래로 볼록이야." },
+            { who: "sion", text: "그럼 a가 양수예요?" },
+            { who: "taeo", text: "응. a>0이면 아래로 볼록." },
+            { who: "narr", text: "(물 위에 부표 두 개가 떠 있다. 하나는 높이 눈금이 있고, 하나는 누나의 배 그림이 새겨져 있다.)" },
+            { who: "sion", text: "저 부표에 「−3」이라고 적혀 있어요. y=−3x²이에요." },
+            { who: "taeo", text: "그 곡선의 꼭짓점은 제일 높은 자리야. 최고점." },
+            { who: "sion", text: "꼭대기예요." },
+            { who: "taeo", text: "그래. 이번에는 그 위에서도 길이 있어." },
+          ],
+          hotspots: [
+            {
+              id: "reflection", x: 52, y: 44, label: "물에 비친 곡선", icon: "◠",
+              lines: [
+                { who: "narr", text: "수면에 곡선이 비쳐 있다. 물 위로 볼록한 모양." },
+                { who: "taeo", text: "비친 모양은 원래의 반대야. 위아래가 뒤집혀." },
+                { who: "sion", text: "그럼 원래는 아래로 볼록이네요." },
+                { who: "taeo", text: "아래로 볼록은 a>0. 부호를 이렇게 읽어." },
+              ],
+              found: "물에 비친 곡선 — 위로 볼록. 원래는 아래로 볼록, a>0.",
+            },
+            {
+              id: "buoy", x: 26, y: 62, label: "부표의 높이 눈금", icon: "◍",
+              lines: [
+                { who: "narr", text: "부표에 높이 눈금이 있다. 0부터 9까지." },
+                { who: "taeo", text: "최고점의 높이를 읽어. y=a(x−p)²+q의 q야." },
+                { who: "sion", text: "물 위로 9까지 올라가요." },
+                { who: "taeo", text: "그 9가 최댓값이야. −3x²의 꼭짓점은 (0, 0)이고, 옮기면 9." },
+              ],
+              found: "부표의 높이 눈금 — 0부터 9. 최고점의 높이가 최댓값.",
+            },
+            {
+              id: "boatPic", x: 76, y: 60, label: "누나의 배 그림", icon: "▭",
+              lines: [
+                { who: "narr", text: "부표에 새겨진 작은 배. 정점에 걸려 있고, 아래로 선이 없다." },
+                { who: "sion", text: "이 그림, 아까 창밖에서 본 배예요." },
+                { who: "taeo", text: "응. 12년 전 누나 배야. 여기서 멈춰 있어." },
+                { who: "sion", text: "물에 비친 건데도 안 움직여요." },
+                { who: "taeo", text: "그림이라서 그래. 대신 우리가 선을 그리면 움직여." },
+              ],
+              found: "누나의 배 그림 — 정점에 멈춘 배. 아래로 선이 없다.",
+            },
+            {
+              id: "surfaceGauge", x: 38, y: 80, label: "수면 눈금판", icon: "▦",
+              lines: [
+                { who: "narr", text: "수면 옆에 좌표 눈금판. 물 위가 +, 물 아래가 −." },
+                { who: "taeo", text: "비친 곡선은 부호가 뒤집혀 보이는 거야. 실제 식은 하나야." },
+                { who: "sion", text: "둘 다 진짜예요?" },
+                { who: "taeo", text: "아니. 진짜는 물 위에 있어. 물 아래는 그림자야." },
+              ],
+              found: "수면 눈금판 — 물 위가 +, 물 아래가 −. 진짜 곡선은 하나.",
+            },
+            {
+              id: "chartEdge", x: 86, y: 78, label: "해도 끝자락", icon: "▥",
+              lines: [
+                { who: "narr", text: "물마당 옆에 해도 끝자락이 젖어 있다. x²−6x+5가 희미하게 보인다." },
+                { who: "taeo", text: "이 식은 표준형이 아니야. 완전제곱으로 고쳐야 최솟값이 보여." },
+                { who: "sion", text: "x²−6x에 뭘 더하고 빼요?" },
+                { who: "taeo", text: "6의 절반, 3의 제곱. 9를 더하고 9를 빼." },
+              ],
+              found: "해도 끝자락 — x²−6x+5. 완전제곱으로 고쳐야 최솟값이 보인다.",
+            },
+          ],
+          gate: {
+            clues: ["reflection", "buoy", "boatPic"],
+            nudge: [
+              { who: "taeo", text: "물에 비친 곡선, 부표의 눈금, 그리고 누나의 배 그림. 셋부터 보자." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "수면 거울", sub: "THE WATER MIRROR", icon: "◠",
+            lead: "물에 비친 곡선은 위아래가 뒤집혀 보입니다. 수면을 눌러 원래 모양을 확인하세요.",
+            steps: [
+              {
+                type: "mirror",
+                lead: "물에 비친 곡선이 위로 볼록입니다. 수면을 눌러 거울을 걷어 보세요.",
+                prompt: "원래 식 y=ax²의 a의 부호는?",
+                options: [
+                  { text: "양수 (a > 0)", ok: true },
+                  { text: "음수 (a < 0)", who: "sion", feedback: "거울은 모양을 위아래로 뒤집어. 비친 게 위로 볼록이면 원래는 아래로 볼록이고, 그건 a>0이야." },
+                ],
+                hint: "수면을 누르면 곡선이 물 위로 올라온다.",
+              },
+              {
+                type: "choice",
+                lead: "부표에 새겨진 식은 y=−3x²입니다.",
+                prompt: "y=−3x²의 꼭짓점은 최고점인가, 최저점인가?",
+                options: [
+                  { text: "최고점", ok: true },
+                  { text: "최저점", who: "sion", feedback: "a가 음수면 위로 볼록이라 꼭짓점이 가장 높아." },
+                ],
+              },
+              {
+                type: "fields",
+                lead: "해도 끝자락의 식을 완전제곱으로 고칩니다. x²−6x+5.",
+                prompt: "y=x²−6x+5의 최솟값은?",
+                fields: [
+                  { key: "m", label: "최솟값", answer: "-4", example: "-4", width: 4, decimal: true,
+                    traps: [
+                      { v: "5", who: "sion", text: "표준형으로 고쳐. (x−3)²−4니까 최솟값은 −4야. 5는 y절편이야." },
+                      { v: "3", who: "taeo", text: "3은 꼭짓점의 x야. 높이를 물었어." },
+                    ] },
+                ],
+                wrong: { who: "taeo", text: "x²−6x에 9를 더하고 빼. 그러면 (x−3)²−4." },
+              },
+            ],
+            wrong: { who: "taeo", text: "거울은 모양을 뒤집어. 부호를 먼저 확인하고, 일반형은 완전제곱으로." },
+            solveLines: [
+              { who: "taeo", text: "a는 양수, y=−3x²의 꼭짓점은 최고점, 최솟값은 −4." },
+              { who: "sion", text: "물 위로 올라오니까 모양이 뒤집혀 보여요." },
+              { who: "taeo", text: "비친 것과 진짜를 구별해야 해. 부호는 진짜 쪽에 붙어." },
+              { who: "narr", text: "(물결이 한 번 잔잔해지고, 곡선이 제 모양으로 돌아간다.)" },
+            ],
+            explanation: `
+              <h4>a의 부호와 최댓값·최솟값</h4>
+              <p>거울에 비친 그래프는 위아래가 뒤집힙니다. 비친 모양으로 부호를 읽을 때는 한 번 더 뒤집어야 합니다.</p>
+              <ul>
+                <li>a&gt;0 → 아래로 볼록(∪). 꼭짓점이 <b>가장 낮다</b> → 최솟값 q</li>
+                <li>a&lt;0 → 위로 볼록(∩). 꼭짓점이 <b>가장 높다</b> → 최댓값 q</li>
+              </ul>
+              <p>y=−3x²은 a&lt;0이므로 위로 볼록이고, 꼭짓점 (0, 0)이 최고점입니다.</p>
+              <p>일반형은 표준형으로 고쳐야 최값이 보입니다. x²−6x+5 = (x−3)²−4 → 최솟값 <b>−4</b>.</p>
+              <svg class="p-graph" viewBox="0 0 360 180" role="img" aria-label="수면에 비친 위로 볼록한 곡선과 물 위로 올라온 아래로 볼록한 곡선">
+                <rect x="0" y="90" width="360" height="90" class="pg-water"/>
+                <line x1="0" y1="90" x2="360" y2="90" class="pg-surface"/>
+                <path d="M40 96 Q180 20 320 96" class="pg-mirror"/>
+                <path d="M40 84 Q180 160 320 84" class="pg-curve2"/>
+                <text x="8" y="84" class="pg-lab2">수면</text>
+                <text x="186" y="34" class="pg-lab">비친 곡선 ∩</text>
+                <text x="186" y="156" class="pg-lab">진짜 곡선 ∪</text>
+              </svg>
+              <p class="answer-line">정답 — 양수(+) · 최고점 · −4</p>`,
+          },
+          hints: [
+            "부표의 높이 눈금을 봐. 물 위와 물 아래가 뒤집혀 보이지?",
+            "거울에 비친 모양과 식은 다를 수 있어. 식의 a 부호를 먼저 확인해.",
+            "3번은 완전제곱으로 고쳐야 해. x²−6x에 무엇을 더하고 빼지?",
+          ],
+          next: "s1r5",
+        },
+
+        /* ─────────────────────────── ROOM 5 · 완전제곱 접기 ─────────────────────────── */
+        {
+          id: "s1r5", no: "05", name: "완전제곱 접기", nameEn: "THE PRESS",
+          topic: "일반형 → 표준형 · 인쇄기", clock: "04:40", bg: "./assets/img/room-press.jpg",
+          enter: [
+            { who: "narr", text: "(인쇄실. 손 인쇄기 옆에 네모로 접힌 종이 조각이 쌓여 있다.)" },
+            { who: "sion", text: "이 종이, 접힌 자국이 네모예요." },
+            { who: "taeo", text: "완전제곱은 종이를 접어 네모를 만드는 일이야. 한 변이 p야." },
+            { who: "sion", text: "일반형은 어떻게 접어요?" },
+            { who: "taeo", text: "a를 먼저 묶어. 그리고 가운데 항의 절반을 제곱해서 더하고 빼." },
+            { who: "narr", text: "(인쇄기 계기판이 어둡다. 눈금이 가려져 있다.)" },
+            { who: "sion", text: "계기판이 안 읽혀요." },
+            { who: "taeo", text: "계산이 맞아야 열려. 숫자는 마지막에 읽어." },
+            { who: "sion", text: "해도의 최고점이 4라고 들었어요." },
+            { who: "taeo", text: "그 4를 식으로 확인하는 거야. −x²+4x의 최댓값." },
+          ],
+          hotspots: [
+            {
+              id: "paperSquare", x: 30, y: 58, label: "접힌 자국의 네모", icon: "▢",
+              lines: [
+                { who: "narr", text: "종이 조각마다 네모 자국이 있다. 한 변의 길이가 다르다." },
+                { who: "taeo", text: "x²+2px+p²=(x+p)². 접어서 만든 네모의 한 변이 p야." },
+                { who: "sion", text: "가운데 항의 절반이 p네요." },
+                { who: "taeo", text: "응. 그 절반을 제곱한 것이 더하는 수야." },
+              ],
+              found: "접힌 자국의 네모 — 한 변이 p. 가운데 항의 절반이 p다.",
+            },
+            {
+              id: "gauge", x: 66, y: 40, label: "인쇄기 계기판", icon: "◎",
+              lines: [
+                { who: "narr", text: "계기판에 유리 덮개가 덮여 있다. 눈금이 흐릿하다." },
+                { who: "sion", text: "숫자가 하나 보이는 것 같은데요." },
+                { who: "taeo", text: "계산이 맞아야 읽혀. 지금 읽으면 답을 먼저 보는 거야." },
+                { who: "sion", text: "그럼 나중에 읽을게요." },
+              ],
+              found: "인쇄기 계기판 — 계산이 맞아야 눈금이 읽힌다. 아직 흐릿하다.",
+            },
+            {
+              id: "sionMemo", x: 80, y: 66, label: "시온의 「돌아올 수 없다」 메모", icon: "▤",
+              lines: [
+                { who: "narr", text: "인쇄기 손잡이에 메모가 붙어 있다. 「돌아올 수 없다」." },
+                { who: "sion", text: "제 결말이에요. 「시온은 정점에서 배를 돌려 돌아오지 않는다」." },
+                { who: "taeo", text: "시온." },
+                { who: "sion", text: "저는 그게 맞는 줄 알았어요. 정점이 끝이니까요." },
+                { who: "taeo", text: "끝이 아니야. 그리고 네 배는 아직 정점에 안 갔어." },
+              ],
+              found: "시온의 메모 — 「돌아올 수 없다」. 시온의 찍힌 결말.",
+            },
+            {
+              id: "typeCase", x: 20, y: 40, label: "활자함", icon: "▥",
+              lines: [
+                { who: "narr", text: "활자함의 칸마다 수가 꽂혀 있다. 4, 9, 16." },
+                { who: "taeo", text: "완전제곱에 쓰는 수들이야. 절반의 제곱." },
+                { who: "sion", text: "2의 절반은 1, 3의 절반은 1.5…" },
+                { who: "taeo", text: "계수가 있으면 a로 묶고 나서 계산해." },
+              ],
+              found: "활자함 — 4, 9, 16. 완전제곱에 쓰는 절반의 제곱.",
+            },
+            {
+              id: "pressBed", x: 48, y: 82, label: "인쇄기 판", icon: "▬",
+              lines: [
+                { who: "narr", text: "인쇄기 판에 해도 조각이 놓여 있다. 네모 접힌 자리가 그대로 찍혀 있다." },
+                { who: "taeo", text: "접힌 자리를 그대로 찍으면 표준형이 돼." },
+                { who: "sion", text: "찍으면 지워지지 않아요?" },
+                { who: "taeo", text: "응. 그래서 마지막에 찍어. 계산이 맞은 다음에." },
+              ],
+              found: "인쇄기 판 — 접힌 자리를 그대로 찍으면 표준형이 된다.",
+            },
+          ],
+          gate: {
+            clues: ["paperSquare", "gauge", "sionMemo"],
+            nudge: [
+              { who: "taeo", text: "접힌 네모, 계기판, 그리고 시온의 메모. 셋부터 보자." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "완전제곱 접기", sub: "COMPLETE THE SQUARE", icon: "▢",
+            lead: "일반형을 표준형으로 접습니다. a를 먼저 묶고, 가운데 항의 절반을 제곱해 더하고 뺍니다.",
+            steps: [
+              {
+                type: "compose",
+                lead: "x²−4x+1을 (x−p)²+q 꼴로 접습니다.",
+                prompt: "p와 q를 채우세요.",
+                p: { label: "p", answer: "2",
+                  traps: [{ v: "-2", who: "sion", text: "가운데 항 −4x의 절반은 −2야. (x−2)²로 접히니까 p는 2야." }] },
+                q: { label: "q", answer: "-3",
+                  traps: [{ v: "1", who: "taeo", text: "x²−4x에 4를 더하고 빼. 1−4=−3이야. 상수항 1을 그대로 쓰지 마." },
+                          { v: "4", who: "taeo", text: "4는 더한 수야. 빼기도 해야 해. 1−4=−3." }] },
+                wrong: { who: "taeo", text: "가운데 항의 절반을 제곱해 더하고, 같은 수를 빼." },
+              },
+              {
+                type: "fields",
+                lead: "계수가 있는 식입니다. a를 먼저 묶습니다. 2x²+4x+1.",
+                prompt: "y=2x²+4x+1의 꼭짓점은?",
+                fields: [
+                  { key: "p", label: "꼭짓점 x", answer: "-1", example: "-1", width: 4, decimal: true,
+                    traps: [{ v: "1", who: "sion", text: "2(x+1)²−1. 꼭짓점은 (−1, −1)이야. 괄호 안 부호를 뒤집어." }] },
+                  { key: "q", label: "꼭짓점 y", answer: "-1", example: "-1", width: 4, decimal: true,
+                    traps: [{ v: "1", who: "taeo", text: "1에서 2를 빼. 2(x²+2x+1)−2+1 = 2(x+1)²−1." }] },
+                ],
+                wrong: { who: "taeo", text: "2로 묶으면 x²+2x가 남아. 절반은 1, 그 제곱은 1." },
+              },
+              {
+                type: "fields",
+                lead: "해도의 최고점을 식으로 확인합니다.",
+                prompt: "y=−x²+4x의 최댓값은?",
+                fields: [
+                  { key: "m", label: "최댓값", answer: "4", example: "4", width: 4, decimal: true,
+                    traps: [
+                      { v: "0", who: "sion", text: "−(x−2)²+4이므로 최댓값은 4야. 0은 y절편이야." },
+                      { v: "2", who: "taeo", text: "2는 꼭짓점의 x야. 높이를 물었어." },
+                    ] },
+                ],
+                wrong: { who: "taeo", text: "−(x²−4x)로 묶고, 안에서 4를 더하고 빼." },
+              },
+              {
+                type: "fields",
+                lead: "표준형으로 고쳐 최솟값을 읽습니다. y=x²−2x+3.",
+                prompt: "y=x²−2x+3의 최솟값은?",
+                fields: [
+                  { key: "m", label: "최솟값", answer: "2", example: "2", width: 4, decimal: true,
+                    traps: [
+                      { v: "3", who: "sion", text: "(x−1)²+2니까 최솟값은 2. 상수항 3을 그대로 쓰지 마." },
+                      { v: "1", who: "taeo", text: "1은 꼭짓점의 x야. 높이는 2." },
+                    ] },
+                ],
+                wrong: { who: "taeo", text: "−2x의 절반은 −1. 제곱은 1. 3−1=2." },
+              },
+              {
+                type: "dial",
+                lead: "계기판의 유리가 열렸습니다. 해도에 찍힌 최고점의 y좌표를 넣으세요.",
+                prompt: "인쇄기 계기판 — 해도의 최고점",
+                label: "계기판",
+                digits: 1,
+                answer: "4",
+                note: "최고점의 y좌표야. 숫자 하나.",
+                wrong: { who: "taeo", text: "계기판은 최고점만 받아. y절편 0이 아니야." },
+              },
+            ],
+            wrong: { who: "taeo", text: "a를 묶고, 절반을 제곱해 더하고 빼. 상수항은 최값이 아니야." },
+            solveLines: [
+              { who: "taeo", text: "(x−2)²−3, (−1, −1), 최댓값 4, 최솟값 2. 계기판은 4." },
+              { who: "sion", text: "계기판에 4가 찍혔어요. 유리가 열렸어요." },
+              { who: "taeo", text: "해도의 최고점이야. 이제 배를 내려보내자." },
+              { who: "narr", text: "(인쇄기가 크게 한 번 덜컹인다. 계기판의 4에 금빛이 든다.)" },
+            ],
+            explanation: `
+              <h4>일반형을 표준형으로 — 완전제곱</h4>
+              <p>y=ax²+bx+c를 y=a(x−p)²+q 꼴로 고치면 꼭짓점과 최값이 바로 보입니다.</p>
+              <ul>
+                <li>x²−4x+1 = (x²−4x+4)−4+1 = <b>(x−2)²−3</b></li>
+                <li>2x²+4x+1 = 2(x²+2x)+1 = 2(x²+2x+1)−2+1 = 2(x+1)²−1 → 꼭짓점 <b>(−1, −1)</b></li>
+                <li>−x²+4x = −(x²−4x) = −(x²−4x+4)+4 = −(x−2)²+4 → 최댓값 <b>4</b></li>
+                <li>x²−2x+3 = (x−1)²+2 → 최솟값 <b>2</b></li>
+              </ul>
+              <p><b>a를 묶지 않으면</b> 완전제곱이 되지 않습니다. 그리고 <b>상수항은 최솟값이 아닙니다.</b>
+              상수항은 x=0일 때의 값(y절편)입니다.</p>
+              <p class="answer-line">정답 — (x−2)²−3 · (−1, −1) · 4 · 2 · 계기판 4</p>`,
+          },
+          hints: [
+            "계기판의 유리는 계산이 다 맞아야 열려. 어느 문제의 답이 계기판에 새겨지는지 찾아.",
+            "일반형은 계수로 먼저 묶고 완전제곱해. 계수가 있는 식부터 봐.",
+            "접힌 자국의 네모를 봐. 접어서 만든 정사각형의 한 변이 p야.",
+          ],
+          next: null,
+        },
+      ],
+      ending: {
+        id: "normal",
+        label: "NORMAL ENDING · 일반 엔딩",
+        title: "취소선이 그어진 줄",
+        bg: "./assets/img/ending-normal-1.jpg",
+        cuts: [
+          { bg: "./assets/img/ending-normal-1.jpg", caption: "끝이 아니었어." },
+          { bg: "./assets/img/ending-normal-2.jpg", caption: "돌아올 수 있어요. 내려오는 길이 있었어요." },
+        ],
+        letterTitle: "취소선이 그어진 줄",
+        letter: [
+          "태오는 누나의 마지막 항로에 닿지 못한다.",
+          "그 항로는 정점에서 끝나기 때문이다.",
+          "",
+          "— 찍힌 줄. 빨간 펜으로 취소선이 그어져 있다.",
+        ],
+        note: "지워져 있던 내려오는 구간에 빨간 선이 그어졌다. 곡선이 오른쪽 아래로 흐르고, 시온이 키를 돌려 배를 내려보냈다. 취소선은 그어졌지만 그 줄은 아직 남의 글씨다. 2단계에서 유담의 계산 — 정점에서 멈춘다 → 항로가 끝난다 → 배는 닿을 수 없다 — 의 틀린 화살표를 찾는다.",
+        outro: "새벽 네 시 오십 분. 배본까지 십 분. 배는 내려오는 길을 찾았지만, 누나의 항로에는 아직 두 번째 점이 찍히지 않았다.",
+      },
+      recap: [
+        { title: "이차함수", body: "y=ax²+bx+c (a≠0). x²항이 없으면 일차함수다. a=0이면 이차함수가 아니다." },
+        { title: "폭과 방향", body: "|a|가 클수록 폭이 좁고, a의 부호가 위로 볼록·아래로 볼록을 정한다." },
+        { title: "평행이동", body: "위로 3 → x²+3(괄호 밖), 오른쪽 2 → (x−2)²(괄호 안, 부호 반대)." },
+        { title: "꼭짓점과 축", body: "y=a(x−p)²+q의 꼭짓점은 (p, q), 축은 x=p. 부호를 그대로 옮기지 않는다." },
+        { title: "최댓값·최솟값", body: "a>0이면 q가 최솟값, a<0이면 q가 최댓값. 꼭짓점의 y를 읽는다." },
+        { title: "완전제곱", body: "a를 묶고 가운데 항의 절반을 제곱해 더하고 뺀다. 상수항은 최값이 아니다." },
+        { title: "꼭짓점은 끝이 아니다", body: "이차함수의 정의역은 실수 전체. 그래프는 꼭짓점을 지나 반대쪽으로 계속 간다." },
+      ],
+    },
+
+    /* ═══════════════════════════════ 2단계 ═══════════════════════════════ */
+    2: {
+      key: 2,
+      label: "STAGE 2",
+      name: "심화 · 유담의 계산",
+      shortName: "유담의 계산",
+      tagline: "오개념·실수 함정 → 진엔딩",
+      start: { kicker: "STAGE 2 · 04:10", name: "교정지 뒷면", topic: "유담의 계산 · 첫 화살표" },
+      finale: { kicker: "TRUE · 04:55", name: "부두", topic: "두 점 · 내가 쓴 마지막 줄" },
+      rooms: [
+        /* ─────────────────────────── 2-A · 반대 부호 ─────────────────────────── */
+        {
+          id: "s2r1", no: "01", name: "반대 부호", nameEn: "THE OPPOSITE SIGN",
+          topic: "평행이동의 부호 · 꼭짓점", clock: "04:10", bg: "./assets/img/room-fold.jpg",
+          enter: [
+            { who: "narr", text: "(교정지 뒷면. 유담의 계산이 세 줄로 적혀 있다.)" },
+            { who: "taeo", text: "\"포물선은 정점에서 멈춘다 → 항로가 거기서 끝난다 → 배는 닿을 수 없다.\"" },
+            { who: "sion", text: "첫 화살표가 이상해요. 왜 멈춰요?" },
+            { who: "taeo", text: "정의역을 정한 사람이 없어. 그래프는 정점을 지나 계속 가." },
+            { who: "narr", text: "(교정지에 빨간 동그라미가 하나 찍혀 있다. 어제 다른 장에서 같은 실수를 한 흔적.)" },
+            { who: "sion", text: "이 동그라미는 뭐예요?" },
+            { who: "taeo", text: "누가 같은 자리에서 틀렸다는 표시야. 부호를 반대로 옮긴 사람." },
+            { who: "sion", text: "저요." },
+            { who: "taeo", text: "그럼 여기서 바로잡자. 접는 선은 +5인데 식은 −5야." },
+          ],
+          hotspots: [
+            {
+              id: "backPage", x: 50, y: 40, label: "교정지 뒷면", icon: "▤",
+              lines: [
+                { who: "narr", text: "뒷면에 유담의 글씨. 화살표 세 개가 이어져 있다." },
+                { who: "taeo", text: "첫 화살표가 틀렸어. «정점에서 멈춘다»는 말은 어디에도 없어." },
+                { who: "sion", text: "그림에는 끝처럼 보여요." },
+                { who: "taeo", text: "그림은 끝까지 안 그려서 그래. 정의역이 실수 전체야." },
+              ],
+              found: "교정지 뒷면 — 유담의 계산 세 줄. 첫 화살표가 «정점에서 멈춘다».",
+            },
+            {
+              id: "redCircle", x: 26, y: 58, label: "빨간 동그라미", icon: "◯",
+              lines: [
+                { who: "narr", text: "부호 옆에 빨간 동그라미. 다른 장의 교정지와 같은 모양이다." },
+                { who: "taeo", text: "다른 장에서도 누가 부호를 반대로 옮겼어." },
+                { who: "sion", text: "그게 저예요. 처음 배울 때요." },
+                { who: "taeo", text: "시온, 그때 틀린 자리를 지금 고치면 돼." },
+              ],
+              found: "빨간 동그라미 — 부호를 반대로 옮긴 자리. 다른 장과 같은 흔적.",
+            },
+            {
+              id: "creaseLine", x: 70, y: 56, label: "접는 선 +5", icon: "▥",
+              lines: [
+                { who: "narr", text: "해도에 접는 선이 하나 그어져 있다. 눈금은 +5." },
+                { who: "taeo", text: "접는 선이 +5면 식은 (x−5)²이야. 괄호 안이 반대." },
+                { who: "sion", text: "이번엔 안 헷갈려요." },
+                { who: "taeo", text: "그 말을 믿을게." },
+              ],
+              found: "접는 선 +5 — 식은 (x−5)². 접는 선과 식의 부호는 반대.",
+            },
+          ],
+          gate: {
+            clues: ["backPage", "redCircle", "creaseLine"],
+            nudge: [
+              { who: "taeo", text: "교정지 뒷면, 빨간 동그라미, 그리고 접는 선. 셋부터 보자." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "반대 부호", sub: "THE OPPOSITE SIGN", icon: "▥",
+            lead: "유담의 계산에서 틀린 첫 화살표를 고칩니다. 부호를 반대로 옮기지 마세요.",
+            steps: [
+              {
+                type: "fields",
+                lead: "접는 선이 +5인 해도입니다.",
+                prompt: "y=(x−5)²의 꼭짓점은?",
+                fields: [
+                  { key: "p", label: "꼭짓점 x", answer: "5", example: "5", width: 4, decimal: true,
+                    traps: [{ v: "-5", who: "sion", text: "괄호가 0이 되는 x는 5야. 식의 부호를 그대로 옮기지 마." }] },
+                  { key: "q", label: "꼭짓점 y", answer: "0", example: "0", width: 4, decimal: true,
+                    traps: [{ v: "5", who: "taeo", text: "괄호 밖은 비어 있어. q는 0이야." }] },
+                ],
+                wrong: { who: "taeo", text: "괄호를 0으로 만드는 값을 찾아. 괄호 밖도 봐." },
+              },
+              {
+                type: "choice",
+                lead: "해도를 오른쪽으로 3해리 옮깁니다.",
+                prompt: "y=x²을 오른쪽 3만큼 이동한 식은?",
+                options: [
+                  { text: "y=(x−3)²", ok: true },
+                  { text: "y=(x+3)²", who: "sion", feedback: "오른쪽 이동은 괄호 안이 −야. 접는 선은 +3인데 식은 −3인 이유야." },
+                  { text: "y=x²+3", who: "taeo", feedback: "그건 위로 옮긴 식이야. 가로 이동은 괄호 안이야." },
+                ],
+              },
+            ],
+            wrong: { who: "taeo", text: "접는 선은 +, 식은 −. 두 자리를 나란히 놓고 봐." },
+            solveLines: [
+              { who: "taeo", text: "(5, 0), 그리고 (x−3)²." },
+              { who: "sion", text: "이번엔 안 틀렸어요." },
+              { who: "taeo", text: "첫 화살표를 지웠어. «정점에서 멈춘다»가 없어졌어." },
+              { who: "narr", text: "(교정지의 첫 화살표 위에 빨간 가로줄이 그어진다.)" },
+            ],
+            explanation: `
+              <h4>평행이동의 부호 — 유담의 첫 화살표</h4>
+              <p>유담의 계산 첫 줄은 «포물선은 정점에서 멈춘다»였습니다. 이차함수의 정의역은 실수 전체이므로
+              그래프는 꼭짓점을 지나 반대쪽으로 계속 내려갑니다.</p>
+              <ul>
+                <li>y=(x−5)² → 괄호가 0이 되는 x=5 → 꼭짓점 <b>(5, 0)</b></li>
+                <li>오른쪽 3 → y=<b>(x−3)²</b> (괄호 안 부호가 반대)</li>
+              </ul>
+              <p class="answer-line">정답 — (5, 0) · (x−3)²</p>`,
+          },
+          hints: [
+            "유담의 「멈춘다」가 어디서 왔는지 생각해 봐. 누가 그래프를 정점에서 자르라고 했지?",
+            "이차함수는 정의역이 실수 전체야. 정점은 가장 높은 점이지 끝점이 아니야.",
+            "지워진 내려오는 구간을 다시 그려 봐. 그 위에 누나의 배가 또 있어.",
+          ],
+          next: "s2r2",
+        },
+
+        /* ─────────────────────────── 2-B · 폭의 반대 ─────────────────────────── */
+        {
+          id: "s2r2", no: "02", name: "폭의 반대", nameEn: "THE WIDTH REVERSED",
+          topic: "a의 절댓값과 폭", clock: "04:25", bg: "./assets/img/room-dial.jpg",
+          enter: [
+            { who: "narr", text: "(다이얼 앞. 표적판에 두 곡선이 겹쳐 그려져 있다.)" },
+            { who: "taeo", text: "유담의 계산 두 번째 줄은 «폭이 좁으면 먼저 닿는다»야." },
+            { who: "sion", text: "그건 제가 적은 메모예요." },
+            { who: "taeo", text: "그래. 폭과 속도를 섞었어. 계수를 반대로 읽으면 폭도 반대가 돼." },
+            { who: "narr", text: "(표적판에 y=(1/2)x²과 y=4x²이 나란히 있다. 하나는 넓고 하나는 좁다.)" },
+            { who: "sion", text: "4가 더 커 보이는데, 폭은 4가 넓어요?" },
+            { who: "taeo", text: "아니. 4x²이 더 좁아. 계수가 클수록 빨리 올라가니까." },
+            { who: "sion", text: "…제 메모가 거꾸로였네요." },
+            { who: "taeo", text: "메모를 고치자. 대신 지우개는 안 써. 위에 써." },
+          ],
+          hotspots: [
+            {
+              id: "twoCurves", x: 52, y: 46, label: "겹친 두 곡선", icon: "◠",
+              lines: [
+                { who: "narr", text: "가운데가 좁은 곡선, 바깥이 넓은 곡선. 좁은 쪽이 4x²." },
+                { who: "taeo", text: "같은 높이에서 x가 작은 쪽이 좁아." },
+                { who: "sion", text: "4x²이 x가 작아도 높아지네요." },
+                { who: "taeo", text: "그래서 좁아. 계수가 크면 빨리 올라가니까." },
+              ],
+              found: "겹친 두 곡선 — 4x²이 더 좁다. 계수가 클수록 빨리 올라간다.",
+            },
+            {
+              id: "memoFix", x: 30, y: 68, label: "고친 메모", icon: "▤",
+              lines: [
+                { who: "narr", text: "시온의 메모 위에 빨간 펜으로 줄이 그어져 있다." },
+                { who: "sion", text: "제가 그었어요. 「좁으면 빠르다」." },
+                { who: "taeo", text: "대신 뭐라고 썼어?" },
+                { who: "sion", text: "「좁으면 가파르다」." },
+              ],
+              found: "고친 메모 — 「좁으면 빠르다」 위에 「좁으면 가파르다」.",
+            },
+            {
+              id: "negPoint", x: 72, y: 40, label: "음수 눈금", icon: "◍",
+              lines: [
+                { who: "narr", text: "다이얼의 음수 쪽에 점이 하나 찍혀 있다. (1, −3)." },
+                { who: "taeo", text: "y=−3x²이 지나는 점이야. x를 넣으면 부호가 붙어." },
+                { who: "sion", text: "1을 넣으면 3인데, −3이에요?" },
+                { who: "taeo", text: "응. a가 음수니까." },
+              ],
+              found: "음수 눈금 — y=−3x²이 (1, −3)을 지난다.",
+            },
+          ],
+          gate: {
+            clues: ["twoCurves", "memoFix", "negPoint"],
+            nudge: [
+              { who: "taeo", text: "겹친 두 곡선, 고친 메모, 그리고 음수 눈금. 셋부터 보자." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "폭의 반대", sub: "THE WIDTH REVERSED", icon: "◍",
+            lead: "폭과 계수를 반대로 읽지 마세요. 절댓값이 클수록 폭이 좁습니다.",
+            steps: [
+              {
+                type: "choice",
+                lead: "표적판의 두 곡선을 비교합니다.",
+                prompt: "y=(1/2)x²과 y=4x² 중 폭이 좁은 것은?",
+                options: [
+                  { text: "y=4x²", ok: true },
+                  { text: "y=(1/2)x²", who: "sion", feedback: "절댓값이 클수록 좁아. 폭과 계수를 반대로 읽었어." },
+                ],
+              },
+              {
+                type: "choice",
+                lead: "다이얼을 −3에 맞춥니다.",
+                prompt: "y=−3x²이 지나는 점은?",
+                options: [
+                  { text: "(1, −3)", ok: true },
+                  { text: "(1, 3)", who: "sion", feedback: "a가 음수면 함숫값에 −가 붙어." },
+                  { text: "(−1, −3)", who: "taeo", feedback: "x=−1이어도 제곱하면 1. 부호는 a에서 와." },
+                ],
+              },
+            ],
+            wrong: { who: "taeo", text: "계수의 절댓값을 봐. 부호는 방향, 크기는 폭이야." },
+            solveLines: [
+              { who: "taeo", text: "4x², 그리고 (1, −3)." },
+              { who: "sion", text: "메모를 고쳤어요. 이제 안 헷갈려요." },
+              { who: "taeo", text: "두 번째 화살표도 지웠어. «폭이 좁으면 먼저 닿는다»." },
+              { who: "narr", text: "(표적판에서 두 곡선이 제자리로 돌아간다. 좁은 쪽이 안쪽에 선다.)" },
+            ],
+            explanation: `
+              <h4>a의 절댓값과 폭</h4>
+              <p>y=ax²에서 |a|가 클수록 그래프가 빨리 올라가므로 폭이 <b>좁습니다</b>.</p>
+              <ul>
+                <li>y=4x²은 y=(1/2)x²보다 좁다.</li>
+                <li>y=−3x²은 (1, −3)을 지난다. a가 음수면 함숫값의 부호가 바뀐다.</li>
+              </ul>
+              <p class="answer-line">정답 — y=4x² · (1, −3)</p>`,
+          },
+          hints: [
+            "폭이 좁은 쪽은 같은 높이에 더 빨리 오르는 쪽이야.",
+            "계수의 절댓값이 폭을 정해. 부호는 방향이야.",
+            "고친 메모를 다시 봐. 시온이 뭐라고 고쳐 썼지?",
+          ],
+          next: "s2r3",
+        },
+
+        /* ─────────────────────────── 2-C · 상수항은 최솟값이 아니다 ─────────────────────────── */
+        {
+          id: "s2r3", no: "03", name: "상수항은 최솟값이 아니다", nameEn: "THE CONSTANT TRAP",
+          topic: "일반형 · 완전제곱", clock: "04:35", bg: "./assets/img/room-press.jpg",
+          enter: [
+            { who: "narr", text: "(인쇄실. 인쇄기 판에 일반형 세 개가 조판되어 있다.)" },
+            { who: "taeo", text: "유담의 계산 세 번째 줄은 «최솟값은 상수항»이야." },
+            { who: "sion", text: "x²−4x+3이면 최솟값이 3이에요?" },
+            { who: "taeo", text: "그게 틀린 자리야. 3은 x가 0일 때의 값이야." },
+            { who: "sion", text: "그럼 최솟값은요?" },
+            { who: "taeo", text: "접어서 봐. (x−2)²−1. 제일 낮은 자리는 −1이야." },
+            { who: "narr", text: "(인쇄기 판 아래에 누군가의 계산이 연필로 적혀 있다. «2x²−8x+5 → 꼭짓점 (−2, −3)».)" },
+            { who: "sion", text: "이건 a를 안 묶은 계산이에요." },
+            { who: "taeo", text: "그래. 2로 묶어야 해." },
+          ],
+          hotspots: [
+            {
+              id: "plate1", x: 32, y: 50, label: "조판된 일반형", icon: "▥",
+              lines: [
+                { who: "narr", text: "인쇄기 판에 x²−4x+3, 2x²−8x+5가 조판되어 있다." },
+                { who: "taeo", text: "일반형은 상수항이 최값이 아니야. 접어야 보여." },
+                { who: "sion", text: "x²−4x+3은 (x−2)²−1이에요." },
+                { who: "taeo", text: "응. 그러면 최솟값이 −1." },
+              ],
+              found: "조판된 일반형 — x²−4x+3=(x−2)²−1. 최솟값은 상수항이 아니다.",
+            },
+            {
+              id: "pencilNote", x: 62, y: 70, label: "연필 계산", icon: "▤",
+              lines: [
+                { who: "narr", text: "판 아래 연필 글씨. «2x²−8x+5 → (−2, −3)». a를 묶지 않은 계산." },
+                { who: "sion", text: "누구 계산이에요?" },
+                { who: "taeo", text: "유담 거야. a를 안 묶으면 괄호 안 부호가 뒤집혀." },
+                { who: "sion", text: "2로 묶으면 2(x−2)²−3이에요." },
+                { who: "taeo", text: "꼭짓점은 (2, −3). 부호가 반대야." },
+              ],
+              found: "연필 계산 — a를 안 묶어 꼭짓점을 (−2, −3)으로 적었다.",
+            },
+            {
+              id: "inkWell", x: 82, y: 46, label: "잉크 단지", icon: "◍",
+              lines: [
+                { who: "narr", text: "잉크 단지가 반쯤 비어 있다. 밤새 조판한 흔적." },
+                { who: "taeo", text: "유담은 여기서 세 줄을 다 짰어. 세 줄 다 첫 화살표가 틀렸어." },
+                { who: "sion", text: "셋 다요?" },
+                { who: "taeo", text: "응. 하나는 정점에서 멈추고, 하나는 폭을 반대로 읽고, 하나는 상수항을 최솟값으로 봤어." },
+              ],
+              found: "잉크 단지 — 유담이 여기서 세 줄을 짰다. 셋 다 틀린 화살표.",
+            },
+          ],
+          gate: {
+            clues: ["plate1", "pencilNote", "inkWell"],
+            nudge: [
+              { who: "taeo", text: "조판된 일반형, 연필 계산, 그리고 잉크 단지. 셋부터 보자." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "상수항은 최솟값이 아니다", sub: "THE CONSTANT TRAP", icon: "▢",
+            lead: "일반형을 표준형으로 접어 최값을 읽습니다. 상수항을 그대로 쓰지 마세요.",
+            steps: [
+              {
+                type: "fields",
+                lead: "조판된 첫 식입니다.",
+                prompt: "y=x²−4x+3의 최솟값은?",
+                fields: [
+                  { key: "m", label: "최솟값", answer: "-1", example: "-1", width: 4, decimal: true,
+                    traps: [
+                      { v: "3", who: "sion", text: "(x−2)²−1로 고쳐 q를 읽어. 상수항 3은 y절편이야." },
+                      { v: "2", who: "taeo", text: "2는 꼭짓점의 x야. 높이를 물었어." },
+                    ] },
+                ],
+                wrong: { who: "taeo", text: "−4x의 절반은 −2. 제곱은 4. 3−4를 해." },
+              },
+              {
+                type: "fields",
+                lead: "두 번째 식은 계수가 있습니다. 먼저 2로 묶습니다.",
+                prompt: "y=2x²−8x+5의 꼭짓점은?",
+                fields: [
+                  { key: "p", label: "꼭짓점 x", answer: "2", example: "2", width: 4, decimal: true,
+                    traps: [{ v: "-2", who: "sion", text: "2로 묶으면 2(x−2)²−3. 괄호 안 부호를 뒤집어." }] },
+                  { key: "q", label: "꼭짓점 y", answer: "-3", example: "-3", width: 4, decimal: true,
+                    traps: [{ v: "5", who: "taeo", text: "5는 상수항이야. 2(x−2)²−3이니까 q는 −3." },
+                            { v: "3", who: "taeo", text: "부호를 확인해. −8+5=−3이야." }] },
+                ],
+                wrong: { who: "taeo", text: "2(x²−4x)+5. 안에서 4를 더하고 빼." },
+              },
+            ],
+            wrong: { who: "taeo", text: "a를 묶고 완전제곱해. 상수항은 최값이 아니야." },
+            solveLines: [
+              { who: "taeo", text: "최솟값 −1, 꼭짓점 (2, −3)." },
+              { who: "sion", text: "세 번째 화살표도 지웠어요." },
+              { who: "taeo", text: "이제 유담의 계산에 화살표가 하나도 안 남았어." },
+              { who: "narr", text: "(인쇄기 판의 연필 글씨 위로 빨간 줄이 그어진다.)" },
+            ],
+            explanation: `
+              <h4>일반형의 최값 — 상수항의 함정</h4>
+              <p>y=x²−4x+3 = (x−2)²−1 → 최솟값 <b>−1</b>입니다. 상수항 3은 x=0일 때의 값(y절편)입니다.</p>
+              <p>y=2x²−8x+5 = 2(x²−4x)+5 = 2(x−2)²−8+5 = <b>2(x−2)²−3</b> → 꼭짓점 <b>(2, −3)</b>.
+              a를 묶지 않으면 괄호 안 부호가 뒤집혀 (−2, −3)으로 적게 됩니다.</p>
+              <p class="answer-line">정답 — −1 · (2, −3)</p>`,
+          },
+          hints: [
+            "상수항은 x가 0일 때의 값이야. 가장 낮은 자리인지 확인해 봐.",
+            "계수가 있으면 그 계수로 먼저 묶어. 그러면 안이 x²−4x가 돼.",
+            "연필 계산의 괄호 부호를 봐. a를 안 묶어서 반대가 됐어.",
+          ],
+          next: "s2r4",
+        },
+
+        /* ─────────────────────────── 2-D · 변형 방 · 거울 ─────────────────────────── */
+        {
+          id: "s2r4", no: "04", name: "변형 방 · 거울", nameEn: "THE MIRROR VARIANT",
+          topic: "a의 부호 · a=0의 경계", clock: "04:45", bg: "./assets/img/room-mirror.jpg",
+          enter: [
+            { who: "narr", text: "(물마당. 수면에 이번엔 다른 곡선이 비쳐 있다.)" },
+            { who: "taeo", text: "같은 거울인데 수가 바뀌었어. 이번엔 a가 0인 경우도 있어." },
+            { who: "sion", text: "a가 0이면 이차함수가 아니에요." },
+            { who: "taeo", text: "그래. 그게 이차함수의 경계야." },
+            { who: "narr", text: "(물 위에 (1/2)(x−3)²−2의 곡선이 흔들린다. 비친 모양은 위로 볼록하다.)" },
+            { who: "sion", text: "이번에도 뒤집혀 보여요." },
+            { who: "taeo", text: "거울이 한 번, 부호가 한 번. 두 번 뒤집으면 원래대로야." },
+            { who: "sion", text: "…그럼 이번엔 제가 먼저 읽어 볼게요." },
+          ],
+          hotspots: [
+            {
+              id: "surface2", x: 50, y: 44, label: "수면의 곡선", icon: "◠",
+              lines: [
+                { who: "narr", text: "수면에 비친 곡선이 위로 볼록. 원래는 아래로 볼록한 (1/2)(x−3)²−2." },
+                { who: "sion", text: "a가 1/2니까 양수예요. 그래서 아래로 볼록." },
+                { who: "taeo", text: "맞아. 이번엔 안 헷갈렸어." },
+              ],
+              found: "수면의 곡선 — (1/2)(x−3)²−2. a>0이라 아래로 볼록.",
+            },
+            {
+              id: "zeroDial", x: 26, y: 62, label: "0 눈금", icon: "◍",
+              lines: [
+                { who: "narr", text: "다이얼에 0이 새겨져 있다. 0에 맞추면 곡선이 사라지고 직선이 남는다." },
+                { who: "taeo", text: "a=0이면 x²항이 없어져. 일차함수가 돼." },
+                { who: "sion", text: "이차함수의 경계예요." },
+                { who: "taeo", text: "그래. 경계는 답이 아니야. 넘어가면 다른 함수야." },
+              ],
+              found: "0 눈금 — a=0이면 이차함수가 아니라 일차함수.",
+            },
+            {
+              id: "twoCircles", x: 74, y: 60, label: "두 개의 동그라미", icon: "◯",
+              lines: [
+                { who: "narr", text: "교정지에 빨간 동그라미가 두 개. 이 장에서 찍힌 것과 다른 장의 것." },
+                { who: "taeo", text: "같은 실수를 두 번 하면 동그라미가 두 개야." },
+                { who: "sion", text: "저는 한 번만 했어요." },
+                { who: "taeo", text: "그 한 번을 지금 지우는 거야. 위에 고쳐서." },
+              ],
+              found: "두 개의 동그라미 — 같은 실수의 흔적. 지우지 않고 덮어쓴다.",
+            },
+          ],
+          gate: {
+            clues: ["surface2", "zeroDial", "twoCircles"],
+            nudge: [
+              { who: "taeo", text: "수면의 곡선, 0 눈금, 그리고 두 동그라미. 셋부터 보자." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "변형 방 · 거울", sub: "MIRROR VARIANT", icon: "◠",
+            lead: "같은 기믹, 바뀐 수. 수면을 눌러 확인하고 최솟값을 읽습니다.",
+            steps: [
+              {
+                type: "mirror",
+                lead: "물에 비친 곡선이 위로 볼록입니다. 수면을 눌러 거울을 걷어 보세요.",
+                prompt: "원래 곡선 (1/2)(x−3)²−2의 a의 부호는?",
+                options: [
+                  { text: "양수 (a > 0)", ok: true },
+                  { text: "음수 (a < 0)", who: "sion", feedback: "비친 게 위로 볼록이면 원래는 아래로 볼록. a=1/2은 양수야." },
+                ],
+                hint: "수면을 누르면 곡선이 물 위로 올라온다.",
+              },
+              {
+                type: "fields",
+                lead: "곡선이 물 위로 올라왔습니다. 꼭짓점의 높이를 읽습니다.",
+                prompt: "y=(1/2)(x−3)²−2의 최솟값은?",
+                fields: [
+                  { key: "m", label: "최솟값", answer: "-2", example: "-2", width: 4, decimal: true,
+                    traps: [
+                      { v: "-3", who: "sion", text: "−3은 꼭짓점의 x야. 높이는 괄호 밖의 −2." },
+                      { v: "3", who: "taeo", text: "3은 꼭짓점의 x야. 최솟값은 q야." },
+                    ] },
+                ],
+                wrong: { who: "taeo", text: "a가 양수면 꼭짓점의 y가 최솟값이야. 괄호 밖을 읽어." },
+              },
+              {
+                type: "choice",
+                lead: "다이얼을 0에 맞춥니다.",
+                prompt: "y=ax²에서 a=0이면?",
+                options: [
+                  { text: "이차함수가 아니다 (일차함수)", ok: true },
+                  { text: "이차함수다", who: "sion", feedback: "a=0이면 x²항이 사라져. 일차함수가 돼." },
+                ],
+              },
+            ],
+            wrong: { who: "taeo", text: "거울과 부호, 그리고 a=0의 경계를 확인해." },
+            solveLines: [
+              { who: "taeo", text: "a는 양수, 최솟값 −2, 그리고 a=0이면 이차함수가 아니야." },
+              { who: "sion", text: "제가 먼저 읽었어요. 이번엔 맞았어요." },
+              { who: "taeo", text: "이제 마지막이야. 정점 너머를 그리자." },
+              { who: "narr", text: "(수면이 잔잔해지고, 곡선이 해도 위로 옮겨진다.)" },
+            ],
+            explanation: `
+              <h4>경계의 확인 — a=0</h4>
+              <p>y=(1/2)(x−3)²−2는 a&gt;0이므로 아래로 볼록하고, 꼭짓점 (3, −2)가 최솟값입니다.</p>
+              <p><b>a=0</b>이면 x²항이 사라져 y=bx+c, 곧 일차함수가 됩니다. 이차함수의 정의가 a≠0인 이유입니다.</p>
+              <p class="answer-line">정답 — 양수(+) · −2 · 이차함수가 아니다</p>`,
+          },
+          hints: [
+            "거울은 한 번, 부호는 한 번. 두 번 뒤집으면 원래대로야.",
+            "a=1/2은 양수야. 아래로 볼록이 원래 모양이야.",
+            "a=0이면 x²항이 사라져. 그때는 무슨 함수가 되지?",
+          ],
+          next: "s2r5",
+        },
+
+        /* ─────────────────────────── 2-E · 정점 너머 ─────────────────────────── */
+        {
+          id: "s2r5", no: "05", name: "정점 너머", nameEn: "BEYOND THE VERTEX",
+          topic: "같은 높이 두 번 · 진엔딩", clock: "04:52", bg: "./assets/img/room-dock.jpg",
+          enter: [
+            { who: "narr", text: "(부두. 새벽 다섯 시가 가까운 바다다. 기운 항로의 배가 정점을 넘어 내려오고 있다.)" },
+            { who: "taeo", text: "유담의 계산이 틀린 자리를 다 찾았어. 이제 마지막 줄만 남았어." },
+            { who: "sion", text: "누나 항로는 어떻게 긋는 거예요?" },
+            { who: "taeo", text: "높이 5를 지나는 자리를 두 개 찾아. 하나는 올라가면서, 하나는 내려오면서." },
+            { who: "sion", text: "두 번 지나요?" },
+            { who: "taeo", text: "응. −x²+6x=5를 풀면 1과 5야. 정점은 그 사이, 높이 9." },
+            { who: "narr", text: "(시온의 교정지가 바람에 뒤집힌다. 「시온은 정점에서 배를 돌려 돌아오지 않는다」.)" },
+            { who: "sion", text: "선생님, 저도 이 줄 고쳐도 돼요?" },
+            { who: "taeo", text: "그건 네 손으로 써. 나는 펜만 들고 있을게." },
+            { who: "sion", text: "(처음으로 시온의 인형이 뱃사람 실루엣으로 바뀐다.) …두 번 지나면, 돌아올 수 있네요." },
+          ],
+          hotspots: [
+            {
+              id: "routeChart", x: 50, y: 46, label: "기운 항로 해도", icon: "▤",
+              lines: [
+                { who: "narr", text: "해도 위에 누나의 항로가 그려져 있다. 높이 5에 두 점이 찍힌다." },
+                { who: "taeo", text: "올라가는 자리 1, 내려오는 자리 5. 같은 높이야." },
+                { who: "sion", text: "정점은 어디예요?" },
+                { who: "taeo", text: "3. 그때 높이는 9." },
+              ],
+              found: "기운 항로 해도 — 높이 5를 두 번 지난다. x=1과 x=5, 정점은 3.",
+            },
+            {
+              id: "twoMarks", x: 30, y: 64, label: "두 번 지나간 자국", icon: "◉",
+              lines: [
+                { who: "narr", text: "해도에 정점이 두 개처럼 보이는 자국이 있다. 같은 항로를 두 번 그은 흔적." },
+                { who: "taeo", text: "누나가 두 번 그었어. 한 번은 올라가면서, 한 번은 내려오면서." },
+                { who: "sion", text: "그럼 처음부터 두 번이었네요." },
+                { who: "taeo", text: "응. 우리가 한 번으로 센 거야." },
+              ],
+              found: "두 번 지나간 자국 — 정점이 두 개처럼 보이는 흔적. 같은 항로를 두 번.",
+            },
+            {
+              id: "sionProof", x: 74, y: 58, label: "시온의 교정지", icon: "▭",
+              lines: [
+                { who: "narr", text: "시온의 교정지. 「정점에서 배를 돌려 돌아오지 않는다」." },
+                { who: "sion", text: "제 결말이에요. 저는 이걸 받아들였어요." },
+                { who: "taeo", text: "받아들인 것과 맞는 것은 달라. 선을 그으면 바뀌어." },
+                { who: "sion", text: "…제가 써도 돼요?" },
+                { who: "taeo", text: "네 손이어야 해. 대신 써 주면 힘이 없어." },
+              ],
+              found: "시온의 교정지 — 「정점에서 배를 돌려 돌아오지 않는다」. 시온이 직접 고친다.",
+            },
+            {
+              id: "redPen", x: 44, y: 76, label: "빨간 펜", icon: "✎",
+              lines: [
+                { who: "narr", text: "빨간 펜이 해도 위에 놓여 있다. 태오가 들고 있지 않다." },
+                { who: "taeo", text: "펜은 여기 둘게. 쓰는 건 그 사람 손이야." },
+                { who: "sion", text: "선생님은 안 쓰세요?" },
+                { who: "taeo", text: "나는 이미 다 썼어. 내 줄은." },
+              ],
+              found: "빨간 펜 — 해도 위에 놓여 있다. 쓰는 것은 그 사람 손.",
+            },
+            {
+              id: "clock5", x: 86, y: 24, label: "인쇄기의 시계", icon: "◷",
+              lines: [
+                { who: "narr", text: "부두의 시계가 네 시 오십이 분을 가리킨다. 배본까지 여덟 분." },
+                { who: "taeo", text: "여덟 분이면 충분해. 한 줄이면 되니까." },
+              ],
+              found: "인쇄기의 시계 — 네 시 오십이 분. 배본까지 여덟 분.",
+            },
+          ],
+          gate: {
+            clues: ["routeChart", "twoMarks", "sionProof"],
+            nudge: [
+              { who: "taeo", text: "기운 항로 해도, 두 번 지나간 자국, 그리고 시온의 교정지. 셋부터 보자." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "정점 너머", sub: "BEYOND THE VERTEX", icon: "◉",
+            lead: "누나의 항로가 높이 5를 지나는 자리를 모두 찾습니다. 한 번이 아니라 두 번입니다.",
+            steps: [
+              {
+                type: "roots",
+                formula: "−x²+6x = 5",
+                prompt: "높이 5를 지나는 x를 모두 구하세요.",
+                label: "두 자리",
+                example: "예: 1, 5",
+                answers: ["1", "5"],
+                traps: [
+                  { v: "3", who: "sion", text: "높이 5를 두 번 지나. −x²+6x=5를 풀어. 정점 x=3은 높이 9야." },
+                  { v: "−1, 5", who: "taeo", text: "x²−6x+5=0을 인수분해해. (x−1)(x−5)=0. −1이 아니야." },
+                ],
+                wrong: { who: "taeo", text: "이항해서 x²−6x+5=0으로 만들어. 인수분해하면 두 해가 나와." },
+              },
+            ],
+            wrong: { who: "taeo", text: "같은 높이를 두 번 지나. 식을 정리해서 풀어." },
+            solveLines: [
+              { who: "taeo", text: "1과 5. 같은 높이, 서로 다른 x." },
+              { who: "sion", text: "누나는 여기서 한 번, 여기서 또 한 번 지나갔어요." },
+              { who: "taeo", text: "정점만 세면 한 번인데, 길은 두 번이야." },
+              { who: "narr", text: "(해도 위 두 점에 빨간 표시가 찍힌다. 시온이 자기 교정지에 줄을 긋는다.)" },
+            ],
+            explanation: `
+              <h4>정점 너머 — 같은 높이 두 번</h4>
+              <p>−x²+6x=5 → x²−6x+5=0 → (x−1)(x−5)=0 → x=1 또는 x=5.</p>
+              <p>꼭짓점은 x=3, 높이 9입니다. 항로는 높이 5를 <b>올라가면서 한 번, 내려오면서 한 번</b> 지납니다.
+              정점만 세면 한 번이지만, 길은 두 번입니다.</p>
+              <p>그래서 「정점에서 끝난다」는 계산에는 한 구간이 빠져 있습니다. 꼭짓점은 끝이 아니라 가장 높은 곳입니다.</p>
+              <p class="answer-line">정답 — x=1, x=5</p>`,
+          },
+          hints: [
+            "유담의 「멈춘다」가 어디서 왔는지 생각해 봐. 누가 그래프를 정점에서 자르라고 했지?",
+            "이차함수는 정의역이 실수 전체야. 정점은 가장 높은 점이지 끝점이 아니야.",
+            "지워진 내려오는 구간을 다시 그려 봐. 그 위에 누나의 배가 또 있어.",
+          ],
+          next: null,
+        },
+      ],
+      ending: {
+        id: "true",
+        label: "TRUE ENDING · 진엔딩",
+        title: "내가 쓴 마지막 줄",
+        bg: "./assets/img/ending-true-1.jpg",
+        cuts: [
+          { bg: "./assets/img/ending-true-1.jpg", caption: "누나는 여기서 한 번, 여기서 또 한 번 지나갔어." },
+          { bg: "./assets/img/ending-true-2.jpg", caption: "정점만 세면 한 번인데, 길은 두 번이야." },
+          { bg: "./assets/img/ending-true-3.jpg", caption: "꼭짓점은 끝이 아니다. 가장 높은 곳을 지나면 다시 내려오는 길이 있다." },
+        ],
+        letterTitle: "고친 줄",
+        letter: [
+          "꼭짓점은 끝이 아니다.",
+          "가장 높은 곳을 지나면 다시 내려오는 길이 있다.",
+          "",
+          "— 4장, 부두 (빨간 펜) · 쓴 사람 강태오",
+        ],
+        noteKicker: "이면 · 계산의 오류",
+        note: "유담의 계산에서 틀린 화살표는 「포물선은 정점에서 멈춘다」였다. 이차함수의 정의역은 실수 전체이므로 그래프는 꼭짓점을 지나 반대쪽으로 계속 간다. 태오는 누나의 항로를 정점 너머 같은 높이까지 긋고, 배가 두 번 지나간 자리를 표시한다. 시온은 자기 교정지의 줄을 자기 손으로 고친다.",
+        outro: "새벽 다섯 시. 인쇄기는 마지막 면을 물지 않았다. 부두 게시판에는 아무것도 붙지 않았고, 해도 위에는 두 점이 나란히 남아 있다. 다음 날, 책등에는 아홉 번째 장 대신 5장의 제목이 찍힌다 — 「닿을 수 없는 높이」.",
+      },
+      recap: [
+        { title: "정점은 끝이 아니다", body: "정의역이 실수 전체이므로 그래프는 꼭짓점을 지나 반대쪽으로 계속 내려간다." },
+        { title: "평행이동의 부호", body: "접는 선 +5 → 식은 (x−5)². 가로 이동은 괄호 안 부호가 반대다." },
+        { title: "폭과 계수", body: "|a|가 클수록 폭이 좁다. 폭과 계수를 반대로 읽지 않는다." },
+        { title: "상수항은 최값이 아니다", body: "x²−4x+3=(x−2)²−1. 최솟값은 −1이고 상수항 3은 y절편이다." },
+        { title: "a를 묶어라", body: "2x²−8x+5=2(x−2)²−3. a를 안 묶으면 괄호 안 부호가 뒤집힌다." },
+        { title: "같은 높이 두 번", body: "−x²+6x=5 → x=1, 5. 항로는 올라가면서 한 번, 내려오면서 한 번 지난다." },
+        { title: "고친 줄", body: "꼭짓점은 끝이 아니다. 가장 높은 곳을 지나면 다시 내려오는 길이 있다." },
+      ],
+    },
+  },
+};

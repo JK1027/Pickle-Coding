@@ -3661,7 +3661,8 @@
       function vals() { return inputs.map((i) => (i.value.trim() === "" ? NaN : Number(i.value.trim()))); }
       function paintPreview() {
         const v = vals();
-        prev.innerHTML = `<span class="pp-eq">=</span> <span class="pp-expr">${esc(polyText(v[0], v[1], v[2]))}</span>`;
+        const empty = v.some((x) => !isFinite(x));
+        prev.innerHTML = `<span class="pp-eq">=</span> <span class="pp-expr">${empty ? "□" : esc(polyText(v[0], v[1], v[2]))}</span>`;
       }
       paintPreview();
       const actions = document.createElement("div");

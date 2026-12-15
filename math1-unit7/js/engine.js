@@ -316,6 +316,13 @@
   function showScreen(id) {
     document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === id));
   }
+  /* 2단계 입장 암호가 index.html 정적 표기에 남지 않게 — 화면은 언제나 data.js 값으로 맞춘다 */
+  function syncPasswordText() {
+    ["passwordCode", "showCodeBtn"].forEach((id) => {
+      const el = $(id);
+      if (el) el.textContent = GAME.meta.password;
+    });
+  }
   function applyBright() {
     document.documentElement.style.setProperty("--bright", state.bright.toFixed(2));
   }
@@ -1182,8 +1189,39 @@
     save();
   }
   function markWrong(room) {
-    prog().wrong[room.id] = (prog().wrong[room.id] || 0) + 1;
+    const p = prog();
+    p.wrong[room.id] = (p.wrong[room.id] || 0) + 1;
+    /* 같은 방에서 세 번 연속 틀리면 잠깐 잠근다 — 아무 수나 넣어 넘기는 것을 막되, 길게 잠기지는 않게 */
+    p.wrongStreak = p.wrongStreak || {};
+    p.wrongStreak[room.id] = (p.wrongStreak[room.id] || 0) + 1;
+    const hot = p.wrongStreak[room.id] >= 3;
+    if (hot) p.wrongStreak[room.id] = 0;
     save();
+    if (hot) setTimeout(() => lockBriefly($("puzzleBody")), 1400);
+  }
+  function resetStreak(room) {
+    if (!room) return;
+    const p = prog();
+    p.wrongStreak = p.wrongStreak || {};
+    p.wrongStreak[room.id] = 0;
+  }
+  /* 연속 오답 잠금 — 4초 뒤에 스스로 풀린다 */
+  function lockBriefly(bodyEl) {
+    if (!bodyEl || !bodyEl.isConnected) return;
+    if (bodyEl.querySelector(".pz-lock")) return;
+    const wrap = document.createElement("div");
+    wrap.className = "pz-lock";
+    wrap.innerHTML = '<div class="pz-lock-box"><b>잠깐 멈춘다</b>'
+      + '<span>같은 자리에서 세 번 틀렸다. <em>4</em>초 뒤에 다시 열린다.</span></div>';
+    bodyEl.appendChild(wrap);
+    bodyEl.classList.add("locked");
+    const em = wrap.querySelector("em");
+    let left = 4;
+    const t = setInterval(() => {
+      left -= 1;
+      if (em) em.textContent = String(Math.max(0, left));
+      if (left <= 0) { clearInterval(t); wrap.remove(); bodyEl.classList.remove("locked"); }
+    }, 1000);
   }
   function bad(room, who, text, body) {
     markWrong(room);
@@ -1193,6 +1231,7 @@
     if (body) setFeedback(body, who, text);
   }
   function good() {
+    resetStreak(currentRoom());
     Sound.sfx.pickup();
   }
 
@@ -1356,13 +1395,12 @@
       input.inputMode = f.decimal || decimalAllowed ? "decimal" : "numeric";
       input.autocomplete = "off";
       input.spellcheck = false;
-      input.maxLength = f.width || 6;
-      input.placeholder = "?";
+      input.maxLength = (f.width || 6) + 3; /* 분수(12/5)까지 들어가게 여유 */
+      input.placeholder = "숫자만";
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
-        input.value = input.value.replace(f.decimal ? /[^0-9.\-]/g : /[^0-9\-]/g, "");
-        input.value = input.value.replace(/(?!^)-/g, "");
+        input.value = cleanNumText(input.value, !!(f.decimal || decimalAllowed));
         clearFeedback();
       });
       input.addEventListener("keydown", (e) => {
@@ -1376,7 +1414,43 @@
       grid.appendChild(wrap);
     });
     container.appendChild(grid);
+    /* 입력 형식 안내 — 무엇을 어떻게 적는지 칸 옆에서 바로 보이게 */
+    const guide = document.createElement("div");
+    guide.className = "input-guide";
+    guide.textContent = "숫자만 적으세요 · 단위(개·cm·cm²·cm³·도)는 빼고 · 분수는 3/4처럼 적어도 됩니다";
+    container.appendChild(guide);
     return grid;
+  }
+  /* 입력칸 정리 — 전각 숫자·유니코드 빼기표를 일반 숫자로 바꾸고, 숫자·소수점·앞자리 - ·분수 / 만 남긴다 */
+  function cleanNumText(raw, decimalAllowed) {
+    let v = String(raw == null ? "" : raw)
+      .replace(/[−–—]/g, "-")
+      .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+      .replace(/[．]/g, ".");
+    v = v.replace(decimalAllowed ? /[^0-9.\-\/]/g : /[^0-9\-\/]/g, "");
+    const neg = v.trim().startsWith("-");
+    v = v.replace(/-/g, "");
+    const parts = v.split("/");
+    if (parts.length > 2) v = parts[0] + "/" + parts.slice(1).join("");
+    return (neg ? "-" : "") + v;
+  }
+  /* 적힌 값을 수로 읽는다 — "12", "-3", "3/4"(=0.75), "6/2"(=3), "１２" */
+  function parseNum(v) {
+    if (v == null) return NaN;
+    const s = String(v).trim()
+      .replace(/[−–—]/g, "-")
+      .replace(/[,\s]/g, "")
+      .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+    if (!s) return NaN;
+    const m = s.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);
+    if (m) {
+      const den = Number(m[2]);
+      if (!den) return NaN;
+      return Number(m[1]) / den;
+    }
+    if (!/^-?\d+(?:\.\d+)?$/.test(s)) return NaN;
+    const n = Number(s);
+    return isFinite(n) ? n : NaN;
   }
   function readFields(container) {
     const out = {};
@@ -1389,8 +1463,8 @@
   }
   function numEq(a, b) {
     if (a === "" || a == null) return false;
-    const x = Number(a);
-    const y = Number(b);
+    const x = parseNum(a);
+    const y = parseNum(b);
     if (!isFinite(x) || !isFinite(y)) return false;
     return Math.abs(x - y) < 1e-6;
   }
@@ -4354,6 +4428,7 @@
     });
     bind();
     $("playerName").value = state.name && state.name !== "최도경" ? state.name : "";
+    syncPasswordText();
     applyBright();
     Sound.setSfx(state.sfx);
     Sound.setVolume(state.vol);

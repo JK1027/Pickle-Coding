@@ -2572,6 +2572,18 @@
     });
     $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
 
+    /* 기록 시간 — 탭을 떠나 있거나 창을 닫으면 그 구간을 정산하고, 돌아오면 새로 잰다.
+       (새로고침·앱 전환에서 이미 플레이한 시간이 사라지지 않게) */
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        if (state.stageStartedAt) clockAccrue();
+      } else if (!state.stageStartedAt && $("screen-game").classList.contains("active")) {
+        state.stageStartedAt = Date.now();
+        save();
+      }
+    });
+    window.addEventListener("pagehide", () => { if (state.stageStartedAt) clockAccrue(); });
+
     $("copyCode").addEventListener("click", copyPassword);
     $("passwordSubmit").addEventListener("click", submitPassword);
     $("passwordInput").addEventListener("input", () => {

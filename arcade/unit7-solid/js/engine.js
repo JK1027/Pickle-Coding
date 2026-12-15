@@ -213,8 +213,8 @@
   function applyNetFit() {
     if (!sc.netBox || !sc.netPieces.length) return;
     var t = sceneTier();
-    var kw = t === 'wide' ? 0.80 : (t === 'square' ? 0.86 : 0.82);
-    var kh = t === 'wide' ? 0.66 : (t === 'square' ? 0.66 : 0.50);
+    var kw = t === 'wide' ? 0.70 : (t === 'square' ? 0.78 : 0.80);
+    var kh = t === 'wide' ? 0.52 : (t === 'square' ? 0.52 : 0.40);
     sc.netScale = Math.min(kw * sc.W / sc.netBox.bw, kh * sc.H / sc.netBox.bh) / Math.max(1, R.CAM.s);
   }
 
@@ -675,7 +675,7 @@
   }
 
   /* -------------------------------------------------------------- 전개도 */
-  var NET_PLANE_Y = 0.12;
+  var NET_PLANE_Y = 0.44;
   function netWorld(p) {
     var a = R.CAM.yaw, s = sc.netScale;
     return R.v3(p.x * s * Math.cos(a), p.y * s + NET_PLANE_Y, p.x * s * Math.sin(a));
@@ -846,7 +846,7 @@
           var gl2 = ghost.map(R.proj);
           ctx.save();
           ctx.setLineDash([4, 4]);
-          ctx.strokeStyle = 'rgba(150,140,120,.45)';
+          ctx.strokeStyle = 'rgba(150,140,120,.30)';
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(gl2[0].x, gl2[0].y);
@@ -1367,16 +1367,6 @@
     ctx.fillStyle = pg; ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 2.4; ctx.stroke();
     ctx.strokeStyle = 'rgba(196,110,60,.9)'; ctx.lineWidth = 1.2; ctx.stroke();
-    /* 회전 궤적 호 */
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255,180,120,.5)';
-    ctx.setLineDash([3, 5]);
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.ellipse(cc.x, cc.y, crpx * 1.12, crpx * 0.36, 0, -0.4, Math.PI * 1.55);
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.restore();
 
     /* 4) 원기둥 + 물 (왼쪽 아래) */
     var cyl = R.meshOf('cylinder');
@@ -3002,6 +2992,13 @@
       if (k === 'ArrowLeft' || k === 'ArrowRight' || k === ' ') KEYS[k] = true;
       if (k >= '1' && k <= '6') {
         var i = parseInt(k, 10) - 1;
+        if (ST.round.mode === 'net' && (ST.phase === 'work' || ST.phase === 'folded') && ST.round.pieces && ST.round.pieces[i]) {
+          if (ST.phase === 'folded') { sc.folded = false; sc.foldK = 0; ST.phase = 'work'; ST.areaOpts = null; }
+          var tpz = ST.round.pieces[i].type;
+          if ((ST.pieces[tpz] || 0) < 8) ST.pieces[tpz] = (ST.pieces[tpz] || 0) + 1;
+          A.tick(); setFeedback(''); renderControls();
+          e.preventDefault(); return;
+        }
         if (ST.phase === 'folded' && ST.round.mode === 'net' && ST.areaOpts && ST.areaOpts[i] != null) {
           commitArea(ST.areaOpts[i]);
           e.preventDefault(); return;

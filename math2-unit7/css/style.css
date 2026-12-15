@@ -31,6 +31,8 @@
 }
 
 * { box-sizing: border-box; }
+/* hidden 속성은 어떤 display 규칙보다 우선한다 (설정의 2단계 암호 줄처럼 hidden으로 숨긴 칸이 보이던 문제) */
+[hidden] { display: none !important; }
 html, body { height: 100%; }
 body {
   margin: 0;
@@ -644,6 +646,20 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 .field.inline-field input { width: 90px; }
 .puzzle-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
 .puzzle-actions .btn-primary { width: auto; min-width: 140px; }
+/* 검산 줄은 시트 바닥에 붙박이 — 시트가 길어도 확인 버튼이 화면 밖으로 밀리지 않는다 (데스크톱·태블릿) */
+@media (min-width: 721px) {
+  .puzzle-actions {
+    position: sticky; bottom: 0; z-index: 3;
+    padding: 10px 0 6px;
+    background: linear-gradient(0deg, #0a0e14 78%, rgba(10,14,20,.9) 92%, transparent);
+  }
+  .puzzle-card .fb { scroll-margin-bottom: 82px; }
+}
+/* 입력 형식 안내 — placeholder는 입력을 시작하면 사라지므로 칸 아래에 늘 남긴다 */
+.input-guide {
+  font-size: 10.5px; color: var(--dim-2); line-height: 1.5;
+  letter-spacing: .01em; margin-top: -2px;
+}
 
 .opt-list { display: flex; flex-direction: column; gap: 8px; }
 .opt {

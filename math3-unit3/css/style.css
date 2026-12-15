@@ -173,7 +173,7 @@ a { color: var(--amber); }
 .title-shade {
   position: absolute; inset: 0;
   background:
-    linear-gradient(90deg, rgba(4,6,10,.95) 0%, rgba(4,6,10,.82) 34%, rgba(4,6,10,.3) 64%, rgba(4,6,10,.55) 100%),
+    linear-gradient(90deg, rgba(4,6,10,.97) 0%, rgba(4,6,10,.9) 40%, rgba(4,6,10,.52) 68%, rgba(4,6,10,.7) 100%),
     linear-gradient(0deg, rgba(4,6,10,.94) 0%, transparent 40%);
 }
 .paper-lines {

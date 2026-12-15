@@ -1,8 +1,8 @@
 /* ==========================================================================
    중2 수학 아케이드 — 「2학년 파크」 허브 스크립트 (arcade/g2/index.html)
    · 각 단원 게임이 저장한 localStorage 값(arcade.g2.{단원}.{게임id}.save)만 읽어
-     별 · 진행도 · 최고 점수 · 등급을 부스 카드에 채운다. (서버 전송 없음)
-   · 게임 폴더가 아직 없는 단원은 조용히 "준비 중"으로 바꾼다.
+     파크 지도 핀 · 부스 카드 · 60초 타임어택 카드 · 퀵 내비 · 기록 모달을 채운다.
+     (서버 전송 없음)
    ========================================================================== */
 (function () {
   'use strict';
@@ -79,6 +79,12 @@
     return out;
   }
 
+  function starsText(stars) {
+    var s = '';
+    for (var i = 0; i < 3; i++) s += i < stars ? '★' : '☆';
+    return s;
+  }
+
   /* ------------------------------------------------------------- 화면 갱신 */
   function paint() {
     var st = readStates();
@@ -122,10 +128,35 @@
       }
     }
 
-    /* 카드 */
+    /* 파크 지도 핀 */
     ORDER.forEach(function (n) {
       var s = st[n];
-      var card = $('[data-unit="' + n + '"]');
+      var pin = $('[data-pin="' + n + '"]');
+      if (!pin) return;
+      pin.classList.toggle('cleared', s.cleared);
+      pin.classList.toggle('played', s.played);
+      pin.classList.toggle('next', nextUnit > 0 && n === nextUnit);
+      var stateTxt = s.cleared ? '클리어 · 별 3개'
+        : s.played ? (s.progress + ' 진행 · 별 ' + s.stars + '개')
+        : '시작 전';
+      var lbl = $('[data-pin-state="' + n + '"]', pin);
+      if (lbl) {
+        lbl.textContent = s.cleared ? '클리어' : (s.played ? s.progress + ' · ' + starsText(s.stars) : '시작 전');
+        lbl.classList.toggle('ok', s.cleared);
+      }
+      pin.setAttribute('aria-label',
+        META[n].num + '단원 ' + META[n].name + ' — ' + META[n].game + ', ' + stateTxt + ', 입장');
+    });
+
+    /* 퀵 내비 — 클리어 표시 */
+    ORDER.forEach(function (n) {
+      var chip = $('[data-qn="' + n + '"]');
+      if (chip) chip.classList.toggle('ok', st[n].cleared);
+    });
+
+    /* 부스 카드 */
+    ORDER.forEach(function (n) {
+      var s = st[n];
 
       $$('[data-stars="' + n + '"] i').forEach(function (it, i) { it.classList.toggle('on', i < s.stars); });
 
@@ -149,20 +180,26 @@
         grade.textContent = (g && g !== '-') ? g : '';
         grade.setAttribute('aria-label', g && g !== '-' ? g + '등급' : '');
       }
+    });
 
-      if (card) {
-        var rec = $('[data-rec="' + n + '"]', card);
-        if (rec) {
-          if (num(s.taScore)) { rec.textContent = '최고 ' + s.taScore + '점'; rec.classList.remove('none'); }
-          else { rec.textContent = '기록 없음'; rec.classList.add('none'); }
-        }
+    /* 60초 타임어택 카드 */
+    ORDER.forEach(function (n) {
+      var rec = $('#timeattack [data-rec="' + n + '"]');
+      if (!rec) return;
+      if (num(st[n].taScore)) {
+        rec.textContent = '최고 ' + st[n].taScore + '점';
+        rec.classList.remove('none');
+      } else {
+        rec.textContent = '기록 없음';
+        rec.classList.add('none');
       }
     });
 
     /* 사이드 기록 rows */
-    $$('[data-row="1"],[data-row="2"],[data-row="3"],[data-row="4"],[data-row="5"],[data-row="6"],[data-row="7"],[data-row="8"]').forEach(function (row) {
+    $$('.dock-row').forEach(function (row) {
       var n = num(row.getAttribute('data-row'));
       var s = st[n];
+      if (!s) return;
       $$('.st i', row).forEach(function (it, i) { it.classList.toggle('on', i < s.stars); });
       var v = $('.v', row);
       if (!v) return;

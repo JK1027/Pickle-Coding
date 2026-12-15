@@ -1227,8 +1227,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .class-strip .class-chip { font-size: 9px; }
 }
 
-@media (hover: none) {
-  /* 터치 화면에는 hover가 없어 라벨이 사라지므로, 무슨 물건인지 늘 보이게 한다 */
+@media (hover: none), (max-width: 900px) {
+  /* 터치 화면·좁은 화면에서는 hover가 없어 라벨이 사라지므로, 무슨 물건인지 늘 보이게 한다 */
   .hotspot .tag { opacity: 1; background: rgba(4,7,11,.74); }
   .hotspot.tag-up .tag { transform: translateX(-50%); }
   .hotspot.tag-right .tag { transform: translateY(-50%); }

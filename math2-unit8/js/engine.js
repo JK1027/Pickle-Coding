@@ -3402,7 +3402,8 @@
             loadEl.appendChild(m);
           }
         });
-        if (drawing || (!drawn && sum !== total)) {
+        /* 뽑기 전에는 숫자가 바뀔 때마다 안내를 새로 적는다 (마지막 하나를 넣었을 때 8/8로) */
+        if (!drawn) {
           read.textContent = sum === total
             ? "여덟 개가 다 들어갔다. 이제 흔들어서 뽑는다."
             : `${step.prompt || "구슬"} — ${sum} / ${total}개`;

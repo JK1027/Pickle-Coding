@@ -3129,10 +3129,19 @@
   }
 
   function startFromQuery() {
-    var m = '';
-    try { m = (new URLSearchParams(window.location.search).get('mode') || '').toLowerCase(); } catch (e) { m = ''; }
+    var q = null;
+    try { q = new URLSearchParams(window.location.search); } catch (e) { q = null; }
+    var m = q ? (q.get('mode') || '').toLowerCase() : '';
+    var st = q ? parseInt(q.get('st'), 10) : 0;
     if (m === 'ta' || m === 'timeattack') { startTimeAttack(); }
     else if (m === 'endless') { startEndless(); }
+    else if (m === 'challenge') { startChallenge(); }
+    else if (st > 0) {
+      /* 수업에서 특정 스테이지부터 바로 시작 (예: ?st=4) */
+      startLesson(false);
+      ST.stageIdx = clamp(st - 1, 0, STAGES.length - 1);
+      openIntro();
+    }
   }
   function bootAll() { boot(); startFromQuery(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootAll);

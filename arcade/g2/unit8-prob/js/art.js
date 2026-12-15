@@ -384,13 +384,15 @@
     var cellH = Math.min(ch, cw * 1.02);
     var gridH = cellH * rows + gap * (rows - 1);
 
-    /* 사건 판 트레이 — 판 전체가 터널 바닥이 된다 */
+    /* 사건 판 트레이 — 칸 묶음에 맞춰 높이를 잡고 가운데 둔다 */
+    var trayH = clamp(gridH + hintH + 46, h * 0.46, h);
+    var trayY = y0 + (h - trayH) / 2;
     ctx.save();
     ctx.fillStyle = 'rgba(240,253,248,.82)';
     ctx.strokeStyle = d.state === 'bad' ? 'rgba(226,87,111,.45)' : 'rgba(47,191,160,.30)';
     ctx.setLineDash([7, 5]);
     ctx.lineWidth = 1.4;
-    rr(ctx, x0 - 4, y0 - 2, w + 8, h + 2, 18);
+    rr(ctx, x0 - 4, trayY, w + 8, trayH, 18);
     ctx.fill(); ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
@@ -399,25 +401,25 @@
     ctx.globalAlpha = 0.5;
     ctx.strokeStyle = 'rgba(47,191,160,.16)';
     ctx.lineWidth = 1;
-    var vpx = x0 + w / 2, vpy = y0 - h * 0.35;
+    var vpx = x0 + w / 2, vpy = trayY - trayH * 0.35;
     for (var gl = 0; gl <= 8; gl++) {
       var bx = x0 + 6 + (w - 12) * gl / 8;
       var tx2 = vpx + (bx - vpx) * 0.30;
       ctx.beginPath();
-      ctx.moveTo(tx2, y0 + 4);
-      ctx.lineTo(bx, y0 + h - 4);
+      ctx.moveTo(tx2, trayY + 4);
+      ctx.lineTo(bx, trayY + trayH - 4);
       ctx.stroke();
     }
     for (var gi = 1; gi <= 3; gi++) {
-      var fy2 = y0 + h * (gi / 4);
+      var fy2 = trayY + trayH * (gi / 4);
       ctx.beginPath();
       ctx.moveTo(x0 + 10, fy2);
-      ctx.quadraticCurveTo(x0 + w / 2, fy2 - h * 0.03, x0 + w - 10, fy2);
+      ctx.quadraticCurveTo(x0 + w / 2, fy2 - trayH * 0.04, x0 + w - 10, fy2);
       ctx.stroke();
     }
     ctx.restore();
 
-    var gy = y0 + Math.max(0, (h - hintH - gridH) * 0.5);
+    var gy = trayY + Math.max(0, (trayH - hintH - gridH) * 0.5);
 
     var labels = [];
     for (var r = 0; r < rows; r++) {

@@ -3795,6 +3795,7 @@
     function parseNumTerm(raw) {
       let s = normNumText(raw);
       if (!s) return null;
+      s = s.replace(/(미터|meter|metre|m)$/g, "");   /* 단위는 화면에 고정되어 있으니 입력에서도 떼어 낸다 */
       let sign = 1;
       if (s[0] === "+") s = s.slice(1);
       else if (s[0] === "-") { sign = -1; s = s.slice(1); }

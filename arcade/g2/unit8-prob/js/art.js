@@ -683,28 +683,34 @@
     var w = area.w - pad * 2, h = area.h - pad * 2;
     var tall = area.h > area.w * 1.02;
 
-    var padH = Math.min(52, h * 0.24);
-    var fieldH = h - padH - 8;
-
-    /* 터널 칸 — 전체 경우 */
+    /* --- 터널 칸 --- */
     var cols = d.cols || Math.min(d.total, 6);
     var rows = Math.ceil(d.total / cols);
     var gap = Math.max(2, Math.min(5, w * 0.012));
-    var laneAreaW = tall ? (w - 14) : (w - Math.min(w * 0.36, 220) - 12);
+    var laneAreaW = tall ? (w - 14) : (w - Math.min(w * 0.36, 220) - 14);
     var cwMax = d.total <= 6 ? 104 : 92;
     var cw = Math.min((laneAreaW - gap * (cols - 1)) / cols, cwMax);
     var gridW = cw * cols + gap * (cols - 1);
     var gx = x0 + (tall ? 7 : 0) + Math.max(0, (laneAreaW - gridW) / 2);
-    var capH = Math.min(18, fieldH * 0.08);
-    var bandMax = tall ? fieldH * 0.46 : fieldH * 0.52;
-    var bandNeed = capH + rows * (cw * 1.10) + gap * (rows - 1) + 12;
-    var bandH = Math.min(bandMax, Math.max(bandNeed, 70));
-    var ch = (bandH - capH - gap * (rows - 1)) / rows;
-    var cellH = Math.min(ch, cw * 1.10);
-    var gridH = cellH * rows + gap * (rows - 1);
-    var gy = y0 + capH + Math.max(0, (bandH - capH - gridH) * 0.5);
+    var capH = Math.min(18, h * 0.035);
+    var cellHc = cw * 1.10;
+    var bandNeed = capH + rows * cellHc + gap * (rows - 1) + 12;
+    var bandH = Math.min(bandNeed, tall ? h * 0.46 : h * 0.60);
 
-    txt(ctx, '터널 ' + d.total + '칸 · 사건 ' + d.hit + '칸', gx, y0 + capH * 0.82, Math.min(11, capH * 0.78), DIM, 800);
+    /* --- 확률 카드 / 숫자 패드 --- */
+    var padH = Math.min(52, h * 0.14);
+    var cardW = tall ? Math.min(w * 0.68, 214) : Math.min(w * 0.28, 196);
+    var cardH = tall ? clamp(h * 0.24, 112, 176) : Math.min(232, h * 0.52);
+    var contentH = tall ? bandH + 14 + cardH : Math.max(bandH, cardH);
+    var blockH = contentH + 14 + padH;
+    var blockTop = y0 + Math.max(0, (h - blockH) * 0.5);
+
+    var cellH = Math.min((bandH - capH - gap * (rows - 1)) / rows, cellHc);
+    var gridH = cellH * rows + gap * (rows - 1);
+    var gy = blockTop + capH + Math.max(0, (bandH - capH - gridH) * 0.5);
+
+    txt(ctx, '터널 ' + d.total + '칸 · 사건 ' + d.hit + '칸', gx, blockTop + capH * 0.80,
+      Math.min(11, capH * 0.80), DIM, 800);
 
     for (var i = 0; i < d.total; i++) {
       var lane = d.lanes[i] || { label: String(i + 1), ok: false };
@@ -729,14 +735,9 @@
         lane.ok ? (d.state === 'ok' ? '#fff' : MINT_D) : DIM, lane.ok ? 900 : 700, 'center');
     }
 
-    /* 확률 카드 */
-    var cardW = tall ? Math.min(w * 0.66, 214) : Math.min(w * 0.28, 196);
-    var cardH = Math.min(fieldH - 6, tall ? h * 0.26 : 232);
-    if (tall) cardH = Math.max(112, Math.min(cardH, fieldH - bandH - padH - 14));
+    /* --- 확률 카드 --- */
     var cardX = tall ? (x0 + (w - cardW) / 2) : (x0 + w - cardW);
-    var cardY = tall
-      ? (y0 + bandH + Math.max(6, (fieldH - bandH - cardH) * 0.42))
-      : (y0 + (fieldH - cardH) * 0.38);
+    var cardY = tall ? (blockTop + bandH + 14) : (blockTop + (contentH - cardH) / 2);
 
     ctx.save();
     ctx.fillStyle = '#fff';
@@ -748,9 +749,12 @@
     noShadow(ctx);
     ctx.restore();
 
-    var slotW = cardW * 0.62, slotH = cardH * 0.34;
+    mtx(ctx, 'PROBABILITY CARD', cardX + cardW * 0.5, cardY + Math.min(14, cardH * 0.11),
+      Math.min(9, cardH * 0.055), GOLD_D, 900, 'center');
+
+    var slotW = cardW * 0.66, slotH = cardH * 0.30;
     var slotX = cardX + (cardW - slotW) / 2;
-    var numY = cardY + cardH * 0.17;
+    var numY = cardY + cardH * 0.20;
     var denY = cardY + cardH * 0.60;
 
     [[d.pick.num, numY, 'num'], [d.pick.den, denY, 'den']].forEach(function (sl) {
@@ -764,9 +768,9 @@
       ctx.fill(); ctx.stroke();
       ctx.restore();
       var hasV = sl[0] !== null && sl[0] !== '' && sl[0] !== undefined;
-      var ph = sl[2] === 'num' ? '사건 수' : '전체 수';
-      mtx(ctx, hasV ? String(sl[0]) : ph, slotX + slotW / 2, sl[1] + slotH * 0.68,
-        hasV ? Math.min(slotH * 0.56, 24) : Math.min(slotH * 0.36, 12),
+      var ph2 = sl[2] === 'num' ? '사건 수' : '전체 수';
+      mtx(ctx, hasV ? String(sl[0]) : ph2, slotX + slotW / 2, sl[1] + slotH * 0.68,
+        hasV ? Math.min(slotH * 0.56, 24) : Math.min(slotH * 0.40, 12),
         hasV ? INK : (act ? MINT_D : DIM), hasV ? 900 : 700, 'center');
       hit(hits, 'slot', sl[2] === 'num' ? 0 : 1, sl[2], slotX, sl[1], slotW, slotH);
     });
@@ -779,20 +783,18 @@
     ctx.lineTo(cardX + cardW * 0.84, cardY + cardH * 0.535);
     ctx.stroke();
     ctx.restore();
-    mtx(ctx, 'PROBABILITY CARD', cardX + cardW * 0.5, cardY + cardH * 0.055 + 2, Math.min(9, cardH * 0.05), GOLD_D, 900, 'center');
 
-    /* 약분 결과 */
     if (d.state === 'ok' && d.simplified) {
-      mtx(ctx, '= ' + d.simplified, cardX + cardW / 2, cardY + cardH - 4, Math.min(12, cardH * 0.09), MINT_D, 900, 'center');
+      mtx(ctx, '= ' + d.simplified, cardX + cardW / 2, cardY + cardH - 6, Math.min(12, cardH * 0.085), MINT_D, 900, 'center');
     }
 
-    /* 숫자 카드 패드 */
-    var padY = y0 + h - padH;
+    /* --- 숫자 카드 패드 --- */
+    var padY = blockTop + contentH + 14;
     var n = d.pad.length;
     var pg = Math.min(8, w * 0.016);
     var pw = Math.min((w - pg * (n - 1)) / n, 92);
     var padX0 = x0 + Math.max(0, (w - (pw * n + pg * (n - 1))) / 2);
-    txt(ctx, '숫자 카드', padX0 + 2, padY - 2, Math.min(9.5, padH * 0.17), DIM, 800);
+    txt(ctx, '숫자 카드', padX0 + 2, padY - 3, Math.min(9.5, padH * 0.18), DIM, 800);
     for (var k = 0; k < n; k++) {
       var px = padX0 + k * (pw + pg), py = padY;
       var used = (String(d.pick.num) === String(d.pad[k])) || (String(d.pick.den) === String(d.pad[k]));

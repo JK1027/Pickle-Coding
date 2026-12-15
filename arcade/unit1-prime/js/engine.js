@@ -623,7 +623,7 @@
     SFX.play('cut', { p: p, n: S.combo });
     addCombo(1);
     addOrb(b.x, b.y - b.r * 0.4, p);
-    addScore((50 + 8 * Math.min(10, S.combo)) * comboMult());
+    addScore((48 + 6 * Math.min(10, S.combo)) * comboMult());
 
     if (b.kind === 'plain') {
       var nn = b.n / p;
@@ -1874,7 +1874,7 @@
   }
   function comboMult() {
     if (!S) return 1;
-    return 1 + Math.min(2, Math.floor(S.combo / 6) * 0.5);
+    return 1 + Math.min(1, Math.floor(S.combo / 8) * 0.5);
   }
   function setPrompt(text) {
     if (!el.prompt) return;

@@ -603,9 +603,9 @@
       var c = pick([1, 2, 3]);
       var lab = ['앞앞', '앞뒤', '뒤앞', '뒤뒤'];
       return {
-        q: '동전 두 개 — ' + lab[c - 1] + '가 나올 확률',
+        q: '동전 두 개 — ' + lab[c - 1] + '이 나올 확률',
         steps: [{
-          type: 'ratio', ask: '동전 두 개를 던져 ' + lab[c - 1] + '가 나올 확률 — 네 칸 중 한 칸이에요',
+          type: 'ratio', ask: '동전 두 개를 던져 ' + lab[c - 1] + '이 나올 확률 — 네 칸 중 한 칸이에요',
           total: 4, hit: 1, cols: 4, lanes: lanesOf(4, [c], lab),
           answer: [1, 4], pad: [1, 2, 3, 4],
           code: 'independent-add',

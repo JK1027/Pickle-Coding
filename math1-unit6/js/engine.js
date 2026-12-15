@@ -16,7 +16,7 @@
 
   /* ───────────────────────── 상태 ───────────────────────── */
   function blankProgress() {
-    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, items: {}, endingSeen: false };
+    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, wrongStreak: {}, items: {}, endingSeen: false };
   }
   const state = {
     name: "",
@@ -1136,6 +1136,14 @@
     let el = container.querySelector(":scope > .fb");
     if (el) el.remove();
     container.insertAdjacentHTML("beforeend", feedbackBlock(who, text));
+    /* 낮은 가로 화면에서는 검산 줄이 시트 아래에 붙어 있어, 피드백은 그 위로 올려 보여 준다 */
+    if (container.id === "puzzleBody") {
+      const fb = container.querySelector(":scope > .fb");
+      const bar = container.querySelector(":scope > .puzzle-actions");
+      if (fb && bar && (bar.compareDocumentPosition(fb) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+        container.insertBefore(fb, bar);
+      }
+    }
     const fb = container.querySelector(":scope > .fb");
     if (fb) fb.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
@@ -1172,8 +1180,38 @@
     save();
   }
   function markWrong(room) {
-    prog().wrong[room.id] = (prog().wrong[room.id] || 0) + 1;
+    const p = prog();
+    p.wrong[room.id] = (p.wrong[room.id] || 0) + 1;
+    /* 같은 방에서 세 번 연속 틀리면 잠깐 잠근다 — 아무 수나 넣어 넘기는 것을 막되, 길게 잠기지는 않게 */
+    p.wrongStreak = p.wrongStreak || {};
+    p.wrongStreak[room.id] = (p.wrongStreak[room.id] || 0) + 1;
+    const hot = p.wrongStreak[room.id] >= 3;
+    if (hot) p.wrongStreak[room.id] = 0;
     save();
+    if (hot) setTimeout(() => lockBriefly($("puzzleBody")), 1400);
+  }
+  function resetStreak(room) {
+    const p = prog();
+    p.wrongStreak = p.wrongStreak || {};
+    p.wrongStreak[room.id] = 0;
+  }
+  /* 연속 오답 잠금 — 4초 뒤에 스스로 풀린다 */
+  function lockBriefly(bodyEl) {
+    if (!bodyEl || !bodyEl.isConnected) return;
+    if (bodyEl.querySelector(".pz-lock")) return;
+    const wrap = document.createElement("div");
+    wrap.className = "pz-lock";
+    wrap.innerHTML = '<div class="pz-lock-box"><b>잠깐 멈춘다</b>'
+      + '<span>같은 자리에서 세 번 틀렸다. <em>4</em>초 뒤에 다시 열린다.</span></div>';
+    bodyEl.appendChild(wrap);
+    bodyEl.classList.add("locked");
+    const em = wrap.querySelector("em");
+    let left = 4;
+    const t = setInterval(() => {
+      left -= 1;
+      if (em) em.textContent = String(Math.max(0, left));
+      if (left <= 0) { clearInterval(t); wrap.remove(); bodyEl.classList.remove("locked"); }
+    }, 1000);
   }
   function bad(room, who, text, body) {
     markWrong(room);
@@ -1249,6 +1287,7 @@
 
   function completePuzzle(room) {
     clearFeedback();
+    resetStreak(room);
     prog().solved[room.id] = true;
     prog().solvedAt = prog().solvedAt || {};
     prog().solvedAt[room.id] = Date.now();
@@ -1344,13 +1383,12 @@
       input.inputMode = f.decimal || decimalAllowed ? "decimal" : "numeric";
       input.autocomplete = "off";
       input.spellcheck = false;
-      input.maxLength = f.width || 6;
-      input.placeholder = "?";
+      input.maxLength = (f.width || 6) + 3; /* 분수(1/2, 12/5)까지 들어가게 여유 */
+      input.placeholder = f.ph || "숫자만";
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
-        input.value = input.value.replace(f.decimal ? /[^0-9.\-]/g : /[^0-9\-]/g, "");
-        input.value = input.value.replace(/(?!^)-/g, "");
+        input.value = cleanNumText(input.value, !!f.decimal);
         clearFeedback();
       });
       input.addEventListener("keydown", (e) => {
@@ -1364,7 +1402,43 @@
       grid.appendChild(wrap);
     });
     container.appendChild(grid);
+    /* 입력 형식 안내 — 무엇을 어떻게 적는지 칸 옆에서 바로 보이게 */
+    const guide = document.createElement("div");
+    guide.className = "input-guide";
+    guide.textContent = "숫자만 적으세요 · 단위(도·cm·개)는 빼고 · 분수는 1/2처럼 적어도 됩니다";
+    container.appendChild(guide);
     return grid;
+  }
+  /* 입력칸 정리 — 전각 숫자·유니코드 빼기표를 일반 숫자로 바꾸고, 숫자·소수점·앞자리 - · 슬래시(분수)만 남긴다 */
+  function cleanNumText(raw, decimalAllowed) {
+    let v = String(raw == null ? "" : raw)
+      .replace(/[−–—]/g, "-")
+      .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+      .replace(/[．]/g, ".");
+    v = v.replace(decimalAllowed ? /[^0-9.\-\/]/g : /[^0-9\-\/]/g, "");
+    const neg = v.trim().startsWith("-");
+    v = v.replace(/-/g, "");
+    const parts = v.split("/");
+    if (parts.length > 2) v = parts[0] + "/" + parts.slice(1).join("");
+    return (neg ? "-" : "") + v;
+  }
+  /* 적힌 값을 수로 읽는다 — "12", "-3", "1/2"(=0.5), "12/5"(=2.4) */
+  function parseNum(v) {
+    if (v == null) return NaN;
+    const s = String(v).trim()
+      .replace(/[−–—]/g, "-")
+      .replace(/[,\s]/g, "")
+      .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+    if (!s) return NaN;
+    const m = s.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);
+    if (m) {
+      const den = Number(m[2]);
+      if (!den) return NaN;
+      return Number(m[1]) / den;
+    }
+    if (!/^-?\d+(?:\.\d+)?$/.test(s)) return NaN;
+    const n = Number(s);
+    return isFinite(n) ? n : NaN;
   }
   function readFields(container) {
     const out = {};
@@ -1377,8 +1451,8 @@
   }
   function numEq(a, b) {
     if (a === "" || a == null) return false;
-    const x = Number(a);
-    const y = Number(b);
+    const x = parseNum(a);
+    const y = parseNum(b);
     if (!isFinite(x) || !isFinite(y)) return false;
     return Math.abs(x - y) < 1e-6;
   }
@@ -1400,20 +1474,21 @@
       body.appendChild(n);
     }
     buildFields(body, pz.fields);
+    const fbBox = feedbackHost(body); /* 피드백은 검산 줄 위에 — 낮은 화면에서 붙박이 줄에 가리지 않게 */
     const btn = submitButton("검산하기");
     actionsRow(body, btn);
     btn.addEventListener("click", () => {
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
         Sound.sfx.wrong();
-        setFeedback(body, "dogyeong", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
+        setFeedback(fbBox, "dogyeong", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
         return;
       }
       const trap = findTrap(pz.fields, vals);
-      if (trap) { bad(room, trap.who, trap.text, body); return; }
+      if (trap) { bad(room, trap.who, trap.text, fbBox); return; }
       if (!pz.fields.every((f) => numEq(vals[f.key], f.answer))) {
         const w = pz.wrong || { who: "dogyeong", text: "…잠깐. 다시 세어 보자." };
-        bad(room, w.who, w.text, body);
+        bad(room, w.who, w.text, fbBox);
         return;
       }
       btn.disabled = true;
@@ -1826,6 +1901,7 @@
             return;
           }
           good();
+          resetStreak(room);
           markStep(idx, true);
           idx++;
           setTimeout(renderStep, 380);
@@ -3673,7 +3749,7 @@
     $("endName").innerHTML = `<b>${esc(state.name || "건축가")}</b> · ${esc(GAME.meta.title)} ${kind === "true" ? "진엔딩" : "일반 엔딩"}`;
     $("endStats").innerHTML = `
       <div class="stat"><div class="k">경과 시간</div><div class="v">${fmtTime(state.elapsed)}</div></div>
-      <div class="stat"><div class="k">힌트</div><div class="v">${hints}</div></div>
+      <div class="stat"><div class="k">단서</div><div class="v">${hints}</div></div>
       <div class="stat"><div class="k">오답</div><div class="v">${wrong}</div></div>
       <div class="stat"><div class="k">등급</div><div class="v rank">${rank}</div></div>`;
     $("letterTitle").textContent = end.letterTitle;
@@ -4000,7 +4076,13 @@
       if (!state.progress[2]) state.progress[2] = blankProgress();
       state.traps = state.traps || [];
       if (state.heldItem === undefined) state.heldItem = null;
-      [1, 2].forEach((n) => { if (!state.progress[n].items) state.progress[n].items = {}; });
+      [1, 2].forEach((n) => {
+        if (!state.progress[n].items) state.progress[n].items = {};
+        if (!state.progress[n].wrongStreak) state.progress[n].wrongStreak = {};
+      });
+      /* 저장된 시작 시각은 지난 구간의 시각이다 — 다시 열었으니 지금부터 새로 잰다.
+         (그대로 두면 앱을 닫아 둔 시간이 기록 시간에 더해진다) */
+      state.stageStartedAt = 0;
     }
     buildMotes();
     buildAmbient();

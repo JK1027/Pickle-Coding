@@ -2992,15 +2992,14 @@
       if (k === 'ArrowLeft' || k === 'ArrowRight' || k === ' ') KEYS[k] = true;
       if (k >= '1' && k <= '6') {
         var i = parseInt(k, 10) - 1;
-        if (ST.round.mode === 'net' && (ST.phase === 'work' || ST.phase === 'folded') && ST.round.pieces && ST.round.pieces[i]) {
-          if (ST.phase === 'folded') { sc.folded = false; sc.foldK = 0; ST.phase = 'work'; ST.areaOpts = null; }
+        if (ST.phase === 'folded' && ST.round.mode === 'net' && ST.areaOpts && ST.areaOpts[i] != null) {
+          commitArea(ST.areaOpts[i]);
+          e.preventDefault(); return;
+        }
+        if (ST.round.mode === 'net' && ST.phase === 'work' && ST.round.pieces && ST.round.pieces[i]) {
           var tpz = ST.round.pieces[i].type;
           if ((ST.pieces[tpz] || 0) < 8) ST.pieces[tpz] = (ST.pieces[tpz] || 0) + 1;
           A.tick(); setFeedback(''); renderControls();
-          e.preventDefault(); return;
-        }
-        if (ST.phase === 'folded' && ST.round.mode === 'net' && ST.areaOpts && ST.areaOpts[i] != null) {
-          commitArea(ST.areaOpts[i]);
           e.preventDefault(); return;
         }
         if (ST.round.mode === 'spin' && ST.phase === 'work' && i < ST.round.planes.length) {

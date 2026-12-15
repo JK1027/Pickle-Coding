@@ -1,0 +1,1511 @@
+/* ==========================================================================
+   해가 없는 이름 · S3-EP03 — Ⅲ. 이차방정식
+   data.js — 스토리 · 방 · 퍼즐 · 단서 · 힌트 · 해설
+   세계관 정본: docs/math3/world-bible.md (S3 1.0) · docs/math3/ep03.md
+   저장 키: ninthChapter.ep03.v1 · 2단계 암호: S3-CH3-1
+   1단계(암산 핵심 개념) → 일반 엔딩 / 2단계(오개념 함정) → 진엔딩
+   시그니처 기믹: 서가에 두 권 꽂기 · 두레박(±)
+   ========================================================================== */
+
+/* 2단계 암호는 소스에 평문으로 두지 않는다. */
+const _PW = String.fromCharCode(83, 51, 45, 67, 72, 51, 45, 49);   /* S3-CH3-1 — 소스에 평문으로 두지 않는다 */
+
+const GAME = {
+  meta: {
+    title: "해가 없는 이름",
+    titleEn: "THE UNNAMED",
+    episode: "S3-EP03",
+    subtitle: "중학교 3학년 수학 · 3단원",
+    unit: "이차방정식",
+    tagline: "이름이 둘이면 이름이 둘인 거야.",
+    version: "1.0",
+    password: _PW,
+    endingVideo: false,
+  },
+
+  characters: {
+    minjun: { name: "정민준", role: "21 · 이름의 서고 부관", img: "./assets/characters/minjun.jpg",
+              bust: "./assets/characters/minjun-bust.png", bustScale: 0.94 },
+    haneul: { name: "하늘", role: "15 · 서고 사서", img: "./assets/characters/haneul.jpg",
+              bust: "./assets/characters/haneul-bust.png", bustScale: 0.66, bustFade: true },
+  },
+
+  intro: {
+    beats: [
+      { kicker: "23:40 · 이름의 서고", line: "5번 서랍에서 카드가 두 장 나왔다. 같은 이름이 두 번." },
+      { kicker: "23:45 · 교정지", line: "\"민준은 두 이름 중 하나를 지운다.\" 활자가 거꾸로 서 있다." },
+      { kicker: "23:50 · 색인실", line: "두 장이 한 이름을 가리키면 색인이 스스로 접힌다." },
+      { kicker: "00:00 · 벽의 식", line: "해가 두 개인 식, 하나인 식, 없는 식." },
+      { kicker: "04:50 · 배본", line: "새벽 다섯 시까지. 그때까지 고치지 못하면 이 줄은 색인 맨 앞장에 붙는다." },
+    ],
+  },
+
+  stages: {
+    /* ═══════════════════════════════ 1단계 ═══════════════════════════════ */
+    1: {
+      key: 1,
+      label: "STAGE 1",
+      name: "기본 · 다섯 개의 자물쇠",
+      shortName: "다섯 개의 자물쇠",
+      tagline: "암산으로 푸는 핵심 개념 → 일반 엔딩",
+      start: { kicker: "STAGE 1 · 23:40", name: "5번 서랍", topic: "이름의 서고 · 카드 두 장" },
+      finale: { kicker: "FINALE · 04:50", name: "색인 맨 앞장", topic: "취소선 · 두 카드" },
+      rooms: [
+        /* ─────────────────────────── ROOM 0 · 5번 서랍 ─────────────────────────── */
+        {
+          id: "s1r0", no: "01", name: "5번 서랍", nameEn: "THE FIFTH DRAWER",
+          topic: "서랍 · 카드 두 장", clock: "23:40", bg: "./assets/img/room-drawer.jpg",
+          enter: [
+            { who: "narr", text: "(이름의 서고 색인실. 5번 서랍이 스스로 열려 있다. 카드 냄새가 난다.)" },
+            { who: "minjun", text: "정민준, 스물하나. 이름의 서고 부관." },
+            { who: "narr", text: "(서랍 안에 카드가 두 장. 같은 이름이 두 번 찍혀 있다.)" },
+            { who: "minjun", text: "한 장은 내가 하늘에게 준 이름이고, 한 장은 하늘이 스스로 쓴 이름이다." },
+            { who: "narr", text: "(그 사이에 교정지가 끼워져 있다. 활자가 거꾸로 서 있다.)" },
+            { who: "minjun", text: "\"민준은 두 이름 중 하나를 지운다. 이름 하나에는 해가 하나뿐이기 때문이다.\"" },
+            { who: "haneul", text: "…제 이름이 두 개예요?" },
+            { who: "minjun", text: "하늘, 아직 아무것도 지우지 않았어." },
+            { who: "haneul", text: "하나는 가짜니까, 지워도 되는 거죠?" },
+            { who: "minjun", text: "(빨간 펜을 귀에 꽂으며) 새벽 다섯 시까지. 그때까지 고치지 못하면 이 줄은 색인 맨 앞장에 붙는다." },
+            { who: "narr", text: "(색인실 벽에는 방정식이 걸려 있다. 해가 두 개인 식, 하나인 식, 없는 식.)" },
+          ],
+          hotspots: [
+            {
+              id: "drawer", x: 52, y: 38, label: "5번 서랍", icon: "▤",
+              lines: [
+                { who: "narr", text: "낡은 나무 서랍. 손잡이가 아직 따뜻하다." },
+                { who: "haneul", text: "제가 밤에 여기까지 왔어요. 이름을 확인하러." },
+                { who: "minjun", text: "색인은 이름마다 카드 한 장이야. 두 장이 한 이름을 가리키면 색인이 스스로 접혀." },
+                { who: "haneul", text: "접히면 어떻게 돼요?" },
+                { who: "minjun", text: "이름 하나가 없어져. 그게 찍힌 줄이야." },
+              ],
+              found: "5번 서랍 — 이름마다 카드 한 장. 두 장이 겹치면 색인이 접힌다.",
+            },
+            {
+              id: "cards", x: 58, y: 55, label: "카드 두 장", icon: "▭",
+              lines: [
+                { who: "narr", text: "카드 두 장이 포개져 있다. 같은 이름, 다른 필체." },
+                { who: "haneul", text: "하나는 아저씨가 주셨어요. 하나는 제가 썼고요." },
+                { who: "minjun", text: "필체가 다르다. 같은 이름인데 같은 사람이 쓴 게 아니야." },
+                { who: "haneul", text: "…그래서 제가 둘인 거예요?" },
+                { who: "minjun", text: "아니. 이름이 둘이면 이름이 둘인 거야." },
+              ],
+              found: "카드 두 장 — 한 장은 활자(검정), 한 장은 연필(회색). 필체가 다르다.",
+            },
+            {
+              id: "slip", x: 38, y: 55, label: "교정지", icon: "▤",
+              lines: [
+                { who: "narr", text: "A4 한 장. 활자로 한 줄, 아래는 비어 있다." },
+                { who: "haneul", text: "여백에 「하나만」이라고 적혀 있어요." },
+                { who: "minjun", text: "유담의 글씨야. 그 사람 계산에는 늘 그 단어가 있어." },
+                { who: "haneul", text: "여백은 왜 비어 있어요?" },
+                { who: "minjun", text: "비어 있는 게 아니라 아직 안 쓴 자리야. 빨간 펜으로 고치라고 남겨 둔." },
+              ],
+              found: "교정지 — 찍힌 한 줄과 빈 여백. 여백에 「하나만」.",
+            },
+            {
+              id: "pressed", x: 40, y: 72, label: "서랍 밑 눌린 자국", icon: "▥",
+              lines: [
+                { who: "narr", text: "서랍 밑바닥에 카드 두 장 두께의 눌린 자국이 있다." },
+                { who: "minjun", text: "두 장이 오래 여기 있었어. 서랍이 두 장을 다 받아 둔 거야." },
+                { who: "haneul", text: "색인은 한 장만 받는데요?" },
+                { who: "minjun", text: "그래. 그래서 서랍이 조금 벌어져 있어. 칸이 하나 모자란 거야." },
+              ],
+              found: "눌린 자국 — 카드 두 장 두께. 서랍이 두 장을 다 받아 뒀다.",
+            },
+            {
+              id: "pen", x: 66, y: 74, label: "빨간 펜", icon: "✎",
+              lines: [
+                { who: "narr", text: "빨간 펜 한 자루. 뚜껑이 반쯤 열려 있다." },
+                { who: "haneul", text: "지우개는 없어요?" },
+                { who: "minjun", text: "이 장에는 지우개 자리가 없어. 지우면 종이가 찢어져." },
+                { who: "minjun", text: "고칠 때는 위에 덮어써. 취소선도 그렇게 긋는 거야." },
+              ],
+              found: "빨간 펜 — 지우개는 없다. 고칠 때는 덮어쓴다.",
+            },
+          ],
+          puzzle: null,
+          hints: [],
+          next: "s1r1",
+        },
+
+        /* ─────────────────────────── ROOM 1 · 해 확인대 ─────────────────────────── */
+        {
+          id: "s1r1", no: "02", name: "해 확인대", nameEn: "THE SCALE",
+          topic: "이차방정식과 그 해 · 대입", clock: "00:15", bg: "./assets/img/room-scale.jpg",
+          enter: [
+            { who: "narr", text: "(해 확인대. 커다란 황동 저울이 놓여 있다. 접시 한쪽에 후보 카드가 쌓여 있다.)" },
+            { who: "haneul", text: "이름이 맞는지 어떻게 알아요?" },
+            { who: "minjun", text: "대입해 봐. 해인지 아닌지는 넣어 보면 알아." },
+            { who: "haneul", text: "…안 해 봐도 알 것 같은데요." },
+            { who: "minjun", text: "하늘, 그게 오늘 우리가 조심해야 하는 말이야." },
+            { who: "narr", text: "(문제판에 식이 하나 걸려 있다. x²−3x+2=0.)" },
+            { who: "haneul", text: "2를 넣으면요?" },
+            { who: "minjun", text: "계산해 봐. 4−6+2." },
+            { who: "haneul", text: "…0이에요." },
+            { who: "minjun", text: "그럼 2는 이 식의 해야. 저울이 0에서 멈추는 값이 해야." },
+            { who: "narr", text: "(저울의 접시가 아주 조금 내려간다. 후보 카드가 바람에 넘어간다.)" },
+          ],
+          hotspots: [
+            {
+              id: "zeroMark", x: 50, y: 23, label: "저울의 0 표시", icon: "◉",
+              lines: [
+                { who: "narr", text: "저울 한가운데에 0이 새겨져 있다. 바늘이 그 자리에서 멈춘다." },
+                { who: "minjun", text: "왼쪽 계산이 0이 되는 값만 해야." },
+                { who: "haneul", text: "0에 가까우면요?" },
+                { who: "minjun", text: "0에 가까운 건 해가 아니야. 정확히 0이어야 해." },
+              ],
+              found: "저울의 0 표시 — 왼쪽이 정확히 0이 되는 값이 해다.",
+            },
+            {
+              id: "candidate", x: 22, y: 60, label: "후보 카드", icon: "▭",
+              lines: [
+                { who: "narr", text: "접시에 후보 카드가 네 장. 뒷면에 수가 적혀 있다. 2, 1, 5, −1." },
+                { who: "haneul", text: "제가 부호를 바꿔서 넣어 봤어요." },
+                { who: "minjun", text: "왜 부호를 바꿨어?" },
+                { who: "haneul", text: "…괄호를 0으로 만드는 건 부호를 바꾼 수니까요." },
+                { who: "minjun", text: "그건 괄호를 풀 때야. 식에 넣을 때는 그대로 넣어." },
+              ],
+              found: "후보 카드 — 2, 1, 5, −1. 하늘은 부호를 바꿔 넣어 봤다.",
+            },
+            {
+              id: "memo", x: 79, y: 57, label: "하늘의 메모", icon: "▤",
+              lines: [
+                { who: "narr", text: "낡은 메모 한 장. 연필로 또박또박 적혀 있다. 「부호를 바꿔서 넣어 봤어」." },
+                { who: "haneul", text: "틀린 거예요?" },
+                { who: "minjun", text: "그게 틀린 자리야. 괄호가 0이 되는 값은 부호를 바꾼 수. 식에 넣는 값은 부호를 바꾸지 않아." },
+                { who: "haneul", text: "…둘 다 같은 수인 줄 알았어요." },
+              ],
+              found: "하늘의 메모 — 「부호를 바꿔서 넣어 봤어」. 그게 틀린 자리다.",
+            },
+            {
+              id: "pan", x: 63, y: 45, label: "저울 접시", icon: "◍",
+              lines: [
+                { who: "narr", text: "접시에 수를 올리면 왼쪽 계산이 그 무게만큼 내려간다." },
+                { who: "haneul", text: "0이 되면 접시가 멈춰요." },
+                { who: "minjun", text: "응. 해는 저울이 멈추는 값이야. 눈으로 고르는 게 아니라." },
+              ],
+              found: "저울 접시 — 계산이 0이 되는 자리에서 멈춘다.",
+            },
+            {
+              id: "board", x: 16, y: 33, label: "문제판", icon: "▣",
+              lines: [
+                { who: "narr", text: "문제판에 식이 세 개 걸려 있다. x²=4x, 2x=4, x−1=0." },
+                { who: "haneul", text: "이차방정식은 뭐가 달라요?" },
+                { who: "minjun", text: "x² 항이 있어야 해. 2x=4나 x−1=0은 일차방정식이야." },
+                { who: "haneul", text: "x²=4x는 이차예요?" },
+                { who: "minjun", text: "정리하면 x²−4x=0. x² 항이 남아. 이차야." },
+              ],
+              found: "문제판 — x² 항이 있는 식만 이차방정식이다.",
+            },
+          ],
+          gate: {
+            clues: ["zeroMark", "candidate", "memo"],
+            nudge: [
+              { who: "minjun", text: "저울의 0 표시, 후보 카드, 그리고 하늘의 메모. 셋부터 보자." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "해 확인대", sub: "THE SCALE", icon: "◉",
+            lead: "해는 대입해서 확인합니다. 저울이 0에서 멈추는지 보세요.",
+            steps: [
+              {
+                type: "choice",
+                lead: "후보 카드 2를 식에 넣어 봅니다.",
+                prompt: "x=2는 x²−3x+2=0의 해인가?",
+                options: [
+                  { text: "참 — 넣으면 0이 된다", ok: true },
+                  { text: "거짓 — 해가 아니다", who: "haneul", feedback: "대입해서 0이 되는지 봐. 4−6+2=0이니 해야." },
+                ],
+              },
+              {
+                type: "choice",
+                lead: "문제판의 세 식을 봅니다.",
+                prompt: "다음 중 이차방정식인 것은?",
+                options: [
+                  { text: "x²=4x", ok: true },
+                  { text: "2x=4", who: "haneul", feedback: "x² 항이 있어야 이차방정식이야. 2x=4는 일차야." },
+                  { text: "x−1=0", who: "minjun", feedback: "그것도 일차야. x² 항이 없어." },
+                  { text: "3x+2=5x", who: "haneul", feedback: "정리하면 2x+2=0. 일차야." },
+                ],
+              },
+              {
+                type: "roots",
+                formula: "x²−3x+2=0",
+                prompt: "이 식의 해를 모두 구하세요.",
+                label: "두 해",
+                answers: ["1", "2"],
+                traps: [
+                  { v: "−1, −2", who: "haneul", text: "괄호가 0이 되는 값은 부호를 바꾼 수야. −1, −2를 식에 넣으면 6과 12가 나와." },
+                ],
+                wrong: { who: "minjun", text: "인수분해해서 괄호마다 0이 되는 값을 찾아 봐." },
+              },
+            ],
+            wrong: { who: "minjun", text: "먼저 대입해 봐. 넣어서 0이 되는 값이 해야." },
+            solveLines: [
+              { who: "minjun", text: "참, 그리고 x²=4x. 마지막은 1과 2." },
+              { who: "haneul", text: "2를 넣으면 0이 되고, 1을 넣으면 1−3+2… 0이에요." },
+              { who: "minjun", text: "그래. 해는 눈으로 고르는 게 아니라 넣어서 확인하는 거야." },
+              { who: "narr", text: "(저울이 두 번 멈춘다. 접시 위의 후보 카드 두 장이 같은 자리에 놓인다.)" },
+            ],
+            explanation: `
+              <h4>이차방정식과 그 해</h4>
+              <p><b>이차방정식</b>은 x² 항이 있는 방정식입니다. x²−3x+2=0, x²=4x, (x−1)²=3 모두 이차방정식입니다.
+              2x=4나 x−1=0은 일차방정식입니다.</p>
+              <p><b>해</b>는 식에 넣었을 때 왼쪽이 0이 되는 x의 값입니다. x=2를 넣으면 4−6+2=0이므로 2는 해입니다.</p>
+              <ul>
+                <li>x²−3x+2=0 → (x−1)(x−2)=0 → x=1 또는 x=2</li>
+                <li>괄호가 0이 되는 값은 괄호 안 부호를 바꾼 수입니다. 식에 넣을 때는 그대로 넣습니다.</li>
+              </ul>
+              <p class="answer-line">정답 — 참 · x²=4x · 1, 2</p>`,
+          },
+          hints: [
+            "해는 대입해서 확인해. 후보를 식에 넣고 왼쪽이 0이 되는지 봐.",
+            "x² 항이 있는 식만 이차방정식이야. 그리고 x²−3x+2는 두 괄호의 곱으로 나뉘어.",
+            "하늘의 메모에 「부호를 바꿔서 넣어 봤어」라고 적혀 있어. 그게 틀린 자리야. 저울의 0 표시를 다시 봐.",
+          ],
+          next: "s1r2",
+        },
+
+        /* ─────────────────────────── ROOM 2 · 인수분해 서가 ─────────────────────────── */
+        {
+          id: "s1r2", no: "03", name: "인수분해 서가", nameEn: "THE SHELF",
+          topic: "인수분해를 이용한 풀이", clock: "00:50", bg: "./assets/img/room-shelf.jpg",
+          enter: [
+            { who: "narr", text: "(인수분해 서가. 책등에 수가 새겨진 책이 줄지어 서 있다. 가운데에 빈 칸이 있다.)" },
+            { who: "haneul", text: "해가 두 개면 책도 두 권이에요?" },
+            { who: "minjun", text: "응. 해 하나에 책 한 권. 색인은 그렇게 생겼어." },
+            { who: "haneul", text: "그럼 해가 하나면요?" },
+            { who: "minjun", text: "한 권. 같은 해 두 개는 한 권으로 세." },
+            { who: "narr", text: "(서가 밑에 책 한 권이 떨어져 있다. 등이 바닥을 향해 있다.)" },
+            { who: "haneul", text: "이건 왜 여기 있어요?" },
+            { who: "minjun", text: "아직은 모르겠어. 꽂을 때 다시 볼게." },
+            { who: "haneul", text: "…책이 떨어져 있으면, 해가 하나 없어진 거죠?" },
+            { who: "minjun", text: "없어진 건지, 나누다가 놓친 건지는 풀어 봐야 알아." },
+          ],
+          hotspots: [
+            {
+              id: "spines", x: 80, y: 52, label: "책등의 두 수", icon: "▥",
+              lines: [
+                { who: "narr", text: "등잔 옆 책 두 권에 1과 4가 새겨져 있다." },
+                { who: "haneul", text: "이게 해예요?" },
+                { who: "minjun", text: "괄호가 0이 되는 값이야. (x−1)(x−4)에서 1과 4." },
+                { who: "haneul", text: "부호는 왜 바뀌어요?" },
+                { who: "minjun", text: "x−1=0을 풀면 x=1이야. 1을 넣으면 0이 되지." },
+              ],
+              found: "책등의 두 수 — 1과 4. 괄호를 0으로 만드는 값.",
+            },
+            {
+              id: "gap", x: 25, y: 48, label: "빈 칸의 폭", icon: "▢",
+              lines: [
+                { who: "narr", text: "빈 칸이 두 군데. 하나는 두 권 폭, 하나는 한 권 폭이다." },
+                { who: "minjun", text: "해가 둘이면 두 권, 하나면 한 권. 칸이 그것을 알려 줘." },
+                { who: "haneul", text: "그럼 해가 없으면요?" },
+                { who: "minjun", text: "빈 칸으로 둬. 없는 이름도 이름이야." },
+              ],
+              found: "빈 칸의 폭 — 두 권 폭과 한 권 폭. 해의 개수만큼 책.",
+            },
+            {
+              id: "bookmark", x: 36, y: 68, label: "하늘의 책갈피", icon: "❖",
+              lines: [
+                { who: "narr", text: "가죽 책갈피에 연필로 한 줄. 「해가 둘이면 두 권」." },
+                { who: "haneul", text: "제가 적어 둔 거예요." },
+                { who: "minjun", text: "왜 적어 뒀어?" },
+                { who: "haneul", text: "…한 권만 꽂으면 제가 없어질까 봐요." },
+              ],
+              found: "하늘의 책갈피 — 「해가 둘이면 두 권」.",
+            },
+            {
+              id: "shelfDown", x: 52, y: 88, label: "서가 밑 책", icon: "▤",
+              lines: [
+                { who: "narr", text: "서가 밑에 책 한 권. 등에 수가 새겨져 있지만 바닥 쪽이라 보이지 않는다." },
+                { who: "haneul", text: "집어 들어요?" },
+                { who: "minjun", text: "지금은 두고. 꽂을 칸이 모자랄 때 다시 보자." },
+              ],
+              found: "서가 밑 책 — 수가 바닥을 향해 있다. 아직 읽히지 않는다.",
+            },
+            {
+              id: "bracket", x: 18, y: 30, label: "괄호 활자", icon: "▧",
+              lines: [
+                { who: "narr", text: "활자로 (x−1)(x−4)가 짜여 있다. 괄호 두 개." },
+                { who: "haneul", text: "괄호가 두 개면 해도 두 개예요?" },
+                { who: "minjun", text: "괄호마다 0이 되는 값이 하나씩. 그래서 두 개야." },
+              ],
+              found: "괄호 활자 — (x−1)(x−4). 괄호마다 해가 하나.",
+            },
+          ],
+          gate: {
+            clues: ["spines", "gap", "bookmark"],
+            nudge: [
+              { who: "minjun", text: "책등의 두 수, 빈 칸의 폭, 그리고 하늘의 책갈피. 셋부터 보자." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "서가에 두 권 꽂기", sub: "TWO BOOKS", icon: "▥",
+            lead: "해의 개수만큼 책을 꽂습니다. 괄호를 0으로 만드는 수를 골라 서가에 넣으세요.",
+            steps: [
+              {
+                type: "bookshelf",
+                formula: "(x−1)(x−4)=0",
+                prompt: "이 식의 해를 책 두 권으로 꽂으세요.",
+                slots: 2,
+                answers: ["1", "4"],
+                books: [{ v: "1" }, { v: "−1" }, { v: "4" }, { v: "−4" }],
+                traps: [
+                  { v: "−1", who: "haneul", text: "괄호가 0이 되는 값은 부호를 바꾼 1과 4야. −1을 넣으면 −2가 나와." },
+                  { v: "−4", who: "haneul", text: "괄호가 0이 되는 값은 부호를 바꾼 1과 4야. −4를 넣으면 −8이 나와." },
+                ],
+                wrong: { who: "minjun", text: "그 수가 괄호를 0으로 만들지 않아. 다시 넣어 봐." },
+              },
+              {
+                type: "bookshelf",
+                formula: "x²−5x+6=0",
+                prompt: "인수분해해서 두 해를 꽂으세요.",
+                slots: 2,
+                answers: ["2", "3"],
+                books: [{ v: "2" }, { v: "3" }, { v: "−2" }, { v: "−3" }],
+                traps: [
+                  { v: "−2", who: "haneul", text: "곱 6, 합 5인 두 수는 2와 3. (x−2)(x−3)=0이야." },
+                  { v: "−3", who: "haneul", text: "곱 6, 합 5인 두 수는 2와 3. 부호를 바꿔 넣지 마." },
+                ],
+                wrong: { who: "minjun", text: "곱해서 6, 더해서 5가 되는 두 수를 찾아." },
+              },
+              {
+                type: "bookshelf",
+                formula: "x²=3x",
+                prompt: "이 식의 해를 모두 꽂으세요. 서가 밑에 떨어진 책도 확인하세요.",
+                slots: 2,
+                answers: ["0", "3"],
+                books: [{ v: "3" }, { v: "5" }],
+                fallen: { v: "0", label: "서가 밑에 떨어진 책" },
+                missing: { who: "haneul", text: "x로 나누면 0이라는 해가 사라져. x(x−3)=0으로 풀어." },
+                traps: [
+                  { v: "5", who: "haneul", text: "5는 괄호를 0으로 만들지 않아. 서가 밑 책의 수를 봐." },
+                ],
+                wrong: { who: "minjun", text: "양변을 x로 나누기 전에, x(x−3)=0으로 묶어 봐." },
+              },
+              {
+                type: "bookshelf",
+                formula: "x²+4x+4=0",
+                prompt: "이 식의 해를 꽂으세요. 칸이 하나뿐인 서가입니다.",
+                slots: 1,
+                answers: ["−2"],
+                books: [{ v: "−2", label: "−2" }, { v: "2", label: "2" }, { v: "±2", label: "±2" }],
+                traps: [
+                  { v: "±2", who: "haneul", text: "(x+2)²=0이라 해는 −2 하나야. 같은 해 두 개는 중근 하나로 세." },
+                  { v: "2", who: "haneul", text: "(x+2)²에 2를 넣으면 16이야. 0이 되는 값은 −2야." },
+                ],
+                wrong: { who: "minjun", text: "(x+2)²=0 꼴이야. 괄호가 0이 되는 값은 하나야." },
+              },
+            ],
+            wrong: { who: "minjun", text: "식을 인수분해해서 괄호마다 0이 되는 값을 찾아." },
+            solveLines: [
+              { who: "minjun", text: "1과 4, 2와 3, 0과 3, 그리고 −2 하나." },
+              { who: "haneul", text: "0은 나눠서 없어진 게 아니었어요." },
+              { who: "minjun", text: "응. x로 나누면 0이 사라져. 그래서 인수분해로 풀어." },
+              { who: "narr", text: "(책이 네 번 꽂힌다. 마지막 한 권은 한 칸 서가에 혼자 들어간다. 중근이다.)" },
+            ],
+            explanation: `
+              <h4>인수분해를 이용한 풀이</h4>
+              <p>(x−a)(x−b)=0이면 <b>x=a 또는 x=b</b>입니다. 두 수의 곱이 0이면 둘 중 하나는 0이기 때문입니다.</p>
+              <ul>
+                <li>(x−1)(x−4)=0 → x=1 또는 x=4</li>
+                <li>x²−5x+6=0 → (x−2)(x−3)=0 → x=2 또는 x=3</li>
+                <li>x²=3x → x²−3x=0 → x(x−3)=0 → x=0 또는 x=3. <b>양변을 x로 나누면 0이라는 해가 사라집니다.</b></li>
+                <li>x²+4x+4=0 → (x+2)²=0 → x=−2 (중근). 같은 해 두 개는 하나로 셉니다.</li>
+              </ul>
+              <p class="answer-line">정답 — 1, 4 · 2, 3 · 0, 3 · −2(중근)</p>`,
+          },
+          hints: [
+            "서가에 책이 두 권 들어갈 칸도, 한 권만 들어갈 칸도 있어. 해의 개수만큼 책이야.",
+            "식을 인수분해해서 괄호마다 0이 되는 값을 찾아. 괄호 안 부호를 바꾼 수가 해야.",
+            "3번 문제에서 나눈 x가 어디로 갔는지 봐. 서가 밑에 책 한 권이 떨어져 있어.",
+          ],
+          next: "s1r3",
+        },
+
+        /* ─────────────────────────── ROOM 3 · 제곱근 우물 ─────────────────────────── */
+        {
+          id: "s1r3", no: "04", name: "제곱근 우물", nameEn: "THE WELL",
+          topic: "제곱근을 이용한 풀이", clock: "01:25", bg: "./assets/img/room-well.jpg",
+          enter: [
+            { who: "narr", text: "(서고 안쪽의 우물. 두레박 두 개가 나란히 매달려 있다. 무게가 같아 보인다.)" },
+            { who: "minjun", text: "제곱을 벗기면 값이 둘 나올 때가 있어." },
+            { who: "haneul", text: "제곱이면 하나 아닌가요?" },
+            { who: "minjun", text: "(−3)²도 9고 3²도 9야. 그래서 두레박이 두 개야." },
+            { who: "haneul", text: "하나만 올리면요?" },
+            { who: "minjun", text: "반쪽만 올라와. 물이 안 나와." },
+            { who: "narr", text: "(손잡이에 ±가 새겨져 있다. 우물 안쪽에 눈금이 있다.)" },
+            { who: "haneul", text: "그럼 두 개를 다 올려야 하는 거네요." },
+            { who: "minjun", text: "둘 다 해야. 하나를 버리면 반쪽짜리 답이야." },
+          ],
+          hotspots: [
+            {
+              id: "buckets", x: 69, y: 45, label: "두레박 두 개", icon: "◍",
+              lines: [
+                { who: "narr", text: "두레박 두 개. 줄의 길이가 같고, 무게도 같다." },
+                { who: "haneul", text: "왜 두 개예요?" },
+                { who: "minjun", text: "제곱해서 같은 값이 되는 수가 둘이야. +도 있고 −도 있고." },
+                { who: "haneul", text: "…그럼 둘 다 이름이에요?" },
+                { who: "minjun", text: "둘 다 해야. 가짜는 없어." },
+              ],
+              found: "두레박 두 개 — 무게가 같다. 제곱해서 같은 값이 되는 수가 둘.",
+            },
+            {
+              id: "crank", x: 50, y: 26, label: "손잡이의 ±", icon: "±",
+              lines: [
+                { who: "narr", text: "손잡이에 ±가 새겨져 있다. 한 번 돌리면 두레박이 함께 움직인다." },
+                { who: "minjun", text: "±는 두 값을 한꺼번에 적는 표시야." },
+                { who: "haneul", text: "하나를 고르는 표시가 아니에요?" },
+                { who: "minjun", text: "아니. 둘 다라는 표시야." },
+              ],
+              found: "손잡이의 ± — 하나를 고르는 것이 아니라 둘 다라는 표시.",
+            },
+            {
+              id: "gauge", x: 50, y: 66, label: "우물 안쪽 눈금", icon: "▤",
+              lines: [
+                { who: "narr", text: "우물 안쪽에 눈금이 있다. 0에서 위로, 아래로 같은 간격." },
+                { who: "haneul", text: "위쪽은 +, 아래쪽은 −예요?" },
+                { who: "minjun", text: "응. 같은 거리만큼 올라가고 내려가. 그래서 두레박 두 개야." },
+              ],
+              found: "우물 안쪽 눈금 — 0에서 위아래로 같은 거리. ±의 두 값.",
+            },
+            {
+              id: "rope", x: 66, y: 33, label: "두레박 줄", icon: "▧",
+              lines: [
+                { who: "narr", text: "줄이 팽팽하다. 한쪽을 놓으면 다른 쪽이 내려간다." },
+                { who: "minjun", text: "하나만 올리면 반쪽이야. 줄이 그것을 보여 줘." },
+              ],
+              found: "두레박 줄 — 하나만 올리면 반쪽. 둘 다 올려야 한다.",
+            },
+            {
+              id: "lantern", x: 20, y: 32, label: "우물 등잔", icon: "◍",
+              lines: [
+                { who: "narr", text: "기름 등잔이 걸려 있다. 물 위에 빛이 흔들린다." },
+                { who: "haneul", text: "물에 비친 값도 해예요?" },
+                { who: "minjun", text: "비친 건 그림자야. 해는 눈금으로 읽어." },
+              ],
+              found: "우물 등잔 — 물에 비친 것은 그림자. 해는 눈금으로 읽는다.",
+            },
+          ],
+          gate: {
+            clues: ["buckets", "crank", "gauge"],
+            nudge: [
+              { who: "minjun", text: "두레박 두 개, 손잡이의 ±, 그리고 우물 안쪽 눈금. 셋부터 보자." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "두레박", sub: "THE BUCKETS", icon: "±",
+            lead: "제곱을 벗기면 두레박이 둘입니다. 두 값을 모두 올려야 물이 나옵니다.",
+            steps: [
+              {
+                type: "well",
+                formula: "x²=5",
+                prompt: "이 식의 해를 두레박 두 개에 담으세요.",
+                answers: ["√5", "−√5"],
+                half: { who: "minjun", text: "하나만 올리면 반쪽이야. 두레박이 두 개야." },
+                wrong: { who: "minjun", text: "제곱해서 5가 되는 수는 하나가 아니야. ±를 붙여 봐." },
+              },
+              {
+                type: "well",
+                formula: "(x−1)²=3",
+                prompt: "괄호를 한 덩어리로 보고 두 값을 담으세요.",
+                answers: ["1+√3", "1−√3"],
+                half: { who: "minjun", text: "x−1이 ±√3이야. 1을 더한 값이 두 개 나와야 해." },
+                wrong: { who: "minjun", text: "x−1=±√3에서 1을 더해. 빼면 안 돼." },
+              },
+              {
+                type: "well",
+                formula: "x²+2x=8",
+                prompt: "완전제곱식으로 만들어 두 값을 담으세요.",
+                answers: ["2", "−4"],
+                traps: [
+                  { v: "4, −2", who: "haneul", text: "부호를 바꾸지 말고 빼. x+1=±3에서 1을 빼." },
+                ],
+                half: { who: "minjun", text: "두 값이 나와야 해. 하나는 2, 다른 하나는 음수야." },
+                wrong: { who: "minjun", text: "양변에 1을 더해 (x+1)²=9로 만들어 봐." },
+              },
+            ],
+            wrong: { who: "minjun", text: "제곱을 벗길 때 ±를 붙여. 두 값을 모두 적어." },
+            solveLines: [
+              { who: "minjun", text: "±√5, 1±√3, 그리고 2와 −4." },
+              { who: "haneul", text: "두 개를 다 올리니까 물이 나와요." },
+              { who: "minjun", text: "그래. 해가 둘이면 둘 다 답이야." },
+              { who: "narr", text: "(두레박 두 개가 함께 올라온다. 물이 넘친다.)" },
+            ],
+            explanation: `
+              <h4>제곱근을 이용한 풀이</h4>
+              <p>x²=k (k≥0)이면 <b>x=±√k</b>입니다. 제곱해서 k가 되는 수는 양수와 음수 두 개이기 때문입니다.</p>
+              <ul>
+                <li>x²=5 → x=±√5</li>
+                <li>(x−1)²=3 → x−1=±√3 → x=1±√3</li>
+                <li>x²+2x=8 → 양변에 1을 더해 (x+1)²=9 → x+1=±3 → x=2 또는 x=−4</li>
+              </ul>
+              <p>완전제곱식으로 만들 때는 <b>x의 계수의 절반을 제곱</b>해서 양변에 더합니다. 2x라면 1²=1입니다.</p>
+              <p class="answer-line">정답 — ±√5 · 1±√3 · 2, −4</p>`,
+          },
+          hints: [
+            "우물 손잡이에 ±가 새겨져 있어. 왜 두 개인지 생각해 봐.",
+            "제곱 안에 있는 것을 먼저 한 덩어리로 봐. 그 덩어리가 ±가 돼.",
+            "3번은 완전제곱식으로 만들어야 해. 양변에 무엇을 더하면 왼쪽이 정사각형이 될지 눈금을 봐.",
+          ],
+          next: "s1r4",
+        },
+
+        /* ─────────────────────────── ROOM 4 · 근의 공식 활자대 ─────────────────────────── */
+        {
+          id: "s1r4", no: "05", name: "근의 공식 활자대", nameEn: "THE TYPE CASE",
+          topic: "근의 공식 · 분모 2a", clock: "02:05", bg: "./assets/img/room-type.jpg",
+          enter: [
+            { who: "narr", text: "(활자대. 활자함이 벽을 따라 늘어서 있고, 조판된 공식이 걸려 있다.)" },
+            { who: "minjun", text: "근의 공식. 분모에 2a가 있어." },
+            { who: "haneul", text: "왜 2예요?" },
+            { who: "minjun", text: "a가 x²의 계수야. a=1이면 2a=2." },
+            { who: "haneul", text: "활자대에 2가 없어요." },
+            { who: "minjun", text: "빠져 있어. 그래서 지금 걸린 공식은 반쪽이야." },
+            { who: "narr", text: "(활자면에 거꾸로 선 2가 하나 놓여 있다. 분모 칸에는 빈 홈이 있다.)" },
+            { who: "haneul", text: "저 2를 넣으면 되는 거예요?" },
+            { who: "minjun", text: "넣고, 나눠. 분모를 빠뜨리면 답이 두 배가 돼." },
+          ],
+          hotspots: [
+            {
+              id: "denomSlot", x: 50, y: 52, label: "분모 칸의 빈 홈", icon: "▢",
+              lines: [
+                { who: "narr", text: "조판된 공식 아래 분모 칸이 비어 있다. 홈이 2 하나 폭." },
+                { who: "minjun", text: "여기가 2a 자리야. a=1이면 2." },
+                { who: "haneul", text: "비어 있으니까 분모가 1인 셈이에요?" },
+                { who: "minjun", text: "그래. 그래서 지금 답이 두 배로 나와." },
+              ],
+              found: "분모 칸의 빈 홈 — 2a가 빠져 있다. a=1이면 2.",
+            },
+            {
+              id: "roofStrip", x: 68, y: 44, label: "근호 띠", icon: "⌒",
+              lines: [
+                { who: "narr", text: "근호의 윗줄이 b²−4ac 전체를 덮고 있다." },
+                { who: "haneul", text: "어디까지 덮는 거예요?" },
+                { who: "minjun", text: "b²−4ac 전부야. 4ac만 덮으면 다른 값이 나와." },
+              ],
+              found: "근호 띠 — b²−4ac 전체를 덮는다.",
+            },
+            {
+              id: "flippedTwo", x: 33, y: 50, label: "거꾸로 선 2", icon: "Ƨ",
+              lines: [
+                { who: "narr", text: "활자면에 2가 거꾸로 서 있다. 인쇄하면 바로 선다." },
+                { who: "haneul", text: "거꾸로 서 있어도 2예요." },
+                { who: "minjun", text: "활자면은 원래 거꾸로야. 여름은 이걸 바로 읽지." },
+                { who: "haneul", text: "…여름이요?" },
+                { who: "minjun", text: "아직 만나지 못했어. 이 장에는 오지 않아." },
+              ],
+              found: "거꾸로 선 2 — 분모 자리로 가야 하는 활자.",
+            },
+            {
+              id: "typeCase", x: 20, y: 66, label: "활자함", icon: "▦",
+              lines: [
+                { who: "narr", text: "활자함의 칸마다 낱자가 하나씩. 2, 4, a, √가 있다." },
+                { who: "haneul", text: "활자를 골라서 공식에 끼우는 거예요?" },
+                { who: "minjun", text: "응. 자리를 틀리면 거울 글자가 찍혀." },
+              ],
+              found: "활자함 — 낱자 2, 4, a, √. 자리에 맞게 끼운다.",
+            },
+            {
+              id: "proof", x: 77, y: 70, label: "조판 견본", icon: "▤",
+              lines: [
+                { who: "narr", text: "견본 한 장. x=(-b±√(b²-4ac))/2a가 찍혀 있다. 분모만 흐리다." },
+                { who: "haneul", text: "나머지는 다 맞는데요." },
+                { who: "minjun", text: "하나 빠져서 전부 틀린 공식이 됐어." },
+              ],
+              found: "조판 견본 — 공식은 맞지만 분모 2a가 흐리다.",
+            },
+          ],
+          gate: {
+            clues: ["denomSlot", "roofStrip", "flippedTwo"],
+            nudge: [
+              { who: "minjun", text: "분모 칸의 빈 홈, 근호 띠, 그리고 거꾸로 선 2. 셋부터 보자." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "분모 활자", sub: "THE DENOMINATOR", icon: "⌒",
+            lead: "근의 공식으로 풉니다. 분모 2a를 빠뜨리지 마세요.",
+            steps: [
+              {
+                type: "roots",
+                formula: "x²−4x+1=0",
+                prompt: "근의 공식으로 두 해를 구하세요.",
+                label: "두 해",
+                answers: ["2+√3", "2−√3"],
+                traps: [
+                  { v: "4±2√3", who: "haneul", text: "4±2√3은 분모 2로 나누기 전의 값이야. 약분해서 2±√3으로 적어." },
+                ],
+                wrong: { who: "minjun", text: "√12=2√3이야. 분모 2로 나눠서 마무리해." },
+              },
+              {
+                type: "roots",
+                formula: "x²+3x+1=0",
+                prompt: "분모를 넣어 두 해를 구하세요.",
+                label: "두 해",
+                answers: ["(−3+√5)/2", "(−3−√5)/2"],
+                traps: [
+                  { v: "−3±√5", who: "haneul", text: "분모 2a=2를 꼭 써. 활자대에 2 활자가 빠져 있어." },
+                ],
+                wrong: { who: "minjun", text: "a=1, b=3, c=1. 분모 2a를 넣어 봐." },
+              },
+              {
+                type: "roots",
+                formula: "x²−2x−2=0",
+                prompt: "부호를 확인하며 두 해를 구하세요.",
+                label: "두 해",
+                answers: ["1+√3", "1−√3"],
+                traps: [
+                  { v: "2±√3", who: "haneul", text: "b=−2니까 −b=2. 분모 2로 나누면 1±√3." },
+                ],
+                wrong: { who: "minjun", text: "b가 음수야. −b가 몇인지 다시 봐." },
+              },
+            ],
+            wrong: { who: "minjun", text: "공식에 a, b, c를 넣고 분모까지 계산해." },
+            solveLines: [
+              { who: "minjun", text: "2±√3, (−3±√5)/2, 1±√3." },
+              { who: "haneul", text: "2를 넣으니까 답이 반으로 줄었어요." },
+              { who: "minjun", text: "그게 분모야. 빠뜨리면 두 배가 돼." },
+              { who: "narr", text: "(거꾸로 선 2가 분모 홈에 들어간다. 활자면이 바로 선다.)" },
+            ],
+            explanation: `
+              <h4>근의 공식</h4>
+              <p>ax²+bx+c=0 (a≠0)의 해는 <b>x = (−b ± √(b²−4ac)) / 2a</b>입니다.</p>
+              <ul>
+                <li>x²−4x+1=0: a=1, b=−4, c=1 → (4±√12)/2 = (4±2√3)/2 = <b>2±√3</b></li>
+                <li>x²+3x+1=0: (−3±√5)/2</li>
+                <li>x²−2x−2=0: (2±√12)/2 = (2±2√3)/2 = <b>1±√3</b></li>
+              </ul>
+              <p>분모 2a를 빠뜨리면 답이 두 배가 됩니다. √12는 2√3으로 고쳐서 약분합니다.</p>
+              <p class="answer-line">정답 — 2±√3 · (−3±√5)/2 · 1±√3</p>`,
+          },
+          hints: [
+            "활자대 분모 칸에 빈 홈이 있어. 무엇이 빠졌는지 봐.",
+            "근의 공식에서 a는 x²의 계수야. a=1이면 분모는?",
+            "활자면에 거꾸로 선 2가 있어. 그게 분모 자리로 가야 해. 분모를 넣고 다시 나눠 봐.",
+          ],
+          next: "s1r5",
+        },
+
+        /* ─────────────────────────── ROOM 5 · 색인 금고 ─────────────────────────── */
+        {
+          id: "s1r5", no: "06", name: "색인 금고", nameEn: "THE INDEX SAFE",
+          topic: "근의 개수 · 판별식", clock: "02:40", bg: "./assets/img/room-vault.jpg",
+          enter: [
+            { who: "narr", text: "(색인 금고. 철제 문이 반쯤 열려 있고, 안에 색인 카드가 층층이 쌓여 있다.)" },
+            { who: "minjun", text: "근의 개수는 판별식으로 정해져." },
+            { who: "haneul", text: "해가 없는 것도 답이에요?" },
+            { who: "minjun", text: "그 이름은 아직 정해지지 않은 거야. 없는 게 아니라." },
+            { who: "haneul", text: "…그럼 어머니 카드도요?" },
+            { who: "minjun", text: "(잠깐 멈추고) 그래. 그 카드는 아직 안 정해진 거야." },
+            { who: "narr", text: "(금고 옆 판별판에 세 칸이 있다. 2·1·0.)" },
+            { who: "haneul", text: "세 칸이 뭐예요?" },
+            { who: "minjun", text: "근의 개수야. 둘, 하나, 없음." },
+          ],
+          hotspots: [
+            {
+              id: "panel", x: 68, y: 53, label: "판별판", icon: "▦",
+              lines: [
+                { who: "narr", text: "판별판에 세 칸. 2·1·0이 새겨져 있다." },
+                { who: "haneul", text: "2는 해가 두 개, 1은 하나, 0은 없음이에요?" },
+                { who: "minjun", text: "응. 판별식 D=b²−4ac의 부호가 그걸 정해." },
+                { who: "haneul", text: "D가 0이면 없어지는 거예요?" },
+                { who: "minjun", text: "아니. 0이면 하나야. 없어지는 게 아니야." },
+              ],
+              found: "판별판 — 세 칸 2·1·0. D의 부호가 근의 개수를 정한다.",
+            },
+            {
+              id: "blankCard", x: 24, y: 62, label: "어머니의 빈 카드", icon: "▭",
+              lines: [
+                { who: "narr", text: "책상 위에 하얀 카드 한 장. 이름도 수도 없다." },
+                { who: "haneul", text: "이건 해가 없는 거예요?" },
+                { who: "minjun", text: "아직 안 정해진 거야. 해가 없는 것과 달라." },
+                { who: "haneul", text: "…빈칸이랑 없는 건 다른 거네요." },
+                { who: "minjun", text: "응. 빈칸은 아직 안 쓴 자리야." },
+              ],
+              found: "어머니의 빈 카드 — 이름도 수(해)도 없다. 아직 정해지지 않음.",
+            },
+            {
+              id: "memo", x: 30, y: 40, label: "하늘의 계산 메모", icon: "▤",
+              lines: [
+                { who: "narr", text: "메모에 「중근이면 해가 없는 거 아닌가」라고 적혀 있다." },
+                { who: "haneul", text: "중근이면 같은 해가 두 번이잖아요." },
+                { who: "minjun", text: "같은 해 두 개는 하나로 세. 그래서 중근은 해가 하나야." },
+                { who: "haneul", text: "…없는 게 아니라 하나였네요." },
+              ],
+              found: "하늘의 계산 메모 — 「중근이면 해가 없는 거 아닌가」. 그게 틀린 자리.",
+            },
+            {
+              id: "dial", x: 57, y: 53, label: "금고 다이얼", icon: "◉",
+              lines: [
+                { who: "narr", text: "다이얼이 0부터 9까지. 한 자리만 돌릴 수 있다." },
+                { who: "minjun", text: "색인 번호를 넣어. 근의 개수가 아니라, 중근을 만드는 k 값이야." },
+              ],
+              found: "금고 다이얼 — 한 자리. 중근을 만드는 k 값을 넣는다.",
+            },
+            {
+              id: "scratch", x: 50, y: 30, label: "긁힌 자국", icon: "▪",
+              lines: [
+                { who: "narr", text: "금고 문에 뾰족한 것으로 그은 자국이 있다. 아직 흐릿하다." },
+                { who: "haneul", text: "수 같아 보여요." },
+                { who: "minjun", text: "판별판 계산이 맞아야 읽힐 거야. 지금은 흐려." },
+              ],
+              linesAfter: [
+                { who: "narr", text: "금고 문의 긁힌 자국이 이제 읽힌다. 1." },
+                { who: "haneul", text: "1이에요." },
+                { who: "minjun", text: "중근을 만드는 k 값. 검산이 맞았다는 뜻이야." },
+              ],
+              found: "긁힌 자국 — 계산이 맞기 전에는 읽히지 않는다.",
+            },
+          ],
+          gate: {
+            clues: ["panel", "blankCard", "memo"],
+            nudge: [
+              { who: "minjun", text: "판별판, 어머니의 빈 카드, 그리고 하늘의 메모. 셋부터 보자." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "색인 금고", sub: "THE SAFE", icon: "◉",
+            lead: "판별식으로 근의 개수를 세고, 중근을 만드는 값을 금고에 넣습니다.",
+            steps: [
+              {
+                type: "count",
+                formula: "x²−6x+9=0",
+                prompt: "이 방정식의 근의 개수를 구하세요.",
+                label: "근의 개수",
+                answer: 1,
+                traps: [
+                  { v: 0, who: "haneul", text: "D=36−36=0이면 중근 하나야. 해가 없는 게 아니야." },
+                  { v: 2, who: "haneul", text: "중근은 같은 해 두 개를 하나로 세. 그래서 하나야." },
+                ],
+                wrong: { who: "minjun", text: "D=b²−4ac를 계산해서 0과 비교해 봐." },
+              },
+              {
+                type: "count",
+                formula: "x²−2x+5=0",
+                prompt: "이 방정식의 근의 개수를 구하세요.",
+                label: "근의 개수",
+                answer: 0,
+                traps: [
+                  { v: 2, who: "haneul", text: "D=4−20=−16이라 0보다 작아. 실수 해가 없어." },
+                  { v: 1, who: "haneul", text: "D가 0보다 작으면 해가 없어. 하나가 아니야." },
+                ],
+                wrong: { who: "minjun", text: "D의 부호를 봐. 0보다 작으면 실수 해가 없어." },
+              },
+              {
+                type: "count",
+                formula: "x²−2x+k=0",
+                prompt: "이 방정식이 중근을 가질 때, k의 값은?",
+                label: "k의 값",
+                answer: 1,
+                traps: [
+                  { v: 2, who: "haneul", text: "k=2면 D=4−8=−4야. 중근이 아니야." },
+                  { v: 0, who: "haneul", text: "k=0이면 D=4라 근이 둘이야." },
+                ],
+                wrong: { who: "minjun", text: "중근이면 D=0이야. 4−4k=0을 풀어." },
+              },
+              {
+                type: "dial",
+                prompt: "색인 번호 — 중근을 만드는 k 값",
+                digits: 1,
+                answer: 1,
+                traps: [
+                  { v: 0, who: "haneul", text: "금고는 k를 받아. 근의 개수가 아니라 중근을 만드는 값이야." },
+                ],
+                wrong: { who: "minjun", text: "판별판에서 구한 k를 넣어." },
+              },
+            ],
+            wrong: { who: "minjun", text: "판별식을 먼저 계산해. D의 부호가 근의 개수를 정해." },
+            solveLines: [
+              { who: "minjun", text: "1개, 0개, 그리고 k=1." },
+              { who: "haneul", text: "해가 없는 것도 답이네요. 0개라는 답." },
+              { who: "minjun", text: "그래. 없는 것과 아직 안 정해진 것도 달라. 어머니 카드는 아직이야." },
+              { who: "narr", text: "(다이얼이 1에서 멈춘다. 금고 문이 열리고, 안쪽에 색인 번호 1이 찍힌 카드가 있다.)" },
+            ],
+            explanation: `
+              <h4>근의 개수와 판별식</h4>
+              <p>이차방정식 ax²+bx+c=0의 근의 개수는 <b>D=b²−4ac</b>의 부호로 정해집니다.</p>
+              <ul>
+                <li>D&gt;0 → 서로 다른 두 근 (2개)</li>
+                <li>D=0 → 중근 (1개). 같은 해 두 개를 하나로 셉니다.</li>
+                <li>D&lt;0 → 실수 근이 없음 (0개)</li>
+              </ul>
+              <ul>
+                <li>x²−6x+9=0: D=36−36=0 → 1개</li>
+                <li>x²−2x+5=0: D=4−20=−16 → 0개</li>
+                <li>x²−2x+k=0이 중근: D=4−4k=0 → k=1</li>
+              </ul>
+              <p>해가 0개인 것도 정상입니다. 해가 없는 이름과 아직 정해지지 않은 이름은 다릅니다.</p>
+              <p class="answer-line">정답 — 1개 · 0개 · k=1 · 색인 번호 1</p>`,
+          },
+          hints: [
+            "판별판에 세 칸이 있어. 2·1·0은 무엇을 세는 칸일까?",
+            "D=b²−4ac를 계산해. 0보다 크면 둘, 0이면 하나, 작으면 없어.",
+            "금고 앞 긁힌 자국과 어머니의 빈 카드 옆을 다시 봐. 그 수가 색인 번호야.",
+          ],
+          next: null,
+        },
+      ],
+      ending: {
+        id: "normal",
+        label: "NORMAL ENDING · 일반 엔딩",
+        title: "취소선이 그어진 줄",
+        bg: "./assets/img/ending-normal-1.jpg",
+        cuts: [
+          { bg: "./assets/img/ending-normal-1.jpg", caption: "칸이 하나 모자라. 그래도 둘 다 들어가." },
+          { bg: "./assets/img/ending-normal-2.jpg", caption: "이름이 둘이면, 제가 둘인가요?" },
+        ],
+        letterTitle: "취소선이 그어진 줄",
+        letter: [
+          "민준은 두 이름 중 하나를 지운다.",
+          "이름 하나에는 해가 하나뿐이기 때문이다.",
+          "",
+          "— 찍힌 줄. 빨간 펜으로 취소선이 그어져 있다.",
+        ],
+        note: "두 카드가 한 색인 칸에 나란히 꽂혔다. 칸이 조금 벌어졌지만 색인은 접히지 않았다. 하늘은 아직 자기 카드를 두 장 다 읽지 못했다. 2단계에서 유담의 계산 — 이름 둘, 해 둘, 답이 정해지지 않음 — 의 틀린 화살표를 찾는다.",
+        outro: "새벽 네 시 오십 분. 배본까지 십 분. 취소선은 그어졌지만, 그 줄은 아직 남의 글씨다.",
+      },
+      recap: [
+        { title: "이차방정식", body: "x² 항이 있는 방정식. 2x=4나 x−1=0은 일차방정식이다." },
+        { title: "해의 확인", body: "해는 대입해서 왼쪽이 0이 되는 값. 눈으로 고르지 않는다." },
+        { title: "인수분해", body: "(x−a)(x−b)=0 → x=a 또는 x=b. 괄호마다 0이 되는 값." },
+        { title: "나누면 잃는다", body: "x²=3x에서 양변을 x로 나누면 x=0이라는 해가 사라진다. x(x−3)=0." },
+        { title: "제곱근 풀이", body: "x²=k → x=±√k. (x−p)²=q → x=p±√q." },
+        { title: "근의 공식", body: "x=(−b±√(b²−4ac))/2a. 분모 2a를 빠뜨리지 않는다." },
+        { title: "근의 개수", body: "D>0이면 2개, D=0이면 1개(중근), D<0이면 0개." },
+      ],
+    },
+
+    /* ═══════════════════════════════ 2단계 ═══════════════════════════════ */
+    2: {
+      key: 2,
+      label: "STAGE 2",
+      name: "심화 · 유담의 계산",
+      shortName: "유담의 계산",
+      tagline: "오개념·실수 함정 → 진엔딩",
+      start: { kicker: "STAGE 2 · 03:10", name: "사라진 책", topic: "교정지 뒷면 · 두 번째 화살표" },
+      finale: { kicker: "TRUE · 04:55", name: "색인 맨 앞장", topic: "두 장 · 내가 쓴 마지막 줄" },
+      rooms: [
+        /* ─────────────────────────── 2-A · 사라진 책 ─────────────────────────── */
+        {
+          id: "s2r1", no: "01", name: "사라진 책", nameEn: "THE LOST BOOK",
+          topic: "x로 나눈 자리 · 0", clock: "03:10", bg: "./assets/img/room-shelf.jpg",
+          enter: [
+            { who: "narr", text: "(같은 서가. 이번엔 교정지가 뒤집혀 있다. 뒷면에 유담의 계산이 있다.)" },
+            { who: "minjun", text: "이름 둘 → 해 둘 → 답이 정해지지 않음 → 하나를 지운다." },
+            { who: "haneul", text: "두 번째 화살표가 이상해요." },
+            { who: "minjun", text: "해가 둘이면 정말 안 정해진 걸까?" },
+            { who: "haneul", text: "…둘 다 답이면, 정해진 거네요." },
+            { who: "minjun", text: "그래. 유담은 거기서 계산을 틀렸어." },
+            { who: "narr", text: "(서가 밑에 책 한 권이 떨어져 있다. 이번엔 등이 보인다.)" },
+            { who: "haneul", text: "이 책은 왜 계속 여기 있어요?" },
+            { who: "minjun", text: "누가 나누면서 놓쳤어. 0이라는 해야." },
+          ],
+          hotspots: [
+            {
+              id: "ledgerBack", x: 18, y: 30, label: "교정지 뒷면", icon: "▤",
+              lines: [
+                { who: "narr", text: "뒷면에 유담의 계산이 활자로 찍혀 있다. 네 개의 화살표." },
+                { who: "minjun", text: "이름 둘 → 해 둘 → 답이 정해지지 않음 → 하나를 지운다." },
+                { who: "haneul", text: "세 번째가 틀렸어요." },
+                { who: "minjun", text: "두 번째부터 틀렸어. 해가 둘인 것은 답이 정해진 거야." },
+              ],
+              found: "교정지 뒷면 — 유담의 네 화살표. 해 둘을 「정해지지 않음」으로 셌다.",
+            },
+            {
+              id: "fallenBook", x: 52, y: 88, label: "떨어진 책", icon: "▤",
+              lines: [
+                { who: "narr", text: "책등에 수가 새겨져 있다. 0." },
+                { who: "haneul", text: "0이에요." },
+                { who: "minjun", text: "x로 나누면 이 책이 사라져. 그래서 서가 밑에 있어." },
+              ],
+              found: "떨어진 책 — 등에 0. x로 나누면 사라지는 해.",
+            },
+            {
+              id: "shelfGap", x: 25, y: 48, label: "빈 칸", icon: "▢",
+              lines: [
+                { who: "narr", text: "두 권 폭의 빈 칸. 한 권만 꽂혀 있다." },
+                { who: "haneul", text: "한 권이 없어요." },
+                { who: "minjun", text: "나누면서 놓친 거야. 다시 꽂으면 돼." },
+              ],
+              found: "빈 칸 — 한 권이 모자란다. 나누면서 놓친 해가 있다.",
+            },
+            {
+              id: "note", x: 80, y: 52, label: "계산의 화살표", icon: "→",
+              lines: [
+                { who: "narr", text: "화살표 옆에 작은 글씨. 「답이 여럿이면 하나를 고른다」." },
+                { who: "haneul", text: "고르는 게 아니에요?" },
+                { who: "minjun", text: "이차방정식은 답이 여럿인 게 정상이야. 고르지 않아." },
+              ],
+              found: "계산의 화살표 — 「답이 여럿이면 하나를 고른다」. 그 전제가 틀렸다.",
+            },
+            {
+              id: "card", x: 36, y: 68, label: "하늘의 카드", icon: "▭",
+              lines: [
+                { who: "narr", text: "카드 두 장을 겹쳐 들면 한 장처럼 보인다." },
+                { who: "haneul", text: "겹치면 하나예요." },
+                { who: "minjun", text: "겹쳐도 두 장이야. 칸이 벌어질 뿐이야." },
+              ],
+              found: "하늘의 카드 — 겹쳐도 두 장. 색인 칸이 벌어진다.",
+            },
+          ],
+          gate: {
+            clues: ["ledgerBack", "fallenBook", "note"],
+            nudge: [
+              { who: "minjun", text: "교정지 뒷면, 떨어진 책, 그리고 화살표 옆 글씨. 셋부터 보자." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "사라진 책", sub: "THE LOST BOOK", icon: "▤",
+            lead: "x로 나누면 사라지는 해를 다시 꽂습니다. 서가 밑 책을 확인하세요.",
+            steps: [
+              {
+                type: "bookshelf",
+                formula: "x²=5x",
+                prompt: "이 식의 해를 모두 꽂으세요.",
+                slots: 2,
+                answers: ["0", "5"],
+                books: [{ v: "5" }],
+                fallen: { v: "0", label: "서가 밑에 떨어진 책" },
+                missing: { who: "haneul", text: "x로 나누면 0이 사라져. 사라진 책 한 권이 서가 밑에 있어." },
+                wrong: { who: "minjun", text: "양변을 x로 나누기 전에 x(x−5)=0으로 묶어 봐." },
+              },
+              {
+                type: "bookshelf",
+                formula: "x(x−4)=0",
+                prompt: "이 식의 해를 모두 꽂으세요.",
+                slots: 2,
+                answers: ["0", "4"],
+                books: [{ v: "4" }],
+                fallen: { v: "0", label: "서가 밑에 떨어진 책" },
+                missing: { who: "haneul", text: "괄호마다 0이 되는 값을 찾아. x=0도 해야." },
+                wrong: { who: "minjun", text: "x=0일 때도 식이 0이 되는지 넣어 봐." },
+              },
+            ],
+            wrong: { who: "minjun", text: "0도 해야. 서가 밑 책을 집어서 꽂아." },
+            solveLines: [
+              { who: "minjun", text: "0과 5, 0과 4. 두 번 다 0이 살아났어." },
+              { who: "haneul", text: "나누면 없어지는 거였어요. 지운 게 아니라." },
+              { who: "minjun", text: "그래. 유담도 아마 여기서 0을 놓쳤어." },
+              { who: "narr", text: "(떨어진 책이 두 번 꽂힌다. 서가가 조금 단단해진다.)" },
+            ],
+            explanation: `
+              <h4>문자로 나누면 해를 잃는다</h4>
+              <p>x²=5x의 양변을 x로 나누면 x=5만 남습니다. 그러나 x=0일 때도 0=0이므로 0은 해입니다.</p>
+              <p>양변을 문자로 나누면 <b>그 문자가 0인 경우</b>를 잃습니다. 그래서 이항해서 인수분해합니다.</p>
+              <ul>
+                <li>x²=5x → x²−5x=0 → x(x−5)=0 → x=0 또는 x=5</li>
+                <li>x(x−4)=0 → x=0 또는 x=4</li>
+              </ul>
+              <p>유담의 계산에서 빠진 것도 이 0입니다. 해가 둘인 이름에서 하나를 지우면, 그 답이 없어집니다.</p>
+              <p class="answer-line">정답 — 0, 5 · 0, 4</p>`,
+          },
+          hints: [
+            "유담의 계산에서 「정해지지 않음」이 무엇을 뜻하는지 봐. 해가 둘이면 정말 안 정해진 걸까?",
+            "이차방정식의 해는 0개·1개·2개야. 셋 다 정상이야.",
+            "서가 밑에 떨어진 책 한 권을 다시 꽂아 봐. 등에 새겨진 수를 읽어.",
+          ],
+          next: "s2r2",
+        },
+
+        /* ─────────────────────────── 2-B · 부호 세탁 ─────────────────────────── */
+        {
+          id: "s2r2", no: "02", name: "부호 세탁", nameEn: "THE SIGN WASH",
+          topic: "부호 · 괄호가 0이 되는 값", clock: "03:35", bg: "./assets/img/room-scale.jpg",
+          enter: [
+            { who: "narr", text: "(세탁대. 부호가 찍힌 카드가 물에 담겨 있다. +와 −가 섞여 있다.)" },
+            { who: "haneul", text: "유담은 부호를 자주 바꿔요." },
+            { who: "minjun", text: "교정 기호 중에 「바꿈」이 있어. 그 사람은 그걸 잘 써." },
+            { who: "haneul", text: "바꾸는 게 틀린 거예요?" },
+            { who: "minjun", text: "아니. 어디를 바꾸는지가 문제야." },
+            { who: "narr", text: "(카드 두 장이 물에서 올라온다. (x−2)(x−5)=0.)" },
+            { who: "haneul", text: "2와 5예요?" },
+            { who: "minjun", text: "괄호를 0으로 만드는 값은 2와 5야. −2와 −5가 아니야." },
+          ],
+          hotspots: [
+            {
+              id: "ledger2", x: 16, y: 33, label: "계산의 세 번째 화살표", icon: "→",
+              lines: [
+                { who: "narr", text: "화살표 위에 「답이 정해지지 않음」이 찍혀 있다." },
+                { who: "minjun", text: "해가 둘이면 답은 정해진 거야. 둘 다 답이야." },
+                { who: "haneul", text: "그럼 유담은 왜 그렇게 썼어요?" },
+                { who: "minjun", text: "하나를 고르는 일이 자기 일이라고 생각했어." },
+              ],
+              found: "세 번째 화살표 — 「답이 정해지지 않음」. 해 둘은 정해진 답이다.",
+            },
+            {
+              id: "signCards", x: 22, y: 60, label: "부호 카드", icon: "±",
+              lines: [
+                { who: "narr", text: "부호 카드가 물에 떠 있다. +, −, +, −." },
+                { who: "haneul", text: "부호를 바꾸면 값도 바뀌어요." },
+                { who: "minjun", text: "바꾸는 건 괄호 안이야. 괄호가 0이 되는 값은 그 부호를 뒤집은 수야." },
+              ],
+              found: "부호 카드 — 괄호가 0이 되는 값은 부호를 뒤집은 수.",
+            },
+            {
+              id: "wash", x: 79, y: 57, label: "세탁대", icon: "◍",
+              lines: [
+                { who: "narr", text: "물 위에 부호가 비친다. 비친 부호는 반대다." },
+                { who: "haneul", text: "물에 비치면 −가 +로 보여요." },
+                { who: "minjun", text: "그래. 비친 걸 답으로 쓰면 부호가 뒤집혀." },
+              ],
+              found: "세탁대 — 물에 비친 부호는 반대. 비친 값을 답으로 쓰면 틀린다.",
+            },
+            {
+              id: "cardPair", x: 63, y: 45, label: "카드 두 장", icon: "▭",
+              lines: [
+                { who: "narr", text: "(x−2)(x−5)=0. 괄호 두 개." },
+                { who: "haneul", text: "2를 넣으면 0이에요." },
+                { who: "minjun", text: "−2를 넣으면 (−4)(−7)=28이야. 0이 아니야." },
+              ],
+              found: "카드 두 장 — (x−2)(x−5)=0. 2와 5에서 0이 된다.",
+            },
+            {
+              id: "memo", x: 50, y: 23, label: "유담의 메모", icon: "▤",
+              lines: [
+                { who: "narr", text: "「부호를 바꾸면 답이 하나로 정리된다」." },
+                { who: "haneul", text: "정리되는 게 아니에요?" },
+                { who: "minjun", text: "정리한다고 하나를 지우면, 답이 없어져." },
+              ],
+              found: "유담의 메모 — 「부호를 바꾸면 답이 하나로 정리된다」. 그 정리가 틀렸다.",
+            },
+          ],
+          gate: {
+            clues: ["ledger2", "signCards", "wash"],
+            nudge: [
+              { who: "minjun", text: "세 번째 화살표, 부호 카드, 그리고 세탁대. 셋부터 보자." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "부호 세탁", sub: "THE SIGN", icon: "±",
+            lead: "괄호가 0이 되는 값을 정확히 고릅니다. 물에 비친 부호에 속지 마세요.",
+            steps: [
+              {
+                type: "roots",
+                formula: "(x−2)(x−5)=0",
+                prompt: "이 식의 두 해를 구하세요.",
+                label: "두 해",
+                answers: ["2", "5"],
+                traps: [
+                  { v: "−2, −5", who: "haneul", text: "부호를 바꾸는 건 괄호를 0으로 만드는 값이야. 괄호 안 부호가 아니야." },
+                ],
+                wrong: { who: "minjun", text: "괄호마다 0이 되는 값을 찾아. x−2=0, x−5=0." },
+              },
+              {
+                type: "roots",
+                formula: "x²+6x=7",
+                prompt: "이항해서 인수분해한 뒤 두 해를 구하세요.",
+                label: "두 해",
+                answers: ["1", "−7"],
+                traps: [
+                  { v: "7, −1", who: "haneul", text: "x+3=±4야. 3을 더한 게 아니라 빼야 해." },
+                ],
+                wrong: { who: "minjun", text: "x²+6x−7=0으로 이항하고 인수분해해 봐." },
+              },
+            ],
+            wrong: { who: "minjun", text: "이항하고 인수분해해서 두 값을 모두 적어." },
+            solveLines: [
+              { who: "minjun", text: "2와 5, 그리고 1과 −7." },
+              { who: "haneul", text: "부호를 바꾸는 자리가 아니었어요." },
+              { who: "minjun", text: "응. 바꿀 자리는 괄호 안이야. 해는 그 결과야." },
+              { who: "narr", text: "(물이 빠진다. 부호 카드가 제자리에 선다.)" },
+            ],
+            explanation: `
+              <h4>괄호가 0이 되는 값</h4>
+              <p>(x−a)(x−b)=0에서 해는 <b>a, b</b>입니다. 괄호 안의 부호를 그대로 쓰지 않습니다.</p>
+              <ul>
+                <li>(x−2)(x−5)=0 → 서로 다른 두 근 → 2, 5</li>
+                <li>x²+6x=7 → x²+6x−7=0 → (x+7)(x−1)=0 → x=−7 또는 x=1</li>
+              </ul>
+              <p>완전제곱식으로 풀어도 됩니다. x²+6x=7 → (x+3)²=16 → x+3=±4 → x=1 또는 x=−7.</p>
+              <p class="answer-line">정답 — 2, 5 · 1, −7</p>`,
+          },
+          hints: [
+            "괄호가 0이 되는 값은 괄호 안 부호를 뒤집은 수야. 물에 비친 부호에 속지 마.",
+            "x²+6x=7은 먼저 이항해서 한쪽을 0으로 만들어. 곱이 −7, 합이 6인 두 수를 찾아.",
+            "세탁대에 비친 부호는 반대야. 카드 두 장에 찍힌 식을 그대로 봐.",
+          ],
+          next: "s2r3",
+        },
+
+        /* ─────────────────────────── 2-C · 분모 활자 ─────────────────────────── */
+        {
+          id: "s2r3", no: "03", name: "분모 활자", nameEn: "THE DENOMINATOR",
+          topic: "근의 공식 · 약분", clock: "04:05", bg: "./assets/img/room-type.jpg",
+          enter: [
+            { who: "narr", text: "(활자대. 이번엔 분모 활자가 두 개 빠져 있다. 2와 a.)" },
+            { who: "haneul", text: "분모를 넣으면 답이 작아져요." },
+            { who: "minjun", text: "절반이 돼. 그래서 유담의 계산은 늘 두 배였어." },
+            { who: "haneul", text: "두 배면… 이름도 두 개인 거죠?" },
+            { who: "minjun", text: "이름은 두 개가 맞아. 틀린 건 그걸 하나로 줄인 일이야." },
+            { who: "narr", text: "(활자함에서 2와 a를 꺼낸다. 홈에 맞춰 끼운다.)" },
+            { who: "haneul", text: "이제 공식이 바로 섰어요." },
+            { who: "minjun", text: "이제 계산해. 약분까지." },
+          ],
+          hotspots: [
+            {
+              id: "denomHole", x: 50, y: 52, label: "분모 홈", icon: "▢",
+              lines: [
+                { who: "narr", text: "분모 자리에 홈 두 개. 2와 a가 들어갈 자리." },
+                { who: "minjun", text: "a는 x²의 계수야. 이 식들은 a=1이라 분모가 2." },
+                { who: "haneul", text: "1이면 2a도 1인 줄 알았어요." },
+                { who: "minjun", text: "2 곱하기 1은 2야." },
+              ],
+              found: "분모 홈 — 2와 a. a=1이면 분모는 2.",
+            },
+            {
+              id: "typeTwo", x: 33, y: 50, label: "거꾸로 선 2", icon: "Ƨ",
+              lines: [
+                { who: "narr", text: "2가 거꾸로 서 있다. 인쇄하면 바로 선다." },
+                { who: "haneul", text: "거꾸로 선 채로 넣으면요?" },
+                { who: "minjun", text: "거울 글자가 찍혀. 공식이 뒤집혀." },
+              ],
+              found: "거꾸로 선 2 — 바르게 끼워야 공식이 선다.",
+            },
+            {
+              id: "proof", x: 77, y: 70, label: "조판 견본", icon: "▤",
+              lines: [
+                { who: "narr", text: "견본에 x=(-b±√(b²-4ac))/2a. 이번엔 분모가 또렷하다." },
+                { who: "haneul", text: "이제 반쪽이 아니에요." },
+              ],
+              found: "조판 견본 — 분모 2a가 또렷한 공식.",
+            },
+            {
+              id: "strip", x: 68, y: 44, label: "근호 띠", icon: "⌒",
+              lines: [
+                { who: "narr", text: "근호가 b²−4ac 전체를 덮는다." },
+                { who: "minjun", text: "√32는 4√2야. 약분 전에 고쳐야 해." },
+              ],
+              found: "근호 띠 — √32=4√2. 약분 전에 근호를 고친다.",
+            },
+            {
+              id: "dust", x: 20, y: 66, label: "활자 가루", icon: "▪",
+              lines: [
+                { who: "narr", text: "활자 가루가 쌓여 있다. 누가 오래 조판했다." },
+                { who: "haneul", text: "유담이 여기서 공식을 짰어요?" },
+                { who: "minjun", text: "아마. 분모를 빼고." },
+              ],
+              found: "활자 가루 — 유담이 여기서 공식을 조판했다. 분모를 빼고.",
+            },
+          ],
+          gate: {
+            clues: ["denomHole", "typeTwo", "proof"],
+            nudge: [
+              { who: "minjun", text: "분모 홈, 거꾸로 선 2, 그리고 조판 견본. 셋부터 보자." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "분모 활자", sub: "REDUCE", icon: "⌒",
+            lead: "근의 공식으로 풀고 약분합니다. 답을 두 배로 두지 마세요.",
+            steps: [
+              {
+                type: "roots",
+                formula: "x²+4x+2=0",
+                prompt: "근의 공식으로 두 해를 구하세요.",
+                label: "두 해",
+                answers: ["−2+√2", "−2−√2"],
+                traps: [
+                  { v: "−4±√2", who: "haneul", text: "√8=2√2이고 분모 2로 나누면 −2±√2야. 분모를 빠뜨리지 마." },
+                ],
+                wrong: { who: "minjun", text: "√8을 2√2로 고치고 분모 2로 나눠." },
+              },
+              {
+                type: "roots",
+                formula: "x²−6x+1=0",
+                prompt: "√32를 고친 뒤 약분해서 두 해를 구하세요.",
+                label: "두 해",
+                answers: ["3+2√2", "3−2√2"],
+                traps: [
+                  { v: "6±2√2", who: "haneul", text: "분모 2a=2로 나눠. √32=4√2니까 4√2÷2=2√2." },
+                ],
+                wrong: { who: "minjun", text: "√32=4√2. 분모 2로 나눠서 마무리해." },
+              },
+            ],
+            wrong: { who: "minjun", text: "분모 2a를 넣고, 근호를 고친 뒤 약분해." },
+            solveLines: [
+              { who: "minjun", text: "−2±√2, 그리고 3±2√2." },
+              { who: "haneul", text: "두 배가 아니에요." },
+              { who: "minjun", text: "분모를 넣으면 반이 돼. 유담의 계산은 여기서 두 배였어." },
+              { who: "narr", text: "(분모 활자가 두 번 딸깍. 공식이 두 줄로 바로 선다.)" },
+            ],
+            explanation: `
+              <h4>근의 공식과 약분</h4>
+              <p>x²+4x+2=0: a=1, b=4, c=2 → (−4±√8)/2 = (−4±2√2)/2 = <b>−2±√2</b></p>
+              <p>x²−6x+1=0: a=1, b=−6, c=1 → (6±√32)/2 = (6±4√2)/2 = <b>3±2√2</b></p>
+              <p>√8=2√2, √32=4√2로 고친 뒤 <b>분모 2로 나누어 약분</b>합니다. 분모를 빠뜨리면 답이 두 배가 됩니다.</p>
+              <p class="answer-line">정답 — −2±√2 · 3±2√2</p>`,
+          },
+          hints: [
+            "근호 안의 수를 먼저 고쳐. √8과 √32는 그대로 두면 약분이 안 돼.",
+            "분모 2a를 넣으면 분자가 반으로 줄어. 계수 4와 6을 2로 나눠 봐.",
+            "조판 견본의 분모를 다시 봐. 2a가 또렷하게 찍혀 있어.",
+          ],
+          next: "s2r4",
+        },
+
+        /* ─────────────────────────── 2-D · 변형 방 · 판별판 ─────────────────────────── */
+        {
+          id: "s2r4", no: "04", name: "변형 방 · 판별판", nameEn: "THE DISCRIMINANT",
+          topic: "근의 개수 · D의 부호", clock: "04:30", bg: "./assets/img/room-vault.jpg",
+          enter: [
+            { who: "narr", text: "(금고 앞 판별판. 카드 두 장이 뒤집혀 있다.)" },
+            { who: "minjun", text: "같은 판별판인데 수가 바뀌었어." },
+            { who: "haneul", text: "이번엔 해가 없는 카드도 있어요?" },
+            { who: "minjun", text: "있어. 그게 정상이라는 걸 확인하러 왔어." },
+            { who: "narr", text: "(카드 두 장. x²−4x+4=0, x²−2x+3=0.)" },
+            { who: "haneul", text: "둘 다 해가 두 개인 줄 알았어요." },
+            { who: "minjun", text: "판별식부터 봐. 눈으로 세지 마." },
+          ],
+          hotspots: [
+            {
+              id: "panel", x: 68, y: 53, label: "판별판", icon: "▦",
+              lines: [
+                { who: "narr", text: "세 칸 2·1·0. 이번엔 카드가 두 장 꽂혀 있다." },
+                { who: "minjun", text: "D=0이면 1, D<0이면 0. 판별판이 그걸 말해." },
+                { who: "haneul", text: "0이 없어지는 게 아니죠?" },
+                { who: "minjun", text: "응. 0개라는 답이야." },
+              ],
+              found: "판별판 — 2·1·0. D=0은 1개, D<0은 0개.",
+            },
+            {
+              id: "cards", x: 24, y: 62, label: "카드 두 장", icon: "▭",
+              lines: [
+                { who: "narr", text: "카드에 x²−4x+4=0과 x²−2x+3=0." },
+                { who: "haneul", text: "앞은 (x−2)² 같아요." },
+                { who: "minjun", text: "그래. 그러면 근이 하나야." },
+              ],
+              found: "카드 두 장 — x²−4x+4=0, x²−2x+3=0.",
+            },
+            {
+              id: "motherCard", x: 50, y: 30, label: "어머니의 빈 카드", icon: "▭",
+              lines: [
+                { who: "narr", text: "빈 카드가 판별판 옆에 놓여 있다. 여전히 하얗다." },
+                { who: "haneul", text: "이 카드는 0개예요?" },
+                { who: "minjun", text: "아니. 아직 안 정해졌어. 0개와 달라." },
+              ],
+              found: "어머니의 빈 카드 — 0개가 아니라 아직 정해지지 않음.",
+            },
+          ],
+          gate: {
+            clues: ["panel", "cards", "motherCard"],
+            nudge: [
+              { who: "minjun", text: "판별판, 카드 두 장, 그리고 빈 카드. 셋부터 보자." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "판별판", sub: "DISCRIMINANT", icon: "▦",
+            lead: "판별식으로 근의 개수를 셉니다. 수만 바뀐 같은 판별판입니다.",
+            steps: [
+              {
+                type: "count",
+                formula: "x²−4x+4=0",
+                prompt: "이 방정식의 근의 개수를 구하세요.",
+                label: "근의 개수",
+                answer: 1,
+                traps: [
+                  { v: 2, who: "haneul", text: "D=16−16=0이야. 같은 해 두 개는 하나로 세." },
+                  { v: 0, who: "haneul", text: "D=0이면 중근 하나야. 없는 게 아니야." },
+                ],
+                wrong: { who: "minjun", text: "D=16−16을 계산해 봐." },
+              },
+              {
+                type: "count",
+                formula: "x²−2x+3=0",
+                prompt: "이 방정식의 근의 개수를 구하세요.",
+                label: "근의 개수",
+                answer: 0,
+                traps: [
+                  { v: 2, who: "haneul", text: "D=4−12=−8이라 0보다 작아. 실수 해가 없어." },
+                  { v: 1, who: "haneul", text: "D가 음수면 해가 없어. 하나가 아니야." },
+                ],
+                wrong: { who: "minjun", text: "D=4−12. 부호를 확인해." },
+              },
+            ],
+            wrong: { who: "minjun", text: "D의 부호를 봐. 양수, 0, 음수." },
+            solveLines: [
+              { who: "minjun", text: "하나, 그리고 없음." },
+              { who: "haneul", text: "없음도 답이에요." },
+              { who: "minjun", text: "0개라는 답이야. 빈 카드는 아직이라는 답이고." },
+              { who: "narr", text: "(판별판의 세 칸이 차례로 불이 들어온다.)" },
+            ],
+            explanation: `
+              <h4>판별식의 세 경우</h4>
+              <p>D=b²−4ac</p>
+              <ul>
+                <li>x²−4x+4=0: D=16−16=0 → 중근 1개</li>
+                <li>x²−2x+3=0: D=4−12=−8 → 실수 근 0개</li>
+              </ul>
+              <p>근이 0개인 것은 실패가 아니라 <b>0개라는 답</b>입니다. 아직 정해지지 않은 이름과도 다릅니다.</p>
+              <p class="answer-line">정답 — 1개 · 0개</p>`,
+          },
+          hints: [
+            "앞의 식은 완전제곱식이야. (x−2)²=0이면 근이 몇 개일까?",
+            "뒤의 식은 D가 음수야. 0보다 작으면 어떤 근도 없어.",
+            "판별판의 세 칸을 봐. 0은 「없음」이 아니라 「0개」라는 답이야.",
+          ],
+          next: "s2r5",
+        },
+
+        /* ─────────────────────────── 2-E · 색인 맨 앞장 ─────────────────────────── */
+        {
+          id: "s2r5", no: "05", name: "색인 맨 앞장", nameEn: "THE FRONT PAGE",
+          topic: "이름 두 장 · 진엔딩", clock: "04:45", bg: "./assets/img/room-name.jpg",
+          enter: [
+            { who: "narr", text: "(색인 맨 앞장. 원형 벽에 이름판이 빙 둘러 있고, 가운데 받침 위에 흰 카드가 있다.)" },
+            { who: "minjun", text: "유담의 계산이 틀린 자리를 찾았어. 이제 마지막 줄만 남았어." },
+            { who: "haneul", text: "제 이름은 몇 장으로 꽂아요?" },
+            { who: "minjun", text: "하늘, 그건 네가 정하는 거야." },
+            { who: "haneul", text: "…저는 하나인 줄 알았어요." },
+            { who: "minjun", text: "이름이 둘이면 해가 둘. 틀린 게 아니야." },
+            { who: "narr", text: "(새벽 네 시 사십오 분. 인쇄기의 시계가 오 시를 향한다.)" },
+            { who: "haneul", text: "두 장 다 꽂아도 돼요?" },
+            { who: "minjun", text: "응. 둘 다 제 이름이야. 하나는 내가 주고, 하나는 하늘이 썼어." },
+          ],
+          hotspots: [
+            {
+              id: "twoCards", x: 33, y: 62, label: "하늘의 카드 두 장", icon: "▭",
+              lines: [
+                { who: "narr", text: "카드 두 장. 검정 활자와 회색 연필, 이번엔 나란히 놓여 있다." },
+                { who: "haneul", text: "필체가 달라도 제 이름이에요." },
+                { who: "minjun", text: "그래. 필체는 이름을 바꾸지 않아." },
+              ],
+              found: "하늘의 카드 두 장 — 활자와 연필. 둘 다 같은 이름.",
+            },
+            {
+              id: "blankCard", x: 67, y: 62, label: "어머니의 빈 카드", icon: "▭",
+              lines: [
+                { who: "narr", text: "빈 카드. 이름도 수(해)도 없다." },
+                { who: "minjun", text: "이건 해가 없는 게 아니야. 아직 안 정해진 거야." },
+                { who: "haneul", text: "아직, 이라고 적으면 돼요?" },
+                { who: "minjun", text: "그 한 글자면 충분해." },
+              ],
+              found: "어머니의 빈 카드 — 아직 정해지지 않은 이름.",
+            },
+            {
+              id: "redPen", x: 50, y: 70, label: "빨간 펜", icon: "✎",
+              lines: [
+                { who: "narr", text: "빨간 펜이 받침 위에 놓여 있다. 이번엔 민준이 들고 있지 않다." },
+                { who: "minjun", text: "줄을 쓰는 건 그 사람 손이야. 내가 대신 쓰면 힘이 없어." },
+              ],
+              found: "빨간 펜 — 줄을 쓰는 것은 그 사람 손. 대신 쓰면 힘이 없다.",
+            },
+            {
+              id: "frontPage", x: 50, y: 52, label: "색인 맨 앞장", icon: "▤",
+              lines: [
+                { who: "narr", text: "색인 맨 앞장. 찍힌 줄에 취소선이 그어져 있다." },
+                { who: "minjun", text: "취소선은 지운 게 아니야. 위에 그은 거야." },
+                { who: "haneul", text: "그 줄은 아직 남아 있어요." },
+                { who: "minjun", text: "그래. 그래서 직접 써야 해." },
+              ],
+              found: "색인 맨 앞장 — 취소선 아래에 찍힌 줄이 남아 있다.",
+            },
+            {
+              id: "clock", x: 50, y: 15, label: "인쇄기의 시계", icon: "◷",
+              lines: [
+                { who: "narr", text: "탁상시계가 새벽 다섯 시를 향한다. 배본까지 십오 분." },
+                { who: "minjun", text: "넘기기 전에 써야 해." },
+              ],
+              found: "인쇄기의 시계 — 새벽 다섯 시에 멈춘다. 배본.",
+            },
+          ],
+          gate: {
+            clues: ["twoCards", "blankCard", "redPen"],
+            nudge: [
+              { who: "minjun", text: "하늘의 카드 두 장, 빈 카드, 그리고 빨간 펜. 셋부터 보자." },
+              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+            ],
+          },
+          puzzle: {
+            type: "gadget",
+            title: "몇 장으로 꽂는가", sub: "TWO CARDS", icon: "▭",
+            lead: "색인 맨 앞장에 하늘의 이름을 꽂습니다. 장 수를 정하세요.",
+            steps: [
+              {
+                type: "count",
+                formula: "하늘의 이름 카드",
+                prompt: "하늘의 이름 카드는 몇 장으로 꽂는가?",
+                label: "카드 장 수",
+                answer: 2,
+                traps: [
+                  { v: 1, who: "haneul", text: "이름이 둘이면 해가 둘. 틀린 게 아니야. 두 장 다 꽂아." },
+                ],
+                wrong: { who: "minjun", text: "카드가 몇 장인지 세어 봐. 필체는 달라도 이름은 같아." },
+              },
+            ],
+            wrong: { who: "minjun", text: "이름의 수만큼 꽂아. 지우지 마." },
+            solveLines: [
+              { who: "minjun", text: "두 장." },
+              { who: "haneul", text: "둘 다 제 이름이에요. 하나는 아저씨가 주고, 하나는 제가 썼어요." },
+              { who: "minjun", text: "그래. 이름이 둘이면 이름이 둘인 거야." },
+              { who: "narr", text: "(카드 두 장이 한 칸에 나란히 꽂힌다. 색인이 접히지 않는다.)" },
+            ],
+            explanation: `
+              <h4>이름 하나, 해 둘</h4>
+              <p>이차방정식의 해는 0개·1개·2개일 수 있습니다. 해가 둘인 것은 답이 정해지지 않은 것이 아니라
+              <b>두 개의 답이 정해진 것</b>입니다.</p>
+              <ul>
+                <li>해가 두 개: 이름이 두 개여도 된다. 둘 다 답이다.</li>
+                <li>해가 하나(중근): 이름이 하나여도 된다.</li>
+                <li>해가 0개: 실수 해가 없는 이름도 있다. 그것도 정상이다.</li>
+              </ul>
+              <p>유담의 계산에서 틀린 것은 「해 둘 → 답이 정해지지 않음」이라는 화살표였습니다.
+              두 이름은 취소할 줄이 아니라, 두 장으로 꽂을 카드입니다.</p>
+              <p class="answer-line">정답 — 2장</p>`,
+          },
+          hints: [
+            "유담의 계산에서 「정해지지 않음」이 무엇을 뜻하는지 봐. 해가 둘이면 정말 안 정해진 걸까?",
+            "이차방정식의 해는 0개·1개·2개야. 셋 다 정상이야.",
+            "하늘의 카드 두 장을 다시 봐. 필체가 달라도 이름은 같아.",
+          ],
+          next: null,
+        },
+      ],
+      ending: {
+        id: "true",
+        label: "TRUE ENDING · 진엔딩",
+        title: "내가 쓴 마지막 줄",
+        bg: "./assets/img/ending-true-1.jpg",
+        cuts: [
+          { bg: "./assets/img/ending-true-1.jpg", caption: "둘 다 제 이름이에요. 하나는 아저씨가 주고, 하나는 제가 썼어요." },
+          { bg: "./assets/img/ending-true-2.jpg", caption: "이건 해가 없는 게 아니야. 아직 안 정해진 거야." },
+          { bg: "./assets/img/ending-true-3.jpg", caption: "답이 둘이라고 틀린 것이 아니다. 해가 없는 이름도 아직 정해지지 않은 이름이다." },
+        ],
+        letterTitle: "고친 줄",
+        letter: [
+          "답이 둘이라고 틀린 것이 아니다.",
+          "해가 없는 이름도 아직 정해지지 않은 이름이다.",
+          "",
+          "— 3장, 색인 맨 앞장 (빨간 펜) · 쓴 사람 하늘",
+        ],
+        noteKicker: "이면 · 계산의 오류",
+        note: "유담의 계산에서 틀린 화살표는 「해 둘 → 답이 정해지지 않음」이었다. 해가 둘인 것은 답이 정해진 것이고, 해가 없는 것도 0개라는 답이다. 하늘은 두 이름을 다 자기 이름으로 쓰고, 민준은 어머니의 빈 카드에 「아직」이라고 적는다.",
+        outro: "새벽 다섯 시. 인쇄기는 마지막 면을 물지 않았다. 색인 맨 앞장에는 취소선 위에 새 줄이 하나 붙어 있다. 다음 날, 책등에는 아홉 번째 장 대신 4장의 제목이 찍힌다 — 「꼭짓점 항로」.",
+      },
+      recap: [
+        { title: "나누면 잃는다", body: "x²=5x에서 x로 나누면 0을 잃는다. x(x−5)=0으로 풀어 0과 5." },
+        { title: "부호의 자리", body: "괄호가 0이 되는 값은 부호를 뒤집은 수. (x−2)(x−5)=0 → 2, 5." },
+        { title: "분모 2a", body: "x²+4x+2=0 → (−4±√8)/2 = −2±√2. 약분까지." },
+        { title: "판별식", body: "D>0이면 2개, D=0이면 1개, D<0이면 0개." },
+        { title: "해 둘은 정해진 답", body: "이름이 둘이면 해가 둘. 하나를 지우면 그 답이 없어진다." },
+        { title: "고친 줄", body: "답이 둘이라고 틀린 것이 아니다. 해가 없는 이름도 아직 정해지지 않은 이름이다." },
+      ],
+    },
+  },
+};

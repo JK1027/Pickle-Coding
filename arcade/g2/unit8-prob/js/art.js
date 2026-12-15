@@ -385,7 +385,7 @@
     var gridH = cellH * rows + gap * (rows - 1);
 
     /* 사건 판 트레이 — 칸 묶음에 맞춰 높이를 잡고 가운데 둔다 */
-    var trayH = clamp(gridH + hintH + 46, h * 0.46, h);
+    var trayH = h;
     var trayY = y0 + (h - trayH) / 2;
     ctx.save();
     ctx.fillStyle = 'rgba(240,253,248,.82)';

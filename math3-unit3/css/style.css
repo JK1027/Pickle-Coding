@@ -35,6 +35,7 @@
    (설정의 2단계 암호 줄처럼 hidden으로 숨긴 칸이 display:flex 에 덮여 보이던 문제) */
 [hidden] { display: none !important; }
 html, body { height: 100%; }
+html { overflow: hidden; }
 body {
   margin: 0;
   background: var(--bg);
@@ -933,7 +934,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 }
 
 /* ───────────────────────── 방 전환 ───────────────────────── */
-.tr-overlay { position: fixed; inset: 0; z-index: 70; pointer-events: none; opacity: 0; visibility: hidden; }
+.tr-overlay { position: fixed; inset: 0; z-index: 70; pointer-events: none; opacity: 0; visibility: hidden; overflow: hidden; }
 .tr-overlay.on { opacity: 1; visibility: visible; pointer-events: auto; }
 .tr-sheet {
   position: absolute; top: 0; bottom: 0; width: 52%; background: #06080c;
@@ -2070,4 +2071,16 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .shelf-slot { min-height: 54px; }
   .shelf-book { min-height: 40px; }
   .wb-rope { height: 14px; }
+}
+
+/* S3-EP03 — 반신은 오른쪽 아래에 선다 (설정집 10: 민준 오른쪽 아래) */
+.standing { left: 80%; bottom: 104px; height: calc(min(46vh, 410px) * var(--bust-scale, 1)); }
+.stage.scene-fit .standing { left: 74%; height: calc(min(26vh, 220px) * var(--bust-scale, 1)); }
+@media (max-width: 720px) {
+  .standing { left: 74%; bottom: 110px; height: calc(min(30vh, 230px) * var(--bust-scale, 1)); }
+  .stage.scene-fit .standing { left: 70%; height: calc(min(26vh, 210px) * var(--bust-scale, 1)); }
+}
+@media (max-height: 560px) {
+  .standing { left: 82%; bottom: 78px; height: calc(min(38vh, 190px) * var(--bust-scale, 1)); }
+  .stage.scene-fit .standing { left: 78%; height: calc(min(26vh, 180px) * var(--bust-scale, 1)); }
 }

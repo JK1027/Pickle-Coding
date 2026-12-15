@@ -299,6 +299,9 @@
     o.classList.add("running");
     tr.timers.push(setTimeout(() => {
       o.classList.remove("running", "on", "true");
+      /* 전환 시트가 화면 밖까지 뻗어 생긴 가로 스크롤을 되돌린다 —
+         그대로 두면 HUD가 화면 밖으로 밀린 채 남는다. */
+      try { window.scrollTo(0, 0); } catch (e) {}
       if (onDone) onDone();
     }, 2100));
   }
@@ -1473,6 +1476,11 @@
     const out = [];
     (list || []).forEach((s) => { const v = parseSingleRoot(s); if (v) out.push(...v); });
     return out;
+  }
+  /* 함정 값은 "−1, −2"처럼 한 문자열에 두 근을 적을 수 있다 — 집합으로 읽는다 */
+  function parseExprSet(v) {
+    if (Array.isArray(v)) return parseAnswerSet(v);
+    return parseRootSet(String(v)) || [];
   }
   /* 근의 개수 — "1", "1개", "한 개", "없음", "0개" */
   function parseCountValue(raw) {
@@ -3699,7 +3707,7 @@
           Sound.sfx.wrong(); return;
         }
         const key = rootSetKey(vals);
-        const hit = (step.traps || []).find((t) => rootSetKey(parseAnswerSet(Array.isArray(t.v) ? t.v : [t.v])) === key);
+        const hit = (step.traps || []).find((t) => rootSetKey(parseExprSet(t.v)) === key);
         if (hit) { fail(hit); return; }
         const want = rootSetKey(parseAnswerSet(step.answers));
         if (key === want) {
@@ -3834,8 +3842,8 @@
           slot.className = "shelf-slot" + (placed[i] != null ? " filled" : "");
           const idx = placed[i];
           slot.innerHTML = idx == null
-            ? `<span class="slot-no">${i + 1}</span><span class="slot-empty">빈 칸</span>`
-            : `<span class="slot-no">${i + 1}</span><span class="slot-book">${esc(bookLabel(books[idx].v))}</span>`;
+            ? `<span class="slot-empty">빈 칸</span>`
+            : `<span class="slot-book">${esc(bookLabel(books[idx].v))}</span>`;
           slot.addEventListener("click", () => {
             Sound.sfx.click();
             if (placed[i] != null) {
@@ -3958,7 +3966,7 @@
         const vals = [].concat(...parsed);
         if (vals.length === 1) { fail(step.half || { who: "minjun", text: "하나만 올리면 반쪽이야. 두레박이 두 개야." }); return; }
         const key = rootSetKey(vals);
-        const hit = (step.traps || []).find((t) => rootSetKey(parseAnswerSet(Array.isArray(t.v) ? t.v : [t.v])) === key);
+        const hit = (step.traps || []).find((t) => rootSetKey(parseExprSet(t.v)) === key);
         if (hit) { fail(hit); return; }
         if (key === rootSetKey(parseAnswerSet(step.answers))) {
           btn.disabled = true;

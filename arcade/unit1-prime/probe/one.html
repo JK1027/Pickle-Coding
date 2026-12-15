@@ -26,6 +26,18 @@ f.id = 'game';
 f.src = '../?probe2=' + Date.now() + (mode ? '&mode=' + mode : '');
 document.getElementById('w').appendChild(f);
 document.getElementById('tag').textContent = 'viewport ' + w + 'x' + h + (mode ? ' · mode=' + mode : '');
+if (q.get('start')) {
+  setTimeout(function () {
+    try {
+      var win = f.contentWindow;
+      win.PickleUnit1.start('campaign', parseInt(q.get('stage') || '0', 10));
+      win.PickleUnit1.begin();
+      var st = win.PickleUnit1.state();
+      st.maxHearts = 5; st.hearts = 5;
+      if (q.get('boss')) { setTimeout(function () { win.PickleUnit1.boss(); }, 400); }
+    } catch (e) { document.getElementById('tag').textContent = 'ERR ' + e; }
+  }, 1200);
+}
 window.__frameEl = f;
 </script>
 </body>

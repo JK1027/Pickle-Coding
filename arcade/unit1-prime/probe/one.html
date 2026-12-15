@@ -24,6 +24,8 @@ var f = document.createElement('iframe');
 f.width = w; f.height = h;
 f.id = 'game';
 f.src = '../?probe2=' + Date.now() + (mode ? '&mode=' + mode : '');
+var sc = Math.min(1, (window.innerHeight - 24) / h, (window.innerWidth - 24) / w);
+document.getElementById('w').style.transform = 'translate(-50%,-50%) scale(' + sc.toFixed(3) + ')';
 document.getElementById('w').appendChild(f);
 document.getElementById('tag').textContent = 'viewport ' + w + 'x' + h + (mode ? ' · mode=' + mode : '');
 if (q.get('start')) {

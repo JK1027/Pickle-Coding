@@ -375,7 +375,7 @@
 
   /* ---------------------------------------------------------------- blocks */
   function blockRadius(b) {
-    var base = clamp(Math.min(W, H) * 0.088, 25, 56);
+    var base = clamp(Math.min(W, H) * 0.10, 27, 58);
     var long = b.kind === 'plain' ? (S && S.stage && S.stage.showExpo ? 1 : 0) : 1;
     if (long) base *= 0.92;
     return base;

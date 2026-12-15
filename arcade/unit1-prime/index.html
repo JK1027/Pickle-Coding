@@ -295,8 +295,10 @@
     .blade .bl{font-size:7.5px}
     .blade .bk{display:none}
     .blade-hint{font-size:9.5px}
-    .feed{top:6px;padding:8px 10px;width:calc(100% - 12px)}
-    .feed .fq{font-size:10.5px}
+    .feed{top:6px;padding:7px 9px;width:calc(100% - 12px);border-radius:12px}
+    .feed .ft{font-size:11px}
+    .feed .fq{font-size:10px}
+    .feed p{font-size:9.5px;-webkit-line-clamp:2}
     .intro-foot{flex-direction:column;align-items:stretch;gap:10px}
     .intro-foot .btn{width:100%}
     .intro-meta{text-align:center}
@@ -304,6 +306,9 @@
     .cert-rows{grid-template-columns:1fr 1fr}
     .clear-actions{width:100%;flex-direction:column}
     .clear-actions .btn{width:100%}
+  }
+  @media (max-width:420px){
+    .hud-left{display:none !important}
   }
   @media (max-width:380px){
     .hud-stage span{display:none}
@@ -582,6 +587,6 @@
 <script src="./js/data.js?v=9"></script>
 <script src="./js/art.js?v=4"></script>
 <script src="./js/audio.js?v=4"></script>
-<script src="./js/engine.js?v=25"></script>
+<script src="./js/engine.js?v=26"></script>
 </body>
 </html>

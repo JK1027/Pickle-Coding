@@ -388,48 +388,43 @@
     itemWrap(ctx, function () {
       drawShadowEllipse(ctx, b.r, b.bottom);
       drawAxis(ctx);
-      var list = [];
+      var dn = 'rgba(' + Math.max(0, col[0] - 70) + ',' + Math.max(0, col[1] - 70) + ',' + Math.max(0, col[2] - 70) + ',.75)';
       if (full) {
+        /* 완성 — 실루엣 한 장으로 매끈한 아크릴 */
         var mesh = R.meshOf(kind);
-        pushMeshFaces(list, mesh.faces, null, col, 0.80);
-        R.drawFaces(ctx, list, { tiny: true });
-        R.hullOutline(ctx, mesh.points, 'rgba(40,90,130,.55)', 1.8 * inkK(), true);
-      } else {
-        var part = R.revMeshPart(kind, sc.spinA);
-        pushMeshFaces(list, part.faces, null, col, 0.55);
-        R.drawFaces(ctx, list, { tiny: true });
-        /* 문지른 잔상 — 최근 각도 몇 장을 흐리게 겹친다 */
-        var trails = Math.min(4, 1 + Math.round(sc.spinVel * 6));
-        for (var q = 1; q <= trails; q++) {
-          var aa = Math.max(0, sc.spinA - q * 0.14);
-          if (aa <= 0.01) break;
-          var pp = R.profilePoly(kind, aa).map(R.proj);
-          ctx.beginPath();
-          ctx.moveTo(pp[0].x, pp[0].y);
-          for (var i2 = 1; i2 < pp.length; i2++) ctx.lineTo(pp[i2].x, pp[i2].y);
-          ctx.closePath();
-          ctx.fillStyle = 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' + (col[2] | 0) + ',' + (0.06 * (trails - q + 1) / trails) + ')';
-          ctx.fill();
+        if (glassFill(ctx, mesh.points, col)) {
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 2.8 * inkK(); ctx.stroke();
+          ctx.strokeStyle = dn; ctx.lineWidth = 1.3 * inkK(); ctx.stroke();
         }
-        /* 지금 각도의 평면도형(아크릴 판) */
+      } else {
+        /* 회전 중 — 휩쓸린 부피의 실루엣 + 지금 각도의 평면도형 */
+        var part = R.revMeshPart(kind, sc.spinA);
+        if (glassFill(ctx, part.points, col)) {
+          ctx.lineJoin = 'round';
+          ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 2.6 * inkK(); ctx.stroke();
+          ctx.strokeStyle = 'rgba(' + Math.max(0, col[0] - 70) + ',' + Math.max(0, col[1] - 70) + ',' + Math.max(0, col[2] - 70) + ',.5)';
+          ctx.lineWidth = 1.1 * inkK(); ctx.stroke();
+        }
+        /* 평면도형(아크릴 판) — 지금 각도 */
         var poly = R.profilePoly(kind, sc.spinA).map(R.proj);
         ctx.beginPath();
         ctx.moveTo(poly[0].x, poly[0].y);
         for (var i = 1; i < poly.length; i++) ctx.lineTo(poly[i].x, poly[i].y);
         ctx.closePath();
-        var pg = ctx.createLinearGradient(0, Math.min.apply(null, poly.map(function (p) { return p.y; })),
-          0, Math.max.apply(null, poly.map(function (p) { return p.y; })));
-        pg.addColorStop(0, 'rgba(255,255,255,.86)');
-        pg.addColorStop(0.5, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' + (col[2] | 0) + ',.62)');
-        pg.addColorStop(1, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' + (col[2] | 0) + ',.42)');
+        var pg = ctx.createLinearGradient(0, Math.min.apply(null, poly.map(function (q) { return q.y; })),
+          0, Math.max.apply(null, poly.map(function (q) { return q.y; })));
+        pg.addColorStop(0, 'rgba(255,255,255,.95)');
+        pg.addColorStop(0.5, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' + (col[2] | 0) + ',.66)');
+        pg.addColorStop(1, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' + (col[2] | 0) + ',.45)');
         ctx.fillStyle = pg;
         ctx.fill();
         ctx.lineJoin = 'round';
-        ctx.strokeStyle = 'rgba(255,255,255,.95)';
+        ctx.strokeStyle = 'rgba(255,255,255,.96)';
         ctx.lineWidth = 3.2 * inkK();
         ctx.stroke();
-        ctx.strokeStyle = 'rgba(' + Math.max(0, col[0] - 60) + ',' + Math.max(0, col[1] - 60) + ',' + Math.max(0, col[2] - 60) + ',.9)';
-        ctx.lineWidth = 1.6 * inkK();
+        ctx.strokeStyle = dn;
+        ctx.lineWidth = 1.5 * inkK();
         ctx.stroke();
       }
     });

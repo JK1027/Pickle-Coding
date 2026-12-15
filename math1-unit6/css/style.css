@@ -1770,6 +1770,10 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
     background: linear-gradient(0deg, #081116 94%, rgba(8, 17, 22, 0));
   }
   .puzzle-card .clue-board { max-height: 38px; }
+  /* 가로 화면에서는 다각형 그림이 검산 줄 밑으로 내려가 꼭짓점을 누를 수 없다 — 그림과 단서 줄을 줄여 한 화면에 넣는다 */
+  .diag-svg, .sector-svg { max-width: 168px; }
+  .diag-wrap, .sector-wrap { gap: 2px; }
+  .puzzle-card .clue-board { display: none; }
   .puzzle-card .data-note { padding: 5px 8px; font-size: 10.5px; }
   .field-grid { gap: 6px; }
   .field > span { font-size: 11px; }

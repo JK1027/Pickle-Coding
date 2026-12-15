@@ -49,6 +49,7 @@
 
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true;
+  let saveBlocked = false;   /* 진행 기록을 지운 직후 — 새로고침(pagehide)이 옛 상태를 다시 쓰지 않는다 */
   function saveNote() {
     const el = $("saveStateNote");
     if (!el) return;
@@ -57,6 +58,7 @@
       : "이 브라우저에서는 진행이 저장되지 않습니다. 창을 닫으면 처음부터 시작합니다.";
   }
   function save() {
+    if (saveBlocked) return;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); saveOk = true; }
     catch (e) { if (saveOk) { saveOk = false; saveNote(); } }
   }
@@ -352,6 +354,8 @@
     }
     const row = $("stage2CodeRow");
     if (row) row.hidden = !state.unlocked;
+    /* 암호는 화면 소스에 두지 않는다 — 1단계 엔딩을 본 뒤에만 data.js의 값을 꺼내 보여 준다 */
+    if ($("showCodeBtn")) $("showCodeBtn").textContent = state.unlocked ? GAME.meta.password : "1단계를 마치면 열립니다";
     const s2 = $("stage2Btn");
     if (s2) s2.innerHTML = state.unlocked
       ? `<span class="lock-mini">▸</span> 2단계 · ${stageData(2).shortName}`
@@ -1055,7 +1059,14 @@
       el.outerHTML = feedbackBlock(who, text);
     }
     const fb = container.querySelector(".fb");
-    if (fb) fb.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    if (fb) {
+      /* 시트 바닥에 붙는 검산 줄(.puzzle-actions)이 피드백을 덮지 않게, 바로 위로 올린다 */
+      const bar = Array.prototype.find.call(container.children, (c) => c.classList && c.classList.contains("puzzle-actions"));
+      if (bar && (fb.compareDocumentPosition(bar) & Node.DOCUMENT_POSITION_PRECEDING)) {
+        container.insertBefore(fb, bar);
+      }
+      fb.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
   }
   /* 시트가 길어 입력 칸이 화면 밖으로 밀렸을 때, 그 칸이 보이는 자리로 카드를 스크롤한다 */
   function revealPuzzleInputs(root) {
@@ -1219,6 +1230,27 @@
   }
 
   /* ───────────────────────── 퍼즐: fields ───────────────────────── */
+  /* 전각 숫자·전각 마침표·전각 빗금·유니코드 빼기표를 보통 문자로 바꾼다.
+     (전각으로 친 숫자가 입력 규칙에 걸려 조용히 지워지던 문제) */
+  function toHalfWidth(v) {
+    return String(v == null ? "" : v)
+      .replace(/[\uff01-\uff5e]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+      .replace(/[－−–—‒﹣]/g, "-")
+      .replace(/[．。]/g, ".")
+      .replace(/[／⁄]/g, "/")
+      .replace(/\u3000/g, " ");
+  }
+  /* 입력 형식 안내 — placeholder는 입력을 시작하면 사라지므로 칸 아래에 따로 남긴다 */
+  function inputGuide(fields) {
+    const el = document.createElement("div");
+    el.className = "input-guide";
+    const frac = (fields || []).some((f) => f.kind === "pair"
+      || /[\/.]/.test(String(f.answer == null ? "" : f.answer)));
+    el.textContent = frac
+      ? "숫자만 적으세요 · 순서쌍은 (4, 2)처럼 · 분수는 5/2, 소수는 2.5로 적어도 같은 값입니다"
+      : "숫자만 적으세요 · 띄어쓰기와 전각 숫자도 그대로 읽습니다";
+    return el;
+  }
   function buildFields(container, fields, decimalAllowed = true) {
     const grid = document.createElement("div");
     grid.className = "field-grid";
@@ -1236,9 +1268,10 @@
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
+        const half = toHalfWidth(input.value);
         input.value = f.kind === "pair"
-          ? input.value.replace(/[^0-9.,()=xXyY\s/\-−]/g, "")
-          : input.value.replace(f.decimal ? /[^0-9.\-−]/g : /[^0-9]/g, "");
+          ? half.replace(/[^0-9.,()=xXyY\s/\-]/g, "")
+          : half.replace(f.decimal || decimalAllowed ? /[^0-9.\/\-]/g : /[^0-9\/\-]/g, "");
         const fb = document.querySelector("#puzzleBody .fb");
         if (fb) fb.remove();
       });
@@ -1249,6 +1282,7 @@
       grid.appendChild(wrap);
     });
     container.appendChild(grid);
+    if (!container.querySelector(".input-guide")) container.appendChild(inputGuide(fields));
     return grid;
   }
   function readFields(container) {
@@ -1258,9 +1292,10 @@
   }
   /* 수 입력 정규화 — 띄어쓰기·전각/유니코드 부호·분수·소수를 모두 받는다 */
   function parseNum(raw) {
-    let t = String(raw == null ? "" : raw).trim();
-    t = t.replace(/[−–—]/g, "-").replace(/\u00a0/g, " ");
-    t = t.replace(/\s+/g, "").replace(/[()]/g, "");
+    let t = toHalfWidth(raw).trim();
+    t = t.replace(/\s+/g, "").replace(/[()]/g, "").replace(/,/g, "");
+    /* 소수점만 적은 표기도 받아 준다: ".5" → 0.5, "2." → 2 */
+    t = t.replace(/^\.(\d)/, "0.$1").replace(/(\d)\.$/, "$1");
     if (!t) return null;
     const m = t.match(/^(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/);
     if (m) {
@@ -1280,9 +1315,9 @@
   }
   /* 순서쌍 — (4, 3) · 4,3 · x=4, y=3 · 5/2, 3/2 를 모두 받는다 */
   function parsePair(raw) {
-    let t = String(raw == null ? "" : raw).trim().replace(/[−–—]/g, "-");
+    let t = toHalfWidth(raw).trim();
     t = t.replace(/[()\[\]{}]/g, " ").replace(/[xX]\s*=/g, " ").replace(/[yY]\s*=/g, " ");
-    t = t.replace(/[,;]/g, " ").trim();
+    t = t.replace(/[,;，]/g, " ").trim();
     const parts = t.split(/\s+/).filter(Boolean);
     if (parts.length !== 2) return null;
     const a = parseNum(parts[0]), b = parseNum(parts[1]);
@@ -3433,7 +3468,13 @@
     $("setVol").addEventListener("input", (e) => {
       state.vol = Number(e.target.value) / 100; Sound.setVolume(state.vol); save();
     });
-    $("showCodeBtn").addEventListener("click", () => { copyPassword(); });
+    $("showCodeBtn").addEventListener("click", () => {
+      if (!state.unlocked) {   /* 1단계를 끝내기 전에는 암호를 꺼내 주지 않는다 */
+        toast("2단계 암호는 1단계 엔딩에서 받습니다.", "warn");
+        return;
+      }
+      copyPassword();
+    });
     $("toTitleBtn").addEventListener("click", () => {
       closeModal("settingsModal");
       accrueClock(false);   /* 타이틀로 나가면 시계를 멈춘다 — 돌아올 때 새 구간 */
@@ -3464,6 +3505,10 @@
       }
       clearInterval(resetTick);
       clearSave();
+      saveBlocked = true;   /* 새로고침 직전 pagehide 저장이 지운 기록을 되살리지 않게 */
+      state.stageStartedAt = 0;
+      state.elapsed = 0;
+      state.traps = [];
       resetArmed = false;
       location.reload();
     });
@@ -3584,6 +3629,9 @@
       if (!state.progress[1]) state.progress[1] = blankProgress();
       if (!state.progress[2]) state.progress[2] = blankProgress();
       state.traps = state.traps || [];
+      /* 저장된 시작 시각은 지난 구간의 시각이다 — 다시 열었으니 새 구간으로 잰다.
+         (되살리면 앱을 닫아 둔 시간이 기록 시간에 붙는다) */
+      state.stageStartedAt = 0;
     }
     buildMotes();
     buildAmbient();

@@ -245,12 +245,24 @@ const Sound = (() => {
 
   function stopBgm() { if (bgm) fadeBgm(0, 900); }
 
+  /* 해제·전환처럼 효과음이 겹치는 순간 BGM을 잠깐 내린다 (설정집 9.5 · 완성도 기준표 4축) */
+  let duckTimer = null;
+  function duck(ms = 1100, mult = 0.55) {
+    if (!bgm || !bgmOn) return;
+    const base = bgmVolume;
+    clearTimeout(duckTimer);
+    fadeBgm(base * mult, 180);
+    duckTimer = setTimeout(() => { if (bgmOn && bgm) fadeBgm(base, 600); }, Math.max(300, ms));
+  }
+
   return {
     sfx,
     unlockAudio() { resume(); if (bgmOn) playBgm(); },
     initBgm, playBgm, stopBgm,
     get bgmOn() { return bgmOn; },
+    get bgmNow() { return bgm ? bgm.volume : 0; },
     get unlocked() { return unlocked; },
+    duck,
     setBgm(on) { bgmOn = !!on; if (bgmOn) playBgm(); else stopBgm(); },
     setSfx(on) { sfxOn = !!on; },
     setVolume(v) {

@@ -2084,3 +2084,6 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .standing { left: 82%; bottom: 78px; height: calc(min(38vh, 190px) * var(--bust-scale, 1)); }
   .stage.scene-fit .standing { left: 78%; height: calc(min(26vh, 180px) * var(--bust-scale, 1)); }
 }
+
+/* S3-EP03 — 종이 결 선이 제목을 가로질러 취소선처럼 보이던 문제 */
+.paper-lines { display: none; }

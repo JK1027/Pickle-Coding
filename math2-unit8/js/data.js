@@ -264,12 +264,12 @@ const GAME = {
                 type: "fields",
                 lead: "표에서 읽은 수를 적으세요. 경우의 수는 숫자만, 확률은 기약분수로 적으면 됩니다.",
                 fields: [
-                  { key: "all", label: "일어날 수 있는 모든 경우의 수", answer: Z("DG"), width: 3, example: "숫자만",
+                  { key: "all", label: "일어날 수 있는 모든 경우의 수 (가지)", answer: Z("DG"), width: 3, example: "숫자만",
                     traps: [
                       { v: Z("BB"), who: "harin", text: "…열한 가지요? 합이 2부터 12까지 세면 열한 가지예요. 그런데 나오는 방법은 더 많아요." },
                       { v: Z("BC"), who: "soyul", text: "주사위 하나가 여섯이에요. 두 개면 여섯 번 반복이에요." },
                     ] },
-                  { key: "hit", label: "합이 7인 경우의 수", answer: Z("G"), width: 3, example: "숫자만",
+                  { key: "hit", label: "합이 7인 경우의 수 (가지)", answer: Z("G"), width: 3, example: "숫자만",
                     traps: [
                       { v: Z("B"), who: "harin", text: "합이 7이 되는 수는 하나지만, 그 수가 나오는 방법은 여럿이에요." },
                       { v: Z("BB"), who: "harin", text: "…또 열한이요. 이번엔 표를 봐요." },
@@ -680,7 +680,7 @@ const GAME = {
                 type: "fields",
                 lead: "다섯 사람 중 둘을 뽑습니다. 순서는 세지 않습니다. (가위바위보처럼, 누가 먼저인지는 상관없습니다.)",
                 fields: [
-                  { key: "c", label: "뽑는 경우의 수", answer: Z("BA"), width: 3, example: "숫자만",
+                  { key: "c", label: "뽑는 경우의 수 (가지)", answer: Z("BA"), width: 3, example: "숫자만",
                     traps: [
                       { v: Z("CA"), who: "soyul", text: "순서를 세면 스무 가지예요. 5 × 4. 그런데 (가,나)와 (나,가)는 같은 거예요." },
                       { v: Z("F"), who: "harin", text: "…다섯이요? 한 사람당 하나씩인가요." },

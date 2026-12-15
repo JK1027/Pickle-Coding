@@ -31,6 +31,9 @@
 }
 
 * { box-sizing: border-box; }
+/* hidden 속성은 어떤 display 규칙보다 우선한다
+   (설정의 2단계 암호 줄처럼 hidden으로 숨긴 칸이 display:flex 에 덮여 보이던 문제) */
+[hidden] { display: none !important; }
 html, body { height: 100%; }
 body {
   margin: 0;
@@ -644,6 +647,22 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 .field.inline-field input { width: 90px; }
 .puzzle-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
 .puzzle-actions .btn-primary { width: auto; min-width: 140px; }
+/* 검산 줄은 시트 바닥에 붙박이 — 시트가 길어도 확인 버튼이 화면 밖으로 밀리지 않는다 (데스크톱·태블릿) */
+@media (min-width: 721px) {
+  .puzzle-actions {
+    position: sticky; bottom: 0; z-index: 3;
+    padding: 10px 0 6px;
+    background: linear-gradient(0deg, #0a0e14 78%, rgba(10,14,20,.9) 92%, transparent);
+  }
+  .puzzle-card .puzzle-body { padding-bottom: 4px; }
+  .puzzle-card .fb { scroll-margin-bottom: 82px; }
+}
+/* 입력 형식 안내 — placeholder는 입력을 시작하면 사라지므로 칸 아래에 늘 남긴다 */
+.input-guide {
+  font-size: 10.5px; color: var(--dim-2); line-height: 1.55;
+  letter-spacing: .01em; margin-top: -2px;
+}
+.input-guide b { color: var(--dim); font-weight: 500; }
 
 .opt-list { display: flex; flex-direction: column; gap: 8px; }
 .opt {
@@ -1911,21 +1930,25 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 
 /* 낮은 가로 화면(844×390)에서 표·주머니가 잘리지 않게 압축한다 */
 @media (max-height: 560px) {
-  .puzzle-card .puzzle-body { padding-bottom: 66px; }
-  .dice-gadget { padding: 8px; gap: 6px; }
-  .dice-grid { max-width: 254px; grid-template-columns: 16px repeat(6, minmax(0, 1fr)); gap: 3px; }
-  .dice-cell { min-height: 21px; font-size: 10px; border-radius: 5px; }
+  .puzzle-card .puzzle-body { padding-bottom: 4px; }
+  .puzzle-body { gap: 4px; }
+  .puzzle-card .modal-head { padding-bottom: 2px; }
+  .puzzle-card .puzzle-body:has(.puzzle-actions) { padding-bottom: 62px; }
+  .dice-gadget { padding: 6px; gap: 3px; }
+  .dice-grid { max-width: 320px; grid-template-columns: 14px repeat(6, minmax(0, 1fr)); gap: 2px; }
+  .dice-cell { aspect-ratio: auto; height: 28px; min-height: 0; font-size: 10px; border-radius: 4px; }
   .dice-read { font-size: 10.5px; }
-  .dice-foot { font-size: 9.5px; }
-  .dice-head { font-size: 10px; min-height: 16px; }
-  .pouch-gadget { padding: 8px; gap: 7px; }
-  .pouch-read { font-size: 10.5px; }
-  .pouch-bag { width: 52px; height: 60px; }
-  .pb-count { font-size: 16px; }
-  .pb-label { font-size: 8.5px; }
-  .pouch-load { max-width: 150px; gap: 3px; }
-  .pm { width: 11px; height: 11px; }
+  .dice-foot { display: none; }
+  .dice-head { font-size: 10px; min-height: 14px; }
+  .pouch-gadget { padding: 8px; gap: 6px; }
+  .pouch-read { font-size: 10.5px; min-height: 0; }
+  .pouch-bag { width: 46px; height: 54px; }
+  .pb-count { font-size: 15px; }
+  .pb-label { font-size: 8px; }
+  .pouch-load { max-width: 128px; gap: 3px; min-height: 12px; }
+  .pm { width: 10px; height: 10px; }
   .pouch-row { gap: 6px; font-size: 11px; }
-  .pr-btn { width: 34px; height: 34px; font-size: 15px; }
+  .pr-btn { width: 32px; height: 32px; font-size: 14px; }
   .pr-dot { width: 7px; height: 7px; }
+  .pouch-result { padding-top: 6px; gap: 4px; }
 }

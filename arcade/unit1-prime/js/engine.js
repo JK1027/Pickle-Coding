@@ -2423,7 +2423,8 @@
     last = t;
     if (screen === 'play' && S) {
       if (!bgRect.w && Art && Art.ready(W, H)) layoutBg();
-      if (!paused && !helpOpen) update(dt);
+      var gdt = dt * (S.timeScale || 1);
+      if (!paused && !helpOpen) update(gdt);
       drawPlay(t / 1000);
       hudT += dt;
       if (hudT > 0.1) { hudT = 0; syncHUD(); syncPanels(); if (S.phase === 'boss') setPrompt(); }
@@ -2498,6 +2499,7 @@
       return { idx: b.idx, state: b.state, remain: b.remaining, need: b.need, t: Math.round(b.t * 10) / 10, x: Math.round(b.x), y: Math.round(b.y), r: Math.round(b.r) };
     },
     clearStage: function () { if (S && !S.done) stageClear(); },
+    timeScale: function (v) { if (S) S.timeScale = v; },
     finish: function () { if (S && !S.done) endRun(S.mode); },
     hud: function () { return { score: S && S.score, combo: S && S.combo, hearts: S && S.hearts, phase: S && S.phase }; }
   };

@@ -1264,7 +1264,7 @@
       input.autocomplete = "off";
       input.spellcheck = false;
       input.maxLength = f.width || (f.kind === "pair" ? 14 : 6);
-      input.placeholder = f.example || (f.kind === "pair" ? "예: (2, 1)" : "?".repeat(Math.min(4, f.width || 3)));
+      input.placeholder = f.example || (f.kind === "pair" ? "예: (2, 1)" : "숫자만");
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {

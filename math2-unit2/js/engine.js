@@ -327,6 +327,8 @@
     $("trSteps").textContent = label || "";
     buildTransitionPapers();
     Sound.sfx.paper();
+    /* 방을 넘는 동안 BGM을 살짝 내려 종이·문·발소리가 묻히지 않게 한다 */
+    Sound.duck && Sound.duck(1700, 0.6);
     tr.timers.push(setTimeout(() => Sound.sfx.footsteps(3, 0.32, 0.12), 120));
     tr.timers.push(setTimeout(() => Sound.sfx.doorCreak(), 780));
     tr.timers.push(setTimeout(() => { if (onSwap) onSwap(); }, 560));
@@ -1201,6 +1203,8 @@
     save();
     Sound.sfx.unlock();
     Sound.sfx.lockClick();
+    /* 해제음·파티클·flash가 한꺼번에 터지는 순간 — BGM을 눌러 효과음을 들리게 한다 */
+    Sound.duck && Sound.duck(1100, 0.55);
     flashBurst();
     const ok = document.createElement("div");
     ok.className = "ok-flash";
@@ -1287,12 +1291,20 @@
     const t = trapFor(field, val);
     return t || null;
   }
+  /* 오답 뒤 틀린 칸(없으면 첫 빈 칸)으로 커서를 돌려준다 — 손으로 다시 찾지 않게, 한 번 치면 덮어써진다 */
+  function focusField(body, key) {
+    let inp = key ? body.querySelector(`input[data-key="${key}"]`) : null;
+    if (!inp) inp = body.querySelector("input[data-key]");
+    if (!inp) return;
+    try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) { try { inp.focus(); } catch (e2) {} }
+  }
   function handleSubmit(body, pz, room, btn, label) {
     if (isLocked(room)) return;
     const vals = readFields(body);
     if (pz.fields.some((f) => vals[f.key] === "")) {
       setFeedback(body, "minjun", "빈칸이 있다. 모든 칸을 채워야 검산할 수 있다.");
       Sound.sfx.wrong();
+      focusField(body);
       return;
     }
     for (const f of pz.fields) {
@@ -1309,6 +1321,7 @@
         recordTrap(room, w.who, w.text);
         setFeedback(body, w.who, w.text);
       }
+      focusField(body, f.key);
       paintLock(btn, room, label);
       return;
     }
@@ -1602,6 +1615,8 @@
   }
 
   /* ───────────────────────── 단서(힌트) ───────────────────────── */
+  /* 세 단계의 이름 — 정답을 주지 않고 사고만 이끄는 순서 */
+  const HINT_STEPS = ["접근", "식", "단서"];
   function openHints() {
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
@@ -1612,10 +1627,10 @@
       const el = document.createElement("div");
       if (i < used) {
         el.className = "hint-item";
-        el.innerHTML = `<span class="no">HINT ${i + 1}</span>${esc(text)}`;
+        el.innerHTML = `<span class="no">${i + 1} · ${HINT_STEPS[i] || "힌트"}</span>${esc(text)}`;
       } else {
         el.className = "hint-item locked";
-        el.innerHTML = `<span>🔒</span><span>${i + 1}번째 단서 — 아직 열지 않음</span>`;
+        el.innerHTML = `<span>🔒</span><span>${i + 1} · ${HINT_STEPS[i] || "힌트"} — 아직 열지 않음</span>`;
       }
       list.appendChild(el);
     });

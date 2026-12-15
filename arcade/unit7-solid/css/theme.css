@@ -209,12 +209,17 @@
   font-size:11px;line-height:1;cursor:pointer;padding:0}
 .pc-ctl button:active{background:#eef7ff}
 .pc-ctl b{font-family:var(--mono);font-size:11px;min-width:11px;text-align:center;color:var(--pk-ink)}
-.area-row{display:flex;align-items:center;gap:4px;height:36px}
+.area-row{display:flex;align-items:center;gap:5px;height:36px}
 .area-row .ar-lb{font-size:10px;font-weight:800;color:var(--pk-soft);flex:0 0 auto}
 .area-row .step{width:28px;height:28px;border-radius:9px;border:1.5px solid var(--pk-line2);background:#fff;font-size:14px;font-weight:900;
   color:var(--pk-soft);cursor:pointer;box-shadow:0 2px 0 #e6eef7}
 .area-row .ar-val{font-family:var(--mono);font-size:15px;font-weight:900;color:#0b7d63;min-width:44px;text-align:center}
 .area-row .btn{flex:1 1 auto;font-size:12px;padding:0 8px;height:32px;border-radius:10px}
+/* 겉넓이 정답 칩 — 한 번에 고르는 4지선다 */
+.area-chip{flex:1 1 0;min-width:0;height:32px;border-radius:10px;border:1.5px solid #cfe6d8;background:#fff;color:#0b7d63;
+  font-family:var(--mono);font-size:13px;font-weight:900;cursor:pointer;box-shadow:0 3px 0 #d8f1e7;transition:.12s}
+.area-chip:hover{border-color:#7fd8a0;background:#f4fff9}
+.area-chip:active{transform:translateY(2px);box-shadow:0 1px 0 #d8f1e7}
 
 /* ------------------------------------------------------------- 클리어 */
 .clear-badge{width:58px;height:58px;border-radius:18px;display:grid;place-items:center;font-size:26px;font-weight:900;

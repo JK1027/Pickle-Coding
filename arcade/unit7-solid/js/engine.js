@@ -51,7 +51,7 @@
     sel: 0, tries: 0, ok: false,
     score: 0, combo: 0, bestCombo: 0, lives: 3,
     fever: false, shipped: 0,
-    pieces: {}, coeff: 0,
+    pieces: {}, coeff: 0, areaOpts: null,
     roundStart: 0, timer: null,
     stats: { orders: 0, shipped: 0, firstTry: 0, attempts: 0, correct: 0, misses: {}, perStage: [], startedAt: 0, endedAt: 0 },
     save: null, lastReport: 'lesson', stageSnap: null, lastQuickKey: ''
@@ -1585,7 +1585,7 @@
     sc.auto = null;
     ST.pieces = {};
     (r.pieces || []).forEach(function (p) { ST.pieces[p.type] = 0; });
-    ST.coeff = 0;
+    ST.coeff = 0; ST.areaOpts = null;
     ST.roundStart = now();
     ST.gMax = gaugeMax(); ST.g = ST.gMax;
     sc.arriveAt = now(); sc.beltSlide = 1;
@@ -1888,13 +1888,24 @@
           '<button data-act="plus" data-type="' + p.type + '" type="button" aria-label="' + esc(p.label) + ' 더하기">+</button>' +
         '</span></div>';
     }).join('');
-    c.innerHTML = '<div class="piece-row">' + cards2 + '</div>' +
-      (r.area ? '<div class="area-row" style="display:none"><span class="ar-lb">겉넓이</span>' +
-        '<button class="step" data-act="minus-area" type="button">−</button>' +
-        '<b class="ar-val">0π</b>' +
-        '<button class="step" data-act="plus-area" type="button">+</button>' +
-        '<button class="btn lime" data-act="commit-area" type="button">확인</button></div>' : '') +
+    var areaRow = '';
+    if (r.area && ST.phase === 'folded' && ST.areaOpts && ST.areaOpts.length) {
+      areaRow = '<div class="area-row"><span class="ar-lb">겉넓이</span>' +
+        ST.areaOpts.map(function (v, i) {
+          return '<button class="area-chip" data-act="area" data-v="' + v + '" type="button">' + v + 'π</button>';
+        }).join('') + '</div>';
+    }
+    var foldBtn = (ST.phase === 'folded' && r.area) ? '' :
       '<button class="btn lime big" data-act="fold" type="button">전개도 접기 <span class="k">Enter</span></button>';
+    c.innerHTML = '<div class="piece-row">' + cards2 + '</div>' + areaRow + foldBtn;
+  }
+
+  function areaCandidates(r) {
+    var a = r.area.answer, set = [a];
+    [a + 2, Math.max(1, a - 2), a * 2, a + 1, a + 4, Math.max(1, a - 1)].forEach(function (v) {
+      if (set.length < 4 && set.indexOf(v) < 0 && v > 0) set.push(v);
+    });
+    return shuffle(set);
   }
 
   function updateMeter() {
@@ -2086,6 +2097,7 @@
     ST.timer = null;
     sc.rejectAt = 0;
     sc.auto = null;
+    ST.areaOpts = null;
     setFeedback('');
     buildScene(ST.round);
     if (ST.round.mode === 'spin') { ST.sel = 0; renderControls(); }
@@ -2272,23 +2284,20 @@
     sc.foldAt = now();
     if (r.area) {
       ST.phase = 'folded';
-      setFeedback('<b>전개도 완성</b><p>' + (r.area.given || '') + ' — 이제 겉넓이를 π 단위로 맞춰 보세요.</p>', 'good');
-      var ar = document.querySelector('.area-row');
-      if (ar) ar.style.display = 'flex';
-      var fb = document.querySelector('[data-act="fold"]');
-      if (fb) fb.style.display = 'none';
-      ST.coeff = 0;
-      updateArea();
+      ST.areaOpts = areaCandidates(r);
+      setFeedback('<b>전개도 완성</b><p>' + (r.area.given || '') + ' — 겉넓이를 π 단위로 고르세요.</p>', 'good');
+      renderControls();
     } else {
       onSuccess({ ok: goalSolidName(r.solid) + ' 전개도' });
     }
   }
 
-  function commitArea() {
+  function commitArea(val) {
     var r = ST.round;
     if (ST.phase !== 'folded') return;
     ST.stats.attempts++;
-    if (ST.coeff === r.area.answer) {
+    var pick = (val == null) ? ST.coeff : val;
+    if (pick === r.area.answer) {
       onSuccess({ ok: r.area.answer + 'π' });
     } else {
       A.wrong();
@@ -2296,17 +2305,14 @@
         ? (r.diameter ? '지름 ' + r.diameter + '의 반지름은 <b>' + (r.diameter / 2) + '</b>. πr²에는 반지름을 넣어요.' : '반지름을 다시 확인하세요.')
         : '밑면의 개수를 다시 세어 보고, 밑면 + 옆면을 더해 보세요.';
       onWrong({
-        title: ST.coeff + 'π 는 아니에요',
+        title: pick + 'π 는 아니에요',
         note: msg,
         miss: r.miss,
         diag: { kind: r.miss === 'radius-diameter' ? 'diam' : 'base' }
       });
     }
   }
-  function updateArea() {
-    var el = document.querySelector('.ar-val');
-    if (el) el.textContent = ST.coeff + 'π';
-  }
+  function updateArea() { }
 
   /* ---------------------------------------------------------------- 일시정지 */
   function pauseGame() {
@@ -2657,8 +2663,8 @@
         ST.phase = 'work';
         ST.stats.orders++;
       }
-      /* 작업 게이지 */
-      if (ST.phase === 'work') {
+      /* 작업 게이지 — 전개도를 접은 뒤 겉넓이를 고르는 동안에도 흐른다 */
+      if (ST.phase === 'work' || ST.phase === 'folded') {
         if (ST.gMax > 0) {
           ST.g -= dt;
           if (ST.g < 3000 && now() - lowTickAt > 420) { lowTickAt = now(); A.tickLow(); }
@@ -2947,7 +2953,7 @@
         A.tick();
         setFeedback('');
         if (ST.phase === 'folded') {
-          sc.folded = false; sc.foldK = 0; ST.phase = 'work'; ST.coeff = 0;
+          sc.folded = false; sc.foldK = 0; ST.phase = 'work'; ST.coeff = 0; ST.areaOpts = null;
           var ar0 = document.querySelector('.area-row');
           if (ar0) ar0.style.display = 'none';
           var fb0 = document.querySelector('[data-act="fold"]');
@@ -2956,8 +2962,11 @@
         renderControls();
         return;
       }
-      if (act === 'plus-area') { ST.coeff = Math.min(80, ST.coeff + 1); A.tick(); updateArea(); return; }
-      if (act === 'minus-area') { ST.coeff = Math.max(0, ST.coeff - 1); A.tick(); updateArea(); return; }
+      if (act === 'area') {
+        if (ST.phase !== 'folded') return;
+        commitArea(parseInt(b.getAttribute('data-v'), 10));
+        return;
+      }
       if (act === 'next') { nextOrder(); return; }
       if (act === 'retry') { retryOrder(); return; }
       if (act === 'commit-area') { commitArea(); return; }
@@ -2993,6 +3002,10 @@
       if (k === 'ArrowLeft' || k === 'ArrowRight' || k === ' ') KEYS[k] = true;
       if (k >= '1' && k <= '6') {
         var i = parseInt(k, 10) - 1;
+        if (ST.phase === 'folded' && ST.round.mode === 'net' && ST.areaOpts && ST.areaOpts[i] != null) {
+          commitArea(ST.areaOpts[i]);
+          e.preventDefault(); return;
+        }
         if (ST.round.mode === 'spin' && ST.phase === 'work' && i < ST.round.planes.length) {
           ST.sel = i; sc.spinA = 0; sc.kind = spinSolidKind(); sc.mesh = R.meshOf(sc.kind);
           layoutScene(sceneRegion('spin')); markCutButtons(); A.select(i); renderTarget();

@@ -145,9 +145,9 @@
 .meter .mm-bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#7fd0ff,#2f9fe0);transition:width .12s}
 .meter b{font-family:var(--mono);font-size:10px;color:#2b6f96}
 
-/* 쓸어 베기 힌트 */
-.swipe-hint{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:5px;
-  padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.86);border:1px solid #efdcbb;color:#8a6a33;
+/* 쓸어 베기 힌트 — 벨트(캔버스 아래 27%) 위에 띄운다 */
+.swipe-hint{position:absolute;left:50%;bottom:calc(27% + 6px);transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:5px;
+  padding:4px 10px;border-radius:99px;background:rgba(255,255,255,.88);border:1px solid #efdcbb;color:#8a6a33;
   font-size:9.5px;font-weight:800;pointer-events:none;white-space:nowrap;transition:opacity .4s,transform .4s}
 .swipe-hint i{font-style:normal;font-size:11px}
 .swipe-hint.hide{opacity:0;transform:translate(-50%,6px)}

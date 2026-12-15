@@ -292,6 +292,8 @@
     $("trSteps").textContent = label || "";
     buildTransitionPapers();
     Sound.sfx.paper();
+    /* 방을 넘는 동안 BGM을 살짝 내려 종이·문·발소리가 묻히지 않게 한다 */
+    Sound.duck && Sound.duck(1700, 0.6);
     tr.timers.push(setTimeout(() => Sound.sfx.footsteps(3, 0.32, 0.12), 120));
     tr.timers.push(setTimeout(() => Sound.sfx.doorCreak(), 780));
     tr.timers.push(setTimeout(() => { if (onSwap) onSwap(); }, 560));
@@ -1112,6 +1114,38 @@
     void card.offsetWidth;
     card.classList.add("shake");
   }
+  /* ───────────────────────── 오답 뒤 커서 복귀 ───────────────────────── */
+  /* 오답이면 그 칸, 빈칸이면 첫 빈칸으로 커서를 돌려준다 — 손으로 다시 찾지 않게.
+     근호·유리화·± 칸은 여러 입력으로 나뉘어 있으므로 묶음의 첫 칸을 잡는다. */
+  function fieldInput(container, key) {
+    if (!container) return null;
+    let el = key ? container.querySelector(`input[data-key="${key}"]`) : null;
+    if (!el && key) {
+      const g = container.querySelector(`[data-rad="${key}"]`);
+      if (g) el = g.querySelector('input[data-part="c"]') || g.querySelector("input");
+    }
+    if (!el && key) {
+      const g = container.querySelector(`[data-pm="${key}"]`);
+      if (g) el = g.querySelector('input[data-part="n"]') || g.querySelector("input");
+    }
+    if (!el) el = container.querySelector("input:not([type=checkbox]):not([type=hidden])");
+    return el;
+  }
+  function focusTo(container, key) {
+    const el = fieldInput(container, key);
+    if (!el) return;
+    try { el.focus({ preventScroll: true }); if (el.select) el.select(); }
+    catch (e) { try { el.focus(); } catch (e2) {} }
+  }
+  function focusEmptyField(container, fields, vals) {
+    const f = fields.find((x) => (vals[x.key] || "") === "");
+    focusTo(container, f ? f.key : null);
+  }
+  function focusWrongField(container, fields, vals, ok) {
+    const f = fields.find((x) => !ok(x, vals[x.key]));
+    focusTo(container, f ? f.key : null);
+  }
+
   function recordTrap(room, who, text) {
     if (!who || !text) return;
     if (state.traps.some((t) => t.room === room.id && t.text === text)) return;
@@ -1187,6 +1221,8 @@
     save();
     Sound.sfx.unlock();
     Sound.sfx.lockClick();
+    /* 해제음·파티클·flash가 한꺼번에 터지는 순간 — BGM을 눌러 효과음을 들리게 한다 */
+    Sound.duck && Sound.duck(1100, 0.55);
     flashBurst();
     const ok = document.createElement("div");
     ok.className = "ok-flash";
@@ -2438,11 +2474,11 @@
     const wrap = document.createElement("div");
     wrap.className = "pz-lock";
     wrap.innerHTML = `<div class="pz-lock-box"><b>잠깐 멈춘다</b>
-      <span>같은 자리에서 세 번 틀렸어. <em>4</em>초 뒤에 다시 열린다.</span></div>`;
+      <span>같은 자리에서 세 번 틀렸어. <em>3</em>초 뒤에 다시 열린다.</span></div>`;
     bodyEl.appendChild(wrap);
     bodyEl.classList.add("locked");
     const em = wrap.querySelector("em");
-    let left = 4;
+    let left = 3;
     const t = setInterval(() => {
       left -= 1;
       if (em) em.textContent = String(Math.max(0, left));
@@ -2602,11 +2638,17 @@
         if (step.fields.some((f) => vals[f.key] === "")) {
           setFeedback(body, "minjun", "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있어요.");
           Sound.sfx.wrong();
+          focusEmptyField(stepWrap, step.fields, vals);
           return;
         }
         const trap = findTrap(step.fields, vals);
-        if (trap) { fail(trap); return; }
-        if (!step.fields.every((f) => numEq(vals[f.key], f.answer))) { fail(step.wrong); return; }
+        const okF = (f, v) => numEq(v, f.answer);
+        if (trap) { fail(trap); focusWrongField(stepWrap, step.fields, vals, okF); return; }
+        if (!step.fields.every((f) => numEq(vals[f.key], f.answer))) {
+          fail(step.wrong);
+          focusWrongField(stepWrap, step.fields, vals, okF);
+          return;
+        }
         btn.disabled = true;
         Sound.sfx.pickup();
         next(360);
@@ -3699,12 +3741,16 @@
         const raw = inp.value.trim();
         if (!raw) {
           setFeedback(body, "minjun", "칸이 비어 있어. 해를 적어야 검산할 수 있어.");
-          Sound.sfx.wrong(); return;
+          Sound.sfx.wrong();
+          try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) {}
+          return;
         }
         const vals = parseRootSet(raw);
         if (!vals) {
           setFeedback(body, "minjun", "식을 읽지 못했어. 두 근을 쉼표로 적거나, ±를 붙여서 적어 봐.");
-          Sound.sfx.wrong(); return;
+          Sound.sfx.wrong();
+          try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) {}
+          return;
         }
         const key = rootSetKey(vals);
         const hit = (step.traps || []).find((t) => rootSetKey(parseExprSet(t.v)) === key);
@@ -3764,7 +3810,9 @@
       btn.addEventListener("click", () => {
         if (!inp.value.trim()) {
           setFeedback(body, "minjun", "개수를 적어야 검산할 수 있어.");
-          Sound.sfx.wrong(); return;
+          Sound.sfx.wrong();
+          try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) {}
+          return;
         }
         const n = parseCountValue(inp.value);
         if (n == null) {
@@ -4019,6 +4067,8 @@
   }
 
   /* ───────────────────────── 단서 ───────────────────────── */
+  /* 세 단계의 이름 — 정답을 주지 않고 사고만 이끄는 순서 */
+  const HINT_STEPS = ["접근", "식", "단서"];
   function openHints() {
     const room = currentRoom();
     if (!room.hints || !room.hints.length) { toast("이 방에는 힌트가 없어. 주변을 살펴봐."); return; }
@@ -4030,10 +4080,10 @@
       const el = document.createElement("div");
       if (i < used) {
         el.className = "hint-item";
-        el.innerHTML = `<span class="no">힌트 ${i + 1}</span>${esc(text)}`;
+        el.innerHTML = `<span class="no">${i + 1} · ${HINT_STEPS[i] || "힌트"}</span>${esc(text)}`;
       } else {
         el.className = "hint-item locked";
-        el.innerHTML = `<span>🔒</span><span>${i + 1}번째 힌트 — 아직 열지 않음</span>`;
+        el.innerHTML = `<span>🔒</span><span>${i + 1} · ${HINT_STEPS[i] || "힌트"} — 아직 열지 않음</span>`;
       }
       list.appendChild(el);
     });

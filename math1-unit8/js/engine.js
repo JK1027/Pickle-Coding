@@ -1306,7 +1306,8 @@
     let v = String(raw == null ? "" : raw)
       .replace(/[−–—]/g, "-")
       .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
-      .replace(/[．]/g, ".");
+      .replace(/[．。]/g, ".")
+      .replace(/／/g, "/");
     v = v.replace(decimalAllowed ? /[^0-9.\-\/]/g : /[^0-9\-\/]/g, "");
     const neg = v.trim().startsWith("-");
     v = v.replace(/-/g, "");
@@ -1320,7 +1321,9 @@
     const s = String(v).trim()
       .replace(/[−–—]/g, "-")
       .replace(/[,\s]/g, "")
-      .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+      .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+      .replace(/[．。]/g, ".")
+      .replace(/／/g, "/");
     if (!s) return NaN;
     const m = s.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);
     if (m) {

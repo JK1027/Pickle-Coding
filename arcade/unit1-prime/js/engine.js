@@ -1290,6 +1290,11 @@
     c.shadowBlur = r * 0.55;
     c.stroke();
     c.shadowBlur = 0;
+    /* 바깥 어두운 테 — 밝은 배경 구간에서도 수정 윤곽이 살아 있게 */
+    crystalPath(c, r);
+    c.lineWidth = Math.max(1.6, r * 0.07);
+    c.strokeStyle = 'rgba(4,18,34,.42)';
+    c.stroke();
     c.restore();
   }
 

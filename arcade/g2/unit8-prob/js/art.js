@@ -787,35 +787,50 @@
     var x0 = area.x + pad, y0 = area.y + pad;
     var w = area.w - pad * 2, h = area.h - pad * 2;
 
-    var barH = Math.min(46, h * 0.20);
-    var barY = y0 + h * 0.40;
+    var barW = Math.min(w, 660);
+    var barX = x0 + (w - barW) / 2;
+    var barH = clamp(h * 0.11, 30, 50);
+    var barY = y0 + Math.max(42, h * 0.30);
     var val = d.value;
 
-    txt(ctx, '관제소 확률 게이지', x0, y0 + Math.min(14, h * 0.06), Math.min(12, w * 0.032), INK, 900);
+    txt(ctx, '관제소 확률 게이지', barX, y0 + Math.min(15, h * 0.05), Math.min(13, w * 0.03), INK, 900);
+    /* 현재 값 칩 */
+    var chipW = Math.min(112, w * 0.24), chipH = Math.min(24, h * 0.06);
+    ctx.save();
+    ctx.fillStyle = d.state === 'bad' ? ROSE_L : MINT_LL;
+    ctx.strokeStyle = d.state === 'bad' ? ROSE : 'rgba(47,191,160,.55)';
+    ctx.lineWidth = 1.3;
+    rr(ctx, barX + barW - chipW, y0 + 2, chipW, chipH, 10);
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+    mtx(ctx, '지금 ' + val.toFixed(2), barX + barW - chipW / 2, y0 + 2 + chipH * 0.66,
+      Math.min(11, chipH * 0.52), d.state === 'bad' ? ROSE_D : MINT_D, 900, 'center');
 
     /* 게이지 트랙 */
     ctx.save();
-    ctx.fillStyle = '#f3f8f6';
-    ctx.strokeStyle = 'rgba(47,191,160,.45)';
+    ctx.fillStyle = '#f4f9f7';
+    ctx.strokeStyle = 'rgba(47,191,160,.42)';
     ctx.lineWidth = 1.4;
-    rr(ctx, x0, barY, w, barH, barH * 0.28);
+    rr(ctx, barX, barY, barW, barH, barH * 0.26);
     ctx.fill(); ctx.stroke();
-    /* 주어진 확률 p */
-    ctx.fillStyle = 'rgba(77,171,247,.20)';
-    rr(ctx, x0, barY, w * d.p, barH, barH * 0.28);
+    /* 주어진 확률 p — 옅은 파랑 */
+    ctx.fillStyle = 'rgba(77,171,247,.18)';
+    rr(ctx, barX, barY, barW * d.p, barH, barH * 0.26);
     ctx.fill();
     /* 채워진 값 */
-    ctx.fillStyle = d.state === 'bad' ? 'rgba(226,87,111,.22)' : 'rgba(47,191,160,.34)';
-    rr(ctx, x0, barY, w * val, barH, barH * 0.28);
-    ctx.fill();
+    if (val > 0) {
+      ctx.fillStyle = d.state === 'bad' ? 'rgba(226,87,111,.20)' : 'rgba(47,191,160,.32)';
+      rr(ctx, barX, barY, barW * val, barH, barH * 0.26);
+      ctx.fill();
+    }
     /* 눈금 */
-    ctx.strokeStyle = 'rgba(34,49,74,.16)';
-    ctx.lineWidth = 1;
     for (var i = 0; i <= 10; i++) {
-      var tx = x0 + w * i / 10;
+      var tx = barX + barW * i / 10;
+      ctx.strokeStyle = i % 5 === 0 ? 'rgba(34,49,74,.30)' : 'rgba(34,49,74,.13)';
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(tx, barY + barH);
-      ctx.lineTo(tx, barY + barH + (i % 5 === 0 ? 7 : 4));
+      ctx.moveTo(tx, barY);
+      ctx.lineTo(tx, barY + barH * (i % 5 === 0 ? 0.34 : 0.22));
       ctx.stroke();
     }
     ctx.restore();
@@ -824,50 +839,53 @@
     ctx.save();
     ctx.strokeStyle = SKY;
     ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
     ctx.beginPath();
-    ctx.moveTo(x0 + w * d.p, barY - 5);
-    ctx.lineTo(x0 + w * d.p, barY + barH + 5);
+    ctx.moveTo(barX + barW * d.p, barY - 7);
+    ctx.lineTo(barX + barW * d.p, barY + barH);
     ctx.stroke();
     ctx.restore();
-    mtx(ctx, d.p.toFixed(1), x0 + w * d.p, barY - 9, Math.min(11, barH * 0.30), '#1668a8', 900, 'center');
+    mtx(ctx, 'P = ' + d.p.toFixed(1), barX + barW * d.p, barY - 11, Math.min(11, barH * 0.30), '#1668a8', 900, 'center');
 
     /* 값 마커 */
-    var mx = x0 + w * val;
+    var mx = barX + barW * val;
+    var mr = Math.max(9, barH * 0.36);
     ctx.save();
-    shadow(ctx, 'rgba(31,120,96,.35)', 10, 4);
+    shadow(ctx, 'rgba(31,120,96,.30)', 10, 3);
     ctx.fillStyle = d.state === 'ok' ? MINT_D : (d.state === 'bad' ? ROSE : MINT);
     ctx.beginPath();
-    ctx.arc(mx, barY + barH * 0.5, Math.max(11, barH * 0.40), 0, Math.PI * 2);
+    ctx.arc(mx, barY + barH * 0.5, mr, 0, Math.PI * 2);
     ctx.fill();
     noShadow(ctx);
     ctx.fillStyle = '#fff';
     ctx.beginPath();
-    ctx.arc(mx, barY + barH * 0.5, Math.max(5, barH * 0.17), 0, Math.PI * 2);
+    ctx.arc(mx, barY + barH * 0.5, mr * 0.42, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
-    mtx(ctx, val.toFixed(2), mx, barY + barH + Math.min(24, barH * 0.62), Math.min(14, barH * 0.40),
-      d.state === 'bad' ? ROSE_D : MINT_D, 900, 'center');
 
-    mtx(ctx, '0', x0, barY + barH + Math.min(16, barH * 0.42), Math.min(10, barH * 0.26), DIM, 800, 'center');
-    mtx(ctx, '1', x0 + w, barY + barH + Math.min(16, barH * 0.42), Math.min(10, barH * 0.26), DIM, 800, 'center');
+    /* 값 라벨 — 막대 아래 */
+    mtx(ctx, val.toFixed(2), clamp(mx, barX + 22, barX + barW - 22), barY + barH + Math.min(18, barH * 0.48),
+      Math.min(13, barH * 0.38), d.state === 'bad' ? ROSE_D : MINT_D, 900, 'center');
+    mtx(ctx, '0', barX, barY + barH + Math.min(34, barH * 0.86), Math.min(10, barH * 0.28), DIM, 800, 'left');
+    mtx(ctx, '1', barX + barW, barY + barH + Math.min(34, barH * 0.86), Math.min(10, barH * 0.28), DIM, 800, 'right');
 
     /* 수식 띠 */
-    var fy = barY + barH + Math.min(44, h * 0.16);
+    var fy = barY + barH + Math.min(58, h * 0.16);
     ctx.save();
     ctx.fillStyle = 'rgba(240,253,248,.95)';
     ctx.strokeStyle = 'rgba(47,191,160,.35)';
     ctx.lineWidth = 1.3;
-    rr(ctx, x0, fy, w, Math.min(40, h * 0.14), 12);
+    rr(ctx, barX, fy, barW, Math.min(42, h * 0.13), 12);
     ctx.fill(); ctx.stroke();
     ctx.restore();
     var shown = d.state === 'ok'
       ? '1 − ' + d.p.toFixed(1) + ' = ' + val.toFixed(1)
       : '전체가 1 — ' + d.p.toFixed(1) + ' 을 1에서 빼면?';
-    mtx(ctx, shown, x0 + w / 2, fy + Math.min(26, h * 0.09), Math.min(14, w * 0.038),
+    mtx(ctx, shown, barX + barW / 2, fy + Math.min(27, h * 0.085), Math.min(15, w * 0.036),
       d.state === 'ok' ? MINT_D : SOFT, 900, 'center');
 
     /* 게이지 전체가 탭 영역 */
-    hit(hits, 'gauge', 0, 'g', x0, barY - 14, w, barH + 30);
+    hit(hits, 'gauge', 0, 'g', barX, barY - 18, barW, barH + 46);
   }
 
   /* ================================================================= ⑤ STAMP */

@@ -261,6 +261,7 @@
     S.round = S.rounds[i];
     if (!S.round) return;
     S.stepIdx = 0;
+    S.roundRevealed = false;
     S.sub = { phase: 'run', wrongs: 0, doneT: 0 };
     S.dust = [];
     beginStep();
@@ -273,6 +274,7 @@
     S.roundIdx = S.rounds.length - 1;
     S.round = r;
     S.stepIdx = 0;
+    S.roundRevealed = false;
     S.sub = { phase: 'run', wrongs: 0, doneT: 0 };
     S.dust = [];
     beginStep();
@@ -337,13 +339,15 @@
     S.sub.doneT = 0.85;
     S.solved++;
     var st = S.stageStats;
-    st.total++;
-    st.correct++;
-    st.attempts += S.sub.wrongs + 1;
-    if (S.sub.wrongs === 0) st.firstTry++;
-    if (run) {
-      run.total++; run.correct++; run.attempts += S.sub.wrongs + 1;
-      if (S.sub.wrongs === 0) run.firstTry++;
+    if (!S.roundRevealed) {
+      st.total++;
+      st.correct++;
+      st.attempts += 1;
+      if (S.sub.wrongs === 0) st.firstTry++;
+      if (run) {
+        run.total++; run.correct++; run.attempts += 1;
+        if (S.sub.wrongs === 0) run.firstTry++;
+      }
     }
     if (S.boss) {
       S.boss.hp = Math.max(0, S.boss.hp - 1);
@@ -685,8 +689,11 @@
     S.sub.phase = 'done';
     S.sub.doneT = 1.5;
     var stt = S.stageStats;
-    stt.total++; stt.attempts += Math.max(1, S.sub.wrongs);
-    if (run) { run.total++; run.attempts += Math.max(1, S.sub.wrongs); }
+    if (!S.roundRevealed) {
+      S.roundRevealed = true;
+      stt.total++;
+      if (run) run.total++;
+    }
     if (S.boss) S.boss.hp = Math.max(0, S.boss.hp - 1);
     S.in.state = 'ok';
     if (step.type === 'grid') {

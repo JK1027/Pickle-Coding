@@ -671,12 +671,13 @@
     var cw = Math.min((laneAreaW - gap * (cols - 1)) / cols, cwMax);
     var gridW = cw * cols + gap * (cols - 1);
     var gx = x0 + Math.max(0, (laneAreaW - gridW) / 2);
-    var ch = (bandH - gap * (rows - 1)) / rows;
+    var capH = Math.min(18, bandH * 0.16);
+    var ch = (bandH - capH - gap * (rows - 1)) / rows;
     var cellH = Math.min(ch, cw * 1.10);
     var gridH = cellH * rows + gap * (rows - 1);
-    var gy = y0 + Math.max(0, (bandH - gridH) * 0.45);
+    var gy = y0 + capH + Math.max(0, (bandH - capH - gridH) * 0.5);
 
-    txt(ctx, '터널 ' + d.total + '칸 · 사건 ' + d.hit + '칸', gx, Math.max(y0 + 8, gy - 4), Math.min(11, bandH * 0.13), DIM, 800);
+    txt(ctx, '터널 ' + d.total + '칸 · 사건 ' + d.hit + '칸', gx, y0 + capH * 0.82, Math.min(11, capH * 0.78), DIM, 800);
 
     for (var i = 0; i < d.total; i++) {
       var lane = d.lanes[i] || { label: String(i + 1), ok: false };
@@ -733,9 +734,10 @@
       ctx.fill(); ctx.stroke();
       ctx.restore();
       var hasV = sl[0] !== null && sl[0] !== '' && sl[0] !== undefined;
-      mtx(ctx, hasV ? String(sl[0]) : (act ? '숫자 선택' : '—'), slotX + slotW / 2, sl[1] + slotH * 0.68,
-        hasV ? Math.min(slotH * 0.56, 24) : Math.min(slotH * 0.34, 11),
-        hasV ? INK : DIM, hasV ? 900 : 700, 'center');
+      var ph = sl[2] === 'num' ? '사건 수' : '전체 수';
+      mtx(ctx, hasV ? String(sl[0]) : ph, slotX + slotW / 2, sl[1] + slotH * 0.68,
+        hasV ? Math.min(slotH * 0.56, 24) : Math.min(slotH * 0.36, 12),
+        hasV ? INK : (act ? MINT_D : DIM), hasV ? 900 : 700, 'center');
       hit(hits, 'slot', sl[2] === 'num' ? 0 : 1, sl[2], slotX, sl[1], slotW, slotH);
     });
 
@@ -747,8 +749,7 @@
     ctx.lineTo(cardX + cardW * 0.84, cardY + cardH * 0.48);
     ctx.stroke();
     ctx.restore();
-    txt(ctx, '분자 · 사건', cardX + cardW * 0.5, cardY + cardH * 0.055 + 2, Math.min(9, cardH * 0.06), DIM, 800, 'center');
-    txt(ctx, '분모 · 전체', cardX + cardW * 0.5, cardY + cardH * 0.52 + 2, Math.min(9, cardH * 0.06), DIM, 800, 'center');
+    mtx(ctx, 'PROBABILITY CARD', cardX + cardW * 0.5, cardY + cardH * 0.055 + 2, Math.min(9, cardH * 0.05), GOLD_D, 900, 'center');
 
     /* 약분 결과 */
     if (d.state === 'ok' && d.simplified) {

@@ -2439,12 +2439,12 @@
     if (old) old.remove();
     const wrap = document.createElement("div");
     wrap.className = "pz-lock";
-    wrap.innerHTML = `<div class="pz-lock-box"><b>잠깐 멈춘다</b>
-      <span>같은 자리에서 세 번 틀렸어. <em>4</em>초 뒤에 다시 열린다.</span></div>`;
+    wrap.innerHTML = `<div class="pz-lock-box"><b>빨간 동그라미 셋</b>
+      <span>같은 자리에서 세 번 틀렸어. <em>3</em>초 뒤에 다시 풀린다.</span></div>`;
     bodyEl.appendChild(wrap);
     bodyEl.classList.add("locked");
     const em = wrap.querySelector("em");
-    let left = 4;
+    let left = 3;
     const t = setInterval(() => {
       left -= 1;
       if (em) em.textContent = String(Math.max(0, left));
@@ -4555,9 +4555,10 @@
         const inputs = Array.from(wrap.querySelectorAll("input[data-key]"));
         const raws = {};
         inputs.forEach((i) => (raws[i.dataset.key] = i.value.trim()));
-        if (Object.keys(raws).some((k) => !raws[k])) {
+        const emptyKey = step.fields.map((f) => f.key).find((k) => !raws[k]);
+        if (emptyKey) {
           setFeedback(body, "harin", "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있습니다.");
-          Sound.sfx.wrong(); return;
+          Sound.sfx.wrong(); focusKey(emptyKey); return;
         }
         const parsed = {};
         for (const f of step.fields) {
@@ -4574,18 +4575,21 @@
           }
           parsed[f.key] = v;
         }
+        let firstBad = null;
         for (const f of step.fields) {
           if (statEqValue(parsed[f.key], f.answer)) continue;
           const hit = (f.traps || []).find((t) => statEqValue(parsed[f.key], t.v));
           if (hit) { fail(hit); focusKey(f.key); return; }
+          if (!firstBad) firstBad = f.key;
         }
-        if (step.fields.every((f) => statEqValue(parsed[f.key], f.answer))) {
+        if (!firstBad) {
           btn.disabled = true;
           Sound.sfx.pickup();
           next(520);
           return;
         }
         fail(step.wrong || { who: "harin", text: "…다시 세어 봅시다. 나누는 자리와 부호를 보세요." });
+        focusKey(firstBad);
       });
     }
 

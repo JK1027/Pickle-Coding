@@ -2439,12 +2439,12 @@
     if (old) old.remove();
     const wrap = document.createElement("div");
     wrap.className = "pz-lock";
-    wrap.innerHTML = `<div class="pz-lock-box"><b>잠깐 멈춘다</b>
-      <span>같은 자리에서 세 번 틀렸어. <em>4</em>초 뒤에 다시 열린다.</span></div>`;
+    wrap.innerHTML = `<div class="pz-lock-box"><b>실이 걸렸다</b>
+      <span>같은 자리에서 세 번 틀렸어. <em>3</em>초 뒤에 다시 풀린다.</span></div>`;
     bodyEl.appendChild(wrap);
     bodyEl.classList.add("locked");
     const em = wrap.querySelector("em");
-    let left = 4;
+    let left = 3;
     const t = setInterval(() => {
       left -= 1;
       if (em) em.textContent = String(Math.max(0, left));
@@ -2616,14 +2616,18 @@
       stepWrap.appendChild(actions);
       btn.addEventListener("click", () => {
         const vals = readFields(stepWrap);
-        if (step.fields.some((f) => vals[f.key] === "")) {
+        const fieldInput = (key) => stepWrap.querySelector(`input[data-key="${key}"]`);
+        const emptyKey = step.fields.map((f) => f.key).find((k) => vals[k] === "");
+        if (emptyKey) {
           setFeedback(body, "dogyeong", "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있어요.");
           Sound.sfx.wrong();
+          focusWrong(fieldInput(emptyKey));
           return;
         }
         const trap = findTrap(step.fields, vals);
         if (trap) { fail(trap); return; }
-        if (!step.fields.every((f) => numEq(vals[f.key], f.answer))) { fail(step.wrong); return; }
+        const bad = step.fields.find((f) => !numEq(vals[f.key], f.answer));
+        if (bad) { fail(step.wrong); focusWrong(fieldInput(bad.key)); return; }
         btn.disabled = true;
         Sound.sfx.pickup();
         next(360);

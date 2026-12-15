@@ -1750,14 +1750,14 @@
     c.fillStyle = vg; c.fillRect(0, 0, w, h);
 
     /* 떠 있는 수정 */
-    var cycle = (t % 3.8) / 3.8;
-    var cutT = clamp((cycle - 0.34) / 0.30, 0, 1);      /* 0.34 지점에서 베인다 */
+    var cycle = (t % 3.2) / 3.2;
+    var cutT = clamp((cycle - 0.52) / 0.22, 0, 1);      /* 0.52 지점에서 베고 0.74 에 되돌아온다 */
     titleBlocks.forEach(function (b, idx) {
       var bob = Math.sin(t * 1.05 + b.n) * h * 0.012;
       var x = w * b.x, y = h * b.y + bob, r = Math.min(w, h) * b.r;
       var col = D.isPrime(b.n) ? { top: '#ffdd8a', bot: '#7a4a05', rim: '255,222,140', glow: '255,196,70' }
         : { top: '#7fe4e0', bot: '#083044', rim: '140,240,235', glow: '90,220,235' };
-      var isCut = (idx === 0) && cutT > 0;
+      var isCut = (idx === 0) && cutT > 0 && cutT < 1;
       c.save();
       c.translate(x, y);
       c.rotate(b.rot + Math.sin(t * 0.7 + b.n) * 0.06);
@@ -1765,7 +1765,7 @@
         var sep = cutT * r * 0.55;
         [-1, 1].forEach(function (side) {
           c.save();
-          c.globalAlpha = 1 - clamp((cutT - 0.55) / 0.45, 0, 1);
+          c.globalAlpha = 1 - clamp((cutT - 0.5) / 0.5, 0, 1);
           c.translate(side * sep * 0.7, side * sep);
           c.rotate(side * cutT * 0.24);
           c.save();
@@ -1786,7 +1786,7 @@
       /* 숫자 */
       c.save();
       c.translate(x, y);
-      c.globalAlpha = isCut ? 1 - clamp((cutT - 0.5) / 0.4, 0, 1) : 1;
+      c.globalAlpha = isCut ? (1 - clamp((cutT - 0.5) / 0.5, 0, 1)) : 1;
       c.font = '900 ' + (r * (String(b.n).length > 2 ? 0.72 : 0.92)).toFixed(1) + 'px ' + FONT;
       c.textAlign = 'center'; c.textBaseline = 'middle';
       c.lineWidth = r * 0.2; c.strokeStyle = 'rgba(3,14,26,.9)';
@@ -1798,8 +1798,8 @@
 
     /* 칼날 궤적 — 한 번 크게 베고 지나간다 */
     var p0 = { x: w * 0.06, y: h * 0.90 }, p1 = { x: w * 0.98, y: h * 0.12 };
-    var head = clamp((cycle - 0.12) / 0.24, 0, 1);
-    var tail = clamp((cycle - 0.34) / 0.5, 0, 1);
+    var head = clamp((cycle - 0.30) / 0.26, 0, 1);
+    var tail = clamp((cycle - 0.60) / 0.34, 0, 1);
     if (head > 0 && tail < 1) {
       c.save();
       c.lineCap = 'round';
@@ -1824,7 +1824,7 @@
       c.restore();
     }
     /* 베인 자리 불꽃 */
-    if (cutT > 0 && cutT < 0.7) {
+    if (cutT > 0 && cutT < 0.75) {
       var bx = w * titleBlocks[0].x, by = h * titleBlocks[0].y;
       var k = cutT / 0.7;
       c.save();

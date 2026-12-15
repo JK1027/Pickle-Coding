@@ -678,6 +678,11 @@
     var zW = (sceneW * 0.92) / Math.max(1, unit * showM * 1.32);
     var zoom = clamp(Math.min(1, zH, zW), 0.42, 1);
     var smS = unit * zoom, bgS = unit * showM * zoom;
+    /* 세로형에서는 계기판 아래로만 그린다 */
+    if (narrow) {
+      var room2 = Math.max(30, (floorY - (cy0 + ch0 + 8)) / 1.10);
+      if (bgS > room2) { var z2 = room2 / bgS; bgS *= z2; smS *= z2; }
+    }
     var leftCx = fb.x + fb.w * 0.02 + sceneW * 0.17;
     var bigCx = fb.x + fb.w * 0.02 + sceneW * 0.52;
     var leftCy = floorY - smS * 0.52;

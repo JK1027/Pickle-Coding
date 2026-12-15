@@ -279,8 +279,8 @@
   }
 
   function clockFor(step) {
-    var base = { grid: 20, link: 15, ratio: 21, gauge: 18, stamp: 14 }[step.type] || 16;
-    if (step.type === 'grid' && step.bundle) base = 26;
+    var base = { grid: 26, link: 22, ratio: 28, gauge: 24, stamp: 18 }[step.type] || 20;
+    if (step.type === 'grid' && step.bundle) base = 34;
     if (mode === 'timeattack') return base * 0.60;
     if (mode === 'challenge') return base * 0.78;
     if (mode === 'endless') {

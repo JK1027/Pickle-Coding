@@ -538,6 +538,30 @@
       if (line) ctx.fillText(line, r.x + 14, ly);
       ctx.restore();
 
+      /* 경우 칸 — 카드 가운데에 경우를 하나씩 늘어놓는다 */
+      var dn = Math.min(data.n, 12);
+      if (dn > 0) {
+        var ds = Math.min(18, (r.w - 60) / Math.max(dn, 1) * 0.62, r.h * 0.16);
+        var totalW = dn * (ds * 2.1);
+        var dx0 = r.x + (r.w - totalW) / 2 + ds * 1.05;
+        var dy = r.y + r.h * 0.50;
+        for (var di = 0; di < dn; di++) {
+          var cx3 = dx0 + di * (ds * 2.1);
+          ctx.save();
+          ctx.fillStyle = okNow ? MINT : (side < 0 ? MINT_L : '#fff6dd');
+          ctx.strokeStyle = okNow ? MINT_D : (side < 0 ? MINT : GOLD);
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.arc(cx3, dy, ds, 0, Math.PI * 2);
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+        if (data.n > 12) {
+          mtx(ctx, '…', dx0 + dn * (ds * 2.1), dy + ds * 0.4, ds, DIM, 900, 'center');
+        }
+        mtx(ctx, data.n + '가지', r.x + r.w / 2, dy + ds * 2.4, Math.min(13, ds * 0.95), okNow ? MINT_D : DIM, 900, 'center');
+      }
+
       /* 경우의 수 배지 */
       var bs = Math.min(r.h * 0.42, r.w * 0.24, 84);
       var bx = r.x + r.w - bs - 14, by = r.y + r.h - bs - 12;

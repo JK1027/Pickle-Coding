@@ -54,6 +54,7 @@
 
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true;
+  let saveDisabled = false;   /* 진행 기록을 지운 직후 — 새로고침되는 동안 옛 상태를 다시 쓰지 않는다 */
   function saveNote() {
     const el = $("saveStateNote");
     if (!el) return;
@@ -62,6 +63,7 @@
       : "이 브라우저에서는 진행이 저장되지 않습니다. 창을 닫으면 처음부터 시작합니다.";
   }
   function save() {
+    if (saveDisabled) return;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); saveOk = true; }
     catch (e) { if (saveOk) { saveOk = false; saveNote(); } }
   }
@@ -110,8 +112,12 @@
     if (!m) return;
     m.classList.add("open");
     Sound.sfx.open();
+    /* 카드는 늘 첫 줄부터 보여 준다 — 낮은 화면에서 가운데 버튼으로 초점이 가면
+       스크롤이 중간으로 밀려 문제 지문과 그림 위쪽이 잘린 채 열린다. */
+    const card = m.querySelector(".modal-card");
+    if (card) card.scrollTop = 0;
     const focusable = m.querySelector("input, button:not(.close-x)");
-    if (focusable) setTimeout(() => focusable.focus(), 90);
+    if (focusable) setTimeout(() => focusable.focus({ preventScroll: true }), 90);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
@@ -1183,7 +1189,10 @@
   function setFeedback(container, who, text) {
     let el = container.querySelector(".fb");
     if (!el) {
-      container.insertAdjacentHTML("beforeend", feedbackBlock(who, text));
+      /* 검산 줄 위에 붙인다 — 붙박이 검산 버튼이 피드백을 덮지 않게 */
+      const actions = container.querySelector(".puzzle-actions");
+      if (actions && actions.parentElement === container) actions.insertAdjacentHTML("beforebegin", feedbackBlock(who, text));
+      else container.insertAdjacentHTML("beforeend", feedbackBlock(who, text));
       el = container.querySelector(".fb:last-child");
     } else {
       el.outerHTML = feedbackBlock(who, text);
@@ -1325,11 +1334,14 @@
      소수(0.75)·끝의 마침표를 모두 같은 값으로 읽는다. */
   function normRaw(raw) {
     return String(raw == null ? "" : raw)
-      .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
-      .replace(/[−–—‒]/g, "-")
+      .replace(/[０-９ａ-ｚＡ-Ｚ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+      .replace(/[－−–—‒﹣]/g, "-")
       .replace(/[，,]/g, "")
       .replace(/\s+/g, "")
       .replace(/[。．]/g, ".")
+      .replace(/[／⁄]/g, "/")
+      .replace(/[＋]/g, "+")
+      .replace(/[＝]/g, "=")
       .replace(/[…]/g, "")
       .trim();
   }
@@ -1391,15 +1403,18 @@
     s = s.replace(/[{}()\[\]\s]/g, "");
     const eq = s.split("=");
     if (eq.length > 2) return null;
-    let left = eq[0], right = eq.length === 2 ? eq[1] : "0";
-    /* y = … 꼴이 아니면 y = (적은 식) 으로 본다 */
-    const isY = (t) => t === "y" || t === "+y";
-    if (eq.length === 2) {
-      if (isY(left)) { /* y = right */ }
-      else if (isY(right)) { const tmp = left; left = right; right = tmp; }
+    let left, right;
+    if (eq.length === 1) {
+      /* 식만 적은 경우 — y = (적은 식) 으로 본다. "2x+1" 도 "y=2x+1" 과 같은 식이다. */
+      left = "y"; right = eq[0];
+    } else {
+      left = eq[0]; right = eq[1];
+      /* y 가 한쪽에 있을 때만 옮겨 쓴 꼴로 읽는다: y=2x+1 · y+1=2x · 2x-1=y · y−2x=1 */
+      const yStart = /^\+?y(\+|-|$)/.test(left);
+      const yEnd = /(\+|-|^)y$/.test(right);
+      if (yStart) { /* y … = … */ }
+      else if (yEnd) { const tmp = left; left = right; right = tmp; }
       else return null;
-    } else if (isY(left)) {
-      return null;
     }
     /* 좌변을 y 하나로: y − (좌변의 나머지) = 우변 */
     let expr = right;
@@ -1550,7 +1565,7 @@
   }
 
   /* ───────────────────────── 퍼즐: fields ───────────────────────── */
-  function buildFields(container, fields) {
+  function buildFields(container, fields, withGuide = true) {
     const grid = document.createElement("div");
     grid.className = "field-grid";
     fields.forEach((f) => {
@@ -1567,11 +1582,15 @@
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
-        /* 식 입력 칸은 x·y·=·+ 도 남긴다 (예: y=2x+1) */
+        /* 식 입력 칸은 x·y·=·+ 도 남긴다 (예: y=2x+1). 전각 문자는 그 자리에서 일반 문자로 바꾼다. */
         const keep = f.expr ? /[^0-9a-zA-Z=+\-./ ]/g : /[^0-9./-]/g;
         input.value = input.value
-          .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
-          .replace(/[−–—‒]/g, "-")
+          .replace(/[０-９ａ-ｚＡ-Ｚ]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+          .replace(/[－−–—‒﹣]/g, "-")
+          .replace(/[．。]/g, ".")
+          .replace(/[／⁄]/g, "/")
+          .replace(/[＋]/g, "+")
+          .replace(/[＝]/g, "=")
           .replace(keep, "");
         const fb = document.querySelector("#puzzleBody .fb");
         if (fb) fb.remove();
@@ -1583,7 +1602,20 @@
       grid.appendChild(wrap);
     });
     container.appendChild(grid);
+    if (withGuide) container.appendChild(inputGuide(fields));
     return grid;
+  }
+  /* 입력 형식 안내 — '숫자만' 표만 있고 지우면 사라지는 placeholder 대신, 칸 아래에 늘 남는 한 줄 */
+  function inputGuide(fields) {
+    const el = document.createElement("div");
+    el.className = "input-guide";
+    const list = fields || [];
+    const expr = list.some((f) => f.expr);
+    const frac = list.some((f) => /[\/]/.test(String(f.answer)));
+    if (expr) el.textContent = "식은 y=3x+2처럼 적으세요 · 2x+1, y=1+2x처럼 써도 같은 식으로 읽습니다 · 분수는 7/4, 소수는 1.75처럼 적어도 됩니다";
+    else if (frac) el.textContent = "숫자만 적으세요 · 분수는 7/4, 소수는 1.75처럼 적어도 같은 값으로 읽습니다 · 띄어쓰기·전각 숫자 그대로";
+    else el.textContent = "숫자만 적으세요 · 띄어쓰기·전각 숫자 그대로, 소수는 2.5처럼 적습니다";
+    return el;
   }
   function readFields(container) {
     const out = {};
@@ -3128,8 +3160,8 @@
       const p1 = pts[sel[0]], p2 = pts[sel[1]];
       const dx = p2.x - p1.x, dy = p2.y - p1.y;
       if (dx === 0) {
-        recordTrap(room, "taeo", "같은 x를 지나는 두 점은 일차함수의 그래프가 될 수 없어.");
-        setFeedback(wrap, "taeo", "같은 x를 지나는 두 점은 일차함수의 그래프가 될 수 없어. 세로선은 함수가 아니야.");
+        recordTrap(room, "taeo", "같은 x를 지나는 두 점을 이으면 세로선이 돼. 세로선은 일차함수의 그래프가 아니야.");
+        setFeedback(wrap, "taeo", "같은 x를 지나는 두 점을 이으면 세로선이 돼. 세로선은 일차함수의 그래프가 아니야. 가로가 다른 두 점을 골라.");
         Sound.sfx.wrong(); shakeCard(); markWrong(room);
         setTimeout(() => { sel = []; paintSel(); }, 900);
         return;
@@ -3154,7 +3186,7 @@
       }
       opened = true;
       tip.textContent = "자가 놓였다. 기울기를 읽고, y축을 지나는 자리를 직접 읽어 식을 쓰세요.";
-      readout.innerHTML = `가로 <b>${Math.abs(gx(2) - gx(1)) ? dx : dx}</b> · 세로 <b>${dy}</b> &nbsp;→&nbsp; 기울기 <b>${fmtFrac(a)}</b>`;
+      readout.innerHTML = `가로 <b>${Math.abs(dx)}</b> · 세로 <b>${Math.abs(dy)}</b> &nbsp;→&nbsp; 기울기 <b>${fmtFrac(a)}</b>`;
       icpt.setAttribute("transform", `translate(0, 0)`);
       icpt.classList.remove("off");
       icpt.querySelector("circle").setAttribute("cy", gy(b));
@@ -3210,16 +3242,16 @@
     btn.addEventListener("click", () => {
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
-        setFeedback(body, "taeo", "평균부터. 2, 4, 6, 8을 전부 더해.");
+        setFeedback(body, "taeo", "빈칸이 있어. 평행한 직선의 기울기부터 채워.");
         Sound.sfx.wrong(); return;
       }
       const trap = findTrap(pz.fields, vals) || findExprTrap(pz.fields, vals);
       if (trap) {
-        markWrong(room); recordTrap(room, trap.who, trap.text);
+        noteWrong(room, body); recordTrap(room, trap.who, trap.text);
         Sound.sfx.wrong(); shakeCard(); setFeedback(body, trap.who, trap.text); return;
       }
       if (!pz.fields.every((f) => fieldOk(f, vals[f.key]))) {
-        markWrong(room); const w = pz.wrong;
+        noteWrong(room, body); const w = pz.wrong;
         recordTrap(room, w.who, w.text); Sound.sfx.wrong(); shakeCard(); setFeedback(body, w.who, w.text); return;
       }
       if (!picked) {
@@ -3227,7 +3259,7 @@
         Sound.sfx.wrong(); return;
       }
       if (!picked.ok) {
-        markWrong(room); recordTrap(room, picked.who, picked.feedback);
+        noteWrong(room, body); recordTrap(room, picked.who, picked.feedback);
         Sound.sfx.wrong(); shakeCard(); setFeedback(body, picked.who, picked.feedback);
         list.querySelectorAll(".opt").forEach((x) => x.classList.remove("picked"));
         picked = null; return;
@@ -3748,7 +3780,13 @@
     $("setVol").addEventListener("input", (e) => {
       state.vol = Number(e.target.value) / 100; Sound.setVolume(state.vol); save();
     });
-    $("showCodeBtn").addEventListener("click", () => { copyPassword(); });
+    $("showCodeBtn").addEventListener("click", () => {
+      if (!state.unlocked) {   /* 1단계를 마치기 전에는 암호를 꺼내 주지 않는다 */
+        toast("2단계 암호는 1단계 엔딩에서 받습니다.", "warn");
+        return;
+      }
+      copyPassword();
+    });
     $("toTitleBtn").addEventListener("click", () => {
       closeModal("settingsModal");
       accrueClock(false);   /* 타이틀로 나가면 시계를 멈춘다 — 돌아올 때 새 구간 */
@@ -3779,6 +3817,10 @@
       }
       clearInterval(resetTick);
       clearSave();
+      saveDisabled = true;     /* 새로고침(pagehide)에서 옛 진행이 다시 저장되지 않게 */
+      state.stageStartedAt = 0;
+      state.elapsed = 0;
+      state.traps = [];
       resetArmed = false;
       location.reload();
     });
@@ -3895,6 +3937,9 @@
     const saved = loadSave();
     if (saved) {
       Object.assign(state, saved);
+      /* 저장된 시작 시각은 지난 구간의 시각이다 — 이번 구간은 startStage·continue에서 새로 건다.
+         (그대로 두면 앱을 닫아 둔 시간이 기록 시간에 더해진다) */
+      state.stageStartedAt = 0;
       state.progress = state.progress || {};
       if (!state.progress[1]) state.progress[1] = blankProgress();
       if (!state.progress[2]) state.progress[2] = blankProgress();
@@ -3960,5 +4005,5 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
-  window.__ep1 = { state, GAME, startStage, showEnding, currentRoom, openPuzzle, enterRoom, prog, stageData };
+  window.__ep1 = { state, GAME, startStage, showEnding, currentRoom, openPuzzle, enterRoom, prog, stageData, parseLinear, parseVal, exprEq, numEq };
 })();

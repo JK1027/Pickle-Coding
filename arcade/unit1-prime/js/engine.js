@@ -622,6 +622,7 @@
     shake(4);
     SFX.play('cut', { p: p, n: S.combo });
     addCombo(1);
+    if (stroke) stroke.cuts++;
     addOrb(b.x, b.y - b.r * 0.4, p);
     addScore((48 + 6 * Math.min(10, S.combo)) * comboMult());
 
@@ -747,7 +748,6 @@
     if (S.phase === 'boss' && S.boss && S.boss.state === 'live') {
       if (S.boss.stroke !== strokeSeq && segCircle(x1, y1, x2, y2, S.boss.x, S.boss.y, S.boss.r * 0.98)) {
         S.boss.stroke = strokeSeq;
-        if (stroke) stroke.cuts++;
         bossSlice(S.prime, ang);
       }
     }
@@ -757,7 +757,6 @@
       if (b.stroke === strokeSeq) continue;
       if (segCircle(x1, y1, x2, y2, b.x, b.y, b.r * 0.95)) {
         b.stroke = strokeSeq;
-        if (stroke) stroke.cuts++;
         hitAt(b, ang);
       }
     }
@@ -869,8 +868,9 @@
   function splitShards(b, ang, rgb) {
     return [-1, 1].map(function (side) {
       var nx = -Math.sin(ang) * side, ny = Math.cos(ang) * side;
+      var col = blockColors(b);
       return {
-        kind: 'shard', x: b.x + nx * 2, y: b.y + ny * 2,
+        kind: 'shard', col: col, x: b.x + nx * 2, y: b.y + ny * 2,
         vx: nx * rnd(120, 210) + b.vx * 0.3, vy: ny * rnd(120, 210) + b.vy * 0.25 - 40,
         g: 900, rot: b.rot, rotV: rnd(-3, 3), r: b.r, cut: ang, side: side,
         life: 0.62, max: 0.62, rgb: rgb, alpha: 1
@@ -952,7 +952,7 @@
     /* 칼날 잔상 */
     for (i = S.trail.length - 1; i >= 0; i--) {
       S.trail[i].age += dt;
-      if (S.trail[i].age > 0.30) S.trail.splice(i, 1);
+      if (S.trail[i].age > 0.42) S.trail.splice(i, 1);
     }
   }
 
@@ -1005,6 +1005,7 @@
       b.remaining = productOf(b.need);
       b.life = b.remaining;
       b.hitT = 0.2; b.flash = 1; b.crack = 1 - b.remaining / b.maxLife;
+      if (stroke) stroke.cuts++;
       addScore(220 + 40 * S.combo);
       addCombo(1);
       shake(6);
@@ -1141,7 +1142,7 @@
   function updateTrailOnly(dt) {
     for (var i = S.trail.length - 1; i >= 0; i--) {
       S.trail[i].age += dt;
-      if (S.trail[i].age > 0.32) S.trail.splice(i, 1);
+      if (S.trail[i].age > 0.42) S.trail.splice(i, 1);
     }
   }
 
@@ -1329,8 +1330,7 @@
       else c.rect(-s.r * 2.2, 0, s.r * 4.4, s.r * 2.2);
       c.clip();
       c.rotate(s.cut);
-      var col = { top: '#d8f6ff', bot: '#1a6a86', rim: '170,240,255', glow: '120,230,255' };
-      drawCrystalShape(c, s.r, col, 0, 1);
+      drawCrystalShape(c, s.r, s.col || { top: '#c8f2ff', bot: '#12556b', rim: '150,240,245', glow: '90,220,235' }, 0, 1);
       c.restore();
       c.restore();
     }
@@ -1459,17 +1459,23 @@
     var col = blade(S.prime).rgb;
     c.save();
     c.lineCap = 'round'; c.lineJoin = 'round';
-    /* 바깥 광 */
-    for (var pass = 0; pass < 2; pass++) {
+    var passes = [
+      { w: 30, a: 0.13, blur: 26 },
+      { w: 15, a: 0.42, blur: 12 },
+      { w: 5.5, a: 0.95, blur: 0 }
+    ];
+    for (var p = 0; p < passes.length; p++) {
+      var ps = passes[p];
       for (var i = 1; i < pts.length; i++) {
         var a = pts[i], b = pts[i - 1];
         var age = (a.age + b.age) / 2;
-        var k = clamp(1 - age / 0.30, 0, 1);
-        if (k <= 0) continue;
-        var wid = (pass === 0 ? 26 : 9) * k + (pass === 0 ? 4 : 1);
-        c.strokeStyle = 'rgba(' + col + ',' + (pass === 0 ? 0.14 * k : 0.95 * k).toFixed(3) + ')';
-        c.lineWidth = wid;
-        c.shadowBlur = 0;
+        var k = clamp(1 - age / 0.42, 0, 1);
+        if (k <= 0.02) continue;
+        var head = i / pts.length;
+        c.strokeStyle = 'rgba(' + col + ',' + (ps.a * k * (0.45 + head * 0.55)).toFixed(3) + ')';
+        c.lineWidth = Math.max(1, ps.w * k * (0.5 + head * 0.6));
+        if (ps.blur) { c.shadowColor = 'rgba(' + col + ',.9)'; c.shadowBlur = ps.blur * k; }
+        else c.shadowBlur = 0;
         c.beginPath();
         c.moveTo(b.x, b.y);
         c.lineTo(a.x, a.y);

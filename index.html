@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>수학의 모험 · 방탈출 &amp; 수학 아케이드</title>
-<meta name="description" content="중학생을 위한 수학 탐험 포털. 중1 방탈출 『여덟 번째 문』과 중2 『빈 페이지』, 두 시즌 열여섯 편의 방탈출과 개념이 조작법이 되는 수학 아케이드를 한곳에 모았습니다.">
+<title>수학의 모험 · 중학 수학 방탈출 &amp; 수학 아케이드</title>
+<meta name="description" content="중학생을 위한 수학 탐험 포털. 방탈출 세 시즌 스물세 편 — 중1 『여덟 번째 문』 8편, 중2 『빈 페이지』 8편, 중3 『아직 쓰이지 않은』 7편(제작 중) — 과 중1·중2 수학 아케이드 열여섯 게임을 학년별 허브에서 골라 들어갑니다.">
 <meta name="theme-color" content="#dff2ff">
 <meta property="og:title" content="수학의 모험 · 중학 수학 어드벤처 파크">
-<meta property="og:description" content="방탈출 두 시즌 열여섯 편과 수학 아케이드 두 학년 열여섯 게임. 중1·중2 수학을 모험으로 익히는 공원에 입장하세요.">
+<meta property="og:description" content="방탈출 세 시즌 스물세 편과 수학 아케이드 열여섯 게임. 중1·중2·중3 수학을 모험으로 익히는 공원의 두 입구 — 방탈출 허브와 아케이드 파크.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="./assets/hub-park-banner.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -83,7 +83,7 @@
     position:absolute;inset:0;z-index:1;
     background:linear-gradient(180deg,rgba(255,255,255,0) 16%,rgba(255,253,248,.22) 34%,rgba(255,253,248,.62) 52%,rgba(255,253,248,.90) 66%,rgba(255,253,248,.98) 80%,#fffdf8 97%);
   }
-  .hero-copy{position:relative;z-index:2;padding:clamp(22px,4.2vw,46px);max-width:700px}
+  .hero-copy{position:relative;z-index:2;padding:clamp(22px,4.2vw,46px);max-width:720px}
   .hero-eyebrow{
     display:inline-flex;align-items:center;gap:8px;font-size:10.5px;font-weight:800;
     letter-spacing:.22em;text-transform:uppercase;color:#0b7a6f;
@@ -94,7 +94,7 @@
     line-height:1.16;letter-spacing:-.01em;margin:14px 0 12px;color:#17243a;
   }
   .hero h1 .hl{color:#e07b0c}
-  .hero p{font-size:clamp(13.5px,1.6vw,15.5px);color:var(--ink-2);margin:0;max-width:36em}
+  .hero p{font-size:clamp(13.5px,1.6vw,15.5px);color:var(--ink-2);margin:0;max-width:37em}
   .hero p b{color:#17243a}
   .hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:clamp(18px,2.6vw,26px)}
   .btn{
@@ -106,8 +106,6 @@
   .btn:hover{transform:translateY(-2px)}
   .btn-escape{background:linear-gradient(160deg,#ffa63d,#f0801a);color:#fff;box-shadow:0 14px 28px rgba(240,128,26,.34)}
   .btn-escape:hover{box-shadow:0 18px 34px rgba(240,128,26,.42)}
-  .btn-s2{background:linear-gradient(160deg,#35978f,#0f6f68);color:#fff;box-shadow:0 14px 28px rgba(15,111,104,.32)}
-  .btn-s2:hover{box-shadow:0 18px 34px rgba(15,111,104,.42)}
   .btn-arcade{background:linear-gradient(160deg,#8f74ff,#6b4be8);color:#fff;box-shadow:0 14px 28px rgba(107,75,232,.34)}
   .btn-arcade:hover{box-shadow:0 18px 34px rgba(107,75,232,.42)}
   .btn .arw{font-size:16px;line-height:1;transition:transform .22s}
@@ -116,7 +114,7 @@
   /* ── 공원 안내 띠 ─────────────────────────────────────── */
   .perks{
     display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;
-    margin:clamp(16px,2.6vw,24px) 0 clamp(34px,5.6vw,54px);
+    margin:clamp(16px,2.6vw,24px) 0 clamp(30px,5vw,48px);
   }
   .perk{
     display:flex;align-items:center;gap:12px;background:#fff;
@@ -136,7 +134,7 @@
     scroll-margin-top:88px;
   }
   .zone + .zone{margin-top:clamp(24px,4vw,38px)}
-  .zone-head{max-width:58em;margin-bottom:clamp(16px,2.6vw,24px)}
+  .zone-head{max-width:58em;margin-bottom:clamp(14px,2.4vw,20px)}
   .zone-badge{
     display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:900;
     letter-spacing:.16em;text-transform:uppercase;padding:6px 13px;border-radius:999px;
@@ -150,79 +148,7 @@
   }
   .zone-head p{font-size:14px;color:var(--ink-2);margin:0}
 
-  /* ── 방탈출 카드 ─────────────────────────────────────── */
-  .rooms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,20px)}
-  .room{
-    position:relative;display:flex;flex-direction:column;background:#fff;
-    border:1px solid var(--line);border-radius:22px;overflow:hidden;
-    text-decoration:none;box-shadow:0 8px 22px rgba(24,58,99,.06);
-    transition:transform .28s cubic-bezier(.23,.7,.2,1),box-shadow .28s,border-color .28s;
-  }
-  .room:hover{transform:translateY(-5px);box-shadow:var(--shadow-lg);border-color:#ffd8a3}
-  .room-fig{position:relative;aspect-ratio:16/9;overflow:hidden;background:#eaf2fa}
-  .room-fig img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s ease}
-  .room:hover .room-fig img{transform:scale(1.05)}
-  .room-fig::after{
-    content:"";position:absolute;inset:0;
-    background:linear-gradient(180deg,rgba(10,20,35,.10) 0%,rgba(10,20,35,0) 52%,rgba(255,253,248,.62) 100%);
-  }
-  .ep-tag{
-    position:absolute;left:12px;top:12px;z-index:2;
-    display:inline-flex;align-items:center;gap:6px;
-    background:rgba(255,255,255,.93);color:#a1590a;border-radius:999px;
-    padding:4px 11px;font-size:11px;font-weight:900;letter-spacing:.10em;
-    box-shadow:0 4px 12px rgba(10,30,60,.14);
-  }
-  .ep-tag.now{background:#ff5a7e;color:#fff;letter-spacing:.08em}
-  .room-body{padding:16px 18px 18px;display:flex;flex-direction:column;flex:1}
-  .kicker{font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-  .room-body h3{font-family:var(--display);font-weight:400;font-size:22px;line-height:1.25;margin:4px 0 8px}
-  .room-body p{font-size:13px;color:var(--ink-2);margin:0 0 13px;flex:1}
-  .tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0;list-style:none}
-  .tag{font-size:11px;color:#465a70;background:#f2f7fc;border:1px solid #e3ecf6;border-radius:999px;padding:3px 9px}
-  .enter{
-    display:flex;align-items:center;justify-content:space-between;gap:8px;
-    border-top:1px dashed #e6eef7;padding-top:12px;
-    font-size:13px;font-weight:800;color:var(--amber-d);
-  }
-  .enter .arw{transition:transform .25s}
-  .room:hover .enter .arw{transform:translateX(4px)}
-
-  /* ── 방탈출 시즌 탭 ────────────────────────────────── */
-  .season-switch{
-    display:flex;gap:6px;flex-wrap:wrap;margin:0 0 clamp(14px,2.2vw,20px);
-    padding:6px;background:#f3f7fc;border:1px solid var(--line);border-radius:999px;
-  }
-  .season-tab{
-    display:inline-flex;align-items:baseline;gap:8px;border:0;background:transparent;
-    border-radius:999px;padding:11px 18px;cursor:pointer;scroll-margin-top:104px;
-    font-family:var(--sans);font-size:13.5px;font-weight:800;line-height:1.35;color:var(--ink-2);
-    transition:background .2s,color .2s,box-shadow .2s;
-  }
-  .season-tab .tab-sub{font-size:10.5px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
-  .season-tab:hover{background:#eaf4ff;color:#1b6fd6}
-  .season-tab[aria-selected="true"]{
-    background:linear-gradient(160deg,#ffa63d,#f0801a);color:#fff;
-    box-shadow:0 10px 22px rgba(240,128,26,.28);
-  }
-  .season-tab[aria-selected="true"] .tab-sub{color:rgba(255,255,255,.88)}
-  .season-tab.s2[aria-selected="true"]{
-    background:linear-gradient(160deg,#35978f,#0f6f68);
-    box-shadow:0 10px 22px rgba(15,111,104,.28);
-  }
-  .season-panel[hidden]{display:none}
-  .season-note{
-    font-size:13px;color:var(--ink-2);margin:0 0 clamp(14px,2.2vw,18px);
-    padding:12px 16px;background:#fbfdff;border:1px dashed #d7e6f5;border-radius:14px;
-  }
-  .season-note b{color:#17243a}
-
-  /* 시즌 2 카드 — 종이·잉크(청록) 톤으로 시즌 1(호박색)과 구분 */
-  .room.s2:hover{border-color:#b6dcd5}
-  .room.s2 .ep-tag{color:#0b6a63}
-  .room.s2 .enter{color:#0b7a6f}
-
-  /* ── 아케이드: 지도 카드 ─────────────────────────────── */
+  /* ── 입구 카드 ────────────────────────────────────────── */
   .park{
     display:grid;grid-template-columns:.92fr 1.08fr;align-items:stretch;
     background:linear-gradient(140deg,#f2ecff 0%,#ffffff 52%,#fff6e4 100%);
@@ -231,19 +157,20 @@
     transition:transform .28s cubic-bezier(.23,.7,.2,1),box-shadow .28s,border-color .28s;
   }
   .park:hover{transform:translateY(-4px);box-shadow:0 26px 56px rgba(74,52,160,.20);border-color:#cbb8ff}
-  .park-art{position:relative;min-height:230px;overflow:hidden;background:#efe9ff}
-  .park-art img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .7s ease}
-  .park:hover .park-art img{transform:scale(1.03)}
+  .park-art{position:relative;min-height:250px;overflow:hidden;background:#efe9ff}
+  .park-art > img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .7s ease}
+  .park:hover .park-art > img{transform:scale(1.03)}
   .park-art .pill{
-    position:absolute;left:14px;top:14px;background:rgba(255,255,255,.93);color:#4a2fb8;
+    position:absolute;left:14px;top:14px;z-index:3;background:rgba(255,255,255,.93);color:#4a2fb8;
     border-radius:999px;padding:5px 12px;font-size:11px;font-weight:900;letter-spacing:.12em;
     text-transform:uppercase;box-shadow:0 4px 12px rgba(40,20,90,.16);
   }
   .park-body{padding:clamp(18px,3vw,28px);display:flex;flex-direction:column;justify-content:center}
-  .park-body .kicker{color:#7a5cf0}
-  .park-body h3{font-family:var(--display);font-weight:400;font-size:clamp(21px,2.6vw,26px);line-height:1.25;margin:5px 0 8px}
+  .park-body .kicker{font-size:11px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;color:#7a5cf0}
+  .park-body h3,.park-body h2{font-family:var(--display);font-weight:400;font-size:clamp(21px,2.6vw,26px);line-height:1.25;margin:5px 0 8px}
   .park-body p{font-size:13px;color:var(--ink-2);margin:0 0 12px}
-  .park .tags{margin-bottom:14px}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0;list-style:none}
+  .tag{font-size:11px;color:#465a70;background:#f2f7fc;border:1px solid #e3ecf6;border-radius:999px;padding:3px 9px}
   .park-cta{
     align-self:flex-start;display:inline-flex;align-items:center;gap:9px;
     background:linear-gradient(160deg,#8f74ff,#6b4be8);color:#fff;
@@ -253,56 +180,44 @@
   .park:hover .park-cta{box-shadow:0 14px 28px rgba(107,75,232,.38)}
   .park-cta .arw{transition:transform .22s}
   .park:hover .park-cta .arw{transform:translateX(3px)}
-  /* 2학년 파크(중2) — 청록 톤으로 중1 파크와 구분 */
-  .park-g2{
-    margin-top:clamp(18px,2.8vw,26px);
-    background:linear-gradient(140deg,#e7f7f4 0%,#ffffff 52%,#f1f7ff 100%);
-    border-color:#cfeae5;box-shadow:0 10px 26px rgba(15,111,104,.08);
-  }
-  .park-g2:hover{border-color:#9ed8cf;box-shadow:0 26px 56px rgba(15,111,104,.18)}
-  .park-g2 .park-art{background:#e0f3f0}
-  .park-g2 .pill{color:#0f6f68}
-  .park-g2 .park-body .kicker{color:#0f6f68}
-  .park-g2 .tag{background:#effaf8;border-color:#d3efeb;color:#2b6e68}
-  .park-g2 .park-cta{background:linear-gradient(160deg,#35978f,#0f6f68);box-shadow:0 10px 22px rgba(15,111,104,.26)}
-  .park-g2:hover .park-cta{box-shadow:0 14px 28px rgba(15,111,104,.36)}
 
-  /* ── 아케이드: 게임 카드 ─────────────────────────────── */
-  .games{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:clamp(16px,2.4vw,22px)}
-  .game{
-    display:flex;gap:14px;align-items:flex-start;background:#fff;
-    border:1px solid var(--line);border-radius:20px;padding:14px;
-    text-decoration:none;box-shadow:0 8px 20px rgba(24,58,99,.05);
-    transition:transform .26s cubic-bezier(.23,.7,.2,1),box-shadow .26s,border-color .26s;
+  /* 방탈출 입구 — 호박색 톤 + 세 시즌 커버 띠 */
+  .park-escape{
+    background:linear-gradient(140deg,#fff3de 0%,#ffffff 52%,#eef7ff 100%);
+    border-color:#f6e3c2;box-shadow:0 10px 26px rgba(200,140,40,.10);
   }
-  .game:hover{transform:translateY(-4px);box-shadow:var(--shadow-lg);border-color:#d8caff}
-  .game-art{
-    flex:0 0 104px;width:104px;height:104px;border-radius:16px;overflow:hidden;
-    background:#eef4fa;border:1px solid #eaf1f9;
+  .park-escape:hover{border-color:#f0cf9c;box-shadow:0 26px 56px rgba(200,140,40,.20)}
+  .park-escape .park-art{background:#26303f}
+  .park-escape .pill{color:#a1590a}
+  .park-escape .park-body .kicker{color:#c07a12}
+  .park-escape .park-cta{background:linear-gradient(160deg,#ffa63d,#f0801a);box-shadow:0 10px 22px rgba(240,128,26,.28)}
+  .park-escape:hover .park-cta{box-shadow:0 14px 28px rgba(240,128,26,.38)}
+  .trio{position:absolute;inset:0;display:grid;grid-template-rows:repeat(3,1fr);gap:3px}
+  .trio figure{margin:0;position:relative;overflow:hidden}
+  .trio img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .7s ease}
+  .park:hover .trio img{transform:scale(1.04)}
+  .trio figcaption{
+    position:absolute;left:8px;bottom:7px;z-index:2;
+    font-size:9.5px;font-weight:900;letter-spacing:.12em;color:#fff;
+    background:rgba(12,20,34,.62);border-radius:6px;padding:1px 7px;
   }
-  .game-art img{width:100%;height:100%;object-fit:cover;display:block}
-  .game-body{min-width:0;display:flex;flex-direction:column}
-  .game-unit{
-    display:flex;align-items:center;gap:6px;flex-wrap:wrap;
-    font-size:10px;font-weight:900;letter-spacing:.10em;text-transform:uppercase;color:#7a5cf0;
+  .park-escape .tags .tag{background:#fff7ea;border-color:#f4e2c6;color:#8a6320}
+  .park.rev .park-art{order:2}
+  .park.rev .park-body{order:1}
+
+  /* ── 최근 업데이트 ───────────────────────────────────── */
+  .updates{
+    margin-top:clamp(24px,4vw,38px);
+    border:1px dashed #d7e6f5;border-radius:22px;background:#fbfdff;
+    padding:clamp(16px,2.6vw,22px) clamp(18px,3vw,26px);
   }
-  .chip-new{
-    background:#ff5a7e;color:#fff;border-radius:999px;padding:1px 7px;
-    font-size:9px;font-weight:900;letter-spacing:.08em;
+  .updates h2{font-family:var(--display);font-weight:400;font-size:17px;line-height:1.3;margin:0 0 8px;color:#17243a}
+  .updates ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+  .updates li{font-size:13px;color:var(--ink-2);display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .updates time{
+    flex:0 0 auto;font-size:11px;font-weight:900;letter-spacing:.06em;color:#0b7a6f;
+    background:#eafaf6;border:1px solid #cfeee8;border-radius:999px;padding:1px 9px;
   }
-  .game h4{font-family:var(--display);font-weight:400;font-size:16.5px;line-height:1.32;margin:3px 0 5px}
-  .game p{font-size:12px;color:var(--ink-2);margin:0 0 7px;line-height:1.55}
-  .game .meta{font-size:11px;color:var(--muted);margin-top:auto}
-  .game .go{font-size:11.5px;font-weight:800;color:#6b4be8;margin-top:4px}
-  /* 준비 중 게임 카드 — 공원 지도에서 잠금으로 서 있는 부스와 같은 표기 */
-  .game.soon{background:#fbfcfe;border-style:dashed;border-color:#dbe6f2;box-shadow:none}
-  .game.soon:hover{transform:none;box-shadow:none;border-color:#dbe6f2}
-  .game.soon .game-art img{filter:saturate(.5);opacity:.9}
-  .chip-soon{
-    background:#eef2f8;color:#5f7285;border-radius:999px;padding:1px 7px;
-    font-size:9px;font-weight:900;letter-spacing:.08em;
-  }
-  .game .go.soon{color:var(--muted)}
 
   /* ── 푸터 ────────────────────────────────────────────── */
   footer{
@@ -311,22 +226,22 @@
     font-size:12px;color:var(--muted);
   }
   footer .f-brand{font-family:var(--display);font-size:14px;color:var(--ink-2)}
+  footer .f-links{display:flex;gap:14px;flex-wrap:wrap}
   footer a{color:var(--ink-2);text-decoration:none;border-bottom:1px solid #d9e4f1}
   footer a:hover{color:#1b6fd6;border-color:#9cc8f5}
 
   /* ── 반응형 ──────────────────────────────────────────── */
   @media (max-width:1020px){
-    .rooms{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .games{grid-template-columns:repeat(2,minmax(0,1fr))}
     .perks{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
   @media (max-width:820px){
-    .park{grid-template-columns:1fr}
+    .park,.park.rev{grid-template-columns:1fr}
     .park-art{aspect-ratio:16/9;min-height:0}
+    .park.rev .park-art{order:0}
+    .park.rev .park-body{order:0}
   }
   @media (max-width:760px){
     .hero{display:block;min-height:0;border-radius:24px}
-    .season-tab{scroll-margin-top:180px}
     .hero-media{position:relative;inset:auto;aspect-ratio:16/10;background:#cfe9fb}
     .hero-media img{height:100%}
     .hero-scrim{display:none}
@@ -336,12 +251,8 @@
     .top-nav a{padding:7px 10px;font-size:12.5px}
   }
   @media (max-width:620px){
-    .rooms{grid-template-columns:1fr}
-    .season-switch{border-radius:18px;gap:4px}
-    .season-tab{flex:1 1 100%;justify-content:center;padding:10px 14px}
-    .games{grid-template-columns:1fr}
+    .hero-eyebrow{letter-spacing:.12em;font-size:9.5px;padding:4px 10px}
     .zone{border-radius:24px;padding:18px 16px 20px}
-    .game-art{flex:0 0 92px;width:92px;height:92px}
     .brand b{font-size:17px}
     .brand-mark{width:40px;height:40px;font-size:21px}
   }
@@ -349,7 +260,6 @@
     .perks{grid-template-columns:1fr}
   }
 </style>
-<noscript><style>.season-panel[hidden]{display:block!important}.season-switch{display:none}</style></noscript>
 </head>
 <body>
 
@@ -359,13 +269,12 @@
       <span class="brand-mark" aria-hidden="true">🎡</span>
       <span>
         <b>수학의 모험</b>
-        <small>Math Adventure · 중1·중2 수학</small>
+        <small>Math Adventure · 중1·중2·중3</small>
       </span>
     </a>
     <nav class="top-nav" aria-label="주요 섹션">
-      <a href="#escape-section">🔑 방탈출</a>
-      <a href="#season2">📖 중2 빈 페이지</a>
-      <a href="#arcade-section">🕹️ 수학 아케이드</a>
+      <a href="./escape/">🔑 방탈출</a>
+      <a href="./arcade/">🕹️ 수학 아케이드</a>
       <a class="ghost" href="./arcade/">🗺️ 파크 지도</a>
       <a class="ghost" href="./arcade/g2/">🎢 2학년 파크</a>
     </nav>
@@ -382,13 +291,12 @@
     </div>
     <div class="hero-scrim" aria-hidden="true"></div>
     <div class="hero-copy">
-      <span class="hero-eyebrow">Adventure Park · 중1·중2 수학 · 2026</span>
+      <span class="hero-eyebrow">Adventure Park · 중1·중2·중3 수학 · 2026</span>
       <h1 id="hero-title">수학으로 떠나는 <span class="hl">모험</span></h1>
-      <p>중1·중2 수학을 모험으로 익히는 공원입니다. 중1 <b>『여덟 번째 문』</b>과 중2 <b>『빈 페이지』</b> — 여덟 장씩 열여섯 편의 방탈출, 그리고 개념이 곧 조작법이 되는 <b>수학 아케이드</b>. 원하는 문으로 입장하세요.</p>
+      <p>중학 수학을 모험으로 익히는 공원입니다. 중1 <b>『여덟 번째 문』</b>, 중2 <b>『빈 페이지』</b>, 그리고 만들어지고 있는 중3 <b>『아직 쓰이지 않은』</b> — 세 시즌 스물세 편의 방탈출과, 개념이 곧 조작법이 되는 <b>수학 아케이드</b>. 입구는 둘입니다.</p>
       <div class="hero-cta">
-        <a class="btn btn-escape" href="#escape-section">🔑 방탈출 · 16편 <span class="arw" aria-hidden="true">↓</span></a>
-        <a class="btn btn-s2" href="#season2">📖 중2 · 빈 페이지 <span class="arw" aria-hidden="true">↓</span></a>
-        <a class="btn btn-arcade" href="./arcade/">🕹️ 수학 아케이드 <span class="arw" aria-hidden="true">→</span></a>
+        <a class="btn btn-escape" href="./escape/">🔑 방탈출 허브 · 23편 <span class="arw" aria-hidden="true">→</span></a>
+        <a class="btn btn-arcade" href="./arcade/">🕹️ 수학 아케이드 · 16게임 <span class="arw" aria-hidden="true">→</span></a>
       </div>
     </div>
   </section>
@@ -397,7 +305,7 @@
   <div class="perks" role="list" aria-label="공원 안내">
     <div class="perk" role="listitem">
       <span class="ico" aria-hidden="true">🔑</span>
-      <span><b>방탈출 16편</b><small>중1 여덟 번째 문 8편 · 중2 빈 페이지 8편</small></span>
+      <span><b>방탈출 23편</b><small>중1 8 · 중2 8 · 중3 7 (순차 공개)</small></span>
     </div>
     <div class="perk" role="listitem">
       <span class="ico" aria-hidden="true">🕹️</span>
@@ -405,7 +313,7 @@
     </div>
     <div class="perk" role="listitem">
       <span class="ico" aria-hidden="true">🗺️</span>
-      <span><b>학년별 파크 허브</b><small>중1 어드벤처 파크 · 중2 2학년 파크</small></span>
+      <span><b>학년별 허브</b><small>방탈출 학년 탭 · 아케이드 파크</small></span>
     </div>
     <div class="perk" role="listitem">
       <span class="ico" aria-hidden="true">⏱️</span>
@@ -415,505 +323,86 @@
 
   <main>
 
-    <!-- ══════════════════ 방탈출 ══════════════════ -->
+    <!-- ══════════════════ 입구 ① 방탈출 ══════════════════ -->
     <section class="zone" id="escape-section" aria-labelledby="escape-title">
       <div class="zone-head">
-        <span class="zone-badge badge-escape">🔑 Key Zone · Escape Room</span>
-        <h2 id="escape-title">🔑 방탈출 · 두 시즌, 열여섯 개의 문</h2>
-        <p>단서를 읽고 수학 자물쇠를 여는 스토리 방탈출. 시즌 1 『여덟 번째 문』(중1)과 시즌 2 『빈 페이지』(중2)가 각각 여덟 편이고, 모든 편이 1단계 → 일반 엔딩 → 2단계 → 진엔딩으로 이어집니다. 막히면 해설이 함께 나옵니다.</p>
+        <span class="zone-badge badge-escape">🔑 Escape Room · 3 Seasons</span>
+        <h2 id="escape-title">방탈출 · 세 시즌, 스물세 개의 문</h2>
+        <p>학년 탭에서 중1 · 중2 · 중3을 고르면 그 학년의 단원별 문이 나옵니다.</p>
       </div>
 
-      <div class="season-switch" role="tablist" aria-label="방탈출 시즌 선택">
-        <button type="button" class="season-tab s1" id="tab-s1" role="tab" aria-selected="true" aria-controls="season1-panel" data-season="s1">시즌 1 · 중1 『여덟 번째 문』<span class="tab-sub">EP01–EP08</span></button>
-        <button type="button" class="season-tab s2" id="season2" role="tab" aria-selected="false" aria-controls="season2-panel" data-season="s2" tabindex="-1">시즌 2 · 중2 『빈 페이지』<span class="tab-sub">S2-EP01–S2-EP08</span></button>
-      </div>
-
-      <div class="season-panel" id="season1-panel" role="tabpanel" aria-labelledby="tab-s1">
-        <p class="season-note"><b>시즌 1 · 중1 수학 8단원.</b> 새벽 학교에서 시작해 여덟 개의 문을 닫는 밤. EP01 소인수분해부터 EP08 자료의 정리까지, 단원 순서대로 한 밤의 사건이 이어집니다.</p>
-
-      <div class="rooms">
-
-        <a class="room" href="./math1-unit1/">
-          <div class="room-fig">
-            <span class="ep-tag">EP01 · 1단원</span>
-            <img src="./math1-unit1/assets/img/title.jpg" width="1600" height="900" loading="lazy"
-                 alt="새벽의 학교 복도 — 1시의 교실">
+      <a class="park park-escape" id="escape" href="./escape/">
+        <div class="park-art">
+          <span class="pill">3 Seasons</span>
+          <div class="trio">
+            <figure>
+              <img src="./math1-unit1/assets/img/title.jpg" width="1600" height="900" loading="lazy"
+                   alt="시즌 1 중1 『여덟 번째 문』 커버 — 새벽의 학교 복도">
+              <figcaption>S1 · 중1</figcaption>
+            </figure>
+            <figure>
+              <img src="./math2-unit1/assets/img/title.jpg" width="1600" height="900" loading="lazy"
+                   alt="시즌 2 중2 『빈 페이지』 커버 — 종이와 책을 든 다섯 사람이 선 서고">
+              <figcaption>S2 · 중2</figcaption>
+            </figure>
+            <figure>
+              <img src="./math3-unit3/assets/img/title.jpg" width="1600" height="900" loading="lazy"
+                   alt="시즌 3 중3 『아직 쓰이지 않은』 커버 — 색인 서가의 이차방정식">
+              <figcaption>S3 · 중3</figcaption>
+            </figure>
           </div>
-          <div class="room-body">
-            <span class="kicker">1단원 · 소인수분해</span>
-            <h3>1시의 교실</h3>
-            <p>새벽 1시, 1초 늦은 교실. 다섯 개의 자물쇠를 풀면 없던 문이 열린다. 소수 거름망과 약수 블록으로 그 1초의 정체를 따라가라.</p>
-            <ul class="tags">
-              <li class="tag">5개 방 + 2단계</li>
-              <li class="tag">일반·진엔딩</li>
-              <li class="tag">해설 포함</li>
-            </ul>
-            <div class="enter"><span>입장하기</span><span class="arw" aria-hidden="true">→</span></div>
-          </div>
-        </a>
-
-        <a class="room" href="./math1-unit2/">
-          <div class="room-fig">
-            <span class="ep-tag">EP02 · 2단원</span>
-            <img src="./math1-unit2/assets/img/title.jpg" width="1600" height="900" loading="lazy"
-                 alt="부호의 시장 — 빚과 무게가 오가는 시장 풍경">
-          </div>
-          <div class="room-body">
-            <span class="kicker">2단원 · 정수와 유리수</span>
-            <h3>부호의 시장</h3>
-            <p>빚이 무게가 되는 시장, 180이 +180으로 뒤집힌 장부. 조수 슬라이더와 부호 잉크 믹서, 큰 저울을 움직여 부호의 시장을 다시 세워라.</p>
-            <ul class="tags">
-              <li class="tag">6+4구역</li>
-              <li class="tag">일반·진엔딩</li>
-              <li class="tag">부호 잉크 믹서</li>
-            </ul>
-            <div class="enter"><span>입장하기</span><span class="arw" aria-hidden="true">→</span></div>
-          </div>
-        </a>
-
-        <a class="room" href="./math1-unit3/">
-          <div class="room-fig">
-            <span class="ep-tag">EP03 · 3단원</span>
-            <img src="./math1-unit3/assets/img/title.jpg" width="1600" height="900" loading="lazy"
-                 alt="새벽의 이름의 서고 — 촛불이 켜진 서가 통로">
-          </div>
-          <div class="room-body">
-            <span class="kicker">3단원 · 문자와 식</span>
-            <h3>이름의 서고</h3>
-            <p>새벽 5시 10분, 책등의 이름이 전부 백지가 되었다. 백지 카드 뒤의 소녀에게 이름을 붙여야 한다. 문장 카드 조립과 양팔저울로 여섯 자물쇠를 풀어라.</p>
-            <ul class="tags">
-              <li class="tag">6+4구역</li>
-              <li class="tag">일반·진엔딩</li>
-              <li class="tag">양팔저울</li>
-            </ul>
-            <div class="enter"><span>입장하기</span><span class="arw" aria-hidden="true">→</span></div>
-          </div>
-        </a>
-
-        <a class="room" href="./math1-unit4/">
-          <div class="room-fig">
-            <span class="ep-tag">EP04 · 4단원</span>
-            <img src="./math1-unit4/assets/img/title.jpg" width="1600" height="900" loading="lazy"
-                 alt="새벽의 좌표의 바다 — 구름 위로 떠오르는 좌표 격자와 항해사">
-          </div>
-          <div class="room-body">
-            <span class="kicker">4단원 · 좌표평면과 그래프</span>
-            <h3>빈 좌표</h3>
-            <p>새벽 5시 40분, 항구가 항로도에서 지워지기까지 20분. (4, 12)의 빈 자리에 시계탑 그림자가 비친다. 격자에 점을 찍고 항로 그래프를 읽어 일곱 자물쇠를 풀어라.</p>
-            <ul class="tags">
-              <li class="tag">7+4구역</li>
-              <li class="tag">일반·진엔딩</li>
-              <li class="tag">격자 지도 클릭</li>
-            </ul>
-            <div class="enter"><span>입장하기</span><span class="arw" aria-hidden="true">→</span></div>
-          </div>
-        </a>
-
-
-        <a class="room" href="./math1-unit5/">
-          <div class="room-fig">
-            <span class="ep-tag">EP05 · 5단원</span>
-            <img src="./math1-unit5/assets/img/title.jpg" width="1600" height="900" loading="lazy"
-                 alt="새벽의 작도의 성 — 0.5도 기울어진 시계탑과 청사진">
-          </div>
-          <div class="room-body">
-            <span class="kicker">5단원 · 기본 도형과 작도</span>
-            <h3>0.5도의 탑</h3>
-            <p>새벽 6시, 도시가 1미터 정육면체로 바뀌기까지 20분. 제4탑은 0.5도 어긋난 채 무너졌다. 거울의 각을 맞추고, 컴퍼스로 작도하고, 두 반쪽이 합동인지 판정해 일곱 자물쇠를 풀어라.</p>
-            <ul class="tags">
-              <li class="tag">7+4구역</li>
-              <li class="tag">일반·진엔딩</li>
-              <li class="tag">컴퍼스 작도</li>
-            </ul>
-            <div class="enter"><span>입장하기</span><span class="arw" aria-hidden="true">→</span></div>
-          </div>
-        </a>
-
-        <a class="room" href="./math1-unit6/">
-          <div class="room-fig">
-            <span class="ep-tag">EP06 · 6단원</span>
-            <img src="./math1-unit6/assets/img/title.jpg" width="1600" height="900" loading="lazy"
-                 alt="종이로 접힌 지하 방 — 1초의 방">
-          </div>
-          <div class="room-body">
-            <span class="kicker">6단원 · 평면도형의 성질</span>
-            <h3>1초의 방</h3>
-            <p>새벽 6시 20분, 지하가 다시 접히기까지 20분. 0.5도 쐐기가 1초가 차지한 공간을 펼쳤다. 다각형 바닥의 대각선을 잇고, 부채꼴 회전문을 60도로 겹치고, 다섯 자물쇠를 열어 접힌 도시의 밑그림을 꺼내라.</p>
-            <ul class="tags">
-              <li class="tag">5+4구역</li>
-              <li class="tag">일반·진엔딩</li>
-              <li class="tag">대각선 잇기</li>
-            </ul>
-            <div class="enter"><span>입장하기</span><span class="arw" aria-hidden="true">→</span></div>
-          </div>
-        </a>
-
-        <a class="room" href="./math1-unit7/">
-          <div class="room-fig">
-            <span class="ep-tag now">NEW · EP07 · 7단원</span>
-            <img src="./math1-unit7/assets/img/title.jpg" width="1600" height="900" loading="lazy"
-                 alt="평면의 그림자가 솟아 기둥과 뿔이 된 지하 — 뿔의 방">
-          </div>
-          <div class="room-body">
-            <span class="kicker">7단원 · 입체도형의 성질</span>
-            <h3>뿔의 방</h3>
-            <p>새벽 6시 40분, 지하가 다시 평면으로 접히기까지 20분. 그림자가 솟아 기둥·뿔·구가 되었다. 전개도를 말아 뿔을 만들고, 뿔의 물을 기둥에 세 번 부어, 두 손으로 금고를 열어라.</p>
-            <ul class="tags">
-              <li class="tag">5+5구역</li>
-              <li class="tag">일반·진엔딩</li>
-              <li class="tag">전개도 접기</li>
-            </ul>
-            <div class="enter"><span>입장하기</span><span class="arw" aria-hidden="true">→</span></div>
-          </div>
-        </a>
-
-        <a class="room" href="./math1-unit8/">
-          <div class="room-fig">
-            <span class="ep-tag">EP08 · 8단원</span>
-            <img src="./math1-unit8/assets/img/title.jpg" width="1600" height="900" loading="lazy"
-                 alt="수천 개의 테이프가 쌓인 기록의 방 — 여덟 번째 문">
-          </div>
-          <div class="room-body">
-            <span class="kicker">8단원 · 자료의 정리와 해석</span>
-            <h3>여덟 번째 문</h3>
-            <p>새벽 7시, 별관 복도 끝. 1,095개의 테이프와 기록되지 않은 1분. 위조된 도수분포표를 찾아내고 잘린 축을 되돌려 여덟 번째 문을 닫아라.</p>
-            <ul class="tags">
-              <li class="tag">6개 방 + 2단계</li>
-              <li class="tag">일반·진엔딩</li>
-              <li class="tag">위조 데이터 찾기</li>
-            </ul>
-            <div class="enter"><span>입장하기</span><span class="arw" aria-hidden="true">→</span></div>
-          </div>
-        </a>
-
-      </div>
-      </div>
-
-      <div class="season-panel" id="season2-panel" role="tabpanel" aria-labelledby="season2" hidden>
-        <p class="season-note"><b>시즌 2 · 중2 수학 8단원.</b> 시즌 1에서 문을 닫고 그 밤을 책으로 적은 다음 해. 새 학년 첫날 책의 장이 하루에 하나씩 백지가 되고, 자정까지 그 장을 다시 읽어야 합니다. 2단계를 통과하면 진엔딩과 여름의 마지막 문장이 남습니다.</p>
-
-      <div class="rooms">
-
-        <a class="room s2" href="./math2-unit1/">
-          <div class="room-fig">
-            <span class="ep-tag">S2-EP01 · 1단원</span>
-            <img src="./math2-unit1/assets/img/title.jpg" width="1600" height="900" loading="lazy"
-                 alt="종이와 책을 든 다섯 사람이 선 서고 — 끝나지 않는 영수증">
-          </div>
-          <div class="room-body">
-            <span class="kicker">1단원 · 유리수와 순환소수</span>
-            <h3>끝나지 않는 영수증</h3>
-            <p>새 학년 첫날, 책의 1장이 백지가 되었다. 2년째 인쇄소의 영수증은 자정이 지나도 끝나지 않는다. 나눗셈 릴에 되풀이되는 자리를 찍고, 9·99·90 접시로 순환소수를 분수로 되돌려라.</p>
-            <ul class="tags">
-              <li class="tag">5방 + 2단계</li>
-              <li class="tag">일반·진엔딩</li>
-              <li class="tag">나눗셈 릴 · 접시</li>
-            </ul>
-            <div class="enter"><span>입장하기</span><span class="arw" aria-hidden="true">→</span></div>
-          </div>
-        </a>
-
-        <a class="room s2" href="./math2-unit2/">
-          <div class="room-fig">
-            <span class="ep-tag">S2-EP02 · 2단원</span>
-            <img src="./math2-unit2/assets/img/title.jpg" width="1600" height="900" loading="lazy"
-                 alt="등불 아래 펼친 책과 날리는 색인 카드 — 이름을 세는 법">
-          </div>
-          <div class="room-body">
-            <span class="kicker">2단원 · 식의 계산</span>
-            <h3>이름을 세는 법</h3>
-            <p>이름의 서고 2층, 색인 카드가 같은 이름을 곱해 부른다. 자정까지 이름을 한 번만 남겨야 한다. 이름 도장으로 겹을 찍고, 지수 지우개로 겹을 지워 지수법칙을 손으로 확인하라.</p>
-            <ul class="tags">
-              <li class="tag">5방 + 2단계</li>
-              <li class="tag">일반·진엔딩</li>
-              <li class="tag">이름 도장 · 지우개</li>
-            </ul>
-            <div class="enter"><span>입장하기</span><span class="arw" aria-hidden="true">→</span></div>
-          </div>
-        </a>
-
-        <a class="room s2" href="./math2-unit3/">
-          <div class="room-fig">
-            <span class="ep-tag">S2-EP03 · 3단원</span>
-            <img src="./math2-unit3/assets/img/title.jpg" width="1600" height="900" loading="lazy"
-                 alt="달빛 아래 4번 다리 적재 부두 — 얼마까지 버티는가">
-          </div>
-          <div class="room-body">
-            <span class="kicker">3단원 · 일차부등식</span>
-            <h3>얼마까지 버티는가</h3>
-            <p>작도의 성 적재 부두, 4번 다리가 짐을 견디지 못한다. 난간의 6은 남은 무게를 가리킨다. 수직선 밀대로 경계를 옮기고, 적재 저울에 한 명씩 올려 최대 인원을 찾아라.</p>
-            <ul class="tags">
-              <li class="tag">5방 + 2단계</li>
-              <li class="tag">일반·진엔딩</li>
-              <li class="tag">수직선 밀대 · 저울</li>
-            </ul>
-            <div class="enter"><span>입장하기</span><span class="arw" aria-hidden="true">→</span></div>
-          </div>
-        </a>
-
-        <a class="room s2" href="./math2-unit4/">
-          <div class="room-fig">
-            <span class="ep-tag">S2-EP04 · 4단원</span>
-            <img src="./math2-unit4/assets/img/title.jpg" width="1600" height="900" loading="lazy"
-                 alt="두 등대의 불빛이 겹치는 바다 위 경자 — 두 사람의 해">
-          </div>
-          <div class="room-body">
-            <span class="kicker">4단원 · 연립일차방정식</span>
-            <h3>두 사람의 해</h3>
-            <p>좌표의 바다 두 등대 사이, 두 불빛이 만나는 한 점에서 두리는 두 집으로 돌아가는 길을 찾아야 한다. 교차판에 배를 세워 두 식을 함께 만족하는 자리를 짚고, 가감 접시로 식을 겹쳐라.</p>
-            <ul class="tags">
-              <li class="tag">5방 + 2단계</li>
-              <li class="tag">일반·진엔딩</li>
-              <li class="tag">교차판 · 가감 접시</li>
-            </ul>
-            <div class="enter"><span>입장하기</span><span class="arw" aria-hidden="true">→</span></div>
-          </div>
-        </a>
-
-        <a class="room s2" href="./math2-unit5/">
-          <div class="room-fig">
-            <span class="ep-tag">S2-EP05 · 5단원</span>
-            <img src="./math2-unit5/assets/img/title.jpg" width="1600" height="900" loading="lazy"
-                 alt="달빛 바다에서 등대를 바라보는 소년 — 기울어진 항로">
-          </div>
-          <div class="room-body">
-            <span class="kicker">5단원 · 일차함수</span>
-            <h3>기울어진 항로</h3>
-            <p>자정까지 기울어진 바다를 건너야 한다. 항로도가 휘고, 등대 창에는 두 점만 남았다. 기울기 레일을 돌려 배를 부두에 닿게 하고, 두 점 자로 직선을 그어 기울기를 읽어라.</p>
-            <ul class="tags">
-              <li class="tag">5방 + 2단계</li>
-              <li class="tag">일반·진엔딩</li>
-              <li class="tag">기울기 레일 · 두 점 자</li>
-            </ul>
-            <div class="enter"><span>입장하기</span><span class="arw" aria-hidden="true">→</span></div>
-          </div>
-        </a>
-
-        <a class="room s2" href="./math2-unit6/">
-          <div class="room-fig">
-            <span class="ep-tag">S2-EP06 · 6단원</span>
-            <img src="./math2-unit6/assets/img/title.jpg" width="1600" height="900" loading="lazy"
-                 alt="펄친 종이 위에 등불을 켜고 세운 세 집 — 세 집에 똑같이 가까운 자리">
-          </div>
-          <div class="room-body">
-            <span class="kicker">6단원 · 삼각형과 사각형의 성질</span>
-            <h3>세 집에 똑같이 가까운 자리</h3>
-            <p>우물은 하나뿐이고 집은 셋. 자정까지 세 집에 똑같이 가까운 자리를 찾아야 한다. 종이의 꼭짓점을 차례로 겹쳐 접어 수직이등분선을 만들고, 쟁반을 밀어 넣어 내심을 찾아라.</p>
-            <ul class="tags">
-              <li class="tag">5방 + 2단계</li>
-              <li class="tag">일반·진엔딩</li>
-              <li class="tag">종이 접기 · 쟁반</li>
-            </ul>
-            <div class="enter"><span>입장하기</span><span class="arw" aria-hidden="true">→</span></div>
-          </div>
-        </a>
-
-        <a class="room s2" href="./math2-unit7/">
-          <div class="room-fig">
-            <span class="ep-tag">S2-EP07 · 7단원</span>
-            <img src="./math2-unit7/assets/img/title.jpg" width="1600" height="900" loading="lazy"
-                 alt="촛불이 켜진 거울 서가 복도 — 같은 이름의 두 사람">
-          </div>
-          <div class="room-body">
-            <span class="kicker">7단원 · 도형의 닮음과 피타고라스 정리</span>
-            <h3>같은 이름의 두 사람</h3>
-            <p>이름의 서고 3층 거울 서가, 같은 이름의 두 사람이 있다. 다인은 자기 이름을 되찾아야 한다. 확대 격자로 넓이의 비를 세고, 피타고라스 타일 저울로 빗변을 맞춰라.</p>
-            <ul class="tags">
-              <li class="tag">6방 + 2단계</li>
-              <li class="tag">일반·진엔딩</li>
-              <li class="tag">확대 격자 · 타일 저울</li>
-            </ul>
-            <div class="enter"><span>입장하기</span><span class="arw" aria-hidden="true">→</span></div>
-          </div>
-        </a>
-
-        <a class="room s2" href="./math2-unit8/">
-          <div class="room-fig">
-            <span class="ep-tag">S2-EP08 · 8단원</span>
-            <img src="./math2-unit8/assets/img/title.jpg" width="1600" height="900" loading="lazy"
-                 alt="서고 책상 위에 매달린 여덟 장의 백지 — 마지막 문장">
-          </div>
-          <div class="room-body">
-            <span class="kicker">8단원 · 경우의 수와 확률</span>
-            <h3>마지막 문장</h3>
-            <p>보존서고, 여덟 장이 하얘지고 마지막 줄이 비었다. 주사위 두 개의 서른여섯 칸을 손으로 채우고, 주머니에서 구슬을 뽑아 확률을 세라. 읽는 사람이 있으면, 지워진 것은 다시 적힌다.</p>
-            <ul class="tags">
-              <li class="tag">5방 + 2단계</li>
-              <li class="tag">일반·진엔딩</li>
-              <li class="tag">6×6 표 · 주머니</li>
-            </ul>
-            <div class="enter"><span>입장하기</span><span class="arw" aria-hidden="true">→</span></div>
-          </div>
-        </a>
-
-      </div>
-      </div>
+        </div>
+        <div class="park-body">
+          <span class="kicker">Escape Room · 여덟 장씩, 마지막 일곱 장</span>
+          <h3>방탈출 허브</h3>
+          <p>단서를 읽고 수학 자물쇠를 여는 스토리 방탈출. 중1 『여덟 번째 문』 8편, 중2 『빈 페이지』 8편, 중3 『아직 쓰이지 않은』 7편. 모든 편이 1단계 → 일반 엔딩 → 2단계 → 진엔딩으로 이어지고, 막히면 해설이 함께 나옵니다.</p>
+          <ul class="tags">
+            <li class="tag">중1 · 8편</li>
+            <li class="tag">중2 · 8편</li>
+            <li class="tag">중3 · 7편 (순차 공개)</li>
+            <li class="tag">두 단계 · 두 엔딩</li>
+          </ul>
+          <span class="park-cta">방탈출 허브 입장 <span class="arw" aria-hidden="true">→</span></span>
+        </div>
+      </a>
     </section>
 
-    <!-- ══════════════════ 수학 아케이드 ══════════════════ -->
+    <!-- ══════════════════ 입구 ② 아케이드 ══════════════════ -->
     <section class="zone" id="arcade-section" aria-labelledby="arcade-title">
       <div class="zone-head">
-        <span class="zone-badge badge-arcade">🕹️ Ride Zone · Math Arcade</span>
-        <h2 id="arcade-title">🕹️ 수학 아케이드 · 두 개의 파크</h2>
-        <p>개념이 곧 조작법이 되는 단원별 액션 게임. 중1 어드벤처 파크와 중2 2학년 파크에 각각 1단원부터 8단원까지 여덟 게임이 모두 열려 있고, 공원 지도나 부스 카드에서 바로 들어갈 수 있습니다.</p>
+        <span class="zone-badge badge-arcade">🕹️ Math Arcade · 16 Games</span>
+        <h2 id="arcade-title">수학 아케이드 · 두 개의 파크</h2>
+        <p>개념이 곧 조작법이 되는 단원별 액션 게임. 중1 어드벤처 파크와 중2 2학년 파크에 각각 여덟 게임이 열려 있습니다.</p>
       </div>
 
-      <a class="park" href="./arcade/">
+      <a class="park rev" id="arcade" href="./arcade/">
         <div class="park-art">
           <span class="pill">Park Map</span>
           <img src="./arcade/assets/park-map-bg.webp?v=2" width="1536" height="1024" loading="lazy"
                alt="무지개 길을 따라 여덟 단원 부스가 늘어선 수학 아케이드 어드벤처 파크 지도">
         </div>
         <div class="park-body">
-          <span class="kicker">Adventure Park Hub</span>
-          <h3>아케이드 파크 전체 지도</h3>
-          <p>중1 수학 8개 단원을 테마파크 보드게임 지도로 옮긴 통합 허브. 부스에서 게임을 고르고, 최고 기록과 오개념 리포트를 한 화면에서 확인합니다.</p>
+          <span class="kicker">Math Arcade · 중1 · 중2</span>
+          <h3>아케이드 파크</h3>
+          <p>공원 지도에서 부스를 고르면 바로 플레이. 최고 기록과 오개념 리포트를 한 화면에서 확인하고, 60초 타임어택으로 손을 풀 수 있습니다.</p>
           <ul class="tags">
-            <li class="tag">8개 단원 지도</li>
-            <li class="tag">기록 저장</li>
-            <li class="tag">오개념 리포트</li>
+            <li class="tag">8 + 8 게임</li>
             <li class="tag">60초 타임어택</li>
+            <li class="tag">기록 · 오개념 리포트</li>
+            <li class="tag">별 3단계</li>
           </ul>
-          <span class="park-cta">아케이드 파크 전체 지도 입장 <span class="arw" aria-hidden="true">→</span></span>
+          <span class="park-cta">아케이드 입장 <span class="arw" aria-hidden="true">→</span></span>
         </div>
       </a>
+    </section>
 
-      <div class="games">
-
-        <a class="game" href="./arcade/unit1-prime/">
-          <div class="game-art">
-            <img src="./arcade/assets/booth-1.jpg" width="220" height="220" loading="lazy"
-                 alt="공중으로 솟아오른 수정을 소수 칼날로 베어 가르는 광산 모양 부스 — 소수 칼날 · 슬라이스">
-          </div>
-          <div class="game-body">
-            <div class="game-unit"><span>Unit 01 · 소인수분해</span><span class="chip-new">NEW</span></div>
-            <h4>소수 칼날 · 슬라이스</h4>
-            <p>공중으로 솟아오르는 합성수 수정을 소수 칼날(2·3·5·7·11)로 직접 스와이프해 베면 24 → 12 → 6 → 3처럼 실시간 분열·연쇄 베기. 보스 15층까지 이어지는 5스테이지.</p>
-            <span class="meta">5스테이지 + 보스 15층 · 60초 타임어택 · 약 10~15분</span>
-            <span class="go">바로 플레이 →</span>
-          </div>
-        </a>
-
-        <a class="game" href="./arcade/unit2-sign/">
-          <div class="game-art">
-            <img src="./arcade/assets/booth-2.jpg" width="220" height="220" loading="lazy"
-                 alt="행성 돔 모양의 부스 — 외계인 침공 · 부호 게이트">
-          </div>
-          <div class="game-body">
-            <div class="game-unit"><span>Unit 02 · 정수와 유리수</span></div>
-            <h4>외계인 침공 · 부호 게이트</h4>
-            <p>분대가 커지는 게이트를 골라 돌파하고, 모선의 실드를 식의 값으로 깨는 41게이트 · 보스 31문제.</p>
-            <span class="meta">5스테이지 · 약 15~20분</span>
-            <span class="go">바로 플레이 →</span>
-          </div>
-        </a>
-
-
-        <a class="game" href="./arcade/unit3-expr/">
-          <div class="game-art">
-            <img src="./arcade/assets/booth-3.jpg" width="220" height="220" loading="lazy"
-                 alt="컨베이어 벨트와 재료 상자가 놓인 공방 모양 부스 — 수식 레시피 · 컨베이어 공방">
-          </div>
-          <div class="game-body">
-            <div class="game-unit"><span>Unit 03 · 문자와 식</span><span class="chip-new">NEW</span></div>
-            <h4>수식 레시피 · 컨베이어 공방</h4>
-            <p>컨베이어 벨트에서 재료를 골라 담고, 같은 항끼리 끌어다 붙여 동류항을 합친다. 양팔저울에 역연산 탄환을 쏴 일차방정식을 푸는 5스테이지.</p>
-            <span class="meta">5스테이지 + 60초 타임어택 · 약 10~15분</span>
-            <span class="go">바로 플레이 →</span>
-          </div>
-        </a>
-
-        <a class="game" href="./arcade/unit4-coord/">
-          <div class="game-art">
-            <img src="./arcade/assets/booth-4.jpg" width="220" height="220" loading="lazy"
-                 alt="초록 풍차 모양 부스 — 좌표 레이더 · 드론 관제">
-          </div>
-          <div class="game-body">
-            <div class="game-unit"><span>Unit 04 · 좌표평면과 그래프</span><span class="chip-new">NEW</span></div>
-            <h4>좌표 레이더 · 드론 관제</h4>
-            <p>레이더 유리를 끌어 조준점을 옮기고 탭해 발사한다. 목표 좌표를 직접 짚어 드론을 착륙시키고, 사분면·그래프·정비례·반비례 궤도를 요격하는 5스테이지.</p>
-            <span class="meta">5스테이지 · 표적 48 · 약 15~20분</span>
-            <span class="go">바로 플레이 →</span>
-          </div>
-        </a>
-
-        <a class="game" href="./arcade/unit5-figure/">
-          <div class="game-art">
-            <img src="./arcade/assets/booth-figure.jpg" width="640" height="640" loading="lazy"
-                 alt="청록 수정과 황동 발광기가 놓인 작도대 부스 — 레이저 작도 · 크리스탈 기하 공방">
-          </div>
-          <div class="game-body">
-            <div class="game-unit"><span>Unit 05 · 기본 도형과 작도</span><span class="chip-new">NEW</span></div>
-            <h4>레이저 작도 · 크리스탈 기하 공방</h4>
-            <p>작도대의 발광기를 돌려 레이저를 쏘고, 맞꼭지각·동위각·엇각 크리스탈을 파열시킨다. 각도기를 돌려 삼각형을 작도하고 합동 조건(SSS·SAS·ASA)까지 가는 5스테이지.</p>
-            <span class="meta">5스테이지 · 약 15~20분</span>
-            <span class="go">바로 플레이 →</span>
-          </div>
-        </a>
-
-        <a class="game" href="./arcade/unit6-plane/">
-          <div class="game-art">
-            <img src="./arcade/assets/booth-5.jpg" width="720" height="720" loading="lazy"
-                 alt="정다각형 쉘터와 타일 공방 — 평면도형 쉘터 부스">
-          </div>
-          <div class="game-body">
-            <div class="game-unit"><span>Unit 06 · 평면도형의 성질</span><span class="chip-new">NEW</span></div>
-            <h4>평면도형 쉘터 · 타일 공방</h4>
-            <p>구름 위 잔디 섬에 방을 지을 때마다 쉘터 바닥이 정사각형에서 정오각형으로 자란다. 건설 게이지와 부채꼴 탐조등으로 슬라임을 막는 타일 서바이벌.</p>
-            <span class="meta">5스테이지 · 미션 50 + 60초 타임어택 · 약 15~20분</span>
-            <span class="go">바로 플레이 →</span>
-          </div>
-        </a>
-
-        <a class="game" href="./arcade/unit7-solid/">
-          <div class="game-art">
-            <img src="./arcade/assets/booth-6.jpg" width="220" height="220" loading="lazy"
-                 alt="컨베이어 벨트와 회전체가 놓인 공방 모양 부스 — 입체 공방 러시 (회전체 스핀 · 단면 · 부피)">
-          </div>
-          <div class="game-body">
-            <div class="game-unit"><span>Unit 07 · 입체도형의 성질</span></div>
-            <h4>입체 공방 러시</h4>
-            <p>공방 컨베이어 벨트로 올라오는 주문을, 평면도형을 돌려 회전체로 깎고 쓸어 베어 단면을 내고 물을 부어 출고한다. 회전체 스핀·단면·부피 비를 다루는 30주문.</p>
-            <span class="meta">6스테이지 · 30주문 · 60초 러시</span>
-            <span class="go">바로 플레이 →</span>
-          </div>
-        </a>
-
-        <a class="game" href="./arcade/unit8-data/">
-          <div class="game-art">
-            <img src="./arcade/assets/booth-8.jpg" width="220" height="220" loading="lazy"
-                 alt="보랏빛 통계 관제소 모양 부스 — 데이터 팩트체크 · 통계 관제소">
-          </div>
-          <div class="game-body">
-            <div class="game-unit"><span>Unit 08 · 자료의 정리와 해석</span><span class="chip-new">NEW</span></div>
-            <h4>데이터 팩트체크 · 통계 관제소</h4>
-            <p>관제소로 내려오는 원자료를 계급 칸에 넣어 히스토그램을 키우고, 위조된 도수분포표·상대도수·왜곡 그래프를 찾아 '적발!' 도장을 찍는 5스테이지.</p>
-            <span class="meta">5스테이지 · 약 15~20분</span>
-            <span class="go">바로 플레이 →</span>
-          </div>
-        </a>
-
-      </div>
-
-      <a class="park park-g2" href="./arcade/g2/">
-        <div class="park-art">
-          <span class="pill">Grade 2 Park</span>
-          <img src="./arcade/g2/assets/park-hero.jpg" width="1915" height="821" loading="lazy" decoding="async"
-               alt="파스텔빛 2학년 파크 전경 — 여덟 개의 부스와 회전목마, 관람차">
-        </div>
-        <div class="park-body">
-          <span class="kicker">Grade 2 · 중2 수학 8단원</span>
-          <h3>2학년 파크 · 중2 아케이드</h3>
-          <p>유리수와 순환소수부터 경우의 수와 확률까지, 중2 여덟 단원을 여덟 부스로 옮긴 전용 허브. 값을 구하는 학년에서 관계와 근거를 다루는 학년으로 넘어갑니다.</p>
-          <ul class="tags">
-            <li class="tag">8개 단원 부스</li>
-            <li class="tag">단원당 5스테이지</li>
-            <li class="tag">60초 타임어택</li>
-            <li class="tag">별 3단계 기록</li>
-          </ul>
-          <span class="park-cta">2학년 파크 입장 <span class="arw" aria-hidden="true">→</span></span>
-        </div>
-      </a>
+    <!-- ══════════════════ 최근 업데이트 ══════════════════ -->
+    <section class="updates" aria-labelledby="upd-title">
+      <h2 id="upd-title">최근 업데이트</h2>
+      <ul>
+        <li><time datetime="2026-12-15">12 / 15</time><span>시즌 3 EP03 「해가 없는 이름」 공개 — 중3 Ⅲ. 이차방정식</span></li>
+        <li><time datetime="2026-12-15">12 / 15</time><span>홈을 포털로 정리 — 방탈출은 학년 탭 허브(escape/), 아케이드는 파크로 나눴습니다</span></li>
+      </ul>
     </section>
 
   </main>
@@ -921,48 +410,18 @@
 
 <footer>
   <span class="f-brand">🎡 수학의 모험</span>
+  <span class="f-links">
+    <a href="./escape/">🔑 방탈출 허브</a>
+    <a href="./arcade/">🕹️ 수학 아케이드</a>
+  </span>
   <span>© 2026 수학의 모험 · 중학생을 위한 수학 탐험 포털</span>
 </footer>
 
 <script>
+/* 옛 앵커 호환 — 예전 홈의 #season2 는 이제 방탈출 허브의 중2 탭으로 보냅니다. */
 (function () {
-  var tabs = Array.prototype.slice.call(document.querySelectorAll('.season-tab'));
-  var panels = { s1: document.getElementById('season1-panel'), s2: document.getElementById('season2-panel') };
-  if (!tabs.length || !panels.s1 || !panels.s2) return;
-
-  function select(key, updateHash) {
-    tabs.forEach(function (tab) {
-      var on = tab.getAttribute('data-season') === key;
-      tab.setAttribute('aria-selected', on ? 'true' : 'false');
-      tab.tabIndex = on ? 0 : -1;
-    });
-    Object.keys(panels).forEach(function (k) { panels[k].hidden = (k !== key); });
-    if (updateHash) {
-      var hash = key === 's2' ? '#season2' : '#escape-section';
-      if (location.hash !== hash) history.replaceState(null, '', hash);
-    }
-  }
-
-  tabs.forEach(function (tab, i) {
-    tab.addEventListener('click', function () { select(tab.getAttribute('data-season'), true); });
-    tab.addEventListener('keydown', function (e) {
-      var next = null;
-      if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
-      else if (e.key === 'ArrowLeft') next = tabs[(i + tabs.length - 1) % tabs.length];
-      else if (e.key === 'Home') next = tabs[0];
-      else if (e.key === 'End') next = tabs[tabs.length - 1];
-      if (!next) return;
-      e.preventDefault();
-      next.focus();
-      select(next.getAttribute('data-season'), true);
-    });
-  });
-
-  function fromHash() {
-    select(location.hash === '#season2' ? 's2' : 's1', false);
-  }
-  window.addEventListener('hashchange', fromHash);
-  fromHash();
+  var h = (location.hash || '').toLowerCase();
+  if (h === '#season2') location.replace('./escape/#grade2');
 })();
 </script>
 

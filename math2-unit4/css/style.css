@@ -31,6 +31,9 @@
 }
 
 * { box-sizing: border-box; }
+/* hidden 속성은 다른 display 규칙보다 먼저다 — .settings-row{display:flex} 같은 규칙이
+   hidden을 덮어 1단계 전에 2단계 암호 줄이 보이던 문제를 막는다 */
+[hidden] { display: none !important; }
 html, body { height: 100%; }
 body {
   margin: 0;

@@ -260,6 +260,7 @@ const Sound = (() => {
     unlockAudio() { resume(); if (bgmOn) playBgm(); },
     initBgm, playBgm, stopBgm,
     get bgmOn() { return bgmOn; },
+    get bgmNow() { return bgm ? bgm.volume : 0; },
     get unlocked() { return unlocked; },
     setBgm(on) { bgmOn = !!on; if (bgmOn) playBgm(); else stopBgm(); },
     duck,

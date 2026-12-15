@@ -1129,6 +1129,7 @@
     const hot = p.wrongStreak[room.id] >= 3;
     if (hot) p.wrongStreak[room.id] = 0;
     save();
+    focusWrongField();
     if (hot) setTimeout(() => lockBriefly($("puzzleBody")), 1500);
   }
 
@@ -1276,6 +1277,8 @@
     return el;
   }
   function buildFields(container, fields, decimalAllowed = true) {
+    container.__fields = fields;
+    fieldScope = container;
     const grid = document.createElement("div");
     grid.className = "field-grid";
     fields.forEach((f) => {
@@ -1314,6 +1317,42 @@
     const out = {};
     container.querySelectorAll("input[data-key]").forEach((i) => { out[i.dataset.key] = i.value.trim(); });
     return out;
+  }
+  /* 오답 뒤 틀린 칸/빈 칸으로 커서를 돌려준다 — 입력칸을 손으로 다시 찾지 않게, 한 번 치면 덮어써진다 */
+  let fieldScope = null;
+  function fieldValueOk(f, val) {
+    if (val == null || String(val).trim() === "") return false;
+    if (f.answer == null) return true;
+    if (numEq(val, f.answer)) return true;
+    const norm = (x) => toHalfWidth(String(x)).replace(/\s+/g, "").replace(/[−–—]/g, "-");
+    return norm(val) === norm(f.answer);
+  }
+  function focusFieldInput(inp) {
+    if (!inp || inp.disabled) return;
+    try { inp.focus({ preventScroll: true }); inp.select(); }
+    catch (e) { try { inp.focus(); } catch (e2) {} }
+  }
+  function focusEmptyField(scope) {
+    const c = scope || fieldScope;
+    if (!c || !c.querySelectorAll) return;
+    const inp = Array.prototype.slice.call(c.querySelectorAll("input[data-key]"))
+      .find((i) => !i.disabled && String(i.value).trim() === "");
+    focusFieldInput(inp);
+  }
+  function focusWrongField(scope) {
+    const c = scope || fieldScope;
+    if (!c || !c.querySelectorAll) return;
+    const inputs = Array.prototype.slice.call(c.querySelectorAll("input[data-key]"));
+    if (!inputs.length) return;
+    const fields = c.__fields || [];
+    const empty = inputs.find((i) => !i.disabled && String(i.value).trim() === "");
+    const bad = fields.length
+      ? inputs.find((i) => {
+          const f = fields.find((x) => x.key === i.dataset.key);
+          return f && !fieldValueOk(f, i.value);
+        })
+      : null;
+    focusFieldInput(bad || empty || inputs[0]);
   }
   /* 숫자·분수·소수를 모두 받아 값으로 바꾼다. "1/6" "0.1666" "3 / 8" 을 같은 수로 본다. */
   function toNum(v) {
@@ -1512,7 +1551,7 @@
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
         setFeedback(body, "dogyeong", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
-        Sound.sfx.wrong(); return;
+        Sound.sfx.wrong(); focusEmptyField(); return;
       }
       const trap = findTrap(pz.fields, vals);
       if (trap) {
@@ -1599,8 +1638,8 @@
     btn.addEventListener("click", () => {
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
-        setFeedback(body, "taeo", "빈칸이 있어. 폭과 칸 수를 먼저 적어.");
-        Sound.sfx.wrong(); return;
+        setFeedback(body, "dogyeong", "빈칸이 있어. 폭과 칸 수를 먼저 적어.");
+        Sound.sfx.wrong(); focusEmptyField(); return;
       }
       const trap = findTrap(pz.fields, vals);
       if (trap) {
@@ -2439,12 +2478,12 @@
     if (old) old.remove();
     const wrap = document.createElement("div");
     wrap.className = "pz-lock";
-    wrap.innerHTML = `<div class="pz-lock-box"><b>잠깐 멈춘다</b>
-      <span>같은 자리에서 세 번 틀렸어. <em>4</em>초 뒤에 다시 열린다.</span></div>`;
+    wrap.innerHTML = `<div class="pz-lock-box"><b>빨간 동그라미 셋</b>
+      <span>같은 자리에서 세 번 틀렸어. <em>3</em>초 뒤에 다시 긁을 수 있다.</span></div>`;
     bodyEl.appendChild(wrap);
     bodyEl.classList.add("locked");
     const em = wrap.querySelector("em");
-    let left = 4;
+    let left = 3;
     const t = setInterval(() => {
       left -= 1;
       if (em) em.textContent = String(Math.max(0, left));
@@ -2614,8 +2653,9 @@
       btn.addEventListener("click", () => {
         const vals = readFields(stepWrap);
         if (step.fields.some((f) => vals[f.key] === "")) {
-          setFeedback(body, "minjun", "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있어요.");
+          setFeedback(body, "dogyeong", "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있어요.");
           Sound.sfx.wrong();
+          focusEmptyField();
           return;
         }
         const trap = findTrap(step.fields, vals);

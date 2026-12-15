@@ -639,8 +639,8 @@
         b.f = D.factorize(nn).f;
         b.r = blockRadius(b);
         b.flash = 1;
-        b.vy = Math.min(b.vy, 0) - b.g * 0.12;
-        b.vx *= 0.9;
+        b.vy = -Math.abs(b.g) * 0.46;     /* 한 번 베면 다시 떠올라 연쇄 베기 시간을 준다 */
+        b.vx *= 0.92;
         b.rotV *= 1.2;
         floatText(b.x, b.y - b.r * 0.9, disp(before) + ' ÷' + p + ' = ' + disp(nn), '#bfeaff', 12);
       }
@@ -653,7 +653,7 @@
       b.n = productOf(need);
       b.f = D.factorize(b.n).f;
       b.flash = 1;
-      b.vy = Math.min(b.vy, 0) - b.g * 0.1;
+      b.vy = -Math.abs(b.g) * 0.4;
       floatText(b.x, b.y - b.r * 0.9, disp(before) + ' ÷' + p + ' = ' + disp(b.n), '#d9ffe4', 12);
       if (needCount(b.need) === 0) {
         b.state = 'remnant'; b.remT = 0.4;

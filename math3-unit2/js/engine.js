@@ -4157,23 +4157,23 @@
   function openHints() {
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
-    $("hintTitle").textContent = room.name + " · 단서";
+    $("hintTitle").textContent = room.name + " · 힌트";
     const list = $("hintList");
     list.innerHTML = "";
     room.hints.forEach((text, i) => {
       const el = document.createElement("div");
       if (i < used) {
         el.className = "hint-item";
-        el.innerHTML = `<span class="no">단서 ${i + 1}</span>${esc(text)}`;
+        el.innerHTML = `<span class="no">힌트 ${i + 1}</span>${esc(text)}`;
       } else {
         el.className = "hint-item locked";
-        el.innerHTML = `<span>🔒</span><span>${i + 1}번째 단서 — 아직 열지 않음</span>`;
+        el.innerHTML = `<span>🔒</span><span>${i + 1}번째 힌트 — 아직 열지 않음</span>`;
       }
       list.appendChild(el);
     });
     const canOpen = used < room.hints.length;
     const btn = $("hintNext");
-    btn.textContent = canOpen ? `단서 열기 (${used + 1}/${room.hints.length})` : "단서를 모두 열었습니다";
+    btn.textContent = canOpen ? `힌트 열기 (${used + 1}/${room.hints.length})` : "힌트를 모두 열었습니다";
     btn.disabled = !canOpen;
     openModal("hintModal");
   }

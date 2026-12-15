@@ -1567,7 +1567,6 @@
     var r = ST.round = ST.queue[0];
     if (!r) { stageClear(); return; }
     ST.phase = 'work';
-    ST.stats.orders++;
     ST.tries = 0; ST.ok = false; ST.sel = 0; ST.cupCount = 0;
     sc.auto = null;
     ST.pieces = {};
@@ -1597,6 +1596,7 @@
     $('timerbar').classList.toggle('on', ST.gMax > 0 || ST.mode === 'timeattack');
     var wbl = document.querySelector('.workbar .wb-lb');
     if (wbl) wbl.textContent = ST.gMax > 0 ? '작업' : '러시';
+    ST.stats.orders++;
     if (r.mode === 'spin') ST.sel = pickPlaneIndex(r);
     sizeCabinet();
     buildScene(r);

@@ -54,6 +54,7 @@
 
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true;
+  let saveBlocked = false;   /* 진행 기록을 지운 직후 — 새로고침되는 동안 옛 상태를 다시 쓰지 않는다 */
   function saveNote() {
     const el = $("saveStateNote");
     if (!el) return;
@@ -62,6 +63,7 @@
       : "이 브라우저에서는 진행이 저장되지 않습니다. 창을 닫으면 처음부터 시작합니다.";
   }
   function save() {
+    if (saveBlocked) return;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); saveOk = true; }
     catch (e) { if (saveOk) { saveOk = false; saveNote(); } }
   }
@@ -1300,6 +1302,8 @@
     prog().solvedAt = prog().solvedAt || {};
     prog().solvedAt[room.id] = Date.now();
     save();
+    /* 장치가 건네는 도구 — 대사에서 받은 것처럼 소지품에 올린다 */
+    if (room.puzzle && room.puzzle.reward) giveItem(room.puzzle.reward);
     Sound.sfx.unlock();
     Sound.sfx.lockClick();
     flashBurst();
@@ -1323,10 +1327,11 @@
   function normRaw(raw) {
     return String(raw == null ? "" : raw)
       .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
-      .replace(/[−–—‒]/g, "-")
+      .replace(/[－−–—‒﹣]/g, "-")
       .replace(/[，,]/g, "")
       .replace(/\s+/g, "")
       .replace(/[。．]/g, ".")
+      .replace(/[／⁄]/g, "/")
       .replace(/[…]/g, "")
       .trim();
   }
@@ -1458,7 +1463,7 @@
   }
 
   /* ───────────────────────── 퍼즐: fields ───────────────────────── */
-  function buildFields(container, fields) {
+  function buildFields(container, fields, withGuide = true) {
     const grid = document.createElement("div");
     grid.className = "field-grid";
     fields.forEach((f) => {
@@ -1475,9 +1480,12 @@
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
+        /* 전각 숫자·전각 마침표·유니코드 빼기표를 그 자리에서 일반 문자로 바꿔 둔다 */
         input.value = input.value
           .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
-          .replace(/[−–—‒]/g, "-")
+          .replace(/[－−–—‒﹣]/g, "-")
+          .replace(/[．。]/g, ".")
+          .replace(/[／⁄]/g, "/")
           .replace(/[^0-9./-]/g, "");
         const fb = document.querySelector("#puzzleBody .fb");
         if (fb) fb.remove();
@@ -1489,7 +1497,18 @@
       grid.appendChild(wrap);
     });
     container.appendChild(grid);
+    if (withGuide) container.appendChild(inputGuide(fields));
     return grid;
+  }
+  /* 입력 형식 안내 — 칸 아래에 늘 남는 한 줄. placeholder는 지우면 사라지므로 따로 둔다. */
+  function inputGuide(fields) {
+    const el = document.createElement("div");
+    el.className = "input-guide";
+    const frac = (fields || []).some((f) => /[\/.]/.test(String(f.answer)));
+    el.textContent = frac
+      ? "숫자만 적으세요 · 소수는 0.625, 분수는 5/8처럼 적어도 같은 값으로 읽습니다 · 띄어쓰기·전각 숫자 그대로"
+      : "숫자만 적으세요 · 띄어쓰기·전각 숫자 그대로 읽습니다";
+    return el;
   }
   function readFields(container) {
     const out = {};
@@ -1633,6 +1652,8 @@
       revealed = true;
       cover.classList.add("done");
       tip.textContent = (pz.reveal && pz.reveal.after) || "드러났다.";
+      const altBtn = stage.querySelector(".rub-alt");
+      if (altBtn) altBtn.hidden = true;   /* 다 드러난 뒤에는 문지르기 버튼을 남기지 않는다 */
       Sound.sfx.paper();
       Sound.sfx.pickup();
       form.classList.remove("off");
@@ -1769,7 +1790,11 @@
         const s = Math.min(sel.start, sel.end === null ? sel.start : sel.end);
         const e = Math.max(sel.start, sel.end === null ? sel.start : sel.end);
         const picked = c.digits.slice(s, e + 1).join("");
-        if (picked !== c.repetend) {
+        /* 마디를 여러 번 이어 찍어도(666, 1818) 같은 마디로 읽는다 */
+        const rep = String(c.repetend || "");
+        const okBlock = !!rep && picked.length >= rep.length && picked.length % rep.length === 0
+          && picked === rep.repeat(picked.length / rep.length);
+        if (!okBlock) {
           Sound.sfx.wrong(); shakeCard();
           setFeedback(wrap, pz.wrong.who, pz.wrong.text);
           recordTrap(room, pz.wrong.who, pz.wrong.text);
@@ -1784,7 +1809,7 @@
         close.disabled = true;
         undo.disabled = true;
         Sound.sfx.punch();
-        setFeedback(wrap, "eunsol", `마디 ${picked}. 닫혔어요.`);
+        setFeedback(wrap, "eunsol", `마디 ${rep || picked}. 닫혔어요.`);
         idx += 1;
         setTimeout(renderCase, 820);
       });
@@ -1923,6 +1948,8 @@
     }
 
     /* pour mode — 컵 세 개를 각각 접시에 붓는다 */
+    /* 컵 세 개가 같은 형식으로 묻는다 — 안내는 맨 위에 한 번만 */
+    wrap.appendChild(inputGuide(pz.cups.map((c) => ({ answer: c.frac }))));
     pz.cups.forEach((c, ci) => {
       const row = document.createElement("div");
       row.className = "plate-row";
@@ -1946,7 +1973,7 @@
       row.appendChild(plates);
       const box = document.createElement("div");
       box.className = "plate-frac";
-      buildFields(box, [{ key: "f", label: "되돌아온 분수", answer: c.frac, width: 7, example: "예: 5/9" }]);
+      buildFields(box, [{ key: "f", label: "되돌아온 분수", answer: c.frac, width: 7, example: "예: 1/4" }], false);
       row.appendChild(box);
       wrap.appendChild(row);
     });
@@ -3280,7 +3307,13 @@
     $("setVol").addEventListener("input", (e) => {
       state.vol = Number(e.target.value) / 100; Sound.setVolume(state.vol); save();
     });
-    $("showCodeBtn").addEventListener("click", () => { copyPassword(); });
+    $("showCodeBtn").addEventListener("click", () => {
+      if (!state.unlocked) {   /* 1단계를 끝내기 전에는 암호를 꺼내 주지 않는다 */
+        toast("2단계 암호는 1단계 엔딩에서 받습니다.", "warn");
+        return;
+      }
+      copyPassword();
+    });
     $("toTitleBtn").addEventListener("click", () => {
       closeModal("settingsModal");
       accrueClock(false);   /* 타이틀로 나가면 시계를 멈춘다 — 돌아올 때 새 구간 */
@@ -3311,6 +3344,10 @@
       }
       clearInterval(resetTick);
       clearSave();
+      saveBlocked = true;      /* 새로고침(pagehide)에서 옛 진행이 다시 저장되지 않게 */
+      state.stageStartedAt = 0;
+      state.elapsed = 0;
+      state.traps = [];
       resetArmed = false;
       location.reload();
     });
@@ -3427,6 +3464,9 @@
     const saved = loadSave();
     if (saved) {
       Object.assign(state, saved);
+      /* 저장된 시작 시각은 되살리지 않는다 — 자리를 비운 시간이 기록 시간에 붙지 않도록
+         이번 구간은 실제로 시작하는 순간(startStage·continue)에 새로 건다. */
+      state.stageStartedAt = 0;
       state.progress = state.progress || {};
       if (!state.progress[1]) state.progress[1] = blankProgress();
       if (!state.progress[2]) state.progress[2] = blankProgress();

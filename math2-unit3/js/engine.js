@@ -49,6 +49,7 @@
 
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true;
+  let saveDisabled = false;   /* 진행 기록을 지운 직후 — 새로고침되며 옛 상태를 다시 쓰지 않는다 */
   function saveNote() {
     const el = $("saveStateNote");
     if (!el) return;
@@ -57,6 +58,7 @@
       : "이 브라우저에서는 진행이 저장되지 않습니다. 창을 닫으면 처음부터 시작합니다.";
   }
   function save() {
+    if (saveDisabled) return;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); saveOk = true; }
     catch (e) { if (saveOk) { saveOk = false; saveNote(); } }
   }
@@ -352,6 +354,8 @@
     }
     const row = $("stage2CodeRow");
     if (row) row.hidden = !state.unlocked;
+    const codeBtn = $("showCodeBtn");
+    if (codeBtn) codeBtn.textContent = state.unlocked ? GAME.meta.password : "암호 보기";
     const s2 = $("stage2Btn");
     if (s2) s2.innerHTML = state.unlocked
       ? `<span class="lock-mini">▸</span> 2단계 · ${stageData(2).shortName}`
@@ -1047,12 +1051,15 @@
     return `<div class="fb" role="status" aria-live="polite">${img}<div class="fb-body"><div class="fb-name">${esc(name)}</div><div class="fb-text">${esc(text)}</div></div></div>`;
   }
   function setFeedback(container, who, text) {
+    const html = feedbackBlock(who, text);
     let el = container.querySelector(".fb");
-    if (!el) {
-      container.insertAdjacentHTML("beforeend", feedbackBlock(who, text));
-      el = container.querySelector(".fb:last-child");
+    if (el) {
+      el.outerHTML = html;
     } else {
-      el.outerHTML = feedbackBlock(who, text);
+      /* 검산 줄 바로 위에 붙인다 — 버튼 아래로 밀리면 화면 밖에서 생긴 일이 된다 */
+      const actions = container.querySelector(".puzzle-actions");
+      if (actions) actions.insertAdjacentHTML("beforebegin", html);
+      else container.insertAdjacentHTML("beforeend", html);
     }
     const fb = container.querySelector(".fb");
     if (fb) fb.scrollIntoView({ block: "nearest", behavior: "smooth" });
@@ -1219,6 +1226,15 @@
   }
 
   /* ───────────────────────── 퍼즐: fields ───────────────────────── */
+  /* 입력 글자를 일반 문자로 바꾼다 — 전각 숫자·유니코드 빼기표·전각 마침표·전각 빗금 */
+  function cleanInputChars(raw, keepDot) {
+    return String(raw == null ? "" : raw)
+      .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+      .replace(/[－−–—‒﹣]/g, "-")
+      .replace(/[。．]/g, ".")
+      .replace(/[／⁄]/g, "/")
+      .replace(keepDot ? /[^0-9./-]/g : /[^0-9]/g, "");
+  }
   function buildFields(container, fields, decimalAllowed = true) {
     const grid = document.createElement("div");
     grid.className = "field-grid";
@@ -1231,12 +1247,12 @@
       input.inputMode = f.decimal || decimalAllowed ? "decimal" : "numeric";
       input.autocomplete = "off";
       input.spellcheck = false;
-      input.maxLength = f.width || 6;
+      input.maxLength = Math.max(f.width || 6, 6);
       input.placeholder = "?".repeat(Math.min(4, f.width || 3));
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
-        input.value = input.value.replace(f.decimal ? /[^0-9.\-]/g : /[^0-9]/g, "");
+        input.value = cleanInputChars(input.value, !!(f.decimal || decimalAllowed));
         const fb = document.querySelector("#puzzleBody .fb");
         if (fb) fb.remove();
       });
@@ -1247,16 +1263,40 @@
       grid.appendChild(wrap);
     });
     container.appendChild(grid);
+    container.appendChild(inputGuide(fields));
     return grid;
+  }
+  /* 입력 형식 안내 — 칸 아래에 늘 남는 한 줄. placeholder는 지우면 사라지므로 따로 둔다. */
+  function inputGuide(fields) {
+    const el = document.createElement("div");
+    el.className = "input-guide";
+    const frac = (fields || []).some((f) => /[\/]/.test(String(f.answer)));
+    el.textContent = frac
+      ? "숫자만 적으세요 · 분수는 1/2처럼, 소수는 0.5처럼 적어도 같은 값으로 읽습니다 · 띄어쓰기·전각 숫자 그대로"
+      : "숫자만 적으세요 · 띄어쓰기·전각 숫자 그대로 읽습니다";
+    return el;
   }
   function readFields(container) {
     const out = {};
     container.querySelectorAll("input[data-key]").forEach((i) => { out[i.dataset.key] = i.value.trim(); });
     return out;
   }
+  /* 수로 읽기 — 분수(1/2)·소수(0.5)·전각 숫자·유니코드 빼기표를 같은 값으로 본다 */
+  function toNum(v) {
+    if (v == null) return NaN;
+    const s = cleanInputChars(v, true).replace(/\s+/g, "").replace(/,/g, "");
+    if (s === "" || s === "-") return NaN;
+    const m = s.match(/^(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/);
+    if (m) {
+      const den = Number(m[2]);
+      return den === 0 ? NaN : Number(m[1]) / den;
+    }
+    const n = Number(s);
+    return isFinite(n) ? n : NaN;
+  }
   function numEq(a, b) {
     if (a === "" || a == null) return false;
-    const x = Number(a), y = Number(b);
+    const x = toNum(a), y = toNum(b);
     if (!isFinite(x) || !isFinite(y)) return false;
     return Math.abs(x - y) < 1e-9;
   }
@@ -2120,19 +2160,23 @@
       .replace(/\s+/g, "")
       .replace(/[≤≦]/g, "<=").replace(/[≥≧]/g, ">=");
   }
-  /* "x>2" "x >= 2" "2<x" "X＜2" 처럼 적어도 같은 뜻이면 통과시킨다 */
+  /* "x>2" "x >= 2" "2<x" "X＜2" "x≥6" 처럼 적어도 같은 뜻이면 통과시킨다.
+     전각 숫자·유니코드 빼기표·전각 빗금·분수(12/2)도 받아들인다. */
   function parseIneq(raw) {
     const t = String(raw == null ? "" : raw).toLowerCase()
+      .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
       .replace(/\s+/g, "")
-      .replace(/[−–—]/g, "-")
+      .replace(/[－−–—‒﹣]/g, "-")
       .replace(/[＜〈《]/g, "<").replace(/[＞〉》]/g, ">")
-      .replace(/[≤≦]/g, "<=").replace(/[≥≧]/g, ">=");
-    let m = t.match(/^x(<=|>=|<|>)(-?\d+(?:\.\d+)?)$/);
-    if (m) return { op: m[1], v: parseFloat(m[2]) };
-    m = t.match(/^(-?\d+(?:\.\d+)?)(<=|>=|<|>)(?:x)$/);
+      .replace(/[≤≦]/g, "<=").replace(/[≥≧]/g, ">=")
+      .replace(/[。．]/g, ".").replace(/[／⁄]/g, "/");
+    const V = "(-?\\d+(?:\\.\\d+)?(?:/-?\\d+(?:\\.\\d+)?)?)";
+    let m = t.match(new RegExp("^x(<=|>=|<|>)" + V + "$"));
+    if (m) return { op: m[1], v: toNum(m[2]) };
+    m = t.match(new RegExp("^" + V + "(<=|>=|<|>)x$"));
     if (m) {
       const flip = { "<": ">", ">": "<", "<=": ">=", ">=": "<=" };
-      return { op: flip[m[2]], v: parseFloat(m[1]) };
+      return { op: flip[m[2]], v: toNum(m[1]) };
     }
     return null;
   }
@@ -2477,7 +2521,7 @@
           return;
         }
         if (numEq(st.v, want.v) && st.dir !== wantDir) {
-          fail({ who: "dogyeong", text: "방향이 반대다. 3보다 큰 수가 해인가, 작은 수가 해인가." });
+          fail({ who: "dogyeong", text: `방향이 반대다. ${numText(st.v)}보다 큰 수가 해인가, 작은 수가 해인가.` });
           return;
         }
         fail(step.wrong);
@@ -3060,7 +3104,13 @@
     $("setVol").addEventListener("input", (e) => {
       state.vol = Number(e.target.value) / 100; Sound.setVolume(state.vol); save();
     });
-    $("showCodeBtn").addEventListener("click", () => { copyPassword(); });
+    $("showCodeBtn").addEventListener("click", () => {
+      if (!state.unlocked) {   /* 1단계를 끝내기 전에는 암호를 건네지 않는다 */
+        toast("2단계 암호는 1단계 엔딩에서 받습니다.", "warn");
+        return;
+      }
+      copyPassword();
+    });
     $("toTitleBtn").addEventListener("click", () => {
       closeModal("settingsModal");
       accrueClock(false);   /* 타이틀로 나가면 시계를 멈춘다 — 돌아올 때 새 구간 */
@@ -3090,6 +3140,10 @@
         return;
       }
       clearInterval(resetTick);
+      saveDisabled = true;   /* 새로고침(pagehide)에서 지운 진행을 다시 쓰지 않게 */
+      state.stageStartedAt = 0;
+      state.elapsed = 0;
+      state.traps = [];
       clearSave();
       resetArmed = false;
       location.reload();
@@ -3211,6 +3265,9 @@
       if (!state.progress[1]) state.progress[1] = blankProgress();
       if (!state.progress[2]) state.progress[2] = blankProgress();
       state.traps = state.traps || [];
+      /* 저장된 시작 시각은 지난 구간의 시각이다 — 다시 열었으니 새 구간으로 시작한다.
+         (그대로 두면 덮어 둔 시간이 기록 시간에 더해진다) */
+      state.stageStartedAt = 0;
     }
     buildMotes();
     buildAmbient();

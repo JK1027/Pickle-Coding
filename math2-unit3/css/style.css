@@ -31,6 +31,9 @@
 }
 
 * { box-sizing: border-box; }
+/* hidden 속성은 어떤 display 규칙보다 우선한다 — 1단계 전 2단계 암호 줄처럼
+   display:flex 클래스가 붙은 요소도 확실히 감춰야 한다 */
+[hidden] { display: none !important; }
 html, body { height: 100%; }
 body {
   margin: 0;
@@ -644,6 +647,14 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 .field.inline-field input { width: 90px; }
 .puzzle-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
 .puzzle-actions .btn-primary { width: auto; min-width: 140px; }
+/* 검산 줄은 시트 바닥에 붙박이 — 시트가 길어도 확인 버튼이 잘린 채로 보이지 않게 */
+.puzzle-actions {
+  position: sticky; bottom: 0; z-index: 3;
+  padding: 10px 0 6px;
+  background: linear-gradient(0deg, #0a0e14 78%, rgba(10,14,20,.88) 92%, transparent);
+}
+/* 입력 형식 안내 — 칸 아래에 늘 남는 한 줄 */
+.input-guide { font-size: 11px; color: var(--dim-2); line-height: 1.5; margin-top: -4px; letter-spacing: .01em; }
 
 .opt-list { display: flex; flex-direction: column; gap: 8px; }
 .opt {
@@ -1169,9 +1180,12 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .modal-head h3 { font-size: 17px; }
   .modal-icon { width: 36px; height: 36px; font-size: 16px; }
   .modal-actions { position: sticky; bottom: 0; background: linear-gradient(0deg, #0a0e14 70%, transparent); padding-top: 8px; }
-  .puzzle-actions { position: sticky; bottom: 0; background: linear-gradient(0deg, #0a0e14 70%, transparent); padding: 10px 0 2px; }
+  /* 좁은 세로 화면은 시트 안을 스크롤해 검산 줄까지 내려간다 — 줄을 붙박이로 두면
+     바로 위 입력칸을 덮어 가리므로 흐름에 두고 아래에 여유만 둔다 */
+  .puzzle-actions { position: static; background: none; padding: 10px 0 4px; }
   .puzzle-actions .btn-primary { width: 100%; }
-
+  .puzzle-body { padding-bottom: 10px; }
+  .puzzle-card .fb { scroll-margin-bottom: 24px; }
   .doors { grid-template-columns: 1fr; }
   .door { flex-direction: row; align-items: center; flex-wrap: wrap; }
   .door-top { width: 100%; }
@@ -1367,6 +1381,10 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
     background: linear-gradient(0deg, #0a0e14 74%, rgba(10,14,20,.86) 90%, transparent);
     padding: 8px 0 2px;
   }
+  /* 시트가 길어도 붙박이 검산 줄에 입력칸·피드백이 가리지 않게 아래 여유를 둔다 */
+  .puzzle-body { padding-bottom: 58px; }
+  .puzzle-card .fb { scroll-margin-bottom: 80px; }
+  .puzzle-card .input-guide { margin-bottom: 2px; }
   .puzzle-fab {
     left: auto; right: 12px; top: calc(var(--hud-h, 95px) + 6px);
     bottom: auto; transform: none;

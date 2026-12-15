@@ -864,14 +864,25 @@ var MATH3_UNITS = [
     });
   });
 
-  function fromHash() {
+  /* 학년 해시로 들어오면(단원의 뒤로가기 등) 그 학년 탭을 켜고 탭 줄까지 내려 준다 */
+  function fromHash(scroll) {
     var h = (location.hash || '').toLowerCase();
-    if (h === '#grade2' || h === '#season2' || h === '#g2') select('g2', false);
-    else if (h === '#grade3' || h === '#s3' || h === '#g3') select('g3', false);
-    else select('g1', false);
+    var key = null;
+    if (h === '#grade2' || h === '#season2' || h === '#g2') key = 'g2';
+    else if (h === '#grade3' || h === '#s3' || h === '#g3') key = 'g3';
+    else if (h === '#grade1' || h === '#season1' || h === '#g1') key = 'g1';
+    select(key || 'g1', false);
+    if (!key || !scroll) return;
+    var rooms = document.getElementById('rooms');
+    if (!rooms) return;
+    var root = document.documentElement;
+    var prev = root.style.scrollBehavior;
+    root.style.scrollBehavior = 'auto';
+    window.scrollTo(0, rooms.getBoundingClientRect().top + (window.pageYOffset || 0) - 88);
+    root.style.scrollBehavior = prev;
   }
-  window.addEventListener('hashchange', fromHash);
-  fromHash();
+  window.addEventListener('hashchange', function () { fromHash(true); });
+  fromHash(true);
 })();
 </script>
 

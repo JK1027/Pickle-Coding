@@ -91,6 +91,8 @@
     document.body.classList.toggle('playing', name === 'play');
     if (name === 'play') layout();
     else document.body.classList.remove('fever');
+    /* 화면에 맞춰 배경음악 전환 — 제목·인트로는 잔잔하게, 플레이는 또각이게 */
+    if (SFX.music) SFX.music(name);
     window.scrollTo(0, 0);
   }
   function toast(msg) {
@@ -132,6 +134,7 @@
     if (paused && !was) pauseAt = Date.now();
     else if (!paused && was) { if (pauseAt) pausedAcc += Date.now() - pauseAt; pauseAt = 0; }
     if (el.pause) el.pause.classList.toggle('on', paused);
+    if (SFX.pauseMusic) SFX.pauseMusic(paused);
     if (!paused) { lastTs = 0; return; }
     pauseMeta();
     syncPauseSound();
@@ -230,7 +233,7 @@
       chip: null, flies: [], fx: [], texts: [],
       queue: [], spawnDelay: 0,
       card: null, marks: {}, guideSpot: -1,
-      timeLeft: 0, clock: 0, limitT: 0,
+      timeLeft: 0, clock: 0, limitT: 0, lastSec: 99,
       energy: energy, maxEnergy: energy,
       score: (mode === 'campaign' && run && run.carry) ? run.carry : 0,
       combo: 0, maxCombo: 0, feverT: 0,
@@ -410,7 +413,8 @@
       S.maxCombo = Math.max(S.maxCombo, S.combo);
       if (S.combo >= 3 && S.feverT <= 0) triggerFever();
       addText(L.rects[i].x + L.rects[i].w / 2, L.rects[i].y - 8, '적재!', '#1b6ea8', 13);
-      SFX.play('file');
+      SFX.play('file', { combo: S.combo });
+      if (S.combo > 0 && S.combo % 5 === 0) SFX.play('milestone', { combo: S.combo });
       bumpPill('pill-combo');
       if (!S.queue.length) roundSolved();
     } else {
@@ -461,7 +465,8 @@
       S.shake = 0.5;
       S.flash = 0.42; S.flashColor = '#7ee0ff';
       S.stamp = { x: spotRect.x + spotRect.w / 2, y: spotRect.y + spotRect.h / 2, t: 0, w: Math.min(spotRect.w * 1.5, 190) };
-      SFX.play('stamp');
+      SFX.play('stamp', { combo: S.combo });
+      if (S.combo > 0 && S.combo % 5 === 0) SFX.play('milestone', { combo: S.combo });
       if (S.boss) {
         S.boss.hp = Math.max(0, S.boss.hp - 1);
         S.boss.hit = 0.35;
@@ -576,11 +581,18 @@
     /* 60초 타임어택은 벽시계 60초 — 라운드 전환 연출 중에도 시간이 줄어든다 */
     if (mode === 'timeattack') {
       S.limitT += dt;
+      /* 막판 10초는 배경음에 긴장 레이어, 5초부터 초읽기, 3초부터는 더 쨍하게 */
+      if (SFX.tension) SFX.tension(S.limitT >= 50);
+      var tsec = Math.ceil(60 - S.limitT);
+      if (tsec !== S.lastSec) {
+        S.lastSec = tsec;
+        if (tsec <= 5 && tsec > 0) SFX.play(tsec <= 3 ? 'final' : 'tick');
+      }
       if (S.limitT >= 60) { S.phase = 'clear'; S.limitT = 60; endRun(); return; }
     }
     if (S.feverT > 0) {
       S.feverT -= dt;
-      if (S.feverT <= 0) document.body.classList.remove('fever');
+      if (S.feverT <= 0) { document.body.classList.remove('fever'); SFX.play('feverOff'); }
     }
     if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 1.6);
     if (S.flash > 0) S.flash = Math.max(0, S.flash - dt * 1.8);
@@ -967,9 +979,10 @@
       correct: S.stageStats.correct
     });
     run.elapsedMs = runElapsed();
-    writeFinalBest();
+    var isNew = writeFinalBest();
     renderReport();
     show('report');
+    if (isNew) setTimeout(function () { SFX.play('record'); }, 420);
   }
 
   function gradeOf(acc, score) {
@@ -996,15 +1009,18 @@
     var score = S ? S.score : 0;
     var grade = gradeOf(acc, score);
     var mb = modeBest(run.mode);
+    var isNew = false;
     if (run.mode === 'timeattack') {
-      if (score > (mb.score || 0)) save.timeattack = { score: score, grade: grade, accuracy: acc };
+      if (score > (mb.score || 0)) { save.timeattack = { score: score, grade: grade, accuracy: acc }; isNew = score > 0; }
     } else if (run.mode === 'endless') {
-      if (score > (mb.score || 0)) save.endless = { score: score, grade: grade, accuracy: acc };
+      if (score > (mb.score || 0)) { save.endless = { score: score, grade: grade, accuracy: acc }; isNew = score > 0; }
     } else if (score > (mb.score || 0)) {
       save.best = { score: score, grade: grade, accuracy: acc };
+      isNew = score > 0;
     }
     Object.keys(run.misses).forEach(function (k) { save.misses[k] = (save.misses[k] || 0) + run.misses[k]; });
     writeSave();
+    return isNew;
   }
 
   /* ------------------------------------------------------------------ 리포트 */

@@ -121,6 +121,8 @@
     if (name !== 'play') setPaused(false);
     if (name === 'play') { layout(); }
     else document.body.classList.remove('fever');
+    /* 화면에 맞춰 배경음악 전환 — 제목·인트로는 잔잔하게, 플레이는 경쾌하게 */
+    if (SFX.music) SFX.music(name);
   }
 
   function toast(msg) {
@@ -163,6 +165,7 @@
   function setPaused(v) {
     paused = !!v;
     if (el.pause) el.pause.classList.toggle('on', paused);
+    if (SFX.pauseMusic) SFX.pauseMusic(paused);
     if (!paused) return;
     if (S) { S.joy.on = false; S.joy.dx = 0; S.joy.dy = 0; S.keys = {}; }
     pauseMeta();
@@ -312,7 +315,7 @@
       stageIdx: mode === 'campaign' ? idx : 0,
       phase: 'run',
       t: 0, timeScale: 1,
-      timeLeft: mode === 'timeattack' ? 60 : 0,
+      timeLeft: mode === 'timeattack' ? 60 : 0, lastSec: 99,
       hp: cfgHp, maxHp: cfgHp,
       score: (mode === 'campaign' && run && run.carry) ? run.carry : 0, combo: 0, maxCombo: 0, feverT: 0,
       res: { star: 0, wood: 0, gem: 0 },
@@ -479,7 +482,8 @@
       if (S.combo > 0 && S.combo % 3 === 0) triggerFever();
       var mult = (1 + Math.min(S.combo, 6) * 0.2) * (S.feverT > 0 ? 2 : 1);
       addScore(Math.round(100 * mult), null);
-      SFX.play('correct');
+      SFX.play('correct', { combo: S.combo });
+      if (S.combo > 0 && S.combo % 5 === 0) SFX.play('milestone', { combo: S.combo });
       showFb(true, m.quest);
       syncHud(); syncSide();
       m.result = true;
@@ -795,7 +799,7 @@
 
     if (S.feverT > 0) {
       S.feverT -= dtReal;
-      if (S.feverT <= 0) { S.feverT = 0; document.body.classList.remove('fever'); }
+      if (S.feverT <= 0) { S.feverT = 0; document.body.classList.remove('fever'); SFX.play('feverOff'); }
     }
     if (S.flash > 0) S.flash -= dtReal * 2.6;
     if (view.shake > 0) view.shake = Math.max(0, view.shake - dtReal * 26);
@@ -804,6 +808,13 @@
     // 시간제한 모드
     if (mode === 'timeattack') {
       S.timeLeft -= dtReal;
+      /* 마지막 10초는 배경음에 긴장 레이어, 5초부터 초마다 틱, 3초부터는 더 쨍하게 */
+      if (SFX.tension) SFX.tension(S.timeLeft <= 10);
+      var sec = Math.ceil(S.timeLeft);
+      if (sec !== S.lastSec) {
+        S.lastSec = sec;
+        if (sec <= 5 && sec > 0) SFX.play(sec <= 3 ? 'final' : 'tick');
+      }
       if (S.timeLeft <= 0) { S.timeLeft = 0; endRun(); return; }
     }
 
@@ -2009,9 +2020,10 @@
     run.elapsedMs = run.activeMs || (Date.now() - run.startAt);
     var acc = run.attempts ? run.correct / run.attempts : 0;
     var grade = gradeOf(acc, S.score);
-    writeFinalBest();
+    var isNew = writeFinalBest();
     renderReport();
     show('report');
+    if (isNew) setTimeout(function () { SFX.play('record'); }, 420);
   }
 
   function gradeOf(acc, score) {

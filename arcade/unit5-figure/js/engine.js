@@ -92,6 +92,8 @@
     var list = document.querySelectorAll('.screen');
     for (var i = 0; i < list.length; i++) list[i].classList.toggle('on', list[i].getAttribute('data-screen') === name);
     document.body.classList.toggle('playing', name === 'play');
+    /* 화면에 맞춰 배경음악 전환 — 제목·인트로는 잔잔하게, 플레이는 경쾌하게 */
+    if (SFX.music) SFX.music(name);
     if (name !== 'play') {
       /* 화면을 옮기면 멈춤·안내 창과 직전 피드백/토스트·콤보 잔상이 따라오지 않게 정리 */
       paused = false; helpPaused = false;
@@ -134,11 +136,13 @@
       el.pause.classList.add('on');
       paused = true;
       S.drag = false; S.dragId = null;
+      if (SFX.pauseMusic) SFX.pauseMusic(true);
       if (!silent) SFX.play('click');
     } else {
       if (!paused) return;
       paused = false;
       el.pause.classList.remove('on');
+      if (SFX.pauseMusic) SFX.pauseMusic(false);
       lastTs = 0;            /* 멈춘 시간이 dt로 넘어오지 않게 */
     }
   }
@@ -474,12 +478,12 @@
       if (crystal) {
         crystal.hit = true;
         shatter(crystal, true, gain);
-        SFX.play('hit');
+        SFX.play('hit', { combo: S.combo });
       } else {
         /* 칩 정답 — 발광기에서 결계로 빔이 뻗는다 */
         S.beams.push({ a: S.aim, life: 0.45, max: 0.45, hit: true });
         addText(S.aim, 0.35, '+' + gain, '#0f7f6a', 14);
-        SFX.play('hit');
+        SFX.play('hit', { combo: S.combo });
         if (mis.scene && (mis.scene.t === 'triangle' || mis.scene.t === 'congruence')) {
           S.demo = { t: 0, ok: true };
           setTimeout(function () { SFX.play('snap'); }, 180);
@@ -489,6 +493,7 @@
       S.shake = 5; S.flash = 0.16; S.flashColor = '#c9ffef';
       if (S.combo > 0 && S.combo % 3 === 0) triggerFever();
       else if (S.combo >= 2) comboPop(S.combo + ' COMBO!');
+      if (S.combo > 0 && S.combo % 5 === 0) SFX.play('milestone', { combo: S.combo });
       renderFeed('good', goodTitle(mis, crystal), goodNote(mis, crystal));
       bumpPill('pill-combo');
 
@@ -848,7 +853,7 @@
     if (S.hpFx > 0) S.hpFx -= dtReal * 1.6;
     if (S.feverT > 0) {
       S.feverT -= dtReal;
-      if (S.feverT <= 0) { S.feverT = 0; document.body.classList.remove('fever'); }
+      if (S.feverT <= 0) { S.feverT = 0; document.body.classList.remove('fever'); SFX.play('feverOff'); }
     }
     if (S.hint && S.hint.t > 0) {
       S.hint.t -= dtReal;
@@ -860,11 +865,12 @@
       if (S.timeLeft <= 0) { S.timeLeft = 0; endRun(); return; }
       el.hud_time.textContent = Math.ceil(S.timeLeft) + '초';
       el.hud_time.classList.toggle('hot', S.timeLeft <= 10);
-      /* 마지막 5초는 초마다 짧은 틱 — 남은 시간이 피부로 느껴지게 */
+      /* 마지막 10초는 배경음에 긴장 레이어, 5초부터 초마다 틱, 3초부터는 더 쨍하게 */
+      if (SFX.tension) SFX.tension(S.timeLeft <= 10);
       var secs = Math.ceil(S.timeLeft);
       if (secs !== S.lastSec) {
         S.lastSec = secs;
-        if (secs <= 5 && secs > 0) SFX.play(secs <= 3 ? 'urgent' : 'tick');
+        if (secs <= 5 && secs > 0) SFX.play(secs <= 3 ? 'final' : 'urgent');
       }
     }
     if (S.mis && !S.mis.res) {
@@ -1307,6 +1313,7 @@
     writeFinalBest();
     renderReport();
     show('report');
+    if (run.newBest) setTimeout(function () { SFX.play('record'); }, 420);
   }
 
   function gradeOf(acc, score, m) {

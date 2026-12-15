@@ -47,7 +47,7 @@
     screen: 'title', mode: 'lesson', stageIdx: 0,
     rounds: [], roundIdx: 0, round: null, queue: [], gen: {},
     phase: 'idle', paused: false, pauseT0: 0,
-    g: 0, gMax: 0, tl: 0, tlMax: 0, taDone: false,
+    g: 0, gMax: 0, tl: 0, tlMax: 0, taDone: false, lastSec: 99,
     sel: 0, tries: 0, ok: false,
     score: 0, combo: 0, bestCombo: 0, lives: 3,
     fever: false, shipped: 0,
@@ -107,6 +107,9 @@
       if (ts) ts.classList.remove('show');
     }
     if (name === 'play') nudgeSize();
+    /* 화면에 맞춰 배경음악 전환 — 제목·인트로는 잔잔하게, 플레이는 또각이게 */
+    if (A.music) A.music(name);
+    if (name !== 'play' && A.tension) A.tension(false);
     try { window.scrollTo(0, 0); } catch (e) { }
   }
   var nudgeT = [];
@@ -2036,6 +2039,7 @@
     var ps = ST.stats.perStage[ST.stats.perStage.length - 1];
     if (ps) { if (ST.tries === 0) ps.firstTry++; ps.shipped = (ps.shipped || 0) + 1; }
     A.stamp(ST.combo);
+    if (ST.combo > 0 && ST.combo % 5 === 0) A.milestone(ST.combo);
     sc.stamp = { t0: now(), ok: true, text: '출고!', gain: gain, mult: mult, note: 'SHIPPED' };
     sc.shipAt = now() + 250;
     sc.shake = 1.1;
@@ -2307,6 +2311,7 @@
     if (ST.screen !== 'play' || !ST.round || ST.paused) return;
     ST.paused = true;
     ST.pauseT0 = now();
+    if (A.pauseMusic) A.pauseMusic(true);
     if (ST.timer) ST.timer.at += 0;      /* 타이머는 frame에서 paused를 보고 멈춘다 */
     stopPour();
     var hb = document.querySelector('[data-pour="hold"]');
@@ -2338,6 +2343,7 @@
   }
   function closePause() {
     ST.paused = false;
+    if (A.pauseMusic) A.pauseMusic(false);
     var ov = $('pause-ov');
     if (ov) { ov.classList.remove('on'); ov.setAttribute('aria-hidden', 'true'); }
     document.body.classList.remove('paused');
@@ -2525,6 +2531,7 @@
     ST.taDone = true;
     ST.timer = null;
     sc.pouring = false;
+    if (A.tension) A.tension(false);
     var best = ST.save.best;
     var isNew = ST.score > (best.ta || 0);
     if (isNew) { best.ta = ST.score; writeSave(); A.record(); } else A.clear();
@@ -2685,6 +2692,13 @@
       if (ST.mode === 'timeattack' && !ST.taDone) {
         ST.tl -= dt;
         if (ST.tl <= 0) { ST.tl = 0; timeAttackEnd(); }
+        /* 막판 12초는 배경음에 긴장 레이어, 5초부터 초읽기, 3초부터는 더 쨍하게 */
+        if (A.tension) A.tension(ST.tl < 12000);
+        var tsec = Math.ceil(ST.tl / 1000);
+        if (tsec !== ST.lastSec) {
+          ST.lastSec = tsec;
+          if (tsec <= 5 && tsec > 0) { if (tsec <= 3) A.finalTick(); else A.tickLow(); }
+        }
       }
       /* 게이지 UI */
       updateGaugeUI();

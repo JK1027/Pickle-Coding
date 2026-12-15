@@ -612,7 +612,23 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 
 /* 퍼즐 */
 .puzzle-card { width: min(720px, 100%); }
-.puzzle-body { display: flex; flex-direction: column; gap: 14px; }
+.puzzle-body { display: flex; flex-direction: column; gap: 14px; position: relative; }
+/* 입력 형식 안내 — 칸 아래 상시 한 줄 */
+.input-guide { font-size: 11px; color: var(--dim-2); line-height: 1.5; margin-top: -6px; letter-spacing: .01em; }
+/* 연속 세 번 오답 — 장치를 잠깐(4초) 잠근다 */
+.pz-lock {
+  position: fixed; inset: 0; z-index: 70; display: grid; place-items: center;
+  background: rgba(4, 7, 11, .72); backdrop-filter: blur(3px);
+}
+.puzzle-body.locked { pointer-events: none; }
+.pz-lock-box {
+  display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center;
+  border: 1px solid rgba(232, 160, 106, .35); background: rgba(10, 14, 20, .9);
+  border-radius: 12px; padding: 16px 22px; max-width: 84%;
+}
+.pz-lock-box b { font-family: var(--serif); font-size: 15px; color: var(--amber-bright); font-weight: 400; }
+.pz-lock-box span { font-size: 12px; color: var(--dim); line-height: 1.55; }
+.pz-lock-box em { font-style: normal; font-family: var(--mono); color: #fff3e2; font-size: 15px; }
 .puzzle-lead { font-size: 13.5px; color: #d8cebd; margin: 0; line-height: 1.65; }
 .puzzle-lead b { color: var(--amber-bright); font-weight: 500; }
 .puzzle-lead.small { font-size: 12.5px; color: var(--dim); }
@@ -642,7 +658,14 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 .field.inline-field { flex-direction: row; align-items: center; gap: 8px; }
 .field.inline-field > span { white-space: nowrap; }
 .field.inline-field input { width: 90px; }
-.puzzle-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
+/* 검산 줄은 시트 바닥에 붙여 둔다 — 시트가 길어도 확인 버튼이 잘린 채로 보이지 않게 */
+.puzzle-actions {
+  display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px;
+  position: sticky; bottom: 0; z-index: 3;
+  padding: 10px 0 6px;
+  background: linear-gradient(0deg, #0a0e14 78%, rgba(10,14,20,.88) 92%, transparent);
+}
+.puzzle-body > .fb + .puzzle-actions { margin-top: 2px; }
 .puzzle-actions .btn-primary { width: auto; min-width: 140px; }
 
 .opt-list { display: flex; flex-direction: column; gap: 8px; }
@@ -1352,6 +1375,10 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
    3) '기록 장치 열기'를 화면 가운데에서 비켜 HUD 아래 오른쪽으로 올린다 —
       방 그림 한가운데를 가리지 않고, 핫스팟이 밀려날 자리도 줄어든다. */
 @media (max-height: 560px) {
+  /* 시트가 길어도 붙박이 검산 줄에 입력칸·안내가 가리지 않게 아래 여유를 둔다 */
+  .puzzle-body { padding-bottom: 56px; }
+  .puzzle-card .fb { scroll-margin-bottom: 78px; }
+  .puzzle-card .input-guide { margin-bottom: 2px; }
   .guide-fab,
   .stage.scene-fit .guide-fab {
     right: 54px;

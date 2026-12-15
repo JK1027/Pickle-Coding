@@ -16,7 +16,7 @@
 
   /* ───────────────────────── 상태 ───────────────────────── */
   function blankProgress() {
-    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, repairs: {}, tapeFound: false, endingSeen: false };
+    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, wrongStreak: {}, repairs: {}, tapeFound: false, endingSeen: false };
   }
   const state = {
     name: "",
@@ -49,6 +49,7 @@
 
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true;
+  let saveDisabled = false; /* 진행 기록을 지운 직후에는 다시 쓰지 않는다 */
   function saveNote() {
     const el = $("saveStateNote");
     if (!el) return;
@@ -57,6 +58,7 @@
       : "이 브라우저에서는 진행이 저장되지 않습니다. 창을 닫으면 처음부터 시작합니다.";
   }
   function save() {
+    if (saveDisabled) return; /* 초기화 직후 — pagehide 저장이 지운 기록을 되살리지 않게 */
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); saveOk = true; }
     catch (e) { if (saveOk) { saveOk = false; saveNote(); } }
   }
@@ -85,6 +87,10 @@
   function startClock() { state.stageStartedAt = Date.now(); }
 
   /* ───────────────────────── 유틸 ───────────────────────── */
+  /* 1,095처럼 자릿수를 끊어 보여 준다 */
+  function fmtInt(n) {
+    return String(Number(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
   function fmtTime(ms) {
     const total = Math.max(0, Math.round(ms / 1000));
     const h = Math.floor(total / 3600);
@@ -113,6 +119,9 @@
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
     Sound.sfx.close();
+    /* 닫는 순간 잠금 표시가 남아 화면을 덮지 않게 */
+    const lock = document.querySelector(".pz-lock");
+    if (lock) lock.remove();
     if (el.id === "explainModal") afterExplanationClosed();
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
@@ -352,6 +361,9 @@
     }
     const row = $("stage2CodeRow");
     if (row) row.hidden = !state.unlocked;
+    /* 암호는 정적 HTML에 두지 않고 data.js 값으로 채운다 */
+    const codeBtn = $("showCodeBtn");
+    if (codeBtn && state.unlocked) codeBtn.textContent = GAME.meta.password;
     const s2 = $("stage2Btn");
     if (s2) s2.innerHTML = state.unlocked
       ? '<span class="lock-mini">▸</span> 2단계 · 기록되지 않은 방'
@@ -1055,21 +1067,31 @@
       el.outerHTML = feedbackBlock(who, text);
     }
     const fb = container.querySelector(".fb");
+    /* 낮은 가로 화면에서는 검산 줄이 시트 아래에 붙어 있다 — 피드백이 그 줄에 가리지 않게 그 위로 올린다 */
+    if (fb && container.id === "puzzleBody") {
+      const bar = container.querySelector(":scope > .puzzle-actions");
+      if (bar && (bar.compareDocumentPosition(fb) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+        container.insertBefore(fb, bar);
+      }
+    }
     if (fb) fb.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
-  /* 시트가 길어 입력 칸이 화면 밖으로 밀렸을 때, 그 칸이 보이는 자리로 카드를 스크롤한다 */
-  function revealPuzzleInputs(root) {
+  /* 시트가 길어 입력 칸이 화면 밖으로 밀렸을 때, 그 칸이 보이는 자리로 카드를 스크롤한다.
+     붙박이 검산 줄(sticky)이 있으면 그 높이만큼을 빼고, 가려진 칸이 없을 때만 움직인다. */
+  function revealPuzzleInputs(root, coveredOnly) {
     if (!root || !root.querySelectorAll) return;
     const inps = Array.prototype.slice.call(root.querySelectorAll("input[data-key]"));
     if (!inps.length) return;
     const card = inps[0].closest(".modal-card");
     if (!card) { inps[0].scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
     const cr = card.getBoundingClientRect();
+    const bar = card.querySelector(".puzzle-actions");
+    const barH = bar && getComputedStyle(bar).position === "sticky" ? bar.getBoundingClientRect().height : 0;
+    const safeBottom = cr.bottom - 10 - barH;
+    const covered = (i) => { const r = i.getBoundingClientRect(); return r.bottom > safeBottom || r.top < cr.top + 10; };
+    if (coveredOnly && !inps.some(covered)) return;
     /* 아직 보이지 않는 첫 입력 칸을 기준으로 스크롤한다 */
-    const inp = inps.find((i) => {
-      const r = i.getBoundingClientRect();
-      return r.bottom > cr.bottom - 12 || r.top < cr.top + 12;
-    });
+    const inp = inps.find(covered);
     if (!inp) return;
     const ir = inp.getBoundingClientRect();
     card.scrollTo({ top: card.scrollTop + (ir.top - cr.top) - 24, behavior: "smooth" });
@@ -1087,8 +1109,39 @@
     save();
   }
   function markWrong(room) {
-    prog().wrong[room.id] = (prog().wrong[room.id] || 0) + 1;
+    const p = prog();
+    p.wrong[room.id] = (p.wrong[room.id] || 0) + 1;
+    /* 같은 방에서 세 번 연속 틀리면 잠깐 잠근다 — 아무 수나 넣어 넘기는 것을 막되, 오래 잠그지는 않는다 */
+    p.wrongStreak = p.wrongStreak || {};
+    p.wrongStreak[room.id] = (p.wrongStreak[room.id] || 0) + 1;
+    const hot = p.wrongStreak[room.id] >= 3;
+    if (hot) p.wrongStreak[room.id] = 0;
     save();
+    if (hot) setTimeout(() => lockBriefly($("puzzleBody")), 1500);
+  }
+  function resetStreak(room) {
+    const p = prog();
+    p.wrongStreak = p.wrongStreak || {};
+    p.wrongStreak[room.id] = 0;
+  }
+  /* 연속 오답 잠금 — 4초 뒤에 스스로 풀린다.
+     카드 안에 넣으면 transform 때문에 화면 기준 위치가 어긋나므로 body에 붙인다. */
+  function lockBriefly(bodyEl) {
+    if (!bodyEl || !bodyEl.isConnected) return;
+    if (document.querySelector(".pz-lock")) return;
+    const wrap = document.createElement("div");
+    wrap.className = "pz-lock";
+    wrap.innerHTML = '<div class="pz-lock-box"><b>잠깐 멈춘다</b>'
+      + '<span>같은 자리에서 세 번 틀렸다. <em>4</em>초 뒤에 다시 열린다.</span></div>';
+    document.body.appendChild(wrap);
+    bodyEl.classList.add("locked");
+    const em = wrap.querySelector("em");
+    let left = 4;
+    const t = setInterval(() => {
+      left -= 1;
+      if (em) em.textContent = String(Math.max(0, left));
+      if (left <= 0) { clearInterval(t); wrap.remove(); bodyEl.classList.remove("locked"); }
+    }, 1000);
   }
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
@@ -1135,11 +1188,14 @@
     if (!render) { body.innerHTML += "<p>이 기록 장치를 이 화면에서는 열 수 없습니다. 화면을 새로 고친 뒤 다시 시도해 주세요.</p>"; return; }
     render(body, pz, room, () => completePuzzle(room));
     openModal("puzzleModal");
+    /* 첫 화면 초점 이동으로 입력 칸이 붙박이 검산 줄 뒤에 깔리면 그만큼만 올린다 */
+    setTimeout(() => revealPuzzleInputs(body, true), 260);
   }
 
   function completePuzzle(room) {
     const staleFb = document.querySelector("#puzzleBody .fb");
     if (staleFb) staleFb.remove();
+    resetStreak(room);
     prog().solved[room.id] = true;
     prog().solvedAt = prog().solvedAt || {};
     prog().solvedAt[room.id] = Date.now();
@@ -1222,12 +1278,12 @@
       input.inputMode = f.decimal || decimalAllowed ? "decimal" : "numeric";
       input.autocomplete = "off";
       input.spellcheck = false;
-      input.maxLength = f.width || 6;
-      input.placeholder = "?".repeat(Math.min(4, f.width || 3));
+      input.maxLength = (f.width || 6) + 3; /* 분수(1/2)·전각 숫자까지 들어가게 여유 */
+      input.placeholder = f.ph || "숫자만";
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
-        input.value = input.value.replace(f.decimal ? /[^0-9.\-]/g : /[^0-9]/g, "");
+        input.value = cleanNumText(input.value, !!f.decimal);
         const fb = document.querySelector("#puzzleBody .fb");
         if (fb) fb.remove();
       });
@@ -1238,7 +1294,43 @@
       grid.appendChild(wrap);
     });
     container.appendChild(grid);
+    /* 입력 형식 안내 — 무엇을 어떻게 적는지 칸 옆에서 바로 보이게 */
+    const guide = document.createElement("div");
+    guide.className = "input-guide";
+    guide.textContent = "숫자만 적으세요 · 단위(초·개·일·%)는 빼고 · 분수는 1/2처럼 적어도 됩니다";
+    container.appendChild(guide);
     return grid;
+  }
+  /* 입력칸 정리 — 전각 숫자·유니코드 빼기표를 일반 숫자로 바꾸고, 숫자·소수점·앞자리 - · 슬래시(분수)만 남긴다 */
+  function cleanNumText(raw, decimalAllowed) {
+    let v = String(raw == null ? "" : raw)
+      .replace(/[−–—]/g, "-")
+      .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
+      .replace(/[．]/g, ".");
+    v = v.replace(decimalAllowed ? /[^0-9.\-\/]/g : /[^0-9\-\/]/g, "");
+    const neg = v.trim().startsWith("-");
+    v = v.replace(/-/g, "");
+    const parts = v.split("/");
+    if (parts.length > 2) v = parts[0] + "/" + parts.slice(1).join("");
+    return (neg ? "-" : "") + v;
+  }
+  /* 적힌 값을 수로 읽는다 — "12", "-3", "1/2"(=0.5), "12/5"(=2.4) */
+  function parseNum(v) {
+    if (v == null) return NaN;
+    const s = String(v).trim()
+      .replace(/[−–—]/g, "-")
+      .replace(/[,\s]/g, "")
+      .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+    if (!s) return NaN;
+    const m = s.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);
+    if (m) {
+      const den = Number(m[2]);
+      if (!den) return NaN;
+      return Number(m[1]) / den;
+    }
+    if (!/^-?\d+(?:\.\d+)?$/.test(s)) return NaN;
+    const n = Number(s);
+    return isFinite(n) ? n : NaN;
   }
   function readFields(container) {
     const out = {};
@@ -1247,7 +1339,7 @@
   }
   function numEq(a, b) {
     if (a === "" || a == null) return false;
-    const x = Number(a), y = Number(b);
+    const x = parseNum(a), y = parseNum(b);
     if (!isFinite(x) || !isFinite(y)) return false;
     return Math.abs(x - y) < 1e-9;
   }
@@ -1414,12 +1506,12 @@
         inp.type = "text";
         inp.inputMode = "decimal";
         inp.autocomplete = "off";
-        inp.maxLength = d.width || 4;
-        inp.placeholder = "?";
+        inp.maxLength = (d.width || 4) + 3;
+        inp.placeholder = d.ph || "숫자만";
         inp.setAttribute("aria-label", `${d.name}의 답`);
         inp.dataset.key = d.key;
         inp.addEventListener("input", () => {
-          inp.value = inp.value.replace(/[^0-9.\-]/g, "");
+          inp.value = cleanNumText(inp.value, true);
           const fb = document.querySelector("#puzzleBody .fb");
           if (fb) fb.remove();
         });
@@ -1432,6 +1524,11 @@
       grid.appendChild(card);
     });
     body.appendChild(grid);
+    /* 입력 형식 안내 — 문마다 답을 어떻게 적는지 바로 보이게 */
+    const dguide = document.createElement("div");
+    dguide.className = "input-guide";
+    dguide.textContent = "숫자만 적으세요 · 단위는 빼고 · 분수는 1/2처럼 적어도 됩니다";
+    body.appendChild(dguide);
 
     let followPicked = null;
     const followWrap = document.createElement("div");
@@ -1525,7 +1622,7 @@
           <td><button type="button" class="cell-btn" data-i="${i}" data-col="rel">${esc(r.rel)}</button></td></tr>`;
       }
     });
-    html += `</tbody><tfoot><tr><th>합계</th><th>${total}</th><th>1.000</th></tr></tfoot></table></div>`;
+    html += `</tbody><tfoot><tr><th>합계</th><th>${fmtInt(total)}</th><th>1.000</th></tr></tfoot></table></div>`;
     return html;
   }
 
@@ -1624,7 +1721,7 @@
       const input = document.createElement("input");
       input.type = "text"; input.inputMode = "numeric"; input.maxLength = 4; input.placeholder = "?";
       input.setAttribute("aria-label", "05:00의 실제 도수");
-      input.addEventListener("input", () => { input.value = input.value.replace(/[^0-9]/g, ""); });
+      if (input) { input.addEventListener("input", () => { input.value = cleanNumText(input.value, false); }); }
       input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submitRepair(); } });
       field.appendChild(input);
       repairWrap.querySelector(".repair").appendChild(field);
@@ -1638,6 +1735,7 @@
         const v = input.value.trim();
         if (v === "") return;
         if (numEq(v, pz.repairAnswer)) {
+          resetStreak(room);
           prog().repairs[room.id] = true;
           save();
           const stale = body.querySelector(".fb");
@@ -1706,7 +1804,7 @@
       Sound.sfx.pen();
       const sumF = rows.reduce((s, r) => s + (r.blank ? 0 : r.freq), 0);
       const sumR = rows.reduce((s, r) => s + (r.blank ? 0 : Number(r.rel)), 0);
-      audit.innerHTML = `합계 검산 · 도수 ${sumF} / ${pz.total} ${sumF === pz.total ? "✓" : "✗"} · 상대도수 ${sumR.toFixed(3)} / 1.000 ${Math.abs(sumR - 1) < 0.0015 ? "✓" : "✗"}`;
+      audit.innerHTML = `합계 검산 · 도수 ${fmtInt(sumF)} / ${fmtInt(pz.total)} ${sumF === pz.total ? "✓" : "✗"} · 상대도수 ${sumR.toFixed(3)} / 1.000 ${Math.abs(sumR - 1) < 0.0015 ? "✓" : "✗"}`;
       if (sumF !== pz.total) audit.innerHTML += " — 합이 맞지 않는 칸이 있다.";
     });
 
@@ -2179,7 +2277,7 @@
             const w = step.wrong || pz.wrong;
             recordTrap(room, w.who, w.text); Sound.sfx.wrong(); shakeCard(); setFeedback(body, w.who, w.text); return;
           }
-          Sound.sfx.pickup(); markStep(idx, true); idx++; setTimeout(renderStep, 380);
+          Sound.sfx.pickup(); markStep(idx, true); resetStreak(room); idx++; setTimeout(renderStep, 380);
         });
       } else {
         const list = document.createElement("div");
@@ -2194,7 +2292,7 @@
             if (opt.ok) {
               b.classList.add("correct"); b.querySelector(".opt-mark").textContent = "◆";
               list.querySelectorAll("button").forEach((x) => (x.disabled = true));
-              Sound.sfx.pickup(); markStep(idx, true); idx++; setTimeout(renderStep, 420);
+              Sound.sfx.pickup(); markStep(idx, true); resetStreak(room); idx++; setTimeout(renderStep, 420);
             } else {
               markWrong(room); recordTrap(room, opt.who, opt.feedback);
               Sound.sfx.wrong(); shakeCard(); setFeedback(body, opt.who, opt.feedback);
@@ -2566,6 +2664,7 @@
         return;
       }
       clearInterval(resetTick);
+      saveDisabled = true; /* pagehide 저장이 지운 기록을 되살리지 않게 */
       clearSave();
       resetArmed = false;
       location.reload();
@@ -2687,6 +2786,11 @@
       if (!state.progress[1]) state.progress[1] = blankProgress();
       if (!state.progress[2]) state.progress[2] = blankProgress();
       state.traps = state.traps || [];
+      /* 예전 세이브에는 연속 오답 칸이 없다 */
+      [1, 2].forEach((n) => { if (!state.progress[n].wrongStreak) state.progress[n].wrongStreak = {}; });
+      /* 저장된 시작 시각은 지난 구간의 시각이다 — 다시 열었으니 타이틀에서부터 새로 잰다.
+         (그대로 두면 앱을 닫아 둔 시간이 기록 시간에 더해진다) */
+      state.stageStartedAt = 0;
     }
     buildMotes();
     buildAmbient();

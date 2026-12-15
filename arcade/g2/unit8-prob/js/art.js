@@ -276,8 +276,10 @@
       mtx(ctx, it.s, it.x, it.y + w * 0.022 + bob, w * 0.058, it.c, 900, 'center');
     });
 
-    /* 아래: 확률 카드 */
+    /* 아래: 확률 카드 — 작은 미리보기에서는 갈림길만 남긴다 */
+    var tiny = h < 240;
     var fy = h * 0.70;
+    if (!tiny) {
     ctx.save();
     ctx.fillStyle = '#fff';
     ctx.strokeStyle = 'rgba(47,191,160,.5)';
@@ -291,6 +293,7 @@
     mtx(ctx, '=', cx + w * 0.02, fy + h * 0.19, w * 0.07, DIM, 900, 'center');
     mtx(ctx, '?', cx + w * 0.10, fy + h * 0.19, w * 0.09, GOLD_D, 900, 'center');
     ctx.restore();
+    }
 
     /* 안내원 */
     if (IMG.guide && IMG.guide.complete && IMG.guide.width) {

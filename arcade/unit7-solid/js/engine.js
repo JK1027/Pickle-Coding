@@ -101,6 +101,7 @@
     document.body.classList.toggle('playing', name === 'play');
     document.documentElement.classList.toggle('playing', name === 'play');
     if (name !== 'play') {
+      document.body.classList.remove('fever');
       var cp = $('combo-pop'), ts = $('toast');
       if (cp) cp.classList.remove('show');
       if (ts) ts.classList.remove('show');
@@ -2462,7 +2463,7 @@
       writeSave();
     }
     global.ArcadeReport.mount($('report-mount'), data);
-    mountCertOf(grade, isNew, '수업 모드', best.score || 0);
+    mountCertOf(grade, isNew, '수업 모드', Math.max(best.score || 0, ST.score));
     $('btn-teacher').style.display = '';
     ST.lastReport = 'lesson';
     $('report-best').textContent = '이 기기 최고 기록 · ' + best.grade + '등급 / 무한 벨트 ' + (best.endless || 0) + '점';

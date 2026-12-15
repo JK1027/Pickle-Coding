@@ -1062,7 +1062,7 @@
     for (var i = 2; i >= 0; i--) {
       var r = ST.queue[i];
       if (!r) continue;
-      var cx = W * (0.235 + i * 0.245) - slide * W * 0.245;
+      var cx = W * (0.235 + i * 0.245) + slide * W * 0.245;
       var cy = y0 + (y1 - y0) * 0.46 - i * H * 0.012;
       var sc2 = 1 - i * 0.09;
       ctx.save();
@@ -1607,6 +1607,8 @@
     if (hintTxt) hintTxt.textContent = r.mode === 'spin' ? '도형을 좌우로 문질러 돌려라'
       : (r.mode === 'slice' ? '도형 위를 쓸어 베세요' : (r.mode === 'pour' ? '꾹 누르면 물이 나와요' : '조각을 맞춰 접으세요'));
     $('timerbar').classList.toggle('on', ST.gMax > 0 || ST.mode === 'timeattack');
+    var wbl = document.querySelector('.workbar .wb-lb');
+    if (wbl) wbl.textContent = ST.gMax > 0 ? '작업' : '러시';
     if (r.mode === 'spin') ST.sel = pickPlaneIndex(r);
     sizeCabinet();
     buildScene(r);

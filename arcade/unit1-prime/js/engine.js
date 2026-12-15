@@ -299,8 +299,8 @@
     resetStageStat(S.stageIdx);
     S.queue = S.stage.list.slice();
     S.phase = 'fly';
-    S.maxHearts = 4;
-    S.hearts = 4;
+    S.maxHearts = 5;
+    S.hearts = 5;
     S.gap = S.stage.gap;
     S.flight = S.stage.flight;
     S.blocks = [];
@@ -328,15 +328,15 @@
   function startMode(mode) {
     S = newRun(mode);
     if (mode === 'timeattack') {
-      S.taLeft = 60; S.gap = 0.72; S.flight = 1.75; S.hearts = 0;
+      S.taLeft = 60; S.gap = 0.85; S.flight = 1.95; S.hearts = 0;
       resetStageStat(0);
       S.queue = [];
     } else if (mode === 'endless') {
-      S.gap = 1.15; S.flight = 1.95; S.hearts = 3; S.maxHearts = 3;
+      S.gap = 1.25; S.flight = 2.05; S.hearts = 3; S.maxHearts = 3;
       resetStageStat(0);
       S.queue = [];
     } else if (mode === 'challenge') {
-      S.roundIdx = 0; S.gap = 1.15; S.flight = 1.9; S.hearts = 3; S.maxHearts = 3;
+      S.roundIdx = 0; S.gap = 1.3; S.flight = 2.05; S.hearts = 3; S.maxHearts = 3;
       resetStageStat(0);
       S.queue = buildQueue(D.CHALLENGE[0].list, D.CHALLENGE[0].list.length, false);
     }

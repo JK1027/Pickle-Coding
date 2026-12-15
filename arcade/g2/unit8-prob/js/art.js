@@ -690,13 +690,15 @@
     var cols = d.cols || Math.min(d.total, 6);
     var rows = Math.ceil(d.total / cols);
     var gap = Math.max(2, Math.min(5, w * 0.012));
-    var bandH = tall ? fieldH * 0.46 : fieldH * 0.52;
     var laneAreaW = tall ? (w - 6) : (w - Math.min(w * 0.36, 220) - 12);
     var cwMax = d.total <= 6 ? 104 : 92;
     var cw = Math.min((laneAreaW - gap * (cols - 1)) / cols, cwMax);
     var gridW = cw * cols + gap * (cols - 1);
     var gx = x0 + Math.max(0, (laneAreaW - gridW) / 2);
-    var capH = Math.min(18, bandH * 0.16);
+    var capH = Math.min(18, fieldH * 0.08);
+    var bandMax = tall ? fieldH * 0.46 : fieldH * 0.52;
+    var bandNeed = capH + rows * (cw * 1.10) + gap * (rows - 1) + 12;
+    var bandH = Math.min(bandMax, Math.max(bandNeed, 70));
     var ch = (bandH - capH - gap * (rows - 1)) / rows;
     var cellH = Math.min(ch, cw * 1.10);
     var gridH = cellH * rows + gap * (rows - 1);
@@ -730,6 +732,7 @@
     /* 확률 카드 */
     var cardW = tall ? Math.min(w * 0.66, 214) : Math.min(w * 0.28, 196);
     var cardH = Math.min(fieldH - 6, tall ? h * 0.26 : 232);
+    if (tall) cardH = Math.max(112, Math.min(cardH, fieldH - bandH - padH - 14));
     var cardX = tall ? (x0 + (w - cardW) / 2) : (x0 + w - cardW);
     var cardY = tall
       ? (y0 + bandH + Math.max(6, (fieldH - bandH - cardH) * 0.42))

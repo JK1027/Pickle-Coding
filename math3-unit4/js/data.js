@@ -535,7 +535,7 @@ const GAME = {
                 prompt: "y=(x+3)²의 꼭짓점은?",
                 fields: [
                   { key: "p", label: "꼭짓점 x", answer: "-3", example: "-3", width: 4, decimal: true,
-                    traps: [{ v: "3", who: "sion", text: "괄호가 0이 되는 x가 −3이야. 괄호 안 부호를 그대로 쓰지 마." }] },
+                    traps: [{ v: "3", who: "sion", text: "괄호를 0으로 만드는 x를 다시 찾아. 괄호 안 부호를 그대로 쓰지 마." }] },
                   { key: "q", label: "꼭짓점 y", answer: "0", example: "0", width: 4, decimal: true,
                     traps: [{ v: "3", who: "taeo", text: "괄호 밖에 아무것도 없어. q는 0이야." }] },
                 ],
@@ -875,7 +875,7 @@ const GAME = {
                 prompt: "y=2x²+4x+1의 꼭짓점은?",
                 fields: [
                   { key: "p", label: "꼭짓점 x", answer: "-1", example: "-1", width: 4, decimal: true,
-                    traps: [{ v: "1", who: "sion", text: "2로 묶으면 괄호 안이 x+1이야. 괄호 안 부호를 뒤집어." }] },
+                    traps: [{ v: "1", who: "sion", text: "가운데 항을 2로 나눈 값이 괄호 안에 들어가. 부호는 반대로." }] },
                   { key: "q", label: "꼭짓점 y", answer: "-1", example: "-1", width: 4, decimal: true,
                     traps: [{ v: "1", who: "taeo", text: "1에서 2를 빼. 괄호 밖의 수가 q야." }] },
                 ],
@@ -905,7 +905,7 @@ const GAME = {
                       { v: "1", who: "taeo", text: "1은 꼭짓점의 x야. 높이는 2." },
                     ] },
                 ],
-                wrong: { who: "taeo", text: "−2x의 절반은 −1. 제곱은 1. 3−1=2." },
+                wrong: { who: "taeo", text: "−2x의 절반은 −1. 제곱은 1. 상수항에서 그 수를 빼 봐." },
               },
               {
                 type: "dial",
@@ -1053,7 +1053,7 @@ const GAME = {
                 prompt: "y=(x−5)²의 꼭짓점은?",
                 fields: [
                   { key: "p", label: "꼭짓점 x", answer: "5", example: "5", width: 4, decimal: true,
-                    traps: [{ v: "-5", who: "sion", text: "괄호가 0이 되는 x는 5야. 식의 부호를 그대로 옮기지 마." }] },
+                    traps: [{ v: "-5", who: "sion", text: "괄호를 0으로 만드는 x를 다시 찾아. 식의 부호를 그대로 옮기지 마." }] },
                   { key: "q", label: "꼭짓점 y", answer: "0", example: "0", width: 4, decimal: true,
                     traps: [{ v: "5", who: "taeo", text: "괄호 밖은 비어 있어. q는 0이야." }] },
                 ],
@@ -1281,7 +1281,7 @@ const GAME = {
                 prompt: "y=2x²−8x+5의 꼭짓점은?",
                 fields: [
                   { key: "p", label: "꼭짓점 x", answer: "2", example: "2", width: 4, decimal: true,
-                    traps: [{ v: "-2", who: "sion", text: "2로 묶으면 괄호 안이 x−2야. 괄호 안 부호를 뒤집어." }] },
+                    traps: [{ v: "-2", who: "sion", text: "가운데 항의 절반이 괄호 안에 들어가. 괄호 안 부호를 뒤집어." }] },
                   { key: "q", label: "꼭짓점 y", answer: "-3", example: "-3", width: 4, decimal: true,
                     traps: [{ v: "5", who: "taeo", text: "5는 상수항이야. 묶은 뒤에 더하고 뺀 수까지 계산해." },
                             { v: "3", who: "taeo", text: "부호를 확인해. 괄호 밖에서 더하고 뺀 수를 다시 세." }] },

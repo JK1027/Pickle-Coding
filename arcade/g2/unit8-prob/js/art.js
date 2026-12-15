@@ -460,19 +460,22 @@
         ctx.fill(); ctx.stroke();
         noShadow(ctx);
         ctx.restore();
-        var fs = Math.min(cellH * 0.42, cw * 0.34, 15);
+        var cs = Math.min(cw, cellH);
+        var fs = Math.min(cellH * 0.40, cw * 0.30, 21);
         var lab = cellObj.label;
-        if (lab.length > 3) fs = Math.min(fs, cw * 0.30);
+        if (lab.length >= 3) fs = Math.min(fs, cw * 0.26);
+        else if (lab.length === 2) fs = Math.min(fs, cw * 0.34);
         mtx(ctx, lab, bx + cw / 2, by + cellH * 0.5 + fs * 0.36, fs, bad ? ROSE_D : (goodOn ? '#fff' : (on ? MINT_D : SOFT)), 900, 'center');
         if (on && !bad) {
           ctx.save();
           ctx.strokeStyle = goodOn ? '#eafff8' : MINT;
-          ctx.lineWidth = Math.max(1.6, cw * 0.03);
+          ctx.lineWidth = Math.max(1.6, cs * 0.022);
           ctx.lineCap = 'round';
+          var chk = Math.min(cs * 0.26, 26);
           ctx.beginPath();
-          ctx.moveTo(bx + cw * 0.72, by + cellH * 0.22);
-          ctx.lineTo(bx + cw * 0.83, by + cellH * 0.34);
-          ctx.lineTo(bx + cw * 0.95, by + cellH * 0.12);
+          ctx.moveTo(bx + cw - chk * 1.55, by + chk * 0.95);
+          ctx.lineTo(bx + cw - chk * 1.05, by + chk * 1.45);
+          ctx.lineTo(bx + cw - chk * 0.35, by + chk * 0.55);
           ctx.stroke();
           ctx.restore();
         }

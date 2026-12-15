@@ -2228,6 +2228,11 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .fg-svg { width: min(100%, calc(24vh * 1.524)); }
 }
 @media (max-height: 560px) {
-  .mg-svg { width: min(100%, calc(18vh * 1.684)); }
-  .fg-svg { width: min(100%, calc(20vh * 1.524)); }
+  /* 가로로 낮은 화면 — 설명 한 줄을 덜고 그림을 줄여 보기·검산 줄까지 한 화면에 */
+  .mg-read { display: none; }
+  #puzzleBody > .puzzle-lead { display: none; }
+  #puzzleBody { overflow-y: auto; }
+  .mg-svg { width: min(100%, calc(23vh * 1.684)); }
+  .fg-svg { width: min(100%, calc(30vh * 1.524)); }
+  .mirror-gadget .opt, .fold-gadget .opt { min-height: 38px; padding: 6px 10px; }
 }

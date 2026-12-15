@@ -4740,6 +4740,12 @@
           strip.classList.add("folded");
           const each = total / i;
           const eachText = Number.isInteger(each) ? String(each) : each.toFixed(2);
+          /* 접으면 칸마다 나눈 값이 찍힌다 — 원래 값은 작은 글씨로 남긴다 */
+          strip.querySelectorAll(".fold-panel").forEach((p) => {
+            const b = p.querySelector("b");
+            if (!b.dataset.orig) b.dataset.orig = b.textContent;
+            b.textContent = i === (step.squares || []).length ? b.dataset.orig : eachText;
+          });
           result.innerHTML = `<b>${total} ÷ ${i} = ${eachText}</b>` + (i === step.target ? " · 한 칸이 한 사람 몫" : "");
           result.classList.toggle("ok", i === step.target);
         });

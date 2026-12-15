@@ -191,9 +191,9 @@
       if (t === 'square') return { rx: 0.18, ry: 0.22, rw: 0.62, rh: 0.44 };
       return { rx: 0.15, ry: 0.23, rw: 0.70, rh: 0.40 };
     }
-    if (t === 'wide') return { rx: 0.16, ry: 0.07, rw: 0.68, rh: 0.55 };
-    if (t === 'square') return { rx: 0.10, ry: 0.05, rw: 0.80, rh: 0.55 };
-    return { rx: 0.09, ry: 0.07, rw: 0.80, rh: 0.50 };
+    if (t === 'wide') return { rx: 0.18, ry: 0.09, rw: 0.58, rh: 0.48 };
+    if (t === 'square') return { rx: 0.12, ry: 0.07, rw: 0.70, rh: 0.48 };
+    return { rx: 0.09, ry: 0.08, rw: 0.78, rh: 0.46 };
   }
   function layoutScene(region) {
     region = region || { rx: 0.09, ry: 0.07, rw: 0.80, rh: 0.50 };
@@ -390,10 +390,10 @@
       drawAxis(ctx);
       var list = [];
       if (full) {
-        var mesh = R.revMeshOf(kind);
-        pushMeshFaces(list, mesh.faces, null, col, 0.74);
-        R.drawFaces(ctx, list, { tiny: false });
-        R.hullOutline(ctx, mesh.points, 'rgba(40,90,130,.55)', 1.6 * inkK(), true);
+        var mesh = R.meshOf(kind);
+        pushMeshFaces(list, mesh.faces, null, col, 0.80);
+        R.drawFaces(ctx, list, { tiny: true });
+        R.hullOutline(ctx, mesh.points, 'rgba(40,90,130,.55)', 1.8 * inkK(), true);
       } else {
         var part = R.revMeshPart(kind, sc.spinA);
         pushMeshFaces(list, part.faces, null, col, 0.55);

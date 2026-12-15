@@ -1715,9 +1715,9 @@
     var numTxt = b.remaining > 1 ? disp(b.remaining) : '1';
     c.save();
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = '900 ' + (r * 0.86).toFixed(1) + 'px ' + FONT;
-    c.lineWidth = Math.max(3, r * 0.12);
-    c.strokeStyle = gold ? 'rgba(255,248,226,.9)' : 'rgba(8,26,48,.85)';
+    c.font = '900 ' + (r * 0.9).toFixed(1) + 'px ' + FONT;
+    c.lineWidth = Math.max(2.5, r * 0.055);
+    c.strokeStyle = gold ? 'rgba(255,250,232,.85)' : 'rgba(6,20,38,.9)';
     c.strokeText(numTxt, 0, 0);
     c.fillStyle = gold ? '#2a1600' : '#f4fbff';
     c.fillText(numTxt, 0, r * 0.02);

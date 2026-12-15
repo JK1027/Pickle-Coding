@@ -1315,8 +1315,8 @@
 
   function drawBlocks(t) {
     var c = ctx;
-    for (var i = 0; i < S.blocks.length; i++) drawBlock(c, S.blocks[i], t);
-    /* 잘린 반쪽 */
+    var i;
+    /* 잘린 반쪽은 수정 뒤에 — 남은 수가 가려지지 않게 */
     for (i = 0; i < S.shards.length; i++) {
       var s = S.shards[i];
       c.save();
@@ -1330,10 +1330,11 @@
       else c.rect(-s.r * 2.2, 0, s.r * 4.4, s.r * 2.2);
       c.clip();
       c.rotate(s.cut);
-      drawCrystalShape(c, s.r, s.col || { top: '#c8f2ff', bot: '#12556b', rim: '150,240,245', glow: '90,220,235' }, 0, 1);
+      drawCrystalShape(c, s.r * 0.94, s.col || { top: '#c8f2ff', bot: '#12556b', rim: '150,240,245', glow: '90,220,235' }, 0, 1);
       c.restore();
       c.restore();
     }
+    for (var k = 0; k < S.blocks.length; k++) drawBlock(c, S.blocks[k], t);
   }
 
   function drawBlock(c, b, t) {
@@ -2521,7 +2522,11 @@
       if (!paused && !helpOpen) update(gdt);
       drawPlay(t / 1000);
       hudT += dt;
-      if (hudT > 0.1) { hudT = 0; syncHUD(); syncPanels(); if (S.phase === 'boss') setPrompt(); }
+      if (hudT > 0.1) {
+        hudT = 0;
+        syncHUD(); syncPanels();
+        if (S.lastPromptPhase !== S.phase) { S.lastPromptPhase = S.phase; setPrompt(); }
+      }
     } else if (screen === 'title') {
       if (!TW) resizeTitle();
       drawTitle(t / 1000);

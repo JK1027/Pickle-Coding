@@ -1803,21 +1803,22 @@
     if (head > 0 && tail < 1) {
       c.save();
       c.lineCap = 'round';
-      var cols = ['79,215,255', '125,255,176', '255,192,77'];
-      for (var j = 0; j < 3; j++) {
-        var colr = cols[j];
-        var off = (j - 1) * h * 0.028;
-        var alpha = (j === 0 ? 0.20 : 0.95) * (1 - tail * 0.9);
-        c.strokeStyle = 'rgba(' + colr + ',' + alpha.toFixed(3) + ')';
-        c.lineWidth = (j === 0 ? 22 : 7) * (1 - tail * 0.5);
-        c.shadowColor = 'rgba(' + colr + ',.95)'; c.shadowBlur = j === 0 ? 34 : 20;
+      var passes = [
+        { w: 26, a: 0.16, col: '90,215,255' },
+        { w: 11, a: 0.9, col: '150,240,255' },
+        { w: 4, a: 1, col: '255,255,255' }
+      ];
+      for (var j = 0; j < passes.length; j++) {
+        var pass = passes[j];
+        c.strokeStyle = 'rgba(' + pass.col + ',' + (pass.a * (1 - tail * 0.95)).toFixed(3) + ')';
+        c.lineWidth = pass.w * (1 - tail * 0.35);
         c.beginPath();
         var x0 = lerp(p0.x, p1.x, Math.max(0, head - 0.55));
-        var y0 = lerp(p0.y, p1.y, Math.max(0, head - 0.55)) + off;
+        var y0 = lerp(p0.y, p1.y, Math.max(0, head - 0.55));
         var x1 = lerp(p0.x, p1.x, head);
-        var y1 = lerp(p0.y, p1.y, head) + off;
+        var y1 = lerp(p0.y, p1.y, head);
         c.moveTo(x0, y0);
-        c.quadraticCurveTo(w * 0.5, h * 0.34 + off, x1, y1);
+        c.quadraticCurveTo(w * 0.5, h * 0.34, x1, y1);
         c.stroke();
       }
       c.restore();

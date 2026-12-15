@@ -793,16 +793,20 @@
     }
     if (!S.step) { ctx.restore(); return; }
 
-    var probH = clamp(B.h * (view.tall ? 0.135 : 0.155), 40, 92);
+    /* 좁은 화면에서는 위쪽 안내문과 겹치지 않게 문제 카드를 캔버스에 다시 쓰지 않는다 */
+    var narrow = view.w < 520;
+    var probH = narrow ? 0 : clamp(B.h * (view.tall ? 0.135 : 0.155), 40, 92);
     var prob = { x: B.x + B.w * 0.02, y: topY, w: B.w * 0.96, h: probH };
-    var tag = { grid: 'COUNT THE CASES', link: 'JOIN THE BRANCH', ratio: 'PROBABILITY CARD', gauge: 'COMPLEMENT GAUGE', stamp: 'FACT CHECK' }[S.step.type] || 'ASK';
-    A.drawProblemCard(ctx, prob, S.step.ask, { tag: tag });
+    if (!narrow) {
+      var tag = { grid: 'COUNT THE CASES', link: 'JOIN THE BRANCH', ratio: 'PROBABILITY CARD', gauge: 'COMPLEMENT GAUGE', stamp: 'FACT CHECK' }[S.step.type] || 'ASK';
+      A.drawProblemCard(ctx, prob, S.step.ask, { tag: tag });
+    }
 
     var area = {
       x: B.x + B.w * 0.012,
-      y: prob.y + probH + 6,
+      y: narrow ? topY : prob.y + probH + 6,
       w: B.w * 0.976,
-      h: B.y + B.h - (prob.y + probH + 6) - 8
+      h: B.y + B.h - (narrow ? topY : (prob.y + probH + 6)) - 8
     };
 
     var opts = { hits: S.hit, t: S.t };

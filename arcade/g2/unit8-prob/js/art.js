@@ -691,7 +691,7 @@
     var rows = Math.ceil(d.total / cols);
     var gap = Math.max(2, Math.min(5, w * 0.012));
     var bandH = tall ? fieldH * 0.46 : fieldH * 0.52;
-    var laneAreaW = tall ? w : (w - Math.min(w * 0.36, 220) - 12);
+    var laneAreaW = tall ? (w - 6) : (w - Math.min(w * 0.36, 220) - 12);
     var cwMax = d.total <= 6 ? 104 : 92;
     var cw = Math.min((laneAreaW - gap * (cols - 1)) / cols, cwMax);
     var gridW = cw * cols + gap * (cols - 1);

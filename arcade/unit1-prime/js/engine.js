@@ -189,7 +189,7 @@
     var r = el.wrap.getBoundingClientRect();
     var w = cw || r.width, h = ch || r.height;
     if (!w || !h) return;
-    DPR = Math.min(2, global.devicePixelRatio || 1);
+    DPR = Math.min(1.6, global.devicePixelRatio || 1);
     W = Math.round(w); H = Math.round(h);
     el.cv.width = Math.round(W * DPR); el.cv.height = Math.round(H * DPR);
     ctx = el.cv.getContext('2d');
@@ -1467,10 +1467,9 @@
         var k = clamp(1 - age / 0.30, 0, 1);
         if (k <= 0) continue;
         var wid = (pass === 0 ? 26 : 9) * k + (pass === 0 ? 4 : 1);
-        c.strokeStyle = 'rgba(' + col + ',' + (pass === 0 ? 0.16 * k : 0.95 * k).toFixed(3) + ')';
+        c.strokeStyle = 'rgba(' + col + ',' + (pass === 0 ? 0.14 * k : 0.95 * k).toFixed(3) + ')';
         c.lineWidth = wid;
-        if (pass === 0) { c.shadowColor = 'rgba(' + col + ',.9)'; c.shadowBlur = 26 * k; }
-        else c.shadowBlur = 0;
+        c.shadowBlur = 0;
         c.beginPath();
         c.moveTo(b.x, b.y);
         c.lineTo(a.x, a.y);
@@ -1513,8 +1512,6 @@
       var a = clamp(o.life / o.max, 0, 1);
       c.globalAlpha = a;
       c.fillStyle = 'rgba(' + o.rgb + ',1)';
-      c.shadowColor = 'rgba(' + o.rgb + ',.9)';
-      c.shadowBlur = 10;
       c.beginPath(); c.arc(o.x, o.y, o.r * a, 0, 6.2832); c.fill();
     }
     c.globalAlpha = 1; c.shadowBlur = 0;

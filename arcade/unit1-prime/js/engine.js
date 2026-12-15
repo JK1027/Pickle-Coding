@@ -288,6 +288,7 @@
       S.stat = prev.stat;
     }
     enterStage(idx);
+    beginStageIntro(idx);
     show('intro');
   }
   function enterStage(idx) {
@@ -1241,11 +1242,11 @@
   }
 
   function blockColors(b) {
-    if (b.isOne) return { top: '#c9d8e8', bot: '#5d7189', rim: '198,220,240', glow: '150,180,210' };
-    if (b.isPrime) return { top: '#ffe9a8', bot: '#b07a12', rim: '255,226,150', glow: '255,206,90' };
-    if (b.kind === 'gcd') return { top: '#c8f0ff', bot: '#1d5f86', rim: '150,232,255', glow: '80,200,255' };
-    if (b.kind === 'lcm') return { top: '#e2d6ff', bot: '#4a2f8a', rim: '200,178,255', glow: '170,140,255' };
-    return { top: '#bff0ee', bot: '#12556b', rim: '140,240,235', glow: '90,220,235' };
+    if (b.isOne) return { top: '#a8bdd2', bot: '#2d3d52', rim: '186,212,238', glow: '140,175,215' };
+    if (b.isPrime) return { top: '#ffdd8a', bot: '#7a4a05', rim: '255,222,140', glow: '255,196,70' };
+    if (b.kind === 'gcd') return { top: '#8fd8ff', bot: '#0d3d5e', rim: '150,232,255', glow: '80,200,255' };
+    if (b.kind === 'lcm') return { top: '#c3b0ff', bot: '#2b1c5c', rim: '200,178,255', glow: '170,140,255' };
+    return { top: '#7fe4e0', bot: '#083044', rim: '140,240,235', glow: '90,220,235' };
   }
 
   function drawCrystalShape(c, r, col, flashv, alpha, polyScale) {
@@ -1370,12 +1371,12 @@
     c.translate(b.x + wob, b.y);
     c.font = '900 ' + fs.toFixed(1) + 'px ' + FONT;
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.lineWidth = Math.max(2, fs * 0.18);
-    c.strokeStyle = 'rgba(6,16,32,.72)';
+    c.lineWidth = Math.max(2.5, fs * 0.22);
+    c.strokeStyle = 'rgba(3,14,26,.88)';
     c.strokeText(face, 0, face.length > 3 ? -r * 0.06 : 0);
-    c.fillStyle = b.isPrime ? '#4a2c00' : '#04202c';
+    c.fillStyle = b.isPrime ? '#3a2200' : '#03202c';
     c.fillText(face, 0, face.length > 3 ? -r * 0.06 : 0);
-    c.fillStyle = b.isPrime ? '#fff4cf' : '#eafcff';
+    c.fillStyle = b.isPrime ? '#fff6d8' : '#f2ffff';
     c.fillText(face, 0, face.length > 3 ? -r * 0.06 : 0);
     if (S.stage && S.stage.showExpo && b.kind === 'plain' && face.length > 3) {
       c.font = '800 ' + (r * 0.3).toFixed(1) + 'px ' + FONT;

@@ -4063,9 +4063,9 @@
     return { hints, wrong };
   }
   /* 단서 — 방마다 3개를 모두 확인해야 자물쇠가 열린다 (설정집 9.6 표기 통일) */
-  function clueTotals() {
+  function clueTotals(kind) {
     let total = 0, found = 0;
-    for (const n of [1, 2]) {
+    for (const n of (kind === "true" ? [1, 2] : [1])) {
       stageData(n).rooms.forEach((r) => {
         ((r.gate && r.gate.clues) || []).forEach((id) => {
           total += 1;
@@ -4158,7 +4158,7 @@
     save();
 
     const { hints } = totalCounts();
-    const clues = clueTotals();
+    const clues = clueTotals(kind);
     const rank = gradeFor(hints);
 
     $("endBg").style.backgroundImage = `url("${end.bg}")`;

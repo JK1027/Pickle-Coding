@@ -414,9 +414,9 @@
         ctx.closePath();
         var pg = ctx.createLinearGradient(0, Math.min.apply(null, poly.map(function (q) { return q.y; })),
           0, Math.max.apply(null, poly.map(function (q) { return q.y; })));
-        pg.addColorStop(0, 'rgba(255,255,255,.95)');
-        pg.addColorStop(0.5, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' + (col[2] | 0) + ',.66)');
-        pg.addColorStop(1, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' + (col[2] | 0) + ',.45)');
+        pg.addColorStop(0, 'rgba(255,255,255,.98)');
+        pg.addColorStop(0.5, 'rgba(255,255,255,.80)');
+        pg.addColorStop(1, 'rgba(' + (col[0] | 0) + ',' + (col[1] | 0) + ',' + (col[2] | 0) + ',.62)');
         ctx.fillStyle = pg;
         ctx.fill();
         ctx.lineJoin = 'round';

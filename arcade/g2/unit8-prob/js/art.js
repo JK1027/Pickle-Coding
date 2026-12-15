@@ -690,11 +690,11 @@
     var cols = d.cols || Math.min(d.total, 6);
     var rows = Math.ceil(d.total / cols);
     var gap = Math.max(2, Math.min(5, w * 0.012));
-    var laneAreaW = tall ? (w - 6) : (w - Math.min(w * 0.36, 220) - 12);
+    var laneAreaW = tall ? (w - 14) : (w - Math.min(w * 0.36, 220) - 12);
     var cwMax = d.total <= 6 ? 104 : 92;
     var cw = Math.min((laneAreaW - gap * (cols - 1)) / cols, cwMax);
     var gridW = cw * cols + gap * (cols - 1);
-    var gx = x0 + Math.max(0, (laneAreaW - gridW) / 2);
+    var gx = x0 + (tall ? 7 : 0) + Math.max(0, (laneAreaW - gridW) / 2);
     var capH = Math.min(18, fieldH * 0.08);
     var bandMax = tall ? fieldH * 0.46 : fieldH * 0.52;
     var bandNeed = capH + rows * (cw * 1.10) + gap * (rows - 1) + 12;

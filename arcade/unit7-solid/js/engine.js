@@ -1579,6 +1579,7 @@
     ST.roundStart = now();
     ST.gMax = gaugeMax(); ST.g = ST.gMax;
     sc.arriveAt = now(); sc.beltSlide = 1;
+    A.arrive();
     sc.hintDone = sc.hintDone && ST.stats.orders > 2;
     sc.spinTip = 1;
     $('prompt').innerHTML = '<span class="ordno">#' + pad2(ST.stats.orders + 1) + '</span>' + (r.prompt || '');

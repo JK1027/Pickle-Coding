@@ -1699,10 +1699,10 @@
       run.elapsedMs = elapsed();
       writeFinalBest(); renderReport(); show('report');
     });
-    el.btn_clear_home.addEventListener('click', function () { window.location.href = '../../'; });
+    el.btn_clear_home.addEventListener('click', function () { window.location.href = '../'; });
     el.btn_report_again.addEventListener('click', function () { newRun('campaign', 0); });
     el.btn_report_stage.addEventListener('click', function () { paintTitle(); show('title'); });
-    el.btn_report_home.addEventListener('click', function () { window.location.href = '../../'; });
+    el.btn_report_home.addEventListener('click', function () { window.location.href = '../'; });
     if (el.btn_sound) el.btn_sound.textContent = SFX.enabled() ? '🔊' : '🔇';
 
     window.addEventListener('resize', function () {

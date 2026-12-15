@@ -7,13 +7,13 @@
   'use strict';
 
   var META = {
-    1: { name: '소인수분해', short: '소인수분해', game: '소수 타일 · 머지 디펜스', key: 'arcade.1.prime-merge.save', stages: 5, href: './unit1-prime/', accent: '#ff6b6b', soft: '#fff0ef' },
+    1: { name: '소인수분해', short: '소인수분해', game: '소수 칼날 · 슬라이스', key: 'arcade.1.prime-merge.save', stages: 5, href: './unit1-prime/', accent: '#ff6b6b', soft: '#fff0ef' },
     2: { name: '정수와 유리수', game: '외계인 침공 · 부호 게이트', key: 'arcade.2.sign-survival.save', stages: 5, href: './unit2-sign/', accent: '#ff9f43', soft: '#fff4e6' },
     3: { name: '문자와 식', short: '문자와 식', game: '수식 레시피 · 컨베이어 공방', key: 'arcade.3.expr-workshop.save', stages: 5, href: './unit3-expr/', accent: '#ffd23f', soft: '#fffbe6' },
     4: { name: '좌표평면과 그래프', short: '좌표평면', game: '좌표 레이더 · 드론 관제', key: 'arcade.4.coord-radar.save', stages: 5, href: './unit4-coord/', accent: '#4ecb71', soft: '#eefaf1' },
     5: { name: '기본 도형과 작도', short: '기본 도형', game: '레이저 작도 · 크리스탈 기하 공방', key: 'arcade.5.laser-atelier.save', stages: 5, href: './unit5-figure/', accent: '#5ac8dd', soft: '#eefbfe' },
     6: { name: '평면도형의 성질', short: '평면도형', game: '평면도형 쉘터 · 타일 공방', key: 'arcade.6.shelter-craft.save', stages: 5, href: './unit6-plane/', accent: '#33d1bb', soft: '#eefbf8' },
-    7: { name: '입체도형', game: '도형 슬라이스 · 물 채우기', key: 'arcade.7.solid-slice.save', stages: 6, href: './unit7-solid/', accent: '#4dabf7', soft: '#eaf5ff' },
+    7: { name: '입체도형', game: '입체 공방 러시', key: 'arcade.7.solid-slice.save', stages: 6, href: './unit7-solid/', accent: '#4dabf7', soft: '#eaf5ff' },
     8: { name: '자료의 정리와 해석', short: '자료와 해석', game: '데이터 팩트체크 · 통계 관제소', key: 'arcade.8.data-audit.save', stages: 5, href: './unit8-data/', accent: '#a58cf5', soft: '#f4f1ff' }
   };
   var PLAYABLE = [1, 2, 3, 4, 5, 6, 7, 8];

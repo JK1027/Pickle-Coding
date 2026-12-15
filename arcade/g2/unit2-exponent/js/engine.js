@@ -2286,7 +2286,7 @@
     el.btn_clear_home.onclick = function () { show('title'); paintTitleBest(); };
     el.btn_report_again.onclick = function () { newRun(mode, 0); };
     el.btn_report_stage.onclick = function () { show('title'); paintTitleBest(); };
-    el.btn_report_home.onclick = function () { location.href = '../../'; };
+    el.btn_report_home.onclick = function () { location.href = '../'; };
 
     el.cv.addEventListener('pointerdown', onDown);
     el.cv.addEventListener('pointermove', onMove);

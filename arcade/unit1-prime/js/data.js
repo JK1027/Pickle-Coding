@@ -1,12 +1,13 @@
 /* ==========================================================================
-   1단원 · 소인수분해 — 소수 타일 · 머지 디펜스
-   data.js — 스테이지 5 · 블록 108 · 보스 17층 · 오개념 코드
+   1단원 · 소인수분해 — 소수 칼날 · 슬라이스 (Prime Blade)
+   data.js — 5스테이지 · 보스 15층 · 함정 라운드 · 오개념 코드
    --------------------------------------------------------------------------
    출제 원칙(설정집 §3.1): 한두 자리 수, 소인수는 2·3·5·7·11만.
-   블록은 소인수로만 쪼갠다. 맞는 소수 = 나누어떨어지는 소수.
-   · 블록 { n }            : 합성수/소수/1 블록
-   · 보스 층 { kind:'factor', n }        : n을 1로 만들기
-   · 보스 층 { kind:'gcd'|'lcm', a, b }  : 두 수의 최대공약수/최소공배수를 소인수로 채우기
+   블록은 소수 칼날로만 쪼갠다. 맞는 소수 = 지금 수를 나누어떨어지게 하는 소수.
+   · 블록 { n }                       : 수정 블록 — 소수로 베면 n ÷ p 로 갈라진다
+   · 블록 { kind:'gcd'|'lcm', a, b }  : 관계 수정 — 공통/최대 소인수를 베어 낸다
+   · 보스 층 { kind:'factor', n }     : n을 1로 만들기
+   · 보스 층 { kind:'gcd'|'lcm', a, b }
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -14,25 +15,39 @@
   var GAME = {
     id: 'prime-merge',
     unit: 1,
-    title: '소수 타일 · 머지 디펜스',
+    title: '소수 칼날 · 슬라이스',
     subtitle: '중1 수학 1단원 · 소인수분해',
-    tagline: '합성수 블록을 소수 탄환으로 쪼개 1로 만들어라 — 2×2=2² 머지 포격',
+    tagline: '공중으로 솟는 수정을 소수 칼날로 베어 쪼개라',
     blocks: 108,
-    bossFloors: 17
+    bossFloors: 15
   };
 
   var PRIMES = [2, 3, 5, 7, 11];
+
+  /* 칼날 5종 — 색은 엔진·CSS·가이드가 함께 쓴다 */
+  var BLADES = {
+    2: { p: 2, name: '×2', col: '#4fd7ff', rgb: '79,215,255', tip: '짝수는 모두 2로 나뉨' },
+    3: { p: 3, name: '×3', col: '#7dffb0', rgb: '125,255,176', tip: '자리 합이 3의 배수' },
+    5: { p: 5, name: '×5', col: '#c79bff', rgb: '199,155,255', tip: '끝자리 0 또는 5' },
+    7: { p: 7, name: '×7', col: '#ffc04d', rgb: '255,192,77', tip: '49 · 77 · 105에 자주' },
+    11: { p: 11, name: '×11', col: '#ff7ba8', rgb: '255,123,168', tip: '121 · 55 · 77에 자주' }
+  };
 
   /* ---------------------------------------------------------------- 오개념 */
   var MISS = {
     'one-not-prime': {
       label: '1은 소수가 아니다',
-      note: '1은 1과 자기 자신만으로 이루어졌지만 소수가 아니에요. 소인수분해에도 1은 쓰지 않습니다.',
+      note: '1은 소수가 아니고 소인수도 없어요. 1 수정은 베지 말고 그대로 통과시키면 보너스!',
       line: '오늘은 <b>1은 소수가 아니고 소인수도 없다</b>는 것만 다시 짚어 주세요.'
+    },
+    'prime-whole': {
+      label: '소수는 더 쪼개지지 않음',
+      note: '2·3·5·7·11은 1과 자기 자신만으로 이루어진 소수예요. 소수 수정은 베어도 갈라지지 않습니다 — 그대로 통과시키면 보너스.',
+      line: '오늘은 <b>소수는 더 쪼갤 수 없다</b>는 것만 다시 짚어 주세요.'
     },
     'two-even-prime': {
       label: '2는 유일한 짝수 소수',
-      note: '8 = 2×2×2처럼 2의 거듭제곱은 ×2로만 쪼갤 수 있어요. 짝수라고 2를 빼면 안 됩니다 — 2는 유일한 짝수 소수예요.',
+      note: '8 = 2×2×2처럼 2의 거듭제곱은 ×2로만 쪼갤 수 있어요. 2는 유일한 짝수 소수예요.',
       line: '오늘은 <b>2는 유일한 짝수 소수</b>라는 것만 확인해 주세요.'
     },
     'not-divisor': {
@@ -47,12 +62,17 @@
     },
     'left-composite': {
       label: '합성수를 남겨 둠',
-      note: '1이 되기 전에는 아직 쪼갤 수 있는 수가 남아 있어요. 남은 수를 끝까지 소인수로 나눠야 합니다.',
+      note: '1이 되기 전에는 아직 쪼갤 수 있는 수가 남아 있어요. 남은 합성수는 마지막 소수까지 베어야 합니다.',
       line: '오늘은 <b>1이 될 때까지 나누기</b>를 마지막까지 해 보게 해 주세요.'
+    },
+    'missed': {
+      label: '합성수를 놓침',
+      note: '합성수 수정이 바닥으로 떨어지기 전에 소수 칼날로 베어야 해요. 남은 소인수를 세면서 베면 놓치지 않습니다.',
+      line: '오늘은 <b>남은 소인수 개수</b>를 세며 베는 연습을 한 번 해 주세요.'
     },
     'gcd-extra': {
       label: '최대공약수에 공통 아닌 소인수',
-      note: '최대공약수는 두 수에 <b>공통으로</b> 들어 있는 소인수만, 가장 적게 들어 있는 개수만큼 씁니다.',
+      note: '최대공약수는 두 수에 <b>공통으로</b> 들어 있는 소인수만 씁니다. 한 수에만 있는 소수로 베면 수정이 튕겨 나가요.',
       line: '오늘은 <b>최대공약수 = 공통 소인수만</b>이라는 것만 짚어 주세요.'
     },
     'gcd-duplicate': {
@@ -130,9 +150,28 @@
   function gcd(a, b) { var x = Math.abs(a), y = Math.abs(b); while (y) { var t = x % y; x = y; y = t; } return x || 1; }
   function lcm(a, b) { return Math.abs(a * b) / gcd(a, b); }
 
-  function primeOf(n) {
+  function isPrime(n) {
+    if (!(n > 1)) return false;
     for (var i = 2; i * i <= n; i++) if (n % i === 0) return false;
-    return n > 1;
+    return true;
+  }
+
+  /* 관계 수정(GCD·LCM)에서 지금 베어야 하는 소인수 지도 */
+  function needOf(kind, a, b) {
+    var fa = factorize(a).f, fb = factorize(b).f, out = {};
+    PRIMES.forEach(function (p) {
+      var x = fa[p] || 0, y = fb[p] || 0;
+      var c = kind === 'lcm' ? Math.max(x, y) : Math.min(x, y);
+      if (c > 0) out[p] = c;
+    });
+    return out;
+  }
+
+  /* {"2":3,"3":1} → [2,2,2,3] — 칼날 순서 안내용 */
+  function needList(need) {
+    var list = [];
+    PRIMES.forEach(function (p) { for (var i = 0; i < (need[p] || 0); i++) list.push(p); });
+    return list;
   }
 
   /* ---------------------------------------------------------------- 스테이지 */
@@ -141,14 +180,15 @@
     {
       id: 's1', badge: '①', name: '소수와 합성수',
       concept: '소수는 <b>1과 자기 자신만</b>으로 이루어진 수. 합성수는 소수 여러 개로 쪼개집니다.',
-      intro: '수정 채석장의 첫 구간입니다. 길로 내려오는 <b>합성수 블록</b>을 아래 발사대에서 <b>소수 탄환</b>으로 쪼개 1로 만드세요. 나누어떨어지는 소수만 블록을 가를 수 있습니다.',
-      tip: '드래그로 발사대를 움직이고 아래 ×2·×3 버튼으로 소수를 바꿔요. 사격은 자동! 블록을 톡 치면 그 블록만 조준돼요.',
+      intro: '수정 동굴의 첫 구간입니다. 아래에서 공중으로 솟아오르는 <b>수정 블록</b>을 소수 칼날로 베어 쪼개세요. 합성수는 베면 갈라지고, <b>금빛 소수 수정</b>은 베지 말고 통과시켜야 합니다.',
+      tip: '바닥의 칼날(2·3·5·7)을 고르고 수정 위를 <b>쓱— 베어 넘기세요.</b> 틀린 칼날로 베면 칼이 튕겨 나갑니다.',
       recap: '소수는 더 쪼갤 수 없고, 합성수는 소인수로 끝까지 나뉩니다. <b>1은 소수가 아니에요.</b>',
-      minutes: '3분', weapons: [2, 3, 5, 7], interval: 3.6, speed: 52,
-      blocks: [4, 6, 9, 8, 10, 1, 12, 2, 15, 14, 6, 1, 9, 4, 12, 10, 15, 8, 2, 6, 9, 12],
+      minutes: '3분', blades: [2, 3, 5, 7], showExpo: false, gap: 1.5, flight: 2.0,
+      guide: [['합성수', '소수 여러 개의 곱'], ['소수', '1과 자기 자신만'], ['1 수정', '소수가 아님'], ['금빛 수정', '베지 말고 통과']],
+      list: [6, 4, 9, 1, 8, 5, 10, 15, 14, 2, 21, 25, 12, 18, 7, 35, 27, 20],
       boss: {
-        name: '보스 · 쌍둥이 수정',
-        intro: '거대한 합성수 블록이 내려옵니다. 블록의 소인수를 모두 맞혀 1로 만드세요.',
+        name: '보스 · 쌍둥이 수정', time: 20,
+        intro: '거대한 수정 골렘이 방패를 펼칩니다. 방패의 수를 소수 칼날로 모두 베어 1로 만드세요.',
         layers: [{ kind: 'factor', n: 12 }, { kind: 'factor', n: 18 }, { kind: 'factor', n: 20 }]
       }
     },
@@ -156,15 +196,16 @@
     /* ================================================================== ② */
     {
       id: 's2', badge: '②', name: '2·3 소인수분해',
-      concept: '<b>24 → 12 → 6 → 3 → 1</b>. 반으로, 3분의 1로 계속 나누면 1이 됩니다.',
-      intro: '블록이 커졌습니다. ×2로 반씩 줄이고, 더 이상 2로 나뉘지 않으면 ×3으로 넘어가세요. <b>남은 수가 1이 되는 순간</b> 블록이 터집니다.',
-      tip: '같은 소수를 2연속 맞히면 2² 묶음 탄이 장전돼 한 번에 두 번 나눕니다.',
+      concept: '<b>24 → 12 → 6 → 3</b>. 반으로, 3분의 1로 계속 나누면 남는 것은 소수뿐입니다.',
+      intro: '수정이 커졌습니다. ×2로 반씩 줄이고, 더 이상 2로 나뉘지 않으면 ×3으로 넘어가세요. <b>남은 수가 소수가 되는 순간</b> 수정이 완성됩니다.',
+      tip: '수정 아래 작은 점은 <b>남은 소인수의 개수</b>예요. 점 색이 칼날 색과 같습니다.',
       recap: '소인수분해는 <b>1이 될 때까지 소수로 나누기</b>. 순서는 상관없습니다.',
-      minutes: '4분', weapons: [2, 3, 5, 7], interval: 3.2, speed: 58,
-      blocks: [12, 18, 24, 36, 16, 54, 1, 72, 27, 108, 12, 24, 18, 36, 48, 72, 54, 16, 1, 108, 24, 36, 72],
+      minutes: '4분', blades: [2, 3, 5, 7], showExpo: false, gap: 1.35, flight: 1.95,
+      guide: [['24 = 2³×3', '2로 세 번, 3으로 한 번'], ['÷2 하면', '반으로 줄어요'], ['3이 남으면', '소수 — 완성!'], ['점 개수', '남은 소인수 개수']],
+      list: [12, 18, 8, 1, 27, 24, 16, 36, 5, 54, 48, 3, 72, 32, 81, 45, 24, 108, 40, 96],
       boss: {
-        name: '보스 · 수정 골렘',
-        intro: '골렘의 가슴판에 소인수 자리가 비어 있습니다. 들어 있는 소인수를 모두 채우면 판이 깨집니다.',
+        name: '보스 · 수정 골렘', time: 19,
+        intro: '골렘의 가슴판에 큰 수가 나타납니다. 2와 3 칼날로 정확히 나눠 1로 만드세요.',
         layers: [{ kind: 'factor', n: 24 }, { kind: 'factor', n: 72 }, { kind: 'factor', n: 108 }]
       }
     },
@@ -173,14 +214,15 @@
     {
       id: 's3', badge: '③', name: '5·7·11 확장',
       concept: '<b>5 · 7 · 11</b>도 소수. 25 = 5², 77 = 7×11, 121 = 11²처럼 쪼갭니다.',
-      intro: '이제 5, 7, 11 탄환이 필요합니다. 25는 ×5로, 77은 ×7과 ×11로 나뉩니다. 블록 위의 작은 점은 <b>남은 소인수의 개수</b>예요.',
-      tip: '5로 끝나면 ×5부터! 7·11은 큰 수에서 자주 나옵니다.',
+      intro: '이제 5, 7, 11 칼날이 필요합니다. 25는 ×5로 두 번, 77은 ×7과 ×11로 나뉩니다. 수정 점의 색을 보고 칼날을 고르세요.',
+      tip: '끝자리가 0·5면 ×5부터! 7·11은 49·77·121에서 자주 나옵니다.',
       recap: '소인수는 2·3·5·7·11처럼 <b>소수만</b>. 25 = 5², 77 = 7×11.',
-      minutes: '4분', weapons: [2, 3, 5, 7, 11], interval: 3.0, speed: 62,
-      blocks: [25, 35, 45, 55, 33, 1, 70, 77, 99, 121, 15, 25, 55, 35, 77, 45, 70, 121, 99, 33, 11, 1, 105],
+      minutes: '4분', blades: [2, 3, 5, 7, 11], showExpo: false, gap: 1.25, flight: 1.9,
+      guide: [['25 = 5²', '5로 두 번'], ['77 = 7×11', '7 다음 11'], ['105 = 3×5×7', '세 소수'], ['121 = 11²', '11로 두 번']],
+      list: [25, 35, 45, 1, 55, 33, 49, 70, 77, 99, 7, 121, 63, 105, 110, 245, 25, 55, 33, 88],
       boss: {
-        name: '보스 · 오색 결정수',
-        intro: '세 개의 소수가 섞인 블록입니다. 어떤 소수가 들어 있는지 하나씩 채워 보세요.',
+        name: '보스 · 오색 결정수', time: 18,
+        intro: '세 개의 소수가 섞인 방패입니다. 어떤 소수가 들어 있는지 하나씩 베어 내세요.',
         layers: [{ kind: 'factor', n: 105 }, { kind: 'factor', n: 110 }, { kind: 'factor', n: 245 }]
       }
     },
@@ -189,14 +231,15 @@
     {
       id: 's4', badge: '④', name: '거듭제곱 표현',
       concept: '<b>2³은 2를 세 번</b> 곱한 수. 지수는 소수가 몇 번 곱해졌는지를 나타냅니다.',
-      intro: '블록에 숫자 대신 <b>2³</b>, <b>3²×2</b>처럼 거듭제곱이 적혀 있습니다. 지수를 보고 몇 번 나눠야 하는지 세면서 쪼개세요.',
+      intro: '수정에 숫자 대신 <b>2³</b>, <b>3²×2</b>처럼 거듭제곱이 적혀 있습니다. 지수를 보고 몇 번 베어야 하는지 세면서 쪼개세요.',
       tip: '2³ = 2×2×2 = 8. ×2를 세 번! 2²×3이면 ×2 두 번, ×3 한 번.',
       recap: '지수는 곱한 횟수. <b>2³은 2×3이 아니라 2×2×2</b>입니다.',
-      minutes: '4분', weapons: [2, 3, 5, 7, 11], interval: 2.9, speed: 64, expo: true,
-      blocks: [8, 9, 16, 25, 12, 18, 49, 40, 121, 27, 32, 36, 45, 24, 50, 81, 121, 72, 18, 100, 1, 27],
+      minutes: '4분', blades: [2, 3, 5, 7, 11], showExpo: true, gap: 1.2, flight: 1.85,
+      guide: [['2³ = 2×2×2', '지수 = 곱한 횟수'], ['2²×3 = 12', '2 두 번, 3 한 번'], ['2³ ≠ 2×3', '가장 흔한 함정'], ['5² = 25', '5로 두 번']],
+      list: [8, 9, 1, 16, 25, 12, 18, 49, 40, 27, 121, 32, 36, 45, 24, 50, 81, 100, 72, 11],
       boss: {
-        name: '보스 · 지수 수정',
-        intro: '층마다 거듭제곱 블록이 나옵니다. 지수만큼 정확히 나눠야 다음 층이 열립니다.',
+        name: '보스 · 지수 수정', time: 18,
+        intro: '층마다 거듭제곱 방패가 나옵니다. 지수만큼 정확히 베어야 다음 층이 열립니다.',
         layers: [{ kind: 'factor', n: 24 }, { kind: 'factor', n: 72 }, { kind: 'factor', n: 144 }]
       }
     },
@@ -205,11 +248,12 @@
     {
       id: 's5', badge: '⑤', name: '최대공약수 · 최소공배수',
       concept: '<b>최대공약수</b> = 공통 소인수만 · <b>최소공배수</b> = 모든 소인수를 가장 많이.',
-      intro: '마지막 구간입니다. 블록에도 <b>두 수와 요청(GCD · LCM)</b>이 적혀 나옵니다. 최대공약수·최소공배수를 먼저 구하고, 그 수를 소인수로 쪼개 1로 만드세요.',
-      tip: 'GCD는 겹치는 소인수만, LCM은 모든 소인수를 가장 많이. 블록의 점 개수가 결과의 소인수 개수예요.',
+      intro: '마지막 구간입니다. 두 수가 붙은 <b>관계 수정</b>이 나옵니다. GCD는 <b>두 수 모두</b>를 나누는 소수만, LCM은 <b>모든</b> 소인수를 가장 많이 베어 내세요.',
+      tip: 'GCD 수정은 한 수에만 있는 소수로 베면 튕겨 나갑니다. LCM은 두 수를 합친 소인수를 모두 모읍니다.',
       recap: '최대공약수는 공통 소인수만, 최소공배수는 모든 소인수를 가장 많이 모읍니다.',
-      minutes: '5분', weapons: [2, 3, 5, 7, 11], interval: 2.8, speed: 66,
-      blocks: [
+      minutes: '5분', blades: [2, 3, 5, 7, 11], showExpo: false, gap: 1.15, flight: 1.8, relation: true,
+      guide: [['GCD', '공통 소인수만'], ['LCM', '모든 소인수 가장 많이'], ['12 · 18 → GCD 6', '2 × 3'], ['4 · 6 → LCM 12', '2² × 3']],
+      list: [
         { kind: 'gcd', a: 12, b: 18 }, { kind: 'lcm', a: 4, b: 6 }, 1,
         { kind: 'gcd', a: 24, b: 36 }, { kind: 'lcm', a: 6, b: 10 },
         { kind: 'gcd', a: 18, b: 27 }, { kind: 'lcm', a: 8, b: 12 },
@@ -217,58 +261,65 @@
         { kind: 'gcd', a: 16, b: 24 }, { kind: 'lcm', a: 9, b: 6 },
         { kind: 'gcd', a: 30, b: 45 }, { kind: 'lcm', a: 4, b: 10 },
         { kind: 'gcd', a: 36, b: 60 }, { kind: 'lcm', a: 12, b: 18 },
-        { kind: 'gcd', a: 14, b: 21 }, { kind: 'lcm', a: 6, b: 9 }, 1
+        { kind: 'gcd', a: 14, b: 21 }, { kind: 'lcm', a: 15, b: 6 }
       ],
       boss: {
-        name: '최종 보스 · 공약수 골렘',
-        intro: '가슴판에 두 수와 요청이 번갈아 나타납니다. 요청에 맞는 소인수만 채우세요.',
-        floors: [
-          { kind: 'gcd', a: 12, b: 18 },
-          { kind: 'lcm', a: 4, b: 6 },
-          { kind: 'gcd', a: 24, b: 36 },
-          { kind: 'lcm', a: 6, b: 10 },
-          { kind: 'lcm', a: 8, b: 12 }
-        ]
+        name: '최종 보스 · 공약수 골렘', time: 17,
+        intro: '가슴판에 두 수와 요청이 번갈아 나타납니다. 요청에 맞는 소인수만 베어 내세요.',
+        layers: [{ kind: 'gcd', a: 12, b: 18 }, { kind: 'lcm', a: 4, b: 6 }, { kind: 'gcd', a: 24, b: 36 }]
       }
     }
   ];
 
-  /* 보스 층을 공통 형태로 정규화: {kind, a, b, n, target, slots, label, req} */
+  /* 함정만 모은 챌린지 5라운드 — 이미 배운 개념을 함정으로만 다시 쓴다 */
+  var CHALLENGE = [
+    { name: '함정 ①', list: [1, 7, 4, 11, 9] },
+    { name: '함정 ②', list: [25, 2, 35, 1, 49] },
+    { name: '함정 ③', list: [12, 5, 8, 77, 1] },
+    { name: '함정 ④', list: [27, 3, 45, 16, 1] },
+    { name: '함정 ⑤', list: [{ kind: 'gcd', a: 12, b: 18 }, 1, { kind: 'lcm', a: 4, b: 6 }, 7, 105] }
+  ];
+
+  /* 무한·타임어택용 수정 풀 — 스테이지 순서를 난이도로 쓴다 */
+  var POOL = [];
+  STAGES.forEach(function (st, si) {
+    st.list.forEach(function (e) {
+      var tier = Math.min(3, si);
+      if (e && typeof e === 'object') {
+        var t = e.kind === 'gcd' ? gcd(e.a, e.b) : lcm(e.a, e.b);
+        POOL.push({ entry: e, n: t, tier: tier, stage: si });
+      } else {
+        POOL.push({ entry: e, n: e, tier: tier, stage: si });
+      }
+    });
+  });
+
+  /* 보스 층을 공통 형태로 정규화 */
   function bossFloors(st) {
-    var src = st.boss.floors || st.boss.layers || [];
-    return src.map(function (l) {
+    return (st.boss.floors || st.boss.layers || []).map(function (l) {
       if (l.kind === 'factor') {
         return {
           kind: 'factor', n: l.n, target: l.n, a: null, b: null,
-          slots: factorsOf(l.n), req: 'FACTOR',
-          label: l.n + '을 1로 만들기',
+          need: factorize(l.n).f, label: l.n + '을 1로 만들기',
           sub: l.n + ' = ' + expo(factorize(l.n).f)
         };
       }
       var t = l.kind === 'gcd' ? gcd(l.a, l.b) : lcm(l.a, l.b);
       return {
         kind: l.kind, a: l.a, b: l.b, target: t,
-        slots: factorsOf(t), req: l.kind === 'gcd' ? 'GCD' : 'LCM',
-        label: (l.kind === 'gcd' ? '최대공약수' : '최소공배수'),
+        need: needOf(l.kind, l.a, l.b), label: (l.kind === 'gcd' ? '최대공약수' : '최소공배수'),
         sub: l.a + ' · ' + l.b
       };
     });
   }
 
-  /* 무한·타임어택용 블록 풀 — 스테이지 순서를 난이도로 쓴다 */
-  var POOL = [];
-  STAGES.forEach(function (st, si) {
-    st.blocks.forEach(function (n) {
-      if (n && typeof n === 'object') n = (n.kind === 'gcd' ? gcd(n.a, n.b) : lcm(n.a, n.b));
-      POOL.push({ n: n, stage: si, tier: Math.min(3, si) });
-    });
-  });
-
   global.Unit1Data = {
     GAME: GAME,
     PRIMES: PRIMES,
+    BLADES: BLADES,
     MISS: MISS,
     STAGES: STAGES,
+    CHALLENGE: CHALLENGE,
     POOL: POOL,
     factorize: factorize,
     factorsOf: factorsOf,
@@ -280,7 +331,9 @@
     sup: sup,
     gcd: gcd,
     lcm: lcm,
-    isPrime: primeOf,
+    isPrime: isPrime,
+    needOf: needOf,
+    needList: needList,
     bossFloors: bossFloors
   };
 })(window);

@@ -110,6 +110,40 @@
           tone({ type: 'sine', freq: 1320, slide: 1980, dur: 0.08, gain: 0.03, delay: 0.02 });
           noise({ dur: 0.06, gain: 0.03, freq: 4200, q: 1.8, pow: 2.6 });
           break;
+        case 'slash':
+          /* 칼날이 공기를 가르는 소리 — 짧은 휘익 */
+          noise({ dur: 0.12, gain: 0.05, freq: 2600 + (opt.p || 2) * 90, q: 1.2, pow: 2.2 });
+          tone({ type: 'sine', freq: 1400 + (opt.p || 2) * 60, slide: 3200, dur: 0.09, gain: 0.018 });
+          break;
+        case 'cut':
+          /* 수정이 쩍 갈라지는 소리 — 유리 절단 + 짧은 파편 */
+          tone({ type: 'triangle', freq: 1500 + (opt.p || 2) * 90, slide: 620, dur: 0.11, gain: 0.05 });
+          noise({ dur: 0.1, gain: 0.075, freq: 3600, q: 1.4, pow: 2.4 });
+          noise({ dur: 0.2, gain: 0.045, freq: 1800, q: 0.7, pow: 1.6, delay: 0.02 });
+          tone({ type: 'sine', freq: 2200 + (opt.n || 0) * 90, dur: 0.1, gain: 0.022, delay: 0.02 });
+          break;
+        case 'multi':
+          /* 한 번에 여러 개 — 겹쳐 올라가는 금속 차임 */
+          [880, 1108, 1318].forEach(function (f, i) {
+            tone({ type: 'triangle', freq: f, dur: 0.1, gain: 0.03, delay: i * 0.035 });
+          });
+          break;
+        case 'complete':
+          /* 수정 완성 — 소인수 사슬이 끝나는 화음 */
+          [659.25, 830.6, 987.77, 1318.5].forEach(function (f, i) {
+            tone({ type: 'triangle', freq: f, dur: 0.2, gain: 0.045, delay: i * 0.045 });
+          });
+          noise({ dur: 0.35, gain: 0.05, freq: 5200, q: 1.2, pow: 2.2, delay: 0.03 });
+          break;
+        case 'primePass':
+          /* 소수 수정을 건드리지 않고 통과시킴 — 맑은 종 */
+          [1318.5, 1760].forEach(function (f, i) {
+            tone({ type: 'sine', freq: f, dur: 0.16, gain: 0.03, delay: i * 0.06 });
+          });
+          break;
+        case 'warn':
+          tone({ type: 'square', freq: 520, slide: 380, dur: 0.16, gain: 0.03 });
+          break;
         case 'hit':
           /* 타일이 블록에 맞아 한 겹 벗겨지는 소리 — 나무 틱 + 유리 차임 */
           tone({ type: 'triangle', freq: 1180 + (opt.p || 2) * 40, dur: 0.05, gain: 0.035 });
@@ -173,6 +207,11 @@
           [1046, 1568].forEach(function (f, i) {
             tone({ type: 'sine', freq: f, dur: 0.18, gain: 0.04, delay: i * 0.08 });
           });
+          break;
+        case 'shieldHit':
+          /* 보스 실드에 칼날이 튕김 */
+          tone({ type: 'square', freq: 300, slide: 150, dur: 0.2, gain: 0.05 });
+          noise({ dur: 0.14, gain: 0.06, freq: 900, q: 1.1, pow: 1.8 });
           break;
         case 'bossHit':
           tone({ type: 'triangle', freq: 520, slide: 300, dur: 0.1, gain: 0.05 });

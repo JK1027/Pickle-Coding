@@ -147,6 +147,47 @@
     splashBig: function () {
       noise({ dur: 0.38, freq: 1200, freqTo: 380, gain: 0.14, q: 0.45, pow: 1.1 });
       tone({ freq: 140, slide: 90, dur: 0.3, type: 'sawtooth', gain: 0.05 });
+    },
+
+    /* ---------- 공방 러시 ---------- */
+    /* 주문 카드가 벨트에서 내려온다 */
+    arrive: function () {
+      noise({ dur: 0.16, freq: 900, freqTo: 400, gain: 0.07, q: 0.8 });
+      tone({ freq: 320, slide: 520, dur: 0.12, type: 'triangle', gain: 0.045 });
+    },
+    /* 돌리기 — 문지른 거리에 맞춰 짧게 */
+    spin: function (k) {
+      var f = 300 + (k || 0) * 260;
+      noise({ dur: 0.12, freq: f, freqTo: f * 0.7, gain: 0.05, q: 1.2 });
+      tone({ freq: f * 1.6, dur: 0.05, type: 'sine', gain: 0.018 });
+    },
+    /* 회전체가 완성되는 순간 */
+    spinDone: function () {
+      noise({ dur: 0.42, freq: 500, freqTo: 2400, gain: 0.1, q: 0.6, pow: 1.2 });
+      [523, 784, 1046].forEach(function (f, i) {
+        tone({ freq: f, dur: 0.18, type: 'triangle', gain: 0.04, delay: i * 0.045 });
+      });
+    },
+    /* 도장 쿵 — 출고 */
+    stamp: function (combo) {
+      tone({ freq: 150, slide: 55, dur: 0.2, type: 'square', gain: 0.1 });
+      noise({ dur: 0.2, freq: 420, freqTo: 140, gain: 0.16, q: 0.5, pow: 1.8 });
+      var base = 560 + Math.min(5, combo || 0) * 32;
+      tone({ freq: base, dur: 0.16, type: 'sine', gain: 0.05, delay: 0.05 });
+      tone({ freq: base * 1.5, dur: 0.22, type: 'triangle', gain: 0.035, delay: 0.1 });
+    },
+    /* 반송 — 주문 실패 */
+    reject: function () {
+      tone({ freq: 220, slide: 110, dur: 0.34, type: 'sawtooth', gain: 0.06 });
+      noise({ dur: 0.3, freq: 600, freqTo: 180, gain: 0.1, q: 0.6 });
+    },
+    /* 벨트 위 카드가 지나가는 잔소리 */
+    belt: function () {
+      noise({ dur: 0.05, freq: 1600, freqTo: 1200, gain: 0.018, q: 2.0 });
+    },
+    /* 게이지가 바닥에 가까울 때 */
+    tickLow: function () {
+      tone({ freq: 980, dur: 0.05, type: 'square', gain: 0.03 });
     }
   };
 

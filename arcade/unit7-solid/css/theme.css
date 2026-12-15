@@ -58,38 +58,65 @@
 
 /* ------------------------------------------------------------------ HUD */
 .screen[data-screen="play"]{color:var(--pk-ink)}
-.hud{flex:0 0 auto;display:flex;align-items:center;gap:5px;padding:3px 6px;margin:0 auto 2px;
+.hud{flex:0 0 auto;display:flex;align-items:center;gap:4px;padding:3px 5px;margin:0 auto 2px;
   background:#fff;border:1.5px solid var(--pk-line);border-radius:14px;box-shadow:0 3px 0 #e9f1f8;height:36px;box-sizing:border-box}
-.hud .icon-btn{width:30px;height:30px;font-size:13px;border-radius:9px;box-shadow:none;flex:0 0 auto}
-.hud-stage{display:flex;align-items:center;gap:5px;min-width:0}
+.hud .icon-btn{width:27px;height:27px;font-size:12px;border-radius:9px;box-shadow:none;flex:0 0 auto}
+.hud-stage{display:flex;align-items:center;gap:4px;min-width:0}
 .hud-stage b{font-size:13px;color:#0f8f7d;flex:0 0 auto}
-.hud-stage span{font-size:11px;color:var(--pk-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:30vw}
-.dots{display:flex;gap:3px;align-items:center;margin-left:auto;flex:0 0 auto}
+.hud-stage span{font-size:11px;color:var(--pk-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:26vw}
+.dots{display:flex;gap:3px;align-items:center;flex:0 0 auto}
 .pdot{width:9px;height:3.5px;border-radius:99px;background:#e2ecf6;transition:.3s}
 .pdot.done{background:#9fd6f2}
 .pdot.on{background:var(--pk-gold);width:16px}
-.hud-prog{font-family:var(--mono);font-size:9.5px;color:var(--pk-dim);flex:0 0 auto;white-space:nowrap}
+.hud-prog{font-family:var(--mono);font-size:9.5px;color:var(--pk-dim);flex:0 0 auto;white-space:nowrap;margin-left:auto}
+/* 콤보 칩 — 러시의 심장 */
+.combo-chip{flex:0 0 auto;display:flex;align-items:center;gap:2px;font-size:8.5px;font-weight:900;letter-spacing:.02em;
+  color:#7d8da6;background:#f4f9ff;border:1px solid #e3eef8;border-radius:999px;padding:1px 6px;white-space:nowrap;transition:.18s}
+.combo-chip b{font-family:var(--mono);font-size:11px;color:#7d8da6}
+.combo-chip[data-lv="1"]{color:#0b7d63;background:#eefcf5;border-color:#bfe9d8}
+.combo-chip[data-lv="1"] b{color:#0b7d63}
+.combo-chip[data-lv="2"]{color:#a06f00;background:#fffaea;border-color:#ffe6a8}
+.combo-chip[data-lv="2"] b{color:#c48d00}
+.combo-chip[data-lv="3"]{color:#fff;background:linear-gradient(100deg,#ffb733,#ff7f4d);border-color:#f2a12c;box-shadow:0 2px 0 #e08c00}
+.combo-chip[data-lv="3"] b{color:#fff}
+.combo-chip.pop{animation:comboPop .26s ease}
+@keyframes comboPop{0%{transform:scale(.82)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
 .fever-badge{display:none;font-family:var(--mono);font-size:9px;font-weight:900;letter-spacing:.04em;color:#5a3200;
-  background:linear-gradient(120deg,#ffe6a8,#ffb733);border-radius:999px;padding:2px 7px;white-space:nowrap;flex:0 0 auto}
+  background:linear-gradient(120deg,#ffe6a8,#ffb733);border-radius:999px;padding:2px 6px;white-space:nowrap;flex:0 0 auto}
 .fever-badge.on{display:inline-block;animation:feverPulse 1s ease-in-out infinite}
 @keyframes feverPulse{0%,100%{box-shadow:0 0 8px rgba(255,183,51,.5)}50%{box-shadow:0 0 20px rgba(255,183,51,.95)}}
 .hud-extra{display:none;font-family:var(--mono);font-size:10px;color:#b06f00;flex:0 0 auto;white-space:nowrap}
 .hud-extra .hl{color:#e2576f;font-weight:900}
+.hud-extra.hot{color:#e2576f;animation:hotBlink .7s steps(2,end) infinite}
+@keyframes hotBlink{50%{opacity:.35}}
 .score{font-family:var(--mono);font-size:12px;font-weight:900;color:#c48d00;flex:0 0 auto;min-width:16px;text-align:right}
+.hud.score-bump .score{animation:scoreBump .3s ease}
+@keyframes scoreBump{0%{transform:scale(1)}45%{transform:scale(1.28);color:#e08c00}100%{transform:scale(1)}}
 .hud.narrow .hud-stage span{display:none}
 .hud.narrow .hud-prog{display:none}
+.hud.narrow .combo-chip{font-size:0;padding:1px 5px}
+.hud.narrow .combo-chip b{font-size:11px}
 
-/* --------------------------------------------------------------- 미션 줄 */
+/* --------------------------------------------------------------- 주문 줄 */
 .play-head{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;width:100%}
-.prompt{margin:0;min-height:26px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:nowrap;
-  font-size:clamp(12px,3.1vw,13.5px);line-height:1.45;font-weight:800;letter-spacing:-.01em;text-align:center;
-  color:var(--pk-ink);padding:3px 4px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.prompt{margin:0;min-height:32px;max-height:44px;overflow:hidden;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  font-size:clamp(11.5px,3vw,13.5px);line-height:1.36;font-weight:800;letter-spacing:-.01em;text-align:center;
+  color:var(--pk-ink);padding:2px 4px;max-width:100%;word-break:keep-all}
 .prompt b{color:#0b8a9b}
-.prompt .num{font-family:var(--mono);color:#c48d00;font-size:11px}
-.timerbar{display:none;height:4px;width:100%;border-radius:99px;background:#e9f1f8;overflow:hidden;margin:1px 0 1px}
-.timerbar.on{display:block}
-.timerbar i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#7ad0f5,#ffc53d);transform-origin:left center}
-.timerbar i.low{background:linear-gradient(90deg,#ff8fa3,#ff6a6a)}
+.prompt .ordno{font-family:var(--mono);font-size:10px;font-weight:900;color:#c48d00;background:#fffaea;
+  border:1px solid #ffe6a8;border-radius:6px;padding:0 5px;margin-right:5px;white-space:nowrap}
+/* 작업 시간 게이지 */
+.workbar{display:none;align-items:center;gap:6px;width:100%;padding:0 2px;height:15px}
+.workbar.on{display:flex}
+.workbar .wb-lb{flex:0 0 auto;font-size:8.5px;font-weight:900;letter-spacing:.1em;color:#b4862c}
+.workbar .wb-track{flex:1 1 auto;height:8px;border-radius:99px;background:#e9f1f8;overflow:hidden;
+  box-shadow:inset 0 1px 2px rgba(31,71,110,.10)}
+.workbar .wb-track i{display:block;height:100%;width:100%;border-radius:99px;transform-origin:left center;
+  background:linear-gradient(90deg,#5fd7b8,#ffc53d);transition:background .25s}
+.workbar .wb-track i.low{background:linear-gradient(90deg,#ff9f43,#ff5f6d)}
+.workbar .wb-num{flex:0 0 auto;font-family:var(--mono);font-size:10px;font-weight:900;color:#7d8da6;min-width:30px;text-align:right}
+.workbar .wb-num.low{color:#e2576f}
 
 /* --------------------------------------------------------- 9:16 캐비닛 */
 .cabinet{position:relative;flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;padding:0}
@@ -470,4 +497,45 @@ body.paused .combo-pop{display:none}
 @media (max-width:560px){
   .report-actions{flex-wrap:wrap;gap:7px}
   .report-actions .btn{flex:1 1 46%;min-width:0;white-space:nowrap}
+}
+
+/* ==========================================================================
+   입체 공방 러시 — 돌리기(스핀) 조작 카드
+   ========================================================================== */
+.spin-row{display:flex;gap:4px;height:38px}
+.spin-card{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;padding:0 4px;
+  border-radius:11px;border:1.5px solid var(--pk-line2);background:#fff;color:var(--pk-soft);font-size:10.5px;font-weight:800;
+  cursor:pointer;box-shadow:0 3px 0 #e6eef7;transition:.14s;white-space:nowrap;overflow:hidden;position:relative}
+.spin-card .sc-ic{font-size:13px;line-height:1;color:#59b6e8;flex:0 0 auto}
+.spin-card .sc-nm{overflow:hidden;text-overflow:ellipsis}
+.spin-card.on{border-color:#7fc7f0;background:linear-gradient(180deg,#f2fbff,#e1f3ff);color:#14587e;box-shadow:0 3px 0 #bfe2fa}
+.spin-card.on .sc-ic{color:#2f9fe0}
+.spin-card.good{border-color:#7fd8a0;background:#effdf5;color:#0b7d63;box-shadow:0 3px 0 #c8ecd6}
+.spin-card.bad{border-color:#ffb0bd;background:#fff2f5;color:#b33049;box-shadow:0 3px 0 #ffd6dc}
+.spin-card.dim{opacity:.45}
+.spin-card:disabled{cursor:default}
+.spin-card .sc-need{position:absolute;right:4px;top:2px;font-family:var(--mono);font-size:7.5px;color:#a9bccf}
+
+/* 스핀 안내 — 캔버스 아래 짧은 지시 */
+.spin-tip{display:flex;align-items:center;justify-content:center;gap:5px;font-size:10px;font-weight:800;color:#3d7ea6;
+  height:16px;letter-spacing:-.01em}
+.spin-tip i{font-style:normal;animation:swipeHint 1.1s ease-in-out infinite}
+@keyframes swipeHint{0%,100%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
+
+@media (min-width:768px) and (max-width:1023px){
+  .spin-row{height:48px;gap:6px}
+  .spin-card{font-size:12.5px;border-radius:13px;gap:6px}
+  .spin-card .sc-ic{font-size:16px}
+  .spin-tip{font-size:12px;height:20px}
+  .prompt{-webkit-line-clamp:2;font-size:15px;max-height:50px}
+  .workbar{height:18px}
+  .workbar .wb-track{height:10px}
+}
+@media (max-width:400px){
+  .spin-card{font-size:9.5px;padding:0 2px;gap:2px}
+  .spin-card .sc-ic{display:none}
+  .combo-chip{display:none}
+}
+@media (max-width:340px){
+  .workbar .wb-lb{display:none}
 }

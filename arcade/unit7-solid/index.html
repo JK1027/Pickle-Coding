@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>입체 도형 공방 — 중1 수학 7단원 | 피클 아케이드</title>
-<meta name="description" content="중1 수학 7단원 입체도형의 성질. 아크릴 도형을 스와이프로 베어 단면을 만들고, 물을 부어 원뿔 1 : 구 2 : 원기둥 3을 확인하는 30문제 실시간 슬라이스 아케이드.">
+<title>입체 공방 러시 — 중1 수학 7단원 | 피클 아케이드</title>
+<meta name="description" content="중1 수학 7단원 입체도형의 성질. 공방 컨베이어 벨트로 올라오는 주문을, 평면도형을 돌려 회전체로 만들고 쓸어 베어 단면을 내고 물을 부어 출고하는 30주문 러시 아케이드.">
 <meta name="theme-color" content="#f6e7cf">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fff3c9'/%3E%3Cpath d='M7 11.5 L16 7 L25 11.5 V20.5 L16 25 L7 20.5 Z' fill='none' stroke='%230f9c86' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M7 11.5 L16 16 L25 11.5 M16 16 V25' fill='none' stroke='%230f9c86' stroke-width='1.4' opacity='.55'/%3E%3Ccircle cx='16' cy='16' r='2.2' fill='%23e0961a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../css/arcade.css?v=3">
-<link rel="stylesheet" href="./park.css?v=6">
-<link rel="stylesheet" href="./css/theme.css?v=19">
+<link rel="stylesheet" href="./park.css?v=7">
+<link rel="stylesheet" href="./css/theme.css?v=20">
 <style>
-  /* ================= 9:16 세로 아케이드 캐비닛 셸 ================= */
+  /* ================= 세로 아케이드 캐비닛 셸 ================= */
   :root{--zgreen:#2f9fe0;--zpurple:#8f7be8;--zred:#e2576f}
   html,body{height:100%}
   body{overflow-x:hidden}
@@ -20,7 +20,7 @@
   .screen.on{display:flex}
   @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
-  /* 플레이 화면은 세로 스크롤 0 — HUD + 미션 + 9:16 캔버스 + 조작 바 */
+  /* 플레이 화면은 세로 스크롤 0 — HUD + 주문 줄 + 캔버스 + 조작 바 */
   body.playing{overflow:hidden;overscroll-behavior:none}
   html.playing{overflow:hidden;overscroll-behavior:none}
   body.playing .app{height:var(--app-h,100dvh);height:var(--app-h,100svh);min-height:0;max-width:1180px}
@@ -51,9 +51,9 @@
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
   /* ============================================ 반응형 — 와이드 캔버스
-     모바일 세로(767px 이하): 9:16 세로 단일 칼럼 몰입 모드 그대로.
-     태블릿·PC(768px 이상): 9:16 틀을 풀고 캔버스를 가로로 넓게(4:3~16:10)
-       화면 중심에 크게 채운다. 좌/우 카드는 폭이 충분한 PC에서만 슬림하게. */
+     모바일 세로(767px 이하): 세로 단일 칼럼 몰입 모드 그대로.
+     태블릿·PC(768px 이상): 틀을 풀고 캔버스를 가로로 넓게(4:3~16:10) 채운다.
+     좌/우 카드는 폭이 충분한 PC에서만 슬림하게. */
   .side{display:none}
 
   @media (min-width:768px){
@@ -70,7 +70,6 @@
     .screen[data-screen="play"] .stage>.cabinet{grid-area:2/1/3/2;width:100%;height:100%;min-height:0;justify-self:stretch}
     .screen[data-screen="play"] .stage>.controls{grid-area:3/1/4/2;justify-self:center}
   }
-  /* 폭이 충분한 PC(1360px 이상)에서만 좌/우 슬림 카드를 캔버스 양옆에 붙인다 */
   @media (min-width:1360px){
     body.playing .app{max-width:1820px}
     .screen[data-screen="play"] .stage{
@@ -100,26 +99,26 @@
       </div>
     </div>
     <div class="t-main">
-      <div class="t-art"><canvas id="cv-title"></canvas><span class="t-art-tag">입체 도형 공방</span></div>
+      <div class="t-art"><canvas id="cv-title"></canvas><span class="t-art-tag">입체 공방 러시</span></div>
       <div class="t-copy">
         <p class="kicker">중1 수학 · 7단원 · 입체도형</p>
-        <h1>입체 도형<span class="sub">공방</span></h1>
-        <p class="lead">아크릴 도형을 <b>쓸어 베어</b> 단면을 꺼내고,<br>물을 부어 <b>원뿔 1 : 구 2 : 원기둥 3</b>을 확인하는 공방.</p>
+        <h1>입체 공방<span class="sub">러시</span></h1>
+        <p class="lead">벨트 위로 올라오는 <b>주문서</b>를 받아,<br>평면도형을 <b>돌려</b> 입체로 만들고 <b>쓸어 베어</b> 단면을 낸다.</p>
         <div class="facts">
-          <span>6스테이지 · 30문제</span>
-          <span>스와이프로 베기</span>
-          <span>단면 · 부피 비 · 겉넓이</span>
+          <span>6스테이지 · 30주문</span>
+          <span>돌리기 · 베기 · 붓기</span>
+          <span>콤보 · 피버 ×2</span>
         </div>
         <div class="t-cta">
-          <button class="btn lime xl" id="btn-start" type="button">공방 열기 <span class="k">Enter</span></button>
+          <button class="btn lime xl" id="btn-start" type="button">공방 가동 <span class="k">Enter</span></button>
           <button class="btn xl" id="btn-continue" type="button">이어하기</button>
         </div>
         <div class="t-modes">
           <button class="mode-card ta" id="btn-timeattack" type="button">
-            <b>⏱ 60초 타임어택</b><span>제한 시간 안에 최대한 많이</span>
+            <b>⏱ 60초 러시</b><span>60초 동안 최대한 많이 출고</span>
           </button>
-          <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 모드</b><span>콤보로 점수 쌓기</span></button>
-          <button class="mode-card" id="btn-challenge" type="button"><b>★ 챌린지</b><span>실수 1회면 종료</span></button>
+          <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 벨트</b><span>콤보로 점수 쌓기</span></button>
+          <button class="mode-card" id="btn-challenge" type="button"><b>★ 함정 러시</b><span>실수 1회면 종료</span></button>
         </div>
         <p class="t-best" id="title-best">아직 기록이 없어요</p>
         <button class="t-reset" id="btn-reset" type="button">이 기기 기록 지우기</button>
@@ -141,7 +140,7 @@
       <p class="intro-text" id="intro-text"></p>
       <div class="intro-tip"><span>🎯</span><div id="intro-tip"></div></div>
       <div class="intro-foot">
-        <span class="intro-meta" id="intro-rounds">3문제 · 3분</span>
+        <span class="intro-meta" id="intro-rounds">3주문 · 3분</span>
         <button class="btn lime" id="btn-intro-go" type="button">시작</button>
       </div>
     </div>
@@ -153,9 +152,9 @@
       <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
       <button class="icon-btn" id="btn-guide" aria-label="조작·공식 가이드">?</button>
       <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">튜토리얼</span></div>
-      <div class="dots" id="hud-dots"></div>
-      <span class="hud-prog" id="hud-prog">1/30</span>
+      <span class="combo-chip" id="combo-chip">콤보 <b>×0</b></span>
       <span class="fever-badge" id="fever-badge">FEVER ×2</span>
+      <span class="hud-prog" id="hud-prog">1/30</span>
       <span class="hud-extra" id="hud-extra"></span>
       <span class="score" id="hud-score">0</span>
       <button class="icon-btn" id="btn-sound2" aria-label="소리">🔊</button>
@@ -164,23 +163,27 @@
     <div class="stage">
       <div class="play-head" id="play-head">
         <p class="prompt" id="prompt" aria-live="polite"></p>
-        <div class="timerbar" id="timerbar"><i id="timerfill"></i></div>
+        <div class="workbar" id="timerbar">
+          <span class="wb-lb">작업</span>
+          <div class="wb-track"><i id="timerfill"></i></div>
+          <span class="wb-num" id="timer-num">—</span>
+        </div>
       </div>
 
       <div class="cabinet" id="cabinet">
         <div class="canvas-wrap" id="wrap">
-          <canvas id="cv" role="img" aria-label="입체 도형 공방 게임 화면"></canvas>
+          <canvas id="cv" role="img" aria-label="입체 공방 러시 게임 화면"></canvas>
           <div class="target-card" id="target-card">
-            <span class="cap" id="tc-cap">목표 단면</span>
+            <span class="cap" id="tc-cap">주문</span>
             <canvas id="cv-target" width="112" height="112"></canvas>
-            <span class="nm" id="tc-name">원</span>
+            <span class="nm" id="tc-name">원기둥</span>
           </div>
           <div class="meter" id="cup-meter">
             <span class="mm-lb">부은 양</span>
             <div class="mm-bar"><i id="cup-fill"></i></div>
             <b id="cup-val">0컵</b>
           </div>
-          <div class="swipe-hint" id="swipe-hint"><i>✋</i><em>도형 위를 쓸어 베세요</em></div>
+          <div class="swipe-hint" id="swipe-hint"><i>✋</i><em>도형을 좌우로 문질러 돌려라</em></div>
           <div class="feed" id="feedback" style="visibility:hidden">
             <div class="fb-in">
               <canvas class="fb-diag" id="cv-diag" width="2" height="2"></canvas>
@@ -196,6 +199,15 @@
       <aside class="side side-l" aria-hidden="true">
         <section class="scard">
           <h4><span class="sct">📖 입체도형 핵심 공식</span><span class="scs">7단원</span></h4>
+          <div class="srule">
+            <span class="srule-lb">평면도형 → 회전체</span>
+            <ul>
+              <li><b>직사각형</b><span>→ 원기둥</span></li>
+              <li><b>직각삼각형</b><span>→ 원뿔</span></li>
+              <li><b>반원</b><span>→ 구</span></li>
+              <li><b>직각사다리꼴</b><span>→ 원뿔대</span></li>
+            </ul>
+          </div>
           <div class="srule">
             <span class="srule-lb">회전체 단면 규칙</span>
             <ul>
@@ -213,7 +225,6 @@
               <li><span>원기둥</span><code>2πr² + 2πrh</code></li>
               <li><span>원뿔</span><code>πr² + πrl</code></li>
               <li><span>구</span><code>4πr²</code></li>
-              <li><span>직육면체</span><code>2(ab + bc + ca)</code></li>
             </ul>
           </div>
         </section>
@@ -229,16 +240,17 @@
         <section class="scard">
           <h4><span class="sct">✂️ 공방 조작 가이드</span></h4>
           <ul class="skey">
-            <li><span>3D 스와이프 베기</span><kbd>마우스 드래그</kbd></li>
+            <li><span>평면도형 돌리기</span><kbd>도형 좌우 드래그</kbd></li>
+            <li><span>도형 고르기</span><kbd>1 2 3</kbd></li>
+            <li><span>단면 베기</span><kbd>도형 위 스와이프</kbd></li>
+            <li><span>칼날 방향</span><kbd>← →</kbd></li>
             <li><span>물 붓기</span><kbd>꾹 누르기 · Space</kbd></li>
-            <li><span>전개도 조립</span><kbd>− / + → 접기</kbd></li>
-            <li><span>칼날 방향</span><kbd>1 2 3 4</kbd></li>
             <li><span>베기 · 접기 · 확인</span><kbd>Enter</kbd></li>
             <li><span>다시 · 나가기</span><kbd>R · Esc</kbd></li>
           </ul>
         </section>
         <section class="scard now">
-          <h4><span class="sct">💡 지금 모드 안내</span><span class="scs" id="side-mode-tag">베기</span></h4>
+          <h4><span class="sct">💡 지금 주문 안내</span><span class="scs" id="side-mode-tag">돌리기</span></h4>
           <p class="smode" id="side-mode"></p>
           <p class="stip" id="side-tip"></p>
         </section>
@@ -255,7 +267,7 @@
       <div class="clear-rows" id="clear-rows"></div>
       <div class="clear-actions">
         <button class="btn lime xl" id="btn-clear-next" type="button">다음 스테이지 →</button>
-        <button class="btn" id="btn-clear-ta" type="button">⏱ 60초 타임어택</button>
+        <button class="btn" id="btn-clear-ta" type="button">⏱ 60초 러시</button>
         <button class="btn ghost" id="btn-clear-home" type="button">아케이드 홈</button>
       </div>
     </div>
@@ -284,16 +296,19 @@
 <div class="help" id="help">
   <div class="help-card">
     <h3>조작 한눈에</h3>
-    <p class="sub">화면을 쓸어 베는 게 가장 빠릅니다. 버튼·키보드로도 끝까지 플레이할 수 있어요.</p>
-    <div class="help-row"><span>도형 베기</span><kbd>도형 위를 드래그 · 스와이프</kbd></div>
-    <div class="help-row"><span>칼날 방향 바꾸기</span><kbd>1 2 3 4 / ← →</kbd></div>
-    <div class="help-row"><span>베기 · 접기 · 확인</span><kbd>Enter</kbd></div>
+    <p class="sub">벨트 위 주문 카드가 다음 주문입니다. 손가락 하나로 전부 됩니다.</p>
+    <div class="help-row"><span>평면도형을 돌려 회전체 만들기</span><kbd>도형 위를 좌우로 문지르기</kbd></div>
+    <div class="help-row"><span>돌릴 도형 고르기</span><kbd>도형 카드 탭 · 1 2 3</kbd></div>
+    <div class="help-row"><span>단면 베기</span><kbd>도형 위를 쓸어 긋기</kbd></div>
+    <div class="help-row"><span>칼날 방향 바꾸기</span><kbd>방향 버튼 · ← →</kbd></div>
     <div class="help-row"><span>물 붓기</span><kbd>화면 꾹 · Space</kbd></div>
-    <div class="help-row"><span>다시 시도</span><kbd>R</kbd></div>
+    <div class="help-row"><span>출고 · 접기 · 확인</span><kbd>Enter</kbd></div>
+    <div class="help-row"><span>다시 처리하기</span><kbd>R</kbd></div>
     <div class="help-row"><span>일시정지 · 나가기</span><kbd>✕ / Esc</kbd></div>
     <div class="help-formula">
-      <p class="hf-lb">7단원 공식 한눈에</p>
+      <p class="hf-lb">7단원 한눈에</p>
       <ul>
+        <li><b>평면도형 → 회전체</b><span>직사각형→원기둥 / 직각삼각형→원뿔 / 반원→구 / 직각사다리꼴→원뿔대</span></li>
         <li><b>회전체 단면</b><span>축에 수직 → 원 / 축을 포함 → 직사각형 · 이등변삼각형 · 사다리꼴</span></li>
         <li><b>부피 비</b><span>원뿔 <i>1</i> : 구 <i>2</i> : 원기둥 <i>3</i> (반지름 같고 원기둥 높이 = 지름)</span></li>
         <li><b>겉넓이</b><span>원기둥 2πr² + 2πrh / 원뿔 πr² + πrl / 구 4πr²</span></li>
@@ -307,7 +322,7 @@
 <div class="pause" id="pause-ov" aria-hidden="true">
   <div class="pause-card">
     <p class="pause-kicker">일시정지</p>
-    <h3 id="pause-title">① 튜토리얼 · 칼날의 방향</h3>
+    <h3 id="pause-title">① 튜토리얼 · 공방 오픈</h3>
     <p class="pause-goal" id="pause-goal"></p>
     <div class="pause-stats" id="pause-stats"></div>
     <div class="pause-acts">
@@ -316,7 +331,7 @@
       <button class="btn" id="btn-restart" type="button">이 스테이지 처음부터</button>
       <button class="btn ghost" id="btn-quit" type="button">나가기</button>
     </div>
-    <p class="pause-note">일시정지 중에는 시간이 멈춥니다 · 계속하기는 Enter</p>
+    <p class="pause-note">일시정지 중에는 작업 시간이 멈춥니다 · 계속하기는 Enter</p>
   </div>
 </div>
 
@@ -326,8 +341,9 @@
 <script>window.__errs=[];addEventListener('error',function(e){window.__errs.push((e.message||'')+' @'+(e.filename||'')+':'+(e.lineno||''))});addEventListener('unhandledrejection',function(e){window.__errs.push('rejection '+e.reason)});</script>
 <script src="../js/save.js?v=2"></script>
 <script src="../js/report.js?v=6"></script>
-<script src="./js/data.js?v=4"></script>
-<script src="./js/audio.js?v=4"></script>
-<script src="./js/engine.js?v=69"></script>
+<script src="./js/data.js?v=5"></script>
+<script src="./js/render3d.js?v=1"></script>
+<script src="./js/audio.js?v=5"></script>
+<script src="./js/engine.js?v=70"></script>
 </body>
 </html>

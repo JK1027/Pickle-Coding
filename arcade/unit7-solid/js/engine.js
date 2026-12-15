@@ -1566,7 +1566,8 @@
     if (!ST.queue.length) { fillQueue(); }
     var r = ST.round = ST.queue[0];
     if (!r) { stageClear(); return; }
-    ST.phase = 'arrive';
+    ST.phase = 'work';
+    ST.stats.orders++;
     ST.tries = 0; ST.ok = false; ST.sel = 0; ST.cupCount = 0;
     sc.auto = null;
     ST.pieces = {};
@@ -2645,11 +2646,6 @@
       var m = ST.round.mode;
       /* 벨트 슬라이드 */
       if (sc.beltSlide > 0) sc.beltSlide = Math.max(0, sc.beltSlide - dt / 320);
-      /* 등장 → 작업 시작 */
-      if (ST.phase === 'arrive' && now() - sc.arriveAt > 320) {
-        ST.phase = 'work';
-        ST.stats.orders++;
-      }
       /* 작업 게이지 — 전개도를 접은 뒤 겉넓이를 고르는 동안에도 흐른다 */
       if (ST.phase === 'work' || ST.phase === 'folded') {
         if (ST.gMax > 0) {

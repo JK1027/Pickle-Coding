@@ -823,20 +823,23 @@
     var barW = Math.min(w, 660);
     var barX = x0 + (w - barW) / 2;
     var barH = clamp(h * 0.11, 30, 50);
-    var barY = y0 + Math.max(42, h * 0.30);
+    var stripH = Math.min(42, h * 0.13);
+    var blockH = 26 + barH + 46 + stripH;
+    var blockTop = y0 + Math.max(6, (h - blockH) * 0.46);
+    var barY = blockTop + 26 + barH * 0.5;
     var val = d.value;
 
-    txt(ctx, '관제소 확률 게이지', barX, y0 + Math.min(15, h * 0.05), Math.min(13, w * 0.03), INK, 900);
+    txt(ctx, '관제소 확률 게이지', barX, blockTop + Math.min(14, h * 0.045), Math.min(13, w * 0.03), INK, 900);
     /* 현재 값 칩 */
     var chipW = Math.min(112, w * 0.24), chipH = Math.min(24, h * 0.06);
     ctx.save();
     ctx.fillStyle = d.state === 'bad' ? ROSE_L : MINT_LL;
     ctx.strokeStyle = d.state === 'bad' ? ROSE : 'rgba(47,191,160,.55)';
     ctx.lineWidth = 1.3;
-    rr(ctx, barX + barW - chipW, y0 + 2, chipW, chipH, 10);
+    rr(ctx, barX + barW - chipW, blockTop + 1, chipW, chipH, 10);
     ctx.fill(); ctx.stroke();
     ctx.restore();
-    mtx(ctx, '지금 ' + val.toFixed(2), barX + barW - chipW / 2, y0 + 2 + chipH * 0.66,
+    mtx(ctx, '지금 ' + val.toFixed(2), barX + barW - chipW / 2, blockTop + 1 + chipH * 0.66,
       Math.min(11, chipH * 0.52), d.state === 'bad' ? ROSE_D : MINT_D, 900, 'center');
 
     /* 게이지 트랙 */

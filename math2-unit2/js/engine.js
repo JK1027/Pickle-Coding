@@ -77,6 +77,8 @@
     /* 공백·쉼표·단위 제거 */
     s = s.replace(/[\s,]/g, "");
     s = s.replace(/(개|번|도|배|가지|명|칸|제곱)$/g, "");
+    /* 소수점만 있는 표기 정리: "2." → 2, ".5" → 0.5 */
+    s = s.replace(/^\.(\d)/, "0.$1").replace(/(\d)\.$/, "$1");
     /* 변수 이름과 지수 기호는 값만 남긴다 (a^5, x5, a5 → 5) */
     s = s.replace(/^[a-z]+[\^]?/g, "");
     s = s.replace(/^[\^]/g, "");
@@ -99,6 +101,7 @@
 
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true;
+  let saveDisabled = false; /* 진행 기록을 지운 직후에는 다시 쓰지 않는다 */
   function saveNote() {
     const el = $("saveStateNote");
     if (!el) return;
@@ -107,6 +110,7 @@
       : "이 브라우저에서는 진행이 저장되지 않습니다. 창을 닫으면 처음부터 시작합니다.";
   }
   function save() {
+    if (saveDisabled) return; /* 초기화 직후 — pagehide 저장이 지운 기록을 되살리지 않게 */
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); saveOk = true; }
     catch (e) { if (saveOk) { saveOk = false; saveNote(); } }
   }
@@ -1232,6 +1236,13 @@
 
   /* ───────────────────────── 퍼즐: 입력 ───────────────────────── */
   function buildFields(container, fields) {
+    /* 입력 형식은 칸마다 붙는 ‘숫자만’ 표와 함께, 칸 위에 한 줄로 상시 안내한다 */
+    if (!container.querySelector(".input-guide")) {
+      const guide = document.createElement("div");
+      guide.className = "input-guide";
+      guide.textContent = "숫자만 적으세요 · 단위·공백은 빼고 · 분수는 1/2처럼 적어도 됩니다";
+      container.appendChild(guide);
+    }
     const grid = document.createElement("div");
     grid.className = "field-grid" + (fields.length >= 4 ? " cols-2" : "");
     fields.forEach((f) => {
@@ -1912,6 +1923,7 @@
         return;
       }
       clearInterval(resetTick);
+      saveDisabled = true; /* pagehide 저장이 지운 기록을 되살리지 않게 */
       clearSave();
       resetArmed = false;
       location.reload();
@@ -2003,6 +2015,9 @@
       if (!state.progress[1]) state.progress[1] = blankProgress();
       if (!state.progress[2]) state.progress[2] = blankProgress();
       state.traps = state.traps || [];
+      /* 저장된 시작 시각은 지난 구간의 시각이다 — 다시 열었으니 타이틀에서부터 새로 잰다.
+         (그대로 두면 앱을 닫아 둔 시간이 기록 시간에 더해진다) */
+      state.stageStartedAt = 0;
     }
     buildMotes();
     buildAmbient();

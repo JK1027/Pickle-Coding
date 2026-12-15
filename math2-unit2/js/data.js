@@ -455,7 +455,7 @@ const GAME = {
                 key: "k2", label: "3x−(x−3)의 x의 계수", ans: "h:370cabd5",
                 format: "숫자만", width: 3,
                 traps: {
-                  "h:310ca263": { who: "minjun", text: "빼는 식의 부호를 바꾸지 않았다. −(x−3)은 −x+3이다." },
+                  "h:310ca263": { who: "minjun", text: "−를 x에도 붙여 +x로 바꿨다. −(x−3)은 −x+3이므로 3x−x=2x다." },
                   "h:360caa42": { who: "hangyeol", text: "x항끼리 모아야 해요. 3x 하나만 남으면 안 돼요." },
                 },
               },
@@ -468,7 +468,7 @@ const GAME = {
                 key: "k4", label: "(3x²y)²÷9x²y의 계수", ans: "h:340ca71c",
                 format: "숫자만", width: 3,
                 traps: {
-                  "h:72452f0e": { who: "minjun", text: "계수 3을 제곱하지 않았다. (3x²y)²의 계수는 9다." },
+                  "h:b74e2943": { who: "minjun", text: "계수 3을 제곱하지 않아 3÷9가 됐다. (3x²y)²의 계수는 9다." },
                   "h:3c0cb3b4": { who: "hangyeol", text: "나누기를 아직 안 했어요. 9를 9로 나누면 1이에요." },
                 },
               },

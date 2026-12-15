@@ -305,6 +305,8 @@
     $("trSteps").textContent = label || "";
     buildTransitionPapers();
     Sound.sfx.paper();
+    /* 방을 넘는 2.1초 동안 BGM을 살짝 내려 종이·문·발소리가 묻히지 않게 한다 */
+    Sound.duck && Sound.duck(1700, 0.6);
     tr.timers.push(setTimeout(() => Sound.sfx.footsteps(3, 0.32, 0.12), 120));
     tr.timers.push(setTimeout(() => Sound.sfx.doorCreak(), 780));
     tr.timers.push(setTimeout(() => { if (onSwap) onSwap(); }, 560));
@@ -1203,7 +1205,7 @@
     }
     const paint = () => {
       const left = Math.max(0, Math.ceil((coolUntil - Date.now()) / 1000));
-      note.textContent = left > 0 ? `연속 세 번 틀렸어요. ${left}초 뒤에 다시 해요.` : "";
+      note.textContent = left > 0 ? `자물쇠가 스스로 잠겼다 · ${left}초 뒤에 다시` : "";
     };
     paint();
     if (coolTimer) clearInterval(coolTimer);
@@ -1299,6 +1301,8 @@
     save();
     Sound.sfx.unlock();
     Sound.sfx.lockClick();
+    /* 해제음·파티클·flash가 한꺼번에 터지는 순간 — BGM을 눌러 효과음을 들리게 한다 */
+    Sound.duck && Sound.duck(1100, 0.55);
     flashBurst();
     const ok = document.createElement("div");
     ok.className = "ok-flash";
@@ -1436,6 +1440,15 @@
     }
     return null;
   }
+  /* 짚은 칸을 바로 잡아 준다 — 오답 뒤에 입력칸을 찾아 헤매지 않고, 한 번 치면 덮어써진다 */
+  function focusWrongField(body, fields, values) {
+    if (!fields || !fields.length) return;
+    const f = fields.find((x) => !numEq(values[x.key], x.answer));
+    if (!f) return;
+    const inp = body.querySelector(`input[data-key="${f.key}"]`);
+    if (!inp) return;
+    try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) { try { inp.focus(); } catch (e2) {} }
+  }
   function renderFields(body, pz, room, done) {
     if (pz.dataNote) {
       const n = document.createElement("div");
@@ -1459,6 +1472,7 @@
       if (trap) {
         markWrong(room); recordTrap(room, trap.who, trap.text);
         Sound.sfx.wrong(); shakeCard(); setFeedback(body, trap.who, trap.text);
+        focusWrongField(body, pz.fields, vals);
         return;
       }
       const allRight = pz.fields.every((f) => numEq(vals[f.key], f.answer));
@@ -1467,6 +1481,7 @@
         const w = pz.wrong || { who: "soyul", text: "…잠깐. 다시 세 보자." };
         recordTrap(room, w.who, w.text);
         Sound.sfx.wrong(); shakeCard(); setFeedback(body, w.who, w.text);
+        focusWrongField(body, pz.fields, vals);
         return;
       }
       btn.disabled = true;
@@ -2187,11 +2202,14 @@
       const trap = findTrap(pz.fields, vals);
       if (trap) {
         markWrong(room); recordTrap(room, trap.who, trap.text);
-        Sound.sfx.wrong(); shakeCard(); setFeedback(body, trap.who, trap.text); return;
+        Sound.sfx.wrong(); shakeCard(); setFeedback(body, trap.who, trap.text);
+        focusWrongField(body, pz.fields, vals);
+        return;
       }
       if (!pz.fields.every((f) => numEq(vals[f.key], f.answer))) {
         markWrong(room); const w = pz.wrong;
-        recordTrap(room, w.who, w.text); Sound.sfx.wrong(); shakeCard(); setFeedback(body, w.who, w.text); return;
+        recordTrap(room, w.who, w.text); Sound.sfx.wrong(); shakeCard(); setFeedback(body, w.who, w.text);
+        focusWrongField(body, pz.fields, vals); return;
       }
       if (pz.line && !picked) {
         setFeedback(body, "harin", "마지막 줄을 아직 고르지 않았어요. 이 문은, 적어야 닫혀요.");
@@ -2470,6 +2488,10 @@
         stateMap[p] = Math.max(0, Math.min(pz.maxExp || 4, stateMap[p] + d));
         val.textContent = stateMap[p];
         card.classList.toggle("on", stateMap[p] > 0);
+        /* 금지 카드를 다시 0으로 빼면 '걸린' 표시도 같이 풀린다 */
+        if (!(pz.forbidden && stateMap[pz.forbidden] > 0)) wrap.classList.remove("stuck");
+        const fb = document.querySelector("#puzzleBody .fb");
+        if (fb) fb.remove();
         renderProduct();
       }));
       cards.appendChild(card);
@@ -2503,17 +2525,24 @@
           card.classList.toggle("on", stateMap[p] > 0);
         }
       });
+      if (!(pz.forbidden && stateMap[pz.forbidden] > 0)) wrap.classList.remove("stuck");
       renderProduct();
     }
 
+    function focusFirst() {
+      const inp = body.querySelector('input[data-key="first"]');
+      if (!inp) return;
+      try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) { try { inp.focus(); } catch (e2) {} }
+    }
     function submit() {
       if (pz.first) {
         const vals = readFields(body);
-        if (vals.first === "") { setFeedback(body, "harin", "첫 칸이 비어 있어요. 소수의 개수부터."); Sound.sfx.wrong(); return; }
+        if (vals.first === "") { setFeedback(body, "harin", "첫 칸이 비어 있어요. 소수의 개수부터."); Sound.sfx.wrong(); focusFirst(); return; }
         if (!numEq(vals.first, pz.first.answer)) {
           const t = findFirstTrap(pz.first, vals.first);
-          if (t) { fail(t.who, t.text); return; }
+          if (t) { fail(t.who, t.text); focusFirst(); return; }
           fail("soyul", "첫 칸이 틀렸어. 소수를 처음부터 다시 세자.");
+          focusFirst();
           return;
         }
       }
@@ -3064,6 +3093,8 @@
   }
 
   /* ───────────────────────── 단서 ───────────────────────── */
+  /* 세 단계의 이름 — 정답을 주지 않고 사고만 이끄는 순서 */
+  const HINT_STEPS = ["접근", "식", "단서"];
   function openHints() {
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
@@ -3080,12 +3111,13 @@
     }
     room.hints.forEach((text, i) => {
       const el = document.createElement("div");
+      const stepName = HINT_STEPS[i] || `HINT ${i + 1}`;
       if (i < used) {
         el.className = "hint-item";
-        el.innerHTML = `<span class="no">HINT ${i + 1}</span>${esc(text)}`;
+        el.innerHTML = `<span class="no">${i + 1} · ${stepName}</span>${esc(text)}`;
       } else {
         el.className = "hint-item locked";
-        el.innerHTML = `<span>🔒</span><span>${i + 1}번째 단서 — 아직 열지 않음</span>`;
+        el.innerHTML = `<span>🔒</span><span>${i + 1} · ${stepName} — 아직 열지 않음</span>`;
       }
       list.appendChild(el);
     });

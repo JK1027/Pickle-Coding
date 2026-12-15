@@ -1,6 +1,9 @@
 /* ==========================================================================
    audio.js — Web Audio 효과음 + BGM
-   효과음은 모두 합성. BGM은 세계관 정본의 EP07 테마(ep07-dawn-theorem.mp3).
+   효과음은 모두 합성(파일 없음). BGM은 세계관 정본의 EP01 테마
+   「새벽 1시의 교실」 = assets/audio/bgm.mp3 (2:00 루프, 68 BPM).
+   밸런스 규격 — BGM 기본 −6.9dB(0.45) · 등장 1.8초 페이드 · 정지 0.9초 페이드
+   · 자물쇠 해제·방 전환 덕킹 −5.2dB(×0.55, 0.18초 내림 → 0.6초 복귀).
    ========================================================================== */
 
 const Sound = (() => {
@@ -222,17 +225,33 @@ const Sound = (() => {
     bgm.load();
   }
 
+  /* 페이드 — 새 페이드가 시작되면 이전 페이드는 끊는다(두 곡선이 볼륨을 두고 싸우지 않게) */
+  let fadeRaf = 0, duckTimer = 0;
   function fadeBgm(target, ms = 1200) {
     if (!bgm) return;
+    if (fadeRaf) cancelAnimationFrame(fadeRaf);
     const from = bgm.volume;
     const t0 = performance.now();
     function step(t) {
       const k = Math.min(1, (t - t0) / ms);
       bgm.volume = Math.max(0, Math.min(1, from + (target - from) * k));
-      if (k < 1) requestAnimationFrame(step);
-      else if (target === 0) bgm.pause();
+      if (k < 1) fadeRaf = requestAnimationFrame(step);
+      else {
+        fadeRaf = 0;
+        if (target === 0) bgm.pause();
+      }
     }
-    requestAnimationFrame(step);
+    fadeRaf = requestAnimationFrame(step);
+  }
+
+  /* 덕킹 — 해제음·문소리 같은 효과음이 BGM에 묻히지 않게 잠깐 내렸다 올린다.
+     자물쇠가 열리는 순간(효과음 4~5개가 겹친다)과 방을 넘는 순간(종이·문소리)에 쓴다. */
+  function duck(holdMs = 900, factor = 0.55) {
+    if (!bgm || !bgmOn || bgm.volume <= 0.01) return;
+    const base = bgmVolume;
+    clearTimeout(duckTimer);
+    fadeBgm(base * factor, 180);
+    duckTimer = setTimeout(() => { if (bgmOn) fadeBgm(base, 600); }, holdMs);
   }
 
   function playBgm() {
@@ -247,8 +266,12 @@ const Sound = (() => {
 
   return {
     sfx,
+    duck,
     unlockAudio() { resume(); if (bgmOn) playBgm(); },
     initBgm, playBgm, stopBgm,
+    /* 검수용 — 지금 BGM 볼륨(페이드·덕킹 검증에 쓴다) */
+    get bgmNow() { return bgm ? bgm.volume : -1; },
+    get bgmTarget() { return bgmVolume; },
     get bgmOn() { return bgmOn; },
     get unlocked() { return unlocked; },
     setBgm(on) { bgmOn = !!on; if (bgmOn) playBgm(); else stopBgm(); },

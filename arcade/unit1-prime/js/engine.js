@@ -962,7 +962,7 @@
     var floors = D.bossFloors(S.stage);
     S.boss = {
       name: S.stage.boss.name, floors: floors, idx: 0, state: 'enter',
-      x: W / 2, y: H * 0.33, r: clamp(Math.min(W, H) * 0.15, 46, 96),
+      x: W / 2, y: H * 0.40, r: clamp(Math.min(W, H) * 0.145, 44, 92),
       t: 0, life: 1, maxLife: 1, hitT: 0, hurtT: 0, shieldFlash: 0, stroke: 0,
       crack: 0, entering: 1, flash: 0
     };
@@ -1059,8 +1059,8 @@
     b.flash = Math.max(0, b.flash - dt * 4);
     b.shieldFlash = Math.max(0, b.shieldFlash - dt);
     b.x = W / 2 + Math.sin(S.elapsed * 0.62) * W * 0.19;
-    b.y = H * 0.33 + Math.sin(S.elapsed * 1.15) * H * 0.012;
-    b.r = clamp(Math.min(W, H) * 0.15, 46, 96);
+    b.y = H * 0.40 + Math.sin(S.elapsed * 1.15) * H * 0.012;
+    b.r = clamp(Math.min(W, H) * 0.145, 44, 92);
     if (b.state === 'break') {
       b.t += dt;
       if (b.t > 0.9) {
@@ -1576,7 +1576,7 @@
       var sc = k < 0.2 ? 0.7 + (k / 0.2) * 0.35 : 1 + (k - 0.2) * 0.06;
       c.save();
       c.globalAlpha = clamp(a, 0, 1);
-      c.translate(W / 2, H * 0.36);
+      c.translate(W / 2, S.boss ? H * 0.70 : H * 0.36);
       c.scale(sc, sc);
       c.textAlign = 'center'; c.textBaseline = 'middle';
       var fs2 = clamp(W * 0.052, 20, 40);
@@ -1714,11 +1714,11 @@
       c.font = '900 ' + clamp(r * 0.24, 11, 16) + 'px ' + FONT;
       var tw = c.measureText(txt).width;
       c.fillStyle = 'rgba(6,16,30,.6)';
-      rr(c, -tw / 2 - 10, -r * 1.86, tw + 20, clamp(r * 0.24, 11, 16) * 1.9, 999);
+      rr(c, -tw / 2 - 10, -r * 1.78, tw + 20, clamp(r * 0.24, 11, 16) * 1.9, 999);
       c.fill();
       c.fillStyle = 'rgba(255,244,214,.98)';
       c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText(txt, 0, -r * 1.86 + clamp(r * 0.24, 11, 16) * 0.95);
+      c.fillText(txt, 0, -r * 1.78 + clamp(r * 0.24, 11, 16) * 0.95);
       c.restore();
     }
     /* 아래 — 남은 소인수 점 */

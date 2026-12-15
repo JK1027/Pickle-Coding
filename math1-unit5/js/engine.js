@@ -285,6 +285,8 @@
     buildTransitionDrops();
     Sound.sfx.water();
     tr.timers.push(setTimeout(() => Sound.sfx.footsteps(3, 0.32, 0.12), 120));
+    /* 구역을 넘는 동안 BGM을 살짝 내려 문·발소리가 묻히지 않게 한다 */
+    Sound.duck && Sound.duck(1700, 0.6);
     tr.timers.push(setTimeout(() => Sound.sfx.doorCreak(), 780));
     tr.timers.push(setTimeout(() => { if (onSwap) onSwap(); }, 560));
     void o.offsetWidth;
@@ -1308,6 +1310,8 @@
     prog().solvedAt[room.id] = Date.now();
     save();
     Sound.sfx.unlock();
+    /* 해제음·파티클·flash가 한꺼번에 터지는 순간 — BGM을 눌러 효과음을 들리게 한다 */
+    Sound.duck && Sound.duck(1100, 0.55);
     flashBurst();
     const ok = document.createElement("div");
     ok.className = "ok-flash";
@@ -1482,6 +1486,30 @@
     }
     return null;
   }
+  /* 짚은 칸을 바로잡아 준다 — 오답 뒤에 입력칸을 찾아 헤매지 않고, 한 번 치면 덮어써진다 */
+  function fieldInputs(container) {
+    const roots = [container, document.getElementById("puzzleBody"), document.querySelector("#puzzleModal.open"), document];
+    for (const r of roots) {
+      if (!r || !r.querySelectorAll) continue;
+      const list = [...r.querySelectorAll("input[data-key]")].filter((i) => i.offsetParent !== null);
+      if (list.length) return list;
+    }
+    return [];
+  }
+  function focusWrongField(container, fields, values) {
+    if (!fields || !fields.length) return;
+    const f = fields.find((x) => !numEq(values[x.key], x.answer));
+    if (!f) return;
+    const inp = fieldInputs(container).find((i) => i.dataset.key === f.key);
+    if (!inp) return;
+    try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) { try { inp.focus(); } catch (e2) {} }
+  }
+  function focusEmptyField(container) {
+    const inps = fieldInputs(container);
+    if (!inps.length) return;
+    const empty = inps.find((i) => String(i.value || "").trim() === "") || inps[0];
+    try { empty.focus({ preventScroll: true }); empty.select(); } catch (e) { try { empty.focus(); } catch (e2) {} }
+  }
   function renderFields(body, pz, room, done) {
     if (pz.dataNote) {
       const n = document.createElement("div");
@@ -1497,14 +1525,14 @@
       if (pz.fields.some((f) => vals[f.key] === "")) {
         Sound.sfx.wrong();
         setFeedback(body, "jeongsik", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
-        return;
+        focusEmptyField(document); return;
       }
       const trap = findTrap(pz.fields, vals);
-      if (trap) { bad(room, trap.who, trap.text, body); return; }
+      if (trap) { bad(room, trap.who, trap.text, body); focusWrongField(document, pz.fields, vals); return; }
       if (!pz.fields.every((f) => numEq(vals[f.key], f.answer))) {
         const w = pz.wrong || { who: "jeongsik", text: "…잠깐. 다시 세어 보자." };
         bad(room, w.who, w.text, body);
-        return;
+        focusWrongField(document, pz.fields, vals); return;
       }
       btn.disabled = true;
       good();
@@ -1562,14 +1590,14 @@
           if (step.fields.some((f) => vals[f.key] === "")) {
             Sound.sfx.wrong();
             setFeedback(fbBox, "jeongsik", "빈칸을 채워.");
-            return;
+            focusEmptyField(document); return;
           }
           const trap = findTrap(step.fields, vals);
-          if (trap) { bad(room, trap.who, trap.text, fbBox); return; }
+          if (trap) { bad(room, trap.who, trap.text, fbBox); focusWrongField(document, step.fields, vals); return; }
           if (!step.fields.every((f) => numEq(vals[f.key], f.answer))) {
             const w = step.wrong || pz.wrong;
             bad(room, w.who, w.text, fbBox);
-            return;
+            focusWrongField(document, step.fields, vals); return;
           }
           good();
           resetStreak(room);
@@ -2045,7 +2073,7 @@
         return;
       }
       const trap = findTrap(pz.fields, vals);
-      if (trap) { bad(room, trap.who, trap.text, fbBox); return; }
+      if (trap) { bad(room, trap.who, trap.text, fbBox); focusWrongField(document, pz.fields, vals); return; }
       if (!pz.fields.every((f) => numEq(vals[f.key], f.answer))) {
         bad(room, pz.wrong.who, pz.wrong.text, fbBox);
         return;
@@ -2544,7 +2572,7 @@
           return;
         }
         const trap = findTrap(pz.fields, vals);
-        if (trap) { bad(room, trap.who, trap.text, fbBox); return; }
+        if (trap) { bad(room, trap.who, trap.text, fbBox); focusWrongField(document, pz.fields, vals); return; }
         if (!pz.fields.every((f) => numEq(vals[f.key], f.answer))) {
           bad(room, "jeongsik", "그래프의 점을 다시 읽어. 세로 값이 거리야.", fbBox);
           return;
@@ -2620,10 +2648,10 @@
       if (pz.fields.some((f) => vals[f.key] === "")) {
         Sound.sfx.wrong();
         setFeedback(fbBox, "jeongsik", "빈칸을 다 채워.");
-        return;
+        focusEmptyField(document); return;
       }
       const trap = findTrap(pz.fields, vals);
-      if (trap) { bad(room, trap.who, trap.text, fbBox); return; }
+      if (trap) { bad(room, trap.who, trap.text, fbBox); focusWrongField(document, pz.fields, vals); return; }
       if (!pz.fields.every((f) => numEq(vals[f.key], f.answer))) {
         bad(room, "jeongsik", "손잡이를 움직여 점의 세로 값을 다시 읽어 봐.", fbBox);
         return;
@@ -2813,7 +2841,7 @@
       if (!solvedMirror) {
         if (Math.abs(value - target) > 0.001) {
           const trap = pz.traps && pz.traps[String(value)];
-          if (trap) { bad(room, trap.who, trap.text, fbBox); return; }
+          if (trap) { bad(room, trap.who, trap.text, fbBox); focusWrongField(document, pz.fields, vals); return; }
           bad(room, pz.wrong.who, pz.wrong.text, fbBox);
           return;
         }
@@ -2827,10 +2855,10 @@
       if (pz.fields.some((f) => vals[f.key] === "")) {
         Sound.sfx.wrong();
         setFeedback(fbBox, "jeongsik", "값부터. 빈칸을 다 채워.");
-        return;
+        focusEmptyField(document); return;
       }
       const trap = findTrap(pz.fields, vals);
-      if (trap) { bad(room, trap.who, trap.text, fbBox); return; }
+      if (trap) { bad(room, trap.who, trap.text, fbBox); focusWrongField(document, pz.fields, vals); return; }
       if (!pz.fields.every((f) => numEq(vals[f.key], f.answer))) {
         bad(room, pz.wrong.who, pz.wrong.text, fbBox);
         return;
@@ -2878,10 +2906,10 @@
         if (pz.fields.some((f) => vals[f.key] === "")) {
           Sound.sfx.wrong();
           setFeedback(fbBox, "jeongsik", "빈칸을 다 채워.");
-          return;
+          focusEmptyField(document); return;
         }
         const trap = findTrap(pz.fields, vals);
-        if (trap) { bad(room, trap.who, trap.text, fbBox); return; }
+        if (trap) { bad(room, trap.who, trap.text, fbBox); focusWrongField(document, pz.fields, vals); return; }
         if (!pz.fields.every((f) => numEq(vals[f.key], f.answer))) {
           bad(room, pz.wrong.who, pz.wrong.text, fbBox);
           return;
@@ -3256,10 +3284,10 @@
       if (pz.fields.some((f) => vals[f.key] === "")) {
         Sound.sfx.wrong();
         setFeedback(fbBox, "jeongsik", "빈칸을 다 채워.");
-        return;
+        focusEmptyField(document); return;
       }
       const trap = findTrap(pz.fields, vals);
-      if (trap) { bad(room, trap.who, trap.text, fbBox); return; }
+      if (trap) { bad(room, trap.who, trap.text, fbBox); focusWrongField(document, pz.fields, vals); return; }
       if (!pz.fields.every((f) => numEq(vals[f.key], f.answer))) {
         bad(room, pz.wrong.who, pz.wrong.text, fbBox);
         return;
@@ -3310,6 +3338,8 @@
   }
 
   /* ───────────────────────── 단서 ───────────────────────── */
+  /* 세 단계의 이름 — 정답을 주지 않고 사고만 이끄는 순서 */
+  const HINT_STEPS = ["접근", "식", "단서"];
   function openHints() {
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
@@ -3333,10 +3363,10 @@
       const el = document.createElement("div");
       if (i < used) {
         el.className = "hint-item";
-        el.innerHTML = `<span class="no">HINT ${i + 1}</span>${esc(text)}`;
+        el.innerHTML = `<span class="no">${i + 1} · ${HINT_STEPS[i] || "HINT " + (i + 1)}</span>${esc(text)}`;
       } else {
         el.className = "hint-item locked";
-        el.innerHTML = `<span>🔒</span><span>${i + 1}번째 단서 — 아직 열지 않음</span>`;
+        el.innerHTML = `<span>🔒</span><span>${i + 1} · ${HINT_STEPS[i] || "HINT " + (i + 1)} — 아직 열지 않음</span>`;
       }
       list.appendChild(el);
     });

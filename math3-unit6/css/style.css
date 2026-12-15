@@ -2328,3 +2328,16 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .circle-gadget > .cg-stage svg { max-height: 172px; }
   .circle-gadget > .cg-stage { align-self: center; }
 }
+
+/* 원 도해 — 정원 유지, 좁은 화면에서도 넘치지 않게 */
+.fig-wrap { display: flex; justify-content: center; }
+.fig-wrap svg { display: block; width: 100%; max-width: 300px; height: auto; }
+.fg-ring { fill: none; stroke: rgba(239,230,210,.6); stroke-width: 1.6; }
+.fg-disc { fill: rgba(239,230,210,.04); stroke: none; }
+.fg-line { fill: none; stroke: rgba(239,230,210,.8); stroke-width: 1.5; }
+.fg-radius { stroke: rgba(131,216,199,.8); stroke-width: 1.4; }
+.fg-right { fill: none; stroke: rgba(131,216,199,.8); stroke-width: 1.2; }
+.fg-dot { fill: #ffc98f; }
+.fg-dot.p { fill: #83d8c7; }
+.fg-lab { fill: #efe6d2; font-family: var(--sans); font-size: 11.5px; }
+@media (max-width: 520px) { .fig-wrap svg { max-width: 250px; } }

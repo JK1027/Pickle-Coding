@@ -4319,6 +4319,78 @@
       return input;
     }
 
+    /* 원 도해 — 390px에서도 타원이 되지 않게 SVG 정원으로 그린다 */
+    function addFigure(host, kind) {
+      const NS = 'xmlns="http://www.w3.org/2000/svg"';
+      let svg = "";
+      if (kind === "tangent") {
+        const cx = 108, cy = 104, r = 58, px = 250;
+        const d = px - cx, al = Math.acos(r / d);
+        const ax = cx + Math.cos(al) * r, ay = cy - Math.sin(al) * r;
+        const bx = cx + Math.cos(al) * r, by = cy + Math.sin(al) * r;
+        svg = `<svg ${NS} viewBox="0 0 300 208" role="img" aria-label="외부점 P에서 그은 두 접선과 반지름">
+          <circle class="fg-ring" cx="${cx}" cy="${cy}" r="${r}"/>
+          <circle class="fg-disc" cx="${cx}" cy="${cy}" r="${r}"/>
+          <line class="fg-line" x1="${px}" y1="${cy}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}"/>
+          <line class="fg-line" x1="${px}" y1="${cy}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}"/>
+          <line class="fg-radius" x1="${cx}" y1="${cy}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}"/>
+          <line class="fg-radius" x1="${cx}" y1="${cy}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}"/>
+          <path class="fg-right" d="M ${(ax - 11).toFixed(1)} ${ay.toFixed(1)} h 11 v 11"/>
+          <circle class="fg-dot" cx="${cx}" cy="${cy}" r="3"/>
+          <circle class="fg-dot p" cx="${px}" cy="${cy}" r="3.4"/>
+          <text class="fg-lab" x="${cx - 13}" y="${cy - 8}">O</text>
+          <text class="fg-lab" x="${px - 6}" y="${cy - 12}">P</text>
+          <text class="fg-lab" x="${(ax + 6).toFixed(1)}" y="${(ay - 6).toFixed(1)}">A</text>
+          <text class="fg-lab" x="${(bx + 6).toFixed(1)}" y="${(by + 14).toFixed(1)}">B</text>
+        </svg>`;
+      } else if (kind === "semicircle") {
+        const cx = 150, cy = 132, r = 92;
+        const ang = -62 * Math.PI / 180;
+        const px2 = cx + Math.cos(ang) * r, py2 = cy + Math.sin(ang) * r;
+        const uA = [(cx - r) - px2, cy - py2], uB = [(cx + r) - px2, cy - py2];
+        const nA = Math.hypot(uA[0], uA[1]), nB = Math.hypot(uB[0], uB[1]);
+        const q1 = [px2 + (uA[0] / nA) * 11, py2 + (uA[1] / nA) * 11];
+        const q2 = [px2 + (uA[0] / nA) * 11 + (uB[0] / nB) * 11, py2 + (uA[1] / nA) * 11 + (uB[1] / nB) * 11];
+        const q3 = [px2 + (uB[0] / nB) * 11, py2 + (uB[1] / nB) * 11];
+        svg = `<svg ${NS} viewBox="0 0 300 208" role="img" aria-label="지름 AB에 대한 반원과 원주각">
+          <path class="fg-ring" d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}"/>
+          <path class="fg-disc" d="M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy} Z"/>
+          <line class="fg-line" x1="${cx - r}" y1="${cy}" x2="${cx + r}" y2="${cy}"/>
+          <line class="fg-line" x1="${cx - r}" y1="${cy}" x2="${px2.toFixed(1)}" y2="${py2.toFixed(1)}"/>
+          <line class="fg-line" x1="${cx + r}" y1="${cy}" x2="${px2.toFixed(1)}" y2="${py2.toFixed(1)}"/>
+          <path class="fg-right" d="M ${q1[0].toFixed(1)} ${q1[1].toFixed(1)} L ${q2[0].toFixed(1)} ${q2[1].toFixed(1)} L ${q3[0].toFixed(1)} ${q3[1].toFixed(1)}"/>
+          <circle class="fg-dot p" cx="${px2.toFixed(1)}" cy="${py2.toFixed(1)}" r="3.4"/>
+          <circle class="fg-dot" cx="${cx}" cy="${cy}" r="3"/>
+          <text class="fg-lab" x="${cx - r - 14}" y="${cy + 6}">A</text>
+          <text class="fg-lab" x="${cx + r + 6}" y="${cy + 6}">B</text>
+          <text class="fg-lab" x="${(px2 + 7).toFixed(1)}" y="${(py2 - 6).toFixed(1)}">C</text>
+          <text class="fg-lab" x="${cx - 13}" y="${cy - 8}">O</text>
+        </svg>`;
+      } else if (kind === "cyclic") {
+        const cx = 150, cy = 108, r = 78;
+        const pt = (deg) => [cx + Math.cos(deg * Math.PI / 180) * r, cy + Math.sin(deg * Math.PI / 180) * r];
+        const A = pt(206), B = pt(292), C = pt(16), D = pt(104);
+        svg = `<svg ${NS} viewBox="0 0 300 208" role="img" aria-label="원에 내접한 사각형">
+          <circle class="fg-ring" cx="${cx}" cy="${cy}" r="${r}"/>
+          <circle class="fg-disc" cx="${cx}" cy="${cy}" r="${r}"/>
+          <path class="fg-line" d="M ${A[0].toFixed(1)} ${A[1].toFixed(1)} L ${B[0].toFixed(1)} ${B[1].toFixed(1)} L ${C[0].toFixed(1)} ${C[1].toFixed(1)} L ${D[0].toFixed(1)} ${D[1].toFixed(1)} Z"/>
+          <circle class="fg-dot" cx="${A[0].toFixed(1)}" cy="${A[1].toFixed(1)}" r="3"/>
+          <circle class="fg-dot" cx="${B[0].toFixed(1)}" cy="${B[1].toFixed(1)}" r="3"/>
+          <circle class="fg-dot" cx="${C[0].toFixed(1)}" cy="${C[1].toFixed(1)}" r="3"/>
+          <circle class="fg-dot" cx="${D[0].toFixed(1)}" cy="${D[1].toFixed(1)}" r="3"/>
+          <text class="fg-lab" x="${(A[0] - 15).toFixed(1)}" y="${(A[1] + 4).toFixed(1)}">A</text>
+          <text class="fg-lab" x="${(B[0] - 4).toFixed(1)}" y="${(B[1] - 8).toFixed(1)}">B</text>
+          <text class="fg-lab" x="${(C[0] + 6).toFixed(1)}" y="${(C[1] + 4).toFixed(1)}">C</text>
+          <text class="fg-lab" x="${(D[0] - 4).toFixed(1)}" y="${(D[1] + 16).toFixed(1)}">D</text>
+        </svg>`;
+      }
+      if (!svg) return;
+      const box = document.createElement("div");
+      box.className = "fig-wrap";
+      box.innerHTML = svg;
+      host.appendChild(box);
+    }
+
     function stepNum(step) {
       const wrap = document.createElement("div");
       wrap.className = "num-gadget";
@@ -4334,7 +4406,14 @@
         q.textContent = step.prompt;
         wrap.appendChild(q);
       }
+      if (step.question) {
+        const q = document.createElement("div");
+        q.className = "puzzle-question small";
+        q.textContent = step.question;
+        wrap.appendChild(q);
+      }
       stepWrap.appendChild(wrap);
+      if (step.figure) addFigure(wrap, step.figure);
       valueRow(wrap, step);
     }
 

@@ -291,6 +291,7 @@
     $("trSub").textContent = target.topic || "";
     $("trSteps").textContent = label || "";
     buildTransitionPapers();
+    if (Sound.duck) Sound.duck(1700, 0.6);
     Sound.sfx.paper();
     tr.timers.push(setTimeout(() => Sound.sfx.footsteps(3, 0.32, 0.12), 120));
     tr.timers.push(setTimeout(() => Sound.sfx.doorCreak(), 780));
@@ -1185,6 +1186,7 @@
     prog().solvedAt = prog().solvedAt || {};
     prog().solvedAt[room.id] = Date.now();
     save();
+    if (Sound.duck) Sound.duck(1100, 0.55);
     Sound.sfx.unlock();
     Sound.sfx.lockClick();
     flashBurst();
@@ -2499,6 +2501,13 @@
       stepHadWrong = true;
       countStep(false);
       markWrong(room);
+    }
+    /* 오답 뒤에는 그 칸으로 커서를 돌려준다 — 손으로 다시 찾지 않게 (완성도 기준표 3축) */
+    function focusWrong(el) {
+      if (!el) return;
+      setTimeout(() => {
+        try { el.focus({ preventScroll: true }); if (el.select) el.select(); } catch (e) {}
+      }, 40);
     }
     function next(ms) {
       countStep(!stepHadWrong);
@@ -3915,7 +3924,7 @@
           Sound.sfx.wrong(); return;
         }
         const hit = (step.traps || []).find((t) => nearEnough(v, Number(t.v)));
-        if (hit) { fail(hit); return; }
+        if (hit) { fail(hit); focusWrong(coef); return; }
         if (nearEnough(v, Number(step.answer))) {
           btn.disabled = true;
           Sound.sfx.pickup();
@@ -3923,7 +3932,7 @@
           next(420);
           return;
         }
-        fail(step.wrong);
+        fail(step.wrong); focusWrong(coef);
       }
       btn.addEventListener("click", submit);
       [coef, rad].forEach((inp) => inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } }));
@@ -3989,7 +3998,7 @@
           Sound.sfx.wrong(); return;
         }
         const hit = (step.traps || []).find((t) => nearEnough(v, Number(t.v)));
-        if (hit) { fail(hit); return; }
+        if (hit) { fail(hit); focusWrong(a); return; }
         if (nearEnough(v, Number(step.answer))) {
           btn.disabled = true;
           Sound.sfx.pickup();
@@ -3997,7 +4006,7 @@
           next(420);
           return;
         }
-        fail(step.wrong);
+        fail(step.wrong); focusWrong(a);
       }
       btn.addEventListener("click", submit);
       [a, b].forEach((inp) => inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } }));
@@ -4047,9 +4056,9 @@
           Sound.sfx.wrong(); return;
         }
         const hit = (step.traps || []).find((t) => nearEnough(v, Number(t.v)));
-        if (hit) { fail(hit); return; }
+        if (hit) { fail(hit); focusWrong(input); return; }
         if (nearEnough(v, Number(step.answer))) { btn.disabled = true; Sound.sfx.pickup(); next(380); return; }
-        fail(step.wrong);
+        fail(step.wrong); focusWrong(input);
       }
       btn.addEventListener("click", submit);
       input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });

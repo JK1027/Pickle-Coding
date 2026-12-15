@@ -64,7 +64,7 @@ const GAME = {
             { who: "yerin", text: "예린입니다. 스물여섯, 마지막 제자예요." },
             { who: "dogyeong", text: "닿지 않고 재야 해. 잰 값만으로." },
             { who: "narr", text: "(측량대에는 줄자와 반원 각도기, 그리고 실에 매단 쇠추가 있다.)" },
-            { who: "narr", text: "(탑 그림자가 마당에 길게 누워 있다. 해가 아직 낮다. 그림자를 재면 지금이 마지막 기회다.)" },
+            { who: "narr", text: "(탑 그림자가 마당에 길게 누워 있다. 지금이 마지막 기회다.)" },
             { who: "dogyeong", text: "새벽 다섯 시까지. 그때까지 재지 못하면 이 줄은 성문에 붙는다." },
             { who: "narr", text: "(도경이 빨간 펜을 귀에 꽂고 줄자를 푼다. 자국이 손바닥에 남았다.)" },
           ],
@@ -82,7 +82,7 @@ const GAME = {
             {
               id: "protractor", x: 30, y: 56, label: "반원 각도기", icon: "◠",
               lines: [
-                { who: "narr", text: "황동 반원 각도기. 눈금이 5도 간격으로 새겨져 있고, 30·45·60에 홈이 파여 있다." },
+                { who: "narr", text: "황동 반원 각도기. 5도 눈금이고 30·45·60에 홈이 파여 있다." },
                 { who: "yerin", text: "30, 45, 60만 홈이 깊어요. 많이 쓴 각이에요." },
                 { who: "dogyeong", text: "그 셋은 30·45·60의 삼각비로 값이 정해져. 외우지 않아도 나와." },
               ],
@@ -127,7 +127,7 @@ const GAME = {
           id: "s1r1", no: "02", name: "비의 방", nameEn: "THE ROOM OF RATIOS",
           topic: "삼각비의 뜻 · 변의 이름", clock: "00:20", bg: "./assets/img/room-ratio.jpg",
           enter: [
-            { who: "narr", text: "(비의 방. 바닥에 직각삼각형이 황동으로 박혀 있다. 세 변에 이름표를 끼우는 홈이 있다.)" },
+            { who: "narr", text: "(비의 방. 바닥에 직각삼각형이 박혀 있다. 세 변에 이름표 홈이 있다.)" },
             { who: "yerin", text: "삼각비가 각이에요?" },
             { who: "dogyeong", text: "비야. 각이 변의 비로 바뀌는 거지." },
             { who: "yerin", text: "각 하나가 비가 된다고요?" },
@@ -151,7 +151,7 @@ const GAME = {
               id: "scale", x: 68, y: 52, label: "비 저울 세 칸", icon: "⚖",
               lines: [
                 { who: "narr", text: "저울에 세 칸이 있다. 높이/빗변, 밑변/빗변, 높이/밑변." },
-                { who: "dogyeong", text: "sin은 높이를 빗변으로, cos은 밑변을 빗변으로, tan는 높이를 밑변으로 나눠." },
+                { who: "dogyeong", text: "sin은 높이, cos은 밑변, 둘 다 빗변으로. tan만 밑변으로." },
                 { who: "yerin", text: "tan만 빗변을 안 써요." },
                 { who: "dogyeong", text: "그래. 그래서 tan만 1보다 클 수 있어." },
               ],
@@ -160,7 +160,7 @@ const GAME = {
             {
               id: "oldBlueprint", x: 78, y: 30, label: "도경의 옛 도면", icon: "▤",
               lines: [
-                { who: "narr", text: "낡은 도면. 3, 4, 5에 동그라미가 쳐 있고, 옆에 sin·cos·tan이 적혀 있다." },
+                { who: "narr", text: "낡은 도면. 3, 4, 5에 동그라미가 있고 sin·cos·tan이 적혀 있다." },
                 { who: "dogyeong", text: "처음 배울 때 내가 적은 거야. 3-4-5 하나면 셋 다 나와." },
                 { who: "yerin", text: "지금은 안 보세요?" },
                 { who: "dogyeong", text: "지금은 봐. 매번 봐. 잊어버리니까." },
@@ -259,11 +259,11 @@ const GAME = {
           id: "s1r2", no: "03", name: "삼각자 세 장", nameEn: "THE THREE SET SQUARES",
           topic: "30°·45°·60°의 삼각비", clock: "00:55", bg: "./assets/img/room-triangle.jpg",
           enter: [
-            { who: "narr", text: "(삼각자 세 장. 벽에 30도, 45도, 60도 삼각자가 걸려 있다. 아래에 값 표가 있다.)" },
+            { who: "narr", text: "(삼각자 세 장. 벽에 30도, 45도, 60도 삼각자가 걸려 있다.)" },
             { who: "yerin", text: "특수각은 외워야 해요?" },
             { who: "dogyeong", text: "외우지 마. 삼각형을 그려." },
             { who: "yerin", text: "그리면 값이 나와요?" },
-            { who: "dogyeong", text: "30과 60은 정삼각형을 반으로 자른 거고, 45는 정사각형을 반으로 자른 거야." },
+            { who: "dogyeong", text: "30과 60은 정삼각형 반쪽, 45는 정사각형 반쪽이야." },
             { who: "narr", text: "(표에 세 줄이 비어 있다. 30도, 45도, 60도.)" },
             { who: "yerin", text: "표가 비어 있네요." },
             { who: "dogyeong", text: "네가 채워. 손으로 채운 표는 안 잊어." },
@@ -274,7 +274,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "세 삼각자에 각이 새겨져 있다. 30, 45, 60." },
                 { who: "yerin", text: "30도는 제일 짧은 변이 반이에요." },
-                { who: "dogyeong", text: "정삼각형을 반으로 자르면 30·60·90이 나와. 빗변이 2, 짧은 변이 1, 긴 변이 √3." },
+                { who: "dogyeong", text: "정삼각형을 반으로 자르면 30·60·90이야. 변의 비는 1 : √3 : 2." },
               ],
               found: "삼각자의 각인 — 30은 1 : √3 : 2, 45는 1 : 1 : √2.",
             },
@@ -283,7 +283,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "값 표. 30도와 60도 줄에 손때가 묻어 있다. 45도 줄은 비어 있다." },
                 { who: "yerin", text: "45도 줄만 비었어요." },
-                { who: "dogyeong", text: "45도는 두 변이 같아. 비가 1 : 1 : √2야. 그래서 값이 제일 단순해." },
+                { who: "dogyeong", text: "45도는 두 변이 같아. 비가 1 : 1 : √2야." },
               ],
               found: "표의 빈칸 — 45도 줄이 비어 있다. 1 : 1 : √2.",
             },
@@ -301,7 +301,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "연필 끝이 뾰족하다. 표 옆 여백에 √3/2이라고 작게 적혀 있다." },
                 { who: "yerin", text: "60도 줄에 적어 둔 거예요. 30도랑 헷갈려서요." },
-                { who: "dogyeong", text: "√3/2은 60도 쪽이야. 30도의 sin은 1/2. 긴 변이 어디 있는지 봐." },
+                { who: "dogyeong", text: "√3/2는 60도 쪽이야. 30도의 sin은 1/2." },
               ],
               found: "예린의 연필 — 여백에 √3/2. 60도 값이다.",
             },
@@ -387,7 +387,7 @@ const GAME = {
           id: "s1r3", no: "04", name: "여각 다이얼", nameEn: "THE COMPLEMENT DIAL",
           topic: "여각의 관계 · 예각의 삼각비", clock: "01:30", bg: "./assets/img/room-dial.jpg",
           enter: [
-            { who: "narr", text: "(여각 다이얼. 벽에 황동 원판이 서 있고, 옆에 거울이 비스듬히 걸려 있다.)" },
+            { who: "narr", text: "(여각 다이얼. 벽에 황동 원판과 비스듬한 거울이 있다.)" },
             { who: "yerin", text: "여각이 뭐예요?" },
             { who: "dogyeong", text: "두 각을 더해서 90도가 되는 짝. 30과 60, 40과 50." },
             { who: "yerin", text: "짝이면 뭐가 같아요?" },
@@ -523,7 +523,7 @@ const GAME = {
           id: "s1r4", no: "05", name: "그림자 마당", nameEn: "THE SHADOW YARD",
           topic: "삼각비의 활용 · 그림자의 비", clock: "02:10", bg: "./assets/img/room-shadow.jpg",
           enter: [
-            { who: "narr", text: "(그림자 마당. 막대 하나가 세워져 있고, 그 옆으로 탑 그림자가 길게 누워 있다.)" },
+            { who: "narr", text: "(그림자 마당. 막대 하나와 탑 그림자가 길게 누워 있다.)" },
             { who: "yerin", text: "탑에 안 올라가고 어떻게 재요?" },
             { who: "dogyeong", text: "그림자를 재. 막대와 탑은 같은 해를 받아." },
             { who: "yerin", text: "같은 해를 받으면 비가 같아요?" },
@@ -821,7 +821,7 @@ const GAME = {
           id: "s2r1", no: "01", name: "바뀐 이름", nameEn: "THE SWAPPED NAMES",
           topic: "sin과 cos을 바꾸다", clock: "03:15", bg: "./assets/img/room-rename.jpg",
           enter: [
-            { who: "narr", text: "(같은 측량대. 교정지가 뒤집혀 있다. 뒷면에 유담의 계산이 활자로 찍혀 있다.)" },
+            { who: "narr", text: "(같은 측량대. 교정지가 뒤집혀 있다. 뒷면에 유담의 계산이 있다.)" },
             { who: "dogyeong", text: "잴 수 있음 = 만질 수 있음 → 탑은 안 닿음 → 못 잼." },
             { who: "yerin", text: "첫 줄이 이상해요." },
             { who: "dogyeong", text: "잰다는 건 손으로 만지는 일일까?" },
@@ -1030,12 +1030,12 @@ const GAME = {
           id: "s2r3", no: "03", name: "특수각 표", nameEn: "THE SPECIAL ANGLE TABLE",
           topic: "30·45·60의 표", clock: "04:00", bg: "./assets/img/room-table.jpg",
           enter: [
-            { who: "narr", text: "(특수각 표. 커다란 상아판에 30, 45, 60의 값이 적혀 있다. 절반이 지워져 있다.)" },
+            { who: "narr", text: "(특수각 표. 상아판에 30, 45, 60의 값이 적혀 있다. 절반이 지워져 있다.)" },
             { who: "yerin", text: "표가 지워졌어요." },
             { who: "dogyeong", text: "유담이 지운 게 아니야. 잘못 외운 사람이 지운 거야." },
             { who: "yerin", text: "sin 30도에 √3/2이 적혀 있었어요." },
             { who: "dogyeong", text: "그게 틀린 자리야. 30도에서 긴 변은 밑변이야." },
-            { who: "narr", text: "(삼각자 세 장이 판 아래에 놓여 있다. 1 : √3 : 2와 1 : 1 : √2.)" },
+            { who: "narr", text: "(삼각자 세 장이 판 아래에 있다. 1 : √3 : 2와 1 : 1 : √2.)" },
           ],
           hotspots: [
             {
@@ -1148,7 +1148,7 @@ const GAME = {
           id: "s2r4", no: "04", name: "변형 방 · 측량", nameEn: "THE VARIED SURVEY",
           topic: "거리 12m · 45°와 30°", clock: "04:25", bg: "./assets/img/room-tripod.jpg",
           enter: [
-            { who: "narr", text: "(마당. 삼각대에 올린 각도기가 탑을 향해 있다. 바닥에 12미터 줄자가 펼쳐져 있다.)" },
+            { who: "narr", text: "(마당. 삼각대 각도기가 탑을 향한다. 바닥에 12미터 줄자가 펼쳐져 있다.)" },
             { who: "dogyeong", text: "같은 기믹, 다른 수. 이번엔 12미터야." },
             { who: "yerin", text: "45도면 높이가 12미터…" },
             { who: "dogyeong", text: "그리고 30도면 달라져. 식을 세워." },
@@ -1337,7 +1337,7 @@ const GAME = {
               { who: "dogyeong", text: "20미터." },
               { who: "yerin", text: "제 눈은 19예요. 1미터 틀렸어요." },
               { who: "dogyeong", text: "틀린 게 아니야. 둘 다 적자." },
-              { who: "narr", text: "(도경이 20을 쓰고, 예린이 그 옆에 19를 쓴다. 두 수 사이에 물결표가 그어진다.)" },
+              { who: "narr", text: "(도경이 20을 쓰고, 예린이 옆에 19를 쓴다. 두 수 사이에 물결표가 그어진다.)" },
             ],
             explanation: `
               <h4>닿지 않아도 잰다</h4>

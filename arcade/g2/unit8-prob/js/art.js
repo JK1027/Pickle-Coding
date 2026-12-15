@@ -333,6 +333,15 @@
     ctx.restore();
   }
 
+  /* 칸이 작아지면 줄 수를 줄여 타일을 키운다 (좁은 화면) */
+  function pickCols(n, want, availW, gap) {
+    var minTile = 60;
+    var maxCols = Math.max(1, Math.floor((availW + gap) / (minTile + gap)));
+    var cols = Math.min(want, maxCols);
+    for (var c = cols; c >= 2; c--) if (n % c === 0) return c;
+    return Math.max(1, cols);
+  }
+
   /* ================================================================== ① GRID */
   /* 사건 판 — 칸을 골라 센다 */
   function drawGrid(ctx, area, d, o) {
@@ -358,11 +367,12 @@
 
     y0 += headH + 5; h -= headH + 5;
 
-    var rows = d.rows, cols = d.cols;
     var hintH = Math.min(22, h * 0.10);
     var hdrW = d.bundle ? Math.min(34, w * 0.085) : 0;
     var gap = Math.max(3, Math.min(6, w * 0.014));
     var availW = w - hdrW;
+    var cols = d.bundle ? d.cols : pickCols(d.cells.length, d.cols, availW, 5);
+    var rows = Math.ceil(d.cells.length / cols);
     var cwMax = Math.min(132, availW * 0.46);
     var cw = Math.min((availW - gap * (cols - 1)) / cols, cwMax);
     var gridW = cw * cols + gap * (cols - 1);
@@ -381,16 +391,25 @@
     ctx.fill(); ctx.stroke();
     ctx.setLineDash([]);
     ctx.restore();
-    /* 터널 바닥 결 */
+    /* 터널 바닥 — 원근 결 */
     ctx.save();
-    ctx.globalAlpha = 0.35;
-    ctx.strokeStyle = 'rgba(47,191,160,.22)';
+    ctx.globalAlpha = 0.5;
+    ctx.strokeStyle = 'rgba(47,191,160,.16)';
     ctx.lineWidth = 1;
-    for (var gl = 1; gl < 4; gl++) {
-      var ly = y0 + h * gl / 4;
+    var vpx = x0 + w / 2, vpy = y0 - h * 0.35;
+    for (var gl = 0; gl <= 8; gl++) {
+      var bx = x0 + 6 + (w - 12) * gl / 8;
+      var tx2 = vpx + (bx - vpx) * 0.30;
       ctx.beginPath();
-      ctx.moveTo(x0 + 8, ly);
-      ctx.lineTo(x0 + w - 8, ly);
+      ctx.moveTo(tx2, y0 + 4);
+      ctx.lineTo(bx, y0 + h - 4);
+      ctx.stroke();
+    }
+    for (var gi = 1; gi <= 3; gi++) {
+      var fy2 = y0 + h * (gi / 4);
+      ctx.beginPath();
+      ctx.moveTo(x0 + 10, fy2);
+      ctx.quadraticCurveTo(x0 + w / 2, fy2 - h * 0.03, x0 + w - 10, fy2);
       ctx.stroke();
     }
     ctx.restore();

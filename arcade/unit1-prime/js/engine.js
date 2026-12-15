@@ -1457,30 +1457,42 @@
     var pts = S && S.trail;
     if (!pts || pts.length < 2) return;
     var col = blade(S.prime).rgb;
+    var life = 0.42;
     c.save();
     c.lineCap = 'round'; c.lineJoin = 'round';
-    var passes = [
-      { w: 30, a: 0.13, blur: 26 },
-      { w: 15, a: 0.42, blur: 12 },
-      { w: 5.5, a: 0.95, blur: 0 }
-    ];
-    for (var p = 0; p < passes.length; p++) {
-      var ps = passes[p];
-      for (var i = 1; i < pts.length; i++) {
-        var a = pts[i], b = pts[i - 1];
-        var age = (a.age + b.age) / 2;
-        var k = clamp(1 - age / 0.42, 0, 1);
-        if (k <= 0.02) continue;
-        var head = i / pts.length;
-        c.strokeStyle = 'rgba(' + col + ',' + (ps.a * k * (0.45 + head * 0.55)).toFixed(3) + ')';
-        c.lineWidth = Math.max(1, ps.w * k * (0.5 + head * 0.6));
-        if (ps.blur) { c.shadowColor = 'rgba(' + col + ',.9)'; c.shadowBlur = ps.blur * k; }
-        else c.shadowBlur = 0;
-        c.beginPath();
-        c.moveTo(b.x, b.y);
-        c.lineTo(a.x, a.y);
-        c.stroke();
-      }
+    var newest = pts[pts.length - 1];
+    var kNew = clamp(1 - newest.age / life, 0, 1);
+    /* 넓은 광 — 한 붓으로 */
+    c.beginPath();
+    c.moveTo(pts[0].x, pts[0].y);
+    for (var i = 1; i < pts.length; i++) c.lineTo(pts[i].x, pts[i].y);
+    c.strokeStyle = 'rgba(' + col + ',' + (0.16 * kNew).toFixed(3) + ')';
+    c.lineWidth = 30 * kNew;
+    c.shadowColor = 'rgba(' + col + ',.95)';
+    c.shadowBlur = 26 * kNew;
+    c.stroke();
+    /* 중간 광 */
+    c.beginPath();
+    c.moveTo(pts[0].x, pts[0].y);
+    for (var j = 1; j < pts.length; j++) c.lineTo(pts[j].x, pts[j].y);
+    c.strokeStyle = 'rgba(' + col + ',' + (0.42 * kNew).toFixed(3) + ')';
+    c.lineWidth = 13 * kNew;
+    c.shadowBlur = 10 * kNew;
+    c.stroke();
+    /* 심 — 꼬리로 갈수록 가늘게 */
+    c.shadowBlur = 0;
+    for (var m = 1; m < pts.length; m++) {
+      var a = pts[m], b = pts[m - 1];
+      var age = (a.age + b.age) / 2;
+      var k = clamp(1 - age / life, 0, 1);
+      if (k <= 0.03) continue;
+      var head = m / pts.length;
+      c.strokeStyle = 'rgba(255,255,255,' + (0.9 * k * head).toFixed(3) + ')';
+      c.lineWidth = Math.max(1, 4.6 * k * (0.35 + head * 0.75));
+      c.beginPath();
+      c.moveTo(b.x, b.y);
+      c.lineTo(a.x, a.y);
+      c.stroke();
     }
     c.restore();
   }

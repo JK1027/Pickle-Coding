@@ -69,7 +69,7 @@
     cupTilt: 0, cupTiltT: 0, slosh: 0, spilled: false,
     pieces: {}, folded: false, foldAt: 0, foldK: 0, netScale: 1, netPieces: [], netBox: null, netCenter: { x: 0, y: 0 },
     shake: 0, lw: 1, wide: false,
-    spinA: 0, spinNeed: 1, spinVel: 0, spinTip: 0,
+    spinA: 0, spinNeed: 1, spinVel: 0, spinTip: 0, auto: null,
     arriveAt: 0, shipAt: 0, rejectAt: 0, stamp: null, floats: [],
     beltSlide: 0, beltTick: 0
   };
@@ -340,36 +340,40 @@
   /* --------------------------------------------------------------- 스핀 장면 */
   function drawSpinGauge(ctx, t) {
     var g = clamp(sc.spinA / Math.max(0.001, sc.spinNeed), 0, 1);
-    var w = Math.min(sc.W * 0.66, 320), h = 10 * inkK();
-    var x = (sc.W - w) / 2, y = sc.H * 0.665;
+    var w = Math.min(sc.W * 0.68, 340), h = 13 * inkK();
+    var x = (sc.W - w) / 2, y = sc.H * 0.658;
+    var pad = 9 * inkK();
     ctx.save();
-    ctx.fillStyle = 'rgba(255,255,255,.86)';
-    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x - 8 * inkK(), y - 6 * inkK(), w + 16 * inkK(), h + 12 * inkK(), 99); ctx.fill(); }
-    else ctx.fillRect(x - 8, y - 6, w + 16, h + 12);
-    ctx.fillStyle = '#e6eff8';
+    ctx.fillStyle = 'rgba(255,255,255,.93)';
+    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x - pad, y - pad, w + pad * 2, h + pad * 2, 99); ctx.fill(); }
+    else ctx.fillRect(x - pad, y - pad, w + pad * 2, h + pad * 2);
+    ctx.strokeStyle = 'rgba(120,190,230,.65)';
+    ctx.lineWidth = 1.4 * inkK();
+    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x - pad, y - pad, w + pad * 2, h + pad * 2, 99); ctx.stroke(); }
+    ctx.fillStyle = '#dfeaf5';
     if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, y, w, h, 99); ctx.fill(); }
     else ctx.fillRect(x, y, w, h);
     var gg = ctx.createLinearGradient(x, y, x + w, y);
-    gg.addColorStop(0, '#5fd7b8');
-    gg.addColorStop(0.55, '#68c8f0');
+    gg.addColorStop(0, '#4fd0b0');
+    gg.addColorStop(0.5, '#4bb8ee');
     gg.addColorStop(1, '#ffc53d');
     ctx.fillStyle = gg;
-    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, y, Math.max(2, w * g), h, 99); ctx.fill(); }
-    else ctx.fillRect(x, y, Math.max(2, w * g), h);
-    /* 굴러가는 빛무늬 */
-    var sh = (t * 0.0009) % 1;
-    ctx.globalAlpha = 0.35;
+    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x, y, Math.max(3, w * g), h, 99); ctx.fill(); }
+    else ctx.fillRect(x, y, Math.max(3, w * g), h);
+    var sh = (t * 0.0011) % 1;
+    ctx.globalAlpha = 0.4;
     ctx.fillStyle = '#fff';
-    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x + w * sh, y, 14 * inkK(), h, 99); ctx.fill(); }
+    if (ctx.roundRect) { ctx.beginPath(); ctx.roundRect(x + w * sh, y, 16 * inkK(), h, 99); ctx.fill(); }
     ctx.globalAlpha = 1;
-    ctx.font = '900 ' + (8.5 * inkK()).toFixed(1) + 'px ui-monospace,monospace';
-    ctx.fillStyle = '#3d7ea6';
-    ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('SPIN', x, y - 2 * inkK() - 6 * inkK());
+    ctx.textAlign = 'left';
+    ctx.font = '900 ' + (10 * inkK()).toFixed(1) + 'px Pretendard,"Noto Sans KR",sans-serif';
+    ctx.fillStyle = g >= 1 ? '#0b9d7a' : '#2b6f96';
+    ctx.fillText('돌려!', x + 5 * inkK(), y + h / 2 + 0.5);
     ctx.textAlign = 'right';
+    ctx.font = '900 ' + (10 * inkK()).toFixed(1) + 'px ui-monospace,monospace';
     ctx.fillStyle = g >= 1 ? '#0b9d7a' : '#7d8da6';
-    ctx.fillText(Math.round(g * 100) + '%', x + w, y - 2 * inkK() - 6 * inkK());
+    ctx.fillText(Math.round(g * 100) + '%', x + w - 3 * inkK(), y + h / 2 + 0.5);
     ctx.restore();
   }
 
@@ -1578,6 +1582,7 @@
     if (!r) { stageClear(); return; }
     ST.phase = 'arrive';
     ST.tries = 0; ST.ok = false; ST.sel = 0; ST.cupCount = 0;
+    sc.auto = null;
     ST.pieces = {};
     (r.pieces || []).forEach(function (p) { ST.pieces[p.type] = 0; });
     ST.coeff = 0;
@@ -1841,7 +1846,8 @@
           '<span class="sc-nm">' + esc(pl.name || pid) + '</span></button>';
       }).join('');
       c.innerHTML = '<div class="spin-row">' + cards + '</div>' +
-        '<div class="spin-tip"><i>↔</i> 고른 도형을 좌우로 문질러 한 바퀴 돌려라 (← → · 탭)</div>';
+        '<button class="btn lime big" data-act="spin" type="button">돌리기 <span class="k">Enter</span></button>' +
+        '<div class="spin-tip"><i>↔</i> 도형을 좌우로 문질러도 돌아갑니다</div>';
       return;
     }
     if (r.mode === 'slice') {
@@ -2077,6 +2083,7 @@
     ST.phase = 'work';
     ST.timer = null;
     sc.rejectAt = 0;
+    sc.auto = null;
     setFeedback('');
     buildScene(ST.round);
     if (ST.round.mode === 'spin') { ST.sel = 0; renderControls(); }
@@ -2109,13 +2116,23 @@
   /* ------------------------------------------------------------ 스핀 판정 */
   function addSpin(d) {
     if (!ST.round || ST.round.mode !== 'spin' || ST.phase !== 'work') return;
-    if (sc.spinA >= sc.spinNeed) return;
+    if (sc.auto || sc.spinA >= sc.spinNeed) return;
     sc.spinA = clamp(sc.spinA + d, 0, sc.spinNeed);
     sc.spinVel = Math.min(1, sc.spinVel + Math.abs(d) * 1.6);
     sc.hintDone = true;
     $('swipe-hint').classList.add('hide');
     if (Math.random() < 0.5) A.spin(clamp(sc.spinA / sc.spinNeed, 0, 1));
     if (sc.spinA >= sc.spinNeed) finishSpin();
+  }
+
+  /* [돌리기] 버튼·Enter — 문지르지 않아도 한 번에 돌려 준다(접근성·PC 보조) */
+  function autoSpin() {
+    if (!ST.round || ST.round.mode !== 'spin' || ST.phase !== 'work') return;
+    if (sc.auto) return;
+    sc.hintDone = true;
+    $('swipe-hint').classList.add('hide');
+    sc.auto = { from: sc.spinA, to: sc.spinNeed, at: now(), dur: 760 };
+    A.spin(0.4);
   }
 
   function finishSpin() {
@@ -2660,6 +2677,13 @@
         }
       }
       if (m === 'spin') sc.spinVel = Math.max(0, sc.spinVel - dt / 420);
+      if (m === 'spin' && sc.auto && ST.phase === 'work') {
+        var ap = clamp((now() - sc.auto.at) / sc.auto.dur, 0, 1);
+        sc.spinA = lerp(sc.auto.from, sc.auto.to, easeInOut(ap));
+        sc.spinVel = 1;
+        if (ap >= 1) { sc.auto = null; finishSpin(); }
+        else if (Math.random() < 0.3) A.spin(ap);
+      }
       if (m === 'pour') {
         sc.levelShown = lerp(sc.levelShown, Math.min(1, sc.level), Math.min(1, dt / 90));
         sc.cupTilt = lerp(sc.cupTilt, sc.cupTiltT, Math.min(1, dt / 110));
@@ -2940,8 +2964,10 @@
         if (!ST.round) return;
         if (ST.round.mode === 'slice') commitSlice();
         else if (ST.round.mode === 'pour') commitPour();
+        else if (ST.round.mode === 'spin') autoSpin();
         return;
       }
+      if (act === 'spin') { autoSpin(); return; }
       if (act === 'pour') { actPour(); return; }
       if (act === 'undo') { actUndo(); return; }
       if (act === 'fold') { commitFold(); return; }
@@ -3000,6 +3026,7 @@
           if (ST.round.mode === 'slice') commitSlice();
           else if (ST.round.mode === 'pour') commitPour();
           else if (ST.round.mode === 'net') commitFold();
+          else if (ST.round.mode === 'spin') autoSpin();
         } else if (ST.phase === 'folded') commitArea();
         return;
       }

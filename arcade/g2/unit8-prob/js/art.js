@@ -731,7 +731,9 @@
     var cardW = tall ? Math.min(w * 0.66, 214) : Math.min(w * 0.28, 196);
     var cardH = Math.min(fieldH - 6, tall ? h * 0.26 : 232);
     var cardX = tall ? (x0 + (w - cardW) / 2) : (x0 + w - cardW);
-    var cardY = tall ? (y0 + bandH + 6) : (y0 + (fieldH - cardH) * 0.38);
+    var cardY = tall
+      ? (y0 + bandH + Math.max(6, (fieldH - bandH - cardH) * 0.42))
+      : (y0 + (fieldH - cardH) * 0.38);
 
     ctx.save();
     ctx.fillStyle = '#fff';
@@ -745,8 +747,8 @@
 
     var slotW = cardW * 0.62, slotH = cardH * 0.34;
     var slotX = cardX + (cardW - slotW) / 2;
-    var numY = cardY + cardH * 0.08;
-    var denY = cardY + cardH * 0.56;
+    var numY = cardY + cardH * 0.17;
+    var denY = cardY + cardH * 0.60;
 
     [[d.pick.num, numY, 'num'], [d.pick.den, denY, 'den']].forEach(function (sl) {
       var act = d.slot === sl[2];
@@ -770,8 +772,8 @@
     ctx.strokeStyle = INK;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(cardX + cardW * 0.16, cardY + cardH * 0.48);
-    ctx.lineTo(cardX + cardW * 0.84, cardY + cardH * 0.48);
+    ctx.moveTo(cardX + cardW * 0.16, cardY + cardH * 0.535);
+    ctx.lineTo(cardX + cardW * 0.84, cardY + cardH * 0.535);
     ctx.stroke();
     ctx.restore();
     mtx(ctx, 'PROBABILITY CARD', cardX + cardW * 0.5, cardY + cardH * 0.055 + 2, Math.min(9, cardH * 0.05), GOLD_D, 900, 'center');

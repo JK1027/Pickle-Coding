@@ -1831,6 +1831,13 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .ix-ctl .si-btn { min-height: 26px; padding: 2px 8px; }
 }
 
+/* 좁은 세로 화면(390×844) — 교차판 아래 조작 줄과 하단 고정 버튼이 겹치지 않게 */
+@media (max-width: 480px) and (orientation: portrait) {
+  .ix-plot { width: min(100%, 272px); }
+  .ix-gadget { gap: 8px; padding-bottom: 58px; }
+  .ix-read { font-size: 11px; }
+}
+
 /* 가로로 낮은 화면 — 교차판을 좌우로 나눠 스크롤 없이 */
 @media (max-height: 500px) and (orientation: landscape) {
   .ix-gadget {

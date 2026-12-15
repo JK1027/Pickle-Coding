@@ -302,6 +302,8 @@
     $("trSteps").textContent = label || "";
     buildTransitionPapers();
     Sound.sfx.paper();
+    /* 방을 넘는 2.1초 동안 BGM을 눌러 종이·문·발소리가 묻히지 않게 한다 */
+    Sound.duck && Sound.duck(1700, 0.6);
     tr.timers.push(setTimeout(() => Sound.sfx.footsteps(3, 0.32, 0.12), 120));
     tr.timers.push(setTimeout(() => Sound.sfx.doorCreak(), 780));
     tr.timers.push(setTimeout(() => { if (onSwap) onSwap(); }, 560));
@@ -1314,6 +1316,8 @@
     save();
     Sound.sfx.unlock();
     Sound.sfx.lockClick();
+    /* 해제음·파티클·flash가 한꺼번에 터지는 순간 — BGM을 눌러 '열렸다' 소리를 살린다 */
+    Sound.duck && Sound.duck(1100, 0.55);
     flashBurst();
     const ok = document.createElement("div");
     ok.className = "ok-flash";
@@ -1487,17 +1491,18 @@
   let wrongStreak = 0;
   function noteWrong(room, body) {
     markWrong(room);
+    focusWrongField(body);
     wrongStreak += 1;
-    if (wrongStreak > 0 && wrongStreak % 3 === 0) lockdown(body, 4);
+    if (wrongStreak > 0 && wrongStreak % 3 === 0) lockdown(body, 3);
   }
   function lockdown(body, sec) {
     if (!body || body.querySelector(".lockdown")) return;
     const veil = document.createElement("div");
     veil.className = "lockdown";
     veil.innerHTML = `<div class="ld-card"><div class="ld-ring"></div>
-      <div class="ld-title">잠시 기다려 주세요</div>
+      <div class="ld-title">자물쇠가 스스로 걸렸다</div>
       <div class="ld-count">${sec}</div>
-      <div class="ld-sub">연속으로 틀렸습니다. 단서를 다시 읽고 천천히 넣어 보세요.</div></div>`;
+      <div class="ld-sub">세 번 틀렸다. 숨을 고르고, 단서를 한 번 더 읽고 넣어 보자.</div></div>`;
     body.appendChild(veil);
     const controls = Array.prototype.slice.call(body.querySelectorAll("input, button"));
     const was = controls.map((el) => el.disabled);
@@ -1566,6 +1571,7 @@
 
   /* ───────────────────────── 퍼즐: fields ───────────────────────── */
   function buildFields(container, fields, withGuide = true) {
+    container.__fields = fields;
     const grid = document.createElement("div");
     grid.className = "field-grid";
     fields.forEach((f) => {
@@ -1621,6 +1627,26 @@
     const out = {};
     container.querySelectorAll("input[data-key]").forEach((i) => { out[i.dataset.key] = i.value.trim(); });
     return out;
+  }
+  /* 오답 뒤 틀린 칸으로 커서를 돌려준다 — 입력칸을 손으로 다시 찾지 않게, 한 번 치면 덮어써진다 */
+  function focusWrongField(scope) {
+    let c = scope && scope.__fields ? scope : null;
+    if (!c) {
+      const body = $("puzzleBody");
+      if (body) {
+        c = body.__fields ? body
+          : Array.prototype.slice.call(body.querySelectorAll("*")).find((el) => el.__fields && el.querySelector("input[data-key]")) || null;
+      }
+    }
+    if (!c) return;
+    const fields = c.__fields || [];
+    if (!fields.length) return;
+    const vals = readFields(c);
+    const f = fields.find((x) => !fieldOk(x, vals[x.key]));
+    const inp = c.querySelector(`input[data-key="${(f || fields[0]).key}"]`);
+    if (!inp || inp.disabled) return;
+    try { inp.focus({ preventScroll: true }); inp.select(); }
+    catch (e) { try { inp.focus(); } catch (e2) {} }
   }
   function fieldsForm(container, pz, room, done, label) {
     buildFields(container, pz.fields);
@@ -3475,6 +3501,8 @@
   }
 
   /* ───────────────────────── 단서 ───────────────────────── */
+  /* 세 단계의 이름 — 정답을 주지 않고 사고만 이끄는 순서(접근 → 식 → 단서) */
+  const HINT_STEPS = ["접근", "식", "단서"];
   function openHints() {
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
@@ -3483,12 +3511,13 @@
     list.innerHTML = "";
     room.hints.forEach((text, i) => {
       const el = document.createElement("div");
+      const stepName = HINT_STEPS[i] || `HINT ${i + 1}`;
       if (i < used) {
         el.className = "hint-item";
-        el.innerHTML = `<span class="no">HINT ${i + 1}</span>${esc(text)}`;
+        el.innerHTML = `<span class="no">${i + 1} · ${stepName}</span>${esc(text)}`;
       } else {
         el.className = "hint-item locked";
-        el.innerHTML = `<span>🔒</span><span>${i + 1}번째 단서 — 아직 열지 않음</span>`;
+        el.innerHTML = `<span>🔒</span><span>${i + 1} · ${stepName} — 아직 열지 않음</span>`;
       }
       list.appendChild(el);
     });

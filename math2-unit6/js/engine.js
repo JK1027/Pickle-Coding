@@ -291,6 +291,8 @@
     $("trSteps").textContent = label || "";
     buildTransitionPapers();
     Sound.sfx.paper();
+    /* 방을 넘는 2.1초 동안 BGM을 눌러 종이·문·발소리가 묻히지 않게 한다 */
+    Sound.duck && Sound.duck(1700, 0.6);
     tr.timers.push(setTimeout(() => Sound.sfx.footsteps(3, 0.32, 0.12), 120));
     tr.timers.push(setTimeout(() => Sound.sfx.doorCreak(), 780));
     tr.timers.push(setTimeout(() => { if (onSwap) onSwap(); }, 560));
@@ -1125,6 +1127,7 @@
     const hot = p.wrongStreak[room.id] >= 3;
     if (hot) p.wrongStreak[room.id] = 0;
     save();
+    focusWrongField();
     if (hot) setTimeout(() => lockBriefly($("puzzleBody")), 1500);
   }
 
@@ -1184,6 +1187,8 @@
     save();
     Sound.sfx.unlock();
     Sound.sfx.lockClick();
+    /* 해제음·파티클·flash가 한꺼번에 터지는 순간 — BGM을 눌러 '열렸다' 소리를 살린다 */
+    Sound.duck && Sound.duck(1100, 0.55);
     flashBurst();
     const ok = document.createElement("div");
     ok.className = "ok-flash";
@@ -1278,6 +1283,7 @@
     return isFinite(v) ? v : NaN;
   }
   function buildFields(container, fields, withGuide = true) {
+    container.__fields = fields;
     const grid = document.createElement("div");
     grid.className = "field-grid";
     fields.forEach((f) => {
@@ -1329,6 +1335,26 @@
     const out = {};
     container.querySelectorAll("input[data-key]").forEach((i) => { out[i.dataset.key] = i.value.trim(); });
     return out;
+  }
+  /* 오답 뒤 틀린 칸으로 커서를 돌려준다 — 입력칸을 손으로 다시 찾지 않게, 한 번 치면 덮어써진다 */
+  function focusWrongField(scope) {
+    let c = scope && scope.__fields ? scope : null;
+    if (!c) {
+      const body = $("puzzleBody");
+      if (body) {
+        c = body.__fields ? body
+          : Array.prototype.slice.call(body.querySelectorAll("*")).find((el) => el.__fields && el.querySelector("input[data-key]")) || null;
+      }
+    }
+    if (!c) return;
+    const fields = c.__fields || [];
+    if (!fields.length) return;
+    const vals = readFields(c);
+    const f = fields.find((x) => !numEq(vals[x.key], x.answer));
+    const inp = c.querySelector(`input[data-key="${(f || fields[0]).key}"]`);
+    if (!inp || inp.disabled) return;
+    try { inp.focus({ preventScroll: true }); inp.select(); }
+    catch (e) { try { inp.focus(); } catch (e2) {} }
   }
   function numEq(a, b) {
     if (a === "" || a == null) return false;
@@ -2297,11 +2323,11 @@
     const wrap = document.createElement("div");
     wrap.className = "pz-lock";
     wrap.innerHTML = `<div class="pz-lock-box"><b>잠깐 멈춘다</b>
-      <span>같은 자리에서 세 번 틀렸어. <em>4</em>초 뒤에 다시 열린다.</span></div>`;
+      <span>자물쇠가 스스로 걸렸다. <em>3</em>초 뒤에 다시 열린다.</span></div>`;
     bodyEl.appendChild(wrap);
     bodyEl.classList.add("locked");
     const em = wrap.querySelector("em");
-    let left = 4;
+    let left = 3;
     const t = setInterval(() => {
       left -= 1;
       if (em) em.textContent = String(Math.max(0, left));
@@ -3279,6 +3305,8 @@
   }
 
   /* ───────────────────────── 단서 ───────────────────────── */
+  /* 세 단계의 이름 — 정답을 주지 않고 사고만 이끄는 순서(접근 → 식 → 단서) */
+  const HINT_STEPS = ["접근", "식", "단서"];
   function openHints() {
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
@@ -3287,12 +3315,13 @@
     list.innerHTML = "";
     room.hints.forEach((text, i) => {
       const el = document.createElement("div");
+      const stepName = HINT_STEPS[i] || `HINT ${i + 1}`;
       if (i < used) {
         el.className = "hint-item";
-        el.innerHTML = `<span class="no">HINT ${i + 1}</span>${esc(text)}`;
+        el.innerHTML = `<span class="no">${i + 1} · ${stepName}</span>${esc(text)}`;
       } else {
         el.className = "hint-item locked";
-        el.innerHTML = `<span>🔒</span><span>${i + 1}번째 단서 — 아직 열지 않음</span>`;
+        el.innerHTML = `<span>🔒</span><span>${i + 1} · ${stepName} — 아직 열지 않음</span>`;
       }
       list.appendChild(el);
     });

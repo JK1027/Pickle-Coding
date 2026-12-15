@@ -2253,9 +2253,9 @@
       });
     }
     const btn = submitButton(isPick ? "이 점 찍기" : "이 좌표에 찍기");
+    /* 직접 입력 줄을 찍기 버튼과 함께 바닥에 둔다 — 버튼에 가리지 않게 */
+    if (!isPick) controls.appendChild(fallback);
     controls.appendChild(btn);
-    /* 직접 입력 줄을 찍기 버튼보다 위에 둔다 — 버튼에 가리지 않게 */
-    if (!isPick) stage.appendChild(fallback);
     stage.appendChild(controls);
 
     function paintRead() {

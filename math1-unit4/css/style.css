@@ -1398,13 +1398,13 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 }
 .cg-read b { font-family: var(--mono); color: var(--amber-bright); }
 .cg-controls {
-  display: flex; gap: 8px; align-items: center;
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap;
   position: sticky; bottom: 0; z-index: 2;
   padding: 8px 0 2px;
   background: linear-gradient(0deg, #081116 72%, transparent);
 }
 .cg-controls .btn-primary { width: auto; flex: 1; }
-.cg-fallback { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11px; color: var(--dim); }
+.cg-fallback { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; flex: 1 1 100%; font-size: 11px; color: var(--dim); }
 .cg-fallback label { display: inline-flex; align-items: center; gap: 5px; }
 .cg-fallback input {
   width: 56px; background: rgba(0,0,0,.42); border: 1px solid var(--line);

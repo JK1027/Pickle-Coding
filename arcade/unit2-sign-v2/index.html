@@ -415,7 +415,7 @@
     .screen,.feed,.clear-badge,.record-ribbon,.cert-new{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=22">
+<link rel="stylesheet" href="./park.css?v=23">
 </head>
 <body>
 
@@ -455,10 +455,11 @@
           <button class="mode-card" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>제한 시간 · 점수 등급 · 인증 카드</span></button>
           <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 웨이브</b><span>하트 3개 · 30초마다 가속</span></button>
         </div>
+        <p class="t-keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> 이동 <span>·</span> <kbd>1</kbd><kbd>2</kbd> 레인 선택 <span>·</span> <kbd>Enter</kbd> 시작 <span>·</span> 사격은 자동</p>
         <p class="t-best" id="title-best">아직 기록이 없어요</p>
         <button class="t-reset" id="btn-reset" type="button">이 기기 기록 지우기</button>
       </div>
-      <div class="t-art"><canvas id="cv-title"></canvas></div>
+      <div class="t-art"><canvas id="cv-title"></canvas><span class="t-art-tag" aria-hidden="true"><b>+5</b> vs <i>×2</i> · 어느 쪽이 더 커질까?</span></div>
     </div>
   </section>
 
@@ -666,6 +667,6 @@
 <script src="./js/data.js?v=15"></script>
 <script src="./js/art.js?v=9"></script>
 <script src="./js/audio.js?v=8"></script>
-<script src="./js/engine.js?v=113"></script>
+<script src="./js/engine.js?v=114"></script>
 </body>
 </html>

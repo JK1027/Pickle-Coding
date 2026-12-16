@@ -874,3 +874,150 @@ body.fever .hud-squad b{color:#8a6100 !important}
   .controls{gap:3px;padding-top:0}
   .stage{gap:3px}
 }
+
+/* ==========================================================================
+   v114(D): 데스크톱 좌우 여백·캔버스 크기 + 타이틀 완성도
+   - 캔버스 비율 확대는 engine.js sizeCabinet()이 담당(최대 1.00). 여기는
+     스테이지 폭 상한을 그에 맞추고, 남는 여백을 배경 연출로 채운다.
+   - 초광폭(>=1680px)에서는 사이드 패널을 되살려 여백을 정보로 채운다.
+     캔버스는 높이·비율로 크기가 정해지므로 패널이 캔버스를 줄이지 않는다.
+   - 모바일(<900px) 규칙은 건드리지 않는다.
+   ========================================================================== */
+@media (min-width:1100px){
+  .stage{width:min(100%,1080px)}
+}
+@media (min-width:1440px){
+  .stage{width:min(100%,1220px)}
+  .app{max-width:1440px}
+  body.playing .app{max-width:min(1960px,100%)}
+}
+
+/* 플레이 중 여백 연출 — 밝은 빈 공간 대신 우주 정거장 바깥 풍경처럼:
+   짙은 남색 그라데이션 + 별 + 양옆 글로우 기둥. HUD·버튼 카드는 그대로 밝게 떠 보인다. */
+@media (min-width:900px){
+  body.playing{
+    background:
+      radial-gradient(46% 62% at 6% 38%, rgba(88,120,255,.20), transparent 70%),
+      radial-gradient(46% 62% at 94% 38%, rgba(214,92,255,.16), transparent 70%),
+      radial-gradient(70% 46% at 50% -6%, rgba(125,246,255,.16), transparent 66%),
+      radial-gradient(1.5px 1.5px at 12% 18%, rgba(255,255,255,.75), transparent 60%),
+      radial-gradient(1.5px 1.5px at 22% 64%, rgba(207,234,255,.6), transparent 60%),
+      radial-gradient(2px 2px at 84% 26%, rgba(255,233,168,.7), transparent 60%),
+      radial-gradient(1.5px 1.5px at 90% 72%, rgba(255,255,255,.55), transparent 60%),
+      radial-gradient(1.5px 1.5px at 4% 82%, rgba(207,234,255,.5), transparent 60%),
+      radial-gradient(1.5px 1.5px at 70% 10%, rgba(255,255,255,.5), transparent 60%),
+      linear-gradient(180deg,#0b1626 0%,#0d1d33 46%,#0a1424 100%) !important;
+    background-attachment:fixed;
+  }
+  /* 캔버스 액자 — 여백 위에서 주인공으로 보이게 글로우 링 강화 */
+  .screen[data-screen="play"] .canvas-wrap{
+    box-shadow:0 0 0 1px rgba(125,246,255,.34),0 0 42px rgba(79,180,232,.22),0 26px 56px rgba(2,8,20,.55) !important;
+  }
+  body.fever .canvas-wrap{
+    box-shadow:0 0 0 2px rgba(255,197,61,.65),0 0 54px rgba(255,197,61,.34),0 26px 56px rgba(2,8,20,.55) !important;
+  }
+  /* 여백에 서는 빛 기둥 — 캐비닛 양옆 경계가 자연스럽게 이어지게 */
+  .cabinet{isolation:isolate}
+  .cabinet::before,.cabinet::after{
+    content:"";position:absolute;top:4%;bottom:4%;width:min(180px,14vw);z-index:-1;
+    pointer-events:none;border-radius:999px;filter:blur(2px);
+  }
+  .cabinet::before{left:1.5%;background:linear-gradient(180deg,transparent,rgba(88,160,255,.16) 30%,rgba(125,246,255,.10) 62%,transparent)}
+  .cabinet::after{right:1.5%;background:linear-gradient(180deg,transparent,rgba(214,92,255,.15) 30%,rgba(255,143,163,.09) 62%,transparent)}
+}
+
+/* 초광폭: 사이드 패널 복원 — v2.1에서 숨겼던 학습 대시보드·조작 안내를
+   캔버스를 줄이지 않는 폭에서만 여백에 배치한다(내용은 engine이 계속 갱신 중). */
+@media (min-width:1680px){
+  .play-shell{
+    grid-template-columns:238px minmax(0,1fr) 238px !important;
+    justify-items:stretch;
+    gap:clamp(14px,1.4vw,26px);
+  }
+  .side-panel{
+    display:flex !important;
+    max-width:238px;opacity:.94;
+    align-self:center;
+    max-height:calc(100dvh - 36px);
+  }
+  .stage{justify-self:center}
+  .pk-card{padding:13px 14px 12px;border-radius:18px}
+  .pk-h{font-size:13px;margin-bottom:8px}
+  .pk-sub{font-size:10.5px}
+  .pk-f{font-size:11px;padding:5px 7px}
+  .pk-f b{font-size:11.5px}
+  .pk-f em{display:block}
+  .pk-note{display:block}
+  .pk-item b{font-size:11.5px}
+  .pk-item span{font-size:10px}
+  .pk-key{font-size:11px}
+  .pk-key span{font-size:10.5px}
+}
+
+/* ---------------------------------------------------------- 타이틀 완성도 */
+@media (min-width:1024px){
+  .t-main{gap:clamp(28px,4vw,64px)}
+  .t-art{
+    max-height:min(64vh,600px);
+    border-radius:30px;
+    box-shadow:0 0 0 1px rgba(125,246,255,.30),0 0 46px rgba(99,140,255,.20),0 30px 60px rgba(31,71,110,.28);
+  }
+  .t-copy h1{font-size:clamp(52px,4.6vw,82px)}
+  .t-copy .lead{font-size:16px;line-height:1.72}
+  .t-cta .btn.xl{padding:18px 34px;font-size:17.5px;border-radius:16px}
+  .t-modes{max-width:520px}
+  .mode-card{padding:14px 16px}
+  .mode-card b{font-size:14.5px}
+  .mode-card span{font-size:11.5px}
+}
+/* 타이틀 배경 — 여백에 은은한 색 번짐을 깔아 화면이 비어 보이지 않게 */
+.screen[data-screen="title"]{
+  background:
+    radial-gradient(38% 44% at 88% 30%, rgba(165,140,245,.16), transparent 70%),
+    radial-gradient(34% 40% at 6% 78%, rgba(77,171,247,.14), transparent 70%),
+    radial-gradient(26% 30% at 46% 4%, rgba(255,197,61,.13), transparent 70%);
+}
+/* 시작 버튼 어트랙트 — 은은한 글로우 맥동(모션 축소 설정 존중) */
+@keyframes pkStartGlow{
+  0%,100%{box-shadow:0 5px 0 #d99a00,0 12px 24px rgba(224,163,0,.28)}
+  50%{box-shadow:0 5px 0 #d99a00,0 12px 34px rgba(255,197,61,.55)}
+}
+.t-cta .btn.lime{animation:pkStartGlow 2.6s ease-in-out infinite}
+.t-cta .btn.lime:hover{animation:none}
+@media (prefers-reduced-motion:reduce){
+  .t-cta .btn.lime{animation:none}
+}
+/* 타이틀 아트 위 캡션 칩 + 데스크톱 키 안내 (index.html에서 추가한 요소) */
+.t-art-tag{
+  position:absolute;left:14px;bottom:14px;z-index:2;pointer-events:none;
+  font-size:11.5px;font-weight:900;letter-spacing:.02em;color:#eaf8ff;
+  background:rgba(8,16,30,.62);border:1px solid rgba(125,246,255,.38);
+  border-radius:999px;padding:6px 12px;backdrop-filter:blur(6px);
+}
+.t-art-tag b{color:#7df6ff}
+.t-art-tag i{font-style:normal;color:#ff9fe0}
+.t-keys{display:none}
+@media (min-width:900px){
+  .t-keys{
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:14px;
+    font-size:11px;color:var(--pk-dim);font-weight:700;
+  }
+  .t-keys kbd{
+    font-family:var(--mono);font-size:10px;font-weight:800;color:var(--pk-soft);
+    background:#fff;border:1.5px solid var(--pk-line2);border-bottom-width:2.5px;
+    border-radius:6px;padding:2px 7px;
+  }
+}
+
+/* v114(D) 대비 보정 — 어두워진 플레이 여백 위에 직접 얹히는 글자들 */
+@media (min-width:900px){
+  body.playing .screen[data-screen="play"] .prompt{color:#eaf4ff}
+  body.playing .screen[data-screen="play"] .prompt .pl{color:#a9c8e8 !important}
+  body.playing .screen[data-screen="play"] .prompt .pl b{color:#7df6ff !important}
+  body.playing .screen[data-screen="play"] .prompt .pm{color:#ffffff !important}
+  body.playing .screen[data-screen="play"] .prompt .hintline{color:#a9c8e8 !important}
+  body.playing .drag-hint{color:#a9c8e8}
+  body.playing .drag-hint i{color:#d7e9fa}
+  body.playing .tab-hint{color:#a9c8e8}
+  .t-art{overflow:hidden}
+}

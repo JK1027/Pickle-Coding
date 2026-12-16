@@ -330,14 +330,15 @@
     var field = { x: inner.x, y: inner.y, w: inner.w, h: inner.h - confirmH - gap };
 
     var signH = clamp(field.h * 0.17, 34, 68);
-    var sign = { x: field.x, y: field.y, w: field.w, h: signH };
+    var signW = Math.min(field.w, clamp(field.w * 1.0, 0, 620));
+    var sign = { x: field.x + (field.w - signW) / 2, y: field.y, w: signW, h: signH };
     var lanesH = tall ? clamp(field.h * 0.345, 96, 260) : clamp(field.h * 0.30, 110, 168);
     var gate = { x: field.x, y: sign.y + sign.h + 2, w: field.w, h: field.h - sign.h - 2 - lanesH - gap };
     var lanes = { x: field.x, y: field.y + field.h - lanesH, w: field.w, h: lanesH };
 
     var o = { inner: inner, field: field, sign: sign, gate: gate, lanes: lanes, confirm: confirm, kind: kind };
 
-    /* 게이트 아치가 실제로 그려지는 사각형 — 보드 안에서 너무 커지지 않게 가둔다 */
+    /* 게이트 아치가 실제로 그려지는 사각형 — 보드 안에서 너무 커지지 않게 간다 */
     o.arch = gateRect(gate);
 
     /* 근의 공식 차선 — 게이트 아래에 그려지는 띠 */
@@ -346,15 +347,15 @@
     var lh = clamp(lanes.h * 0.92, 84, 128);
     o.lever = { x: lanes.x + lanes.w * 0.06, y: lanes.y + (lanes.h - lh) / 2, w: lanes.w * 0.88, h: lh };
     /* 판별 신호등 — 아치 위에 얹힌다 */
-    var sw = Math.min(o.arch.w * 0.44, 132), sh = Math.min(o.arch.h * 0.22, 32);
-    o.signal = { x: o.arch.x + o.arch.w / 2 - sw / 2, y: o.arch.y - sh * 0.42, w: sw, h: sh };
+    var sw = Math.min(o.arch.w * 0.44, 120), sh = Math.min(o.arch.h * 0.22, 30);
+    o.signal = { x: o.arch.x + o.arch.w / 2 - sw / 2, y: o.arch.y - sh * 0.86, w: sw, h: sh };
     return o;
   }
 
   function gateRect(r) {
-    var gw = Math.min(r.w * 0.62, r.h * 1.05, 640);
-    var gh = Math.min(r.h, gw * 1.05);
-    return { x: r.x + (r.w - gw) / 2, y: r.y + (r.h - gh) * 0.46, w: gw, h: gh };
+    var gw = Math.min(r.w * 0.54, r.h * 0.92, 560);
+    var gh = Math.min(r.h, gw * 1.02);
+    return { x: r.x + (r.w - gw) / 2, y: r.y + (r.h - gh) * 0.62, w: gw, h: gh };
   }
 
   /* 문 중심 좌표 — drawGateArch와 같은 식 */

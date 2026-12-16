@@ -47,7 +47,7 @@
   let resetTick = null;
   let lockPending = 0;
   let lockTicker = 0;
-  const tr = { timers: [] };
+  const tr = { timers: [], running: false };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
@@ -63,6 +63,42 @@
       const d = JSON.parse(raw);
       return d && typeof d === "object" ? d : null;
     } catch (e) { return null; }
+  }
+  /* 예전·부분 저장·손상된 값도 기본 꼴로 맞춘다 — hints/wrongStreak 따위가 빠져도 크래시하지 않게 */
+  function normalizeProgress(p) {
+    const b = blankProgress();
+    if (!p || typeof p !== "object") return b;
+    const out = Object.assign(b, p);
+    ["solved", "found", "visited", "hints", "wrong", "wrongStreak", "items"].forEach((k) => {
+      out[k] = p[k] && typeof p[k] === "object" && !Array.isArray(p[k]) ? p[k] : {};
+    });
+    out.endingSeen = !!p.endingSeen;
+    return out;
+  }
+  function hydrateState(saved) {
+    if (!saved || typeof saved !== "object") return;
+    Object.assign(state, saved);
+    state.name = typeof state.name === "string" ? state.name : "";
+    state.stage = state.stage === 2 ? 2 : 1;
+    const vol = Number(state.vol);
+    state.vol = isFinite(vol) ? Math.max(0, Math.min(1, vol)) : 0.42;
+    const br = Number(state.bright);
+    state.bright = isFinite(br) ? br : 0.92;
+    state.bgm = state.bgm !== false;
+    state.sfx = state.sfx !== false;
+    state.traps = Array.isArray(state.traps) ? state.traps : [];
+    state.progress = state.progress && typeof state.progress === "object" ? state.progress : {};
+    state.progress[1] = normalizeProgress(state.progress[1]);
+    state.progress[2] = normalizeProgress(state.progress[2]);
+    [1, 2].forEach((n) => {
+      const p = state.progress[n];
+      const len = GAME.stages[n].rooms.length;
+      const idx = Number(p.room);
+      p.room = Number.isInteger(idx) && idx >= 0 && idx < len ? idx : 0;
+    });
+    if (state.heldItem && !state.progress[state.stage].items[state.heldItem]) state.heldItem = null;
+    /* 저장된 시작 시각은 지난 구간의 시각이다 — 다시 열었으니 지금부터 새로 잰다. */
+    state.stageStartedAt = 0;
   }
   function clearSave() {
     saveDisabled = true;
@@ -279,12 +315,14 @@
     const o = $("trOverlay");
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!o || reduce) {
+      tr.running = false;
       if (onSwap) onSwap();
       if (onDone) onDone();
       return;
     }
     tr.timers.forEach(clearTimeout);
     tr.timers = [];
+    tr.running = true;
     o.classList.remove("running", "on", "true");
     if (target && target.trueStage) o.classList.add("true");
     o.classList.add("on");
@@ -303,6 +341,7 @@
     o.classList.add("running");
     tr.timers.push(setTimeout(() => {
       o.classList.remove("running", "on", "true");
+      tr.running = false;
       if (onDone) onDone();
     }, 2100));
   }
@@ -431,7 +470,7 @@
   }
   function continueGame() {
     const saved = loadSave();
-    if (saved) Object.assign(state, saved);
+    if (saved) hydrateState(saved);
     let target = null;
     for (const n of [state.stage, 1, 2]) {
       if (hasProgress(n) && !stageComplete(n)) { target = n; break; }
@@ -1023,6 +1062,7 @@
     }
   }
   function goRoom(delta) {
+    if (tr.running) return;
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1384,6 +1424,7 @@
     list.className = "opt-list";
     body.appendChild(list);
     let answered = false;
+    let wrongBusy = false;
     pz.options.forEach((opt) => {
       const b = document.createElement("button");
       b.type = "button";
@@ -1399,10 +1440,12 @@
           good();
           setTimeout(done, 520);
         } else {
+          if (wrongBusy) return;
+          wrongBusy = true;
           b.classList.add("bad");
           b.querySelector(".opt-mark").textContent = "×";
           bad(room, opt.who, opt.feedback, body);
-          setTimeout(() => { b.classList.remove("bad"); b.querySelector(".opt-mark").textContent = "◇"; }, 1400);
+          setTimeout(() => { wrongBusy = false; b.classList.remove("bad"); const m = b.querySelector(".opt-mark"); if (m && !b.disabled) m.textContent = "◇"; }, 1400);
         }
       });
       list.appendChild(b);
@@ -1632,6 +1675,7 @@
             focusWrongField(stepWrap, step.fields, vals);
             return;
           }
+          btn.disabled = true;
           good();
           resetStreak(room);
           markStep(idx, true);
@@ -1642,6 +1686,7 @@
         const list = document.createElement("div");
         list.className = "opt-list compact";
         stepWrap.appendChild(list);
+        let wrongBusy = false;
         step.options.forEach((opt) => {
           const b = document.createElement("button");
           b.type = "button";
@@ -1658,10 +1703,12 @@
               idx++;
               setTimeout(renderStep, 420);
             } else {
+              if (wrongBusy) return;
+              wrongBusy = true;
               b.classList.add("bad");
               b.querySelector(".opt-mark").textContent = "×";
               bad(room, opt.who, opt.feedback, fbBox);
-              setTimeout(() => { b.classList.remove("bad"); const m=b.querySelector(".opt-mark"); if (m && b.isConnected && !b.disabled) m.textContent = "◇"; }, 1400);
+              setTimeout(() => { wrongBusy = false; b.classList.remove("bad"); const m=b.querySelector(".opt-mark"); if (m && b.isConnected && !b.disabled) m.textContent = "◇"; }, 1400);
             }
           });
           list.appendChild(b);
@@ -2179,6 +2226,7 @@
       const wl = document.createElement("div");
       wl.className = "opt-list compact writer-list";
       writerWrap.appendChild(wl);
+      let wrongBusy = false;
       pz.writer.options.forEach((w) => {
         const b = document.createElement("button");
         b.type = "button";
@@ -2195,10 +2243,12 @@
             btn.disabled = true;
             setTimeout(done, 620);
           } else {
+            if (wrongBusy) return;
+            wrongBusy = true;
             b.classList.add("bad");
             b.querySelector(".opt-mark").textContent = "×";
             bad(room, w.who, w.feedback, fbBox);
-            setTimeout(() => { b.classList.remove("bad"); const m=b.querySelector(".opt-mark"); if (m && b.isConnected) m.textContent = "◇"; }, 1400);
+            setTimeout(() => { wrongBusy = false; b.classList.remove("bad"); const m=b.querySelector(".opt-mark"); if (m && b.isConnected) m.textContent = "◇"; }, 1400);
           }
         });
         wl.appendChild(b);
@@ -2477,6 +2527,8 @@
   }
   function openPassword() {
     $("passwordInput").value = "";
+    $("passwordInput").disabled = false;
+    $("passwordSubmit").disabled = false;
     $("passwordMsg").textContent = "";
     $("passwordMsg").classList.remove("ok");
     openModal("passwordModal");
@@ -2496,6 +2548,9 @@
       card.classList.add("shake");
       return;
     }
+    if ($("passwordSubmit").disabled) return;
+    $("passwordSubmit").disabled = true;
+    $("passwordInput").disabled = true;
     msg.textContent = "문이 열린다.";
     msg.classList.add("ok");
     state.unlocked = true;
@@ -2730,19 +2785,7 @@
   /* ───────────────────────── 초기화 ───────────────────────── */
   function init() {
     const saved = loadSave();
-    if (saved) {
-      Object.assign(state, saved);
-      state.progress = state.progress || {};
-      if (!state.progress[1]) state.progress[1] = blankProgress();
-      if (!state.progress[2]) state.progress[2] = blankProgress();
-      state.traps = state.traps || [];
-      if (state.heldItem === undefined) state.heldItem = null;
-      /* 저장된 시작 시각은 지난 구간의 시각이다 — 다시 열었으니 지금부터 새로 잰다.
-         (그대로 두면 앱을 닫아 둔 시간이 기록에 더해진다) */
-      state.stageStartedAt = 0;
-      [1, 2].forEach((n) => { if (!state.progress[n].items) state.progress[n].items = {}; });
-      [1, 2].forEach((n) => { if (!state.progress[n].wrongStreak) state.progress[n].wrongStreak = {}; });
-    }
+    if (saved) hydrateState(saved);
     buildMotes();
     buildAmbient();
     bind();

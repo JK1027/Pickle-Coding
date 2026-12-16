@@ -1,0 +1,235 @@
+/* ==========================================================================
+   arcade/g3/unit4-quadfunc/js/audio.js — Web Audio 합성 효과음 (외부 음원 없음)
+   손잡이 틱 · 포물선 발사 · 표적 명중 · 빗나간 빔 · 변환 레버 · 보스
+   소리 키: arcade.g3.sound (3학년 공통)
+   ========================================================================== */
+(function (global) {
+  'use strict';
+
+  var ac = null, master = null, enabled = true;
+  var STORE = 'arcade.g3.sound';
+
+  try { if (localStorage.getItem(STORE) === '0') enabled = false; } catch (e) {}
+
+  function ensure() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return ac; }
+    var AC = global.AudioContext || global.webkitAudioContext;
+    if (!AC) return null;
+    try {
+      ac = new AC();
+      master = ac.createGain();
+      master.gain.value = 0.40;
+      master.connect(ac.destination);
+    } catch (e) { return null; }
+    return ac;
+  }
+
+  function tone(o) {
+    if (!enabled) return;
+    var c = ensure(); if (!c) return;
+    var t0 = c.currentTime + (o.delay || 0);
+    var dur = o.dur || 0.12;
+    var osc = c.createOscillator(), g = c.createGain();
+    osc.type = o.type || 'sine';
+    osc.frequency.setValueAtTime(o.freq, t0);
+    if (o.slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, o.slide), t0 + dur);
+    var peak = o.gain === undefined ? 0.07 : o.gain;
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(peak, t0 + (o.attack || 0.01));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g); g.connect(master);
+    osc.start(t0); osc.stop(t0 + dur + 0.04);
+  }
+
+  function noise(o) {
+    if (!enabled) return;
+    var c = ensure(); if (!c) return;
+    var t0 = c.currentTime + (o.delay || 0);
+    var dur = o.dur || 0.18;
+    var len = Math.max(1, Math.floor(c.sampleRate * dur));
+    var buf = c.createBuffer(1, len, c.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, o.pow || 2.4);
+    var src = c.createBufferSource(); src.buffer = buf;
+    var f = c.createBiquadFilter();
+    f.type = o.filter || 'bandpass';
+    f.frequency.value = o.freq || 1400;
+    f.Q.value = o.q || 0.9;
+    var g = c.createGain(); g.gain.value = o.gain === undefined ? 0.16 : o.gain;
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t0); src.stop(t0 + dur + 0.02);
+  }
+
+  /* ------------------------------------------------------------ BGM (루프) */
+  /* 하늘 사격장 테마 — 마림바 느낌의 밝은 아르페지오 + 낮은 베이스 (합성음) */
+  var bgm = { timer: null, playing: false, step: 0, nextT: 0 };
+  var BGM_STEP = 0.225;
+  var BGM_MEL = [523.25, 659.25, 783.99, 659.25, 880.00, 783.99, 659.25, 587.33,
+                 523.25, 659.25, 783.99, 880.00, 1046.50, 880.00, 783.99, 659.25,
+                 587.33, 698.46, 880.00, 698.46, 783.99, 659.25, 587.33, 523.25,
+                 523.25, 587.33, 659.25, 783.99, 880.00, 783.99, 659.25, 523.25];
+  var BGM_BASS = [130.81, 0, 0, 0, 0, 0, 0, 0, 110.00, 0, 0, 0, 0, 0, 0, 0,
+                  87.31, 0, 0, 0, 0, 0, 0, 0, 98.00, 0, 0, 0, 0, 0, 0, 0];
+  function bgmSchedule(step, t0) {
+    var nowT = (ac ? ac.currentTime : 0);
+    var d = Math.max(0, t0 - nowT);
+    var mel = BGM_MEL[step];
+    tone({ type: 'triangle', freq: mel, dur: 0.20, gain: 0.024, delay: d });
+    if (step % 4 === 0) tone({ type: 'sine', freq: mel * 2, dur: 0.10, gain: 0.008, delay: d + 0.02 });
+    if (BGM_BASS[step]) {
+      tone({ type: 'sine', freq: BGM_BASS[step], dur: 0.42, gain: 0.040, delay: d });
+      tone({ type: 'triangle', freq: BGM_BASS[step] * 1.5, dur: 0.30, gain: 0.014, delay: d + 0.02 });
+    }
+    if (step % 8 === 4) noise({ dur: 0.05, gain: 0.010, freq: 5200, q: 2.0, pow: 2.6, delay: d });
+  }
+  function bgmTick() {
+    if (!bgm.playing || !enabled) return;
+    var c = ensure(); if (!c) return;
+    if (c.state === 'suspended') return;
+    if (bgm.nextT < c.currentTime - 0.5) bgm.nextT = c.currentTime + 0.05;
+    var guard = 0;
+    while (bgm.nextT < c.currentTime + 0.35 && guard < 6) {
+      bgmSchedule(bgm.step, bgm.nextT);
+      bgm.step = (bgm.step + 1) % BGM_MEL.length;
+      bgm.nextT += BGM_STEP;
+      guard++;
+    }
+  }
+  function bgmStart() {
+    if (bgm.playing) return;
+    var c = ensure(); if (!c) return;
+    bgm.playing = true;
+    bgm.step = 0;
+    bgm.nextT = c.currentTime + 0.08;
+    bgm.timer = setInterval(bgmTick, 110);
+    bgmTick();
+  }
+  function bgmStop() {
+    bgm.playing = false;
+    if (bgm.timer) { clearInterval(bgm.timer); bgm.timer = null; }
+  }
+
+  var SFX = {
+    unlock: function () { ensure(); },
+    bgmStart: bgmStart,
+    bgmStop: bgmStop,
+    bgmPlaying: function () { return bgm.playing; },
+    enabled: function () { return enabled; },
+    setEnabled: function (v) {
+      enabled = !!v;
+      try { localStorage.setItem(STORE, enabled ? '1' : '0'); } catch (e) {}
+      if (!enabled) bgmStop();
+      return enabled;
+    },
+    toggle: function () {
+      var on = !enabled;
+      this.setEnabled(on);
+      if (on) { ensure(); this.play('click'); }
+      return on;
+    },
+    play: function (name) {
+      switch (name) {
+        case 'click':
+          tone({ type: 'triangle', freq: 720, dur: 0.045, gain: 0.035 });
+          break;
+        case 'start':
+          [392, 523.25, 659.25, 880].forEach(function (f, i) {
+            tone({ type: 'triangle', freq: f, dur: 0.22, gain: 0.05, delay: i * 0.09 });
+          });
+          break;
+        case 'tick':
+          /* 손잡이를 밀 때 나는 짧은 틱 — 시끄럽지 않게 작게 */
+          tone({ type: 'square', freq: 1250, dur: 0.026, gain: 0.015 });
+          break;
+        case 'move':
+          tone({ type: 'square', freq: 980, dur: 0.026, gain: 0.014 });
+          break;
+        case 'select':
+          tone({ type: 'triangle', freq: 620, dur: 0.06, gain: 0.03 });
+          tone({ type: 'triangle', freq: 930, dur: 0.09, gain: 0.025, delay: 0.05 });
+          break;
+        case 'fire':
+          /* 레이저 발사 — 포물선을 타고 나가는 소리 */
+          tone({ type: 'sawtooth', freq: 880, slide: 220, dur: 0.20, gain: 0.045 });
+          noise({ dur: 0.12, gain: 0.04, freq: 2400, q: 1.6, pow: 1.8 });
+          break;
+        case 'pierce':
+          /* 표적 명중 — 금빛으로 터짐 */
+          noise({ dur: 0.12, gain: 0.07, freq: 3200, q: 1.5 });
+          tone({ type: 'triangle', freq: 784, dur: 0.10, gain: 0.05 });
+          tone({ type: 'triangle', freq: 1046, dur: 0.16, gain: 0.04, delay: 0.05 });
+          tone({ type: 'sine', freq: 1568, dur: 0.22, gain: 0.03, delay: 0.10 });
+          break;
+        case 'beamMiss':
+          /* 빗나간 빔이 옆으로 흘러 나감 */
+          tone({ type: 'sawtooth', freq: 360, slide: 150, dur: 0.26, gain: 0.05 });
+          noise({ dur: 0.16, gain: 0.05, freq: 600, q: 0.6, pow: 1.5 });
+          break;
+        case 'seal':
+          tone({ type: 'sawtooth', freq: 160, slide: 60, dur: 0.6, gain: 0.06 });
+          noise({ dur: 0.7, gain: 0.06, freq: 300, q: 0.4, pow: 1.2 });
+          break;
+        case 'lever':
+          /* 표준형 변환 레버 — 쇠 지렛대가 돌아가는 소리 */
+          noise({ dur: 0.10, gain: 0.08, freq: 2200, q: 1.8 });
+          tone({ type: 'square', freq: 190, slide: 95, dur: 0.30, gain: 0.05 });
+          tone({ type: 'triangle', freq: 600, dur: 0.18, gain: 0.035, delay: 0.14 });
+          break;
+        case 'formula':
+          /* 카드가 표준형으로 접힘 */
+          [523, 659, 784, 1046].forEach(function (f, i) {
+            tone({ type: 'sine', freq: f, dur: 0.15, gain: 0.03, delay: i * 0.055 });
+          });
+          break;
+        case 'wrong':
+          tone({ type: 'sawtooth', freq: 300, slide: 140, dur: 0.20, gain: 0.05 });
+          tone({ type: 'sine', freq: 140, slide: 80, dur: 0.30, gain: 0.07, delay: 0.03 });
+          noise({ dur: 0.18, gain: 0.04, freq: 420, q: 0.6, pow: 1.6 });
+          break;
+        case 'fever':
+          [660, 880, 1100, 1320].forEach(function (f, i) {
+            tone({ type: 'square', freq: f, dur: 0.10, gain: 0.026, delay: i * 0.055 });
+          });
+          break;
+        case 'bossSpawn':
+          tone({ type: 'sawtooth', freq: 92, slide: 56, dur: 0.9, gain: 0.085 });
+          noise({ dur: 0.8, gain: 0.09, freq: 260, q: 0.5, pow: 1.2 });
+          break;
+        case 'bossHit':
+          noise({ dur: 0.22, gain: 0.12, freq: 1800, q: 1.3 });
+          tone({ type: 'square', freq: 300, slide: 120, dur: 0.24, gain: 0.05 });
+          break;
+        case 'bossDown':
+          noise({ dur: 0.9, gain: 0.18, freq: 440, q: 0.4, pow: 1.1 });
+          [523, 659, 784, 1046].forEach(function (f, i) {
+            tone({ type: 'triangle', freq: f, dur: 0.32, gain: 0.05, delay: i * 0.10 });
+          });
+          break;
+        case 'hurt':
+          noise({ dur: 0.22, gain: 0.08, freq: 620, q: 0.6 });
+          tone({ type: 'sawtooth', freq: 250, slide: 80, dur: 0.26, gain: 0.05 });
+          break;
+        case 'clear':
+          [392, 523, 659, 784, 1046].forEach(function (f, i) {
+            tone({ type: 'triangle', freq: f, dur: 0.32, gain: 0.05, delay: i * 0.095 });
+          });
+          break;
+        case 'urgent':
+          tone({ type: 'square', freq: 1560, dur: 0.05, gain: 0.028 });
+          tone({ type: 'square', freq: 1180, dur: 0.05, gain: 0.024, delay: 0.07 });
+          break;
+        case 'timeout':
+          tone({ type: 'sawtooth', freq: 220, slide: 110, dur: 0.35, gain: 0.05 });
+          break;
+        case 'pause':
+          tone({ type: 'triangle', freq: 520, dur: 0.09, gain: 0.03 });
+          tone({ type: 'triangle', freq: 392, dur: 0.12, gain: 0.028, delay: 0.08 });
+          break;
+        default:
+          break;
+      }
+    }
+  };
+
+  global.SFX4 = SFX;
+})(window);

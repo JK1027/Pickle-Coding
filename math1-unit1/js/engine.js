@@ -57,7 +57,7 @@
   let coolUntil = 0;
   let coolTimer = null;
   let lastHotspot = null; /* 검수용 — 마지막으로 연 핫스팟 id */
-  const tr = { timers: [] };
+  const tr = { timers: [], active: false };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
@@ -300,6 +300,7 @@
     }
     tr.timers.forEach(clearTimeout);
     tr.timers = [];
+    tr.active = true;
     o.classList.remove("running", "on", "true");
     if (target && target.trueStage) o.classList.add("true");
     o.classList.add("on");
@@ -318,6 +319,7 @@
     o.classList.add("running");
     tr.timers.push(setTimeout(() => {
       o.classList.remove("running", "on", "true");
+      tr.active = false;
       if (onDone) onDone();
     }, 2100));
   }
@@ -907,6 +909,8 @@
   }
 
   function onHotspot(room, h, btn) {
+    if (tr.active) return; /* 방 전환 중 연속 탭 — 같은 방 문을 두 번 여는 것을 막는다 */
+    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; } /* 대사 중 장면 탭은 대사 넘기기 */
     lastHotspot = h.id;
     if (btn && typeof btn.blur === "function") btn.blur();
     Sound.sfx.click();
@@ -1025,6 +1029,8 @@
   }
 
   function goRoom(delta) {
+    if (tr.active) return;
+    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -3421,6 +3427,7 @@
       syncTitleControls(); save();
     });
     $("startBtn").addEventListener("click", () => {
+      if (tr.active) return;
       const name = ($("playerName").value || "").trim();
       state.name = name || DEFAULT_NAME;
       Sound.unlockAudio();
@@ -3500,7 +3507,11 @@
     $("hintNext").addEventListener("click", revealHint);
     $("navPrev").addEventListener("click", () => goRoom(-1));
     $("navNext").addEventListener("click", () => goRoom(1));
-    $("puzzleFab").addEventListener("click", () => openPuzzle(currentRoom()));
+    $("puzzleFab").addEventListener("click", () => {
+      if (tr.active) return;
+      if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
+      openPuzzle(currentRoom());
+    });
 
     /* 겹친 핫스팟 — 누른 자리에서 가장 가까운 것 하나만 연다 (좌표는 그대로).
        터치 화면에서는 이름표(라벨)도 눌린다 — 이름표를 눌렀는데 옆 물건이 열리던 문제를 막고,

@@ -222,10 +222,10 @@
   var cv, ctx, W = 0, H = 0, DPR = 1;
   /* HR: 배경 일러스트(9:16)의 실제 소실점 높이. 배경을 왜곡 없이 꽉 채우므로
      화면 좌표의 지평선과 정확히 일치한다. 소실점 X는 언제나 W/2. */
-  var HR = 0.555;
+  var HR = 0.40;   /* v2.1: 지평선을 올려 플레이 영역을 화면 대부분으로 */
   var G = {
     f: 430, h: 0, horizon: 0, road: 0, cx: 0,
-    zSquad: 430, zPass: 430, gateTop: 165, ySquad: 0.82
+    zSquad: 430, zPass: 430, gateTop: 165, ySquad: 0.87
   };
   var TC, TX, TW = 0, TH = 0, TDPR = 1;
   var stars = [], nebula = [], ufos = [];
@@ -264,8 +264,8 @@
      · 모바일/세로: 9:16 세로 화면 그대로 (상한 480px)
      · PC·가로 태블릿: 9:16에 묶이지 않고 화면을 채우는 와이드 캔버스(4:3~16:10) */
   function isWide() {
-    var w = global.innerWidth || 0, h = global.innerHeight || 0;
-    return (w >= 1024 && w > h) || (w >= 768 && w > h * 1.15);
+    /* v2.1 탑로드식 러너: PC에서도 세로 화면이 주인공이다 */
+    return false;
   }
 
   function cabinetCapW() {
@@ -276,25 +276,13 @@
   function sizeCabinet() {
     if (!el.cabinet || screen !== 'play') return;
     var r = el.cabinet.getBoundingClientRect();
-    var wide = isWide();
-    var maxW = Math.min(r.width, wide ? 1160 : cabinetCapW());
+    var maxW = r.width;
     var maxH = r.height;
-    var w, h;
-    if (wide) {
-      var AR = clamp(maxW / Math.max(1, maxH), 1.34, 1.60);
-      w = Math.min(maxW, maxH * AR);
-      h = w / AR;
-    } else {
-      w = Math.min(maxW, maxH * 9 / 16);
-      h = w / (9 / 16);
-      /* 세로 화면에서 9:16으로 두면 위아래로 빈 띠가 남는다(보스전에서 특히).
-         28px 넘게 남으면 캔버스를 세로로 조금 늘려 화면을 채운다 — 액자 그림자(11px)가
-         잘리지 않게 위아래 16px은 남기고, 비율은 0.5 밑으로 내려가지 않는다. */
-      if (maxH - h > 28) {
-        h = maxH - 16;
-        w = Math.min(maxW, h * 0.62);
-      }
-    }
+    /* 세로 풀스크린: 높이를 끝까지 쓰고 폭은 높이의 0.66배까지.
+       좁은 화면에서는 폭을 끝까지 쓴다. */
+    var h = maxH;
+    var w = Math.min(maxW, h * 0.66);
+    if (w >= maxW) { w = maxW; h = Math.min(maxH, w / 0.52); }
     if (!(w > 40)) return;
     el.wrap.style.width = w.toFixed(2) + 'px';
     el.wrap.style.height = h.toFixed(2) + 'px';
@@ -336,21 +324,24 @@
       var sc = Math.max(W / iw, H / ih);            /* cover */
       var dw = iw * sc, dh = ih * sc;
       var dx = (W - dw) / 2;
-      var dy = clamp(H * 0.56 - hy * dh, H - dh, 0);
+      var dy = clamp(H * 0.40 - hy * dh, H - dh, 0);
       G.bgFit = { dx: dx, dy: dy, dw: dw, dh: dh };
-      G.horizon = clamp(dy + hy * dh, H * 0.42, H * 0.62);
+      G.horizon = clamp(dy + hy * dh, H * 0.34, H * 0.50);
     } else {
-      G.bgFit = { dx: 0, dy: 0, dw: W, dh: H };
+      /* v2.1 세로: 배경을 1.35배로 키워 이미지 지평선(0.555)을 화면 0.40에 맞춘다.
+         하늘 비중을 줄이고 도로·액션이 화면을 채운다. */
+      var bsc = 1.35;
+      G.bgFit = { dx: W * (1 - bsc) / 2, dy: H * HR - 0.555 * H * bsc, dw: W * bsc, dh: H * bsc };
       G.horizon = H * HR;
     }
     G.h = H * G.ySquad - G.horizon;
-    G.road = Math.min(W * 0.28, H * 0.42);          /* 분대 평면에서 도로 반폭 */
-    G.scl = clamp(G.road / (H * 0.155), 1, 1.7);    /* 와이드에서 인물·적 확대 */
+    G.road = Math.min(W * 0.36, H * 0.54);   /* v2.1: 도로 폭 확대 */          /* 분대 평면에서 도로 반폭 */
+    G.scl = clamp(G.road / (H * 0.155), 1, 1.9);    /* 와이드에서 인물·적 확대 */
     G.f = G.zSquad;
     G.zPass = G.zSquad;                 /* 게이트는 분대가 서 있는 바로 그 평면을 지난다 */
     /* 게이트 높이는 카메라 높이에 비례 — 어떤 화면비에서도 상단 헤더가
        분대 머리 위(화면 중단)에 오고, 캐릭터와 겹치지 않는다. */
-    G.gateTop = G.h * 1.2;
+    G.gateTop = G.h * 1.42;   /* v2.1: 게이트를 화면 위쪽까지 높게 */
   }
 
   function resizeTitle() {
@@ -621,7 +612,7 @@
   /* ------------------------------------------------------ 좌우 이동 (연속) */
   /* 분대 대형이 도로 밖으로 삐져나가지 않게 대형 절반 폭만큼 안쪽까지만 */
   function clampPX(x) {
-    var lim = Math.max(8, G.road - squadFit(squadVisual(S ? S.squad : 0)).span / 2 - 4);
+    var lim = Math.max(G.road * 0.55, G.road - squadFit(squadVisual(S ? S.squad : 0)).span / 2 - 4);
     return clamp(x, -lim, lim);
   }
 
@@ -749,6 +740,12 @@
     added = Math.max(0, next - before);
     var wiped = next <= 1;
     S.squad = next;
+    /* v2.1 탑로드식: 분대 숫자가 확 바뀌는 순간을 크게 */
+    if (next !== before) {
+      bigPop(D.disp(before) + ' → ' + D.disp(next),
+        next > before ? '#ffe9a8' : '#ff9aa9', W / 2, H * 0.30);
+      S.hitstop = Math.max(S.hitstop, 0.04);
+    }
 
     if (good) {
       S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
@@ -2010,9 +2007,9 @@
      → 플레이어가 직접 좌우로 서서 그 레인의 적을 쏘는 진짜 에임 */
 
   var WAVE_Z = 1760;                 /* 무리가 나타나는 지평선 z */
-  var WAVE_ROW = 110;                /* 무리 안 줄 간격 (z) */
+  var WAVE_ROW = 88;   /* v2.1: 무리가 촘촘하게 */                /* 무리 안 줄 간격 (z) */
   var BULLET_SPEED = 2600;           /* 총알 z 속도(월드 px/초) */
-  var BULLET_TAIL = 190;             /* 화면에 보이는 탄 뒤끌(월드) */
+  var BULLET_TAIL = 320;   /* v2.1: 궤적 잔상 길게 */             /* 화면에 보이는 탄 뒤끌(월드) */
   var BULLET_END = 1250;             /* 사거리 — 이 z를 넘으면 사라진다(저 멀리 저격 방지) */
   var MUZZLE_UP = 0.60;              /* 총구 높이 = 유닛 키 × 0.60 */
 
@@ -2024,7 +2021,7 @@
   }
   function alienBaseH(type) {
     var k = G.scl || 1;
-    return (type === 'big' ? 100 : (type === 'shield' ? 84 : (type === 'drone' ? 58 : 70))) * k;
+    return (type === 'big' ? 152 : (type === 'shield' ? 128 : (type === 'drone' ? 86 : 108))) * k;   /* v2.1: 적 확대 */
   }
   function alienAspect(type) {
     return type === 'big' ? 1.172 : (type === 'shield' ? 0.586 : (type === 'drone' ? 1.675 : 0.761));
@@ -2065,7 +2062,7 @@
     if (S.phase !== 'gate') return;
     S.waveCd -= d;
     if (S.waveCd > 0) return;
-    if (S.zs.length >= 8) return;        /* 필드에 이미 무리가 쌓였으면 쉬어 간다 */
+    if (S.zs.length >= 24) return;   /* v2.1: 물량전 */        /* 필드에 이미 무리가 쌓였으면 쉬어 간다 */
     spawnWave();
   }
 
@@ -2089,10 +2086,10 @@
   function spawnWave() {
     var lv = S.mode === 'campaign' ? S.stageIdx : Math.min(4, Math.floor(S.elapsed / 45));
     var lane = nextWaveLane();
-    var count = clamp(6 + Math.floor(Math.random() * 4) + (lv >= 3 ? 1 : 0), 6, 10);
-    var cols = count >= 8 ? 3 : 2;
+    var count = clamp(12 + Math.floor(Math.random() * 6) + (lv >= 3 ? 2 : 0), 12, 18);   /* v2.1: 적 무리 물량 */
+    var cols = 4;
     var cx = lane < 0 ? -G.road * 0.5 : (lane > 0 ? G.road * 0.5 : 0);
-    var gap = lane === 0 ? G.road * 0.40 : G.road * 0.34;
+    var gap = lane === 0 ? G.road * 0.30 : G.road * 0.26;
     var sp = 236 + lv * 7;
     var z0 = safeWaveZ();
     if (!z0) { S.waveCd = 0.5; return; }     /* 게이트가 너무 가까우면 이번 무리는 쉰다 */
@@ -2105,7 +2102,7 @@
     }
     S.waveN = (S.waveN || 0) + 1;
     S.waveLast = lane;
-    S.waveCd = 1.8;
+    S.waveCd = 3.4;   /* 물량이 는 만큼 간격으로 총량 조절 */
     /* 무리가 오는 반대쪽 레인에 보너스 배럴 — 어느 쪽을 뚫을지 한눈에 보이게 */
     if (lane !== 0 && S.barrels.length < 2 && Math.random() < 0.8) spawnBarrel(-lane);
   }
@@ -2125,7 +2122,7 @@
     S.zs.push({
       x: x, z: z, hgt: type === 'drone' ? rnd(30, 44) : 0,
       hp: hp, maxHp: hp, type: type, sp: sp * rnd(0.96, 1.04),
-      wHalf: alienBaseH(type) * alienAspect(type) * 0.46,
+      wHalf: alienBaseH(type) / 1.52 * alienAspect(type) * 0.46,   /* 판정 폭은 기존 수치 유지 */
       ph: rnd(0, 6.3), dead: false, hitT: 0
     });
   }
@@ -2322,8 +2319,9 @@
         S.zs.splice(k, 1);
         var dmg = z.type === 'big' ? 2 : (z.type === 'shield' ? 2 : 1);
         var sp2 = proj(z.x, 0, G.zPass + 26);
-        burst(sp2.x, sp2.y - 30, 12, '#ff8fa3', 0.8);
-        ring(sp2.x, sp2.y - 24, '#ff8fa3', 34);
+        burst(sp2.x, sp2.y - 30, 30, '#ff8fa3', 1.25);
+        ring(sp2.x, sp2.y - 24, '#ff8fa3', 72);
+        S.hitstop = Math.max(S.hitstop, 0.05);   /* v2.1: 충돌감 */
         damageSquad(dmg, sp2.x, sp2.y - 40);
       }
     }
@@ -2585,8 +2583,8 @@
     /* 게이트 뒤(장벽 너머) 적은 총알에 밀리지 않는다 — 뒤 간격이 흔들리면
        통과 순간 적들이 물러서는 것처럼 보인다. 앞쪽 교전은 그대로 넉백. */
     if (!(S && S.round && S.phase === 'gate' && z.z > S.gateZ)) z.z += 14;
-    burst(hx, hy, 7, '#ffffff', 0.6);
-    sparks(hx, hy, z.hp <= 0 ? 12 : 6, '#ffe9a8', z.type === 'big' ? 1.35 : 1);
+    burst(hx, hy, 14, '#ffffff', 0.85);
+    sparks(hx, hy, z.hp <= 0 ? 22 : 11, '#ffe9a8', z.type === 'big' ? 1.7 : 1.3);
     if (z.hp <= 0) {
       z.dead = true;
       z.dying = 0.5;               /* v2: 쓰러지는 사망 연출 시간 */
@@ -2601,8 +2599,8 @@
       }
       var gain = (S.feverOn ? 2 : 1) * 8 + Math.min(12, Math.floor((S.killCombo || 0) / 5) * 2);
       S.score += gain;
-      burst(hx, hy, 20, z.type === 'big' ? '#9dff8a' : (z.type === 'shield' ? '#7dffe0' : '#c79bff'), 0.95);
-      ring(hx, hy, z.type === 'big' ? '#9dff8a' : '#c79bff', 28);
+      burst(hx, hy, 38, z.type === 'big' ? '#9dff8a' : (z.type === 'shield' ? '#7dffe0' : '#c79bff'), 0.95);
+      ring(hx, hy, z.type === 'big' ? '#9dff8a' : '#c79bff', z.type === 'big' ? 64 : 44);
       float(hx, hy - 8, '+' + gain, '#d8ffcf', 12);
       SFX.play('kill');
       S.shake = Math.max(S.shake, z.type === 'big' ? 7 : 3);
@@ -2799,19 +2797,26 @@
      2열로 두는 이유: 부대가 도로 한쪽 레인 안에 또렷이 들어가야
      플레이어가 어느 레인에 섰는지 보이고 뒤 게이트가 가리지 않는다. */
   function squadVisual(n) {
-    var m = Math.round(n);
+    var m = Math.max(1, Math.round(n));
+    /* v2.1: 보이는 병사 수가 실제 분대 수를 따라간다 (최대 24기).
+       인원이 늘수록 열이 넓어지고 줄이 깊어져 군단처럼 보인다.
+       탄줄기·데미지(게임 수치)는 기존 티어 값을 그대로 유지한다. */
+    var count = Math.min(m, 24);
+    var cols = count <= 2 ? count : (count <= 6 ? 3 : (count <= 12 ? 4 : 5));
+    var rows = [], left = count;
+    while (left > 0) { var c = Math.min(cols, left); rows.push(c); left -= c; }
     if (m >= 19) return {
-      tier: 2, kind: 'mech', rows: [2, 2, 2], count: 6,
+      tier: 2, kind: 'mech', rows: rows, count: count,
       label: '메카 분대', rgb: '201,164,255', bolt: '#c9a4ff',
       streams: 7, dmg: 2
     };
     if (m >= 9) return {
-      tier: 1, kind: 'elite', rows: [2, 2, 2], count: 6,
+      tier: 1, kind: 'elite', rows: rows, count: count,
       label: '정예 부대', rgb: '255,215,106', bolt: '#ffd76a',
       streams: 5, dmg: 1
     };
     return {
-      tier: 0, kind: 'marine', rows: [2, 2], count: 4,
+      tier: 0, kind: 'marine', rows: rows, count: count,
       label: '해병 분대', rgb: '125,246,255', bolt: '#7df6ff',
       streams: m >= 4 ? 3 : 2, dmg: 1
     };
@@ -3162,6 +3167,8 @@
     drawShocks();
     drawSquad(t);
     drawSquadBadge(squadVisual(S.squad));
+    /* v2.1: 게이트 식 배지는 분대 위에 다시 그려 절대 가려지지 않는다 */
+    if (showGate) drawGateBadgesOverlay(t);
     drawShards();
     drawPopcorns(t);
     drawBullets();
@@ -3293,6 +3300,39 @@
       var g = S.gates[sd];
       if (!g || g.broken) continue;          /* 깨진 장벽은 그리지 않는다 */
       drawGate(sd, S.gateZ, occ === sd, sd === 0 ? lv >= rv : rv >= lv, t, g);
+    }
+  }
+
+  function drawGateBadgesOverlay(t) {
+    if (!S.round) return;
+    var lv = gateValOf(0, S.squad), rv = gateValOf(1, S.squad);
+    var occ = S.px < 0 ? 0 : 1;
+    for (var sd = 0; sd < 2; sd++) {
+      var g = S.gates[sd];
+      if (!g || g.broken) continue;
+      var better = sd === 0 ? lv >= rv : rv >= lv;
+      var rgb = better ? GOOD_RGB : BAD_RGB;
+      if (sd === occ) {
+        drawGateHeader(gateHeaderRect(sd), rgb, true, better, 1, 0);
+      } else {
+        /* 반대쪽 식도 크게 — 두 식을 나란히 비교 */
+        var L = gateSpan(sd, S.gateZ);
+        if (L.w < 46) continue;
+        var txt2 = gateLabelOf(sd, S.squad);
+        var fs2 = clamp(L.w * 0.26, 11, 26);
+        var tw2 = formulaWidth(txt2, fs2);
+        if (tw2 > L.w * 1.5) { fs2 = Math.max(10, fs2 * (L.w * 1.5) / tw2); tw2 = formulaWidth(txt2, fs2); }
+        var pw2 = tw2 + fs2 * 1.5, ph2 = fs2 * 2.1;
+        var px2 = L.cx - pw2 / 2;
+        var py2 = Math.max(4, Math.min(L.topY - ph2 - 6, squadScreenTop() - ph2 - 10));
+        ctx.save();
+        ctx.fillStyle = 'rgba(5,11,20,.86)';
+        rr(ctx, px2, py2, pw2, ph2, ph2 * 0.24); ctx.fill();
+        ctx.strokeStyle = 'rgba(' + rgb + ',.8)';
+        ctx.lineWidth = 1.6; ctx.stroke();
+        drawFormula(txt2, L.cx, py2 + ph2 * 0.53 + fs2 * 0.34, fs2, '#ffffff');
+        ctx.restore();
+      }
     }
   }
 
@@ -3676,16 +3716,16 @@
     if (L.w < 40) return { shown: false, side: side };
     var txt = gateLabelOf(side, S.squad);
     var bonus = gateBonusOf(side);
-    var fs = clamp(L.w * 0.28, 9, 24);
+    var fs = clamp(L.w * 0.36, 11, 36);
     var tw = formulaWidth(txt, fs);
     var chipW = bonus > 0 ? fs * 1.6 : 0;
-    var maxW = L.w * 1.7;
+    var maxW = L.w * 1.95;
     if (tw + chipW + fs * 1.5 > maxW) {
       fs = Math.max(10.5, fs * maxW / (tw + chipW + fs * 1.5));
       tw = formulaWidth(txt, fs);
       chipW = bonus > 0 ? fs * 1.6 : 0;
     }
-    var ph = Math.max(12, fs * 2.0);
+    var ph = Math.max(16, fs * 2.35);
     var pw = Math.min(maxW, tw + chipW + fs * 1.5);
     var barH = Math.max(3, (L.a.y - L.topY) * 0.05);
     var bottomY = L.topY - barH * 0.62;
@@ -3804,6 +3844,12 @@
       glowOrb(p.x, p.y, hPx * 0.62, '125,246,255', 0.12);
     }
 
+    /* v2.1: 실루엣 글로우 — 배경에 묻히지 않게 */
+    if (!(z.dying > 0)) {
+      glowOrb(x, y - hPx * 0.5, wPx * 0.85,
+        z.type === 'big' ? '140,255,120' : (z.type === 'shield' ? '110,255,225' : '190,140,255'),
+        0.20);
+    }
     /* v2: 걷기 흔들림·스쿼시 / 사망 시 옆으로 쓰러지며 사라짐 */
     ctx.save();
     ctx.translate(x, y);
@@ -4164,7 +4210,7 @@
 
   /* 부대 전체 폭 상한 — 한쪽 레인 폭(G.road)의 76%.
      도로를 다 덮으면 왼쪽/오른쪽 레인 구분이 사라지고 뒤 게이트·외계 군단이 가린다. */
-  var SQUAD_LANE_FILL = 0.76;
+  var SQUAD_LANE_FILL = 0.98;   /* v2.1: 레인을 꽉 채우는 대형 */
 
   /* 레인 폭에 맞춘 유닛 크기 — 대형 폭이 레인 안에 쏙 들어오는 최대치.
      넓은 PC 화면에서도 같은 비율을 유지해 레인 구분이 흐려지지 않는다. */
@@ -4172,28 +4218,28 @@
     var spr = spriteOf(vis.kind);
     var ratio = (spr && spr.h) ? spr.w / spr.h : 0.78;
     var cols = (vis.rows && vis.rows[0]) || 2;
-    var spanK = (cols - 1) * 1.16 + 1;       /* 대형 전체 폭 = 유닛 폭 × spanK */
+    var spanK = (cols - 1) * 0.94 + 1;       /* 대형 전체 폭 = 유닛 폭 × spanK */
     var laneW = Math.max(48, G.road);
-    var hW = laneW * SQUAD_LANE_FILL / (spanK * ratio);
-    var hCap = H * 0.078 * (G.scl || 1);     /* 세로 상한 — 게이트·적 시야 확보 */
+    var hW = laneW * SQUAD_LANE_FILL / (ratio * (1 + (cols - 1) * 0.42));   /* v2.1: 인원이 늘면 유닛이 덜 줄고 대형이 넓어진다 */
+    var hCap = H * 0.118 * (G.scl || 1);   /* v2.1: 병사 키 확대 */     /* 세로 상한 — 게이트·적 시야 확보 */
     var h = Math.min(hW, hCap);
     return { h: h, w: h * ratio, span: h * ratio * spanK, ratio: ratio };
   }
 
   function squadLayout(vis, x0, y0, rowXs) {
     var slots = squadSlots(vis, vis.count);
-    var depth = [1, 0.88, 0.78];
+    var depth = [1, 0.92, 0.85, 0.78, 0.72, 0.67];
     var fit = squadFit(vis);
     var base = fit.h;
     /* 티어별 장비 크기에 맞춰 줄 간격을 조금씩 넓힌다 (몸통이 넓은 메카가 가장 넓게) */
-    var rowGap = base * (vis.tier === 2 ? 0.76 : (vis.tier === 1 ? 0.70 : 0.64));
+    var rowGap = base * (vis.tier === 2 ? 0.58 : (vis.tier === 1 ? 0.54 : 0.50));
     var ratio = fit.ratio;
     var out = [], idx = 0;
     for (var si = slots.length - 1; si >= 0; si--) {
       var slot = slots[si], r = slot.row, cnt = slot.cnt;
       var sc = depth[r] || 0.8;
       var h = base * sc;
-      var step = h * ratio * 1.16;          /* 스프라이트 폭 + 여백 → 좌우로 겹치지 않음 */
+      var step = h * ratio * 0.94;   /* v2.1: 살짝 겹쳐 군단 밀도 */          /* 스프라이트 폭 + 여백 → 좌우로 겹치지 않음 */
       var rx = (rowXs && rowXs[r] !== undefined) ? rowXs[r] : x0;
       for (var c = 0; c < cnt; c++) {
         var ux = rx + (c - (cnt - 1) / 2) * step;
@@ -4452,18 +4498,23 @@
       var head = proj(b.x, b.y, b.z);
       var tailZ = Math.max(G.zSquad + 26, b.z - BULLET_TAIL);
       var tail = proj(b.x, b.y, tailZ);
-      var fade = clamp((BULLET_END - b.z) / 300, 0.12, 1);
-      ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.55 * fade).toFixed(3) + ')';
-      ctx.lineWidth = Math.max(1.1, 4.6 * head.s);
+      var fade = clamp((BULLET_END - b.z) / 300, 0.3, 1);
+      /* v2.1: 어두운 외곽선 -> 색 궤적 -> 흰 코어, 밝은 바닥에서도 또렷하게 */
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(8,18,38,' + (0.55 * fade).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(2.2, 11 * head.s);
       ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(head.x, head.y); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * fade).toFixed(3) + ')';
-      ctx.lineWidth = Math.max(0.7, 1.5 * head.s);
+      ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.85 * fade).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(1.8, 7.5 * head.s);
+      ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(head.x, head.y); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.95 * fade).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(1.1, 3.2 * head.s);
       ctx.beginPath();
       ctx.moveTo(lerp(tail.x, head.x, 0.42), lerp(tail.y, head.y, 0.42));
       ctx.lineTo(head.x, head.y); ctx.stroke();
-      glowOrb(head.x, head.y, Math.max(3, 11 * head.s), rgb, 0.4 * fade);
+      glowOrb(head.x, head.y, Math.max(5, 19 * head.s), rgb, 0.55 * fade);
       ctx.fillStyle = 'rgba(255,255,255,' + (0.95 * fade).toFixed(3) + ')';
-      ctx.beginPath(); ctx.arc(head.x, head.y, Math.max(0.9, 2.6 * head.s), 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.arc(head.x, head.y, Math.max(1.6, 4.4 * head.s), 0, 6.2832); ctx.fill();
     }
     ctx.restore();
   }

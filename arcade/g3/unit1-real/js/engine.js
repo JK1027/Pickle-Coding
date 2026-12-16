@@ -703,6 +703,12 @@
       ]
     });
 
+    /* 오답이 없던 판에는 '아직 걸린 함정이 없어요' 대신 그 판에 한 일을 남긴다 */
+    if (!misses.length && run.total > 0) {
+      var none = el.report_mount.querySelector('.rep-none');
+      if (none) none.textContent = '이번 판에는 함정에 한 번도 걸리지 않았어요 — 광차 ' + run.total + '대를 모두 갱도 밖으로 내보냈습니다.';
+    }
+
     /* 그 판에 남은 그림 — 꺼낸 광차 */
     if (el.report_carts) {
       var list = (run.answers || []).slice(-12);

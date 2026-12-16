@@ -241,12 +241,18 @@ const Sound = (() => {
     bgm.preload = "auto";
     bgm.load();
   }
+  /* 페이드 세대 번호 — 끄기/켜기·음량 슬라이더·덕킹이 겹쳐도 마지막 페이드 하나만 남는다.
+     (이전 코드는 두 rAF 루프가 volume을 서로 덮어쓰고, 먼저 끝난 루프가 bgm을 pause할 수 있었다) */
+  let fadeGen = 0;
   function fadeBgm(target, ms = 1200) {
     if (!bgm) return;
+    const gen = ++fadeGen;
     const from = bgm.volume;
     const t0 = performance.now();
+    const dur = Math.max(1, ms);
     function step(t) {
-      const k = Math.min(1, (t - t0) / ms);
+      if (gen !== fadeGen) return;
+      const k = Math.min(1, Math.max(0, (t - t0) / dur));
       bgm.volume = Math.max(0, Math.min(1, from + (target - from) * k));
       if (k < 1) requestAnimationFrame(step);
       else if (target === 0) bgm.pause();
@@ -262,6 +268,10 @@ const Sound = (() => {
     clearTimeout(duckTimer);
     fadeBgm(base * factor, 180);
     duckTimer = setTimeout(() => { if (bgmOn) fadeBgm(base, 600); }, holdMs);
+  }
+  function clearDuck() {
+    clearTimeout(duckTimer);
+    duckTimer = 0;
   }
 
   function playBgm() {
@@ -283,7 +293,11 @@ const Sound = (() => {
     initBgm, playBgm, stopBgm,
     get bgmOn() { return bgmOn; },
     get unlocked() { return unlocked; },
-    setBgm(on) { bgmOn = !!on; if (bgmOn) playBgm(); else stopBgm(); },
+    setBgm(on) {
+      bgmOn = !!on;
+      if (bgmOn) playBgm();
+      else { clearDuck(); stopBgm(); }
+    },
     setSfx(on) { sfxOn = !!on; },
     setVolume(v) {
       bgmVolume = Math.max(0, Math.min(1, v));

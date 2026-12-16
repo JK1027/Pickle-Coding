@@ -249,17 +249,18 @@
   }
   function toggleIntroSound() {
     intro.sound = !intro.sound;
-    Sound.unlockAudio();
     state.bgm = intro.sound;
-    Sound.setBgm(state.bgm);
-    syncTitleControls();
-    save();
     if (intro.sound) {
+      Sound.unlockAudio();
+      Sound.setBgm(true);
       Sound.sfx.chime();
       $("introSound").innerHTML = '<span class="ico">🔊</span><span>소리 끄기</span>';
     } else {
+      Sound.setBgm(false);
       $("introSound").innerHTML = '<span class="ico">🔇</span><span>소리 켜기</span>';
     }
+    syncTitleControls();
+    save();
   }
   function endIntro(fromClick) {
     if (!intro.active) return;
@@ -358,6 +359,7 @@
       $("setSfx").classList.toggle("on", state.sfx);
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
+      if ($("setVolVal")) $("setVolVal").textContent = Math.round(state.vol * 100) + "%";
     }
     const row = $("stage2CodeRow");
     if (row) row.hidden = !state.unlocked;
@@ -2283,8 +2285,9 @@
     v.src = src;
     v.load();
     v.currentTime = 0;
-    v.volume = Math.max(0.15, state.vol);
-    v.muted = !state.sfx;
+    /* 음량 슬라이더를 0으로 내렸으면 엔딩 영상도 들리지 않아야 한다 */
+    v.volume = Math.max(0, Math.min(1, Number(state.vol) || 0));
+    v.muted = !state.sfx || v.volume <= 0.001;
 
     function finish() {
       if (done) return;
@@ -2523,6 +2526,7 @@
     $("setVol").addEventListener("input", (e) => {
       state.vol = Number(e.target.value) / 100;
       Sound.setVolume(state.vol);
+      if ($("setVolVal")) $("setVolVal").textContent = Math.round(state.vol * 100) + "%";
       save();
     });
     $("showCodeBtn").addEventListener("click", copyPassword);

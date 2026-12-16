@@ -437,14 +437,11 @@
   /* ---------------------------------------------------------- 러너 → 게이트 */
   function doorCenter() {
     var L = S.L || curLayout();
-    var g = L.gate;
+    var arch = L.arch || A.gateRect(L.gate);
     var doors = Math.max(1, S.doorsNeeded);
-    var span = Math.min(g.w * 0.94, g.h * 1.5);
-    var postW = Math.max(7, g.w * 0.055);
-    var innerW = span - postW * 1.4;
+    var list = A.doorCenters(arch, doors);
     var idx = Math.min(doors - 1, S.doorsOpen);
-    var cx = g.x + g.w / 2 - innerW / 2 + innerW / doors * (idx + 0.5);
-    return { x: cx, y: g.y + g.h * 0.55 };
+    return list[idx] || { x: arch.x + arch.w / 2, y: arch.y + arch.h * 0.55 };
   }
 
   function sendRunner(i) {
@@ -775,7 +772,7 @@
     });
 
     /* 게이트 아치 — 신호등보다 먼저 그려 신호등이 위에 얹히게 */
-    A.drawGateArch(ctx, L.gate, {
+    A.drawGateArch(ctx, L.arch || L.gate, {
       doors: Math.max(1, S.doorsNeeded), open: S.doorAnim, t: S.t,
       sealed: S.seal, state: S.sub.wrongs > 0 && S.sub.phase === 'run' ? 'bad' : 'idle'
     });

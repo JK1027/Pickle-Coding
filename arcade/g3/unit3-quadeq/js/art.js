@@ -337,15 +337,37 @@
 
     var o = { inner: inner, field: field, sign: sign, gate: gate, lanes: lanes, confirm: confirm, kind: kind };
 
+    /* 게이트 아치가 실제로 그려지는 사각형 — 보드 안에서 너무 커지지 않게 가둔다 */
+    o.arch = gateRect(gate);
+
     /* 근의 공식 차선 — 게이트 아래에 그려지는 띠 */
-    o.formula = { x: gate.x + gate.w * 0.06, y: gate.y + gate.h * 0.62, w: gate.w * 0.88, h: Math.min(gate.h * 0.3, 44) };
+    o.formula = { x: o.arch.x + o.arch.w * 0.06, y: o.arch.y + o.arch.h * 0.66, w: o.arch.w * 0.88, h: Math.min(o.arch.h * 0.26, 42) };
     /* 레버 */
     var lh = clamp(lanes.h * 0.92, 84, 128);
     o.lever = { x: lanes.x + lanes.w * 0.06, y: lanes.y + (lanes.h - lh) / 2, w: lanes.w * 0.88, h: lh };
-    /* 신호등 (게이트 위) */
-    var sw = Math.min(gate.w * 0.40, 128), sh = Math.min(gate.h * 0.20, 34);
-    o.signal = { x: gate.x + (gate.w - sw) / 2, y: gate.y + 1, w: sw, h: sh };
+    /* 판별 신호등 — 아치 위에 얹힌다 */
+    var sw = Math.min(o.arch.w * 0.44, 132), sh = Math.min(o.arch.h * 0.22, 32);
+    o.signal = { x: o.arch.x + o.arch.w / 2 - sw / 2, y: o.arch.y - sh * 0.42, w: sw, h: sh };
     return o;
+  }
+
+  function gateRect(r) {
+    var gw = Math.min(r.w * 0.62, r.h * 1.05, 640);
+    var gh = Math.min(r.h, gw * 1.05);
+    return { x: r.x + (r.w - gw) / 2, y: r.y + (r.h - gh) * 0.46, w: gw, h: gh };
+  }
+
+  /* 문 중심 좌표 — drawGateArch와 같은 식 */
+  function doorCenters(arch, doors) {
+    var n = Math.max(1, doors);
+    var span = Math.min(arch.w * 0.94, arch.h * 1.5);
+    var postW = Math.max(7, arch.w * 0.055);
+    var innerW = span - postW * 1.4;
+    var out = [];
+    for (var i = 0; i < n; i++) {
+      out.push({ x: arch.x + arch.w / 2 - innerW / 2 + innerW / n * (i + 0.5), y: arch.y + arch.h * 0.55 });
+    }
+    return out;
   }
 
   /* 러너 카드 배치 — 3개/4개를 세로 2열 또는 가로 1렬로 */
@@ -545,56 +567,73 @@
 
     /* 문짝 — 문 수만큼 나눠 그리고, 열린 문은 위로 접힌다 */
     if (doors > 0) {
-      var innerW = span - postW * 1.4;
+      var innerW = span - postW * 1.6;
       var dw = innerW / doors;
-      var dyTop = topY + r.h * 0.10;
-      var dyH = baseY - dyTop - 2;
+      var dyTop = topY + r.h * 0.13;
+      var dyH = baseY - dyTop - 4;
+      /* 문틀 */
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,255,.50)';
+      rr(ctx, cx - innerW / 2 - 2, dyTop - 2, innerW + 4, dyH + 4, 8);
+      ctx.fill();
+      ctx.restore();
       for (var i = 0; i < doors; i++) {
         var p = clamp(doorState(o, i), 0, 1);
         var dx = cx - innerW / 2 + i * dw;
         ctx.save();
         if (p > 0.02) {
           var hh = dyH * (1 - p);
-          ctx.globalAlpha = 1 - p * 0.55;
-          ctx.fillStyle = 'rgba(255,255,255,.92)';
-          rr(ctx, dx + 2, dyTop, dw - 4, Math.max(0, hh), 5);
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(224,163,0,' + (0.75 - p * 0.5) + ')';
-          ctx.lineWidth = 1.6; ctx.stroke();
+          /* 남은 문짝은 위로 접혀 올라간다 */
+          if (hh > 2) {
+            ctx.globalAlpha = 1 - p * 0.5;
+            ctx.fillStyle = 'rgba(255,255,255,.94)';
+            rr(ctx, dx + 2, dyTop, dw - 4, hh, 5);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(224,163,0,' + (0.7 - p * 0.4) + ')';
+            ctx.lineWidth = 1.5; ctx.stroke();
+          }
           /* 열린 만큼 금빛 세로 광선 */
-          ctx.globalAlpha = 0.30 + 0.25 * Math.sin(t * 4 + i);
-          var gg = ctx.createLinearGradient(0, dyTop + hh, 0, baseY);
-          gg.addColorStop(0, 'rgba(255,214,90,0)');
+          ctx.globalAlpha = 1;
+          var openTop = dyTop + hh;
+          var gg = ctx.createLinearGradient(0, openTop, 0, baseY);
+          gg.addColorStop(0, 'rgba(255,214,90,' + (0.20 + 0.25 * Math.sin(t * 4 + i)).toFixed(2) + ')');
           gg.addColorStop(1, 'rgba(255,214,90,.85)');
           ctx.fillStyle = gg;
-          ctx.fillRect(dx + dw * 0.22, dyTop + hh, dw * 0.56, p * dyH);
+          rr(ctx, dx + 3, openTop, dw - 6, Math.max(0, baseY - openTop), 4);
+          ctx.fill();
+          /* 문턱 금빛 */
+          ctx.fillStyle = 'rgba(255,197,61,.95)';
+          ctx.fillRect(dx + 3, baseY - 3, dw - 6, 3);
         } else {
           var g2 = ctx.createLinearGradient(dx, dyTop, dx, baseY);
-          g2.addColorStop(0, 'rgba(255,255,255,.94)');
-          g2.addColorStop(1, 'rgba(255,248,226,.94)');
+          g2.addColorStop(0, 'rgba(255,255,255,.96)');
+          g2.addColorStop(1, 'rgba(255,249,230,.96)');
           ctx.fillStyle = g2;
           rr(ctx, dx + 2, dyTop, dw - 4, dyH, 5);
           ctx.fill();
-          ctx.strokeStyle = o.state === 'bad' ? 'rgba(226,87,111,.8)' : 'rgba(224,163,0,.55)';
+          ctx.strokeStyle = o.state === 'bad' ? 'rgba(226,87,111,.8)' : 'rgba(224,163,0,.6)';
           ctx.lineWidth = 1.6; ctx.stroke();
-          /* 사선 무늬 */
+          /* 사선 무늬 — 아래쪽만 흐리게 */
           ctx.save();
           rr(ctx, dx + 2, dyTop, dw - 4, dyH, 5); ctx.clip();
-          ctx.strokeStyle = 'rgba(224,163,0,.20)';
-          ctx.lineWidth = 1.4;
-          for (var k = -dyH; k < dw + dyH; k += 12) {
+          ctx.strokeStyle = 'rgba(224,163,0,.13)';
+          ctx.lineWidth = 1.2;
+          for (var k = -dyH; k < dw + dyH; k += 13) {
             ctx.beginPath();
             ctx.moveTo(dx + k, baseY);
             ctx.lineTo(dx + k + dyH, dyTop);
             ctx.stroke();
           }
           ctx.restore();
-          /* 잠금 표시 */
-          var lockY = dyTop + dyH * 0.55;
+          /* 문 잠금 표시 + 번호 */
+          var lockR = Math.max(3, Math.min(dw, dyH) * 0.05);
           ctx.fillStyle = 'rgba(196,141,0,.55)';
           ctx.beginPath();
-          ctx.arc(dx + dw / 2, lockY, Math.max(3, Math.min(dw, dyH) * 0.055), 0, Math.PI * 2);
+          ctx.arc(dx + dw / 2, dyTop + dyH * 0.52, lockR, 0, Math.PI * 2);
           ctx.fill();
+          if (doors > 1) {
+            txt(ctx, String(i + 1), dx + dw / 2, dyTop + dyH * 0.76, Math.max(8, Math.min(dw, dyH) * 0.12), 'rgba(196,141,0,.55)', 900, 'center');
+          }
         }
         ctx.restore();
       }
@@ -981,10 +1020,10 @@
     var sign = { x: w * 0.12, y: h * 0.10, w: w * 0.76, h: Math.min(h * 0.15, 52) };
     drawSign(ctx, sign, 'x² − 5x + 6 = 0', { doors: 2, tag: 'GATE ②', t: t });
     var gate = { x: w * 0.10, y: sign.y + sign.h + 2, w: w * 0.80, h: h * 0.36 };
-    drawSignal(ctx, { x: w * 0.5 - Math.min(w * 0.22, 74) / 2, y: gate.y - 4, w: Math.min(w * 0.22, 74), h: Math.min(h * 0.055, 26) }, { lit: 'green', t: t });
-    drawGateArch(ctx, { x: gate.x, y: gate.y + Math.min(h * 0.05, 24), w: gate.w, h: gate.h - Math.min(h * 0.05, 24) }, {
-      doors: 2, open: [0.55 + 0.35 * Math.sin(t * 1.6), 0.65 + 0.30 * Math.sin(t * 1.9 + 1)], t: t
-    });
+    var arch = gateRect(gate);
+    drawGateArch(ctx, arch, { doors: 2, open: [0, 0], t: t });
+    var sw = Math.min(arch.w * 0.44, 74), sh = Math.min(arch.h * 0.22, 24);
+    drawSignal(ctx, { x: arch.x + arch.w / 2 - sw / 2, y: arch.y - sh * 0.42, w: sw, h: sh }, { lit: 'green', t: t });
 
     var n = 3, cw = Math.min(w * 0.27, 92), chh = Math.min(cw * 0.86, h * 0.19);
     var gap = w * 0.03;
@@ -1012,6 +1051,7 @@
     drawBackdrop: drawBackdrop, drawBoard: drawBoard, drawRoad: drawRoad, deckHeader: deckHeader,
     layout: layout, cardRects: cardRects,
     drawSign: drawSign, drawSignal: drawSignal, drawGateArch: drawGateArch,
+    gateRect: gateRect, doorCenters: doorCenters,
     drawRunnerCard: drawRunnerCard, drawRunnerImg: drawRunnerImg, drawBossImg: drawBossImg,
     drawLever: drawLever, drawConfirm: drawConfirm, drawFormula: drawFormula,
     drawBossStrip: drawBossStrip, drawBtn: drawBtn, drawTitle: drawTitle,

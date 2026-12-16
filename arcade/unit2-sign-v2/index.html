@@ -104,6 +104,8 @@
   .boss-q b{font-family:var(--mono);font-size:clamp(22px,4.6vw,34px);letter-spacing:-.02em;color:#fff;
     text-shadow:0 0 18px rgba(255,143,163,.35)}
   .prompt .hintline{font-size:11px;color:var(--dim2);font-weight:500}
+  /* C(5차): 화면에는 숨기고 스크린리더에만 읽히는 텍스트(현재 분대 수) */
+  .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
   .timerbar{display:none;height:5px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden;margin:-2px 2px 2px}
   .timerbar.on{display:block}
   .timerbar i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#ff9aa9,#ffd166);transform-origin:left center}
@@ -344,15 +346,20 @@
   .hf em{font-style:normal;color:var(--dim2);margin-left:3px}
 
   /* --------------------------------------------------------------- juice */
-  /* D: 콤보는 중앙 상단(전환 팝업·피드 띠)에서 왼쪽 중간 띠로, 수명도 단축 */
-  .combo-pop{position:fixed;z-index:60;left:calc(50% - min(27vw,170px));top:36%;transform:translate(-50%,0);opacity:0;pointer-events:none;
+  /* D: 콤보는 중앙 상단(전환 팝업·피드 띠)에서 왼쪽 중간 띠로, 수명도 단축
+     B(5차): 와이드 화면에서 상한 170px이면 여전히 게이트 왼쪽 안쪽을 덮어 230px로 확대
+     (좁은 화면은 27vw가 먼저 걸려 종전과 동일) */
+  .combo-pop{position:fixed;z-index:60;left:calc(50% - min(27vw,230px));top:36%;transform:translate(-50%,0);opacity:0;pointer-events:none;
     font-family:var(--mono);font-weight:900;font-size:23px;color:var(--amber);text-shadow:0 0 24px rgba(245,192,105,.6)}
   .combo-pop.show{animation:comboPop .68s cubic-bezier(.2,1.4,.4,1) both}
   @keyframes comboPop{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}18%{opacity:1;transform:translate(-50%,0) scale(1.1)}70%{opacity:1;transform:translate(-50%,-8px) scale(1)}100%{opacity:0;transform:translate(-50%,-26px) scale(.96)}}
-  .toast{position:fixed;z-index:60;left:50%;bottom:16%;transform:translateX(-50%);background:rgba(10,20,28,.95);
+  /* B(5차): 토스트 말풍선은 정중앙(게이트 안쪽·분대 위)에서 오른쪽 가장자리 도크로.
+     콤보(왼쪽 중간)·피드 카드(오른쪽 상단)와 세로로도 갈라 동시 표시 시 겹치지 않는다.
+     긴급 토스트도 크기·색은 그대로 두고 오른쪽 상단으로만 비켜 게이트 식을 가리지 않는다. */
+  .toast{position:fixed;z-index:60;left:auto;right:12px;bottom:16%;transform:translateY(0);background:rgba(10,20,28,.95);
     border:1px solid rgba(168,245,122,.4);color:#e8fbd6;font-size:12.5px;padding:9px 16px;border-radius:999px;
-    opacity:0;pointer-events:none;transition:.25s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
-  .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px)}
+    opacity:0;pointer-events:none;transition:.25s;white-space:nowrap;max-width:min(92vw,400px);overflow:hidden;text-overflow:ellipsis}
+  .toast.show{opacity:1;transform:translateY(-6px)}
   .toast.urgent{bottom:auto;top:14.5%;font-size:16px;font-weight:900;padding:13px 22px;color:#ffe3e8;background:rgba(64,8,18,.96);border:2px solid rgba(255,110,130,.9);box-shadow:0 0 26px rgba(255,70,95,.45)}
   body.fever .canvas-wrap{border-color:rgba(245,192,105,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px rgba(245,192,105,.2),0 0 46px rgba(245,166,35,.15)}
   body.fever .score{color:#ffd98a}
@@ -416,7 +423,7 @@
     .screen,.feed,.clear-badge,.record-ribbon,.cert-new{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=25">
+<link rel="stylesheet" href="./park.css?v=26">
 </head>
 <body>
 
@@ -512,7 +519,6 @@
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">부호는 방향</span></div>
           <span class="hud-lv" id="hud-lv" title="1단계 · 쉬움">1단계</span>
           <div class="dots" id="hud-dots"></div>
-          <div class="hud-squad" id="hud-squad"><span>분대</span><b id="squad-val">10</b></div>
           <span class="fever-badge" id="fever-badge">FEVER ×2</span>
           <span class="hud-time" id="hud-time"></span>
           <span class="score" id="hud-score">0</span>
@@ -668,6 +674,6 @@
 <script src="./js/data.js?v=15"></script>
 <script src="./js/art.js?v=9"></script>
 <script src="./js/audio.js?v=9"></script>
-<script src="./js/engine.js?v=117"></script>
+<script src="./js/engine.js?v=118"></script>
 </body>
 </html>

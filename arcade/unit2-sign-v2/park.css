@@ -774,7 +774,7 @@ body.fever .hud-squad b{color:#8a6100 !important}
 @media (min-width:1024px){
   .play-shell{grid-template-columns:minmax(0,1fr) !important;justify-items:center}
   .side-panel{display:none !important}
-  .stage{width:min(100%,720px)}
+  .stage{width:min(100%,880px)}  /* v110: 데스크톱 캔버스 확대 */
 }
 .screen[data-screen="play"] .hud{opacity:.92}
 .screen[data-screen="play"] .hud .dots,
@@ -819,3 +819,11 @@ body.fever .hud-squad b{color:#8a6100 !important}
 .feed .fq{font-size:10px !important;line-height:1.4 !important}
 .feed p{font-size:10px !important;line-height:1.35 !important;margin-top:3px !important}
 .feed .nline{display:block !important;width:100% !important;height:34px !important;margin-top:2px !important;overflow:visible !important}
+
+/* v110: 오개념 카드 — 글자 확대·줄수 확보 (상단 덮음은 반투명으로 균형) */
+.feed{width:min(460px,calc(100% - 24px)) !important;padding:8px 30px 8px 13px !important}
+.feed .ft{font-size:13px !important;margin-bottom:3px !important}
+.feed .fq{font-size:12.5px !important;line-height:1.5 !important}
+.feed p{font-size:12px !important;line-height:1.5 !important;-webkit-line-clamp:2 !important}
+.feed.good .ft{font-size:12.5px !important}
+.feed.good .fq{font-size:12px !important}

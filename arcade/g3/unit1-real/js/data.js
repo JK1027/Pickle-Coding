@@ -1,0 +1,499 @@
+/* ==========================================================================
+   arcade/g3/unit1-real/js/data.js — 「근호 채굴장 · √ 컨베이어」
+   중3 수학 Ⅰ단원 · 실수와 그 계산
+   · 5스테이지 15문항 (제곱근 4 · 무리수/대소 3 · 곱셈나눗셈 3 · a√b 2 · 유리화 3)
+   · 오개념 코드 13종 (arcade/docs/grade3-plan.md 3.1)
+   · 무한·타임어택용 생성기 포함
+   ========================================================================== */
+(function (global) {
+  'use strict';
+
+  /* ------------------------------------------------------------ 오개념 13종 */
+  var CODES = {
+    'sqrt-value-vs-roots': {
+      label: '√a를 제곱근 전체(±)로 봄',
+      note: '근호 기호는 양의 제곱근 하나만 가리켜요. 16의 제곱근은 ±4지만 √16은 4예요.'
+    },
+    'roots-count': {
+      label: '제곱근의 개수를 하나로 셈',
+      note: '제곱해서 25가 되는 수는 5와 −5, 두 개예요.'
+    },
+    'square-of-root': {
+      label: '(√a)²에서 a를 다시 제곱',
+      note: '√7을 두 번 곱하면 근호 안 7이 그대로 나와요. 7을 또 제곱하지 않아요.'
+    },
+    'sqrt-square-abs': {
+      label: '√(a²)을 a로 씀(음수 부호 유지)',
+      note: '제곱한 뒤 근호를 벗기면 부호가 아니라 크기가 남아요. 결과는 늘 0 이상이에요.'
+    },
+    'decimal-root': {
+      label: '소수 제곱근의 자릿수를 잘못 셈',
+      note: '0.3²=0.09예요. 소수점은 자릿수의 절반만큼 옮겨요.'
+    },
+    'radical-compare': {
+      label: '근호를 어림 소수로 바꿔 비교',
+      note: '둘 다 제곱해 보세요. 1.4²=1.96이라 2보다 작아요.'
+    },
+    'irrational-misclass': {
+      label: '근호가 있으면 무조건 무리수',
+      note: '√9=3이라 유리수예요. 근호를 벗겨 정수가 되는지 먼저 봐요.'
+    },
+    'radical-mul-add': {
+      label: '근호 안 수를 더함',
+      note: '근호끼리 곱할 때는 안쪽 수끼리 곱해요. √2×√8=√16=4.'
+    },
+    'radical-not-simplified': {
+      label: '√18을 그대로 둠',
+      note: '√18=√(9×2)=3√2예요. 근호 안에 제곱수가 남으면 아직 안 끝났어요.'
+    },
+    'radical-div-raw': {
+      label: '근호 안 수를 그대로 나눠 결과를 크게 씀',
+      note: '나눗셈도 근호 안에서 해요. √12÷√3=√4=2.'
+    },
+    'pull-out-incomplete': {
+      label: '가장 큰 제곱수를 꺼내지 않음',
+      note: '근호 안에서 가장 큰 제곱수 36을 꺼내요. √72=√(36×2)=6√2.'
+    },
+    'add-radicand': {
+      label: '근호 안 수끼리 더하고 뺌',
+      note: '근호 안 수를 더하는 게 아니에요. 2√3+3√3=5√3.'
+    },
+    'rationalize-miss': {
+      label: '분모의 근호를 남김',
+      note: '분모·분자에 같은 √를 곱하면 분모가 정수가 돼요. 분모에 √는 남기지 않아요.'
+    },
+    'timeout': {
+      label: '시간 안에 채굴하지 못함',
+      note: '카드가 갱도로 떨어지기 전에 값을 정해야 해요. 먼저 무엇을 꺼낼지 보고 손을 움직여요.'
+    }
+  };
+
+  /* ------------------------------------------------------------- 스테이지 ①~⑤ */
+  var STAGES = [
+    {
+      badge: '①',
+      name: '제곱근 카드',
+      short: '제곱근',
+      concept: '√a는 양의 제곱근 하나, a의 제곱근은 ± 두 개',
+      text: '갱도 입구 <b>카드 선별대</b>입니다. 벨트 위 카드가 <b>값 카드 네 장</b> 앞에 멈춥니다. 맞는 값을 골라 <b>광차에 싣으면</b> 카드가 뒤져서 값이 확인돼요.',
+      tip: '근호(<b>√</b>)는 양의 제곱근 <b>하나</b>만 가리켜요. <b>±</b>가 붙는 건 "25의 제곱근"처럼 <b>제곱근 전체</b>를 물을 때예요.',
+      guide: ['① √a의 값 = 양수 하나', '② a의 제곱근 = ±두 개', '③ (√a)² = a'],
+      rounds: [
+        {
+          kind: 'root', expr: '√16', mine: 16,
+          prompt: '<span class="pl">선별대</span> <b>√16</b>의 값은?',
+          plates: [
+            { label: '4', ok: true },
+            { label: '±4', code: 'sqrt-value-vs-roots' },
+            { label: '16', note: '√16은 16이 아니라, 제곱해서 16이 되는 양수예요.' },
+            { label: '8', note: '16을 반으로 나눈 값이 아니에요. √는 제곱의 반대예요.' }
+          ],
+          good: '√16 = 4 — 근호는 양의 제곱근 하나'
+        },
+        {
+          kind: 'root', expr: '25의 제곱근', mine: 25,
+          prompt: '<span class="pl">선별대</span> <b>25의 제곱근</b>은?',
+          plates: [
+            { label: '±5', ok: true },
+            { label: '5', code: 'roots-count' },
+            { label: '25', note: '25의 제곱근은 제곱해서 25가 되는 수예요. 25 그 자체가 아니에요.' },
+            { label: '±25', note: '±25를 제곱하면 625예요. 25가 되지 않아요.' }
+          ],
+          good: '25의 제곱근 = ±5 — 두 개'
+        },
+        {
+          kind: 'root', expr: '(√7)²', mine: 7,
+          prompt: '<span class="pl">선별대</span> <b>(√7)²</b>의 값은?',
+          plates: [
+            { label: '7', ok: true },
+            { label: '49', code: 'square-of-root' },
+            { label: '√7', note: '제곱했으니 근호가 벗겨져요. √7이 그대로 남지 않아요.' },
+            { label: '14', note: '√7×√7은 7+7이 아니라 근호 안 7×7의 제곱근이에요.' }
+          ],
+          good: '(√7)² = 7 — 근호와 제곱이 만나면 안이 그대로'
+        },
+        {
+          kind: 'root', expr: '√((−5)²)', mine: 25,
+          prompt: '<span class="pl">선별대</span> <b>√((−5)²)</b>의 값은?',
+          plates: [
+            { label: '5', ok: true },
+            { label: '−5', code: 'sqrt-square-abs' },
+            { label: '±5', code: 'sqrt-value-vs-roots' },
+            { label: '25', note: '(−5)²=25이고, 그 25의 양의 제곱근을 묻는 거예요.' }
+          ],
+          good: '√((−5)²) = 5 — 근호를 벗기면 크기만 남아요'
+        }
+      ]
+    },
+    {
+      badge: '②',
+      name: '무리수 선별',
+      short: '무리수',
+      concept: '유리수·무리수를 가르고, 근호는 제곱해서 비교한다',
+      text: '선별대가 <b>두 칸</b>으로 갈라집니다. 근호를 벗겨 정수가 되는지, 분수로 쓸 수 있는지 보고 <b>유리수·무리수 칸</b>에 넣으세요. 대소는 <b>수직선</b> 위에 직접 놓아 확인합니다.',
+      tip: '√2는 1.414…예요. 눈금에 놓을 때 <b>1.4의 오른쪽</b>인지가 핵심이에요. 1.4²=1.96 &lt; 2.',
+      guide: ['① 0.09의 제곱근 = ±0.3', '② √2는 1.4보다 크다', '③ √9=3 → 유리수'],
+      rounds: [
+        {
+          kind: 'root', expr: '0.09의 제곱근', mine: 9, decimal: true,
+          prompt: '<span class="pl">선별대</span> <b>0.09의 제곱근</b>은?',
+          plates: [
+            { label: '±0.3', ok: true },
+            { label: '±0.03', code: 'decimal-root' },
+            { label: '0.3', code: 'roots-count' },
+            { label: '±0.9', note: '0.9²=0.81이에요. 0.09가 되지 않아요.' }
+          ],
+          good: '0.09의 제곱근 = ±0.3 — 소수점은 자릿수의 절반'
+        },
+        {
+          kind: 'line', expr: '√2',
+          prompt: '<span class="pl">수직선</span> <b>√2</b>를 제자리에 놓기 — 1.4보다 클까?',
+          lo: 1, hi: 2, pin: 1.4, answer: '√2 > 1.4',
+          code: 'radical-compare',
+          good: '√2 ≈ 1.41 — 1.4의 오른쪽, √2 > 1.4'
+        },
+        {
+          kind: 'bin', expr: '무리수 찾기',
+          prompt: '<span class="pl">두 칸</span> 네 장 가운데 <b>무리수</b>를 골라 넣기',
+          items: [
+            { label: '√5', bin: 'irr', note: '√5는 근호를 벗겨도 정수가 되지 않아요 — 무리수' },
+            { label: '√9', bin: 'rat', note: '√9 = 3 — 근호를 벗기면 정수, 유리수예요' },
+            { label: '3.14', bin: 'rat', note: '3.14 = 314/100 — 분수로 쓸 수 있어요' },
+            { label: '22/7', bin: 'rat', note: '분수 모양은 그 자체로 유리수예요' }
+          ],
+          code: 'irrational-misclass',
+          good: '무리수는 √5 하나 — 근호가 남는 것만 무리수'
+        }
+      ]
+    },
+    {
+      badge: '③',
+      name: '탄도 라인',
+      short: '탄도',
+      concept: '√a×√b=√(ab), 나눗셈도 근호 안에서',
+      text: '갱도 끝 <b>탄도 라인</b>입니다. 발사대의 근호 탄이 표적 근호와 부딪히면 <b>근호 안끼리</b> 곱해지거나 나뉘어요. 결과 캡슐 가운데 맞는 것을 <b>조준해 쏘세요</b>.',
+      tip: '곱하면 <b>√(ab)</b>, 나누면 <b>√(a÷b)</b>. 안에 제곱수가 남으면 <b>a√b</b>로 정리하는 것까지가 한 문제예요.',
+      guide: ['① √2×√8 = √16 = 4', '② √18은 3√2로 정리', '③ √12÷√3 = 2'],
+      rounds: [
+        {
+          kind: 'shoot', expr: '√2 × √8', op: '×',
+          prompt: '<span class="pl">탄도</span> <b>√2 × √8</b> — 맞는 결과 캡슐을 쏘세요',
+          targets: [
+            { label: '√10', code: 'radical-mul-add' },
+            { label: '4', ok: true },
+            { label: '16', code: 'radical-mul-add', note: '2×8=16에 근호를 다시 씌워요. √16=4예요.' },
+            { label: '2√2', note: '√2를 두 번 더한 값이에요. 곱셈은 근호 안에서 2×8=16이에요.' }
+          ],
+          good: '√2 × √8 = √16 = 4'
+        },
+        {
+          kind: 'shoot', expr: '√3 × √6', op: '×',
+          prompt: '<span class="pl">탄도</span> <b>√3 × √6</b> — 가장 간단한 꼴로',
+          targets: [
+            { label: '√18', code: 'radical-not-simplified' },
+            { label: '3√2', ok: true },
+            { label: '3', note: '√18은 3이 아니라 3√2예요. 18=9×2니까요.' },
+            { label: '9√2', note: '3×6=18이 아니라 근호 안 3×6=18, 그 18을 정리해요.' }
+          ],
+          good: '√3 × √6 = √18 = 3√2'
+        },
+        {
+          kind: 'shoot', expr: '√12 ÷ √3', op: '÷',
+          prompt: '<span class="pl">탄도</span> <b>√12 ÷ √3</b> — 역방향 탄을 맞히세요',
+          targets: [
+            { label: '2', ok: true },
+            { label: '4', code: 'radical-div-raw', note: '12÷3=4를 그대로 쓰면 안 돼요. √4=2예요.' },
+            { label: '√4', code: 'radical-not-simplified', note: '√4는 아직 근호가 남았어요. 2로 정리해요.' },
+            { label: '6', note: '12÷3은 4예요. 6이 아니에요.' }
+          ],
+          good: '√12 ÷ √3 = √4 = 2'
+        }
+      ]
+    },
+    {
+      badge: '④',
+      name: '드릴 채굴',
+      short: '채굴',
+      concept: '근호 안 가장 큰 제곱수를 꺼내 a√b로 정리한다',
+      text: '갱도 아래 <b>드릴 작업대</b>입니다. 카드를 눌러 <b>√ 드릴</b>을 돌리면 근호 안이 제곱수 후보로 쪼개져요. <b>가장 큰 제곱수</b>를 골라 밀어 올리면 광차가 계수를 싣고 나갑니다.',
+      tip: '작은 제곱수를 고르면 광차가 <b>2√18</b>처럼 덜 정리된 채로 되돌아와요. 같은 근호가 된 광차끼리는 <b>이어 붙여</b> 계수를 더하거나 뺄 수 있어요.',
+      guide: ['① √72 = √(36×2) = 6√2', '② 작은 제곱수는 덜 정리됨', '③ 같은 근호만 광차 연결'],
+      rounds: [
+        {
+          kind: 'mine', expr: '√72', n: 72,
+          prompt: '<span class="pl">드릴대</span> <b>√72</b> — 가장 큰 제곱수를 꺼내세요',
+          shards: [4, 9, 16, 25, 36],
+          answer: '6√2',
+          code: 'pull-out-incomplete',
+          good: '√72 = √(36×2) = 6√2'
+        },
+        {
+          kind: 'mine2', expr: '√12 + √27', op: '+',
+          prompt: '<span class="pl">드릴대</span> <b>√12 + √27</b> — 각각 채굴한 뒤 광차를 잇기',
+          cards: [
+            { expr: '√12', n: 12, shards: [4, 9, 16] },
+            { expr: '√27', n: 27, shards: [4, 9, 16] }
+          ],
+          answer: '5√3',
+          code: 'add-radicand',
+          good: '√12+√27 = 2√3+3√3 = 5√3'
+        }
+      ]
+    },
+    {
+      badge: '⑤',
+      name: '보스 · 유리화',
+      short: '유리화',
+      concept: '분모의 √를 지우고, 같은 근호끼리만 합친다',
+      text: '갱도 마지막 <b>유리화 밸브</b>입니다. 분모에 √가 남으면 물이 새어 컨베이어가 멈춰요. <b>밸브를 돌려</b> 분모·분자에 같은 √를 뿌리고, <b>정리 레버</b>로 약분한 뒤 출하하세요.',
+      tip: '분모가 √2일 때 <b>√2를 위아래에 곱해요</b>. 4/√2 = 4√2/2 = 2√2 — <b>약분까지</b> 해야 끝이에요.',
+      guide: ['① √50−√18 = 5√2−3√2', '② 4/√2 = 2√2', '③ 1/√3 = √3/3'],
+      rounds: [
+        {
+          kind: 'mine2', expr: '√50 − √18', op: '−',
+          prompt: '<span class="pl">보스</span> <b>√50 − √18</b> — 채굴하고 광차를 빼기',
+          cards: [
+            { expr: '√50', n: 50, shards: [4, 9, 16, 25, 36] },
+            { expr: '√18', n: 18, shards: [4, 9, 16, 25, 36] }
+          ],
+          answer: '2√2',
+          code: 'add-radicand',
+          good: '√50−√18 = 5√2−3√2 = 2√2'
+        },
+        {
+          kind: 'valve', expr: '4/√2', num: 4, rad: 2, reduce: true,
+          prompt: '<span class="pl">보스</span> <b>4/√2</b> — 분모의 √를 지우세요',
+          answer: '2√2',
+          code: 'rationalize-miss',
+          good: '4/√2 = 4√2/2 = 2√2'
+        },
+        {
+          kind: 'valve', expr: '1/√3', num: 1, rad: 3, reduce: false,
+          prompt: '<span class="pl">보스</span> <b>1/√3</b> — 분모의 √를 지우세요',
+          answer: '√3/3',
+          code: 'rationalize-miss',
+          good: '1/√3 = √3/3'
+        }
+      ]
+    }
+  ];
+
+  /* 각 문항의 정답 표기를 채운다 (값 카드·캡슐·두 칸에서 뽑아 쓴다) */
+  STAGES.forEach(function (st) {
+    st.rounds.forEach(function (r) {
+      if (!r.answer) {
+        if (r.kind === 'root') {
+          var p = r.plates.filter(function (x) { return x.ok; })[0];
+          r.answer = p ? p.label : '';
+        } else if (r.kind === 'shoot') {
+          var t = r.targets.filter(function (x) { return x.ok; })[0];
+          r.answer = t ? t.label : '';
+        } else if (r.kind === 'bin') {
+          r.answer = r.items.filter(function (x) { return x.bin === 'irr'; })
+            .map(function (x) { return x.label; }).join(', ');
+        }
+      }
+    });
+  });
+
+  /* ------------------------------------------------------------- 생성기 공용 */
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function pick(a) { return a[rnd(a.length)]; }
+  function shuffle(a) {
+    var out = a.slice(), i, j, t;
+    for (i = out.length - 1; i > 0; i--) { j = rnd(i + 1); t = out[i]; out[i] = out[j]; out[j] = t; }
+    return out;
+  }
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a; }
+  function simplify(n) {
+    var best = 1, k;
+    for (k = 1; k * k <= n; k++) { if (n % (k * k) === 0) best = k * k; }
+    var coef = Math.round(Math.sqrt(best));
+    return { coef: coef, rad: n / best };
+  }
+  function radLabel(coef, rad) {
+    if (rad === 1) return String(coef);
+    if (coef === 1) return '√' + rad;
+    return coef + '√' + rad;
+  }
+
+  /* ------------------------------------------------------------- 생성기 */
+  var SQ = [4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144];
+
+  function genRoot() {
+    var t = rnd(4), k = 2 + rnd(10), n = k * k;
+    if (t === 0) {
+      return {
+        kind: 'root', expr: '√' + n,
+        prompt: '<span class="pl">선별대</span> <b>√' + n + '</b>의 값은?',
+        plates: shuffle([
+          { label: String(k), ok: true },
+          { label: '±' + k, code: 'sqrt-value-vs-roots' },
+          { label: String(n), note: '√' + n + '은 ' + n + '이 아니라, 제곱해서 ' + n + '이 되는 양수예요.' },
+          { label: String(k + k), note: n + '을 반으로 나눈 값이 아니에요.' }
+        ]),
+        answer: String(k),
+        good: '√' + n + ' = ' + k
+      };
+    }
+    if (t === 1) {
+      return {
+        kind: 'root', expr: n + '의 제곱근',
+        prompt: '<span class="pl">선별대</span> <b>' + n + '의 제곱근</b>은?',
+        plates: shuffle([
+          { label: '±' + k, ok: true },
+          { label: String(k), code: 'roots-count' },
+          { label: String(n), note: n + '의 제곱근은 제곱해서 ' + n + '이 되는 수예요.' },
+          { label: '±' + n, note: '±' + n + '을 제곱하면 ' + (n * n) + '이에요.' }
+        ]),
+        answer: '±' + k,
+        good: n + '의 제곱근 = ±' + k
+      };
+    }
+    if (t === 2) {
+      return {
+        kind: 'root', expr: '(√' + n + ')²',
+        prompt: '<span class="pl">선별대</span> <b>(√' + n + ')²</b>의 값은?',
+        plates: shuffle([
+          { label: String(n), ok: true },
+          { label: String(n * n), code: 'square-of-root' },
+          { label: '√' + n, note: '제곱했으니 근호가 벗겨져요.' },
+          { label: String(n + n), note: '두 번 더한 값이 아니에요.' }
+        ]),
+        answer: String(n),
+        good: '(√' + n + ')² = ' + n
+      };
+    }
+    return {
+      kind: 'root', expr: '√((−' + k + ')²)', mine: n,
+      prompt: '<span class="pl">선별대</span> <b>√((−' + k + ')²)</b>의 값은?',
+      plates: shuffle([
+        { label: String(k), ok: true },
+        { label: '−' + k, code: 'sqrt-square-abs' },
+        { label: '±' + k, code: 'sqrt-value-vs-roots' },
+        { label: String(n), note: '(−' + k + ')²=' + n + '이고, 그 ' + n + '의 양의 제곱근을 묻는 거예요.' }
+      ]),
+      answer: String(k),
+      good: '√((−' + k + ')²) = ' + k
+    };
+  }
+
+  function genMine(level) {
+    var base = pick([2, 3, 5, 6, 7, 10]);
+    var sq = pick(level > 2 ? [4, 9, 16, 25, 36, 49] : [4, 9, 16, 25, 36]);
+    var n = sq * base;
+    if (n > 150) return genMine(level);
+    var s = simplify(n);
+    var shards = shuffle([4, 9, 16, 25, 36, 49]).slice(0, 4).filter(function (x) { return x !== sq; });
+    shards.push(sq);
+    return {
+      kind: 'mine', expr: '√' + n, n: n,
+      prompt: '<span class="pl">드릴대</span> <b>√' + n + '</b> — 가장 큰 제곱수를 꺼내세요',
+      shards: shuffle(shards),
+      answer: radLabel(s.coef, s.rad),
+      code: 'pull-out-incomplete',
+      good: '√' + n + ' = √(' + sq + '×' + base + ') = ' + radLabel(s.coef, s.rad)
+    };
+  }
+
+  function genShoot(level) {
+    var div = level >= 3 && rnd(2) === 0;
+    if (!div) {
+      var a = pick([2, 3, 5, 6, 8, 12, 18]), b = pick([2, 3, 5, 6, 8, 12, 18]);
+      var prod = a * b;
+      if (prod > 150) return genShoot(level);
+      var s = simplify(prod);
+      var ans = radLabel(s.coef, s.rad);
+      var trap;
+      if (s.rad === 1) trap = { label: '√' + prod, code: 'radical-not-simplified' };
+      else trap = { label: '√' + prod, code: 'radical-not-simplified' };
+      return {
+        kind: 'shoot', expr: '√' + a + ' × √' + b, op: '×',
+        prompt: '<span class="pl">탄도</span> <b>√' + a + ' × √' + b + '</b> — 맞는 결과 캡슐을 쏘세요',
+        targets: shuffle([
+          { label: ans, ok: true },
+          trap,
+          { label: '√' + (a + b), code: 'radical-mul-add' },
+          { label: String(prod), code: 'radical-not-simplified', note: a + '×' + b + '=' + prod + '은 근호 안 수예요. √를 다시 씌워요.' }
+        ]),
+        answer: ans,
+        good: '√' + a + ' × √' + b + ' = √' + prod + ' = ' + ans
+      };
+    }
+    var k = pick([2, 3, 4, 5]);
+    var r = pick([2, 3, 5]);
+    var big = k * k * r;
+    if (big > 150) return genShoot(level);
+    return {
+      kind: 'shoot', expr: '√' + big + ' ÷ √' + r, op: '÷',
+      prompt: '<span class="pl">탄도</span> <b>√' + big + ' ÷ √' + r + '</b> — 역방향 탄',
+      targets: shuffle([
+        { label: String(k), ok: true },
+        { label: String(big / r), code: 'radical-div-raw', note: big + '÷' + r + '=' + (big / r) + '를 그대로 쓰면 안 돼요. √' + (big / r) + '=' + (big / r === 1 ? 1 : Math.sqrt(big / r)) + '예요.' },
+        { label: '√' + (big / r), code: 'radical-not-simplified' },
+        { label: String(k + 1), note: '근호 안에서 ' + big + '÷' + r + '=' + (big / r) + '을 먼저 해요.' }
+      ]),
+      answer: String(k),
+      good: '√' + big + ' ÷ √' + r + ' = √' + (big / r) + ' = ' + k
+    };
+  }
+
+  function genValve(level) {
+    var r = pick([2, 3, 5]);
+    var k = pick([1, 2, 3, 4, 6]);
+    var g = gcd(k, r);
+    var coef = k / g, den = r / g;
+    var ans = den === 1 ? radLabel(coef, r) : (coef === 1 ? '√' + r : coef + '√' + r) + '/' + den;
+    var trap = coef === 1 ? '√' + r : coef + '√' + r;
+    return {
+      kind: 'valve', expr: k + '/√' + r, num: k, rad: r, reduce: gcd(k, r) > 1,
+      prompt: '<span class="pl">보스</span> <b>' + k + '/√' + r + '</b> — 분모의 √를 지우세요',
+      answer: ans,
+      code: 'rationalize-miss',
+      good: k + '/√' + r + ' = ' + (k === 1 ? '√' + r : k + '√' + r) + '/' + r + (ans !== trap ? ' = ' + ans : '')
+    };
+  }
+
+  function genLine() {
+    var pairs = [
+      { a: 2, dec: 1.4 }, { a: 3, dec: 1.7 }, { a: 5, dec: 2.2 }, { a: 6, dec: 2.4 }
+    ];
+    var p = pick(pairs);
+    return {
+      kind: 'line', expr: '√' + p.a,
+      prompt: '<span class="pl">수직선</span> <b>√' + p.a + '</b>를 제자리에 놓기 — ' + p.dec + '보다 클까?',
+      lo: Math.floor(p.dec), hi: Math.floor(p.dec) + 1, pin: p.dec,
+      answer: '√' + p.a + ' > ' + p.dec,
+      code: 'radical-compare',
+      good: '√' + p.a + '는 ' + p.dec + '보다 오른쪽에 있어요'
+    };
+  }
+
+  var POOL = [genRoot, genRoot, genMine, genShoot, genValve];
+
+  function genTask(level) {
+    var f = (level <= 1) ? (rnd(3) === 0 ? genMine : genRoot) : pick(POOL);
+    return f(level);
+  }
+
+  global.ARCG1 = {
+    unit: 'g3.1',
+    gameId: 'radical-mine',
+    unitLabel: '중3 수학 · Ⅰ단원 · 실수와 그 계산',
+    title: '근호 채굴장',
+    titleSub: '√ 컨베이어',
+    certLabel: 'G3 UNIT 1 · 근호 채굴장',
+    stages: STAGES,
+    codes: CODES,
+    genTask: genTask,
+    genRoot: genRoot,
+    genMine: genMine,
+    genShoot: genShoot,
+    genValve: genValve,
+    genLine: genLine,
+    simplify: simplify,
+    radLabel: radLabel,
+    gcd: gcd,
+    shuffle: shuffle
+  };
+})(window);

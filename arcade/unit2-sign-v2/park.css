@@ -789,3 +789,17 @@ body.fever .hud-squad b{color:#8a6100 !important}
   word-break:keep-all;overflow-wrap:break-word;white-space:normal !important}
 .feed .fq b{white-space:nowrap}
 .feed p{line-height:1.55 !important;margin-top:6px !important;word-break:keep-all}
+
+/* v108: 설명 배너 — 상단을 불투명하게 덮지 않게 반투명·축소, 먼 적·다음 게이트가 비쳐 보이게 */
+.feed{
+  background:linear-gradient(180deg,rgba(255,253,247,.86),rgba(255,246,248,.82)) !important;
+  backdrop-filter:blur(3px);
+  width:min(480px,calc(100% - 20px)) !important;
+  padding:7px 30px 7px 12px !important;
+  border-radius:14px !important;
+}
+.feed.good{background:linear-gradient(180deg,rgba(247,255,251,.88),rgba(238,252,246,.84)) !important}
+.feed .ft{font-size:11.5px !important;margin-bottom:2px !important}
+.feed .fq{font-size:10.5px !important;line-height:1.45 !important}
+.feed p{font-size:10.5px !important;line-height:1.4 !important;-webkit-line-clamp:1 !important}
+.feed .nline{height:24px !important}

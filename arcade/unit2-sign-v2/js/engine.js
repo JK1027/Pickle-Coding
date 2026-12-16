@@ -596,6 +596,7 @@
     el.timerbar.classList.remove('on');
     hideFeed();
     el.laneBtns.forEach(function (b) { b.classList.remove('good', 'bad'); b.disabled = false; });
+    lastGateLabelKey = '';  /* v108: 새 라운드 버튼 강제 갱신 */
     refreshGateLabels();
     syncHUD();
     setPrompt(promptGate());
@@ -616,7 +617,11 @@
   function refreshGateLabels() {
     if (!S || !S.round) return;
     /* v104: 배지와 같은 값으로 버튼 동기화 — 바뀔 때만 DOM 갱신 */
-    var key = gateLabelOf(0, S.squad) + '|' + gateBonusOf(0) + '|' + gateLabelOf(1, S.squad) + '|' + gateBonusOf(1);
+    /* v108: 키에 라운드·게이트 객체 식별을 포함 — 새 라운드에서 우연히 같은 라벨이어도 버튼을 다시 그린다 */
+    var key = S.ri + '|' + (S.gates[0] ? S.gates[0].bonus + '/' + S.gates[0].hp : '-') + '|' +
+      gateLabelOf(0, S.squad) + '|' + gateBonusOf(0) + '|' +
+      (S.gates[1] ? S.gates[1].bonus + '/' + S.gates[1].hp : '-') + '|' +
+      gateLabelOf(1, S.squad) + '|' + gateBonusOf(1) + '|' + S.squad;
     if (key === lastGateLabelKey) return;
     lastGateLabelKey = key;
     var htmls = [0, 1].map(function (sd) {
@@ -1381,13 +1386,20 @@
   var slowmo = 1, slowT = 0;
   function shake(m) { S.shake = Math.max(S.shake, m); }
   function flash(col, a) { S.flash = { col: col, a: Math.min(a, 0.38) }; }  /* v105: 플래시 과다 완화 */
+  /* v108: 피해 표시가 캔버스 경계·기둥에 잘리지 않게 — 글자 실측 폭 + 여백만큼 안쪽으로,
+     그래도 가장자리면 화면 중앙 쪽 26%~74% 구간으로 끌어온다 */
+  function dmgClampX(x, text) {
+    var half = 64;
+    if (ctx) { ctx.font = '900 24px ui-monospace, Menlo, monospace'; half = ctx.measureText(text).width / 2 + 22; }
+    return clamp(x, Math.max(half, W * 0.26), Math.min(W - half, W * 0.74));
+  }
   function float(x, y, text, col, size, tag) {
     if (tag) {
       for (var i = S.floats.length - 1; i >= 0; i--) {
         if (S.floats[i].tag === tag) {
           var f = S.floats[i];
           f.text = text;
-          if (tag === 'dmg') { x = clamp(x, 76, W - 76); y = clamp(y, H * 0.50, H * 0.78); f.size = 21; f.max = 1.3; }  /* v107 */
+          if (tag === 'dmg') { x = dmgClampX(x, text); y = clamp(y, H * 0.50, H * 0.78); f.size = 24; f.max = 1.3; }  /* v108: 실측 폭 보정·크기 상향 */
           f.x = x; f.y = y; f.life = f.max;
           return;
         }
@@ -1416,9 +1428,9 @@
       S.floats.splice(drop, 1);
     }
     if (!tag) y = Math.max(y, H * 0.64);  /* v104: 64% 아래로 제한 — 배지 영역 침범 방지 */
-    if (tag === 'dmg') { x = clamp(x, 76, W - 76); y = clamp(y, H * 0.50, H * 0.78); }  /* v107: 가장자리 잘림 방지 */
+    if (tag === 'dmg') { x = dmgClampX(x, text); y = clamp(y, H * 0.50, H * 0.78); }  /* v108: 가장자리 잘림 방지 */
     var fLife = tag === 'dmg' ? 1.3 : 0.9;  /* v107: 피해 표시는 더 오래 */
-    S.floats.push({ x: x, y: y, text: text, col: col || '#fff', size: tag === 'dmg' ? 21 : Math.min(size || 15, 18), life: fLife, max: fLife, vy: -34, tag: tag || '' });
+    S.floats.push({ x: x, y: y, text: text, col: col || '#fff', size: tag === 'dmg' ? 24 : Math.min(size || 15, 18), life: fLife, max: fLife, vy: -34, tag: tag || '' });
   }
   function burst(x, y, n, col, spread) {
     spread = spread || 0.7;
@@ -1937,7 +1949,7 @@
       if (S.flowT <= 0) { S.boss.defeated = true; stageClear(); }
     }
     if (S.boss) updateBossFx(d);
-    if (S.phase === 'gate' && S.round) refreshGateLabels();  /* v104: 매 프레임 동기화 확인(캐시로 저렴) */
+    if ((S.phase === 'gate' || S.phase === 'resolve') && S.round) refreshGateLabels();  /* v108: resolve 중에도 버튼 동기화 */
     syncHUDThrottled(dt);
   }
 
@@ -2164,7 +2176,7 @@
     var count = clamp(12 + Math.floor(Math.random() * 6) + (lv >= 3 ? 2 : 0), 12, 18);   /* v2.1: 적 무리 물량 */
     var cols = 4;
     var cx = lane < 0 ? -G.road * 0.5 : (lane > 0 ? G.road * 0.5 : 0);
-    var gap = lane === 0 ? G.road * 0.47 : G.road * 0.42;  /* v107: 중앙 열 간격 확대 */  /* v103: 열 간격 소폭 확대 */
+    var gap = lane === 0 ? G.road * 0.54 : G.road * 0.42;  /* v108: 중앙 열 간격 추가 확대 */  /* v103: 열 간격 소폭 확대 */
     var sp = 236 + lv * 7;
     var z0 = safeWaveZ();
     if (!z0) { S.waveCd = 0.5; return; }     /* 게이트가 너무 가까우면 이번 무리는 쉰다 */
@@ -2392,6 +2404,7 @@
         if (o === z || o.dying > 0) continue;
         var dxs = z.x - o.x, dzs = z.z - o.z;
         var minX = (z.wHalf + o.wHalf) * 3.4;  /* v105: 분리 추가 강화 */
+        if (Math.abs(z.x) < G.road * 0.55 && Math.abs(o.x) < G.road * 0.55) minX *= 1.35;  /* v108: 중앙 열 분리 추가 */
         if (Math.abs(dzs) < 310 && Math.abs(dxs) < minX) {  /* v107: 세로 겹침까지 분리 */
           var push = (minX - Math.abs(dxs)) * 0.5 * d * 10;  /* v105 */
           var dir = dxs >= 0 ? 1 : -1;
@@ -2437,7 +2450,7 @@
     S.killCombo = 0; S.killComboT = 0; /* v2: 피격하면 킬 콤보만 끊김 */
     SFX.play('hurt'); shake(11);
     flash('rgba(255,70,90,.16)', 0.5);
-    float(x || W / 2, y || H * 0.72, '접촉 −' + dmg, '#ffc2cd', 21, 'dmg');  /* v107: 크기·대비 상향 */  /* v106: 피해 원인 표시·합산 */
+    float(x || W / 2, y || H * 0.72, '접촉 −' + dmg, '#ffc2cd', 24, 'dmg');  /* v107: 크기·대비 상향 */  /* v106: 피해 원인 표시·합산 */
     if (S.mode === 'endless') {
       if (S.squad <= 0) {
         S.hearts--;
@@ -2949,6 +2962,7 @@
     }
     drawFx();
     ctx.restore();
+    drawFloats();  /* v108: 떠오르는 숫자는 카메라 줌·흔들림 밖에서 — 가장자리 잘림 방지·최상위 */
 
     if (S.flash) {
       ctx.fillStyle = S.flash.col;
@@ -3317,7 +3331,6 @@
 
     drawShocks();
     drawSquad(t);
-    drawSquadBadge(squadVisual(S.squad));
     drawShards();
     drawPopcorns(t);
     drawBullets();
@@ -3327,6 +3340,7 @@
     drawPass(t);
     drawPods();
     drawHoloScan(t);
+    drawSquadBadge(squadVisual(S.squad));  /* v108: 하단 라벨 최상위 — 큰 적이 가리지 않게 */
   }
 
   /* 게이트 충격파 — 게이트 평면에서 앞으로 퍼지는 네온 빛의 벽 */
@@ -3792,13 +3806,13 @@
     } else {
       /* 위험 바탕 + 빗금 */
       var dg0 = ctx.createLinearGradient(0, topY, 0, A.y);
-      dg0.addColorStop(0, 'rgba(120,8,26,' + (0.28 * emph).toFixed(3) + ')');
-      dg0.addColorStop(1, 'rgba(60,2,14,' + (0.14 * emph).toFixed(3) + ')');
+      dg0.addColorStop(0, 'rgba(120,8,26,' + (0.17 * emph).toFixed(3) + ')');  /* v108: 빨간 패널 투명도 상향 — 뒤 적 보이게 */
+      dg0.addColorStop(1, 'rgba(60,2,14,' + (0.08 * emph).toFixed(3) + ')');
       ctx.fillStyle = dg0;
       ctx.fillRect(A.x, topY, w, hgt);
       var step = Math.max(6, w * 0.12);
-      ctx.strokeStyle = 'rgba(255,168,176,' + (0.46 * emph).toFixed(3) + ')';
-      ctx.lineWidth = Math.max(2.4, w * 0.055);
+      ctx.strokeStyle = 'rgba(255,168,176,' + (0.30 * emph).toFixed(3) + ')';  /* v108: 빗금 옅게 */
+      ctx.lineWidth = Math.max(1.8, w * 0.040);  /* v108 */
       ctx.beginPath();
       for (var xo = -hgt; xo < w + hgt; xo += step) {
         ctx.moveTo(A.x + xo, A.y);
@@ -3807,8 +3821,8 @@
       ctx.stroke();
       /* 어두운 받침 */
       var dg = ctx.createLinearGradient(0, topY, 0, A.y);
-      dg.addColorStop(0, 'rgba(30,0,8,' + (0.14 * emph).toFixed(3) + ')');
-      dg.addColorStop(1, 'rgba(12,0,5,.06)');
+      dg.addColorStop(0, 'rgba(30,0,8,' + (0.07 * emph).toFixed(3) + ')');  /* v108 */
+      dg.addColorStop(1, 'rgba(12,0,5,.03)');
       ctx.fillStyle = dg;
       ctx.fillRect(A.x, topY, w, hgt);
     }
@@ -4116,8 +4130,8 @@
     }
 
     /* 체력 바 — v101: 다쳤거나 큰 적만, 작고 간결하게 (과밀 완화) */
-    if (z.maxHp > 1 && hPx > 18 && (z.hp < z.maxHp || z.type === 'big' || z.type === 'shield')) {
-      var bw = Math.max(10, wPx * 0.60), bh = Math.max(2.2, hPx * 0.055);  /* v107: 체력바 폭 축소 */
+    if (z.maxHp > 1 && hPx > 18 && (z.hp < z.maxHp || z.type === 'big')) {  /* v108: 다친 적·큰 적만 */
+      var bw = Math.max(16, wPx * 0.72), bh = Math.max(3.6, hPx * 0.075);  /* v108: 체력바 확대 — 읽히게 */
       var bx = x - bw / 2, by = y - hPx - Math.max(9, hPx * 0.17) - ((z.ph * 7) % 3) * Math.max(2, hPx * 0.05);  /* v107: 얼굴 위로 올려 가림 방지 */  /* v102: HP 바 높이 엇갈림 */
       ctx.fillStyle = 'rgba(6,10,20,.88)';
       rr(ctx, bx - 0.5, by - 0.5, bw + 1, bh + 1, bh); ctx.fill();
@@ -4774,7 +4788,7 @@
     var pw = padX * 2 + fs * 0.62 + nw + gap + lw + fs * 0.4;  /* v107 */
     var ph = fs * 1.95;
     var br = squadBadgeRect(vis), bx = br.x, by = br.y;  /* v105 */
-    ctx.fillStyle = 'rgba(5,9,18,.72)';  /* v106: 배경 투명도 상향 */
+    ctx.fillStyle = 'rgba(5,9,18,.88)';  /* v108: 라벨 배경 대비 강화 */
     rr(ctx, bx, by, pw, ph, ph / 2); ctx.fill();
     ctx.strokeStyle = 'rgba(' + vis.rgb + ',.7)';
     ctx.lineWidth = 1.2; ctx.stroke();
@@ -4861,6 +4875,10 @@
       ctx.beginPath(); ctx.arc(g.x, g.y, g.r, 0, 6.2832); ctx.stroke();
     }
     ctx.globalAlpha = 1;
+  }
+
+  function drawFloats() {
+    var i;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     for (i = 0; i < S.floats.length; i++) {
       var f = S.floats[i], al = clamp(f.life / f.max * 1.4, 0, 1);
@@ -4868,9 +4886,9 @@
       ctx.font = '900 ' + f.size + 'px ui-monospace, Menlo, monospace';
       if (f.tag === 'dmg') {  /* v107: 피해 표시에 어두운 알약 배경 — 밝은 이펙트 위에서도 읽히게 */
         var fw = ctx.measureText(f.text).width;
-        ctx.fillStyle = 'rgba(40,6,14,.78)';
-        rr(ctx, f.x - fw / 2 - 9, f.y - f.size * 0.72, fw + 18, f.size * 1.44, f.size * 0.72); ctx.fill();
-        ctx.strokeStyle = 'rgba(255,120,140,.85)'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = 'rgba(34,4,12,.93)';  /* v108: 알약 대비 강화 */
+        rr(ctx, f.x - fw / 2 - 12, f.y - f.size * 0.74, fw + 24, f.size * 1.48, f.size * 0.74); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,150,168,.98)'; ctx.lineWidth = 2.2; ctx.stroke();  /* v108 */
       }
       ctx.lineWidth = f.tag === 'dmg' ? 4.5 : 3.5; ctx.strokeStyle = 'rgba(8,14,24,.85)';
       ctx.strokeText(f.text, f.x, f.y);

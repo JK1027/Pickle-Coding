@@ -2165,12 +2165,12 @@
     spawnWave();
   }
 
-  /* 직전 무리와 반대 레인 위주 — 가끔 중앙 돌파 */
+  /* v113: 정면·중앙 위주 — 양옆 레인 무리는 가끔만 (괴물이 양옆에서 나오는 인상 완화) */
   function nextWaveLane() {
     var r = Math.random();
-    if (r < 0.15) return 0;
+    if (r < 0.55) return 0;
     var lane = S.waveLast ? -S.waveLast : (Math.random() < 0.5 ? -1 : 1);
-    if (r < 0.72) return lane;
+    if (r < 0.85) return lane;
     return -lane;
   }
 
@@ -2187,15 +2187,17 @@
     var lane = nextWaveLane();
     var count = clamp(12 + Math.floor(Math.random() * 6) + (lv >= 3 ? 2 : 0), 12, 18);   /* v2.1: 적 무리 물량 */
     var cols = 4;
-    var cx = lane < 0 ? -G.road * 0.5 : (lane > 0 ? G.road * 0.5 : 0);
-    var gap = lane === 0 ? G.road * 0.54 : G.road * 0.42;  /* v108: 중앙 열 간격 추가 확대 */  /* v103: 열 간격 소폭 확대 */
+    /* v113: 무리 중심을 도로 안쪽으로 — 바깥 열이 도로 밖(±1.13 road)으로 나가던 것 수정.
+       측면 무리 중심 ±0.30, 열 간격 축소로 최외곽 열도 ±0.85 road 안에 들어온다 */
+    var cx = lane < 0 ? -G.road * 0.28 : (lane > 0 ? G.road * 0.28 : 0);
+    var gap = lane === 0 ? G.road * 0.36 : G.road * 0.32;
     var sp = 236 + lv * 7;
     var z0 = safeWaveZ();
     if (!z0) { S.waveCd = 0.5; return; }     /* 게이트가 너무 가까우면 이번 무리는 쉰다 */
     for (var i = 0; i < count; i++) {
       var r = Math.floor(i / cols), c = i % cols;
       var nCols = Math.min(cols, count - r * cols);
-      var x = cx + (nCols > 1 ? (c - (nCols - 1) / 2) * gap : 0) + (r % 2 ? gap * 0.16 : -gap * 0.16);  /* v106: 지터 제거 — 간격 균일화 */
+      var x = cx + (nCols > 1 ? (c - (nCols - 1) / 2) * gap : 0) + (r % 2 ? gap * 0.10 : -gap * 0.10);  /* v113: 엇갈림 축소 — 최외곽 열 도로 안 유지 */
       var z = z0 + r * WAVE_ROW + (c % 2) * 110;  /* v112: 열 z 엇갈림 확대 */  /* v110: 열 z 엇갈림 확대 */  /* v109: 열마다 z 엇갈림 — 원근 압축에서도 개체 분리 */
       spawnAlienAt(x, z, waveType(lv), lv, sp);
     }
@@ -2219,7 +2221,7 @@
     if (type === 'kid' && Math.random() < 0.24) hp = 2;   /* 2발짜리 상위 개체 */
     hp += Math.floor((lv || 0) / 3);
     S.zs.push({
-      x: x, z: z, hgt: type === 'drone' ? rnd(30, 44) : 0,
+      x: x, homeX: x, z: z, hgt: type === 'drone' ? rnd(30, 44) : 0,  /* v113: 스폰 앵커 — 분리로 밀려도 제자리로 복귀 */
       hp: hp, maxHp: hp, type: type, sp: sp,  /* v106: 속도 균일 — 무리가 흐트러지지 않게 */
       wHalf: alienBaseH(type) / 1.52 * alienAspect(type) * 0.46,   /* 판정 폭은 기존 수치 유지 */
       ph: rnd(0, 6.3), dead: false, hitT: 0
@@ -2410,29 +2412,46 @@
         }
       }
       z.z -= sp * d;
-      /* v103: 개체 간 분리 — 가까운 적을 좌우로 밀고, 가장자리에 몰리면 앞뒤로 벌린다(수치 무변경) */
+      /* v113: 가장자리 개체는 도로 안쪽으로 부드럽게 끌어당긴다 — 양옆으로 붙어 오는 인상 완화 */
+      var edgeLim = G.road * 0.80;
+      if (Math.abs(z.x) > edgeLim) z.x -= Math.sign(z.x) * (Math.abs(z.x) - edgeLim) * Math.min(1, 1.6 * d);
+      /* v113: 스폰 앵커로 약하게 복귀 — 분리 압력이 무리를 가장자리에 누적시키지 않게 */
+      if (z.homeX !== undefined) z.x += (z.homeX - z.x) * Math.min(1, 0.8 * d);
+      /* v113: 가까워질수록 정면으로 모인다 — 양옆에서 스쳐 붙는 대신 앞에서 몰려오는 인상.
+         총알이 닿는 범위 안으로 들어와 억울한 옆 접촉도 줄어든다 (속도·피해 수치 무변경) */
+      if (z.z < 1300) {
+        var funnel = G.road * 0.62;
+        if (Math.abs(z.x) > funnel) z.x -= Math.sign(z.x) * (Math.abs(z.x) - funnel) * Math.min(1, 0.55 * d);
+      }
+      /* v113: 분리 최소 간격 정상화 — 기존 3.4배(중앙·원거리 보정 시 최대 7배)는 스폰 열 간격의
+         3배 이상이라 무리를 양옆 가장자리(±1.28 road)까지 밀어내는 주원인이었다.
+         실제 스프라이트 폭 기준(약 1.5배)으로 낮추고, 밀어낼 때도 도로 안(±0.90 road)으로 제한 */
       for (var sj = 0; sj < S.zs.length; sj++) {
         var o = S.zs[sj];
         if (o === z || o.dying > 0) continue;
         var dxs = z.x - o.x, dzs = z.z - o.z;
-        var minX = (z.wHalf + o.wHalf) * 3.4;  /* v105: 분리 추가 강화 */
-        if (Math.abs(z.x) < G.road * 0.55 && Math.abs(o.x) < G.road * 0.55) minX *= 1.35;  /* v108: 중앙 열 분리 추가 */
-        if (z.z > 1150) minX *= 1.55;  /* v111: 원거리 중앙 겹침 분리 강화 */  /* v109: 원거리 원근 압축 보정 분리 */
-        if (Math.abs(dzs) < 310 && Math.abs(dxs) < minX) {  /* v107: 세로 겹침까지 분리 */
-          var push = (minX - Math.abs(dxs)) * 0.5 * d * (z.z > 1150 ? 22 : 10);  /* v111 */  /* v109: 원거리 분리 속도 상향 */
+        var minX = (z.wHalf + o.wHalf) * 1.5;
+        if (Math.abs(z.x) < G.road * 0.55 && Math.abs(o.x) < G.road * 0.55) minX *= 1.08;
+        if (z.z > 1150) minX *= 1.12;
+        if (Math.abs(dzs) < 310 && Math.abs(dxs) < minX) {
+          var push = (minX - Math.abs(dxs)) * 0.5 * d * (z.z > 1150 ? 6 : 3.5);  /* v113: 분리 속도 완화 */
           var dir = dxs >= 0 ? 1 : -1;
           var nx = z.x + dir * push;
-          if (nx > -G.road * 1.28 && nx < G.road * 1.28) z.x = nx;
+          if (nx > -G.road * 0.84 && nx < G.road * 0.84) z.x = nx;
           else z.z += (dzs >= 0 ? 1 : -1) * push * 1.6;  /* 가장자리에서는 앞뒤로 */
-          if (Math.abs(dxs) < minX * 0.55 && Math.abs(dzs) < 200) z.z += (dzs >= 0 ? 1 : -1) * (200 - Math.abs(dzs)) * 0.35 * d * 10;  /* v107: 같은 열 앞뒤 벌리기 */
+          if (Math.abs(dxs) < minX * 0.55 && Math.abs(dzs) < 200) z.z += (dzs >= 0 ? 1 : -1) * (200 - Math.abs(dzs)) * 0.35 * d * 10;  /* 같은 열 앞뒤 벌리기 */
         }
       }
-      if (z.type === 'drone') z.x = clamp(z.x + Math.sin(z.ph * 0.8) * 20 * d, -G.road * 1.05, G.road * 1.05);
+      if (z.type === 'drone') z.x = clamp(z.x + Math.sin(z.ph * 0.8) * 20 * d, -G.road * 0.82, G.road * 0.82);
       /* 게이트 판정 중에는 조작할 수 없으니 적이 밀착하지 않고 멈춰 선다 */
       if (S.phase !== 'gate' && z.z < G.zSquad + 250) { z.z += 60 * d; continue; }
       if (z.z < G.zSquad + 40) {
         z.dead = true;
         S.zs.splice(k, 1);
+        /* v113: 분대 대형과 실제로 겹칠 때만 접촉 피해 — 양옆으로 스쳐 지나가는 적은 피해 없음
+           (기존에는 x 위치와 무관하게 도달하면 무조건 피해라 옆에서 붙는 억울함이 있었다) */
+        var squadHalf = squadFit(squadVisual(S.squad)).span / 2;
+        if (Math.abs(z.x - S.viewX) > squadHalf + z.wHalf * 0.6) continue;
         var dmg = z.type === 'big' ? 2 : (z.type === 'shield' ? 2 : 1);
         var sp2 = proj(z.x, 0, G.zPass + 26);
         burst(sp2.x, sp2.y - 30, 30, '#ff8fa3', 1.25);

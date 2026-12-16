@@ -1311,3 +1311,55 @@ body .hud-squad.low.bump-down{animation:pkSquadLow 1s ease-in-out infinite,pkSqu
 @media (prefers-reduced-motion:reduce){
   .wrong-pause .wrong-card,.wrong-count{animation:none}
 }
+
+/* ==========================================================================
+   G(6차): 그 외 체감 — 토스트 잘림·우측 패널 덮음, 보스 식 가림,
+   포커스 표시, 작은 글자 대비·크기
+   ========================================================================== */
+/* 작은 글자용 회색 대비 상향: #7d8da6(흰 배경 3.37:1) → #5f718c(4.97:1) */
+:root{--pk-dim:#5f718c;--dim2:#5f718c}
+/* 키보드 포커스가 어디 있는지 모든 버튼·링크에서 보이게 (종전 레인·보스 버튼만) */
+button:focus-visible,a:focus-visible,.dp-chip:focus-visible,.mode-card:focus-visible,.icon-btn:focus-visible{
+  outline:3px solid #d99a00;outline-offset:2px;
+}
+/* 타이틀·조작 안내의 작은 글자 최소 크기 상향 */
+.mode-card span{font-size:11.5px}
+.t-best{font-size:12px}
+.t-reset{font-size:11.5px;padding:6px 2px}
+.lane-tap .lt{font-size:10px}
+.drag-hint{font-size:9.5px}
+@media (max-width:560px){
+  .drag-hint{font-size:8.5px}
+  .lane-tap .lt{font-size:9px}
+}
+/* 토스트: 긴 문구가 nowrap+ellipsis로 잘리던 것을 줄바꿈으로 바꾸고,
+   오른쪽 가장자리 대신 안전 여백 안쪽에 둔다 */
+.toast{
+  right:max(12px,env(safe-area-inset-right));
+  white-space:normal;word-break:keep-all;text-align:center;line-height:1.4;
+  max-width:min(88vw,380px);border-radius:16px !important;
+}
+.toast.urgent{max-width:min(92vw,440px)}
+/* 초광폭(>=1680px)은 우측 사이드 패널(238px)이 있어 토스트가 그 위를 덮었다.
+   패널 폭+간격만큼 안쪽(스테이지 오른쪽 가장자리)으로 옮긴다 */
+@media (min-width:1680px){
+  body.playing .toast{right:calc(238px + clamp(14px,1.4vw,26px) + 12px)}
+}
+/* 보스 식: 고정 높이 프롬프트(21px)에 22px 글자가 잘려 HUD 바에 가려 보이던 문제.
+   보스 프롬프트일 때만 높이를 확보하고, 긴 식은 줄바꿈해 전부 보이게 한다.
+   게이트 프롬프트 높이는 그대로라 캔버스 크기는 보스전에서만 살짝 줄어든다 */
+.play-head{position:relative;z-index:21}
+.screen[data-screen="play"] .prompt.boss-on{
+  height:auto;min-height:32px;line-height:1.25;padding:2px 4px;
+  white-space:normal;overflow:visible;text-overflow:clip;
+}
+.screen[data-screen="play"] .prompt.boss-on .boss-q{
+  display:inline-flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:4px 8px;
+}
+.screen[data-screen="play"] .prompt.boss-on .boss-q b{
+  font-size:clamp(18px,3.6vw,24px);line-height:1.2;word-break:keep-all;
+}
+@media (prefers-reduced-motion:reduce){
+  .toast{transition:none}
+  .combo-pop.show{animation:none;opacity:1}
+}

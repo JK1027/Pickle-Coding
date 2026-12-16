@@ -434,7 +434,7 @@
     <div class="t-top">
       <a class="back" href="../">← 아케이드</a>
       <div class="t-tools">
-        <button class="icon-btn" id="btn-sound" aria-label="소리 켜고 끄기">🔊</button>
+        <button class="icon-btn" id="btn-sound" aria-label="소리 끄기 (현재 켜짐)" aria-pressed="true">🔊</button>
         <button class="icon-btn" id="btn-how" aria-label="조작 도움말">?</button>
       </div>
     </div>
@@ -463,7 +463,7 @@
           <button class="mode-card" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>제한 시간 · 점수 등급 · 인증 카드</span></button>
           <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 웨이브</b><span>하트 3개 · 30초마다 가속</span></button>
         </div>
-        <p class="t-keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> 이동 <span>·</span> <kbd>1</kbd><kbd>2</kbd> 레인 선택 <span>·</span> <kbd>Enter</kbd> 시작 <span>·</span> 사격은 자동</p>
+        <p class="t-keys" aria-hidden="true"><kbd>←</kbd><kbd>→</kbd> 이동 <span>·</span> <kbd>1</kbd><kbd>2</kbd> 레인 선택 <span>·</span> <kbd>Enter</kbd> 시작 <span>·</span> <kbd>M</kbd> 소리 <span>·</span> 사격은 자동</p>
         <p class="t-best" id="title-best">아직 기록이 없어요</p>
         <button class="t-reset" id="btn-reset" type="button">이 기기 기록 지우기</button>
       </div>
@@ -518,13 +518,13 @@
           <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">부호는 방향</span></div>
           <span class="hud-lv" id="hud-lv" title="1단계 · 쉬움">1단계</span>
-          <div class="dots" id="hud-dots"></div>
+          <div class="dots" id="hud-dots" role="img" aria-label="스테이지 진행도"></div>
           <span class="fever-badge" id="fever-badge">FEVER ×2</span>
           <span class="hud-time" id="hud-time"></span>
-          <span class="score" id="hud-score">0</span>
+          <span class="score" title="점수"><span class="sr-only">점수 </span><span id="hud-score">0</span></span>
           <div class="hud-right">
             <button class="icon-btn" id="btn-how2" aria-label="조작·규칙 안내">?</button>
-            <button class="icon-btn" id="btn-sound2" aria-label="소리">🔊</button>
+            <button class="icon-btn" id="btn-sound2" aria-label="소리 끄기 (현재 켜짐)" aria-pressed="true">🔊</button>
           </div>
         </div>
 
@@ -567,7 +567,7 @@
             <div class="pk-key"><kbd>1</kbd><kbd>2</kbd><span>레인 즉시 선택</span></div>
             <div class="pk-key"><kbd>Enter</kbd><span>시작 · 다음 단계</span></div>
             <div class="pk-key"><kbd>M</kbd><span>소리 켜고 끄기</span></div>
-            <div class="pk-key"><kbd>Esc</kbd><span>나가기</span></div>
+            <div class="pk-key"><kbd>Esc</kbd><span>일시정지</span></div>
           </div>
           <p class="pk-note">사격은 자동 연사 — <b>서 있는 레인</b> 정면으로 쏩니다. 칸막이도 총으로 부숴야 열립니다.</p>
         </section>
@@ -628,8 +628,8 @@
 
 <!-- ============================================================== HELP -->
 <div class="help" id="help">
-  <div class="help-card">
-    <h3>조작 한눈에</h3>
+  <div class="help-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <h3 id="help-title">조작 한눈에</h3>
     <p class="sub">키보드·터치 어느 쪽으로도 끝까지 플레이할 수 있어요.</p>
     <div class="help-row"><span>분대 좌우 이동</span><kbd>화면 어디든 좌우로 끌기 / ← → 꾹 / A D</kbd></div>
     <div class="help-row"><span>사격</span><kbd>자동 연사 · 정면 직진</kbd></div>
@@ -641,7 +641,8 @@
     <div class="help-row"><span>게이트 식</span><kbd>지금 분대 숫자에 적용</kbd></div>
     <div class="help-row"><span>아이템 5종</span><kbd>⚡연사 🔫확산 🛡️실드 🛸드론 🚀바주카</kbd></div>
     <div class="help-row"><span>톱니·전기 가시</span><kbd>좌우로 피하기 (부술 수 없음)</kbd></div>
-    <div class="help-row"><span>일시정지 (한 번 더 누르면 계속)</span><kbd>Esc / ✕</kbd></div>
+    <div class="help-row"><span>일시정지 (한 번 더 누르면 계속)</span><kbd>Esc / ✕ / 다른 창 클릭</kbd></div>
+    <div class="help-row"><span>외계인 접촉 피해</span><kbd>연속 접촉은 잠깐 무적</kbd></div>
     <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
     <p class="help-note">게이트의 식은 <b>지금 분대 숫자</b>에 적용됩니다. 칸막이는 <b>총으로 부숴야</b> 열리고, 못 부수고 부딪히면 식 없이 병력만 잃습니다. <b>한 장벽에 계속 쏘면 그 게이트 숫자가 +1씩 올라</b> 위험 문이 이득 문으로 뒤집힐 수 있습니다(덧셈·뺄셈 게이트 최대 +5, 곱셈·나눗셈·식 게이트 +3). 보스전에서는 직접 사격으로 모선 실드를 깎고, 정답을 맞히면 <b>분대 전원 일제 포격</b>이 터집니다. 3연속 정답이면 피버(점수·연사 2배).</p>
     <p class="help-h">단계별 부호 공식</p>
@@ -652,9 +653,9 @@
 
 <!-- ============================================================= PAUSE -->
 <div class="pause" id="pause">
-  <div class="pause-card">
+  <div class="pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title">
     <span class="pause-k">PAUSE</span>
-    <h3>잠깐 멈췄어요</h3>
+    <h3 id="pause-title">잠깐 멈췄어요</h3>
     <p class="pause-sub" id="pause-meta">점수 0</p>
     <div class="pause-actions">
       <button class="btn lime" id="btn-pause-resume" type="button">계속하기</button>
@@ -662,7 +663,7 @@
       <button class="btn" id="btn-pause-restart" type="button">이 스테이지 처음부터</button>
       <button class="btn ghost" id="btn-pause-quit" type="button">나가기</button>
     </div>
-    <p class="pause-note">나가도 이 기기의 최고 기록·오개념 기록은 남아요.</p>
+    <p class="pause-note">나가도 이 기기의 최고 기록·오개념 기록은 남아요. 처음부터는 실수 방지를 위해 두 번 눌러야 해요.</p>
   </div>
 </div>
 
@@ -675,14 +676,14 @@
   </div>
 </div>
 
-<div class="combo-pop" id="combo-pop"></div>
-<div class="toast" id="toast"></div>
+<div class="combo-pop" id="combo-pop" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script src="../js/save.js?v=2"></script>
 <script src="../js/report.js?v=5"></script>
 <script src="./js/data.js?v=15"></script>
 <script src="./js/art.js?v=9"></script>
 <script src="./js/audio.js?v=10"></script>
-<script src="./js/engine.js?v=119"></script>
+<script src="./js/engine.js?v=121"></script>
 </body>
 </html>

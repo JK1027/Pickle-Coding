@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>삼각비 사격 · 측량 드론 — 중3 수학 5단원 | 피클 아케이드</title>
+<meta name="description" content="중3 수학 Ⅴ단원 삼각비. 구름 위 사선 사격장에서 비 레버로 sin·cos·tan의 두 변을 고르고, 각도 눈금으로 특수각 표적을 꿰뚫고, 측량 드론으로 높이를 재는 5스테이지 14문항 아케이드.">
+<meta name="theme-color" content="#fff8e6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff8e6'/%3E%3Ctext x='16' y='15' font-size='11' font-family='sans-serif' font-weight='700' fill='%2322314a' text-anchor='middle'%3E%E2%85%A4%3C/text%3E%3Ctext x='16' y='27' font-size='12' font-family='sans-serif' font-weight='700' fill='%23c48d00' text-anchor='middle'%3E%E2%88%A0%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../css/arcade.css?v=3">
+<link rel="stylesheet" href="./park.css?v=1">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============================================================ TITLE -->
+  <section class="screen on" data-screen="title">
+    <div class="t-top">
+      <a class="back" href="../">← 아케이드</a>
+      <div class="t-tools">
+        <button class="icon-btn" id="btn-sound" aria-label="소리 켜고 끄기">🔊</button>
+        <button class="icon-btn" id="btn-how" aria-label="조작 도움말">?</button>
+      </div>
+    </div>
+    <div class="t-main">
+      <div class="t-copy">
+        <p class="kicker">중3 수학 · Ⅴ단원 · 삼각비</p>
+        <h1>삼각비 사격<span class="sub">측량 드론</span></h1>
+        <p class="lead">구름 위 사선 사격장. 직각삼각형의 세 변에 길이 카드가 꽂혀 있고, <b>비 레버</b>를 돌리면 sin·cos·tan 중 어느 두 변을 비교하는지 금빛으로 켜집니다. 알맞은 <b>비 카드</b>를 장전해 그 각으로 표적을 꿰뚫고, 4·5스테이지에서는 <b>측량 드론</b>을 띄워 사다리와 건물의 높이를 잽니다.</p>
+        <div class="facts">
+          <span>5스테이지 · 14문항</span>
+          <span>비 레버 · 비 카드</span>
+          <span>각도 사격 · 특수각</span>
+          <span>측량 드론</span>
+          <span>약 15~20분</span>
+        </div>
+        <div class="t-cta">
+          <button class="btn lime xl" id="btn-start" type="button">출발 <span class="k">Enter</span></button>
+          <button class="btn xl" id="btn-continue" type="button">이어하기</button>
+        </div>
+        <div class="t-modes">
+          <button class="mode-card" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>60초 동안 표적이 쏟아짐 · 점수 등급</span></button>
+          <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 사격</b><span>에너지 3 · 점점 빨라짐</span></button>
+          <button class="mode-card" id="btn-challenge" type="button"><b>★ 챌린지</b><span>실수 1회면 사격장 정지</span></button>
+          <button class="mode-card" id="btn-records" type="button"><b>🏆 기록실</b><span>모드별 최고 기록 · 오개념</span></button>
+        </div>
+        <p class="t-best" id="title-best">아직 기록이 없어요</p>
+        <button class="t-reset" id="btn-reset" type="button">이 기기 기록 지우기</button>
+      </div>
+      <div class="t-art"><canvas id="cv-title" aria-label="삼각비 사격 · 측량 드론 미리보기"></canvas></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ INTRO -->
+  <section class="screen" data-screen="intro">
+    <div class="intro-wrap">
+      <img class="intro-art" src="./assets/spr/tripod.svg" alt="" aria-hidden="true">
+      <div class="intro-top">
+        <button class="btn ghost small" id="btn-intro-back" type="button">← 나가기</button>
+        <span class="istep" id="intro-step">1 / 5</span>
+      </div>
+      <div class="intro-dots" id="intro-dots"></div>
+      <div class="intro-badge" id="intro-badge">①</div>
+      <h2 id="intro-name">삼각비의 뜻</h2>
+      <p class="intro-concept" id="intro-concept"></p>
+      <p class="intro-text" id="intro-text"></p>
+      <div class="intro-tip"><span>🎮</span><div id="intro-tip"></div></div>
+      <div class="intro-foot">
+        <span class="intro-meta" id="intro-rounds">문항 3 · 약 3분</span>
+        <button class="btn lime" id="btn-intro-go" type="button">출발</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================= PLAY -->
+  <section class="screen" data-screen="play">
+    <div class="play-shell">
+
+      <aside class="side-panel side-l" aria-label="사격장 학습 대시보드">
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🎯</span>이번 스테이지</h3>
+          <p class="pk-sub" id="side-guide-stage">① 삼각비의 뜻</p>
+          <div class="pk-rows" id="side-guide"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🗺</span>사격장 진도</h3>
+          <div class="pk-prog" id="side-progress"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">📊</span>이번 판 기록</h3>
+          <div class="pk-rows" id="side-run"></div>
+        </section>
+      </aside>
+
+      <div class="stage">
+        <div class="hud">
+          <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
+          <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">삼각비의 뜻</span></div>
+          <div class="dots" id="hud-dots"></div>
+          <span class="hud-time" id="hud-time">12</span>
+          <div class="hud-res">
+            <span class="chip-pill kill" title="꿰뚫은 표적"><i>🎯</i><b id="res-kills">0/3</b></span>
+            <span class="chip-pill combo" id="pill-combo" title="연속 정답"><i>⚡</i><b id="res-combo">0</b></span>
+          </div>
+          <div class="hearts" id="hud-energy" aria-label="에너지"></div>
+          <span class="score" id="hud-score">0</span>
+          <button class="icon-btn" id="btn-pause" aria-label="일시정지">⏸</button>
+        </div>
+
+        <div class="play-head">
+          <p class="prompt" id="prompt" aria-live="polite"></p>
+          <div class="timerbar" id="timerbar"><i id="timerfill"></i></div>
+        </div>
+
+        <div class="cabinet" id="cabinet">
+          <div class="canvas-wrap" id="wrap">
+            <canvas id="cv" role="img" aria-label="삼각비 사격 · 측량 드론 게임 화면: 구름 위 사선 사격장, 직각 삼각형과 비 레버, 각도 눈금 대포와 표적, 측량 드론"></canvas>
+            <div class="stage-banner" id="stage-banner" aria-hidden="true"><b>①</b><span>삼각비의 뜻</span></div>
+            <div class="boss-tag" id="boss-tag"><i>◆</i> 측량 보스 <b id="boss-hp">◆◆◆</b></div>
+            <div class="feed" id="feed"></div>
+          </div>
+        </div>
+
+        <div class="controls" id="controls">
+          <div class="confirm-bar" id="confirm-bar">
+            <button class="btn lime xl" id="btn-confirm" type="button">발사! <span class="k">Enter</span></button>
+          </div>
+          <div class="chips" id="chips"></div>
+          <div class="pad-hint" id="padhint" aria-hidden="true">
+            <kbd>S</kbd><kbd>C</kbd><kbd>T</kbd> 레버 <i>·</i> <kbd>←</kbd><kbd>→</kbd> 각도 <i>·</i> <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 카드 <i>·</i> <kbd>↑</kbd><kbd>↓</kbd><kbd>R</kbd> 드론 <i>·</i> <kbd>Enter</kbd> 발사 <i>·</i> <kbd>Esc</kbd> 정지
+          </div>
+        </div>
+      </div>
+
+      <aside class="side-panel side-r" aria-label="조작과 개념 안내">
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🎮</span>조작</h3>
+          <div class="pk-keys">
+            <div class="pk-key"><kbd>S C T</kbd><span>비 레버 sin·cos·tan</span></div>
+            <div class="pk-key"><kbd>← →</kbd><span>각도 5°씩 돌리기</span></div>
+            <div class="pk-key"><kbd>1 2 3</kbd><span>비 카드 · 표적 고르기</span></div>
+            <div class="pk-key"><kbd>↑ ↓</kbd><span>드론 고도</span></div>
+            <div class="pk-key"><kbd>R</kbd><span>×√3 꼴 바꾸기</span></div>
+            <div class="pk-key"><kbd>Enter</kbd><span>발사 · 확정</span></div>
+            <div class="pk-key"><kbd>Esc</kbd><span>일시정지</span></div>
+          </div>
+          <p class="pk-note">비 레버를 돌리면 <b>어느 두 변</b>을 비교하는지 금빛으로 켜져요. 각도 눈금은 <b>30°·45°·60°</b>에 철컥 붙습니다.</p>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">📐</span>개념 카드</h3>
+          <div class="pk-rows" id="side-concept"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🚨</span>오개념 경보</h3>
+          <div class="pk-rows" id="side-codes"></div>
+        </section>
+      </aside>
+
+    </div>
+
+    <!-- 일시정지 카드 -->
+    <div class="pause" id="pause" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="pause-card">
+        <div class="pause-top"><span class="istep" id="pause-stage">① 삼각비의 뜻</span><span class="istep" id="pause-score">0점</span></div>
+        <h3 id="pause-title">일시정지</h3>
+        <p class="pause-sub">사격장을 멈췄어요. 타이머와 플레이 시간도 함께 멈춥니다.</p>
+        <div class="pause-rows" id="pause-rows"></div>
+        <div class="pause-actions">
+          <button class="btn lime xl" id="btn-resume" type="button">계속하기 <span class="k">Esc</span></button>
+          <button class="btn" id="btn-pause-restart" type="button">이 스테이지 다시</button>
+          <button class="btn" id="btn-pause-sound" type="button">소리 끄기</button>
+          <button class="btn ghost" id="btn-pause-exit" type="button">나가기</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ CLEAR -->
+  <section class="screen" data-screen="clear">
+    <div class="clear-wrap">
+      <div class="clear-gems" aria-hidden="true">
+        <img src="./assets/spr/tripod.svg" alt="" width="62" height="64">
+        <img src="./assets/spr/drone.svg" alt="" width="62" height="64">
+      </div>
+      <div class="clear-badge" id="clear-badge">①</div>
+      <h2 id="clear-title">스테이지 클리어</h2>
+      <p class="clear-conc" id="clear-conc"></p>
+      <div class="clear-rows" id="clear-rows"></div>
+      <div class="clear-actions">
+        <button class="btn lime xl" id="btn-clear-next" type="button">다음 스테이지 →</button>
+        <button class="btn" id="btn-clear-report" type="button">수업 리포트</button>
+        <button class="btn ghost" id="btn-clear-home" type="button">아케이드 홈</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================== REPORT -->
+  <section class="screen" data-screen="report">
+    <div class="report-wrap">
+      <div class="report-top">
+        <span class="record-ribbon" id="record-ribbon">★ 신기록!</span>
+      </div>
+      <div id="report-mount"></div>
+      <div id="report-cert"></div>
+      <div class="report-actions">
+        <button class="btn lime" id="btn-report-again" type="button">다시 플레이</button>
+        <button class="btn" id="btn-report-stage" type="button">스테이지 선택</button>
+        <button class="btn ghost" id="btn-report-home" type="button">아케이드 홈</button>
+      </div>
+      <p id="report-best" class="t-best"></p>
+    </div>
+  </section>
+
+  <!-- ========================================================== RECORDS -->
+  <section class="screen" data-screen="records">
+    <div class="records-wrap">
+      <div class="records-top">
+        <button class="btn ghost small" id="btn-records-back" type="button">← 돌아가기</button>
+        <span class="istep">RECORD ROOM</span>
+      </div>
+      <h2>기록실</h2>
+      <p class="records-sub">이 기기에만 저장됩니다. 친구와 비교하지 않아요.</p>
+      <div id="records-mount"></div>
+      <div class="records-actions">
+        <button class="btn lime" id="btn-records-campaign" type="button">수업 모드 시작</button>
+        <button class="btn" id="btn-records-ta" type="button">60초 타임어택</button>
+        <button class="btn ghost" id="btn-records-clear" type="button">기록 지우기</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ============================================================== HELP -->
+<div class="help" id="help">
+  <div class="help-card">
+    <h3>조작 한눈에</h3>
+    <p class="sub">터치·마우스·키보드 어느 쪽으로도 끝까지 플레이할 수 있어요.</p>
+    <div class="help-body">
+      <div class="help-row"><span>비 레버 (sin·cos·tan)</span><kbd>레버를 탭 · S C T</kbd></div>
+      <div class="help-row"><span>비 카드 고르기 · 장전</span><kbd>카드를 탭 · 1 2 3</kbd></div>
+      <div class="help-row"><span>각도 눈금 돌리기</span><kbd>눈금을 끌기 · −5°/+5° · ← →</kbd></div>
+      <div class="help-row"><span>측량 드론 고도</span><kbd>레이블 끌기 · ↑ ↓</kbd></div>
+      <div class="help-row"><span>×√3 꼴 바꾸기</span><kbd>×√3 버튼 · R</kbd></div>
+      <div class="help-row"><span>발사 · 확정</span><kbd>발사 버튼 · Enter</kbd></div>
+      <div class="help-row"><span>일시정지 / 소리</span><kbd>Esc · M</kbd></div>
+      <p class="help-note"><b>비 레버</b>를 돌리면 sin은 높이와 빗변, cos은 밑변과 빗변, tan는 높이와 밑변에 금빛 줄이 그어집니다. <b>각도 사격</b>에서는 각도 눈금(5°씩, 30·45·60°에 철컥)을 맞추고 발사해요. <b>측량 드론</b>은 높이 = 빗변×sin(각), 높이 = 거리×tan(각)으로 구한 높이에 드론을 맞춥니다. 틀려도 에너지가 줄 뿐, 정답을 보여 주고 계속 이어집니다.</p>
+    </div>
+    <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
+  </div>
+</div>
+
+<div class="combo-pop" id="combo-pop"></div>
+<div class="toast" id="toast"></div>
+
+<script src="../../js/save.js?v=2"></script>
+<script src="../../js/report.js?v=6"></script>
+<script src="./js/data.js?v=1"></script>
+<script src="./js/art.js?v=1"></script>
+<script src="./js/audio.js?v=1"></script>
+<script src="./js/engine.js?v=1"></script>
+</body>
+</html>

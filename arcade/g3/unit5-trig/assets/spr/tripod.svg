@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#ffc53d"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e8f6ff"/><stop offset="1" stop-color="#c9e9ff"/>
+    </linearGradient>
+  </defs>
+  <!-- 접시(받침) -->
+  <ellipse cx="60" cy="108" rx="46" ry="8" fill="#d8c9a0" opacity=".45"/>
+  <!-- 직각삼각형 몸체 -->
+  <path d="M18 98 L98 98 L98 30 Z" fill="url(#sky)" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+  <!-- 변: 밑변(초록) 높이(주황) 빗변(골드) -->
+  <path d="M18 98 L98 98" stroke="#4ecb71" stroke-width="7" stroke-linecap="round"/>
+  <path d="M98 98 L98 30" stroke="#ff9f43" stroke-width="7" stroke-linecap="round"/>
+  <path d="M18 98 L98 30" stroke="url(#g1)" stroke-width="7" stroke-linecap="round"/>
+  <!-- 직각 표시 -->
+  <path d="M86 98 L86 86 L98 86" fill="none" stroke="#4f6484" stroke-width="3" stroke-linecap="round"/>
+  <!-- 각도 호 -->
+  <path d="M46 98 A28 28 0 0 0 37 78" fill="none" stroke="#ff9f43" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- 대포 포신 -->
+  <g transform="translate(18 98) rotate(-34)">
+    <rect x="-4" y="-7" width="40" height="14" rx="7" fill="#3b4d68"/>
+    <rect x="16" y="-7" width="8" height="14" rx="3" fill="#ffc53d"/>
+    <circle cx="0" cy="0" r="10" fill="#ffc53d" stroke="#c48d00" stroke-width="2.5"/>
+    <circle cx="0" cy="0" r="4" fill="#fff7e0"/>
+  </g>
+  <!-- 사선 끝 별 -->
+  <g transform="translate(100 22)">
+    <circle r="9" fill="#ffd166"/>
+    <circle r="5.5" fill="#fff"/>
+    <circle r="3" fill="#ff8fa3"/>
+  </g>
+  <!-- 작은 구름 -->
+  <g opacity=".9">
+    <circle cx="24" cy="26" r="10" fill="#fff"/>
+    <circle cx="38" cy="22" r="12" fill="#fff"/>
+    <circle cx="52" cy="28" r="9" fill="#fff"/>
+  </g>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <linearGradient id="b" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dbeafe"/>
+    </linearGradient>
+    <linearGradient id="gd" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#ffc53d"/>
+    </linearGradient>
+  </defs>
+  <!-- 프로펠러 암 -->
+  <path d="M60 58 L28 44 M60 58 L92 44" stroke="#8aa0bb" stroke-width="5" stroke-linecap="round"/>
+  <!-- 프로펠러 -->
+  <ellipse cx="28" cy="42" rx="20" ry="6" fill="#cfe6ff" opacity=".85"/>
+  <ellipse cx="92" cy="42" rx="20" ry="6" fill="#cfe6ff" opacity=".85"/>
+  <circle cx="28" cy="42" r="5" fill="#5f7391"/><circle cx="28" cy="42" r="2.2" fill="#ffc53d"/>
+  <circle cx="92" cy="42" r="5" fill="#5f7391"/><circle cx="92" cy="42" r="2.2" fill="#ffc53d"/>
+  <!-- 몸통 -->
+  <rect x="30" y="46" width="60" height="36" rx="18" fill="url(#b)" stroke="#a9c2dd" stroke-width="3.5"/>
+  <rect x="30" y="60" width="60" height="8" rx="4" fill="url(#gd)"/>
+  <!-- 카메라 눈 -->
+  <circle cx="60" cy="66" r="8" fill="#22314a"/>
+  <circle cx="57" cy="63" r="2.8" fill="#7fd3ff"/>
+  <!-- 램프 -->
+  <circle cx="82" cy="66" r="3.4" fill="#ff8fa3"/>
+  <!-- 높이를 재는 점선 -->
+  <path d="M60 92 C 60 100, 60 104, 60 112" stroke="#ffc53d" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="2 8"/>
+  <path d="M52 108 L60 116 L68 108" fill="none" stroke="#c48d00" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

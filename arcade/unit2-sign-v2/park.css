@@ -773,3 +773,11 @@ body.fever .hud-squad b{color:#8a6100 !important}
 .screen[data-screen="play"] .hud-lv{display:none}
 .screen[data-screen="play"] .prompt{font-size:15px}
 .screen[data-screen="play"] .hud-squad b{font-size:22px}
+
+/* v106: 장벽 실패 안내 문구 — 글자 겹침 방지, 줄바꿈·간격 정리 */
+.feed{width:min(560px,calc(100% - 14px)) !important;padding:10px 34px 10px 14px !important}
+.feed .ft{line-height:1.35 !important;margin-bottom:5px !important;flex-wrap:wrap}
+.feed .fq{display:block;line-height:1.65 !important;letter-spacing:.01em;
+  word-break:keep-all;overflow-wrap:break-word;white-space:normal !important}
+.feed .fq b{white-space:nowrap}
+.feed p{line-height:1.55 !important;margin-top:6px !important;word-break:keep-all}

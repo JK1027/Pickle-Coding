@@ -1414,7 +1414,7 @@
       S.floats.splice(drop, 1);
     }
     if (!tag) y = Math.max(y, H * 0.64);  /* v104: 64% 아래로 제한 — 배지 영역 침범 방지 */
-    S.floats.push({ x: x, y: y, text: text, col: col || '#fff', size: size || 16, life: 1.1, max: 1.1, vy: -38, tag: tag || '' });
+    S.floats.push({ x: x, y: y, text: text, col: col || '#fff', size: Math.min(size || 15, 18), life: 0.9, max: 0.9, vy: -34, tag: tag || '' });  /* v106: 팝업 크기·수명 축소 */
   }
   function burst(x, y, n, col, spread) {
     spread = spread || 0.7;
@@ -1776,11 +1776,11 @@
     }
     py = Math.min(py, H * 0.86);
     var px = x === undefined ? W / 2 : x;
-    if (S.pops.length) px = clamp(px + (S.pops.length % 2 ? -W * 0.17 : W * 0.17), W * 0.24, W * 0.76);  /* v105: 위치 분산 */
+    px = clamp(px + (S.pops.length % 2 ? -W * 0.20 : (S.pops.length ? W * 0.20 : 0)), W * 0.26, W * 0.74);  /* v106: 위치 분산 강화 */
     S.pops.push({
       x: px,
       y: py,
-      text: text, col: col || '#ffe9a8', t: 0, life: 0.95, cat: cat
+      text: text, col: col || '#ffe9a8', t: 0, life: 0.8, cat: cat, k: cat === 'combo' ? 0.78 : 0.9  /* v106 */
     });
     if (S.pops.length > 2) S.pops.shift();  /* v103: 큰 팝업 동시 최대 2개 */
   }
@@ -2166,8 +2166,8 @@
     for (var i = 0; i < count; i++) {
       var r = Math.floor(i / cols), c = i % cols;
       var nCols = Math.min(cols, count - r * cols);
-      var x = cx + (nCols > 1 ? (c - (nCols - 1) / 2) * gap : 0) + (r % 2 ? gap * 0.16 : -gap * 0.16) + rnd(-3, 3);  /* v101: 줄마다 엇갈려 겹침 감소 */
-      var z = z0 + r * WAVE_ROW + rnd(-14, 14);
+      var x = cx + (nCols > 1 ? (c - (nCols - 1) / 2) * gap : 0) + (r % 2 ? gap * 0.16 : -gap * 0.16);  /* v106: 지터 제거 — 간격 균일화 */
+      var z = z0 + r * WAVE_ROW;  /* v106: 줄 간격 균일화 */
       spawnAlienAt(x, z, waveType(lv), lv, sp);
     }
     S.waveN = (S.waveN || 0) + 1;
@@ -2191,7 +2191,7 @@
     hp += Math.floor((lv || 0) / 3);
     S.zs.push({
       x: x, z: z, hgt: type === 'drone' ? rnd(30, 44) : 0,
-      hp: hp, maxHp: hp, type: type, sp: sp * rnd(0.96, 1.04),
+      hp: hp, maxHp: hp, type: type, sp: sp,  /* v106: 속도 균일 — 무리가 흐트러지지 않게 */
       wHalf: alienBaseH(type) / 1.52 * alienAspect(type) * 0.46,   /* 판정 폭은 기존 수치 유지 */
       ph: rnd(0, 6.3), dead: false, hitT: 0
     });
@@ -2431,7 +2431,7 @@
     S.killCombo = 0; S.killComboT = 0; /* v2: 피격하면 킬 콤보만 끊김 */
     SFX.play('hurt'); shake(11);
     flash('rgba(255,70,90,.16)', 0.5);
-    float(x || W / 2, y || H * 0.72, '−' + dmg, '#ff9aa9', 17);
+    float(x || W / 2, y || H * 0.72, '접촉 −' + dmg, '#ff9aa9', 16, 'dmg');  /* v106: 피해 원인 표시·합산 */
     if (S.mode === 'endless') {
       if (S.squad <= 0) {
         S.hearts--;
@@ -2677,7 +2677,7 @@
       S.killCombo = (S.killComboT > 0 ? (S.killCombo || 0) : 0) + 1;
       S.killComboT = 2.5;
       if (S.killCombo > 0 && S.killCombo % 10 === 0) {
-        bigPop(S.killCombo + ' 연속 처치!', '#ffd76a', W / 2, H * 0.74);  /* v104: 배지(≤0.40H+높이)와 절대 겹치지 않게 하단 띠 */
+        bigPop(S.killCombo + ' 연속 처치!', '#ffd76a', W * 0.5, H * 0.80);  /* v106: 더 아래·작게 */  /* v104: 배지(≤0.40H+높이)와 절대 겹치지 않게 하단 띠 */
         S.score += S.killCombo;
         S.hitstop = Math.max(S.hitstop, 0.045);
       }
@@ -3567,7 +3567,7 @@
     /* 유리한 쪽 = 청록 크리스탈 에너지 · 불리한 쪽 = 붉은 위험 장벽 */
     var rgb = better ? GOOD_RGB : BAD_RGB;
     var pulse = 0.72 + 0.28 * Math.sin(t * 3 + side * 1.7);
-    var emph = chosen ? 1 : 0.82;  /* v101: 반대쪽 게이트도 구조물로 읽히게 */
+    var emph = chosen ? 1 : 0.9;  /* v106: 반대쪽 패널 투명도 상향 — 뒤 적 가림 완화 */
     var fade = clamp((z - 235) / 140, 0, 1) * clamp((5200 - z) / 1600, 0.25, 1);
     /* v103: 통과 직후(resolve) 양쪽 모두 빠르게 페이드 퇴장 — 남은 게이트가 전경을 지배하지 않게 */
     /* v105: 카메라 평면 도달 전에 완전히 사라지게 최종 접근 구간에서 페이드아웃 */
@@ -3731,9 +3731,9 @@
     if (good) {
       /* 짙은 청록 유리 바탕 — 밝은 배경 위에서도 벽이 또렷하게 */
       var bg0 = ctx.createLinearGradient(0, topY, 0, A.y);
-      bg0.addColorStop(0, 'rgba(6,70,68,' + (0.46 * emph).toFixed(3) + ')');
-      bg0.addColorStop(0.55, 'rgba(4,52,56,' + (0.34 * emph).toFixed(3) + ')');
-      bg0.addColorStop(1, 'rgba(3,38,44,' + (0.30 * emph).toFixed(3) + ')');
+      bg0.addColorStop(0, 'rgba(6,70,68,' + (0.30 * emph).toFixed(3) + ')');
+      bg0.addColorStop(0.55, 'rgba(4,52,56,' + (0.22 * emph).toFixed(3) + ')');
+      bg0.addColorStop(1, 'rgba(3,38,44,' + (0.18 * emph).toFixed(3) + ')');
       ctx.fillStyle = bg0;
       ctx.fillRect(A.x, topY, w, hgt);
       /* 크리스탈 패싯 */
@@ -3786,8 +3786,8 @@
     } else {
       /* 위험 바탕 + 빗금 */
       var dg0 = ctx.createLinearGradient(0, topY, 0, A.y);
-      dg0.addColorStop(0, 'rgba(120,8,26,' + (0.42 * emph).toFixed(3) + ')');
-      dg0.addColorStop(1, 'rgba(60,2,14,' + (0.22 * emph).toFixed(3) + ')');
+      dg0.addColorStop(0, 'rgba(120,8,26,' + (0.28 * emph).toFixed(3) + ')');
+      dg0.addColorStop(1, 'rgba(60,2,14,' + (0.14 * emph).toFixed(3) + ')');
       ctx.fillStyle = dg0;
       ctx.fillRect(A.x, topY, w, hgt);
       var step = Math.max(6, w * 0.12);
@@ -3801,7 +3801,7 @@
       ctx.stroke();
       /* 어두운 받침 */
       var dg = ctx.createLinearGradient(0, topY, 0, A.y);
-      dg.addColorStop(0, 'rgba(30,0,8,' + (0.26 * emph).toFixed(3) + ')');
+      dg.addColorStop(0, 'rgba(30,0,8,' + (0.14 * emph).toFixed(3) + ')');
       dg.addColorStop(1, 'rgba(12,0,5,.06)');
       ctx.fillStyle = dg;
       ctx.fillRect(A.x, topY, w, hgt);
@@ -4474,7 +4474,7 @@
 
   /* 부대 전체 폭 상한 — 한쪽 레인 폭(G.road)의 76%.
      도로를 다 덮으면 왼쪽/오른쪽 레인 구분이 사라지고 뒤 게이트·외계 군단이 가린다. */
-  var SQUAD_LANE_FILL = 0.78;  /* v105: 폭 상한 실제 강제 */  /* v104: 대형이 게이트보다 넓지 않게 */  /* v102: 대형이 커지는 인상 */   /* v2.2: 대형 전체 폭이 레인 폭의 92%를 넘지 않게 */
+  var SQUAD_LANE_FILL = 0.70;  /* v106: 대형 폭 여유 확보 */  /* v105: 폭 상한 실제 강제 */  /* v104: 대형이 게이트보다 넓지 않게 */  /* v102: 대형이 커지는 인상 */   /* v2.2: 대형 전체 폭이 레인 폭의 92%를 넘지 않게 */
   var SQUAD_STEP = 1.08;        /* 병사 간격 — 스프라이트 폭의 1.14배로 겹침 없이 */
 
   /* 레인 폭에 맞춘 유닛 크기 — 대형 폭이 레인 안에 쏙 들어오는 최대치.
@@ -4486,7 +4486,7 @@
     var stepK = vis.tier === 2 ? 1.04 : SQUAD_STEP;  /* v105: 메카도 간격을 넓혀 개체가 읽히게 */
     var spanK = (cols - 1) * stepK + 1;
     var laneW = Math.max(48, G.road);
-    var fill = vis.tier === 2 ? 0.72 : SQUAD_LANE_FILL;  /* v105 */
+    var fill = vis.tier === 2 ? 0.66 : SQUAD_LANE_FILL;  /* v106 */
     var hW = laneW * fill / (ratio * spanK);
     var hCap = H * 0.108 * (G.scl || 1);
     /* v105: 최소 크기 보장이 폭 상한을 깨던 문제 제거 — 폭 상한이 항상 우선 */
@@ -4510,7 +4510,7 @@
       var step = h * ratio * (vis.tier === 2 ? 1.04 : SQUAD_STEP);  /* v105 */
       var rx = (rowXs && rowXs[r] !== undefined) ? rowXs[r] : x0;
       /* v105: 스네이크 추종이 대형 전체 폭을 상한 밖으로 벌리지 않게 행 중심 편차 제한 */
-      rx = clamp(rx, x0 - fit.span * 0.16, x0 + fit.span * 0.16);
+      rx = clamp(rx, x0 - fit.span * 0.10, x0 + fit.span * 0.10);  /* v106: 행 편차 축소 */
       /* v105: 게이트 접근 시 대형이 게이트 안으로 모이는 압축 연출 */
       var squeeze = (S && S.phase === 'gate' && S.gateZ !== undefined)
         ? clamp(0.74 + 0.26 * clamp((S.gateZ - G.zPass) / 520, 0, 1), 0.74, 1) : 1;
@@ -4748,7 +4748,7 @@
     var pw = fs * 0.85 * 2 + nw + fs * 0.6 + lw + fs * 0.4;
     var ph = fs * 1.95;
     /* v105: 카메라 줌(1.02) 안에서도 하단이 잘리지 않게 위로 보정 */
-    return { x: W / 2 - pw / 2, y: H - ph - Math.max(18, H * 0.038), w: pw, h: ph };
+    return { x: W / 2 - pw / 2, y: H - ph - Math.max(30, H * 0.062), w: pw, h: ph };  /* v106: 라벨 위로 — 발치·길바닥과 분리 */
   }
   function drawSquadBadge(vis) {
     if (!vis) return;
@@ -4766,13 +4766,19 @@
     var pw = padX * 2 + nw + gap + lw + fs * 0.4;
     var ph = fs * 1.95;
     var br = squadBadgeRect(vis), bx = br.x, by = br.y;  /* v105 */
-    ctx.fillStyle = 'rgba(5,9,18,.82)';
+    ctx.fillStyle = 'rgba(5,9,18,.72)';  /* v106: 배경 투명도 상향 */
     rr(ctx, bx, by, pw, ph, ph / 2); ctx.fill();
     ctx.strokeStyle = 'rgba(' + vis.rgb + ',.7)';
     ctx.lineWidth = 1.2; ctx.stroke();
-    /* 왼쪽 색 표식 */
+    /* 왼쪽 색 표식 — v106: 얇은 막대 대신 다이아몬드 아이콘 */
     ctx.fillStyle = 'rgba(' + vis.rgb + ',.95)';
-    rr(ctx, bx + padX * 0.45, by + ph * 0.28, Math.max(2, fs * 0.16), ph * 0.44, fs * 0.1); ctx.fill();
+    var icx = bx + padX * 0.52, icy = by + ph * 0.52, ir = fs * 0.34;
+    ctx.beginPath();
+    ctx.moveTo(icx, icy - ir); ctx.lineTo(icx + ir * 0.78, icy);
+    ctx.lineTo(icx, icy + ir); ctx.lineTo(icx - ir * 0.78, icy);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(5,9,18,.85)';
+    ctx.beginPath(); ctx.arc(icx, icy, ir * 0.3, 0, 6.2832); ctx.fill();
     ctx.fillStyle = '#eaf7ff';
     ctx.font = nf;
     ctx.fillText(num, bx + padX, by + ph * 0.53);
@@ -4857,15 +4863,15 @@
     for (i = 0; i < S.pops.length; i++) {
       var pb = S.pops[i];
       var kp = pb.t / pb.life;
-      var sc = kp < 0.2 ? 0.5 + (kp / 0.2) * 0.68 : (kp < 0.32 ? 1.18 - ((kp - 0.2) / 0.12) * 0.18 : 1);
+      var sc = (kp < 0.2 ? 0.55 + (kp / 0.2) * 0.5 : (kp < 0.32 ? 1.05 - ((kp - 0.2) / 0.12) * 0.05 : 1)) * (pb.k || 1);  /* v106 */
       var alp = kp > 0.72 ? clamp((1 - kp) / 0.28, 0, 1) : 1;
       ctx.save();
       ctx.globalAlpha = alp;
       ctx.translate(pb.x, pb.y - kp * 26);  /* v104: 상승 폭 축소 — 배지 영역 침범 방지 */
       ctx.scale(sc, sc);
-      ctx.font = '900 ' + Math.round(clamp(W * 0.072, 20, 36)) + 'px ui-monospace, Menlo, monospace';
+      ctx.font = '900 ' + Math.round(clamp(W * 0.052, 16, 26)) + 'px ui-monospace, Menlo, monospace';  /* v106: 팝업 글자 축소 */
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(8,14,24,.85)';
+      ctx.lineWidth = 4.5; ctx.strokeStyle = 'rgba(8,14,24,.85)';  /* v106 */
       ctx.strokeText(pb.text, 0, 0);
       ctx.fillStyle = pb.col;
       ctx.fillText(pb.text, 0, 0);

@@ -20,7 +20,7 @@ const GAME = {
     chaewon: { name: "윤채원", role: "두 번째 문지기 · 장부 수선공", img: "./assets/characters/chaewon.jpg", bust: "./assets/characters/chaewon-bust.png" },
     yuna:    { name: "윤유나", role: "채원의 동생 · 기록 없는 아이", img: "./assets/characters/yuna.jpg", bust: "./assets/characters/yuna-bust.png", bustScale: 0.62, bustFade: true },
     taesik:  { name: "윤태식", role: "채원의 스승 · 가장 오래된 장부의 관리인", img: "./assets/characters/taesik.jpg", bust: "./assets/characters/taesik-bust.png", bustScale: 0.7, bustFade: true },
-    dohyeon: { name: "최도현", role: "채원의 선배 · 열쇠를 찾는 사람들", img: "./assets/characters/dohyeon.jpg", bust: "./assets/characters/dohyeon-bust.png" },
+    dohyeon: { name: "최도현", role: "채원의 선배 · 열쇠를 찾는 사람들 일원", img: "./assets/characters/dohyeon.jpg", bust: "./assets/characters/dohyeon-bust.png" },
     taeo:    { name: "강태오", role: "네 번째 문지기 · 항해사", img: "./assets/characters/taeo.jpg", bust: "./assets/characters/taeo-bust.png" },
     soyul:   { name: "한소율", role: "1학년 1반 · 첫 번째 문지기", img: "./assets/characters/soyul.jpg", bust: "./assets/characters/soyul-bust.png" },
   },
@@ -65,6 +65,7 @@ const GAME = {
             { who: "chaewon", text: "나는 윤채원. 이 시장 장부를 고치는 사람이고, 이 문의 문지기야." },
             { who: "you", text: "저는 문 밖에서 왔어요. 학교 2층 계단참 문을 지나서." },
             { who: "chaewon", text: "알아. 그 문은 밖에서 온 사람만 통과시켜. 나는 못 나가." },
+            { who: "chaewon", text: "…반대로, 나는 여기서 문을 지키는 사람이야." },
             { who: "you", text: "왜요?" },
             { who: "chaewon", text: "장부에 내 몸이 담보로 적혀 있어. −19. 빚을 정리하기 전엔 시장이 나를 안 보내." },
             { who: "you", text: "그래서 제가 뭘 해야 하죠?" },
@@ -124,9 +125,9 @@ const GAME = {
               id: "ledger", x: 86, y: 42, label: "뒤집힌 장부", icon: "▣",
               lines: [
                 { who: "narr", text: "장부 첫 장. 붉은 잉크로 +180. 그 위에 누군가 굵게 덧그렸다. ‘빚은 +가 아니야.’" },
-                { who: "chaewon", text: "내가 고친 거야. 고치면 유나 나이가 0으로 돌아가서, 아직 끝을 못 냈어." },
-                { who: "you", text: "고치면 왜 나이가 0이 돼요?" },
-                { who: "chaewon", text: "부호를 고치는 순간 장부가 한 번 닫혀. 닫힌 장부엔 아무것도 못 써. 그래서 마지막 줄까지 한 번에 가야 해." },
+                { who: "chaewon", text: "내가 고친 거야. 그런데 고치는 순간 장부가 한 번 닫혀서, 아직 끝을 못 냈어." },
+                { who: "you", text: "닫히면 어떻게 돼요?" },
+                { who: "chaewon", text: "닫힌 장부엔 아무것도 못 써. 유나 나이도 0인 채로 굳어. 그래서 마지막 줄까지 한 번에 가야 해." },
               ],
               found: "뒤집힌 장부 — 빚 180이 +180으로 적혀 있다. 채원이 덧그려 고치던 중이다.",
             },
@@ -1020,7 +1021,7 @@ const GAME = {
               { who: "chaewon", text: "(−2)²은 4, −2²은 −4. 답도 다르고, 이유도 달라." },
               { who: "yuna", text: "언니, 왜 다르게 나와?" },
               { who: "chaewon", text: "괄호 안에 마이너스가 있으면 마이너스도 두 번 곱해져. 괄호 밖에 있으면 마지막에 한 번만 붙어." },
-              { who: "narr", text: "(검산판 네 칸이 채워지고, 선반의 백지 라벨 하나에 −4가 나타난다.)" },
+              { who: "narr", text: "(검산판 네 칸이 채워지고, 선반의 180÷0 라벨 옆에 ‘계산 불가’가 찍힌다.)" },
             ],
             explanation: `
               <h4>괄호가 부호를 바꾼다</h4>
@@ -1397,7 +1398,7 @@ const GAME = {
               prompt: "이 줄을 쓴 사람은?",
               options: [
                 { text: "채원", ok: true },
-                { text: "유나", who: "chaewon", feedback: "그건 유나 몫이야. 오늘은 내가 적을게." },
+                { text: "유나", who: "chaewon", feedback: "유나가 쓸 줄이 아니야. 오늘은 내가 적을게." },
                 { text: "윤태식", who: "taesik", feedback: "나는 3년을 기다렸어. 이제 네가 적을 차례야." },
               ],
             },

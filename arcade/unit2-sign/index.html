@@ -414,7 +414,7 @@
     .screen,.feed,.clear-badge,.record-ribbon,.cert-new{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=12">
+<link rel="stylesheet" href="./park.css?v=13">
 </head>
 <body>
 
@@ -439,6 +439,12 @@
           <span>보스 31문제</span>
           <span>약 15~20분</span>
           <span>오개념 리포트</span>
+        </div>
+        <div class="diff-pick" id="diff-pick" data-level="2" role="radiogroup" aria-label="난이도 선택">
+          <span class="dp-k">난이도</span>
+          <button class="dp-chip" type="button" data-level="1" role="radio" aria-checked="false" tabindex="-1"><b>1단계</b><em>쉬움</em></button>
+          <button class="dp-chip on" type="button" data-level="2" role="radio" aria-checked="true"><b>2단계</b><em>도전</em></button>
+          <span class="dp-note" id="diff-note">기존 난이도 · 보스 12초</span>
         </div>
         <div class="t-cta">
           <button class="btn lime xl" id="btn-start" type="button">시작하기 <span class="k">Enter</span></button>
@@ -501,6 +507,7 @@
         <div class="hud">
           <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">부호는 방향</span></div>
+          <span class="hud-lv" id="hud-lv" title="2단계 · 도전">2단계</span>
           <div class="dots" id="hud-dots"></div>
           <div class="hud-squad" id="hud-squad"><span>분대</span><b id="squad-val">10</b></div>
           <span class="fever-badge" id="fever-badge">FEVER ×2</span>
@@ -655,9 +662,9 @@
 
 <script src="../js/save.js?v=2"></script>
 <script src="../js/report.js?v=5"></script>
-<script src="./js/data.js?v=14"></script>
+<script src="./js/data.js?v=15"></script>
 <script src="./js/art.js?v=8"></script>
 <script src="./js/audio.js?v=8"></script>
-<script src="./js/engine.js?v=89"></script>
+<script src="./js/engine.js?v=90"></script>
 </body>
 </html>

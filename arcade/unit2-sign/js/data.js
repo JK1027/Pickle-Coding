@@ -292,6 +292,20 @@
       tip: '부호를 먼저! (−)×(−)=+, (−)÷(−)=+. 바닥의 톱니·전기 가시는 부술 수 없으니 레인을 바꿔 피하세요.',
       recap: '곱셈·나눗셈은 부호를 먼저 정합니다. ÷(1/2) = ×2.',
       minutes: '4분', start: 6, supplyEvery: 3,
+      /* 1단계(쉬움) — 분수·나눗셈으로 값이 반으로/3분의 1로 쪼개지는 식을 걷어내고,
+         부호만 보고 1~2초에 판단되는 정수 식으로 바꾼다. 개념은 그대로(부호 규칙·0 트랩·÷(1/2)=×2). */
+      easy: {
+        rounds: [
+          { L: { op: '×', x: 3, miss: 'neg-mult-sign' }, R: { op: '×', x: -3, miss: 'neg-mult-sign' } },
+          { L: { op: '×', x: -1, miss: 'neg-mult-sign' }, R: { op: '×', x: 2, miss: 'neg-mult-sign' } },
+          { L: { op: '÷', x: -1, miss: 'neg-div-sign' }, R: { op: '÷', x: 1, miss: 'neg-div-sign' } },
+          { L: { expr: '{n} × 1', miss: 'one-trap' }, R: { expr: '{n} ÷ (1/2)', miss: 'div-fraction' } },
+          { L: { op: '×', x: 0, miss: 'zero-trap' }, R: { op: '+', x: 6, miss: 'zero-trap' } },
+          { L: { op: '÷', x: 1, miss: 'neg-div-sign' }, R: { op: '÷', x: -1, miss: 'neg-div-sign' } },
+          { L: { op: '×', x: 2, miss: 'neg-mult-sign' }, R: { op: '×', x: -1, miss: 'neg-mult-sign' } },
+          { L: { op: '×', x: -5, miss: 'neg-mult-sign' }, R: { op: '×', x: -1, miss: 'neg-mult-sign' } }
+        ]
+      },
       rounds: [
         { L: { op: '×', x: 3, miss: 'neg-mult-sign' }, R: { op: '×', x: -3, miss: 'neg-mult-sign' } },
         { L: { op: '×', x: -1, miss: 'neg-mult-sign' }, R: { op: '×', x: 2, miss: 'neg-mult-sign' } },
@@ -324,6 +338,29 @@
       tip: '곱셈 먼저 → 부호 → 분수는 역수 곱. 장벽에 쏟아부으면 식에 +보너스가 붙습니다.',
       recap: '혼합계산은 곱셈·나눗셈 먼저. 유리수도 부호를 먼저 정합니다.',
       minutes: '4분', start: 12, supplyEvery: 3,
+      /* 1단계(쉬움) — 식은 그대로 읽되 한 번에 한 개념만: 곱을 먼저 계산하고 부호만 보면 되는
+         수로 맞췄다. ÷(1/2)=×2, (−2)²/−2², −(−a) 함정은 남긴다. 결과는 언제나 정수. */
+      easy: {
+        rounds: [
+          { L: { expr: '{n} + 2×(−3)', miss: 'order-mixed' }, R: { expr: '{n} − 2×(−3)', miss: 'order-mixed' } },
+          { L: { expr: '{n} ÷ (1/2)', miss: 'div-fraction' }, R: { expr: '{n} − 2', miss: 'div-fraction' } },
+          { L: { expr: '{n} + (−2)×3', miss: 'neg-neg-product' }, R: { expr: '{n} + 2×3', miss: 'neg-mult-sign' } },
+          { L: { expr: '{n} + (−3)²', miss: 'pow-sign' }, R: { expr: '{n} + (−3²)', miss: 'pow-sign' } },
+          { L: { expr: '{n} + (−1/2)×8', miss: 'rational-mul' }, R: { expr: '{n} − (−1/2)×8', miss: 'rational-mul' } },
+          { L: { expr: '{n} + (−2)²', miss: 'pow-sign' }, R: { expr: '{n} − (−2)²', miss: 'pow-sign' } },
+          { L: { expr: '{n} ÷ (−1)', miss: 'neg-div-sign' }, R: { expr: '{n} + 1', miss: 'neg-div-sign' } },
+          { L: { expr: '{n} − 4×(−2)', miss: 'order-mixed' }, R: { expr: '{n} + 4×(−2)', miss: 'order-mixed' } }
+        ],
+        boss: [
+          { q: '(−2)² − 3', a: 1, opts: [{ v: -7, code: 'pow-sign' }, { v: 7, code: 'pow-sign' }, { v: -1, code: 'order-mixed' }] },
+          { q: '−2² + 6', a: 2, opts: [{ v: 10, code: 'pow-sign' }, { v: -10, code: 'pow-sign' }, { v: -2, code: 'pow-sign' }] },
+          { q: '(−12) ÷ (−3)', a: 4, opts: [{ v: -4, code: 'neg-div-sign' }, { v: 36, code: 'neg-div-sign' }, { v: -36, code: 'neg-div-sign' }] },
+          { q: '−1/2 + 1/4', a: -1 / 4, opts: [{ v: 1 / 4, code: 'fraction-sum' }, { v: -3 / 4, code: 'fraction-sum' }, { v: 3 / 4, code: 'fraction-sum' }] },
+          { q: '3 − 4 × (−2)', a: 11, opts: [{ v: 2, code: 'order-mixed' }, { v: -5, code: 'order-mixed' }, { v: -11, code: 'order-mixed' }] },
+          { q: '8 ÷ (−2)', a: -4, opts: [{ v: 4, code: 'neg-div-sign' }, { v: -16, code: 'div-fraction' }, { v: 16, code: 'div-fraction' }] },
+          { q: '(−0.5) × (−6)', a: 3, opts: [{ v: -3, code: 'rational-mul' }, { v: 6, code: 'rational-mul' }, { v: -6, code: 'rational-mul' }] }
+        ]
+      },
       rounds: [
         { L: { expr: '{n} + 2×(−3)', miss: 'order-mixed' }, R: { expr: '{n} − 2×(−3)', miss: 'order-mixed' } },
         { L: { expr: '{n} ÷ (1/2)', miss: 'div-fraction' }, R: { expr: '{n} × (1/2)', miss: 'div-fraction' } },
@@ -358,6 +395,32 @@
       tip: '괄호 위치, 연산 순서, 음수 대소 — 세 가지만 확인하면 됩니다.',
       recap: '(완료) 오개념을 피하는 것이 곧 실력입니다.',
       minutes: '5분', start: 12, supplyEvery: 3,
+      /* 1단계(쉬움) — 함정은 그대로 두되 한 문제에 하나씩. 통분·2단계 암산이 필요한 식은 뺐다. */
+      easy: {
+        rounds: [
+          { L: { expr: '{n} + (−2)²', miss: 'pow-sign' }, R: { expr: '{n} + (−2²)', miss: 'pow-sign' } },
+          { L: { expr: '{n} × (−1)', miss: 'neg-mult-sign' }, R: { expr: '{n} × 1', miss: 'neg-mult-sign' } },
+          { L: { expr: '{n} − (−1)', miss: 'minus-minus' }, R: { expr: '{n} ÷ (−1)', miss: 'neg-div-sign' } },
+          { L: { expr: '{n} + (−|−6|)', miss: 'abs-value' }, R: { expr: '{n} − (−|−6|)', miss: 'abs-value' } },
+          { L: { expr: '{n} + (−5)×(−2)', miss: 'neg-neg-product' }, R: { expr: '{n} − (−5)×(−2)', miss: 'neg-neg-product' } },
+          { L: { expr: '{n} + (−4)', miss: 'neg-add-sign' }, R: { expr: '{n} − (−4)', miss: 'minus-minus' } },
+          { L: { expr: '{n} − (−1/2)×6', miss: 'minus-minus' }, R: { expr: '{n} + (−1/2)×6', miss: 'minus-minus' } },
+          { L: { expr: '{n} × (−3)', miss: 'neg-mult-sign' }, R: { expr: '{n} × 3', miss: 'neg-mult-sign' } },
+          { L: { expr: '{n} − (−2)³', miss: 'pow-sign' }, R: { expr: '{n} + (−2)³', miss: 'pow-sign' } }
+        ],
+        boss: [
+          { q: '(−2)² − 2²', a: 0, opts: [{ v: 8, code: 'pow-sign' }, { v: -8, code: 'pow-sign' }, { v: 4, code: 'pow-sign' }] },
+          { q: '−3 − (−8)', a: 5, opts: [{ v: -11, code: 'minus-minus' }, { v: 11, code: 'minus-minus' }, { v: -5, code: 'minus-minus' }] },
+          { q: '(−1/2) × (−4)', a: 2, opts: [{ v: -2, code: 'rational-mul' }, { v: 8, code: 'rational-mul' }, { v: -8, code: 'rational-mul' }] },
+          { q: '−1/2과 −1/3 중 더 큰 수', a: -1 / 3, opts: [{ v: -1 / 2, code: 'neg-compare' }, { v: 1 / 2, code: 'neg-compare' }, { v: 1 / 3, code: 'neg-compare' }] },
+          { q: '−7 + 4', a: -3, opts: [{ v: 3, code: 'neg-add-sign' }, { v: -11, code: 'neg-add-sign' }, { v: 11, code: 'neg-add-sign' }] },
+          { q: '(−3)² ÷ (−9)', a: -1, opts: [{ v: 1, code: 'neg-div-sign' }, { v: 3, code: 'neg-div-sign' }, { v: -3, code: 'neg-div-sign' }] },
+          { q: '5 − 2 × (−3)', a: 11, opts: [{ v: -9, code: 'order-mixed' }, { v: -1, code: 'order-mixed' }, { v: 5, code: 'order-mixed' }] },
+          { q: '−|−6| + 10', a: 4, opts: [{ v: 16, code: 'abs-value' }, { v: -16, code: 'abs-value' }, { v: -4, code: 'abs-value' }] },
+          { q: '(−2)³', a: -8, opts: [{ v: 8, code: 'pow-sign' }, { v: -6, code: 'pow-sign' }, { v: 6, code: 'pow-sign' }] },
+          { q: '1/2 − 1/3', a: 1 / 6, opts: [{ v: -1 / 6, code: 'fraction-sum' }, { v: 5 / 6, code: 'fraction-sum' }, { v: 1 / 3, code: 'fraction-sum' }] }
+        ]
+      },
       rounds: [
         { L: { expr: '{n} + (−2)²', miss: 'pow-sign' }, R: { expr: '{n} + (−2²)', miss: 'pow-sign' } },
         { L: { expr: '{n} − (−3)×(−2)', miss: 'neg-neg-product' }, R: { expr: '{n} + (−3)×(−2)', miss: 'neg-neg-product' } },
@@ -389,24 +452,68 @@
     }
   ];
 
+  /* ---------------------------------------------------------------- 난이도
+     1단계(쉬움) / 2단계(도전). 2단계는 위 STAGES 그대로이고, 1단계는 easy 블록이
+     있는 스테이지만 갈아 끼운다(①②는 원래 한 자리 정수 ± · −(−a) 뿐이라 그대로 쓴다). */
+  var LEVELS = [
+    { id: 1, name: '1단계', tag: '쉬움', note: '느긋한 속도 · 쉬운 식 · 보스 18초' },
+    { id: 2, name: '2단계', tag: '도전', note: '기존 난이도 · 보스 12초' }
+  ];
+
+  function makeEasy(st) {
+    var er = (st.easy && st.easy.rounds) || st.rounds;
+    var eq = (st.easy && st.easy.boss) || st.boss.questions;
+    var boss = {};
+    Object.keys(st.boss).forEach(function (k) { boss[k] = st.boss[k]; });
+    boss.questions = eq;
+    var out = {};
+    Object.keys(st).forEach(function (k) { out[k] = st[k]; });
+    out.rounds = er;
+    out.boss = boss;
+    out.easyOf = st.id;
+    return out;
+  }
+
+  var STAGES_EASY = STAGES.map(makeEasy);
+
+  function stagesFor(lv) { return lv === 1 ? STAGES_EASY : STAGES; }
+  function levelInfo(lv) { return LEVELS[lv === 1 ? 0 : 1]; }
+
   /* 무한·타임어택용 게이트 풀 — 스테이지 순서를 난이도 단계로 쓴다 */
-  var POOL = [];
-  STAGES.forEach(function (st, si) {
-    st.rounds.forEach(function (r) { POOL.push({ stage: si, tier: Math.min(3, Math.floor(si / 1.5)), L: r.L, R: r.R }); });
-  });
+  function buildPool(stages) {
+    var out = [];
+    stages.forEach(function (st, si) {
+      st.rounds.forEach(function (r) { out.push({ stage: si, tier: Math.min(3, Math.floor(si / 1.5)), L: r.L, R: r.R }); });
+    });
+    return out;
+  }
 
   /* 보스 문제 풀 — 무한 모드 후반 '보스 습격'에 쓴다 */
-  var BOSS_POOL = [];
-  STAGES.forEach(function (st, si) {
-    st.boss.questions.forEach(function (q) { BOSS_POOL.push({ stage: si, q: q }); });
-  });
+  function buildBossPool(stages) {
+    var out = [];
+    stages.forEach(function (st, si) {
+      st.boss.questions.forEach(function (q) { out.push({ stage: si, q: q }); });
+    });
+    return out;
+  }
+
+  var POOL = buildPool(STAGES);
+  var POOL_EASY = buildPool(STAGES_EASY);
+  var BOSS_POOL = buildBossPool(STAGES);
+  var BOSS_POOL_EASY = buildBossPool(STAGES_EASY);
 
   global.Unit2Data = {
     GAME: GAME,
     MISS: MISS,
+    LEVELS: LEVELS,
     STAGES: STAGES,
+    STAGES_EASY: STAGES_EASY,
+    stagesFor: stagesFor,
+    levelInfo: levelInfo,
     POOL: POOL,
+    POOL_EASY: POOL_EASY,
     BOSS_POOL: BOSS_POOL,
+    BOSS_POOL_EASY: BOSS_POOL_EASY,
     fmt: fmt,
     disp: disp,
     evalExpr: makeEval,

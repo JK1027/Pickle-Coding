@@ -16,6 +16,7 @@
   var SAVE_KEY = SAVE.key(2, 'sign-survival');
   var DEFAULTS = {
     version: 2,
+    level: 2,                 /* 마지막으로 고른 난이도 — 1단계(쉬움) / 2단계(도전) */
     stage: 0,
     cleared: false,
     best: { score: 0, grade: '', accuracy: 0, combo: 0, stage: 0 },
@@ -25,6 +26,10 @@
     updatedAt: ''
   };
   var save = SAVE.read(SAVE_KEY, DEFAULTS);
+  /* 난이도 — 기존 세이브(level 키 없음)는 2단계(지금까지의 난이도)로 읽힌다 */
+  var level = (save.level === 1) ? 1 : 2;
+  function levelInfo() { return D.levelInfo(level); }
+  function stagesOf() { return D.stagesFor(level); }
 
   /* --------------------------------------------------------------- helpers */
   function $(s) { return document.querySelector(s); }
@@ -92,6 +97,8 @@
     el.introGo = $('#btn-intro-go'); el.introBack = $('#btn-intro-back');
     el.hudBadge = $('#hud-badge'); el.hudName = $('#hud-name'); el.hudDots = $('#hud-dots');
     el.squadVal = $('#squad-val'); el.hudSquad = $('#hud-squad'); el.hud = $('.screen[data-screen="play"] .hud');
+    el.hudLevel = $('#hud-lv');
+    el.diffPick = $('#diff-pick'); el.diffBtns = $$('#diff-pick .dp-chip'); el.diffNote = $('#diff-note');
     el.feverBadge = $('#fever-badge'); el.score = $('#hud-score'); el.hudTime = $('#hud-time');
     el.home = $('#btn-home');
     el.prompt = $('#prompt'); el.timerbar = $('#timerbar'); el.timerfill = $('#timerfill');
@@ -154,7 +161,7 @@
     var label = S.mode === 'campaign'
       ? (S.stage ? S.stage.badge + ' ' + S.stage.name : '스테이지 모드')
       : MODES[S.mode].label;
-    var bits = [label, '점수 ' + S.score.toLocaleString(), '분대 ' + D.disp(Math.round(S.squad * 10) / 10)];
+    var bits = [levelInfo().name, label, '점수 ' + S.score.toLocaleString(), '분대 ' + D.disp(Math.round(S.squad * 10) / 10)];
     if (S.mode === 'timeattack') bits.push('남은 시간 ' + Math.ceil(S.taLeft) + '초');
     else if (S.mode === 'endless') bits.push('하트 ' + Math.max(0, S.hearts));
     else if (S.stage) bits.push('게이트 ' + Math.min(S.ri + 1, S.stage.rounds.length) + '/' + S.stage.rounds.length);
@@ -399,6 +406,17 @@
     timeattack: { label: '60초 타임어택', base: 420, boss: false, time: 60 },
     endless: { label: '무한 웨이브', base: 360, boss: false }
   };
+  /* 1단계(쉬움) 속도와 보스 제한 시간.
+     게이트는 z 2600에서 분대 평면(z 430)까지 2170px을 굴러온다.
+       · 2단계 360 → 6.0초 / 420 → 5.2초
+       · 1단계 285 → 7.6초 / 330 → 6.6초 (두 식을 읽고 고를 여유)
+     보스 실드 문항은 2단계 12초 / 1단계 18초. */
+  var EASY_SPEED = { campaign: 285, timeattack: 330, endless: 285 };
+  var EASY_BOSS_TIME = 18, NORMAL_BOSS_TIME = 12;
+  function baseSpeed(mode) {
+    return level === 1 ? EASY_SPEED[mode] : MODES[mode].base;
+  }
+  function bossTimeLimit() { return level === 1 ? EASY_BOSS_TIME : NORMAL_BOSS_TIME; }
   var S = null;
 
   function resetFx() {
@@ -420,16 +438,16 @@
 
   function makeCampaignState() {
     return {
-      mode: 'campaign', stageIdx: 0, stage: D.STAGES[0],
-      ri: -1, round: null, squad: D.STAGES[0].start, px: 0, viewX: 0, steerTo: null, lane: 0,
+      mode: 'campaign', stageIdx: 0, stage: stagesOf()[0],
+      ri: -1, round: null, squad: stagesOf()[0].start, px: 0, viewX: 0, steerTo: null, lane: 0,
       score: 0, combo: 0, maxCombo: 0, feverOn: false, feverT: 0,
-      hearts: 0, taLeft: 0, elapsed: 0, dist: 0, speed: MODES.campaign.base,
+      hearts: 0, taLeft: 0, elapsed: 0, dist: 0, speed: baseSpeed('campaign'),
       phase: 'gate', flowT: 0, gateZ: 2600, fireT: 0, barT: 5,
       waveN: 0, waveCd: 0.5, waveLast: 0,
       boss: null, done: false, dying: false, introIdx: 0, revives: 1,
       stat: {
         total: 0, firstTry: 0, misses: {},
-        rows: D.STAGES.map(function (s) { return { badge: s.badge, name: s.name, total: 0, firstTry: 0 }; })
+        rows: stagesOf().map(function (s) { return { badge: s.badge, name: s.name, total: 0, firstTry: 0 }; })
       }
     };
   }
@@ -443,7 +461,7 @@
   /* 스테이지 진입: 점수·통계는 이어받고 분대와 전투만 새로 시작 */
   function enterStage(idx) {
     S.stageIdx = idx;
-    S.stage = D.STAGES[idx];
+    S.stage = stagesOf()[idx];
     S.ri = -1;
     S.squad = S.stage.start;
     S.px = 0; S.viewX = 0; S.steerTo = null;
@@ -470,9 +488,9 @@
   }
 
   function beginStageIntro(idx) {
-    var st = D.STAGES[idx];
-    el.introStep.textContent = (idx + 1) + ' / ' + D.STAGES.length;
-    el.introDots.innerHTML = D.STAGES.map(function (s, i) {
+    var st = stagesOf()[idx];
+    el.introStep.textContent = (idx + 1) + ' / ' + stagesOf().length;
+    el.introDots.innerHTML = stagesOf().map(function (s, i) {
       return '<span class="idot ' + (i < idx ? 'done' : (i === idx ? 'on' : '')) + '"></span>';
     }).join('');
     el.introBadge.textContent = st.badge;
@@ -480,7 +498,8 @@
     el.introConcept.innerHTML = st.concept;
     el.introText.innerHTML = st.intro;
     el.introTip.innerHTML = st.tip;
-    el.introRounds.textContent = '게이트 ' + st.rounds.length + ' · 보스 ' + st.boss.questions.length + ' · ' + st.minutes;
+    el.introRounds.textContent = '게이트 ' + st.rounds.length + ' · 보스 ' + st.boss.questions.length + ' · ' + st.minutes +
+      ' · ' + levelInfo().name + '(' + levelInfo().tag + ')';
     S.introIdx = idx;
     show('intro');
   }
@@ -494,7 +513,7 @@
       score: 0, combo: 0, maxCombo: 0, feverOn: false, feverT: 0,
       hearts: mode === 'endless' ? 3 : 0,
       taLeft: mode === 'timeattack' ? MODES.timeattack.time : 0,
-      elapsed: 0, dist: 0, speed: MODES[mode].base,
+      elapsed: 0, dist: 0, speed: baseSpeed(mode),
       phase: 'gate', flowT: 0, gateZ: 2600, fireT: 0, barT: 5,
       waveN: 0, waveCd: 0.5, waveLast: 0,
       boss: null, done: false, revives: 1,
@@ -559,8 +578,8 @@
   function pickPoolRound() {
     var el2 = S.elapsed;
     var tier = S.mode === 'timeattack' ? Math.min(3, Math.floor(el2 / 16)) : Math.min(3, Math.floor(el2 / 26));
-    var cands = D.POOL.filter(function (r) { return r.tier <= Math.max(1, tier); });
-    if (!cands.length) cands = D.POOL;
+    var cands = (level === 1 ? D.POOL_EASY : D.POOL).filter(function (r) { return r.tier <= Math.max(1, tier); });
+    if (!cands.length) cands = (level === 1 ? D.POOL_EASY : D.POOL);
     var r = pick(cands), guard = 0;
     while (S.lastPool === r && guard++ < 8) r = pick(cands);
     S.lastPool = r;
@@ -816,7 +835,8 @@
     var q = b.left.pop();
     if (b.cur && q.q === b.cur.q.q && b.left.length) { b.left.unshift(q); q = b.left.pop(); }
     var opts = shuffle([{ v: q.a, ok: true }].concat(q.opts.map(function (o) { return { v: o.v, code: o.code, ok: false }; })));
-    b.cur = { q: q, opts: opts, t: 12, total: 12, attempted: false, locked: false };
+    var bt = bossTimeLimit();
+    b.cur = { q: q, opts: opts, t: bt, total: bt, attempted: false, locked: false };
     S.phase = 'boss';
     S.flowT = 0;
     el.timerbar.classList.add('on');
@@ -1172,11 +1192,11 @@
   function stageClear() {
     var st = S.stage;
     S.score += 500;
-    save.stage = Math.max(save.stage || 0, Math.min(D.STAGES.length - 1, S.stageIdx + 1));
-    if (S.stageIdx >= D.STAGES.length - 1) { save.cleared = true; save.stage = D.STAGES.length - 1; S.finishedAll = true; }
+    save.stage = Math.max(save.stage || 0, Math.min(stagesOf().length - 1, S.stageIdx + 1));
+    if (S.stageIdx >= stagesOf().length - 1) { save.cleared = true; save.stage = stagesOf().length - 1; S.finishedAll = true; }
     saveNow();
     SFX.play('clear');
-    if (S.stageIdx >= D.STAGES.length - 1) { endRun('campaign'); return; }
+    if (S.stageIdx >= stagesOf().length - 1) { endRun('campaign'); return; }
 
     el.clearBadge.textContent = st.badge;
     el.clearTitle.textContent = st.name + ' 클리어';
@@ -1263,7 +1283,7 @@
     var d = {
       title: mode === 'campaign' ? '수업 마무리 리포트' : (mode === 'timeattack' ? '타임어택 리포트' : '무한 웨이브 리포트'),
       unitLabel: '2단원 · 정수와 유리수',
-      modeLabel: MODES[mode].label,
+      modeLabel: MODES[mode].label + ' · ' + levelInfo().name + '(' + levelInfo().tag + ')',
       grade: grade,
       accuracy: acc,
       clearedLabel: clearedLabel,
@@ -1295,7 +1315,7 @@
 
   function certHtml(mode, grade, acc, isNew) {
     var best = mode === 'timeattack' ? save.timeattack : (mode === 'endless' ? save.endless : save.best);
-    var tag = mode === 'timeattack' ? '60S ATTACK' : (mode === 'endless' ? 'ENDLESS' : 'CAMPAIGN');
+    var tag = (mode === 'timeattack' ? '60S ATTACK' : (mode === 'endless' ? 'ENDLESS' : 'CAMPAIGN')) + ' · L' + level;
     return '' +
       '<div class="cert">' + (isNew ? '<span class="cert-new">NEW</span>' : '') +
       '<div class="cert-top"><span>Pickle Arcade · Unit 02</span><span>' + tag + '</span></div>' +
@@ -1785,9 +1805,9 @@
       var taSec = Math.ceil(S.taLeft);
       if (taSec <= 5 && taSec > 0 && taSec !== S.taBeep) { S.taBeep = taSec; SFX.play('countdown', { n: 6 - taSec }); }
       if (S.taLeft <= 0) { S.taLeft = 0; syncHUD(); return endRun('timeattack'); }
-      S.speed = MODES.timeattack.base * (1 + Math.min(0.4, S.elapsed * 0.008));
+      S.speed = baseSpeed('timeattack') * (1 + Math.min(0.4, S.elapsed * 0.008));
     } else if (S.mode === 'endless') {
-      S.speed = MODES.endless.base * (1 + Math.min(0.75, S.elapsed * 0.014));
+      S.speed = baseSpeed('endless') * (1 + Math.min(0.75, S.elapsed * 0.014));
     }
 
     updateFx(stop ? dt : d);
@@ -1860,6 +1880,11 @@
     var v = Math.round(S.squad * 10) / 10;
     el.squadVal.textContent = D.disp(v);
     el.score.textContent = S.score.toLocaleString();
+    if (el.hudLevel) {
+      var lvTxt = levelInfo().name;
+      if (el.hudLevel.textContent !== lvTxt) el.hudLevel.textContent = lvTxt;
+      el.hudLevel.setAttribute('title', levelInfo().name + ' · ' + levelInfo().tag);
+    }
     if (S.mode === 'timeattack') {
       el.hudTime.classList.add('on');
       el.hudTime.textContent = '⏱ ' + S.taLeft.toFixed(1);
@@ -1871,7 +1896,7 @@
     }
     if (S.boss) el.bossShield.textContent = Math.max(0, S.boss.hp);
     if (S.mode === 'campaign') {
-      var dots = D.STAGES.map(function (s, i) {
+      var dots = stagesOf().map(function (s, i) {
         return '<span class="pdot ' + (i < S.stageIdx ? 'done' : i === S.stageIdx ? 'on' : '') + '"></span>';
       }).join('');
       if (el.hudDots.innerHTML !== dots) el.hudDots.innerHTML = dots;
@@ -4812,9 +4837,16 @@
       if (!confirm('이 기기의 기록(최고 점수·오개념)을 지울까요?')) return;
       SAVE.reset(SAVE_KEY);
       save = SAVE.read(SAVE_KEY, DEFAULTS);
+      level = (save.level === 1) ? 1 : 2;
+      refreshDiffUI();
       refreshTitleBest();
       toast('기록을 지웠어요');
     });
+    if (el.diffBtns && el.diffBtns.length) {
+      el.diffBtns.forEach(function (b) {
+        b.addEventListener('click', function () { SFX.unlock(); setLevel(+b.getAttribute('data-level')); });
+      });
+    }
 
     el.introGo.addEventListener('click', startFromIntro);
     el.introBack.addEventListener('click', function () { show('title'); });
@@ -4860,7 +4892,7 @@
     if (on && on.dataset.screen !== 'clear') return;
     if (!S) return show('title');
     var next = S.stageIdx + 1;
-    if (next >= D.STAGES.length) return endRun('campaign');
+    if (next >= stagesOf().length) return endRun('campaign');
     startCampaign(next, false);
   }
 
@@ -4874,6 +4906,32 @@
     } else {
       if (!S.done) endRun(S.mode); else show('title');
     }
+  }
+
+  /* -------------------------------------------------------------- 난이도 */
+  /* 타이틀의 1단계/2단계 칩 — 둘 다 잠금 없이 바로 고를 수 있다.
+     고른 값은 세이브(level 키)에 남아 다음에 열 때도 그대로다. */
+  function refreshDiffUI() {
+    if (!el.diffBtns || !el.diffBtns.length) return;
+    el.diffBtns.forEach(function (b) {
+      var on = +b.getAttribute('data-level') === level;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    if (el.diffNote) el.diffNote.textContent = levelInfo().note;
+    if (el.diffPick) el.diffPick.setAttribute('data-level', String(level));
+  }
+
+  function setLevel(v, quiet) {
+    var next = v === 1 ? 1 : 2;
+    if (next === level) { refreshDiffUI(); return; }
+    level = next;
+    save.level = next;
+    saveNow();
+    refreshDiffUI();
+    refreshTitleBest();
+    if (!quiet) { try { SFX.play('click'); } catch (e) {} toast(levelInfo().name + ' · ' + levelInfo().tag + ' — ' + levelInfo().note); }
   }
 
   function refreshTitleBest() {
@@ -4906,6 +4964,7 @@
       }).join('');
     }
     bindInput();
+    refreshDiffUI();
     if (global.Unit2Art && global.Unit2Art.get) { try { global.Unit2Art.get(); } catch (e) {} }
     refreshTitleBest();
     resizeTitle();
@@ -4921,6 +4980,11 @@
     choose: steerLane,
     answer: bossAnswer,
     start: function (mode) { if (mode === 'campaign') startCampaign(0, true); else startMode(mode || 'timeattack'); },
+    /* 검수용 난이도 핸들 — level() 조회, level(1|2) 설정 */
+    level: function (v) { if (v === 1 || v === 2) setLevel(v, true); return level; },
+    stages: function () { return stagesOf(); },
+    bossTime: function () { return bossTimeLimit(); },
+    speed: function () { return S ? S.speed : null; },
     drag: function (dx) { if (S && S.phase === 'gate') { S.px = clampPX(S.px + dx); S.steerTo = null; } },
     edge: function (z) { return [proj(-G.road, 0, z).x, proj(G.road, 0, z).x]; },
     centerX: function (z) { return proj(0, 0, z).x; },
@@ -5034,8 +5098,13 @@
 
   /* 허브의 '바로 도전' 카드: ?mode=ta / ?mode=endless 로 들어오면 그 모드로 바로 시작 */
   function startFromQuery() {
-    var m = '';
-    try { m = (new URLSearchParams(window.location.search).get('mode') || '').toLowerCase(); } catch (e) { m = ''; }
+    var m = '', lvq = 0;
+    try {
+      var q = new URLSearchParams(window.location.search);
+      m = (q.get('mode') || '').toLowerCase();
+      lvq = parseInt(q.get('level') || '', 10);
+    } catch (e) { m = ''; lvq = 0; }
+    if (lvq === 1 || lvq === 2) setLevel(lvq, true);
     if (m === 'ta' || m === 'timeattack') { startMode('timeattack'); }
     else if (m === 'endless') { startMode('endless'); }
   }

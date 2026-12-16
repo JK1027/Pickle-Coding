@@ -132,6 +132,35 @@ a.back:hover{color:var(--pk-ink) !important;border-color:#bcd6ef !important}
 .mode-card span{color:var(--pk-dim) !important}
 .t-modes{gap:10px}
 
+/* ---------------------------------------------------------------- 난이도 선택
+   1단계(쉬움) / 2단계(도전) — 잠금 없이 둘 다 바로 고른다. */
+.diff-pick{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:14px}
+.dp-k{font-size:11px;font-weight:900;letter-spacing:.04em;color:var(--pk-dim);margin-right:1px}
+.dp-chip{
+  display:inline-flex;align-items:baseline;gap:5px;padding:7px 13px;border-radius:999px;
+  border:1.5px solid var(--pk-line2);background:#fff;color:var(--pk-ink);cursor:pointer;
+  box-shadow:0 3px 0 #e6eef7;transition:transform .14s,box-shadow .14s,border-color .18s,background .18s;
+}
+.dp-chip b{font-size:13px;font-weight:900;letter-spacing:-.01em;color:var(--pk-ink)}
+.dp-chip em{font-style:normal;font-size:10.5px;font-weight:800;color:var(--pk-dim)}
+.dp-chip:hover{border-color:var(--pk-gold) !important;background:#fffdf4;transform:translateY(-1px)}
+.dp-chip:active{transform:translateY(1px);box-shadow:0 1px 0 #e6eef7}
+.dp-chip.on{
+  background:linear-gradient(180deg,#ffe27a,#ffc53d) !important;border-color:#f2b52c !important;
+  box-shadow:0 4px 0 #d99a00,0 8px 16px rgba(224,163,0,.22);
+}
+.dp-chip.on b{color:#3a2500}
+.dp-chip.on em{color:#7a5300}
+.dp-note{font-size:10.5px;font-weight:700;color:var(--pk-dim)}
+
+/* HUD 난이도 칩 */
+.hud-lv{
+  flex:0 0 auto;font-size:9.5px;font-weight:900;letter-spacing:.01em;line-height:1.4;
+  color:#7a5300;background:linear-gradient(180deg,#fff6d6,#ffe28c);
+  border:1.5px solid #ffd166;border-radius:8px;padding:2px 6px;
+}
+.hud.narrow .hud-lv{font-size:9px;padding:2px 4px;border-radius:7px}
+
 /* ---------------------------------------------------------------- HUD */
 .hud{
   background:rgba(255,255,255,.86) !important;
@@ -429,6 +458,10 @@ body.fever .hud-squad b{color:#8a6100 !important}
 
 /* ---------------------------------------------------------------- 모바일 보정 */
 @media (max-width:560px){
+  .diff-pick{margin-top:10px;gap:6px}
+  .dp-note{display:none}
+  .dp-chip{padding:6px 12px}
+  .t-art{max-height:158px;min-height:126px}
   .canvas-wrap{border-radius:22px !important;box-shadow:0 0 0 7px #fff,0 0 0 8px var(--pk-line),0 18px 34px rgba(31,71,110,.18) !important}
   .intro-wrap{padding:16px 15px 15px;border-radius:22px}
   .hud{border-radius:14px;padding:7px 8px !important}
@@ -710,6 +743,12 @@ body.fever .hud-squad b{color:#8a6100 !important}
   .screen[data-screen="title"] .t-copy .lead{margin-top:9px;font-size:12.5px;line-height:1.5}
   .screen[data-screen="title"] .t-copy .facts{margin-top:9px;gap:4px}
   .screen[data-screen="title"] .t-copy .facts span{font-size:10px;padding:3px 8px}
+  .screen[data-screen="title"] .diff-pick{margin-top:9px;gap:6px}
+  .screen[data-screen="title"] .dp-k{font-size:10px}
+  .screen[data-screen="title"] .dp-chip{padding:5px 11px;border-radius:999px}
+  .screen[data-screen="title"] .dp-chip b{font-size:12.5px}
+  .screen[data-screen="title"] .dp-chip em{font-size:9.5px}
+  .screen[data-screen="title"] .dp-note{display:none}
   .screen[data-screen="title"] .t-cta{margin-top:12px;gap:8px}
   .screen[data-screen="title"] .t-cta .btn.xl{padding:11px 17px;font-size:14.5px;border-radius:12px}
   .screen[data-screen="title"] .t-modes{margin-top:7px;gap:6px}
@@ -718,5 +757,5 @@ body.fever .hud-squad b{color:#8a6100 !important}
   .screen[data-screen="title"] .mode-card span{font-size:9.5px}
   .screen[data-screen="title"] .t-best{margin-top:8px;font-size:10.5px}
   .screen[data-screen="title"] .t-reset{margin-top:2px;font-size:10px}
-  .screen[data-screen="title"] .t-art{max-height:150px;min-height:0}
+  .screen[data-screen="title"] .t-art{max-height:118px;min-height:0}
 }

@@ -891,6 +891,16 @@
   function missingClues(room) {
     return clueIds(room).filter((id) => !progressFound(id));
   }
+  /* 단서를 모두 찾은 순간 — 강조(need)를 거두고 자물쇠를 열 수 있다고 알린다.
+     관찰 모달(거름망)처럼 onHotspot 바깥에서 단서가 기록되는 경우에도 부른다. */
+  function refreshNudge(room) {
+    if (nudgeRoomId !== room.id) return;
+    if (missingClues(room).length) return;
+    nudgeRoomId = null;
+    renderHotspots(room);
+    toast("단서를 모두 찾았다 · 자물쇠를 열 수 있어");
+    Sound.sfx.unlock();
+  }
 
   function onHotspot(room, h, btn) {
     lastHotspot = h.id;
@@ -942,15 +952,7 @@
       return;
     }
     if (nudgeRoomId === room.id) {
-      const left = missingClues(room);
-      if (left.length) {
-        if (btn) btn.classList.remove("need");
-      } else {
-        nudgeRoomId = null;
-        renderHotspots(room);
-        toast("단서를 모두 찾았다 · 자물쇠를 열 수 있어");
-        Sound.sfx.unlock();
-      }
+      refreshNudge(room);
     }
     say(h.lines);
   }
@@ -1238,6 +1240,7 @@
     }
     const missing = missingClues(room);
     if (missing.length) { nudgeRoomClues(room, missing); return; }
+    if (nudgeRoomId === room.id) { nudgeRoomId = null; renderHotspots(room); }
     puzzleCtx = { room, pz };
     $("puzzleTitle").textContent = pz.title;
     $("puzzleSub").textContent = pz.sub || "LOCK DEVICE";
@@ -2426,7 +2429,7 @@
         if (!m) return null;
         const base = Number(m[1]);
         const exp = m[2] ? Number(m[2]) : 1;
-        if (!primes.includes(base)) return { forbidden: base };
+        if (base === 1 || !primes.includes(base)) return { forbidden: base };
         map[base] = (map[base] || 0) + exp;
       }
       let prod = 1;
@@ -2911,6 +2914,7 @@
       if (roomSolved(room)) return;
       const btn = document.querySelector(".hotspot[data-id='board']");
       if (btn) btn.classList.add("done");
+      refreshNudge(room);
     }
 
     openModal("toolModal");
@@ -2980,7 +2984,8 @@
       if (on.size !== pz.answer.length) {
         markWrong(room);
         Sound.sfx.wrong(); shakeCard();
-        setFeedback(body, pz.missing.who, pz.missing.text);
+        const left = pz.answer.filter((n) => !on.has(n)).length;
+        setFeedback(body, pz.missing.who, `${pz.missing.text} (지금 ${on.size}개 · ${left}개 남음)`);
         return;
       }
       btn.disabled = true;

@@ -1315,7 +1315,7 @@
 
   function certHtml(mode, grade, acc, isNew) {
     var best = mode === 'timeattack' ? save.timeattack : (mode === 'endless' ? save.endless : save.best);
-    var tag = (mode === 'timeattack' ? '60S ATTACK' : (mode === 'endless' ? 'ENDLESS' : 'CAMPAIGN')) + ' · L' + level;
+    var tag = mode === 'timeattack' ? '60S ATTACK' : (mode === 'endless' ? 'ENDLESS' : 'CAMPAIGN');
     return '' +
       '<div class="cert">' + (isNew ? '<span class="cert-new">NEW</span>' : '') +
       '<div class="cert-top"><span>Pickle Arcade · Unit 02</span><span>' + tag + '</span></div>' +
@@ -1327,7 +1327,7 @@
       '<div><span>최고 점수</span><b>' + (best.score || 0).toLocaleString() + '</b></div>' +
       '</div>' +
       '<div class="cert-best">개인 최고 기록 · ' + (best.grade || '—') + '</div>' +
-      '<div class="cert-foot">정수와 유리수 · 부호 게이트 · ' + new Date().toLocaleDateString('ko-KR') + '</div>' +
+      '<div class="cert-foot">' + levelInfo().name + '(' + levelInfo().tag + ') · 정수와 유리수 · 부호 게이트 · ' + new Date().toLocaleDateString('ko-KR') + '</div>' +
       '</div>';
   }
 
@@ -4917,7 +4917,6 @@
       var on = +b.getAttribute('data-level') === level;
       b.classList.toggle('on', on);
       b.setAttribute('aria-checked', on ? 'true' : 'false');
-      b.tabIndex = on ? 0 : -1;
     });
     if (el.diffNote) el.diffNote.textContent = levelInfo().note;
     if (el.diffPick) el.diffPick.setAttribute('data-level', String(level));

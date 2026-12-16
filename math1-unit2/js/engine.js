@@ -1681,8 +1681,11 @@
     const fbBox = feedbackHost(body);
     const controls = document.createElement("div");
     controls.className = "puzzle-controls";
+    const undoBtn = ghostButton("되돌리기");
+    undoBtn.disabled = true;
     const resetBtn = ghostButton("처음부터");
     const btn = submitButton("다리 건너기");
+    controls.appendChild(undoBtn);
     controls.appendChild(resetBtn);
     controls.appendChild(btn);
     body.insertBefore(controls, fbBox);
@@ -1718,6 +1721,7 @@
         b.classList.toggle("stepped", on);
         b.disabled = on || steps.length >= pz.need;
       });
+      undoBtn.disabled = steps.length === 0;
     }
 
     pz.planks.forEach((p) => {
@@ -1744,6 +1748,14 @@
       paint();
     }
     resetBtn.addEventListener("click", () => { Sound.sfx.click(); reset(); });
+    undoBtn.addEventListener("click", () => {
+      if (!steps.length) return;
+      const last = steps.pop();
+      value -= last.value;
+      clearFeedback();
+      Sound.sfx.click();
+      paint();
+    });
     paint();
 
     btn.addEventListener("click", () => {
@@ -1855,8 +1867,11 @@
 
       const controls = document.createElement("div");
       controls.className = "puzzle-controls";
+      const undoBtn = ghostButton("되돌리기");
+      undoBtn.disabled = true;
       const resetBtn = ghostButton("처음부터");
       const btn = submitButton("조수 건너기");
+      controls.appendChild(undoBtn);
       controls.appendChild(resetBtn);
       controls.appendChild(btn);
       body.insertBefore(controls, fbBox);
@@ -1870,14 +1885,17 @@
 
       let value = pz.start;
       let steps = [];
+      let range = 10; /* 값이 ±10 밖으로 나가면 눈금을 5칸 단위로 넓힌다 */
 
       function paint() {
+        range = Math.max(10, Math.ceil(Math.abs(value) / 5) * 5);
         meter.querySelector(".meter-now").textContent = signed(value);
-        const pct = ((value + 10) / 20) * 100;
+        const pct = ((value + range) / (2 * range)) * 100;
         const mark = meter.querySelector(".meter-mark");
         mark.style.left = Math.max(0, Math.min(100, pct)) + "%";
         mark.classList.toggle("neg", value < 0);
         meter.querySelector(".meter-boat").style.left = Math.max(0, Math.min(100, pct)) + "%";
+        meter.querySelector(".meter-scale").innerHTML = `<span>${signed(-range)}</span><span>0</span><span>+${range}</span>`;
         seq.innerHTML = "";
         const s0 = document.createElement("span");
         s0.className = "seq-chip start";
@@ -1894,6 +1912,7 @@
           t.classList.toggle("used", on);
           t.disabled = on || steps.length >= pz.need;
         });
+        undoBtn.disabled = steps.length === 0;
       }
       pz.tiles.forEach((t, i) => {
         const b = document.createElement("button");
@@ -1919,6 +1938,14 @@
         paint();
       }
       resetBtn.addEventListener("click", () => { Sound.sfx.click(); reset(); });
+      undoBtn.addEventListener("click", () => {
+        if (!steps.length) return;
+        const last = steps.pop();
+        value -= last.value;
+        clearFeedback();
+        Sound.sfx.click();
+        paint();
+      });
       paint();
 
       btn.addEventListener("click", () => {
@@ -2145,8 +2172,11 @@
     const fbBox = feedbackHost(body);
     const controls = document.createElement("div");
     controls.className = "puzzle-controls";
+    const undoBtn = ghostButton("마지막 표 빼기");
+    undoBtn.disabled = true;
     const resetBtn = ghostButton("처음부터");
     const btn = submitButton("가격표 걸기");
+    controls.appendChild(undoBtn);
     controls.appendChild(resetBtn);
     controls.appendChild(btn);
     body.insertBefore(controls, fbBox);
@@ -2165,6 +2195,7 @@
         t.classList.toggle("used", used);
         t.disabled = used;
       });
+      undoBtn.disabled = order.length === 0;
     }
     const shuffled = pz.cards.slice();
     for (let i = shuffled.length - 1; i > 0; i--) {
@@ -2193,6 +2224,13 @@
       paint();
     }
     resetBtn.addEventListener("click", () => { Sound.sfx.click(); reset(); });
+    undoBtn.addEventListener("click", () => {
+      if (!order.length) return;
+      order.pop();
+      clearFeedback();
+      Sound.sfx.click();
+      paint();
+    });
     paint();
 
     btn.addEventListener("click", () => {

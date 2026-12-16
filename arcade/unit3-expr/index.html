@@ -235,6 +235,85 @@
   .cert-foot{position:relative;margin-top:12px;font-size:10px;letter-spacing:.1em;color:var(--pk-dim)}
   .cert-best{position:relative;margin-top:5px;font-size:11.5px;color:#8a6100;font-weight:700}
 
+
+  /* ============================================ 2회차 E: 화면 재구축 */
+  /* 타이틀 — 3단계 흐름 · 스테이지 여정 · 다음 목표 · 기록 카드 */
+  .t-steps{display:flex;align-items:stretch;gap:6px;margin:16px 0 0;max-width:520px}
+  .t-steps div{flex:1;background:#fff;border:1.5px solid var(--pk-line);border-radius:14px;padding:8px 10px;box-shadow:0 3px 0 #edf3f9}
+  .t-steps b{display:block;font-size:12px;color:var(--pk-ink)}
+  .t-steps span{display:block;font-size:10.5px;color:var(--pk-dim);line-height:1.45;margin-top:2px}
+  .t-steps i{align-self:center;font-style:normal;color:#e0a800;font-weight:900;flex:0 0 auto}
+  .t-journey{margin:16px 0 0;max-width:520px}
+  .t-journey h3{margin:0 0 7px;font-size:10.5px;letter-spacing:.1em;color:var(--pk-dim)}
+  .t-journey ol{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:0;padding:0;list-style:none}
+  .t-journey li{position:relative;text-align:center;background:#fff;border:1.5px solid var(--pk-line);border-radius:13px;padding:7px 2px 6px;color:var(--pk-dim)}
+  .t-journey li b{display:block;font-size:16px;line-height:1.15;color:var(--pk-soft)}
+  .t-journey li span{display:block;font-size:10px;font-weight:700;line-height:1.3;margin-top:2px;word-break:keep-all}
+  .t-journey li.done{background:#eefaf2;border-color:#bfe9cf;color:#1f8a72}
+  .t-journey li.done b{color:#1f8a72}
+  .t-journey li.done::after{content:"✓";position:absolute;top:3px;right:6px;font-size:10px;font-weight:900;color:#1f8a72}
+  .t-journey li.now{background:linear-gradient(180deg,#fffdf4,#fff3d6);border-color:#ffc53d;color:#8a6100;box-shadow:0 3px 0 #ffe6b0}
+  .t-journey li.now b{color:#c48d00}
+  .t-journey li.now::after{content:"지금";position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:900;
+    background:#ffc53d;color:#3a2500;border-radius:999px;padding:1px 7px;white-space:nowrap}
+  .t-next-goal{display:flex;gap:9px;align-items:flex-start;max-width:520px;margin:14px 0 0;font-size:12.5px;line-height:1.6;
+    color:var(--pk-ink);background:#eef7ff;border:1.5px solid #cfe6fb;border-radius:14px;padding:9px 12px}
+  .t-next-goal span{flex:0 0 auto;font-size:10px;font-weight:900;letter-spacing:.06em;color:#fff;background:#4dabf7;border-radius:999px;padding:3px 8px;margin-top:1px}
+  .t-next-goal b{color:#1c6fb8}
+  .t-records{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:14px 0 0;max-width:520px}
+  .t-records div{background:#fff;border:1.5px solid var(--pk-line);border-radius:14px;padding:8px 10px;box-shadow:0 3px 0 #edf3f9;min-width:0}
+  .t-records div.empty{border-style:dashed;box-shadow:none;color:var(--pk-dim)}
+  .t-records span{display:block;font-size:10px;color:var(--pk-dim);margin-bottom:2px;white-space:nowrap}
+  .t-records b{display:block;font-size:14.5px;color:var(--pk-ink);white-space:nowrap}
+  .t-records b em{font-style:normal;font-size:10.5px;color:#c48d00;font-weight:800;margin-left:3px}
+  .t-records small{display:block;font-size:10px;color:var(--pk-dim);margin-top:1px;white-space:nowrap}
+  .mode-card em{font-style:normal;font-size:10.5px;color:#c48d00;font-weight:800}
+  .mode-card:focus-visible,.icon-btn:focus-visible,.t-reset:focus-visible{outline:3px solid #4dabf7;outline-offset:2px}
+  /* 인트로 — 함정 예고 카드(라벨+회피법+개인 기록) */
+  .intro-trap{background:#fff5f7;border:1.5px solid #ffd0d9;border-radius:16px;padding:11px 14px;margin:0 0 14px}
+  .intro-trap h3{margin:0 0 7px;font-size:11px;letter-spacing:.08em;color:#c2455e}
+  .intro-trap ul{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:7px}
+  .intro-trap li{font-size:12.5px;line-height:1.58;color:var(--pk-soft)}
+  .intro-trap li b{color:#a3344a}
+  .intro-trap .it-mine{margin:8px 0 0;font-size:12px;font-weight:800;color:#a3344a;background:#fff;border:1.5px dashed #ffb3c2;border-radius:11px;padding:7px 10px;line-height:1.55}
+  /* 클리어 — 별 등급 · 목표 달성 · 오개념 막대 · 다음 목표 카드 */
+  .clear-stars{font-size:30px;letter-spacing:.14em;line-height:1;color:#ffc53d;text-shadow:0 2px 0 #fff,0 4px 14px rgba(224,163,0,.35);margin:-4px 0 10px;animation:pop .6s .12s cubic-bezier(.2,1.5,.4,1) both}
+  .clear-stars .off{color:#e3eaf3;text-shadow:none}
+  .clear-goal{font-size:13px;color:#14663f;background:#eefaf2;border:1.5px solid #bfe9cf;border-radius:14px;
+    padding:9px 14px;margin:0 0 16px;line-height:1.6;max-width:32em}
+  .clear-goal b{color:#0f5132}
+  .miss-bars{margin:9px 0 2px;display:flex;flex-direction:column;gap:7px}
+  .miss-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;font-size:12px;color:var(--pk-soft)}
+  .miss-bar b{color:var(--pk-ink);font-size:12.5px}
+  .miss-bar em{font-style:normal;font-family:var(--mono);font-size:11px;font-weight:800;color:#c23a55}
+  .miss-bar .mb-track{grid-column:1/-1;height:7px;border-radius:99px;background:#fff1f4;overflow:hidden}
+  .miss-bar .mb-fill{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff8fa3,#e2576f);min-width:8px}
+  .miss-bar small{grid-column:1/-1;font-size:11.5px;color:var(--pk-dim);line-height:1.5}
+  .clear-next{width:min(520px,100%);text-align:left;background:#eef7ff;border:1.5px solid #cfe6fb;border-radius:16px;padding:11px 14px}
+  .clear-next b{color:#1c6fb8}
+  /* 리포트 — 제목 줄 · 다음 목표 카드 · 오개념 막대 · 인증서 4칸 */
+  .report-top{justify-content:space-between}
+  .report-head{margin:0;font-size:clamp(20px,4vw,26px);letter-spacing:-.02em;color:var(--pk-ink)}
+  .report-head small{display:block;font-size:12px;font-weight:700;color:var(--pk-dim);margin-top:3px;letter-spacing:0}
+  .report-next{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+    background:linear-gradient(180deg,#fffdf4,#fff8e6);border:2px solid #ffe6b0;border-radius:20px;
+    padding:14px 16px;margin:14px 0;box-shadow:0 3px 0 #ffe6b0}
+  .report-next h3{margin:0 0 4px;font-size:11px;letter-spacing:.08em;color:#a97500}
+  .report-next p{margin:0;font-size:13.5px;line-height:1.65;color:var(--pk-soft);max-width:34em}
+  .report-next p b{color:var(--pk-ink)}
+  .report-next .btn{flex:0 0 auto}
+  .cert-rows{grid-template-columns:repeat(4,1fr)}
+  .report-summary .miss-bars{margin-top:10px}
+  @media (max-width:560px){
+    .t-steps span{display:none}
+    .t-records{grid-template-columns:1fr 1fr}
+    .t-journey li span{font-size:9px}
+    .report-next{flex-direction:column;align-items:stretch}
+    .report-next .btn{width:100%}
+    .clear-stars{font-size:25px}
+  }
+  @media (prefers-reduced-motion:reduce){.clear-stars{animation:none!important}}
+
   /* ---------------------------------------------------------------- help */
   .help{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(20,40,60,.35);backdrop-filter:blur(4px)}
   .help.on{display:flex}
@@ -251,6 +330,14 @@
   .help-formula{background:#fffdf4;border:1.5px solid #ffe6b0;border-radius:14px;padding:9px 11px;margin:0 0 12px;font-size:11.5px;color:#6b5320;line-height:1.62}
   .help-formula b{color:#8a6100}
   .help-formula .hf-k{display:block;font-size:9.5px;letter-spacing:.1em;color:var(--pk-dim);font-weight:800;margin-bottom:3px}
+  /* 도움말 재작성(B): 주문 종류 → 멈춤 → 점수 순의 섹션 + 불릿 목록 */
+  .help-sec{margin:15px 0 5px;font-size:11px;font-weight:900;letter-spacing:.08em;color:#a97500}
+  .help-sec:first-of-type{margin-top:2px}
+  .help-list{margin:0;padding:0;list-style:none}
+  .help-list li{position:relative;padding:3px 0 3px 15px;font-size:12.5px;line-height:1.62;color:var(--pk-soft)}
+  .help-list li::before{content:"·";position:absolute;left:4px;top:1px;font-weight:900;color:#e0a800}
+  .help-list b{color:var(--pk-ink)}
+  .help-list kbd{font-family:var(--mono);font-size:11px;background:#f4f9ff;border:1.5px solid var(--pk-line);border-radius:7px;padding:1px 6px;color:var(--pk-ink);white-space:nowrap}
 
   /* --------------------------------------------------------------- pause */
   .pause{position:fixed;inset:0;z-index:85;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(20,40,60,.42);backdrop-filter:blur(6px)}
@@ -267,36 +354,112 @@
   .pause-sound .btn{min-width:96px}
   .pause-note{margin:10px 0 0;font-size:10.5px;color:var(--pk-dim);line-height:1.55}
 
-  /* ------------------------------------------------- 오답 일시정지 카드 (D)
-     .feed(pointer-events:none)를 재활용하지 않는다 — 오버레이·카드·버튼 모두
-     pointer-events:auto를 명시해 확인 버튼이 반드시 눌리게 한다. */
+  /* ------------------------------------------------- 오답 일시정지 카드 (D, r2 재구축)
+     .feed(pointer-events:none)를 재활용하지 않는다 — 오버레이와 그 안의 모든
+     요소에 pointer-events:auto를 명시한다. pointer-events는 상속되지 않으므로
+     조상에 none이 있어도 자식 auto가 되살리지만, 반대로 버튼에만 auto를 주고
+     카드가 none이면 스크롤·탭 스킵이 죽는다. 그래서 전부 명시한다. */
   .wrong-pause{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;
-    padding:16px;background:rgba(20,40,60,.45);backdrop-filter:blur(6px);pointer-events:auto}
+    padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom));
+    background:rgba(20,40,60,.45);backdrop-filter:blur(6px);pointer-events:auto}
   .wrong-pause.on{display:flex}
-  .wrong-card{width:100%;max-width:400px;max-height:88dvh;overflow:auto;background:#fff;border:2px solid #ffd0d9;
-    border-radius:24px;padding:19px 19px 16px;box-shadow:0 22px 48px rgba(120,40,70,.3);
-    animation:pop .28s cubic-bezier(.2,1.4,.4,1) both;pointer-events:auto}
+  .wrong-pause,.wrong-pause *{pointer-events:auto}
+  .wrong-card{width:100%;max-width:420px;max-height:min(88dvh,calc(100dvh - 32px));overflow:auto;
+    overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+    background:#fff;border:2px solid #ffd0d9;border-radius:24px;padding:18px 18px 14px;
+    box-shadow:0 22px 48px rgba(120,40,70,.3);animation:pop .28s cubic-bezier(.2,1.4,.4,1) both}
+  .wrong-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .wrong-k{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:#c2455e;font-weight:800}
-  .wrong-card h3{margin:5px 0 12px;font-size:20px;letter-spacing:-.02em;color:var(--pk-ink)}
-  .wrong-rows{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
-  .wrong-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:14px;padding:9px 13px}
-  .wrong-row span{font-size:11px;font-weight:800;flex:0 0 auto}
-  .wrong-row b{font-family:var(--mono);font-size:16px;font-weight:900;text-align:right;word-break:break-all}
+  .wrong-repeat{font-size:10.5px;font-weight:900;color:#8f1d33;background:#ffe3ea;border:1.5px solid #ffb3c2;
+    border-radius:999px;padding:2px 9px}
+  .wrong-card h3{margin:5px 0 8px;font-size:20px;letter-spacing:-.02em;color:var(--pk-ink);line-height:1.3}
+  /* 주문 맥락 — 카드만 봐도 무슨 문제였는지 알 수 있게 식·조건을 그대로 적는다 */
+  .wrong-q{margin:0 0 11px;font-size:12.5px;line-height:1.55;color:var(--pk-soft);
+    background:#f4f9ff;border:1.5px dashed #c9ddef;border-radius:12px;padding:7px 11px;
+    word-break:keep-all;overflow-wrap:anywhere}
+  .wrong-q b{font-family:var(--mono);color:var(--pk-ink);font-size:13.5px}
+  /* 내 답 vs 정답 — 라벨 위, 값 아래 왼쪽 정렬. 취소선은 내 답을 못 읽게 해서 뺐다.
+     대신 ✕/✓ 표시와 달라진 부분 색칠(mark)로 비교 지점을 짚는다(색만으로 구분하지 않음). */
+  .wrong-rows{display:flex;flex-direction:column;gap:8px}
+  .wrong-row{display:grid;grid-template-columns:26px 1fr;column-gap:9px;align-items:start;
+    border-radius:14px;padding:10px 13px 10px 11px}
+  .wrong-mark{grid-row:1/4;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;
+    font-size:13px;font-weight:900;line-height:1;margin-top:1px;pointer-events:none}
+  .wrong-lab{font-size:11px;font-weight:900;letter-spacing:.02em}
+  .wrong-row b{font-family:var(--mono);font-size:19px;font-weight:900;line-height:1.35;text-align:left;
+    word-break:keep-all;overflow-wrap:anywhere}
+  .wrong-row b.long1{font-size:16px}
+  .wrong-row b.long2{font-size:14px}
+  .wrong-row b.kr{font-family:var(--sans,inherit);font-size:15px;line-height:1.5}
+  .wrong-row small{font-size:11.5px;line-height:1.45;color:var(--pk-soft)}
+  .wrong-row small:empty{display:none}
   .wrong-row.bad{background:#fff1f4;border:1.5px solid #ffd0d9}
-  .wrong-row.bad span{color:#c2455e}
-  .wrong-row.bad b{color:#a3344a;text-decoration:line-through;text-decoration-thickness:2px}
-  .wrong-row.good{background:#eefaf2;border:1.5px solid #bfe9cf}
-  .wrong-row.good span{color:#1f8a72}
-  .wrong-row.good b{color:#14663f}
-  .wrong-why{background:#fffdf4;border:1.5px solid #ffe6b0;border-radius:14px;padding:10px 13px;margin-bottom:14px}
-  .wrong-why b{display:block;font-size:12.5px;color:#8a6100;margin-bottom:3px}
-  .wrong-why p{margin:0;font-size:12.5px;line-height:1.6;color:var(--pk-soft)}
-  .wrong-ok{width:100%;pointer-events:auto;cursor:pointer}
-  .wrong-count{display:none;width:150px;height:150px;border-radius:50%;place-items:center;background:#fff;
-    border:3px solid var(--pk-gold);box-shadow:0 18px 40px rgba(31,71,110,.3);
-    font-family:var(--mono);font-size:76px;font-weight:900;color:#c48d00;pointer-events:auto}
-  .wrong-count.on{display:grid;animation:wrongCount .7s ease both}
+  .wrong-row.bad .wrong-mark{background:#e2576f;color:#fff}
+  .wrong-row.bad .wrong-lab{color:#c2455e}
+  .wrong-row.bad b{color:#7c2438}
+  .wrong-row.bad b mark{background:#ffc9d6;color:#7c2438;border-radius:5px;padding:0 2px;
+    box-decoration-break:clone;-webkit-box-decoration-break:clone}
+  .wrong-row.good{background:#eefaf2;border:2px solid #7fd6a8}
+  .wrong-row.good .wrong-mark{background:#1f9d63;color:#fff}
+  .wrong-row.good .wrong-lab{color:#14663f}
+  .wrong-row.good b{color:#0d4d2c;font-size:21px}
+  .wrong-row.good b.long1{font-size:17.5px}
+  .wrong-row.good b.long2{font-size:15px}
+  .wrong-row.good b.kr{font-size:16px}
+  .wrong-row.good b mark{background:#a9e8c3;color:#0d4d2c;border-radius:5px;padding:0 2px;
+    box-decoration-break:clone;-webkit-box-decoration-break:clone}
+  .wrong-diff-hint{margin:7px 2px 0;font-size:11px;color:var(--pk-dim);line-height:1.5}
+  /* 왜 틀렸나(지금 주문) → 원칙(일반) → 재개하면 할 일 → 벌점 메타 순으로 층을 나눈다 */
+  .wrong-why{background:#fffdf4;border:1.5px solid #ffe6b0;border-radius:14px;padding:11px 13px;margin:12px 0 10px}
+  .wrong-why>b{display:block;font-size:13px;color:#8a6100;margin-bottom:4px}
+  .wrong-why p{margin:0;font-size:13px;line-height:1.65;color:var(--pk-ink);word-break:keep-all;overflow-wrap:anywhere}
+  .wrong-why p+p{margin-top:6px}
+  .wrong-extra{color:var(--pk-soft)!important}
+  .wrong-rule{padding-top:7px;border-top:1px dashed #ffe0a0;color:var(--pk-soft)!important;font-size:12.5px!important}
+  .wrong-rule::before{content:"원칙 · ";font-weight:900;color:#a97500}
+  .wrong-next{margin:0 0 10px;font-size:12.5px;line-height:1.6;color:#14663f;font-weight:700;
+    background:#eefaf2;border:1.5px solid #bfe9cf;border-radius:12px;padding:8px 12px;word-break:keep-all}
+  .wrong-next::before{content:"재개하면 · ";font-weight:900}
+  .wrong-meta{margin:0 2px 10px;font-size:11px;color:var(--pk-dim);line-height:1.5}
+  /* 확인 버튼 — 카드가 스크롤돼도 바닥에 붙어 항상 닿는다. 읽기 잠금(0.65초) 동안은
+     흐려지고 채움 막대가 차올라, 연타로 카드를 못 읽고 넘기는 일을 막는다. */
+  .wrong-ok{position:sticky;bottom:0;width:100%;min-height:54px;font-size:15.5px;cursor:pointer;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent;overflow:hidden;
+    box-shadow:0 -12px 20px rgba(255,255,255,.92),0 6px 16px rgba(31,71,110,.16)}
+  .wrong-ok:focus-visible{outline:3px solid #4dabf7;outline-offset:2px}
+  .wrong-ok.locking{opacity:.6;filter:saturate(.45)}
+  .wrong-ok.locking::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:100%;
+    background:rgba(20,102,63,.55);transform-origin:left center;animation:wrongLock .65s linear both;pointer-events:none}
+  @keyframes wrongLock{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+  .wrong-ok.nudge{animation:wrongNudge .3s ease}
+  @keyframes wrongNudge{0%,100%{transform:none}30%{transform:translateX(-4px)}65%{transform:translateX(4px)}}
+  /* 카운트다운 — 숫자만이 아니라 어디로 재개되는지 적고, 눌러서 건너뛸 수 있다 */
+  .wrong-count{display:none;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    width:172px;height:172px;border-radius:50%;background:#fff;border:3px solid var(--pk-gold);
+    box-shadow:0 18px 40px rgba(31,71,110,.3);cursor:pointer;touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;text-align:center;padding:12px}
+  .wrong-count.on{display:flex;animation:wrongCount .7s ease both}
+  .wrong-count b{font-family:var(--mono);font-size:68px;line-height:1;font-weight:900;color:#c48d00}
+  .wrong-count span{font-size:12.5px;font-weight:900;color:var(--pk-ink)}
+  .wrong-count small{font-size:10px;color:var(--pk-dim);font-weight:700}
   @keyframes wrongCount{0%{transform:scale(1.35);opacity:0}25%{opacity:1}100%{transform:scale(.94);opacity:.92}}
+  /* 작은 화면 — 여백을 줄이고 값·버튼은 키운다(읽기·터치가 먼저) */
+  @media (max-width:420px){
+    .wrong-pause{padding:10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+    .wrong-card{padding:14px 13px 11px;border-radius:20px;max-height:calc(100dvh - 20px)}
+    .wrong-card h3{font-size:17.5px}
+    .wrong-row{padding:9px 11px 9px 9px}
+    .wrong-row b{font-size:18px}
+    .wrong-row.good b{font-size:20px}
+    .wrong-why p{font-size:12.5px}
+    .wrong-ok{min-height:56px}
+  }
+  @media (max-height:600px){
+    .wrong-pause{padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+    .wrong-card{max-height:calc(100dvh - 16px)}
+    .wrong-count{width:138px;height:138px}
+    .wrong-count b{font-size:52px}
+  }
 
   /* --------------------------------------------------------------- juice */
   .combo-pop{position:fixed;z-index:60;left:50%;top:22%;transform:translate(-50%,0);opacity:0;pointer-events:none;
@@ -359,7 +522,7 @@
     .screen,.feed,.clear-badge,.clear-rows div,.combo-pop,.combo-pill,.fever-badge,.score,.order.in,.cert,.wrong-card,.wrong-count,.record-ribbon,body.fever .canvas-wrap{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=32">
+<link rel="stylesheet" href="./park.css?v=33">
 <script>window.__errs=[];window.addEventListener('error',function(e){window.__errs.push(String(e.message)+' @'+(e.filename||'')+':'+e.lineno);});</script>
 </head>
 <body>
@@ -371,31 +534,37 @@
     <div class="t-top">
       <a class="back" href="../">← 아케이드</a>
       <div class="t-tools">
-        <button class="icon-btn" id="btn-sound" aria-label="소리 켜짐, 눌러서 끄기" aria-pressed="true">🔊</button>
-        <button class="icon-btn" id="btn-how" aria-label="조작 도움말">?</button>
+        <button class="icon-btn" id="btn-sound" type="button" aria-label="소리 켜짐, 눌러서 끄기" aria-pressed="true">🔊</button>
+        <button class="icon-btn" id="btn-how" type="button" aria-label="조작 도움말">?</button>
       </div>
     </div>
     <div class="t-main">
       <div class="t-copy">
         <p class="kicker">중1 수학 · 3단원 · 문자와 식</p>
         <h1>수식 레시피<span class="sub">컨베이어 공방</span></h1>
-        <p class="lead">벨트 위로 <b>한 번만 지나가는 재료(항)</b> 중 정답만 골라 담고(오답을 담으면 −40점, 정답을 놓치면 주문 실패), 같은 항끼리 <b>끌어다 붙여</b> 한 접시로 정리해요. 방정식은 <b>양팔저울</b>에 역연산 탄환을 쏴서 양변을 똑같이 깎아 x를 꺼냅니다.<br>주문을 정확히 서빙할수록 <b>콤보와 피버</b>가 붙어요.</p>
+        <p class="lead">컨베이어 공방에서 <b>문자와 식</b>을 요리로 배워요. 주문을 정확히 서빙할수록 <b>콤보와 피버</b>가 붙고, 틀린 함정은 <b>오개념 리포트</b>에 모여 다음 목표가 됩니다.</p>
+        <div class="t-steps" aria-label="플레이 흐름">
+          <div><b>① 골라 담기</b><span>벨트를 한 번만 지나는 재료 중 정답만 탭해요</span></div><i>→</i>
+          <div><b>② 붙여 정리</b><span>같은 항끼리 끌어다 붙여 한 접시로 만들어요</span></div><i>→</i>
+          <div><b>③ 저울로 풀기</b><span>양변에 똑같이 연산해 x만 남겨요</span></div>
+        </div>
         <div class="facts">
           <span>5스테이지 · 주문 63개</span>
           <span>기호 생략 · 대입 · 동류항 · 등식</span>
           <span>약 20분</span>
           <span>오개념 리포트</span>
-          <span>손님 줄 · 코인으로 공방 성장</span>
         </div>
+        <div class="t-journey"><h3>공방 여정 · 5스테이지</h3><ol id="title-journey" aria-label="스테이지 진행 상황"></ol></div>
+        <p class="t-next-goal" id="title-next"></p>
         <div class="t-cta">
           <button class="btn lime xl" id="btn-start" type="button">공방 열기 <span class="k">Enter</span></button>
           <button class="btn xl" id="btn-continue" type="button">이어하기</button>
         </div>
         <div class="t-modes">
-          <button class="mode-card" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>60초 동안 주문 폭주 · 점수 등급</span></button>
-          <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 웨이브</b><span>하트 3 · 갈수록 벨트가 빨라져요</span></button>
+          <button class="mode-card ta" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>서빙 수 메달 목표 · 오답 −1초 · 마지막 10초 라스트 러시</span><em id="mode-ta-best"></em></button>
+          <button class="mode-card endless" id="btn-endless" type="button"><b>∞ 무한 웨이브</b><span>하트 3 · 5개 서빙마다 웨이브 상승 · 문제도 단계로 어려워져요</span><em id="mode-endless-best"></em></button>
         </div>
-        <p class="t-best" id="title-best">아직 기록이 없어요</p>
+        <div class="t-records" id="title-best" aria-label="내 기록"></div>
         <button class="t-reset" id="btn-reset" type="button">이 기기 기록 지우기</button>
       </div>
       <div class="t-art"><canvas id="cv-title" aria-label="수식 레시피 미리보기"></canvas></div>
@@ -415,8 +584,9 @@
       <p class="intro-concept" id="intro-concept"></p>
       <p class="intro-goal"><span>학습 목표</span><b id="intro-goal"></b></p>
       <p class="intro-text" id="intro-text"></p>
+      <div class="intro-plan" id="intro-plan" aria-label="주문 구성"></div>
+      <div class="intro-trap" id="intro-trap"></div>
       <div class="intro-tip"><span>🎯</span><div id="intro-tip"></div></div>
-      <div class="intro-plan" id="intro-plan" aria-label="주문 구성과 조심할 함정"></div>
       <p class="intro-next" id="intro-next"></p>
       <div class="intro-foot">
         <span class="intro-meta" id="intro-rounds">주문 10개 · 약 3분</span>
@@ -447,33 +617,35 @@
 
       <div class="stage" id="stage" tabindex="-1">
         <div class="hud">
-          <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
+          <button class="icon-btn" id="btn-home" type="button" aria-label="일시정지">❙❙</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">기호 생략</span></div>
-          <div class="dots" id="hud-dots"></div>
+          <div class="dots" id="hud-dots" aria-hidden="true"></div>
+          <span class="hud-prog" id="hud-prog" role="img" aria-label="주문 진행"></span>
           <div class="hud-right">
-            <span class="hud-time" id="hud-time">30초</span>
-            <span class="combo-pill" id="hud-combo"></span>
-            <span class="fever-badge" id="hud-fever">FEVER ×2</span>
-            <div class="hearts" id="hud-hearts" role="img" aria-label="하트"></div>
-            <span class="score" id="hud-score" role="img" aria-label="점수 0">0</span>
+            <span class="hud-chip hud-chip-time" id="hud-time-wrap" style="display:none"><i class="hud-lab" id="hud-time-lab">제한</i><span class="hud-time" id="hud-time">30초</span></span>
+            <span class="combo-pill" id="hud-combo" role="img" aria-label="콤보 없음"></span>
+            <span class="fever-badge" id="hud-fever" role="img" aria-label="피버 꺼짐">FEVER ×1.5</span>
+            <span class="hud-chip hud-chip-hearts" id="hud-hearts-wrap"><i class="hud-lab">하트</i><span class="hearts" id="hud-hearts" role="img" aria-label="하트"></span></span>
+            <span class="hud-chip hud-chip-score"><i class="hud-lab">점수</i><b class="score" id="hud-score" role="img" aria-label="점수 0">0</b></span>
           </div>
         </div>
 
         <div class="play-head">
           <div class="order" id="order" aria-live="polite" aria-atomic="true">
-            <div class="o-ask"><span id="o-tag">주문 ①</span> <span id="o-ask2">곱셈 기호를 생략하면?</span></div>
+            <div class="o-ask"><span class="o-tag" id="o-tag">벨트에서 고르기</span><span id="o-ask2">곱셈 기호를 생략하면?</span></div>
             <div class="o-ex" id="o-ex">3 × a</div>
-            <div class="o-aim" id="o-aim"></div>
+            <div class="o-aim on" id="o-aim"></div>
           </div>
           <div class="shop-strip" id="shop-strip" aria-label="손님 대기 줄과 공방 성장">
             <div class="shop-box" id="shop-box" data-level="1">
               <div class="shop-top"><span id="shop-lv">🛖 Lv.1 작은 공방</span><span class="shop-coins" id="shop-coins">🪙 0</span></div>
-              <div class="shop-prog" aria-hidden="true"><i id="shop-prog-fill"></i></div>
-              <div class="shop-next" id="shop-next">다음 업그레이드까지 🪙100</div>
+              <div class="shop-mid"><div class="shop-ladder" id="shop-ladder" aria-hidden="true"><span class="shop-pip cur">🛖</span><span class="shop-pip">💡</span><span class="shop-pip">🪧</span><span class="shop-pip">✨</span><span class="shop-pip">👑</span></div><div class="shop-prog" id="shop-prog" role="progressbar" aria-label="다음 공방 업그레이드 진행률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="shop-prog-fill"></i></div></div>
+              <div class="shop-next" id="shop-next">Lv.2 💡 전구 가랜드까지 🪙120·약5주문</div>
             </div>
+            <span class="shop-gain" id="shop-gain" aria-hidden="true"></span>
             <ol class="cust-queue" id="cust-queue" aria-label="손님 4명 대기 줄"></ol>
           </div>
-          <div class="timerbar" id="timerbar"><i id="timerfill"></i></div>
+          <div class="timerbar" id="timerbar" role="progressbar" aria-label="타임어택 남은 시간" aria-valuemin="0" aria-valuemax="60" aria-valuenow="60"><i id="timerfill"></i></div>
         </div>
 
         <div class="cabinet" id="cabinet">
@@ -484,7 +656,14 @@
         </div>
 
         <div class="controls">
-          <p class="prompt" id="prompt" aria-live="polite">정답만 담기 · 오답 담으면 −40 · 정답 놓치면 실패</p>
+          <!-- 첫 플레이 코치(영역 D r5): 캔버스 아래 흐름 안에 있어 칩·항·접시를
+               가리지 않는다. 단계는 읽기가 아니라 플레이 행동으로 넘어간다. -->
+          <div class="coach" id="coach" hidden>
+            <span class="coach-step" id="coach-step" aria-hidden="true">1/3</span>
+            <p class="coach-text" id="coach-text" aria-live="polite"></p>
+            <button class="coach-skip" id="coach-skip" type="button">건너뛰기</button>
+          </div>
+          <p class="prompt" id="prompt">정답만 담기 · 오답 담으면 최대 −40 · 정답 놓치면 실패</p>
         </div>
       </div>
 
@@ -492,14 +671,14 @@
         <section class="pk-card">
           <h3 class="pk-h"><span class="pk-ico">🎮</span>조작</h3>
           <div class="pk-keys">
-            <div class="pk-key"><kbd>탭</kbd><span>정답 재료만 담기</span></div>
-            <div class="pk-key"><kbd>끌기</kbd><span>항을 붙이기</span></div>
-            <div class="pk-key"><kbd>1 2 3 4</kbd><span>같은 조작</span></div>
-            <div class="pk-key"><kbd>Enter</kbd><span>첫 번째 재료</span></div>
+            <div class="pk-key"><kbd>탭</kbd><span>벨트 칩 담기 · 저울 칩 얹기</span></div>
+            <div class="pk-key"><kbd>끌기</kbd><span>항 붙이기 · 저울 접시에 얹기</span></div>
+            <div class="pk-key"><kbd>숫자 배지</kbd><span>칩·항 위 숫자가 곧 키</span></div>
+            <div class="pk-key"><kbd>Enter</kbd><span>벨트 맨 앞 칩 (고르기만)</span></div>
             <div class="pk-key"><kbd>M</kbd><span>소리</span></div>
             <div class="pk-key"><kbd>Esc</kbd><span>일시정지</span></div>
           </div>
-          <p class="pk-note">후보 칩은 <b>한 번만 지나가요</b>. 오답은 그냥 보내고 정답만 담으세요 — 오답을 담으면 −40점, 정답이 떠나면 주문 실패예요. 칩을 <b>끌어다 다른 항 위에</b> 놓으면 합체됩니다.</p>
+          <p class="pk-note">항·저울 칩을 <b>빈 곳에 놓으면 벌점 없이</b> 제자리로 돌아가요. 자세한 규칙은 일시정지(❙❙)의 <b>조작 · 공식 안내</b>에 있어요.</p>
         </section>
         <section class="pk-card">
           <h3 class="pk-h"><span class="pk-ico">🧠</span>이번 판 함정</h3>
@@ -508,11 +687,11 @@
         <section class="pk-card">
           <h3 class="pk-h"><span class="pk-ico">🍳</span>공방 규칙</h3>
           <div class="pk-items">
-            <div class="pk-item"><i>⚖</i><div><b>양변에 똑같이</b><span>등식은 양쪽을 같이 바꿔요</span></div></div>
-            <div class="pk-item"><i>＝</i><div><b>같은 항만</b><span>문자 부분이 같아야 합쳐져요</span></div></div>
-            <div class="pk-item"><i>🔥</i><div><b>3연속 피버</b><span>정답 3연속이면 점수 2배</span></div></div>
-            <div class="pk-item"><i>🚧</i><div><b>정답만 담기</b><span>오답 −40 · 정답 놓치면 실패</span></div></div>
-            <div class="pk-item"><i>🪙</i><div><b>빠른 서빙 팁</b><span>인내심이 남을수록 팁이 커요</span></div></div>
+            <div class="pk-item"><i>⚖</i><div><b>양변에 똑같이</b><span>칩 하나가 양쪽 접시에 같이 얹혀요</span></div></div>
+            <div class="pk-item"><i>＝</i><div><b>붙이는 순서 자유</b><span>같은 항끼리 아무 순서로, 괄호는 앞 수와 먼저</span></div></div>
+            <div class="pk-item"><i>⏸</i><div><b>인내심 멈춤</b><span>정답 오는 중·오답 카드 뒤엔 게이지가 멈춰요</span></div></div>
+            <div class="pk-item"><i>🃏</i><div><b>오답 카드</b><span>멈춰서 내 답과 정답을 비교해요</span></div></div>
+            <div class="pk-item"><i>🪙</i><div><b>빠른 서빙</b><span>인내심이 남을수록 팁·보너스가 커요</span></div></div>
           </div>
         </section>
       </aside>
@@ -525,6 +704,8 @@
     <div class="clear-wrap">
       <div class="clear-badge" id="clear-badge">①</div>
       <h2 id="clear-title">스테이지 클리어</h2>
+      <div class="clear-stars" id="clear-stars" role="img" aria-label=""></div>
+      <p class="clear-goal" id="clear-goal"></p>
       <p class="clear-conc" id="clear-conc"></p>
       <div class="clear-rows" id="clear-rows"></div>
       <div class="clear-miss" id="clear-miss"></div>
@@ -541,11 +722,16 @@
   <section class="screen" data-screen="report">
     <div class="report-wrap">
       <div class="report-top">
+        <h2 class="report-head" id="report-head">수업 마무리 리포트</h2>
         <span class="record-ribbon" id="record-ribbon">★ 신기록!</span>
+      </div>
+      <div id="report-cert"></div>
+      <div class="report-next" id="report-next">
+        <div><h3>다음 목표</h3><p id="report-next-text"></p></div>
+        <button class="btn lime" id="btn-report-focus" type="button"></button>
       </div>
       <div class="report-summary" id="report-summary"></div>
       <div id="report-mount"></div>
-      <div id="report-cert"></div>
       <div class="report-actions">
         <button class="btn lime" id="btn-report-again" type="button">다시 플레이</button>
         <button class="btn" id="btn-report-stage" type="button">처음 화면</button>
@@ -578,37 +764,79 @@
 </div>
 
 <!-- ============================================== 오답 일시정지 카드 (D) -->
-<div class="wrong-pause" id="wrong-pause" role="dialog" aria-modal="true" aria-labelledby="wrong-title">
+<div class="wrong-pause" id="wrong-pause" role="dialog" aria-modal="true" aria-labelledby="wrong-title" aria-describedby="wrong-q wrong-note wrong-next">
   <div class="wrong-card" id="wrong-card">
-    <span class="wrong-k">잠깐 멈춤 · 오답 확인</span>
-    <h3 id="wrong-title">아쉬워요, 여기서 짚고 가요</h3>
-    <div class="wrong-rows">
-      <div class="wrong-row bad"><span>내가 고른 답</span><b id="wrong-chosen">—</b></div>
-      <div class="wrong-row good"><span>정답</span><b id="wrong-correct">—</b></div>
+    <div class="wrong-head">
+      <span class="wrong-k">잠깐 멈춤 · 오답 확인</span>
+      <span class="wrong-repeat" id="wrong-repeat" hidden></span>
     </div>
-    <div class="wrong-why"><b id="wrong-code"></b><p id="wrong-note"></p></div>
-    <button class="btn lime wrong-ok" id="wrong-ok" type="button">확인했어요</button>
+    <h3 id="wrong-title">아쉬워요, 여기서 짚고 가요</h3>
+    <p class="wrong-q" id="wrong-q" hidden></p>
+    <div class="wrong-rows">
+      <div class="wrong-row bad" id="wrong-row-bad">
+        <span class="wrong-mark" aria-hidden="true">✕</span>
+        <span class="wrong-lab" id="wrong-chosen-lab">내가 고른 답</span>
+        <b id="wrong-chosen">—</b>
+        <small id="wrong-chosen-sub"></small>
+      </div>
+      <div class="wrong-row good" id="wrong-row-good">
+        <span class="wrong-mark" aria-hidden="true">✓</span>
+        <span class="wrong-lab">정답</span>
+        <b id="wrong-correct">—</b>
+        <small id="wrong-correct-sub"></small>
+      </div>
+    </div>
+    <p class="wrong-diff-hint" id="wrong-diff-hint" hidden>색칠한 부분이 정답과 달라요 — 그 부분만 바꿔 보세요.</p>
+    <div class="wrong-why">
+      <b id="wrong-code"></b>
+      <p id="wrong-note"></p>
+      <p class="wrong-extra" id="wrong-extra" hidden></p>
+      <p class="wrong-rule" id="wrong-rule" hidden></p>
+    </div>
+    <p class="wrong-next" id="wrong-next" hidden></p>
+    <p class="wrong-meta" id="wrong-meta" hidden></p>
+    <button class="btn lime wrong-ok" id="wrong-ok" type="button"><span id="wrong-ok-label">확인했어요</span></button>
   </div>
-  <div class="wrong-count" id="wrong-count" aria-live="polite"></div>
+  <div class="wrong-count" id="wrong-count" aria-live="polite" title="눌러서 바로 시작">
+    <b id="wrong-count-n"></b><span id="wrong-count-lab"></span><small>눌러서 바로 시작</small>
+  </div>
 </div>
 
 <!-- ============================================================== HELP -->
 <div class="help" id="help" role="dialog" aria-modal="true" aria-labelledby="help-title">
   <div class="help-card">
     <h3 id="help-title">조작 한눈에</h3>
-    <p class="sub">터치·마우스·키보드 어느 쪽으로도 끝까지 플레이할 수 있어요.</p>
+    <p class="sub">주문 종류마다 조작이 달라요. 플레이 중 열면 게임이 멈추니 천천히 읽어도 돼요. 터치·마우스·키보드 모두 가능해요.</p>
     <div class="help-formula" id="help-formula"></div>
-    <div class="help-row"><span>재료 담기</span><kbd>벨트 칩 탭 / 1~4 (보이는 칩만)</kbd></div>
-    <div class="help-row"><span>동류항 합체</span><kbd>끌어다 붙이기 / 탭 두 번</kbd></div>
-    <div class="help-row"><span>역연산 발사</span><kbd>연산 칩 탭 / 1~4</kbd></div>
-    <div class="help-row"><span>일시정지</span><kbd>✕ / Esc</kbd></div>
-    <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
-    <p class="help-note"><b>2x + 3 − x + 5</b>는 2x와 −x, 3과 5를 각각 붙여 <b>x + 8</b>이 돼요.<br>
-      <b>2x</b>에 x = −3을 넣으면 2 × (−3) = <b>−6</b> — 계수부터 곱해요.<br>
-      방정식은 <b>양변에 같은 연산</b>을 해야 저울이 수평을 지켜요. 붙은 수를 먼저 없애고, 마지막에 계수로 나눠요.<br>
-      후보 칩은 <b>한 번만 지나가요</b>. 오답은 그냥 보내고 <b>정답만</b> 담으세요 — 오답을 담으면 <b>−40점</b>, 정답이 벨트를 떠나면 그 <b>주문은 실패</b>로 쌓여요. 벨트는 캠페인 초반엔 천천히, 후반·타임어택·무한에서는 갈수록 빨라져요.<br>
-      <b>3연속 정답이면 피버</b>(점수 2배). 동류항·저울 오답은 <b>−20점</b>, <b>6연속 서빙</b>하면 하트 1개가 회복돼요.<br>
-      벨트 칩 왼쪽 위 <b>숫자 배지</b>가 곧 숫자 키예요(보이는 칩을 왼쪽부터 1~4). 앞 손님의 <b>인내심 게이지</b>가 남을수록 서빙 <b>팁</b>과 <b>⚡ 빠른 서빙 점수 보너스</b>(최대 +30점)가 커지고, 누적 코인이 차면 공방이 <b>Lv.5까지 자동으로 성장</b>해요.</p>
+
+    <h4 class="help-sec">주문 종류별 조작</h4>
+    <ul class="help-list">
+      <li><b>벨트에서 고르기</b> — 후보 칩이 오른쪽에서 왼쪽으로 <b>한 번만</b> 지나가요. 오답은 그냥 보내고 <b>정답만</b> 탭하세요(칩 위 숫자 배지가 곧 숫자 키, <kbd>Enter</kbd>/<kbd>Space</kbd>는 맨 앞 칩). 오답을 담으면 <b>최대 −40점·하트 −1</b>, 정답이 왼쪽 출구를 나가면 <b>주문 실패·하트 −1</b>이에요. 벨트는 스테이지·주문이 진행될수록, 타임어택·무한에서는 시간이 갈수록 빨라져요(긴 문장 보기는 조금 천천히).</li>
+      <li><b>항 붙이기</b> — 항을 다른 항 위로 <b>끌어다 놓거나</b>, 두 항을 차례로 <b>탭 두 번</b>(숫자 배지 두 번) 하세요. 문자 부분이 같은 항끼리는 <b>순서 자유</b>로 계수를 더하고, 괄호는 앞의 수와 먼저 붙이면 괄호 안 모든 항에 곱해져요. 종류가 다른 항을 붙이면 튕겨 나가며 <b>최대 −20점·하트 −1</b>, 빈 곳에 놓으면 벌점 없이 제자리로 돌아가요.</li>
+      <li><b>양팔저울</b> — 연산 칩을 <b>한쪽 접시에 끌어다 얹거나</b> 탭·숫자 키로 고르세요. 어느 쪽에 놓아도 칩 하나가 <b>양쪽 접시에 똑같이</b> 적용돼요. 연산 칩은 벨트를 계속 돌아오니 놓쳐도 다시 와요. 접시 밖에 놓으면 벌점 없이 돌아가고, 틀린 칩은 <b>최대 −20점·하트 −1</b>에 잠깐 식어서 바로 다시 잡을 수 없어요. 보통은 붙은 수부터 없애고 마지막에 계수로 나눠 x만 남겨요.</li>
+    </ul>
+
+    <h4 class="help-sec">멈춤과 시간</h4>
+    <ul class="help-list">
+      <li><b>오답 카드</b> — 틀리면 벨트·타이머가 멈추고 <b>주문, 내 답과 정답의 달라진 부분, 틀린 이유, 재개하면 할 일</b>을 보여줘요. 잠깐 읽은 뒤 확인을 누르면 3·2·1 뒤에 재개되고, 카운트다운 원을 누르면 바로 시작해요. 정답 칩을 놓친 경우만 카드 없이 실패로 넘어가요.</li>
+      <li><b>인내심 멈춤</b> — 앞 손님의 인내심 게이지는 정답 칩이 아직 손 닿는 자리에 없을 때, 오답 카드 뒤 짧은 유예 동안, 그리고 정답을 골라 서빙으로 넘어가는 짧은 순간에 멈춰요. 기다리는 동안에는 앞 손님 칸에 ‘인내심 멈춤’이라고 떠요. 도움말·일시정지 중에도 게임 시간은 멈춰요.</li>
+      <li><b>학습 피드백</b> — 서빙하면 <b>한 줄 정리</b>(식 변환 + 원칙)가 다음 주문까지 잠깐 남아요. 전에 걸렸던 함정을 첫 시도에 넘기면 <b>함정 극복</b>으로 표시돼요. 리포트의 약점은 <b>걸린 주문 수</b> 기준이고, 정답 놓침·시간 초과는 개념 실수와 따로 세어 다음 목표가 엉뚱한 개념을 가리키지 않아요.</li>
+      <li>인내심이 다 닳으면 <b>팁과 빠른 서빙 보너스만</b> 사라지고 서빙은 계속할 수 있어요. 단, 캠페인 항 붙이기(붙일 쌍 수에 따라 31초부터)·저울(단계 수에 따라 38초부터)은 HUD의 초가 다하면 시간 초과로 실패하고, 고르기는 정답 칩이 벨트를 떠나는 순간이 마감이에요. 타임어택은 전체 60초예요.</li>
+    </ul>
+
+    <h4 class="help-sec">점수 · 콤보 · 하트</h4>
+    <ul class="help-list">
+      <li>서빙하면 기본 점수, 항 합체·역연산 성공마다 중간 점수를 받아요. 실수 없이 연속 서빙하면 콤보가 쌓여 점수 배율이 오르고(1콤보당 +4%, 최대 +40%), <b>콤보 3·6·9…에 닿을 때마다 피버</b>가 켜져 12초 동안 <b>기본 점수가 1.5배</b>가 돼요(빠른 서빙 보너스 제외, 정답 재료가 오는 동안은 피버 시간이 멈춰요). 틀리거나 놓치거나 시간 초과하면 콤보와 피버가 끊겨요.</li>
+      <li><b>빠른 서빙</b> — 인내심이 많이 남을수록 팁 코인과 ⚡ 보너스(최대 +30점)가 커요. 실수한 주문은 보너스가 최대 +10점으로 줄고 팁도 깎여요. 코인이 쌓이면 공방이 Lv.5까지 자동으로 성장해요(코인은 쓰지 않아요).</li>
+      <li><b>하트</b> — 오답·놓침·시간 초과마다 1개씩 줄고, 5연속·10연속… 서빙마다 1개씩 회복돼요(최대치까지, 타임어택 제외). 캠페인은 스테이지마다 하트 5개로 시작해 다 닳으면 3개를 채워 계속하고, 무한은 하트 3개가 다 닳으면 끝나며, 타임어택은 하트 없이 60초 승부예요. 점수는 0점 아래로 내려가지 않아요.</li>
+    </ul>
+
+    <h4 class="help-sec">모드별 목표</h4>
+    <ul class="help-list">
+      <li><b>⏱ 60초 타임어택</b> — 60초 안에 서빙 수 목표(동메달 6개·은메달 9개·금메달 12개·플래티넘 15개)에 도전해요. 하트는 없고 대신 <b>오답 −1초, 정답을 흘려보내면 −3초</b>로 시간이 줄어요(차감만으로 끝나지는 않게 1초는 남아요). 주문은 골라 담기 위주로 템포 있게 섞여 나오고, 절반 지점에서 개인 최고와 견준 페이스를 알려줘요. <b>마지막 10초 라스트 러시</b>에는 벨트가 빨라지고 빠른 서빙 보너스가 ×2가 돼요.</li>
+      <li><b>∞ 무한 웨이브</b> — 하트 3개로 버티는 생존 모드예요. <b>5개 서빙마다 웨이브</b>가 오르며 보너스 점수를 받고, 벨트와 인내심이 단계로 조여요. 초반 웨이브는 ①② 스테이지 문제 위주에서 후반 웨이브는 전 단원으로 넓어져요. 기록은 점수만이 아니라 <b>최고 웨이브·최장 생존 시간</b>도 따로 남아요.</li>
+      <li>일시정지 <kbd>❙❙</kbd> / <kbd>Esc</kbd> (도움말에서는 <kbd>Esc</kbd>로 닫기) · 소리 <kbd>M</kbd></li>
+    </ul>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
   </div>
 </div>
@@ -619,8 +847,8 @@
 <script src="../js/save.js?v=2"></script>
 <script src="../js/report.js?v=28"></script>
 <script src="./js/data.js?v=29"></script>
-<script src="./js/art.js?v=29"></script>
-<script src="./js/audio.js?v=30"></script>
-<script src="./js/engine.js?v=36"></script>
+<script src="./js/art.js?v=30"></script>
+<script src="./js/audio.js?v=31"></script>
+<script src="./js/engine.js?v=37"></script>
 </body>
 </html>

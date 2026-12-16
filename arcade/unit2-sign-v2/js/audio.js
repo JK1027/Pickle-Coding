@@ -78,20 +78,27 @@
     } catch (e) { try { g.value = to; } catch (e2) {} }
   }
 
+  /* E(버그헌트): 비유한 수치가 Web Audio에 닿으면 예외가 엔진 프레임까지
+     전파되고, start에서 던지면 보이스 카운터가 새어 결국 모든 효과음이
+     상한에 막혔다. 입력 단계에서 유한한 값으로 묶는다. */
+  function fin(v, fb) { return (typeof v === 'number' && isFinite(v)) ? v : fb; }
+  function clampN(v, a, b, fb) { v = fin(v, fb); return v < a ? a : (v > b ? b : v); }
+
   function tone(o) {
     if (!enabled) return;
     var isBgm = !!(o.dst && bgmGain && o.dst === bgmGain);
     if (isBgm ? bgmVoices >= MAX_BGM_VOICES : voices >= MAX_VOICES) return;
     var c = ensure(); if (!c) return;
-    var t0 = o.at !== undefined ? o.at : c.currentTime + (o.delay || 0);
-    var dur = o.dur || 0.12;
+    var t0 = fin(o.at, NaN);
+    if (!(t0 >= 0)) t0 = c.currentTime + clampN(o.delay, 0, 5, 0);
+    var dur = clampN(o.dur, 0.01, 4, 0.12);
     var osc = c.createOscillator(), g = c.createGain();
     osc.type = o.type || 'sine';
-    osc.frequency.setValueAtTime(o.freq, t0);
-    if (o.slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, o.slide), t0 + dur);
-    var peak = o.gain === undefined ? 0.07 : o.gain;
+    osc.frequency.setValueAtTime(clampN(o.freq, 20, 16000, 440), t0);
+    if (o.slide) osc.frequency.exponentialRampToValueAtTime(clampN(o.slide, 30, 16000, 440), t0 + dur);
+    var peak = clampN(o.gain, 0.0002, 1, 0.07);
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(peak, t0 + (o.attack || 0.01));
+    g.gain.exponentialRampToValueAtTime(peak, t0 + clampN(o.attack, 0.001, dur, 0.01));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     var dest = o.dst || master;
     if (o.pan !== undefined && c.createStereoPanner) {
@@ -102,11 +109,14 @@
     }
     osc.connect(g); g.connect(dest);
     if (isBgm) bgmVoices++; else voices++;
+    var counted = true;
     osc.onended = function () {
+      if (!counted) return; counted = false;
       if (isBgm) bgmVoices = Math.max(0, bgmVoices - 1);
       else voices = Math.max(0, voices - 1);
     };
-    osc.start(t0); osc.stop(t0 + dur + 0.04);
+    try { osc.start(t0); osc.stop(t0 + dur + 0.04); }
+    catch (e) { osc.onended(); }  /* E(버그헌트): 시작 실패 시 보이스 반환 */
   }
 
   function noise(o) {
@@ -117,8 +127,9 @@
     var isBgm = !!(o.dst && bgmGain && o.dst === bgmGain);
     if (isBgm ? bgmVoices >= MAX_BGM_VOICES : voices >= MAX_VOICES) return;
     var c = ensure(); if (!c) return;
-    var t0 = o.at !== undefined ? o.at : c.currentTime + (o.delay || 0);
-    var dur = o.dur || 0.18;
+    var t0 = fin(o.at, NaN);
+    if (!(t0 >= 0)) t0 = c.currentTime + clampN(o.delay, 0, 5, 0);
+    var dur = clampN(o.dur, 0.01, 4, 0.18);
     /* E(심층1): 종전에는 호출마다 AudioBuffer를 새로 만들고 샘플을 전부
        채웠다(발사 박자 최대 ~24회/초 + 착탄 + BGM 햇). 할당·GC 히치가
        프레임과 발사 박자를 함께 흔들었다. 1초 공유 버퍼를 한 번만 만들어
@@ -133,22 +144,36 @@
     var src = c.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
     var filter = c.createBiquadFilter();
     filter.type = o.filter || 'bandpass';
-    filter.frequency.value = o.freq || 1400;
-    filter.Q.value = o.q || 0.9;
+    filter.frequency.value = clampN(o.freq, 20, 16000, 1400);
+    filter.Q.value = clampN(o.q, 0.1, 20, 0.9);
     var g = c.createGain();
-    var peak = o.gain === undefined ? 0.16 : o.gain;
+    var peak = clampN(o.gain, 0.0002, 1, 0.16);
     /* pow가 클수록 빨리 죽는다 — 지수 램프의 도달점을 앞당겨 근사 */
-    var decayT = dur * Math.min(1, 2.4 / (o.pow || 2.4));
+    var decayT = dur * Math.min(1, 2.4 / clampN(o.pow, 0.2, 10, 2.4));
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + 0.003);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(0.01, decayT));
-    src.connect(filter); filter.connect(g); g.connect(o.dst || master);
+    src.connect(filter); filter.connect(g);
+    /* E(10x r4): 노이즈에도 팬을 건다 — 종전에는 tone만 팬이 있어
+       명중·게이트·캡슐 소리의 몸통(노이즈)은 항상 중앙에서 울리고
+       음정 성분만 좌우로 갈려, 소리 위치가 화면 착탄과 어긋났다 */
+    var ndest = o.dst || master;
+    if (o.pan !== undefined && c.createStereoPanner) {
+      var np = c.createStereoPanner();
+      np.pan.value = Math.max(-1, Math.min(1, o.pan));
+      np.connect(ndest);
+      ndest = np;
+    }
+    g.connect(ndest);
     if (isBgm) bgmVoices++; else voices++;
+    var counted = true;
     src.onended = function () {
+      if (!counted) return; counted = false;
       if (isBgm) bgmVoices = Math.max(0, bgmVoices - 1);
       else voices = Math.max(0, voices - 1);
     };
-    src.start(t0, Math.random() * 0.9); src.stop(t0 + dur + 0.02);
+    try { src.start(t0, Math.random() * 0.9); src.stop(t0 + dur + 0.02); }
+    catch (e) { src.onended(); }  /* E(버그헌트): 시작 실패 시 보이스 반환 */
   }
 
   /* ==========================================================================
@@ -239,6 +264,11 @@
     if (!ac || !BGM.timer || ac.state !== 'running') return;
     var spec = bgmSpec(BGM.track);
     var stepDur = 30 / spec.bpm;
+    /* E(버그헌트): next/step이 비유한이면 비교가 전부 거짓이 돼 타이머만
+       돌고 BGM이 영원히 안 울렸다 — 현재 시각부터 다시 잡는다 */
+    if (!isFinite(BGM.next) || !isFinite(BGM.step)) {
+      BGM.step = 0; BGM.next = ac.currentTime + 0.05;
+    }
     if (BGM.next < ac.currentTime - 0.4) BGM.next = ac.currentTime + 0.05;  /* 따라잡기 폭주 방지 */
     while (BGM.next < ac.currentTime + 0.16) {
       bgmStep(spec, BGM.step, BGM.next);
@@ -319,7 +349,10 @@
          마스터를 다시 연 뒤 BGM을 잇는다(toggle의 확인 클릭음도 들린다) */
       if (!enabled) { masterGainTo(0.0001, 0.03); bgmStop(0.05); }
       else {
-        masterGainTo(0.5, 0.05);
+        /* E(버그헌트): 탭이 숨은 동안 켜면 visibilitychange가 닫아 둔
+           마스터가 다시 열려 백그라운드에서 소리가 났다 — 보이는 순간
+           visibility 핸들러가 enabled를 보고 다시 연다 */
+        if (!BGM.hidden) masterGainTo(0.5, 0.05);
         if (BGM.want !== 'off' && !BGM.hold) bgmStart(BGM.want);
       }
       return enabled;
@@ -333,15 +366,21 @@
     },
     play: function (name, opt) {
       opt = opt || {};
-      if (!enabled) return;
+      if (!enabled || BGM.hidden) return;  /* E(버그헌트): 숨은 탭에서는 예약음도 만들지 않는다 */
       /* E(타격 동기화): 반복성 착탄·발사음 솎음 — 같은 소리가 최소 간격 안에
          다시 오면 합친다(일제 착탄·연쇄 처치가 소리 벽이 되지 않게).
          간격은 최速 박자(연사+피버 0.041초)보다 짧게 둬 박자 자체는 안 먹는다.
          또 보이스가 붐빌 때는 낮은 우선순위 소리부터 버려, 파쇄·피격·격파
          같은 중요한 소리가 상한에 밀려 사라지지 않게 자리를 남긴다 */
       var THIN = { shot: 0.03, hitTick: 0.05, gateHit: 0.05, crack: 0.05,
-                   kill: 0.05, bossChip: 0.05, gatePwr: 0.06, pop: 0.04 };
+                   kill: 0.05, bossChip: 0.05, gatePwr: 0.06, pop: 0.04, itemGet: 0.07 };
       var LOW = { shot: 1, hitTick: 1, gateHit: 1, crack: 1, bossChip: 1 };
+      /* E(10x r4): 공간 단서 공통값 — pan은 착탄 화면 위치, dist는
+         0(코앞)~1(사거리 끝). 먼 명중은 작고 둔하게(고역 노이즈 감쇠)
+         들려 원근이 귀로도 읽힌다. opt 없는 기존 호출은 종전과 동일 */
+      var pan = Math.max(-1, Math.min(1, opt.pan || 0));
+      var dist = Math.max(0, Math.min(1, opt.dist || 0));
+      var dg = 1 - 0.45 * dist;
       if (LOW[name] && voices >= MAX_VOICES - 10) return;
       if (THIN[name]) {
         var c0 = ensure(); if (!c0) return;
@@ -364,35 +403,46 @@
              E(타격 동기화): 일제사격 한 박자에 한 번만 울리고, 탄 밀도(n)가
              늘수록 겹쳐 울리는 대신 음량만 살짝 굵어진다(상한 있음) */
           var sg = Math.min(1.7, 0.85 + 0.09 * (opt.n || 1));
-          tone({ type: 'square', freq: 1680, slide: 460, dur: 0.055, gain: 0.02 * sg });
-          tone({ type: 'sawtooth', freq: 980, slide: 280, dur: 0.07, gain: 0.014 * sg, delay: 0.006 });
-          tone({ type: 'sine', freq: 2400, slide: 1200, dur: 0.04, gain: 0.012 * sg });
-          noise({ dur: 0.035, gain: 0.022 * sg, freq: 4200, q: 1.8, pow: 3.2 });
+          /* E(10x r4): 분대가 선 쪽에서 울리고, 연사(금빛 탄)·피버에서는
+             음정이 올라가 화면의 탄 색·박자 가속과 같은 신호를 준다.
+             종전에는 상태가 바뀌어도 발사음이 똑같아 가속이 귀로 안 읽혔다 */
+          var hot = Math.max(0, Math.min(2, opt.hot || 0));
+          var sf = 1 + hot * 0.14;
+          tone({ type: 'square', freq: 1680 * sf, slide: 460 * sf, dur: 0.055, gain: 0.02 * sg, pan: pan });
+          tone({ type: 'sawtooth', freq: 980 * sf, slide: 280 * sf, dur: 0.07, gain: 0.014 * sg, delay: 0.006, pan: pan });
+          tone({ type: 'sine', freq: 2400 * sf, slide: 1200 * sf, dur: 0.04, gain: 0.012 * sg, pan: pan });
+          noise({ dur: 0.035, gain: 0.022 * sg, freq: 4200 * sf, q: 1.8, pow: 3.2, pan: pan });
           break;
         case 'bossShot':
           tone({ type: 'sawtooth', freq: 1400, slide: 200, dur: 0.1, gain: 0.04 });
           tone({ type: 'square', freq: 700, slide: 180, dur: 0.08, gain: 0.018, delay: 0.01 });
           noise({ dur: 0.07, gain: 0.04, freq: 3600 });
           break;
-        case 'kill':
-          /* 외계 크리처가 통통 터지는 소리 */
-          tone({ type: 'sine', freq: 300, slide: 760, dur: 0.09, gain: 0.045 });
-          tone({ type: 'triangle', freq: 620, slide: 1180, dur: 0.07, gain: 0.026, delay: 0.03 });
-          noise({ dur: 0.1, gain: 0.05, freq: 1500, q: 1.1, pow: 2.2 });
+        case 'kill': {
+          /* 외계 크리처가 통통 터지는 소리.
+             E(10x r4): 착탄 위치 팬 + 거리 감쇠, 큰 적은 낮고 굵게,
+             연속 처치가 쌓일수록 음이 조금씩 올라 콤보가 귀로도 차오른다
+             (상한 있어 연쇄 처치가 소리 벽·과한 고음이 되지 않는다) */
+          var kf = (opt.heavy ? 0.72 : 1) * (1 + Math.min(10, opt.combo || 0) * 0.022);
+          var kg = (opt.heavy ? 1.35 : 1) * dg;
+          tone({ type: 'sine', freq: 300 * kf, slide: 760 * kf, dur: 0.09, gain: 0.045 * kg, pan: pan });
+          tone({ type: 'triangle', freq: 620 * kf, slide: 1180 * kf, dur: 0.07, gain: 0.026 * kg, delay: 0.03, pan: pan });
+          noise({ dur: 0.1, gain: 0.05 * kg, freq: (opt.heavy ? 950 : 1500) * (1 - 0.35 * dist), q: 1.1, pow: 2.2, pan: pan });
           break;
+        }
         case 'gateUp':
           /* 홀로그램 게이트 통과 — 유리처럼 맑은 차임 */
-          tone({ type: 'triangle', freq: 587.33, dur: 0.1, gain: 0.055 });
-          tone({ type: 'sine', freq: 880, dur: 0.16, gain: 0.05, delay: 0.06 });
-          tone({ type: 'sine', freq: 1760, dur: 0.1, gain: 0.02, delay: 0.12 });
+          tone({ type: 'triangle', freq: 587.33, dur: 0.1, gain: 0.055, pan: pan });
+          tone({ type: 'sine', freq: 880, dur: 0.16, gain: 0.05, delay: 0.06, pan: pan });
+          tone({ type: 'sine', freq: 1760, dur: 0.1, gain: 0.02, delay: 0.12, pan: pan });
           break;
         case 'gateDown':
-          tone({ type: 'sawtooth', freq: 392, dur: 0.12, gain: 0.05, slide: 220 });
-          tone({ type: 'sawtooth', freq: 261.63, dur: 0.2, gain: 0.05, delay: 0.1, slide: 130 });
+          tone({ type: 'sawtooth', freq: 392, dur: 0.12, gain: 0.05, slide: 220, pan: pan });
+          tone({ type: 'sawtooth', freq: 261.63, dur: 0.2, gain: 0.05, delay: 0.1, slide: 130, pan: pan });
           break;
         case 'miss':
-          noise({ dur: 0.22, gain: 0.13, freq: 320, q: 0.7, pow: 1.6 });
-          tone({ type: 'sine', freq: 150, slide: 80, dur: 0.26, gain: 0.09 });
+          noise({ dur: 0.22, gain: 0.13, freq: 320, q: 0.7, pow: 1.6, pan: pan });
+          tone({ type: 'sine', freq: 150, slide: 80, dur: 0.26, gain: 0.09, pan: pan });
           break;
         case 'fever':
           [660, 880, 1100, 1320].forEach(function (f, i) {
@@ -415,8 +465,8 @@
           });
           break;
         case 'supply':
-          tone({ type: 'sine', freq: 880, dur: 0.1, gain: 0.05 });
-          tone({ type: 'sine', freq: 1174.66, dur: 0.18, gain: 0.05, delay: 0.09 });
+          tone({ type: 'sine', freq: 880, dur: 0.1, gain: 0.05, pan: pan });
+          tone({ type: 'sine', freq: 1174.66, dur: 0.18, gain: 0.05, delay: 0.09, pan: pan });
           break;
         case 'combo':
           tone({ type: 'triangle', freq: 700 + (opt.n || 0) * 60, dur: 0.08, gain: 0.04 });
@@ -430,44 +480,64 @@
             tone({ type: 'triangle', freq: f, dur: 0.34, gain: 0.055, delay: i * 0.1 });
           });
           break;
-        case 'gateHit':
-          /* 장벽에 총알이 박히는 유리 틱 */
-          tone({ type: 'triangle', freq: 2200, slide: 1500, dur: 0.045, gain: 0.030 });
-          noise({ dur: 0.05, gain: 0.05, freq: 4600, q: 1.6, pow: 2.6 });
-          tone({ type: 'square', freq: 320, slide: 220, dur: 0.05, gain: 0.02 });
+        case 'gateHit': {
+          /* 장벽에 총알이 박히는 유리 틱.
+             E(10x r4): 장벽이 깎일수록(k 0→1) 음이 올라가 파쇄가
+             가까워짐이 귀로도 들리고, 맞은 레인 쪽에서 울린다.
+             종전에는 첫 발과 마지막 발이 같은 소리였다 */
+          var gk = Math.max(0, Math.min(1, opt.k || 0));
+          var gf = 1 + gk * 0.45;
+          tone({ type: 'triangle', freq: 2200 * gf, slide: 1500 * gf, dur: 0.045, gain: 0.030 * dg, pan: pan });
+          noise({ dur: 0.05, gain: 0.05 * dg, freq: 4600 * gf * (1 - 0.3 * dist), q: 1.6, pow: 2.6, pan: pan });
+          tone({ type: 'square', freq: 320 * gf, slide: 220 * gf, dur: 0.05, gain: 0.02 * dg, pan: pan });
           break;
+        }
         case 'shatter':
           /* 와장창 — 유리 파쇄 */
-          noise({ dur: 0.07, gain: 0.20, freq: 5200, q: 0.7, pow: 2.0 });
-          noise({ dur: 0.26, gain: 0.17, freq: 3400, q: 0.5, pow: 1.6, delay: 0.02 });
-          noise({ dur: 0.5, gain: 0.10, freq: 1500, q: 0.4, pow: 1.2, delay: 0.04 });
+          noise({ dur: 0.07, gain: 0.20, freq: 5200, q: 0.7, pow: 2.0, pan: pan });
+          noise({ dur: 0.26, gain: 0.17, freq: 3400, q: 0.5, pow: 1.6, delay: 0.02, pan: pan });
+          noise({ dur: 0.5, gain: 0.10, freq: 1500, q: 0.4, pow: 1.2, delay: 0.04, pan: pan });
           [2600, 3400, 2100, 2900, 1700].forEach(function (f, i) {
-            tone({ type: 'triangle', freq: f, slide: f * 0.55, dur: 0.09, gain: 0.022, delay: 0.012 * i });
+            tone({ type: 'triangle', freq: f, slide: f * 0.55, dur: 0.09, gain: 0.022, delay: 0.012 * i, pan: pan });
           });
-          tone({ type: 'sine', freq: 140, slide: 52, dur: 0.28, gain: 0.10 });
+          tone({ type: 'sine', freq: 140, slide: 52, dur: 0.28, gain: 0.10, pan: pan });
           break;
         case 'thud':
           /* 둔탁한 쾅 — 나쁜 게이트에 들이받을 때 */
-          tone({ type: 'sine', freq: 120, slide: 42, dur: 0.36, gain: 0.16 });
-          noise({ dur: 0.16, gain: 0.13, freq: 320, q: 0.6, pow: 1.5 });
-          tone({ type: 'square', freq: 74, slide: 40, dur: 0.3, gain: 0.06, delay: 0.01 });
+          tone({ type: 'sine', freq: 120, slide: 42, dur: 0.36, gain: 0.16, pan: pan });
+          noise({ dur: 0.16, gain: 0.13, freq: 320, q: 0.6, pow: 1.5, pan: pan });
+          tone({ type: 'square', freq: 74, slide: 40, dur: 0.3, gain: 0.06, delay: 0.01, pan: pan });
           break;
         case 'pop':
           /* 펑! 펑! — 팝콘 증원 */
           tone({ type: 'sine', freq: 520, slide: 1180, dur: 0.08, gain: 0.05, delay: opt.delay || 0 });
           tone({ type: 'triangle', freq: 900, slide: 1500, dur: 0.06, gain: 0.028, delay: (opt.delay || 0) + 0.03 });
           break;
-        case 'itemGet':
-          /* 아이템 획득 — 밝은 아르페지오 */
-          [784, 1046, 1318].forEach(function (f, i) {
-            tone({ type: 'triangle', freq: f, dur: 0.14, gain: 0.05, delay: i * 0.055 });
+        case 'itemGet': {
+          /* 아이템 획득 — 밝은 아르페지오.
+             E(10x r4): 종류마다 모티프 음정을 달리해 화면을 안 봐도
+             무엇을 먹었는지 구분되고, 갱신(renewed)은 짧고 작게 울려
+             신규 획득인 척하지 않는다(문구의 정직 표시와 같은 규칙).
+             깨진 배럴 위치에서 울린다 */
+          var MOTIF = { rapid: [880, 1174, 1568], spread: [740, 988, 1244],
+                        shield: [659, 880, 1046], drone: [784, 1046, 1318],
+                        rocket: [587, 784, 1046] };
+          var notes = MOTIF[opt.kind] || MOTIF.drone;
+          var ig = opt.renewed ? 0.55 : 1;
+          notes.forEach(function (f, i) {
+            if (opt.renewed && i === 2) return;  /* 갱신은 두 음으로 짧게 */
+            tone({ type: 'triangle', freq: f, dur: 0.14, gain: 0.05 * ig, delay: i * 0.055, pan: pan });
           });
-          noise({ dur: 0.2, gain: 0.05, freq: 5200, q: 1.6, pow: 2.6 });
+          noise({ dur: 0.2, gain: 0.05 * ig, freq: 5200, q: 1.6, pow: 2.6, pan: pan });
           break;
-        case 'item':
-          tone({ type: 'sine', freq: 660, slide: 990, dur: 0.07, gain: 0.04 });
-          noise({ dur: 0.09, gain: 0.05, freq: 2600, q: 1.2 });
+        }
+        case 'item': {
+          /* E(10x r4): 등장 예고도 종류 음정+레인 팬 — 예고 알약과 같은 쪽 */
+          var IF = { shield: 659, drone: 784, rocket: 587 }[opt.kind] || 660;
+          tone({ type: 'sine', freq: IF, slide: IF * 1.5, dur: 0.07, gain: 0.04, pan: pan });
+          noise({ dur: 0.09, gain: 0.05, freq: 2600, q: 1.2, pan: pan });
           break;
+        }
         case 'barrierWarn':
           tone({ type: 'square', freq: 220, dur: 0.1, gain: 0.05 });
           tone({ type: 'square', freq: 220, dur: 0.1, gain: 0.05, delay: 0.16 });
@@ -480,7 +550,8 @@
           });
           break;
         case 'crack':
-          noise({ dur: 0.05, gain: 0.06, freq: 3000, q: 1.4, pow: 3 });
+          /* E(10x r4): 방벽도 깎일수록 금 가는 소리가 높아지고 맞은 쪽에서 울린다 */
+          noise({ dur: 0.05, gain: 0.06 * dg, freq: 3000 * (1 + Math.max(0, Math.min(1, opt.k || 0)) * 0.5) * (1 - 0.3 * dist), q: 1.4, pow: 3, pan: pan });
           break;
         case 'shieldBreak':
           [1320, 990, 660, 440].forEach(function (f, i) {
@@ -494,19 +565,25 @@
         case 'gatePwr':
           /* 장벽을 쏘아 게이트 숫자가 +1 올라갈 때 — 짧게 차오르는 틱 */
           var gp = Math.max(1, Math.min(9, opt.n || 1));
-          tone({ type: 'triangle', freq: 480 + gp * 78, dur: 0.07, gain: 0.042 });
-          tone({ type: 'sine', freq: 760 + gp * 120, dur: 0.11, gain: 0.028, delay: 0.035 });
-          noise({ dur: 0.05, gain: 0.028, freq: 3800, q: 1.6, pow: 2.8 });
+          tone({ type: 'triangle', freq: 480 + gp * 78, dur: 0.07, gain: 0.042, pan: pan });
+          tone({ type: 'sine', freq: 760 + gp * 120, dur: 0.11, gain: 0.028, delay: 0.035, pan: pan });
+          noise({ dur: 0.05, gain: 0.028, freq: 3800, q: 1.6, pow: 2.8, pan: pan });
           break;
         case 'popChain':
           /* 팝!팝!팝! — 증원 병력이 연달아 튀어오르는 팝콘 소리 */
           var pc = Math.max(2, Math.min(7, opt.n || 3));
+          /* E(10x r4): 팝 간격을 실제 합류 개체의 시차 총량에 맞춘다
+             (opt.step — 종전 고정 0.085는 16기 시차 0.63초와 어긋나
+             소리가 먼저 끝나고 몸만 계속 들어왔다). muted(오답인데
+             증가)는 낮고 작게 — 청록 연출과 같은 톤 */
+          var pstep = Math.max(0.03, Math.min(0.11, opt.step || 0.085));
+          var pf = opt.muted ? 0.82 : 1, pg = opt.muted ? 0.62 : 1;
           for (var pi = 0; pi < pc; pi++) {
-            var pdl = pi * 0.085;
-            tone({ type: 'sine', freq: 470 + pi * 92, slide: 980 + pi * 130, dur: 0.075, gain: 0.052, delay: pdl });
-            tone({ type: 'triangle', freq: 840 + pi * 130, slide: 1440, dur: 0.05, gain: 0.026, delay: pdl + 0.028 });
+            var pdl = pi * pstep;
+            tone({ type: 'sine', freq: (470 + pi * 92) * pf, slide: (980 + pi * 130) * pf, dur: 0.075, gain: 0.052 * pg, delay: pdl, pan: pan });
+            tone({ type: 'triangle', freq: (840 + pi * 130) * pf, slide: 1440 * pf, dur: 0.05, gain: 0.026 * pg, delay: pdl + 0.028, pan: pan });
           }
-          noise({ dur: 0.16, gain: 0.05, freq: 5400, q: 1.2, pow: 2.4, delay: 0.02 });
+          noise({ dur: 0.16, gain: 0.05 * pg, freq: 5400, q: 1.2, pow: 2.4, delay: 0.02, pan: pan });
           break;
         case 'trapWarn': {
           /* B(심층2-2): 방향 팬 + 긴급(도착 1초 전 위협 레인) 2연타 —
@@ -518,16 +595,33 @@
           if (opt.urgent) tone({ type: 'square', freq: 1180, dur: 0.07, gain: 0.026, delay: 0.22, pan: twPan });
           break;
         }
+        case 'contactWarn': {
+          /* C(10x r3): 적 접촉 임박 경고 — 함정 경고(상승 2연타)와 귀로
+             구분되는 하강 2연타. 적이 있는 쪽으로 팬을 걸어 어느 쪽에서
+             닿는지 소리만으로도 읽히게 한다 */
+          var cwPan = Math.max(-1, Math.min(1, opt.pan || 0));
+          tone({ type: 'square', freq: 980, dur: 0.05, gain: 0.024, pan: cwPan });
+          tone({ type: 'square', freq: 740, dur: 0.07, gain: 0.024, delay: 0.09, pan: cwPan });
+          break;
+        }
         case 'dodge':
           /* B(심층2-2): 아슬아슬 회피 — 가벼운 바람 스윕 */
           noise({ dur: 0.16, gain: 0.05, freq: 1800, q: 0.8, pow: 1.6 });
           tone({ type: 'sine', freq: 520, slide: 880, dur: 0.12, gain: 0.03 });
           break;
+        case 'cageWarn': {
+          /* D(10x r4): 구조 캡슐 등장 — 방벽 경고(낮은 2연타)와 반대인 밝은
+             상승 차임. 캡슐이 있는 쪽으로 팬을 걸어 방향까지 알린다 */
+          var cwPan2 = Math.max(-1, Math.min(1, opt.pan || 0));
+          tone({ type: 'triangle', freq: 880, slide: 1320, dur: 0.12, gain: 0.04, pan: cwPan2 });
+          tone({ type: 'sine', freq: 1760, dur: 0.14, gain: 0.028, delay: 0.09, pan: cwPan2 });
+          break;
+        }
         case 'cageHit': {
           /* B(심층2-2): 구조 캡슐 유리 피격 — 깨질수록(k 0→1) 음이 올라간다 */
           var ck2 = Math.max(0, Math.min(1, opt.k || 0));
           tone({ type: 'triangle', freq: 1150 + ck2 * 750, slide: 820 + ck2 * 500, dur: 0.05, gain: 0.032, pan: opt.pan || 0 });
-          noise({ dur: 0.045, gain: 0.03, freq: 4600, q: 1.8, pow: 2.6 });
+          noise({ dur: 0.045, gain: 0.03, freq: 4600, q: 1.8, pow: 2.6, pan: pan });
           break;
         }
         case 'pulse':
@@ -586,8 +680,9 @@
              발사음(shot)보다 확실히 작게 둬 연사 중에도 뭉개지지 않는다 */
           tone({ type: 'triangle', freq: opt.heavy ? 640 : 1180,
                  slide: opt.heavy ? 380 : 720, dur: 0.04,
-                 gain: opt.heavy ? 0.026 : 0.016, pan: opt.pan || 0 });
-          noise({ dur: 0.03, gain: 0.014, freq: opt.heavy ? 1800 : 3400, q: 1.6, pow: 2.6 });
+                 gain: (opt.heavy ? 0.026 : 0.016) * dg, pan: pan });
+          /* E(10x r4): 먼 명중은 노이즈 고역이 죽어 둔하게 — 거리 단서 */
+          noise({ dur: 0.03, gain: 0.014 * dg, freq: (opt.heavy ? 1800 : 3400) * (1 - 0.4 * dist), q: 1.6, pow: 2.6, pan: pan });
           break;
         case 'countdown':
           /* 타임어택 막판 카운트 — 남은 초가 줄수록 높고 또렷하게 */

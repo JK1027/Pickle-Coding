@@ -27,7 +27,7 @@
   /* 칼날 5종 — 색은 엔진·CSS·가이드가 함께 쓴다 */
   var BLADES = {
     2: { p: 2, name: '×2', col: '#4fd7ff', rgb: '79,215,255', tip: '짝수는 모두 2로 나뉨' },
-    3: { p: 3, name: '×3', col: '#7dffb0', rgb: '125,255,176', tip: '자리 합이 3의 배수' },
+    3: { p: 3, name: '×3', col: '#7dffb0', rgb: '125,255,176', tip: '자리합이 3의 배수' },
     5: { p: 5, name: '×5', col: '#c79bff', rgb: '199,155,255', tip: '끝자리 0 또는 5' },
     7: { p: 7, name: '×7', col: '#ffc04d', rgb: '255,192,77', tip: '49 · 77 · 105에 자주' },
     11: { p: 11, name: '×11', col: '#ff7ba8', rgb: '255,123,168', tip: '121 · 55 · 77에 자주' }
@@ -296,13 +296,18 @@
     });
   });
 
+  /* 숫자 뒤 목적격 조사 — 끝자리 읽기의 받침으로 고른다(12를·18을·20을·24를) */
+  function josaEul(n) {
+    return [0, 1, 3, 6, 7, 8].indexOf(Math.abs(Math.round(n)) % 10) >= 0 ? '을' : '를';
+  }
+
   /* 보스 층을 공통 형태로 정규화 */
   function bossFloors(st) {
     return (st.boss.floors || st.boss.layers || []).map(function (l) {
       if (l.kind === 'factor') {
         return {
           kind: 'factor', n: l.n, target: l.n, a: null, b: null,
-          need: factorize(l.n).f, label: l.n + '을 1로 만들기',
+          need: factorize(l.n).f, label: l.n + josaEul(l.n) + ' 1로 만들기',
           sub: l.n + ' = ' + expo(factorize(l.n).f)
         };
       }

@@ -17,9 +17,12 @@
     if (saved === '0') enabled = false;
   } catch (e) { /* 저장소를 못 쓰는 환경 */ }
 
+  var acFailed = false;   /* [R5-E] 생성 실패를 매 효과음마다 재시도하지 않는다 */
   function ensure() {
+    if (acFailed) return null;
     if (ac) {
-      if (ac.state === 'suspended' && ac.resume) {
+      /* [R5-E] iOS의 'interrupted'(전화·시리 뒤)도 suspended처럼 깨운다 */
+      if ((ac.state === 'suspended' || ac.state === 'interrupted') && ac.resume) {
         try { var pr = ac.resume(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
       }
       return ac;
@@ -53,21 +56,31 @@
         bgmGain.connect(lp);
         lp.connect(out);
       } catch (e3) { bgmGain.connect(out); }
-    } catch (e) { return null; }
+    } catch (e) {
+      /* [R5-E] 부분 초기화 롤백 — ac만 남고 master가 null이면 이후 모든
+         tone이 connect(null)에서 던졌다. 실패로 기록해 재시도 폭주도 막는다 */
+      ac = null; master = null; bgmGain = null; limiter = null; acFailed = true;
+      return null;
+    }
     return ac;
   }
 
+  function finA(v, d) { return (typeof v === 'number' && isFinite(v)) ? v : d; }
   function tone(o) {
     if (!enabled) return;
     if (voices >= MAX_VOICES) return;
     var c = ensure(); if (!c) return;
-    var t0 = o.at !== undefined ? o.at : c.currentTime + (o.delay || 0);
-    var dur = o.dur || 0.12;
-    var osc = c.createOscillator(), g = c.createGain();
+    /* [R5-E] NaN 주파수·시간은 setValueAtTime에서 던져 호출 쪽 프레임까지
+       깨뜨렸다. 들어오는 수치는 여기서 한 번씩 걸러낸다 */
+    var t0 = finA(o.at, c.currentTime + Math.max(0, finA(o.delay, 0)));
+    var dur = Math.max(0.01, finA(o.dur, 0.12));
+    var osc, g;
+    try {
+    osc = c.createOscillator(); g = c.createGain();
     osc.type = o.type || 'sine';
-    osc.frequency.setValueAtTime(Math.max(30, o.freq || 440), t0);
-    if (o.slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, o.slide), t0 + dur);
-    var peak = Math.max(0.0002, o.gain === undefined ? 0.07 : o.gain);
+    osc.frequency.setValueAtTime(Math.max(30, finA(o.freq, 440)), t0);
+    if (o.slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, finA(o.slide, 440)), t0 + dur);
+    var peak = Math.max(0.0002, finA(o.gain, 0.07));
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(peak, t0 + (o.attack || 0.01));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
@@ -82,6 +95,11 @@
     voices++;
     osc.onended = function () { voices = Math.max(0, voices - 1); };
     osc.start(t0); osc.stop(t0 + dur + 0.04);
+    } catch (e) {
+      /* [R5-E] start가 던지면 onended가 영영 오지 않아 보이스가 새고,
+         64개가 쌓이면 이후 모든 소리가 조용히 사라졌다 */
+      if (osc && osc.onended) { osc.onended = null; voices = Math.max(0, voices - 1); }
+    }
   }
 
   /* [D5] 노이즈 버퍼 캐시 — 같은 길이·감쇠면 샘플을 매번 다시 채우지 않는다 */
@@ -103,19 +121,21 @@
     if (!enabled) return;
     if (voices >= MAX_VOICES) return;
     var c = ensure(); if (!c) return;
-    var t0 = o.at !== undefined ? o.at : c.currentTime + (o.delay || 0);
-    var dur = o.dur || 0.18;
-    var buf = noiseBuf(c, dur, o.pow || 2.4);
-    var src = c.createBufferSource(); src.buffer = buf;
+    var t0 = finA(o.at, c.currentTime + Math.max(0, finA(o.delay, 0)));
+    var dur = Math.max(0.01, finA(o.dur, 0.18));
+    var src;
+    try {
+    var buf = noiseBuf(c, dur, finA(o.pow, 2.4));
+    src = c.createBufferSource(); src.buffer = buf;
     var filter = c.createBiquadFilter();
     filter.type = o.filter || 'bandpass';
-    filter.frequency.setValueAtTime(Math.max(40, o.freq || 1400), t0);
+    filter.frequency.setValueAtTime(Math.max(40, finA(o.freq, 1400)), t0);
     if (o.slide) {
-      try { filter.frequency.exponentialRampToValueAtTime(Math.max(40, o.slide), t0 + dur); } catch (e) {}
+      try { filter.frequency.exponentialRampToValueAtTime(Math.max(40, finA(o.slide, 1400)), t0 + dur); } catch (e) {}
     }
-    filter.Q.value = o.q || 0.9;
+    filter.Q.value = finA(o.q, 0.9);
     var g = c.createGain();
-    g.gain.value = o.gain === undefined ? 0.16 : o.gain;
+    g.gain.value = finA(o.gain, 0.16);
     var dest = o.dst || master;
     if (o.pan !== undefined && c.createStereoPanner) {
       var p = c.createStereoPanner();
@@ -127,6 +147,9 @@
     voices++;
     src.onended = function () { voices = Math.max(0, voices - 1); };
     src.start(t0); src.stop(t0 + dur + 0.02);
+    } catch (e) {
+      if (src && src.onended) { src.onended = null; voices = Math.max(0, voices - 1); }
+    }
   }
 
   /* ==========================================================================
@@ -216,6 +239,9 @@
 
   function bgmTick() {
     if (!ac || !BGM.timer || ac.state !== 'running') return;
+    try { bgmTickInner(); } catch (e) { bgmStop(0.1); }   /* [R5-E] 30ms마다 같은 예외 반복 방지 */
+  }
+  function bgmTickInner() {
     var spec = bgmSpec(BGM.track);
     var stepDur = 30 / spec.bpm;
     if (BGM.next < ac.currentTime - 0.4) BGM.next = ac.currentTime + 0.05;  /* 따라잡기 폭주 방지 */
@@ -281,8 +307,14 @@
      콤보가 쌓일수록 '음악적으로' 높아지고, 18콤보에서 상한에 닿아 귀를 찌르지 않는다. */
   var PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
   function comboSemi(n) {
-    var i = Math.max(0, Math.min(9, Math.floor((n || 0) / 2)));   /* 최대 장7도 위까지만 — 그 이상은 날카롭다 */
+    /* [R3-D] 상한을 한 칸 낮춘다(21→19반음) — 차임 기본음이 1046Hz라 21반음이면
+       3.5kHz까지 올라가 교실 스피커에서 찌른다. 17콤보에서 상한에 닿는다 */
+    var i = Math.max(0, Math.min(8, Math.floor((n || 0) / 2)));
     return PENTA[i];
+  }
+  function delayOf(opt) {
+    var d = (opt && isFinite(opt.delay)) ? opt.delay : 0;
+    return Math.max(0, Math.min(0.4, d));
   }
   function semiFreq(base, semi) { return base * Math.pow(2, semi / 12); }
   function clamp01(v, dflt) {
@@ -303,7 +335,13 @@
   /* [D2] 완성·오답 순간 BGM을 잠깐 낮춰 효과음이 또렷이 들리게 한다(교실 소음 대비).
      장면이 바뀌어 BGM이 멈춘 뒤에는 복원하지 않는다. */
   var duckTimer = null;
-  function duckBgm(sec) {
+  function duckBgm(sec, delaySec) {
+    /* [R3-D] 소리가 미뤄져 울리면 덕킹도 같은 만큼 미룬다 — 먼저 낮아졌다가
+       소리가 울릴 때 이미 복원돼 있는 어긋남 방지 */
+    if (delaySec > 0.01) {
+      setTimeout(function () { duckBgm(sec, 0); }, delaySec * 1000);
+      return;
+    }
     if (!ac || !BGM.timer || !bgmGain) return;
     var track = BGM.track, level = bgmSpec(track).level;
     bgmGainTo(level * 0.35, 0.06);
@@ -350,10 +388,10 @@
         case 'slash': {
           /* [D2] 칼날이 공기를 가르는 소리 — 스와이프 속도(v 0~1)가 밝기·크기·길이를,
              벤 위치(x -1~1)가 좌우 팬을 정한다. 느린 톡은 작고 둔하게, 빠른 베기는 날카롭게. */
-          if (throttled('slash', 85)) break;
+          if (throttled('slash', 75)) break;   /* [R3-D] 빠른 연쇄 베기에서도 휘익이 뒤처지지 않게 */
           var v = clamp01(opt.v, 0.45), pan = panOf(opt);
           var base = 1500 + (opt.p || 2) * 70;
-          noise({ dur: 0.16 - v * 0.07, gain: 0.016 + v * 0.05, freq: base, slide: base + 900 + v * 2600,
+          noise({ dur: 0.16 - v * 0.07, gain: 0.014 + v * 0.042, freq: base, slide: base + 900 + v * 2600,
                   q: 1.1 + v * 0.7, pow: 2.2, pan: pan });
           tone({ type: 'sine', freq: 900 + v * 700 + (opt.p || 2) * 40, slide: 1900 + v * 1900,
                  dur: 0.06 + v * 0.05, gain: 0.006 + v * 0.016, pan: pan });
@@ -364,20 +402,25 @@
              연달아 베면 차임이 5음계를 타고 올라 '쌓이고 있다'는 신호가 되고,
              마지막 베기(finish)는 한 옥타브 위 반짝임으로 완성음과 이어진다. */
           var cpan = panOf(opt);
-          tone({ type: 'triangle', freq: 1500 + (opt.p || 2) * 90, slide: 620, dur: 0.11, gain: 0.05, pan: cpan });
-          noise({ dur: 0.1, gain: 0.075, freq: 3600, slide: 1900, q: 1.4, pow: 2.4, pan: cpan });
-          noise({ dur: 0.2, gain: 0.045, freq: 1800, q: 0.7, pow: 1.6, delay: 0.02, pan: cpan });
+          /* [R3-D] 트랜지언트 어택을 2ms로 — 기본 10ms 어택은 크랙을 뭉개 절단선보다
+             소리가 늦게 느껴졌다. 차임은 히트스톱(hold) 중반에 울려 정지 해제와
+             이어지는 악센트가 된다 */
+          tone({ type: 'triangle', freq: 1500 + (opt.p || 2) * 90, slide: 620, dur: 0.11, gain: 0.05, attack: 0.002, pan: cpan });
+          noise({ dur: 0.1, gain: 0.07, freq: 3600, slide: 1900, q: 1.4, pow: 2.4, pan: cpan });
+          noise({ dur: 0.2, gain: 0.04, freq: 1800, q: 0.7, pow: 1.6, delay: 0.018, pan: cpan });
           var chime = semiFreq(1046.5, comboSemi(opt.n));
-          tone({ type: 'sine', freq: chime, dur: 0.13, gain: 0.026, delay: 0.015, pan: cpan });
-          if (opt.finish) tone({ type: 'sine', freq: Math.min(5232, chime * 2), dur: 0.18, gain: 0.02, delay: 0.05, pan: cpan });
+          var holdMs = Math.max(0.012, Math.min(0.05, (opt.hold || 0.045) * 0.55));
+          tone({ type: 'sine', freq: chime, dur: 0.13, gain: 0.024, attack: 0.004, delay: holdMs, pan: cpan });
+          if (opt.finish) tone({ type: 'sine', freq: Math.min(4186, chime * 2), dur: 0.16, gain: 0.012, attack: 0.004, delay: 0.045, pan: cpan });
           break;
         }
         case 'multi': {
           /* [D2] 한 번에 여러 개 — 개수(n)만큼 음이 더 쌓이고 시작 음정도 높아진다 */
           var mn = Math.max(2, Math.min(6, opt.n || 2));
+          var mbase = comboSemi(opt.combo) * 0.5;   /* [R3-D] 다중음도 현재 콤보 음정을 이어받는다 */
           for (var mi = 0; mi < mn; mi++) {
-            tone({ type: 'triangle', freq: semiFreq(880, PENTA[Math.min(PENTA.length - 1, mi + mn - 2)]),
-                   dur: 0.11, gain: 0.03, delay: mi * 0.035 });
+            tone({ type: 'triangle', freq: semiFreq(880, mbase + PENTA[Math.min(PENTA.length - 1, mi + mn - 2)]),
+                   dur: 0.11, gain: 0.026, attack: 0.004, delay: mi * 0.03 });
           }
           break;
         }
@@ -385,19 +428,37 @@
           /* [D2] 수정 완성 — 소인수 사슬이 끝나는 화음. 콤보가 높을수록 조성 자체가
              조금씩 올라가고(최대 장3도), 소인수가 많은 수(factors≥4)는 음이 하나 더 붙는다.
              마지막 베기 직후 울리도록 engine이 배너와 같은 순간에 호출한다. */
-          duckBgm(0.5);
+          var cd0 = delayOf(opt);   /* [R3-D] 마지막 베기의 크랙 뒤, 히트스톱 해제에 맞춰 */
+          duckBgm(0.5, cd0);
           var lift = Math.min(4, Math.floor((opt.n || 0) / 4));
           var root = semiFreq(659.25, lift);
           [0, 4, 7, 12].forEach(function (s, i) {
-            tone({ type: 'triangle', freq: semiFreq(root, s), dur: 0.24, gain: 0.045, delay: i * 0.045 });
+            tone({ type: 'triangle', freq: semiFreq(root, s), dur: 0.24, gain: 0.043, attack: 0.004, delay: cd0 + i * 0.045 });
           });
           if ((opt.factors || 0) >= 4) {
-            tone({ type: 'sine', freq: semiFreq(root, 16), dur: 0.3, gain: 0.032, delay: 0.19 });
+            tone({ type: 'sine', freq: semiFreq(root, 16), dur: 0.3, gain: 0.03, delay: cd0 + 0.19 });
           }
-          tone({ type: 'sine', freq: root / 2, dur: 0.22, gain: 0.035 });
-          noise({ dur: 0.35, gain: 0.05, freq: 5200, slide: 7600, q: 1.2, pow: 2.2, delay: 0.03 });
+          tone({ type: 'sine', freq: root / 2, dur: 0.22, gain: 0.033, attack: 0.004, delay: cd0 });
+          noise({ dur: 0.35, gain: 0.045, freq: 5200, slide: 7600, q: 1.2, pow: 2.2, delay: cd0 + 0.03 });
           break;
         }
+        case 'remnant': {
+          /* [R3-D] 완성 잔광이 사라지는 소리 — 완성 화음보다 훨씬 작게 식는 반짝임.
+             여러 개가 한꺼번에 정산될 때는 스로틀로 한 번만 */
+          if (throttled('remnant', 90)) break;
+          var rpan = panOf(opt);
+          tone({ type: 'sine', freq: 1568, dur: 0.14, gain: 0.013, attack: 0.004, pan: rpan });
+          tone({ type: 'sine', freq: 1174.7, dur: 0.18, gain: 0.011, attack: 0.004, delay: 0.05, pan: rpan });
+          noise({ dur: 0.16, gain: 0.016, freq: 4600, slide: 3000, q: 1.1, pow: 2.4, pan: rpan });
+          break;
+        }
+        case 'weak':
+          /* [R3-D] 보스 약점 노출 — 피버 아르페지오와 다른 두 음 상승 신호 */
+          duckBgm(0.35);
+          tone({ type: 'triangle', freq: 739.99, dur: 0.12, gain: 0.04, attack: 0.003 });
+          tone({ type: 'triangle', freq: 1108.7, dur: 0.18, gain: 0.04, attack: 0.003, delay: 0.07 });
+          noise({ dur: 0.14, gain: 0.03, freq: 3800, q: 1.4, pow: 2.4, delay: 0.07 });
+          break;
         case 'primePass':
           /* 소수 수정을 건드리지 않고 통과시킴 — 맑은 종 */
           [1318.5, 1760].forEach(function (f, i) {
@@ -411,9 +472,9 @@
           duckBgm(0.4);
           var wpan = panOf(opt), hard = !!opt.hard;
           tone({ type: 'triangle', freq: hard ? 587.33 : 523.25, slide: hard ? 466.16 : 415.3,
-                 dur: 0.17, gain: 0.042, pan: wpan });
+                 dur: 0.17, gain: 0.042, attack: 0.002, pan: wpan });
           tone({ type: 'square', freq: hard ? 1568 : 1244, slide: hard ? 1046 : 830,
-                 dur: 0.09, gain: 0.016, pan: wpan });
+                 dur: 0.09, gain: 0.015, attack: 0.002, pan: wpan });
           noise({ dur: 0.09, gain: 0.04, freq: hard ? 2800 : 1900, slide: 900, q: 1.6, pow: 2.4, pan: wpan });
           break;
         }
@@ -432,11 +493,20 @@
         case 'warn':
           tone({ type: 'square', freq: 520, slide: 380, dur: 0.16, gain: 0.03 });
           break;
-        case 'fever':
-          [660, 880, 1100, 1320].forEach(function (f, i) {
-            tone({ type: 'square', freq: f, dur: 0.1, gain: 0.036, delay: i * 0.055 });
+        case 'fever': {
+          /* [R3-D] 피버 진입 — 날카로운 사각파 고정 음정 대신 절단 차임과 같은
+             조성의 삼각파 아르페지오. 슈퍼 피버는 장3도 위에서 시작하고,
+             절단·완성음 뒤로 미뤄진 만큼(delay) 덕킹도 함께 미룬다 */
+          var fd0 = delayOf(opt);
+          duckBgm(0.45, fd0);
+          var flift = (opt.tier >= 2 ? 4 : 0) + Math.min(4, Math.floor((opt.n || 0) / 8));
+          [0, 7, 12, 16].forEach(function (s, i) {
+            tone({ type: 'triangle', freq: semiFreq(587.33, flift + s), dur: 0.14,
+                   gain: 0.034, attack: 0.004, delay: fd0 + i * 0.05 });
           });
+          noise({ dur: 0.22, gain: 0.026, freq: 5400, slide: 7200, q: 1.2, pow: 2.4, delay: fd0 + 0.1 });
           break;
+        }
         case 'item':
           [784, 1046, 1318].forEach(function (f, i) {
             tone({ type: 'triangle', freq: f, dur: 0.14, gain: 0.05, delay: i * 0.055 });
@@ -450,15 +520,23 @@
           tone({ type: 'square', freq: 300, dur: 0.09, gain: 0.03, delay: 0.16 });
           tone({ type: 'square', freq: 240, dur: 0.09, gain: 0.03, delay: 0.3 });
           break;
-        case 'shieldHit':
+        case 'shieldHit': {
           /* 보스 실드에 칼날이 튕김 */
-          tone({ type: 'square', freq: 300, slide: 150, dur: 0.2, gain: 0.05 });
-          noise({ dur: 0.14, gain: 0.06, freq: 900, q: 1.1, pow: 1.8 });
+          var span = panOf(opt);
+          tone({ type: 'square', freq: 300, slide: 150, dur: 0.2, gain: 0.048, attack: 0.002, pan: span });
+          noise({ dur: 0.14, gain: 0.055, freq: 900, q: 1.1, pow: 1.8, pan: span });
           break;
-        case 'bossHit':
-          tone({ type: 'triangle', freq: 520, slide: 300, dur: 0.1, gain: 0.05 });
-          noise({ dur: 0.12, gain: 0.09, freq: 2600, q: 1.4 });
+        }
+        case 'bossHit': {
+          /* [R3-D] 보스 타격도 콤보 음정을 탄다 — 일반 베기 차임과 같은 5음계라
+             보스 구간에서 콤보가 쌓이는 소리가 끊기지 않는다 */
+          var bpan = panOf(opt);
+          var bf = semiFreq(523.25, comboSemi(opt.n));
+          tone({ type: 'triangle', freq: bf, slide: bf * 0.58, dur: 0.11, gain: 0.048, attack: 0.002, pan: bpan });
+          noise({ dur: 0.12, gain: 0.08, freq: 2600, slide: 1500, q: 1.4, pan: bpan });
+          tone({ type: 'sine', freq: Math.min(3136, bf * 2), dur: 0.1, gain: 0.016, attack: 0.004, delay: 0.02, pan: bpan });
           break;
+        }
         case 'bossFloor':
           /* 보스 한 층 파괴 — 유리판이 깨지고 결정이 흩어짐 */
           noise({ dur: 0.1, gain: 0.2, freq: 5000, q: 0.8, pow: 2 });
@@ -481,9 +559,9 @@
           break;
         case 'combo': {
           /* [D2] 콤보 마일스톤 — 실제 콤보 수(n)를 5음계 음정으로 바꿔 두 음이 뛰어오른다 */
-          var cs = comboSemi(opt.n);
-          tone({ type: 'triangle', freq: semiFreq(784, cs), dur: 0.09, gain: 0.038 });
-          tone({ type: 'triangle', freq: semiFreq(784, Math.min(24, cs + 7)), dur: 0.14, gain: 0.038, delay: 0.055 });
+          var cs = comboSemi(opt.n), cmd0 = delayOf(opt);
+          tone({ type: 'triangle', freq: semiFreq(784, cs), dur: 0.09, gain: 0.034, attack: 0.004, delay: cmd0 });
+          tone({ type: 'triangle', freq: semiFreq(784, Math.min(24, cs + 7)), dur: 0.14, gain: 0.034, attack: 0.004, delay: cmd0 + 0.055 });
           break;
         }
         case 'clear':

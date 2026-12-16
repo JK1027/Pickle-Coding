@@ -637,36 +637,74 @@ body.teacher .cert-grade-note{font-size:13.5px}
    ========================================================================== */
 .wrong{
   position:fixed;inset:0;z-index:88;display:none;align-items:center;justify-content:center;
-  padding:18px;background:rgba(20,40,60,.42);
+  padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right))
+          max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+  background:rgba(20,40,60,.42);
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   pointer-events:auto;
 }
 .wrong.on{display:flex}
+/* [R2-B] 제목·버튼 고정 + 설명만 스크롤. 높이 상한은 뷰포트 기준이라
+   넓지만 낮은 가로 화면에서도 버튼이 화면 밖으로 밀리지 않는다. */
 .wrong-card{
-  width:100%;max-width:400px;background:#fff;border:1.5px solid #ffd3dd;border-radius:22px;
+  position:relative;display:flex;flex-direction:column;
+  width:100%;max-width:400px;max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px);
+  background:#fff;border:1.5px solid #ffd3dd;border-radius:22px;
   padding:20px 18px 16px;text-align:center;pointer-events:auto;
   box-shadow:0 24px 60px rgba(20,50,80,.30);animation:pop .28s both;
+}
+.wrong-k,.wrong-card h3,.wrong-ok{flex:none}
+.wrong-scroll{
+  flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;scrollbar-width:thin;
+  margin:0 -4px;padding:0 4px 2px;outline:none;
+}
+.wrong-scroll:focus-visible{outline:3px solid #8ecbf5;outline-offset:-3px;border-radius:12px}
+/* 스크롤 힌트 — 버튼 바로 위에 겹치는 페이드+알약. 레이아웃을 밀지 않는다. */
+.wrong-more{
+  position:absolute;left:0;right:0;bottom:64px;display:none;justify-content:center;
+  padding-top:26px;pointer-events:none;
+  background:linear-gradient(180deg,rgba(255,255,255,0),#fff 72%);
+}
+.wrong-more.on{display:flex}
+.wrong-more span{
+  font-size:11px;font-weight:900;color:#8a6100;background:#fff9e8;
+  border:1px solid #ffe3a8;border-radius:999px;padding:3px 10px;
 }
 .wrong-k{font-family:var(--mono);font-size:10.5px;font-weight:900;letter-spacing:.14em;color:#c23a55;text-transform:uppercase}
 .wrong-card h3{margin:6px 0 8px;font-size:21px;letter-spacing:-.02em;color:#22314a;line-height:1.3}
 .wrong-q{
   margin:0 0 8px;font-size:13px;font-weight:800;color:#8a6100;line-height:1.55;
   background:#fff9e8;border:1px solid #ffe3a8;border-radius:12px;padding:8px 11px;
-  overflow-wrap:anywhere;
+  word-break:keep-all;overflow-wrap:break-word;
 }
 .wrong-q:empty{display:none}
-.wrong-note{margin:0 0 8px;font-size:13.5px;color:#3d5470;line-height:1.65}
+.wrong-note{margin:0 0 8px;font-size:13.5px;color:#3d5470;line-height:1.65;text-align:left;word-break:keep-all;overflow-wrap:break-word}
 .wrong-note b{color:#22314a}
-.wrong-next{margin:0 0 14px;font-size:12.5px;font-weight:800;color:#1f8a72;line-height:1.55}
-.wrong-next:empty{display:none}
+/* [R2-B] 왜 틀렸는지(지금 숫자) 먼저, 일반 규칙은 작게 아래에 */
+.wn-why{display:block}
+.wn-rule{display:block;margin-top:5px;font-size:12.5px;color:#5f718c}
+.wrong-next{
+  display:flex;gap:8px;align-items:flex-start;margin:0 0 4px;padding:9px 11px;
+  font-size:12.5px;font-weight:800;color:#146c5a;line-height:1.55;text-align:left;
+  background:#eafaf4;border:1px solid #bde8d8;border-radius:12px;
+  word-break:keep-all;overflow-wrap:break-word;
+}
+.wrong-next-tag{
+  flex:none;font-size:10.5px;font-weight:900;color:#fff;background:#1f8a72;
+  border-radius:999px;padding:2px 8px;margin-top:1px;white-space:nowrap;
+}
+.wrong-next #wrong-next:empty{display:none}
 /* [A] 오답 카드 계산 과정 — 세로 나눗셈 사슬·개수 비교·거듭제곱 펼치기 */
 .wrong-work{margin:0 0 12px;text-align:left;background:#f2f8ff;border:1px solid #dbe9f7;border-radius:14px;padding:10px 12px}
 .wrong-work:empty{display:none}
-.ww-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:3px 0;font-size:12.5px;color:#4f6484}
-.ww-row b{color:#22314a;font-weight:900;text-align:right;overflow-wrap:anywhere}
+.ww-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:3px 0;font-size:12.5px;color:#4f6484;word-break:keep-all}
+.ww-row span{min-width:0}
+.ww-row b{color:#22314a;font-weight:900;text-align:right;overflow-wrap:break-word;min-width:0}
 .ww-ladder{font-family:var(--mono);margin:2px 0 6px;padding-left:2px}
 .ww-step{display:flex;align-items:baseline;gap:8px;padding:2px 0;font-size:13px;color:#22314a}
-.ww-step i{font-style:normal;font-weight:900;min-width:30px;text-align:right;color:#2f9fe0;border-right:2px solid #b9d9f2;padding-right:8px}
+.ww-step i{font-style:normal;font-weight:900;min-width:52px;flex:none;text-align:right;color:#2f9fe0;border-right:2px solid #b9d9f2;padding-right:8px;white-space:nowrap}
+.ww-step.ww-start i{color:#8ea3bb}
 .ww-step span{font-weight:800}
 .ww-step em{font-style:normal;font-size:10.5px;color:#8a6100;font-weight:800}
 .ww-step.ww-now span{background:#fff3d6;border-radius:6px;padding:0 6px}
@@ -677,7 +715,7 @@ body.teacher .cert-grade-note{font-size:13.5px}
 .ww-line i small{font-size:9.5px;color:#8ea3bb;font-weight:800}
 .ww-line i.on{color:#c23a55;border-color:#ffc3d0;background:#fff5f7}
 .wrong-ok{
-  width:100%;min-height:48px;font-size:15px;pointer-events:auto;cursor:pointer;
+  width:100%;min-height:48px;margin-top:12px;font-size:15px;pointer-events:auto;cursor:pointer;
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
 }
 .wrong-ok:focus-visible{outline:3px solid #8ecbf5;outline-offset:2px}
@@ -687,16 +725,32 @@ body.teacher .cert-grade-note{font-size:13.5px}
   color:#fff;text-shadow:0 4px 0 rgba(20,50,80,.35),0 0 44px rgba(79,215,255,.65);
   pointer-events:none;line-height:1;
 }
-.wrong.counting{background:rgba(20,40,60,.20);backdrop-filter:none;-webkit-backdrop-filter:none}
+.wrong.counting{background:rgba(20,40,60,.20);backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none}
+/* [R2-C] 카운트다운은 준비 시간 — 오버레이를 통과시켜 칼날 교체·스와이프 시작을 받는다.
+   베기 판정 자체는 engine이 wrongState 동안 막고 재개 순간부터 적용한다 */
+.help-scroll:focus-visible{outline:3px solid #8ecbf5;outline-offset:2px;border-radius:10px}
+.wrong-count:focus{outline:none}
 .wrong.counting .wrong-card{display:none}
 .wrong.counting .wrong-count{display:block}
 .wrong-count.tick{animation:wrongTick .68s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes wrongTick{0%{transform:scale(1.45);opacity:0}25%{transform:scale(1);opacity:1}100%{transform:scale(.92);opacity:.92}}
 @media (max-width:560px){
-  .wrong{padding:14px}
-  .wrong-card{padding:17px 15px 14px;border-radius:19px}
+  .wrong{padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right))
+                 max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+  .wrong-card{padding:17px 15px 14px;border-radius:19px;max-height:calc(100vh - 28px);max-height:calc(100dvh - 28px)}
   .wrong-card h3{font-size:19px}
   .wrong-note{font-size:13px}
+  .wrong-more{bottom:62px}
+}
+/* [R2-B] 낮은 가로 화면 — 폭을 넓혀 높이를 아끼고 글자·여백을 줄인다 */
+@media (max-height:500px){
+  .wrong-card{max-width:560px;padding:13px 16px 12px}
+  .wrong-card h3{font-size:17px;margin:4px 0 6px}
+  .wrong-note{font-size:12.5px;line-height:1.55}
+  .wrong-q{font-size:12.5px;padding:6px 10px}
+  .wrong-work{padding:8px 11px}
+  .wrong-ok{min-height:44px;margin-top:9px}
+  .wrong-more{bottom:56px}
 }
 @media (prefers-reduced-motion:reduce){
   .wrong-card,.wrong-count.tick{animation:none!important}
@@ -709,7 +763,7 @@ body.teacher .cert-grade-note{font-size:13.5px}
   color:#7a4a00;
   background:linear-gradient(180deg,#fff3c4,#ffd873);
   border-color:#f0b429;
-  animation:feverChip .7s ease-in-out infinite alternate;
+  animation:feverChip 1.1s ease-in-out infinite alternate; /* [R3-D] 맥동 완화 — 칩 숫자가 계속 뛰지 않게 */
 }
 @keyframes feverChip{
   from{box-shadow:0 0 0 0 rgba(255,197,61,0)}
@@ -876,8 +930,9 @@ html{-webkit-text-size-adjust:100%}
   .feed .fq{font-size:11.5px;line-height:1.5}
   .feed p{font-size:11px;line-height:1.5;-webkit-line-clamp:3}
   .feed .ft{font-size:12px}
-  /* 오답·일시정지 카드: 작은 가로 화면에서도 버튼까지 닿게 */
-  .wrong-card,.pause-card{max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain}
+  /* 일시정지 카드: 작은 가로 화면에서도 버튼까지 닿게.
+     오답 카드는 [R2-B]에서 설명 영역만 스크롤하고 버튼이 고정된다. */
+  .pause-card{max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain}
 }
 @media (max-width:380px){
   /* 칼날 힌트(짝수·자리합)와 버튼 아래 팁은 학습 정보라 숨기지 않고 줄인다 */
@@ -956,8 +1011,9 @@ body.fever.blade-t4 .canvas-wrap{
 /* 캔버스·타이틀 액자 흰 링(10px)이 화면 가장자리에서 잘리고(모바일 좌우 여백 5px)
    프롬프트·칼날 버튼 위로 겹쳐 보이던 것 — 링을 얇게 해 안쪽 그림은 그대로 둔다 */
 .canvas-wrap{box-shadow:0 0 0 6px #fff,0 0 0 7px var(--pk-line),0 24px 48px rgba(31,71,110,.20) !important}
-body.fever .canvas-wrap{box-shadow:0 0 0 6px #fff,0 0 0 7px #ffe6a8,0 0 0 10px rgba(255,197,61,.35),0 24px 48px rgba(224,163,0,.25) !important}
-body.fever2 .canvas-wrap{box-shadow:0 0 0 6px #fff,0 0 0 8px #ffc53d,0 0 0 13px rgba(255,160,60,.40),0 24px 48px rgba(224,120,0,.30) !important}
+/* [R3-D] 피버 글로우는 캔버스 밖 신호로 충분하다 — 강도를 낮춰 프롬프트·칼날 버튼과 경쟁하지 않게 */
+body.fever .canvas-wrap{box-shadow:0 0 0 6px #fff,0 0 0 7px #ffe6a8,0 0 0 10px rgba(255,197,61,.26),0 24px 48px rgba(224,163,0,.20) !important}
+body.fever2 .canvas-wrap{box-shadow:0 0 0 6px #fff,0 0 0 8px #ffc53d,0 0 0 13px rgba(255,160,60,.30),0 24px 48px rgba(224,120,0,.24) !important}
 body.blade-t3 .canvas-wrap{box-shadow:0 0 0 6px #fff,0 0 0 7px #cdb8f7,0 0 26px rgba(150,110,240,.45),0 24px 48px rgba(31,71,110,.20) !important}
 body.blade-t4 .canvas-wrap,body.fever.blade-t4 .canvas-wrap{
   box-shadow:0 0 0 6px #fff,0 0 0 7px #ffd166,0 0 34px rgba(255,197,61,.55),0 24px 48px rgba(224,163,0,.28) !important}
@@ -984,6 +1040,38 @@ body.playing .toast.show{transform:translateX(-50%) translateY(6px)}
 .feed{max-height:min(48%,250px);overflow:hidden}
 .feed .fq{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .feed.mini .fq{-webkit-line-clamp:3}
+/* ==========================================================================
+   [R1-A] 토스트·피드백 카드 레이어 — 레인 분리
+   · 토스트는 더 이상 top:92px(비플레이)/bottom 추측값(플레이)을 쓰지 않는다.
+     플레이 레인은 engine이 캔버스 실측으로 --toast-x/--toast-bottom/--toast-w를
+     넣고, 그 외 화면은 하단 레인(안전 영역 위)에 뜬다. 어느 쪽도 스테이지
+     안내줄(프롬프트)·HUD·칼날 바를 덮지 않는다.
+   · 숨김 상태는 visibility까지 꺼서, 투명한 토스트가 접근성·히트 영역에
+     남지 않게 한다(pointer-events는 기존대로 none).
+   ========================================================================== */
+.toast,body.playing .toast{
+  top:auto;
+  left:var(--toast-x,50%);
+  bottom:var(--toast-bottom,calc(max(12px,env(safe-area-inset-bottom))));
+  max-width:min(92vw,var(--toast-w,460px));
+  transform:translate(-50%,8px);
+  visibility:hidden;
+  word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;
+  transition:opacity .25s ease,transform .25s ease,bottom .25s ease,left .25s ease,visibility 0s linear .25s;
+}
+.toast.show,body.playing .toast.show{
+  opacity:1;transform:translate(-50%,0);visibility:visible;transition-delay:0s;
+}
+/* 피드 카드는 캔버스 상단 레인 고정 — 짧은 화면에서 토스트 하단 레인과
+   만나지 않게 최대 높이를 더 조인다 */
+.feed{width:min(560px,calc(100% - 16px));max-height:min(44%,230px)}
+@media (max-height:500px){
+  .feed{max-height:38%}
+  .toast{font-size:12px;padding:7px 12px}
+}
+@media (prefers-reduced-motion:reduce){
+  .toast{transition:none}
+}
 /* 칼날 힌트·키 안내가 한 줄 말줄임으로 잘리던 것(④ 지수 힌트 등) — 두 줄까지 허용.
    최소 높이는 기존과 같아 평소 레이아웃은 흔들리지 않는다 */
 .blade-hint{height:auto;min-height:13px;line-height:1.35;white-space:normal;text-align:center;text-wrap:balance}
@@ -1025,3 +1113,429 @@ body.playing .toast.show{transform:translateX(-50%) translateY(6px)}
 .pk-key span{line-height:1.3}
 .pk-stat span{min-width:0}
 .pk-stat b{flex:0 0 auto}
+
+/* ==========================================================================
+   [R1-C] HUD 레이어 재구축 — 존 분리 · 예약 슬롯 · 폭 단계별 2행 전환
+   --------------------------------------------------------------------------
+   기존 문제
+   · 한 줄에 9개 요소가 flex:0 0 auto로 늘어서, 콤보/남은 수정/시간 칩이
+     display:none↔표시로 토글될 때마다 하트·점수 위치가 옆으로 밀렸다.
+     (콤보는 플레이 중 수시로 켜지고 꺼진다 — 시선이 매번 다시 찾아야 함)
+   · 좁은 화면 판정이 캔버스 폭<400(.narrow) 하나뿐이라 400~760px 구간은
+     칩 합계(약 700px)가 HUD를 넘쳐 스테이지명이 몇 글자로 잘리거나
+     오른쪽 버튼이 화면 밖으로 밀렸다. 모바일에서는 HUD가 화면 폭,
+     캔버스는 그보다 좁아 판정 기준과 실제 HUD 폭도 어긋났다.
+   · HUD 폭이 min(캔버스,760px)이고 왼쪽 정렬이라, 넓은 화면·높이 제약
+     화면에서는 HUD 양끝이 캔버스 양끝과 어긋났다.
+   재구축
+   · 존: [나가기·스테이지·남은수정] 왼쪽 정체성 존 /
+     [하트·콤보·칼날·시간·점수·버튼] 오른쪽 상태 존. 점수는 오른쪽 고정.
+   · 예약 슬롯: 자주 토글되는 칩은 visibility로 자리만 예약해 이웃이
+     밀리지 않는다. 모드상 절대 안 뜨는 칩(캠페인 시간, 타임어택 하트)은
+     engine이 붙이는 .hud[data-mode]로 아예 접어 빈 자리를 남기지 않는다.
+   · 폭 단계(.hud-c760/680/460/400/350, engine sizeCabinet이 HUD 실제
+     폭으로 토글): 좁아지면 숨기지 않고 2행으로 나눈다 —
+     1행 나가기·스테이지·하트·점수·버튼 / 2행 남은수정·콤보·칼날·시간.
+     학습·상태 정보(칼날 Lv. 등)를 버리지 않는 대신 캔버스 높이를
+     약 34px 양보한다.
+   ========================================================================== */
+.hud{
+  width:100%;                      /* engine 인라인 폭(캔버스 폭)이 우선 */
+  margin-inline:auto;              /* 캔버스와 양끝 정렬 */
+  gap:6px;
+}
+/* --- 존 배치: 스테이지는 남는 폭만 먹고, 상태 존은 오른쪽에 붙는다 --- */
+.hud-stage{flex:0 1 auto;min-width:0}
+.hud-stage b{
+  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+  min-width:26px;height:26px;padding:0 5px;border-radius:9px;
+  background:#eef6ff;border:1.5px solid #dbe9f7;font-size:14px;
+}
+.hud-stage span{max-width:22ch}
+.hud-hearts{
+  margin-left:auto;                /* 여기서부터 오른쪽 상태 존 */
+  justify-content:center;min-width:104px;   /* 하트 6개 자리 예약 */
+  background:#fff1f4;border:1.5px solid #ffd8df;border-radius:999px;
+  padding:4px 8px;
+}
+.hud[data-mode="endless"] .hud-hearts{min-width:62px}
+.hud[data-mode="challenge"] .hud-hearts{min-width:38px}
+.hud[data-mode="timeattack"] .hud-hearts{display:none}  /* 빈 알약 방지 */
+.score{
+  margin-left:0;min-width:78px;text-align:right;
+  background:#fff7e2;border:1.5px solid #ffe0a0;border-radius:999px;
+  padding:3px 10px;
+}
+/* --- 예약 슬롯: 켜지고 꺼져도 이웃이 밀리지 않는다 --- */
+.hud-left{display:inline-flex;visibility:hidden;min-width:86px;justify-content:center}
+.hud-left.on{visibility:visible}
+.hud-combo{display:inline-flex;visibility:hidden;min-width:78px;justify-content:center;text-align:center}
+.hud-combo.on{display:inline-flex;visibility:visible}
+.hud-blade{min-width:106px;justify-content:center}
+.hud-time{display:inline-block;visibility:hidden;min-width:66px;text-align:center}
+.hud-time.on{visibility:visible}
+.hud[data-mode="campaign"] .hud-time{display:none}       /* 캠페인엔 시간 칩이 없다 */
+/* .narrow 폴백 보정 — 남은 수정은 2행 전환으로 살릴 수 있어 숨기지 않는다 */
+.hud.narrow .hud-left{display:inline-flex !important}
+.hud.narrow .hud-left:not(.on){visibility:hidden}
+
+/* --- 스테이지 안내(프롬프트) 위계: 배지 알약 + 지시는 한 단계 옅게 --- */
+.prompt .pl{
+  display:inline-block;padding:1px 8px;margin-right:7px;border-radius:999px;
+  background:#eef6ff;border:1.5px solid #dbe9f7;line-height:1.5;vertical-align:1px;
+}
+.prompt .pm:last-child{color:var(--pk-soft);font-weight:700}
+
+/* --- 1차 축소(≤760): 칼날 이름·스테이지명부터 접고, 드물게 토글되는
+       칩은 꺼졌을 때 자리도 접는다(콤보 자리만은 플레이 중 토글이라 유지) --- */
+.hud.hud-c760 .hud-blade span{display:none}
+
+/* [R2-E] 오개념 반복 메타 — 길어진 한 줄이 카드 안에서 줄바꿈되게 */
+.miss-meta{align-items:flex-start}
+.miss-meta span:last-child{line-height:1.55;min-width:0}
+.hud.hud-c760 .hud-blade{min-width:64px}
+.hud.hud-c760 .hud-stage span{max-width:15ch}
+.hud.hud-c760 .hud-left{min-width:76px}
+.hud.hud-c760 .hud-left:not(.on),
+.hud.hud-c760 .hud-time:not(.on){display:none}
+.hud.hud-c760 .hud-combo{min-width:72px}
+.hud.hud-c760 .score{min-width:72px}
+/* --- 2행 전환(≤680): 정보를 숨기지 않고 상태 칩을 둘째 줄로 내린다 --- */
+.hud.hud-c680{flex-wrap:wrap;row-gap:5px}
+.hud.hud-c680::after{content:"";order:6;flex-basis:100%;height:0}  /* 행 나눔 */
+.hud.hud-c680>#btn-home{order:1}
+.hud.hud-c680 .hud-stage{order:2}
+.hud.hud-c680 .hud-hearts{order:3}
+.hud.hud-c680 .score{order:4}
+.hud.hud-c680 .hud-right{order:5}
+.hud.hud-c680 .hud-left{order:7;margin-left:auto}
+.hud.hud-c680 .hud-combo{order:8}
+.hud.hud-c680 .hud-blade{order:9}
+.hud.hud-c680 .hud-time{order:10;margin-right:auto}
+/* 2행에서는 자리 예약이 곧 줄 높이 고정 — 꺼진 칩도 자리를 지킨다 */
+.hud.hud-c680 .hud-left:not(.on){display:inline-flex}
+.hud.hud-c680 .hud-time:not(.on){display:inline-block}
+.hud.hud-c680[data-mode="campaign"] .hud-time{display:none}
+.hud.hud-c680 .hud-stage span{max-width:18ch}
+.hud.hud-c460{gap:5px;padding:6px 7px !important}
+.hud.hud-c460 .icon-btn{width:31px;height:31px;font-size:13px}
+.hud.hud-c460 .hud-stage span{max-width:12ch;font-size:11.5px}
+.hud.hud-c460 .hud-hearts{min-width:0;padding:3px 6px;font-size:12px}
+.hud.hud-c460[data-mode="endless"] .hud-hearts,
+.hud.hud-c460[data-mode="challenge"] .hud-hearts{min-width:0}
+.hud.hud-c460 .hud-left{min-width:70px}
+.hud.hud-c460 .hud-left em{display:none}   /* "수정" 라벨은 숫자/전체로 충분 */
+.hud.hud-c460 .hud-combo{min-width:66px}
+.hud.hud-c460 .hud-blade{min-width:60px}
+.hud.hud-c460 .hud-time{min-width:58px}
+.hud.hud-c460 .score{min-width:66px;font-size:12.5px;padding:3px 8px}
+.hud.hud-c400 .hud-stage span{display:none}  /* 프롬프트가 배지+이름을 반복한다 */
+.hud.hud-c400 .score::after{display:none}
+.hud.hud-c400 .hud-left{min-width:60px}
+.hud.hud-c400 .hud-combo{min-width:60px;font-size:10px}
+.hud.hud-c400 .hud-time{min-width:52px;font-size:10.5px}
+.hud.hud-c400 .hud-hearts{letter-spacing:-1px}
+.hud.hud-c350{gap:4px;padding:5px 6px !important}
+.hud.hud-c350 .icon-btn{width:29px;height:29px}
+.hud.hud-c350 .hud-hearts{font-size:11.5px;letter-spacing:-2px;padding:3px 5px}
+.hud.hud-c350 .hud-left{min-width:54px}
+.hud.hud-c350 .hud-left #hud-left-t{display:none}  /* 남은 개수만 */
+.hud.hud-c350 .hud-combo{min-width:56px}
+.hud.hud-c350 .hud-blade{min-width:56px;font-size:10px}
+.hud.hud-c350 .hud-time{min-width:48px}
+.hud.hud-c350 .score{min-width:58px;padding:3px 7px}
+/* 모드별 빈 존 보정 — 하트/시간이 없는 모드에서도 존 정렬이 무너지지 않게 */
+.hud:not(.hud-c680)[data-mode="timeattack"] .hud-combo{margin-left:auto}
+.hud.hud-c680[data-mode="timeattack"] .score{margin-left:auto}
+.hud.hud-c680[data-mode="campaign"] .hud-blade{margin-right:auto}
+
+/* ==========================================================================
+   [R4-E] 스테이지 동굴 테마 — 배경·전환·인트로가 같은 색 언어를 쓴다
+   · body[data-stage]는 engine이 인트로 진입 때 심고 타이틀/타 모드에서 걷는다.
+   · --st 값은 engine STAGE_BG.accent와 동일하게 유지할 것(캔버스·DOM 색 일치).
+   · 깊어질수록: ① 청록 얕은 굴 → ② 초록 → ③ 보라 → ④ 호박 → ⑤ ∩하늘/∪보라
+   ========================================================================== */
+body[data-stage="0"]{--st:64,224,208;--st-ink:#0b7a6e;--st-deep:#06333a;--st-mid:#0e6b7a}
+body[data-stage="1"]{--st:110,235,160;--st-ink:#178a4c;--st-deep:#07331f;--st-mid:#127a4a}
+body[data-stage="2"]{--st:190,150,255;--st-ink:#6b45c4;--st-deep:#241550;--st-mid:#5b3fa8}
+body[data-stage="3"]{--st:255,192,77;--st-ink:#a86e00;--st-deep:#3a2200;--st-mid:#9a6205}
+body[data-stage="4"]{--st:96,208,255;--st-ink:#146aa8;--st-deep:#101a4a;--st-mid:#3a3f9e}
+
+/* 인트로 — 카드 뒤 동굴 빛 + 카드 테두리·배지·목표 카드가 스테이지 색으로 */
+body[data-stage] .screen[data-screen="intro"]{
+  background:
+    radial-gradient(72% 42% at 50% 0%, rgba(var(--st),.18), transparent 66%),
+    radial-gradient(56% 34% at 8% 100%, rgba(var(--st),.12), transparent 70%),
+    radial-gradient(56% 34% at 92% 100%, rgba(var(--st),.12), transparent 70%);
+}
+body[data-stage="4"] .screen[data-screen="intro"]{
+  /* ⑤는 ∩ 하늘(왼쪽)·∪ 보라(오른쪽) — 캔버스 가장자리 빛과 같은 배치 */
+  background:
+    radial-gradient(60% 40% at 50% 0%, rgba(96,208,255,.14), transparent 66%),
+    radial-gradient(56% 36% at 6% 100%, rgba(96,208,255,.16), transparent 70%),
+    radial-gradient(56% 36% at 94% 100%, rgba(178,150,255,.18), transparent 70%);
+}
+body[data-stage] .intro-wrap{
+  border-color:rgba(var(--st),.55);
+  box-shadow:0 18px 44px rgba(var(--st),.22),var(--pk-shadow);
+}
+body[data-stage] .intro-badge{color:var(--st-ink) !important}
+body[data-stage] .idot.done{background:rgba(var(--st),.38)}
+body[data-stage] .idot.on{background:var(--st-ink);transform:scaleY(1.5)}
+body[data-stage] .intro-concept{
+  border-left-color:var(--st-ink) !important;
+  background:rgba(var(--st),.08);
+}
+body[data-stage] .intro-goal{
+  background:linear-gradient(180deg,rgba(var(--st),.10),rgba(var(--st),.05));
+  border-color:rgba(var(--st),.45);
+}
+body[data-stage] .intro-goal .ig-k{color:var(--st-ink)}
+
+/* 전환 와이프 — 인트로는 들어갈 동굴 색 패널 + 종유석 실루엣 + 선행 광선.
+   클리어/리포트/타이틀 패널 색은 기존 data-kind 규칙이 그대로 이긴다 */
+.wipe[data-kind="intro"] .wipe-panel{
+  background:
+    repeating-linear-gradient(115deg,rgba(255,255,255,.055) 0 2px,transparent 2px 28px),
+    linear-gradient(105deg,var(--st-deep,#0b2140),var(--st-mid,#123a6b) 58%,rgb(var(--st,26,155,214)));
+}
+.wipe[data-kind="intro"][data-stage="4"] .wipe-panel{
+  background:
+    repeating-linear-gradient(115deg,rgba(255,255,255,.055) 0 2px,transparent 2px 28px),
+    linear-gradient(105deg,#0d2a4a,#3a3f9e 55%,#7a5fd0);
+}
+.wipe .wipe-panel::before{
+  /* 패널 위쪽 종유석 실루엣 — 와이프가 동굴 입구를 쓸고 지나가는 느낌 */
+  content:"";position:absolute;left:0;right:0;top:0;height:9vh;min-height:44px;
+  background:rgba(2,8,18,.28);
+  clip-path:polygon(0 0,100% 0,100% 22%,96% 58%,93% 26%,89% 84%,86% 30%,82% 62%,78% 24%,74% 96%,71% 34%,67% 66%,63% 26%,59% 78%,55% 30%,51% 58%,47% 22%,43% 88%,40% 32%,36% 64%,32% 25%,28% 74%,24% 30%,20% 92%,17% 34%,13% 60%,9% 24%,6% 80%,3% 28%,0 52%);
+}
+.wipe .wipe-panel::after{
+  /* 쓸려 나가는 선행 가장자리 광선 — 칼날 궤적처럼 방향을 읽게 한다 */
+  content:"";position:absolute;top:0;bottom:0;right:0;width:5px;
+  background:rgba(255,255,255,.55);
+  box-shadow:0 0 26px rgba(255,255,255,.65),-14px 0 34px rgba(255,255,255,.18);
+}
+/* 와이프 부제 — 몇 층 동굴인지 + 이번 스테이지 학습 큐 한 줄 */
+.wipe[data-kind="intro"] .wipe-label::after{
+  display:block;margin-top:10px;
+  font-size:clamp(13px,2.6vw,18px);font-weight:800;letter-spacing:.02em;
+  color:rgba(255,255,255,.88);text-shadow:0 2px 0 rgba(0,0,0,.2);
+}
+.wipe[data-kind="intro"][data-stage="0"] .wipe-label::after{content:"동굴 1층 · 소수인가, 합성수인가"}
+.wipe[data-kind="intro"][data-stage="1"] .wipe-label::after{content:"동굴 2층 · ×2·×3 칼날로 쪼개기"}
+.wipe[data-kind="intro"][data-stage="2"] .wipe-label::after{content:"동굴 3층 · ×5·×7·×11 칼날 확장"}
+.wipe[data-kind="intro"][data-stage="3"] .wipe-label::after{content:"동굴 4층 · 지수만큼 같은 칼날 반복"}
+.wipe[data-kind="intro"][data-stage="4"] .wipe-label::after{content:"동굴 5층 · ∩ 공통만, ∪ 전부"}
+
+/* 플레이 캔버스 액자 — 스테이지 색 링(피버·칼날 티어 연출이 우선이라 그때는 비킨다) */
+body[data-stage]:not(.fever):not(.fever2):not(.blade-t3):not(.blade-t4) .canvas-wrap{
+  box-shadow:0 0 0 6px #fff,0 0 0 7px rgba(var(--st),.65),0 0 26px rgba(var(--st),.30),0 24px 48px rgba(31,71,110,.20) !important;
+}
+@media (max-width:767px){
+  body[data-stage]:not(.fever):not(.fever2):not(.blade-t3):not(.blade-t4) .canvas-wrap{
+    box-shadow:0 0 0 4px #fff,0 0 0 5px rgba(var(--st),.65),0 0 18px rgba(var(--st),.28),0 18px 34px rgba(31,71,110,.18) !important;
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  /* 와이프 자체는 기존 규칙으로 숨고, 인트로 색 변화는 정적이라 그대로 둔다 */
+  body[data-stage] .idot.on{transform:none}
+}
+
+/* ==========================================================================
+   [R3-C] 칼날 교체 흐름 — 버튼 간격·반응·잠금 표시 (레이아웃 높이 불변)
+   · 간격 8→6px: 버튼 폭이 조금씩 넓어져 엄지 오터치가 줄고, 밀어 교체할 때
+     버튼 사이 죽은 구간도 짧아진다. 위치·높이는 그대로라 캔버스 크기는 불변.
+   · touch-action:none — 누른 채 옆으로 밀 때 스크롤 제스처가 가로채지 않는다.
+   · .swap 팝 / .deny 흔들림 — 교체·잠금 거부가 소리 없이도 눈에 박힌다.
+   ========================================================================== */
+.blade-bar{gap:6px}
+.blade{touch-action:none;-webkit-user-select:none;user-select:none}
+.blade .bn{transition:transform .12s ease}
+.blade.on .bn{transform:scale(1.14)}
+.blade.swap{animation:bladeSwap .22s cubic-bezier(.2,1.6,.4,1)}
+@keyframes bladeSwap{0%{transform:translateY(-3px) scale(1.09)}100%{transform:translateY(-3px) scale(1)}}
+.blade.deny{animation:bladeDeny .28s ease}
+@keyframes bladeDeny{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}55%{transform:translateX(4px)}80%{transform:translateX(-2px)}}
+.blade.locked .bl{font-weight:900;color:#7d8da6;letter-spacing:0}
+.blade.locked::after{background:#c3d2e2}
+/* 가로 모드 폰에서도 터치 타깃 48px는 지킨다(기존 46px) */
+@media (max-height:500px) and (max-width:1023px){.blade{height:48px}}
+@media (prefers-reduced-motion:reduce){
+  .blade.swap,.blade.deny{animation:none}
+  .blade .bn{transition:none}
+}
+
+/* ==========================================================================
+   [R2-A] 오답 피드백 등급 — 강한 피드(반복)·놓침 피드·반복 배지
+   피드는 표시 전용이라 pointer-events:none을 명시해 베기를 절대 막지 않고,
+   모달 확인 버튼(.wrong-ok)은 auto를 유지해 카드가 열렸을 때만 눌린다.
+   ========================================================================== */
+.feed{pointer-events:none}
+.feed.strong{border-width:2.5px !important}
+.feed.missed{border-color:#ffb37a !important}
+.feed .ft .rep{
+  font-size:9px;font-weight:900;letter-spacing:.04em;color:#fff;background:#c23a55;
+  border-radius:999px;padding:1px 7px;margin-left:auto;flex:0 0 auto;
+}
+.wrong .wrong-ok{pointer-events:auto}
+
+/* ==========================================================================
+   [R4-B] 칼날 성장 체감 — 충전 바 전이 · 하락 칩 피드백 (레이아웃 불변)
+   · 바가 scaleX 점프 대신 0.25초에 걸쳐 차올라/줄어들어 축적이 눈에 남는다.
+     syncHUD가 0.1초마다 값을 써도 전이는 실제 변화 때만 재생된다.
+   · .down은 각성 .up의 거울상 — 아래로 처지며 흔들리고 채도가 빠진다.
+     near 맥동·전설 흐름 애니메이션과 겹치면 하락이 우선한다(뒤 규칙).
+   ========================================================================== */
+.hud-blade i{transition:transform .25s ease}
+.hud-blade.down{animation:bladeDown .5s ease}
+@keyframes bladeDown{
+  0%{transform:translateY(0) scale(1);filter:saturate(1)}
+  30%{transform:translateY(2px) scale(.93);filter:saturate(.35)}
+  55%{transform:translateY(1px) scale(.96) rotate(-1.2deg);filter:saturate(.5)}
+  100%{transform:translateY(0) scale(1);filter:saturate(1)}
+}
+@media (prefers-reduced-motion:reduce){
+  .hud-blade i{transition:none}
+  .hud-blade.down{animation:none;filter:saturate(.45)}
+}
+
+/* ==========================================================================
+   [R5-D] 모바일·접근성 최종 — 세이프에어리어 전 화면 · 터치 타깃 44px ·
+   가로 작은 높이 · 대비/강제색 · 터치 hover 잔상
+   기존 보완([D]/[D2])이 놓친 자리만 메운다:
+   · safe-area가 플레이(≤767px)·오답 카드에만 있어, 가로 폰(폭>767)에서는
+     노치가 HUD·타이틀 버튼을 덮었고 도움말·일시정지도 여백이 없었다.
+   · 타이틀 아이콘 버튼은 크기 지정 자체가 없어 약 28px였다.
+   ========================================================================== */
+
+/* --- 세이프에어리어: 모든 화면·모달 (노치·펀치홀·홈 인디케이터) --- */
+.screen{
+  padding-left:max(clamp(12px,3vw,26px),env(safe-area-inset-left));
+  padding-right:max(clamp(12px,3vw,26px),env(safe-area-inset-right));
+  padding-bottom:max(22px,env(safe-area-inset-bottom));
+}
+.screen[data-screen="play"]{
+  padding-top:max(4px,env(safe-area-inset-top));
+  padding-left:max(clamp(6px,2vw,18px),env(safe-area-inset-left));
+  padding-right:max(clamp(6px,2vw,18px),env(safe-area-inset-right));
+  padding-bottom:max(8px,env(safe-area-inset-bottom));
+}
+@media (min-width:1024px){
+  .screen[data-screen="play"]{padding-top:max(8px,env(safe-area-inset-top))}
+}
+@media (max-width:560px){
+  .screen{
+    padding-left:max(11px,env(safe-area-inset-left));
+    padding-right:max(11px,env(safe-area-inset-right));
+    padding-bottom:max(16px,env(safe-area-inset-bottom));
+  }
+  .screen[data-screen="play"]{
+    padding-left:max(5px,env(safe-area-inset-left));
+    padding-right:max(5px,env(safe-area-inset-right));
+    padding-bottom:max(5px,env(safe-area-inset-bottom));
+  }
+}
+.help,.pause{
+  padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right))
+          max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+}
+.toast{max-width:min(92vw,calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px),var(--toast-w,460px))}
+
+/* --- 터치 타깃 44px — 보이는 모양은 유지하고 누를 범위부터 --- */
+.icon-btn{width:44px;height:44px;display:inline-grid;place-items:center;flex:0 0 auto}
+/* HUD 안 아이콘은 기존 .hud .icon-btn 크기 규칙이 이긴다(표시 크기 불변) */
+.btn.small{min-height:44px}
+a.back{min-height:44px}
+.t-first button{min-height:44px;padding:8px 16px}
+.t-reset{min-height:44px;display:inline-flex;align-items:center}
+.mode-card{min-height:52px}
+.blade{min-height:48px}
+/* HUD 아이콘: 30~34px 표시 + 히트 영역 세로 44px 이상, 가로도 이웃과 닿는 선까지 */
+.hud .icon-btn::after{inset:-7px -3px}
+.hud.hud-c350 .icon-btn::after{inset:-8px -3px}
+
+/* --- 대비 잔여: 작은 글자·스크롤 영역 포커스 링 --- */
+.help-scroll:focus-visible,.wrong-scroll:focus-visible{outline:3px solid #146aa8}
+.blade.locked .bl{color:#556a86}
+.t-road .road b{color:#5f718c}
+.t-road .road em{color:#5f718c}
+.cert-grade[data-grade="C"]{color:#5f718c}
+.score::after{opacity:.9}
+.btn .k{opacity:.78}
+@media (prefers-contrast:more){
+  :root{--pk-dim:#42546e;--dim2:#42546e;--pk-soft:#33465f}
+  .btn,.mode-card,.icon-btn,.blade,a.back{border-color:#7e97b1 !important}
+  .hud,.feed,.help-card,.pause-card,.wrong-card{border-color:#7e97b1 !important}
+  .icon-btn:focus-visible,.mode-card:focus-visible,.t-reset:focus-visible,a.back:focus-visible,
+  .btn:focus-visible,.blade:focus-visible,.wrong-ok:focus-visible,
+  .help-scroll:focus-visible,.wrong-scroll:focus-visible{
+    outline:3px solid #0b4f7c;outline-offset:3px;
+  }
+}
+@media (forced-colors:active){
+  .btn,.mode-card,.icon-btn,.blade,a.back,.t-first button{border:1.5px solid ButtonText}
+  .hud,.feed,.help-card,.pause-card,.wrong-card,.intro-wrap,.pk-card{border:1.5px solid CanvasText}
+  .blade.on{outline:3px solid Highlight;outline-offset:1px}
+  .hud-hearts .h{color:CanvasText}
+  .hud-hearts .h.off{color:GrayText}
+  .help-scroll:focus-visible,.wrong-scroll:focus-visible{outline:3px solid Highlight}
+}
+
+/* --- 터치에서 hover가 눌린 채 남지 않게 (칼날은 이미 hover:hover 게이트) --- */
+@media (hover:none){
+  .btn:hover,.mode-card:hover,a.back:hover,.icon-btn:hover{transform:none}
+}
+/* --- 모션 축소: hover 이동까지 끈다 (상태 표시인 .blade.on 들림은 유지) --- */
+@media (prefers-reduced-motion:reduce){
+  .btn:hover,.mode-card:hover,.blade:hover{transform:none}
+  html{scroll-behavior:auto !important}
+}
+
+/* --- 가로 작은 높이(폰 가로·낮은 창): 타이틀·인트로·클리어가 한 화면에 ---
+   세로로 길게 스크롤해야 시작 버튼이 보이는 상태를 없앤다 */
+@media (max-height:500px) and (min-width:561px){
+  .screen[data-screen="title"] .t-top{padding:6px 0 0}
+  .screen[data-screen="title"] .t-main{
+    grid-template-columns:1.04fr .96fr;gap:clamp(14px,3.4vw,40px);
+    align-items:center;padding:2px 0 6px;
+  }
+  .screen[data-screen="title"] .t-art{
+    order:0;max-height:calc(100dvh - 92px);min-height:0;aspect-ratio:16/10;margin:0;
+  }
+  .screen[data-screen="title"] .t-copy h1{font-size:clamp(26px,4.6vw,40px)}
+  .screen[data-screen="title"] .t-copy .lead{font-size:12.5px;line-height:1.55;margin-top:8px}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:8px}
+  .screen[data-screen="title"] .t-cta{margin-top:10px}
+  .screen[data-screen="title"] .t-modes{grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}
+  .screen[data-screen="title"] .t-road{margin-top:8px}
+  .screen[data-screen="title"] .t-best{margin-top:6px}
+  .intro-wrap{
+    max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain;
+    padding:14px 20px 14px;
+  }
+  .intro-badge{font-size:26px}
+  .intro-wrap h2{font-size:22px;margin-bottom:8px}
+  .intro-concept,.intro-text,.intro-goal,.intro-tip,.intro-boss{margin-bottom:9px}
+  .clear-wrap{padding:8px 0}
+  .clear-badge{width:56px;height:56px;font-size:26px;border-radius:18px;margin-bottom:8px}
+  .clear-wrap h2{font-size:24px;margin-bottom:6px}
+  .clear-conc{margin-bottom:10px}
+  .clear-rows{margin-bottom:12px}
+  .clear-next-info{margin-bottom:12px}
+  .help,.pause{
+    padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+            max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  }
+  .help-card{max-height:calc(100dvh - 24px)}
+  .pause-card{max-height:calc(100dvh - 24px);overflow-y:auto;overscroll-behavior:contain}
+  .pause-card h3{font-size:19px}
+  .pause-sub{margin-bottom:10px}
+}
+
+/* --- 아주 좁은 화면(≤360px): 인증·도움말 여백을 줄여 글자 폭을 지킨다 --- */
+@media (max-width:360px){
+  .cert{padding:20px 14px 16px}
+  .blade-bar{gap:5px}
+  .t-cta .btn.xl{flex:1 1 auto}
+}

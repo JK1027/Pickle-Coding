@@ -999,3 +999,994 @@ body.fever .cust.front .cust-face::before{left:-5px;top:-8px}
   .pk-h{line-height:1.3}
   .pk-f{align-items:center}
 }
+
+/* ==========================================================================
+   영역 D — 손님 카드 재설계: 인내심 이유 문구 온전히 보이기
+   예전엔 손님 4명이 같은 폭이라 앞 손님 라벨('인내심 멈춤 · 재료 오는 중')이
+   데스크톱에서도, 모바일(카드 안쪽 약 25px)에서는 더 심하게 말줄임됐다.
+   · 폭을 앞 손님에게 몰아 준다: 앞 2.6fr / 대기 각 0.8fr. 모바일은 대기
+     손님을 얼굴+순번 칩(30px)으로 줄이고 공방 박스도 좁혀, 360px 화면에서
+     앞 카드 본문이 약 140px가 돼 상태 문구(약 130px)가 한 줄에 들어간다.
+   · 상태 문구는 말줄임을 없애고 머리말+이유로 나눠, 좁으면 단어 단위로
+     접힌다(320px급에서는 두 줄 높이를 미리 잡아 카드가 출렁이지 않는다).
+   · 인내심 % 수치와 팁을 윗줄 배지로 올려 막대만으로 짐작하지 않게 한다.
+     멈춤 중에도 팁 배지가 남아 멈춘 값이 보인다.
+   · 막대는 굵고 진하게, 30%/60% 눈금을 넣고, 낮을수록 색이 단계로 바뀐다
+     (초록→주황→빨강 줄무늬 흐름). 멈춤 중에는 파란 줄무늬로 굳어
+     '안 줄어드는 중'임이 색으로도 보인다. % 배지·카드 테두리·문구 색도
+     같은 단계로 함께 바뀐다.
+   · 대기 손님은 얼굴+순번 배지+주문 미리보기만. 차례가 아닌데 가득 찬
+     것처럼 보이던 가짜 인내심 막대는 엔진 마크업에서 없앴다.
+   ========================================================================== */
+.cust{position:relative}
+.cust-queue{grid-template-columns:minmax(0,2.6fr) repeat(3,minmax(0,.8fr))}
+
+/* ---- 앞 손님: 윗줄(주문 · 인내심 % · 팁) / 막대 / 상태 문구 ---- */
+.cust.front{gap:8px;padding:6px 10px}
+.cust.front .cust-main{gap:3px}
+.cust-top{display:flex;align-items:center;gap:6px;min-width:0}
+.cust-top .cust-order{flex:1 1 auto;font-size:12.5px}
+.cust-pct,.cust-tip{
+  flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;
+  padding:2px 7px;border-radius:99px;white-space:nowrap;
+  font-size:10.5px;font-weight:800;line-height:1.35;
+  font-variant-numeric:tabular-nums;
+}
+.cust-pct{background:#e6f7ec;border:1.5px solid #8fd8a9;color:#14713c}
+.cust-pct .pct-num{font-size:11.5px;font-weight:900}
+.cust.front.mid{border-color:#ffb020}
+.cust.front.mid .cust-pct{background:#fff3d6;border-color:#ffc53d;color:#8a5a00}
+.cust.front.low{border-color:#ff8fa3}
+.cust.front.low .cust-pct{
+  background:#ffe3e3;border-color:#ff8fa3;color:#b4232a;
+  animation:pctPulse .7s ease-in-out infinite;
+}
+@keyframes pctPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+.cust-tip{background:#fff8e6;border:1.5px solid #ffe0a0;color:#8a5f00}
+.cust-tip .tip-price{font-weight:700;color:var(--pk-dim)}
+.cust-tip .tip-price::after{content:" ·"}
+.cust-tip .tip-price:empty{display:none}
+.cust-tip .tip-val{font-weight:900;color:#8f6200}
+/* 좁은 데스크톱(사이드 패널이 무대를 좁힘)에서는 주문값을 접고 팁만 남긴다 */
+@media (max-width:1180px){.cust-tip .tip-price{display:none}}
+
+/* 인내심 막대 — 눈금(30%·60%)이 있는 트랙 + 단계 색 */
+.cust.front .patience{
+  height:9px;
+  background:
+    linear-gradient(90deg,transparent calc(30% - 1px),rgba(31,71,110,.35) calc(30% - 1px),rgba(31,71,110,.35) calc(30% + 1px),transparent calc(30% + 1px)),
+    linear-gradient(90deg,transparent calc(60% - 1px),rgba(31,71,110,.35) calc(60% - 1px),rgba(31,71,110,.35) calc(60% + 1px),transparent calc(60% + 1px)),
+    #e6eef6;
+  box-shadow:inset 0 1px 2px rgba(31,71,110,.18);
+}
+.cust.front .patience i{background:linear-gradient(90deg,#1f9d55,#37c978)}
+.cust.front.mid .patience i{background:linear-gradient(90deg,#e8590c,#ffb020)}
+.cust.front.low .patience i{
+  background-image:
+    repeating-linear-gradient(45deg,rgba(255,255,255,.45) 0 6px,rgba(255,255,255,0) 6px 12px),
+    linear-gradient(90deg,#d92b2b,#ff6b6b);
+  background-size:17px 17px,100% 100%;
+  animation:barStripes .55s linear infinite;
+}
+@keyframes barStripes{to{background-position:17px 0,0 0}}
+.cust.front.served .patience i{background:linear-gradient(90deg,#ffc53d,#ff9f43)}
+.cust.front.missed .patience i,.cust.front.timeout .patience i{background:#c3d2e4}
+
+/* 멈춤 — 카드 전체가 파랗게 굳어 '안 줄어드는 중'임을 알린다 */
+.cust.front.hold{
+  background:linear-gradient(180deg,#f4faff,#e6f2fb);
+  border-color:#8fc1e8;
+  box-shadow:0 4px 0 #bcdfff,0 10px 20px rgba(31,111,178,.16);
+  animation:none;
+}
+.cust.front.hold .cust-pct{background:#e6f2fb;border-color:#8fc1e8;color:#1f6fb2;animation:none}
+.cust.front.hold .patience i{
+  background-image:
+    repeating-linear-gradient(45deg,rgba(255,255,255,.5) 0 6px,rgba(255,255,255,0) 6px 12px),
+    linear-gradient(90deg,#5b8db8,#8fc1e8);
+  background-size:17px 17px,100% 100%;
+  animation:none;
+}
+
+/* 상태 문구 — 말줄임 없이 머리말 + 이유가 온전히 보인다 */
+.cust.front .cust-label{
+  display:block;white-space:normal;overflow:visible;text-overflow:clip;
+  word-break:keep-all;font-size:11px;line-height:1.35;min-height:1.35em;
+  color:#8a5f00;
+}
+.cust-status{font-weight:900}
+.cust-reason{font-weight:700;color:#7a5c00}
+.cust-reason::before{content:" · ";color:var(--pk-dim)}
+.cust-reason:empty{display:none}
+.cust.front.hold .cust-label{color:#1f6fb2}
+.cust.front.hold .cust-reason{color:#3d7ab0}
+.cust.front.low:not(.hold) .cust-label{color:#b4232a}
+.cust.front.low:not(.hold) .cust-reason{color:#c2455e}
+.cust.front.served .cust-label{color:#1f8a4d}
+.cust.front.served .cust-reason{color:#2f9e5f}
+.cust.front.missed .cust-label,.cust.front.timeout .cust-label{color:#b4232a}
+.cust.front.missed .cust-reason,.cust.front.timeout .cust-reason{color:#c2455e}
+
+/* ---- 대기 손님: 얼굴 + 순번 배지 + 주문 미리보기 (세로 쌓기) ---- */
+.cust.wait{
+  flex-direction:column;justify-content:center;gap:3px;
+  padding:5px 6px;text-align:center;
+  opacity:.85;background:rgba(255,255,255,.78);
+}
+.cust.wait.next{
+  opacity:1;border-color:#ffd9a0;
+  background:linear-gradient(180deg,#fffdf4,#fff6e2);
+}
+.cust.wait.next::after{
+  content:"다음";position:absolute;left:-4px;top:-8px;z-index:1;
+  padding:1px 6px;border-radius:99px;
+  background:#f08c00;color:#fff;
+  font-size:9px;font-weight:900;line-height:1.5;
+}
+.cust.wait .cust-face{width:28px;height:28px;font-size:18px}
+.cust.wait .cust-main{flex:0 1 auto;width:100%;align-items:center;gap:1px}
+.cust.wait .cust-order{max-width:100%;font-size:11px;color:var(--pk-soft)}
+.cust.wait.next .cust-order{color:var(--pk-ink)}
+.cust-pos{
+  position:absolute;right:-4px;top:-4px;z-index:1;
+  width:17px;height:17px;border-radius:50%;
+  background:#5b6f8a;color:#fff;border:2px solid #fff;
+  font-size:10px;font-weight:900;font-style:normal;line-height:1;
+  display:grid;place-items:center;
+}
+.cust.wait.next .cust-pos{background:#f08c00}
+.cust.wait.empty{opacity:.55}
+
+/* ---- 태블릿·큰 폰: 앞 손님을 더 넓게, 대기 주문은 작게 ---- */
+@media (max-width:767px){
+  .cust-queue{grid-template-columns:minmax(0,2.2fr) repeat(3,minmax(0,.62fr));gap:4px}
+  .cust.front{gap:6px;padding:5px 8px}
+  .cust.front .cust-label{font-size:10.5px}
+  .cust.front .patience{height:8px}
+  .cust-pct,.cust-tip{font-size:10px;padding:1px 6px}
+  .cust-pct .pct-num{font-size:11px}
+  .cust.wait .cust-face{width:26px;height:26px;font-size:16px}
+  .cust.wait .cust-order{font-size:9.5px}
+}
+
+/* ---- 모바일: 대기 손님은 얼굴+순번 칩, 앞 손님이 남은 폭을 다 쓴다 ---- */
+@media (max-width:560px){
+  .shop-box{flex-basis:96px}
+  .shop-next{display:none}
+  .cust-queue{grid-template-columns:minmax(0,1fr) repeat(3,30px);gap:3px}
+  .cust.front{gap:5px;padding:5px 6px}
+  .cust.front .cust-label{font-size:10px;letter-spacing:-.02em}
+  /* 앞 주문 식은 바로 위 주문 카드와 중복이라 접고 배지를 양끝에 둔다 */
+  .cust.front .cust-order{display:none}
+  .cust-top{justify-content:space-between}
+  .cust.wait{padding:4px 2px}
+  .cust.wait .cust-main{display:none}
+  .cust.wait .cust-face{width:27px;height:27px;font-size:17px}
+  .cust-pos{width:15px;height:15px;font-size:9px;right:-3px;top:-3px}
+}
+/* 폭이 조금 넉넉한 구간에서는 공방 다음 업그레이드 안내를 되살린다 */
+@media (min-width:481px) and (max-width:767px){
+  .shop-box{flex-basis:118px}
+  .shop-next{display:block}
+}
+@media (max-width:480px){
+  /* 공방 박스를 세로로 좁혀 앞 손님 카드 폭을 지킨다
+     (360px에서 앞 카드 본문 약 140px — 상태 문구 약 130px가 한 줄에 든다) */
+  .shop-box{flex-basis:88px;padding:5px 7px}
+  .shop-top{flex-direction:column;align-items:flex-start;gap:1px}
+  #shop-lv{font-size:10px;max-width:100%}
+  .shop-coins{font-size:11px}
+}
+@media (max-width:440px){
+  .shop-box{flex-basis:64px}
+  .cust.wait .cust-face{width:23px;height:23px;font-size:15px}
+}
+@media (max-width:400px){
+  .cust.front .cust-label{font-size:10px}
+  .cust-pct,.cust-tip{font-size:9.5px;padding:1px 5px}
+}
+@media (max-width:359px){
+  /* 상태 문구가 두 줄로 접히는 구간에서는 높이를 미리 잡아 출렁임을 막는다 */
+  .cust.front .cust-label{min-height:2.7em}
+}
+@media (max-width:340px){
+  /* 아주 좁으면 % 배지의 낱말을 접는다 */
+  .pct-word{display:none}
+}
+
+/* ---- 짧은 세로 화면: 이유 문구는 숨기지 않고 압축만 한다 ---- */
+@media (max-width:767px) and (max-height:720px){
+  .cust.front{padding:4px 8px}
+  .cust.front .cust-main{gap:2px}
+  .cust.front .cust-label{font-size:10px;line-height:1.3}
+  .cust.front .patience{height:7px}
+  .cust-pct,.cust-tip{padding:0 6px;line-height:1.5}
+}
+@media (max-height:520px){
+  /* 가로 모드 — 예전 규칙은 라벨을 숨겼지만, 이유 문구는 여기서도 보인다 */
+  .cust.front{padding:3px 8px}
+  .cust.front .cust-main{gap:2px}
+  .cust.front .cust-label{display:block;font-size:10px;line-height:1.3;min-height:1.3em}
+  .cust.front .patience{height:6px}
+  .cust-pct,.cust-tip{font-size:9.5px;padding:0 6px}
+  .cust.wait .cust-face{width:22px;height:22px;font-size:14px}
+  .cust.wait .cust-order{font-size:9px}
+  .cust.wait.next::after{top:-7px}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .cust.front.low .cust-pct,.cust.front.low .patience i{animation:none!important}
+}
+@media (forced-colors:active){
+  .cust-pct,.cust-tip,.cust-pos,.cust.wait.next::after{border:1px solid ButtonText}
+}
+
+/* ==========================================================================
+   영역 B (3회차) — 셰프봇·손님 캐릭터 반응 재구축
+   손님 말풍선(인사·항의·임박·서빙 감사), 입장/전진/승격/퇴장 연출,
+   대기 손님 idle, 표정 단계. 엔진이 카드 HTML을 동적값과 분리해
+   애니메이션이 % 갱신마다 재생되지 않는다. RM은 전역 규칙이 끈다.
+   ========================================================================== */
+.cust{overflow:visible}
+/* 손님 말풍선 — 앞 손님 카드 위쪽에 톡 튀어 오른다. 상시 표시가 아니라
+   인사·항의·임박·감사 순간에만 .on이 붙는다(엔진 syncPatience). */
+.cust-say{
+  position:absolute;left:38px;top:-15px;z-index:6;pointer-events:none;
+  max-width:min(230px,72vw);padding:4px 10px;border-radius:999px;
+  background:#fff;border:2px solid #ffc53d;color:#7a5200;
+  font-size:11px;font-weight:900;line-height:1.3;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;
+  box-shadow:0 4px 12px rgba(196,141,0,.28);
+  opacity:0;transform:translateY(5px) scale(.82);transform-origin:18px 100%;
+  transition:opacity .18s ease,transform .22s cubic-bezier(.2,1.6,.4,1);
+}
+.cust-say::after{
+  content:"";position:absolute;left:14px;bottom:-6px;width:9px;height:9px;
+  background:#fff;border-right:2px solid #ffc53d;border-bottom:2px solid #ffc53d;
+  transform:rotate(45deg);border-bottom-right-radius:3px;
+}
+.cust-say.on{opacity:1;transform:translateY(0) scale(1)}
+.cust-say.urgent{border-color:#ff8fa3;color:#b4232a}
+.cust-say.urgent::after{border-color:#ff8fa3}
+.cust.front.urgent .cust-say.on{animation:sayShake .45s ease-in-out infinite}
+@keyframes sayShake{0%,100%{transform:translateX(0)}30%{transform:translateX(-1.5px)}70%{transform:translateX(1.5px)}}
+.cust.front.served .cust-say{border-color:#8fd8a9;color:#14713c}
+.cust.front.served .cust-say::after{border-color:#8fd8a9}
+.cust.front.missed .cust-say,.cust.front.timeout .cust-say{border-color:#b9c9dc;color:#44607e}
+.cust.front.missed .cust-say::after,.cust.front.timeout .cust-say::after{border-color:#b9c9dc}
+
+/* 입장 — 오른쪽에서 미끄러져 들어와 제자리에 앉는다(순번 시차 --d) */
+.cust.cast-enter{animation:custEnter .55s cubic-bezier(.2,1.25,.35,1) both;animation-delay:var(--d,0s)}
+@keyframes custEnter{
+  0%{opacity:0;transform:translateX(34px) scale(.92)}
+  60%{opacity:1;transform:translateX(-3px) scale(1.02)}
+  100%{opacity:1;transform:translateX(0) scale(1)}
+}
+/* 전진 — 앞사람이 빠진 만큼 한 칸씩 다가온다 */
+.cust.cast-advance{animation:custAdvance .5s cubic-bezier(.25,1.2,.4,1) both;animation-delay:var(--d,0s)}
+@keyframes custAdvance{
+  0%{transform:translateX(26px)}
+  65%{transform:translateX(-2px)}
+  100%{transform:translateX(0)}
+}
+/* 승격 — 다음 차례에서 앞 손님으로: 크게 톡 튀며 금빛 링 */
+.cust.cast-promoted{animation:custPromoted .6s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes custPromoted{
+  0%{transform:translateX(30px) scale(.94)}
+  55%{transform:translateX(0) scale(1.045);box-shadow:0 4px 0 #ffe0a0,0 0 0 4px rgba(255,197,61,.55)}
+  100%{transform:translateY(-1px) scale(1)}
+}
+/* 퇴장 — 서빙받으면 맛있게 먹고 왼쪽으로, 놓치면 처져서 물러난다.
+   다음 라운드 전환(서빙 900ms·놓침 1400ms) 직전에 끝나 빈틈이 없다. */
+.cust.front.served.cast-leaving{animation:custLeaveHappy .92s ease both}
+@keyframes custLeaveHappy{
+  0%{transform:translateY(-1px);opacity:1}
+  30%{transform:translateY(-5px) scale(1.02);opacity:1}
+  58%{transform:translateX(0);opacity:1}
+  100%{transform:translateX(-30px) scale(.95);opacity:.18}
+}
+.cust.front.missed.cast-leaving{animation:custLeaveSad 1.38s ease both}
+@keyframes custLeaveSad{
+  0%{transform:translateY(-1px);opacity:1}
+  35%{transform:translateY(3px) rotate(-1deg);opacity:.9}
+  70%{transform:translateY(3px);opacity:.75}
+  100%{transform:translateX(-26px) translateY(4px);opacity:.15}
+}
+/* 시간초과는 오답 카드 뒤에서 기다리므로 퇴장 대신 처짐만 남긴다 */
+.cust.front.timeout.cast-leaving{animation:custDroop .7s ease both}
+@keyframes custDroop{0%{transform:translateY(-1px)}100%{transform:translateY(3px) rotate(-.6deg)}}
+/* 먹는 얼굴 — 튀어 오르고 오물오물 씹는다 */
+.cust.served .cust-face{animation:custEat .9s cubic-bezier(.2,1.4,.4,1)}
+@keyframes custEat{
+  0%{transform:translateY(0) scale(1)}
+  25%{transform:translateY(-7px) scale(1.16)}
+  45%{transform:translateY(0) scale(1.05,.92)}
+  62%{transform:translateY(-2px) scale(1.08,1.02)}
+  80%{transform:translateY(0) scale(1.04,.95)}
+  100%{transform:translateY(0) scale(1)}
+}
+/* 표정 배지 교체 팝 */
+.cust-mood.pop{animation:moodPop .4s cubic-bezier(.2,1.6,.4,1)}
+/* 인내심 한계 — 얼굴이 더 빠르게 흔들리고 카드가 붉게 맥동 */
+.cust.front.urgent .cust-face{animation:custWorry .32s ease-in-out infinite}
+.cust.front.urgent{animation:patiencePulse .45s ease-in-out infinite}
+/* 대기 손님 idle — 제각기 박자로 살랑이고, 다음 차례는 앞을 엿본다.
+   환호/움찔/입장 연출 중에는 그쪽 애니메이션이 우선한다. */
+.cust.wait:not(.next):not(.cheer):not(.flinch) .cust-face{animation:custIdle 2.6s ease-in-out infinite}
+.cust.wait:nth-child(3) .cust-face{animation-delay:.7s}
+.cust.wait:nth-child(4) .cust-face{animation-delay:1.3s}
+@keyframes custIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px) rotate(2deg)}}
+.cust.wait.next:not(.cheer):not(.flinch) .cust-face{animation:custPeek 1.9s ease-in-out infinite}
+@keyframes custPeek{
+  0%,100%{transform:translateX(0) rotate(0)}
+  45%{transform:translateX(-3px) rotate(-5deg) scale(1.07)}
+  70%{transform:translateX(-3px) rotate(-5deg) scale(1.07)}
+}
+.cust.wait.next{border-color:#ffe0a0}
+@media (max-width:767px){
+  .cust-say{left:26px;top:-13px;font-size:9.5px;padding:3px 8px;max-width:min(170px,64vw)}
+  .cust-say::after{left:10px}
+}
+
+/* ==========================================================================
+   영역 C (10회차) — 공방 성장 눈덩이 가시화 재구축
+   · Lv.1~5 사다리: 지난 단계는 채워지고 다음 단계가 목표로 남는다.
+   · 다음 목표 문구는 모바일에서도 숨기지 않는다(예전 display:none 규칙을
+     이 블록이 뒤에서 덮는다). 좁으면 두 줄까지 허용해 잘리지 않게 한다.
+   · 코인 카운트업과 맞춘 진행바(짧은 전환)·채우는 중 반짝임·도착 펄스.
+   ========================================================================== */
+.shop-ladder{display:flex;align-items:center;gap:3px}
+.shop-pip{
+  flex:1 1 0;text-align:center;font-size:11px;line-height:1.5;
+  border-radius:99px;background:rgba(120,140,170,.14);
+  filter:grayscale(1);opacity:.45;
+  transition:background .3s,opacity .3s,filter .3s,transform .3s;
+}
+.shop-pip.done{background:linear-gradient(180deg,#ffe681,#ffc53d);filter:none;opacity:1}
+.shop-pip.cur{
+  background:linear-gradient(180deg,#fff3d6,#ffe0a0);filter:none;opacity:1;
+  box-shadow:inset 0 0 0 1.5px #f2b52c;transform:scale(1.12);
+}
+.shop-pip.goal{filter:grayscale(.35);opacity:.8;box-shadow:inset 0 0 0 1.5px rgba(242,181,44,.65)}
+.shop-pip.goal.near{animation:pipNear .7s ease-in-out infinite alternate}
+@keyframes pipNear{from{transform:scale(1);box-shadow:inset 0 0 0 1.5px rgba(242,181,44,.65)}
+  to{transform:scale(1.22);box-shadow:inset 0 0 0 2px #f2b52c,0 0 9px rgba(255,197,61,.8)}}
+.shop-prog{position:relative}
+.shop-prog i{transition:width .09s linear}
+.shop-box.filling .shop-prog i{animation:progGlow .45s ease-in-out infinite alternate}
+.shop-box.catch{animation:shopCatch .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes shopCatch{0%{transform:scale(1)}35%{transform:scale(1.035)}100%{transform:scale(1)}}
+.shop-coins.catch{animation:coinCatch .32s cubic-bezier(.2,1.6,.4,1)}
+.shop-coins.catch-big{animation:coinCatchBig .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes coinCatch{0%{transform:scale(1)}45%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes coinCatchBig{0%{transform:scale(1)}35%{transform:scale(1.42) rotate(-3deg)}65%{transform:scale(.96)}100%{transform:scale(1)}}
+/* +N 영수증 — 코인이 도착할 즈음 공방 박스 위로 떠오른다 */
+.shop-gain{
+  position:absolute;right:8px;top:-4px;z-index:3;pointer-events:none;
+  font-size:12px;font-weight:900;color:#8f6200;white-space:nowrap;
+  text-shadow:0 1px 0 #fff,0 0 6px rgba(255,230,160,.9);opacity:0;
+}
+.shop-gain.show{animation:shopGain 1.5s ease .45s both}
+@keyframes shopGain{
+  0%{opacity:0;transform:translateY(6px) scale(.8)}
+  22%{opacity:1;transform:translateY(-4px) scale(1.12)}
+  45%{transform:translateY(-8px) scale(1)}
+  100%{opacity:0;transform:translateY(-20px) scale(1)}
+}
+/* 다음 목표는 어느 폭에서도 보인다 — 성장 동기를 숨기지 않는다 */
+.shop-next{display:block}
+@media (max-width:767px){
+  .shop-pip{font-size:9.5px;line-height:1.45}
+}
+@media (max-width:560px){
+  .shop-box{flex-basis:118px}
+  .shop-next{display:block;font-size:8.5px;white-space:normal;line-height:1.3}
+}
+@media (max-width:480px){
+  .shop-box{flex-basis:104px}
+  .shop-next{font-size:8px}
+}
+@media (max-width:440px){
+  .shop-box{flex-basis:92px;padding:5px 6px}
+  .shop-pip{font-size:8.5px}
+}
+@media (max-height:520px){
+  .shop-next{display:block;font-size:8.5px;white-space:nowrap}
+  .shop-ladder{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+  .shop-pip.goal.near,.shop-box.catch,.shop-coins.catch,.shop-coins.catch-big,
+  .shop-gain.show,.shop-box.filling .shop-prog i{animation:none!important}
+  .shop-gain.show{opacity:0}
+}
+@media (forced-colors:active){
+  .shop-pip{border:1px solid ButtonText}
+  .shop-pip.cur{outline:2px solid Highlight}
+}
+/* 사다리와 진행바는 한 줄 — 모바일 세로 공간을 먹지 않게 */
+.shop-mid{display:flex;align-items:center;gap:6px}
+.shop-mid .shop-ladder{flex:1.15 1 0;min-width:0}
+.shop-mid .shop-prog{flex:1 1 0;min-width:0}
+@media (max-width:560px){
+  .shop-box{flex-basis:104px}
+}
+@media (max-width:480px){
+  .shop-box{flex-basis:96px}
+  .shop-top{flex-direction:row;align-items:baseline}
+  #shop-lv{max-width:60%}
+  .shop-mid .shop-ladder{display:none}
+}
+@media (max-width:440px){
+  .shop-box{flex-basis:82px}
+  .shop-next{font-size:7.5px}
+}
+
+/* ==========================================================================
+   영역 E (3회차) — 모바일·접근성 재구축
+   360px에서 눈에 보이던 문제만 골라 고친다:
+   ① 타이틀에서 시작 버튼이 여정·기록 아래로 밀려 첫 화면 밖이던 것
+      → 모바일에서는 CTA·모드를 리드 바로 아래로 끌어올린다(순서만 변경).
+   ② HUD가 콤보·피버·시간이 함께 뜰 때 두 줄로 접혀 캔버스가 출렁이던 것
+      → 한 줄 고정 + 배지 압축. 힌트(prompt)는 두 줄 높이를 미리 잡는다.
+   ③ 공방 이름('Lv.1 작은 공방')이 64px 박스에서 말줄임으로 잘리던 것
+      → 두 줄로 접어 전부 보이게 한다. 주문 식도 말줄임 대신 접는다.
+   ④ 터치 타깃: 아이콘·뒤로가기·기록 지우기를 실제로 44px 이상으로.
+   ⑤ 대비: 작은 글자용 dim을 한 단계 진하게, 피버 콤보 배경을 진하게.
+   ⑥ 포커스: 키보드로 게임 영역에 들어왔을 때 캔버스 액자에 링 표시.
+   ========================================================================== */
+
+/* ---- ⑤ 대비 ---- */
+:root{--pk-dim:#4e637e;--dim2:#4e637e}
+.combo-pill.fever{background:linear-gradient(120deg,#d81b60,#ad1457);border-color:#ad1457}
+.hearts .h.off{color:#93a9c4 !important}
+.cust-reason{color:#6e5200}
+.shop-next{color:#4e637e}
+
+/* ---- ⑥ 포커스 ---- */
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{
+  outline:3px solid #1565c0;outline-offset:2px;border-radius:8px;
+}
+.stage:focus{outline:none}
+.stage:focus-visible{outline:none}
+.stage:focus-visible .canvas-wrap{
+  box-shadow:0 0 0 4px #fff,0 0 0 7px #1565c0,0 18px 34px rgba(31,71,110,.22) !important;
+}
+.canvas-wrap{-webkit-touch-callout:none}
+button,a{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+
+/* ---- ④ 터치 타깃 (거친 포인터) ---- */
+@media (pointer:coarse){
+  .icon-btn{width:44px;height:44px;font-size:17px}
+  .hud .icon-btn{width:40px;height:40px;font-size:15px}
+  .t-top .back{min-height:44px;display:inline-flex;align-items:center;padding:8px 14px}
+  .t-reset{min-height:44px;padding:10px 2px;font-size:12px}
+  .mode-card{min-height:58px}
+  .btn.small{min-height:44px;padding:10px 14px}
+  .pause-sound .btn{min-height:44px}
+}
+
+/* ---- ① 타이틀 모바일 순서: 행동(CTA·모드)을 먼저 ---- */
+@media (max-width:560px){
+  .t-copy{display:flex;flex-direction:column}
+  .t-copy .kicker{order:1}
+  .t-copy h1{order:2}
+  .t-copy .lead{order:3}
+  .t-copy .t-cta{order:4;margin-top:16px;flex-direction:column;gap:8px}
+  .t-copy .t-cta .btn{width:100%;min-height:54px}
+  .t-copy .t-modes{order:5;margin-top:9px}
+  .t-copy .t-steps{order:6;margin-top:16px}
+  .t-copy .facts{order:7}
+  .t-copy .t-journey{order:8}
+  .t-copy .t-next-goal{order:9}
+  .t-copy .t-records{order:10}
+  .t-copy .t-reset{order:11;align-self:flex-start}
+  .t-steps{gap:5px}
+  .t-steps div{padding:7px 8px}
+  .t-steps b{font-size:11.5px;line-height:1.35;word-break:keep-all}
+  .t-journey li{padding:7px 1px 6px}
+  .t-journey li span{font-size:10px}
+  .t-records b{white-space:normal;line-height:1.3}
+  .t-records small{white-space:normal;line-height:1.35}
+  .t-art{max-height:158px}
+}
+
+/* ---- ②③ 플레이 360px: HUD 한 줄 · 힌트 높이 고정 · 잘림 제거 ---- */
+@media (max-width:560px){
+  .screen[data-screen="play"] .hud{flex-wrap:nowrap;min-height:46px;padding:4px 6px !important}
+  .hud-stage{flex:0 0 auto}
+  .hud-right{flex:1 1 auto;min-width:0;justify-content:flex-end;gap:4px}
+  .combo-pill.on,.fever-badge.on{padding:2px 6px;font-size:9.5px;white-space:nowrap}
+  .fever-badge{font-size:8.5px}
+  .hud-time{font-size:11px;min-width:2.8em}
+  .hearts{font-size:10.5px}
+  .score{font-size:12px;min-width:2.2em}
+  /* 힌트 문장이 한 줄↔두 줄로 바뀌며 캔버스가 리사이즈되던 것 방지 */
+  .prompt{min-height:32px;display:flex;align-items:center;justify-content:center}
+  /* 주문 식 말줄임 제거 — 긴 식은 접어서 전부 보인다 */
+  .o-ex{white-space:normal;overflow:visible;text-overflow:clip;
+    word-break:keep-all;overflow-wrap:anywhere;line-height:1.25}
+  .o-ask{font-size:11.5px}
+  /* 공방 이름 두 줄 허용 — 'Lv.1 작은 공방'이 잘리지 않는다 */
+  .shop-box{flex-basis:78px}
+  #shop-lv{white-space:normal;overflow:visible;text-overflow:clip;
+    font-size:10px;line-height:1.3;word-break:keep-all}
+  .cust.front .cust-label{font-size:10.5px}
+  .cust-pct,.cust-tip{font-size:10px}
+  /* 인트로: 출격 버튼이 긴 설명 아래로 사라지지 않게 하단 고정 */
+  .intro-foot{position:sticky;bottom:8px;z-index:2;background:#fff;
+    padding:10px 0 4px;box-shadow:0 -14px 20px rgba(255,255,255,.94)}
+  .intro-foot .btn{min-height:54px;font-size:15px}
+  .report-actions{flex-direction:column}
+  .report-actions .btn{width:100%;min-height:52px}
+  .clear-actions .btn{min-height:52px}
+  .help-card{padding:16px 15px}
+  .pause-card{padding:16px 15px 13px}
+}
+@media (max-width:380px){
+  .hud .icon-btn{width:38px;height:38px}
+  .combo-pill.on{max-width:64px;overflow:hidden;text-overflow:ellipsis}
+  .shop-box{flex-basis:72px}
+  .cust.wait .cust-face{width:24px;height:24px}
+}
+
+/* ---- 모션 줄이기: 스크롤·전환까지 정지 (캔버스는 엔진 RM이 담당) ---- */
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto !important}
+  .btn,.mode-card,.icon-btn{transform:none !important}
+}
+@media (max-height:520px){
+  .prompt{min-height:16px}
+  .screen[data-screen="play"] .hud{min-height:0}
+  .intro-foot{position:static;box-shadow:none;padding:0}
+}
+
+/* ==========================================================================
+   영역 B (r4) — 콤보·피버 연출 재구축 (표시층)
+   팝은 제목+부제 두 줄, 단계(tier)가 클수록 크게. 끊김은 떨어지며 기울고,
+   피버 진입은 회전하며 터지고, 자연 종료는 작고 부드럽게 식는다.
+   HUD 필은 1연속부터 ●●○ 점으로 피버까지의 거리를, 끊기면 잔상으로 남는다.
+   ========================================================================== */
+
+/* ---- 팝 구조 ---- */
+.combo-pop{
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  width:max-content;max-width:94vw;white-space:nowrap;
+}
+.combo-pop .combo-main{line-height:1.05}
+.combo-pop .combo-sub{
+  font-family:var(--sans);font-size:12.5px;font-weight:800;letter-spacing:.01em;
+  color:#7a5200;background:rgba(255,255,255,.94);
+  border:1.5px solid #ffe0a0;border-radius:999px;padding:2px 11px;
+  box-shadow:0 3px 10px rgba(196,141,0,.20);text-shadow:none;
+}
+.combo-pop.tier1{font-size:23px}
+.combo-pop.tier2{font-size:29px}
+.combo-pop.tier3{font-size:35px}
+.combo-pop.near{color:#e07b00 !important}
+.combo-pop.fever{font-size:38px}
+.combo-pop.fever .combo-sub{color:#ad1457;border-color:#ffb3d1}
+.combo-pop.fever-on{color:#e0539a !important;text-shadow:0 2px 0 #fff,0 0 20px rgba(224,83,154,.55) !important}
+.combo-pop.break{font-size:24px}
+.combo-pop.break.tier2{font-size:28px}
+.combo-pop.break.tier3{font-size:33px}
+.combo-pop.break.small{font-size:19px}
+.combo-pop.break .combo-sub{color:#a3344a;border-color:#ffd0d9}
+.combo-pop.fever-end{font-size:20px;color:#8a6d1f !important;
+  text-shadow:0 2px 0 #fff,0 0 12px rgba(255,197,61,.45) !important}
+.combo-pop.fever-end .combo-sub{color:#7a6200}
+
+/* ---- 팝 움직임: 종류마다 다른 궤적 ---- */
+.combo-pop.show{animation:comboPopR4 .95s cubic-bezier(.2,1.4,.4,1) both}
+.combo-pop.fever.show{animation:comboFeverR4 1.35s cubic-bezier(.16,1.3,.3,1) both}
+.combo-pop.break.show{animation:comboBreakR4 1.1s cubic-bezier(.3,.7,.4,1) both}
+.combo-pop.fever-end.show{animation:comboEndR4 1.15s ease both}
+@keyframes comboPopR4{
+  0%{opacity:0;transform:translate(-50%,12px) scale(.6)}
+  18%{opacity:1;transform:translate(-50%,0) scale(1.12)}
+  32%{transform:translate(-50%,-3px) scale(1)}
+  72%{opacity:1;transform:translate(-50%,-9px) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-28px) scale(.96)}
+}
+@keyframes comboFeverR4{
+  0%{opacity:0;transform:translate(-50%,16px) scale(.45) rotate(-5deg)}
+  16%{opacity:1;transform:translate(-50%,0) scale(1.22) rotate(2deg)}
+  30%{transform:translate(-50%,-4px) scale(1) rotate(0deg)}
+  78%{opacity:1;transform:translate(-50%,-10px) scale(1.02)}
+  100%{opacity:0;transform:translate(-50%,-30px) scale(.97)}
+}
+@keyframes comboBreakR4{
+  0%{opacity:0;transform:translate(-50%,-6px) scale(1.15)}
+  14%{opacity:1;transform:translate(-50%,0) scale(1) rotate(-1.5deg)}
+  30%{transform:translate(calc(-50% - 4px),3px) rotate(-2.5deg)}
+  46%{transform:translate(calc(-50% + 3px),6px) rotate(-1deg)}
+  74%{opacity:1;transform:translate(-50%,12px) rotate(-2deg)}
+  100%{opacity:0;transform:translate(-50%,26px) rotate(-3deg) scale(.95)}
+}
+@keyframes comboEndR4{
+  0%{opacity:0;transform:translate(-50%,-8px) scale(1.04)}
+  18%{opacity:1;transform:translate(-50%,0) scale(1)}
+  76%{opacity:1;transform:translate(-50%,6px)}
+  100%{opacity:0;transform:translate(-50%,16px) scale(.97)}
+}
+
+/* ---- HUD 콤보 필: 단계·임박·끊김 잔상 ---- */
+.combo-pill{font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.combo-pill.tier2{border-color:#ffc53d;background:linear-gradient(180deg,#fff8e1,#ffe9b0)}
+.combo-pill.tier3{border-color:#ff9f43;color:#8a4d00;
+  background:linear-gradient(180deg,#fff3d6,#ffd98a);box-shadow:0 2px 0 #e8a33d,0 0 10px rgba(255,159,67,.45)}
+.combo-pill.near{border-color:#ff9f43;color:#b35c00;
+  box-shadow:0 2px 0 #ffc98a,0 0 0 2px rgba(255,197,61,.55),0 0 12px rgba(255,159,67,.5)}
+.combo-pill.broken{
+  color:#a3344a;background:linear-gradient(180deg,#fff5f7,#ffe3ea);
+  border-color:#ffb3c2;box-shadow:0 2px 0 #f2b8c6;
+  animation:comboBrokenPill .5s ease both;
+}
+.combo-pill.broken.was-fever{color:#fff;border-color:#c22e4d;
+  background:linear-gradient(120deg,#e2576f,#c22e4d);box-shadow:0 2px 0 #8f1d33}
+@keyframes comboBrokenPill{
+  0%{transform:scale(1.18) rotate(-2deg)}
+  35%{transform:translateX(-2px) rotate(1.5deg)}
+  60%{transform:translateX(2px) rotate(-1deg)}
+  100%{transform:none}
+}
+
+/* ---- 피버 배지: 진입 펄스 + 남은 초 ---- */
+.fever-badge{font-variant-numeric:tabular-nums;white-space:nowrap}
+.fever-badge.on.enter{animation:feverEnterBadge .55s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes feverEnterBadge{
+  0%{transform:scale(.6) rotate(-4deg)}
+  40%{transform:scale(1.22);box-shadow:0 2px 0 #d99a00,0 0 18px rgba(255,197,61,.95)}
+  55%{transform:scale(1.28) rotate(2deg)}
+  100%{transform:scale(1.06)}
+}
+/* 종료 임박이면 배지뿐 아니라 액자 글로우도 빨라진다 */
+body.fever.fever-ending .canvas-wrap{animation-duration:.42s}
+/* 자연 종료: 액자가 한 번 식으며 가라앉는다(실패의 흔들림과 구분) */
+body.fever-out .canvas-wrap{animation:feverOutWrap .65s ease both}
+@keyframes feverOutWrap{
+  0%{filter:saturate(1.25) brightness(1.05)}
+  100%{filter:saturate(1) brightness(1)}
+}
+
+@media (max-width:560px){
+  .combo-pop.tier1{font-size:20px}
+  .combo-pop.tier2{font-size:25px}
+  .combo-pop.tier3{font-size:30px}
+  .combo-pop.fever{font-size:31px}
+  .combo-pop.break{font-size:21px}
+  .combo-pop .combo-sub{font-size:11.5px;padding:2px 9px}
+}
+@media (max-width:380px){
+  /* 점(●●○)+연속+배율이 말줄임에 잘리지 않게 조금만 넓힌다 */
+  .combo-pill.on{max-width:86px}
+  .combo-pop{white-space:normal;text-align:center}
+}
+
+/* 모션 줄이기: 움직임은 끄되 팝 자체는 보여야 한다.
+   (기존 규칙은 animation:none이라 opacity:0인 팝이 아예 안 보였다) */
+@media (prefers-reduced-motion:reduce){
+  .combo-pop.show{opacity:1;transform:translate(-50%,0)}
+  .combo-pill.broken,.fever-badge.on.enter,
+  body.fever-out .canvas-wrap{animation:none !important}
+}
+
+/* ==========================================================================
+   영역 C (4회차) — HUD·주문 카드 가독성 재구축
+   ① HUD 핵심 수치(점수·하트·시간)를 라벨 칩으로: 숫자만 있던 점수,
+      라벨 없던 하트, 어느 시계인지 모르던 '26초'를 한눈에 구분한다.
+      진행은 점+숫자(3/12)를 함께 — 모바일에서 점이 숨겨져도 남는다.
+   ② 주문 카드: [종류 태그] 질문 / 식 / 목표 상시 한 줄. 목표 줄이
+      서빙 뒤에만 생겨 카드·캔버스가 출렁이던 것을 없애고, 상태(서빙
+      완료/실패)는 카드 테두리·태그 색으로, 긴 식은 말줄임 없이 축소.
+   ③ 중복 정리: 앞 손님 카드의 주문 식(바로 위 주문 카드와 중복)은
+      모든 폭에서 접고 인내심%·팁 배지만 남긴다.
+   ④ 팝업 차선: 결과 피드=캔버스 위, 콤보 팝=중앙 알약, 토스트=아래
+      (두 줄 허용·말줄임 제거). 동시에 떠도 서로 겹치지 않는다.
+   ========================================================================== */
+
+/* ---- ① HUD 라벨 칩 ---- */
+.hud-prog{
+  flex:0 0 auto;font-family:var(--mono);font-size:11.5px;font-weight:900;
+  color:#8f6200;background:#fff8e6;border:1.5px solid #ffe0a0;border-radius:999px;
+  padding:2px 8px;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.hud-chip{
+  display:inline-flex;align-items:center;gap:5px;flex:0 0 auto;white-space:nowrap;
+  background:#fff;border:1.5px solid var(--pk-line);border-radius:999px;
+  padding:3px 9px;min-height:24px;line-height:1;
+}
+.hud-lab{font-style:normal;font-size:9.5px;font-weight:900;letter-spacing:.04em;color:var(--pk-dim)}
+.hud-chip-score{border-color:#ffe0a0;background:linear-gradient(180deg,#fffdf4,#fff3d6)}
+.hud-chip-score .score{font-size:15px;font-weight:900;min-width:0;text-align:left}
+.hud-chip-hearts .hearts{font-size:13px;letter-spacing:0}
+.hud-chip-hearts.low{border-color:#ff8fa3;background:#fff1f4;animation:hudLowPulse .7s ease-in-out infinite}
+@keyframes hudLowPulse{0%,100%{box-shadow:0 0 0 0 rgba(226,87,111,0)}50%{box-shadow:0 0 0 3px rgba(226,87,111,.3)}}
+.hud-chip-time{border-color:#cfe6fb;background:#f4faff}
+.hud-chip-time .hud-time{display:inline-block;font-size:13px;font-weight:900;color:#1c6fb8;min-width:2.6em;text-align:right}
+.hud-chip-time .hud-time.hot{color:#c23a55}
+.combo-pill.on,.fever-badge.on{min-height:24px}
+@media (max-width:560px){
+  /* 한 줄 유지: 라벨은 점수만 남기고(하트·시간은 기호·단위가 라벨 역할,
+     시간 라벨 '제한/전체'는 두 시계 구분이라 유지) 칩을 압축한다.
+     콤보·피버가 뜨면 진행 숫자를 접어 핵심 칩 자리를 지킨다. */
+  .hud-chip{padding:2px 6px;gap:3px;min-height:22px}
+  .hud-chip-hearts .hud-lab{display:none}
+  .hud-chip-score .score{font-size:13px}
+  .hud-chip-hearts .hearts{font-size:11px}
+  .hud-chip-time .hud-time{font-size:11.5px;min-width:2.3em}
+  .hud-lab{font-size:8.5px}
+  .hud-prog{font-size:10.5px;padding:1px 6px}
+  .hud:has(.combo-pill.on) .hud-prog,
+  .hud:has(.fever-badge.on) .hud-prog{display:none}
+  .hud:has(.fever-badge.on) .hud-stage{display:none}
+}
+@media (max-width:400px){
+  .hud-chip{padding:2px 5px}
+  .hud-chip-score .hud-lab{display:none}
+  .hud-chip-score .score::after{content:"점";font-size:9px;margin-left:1px}
+}
+
+/* ---- ② 주문 카드 ---- */
+.order[data-state="done"]{border-color:#8fd8a9 !important;box-shadow:0 4px 0 #c2f0d4,0 10px 22px rgba(31,157,99,.16) !important}
+.order[data-state="missed"]{border-color:#ffb3c0 !important;box-shadow:0 4px 0 #ffd0d9,0 10px 22px rgba(194,58,85,.14) !important}
+.o-ask{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.o-tag{
+  flex:0 0 auto;font-size:10px;font-weight:900;letter-spacing:.03em;line-height:1.35;
+  color:#8a5f00;background:#ffeec2;border:1.5px solid #ffd166;border-radius:999px;padding:1px 8px;
+}
+.order[data-state="done"] .o-tag{color:#14663f;background:#d9f5e3;border-color:#8fd8a9}
+.order[data-state="missed"] .o-tag{color:#a3344a;background:#ffe3ea;border-color:#ffb3c2}
+.o-ex{white-space:normal;overflow:visible;text-overflow:clip;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+.o-ex.len-m{font-size:clamp(17px,3.8vw,22px)}
+.o-ex.len-l{font-size:clamp(15px,3.2vw,19px)}
+/* 목표 줄 상시 표시 — 높이를 고정해 서빙 순간 카드가 커지지 않는다 */
+.o-aim{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  min-height:21px;margin-top:3px;font-size:12.5px;font-weight:800;color:#5b6f8a;
+  font-family:inherit;text-align:center;line-height:1.35;word-break:keep-all;
+}
+.o-aim.done{font-family:var(--mono);font-size:15px;font-weight:900;color:#177a3d}
+.o-aim.missed{font-family:var(--mono);font-size:14px;font-weight:900;color:#b4232a}
+.o-aim.missed i{font-family:inherit;font-size:11.5px;color:#c2455e}
+@media (max-width:560px){
+  .o-aim{font-size:11.5px;min-height:19px}
+  .o-aim.done{font-size:14px}
+  .o-tag{font-size:9.5px;padding:1px 7px}
+}
+@media (max-height:520px){
+  /* 가로 모드: 목표 줄은 한 줄로 압축해 세로를 지킨다 */
+  .o-aim{display:inline-flex;min-height:0;margin:0 0 0 10px;font-size:11px;vertical-align:middle}
+  .o-aim.done,.o-aim.missed{font-size:12.5px}
+}
+
+/* ---- ③ 앞 손님 카드: 주문 식 중복 제거 (전 폭) ---- */
+.cust.front .cust-order{display:none}
+.cust.front .cust-top{justify-content:space-between}
+
+/* ---- ④ 팝업 차선 ---- */
+/* 콤보 팝: 캔버스 위 피드와 겹치지 않는 중앙 알약 — 배경이 있어
+   벨트 칩 위에서도 읽힌다 */
+.combo-pop{
+  top:31%;padding:5px 16px;border-radius:999px;white-space:nowrap;
+  background:rgba(255,255,255,.94);border:2px solid #ffd166;
+  box-shadow:0 10px 24px rgba(196,141,0,.28);
+}
+.combo-pop.fever{border-color:#e0539a;box-shadow:0 10px 26px rgba(224,83,154,.35)}
+.combo-pop.break{border-color:#ffb3c2;box-shadow:0 10px 24px rgba(194,58,85,.22)}
+/* 토스트: 아래 차선(프롬프트 위), 긴 공지는 말줄임 대신 두 줄까지 */
+.toast{
+  bottom:52px;width:max-content;max-width:min(540px,92vw);
+  white-space:normal;text-overflow:clip;text-align:center;
+  border-radius:16px;line-height:1.45;text-wrap:balance;
+}
+@media (max-width:560px){
+  .combo-pop{top:29%;font-size:21px;padding:4px 13px}
+  .combo-pop.fever{font-size:26px}
+  .combo-pop.break{font-size:17px}
+  .toast{bottom:64px;font-size:12px;padding:8px 13px}
+}
+@media (max-height:520px){
+  .toast{bottom:34px}
+  .combo-pop{top:36%}
+}
+@media (prefers-reduced-motion:reduce){
+  .hud-chip-hearts.low{animation:none!important}
+}
+@media (forced-colors:active){
+  .hud-chip,.hud-prog,.o-tag,.combo-pop{border:1px solid ButtonText}
+}
+
+/* ---- 영역 B(r5): 학습 피드백 ---- */
+/* 정답 한 줄 정리 줄 — 영수증 줄과 색·굵기를 갈라 먼저 읽히게 */
+.feed .feed-recap{display:block;margin-top:3px;font-weight:800;color:#146c4a !important}
+.feed:not(.good) .feed-recap{color:#8f1d33 !important}
+/* 인트로 함정 태그 — 내 기록인지 자주 나오는 함정인지 */
+.intro-trap .it-tag{display:inline-block;font-size:10px;font-weight:900;letter-spacing:.04em;
+  padding:1px 7px;border-radius:999px;margin-right:6px;vertical-align:1px;
+  background:#fff;border:1.5px solid #ffd0d9;color:#a3344a}
+.intro-trap .it-tag.mine{background:#ffe3ea;border-color:#ffb3c2}
+/* 클리어·리포트 극복 줄 */
+.clear-miss .cm-good{margin-top:8px;background:#eefcf6;border:1.5px solid #bfe9cf;
+  border-radius:11px;padding:8px 10px;color:#146c4a}
+.report-summary .rs-good{margin-top:9px;font-size:12.5px;color:#146c4a;background:#eefcf6;
+  border:1.5px solid #bfe9cf;border-radius:11px;padding:8px 10px;line-height:1.55}
+/* 리포트 스테이지별 약점 */
+.report-summary .rs-sub{margin:14px 0 7px;font-size:11px;letter-spacing:.08em;color:var(--pk-dim)}
+.report-summary .rs-stages{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.report-summary .rs-stages li{display:flex;align-items:baseline;gap:8px;font-size:12.5px;
+  color:var(--pk-soft);line-height:1.5;background:#fbfdff;border:1.5px solid var(--pk-line);
+  border-radius:11px;padding:7px 10px}
+.report-summary .rs-badge{flex:0 0 auto;font-weight:900;color:#8f6200}
+.report-summary .rs-name{flex:0 0 auto;font-weight:800;color:var(--pk-ink)}
+.report-summary .rs-weak{margin-left:auto;text-align:right}
+@media (max-width:560px){
+  .report-summary .rs-stages li{flex-wrap:wrap}
+  .report-summary .rs-weak{margin-left:0;text-align:left;width:100%}
+}
+
+/* 영역 C(r5) — 타임어택·무한 모드 차별화 시각 구분 */
+.mode-card.ta{border-top:4px solid #ff9f43 !important}
+.mode-card.endless{border-top:4px solid #7c5cff !important}
+.pk-prog-sub{font-size:11.5px;line-height:1.55;color:var(--pk-soft)}
+.pk-prog-sub b{color:var(--pk-ink)}
+body.mode-ta .hud-chip-time{border-color:#ffcf9e}
+body.mode-endless .hud-chip-hearts{border-color:#cfc2ff}
+body.ta-rush .timerbar{height:8px}
+body.ta-rush .timerbar i.low{animation:taRushPulse .5s ease-in-out infinite alternate}
+body.ta-rush .hud-time{color:#e03131}
+@keyframes taRushPulse{from{filter:brightness(1)}to{filter:brightness(1.35)}}
+@media (prefers-reduced-motion: reduce){
+  body.ta-rush .timerbar i.low{animation:none}
+}
+
+/* ==========================================================================
+   영역 D (r5) — 첫 플레이 코치 띠
+   캔버스 아래 controls 흐름 안에 고정 높이로 자리 잡는다. 오버레이가
+   아니므로 칩·항·접시를 가리지 않고, 단계 문구가 바뀌어도 높이가 같아
+   플레이 중 캔버스가 리사이즈되지 않는다. 코치가 떠 있는 동안 중복되는
+   prompt(pick·merge)는 접어 읽을 것을 하나로 줄인다(scale 남은 단계는 유지).
+   ========================================================================== */
+.coach{
+  display:flex;align-items:center;gap:9px;
+  width:100%;max-width:880px;margin:0 auto;
+  min-height:46px;padding:6px 8px 6px 10px;box-sizing:border-box;
+  background:linear-gradient(180deg,#fffdf4,#fff6df);
+  border:2px solid #ffe0a0;border-radius:14px;
+  box-shadow:0 3px 0 #ffe6b0;
+}
+.coach[hidden]{display:none}
+.coach-step{
+  flex:0 0 auto;font-family:var(--mono);font-size:11px;font-weight:900;
+  color:#8a6100;background:#ffe9b8;border:1.5px solid #ffd166;
+  border-radius:999px;padding:3px 8px;line-height:1.2;white-space:nowrap;
+}
+.coach-text{
+  flex:1 1 auto;min-width:0;margin:0;
+  font-size:13px;line-height:1.45;color:var(--pk-ink);
+  word-break:keep-all;overflow-wrap:anywhere;text-align:left;
+}
+.coach-text b{color:#a97500;font-weight:900}
+.coach-skip{
+  flex:0 0 auto;font-family:inherit;font-size:11.5px;font-weight:800;
+  color:var(--pk-soft);background:#fff;border:1.5px solid var(--pk-line);
+  border-radius:999px;padding:7px 11px;cursor:pointer;white-space:nowrap;
+  min-height:34px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.coach-skip:hover{color:var(--pk-ink);border-color:#c9ddef}
+.coach-skip:focus-visible{outline:3px solid #4dabf7;outline-offset:2px}
+.coach-skip[hidden]{display:none}
+/* 단계 전환 순간만 테두리가 한 번 또렷해진다 — 상시 깜빡임은 판단 방해 */
+@keyframes coachPop{
+  0%{border-color:#ffc53d;box-shadow:0 3px 0 #ffe6b0,0 0 0 3px rgba(255,197,61,.45)}
+  100%{border-color:#ffe0a0;box-shadow:0 3px 0 #ffe6b0,0 0 0 0 rgba(255,197,61,0)}
+}
+.coach.coach-pop{animation:coachPop .7s ease both}
+body.coach-hide-prompt .prompt{display:none}
+@media (max-width:560px){
+  /* 좁은 화면에서는 문구가 3줄까지 접혀도 높이가 흔들리지 않게 예약한다 */
+  .coach{min-height:62px;gap:7px;padding:6px 7px 6px 8px;border-radius:13px}
+  .coach-text{font-size:12.5px;line-height:1.42}
+  .coach-step{font-size:10.5px;padding:3px 7px}
+  .coach-skip{font-size:11px;padding:7px 9px}
+}
+@media (max-height:520px){
+  /* 가로 모드: 세로를 아끼되 한두 줄 문구는 그대로 읽히게 */
+  .coach{min-height:38px;padding:4px 8px 4px 10px}
+  .coach-text{font-size:12px;line-height:1.35}
+  .coach-skip{min-height:30px;padding:5px 10px}
+}
+@media (prefers-reduced-motion:reduce){
+  .coach.coach-pop{animation:none!important}
+}
+@media (forced-colors:active){
+  .coach{border:1px solid ButtonText}
+  .coach-step,.coach-skip{border:1px solid ButtonText}
+}
+
+/* ==========================================================================
+   영역 E (5회차·최종) — 시각 정리 전수 점검
+   팝업 차선 지도 (동시 표시 가능 조합 기준):
+     모달   도움말(95) > 오답 카드(90) > 일시정지(85) — 서로 겹쳐도 위가 이긴다.
+            오답 카드↔카운트다운 원은 엔진이 display로 배타 전환한다.
+     알림   토스트(아래, z60)는 모달 뒤에서 만료되지 않게 엔진이 미루고,
+            콤보 팝(중앙, z60)은 모달 중 생략된다.
+     결과   피드(캔버스 위쪽)는 서빙 순간 콤보 팝과 동시 표시되는데, 콤보의
+            고정 top:31%는 짧은 화면·긴 주문 카드에서 피드와 겹쳤다
+            → 엔진이 피드 실측 위치 아래로 콤보를 내린다(placeComboLane).
+     말풍선 손님 말풍선은 주문 카드 아래 여백(패딩)까지만 올라와 목표 줄
+            글자는 가리지 않는다. 셰프·보스 말풍선은 캔버스 안쪽으로
+            클램프되고, 배너(캔버스 30%)와는 반투명 리본 위에 알약이
+            얹히는 층으로 읽힌다. 플로팅 텍스트는 가장자리 클램프 완료.
+   아래는 그 점검에서 남은 잘림·색·사이드 패널만 정리한다.
+   ========================================================================== */
+
+/* ---- ① 코인 영수증(+N🪙): overflow:hidden인 공방 박스 안에 있어 위로
+   떠오르는 부분이 잘려 나갔다. 박스 밖(손님 줄 기준)으로 옮겼으므로
+   왼쪽 기준으로 띄워 좁은 화면에서도 화면 밖으로 나가지 않게 한다 ---- */
+.shop-strip{position:relative}
+.shop-gain{left:12px;right:auto;top:-7px;z-index:5}
+@media (max-width:560px){.shop-gain{left:6px;font-size:11px}}
+
+/* ---- ② 공방 다음 목표: 데스크톱에서만 한 줄 말줄임으로 잘리던 것을
+   모바일과 같은 두 줄 허용으로 통일하고, 높이를 미리 잡아 출렁임을 막는다 ---- */
+.shop-next{
+  white-space:normal;overflow:visible;text-overflow:clip;
+  line-height:1.32;min-height:2.64em;text-wrap:balance;word-break:keep-all;
+}
+@media (max-height:520px){
+  /* 가로 모드만 한 줄 유지(세로 공간 우선) — 대신 글자를 줄여 잘림을 줄인다 */
+  .shop-next{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:0;font-size:8px}
+}
+
+/* ---- ③ 말풍선·배지 잘림: 손님 말풍선은 말줄임 대신 온전히, '다음' 배지와
+   순번 칩은 흰 글자가 읽히는 진한 주황으로 ---- */
+.cust-say{overflow:visible;text-overflow:clip;max-width:min(280px,82vw)}
+.cust.wait.next::after{background:#b35c00}
+.cust.wait.next .cust-pos{background:#b35c00}
+
+/* ---- ④ 색 일관성: 남은 저대비 골드·하늘 글자를 보정색으로 통일.
+   배경·테두리 골드(#ffc53d)는 브랜드 색이라 그대로 둔다 ---- */
+.combo-pop{color:#8f6200 !important}
+.combo-pop.near{color:#b35c00 !important}
+.t-journey li.now b,.t-records b em,.mode-card em{color:#8f6200}
+.wrong-count b{color:#8f6200}
+.help-sec{color:#8f6200}
+.t-next-goal span{background:#1c6fb8}
+.t-steps i{color:#b97e00}
+
+/* ---- ⑤ 데스크톱 사이드 패널 정리 ----
+   · 패널 내용이 화면보다 길면 스크롤이 필요한데 스크롤바를 숨겨 잘린
+     것처럼 보였다 → 얇은 스크롤바를 되살린다.
+   · 넓은 화면(1440+)에서는 숨겨 뒀던 설명(공방 규칙 노트, 행 라벨)을
+     되살리고, 좁은 데스크톱에서는 조작 설명이 두 줄로 접히며 카드
+     높이가 들쭉날쭉해지지 않게 줄 높이를 고정한다. */
+@media (min-width:1024px){
+  .side-panel{scrollbar-width:thin;scrollbar-color:#c9ddef transparent}
+  .side-panel::-webkit-scrollbar{width:5px}
+  .side-panel::-webkit-scrollbar-thumb{background:#c9ddef;border-radius:99px}
+  .pk-key span{line-height:1.3;word-break:keep-all}
+  .pk-item span{line-height:1.4;word-break:keep-all}
+  .pk-f b{word-break:keep-all;overflow-wrap:anywhere}
+}
+@media (min-width:1440px){
+  .pk-note{display:block}
+  .pk-f em{display:block}
+}
+@media (min-width:1024px) and (max-height:700px){
+  /* 짧은 데스크톱: 카드 간격·여백만 줄여 스크롤 없이 들어가게 */
+  .side-panel{gap:7px}
+  .pk-card{padding:8px 9px 7px}
+  .pk-item{padding:4px 6px}
+}
+
+/* ---- ⑥ 좁은 화면 콤보 필: 말줄임으로 배율이 잘리던 것을 엔진이 짧은
+   문구로 바꾸므로, 여기서는 잘림 자체를 없앤다 ---- */
+@media (max-width:380px){
+  .combo-pill.on{max-width:none;overflow:visible;text-overflow:clip}
+}
+@media (max-width:560px){
+  /* 좁은 공방 박스에서는 목표 문구가 세 줄까지 접힌다 — 높이를 미리 잡아
+     문구가 바뀔 때 캔버스가 밀리지 않게 한다(가로 모드는 위 규칙이 우선) */
+  .shop-next{min-height:3.96em}
+}
+@media (max-height:520px){.shop-next{min-height:0}}

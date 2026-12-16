@@ -71,6 +71,9 @@
     if (s.kind === 'lever') { q.lever(); return 'lever'; }
     if (s.kind === 'run') {
       if (s.doorsNeeded > 0 && s.doorsOpen >= s.doorsNeeded) { q.confirm(); return 'confirm'; }
+      var flying = false;
+      for (var f2 = 0; f2 < s.runners.length; f2++) if (s.runners[f2].state === 'fly') flying = true;
+      if (flying) return 'wait-fly';
       for (var i = 0; i < s.runners.length; i++) {
         if (s.runners[i].ok && s.runners[i].state === 'idle') { q.send(i); return 'send ' + s.runners[i].v; }
       }

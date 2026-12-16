@@ -139,8 +139,7 @@
       paused = false; helpPaused = false;
       if (el.pause) el.pause.classList.remove('on');
       if (el.help) el.help.classList.remove('on');
-      if (el.toast) { clearTimeout(el.toast._t); el.toast.classList.remove('show'); el.toast.textContent = ''; }
-      if (el.combo) { el.combo.classList.remove('show'); el.combo.textContent = ''; }
+      clearDomNotices();  /* D: 표시 중·대기 중 토스트/콤보를 함께 취소 */
     }
     if (name === 'title') { resizeTitle(); refreshTitleBest(); }
     if (name === 'play') { requestAnimationFrame(function () { sizeCabinet(); }); }
@@ -824,12 +823,13 @@
       var mult = 1 + Math.min(S.combo, 10) * 0.1;
       var gain = Math.round(120 * mult * (S.feverOn ? 2 : 1));
       S.score += gain;
-      float(W / 2, H * 0.44, '+' + gain, '#9df7a8', 20);
+      float(W * 0.70, H * 0.46, '+' + gain, '#9df7a8', 20);  /* D: 중앙 전환 팝업·왼쪽 콤보와 겹치지 않게 오른쪽 띠 */
       passOpen(lane, before, added);
       if (S.combo >= 3 && !S.feverOn) startFever();
       if (S.combo >= 3) { comboPop('COMBO ×' + S.combo); SFX.play('combo', { n: Math.min(9, S.combo) }); }
       syncHUD();
-      if (!wiped && added > 0) showFeedGood(S.combo, next, before);
+      /* D: 콤보 3 이상은 comboPop이 연속 수를 이미 보여 주므로 성공 피드 생략 (전환 팝업과도 중복) */
+      if (!wiped && added > 0 && S.combo < 3) showFeedGood(S.combo, next, before);
     } else {
       S.combo = 0;
       if (S.feverOn) endFever();
@@ -874,7 +874,7 @@
     document.body.classList.add('fever');
     el.feverBadge.classList.add('on');
     SFX.play('fever');
-    toast('FEVER — 연사·점수 2배');
+    toast('FEVER — 연사·점수 2배', null, false, 950);  /* D: 전환 팝업·콤보 뒤에 순서대로 */
     var fb = proj(S.viewX || 0, 0, G.zSquad);
     var fx0 = (S.phase === 'boss' || S.phase === 'bossHit' || S.phase === 'bossIn') ? W / 2 : fb.x;
     burst(fx0, fb.y - 18, 26, '#ffd76a', 1.15);
@@ -1538,7 +1538,13 @@
       }
       if (ok) return { x: cx, y: cy };
     }
-    return { x: clamp(x, w / 2 + 6, Math.max(w / 2 + 6, W - w / 2 - 6)), y: clamp(y, minY || H * 0.14, H * 0.88) };
+    /* D: 후보가 전부 막혔을 때 원래 중앙 앵커로 되돌아가 겹치던 폴백 제거 —
+       반대쪽 측면 띠·아래쪽으로 비켜 앉힌다 */
+    var side = x <= W / 2 ? 1 : -1;
+    return {
+      x: clamp(x + side * W * 0.22, w / 2 + 6, Math.max(w / 2 + 6, W - w / 2 - 6)),
+      y: clamp(y + 52, minY || H * 0.14, H * 0.88)
+    };
   }
   function float(x, y, text, col, size, tag) {
     var kind = floatKind(text, tag), prio = floatPrio(kind), i, f;
@@ -1557,7 +1563,7 @@
           f.x = x; f.y = y; f.size = newN ? 24 : 19;
         } else { f.x = x; f.y = y; }
         f.text = text; f.col = col || f.col; f.kind = kind; f.prio = prio;
-        f.max = kind === 'dmg' ? 1.35 : kind === 'gain' ? 1.15 : 0.95;
+        f.max = kind === 'dmg' ? 1.35 : kind === 'gain' ? 0.95 : 0.95;  /* D: 증원 알약 갱신 수명도 패치 9와 맞춤 */
         f.life = f.max; f.pulseAt = S.elapsed;
         return f;
       }
@@ -1603,8 +1609,9 @@
         else S.floats[i].life = Math.min(S.floats[i].life, 0.3);
       }
     }
-    /* 동시 상한 4개 + 우선순위 입장 — 낮은 순위가 높은 순위를 밀어내지 못한다 */
-    while (S.floats.length >= 4) {
+    /* 동시 상한 + 우선순위 입장 — 낮은 순위가 높은 순위를 밀어내지 못한다.
+       D: 일반 표시 상한 4→3개 (증원 등 prio 4 이상은 기존 4개 유지) */
+    while (S.floats.length >= (prio >= 4 ? 4 : 3)) {
       var drop = -1, dropPrio = 99, dropLife = 99;
       for (i = 0; i < S.floats.length; i++) {
         var ep = S.floats[i].prio || 2, el2 = S.floats[i].life / (S.floats[i].max || 1);
@@ -1619,14 +1626,14 @@
       : kind === 'hit' ? 13
       : kind === 'gate' ? clamp(size || 15, 14, 17)
       : clamp(size || 16, 15, 20);
-    var fLife = kind === 'dmg' ? 1.35 : kind === 'gain' || kind === 'score' ? 1.15 : kind === 'hit' ? 0.5 : 0.95;
+    var fLife = kind === 'dmg' ? 1.35 : kind === 'gain' || kind === 'score' ? 0.95 : kind === 'hit' ? 0.5 : 0.95;  /* D: 보상 알약 1.15→0.95초 */
     if (kind === 'dmg') { x = dmgClampX(x, text); y = clamp(y, H * 0.50, H * 0.78); }
     else if (kind === 'gain') y = clamp(y, H * 0.42, H * 0.82);
     else if (kind === 'hit') { x = clamp(x, 34, W - 34); y = clamp(y, H * 0.16, H * 0.86); }
     /* 점수·증원·게이트 알림은 사건 위치 근처 빈자리에 — 예전의 하단 64% 강제 정렬 폐지 */
     if (kind !== 'dmg' && kind !== 'hit') { var placed = floatPlace(x, y, text, fSize, kind === 'gate' ? H * 0.14 : H * 0.42); x = placed.x; y = placed.y; }
     f = { x: x, y: y, text: text, col: col || '#fff', size: fSize, life: fLife, max: fLife,
-      vy: kind === 'hit' ? -46 : kind === 'dmg' ? -18 : kind === 'score' ? -26 : -30,
+      vy: kind === 'hit' ? -46 : kind === 'dmg' ? -18 : kind === 'score' ? -15 : -18,  /* D: 위로 흘러 팝업 띠에 들어가는 속도 완화 */
       tag: tag || '', kind: kind, prio: prio, born: S.elapsed, pulseAt: -9, hitX: null, hitY: null, dir: 0 };
     S.floats.push(f);
     return f;
@@ -1672,12 +1679,55 @@
     if (S.rings.length >= 32) return;   /* 수명 0.45초·근접 병합 기준 정상 동시 개수를 한참 넘는 상한 — 폭주 방지용 */
     S.rings.push({ x: x, y: y, r: 4, max: r || 60, life: 0.45, maxLife: 0.45, col: col || '#fff' });
   }
-  function toast(msg, ms, urgent) {
-    el.toast.textContent = msg;
-    el.toast.classList.toggle('urgent', !!urgent);  /* v107: 위기 안내는 크게·눈에 띄는 위치에 */
-    el.toast.classList.add('show');
-    clearTimeout(el.toast._t);
-    el.toast._t = setTimeout(function () { el.toast.classList.remove('show'); el.toast.textContent = ''; }, ms || 1700);
+  /* D: DOM 공지 조정자 — 캔버스 팝업(S.pops/S.floats)과 별도 시스템인 토스트·콤보가
+     서로, 그리고 큰 팝업과 같은 순간에 중앙에 겹치지 않게 순서를 정한다.
+     · 토스트는 한 번에 하나만, 표시 중 도착한 일반 토스트는 최신 1개만 대기
+     · urgent 토스트는 콤보와 대기 토스트를 밀어내고 즉시 표시
+     · delayMs는 큰 팝업과 같은 정보를 전하는 토스트(피버·아이템)를 뒤로 미루는 용도 */
+  var toastTimer = null, toastSeq = 0, toastUntil = 0, toastUrgentUntil = 0, toastQueued = null;
+  var comboTimer = null, comboSeq = 0, comboUntil = 0;
+  function clearDomNotices() {
+    toastSeq++; comboSeq++;
+    if (toastTimer) clearTimeout(toastTimer);
+    if (comboTimer) clearTimeout(comboTimer);
+    toastTimer = null; comboTimer = null; toastQueued = null;
+    toastUntil = 0; toastUrgentUntil = 0; comboUntil = 0;
+    if (el.toast) { clearTimeout(el.toast._t); el.toast.classList.remove('show'); el.toast.textContent = ''; }
+    if (el.combo) { el.combo.classList.remove('show'); el.combo.textContent = ''; }
+  }
+  function toast(msg, ms, urgent, delayMs) {
+    if (!el.toast) return;
+    var state = S;
+    /* 이미 토스트가 떠 있으면 덮어쓰지 않고 최신 1개만 뒤에 줄 세운다
+       (urgent 표시 중 일반 토스트가 위기 안내를 지우던 문제 포함) */
+    if (!urgent && Date.now() < toastUntil) { toastQueued = { msg: msg, ms: ms, state: state }; return; }
+    var seq = ++toastSeq;
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    if (urgent) {
+      toastQueued = null;
+      comboSeq++;
+      if (comboTimer) { clearTimeout(comboTimer); comboTimer = null; }
+      comboUntil = 0;
+      if (el.combo) { el.combo.classList.remove('show'); el.combo.textContent = ''; }
+    }
+    function showToast() {
+      toastTimer = null;
+      if (seq !== toastSeq || S !== state || !el.toast) return;
+      var dur = ms || 1350;  /* D: 기본 수명 1700→1350ms (명시된 ms는 그대로) */
+      el.toast.textContent = msg;
+      el.toast.classList.toggle('urgent', !!urgent);  /* v107: 위기 안내는 크게·눈에 띄는 위치에 */
+      el.toast.classList.add('show');
+      toastUntil = Date.now() + dur;
+      if (urgent) toastUrgentUntil = toastUntil;
+      toastTimer = setTimeout(function () {
+        toastTimer = null; toastUntil = 0;
+        if (urgent) toastUrgentUntil = 0;
+        el.toast.classList.remove('show'); el.toast.textContent = '';
+        var q = toastQueued; toastQueued = null;
+        if (q && S === q.state) toast(q.msg, q.ms, false, 120);
+      }, dur);
+    }
+    if (delayMs) toastTimer = setTimeout(showToast, delayMs); else showToast();
   }
   /* 피드백 배너 — 읽을 시간을 주고, × 로 먼저 닫을 수도 있다 */
   function hideFeed() {
@@ -1693,11 +1743,12 @@
   var FEED_X = '<button class="fd-x" type="button" aria-label="배너 닫기">✕</button>';
   /* 콤보 배너 — 큰 팝업·피격 표시와 같은 순간에 겹치지 않게 잠깐 미루고,
      연속 호출은 최신 것만 보여 준다. 리셋 뒤 늦게 뜨는 것도 막는다. */
-  var comboTimer = null, comboSeq = 0;
   function comboPop(text) {
+    if (Date.now() < toastUrgentUntil) return;  /* D: 위기 안내 중에는 콤보 생략 */
     var seq = ++comboSeq, state = S, delay = 0, i;
     if (S) {
-      for (i = 0; i < S.pops.length; i++) if ((S.pops[i].prio || 2) >= 3 && S.pops[i].t >= 0 && S.pops[i].t < 0.45) delay = Math.max(delay, 320);
+      /* D: 전환 팝업 수명 0.95초 중 0.32초만 미루면 후반부가 겹친다 → 0.56초로 */
+      for (i = 0; i < S.pops.length; i++) if ((S.pops[i].prio || 2) >= 3 && S.pops[i].t >= 0 && S.pops[i].t < 0.45) delay = Math.max(delay, 560);
       for (i = 0; i < S.floats.length; i++) if (S.floats[i].kind === 'dmg') delay = Math.max(delay, 260);
     }
     if (comboTimer) { clearTimeout(comboTimer); comboTimer = null; }
@@ -1708,6 +1759,7 @@
       el.combo.classList.remove('show');
       void el.combo.offsetWidth;
       el.combo.classList.add('show');
+      comboUntil = Date.now() + 680;  /* D: 패치 3의 애니메이션 0.68초와 맞춤 */
     }
     if (delay) comboTimer = setTimeout(show, delay); else show();
   }
@@ -2054,10 +2106,18 @@
       }
       if (ok) placed = { x: cx, y: cy };
     }
-    if (!placed) placed = { x: px, y: py };
+    /* D: 빈자리가 없을 때 원래 중앙 앵커에 겹쳐 앉히지 않고 반대쪽 측면으로 비키고,
+       0.24초 늦춰 먼저 뜬 팝업이 읽힌 뒤 등장하게 한다 */
+    var crowded = !placed;
+    if (crowded) {
+      placed = {
+        x: clamp(px + (px <= W / 2 ? W * 0.20 : -W * 0.20), halfW + 6, Math.max(halfW + 6, W - halfW - 6)),
+        y: clamp(py + 58, pyMin, H * 0.86)
+      };
+    }
     /* 같은 순간에 뜬 팝업 뒤에 오는 낮은 순위는 0.16초 늦춰 순차로 읽히게 한다 */
-    var delay = 0;
-    for (i = 0; i < S.pops.length; i++) if (S.pops[i].t >= 0 && S.pops[i].t < 0.22 && prio <= (S.pops[i].prio || 2)) delay = 0.16;
+    var delay = crowded ? 0.24 : 0;
+    for (i = 0; i < S.pops.length; i++) if (S.pops[i].t >= 0 && S.pops[i].t < 0.22 && prio <= (S.pops[i].prio || 2)) delay = Math.max(delay, 0.16);
     var pop = {
       x: placed.x, y: placed.y, text: text, col: col || '#ffe9a8',
       t: -delay, life: prio >= 3 ? 0.95 : prio === 1 ? 0.68 : 0.82,
@@ -2094,7 +2154,7 @@
     el.feed.innerHTML =
       '<div class="ft">좋아요 · ' + combo + '연속</div>' +
       '<div class="fq">분대 <b>' + D.disp(before) + ' → ' + D.disp(cho) + '</b></div>';
-    feedShow(1800);  /* v110 */
+    feedShow(1100);  /* D: 1800→1100ms — 다음 게이트 접근 중 상단을 오래 덮지 않게 */
   }
 
   function showBossFeed(code, q) {
@@ -2779,10 +2839,11 @@
       ring(bx, by, '#8df2df', 130);
       burst(bx, by, 26, '#8df2df', 1.2);
       shake(8);
-      /* 토스트 대신 피격 위치·방향이 붙은 알약 하나로 — 어디서 막았는지 바로 보인다 */
+      /* 토스트 대신 피격 위치·방향이 붙은 알약 하나로 — 어디서 막았는지 바로 보인다.
+         방향은 화살표 기호가 아니라 쪽 이름(왼쪽/오른쪽/정면)으로 적는다 (변경 2와 같은 규칙) */
       var sBase = proj(S.viewX, 0, G.zSquad);
       var sDir = bx < sBase.x - 26 ? -1 : bx > sBase.x + 26 ? 1 : 0;
-      var sf = float(bx, by - 54, (sDir < 0 ? '◀ ' : '') + '🛡 실드 방어' + (sDir > 0 ? ' ▶' : ''), '#9ff5ea', 19, 'dmg');
+      var sf = float(bx, by - 54, (sDir < 0 ? '왼쪽 ' : sDir > 0 ? '오른쪽 ' : '정면 ') + '🛡 실드 방어', '#9ff5ea', 19, 'dmg');
       if (sf) { sf.kind = 'shield'; sf.hitX = bx; sf.hitY = by; sf.dir = sDir; }
       syncHUD();
       return;
@@ -2791,11 +2852,13 @@
     S.killCombo = 0; S.killComboT = 0; /* v2: 피격하면 킬 콤보만 끊김 */
     SFX.play('hurt'); shake(11);
     flash('rgba(255,70,90,.16)', 0.5);
-    /* 어느 쪽에서 맞았는지 — 화살표 방향 + 실제 피격 위치 마커(drawFloats)를 함께 남긴다 */
+    /* 어느 쪽에서 맞았는지 — 알약에 쪽을 말로 적고(왼쪽/오른쪽/정면 접촉 −N),
+       실제 피격 위치 마커(drawFloats)는 맞은 쪽에서 분대를 향해 들어오는 화살촉으로
+       같은 방향을 가리킨다. 읽는 규칙을 하나로 통일해 기호 방향을 해석할 필요가 없다 */
     var dBase = proj(S.viewX, 0, G.zSquad);
     var hx2 = x || dBase.x, hy2 = y || H * 0.72;
     var dDir = hx2 < dBase.x - 26 ? -1 : hx2 > dBase.x + 26 ? 1 : 0;
-    var df = float(hx2, hy2, (dDir < 0 ? '◀ 접촉 −' : dDir > 0 ? '접촉 −' : '▼ 접촉 −') + dmg + (dDir > 0 ? ' ▶' : ''), '#ffc2cd', 24, 'dmg');
+    var df = float(hx2, hy2, (dDir < 0 ? '왼쪽 접촉 −' : dDir > 0 ? '오른쪽 접촉 −' : '정면 접촉 −') + dmg, '#ffc2cd', 24, 'dmg');
     if (df) { df.hitX = hx2; df.hitY = hy2; df.dir = dDir; }
     if (S.mode === 'endless') {
       if (S.squad <= 0) {
@@ -3079,29 +3142,29 @@
       S.rapidT = 5;
       SFX.play('itemGet');
       bigPop('⚡ 연사!', '#ffd27a', p.x, p.y - 52);
-      toast('연사 가속 — 5초간 사격 2배');
+      toast('연사 가속 — 5초간 사격 2배', null, false, 700);  /* D: 아이템 팝업 뒤에 */
     } else if (b.kind === 'spread') {
       S.spreadT = 5;
       SFX.play('itemGet');
       bigPop('🔫 확산!', '#dcc0ff', p.x, p.y - 52);
-      toast('확산 탄막 — 5초간 좌우 부채꼴');
+      toast('확산 탄막 — 5초간 좌우 부채꼴', null, false, 700);  /* D: 아이템 팝업 뒤에 */
     } else if (b.kind === 'shield') {
       S.shield = true; S.shieldFlash = 0.8;
       SFX.play('itemGet');
       bigPop('🛡️ 실드!', '#9ff5ea', p.x, p.y - 52);
-      toast('에너지 실드 — 다음 피해 1회 방어');
+      toast('에너지 실드 — 다음 피해 1회 방어', null, false, 700);  /* D: 아이템 팝업 뒤에 */
     } else if (b.kind === 'drone') {
       S.droneT = DRONE_T;
       S.droneCd = 0;
       SFX.play('itemGet');
       bigPop('🛸 지원 드론!', '#b7e2ff', p.x, p.y - 52);
-      toast('지원 드론 2기 — 10초간 자동 사격');
+      toast('지원 드론 2기 — 10초간 자동 사격', null, false, 700);  /* D: 아이템 팝업 뒤에 */
     } else if (b.kind === 'rocket') {
       S.rocketT = ROCKET_T;
       S.rocketCd = 0.3;
       SFX.play('itemGet');
       bigPop('🚀 바주카!', '#ffca9e', p.x, p.y - 52);
-      toast('바주카 장착 — 주기적으로 광역 폭발탄');
+      toast('바주카 장착 — 주기적으로 광역 폭발탄', null, false, 700);  /* D: 아이템 팝업 뒤에 */
     } else {
       gainSquad(b.val, p.x, p.y - 34, true);
     }
@@ -3336,18 +3399,48 @@
     ctx.restore();
     drawFloats();  /* v108: 떠오르는 숫자는 카메라 줌·흔들림 밖에서 — 가장자리 잘림 방지·최상위 */
 
+    /* G(성능): 전면 오버레이(플래시·피버·위기·비네트)는 화면 크기·색이 정해지면
+       그림이 고정이라, 축소 해상도(긴 변 640px 상한)로 한 번 구워 재사용한다.
+       맥동 알파는 globalAlpha 곱셈으로 재현하므로 시각 결과는 동일하다.
+       굽기 실패 시에는 기존 그라데이션 채움으로 폴백한다. */
+    if (!drawPlay._ovDraw) {
+      drawPlay._ovDraw = function (key, cx, cy, r0, r1, stops, alpha) {
+        var sig = W + 'x' + H;
+        var cache = drawPlay._ov;
+        if (!cache || cache._sig !== sig) { cache = { _sig: sig }; drawPlay._ov = cache; }
+        var cv = cache[key];
+        if (cv === undefined && typeof document !== 'undefined') {
+          try {
+            var bs = Math.min(1, 640 / Math.max(W, H));
+            cv = document.createElement('canvas');
+            cv.width = Math.max(2, Math.round(W * bs));
+            cv.height = Math.max(2, Math.round(H * bs));
+            var gc = cv.getContext('2d');
+            gc.setTransform(bs, 0, 0, bs, 0, 0);
+            var gg = gc.createRadialGradient(cx, cy, r0, cx, cy, r1);
+            for (var si = 0; si < stops.length; si++) gg.addColorStop(stops[si][0], stops[si][1]);
+            gc.fillStyle = gg; gc.fillRect(0, 0, W, H);
+          } catch (e) { cv = null; }
+          cache[key] = cv;
+        }
+        var ga = ctx.globalAlpha;
+        ctx.globalAlpha = ga * alpha;
+        if (cv) {
+          ctx.drawImage(cv, 0, 0, W, H);
+        } else {
+          var g = ctx.createRadialGradient(cx, cy, r0, cx, cy, r1);
+          for (var sj = 0; sj < stops.length; sj++) g.addColorStop(stops[sj][0], stops[sj][1]);
+          ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        }
+        ctx.globalAlpha = ga;
+      };
+    }
     if (S.flash) {
       /* v110: 전면 채움 제거 — 가장자리 광채(비네트)로만 알린다 */
       var fcol = S.flash.col;
       var f0 = fcol.replace(/[\d.]+\s*\)$/, '0)');
-      var fg2 = ctx.createRadialGradient(W / 2, H * 0.55, H * 0.32, W / 2, H * 0.55, H * 0.92);
-      fg2.addColorStop(0, f0);
-      fg2.addColorStop(0.72, f0);
-      fg2.addColorStop(1, fcol);
-      ctx.fillStyle = fg2;
-      ctx.globalAlpha = clamp(S.flash.a, 0, 1);
-      ctx.fillRect(0, 0, W, H);
-      ctx.globalAlpha = 1;
+      drawPlay._ovDraw('flash:' + fcol, W / 2, H * 0.55, H * 0.32, H * 0.92,
+        [[0, f0], [0.72, f0], [1, fcol]], clamp(S.flash.a, 0, 1));
     }
     if (S.feverOn) {
       /* v2: 피버 속도선 */
@@ -3363,25 +3456,18 @@
         ctx.stroke();
       }
       ctx.restore();
-      var fg = ctx.createRadialGradient(W / 2, H * 0.55, H * 0.25, W / 2, H * 0.55, H * 0.95);
-      fg.addColorStop(0, 'rgba(245,166,35,0)');
-      fg.addColorStop(1, 'rgba(245,166,35,' + (0.1 + Math.sin(t * 6) * 0.03) + ')');
-      ctx.fillStyle = fg;
-      ctx.fillRect(0, 0, W, H);
+      drawPlay._ovDraw('fever', W / 2, H * 0.55, H * 0.25, H * 0.95,
+        [[0, 'rgba(245,166,35,0)'], [1, 'rgba(245,166,35,1)']],
+        0.1 + Math.sin(t * 6) * 0.03);
     }
     /* 분대 위기 — 붉은 비네트 */
     if (S.squad <= 2 && S.phase !== 'done') {
-      var rg = ctx.createRadialGradient(W / 2, H * 0.55, H * 0.3, W / 2, H * 0.55, H * 0.95);
-      rg.addColorStop(0, 'rgba(255,40,70,0)');
-      rg.addColorStop(1, 'rgba(255,40,70,' + (0.16 + 0.05 * Math.sin(t * 9)) + ')');
-      ctx.fillStyle = rg;
-      ctx.fillRect(0, 0, W, H);
+      drawPlay._ovDraw('crisis', W / 2, H * 0.55, H * 0.3, H * 0.95,
+        [[0, 'rgba(255,40,70,0)'], [1, 'rgba(255,40,70,1)']],
+        0.16 + 0.05 * Math.sin(t * 9));
     }
-    var vg = ctx.createRadialGradient(W / 2, H * 0.5, H * 0.35, W / 2, H * 0.5, H * 0.92);
-    vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(0,0,0,.40)');
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, W, H);
+    drawPlay._ovDraw('vignette', W / 2, H * 0.5, H * 0.35, H * 0.92,
+      [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,0,.40)']], 1);
   }
 
   /* ─────────────── 배경: 9:16 일러스트 + 살아있는 빛 ─────────────── */
@@ -3411,18 +3497,47 @@
   }
 
   function drawBeacons(t) {
+    /* G(성능): 경고등 10개의 방사 그라데이션을 스프라이트 1장으로 굽는다.
+       기존 스톱 알파는 0.34*pulse / 0.10*pulse / 0이라 비율(중간 0.10/0.34≈0.294)이
+       고정이다. 알파 프로필을 구워 두고 globalAlpha=0.34*pulse를 곱하면 동일하다. */
+    var cv = drawBeacons._cv;
+    if (cv === undefined && typeof document !== 'undefined') {
+      try {
+        cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+        var gc = cv.getContext('2d');
+        var gg = gc.createRadialGradient(64, 64, 0, 64, 64, 64);
+        gg.addColorStop(0, 'rgba(255,86,110,1)');
+        gg.addColorStop(0.5, 'rgba(255,70,95,0.294)');
+        gg.addColorStop(1, 'rgba(255,60,90,0)');
+        gc.fillStyle = gg; gc.fillRect(0, 0, 128, 128);
+      } catch (e) { cv = null; }
+      drawBeacons._cv = cv;
+    }
+    if (!cv) {
+      for (var i = 0; i < BEACONS.length; i++) {
+        var bx = BEACONS[i][0] * W;
+        var by = BEACONS[i][1] * H;
+        var pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.1 + i * 1.7));
+        var r2 = Math.max(3, W * 0.024) * (0.8 + 0.3 * pulse);
+        var g = ctx.createRadialGradient(bx, by, 0, bx, by, r2);
+        g.addColorStop(0, 'rgba(255,86,110,' + (0.34 * pulse).toFixed(3) + ')');
+        g.addColorStop(0.5, 'rgba(255,70,95,' + (0.10 * pulse).toFixed(3) + ')');
+        g.addColorStop(1, 'rgba(255,60,90,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(bx, by, r2, 0, 6.2832); ctx.fill();
+      }
+      return;
+    }
+    var ga0 = ctx.globalAlpha;
     for (var i = 0; i < BEACONS.length; i++) {
       var bx = BEACONS[i][0] * W;
       var by = BEACONS[i][1] * H;
       var pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.1 + i * 1.7));
       var r2 = Math.max(3, W * 0.024) * (0.8 + 0.3 * pulse);
-      var g = ctx.createRadialGradient(bx, by, 0, bx, by, r2);
-      g.addColorStop(0, 'rgba(255,86,110,' + (0.34 * pulse).toFixed(3) + ')');
-      g.addColorStop(0.5, 'rgba(255,70,95,' + (0.10 * pulse).toFixed(3) + ')');
-      g.addColorStop(1, 'rgba(255,60,90,0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(bx, by, r2, 0, 6.2832); ctx.fill();
+      ctx.globalAlpha = ga0 * 0.34 * pulse;
+      ctx.drawImage(cv, bx - r2, by - r2, r2 * 2, r2 * 2);
     }
+    ctx.globalAlpha = ga0;
   }
 
   /* 달려오는 빛줄기 — 데크 양쪽 가장자리에서 대칭으로 */
@@ -3714,6 +3829,9 @@
     drawPopcorns(t);
     drawBullets();
     drawRockets();
+    /* v115(C): 장벽 체력 표시(게이트 HP 바·방벽 숫자 플레이트)는 z 정렬 밖 오버레이로 —
+       앞쪽 게이트 프레임·보상 배럴·적이 라벨을 덮지 않게. 게이트 값 배지보다 아래에 둬 배지는 그대로 최상위. */
+    drawBarrierHpOverlay(showGate);
     /* 게이트 식 배지는 탄환·이펙트 위에 마지막으로 — 숫자가 절대 덮이지 않는다 */
     if (showGate && S.phase === 'gate') drawGateBadgesOverlay(t);  /* v102: 배지는 통과 전만 */
     drawPass(t);
@@ -3777,19 +3895,26 @@
       ctx.lineTo(sz * 0.58 + oxS, -sz * 0.16 + oyS);
       ctx.lineTo(sz * 0.08 + oxS, sz * 0.52 + oyS);
       ctx.closePath(); ctx.fill();
-      var g = ctx.createLinearGradient(-sz, -sz, sz, sz);
-      g.addColorStop(0, 'rgba(235,255,255,.38)');  /* v110 */
-      g.addColorStop(0.45, 'rgba(' + '150,250,240' + ',.62)');  /* v109 */
-      g.addColorStop(1, 'rgba(60,190,215,.42)');
+      /* G(성능): 파편 그라데이션은 모양이 고정이라 단위 그라데이션 1개를 캐시하고
+         scale(sz, sz)로 맞춘다. 선 굵기는 스케일로 나눠 원본 굵기를 유지한다. */
+      var g = drawShards._g;
+      if (!g) {
+        g = ctx.createLinearGradient(-1, -1, 1, 1);
+        g.addColorStop(0, 'rgba(235,255,255,.38)');  /* v110 */
+        g.addColorStop(0.45, 'rgba(' + '150,250,240' + ',.62)');  /* v109 */
+        g.addColorStop(1, 'rgba(60,190,215,.42)');
+        drawShards._g = g;
+      }
+      ctx.scale(sz, sz);
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.moveTo(-sz * 0.55, sz * 0.38);
-      ctx.lineTo(sz * 0.58, -sz * 0.16);
-      ctx.lineTo(sz * 0.08, sz * 0.52);
+      ctx.moveTo(-0.55, 0.38);
+      ctx.lineTo(0.58, -0.16);
+      ctx.lineTo(0.08, 0.52);
       ctx.closePath();
       ctx.fill();
       ctx.strokeStyle = 'rgba(255,255,255,.45)';  /* v109 */
-      ctx.lineWidth = Math.max(0.6, sz * 0.07);
+      ctx.lineWidth = Math.max(0.6, sz * 0.07) / sz;
       ctx.stroke();
       ctx.restore();
     }
@@ -3871,16 +3996,106 @@
     }
   }
 
+  /* v115(C): 장벽 체력 표시 오버레이 — 게이트 HP 바 + 방벽 숫자 플레이트.
+     본체(게이트 프레임·방벽 패널)는 z 정렬 그대로 두고, 체력 표시만 탄환·로켓 뒤,
+     게이트 값 배지 앞에 다시 그려 앞쪽 게이트 프레임·보상 배럴·적에 가려지지 않게 한다.
+     게이트 값 배지(drawGateBadgesOverlay/drawGateHeader) 자체는 건드리지 않는다. */
+  function drawGateHpBar(side, better) {
+    var g = S.gates[side];
+    if (!g) return;
+    var z = S.gateZ;
+    var L = gateSpan(side, z);
+    var w = L.b.x - L.a.x, topY = L.topY, hgt = L.a.y - topY;
+    if (w < 3) return;
+    /* 페이드는 drawGate와 동일하게 — 본체가 옅어질 때 바만 남지 않게 */
+    var fade = clamp((z - 235) / 140, 0, 1) * clamp((5200 - z) / 1600, 0.25, 1);
+    fade *= clamp((z - G.zPass) / 240, 0, 1);
+    if (g.broken) fade *= 0.4;
+    if (fade <= 0.02) return;
+    var hpR = clamp(g.hp / g.maxHp, 0, 1);
+    /* 원거리 최소 두께 8→10px, 최소 폭 56px(화면 폭 22% 상한) — 멀어도 바가 실선으로 뭉개지지 않게.
+       근거리에서는 종전 식(w*0.84, hgt*0.05)이 그대로 이겨 크기 변화가 없다. */
+    var bw2 = Math.max(w * 0.84, Math.min(56, W * 0.22)), bh2 = Math.max(10, hgt * 0.05);
+    var bx2 = L.cx - bw2 / 2, by2 = topY + Math.max(6, hgt * 0.085);
+    /* 폭 하한 때문에 반대쪽 바와 겹치지 않게 자기 절반 안으로 제한 */
+    bx2 = side === 0 ? Math.min(bx2, G.cx - 2 - bw2) : Math.max(bx2, G.cx + 2);
+    bx2 = clamp(bx2, 2, Math.max(2, W - bw2 - 2));
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.fillStyle = 'rgba(4,10,18,.92)';
+    rr(ctx, bx2 - 1.5, by2 - 1.5, bw2 + 3, bh2 + 3, bh2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.10)';
+    rr(ctx, bx2, by2, bw2, bh2, bh2 * 0.5); ctx.fill();
+    ctx.fillStyle = better ? 'rgba(120,250,230,.98)' : 'rgba(255,118,138,.98)';
+    if (bw2 * hpR > 0.6) { rr(ctx, bx2, by2, bw2 * hpR, bh2, bh2 * 0.5); ctx.fill(); }
+    /* 내구도 숫자는 게임 내부 값이라 플레이어에게 의미가 없다 — 바만 보여 준다 (종전 방침 유지) */
+    ctx.restore();
+  }
+
+  /* 방벽 HP 플레이트 — 위 행 '방벽 N' 라벨, 아래 행 채움 바 (v113 플레이트를 오버레이로 분리) */
+  function drawBarricadeHpPlate(f) {
+    var p = proj(f.x, 0, f.z);
+    var hPx = G.gateTop * f.hgt * p.s;
+    var wPx = f.wHalf * 2 * p.s;
+    if (hPx < 8 || wPx < 6) return;
+    var jx = f.shakeT > 0 ? rnd(-2.5, 2.5) * (f.shakeT / 0.18) : 0;
+    var x = p.x + jx, y = p.y;
+    var hpR = clamp(f.hp / f.maxHp, 0, 1);
+    var hpTxt = '방벽 ' + Math.max(0, f.hp);
+    /* 원거리 최소 폰트 14→16px. 스폰 거리(z 1860, 게이트 뒤면 최대 3200)에서는
+       hPx*0.20이 항상 하한에 걸리므로 이 하한이 곧 원거리 글자 크기다.
+       플레이트 폭은 measureText로 따라 커지고, 근거리(상한 24px) 크기는 종전과 같다. */
+    var lf2 = clamp(hPx * 0.20, 16, 24);
+    ctx.font = '900 ' + lf2.toFixed(0) + 'px "Pretendard","Noto Sans KR",system-ui,sans-serif';
+    var padX = Math.max(7, lf2 * 0.55), padY = Math.max(4, lf2 * 0.30);
+    var barH3 = Math.max(7, lf2 * 0.42), rowGap = Math.max(3, lf2 * 0.22);
+    var bw = Math.min(W - 4, Math.max(wPx * 0.92, ctx.measureText(hpTxt).width + padX * 2));
+    var bh = padY * 2 + lf2 + rowGap + barH3;
+    var bx = clamp(x - bw / 2, 2, Math.max(2, W - bw - 2));
+    var by = Math.max(2, y - hPx - bh - Math.max(4, lf2 * 0.35));  /* 패널에 붙여 소속을 분명히 */
+    ctx.save();
+    ctx.fillStyle = 'rgba(12,4,10,.92)';
+    rr(ctx, bx, by, bw, bh, Math.min(10, bh * 0.30)); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(255,255,255,.98)';
+    ctx.fillText(hpTxt, bx + bw / 2, by + padY + lf2 * 0.52);
+    var trkX = bx + padX * 0.7, trkW = bw - padX * 1.4, trkY = by + padY + lf2 + rowGap;
+    ctx.fillStyle = 'rgba(255,255,255,.16)';
+    rr(ctx, trkX, trkY, trkW, barH3, barH3 * 0.5); ctx.fill();
+    ctx.fillStyle = hpR > 0.55 ? 'rgba(255,150,110,.98)' : (hpR > 0.25 ? 'rgba(255,196,90,.98)' : 'rgba(255,110,150,.98)');
+    if (trkW * hpR > 0.6) { rr(ctx, trkX, trkY, trkW * hpR, barH3, barH3 * 0.5); ctx.fill(); }
+    ctx.restore();
+  }
+
+  function drawBarrierHpOverlay(showGate) {
+    if (!S) return;
+    if (showGate && S.round) {
+      var lv = gateValOf(0, S.squad), rv = gateValOf(1, S.squad);
+      drawGateHpBar(0, lv >= rv);
+      drawGateHpBar(1, rv >= lv);
+    }
+    /* 방벽 플레이트는 먼 것부터 — 가까운 플레이트가 먼 플레이트 위에 오게 */
+    var defs = S.defs.slice().sort(function (a, b) { return b.z - a.z; });
+    for (var i = 0; i < defs.length; i++) drawBarricadeHpPlate(defs[i]);
+  }
+
   function drawPass(t) {
     if (!S.pass) return;
     var a = proj(-G.road, 2, S.pass.z), b = proj(G.road, 2, S.pass.z);
     ctx.save();
     ctx.globalAlpha = clamp(S.pass.t * 2, 0, 1) * 0.8;
+    /* G(성능): shadowBlur(별도 블러 패스) 제거 — 넓고 옅은 스트로크 2겹으로
+       글로우를 근사한다. 코어 선의 색·굵기는 원본과 동일하다. */
+    var lw = Math.max(1.5, 4 * a.s), blur = 16 * a.s;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+    ctx.strokeStyle = 'rgba(' + S.pass.col + ',.16)';
+    ctx.lineWidth = lw + blur * 1.6; ctx.stroke();
+    ctx.strokeStyle = 'rgba(' + S.pass.col + ',.28)';
+    ctx.lineWidth = lw + blur * 0.8; ctx.stroke();
     ctx.strokeStyle = 'rgba(' + S.pass.col + ',1)';
-    ctx.lineWidth = Math.max(1.5, 4 * a.s);
-    ctx.shadowColor = 'rgba(' + S.pass.col + ',.9)';
-    ctx.shadowBlur = 16 * a.s;
-    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.lineWidth = lw; ctx.stroke();
     ctx.restore();
   }
 
@@ -3994,16 +4209,26 @@
     drawGateTunnel(side, z, rgb, emph);
 
     /* ── 에너지 막 (배경과 적이 비쳐 보이도록 옅게) ── */
-    var mg = ctx.createLinearGradient(0, topY, 0, A.y);
-    mg.addColorStop(0, 'rgba(' + rgb + ',' + (0.30 * emph).toFixed(3) + ')');
-    mg.addColorStop(0.30, 'rgba(' + rgb + ',' + (0.11 * emph).toFixed(3) + ')');
-    mg.addColorStop(0.85, 'rgba(' + rgb + ',' + (0.07 * emph).toFixed(3) + ')');
-    mg.addColorStop(1, 'rgba(' + rgb + ',' + ((better ? 0.17 : 0.07) * emph).toFixed(3) + ')');  /* v109: 빨간 패널 하부 투명도 상향 */
+    /* G(성능): 단위 높이(0→1) 그라데이션을 rgb×emph×better 조합별로 캐시하고,
+       translate/scale로 패널 높이에 맞춰 칠한다. emph는 1 또는 0.9뿐이라
+       캐시는 최대 8개로 bounded하다. 그라데이션 좌표는 칠하는 시점의
+       변환을 따르므로 결과는 원본과 동일하다. */
+    var ugCache = drawGate._ug || (drawGate._ug = {});
+    var mgKey = 'mg|' + rgb + '|' + emph + '|' + (better ? 1 : 0);
+    var mg = ugCache[mgKey];
+    if (!mg) {
+      mg = ctx.createLinearGradient(0, 0, 0, 1);
+      mg.addColorStop(0, 'rgba(' + rgb + ',' + (0.30 * emph).toFixed(3) + ')');
+      mg.addColorStop(0.30, 'rgba(' + rgb + ',' + (0.11 * emph).toFixed(3) + ')');
+      mg.addColorStop(0.85, 'rgba(' + rgb + ',' + (0.07 * emph).toFixed(3) + ')');
+      mg.addColorStop(1, 'rgba(' + rgb + ',' + ((better ? 0.17 : 0.07) * emph).toFixed(3) + ')');  /* v109: 빨간 패널 하부 투명도 상향 */
+      ugCache[mgKey] = mg;
+    }
+    ctx.save();
+    ctx.translate(0, topY); ctx.scale(1, A.y - topY);
     ctx.fillStyle = mg;
-    ctx.beginPath();
-    ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y);
-    ctx.lineTo(B.x, topY); ctx.lineTo(A.x, topY);
-    ctx.closePath(); ctx.fill();
+    ctx.fillRect(A.x, 0, w, 1);
+    ctx.restore();
 
     /* 홀로그램 격자 — 세로 리브 + 가로 결 */
     var ribs = Math.max(2, Math.round(w / 46));
@@ -4051,14 +4276,24 @@
     /* ── 좌우 발광 기둥 ── */
     [A, B].forEach(function (P) {
       var pw = Math.max(4, w * 0.1);
-      var pg = ctx.createLinearGradient(P.x - pw, 0, P.x + pw, 0);
-      pg.addColorStop(0, 'rgba(' + rgb + ',0)');
-      pg.addColorStop(0.45, 'rgba(' + rgb + ',' + (0.55 * emph).toFixed(3) + ')');
-      pg.addColorStop(0.5, 'rgba(255,255,255,' + (0.5 * emph).toFixed(3) + ')');  /* v110: 기둥 백색 코어 완화 */
-      pg.addColorStop(0.55, 'rgba(' + rgb + ',' + (0.55 * emph).toFixed(3) + ')');
-      pg.addColorStop(1, 'rgba(' + rgb + ',0)');
+      /* G(성능): 단위 폭(0→1) 그라데이션을 rgb×emph 조합별로 캐시 (최대 4개) */
+      var ugCacheP = drawGate._ug || (drawGate._ug = {});
+      var pgKey = 'pil|' + rgb + '|' + emph;
+      var pg = ugCacheP[pgKey];
+      if (!pg) {
+        pg = ctx.createLinearGradient(0, 0, 1, 0);
+        pg.addColorStop(0, 'rgba(' + rgb + ',0)');
+        pg.addColorStop(0.45, 'rgba(' + rgb + ',' + (0.55 * emph).toFixed(3) + ')');
+        pg.addColorStop(0.5, 'rgba(255,255,255,' + (0.5 * emph).toFixed(3) + ')');  /* v110: 기둥 백색 코어 완화 */
+        pg.addColorStop(0.55, 'rgba(' + rgb + ',' + (0.55 * emph).toFixed(3) + ')');
+        pg.addColorStop(1, 'rgba(' + rgb + ',0)');
+        ugCacheP[pgKey] = pg;
+      }
+      ctx.save();
+      ctx.translate(P.x - pw, topY); ctx.scale(pw * 2, A.y - topY);
       ctx.fillStyle = pg;
-      ctx.fillRect(P.x - pw, topY, pw * 2, A.y - topY);
+      ctx.fillRect(0, 0, 1, 1);
+      ctx.restore();
     });
 
     /* ── 상단 헤더 바 ── */
@@ -4077,19 +4312,9 @@
     ctx.lineTo(B.x, topY); ctx.lineTo(B.x, B.y);
     ctx.stroke();
 
-    /* ── 내구도(HP) 바 · 금 간 자국 ── */
+    /* ── 금 간 자국 · 피격 섬광 (HP 바는 drawBarrierHpOverlay에서 오버레이로 그린다) ── */
     if (g) {
       var hpR = clamp(g.hp / g.maxHp, 0, 1);
-      var bw2 = w * 0.84, bh2 = Math.max(8, hgt * 0.05);  /* v112: 장벽 체력바 하나로 굵게 */
-      var bx2 = L.cx - bw2 / 2, by2 = topY + Math.max(6, hgt * 0.085);
-      ctx.fillStyle = 'rgba(4,10,18,.92)';
-      rr(ctx, bx2 - 1.5, by2 - 1.5, bw2 + 3, bh2 + 3, bh2); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.2; ctx.stroke();  /* v112 */
-      ctx.fillStyle = 'rgba(255,255,255,.10)';
-      rr(ctx, bx2, by2, bw2, bh2, bh2 * 0.5); ctx.fill();
-      ctx.fillStyle = better ? 'rgba(120,250,230,.98)' : 'rgba(255,118,138,.98)';
-      if (bw2 * hpR > 0.6) { rr(ctx, bx2, by2, bw2 * hpR, bh2, bh2 * 0.5); ctx.fill(); }
-      /* 내구도 숫자는 게임 내부 값이라 플레이어에게 의미가 없다 — 바만 보여 준다 */
       /* 금 간 자국 */
       if (hpR < 1) {
         var nCr = Math.round((1 - hpR) * 8);
@@ -4129,37 +4354,60 @@
     ctx.closePath();
     ctx.clip();
     if (good) {
+      /* G(성능): 아래 그라데이션들은 emph(1 또는 0.9)에만 의존하므로 단위 좌표
+         그라데이션을 캐시하고 translate/scale로 패널에 맞춰 칠한다. */
+      var ugS = drawGateSkin._ug || (drawGateSkin._ug = {});
       /* 짙은 청록 유리 바탕 — 밝은 배경 위에서도 벽이 또렷하게 */
-      var bg0 = ctx.createLinearGradient(0, topY, 0, A.y);
-      bg0.addColorStop(0, 'rgba(6,70,68,' + (0.30 * emph).toFixed(3) + ')');
-      bg0.addColorStop(0.55, 'rgba(4,52,56,' + (0.22 * emph).toFixed(3) + ')');
-      bg0.addColorStop(1, 'rgba(3,38,44,' + (0.18 * emph).toFixed(3) + ')');
+      var bg0 = ugS['bg0|' + emph];
+      if (!bg0) {
+        bg0 = ctx.createLinearGradient(0, 0, 0, 1);
+        bg0.addColorStop(0, 'rgba(6,70,68,' + (0.30 * emph).toFixed(3) + ')');
+        bg0.addColorStop(0.55, 'rgba(4,52,56,' + (0.22 * emph).toFixed(3) + ')');
+        bg0.addColorStop(1, 'rgba(3,38,44,' + (0.18 * emph).toFixed(3) + ')');
+        ugS['bg0|' + emph] = bg0;
+      }
+      ctx.save(); ctx.translate(0, topY); ctx.scale(1, hgt);
       ctx.fillStyle = bg0;
-      ctx.fillRect(A.x, topY, w, hgt);
+      ctx.fillRect(A.x, 0, w, 1);
+      ctx.restore();
       /* 크리스탈 패싯 */
+      var cgU = ugS['facet|' + emph];
+      if (!cgU) {
+        /* 원본 그라데이션 방향 (fx-w*0.1, topY)→(fx+w*0.12, A.y) 를 단위화 */
+        cgU = ctx.createLinearGradient(0, 0, 0.22, 1);
+        cgU.addColorStop(0, 'rgba(240,255,255,' + (0.20 * emph).toFixed(3) + ')');  /* v110: 패싯 백색 완화 */
+        cgU.addColorStop(0.5, 'rgba(120,245,230,' + (0.20 * emph).toFixed(3) + ')');
+        cgU.addColorStop(1, 'rgba(90,200,220,.03)');
+        ugS['facet|' + emph] = cgU;
+      }
       for (var i = 0; i < 5; i++) {
         var fx = A.x + (w * (i + 0.5)) / 5 + Math.sin(t * 1.3 + i) * 3;
-        var cg = ctx.createLinearGradient(fx - w * 0.1, topY, fx + w * 0.12, A.y);
-        cg.addColorStop(0, 'rgba(240,255,255,' + (0.20 * emph).toFixed(3) + ')');  /* v110: 패싯 백색 완화 */
-        cg.addColorStop(0.5, 'rgba(120,245,230,' + (0.20 * emph).toFixed(3) + ')');
-        cg.addColorStop(1, 'rgba(90,200,220,.03)');
-        ctx.fillStyle = cg;
+        ctx.save();
+        ctx.translate(fx - w * 0.1, topY); ctx.scale(w, hgt);
+        ctx.fillStyle = cgU;
         ctx.beginPath();
-        ctx.moveTo(fx - w * 0.10, topY);
-        ctx.lineTo(fx, topY + hgt * 0.34);
-        ctx.lineTo(fx + w * 0.06, A.y);
-        ctx.lineTo(fx + w * 0.13, topY);
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0.10, 0.34);
+        ctx.lineTo(0.16, 1);
+        ctx.lineTo(0.23, 0);
         ctx.closePath(); ctx.fill();
+        ctx.restore();
       }
       /* 크리스탈 세로 결 — 벽이 서 있는 것을 또렷하게 */
+      var lgU = ugS['lg2|' + emph];
+      if (!lgU) {
+        lgU = ctx.createLinearGradient(0, 0, 0, 1);
+        lgU.addColorStop(0, 'rgba(225,255,252,' + (0.26 * emph).toFixed(3) + ')');  /* v110 */
+        lgU.addColorStop(0.55, 'rgba(150,250,240,' + (0.20 * emph).toFixed(3) + ')');
+        lgU.addColorStop(1, 'rgba(120,240,230,.05)');
+        ugS['lg2|' + emph] = lgU;
+      }
       for (var s2 = 0; s2 < 4; s2++) {
         var sx2 = A.x + w * (0.15 + s2 * 0.235);
-        var lg2 = ctx.createLinearGradient(0, topY, 0, A.y);
-        lg2.addColorStop(0, 'rgba(225,255,252,' + (0.26 * emph).toFixed(3) + ')');  /* v110 */
-        lg2.addColorStop(0.55, 'rgba(150,250,240,' + (0.20 * emph).toFixed(3) + ')');
-        lg2.addColorStop(1, 'rgba(120,240,230,.05)');
-        ctx.fillStyle = lg2;
-        ctx.fillRect(sx2, topY, Math.max(1.6, w * 0.013), hgt);
+        ctx.save(); ctx.translate(0, topY); ctx.scale(1, hgt);
+        ctx.fillStyle = lgU;
+        ctx.fillRect(sx2, 0, Math.max(1.6, w * 0.013), 1);
+        ctx.restore();
       }
       /* 큰 결정면 두 조각 */
       for (var s3 = 0; s3 < 2; s3++) {
@@ -4185,12 +4433,20 @@
       }
     } else {
       /* 위험 바탕 + 빗금 */
-      var dg0 = ctx.createLinearGradient(0, topY, 0, A.y);
-      dg0.addColorStop(0, 'rgba(120,8,26,' + (0.14 * emph).toFixed(3) + ')');
-      dg0.addColorStop(0.55, 'rgba(90,5,20,' + (0.07 * emph).toFixed(3) + ')');
-      dg0.addColorStop(1, 'rgba(60,2,14,' + (0.03 * emph).toFixed(3) + ')');  /* v109: 하부로 갈수록 옅게 */
+      /* G(성능): 단위 그라데이션 캐시 (G6 좋은 게이트 쪽과 같은 방식) */
+      var ugS = drawGateSkin._ug || (drawGateSkin._ug = {});
+      var dg0 = ugS['dg0|' + emph];
+      if (!dg0) {
+        dg0 = ctx.createLinearGradient(0, 0, 0, 1);
+        dg0.addColorStop(0, 'rgba(120,8,26,' + (0.14 * emph).toFixed(3) + ')');
+        dg0.addColorStop(0.55, 'rgba(90,5,20,' + (0.07 * emph).toFixed(3) + ')');
+        dg0.addColorStop(1, 'rgba(60,2,14,' + (0.03 * emph).toFixed(3) + ')');  /* v109: 하부로 갈수록 옅게 */
+        ugS['dg0|' + emph] = dg0;
+      }
+      ctx.save(); ctx.translate(0, topY); ctx.scale(1, hgt);
       ctx.fillStyle = dg0;
-      ctx.fillRect(A.x, topY, w, hgt);
+      ctx.fillRect(A.x, 0, w, 1);
+      ctx.restore();
       var step = Math.max(6, w * 0.12);
       ctx.strokeStyle = 'rgba(255,168,176,' + (0.22 * emph).toFixed(3) + ')';  /* v109: 빗금 추가 완화 */
       ctx.lineWidth = Math.max(1.5, w * 0.032);  /* v109 */
@@ -4201,11 +4457,18 @@
       }
       ctx.stroke();
       /* 어두운 받침 */
-      var dg = ctx.createLinearGradient(0, topY, 0, A.y);
-      dg.addColorStop(0, 'rgba(30,0,8,' + (0.07 * emph).toFixed(3) + ')');  /* v108 */
-      dg.addColorStop(1, 'rgba(12,0,5,.012)');  /* v109 */
+      var ugS = drawGateSkin._ug || (drawGateSkin._ug = {});
+      var dg = ugS['dg|' + emph];
+      if (!dg) {
+        dg = ctx.createLinearGradient(0, 0, 0, 1);
+        dg.addColorStop(0, 'rgba(30,0,8,' + (0.07 * emph).toFixed(3) + ')');  /* v108 */
+        dg.addColorStop(1, 'rgba(12,0,5,.012)');  /* v109 */
+        ugS['dg|' + emph] = dg;
+      }
+      ctx.save(); ctx.translate(0, topY); ctx.scale(1, hgt);
       ctx.fillStyle = dg;
-      ctx.fillRect(A.x, topY, w, hgt);
+      ctx.fillRect(A.x, 0, w, 1);
+      ctx.restore();
     }
     /* 안쪽 액자 — 벽의 윤곽을 한 번 더 */
     ctx.strokeStyle = good
@@ -4370,13 +4633,22 @@
        색 구분은 카드 테두리(증원 시 초록)가 그대로 맡고, 체력 표시는 HP 바 하나로 통일. */
 
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    if (chosen) {
-      ctx.shadowColor = 'rgba(' + rgb + ',.95)';
-      ctx.shadowBlur = Math.min(18, fs * 1.2);
-    }
     var labelCx = R.cx - (R.chipW ? R.chipW * 0.5 : 0);
+    if (chosen) {
+      /* G(성능): shadowBlur 제거 — 게이트 색 언더드로 4방향으로 글로우를 근사한다.
+         ※ 장벽 라벨 영역 안의 성능 목적 최소 변경: 문구·위치·크기·색은 무변경,
+         블러 패스만 없앤다. */
+      var gaH = ctx.globalAlpha;
+      var offH = Math.max(1, fs * 0.06);
+      var baseYH = R.y0 + ph * 0.50 + fs * 0.34;
+      ctx.globalAlpha = gaH * 0.30;
+      drawFormula(R.txt, labelCx - offH, baseYH, fs, 'rgba(' + rgb + ',.95)');
+      drawFormula(R.txt, labelCx + offH, baseYH, fs, 'rgba(' + rgb + ',.95)');
+      drawFormula(R.txt, labelCx, baseYH - offH, fs, 'rgba(' + rgb + ',.95)');
+      drawFormula(R.txt, labelCx, baseYH + offH, fs, 'rgba(' + rgb + ',.95)');
+      ctx.globalAlpha = gaH;
+    }
     drawFormula(R.txt, labelCx, R.y0 + ph * 0.50 + fs * 0.34, fs, '#ffffff');  /* v113: 액센트 선 없이 카드 정중앙 */
-    ctx.shadowBlur = 0;
     /* 사격 증원 칩 — 식 모양을 건드리지 않고 옆에 '+n' 만 붙인다 */
     if (R.chipW) {
       var chH = ph * 0.63, chX = R.x1 - R.chipW - ph * 0.16, chY = R.y0 + (ph - chH) / 2;  /* v113: 카드 축소분 보정 — 칩 절대 크기 유지 */
@@ -4410,6 +4682,31 @@
   /* ─────────────── 외계 크리처 ─────────────── */
   function glowOrb(x, y, r, rgb, a) {
     if (r <= 0.2 || a <= 0) return;
+    /* G(성능): 색상별 방사 스프라이트(128px)를 한 번만 구워 재사용한다.
+       기존 그라데이션은 중심 알파 a → 가장자리 0의 선형 감쇠라, 알파 1로
+       구운 스프라이트에 globalAlpha=a를 곱하면 수학적으로 동일하다.
+       호출부의 globalAlpha·합성 모드('lighter' 등)는 그대로 유지된다. */
+    var cache = glowOrb._c || (glowOrb._c = {});
+    var cv = cache[rgb];
+    if (cv === undefined && typeof document !== 'undefined') {
+      try {
+        cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+        var gc = cv.getContext('2d');
+        var gg = gc.createRadialGradient(64, 64, 0, 64, 64, 64);
+        gg.addColorStop(0, 'rgba(' + rgb + ',1)');
+        gg.addColorStop(1, 'rgba(' + rgb + ',0)');
+        gc.fillStyle = gg; gc.fillRect(0, 0, 128, 128);
+      } catch (e) { cv = null; }
+      cache[rgb] = cv;
+    }
+    if (cv) {
+      ctx.save();
+      ctx.globalAlpha *= clamp(a, 0, 1);
+      ctx.drawImage(cv, x - r, y - r, r * 2, r * 2);
+      ctx.restore();
+      return;
+    }
+    /* 캔버스 생성 불가 환경 폴백 — 기존 경로 그대로 */
     var g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, 'rgba(' + rgb + ',' + clamp(a, 0, 1).toFixed(3) + ')');
     g.addColorStop(1, 'rgba(' + rgb + ',0)');
@@ -4456,13 +4753,14 @@
       (1 + (toneH - 1) * depthK);
     if (hPx < 5) return;
     /* A영역 추가: 전경 크기 소프트 캡 — 카메라에 붙은 괴물(z→470, 제거 지점)이
-       화면 높이 43%(와이드 큰 적)까지 커져 하단 양쪽과 게이트 배지 띠(상단
-       40%)를 가리던 것을 막는다. 상한은 높이 27%·폭 38% 중 작은 쪽으로
-       잡고 초과분은 30%만 반영해, 갑자기 멈추지 않고 천천히만 더 커진다.
-       판정 폭·접촉 거리 등 규칙 수치는 그대로다. */
+       화면을 가리던 것을 막는다. 상한은 높이 23%·폭 25% 중 작은 쪽으로
+       잡고 초과분은 8%만 반영한다. 기존 폭 38%·초과 30% 반영은 원본이
+       상한을 크게 넘는 큰 적(비율 1.172)·드론(1.675)에서 실제 폭이
+       모바일 기준 45~49%까지 새어 나갔다. 판정 폭·접촉 거리 등 규칙
+       수치는 그대로다. */
     var aspect = img.w / img.h;
-    var capH = Math.min(H * 0.27, W * 0.38 / Math.max(0.2, aspect));
-    if (capH > 0 && hPx > capH) hPx = capH + (hPx - capH) * 0.30;
+    var capH = Math.min(H * 0.23, W * 0.25 / Math.max(0.2, aspect));
+    if (capH > 0 && hPx > capH) hPx = capH + (hPx - capH) * 0.08;
     /* 먼 개체는 폭을 더 좁혀 열 사이 틈을 벌린다 (판정 폭 wHalf 무변경) */
     var wPx = hPx * aspect * (1 - 0.15 * depthK);
     var bob = isD ? Math.sin(z.ph * 0.8) * hPx * 0.07 : Math.abs(Math.sin(z.ph)) * hPx * 0.05;
@@ -4471,10 +4769,13 @@
       Math.max(1, G.road || 1), -1, 1) * depthK * wPx * 0.22;
     var x = p.x + spread, y = p.y - bob;
     /* 뒤 행일수록 옅게 — 앞 개체가 뒤 개체를 덮는 층위가 읽힌다.
-       반대로 카메라 통과 직전(z 640→470)에는 옅어져 게이트 숫자·분대가
-       전경 괴물 너머로 비쳐 보인다 (제거 지점에서 알파 0.35까지). */
-    var nearFade = 0.35 + 0.65 * clamp((z.z - 470) / 170, 0, 1);
-    var al = (1 - 0.20 * depthK) * nearFade;
+       반대로 전경(z 860→470)에서는 smoothstep으로 일찍·부드럽게 옅어져
+       게이트·분대가 전경 괴물 너머로 비쳐 보인다 (z 700에서 알파 0.72,
+       z 600에서 0.47, 제거 지점 z 470에서 0.28). z 860 이상은
+       nearFade가 1이라 먼 적 표시는 바뀌지 않는다. */
+    var nearK = clamp((860 - z.z) / 390, 0, 1);
+    var nearFade = 1 - 0.72 * nearK * nearK * (3 - 2 * nearK);
+    var al = (1 - 0.07 * depthK) * nearFade;  /* B영역: 원거리 알파 감소 완화(0.20→0.07) — 최원거리 실루엣이 게이트 막 워시에 녹지 않게 */
 
     /* A영역: 톤 스프라이트·실루엣 캐시 — 타입×톤당 한 번만 작은 캔버스
        (높이 176px)로 구워 두고 프레임마다 재사용한다. ctx.filter나
@@ -4489,9 +4790,12 @@
         ent = { src: img.cv, tint: img.cv, sil: null };
         try {
           var ch = Math.min(176, img.h), cw = Math.max(1, Math.round(ch * img.w / img.h));
-          /* 짝수 톤=어둡게, 홀수 톤=밝게 — 이웃(톤 ±1)은 항상 명암이 갈린다 */
-          var tints = ['rgba(10,16,52,.36)', 'rgba(238,242,255,.22)',
-                       'rgba(72,10,44,.34)', 'rgba(64,205,255,.20)'];
+          /* 짝수 톤=어둡게, 홀수 톤=밝게 — 이웃(톤 ±1)은 항상 명암이 갈린다.
+             B영역: 어두운 톤의 덮개를 .36/.34→.22/.20으로 줄이고 밝은 톤을
+             .22/.20→.34/.30으로 올려, 이웃 명암차는 유지한 채 무리 전체
+             평균 밝기를 끌어올린다 (보라 덩어리 완화). */
+          var tints = ['rgba(14,24,66,.22)', 'rgba(246,248,255,.34)',
+                       'rgba(88,18,56,.20)', 'rgba(96,222,255,.30)'];
           var tc = document.createElement('canvas'); tc.width = cw; tc.height = ch;
           var tg = tc.getContext('2d');
           tg.drawImage(img.cv, 0, 0, cw, ch);
@@ -4501,7 +4805,10 @@
           var sg2 = sc.getContext('2d');
           sg2.drawImage(img.cv, 0, 0, cw, ch);
           sg2.globalCompositeOperation = 'source-in';   /* 실루엣만 남긴다 */
-          sg2.fillStyle = 'rgba(8,4,26,1)'; sg2.fillRect(0, 0, cw, ch);
+          /* B영역: 림 색을 검은 보라(8,4,26)에서 밝은 청백(214,244,255)으로 —
+             어두운 배경·보라 성운·게이트 워시 위에서는 밝은 테두리라야
+             실루엣 경계가 읽힌다. */
+          sg2.fillStyle = 'rgba(214,244,255,1)'; sg2.fillRect(0, 0, cw, ch);
           ent.tint = tc; ent.sil = sc;
         } catch (e) { /* 캔버스 불가 환경 — 원본 유지 */ }
         cache[ckey] = ent;
@@ -4536,9 +4843,9 @@
        전원 핑크 링이 겹쳐 무리 전체가 한 덩어리 빛으로 뭉개지던 것을
        걷어내고, 링은 큰 적·방패 적(정예) 표식으로만 남긴다. */
     if (!(z.dying > 0)) {
-      glowOrb(x, y - hPx * 0.5, wPx * (0.85 - 0.30 * depthK),
-        z.type === 'big' ? '140,255,120' : (z.type === 'shield' ? '110,255,225' : '190,140,255'),
-        0.05 + 0.25 * (1 - depthK) * (1 - depthK));  /* 멀수록 급격히 옅게 */
+      glowOrb(x, y - hPx * 0.5, wPx * (0.85 - 0.42 * depthK),
+        z.type === 'big' ? '140,255,120' : (z.type === 'shield' ? '110,255,225' : '206,190,255'),
+        (0.03 + 0.27 * (1 - depthK) * (1 - depthK)) * nearFade);  /* B: 원거리 글로우 탈포화·축소, A: 전경에서는 본체와 함께 한 번 더 옅게 */
       if (depthK > 0.2 && (z.type === 'big' || z.type === 'shield')) {
         ctx.save();
         ctx.strokeStyle = 'rgba(255,110,170,' +
@@ -4566,17 +4873,25 @@
     if (sil && !(z.dying > 0)) {
       /* 또렷한 외곽 림 — 실루엣을 살짝 키워 뒤에 깔면 앞 개체의 윤곽이
          뒤 개체 몸통을 끊어 겹친 실루엣이 분리된다. 기존 shadowBlur
-         번짐 외곽선보다 싸고 선명하다. */
+         번짐 외곽선보다 싸고 선명하다.
+         B영역: 멀수록 림을 두껍게 — 최원거리 폭 1.22배·높이 1.12배.
+         먼 개체는 폭이 0.85배로 좁혀져 있어(위 wPx) 림 포함 총폭도
+         원래 스프라이트 폭의 약 1.04배에 그쳐 이웃을 더 덮지 않는다.
+         발밑(아래변)은 y=0에 고정해 접지가 뜨지 않는다. */
+      var rimW = 1.09 + 0.13 * depthK, rimH = 1.045 + 0.075 * depthK;
       ctx.save();
-      ctx.globalAlpha = al * (0.45 + 0.40 * depthK);
-      ctx.drawImage(sil, -wPx * 0.545, -hPx * 1.045, wPx * 1.09, hPx * 1.045);
+      ctx.globalAlpha = al * (0.34 + 0.40 * depthK);
+      ctx.drawImage(sil, -wPx * rimW / 2, -hPx * rimH, wPx * rimW, hPx * rimH);
       ctx.restore();
     }
     ctx.drawImage(spr, -wPx / 2, -hPx, wPx, hPx);
-    if (spr !== img.cv && depthK < 0.85 && !(z.dying > 0)) {
-      /* 접근할수록 원본 색으로 부드럽게 복귀 (톤 전환 팝 방지) */
+    if (spr !== img.cv && !(z.dying > 0)) {
+      /* 접근할수록 원본 색으로 부드럽게 복귀 (톤 전환 팝 방지).
+         B영역: 최원거리에서도 원본을 0.28만큼 겹쳐 스프라이트 자체의
+         하이라이트·내부 명암을 남긴다 — 기존에는 depthK 0.85부터
+         틴트만 남아 평평한 덩어리가 됐다. depthK=0에서는 기존 0.75와 같다. */
       ctx.save();
-      ctx.globalAlpha = al * (1 - depthK) * 0.75;
+      ctx.globalAlpha = al * (0.28 + 0.47 * (1 - depthK));
       ctx.drawImage(img.cv, -wPx / 2, -hPx, wPx, hPx);
       ctx.restore();
     }
@@ -4799,30 +5114,8 @@
     ctx.strokeStyle = f.hitT > 0 ? 'rgba(255,255,255,.95)' : 'rgba(255,160,182,' + (0.45 + 0.45 * hpR).toFixed(3) + ')';
     ctx.lineWidth = Math.max(1.6, wPx * 0.035);
     rr(ctx, x - wPx / 2, y - hPx, wPx, hPx, Math.max(3, wPx * 0.06)); ctx.stroke();
-    /* v113: 체력 표시는 하나의 HP 플레이트로 — 위 행 '방벽 N' 라벨, 아래 행 채움 바.
-       종전에는 좁은 알약 바 위에 라벨을 겹쳐 원거리에서 글자가 바 밖으로 삐져나오고
-       채움 색 위에 얹혀 안 읽혔다. 플레이트 폭은 라벨이 다 들어가는 만큼 보장하고
-       (패널보다 넓어질 수 있음), 글자 최소 크기를 둬 멀리서도 읽히게 한다. */
-    var hpTxt = '방벽 ' + Math.max(0, f.hp);
-    var lf2 = clamp(hPx * 0.20, 14, 24);
-    ctx.font = '900 ' + lf2.toFixed(0) + 'px "Pretendard","Noto Sans KR",system-ui,sans-serif';
-    var padX = Math.max(7, lf2 * 0.55), padY = Math.max(4, lf2 * 0.30);
-    var barH3 = Math.max(6, lf2 * 0.42), rowGap = Math.max(3, lf2 * 0.22);
-    var bw = Math.min(W - 4, Math.max(wPx * 0.92, ctx.measureText(hpTxt).width + padX * 2));
-    var bh = padY * 2 + lf2 + rowGap + barH3;
-    var bx = clamp(x - bw / 2, 2, Math.max(2, W - bw - 2));
-    var by = Math.max(2, y - hPx - bh - Math.max(4, lf2 * 0.35));  /* 패널에 붙여 소속을 분명히 */
-    ctx.fillStyle = 'rgba(12,4,10,.92)';
-    rr(ctx, bx, by, bw, bh, Math.min(10, bh * 0.30)); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(255,255,255,.98)';
-    ctx.fillText(hpTxt, bx + bw / 2, by + padY + lf2 * 0.52);
-    var trkX = bx + padX * 0.7, trkW = bw - padX * 1.4, trkY = by + padY + lf2 + rowGap;
-    ctx.fillStyle = 'rgba(255,255,255,.16)';
-    rr(ctx, trkX, trkY, trkW, barH3, barH3 * 0.5); ctx.fill();
-    ctx.fillStyle = hpR > 0.55 ? 'rgba(255,150,110,.98)' : (hpR > 0.25 ? 'rgba(255,196,90,.98)' : 'rgba(255,110,150,.98)');
-    if (trkW * hpR > 0.6) { rr(ctx, trkX, trkY, trkW * hpR, barH3, barH3 * 0.5); ctx.fill(); }
+    /* v115(C): HP 플레이트('방벽 N' 라벨+바)는 여기서 그리지 않는다 —
+       drawBarrierHpOverlay가 z 정렬 뒤 오버레이로 그려 게이트 프레임·보상 배럴에 가려지지 않게 한다. */
     ctx.restore();
   }
 
@@ -5237,12 +5530,32 @@
     ctx.save();
     ctx.translate(x, y + 1.5);
     ctx.scale(1, 0.26);
-    var sg = ctx.createRadialGradient(0, 0, w * 0.08, 0, 0, w * 0.62);
-    sg.addColorStop(0, 'rgba(0,0,0,.97)');  /* v104: 그림자 대비 강화 */
-    sg.addColorStop(0.55, 'rgba(0,0,0,.78)');
-    sg.addColorStop(1, 'rgba(3,6,14,0)');
-    ctx.fillStyle = sg;
-    ctx.beginPath(); ctx.arc(0, 0, w * 0.84, 0, 6.2832); ctx.fill();
+    /* G(성능): 그림자 그라데이션은 모양이 고정이라 스프라이트 1장으로 굽는다.
+       스프라이트 좌표계에서 중심 64, 내경 64*0.08/0.84, 외경 64*0.62/0.84로
+       기존 비율(내경 w*0.08·외경 w*0.62·채움 반경 w*0.84)을 그대로 옮겼다. */
+    var shCv = drawMarine._sh;
+    if (shCv === undefined && typeof document !== 'undefined') {
+      try {
+        shCv = document.createElement('canvas'); shCv.width = 128; shCv.height = 128;
+        var sgc = shCv.getContext('2d');
+        var sgg = sgc.createRadialGradient(64, 64, 64 * 0.08 / 0.84, 64, 64, 64 * 0.62 / 0.84);
+        sgg.addColorStop(0, 'rgba(0,0,0,.97)');  /* v104: 그림자 대비 강화 */
+        sgg.addColorStop(0.55, 'rgba(0,0,0,.78)');
+        sgg.addColorStop(1, 'rgba(3,6,14,0)');
+        sgc.fillStyle = sgg; sgc.fillRect(0, 0, 128, 128);
+      } catch (e) { shCv = null; }
+      drawMarine._sh = shCv;
+    }
+    if (shCv) {
+      ctx.drawImage(shCv, -w * 0.84, -w * 0.84, w * 1.68, w * 1.68);
+    } else {
+      var sg = ctx.createRadialGradient(0, 0, w * 0.08, 0, 0, w * 0.62);
+      sg.addColorStop(0, 'rgba(0,0,0,.97)');  /* v104: 그림자 대비 강화 */
+      sg.addColorStop(0.55, 'rgba(0,0,0,.78)');
+      sg.addColorStop(1, 'rgba(3,6,14,0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath(); ctx.arc(0, 0, w * 0.84, 0, 6.2832); ctx.fill();
+    }
     ctx.fillStyle = 'rgba(0,0,0,.72)';
     ctx.beginPath(); ctx.arc(0, 0, w * 0.48, 0, 6.2832); ctx.fill();
     /* v103: 그림자 앞쪽 밝은 청록 림 + 흰 하이라이트 — 어두운 트랙에서도 경계가 읽히게 */
@@ -5499,37 +5812,84 @@
       var al = clamp(f.life / (f.max * 0.38), 0, 1);  /* 마지막 구간에서만 페이드 */
       if (kind === 'hit') al *= 0.8; else if (kind === 'gate') al *= 0.95;
       if (dmgActive && kind !== 'dmg' && kind !== 'shield') al *= 0.45;  /* 피격 중 보상 표시는 물러난다 */
-      /* 피격 방향 표시 — 실제 접촉 위치 링·셰브런 + 알약과의 연결선 + 해당 쪽 가장자리 글로우 */
+      /* 피격 방향 표시 — 읽는 규칙은 하나: 화살촉은 맞은 쪽에서 분대(접촉점)를 향해 들어온다.
+         ① 화면 가장자리 쐐기(주변시로 쪽 파악) ② 접촉점 섬광+링+✕(정확한 위치)
+         ③ 미끄러져 들어오는 큰 화살촉(방향) ④ 알약과의 연결선. 쪽 이름은 알약 문구가 맡는다 */
       if ((kind === 'dmg' || kind === 'shield') && f.hitX !== null && f.hitX !== undefined) {
         var hcol = kind === 'shield' ? '80,240,210' : '255,80,105';
         var hFade = clamp(1 - age / 1.05, 0, 1);
+        var hIn = Math.min(1, age / 0.32);              /* 화살촉 진입 진행도 */
+        var hEase = 1 - (1 - hIn) * (1 - hIn);          /* 빠르게 들어와 부드럽게 멈춤 */
         ctx.save();
-        if (f.dir && age < 0.6) {
-          var gw = W * 0.17, gx = f.dir < 0 ? 0 : W - gw;
-          var grad = ctx.createLinearGradient(f.dir < 0 ? 0 : W, 0, f.dir < 0 ? gw : W - gw, 0);
-          grad.addColorStop(0, 'rgba(' + hcol + ',' + (0.22 * (1 - age / 0.6)).toFixed(3) + ')');
-          grad.addColorStop(1, 'rgba(' + hcol + ',0)');
-          ctx.fillStyle = grad;
-          ctx.fillRect(gx, clamp(f.hitY - H * 0.24, 0, H), gw, H * 0.48);
+        ctx.lineJoin = 'round';
+        /* ① 가장자리 쐐기 — 맞은 쪽 화면 끝에 붙어 안쪽을 가리키는 채워진 삼각형 (정면은 위쪽 끝).
+           시선이 분대·게이트에 있어도 주변시로 어느 쪽인지 바로 잡힌다 */
+        if (age < 0.85) {
+          ctx.globalAlpha = 0.92 * (1 - age / 0.85);
+          ctx.fillStyle = 'rgba(' + hcol + ',.95)';
+          ctx.strokeStyle = 'rgba(8,14,24,.85)'; ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          if (f.dir < 0) { ctx.moveTo(0, f.hitY - 30); ctx.lineTo(0, f.hitY + 30); ctx.lineTo(34, f.hitY); }
+          else if (f.dir > 0) { ctx.moveTo(W, f.hitY - 30); ctx.lineTo(W, f.hitY + 30); ctx.lineTo(W - 34, f.hitY); }
+          else { ctx.moveTo(f.hitX - 30, 0); ctx.lineTo(f.hitX + 30, 0); ctx.lineTo(f.hitX, 34); }
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          /* 쐐기가 붙은 쪽 가장자리만 물들이는 글로우 (정면은 게이트 띠를 덮지 않게 생략) */
+          if (f.dir) {
+            var gw = W * 0.20;
+            var grad = ctx.createLinearGradient(f.dir < 0 ? 0 : W, 0, f.dir < 0 ? gw : W - gw, 0);
+            grad.addColorStop(0, 'rgba(' + hcol + ',' + (0.30 * (1 - age / 0.85)).toFixed(3) + ')');
+            grad.addColorStop(1, 'rgba(' + hcol + ',0)');
+            ctx.globalAlpha = 1;
+            ctx.fillStyle = grad;
+            ctx.fillRect(f.dir < 0 ? 0 : W - gw, clamp(f.hitY - H * 0.30, 0, H), gw, H * 0.60);
+          }
         }
+        /* ④ 연결선 — 알약이 화면 중앙 쪽으로 끌려와도(dmgClampX) 어느 접촉점의 숫자인지 잇는다.
+           어두운 밑선을 깔아 밝은 스프라이트 위에서도 끊기지 않는다 */
         var dist = Math.hypot(f.x - f.hitX, f.y - f.hitY);
-        if (dist > 52) {
-          ctx.globalAlpha = 0.55 * hFade;
-          ctx.strokeStyle = 'rgba(' + hcol + ',.9)'; ctx.lineWidth = 2;
+        if (dist > 34) {
+          ctx.globalAlpha = 0.85 * hFade;
+          ctx.strokeStyle = 'rgba(8,14,24,.55)'; ctx.lineWidth = 5;
+          ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.hitX, f.hitY); ctx.stroke();
+          ctx.strokeStyle = 'rgba(' + hcol + ',.95)'; ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.moveTo(f.x, f.y); ctx.lineTo(f.hitX, f.hitY); ctx.stroke();
         }
-        ctx.globalAlpha = hFade;
-        ctx.strokeStyle = 'rgba(' + hcol + ',.95)'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(f.hitX, f.hitY, 15 + 26 * Math.min(1, age / 0.45), 0, 6.2832); ctx.stroke();
-        ctx.lineWidth = 4; ctx.lineCap = 'round';
-        for (var ch = 0; ch < 2; ch++) {
-          var off = 26 + ch * 15, cs = 11 - ch * 2;
-          ctx.beginPath();
-          if (f.dir < 0) { ctx.moveTo(f.hitX - off - cs, f.hitY - cs); ctx.lineTo(f.hitX - off, f.hitY); ctx.lineTo(f.hitX - off - cs, f.hitY + cs); }
-          else if (f.dir > 0) { ctx.moveTo(f.hitX + off + cs, f.hitY - cs); ctx.lineTo(f.hitX + off, f.hitY); ctx.lineTo(f.hitX + off + cs, f.hitY + cs); }
-          else { ctx.moveTo(f.hitX - cs, f.hitY - off - cs); ctx.lineTo(f.hitX, f.hitY - off); ctx.lineTo(f.hitX + cs, f.hitY - off - cs); }
-          ctx.stroke();
+        /* ② 접촉점 섬광 — 처음 0.4초만 국소적으로 번쩍여 눈이 정확한 자리로 가게 한다
+           (전면 플래시 아님 — v109/v110의 플래시 상한 방침 유지) */
+        if (age < 0.4) {
+          var fl = 1 - age / 0.4;
+          var fg3 = ctx.createRadialGradient(f.hitX, f.hitY, 2, f.hitX, f.hitY, 46);
+          fg3.addColorStop(0, 'rgba(255,235,240,' + (0.50 * fl).toFixed(3) + ')');
+          fg3.addColorStop(0.35, 'rgba(' + hcol + ',' + (0.45 * fl).toFixed(3) + ')');
+          fg3.addColorStop(1, 'rgba(' + hcol + ',0)');
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = fg3;
+          ctx.beginPath(); ctx.arc(f.hitX, f.hitY, 46, 0, 6.2832); ctx.fill();
         }
+        /* 링이 퍼진 뒤에도 ✕가 정확한 접촉점을 남긴다 */
+        ctx.globalAlpha = hFade;
+        ctx.strokeStyle = 'rgba(' + hcol + ',.95)'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(f.hitX, f.hitY, 16 + 26 * Math.min(1, age / 0.45), 0, 6.2832); ctx.stroke();
+        ctx.lineCap = 'round'; ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(f.hitX - 9, f.hitY - 9); ctx.lineTo(f.hitX + 9, f.hitY + 9);
+        ctx.moveTo(f.hitX + 9, f.hitY - 9); ctx.lineTo(f.hitX - 9, f.hitY + 9);
+        ctx.stroke();
+        /* ③ 큰 화살촉 — 맞은 쪽에서 접촉점을 향해 미끄러져 들어온다 (얇은 셰브론 2개 대체).
+           움직임 자체가 방향이라 기호를 해석하지 않아도 된다. 꼭짓점은 접촉점 44px→20px 앞까지 */
+        var aOff = 68 - 24 * hEase;
+        var ax2 = f.dir === 0 ? f.hitX : f.hitX + f.dir * aOff;
+        var ay2 = f.dir === 0 ? Math.max(30, f.hitY - aOff) : f.hitY;
+        if (f.dir < 0) ax2 = Math.min(ax2, f.hitX - 38);   /* 꼭짓점이 접촉점을 넘지 않게 (밑변은 화면 밖으로 잘려도 됨) */
+        else if (f.dir > 0) ax2 = Math.max(ax2, f.hitX + 38);
+        ctx.globalAlpha = hFade;
+        ctx.fillStyle = 'rgba(' + hcol + ',.98)';
+        ctx.strokeStyle = 'rgba(8,14,24,.9)'; ctx.lineWidth = 3;
+        ctx.beginPath();
+        if (f.dir < 0) { ctx.moveTo(ax2 + 24, ay2); ctx.lineTo(ax2 - 6, ay2 - 17); ctx.lineTo(ax2 - 6, ay2 + 17); }
+        else if (f.dir > 0) { ctx.moveTo(ax2 - 24, ay2); ctx.lineTo(ax2 + 6, ay2 - 17); ctx.lineTo(ax2 + 6, ay2 + 17); }
+        else { ctx.moveTo(ax2, ay2 + 24); ctx.lineTo(ax2 - 17, ay2 - 6); ctx.lineTo(ax2 + 17, ay2 - 6); }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.restore();
       }
       /* 등장 스케일 + 병합 펄스 — 숫자가 합쳐지는 순간이 눈에 보인다 */
@@ -5619,11 +5979,16 @@
       var blink = 0.55 + 0.45 * Math.sin(t * 9);
       ctx.save();
       ctx.globalAlpha = blink;
-      ctx.fillStyle = 'rgba(255,70,90,.92)';
       ctx.font = '900 ' + Math.round(clamp(W * 0.045, 15, 26)) + 'px ui-monospace, Menlo, monospace';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.shadowColor = 'rgba(255,40,70,.8)'; ctx.shadowBlur = 12;
+      /* G(성능): shadowBlur 제거 — 붉은 언더드로 4방향으로 글로우 근사 */
+      ctx.fillStyle = 'rgba(255,40,70,.45)';
       /* E: 보스 이름판과 겹치지 않게 아래 띠에 표시 */
+      ctx.fillText('⚠ WARNING ⚠', W / 2 - 2, H - barH2 * 0.5);
+      ctx.fillText('⚠ WARNING ⚠', W / 2 + 2, H - barH2 * 0.5);
+      ctx.fillText('⚠ WARNING ⚠', W / 2, H - barH2 * 0.5 - 2);
+      ctx.fillText('⚠ WARNING ⚠', W / 2, H - barH2 * 0.5 + 2);
+      ctx.fillStyle = 'rgba(255,70,90,.92)';
       ctx.fillText('⚠ WARNING ⚠', W / 2, H - barH2 * 0.5);
       ctx.restore();
       /* 등장 충격 링 */
@@ -5684,18 +6049,51 @@
       var lowBoss = hpEarly <= 0.34;
       var hitK = clamp((b._fxHitT || 0) / 0.45, 0, 1);
       var landK = clamp((b._fxLandT || 0) / 0.45, 0, 1);
-      var fg = ctx.createRadialGradient(cx, by0 + bossH * 0.4, bossW * 0.1, cx, by0 + bossH * 0.4, bossW * 0.95);
-      if (lowBoss) {
-        fg.addColorStop(0, 'rgba(255,70,80,' + (0.20 + 0.07 * Math.sin(t * 7)).toFixed(3) + ')');
-        fg.addColorStop(0.55, 'rgba(220,50,70,.10)');
-        fg.addColorStop(1, 'rgba(180,20,50,0)');
-      } else {
-        fg.addColorStop(0, 'rgba(150,60,220,.22)');
-        fg.addColorStop(0.55, 'rgba(110,40,180,.10)');
-        fg.addColorStop(1, 'rgba(90,20,150,0)');
+      /* G(성능): 보스 오라는 전면(W×H) 방사 그라데이션 채움이었다. 반경 밖은
+         알파 0이라, 프로필 스프라이트를 보스 크기로 그리는 것으로 대체한다.
+         일반 상태는 스톱 그대로 굽고, 저체력 상태는 중심 알파 맥동을
+         globalAlpha로 재현한다(중간 스톱 비율 0.10/0.20=0.5로 고정). */
+      var auraCache = drawBossScene._aura || (drawBossScene._aura = {});
+      var auraKey = lowBoss ? 'low' : 'normal';
+      var auraCv = auraCache[auraKey];
+      if (auraCv === undefined && typeof document !== 'undefined') {
+        try {
+          auraCv = document.createElement('canvas'); auraCv.width = 256; auraCv.height = 256;
+          var agc = auraCv.getContext('2d');
+          var agg = agc.createRadialGradient(128, 128, 128 * 0.1 / 0.95, 128, 128, 128);
+          if (lowBoss) {
+            agg.addColorStop(0, 'rgba(255,70,80,1)');
+            agg.addColorStop(0.55, 'rgba(220,50,70,0.5)');
+            agg.addColorStop(1, 'rgba(180,20,50,0)');
+          } else {
+            agg.addColorStop(0, 'rgba(150,60,220,.22)');
+            agg.addColorStop(0.55, 'rgba(110,40,180,.10)');
+            agg.addColorStop(1, 'rgba(90,20,150,0)');
+          }
+          agc.fillStyle = agg; agc.fillRect(0, 0, 256, 256);
+        } catch (e) { auraCv = null; }
+        auraCache[auraKey] = auraCv;
       }
-      ctx.fillStyle = fg;
-      ctx.fillRect(0, 0, W, H);
+      if (auraCv) {
+        ctx.save();
+        if (lowBoss) ctx.globalAlpha *= 0.20 + 0.07 * Math.sin(t * 7);
+        ctx.drawImage(auraCv, cx - bossW * 0.95, by0 + bossH * 0.4 - bossW * 0.95,
+          bossW * 1.9, bossW * 1.9);
+        ctx.restore();
+      } else {
+        var fg = ctx.createRadialGradient(cx, by0 + bossH * 0.4, bossW * 0.1, cx, by0 + bossH * 0.4, bossW * 0.95);
+        if (lowBoss) {
+          fg.addColorStop(0, 'rgba(255,70,80,' + (0.20 + 0.07 * Math.sin(t * 7)).toFixed(3) + ')');
+          fg.addColorStop(0.55, 'rgba(220,50,70,.10)');
+          fg.addColorStop(1, 'rgba(180,20,50,0)');
+        } else {
+          fg.addColorStop(0, 'rgba(150,60,220,.22)');
+          fg.addColorStop(0.55, 'rgba(110,40,180,.10)');
+          fg.addColorStop(1, 'rgba(90,20,150,0)');
+        }
+        ctx.fillStyle = fg;
+        ctx.fillRect(0, 0, W, H);
+      }
 
       /* E: 등장 중 양옆 빛기둥 — 강하하는 모선의 무게감 */
       if (S.phase === 'bossIn') {
@@ -5788,12 +6186,15 @@
       ctx.lineWidth = Math.max(1, shH * 0.03);
       ctx.beginPath(); ctx.moveTo(shX + 2, band); ctx.lineTo(shX + shW - 2, band); ctx.stroke();
 
+      /* G(성능): shadowBlur 제거 — 넓고 옅은 스트로크 1겹을 밑에 깔아 글로우 근사 */
       ctx.save();
-      ctx.shadowColor = 'rgba(140,245,255,.85)';
-      ctx.shadowBlur = Math.max(8, shH * 0.22);
+      rr(ctx, shX, shY, shW, shH, shH * 0.16);
+      ctx.strokeStyle = 'rgba(140,245,255,.20)';
+      ctx.lineWidth = Math.max(2.4, shH * 0.05) + Math.max(8, shH * 0.22) * 1.5;
+      ctx.stroke();
       ctx.strokeStyle = 'rgba(170,252,255,' + (0.45 + hpR * 0.45).toFixed(3) + ')';
       ctx.lineWidth = Math.max(2.4, shH * 0.05);
-      rr(ctx, shX, shY, shW, shH, shH * 0.16); ctx.stroke();
+      ctx.stroke();
       ctx.restore();
 
       /* E: 피격 순간 실드 국소 섬광 + 팽창 링 — 전면 플래시 없이 타격 지점만 번쩍인다 */
@@ -6114,12 +6515,16 @@
       TX.lineWidth = Math.max(2, gh * 0.03);
       TX.beginPath(); TX.moveTo(gx - gw / 2, gy + gh); TX.lineTo(gx + gw / 2, gy + gh); TX.stroke();
       TX.save();
-      TX.shadowColor = 'rgba(' + rgb + ',.95)';
-      TX.shadowBlur = 12;
-      TX.fillStyle = '#ffffff';
       TX.font = '900 ' + Math.max(13, gw * (0.29 + pulse * 0.035)).toFixed(0) + 'px ui-monospace, Menlo, monospace';  /* v114(D): 라벨 맥동 */
       TX.textAlign = 'center';
       TX.textBaseline = 'middle';
+      /* G(성능): shadowBlur 제거 — 색상 언더드로 4방향으로 글로우 근사 */
+      TX.fillStyle = 'rgba(' + rgb + ',.45)';
+      TX.fillText(label, gx - 2, gy + gh * 0.36);
+      TX.fillText(label, gx + 2, gy + gh * 0.36);
+      TX.fillText(label, gx, gy + gh * 0.36 - 2);
+      TX.fillText(label, gx, gy + gh * 0.36 + 2);
+      TX.fillStyle = '#ffffff';
       TX.fillText(label, gx, gy + gh * 0.36);
       TX.restore();
     }
@@ -6412,7 +6817,16 @@
     if (save.best.score > 0) parts.push('스테이지 ' + save.best.score.toLocaleString() + '점' + (save.best.grade ? ' (' + save.best.grade + ')' : ''));
     if (save.timeattack.score > 0) parts.push('타임어택 ' + save.timeattack.score.toLocaleString() + '점');
     if (save.endless.score > 0) parts.push('무한 ' + save.endless.score.toLocaleString() + '점');
-    el.titleBest.innerHTML = parts.length ? '최고 기록 — ' + parts.join(' · ') : '아직 기록이 없어요 · 첫 판을 열어 보세요';
+    var scores = parts.length;
+    /* 진행도(stage·cleared)만 있고 최고 점수가 없는 세이브 — 중간 스테이지 클리어는
+       endRun을 거치지 않아 best가 비어 있다. 이어하기 버튼 조건과 같은 기준으로
+       진행 기록을 문구에도 넣어 '아직 기록이 없어요'와 버튼이 어긋나지 않게 한다. */
+    var progress = save.cleared ? '전 스테이지 클리어'
+      : (save.stage > 0 ? (save.stage + 1) + '단계부터 이어하기 가능' : '');
+    if (progress) parts.push(progress);
+    el.titleBest.innerHTML = parts.length
+      ? (scores ? '최고 기록 — ' : '진행 기록 — ') + parts.join(' · ')
+      : '아직 기록이 없어요 · 첫 판을 열어 보세요';
     el.cont.style.display = (save.stage > 0 || save.cleared || save.best.score > 0) ? '' : 'none';
     el.cont.textContent = save.stage > 0 ? '이어하기 · ' + (save.stage + 1) + '단계' : '이어하기';
   }

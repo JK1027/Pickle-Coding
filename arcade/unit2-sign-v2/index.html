@@ -344,15 +344,16 @@
   .hf em{font-style:normal;color:var(--dim2);margin-left:3px}
 
   /* --------------------------------------------------------------- juice */
-  .combo-pop{position:fixed;z-index:60;left:50%;top:24%;transform:translate(-50%,0);opacity:0;pointer-events:none;
-    font-family:var(--mono);font-weight:900;font-size:26px;color:var(--amber);text-shadow:0 0 24px rgba(245,192,105,.6)}
-  .combo-pop.show{animation:comboPop .9s cubic-bezier(.2,1.4,.4,1) both}
+  /* D: 콤보는 중앙 상단(전환 팝업·피드 띠)에서 왼쪽 중간 띠로, 수명도 단축 */
+  .combo-pop{position:fixed;z-index:60;left:calc(50% - min(27vw,170px));top:36%;transform:translate(-50%,0);opacity:0;pointer-events:none;
+    font-family:var(--mono);font-weight:900;font-size:23px;color:var(--amber);text-shadow:0 0 24px rgba(245,192,105,.6)}
+  .combo-pop.show{animation:comboPop .68s cubic-bezier(.2,1.4,.4,1) both}
   @keyframes comboPop{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}18%{opacity:1;transform:translate(-50%,0) scale(1.1)}70%{opacity:1;transform:translate(-50%,-8px) scale(1)}100%{opacity:0;transform:translate(-50%,-26px) scale(.96)}}
   .toast{position:fixed;z-index:60;left:50%;bottom:16%;transform:translateX(-50%);background:rgba(10,20,28,.95);
     border:1px solid rgba(168,245,122,.4);color:#e8fbd6;font-size:12.5px;padding:9px 16px;border-radius:999px;
     opacity:0;pointer-events:none;transition:.25s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px)}
-  .toast.urgent{bottom:auto;top:17%;font-size:16px;font-weight:900;padding:13px 22px;color:#ffe3e8;background:rgba(64,8,18,.96);border:2px solid rgba(255,110,130,.9);box-shadow:0 0 26px rgba(255,70,95,.45)}
+  .toast.urgent{bottom:auto;top:14.5%;font-size:16px;font-weight:900;padding:13px 22px;color:#ffe3e8;background:rgba(64,8,18,.96);border:2px solid rgba(255,110,130,.9);box-shadow:0 0 26px rgba(255,70,95,.45)}
   body.fever .canvas-wrap{border-color:rgba(245,192,105,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px rgba(245,192,105,.2),0 0 46px rgba(245,166,35,.15)}
   body.fever .score{color:#ffd98a}
   body.fever .hud-squad{border-color:rgba(245,192,105,.5);background:rgba(245,192,105,.1)}
@@ -667,6 +668,6 @@
 <script src="./js/data.js?v=15"></script>
 <script src="./js/art.js?v=9"></script>
 <script src="./js/audio.js?v=8"></script>
-<script src="./js/engine.js?v=114"></script>
+<script src="./js/engine.js?v=115"></script>
 </body>
 </html>

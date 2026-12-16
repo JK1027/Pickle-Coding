@@ -28,8 +28,11 @@
   var box = document.getElementById('frames');
   var reportEl = document.getElementById('report');
   var R = {};
+  var solo = '';
+  try { solo = new URLSearchParams(location.search).get('solo') || ''; } catch (e) { solo = ''; }
+  if (solo) { document.querySelector('h1').textContent = '검수 하네스 — solo ' + solo; }
 
-  CFG.forEach(function (c) {
+  CFG.filter(function (c) { return !solo || c.id === solo; }).forEach(function (c) {
     var cell = document.createElement('div');
     cell.className = 'cell';
     cell.innerHTML = '<div class="cap">' + c.label + '</div>';

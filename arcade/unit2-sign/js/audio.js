@@ -134,6 +134,7 @@
 
   function bgmSpec(track) {
     var b = MUSIC.tempo;
+    if (track === 'fever') return { bpm: Math.round(b * 1.18), prog: MUSIC.boss, level: 0.17, kick: 1, hat: 1, bass8: 1, pad: 0.75, drone: 0, sparse: 0 };
     if (track === 'boss') return { bpm: Math.round(b * 1.12), prog: MUSIC.boss, level: 0.18, kick: 1, hat: 1, bass8: 1, pad: 0.8, drone: 1, sparse: 0 };
     if (track === 'title') return { bpm: Math.round(b * 0.86), prog: MUSIC.prog, level: 0.16, kick: 0, hat: 0, bass8: 0, pad: 1, drone: 0, sparse: 1 };
     if (track === 'result') return { bpm: Math.round(b * 0.95), prog: MUSIC.prog, level: 0.16, kick: 0, hat: 0, bass8: 0, pad: 1, drone: 0, sparse: 0 };
@@ -358,14 +359,24 @@
           tone({ type: 'square', freq: 320, slide: 220, dur: 0.05, gain: 0.02 });
           break;
         case 'shatter':
-          /* 와장창 — 유리 파쇄 */
-          noise({ dur: 0.07, gain: 0.20, freq: 5200, q: 0.7, pow: 2.0 });
-          noise({ dur: 0.26, gain: 0.17, freq: 3400, q: 0.5, pow: 1.6, delay: 0.02 });
+          /* 와장창 — 유리 파쇄. 연속 파쇄(opt.n)마다 한 키씩 올라 콤보가 들린다 */
+          var sk = Math.max(0, Math.min(6, opt.n || 0)), sp = Math.pow(1.122, sk);
+          noise({ dur: 0.07, gain: 0.20, freq: 5200 * sp, q: 0.7, pow: 2.0 });
+          noise({ dur: 0.26, gain: 0.17, freq: 3400 * sp, q: 0.5, pow: 1.6, delay: 0.02 });
           noise({ dur: 0.5, gain: 0.10, freq: 1500, q: 0.4, pow: 1.2, delay: 0.04 });
           [2600, 3400, 2100, 2900, 1700].forEach(function (f, i) {
-            tone({ type: 'triangle', freq: f, slide: f * 0.55, dur: 0.09, gain: 0.022, delay: 0.012 * i });
+            tone({ type: 'triangle', freq: f * sp, slide: f * 0.55 * sp, dur: 0.09, gain: 0.022, delay: 0.012 * i });
           });
-          tone({ type: 'sine', freq: 140, slide: 52, dur: 0.28, gain: 0.10 });
+          tone({ type: 'sine', freq: 140 * sp, slide: 52 * sp, dur: 0.28, gain: 0.10 });
+          if (sk > 0) tone({ type: 'sine', freq: 1560 * sp, dur: 0.12, gain: 0.02, delay: 0.03 });
+          break;
+        case 'tierUp':
+          /* 분대 규모 상승 — 낮은 데서 올라오는 상승 화음 */
+          [330, 440, 554, 660, 880].forEach(function (f, i) {
+            tone({ type: 'triangle', freq: f, dur: 0.2, gain: 0.05, delay: i * 0.055 });
+            tone({ type: 'sine', freq: f * 2, dur: 0.16, gain: 0.022, delay: i * 0.055 + 0.01 });
+          });
+          noise({ dur: 0.3, gain: 0.05, freq: 3200, q: 0.8, pow: 1.8, delay: 0.05 });
           break;
         case 'thud':
           /* 둔탁한 쾅 — 나쁜 게이트에 들이받을 때 */

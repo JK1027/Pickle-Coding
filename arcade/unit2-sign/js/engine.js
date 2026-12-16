@@ -32,6 +32,12 @@
   function levelFromSave(sv) { return (sv && sv.levelPicked && sv.level === 2) ? 2 : 1; }
   var level = levelFromSave(save);
   function levelInfo() { return D.levelInfo(level); }
+  /* 게이트 판정 순간의 분대 수 — 통과 연출 중에는 식·숫자를 그 값으로 고정한다
+     (분대가 이미 바뀐 뒤에도 문 위 숫자가 따라 움직이면 무엇을 보고 골랐는지 흐려진다) */
+  function gateBaseN() {
+    if (!S) return 0;
+    return (S.phase === 'resolve' && S.gateSnap !== undefined) ? S.gateSnap : S.squad;
+  }
   function stagesOf() { return D.stagesFor(level); }
 
   /* --------------------------------------------------------------- helpers */
@@ -110,6 +116,7 @@
     el.bossTag = $('#boss-tag'); el.bossShield = $('#boss-shield');
     el.feed = $('#feed');
     el.laneBar = $('#lane-bar'); el.laneL = $('#lane-l'); el.laneR = $('#lane-r');
+    el.laneLv = [$('#lane-lv-l'), $('#lane-lv-r')];
     el.laneBtns = $$('.lane-tap');
     el.bossRow = $('#boss-row'); el.bossBtns = $$('#boss-row button');
     el.clearBadge = $('#clear-badge'); el.clearTitle = $('#clear-title'); el.clearConc = $('#clear-conc');
@@ -437,6 +444,10 @@
     S.droneT = 0; S.droneCd = 0; S.rocketT = 0; S.rocketCd = 0;
     S.trapT = rnd(9, 13); S.trapN = 0;
     S.rowX = [0, 0, 0]; S.rowXPrev = [0, 0, 0]; S.xHist = [];
+    /* 3D 카메라 — 좌우 이동에 따라 살짝 기우는 뱅크, 배경 패럴랙스, 충격 줌 */
+    S.cam = { bank: 0, sx: 0, zoom: 1, punch: 0 };
+    S.camPx = undefined;
+    S.vs = null; S.tierUp = null; S.shatterN = 0; S.shatterT = 0;
   }
 
   function makeCampaignState() {
@@ -576,6 +587,7 @@
     refreshGateLabels();
     syncHUD();
     setPrompt(promptGate());
+    S.gateSnap = undefined;
   }
 
   function pickPoolRound() {
@@ -597,12 +609,29 @@
     });
     el.laneL.innerHTML = htmls[0];
     el.laneR.innerHTML = htmls[1];
+    /* 적용 후 분대 수 — 두 문을 나란히 놓고 큰 쪽에 색을 준다 */
+    if (el.laneLv) {
+      var v0 = gateValOf(0, S.squad), v1 = gateValOf(1, S.squad);
+      var r0 = Math.round(v0), r1 = Math.round(v1);
+      [0, 1].forEach(function (sd) {
+        var node = el.laneLv[sd];
+        if (!node) return;
+        var v = sd === 0 ? v0 : v1, rv = sd === 0 ? r0 : r1;
+        var other = sd === 0 ? r1 : r0;
+        node.textContent = D.disp(Math.round(v * 10) / 10);
+        node.classList.toggle('best', rv > other);
+        node.classList.toggle('worst', rv < other);
+      });
+    }
     /* 식이 길면 좌·우 글자를 접어 식에 폭을 내준다(모바일) */
     var raw = [gateLabelOf(0, S.squad) + (gateBonusOf(0) ? ' +9' : ''), gateLabelOf(1, S.squad) + (gateBonusOf(1) ? ' +9' : '')];
     if (el.laneBar) el.laneBar.classList.toggle('long', Math.max(raw[0].length, raw[1].length) > 10);
   }
 
-  function setPrompt(html) { el.prompt.innerHTML = html; }
+  function setPrompt(html) {
+    el.prompt.innerHTML = html;
+    el.prompt.classList.toggle('bossp', html.indexOf('boss-q') >= 0);
+  }
 
   /* 상단 안내 — 조각 사이를 '·'로 확실히 띄운다(붙어 보이던 문제 수정) */
   function promptGate() {
@@ -613,6 +642,7 @@
   /* 분대 수가 바뀌면(배럴·피격) 게이트 안내도 즉시 갱신 */
   function refreshPrompt() {
     if (!S || !S.round) return;
+    refreshGateLabels();
     if (S.phase === 'gate') {
       setPrompt(promptGate());
     }
@@ -677,6 +707,7 @@
      장벽을 못 부수고 들이받으면 식은 적용되지 않고 병력만 1 줄어든다. */
   function resolveGate() {
     var n = S.squad;
+    S.gateSnap = n;
     var lv = gateValOf(0, n), rv = gateValOf(1, n);
     var better = lv >= rv ? 0 : 1;
     var row = S.stat.rows[S.mode === 'campaign' ? S.stageIdx : 0];
@@ -749,6 +780,15 @@
     added = Math.max(0, next - before);
     var wiped = next <= 1;
     S.squad = next;
+    /* 분대 규모(티어)가 바뀌면 대형·화력이 눈에 띄게 달라진다 — 그 순간을 짚어 준다 */
+    var visB = squadVisual(before), visA = squadVisual(next);
+    if (visA.tier > visB.tier) {
+      S.tierUp = { t: 0, life: 1.7, label: visA.label + '!', sub: '대형 확장 · 화력 ' + visA.streams + '줄', rgb: visA.rgb };
+      SFX.play('tierUp');
+      ring(proj(S.viewX, 0, G.zSquad).x, proj(S.viewX, 0, G.zSquad).y - squadFit(visA).h * 0.6, visA.rgb, Math.max(50, squadFit(visA).span * 0.7));
+    } else if (visA.tier < visB.tier) {
+      S.tierUp = { t: 0, life: 1.4, label: visB.label + ' → ' + visA.label, sub: '화력 ' + visA.streams + '줄로 감소', rgb: '255,170,190' };
+    }
 
     if (good) {
       S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
@@ -768,6 +808,12 @@
       S.stat.misses[code] = (S.stat.misses[code] || 0) + 1;
       if (S.mode === 'endless') S.hearts = Math.max(0, S.hearts - 1);
       SFX.play('gateDown'); SFX.play('miss');
+      /* 비교 배지 — 고른 문과 반대 문을 결과 숫자까지 나란히 */
+      S.vs = {
+        cho: choR, oth: othR,
+        choRaw: gateLabelOf(chosenSide, n), othRaw: gateLabelOf(otherSide, n),
+        before: before, t: 0, life: 2.3
+      };
       passBad(lane, choR, othR, before);
       showFeedBad(code, chosenSide, otherSide, n, choR, othR);
       syncHUD();
@@ -804,6 +850,7 @@
     document.body.classList.add('fever');
     el.feverBadge.classList.add('on');
     SFX.play('fever');
+    if (SFX.bgm) SFX.bgm('fever');
     toast('FEVER — 연사·점수 2배');
     flash('rgba(245,166,35,.14)', 0.4);
   }
@@ -811,6 +858,8 @@
     S.feverOn = false; S.feverT = 0;
     document.body.classList.remove('fever');
     el.feverBadge.classList.remove('on');
+    /* 피버가 끝나면 원래 장면 BGM으로 — 보스전 중이면 보스 트랙 유지 */
+    if (SFX.bgm) SFX.bgm(S.boss && S.phase !== 'gate' && S.phase !== 'resolve' ? 'boss' : 'main');
   }
 
   /* ---------------------------------------------------------------- boss */
@@ -1575,7 +1624,11 @@
     shatterAt(side, S.gateZ);
     S.hitstop = Math.max(S.hitstop, 0.08);      /* 0.08초 순간 멈춤 */
     shake(16);
-    SFX.play('shatter');
+    /* 연속 파쇄 — 같은 라운드에서 문을 연달아 깨면 파쇄음이 한 키씩 올라간다 */
+    S.shatterN = (S.shatterT > 0 ? (S.shatterN || 0) + 1 : 0);
+    S.shatterT = 2.6;
+    SFX.play('shatter', { n: S.shatterN });
+    S.cam.punch = Math.min(1, (S.cam.punch || 0) + 0.55);
     var p = proj(side === 0 ? -G.road * 0.5 : G.road * 0.5, G.gateTop * 0.5, S.gateZ);
     ring(p.x, p.y, GOOD_RGB, 80);
     /* 두 장벽이 거의 같은 순간에 깨지면 같은 문구가 두 번 겹쳐 뜬다 — 태그로 하나만 유지 */
@@ -1791,8 +1844,30 @@
     requestAnimationFrame(frame);
   }
 
+  /* ── 3D 카메라 — 좌우 이동 속도에 따라 세계가 살짝 기울고(뱅크),
+     배경 성운·교량이 앞뒤로 어긋나며(패럴랙스), 충격·보스 등장에 줌이 붙는다.
+     게임 좌표(proj)는 그대로라서 판정·조준은 흔들리지 않는다 — 화면만 기운다. */
+  function updateCam(dt) {
+    if (!S) return;
+    var c = S.cam || (S.cam = { bank: 0, sx: 0, zoom: 1, punch: 0 });
+    if (S.camPx === undefined) S.camPx = S.px;
+    var vel = dt > 0 ? (S.px - S.camPx) / dt : 0;
+    S.camPx = S.px;
+    var bankT = clamp(-vel * 0.0000155, -0.0125, 0.0125);
+    var sxT = clamp(S.px * 0.085, -W * 0.028, W * 0.028);
+    var zoomT = 1.014;
+    if (S.phase === 'bossIn' && S.boss) zoomT += (1 - (S.boss.appear || 0)) * 0.16;
+    else if (S.phase === 'bossDown' && S.boss) zoomT += (1 - (S.boss.appear || 0)) * 0.05;
+    if (S.feverOn) zoomT += 0.008;
+    var k = Math.min(1, dt * 8.5);
+    c.bank += (bankT - c.bank) * k;
+    c.sx += (sxT - c.sx) * Math.min(1, dt * 6);
+    c.zoom += (zoomT - c.zoom) * Math.min(1, dt * 4.5);
+    if (c.punch > 0) c.punch = Math.max(0, c.punch - dt * 2.4);
+  }
+
   function update(dt) {
-    if (S.done && S.phase === 'done') { updateFx(dt); return; }
+    if (S.done && S.phase === 'done') { updateFx(dt); updateCam(dt); return; }
     if (slowT > 0) { slowT -= dt; slowmo = lerp(slowmo, 1, dt * 3.5); } else slowmo = 1;
     /* 히트스톱 — 짧은 순간 세계는 멈추고 파편만 날아간다 */
     var stop = S.hitstop > 0;
@@ -1822,6 +1897,7 @@
     }
 
     updateFx(stop ? dt : d);
+    updateCam(dt);
 
     if (S.phase === 'gate') {
       updatePlayer(dt);            /* 히트스톱·슬로모 중에도 손은 바로 따라온다 */
@@ -2674,6 +2750,9 @@
   }
 
   function updateFx(d) {
+    if (S.vs) { S.vs.t += d; if (S.vs.t >= S.vs.life) S.vs = null; }
+    if (S.tierUp) { S.tierUp.t += d; if (S.tierUp.t >= S.tierUp.life) S.tierUp = null; }
+    if (S.shatterT > 0) { S.shatterT = Math.max(0, S.shatterT - d); if (S.shatterT <= 0) S.shatterN = 0; }
     if (S.invuln > 0) S.invuln = Math.max(0, S.invuln - d);
     if (S.shake > 0) S.shake = Math.max(0, S.shake - d * 46);
     if (S.flash) { S.flash.a -= d * 2.2; if (S.flash.a <= 0) S.flash = null; }
@@ -2766,20 +2845,29 @@
      플레이어가 어느 레인에 섰는지 보이고 뒤 게이트가 가리지 않는다. */
   function squadVisual(n) {
     var m = Math.round(n);
-    if (m >= 19) return {
-      tier: 2, kind: 'mech', rows: [2, 2, 2], count: 6,
-      label: '메카 분대', rgb: '201,164,255', bolt: '#c9a4ff',
-      streams: 7, dmg: 2
-    };
-    if (m >= 9) return {
-      tier: 1, kind: 'elite', rows: [2, 2, 2], count: 6,
-      label: '정예 부대', rgb: '255,215,106', bolt: '#ffd76a',
-      streams: 5, dmg: 1
-    };
+    if (m >= 19) {
+      /* 같은 티어 안에서도 인원이 많을수록 탄줄기가 늘어 — 증원이 화력으로 바로 보인다
+         (장벽 HP가 이 화력에서 나오므로 난이도는 그대로) */
+      var f2 = clamp((Math.min(m, 60) - 19) / 41, 0, 1);
+      return {
+        tier: 2, kind: 'mech', rows: [2, 2, 2], count: 6,
+        label: '메카 분대', rgb: '201,164,255', bolt: '#c9a4ff',
+        streams: 6 + Math.round(f2 * 2), dmg: 2
+      };
+    }
+    if (m >= 9) {
+      var f1 = clamp((Math.min(m, 18) - 9) / 9, 0, 1);
+      return {
+        tier: 1, kind: 'elite', rows: [2, 2, 2], count: 6,
+        label: '정예 부대', rgb: '255,215,106', bolt: '#ffd76a',
+        streams: 4 + Math.round(f1 * 2), dmg: 1
+      };
+    }
+    var f0 = clamp((m - 1) / 7, 0, 1);
     return {
       tier: 0, kind: 'marine', rows: [2, 2], count: 4,
       label: '해병 분대', rgb: '125,246,255', bolt: '#7df6ff',
-      streams: m >= 4 ? 3 : 2, dmg: 1
+      streams: m >= 4 ? 2 + Math.round(f0 * 1) : 2, dmg: 1
     };
   }
 
@@ -2804,12 +2892,24 @@
     ctx.save();
     ctx.translate(sx, sy);
 
+    /* 3D 카메라 — 세계만 기울고 회전하고, HUD·배지는 화면에 고정 */
+    var cam = S.cam || { bank: 0, sx: 0, zoom: 1, punch: 0 };
+    ctx.save();
+    ctx.translate(W / 2, H * 0.56);
+    ctx.rotate(cam.bank);
+    var zm = cam.zoom * (cam.punch > 0 ? 1 + cam.punch * 0.03 : 1);
+    ctx.scale(zm, zm);
+    ctx.translate(-W / 2, -H * 0.56);
+
     if (S.phase === 'bossIn' || S.phase === 'boss' || S.phase === 'bossHit' || S.phase === 'bossDown') {
       drawBossScene(t);
     } else {
       drawRunner(t);
     }
+    ctx.restore();
     drawFx();
+    drawBossWarn();
+    drawSquadBadge(squadVisual(S.squad));
     ctx.restore();
 
     if (S.flash) {
@@ -2848,11 +2948,14 @@
 
   function drawBackground(t) {
     if (G.img) {
-      /* 배경은 절대 흔들지 않는다 — 소실점 0.5가 화면 중앙에 고정.
-         와이드에서는 cover(비율 유지·꽉 채움)로 그려 찌그러짐/빈 공간 없이. */
+      /* 배경은 3D 카메라 밖으로 살짝 넓게(오버스캔) 그려 두고, 좌우 이동에 따라
+         원경이 앞쪽보다 덜 움직이도록(패럴랙스) 어긋나게 민다.
+         소실점 0.5는 중앙 그대로 — 기울기는 카메라 레이어에서만 생긴다. */
       var bf = G.bgFit || { dx: 0, dy: 0, dw: W, dh: H };
-      ctx.drawImage(G.img, bf.dx, bf.dy, bf.dw, bf.dh);
-      if (!G.wide) drawBeacons(t);
+      var camX = (S && S.cam) ? S.cam.sx : 0;
+      var ex = bf.dw * 0.05, ey = bf.dh * 0.028;
+      ctx.drawImage(G.img, bf.dx - ex - camX * 0.62, bf.dy - ey, bf.dw + ex * 2, bf.dh + ey * 2);
+      if (!G.wide) drawBeacons(t, -camX * 0.62);
       drawSpeedDust(t);
       return;
     }
@@ -2861,9 +2964,10 @@
     drawBridge(t);
   }
 
-  function drawBeacons(t) {
+  function drawBeacons(t, ox) {
+    ox = ox || 0;
     for (var i = 0; i < BEACONS.length; i++) {
-      var bx = BEACONS[i][0] * W;
+      var bx = BEACONS[i][0] * W + ox;
       var by = BEACONS[i][1] * H;
       var pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.1 + i * 1.7));
       var r2 = Math.max(3, W * 0.024) * (0.8 + 0.3 * pulse);
@@ -3080,7 +3184,6 @@
 
     drawShocks();
     drawSquad(t);
-    drawSquadBadge(squadVisual(S.squad));
     drawShards();
     drawPopcorns(t);
     drawBullets();
@@ -3240,6 +3343,118 @@
     return { a: a, b: b, topY: a.y - G.gateTop * a.s, cx: (a.x + b.x) / 2, w: b.x - a.x };
   }
 
+  /* 게이트 입체 두께 — 9:16 아케이드에서도 '서 있는 판'으로 보이도록
+     뒤판을 원근으로 하나 더 그려 상판·측판을 잇는다. */
+  function drawGateSlab(Lf, Lb, rgb, better, emph) {
+    var wf = Lf.b.x - Lf.a.x;
+    if (wf < 16) return;
+    var topF = Lf.topY, topB = Lb.topY;
+    ctx.save();
+    /* 뒤판 — 앞판보다 어둡고 옅다 */
+    var bg2 = ctx.createLinearGradient(0, topB, 0, Lb.a.y);
+    bg2.addColorStop(0, 'rgba(' + rgb + ',' + (0.16 * emph).toFixed(3) + ')');
+    bg2.addColorStop(1, 'rgba(' + rgb + ',' + (0.05 * emph).toFixed(3) + ')');
+    ctx.fillStyle = bg2;
+    ctx.beginPath();
+    ctx.moveTo(Lb.a.x, Lb.a.y); ctx.lineTo(Lb.b.x, Lb.b.y);
+    ctx.lineTo(Lb.b.x, topB); ctx.lineTo(Lb.a.x, topB);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.22 * emph).toFixed(3) + ')';
+    ctx.lineWidth = Math.max(0.8, wf * 0.006);
+    ctx.stroke();
+
+    /* 상판 — 위에서 내려다보는 면. 빛이 닿아 가장 밝다 */
+    var tg = ctx.createLinearGradient(0, topB, 0, topF);
+    tg.addColorStop(0, 'rgba(' + rgb + ',' + (0.34 * emph).toFixed(3) + ')');
+    tg.addColorStop(1, 'rgba(' + rgb + ',' + (0.78 * emph).toFixed(3) + ')');
+    ctx.fillStyle = tg;
+    ctx.beginPath();
+    ctx.moveTo(Lf.a.x, topF); ctx.lineTo(Lf.b.x, topF);
+    ctx.lineTo(Lb.b.x, topB); ctx.lineTo(Lb.a.x, topB);
+    ctx.closePath(); ctx.fill();
+
+    /* 측판 — 화면 중앙 쪽(카메라를 바라보는 면)만 */
+    var right = Lf.cx >= W / 2;
+    var X0 = right ? Lf.b.x : Lf.a.x, X1 = right ? Lb.b.x : Lb.a.x;
+    var Y0 = right ? Lf.b.y : Lf.a.y, Y1 = right ? Lb.b.y : Lb.a.y;
+    var sg = ctx.createLinearGradient(X0, 0, X1, 0);
+    sg.addColorStop(0, 'rgba(' + rgb + ',' + (0.46 * emph).toFixed(3) + ')');
+    sg.addColorStop(1, 'rgba(' + rgb + ',' + (0.14 * emph).toFixed(3) + ')');
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.moveTo(X0, Y0); ctx.lineTo(X0, topF); ctx.lineTo(X1, topB); ctx.lineTo(X1, Y1);
+    ctx.closePath(); ctx.fill();
+
+    /* 뒤판 네온 테두리 */
+    ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.45 * emph).toFixed(3) + ')';
+    ctx.lineWidth = Math.max(1, wf * 0.008);
+    ctx.beginPath();
+    ctx.moveTo(Lb.a.x, Lb.a.y); ctx.lineTo(Lb.a.x, topB);
+    ctx.lineTo(Lb.b.x, topB); ctx.lineTo(Lb.b.x, Lb.b.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  /* 게이트 앞판에 새기는 결과 값 — 두 문을 0.3초 만에 비교하는 핵심 정보.
+     위쪽 작은 표지판은 '식', 이 판은 '적용 후 분대 수'다. */
+  function drawGateValue(L, topY, hgt, rgb, better, chosen, val) {
+    var w = L.b.x - L.a.x;
+    if (w < 22 || hgt < 20) return;
+    var txt = D.disp(val);
+    var fs = clamp(w * 0.30, 12, 58);
+    var eqW = 0, nameW = 0, tw;
+    ctx.font = monoFont(fs);
+    tw = ctx.measureText(txt).width;
+    /* 판 폭이 게이트를 넘지 않게 — 좁으면 '='·'명'을 빼고 숫자만 */
+    var withEq = w >= 46;
+    nameW = w >= 74 ? fs * 0.64 : 0;
+    eqW = withEq ? fs * 0.62 : 0;
+    var avail = w * 0.94;
+    if (eqW + tw + nameW + fs * 0.9 > avail) {
+      var k2 = avail / (eqW + tw + nameW + fs * 0.9);
+      fs = Math.max(9, fs * k2);
+      ctx.font = monoFont(fs);
+      tw = ctx.measureText(txt).width;
+      eqW = withEq ? fs * 0.62 : 0;
+      nameW = w >= 74 ? fs * 0.64 : 0;
+    }
+    var ph = fs * 1.62, pw = eqW + tw + nameW + fs * 0.82;
+    var cx = L.cx, cy = topY + hgt * 0.56;
+    var x0 = cx - pw / 2, y0 = cy - ph / 2;
+    ctx.save();
+    /* 판 — 유리에 새긴 홀로그램 라벨 */
+    ctx.fillStyle = chosen ? 'rgba(4,10,18,.62)' : 'rgba(4,10,18,.50)';
+    rr(ctx, x0, y0, pw, ph, ph * 0.2); ctx.fill();
+    ctx.strokeStyle = 'rgba(' + rgb + ',' + (better ? 0.95 : 0.78) + ')';
+    ctx.lineWidth = Math.max(1.1, fs * 0.06);
+    ctx.stroke();
+    /* 위쪽 액센트 */
+    ctx.fillStyle = 'rgba(' + rgb + ',.9)';
+    rr(ctx, x0 + ph * 0.16, y0 + ph * 0.09, pw - ph * 0.32, Math.max(1, fs * 0.05), 1); ctx.fill();
+
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    var by = cy + fs * 0.30;
+    var tx = x0 + (pw - (eqW + tw + nameW)) / 2;
+    if (withEq) {
+      ctx.font = monoFont(fs * 0.62);
+      ctx.fillStyle = 'rgba(' + rgb + ',.85)';
+      ctx.fillText('=', tx, by);
+      tx += eqW;
+    }
+    ctx.font = monoFont(fs);
+    ctx.shadowColor = 'rgba(' + rgb + ',.85)';
+    ctx.shadowBlur = Math.min(10, fs * 0.3);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(txt, tx, by);
+    if (nameW) {
+      ctx.shadowBlur = 0;
+      ctx.font = monoFont(fs * 0.46);
+      ctx.fillStyle = 'rgba(' + rgb + ',.92)';
+      ctx.fillText('명', tx + tw + fs * 0.04, by);
+    }
+    ctx.restore();
+  }
+
   function drawGate(side, z, chosen, better, t, g) {
     var L = gateSpan(side, z);
     var A = L.a, B = L.b, topY = L.topY, w = L.b.x - A.x;
@@ -3265,6 +3480,21 @@
     ctx.ellipse(L.cx, A.y, w * 0.95, Math.max(3, w * 0.18), 0, 0, 6.2832);
     ctx.fill();
 
+    /* ── 입체 두께(뒤판·상판·측판) — 앞판보다 먼저 ── */
+    drawGateSlab(L, gateSpan(side, z + 240), rgb, !!better, emph);
+
+    /* ── 바닥 반사 — 게이트가 교량에 비친다 ── */
+    var ry = A.y + Math.max(6, hgt * 0.02);
+    var rg3 = ctx.createLinearGradient(0, ry, 0, ry + hgt * 0.30);
+    rg3.addColorStop(0, 'rgba(' + rgb + ',' + (0.30 * emph).toFixed(3) + ')');
+    rg3.addColorStop(1, 'rgba(' + rgb + ',0)');
+    ctx.fillStyle = rg3;
+    ctx.beginPath();
+    ctx.moveTo(A.x, ry); ctx.lineTo(B.x, ry);
+    ctx.lineTo(lerp(B.x, L.cx, 0.08), ry + hgt * 0.30);
+    ctx.lineTo(lerp(A.x, L.cx, 0.08), ry + hgt * 0.30);
+    ctx.closePath(); ctx.fill();
+
     /* ── 에너지 막 (배경과 적이 비쳐 보이도록 옅게) ── */
     var mg = ctx.createLinearGradient(0, topY, 0, A.y);
     mg.addColorStop(0, 'rgba(' + rgb + ',' + (0.30 * emph).toFixed(3) + ')');
@@ -3276,6 +3506,22 @@
     ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y);
     ctx.lineTo(B.x, topY); ctx.lineTo(A.x, topY);
     ctx.closePath(); ctx.fill();
+
+    /* ── 유리 반사 — 판 위를 스치는 하이라이트 ── */
+    var sw = (t * 0.30 + side * 0.5) % 1;
+    var bw2x = lerp(A.x - w * 0.35, B.x + w * 0.35, sw);
+    var cg = ctx.createLinearGradient(bw2x - w * 0.22, A.y, bw2x + w * 0.22, topY);
+    cg.addColorStop(0, 'rgba(255,255,255,0)');
+    cg.addColorStop(0.5, 'rgba(255,255,255,' + (0.10 * emph).toFixed(3) + ')');
+    cg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(A.x, A.y); ctx.lineTo(B.x, B.y);
+    ctx.lineTo(B.x, topY); ctx.lineTo(A.x, topY);
+    ctx.closePath(); ctx.clip();
+    ctx.fillStyle = cg;
+    ctx.fillRect(A.x, topY, w, hgt);
+    ctx.restore();
 
     /* 홀로그램 격자 — 세로 리브 + 가로 결 */
     var ribs = Math.max(2, Math.round(w / 46));
@@ -3343,13 +3589,22 @@
     ctx.fillStyle = 'rgba(255,255,255,' + (0.42 * emph).toFixed(3) + ')';
     ctx.fillRect(A.x, topY - barH * 0.18, w, Math.max(0.8, barH * 0.07));
 
-    /* ── 벽의 겉테두리 ── */
+    /* ── 벽의 겉테두리 — 네온 프레임(이중 글로우) ── */
+    ctx.save();
     ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.55 * emph).toFixed(3) + ')';
     ctx.lineWidth = Math.max(1.2, w * 0.012);
     ctx.beginPath();
     ctx.moveTo(A.x, A.y); ctx.lineTo(A.x, topY);
     ctx.lineTo(B.x, topY); ctx.lineTo(B.x, B.y);
     ctx.stroke();
+    /* 넓고 옅은 획으로 네온 번짐을 대신한다(그림자 블러보다 가볍다) */
+    ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.20 * emph).toFixed(3) + ')';
+    ctx.lineWidth = Math.max(3.5, w * 0.035);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.55 * emph).toFixed(3) + ')';
+    ctx.lineWidth = Math.max(0.8, w * 0.005);
+    ctx.stroke();
+    ctx.restore();
 
     /* ── 내구도(HP) 바 · 금 간 자국 ── */
     if (g) {
@@ -3389,6 +3644,8 @@
 
     /* ── 헤더 위 식 패널 ── */
     drawGateHeader(gateHeaderRect(side), rgb, chosen, better, emph, hgt);
+    /* ── 앞판에 새긴 적용 후 분대 수 ── */
+    drawGateValue(L, topY, hgt, rgb, !!better, chosen, gateValOf(side, gateBaseN()));
     ctx.restore();
   }
 
@@ -3576,7 +3833,7 @@
     if (side !== occ && !S.gates[occ].broken) return { shown: false, side: side };
     var L = gateSpan(side, S.gateZ);
     if (L.w < 40) return { shown: false, side: side };
-    var txt = gateLabelOf(side, S.squad);
+    var txt = gateLabelOf(side, gateBaseN());
     var bonus = gateBonusOf(side);
     var fs = clamp(L.w * 0.28, 9, 24);
     var tw = formulaWidth(txt, fs);
@@ -4386,6 +4643,121 @@
       ctx.restore();
     }
     ctx.globalAlpha = 1;
+    drawVsCard();
+    drawTierUp();
+  }
+
+  /* ── 보스 등장 경고 — 위·아래 위험 띠가 조여들며 시선을 모선으로 끌어당긴다 ── */
+  function drawBossWarn() {
+    if (S.phase !== 'bossIn' || !S.boss) return;
+    var k = clamp(1 - (S.boss.appear || 0), 0, 1);
+    if (k <= 0.02) return;
+    var al = Math.min(1, k * 1.6);
+    var hbar = Math.max(16, H * 0.045) * (0.4 + 0.6 * k);
+    ctx.save();
+    ctx.globalAlpha = al * 0.92;
+    /* 위·아래 위험 띠 */
+    [0, 1].forEach(function (side) {
+      var y = side === 0 ? 0 : H - hbar;
+      var g = ctx.createLinearGradient(0, y, 0, y + hbar);
+      if (side === 0) { g.addColorStop(0, 'rgba(255,60,90,.55)'); g.addColorStop(1, 'rgba(255,60,90,0)'); }
+      else { g.addColorStop(0, 'rgba(255,60,90,0)'); g.addColorStop(1, 'rgba(255,60,90,.45)'); }
+      ctx.fillStyle = g;
+      ctx.fillRect(0, y, W, hbar);
+    });
+    /* 가운데 경고 문구 */
+    var fs = clamp(W * 0.055, 13, 26);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '900 ' + fs.toFixed(1) + 'px ui-monospace, Menlo, monospace';
+    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(20,2,8,.85)';
+    ctx.strokeText('WARNING', W / 2, H * 0.075);
+    ctx.fillStyle = 'rgba(255,120,140,' + (0.6 + 0.4 * Math.sin(S.elapsed * 18)).toFixed(3) + ')';
+    ctx.fillText('WARNING', W / 2, H * 0.075);
+    ctx.font = '800 ' + (fs * 0.62).toFixed(1) + 'px ui-monospace, Menlo, monospace';
+    ctx.lineWidth = 4;
+    ctx.strokeText('모선 방어막 접근', W / 2, H * 0.075 + fs * 1.05);
+    ctx.fillStyle = 'rgba(255,220,228,.92)';
+    ctx.fillText('모선 방어막 접근', W / 2, H * 0.075 + fs * 1.05);
+    ctx.restore();
+  }
+
+  /* ── 손해 비교 배지 — "−5 vs +10 → 10명 차이!" 를 1초 만에 각인 ──
+     아래 피드 배너가 문장으로 설명하는 동안, 화면 한가운데서 두 숫자만 나란히 보여 준다. */
+  function drawVsCard() {
+    var v = S.vs;
+    if (!v) return;
+    var k = v.t / v.life;
+    var ain = clamp(k / 0.12, 0, 1), aout = clamp((1 - k) / 0.2, 0, 1);
+    var al = Math.min(ain, aout);
+    if (al <= 0.01) return;
+    var pop = k < 0.12 ? 0.86 + (k / 0.12) * 0.14 : 1;
+    var pw = Math.min(W * 0.9, 344), ph = Math.min(H * 0.19, 96);
+    var cx = W / 2, cy = H * 0.345;
+    var diff = Math.abs(v.oth - v.cho);
+    var lost = v.cho < v.oth;
+    ctx.save();
+    ctx.globalAlpha = al;
+    ctx.translate(cx, cy);
+    ctx.scale(pop, pop);
+    ctx.translate(-cx, -cy);
+    ctx.fillStyle = 'rgba(6,10,20,.90)';
+    rr(ctx, cx - pw / 2, cy - ph / 2, pw, ph, ph * 0.20); ctx.fill();
+    ctx.strokeStyle = lost ? 'rgba(255,120,140,.85)' : 'rgba(120,240,218,.85)';
+    ctx.lineWidth = 1.8; ctx.stroke();
+
+    var fBig = Math.min(ph * 0.42, pw * 0.13), fMid = Math.min(ph * 0.19, pw * 0.05);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    var y1 = cy - ph * 0.15, y2 = cy + ph * 0.27;
+    /* 왼쪽: 고른 문 식 */
+    ctx.font = monoFont(fBig);
+    ctx.fillStyle = '#ff9aa9';
+    ctx.fillText(String(v.choRaw).replace(/-/g, '−'), cx - pw * 0.30, y1);
+    ctx.font = monoFont(fMid);
+    ctx.fillStyle = 'rgba(210,225,240,.62)';
+    ctx.fillText('vs', cx, y1);
+    /* 오른쪽: 반대 문 식 */
+    ctx.font = monoFont(fBig);
+    ctx.fillStyle = '#7ff0da';
+    ctx.fillText(String(v.othRaw).replace(/-/g, '−'), cx + pw * 0.30, y1);
+
+    /* 아래: 각 문의 결과와 차이 */
+    ctx.font = monoFont(fMid * 1.02);
+    ctx.fillStyle = 'rgba(255,178,190,.95)';
+    ctx.fillText(D.disp(v.cho) + '명', cx - pw * 0.30, y2);
+    ctx.fillStyle = 'rgba(170,255,232,.95)';
+    ctx.fillText(D.disp(v.oth) + '명', cx + pw * 0.30, y2);
+    ctx.font = '900 ' + (fMid * 1.12).toFixed(1) + 'px ui-monospace, Menlo, monospace';
+    ctx.fillStyle = lost ? '#ffd0d8' : '#d8ffee';
+    ctx.fillText(D.disp(Math.round(diff * 10) / 10) + '명 차이!', cx, y2);
+    ctx.restore();
+  }
+
+  /* ── 분대 티어 상승 배너 — "정예 부대!" 대형·화력이 바뀐 순간 ── */
+  function drawTierUp() {
+    var u = S.tierUp;
+    if (!u || !u.label) return;
+    var k = u.t / u.life;
+    var al = Math.min(clamp(k / 0.1, 0, 1), clamp((1 - k) / 0.25, 0, 1));
+    if (al <= 0.01) return;
+    var sc = k < 0.16 ? 0.7 + (k / 0.16) * 0.36 : 1.06 - Math.min(0.06, (k - 0.16) * 0.2);
+    var y = H * 0.46 - k * 10;
+    ctx.save();
+    ctx.globalAlpha = al;
+    ctx.translate(W / 2, y);
+    ctx.scale(sc, sc);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    var fs = clamp(W * 0.062, 17, 30);
+    ctx.font = '900 ' + fs.toFixed(1) + 'px ui-monospace, Menlo, monospace';
+    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(6,10,20,.9)';
+    ctx.strokeText(u.label, 0, 0);
+    ctx.fillStyle = 'rgba(' + u.rgb + ',1)';
+    ctx.fillText(u.label, 0, 0);
+    ctx.font = '800 ' + (fs * 0.5).toFixed(1) + 'px ui-monospace, Menlo, monospace';
+    ctx.lineWidth = 4;
+    ctx.strokeText(u.sub, 0, fs * 0.92);
+    ctx.fillStyle = 'rgba(235,248,255,.94)';
+    ctx.fillText(u.sub, 0, fs * 0.92);
+    ctx.restore();
   }
 
   /* ------------------------------------------------------------ boss draw */
@@ -4555,7 +4927,6 @@
 
     /* 분대 (아래쪽, 정중앙) — 게이트전과 같은 원근 대형 */
     drawSquad(t, W / 2, proj(0, 0, G.zSquad).y);
-    drawSquadBadge(squadVisual(S.squad));
 
     drawBullets();
     drawBossImpacts();
@@ -4865,10 +5236,23 @@
     el.home.addEventListener('click', function () { setPaused(true); });
     el.clearNext.addEventListener('click', nextStage);
     el.clearReport.addEventListener('click', function () {
-      if (S) {
-        renderReport('campaign', S.stat.total ? S.stat.firstTry / S.stat.total : 0, gradeFor('campaign', S.stat.total ? S.stat.firstTry / S.stat.total : 0, S.score, false), false);
-        show('report');
+      if (!S) return;
+      /* 스테이지를 깬 직후 리포트를 열면 그 점수가 최고 기록에 남아야 한다
+         (예전에는 판을 끝까지 마쳐야만 저장돼 인증 카드가 '최고 0점'으로 보였다) */
+      var cacc = S.stat.total ? S.stat.firstTry / S.stat.total : 0;
+      var cgrade = gradeFor('campaign', cacc, S.score, false);
+      var cnew = S.score > (save.best.score || 0);
+      if (cnew || !save.best.grade) {
+        save.best.score = S.score;
+        save.best.grade = cgrade;
+        save.best.accuracy = cacc;
+        save.best.combo = S.maxCombo;
+        save.best.stage = S.stageIdx;
+        save.updatedAt = SAVE.nowIso();
+        SAVE.write(SAVE_KEY, save);
       }
+      renderReport('campaign', cacc, cgrade, cnew);
+      show('report');
     });
     el.clearHome.addEventListener('click', function () { show('title'); });
     el.reportAgain.addEventListener('click', function () {

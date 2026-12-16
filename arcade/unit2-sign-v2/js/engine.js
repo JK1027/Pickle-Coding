@@ -1390,6 +1390,12 @@
       var ex = S.floats[j];
       if (ex.life > 0.55 && Math.abs(ex.x - x) < 46 && Math.abs(ex.y - y) < 20) y = ex.y + 19;
     }
+    /* 화면 과밀 방지 — 떠오르는 숫자는 최대 14개, 오래된 것부터 정리 */
+    while (S.floats.length >= 14) {
+      var drop = 0;
+      for (var di = 0; di < S.floats.length; di++) if (!S.floats[di].tag) { drop = di; break; }
+      S.floats.splice(drop, 1);
+    }
     S.floats.push({ x: x, y: y, text: text, col: col || '#fff', size: size || 16, life: 1.1, max: 1.1, vy: -38, tag: tag || '' });
   }
   function burst(x, y, n, col, spread) {
@@ -1397,7 +1403,7 @@
     n = Math.min(n, 48);
     for (var i = 0; i < n; i++) {
       var a = Math.random() * Math.PI * 2, sp = rnd(30, 190) * spread;
-      S.parts.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, life: rnd(0.3, 0.85), max: 0.85, size: rnd(1.4, 3.8), col: col });
+      if (S.parts.length < 260) S.parts.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40, life: rnd(0.3, 0.85), max: 0.85, size: rnd(1.4, 3.8), col: col });
     }
   }
   /* v2: 방향성 스파크 — 피격 방향으로 튀는 선형 파편 */
@@ -1747,7 +1753,7 @@
       y: py,
       text: text, col: col || '#ffe9a8', t: 0, life: 0.95
     });
-    if (S.pops.length > 6) S.pops.shift();
+    if (S.pops.length > 4) S.pops.shift();  /* 큰 팝업 동시 표시 상한 축소 */
   }
 
   function showFeedBad(code, chosenSide, otherSide, n, cho, oth) {
@@ -2039,7 +2045,7 @@
      → 플레이어가 직접 좌우로 서서 그 레인의 적을 쏘는 진짜 에임 */
 
   var WAVE_Z = 1760;                 /* 무리가 나타나는 지평선 z */
-  var WAVE_ROW = 88;   /* v2.1: 무리가 촘촘하게 */                /* 무리 안 줄 간격 (z) */
+  var WAVE_ROW = 106;  /* v101: 적 무리 줄 간격 확대 — 과밀 완화 (스폰 수·수치 무변경) */
   var BULLET_SPEED = 2600;           /* 총알 z 속도(월드 px/초) */
   var BULLET_TAIL = 320;   /* v2.1: 궤적 잔상 길게 */             /* 화면에 보이는 탄 뒤끌(월드) */
   var BULLET_END = 1250;             /* 사거리 — 이 z를 넘으면 사라진다(저 멀리 저격 방지) */
@@ -2121,14 +2127,14 @@
     var count = clamp(12 + Math.floor(Math.random() * 6) + (lv >= 3 ? 2 : 0), 12, 18);   /* v2.1: 적 무리 물량 */
     var cols = 4;
     var cx = lane < 0 ? -G.road * 0.5 : (lane > 0 ? G.road * 0.5 : 0);
-    var gap = lane === 0 ? G.road * 0.30 : G.road * 0.26;
+    var gap = lane === 0 ? G.road * 0.32 : G.road * 0.30;   /* v101: 열 간격 확대 */
     var sp = 236 + lv * 7;
     var z0 = safeWaveZ();
     if (!z0) { S.waveCd = 0.5; return; }     /* 게이트가 너무 가까우면 이번 무리는 쉰다 */
     for (var i = 0; i < count; i++) {
       var r = Math.floor(i / cols), c = i % cols;
       var nCols = Math.min(cols, count - r * cols);
-      var x = cx + (nCols > 1 ? (c - (nCols - 1) / 2) * gap : 0) + rnd(-3, 3);
+      var x = cx + (nCols > 1 ? (c - (nCols - 1) / 2) * gap : 0) + (r % 2 ? gap * 0.16 : -gap * 0.16) + rnd(-3, 3);  /* v101: 줄마다 엇갈려 겹침 감소 */
       var z = z0 + r * WAVE_ROW + rnd(-14, 14);
       spawnAlienAt(x, z, waveType(lv), lv, sp);
     }
@@ -3135,7 +3141,7 @@
       var z2 = zN - off2 + j * seg2;
       if (z2 < zN) continue;
       var q1 = proj(-ROAD, 0, z2), q2 = proj(ROAD, 0, z2);
-      var al3 = clamp(1 - z2 / 4600, 0.03, 0.22);
+      var al3 = clamp(1 - z2 / 4600, 0.05, 0.34);  /* v101: 데크 이음매 대비 강화 */
       ctx.strokeStyle = 'rgba(160,195,235,' + al3.toFixed(3) + ')';
       ctx.lineWidth = Math.max(0.7, 1.8 * q1.s);
       ctx.beginPath(); ctx.moveTo(q1.x, q1.y); ctx.lineTo(q2.x, q2.y); ctx.stroke();
@@ -3152,10 +3158,21 @@
       var z1 = z0 + seg;
       for (var lane = 0; lane < 2; lane++) {
         var xa = lane === 0 ? -ROAD : 0, xb = lane === 0 ? 0 : ROAD;
-        var al = ((k + lane) % 2 === 0) ? 0.085 : 0.025;
+        var al = ((k + lane) % 2 === 0) ? 0.15 : 0.04;   /* v101: 바닥 타일 체커 대비 강화 */
         poly3([proj(xa, 0.5, z0), proj(xb, 0.5, z0), proj(xb, 0.5, z1), proj(xa, 0.5, z1)],
           'rgba(140,195,255,' + al + ')');
       }
+    }
+    /* v101: 중앙 점선 + 레인 경계 스트립 — 바닥 흐름으로 속도감 보강 */
+    for (k = 0; k < 13; k++) {
+      var dz0 = 330 + (((k * seg - S.dist) % span) + span) % span;
+      var dz1 = dz0 + seg * 0.52;
+      poly3([proj(-7, 0.8, dz0), proj(7, 0.8, dz0), proj(7, 0.8, dz1), proj(-7, 0.8, dz1)],
+        'rgba(190,230,255,.34)');
+      poly3([proj(-ROAD - 4, 0.8, dz0), proj(-ROAD + 5, 0.8, dz0), proj(-ROAD + 5, 0.8, dz1), proj(-ROAD - 4, 0.8, dz1)],
+        'rgba(120,235,255,.30)');
+      poly3([proj(ROAD - 5, 0.8, dz0), proj(ROAD + 4, 0.8, dz0), proj(ROAD + 4, 0.8, dz1), proj(ROAD - 5, 0.8, dz1)],
+        'rgba(255,150,170,.30)');
     }
     for (var si = 0; si < 2; si++) {
       sgn = si === 0 ? -1 : 1;
@@ -3166,9 +3183,9 @@
         var pz = 340 + (((k * seg - S.dist) % span) + span) % span;
         /* 접지 그림자 + 받침대 + 굵고 높은 기둥 — 스쳐 지나가는 게 확실히 보이게 */
         var psh = proj(sgn * (ROAD + 30), 0, pz + 13);
-        ctx.fillStyle = 'rgba(0,0,0,.5)';
+        ctx.fillStyle = 'rgba(0,0,0,.68)';
         ctx.beginPath();
-        ctx.ellipse(psh.x, psh.y + 2, Math.max(4, 34 * psh.s), Math.max(2, 9 * psh.s), 0, 0, 6.2832);
+        ctx.ellipse(psh.x, psh.y + 2, Math.max(5, 46 * psh.s), Math.max(2.5, 13 * psh.s), 0, 0, 6.2832);
         ctx.fill();
         box3(sgn * (ROAD + 30), -3, pz - 6, 42, 15, 40, '40,54,78', 0.98, '120,235,255');
         box3(sgn * (ROAD + 30), 0, pz, 27, 88, 27, '88,112,148', 0.99, '120,235,255');
@@ -3405,22 +3422,27 @@
       } else {
         /* 반대쪽 식도 크게 — 두 식을 나란히 비교 */
         var L = gateSpan(sd, S.gateZ);
-        if (L.w < 46) continue;
+        if (L.w < 34) continue;
         var txt2 = gateLabelOf(sd, S.squad);
         var fs2 = clamp(L.w * 0.26, 11, 26);
         var tw2 = formulaWidth(txt2, fs2);
-        var maxPw2 = L.w * 0.96;   /* 옆 배지와 겹치지 않게 레인 폭 안으로 */
+        /* v101: 전환 순간 게이트가 커져도 배지가 화면 절반을 넘지 않게 상한 */
+        var avail2 = sd === 0 ? (G.cx - 4) - 4 : (W - 4) - (G.cx + 4);
+        var maxPw2 = Math.min(L.w * 0.96, avail2);
         if (tw2 + fs2 * 1.5 > maxPw2) { fs2 = Math.max(9, fs2 * maxPw2 / (tw2 + fs2 * 1.5)); tw2 = formulaWidth(txt2, fs2); }
         var pw2 = Math.min(maxPw2, tw2 + fs2 * 1.5), ph2 = fs2 * 2.1;
         var px2 = clamp(L.cx - pw2 / 2, 4, W - pw2 - 4);
         if (sd === 0) px2 = Math.min(px2, G.cx - 4 - pw2); else px2 = Math.max(px2, G.cx + 4);
-        var py2 = Math.max(4, Math.min(L.topY - ph2 - 6, squadScreenTop() - ph2 - 10));
+        /* v101: 선택 배지와 아랫변을 맞춰 전환 중에도 두 배지가 나란히 읽히게 */
+        var hdrOcc = gateHeaderRect(occ);
+        var py2 = (hdrOcc && hdrOcc.shown) ? Math.max(4, hdrOcc.y1 - ph2)
+          : Math.max(4, Math.min(L.topY - ph2 - 6, squadScreenTop() - ph2 - 10));
         ctx.save();
         ctx.fillStyle = 'rgba(5,11,20,.86)';
         rr(ctx, px2, py2, pw2, ph2, ph2 * 0.24); ctx.fill();
         ctx.strokeStyle = 'rgba(' + rgb + ',.8)';
         ctx.lineWidth = 1.6; ctx.stroke();
-        drawFormula(txt2, L.cx, py2 + ph2 * 0.53 + fs2 * 0.34, fs2, '#ffffff');
+        drawFormula(txt2, px2 + pw2 / 2, py2 + ph2 * 0.53 + fs2 * 0.34, fs2, '#ffffff');  /* v101: 글자를 박스 중심에 */
         ctx.restore();
       }
     }
@@ -3460,8 +3482,8 @@
     var b00 = proj(x0, 0, z + dep), b10 = proj(x1, 0, z + dep);
     var b11 = proj(x1, top, z + dep), b01 = proj(x0, top, z + dep);
     poly3([proj(x0, -2, z - 80), proj(x1, -2, z - 80), b10, b00], shadeRgb(rgb, 0.45, 0.6 * emph));
-    poly3([f00, b00, b01, f01], shadeRgb(rgb, 0.62, 0.52 * emph));
-    poly3([f10, b10, b11, f11], shadeRgb(rgb, 0.26, 0.52 * emph));
+    poly3([f00, b00, b01, f01], shadeRgb(rgb, 0.66, 0.62 * emph));
+    poly3([f10, b10, b11, f11], shadeRgb(rgb, 0.24, 0.62 * emph));  /* v101: 측면 명암·불투명도 강화 */
     poly3([f01, f11, b11, b01], shadeRgb(rgb, 0.55, 0.42 * emph));
     poly3([b00, b10, b11, b01], null, 'rgba(' + rgb + ',' + (0.85 * emph).toFixed(3) + ')',
       Math.max(1.6, 6 * b00.s));
@@ -3477,17 +3499,25 @@
   /* v3 게이트 입체화 2 — 금속 프레임: 기둥·상단 빔·받침대 박스 + 발광 스트립·경고등 */
   function drawGateFrame(side, z, rgb, emph, pulse, t) {
     var x0 = side === 0 ? -G.road : 0, x1 = side === 0 ? 0 : G.road;
-    var top = G.gateTop, metal = '76,98,132';
-    /* 접지 그림자 — 도로면에 깔리는 어두운 사각 그림자로 떠 보이지 않게 */
-    poly3([proj(x0 - 20, 0, z - 58), proj(x1 + 20, 0, z - 58),
-           proj(x1 + 14, 0, z + 250), proj(x0 - 14, 0, z + 250)], 'rgba(0,0,0,.55)');
+    /* v101: 프레임만 바깥쪽으로 넓혀(판정 레인은 그대로) 좁아 보이는 인상 완화 */
+    if (side === 0) x0 -= 20; else x1 += 20;
+    var top = G.gateTop;
+    /* v101: 멀수록 기둥·빔을 굵고 밝게 — 먼 거리에서도 구조물로 읽히게 */
+    var far = clamp((z - 850) / 1750, 0, 1);
+    var metal = far > 0.45 ? '104,130,170' : '76,98,132';
+    var pilW = 32 + 20 * far, beamH = 42 + 24 * far;
+    /* 접지 그림자 — v101: 더 넓고 진하게 */
+    poly3([proj(x0 - 34, 0, z - 86), proj(x1 + 34, 0, z - 86),
+           proj(x1 + 22, 0, z + 280), proj(x0 - 22, 0, z + 280)], 'rgba(0,0,0,.72)');
+    poly3([proj(x0 - 12, 0, z - 40), proj(x1 + 12, 0, z - 40),
+           proj(x1 + 8, 0, z + 190), proj(x0 - 8, 0, z + 190)], 'rgba(0,0,0,.55)');
     /* 바닥 받침 턱 — 도로면을 파고드는 문턱 */
     box3((x0 + x1) / 2, -6, z - 42, (x1 - x0) + 44, 30, 230, '38,52,76', 0.99, rgb);
     box3(x0, 0, z - 40, 52, 34, 220, '46,62,90', 0.99, rgb);
     box3(x1, 0, z - 40, 52, 34, 220, '46,62,90', 0.99, rgb);
-    box3(x0, 0, z - 30, 32, top + 22, 200, metal, 0.99, rgb);
-    box3(x1, 0, z - 30, 32, top + 22, 200, metal, 0.99, rgb);
-    box3((x0 + x1) / 2, top, z - 30, (x1 - x0) + 32, 42, 200, metal, 0.99, rgb);
+    box3(x0, 0, z - 30, pilW, top + 22, 200, metal, 0.99, rgb);
+    box3(x1, 0, z - 30, pilW, top + 22, 200, metal, 0.99, rgb);
+    box3((x0 + x1) / 2, top, z - 30, (x1 - x0) + pilW, beamH, 200, metal, 0.99, rgb);
     [x0, x1].forEach(function (px, pi) {
       var lo = proj(px, 14, z - 9), hi = proj(px, top - 6, z - 9);
       ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.75 * emph * pulse).toFixed(3) + ')';
@@ -3512,7 +3542,7 @@
     /* 유리한 쪽 = 청록 크리스탈 에너지 · 불리한 쪽 = 붉은 위험 장벽 */
     var rgb = better ? GOOD_RGB : BAD_RGB;
     var pulse = 0.72 + 0.28 * Math.sin(t * 3 + side * 1.7);
-    var emph = chosen ? 1 : 0.72;
+    var emph = chosen ? 1 : 0.82;  /* v101: 반대쪽 게이트도 구조물로 읽히게 */
     var fade = clamp((z - 235) / 140, 0, 1) * clamp((5200 - z) / 1600, 0.25, 1);
     if (fade <= 0.02) return;
     var hgt = A.y - topY;
@@ -3655,27 +3685,7 @@
       }
     }
 
-    /* ── 헤더 위 식 패널 ── */
-    var hdr = gateHeaderRect(side);
-    drawGateHeader(hdr, rgb, chosen, better, emph, hgt);
-    /* v2: 반대쪽 게이트 식도 작은 칩으로 — 두 식을 동시에 비교할 수 있게 */
-    if (!chosen && w > 54) {
-      var txt2 = gateLabelOf(side, S.squad);
-      var fs2 = clamp(w * 0.17, 9, 17);
-      var tw2 = formulaWidth(txt2, fs2);
-      if (tw2 + fs2 * 1.3 > w * 0.96) { fs2 = Math.max(8.5, fs2 * (w * 0.96) / (tw2 + fs2 * 1.3)); tw2 = formulaWidth(txt2, fs2); }
-      var pw2 = Math.min(w * 0.96, tw2 + fs2 * 1.3), ph2 = fs2 * 1.72;
-      var px2 = clamp(L.cx - pw2 / 2, 4, W - pw2 - 4);
-      if (side === 0) px2 = Math.min(px2, G.cx - 4 - pw2); else px2 = Math.max(px2, G.cx + 4);
-      var py2 = topY - ph2 - Math.max(4, hgt * 0.045);
-      if (py2 > 2) {
-        ctx.fillStyle = 'rgba(5,11,20,.72)';
-        rr(ctx, px2, py2, pw2, ph2, ph2 * 0.26); ctx.fill();
-        ctx.strokeStyle = 'rgba(' + rgb + ',.55)';
-        ctx.lineWidth = 1.1; ctx.stroke();
-        drawFormula(txt2, L.cx, py2 + ph2 * 0.53 + fs2 * 0.34, fs2, 'rgba(235,246,255,.94)');
-      }
-    }
+    /* v101: 식 배지는 drawGateBadgesOverlay 한 곳에서만 그린다 — 중복 배지 겹침 제거 */
     ctx.restore();
   }
 
@@ -4053,9 +4063,9 @@
       ctx.restore();
     }
 
-    /* 체력 바 — 2발 이상 필요한 적만, 너무 멀어 안 보일 때는 생략 */
-    if (z.maxHp > 1 && hPx > 13) {
-      var bw = Math.max(10, wPx * 0.9), bh = Math.max(2.4, hPx * 0.07);
+    /* 체력 바 — v101: 다쳤거나 큰 적만, 작고 간결하게 (과밀 완화) */
+    if (z.maxHp > 1 && hPx > 18 && (z.hp < z.maxHp || z.type === 'big' || z.type === 'shield')) {
+      var bw = Math.max(10, wPx * 0.72), bh = Math.max(2.2, hPx * 0.055);
       var bx = x - bw / 2, by = y - hPx - Math.max(4, hPx * 0.10);
       ctx.fillStyle = 'rgba(6,10,20,.78)';
       rr(ctx, bx - 0.5, by - 0.5, bw + 1, bh + 1, bh); ctx.fill();
@@ -4169,9 +4179,9 @@
     ctx.save();
     glowOrb(x, y - hPx * 0.1, wPx * 0.95, '255,120,140', 0.18 * pulse);
     /* 접지 그림자 + 받침 턱 */
-    poly3([proj(f.x - f.wHalf - 18, 0, f.z - 48), proj(f.x + f.wHalf + 18, 0, f.z - 48),
-           proj(f.x + f.wHalf + 12, 0, f.z + 165), proj(f.x - f.wHalf - 12, 0, f.z + 165)],
-          'rgba(0,0,0,.55)');
+    poly3([proj(f.x - f.wHalf - 32, 0, f.z - 78), proj(f.x + f.wHalf + 32, 0, f.z - 78),
+           proj(f.x + f.wHalf + 20, 0, f.z + 195), proj(f.x - f.wHalf - 20, 0, f.z + 195)],
+          'rgba(0,0,0,.72)');  /* v101: 접지 그림자 강화 */
     box3(f.x, -6, f.z - 36, f.wHalf * 2 + 40, 28, 190, '44,34,58', 0.99, '255,120,140');
     /* v3 방벽 입체화 — 뒷면으로 빠지는 옆면·윗면 + 양쪽 금속 기둥 */
     var depB = 160, hwB = f.wHalf, hhB = G.gateTop * f.hgt;
@@ -4761,6 +4771,8 @@
       var f = S.floats[i], al = clamp(f.life / f.max * 1.4, 0, 1);
       ctx.globalAlpha = al;
       ctx.font = '900 ' + f.size + 'px ui-monospace, Menlo, monospace';
+      ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8,14,24,.8)';
+      ctx.strokeText(f.text, f.x, f.y);
       ctx.fillStyle = f.col;
       ctx.fillText(f.text, f.x, f.y);
     }

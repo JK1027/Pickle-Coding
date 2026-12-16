@@ -74,6 +74,8 @@
   let layoutRaf = 0;
   const dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [] };
   let endingShown = false;
+  let navLock = 0;
+  let hintLock = 0;
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
@@ -453,7 +455,7 @@
   }
   function continueGame() {
     const saved = loadSave();
-    if (saved) Object.assign(state, saved);
+    if (saved) applySaved(saved);
     state.elapsedBase = state.elapsedBase || 0;
     resumeClock();
     let target = null;
@@ -1026,6 +1028,9 @@
     }
   }
   function goRoom(delta) {
+    const now = Date.now();
+    if (now - navLock < 320) return; /* 연타로 두 구역을 건너뛰지 않게 */
+    navLock = now;
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1162,6 +1167,13 @@
     dialogueState.onDone = null;
     if (cb) setTimeout(cb, 280);
   }
+  /* Esc로 대사를 닫을 때는 줄을 건너뛰고 뒤따르는 일(해설·엔딩)을 그대로 실행한다 */
+  function skipDialogue() {
+    clearInterval(dialogueState.timer);
+    dialogueState.queue = [];
+    dialogueState.typing = false;
+    finishDialogue();
+  }
 
   /* ───────────────────────── 공통 피드백 ───────────────────────── */
   function feedbackBlock(who, text) {
@@ -1266,6 +1278,7 @@
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
+    if (anyModalOpen()) return;
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
@@ -2638,6 +2651,9 @@
     openModal("hintModal");
   }
   function revealHint() {
+    const now = Date.now();
+    if (now - hintLock < 260) return; /* 연타로 단서를 한꺼번에 열지 않게 */
+    hintLock = now;
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
     if (used >= room.hints.length) return;
@@ -2837,6 +2853,7 @@
     openModal("passwordModal");
   }
   function submitPassword() {
+    if ($("passwordMsg").classList.contains("ok")) return;
     const raw = ($("passwordInput").value || "").trim().toUpperCase().replace(/\s+/g, "");
     const ok = /^DOOR2[-–]?0$/.test(raw);
     const msg = $("passwordMsg");
@@ -3045,7 +3062,7 @@
         if (intro.active) { endIntro(true); return; }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
-        if (!$("dialogue").classList.contains("hidden")) hideDialogue();
+        if (!$("dialogue").classList.contains("hidden")) skipDialogue();
         return;
       }
       if (anyModalOpen()) return;
@@ -3066,17 +3083,44 @@
   }
 
   /* ───────────────────────── 초기화 ───────────────────────── */
+  function cleanProgress(p) {
+    const base = blankProgress();
+    if (!p || typeof p !== "object") return base;
+    const out = Object.assign(base, p);
+    ["solved", "found", "visited", "hints", "wrong", "items"].forEach((k) => {
+      if (!out[k] || typeof out[k] !== "object" || Array.isArray(out[k])) out[k] = {};
+    });
+    if (!Number.isInteger(out.room) || out.room < 0) out.room = 0;
+    out.endingSeen = !!out.endingSeen;
+    return out;
+  }
+  /* 저장본을 읽을 때 빠진 항목·잘못된 형식을 기본값으로 메운다 — 저장본이 일부만 남아도
+     이어하기·단서 게이트가 오류 없이 동작하게 */
+  function applySaved(saved) {
+    if (!saved || typeof saved !== "object") return false;
+    const s = saved;
+    state.name = typeof s.name === "string" ? s.name : state.name;
+    state.stage = s.stage === 2 ? 2 : 1;
+    state.bgm = s.bgm !== false;
+    state.sfx = s.sfx !== false;
+    state.vol = (typeof s.vol === "number" && isFinite(s.vol)) ? Math.max(0, Math.min(1, s.vol)) : state.vol;
+    state.bright = (typeof s.bright === "number" && isFinite(s.bright)) ? s.bright : state.bright;
+    state.unlocked = !!s.unlocked;
+    state.normalSeen = !!s.normalSeen;
+    state.trueSeen = !!s.trueSeen;
+    state.progress = { 1: cleanProgress(s.progress && s.progress[1]), 2: cleanProgress(s.progress && s.progress[2]) };
+    state.traps = Array.isArray(s.traps) ? s.traps.filter((t) => t && typeof t === "object") : [];
+    state.heldItem = typeof s.heldItem === "string" ? s.heldItem : null;
+    state.stageStartedAt = Number(s.stageStartedAt) || 0;
+    state.elapsedBase = Number(s.elapsedBase) || 0;
+    state.savedAt = Number(s.savedAt) || 0;
+    state.elapsed = Number(s.elapsed) || 0;
+    state.lastEnding = s.lastEnding || null;
+    return true;
+  }
   function init() {
     const saved = loadSave();
-    if (saved) {
-      Object.assign(state, saved);
-      state.progress = state.progress || {};
-      if (!state.progress[1]) state.progress[1] = blankProgress();
-      if (!state.progress[2]) state.progress[2] = blankProgress();
-      state.traps = state.traps || [];
-      if (state.heldItem === undefined) state.heldItem = null;
-      [1, 2].forEach((n) => { if (!state.progress[n].items) state.progress[n].items = {}; });
-    }
+    if (saved) applySaved(saved);
     buildMotes();
     buildAmbient();
     bind();

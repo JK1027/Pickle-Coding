@@ -1010,9 +1010,11 @@
     el.confirm_bar.classList.toggle('dim', !isRun);
     if (el.btn_confirm) {
       el.btn_confirm.disabled = !isRun;
-      el.btn_confirm.innerHTML = ready
-        ? '게이트 확정 — 문이 다 열렸어요 <span class="k">Enter</span>'
-        : (isRun ? '게이트 확정 <span class="k">Enter</span>' : (S && S.step && S.step.type === 'signal' ? '먼저 문 개수를 고르세요' : '먼저 근의 공식 레버를 당기세요'));
+      var type = (S && S.step) ? S.step.type : '';
+      var label = ready ? '게이트 확정 — 문이 다 열렸어요 <span class="k">Enter</span>'
+        : (type === 'signal' ? '먼저 문 개수를 고르세요'
+          : (type === 'lever' ? '먼저 근의 공식 레버를 당기세요' : '게이트 확정 <span class="k">Enter</span>'));
+      el.btn_confirm.innerHTML = label;
     }
   }
 
@@ -1255,7 +1257,7 @@
       misses: misses,
       teacherLine: teacher,
       extra: [
-        { label: '통과한 게이트', value: run.total + '개' },
+        { label: '통과한 게이트', value: (run.correct || 0) + '개' },
         { label: '최고 콤보', value: (S ? S.maxCombo : 0) + '연속' },
         { label: '남은 도로', value: (S && mode !== 'timeattack' ? S.energy + '/' + S.maxEnergy : '—') }
       ]

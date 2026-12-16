@@ -1426,9 +1426,10 @@
   /* 입력칸 정리 — 전각 숫자·유니코드 빼기표를 일반 숫자로 바꾸고, 숫자·소수점·앞자리 - ·분수 / 만 남긴다 */
   function cleanNumText(raw, decimalAllowed) {
     let v = String(raw == null ? "" : raw)
-      .replace(/[−–—]/g, "-")
+      .replace(/[−–—－]/g, "-")
       .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
-      .replace(/[．]/g, ".");
+      .replace(/[．]/g, ".")
+      .replace(/[／⁄]/g, "/");
     v = v.replace(decimalAllowed ? /[^0-9.\-\/]/g : /[^0-9\-\/]/g, "");
     const neg = v.trim().startsWith("-");
     v = v.replace(/-/g, "");
@@ -1440,7 +1441,8 @@
   function parseNum(v) {
     if (v == null) return NaN;
     const s = String(v).trim()
-      .replace(/[−–—]/g, "-")
+      .replace(/[−–—－]/g, "-")
+      .replace(/[／⁄]/g, "/")
       .replace(/[,\s]/g, "")
       .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
     if (!s) return NaN;
@@ -1457,7 +1459,7 @@
   function readFields(container) {
     const out = {};
     container.querySelectorAll("input[data-key]").forEach((i) => {
-      let v = i.value.trim().replace(/[−–—]/g, "-");
+      let v = i.value.trim().replace(/[−–—－]/g, "-").replace(/[／⁄]/g, "/");
       if (/^\d+\.?\d*-$/.test(v)) v = "-" + v.slice(0, -1);
       out[i.dataset.key] = v;
     });

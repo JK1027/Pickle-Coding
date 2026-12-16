@@ -984,3 +984,9 @@ dialog.modal::backdrop{background:rgba(18,44,74,.42);backdrop-filter:blur(3px)}
 }
 .hub-note.on{opacity:1;transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){.hub-note{transition:none}}
+
+/* 기록 모달 헤더 — 단원 칩 왼쪽 정렬, 긴 게임 이름은 말줄임 (g2 규칙 보정) */
+.rec-unit > header{gap:7px}
+.rec-unit > header .u-no{margin-left:0;flex:0 0 auto}
+.rec-unit > header b{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rec-unit > header > span:last-child{flex:0 0 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

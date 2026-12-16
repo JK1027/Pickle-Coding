@@ -1616,7 +1616,7 @@
       stepWrap.appendChild(lead);
 
       if (step.type === "fields") {
-        buildFields(stepWrap, step.fields, true);
+        buildFields(stepWrap, step.fields, step.fields.some((f) => f.decimal));
         const btn = submitButton("검산하기");
         const row = document.createElement("div");
         row.className = "puzzle-actions";
@@ -1717,7 +1717,7 @@
 
     const fallback = document.createElement("div");
     fallback.className = "tape-fallback";
-    fallback.innerHTML = `<label class="inline-num">판자 이름 <input type="text" inputmode="text" maxlength="12" placeholder="네 장의 이름" aria-label="밟을 판자 이름"></label>`;
+    fallback.innerHTML = `<label class="inline-num">판자 이름 <input type="text" inputmode="text" maxlength="12" placeholder="예: A C D E" aria-label="밟을 판자 이름"></label>`;
     const fbBtn = ghostButton("이 순서로 밟기");
     fallback.appendChild(fbBtn);
     body.insertBefore(fallback, fbBox);
@@ -1910,7 +1910,7 @@
 
       const fallback = document.createElement("div");
       fallback.className = "tape-fallback";
-      fallback.innerHTML = `<label class="inline-num">이동 순서 <input type="text" inputmode="text" maxlength="18" placeholder="타일의 수를 쉼표로" aria-label="이동 순서"></label>`;
+      fallback.innerHTML = `<label class="inline-num">이동 순서 <input type="text" inputmode="text" maxlength="18" placeholder="예: +4, −2, +6" aria-label="이동 순서"></label>`;
       const fbBtn = ghostButton("이 순서로 밟기");
       fallback.appendChild(fbBtn);
       body.insertBefore(fallback, fbBox);
@@ -2206,12 +2206,20 @@
 
   /* ───────────────────────── 퍼즐: sort (가격표) ───────────────────────── */
   function renderSort(body, pz, room, done) {
+    const dir = document.createElement("div");
+    dir.className = "sort-dir";
+    dir.innerHTML = `<span>← 작은 수</span><span>큰 수 →</span>`;
+    body.appendChild(dir);
     const seqBox = document.createElement("div");
     seqBox.className = "sort-seq";
     body.appendChild(seqBox);
     const poolBox = document.createElement("div");
     poolBox.className = "sort-pool";
     body.appendChild(poolBox);
+    const sortHint = document.createElement("p");
+    sortHint.className = "mini-hint";
+    sortHint.textContent = "가격표를 누르면 왼쪽 칸부터 차례로 걸립니다. 잘못 걸었으면 ‘마지막 표 빼기’를 누르세요.";
+    body.appendChild(sortHint);
     const fbBox = feedbackHost(body);
     const controls = document.createElement("div");
     controls.className = "puzzle-controls";
@@ -2307,6 +2315,10 @@
     const rack = document.createElement("div");
     rack.className = "weight-rack";
     body.appendChild(rack);
+    const balHint = document.createElement("p");
+    balHint.className = "mini-hint";
+    balHint.textContent = "추를 누르면 +쪽 접시에 올라가고, 접시 위의 추를 누르면 내려옵니다.";
+    body.appendChild(balHint);
     const fbBox = feedbackHost(body);
     const controls = document.createElement("div");
     controls.className = "puzzle-controls";
@@ -2450,7 +2462,7 @@
 
   /* ───────────────────────── 퍼즐: final ───────────────────────── */
   function renderFinal(body, pz, room, done) {
-    buildFields(body, pz.fields);
+    buildFields(body, pz.fields, pz.fields.some((f) => f.decimal));
     const q = document.createElement("div");
     q.className = "puzzle-question small";
     q.textContent = pz.line.prompt;

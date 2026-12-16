@@ -32,6 +32,15 @@
   try { solo = new URLSearchParams(location.search).get('solo') || ''; } catch (e) { solo = ''; }
   if (solo) { document.querySelector('h1').textContent = '검수 하네스 — solo ' + solo; }
 
+  /* ?stage=N — 그 스테이지부터 시작하도록 저장값을 심는다(하네스 전용) */
+  var jump = 0;
+  try { jump = parseInt(new URLSearchParams(location.search).get('stage') || '0', 10) || 0; } catch (e) { jump = 0; }
+  if (jump > 0) {
+    try {
+      localStorage.setItem('arcade.g3.3.quad-gate.save', JSON.stringify({ version: 1, stage: jump, cleared: false, plays: 1, best: {}, ta: {}, endless: {}, challenge: {}, stageBest: {}, misses: {}, updatedAt: '' }));
+    } catch (e) {}
+  }
+
   CFG.filter(function (c) { return !solo || c.id === solo; }).forEach(function (c) {
     var cell = document.createElement('div');
     cell.className = 'cell';

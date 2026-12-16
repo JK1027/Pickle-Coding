@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>통계 관제소 Ⅲ · 상자그림 팩트체크 — 중3 수학 7단원 | 피클 아케이드</title>
+<meta name="description" content="중3 수학 Ⅶ단원 통계. 평균선에서 편차 막대를 세우고, 편차 막대를 제곱해 탑을 쌓으면 분산과 표준편차. 다섯 수 카드를 상자그림에 꽂고, 점 구름에 상관 판정 도장을 찍는 5스테이지 아케이드.">
+<meta name="theme-color" content="#fff8e6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff8e6'/%3E%3Crect x='6' y='13' width='20' height='8' rx='2' fill='%23ffc53d' stroke='%23b38600' stroke-width='1.4'/%3E%3Cline x1='16' y1='11' x2='16' y2='23' stroke='%238a4a00' stroke-width='2'/%3E%3Cline x1='6' y1='17' x2='3' y2='17' stroke='%23b38600' stroke-width='1.4'/%3E%3Cline x1='26' y1='17' x2='29' y2='17' stroke='%23b38600' stroke-width='1.4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../css/arcade.css?v=3">
+<link rel="stylesheet" href="./park.css?v=2">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============================================================ TITLE -->
+  <section class="screen on" data-screen="title">
+    <div class="t-top">
+      <a class="back" href="../">← 아케이드</a>
+      <div class="t-tools">
+        <button class="icon-btn" id="btn-sound" aria-label="소리 켜고 끄기">🔊</button>
+        <button class="icon-btn" id="btn-how" aria-label="조작 도움말">?</button>
+      </div>
+    </div>
+    <div class="t-main">
+      <div class="t-copy">
+        <p class="kicker">중3 수학 · Ⅶ단원 · 통계</p>
+        <h1>통계 관제소 Ⅲ<span class="sub">상자그림 팩트체크</span></h1>
+        <p class="lead">크림·농금빛 <b>기상 관측소</b>의 관제 보드. <b>평균선</b>에서 편차 막대를 세우고, 막대를 <b>제곱해 탑</b>으로 쌓으면 분산과 표준편차가 돼요. 다섯 수 카드를 <b>상자그림</b>에 꽂고, 점 구름에 <b>상관 판정 도장</b>을 쾅 찍으세요. 오답이면 정답 상자그림과 점 구름이 화면에 남습니다.</p>
+        <div class="facts">
+          <span>5스테이지 · 14문항</span>
+          <span>편차 탑 · 다섯 수 카드</span>
+          <span>상관 판정 도장 · 팩트체크</span>
+          <span>약 20분</span>
+        </div>
+        <div class="t-cta">
+          <button class="btn lime xl" id="btn-start" type="button">관측 시작 <span class="k">Enter</span></button>
+          <button class="btn xl" id="btn-continue" type="button">이어하기</button>
+        </div>
+        <div class="t-modes">
+          <button class="mode-card" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>60초 동안 11문항이 쏟아짐 · 점수 등급</span></button>
+          <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 관측</b><span>전원 3 · 점점 빨라짐</span></button>
+          <button class="mode-card" id="btn-challenge" type="button"><b>★ 챌린지</b><span>함정 5문항 · 실수 1회면 종료</span></button>
+          <button class="mode-card" id="btn-records" type="button"><b>🏆 기록실</b><span>모드별 최고 기록 · 오개념</span></button>
+        </div>
+        <p class="t-best" id="title-best">아직 기록이 없어요</p>
+        <button class="t-reset" id="btn-reset" type="button">이 기기 기록 지우기</button>
+      </div>
+      <div class="t-art"><canvas id="cv-title" aria-label="통계 관제소 Ⅲ 미리보기"></canvas></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ INTRO -->
+  <section class="screen" data-screen="intro">
+    <div class="intro-wrap">
+      <div class="intro-top">
+        <button class="btn ghost small" id="btn-intro-back" type="button">← 나가기</button>
+        <span class="istep" id="intro-step">1 / 5</span>
+      </div>
+      <div class="intro-dots" id="intro-dots"></div>
+      <div class="intro-badge" id="intro-badge">①</div>
+      <h2 id="intro-name">평균과 편차</h2>
+      <p class="intro-concept" id="intro-concept"></p>
+      <p class="intro-text" id="intro-text"></p>
+      <div class="intro-tip"><span>🎯</span><div id="intro-tip"></div></div>
+      <div class="intro-foot">
+        <span class="intro-meta" id="intro-rounds">문항 3 · 약 3분</span>
+        <button class="btn lime" id="btn-intro-go" type="button">관측 시작</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================= PLAY -->
+  <section class="screen" data-screen="play">
+    <div class="play-shell">
+
+      <aside class="side-panel side-l" aria-label="통계 학습 대시보드">
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">📡</span>이번 스테이지</h3>
+          <p class="pk-sub" id="side-guide-stage">① 평균과 편차</p>
+          <div class="pk-rows" id="side-guide"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🗺</span>관제소 진도</h3>
+          <div class="pk-prog" id="side-progress"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">📊</span>이번 판 기록</h3>
+          <div class="pk-rows" id="side-run"></div>
+        </section>
+      </aside>
+
+      <div class="stage">
+        <div class="hud">
+          <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
+          <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">평균과 편차</span></div>
+          <div class="dots" id="hud-dots"></div>
+          <span class="hud-time" id="hud-time">12</span>
+          <div class="hud-res">
+            <span class="chip-pill kill" title="통과한 문항"><i>◆</i><b id="res-kills">0/3</b></span>
+            <span class="chip-pill combo" id="pill-combo" title="연속 정답"><i>⚡</i><b id="res-combo">0</b></span>
+          </div>
+          <div class="hearts" id="hud-energy" aria-label="관측 전원"></div>
+          <span class="score" id="hud-score">0</span>
+          <button class="icon-btn" id="btn-pause" aria-label="일시정지">⏸</button>
+        </div>
+
+        <div class="play-head">
+          <p class="prompt" id="prompt" aria-live="polite"></p>
+          <div class="timerbar" id="timerbar"><i id="timerfill"></i></div>
+        </div>
+
+        <div class="cabinet" id="cabinet">
+          <div class="canvas-wrap" id="wrap">
+            <canvas id="cv" role="img" aria-label="통계 관제소 Ⅲ 게임 화면: 평균선과 편차 막대, 제곱 탑, 상자그림 작업대, 점 구름 레이더, 판정 도장"></canvas>
+            <div class="stage-banner" id="stage-banner" aria-hidden="true"><b>①</b><span>평균과 편차</span></div>
+            <div class="boss-tag" id="boss-tag"><i>◆</i> 팩트체크 심사관 <b id="boss-hp">◆◆◆</b></div>
+            <div class="feed" id="feed"></div>
+          </div>
+        </div>
+
+        <div class="controls" id="controls">
+          <div class="chips" id="chips"></div>
+          <div class="pad-hint" id="padhint" aria-hidden="true">
+            <b>막대·카드를 탭</b><i>·</i><kbd>↑ ↓ ← →</kbd> 움직이기 <i>·</i><kbd>Space</kbd> 제곱·막대 <i>·</i><kbd>Enter</kbd> 확정 <i>·</i><kbd>Esc</kbd> 일시정지
+          </div>
+        </div>
+      </div>
+
+      <aside class="side-panel side-r" aria-label="조작과 개념 안내">
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🎮</span>조작</h3>
+          <div class="pk-keys">
+            <div class="pk-key"><kbd>평균선 끌기</kbd><span>위아래로 밀어 편차 합 0</span></div>
+            <div class="pk-key"><kbd>자료 점 탭</kbd><span>편차 막대 세우기</span></div>
+            <div class="pk-key"><kbd>막대 탭 · Space</kbd><span>제곱 탑 쌓기</span></div>
+            <div class="pk-key"><kbd>÷ · √</kbd><span>분산 · 표준편차</span></div>
+            <div class="pk-key"><kbd>카드 → 자리</kbd><span>다섯 수 상자그림</span></div>
+            <div class="pk-key"><kbd>도장 카드</kbd><span>상관 · 보고서 판정</span></div>
+            <div class="pk-key"><kbd>Esc</kbd><span>일시정지</span></div>
+          </div>
+          <p class="pk-note"><b>평균</b>은 합을 자료 수로 나눈 값, <b>편차의 합</b>은 늘 0. <b>분산</b>은 (편차)²의 평균, <b>표준편차</b>는 √분산이에요.</p>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">📐</span>개념 카드</h3>
+          <div class="pk-rows" id="side-concept"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🚨</span>오개념 경보</h3>
+          <div class="pk-rows" id="side-codes"></div>
+        </section>
+      </aside>
+
+    </div>
+
+    <!-- 일시정지 카드 -->
+    <div class="pause" id="pause" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="pause-card">
+        <div class="pause-top"><span class="istep" id="pause-stage">① 평균과 편차</span><span class="istep" id="pause-score">0점</span></div>
+        <h3 id="pause-title">일시정지</h3>
+        <p class="pause-sub">관측 보드를 멈췄어요. 타이머와 플레이 시간도 함께 멈춥니다.</p>
+        <div class="pause-rows" id="pause-rows"></div>
+        <div class="pause-actions">
+          <button class="btn lime xl" id="btn-resume" type="button">계속하기 <span class="k">Esc</span></button>
+          <button class="btn" id="btn-pause-restart" type="button">이 스테이지 다시</button>
+          <button class="btn" id="btn-pause-sound" type="button">소리 끄기</button>
+          <button class="btn ghost" id="btn-pause-exit" type="button">나가기</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ CLEAR -->
+  <section class="screen" data-screen="clear">
+    <div class="clear-wrap">
+      <div class="clear-badge" id="clear-badge">①</div>
+      <h2 id="clear-title">스테이지 클리어</h2>
+      <p class="clear-conc" id="clear-conc"></p>
+      <div class="clear-rows" id="clear-rows"></div>
+      <div class="clear-actions">
+        <button class="btn lime xl" id="btn-clear-next" type="button">다음 스테이지 →</button>
+        <button class="btn" id="btn-clear-report" type="button">수업 리포트</button>
+        <button class="btn ghost" id="btn-clear-home" type="button">아케이드 홈</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================== REPORT -->
+  <section class="screen" data-screen="report">
+    <div class="report-wrap">
+      <div class="report-top">
+        <span class="record-ribbon" id="record-ribbon">★ 신기록!</span>
+      </div>
+      <div id="report-mount"></div>
+      <div id="report-charts"></div>
+      <div id="report-cert"></div>
+      <div class="report-actions">
+        <button class="btn lime" id="btn-report-again" type="button">다시 플레이</button>
+        <button class="btn" id="btn-report-stage" type="button">스테이지 선택</button>
+        <button class="btn ghost" id="btn-report-home" type="button">아케이드 홈</button>
+      </div>
+      <p id="report-best" class="t-best"></p>
+    </div>
+  </section>
+
+  <!-- ========================================================== RECORDS -->
+  <section class="screen" data-screen="records">
+    <div class="records-wrap">
+      <div class="records-top">
+        <button class="btn ghost small" id="btn-records-back" type="button">← 돌아가기</button>
+        <span class="istep">RECORD ROOM</span>
+      </div>
+      <h2>기록실</h2>
+      <p class="records-sub">이 기기에만 저장됩니다. 친구와 비교하지 않아요.</p>
+      <div id="records-mount"></div>
+      <div class="records-actions">
+        <button class="btn lime" id="btn-records-campaign" type="button">수업 모드 시작</button>
+        <button class="btn" id="btn-records-ta" type="button">60초 타임어택</button>
+        <button class="btn ghost" id="btn-records-clear" type="button">기록 지우기</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ============================================================== HELP -->
+<div class="help" id="help">
+  <div class="help-card">
+    <h3>조작 한눈에</h3>
+    <p class="sub">터치·마우스·키보드 어느 쪽으로도 끝까지 플레이할 수 있어요.</p>
+    <div class="help-body">
+      <div class="help-row"><span>평균선 움직이기</span><kbd>평균선·손잡이를 위아래로 끌기 · ↑ ↓</kbd></div>
+      <div class="help-row"><span>편차 막대 세우기</span><kbd>자료 점을 탭 · Space</kbd></div>
+      <div class="help-row"><span>편차의 합 손잡이</span><kbd>게이지를 끌기 · ← → · − + 칩</kbd></div>
+      <div class="help-row"><span>제곱 탑 쌓기</span><kbd>편차 막대를 탭 · Space</kbd></div>
+      <div class="help-row"><span>나누기 · 제곱근</span><kbd>÷ N · √ 버튼 (또는 D · R)</kbd></div>
+      <div class="help-row"><span>다섯 수 카드 조립</span><kbd>카드 탭 → 자리 탭 · ← → 카드, 1~5 자리</kbd></div>
+      <div class="help-row"><span>사분위범위 자</span><kbd>자의 양 끝 손잡이를 끌기 · ← → (Shift는 오른쪽 끝)</kbd></div>
+      <div class="help-row"><span>판정 도장</span><kbd>도장 카드를 탭 · 1 2 3</kbd></div>
+      <div class="help-row"><span>확정 · 일시정지 · 소리</span><kbd>Enter · Esc · M</kbd></div>
+      <p class="help-note">평균은 <b>합 ÷ 자료 수</b>, 편차는 <b>자료 값 − 평균</b>이고 편차의 합은 늘 0이에요. <b>분산</b>은 편차를 제곱해 자료 수로 나눈 값, <b>표준편차</b>는 그 분산의 양의 제곱근이에요. 상자그림의 상자는 <b>Q1~Q3</b>, 상자 안 세로선은 <b>중앙값</b>, 수염 끝은 최솟값·최댓값, 사분위범위는 <b>Q3 − Q1</b>이에요. 산점도가 오른쪽 위로 향하면 <b>양의 상관관계</b>, 오른쪽 아래로 향하면 <b>음의 상관관계</b>이고 상관관계가 인과관계는 아니에요.</p>
+    </div>
+    <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
+  </div>
+</div>
+
+<div class="combo-pop" id="combo-pop"></div>
+<div class="toast" id="toast"></div>
+
+<script src="../../js/save.js?v=2"></script>
+<script src="../../js/report.js?v=6"></script>
+<script src="./js/data.js?v=2"></script>
+<script src="./js/art.js?v=3"></script>
+<script src="./js/audio.js?v=2"></script>
+<script src="./js/engine.js?v=3"></script>
+</body>
+</html>

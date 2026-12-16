@@ -698,6 +698,17 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   outline: none; transition: border-color .2s, box-shadow .2s;
 }
 .field input:focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(224,168,106,.12); }
+.field input.wrong-flash { animation: fieldWrong .75s ease; }
+@keyframes fieldWrong {
+  0% { border-color: rgba(224,106,90,.95); box-shadow: 0 0 0 4px rgba(224,106,90,.28); }
+  100% { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(224,168,106,.12); }
+}
+.attn { animation: attnGlow 1s ease; border-radius: 10px; }
+@keyframes attnGlow {
+  0% { box-shadow: 0 0 0 0 rgba(224,168,106,0); }
+  30% { box-shadow: 0 0 0 3px rgba(224,168,106,.5); }
+  100% { box-shadow: 0 0 0 0 rgba(224,168,106,0); }
+}
 .field input::placeholder { color: #4f4a40; }
 .field.inline-field { flex-direction: row; align-items: center; gap: 8px; }
 .field.inline-field > span { white-space: nowrap; }

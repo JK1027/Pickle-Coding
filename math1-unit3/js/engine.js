@@ -1507,6 +1507,13 @@
     }
     return null;
   }
+  function flashField(inp) {
+    if (!inp) return;
+    inp.classList.remove("wrong-flash");
+    void inp.offsetWidth;
+    inp.classList.add("wrong-flash");
+    setTimeout(() => inp.classList.remove("wrong-flash"), 750);
+  }
   /* 짚은 칸을 바로 잡아 준다 — 오답 뒤에 입력칸을 찾아 헤매지 않고, 한 번 치면 덮어써진다 */
   function focusWrongField(container, fields, values) {
     if (!fields || !fields.length) return;
@@ -1515,6 +1522,7 @@
     const inp = container.querySelector(`input[data-key="${f.key}"]`);
     if (!inp) return;
     try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) { try { inp.focus(); } catch (e2) {} }
+    flashField(inp);
   }
   /* 값이 비어 있는 칸으로 커서를 옮긴다 — 어느 칸이 비었는지 찾아 헤매지 않게 */
   function focusEmptyField(container) {
@@ -1522,6 +1530,15 @@
     const empty = inps.find((i) => String(i.value || "").trim() === "") || inps[0];
     if (!empty) return;
     try { empty.focus({ preventScroll: true }); empty.select(); } catch (e) { try { empty.focus(); } catch (e2) {} }
+    flashField(empty);
+  }
+  /* 글로만 알려 주면 놓치는 선택 항목에 짧은 시각 신호를 준다 */
+  function flashAttention(el) {
+    if (!el) return;
+    el.classList.remove("attn");
+    void el.offsetWidth;
+    el.classList.add("attn");
+    setTimeout(() => el.classList.remove("attn"), 1000);
   }
   function renderFields(body, pz, room, done) {
     if (pz.dataNote) {
@@ -1546,6 +1563,7 @@
       if (!pz.fields.every((f) => numEq(vals[f.key], f.answer))) {
         const w = pz.wrong || { who: "pilju", text: "…잠깐. 다시 세어 보자." };
         bad(room, w.who, w.text, body);
+        focusWrongField(body, pz.fields, vals);
         return;
       }
       btn.disabled = true;
@@ -1611,6 +1629,7 @@
           if (!step.fields.every((f) => numEq(vals[f.key], f.answer))) {
             const w = step.wrong || pz.wrong;
             bad(room, w.who, w.text, fbBox);
+            focusWrongField(stepWrap, step.fields, vals);
             return;
           }
           good();
@@ -1639,7 +1658,10 @@
               idx++;
               setTimeout(renderStep, 420);
             } else {
+              b.classList.add("bad");
+              b.querySelector(".opt-mark").textContent = "×";
               bad(room, opt.who, opt.feedback, fbBox);
+              setTimeout(() => { b.classList.remove("bad"); const m=b.querySelector(".opt-mark"); if (m && b.isConnected && !b.disabled) m.textContent = "◇"; }, 1400);
             }
           });
           list.appendChild(b);
@@ -2047,6 +2069,7 @@
         }
         if (!numEq(vals.x, pz.target)) {
           bad(room, pz.wrongX.who, pz.wrongX.text, fbBox);
+          focusWrongField(answerBox, [{ key: "x", answer: pz.target }], vals);
           return;
         }
         b2.disabled = true;
@@ -2105,28 +2128,41 @@
       if (pz.fields.some((f) => vals[f.key] === "")) {
         Sound.sfx.wrong();
         setFeedback(fbBox, "pilju", "값부터. 두 칸을 다 채워.");
+        focusEmptyField(body);
         return;
       }
       const trap = findTrap(pz.fields, vals);
       if (trap) { bad(room, trap.who, trap.text, fbBox); focusWrongField(body, pz.fields, vals); return; }
       if (!pz.fields.every((f) => numEq(vals[f.key], f.answer))) {
         bad(room, pz.wrong.who, pz.wrong.text, fbBox);
+        focusWrongField(body, pz.fields, vals);
         return;
       }
       if (!picked) {
         Sound.sfx.wrong();
         setFeedback(fbBox, "pilju", "마지막 글자를 아직 고르지 않았어.");
+        flashAttention(list);
+        list.scrollIntoView({ block: "nearest", behavior: "smooth" });
         return;
       }
       if (!picked.ok) {
         bad(room, picked.who, picked.feedback, fbBox);
+        flashAttention(list);
         list.querySelectorAll(".opt").forEach((x) => x.classList.remove("picked"));
         picked = null;
         return;
       }
       if (!writerPicked) {
-        list.querySelectorAll(".opt").forEach((x) => (x.disabled = true));
-        showWriter();
+        if (!writerWrap.querySelector(".writer-list")) {
+          list.querySelectorAll(".opt").forEach((x) => (x.disabled = true));
+          showWriter();
+        } else {
+          Sound.sfx.wrong();
+          setFeedback(fbBox, "pilju", "마지막 줄을 쓸 사람을 아직 고르지 않았어.");
+          flashAttention(writerWrap);
+          writerWrap.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        }
+        return;
       }
     });
 
@@ -2155,7 +2191,10 @@
             btn.disabled = true;
             setTimeout(done, 620);
           } else {
+            b.classList.add("bad");
+            b.querySelector(".opt-mark").textContent = "×";
             bad(room, w.who, w.feedback, fbBox);
+            setTimeout(() => { b.classList.remove("bad"); const m=b.querySelector(".opt-mark"); if (m && b.isConnected) m.textContent = "◇"; }, 1400);
           }
         });
         wl.appendChild(b);

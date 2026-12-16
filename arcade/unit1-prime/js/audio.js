@@ -1,14 +1,15 @@
 /* ==========================================================================
    arcade/unit1-prime/js/audio.js — Web Audio 합성 효과음 + 배경음악 (외부 음원 없음)
-   소수 탄환 발사 · 소인수 분할 · 금속 디플렉트 · 블록 파쇄 · 2² 머지 ·
-   피버 · 보스 실드 · 방어선 피격을 오실레이터와 노이즈로 만든다.
+   칼날 스와이프 · 수정 절단 · 완성 · 피버 · 보스 방패를 오실레이터와 노이즈로 만든다.
    배경음악은 같은 오실레이터로 만드는 수정 동굴 아케이드 루프(장면별 템포·조성 변화).
    ========================================================================== */
 (function (global) {
   'use strict';
 
   var ac = null, master = null, limiter = null, bgmGain = null, enabled = true;
-  var voices = 0, MAX_VOICES = 34;
+  /* [D2] 노이즈(파편·휘익)도 보이스로 세므로 상한을 올린다 — 빠른 연쇄 베기에서
+     상한에 닿아 정작 완성음·오답음이 떨어지는 일이 없게. 실제 출력은 리미터가 지킨다. */
+  var voices = 0, MAX_VOICES = 64;
   var STORE = 'arcade.1.prime-merge.sound';
 
   try {
@@ -18,7 +19,9 @@
 
   function ensure() {
     if (ac) {
-      if (ac.state === 'suspended') ac.resume();
+      if (ac.state === 'suspended' && ac.resume) {
+        try { var pr = ac.resume(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+      }
       return ac;
     }
     var AC = global.AudioContext || global.webkitAudioContext;
@@ -62,9 +65,9 @@
     var dur = o.dur || 0.12;
     var osc = c.createOscillator(), g = c.createGain();
     osc.type = o.type || 'sine';
-    osc.frequency.setValueAtTime(o.freq, t0);
+    osc.frequency.setValueAtTime(Math.max(30, o.freq || 440), t0);
     if (o.slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, o.slide), t0 + dur);
-    var peak = o.gain === undefined ? 0.07 : o.gain;
+    var peak = Math.max(0.0002, o.gain === undefined ? 0.07 : o.gain);
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(peak, t0 + (o.attack || 0.01));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
@@ -81,23 +84,48 @@
     osc.start(t0); osc.stop(t0 + dur + 0.04);
   }
 
+  /* [D5] 노이즈 버퍼 캐시 — 같은 길이·감쇠면 샘플을 매번 다시 채우지 않는다 */
+  var noiseBufs = {}, noiseBufN = 0;
+  function noiseBuf(c, dur, pow) {
+    var key = dur.toFixed(2) + '|' + pow + '|' + c.sampleRate;
+    var buf = noiseBufs[key];
+    if (buf) return buf;
+    if (noiseBufN > 24) { noiseBufs = {}; noiseBufN = 0; }
+    var len = Math.max(1, Math.floor(c.sampleRate * dur));
+    buf = c.createBuffer(1, len, c.sampleRate);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, pow);
+    noiseBufs[key] = buf; noiseBufN++;
+    return buf;
+  }
+
   function noise(o) {
     if (!enabled) return;
+    if (voices >= MAX_VOICES) return;
     var c = ensure(); if (!c) return;
     var t0 = o.at !== undefined ? o.at : c.currentTime + (o.delay || 0);
     var dur = o.dur || 0.18;
-    var len = Math.max(1, Math.floor(c.sampleRate * dur));
-    var buf = c.createBuffer(1, len, c.sampleRate);
-    var d = buf.getChannelData(0);
-    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, o.pow || 2.4);
+    var buf = noiseBuf(c, dur, o.pow || 2.4);
     var src = c.createBufferSource(); src.buffer = buf;
     var filter = c.createBiquadFilter();
     filter.type = o.filter || 'bandpass';
-    filter.frequency.value = o.freq || 1400;
+    filter.frequency.setValueAtTime(Math.max(40, o.freq || 1400), t0);
+    if (o.slide) {
+      try { filter.frequency.exponentialRampToValueAtTime(Math.max(40, o.slide), t0 + dur); } catch (e) {}
+    }
     filter.Q.value = o.q || 0.9;
     var g = c.createGain();
     g.gain.value = o.gain === undefined ? 0.16 : o.gain;
-    src.connect(filter); filter.connect(g); g.connect(o.dst || master);
+    var dest = o.dst || master;
+    if (o.pan !== undefined && c.createStereoPanner) {
+      var p = c.createStereoPanner();
+      p.pan.value = Math.max(-1, Math.min(1, o.pan));
+      p.connect(dest);
+      dest = p;
+    }
+    src.connect(filter); filter.connect(g); g.connect(dest);
+    voices++;
+    src.onended = function () { voices = Math.max(0, voices - 1); };
     src.start(t0); src.stop(t0 + dur + 0.02);
   }
 
@@ -132,13 +160,14 @@
 
   var BGM = { want: 'off', track: '', timer: null, step: 0, next: 0, hidden: false, hold: false };
 
-  function bgmSpec(track) {
-    var b = MUSIC.tempo;
-    if (track === 'boss') return { bpm: Math.round(b * 1.12), prog: MUSIC.boss, level: 0.18, kick: 1, hat: 1, bass8: 1, pad: 0.8, drone: 1, sparse: 0 };
-    if (track === 'title') return { bpm: Math.round(b * 0.86), prog: MUSIC.prog, level: 0.16, kick: 0, hat: 0, bass8: 0, pad: 1, drone: 0, sparse: 1 };
-    if (track === 'result') return { bpm: Math.round(b * 0.95), prog: MUSIC.prog, level: 0.16, kick: 0, hat: 0, bass8: 0, pad: 1, drone: 0, sparse: 0 };
-    return { bpm: b, prog: MUSIC.prog, level: MUSIC.level, kick: 1, hat: 1, bass8: 0, pad: 1, drone: 0, sparse: 0 };
-  }
+  /* [D5] 장면 스펙은 상수 공유 — 30ms 틱마다 객체를 새로 만들지 않는다 */
+  var BGM_SPECS = {
+    boss: { bpm: Math.round(MUSIC.tempo * 1.12), prog: MUSIC.boss, level: 0.18, kick: 1, hat: 1, bass8: 1, pad: 0.8, drone: 1, sparse: 0 },
+    title: { bpm: Math.round(MUSIC.tempo * 0.86), prog: MUSIC.prog, level: 0.16, kick: 0, hat: 0, bass8: 0, pad: 1, drone: 0, sparse: 1 },
+    result: { bpm: Math.round(MUSIC.tempo * 0.95), prog: MUSIC.prog, level: 0.16, kick: 0, hat: 0, bass8: 0, pad: 1, drone: 0, sparse: 0 },
+    main: { bpm: MUSIC.tempo, prog: MUSIC.prog, level: MUSIC.level, kick: 1, hat: 1, bass8: 0, pad: 1, drone: 0, sparse: 0 }
+  };
+  function bgmSpec(track) { return BGM_SPECS[track] || BGM_SPECS.main; }
 
   function bgmGainTo(v, sec) {
     if (!bgmGain || !ac) return;
@@ -248,6 +277,42 @@
     });
   } catch (e) {}
 
+  /* [D2] 콤보 음정 — 선형 Hz 상승(고콤보에서 날카로워짐) 대신 장5음계를 타고 오른다.
+     콤보가 쌓일수록 '음악적으로' 높아지고, 18콤보에서 상한에 닿아 귀를 찌르지 않는다. */
+  var PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+  function comboSemi(n) {
+    var i = Math.max(0, Math.min(9, Math.floor((n || 0) / 2)));   /* 최대 장7도 위까지만 — 그 이상은 날카롭다 */
+    return PENTA[i];
+  }
+  function semiFreq(base, semi) { return base * Math.pow(2, semi / 12); }
+  function clamp01(v, dflt) {
+    v = (v === undefined || v === null || !isFinite(v)) ? dflt : v;
+    return Math.max(0, Math.min(1, v));
+  }
+  function panOf(opt) {
+    return (opt && isFinite(opt.x)) ? Math.max(-0.75, Math.min(0.75, opt.x)) : undefined;
+  }
+  /* 같은 소리가 한 프레임에 겹쳐 쌓이는 것 방지 (스와이프 휘익 등) */
+  var lastPlayAt = {};
+  function throttled(name, ms) {
+    var now = (global.performance && performance.now) ? performance.now() : Date.now();
+    if (lastPlayAt[name] && now - lastPlayAt[name] < ms) return true;
+    lastPlayAt[name] = now;
+    return false;
+  }
+  /* [D2] 완성·오답 순간 BGM을 잠깐 낮춰 효과음이 또렷이 들리게 한다(교실 소음 대비).
+     장면이 바뀌어 BGM이 멈춘 뒤에는 복원하지 않는다. */
+  var duckTimer = null;
+  function duckBgm(sec) {
+    if (!ac || !BGM.timer || !bgmGain) return;
+    var track = BGM.track, level = bgmSpec(track).level;
+    bgmGainTo(level * 0.35, 0.06);
+    clearTimeout(duckTimer);
+    duckTimer = setTimeout(function () {
+      if (BGM.timer && BGM.track === track && !BGM.hold) bgmGainTo(level, 0.35);
+    }, (sec || 0.45) * 1000);
+  }
+
   var SFX = {
     unlock: function () {
       ensure();
@@ -282,83 +347,90 @@
             tone({ type: 'triangle', freq: f, dur: 0.22, gain: 0.055, delay: i * 0.09 });
           });
           break;
-        case 'shot':
-          /* 소수 타일 발사 — 짧은 「툭」 + 공기 가르는 소리 */
-          tone({ type: 'triangle', freq: 880 + (opt.p || 2) * 55, slide: 1500, dur: 0.045, gain: 0.022 });
-          noise({ dur: 0.03, gain: 0.012, freq: 3000, q: 2.2, pow: 3 });
+        case 'slash': {
+          /* [D2] 칼날이 공기를 가르는 소리 — 스와이프 속도(v 0~1)가 밝기·크기·길이를,
+             벤 위치(x -1~1)가 좌우 팬을 정한다. 느린 톡은 작고 둔하게, 빠른 베기는 날카롭게. */
+          if (throttled('slash', 85)) break;
+          var v = clamp01(opt.v, 0.45), pan = panOf(opt);
+          var base = 1500 + (opt.p || 2) * 70;
+          noise({ dur: 0.16 - v * 0.07, gain: 0.016 + v * 0.05, freq: base, slide: base + 900 + v * 2600,
+                  q: 1.1 + v * 0.7, pow: 2.2, pan: pan });
+          tone({ type: 'sine', freq: 900 + v * 700 + (opt.p || 2) * 40, slide: 1900 + v * 1900,
+                 dur: 0.06 + v * 0.05, gain: 0.006 + v * 0.016, pan: pan });
           break;
-        case 'shotMerge':
-          /* 2² 묶음 탄 — 두 겹으로 울리는 발사 */
-          tone({ type: 'triangle', freq: 660, slide: 1180, dur: 0.09, gain: 0.05 });
-          tone({ type: 'sine', freq: 1320, slide: 1980, dur: 0.08, gain: 0.03, delay: 0.02 });
-          noise({ dur: 0.06, gain: 0.03, freq: 4200, q: 1.8, pow: 2.6 });
+        }
+        case 'cut': {
+          /* [D2] 수정이 쩍 갈라지는 소리 — 유리 절단 + 파편 + 콤보 음정 차임.
+             연달아 베면 차임이 5음계를 타고 올라 '쌓이고 있다'는 신호가 되고,
+             마지막 베기(finish)는 한 옥타브 위 반짝임으로 완성음과 이어진다. */
+          var cpan = panOf(opt);
+          tone({ type: 'triangle', freq: 1500 + (opt.p || 2) * 90, slide: 620, dur: 0.11, gain: 0.05, pan: cpan });
+          noise({ dur: 0.1, gain: 0.075, freq: 3600, slide: 1900, q: 1.4, pow: 2.4, pan: cpan });
+          noise({ dur: 0.2, gain: 0.045, freq: 1800, q: 0.7, pow: 1.6, delay: 0.02, pan: cpan });
+          var chime = semiFreq(1046.5, comboSemi(opt.n));
+          tone({ type: 'sine', freq: chime, dur: 0.13, gain: 0.026, delay: 0.015, pan: cpan });
+          if (opt.finish) tone({ type: 'sine', freq: Math.min(5232, chime * 2), dur: 0.18, gain: 0.02, delay: 0.05, pan: cpan });
           break;
-        case 'slash':
-          /* 칼날이 공기를 가르는 소리 — 짧은 휘익 */
-          noise({ dur: 0.12, gain: 0.05, freq: 2600 + (opt.p || 2) * 90, q: 1.2, pow: 2.2 });
-          tone({ type: 'sine', freq: 1400 + (opt.p || 2) * 60, slide: 3200, dur: 0.09, gain: 0.018 });
+        }
+        case 'multi': {
+          /* [D2] 한 번에 여러 개 — 개수(n)만큼 음이 더 쌓이고 시작 음정도 높아진다 */
+          var mn = Math.max(2, Math.min(6, opt.n || 2));
+          for (var mi = 0; mi < mn; mi++) {
+            tone({ type: 'triangle', freq: semiFreq(880, PENTA[Math.min(PENTA.length - 1, mi + mn - 2)]),
+                   dur: 0.11, gain: 0.03, delay: mi * 0.035 });
+          }
           break;
-        case 'cut':
-          /* 수정이 쩍 갈라지는 소리 — 유리 절단 + 짧은 파편 */
-          tone({ type: 'triangle', freq: 1500 + (opt.p || 2) * 90, slide: 620, dur: 0.11, gain: 0.05 });
-          noise({ dur: 0.1, gain: 0.075, freq: 3600, q: 1.4, pow: 2.4 });
-          noise({ dur: 0.2, gain: 0.045, freq: 1800, q: 0.7, pow: 1.6, delay: 0.02 });
-          tone({ type: 'sine', freq: 2200 + (opt.n || 0) * 90, dur: 0.1, gain: 0.022, delay: 0.02 });
-          break;
-        case 'multi':
-          /* 한 번에 여러 개 — 겹쳐 올라가는 금속 차임 */
-          [880, 1108, 1318].forEach(function (f, i) {
-            tone({ type: 'triangle', freq: f, dur: 0.1, gain: 0.03, delay: i * 0.035 });
+        }
+        case 'complete': {
+          /* [D2] 수정 완성 — 소인수 사슬이 끝나는 화음. 콤보가 높을수록 조성 자체가
+             조금씩 올라가고(최대 장3도), 소인수가 많은 수(factors≥4)는 음이 하나 더 붙는다.
+             마지막 베기 직후 울리도록 engine이 배너와 같은 순간에 호출한다. */
+          duckBgm(0.5);
+          var lift = Math.min(4, Math.floor((opt.n || 0) / 4));
+          var root = semiFreq(659.25, lift);
+          [0, 4, 7, 12].forEach(function (s, i) {
+            tone({ type: 'triangle', freq: semiFreq(root, s), dur: 0.24, gain: 0.045, delay: i * 0.045 });
           });
+          if ((opt.factors || 0) >= 4) {
+            tone({ type: 'sine', freq: semiFreq(root, 16), dur: 0.3, gain: 0.032, delay: 0.19 });
+          }
+          tone({ type: 'sine', freq: root / 2, dur: 0.22, gain: 0.035 });
+          noise({ dur: 0.35, gain: 0.05, freq: 5200, slide: 7600, q: 1.2, pow: 2.2, delay: 0.03 });
           break;
-        case 'complete':
-          /* 수정 완성 — 소인수 사슬이 끝나는 화음 */
-          [659.25, 830.6, 987.77, 1318.5].forEach(function (f, i) {
-            tone({ type: 'triangle', freq: f, dur: 0.2, gain: 0.045, delay: i * 0.045 });
-          });
-          noise({ dur: 0.35, gain: 0.05, freq: 5200, q: 1.2, pow: 2.2, delay: 0.03 });
-          break;
+        }
         case 'primePass':
           /* 소수 수정을 건드리지 않고 통과시킴 — 맑은 종 */
           [1318.5, 1760].forEach(function (f, i) {
             tone({ type: 'sine', freq: f, dur: 0.16, gain: 0.03, delay: i * 0.06 });
           });
           break;
+        case 'wrong': {
+          /* [D2] 오답 전용음 — 정답 차임(상승)과 반대 방향인 하강 단2도 + 둔탁한 금속 튕김.
+             벌주는 듯한 날카로운 버저 대신 '튕겼다'는 질감만 또렷하게: 소수·1을 벤 경우(hard)는
+             더 단단하게, 나누어떨어지지 않는 칼날은 낮고 짧게. */
+          duckBgm(0.4);
+          var wpan = panOf(opt), hard = !!opt.hard;
+          tone({ type: 'triangle', freq: hard ? 587.33 : 523.25, slide: hard ? 466.16 : 415.3,
+                 dur: 0.17, gain: 0.042, pan: wpan });
+          tone({ type: 'square', freq: hard ? 1568 : 1244, slide: hard ? 1046 : 830,
+                 dur: 0.09, gain: 0.016, pan: wpan });
+          noise({ dur: 0.09, gain: 0.04, freq: hard ? 2800 : 1900, slide: 900, q: 1.6, pow: 2.4, pan: wpan });
+          break;
+        }
+        case 'blade': {
+          /* [D2] 칼날 교체 — 소수마다 음정이 달라 눈을 떼지 않고도 어떤 칼날인지 들린다 */
+          var bp = { 2: 0, 3: 4, 5: 7, 7: 11, 11: 14 }[opt.p || 2] || 0;
+          tone({ type: 'triangle', freq: semiFreq(659.25, bp), dur: 0.07, gain: 0.032 });
+          tone({ type: 'sine', freq: semiFreq(1318.5, bp), dur: 0.09, gain: 0.016, delay: 0.02 });
+          break;
+        }
+        case 'locked':
+          /* 잠긴 칼날 — 낮고 짧은 둔탁한 틱 (오답음과 헷갈리지 않게) */
+          tone({ type: 'triangle', freq: 233.08, slide: 196, dur: 0.08, gain: 0.03 });
+          noise({ dur: 0.04, gain: 0.018, freq: 700, q: 1, pow: 2.6 });
+          break;
         case 'warn':
           tone({ type: 'square', freq: 520, slide: 380, dur: 0.16, gain: 0.03 });
-          break;
-        case 'hit':
-          /* 타일이 블록에 맞아 한 겹 벗겨지는 소리 — 나무 틱 + 유리 차임 */
-          tone({ type: 'triangle', freq: 1180 + (opt.p || 2) * 40, dur: 0.05, gain: 0.035 });
-          tone({ type: 'sine', freq: 1760, dur: 0.09, gain: 0.022, delay: 0.012 });
-          noise({ dur: 0.04, gain: 0.03, freq: 3400, q: 1.6, pow: 2.8 });
-          break;
-        case 'divide':
-          /* 반으로 갈라지는 「촥」 — 아래로 흐르는 분할음 */
-          tone({ type: 'sine', freq: 720, slide: 380, dur: 0.12, gain: 0.04 });
-          noise({ dur: 0.09, gain: 0.05, freq: 2400, q: 1.1, pow: 2 });
-          break;
-        case 'break':
-          /* 블록 파쇄 — 돌 부스러기 + 반짝 */
-          noise({ dur: 0.08, gain: 0.16, freq: 1600, q: 0.7, pow: 2.2 });
-          noise({ dur: 0.3, gain: 0.11, freq: 900, q: 0.5, pow: 1.5, delay: 0.02 });
-          tone({ type: 'sine', freq: 180, slide: 60, dur: 0.22, gain: 0.08 });
-          [1568, 2093, 2637].forEach(function (f, i) {
-            tone({ type: 'sine', freq: f, dur: 0.16, gain: 0.03, delay: 0.03 + i * 0.05 });
-          });
-          break;
-        case 'deflect':
-          /* 금속 튕김 — 「띠잉」 */
-          tone({ type: 'square', freq: 1640, slide: 1180, dur: 0.16, gain: 0.05 });
-          tone({ type: 'triangle', freq: 2450, slide: 1400, dur: 0.13, gain: 0.028, delay: 0.005 });
-          tone({ type: 'sawtooth', freq: 620, slide: 300, dur: 0.12, gain: 0.02 });
-          noise({ dur: 0.06, gain: 0.04, freq: 5200, q: 2.4, pow: 2.6 });
-          break;
-        case 'merge':
-          /* 2² 장전 — 두 음이 하나로 합쳐지는 상승 차임 */
-          tone({ type: 'triangle', freq: 880, dur: 0.1, gain: 0.045 });
-          tone({ type: 'triangle', freq: 1174.66, dur: 0.14, gain: 0.045, delay: 0.07 });
-          tone({ type: 'sine', freq: 1760, dur: 0.18, gain: 0.03, delay: 0.13 });
           break;
         case 'fever':
           [660, 880, 1100, 1320].forEach(function (f, i) {
@@ -371,25 +443,12 @@
           });
           noise({ dur: 0.2, gain: 0.05, freq: 5200, q: 1.6, pow: 2.6 });
           break;
-        case 'shield':
-          tone({ type: 'sine', freq: 320, slide: 640, dur: 0.22, gain: 0.055 });
-          tone({ type: 'triangle', freq: 640, dur: 0.18, gain: 0.03, delay: 0.05 });
-          break;
-        case 'slow':
-          tone({ type: 'sine', freq: 900, slide: 320, dur: 0.4, gain: 0.05 });
-          break;
         case 'leak':
           /* 블록이 방어선에 닿음 — 둔탁한 쿵 + 경고 */
           tone({ type: 'sine', freq: 110, slide: 42, dur: 0.4, gain: 0.15 });
           noise({ dur: 0.2, gain: 0.12, freq: 320, q: 0.6, pow: 1.5 });
           tone({ type: 'square', freq: 300, dur: 0.09, gain: 0.03, delay: 0.16 });
           tone({ type: 'square', freq: 240, dur: 0.09, gain: 0.03, delay: 0.3 });
-          break;
-        case 'pass1':
-          /* 1 블록 통과 — 이미 다 쪼개진 수, 맑은 종소리 */
-          [1046, 1568].forEach(function (f, i) {
-            tone({ type: 'sine', freq: f, dur: 0.18, gain: 0.04, delay: i * 0.08 });
-          });
           break;
         case 'shieldHit':
           /* 보스 실드에 칼날이 튕김 */
@@ -420,9 +479,13 @@
           tone({ type: 'square', freq: 200, dur: 0.12, gain: 0.045 });
           tone({ type: 'square', freq: 200, dur: 0.12, gain: 0.045, delay: 0.2 });
           break;
-        case 'combo':
-          tone({ type: 'triangle', freq: 700 + (opt.n || 0) * 70, dur: 0.08, gain: 0.04 });
+        case 'combo': {
+          /* [D2] 콤보 마일스톤 — 실제 콤보 수(n)를 5음계 음정으로 바꿔 두 음이 뛰어오른다 */
+          var cs = comboSemi(opt.n);
+          tone({ type: 'triangle', freq: semiFreq(784, cs), dur: 0.09, gain: 0.038 });
+          tone({ type: 'triangle', freq: semiFreq(784, Math.min(24, cs + 7)), dur: 0.14, gain: 0.038, delay: 0.055 });
           break;
+        }
         case 'clear':
           [392, 523, 659, 784, 1046].forEach(function (f, i) {
             tone({ type: 'triangle', freq: f, dur: 0.34, gain: 0.055, delay: i * 0.1 });

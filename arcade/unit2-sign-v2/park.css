@@ -1292,11 +1292,19 @@ body .hud-squad.low.bump-down{animation:pkSquadLow 1s ease-in-out infinite,pkSqu
    인라인 복구에 기대지 않고 구조 자체를 끊는다. 아래 색·글꼴은 기존
    .feed 밝은 테마 값을 그대로 옮긴 것이다. */
 .wrong-pause .wrong-card{position:relative;display:block;
-  width:min(520px,100%);max-height:88dvh;overflow:auto;padding:16px 18px 14px;
+  width:min(520px,100%);max-height:88dvh;overflow-x:hidden;overflow-y:auto;
+  overscroll-behavior:contain;padding:16px 18px 14px;
   background:linear-gradient(180deg,rgba(255,253,247,.97),rgba(255,246,248,.95));
   border:2px solid #ffd0d9;border-radius:18px;color:var(--pk-ink,#22314a);
   box-shadow:0 16px 34px rgba(120,40,70,.16);pointer-events:auto !important;
   animation:wrongPop .22s ease both}
+/* 본문이 길어 세로 스크롤이 실제로 필요할 때만: 둥근 흰 카드 안에서 기본
+   (클래식) 스크롤바가 폭을 크게 먹지 않게 얇고 옅게. 가로 바는 위
+   overflow-x:hidden으로 원천 차단한다. */
+.wrong-pause .wrong-card{scrollbar-width:thin;scrollbar-color:rgba(194,58,85,.35) transparent}
+.wrong-pause .wrong-card::-webkit-scrollbar{width:6px}
+.wrong-pause .wrong-card::-webkit-scrollbar-thumb{background:rgba(194,58,85,.30);border-radius:99px}
+.wrong-pause .wrong-card::-webkit-scrollbar-track{background:transparent}
 .wrong-pause .wrong-card .ft{display:flex;align-items:center;gap:7px;font-weight:800;color:#c23a55}
 .wrong-pause .wrong-card .ft .tag{font-size:9px;letter-spacing:.06em;color:#c23a55;
   border:1px solid currentColor;border-radius:4px;padding:0 4px;opacity:.8}
@@ -1309,15 +1317,29 @@ body .hud-squad.low.bump-down{animation:pkSquadLow 1s ease-in-out infinite,pkSqu
 .wrong-pause .wrong-card p{font-size:13.5px !important;line-height:1.6 !important;
   -webkit-line-clamp:unset !important;display:block !important;margin-top:7px !important}
 .wrong-pause .wrong-card .nline{height:46px !important;margin-top:6px !important}
-.wrong-ok{width:100%;margin-top:12px;padding:13px 20px;font-size:16px;border-radius:13px;pointer-events:auto !important;cursor:pointer;touch-action:manipulation;position:relative;z-index:1}
-.wrong-count{display:none;text-align:center;font-size:88px;font-weight:900;line-height:1.15;
-  letter-spacing:-.03em;color:var(--pk-ink,#22314a);padding:18px 0 10px;
+/* 확인 버튼: 카드가 스크롤될 만큼 길 때도 아래에 붙어 있어 끝까지 내리지
+   않아도 누를 수 있다(help-card와 같은 방식). pointer-events는 종전 그대로. */
+.wrong-ok{width:100%;margin-top:12px;padding:13px 20px;font-size:16px;border-radius:13px;pointer-events:auto !important;cursor:pointer;touch-action:manipulation;position:sticky;bottom:6px;z-index:1}
+.wrong-count{display:none;text-align:center;font-size:clamp(48px,20dvh,88px);font-weight:900;line-height:1.15;
+  letter-spacing:-.03em;color:var(--pk-ink,#22314a);padding:clamp(8px,3dvh,18px) 0 clamp(6px,2dvh,10px);
   animation:wrongTick .6s ease both}
+/* 점 줄: letter-spacing(8px, engine 인라인)이 마지막 점 뒤에도 붙어 가운데에서
+   4px 왼쪽으로 밀리던 것을 text-indent로 상쇄. 안내 줄은 숫자용
+   line-height(1.15)를 상속받아 좁은 화면에서 줄바꿈 시 행간이 붙던 것을 푼다.
+   두 줄 모두 engine.js 인라인이라 클래스가 없어 순서(first/last-of-type)로 지목. */
+.wrong-pause .wrong-count div:first-of-type{text-indent:8px}
+.wrong-pause .wrong-count div:last-of-type{line-height:1.45;margin-top:5px;word-break:keep-all}
 .wrong-pause.counting #wrong-body,.wrong-pause.counting .wrong-ok{display:none}
 .wrong-pause.counting .wrong-count{display:block}
-.wrong-pause.counting .wrong-card{width:min(320px,100%) !important}
+/* 카운트다운은 내용이 고정 크기라 스크롤이 필요 없다. 그런데 카드에
+   overflow:auto가 남아 있으면 wrongTick의 scale 확대분이 스크롤 가능
+   영역으로 잡혀, 내용이 다 들어가는데도 흰 박스에 스크롤바가 틱마다
+   나타났다. counting에서는 overflow를 끊는다. 짧은 화면은 위 clamp가
+   숫자를 줄여 잘림을 막고, 확대 배율도 아래에서 낮춰 안내 문구가
+   카드 테두리에 닿지 않게 한다. */
+.wrong-pause.counting .wrong-card{width:min(320px,100%) !important;overflow:hidden}
 @keyframes wrongPop{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
-@keyframes wrongTick{0%{opacity:.25;transform:scale(1.35)}100%{opacity:1;transform:scale(1)}}
+@keyframes wrongTick{0%{opacity:.25;transform:scale(1.22)}100%{opacity:1;transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){
   .wrong-pause .wrong-card,.wrong-count{animation:none}
 }
@@ -1436,4 +1458,312 @@ a.back{display:inline-flex;align-items:center;min-height:44px}
   .lane-tap.on,.boss-row button.good,.boss-row button.bad,.dp-chip.on{
     outline:3px solid Highlight;outline-offset:-3px;
   }
+}
+
+/* ==========================================================================
+   B(심층2): 보너스 고스트 칩 — 슬롯을 처음부터 예약해 첫 보너스 획득 시
+   식이 밀리지 않게 한다. 0인 동안은 흐린 점선이라 획득으로 오독되지 않고,
+   선택·판정 채움 위에서도 같은 위계(미획득)를 유지한다.
+   ========================================================================== */
+.lane-tap b .gb.ghost{
+  background:transparent;color:#5b7a6e;
+  box-shadow:inset 0 0 0 1.5px rgba(31,143,111,.45);
+}
+.lane-tap.on b .gb.ghost,.lane-tap.good b .gb.ghost,.lane-tap.bad b .gb.ghost{
+  background:rgba(255,255,255,.14);color:rgba(255,255,255,.78);
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55);
+}
+
+/* ==========================================================================
+   D(심층1): HUD 위계·고정 + 오답 카드 보조 표시
+   - 스테이지 이름이 남는 폭을 먹고 오른쪽 클러스터(피버·시간·점수·아이콘)는
+     오른쪽에 고정된다. 종전엔 숨겨진 dots의 margin-left:auto가 사라져
+     전부 왼쪽에 몰렸고, 피버 배지가 뜰 때마다 점수·아이콘이 오른쪽으로 밀렸다.
+   - 효과 칩 줄과 보스 타이머 바는 흐름에서 빼 캔버스 상단 오버레이로 둔다.
+     종전엔 아이템 획득/만료·보스 시작마다 play-head 높이가 바뀌어
+     캔버스가 리사이즈되며 게이트·적이 순간이동하듯 흔들렸다.
+     칩은 왼쪽 위(보스 태그는 오른쪽 위, 학습 배너는 중앙 40px 아래라 안 겹침).
+   ========================================================================== */
+.screen[data-screen="play"] .hud-stage{flex:1 1 auto;min-width:0}
+.screen[data-screen="play"] .hud-stage span{max-width:none}
+.hud-prog{flex:0 0 auto;font-size:10.5px;font-weight:800;color:#5f718c;
+  background:#eef4fb;border:1.5px solid #d7e5f2;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.score{display:inline-flex;align-items:baseline;gap:4px;flex:0 0 auto;font-variant-numeric:tabular-nums}
+.score-lbl{font-size:9.5px;font-weight:800;color:#5f718c;letter-spacing:.02em}
+.hud-time,.fever-badge{font-variant-numeric:tabular-nums}
+.play-head{position:relative}
+.screen[data-screen="play"] .fx-row{
+  position:absolute;left:2px;top:calc(100% + 10px);z-index:6;
+  display:none;justify-content:flex-start;max-width:min(72%,520px);
+  padding:0;pointer-events:none;
+}
+.screen[data-screen="play"] .fx-row.on{display:flex}
+.fx-chip{box-shadow:0 3px 10px rgba(10,30,50,.18)}
+.fx-chip.combo{color:#9a4a00;background:#fff6ea}
+.screen[data-screen="play"] .timerbar{
+  position:absolute;left:2px;right:2px;top:calc(100% + 3px);z-index:6;
+  margin:0;pointer-events:none;
+}
+/* 오답 카드: 맥락 줄·수직선 캡션·스크롤 힌트 (버튼 pointer-events 규칙은 그대로) */
+.wrong-pause .wrong-sub{font-size:12px;font-weight:700;color:#5f718c;margin:2px 0 4px}
+.wrong-pause .wrong-nl-cap{font-size:11px;font-weight:800;color:#5f718c;margin-top:9px}
+.wrong-pause .wrong-more{display:none;text-align:center;font-size:11.5px;font-weight:800;
+  color:#b02a44;margin-top:10px;pointer-events:none}
+@media (max-width:420px){
+  .hud-prog{font-size:9.5px;padding:2px 6px}
+  .score-lbl{display:none}  /* 초소형에서는 진행도·점수 숫자 우선 */
+}
+
+/* ==========================================================================
+   E(심층1): 모바일 레이아웃·접근성 — 안전 영역 전방향, 가로 낮은 화면,
+   더블탭 줌 방지, 모션 축소 잔여 애니메이션. 전부 표시 전용.
+   ========================================================================== */
+/* 안전 영역: viewport-fit=cover인데 종전에는 플레이 화면 하단만
+   env(safe-area-inset-*)를 썼다. 가로 노치 폰에서는 HUD 아이콘·레인
+   버튼·오버레이 카드가 노치/홈 인디케이터 아래로 들어갔다. */
+.screen{
+  padding-left:max(clamp(12px,3vw,26px),env(safe-area-inset-left));
+  padding-right:max(clamp(12px,3vw,26px),env(safe-area-inset-right));
+  padding-top:env(safe-area-inset-top);
+  padding-bottom:max(22px,env(safe-area-inset-bottom));
+}
+.screen[data-screen="play"]{
+  padding-left:max(clamp(6px,2vw,18px),env(safe-area-inset-left));
+  padding-right:max(clamp(6px,2vw,18px),env(safe-area-inset-right));
+  padding-top:env(safe-area-inset-top);
+  padding-bottom:max(8px,env(safe-area-inset-bottom));
+}
+@media (max-width:560px){
+  .screen{padding-left:max(11px,env(safe-area-inset-left));padding-right:max(11px,env(safe-area-inset-right));padding-bottom:max(16px,env(safe-area-inset-bottom))}
+  .screen[data-screen="play"]{padding-left:max(5px,env(safe-area-inset-left));padding-right:max(5px,env(safe-area-inset-right));padding-bottom:max(5px,env(safe-area-inset-bottom))}
+}
+@media (min-width:1024px){
+  .screen[data-screen="play"]{
+    padding-top:max(8px,env(safe-area-inset-top));
+    padding-left:max(clamp(10px,1.6vw,24px),env(safe-area-inset-left));
+    padding-right:max(clamp(10px,1.6vw,24px),env(safe-area-inset-right));
+    padding-bottom:max(10px,env(safe-area-inset-bottom));
+  }
+}
+.pause,.help,.wrong-pause{
+  padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right))
+          max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+}
+.toast{bottom:max(16%,calc(env(safe-area-inset-bottom) + 10px))}
+.toast.urgent{bottom:auto}
+
+/* 빠른 연속 탭(레인 전환·보스 답)에서 더블탭 줌이 끼어들지 않게.
+   캔버스는 이미 touch-action:none, 버튼류만 manipulation으로 맞춘다. */
+button,a,.dp-chip,.mode-card,.lane-tap,.boss-row button,.icon-btn{
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+
+/* 가로 낮은 화면(가로 폰 ~390px 높이): HUD·프롬프트·힌트가 캔버스를
+   압착하던 것을 줄이되 터치 타깃 44px은 지킨다. 키보드 힌트(tab-hint)와
+   드래그 힌트는 이 높이에서 캔버스·레인 폭을 먹는 만큼 접는다. */
+@media (orientation:landscape) and (max-height:500px){
+  .screen[data-screen="play"]{
+    padding-top:max(2px,env(safe-area-inset-top));
+    padding-bottom:max(4px,env(safe-area-inset-bottom));
+  }
+  .stage{gap:2px}
+  .screen[data-screen="play"] .hud{padding:2px 8px !important;margin:0 auto 2px !important}
+  .hud .icon-btn{width:32px;height:32px}
+  .hud .icon-btn::after{inset:-6px}   /* 보이는 크기만 줄이고 히트는 44px 유지 */
+  .screen[data-screen="play"] .prompt:not(.boss-on){height:20px;line-height:20px}
+  .tab-hint{display:none !important}
+  .cabinet{padding:0}
+  .controls{gap:3px}
+  .lane-bar{height:44px}
+  .boss-row button{min-height:44px}
+  .drag-hint{display:none}
+  .fx-chip{padding:2px 6px}
+  .screen[data-screen="title"] .t-art{min-height:0;max-height:150px}
+  .pause-card,.help-card{max-height:calc(100dvh - 24px)}
+}
+
+/* 모션 축소 잔여분: 종전 규칙은 화면 전환·토스트·콤보·오답 카드만 멈추고
+   피버/타이머 맥동, 분대 배지 팝, 다이얼로그 팝, 버튼 호버 이동은 그대로
+   움직였다. 정보(색·숫자)는 남기고 움직임만 제거한다. */
+@media (prefers-reduced-motion:reduce){
+  .fever-badge.on,.hud-time.hot,.hud-squad.bump,
+  .hud-squad.bump-up,.hud-squad.bump-down,.hud-squad.low,
+  body .hud-squad.low.bump-up,body .hud-squad.low.bump-down,
+  .fever-badge.low,.timerbar.urgent i,
+  .pause-card,.help-card{animation:none !important}
+  .btn,.mode-card,.dp-chip,.lane-tap,.boss-row button,.icon-btn,a.back{
+    transition:none !important;
+  }
+  .btn:hover,.mode-card:hover{transform:none !important}
+  .lane-tap:active,.btn:active{transform:none !important}
+}
+
+/* ================================================================ A(심층2)
+   타이틀 스테이지 선택·기록 칩 / 인트로 새 요소·미리보기 / 클리어 오개념 / 리포트 목표 */
+.stage-rail{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap;margin-top:14px;max-width:560px}
+.stage-rail .sr-k{flex:0 0 100%;font-size:11px;font-weight:900;letter-spacing:.04em;color:var(--pk-dim)}
+.sr-btn{flex:1 1 86px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px 7px;
+  border-radius:13px;border:1.5px solid var(--pk-line2);background:#fff;color:var(--pk-ink);cursor:pointer;
+  box-shadow:0 3px 0 #e6eef7;transition:transform .14s,border-color .16s,background .16s}
+.sr-btn b{font-size:16px;line-height:1.15}
+.sr-btn span{font-size:10px;font-weight:800;color:var(--pk-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sr-btn:hover:not(:disabled){border-color:var(--pk-gold);background:#fffdf4;transform:translateY(-2px)}
+.sr-btn.next{border-color:#f2b52c;background:linear-gradient(180deg,#fff6d6,#ffe9ad);box-shadow:0 4px 0 #e0a300}
+.sr-btn.next span{color:#7a5300}
+.sr-btn.done b{color:#1f9d63}
+.sr-btn.locked{opacity:.45;cursor:not-allowed;box-shadow:none;background:#f4f8fc}
+.t-best{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rec-chip{display:inline-flex;gap:4px;align-items:center;font-size:11px;font-weight:700;color:var(--pk-soft);
+  background:#fff;border:1.5px solid var(--pk-line);border-radius:999px;padding:4px 10px;box-shadow:0 2px 0 #edf3f9}
+.rec-chip b{color:#c48d00}
+.rec-chip.done{border-color:#ffe6b0;background:#fffdf4;color:#7a5300;font-weight:900}
+.rec-chip.weak{border-color:#ffd3dd;background:#fff8fa}
+.rec-chip.weak b{color:#c2255c}
+
+.intro-feature{display:flex;gap:11px;align-items:flex-start;background:linear-gradient(180deg,#f2fbff,#e8f6ff);
+  border:1.5px solid #bfe2fa;border-radius:16px;padding:12px 14px;margin:0 0 12px}
+.intro-feature .if-ico{font-size:22px;line-height:1.2}
+.intro-feature b{font-size:13.5px;color:var(--pk-ink)}
+.intro-feature p{margin:2px 0 0;font-size:12.5px;line-height:1.6;color:var(--pk-soft)}
+.intro-feature p b{font-size:12.5px}
+.intro-preview{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0 0 14px}
+.intro-preview div{background:#fff;border:1.5px solid var(--pk-line);border-radius:13px;padding:8px 12px;box-shadow:0 2px 0 #edf3f9;min-width:0}
+.intro-preview span{display:block;font-size:10px;font-weight:900;letter-spacing:.04em;color:var(--pk-dim);margin-bottom:2px}
+.intro-preview b{font-size:13.5px;color:var(--pk-ink);word-break:keep-all}
+.intro-preview b em{font-style:normal;color:var(--pk-dim);font-size:11px;margin:0 2px}
+@media (max-width:560px){.intro-preview{grid-template-columns:1fr}.sr-btn{flex-basis:30%}}
+
+.clear-miss{max-width:520px;width:100%;text-align:left;background:#fff8fa;border:1.5px solid #ffd3dd;
+  border-radius:16px;padding:12px 16px;margin:0 0 12px}
+.clear-miss.clean{background:#f4fff8;border-color:#bfe9cf}
+.clear-miss .cm-h{display:block;font-size:13px;color:var(--pk-ink);margin-bottom:4px}
+.clear-miss p{margin:3px 0;font-size:12.5px;line-height:1.6;color:var(--pk-soft)}
+.clear-miss p b{color:#c2255c}
+.clear-miss.clean p b{color:#1f9d63}
+.clear-next-note{max-width:520px;font-size:12.5px;line-height:1.65;color:var(--pk-soft);margin:0 0 18px}
+.clear-next-note b{color:var(--pk-ink)}
+
+.report-goal{margin-top:14px;background:linear-gradient(180deg,#fffdf4,#fff8e6);border:2px solid #ffe6b0;
+  border-radius:16px;padding:12px 16px;font-size:13px;line-height:1.7;color:#6b5320;text-align:center}
+.report-goal b{color:#8a6100}
+.report-goal:empty{display:none}
+
+/* ==========================================================================
+   D(심층2): 학습 피드백 가독성
+   - 고른 쪽/내 답(붉음)·정답 쪽/정답(청록) 칩을 수직선 점 색과 맞춘다.
+     종전 배너 식 줄은 두 줄 모두 같은 색이라 어느 점이 어느 식인지
+     색으로는 이을 수 없었다.
+   - 줄어든 정답 설명(.feed.good.wide)은 알약 nowrap에 갇히면 좁은 화면에서
+     넘치므로 줄바꿈되는 카드형으로 바꾼다.
+   - 배너 설명은 2줄 클램프에서 결론 문장이 잘리던 경우가 있어 3줄까지.
+     (수직선 있는 카드는 기존 4줄 그리드 규칙이 그대로 우선한다)
+   ========================================================================== */
+.feed .fd-pick,.feed .fd-ans{display:inline-block;min-width:46px;text-align:center;color:#fff;
+  border-radius:6px;padding:0 6px;margin-right:2px;font-size:11px;font-weight:800;line-height:1.7}
+.feed .fd-pick{background:#e2576f}
+.feed .fd-ans{background:#1f9e8a}
+.feed:not(.good) p{-webkit-line-clamp:3 !important}
+.feed.good.wide{border-radius:14px !important;max-width:min(94%,460px) !important;
+  padding:8px 14px !important;text-align:center}
+.feed.good.wide.on{flex-direction:column;gap:1px}
+.feed.good.wide .ft{white-space:normal !important}
+.feed.good.wide .fq{white-space:normal !important;line-height:1.45 !important;
+  color:#2c5f55 !important;font-weight:700}
+@media (max-width:420px){
+  .feed .fd-pick,.feed .fd-ans{min-width:40px;font-size:10px;padding:0 4px}
+}
+
+/* ==========================================================================
+   E(심층2): 데스크톱 여백·타이틀 완성도
+   - 여백 빛 기둥을 스테이지 가장자리(1.5%)가 아니라 engine이 넘기는
+     실제 캔버스 폭(--cv-w) 가장자리에 붙인다. 캔버스가 스테이지보다
+     좁은 화면에서 기둥이 캔버스와 따로 떠 있던 문제를 없앤다.
+   - 초광폭(>=1920px)에서는 타이틀·플레이 상한을 넓혀 1440px 캡 뒤에
+     남던 좌우 빈 공간을 줄인다(사이드 패널은 기존 규칙 그대로).
+   ========================================================================== */
+@media (min-width:900px){
+  .cabinet::before{left:calc(50% - var(--cv-w,720px) / 2 - 150px)}
+  .cabinet::after{right:calc(50% - var(--cv-w,720px) / 2 - 150px)}
+}
+@media (min-width:1920px){
+  .app{max-width:1680px}
+  body.playing .app{max-width:min(2200px,100%)}
+  .stage{width:min(100%,1340px)}
+  .t-art{max-height:min(68vh,680px)}
+  .t-copy h1{font-size:clamp(64px,4.2vw,92px)}
+}
+
+/* ==========================================================================
+   B(심층2-3): 보스전 문제 UI — 남은 초 칩·1초 눈금 / 분수·위첨자 표기 /
+   오답 제외·정답 연결 버튼 / 실드 태그(이름·최대 겹수·과열 진행)와
+   오답 배너가 태그를 덮는 겹침 해소. 전부 표시 전용(문항·정답·시간 불변).
+   ========================================================================== */
+/* 남은 초 칩 — 식 바로 옆, 막판 5초 주황 → 3초 붉은 맥동(틱 소리와 동기),
+   판정 뒤(bossHit)에는 흐려져 시간이 멈춘 것을 보인다 */
+.boss-sec{
+  align-self:center;flex:0 0 auto;font-family:var(--mono);font-size:12px;font-weight:900;
+  line-height:1;padding:5px 9px;border-radius:999px;white-space:nowrap;
+  color:#8a6100;background:#fff6ea;border:1.5px solid #ffd9a0;
+}
+.boss-sec.warn{color:#b85c00;background:#fff0dd;border-color:#ffb36b}
+.boss-sec.urgent{
+  color:#fff;background:linear-gradient(120deg,#ff6b6b,#e2576f);border-color:#c23a55;
+  animation:pkBossSec .5s ease-in-out infinite;
+}
+.boss-sec.locked{opacity:.45;animation:none}
+@keyframes pkBossSec{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+/* 타이머 바 1초 눈금 — --tick은 engine이 제한시간(12/18초)에 맞춰 넣는다 */
+.timerbar{position:relative}
+.timerbar::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(90deg,transparent 0 calc(var(--tick,8.333%) - 1px),rgba(255,255,255,.65) calc(var(--tick,8.333%) - 1px) var(--tick,8.333%));
+}
+/* 가로줄 분수·위첨자 — 프롬프트 식, 선택지 값, 오답 배너가 같은 표기를 쓴다 */
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .08em;line-height:1}
+.fr-n,.fr-d{font-size:.62em;line-height:1.12;padding:0 .22em}
+.fr-d{border-top:.1em solid currentColor}
+.feed .fr-n,.feed .fr-d{font-size:.8em}
+.boss-q b sup,.boss-row button .ov sup,.feed .fq sup{font-size:.58em;vertical-align:.62em;line-height:0}
+/* 오답 제외 버튼 — 재도전에서 같은 오답을 다시 누를 수 없게 점선·취소선·✕로
+   남긴다. 호버 틴트(!important)가 제외 상태를 덮지 않게 함께 고정한다 */
+.boss-row button.elim,.boss-row button.elim:hover{
+  background:linear-gradient(180deg,#f4f6f9,#e9edf2) !important;
+  border:2px dashed #b9c4d4 !important;color:#8a97a8 !important;box-shadow:none !important;
+  cursor:not-allowed;
+}
+.boss-row button.elim .ov{text-decoration:line-through;text-decoration-thickness:2px}
+.boss-row button.elim::after{
+  content:"✕";position:absolute;top:-9px;right:7px;width:18px;height:18px;border-radius:50%;
+  display:grid;place-items:center;font-size:11px;font-weight:900;line-height:1;
+  background:#fff;color:#c23a55;border:2px solid #c23a55;
+  box-shadow:0 2px 6px rgba(31,71,110,.35);pointer-events:none;
+}
+/* 정답 연결 버튼 — 오답 직후 설명 배너의 정답이 어느 버튼인지 점선 청록과
+   '정답' 꼬리표로 잇는다(고른 버튼의 ✓ 배지와 구분). 판정 채움(good)과
+   달리 점선이라 '내가 맞힌 것'으로 오독되지 않는다 */
+.boss-row button.reveal,.boss-row button.reveal:hover{
+  background:linear-gradient(180deg,#f2fffa,#dcf7ec) !important;
+  border:2.5px dashed var(--btn-good-bd) !important;color:#0b6e5d !important;
+  box-shadow:0 0 0 3px rgba(10,147,150,.22) !important;
+}
+.boss-row button.reveal:disabled:not(.good):not(.bad){opacity:1}
+.boss-row button.reveal::before{
+  content:"정답";position:absolute;top:-10px;left:7px;padding:1px 7px;border-radius:999px;
+  font-size:10px;font-weight:900;line-height:1.5;background:#1f9e8a;color:#fff;
+  box-shadow:0 2px 6px rgba(31,71,110,.35);pointer-events:none;
+}
+/* 실드 태그 — 최대 겹수는 옅게, 과열 진행은 주황 칩으로 구분한다 */
+.boss-tag .bt-max{color:#9db0c6;font-weight:800}
+.boss-tag .bt-oh{
+  color:#b85c00;background:#fff0dd;border:1px solid #ffb36b;border-radius:999px;
+  padding:1px 7px;font-weight:900;white-space:nowrap;
+}
+/* 오답 배너(우상단 도크)가 실드 태그(우상단)를 통째로 덮던 겹침 —
+   배너가 떠 있는 동안만 태그를 좌하단으로 옮겨 겹수·과열이 계속 보인다 */
+.canvas-wrap:has(.feed.on:not(.good)) .boss-tag.on{
+  top:auto;right:auto;left:8px;bottom:44px;
+}
+@media (prefers-reduced-motion:reduce){
+  .boss-sec.urgent{animation:none}
 }

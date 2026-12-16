@@ -20,13 +20,98 @@
     levelPicked: false,       /* 칩을 눌러 직접 고른 적이 있는지 */
     stage: 0,
     cleared: false,
-    best: { score: 0, grade: '', accuracy: 0, combo: 0, stage: 0 },
+    best: { score: 0, grade: '', accuracy: 0, combo: 0, stage: 0, startStage: 0 },
     timeattack: { score: 0, grade: '', accuracy: 0 },
     endless: { score: 0, grade: '', waves: 0, accuracy: 0 },
     misses: {},
+    run: null,                /* D(심층3): 이어하기 체크포인트(스테이지 시작 시점 누적 점수·통계) */
+    rev: 0,                   /* D(심층3): 다른 탭의 저장을 알아채는 세대 번호 */
     updatedAt: ''
   };
-  var save = SAVE.read(SAVE_KEY, DEFAULTS);
+  /* D(심층3): 저장 손상 복구 — 공유 save.js의 merge는 타입만 맞춰 주므로
+     stage=999·score=Infinity·grade에 임의 문자열·misses에 문자열이 섞이면
+     타이틀 렌더에서 죽거나(innerHTML 주입 포함) 기록이 오염됐다.
+     여기서 값의 범위·형식을 강제해 어떤 옛/손상 데이터도 안전하게 연다.
+     모르는 키는 그대로 살려 구버전·신버전 왕복 호환을 유지한다. */
+  function cleanInt(v, max) {
+    v = Number(v);
+    if (!isFinite(v) || v <= 0) return 0;
+    v = Math.floor(v);
+    return max ? Math.min(v, max) : v;
+  }
+  function cleanGrade(v) { return /^[SABC]$/.test(v) ? v : ''; }
+  function cleanAcc(v) { v = Number(v); return isFinite(v) ? Math.min(1, Math.max(0, v)) : 0; }
+  function cleanMisses(m) {
+    var out = {};
+    if (!m || typeof m !== 'object' || Array.isArray(m)) return out;
+    Object.keys(m).forEach(function (k) {
+      if (!/^[a-z][a-z0-9-]*$/i.test(k)) return;  /* __proto__ 등 위험 키 제외 */
+      var n = cleanInt(m[k], 9999);
+      if (n > 0) out[k] = n;
+    });
+    return out;
+  }
+  function cleanRun(run, maxStage) {
+    if (!run || typeof run !== 'object' || Array.isArray(run)) return null;
+    var st = (run.stat && typeof run.stat === 'object' && !Array.isArray(run.stat)) ? run.stat : null;
+    if (!st || !Array.isArray(st.rows)) return null;
+    var rows = [], total = 0, firstTry = 0;
+    for (var i = 0; i <= maxStage; i++) {
+      var r = (st.rows[i] && typeof st.rows[i] === 'object') ? st.rows[i] : {};
+      var rt = cleanInt(r.total, 9999);
+      var rf = Math.min(rt, cleanInt(r.firstTry, 9999));
+      rows.push({ badge: typeof r.badge === 'string' ? r.badge : '', name: typeof r.name === 'string' ? r.name : '', total: rt, firstTry: rf });
+      total += rt; firstTry += rf;
+    }
+    var idx = cleanInt(run.stageIdx, maxStage);
+    return {
+      stageIdx: idx,
+      startStage: Math.min(idx, cleanInt(run.startStage, maxStage)),
+      level: run.level === 2 ? 2 : 1,
+      score: cleanInt(run.score, 9999999),
+      maxCombo: cleanInt(run.maxCombo, 999),
+      stat: { total: total, firstTry: firstTry, misses: cleanMisses(st.misses), rows: rows },
+      accrued: cleanMisses(run.accrued)
+    };
+  }
+  function sanitizeSave(sv) {
+    if (!sv || typeof sv !== 'object' || Array.isArray(sv)) sv = {};
+    var maxStage = Math.max(0, D.stagesFor(1).length - 1);
+    sv.version = 2;
+    sv.level = sv.level === 2 ? 2 : 1;
+    sv.levelPicked = !!sv.levelPicked;
+    sv.stage = cleanInt(sv.stage, maxStage);
+    sv.cleared = !!sv.cleared;
+    if (sv.cleared) sv.stage = maxStage;
+    ['best', 'timeattack', 'endless'].forEach(function (k) {
+      if (!sv[k] || typeof sv[k] !== 'object' || Array.isArray(sv[k])) sv[k] = {};
+      sv[k].score = cleanInt(sv[k].score, 9999999);
+      sv[k].grade = cleanGrade(sv[k].grade);
+      sv[k].accuracy = cleanAcc(sv[k].accuracy);
+      if (!sv[k].score) { sv[k].grade = ''; sv[k].accuracy = 0; }
+    });
+    sv.best.combo = sv.best.score ? cleanInt(sv.best.combo, 999) : 0;
+    sv.best.stage = cleanInt(sv.best.stage, maxStage);
+    sv.best.startStage = cleanInt(sv.best.startStage, maxStage);
+    sv.endless.waves = sv.endless.score ? cleanInt(sv.endless.waves, 9999) : 0;
+    sv.misses = cleanMisses(sv.misses);
+    sv.run = cleanRun(sv.run, maxStage);
+    if (sv.cleared) sv.run = null;
+    sv.rev = cleanInt(sv.rev);
+    sv.updatedAt = typeof sv.updatedAt === 'string' ? sv.updatedAt : '';
+    return sv;
+  }
+  var saveRaw = SAVE.read(SAVE_KEY, DEFAULTS);
+  var saveBefore = JSON.stringify(saveRaw);
+  var save = sanitizeSave(saveRaw);
+  var saveBaseRev = save.rev;      /* 마지막으로 확인한 저장 세대 */
+  var saveFailNotified = false;
+  if (JSON.stringify(save) !== saveBefore) {
+    /* 손상분을 고쳤으면 한 번만 되써서 다음 실행부터 깨끗하게 연다 */
+    save.rev += 1;
+    save.updatedAt = SAVE.nowIso();
+    if (SAVE.write(SAVE_KEY, save)) saveBaseRev = save.rev;
+  }
   /* 난이도 — 처음 연 기기(세이브 없음·level 키 없음)와 예전 기본값 2가 그대로 남은 기기는
      1단계(쉬움)로 시작한다. 칩을 눌러 2단계를 직접 고른 기기만 2단계를 유지한다. */
   function levelFromSave(sv) { return (sv && sv.levelPicked && sv.level === 2) ? 2 : 1; }
@@ -98,12 +183,14 @@
     el.start = $('#btn-start'); el.cont = $('#btn-continue');
     el.ta = $('#btn-timeattack'); el.end = $('#btn-endless');
     el.reset = $('#btn-reset'); el.titleBest = $('#title-best');
+    el.stageRail = $('#stage-rail'); el.taSub = $('#ta-sub'); el.endSub = $('#end-sub'); /* A(심층2): 스테이지 선택·모드 기록 */
     el.btnHow = $('#btn-how'); el.btnSound = $('#btn-sound'); el.btnSound2 = $('#btn-sound2');
     el.introStep = $('#intro-step'); el.introDots = $('#intro-dots'); el.introBadge = $('#intro-badge');
     el.introName = $('#intro-name'); el.introConcept = $('#intro-concept'); el.introText = $('#intro-text');
     el.introTip = $('#intro-tip'); el.introRounds = $('#intro-rounds');
+    el.introFeature = $('#intro-feature'); el.introPreview = $('#intro-preview'); /* A(심층2) */
     el.introGo = $('#btn-intro-go'); el.introBack = $('#btn-intro-back');
-    el.hudBadge = $('#hud-badge'); el.hudName = $('#hud-name'); el.hudDots = $('#hud-dots');
+    el.hudBadge = $('#hud-badge'); el.hudName = $('#hud-name'); el.hudDots = $('#hud-dots'); el.hudProg = $('#hud-prog');  /* D: 게이트 진행도 칩 */
     el.hud = $('.screen[data-screen="play"] .hud');  /* C(5차): HUD 분대 칩 제거 — 현재 분대 수는 하단 배지가 전담 */
     el.hudLevel = $('#hud-lv');
     el.diffPick = $('#diff-pick'); el.diffBtns = $$('#diff-pick .dp-chip'); el.diffNote = $('#diff-note');
@@ -113,6 +200,7 @@
     el.playHead = $('.play-head');
     el.cabinet = $('#cabinet'); el.wrap = $('#wrap'); el.cv = $('#cv'); el.controls = $('#controls');
     el.bossTag = $('#boss-tag'); el.bossShield = $('#boss-shield');
+    el.bossTagName = $('#boss-tag-name'); el.bossTagMax = $('#boss-tag-max'); el.bossTagOh = $('#boss-tag-oh'); /* B(심층2-3) */
     el.feed = $('#feed');
     el.laneBar = $('#lane-bar'); el.laneL = $('#lane-l'); el.laneR = $('#lane-r');
     el.laneBtns = $$('.lane-tap');
@@ -120,18 +208,20 @@
     el.clearBadge = $('#clear-badge'); el.clearTitle = $('#clear-title'); el.clearConc = $('#clear-conc');
     el.clearRows = $('#clear-rows'); el.clearNext = $('#btn-clear-next');
     el.clearReport = $('#btn-clear-report'); el.clearHome = $('#btn-clear-home');
+    el.clearMiss = $('#clear-miss'); el.clearNextNote = $('#clear-next-note'); el.clearRetry = $('#btn-clear-retry'); /* A(심층2) */
     el.reportMount = $('#report-mount'); el.reportCert = $('#report-cert'); el.ribbon = $('#record-ribbon');
-    el.reportBest = $('#report-best'); el.reportAgain = $('#btn-report-again');
+    el.reportBest = $('#report-best'); el.reportAgain = $('#btn-report-again'); el.reportGoal = $('#report-goal'); /* A(심층2) */
     el.reportStage = $('#btn-report-stage'); el.reportHome = $('#btn-report-home'); el.teacher = $('#btn-teacher');
     el.help = $('#help'); el.helpClose = $('#btn-help-close'); el.helpFormulas = $('#help-formulas');
     el.btnHow2 = $('#btn-how2');
     el.pause = $('#pause'); el.pauseMeta = $('#pause-meta');
-    el.pauseResume = $('#btn-pause-resume'); el.pauseHelp = $('#btn-pause-help');
+    el.pauseResume = $('#btn-pause-resume'); el.pauseHelp = $('#btn-pause-help'); el.pauseNote = $('#pause-note'); /* D(심층3) */
     el.pauseRestart = $('#btn-pause-restart'); el.pauseQuit = $('#btn-pause-quit');
     el.wrongPause = $('#wrong-pause'); el.wrongBody = $('#wrong-body');  /* G: 오답 일시정지 카드 */
     el.wrongCard = $('#wrong-card');  /* D: pointer-events 복구 대상(아래 openWrongPause) */
     el.wrongOk = $('#btn-wrong-ok'); el.wrongCount = $('#wrong-count');
     el.combo = $('#combo-pop'); el.toast = $('#toast');
+    el.coach = $('#coach'); el.coachIco = $('#coach-ico'); el.coachTitle = $('#coach-title'); el.coachBody = $('#coach-body'); el.coachX = $('#coach-x'); /* C(심층3) */
     el.cvTitle = $('#cv-title');
     el.fxRow = $('#fx-row');
     el.sideGuide = $('#side-guide'); el.sideGuideStage = $('#side-guide-stage');
@@ -148,7 +238,9 @@
       clearWrongPause();  /* G: 화면을 옮기면 오답 카드·카운트다운도 함께 정리(타이머 누수 방지) */
       if (el.pause) el.pause.classList.remove('on');
       if (el.help) el.help.classList.remove('on');
+      if (el.coach) { el.coach.hidden = true; coachSig = ''; }  /* C(심층3) */
       clearDomNotices();  /* D: 표시 중·대기 중 토스트/콤보를 함께 취소 */
+      hideFeed();  /* D: 학습 배너·동결분이 다음 판까지 따라오지 않게 */
     }
     if (name === 'title') { resizeTitle(); refreshTitleBest(); }
     if (name === 'play') { requestAnimationFrame(function () { sizeCabinet(); }); }
@@ -202,7 +294,9 @@
      3초 안에 한 번 더 눌러야 실제로 재시작한다 */
   function disarmRestart() {
     restartArmedUntil = 0;
-    if (el.pauseRestart) el.pauseRestart.textContent = '이 스테이지 처음부터';
+    /* D(심층3): 타임어택·무한에서도 '이 스테이지 처음부터'라고 적혀 있었다 */
+    if (el.pauseRestart) el.pauseRestart.textContent =
+      (S && S.mode !== 'campaign') ? '이 모드 처음부터' : '이 스테이지 처음부터';
   }
   function armOrRestart() {
     if (Date.now() < restartArmedUntil) { disarmRestart(); restartStage(); return; }
@@ -217,10 +311,16 @@
       ? (S.stage ? S.stage.badge + ' ' + S.stage.name : '스테이지 모드')
       : MODES[S.mode].label;
     var bits = [levelInfo().name, label, '점수 ' + S.score.toLocaleString(), '분대 ' + D.disp(Math.round(S.squad * 10) / 10)];
-    if (S.mode === 'timeattack') bits.push('남은 시간 ' + Math.ceil(S.taLeft) + '초');
+    if (S.mode === 'timeattack') bits.push(S.taFinal ? '마지막 게이트 진행 중' : '남은 시간 ' + Math.ceil(S.taLeft) + '초');
     else if (S.mode === 'endless') bits.push('하트 ' + Math.max(0, S.hearts));
     else if (S.stage) bits.push('게이트 ' + Math.min(S.ri + 1, S.stage.rounds.length) + '/' + S.stage.rounds.length);
     el.pauseMeta.textContent = bits.join(' · ');
+    /* D(심층3): 나가기의 실제 결과를 모드별로 예고 — 캠페인은 이어하기 지점 유지,
+       타임어택·무한은 현재 점수로 종료·기록된다(종전 문구는 둘을 구분하지 않았다) */
+    if (el.pauseNote) el.pauseNote.textContent = S.mode === 'campaign'
+      ? '나가도 이어하기 지점(스테이지 시작 · 누적 점수)과 최고 기록·오개념 기록은 남아요. 처음부터는 실수 방지를 위해 두 번 눌러야 해요.'
+      : '지금 나가면 현재 점수로 판이 종료되고 기록·리포트로 가요. 처음부터는 실수 방지를 위해 두 번 눌러야 해요.';
+    disarmRestart();
   }
   function setPaused(on) {
     if (wrongHold) return;  /* G: 오답 카드/카운트다운 중에는 다른 일시정지·재개 경로 차단 */
@@ -231,8 +331,9 @@
       disarmRestart();
       el.pause.classList.add('on');
       paused = true;
+      freezeDomNotices();  /* D: 일시정지·도움말 뒤에서 토스트·피드 타이머가 만료되지 않게 */
       focusSoon(el.pauseResume);
-      keys.left = false; keys.right = false;
+      keys.left = false; keys.right = false; keyLast = 0;  /* A2: 마지막 키 우선 상태도 함께 초기화 */
       ptr = null; steerVel = 0; steerKey = false;  /* A: 멈추는 동안 관성이 새지 않게 */
       if (el.cv) el.cv.classList.remove('grabbing');
       SFX.play('click');
@@ -240,6 +341,7 @@
     } else {
       if (!paused) return;
       paused = false;
+      thawDomNotices();  /* D: 동결했던 공지를 남은 시간만큼 다시 보여 준다 */
       disarmRestart();
       if (el.pause) el.pause.classList.remove('on');
       /* 포커스가 다이얼로그 안에 있을 때만 열었던 버튼으로 복귀(클릭 재개 시 포커스 점프 방지).
@@ -259,22 +361,7 @@
   function openWrongPause(code, chosenSide, otherSide, n, cho, oth, shielded, blocked) {
     if (!S || S.done || screen !== 'play' || paused || wrongHold || !el.wrongPause || !el.wrongBody) return false;  /* 이미 멈춘 상태(디버그 resolve 등)면 카드 없이 배너만 */
     var m = EXTRA_MISS[code] || MISS[code] || { label: '계산 실수', note: '식을 한 단계씩 다시 계산해 보세요.' };
-    var note = m.note;
-    if (code === 'mult-vs-add' && S.gates) {  /* showFeedBad와 같은 실제 숫자 설명 */
-      var mulDef = null, addDef = null;
-      S.gates.forEach(function (g) {
-        if (!g || !g.def) return;
-        if (g.def.op === '×') mulDef = g.def;
-        if (g.def.op === '+') addDef = g.def;
-      });
-      if (mulDef && addDef) {
-        var gain = (mulDef.x - 1) * n;
-        note = '×' + D.disp(mulDef.x) + '는 병력 ' + D.disp(n) + '의 ' +
-          (mulDef.x === 2 ? '전부' : '절반') + '인 <b>' + D.disp(gain) + '</b>만큼 늘어나고, ' +
-          '+' + D.disp(addDef.x) + '는 <b>' + D.disp(addDef.x) + '</b>만큼 늘어납니다. ' +
-          '더해지는 양이 큰 쪽이 정답입니다.';
-      }
-    }
+    var note = (code === 'mult-vs-add' && multNote(n)) || m.note;
     var dmg = Math.round((oth - cho) * 10) / 10;
     /* D: 고른 식(붉음)/정답 식(청록)을 수직선 점 색과 같은 색 띠+칩으로 갈라
        한눈에 비교되게 한다. 식 <b>의 nowrap(.feed .fq b)은 긴 식이 좁은 화면에서
@@ -288,22 +375,32 @@
         '<span style="' + chipStyle.replace('%C%', col) + '">' + chip + '</span>' +
         '<b style="white-space:normal;overflow-wrap:anywhere">' + eqOfSide(side, n, val) + '</b></div>';
     }
+    /* D: 비교 순서를 식 → 수직선 → 설명으로. 종전엔 설명 뒤에 수직선이 있어
+       짧은 화면에서는 스크롤해야만 보였고, 확인 버튼(sticky)에 가려
+       수직선을 못 본 채 확인하기 쉬웠다. 지금 분대 수도 함께 적어
+       식의 출발 숫자가 어디서 왔는지 카드 안에서 닫히게 한다. */
     el.wrongBody.innerHTML =
       '<div class="ft"><span class="tag">오답</span>' + m.label + '</div>' +
+      '<div class="wrong-sub">통과 전 분대 ' + D.disp(n) + '에 두 식을 적용한 결과예요</div>' +
       eqRow('고른 식', '#e2576f', 'rgba(226,87,111,.10)', chosenSide, cho) +
       eqRow('정답 식', '#1f9e8a', 'rgba(31,158,138,.10)', otherSide, oth) +
       '<div style="margin-top:7px"><span style="display:inline-block;background:#fff1f3;border:1px solid #ffb9c8;' +
         'color:#b02a44;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:800">' +
-        '차이 ' + D.disp(Math.abs(dmg)) + '만큼 손해</span></div>' +
+        '고른 식이 정답 식보다 ' + D.disp(Math.abs(dmg)) + ' 작아요</span></div>' +
+      '<div class="wrong-nl-cap">수직선 — 오른쪽에 있을수록 더 큰 수</div>' +
+      numberlineSvg(cho, oth) +
       '<p>' + note + '</p>' +
-      (blocked ? '<p>장벽을 부수지 못해 식이 적용되지 않았고, 충돌로 병력이 줄었어요. 유리한 쪽 장벽을 쏴서 깨고 통과하세요.</p>' : '') +
-      (shielded ? '<p>🛡️ 실드가 충격을 막아 분대는 줄지 않았지만, 식 선택은 손해였어요.</p>' : '') +
-      numberlineSvg(cho, oth);
+      (blocked
+        ? (shielded
+          ? '<p>장벽을 부수지 못해 식은 적용되지 않았고, 🛡️ 실드가 충돌을 막아 분대는 줄지 않았어요' + (S.mode === 'endless' ? ' (하트도 그대로예요)' : '') + '. 유리한 쪽 장벽을 쏴서 깨고 통과하세요.</p>'
+          : '<p>장벽을 부수지 못해 식은 적용되지 않았고, 충돌로 분대가 1 줄었어요. 유리한 쪽 장벽을 쏴서 깨고 통과하세요.</p>')
+        : (shielded ? '<p>🛡️ 실드가 막아 분대는 그대로예요' + (S.mode === 'endless' ? ' (하트도 줄지 않아요)' : '') + '. 그래도 식만 보면 고른 쪽 결과가 더 작았어요.</p>' : '')) +
+      '<div class="wrong-more" id="wrong-more" aria-hidden="true">↓ 설명이 더 있어요 — 아래로 넘겨 보세요</div>';
     hideFeed();  /* 같은 내용이 배너와 카드에 이중으로 뜨지 않게 */
     wrongHold = { stage: 'card', n: 3, timer: null, state: S };
-    freezeToastsForWrong();  /* D: 카드 뒤에서 토스트·콤보 타이머가 만료되지 않게 동결(재개 시 복원) */
+    freezeDomNotices();  /* D: 카드 뒤에서 토스트·콤보·피드 타이머가 만료되지 않게 동결(재개 시 복원) */
     paused = true;
-    keys.left = false; keys.right = false;
+    keys.left = false; keys.right = false; keyLast = 0;  /* A2: 마지막 키 우선 상태도 함께 초기화 */
     ptr = null; steerVel = 0; steerKey = false;  /* 관성이 재개 순간으로 새지 않게 */
     if (el.cv) el.cv.classList.remove('grabbing');
     if (el.wrongCount) el.wrongCount.textContent = '';
@@ -323,6 +420,8 @@
     }
     el.wrongPause.classList.remove('counting');
     el.wrongPause.classList.add('on');
+    if (el.wrongCard) el.wrongCard.scrollTop = 0;  /* D: 지난 카드의 스크롤 위치가 남지 않게 */
+    syncWrongMore();  /* D: 본문이 넘칠 때만 '더 있어요' 힌트 */
     /* D: focus가 카드를 버튼까지 스크롤해 제목·식이 밀려나지 않게 */
     if (el.wrongOk) { el.wrongOk.disabled = false; try { el.wrongOk.focus({ preventScroll: true }); } catch (e) { try { el.wrongOk.focus(); } catch (e2) {} } }
     if (SFX.bgm) SFX.bgm('pause');
@@ -330,6 +429,14 @@
   }
   /* G: '확인' → 3·2·1 카운트다운. 이 구간도 paused 유지라 게임 시간은
      동결되고 입력은 잠긴다(키 핸들러·canMove·steerLane 가드). */
+  /* D: 카드 본문이 스크롤될 만큼 길고 아직 끝까지 안 봤을 때만 힌트 표시.
+     힌트는 pointer-events:none(CSS)이라 확인 버튼·스크롤 터치를 가로막지 않는다 */
+  function syncWrongMore() {
+    var hint = document.getElementById('wrong-more');
+    if (!hint || !el.wrongCard) return;
+    var more = el.wrongCard.scrollHeight - el.wrongCard.clientHeight - el.wrongCard.scrollTop > 24;
+    hint.style.display = more ? 'block' : 'none';
+  }
   function confirmWrongPause() {
     if (!wrongHold || wrongHold.stage !== 'card') return;
     wrongHold.stage = 'count';
@@ -347,7 +454,7 @@
          aria-live가 점까지 읽지 않게 장식은 aria-hidden, 의미는 aria-label로. */
       var dots = '';
       for (var di = 0; di < 3; di++) dots += di < wrongHold.n ? '●' : '○';
-      el.wrongCount.setAttribute('aria-label', wrongHold.n + '초 뒤 재개');
+      el.wrongCount.setAttribute('aria-label', '재개까지 ' + wrongHold.n);  /* D: 틱은 0.6초 간격이라 '초' 표기는 실제와 달랐다 */
       el.wrongCount.innerHTML = String(wrongHold.n) +
         '<div aria-hidden="true" style="font-size:17px;letter-spacing:8px;line-height:1.2;color:#7d8da6">' + dots + '</div>' +
         '<div aria-hidden="true" style="font-size:14px;font-weight:800;letter-spacing:0;color:#5a6b84">곧 재개합니다 — 손을 준비하세요</div>';
@@ -366,7 +473,7 @@
        적이 코앞까지 와 있어도 손을 다시 잡을 시간을 준다.
        기존 invuln(접촉·함정 피해 차단)을 재사용하고, 더 긴 기존 무적은 유지. */
     if (state && S === state && !S.done) S.invuln = Math.max(S.invuln || 0, 1.2);
-    thawToastsAfterWrong();  /* D: 동결했던 토스트를 재개 뒤에 남은 시간만큼 다시 보여 준다 */
+    thawDomNotices();  /* D: 동결했던 공지를 재개 뒤에 남은 시간만큼 다시 보여 준다 */
     if (SFX.bgm) SFX.bgm('resume');
   }
   /* G: 카드/카운트다운 정리만 한다(paused 해제는 호출자 몫 — show()는
@@ -407,13 +514,48 @@
     if (!S) return show('title');
     if (S.mode === 'campaign') {
       resetStageStat(S.stageIdx);
-      enterStage(S.stageIdx); show('play'); startRound();
+      enterStage(S.stageIdx, true); show('play'); startRound();
     } else { startMode(S.mode); }
   }
 
   /* -------------------------------------------------------------- viewport */
   var screen = 'title';
   var cv, ctx, W = 0, H = 0, DPR = 1;
+  /* E(심층1·성능): 적응형 품질 — 종전에는 모든 기기가 DPR 최대 2 고정이라
+     저사양 모바일·큰 화면에서 픽셀 수가 프레임 예산을 넘겨 발사 박자와
+     드래그가 함께 끊겼다. update+draw 실측 시간(EMA)이 예산을 지속적으로
+     넘으면 내부 해상도 배율과 파티클 상한을 단계적으로 낮추고, 여유가
+     오래 이어지면 한 단계씩 되돌린다(히스테리시스+쿨다운으로 진동 방지).
+     CSS 크기·게임 기하·판정은 그대로라 조준·가독성 구조는 변하지 않는다. */
+  var Q_STEPS = [
+    { scale: 1, parts: 260 }, { scale: 0.8, parts: 200 },
+    { scale: 0.65, parts: 150 }, { scale: 0.5, parts: 110 }
+  ];
+  var qStep = 0, qWorkEma = 0, qSlowN = 0, qFastN = 0, qWarmN = 0, qCoolUntil = 0;
+  function applyQuality(step) {
+    qStep = clamp(step, 0, Q_STEPS.length - 1);
+    PART_MAX = Q_STEPS[qStep].parts;
+    qSlowN = 0; qFastN = 0;
+    if (screen === 'play' && W > 0 && H > 0) {
+      resizePlay(W, H);
+      /* 비트맵 리셋 직후의 어두운 배경이 한 프레임 합성되지 않게 즉시 다시 그린다 */
+      try { drawPlay((last || 0) / 1000); } catch (e) { frameError(e, true); }
+    }
+  }
+  function qualityTick(workMs) {
+    if (!(workMs >= 0) || !isFinite(workMs)) return;
+    qWorkEma = qWorkEma ? qWorkEma * 0.92 + workMs * 0.08 : workMs;
+    if (++qWarmN < 120) return;   /* 첫 판 이미지 디코드·워밍업 스파이크 제외 */
+    var now = (global.performance && performance.now) ? performance.now() : Date.now();
+    if (now < qCoolUntil) { qSlowN = 0; qFastN = 0; return; }
+    if (qWorkEma > 13 && qStep < Q_STEPS.length - 1) {
+      qFastN = 0;
+      if (++qSlowN >= 45) { qCoolUntil = now + 4000; applyQuality(qStep + 1); }
+    } else if (qWorkEma < 5 && qStep > 0) {
+      qSlowN = 0;
+      if (++qFastN >= 900) { qCoolUntil = now + 10000; applyQuality(qStep - 1); }
+    } else { qSlowN = 0; qFastN = 0; }
+  }
   /* HR: 배경 일러스트(9:16)의 실제 소실점 높이. 배경을 왜곡 없이 꽉 채우므로
      화면 좌표의 지평선과 정확히 일치한다. 소실점 X는 언제나 W/2. */
   var HR = 0.40;   /* v2.1: 지평선을 올려 플레이 영역을 화면 대부분으로 */
@@ -514,19 +656,42 @@
        art.js pickBg의 와이드 배경 전환점(1.05)을 넘지 않아 배경 소실점이 어긋나지 않는다.
        모바일(<900px)은 기존 0.66 그대로. */
     var vw = global.innerWidth || 0;
-    var ratio = vw >= 1440 ? 1.00 : (vw >= 1100 ? 0.94 : (vw >= 900 ? 0.86 : 0.66));
-    var capW = vw >= 1440 ? 1100 : (vw >= 1100 ? 1020 : (vw >= 900 ? 940 : 9999));
+    /* E(심층2): 비율·상한을 뷰포트 폭에 연속으로 잇는다 — 종전 단계식은
+       1439→1440px에서 캔버스가 한 번에 6% 튀어 리사이즈 중 레이아웃이
+       계단처럼 흔들렸다. 높이가 먼저 막히는 짧고 넓은 데스크톱(노트북
+       가로·분할 화면)에서는 남는 가로 공간의 84%까지 비율을 넓혀
+       (최대 1.18) 양옆 죽은 여백을 배경 풍경으로 쓴다. 1.05를 넘는
+       와이드 배경은 layoutScene이 소실점·지평선을 맞춰 받는다.
+       도로 폭은 높이 기준 상한이 그대로라 게임 기하는 변하지 않는다. */
+    function ramp(x, x0, x1, y0, y1) {
+      return y0 + (y1 - y0) * clamp((x - x0) / (x1 - x0), 0, 1);
+    }
+    var ratio = vw < 900 ? 0.66
+      : vw < 1100 ? ramp(vw, 900, 1100, 0.86, 0.94)
+      : ramp(vw, 1100, 1440, 0.94, 1.00);
+    var capW = vw < 900 ? 9999
+      : vw < 1100 ? ramp(vw, 900, 1100, 940, 1020)
+      : vw < 1680 ? ramp(vw, 1100, 1680, 1020, 1180)
+      : ramp(vw, 1680, 1920, 1180, 1260);
+    if (vw >= 900 && maxH > 0) {
+      ratio = Math.min(1.18, Math.max(ratio, (maxW / maxH) * 0.84));
+    }
     var w = Math.min(maxW, h * ratio, capW);
     if (w >= maxW) { w = maxW; h = Math.min(maxH, w / 0.52); }
     if (!(w > 40)) return;
     el.wrap.style.width = w.toFixed(2) + 'px';
     el.wrap.style.height = h.toFixed(2) + 'px';
-    if (el.playHead) el.playHead.style.width = Math.min(w, 980).toFixed(2) + 'px';  /* v114(D): 넓어진 캔버스에 맞춤 */
+    /* 여백 빛 기둥(park.css)이 스테이지 가장자리가 아닌 실제 캔버스
+       가장자리에 붙도록 캔버스 폭을 CSS 변수로 넘긴다 */
+    el.cabinet.style.setProperty('--cv-w', w.toFixed(1) + 'px');
+    /* HUD·프롬프트·조작 바를 캔버스와 같은 폭으로 정렬 — 종전 상한
+       (940/980/900)에서는 넓은 캔버스 양옆으로 크롬만 안쪽에 떠 있었다 */
+    if (el.playHead) el.playHead.style.width = w.toFixed(2) + 'px';
     if (el.hud) {
-      el.hud.style.width = Math.min(w, 940).toFixed(2) + 'px';  /* v114(D) */
+      el.hud.style.width = w.toFixed(2) + 'px';
       el.hud.classList.toggle('narrow', w < 400);
     }
-    if (el.controls) el.controls.style.width = Math.min(w, 900).toFixed(2) + 'px';  /* v114(D) */
+    if (el.controls) el.controls.style.width = w.toFixed(2) + 'px';
     resizePlay(w, h);
   }
 
@@ -534,7 +699,9 @@
     var r = el.wrap.getBoundingClientRect();
     var w = cw || r.width, h = ch || r.height;
     if (!w || !h) return;
-    DPR = Math.min(2, global.devicePixelRatio || 1);
+    /* E(심층1): 적응형 품질 배율을 내부 해상도에만 적용한다(하한 0.75 —
+       그 아래는 게이트 숫자가 뭉개져 프레임 이득보다 가독성 손실이 크다) */
+    DPR = Math.max(0.75, Math.min(2, global.devicePixelRatio || 1) * Q_STEPS[qStep].scale);
     W = Math.round(w); H = Math.round(h);
     var pw = Math.round(W * DPR), ph = Math.round(H * DPR);
     /* v111: 같은 크기면 비트맵을 리셋하지 않는다 — 리사이즈 초기화 순간의 흰 프레임 방지 */
@@ -570,15 +737,27 @@
       G.bgFit = { dx: dx, dy: dy, dw: dw, dh: dh };
       G.horizon = clamp(dy + hy * dh, H * 0.34, H * 0.50);
     } else if (G.img && W / H > 0.85) {
-      /* v114(D): 데스크톱 와이드 캔버스 — 배경을 가로로 늘리지 않고 원본 비율 유지(cover).
-         이미지 지평선(0.555)을 화면 HR(0.40)에 맞추고, 폭이 모자라면 더 키워 채운다.
-         모바일·좁은 화면(W/H<=0.85)은 아래 기존 식 그대로라 영향 없음. */
+      /* E(심층2): 데스크톱 캔버스 — 이미지 종류마다 다른 소실점·지평선을
+         게임 소실점(G.cx, HR)에 정확히 맞춘다. 종전 식은 세로 이미지
+         (지평선 0.555·소실점 중앙)만 가정해, 비율 1.05를 넘어 와이드
+         이미지(지평선 0.605·소실점 0.415)로 바뀌는 순간 그려진 도로가
+         게임 도로에서 크게 어긋나고 아래쪽에 빈 띠까지 생겼다.
+         dh 하한 네 개가 상하좌우 빈틈 없음을 보장한다(세로 이미지에서는
+         종전 식과 같은 값이 나온다). */
       var ia = G.img.naturalWidth / G.img.naturalHeight;
-      var dh2 = Math.max(H * 1.35, W / ia);
+      var wideImg2 = ia >= 1.2;
+      var hy2 = wideImg2 ? 0.605 : 0.555;
+      var vx2 = wideImg2 ? 0.415 : 0.5;
+      var dh2 = Math.max(H * 1.35, W / ia, H * HR / hy2, H * (1 - HR) / (1 - hy2));
       var dw2 = dh2 * ia;
-      G.bgFit = { dx: (W - dw2) / 2, dy: H * HR - 0.555 * dh2, dw: dw2, dh: dh2 };
+      G.bgWide = wideImg2;
+      G.bgFit = {
+        dx: clamp(G.cx - vx2 * dw2, W - dw2, 0),
+        dy: H * HR - hy2 * dh2, dw: dw2, dh: dh2
+      };
       G.horizon = H * HR;
     } else {
+      G.bgWide = false;
       /* v2.1 세로: 배경을 1.35배로 키워 이미지 지평선(0.555)을 화면 0.40에 맞춘다.
          하늘 비중을 줄이고 도로·액션이 화면을 채운다. */
       var bsc = 1.35;
@@ -702,12 +881,105 @@
   }
 
   /* ----------------------------------------------------------------- save */
+  /* D(심층3): 다른 탭이 먼저 쓴 기록을 덮어쓰지 않게 병합한다.
+     최고 기록은 높은 쪽, 진행·클리어는 앞선 쪽, 오개념은 코드별 큰 쪽을 남긴다
+     (합산하면 같은 판을 두 탭이 각각 반영할 때 이중으로 센다). */
+  function mergeSaveRecords(dst, src) {
+    dst.stage = Math.max(dst.stage, src.stage);
+    dst.cleared = dst.cleared || src.cleared;
+    if (dst.cleared) { dst.stage = Math.max(0, D.stagesFor(1).length - 1); dst.run = null; }
+    ['best', 'timeattack', 'endless'].forEach(function (k) {
+      if (src[k].score > dst[k].score) {
+        dst[k] = JSON.parse(JSON.stringify(src[k]));
+      } else if (src[k].score > 0 && src[k].score === dst[k].score) {
+        if (src[k].accuracy > dst[k].accuracy) {
+          dst[k].accuracy = src[k].accuracy;
+          if (src[k].grade) dst[k].grade = src[k].grade;
+        }
+        if (k === 'best') dst[k].combo = Math.max(dst[k].combo || 0, src[k].combo || 0);
+        if (k === 'endless') dst[k].waves = Math.max(dst[k].waves || 0, src[k].waves || 0);
+      }
+    });
+    Object.keys(src.misses).forEach(function (k) {
+      dst.misses[k] = Math.max(dst.misses[k] || 0, src.misses[k]);
+    });
+    dst.rev = Math.max(dst.rev || 0, src.rev || 0);
+  }
   function saveNow() {
+    /* 쓰기 전에 저장소를 다시 읽어, 다른 탭의 기록·초기화를 존중한다 */
+    var raw = null, rawKnown = false;
+    try { raw = localStorage.getItem(SAVE_KEY); rawKnown = true; } catch (e) {}
+    if (rawKnown && raw === null && saveBaseRev > 0 && SAVE.available()) {
+      /* 다른 탭에서 기록을 지웠는데 이 탭이 옛 기록을 되살리던 문제 */
+      var keepRun = (screen === 'play' && S && S.mode === 'campaign') ? save.run : null;
+      save = sanitizeSave(SAVE.read(SAVE_KEY, DEFAULTS));
+      save.run = keepRun;
+      saveBaseRev = 0;
+    } else {
+      var stored = sanitizeSave(SAVE.read(SAVE_KEY, DEFAULTS));
+      if (stored.rev !== saveBaseRev) {
+        mergeSaveRecords(save, stored);
+        if (screen === 'title') save.run = stored.run;
+      }
+    }
+    save.rev = (save.rev || 0) + 1;
     save.updatedAt = SAVE.nowIso();
-    SAVE.write(SAVE_KEY, save);
+    var ok = SAVE.write(SAVE_KEY, save);
+    if (ok) { saveBaseRev = save.rev; saveFailNotified = false; }
+    else if (!saveFailNotified) {
+      /* D(심층3): 저장 실패(용량·시크릿 모드)를 조용히 삼키면 기록이 남은 줄 안다 */
+      saveFailNotified = true;
+      if (el.toast) toast('⚠ 이 기기에 기록을 저장하지 못했어요 — 브라우저 저장 공간이나 시크릿 모드를 확인해 주세요', 3400, true);
+    }
+    return ok;
   }
   function accrueMisses(map) {
-    Object.keys(map).forEach(function (k) { save.misses[k] = (save.misses[k] || 0) + map[k]; });
+    Object.keys(map).forEach(function (k) {
+      var n = cleanInt(map[k], 9999);
+      if (n > 0 && /^[a-z][a-z0-9-]*$/i.test(k)) save.misses[k] = Math.min(9999, (save.misses[k] || 0) + n);
+    });
+  }
+  /* D(심층3): 오개념 누적은 '아직 반영 안 한 차이'만 반영한다.
+     탭 전환·종료·나가기에서 여러 번 불러도 이중으로 세지 않으므로,
+     판 중간에 창을 닫아도 그때까지의 오개념이 남는다. */
+  function flushMisses() {
+    if (!S || !S.stat) return false;
+    S.accruedMiss = S.accruedMiss || {};
+    var delta = {}, any = false;
+    Object.keys(S.stat.misses).forEach(function (k) {
+      var d = (S.stat.misses[k] || 0) - (S.accruedMiss[k] || 0);
+      if (d > 0) { delta[k] = d; any = true; }
+      S.accruedMiss[k] = S.stat.misses[k];
+    });
+    if (any) accrueMisses(delta);
+    return any;
+  }
+  function flushMissesAndSave() {
+    if (!flushMisses()) return;
+    if (S && S.mode === 'campaign' && save.run && save.run.stageIdx === S.stageIdx) {
+      save.run.accrued = Object.assign({}, S.accruedMiss);
+    }
+    saveNow();
+  }
+  /* D(심층3): 이어하기 체크포인트 — 스테이지 시작 시점의 누적 점수·통계를 저장해
+     이어하기가 '그 스테이지부터 점수 0'이 아니라 실제 누적에서 이어진다 */
+  function snapshotRun(idx) {
+    if (!S || S.mode !== 'campaign') return;
+    save.run = {
+      stageIdx: idx,
+      startStage: (S.runStartStage === undefined ? idx : S.runStartStage),
+      level: level,
+      score: S.score || 0,
+      maxCombo: S.maxCombo || 0,
+      stat: {
+        total: S.stat.total, firstTry: S.stat.firstTry,
+        misses: Object.assign({}, S.stat.misses),
+        rows: S.stat.rows.map(function (r) {
+          return { badge: r.badge, name: r.name, total: r.total, firstTry: r.firstTry };
+        })
+      },
+      accrued: Object.assign({}, S.accruedMiss || {})
+    };
   }
 
   /* ------------------------------------------------------------------ run */
@@ -744,7 +1016,7 @@
        (S.elapsed는 히트스톱 중에도 흘러 박자와 어긋나므로 쓰지 않는다) */
     S.volleyT = 0; S.volleyIv = 0; S.bossVolleyT = 0; S.bossVolleyIv = 0;
     S.spreadDue = 0; S.droneDue = 0; S.worldT = 0;
-    S.shake = 0; S.flash = null; S.muzzle = 0; S.invuln = 0; S.contactCd = 0; S.pass = null;  /* G(6차): 접촉 연속 피해 간격 */
+    S.shake = 0; S.shakeDX = 0.3; S.shakeDY = -1; S.shakeSeed = 0; S.flash = null;  /* C(심층1): 방향성 트라우마 흔들림 */ S.muzzle = 0; S.invuln = 0; S.contactCd = 0; S.pass = null;  /* G(6차): 접촉 연속 피해 간격 */
     S.hitstop = 0; S.recoil = 0; S.defT = rnd(5.2, 9.2);  /* G7: 방벽 원거리 스폰 접근 시간만큼 첫 등장 앞당김 */ S.gateGone = false;
     S.gateChoice = -1;  /* F(게이트 소멸): 먼저 깨진 쪽이 선택으로 확정(-1=미확정) */
     S.hurtFxT = 0; S.hurtFxDir = 0;  /* E(5차): 피격 움찔 표시 전용 — 무적·피해 수치와 무관 */
@@ -760,7 +1032,7 @@
     S.droneFromX = 0; S.droneFromY = 0;
     S.trapT = rnd(9, 13); S.trapN = 0;
     S.cages = []; S.cageT = 1.9; S.cageN = 0;      /* C: ③ 구조 캡슐 */
-    S.pulseCd = 4.2; S.pulseN = 0; S.pulseWarned = false;  /* C(7차): 첫 발을 첫 게이트 구간 안에 — 종전 6초는 게이트 근접 연기로 다음 라운드까지 밀렸다 */
+    S.pulseCd = 4.2; S.pulseN = 0; S.pulseWarned = false; S.pulseFx = null; S.pulseTick2 = false;  /* B(심층2-2): 펄스 파면·2단 예고 틱 상태 */  /* C(7차): 첫 발을 첫 게이트 구간 안에 — 종전 6초는 게이트 근접 연기로 다음 라운드까지 밀렸다 */
     S.rowX = [0, 0, 0, 0, 0, 0, 0, 0]; S.rowXPrev = [0, 0, 0, 0, 0, 0, 0, 0]; S.xHist = [];
     S.squadPopT = 0; S.squadPopDur = 0.5; S.squadPopAmp = 0.07; S.squadDisp = null;  /* B6: 팝 길이·진폭을 카운트업과 동기화 */
   }
@@ -773,7 +1045,7 @@
       hearts: 0, taLeft: 0, elapsed: 0, dist: 0, speed: baseSpeed('campaign'),
       phase: 'gate', flowT: 0, gateZ: 2600, fireT: 0, barT: 2.2,  /* G7: 배럴 원거리 스폰 접근 시간만큼 첫 등장 앞당김 */
       waveN: 0, waveCd: 0.5, waveLast: 0,
-      boss: null, done: false, dying: false, introIdx: 0, revives: 1,
+      boss: null, done: false, dying: false, introIdx: 0, revives: 1, runStartStage: 0, accruedMiss: {}, /* D(심층3) */
       stat: {
         total: 0, firstTry: 0, misses: {},
         rows: stagesOf().map(function (s) { return { badge: s.badge, name: s.name, total: 0, firstTry: 0 }; })
@@ -781,14 +1053,30 @@
     };
   }
 
-  function startCampaign(idx, fresh) {
-    if (fresh || !S || S.mode !== 'campaign' || S.done) { S = makeCampaignState(); resetFx(); }
+  function startCampaign(idx, fresh, restore) {
+    idx = cleanInt(idx, stagesOf().length - 1);  /* D(심층3): 손상된 진행값이 와도 죽지 않게 */
+    if (fresh || !S || S.mode !== 'campaign' || S.done) {
+      S = makeCampaignState(); resetFx();
+      S.runStartStage = idx;
+      /* D(심층3): 이어하기는 체크포인트의 누적 점수·통계에서 이어진다.
+         난이도가 다르면 식 구성이 달라 체크포인트를 쓰지 않는다(진행 스테이지만 유지). */
+      if (restore && save.run && save.run.stageIdx === idx && save.run.level === level) {
+        S.score = save.run.score;
+        S.maxCombo = save.run.maxCombo;
+        S.runStartStage = save.run.startStage;
+        S.stat = JSON.parse(JSON.stringify(save.run.stat));
+        S.stat.rows.forEach(function (r, i) {
+          if (stagesOf()[i]) { r.badge = stagesOf()[i].badge; r.name = stagesOf()[i].name; }
+        });
+        S.accruedMiss = Object.assign({}, save.run.accrued || {});
+      }
+    }
     enterStage(idx);
     beginStageIntro(idx);
   }
 
   /* 스테이지 진입: 점수·통계는 이어받고 분대와 전투만 새로 시작 */
-  function enterStage(idx) {
+  function enterStage(idx, doCheckpoint) {
     S.stageIdx = idx;
     S.stage = stagesOf()[idx];
     S.ri = -1;
@@ -800,6 +1088,10 @@
     S.gateZ = 2600;
     S.done = false;
     S.dying = false;
+    /* A(심층2): 클리어 화면 '이번 스테이지 오개념'용 기준점. 재시작(enterStage 재호출)하면
+       버린 시도의 오개념은 요약에서 빠진다 — resetStageStat와 같은 원칙. */
+    S.missBase = {};
+    Object.keys(S.stat.misses).forEach(function (k) { S.missBase[k] = S.stat.misses[k]; });
     S.combo = 0;
     S.revives = 1;
     S.waveN = 0; S.waveCd = 0.6; S.waveLast = 0; S.barT = 2.2;  /* G7: 위와 동일 */
@@ -812,6 +1104,9 @@
     el.hudName.textContent = S.stage.name;
     document.body.classList.remove('fever');
     save.stage = Math.max(save.stage || 0, idx);
+    /* D(심층3): 실제 출격할 때만 이어하기 지점을 옮긴다 —
+       인트로만 보고 나가면 기존 체크포인트가 그대로 남는다 */
+    if (doCheckpoint) snapshotRun(idx);
     saveNow();
     syncHUD();
   }
@@ -826,12 +1121,49 @@
     el.introName.textContent = st.name;
     el.introConcept.innerHTML = st.concept;
     var feat = stageFeature(idx);                  /* C: 스테이지 인트로에 새 요소 안내 */
-    el.introText.innerHTML = st.intro + '<br><b>' + feat.icon + ' 새 요소 · ' + feat.title + '</b> — ' + feat.intro;
-    el.introTip.innerHTML = st.tip;
+    /* A(심층2): 새 요소를 본문 뒤에 <br>로 붙이면 개념 설명과 섞여 읽히지 않았다.
+       전용 카드로 분리하고, ①의 '새 요소는 없습니다'와 제목이 모순되지 않게 한다. */
+    el.introText.innerHTML = st.intro;
+    if (el.introFeature) {
+      el.introFeature.innerHTML = '<span class="if-ico" aria-hidden="true">' + feat.icon + '</span><div>' +
+        '<b>' + (idx === 0 ? '새 요소 없음 · ' + feat.title : '새 요소 · ' + feat.title) + '</b>' +
+        '<p>' + feat.intro + '</p></div>';
+    }
+    /* A(심층2): 출격 전 미리보기 — 시작 분대·첫 게이트 식(정답은 숨김)·보스·주의할 함정.
+       함정은 이 스테이지 게이트/보스 선택지에 실제로 심긴 오개념 코드를 세어 뽑는다(data 무수정). */
+    if (el.introPreview) {
+      var trapCount = {};
+      st.rounds.forEach(function (r) {
+        [r.L, r.R].forEach(function (g) { if (g && g.miss) trapCount[g.miss] = (trapCount[g.miss] || 0) + 1; });
+      });
+      st.boss.questions.forEach(function (q) {
+        (q.opts || []).forEach(function (o) { if (o.code) trapCount[o.code] = (trapCount[o.code] || 0) + 1; });
+      });
+      var traps = Object.keys(trapCount).sort(function (a, b) { return trapCount[b] - trapCount[a]; })
+        .slice(0, 3).map(function (code) {
+          var m = EXTRA_MISS[code] || MISS[code];
+          return m ? m.label : code;
+        });
+      var first = st.rounds[0];
+      el.introPreview.innerHTML =
+        '<div><span>시작 분대</span><b>' + st.start + '명</b></div>' +
+        '<div class="ip-wide"><span>첫 게이트 미리보기</span><b>' + D.gateLabel(first.L, st.start) +
+          ' <em>vs</em> ' + D.gateLabel(first.R, st.start) + '</b></div>' +
+        '<div><span>보스</span><b>' + st.boss.name.replace(/^보스 · |^최종 보스 · /, '') +
+          ' · 실드 ' + st.boss.hp + '겹</b></div>' +
+        '<div class="ip-wide"><span>주의할 함정</span><b>' + traps.join(' · ') + '</b></div>';
+    }
+    /* C(심층3): data.js ① 팁의 '쏘면 +1씩'은 현행 보너스(최대 +2·우열 불변)와
+       어긋나고 '화면 드래그'도 캔버스 밖에서는 안 먹는다 — 표시만 바로잡는다(data 무수정). */
+    el.introTip.innerHTML = idx === 0
+      ? '게임 화면을 좌우로 끌기 · ← → 꾹 · 1 2 — 지금 숫자를 양쪽 식에 넣어 더 큰 쪽 장벽 앞에 서세요. 중앙은 안 깨져요!'
+      : st.tip;
+    if (el.introGo) el.introGo.innerHTML = st.badge + ' 출격하기 <span class="k">Enter</span>';
     el.introRounds.textContent = '게이트 ' + st.rounds.length + ' · 보스 ' + st.boss.questions.length + ' · ' + st.minutes +
       ' · ' + levelInfo().name + '(' + levelInfo().tag + ')';
     S.introIdx = idx;
     show('intro');
+    focusSoon(el.introGo);  /* A(심층2): 키보드·스크린리더가 곧장 출격 버튼에 닿게 */
   }
 
   function startMode(mode) {
@@ -841,7 +1173,7 @@
       mode: mode, stageIdx: -1, stage: null,
       ri: -1, round: null, squad: 12, px: 0, viewX: 0, steerTo: null, lane: 0,
       score: 0, combo: 0, maxCombo: 0, feverOn: false, feverT: 0,
-      hearts: mode === 'endless' ? 3 : 0,
+      hearts: mode === 'endless' ? 3 : 0, taFinal: false, accruedMiss: {}, /* D(심층3) */
       taLeft: mode === 'timeattack' ? MODES.timeattack.time : 0,
       elapsed: 0, dist: 0, speed: baseSpeed(mode),
       phase: 'gate', flowT: 0, gateZ: 2600, fireT: 0, barT: 2.2,  /* G7: 배럴 원거리 스폰 접근 시간만큼 첫 등장 앞당김 */
@@ -950,7 +1282,9 @@
   function maybeMultRound() {
     S.multRound = false;
     S.riskRound = false;
+    S.riskKind = '';  /* A(2회차): 리스크 종류(trap/barricade) — 안내문에 대응법까지 지속 표시 */
     S.multSign = 0;  /* C(6차): 시작 시점 우열 부호 — 접근 중 병력 변화로 뒤집히면 알린다 */
+    S.multSign0 = 0;  /* A(2회차): 라운드 시작 우열 고정값 — 뒤집힘을 토스트가 지나간 뒤에도 안내문에 남긴다 */
     S.multTie = false; S.multToastAt = -99;  /* C(7차): 동점 1회 알림 + 뒤집힘 토스트 쿨다운 */
     if (S.ri % 4 !== 3) return;
     if (S.mode === 'campaign' && S.stageIdx < 2) return;
@@ -970,6 +1304,7 @@
     S.multRound = true;
     var lv0 = D.gateVal(S.round.L, n), rv0 = D.gateVal(S.round.R, n);
     S.multSign = lv0 > rv0 ? 1 : (lv0 < rv0 ? -1 : 0);
+    S.multSign0 = S.multSign;
     if (variant % 2 !== 0) return;           /* 리스크는 ×2 변형(주입의 절반)만 */
     var lv = D.gateVal(S.round.L, n), rv = D.gateVal(S.round.R, n);
     var lane = (lv >= rv ? 0 : 1) === 0 ? -1 : 1;   /* 처음에 유리한 쪽 길 */
@@ -983,6 +1318,7 @@
     }
     if (placed) {
       S.riskRound = true;
+      S.riskKind = kind;
       /* C(6차): 어느 쪽이 유리한지는 말하지 않는다 — 함정 위치가 정답을 누설하면
          배율 비교 학습이 사라진다. 장애물 존재와 대응만 알린다. */
       toast(kind === 'trap'
@@ -1023,14 +1359,19 @@
     var htmls = [0, 1].map(function (sd) {
       if (choice >= 0 && sd !== choice) return '소멸';  /* F: 보너스 칩도 함께 제외 */
       var b = gateBonusOf(sd);
-      return labelHtml(gateLabelOf(sd, S.squad)) + (b > 0 ? '<i class="gb">+' + b + '</i>' : '');
+      /* B(심층2): 보너스 슬롯을 처음부터 예약한다 — 첫 보너스가 붙는 순간
+         칩이 새로 생기며 식이 옆으로 밀려 다시 읽어야 하던 문제 제거.
+         아직 0이면 흐린 점선 '고스트' 칩이라 획득한 보너스로 오독되지 않는다. */
+      var bmax = (S.gates[sd] && S.gates[sd].bmax) || 0;
+      var chip = bmax > 0 ? '<i class="gb' + (b > 0 ? '' : ' ghost') + '">+' + b + '</i>' : '';
+      return labelHtml(gateLabelOf(sd, S.squad)) + chip;
     });
     el.laneL.innerHTML = htmls[0];
     el.laneR.innerHTML = htmls[1];
     /* 식이 길면 좌·우 글자를 접어 식에 폭을 내준다(모바일) */
     var raw = [0, 1].map(function (sd) {
       return (choice >= 0 && sd !== choice) ? '소멸'
-        : gateLabelOf(sd, S.squad) + (gateBonusOf(sd) ? ' +9' : '');
+        : gateLabelOf(sd, S.squad) + ((S.gates[sd] && S.gates[sd].bmax) ? ' +9' : '');  /* B(심층2): 고스트 칩 폭도 길이 계산에 포함 */
     });
     /* F: 소멸한 쪽 버튼만 옅게 — 이동(회피) 자체는 막지 않으므로 disabled는 쓰지 않는다 */
     for (var bi = 0; bi < el.laneBtns.length; bi++) {
@@ -1044,6 +1385,33 @@
     /* G(6차): 보스 식은 고정 높이(21px)+overflow hidden에 글자 위아래가 잘렸다.
        보스 프롬프트일 때만 boss-on을 붙여 CSS가 높이를 확보하게 한다 */
     el.prompt.classList.toggle('boss-on', html.indexOf('boss-q') >= 0);
+  }
+
+  /* B(심층2-3): 보스 식 가독성 — 분수는 가로줄 분수(위/아래)로, 거듭제곱은
+     위첨자로 그린다. 종전 '−1/2'·'(−2)²'는 작은 글씨에서 부호·지수 위치가
+     뭉개져 중1이 가장 헷갈리는 지점이 그대로 약점이었다. 값·문항은 불변,
+     표시만 바꾼다. 스크린리더용으로 분수에는 원래 '1/2' 라벨을 남긴다. */
+  function bossExprHtml(s) {
+    return String(s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/(\d+)\/(\d+)/g, '<span class="fr" role="math" aria-label="$1/$2"><span class="fr-n">$1</span><span class="fr-d">$2</span></span>')
+      .replace(/²/g, '<sup>2</sup>').replace(/³/g, '<sup>3</sup>');
+  }
+  /* B(심층2-3): 남은 초 칩을 식 바로 옆에 둔다 — 종전에는 5px 바만 있어
+     몇 초 남았는지 눈대중으로만 알 수 있었다. aria-live 프롬프트 안에
+     있지만 aria-hidden이라 초마다 읽히지 않는다. */
+  function bossPromptHtml(lbl, q, sec) {
+    return '<span class="boss-q"><span class="lbl">' + lbl + '</span><b>' + bossExprHtml(q) + '</b>' +
+      (sec ? '<span class="boss-sec" aria-hidden="true">⏱ ' + sec + '초</span>' : '') + '</span>';
+  }
+  /* B(심층2-3): 선택지 버튼 한 곳에서 칠한다 — 값(분수 표기)·번호·
+     스크린리더 라벨·오답 제외 상태를 새 문항/재도전이 똑같이 쓴다. */
+  function paintBossBtn(btn, i, o, elim) {
+    btn.className = elim ? 'elim' : '';
+    btn.disabled = !!elim;
+    btn.querySelector('.ov').innerHTML = bossExprHtml(fmtOpt(o.v));
+    btn.querySelector('i').textContent = String(i + 1);
+    btn.setAttribute('aria-label', '선택지 ' + (i + 1) + ': ' + fmtOpt(o.v) + (elim ? ' (오답으로 제외됨)' : ''));
   }
 
   /* C(5차): 상단 안내 = 목표/상태만. 현재 분대 수는 하단 배지가 전담하므로
@@ -1068,7 +1436,7 @@
     if (!sign) {
       if (S.multSign && !S.multTie) {
         S.multTie = true;
-        if (canToast) { S.multToastAt = now; toast('병력이 바뀌어 지금은 동점 — 어느 쪽을 깨도 같은 결과', 2000); }
+        if (canToast) { S.multToastAt = now; toast('지금은 동점 — 어느 쪽을 깨도 같은 결과', 2000); }
       }
       return;
     }
@@ -1078,9 +1446,50 @@
     S.multTie = false;
     if (hadSign && canToast) {
       S.multToastAt = now;
-      toast('병력이 바뀌어 유리한 쪽이 바뀌었다 — 더해지는 양 다시 비교!', 2200);
+      toast('유리한 쪽이 바뀌었다 — 더해지는 양 다시 비교!', 2200);
     }
   }
+
+  /* ── C(심층3): 첫 플레이 코치 ─────────────────────────────────────
+     종전 첫 안내는 레인 버튼 사이의 작은 ↔(모바일에선 글자 숨김)와
+     '식 비교 · 조준만 깨짐' 프롬프트뿐이라, 처음 온 학생은 (1) 어디를
+     끌어야 하는지 (2) 식을 어떻게 판단하는지 (3) 중앙에 서면 안 깨지는지를
+     첫 게이트가 닥칠 때까지 알 수 없었다. 기록이 없는 기기의 ① 첫 두
+     게이트에서만 단계 안내를 띄우고, 움직이면 판단법으로, 두 번째
+     게이트를 지나면 스스로 사라진다. 본체는 pointer-events:none이라
+     안내가 떠 있어도 드래그·탭이 그대로 먹는다. */
+  var coachMoved = false, coachDismissed = false, coachSig = '';
+  function coachEligible() {
+    return screen === 'play' && S && S.mode === 'campaign' && S.stageIdx === 0 &&
+      !coachDismissed && !(save.best && save.best.score > 0) && !save.cleared && !(save.stage > 0);
+  }
+  function updateCoach() {
+    if (!el.coach) return;
+    var showIt = coachEligible() && S.phase === 'gate' && S.ri <= 1 && gateChoiceSide() < 0 && !paused && !wrongHold;
+    if (!showIt) {
+      if (coachSig !== '') { coachSig = ''; el.coach.hidden = true; }
+      return;
+    }
+    var ico, title, body;
+    if (!coachMoved && S.ri === 0) {
+      ico = '↔'; title = '먼저 움직여 보세요';
+      body = '<b>게임 화면</b>을 좌우로 끌기 · ← → 꾹 · 1/2 · 아래 버튼. 사격은 자동이에요.';
+    } else {
+      ico = '🎯'; title = '어느 쪽이 더 커질까요?';
+      body = '지금 <b>' + D.disp(S.squad) + '명</b>에 왼쪽 <b>' + gateLabelOf(0, S.squad) +
+        '</b>, 오른쪽 <b>' + gateLabelOf(1, S.squad) + '</b>를 각각 적용해 비교하세요. ' +
+        '더 큰 쪽 장벽 앞에 서면 깨져요. <b>중앙은 어느 쪽도 안 깨져요.</b>';
+    }
+    var sig = ico + '|' + title + '|' + body;
+    if (sig === coachSig) return;
+    coachSig = sig;
+    if (el.coachIco) el.coachIco.textContent = ico;
+    if (el.coachTitle) el.coachTitle.textContent = title;
+    if (el.coachBody) el.coachBody.innerHTML = body;
+    el.coach.hidden = false;
+  }
+  function coachNoteMove() { if (!coachMoved) { coachMoved = true; updateCoach(); } }
+
   function promptGate() {
     /* F: 깨기 전에는 확정 규칙을, 깬 뒤에는 확정 결과를 같은 자리에 알린다 */
     if (gateChoiceSide() >= 0) {
@@ -1088,18 +1497,41 @@
     }
     var coreOpen = S.gateZ <= GATE_CONFIRM_Z;
     if (S.multRound) {
-      /* 손익 스캐폴드: 결과값은 주지 않고 '더해지는 양' 비교법만 짚는다 */
-      return srSquad() + '<span class="pm">' + (coreOpen
-        ? '배율 게이트 — 더해지는 양이 큰 쪽을 깨면 확정!'
-        : '배율 게이트 — ×2는 병력만큼, ×1.5는 절반만큼 늘어남. 더해지는 양 비교!') +
-        (S.riskRound ? ' 장애물을 피하며 쏴라' : '') + '</span>';
+      /* A(2회차) 손익 스캐폴드: 결과값·어느 쪽이 유리한지는 주지 않되,
+         이번 라운드의 실제 배율·상대 덧셈만 짚는다(종전에는 ×2·×1.5를
+         둘 다 적어 지금 식이 어느 쪽인지 한 번 더 골라 읽어야 했다).
+         동점·뒤집힘·경계 근접(|차이|≤1 — 시작 차이 3~3.5라 평소엔 안 뜬다)은
+         토스트 쿨다운에 묻혀도 안내문에 남아 계속 읽힌다. 리스크는 종류별
+         대응법까지 적어 시작 토스트를 놓쳐도 알 수 있게 한다. */
+      var mulD = S.round.L.op === '×' ? S.round.L : (S.round.R.op === '×' ? S.round.R : null);
+      var addD = S.round.L.op === '+' ? S.round.L : (S.round.R.op === '+' ? S.round.R : null);
+      var mdiff = gateValOf(0, S.squad) - gateValOf(1, S.squad);
+      var msign = mdiff > 0 ? 1 : (mdiff < 0 ? -1 : 0);
+      var risk = !S.riskRound ? '' : (S.riskKind === 'trap' ? ' · 함정 피해서'
+        : (S.riskKind === 'barricade' ? ' · 방벽 쏴서' : ' · 장애물 주의'));
+      /* B(심층2): 종전 안내문은 모바일 한 줄(nowrap+ellipsis)에서 뒷부분이
+         잘렸고, 동점·뒤집힘·보호막 해제 상태에서는 배율 뜻 설명이 통째로
+         사라져 정작 확정 순간에 비교 기준이 없었다. 상태 문구를 짧게 줄이고
+         '×m=늘어나는 양 vs +a' 스캐폴드를 모든 상태에 상시 붙인다.
+         어느 쪽이 큰지는 말하지 않는다(병력 수와 +a의 비교는 학생 몫). */
+      var scaffold = (mulD && addD)
+        ? '×' + D.disp(mulD.x) + '=' + (mulD.x === 2 ? '병력' : '병력½') + ' vs +' + D.disp(addD.x)
+        : '×2=병력 · ×1.5=병력½';
+      var head;
+      if (!msign) head = '동점! 같은 결과';
+      else if (S.multSign0 && msign !== S.multSign0) head = '유리한 쪽 바뀜!';
+      else if (Math.abs(mdiff) <= 1) head = '손익 경계 근처!';
+      else if (coreOpen) head = '깨면 확정!';
+      else head = '증가량 비교!';
+      return srSquad() + '<span class="pm">' + head + ' · ' + scaffold + risk + '</span>';
     }
     if (!coreOpen) {
       var bmax = S.gates && S.gates[0] ? (S.gates[0].bmax || 0) : 0;
-      return srSquad() + '<span class="pm">식 먼저 비교 — 보호막이 풀리면 조준 레인만 깨진다' +
-        (bmax ? ' · 원래 식 고정, 보너스 칩 최대 +' + bmax : ' · 보너스 없음, 식 비교만') + '</span>';
+      /* B(심층2): 한 줄 안내가 모바일에서 잘리지 않게 핵심만 남긴다 */
+      return srSquad() + '<span class="pm">식 비교 · 조준만 깨짐' +
+        (bmax ? ' · 보너스 최대 +' + bmax : ' · 보너스 없음') + '</span>';
     }
-    return srSquad() + '<span class="pm">조준 레인 장벽만 깨진다 · 중앙에서는 안 깨짐 — 더 큰 쪽을 깨라!</span>';
+    return srSquad() + '<span class="pm">조준 레인만 깨짐 · 중앙은 안 깨짐 — 더 큰 쪽!</span>';
   }
 
   /* 분대 수가 바뀌면(배럴·피격) 숨김 텍스트의 현재 수도 즉시 갱신 */
@@ -1138,6 +1570,7 @@
   var KEY_DAMP = 24;            /* 키를 놓으면 거의 바로 선다 (종전 18 — 정지 거리 약 25% 단축) */
   var steerVel = 0;             /* 분대 횡속도 px/s (월드 x = 분대 평면 화면 px) */
   var lastDragSpeed = 0, lastDragEndT = -1e9;  /* B(7차): 직전 스와이프 손 속도 기억 — 연속 스와이프 게인 연속성 */
+  var lastDragDir = 0;  /* C1: 직전 스와이프 방향 — 반대 방향으로 되쓸 때는 게인 시드를 버린다(아래 dragMove) */
   var steerKey = false;         /* 현재 속도가 키보드에서 왔는지 — 감쇠를 달리한다 */
   var keyHoldT = 0;             /* 같은 방향 키를 누른 누적 시간 — 길게 누를수록 최고 속도가 오른다 */
   var keyDirPrev = 0;
@@ -1215,9 +1648,14 @@
      '중앙(미정)'으로 보아 어느 장벽도 깎지 않는다 — 레인을 골라 붙어야 깨진다. */
   function gateAimLane() {
     if (!S || S.phase !== 'gate') return -1;
-    var ax = steerAimX(), dz = Math.max(24, G.road * 0.15);
+    var ax = steerAimX(), dz = gateAimDead();
     return ax < -dz ? 0 : (ax > dz ? 1 : -1);
   }
+  /* A2(심층): 사격 데드존 반폭 — 표시(글로우·마커)가 gateAimLane과 같은
+     경계를 쓰게 한곳에서 정의한다. 종전 글로우는 laneOf(±5px) 기준이라
+     중앙에서 10px만 벗어나도 한쪽 레인이 확정처럼 밝았지만, 실제로는
+     데드존(±15% 도로) 안이라 어느 장벽도 깎이지 않아 피드백이 거짓말을 했다. */
+  function gateAimDead() { return Math.max(24, G.road * 0.15); }
 
   /* 레인 버튼 표시를 조준 레인과 동기화 — 경계(-1)면 어느 쪽도 켜지 않아
      '아직 안 정해졌다'가 버튼에서도 그대로 읽힌다 */
@@ -1259,6 +1697,7 @@
     S.steerTo = target;
     steerVel = 0; steerKey = false;    /* 버튼 지시가 관성을 덮는다 */
     S.lane = i;
+    coachNoteMove();  /* C(심층3) */
     syncLaneButtons();
     if (moving) SFX.play('lane', { dir: i === 0 ? -1 : 1 });
     else SFX.play('click');
@@ -1275,7 +1714,12 @@
   }
 
   function updatePlayer(dt) {
-    var dir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
+    /* A2(심층): 양쪽 키를 동시에 누르면 멈추지 않고 '마지막에 누른 쪽'이 이긴다.
+       방향 전환 시 반대 키를 먼저 누르고 옛 키를 늦게 떼는 흔한 입력에서
+       dir=0이 돼 분대가 한 박자 서 버리던 문제를 없앤다. 마지막 키를 떼면
+       아직 눌려 있는 반대 키로 자연히 돌아간다(keyLast는 keydown에서 갱신). */
+    var dir = (keys.left && keys.right) ? (keyLast || 0)
+      : (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
     if (ptr && ptr.dragging) {
       /* px는 pointermove가 직접 민다 — 여기서 또 움직이면 이중 이동이 된다.
          드래그 속도는 미리보기(ptr.vel)에만 있고, 놓는 순간 관성으로 넘어간다. */
@@ -1331,8 +1775,17 @@
     }
     /* A(6차): 드래그 중에는 표시 위치(viewX)가 손을 더 바짝 따라온다 —
        판정 위치(px)와 보이는 분대가 어긋나면 조준이 늦게 느껴진다.
-       관성·버튼 이동에서는 종전보다 살짝만 빠르게 해 기울기 연출을 남긴다. */
-    var viewRate = (ptr && ptr.dragging) ? 34 : 22;
+       관성·버튼 이동에서는 종전보다 살짝만 빠르게 해 기울기 연출을 남긴다.
+       A2(심층): 고정 추종률이면 빠른 스와이프(분대 속도 약 1280px/s)에서
+       정상 상태 지연이 속도/추종률 ≈ 38px까지 벌어져, 보이는 분대·탄 출발점
+       (viewX 기준)이 판정 위치(px)보다 레인 반폭의 절반만큼 뒤에 있었다.
+       지연 거리에 비례해 추종률을 올리는 비선형 스프링으로 바꾸면 작은
+       지연에서는 종전 기울기 연출이 남고, 큰 지연에서만 바짝 붙는다
+       (위 예에서 지연 약 38px → 약 20px, 키보드 최고속도에서는 20px → 13px).
+       모션 축소에서는 잔상 같은 뒤처짐 자체를 줄인다. */
+    var viewLag = Math.abs(S.px - S.viewX);
+    var viewRate = ((ptr && ptr.dragging) ? 34 : 22) + Math.min(58, viewLag * 1.1);
+    if (reducedMotion()) viewRate += 30;
     S.viewX = lerp(S.viewX, S.px, 1 - Math.exp(-viewRate * dt));
     if (Math.abs(S.viewX - S.px) < 0.15) S.viewX = S.px;
     pushXHist();                    /* 뒷줄이 시차를 두고 따라오는 스네이크 대형 */
@@ -1395,7 +1848,7 @@
     /* ── 장벽을 못 부수고 그대로 들이받았다 ── */
     if (!gt.broken) {
       S.stat.total++; row.total++;
-      S.combo = 0; if (S.feverOn) endFever(true);  /* E(6차): 충돌 상실 */
+      breakCombo();  /* C(심층2): 충돌 상실 */
       var shielded = S.shield;
       if (shielded) {
         S.shield = false; S.shieldFlash = 0.7;
@@ -1403,7 +1856,11 @@
         toast('실드가 충돌을 막아냈다');
         shieldBreakFx(undefined, undefined, lane === 0 ? -1 : 1);  /* F(7차): 정면 충돌 지점부터 금·파편 */
       }
-      if (S.mode === 'endless' && !shielded) S.hearts = Math.max(0, S.hearts - 1);
+      if (S.mode === 'endless' && !shielded) {
+        S.hearts = Math.max(0, S.hearts - 1);
+        /* D(심층3): 게이트에서 하트를 잃는 순간이 HUD 숫자만 바뀌어 조용했다 */
+        if (S.hearts > 0) toast('💔 하트 −1 · 남은 하트 ' + S.hearts, 1900, true);
+      }
       S.squad = clamp(before - (shielded ? 0 : 1), 1, SQ_MAX);
       slamGate(lane, shielded ? 0 : 1);
       showFeedBlocked(chosenSide, n, cho);
@@ -1462,13 +1919,17 @@
       if (S.combo >= 3) { comboPop('COMBO ×' + S.combo); SFX.play('combo', { n: Math.min(9, S.combo) }); }
       syncHUD();
       /* D: 콤보 3 이상은 comboPop이 연속 수를 이미 보여 주므로 성공 피드 생략 (전환 팝업과도 중복) */
-      if (!wiped && added > 0 && S.combo < 3) showFeedGood(S.combo);  /* C(5차): 전환 수치는 중단 팝업이 전담 */
+      if (!wiped && S.combo < 3) showFeedGood(S.combo, before, choR, othR);  /* D(심층2): 줄어드는 정답(덜 손해)도 긍정 피드백 */
     } else {
-      S.combo = 0;
-      if (S.feverOn) endFever(true);  /* E(6차): 오답 상실 */
+      breakCombo();  /* C(심층2): 오답 상실 */
       var code = (S.gates[chosenSide].def && S.gates[chosenSide].def.miss) || 'order-mixed';
       S.stat.misses[code] = (S.stat.misses[code] || 0) + 1;
-      if (S.mode === 'endless') S.hearts = Math.max(0, S.hearts - 1);
+      /* D(심층3): 실드가 분대를 지켰는데 하트만 줄던 모순 — 충돌 방어와 같은 규칙으로.
+         실드가 없을 때만 하트 −1이고, 잃는 순간을 알린다. */
+      if (S.mode === 'endless' && !wrongShielded) {
+        S.hearts = Math.max(0, S.hearts - 1);
+        if (S.hearts > 0) toast('💔 하트 −1 · 남은 하트 ' + S.hearts, 1900, true);
+      }
       SFX.play('gateDown'); SFX.play('miss');
       passBad(lane, choR, othR, before);
       showFeedBad(code, chosenSide, otherSide, n, choR, othR);
@@ -1505,6 +1966,20 @@
     }
   }
 
+  /* C(심층2): 콤보 상실 공통 처리 — 종전엔 칩이 조용히 사라져 몇 연속을
+     잃었는지, 피버 직전(2연속)이었는지 알 수 없었다. 3연속 이상을 잃을
+     때만 알약으로 남긴다(피버 종료 알약과는 태그가 달라 함께 읽힌다).
+     오답 카드가 덮는 경우에도 float 수명은 일시정지 중 얼어 재개 뒤 보인다 */
+  function breakCombo() {
+    var lost = S.combo || 0;
+    S.combo = 0;
+    if (lost >= 3 && S.floats && !S.done) {
+      var cb = proj(S.viewX || 0, 0, G.zSquad);
+      float(cb.x, cb.y - 92, '콤보 ×' + lost + ' 끊김', '#ffb08a', 15, 'comboBreak');
+    }
+    if (S.feverOn) endFever(true);
+  }
+
   /* ---------------------------------------------------------------- fever */
   /* E: 피버 점화/소멸 연출 — 지속시간·배율 수치는 그대로, 분대 발밑 금빛 폭발만 추가 */
   function startFever() {
@@ -1525,7 +2000,7 @@
     S.hitstop = Math.max(S.hitstop || 0, 0.035);   /* 점화 순간 짧은 히트스톱 */
     flash('rgba(245,166,35,.18)', 0.22);           /* 플래시 상한 0.22 유지 — 전면 흰 플래시 아님 */
   }
-  function endFever(lost) {
+  function endFever(lost, expired) {  /* C(심층2): expired=자연 만료(정리 호출과 구분) */
     var wasOn = !!S.feverOn;
     S.feverOn = false; S.feverT = 0;
     document.body.classList.remove('fever');
@@ -1539,10 +2014,17 @@
       if (lost) {
         burst(ex0, eb.y - 20, 14, '#ff9a7a', 0.7);
         ring(ex0, eb.y - 14, 'rgba(255,120,90,.85)', 56);
-        if (S.floats) float(ex0, eb.y - 66, 'FEVER 종료', '#ffab8a', 15, 'feverEnd');
+        if (S.floats) float(ex0, eb.y - 66, 'FEVER 종료 — 콤보 끊김', '#ffab8a', 16, 'feverEnd');
       } else {
         burst(ex0, eb.y - 20, 12, '#c9a86a', 0.55);
         ring(ex0, eb.y - 14, 'rgba(220,180,110,.8)', 52);
+        /* C(심층2): 자연 만료는 종전엔 배지가 조용히 사라지고 공용 expire음만
+           울려, 피버가 끝난 것인지·왜 꺼졌는지 알 수 없었다. 콤보는 살아
+           있으므로(콤보 리셋은 항상 lost 경로) 다음 정답 재점화까지 알린다.
+           스테이지 정리 호출(expired 없음)은 카드 화면에 띄우지 않는다 */
+        if (expired && S.floats) float(ex0, eb.y - 66,
+          S.combo >= 3 ? 'FEVER 시간 만료 — 다음 정답 재점화' : 'FEVER 시간 만료',
+          '#ffd9a0', 15, 'feverEnd');
       }
     }
   }
@@ -1566,6 +2048,11 @@
     el.bossRow.classList.remove('on');
     el.bossTag.classList.add('on');
     el.bossShield.textContent = b.hp;
+    /* B(심층2-3): 태그는 실제 보스 이름·최대 겹수를 말한다 — 종전엔 전 스테이지
+       '모선 · 실드 N'이라 이름이 틀리고 몇 겹 중 몇 겹인지 알 수 없었다 */
+    if (el.bossTagName) el.bossTagName.textContent = b.name.replace(/^보스 · |^최종 보스 · /, '');
+    if (el.bossTagMax) el.bossTagMax.textContent = '/' + b.hp + '겹';
+    if (el.bossTagOh) { el.bossTagOh.textContent = ''; el.bossTagOh.style.display = 'none'; }
     el.timerbar.classList.remove('on');
     hideFeed();
     setPrompt('<span class="boss-q"><span class="lbl">보스 등장</span><b>' + b.name + '</b></span>');
@@ -1581,21 +2068,15 @@
     if (b.cur && q.q === b.cur.q.q && b.left.length) { b.left.unshift(q); q = b.left.pop(); }
     var opts = shuffle([{ v: q.a, ok: true }].concat(q.opts.map(function (o) { return { v: o.v, code: o.code, ok: false }; })));
     var bt = bossTimeLimit();
-    b.cur = { q: q, opts: opts, t: bt, total: bt, attempted: false, locked: false, beepSec: 0 };
+    b.cur = { q: q, opts: opts, t: bt, total: bt, attempted: false, locked: false, beepSec: 0, elim: [] }; /* B(심층2-3): 오답 제외 목록 */
     S.phase = 'boss';
     S.flowT = 0;
     el.timerbar.classList.add('on');
     el.bossRow.classList.add('on');
     el.laneBar.classList.add('off');
     hideFeed();
-    el.bossBtns.forEach(function (btn, i) {
-      var o = opts[i];
-      btn.className = '';
-      btn.disabled = false;
-      btn.querySelector('.ov').textContent = fmtOpt(o.v);
-      btn.querySelector('i').textContent = String(i + 1);
-    });
-    setPrompt('<span class="boss-q"><span class="lbl">방패의 식</span><b>' + q.q + '</b></span>');
+    el.bossBtns.forEach(function (btn, i) { paintBossBtn(btn, i, opts[i], false); });
+    setPrompt(bossPromptHtml('방패의 식', q.q, bt));
     updateTimerUI();
   }
 
@@ -1622,6 +2103,7 @@
     if (!S || S.phase !== 'boss') return;
     var b = S.boss, cur = b.cur;
     if (!cur || cur.locked) return;
+    if (cur.elim && cur.elim.indexOf(i) >= 0) return; /* B(심층2-3): 제외된 오답은 키보드(1~4)로도 다시 고를 수 없다 */
     var o = cur.opts[i];
     if (!o) return;
     var ok = !!o.ok;
@@ -1638,6 +2120,10 @@
       S.score += gained;
       S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
       if (S.combo >= 3 && !S.feverOn) startFever();
+      /* C(심층2): 보스 정답도 게이트와 같은 콤보 팝·소리 — 종전엔 칩 숫자만
+         바뀌어 피버가 왜 켜졌는지(3연속) 보스전에서는 연결이 안 보였다.
+         2연속은 게이트의 성공 피드('2연속')에 대응하는 예고로 함께 띄운다 */
+      if (S.combo >= 2) { comboPop('COMBO ×' + S.combo); SFX.play('combo', { n: Math.min(9, S.combo) }); }
       S.boss.hp--;
       b.wear = 0;
       /* C: ⑤ 결전 — 최종 보스 실드 절반 이하 과열. 정답 3연속마다 1겹 추가 파괴.
@@ -1686,23 +2172,41 @@
       syncHUD();
     } else {
       cur.locked = true;
-      S.combo = 0; if (S.feverOn) endFever(true);  /* E(6차): 오답 상실 */
-      if (b.overheat > 0) { var osp2 = shieldPoint(); float(osp2.x, osp2.y + 54, '과열 연속 끊김', '#ffab8a', 15, 'overheatCut'); }  /* E(6차): 핍이 조용히 비지 않게 */
-      b.overheat = 0;                              /* C: 과열은 정답 연속일 때만 쌓인다 */
+      breakCombo();  /* C(심층2): 보스 오답 상실 */
       var code = o.code || 'order-mixed';
       S.stat.misses[code] = (S.stat.misses[code] || 0) + 1;
+      /* B(2회차): 반격 손실은 게이트 접촉과 같은 피해 알약으로 실제 감소량을
+         보여 준다 — 종전엔 하단 배지 숫자만 조용히 줄었다. 바닥(1명)에 걸려
+         덜 줄거나 안 줄면 그만큼만/생략해 거짓 숫자를 띄우지 않는다.
+         피해 알약이 경쟁 표시 수명을 줄이므로 과열 끊김 알약보다 먼저 띄운다 */
+      var prevSquadW = S.squad;
       S.squad = Math.max(1, Math.round((S.squad - 2) * 10) / 10);
+      var lossW = Math.round((prevSquadW - S.squad) * 10) / 10;
+      S.hurtFxT = 0.38; S.hurtFxDir = 0;  /* B(2회차): 분대 피격 글로우 (표시 전용) */
+      if (lossW > 0) { var wcp = proj(0, 0, 520); float(wcp.x, wcp.y - 54, '반격 −' + D.disp(lossW), '#ffc2cd', 24, 'dmg'); }
+      if (b.overheat > 0) { var osp2 = shieldPoint(); float(osp2.x, osp2.y + 54, '과열 연속 끊김', '#ffab8a', 15, 'overheatCut'); }  /* E(6차): 핍이 조용히 비지 않게 */
+      b.overheat = 0;                              /* C: 과열은 정답 연속일 때만 쌓인다 */
       b.pending = 'stay';
       b.hitT = 0;
       S.phase = 'bossHit';
-      S.flowT = 3.0;
+      S.flowT = 4.8;  /* D(심층2): 설명 배너 읽을 시간과 재도전 시작을 맞춤(종전 3초에 배너 강제 종료) */
+      /* B(심층2-3): 고른 오답은 재도전에서도 제외 상태로 남기고(종전엔 버튼이
+         전부 되살아나 같은 오답을 또 눌러 반격을 반복해서 맞을 수 있었다),
+         설명 배너가 알려 주는 정답이 어느 버튼인지도 함께 연결해 보여 준다 */
+      if (cur.elim && cur.elim.indexOf(i) < 0) cur.elim.push(i);
       el.bossBtns[i].className = 'bad';
-      el.bossBtns.forEach(function (btn) { btn.disabled = true; });
-      SFX.play('miss'); SFX.play('hurt');
-      shake(13); flash('rgba(255,70,90,.2)', 0.6);
-      var cp = proj(0, 0, 520);
-      burst(cp.x, cp.y - 20, 20, '#ff8fa3', 1);
-      showBossFeed(code, cur.q);
+      el.bossBtns.forEach(function (btn, bi) {
+        btn.disabled = true;
+        if (cur.opts[bi].ok) {
+          btn.className = 'reveal';
+          btn.setAttribute('aria-label', '선택지 ' + (bi + 1) + ': ' + fmtOpt(cur.opts[bi].v) + ' (정답)');
+        }
+      });
+      /* C(심층1): 반격은 예고(눈 글로우·조준선 0.25초) 뒤에 꽂힌다 —
+         흔들림·플래시·파편·피격음은 빔이 닿는 순간(updateBossFx)으로 미뤄
+         '맞았다'는 감각과 빔 착탄이 같은 프레임에 온다. 병력 손실·시간은 종전 그대로 */
+      SFX.play('miss');
+      showBossFeed(code, cur.q, o.v);
       syncHUD();
     }
   }
@@ -1726,7 +2230,8 @@
       shake(22); flash('rgba(255,232,190,.26)', 0.9);
       el.bossRow.classList.remove('on');
       el.timerbar.classList.remove('on');
-      setPrompt('<span class="boss-q"><span class="lbl">방패 파괴</span><b>' + b.name + ' 격파!</b></span>');
+      /* B(2회차): 격파 프롬프트는 파괴·착탄 순간(2-a/2-b)에 이미 띄웠다 —
+         여기서 같은 문구를 다시 넣으면 aria-live가 두 번 읽는다 */
       SFX.play('bossWin');
       return;
     }
@@ -1736,10 +2241,11 @@
       b.cur.beepSec = 0;
       S.phase = 'boss';
       hideFeed();
+      /* B(2회차): 설명 배너가 닫히고 버튼이 다시 켜지는 재시도 시작을
+         라벨로 알린다 — 종전엔 타이머만 조용히 가득 차서 시작을 놓치기 쉬웠다 */
+      setPrompt(bossPromptHtml('다시 도전', b.cur.q.q, b.cur.total));
       el.bossBtns.forEach(function (btn, i) {
-        btn.className = '';
-        btn.disabled = false;
-        btn.querySelector('.ov').textContent = fmtOpt(b.cur.opts[i].v);
+        paintBossBtn(btn, i, b.cur.opts[i], !!(b.cur.elim && b.cur.elim.indexOf(i) >= 0));
       });
       updateTimerUI();
       return;
@@ -1883,7 +2389,18 @@
     /* E: 연출 전용 상태(_fx*) — 보스 HP·시간·피해 수치와 분리해 전이만 감지한다.
        bossAnswer/afterBossHit 등 다른 영역 함수를 건드리지 않고 타격감을 얹기 위함. */
     if (b._fxHitT > 0) b._fxHitT = Math.max(0, b._fxHitT - d);
+    /* C(심층1): 반격 스트라이크 — 예고 구간(0.65→0.40)이 끝나 빔이 꽂히는
+       프레임에 파편·링·흔들림·플래시·피격음을 한 번에 낸다 */
+    var hurtPrev = b._fxHurtT || 0;
     if (b._fxHurtT > 0) b._fxHurtT = Math.max(0, b._fxHurtT - d);
+    if (hurtPrev > 0.40 && b._fxHurtT <= 0.40 && !b._fxHurtStruck) {
+      b._fxHurtStruck = true;
+      var hcp = proj(0, 0, 520);
+      burst(hcp.x, hcp.y - 20, 24, '#ff8fa3', 1.1);
+      ring(hcp.x, hcp.y - 18, '#ff8fa3', 64);
+      shake(13, 0, 1); flash('rgba(255,70,90,.2)', 0.6);
+      SFX.play('hurt');
+    }
     if (b._fxLandT > 0) b._fxLandT = Math.max(0, b._fxLandT - d);
 
     /* D(7차): _fxHp는 '화면에 보이는 실드 겹 수'다. 정답 파괴는 일제 포격
@@ -1898,10 +2415,13 @@
       S.hitstop = Math.max(S.hitstop || 0, died ? 0.08 : 0.04);
       sparks(sp0.x, sp0.y, died ? 30 : 18, died ? '#ffe6a8' : '#bdf3ff', died ? 1.25 : 0.95);
       b._fxHp = b.hp;
+      /* B(2회차): 격파 문구는 실드가 깨지는 이 순간에 — 종전엔 폭발 뒤에도
+         프롬프트에 옛 식이 1.5초쯤 남아 있다가 bossDown에야 바뀌었다 */
+      if (died) setPrompt('<span class="boss-q"><span class="lbl">방패 파괴</span><b>' + b.name + ' 격파!</b></span>');
     } else if (b.hp > b._fxHp) b._fxHp = b.hp;
 
     /* 오답 반격 — 예고 글로우/빔 타이머 시작 (drawBossScene이 그린다) */
-    if (S.phase === 'bossHit' && b.pending === 'stay' && b._fxPhase !== 'bossHit') b._fxHurtT = 0.65;
+    if (S.phase === 'bossHit' && b.pending === 'stay' && b._fxPhase !== 'bossHit') { b._fxHurtT = 0.65; b._fxHurtStruck = false; }
 
     /* 등장 착지 — appear가 끝나면 충격 링 + 먼지 + 짧은 히트스톱 */
     if (S.phase === 'bossIn' && !b._fxLanded && b.appear >= 0.99) {
@@ -1984,6 +2504,8 @@
         shake(impDied ? 18 : 8);
         flash('rgba(255,230,160,.14)', 0.35);
         if (imp) float(S.volley.spot.x, S.volley.spot.y - 10, '+' + imp.gained, '#ffe6a8', 18);
+        /* B(2회차): 격파 문구도 착탄과 같은 프레임에 (2-a와 같은 문구) */
+        if (impDied) setPrompt('<span class="boss-q"><span class="lbl">방패 파괴</span><b>' + b.name + ' 격파!</b></span>');
         if (b._fxOverheatOn) {
           b._fxOverheatOn = false;
           burst(S.volley.spot.x, S.volley.spot.y, 26, '#ffb36b', 1.1);
@@ -2136,6 +2658,10 @@
     S.score += 500;
     save.stage = Math.max(save.stage || 0, Math.min(stagesOf().length - 1, S.stageIdx + 1));
     if (S.stageIdx >= stagesOf().length - 1) { save.cleared = true; save.stage = stagesOf().length - 1; S.finishedAll = true; }
+    /* D(심층3): 클리어 화면에서 창을 닫아도 오개념이 남고,
+       이어하기가 다음 스테이지·누적 점수에서 이어진다 */
+    flushMisses();
+    if (!S.finishedAll) snapshotRun(Math.min(stagesOf().length - 1, S.stageIdx + 1));
     saveNow();
     SFX.play('clear');
     if (S.stageIdx >= stagesOf().length - 1) { endRun('campaign'); return; }
@@ -2145,17 +2671,47 @@
     el.clearConc.innerHTML = st.recap;
     var srow = S.stat.rows[S.stageIdx] || { firstTry: 0, total: 0 };
     var sacc = srow.total ? srow.firstTry / srow.total : 0;
+    /* A(심층2): 정답률 행은 n/total과 중복이라 %를 그 행에 합치고, 최대 콤보는
+       누적값임을 라벨에 드러낸다(이번 스테이지 값으로 오해하던 문제). */
     el.clearRows.innerHTML =
       '<div><span>누적 점수</span><b>' + S.score.toLocaleString() + '</b></div>' +
-      '<div><span>이번 스테이지 정답</span><b>' + srow.firstTry + '<em>/' + srow.total + '</em></b></div>' +
+      '<div><span>이번 스테이지 정답</span><b>' + srow.firstTry + '<em>/' + srow.total + ' · ' + Math.round(sacc * 100) + '%</em></b></div>' +
       '<div><span>클리어 보너스</span><b>+500</b></div>' +  /* E(6차): 누적 점수에 섞여 있던 +500을 드러낸다 */
-      '<div><span>최대 콤보</span><b>' + S.maxCombo + '</b></div>' +
-      '<div><span>이번 정답률</span><b>' + Math.round(sacc * 100) + '<em>%</em></b></div>';
+      '<div><span>누적 최대 콤보</span><b>' + S.maxCombo + '</b></div>';
+    /* A(심층2): 이번 스테이지 오개념 요약 — 종전 클리어 화면은 점수뿐이라
+       무엇을 틀렸는지 최종 리포트까지 가야 알 수 있었다. enterStage 기준점과의 차이만 센다. */
+    if (el.clearMiss) {
+      var base = S.missBase || {};
+      var stageMisses = Object.keys(S.stat.misses).map(function (code) {
+        var m = EXTRA_MISS[code] || MISS[code] || { label: code, note: '' };
+        return { label: m.label, note: m.note, count: S.stat.misses[code] - (base[code] || 0) };
+      }).filter(function (m) { return m.count > 0; }).sort(function (a, b) { return b.count - a.count; });
+      el.clearMiss.innerHTML = stageMisses.length
+        ? '<b class="cm-h">이번 스테이지에서 헷갈린 개념</b>' + stageMisses.slice(0, 2).map(function (m) {
+            return '<p><b>' + m.label + '</b> ×' + m.count + ' — ' + m.note + '</p>';
+          }).join('')
+        : '<b class="cm-h">🎉 이번 스테이지 오개념 없음</b><p>함정에 한 번도 걸리지 않았어요. 이 감각 그대로 다음 스테이지로!</p>';
+      el.clearMiss.classList.toggle('clean', !stageMisses.length);
+    }
     var nxt = stagesOf()[S.stageIdx + 1];
     el.clearNext.textContent = nxt ? '다음 · ' + nxt.badge + ' ' + nxt.name + ' →' : '다음 스테이지 →';  /* E(6차): 전환 목적지 예고 */
     el.clearNext.style.display = '';
+    /* A(심층2): 다음 스테이지 새 요소를 클리어 화면에서 예고해 전환 동기를 만든다 */
+    if (el.clearNextNote && nxt) {
+      var nf = stageFeature(S.stageIdx + 1);
+      el.clearNextNote.innerHTML = '다음 예고 · ' + nf.icon + ' <b>' + nf.title + '</b> — ' + nxt.concept;
+    }
+    /* A(심층2): 정답률이 낮으면 '다음'보다 '다시 연습'을 주 버튼으로 — 재도전 위계를 성과에 맞춘다.
+       다시 연습은 점수를 새로 시작하므로 라벨에 그 사실을 적는다. */
+    var retryFirst = srow.total > 0 && sacc < 0.7;
+    el.clearNext.classList.toggle('lime', !retryFirst);
+    if (el.clearRetry) {
+      el.clearRetry.classList.toggle('lime', retryFirst);
+      el.clearRetry.textContent = retryFirst ? '이 스테이지 다시 연습 (점수 새로)' : '이 스테이지 다시 연습';
+    }
     S.phase = 'done';
     show('clear');
+    focusSoon(retryFirst && el.clearRetry ? el.clearRetry : el.clearNext);
   }
 
   function endRun(mode) {
@@ -2164,25 +2720,38 @@
     S.phase = 'done';
     var acc = S.stat.total ? S.stat.firstTry / S.stat.total : 0;
     var grade = gradeFor(mode, acc, S.score, mode === 'campaign' && S.finishedAll);
-    var isNew = false;
-
+    var rec = mode === 'timeattack' ? save.timeattack : (mode === 'endless' ? save.endless : save.best);
+    var isNew = S.score > (rec.score || 0);
+    var isTie = S.score > 0 && S.score === (rec.score || 0);
+    /* D(심층3): 종전엔 등급이 비어 있으면 낮은 점수가 최고 기록을 덮어써
+       기록이 거꾸로 내려갔고, 동점은 아무 표시도 없었다.
+       동점은 정답률이 더 좋을 때만 등급·정답률을 갈고, 콤보·웨이브는 큰 쪽을 남긴다. */
     if (mode === 'campaign') {
-      isNew = S.score > (save.best.score || 0);
-      if (isNew || !save.best.grade) { save.best.score = S.score; save.best.grade = grade; save.best.accuracy = acc; save.best.combo = S.maxCombo; }
+      if (isNew) {
+        save.best = { score: S.score, grade: grade, accuracy: acc, combo: S.maxCombo, stage: S.stageIdx, startStage: S.runStartStage || 0 };
+      } else if (isTie) {
+        if (acc > save.best.accuracy) { save.best.accuracy = acc; save.best.grade = grade; }
+        save.best.combo = Math.max(save.best.combo || 0, S.maxCombo);
+      } else if (!save.best.grade && save.best.score > 0) {
+        save.best.grade = gradeFor('campaign', save.best.accuracy, save.best.score, save.cleared);
+      }
+      save.run = null;  /* 판이 끝났으니 이어하기 지점은 닫는다 */
     } else if (mode === 'timeattack') {
-      isNew = S.score > (save.timeattack.score || 0);
-      if (isNew) { save.timeattack = { score: S.score, grade: grade, accuracy: acc }; }
+      if (isNew) save.timeattack = { score: S.score, grade: grade, accuracy: acc };
+      else if (isTie && acc > save.timeattack.accuracy) { save.timeattack.accuracy = acc; save.timeattack.grade = grade; }
     } else {
-      isNew = S.score > (save.endless.score || 0);
-      if (isNew) { save.endless = { score: S.score, grade: grade, waves: S.ri + 1, accuracy: acc }; }
+      if (isNew) save.endless = { score: S.score, grade: grade, waves: S.ri + 1, accuracy: acc };
+      else if (isTie) {
+        if (acc > save.endless.accuracy) { save.endless.accuracy = acc; save.endless.grade = grade; }
+        save.endless.waves = Math.max(save.endless.waves || 0, S.ri + 1);
+      }
     }
-    accrueMisses(S.stat.misses);
-    save.updatedAt = SAVE.nowIso();
-    SAVE.write(SAVE_KEY, save);
+    flushMisses();
+    saveNow();
     endFever();
     el.combo.classList.remove('show');
     el.combo.textContent = '';
-    renderReport(mode, acc, grade, isNew);
+    renderReport(mode, acc, grade, isNew, isTie);
     show('report');
   }
 
@@ -2207,18 +2776,42 @@
   }
 
   /* --------------------------------------------------------------- report */
+  var reportAgainAction = 'restart';  /* A(심층2): 리포트 주 버튼의 실제 목적지 */
   function missList() {
+    var total = Object.keys(S.stat.misses).reduce(function (a, c) { return a + S.stat.misses[c]; }, 0);
     return Object.keys(S.stat.misses).map(function (code) {
       var m = EXTRA_MISS[code] || MISS[code] || { label: code, note: '' };
-      return { code: code, label: m.label, note: m.note, count: S.stat.misses[code], line: m.line };
+      /* D(심층2): 횟수만으로는 비중을 알 수 없어 오답 기록 전체 중 비율을 붙인다.
+         보스 재시도 오답도 세므로 '문항 수'가 아니라 '오답 기록'이라고 적는다. */
+      var share = total > 1 ? ' (오답 기록 ' + total + '회 중 ' + S.stat.misses[code] + '회 · ' +
+        Math.round(S.stat.misses[code] / total * 100) + '%)' : '';
+      return { code: code, label: m.label, note: (m.note || '') + share, count: S.stat.misses[code], line: m.line };
     }).sort(function (a, b) { return b.count - a.count; });
   }
+  /* D(심층2): 리포트 한 줄 — 동률·상위 3개 밖 오개념·기록 없는 오답까지 문구가 실제와 맞게 */
+  function reportTeacherLine(misses, acc) {
+    if (!misses.length) {
+      return acc >= 1
+        ? '오늘은 <b>틀린 개념이 없었어요</b>. 부호를 방향으로 읽는 감각을 그대로 유지해 주세요.'
+        : '오개념 기록은 없지만 첫 시도에 맞히지 못한 문항이 있어요. <b>시간 초과나 장벽 충돌</b>이 있었는지 확인해 주세요.';
+    }
+    var top = misses[0];
+    var tied = misses.filter(function (m) { return m.count === top.count; });
+    var line = top.line || '오늘은 <b>' + top.label + '</b>만 다시 짚어 주세요.';
+    if (tied.length > 1) {
+      line += ' (동률: ' + tied.map(function (m) { return m.label; }).join(' · ') + ' — 각 ' + top.count + '회)';
+    }
+    if (misses.length > 3) {
+      line += ' 위 3개 말고도 ' + misses.slice(3).map(function (m) { return m.label; }).join(' · ') + '도 틀렸어요.';
+    }
+    return line;
+  }
 
-  function renderReport(mode, acc, grade, isNew) {
-    var top = missList()[0];
+  function renderReport(mode, acc, grade, isNew, isTie) {
+    var misses = missList();
     var clearedLabel;
     if (mode === 'campaign') {
-      clearedLabel = S.finishedAll ? '모든 스테이지 · 최종 보스까지' : (S.stage ? S.stage.name : '1단계');
+      clearedLabel = S.finishedAll ? '모든 스테이지 · 최종 보스까지' : ('진행 중 · ' + (S.stage ? S.stage.name : '1단계'));
     } else if (mode === 'timeattack') {
       clearedLabel = '60초 · 게이트 ' + S.stat.total + '개';
     } else {
@@ -2239,8 +2832,8 @@
         { label: '최종 점수', value: S.score.toLocaleString() },
         { label: '최대 콤보', value: String(S.maxCombo) }
       ],
-      misses: missList(),
-      teacherLine: top ? top.line : '오늘은 <b>부호를 방향으로</b> 읽는 것만 다시 짚어 주세요.'
+      misses: misses,
+      teacherLine: reportTeacherLine(misses, acc)
     };
     global.ArcadeReport.mount(el.reportMount, d);
     el.ribbon.classList.toggle('on', !!isNew);
@@ -2248,13 +2841,43 @@
     if (headEl) headEl.appendChild(el.ribbon);
     el.reportCert.innerHTML = certHtml(mode, grade, acc, isNew);
     var best = [];
-    if (save.best.score) best.push('스테이지 ' + save.best.score.toLocaleString() + '점' + (save.best.grade ? ' (' + save.best.grade + ')' : ''));
+    if (save.best.score) best.push('스테이지 ' + save.best.score.toLocaleString() + '점' + (save.best.grade ? ' (' + save.best.grade + ')' : '') +
+      (save.best.startStage > 0 && stagesOf()[save.best.startStage] ? ' · ' + stagesOf()[save.best.startStage].badge + '부터 시작' : ''));
     if (save.timeattack.score) best.push('타임어택 ' + save.timeattack.score.toLocaleString() + '점' + (save.timeattack.grade ? ' (' + save.timeattack.grade + ')' : ''));
     if (save.endless.score) best.push('무한 ' + save.endless.score.toLocaleString() + '점' + (save.endless.grade ? ' (' + save.endless.grade + ')' : ''));
     el.reportBest.textContent = best.length ? '이 기기 최고 기록 — ' + best.join(' · ') : '';
     el.reportStage.style.display = '';
     el.reportStage.textContent = mode === 'campaign' ? '스테이지 선택' : '모드 선택';
     el.teacher.style.display = '';
+    /* A(심층2): 재도전 동기 — 다음 목표 한 줄 + '다시 플레이'가 실제로 어디로 가는지 라벨에 명시.
+       종전에는 ⑤에서 끝나도 무조건 ①부터였고, 클리어 화면에서 들여다본 리포트의
+       '다시 플레이'는 진행 중이던 판을 버리고 처음부터 시작했다. */
+    var bestRec = mode === 'timeattack' ? save.timeattack : (mode === 'endless' ? save.endless : save.best);
+    if (el.reportGoal) {
+      var goalBits = [];
+      if (isNew) goalBits.push('★ 신기록 달성!');
+      else if (isTie) goalBits.push('★ 최고 기록과 <b>동점</b>! 다음 판에서 1점만 더 노려 보세요.');
+      else if (bestRec.score > S.score) goalBits.push('최고 기록까지 <b>' + (bestRec.score - S.score).toLocaleString() + '점</b>');
+      else if (!S.done && S.score > bestRec.score) goalBits.push('지금 최고 기록을 <b>' + (S.score - bestRec.score).toLocaleString() + '점</b> 넘는 중 — 끝까지 가면 신기록!');
+      /* D(심층3): 종전 top은 window.top이라 항상 참이 되어 'undefined' 목표가 떴다 */
+      var topMiss = misses[0];
+      if (topMiss) goalBits.push('다음 목표 · <b>' + topMiss.label + '</b> — ' + topMiss.note);
+      else goalBits.push('오개념 없이 완주했어요. 다음엔 <b>' + (level === 1 ? '2단계(도전)' : '콤보를 끊지 않기') + '</b>에 도전해 보세요.');
+      el.reportGoal.innerHTML = goalBits.join('<br>');
+    }
+    if (mode === 'campaign' && !S.done) {
+      reportAgainAction = 'back-clear';
+      el.reportAgain.textContent = '클리어 화면으로 돌아가기';
+    } else if (mode === 'campaign' && !S.finishedAll && S.stageIdx > 0) {
+      reportAgainAction = 'retry-stage';
+      el.reportAgain.textContent = S.stage.badge + ' ' + S.stage.name + '부터 다시 도전';
+    } else if (mode === 'campaign') {
+      reportAgainAction = 'restart';
+      el.reportAgain.textContent = '처음부터 다시 플레이';
+    } else {
+      reportAgainAction = 'restart';
+      el.reportAgain.textContent = MODES[mode].label + ' 다시 플레이';
+    }
   }
 
   function certHtml(mode, grade, acc, isNew) {
@@ -2277,7 +2900,19 @@
 
   /* ------------------------------------------------------------------- fx */
   var slowmo = 1, slowT = 0;
-  function shake(m) { S.shake = Math.max(S.shake, m); }
+  /* C(심층1): 흔들림에 방향을 싣는다 — 종전엔 매 프레임 균일 난수라 타격 방향과
+     무관한 백색소음 진동이었다. 강한 타격이 방향·위상을 정하고, 약한 타격은
+     세기만 보태 위상이 튀지 않는다. dx,dy 생략 시 위쪽 펀치(기본값). */
+  function shake(m, dx, dy) {
+    if (!(m > 0)) return;
+    if (m >= S.shake) {
+      if (m > S.shake + 2) S.shakeSeed = Math.random() * 6.2832;
+      var vx = dx === undefined ? 0.3 : dx, vy = dy === undefined ? -1 : dy;
+      var vl = Math.hypot(vx, vy) || 1;
+      S.shakeDX = vx / vl; S.shakeDY = vy / vl;
+      S.shake = m;
+    }
+  }
   function flash(col, a) { S.flash = { col: col, a: Math.min(a, 0.22) }; }  /* v109: 플래시 상한 추가 완화 */
   /* v108: 피해 표시가 캔버스 경계·기둥에 잘리지 않게 — 글자 실측 폭 + 여백만큼 안쪽으로,
      그래도 가장자리면 화면 중앙 쪽 26%~74% 구간으로 끌어온다 */
@@ -2467,7 +3102,7 @@
           f.x = tp.x; f.y = tp.y;
         }
         f.text = text; f.col = col || f.col; f.kind = kind; f.prio = prio;
-        f.max = kind === 'dmg' ? 1.35 : 0.85;  /* D(3차): 보상·게이트 알약 수명 0.95→0.85초 */
+        f.max = kind === 'dmg' ? 1.5 : 0.85;  /* 3회차: 피해 알약 읽을 시간 연장 */  /* D(3차): 보상·게이트 알약 수명 0.95→0.85초 */
         f.life = f.max; f.pulseAt = S.elapsed;
         return f;
       }
@@ -2622,7 +3257,7 @@
     var state = S;
     /* D: 오답 카드/카운트다운 중 도착한 토스트는 카드 뒤에서 뜨고 만료되지 않게
        동결분으로 보관한다(긴급은 동결분을 교체, 일반은 기존 대기열 규칙대로). */
-    if (wrongHold) {
+    if (wrongHold || paused) {  /* D: 일시정지·도움말 뒤에서 뜨고 만료되지 않게 */
       if (urgent || !toastFrozen) toastFrozen = { msg: msg, ms: ms, urgent: !!urgent, state: state, delay: 0 };
       else toastQueued = { msg: msg, ms: ms, state: state };
       return;
@@ -2667,7 +3302,8 @@
      게임 시간은 paused로 멈추는데 setTimeout만 실시간으로 흘러, 실드·전멸 위기
      토스트가 카드(z90) 뒤(z60)에서 만료돼 못 보고 지나가던 문제.
      콤보는 칭찬 연출이라 재개 뒤에 되살리면 오히려 어색해 버린다. */
-  function freezeToastsForWrong() {
+  function freezeDomNotices() {
+    freezeFeed();  /* D: 토스트 동결분이 이미 있어도 피드는 따로 동결한다 */
     if (toastFrozen) return;
     var now = Date.now();
     if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
@@ -2694,21 +3330,44 @@
     comboUntil = 0;
     if (el.combo) { el.combo.classList.remove('show'); el.combo.textContent = ''; }
   }
-  function thawToastsAfterWrong() {
+  function thawDomNotices() {
+    thawFeed();
     var f = toastFrozen;
     toastFrozen = null;
     if (!f || S !== f.state) return;  /* 판이 바뀌었으면 옛 안내는 버린다 */
-    /* 카운트다운 카드가 사라지고 손을 다시 잡은 뒤에 뜨게 320ms 늦춘다 */
+    /* 오버레이가 사라지고 손을 다시 잡은 뒤에 뜨게 320ms 늦춘다 */
     toast(f.msg, f.ms, f.urgent, Math.max(320, f.delay || 0));
   }
   /* 피드백 배너 — 읽을 시간을 주고, × 로 먼저 닫을 수도 있다 */
   var feedBottom = -1;  /* F(성능): 배너 아래끝 캐시 — 매 프레임 offsetTop/offsetHeight를 읽으면 강제 레이아웃이 난다 */
+  var feedDeadline = 0, feedFrozenMs = 0;  /* D: 일시정지·오답 카드 동안 배너 읽을 시간 동결 */
   function hideFeed() {
     if (!el.feed) return;
     clearTimeout(el.feed._t);
     el.feed._keepIntoGate = false;
     el.feed.classList.remove('on');
     feedBottom = -1;
+    feedDeadline = 0; feedFrozenMs = 0;
+  }
+  function armFeedTimer(ms) {
+    clearTimeout(el.feed._t);
+    feedDeadline = Date.now() + ms;
+    el.feed._t = setTimeout(function () {
+      el.feed._keepIntoGate = false;
+      el.feed.classList.remove('on');
+      feedDeadline = 0;
+    }, ms);
+  }
+  function freezeFeed() {
+    if (!el.feed || !el.feed.classList.contains('on') || !feedDeadline) return;
+    feedFrozenMs = Math.max(700, feedDeadline - Date.now());  /* 거의 다 읽었어도 재개 뒤 최소한은 보장 */
+    clearTimeout(el.feed._t);
+    feedDeadline = 0;
+  }
+  function thawFeed() {
+    if (!el.feed || !el.feed.classList.contains('on') || !feedFrozenMs) return;
+    var ms = feedFrozenMs; feedFrozenMs = 0;
+    armFeedTimer(ms);
   }
   /* keepIntoGate: 오개념·막힘 설명만 true — 다음 게이트 원거리 구간까지 유지 */
   function feedShow(ms, keepIntoGate) {
@@ -2717,11 +3376,9 @@
        리사이즈 시에는 resizePlay가 캐시를 비워 다음 프레임에 다시 잰다 */
     feedBottom = el.feed.offsetTop + el.feed.offsetHeight;
     el.feed._keepIntoGate = !!keepIntoGate;
-    clearTimeout(el.feed._t);
-    el.feed._t = setTimeout(function () {
-      el.feed._keepIntoGate = false;
-      el.feed.classList.remove('on');
-    }, ms);
+    feedFrozenMs = 0;
+    armFeedTimer(ms);
+    if (paused || wrongHold) freezeFeed();  /* D: 멈춘 상태에서 뜬 배너도 동결부터 */
   }
   var FEED_X = '<button class="fd-x" type="button" aria-label="배너 닫기">✕</button>';
   /* 콤보 배너 — 큰 팝업·피격 표시와 같은 순간에 겹치지 않게 잠깐 미루고,
@@ -2864,6 +3521,18 @@
     return D.gateLabel(d, n);
   }
 
+  /* B(심층2): 배율 대결 배지 캡션 — 양쪽 모두 '증가량'이라는 같은 단위로
+     바꿔 적어 ×m과 +a를 나란히 비교할 수 있게 한다. 배율 쪽은 병력 수치를
+     대입하지 않으므로 어느 쪽이 큰지는 여전히 학생이 판단한다. */
+  function gateCaptionOf(side) {
+    if (!S || !S.multRound) return '';
+    var d = effDef(side);
+    if (!d) return '';
+    if (d.op === '×') return '증가량 = ' + (d.x === 2 ? '병력만큼' : '병력의 절반');
+    if (d.op === '+') return '증가량 = ' + D.disp(d.x);
+    return '';
+  }
+
   /* 별도 칩으로 보여 줄 사격 보너스 — 모든 식 종류 공통 */
   function gateBonusOf(side) {
     var gs = S && S.gates ? S.gates[side] : null;
@@ -2933,8 +3602,10 @@
     SFX.play('gatePwr', { n: g.bonus });
     refreshGateLabels();
     /* C(6차): '쏘면 뒤집힌다' 토스트 제거 — 보너스는 우열을 뒤집지 못하게
-       설계됐고, 병력 변화로 뒤집힌 경우만 checkMultFlip이 알린다 */
+       설계됐고, 병력 변화로 뒤집힌 경우만 checkMultFlip이 알린다.
+       A(2회차): 보너스로 손익 경계에 닿은 경우도 안내문이 즉시 따라오게 갱신 */
     checkMultFlip();
+    if (S.multRound) setPrompt(promptGate());
   }
 
   function breakGate(side) {
@@ -2975,6 +3646,11 @@
     var top = G.gateTop;
     var f = small ? 0.45 : 1;  /* F: 소멸 파편은 약하게·적게 */
     var count = small ? 14 : 40 + Math.floor(Math.random() * 9);
+    /* C2(안정성): 파편 총량 상한(96)은 루프 '뒤'에 있어 이미 다 push한
+       뒤 count만 줄이는 무효 코드였다. 루프 앞으로 옮겨 실제로 적용한다.
+       정상 동시 최대(약 60)에서는 상한에 닿지 않아 개수·난수 소비·연출이
+       종전과 같고, 겹친 파쇄로 폭주할 때만 96에서 멈춘다. */
+    count = Math.min(count, Math.max(0, 96 - S.shards.length));
     for (var i = 0; i < count; i++) {
       var x = cx + rnd(-halfW, halfW);
       var y = rnd(top * 0.06, top);
@@ -2995,7 +3671,6 @@
         col: pick(SHARD_COLS), rgb: small ? (rgb || null) : null  /* D: 소멸 파편만 본체 색 */
       });
     }
-    count = Math.min(count, Math.max(0, 96 - S.shards.length));  /* F(성능): 파편 총량 상한(정상 동시 최대 60) */
   }
 
   /* 장벽을 깨고 지나갔다 — 식 적용 + 충격파 + 팝콘 증원 */
@@ -3169,8 +3844,12 @@
         oy = base.y - 2; h0 = fit.h * rnd(0.6, 0.78);
       }
       S.popcorns.push({
-        x: ox, y: oy,
-        tx: u.x, ty: u.y, slot: slot, unitsN: units.length,
+        /* A2(심층): 출발점을 절대 화면좌표가 아니라 분대 기준 오프셋으로 저장.
+           합류(최대 약 0.94초) 도중 조향하면 종전 개체는 옛 자리에 남겨진
+           출발점에서 늘어나며 날아와 대형과 분리돼 보였다(머즐 dx/dy와 같은 처방).
+           착지 목표는 이미 매 프레임 다시 읽으므로 출발점도 함께 따라간다. */
+        x: ox, y: oy, odx: ox - base.x, ody: oy - base.y,
+        tx: u.x, ty: u.y, slot: slot, unitsN: units.length, fresh: i < newSlots,
         t: -i * stagger, life: fromGate ? 0.64 : 0.58,
         h: h0, h1: u.h * 0.94, gate: fromGate, seed: i * 1.7,
         sparked: false, landed: false
@@ -3274,31 +3953,39 @@
     return pop;
   }
 
+  /* D(심층2): 배율 대결 설명 한 곳에서 — 오답 카드와 배너가 같은 문구를 쓴다.
+     종전 문구("병력 n의 전부인 …")는 조사·표현이 어색했고, 사격 보너스가
+     식에 따로 더해진 경우 그 사실을 말하지 않아 증가량 비교와 최종 식이
+     어긋나 보였다. */
+  function multNote(n) {
+    if (!S || !S.gates) return '';
+    var mulDef = null, addDef = null;
+    S.gates.forEach(function (g) {
+      if (!g || !g.def) return;
+      if (g.def.op === '×') mulDef = g.def;
+      if (g.def.op === '+') addDef = g.def;
+    });
+    if (!mulDef || !addDef) return '';
+    var gain = (mulDef.x - 1) * n;
+    var bonus = gateBonusOf(0) + gateBonusOf(1);
+    return '×' + D.disp(mulDef.x) + '는 ' + (mulDef.x === 2 ? '지금 병력과 같은 양' : '지금 병력의 절반') +
+      '인 <b>' + D.disp(gain) + '</b>만큼 늘고, +' + D.disp(addDef.x) + '는 <b>' + D.disp(addDef.x) +
+      '</b>만큼 늘어요. 늘어나는 양이 더 큰 쪽이 정답이에요.' +
+      (bonus ? ' 사격 보너스는 위 식에 따로 더해져 있어요.' : '');
+  }
+
   function showFeedBad(code, chosenSide, otherSide, n, cho, oth) {
     var m = EXTRA_MISS[code] || MISS[code] || { label: '계산 실수', note: '식을 한 단계씩 다시 계산해 보세요.' };
-    var note = m.note;
-    if (code === 'mult-vs-add' && S.gates) {
-      /* D: 배율 라운드는 실제 숫자로 짚는다 — 배율이 더해 주는 양 대 덧셈의 양 */
-      var mulDef = null, addDef = null;
-      S.gates.forEach(function (g) {
-        if (!g || !g.def) return;
-        if (g.def.op === '×') mulDef = g.def;
-        if (g.def.op === '+') addDef = g.def;
-      });
-      if (mulDef && addDef) {
-        var gain = (mulDef.x - 1) * n;
-        note = '×' + D.disp(mulDef.x) + '는 병력 ' + D.disp(n) + '의 ' +
-          (mulDef.x === 2 ? '전부' : '절반') + '인 <b>' + D.disp(gain) + '</b>만큼 늘어나고, ' +
-          '+' + D.disp(addDef.x) + '는 <b>' + D.disp(addDef.x) + '</b>만큼 늘어납니다. ' +
-          '더해지는 양이 큰 쪽이 정답입니다.';
-      }
-    }
+    var note = (code === 'mult-vs-add' && multNote(n)) || m.note;
     var dmg = Math.round((oth - cho) * 10) / 10;
     el.feed.className = 'feed on';
+    /* D(심층2): 종전엔 정답 쪽 줄에 "X만큼 작아짐"이 붙어 방향이 거꾸로 읽혔다.
+       고른 쪽/정답 쪽 칩 색을 수직선 점 색과 맞춰 어느 점이 어느 식인지 잇는다. */
     el.feed.innerHTML = FEED_X +
       '<div class="ft"><span class="tag">손해</span>' + m.label + '</div>' +
-      '<div class="fq">고른 쪽 <b>' + eqOfSide(chosenSide, n, cho) + '</b></div>' +
-      '<div class="fq">반대쪽 <b>' + eqOfSide(otherSide, n, oth) + '</b> — ' + D.disp(Math.abs(dmg)) + '만큼 작아짐</div>' +
+      '<div class="fq"><span class="fd-pick">고른 쪽</span> <b>' + eqOfSide(chosenSide, n, cho) + '</b></div>' +
+      '<div class="fq"><span class="fd-ans">정답 쪽</span> <b>' + eqOfSide(otherSide, n, oth) + '</b>' +
+      ' — 고른 쪽이 ' + D.disp(Math.abs(dmg)) + ' 작아요</div>' +
       '<p>' + note + '</p>' +
       numberlineSvg(cho, oth);
     feedShow(6800, true);  /* v111: 읽을 시간 확보 + B영역: 다음 게이트 원거리까지 유지 */
@@ -3307,65 +3994,201 @@
   function showFeedBlocked(chosenSide, n, cho) {
     el.feed.className = 'feed on';
     el.feed.innerHTML = FEED_X +
-      '<div class="ft"><span class="tag">막힘</span>장벽을 부수지 못했다</div>' +
-      '<div class="fq">서 있던 쪽 <b>' + eqOfSide(chosenSide, n, cho) + '</b> — 장벽이 그대로</div>' +
-      '<p>칸막이는 <b>총으로 부숴야</b> 열립니다. 더 유리한 쪽으로 붙어 집중 사격하세요.</p>';
+      '<div class="ft"><span class="tag">막힘</span>장벽을 부수지 못했어요</div>' +
+      '<div class="fq">서 있던 쪽 <b>' + eqOfSide(chosenSide, n, cho) + '</b> — 식은 적용되지 않았어요</div>' +
+      '<p>장벽은 <b>총으로 부숴야</b> 열려요. 더 유리한 쪽에 붙어 집중 사격하세요.</p>';
     feedShow(6000, true);  /* v111 + B영역: 다음 게이트 원거리까지 유지 */
   }
 
-  /* C(5차): 성공 배너는 상태(연속 수)만 — '분대 before → cho' 줄은 중단 전환
-     팝업(bigPop)과 같은 정보라 제거했다. 오답·막힘 배너의 식 비교는 학습
-     피드백이라 그대로 둔다(showFeedBad/showFeedBlocked). */
-  function showFeedGood(combo) {
-    el.feed.className = 'feed on good';
+  /* D(심층2): 정답 피드백 — 늘어날 때만 칭찬하던 종전 방식은 "덜 줄어드는
+     쪽"을 고른 정답(음수 비교의 핵심 판단)에 아무 확인도 주지 않았다.
+     줄어든 정답·그대로인 정답은 반대쪽 결과와 나란히 보여 주고 조금 더
+     오래 띄운다. 늘어난 정답은 전환 팝업과 겹치지 않게 짧은 알약 그대로. */
+  function showFeedGood(combo, before, cho, oth) {
+    /* D: 우선순위 — 오답·막힘·보스 설명 배너가 떠 있으면 성공 알약이 덮지 않는다 */
+    if (el.feed.classList.contains('on') && !el.feed.classList.contains('good')) return;
+    var sub = '';
+    if (typeof cho === 'number' && typeof before === 'number' && cho < before) {
+      sub = '덜 줄어드는 쪽을 골랐어요 · ' + D.disp(before) + ' → ' + D.disp(cho) +
+        ' (반대쪽은 ' + D.disp(oth) + ')';
+    } else if (typeof cho === 'number' && cho === before && typeof oth === 'number' && oth < cho) {
+      sub = '그대로 유지되는 쪽을 골랐어요 · 반대쪽은 ' + D.disp(oth);
+    }
+    el.feed.className = 'feed on good' + (sub ? ' wide' : '');
     el.feed.innerHTML =
-      '<div class="ft">좋아요 · ' + combo + '연속</div>';
-    feedShow(1100);  /* D: 1800→1100ms — 다음 게이트 접근 중 상단을 오래 덮지 않게 */
+      '<div class="ft">좋아요 · ' + combo + '연속</div>' +
+      (sub ? '<div class="fq">' + sub + '</div>' : '');
+    feedShow(sub ? 2100 : 1100);
   }
 
-  function showBossFeed(code, q) {
+  /* D(심층2): 보스 오답 — 종전엔 정답 식만 보여 줘서 내가 고른 값과 어디서
+     갈렸는지 비교할 수 없었고, 배너 시간(6.8초)과 재도전 시작(3초)이 어긋나
+     설명이 중간에 잘렸다. 내 답/정답을 수직선까지 나란히 놓고, 재도전
+     시작(flowT 4.8초)과 배너 시간을 맞춘다. */
+  function showBossFeed(code, q, chosenVal) {
     var m = MISS[code] || { label: '계산 실수', note: '한 단계씩 다시 계산해 보세요.' };
+    var hasPick = typeof chosenVal === 'number' && isFinite(chosenVal);
     el.feed.className = 'feed on';
     el.feed.innerHTML = FEED_X +
       '<div class="ft"><span class="tag">반격</span>' + m.label + '</div>' +
-      '<div class="fq">' + q.q + ' = <b>' + fmtOpt(q.a) + '</b></div>' +
-      '<p>' + m.note + '</p>';
-    feedShow(6800);  /* v111 */
+      (hasPick
+        ? '<div class="fq"><span class="fd-pick">내 답</span> <b>' + bossExprHtml(fmtOpt(chosenVal)) + '</b></div>' +
+          '<div class="fq"><span class="fd-ans">정답</span> ' + bossExprHtml(q.q) + ' = <b>' + bossExprHtml(fmtOpt(q.a)) + '</b></div>'
+        : '<div class="fq">' + bossExprHtml(q.q) + ' = <b>' + bossExprHtml(fmtOpt(q.a)) + '</b></div>' +
+          '<div class="fq">식을 한 단계씩 다시 계산해 보세요</div>') +
+      '<p>' + m.note + '</p>' +
+      (hasPick && chosenVal !== q.a
+        ? numberlineSvg(chosenVal, q.a, { pick: '내 답', ans: '정답', fmt: fmtOpt }) : '');
+    feedShow(4800);
   }
 
-  function numberlineSvg(a, b) {
+  /* D(심층2): 수직선 — ① 항상 0을 포함해 큰 수끼리(80 vs 90) 비교하면
+     차이가 점 하나로 뭉개졌다. 두 값 주변으로 확대하고 0이 구간 안에 있을
+     때만 굵게 표시한다. ② 색은 크기가 아니라 역할(고른 값=붉음,
+     정답=청록)로 정한다 — 보스에서는 내 답이 정답보다 클 수 있다.
+     ③ 점 라벨에 역할 이름을 붙이고, 스크린리더용 설명도 단다. */
+  function numberlineSvg(a, b, opt) {
+    opt = opt || {};
+    var fmt = opt.fmt || D.disp;
+    var pickLbl = opt.pick || '고른 값', ansLbl = opt.ans || '정답 값';
     var lo = Math.min(a, b), hi = Math.max(a, b);
-    var min = Math.min(0, Math.floor(lo - 1)), max = Math.ceil(hi + 1);
+    var range = Math.max(hi - lo, 0.5);
+    var padV = Math.max(0.75, range * 0.25);
+    var min = lo - padV, max = hi + padV;
+    if (lo < 0 && hi > 0) { min = Math.min(min, -1); max = Math.max(max, 1); }
     var span = max - min;
-    var step = span <= 8 ? 1 : span <= 16 ? 2 : 5;
-    var w = 320, h = 52, pad = 16;  /* v109: 점·라벨 잘림 방지 */
+    var step = span <= 6 ? 1 : span <= 12 ? 2 : span <= 30 ? 5 : span <= 60 ? 10 : 20;
+    var w = 320, h = 52, pad = 18;
     function X(v) { return pad + (v - min) / span * (w - pad * 2); }
     var ticks = '';
     for (var v = Math.ceil(min / step) * step; v <= max; v += step) {
-      var x = X(v);
-      ticks += '<line x1="' + x.toFixed(1) + '" y1="30" x2="' + x.toFixed(1) + '" y2="36" stroke="#c3d2e2" stroke-width="1"/>' +
-        '<text x="' + x.toFixed(1) + '" y="48" fill="#7d8da6" font-size="8" text-anchor="middle" font-family="monospace">' + D.disp(v) + '</text>';
+      var x = X(v), zero = (v === 0);
+      ticks += '<line x1="' + x.toFixed(1) + '" y1="' + (zero ? 26 : 30) + '" x2="' + x.toFixed(1) +
+        '" y2="' + (zero ? 38 : 36) + '" stroke="' + (zero ? '#8aa3bd' : '#c3d2e2') +
+        '" stroke-width="' + (zero ? 1.6 : 1) + '"/>' +
+        '<text x="' + x.toFixed(1) + '" y="48" fill="' + (zero ? '#5f718c' : '#7d8da6') +
+        '" font-size="8.5" font-weight="' + (zero ? 'bold' : 'normal') +
+        '" text-anchor="middle" font-family="monospace">' + D.disp(v) + '</text>';
     }
-    var goodX = X(hi), badX = X(lo);
-    /* D: 두 값이 가까우면(차이 1 등) 라벨이 겹쳐 못 읽었다 — 좌우로 벌리고
-       양끝에서는 viewBox 안으로 clamp한다. 사이 구간을 굵게 칠해 '차이' 자체를
-       보여 주고, 점 라벨은 카드 행 색과 같은 색·굵게. */
-    var close = Math.abs(goodX - badX) < 36;
-    var badLx = clamp(badX - (close ? 15 : 0), 18, w - 18);
-    var goodLx = clamp(goodX + (close ? 15 : 0), 18, w - 18);
-    return '<svg class="nline" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' +
-      '<line x1="' + pad + '" y1="30" x2="' + (w - pad) + '" y2="30" stroke="#cbd8e6" stroke-width="1.2"/>' +
-      '<line x1="' + badX.toFixed(1) + '" y1="30" x2="' + goodX.toFixed(1) + '" y2="30" stroke="rgba(226,87,111,.55)" stroke-width="3.5" stroke-linecap="round"/>' +
-      ticks +
-      '<circle cx="' + badX.toFixed(1) + '" cy="30" r="4.5" fill="#e2576f" stroke="#fff" stroke-width="1.2"/>' +
-      '<text x="' + badLx.toFixed(1) + '" y="15" fill="#c23a55" font-size="11" font-weight="bold" text-anchor="middle" font-family="monospace">' + D.disp(lo) + '</text>' +
-      '<circle cx="' + goodX.toFixed(1) + '" cy="30" r="4.5" fill="#1f9e8a" stroke="#fff" stroke-width="1.2"/>' +
-      '<text x="' + goodLx.toFixed(1) + '" y="15" fill="#1f8a72" font-size="11" font-weight="bold" text-anchor="middle" font-family="monospace">' + D.disp(hi) + '</text>' +
+    var pickX = X(a), ansX = X(b);
+    var close = Math.abs(pickX - ansX) < 64;
+    var dir = a <= b ? -1 : 1;  /* 라벨을 바깥쪽으로 벌리는 방향 */
+    var pickLx = clamp(pickX + (close ? dir * 26 : 0), 34, w - 34);
+    var ansLx = clamp(ansX - (close ? dir * 26 : 0), 34, w - 34);
+    var diff = Math.round(Math.abs(b - a) * 100) / 100;
+    var diffLbl = Math.abs(pickX - ansX) >= 72
+      ? '<text x="' + ((pickX + ansX) / 2).toFixed(1) + '" y="23" fill="#b02a44" font-size="9" ' +
+        'font-weight="bold" text-anchor="middle">차이 ' + fmt(diff) + '</text>' : '';
+    return '<svg class="nline" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="xMidYMid meet" ' +
+      'role="img" aria-label="수직선: ' + pickLbl + ' ' + fmt(a) + ', ' + ansLbl + ' ' + fmt(b) +
+      ' — 오른쪽에 있을수록 더 큰 수">' +
+      '<line x1="' + pad + '" y1="32" x2="' + (w - pad) + '" y2="32" stroke="#cbd8e6" stroke-width="1.2"/>' +
+      '<path d="M' + (w - pad) + ' 32 l-6 -3 v6 z" fill="#8aa3bd"/>' +
+      '<line x1="' + pickX.toFixed(1) + '" y1="32" x2="' + ansX.toFixed(1) +
+      '" y2="32" stroke="rgba(226,87,111,.55)" stroke-width="3.5" stroke-linecap="round"/>' +
+      ticks + diffLbl +
+      '<circle cx="' + pickX.toFixed(1) + '" cy="32" r="4.5" fill="#e2576f" stroke="#fff" stroke-width="1.2"/>' +
+      '<text x="' + pickLx.toFixed(1) + '" y="13" fill="#c23a55" font-size="10.5" font-weight="bold" ' +
+      'text-anchor="middle">' + pickLbl + ' ' + fmt(a) + '</text>' +
+      '<circle cx="' + ansX.toFixed(1) + '" cy="32" r="4.5" fill="#1f9e8a" stroke="#fff" stroke-width="1.2"/>' +
+      '<text x="' + ansLx.toFixed(1) + '" y="13" fill="#1f8a72" font-size="10.5" font-weight="bold" ' +
+      'text-anchor="middle">' + ansLbl + ' ' + fmt(b) + '</text>' +
       '</svg>';
   }
 
   /* --------------------------------------------------------------- update */
   var last = 0, frameErrN = 0;
+  /* E(심층3): 연속 프레임 예외 서킷브레이커 + 상태 정화 + 주기 스윕.
+     종전 frameError는 로그와 캔버스 상태 복원뿐이라, update가 같은 자리에서
+     매 프레임 던지면(손상된 개체·NaN 전파 등) 화면은 얼어붙은 채 CPU만
+     태우고 사용자는 이유도 모른 채 새로고침밖에 할 수 없었다. 또 NaN은
+     예외를 던지지 않아 서킷브레이커만으로는 잡히지 않는다 — 그래서
+     (a) 연속 오류 24프레임(~0.4초)에서 연출 배열을 비우고 비유한 핵심
+     수치를 기본값으로 되돌리는 자가복구를 1회 시도하고, (b) 그래도
+     90프레임까지 이어지면 자동 일시정지해 이유를 일시정지 화면에 남긴 뒤
+     '계속하기'로 재시도할 수 있게 하며, (c) 정상 프레임 사이에도 2초마다
+     NaN 개체·상한을 넘긴 배열을 쓸어내 소프트록(탄 상한에 NaN 탄이
+     영원히 앉아 사격이 멈추는 등)과 메모리 누수를 막는다. 정상 플레이
+     에서는 스윕이 아무것도 지우지 않는다(상한은 정상 동시 개수의 수 배). */
+  var frameErrStreak = 0, frameSeq = 0, ctxLost = false;
+  function finiteOr(v, fb) { return (typeof v === 'number' && isFinite(v)) ? v : fb; }
+  function keepFiniteZ(arr) {
+    if (!arr || !arr.length) return arr;
+    var w = 0;
+    for (var i = 0; i < arr.length; i++) {
+      var e = arr[i];
+      if (e && isFinite(e.z) && isFinite(e.x)) arr[w++] = e;
+    }
+    arr.length = w;
+    return arr;
+  }
+  function capArr(arr, max) {
+    if (arr && arr.length > max) arr.splice(0, arr.length - max);  /* 오래된 것부터 버린다 */
+  }
+  function sanitizeRunState() {
+    try {
+      unitGradCache = {}; formulaCache = {};
+      pausedDrawSig = ''; titleDrawSig = '';
+      keys.left = false; keys.right = false; keyLast = 0;
+      ptr = null; steerVel = finiteOr(steerVel, 0);
+      if (!S) return;
+      var road = (G && G.road > 0) ? G.road : 0;
+      S.px = road ? clamp(finiteOr(S.px, 0), -road, road) : finiteOr(S.px, 0);
+      S.viewX = road ? clamp(finiteOr(S.viewX, S.px), -road, road) : finiteOr(S.viewX, S.px);
+      if (S.steerTo !== null && S.steerTo !== undefined && !isFinite(S.steerTo)) S.steerTo = null;
+      S.squad = clamp(Math.round(finiteOr(S.squad, 12)), 1, SQ_MAX);
+      S.score = Math.max(0, finiteOr(S.score, 0));
+      S.combo = Math.max(0, finiteOr(S.combo, 0));
+      S.maxCombo = Math.max(S.combo, finiteOr(S.maxCombo, 0));
+      S.elapsed = Math.max(0, finiteOr(S.elapsed, 0));
+      S.dist = Math.max(0, finiteOr(S.dist, 0));
+      S.worldT = Math.max(0, finiteOr(S.worldT, 0));
+      if (!(S.speed > 0) || !isFinite(S.speed)) {
+        try { S.speed = baseSpeed(S.mode === 'campaign' ? 'campaign' : S.mode); }
+        catch (e) { S.speed = 320; }
+        if (!(S.speed > 0)) S.speed = 320;
+      }
+      S.gateZ = clamp(finiteOr(S.gateZ, 2600), 0, 4000);
+      S.taLeft = Math.max(0, finiteOr(S.taLeft, 0));
+      S.hearts = Math.max(0, finiteOr(S.hearts, 0));
+      ['hitstop', 'flowT', 'feverT', 'rapidT', 'spreadT', 'droneT', 'rocketT',
+       'rocketCd', 'invuln', 'contactCd', 'shake', 'muzzle', 'recoil', 'fireT',
+       'waveCd', 'trapT', 'cageT', 'pulseCd', 'volleyT', 'bossVolleyT',
+       'killComboT', 'hurtFxT', 'squadPopT'].forEach(function (k) {
+        S[k] = Math.max(0, finiteOr(S[k], 0));
+      });
+      if (S.feverT <= 0) S.feverOn = false;
+      /* 순수 연출은 통째로 비운다 — 판정·점수·병력에는 닿지 않는다 */
+      S.parts = []; S.floats = []; S.rings = []; S.shards = []; S.shocks = [];
+      S.pops = []; S.popcorns = []; S.muzzles = []; S.bossImpacts = [];
+      S.flash = null; S.pass = null; S.squadDisp = null; S.pulseFx = null;
+      if (S.volley && !isFinite(S.volley.t)) S.volley = null;
+      /* 판정 개체는 유한한 것만 남긴다(NaN 개체는 영원히 안 죽고 상한을 막는다) */
+      keepFiniteZ(S.zs); keepFiniteZ(S.bullets); keepFiniteZ(S.barrels);
+      keepFiniteZ(S.defs); keepFiniteZ(S.traps); keepFiniteZ(S.cages);
+      keepFiniteZ(S.rockets); keepFiniteZ(S.pods);
+      if (S.boss && !isFinite(S.boss.hp)) S.boss.hp = Math.max(1, finiteOr(S.boss.maxHp, 1));
+    } catch (e) { /* 정화 자체가 던져도 루프는 계속 돈다 */ }
+  }
+  function sweepRunState() {
+    if (!S) return;
+    /* NaN 핵심 수치는 예외 없이 게임을 소프트록시키므로 주기적으로 본다 */
+    if (!isFinite(S.px) || !isFinite(S.viewX) || !isFinite(S.squad) ||
+        !isFinite(S.gateZ) || !(S.speed > 0) || !isFinite(S.score)) {
+      sanitizeRunState();
+      return;
+    }
+    keepFiniteZ(S.zs); keepFiniteZ(S.bullets); keepFiniteZ(S.barrels);
+    keepFiniteZ(S.defs); keepFiniteZ(S.traps); keepFiniteZ(S.cages);
+    keepFiniteZ(S.rockets); keepFiniteZ(S.pods);
+    /* 누수 백스톱 — 정상 동시 개수를 한참 넘는 상한이라 평소엔 무동작 */
+    capArr(S.parts, PART_MAX); capArr(S.shards, 96); capArr(S.rings, 32);
+    capArr(S.shocks, 32); capArr(S.popcorns, 120); capArr(S.pops, 8);
+    capArr(S.floats, 32); capArr(S.pods, 32); capArr(S.muzzles, MUZZLE_MAX);
+    capArr(S.bossBolts, 64); capArr(S.bossImpacts, 40);
+    capArr(S.bullets, BULLET_MAX); capArr(S.zs, 32);
+    if (S.xHist) capArr(S.xHist, 64);
+  }
   /* F(안정성): update/draw 예외가 나도 루프·화면이 동결되지 않게 한다.
      rAF를 먼저 예약하는 기존 방식만으로는, 예외가 save/restore 사이에서 나면
      캔버스 상태 스택이 프레임마다 쌓이고 globalAlpha·합성 모드가 새어 이후
@@ -3386,6 +4209,21 @@
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       } catch (e3) {}
     }
+    /* E(심층3): 연속 오류 서킷브레이커 — 24프레임에서 자가복구 1회,
+       90프레임까지 이어지면 자동 일시정지하고 이유를 남긴다(카운터는
+       리셋해 '계속하기' 뒤 다시 복구 기회를 준다). 단발 오류는 종전과 동일. */
+    frameErrStreak++;
+    if (frameErrStreak === 24) {
+      sanitizeRunState();
+      try { toast('일시적인 오류를 정리했어요 — 계속 진행합니다', 2200, true); } catch (e4) {}
+    } else if (frameErrStreak >= 90) {
+      frameErrStreak = 0;
+      sanitizeRunState();
+      if (screen === 'play' && S && !S.done && !paused && !wrongHold) {
+        setPaused(true);
+        if (el.pauseMeta) el.pauseMeta.textContent += ' · 오류가 반복돼 멈췄어요 — 계속하기를 눌러 다시 시도하세요';
+      }
+    }
   }
   /* E(7차·성능): 멈춘 화면은 다시 그리지 않는다.
      일시정지·도움말·오답 카드 중에는 update가 동결돼 있는데도 drawPlay가
@@ -3398,8 +4236,16 @@
   function frame(t) {
     /* 다음 프레임을 먼저 예약 — update/draw에서 예외가 한 번 나도 루프가 영구히 멈추지 않는다 */
     requestAnimationFrame(frame);
-    var dt = last ? (t - last) / 1000 : 0.016;
+    var errBefore = frameErrN;
+    /* E(심층3): t가 비유한이면 draw에 NaN 시간이 흘러 모든 맥동·회전이
+       NaN으로 굳는다 — 직전 시각으로 대체한다(dt 가드와 같은 취지) */
+    var nowMs = isFinite(t) ? t : (last || 0);
+    var dt = last ? (nowMs - last) / 1000 : 0.016;
     if (isFinite(t)) last = t;
+    /* E(심층3): 캔버스 컨텍스트 소실 중에는 그릴 곳이 없다 — 판을 진행시키지
+       않고 복원(contextrestored)을 기다린다. last는 위에서 갱신되므로
+       복원 직후 dt가 튀지 않는다 */
+    if (ctxLost) return;
     /* 음수·NaN dt가 들어가면 타이머·수명이 NaN으로 전파돼 파티클이 영원히 안 죽는다 — 기본 스텝으로 대체 */
     if (!(dt >= 0)) dt = 0.016;
     else if (dt > 0.05) dt = 0.05;
@@ -3407,13 +4253,17 @@
       if (!G.img && global.Unit2Art && global.Unit2Art.ready(W, H)) layoutScene();
       if (!paused) {
         pausedDrawSig = '';
+        /* E(심층1): update+draw 실측으로 적응형 품질을 판단한다.
+           rAF 간격(dt)은 vsync에 묶여 작업량을 알 수 없어 쓰지 않는다 */
+        var qT0 = (global.performance && performance.now) ? performance.now() : 0;
         try { update(dt); } catch (e) { frameError(e, false); }
-        try { drawPlay(t / 1000); } catch (e) { frameError(e, true); }
+        try { drawPlay(nowMs / 1000); } catch (e) { frameError(e, true); }
+        if (qT0) qualityTick(performance.now() - qT0);
       } else {
         var psig = W + 'x' + H + 'x' + DPR + '|' + (G.img ? 1 : 0);
         if (psig !== pausedDrawSig) {
           pausedDrawSig = psig;
-          try { drawPlay(t / 1000); } catch (e) { frameError(e, true); }
+          try { drawPlay(nowMs / 1000); } catch (e) { frameError(e, true); }
         }
       }
     } else if (screen === 'title') {
@@ -3435,8 +4285,14 @@
         }
       } else {
         titleDrawSig = '';
-        try { drawTitle(t / 1000); } catch (e) { frameError(e, false); }
+        try { drawTitle(nowMs / 1000); } catch (e) { frameError(e, false); }
       }
+    }
+    /* E(심층3): 오류 없는 프레임이 한 번이라도 지나면 연속 카운터를 끊고,
+       플레이 중 2초마다 NaN 개체·누수 배열을 쓸어낸다 */
+    if (frameErrN === errBefore) frameErrStreak = 0;
+    if ((++frameSeq % 120) === 0 && screen === 'play' && S && !paused) {
+      try { sweepRunState(); } catch (e) { frameError(e, false); }
     }
   }
 
@@ -3460,6 +4316,11 @@
     /* E(타격 동기화): 아이템·피버 지속시간은 히트스톱 중 얼린다 — 월드가
        멈춘 동안 연사 시간이 타 버려 박자 간격이 예고 없이 바뀌지 않게 */
     var expired = false;
+    /* C(심층2): 만료 예고 카운트다운 — 칩 soon(1.5초)·피버 배지 low(2.5초)는
+       시선이 게이트 숫자에 있을 때 놓치기 쉽고, expire음은 끝난 뒤에야
+       울렸다. 드론·피버가 2초/1초를 지나는 순간 틱+알약으로 미리 알린다.
+       배럴 연장·재획득으로 시간이 다시 차면 다음 하강 때 자연히 재예고된다 */
+    var prevDroneT = S.droneT, prevFeverT = S.feverOn ? S.feverT : 0;
     if (S.rapidT > 0) { S.rapidT = Math.max(0, S.rapidT - gdt); if (!S.rapidT) expired = true; }
     if (S.spreadT > 0) { S.spreadT = Math.max(0, S.spreadT - gdt); if (!S.spreadT) expired = true; }
     if (S.droneT > 0) { S.droneT = Math.max(0, S.droneT - gdt); if (!S.droneT) { expired = true; S.droneFadeT = 0.55; } }  /* F(7차): 순간 소멸 대신 상승하며 물러난다 */
@@ -3467,15 +4328,49 @@
 
     if (S.feverOn) {
       S.feverT -= gdt;
-      if (S.feverT <= 0) { endFever(); expired = true; }
+      if (S.feverT <= 0) { endFever(false, true); expired = true; }
+    }
+    if (!S.done && gdt > 0) {
+      var warnBase = null, warnTick = false;
+      [2, 1].forEach(function (th) {
+        if (prevDroneT > th && S.droneT > 0 && S.droneT <= th) {
+          warnBase = warnBase || proj(S.viewX || 0, 0, G.zSquad);
+          float(warnBase.x - W * 0.16, warnBase.y - 96, '🛸 드론 ' + th + '초!', '#b7e2ff', 15, 'droneWarn');
+          warnTick = true;
+        }
+        if (prevFeverT > th && S.feverOn && S.feverT <= th) {
+          warnBase = warnBase || proj(S.viewX || 0, 0, G.zSquad);
+          float(warnBase.x + W * 0.16, warnBase.y - 96, '🔥 피버 ' + th + '초!', '#ffd76a', 15, 'feverWarn');
+          warnTick = true;
+        }
+      });
+      if (warnTick) SFX.play('countdown', { n: 3 });
+      /* 드론 자연 만료도 무엇이 끝났는지 남긴다 — 공용 expire음만으로는
+         연사·확산·피버 중 무엇이 꺼졌는지 구분할 수 없었다 */
+      if (prevDroneT > 0 && S.droneT <= 0 && S.floats) {
+        var dEnd = proj(S.viewX || 0, 0, G.zSquad);
+        float(dEnd.x - W * 0.16, dEnd.y - 96, '🛸 드론 종료', '#9fc6e8', 15, 'droneWarn');
+      }
     }
     if (expired && !S.done) SFX.play('expire');
     if (S.mode === 'timeattack') {
-      S.taLeft -= dt;
-      /* 타임어택 막판 5초 카운트 — 초가 줄수록 높은 틱 */
-      var taSec = Math.ceil(S.taLeft);
-      if (taSec <= 5 && taSec > 0 && taSec !== S.taBeep) { S.taBeep = taSec; SFX.play('countdown', { n: 6 - taSec }); }
-      if (S.taLeft <= 0) { S.taLeft = 0; syncHUD(); return endRun('timeattack'); }
+      /* D(심층3): 시간이 게이트 한가운데서 끝나면 고른 식이 판정도 없이 버려졌다.
+         지금 게이트까지는 마치고 끝낸다(게이트는 저절로 다가와 멈출 수 없으므로
+         연장은 게이트 1개분으로 묶인다). resolve 중 만료는 종전대로 즉시 종료. */
+      if (!S.taFinal) {
+        S.taLeft -= dt;
+        /* 타임어택 막판 5초 카운트 — 초가 줄수록 높은 틱 */
+        var taSec = Math.ceil(S.taLeft);
+        if (taSec <= 5 && taSec > 0 && taSec !== S.taBeep) { S.taBeep = taSec; SFX.play('countdown', { n: 6 - taSec }); }
+        if (S.taLeft <= 0) {
+          S.taLeft = 0;
+          if (S.phase === 'gate') {
+            S.taFinal = true;
+            toast('⏱ 시간 종료 — 지금 게이트까지만!', 2400, true);
+            syncHUD();
+          } else { syncHUD(); return endRun('timeattack'); }
+        }
+      }
       S.speed = baseSpeed('timeattack') * (1 + Math.min(0.4, S.elapsed * 0.008));
     } else if (S.mode === 'endless') {
       S.speed = baseSpeed('endless') * (1 + Math.min(0.75, S.elapsed * 0.014));
@@ -3556,16 +4451,22 @@
     if (!cur.attempted) { cur.attempted = true; S.stat.total++; S.stat.rows[S.mode === 'campaign' ? S.stageIdx : 0].total++; }
     cur.t = cur.total;
     cur.beepSec = 0;
+    /* B(2회차): 오답 반격과 같은 손실 알약·피격 글로우 (실제 감소량만 표시).
+       피해 알약이 경쟁 표시 수명을 줄이므로 과열 끊김 알약보다 먼저 띄운다 */
+    var prevSquadT = S.squad;
+    S.squad = Math.max(1, S.squad - 2);
+    var lossT = Math.round((prevSquadT - S.squad) * 10) / 10;
+    S.hurtFxT = 0.38; S.hurtFxDir = 0;
+    if (lossT > 0) { var tcp2 = proj(0, 0, 520); float(tcp2.x, tcp2.y - 54, '반격 −' + D.disp(lossT), '#ffc2cd', 24, 'dmg'); }
     if (b.overheat > 0) { var osp3 = shieldPoint(); float(osp3.x, osp3.y + 54, '과열 연속 끊김', '#ffab8a', 15, 'overheatCut'); }  /* E(6차) */
     b.overheat = 0;                                /* C: 시간 초과도 과열 연속을 끊는다 */
-    S.squad = Math.max(1, S.squad - 2);
-    S.combo = 0; if (S.feverOn) endFever(true);  /* E(6차): 시간 초과 상실 */
+    /* B(2회차): 같은 문항이 타이머만 리셋돼 이어지므로, 프롬프트 라벨을
+       '다시 도전'으로 바꿔 새 문항으로 오인하지 않게 한다(식·제한시간 불변) */
+    setPrompt(bossPromptHtml('다시 도전', cur.q.q, cur.total));
+    breakCombo();  /* C(심층2): 시간 초과 상실 */
     /* D(7차): 시간 초과도 오답과 같은 반격 빔·분대 피격 파편으로 보여 준다
        — 종전엔 병력만 조용히 줄고 화면 흔들림뿐이라 원인이 안 보였다 */
-    b._fxHurtT = 0.65;
-    var tcp = proj(0, 0, 520);
-    burst(tcp.x, tcp.y - 20, 20, '#ff8fa3', 1);
-    SFX.play('hurt'); shake(9); flash('rgba(255,70,90,.16)', 0.5);
+    b._fxHurtT = 0.65; b._fxHurtStruck = false;  /* C(심층1): 착탄 연출은 updateBossFx의 스트라이크 순간에 */
     toast('시간 초과 — 보스가 반격했다');
     syncHUD();
   }
@@ -3576,11 +4477,23 @@
     var r = clamp(S.boss.cur.t / S.boss.cur.total, 0, 1);
     /* F(성능): 값이 그대로인 프레임(bossHit 등)에는 style/class를 다시 쓰지 않는다 */
     var urgent = S.phase === 'boss' && !S.boss.cur.locked && S.boss.cur.t <= 3 && S.boss.cur.t > 0;
-    var sig = r + '|' + (r < 0.35 ? 1 : 0) + '|' + (urgent ? 1 : 0);
+    /* B(심층2-3): 숫자 칩·1초 눈금·판정 후 동결 표시까지 같은 서명으로 묶는다 */
+    var sec = Math.max(0, Math.ceil(S.boss.cur.t));
+    var locked = S.phase !== 'boss' || S.boss.cur.locked;
+    var sig = r + '|' + (r < 0.35 ? 1 : 0) + '|' + (urgent ? 1 : 0) + '|' + sec + '|' + (locked ? 1 : 0) + '|' + S.boss.cur.total;
     if (sig === timerUiSig) return;
     timerUiSig = sig;
     el.timerfill.style.transform = 'scaleX(' + r + ')';
     el.timerfill.classList.toggle('low', r < 0.35);
+    el.timerbar.style.setProperty('--tick', (100 / S.boss.cur.total) + '%');
+    var chip = el.prompt.querySelector('.boss-sec');
+    if (chip) {
+      var txt = '⏱ ' + sec + '초';
+      if (chip.textContent !== txt) chip.textContent = txt;
+      chip.classList.toggle('urgent', urgent);
+      chip.classList.toggle('warn', !urgent && !locked && sec <= 5);
+      chip.classList.toggle('locked', locked);
+    }
     /* E(4차): 막판 3초(카운트다운 틱과 같은 구간)에는 바 자체가 굵어지며 맥동한다.
        비율 기준 low와 달리 절대 시간 기준이라, 제한시간이 긴 문항에서도
        "지금 답해야 한다"는 신호가 소리와 같은 순간에 온다. 답을 고른 뒤
@@ -3603,7 +4516,7 @@
   }
   /* 포맷 비용(toLocaleString·repeat·D.disp)은 입력값이 바뀔 때만 치른다 */
   var hudScoreV = NaN, hudScoreTxt = '';  /* C(5차): HUD 분대 칩 제거로 분대 캐시도 제거 */
-  var hudHeartsV = NaN, hudHeartsTxt = '', hudDotsStages = null, hudDotsStage = -1;
+  var hudHeartsV = NaN, hudHeartsTxt = '', hudDotsStages = null, hudDotsStage = -1, hudProgTxt = null;  /* D: 진행도 캐시 */
   function syncHUD() {
     if (!S) return;
     hudT = 0;
@@ -3614,7 +4527,7 @@
        막판 2초는 low로 색이 바뀌어 만료 예고가 된다(아크의 주황 전환과 동일 구간) */
     if (el.feverBadge && S.feverOn) {
       setHudText(el.feverBadge, 'FEVER ×2 · ' + Math.max(0, S.feverT).toFixed(1) + 's');
-      el.feverBadge.classList.toggle('low', S.feverT < 2);
+      el.feverBadge.classList.toggle('low', S.feverT < 2.5);  /* 4회차: 막판 경고 앞당김 */
     }
     if (S.score !== hudScoreV) { hudScoreV = S.score; hudScoreTxt = S.score.toLocaleString(); }
     setHudText(el.score, hudScoreTxt);
@@ -3626,7 +4539,7 @@
     }
     if (el.hudTime && S.mode === 'timeattack') {
       el.hudTime.classList.add('on');
-      setHudText(el.hudTime, '⏱ ' + S.taLeft.toFixed(1));
+      setHudText(el.hudTime, S.taFinal ? '⏱ 마지막 게이트' : '⏱ ' + S.taLeft.toFixed(1));
       el.hudTime.classList.toggle('hot', S.taLeft < 10);
     } else if (el.hudTime && S.mode === 'endless') {
       el.hudTime.classList.add('on');
@@ -3639,6 +4552,23 @@
     }
     /* D(7차): 태그 숫자도 착탄까지 표시 겹 수(_fxHp) 유지 */
     if (S.boss) setHudText(el.bossShield, String(Math.max(0, S.boss._fxHp === undefined ? S.boss.hp : Math.max(S.boss.hp, S.boss._fxHp))));
+    /* B(심층2-3): 과열 진행을 태그에도 — 캔버스 핍은 실드 아래 작게 있어
+       식·선택지를 보는 눈이 닿지 않았다. 점화 전에는 몇 겹 더 깨면
+       과열인지, 점화 후에는 3연속 중 몇 번째인지를 같은 자리에서 말한다 */
+    if (S.boss && el.bossTagOh) {
+      var ohTxt = '';
+      if (S.boss.overheatOn) {
+        var ohN2 = clamp(S.boss.overheat || 0, 0, 3);
+        ohTxt = '🔥 ' + '●'.repeat(ohN2) + '○'.repeat(3 - ohN2) + (ohN2 >= 2 ? ' 다음 정답 폭발' : '');
+      } else if (S.stageIdx >= 4 && S.boss.hp > Math.ceil(S.boss.maxHp / 2)) {
+        ohTxt = '과열까지 ' + (S.boss.hp - Math.ceil(S.boss.maxHp / 2)) + '겹';
+      }
+      setHudText(el.bossTagOh, ohTxt);
+      var ohDisp = ohTxt ? '' : 'none';
+      if (el.bossTagOh.style.display !== ohDisp) el.bossTagOh.style.display = ohDisp;
+      if (el.bossTagMax) setHudText(el.bossTagMax, '/' + S.boss.maxHp + '겹');
+      if (el.bossTagName) setHudText(el.bossTagName, S.boss.name.replace(/^보스 · |^최종 보스 · /, ''));
+    }
     if (S.mode === 'campaign' && el.hudDots) {
       /* 예전에는 0.1초마다 map+join으로 문자열을 만들고 innerHTML을 읽어(직렬화) 비교했다.
          스테이지 배열·현재 위치가 그대로면 문자열 자체를 만들지 않는다.
@@ -3653,8 +4583,19 @@
         }).join('');
       }
     }
+    /* D: 스테이지 안 진행도 — 점(dot)·난이도 칩이 숨겨진 뒤로는 게이트가
+       몇 개 남았는지 알 길이 없었다(사이드 패널은 초광폭 전용).
+       보스전은 실드 태그가 전담하므로 '보스전'으로만 바꾼다 */
+    if (el.hudProg) {
+      var progTxt;
+      if (S.boss && S.mode === 'campaign') progTxt = '보스전';
+      else if (S.mode === 'campaign' && S.stage) progTxt = '게이트 ' + Math.max(1, Math.min(S.ri + 1, S.stage.rounds.length)) + '/' + S.stage.rounds.length;
+      else progTxt = '게이트 ' + Math.max(1, S.ri + 1);
+      if (progTxt !== hudProgTxt) { hudProgTxt = progTxt; el.hudProg.textContent = progTxt; }
+    }
     syncFxChips();
     syncPanels();
+    updateCoach();  /* C(심층3): 0.1초 스로틀 HUD에 얹어 코치 단계·병력 표기를 갱신 */
   }
 
   /* 아이템 효과 배지 — 남은 시간이 보이는 칩 */
@@ -3665,19 +4606,44 @@
        뒤에야 울려서, 연사·확산이 곧 끊길 것을 미리 알고 위치를 잡을 수 없었다.
        실드는 시간제가 아니라 제외한다 */
     var soon = function (t) { return t <= 1.5 ? ' soon' : ''; };
+    /* C(심층2): 칩 배경을 남은 비율만큼 채운 그라데이션으로 — 숫자(toFixed)를
+       읽지 않아도 한눈에 얼마나 남았는지 보인다. 레이아웃은 그대로다 */
+    var bar = function (t, total, rgb) {
+      var pct = Math.round(clamp(t / total, 0, 1) * 100);
+      return ' style="background:linear-gradient(90deg,rgba(' + rgb + ',.34) ' + pct + '%,#fff ' + pct + '%)"';
+    };
     var parts = [];
-    if (S.rapidT > 0) parts.push('<span class="fx-chip rapid' + soon(S.rapidT) + '"><i>⚡</i>연사<b>' + S.rapidT.toFixed(1) + 's</b></span>');
-    if (S.spreadT > 0) parts.push('<span class="fx-chip spread' + soon(S.spreadT) + '"><i>🔫</i>확산<b>' + S.spreadT.toFixed(1) + 's</b></span>');
-    if (S.shield) parts.push('<span class="fx-chip shield"><i>🛡️</i>실드<b>1회</b></span>');
-    if (S.droneT > 0) parts.push('<span class="fx-chip drone' + soon(S.droneT) + '"><i>🛸</i>드론<b>' + S.droneT.toFixed(1) + 's</b></span>');
-    if (S.rocketT > 0) parts.push('<span class="fx-chip rocket' + soon(S.rocketT) + '"><i>🚀</i>바주카<b>' + S.rocketT.toFixed(1) + 's</b></span>');
+    /* D: 콤보는 다음 게이트 판단에 쓰이는 상태(2연속이면 다음 정답이 피버)인데
+       순간 팝업으로만 보였다 — 효과 칩 줄에 상시로 둔다.
+       C(심층2): 종전 '유지 중'은 피버가 시간 만료로 꺼진 뒤(콤보 3+ 유지)에도,
+       2연속+피버 중에도 똑같이 떠서 상태를 거짓으로 전했다. 실제 상태로 나눈다 */
+    if (S.combo >= 2) {
+      var comboNote = S.feverOn ? 'FEVER ' + Math.max(0, S.feverT).toFixed(1) + 's'
+        : S.combo === 2 ? '다음 정답 FEVER' : '다음 정답 FEVER 재점화';
+      parts.push('<span class="fx-chip combo"' +
+        (S.feverOn ? bar(S.feverT, 8, '245,166,35') : '') +
+        '><i>🔥</i>' + S.combo + '연속<b>' + comboNote + '</b></span>');
+    }
+    if (S.rapidT > 0) parts.push('<span class="fx-chip rapid' + soon(S.rapidT) + '"' + bar(S.rapidT, 5, PICKUP_META.rapid.rgb) + '><i>⚡</i>연사<b>' + S.rapidT.toFixed(1) + 's</b></span>');
+    if (S.spreadT > 0) parts.push('<span class="fx-chip spread' + soon(S.spreadT) + '"' + bar(S.spreadT, 5, PICKUP_META.spread.rgb) + '><i>🔫</i>확산<b>' + S.spreadT.toFixed(1) + 's</b></span>');
+    if (S.shield) parts.push('<span class="fx-chip shield"><i>🛡️</i>실드<b>피해 1회 방어</b></span>');
+    if (S.droneT > 0) parts.push('<span class="fx-chip drone' + soon(S.droneT) + '"' + bar(S.droneT, DRONE_T, PICKUP_META.drone.rgb) + '><i>🛸</i>드론<b>' + S.droneT.toFixed(1) + 's</b></span>');
+    if (S.rocketT > 0) parts.push('<span class="fx-chip rocket' + soon(S.rocketT) + '"' + bar(S.rocketT, ROCKET_T, PICKUP_META.rocket.rgb) + '><i>🚀</i>바주카<b>' + S.rocketT.toFixed(1) + 's</b></span>');
     /* C: ④ 광역 펄스 쿨타임 칩 — 기존 rocket 칩 스타일 재활용(CSS 무수정) */
     if (S.mode === 'campaign' && S.stageIdx >= 3 && (S.phase === 'gate' || S.phase === 'resolve')) {
       /* C(6차): 적 없음/게이트 근접으로 발사가 미뤄지는 동안 0.3s가 고착돼
          보이던 문제 — 그 구간은 '준비됨'으로 읽히게 한다 */
       var pcd = Math.max(0, S.pulseCd || 0), pReady = pcd <= 0.35;
-      parts.push('<span class="fx-chip rocket' + (pReady ? '' : soon(pcd)) + '"><i>💥</i>광역 펄스<b>' +
-        (pReady ? '준비됨' : pcd.toFixed(1) + 's') + '</b></span>');
+      /* B(심층2-2): 칩이 실제 발사 조건과 같은 말을 하게 한다. 종전에는
+         resolve(쿨다운 정지)에서도 초가 그대로 보이고, 적 없음·게이트
+         근접으로 연기 중인데도 '준비됨'이라 곧 터질 것처럼 읽혔다 */
+      var pTxt = S.phase !== 'gate' ? '대기 중'
+        : S.pulseWarned ? '발사 임박'
+        : !pReady ? pcd.toFixed(1) + 's'
+        : S.gateZ <= G.zPass + 560 ? '게이트 뒤 발사'
+        : pulseTargets().length ? '준비됨' : '적 대기';
+      parts.push('<span class="fx-chip rocket' + (pReady || S.pulseWarned ? '' : soon(pcd)) + '"><i>💥</i>광역 펄스<b>' +
+        pTxt + '</b></span>');
     }
     var html = parts.join('');
     if (html === fxSig) return;
@@ -3688,7 +4654,7 @@
 
   /* PC 사이드 대시보드 — 현재 스테이지와 연계된 부호 공식·진행도·티어 */
   var GUIDE_ROWS = [
-    { badge: '①', title: '부호는 방향', rows: [['+(−a)', '왼쪽으로 a'], ['−a', '왼쪽으로 a'], ['+(−a) = −a', '빼기와 같은 방향']] },
+    { badge: '①', title: '부호는 방향', rows: [['+a', '오른쪽으로 a'], ['+(−a) = −a', '왼쪽으로 a'], ['−(−a) = +a', '두 번 뒤집혀 오른쪽']] },
     { badge: '②', title: '뺄셈은 방향 뒤집기', rows: [['−(−a) = +a', '두 번 뒤집기'], ['−(+a) = −a', '한 번 뒤집기'], ['a − (−b) = a + b', '부호가 바뀈다']] },
     { badge: '③', title: '곱셈·나눗셈의 부호', rows: [['(−)×(−) = (+)', '음수끼리'], ['(−)÷(−) = (+)', '나눗셈도 같다'], ['÷(1/2) = ×2', '역수 곱']] },
     { badge: '④', title: '혼합계산 순서', rows: [['× ÷ 먼저', '그다음 + −'], ['(−2)² = +4', '괄호까지 제곱'], ['−2² = −4', '앞 부호는 남는다']] },
@@ -3814,6 +4780,7 @@
 
   /* 레인별 웨이브 — 게이트 판정·보스 중에는 새 무리를 풀지 않는다 */
   function updateWaves(d) {
+    if (S.waveWarn && S.waveWarn.t > 0) S.waveWarn.t = Math.max(0, S.waveWarn.t - d);  /* A(심층3): 진입 예고 수명 */
     S.barT -= d;
     if (S.barT <= 0) {
       S.barT = rnd(4.9, 8.4);   /* G7: 원거리 스폰으로 늘어난 접근(약 2.6초)만큼 주기 축소 — 도달 빈도 유지 */
@@ -3842,12 +4809,41 @@
     return -lane;
   }
 
-  function waveType(lv) {
-    var r = Math.random();
-    if (lv >= 1 && r < 0.10) return 'shield';
-    if (lv >= 1 && r < 0.20) return 'big';
-    if (lv >= 3 && r < 0.27) return 'drone';
-    return 'kid';
+  /* A(심층3): 웨이브 구성 덱 — 종전에는 개체마다 독립 추첨이라 같은 물량에서도
+     정예가 0마리인 웨이브와 5마리 몰린 웨이브가 번갈아 나왔고, 접촉 피해 2인
+     브루트·실드가 첫 행에 서서 예고 없이 먼저 닿기도 했다. 기대 비율
+     (실드·브루트 각 10%, 드론 7%, 상위 일반 24%)은 그대로 두고 확률 반올림으로
+     마릿수 편차를 ±1로 묶은 뒤, 정예는 2행째부터 배치해 첫 접촉은 일반 개체가
+     맡고 정예는 뒤에서 읽고 조준할 시간을 준다. HP·피해 수치는 무변경. */
+  function quotaN(count, p) { return Math.floor(count * p + Math.random()); }
+  function shuffledIdx(list) {
+    for (var i = list.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), t = list[i]; list[i] = list[j]; list[j] = t;
+    }
+    return list;
+  }
+  function waveDeck(count, cols, lv) {
+    var types = [], tough = [], i;
+    for (i = 0; i < count; i++) { types.push('kid'); tough.push(false); }
+    var back = [], all = [];
+    for (i = 0; i < count; i++) { all.push(i); if (Math.floor(i / cols) >= 1) back.push(i); }
+    shuffledIdx(back); shuffledIdx(all);
+    var nShield = lv >= 1 ? quotaN(count, 0.10) : 0;
+    var nBig = lv >= 1 ? quotaN(count, 0.10) : 0;
+    var nDrone = lv >= 3 ? quotaN(count, 0.07) : 0;
+    var bi = 0;
+    for (i = 0; i < nShield && bi < back.length; i++) types[back[bi++]] = 'shield';
+    for (i = 0; i < nBig && bi < back.length; i++) types[back[bi++]] = 'big';
+    var placedDrone = 0;
+    for (i = 0; i < all.length && placedDrone < nDrone; i++) {
+      if (types[all[i]] === 'kid') { types[all[i]] = 'drone'; placedDrone++; }
+    }
+    var kids = [];
+    for (i = 0; i < count; i++) if (types[i] === 'kid') kids.push(i);
+    shuffledIdx(kids);
+    var nTough = Math.min(kids.length, quotaN(kids.length, 0.24));
+    for (i = 0; i < nTough; i++) tough[kids[i]] = true;
+    return { types: types, tough: tough, elite: nShield + nBig };
   }
 
   function spawnWave() {
@@ -3868,17 +4864,44 @@
     var sp = 236 + lv * 7;
     var z0 = safeWaveZ();
     if (!z0) { S.waveCd = 0.5; return; }     /* 게이트가 너무 가까우면 이번 무리는 쉰다 */
+    /* A(심층3): 게이트 뒤 행렬 간격 — 한 게이트 구간(6초)에 웨이브가 2개
+       스폰되는데 둘 다 같은 GATE_GAP 뒤에 붙어, 통과 순간 24~34마리가 한
+       벽으로 풀려 접촉이 1초에 10회 넘게 몰렸다(무사격 시뮬레이션). 이미
+       이 게이트 뒤에 줄 선 웨이브 수만큼 유지 간격과 스폰 거리를 뒤로
+       밀어, 두 번째 무리는 첫 무리보다 약 2.4초 늦게 닿는 행렬이 된다.
+       총 물량·속도·HP·피해는 그대로고 도착 분포만 벌어진다. */
+    var queuedIds = {}, queued = 0;
+    for (var qi = 0; qi < S.zs.length; qi++) {
+      var qe = S.zs[qi];
+      if (qe.z > S.gateZ && qe._holdGate === S.ri && qe._waveId !== undefined && !queuedIds[qe._waveId]) {
+        queuedIds[qe._waveId] = true; queued++;
+      }
+    }
+    var holdBase = GATE_GAP + queued * 760;
+    var zNeed = S.gateZ + holdBase + 300;
+    if (z0 < zNeed) z0 = zNeed;
+    if (z0 > 3800) { S.waveCd = 0.6; return; }  /* 행렬 자리가 너무 멀면 게이트가 다가온 뒤 재시도 */
+    var deck = waveDeck(count, cols, lv);
     for (var i = 0; i < count; i++) {
       var r = Math.floor(i / cols), c = i % cols;
       var nCols = Math.min(cols, count - r * cols);
       var x = cx + (nCols > 1 ? (c - (nCols - 1) / 2) * gap : 0) + (r % 2 ? gap * 0.08 : -gap * 0.08);  /* v113: 엇갈림 축소 — 최외곽 열 도로 안 유지 */
       /* G: 행 간격 +40 — 열 시차(최대 270)가 다음 행 선두와 겹치지 않게 무리를 세로로 살짝 늘린다 */
       var z = z0 + r * (WAVE_ROW + 40) + colOff[c];
-      spawnAlienAt(x, z, waveType(lv), lv, sp);
+      spawnAlienAt(x, z, deck.types[i], lv, sp, {
+        holdGap: holdBase + Math.min(700, (r * (WAVE_ROW + 40) + colOff[c]) * 0.5),
+        waveId: S.waveN || 0, holdGate: S.ri, tough: deck.tough[i]
+      });
     }
+    /* A(심층3): 진입 예고 — 스폰 지점은 페이드인 구간(z 2380) 밖이라 무리가
+       한동안 보이지 않는데 방향 예고가 없어, 측면 무리는 게이트 워시 뒤에서
+       갑자기 커져 보였다. 지평선에 중심 위치 쉐브론을 띄워 미리 자리를 잡게 한다. */
+    S.waveWarn = { x: cx, lane: lane, t: 1.15, elite: deck.elite > 0 };
     S.waveN = (S.waveN || 0) + 1;
     S.waveLast = lane;
-    S.waveCd = 2.7;   /* 물량이 는 만큼 간격으로 총량 조절 · G7: 원거리 스폰으로 늦어진 도달만큼 간격 축소 */
+    /* 행렬이 이미 2개면 다음 무리는 더 쉬어, 보이지 않는 먼 곳에 세 번째
+       벽이 쌓이지 않게 한다(백로그가 없을 때는 종전 2.7초 그대로). */
+    S.waveCd = queued >= 2 ? 4.2 : 2.7;
     /* 무리가 오는 반대쪽 레인에 보너스 배럴 — 어느 쪽을 뚫을지 한눈에 보이게 */
     if (lane !== 0 && S.barrels.length < 3 && Math.random() < 0.8) spawnBarrel(-lane);  /* G7: 접근 파이프라인이 길어져 동시 상한 2→3(스폰 빈도는 타이머로 보정) */
   }
@@ -3891,15 +4914,17 @@
     return z;
   }
 
-  function spawnAlienAt(x, z, type, lv, sp) {
+  function spawnAlienAt(x, z, type, lv, sp, opt) {
+    opt = opt || {};
     var hp = type === 'shield' ? 3 : (type === 'big' ? 2 : 1);
-    if (type === 'kid' && Math.random() < 0.24) hp = 2;   /* 2발짜리 상위 개체 */
+    if (type === 'kid' && opt.tough) hp = 2;   /* 2발짜리 상위 개체 — 덱이 정하고 표시(_tough)와 일치 */
     hp += Math.floor((lv || 0) / 3);
     S.zs.push({
       x: x, homeX: x, z: z, hgt: type === 'drone' ? rnd(30, 44) : 0,  /* v113: 스폰 앵커 — 분리로 밀려도 제자리로 복귀 */
       hp: hp, maxHp: hp, type: type, sp: sp,  /* v106: 속도 균일 — 무리가 흐트러지지 않게 */
+      _tough: !!opt.tough, _holdGap: opt.holdGap, _waveId: opt.waveId, _holdGate: opt.holdGate,
       wHalf: alienBaseH(type) / 1.52 * alienAspect(type) * 0.46,   /* 판정 폭은 기존 수치 유지 */
-      ph: rnd(0, 6.3), dead: false, hitT: 0
+      ph: rnd(0, 6.3), dead: false, hitT: 0, _hitDir: 0, _kickZ: 0  /* C(심층1): 피격 방향·부드러운 넉백 잔량 */
     });
   }
 
@@ -4026,8 +5051,7 @@
         S.defs.splice(i, 1);
         var p = proj(f.x, 0, G.zPass + 34);
         burst(p.x, p.y - 34, 16, '#ff9fb0', 1);
-        damageSquad(4, p.x, p.y - 56);
-        toast('방벽에 부딪혔다 — 병력 −4');
+        damageSquad(4, p.x, p.y - 56, '방벽 충돌');  /* D: 실드·병력 바닥이면 '−4' 토스트가 거짓이라 알약 하나로 통일 */
         SFX.play('thud');
       }
     }
@@ -4080,13 +5104,23 @@
     var mk = MUZZLE_UP * fit.h;
     var z0 = G.zSquad + 26;
     var bolt = S.rapidT > 0 ? '#ffc24d' : vis.bolt;
+    /* C1: 머즐 플래시는 절대 화면 좌표가 아니라 분대 기준 오프셋(dx/dy)으로
+       저장한다. 수명 0.07초 동안 빠른 조향(최대 약 1400px/s)이면 종전 플래시는
+       총구에서 최대 약 100px 뒤에 떨어져 떠 있어 일제사격이 대형과 분리돼 보였다. */
+    var mzBase = proj(S.viewX, 0, G.zSquad);
     var volleys = 0, extra = 0;
     while (S.volleyT <= 0 && volleys < 2) {
       var age = -S.volleyT;   /* 박자 이후 지난 시간 — 탄을 앞당겨 착탄을 프레임률과 무관하게 */
       var zA = z0 + BULLET_SPEED * age;
       var gl = gateAimLane();  /* C(6차): 발사 시점 조준 레인 — 이 레인 장벽만 깎인다 */
       var mzK = clamp(6.5 / n, 0.55, 1);  /* B6: 줄기가 많을수록 섬광 하나는 작게 — 총량은 유지, 뭉개짐만 감소 */
-      for (var i = 0; i < n; i++) {
+      /* A2(심층): 탄 상한 포화(피버+연사+11줄기)에서는 왼쪽 줄기부터 슬롯을
+         차지해 오른쪽 줄기만 계속 굶었다 — 화망이 한쪽으로 기울어 보이고
+         오른쪽 적만 늦게 죽었다. 박자마다 시작 줄기를 회전시켜 상한에
+         걸리는 줄기를 고르게 나눈다. 상한에 안 걸리면 탄 집합은 종전과 같다. */
+      S.volleySeq = ((S.volleySeq || 0) + 1) % Math.max(1, n);
+      for (var j = 0; j < n; j++) {
+        var i = (S.volleySeq + j) % n;
         if (S.bullets.length >= BULLET_MAX) continue;  /* B(탑로드): 상한에서는 이번 줄기만 쉰다 */
         var wx = S.viewX + (step ? (i - (n - 1) / 2) * step : 0);
         /* B6: 총구 높이를 좌우 대칭 아치로 — 종전 3단 패턴((i*2)%3)은 좌우
@@ -4097,7 +5131,7 @@
         var p = proj(wx, wy, z0);
         /* pz=발사 원점 — 첫 프레임 충돌 검사가 원점부터 쓸어 코앞의 적을 건너뛰지 않는다 */
         S.bullets.push({ x: wx, y: wy, z: zA, pz: z0, col: bolt, dmg: vis.dmg, vx: -(wx - S.viewX) * 0.10, lane: laneK, gateLane: gl });
-        if (S.muzzles.length < MUZZLE_MAX) S.muzzles.push({ x: p.x, y: p.y, s: p.s, k: mzK, rot: (i % 2) * 0.785, life: 0.07, max: 0.07 });
+        if (S.muzzles.length < MUZZLE_MAX) S.muzzles.push({ x: p.x, y: p.y, dx: p.x - mzBase.x, dy: p.y - mzBase.y, s: p.s, k: mzK, rot: (i % 2) * 0.785, life: 0.07, max: 0.07 });
       }
       /* 확산 아이템 — 박자에 맞춰 발사 (평균 발사율 유지) */
       if (S.spreadT > 0 && S.spreadDue >= 0.16) {
@@ -4108,7 +5142,7 @@
           var sxw = S.viewX + sgn * (fit.w * 0.55 + 5);
           var spx = proj(sxw, mk, z0);
           S.bullets.push({ x: sxw + vx * age, y: mk, z: zA, pz: z0, col: '#c9a4ff', dmg: 1, vx: vx, lane: sgn, gateLane: gl });
-          if (S.muzzles.length < MUZZLE_MAX) S.muzzles.push({ x: spx.x, y: spx.y, s: spx.s, k: 0.85, rot: 0.4, life: 0.07, max: 0.07 });
+          if (S.muzzles.length < MUZZLE_MAX) S.muzzles.push({ x: spx.x, y: spx.y, dx: spx.x - mzBase.x, dy: spx.y - mzBase.y, s: spx.s, k: 0.85, rot: 0.4, life: 0.07, max: 0.07 });
           extra++;
         }
       }
@@ -4127,7 +5161,7 @@
           var dxw = S.viewX + (pose.gunX - dBase.x);   /* 분대 평면 배율 1 — 화면 오프셋=월드 오프셋 */
           var dy = dBase.y - pose.gunY;
           S.bullets.push({ x: dxw, y: dy, z: zA, pz: z0, col: '#8fd8ff', dmg: 1, lane: ds, gateLane: gl, drone: true });
-          if (S.muzzles.length < MUZZLE_MAX) S.muzzles.push({ x: pose.gunX, y: pose.gunY, s: 1, k: 0.9, rot: ds * 0.4, life: 0.07, max: 0.07 });
+          if (S.muzzles.length < MUZZLE_MAX) S.muzzles.push({ x: pose.gunX, y: pose.gunY, dx: pose.gunX - mzBase.x, dy: pose.gunY - mzBase.y, s: 1, k: 0.9, rot: ds * 0.4, life: 0.07, max: 0.07 });
           extra++;
         }
       }
@@ -4142,12 +5176,22 @@
   function updateEnemies(d) {
     for (var k = S.zs.length - 1; k >= 0; k--) {
       var z = S.zs[k];
-      if (z.dying > 0) {           /* v2: 사망 연출 중에는 이동·피해 없음 */
+      if (z.dying > 0) {           /* v2: 사망 연출 중에는 피해 없음 */
         z.dying -= d;
-        if (z.dying <= 0) S.zs.splice(k, 1);
+        /* C(심층1): 시체가 월드 z에 얼어붙어 도로만 흘러 미끄러져 보이던 것을
+           고친다 — 지면에 실려 다가오고(dieDir 쪽으로) 옆으로 밀려난다 */
+        z.z -= S.speed * 0.42 * d;
+        z.x += (z.dieDir || 0) * 46 * d;
+        if (z.dying <= 0 || z.z < G.zSquad + 24) S.zs.splice(k, 1);
         continue;
       }
       if (z.hitT > 0) z.hitT = Math.max(0, z.hitT - d);
+      /* C(심층1): 넉백 총량(피격당 14)은 종전과 같되 순간이동 대신
+         약 0.09초에 걸쳐 지수 감쇠로 밀린다 — 탄이 몸을 '밀어내는' 감각 */
+      if (z._kickZ > 0) {
+        var kStep = z._kickZ < 0.5 ? z._kickZ : z._kickZ * Math.min(1, d * 22);
+        z.z += kStep; z._kickZ -= kStep;
+      }
       z.ph += d * (z.type === 'drone' ? 3.4 : 7);
       /* 충격파 넉백 — 남은 거리만큼 뒤로 밀린다 */
       if (z.knock > 0) {
@@ -4165,8 +5209,11 @@
          게이트 앞쪽(플레이어 쪽) 적은 그대로 전진해 정상 교전한다. */
       if (S.phase === 'gate' && S.round) {
         var gapZ = z.z - S.gateZ;
-        if (gapZ > 0 && gapZ < GATE_GAP + GATE_GAP_EASE) {
-          var ease = clamp((gapZ - GATE_GAP) / GATE_GAP_EASE, 0, 1);
+        /* A(심층3): 유지 간격은 개체별 행렬 자리(_holdGap). 다른 게이트에서
+           넘어온 개체(추월당한 생존자)는 종전 GATE_GAP으로 붙는다. */
+        var holdGap = (z._holdGate === S.ri && z._holdGap) ? z._holdGap : GATE_GAP;
+        if (gapZ > 0 && gapZ < holdGap + GATE_GAP_EASE) {
+          var ease = clamp((gapZ - holdGap) / GATE_GAP_EASE, 0, 1);
           var held = S.speed + (sp - S.speed) * ease;
           if (held < sp) sp = held;
         }
@@ -4250,8 +5297,15 @@
     }
   }
 
-  function damageSquad(dmg, x, y) {
-    if (!S || S.invuln > 0 || !(dmg > 0)) return;  /* NaN 피해가 병력을 NaN으로 만들지 않게 */
+  function damageSquad(dmg, x, y, src) {
+    if (!S || !(dmg > 0)) return;  /* NaN 피해가 병력을 NaN으로 만들지 않게 */
+    if (S.invuln > 0) {
+      /* D: 무적 중 접촉·함정·방벽이 아무 표시 없이 사라져 '왜 안 줄었지?'가 됐다.
+         원인+무적을 한 알약으로 알린다(피해 알약과 태그를 갈라 합산에 섞이지 않게) */
+      var ivx = x === undefined ? W / 2 : x, ivy = y === undefined ? H * 0.72 : y;
+      float(ivx, ivy - 40, (src || '접촉') + ' · 무적이라 피해 없음', '#bfe9ff', 16, 'invuln');
+      return;
+    }
     /* 에너지 실드 — 피해 1회를 통째로 막는다 */
     if (S.shield) {
       S.shield = false;
@@ -4270,6 +5324,7 @@
       syncHUD();
       return;
     }
+    var squadBeforeDmg = S.squad;
     S.squad = Math.round(S.squad - dmg);
     S.killCombo = 0; S.killComboT = 0; /* v2: 피격하면 킬 콤보만 끊김 */
     SFX.play('hurt'); shake(11);
@@ -4285,7 +5340,15 @@
        분대 스프라이트가 아무 반응이 없었다. invuln을 건드리면 후속 피해가 막혀
        규칙이 바뀌므로 표시 전용 타이머를 따로 둔다 */
     S.hurtFxT = 0.38; S.hurtFxDir = dDir;
-    var df = float(hx2, hy2, (dDir < 0 ? '왼쪽 접촉 −' : dDir > 0 ? '오른쪽 접촉 −' : '정면 접촉 −') + dmg, '#ffc2cd', 24, 'dmg');
+    /* D: 알약 숫자는 명목 피해가 아니라 실제 손실 — 병력 1 바닥에 걸리면
+       종전엔 줄지 않았는데도 '−4'가 떠 거짓 숫자가 됐다. 원인(접촉/톱니/
+       가시/방벽)도 함께 적어 토스트 중복 없이 한곳에서 읽히게 한다.
+       무한 모드 하트 소진(재편성·죽음)은 그만큼 잃은 것으로 센다 */
+    var actualLoss = (S.mode === 'endless' && squadBeforeDmg - dmg <= 0)
+      ? Math.min(dmg, squadBeforeDmg)
+      : squadBeforeDmg - clamp(Math.round(squadBeforeDmg - dmg), 1, SQ_MAX);
+    var srcTxt = src || (dDir < 0 ? '왼쪽 접촉' : dDir > 0 ? '오른쪽 접촉' : '정면 접촉');
+    var df = float(hx2, hy2, actualLoss > 0 ? srcTxt + ' −' + actualLoss : srcTxt + ' · 병력 1 유지', '#ffc2cd', 24, 'dmg');
     if (df) { df.hitX = hx2; df.hitY = hy2; df.dir = dDir; }
     if (S.mode === 'endless') {
       if (S.squad <= 0) {
@@ -4315,7 +5378,19 @@
         /* G7: 원거리 구간만 가속, 종전 스폰 상한(1420) 이하에서는 종전 속도 유지 — 사격 창 무변경 */
         b.z -= gateHoldV(b.z, farApproachV(b.z, S.speed * 0.55, 1420, 1.35)) * d;
       }
-      if (b.z < G.zSquad + 40) S.barrels.splice(i, 1);
+      if (b.z < G.zSquad + 40) {
+        S.barrels.splice(i, 1);
+        /* C(심층2): 못 깨고 지나간 배럴이 소리 없이 사라져, 쏘던 대상이
+           명중으로 없어진 것인지 놓친 것인지 알 수 없었다. 놓친 것만
+           회색 알약으로 남긴다(피해 없음 — 병력 배럴도 마찬가지) */
+        if (!S.done && S.floats) {
+          var mp = proj(b.x, 0, G.zSquad + 40);
+          var mLabel = b.kind && b.kind !== 'troop'
+            ? PICKUP_META[b.kind].icon + ' ' + PICKUP_META[b.kind].label + ' 놓침'
+            : '+' + b.val + ' 병력 놓침';
+          float(mp.x, mp.y - 54, mLabel, '#aebfd2', 14, 'barrelMiss' + (b.x < 0 ? 'L' : 'R'));
+        }
+      }
     }
   }
 
@@ -4377,10 +5452,10 @@
       x: lane * G.road * 0.5, z: z,
       wHalf: G.road * 0.34,
       ph: rnd(0, 6.3), spin: rnd(0, 6.3),
-      hitT: 0, done: false
+      hitT: 0, done: false, warnedUrgent: false, wasThreat: false  /* B(심층2-2): 긴급 경고 1회·회피 피드백 판정용 */
     });
     S.trapN = (S.trapN || 0) + 1;
-    SFX.play('trapWarn');
+    SFX.play('trapWarn', { pan: lane * 0.55 });  /* B(심층2-2): 어느 쪽 함정인지 귀로도 — 먼 스폰은 페이드인이라 소리가 먼저 온다 */
     if (S.trapN === 1) toast(S.mode === 'campaign' && S.stageIdx >= 1
       ? '⚠ 함정 예고 — 붉은 띠 레인을 피해 반대쪽으로'
       : (kind === 'saw' ? '⚠ 회전 톱니 — 반대 레인으로 피하세요' : '⚠ 전기 가시 — 반대 레인으로 피하세요'));
@@ -4402,10 +5477,37 @@
       t.spin += d * (S.traps[i].kind === 'saw' ? 7.5 : 2);
       if (t.hitT > 0) t.hitT = Math.max(0, t.hitT - d);
       t.z -= S.speed * d;                            /* 도로에 고정된 장애물 */
+      /* B(심층2-2): 위협 구간(도착 2.2초 안 + 현재/예상 위치가 판정 폭 안)을
+         기록하고, 도착 1초 전에도 그 레인이면 방향성 긴급 경고를 한 번 더
+         울린다. 종전에는 스폰 시점 경고음뿐이라 게이트 식을 읽다 함정을
+         놓치면 시각 깜빡임만으로 알아채야 했다 */
+      if (!t.done && t.z > G.zSquad + 24) {
+        var etaT = (t.z - G.zSquad) / Math.max(1, S.speed);
+        var halfT = t.wHalf * 0.62 + 6;
+        if (etaT <= 2.2 && (Math.abs(S.px - t.x) < halfT || Math.abs(steerAimX() - t.x) < halfT)) {
+          t.wasThreat = true;
+          if (etaT <= 1.0 && !t.warnedUrgent) {
+            t.warnedUrgent = true;
+            SFX.play('trapWarn', { pan: (t.x < 0 ? -0.55 : 0.55), urgent: true });
+          }
+        }
+      }
       if (!t.done && t.z <= G.zSquad + 24) {
         t.done = true;
         var half = t.wHalf * 0.62 + 6;
-        if (Math.abs(S.px - t.x) < half) trapHit(t);
+        var margin = Math.abs(S.px - t.x) - half;
+        if (margin < 0) trapHit(t);
+        else if (margin < G.road * 0.16) {
+          /* B(심층2-2): 아슬아슬 회피는 타이밍을 배울 순간 — 종전에는
+             맞을 때만 피드백이 있어 '얼마나 여유가 있었는지' 알 수 없었다 */
+          var dp = proj(S.viewX, 0, G.zSquad);
+          float(dp.x, dp.y - 96, '아슬아슬 회피!', '#9dffc8', 16, 'dodge');
+          ring(dp.x, dp.y - 18, '#7dffb8', 52);
+          SFX.play('dodge');
+        } else if (t.wasThreat) {
+          var dp2 = proj(S.viewX, 0, G.zSquad);
+          float(dp2.x, dp2.y - 96, '함정 회피 ✓', '#b8ffd4', 14, 'dodge');
+        }
       }
       if (t.z < G.zSquad - 300) S.traps.splice(i, 1);
     }
@@ -4414,17 +5516,24 @@
   function trapHit(t) {
     var p = proj(t.x, 0, G.zPass + 24);
     t.hitT = 0.55;
-    SFX.play('trap');
-    shake(13); flash('rgba(255,120,60,.18)', 0.5);
-    burst(p.x, p.y - 20, 20, '#ffb27a', 1.1);
-    ring(p.x, p.y - 18, '#ff9a5a', 70);
+    /* B(심층2-2): 무적·실드로 막히는 경우에도 종전에는 흔들림·플래시·
+       함정음이 실제 피해와 똑같이 터져 '맞았는데 왜 안 줄지?'가 됐다.
+       막힘은 damageSquad의 알약·실드 연출이 전담하고 여기서는 가볍게만 */
+    var blocked = S.invuln > 0 || S.shield;
+    if (blocked) {
+      burst(p.x, p.y - 20, 8, '#bfe9ff', 0.7);
+      ring(p.x, p.y - 18, '#9fd8ff', 44);
+    } else {
+      SFX.play('trap');
+      shake(13); flash('rgba(255,120,60,.18)', 0.5);
+      burst(p.x, p.y - 20, 20, '#ffb27a', 1.1);
+      ring(p.x, p.y - 18, '#ff9a5a', 70);
+    }
     var before = S.squad;
-    damageSquad(2, p.x, p.y - 46);
+    damageSquad(2, p.x, p.y - 46, t.kind === 'saw' ? '회전 톱니' : '전기 가시');  /* D: 원인·실제 손실은 피해 알약이 전담(토스트 중복 제거) */
     if (S.squad < before) {
       /* C(6차): 함정 직후 적 접촉까지 연쇄로 맞지 않게 짧은 회복 무적 */
       S.invuln = Math.max(S.invuln || 0, 0.6);
-      /* C(7차): 하한(1명)에 걸리면 실제 감소분만 적는다 — −2 고정 표기는 병력 2에서 거짓이 됐다 */
-      toast((t.kind === 'saw' ? '회전 톱니에 베였다 — 병력 −' : '전기 가시에 감전됐다 — 병력 −') + (before - S.squad));
     }
   }
 
@@ -4480,7 +5589,7 @@
       var e = S.zs[k];
       if (Math.abs(e.z - r.z) > 280) continue;
       if (Math.abs(e.x - r.x) > G.road * 0.95) continue;
-      hitEnemy(e, 4);
+      hitEnemy(e, 4, r.x);
     }
     if (S.boss && S.boss.hp > 0) S.boss.wear = (S.boss.wear || 0) + 0.12;
   }
@@ -4518,7 +5627,8 @@
     S.cages.push({
       cage: true, x: side * G.road * 0.52, z: z,
       hp: hp, maxHp: hp, val: val,
-      wHalf: 38, ph: rnd(0, 6.3), dead: false, hitT: 0, cracked: false
+      wHalf: 38, ph: rnd(0, 6.3), dead: false, hitT: 0, cracked: false,
+      wobble: 0, crackStage: 0, almost: false, sfxAt: -9  /* B(심층2-2): 흔들림·균열 단계·전용 피격음 솎음 */
     });
     S.cageN = (S.cageN || 0) + 1;
     if (S.cageN === 1) toast('🛟 ' + (side < 0 ? '왼쪽' : '오른쪽') + ' 구조 캡슐 +' + val + ' — 쏴서 깨면 합류 (못 깨도 피해 없음)', 2400);
@@ -4530,15 +5640,31 @@
     if (!c || c.dead) return;
     c.hp -= dmg;
     c.hitT = 0.14;
+    c.wobble = 1;  /* B(심층2-2): 맞을 때마다 캡슐이 흔들려 착탄이 몸으로 읽힌다(종전 유리 알파 변화뿐) */
     var p = proj(c.x, 0, c.z);
     burst(p.x, p.y - 34, 6, '#bdfaff', 0.6);
+    sparks(p.x, p.y - 34, 5, '#d8fbff', 0.9);
     if (c.hp > 0) {
-      /* C(6차): 절반 이하에서 한 번만 균열을 알려 '조금만 더'가 읽히게 한다 */
-      if (!c.cracked && c.hp <= c.maxHp / 2) {
-        c.cracked = true;
-        float(p.x, p.y - 78, '캡슐 균열!', '#bdfaff', 14);
+      /* B(심층2-2): 균열을 75/50/25% 3단계로 — 종전에는 절반에서 한 번
+         알리고 끝이라 HP 12 중 앞 6발은 진행감이 없었다. 단계가 오를
+         때만 문구를 띄우고, 유리 균열선(drawCage)은 단계만큼 늘어난다 */
+      var stage = c.hp <= c.maxHp * 0.25 ? 3 : c.hp <= c.maxHp * 0.5 ? 2 : c.hp <= c.maxHp * 0.75 ? 1 : 0;
+      if (stage > (c.crackStage || 0)) {
+        c.crackStage = stage; c.cracked = stage >= 2;
+        float(p.x, p.y - 78, stage >= 3 ? '캡슐 금이 크게!' : '캡슐 균열!', '#bdfaff', 14);
+        ring(p.x, p.y - 36, '#8ff8ee', 40 + stage * 8);
       }
-      hitTickSfx(p.x, false); return;
+      if (!c.almost && c.hp <= 2) {
+        c.almost = true;
+        float(p.x, p.y - 96, '조금만 더!', '#ffe9a8', 15);
+      }
+      /* 전용 피격음 — 깨질수록 음이 올라가 진행이 귀로도 들린다(0.07초 솎음) */
+      var wtC = S.worldT || 0;
+      if (wtC - (c.sfxAt === undefined ? -9 : c.sfxAt) >= 0.07) {
+        c.sfxAt = wtC;
+        SFX.play('cageHit', { k: 1 - c.hp / c.maxHp, pan: clamp((p.x / Math.max(1, W)) * 2 - 1, -1, 1) * 0.5 });
+      }
+      return;
     }
     c.dead = true;
     var idx = S.cages.indexOf(c);
@@ -4546,7 +5672,9 @@
     S.score += 60;
     S.hitstop = Math.max(S.hitstop, 0.04);
     burst(p.x, p.y - 36, 30, '#bdfaff', 1.2);
+    sparks(p.x, p.y - 36, 16, '#ffffff', 1.4);
     ring(p.x, p.y - 36, '#8ff8ee', 58);
+    ring(p.x, p.y - 84, '#bdfaff', 34);  /* B(심층2-2): 링 근접 병합을 피해 위쪽에 두 번째 링 */
     bigPop('🛟 구조 성공 +' + c.val, '#bdfaff', p.x, p.y - 74);
     SFX.play('itemGet');
     gainSquad(c.val, p.x, p.y - 40, true);         /* 기존 증원 연출(팝콘) 재활용 */
@@ -4567,16 +5695,19 @@
     if (!targets.length) return false;
     S.pulseN = (S.pulseN || 0) + 1;
     S.pulseCd = pulsePeriod();
-    S.pulseWarned = false;
+    S.pulseWarned = false; S.pulseTick2 = false;
+    /* B(심층2-2): 명중 지점을 기록해 파면이 닿는 순서대로 아크를 잇는다.
+       종전에는 분대 발밑 링(근접 병합으로 사실상 1겹)+범용 boom뿐이라
+       먼 적이 왜 죽었는지 화면에서 연결이 안 됐다 */
+    S.pulseFx = { t: 0, life: 0.55, hits: targets.map(function (e) { return { x: e.x, z: e.z }; }) };
     var base = proj(S.viewX, 0, G.zSquad + 60);
     ring(base.x, base.y - 26, '#ffca9e', 120);
-    ring(base.x, base.y - 26, '#ff9a5a', 78);
     burst(base.x, base.y - 30, 22, '#ffc27a', 1.1);
     shake(5);
-    SFX.play('boom');
+    SFX.play('pulse');  /* 바주카·배럴과 다른 전용음 */
     var kills = 0;
     for (var k = 0; k < targets.length; k++) {
-      hitEnemy(targets[k], 2);
+      hitEnemy(targets[k], 2, S.viewX);
       if (targets[k].dead) kills++;
     }
     /* C(6차): 몇 기를 쓸었는지까지 보여 줘 펄스 효과를 학습·체감하게 한다 */
@@ -4587,6 +5718,7 @@
 
   function updateStageFeatures(d) {
     if (!S || S.mode !== 'campaign') return;
+    if (S.pulseFx) { S.pulseFx.t += d; if (S.pulseFx.t >= S.pulseFx.life) S.pulseFx = null; }  /* B(심층2-2): resolve로 넘어가도 파면은 마저 퍼진다 */
     /* ③ 구조 캡슐 — 3스테이지부터, 한 번에 1개, 놓쳐도 피해 없음 */
     if (S.stageIdx >= 2) {
       if (S.phase === 'gate' && !S.cages.length) {
@@ -4596,9 +5728,18 @@
       for (var i = S.cages.length - 1; i >= 0; i--) {
         var c = S.cages[i];
         if (c.hitT > 0) c.hitT = Math.max(0, c.hitT - d);
+        if (c.wobble > 0) c.wobble = Math.max(0, c.wobble - d * 3.2);
         c.ph += d * 2.2;
         c.z -= gateHoldV(c.z, farApproachV(c.z, S.speed * 0.50, 1550, 1.35)) * d;   /* G7: 원거리만 가속, 종전 스폰 상한(1550) 이하는 배럴(0.55)보다 살짝 느리게 — 쏠 시간 확보 */
-        if (c.z < G.zSquad + 40) S.cages.splice(i, 1);
+        if (c.z < G.zSquad + 40) {
+          /* B(심층2-2): 쏘다 만 캡슐이 소리 없이 사라지면 투자한 탄이
+             허공에 뜬다 — 피해 없음까지 한 줄로 닫아 준다(안 쏜 캡슐은 조용히) */
+          if (c.hp < c.maxHp) {
+            var mp = proj(c.x, 0, G.zSquad + 40);
+            float(mp.x, mp.y - 84, '캡슐 지나감 · 피해 없음', '#9fd8e8', 13, 'cageMiss');
+          }
+          S.cages.splice(i, 1);
+        }
       }
     }
     /* ④ 광역 펄스 — 4스테이지부터 주기 발사. 게이트 판정 직전·적 없음이면 미룬다 */
@@ -4609,7 +5750,7 @@
          예고 링+문구+틱 — 미뤄질 발사를 예고해 헛기대하게 하지 않는다 */
       if (!S.pulseWarned && S.pulseCd <= 1.0 && S.pulseCd > 0.12 &&
           S.gateZ > G.zPass + 560 && pulseTargets().length) {
-        S.pulseWarned = true;
+        S.pulseWarned = true; S.pulseTick2 = false;
         var pb = proj(S.viewX, 0, G.zSquad + 60);
         ring(pb.x, pb.y - 26, '#ffca9e', 86);
         /* C(7차): 게이트 근접·적 없음으로 연기된 발사는 쿨다운 0.35초부터 다시
@@ -4617,10 +5758,16 @@
         float(W / 2, H * 0.80, S.pulseCd > 0.6 ? '💥 펄스 1초 전' : '💥 펄스 곧 발사', '#ffd7a4', 15, 'pulseWarn');
         SFX.play('tick');
       }
+      /* B(심층2-2): 예고 1초를 2단 틱으로 — 0.45초 전 한 번 더 울려
+         발사 순간을 귀로 셀 수 있게 한다(차징 링은 drawPulseFx) */
+      if (S.pulseWarned && !S.pulseTick2 && S.pulseCd <= 0.45 && S.pulseCd > 0) {
+        S.pulseTick2 = true;
+        SFX.play('tick');
+      }
       if (S.pulseCd <= 0) {
         if (S.gateZ <= G.zPass + 560 || !firePulse()) {
           S.pulseCd = 0.35;
-          S.pulseWarned = false;  /* 연기됐으면 실제 발사 1초 전에 다시 예고 */
+          S.pulseWarned = false; S.pulseTick2 = false;  /* 연기됐으면 실제 발사 1초 전에 다시 예고 */
         }
       }
     }
@@ -4705,7 +5852,7 @@
         if (hit.cage) hitCage(hit, b.dmg);
         else if (hit.kind) hitBarrel(hit, b.dmg);
         else if (hit.def) hitBarricade(hit, b.dmg);
-        else hitEnemy(hit, b.dmg);
+        else hitEnemy(hit, b.dmg, b.x);
         S.bullets.splice(i, 1);
         continue;
       }
@@ -4714,21 +5861,25 @@
     }
   }
 
-  function hitEnemy(z, dmg) {
+  function hitEnemy(z, dmg, srcX) {
     if (!z || z.dead) return;
     var p = proj(z.x, z.hgt || 0, z.z);
     var hx = p.x, hy = p.y - alienBaseH(z.type) * p.s * 0.55;
     z.hp -= dmg;
     z.hitT = 0.16;
+    /* C(심층1): 탄이 몸 중심에서 얼마나 벗어나 맞았는지를 피격 방향으로 —
+       스쿼시·기울기·사망 방향이 전부 이 값을 따라간다(수치·판정 무변경) */
+    z._hitDir = srcX === undefined ? (z.x < 0 ? -0.5 : 0.5)
+      : clamp((z.x - srcX) / Math.max(18, z.wHalf || 18), -1, 1);
     /* 게이트 뒤(장벽 너머) 적은 총알에 밀리지 않는다 — 뒤 간격이 흔들리면
        통과 순간 적들이 물러서는 것처럼 보인다. 앞쪽 교전은 그대로 넉백. */
-    if (!(S && S.round && S.phase === 'gate' && z.z > S.gateZ)) z.z += 14;
+    if (!(S && S.round && S.phase === 'gate' && z.z > S.gateZ)) z._kickZ = (z._kickZ || 0) + 14;  /* C(심층1): 총량은 종전 14 그대로, 적용만 부드럽게 */
     burst(hx, hy, 14, '#ffffff', 0.85);
     sparks(hx, hy, z.hp <= 0 ? 22 : 11, '#ffe9a8', z.type === 'big' ? 1.7 : 1.3);
     if (z.hp <= 0) {
       z.dead = true;
       z.dying = 0.5;               /* v2: 쓰러지는 사망 연출 시간 */
-      z.dieDir = (z.x < 0 ? -1 : 1) * (0.7 + Math.random() * 0.5);
+      z.dieDir = (z._hitDir ? Math.sign(z._hitDir) : (z.x < 0 ? -1 : 1)) * Math.max(0.55, Math.abs(z._hitDir || 0)) * (0.85 + Math.random() * 0.45);  /* C(심층1): 맞은 쪽 반대로 날아간다 */
       /* v2 킬 콤보 — 게이트 콤보(S.combo)와 분리해 서로 오염시키지 않는다 */
       S.killCombo = (S.killComboT > 0 ? (S.killCombo || 0) : 0) + 1;
       S.killComboT = 2.5;
@@ -4743,7 +5894,7 @@
       ring(hx, hy, z.type === 'big' ? '#9dff8a' : '#c79bff', z.type === 'big' ? 64 : 44);
       float(hx, hy - 8, '+' + gain, '#d8ffcf', 12);
       impactSfx('kill', z.type === 'big');   /* E(타격 동기화): 일제·연쇄 처치는 한 번만, 큰 적은 항상 */
-      S.shake = Math.max(S.shake, z.type === 'big' ? 7 : 3);
+      shake(z.type === 'big' ? 7 : 3, (z._hitDir || 0) * 0.7, -1);  /* C(심층1): 처치 흔들림도 피격 방향으로 */
       if (z.type === 'big') S.hitstop = Math.max(S.hitstop, 0.06);
     } else {
       float(hx, hy - 6, '−' + dmg, '#fff3c4', 10);
@@ -4767,26 +5918,43 @@
     if (S.feverOn) { S.feverT += 1.5; float(p.x, p.y - 58, '피버 +1.5s', '#ffd76a', 15, 'feverExt'); }  /* E(6차): 연장 사실이 배지 숫자만으로 묻히지 않게(같은 알약 갱신) */
     burst(p.x, p.y - 24, 26, 'rgba(' + rgb + ',1)', 1.15);
     ring(p.x, p.y - 24, 'rgb(' + rgb + ')', 46);
+    /* C(심층2): 재획득 정직 표시 — 시간제 아이템은 합산이 아니라 리셋이고
+       실드는 중첩되지 않는데, 종전엔 이미 켜진 상태에서 먹어도 신규 획득과
+       똑같은 팝업·토스트('10초간')가 떠서 실제로 늘어난 양을 속였다.
+       효과 수치·지속시간은 그대로, 늘어난 초만 계산해 보여 준다 */
+    var prevT = b.kind === 'rapid' ? S.rapidT
+      : b.kind === 'spread' ? S.spreadT
+      : b.kind === 'drone' ? S.droneT
+      : b.kind === 'rocket' ? S.rocketT : 0;
+    var fullT = b.kind === 'drone' ? DRONE_T : b.kind === 'rocket' ? ROCKET_T : 5;
+    var gainT = Math.max(0, fullT - prevT);
+    var renewed = prevT > 0;
+    var renewNote = renewed ? ' 갱신 +' + gainT.toFixed(1) + 's' : '';
     if (b.kind === 'rapid') {
       S.rapidT = 5;
       SFX.play('itemGet');
-      bigPop('⚡ 연사!', '#ffd27a', p.x, p.y - 52);
-      toast('연사 가속 — 5초간 사격 2배', null, false, 700);  /* D: 아이템 팝업 뒤에 */
+      bigPop('⚡ 연사' + (renewed ? renewNote : '!'), '#ffd27a', p.x, p.y - 52);
+      toast(renewed ? '연사 갱신 — 남은 시간 5.0s (+' + gainT.toFixed(1) + 's)'
+        : '연사 가속 — 5초간 사격 2배', null, false, 700);
     } else if (b.kind === 'spread') {
       S.spreadT = 5; S.spreadDue = 0.16;   /* 다음 박자에 바로 발사 */
       SFX.play('itemGet');
-      bigPop('🔫 확산!', '#dcc0ff', p.x, p.y - 52);
-      toast('확산 탄막 — 5초간 좌우 부채꼴', null, false, 700);  /* D: 아이템 팝업 뒤에 */
+      bigPop('🔫 확산' + (renewed ? renewNote : '!'), '#dcc0ff', p.x, p.y - 52);
+      toast(renewed ? '확산 갱신 — 남은 시간 5.0s (+' + gainT.toFixed(1) + 's)'
+        : '확산 탄막 — 5초간 좌우 부채꼴', null, false, 700);
     } else if (b.kind === 'shield') {
-      /* F(7차): 이미 켜져 있으면 전개 연출을 처음부터 다시 틀지 않는다 */
-      if (!S.shield) { S.shieldDeployT = 0.55; S.shieldBreakT = 0; }
-      S.shield = true; S.shieldFlash = 0.8;
+      /* F(7차): 이미 켜져 있으면 전개 연출을 처음부터 다시 틀지 않는다.
+         C(심층2): 중첩이 안 된다는 사실까지 문구로 알린다 */
+      var hadShield = !!S.shield;
+      if (!hadShield) { S.shieldDeployT = 0.55; S.shieldBreakT = 0; }
+      S.shield = true; S.shieldFlash = hadShield ? 0.35 : 0.8;
       var shBase = proj(S.viewX, 0, G.zSquad);
       ring(shBase.x, shBase.y - 6, '#8df2df', Math.max(60, W * 0.16));
-      burst(shBase.x, shBase.y - 26, 18, '#9ff5ea', 0.9);
+      if (!hadShield) burst(shBase.x, shBase.y - 26, 18, '#9ff5ea', 0.9);
       SFX.play('itemGet');
-      bigPop('🛡️ 실드!', '#9ff5ea', p.x, p.y - 52);
-      toast('에너지 실드 — 다음 피해 1회 방어', null, false, 700);  /* D: 아이템 팝업 뒤에 */
+      bigPop(hadShield ? '🛡️ 실드 유지' : '🛡️ 실드!', '#9ff5ea', p.x, p.y - 52);
+      toast(hadShield ? '이미 실드 보유 — 중첩 없이 1회 방어 유지'
+        : '에너지 실드 — 다음 피해 1회 방어', null, false, 700);
     } else if (b.kind === 'drone') {
       /* F(7차): 배럴 위치에서 양옆 슬롯으로 날아 들어온다(연장 획득이면 짧은 펄스만) */
       if (S.droneT <= 0) { S.droneDeployT = 0.6; S.droneFromX = p.x; S.droneFromY = p.y - 30; }
@@ -4794,14 +5962,16 @@
       S.droneT = DRONE_T;
       S.droneDue = 0.24;   /* 다음 박자에 바로 발사 */
       SFX.play('itemGet');
-      bigPop('🛸 지원 드론!', '#b7e2ff', p.x, p.y - 52);
-      toast('지원 드론 2기 — 10초간 자동 사격', null, false, 700);  /* D: 아이템 팝업 뒤에 */
+      bigPop(renewed ? '🛸 드론' + renewNote : '🛸 지원 드론!', '#b7e2ff', p.x, p.y - 52);
+      toast(renewed ? '드론 갱신 — 남은 시간 10.0s (+' + gainT.toFixed(1) + 's)'
+        : '지원 드론 2기 — 10초간 자동 사격', null, false, 700);
     } else if (b.kind === 'rocket') {
       S.rocketT = ROCKET_T;
       S.rocketCd = 0.3;
       SFX.play('itemGet');
-      bigPop('🚀 바주카!', '#ffca9e', p.x, p.y - 52);
-      toast('바주카 장착 — 주기적으로 광역 폭발탄', null, false, 700);  /* D: 아이템 팝업 뒤에 */
+      bigPop('🚀 바주카' + (renewed ? renewNote : '!'), '#ffca9e', p.x, p.y - 52);
+      toast(renewed ? '바주카 갱신 — 남은 시간 8.0s (+' + gainT.toFixed(1) + 's)'
+        : '바주카 장착 — 주기적으로 광역 폭발탄', null, false, 700);
     } else {
       gainSquad(b.val, p.x, p.y - 34, true);
     }
@@ -4818,7 +5988,7 @@
     startSquadCountUp(sqBefore, S.squad);  /* B(탑로드) */
     SFX.play('supply');
     float(fx, fy - 30, '+' + n, '#ffe9a8', 24, 'gain');  /* v109: '분대 N' 머리 위 표시 제거(하단 배지와 중복), +N만 알약 배경으로 */
-    if (makePopcorn) popcornSquad(n);
+    if (makePopcorn) popcornSquad(n, undefined, sqBefore);  /* C1: 새 슬롯 판별용 */
     if (S.round) refreshGateLabels();
     refreshPrompt();
     syncHUD();
@@ -5067,7 +6237,15 @@
     ctx.fillRect(0, 0, W, H);
     var rm = reducedMotion();  /* E(7차): 모션 축소 — 흔들림·롤·줌 펄스 제거 */
     var sx = 0, sy = 0;
-    if (S.shake > 0 && !rm) { sx = rnd(-S.shake, S.shake); sy = rnd(-S.shake, S.shake) * 0.6; }
+    if (S.shake > 0 && !rm) {
+      /* C(심층1): 감쇠하는 사인 진동 — 주축(타격 방향)이 크고 직교축은 작게.
+         프레임률과 무관하게 같은 궤적을 그려 '한 번 쾅'으로 읽힌다 */
+      var shPh = t * 52 + (S.shakeSeed || 0);
+      var shMain = Math.sin(shPh) * S.shake, shPerp = Math.sin(shPh * 1.37 + 1.3) * S.shake * 0.35;
+      var shDX = S.shakeDX === undefined ? 0.3 : S.shakeDX, shDY = S.shakeDY === undefined ? -1 : S.shakeDY;
+      sx = shDX * shMain - shDY * shPerp;
+      sy = (shDY * shMain + shDX * shPerp) * 0.7;
+    }
     ctx.save();
     /* v3 카메라 — 레인 이동 시 미세 롤, 게이트 통과·피버 시 줌 펄스(FOV 체감) */
     var roll = rm ? 0 : clamp((S.viewX || 0) / Math.max(1, G.road), -1, 1) * -0.011;
@@ -5173,13 +6351,36 @@
       /* 배경은 절대 흔들지 않는다 — 소실점 0.5가 화면 중앙에 고정.
          와이드에서는 cover(비율 유지·꽉 채움)로 그려 찌그러짐/빈 공간 없이. */
       var bf = G.bgFit || { dx: 0, dy: 0, dw: W, dh: H };
-      /* v2 패럴랙스 — 배경을 4% 키우고 플레이어 이동 반대 방향으로 미세하게 밀어 깊이감을 준다 */
+      /* E(심층2): 패럴랙스를 소실점 고정으로 다시 짠다. 종전에는 배경
+         전체를 좌우로 밀고(소실점이 게임 도로에서 이탈) 위아래로
+         흔들어(그려진 지평선이 데크·난간과 따로 출렁임) 원근이
+         미끄러져 보였다. 이제 확대는 소실점(G.cx, 지평선)을 축으로만
+         걸어 두 점이 수학적으로 고정되고, 확대율은 실제 전진 속도에
+         비례해 빨라질수록 시야가 조여드는 느낌을 준다. 좌우 패럴랙스는
+         배경을 미는 대신 하늘 먼 층(별먼지)만 반대 방향으로 흘려
+         깊이 차이를 만든다. */
       var par = (S && S.viewX !== undefined) ? clamp(S.viewX / Math.max(1, G.road), -1, 1) : 0;
-      var zoom = 1.045, dw2 = bf.dw * zoom, dh2 = bf.dh * zoom;
-      var dx2 = bf.dx - (dw2 - bf.dw) / 2 - par * W * 0.012;
-      var dy2 = bf.dy - (dh2 - bf.dh) / 2 + Math.sin((S ? S.dist : 0) * 0.011) * H * 0.004;
+      var rmBg = reducedMotion();
+      var spdBg = S ? S.speed : 360;
+      var zoom = rmBg ? 1.035
+        : 1.035 + clamp((spdBg - 285) / 420, 0, 1) * 0.035 + ((S && S.feverOn) ? 0.01 : 0);
+      var dw2 = bf.dw * zoom, dh2 = bf.dh * zoom;
+      var dx2 = G.cx - (G.cx - bf.dx) * zoom;
+      var dy2 = G.horizon - (G.horizon - bf.dy) * zoom;
       ctx.drawImage(G.img, dx2, dy2, dw2, dh2);
-      if (!G.wide) drawBeacons(t);
+      /* 먼 하늘 층 — 배경 일러스트 위에서만 흐르는 별먼지(최대 56개) */
+      var nSpeck = Math.min(56, stars.length);
+      for (var si2 = 0; si2 < nSpeck; si2++) {
+        var st2 = stars[si2];
+        var sx2 = st2.x - (rmBg ? 0 : par * 11 * (0.35 + st2.b));
+        sx2 = ((sx2 % W) + W) % W;
+        var sa2 = (0.14 + 0.30 * (0.5 + 0.5 * Math.sin(t * 1.3 + st2.p))) * st2.b;
+        ctx.fillStyle = 'rgba(214,236,255,' + sa2.toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.arc(sx2, st2.y * 0.94, Math.max(0.6, st2.r * 0.75), 0, 6.2832);
+        ctx.fill();
+      }
+      if (!G.wide && !G.bgWide) drawBeacons(t);
       drawSpeedDust(t);
       return;
     }
@@ -5242,8 +6443,9 @@
     var speedK = clamp((S ? S.speed : 360) / 360, 0.75, 1.4);
     var dustCol = (S && S.feverOn) ? '255,205,120' : '175,245,255';
     for (var i = 0; i < 12; i++) {
-      var z = 2600 - ((dist * 2.28 + i * 173) % 2300);
-      if (z < 300) continue;
+      /* E(심층2): 순환 하한을 화면 아래로 내려 근거리 팝 제거 */
+      var z = 2600 - ((dist * 2.28 + i * 173) % 2420);
+      if (z < 180) continue;
       var sgn = i % 2 ? 1 : -1;
       var x = sgn * (G.road - 4 + (i % 3) * 5);
       var p = proj(x, 2 + (i % 4) * 2, z);
@@ -5255,8 +6457,8 @@
     }
     /* v2: 화면 양옆을 스치는 전경 빛줄기 — 전진 체감 강화 */
     for (var j = 0; j < 8; j++) {
-      var zz = 1500 - (((S ? S.dist : t * 700) * 1.7 + j * 211) % 1250);
-      if (zz < 260) continue;
+      var zz = 1500 - (((S ? S.dist : t * 700) * 1.7 + j * 211) % 1350);
+      if (zz < 150) continue;
       var sg2 = j % 2 ? 1 : -1;
       var pp = proj(sg2 * G.road * 1.55, 26 + (j % 3) * 22, zz);
       var aa = clamp((1 - zz / 1500) * 0.34, 0.03, 0.34);
@@ -5365,24 +6567,30 @@
     }
   }
 
-  /* 게임 데크 오버레이: 레인 경계·중앙선·레일·속도감 */
+  /* ── E(심층2): 도로 흐름 모듈 통일 ──────────────────────────────
+     종전에는 타일 체커·기둥(205), 데크 이음매(210), 중앙 점선(150),
+     레일 펄스(300)가 서로 다른 주기로 흘러 무늬가 서로 어긋나며
+     맥놀이(모아레)를 만들었고, 중앙 점선은 두 번 겹쳐 그려졌다.
+     이제 모든 바닥 요소가 기둥 간격 205 한 모듈을 공유한다:
+     이음매=모듈 경계=기둥 위치, 점선·스트립은 모듈 안에 고정.
+     체커 색은 슬롯 번호가 아니라 월드 타일 번호로 정해 순환할 때
+     위상이 뒤집히지 않고, 모든 요소에 거리 감쇠(공기 원근)를 걸어
+     소실점 앞에서 자연히 녹아든다. 모듈 수를 13→17로 늘려 타일이
+     지평선 한참 앞에서 끊기던 띠를 없앴고, 먼 기둥은 그림자·받침·
+     글로우를 생략하는 LOD로 늘어난 비용을 상쇄한다. */
+  var ROAD_SEG = 205, ROAD_MODS = 17, ROAD_SPAN = ROAD_SEG * ROAD_MODS;
+  function roadZ(k, base) {
+    return base + (((k * ROAD_SEG - S.dist) % ROAD_SPAN) + ROAD_SPAN) % ROAD_SPAN;
+  }
+  function roadFade(z) { return clamp((3950 - z) / 3150, 0, 1); }
+
+  /* 게임 데크 오버레이: 레일 광선 + 모듈 이음매 */
   function drawDeck(t) {
     var ROAD = G.road, zN = 300, zF = 4300;
-    /* 가운데 주행 점선 — x=0 정확히 */
-    var seg = 150, dash = 76, off = S.dist % seg;
-    for (var k = 0; k < 24; k++) {
-      var z1 = zN - off + k * seg;
-      if (z1 < zN) continue;
-      var s1 = proj(-2.5, 0, z1), s2 = proj(-2.5, 0, z1 + dash), s3 = proj(2.5, 0, z1 + dash), s4 = proj(2.5, 0, z1);
-      var al2 = clamp(1 - z1 / 4200, 0.05, 0.5);
-      quad(s1, s2, s3, s4, 'rgba(200,240,255,' + al2.toFixed(3) + ')');
-    }
     /* 좌우 네온 가이드 레일 — ±ROAD 대칭 */
     [-1, 1].forEach(function (sgn) {
       var xa = sgn * (ROAD - 2), xb = sgn * (ROAD + 3);
       var A = proj(xa, 0, zN), B = proj(xa, 0, zF), C = proj(xb, 0, zF), Dd = proj(xb, 0, zN);
-      /* E(7차·성능): 레일 끝점·스톱이 레이아웃이 바뀔 때만 달라지므로
-         좌표를 키로 캐시한다(프레임마다 2개 재생성하던 것). */
       var railKey = 'rail|' + A.x.toFixed(1) + '|' + A.y.toFixed(1) + '|' +
         B.x.toFixed(1) + '|' + B.y.toFixed(1);
       var lg = unitGrad(railKey, function () {
@@ -5393,23 +6601,13 @@
         return g2;
       });
       quad(A, B, C, Dd, lg);
-      var seg3 = 300, off3 = S.dist % seg3;
-      for (var m = 0; m < 14; m++) {
-        var zz0 = zN - off3 + m * seg3;
-        if (zz0 < zN) continue;
-        var zz1 = zz0 + 62;
-        var u1 = proj(xa, 0, zz0), u2 = proj(xa, 0, zz1), u3 = proj(xb, 0, zz1), u4 = proj(xb, 0, zz0);
-        var aa = clamp(1 - zz0 / 4200, 0.06, 0.6);
-        quad(u1, u2, u3, u4, 'rgba(190,245,255,' + aa.toFixed(3) + ')');
-      }
     });
-    /* 데크 가로 이음매 */
-    var seg2 = 210, off2 = S.dist % seg2;
-    for (var j = 0; j < 20; j++) {
-      var z2 = zN - off2 + j * seg2;
-      if (z2 < zN) continue;
+    /* 데크 가로 이음매 — 기둥과 같은 모듈 경계에서만 */
+    for (var j = 0; j < ROAD_MODS; j++) {
+      var z2 = roadZ(j, 320);
       var q1 = proj(-ROAD, 0, z2), q2 = proj(ROAD, 0, z2);
-      var al3 = clamp(1 - z2 / 4600, 0.05, 0.34);  /* v101: 데크 이음매 대비 강화 */
+      var al3 = 0.34 * roadFade(z2);
+      if (al3 < 0.012) continue;
       ctx.strokeStyle = 'rgba(160,195,235,' + al3.toFixed(3) + ')';
       ctx.lineWidth = Math.max(0.7, 1.8 * q1.s);
       ctx.beginPath(); ctx.moveTo(q1.x, q1.y); ctx.lineTo(q2.x, q2.y); ctx.stroke();
@@ -5418,51 +6616,94 @@
   }
 
   /* v3 도로 입체화 — 바닥 타일 체커 흐름 + 양쪽 3D 난간 기둥·레일·경고등.
-     기둥이 카메라 옆을 스쳐 지나가며 전진 속도감을 만든다. */
+     기둥이 카메라 옆을 스쳐 지나가며 전진 속도감을 만든다.
+     E(심층2): 도로 바깥 양옆에 4모듈 간격 조명 타워+캔틸레버 암을
+     세워, 데스크톱에서 넓어진 캔버스 양옆 풍경에도 원근 기준점을
+     만든다(중앙을 가로지르지 않아 게이트 숫자를 가리지 않는다). */
   function drawRoad3D(t) {
-    var ROAD = G.road, seg = 205, span = seg * 13, k, sgn;
-    for (k = 0; k < 12; k++) {
-      var z0 = 320 + (((k * seg - S.dist) % span) + span) % span;
+    var ROAD = G.road, seg = ROAD_SEG, k, sgn;
+    for (k = 0; k < ROAD_MODS; k++) {
+      var z0 = roadZ(k, 320);
       var z1 = z0 + seg;
+      var fade = roadFade(z0);
+      if (fade < 0.02) continue;
+      /* 월드 타일 번호 — 슬롯이 순환해도 체커 위상이 유지된다 */
+      var tileIdx = Math.round((S.dist + z0 - 320) / seg);
       for (var lane = 0; lane < 2; lane++) {
         var xa = lane === 0 ? -ROAD : 0, xb = lane === 0 ? 0 : ROAD;
-        var al = ((k + lane) % 2 === 0) ? 0.15 : 0.04;   /* v101: 바닥 타일 체커 대비 강화 */
+        var al = (((tileIdx + lane) % 2 + 2) % 2 === 0) ? 0.17 : 0.05;
         poly3([proj(xa, 0.5, z0), proj(xb, 0.5, z0), proj(xb, 0.5, z1), proj(xa, 0.5, z1)],
-          'rgba(140,195,255,' + al + ')');
+          'rgba(140,195,255,' + (al * fade).toFixed(3) + ')');
       }
-    }
-    /* v101: 중앙 점선 + 레인 경계 스트립 — 바닥 흐름으로 속도감 보강 */
-    for (k = 0; k < 13; k++) {
-      var dz0 = 330 + (((k * seg - S.dist) % span) + span) % span;
-      var dz1 = dz0 + seg * 0.52;
+      /* 중앙 점선 + 레인 경계 스트립 — 모듈 안쪽에 고정된 한 조각씩 */
+      var dz0 = z0 + 38, dz1 = z0 + seg - 38;
       poly3([proj(-7, 0.8, dz0), proj(7, 0.8, dz0), proj(7, 0.8, dz1), proj(-7, 0.8, dz1)],
-        'rgba(190,230,255,.34)');
+        'rgba(190,230,255,' + (0.34 * fade).toFixed(3) + ')');
       poly3([proj(-ROAD - 4, 0.8, dz0), proj(-ROAD + 5, 0.8, dz0), proj(-ROAD + 5, 0.8, dz1), proj(-ROAD - 4, 0.8, dz1)],
-        'rgba(120,235,255,.30)');
+        'rgba(120,235,255,' + (0.30 * fade).toFixed(3) + ')');
       poly3([proj(ROAD - 5, 0.8, dz0), proj(ROAD + 4, 0.8, dz0), proj(ROAD + 4, 0.8, dz1), proj(ROAD - 5, 0.8, dz1)],
-        'rgba(255,150,170,.30)');
+        'rgba(255,150,170,' + (0.30 * fade).toFixed(3) + ')');
+    }
+    /* 조명 타워 — 먼 것부터 그려 가까운 타워가 겹침에서 이긴다 */
+    var towerZ = [];
+    for (k = 0; k < 5; k++) {
+      towerZ.push(300 + (((k * seg * 4 + seg * 2 - S.dist) % (seg * 20)) + seg * 20) % (seg * 20));
+    }
+    towerZ.sort(function (a, b) { return b - a; });
+    for (k = 0; k < towerZ.length; k++) {
+      var tz = towerZ[k];
+      var tFade = clamp((4400 - tz) / 1300, 0, 1) * clamp((tz - 300) / 260, 0, 1);
+      if (tFade < 0.03) continue;
+      for (var ti = 0; ti < 2; ti++) {
+        sgn = ti === 0 ? -1 : 1;
+        var tx = sgn * (ROAD + 150);
+        box3(tx, 0, tz, 34, 252, 34, '52,70,100', 0.92 * tFade,
+          tFade > 0.85 ? '120,235,255' : null);
+        /* 안쪽으로 뻗은 암 + 끝단 조명 */
+        box3(sgn * (ROAD + 104), 236, tz + 6, 92, 16, 22, '64,86,120',
+          0.92 * tFade, tFade > 0.85 ? '120,235,255' : null);
+        if (tz < 2600) {
+          var lp = proj(sgn * (ROAD + 62), 228, tz + 17);
+          var lPulse = 0.5 + 0.5 * Math.sin(t * 2.6 + k * 1.9 + ti * 2.4);
+          glowOrb(lp.x, lp.y, Math.max(4, 40 * lp.s), '150,235,255',
+            (0.30 + 0.35 * lPulse) * tFade);
+          ctx.fillStyle = 'rgba(215,250,255,' + (0.75 * tFade).toFixed(3) + ')';
+          ctx.beginPath();
+          ctx.arc(lp.x, lp.y, Math.max(1.8, 5.5 * lp.s), 0, 6.2832);
+          ctx.fill();
+        }
+      }
     }
     for (var si = 0; si < 2; si++) {
       sgn = si === 0 ? -1 : 1;
-      /* 레일 빔 — 길게 뻗은 박스 */
-      box3(sgn * (ROAD + 30), 62, 330, 20, 17, 3070, '74,96,132', 0.97, '120,235,255');
-      box3(sgn * (ROAD + 30), 30, 330, 15, 11, 3070, '56,74,104', 0.94, null);
-      for (k = 0; k < 13; k++) {
-        var pz = 340 + (((k * seg - S.dist) % span) + span) % span;
-        /* 접지 그림자 + 받침대 + 굵고 높은 기둥 — 스쳐 지나가는 게 확실히 보이게 */
-        var psh = proj(sgn * (ROAD + 30), 0, pz + 13);
-        ctx.fillStyle = 'rgba(0,0,0,.68)';
-        ctx.beginPath();
-        ctx.ellipse(psh.x, psh.y + 2, Math.max(5, 46 * psh.s), Math.max(2.5, 13 * psh.s), 0, 0, 6.2832);
-        ctx.fill();
-        box3(sgn * (ROAD + 30), -3, pz - 6, 42, 15, 40, '40,54,78', 0.98, '120,235,255');
-        box3(sgn * (ROAD + 30), 0, pz, 27, 88, 27, '88,112,148', 0.99, '120,235,255');
-        if (pz > 2350) continue;   /* 먼 기둥은 글로우 생략 — 모바일 성능 */
+      /* 레일 빔 — 길게 뻗은 박스(끝면이 소실점 근처까지 가도록 연장) */
+      box3(sgn * (ROAD + 30), 62, 330, 20, 17, 3870, '74,96,132', 0.94, '120,235,255');
+      box3(sgn * (ROAD + 30), 30, 330, 15, 11, 3870, '56,74,104', 0.90, null);
+      for (k = 0; k < ROAD_MODS; k++) {
+        /* 순환 하한 240 — 기둥이 화면 옆으로 완전히 빠져나간 뒤 사라진다
+           (종전 340에서는 데스크톱에서 기둥이 보이는 채로 팝됐다) */
+        var pz = roadZ(k, 240);
+        var pFade = roadFade(pz);
+        if (pFade < 0.02) continue;
+        var far = pz > 2100;   /* LOD: 먼 기둥은 본체만 */
+        if (!far) {
+          var psh = proj(sgn * (ROAD + 30), 0, pz + 13);
+          ctx.fillStyle = 'rgba(0,0,0,.68)';
+          ctx.beginPath();
+          ctx.ellipse(psh.x, psh.y + 2, Math.max(5, 46 * psh.s), Math.max(2.5, 13 * psh.s), 0, 0, 6.2832);
+          ctx.fill();
+          box3(sgn * (ROAD + 30), -3, pz - 6, 42, 15, 40, '40,54,78', 0.98, '120,235,255');
+        }
+        box3(sgn * (ROAD + 30), 0, pz, 27, 88, 27, '88,112,148',
+          0.35 + 0.64 * pFade, pFade > 0.5 ? '120,235,255' : null);
+        if (far) continue;
         var bp = proj(sgn * (ROAD + 30), 94, pz + 13);
         var pulse = 0.5 + 0.5 * Math.sin(t * 4 + k * 1.3 + si * 2.1);
+        /* 글로우는 거리로 서서히 꺼진다 — 종전에는 z 2350에서 뚝 끊겼다 */
+        var gFade = clamp((2600 - pz) / 700, 0, 1);
         glowOrb(bp.x, bp.y, Math.max(5, 44 * bp.s), '255,86,110',
-          (0.4 + 0.55 * pulse) * clamp(1.25 - pz / 3000, 0.2, 1));
-        ctx.fillStyle = 'rgba(255,120,140,' + (0.65 + 0.35 * pulse).toFixed(3) + ')';
+          (0.4 + 0.55 * pulse) * clamp(1.25 - pz / 3000, 0.2, 1) * gFade);
+        ctx.fillStyle = 'rgba(255,120,140,' + ((0.65 + 0.35 * pulse) * gFade).toFixed(3) + ')';
         ctx.beginPath(); ctx.arc(bp.x, bp.y, Math.max(2.2, 7 * bp.s), 0, 6.2832); ctx.fill();
       }
     }
@@ -5481,7 +6722,12 @@
     }
     var aim = steerAimX();
     var ln = laneOf(aim);
-    if (ln < 0) { laneGlowSide(-1, 0.35, false); laneGlowSide(1, 0.35, false); return; }
+    /* A2: 사격 데드존 안이면 레인 판정(±5px)을 넘었더라도 양쪽을 옅게 —
+       '지금 쏴도 어느 장벽도 안 깎인다'가 바닥에서 먼저 읽혀야 한다 */
+    if (S.phase === 'gate' && Math.abs(aim) <= gateAimDead()) {
+      laneGlowSide(-1, 0.48, false); laneGlowSide(1, 0.48, false); return;
+    }
+    if (ln < 0) { laneGlowSide(-1, 0.48, false); laneGlowSide(1, 0.48, false); return; }  /* 3회차: 경계 조준 글로우 강화 */
     /* A(6차): 밝기를 조준점이 중앙에서 얼마나 떨어졌는지에 비례시킨다.
        종전에는 이동 중이면 무조건 최대 밝기라, 경계를 6px 넘긴 조준도
        레인 한가운데 조준과 똑같이 보여 확신을 과장했다. 반대쪽도 아주
@@ -5549,11 +6795,16 @@
     var dist = aim - S.px;
     var dragging = !!(ptr && ptr.dragging);
     var moving = dragging || S.steerTo !== null || Math.abs(steerVel) > 8;
+    /* A2: 게이트 사격 데드존 안에 멈춰 있으면 움직이지 않아도 마커를 남긴다.
+       종전에는 정지 상태라 아무 표시가 없어, 장벽이 안 깎이는 이유를
+       토스트가 뜬 뒤에야 알 수 있었다. 이미 한쪽이 깨져 확정된 뒤에는
+       중앙에 서도 문제없으므로 표시하지 않는다. */
+    var inDead = S.phase === 'gate' && gateChoiceSide() < 0 && Math.abs(aim) <= gateAimDead();
     /* A(6차): 드래그 중에는 조준점이 현재 위치와 같아도 작은 마커를 남긴다 —
        손가락이 분대를 가린 상태에서도 '놓으면 여기'가 발밑에 보인다.
        그 외에는 4px 이상 벌어질 때만 그린다(종전 7px). */
-    if (!moving || (!dragging && Math.abs(dist) < 4)) return;
-    var ln = laneOf(aim);
+    if ((!moving && !inDead) || (!dragging && !inDead && Math.abs(dist) < 4)) return;
+    var ln = inDead ? -1 : laneOf(aim);  /* A2: 데드존 마커는 흰색(미정) */
     var curLn = laneOf(S.px);
     var crossing = ln >= 0 && curLn >= 0 && ln !== curLn;  /* 놓으면 반대 레인으로 넘어간다 */
     var rgb = ln < 0 ? '255,244,214' : LANE_COL[ln];
@@ -5568,8 +6819,22 @@
     ctx.globalCompositeOperation = 'lighter';
     ctx.lineCap = 'round';
     /* A(6차): 조준점이 경계 근처면 중앙선을 짧게 그어 '아직 안 정해짐'을
-       마커 색(흰색)만이 아니라 위치로도 보여 준다 */
-    if (Math.abs(aim) < G.road * 0.16) {
+       마커 색(흰색)만이 아니라 위치로도 보여 준다.
+       A2: 데드존 안에서는 중앙선 대신 데드존 양 경계(±gateAimDead)를 그어
+       '얼마나 더 붙어야 장벽이 깎이기 시작하는지'를 거리로 보여 준다. */
+    if (inDead) {
+      var dz2 = gateAimDead();
+      ctx.strokeStyle = 'rgba(255,244,214,' + (0.55 * a).toFixed(3) + ')';
+      ctx.lineWidth = 1.8;
+      if (ctx.setLineDash) ctx.setLineDash([3, 4]);
+      ctx.beginPath();
+      [-dz2, dz2].forEach(function (bx) {
+        var bp = proj(bx, 0, G.zSquad);
+        ctx.moveTo(bp.x, y - 34); ctx.lineTo(bp.x, y + 12);
+      });
+      ctx.stroke();
+      if (ctx.setLineDash) ctx.setLineDash([]);
+    } else if (Math.abs(aim) < G.road * 0.16) {
       var mid = proj(0, 0, G.zSquad);
       ctx.strokeStyle = 'rgba(255,244,214,' + (0.45 * a).toFixed(3) + ')';
       ctx.lineWidth = 1.6;
@@ -5669,11 +6934,40 @@
     ctx.restore();
   }
 
+  /* A(심층3): 웨이브 진입 예고 — 스폰된 무리가 페이드인 구간 밖이라 보이지
+     않는 동안, 무리 중심 x의 지평선에 아래쪽 쉐브론 3개를 띄운다. 중앙/측면
+     방향을 미리 읽고 자리를 잡을 수 있고, 정예 포함 웨이브는 분홍으로 갈린다.
+     게이트 배지(상단)와 겹치지 않는 지평선 높이에만 그린다. */
+  function drawWaveWarn(t) {
+    var w = S && S.waveWarn;
+    if (!w || !(w.t > 0)) return;
+    var p = proj(w.x, 0, WAVE_Z);
+    var k = clamp(w.t / 1.15, 0, 1);
+    var pulse = reducedMotion() ? 0.8 : 0.65 + 0.35 * Math.sin(t * 9);
+    var cw = clamp(G.road * 0.34, 26, 64), ch = cw * 0.34;
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (var i = 0; i < 3; i++) {
+      var yy = p.y - 34 + i * (ch + 3);
+      ctx.strokeStyle = w.elite
+        ? 'rgba(255,120,170,' + (k * pulse * (0.95 - i * 0.24)).toFixed(3) + ')'
+        : 'rgba(130,225,255,' + (k * pulse * (0.95 - i * 0.24)).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(2.4, cw * 0.09);
+      ctx.beginPath();
+      ctx.moveTo(p.x - cw / 2, yy);
+      ctx.lineTo(p.x, yy + ch);
+      ctx.lineTo(p.x + cw / 2, yy);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawRunner(t) {
     drawBackground(t);
     drawDeck(t);
     drawLaneGlow();
     drawGateApproachLine(t);  /* E(5차) */
+    drawWaveWarn(t);  /* A(심층3) */
 
     /* 화면의 외계인은 전부 실제 교전 대상 — 게이트도 같은 z 정렬에 넣어
        앞쪽 외계인이 게이트 홀로그램에 가리지 않게 한다.
@@ -5722,6 +7016,7 @@
 
     drawShocks();
     drawSquad(t);
+    drawPulseFx(t);  /* B(심층2-2): 펄스 차징 링·파면·명중 아크 */
     drawSteerAim(t);  /* A: 예상 정지 마커는 분대 위에 — 손가락에 가려도 선택이 읽히게 */
     drawShards();
     drawPopcorns(t);
@@ -5736,6 +7031,73 @@
     drawPods();
     drawHoloScan(t);
     drawSquadBadge(squadVisual(S.squad));  /* v108: 하단 라벨 최상위 — 큰 적이 가리지 않게 */
+  }
+
+  /* B(심층2-2): 광역 펄스 연출 — ① 예고 1초 동안 분대 발밑 차징 링이
+     수축하며 발사 순간을 눈으로 셀 수 있게 하고 ② 발사 후 파면(z 방향
+     띠)이 사거리 끝(1400)까지 달려가며 닿은 적마다 아크를 잇는다.
+     피해 판정·시점은 종전 그대로(즉시), 표시만 인과를 복원한다 */
+  function drawPulseFx(t) {
+    if (!S || S.mode !== 'campaign' || S.stageIdx < 3) return;
+    var base = proj(S.viewX, 0, G.zSquad + 60);
+    if (S.pulseWarned && S.phase === 'gate') {
+      var ck = clamp(S.pulseCd / 1.0, 0, 1);          /* 1→0 수축 */
+      var cr = 34 + 86 * ck;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(255,190,120,' + (0.35 + 0.45 * (1 - ck)).toFixed(3) + ')';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.ellipse(base.x, base.y - 14, cr, cr * 0.34, 0, 0, 6.2832); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,240,210,.85)';
+      ctx.lineWidth = 1.4;
+      for (var qi = 0; qi < 4; qi++) {
+        var qa = t * 3.2 + qi * 1.5708;
+        ctx.beginPath();
+        ctx.moveTo(base.x + Math.cos(qa) * cr, base.y - 14 + Math.sin(qa) * cr * 0.34);
+        ctx.lineTo(base.x + Math.cos(qa) * (cr + 9), base.y - 14 + Math.sin(qa) * (cr + 9) * 0.34);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    var fx = S.pulseFx;
+    if (!fx) return;
+    var k = clamp(fx.t / fx.life, 0, 1);
+    var waveZ = G.zSquad + 60 + (1400 - (G.zSquad + 60)) * (1 - Math.pow(1 - k, 2));
+    var fade = 1 - k;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    /* 파면 띠 — 도로 폭을 가로지르는 빛의 벽 하단 */
+    var wl = proj(-G.road * 1.02, 0, waveZ), wr = proj(G.road * 1.02, 0, waveZ);
+    if (wr.x - wl.x > 4) {
+      ctx.strokeStyle = 'rgba(255,190,120,' + (0.75 * fade).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(1.6, 5 * wl.s);
+      ctx.beginPath(); ctx.moveTo(wl.x, wl.y); ctx.lineTo(wr.x, wr.y); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,120,80,' + (0.35 * fade).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(3, 11 * wl.s);
+      ctx.beginPath(); ctx.moveTo(wl.x, wl.y + 3); ctx.lineTo(wr.x, wr.y + 3); ctx.stroke();
+    }
+    /* 명중 아크 — 파면이 닿은 적부터 분대와 번개로 연결 */
+    ctx.lineWidth = 1.6;
+    for (var hi = 0; hi < fx.hits.length; hi++) {
+      var h = fx.hits[hi];
+      if (h.z > waveZ + 30) continue;
+      var hp2 = proj(h.x, 0, h.z);
+      var ty = hp2.y - 44 * hp2.s;
+      ctx.strokeStyle = 'rgba(255,220,170,' + (0.65 * fade).toFixed(3) + ')';
+      ctx.beginPath();
+      ctx.moveTo(base.x, base.y - 30);
+      var seg = 4;
+      for (var si2 = 1; si2 < seg; si2++) {
+        var fk = si2 / seg;
+        var jx = reducedMotion() ? 0 : Math.sin(t * 47 + hi * 13.7 + si2 * 7.1) * 14 * (1 - fk);
+        ctx.lineTo(lerp(base.x, hp2.x, fk) + jx, lerp(base.y - 30, ty, fk) - Math.sin(fk * 3.1416) * 26);
+      }
+      ctx.lineTo(hp2.x, ty);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,246,220,' + (0.9 * fade).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(hp2.x, ty, Math.max(1.8, 5 * hp2.s), 0, 6.2832); ctx.fill();
+    }
+    ctx.restore();
   }
 
   /* 게이트 충격파 — 게이트 평면에서 앞으로 퍼지는 네온 빛의 벽 */
@@ -5841,8 +7203,10 @@
       var tgt = (c.slot !== undefined && unitsNow.length === c.unitsN) ? unitsNow[c.slot] : null;
       var tx = tgt ? tgt.x : c.tx, ty = tgt ? tgt.y : c.ty;
       var lift = Math.sin(Math.pow(k, 0.9) * Math.PI) * (c.gate ? Math.max(14, H * 0.032) : Math.max(34, H * 0.09));
-      var x = lerp(c.x, tx, ke);
-      var y = lerp(c.y, ty, ke) - lift -
+      var ox2 = c.odx !== undefined ? base.x + c.odx : c.x;  /* A2: 출발점도 분대 추종 */
+      var oy2 = c.ody !== undefined ? base.y + c.ody : c.y;
+      var x = lerp(ox2, tx, ke);
+      var y = lerp(oy2, ty, ke) - lift -
         (c.gate ? Math.abs(Math.sin(c.t * 18 + (c.seed || 0))) * 3 * (1 - k) : 0);  /* 뛰어드는 발걸음 바운스 */
       var h = c.h1 ? lerp(c.h, c.h1, ke) : c.h * (0.72 + 0.28 * (1 - k));
       var w = h * (spr && spr.h ? spr.w / spr.h : 0.78);
@@ -5856,8 +7220,19 @@
       /* 착지 지점 그림자 — 어디에 앉을지 미리 보여 주는 접지 단서 */
       ctx.fillStyle = 'rgba(0,0,0,' + (0.18 + 0.3 * k).toFixed(3) + ')';
       ctx.beginPath();
-      ctx.ellipse(x, ty + 1.5, w * (0.3 + 0.18 * k), Math.max(1.6, w * 0.11), 0, 0, 6.2832);
+      /* C1: 그림자는 합류 개체 밑(x)이 아니라 착지 지점(tx)에 고정한다 —
+         종전에는 그림자가 개체를 따라다녀 '어디에 앉을지' 미리 보여 주지 못했다 */
+      ctx.ellipse(tx, ty + 1.5, w * (0.3 + 0.18 * k), Math.max(1.6, w * 0.11), 0, 0, 6.2832);
       ctx.fill();
+      /* A2: 합류 궤적 잔상 — 빠른 조향 중에도 '어디서 날아와 어디에 앉는지'가
+         한 줄로 읽힌다. 직전 프레임 위치에서 현재 위치로 옅게 긋는다. */
+      if (!reducedMotion() && c.px2 !== undefined && k > 0.04 && k < 0.96) {
+        ctx.strokeStyle = 'rgba(170,250,255,' + (0.30 * (1 - k)).toFixed(3) + ')';
+        ctx.lineWidth = Math.max(1.4, w * 0.10);
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(c.px2, c.py2 - h * 0.5); ctx.lineTo(x, y - h * 0.5); ctx.stroke();
+      }
+      c.px2 = x; c.py2 = y;
       ctx.translate(x, y);
       ctx.rotate(Math.sin(c.t * 20 + (c.seed || 0)) * 0.16 * (1 - k) * (1 - k));
       ctx.scale(1 + sq * 0.6, 1 - sq);
@@ -5870,8 +7245,8 @@
       ctx.restore();
       if (!c.sparked && c.t >= 0) {
         c.sparked = true;
-        ring(c.x, c.y - 12, '#bdfaff', 18);
-        burst(c.x, c.y - 12, 6, '#d8ffff', 0.5);
+        ring(ox2, oy2 - 12, '#bdfaff', 18);  /* A2: 스파크도 추종 출발점에서 */
+        burst(ox2, oy2 - 12, 6, '#d8ffff', 0.5);
       }
       if (!c.landed && k >= 0.96) {  /* B6: 실제 접지 순간에 링+먼지 (근접 병합·파티클 상한 적용) */
         c.landed = true;
@@ -6506,17 +7881,28 @@
      위치 계산(gateHeaderRect)과 그리기를 분리해 검수에서 겹침을 수치로 확인한다. */
   function monoFont(v) { return '900 ' + v.toFixed(1) + 'px ui-monospace, Menlo, monospace'; }
 
-  /* 식 문자열을 위첨자 런으로 나눈다 — ²·³ 은 작게 올려 그려 (−2)² 와 (−2²) 를 구분한다 */
+  /* 식 문자열을 런으로 나눈다 — ²·³ 은 작게 올려 그려 (−2)² 와 (−2²) 를 구분하고,
+     B(심층2) 연산자·괄호 묶음을 따로 표시해 빠르게 훑어도 식 구조가 읽히게 한다.
+     연산자는 전부 같은 호박색(부호 방향으로 유리/불리를 암시하지 않음),
+     괄호·절댓값 묶음은 하단 버튼 .grp와 같은 옅은 파랑 배경을 깐다. */
   function formulaRuns(txt) {
-    var runs = [], buf = '';
+    var runs = [], depth = 0, absOpen = false;
+    function push(t, exp, cls, grp) {
+      var last = runs[runs.length - 1];
+      if (last && last.exp === exp && last.cls === cls && last.grp === grp) last.t += t;
+      else runs.push({ t: t, exp: exp, cls: cls, grp: grp });
+    }
     for (var i = 0; i < txt.length; i++) {
       var c = txt.charAt(i);
-      if (c === '²' || c === '³') {
-        if (buf) { runs.push({ t: buf, exp: false }); buf = ''; }
-        runs.push({ t: c === '²' ? '2' : '3', exp: true });
-      } else buf += c;
+      if (c === '²' || c === '³') { push(c === '²' ? '2' : '3', true, 'num', depth > 0 || absOpen); continue; }
+      if (c === '(') depth++;
+      if (c === '|') absOpen = !absOpen;
+      var grp = depth > 0 || absOpen || c === '|';
+      var cls = (c === '+' || c === '−' || c === '-' || c === '×' || c === '÷' || c === '=') ? 'op'
+        : ((c === '(' || c === ')' || c === '|') ? 'par' : 'num');
+      push(c, false, cls, grp);
+      if (c === ')') depth = Math.max(0, depth - 1);
     }
-    if (buf) runs.push({ t: buf, exp: false });
     return runs;
   }
 
@@ -6531,29 +7917,55 @@
     return t > 1e8 ? base.y - fit.h : t;
   }
 
-  function formulaWidth(txt, fs) {
-    var w = 0;
-    formulaRuns(txt).forEach(function (r) {
-      ctx.font = monoFont(r.exp ? fs * 0.66 : fs);
-      w += ctx.measureText(r.t).width;
-    });
-    return w;
-  }
-
-  function drawFormula(txt, cx, baseY, fs, color) {
-    var runs = formulaRuns(txt), ws = [], total = 0, i;
-    for (i = 0; i < runs.length; i++) {
+  /* C2(성능): 식 폭 측정 캐시 — gateHeaderRect가 프레임마다 양쪽 식을
+     각각 2~3회(긴 쪽 비교 + 자기 폭) 재고, drawFormula가 배지마다
+     (선택 시 글로우 포함 최대 5회) 런별로 다시 쟀다. 측정 결과는
+     monoFont가 만드는 폰트 문자열(크기 소수 1자리)로만 정해지므로
+     txt+본문/위첨자 크기(각 소수 1자리)를 키로 쓰면 값은 완전히 같다.
+     fs가 게이트 접근에 따라 연속으로 변해도 키는 0.1px 단위라 재사용되고,
+     상한(256)을 넘으면 통째로 비워 다음 프레임에 필요한 것만 다시 잰다.
+     캐시된 runs/ws는 읽기 전용으로만 쓴다. */
+  var formulaCache = {};
+  function formulaMeasure(txt, fs) {
+    var key = txt + '|' + fs.toFixed(1) + '|' + (fs * 0.66).toFixed(1);
+    var hit = formulaCache[key];
+    if (hit) return hit;
+    if (Object.keys(formulaCache).length > 256) formulaCache = {};
+    var runs = formulaRuns(txt), ws = [], total = 0;
+    for (var i = 0; i < runs.length; i++) {
       ctx.font = monoFont(runs[i].exp ? fs * 0.66 : fs);
       ws.push(ctx.measureText(runs[i].t).width);
       total += ws[i];
     }
-    var x = cx - total / 2;
+    hit = { runs: runs, ws: ws, total: total };
+    formulaCache[key] = hit;
+    return hit;
+  }
+
+  function formulaWidth(txt, fs) {
+    return formulaMeasure(txt, fs).total;
+  }
+
+  function drawFormula(txt, cx, baseY, fs, color, plain) {
+    var fm = formulaMeasure(txt, fs), runs = fm.runs, ws = fm.ws, total = fm.total, i;
+    var x = cx - total / 2, xs = [];
+    for (i = 0; i < runs.length; i++) { xs.push(x); x += ws[i]; }
+    if (!plain) {
+      /* 괄호 묶음 배경 — 연속된 grp 런을 한 덩이로 깐다 */
+      ctx.fillStyle = 'rgba(140,200,255,.22)';
+      for (i = 0; i < runs.length; i++) {
+        if (!runs[i].grp) continue;
+        var gx = xs[i], gw = ws[i];
+        while (i + 1 < runs.length && runs[i + 1].grp) { i++; gw += ws[i]; }
+        rr(ctx, gx - 1.5, baseY - fs * 0.84, gw + 3, fs * 1.10, fs * 0.20); ctx.fill();
+      }
+    }
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     for (i = 0; i < runs.length; i++) {
       ctx.font = monoFont(runs[i].exp ? fs * 0.66 : fs);
-      ctx.fillStyle = color;
-      ctx.fillText(runs[i].t, x, runs[i].exp ? baseY - fs * 0.36 : baseY);
-      x += ws[i];
+      ctx.fillStyle = plain ? color
+        : (runs[i].cls === 'op' ? '#ffd166' : (runs[i].cls === 'par' ? '#9fd8ff' : color));
+      ctx.fillText(runs[i].t, xs[i], runs[i].exp ? baseY - fs * 0.36 : baseY);
     }
     return total;
   }
@@ -6567,40 +7979,51 @@
     /* v103: 양쪽 같은 글자 크기 — 긴 쪽 식 기준으로 통일, 최소 크기 보장해 원거리에서도 둘 다 표시.
        선택 강조는 크기가 아니라 테두리·글로우로만 한다. */
     var otherTxt = gateLabelOf(1 - side, S.squad);
-    var fs = clamp(L.w * 0.34, 15, 34);
-    var twLong = Math.max(formulaWidth(txt, fs), formulaWidth(otherTxt, fs));
-    /* v104: 칩 유무와 무관하게 양쪽 배지 폭·높이 동일 — 강조는 테두리/글로우만 */
-    var otherGone = !!(S.gates[1 - side] && (S.gates[1 - side].gone || S.gates[1 - side].vanishT > 0));
-    var chipW = (bonus > 0 || (!otherGone && gateBonusOf(1 - side) > 0)) ? fs * 1.6 : 0;  /* F: 소멸 쪽 칩은 폭 계산에서도 제외 */
-    var maxW = Math.max(L.w * 1.7, 96);
-    if (twLong + chipW + fs * 1.5 > maxW) {
-      fs = Math.max(13, fs * maxW / (twLong + chipW + fs * 1.5));
-      chipW = chipW ? fs * 1.6 : 0;
-    }
-    var tw = formulaWidth(txt, fs);
-    var ph = Math.max(16, fs * 2.08);  /* v113: 상단 액센트 선 제거분만큼 카드 축소 — 체력 표시는 게이트 HP 바 하나만 */
-    var pw = Math.min(maxW, twLong + chipW + fs * 1.5);  /* v104: 긴 쪽 기준 동일 폭 */
-    /* 옆 배지와 겹치지 않게: 안쪽 모서리는 중앙선, 바깥쪽은 화면 안으로 제한 */
+    /* B(심층2): 배지 폭 상한을 게이트 폭 비례(max 96px)에서 자기 절반
+       화면(avail)으로 넓힌다. 종전에는 긴 식(예: 12 − 3×(−2))이 원거리에서
+       13px로 줄거나 fits=false로 통째로 사라졌다가 가까워지면 갑자기
+       나타났는데, 절반 화면 안에서는 옆 배지와 겹치지 않으므로 그럴
+       이유가 없다. 짧은 식 배지 폭은 종전과 같다(need 기준). */
     var avail = side === 0 ? (G.cx - 4) - 4 : (W - 4) - (G.cx + 4);
-    if (pw > avail) {
-      fs = Math.max(13, fs * avail / pw);
-      tw = formulaWidth(txt, fs);
-      chipW = chipW ? fs * 1.6 : 0;
-      ph = Math.max(16, fs * 2.08);  /* v113 */
-      pw = Math.min(avail, tw + chipW + fs * 1.5);
+    /* B(심층2): 보너스 슬롯 상시 예약(bmax>0) — 칩 등장 시 배지 폭·식
+       위치가 튀지 않고, 반대쪽에 초록 '+0'이 뜨던 오독도 사라진다.
+       소멸 중에도 슬롯을 유지해 확정 순간 선택 쪽 배지가 줄지 않는다. */
+    var bmax = Math.max((S.gates[side] && S.gates[side].bmax) || 0,
+      (S.gates[1 - side] && S.gates[1 - side].bmax) || 0);
+    var caption = gateCaptionOf(side), otherCaption = gateCaptionOf(1 - side);
+    function measure(f) {
+      var capFs = clamp(f * 0.44, 11, 15);
+      var capW = 0, capWLong = 0;
+      if (caption || otherCaption) {
+        ctx.font = '800 ' + capFs.toFixed(1) + 'px "Pretendard","Noto Sans KR",system-ui,sans-serif';
+        capW = caption ? ctx.measureText(caption).width : 0;
+        capWLong = Math.max(capW, otherCaption ? ctx.measureText(otherCaption).width : 0);
+      }
+      var twL = Math.max(formulaWidth(txt, f), formulaWidth(otherTxt, f));
+      var chip = bmax > 0 ? f * 1.6 : 0;
+      return {
+        fs: f, twLong: twL, chipW: chip, capFs: capFs, capW: capW,
+        pw: Math.max(twL + chip + f * 1.5, capWLong + f * 1.1)
+      };
     }
+    var m = measure(clamp(L.w * 0.34, 15, 34));
+    if (m.pw > avail) m = measure(Math.max(12, m.fs * avail / m.pw));
+    var fs = m.fs, chipW = m.chipW;
+    var tw = formulaWidth(txt, fs);
+    var capH = caption ? m.capFs * 1.6 : 0;  /* B(심층2): 배율 캡션 행 높이(양쪽 동일) */
+    var ph = Math.max(16, fs * 2.08) + capH;
+    var pw = Math.min(avail, m.pw);
     var hdrCx = side === 0 ? Math.min(L.cx, G.cx - 4 - pw / 2) : Math.max(L.cx, G.cx + 4 + pw / 2);
     hdrCx = clamp(hdrCx, 4 + pw / 2, W - 4 - pw / 2);
     var barH = Math.max(3, (L.a.y - L.topY) * 0.05);
     /* v102: 두 배지 모두 자기 게이트 상단에 붙고 같은 높이에 선다 — 고립·세로 겹침 방지 */
     var y0 = clamp(L.topY - barH * 0.62 - ph, 2, H * 0.40);  /* v104: 배지는 화면 40% 위 띠에 고정 — 팝업(72% 아래)과 분리 */
-    /* 식이 판 안에 다 들어가지 않거나, 작아서 읽기 어려운 거리면 일찍 숨긴다 —
-       그때는 하단 레인 버튼이 같은 식을 크게 보여 준다. */
-    var fits = tw + chipW + fs * 1.4 <= pw + 0.5;  /* v103: 원거리에서도 숨기지 않는다 */
+    var fits = tw + chipW + fs * 1.4 <= pw + 0.5 && m.capW + fs <= pw + 0.5;
     return {
       shown: fits, side: side, txt: txt, fs: fs, cx: hdrCx, tw: tw, chipW: chipW,
       x0: hdrCx - pw / 2, y0: y0, x1: hdrCx + pw / 2, y1: y0 + ph, barH: barH,
-      bonus: bonus, broken: !!S.gates[side].broken,
+      bonus: bonus, bmax: bmax, caption: caption, capFs: m.capFs, capH: capH,
+      broken: !!S.gates[side].broken,
       alpha: gateVanishAlpha(S.gates[side]), vanishK: gateVanishK(S.gates[side])  /* F */
     };
   }
@@ -6641,6 +8064,7 @@
        색 구분은 카드 테두리(증원 시 초록)가 그대로 맡고, 체력 표시는 HP 바 하나로 통일. */
 
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    var capH = R.capH || 0, rowH = ph - capH;  /* B(심층2): 식 행 + 캡션 행 분리 */
     var labelCx = R.cx - (R.chipW ? R.chipW * 0.5 : 0);
     if (chosen) {
       /* G(성능): shadowBlur 제거 — 게이트 색 언더드로 4방향으로 글로우를 근사한다.
@@ -6648,24 +8072,51 @@
          블러 패스만 없앤다. */
       var gaH = ctx.globalAlpha;
       var offH = Math.max(1, fs * 0.06);
-      var baseYH = R.y0 + ph * 0.50 + fs * 0.34;
+      var baseYH = R.y0 + rowH * 0.50 + fs * 0.34;
       ctx.globalAlpha = gaH * 0.30;
-      drawFormula(R.txt, labelCx - offH, baseYH, fs, 'rgba(' + rgb + ',.95)');
-      drawFormula(R.txt, labelCx + offH, baseYH, fs, 'rgba(' + rgb + ',.95)');
-      drawFormula(R.txt, labelCx, baseYH - offH, fs, 'rgba(' + rgb + ',.95)');
-      drawFormula(R.txt, labelCx, baseYH + offH, fs, 'rgba(' + rgb + ',.95)');
+      drawFormula(R.txt, labelCx - offH, baseYH, fs, 'rgba(' + rgb + ',.95)', true);
+      drawFormula(R.txt, labelCx + offH, baseYH, fs, 'rgba(' + rgb + ',.95)', true);
+      drawFormula(R.txt, labelCx, baseYH - offH, fs, 'rgba(' + rgb + ',.95)', true);
+      drawFormula(R.txt, labelCx, baseYH + offH, fs, 'rgba(' + rgb + ',.95)', true);
       ctx.globalAlpha = gaH;
     }
-    drawFormula(R.txt, labelCx, R.y0 + ph * 0.50 + fs * 0.34, fs, '#ffffff');  /* v113: 액센트 선 없이 카드 정중앙 */
+    drawFormula(R.txt, labelCx, R.y0 + rowH * 0.50 + fs * 0.34, fs, '#ffffff');  /* v113: 액센트 선 없이 카드 정중앙 */
+    if (R.caption) {
+      /* B(심층2): 증가량 캡션 — 식 아래 같은 자리·같은 색으로 양쪽 병렬 표시 */
+      ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(R.x0 + pw * 0.08, R.y0 + rowH); ctx.lineTo(R.x1 - pw * 0.08, R.y0 + rowH); ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '800 ' + (R.capFs || 11).toFixed(1) + 'px "Pretendard","Noto Sans KR",system-ui,sans-serif';
+      ctx.fillStyle = '#ffe9a8';
+      ctx.fillText(R.caption, R.cx, R.y0 + rowH + capH * 0.54);
+    }
     /* 사격 증원 칩 — 식 모양을 건드리지 않고 옆에 '+n' 만 붙인다 */
     if (R.chipW) {
-      var chH = ph * 0.63, chX = R.x1 - R.chipW - ph * 0.16, chY = R.y0 + (ph - chH) / 2;  /* v113: 카드 축소분 보정 — 칩 절대 크기 유지 */
-      ctx.fillStyle = 'rgba(122,240,190,.92)';
-      rr(ctx, chX, chY, R.chipW, chH, chH * 0.34); ctx.fill();
+      var chH = rowH * 0.63, chX = R.x1 - R.chipW - rowH * 0.16, chY = R.y0 + (rowH - chH) / 2;
+      /* B(심층2): 보너스 0이면 흐린 점선 고스트 슬롯, 획득하면 초록으로
+         채워진다. 아래 핍(bmax칸)이 상한까지 몇 칸 남았는지 보여 줘
+         '더 쏘면 계속 오르는지'를 식과 분리해 읽을 수 있다. */
+      if (R.bonus > 0) {
+        ctx.fillStyle = 'rgba(122,240,190,.92)';
+        rr(ctx, chX, chY, R.chipW, chH, chH * 0.34); ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,.06)';
+        rr(ctx, chX, chY, R.chipW, chH, chH * 0.34); ctx.fill();
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        ctx.strokeStyle = 'rgba(168,255,206,.45)'; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.restore();
+      }
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.font = monoFont(chH * 0.66);
-      ctx.fillStyle = '#04281e';
-      ctx.fillText('+' + R.bonus, chX + R.chipW / 2, chY + chH * 0.53);
+      ctx.font = monoFont(chH * 0.60);
+      ctx.fillStyle = R.bonus > 0 ? '#04281e' : 'rgba(190,230,215,.62)';
+      ctx.fillText('+' + R.bonus, chX + R.chipW / 2, chY + chH * 0.44);
+      var pipN = Math.max(1, R.bmax || 1), pipW = Math.min(10, (R.chipW * 0.72) / pipN - 2);
+      var pipX = chX + (R.chipW - (pipW * pipN + 2 * (pipN - 1))) / 2;
+      for (var pi2 = 0; pi2 < pipN; pi2++) {
+        ctx.fillStyle = pi2 < R.bonus ? 'rgba(4,40,30,.85)' : (R.bonus > 0 ? 'rgba(4,40,30,.28)' : 'rgba(168,255,206,.30)');
+        rr(ctx, pipX + pi2 * (pipW + 2), chY + chH - Math.max(4, chH * 0.16), pipW, 3, 1.5); ctx.fill();
+      }
     }
 
     if (R.broken) {  /* v103: 깨진 쪽 체크 표시 */
@@ -6683,6 +8134,31 @@
       ctx.strokeStyle = 'rgba(150,240,180,.95)';
       ctx.lineWidth = 2.2;
       rr(ctx, R.x0 - 1.5, R.y0 - 1.5, pw + 3, ph + 3, ph * 0.36); ctx.stroke();
+    }
+    if (R.vanishK > 0) {
+      /* B(심층2): 소멸 스탬프 — 페이드만으로는 0.42초 동안 반대쪽 식이
+         여전히 선택 가능한 것처럼 읽혔다. X 표시와 '소멸' 알약을 즉시
+         얹어 확정 상태를 배지 자체에서 읽게 한다(하단 버튼과 동일 문구). */
+      var vkA = Math.min(1, R.vanishK * 2.5);
+      ctx.save();
+      ctx.globalAlpha *= vkA;
+      ctx.strokeStyle = 'rgba(255,255,255,.92)';
+      ctx.lineWidth = Math.max(2, fs * 0.11); ctx.lineCap = 'round';
+      var ix = Math.min(pw, ph) * 0.16;
+      ctx.beginPath();
+      ctx.moveTo(R.x0 + ix, R.y0 + ix); ctx.lineTo(R.x1 - ix, R.y1 - ix);
+      ctx.moveTo(R.x1 - ix, R.y0 + ix); ctx.lineTo(R.x0 + ix, R.y1 - ix);
+      ctx.stroke();
+      var stFs = clamp(fs * 0.52, 11, 17);
+      ctx.font = '900 ' + stFs.toFixed(1) + 'px "Pretendard","Noto Sans KR",system-ui,sans-serif';
+      var stW = ctx.measureText('소멸').width + stFs * 1.1, stH = stFs * 1.5;
+      ctx.fillStyle = 'rgba(5,11,20,.94)';
+      rr(ctx, R.cx - stW / 2, (R.y0 + R.y1) / 2 - stH / 2, stW, stH, stH * 0.4); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('소멸', R.cx, (R.y0 + R.y1) / 2 + 0.5);
+      ctx.restore();
     }
     ctx.restore();
   }
@@ -6892,6 +8368,56 @@
         0.12 - 0.08 * depthK + 0.10 * nearK * nearK);  /* 3차 C: 드론 글로우 전경 이중 페이드 보정 */
     }
 
+    /* A(심층3): 접촉 예고 링 — 종전에는 전경에서 본체가 옅어지는 구간
+       (nearFade)에 접촉이 일어나고, 판정 폭(대형 중심부만)이 보이지 않아
+       옆 개체는 겹쳐도 지나가고 중심 개체는 갑자기 닿는 것처럼 느껴졌다.
+       실제 접촉식과 같은 기준으로 예측해 발밑에 링을 깐다:
+       · 닿을 자리 = 붉은 링(가까울수록 굵고 빠르게 맥동)
+       · 아슬아슬하게 스칠 자리 = 얇은 호박 링(피하면 된다는 신호)
+       · 접촉 쿨다운·무적 중 = 푸른 링(닿아도 피해 없음)
+       드론은 떠 있어 발밑이 없으므로 지면 투영점에 앵커 타원을 따로 깔아
+       어느 x로 닿을지 읽히게 한다. 판정·피해 수치는 무변경, 표시만 추가. */
+    if (!(z.dying > 0) && S.phase === 'gate' && z.z < 1020 && z.z > G.zSquad + 30) {
+      var etaK = clamp((1020 - z.z) / (1020 - (G.zSquad + 40)), 0, 1);
+      var squadHalfC = squadFit(squadVisual(S.squad)).span * 0.36;
+      var reach = squadHalfC + z.wHalf * 0.45;
+      var dxC = Math.abs(z.x - S.viewX);
+      var foot = proj(z.x, 0, z.z);
+      var ringW = Math.max(14, wPx * 0.58);
+      if (isD) {
+        ctx.save();
+        ctx.globalAlpha = clamp(al + 0.25, 0, 1);
+        ctx.fillStyle = 'rgba(0,0,0,.38)';
+        ctx.beginPath(); ctx.ellipse(foot.x, foot.y + 1, ringW * 0.8, Math.max(2, ringW * 0.2), 0, 0, 6.2832); ctx.fill();
+        ctx.strokeStyle = 'rgba(140,220,255,.55)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(foot.x, foot.y + 1, ringW * 0.8, Math.max(2, ringW * 0.2), 0, 0, 6.2832); ctx.stroke();
+        ctx.restore();
+      }
+      if (dxC <= reach + G.road * 0.20) {
+        var willHit = dxC <= reach;
+        var safeNow = S.contactCd > 0 || S.invuln > 0;
+        var pulseC = reducedMotion() ? 0.85 : 0.72 + 0.28 * Math.sin(t * (7 + etaK * 9) + z.ph);
+        ctx.save();
+        ctx.globalAlpha = clamp(0.35 + 0.65 * etaK, 0, 1) * pulseC;
+        ctx.strokeStyle = safeNow ? 'rgba(140,220,255,.95)'
+          : (willHit ? 'rgba(255,84,110,.98)' : 'rgba(255,190,90,.85)');
+        ctx.lineWidth = willHit ? 2 + 3.2 * etaK : 1.8;
+        ctx.beginPath();
+        ctx.ellipse(foot.x, foot.y + 1, ringW, Math.max(2.5, ringW * 0.26), 0, 0, 6.2832);
+        ctx.stroke();
+        if (willHit && !safeNow && etaK > 0.45) {
+          /* 닿기 직전에는 안쪽 링을 하나 더 — 카운트다운처럼 좁혀 읽힌다 */
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.ellipse(foot.x, foot.y + 1, ringW * (1.18 - 0.5 * etaK),
+            Math.max(2, ringW * 0.26 * (1.18 - 0.5 * etaK)), 0, 0, 6.2832);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
     /* 실루엣 글로우 — 멀수록 작고 옅게. 기존 먼 글로우(.85w·.13)와
        전원 핑크 링이 겹쳐 무리 전체가 한 덩어리 빛으로 뭉개지던 것을
        걷어내고, 링은 큰 적·방패 적(정예) 표식으로만 남긴다. */
@@ -6915,17 +8441,25 @@
       }
     }
     /* 걷기 흔들림·스쿼시 / 사망 시 옆으로 쓰러지며 사라짐 */
+    /* C(심층1): 피격 스쿼시 — 종전엔 흰 섬광뿐이라 몸이 반응하지 않았다.
+       맞은 방향으로 기울고 옆으로 밀리며 납작해졌다가 hitT와 함께 돌아온다 */
+    var hitK = (z.hitT > 0 && !(z.dying > 0)) ? clamp(z.hitT / 0.16, 0, 1) : 0;
+    var hitDir = z._hitDir || 0;
     ctx.save();
     ctx.translate(x, y);
     if (z.dying > 0) {
       var dk = 1 - z.dying / 0.5;
       ctx.globalAlpha = al * (1 - dk * 0.85);
+      /* C(심층1): 제자리 회전만 하던 사망에 옆으로 날아가며 한 번 튀는 궤적을 얹는다 */
+      ctx.translate((z.dieDir || 0) * dk * wPx * 0.38,
+        -Math.sin(Math.min(1, dk * 1.15) * Math.PI) * hPx * 0.16);
       ctx.rotate(z.dieDir * dk * 1.35);
-      ctx.scale(1, 1 - dk * 0.25);
-    } else if (!isD) {
-      ctx.rotate(Math.sin(z.ph) * 0.055);
-      var sq = Math.sin(z.ph * 2) * 0.035;
-      ctx.scale(1 + sq, 1 - sq);
+      ctx.scale(1 + dk * 0.08, 1 - dk * 0.25);
+    } else {
+      ctx.translate(hitDir * wPx * 0.07 * hitK, -hPx * 0.02 * hitK);
+      ctx.rotate((isD ? 0 : Math.sin(z.ph) * 0.055) + hitDir * 0.13 * hitK);
+      var sq = isD ? 0 : Math.sin(z.ph * 2) * 0.035;
+      ctx.scale((1 + sq) * (1 + 0.11 * hitK), (1 - sq) * (1 - 0.13 * hitK));
     }
     if (sil && !(z.dying > 0)) {
       /* 또렷한 외곽 림 — 실루엣을 살짝 키워 뒤에 깔면 앞 개체의 윤곽이
@@ -6999,10 +8533,16 @@
 
     /* 피격 — 하얗게 번쩍 */
     if (z.hitT > 0 && !(z.dying > 0)) {
+      /* C(심층1): 섬광도 본체와 같은 스쿼시·기울기로 — 종전엔 곧게 선
+         섬광이 기울어진 본체와 어긋나 이중 실루엣으로 보였다 */
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.globalAlpha = clamp(z.hitT * 3.5, 0, 0.45) * nearFade;
-      ctx.drawImage(img.cv, x - wPx / 2, y - hPx, wPx, hPx);
+      ctx.translate(x + hitDir * wPx * 0.07 * hitK, y - hPx * 0.02 * hitK);
+      ctx.rotate((isD ? 0 : Math.sin(z.ph) * 0.055) + hitDir * 0.13 * hitK);
+      var fsq = isD ? 0 : Math.sin(z.ph * 2) * 0.035;
+      ctx.scale((1 + fsq) * (1 + 0.11 * hitK), (1 - fsq) * (1 - 0.13 * hitK));
+      ctx.drawImage(img.cv, -wPx / 2, -hPx, wPx, hPx);
       ctx.restore();
     }
 
@@ -7012,6 +8552,52 @@
       ctx.globalAlpha = al * (0.18 + 0.12 * Math.sin(t * 3 + z.ph)) *
         (1 - 0.5 * depthK);
       glowOrb(x, y - hPx * 0.45, wPx * 0.62, '125,255,240', 0.5);
+      ctx.restore();
+    }
+
+    /* A(심층3): 타입 글리프 — 종전에는 브루트·실드가 같은 분홍 발밑 링을
+       공유하고 글로우 색 차이(원거리 알파 .06)뿐이라, 게이트 워시 뒤 먼
+       무리에서는 접촉 피해 2인 정예와 일반 개체가 실루엣으로만 갈렸다.
+       머리 위에 색+형상이 함께 다른 표식을 얹는다:
+       브루트=초록 삼각, 실드=청록 육각, 드론=하늘 마름모,
+       상위 일반(2발)=호박 쌍점. 너무 먼 개체(hPx<20)는 생략해 뭉개짐 방지. */
+    if (!(z.dying > 0) && hPx >= 20 && (z.type !== 'kid' || z._tough)) {
+      var gy = y - hPx - Math.max(20, hPx * 0.30);  /* 체력 바(머리 위)보다 한 단 위에 띄워 겹치지 않게 */
+      var gs = clamp(hPx * 0.16, 5, 13);
+      ctx.save();
+      ctx.globalAlpha = clamp(al + 0.3 * depthK, 0, 1);
+      ctx.lineWidth = Math.max(1.4, gs * 0.22);
+      if (z.type === 'big') {
+        ctx.fillStyle = 'rgba(140,255,120,.95)';
+        ctx.strokeStyle = 'rgba(6,30,10,.85)';
+        ctx.beginPath();
+        ctx.moveTo(x, gy - gs); ctx.lineTo(x + gs, gy + gs * 0.8); ctx.lineTo(x - gs, gy + gs * 0.8);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (z.type === 'shield') {
+        ctx.fillStyle = 'rgba(110,255,225,.92)';
+        ctx.strokeStyle = 'rgba(4,34,32,.85)';
+        ctx.beginPath();
+        for (var hi = 0; hi < 6; hi++) {
+          var ha = hi * Math.PI / 3 - Math.PI / 2;
+          var hx3 = x + Math.cos(ha) * gs, hy3 = gy + Math.sin(ha) * gs;
+          if (hi === 0) ctx.moveTo(hx3, hy3); else ctx.lineTo(hx3, hy3);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (z.type === 'drone') {
+        ctx.fillStyle = 'rgba(150,220,255,.95)';
+        ctx.strokeStyle = 'rgba(6,26,48,.85)';
+        ctx.beginPath();
+        ctx.moveTo(x, gy - gs); ctx.lineTo(x + gs * 0.78, gy); ctx.lineTo(x, gy + gs); ctx.lineTo(x - gs * 0.78, gy);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else {
+        ctx.fillStyle = 'rgba(255,196,86,.98)';
+        ctx.strokeStyle = 'rgba(46,28,2,.85)';
+        for (var pi = -1; pi <= 1; pi += 2) {
+          ctx.beginPath();
+          ctx.arc(x + pi * gs * 0.62, gy, gs * 0.42, 0, 6.2832);
+          ctx.fill(); ctx.stroke();
+        }
+      }
       ctx.restore();
     }
 
@@ -7026,7 +8612,7 @@
     var elite = z.type === 'big' || z.type === 'shield';
     var hurt = z.hp < z.maxHp;
     if (z.maxHp > 1 && z.hp > 0 && hPx > 10 && !(z.dying > 0) &&
-        (hurt || (elite && hPx >= 44))) {
+        (hurt || ((elite || z._tough) && hPx >= 44))) {  /* A(심층3): 상위 일반도 가까우면 만피 바 표시 */
       ctx.save();
       /* C영역: 체력 바는 정보 표시라 본체보다 덜 옅어지게 한다
          (가장 옅을 때 0.52→0.72). 원거리(nearK=0)는 nearFade=1로 불변. */
@@ -7064,6 +8650,16 @@
     var rgb = kind === 'troop' ? '255,224,106' : meta.rgb;
     ctx.save();
     ctx.globalAlpha = clamp(1.3 - b.z / 2200, 0.5, 1) * clamp((2440 - b.z) / 500, 0, 1);   /* G7: 먼 스폰 페이드인 */
+    /* C(심층2): 피격 반응 — hitT는 종전에도 세팅됐지만 drawPickup이 읽지 않아
+       3HP 배럴을 두 번 맞혀도 겉모습이 그대로였다(명중인지 빗나간 것인지,
+       몇 번 더 쏴야 하는지 알 수 없음). 스쿼시+흔들림으로 몸이 반응한다 */
+    var hitK = b.hitT > 0 ? clamp(b.hitT / 0.12, 0, 1) : 0;
+    if (hitK > 0 && !reducedMotion()) {
+      x += Math.sin(t * 72 + b.ph * 9) * wPx * 0.05 * hitK;
+      ctx.translate(x, y);
+      ctx.scale(1 + 0.10 * hitK, 1 - 0.12 * hitK);
+      ctx.translate(-x, -y);
+    }
     glowOrb(x, y - hPx * 0.2, hPx * 1.12, rgb, (kind === 'troop' ? 0.14 : 0.24) * pulse);
     ctx.fillStyle = 'rgba(0,0,0,.45)';
     ctx.beginPath(); ctx.ellipse(x, y, wPx * 0.5, hPx * 0.08, 0, 0, 6.2832); ctx.fill();
@@ -7150,9 +8746,83 @@
         ctx.fillText(meta.label, x, y - hPx * 0.22);
       }
     }
+    /* C(심층2): 피격 섬광 + 파손 금 — 맞을수록 금이 늘어나 남은 HP가 몸에 새겨진다 */
+    if (hitK > 0) {
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.42 * hitK).toFixed(3) + ')';
+      rr(ctx, x - wPx / 2, y - hPx + ryB * 0.6, wPx, hPx - ryB * 0.6, wPx * 0.16); ctx.fill();
+    }
+    var missing = Math.max(0, (b.maxHp || 3) - (b.hp === undefined ? 3 : b.hp));
+    if (missing > 0 && hPx > 18) {
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (var ci = 0; ci < missing; ci++) {
+        var csx = x + (ci === 0 ? -wPx * 0.16 : wPx * 0.20);
+        var csy = y - hPx * (ci === 0 ? 0.88 : 0.72);
+        ctx.strokeStyle = 'rgba(24,16,4,.78)';
+        ctx.lineWidth = Math.max(1.1, hPx * 0.030);
+        ctx.beginPath();
+        ctx.moveTo(csx, csy);
+        ctx.lineTo(csx + wPx * 0.10, csy + hPx * 0.16);
+        ctx.lineTo(csx - wPx * 0.05, csy + hPx * 0.30);
+        ctx.lineTo(csx + wPx * 0.08, csy + hPx * 0.44);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,255,255,.55)';
+        ctx.lineWidth = Math.max(0.7, hPx * 0.016);
+        ctx.beginPath();
+        ctx.moveTo(csx + 1.5, csy + 1);
+        ctx.lineTo(csx + wPx * 0.10 + 1.5, csy + hPx * 0.16 + 1);
+        ctx.lineTo(csx - wPx * 0.05 + 1.5, csy + hPx * 0.30 + 1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.55 * pulse).toFixed(3) + ')';
     ctx.lineWidth = Math.max(1, wPx * 0.06);
     rr(ctx, x - wPx / 2 - 2, y - hPx - 2, wPx + 4, hPx + 4, wPx * 0.28); ctx.stroke();
+    /* C(심층2): HP 핍 — 한 번이라도 맞으면 머리 위에 남은 칸이 뜬다.
+       금만으로는 2HP/1HP 구분이 약해, 마지막 한 발 타이밍을 칸으로 읽힌다 */
+    if (missing > 0) {
+      var pipN = b.maxHp || 3, pipW = Math.max(7, wPx * 0.24), pipH = Math.max(3, hPx * 0.055);
+      var pipGap = 2, pipTotal = pipN * pipW + (pipN - 1) * pipGap;
+      var pipY = y - hPx - pipH - Math.max(5, hPx * 0.09);
+      for (var pi = 0; pi < pipN; pi++) {
+        var pipX = x - pipTotal / 2 + pi * (pipW + pipGap);
+        ctx.fillStyle = 'rgba(5,10,18,.72)';
+        rr(ctx, pipX - 1, pipY - 1, pipW + 2, pipH + 2, pipH / 2 + 1); ctx.fill();
+        if (pi < (b.hp || 0)) {
+          ctx.fillStyle = 'rgba(' + rgb + ',.96)';
+          rr(ctx, pipX, pipY, pipW, pipH, pipH / 2); ctx.fill();
+        }
+      }
+    }
+    /* C(심층2): 원거리 정체 플레이트 — 먼 스폰(z 2280+)에서는 배럴이 작아
+       아이콘·라벨(hPx>24에서만)이 안 읽혀, 어느 레인에 무엇이 오는지
+       가까워질 때까지 몰랐다. 작을 때만 최소 크기 이름표를 띄우고
+       본체가 읽히는 거리(hPx>=40)에서는 페이드아웃한다 */
+    if (hPx < 40) {
+      var plateA = clamp((40 - hPx) / 16, 0, 1);
+      var plateTxt = kind === 'troop' ? '+' + b.val + ' 병력' : meta.icon + ' ' + meta.label;
+      var plateFs = 11;
+      ctx.save();
+      ctx.globalAlpha *= plateA;
+      ctx.font = '900 ' + plateFs + 'px "Pretendard","Noto Sans KR",system-ui,sans-serif';
+      var plateW = ctx.measureText(plateTxt).width + 16, plateH = 18;
+      var bobY = reducedMotion() ? 0 : Math.sin(t * 3.2 + b.ph) * 2;
+      var plateY = y - hPx - plateH - 8 + bobY;
+      /* 이름표와 배럴을 잇는 옅은 빔 — 어느 배럴의 이름표인지 연결된다 */
+      ctx.strokeStyle = 'rgba(' + rgb + ',.45)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(x, plateY + plateH); ctx.lineTo(x, y - hPx - 2); ctx.stroke();
+      ctx.fillStyle = 'rgba(5,10,18,.82)';
+      rr(ctx, x - plateW / 2, plateY, plateW, plateH, plateH / 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(' + rgb + ',.9)';
+      ctx.lineWidth = 1.4;
+      rr(ctx, x - plateW / 2, plateY, plateW, plateH, plateH / 2); ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(plateTxt, x, plateY + plateH / 2 + 0.5);
+      ctx.restore();
+    }
     /* F(7차): 실드·드론 배럴은 획득 후 모습이 예고되게 장식을 얹는다 —
        실드는 배럴을 감싸는 육각 궤도, 드론은 머리 위 로터 잔상 */
     if ((kind === 'shield' || kind === 'drone') && hPx > 20) {
@@ -7290,11 +8960,14 @@
     var p = proj(c.x, 0, c.z);
     var hPx = 96 * (G.scl || 1) * p.s;
     if (hPx < 8) return;
-    var wPx = hPx * 0.72, x = p.x, y = p.y;
+    var wPx = hPx * 0.72, y = p.y;
+    /* B(심층2-2): 피격 흔들림 — wobble이 줄며 좌우로 감쇠 진동한다 */
+    var x = p.x + (c.wobble > 0 ? Math.sin(t * 46 + c.ph) * hPx * 0.045 * c.wobble * (reducedMotion() ? 0.35 : 1) : 0);
     var pulse = 0.72 + 0.28 * Math.sin(t * 3.4 + c.ph);
+    var hpK = clamp(c.hp / c.maxHp, 0, 1);
     ctx.save();
     ctx.globalAlpha = clamp(1.3 - c.z / 2200, 0.78, 1) * clamp((2440 - c.z) / 500, 0, 1);  /* C(6차) + G7: 먼 스폰 페이드인, 근접 구간은 종전 농도 유지 */
-    glowOrb(x, y - hPx * 0.45, hPx * 1.05, '120,240,255', 0.22 * pulse);
+    glowOrb(x, y - hPx * 0.45, hPx * 1.05, hpK <= 0.25 ? '255,220,140' : '120,240,255', (hpK <= 0.25 ? 0.34 : 0.22) * pulse);  /* B(심층2-2): 마지막 구간은 따뜻하게 — '조금만 더'가 색으로도 */
     ctx.fillStyle = 'rgba(0,0,0,.45)';
     ctx.beginPath(); ctx.ellipse(x, y, wPx * 0.55, hPx * 0.08, 0, 0, 6.2832); ctx.fill();
     /* 받침 */
@@ -7324,6 +8997,29 @@
     ctx.moveTo(x - wPx / 2 + 2, capY + capH * 0.52);
     ctx.lineTo(x + wPx / 2 - 2, capY + capH * 0.52);
     ctx.stroke();
+    /* B(심층2-2): 균열선 — 단계(75/50/25%)마다 가지가 늘어난다.
+       좌표는 캡슐 상대 고정값이라 흔들려도 유리에 붙어 다닌다 */
+    var cStage = c.crackStage || 0;
+    if (cStage > 0) {
+      ctx.strokeStyle = 'rgba(240,255,255,.9)';
+      ctx.lineWidth = Math.max(1, hPx * 0.016);
+      ctx.beginPath();
+      var cx0 = x - wPx * 0.18, cy0 = capY + capH * 0.34;
+      ctx.moveTo(cx0, cy0); ctx.lineTo(cx0 + wPx * 0.14, cy0 + capH * 0.16);
+      ctx.lineTo(cx0 + wPx * 0.05, cy0 + capH * 0.32);
+      if (cStage >= 2) {
+        ctx.moveTo(cx0, cy0); ctx.lineTo(cx0 - wPx * 0.20, cy0 + capH * 0.10);
+        ctx.lineTo(cx0 - wPx * 0.26, cy0 + capH * 0.26);
+        ctx.moveTo(cx0 + wPx * 0.14, cy0 + capH * 0.16); ctx.lineTo(cx0 + wPx * 0.30, cy0 + capH * 0.24);
+      }
+      if (cStage >= 3) {
+        ctx.moveTo(cx0, cy0); ctx.lineTo(cx0 + wPx * 0.04, cy0 - capH * 0.20);
+        ctx.lineTo(cx0 + wPx * 0.18, cy0 - capH * 0.30);
+        ctx.moveTo(cx0 + wPx * 0.05, cy0 + capH * 0.32); ctx.lineTo(cx0 - wPx * 0.10, cy0 + capH * 0.46);
+        ctx.moveTo(cx0 - wPx * 0.20, cy0 + capH * 0.10); ctx.lineTo(cx0 - wPx * 0.34, cy0 - capH * 0.02);
+      }
+      ctx.stroke();
+    }
     /* 라벨 + HP 바 — 게이트 배지와 겹치지 않게 캡슐 바로 위 작은 알약 */
     if (hPx > 20) {  /* C(6차): 스폰 직후부터 라벨 표시(종전 30은 한참 뒤에야 떴다) */
       var fs = clamp(hPx * 0.20, 10, 17);
@@ -7332,8 +9028,12 @@
          라벨로 알리고(레인을 옮겨 조준을 바꾸는 헛수고 방지), '곧 지나감'은
          고정 z가 아니라 실제 남은 시간(난이도 속도 무관 약 2초)으로 판정한다 */
       var cageEta = (c.z - (G.zSquad + 40)) / Math.max(1, S.speed * 0.50);
+      /* B(심층2-2): 맞기 시작하면 남은 HP를 숫자로 — 얇은 바만으로는
+         '몇 발 더'인지 셀 수 없었다 */
       var label = (S.phase === 'gate' && c.z > S.gateZ + 40) ? '🛟 +' + c.val + ' 게이트 뒤'
-        : (cageEta <= 2 ? '🛟 +' + c.val + ' 곧 지나감' : '🛟 +' + c.val + ' 구조');
+        : (cageEta <= 2 ? '🛟 +' + c.val + ' 곧 지나감'
+          : (c.hp < c.maxHp ? '🛟 +' + c.val + ' 구조 · HP ' + Math.max(0, Math.ceil(c.hp))
+            : '🛟 +' + c.val + ' 구조'));
       var tw = ctx.measureText(label).width + fs * 0.9;
       ctx.fillStyle = 'rgba(6,26,36,.92)';
       rr(ctx, x - tw / 2, capY - fs * 1.55, tw, fs * 1.35, fs * 0.6); ctx.fill();
@@ -7343,8 +9043,16 @@
       var bw = wPx * 0.9, bh = clamp(hPx * 0.07, 4, 7);
       ctx.fillStyle = 'rgba(6,10,20,.92)';
       rr(ctx, x - bw / 2, capY - fs * 0.12, bw, bh, bh / 2); ctx.fill();
-      ctx.fillStyle = 'rgba(120,240,255,.95)';
-      if (bw * c.hp / c.maxHp > 0.5) { rr(ctx, x - bw / 2, capY - fs * 0.12, bw * clamp(c.hp / c.maxHp, 0, 1), bh, bh / 2); ctx.fill(); }
+      ctx.fillStyle = hpK <= 0.25 ? 'rgba(255,220,140,.95)' : 'rgba(120,240,255,.95)';
+      if (bw * hpK > 0.5) { rr(ctx, x - bw / 2, capY - fs * 0.12, bw * hpK, bh, bh / 2); ctx.fill(); }
+      /* B(심층2-2): HP 바에 4등분 눈금 — 균열 단계와 같은 경계가 보인다 */
+      ctx.strokeStyle = 'rgba(6,10,20,.85)'; ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (var tickI = 1; tickI < 4; tickI++) {
+        var tickX = x - bw / 2 + bw * tickI / 4;
+        ctx.moveTo(tickX, capY - fs * 0.12); ctx.lineTo(tickX, capY - fs * 0.12 + bh);
+      }
+      ctx.stroke();
     }
     ctx.restore();
   }
@@ -7417,13 +9125,36 @@
         ctx.moveTo(s2.x, s2.y); ctx.lineTo(s3.x, s3.y);
         ctx.stroke();
       }
-      quad(q1, q4, q3, q2, 'rgba(255,74,90,' + blink2.toFixed(3) + ')');
-      ctx.strokeStyle = 'rgba(255,120,110,' + (0.35 + 0.25 * Math.sin(tm * 6 + t.ph)).toFixed(3) + ')';
+      quad(q1, q4, q3, q2, 'rgba(255,74,90,' + (blink2 * 0.55).toFixed(3) + ')');
+      /* B(심층2-2): 실제 판정 폭(hitHalf) 코어를 진하게 따로 깐다.
+         종전 예고 띠는 시각 폭(wHalf) 전체가 같은 농도라, 띠 가장자리에
+         서면 라벨은 '안전'인데 발밑은 붉어 서로 거짓말을 했다.
+         옅은 바깥 = 여유 구간, 진한 코어 = 밟으면 맞는 구간 */
+      var c1 = proj(t.x - hitHalf, 0, tz0), c2 = proj(t.x + hitHalf, 0, tz0);
+      var c3 = proj(t.x + hitHalf, 0, t.z - 52), c4 = proj(t.x - hitHalf, 0, t.z - 52);
+      quad(c1, c4, c3, c2, 'rgba(255,60,80,' + Math.min(0.42, blink2 + 0.14).toFixed(3) + ')');
+      ctx.strokeStyle = 'rgba(255,150,140,' + (0.55 + 0.3 * Math.sin(tm * 6 + t.ph)).toFixed(3) + ')';
       ctx.lineWidth = Math.max(1.2, w * 0.025);
       ctx.beginPath();
-      ctx.moveTo(q1.x, q1.y); ctx.lineTo(q4.x, q4.y);
-      ctx.moveTo(q2.x, q2.y); ctx.lineTo(q3.x, q3.y);
+      ctx.moveTo(c1.x, c1.y); ctx.lineTo(c4.x, c4.y);
+      ctx.moveTo(c2.x, c2.y); ctx.lineTo(c3.x, c3.y);
       ctx.stroke();
+      /* B(심층2-2): 긴급·위협 시 안전 레인 쪽으로 흐르는 셰브론 —
+         '반대쪽으로!' 문구를 읽지 않아도 이동 방향이 몸으로 읽힌다 */
+      if (urgent || inLane || willLane) {
+        var dirS = t.x < 0 ? 1 : -1;
+        ctx.fillStyle = 'rgba(140,255,190,.85)';
+        for (var chI = 0; chI < 3; chI++) {
+          var chZ = tz0 + ((tm * 340 + chI * 190) % Math.max(120, (t.z - 52) - tz0));
+          var chP = proj(-t.x, 0, chZ);
+          var chS = Math.max(5, 26 * chP.s);
+          ctx.beginPath();
+          ctx.moveTo(chP.x + dirS * chS, chP.y);
+          ctx.lineTo(chP.x - dirS * chS * 0.4, chP.y - chS * 0.55);
+          ctx.lineTo(chP.x - dirS * chS * 0.4, chP.y + chS * 0.55);
+          ctx.closePath(); ctx.fill();
+        }
+      }
       if (w > 22) {  /* C(6차): 멀리서부터 어느 쪽·몇 초인지 읽히게 */
         var tfs = clamp(w * (urgent || inLane || willLane ? 0.22 : 0.20), 11, 19);
         var tlabel = (inLane ? '⚠ 지금 위험 · ' : (willLane ? '⚠ 이대로면 위험 · ' : '')) + (t.x < 0 ? '왼쪽 함정 ' : '오른쪽 함정 ') +
@@ -7719,45 +9450,95 @@
     ctx.fill();
     ctx.restore();
 
-    /* E(5차): 피격 움찔 — 맞은 반대쪽으로 밀리고 살짝 주저앉으며 기운다(표시 전용) */
-    var hurtK = (cx === undefined && S.hurtFxT > 0) ? clamp(S.hurtFxT / 0.38, 0, 1) : 0;
+    /* E(5차): 피격 움찔 — 맞은 반대쪽으로 밀리고 살짝 주저앉으며 기운다(표시 전용)
+       B(2회차): cx가 있는 보스 화면에서도 켠다 — 종전엔 보스 반격을 맞아도
+       분대가 아무 반응이 없었다. drawSquad 호출은 게이트(cx 없음)와 보스뿐이다 */
+    var hurtK = S.hurtFxT > 0 ? clamp(S.hurtFxT / 0.38, 0, 1) : 0;
     if (hurtK > 0) {
       x0 -= (S.hurtFxDir || 0) * 8 * hurtK;
       y0 += 5 * hurtK;
     }
-    var lean = clamp((S.px - S.viewX) * 0.02, -1, 1) - (S.hurtFxDir || 0) * 0.45 * hurtK;
+    /* A2: viewX 지연이 줄어든 만큼 기울기 계수를 올려 체감 기울기는 유지 */
+    var lean = clamp((S.px - S.viewX) * 0.03, -1, 1) - (S.hurtFxDir || 0) * 0.45 * hurtK;
+    /* A2(심층): 열 수 전환(표시 6→7기, 16→17기, 28→29기)에서는 대형 폭 상한
+       때문에 개체 높이가 한 프레임에 14~25% 줄어, 병력이 늘었는데 대형이
+       오히려 쪼그라드는 역행이 있었다. 전환 순간 옛 개체 크기에서 새 크기로
+       0.38초에 걸쳐 스케일을 흘려보내면 밀집해지는 과정이 눈덩이로 읽힌다.
+       폭 상한은 트윈 중 최대 16%만 일시 초과하고(팝과 같은 수준) 판정·
+       clampLim은 실제 fit 그대로라 조향 범위는 변하지 않는다. */
+    var fm = drawSquad._form || (drawSquad._form = { cols: vis.cols, h: fit.h, from: 1, t0: -9 });
+    if (fm.cols !== vis.cols) {
+      fm.from = reducedMotion() ? 1 : clamp(fm.h / Math.max(1, fit.h), 0.86, 1.16);
+      fm.t0 = t; fm.cols = vis.cols;
+    }
+    fm.h = fit.h;
+    var fk = clamp((t - fm.t0) / 0.38, 0, 1);
+    var formSc = fk < 1 ? lerp(fm.from, 1, 1 - Math.pow(1 - fk, 3)) : 1;
     /* B(탑로드): 병력 급증 직후 대형이 한 번 부풀었다 가라앉는다 (표시 전용) */
+    var popSc = 1;
     if (cx === undefined && S.squadPopT > 0) {
-      var popSc = 1 + (S.squadPopAmp || 0.07) * Math.sin(clamp(S.squadPopT / (S.squadPopDur || 0.5), 0, 1) * Math.PI);  /* B6: 카운트업과 같은 길이 */
+      popSc = 1 + (S.squadPopAmp || 0.07) * Math.sin(clamp(S.squadPopT / (S.squadPopDur || 0.5), 0, 1) * Math.PI);  /* B6: 카운트업과 같은 길이 */
+    }
+    var totalSc = formSc * popSc;
+    if (totalSc !== 1) {
       for (var pk = 0; pk < units.length; pk++) {
         var pu = units[pk];
-        pu.x = x0 + (pu.x - x0) * popSc;
-        pu.y = y0 + (pu.y - y0) * popSc;
-        pu.h *= popSc; pu.w *= popSc;
+        pu.x = x0 + (pu.x - x0) * totalSc;
+        pu.y = y0 + (pu.y - y0) * totalSc;
+        pu.h *= totalSc; pu.w *= totalSc;
       }
     }
+    /* A2(심층): 일제사격 반동 동기화 — 종전 병사 바운스(sin t*9)는 발사 박자
+       (0.14초)와 무관해 총구 섬광만 번쩍이고 몸은 따로 놀았다. 박자 위상에서
+       발사 후 경과를 읽어 줄·열마다 12ms씩 어긋난 반동 킥을 주면, 줄기가
+       많을수록(눈덩이) 대형 전체가 한 번씩 움찔하는 화력감이 생긴다.
+       탄·피해·박자는 무변경, 표시 오프셋만이다. */
+    var volIv = cx === undefined ? (S.volleyIv || VOLLEY_IV) : (S.bossVolleyIv || VOLLEY_IV * 1.3);
+    var volT = cx === undefined ? S.volleyT : S.bossVolleyT;
+    var sinceVol = volIv - clamp(volT || 0, 0, volIv);
+    var kickAmp = reducedMotion() ? 0 : clamp(vis.streams / 11, 0.35, 1);
     /* B6 밀집 가독성: 17기 이상에서는 바운스 진폭을 줄이고 위상을 줄·열
        기준으로 묶어(종전 u.i는 그리기 순서라 이웃끼리 위상이 튀었다) 대형이
        하나의 물결로 움직이게 한다. 뒷줄은 살짝 어둡게 해 앞줄이 분리돼 읽힌다. */
     var bobAmp = vis.count >= 17 ? 0.032 : 0.05;
     var marineSpr = spriteOf(vis.kind);  /* F: 병사마다 스프라이트 재조회 방지 */
+    /* C1: 합류 중인 슬롯은 착지 전까지 완성형으로 서 있지 않는다. 종전에는
+       병력이 확정되는 순간 새 슬롯 병사가 풀사이즈로 이미 서 있고 합류 개체가
+       그 자리로 또 날아와, 눈덩이가 '이미 커진 대형 + 중복 유령'으로 읽혔다.
+       새로 생긴 슬롯(fresh)만 작고 옅게 시작해 합류 진행(k)에 맞춰 자라게 하면(기존 병사는 건드리지 않음) 대형이 실제로
+       차오르는 순간이 착지와 일치한다(표시 전용, 판정·병력 수치 무변경).
+       대형 인원이 도중에 바뀐 경우(unitsN 불일치)는 종전대로 즉시 표시한다. */
+    var joinK = null;
+    if (cx === undefined && S.popcorns.length && !reducedMotion()) {
+      joinK = {};
+      for (var jc = 0; jc < S.popcorns.length; jc++) {
+        var jp = S.popcorns[jc];
+        if (!jp.fresh || jp.slot === undefined || jp.unitsN !== units.length) continue;
+        var jk0 = clamp(jp.t / jp.life, 0, 1);
+        if (joinK[jp.slot] === undefined || jk0 > joinK[jp.slot]) joinK[jp.slot] = jk0;
+      }
+    }
     for (var k = 0; k < units.length; k++) {
       var u = units[k];
       var ph = u.row * 1.06 + (u.col || 0) * 0.45;
       var bob = Math.abs(Math.sin(t * 9 + ph * 0.85)) * u.h * bobAmp;
-      if (vis.count >= 13 && u.row > 0) {
-        ctx.save();
-        ctx.globalAlpha = 1 - Math.min(0.16, u.row * 0.032);
-        drawMarine(u.x, u.y - bob, u.h, ph, t, vis, lean, marineSpr);
-        ctx.restore();
-      } else {
-        drawMarine(u.x, u.y - bob, u.h, ph, t, vis, lean, marineSpr);
+      var jf = 1, ja = 1;
+      if (joinK && joinK[k] !== undefined) {
+        var je = joinK[k] * joinK[k] * (3 - 2 * joinK[k]);
+        jf = 0.35 + 0.65 * je;
+        ja = 0.18 + 0.82 * je;
       }
+      var kickT = sinceVol - ((u.row + (u.col || 0)) % 3) * 0.012;
+      var kickY = (kickAmp && kickT >= 0) ? Math.exp(-kickT / 0.045) * u.h * 0.030 * kickAmp : 0;
+      ctx.save();
+      ctx.globalAlpha = ja * (vis.count >= 13 && u.row > 0 ? 1 - Math.min(0.16, u.row * 0.032) : 1);
+      drawMarine(u.x, u.y - bob * jf + kickY, u.h * jf, ph, t, vis, lean, marineSpr);
+      ctx.restore();
     }
 
     /* v114: 분대 피격 번쩍임 — 무적 시간 동안 붉은 발광+링이 깜빡이며 잦아든다 (표시 전용)
        E(5차): 실제 피해 움찔(hurtFxT) 구간에도 같은 번쩍임을 이어 붙인다 */
-    if (cx === undefined && (S.invuln > 0 || hurtK > 0)) {
+    if (S.invuln > 0 || hurtK > 0) {  /* B(2회차): 보스 반격 피격 번쩍임 포함 */
       var hk = Math.max(clamp(S.invuln / 0.6, 0, 1), hurtK);
       var blink = 0.55 + 0.45 * Math.sin(t * 42);
       ctx.save();
@@ -7793,13 +9574,17 @@
         var mf = S.muzzles[mi];
         var ma = clamp(mf.life / mf.max, 0, 1);
         var mk2 = mf.k || 1;  /* B6: 줄기 수 비례 축소 계수(발사 시점 확정) */
-        glowOrb(mf.x, mf.y, Math.max(3, 13 * mf.s * mk2), vis.rgb, 0.45 * ma * mk2);
-        glowOrb(mf.x, mf.y, Math.max(1.6, 5 * mf.s), '255,255,255', 0.85 * ma);
+        /* C1: 오프셋이 있는 머즐(러너 일제사격)은 현재 분대 위치(x0/y0, 반동·
+           피격 밀림 포함)에 붙여 그린다. 보스전 머즐은 dx가 없어 종전 절대좌표 */
+        var mfx = mf.dx !== undefined ? x0 + mf.dx : mf.x;
+        var mfy = mf.dy !== undefined ? y0 + mf.dy : mf.y;
+        glowOrb(mfx, mfy, Math.max(3, 13 * mf.s * mk2), vis.rgb, 0.45 * ma * mk2);
+        glowOrb(mfx, mfy, Math.max(1.6, 5 * mf.s), '255,255,255', 0.85 * ma);
         /* B6: 십자 섬광을 줄기마다 45°씩 어긋나게 — 11줄기가 같은 십자로
            겹쳐 격자 무늬가 되는 것을 막고 별 모양으로 흩어진다 */
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
-        ctx.translate(mf.x, mf.y);
+        ctx.translate(mfx, mfy);  /* C1: 십자 섬광도 총구 추종 위치에 */
         ctx.rotate(mf.rot || 0);
         ctx.strokeStyle = 'rgba(255,240,200,' + (0.75 * ma * mk2).toFixed(3) + ')';
         ctx.lineWidth = Math.max(1, 2.2 * mf.s * mk2);
@@ -7949,13 +9734,34 @@
         ctx.globalAlpha = pose.alpha;
       }
 
-      /* 후광 */
-      glowOrb(dx, dy, R * 2.0, warn ? '255,190,110' : '130,210,255',
-        0.16 + 0.05 * Math.sin(et * 5 + ds * 2));
+      /* 후광 — A(1회차): 반경·농도를 올려 작은 본체가 배경에 묻히지 않게 */
+      glowOrb(dx, dy, R * 2.2, warn ? '255,190,110' : '130,210,255',
+        0.26 + 0.06 * Math.sin(et * 5 + ds * 2));
 
       ctx.save();
       ctx.translate(dx, dy);
       ctx.rotate(pose.bank);
+
+      /* A(1회차): 어두운 실루엣 받침 + 하부 발광 디스크 링 — 밝은 도로·하늘
+         위에서도 본체 윤곽이 분리돼 읽힌다. 표시 전용이라 pose·총구·탄
+         좌표(dronePose)는 그대로다 */
+      ctx.fillStyle = 'rgba(4,18,34,.52)';
+      ctx.beginPath();
+      ctx.ellipse(0, R * 0.04, R * 1.20, R * 0.76, 0, 0, 6.2832);
+      ctx.fill();
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = warn ? 'rgba(255,196,120,.85)' : 'rgba(140,225,255,.85)';
+      ctx.lineWidth = Math.max(1.4, R * 0.09);
+      ctx.beginPath();
+      ctx.ellipse(0, R * 0.34, R * 1.02, R * 0.34, 0, 0.12, Math.PI - 0.12);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(220,250,255,.45)';
+      ctx.lineWidth = Math.max(0.8, R * 0.045);
+      ctx.beginPath();
+      ctx.ellipse(0, R * 0.34, R * 0.82, R * 0.25, 0, 0.12, Math.PI - 0.12);
+      ctx.stroke();
+      ctx.restore();
 
       /* 하부 추진 화염 — 길이가 흔들리는 청색 콘 */
       var flame = R * (0.55 + 0.16 * Math.sin(et * 31 + ds * 4) + pose.rec * 0.35);
@@ -7974,31 +9780,37 @@
 
       /* 로터 포드 두 개 — 지지 암 + 흐릿한 로터 디스크 + 회전 블레이드 */
       for (var ps = -1; ps <= 1; ps += 2) {
-        var podX = ps * R * 1.02, podY = -R * 0.30;
+        /* A(1회차): 커진 동체(1.08R)에 맞춰 포드를 바깥으로, 디스크 농도↑ */
+        var podX = ps * R * 1.16, podY = -R * 0.30;
         ctx.strokeStyle = 'rgba(38,66,96,.95)';
         ctx.lineWidth = Math.max(1.4, R * 0.17);
         ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.moveTo(ps * R * 0.42, -R * 0.08);
+        ctx.moveTo(ps * R * 0.55, -R * 0.08);
         ctx.lineTo(podX, podY + R * 0.10);
         ctx.stroke();
-        /* 로터 디스크(잔상) */
-        ctx.fillStyle = 'rgba(190,235,255,.20)';
+        /* 로터 디스크(잔상) — A(1회차): 채움 .20→.36, 테두리 .55→.90 */
+        ctx.fillStyle = 'rgba(190,235,255,.36)';
         ctx.beginPath();
-        ctx.ellipse(podX, podY - R * 0.14, R * 0.62, R * 0.15, 0, 0, 6.2832);
+        ctx.ellipse(podX, podY - R * 0.14, R * 0.68, R * 0.17, 0, 0, 6.2832);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(210,245,255,.55)';
-        ctx.lineWidth = Math.max(0.8, R * 0.05);
+        ctx.strokeStyle = 'rgba(210,245,255,.90)';
+        ctx.lineWidth = Math.max(1, R * 0.07);
         ctx.beginPath();
-        ctx.ellipse(podX, podY - R * 0.14, R * 0.62, R * 0.15, 0, 0, 6.2832);
+        ctx.ellipse(podX, podY - R * 0.14, R * 0.68, R * 0.17, 0, 0, 6.2832);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(150,220,255,.45)';
+        ctx.lineWidth = Math.max(0.8, R * 0.045);
+        ctx.beginPath();
+        ctx.ellipse(podX, podY - R * 0.14, R * 0.44, R * 0.11, 0, 0, 6.2832);
         ctx.stroke();
         /* 블레이드 — 빠르게 도는 두 날 + 반대쪽 잔상 */
         var ba = et * 38 * ps + ds;
-        ctx.strokeStyle = 'rgba(235,250,255,.85)';
-        ctx.lineWidth = Math.max(1, R * 0.09);
+        ctx.strokeStyle = 'rgba(235,250,255,.95)';
+        ctx.lineWidth = Math.max(1.1, R * 0.11);
         ctx.beginPath();
-        ctx.moveTo(podX - Math.cos(ba) * R * 0.60, podY - R * 0.14 - Math.sin(ba) * R * 0.14);
-        ctx.lineTo(podX + Math.cos(ba) * R * 0.60, podY - R * 0.14 + Math.sin(ba) * R * 0.14);
+        ctx.moveTo(podX - Math.cos(ba) * R * 0.66, podY - R * 0.14 - Math.sin(ba) * R * 0.16);
+        ctx.lineTo(podX + Math.cos(ba) * R * 0.66, podY - R * 0.14 + Math.sin(ba) * R * 0.16);
         ctx.stroke();
         /* 포드 캡 */
         var pg = ctx.createLinearGradient(podX, podY - R * 0.22, podX, podY + R * 0.26);
@@ -8025,40 +9837,46 @@
         ctx.fill();
       }
 
-      /* 동체 — 위가 밝고 아래가 어두운 금속 그라데이션 + 패널 라인 */
-      var hg = ctx.createLinearGradient(0, -R * 0.62, 0, R * 0.52);
+      /* 동체 — 위가 밝고 아래가 어두운 금속 그라데이션 + 패널 라인.
+         A(1회차): 본체 0.88×0.54R→1.08×0.66R(면적 약 +50%), 중간톤을
+         밝히고 밝은 외곽선+어두운 윤곽 이중 스트로크로 대비를 세운다.
+         중심·총구 위치는 그대로라 게이트 배지 띠 쪽으로 자라지 않는다 */
+      var hg = ctx.createLinearGradient(0, -R * 0.74, 0, R * 0.62);
       hg.addColorStop(0, '#f2faff');
-      hg.addColorStop(0.34, '#b9dcf5');
-      hg.addColorStop(0.68, '#5d93c2');
-      hg.addColorStop(1, '#274a6b');
+      hg.addColorStop(0.34, '#cfeaff');
+      hg.addColorStop(0.68, '#6fa8d4');
+      hg.addColorStop(1, '#2f5a82');
       ctx.fillStyle = hg;
       ctx.beginPath();
-      ctx.ellipse(0, 0, R * 0.88, R * 0.54, 0, 0, 6.2832);
+      ctx.ellipse(0, 0, R * 1.08, R * 0.66, 0, 0, 6.2832);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(8,24,42,.85)';
-      ctx.lineWidth = Math.max(1, R * 0.07);
+      ctx.strokeStyle = 'rgba(170,230,255,.75)';
+      ctx.lineWidth = Math.max(1.4, R * 0.13);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(8,24,42,.95)';
+      ctx.lineWidth = Math.max(1.1, R * 0.07);
       ctx.stroke();
       /* 배면 플레이트 */
       ctx.fillStyle = 'rgba(18,38,60,.55)';
       ctx.beginPath();
-      ctx.ellipse(0, R * 0.30, R * 0.58, R * 0.24, 0, 0.15, Math.PI - 0.15);
+      ctx.ellipse(0, R * 0.36, R * 0.72, R * 0.30, 0, 0.15, Math.PI - 0.15);
       ctx.fill();
       /* 패널 라인 + 상단 림라이트 */
-      ctx.strokeStyle = 'rgba(30,64,96,.45)';
-      ctx.lineWidth = Math.max(0.7, R * 0.04);
+      ctx.strokeStyle = 'rgba(30,64,96,.50)';
+      ctx.lineWidth = Math.max(0.8, R * 0.045);
       ctx.beginPath();
-      ctx.ellipse(0, -R * 0.04, R * 0.88, R * 0.40, 0, 0.25, Math.PI - 0.25);
+      ctx.ellipse(0, -R * 0.05, R * 1.08, R * 0.50, 0, 0.25, Math.PI - 0.25);
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,.9)';
-      ctx.lineWidth = Math.max(1, R * 0.08);
+      ctx.strokeStyle = 'rgba(255,255,255,.95)';
+      ctx.lineWidth = Math.max(1.1, R * 0.09);
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.ellipse(0, -R * 0.03, R * 0.80, R * 0.48, 0, Math.PI * 1.12, Math.PI * 1.62);
+      ctx.ellipse(0, -R * 0.04, R * 0.99, R * 0.59, 0, Math.PI * 1.12, Math.PI * 1.62);
       ctx.stroke();
       /* 측면 흡기구 */
-      ctx.fillStyle = 'rgba(16,36,58,.75)';
+      ctx.fillStyle = 'rgba(16,36,58,.80)';
       for (var vs = -1; vs <= 1; vs += 2) {
-        rr(ctx, vs * R * 0.66 - R * 0.10, -R * 0.06, R * 0.20, R * 0.16, R * 0.05);
+        rr(ctx, vs * R * 0.80 - R * 0.12, -R * 0.06, R * 0.24, R * 0.18, R * 0.05);
         ctx.fill();
       }
 
@@ -8067,16 +9885,16 @@
       var eyeY = -R * 0.16;
       ctx.fillStyle = '#0a1c30';
       ctx.beginPath();
-      ctx.ellipse(eyeX, eyeY, R * 0.34, R * 0.30, 0, 0, 6.2832);
+      ctx.ellipse(eyeX, eyeY, R * 0.42, R * 0.37, 0, 0, 6.2832);
       ctx.fill();
-      ctx.strokeStyle = 'rgba(150,220,255,.8)';
-      ctx.lineWidth = Math.max(0.8, R * 0.05);
+      ctx.strokeStyle = 'rgba(170,232,255,.95)';
+      ctx.lineWidth = Math.max(1, R * 0.06);
       ctx.stroke();
       var iris = warn ? '255,176,92' : '110,225,255';
-      glowOrb(eyeX, eyeY, R * 0.34, iris, 0.55 + pose.rec * 0.4);
-      ctx.fillStyle = 'rgba(' + iris + ',.95)';
+      glowOrb(eyeX, eyeY, R * 0.42, iris, 0.65 + pose.rec * 0.35);
+      ctx.fillStyle = 'rgba(' + iris + ',.98)';
       ctx.beginPath();
-      ctx.arc(eyeX, eyeY, R * (0.15 + pose.rec * 0.05), 0, 6.2832);
+      ctx.arc(eyeX, eyeY, R * (0.19 + pose.rec * 0.05), 0, 6.2832);
       ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.95)';
       ctx.beginPath();
@@ -8099,7 +9917,7 @@
       /* 포드 항법등 — 좌우 위상을 어긋나게 */
       for (var ns = -1; ns <= 1; ns += 2) {
         var nl = 0.5 + 0.5 * Math.sin(et * 6 + ns * 2.2 + ds);
-        glowOrb(ns * R * 1.02, R * 0.16, R * 0.26, ns < 0 ? '255,120,140' : '120,255,190', 0.18 + 0.4 * nl);
+        glowOrb(ns * R * 1.16, R * 0.16, R * 0.30, ns < 0 ? '255,120,140' : '120,255,190', 0.26 + 0.45 * nl);
       }
       ctx.restore();   /* 동체 변환 */
 
@@ -8108,14 +9926,14 @@
         var frac = clamp(S.droneT / DRONE_T, 0, 1);
         ctx.save();
         ctx.lineCap = 'round';
-        ctx.strokeStyle = 'rgba(20,44,70,.55)';
-        ctx.lineWidth = Math.max(1.6, R * 0.11);
+        ctx.strokeStyle = 'rgba(20,44,70,.70)';
+        ctx.lineWidth = Math.max(1.8, R * 0.13);
         ctx.beginPath();
-        ctx.ellipse(dx, dy + R * 0.62, R * 0.72, R * 0.22, 0, Math.PI * 0.12, Math.PI * 0.88);
+        ctx.ellipse(dx, dy + R * 0.80, R * 0.88, R * 0.26, 0, Math.PI * 0.12, Math.PI * 0.88);
         ctx.stroke();
-        ctx.strokeStyle = warn ? 'rgba(255,176,92,.95)' : 'rgba(140,220,255,.95)';
+        ctx.strokeStyle = warn ? 'rgba(255,176,92,.98)' : 'rgba(140,220,255,.98)';
         ctx.beginPath();
-        ctx.ellipse(dx, dy + R * 0.62, R * 0.72, R * 0.22, 0,
+        ctx.ellipse(dx, dy + R * 0.80, R * 0.88, R * 0.26, 0,
           Math.PI * (0.88 - 0.76 * frac), Math.PI * 0.88);
         ctx.stroke();
         ctx.restore();
@@ -8155,8 +9973,8 @@
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     var grx = rx * (breaking ? 1 + breakP * 0.35 : 1);
-    ctx.strokeStyle = 'rgba(110,245,230,' + (0.5 * baseA).toFixed(3) + ')';
-    ctx.lineWidth = Math.max(1.6, fit.h * 0.045);
+    ctx.strokeStyle = 'rgba(110,245,230,' + (0.68 * baseA).toFixed(3) + ')';  /* A(1회차): 돔 농도↑ */
+    ctx.lineWidth = Math.max(1.8, fit.h * 0.055);
     if (ctx.setLineDash) {
       ctx.setLineDash([grx * 0.16, grx * 0.09]);
       ctx.lineDashOffset = -t * grx * 0.55;
@@ -8165,8 +9983,8 @@
     ctx.ellipse(x0, y0 + 3, grx, Math.max(5, grx * 0.17), 0, 0, 6.2832);
     ctx.stroke();
     if (ctx.setLineDash) ctx.setLineDash([]);
-    ctx.strokeStyle = 'rgba(190,255,250,' + (0.28 * baseA).toFixed(3) + ')';
-    ctx.lineWidth = Math.max(1, fit.h * 0.03);
+    ctx.strokeStyle = 'rgba(190,255,250,' + (0.44 * baseA).toFixed(3) + ')';
+    ctx.lineWidth = Math.max(1.2, fit.h * 0.038);
     ctx.beginPath();
     ctx.ellipse(x0, y0 + 3, grx * 0.86, Math.max(4, grx * 0.145), 0, 0, 6.2832);
     ctx.stroke();
@@ -8178,28 +9996,30 @@
     ctx.ellipse(x0, cy, rx, ry, 0, 0, 6.2832);
     ctx.clip();
     ctx.globalCompositeOperation = 'lighter';
-    /* 프레넬 채움 — 중심은 투명해 병사 얼굴이 읽히고 가장자리만 빛난다 */
+    /* 프레넬 채움 — 중심은 옅게만 틴트해 병사 얼굴이 읽히고 가장자리가 빛난다.
+       A(1회차): 종전 중심 0·0.58지점 .045는 실화면에서 돔이 없는 것처럼
+       보여 전 구간을 약 2배로 올렸다(중심 .035로 얼굴 가독성은 유지) */
     var fg2 = ctx.createRadialGradient(x0 - rx * 0.3, cy - ry * 0.35, rx * 0.1, x0, cy, rx * 1.05);
-    fg2.addColorStop(0, 'rgba(120,245,235,0)');
-    fg2.addColorStop(0.58, 'rgba(100,240,228,' + (0.045 * baseA).toFixed(3) + ')');
-    fg2.addColorStop(0.85, 'rgba(110,245,235,' + (0.13 * baseA).toFixed(3) + ')');
-    fg2.addColorStop(1, 'rgba(190,255,250,' + (0.30 * baseA).toFixed(3) + ')');
+    fg2.addColorStop(0, 'rgba(120,245,235,' + (0.035 * baseA).toFixed(3) + ')');
+    fg2.addColorStop(0.58, 'rgba(100,240,228,' + (0.10 * baseA).toFixed(3) + ')');
+    fg2.addColorStop(0.85, 'rgba(110,245,235,' + (0.22 * baseA).toFixed(3) + ')');
+    fg2.addColorStop(1, 'rgba(190,255,250,' + (0.42 * baseA).toFixed(3) + ')');
     ctx.fillStyle = fg2;
     ctx.fillRect(x0 - rx, cy - ry, rx * 2, ry * 2);
     /* 하단 반사광 — 지면 링 빛이 돔 아래쪽에 맺힌다 */
     var bg2 = ctx.createLinearGradient(0, cy + ry * 0.35, 0, cy + ry);
     bg2.addColorStop(0, 'rgba(110,245,230,0)');
-    bg2.addColorStop(1, 'rgba(140,255,245,' + (0.16 * baseA).toFixed(3) + ')');
+    bg2.addColorStop(1, 'rgba(140,255,245,' + (0.27 * baseA).toFixed(3) + ')');
     ctx.fillStyle = bg2;
     ctx.fillRect(x0 - rx, cy, rx * 2, ry);
 
     /* 육각 셀 — 중심에서 퍼지는 파동으로 밝기가 흐르고,
        전개 중에는 아래→위로 스윕되며 켜지고, 파괴 중에는 바깥으로 흩어진다 */
     var cell = Math.max(13, rx * 0.21);
-    var cellR = cell * 0.56;
+    var cellR = cell * 0.60;   /* A(1회차): 셀 간격을 좁혀 벌집 무늬가 이어져 읽힌다 */
     var cols = Math.ceil(rx / (cell * 1.5)) + 1;
     var rows = Math.ceil(ry / (cell * 0.87)) + 1;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = Math.max(1.3, fit.h * 0.02);  /* A(1회차): 고정 1px→본체 비례 */
     for (var row = -rows; row <= rows; row++) {
       for (var col = -cols; col <= cols; col++) {
         var hx = x0 + col * cell * 1.5;
@@ -8208,7 +10028,7 @@
         var nd = nx * nx + ny * ny;
         if (nd > 0.94) continue;
         var wave = 0.5 + 0.5 * Math.sin(t * 2.6 - Math.sqrt(nd) * 5.2 + (col + row) * 0.35);
-        var cellA = (0.10 + 0.20 * wave + 0.16 * nd) * baseA;
+        var cellA = (0.22 + 0.26 * wave + 0.22 * nd) * baseA;  /* A(1회차): .10~.46→.22~.70 */
         if (deployP < 1) {
           var sweep = (hy - (cy - ry)) / (ry * 2);   /* 0=꼭대기 1=바닥 */
           cellA *= clamp((deployP * 1.25 - (1 - sweep)) * 4, 0, 1);
@@ -8226,8 +10046,8 @@
         }
         /* 가끔 한 셀씩 반짝이는 충전 셀(결정적 해시 — 프레임마다 튀지 않는다) */
         var hash = Math.abs(Math.sin(col * 127.1 + row * 311.7) * 43758.5453) % 1;
-        if (hash > 0.93 && !breaking) {
-          ctx.fillStyle = 'rgba(170,255,250,' + (cellA * (0.35 + 0.4 * wave)).toFixed(3) + ')';
+        if (hash > 0.90 && !breaking) {
+          ctx.fillStyle = 'rgba(170,255,250,' + (cellA * (0.55 + 0.45 * wave)).toFixed(3) + ')';
           hexPath(hx + ox, hy + oy, cellR);
           ctx.fill();
         }
@@ -8238,8 +10058,8 @@
     }
 
     /* 자오선·위선 — 평면 타원이 아니라 구(球)로 읽히게 */
-    ctx.strokeStyle = 'rgba(170,255,250,' + (0.16 * baseA).toFixed(3) + ')';
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(170,255,250,' + (0.30 * baseA).toFixed(3) + ')';  /* A(1회차) */
+    ctx.lineWidth = Math.max(1.2, fit.h * 0.018);
     for (var mi = -1; mi <= 1; mi++) {
       ctx.beginPath();
       ctx.ellipse(x0, cy, Math.max(2, rx * (mi === 0 ? 0.34 : 0.72)), ry, 0, 0, 6.2832);
@@ -8290,8 +10110,8 @@
       ctx.beginPath();
       ctx.ellipse(x0, cy, rx, ry, 0, 0, 6.2832);
       ctx.stroke();
-      ctx.strokeStyle = 'rgba(190,255,250,' + (0.30 * baseA).toFixed(3) + ')';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(190,255,250,' + (0.48 * baseA).toFixed(3) + ')';  /* A(1회차) */
+      ctx.lineWidth = Math.max(1.3, fit.h * 0.02);
       ctx.beginPath();
       ctx.ellipse(x0, cy, rx - 3.5, ry - 3.5, 0, 0, 6.2832);
       ctx.stroke();
@@ -8314,7 +10134,7 @@
         var na = t * 0.85 + ni * 2.094;
         var nxx = x0 + Math.cos(na) * rx, nyy = cy + Math.sin(na) * ry;
         var depth = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(na));  /* 앞쪽일수록 밝게 */
-        ctx.strokeStyle = 'rgba(170,255,250,' + (0.35 * baseA * depth).toFixed(3) + ')';
+        ctx.strokeStyle = 'rgba(170,255,250,' + (0.52 * baseA * depth).toFixed(3) + ')';  /* A(1회차) */
         ctx.lineWidth = Math.max(1.2, fit.h * 0.04);
         ctx.beginPath();
         ctx.ellipse(x0, cy, rx, ry, 0, na - 0.42, na - 0.06);
@@ -8327,7 +10147,7 @@
       }
       /* 꼭대기 코어 — 작은 육각 결정이 맥동한다 */
       var coreR = Math.max(4, fit.h * 0.13) * (1 + 0.14 * Math.sin(t * 4.4));
-      glowOrb(x0, cy - ry, coreR * 2.6, '140,250,240', 0.45 * baseA);
+      glowOrb(x0, cy - ry, coreR * 2.6, '140,250,240', 0.62 * baseA);  /* A(1회차) */
       ctx.fillStyle = 'rgba(220,255,252,' + (0.9 * baseA).toFixed(3) + ')';
       hexPath(x0, cy - ry, coreR);
       ctx.fill();
@@ -8482,7 +10302,12 @@
     var padX = fs * 0.85, gap = fs * 0.6;
     var pw = padX * 2 + fs * 0.62 + nw + gap + lw + fs * 0.4;  /* v107 */
     var ph = fs * 1.95;
-    var br = squadBadgeRect(vis), bx = br.x, by = br.y;  /* v105 */
+    /* C2(성능): squadBadgeRect(vis)를 다시 부르면 방금 잰 num·label 폭을
+       같은 폰트로 또 재고(프레임당 measureText 2회 + save/restore + 객체
+       할당) 돌아왔다. rect의 pw·ph 식은 위 pw·ph와 항 단위로 같으므로
+       이미 잰 nw·lw·fs로 좌표만 직접 계산한다 — 결과 좌표는 동일하다.
+       (squadBadgeRect 자체는 검수 훅이 쓰므로 그대로 둔다) */
+    var bx = W / 2 - pw / 2, by = H - ph - Math.max(30, H * 0.062);  /* v105·v106 */
     ctx.fillStyle = 'rgba(5,9,18,.88)';  /* v108: 라벨 배경 대비 강화 */
     rr(ctx, bx, by, pw, ph, ph / 2); ctx.fill();
     /* C(5차): 저병력(3 이하) 경고 — 제거한 HUD 칩의 low 표시를 여기로 이관.
@@ -8515,7 +10340,27 @@
     var countingDown = S.squadDisp && S.squadDisp.to < S.squadDisp.from;
     ctx.fillStyle = lowSquad ? '#ff8fa3' : (countingUp ? '#ffe9a8' : (countingDown ? '#ff9aa9' : '#eaf7ff'));  /* B6: 감소 카운트도 색으로 구분 */
     ctx.font = nf;
-    ctx.fillText(num, bx + padX + fs * 0.62, by + ph * 0.53);  /* v107: 아이콘 칸 뒤에서 시작 */
+    /* A2(심층): 카운트업 숫자를 최종 폭 안에서 우측 정렬해 일의 자리가
+       고정되게 한다. 종전 좌측 정렬은 9→10처럼 자릿수가 늘 때 숫자가
+       라벨 쪽으로 자라나 읽는 눈이 계속 따라가야 했다. 숫자가 바뀔 때마다
+       짧은 틱 스케일을 얹어 한 자리씩 차오르는 박자가 보이게 한다. */
+    var curW = ctx.measureText(num).width;
+    var numRight = bx + padX + fs * 0.62 + nw;
+    var bd = drawSquadBadge._tick || (drawSquadBadge._tick = { num: num, t: -9 });
+    if (bd.num !== num) { bd.num = num; if (countingUp || countingDown) bd.t = S.elapsed || 0; }
+    var tickAge = (S.elapsed || 0) - bd.t;
+    var tickK = (!reducedMotion() && (countingUp || countingDown) && tickAge >= 0 && tickAge < 0.5)
+      ? Math.exp(-tickAge / 0.055) : 0;  /* 새 판에서 elapsed가 리셋돼도 틱이 붙지 않게 */
+    if (tickK > 0.03) {
+      ctx.save();
+      ctx.translate(numRight, by + ph * 0.53);
+      var tsc = 1 + 0.16 * tickK;
+      ctx.scale(tsc, tsc);
+      ctx.fillText(num, -curW, 0);
+      ctx.restore();
+    } else {
+      ctx.fillText(num, numRight - curW, by + ph * 0.53);
+    }
     ctx.fillStyle = 'rgba(' + vis.rgb + ',.92)';
     ctx.font = lf;
     ctx.fillText(vis.label, bx + padX + fs * 0.62 + nw + gap, by + ph * 0.53);  /* v107 */
@@ -9007,11 +10852,20 @@
 
       /* E: 호버링 bob + 피격 떨림 + 착지 스쿼시 (실드 기하는 고정해 판정 정렬 유지) */
       var bobY = ap >= 1 ? Math.sin(t * 1.6) * bossH * 0.008 : 0;
-      var jitX = hitK > 0 ? rnd(-1, 1) * hitK * 6 : 0;
-      var jitY = hitK > 0 ? rnd(-1, 1) * hitK * 3 : 0;
-      if (art && art.boss.ok) ctx.drawImage(art.boss.cv,
-        cx - bossW / 2 + jitX, by0 + bobY + jitY + bossH * landK * 0.025,
-        bossW, bossH * (1 - landK * 0.025));
+      /* C(심층1): 피격 반응을 프레임 난수 떨림에서 감쇠 스프링 반동으로 —
+         아래에서 올라온 포격을 맞고 위로 밀렸다가 기울며 제자리로 돌아온다.
+         실드(shY)도 같은 반동을 따라가 몸통과 분리돼 보이지 않는다 */
+      var recoilY = hitK > 0 ? -bossH * 0.020 * hitK * Math.sin((1 - hitK) * 9) : 0;
+      var recoilTilt = hitK > 0 ? 0.020 * hitK * Math.sin((1 - hitK) * 9 + 0.6) : 0;
+      if (art && art.boss.ok) {
+        ctx.save();
+        ctx.translate(cx, by0 + bossH * 0.5 + recoilY);
+        ctx.rotate(recoilTilt);
+        ctx.drawImage(art.boss.cv, -bossW / 2,
+          -bossH * 0.5 + bobY + bossH * landK * 0.025,
+          bossW, bossH * (1 - landK * 0.025));
+        ctx.restore();
+      }
 
       /* E: 궤도 에너지 오브 — 저체력이면 붉고 빠르게 돈다 */
       ctx.save();
@@ -9049,7 +10903,7 @@
       ctx.restore();
 
       var shW = bossW * 0.47, shH = shW * 0.36;
-      var shX = cx - shW / 2, shY = by0 + bossH * 0.70;
+      var shX = cx - shW / 2, shY = by0 + bossH * 0.70 + recoilY * 0.7;  /* C(심층1): 실드도 반동 추종 */
       var hpR = dispHp / b.maxHp;
 
       ctx.save();
@@ -9135,6 +10989,30 @@
         ctx.lineTo(sx0 + (c2 % 2 ? 1 : -1) * shH * 0.18, sy0 + shH * 0.24);
         ctx.lineTo(sx0 + (c2 % 2 ? -1 : 1) * shH * 0.09, sy0 + shH * 0.44);
         ctx.stroke();
+      }
+
+      /* C(심층1): 현재 겹 안의 마모(wear)만큼 금이 자란다 — 종전 금은
+         남은 겹 수로만 정해져 직접 사격으로 깎는 동안 실드 표면이 변하지
+         않았고, 파괴가 예고 없이 왔다. 겹마다 금 위치가 달라진다 */
+      var wearFrac = clamp(b.wear || 0, 0, 1);
+      if (wearFrac > 0.04) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,196,130,' + (0.22 + 0.55 * wearFrac).toFixed(3) + ')';
+        ctx.lineWidth = Math.max(1, shH * 0.022);
+        var wearCracks = Math.max(1, Math.round(wearFrac * 6));
+        for (var wc = 0; wc < wearCracks; wc++) {
+          var wx0 = shX + ((wc * 53 + dispHp * 29) % 88 + 6) / 100 * shW;
+          var wy0 = shY + ((wc * 41 + dispHp * 17) % 60 + 8) / 100 * shH;
+          var wlen = shH * (0.16 + 0.34 * wearFrac);
+          var wdir = wc % 2 ? 1 : -1;
+          ctx.beginPath();
+          ctx.moveTo(wx0, wy0);
+          ctx.lineTo(wx0 + wdir * wlen * 0.45, wy0 + wlen * 0.55);
+          ctx.lineTo(wx0 + wdir * wlen * 0.12, wy0 + wlen);
+          ctx.lineTo(wx0 + wdir * wlen * 0.55, wy0 + wlen * 1.25);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
 
       /* v3 실드 구체 — 위도·경도 와이어프레임이 회전하는 입체 방어막 */
@@ -9294,33 +11172,44 @@
         ctx.restore();
       }
 
-      /* E: 오답 반격 빔 — 보스 눈에서 분대로 수렴하는 붉은 예고선 */
+      /* C(심층1): 오답 반격 빔 — 예고(0.65→0.40: 눈 글로우가 차오르고
+         조준선이 가늘게 수렴, 표적 링이 좁아짐) → 스트라이크(0.40→0:
+         굵은 빔이 꽂히고 링이 퍼지며 사라짐). 종전엔 첫 프레임부터
+         최대 굵기라 '이미 맞은 뒤'처럼 보였다 */
       if ((b._fxHurtT || 0) > 0) {
-        var hurtK = clamp(b._fxHurtT / 0.65, 0, 1);
+        var hurtT2 = b._fxHurtT;
+        var chargeK = clamp((0.65 - hurtT2) / 0.25, 0, 1);
+        var strikeK = hurtT2 <= 0.40 ? clamp(hurtT2 / 0.40, 0, 1) : 0;
         var sqY = proj(0, 0, G.zSquad).y;
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         ctx.lineCap = 'round';
-        glowOrb(cx - bossW * 0.16, by0 + bossH * 0.34, bossW * 0.10, '255,60,90', 0.35 * hurtK);
-        glowOrb(cx + bossW * 0.16, by0 + bossH * 0.34, bossW * 0.10, '255,60,90', 0.35 * hurtK);
+        var eyeR = bossW * (0.05 + 0.06 * chargeK);
+        var eyeA = hurtT2 > 0.40 ? 0.15 + 0.45 * chargeK : 0.60 * strikeK;
+        glowOrb(cx - bossW * 0.16, by0 + bossH * 0.34 + recoilY, eyeR, '255,60,90', eyeA);
+        glowOrb(cx + bossW * 0.16, by0 + bossH * 0.34 + recoilY, eyeR, '255,60,90', eyeA);
         for (var bi2 = -1; bi2 <= 1; bi2 += 2) {
-          ctx.strokeStyle = 'rgba(255,70,100,' + (0.26 * hurtK).toFixed(3) + ')';
-          ctx.lineWidth = 1 + 7 * hurtK;
-          ctx.beginPath();
-          ctx.moveTo(cx + bi2 * bossW * 0.16, by0 + bossH * 0.34);
-          ctx.lineTo(cx, sqY - 26);
-          ctx.stroke();
-          ctx.strokeStyle = 'rgba(255,170,185,' + (0.45 * hurtK).toFixed(3) + ')';
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.moveTo(cx + bi2 * bossW * 0.16, by0 + bossH * 0.34);
-          ctx.lineTo(cx, sqY - 26);
-          ctx.stroke();
+          var ex2 = cx + bi2 * bossW * 0.16, ey2 = by0 + bossH * 0.34 + recoilY;
+          if (hurtT2 > 0.40) {
+            ctx.strokeStyle = 'rgba(255,90,120,' + (0.10 + 0.28 * chargeK).toFixed(3) + ')';
+            ctx.lineWidth = 1 + 2.2 * chargeK;
+            ctx.beginPath(); ctx.moveTo(ex2, ey2); ctx.lineTo(cx, sqY - 26); ctx.stroke();
+          } else {
+            ctx.strokeStyle = 'rgba(255,70,100,' + (0.42 * strikeK).toFixed(3) + ')';
+            ctx.lineWidth = 3 + 11 * strikeK;
+            ctx.beginPath(); ctx.moveTo(ex2, ey2); ctx.lineTo(cx, sqY - 26); ctx.stroke();
+            ctx.strokeStyle = 'rgba(255,220,228,' + (0.85 * strikeK).toFixed(3) + ')';
+            ctx.lineWidth = 1.6 + 2.4 * strikeK;
+            ctx.beginPath(); ctx.moveTo(ex2, ey2); ctx.lineTo(cx, sqY - 26); ctx.stroke();
+            glowOrb(cx, sqY - 26, 26 * strikeK + 6, '255,110,140', 0.55 * strikeK);
+          }
         }
-        ctx.strokeStyle = 'rgba(255,110,140,' + (0.55 * hurtK).toFixed(3) + ')';
+        var ringR = hurtT2 > 0.40 ? 58 - 22 * chargeK : 36 + 38 * (1 - strikeK);
+        var ringA = hurtT2 > 0.40 ? 0.20 + 0.45 * chargeK : 0.65 * strikeK;
+        ctx.strokeStyle = 'rgba(255,110,140,' + ringA.toFixed(3) + ')';
         ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.ellipse(cx, sqY - 18, 44 * (1.25 - hurtK * 0.45), 13 * (1.25 - hurtK * 0.45), 0, 0, 6.2832);
+        ctx.ellipse(cx, sqY - 18, ringR, ringR * 0.30, 0, 0, 6.2832);
         ctx.stroke();
         ctx.restore();
       }
@@ -9385,12 +11274,20 @@
     if (ok) {
       var iw = im.naturalWidth, ih = im.naturalHeight;
       var s = Math.max(w / iw, h / ih);
-      var dx = (w - iw * s) / 2;
-      var dy = h - ih * s;
-      if (dy > 0) dy = 0;
+      /* E(심층2): 배경을 중앙 정렬+바닥 정렬로 깔면 와이드 이미지의
+         소실점(0.415)이 데스크톱 정사각 아트에서 화면 35% 지점까지
+         밀려 게이트·분대 전체가 왼쪽으로 쏠리고 오른쪽이 비었다.
+         소실점을 화면 중앙에, 지평선을 높이 58%에 앵커링하되 빈틈이
+         생기지 않는 범위로 클램프한다(세로 이미지도 지평선 0.555로
+         구분 — 종전에는 와이드 값 0.605를 그대로 써서 데크가 어긋났다). */
+      var wideT = (iw / ih) >= 1.2;
+      var hyT = wideT ? (art.HORIZON || 0.605) : 0.555;
+      var vxT = wideT ? 0.415 : 0.5;
+      var dx = clamp(w / 2 - vxT * iw * s, w - iw * s, 0);
+      var dy = clamp(h * 0.58 - hyT * ih * s, h - ih * s, 0);
       TX.drawImage(im, dx, dy, iw * s, ih * s);
-      hz = dy + (art.HORIZON || 0.605) * ih * s;
-      vx = dx + (art.vanishX ? art.vanishX(w, h) : 0.5) * iw * s;
+      hz = dy + hyT * ih * s;
+      vx = dx + vxT * iw * s;
     } else {
       var g = TX.createLinearGradient(0, 0, 0, h);
       g.addColorStop(0, '#05030f');
@@ -9423,6 +11320,33 @@
     hgl.addColorStop(1, 'rgba(125,246,255,0)');
     TX.fillStyle = hgl;
     TX.fillRect(0, hz - deckH * 0.16, w, deckH * 0.26);
+
+    /* E(심층2): 타이틀 데크 흐름 — 소실점에서 퍼져 나오는 이음매가
+       아래로 가속하며 지나가 정지 그림이 아니라 달리는 교량으로
+       읽힌다. 위상은 제곱 곡선이라 먼 곳에서는 촘촘하고 가까울수록
+       빠르게 벌어지는 실제 원근 흐름을 따른다(모션 축소 시 정지). */
+    var flowT = reducedMotion() ? 0 : t;
+    TX.lineCap = 'round';
+    for (var fi = 0; fi < 8; fi++) {
+      var ph = (flowT * 0.42 + fi / 8) % 1;
+      var fy = hz + deckH * Math.pow(ph, 2.1);
+      var fHalf = w * (0.035 + 0.40 * Math.pow(ph, 1.55));
+      TX.strokeStyle = 'rgba(150,230,255,' + (0.05 + 0.17 * ph).toFixed(3) + ')';
+      TX.lineWidth = 1 + 2.2 * ph;
+      TX.beginPath();
+      TX.moveTo(vx - fHalf, fy);
+      TX.lineTo(vx + fHalf, fy);
+      TX.stroke();
+    }
+    /* 데크 양옆 가이드 라인 — 소실점으로 수렴 */
+    [-1, 1].forEach(function (sgnT) {
+      TX.strokeStyle = sgnT < 0 ? 'rgba(120,240,255,.30)' : 'rgba(255,150,200,.30)';
+      TX.lineWidth = 2;
+      TX.beginPath();
+      TX.moveTo(vx + sgnT * w * 0.035, hz);
+      TX.lineTo(vx + sgnT * w * 0.435, h);
+      TX.stroke();
+    });
 
     if (art) {
       var pack = art.get();
@@ -9572,16 +11496,28 @@
 
   /* ---------------------------------------------------------------- input */
   var keys = { left: false, right: false };
+  var keyLast = 0;  /* A2: 양쪽 동시 입력 시 마지막에 누른 방향(-1/1) */
   var ptr = null;
 
   function ptrTime(e) { return (e && e.timeStamp > 0) ? e.timeStamp : Date.now(); }
 
+  var bossHintAt = 0;
+  function bossNoMoveHint() {
+    var now = Date.now();
+    if (now - bossHintAt < 3500) return;
+    bossHintAt = now;
+    toast('보스전엔 이동이 없어요 — 1~4 키나 아래 보기로 정답을 쏘세요', 2400);
+  }
   function bindInput() {
     /* A: 상대 드래그 — 화면 어디를 잡아도 그 자리부터의 이동량만 분대에 전달된다.
        손가락을 분대 위에 올려놓을 필요가 없어 분대가 가려지지 않고,
        잡는 순간 점프도 없다. DRAG_SLOP 안쪽 움직임은 탭 후보로 남겨 둔다. */
     el.cv.addEventListener('pointerdown', function (e) {
-      if (!canMove() || paused) return;
+      if (!canMove() || paused) {
+        /* C(심층3): 보스전에서 끌어도 아무 반응이 없어 '먹통'으로 읽혔다 */
+        if (!paused && S && S.phase === 'boss') bossNoMoveHint();
+        return;
+      }
       if (e.button !== undefined && e.button > 0) return;  /* 우클릭 등은 조향 아님 */
       e.preventDefault();
       SFX.unlock();
@@ -9613,7 +11549,9 @@
       ptr = {
         id: e.pointerId, left: r.left, scale: scale,
         startX: x, lastX: x, moved: 0, t: t, lastT: t,
-        dragging: false, vel: 0, speed: seedSpeed, cum: 0, stillT: 0, samples: [{ t: t, cum: 0 }]
+        dragging: false, vel: 0, speed: seedSpeed, seedDir: seedSpeed > 0 ? lastDragDir : 0,
+        cum: 0, stillT: 0, samples: [{ t: t, cum: 0 }],
+        ftravel: 0, fSamples: [], fSeed: false  /* A2: 게인용 손가락 이동거리 창 */
       };
       /* 잡으면 관성은 멈춘다(캐치). 버튼 이동(steerTo)은 드래그/탭이 확정될 때까지
          유지해, 가볍게 눌렀다 떼는 탭이 이동을 끊지 않게 한다. */
@@ -9630,12 +11568,19 @@
       if (!ptr.dragging) {
         if (ptr.moved < DRAG_SLOP) { ptr.lastX = x; ptr.lastT = t; return 0; }
         ptr.dragging = true;                 /* 여기서부터 드래그 확정 — 탭 아님 */
+        coachNoteMove();  /* C(심층3) */
         S.steerTo = null; steerVel = 0; steerKey = false;
         /* B(7차): 이어받은 손 속도는 버리지 않되, 누른 채 들고 있던 시간만큼
            식힌다(즉시 끌면 거의 그대로, 0.5초 들고 끌면 사실상 0). */
         ptr.vel = 0; ptr.speed *= Math.exp(-Math.max(0, t - ptr.t) / 180);
+        /* C1: 이어받은 게인은 같은 방향으로 계속 쓸 때만 유효하다. 함정을 피하고
+           곧바로 반대쪽으로 되쓰는 연속 스와이프에서는 시드가 첫 구간을 과민하게
+           만들어(게인 최대 약 1.43에서 시작) 되돌린 자리가 지나쳐 버렸다.
+           확정 방향이 직전과 반대면 시드를 1/4로 식혀 정밀한 출발로 되돌린다. */
+        if (ptr.seedDir && (x >= ptr.startX ? 1 : -1) !== ptr.seedDir) ptr.speed *= 0.25;
         ptr.cum = 0; ptr.stillT = 0;
         ptr.samples = [{ t: t, cum: 0 }];
+        ptr.ftravel = 0; ptr.fSamples = []; ptr.fSeed = true;  /* A2 */
         /* A(6차): 슬롭 구간 이동량을 버리지 않는다 — 데드존 2px만 남기고
            기준점을 시작점으로 되돌려, 확정 순간 분대가 손가락을 따라잡는다.
            종전에는 첫 7px가 통째로 사라져 끌기 시작이 한 박자 늦었다. */
@@ -9648,13 +11593,27 @@
       if (dtMs > 80) {                       /* 잠시 멈췄다 다시 움직이면 속도를 새로 잰다 */
         ptr.vel = 0; ptr.speed = 0;
         ptr.samples = [{ t: t, cum: ptr.cum }];
+        ptr.fSamples = []; ptr.fSeed = false;  /* A2: 재시작 첫 구간은 정밀 게인부터 */
       }
-      /* A(6차): 손가락 속도(저역통과)로 게인을 정한다. 평활 계수를 시간
-         기준으로 계산해 60Hz/120Hz 기기에서 체감이 달라지지 않게 한다.
-         dt가 0인 합쳐진 표본은 속도 갱신을 건너뛰되 이동량은 그대로 반영한다. */
-      if (dtMs > 0) {
-        var instSpeed = Math.abs(dx) / (clamp(dtMs, 8, 60) / 1000);
-        ptr.speed += (instSpeed - ptr.speed) * (1 - Math.exp(-dtMs / 40));
+      /* A2(심층): 게인용 손가락 속도를 '최근 48ms 이동거리/시간'으로 잰다.
+         종전 순간속도는 dt를 최소 8ms로 묶어, 합쳐진 표본 간격이 4ms인
+         240Hz 기기에서는 실제 속도의 절반으로 추정됐다(1200px/s 스와이프의
+         게인이 1.65가 아니라 약 1.45 — 기기마다 횡단 거리가 달랐다).
+         누적 이동거리 창은 표본 간격과 무관하게 같은 속도를 내고, 방향을
+         뒤집어도 이동거리라 게인이 꺼지지 않는다(종전 |dx| 의미 유지).
+         확정 직후 창이 차기 전에는 누른 시점부터의 평균으로 첫 큰 구간이
+         무거운 게인에 걸리지 않게 한다. */
+      ptr.ftravel += Math.abs(dx);
+      ptr.fSamples.push({ t: t, d: ptr.ftravel });
+      while (ptr.fSamples.length > 2 && t - ptr.fSamples[0].t > 48) ptr.fSamples.shift();
+      var f0 = ptr.fSamples[0], fspan = t - f0.t;
+      if (fspan >= 20) {
+        var winSpeed = Math.min(2600, (ptr.ftravel - f0.d) / (fspan / 1000));
+        ptr.speed += (winSpeed - ptr.speed) * (1 - Math.exp(-Math.max(dtMs, 4) / 18));
+        ptr.fSeed = false;
+      } else if (ptr.fSeed && ptr.ftravel > 0) {
+        var seedWin = Math.min(2200, ptr.ftravel / (clamp(t - ptr.t, 12, 64) / 1000));
+        if (seedWin > ptr.speed) ptr.speed = seedWin;
       }
       var applied = 0;
       if (dx) {
@@ -9729,6 +11688,8 @@
          세게 튕기면 상한 안에서 짧게 미끄러진다. 멈춘 채로 떼면(heldMs가 크고
          마지막 이동이 없음) 남은 속도를 마저 식혀 조준한 자리에 선다. */
       lastDragSpeed = p.speed; lastDragEndT = ptrTime(e);  /* B(7차): 다음 스와이프 게인 연속성 */
+      lastDragDir = Math.abs(p.vel) > FLING_DEAD ? (p.vel > 0 ? 1 : -1)
+        : (p.cum ? (p.cum > 0 ? 1 : -1) : 0);  /* C1: 마지막 이동 방향(멈춰 뗐으면 전체 이동 방향) */
       var v = p.vel;
       if (heldMs > 45 && Math.abs(applied) < 2) v *= Math.exp(-(heldMs - 45) / 50);
       steerVel = flingVel(v);
@@ -9756,17 +11717,53 @@
         steerLane(lane);
       });
     });
+    /* B(심층2-3): 보스 답도 레인 버튼처럼 누르는 순간 판정한다 — 종전 click
+       (떼는 순간)만 기다리면 제한시간 막판에 눌러 놓고도 손을 떼기 전에
+       시간 초과 반격을 맞았다. 직후 중복 click은 걸러내고, 키보드
+       Enter/Space click(pointerdown 없음)은 그대로 산다 */
     el.bossBtns.forEach(function (b, i) {
-      b.addEventListener('click', function () { bossAnswer(i); });
+      b.addEventListener('pointerdown', function (ev) {
+        if (ev.button !== undefined && ev.button > 0) return;
+        if (b.disabled) return;
+        b._bossTap = Date.now();
+        bossAnswer(i);
+      });
+      b.addEventListener('click', function () {
+        if (Date.now() - (b._bossTap || 0) < 600) return;
+        bossAnswer(i);
+      });
     });
 
     document.addEventListener('keydown', function (e) {
       if (wrongHold) {  /* G: 카드에서는 Enter/Space=확인, 카운트다운 중에는 전부 잠금(Esc로 건너뛰기 불가) */
+        if (e.key === 'm' || e.key === 'M') { toggleSound(); return; }  /* C(심층3): 소리는 카드 중에도 */
+        /* D: 종전엔 모든 키를 막아 긴 카드가 키보드로 스크롤되지 않았고
+           Tab 포커스도 카드 밖으로 샐 수 있었다 — Tab은 카드 안에 가두고
+           방향·페이지 키는 카드 스크롤로 돌린다 */
+        if (e.key === 'Tab' && wrongHold.stage === 'card') { trapTab(e, el.wrongPause); return; }
         e.preventDefault();
+        if (wrongHold.stage === 'card' && el.wrongCard) {
+          var sc = { ArrowDown: 56, ArrowUp: -56, PageDown: 220, PageUp: -220 }[e.key];
+          if (sc) { el.wrongCard.scrollTop += sc; syncWrongMore(); return; }
+          if (e.key === 'Home') { el.wrongCard.scrollTop = 0; syncWrongMore(); return; }
+          if (e.key === 'End') { el.wrongCard.scrollTop = el.wrongCard.scrollHeight; syncWrongMore(); return; }
+        }
         if (wrongHold.stage === 'card' && (e.key === 'Enter' || e.key === ' ')) confirmWrongPause();
         return;
       }
       if (el.help.classList.contains('on')) {
+        /* C(심층3): 종전엔 도움말 안에서 M·?·방향키가 전부 무반응이었다.
+           도움말이 M을 안내하면서 정작 그 화면에서 M이 안 먹는 모순 해소 +
+           긴 카드를 키보드로 스크롤(오답 카드와 같은 방식). */
+        if (e.key === 'm' || e.key === 'M') { toggleSound(); return; }
+        if (e.key === '?' || e.key === 'h' || e.key === 'H') { e.preventDefault(); closeHelp(); return; }
+        var hsc = { ArrowDown: 64, ArrowUp: -64, PageDown: 240, PageUp: -240 }[e.key];
+        if (hsc || e.key === 'Home' || e.key === 'End') {
+          e.preventDefault();
+          var card = el.help.querySelector('.help-card');
+          if (card) card.scrollTop = e.key === 'Home' ? 0 : e.key === 'End' ? card.scrollHeight : card.scrollTop + hsc;
+          return;
+        }
         if (e.key === 'Tab') trapTab(e, el.help);
         /* G(6차): 버튼에 포커스가 있으면 Enter는 그 버튼의 기본 동작에 맡긴다
            (종전에는 일시정지에서 '처음부터'에 포커스하고 Enter를 눌러도 재개됐다) */
@@ -9775,16 +11772,25 @@
       }
       var k = e.key;
       if (paused) {
+        if (k === 'm' || k === 'M') { toggleSound(); return; }  /* C(심층3) */
+        if (k === '?' || k === 'h' || k === 'H') { e.preventDefault(); openHelp(); return; }
         if (k === 'Tab') trapTab(e, el.pause);
         else if (k === 'Escape' || (k === 'Enter' && !isInteractive(e.target))) { e.preventDefault(); setPaused(false); }
         return;
       }
       if (screen === 'play' && canMove()) {
         /* A: 누르는 순간의 순간 점프 제거 — 속도는 updatePlayer에서 차오른다 */
-        if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); keys.left = true; }
-        if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); keys.right = true; }
+        /* A2: 자동 반복(repeat)은 마지막 키를 빼앗지 않는다 — 반대 키를 누른 뒤에도
+           먼저 누른 키의 반복 이벤트가 계속 와서 방향이 되돌아가면 안 된다 */
+        if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); keys.left = true; if (!e.repeat) { keyLast = -1; coachNoteMove(); } }
+        if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); keys.right = true; if (!e.repeat) { keyLast = 1; coachNoteMove(); } }
         if (k === '1') { e.preventDefault(); steerLane(0); }
         if (k === '2') { e.preventDefault(); steerLane(1); }
+      }
+      if (k === '?' || k === 'h' || k === 'H')  /* 텍스트 입력칸이 없어 포커스와 무관하게 연다 */ { e.preventDefault(); openHelp(); return; }  /* C(심층3) */
+      if (screen === 'play' && S && S.phase === 'boss' &&
+          (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'a' || k === 'A' || k === 'd' || k === 'D')) {
+        e.preventDefault(); bossNoMoveHint();  /* C(심층3): 무반응 대신 이유 안내 */
       }
       if (screen === 'play' && S && S.phase === 'boss' && /^[1-4]$/.test(k)) {
         e.preventDefault(); bossAnswer(+k - 1);
@@ -9795,9 +11801,15 @@
         else if (screen === 'intro' || screen === 'clear' || screen === 'report') show('title');
       }
       if (k === 'Enter' && !isInteractive(e.target)) {
-        if (screen === 'title') { SFX.unlock(); startCampaign(save.stage || 0); }
+        if (screen === 'title') {
+          /* A(심층2): 종전 Enter는 fresh 없이 startCampaign을 불러, 타이틀로 나갔다 온
+             옛 판의 점수·통계를 이어받았다. 주 버튼(이어하기/시작하기)과 같은 동작으로 맞춘다. */
+          SFX.unlock(); SFX.play('start');
+          startCampaign(titlePrimaryStage(), true, true);
+        }
         else if (screen === 'intro') startFromIntro();
         else if (screen === 'clear') nextStage();
+        else if (screen === 'report' && el.reportAgain) el.reportAgain.click();  /* A(심층2): 결과 화면도 Enter=주 행동 */
       }
     });
     document.addEventListener('keyup', function (e) {
@@ -9805,7 +11817,7 @@
       if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
     });
     global.addEventListener('blur', function () {
-      keys.left = false; keys.right = false;
+      keys.left = false; keys.right = false; keyLast = 0;  /* A2: 마지막 키 우선 상태도 함께 초기화 */
       /* G(6차): 탭 전환(visibilitychange)뿐 아니라 다른 창 클릭·Alt-Tab으로
          창 포커스를 잃어도 자동 일시정지 — 화면이 보이는 채로 판이 흘러가지 않게 */
       if (screen === 'play' && S && !S.done && !paused && !wrongHold) setPaused(true);
@@ -9835,17 +11847,83 @@
     if (global.ResizeObserver && el.cabinet) {
       new ResizeObserver(function () { if (screen === 'play') onResize(); }).observe(el.cabinet);
     }
+    /* E(심층3): DPR만 바뀌는 경우(다른 배율 모니터로 창 이동 등)는 CSS
+       크기가 같아 resize가 안 올 수 있어 비트맵 해상도가 옛 배율에 남아
+       화면이 흐릿하거나 과하게 컸다. resolution 미디어쿼리로 DPR 변화를
+       직접 감지해(바뀔 때마다 새 값으로 다시 무장) 기존 리사이즈 경로로
+       보낸다 — 줌처럼 resize도 함께 오는 경우는 onResize가 합쳐 준다 */
+    var dprMq = null;
+    function onDprChange() { watchDpr(); onResize(); }
+    function watchDpr() {
+      try {
+        if (dprMq) {
+          if (dprMq.removeEventListener) dprMq.removeEventListener('change', onDprChange);
+          else if (dprMq.removeListener) dprMq.removeListener(onDprChange);
+        }
+        dprMq = global.matchMedia('(resolution: ' + (global.devicePixelRatio || 1) + 'dppx)');
+        if (dprMq.addEventListener) dprMq.addEventListener('change', onDprChange);
+        else if (dprMq.addListener) dprMq.addListener(onDprChange);
+      } catch (e) { dprMq = null; }
+    }
+    if (typeof global.matchMedia === 'function') watchDpr();
+    /* E(심층3): 캔버스 컨텍스트 소실(GPU 리셋·메모리 압박) — 종전에는
+       핸들러가 없어 rAF가 죽은 컨텍스트에 계속 그리는 척하며 화면이
+       영구히 얼었다. preventDefault로 복원을 허용하고, 소실 중에는
+       frame이 판을 진행시키지 않으며(위 ctxLost), 플레이 중이면 자동
+       일시정지한다. 복원되면 옛 컨텍스트에서 만든 그라데이션 캐시를
+       버리고 비트맵·레이아웃을 다시 잡아 마지막 장면을 되살린다 */
+    function onCtxLost(e) {
+      e.preventDefault();
+      ctxLost = true;
+      keys.left = false; keys.right = false; keyLast = 0;
+      if (screen === 'play' && S && !S.done && !paused && !wrongHold) {
+        setPaused(true);
+        if (el.pauseMeta) el.pauseMeta.textContent += ' · 화면이 잠시 끊겼어요 — 계속하기를 눌러 이어서 하세요';
+      }
+    }
+    function onCtxRestored() {
+      ctxLost = false;
+      unitGradCache = {}; formulaCache = {};
+      pausedDrawSig = ''; titleDrawSig = '';
+      last = 0;
+      if (screen === 'play') sizeCabinet();
+      else if (screen === 'title') resizeTitle();
+    }
+    [el.cv, el.cvTitle].forEach(function (c) {
+      if (!c || !c.addEventListener) return;
+      c.addEventListener('contextlost', onCtxLost);
+      c.addEventListener('contextrestored', onCtxRestored);
+    });
+    /* E(심층3): pagehide/bfcache — 모바일 앱 전환·뒤로가기 캐시에서는
+       blur/visibilitychange 없이 페이지가 얼 수 있어 키·드래그가 눌린 채
+       남고 판이 흘렀다. 떠날 때 자동 일시정지+입력 초기화, bfcache에서
+       돌아오면(persisted) 시각 기준을 리셋하고 크기·DPR을 다시 맞춘다 */
+    global.addEventListener('pagehide', function () {
+      keys.left = false; keys.right = false; keyLast = 0;
+      ptr = null; steerVel = 0;
+      if (screen === 'play' && S && !S.done && !paused && !wrongHold) setPaused(true);
+    });
+    global.addEventListener('pageshow', function (e) {
+      if (!e || !e.persisted) return;
+      last = 0;
+      pausedDrawSig = ''; titleDrawSig = '';
+      onResize();
+    });
 
     el.btnSound.addEventListener('click', toggleSound);
     el.btnSound2.addEventListener('click', toggleSound);
     el.btnHow.addEventListener('click', openHelp);
     if (el.btnHow2) el.btnHow2.addEventListener('click', openHelp);
     el.helpClose.addEventListener('click', closeHelp);
+    if (el.coachX) el.coachX.addEventListener('click', function () {  /* C(심층3) */
+      coachDismissed = true; coachSig = ''; if (el.coach) el.coach.hidden = true;
+    });
     el.help.addEventListener('click', function (e) { if (e.target === el.help) closeHelp(); });
     el.feed.addEventListener('click', function (e) {
       if (e.target && e.target.classList && e.target.classList.contains('fd-x')) hideFeed();
     });
     if (el.pauseResume) el.pauseResume.addEventListener('click', function () { setPaused(false); });
+    if (el.wrongCard) el.wrongCard.addEventListener('scroll', syncWrongMore, { passive: true });  /* D */
     if (el.wrongOk) {
       el.wrongOk.addEventListener('click', confirmWrongPause);  /* G */
       /* 7차: 클릭이 어떤 이유로든 늦거나 삼켜져도 누르는 순간 반응하게.
@@ -9865,7 +11943,38 @@
     if (el.pause) el.pause.addEventListener('click', function (e) { if (e.target === el.pause) setPaused(false); });
     /* 앱을 벗어나면 자동으로 멈춤 — 교실에서 화면이 흘러가며 판이 끝나지 않게 */
     document.addEventListener('visibilitychange', function () {
+      /* D(심층3): 탭을 벗어나는 순간 오개념 누적을 저장 — 그대로 창을 닫아도 남는다 */
+      if (document.hidden && S && !S.done) flushMissesAndSave();
       if (document.hidden && screen === 'play' && S && !S.done && !paused && !wrongHold) setPaused(true);  /* G: 이미 멈춰 있음 */
+    });
+    global.addEventListener('pagehide', function () {
+      if (S && !S.done) flushMissesAndSave();
+    });
+    /* D(심층3): 다른 탭의 기록·초기화를 타이틀에 바로 반영한다 */
+    global.addEventListener('storage', function (e) {
+      if (e.key !== SAVE_KEY) return;
+      if (e.newValue === null) {
+        if (screen === 'title') {
+          save = sanitizeSave(SAVE.read(SAVE_KEY, DEFAULTS));
+          saveBaseRev = 0;
+          level = levelFromSave(save);
+          refreshDiffUI(); refreshTitleBest();
+          toast('다른 탭에서 기록을 지웠어요');
+        }
+        return;
+      }
+      var fresh = sanitizeSave(SAVE.read(SAVE_KEY, DEFAULTS));
+      mergeSaveRecords(save, fresh);
+      saveBaseRev = fresh.rev;
+      if (screen === 'title') {
+        save.run = fresh.run;
+        var lv = levelFromSave(fresh);
+        if (lv !== level) {
+          level = lv; save.level = lv; save.levelPicked = fresh.levelPicked;
+          refreshDiffUI();
+        }
+        refreshTitleBest();
+      }
     });
 
     el.start.addEventListener('click', function () {
@@ -9874,14 +11983,17 @@
     });
     el.cont.addEventListener('click', function () {
       SFX.unlock(); SFX.play('click');
-      startCampaign(save.stage || 0, true);
+      startCampaign(titlePrimaryStage(), true, true);  /* D(심층3): 체크포인트 누적에서 이어진다 */
     });
     el.ta.addEventListener('click', function () { SFX.unlock(); SFX.play('start'); startMode('timeattack'); });
     el.end.addEventListener('click', function () { SFX.unlock(); SFX.play('start'); startMode('endless'); });
     el.reset.addEventListener('click', function () {
-      if (!confirm('이 기기의 기록(최고 점수·오개념)을 지울까요?')) return;
-      SAVE.reset(SAVE_KEY);
-      save = SAVE.read(SAVE_KEY, DEFAULTS);
+      if (!confirm('이 기기의 기록(최고 점수·진행·이어하기·오개념·난이도 선택)을 모두 지울까요?')) return;
+      /* D(심층3): 삭제 실패를 성공으로 알리지 않는다 */
+      if (!SAVE.reset(SAVE_KEY)) { toast('⚠ 기록을 지우지 못했어요 — 브라우저 저장 설정을 확인해 주세요', 3000, true); return; }
+      save = sanitizeSave(SAVE.read(SAVE_KEY, DEFAULTS));
+      saveBaseRev = save.rev;
+      S = null;
       level = levelFromSave(save);
       refreshDiffUI();
       refreshTitleBest();
@@ -9904,8 +12016,16 @@
       }
     });
     el.clearHome.addEventListener('click', function () { show('title'); });
+    if (el.clearRetry) el.clearRetry.addEventListener('click', function () {
+      if (!S) return show('title');
+      SFX.unlock(); SFX.play('click');
+      startCampaign(S.stageIdx, true);  /* 점수·통계 새로 — 라벨에 명시함 */
+    });
     el.reportAgain.addEventListener('click', function () {
       if (!S) return show('title');
+      SFX.unlock();
+      if (reportAgainAction === 'back-clear') { show('clear'); return; }
+      if (reportAgainAction === 'retry-stage' && S.mode === 'campaign') { startCampaign(S.stageIdx, true); return; }
       if (S.mode === 'campaign') startCampaign(0, true); else startMode(S.mode);
     });
     el.reportStage.addEventListener('click', function () { show('title'); });
@@ -9935,7 +12055,7 @@
   function startFromIntro() {
     SFX.unlock(); SFX.play('start');
     if (!S) return show('title');
-    enterStage(S.introIdx);
+    enterStage(S.introIdx, true);
     show('play');
     startRound();
   }
@@ -9953,9 +12073,7 @@
   function exitPlay() {
     if (!S) return show('title');
     if (S.mode === 'campaign') {
-      if (S.phase !== 'done' && S.stat.total > 0) {
-        accrueMisses(S.stat.misses); saveNow();
-      }
+      if (S.phase !== 'done') flushMissesAndSave();  /* D(심층3): 이중 누적 없이 반영 */
       show('title');
     } else {
       if (!S.done) endRun(S.mode); else show('title');
@@ -9972,7 +12090,7 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
-    if (el.diffNote) el.diffNote.textContent = levelInfo().note;
+    if (el.diffNote) el.diffNote.textContent = diffNoteText();
     if (el.diffPick) el.diffPick.setAttribute('data-level', String(level));
   }
 
@@ -9985,26 +12103,99 @@
     saveNow();
     refreshDiffUI();
     refreshTitleBest();
-    if (!quiet) { try { SFX.play('click'); } catch (e) {} toast(levelInfo().name + ' · ' + levelInfo().tag + ' — ' + levelInfo().note); }
+    if (!quiet) { try { SFX.play('click'); } catch (e) {} toast(levelInfo().name + ' · ' + levelInfo().tag + ' — ' + diffNoteText()); }
+  }
+
+  /* A(심층2): 난이도 차이가 속도뿐인 것처럼 읽히지 않게 식 구성까지 적는다.
+     (data.js의 note는 그대로 두고 표시 문구만 엔진에서 보강) */
+  function diffNoteText() {
+    return level === 1
+      ? '게이트 천천히 · ③④⑤ 쉬운 식 · 보스 18초'
+      : '게이트 빠르게 · 원래 식(분수·혼합계산) · 보스 12초';
+  }
+
+  /* A(심층2): 타이틀 주 행동 — 진행 중이면 이어하기, 아니면(신규·전클리어) 처음부터.
+     버튼 위계·Enter 키·라벨이 모두 이 기준 하나를 따른다. */
+  function titlePrimaryStage() {
+    if (save.cleared) return 0;
+    /* D(심층3): 이어하기 지점은 마지막으로 들어간 스테이지(체크포인트)가 우선 —
+       앞 스테이지를 복습하다 나갔으면 거기서, 난이도가 다르면 열린 곳까지 */
+    if (save.run && save.run.level === level) return save.run.stageIdx;
+    return save.stage > 0 ? save.stage : 0;
+  }
+  function hasCheckpoint() {
+    return !save.cleared && !!(save.run && save.run.level === level &&
+      (save.run.stageIdx > 0 || save.run.score > 0 || save.run.stat.total > 0));
   }
 
   function refreshTitleBest() {
-    var parts = [];
-    if (save.best.score > 0) parts.push('스테이지 ' + save.best.score.toLocaleString() + '점' + (save.best.grade ? ' (' + save.best.grade + ')' : ''));
-    if (save.timeattack.score > 0) parts.push('타임어택 ' + save.timeattack.score.toLocaleString() + '점');
-    if (save.endless.score > 0) parts.push('무한 ' + save.endless.score.toLocaleString() + '점');
-    var scores = parts.length;
-    /* 진행도(stage·cleared)만 있고 최고 점수가 없는 세이브 — 중간 스테이지 클리어는
-       endRun을 거치지 않아 best가 비어 있다. 이어하기 버튼 조건과 같은 기준으로
-       진행 기록을 문구에도 넣어 '아직 기록이 없어요'와 버튼이 어긋나지 않게 한다. */
-    var progress = save.cleared ? '전 스테이지 클리어'
-      : (save.stage > 0 ? (save.stage + 1) + '단계부터 이어하기 가능' : '');
-    if (progress) parts.push(progress);
-    el.titleBest.innerHTML = parts.length
-      ? (scores ? '최고 기록 — ' : '진행 기록 — ') + parts.join(' · ')
-      : '아직 기록이 없어요 · 첫 판을 열어 보세요';
-    el.cont.style.display = (save.stage > 0 || save.cleared || save.best.score > 0) ? '' : 'none';
-    el.cont.textContent = save.stage > 0 ? '이어하기 · ' + (save.stage + 1) + '단계' : '이어하기';
+    /* A(심층2): 기록을 한 줄 문장에서 칩으로 — 모드별 최고·등급·누적 약점이
+       한눈에 갈리고, 모드 카드에도 자기 기록이 붙는다. */
+    var chips = [];
+    if (save.best.score > 0) {
+      chips.push('<span class="rec-chip">스테이지 최고 <b>' + save.best.score.toLocaleString() + '점</b>' +
+        (save.best.grade ? ' · ' + save.best.grade + '등급' : '') +
+        (save.best.accuracy ? ' · 정답률 ' + Math.round(save.best.accuracy * 100) + '%' : '') +
+        /* D(심층3): 중간 스테이지부터 시작한 기록은 그 사실을 밝혀 비교 기준을 맞춘다 */
+        (save.best.startStage > 0 && stagesOf()[save.best.startStage]
+          ? ' · ' + stagesOf()[save.best.startStage].badge + '부터 시작' : '') + '</span>');
+    }
+    if (save.cleared) chips.push('<span class="rec-chip done">🏆 전 스테이지 클리어</span>');
+    else if (save.stage > 0) chips.push('<span class="rec-chip">진행 · ' + stagesOf()[save.stage].badge + ' ' + stagesOf()[save.stage].name + '까지 열림</span>');
+    if (hasCheckpoint() && save.run.score > 0) {
+      chips.push('<span class="rec-chip">이어하기 지점 · ' + stagesOf()[save.run.stageIdx].badge +
+        ' 누적 <b>' + save.run.score.toLocaleString() + '점</b>부터</span>');
+    }
+    var weak = Object.keys(save.misses || {}).sort(function (a, b) { return save.misses[b] - save.misses[a]; })[0];
+    if (weak && save.misses[weak] > 0) {
+      var wm = EXTRA_MISS[weak] || MISS[weak];
+      if (wm) chips.push('<span class="rec-chip weak">누적 약점 · <b>' + wm.label + '</b> ×' + save.misses[weak] + '</span>');
+    }
+    el.titleBest.innerHTML = chips.length ? chips.join('') : '아직 기록이 없어요 · 첫 판을 열어 보세요';
+    /* D(심층3): 모드 카드에 종료 규칙을 함께 — 기록이 있어도 규칙이 사라지지 않게 */
+    if (el.taSub) el.taSub.textContent = save.timeattack.score > 0
+      ? '최고 ' + save.timeattack.score.toLocaleString() + '점' + (save.timeattack.grade ? ' · ' + save.timeattack.grade + '등급' : '') + ' · 시간 끝나면 지금 게이트까지'
+      : '60초 · 시간 끝나면 지금 게이트까지 · 오답 카드 중 시간 정지';
+    if (el.endSub) el.endSub.textContent = save.endless.score > 0
+      ? '최고 ' + save.endless.score.toLocaleString() + '점 · 웨이브 ' + (save.endless.waves || 0) + '까지 · 하트 3개'
+      : '하트 3개 · 오답/충돌/전멸 시 −1 · 실드는 하트도 방어';
+
+    /* 버튼 위계: 진행 중이면 이어하기가 주 버튼(금색·Enter), 시작하기는 '처음부터'로 강등 */
+    var primary = titlePrimaryStage();
+    var hasProgress = hasCheckpoint() || (!save.cleared && save.stage > 0);
+    /* D(심층3): 전클리어 뒤 '이어하기 ⑤부터'·기록만 있을 때의 중복 버튼을 없앤다.
+       복습은 스테이지 선택 레일이 맡는다. */
+    el.cont.style.display = hasProgress ? '' : 'none';
+    el.cont.classList.toggle('lime', hasProgress);
+    el.start.classList.toggle('lime', !hasProgress);
+    el.cont.innerHTML = hasProgress
+      ? '이어하기 · ' + stagesOf()[primary].badge + ' ' + stagesOf()[primary].name.replace(/^튜토리얼 · |^보스전 · /, '') +
+        (hasCheckpoint() && save.run.score > 0
+          ? ' · 누적 ' + save.run.score.toLocaleString() + '점부터'
+          : (hasCheckpoint() ? '' : ' · 점수 새로')) + ' <span class="k">Enter</span>'
+      : '이어하기';
+    el.start.innerHTML = hasProgress
+      ? '처음부터 · ①'
+      : (save.cleared ? '처음부터 다시 <span class="k">Enter</span>' : '시작하기 <span class="k">Enter</span>');
+
+    /* A(심층2): 스테이지 선택 레일 — 리포트의 '스테이지 선택'이 실제로 갈 곳을 만든다.
+       열린 스테이지(save.stage까지, 전클리어면 전부)만 눌리고, 잠긴 곳은 자물쇠로 이유를 보인다. */
+    if (el.stageRail) {
+      var unlocked = save.cleared ? stagesOf().length - 1 : (save.stage || 0);
+      el.stageRail.innerHTML = '<span class="sr-k">스테이지 선택</span>' + stagesOf().map(function (st, i) {
+        var locked = i > unlocked;
+        var state = locked ? 'locked' : (i === primary && hasProgress ? 'next' : (i < unlocked || save.cleared ? 'done' : 'open'));
+        return '<button type="button" class="sr-btn ' + state + '" data-stage="' + i + '"' + (locked ? ' disabled' : '') +
+          ' aria-label="' + st.badge + ' ' + st.name + (locked ? ' (잠김 — 앞 스테이지를 깨면 열려요)' : '') + '">' +
+          '<b>' + (locked ? '🔒' : st.badge) + '</b><span>' + st.name.replace(/^튜토리얼 · |^보스전 · /, '') + '</span></button>';
+      }).join('');
+      $$('.sr-btn', el.stageRail).forEach(function (b) {
+        b.addEventListener('click', function () {
+          SFX.unlock(); SFX.play('start');
+          startCampaign(+b.getAttribute('data-stage'), true);
+        });
+      });
+    }
   }
 
   /* ----------------------------------------------------------------- init */
@@ -10081,6 +12272,11 @@
       });
     },
     hitstop: function (v) { if (S) S.hitstop = v || 0.08; },
+    /* E(심층1) 검수용 — 적응형 품질 단계·실측 작업 시간 조회 */
+    quality: function () {
+      return { step: qStep, scale: Q_STEPS[qStep].scale, dpr: DPR,
+               workEmaMs: Math.round(qWorkEma * 10) / 10, partMax: PART_MAX };
+    },
     gates: function () { return S ? S.gates.map(function (g, sd) { return { hp: g.hp, maxHp: g.maxHp, broken: g.broken, bonus: g.bonus || 0, hits: g.hits || 0, gone: !!g.gone, vanishT: Math.round((g.vanishT || 0) * 100) / 100, chosen: gateChoiceSide() === sd }; }) : null; },
     gateLabel: function (side) { return S ? gateLabelOf(side, S.squad) : ''; },
     gateVal: function (side) { return S ? gateValOf(side, S.squad) : 0; },

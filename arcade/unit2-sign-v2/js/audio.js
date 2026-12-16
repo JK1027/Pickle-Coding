@@ -7,7 +7,13 @@
   'use strict';
 
   var ac = null, master = null, limiter = null, bgmGain = null, enabled = true, ready = false;
+  /* E(심층1): SFX와 BGM 보이스를 분리한다. 종전에는 상한 34를 공유해
+     착탄·처치가 몰리면 BGM 아르페지오·베이스가 상한에 밀려 박자에 구멍이
+     나고, 반대로 긴 BGM 패드가 SFX 자리를 차지했다. BGM은 자기 상한
+     안에서만 솎이고, SFX 우선순위(LOW 차단)는 SFX 보이스만 보고 판단한다. */
   var voices = 0, MAX_VOICES = 34;
+  var bgmVoices = 0, MAX_BGM_VOICES = 18;
+  var noiseBuf = null;   /* E(심층1): 공유 화이트노이즈 버퍼(아래 noise 참고) */
   var STORE = 'arcade.2.sign-survival.sound';
 
   try {
@@ -36,7 +42,9 @@
       } catch (e2) { limiter = null; }
       var out = limiter || ac.destination;
       master = ac.createGain();
-      master.gain.value = 0.5;
+      /* E(심층1): 저장된 음소거 상태로 시작하면 마스터도 닫힌 채로 만든다
+         (종전에는 0.5로 열려 있어 예약음 차단이 play() 가드에만 의존했다) */
+      master.gain.value = enabled ? 0.5 : 0.0001;
       master.connect(out);
       /* BGM 버스 — SFX와 분리해 음량을 따로 낮춘다 */
       bgmGain = ac.createGain();
@@ -54,9 +62,26 @@
     return ac;
   }
 
+  /* E(심층1): 마스터 게인을 램프로 여닫는다 — 음소거·백그라운드 전환 시
+     이미 예약된 지연음(파쇄 아르페지오·팝콘 연쇄 등 최대 ~0.7초)까지
+     즉시 끊긴다. 종전 setEnabled(false)는 새 play()만 막고 예약분은
+     그대로 울려, 교실에서 M을 눌러도 한참 소리가 났다. */
+  function masterGainTo(v, sec) {
+    if (!master || !ac) return;
+    var t = ac.currentTime, g = master.gain, to = Math.max(0.0001, v);
+    try {
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(Math.max(0.0001, g.value), t);
+      /* setTargetAtTime — 닫을 때 30ms 안에 사실상 무음이 되고,
+         열 때도 지수 램프보다 빨리 차올라 확인음이 묻히지 않는다 */
+      g.setTargetAtTime(to, t, Math.max(0.008, (sec || 0.05) / 3));
+    } catch (e) { try { g.value = to; } catch (e2) {} }
+  }
+
   function tone(o) {
     if (!enabled) return;
-    if (voices >= MAX_VOICES) return;
+    var isBgm = !!(o.dst && bgmGain && o.dst === bgmGain);
+    if (isBgm ? bgmVoices >= MAX_BGM_VOICES : voices >= MAX_VOICES) return;
     var c = ensure(); if (!c) return;
     var t0 = o.at !== undefined ? o.at : c.currentTime + (o.delay || 0);
     var dur = o.dur || 0.12;
@@ -76,34 +101,54 @@
       dest = p;
     }
     osc.connect(g); g.connect(dest);
-    voices++;
-    osc.onended = function () { voices = Math.max(0, voices - 1); };
+    if (isBgm) bgmVoices++; else voices++;
+    osc.onended = function () {
+      if (isBgm) bgmVoices = Math.max(0, bgmVoices - 1);
+      else voices = Math.max(0, voices - 1);
+    };
     osc.start(t0); osc.stop(t0 + dur + 0.04);
   }
 
   function noise(o) {
     if (!enabled) return;
     /* E(타격 동기화): 노이즈도 보이스 상한에 포함한다 — 기존에는 tone만 세어
-       착탄 노이즈가 무제한으로 쌓여 모바일에서 찢어짐·부하가 됐다 */
-    if (voices >= MAX_VOICES) return;
+       착탄 노이즈가 무제한으로 쌓여 모바일에서 찢어짐·부하가 됐다.
+       E(심층1): BGM 햇은 BGM 보이스로 따로 센다(위 분리 참고). */
+    var isBgm = !!(o.dst && bgmGain && o.dst === bgmGain);
+    if (isBgm ? bgmVoices >= MAX_BGM_VOICES : voices >= MAX_VOICES) return;
     var c = ensure(); if (!c) return;
     var t0 = o.at !== undefined ? o.at : c.currentTime + (o.delay || 0);
     var dur = o.dur || 0.18;
-    var len = Math.max(1, Math.floor(c.sampleRate * dur));
-    var buf = c.createBuffer(1, len, c.sampleRate);
-    var d = buf.getChannelData(0);
-    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, o.pow || 2.4);
-    var src = c.createBufferSource(); src.buffer = buf;
+    /* E(심층1): 종전에는 호출마다 AudioBuffer를 새로 만들고 샘플을 전부
+       채웠다(발사 박자 최대 ~24회/초 + 착탄 + BGM 햇). 할당·GC 히치가
+       프레임과 발사 박자를 함께 흔들었다. 1초 공유 버퍼를 한 번만 만들어
+       무작위 오프셋부터 재생하고, 기존 pow 감쇠는 게인 엔벨로프로 옮긴다
+       (지수 램프가 pow 1.2~3.2 감쇠와 같은 인상을 낸다). */
+    if (!noiseBuf) {
+      var nlen = Math.max(1, Math.floor(c.sampleRate));
+      noiseBuf = c.createBuffer(1, nlen, c.sampleRate);
+      var nd = noiseBuf.getChannelData(0);
+      for (var i = 0; i < nlen; i++) nd[i] = Math.random() * 2 - 1;
+    }
+    var src = c.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
     var filter = c.createBiquadFilter();
     filter.type = o.filter || 'bandpass';
     filter.frequency.value = o.freq || 1400;
     filter.Q.value = o.q || 0.9;
     var g = c.createGain();
-    g.gain.value = o.gain === undefined ? 0.16 : o.gain;
+    var peak = o.gain === undefined ? 0.16 : o.gain;
+    /* pow가 클수록 빨리 죽는다 — 지수 램프의 도달점을 앞당겨 근사 */
+    var decayT = dur * Math.min(1, 2.4 / (o.pow || 2.4));
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + 0.003);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + Math.max(0.01, decayT));
     src.connect(filter); filter.connect(g); g.connect(o.dst || master);
-    voices++;
-    src.onended = function () { voices = Math.max(0, voices - 1); };
-    src.start(t0); src.stop(t0 + dur + 0.02);
+    if (isBgm) bgmVoices++; else voices++;
+    src.onended = function () {
+      if (isBgm) bgmVoices = Math.max(0, bgmVoices - 1);
+      else voices = Math.max(0, voices - 1);
+    };
+    src.start(t0, Math.random() * 0.9); src.stop(t0 + dur + 0.02);
   }
 
   /* ==========================================================================
@@ -245,9 +290,12 @@
       }, { passive: true });
     });
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) { BGM.hidden = true; bgmStop(0.12); }
-      else {
+      if (document.hidden) {
+        BGM.hidden = true; bgmStop(0.12);
+        masterGainTo(0.0001, 0.03);  /* E(심층1): 예약된 SFX도 백그라운드에서 울리지 않게 */
+      } else {
         BGM.hidden = false;
+        if (enabled) masterGainTo(0.5, 0.08);
         if (BGM.want !== 'off' && !BGM.hold) bgmStart(BGM.want);
       }
     });
@@ -261,20 +309,26 @@
     },
     bgm: bgmScene,
     bgmState: function () {
-      return { want: BGM.want, track: BGM.track, running: !!BGM.timer, level: bgmGain ? bgmGain.gain.value : 0, ctx: ac ? ac.state : 'none', voices: voices };
+      return { want: BGM.want, track: BGM.track, running: !!BGM.timer, level: bgmGain ? bgmGain.gain.value : 0, ctx: ac ? ac.state : 'none', voices: voices + bgmVoices, sfxVoices: voices, bgmVoices: bgmVoices };
     },
     enabled: function () { return enabled; },
     setEnabled: function (v) {
       enabled = !!v;
       try { localStorage.setItem(STORE, enabled ? '1' : '0'); } catch (e) {}
-      if (!enabled) bgmStop(0.12);
-      else if (BGM.want !== 'off' && !BGM.hold) bgmStart(BGM.want);
+      /* E(심층1): 음소거는 마스터를 닫아 예약음까지 즉시 끊고, 해제하면
+         마스터를 다시 연 뒤 BGM을 잇는다(toggle의 확인 클릭음도 들린다) */
+      if (!enabled) { masterGainTo(0.0001, 0.03); bgmStop(0.05); }
+      else {
+        masterGainTo(0.5, 0.05);
+        if (BGM.want !== 'off' && !BGM.hold) bgmStart(BGM.want);
+      }
       return enabled;
     },
     toggle: function () {
       var on = !enabled;
       this.setEnabled(on);
-      if (on) { ensure(); this.play('click'); }
+      /* E(심층1): 마스터가 다시 열리는 동안 확인음이 묻히지 않게 살짝 늦춘다 */
+      if (on) { ensure(); this.play('click', { delay: 0.07 }); }
       return on;
     },
     play: function (name, opt) {
@@ -298,7 +352,7 @@
       }
       switch (name) {
         case 'click':
-          tone({ type: 'triangle', freq: 660, dur: 0.045, gain: 0.045 });
+          tone({ type: 'triangle', freq: 660, dur: 0.045, gain: 0.045, delay: opt.delay || 0 });
           break;
         case 'start':
           tone({ type: 'triangle', freq: 392, dur: 0.16, gain: 0.06 });
@@ -454,9 +508,35 @@
           }
           noise({ dur: 0.16, gain: 0.05, freq: 5400, q: 1.2, pow: 2.4, delay: 0.02 });
           break;
-        case 'trapWarn':
-          tone({ type: 'square', freq: 700, dur: 0.06, gain: 0.028 });
-          tone({ type: 'square', freq: 940, dur: 0.07, gain: 0.026, delay: 0.11 });
+        case 'trapWarn': {
+          /* B(심층2-2): 방향 팬 + 긴급(도착 1초 전 위협 레인) 2연타 —
+             스폰 경고와 임박 경고를 귀로 구분한다 */
+          var twPan = Math.max(-1, Math.min(1, opt.pan || 0));
+          var twG = opt.urgent ? 1.5 : 1;
+          tone({ type: 'square', freq: opt.urgent ? 880 : 700, dur: 0.06, gain: 0.028 * twG, pan: twPan });
+          tone({ type: 'square', freq: opt.urgent ? 1180 : 940, dur: 0.07, gain: 0.026 * twG, delay: 0.11, pan: twPan });
+          if (opt.urgent) tone({ type: 'square', freq: 1180, dur: 0.07, gain: 0.026, delay: 0.22, pan: twPan });
+          break;
+        }
+        case 'dodge':
+          /* B(심층2-2): 아슬아슬 회피 — 가벼운 바람 스윕 */
+          noise({ dur: 0.16, gain: 0.05, freq: 1800, q: 0.8, pow: 1.6 });
+          tone({ type: 'sine', freq: 520, slide: 880, dur: 0.12, gain: 0.03 });
+          break;
+        case 'cageHit': {
+          /* B(심층2-2): 구조 캡슐 유리 피격 — 깨질수록(k 0→1) 음이 올라간다 */
+          var ck2 = Math.max(0, Math.min(1, opt.k || 0));
+          tone({ type: 'triangle', freq: 1150 + ck2 * 750, slide: 820 + ck2 * 500, dur: 0.05, gain: 0.032, pan: opt.pan || 0 });
+          noise({ dur: 0.045, gain: 0.03, freq: 4600, q: 1.8, pow: 2.6 });
+          break;
+        }
+        case 'pulse':
+          /* B(심층2-2): 광역 펄스 전용음 — 전기 방전 스윕 + 낮은 파면.
+             종전 범용 boom은 바주카·배럴과 구분이 안 됐다 */
+          tone({ type: 'sawtooth', freq: 240, slide: 1500, dur: 0.16, gain: 0.035 });
+          tone({ type: 'square', freq: 1500, slide: 300, dur: 0.22, gain: 0.028, delay: 0.05 });
+          noise({ dur: 0.34, gain: 0.11, freq: 900, q: 0.7, pow: 1.3, delay: 0.03 });
+          tone({ type: 'sine', freq: 130, slide: 46, dur: 0.36, gain: 0.1, delay: 0.03 });
           break;
         case 'trap':
           /* 톱니·전기 가시에 밟혔다 — 쇠 긁힘 + 감전 */

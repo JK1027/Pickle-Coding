@@ -43,7 +43,8 @@
 
   /* ------------------------------------------------------------ 기본 도형 */
   A.roundRect = function (ctx, x, y, w, h, r) {
-    var rr = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2));
+    if (!isFinite(x) || !isFinite(y) || !isFinite(w) || !isFinite(h)) return;
+    var rr = Math.max(0, Math.min(isFinite(r) ? r : 0, Math.abs(w) / 2, Math.abs(h) / 2));
     ctx.beginPath();
     ctx.moveTo(x + rr, y);
     ctx.arcTo(x + w, y, x + w, y + h, rr);
@@ -61,15 +62,24 @@
     return 'rgb(' + f(r) + ',' + f(g) + ',' + f(b) + ')';
   };
 
+  /* 그림자 그라데이션은 (반경·농도)가 같으면 재사용한다 — 칩마다 매 프레임 만들던 것 */
+  var shadowGradCache = {}, shadowGradN = 0;
   A.softShadow = function (ctx, x, y, rx, ry, a) {
     if (!isFinite(x) || !isFinite(y) || !isFinite(rx) || !isFinite(ry) || rx <= 0 || ry <= 0) return;
+    var aa = (isFinite(a) && a) ? a : 0.26;
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(1, ry / Math.max(rx, 0.001));
-    var g = ctx.createRadialGradient(0, 0, 0, 0, 0, Math.max(rx, 0.001));
-    g.addColorStop(0, 'rgba(90,62,26,' + (a || 0.26) + ')');
-    g.addColorStop(0.6, 'rgba(90,62,26,' + ((a || 0.26) * 0.5) + ')');
-    g.addColorStop(1, 'rgba(90,62,26,0)');
+    var gkey = rx.toFixed(2) + '|' + aa;
+    var g = shadowGradCache[gkey];
+    if (!g) {
+      g = ctx.createRadialGradient(0, 0, 0, 0, 0, Math.max(rx, 0.001));
+      g.addColorStop(0, 'rgba(90,62,26,' + aa + ')');
+      g.addColorStop(0.6, 'rgba(90,62,26,' + (aa * 0.5) + ')');
+      g.addColorStop(1, 'rgba(90,62,26,0)');
+      if (shadowGradN > 128) { shadowGradCache = {}; shadowGradN = 0; }
+      shadowGradCache[gkey] = g; shadowGradN++;
+    }
     ctx.beginPath();
     ctx.arc(0, 0, Math.max(rx, 0.001), 0, Math.PI * 2);
     ctx.fillStyle = g;
@@ -97,13 +107,24 @@
      칩마다 매 프레임 measureText를 부르던 것을 캐시한다(라벨·크기는 라운드 내내 고정).
      반환 객체는 호출 쪽에서 바꾸지 않는다. */
   var measureCache = {}, measureCacheN = 0;
-  A.measure = function (ctx, label, size) {
+  /* 웹폰트가 늦게 도착하면 대체 폰트로 잰 폭이 굳지 않게 캐시를 비운다 */
+  try {
+    if (global.document && document.fonts) {
+      if (document.fonts.ready && document.fonts.ready.then) {
+        document.fonts.ready.then(function () { measureCache = {}; measureCacheN = 0; });
+      }
+      if (document.fonts.addEventListener) {
+        document.fonts.addEventListener('loadingdone', function () { measureCache = {}; measureCacheN = 0; });
+      }
+    }
+  } catch (e) {}
+  A.measure = function (ctx, label, size, weight) {
     if (!isFinite(size) || size <= 0) size = 12;
-    var key = String(label) + '|' + size.toFixed(2);
+    var key = String(label) + '|' + size.toFixed(2) + '|' + (weight || 800);
     var hit = measureCache[key];
     if (hit) return hit;
     ctx.save();
-    ctx.font = A.fontStr(size);
+    ctx.font = A.fontStr(size, weight);
     var f = fracOf(label);
     var w, h;
     if (f) {
@@ -115,7 +136,11 @@
       h = size * 1.18;
     }
     ctx.restore();
-    return { w: w, h: h, f: f };
+    /* 예전에는 캐시를 조회만 하고 저장하지 않아 칩마다 매 프레임 measureText를 불렀다 */
+    var out = { w: isFinite(w) ? w : 0, h: h, f: f };
+    if (measureCacheN > 512) { measureCache = {}; measureCacheN = 0; }
+    measureCache[key] = out; measureCacheN++;
+    return out;
   };
 
   /* 라벨 그리기 — 가운데 정렬 */
@@ -126,8 +151,7 @@
     ctx.textAlign = 'center';
     ctx.fillStyle = color || '#22314a';
     if (f) {
-      var w1 = ctx.measureText(f[0]).width, w2 = ctx.measureText(f[1]).width;
-      var bw = Math.max(w1, w2) + size * 0.16;
+      var bw = A.measure(ctx, label, size, weight || 900).w; /* 위·아래 중 넓은 쪽 + 여백 — measure와 같은 식 */
       var ns = size * 0.82, ds = size * 0.82;
       ctx.font = A.fontStr(ns, weight || 900);
       ctx.textBaseline = 'alphabetic';
@@ -157,18 +181,28 @@
     n: { a: '#ffffff', b: '#eef5fc', line: '#cfdfef', ink: '#22314a', glow: '#cfdfef' }
   };
 
+  var toneCache = {}, toneCacheN = 0;
   A.toneOf = function (label, fallback) {
     var s = String(label);
-    if (/²/.test(s)) return TONE.p;
-    if (/[()]/.test(s)) return TONE.p;
-    if (/[a-z]/i.test(s)) return TONE.x;
-    if (/^−?\d+$/.test(s)) return TONE.num;
-    if (/^[÷×+−\-]/.test(s)) return TONE.op;
-    return TONE[fallback] || TONE.n;
+    var key = s + '|' + (fallback || '');
+    var hit = toneCache[key];
+    if (hit) return hit;
+    var t;
+    if (/²/.test(s)) t = TONE.p;
+    else if (/[()]/.test(s)) t = TONE.p;
+    else if (/[a-z]/i.test(s)) t = TONE.x;
+    else if (/^−?\d+$/.test(s)) t = TONE.num;
+    else if (/^[÷×+−\-]/.test(s)) t = TONE.op;
+    else t = TONE[fallback] || TONE.n;
+    if (toneCacheN > 256) { toneCache = {}; toneCacheN = 0; }
+    toneCache[key] = t; toneCacheN++;
+    return t;
   };
 
   /* o = {x, y, w, h, label, size, tone, alpha, scale, glow, pressed, fracSize} */
+  var chipGradCache = {}, chipGradN = 0;
   A.chip = function (ctx, o) {
+    if (!o || !isFinite(o.x) || !isFinite(o.y) || !isFinite(o.w) || !isFinite(o.h) || o.w <= 0 || o.h <= 0) return;
     var t = o.tone || (typeof o.label === 'string' ? A.toneOf(o.label) : TONE.n);
     var w = o.w, h = o.h, x = o.x - w / 2, y = o.y - h / 2;
     var r = Math.min(h * 0.42, w * 0.34, 26);
@@ -193,10 +227,16 @@
     A.roundRect(ctx, x, y + 4, w, h, r);
     ctx.fillStyle = 'rgba(120,86,40,0.20)';
     ctx.fill();
-    /* 몸통 */
-    var g = ctx.createLinearGradient(0, y, 0, y + h);
-    g.addColorStop(0, t.a);
-    g.addColorStop(1, t.b);
+    /* 몸통 — 같은 자리·크기·톤의 그라데이션은 재사용한다(벨트 칩은 y·h가 고정) */
+    var gkey = t.a + '|' + t.b + '|' + y.toFixed(2) + '|' + h.toFixed(2);
+    var g = chipGradCache[gkey];
+    if (!g) {
+      g = ctx.createLinearGradient(0, y, 0, y + h);
+      g.addColorStop(0, t.a);
+      g.addColorStop(1, t.b);
+      if (chipGradN > 96) { chipGradCache = {}; chipGradN = 0; }
+      chipGradCache[gkey] = g; chipGradN++;
+    }
     A.roundRect(ctx, x, y, w, h, r);
     ctx.fillStyle = g;
     ctx.fill();
@@ -223,7 +263,8 @@
 
   /* ---------------------------------------------------------------- 오븐 */
   A.ovenGlow = function (ctx, x, y, r, a, t) {
-    if (a <= 0.01) return;
+    if (!isFinite(x) || !isFinite(y) || !isFinite(r) || r <= 0 || !isFinite(a) || a <= 0.01) return;
+    if (!isFinite(t)) t = 0;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     var g = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -241,6 +282,7 @@
   /* ------------------------------------------------------------- 양팔저울 */
   /* o = {x, y, w, tilt, left, right, flash, t} — y 는 기둥 꼭대기(회전축) */
   A.scale = function (ctx, o) {
+    if (!o || !isFinite(o.x) || !isFinite(o.y) || !isFinite(o.w) || o.w <= 0) return;
     var x = o.x, py = o.y, W = o.w;
     var beam = W * 0.46;
     ctx.save();
@@ -276,7 +318,7 @@
     ctx.fill();
 
     /* 회전축 + 빔 */
-    var tilt = o.tilt || 0;
+    var tilt = isFinite(o.tilt) ? o.tilt : 0;
     ctx.save();
     ctx.translate(x, py);
     ctx.rotate(tilt);
@@ -351,7 +393,7 @@
     });
 
     /* 충격 플래시 */
-    if (o.flash && o.flash > 0.01) {
+    if (isFinite(o.flash) && o.flash > 0.01) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       var fg = ctx.createRadialGradient(x, py + W * 0.10, 0, x, py + W * 0.10, W * 0.55);
@@ -365,11 +407,17 @@
   };
 
   /* 배경 매핑 — 그리기 전에도 좌표를 계산할 수 있게 순수 함수로 분리 */
+  var mapCache = { key: '', map: null };
   A.mapFor = function (w, h, useTall) {
+    if (!isFinite(w) || w <= 0) w = 360;
+    if (!isFinite(h) || h <= 0) h = 640;
     var im = useTall ? A.bg.tall : A.bg.wide;
     var ok = useTall ? A.bg.okT : A.bg.okW;
-    var iw = ok ? im.naturalWidth : 1680;
-    var ih = ok ? im.naturalHeight : 945;
+    var iw = (ok && im.naturalWidth > 0) ? im.naturalWidth : 1680;
+    var ih = (ok && im.naturalHeight > 0) ? im.naturalHeight : 945;
+    /* 매 프레임 같은 매핑 객체를 새로 만들지 않는다 — 이미지가 늦게 로드되면 키가 바뀐다 */
+    var key = w + '|' + h + '|' + (useTall ? 1 : 0) + '|' + iw + '|' + ih;
+    if (mapCache.key === key && mapCache.map) return mapCache.map;
     var s = Math.max(w / iw, h / ih);
     var dw = iw * s, dh = ih * s;
     var dx = (w - dw) / 2;
@@ -377,43 +425,54 @@
     var dy = h * focus - dh * 0.5;
     dy = Math.min(0, Math.max(h - dh, dy));
     dx = Math.min(0, Math.max(w - dw, dx));
-    return { s: s, dx: dx, dy: dy, iw: iw, ih: ih };
+    mapCache = { key: key, map: { s: s, dx: dx, dy: dy, iw: iw, ih: ih } };
+    return mapCache.map;
   };
 
   /* --------------------------------------------------------------- 배경 그리기 */
+  var bgGradCache = { h: -1, vg: null, sky: null, wood: null };
+  var fbMapCache = { key: '', map: null };
   A.drawBg = function (ctx, w, h, useTall, opts) {
+    if (!isFinite(w) || w <= 0 || !isFinite(h) || h <= 0) return;
     var im = useTall ? A.bg.tall : A.bg.wide;
     var ok = useTall ? A.bg.okT : A.bg.okW;
     A.tallMode = useTall;
+    if (bgGradCache.h !== h) {
+      var vg0 = ctx.createLinearGradient(0, 0, 0, h);
+      vg0.addColorStop(0, 'rgba(255,255,255,0.06)');
+      vg0.addColorStop(0.7, 'rgba(255,255,255,0)');
+      vg0.addColorStop(1, 'rgba(60,40,20,0.10)');
+      var sky0 = ctx.createLinearGradient(0, 0, 0, h);
+      sky0.addColorStop(0, '#fff3d6');
+      sky0.addColorStop(0.55, '#ffe6c2');
+      sky0.addColorStop(1, '#f7cfa4');
+      var wood0 = ctx.createLinearGradient(0, h * 0.55, 0, h * 0.78);
+      wood0.addColorStop(0, '#f6cd93');
+      wood0.addColorStop(1, '#e0ab68');
+      bgGradCache = { h: h, vg: vg0, sky: sky0, wood: wood0 };
+    }
     if (ok) {
       var m = A.mapFor(w, h, useTall);
       A.map = m;
       var dw = m.iw * m.s, dh = m.ih * m.s;
       ctx.drawImage(im, m.dx, m.dy, dw, dh);
-      var vg = ctx.createLinearGradient(0, 0, 0, h);
-      vg.addColorStop(0, 'rgba(255,255,255,0.06)');
-      vg.addColorStop(0.7, 'rgba(255,255,255,0)');
-      vg.addColorStop(1, 'rgba(60,40,20,0.10)');
-      ctx.fillStyle = vg;
+      ctx.fillStyle = bgGradCache.vg;
       ctx.fillRect(0, 0, w, h);
       return;
     }
-    var sky = ctx.createLinearGradient(0, 0, 0, h);
-    sky.addColorStop(0, '#fff3d6');
-    sky.addColorStop(0.55, '#ffe6c2');
-    sky.addColorStop(1, '#f7cfa4');
-    ctx.fillStyle = sky;
+    ctx.fillStyle = bgGradCache.sky;
     ctx.fillRect(0, 0, w, h);
-    A.map = { s: 1, dx: 0, dy: 0, iw: w, ih: h };
-    var wood = ctx.createLinearGradient(0, h * 0.55, 0, h * 0.78);
-    wood.addColorStop(0, '#f6cd93');
-    wood.addColorStop(1, '#e0ab68');
-    ctx.fillStyle = wood;
+    var fbKey = w + '|' + h;
+    if (fbMapCache.key !== fbKey) fbMapCache = { key: fbKey, map: { s: 1, dx: 0, dy: 0, iw: w, ih: h } };
+    A.map = fbMapCache.map;
+    ctx.fillStyle = bgGradCache.wood;
     ctx.fillRect(0, h * 0.55, w, h * 0.24);
   };
 
   /* --------------------------------------------------------------- 타이틀 미리보기 */
   A.drawTitle = function (ctx, w, h, t) {
+    if (!isFinite(w) || w <= 0 || !isFinite(h) || h <= 0) return;
+    if (!isFinite(t)) t = 0;
     var keepMap = A.map, keepTall = A.tallMode;
     ctx.clearRect(0, 0, w, h);
     var useTall = h > w * 1.02;

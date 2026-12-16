@@ -3208,8 +3208,10 @@
     v.src = src;
     v.load();
     v.currentTime = 0;
-    v.volume = Math.max(0.15, state.vol);
-    v.muted = !state.sfx;
+    /* 엔딩 컷신의 소리도 사용자가 고른 음량을 따른다 — 예전에는 0으로 내려도 0.15가 나왔다.
+       배경 음악을 끄면 컷신 소리도 끈다(컷신은 배경 음악에 붙어 있는 소리다). */
+    v.volume = Math.max(0, Math.min(1, Number(state.vol) || 0));
+    v.muted = !state.bgm || !state.sfx || v.volume <= 0.001;
 
     function finish() {
       if (done) return;
@@ -3394,9 +3396,12 @@
       syncTitleControls(); save(); Sound.sfx.click();
     });
     $("tgSfx").addEventListener("click", () => {
-      state.sfx = !state.sfx;
+      const next = !state.sfx;
+      if (!next) Sound.sfx.click(); /* 끄기 직전에 한 번 들려준다 */
+      state.sfx = next;
       Sound.setSfx(state.sfx);
-      syncTitleControls(); Sound.sfx.click(); save();
+      if (next) Sound.sfx.click();
+      syncTitleControls(); save();
     });
     $("startBtn").addEventListener("click", () => {
       const name = ($("playerName").value || "").trim();
@@ -3423,7 +3428,17 @@
       state.bgm = !state.bgm; Sound.setBgm(state.bgm); syncTitleControls(); save();
     });
     $("setSfx").addEventListener("click", () => {
-      state.sfx = !state.sfx; Sound.setSfx(state.sfx); syncTitleControls(); Sound.sfx.click(); save();
+      const next = !state.sfx;
+      if (!next) Sound.sfx.click();
+      state.sfx = next;
+      Sound.setSfx(state.sfx);
+      if (next) Sound.sfx.click();
+      syncTitleControls(); save();
+    });
+    if ($("soundTest")) $("soundTest").addEventListener("click", () => {
+      Sound.unlockAudio();
+      if (!state.sfx) { toast("효과음이 꺼져 있어요 · 효과음을 먼저 켜세요", "warn"); return; }
+      Sound.sfx.chime();
     });
     $("setVol").addEventListener("input", (e) => {
       state.vol = Number(e.target.value) / 100; Sound.setVolume(state.vol); save();

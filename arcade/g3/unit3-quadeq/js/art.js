@@ -342,7 +342,7 @@
     o.arch = gateRect(gate);
 
     /* 근의 공식 차선 — 게이트 아래에 그려지는 띠 */
-    o.formula = { x: o.arch.x + o.arch.w * 0.06, y: o.arch.y + o.arch.h * 0.66, w: o.arch.w * 0.88, h: Math.min(o.arch.h * 0.26, 42) };
+    o.formula = { x: o.arch.x + o.arch.w * 0.02, y: o.arch.y + o.arch.h * 0.70, w: o.arch.w * 0.96, h: Math.min(o.arch.h * 0.24, 40) };
     /* 레버 */
     var lh = clamp(lanes.h * 0.92, 84, 128);
     o.lever = { x: lanes.x + lanes.w * 0.06, y: lanes.y + (lanes.h - lh) / 2, w: lanes.w * 0.88, h: lh };
@@ -353,7 +353,7 @@
   }
 
   function gateRect(r) {
-    var gw = Math.min(r.w * 0.54, r.h * 0.92, 560);
+    var gw = Math.min(r.w * 0.74, r.h * 1.02, 560);
     var gh = Math.min(r.h, gw * 1.02);
     return { x: r.x + (r.w - gw) / 2, y: r.y + (r.h - gh) * 0.62, w: gw, h: gh };
   }
@@ -957,9 +957,10 @@
     ctx.fillStyle = 'rgba(255,197,61,.16)';
     ctx.fillRect(r.x, r.y, r.w * k, r.h);
     ctx.restore();
-    mtx(ctx, '근의 공식', r.x + 8, r.y + r.h * 0.26, Math.max(7, r.h * 0.17), '#a97500', 800);
+    mtx(ctx, '근의 공식', r.x + 8, r.y + r.h * 0.24, Math.max(7, r.h * 0.17), '#a97500', 800);
     if (o.formula) {
-      drawMath(ctx, o.formula, r.x + r.w * 0.58, r.y + r.h * 0.58, Math.min(r.h * 0.42, r.w * 0.075, 20), { maxW: r.w * 0.78, color: INK });
+      drawMath(ctx, o.formula, r.x + r.w * (r.w > 200 ? 0.60 : 0.52), r.y + r.h * 0.58,
+        Math.min(r.h * 0.50, r.w * (r.w > 200 ? 0.10 : 0.09), 22), { maxW: r.w * 0.86, color: INK });
     }
     ctx.restore();
   }

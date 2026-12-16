@@ -472,6 +472,15 @@
           tone({ type: 'triangle', freq: 659.25, slide: 587.33, dur: 0.12, gain: 0.03 });
           tone({ type: 'triangle', freq: 440, dur: 0.17, gain: 0.026, delay: 0.07 });
           break;
+        case 'hitTick':
+          /* E(4차): 비킬 피격 — 탄이 박히는 짧은 틱. 큰 적·실드 적은 낮고
+             둔하게, 맞은 쪽으로 팬을 실어 레인을 귀로 구분한다.
+             발사음(shot)보다 확실히 작게 둬 연사 중에도 뭉개지지 않는다 */
+          tone({ type: 'triangle', freq: opt.heavy ? 640 : 1180,
+                 slide: opt.heavy ? 380 : 720, dur: 0.04,
+                 gain: opt.heavy ? 0.026 : 0.016, pan: opt.pan || 0 });
+          noise({ dur: 0.03, gain: 0.014, freq: opt.heavy ? 1800 : 3400, q: 1.6, pow: 2.6 });
+          break;
         case 'countdown':
           /* 타임어택 막판 카운트 — 남은 초가 줄수록 높고 또렷하게 */
           var cd = Math.max(1, Math.min(5, opt.n || 5));

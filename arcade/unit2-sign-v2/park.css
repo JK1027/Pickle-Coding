@@ -1075,3 +1075,140 @@ body.fever .hud-squad b{color:#8a6100 !important}
 .feed:not(.good):has(> .nline) > p{grid-area:note;margin-top:0 !important;
   -webkit-line-clamp:4 !important}
 .feed:not(.good):has(> .nline) > .nline{grid-area:nline;align-self:end}
+
+/* ==========================================================================
+   C영역(v117): 레인 선택 하이라이트 강화
+   - 종전 .on 은 연한 파스텔 배경(#f2fbff/#fff8fa)이라 미선택 흰 버튼과
+     빠른 화면에서 거의 구분되지 않았다.
+   - 이제 선택 쪽은 진한 파랑(좌)/진한 장미(우) 채움 + 굵은 테두리 +
+     글로우 + 위로 살짝 떠오름 + 바깥쪽 위 모서리 ✓ 배지로 즉시 읽힌다.
+   - 식(b)·사격 증원 칩(.gb)은 흰 글자/흰 테두리로 대비를 유지해
+     게이트 배지 가독성을 해치지 않는다. 미선택 쪽 식도 흐리게 죽이지
+     않고 배경만 살짝 가라앉혀 비교·전환 판단이 그대로 가능하다.
+   - 판정 결과(.good/.bad)가 선택(.on)과 겹치면 결과 색이 이기되
+     ✓ 배지·테두리·글로우는 남아 어느 쪽을 골랐는지 계속 보인다.
+   ========================================================================== */
+.lane-tap{position:relative;transition:transform .12s,border-color .16s,background .16s,box-shadow .16s}
+.lane-tap.l.on,.lane-tap.r.on{
+  color:#fff;border-width:2.5px;transform:translateY(-2px);z-index:1;
+}
+.lane-tap.l.on{
+  border-color:#0f5b9e;
+  background:linear-gradient(180deg,#339af0,#1971c2);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.45),0 4px 0 #0f5b9e,
+    0 0 0 3px rgba(51,154,240,.38),0 8px 20px rgba(25,113,194,.50);
+}
+.lane-tap.r.on{
+  border-color:#a61e4d;
+  background:linear-gradient(180deg,#e64980,#c2255c);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.45),0 4px 0 #a61e4d,
+    0 0 0 3px rgba(230,73,128,.38),0 8px 20px rgba(194,37,92,.50);
+}
+.lane-tap.on .lt{color:#fff;font-weight:900}
+.lane-tap.on b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.28)}
+.lane-tap.on b .grp{background:rgba(255,255,255,.30)}
+.lane-tap.on b .gb{background:#0b7a55;color:#eafff7;box-shadow:0 0 0 1.5px #fff}
+/* ✓ 배지 — 바깥쪽 위 모서리에 걸쳐 앉아 식·라벨을 가리지 않는다 */
+.lane-tap.on::after{
+  content:"✓";position:absolute;top:-9px;width:18px;height:18px;border-radius:50%;
+  display:grid;place-items:center;font-size:11.5px;font-weight:900;line-height:1;
+  background:#fff;box-shadow:0 2px 6px rgba(31,71,110,.35);pointer-events:none;
+}
+.lane-tap.l.on::after{left:7px;color:#0f5b9e;border:2px solid #0f5b9e}
+.lane-tap.r.on::after{right:7px;color:#a61e4d;border:2px solid #a61e4d}
+/* 한쪽이 선택되면 반대쪽은 배경만 가라앉힌다(식 글자 대비는 유지) */
+.lane-bar:has(.lane-tap.on) .lane-tap:not(.on){
+  background:linear-gradient(180deg,#f7fafd,#eef4fa);box-shadow:0 3px 0 #dbe7f2;
+}
+.lane-bar:has(.lane-tap.on) .lane-tap:not(.on) b{color:#42536b}
+.lane-tap:focus-visible{outline:3px solid #ffc53d;outline-offset:2px}
+/* 판정 결과색이 선택색보다 우선 — 단, ✓·글로우로 선택 표시는 유지 */
+.lane-tap.on.good{
+  border-color:#146c2e;background:linear-gradient(180deg,#37b24d,#1f7a3d);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.45),0 4px 0 #146c2e,
+    0 0 0 3px rgba(55,178,77,.40),0 8px 20px rgba(31,122,61,.50);
+}
+.lane-tap.on.good::after{color:#146c2e;border-color:#146c2e}
+.lane-tap.on.bad{
+  border-color:#8f1d2f;background:linear-gradient(180deg,#e03131,#b33049);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.45),0 4px 0 #8f1d2f,
+    0 0 0 3px rgba(224,49,49,.40),0 8px 20px rgba(179,48,73,.50);
+}
+.lane-tap.on.bad b{color:#fff}
+.lane-tap.on.bad::after{color:#8f1d2f;border-color:#8f1d2f}
+.lane-tap.on:active{transform:translateY(0)}
+@media (prefers-reduced-motion:reduce){
+  .lane-tap{transition:none}
+  .lane-tap.l.on,.lane-tap.r.on{transform:none}
+}
+
+/* ==========================================================================
+   E영역(4차): HUD 체감 — 분대 증감 방향·저병력 위기·피버/효과 만료 예고·
+   보스 막판 타이머. 전부 표시 전용(수치·판정 무변경)이며, 기존 !important
+   규칙보다 뒤에 두어 같은 특이도에서 이 블록이 이긴다.
+   ========================================================================== */
+/* 분대 증가: 초록으로 부풀어 오른다 / 감소: 붉게 좌우로 흔들린다.
+   기존 .bump(방향 없는 scale)는 폴백으로 남기고 방향 클래스가 덮는다 */
+.hud-squad.bump-up{animation:pkSquadUp .38s ease}
+.hud-squad.bump-down{animation:pkSquadDown .38s ease}
+@keyframes pkSquadUp{
+  0%{transform:scale(1)}
+  40%{transform:scale(1.18);box-shadow:0 0 0 3px rgba(63,157,88,.45)}
+  100%{transform:scale(1);box-shadow:none}
+}
+@keyframes pkSquadDown{
+  0%{transform:translateX(0)}
+  25%{transform:translateX(-3px);box-shadow:0 0 0 3px rgba(226,87,111,.5)}
+  55%{transform:translateX(3px)}
+  80%{transform:translateX(-2px)}
+  100%{transform:translateX(0);box-shadow:none}
+}
+/* 저병력(3 이하) 상시 위기 표시 — 피버 금색보다 위기 붉은색이 우선한다 */
+body .hud-squad.low{
+  background:linear-gradient(180deg,#fff1f3,#ffe0e6) !important;
+  border-color:#ff8fa3 !important;
+  animation:pkSquadLow 1s ease-in-out infinite;
+}
+body .hud-squad.low span{color:#c23a54 !important}
+body .hud-squad.low b{color:#b81f3d !important}
+@keyframes pkSquadLow{
+  0%,100%{box-shadow:0 0 0 0 rgba(226,87,111,.0)}
+  50%{box-shadow:0 0 0 4px rgba(226,87,111,.35)}
+}
+body .hud-squad.low.bump-up{animation:pkSquadLow 1s ease-in-out infinite,pkSquadUp .38s ease}
+body .hud-squad.low.bump-down{animation:pkSquadLow 1s ease-in-out infinite,pkSquadDown .38s ease}
+/* 피버 막판 2초 — 배지가 주황·붉은색으로 바뀌고 빠르게 맥동한다 */
+.fever-badge.low{
+  color:#fff7e8 !important;
+  background:linear-gradient(120deg,#ff9f43,#e2576f) !important;
+  box-shadow:0 2px 0 #b81f3d !important;
+  animation:pkFeverLow .45s ease-in-out infinite;
+}
+@keyframes pkFeverLow{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.09)}
+}
+/* 아이템 효과 만료 1.5초 전 — 칩 테두리·링이 붉어진다.
+   칩은 남은 시간 갱신 때마다 DOM이 재생성돼 애니메이션을 걸면 위상이
+   계속 리셋되므로, 정적 강조(테두리+링+붉은 숫자)로만 알린다 */
+.fx-chip.soon{
+  border-color:#e2576f !important;
+  box-shadow:0 0 0 2px rgba(226,87,111,.30);
+}
+.fx-chip.soon b{color:#b81f3d}
+/* 보스 문항 막판 3초 — 타이머 바가 굵어지고 붉게 맥동한다(틱 소리와 동기) */
+/* 높이 변경은 캔버스 레이아웃을 밀어내므로 scaleY로만 굵게 보이게 한다 */
+.timerbar.urgent{transform:scaleY(1.7);box-shadow:0 0 0 2px rgba(226,87,111,.35)}
+.timerbar.urgent i{
+  background:linear-gradient(90deg,#ff6b6b,#e2576f) !important;
+  animation:pkTimerUrgent .5s ease-in-out infinite;
+}
+@keyframes pkTimerUrgent{
+  0%,100%{filter:brightness(1)}
+  50%{filter:brightness(1.45)}
+}
+@media (prefers-reduced-motion:reduce){
+  .hud-squad.bump-up,.hud-squad.bump-down,body .hud-squad.low,
+  body .hud-squad.low.bump-up,body .hud-squad.low.bump-down,
+  .fever-badge.low,.timerbar.urgent i{animation:none}
+}

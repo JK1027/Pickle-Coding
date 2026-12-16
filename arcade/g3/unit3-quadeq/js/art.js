@@ -324,9 +324,9 @@
     var headH = 15;
     inner.y += headH; inner.h -= headH;
 
-    var confirmH = tall ? clamp(b.h * 0.078, 38, 50) : clamp(b.h * 0.092, 42, 56);
+    var confirmH = 0;             /* 확정 버튼은 캔버스 밖 HTML 바가 맡는다 */
     var gap = clamp(b.h * 0.012, 5, 9);
-    var confirm = { x: inner.x, y: inner.y + inner.h - confirmH, w: inner.w, h: confirmH };
+    var confirm = { x: inner.x, y: inner.y + inner.h, w: inner.w, h: 0 };
     var field = { x: inner.x, y: inner.y, w: inner.w, h: inner.h - confirmH - gap };
 
     var signH = clamp(field.h * 0.17, 34, 68);

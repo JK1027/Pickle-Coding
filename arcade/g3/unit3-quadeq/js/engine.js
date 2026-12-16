@@ -23,6 +23,7 @@
     'side-guide-stage', 'side-guide', 'side-progress', 'side-run', 'side-concept', 'side-codes',
     'clear-badge', 'clear-title', 'clear-conc', 'clear-rows', 'btn-clear-next', 'btn-clear-report',
     'btn-clear-home', 'combo-pop', 'toast', 'help', 'btn-help-close', 'btn-home', 'btn-pause',
+    'confirm-bar', 'btn-confirm',
     'chips', 'padhint', 'stage-banner', 'pause', 'pause-stage', 'pause-score', 'pause-rows',
     'btn-resume', 'btn-pause-restart', 'btn-pause-sound', 'btn-pause-exit',
     'report-mount', 'report-cert', 'report-best', 'record-ribbon', 'btn-report-again', 'btn-report-stage',
@@ -809,10 +810,8 @@
     else renderLeverStep(L);
 
     /* 확정 버튼 */
-    var ready = S.step.type === 'run' && S.sub.phase === 'run' && S.doorsNeeded > 0 && S.doorsOpen >= S.doorsNeeded;
     if (S.step.type === 'run') {
-      A.drawConfirm(ctx, L.confirm, { ready: ready, t: S.t, press: pressOn === 'confirm' });
-      S.hit.push({ id: 'confirm', x: L.confirm.x, y: L.confirm.y, w: L.confirm.w, h: L.confirm.h });
+      syncConfirm();
     }
 
     drawGhost(L);
@@ -978,6 +977,19 @@
   }
 
   /* ------------------------------------------------------------------ HUD */
+  function syncConfirm() {
+    if (!el.confirm_bar) return;
+    var isRun = !!(S && S.step && S.step.type === 'run' && S.sub.phase === 'run' && S.phase === 'run');
+    var ready = isRun && S.doorsNeeded > 0 && S.doorsOpen >= S.doorsNeeded;
+    el.confirm_bar.classList.toggle('on', isRun);
+    el.confirm_bar.classList.toggle('ready', ready);
+    if (el.btn_confirm) {
+      el.btn_confirm.innerHTML = ready
+        ? '게이트 확정 — 문이 다 열렸어요 <span class="k">Enter</span>'
+        : '게이트 확정 <span class="k">Enter</span>';
+    }
+  }
+
   function syncHud() {
     if (!el.hud_badge) return;
     el.hud_badge.textContent = stageBadge();
@@ -995,6 +1007,7 @@
     if (el.hud_score) el.hud_score.textContent = S.score;
     renderHearts();
     syncTimer();
+    syncConfirm();
   }
   function syncTimer() {
     if (!S || !el.timerfill) return;
@@ -1059,16 +1072,8 @@
     if (!el.chips || !S || !S.step) return;
     var st = S.step;
     var html = '', cls = 'chips';
-    if (st.type === 'signal') {
-      cls = 'chips on short';
-      html = [2, 1, 0].map(function (n) {
-        return '<button class="chip' + (S.signalChosen && S.step.answer === n ? ' ok' : '') + '" data-act="door' + n + '" type="button"><b>' + n + '</b><span>문 ' + n + '개</span></button>';
-      }).join('');
-    } else if (st.type === 'lever') {
-      cls = 'chips on';
-      html = '<button class="chip' + (S.leverTarget > 0 ? ' ok' : '') + '" data-act="lever" type="button"><b>F</b><span>' +
-        (S.leverTarget > 0 ? '근의 공식 차선 열림' : '근의 공식 레버 당기기') + '</span></button>';
-    }
+    /* 안내 칩은 쓰지 않는다 — 문 개수·레버 모두 캔버스 안에서 직접 조작 */
+    if (st.type === 'signal' || st.type === 'lever') { html = ''; cls = 'chips'; }
     var sig = st.type + '|' + (st.type === 'lever' ? (S.leverTarget > 0 ? 1 : 0) : (S.signalChosen ? S.step.answer : -1));
     if (sig !== S.chipsSig) {
       S.chipsSig = sig;
@@ -1399,7 +1404,6 @@
     var h = hitAt(p.x, p.y);
     if (!h) return;
     if (h.id === 'runner') { pressOn = 'runner' + h.i; sendRunner(h.i); return; }
-    if (h.id === 'confirm') { pressOn = 'confirm'; return; }
     if (h.id === 'door') { pressOn = 'door' + h.n; chooseDoors(h.n); return; }
     if (h.id === 'lever') {
       pressOn = 'lever';
@@ -1409,7 +1413,6 @@
   }
   function pointerUp(e) {
     if (screen !== 'play' || !S || S.paused) { pressOn = null; return; }
-    if (pressOn === 'confirm') confirmGate();
     pressOn = null;
     if (e && e.pointerType === 'mouse') el.wrap.style.cursor = 'default';
   }
@@ -1555,6 +1558,7 @@
     });
     el.btn_home.addEventListener('click', openPause);
     el.btn_pause.addEventListener('click', openPause);
+    if (el.btn_confirm) el.btn_confirm.addEventListener('click', function () { SFX.unlock(); confirmGate(); });
     el.btn_resume.addEventListener('click', closePause);
     el.btn_pause_restart.addEventListener('click', restartStage);
     el.btn_pause_sound.addEventListener('click', toggleSound);

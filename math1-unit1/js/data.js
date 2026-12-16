@@ -769,7 +769,7 @@ const GAME = {
               found: "주기가 다른 사건이 다시 겹치는 시간 = 최소공배수.",
             },
             {
-              id: "exit4", x: 35, y: 18, label: "비상구", icon: "◉",
+              id: "exit4", x: 38, y: 18, label: "비상구", icon: "◉",
               lines: [
                 { who: "narr", text: "비상구 문은 잠겨 있다. 문틈으로 차가운 바깥 공기가 새어 들어온다." },
                 { who: "narr", text: "문 옆에 작은 쪽지: '이 문은 금고가 열리면 함께 열립니다.'" },
@@ -778,7 +778,7 @@ const GAME = {
               found: "비상구는 금고와 연결되어 있다.",
             },
             {
-              id: "cabinet", x: 8, y: 42, label: "졸업 명부", icon: "▮",
+              id: "cabinet", x: 8, y: 36, label: "졸업 명부", icon: "▮",
               lines: [
                 { who: "narr", text: "캐비닛에는 3학년 졸업생 명부가 꽂혀 있다. 3년 전 페이지 가장 아래." },
                 { who: "narr", text: "'소수회 — 하린'이라는 이름이 흐리게 지워져 있다. 잉크만 남아 있다." },
@@ -1287,7 +1287,7 @@ const GAME = {
               } },
             ],
             clock: {
-              prompt: "초침 보정 — 지금은 1초에 걸려 있습니다. 몇 초로 맞출까요?",
+              prompt: "초침 맞추기 — 지금은 1초에 걸려 있습니다. 몇 초에 세울까요?",
               start: 1, target: 0, min: 0, max: 5,
               traps: { 2: { who: "harin", text: "1초를 더하면, 문이 더 열려요. 아버님은 빼려던 거예요." } },
             },

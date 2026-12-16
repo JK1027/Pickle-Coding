@@ -1407,7 +1407,7 @@
     if (container.id === "puzzleBody" && !container.querySelector(".field-note")) {
       const help = document.createElement("div");
       help.className = "field-note";
-      help.textContent = "칸에는 숫자만 적으면 됩니다. 단위(개·명·초·번)와 띄어쓰기는 빼 주세요.";
+      help.textContent = "칸에는 숫자만 적으면 됩니다. 단위(개·명·초·번)를 붙여도 숫자만 읽어요.";
       container.appendChild(help);
     }
     return grid;
@@ -3022,7 +3022,7 @@
     clock.className = "clock-ui";
     clock.innerHTML = `<div class="clock-face"><span class="cf-hour">01</span><span class="cf-colon">:</span><span class="cf-min">00</span><span class="cf-colon">:</span><span class="cf-sec">01</span></div>
       <div class="clock-prompt">${esc(pz.clock.prompt)}</div>
-      <div class="clock-controls"><button type="button" class="ax-btn" data-d="-1">1초 빼기</button><span class="clock-offset">보정 <b>+1</b>초</span><button type="button" class="ax-btn" data-d="1">1초 더하기</button></div>`;
+      <div class="clock-controls"><button type="button" class="ax-btn" data-d="-1">1초 빼기</button><span class="clock-offset">초침 <b>01</b>초</span><button type="button" class="ax-btn" data-d="1">1초 더하기</button></div>`;
     body.appendChild(clock);
 
     let offset = pz.clock.start;
@@ -3030,7 +3030,7 @@
     const offEl = clock.querySelector(".clock-offset b");
     function paintClock() {
       secEl.textContent = String(((offset % 60) + 60) % 60).padStart(2, "0");
-      offEl.textContent = (offset > 0 ? "+" : "") + offset;
+      offEl.textContent = String(offset).padStart(2, "0");
       clock.classList.toggle("set", offset === pz.clock.target);
       if (pz.clock.traps && pz.clock.traps[offset]) {
         const t = pz.clock.traps[offset];

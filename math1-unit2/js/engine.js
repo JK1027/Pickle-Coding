@@ -35,6 +35,15 @@
     const body = Number.isInteger(s) ? String(s) : String(Math.round(s * 1000) / 1000);
     return (v < 0 ? "−" : "+") + body;
   }
+  /* 판자·타일을 밟을 때 계기 위에 떠오르는 변화량 표시 */
+  function meterPop(meter, delta) {
+    if (!meter) return;
+    const pop = document.createElement("span");
+    pop.className = "meter-pop" + (delta < 0 ? " neg" : "");
+    pop.textContent = delta === 0 ? "0" : signed(delta);
+    meter.appendChild(pop);
+    setTimeout(() => pop.remove(), 900);
+  }
 
   /* ───────────────────────── 상태 ───────────────────────── */
   function blankProgress() {
@@ -1588,11 +1597,13 @@
     const fbBox = feedbackHost(body);
 
     let idx = 0;
+    let busy = false;
     function markStep(i, ok) {
       const d = bar.querySelector(`.step-dot[data-i="${i}"]`);
       if (d) d.classList.add(ok ? "ok" : "now");
     }
     function renderStep() {
+      busy = false;
       const step = pz.steps[idx];
       clearFeedback();
       if (!step) { done(); return; }
@@ -1612,6 +1623,7 @@
         row.appendChild(btn);
         stepWrap.appendChild(row);
         btn.addEventListener("click", () => {
+          if (busy) return; /* 빠른 연타로 다음 단계를 건너뛰지 않게 */
           const vals = readFields(stepWrap);
           if (step.fields.some((f) => vals[f.key] === "")) {
             Sound.sfx.wrong();
@@ -1627,6 +1639,9 @@
             focusWrongField(stepWrap, step.fields, vals);
             return;
           }
+          busy = true;
+          btn.disabled = true;
+          stepWrap.querySelectorAll("input").forEach((i) => { i.disabled = true; });
           good();
           markStep(idx, true);
           idx++;
@@ -1642,7 +1657,9 @@
           b.className = "opt";
           b.innerHTML = `<span class="opt-mark">◇</span><span>${esc(opt.text)}</span>`;
           b.addEventListener("click", () => {
+            if (busy) return;
             if (opt.ok) {
+              busy = true;
               b.classList.add("correct");
               b.querySelector(".opt-mark").textContent = "◆";
               list.querySelectorAll("button").forEach((x) => (x.disabled = true));
@@ -1651,7 +1668,10 @@
               idx++;
               setTimeout(renderStep, 420);
             } else {
+              b.classList.add("bad");
+              b.querySelector(".opt-mark").textContent = "×";
               bad(room, opt.who, opt.feedback, fbBox);
+              setTimeout(() => { b.classList.remove("bad"); b.querySelector(".opt-mark").textContent = "◇"; }, 1400);
             }
           });
           list.appendChild(b);
@@ -1742,6 +1762,7 @@
         steps.push({ id: p.id, value: p.value });
         value += p.value;
         paint();
+        meterPop(meter, p.value);
       });
       bridge.appendChild(b);
     });
@@ -1811,6 +1832,8 @@
         }
       });
       paint();
+      const lastStep = steps[steps.length - 1];
+      if (lastStep) meterPop(meter, lastStep.value);
     });
   }
 
@@ -1837,6 +1860,7 @@
         b.innerHTML = `<span class="opt-mark">◇</span><span>${esc(opt.text)}</span>`;
         b.addEventListener("click", () => {
           if (opt.ok) {
+            if (unlocked) return;
             b.classList.add("correct");
             b.querySelector(".opt-mark").textContent = "◆";
             list.querySelectorAll("button").forEach((x) => (x.disabled = true));
@@ -1845,7 +1869,10 @@
             clearFeedback();
             setTimeout(() => { stageBox.innerHTML = ""; buildBoard(); }, 560);
           } else {
+            b.classList.add("bad");
+            b.querySelector(".opt-mark").textContent = "×";
             bad(room, opt.who, opt.feedback, fbBox);
+            setTimeout(() => { b.classList.remove("bad"); b.querySelector(".opt-mark").textContent = "◇"; }, 1400);
           }
         });
         list.appendChild(b);
@@ -1933,6 +1960,7 @@
           steps.push({ key: b.dataset.key, value: t.value, label });
           value += t.value;
           paint();
+          meterPop(meter, t.value);
         });
         tiles.appendChild(b);
       });
@@ -2025,6 +2053,7 @@
     const fbBox = feedbackHost(body);
 
     let idx = 0;
+    let busy = false;
     function paintDots() {
       dots.querySelectorAll(".order-dot").forEach((d, i) => {
         d.classList.toggle("now", i === idx);
@@ -2032,6 +2061,7 @@
       });
     }
     function renderOrder() {
+      busy = false;
       const order = pz.orders[idx];
       clearFeedback();
       if (!order) { done(); return; }
@@ -2099,6 +2129,7 @@
           b.className = "color-chip " + c.cls;
           b.textContent = c.label;
           b.addEventListener("click", () => {
+            if (busy) return;
             colors.querySelectorAll(".color-chip").forEach((x) => x.classList.remove("on"));
             b.classList.add("on");
             picked = c.sign;
@@ -2126,6 +2157,7 @@
         result.appendChild(act);
 
         function check() {
+          if (busy) return; /* 빠른 연타로 다음 주문을 건너뛰지 않게 */
           if (!picked) {
             Sound.sfx.wrong();
             setFeedback(fbBox, "chaewon", "색을 먼저 골라. 부호가 정해져야 수를 셀 수 있어.");
@@ -2134,6 +2166,7 @@
           if (input.value === "") {
             Sound.sfx.wrong();
             setFeedback(fbBox, "chaewon", "수도 적어. 크기가 있어야 값이 돼.");
+            try { input.focus(); } catch (e) {}
             return;
           }
           const mag = Number(input.value);
@@ -2148,8 +2181,13 @@
             basin.classList.add("fogged");
             const t = (order.magTraps && order.magTraps[String(mag)]) || pz.wrong;
             bad(room, t.who, t.text, fbBox);
+            try { input.focus(); input.select(); } catch (e) {}
             return;
           }
+          busy = true;
+          btn.disabled = true;
+          input.disabled = true;
+          result.querySelectorAll(".color-chip").forEach((x) => { x.disabled = true; });
           basin.classList.remove("fogged");
           basin.classList.add("cleared");
           good();
@@ -2453,6 +2491,7 @@
       if (pz.fields.some((f) => vals[f.key] === "")) {
         Sound.sfx.wrong();
         setFeedback(fbBox, "chaewon", "값부터. 두 칸을 다 채워.");
+        focusEmptyField(body);
         return;
       }
       const trap = findTrap(pz.fields, vals);

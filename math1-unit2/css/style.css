@@ -751,9 +751,21 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 
 /* ── 수직선 계기 (판자·조수 공통) ── */
 .sign-meter {
+  position: relative;
   background: linear-gradient(180deg, rgba(234,226,212,.03), rgba(0,0,0,.24));
   border: 1px solid var(--line); border-radius: 10px;
   padding: 12px 16px 10px;
+}
+.meter-pop {
+  position: absolute; right: 20px; top: 14px; pointer-events: none;
+  font-family: var(--mono); font-size: 17px; font-weight: 700; color: #ffd6a4;
+  animation: meterPop .9s ease-out forwards;
+}
+.meter-pop.neg { color: #9dc0ff; }
+@keyframes meterPop {
+  0% { opacity: 0; transform: translateY(6px) scale(.9); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-14px) scale(1.05); }
 }
 .meter-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .meter-now {

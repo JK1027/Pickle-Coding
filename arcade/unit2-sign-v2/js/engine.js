@@ -282,8 +282,8 @@
        좁은 화면에서는 폭을 끝까지 쓴다. */
     var h = maxH;
     /* v110: 데스크톱에서는 캔버스를 넓게(0.80) — 양옆 빈 공간 축소. 모바일 비율 유지 */
-    var ratio = (global.innerWidth || 0) >= 1024 ? 0.80 : 0.66;
-    var w = Math.min(maxW, h * ratio, (global.innerWidth || 0) >= 1024 ? 840 : 9999);
+    var ratio = (global.innerWidth || 0) >= 900 ? 0.82 : 0.66;  /* v111: 900px부터 데스크톱 비율 — 1024 미만 창에서도 확대 실효 */
+    var w = Math.min(maxW, h * ratio, (global.innerWidth || 0) >= 900 ? 900 : 9999);  /* v111 */
     if (w >= maxW) { w = maxW; h = Math.min(maxH, w / 0.52); }
     if (!(w > 40)) return;
     el.wrap.style.width = w.toFixed(2) + 'px';
@@ -303,9 +303,15 @@
     if (!w || !h) return;
     DPR = Math.min(2, global.devicePixelRatio || 1);
     W = Math.round(w); H = Math.round(h);
-    el.cv.width = Math.round(W * DPR); el.cv.height = Math.round(H * DPR);
+    var pw = Math.round(W * DPR), ph = Math.round(H * DPR);
+    /* v111: 같은 크기면 비트맵을 리셋하지 않는다 — 리사이즈 초기화 순간의 흰 프레임 방지 */
+    if (el.cv.width !== pw || el.cv.height !== ph) {
+      el.cv.width = pw; el.cv.height = ph;
+    }
     ctx = el.cv.getContext('2d');
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    /* v111: 리셋 직후에도 투명(흰 래퍼)이 보이지 않게 어두운 배경을 즉시 칠한다 */
+    ctx.fillStyle = '#070e14'; ctx.fillRect(0, 0, W, H);
     layoutScene();
     buildBackdrop();
   }
@@ -351,9 +357,13 @@
     if (!r.width || !r.height) return;
     TDPR = Math.min(2, global.devicePixelRatio || 1);
     TW = Math.round(r.width); TH = Math.round(r.height);
-    el.cvTitle.width = Math.round(TW * TDPR); el.cvTitle.height = Math.round(TH * TDPR);
+    var tpw = Math.round(TW * TDPR), tph = Math.round(TH * TDPR);
+    if (el.cvTitle.width !== tpw || el.cvTitle.height !== tph) {  /* v111: 흰 프레임 방지 */
+      el.cvTitle.width = tpw; el.cvTitle.height = tph;
+    }
     TX = el.cvTitle.getContext('2d');
     TX.setTransform(TDPR, 0, 0, TDPR, 0, 0);
+    TX.fillStyle = '#0a1420'; TX.fillRect(0, 0, TW, TH);  /* v111 */
   }
 
   function buildBackdrop() {
@@ -1814,7 +1824,7 @@
       '<div class="fq">반대쪽 <b>' + eqOfSide(otherSide, n, oth) + '</b> — ' + D.disp(Math.abs(dmg)) + '만큼 작아짐</div>' +
       '<p>' + m.note + '</p>' +
       numberlineSvg(cho, oth);
-    feedShow(5200);  /* v110: 오개념 카드 읽을 시간 확보 */
+    feedShow(6800);  /* v111: 설명 읽을 시간 추가 확보 */
   }
 
   function showFeedBlocked(chosenSide, n, cho) {
@@ -1823,7 +1833,7 @@
       '<div class="ft"><span class="tag">막힘</span>장벽을 부수지 못했다</div>' +
       '<div class="fq">서 있던 쪽 <b>' + eqOfSide(chosenSide, n, cho) + '</b> — 장벽이 그대로</div>' +
       '<p>칸막이는 <b>총으로 부숴야</b> 열립니다. 더 유리한 쪽으로 붙어 집중 사격하세요.</p>';
-    feedShow(4800);  /* v110 */
+    feedShow(6000);  /* v111 */
   }
 
   function showFeedGood(combo, cho, before) {
@@ -1841,7 +1851,7 @@
       '<div class="ft"><span class="tag">반격</span>' + m.label + '</div>' +
       '<div class="fq">' + q.q + ' = <b>' + fmtOpt(q.a) + '</b></div>' +
       '<p>' + m.note + '</p>';
-    feedShow(5200);  /* v110 */
+    feedShow(6800);  /* v111 */
   }
 
   function numberlineSvg(a, b) {
@@ -2407,9 +2417,9 @@
         var dxs = z.x - o.x, dzs = z.z - o.z;
         var minX = (z.wHalf + o.wHalf) * 3.4;  /* v105: 분리 추가 강화 */
         if (Math.abs(z.x) < G.road * 0.55 && Math.abs(o.x) < G.road * 0.55) minX *= 1.35;  /* v108: 중앙 열 분리 추가 */
-        if (z.z > 1150) minX *= 1.3;  /* v109: 원거리 원근 압축 보정 분리 */
+        if (z.z > 1150) minX *= 1.55;  /* v111: 원거리 중앙 겹침 분리 강화 */  /* v109: 원거리 원근 압축 보정 분리 */
         if (Math.abs(dzs) < 310 && Math.abs(dxs) < minX) {  /* v107: 세로 겹침까지 분리 */
-          var push = (minX - Math.abs(dxs)) * 0.5 * d * (z.z > 1150 ? 16 : 10);  /* v109: 원거리 분리 속도 상향 */
+          var push = (minX - Math.abs(dxs)) * 0.5 * d * (z.z > 1150 ? 22 : 10);  /* v111 */  /* v109: 원거리 분리 속도 상향 */
           var dir = dxs >= 0 ? 1 : -1;
           var nx = z.x + dir * push;
           if (nx > -G.road * 1.28 && nx < G.road * 1.28) z.x = nx;
@@ -4062,12 +4072,12 @@
     var img = pack[ENEMY_ART[z.type] || 'alien'] || pack.alien;
     if (!img || !img.ok) return;
     var hBase = alienBaseH(z.type);
-    var hPx = hBase * s * 1.18 * (z.z > 1150 ? 0.8 : 1);  /* v110: 원거리 개체 추가 축소 */   /* v109: 원거리 개체 축소로 겹침 완화(판정 무변경) */
+    var hPx = hBase * s * 1.18 * (z.z > 1150 ? 0.9 : 1);  /* v111: 원거리 축소 완화 — 개체 식별 */  /* v110: 원거리 개체 추가 축소 */   /* v109: 원거리 개체 축소로 겹침 완화(판정 무변경) */
     if (hPx < 5) return;
     var wPx = hPx * img.w / img.h;
     var bob = isD ? Math.sin(z.ph * 0.8) * hPx * 0.07 : Math.abs(Math.sin(z.ph)) * hPx * 0.05;
     var x = p.x, y = p.y - bob;
-    var al = clamp(1.35 - z.z / 3400, 0.72, 1);
+    var al = clamp(1.42 - z.z / 3400, 0.84, 1);  /* v111: 원거리 페이드 완화 */
 
     ctx.save();
     ctx.globalAlpha = al;
@@ -4124,7 +4134,7 @@
     }
     if (z.z > 900 && !(z.dying > 0)) {  /* v110: 먼 개체 외곽선 — 서로 겹쳐도 실루엣 분리 */
       ctx.shadowColor = 'rgba(16,2,34,.95)';
-      ctx.shadowBlur = Math.max(2, hPx * 0.09);
+      ctx.shadowBlur = Math.max(3, hPx * 0.14);  /* v111: 원거리 외곽선 강화 */
     }
     ctx.drawImage(img.cv, -wPx / 2, -hPx, wPx, hPx);
     ctx.restore();
@@ -4147,11 +4157,11 @@
     }
 
     /* 체력 바 — v109: 큰 적·방패 적은 항상, 최소 크기·흰 테두리로 확실히 표시 */
-    if (z.maxHp > 1 && hPx > 14 && (z.type === 'big' || z.type === 'shield' || (z.hp < z.maxHp && z.z < 1150 && hPx > 26))) {  /* v110: 일반 적 체력바는 가까울 때만 */
+    if (z.maxHp > 1 && hPx > 14 && (z.type === 'big' || z.type === 'shield' || (z.hp < z.maxHp && hPx > 18)  /* v111: 다친 일반 적 체력바 원거리에서도 표시 */)) {  /* v110: 일반 적 체력바는 가까울 때만 */
       ctx.save();
       ctx.globalAlpha = 1;  /* 원거리 페이드에 묻히지 않게 */
       var bigBar = z.type === 'big' || z.type === 'shield';
-      var bw = Math.max(bigBar ? 38 : 20, wPx * (bigBar ? 1.05 : 0.72)), bh = Math.max(bigBar ? 7.5 : 4.5, hPx * 0.11);  /* v110: 정예·큰 적 바 확대 */
+      var bw = Math.max(bigBar ? 42 : 28, wPx * (bigBar ? 1.05 : 0.8)), bh = Math.max(bigBar ? 8.5 : 6, hPx * 0.12);  /* v111: 체력바 최소 크기 상향 */  /* v110: 정예·큰 적 바 확대 */
       var bx = x - bw / 2, by = y - hPx - Math.max(11, hPx * 0.20) - ((z.ph * 7) % 3) * Math.max(2, hPx * 0.05);
       ctx.fillStyle = 'rgba(6,10,20,.92)';
       rr(ctx, bx - 1.5, by - 1.5, bw + 3, bh + 3, bh); ctx.fill();
@@ -4335,15 +4345,16 @@
     ctx.lineWidth = Math.max(1.6, wPx * 0.035);
     rr(ctx, x - wPx / 2, y - hPx, wPx, hPx, Math.max(3, wPx * 0.06)); ctx.stroke();
     /* HP 바 */
-    var bw = wPx * 0.86, bh = Math.max(4, hPx * 0.07);
-    var bx = x - bw / 2, by = y - hPx - bh * 2.3;
-    ctx.fillStyle = 'rgba(12,4,10,.8)';
-    rr(ctx, bx - 1, by - 1, bw + 2, bh + 2, bh); ctx.fill();
+    var bw = wPx * 0.92, bh = Math.max(9, hPx * 0.11);  /* v111: 방벽 체력바 굵기 상향 */
+    var bx = x - bw / 2, by = y - hPx - bh * 2.6;
+    ctx.fillStyle = 'rgba(12,4,10,.92)';
+    rr(ctx, bx - 2, by - 2, bw + 4, bh + 4, bh); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.6; ctx.stroke();  /* v111: 흰 테두리 대비 */
     ctx.fillStyle = hpR > 0.55 ? 'rgba(255,150,110,.98)' : (hpR > 0.25 ? 'rgba(255,196,90,.98)' : 'rgba(255,110,150,.98)');
     if (bw * hpR > 0.6) { rr(ctx, bx, by, bw * hpR, bh, bh * 0.5); ctx.fill(); }
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (hPx > 26) {
-      var lf2 = Math.max(7, hPx * 0.13);
+      var lf2 = Math.max(11, hPx * 0.15);  /* v111: 방벽 라벨 최소 크기 상향 */
       ctx.font = '900 ' + lf2.toFixed(0) + 'px "Pretendard","Noto Sans KR",system-ui,sans-serif';
       ctx.lineWidth = Math.max(2, lf2 * 0.22); ctx.strokeStyle = 'rgba(20,4,12,.85)';
       ctx.strokeText('방벽 ' + Math.max(0, f.hp), x, y - hPx * 0.5);  /* v107: 투명 패널 위 가독성 */

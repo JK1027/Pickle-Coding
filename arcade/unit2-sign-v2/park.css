@@ -827,3 +827,50 @@ body.fever .hud-squad b{color:#8a6100 !important}
 .feed p{font-size:12px !important;line-height:1.5 !important;-webkit-line-clamp:2 !important}
 .feed.good .ft{font-size:12.5px !important}
 .feed.good .fq{font-size:12px !important}
+
+/* ===== v111: 흰 프레임 방어 + 피드백 가독성 + 데스크톱 확대 실효 ===== */
+/* 캔버스 비트맵이 리사이즈로 초기화되는 순간에도 흰색이 보이지 않게
+   래퍼와 캔버스 자체에 어두운 배경을 깐다 (기존 background:#fff 덮어씀) */
+.canvas-wrap{
+  background:radial-gradient(120% 90% at 50% 0%,#0d1b1c,#070e14 72%) !important;
+}
+#cv{background:#070e14}
+.t-art{background:#0a1420 !important}
+#cv-title{background:#0a1420}
+
+/* 오답 설명 카드 — 반투명·작은 글자라 읽기 어렵던 문제: 불투명도·크기·대비 상향 */
+.feed{
+  top:40px !important;
+  background:linear-gradient(180deg,rgba(255,253,247,.97),rgba(255,244,247,.96)) !important;
+  backdrop-filter:none;
+  width:min(520px,calc(100% - 20px)) !important;
+  padding:11px 34px 11px 15px !important;
+  border-radius:16px !important;
+  box-shadow:0 14px 34px rgba(120,40,70,.22) !important;
+}
+.feed.good{top:8px !important;background:linear-gradient(180deg,rgba(247,255,251,.96),rgba(238,252,246,.94)) !important}
+.feed .ft{font-size:14px !important;margin-bottom:4px !important}
+.feed .fq{font-size:13.5px !important;line-height:1.55 !important;color:#7a5200 !important}
+.feed .fq b{color:#22314a !important}
+.feed p{font-size:13px !important;line-height:1.55 !important;color:#33465f !important;-webkit-line-clamp:3 !important;margin-top:5px !important}
+.feed .nline{height:38px !important}
+
+/* 리포트 오개념 카드 대비 상향 */
+.miss-card{background:linear-gradient(180deg,#fff5f7,#ffe9ee) !important;border-color:#ffb9c8 !important}
+.miss-card .cnt{color:#a81f3d !important;font-weight:900}
+.miss-card b{color:#16233a !important}
+.miss-card p{color:#2c3e58 !important}
+
+/* 데스크톱 확대 실효 — 900px부터 사이드 패널 숨김·스테이지 확대,
+   세로 크롬(HUD·프롬프트·버튼)을 줄여 캔버스 높이를 확보한다 */
+@media (min-width:900px){
+  .play-shell{grid-template-columns:minmax(0,1fr) !important;justify-items:center}
+  .side-panel{display:none !important}
+  .stage{width:min(100%,940px)}
+  .screen[data-screen="play"]{padding:2px clamp(6px,1.2vw,16px) 6px}
+  .screen[data-screen="play"] .hud{padding:3px 8px !important;margin:0 auto 3px !important}
+  .screen[data-screen="play"] .prompt{height:21px;line-height:21px}
+  .lane-bar{height:38px}
+  .controls{gap:3px;padding-top:0}
+  .stage{gap:3px}
+}

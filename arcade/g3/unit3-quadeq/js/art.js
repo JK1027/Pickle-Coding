@@ -747,11 +747,12 @@
     var lift = (state === 'idle' ? Math.sin(t * 2.4 + (o.seed || 0)) * 1.6 : 0) - press * 3;
     var x = r.x, y = r.y + lift, w = r.w, h = r.h;
 
-    /* 러너 스프라이트 — 카드 뒤에서 머리를 내밀고 있다 */
+    /* 러너 스프라이트 — 카드 위에 올라선 러너 */
     if (o.sprite && state !== 'ghost' && state !== 'bounce') {
       ctx.save();
-      ctx.globalAlpha = 0.96;
-      drawRunnerImg(ctx, x + w * 0.80, y + h * 0.30, h * 0.52, { t: t, tilt: 0.05 });
+      ctx.globalAlpha = 0.98;
+      var sh = Math.min(h * 0.34, w * 0.42);
+      drawRunnerImg(ctx, x + w * 0.76, y + 1, sh, { t: t, tilt: 0.04 });
       ctx.restore();
     }
 

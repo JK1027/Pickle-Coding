@@ -843,9 +843,11 @@
   }
 
   function renderRunStep(L) {
+    var multiRow = S.runners.length > 2 && S.runners[1] && S.runners[0].rect &&
+      (S.runners[1].rect.y > S.runners[0].rect.y + 4);
     S.runners.forEach(function (r, i) {
       if (r.state === 'idle') {
-        A.drawRunnerCard(ctx, r.rect, { v: r.v, t: S.t, seed: r.seed, key: r.key, sprite: i % 2 === 0, state: 'idle' });
+        A.drawRunnerCard(ctx, r.rect, { v: r.v, t: S.t, seed: r.seed, key: r.key, sprite: !multiRow || i < 2, state: 'idle' });
         S.hit.push({ id: 'runner', i: i, x: r.rect.x, y: r.rect.y, w: r.rect.w, h: r.rect.h });
       } else if (r.state === 'fly') {
         var k = clamp(r.flyT / 0.34, 0, 1);
@@ -1072,10 +1074,10 @@
     });
     el.side_progress.innerHTML = '<div class="pk-dots">' + prog + '</div>' +
       '<div class="pk-prog-top"><b>' + (mode === 'campaign' ? S.solved + '/' + S.totalRounds : S.solved) + '</b><span>통과한 게이트</span></div>';
-    var acc0 = S.stageStats.attempts ? Math.round(S.stageStats.correct / S.stageStats.attempts * 100) : 100;
+    var acc0 = S.stageStats.attempts ? Math.round(S.stageStats.correct / S.stageStats.attempts * 100) : 0;
     el.side_run.innerHTML =
       '<div class="pk-stat"><span>점수</span><b>' + S.score + '</b></div>' +
-      '<div class="pk-stat"><span>정답률</span><b>' + acc0 + '%</b></div>' +
+      '<div class="pk-stat"><span>정답률</span><b>' + (S.stageStats.attempts ? acc0 + '%' : '—') + '</b></div>' +
       '<div class="pk-stat"><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
       '<div class="pk-stat"><span>도로</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.side_concept.innerHTML =

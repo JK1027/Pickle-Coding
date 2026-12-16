@@ -281,6 +281,7 @@
     S.stepIdx = 0;
     S.sub = { phase: 'run', wrongs: 0, doneT: 0, closed: false };
     S.texts = []; S.sparks = []; S.ghost = null;
+    if (el.toast) el.toast.classList.remove('show');
     beginStep();
   }
 
@@ -305,8 +306,10 @@
     S.timeLeft = S.clock;
     S.readyT = 0.4;
     S.pendingAdvance = 0;
+    S.confirmQueued = false;
     S.sub.phase = 'run';
     S.sub.closed = false;
+    S.sub.ok = false;
     S.hit = [];
     S.texts = []; S.sparks = [];
 
@@ -366,6 +369,7 @@
     S.stepIdx = 0;
     S.sub = { phase: 'run', wrongs: 0, doneT: 0, closed: false };
     S.texts = []; S.sparks = []; S.ghost = null;
+    if (el.toast) el.toast.classList.remove('show');
     beginStep();
   }
 
@@ -493,6 +497,10 @@
       if (S.sub.wrongs >= 2) setTimeout(revealRun, 750);
     }
     syncHud(); syncSide(); syncChips();
+    if (S.confirmQueued) {
+      S.confirmQueued = false;
+      setTimeout(function () { if (S && S.sub.phase === 'run') confirmGate(); }, 150);
+    }
   }
 
   function confirmGate() {
@@ -500,6 +508,11 @@
     if (!S.step || S.step.type !== 'run') return;
     SFX.unlock();
     if (S.signalPending) { toast('먼저 문 개수를 정해요'); return; }
+    /* 아직 게이트로 달려가는 러너가 있으면 확정을 미룬다 */
+    if (S.runners.some(function (r) { return r.state === 'fly'; })) {
+      S.confirmQueued = true;
+      return;
+    }
     if (S.doorsNeeded === 0) { finishStep(true, 0.8); return; }
     if (S.doorsOpen >= S.doorsNeeded) {
       S.confirmFlash = 0.7;
@@ -512,7 +525,7 @@
     }
     /* 문이 덜 열린 채 확정 — 사라진 러너가 유령으로 남는다 */
     var missing = S.runners.filter(function (r) { return r.ok && r.state !== 'pass'; })[0];
-    var code = S.step.missCode || (missing ? (D.CODES[missing.code] ? missing.code : '') : '') || 'time-out';
+    var code = S.step.missCode || 'gate-early';
     addMiss(code, '문이 덜 열렸어요',
       (missing ? '아직 통과하지 못한 해 <b>' + esc(stripTags(missing.v)) + '</b>가 있어요. ' : '') +
       (D.CODES[code] ? D.CODES[code].note : ''));
@@ -920,12 +933,17 @@
   function drawPassedTray(L) {
     var passed = S.runners.filter(function (r) { return r.state === 'pass'; });
     if (!passed.length) return;
-    var x = L.sign.x + 8, y = L.sign.y + L.sign.h + 6;
     var size = Math.max(9, Math.min(12, L.sign.h * 0.19));
+    var items = passed.slice(-4).map(function (r) {
+      return Math.min(A.mathWidth(ctx, r.v, size, 900) + 14, L.sign.w * 0.3);
+    });
+    var total = items.reduce(function (a, b) { return a + b; }, 0) + 5 * (items.length - 1);
+    var x = L.sign.x + L.sign.w - 8 - total;
+    var y = L.sign.y + L.sign.h + 6;
     passed.slice(-4).forEach(function (r, i) {
-      var w = Math.min(A.mathWidth(ctx, r.v, size, 900) + 14, L.sign.w * 0.3);
+      var w = items[i];
       ctx.save();
-      ctx.fillStyle = 'rgba(47,191,106,.14)';
+      ctx.fillStyle = 'rgba(47,191,106,.16)';
       A.rr(ctx, x, y, w, size + 8, 8); ctx.fill();
       ctx.strokeStyle = 'rgba(47,191,106,.55)';
       ctx.lineWidth = 1.2; A.rr(ctx, x, y, w, size + 8, 8); ctx.stroke();
@@ -937,15 +955,16 @@
 
   function drawGhost(L) {
     if (!S.ghost) return;
-    var k = clamp(S.ghost.t / 1.6, 0, 1);
-    var h = Math.min(L.lanes.h * 0.5, 84);
-    var w = Math.min(h / 0.8, L.lanes.w * 0.4);
-    var x = L.lanes.x + L.lanes.w / 2 - w / 2;
-    var y = L.lanes.y + L.lanes.h * 0.5 - h / 2 - k * 22;
+    var k = clamp(S.ghost.t / 1.8, 0, 1);
+    var arch = L.arch || L.gate;
+    var h = Math.min(arch.h * 0.26, 92);
+    var w = Math.min(h / 0.8, arch.w * 0.40);
+    var x = arch.x + arch.w / 2 - w / 2;
+    var y = arch.y + arch.h * 0.30 - k * 30;
     ctx.save();
-    ctx.globalAlpha = (1 - k) * 0.85 + 0.15;
+    ctx.globalAlpha = (1 - k) * 0.8 + 0.2;
     A.drawRunnerCard(ctx, { x: x, y: y, w: w, h: h }, { v: S.ghost.v, t: S.t, state: 'ghost', sprite: true });
-    A.mtx(ctx, '사라진 해', x + w / 2, y - 9, 10, '#7d8da6', 800, 'center');
+    A.mtx(ctx, '버려진 해', x + w / 2, y - 10, Math.max(9, Math.min(11, w * 0.1)), '#7d8da6', 800, 'center');
     ctx.restore();
   }
 

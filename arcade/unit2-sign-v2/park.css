@@ -803,3 +803,19 @@ body.fever .hud-squad b{color:#8a6100 !important}
 .feed .fq{font-size:10.5px !important;line-height:1.45 !important}
 .feed p{font-size:10.5px !important;line-height:1.4 !important;-webkit-line-clamp:1 !important}
 .feed .nline{height:24px !important}
+
+/* v109: 오개념 설명 카드 — 캔버스 상단을 넓게 덮지 않게 축소·반투명·아래로, 수직선 표시 가림 수정 */
+.feed{
+  top:46px !important;
+  background:linear-gradient(180deg,rgba(255,253,247,.74),rgba(255,246,248,.70)) !important;
+  backdrop-filter:blur(2px);
+  width:min(400px,calc(100% - 28px)) !important;
+  padding:6px 28px 6px 11px !important;
+  border-radius:12px !important;
+  box-shadow:0 8px 22px rgba(120,40,70,.10) !important;
+}
+.feed.good{top:8px !important;background:linear-gradient(180deg,rgba(247,255,251,.82),rgba(238,252,246,.78)) !important}
+.feed .ft{font-size:11px !important;margin-bottom:1px !important}
+.feed .fq{font-size:10px !important;line-height:1.4 !important}
+.feed p{font-size:10px !important;line-height:1.35 !important;margin-top:3px !important}
+.feed .nline{display:block !important;width:100% !important;height:34px !important;margin-top:2px !important;overflow:visible !important}

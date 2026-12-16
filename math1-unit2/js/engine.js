@@ -221,9 +221,12 @@
     if (!el) return;
     intro.active = true;
     intro.idx = 0;
-    intro.sound = false;
+    /* 이미 소리를 켤 수 있게 된 뒤(인트로 다시 보기)라면 지금 설정을 따른다 */
+    intro.sound = Sound.unlocked ? state.bgm : false;
     el.classList.remove("off");
-    $("introSound").innerHTML = '<span class="ico">🔇</span><span>소리 켜기</span>';
+    $("introSound").innerHTML = intro.sound
+      ? '<span class="ico">🔊</span><span>소리 끄기</span>'
+      : '<span class="ico">🔇</span><span>소리 켜기</span>';
     $("introProgress").style.width = "0%";
     Sound.stopBgm();
     renderBeat();
@@ -2214,7 +2217,7 @@
       b.addEventListener("click", () => {
         if (b.disabled) return;
         if (order.length >= pz.cards.length) return;
-        Sound.sfx.click();
+        Sound.sfx.paper();
         order.push(c);
         paint();
       });
@@ -2308,7 +2311,7 @@
         chip.innerHTML = `${esc(w.id)} <b>${signed(w.value)}</b>`;
         chip.setAttribute("aria-label", `${w.id} 추를 +쪽에서 내리기`);
         chip.addEventListener("click", () => {
-          Sound.sfx.click();
+          Sound.sfx.metal();
           plus = plus.filter((x) => x.id !== w.id);
           paint();
           paintRack();
@@ -2329,7 +2332,7 @@
         b.innerHTML = `<span class="w-id">${esc(w.id)}</span><span class="w-val">${signed(w.value)}</span>`;
         b.setAttribute("aria-label", `${w.id} 추 ${signed(w.value)}를 +쪽에 올리기`);
         b.addEventListener("click", () => {
-          Sound.sfx.click();
+          Sound.sfx.metal();
           plus.push(w);
           paint();
           paintRack();
@@ -2967,7 +2970,7 @@
       /* 문서 쪽 전역 처리로 새어 나가 한 번에 두 줄이 넘어가지 않게 막는다 */
       if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); advanceDialogue(); }
     });
-    $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
+    $("guideFab").addEventListener("click", () => { Sound.sfx.click(); if (dialogueState.last.length) say(dialogueState.last); });
 
     $("copyCode").addEventListener("click", copyPassword);
     $("passwordSubmit").addEventListener("click", submitPassword);

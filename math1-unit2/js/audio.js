@@ -10,12 +10,21 @@ const Sound = (() => {
   let bgmVolume = 0.42;
   let bgm = null;
   let unlocked = false;
+  let sfxBus = null;
+  let fadeRaf = 0;
+  /* 효과음도 ‘음량’ 설정을 따른다 — 기본 음량(0.42)일 때 1배 */
+  function sfxGainFor(v) {
+    return Math.max(0, Math.min(1.25, v / 0.42));
+  }
 
   function ensureCtx() {
     if (ctx) return ctx;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
+    sfxBus = ctx.createGain();
+    sfxBus.gain.value = sfxGainFor(bgmVolume);
+    sfxBus.connect(ctx.destination);
     return ctx;
   }
   function resume() {
@@ -41,7 +50,7 @@ const Sound = (() => {
       node = f;
     }
     node.connect(g);
-    g.connect(ctx.destination);
+    g.connect(sfxBus || ctx.destination);
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(gain, t0 + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + dur + release);
@@ -64,7 +73,7 @@ const Sound = (() => {
     g.gain.value = gain;
     src.connect(f);
     f.connect(g);
-    g.connect(ctx.destination);
+    g.connect(sfxBus || ctx.destination);
     src.start(ctx.currentTime + start);
   }
   function sweep(start, dur, from, to, gain = 0.05, type = "sine") {
@@ -79,7 +88,7 @@ const Sound = (() => {
     g.gain.exponentialRampToValueAtTime(gain, t0 + Math.min(0.08, dur * 0.2));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     osc.connect(g);
-    g.connect(ctx.destination);
+    g.connect(sfxBus || ctx.destination);
     osc.start(t0);
     osc.stop(t0 + dur + 0.05);
   }
@@ -158,7 +167,7 @@ const Sound = (() => {
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.0);
       osc.connect(f);
       f.connect(g);
-      g.connect(ctx.destination);
+      g.connect(sfxBus || ctx.destination);
       osc.start(t0);
       lfo.start(t0);
       osc.stop(t0 + 1.05);
@@ -217,6 +226,14 @@ const Sound = (() => {
       tone(3136, 0.03, 0.16, { type: "triangle", gain: 0.026 });
       noise(0, 0.06, 0.02, 4200, 2);
     },
+    /* 놋쇠 추 — 큰 저울 */
+    metal() {
+      resume();
+      if (!sfxOn) return;
+      noise(0, 0.05, 0.045, 2100, 1.8);
+      tone(620, 0, 0.12, { type: "triangle", gain: 0.045 });
+      tone(930, 0.012, 0.2, { type: "sine", gain: 0.03 });
+    },
     /* 새벽 화음 — 엔딩 */
     dawn() {
       resume();
@@ -236,13 +253,16 @@ const Sound = (() => {
     if (!bgm) return;
     const from = bgm.volume;
     const t0 = performance.now();
+    /* 앞선 페이드를 취소한다 — 정지 페이드가 남아 뒤늦게 pause()를 불러
+       다시 켠 BGM을 끊어 버리는 일을 막는다 */
+    if (fadeRaf) cancelAnimationFrame(fadeRaf);
     function step(t) {
       const k = Math.min(1, (t - t0) / ms);
       bgm.volume = Math.max(0, Math.min(1, from + (target - from) * k));
-      if (k < 1) requestAnimationFrame(step);
-      else if (target === 0) bgm.pause();
+      if (k < 1) fadeRaf = requestAnimationFrame(step);
+      else { fadeRaf = 0; if (target === 0) bgm.pause(); }
     }
-    requestAnimationFrame(step);
+    fadeRaf = requestAnimationFrame(step);
   }
   function playBgm() {
     initBgm();
@@ -267,9 +287,11 @@ const Sound = (() => {
   return {
     sfx,
     duck,
-    /* 검수용 — 지금 BGM 볼륨(페이드·덕킹 검증에 쓴다) */
+    /* 검수용 — 지금 BGM 볼륨·재생 상태(페이드·덕킹 검증에 쓴다) */
     get bgmNow() { return bgm ? bgm.volume : -1; },
+    get bgmPaused() { return bgm ? bgm.paused : true; },
     get bgmTarget() { return bgmVolume; },
+    get sfxGain() { return sfxBus ? sfxBus.gain.value : sfxGainFor(bgmVolume); },
     unlockAudio() { resume(); if (bgmOn) playBgm(); },
     initBgm, playBgm, stopBgm,
     get bgmOn() { return bgmOn; },
@@ -278,6 +300,7 @@ const Sound = (() => {
     setSfx(on) { sfxOn = !!on; },
     setVolume(v) {
       bgmVolume = Math.max(0, Math.min(1, v));
+      if (sfxBus) sfxBus.gain.value = sfxGainFor(bgmVolume);
       if (bgm && bgmOn) fadeBgm(bgmVolume, 300);
     },
     get state() { return { bgmOn, sfxOn, bgmVolume }; },

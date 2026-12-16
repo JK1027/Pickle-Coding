@@ -408,7 +408,6 @@
   /* ------------------------------------------------- 무한·타임어택 생성기 */
   /* 캠페인 16문항의 수치 규칙만 바꿔 같은 조작으로 계속 풀 수 있게 한다. */
   var SUM = [[2, 3], [1, 4], [2, 5], [3, 4], [1, 6], [2, 6], [3, 5], [1, 7], [4, 5], [2, 7]];
-  var SQR = [[2, 5], [3, 6], [1, 9], [2, 8], [3, 12]];
   var DBL = [1, 2, 3, 4, 5];
   var NEG = [[3, 2], [5, 4], [4, 1], [5, 2], [6, 5]];
 
@@ -455,39 +454,40 @@
     }
 
     if (kind === 'sqrt') {
-      var sq = pick(SQR, rnd), k = sq[0] * sq[0] + sq[1];
-      /* x² = k 는 제곱수가 아니게 — ±√k */
-      k = sq[1] === 5 ? 5 : (sq[1] === 6 ? 6 : (sq[1] === 8 ? 8 : (sq[1] === 9 ? 10 : 12)));
+      /* x² = k — 답은 ±√k, √k는 가장 간단한 꼴로 적는다(√8=2√2, √12=2√3) */
+      var ks = pick([5, 6, 8, 10, 12], rnd);
+      var simp = ks === 8 ? '2√2' : (ks === 12 ? '2√3' : '√' + ks);
       return {
-        q: 'x² = ' + k,
+        q: 'x² = ' + ks,
         ask: '제곱을 벗긴 값을 통과시키세요',
         steps: [run({
           doors: 2,
           runners: [
-            { v: '±√' + k, ok: true, opens: 2 },
-            { v: '√' + k, code: 'sqrt-root-omit', opens: 1 },
-            { v: '±' + k, code: 'sqrt-root-omit' }
+            { v: '±' + simp, ok: true, opens: 2 },
+            { v: simp, code: 'sqrt-root-omit', opens: 1 },
+            { v: '±' + ks, code: 'sqrt-root-omit' }
           ],
-          note: '제곱을 벗기면 ±√' + k + '.',
+          note: '제곱을 벗기면 ±' + simp + '.',
           hint: '(−)를 제곱해도 같은 수예요.'
         })]
       };
     }
 
     if (kind === 'square') {
-      var pa = pick(DBL, rnd), r = [1, 2, 3, 4][rint(4, rnd)];
+      var pa = pick(DBL, rnd), r = pick([2, 3, 5, 6], rnd);
+      var rs = r === 6 ? '√6' : '√' + r;
       return {
         q: '(x − ' + pa + ')² = ' + r,
         ask: 'p를 더해 두 해를 완성하세요',
         steps: [run({
           doors: 2,
           runners: [
-            { v: pa + ' ± √' + r, ok: true, opens: 2 },
-            { v: pa + ' + √' + r, code: 'sqrt-root-omit', opens: 1 },
-            { v: '−' + pa + ' ± √' + r, code: 'complete-square-sign' }
+            { v: pa + ' ± ' + rs, ok: true, opens: 2 },
+            { v: pa + ' + ' + rs, code: 'sqrt-root-omit', opens: 1 },
+            { v: '−' + pa + ' ± ' + rs, code: 'complete-square-sign' }
           ],
-          note: 'x = ' + pa + ' ± √' + r + '.',
-          hint: 'x − ' + pa + ' = ±√' + r + '.'
+          note: 'x = ' + pa + ' ± ' + rs + '.',
+          hint: 'x − ' + pa + ' = ±' + rs + '.'
         })]
       };
     }

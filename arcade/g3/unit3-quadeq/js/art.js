@@ -623,11 +623,18 @@
           }
           ctx.restore();
           /* 문 잠금 표시 + 번호 */
-          var lockR = Math.max(3, Math.min(dw, dyH) * 0.05);
+          var lockR = Math.max(3.5, Math.min(dw, dyH) * 0.055);
+          var lx = dx + dw / 2, ly = dyTop + dyH * 0.52;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(196,141,0,.75)';
           ctx.fillStyle = 'rgba(196,141,0,.55)';
+          ctx.lineWidth = Math.max(1.4, lockR * 0.34);
           ctx.beginPath();
-          ctx.arc(dx + dw / 2, dyTop + dyH * 0.52, lockR, 0, Math.PI * 2);
+          ctx.arc(lx, ly - lockR * 0.55, lockR * 0.62, Math.PI, 0);
+          ctx.stroke();
+          rr(ctx, lx - lockR * 0.95, ly - lockR * 0.30, lockR * 1.9, lockR * 1.5, lockR * 0.35);
           ctx.fill();
+          ctx.restore();
           if (doors > 1) {
             txt(ctx, String(i + 1), dx + dw / 2, dyTop + dyH * 0.76, Math.max(8, Math.min(dw, dyH) * 0.12), 'rgba(196,141,0,.55)', 900, 'center');
           }

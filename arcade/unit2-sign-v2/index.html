@@ -423,7 +423,7 @@
     .screen,.feed,.clear-badge,.record-ribbon,.cert-new{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=26">
+<link rel="stylesheet" href="./park.css?v=27">
 </head>
 <body>
 
@@ -631,10 +631,10 @@
   <div class="help-card">
     <h3>조작 한눈에</h3>
     <p class="sub">키보드·터치 어느 쪽으로도 끝까지 플레이할 수 있어요.</p>
-    <div class="help-row"><span>분대 좌우 이동</span><kbd>화면 드래그 / ← → 꾹 / A D</kbd></div>
+    <div class="help-row"><span>분대 좌우 이동</span><kbd>화면 어디든 좌우로 끌기 / ← → 꾹 / A D</kbd></div>
     <div class="help-row"><span>사격</span><kbd>자동 연사 · 정면 직진</kbd></div>
     <div class="help-row"><span>화력</span><kbd>인원 ↑ = 탄 줄기 ↑</kbd></div>
-    <div class="help-row"><span>레인 빠른 선택</span><kbd>1 2 / 좌·우 탭</kbd></div>
+    <div class="help-row"><span>레인 빠른 선택</span><kbd>1 2 / 좌·우 탭·버튼</kbd></div>
     <div class="help-row"><span>보스 정답 발사</span><kbd>1 2 3 4 / 탭</kbd></div>
     <div class="help-row"><span>칸막이 돌파</span><kbd>레인 장벽을 사격으로 파괴</kbd></div>
     <div class="help-row"><span>장벽 숫자 올리기</span><kbd>그 레인에서 계속 사격</kbd></div>
@@ -666,6 +666,15 @@
   </div>
 </div>
 
+<!-- ====================================================== G: 오답 일시정지 카드 -->
+<div class="wrong-pause" id="wrong-pause">
+  <div class="feed wrong-card" id="wrong-card" role="dialog" aria-modal="true" aria-label="오답 확인">
+    <div id="wrong-body"></div>
+    <button class="btn lime wrong-ok" id="btn-wrong-ok" type="button">확인</button>
+    <div class="wrong-count" id="wrong-count" aria-live="assertive"></div>
+  </div>
+</div>
+
 <div class="combo-pop" id="combo-pop"></div>
 <div class="toast" id="toast"></div>
 
@@ -673,7 +682,7 @@
 <script src="../js/report.js?v=5"></script>
 <script src="./js/data.js?v=15"></script>
 <script src="./js/art.js?v=9"></script>
-<script src="./js/audio.js?v=9"></script>
-<script src="./js/engine.js?v=118"></script>
+<script src="./js/audio.js?v=10"></script>
+<script src="./js/engine.js?v=119"></script>
 </body>
 </html>

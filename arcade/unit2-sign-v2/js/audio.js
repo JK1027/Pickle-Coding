@@ -83,6 +83,9 @@
 
   function noise(o) {
     if (!enabled) return;
+    /* E(타격 동기화): 노이즈도 보이스 상한에 포함한다 — 기존에는 tone만 세어
+       착탄 노이즈가 무제한으로 쌓여 모바일에서 찢어짐·부하가 됐다 */
+    if (voices >= MAX_VOICES) return;
     var c = ensure(); if (!c) return;
     var t0 = o.at !== undefined ? o.at : c.currentTime + (o.delay || 0);
     var dur = o.dur || 0.18;
@@ -98,6 +101,8 @@
     var g = c.createGain();
     g.gain.value = o.gain === undefined ? 0.16 : o.gain;
     src.connect(filter); filter.connect(g); g.connect(o.dst || master);
+    voices++;
+    src.onended = function () { voices = Math.max(0, voices - 1); };
     src.start(t0); src.stop(t0 + dur + 0.02);
   }
 
@@ -274,6 +279,23 @@
     },
     play: function (name, opt) {
       opt = opt || {};
+      if (!enabled) return;
+      /* E(타격 동기화): 반복성 착탄·발사음 솎음 — 같은 소리가 최소 간격 안에
+         다시 오면 합친다(일제 착탄·연쇄 처치가 소리 벽이 되지 않게).
+         간격은 최速 박자(연사+피버 0.041초)보다 짧게 둬 박자 자체는 안 먹는다.
+         또 보이스가 붐빌 때는 낮은 우선순위 소리부터 버려, 파쇄·피격·격파
+         같은 중요한 소리가 상한에 밀려 사라지지 않게 자리를 남긴다 */
+      var THIN = { shot: 0.03, hitTick: 0.05, gateHit: 0.05, crack: 0.05,
+                   kill: 0.05, bossChip: 0.05, gatePwr: 0.06, pop: 0.04 };
+      var LOW = { shot: 1, hitTick: 1, gateHit: 1, crack: 1, bossChip: 1 };
+      if (LOW[name] && voices >= MAX_VOICES - 10) return;
+      if (THIN[name]) {
+        var c0 = ensure(); if (!c0) return;
+        var now = c0.currentTime;
+        if (this._thinAt && this._thinAt[name] !== undefined &&
+            now - this._thinAt[name] < THIN[name]) return;
+        (this._thinAt = this._thinAt || {})[name] = now;
+      }
       switch (name) {
         case 'click':
           tone({ type: 'triangle', freq: 660, dur: 0.045, gain: 0.045 });
@@ -284,11 +306,14 @@
           tone({ type: 'triangle', freq: 659.25, dur: 0.3, gain: 0.055, delay: 0.2 });
           break;
         case 'shot':
-          /* 플라즈마 블래스터 — 짧고 경쾌한 「피유」 */
-          tone({ type: 'square', freq: 1680, slide: 460, dur: 0.055, gain: 0.02 });
-          tone({ type: 'sawtooth', freq: 980, slide: 280, dur: 0.07, gain: 0.014, delay: 0.006 });
-          tone({ type: 'sine', freq: 2400, slide: 1200, dur: 0.04, gain: 0.012 });
-          noise({ dur: 0.035, gain: 0.022, freq: 4200, q: 1.8, pow: 3.2 });
+          /* 플라즈마 블래스터 — 짧고 경쾌한 「피유」.
+             E(타격 동기화): 일제사격 한 박자에 한 번만 울리고, 탄 밀도(n)가
+             늘수록 겹쳐 울리는 대신 음량만 살짝 굵어진다(상한 있음) */
+          var sg = Math.min(1.7, 0.85 + 0.09 * (opt.n || 1));
+          tone({ type: 'square', freq: 1680, slide: 460, dur: 0.055, gain: 0.02 * sg });
+          tone({ type: 'sawtooth', freq: 980, slide: 280, dur: 0.07, gain: 0.014 * sg, delay: 0.006 });
+          tone({ type: 'sine', freq: 2400, slide: 1200, dur: 0.04, gain: 0.012 * sg });
+          noise({ dur: 0.035, gain: 0.022 * sg, freq: 4200, q: 1.8, pow: 3.2 });
           break;
         case 'bossShot':
           tone({ type: 'sawtooth', freq: 1400, slide: 200, dur: 0.1, gain: 0.04 });
@@ -458,8 +483,11 @@
           tone({ type: 'sawtooth', freq: 170, slide: 58, dur: 0.34, gain: 0.06, delay: 0.06 });
           break;
         case 'bossChip':
-          /* 모선 실드에 직접 사격이 박히는 작은 틱 */
-          tone({ type: 'triangle', freq: 1500, slide: 880, dur: 0.04, gain: 0.018 });
+          /* 모선 실드에 직접 사격이 박히는 작은 틱 — E(타격 동기화): 전탄
+             동시 착탄에 한 번, 착탄 수(n)만큼만 살짝 굵게 */
+          var cg = Math.min(1.8, 0.9 + 0.1 * (opt.n || 1));
+          tone({ type: 'triangle', freq: 1500, slide: 880, dur: 0.04, gain: 0.018 * cg });
+          noise({ dur: 0.03, gain: 0.012 * cg, freq: 3800, q: 1.6, pow: 2.6 });
           break;
         case 'lane':
           /* 레인 선택 — 고른 쪽으로 팬이 실린 짧은 스윕 (왼쪽은 내려가고 오른쪽은 올라간다) */

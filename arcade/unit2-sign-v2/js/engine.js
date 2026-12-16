@@ -2830,11 +2830,11 @@
      플레이어가 어느 레인에 섰는지 보이고 뒤 게이트가 가리지 않는다. */
   function squadVisual(n) {
     var m = Math.max(1, Math.round(n));
-    /* v2.1: 보이는 병사 수가 실제 분대 수를 따라간다 (최대 24기).
-       인원이 늘수록 열이 넓어지고 줄이 깊어져 군단처럼 보인다.
+    /* v2.2: 보이는 병사는 최대 15기 — 12명까지는 1:1, 그 위로는 천천히 늘어
+       대형이 화면을 꽉 채우지 않는다. 규모감은 개체 크기·티어·숫자 배지가 맡는다.
        탄줄기·데미지(게임 수치)는 기존 티어 값을 그대로 유지한다. */
-    var count = Math.min(m, 24);
-    var cols = count <= 2 ? count : (count <= 6 ? 3 : (count <= 12 ? 4 : 5));
+    var count = m <= 12 ? m : Math.min(15, 12 + Math.round((m - 12) / 8));
+    var cols = count <= 2 ? count : (count <= 6 ? 3 : 4);
     var rows = [], left = count;
     while (left > 0) { var c = Math.min(cols, left); rows.push(c); left -= c; }
     if (m >= 19) return {
@@ -4418,7 +4418,8 @@
 
   /* 부대 전체 폭 상한 — 한쪽 레인 폭(G.road)의 76%.
      도로를 다 덮으면 왼쪽/오른쪽 레인 구분이 사라지고 뒤 게이트·외계 군단이 가린다. */
-  var SQUAD_LANE_FILL = 0.98;   /* v2.1: 레인을 꽉 채우는 대형 */
+  var SQUAD_LANE_FILL = 0.92;   /* v2.2: 대형 전체 폭이 레인 폭의 92%를 넘지 않게 */
+  var SQUAD_STEP = 1.14;        /* 병사 간격 — 스프라이트 폭의 1.14배로 겹침 없이 */
 
   /* 레인 폭에 맞춘 유닛 크기 — 대형 폭이 레인 안에 쏙 들어오는 최대치.
      넓은 PC 화면에서도 같은 비율을 유지해 레인 구분이 흐려지지 않는다. */
@@ -4426,10 +4427,11 @@
     var spr = spriteOf(vis.kind);
     var ratio = (spr && spr.h) ? spr.w / spr.h : 0.78;
     var cols = (vis.rows && vis.rows[0]) || 2;
-    var spanK = (cols - 1) * 0.94 + 1;       /* 대형 전체 폭 = 유닛 폭 × spanK */
+    var spanK = (cols - 1) * SQUAD_STEP + 1; /* 대형 전체 폭 = 유닛 폭 × spanK */
     var laneW = Math.max(48, G.road);
-    var hW = laneW * SQUAD_LANE_FILL / (ratio * (1 + (cols - 1) * 0.42));   /* v2.1: 인원이 늘면 유닛이 덜 줄고 대형이 넓어진다 */
-    var hCap = H * 0.118 * (G.scl || 1);   /* v2.1: 병사 키 확대 */     /* 세로 상한 — 게이트·적 시야 확보 */
+    /* 인원이 늘수록 개체가 조금씩 작아져 대형 폭은 레인 안에 머문다 */
+    var hW = laneW * SQUAD_LANE_FILL / (ratio * spanK);
+    var hCap = H * 0.118 * (G.scl || 1);   /* 세로 상한 — 게이트·적 시야 확보 */
     var h = Math.min(hW, hCap);
     return { h: h, w: h * ratio, span: h * ratio * spanK, ratio: ratio };
   }
@@ -4440,17 +4442,18 @@
     var fit = squadFit(vis);
     var base = fit.h;
     /* 티어별 장비 크기에 맞춰 줄 간격을 조금씩 넓힌다 (몸통이 넓은 메카가 가장 넓게) */
-    var rowGap = base * (vis.tier === 2 ? 0.58 : (vis.tier === 1 ? 0.54 : 0.50));
+    var rowGap = base * (vis.tier === 2 ? 0.70 : (vis.tier === 1 ? 0.66 : 0.62));   /* v2.2: 줄 간격 확대 */
     var ratio = fit.ratio;
     var out = [], idx = 0;
     for (var si = slots.length - 1; si >= 0; si--) {
       var slot = slots[si], r = slot.row, cnt = slot.cnt;
       var sc = depth[r] || 0.8;
       var h = base * sc;
-      var step = h * ratio * 0.94;   /* v2.1: 살짝 겹쳐 군단 밀도 */          /* 스프라이트 폭 + 여백 → 좌우로 겹치지 않음 */
+      var step = h * ratio * SQUAD_STEP;   /* v2.2: 겹치지 않는 간격 */
       var rx = (rowXs && rowXs[r] !== undefined) ? rowXs[r] : x0;
       for (var c = 0; c < cnt; c++) {
-        var ux = rx + (c - (cnt - 1) / 2) * step;
+        /* 뒷줄은 반 칸씩 엇갈려 앞줄 병사 사이로 얼굴이 보이게 */
+        var ux = rx + (c - (cnt - 1) / 2) * step + (r % 2 ? step * 0.28 : 0);
         out.push({ x: ux, y: y0 - r * rowGap, h: h, w: h * ratio, row: r, i: idx++ });
       }
     }
@@ -4664,9 +4667,9 @@
   function drawSquadBadge(vis) {
     if (!vis) return;
     var num = D.disp(Math.round(S.squad * 10) / 10);
-    var fs = clamp(W * 0.038, 11, 15);
+    var fs = clamp(W * 0.042, 12, 17);   /* v2.2: 숫자 배지 확대 — 보이는 병사 수와의 괴리 보완 */
     var lf = '800 ' + fs.toFixed(1) + 'px ui-monospace, Menlo, monospace';
-    var nf = '900 ' + (fs * 1.05).toFixed(1) + 'px ui-monospace, Menlo, monospace';
+    var nf = '900 ' + (fs * 1.3).toFixed(1) + 'px ui-monospace, Menlo, monospace';
     ctx.save();
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     ctx.font = nf;

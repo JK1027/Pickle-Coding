@@ -45,6 +45,8 @@
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
+  let lockPending = 0;
+  let lockTicker = 0;
   const tr = { timers: [] };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
@@ -124,6 +126,7 @@
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
     Sound.sfx.close();
+    if (el.id === "puzzleModal") cancelBriefLock();
     if (el.id === "explainModal") afterExplanationClosed();
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
@@ -1208,18 +1211,36 @@
     const hot = p.wrongStreak[room.id] >= 3;
     if (hot) p.wrongStreak[room.id] = 0;
     save();
-    if (hot) setTimeout(() => lockBriefly($("puzzleBody")), 1400);
+    if (hot) {
+      clearTimeout(lockPending);
+      lockPending = setTimeout(() => { lockPending = 0; lockBriefly($("puzzleBody")); }, 1400);
+    }
   }
   function resetStreak(room) {
     const p = prog();
     p.wrongStreak = p.wrongStreak || {};
     p.wrongStreak[room.id] = 0;
+    /* 세 번째 오답 뒤 잠금이 걸리기 전에 맞혔으면, 예약된 잠금도 취소한다 */
+    clearTimeout(lockPending);
+    lockPending = 0;
   }
-  /* 연속 오답 잠금 — 4초 뒤에 스스로 풀린다 */
-  function lockBriefly(bodyEl) {
-    if (!bodyEl || !bodyEl.isConnected) return;
+  /* 연속 오답 잠금 — 잠긴 4초 동안은 마우스·키보드 입력을 모두 막고, 퍼즐을 닫거나 풀면 바로 걷어 낸다 */
+  function cancelBriefLock() {
+    clearTimeout(lockPending);
+    lockPending = 0;
+    clearInterval(lockTicker);
+    lockTicker = 0;
+    const bodyEl = $("puzzleBody");
+    if (!bodyEl) return;
+    bodyEl.classList.remove("locked");
     const old = bodyEl.querySelector(".pz-lock");
     if (old) old.remove();
+  }
+  function lockBriefly(bodyEl) {
+    if (!bodyEl || !$("puzzleModal").classList.contains("open")) return;
+    const old = bodyEl.querySelector(".pz-lock");
+    if (old) old.remove();
+    clearInterval(lockTicker);
     const wrap = document.createElement("div");
     wrap.className = "pz-lock";
     wrap.innerHTML = '<div class="pz-lock-box"><b>잠깐 멈춘다</b>'
@@ -1228,10 +1249,10 @@
     bodyEl.classList.add("locked");
     const em = wrap.querySelector("em");
     let left = 4;
-    const t = setInterval(() => {
+    lockTicker = setInterval(() => {
       left -= 1;
       if (em) em.textContent = String(Math.max(0, left));
-      if (left <= 0) { clearInterval(t); wrap.remove(); bodyEl.classList.remove("locked"); }
+      if (left <= 0) cancelBriefLock();
     }, 1000);
   }
   function bad(room, who, text, body) {
@@ -1247,6 +1268,7 @@
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
+    cancelBriefLock();
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
@@ -1298,6 +1320,7 @@
   }
 
   function completePuzzle(room) {
+    cancelBriefLock();
     clearFeedback();
     resetStreak(room);
     prog().solved[room.id] = true;
@@ -1982,6 +2005,7 @@
           return;
         }
       }
+      clearFeedback();
       paint();
     });
 
@@ -2583,6 +2607,10 @@
       const pbody = $("puzzleBody");
       if (!pbody) return;
       const clearPuzzleFeedback = () => { const fb = pbody.querySelector(".fb"); if (fb) fb.remove(); };
+      /* 잠긴 동안에는 마우스·키보드(Enter로 누른 버튼.click 포함) 모두 퍼즐 조작에 닿지 않게 막는다 */
+      pbody.addEventListener("click", (e) => {
+        if (pbody.classList.contains("locked")) { e.preventDefault(); e.stopPropagation(); }
+      }, true);
       /* 피드백은 '누른 뒤'에 지운다. pointerdown에서 지우면 카드 높이가 줄어
          가운데 정렬된 시트가 움직이고, 손을 떼는 순간 다른 요소가 눌려 버튼이 먹히지 않는다. */
       pbody.addEventListener("click", (e) => {

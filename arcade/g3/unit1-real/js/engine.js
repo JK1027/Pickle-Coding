@@ -2280,6 +2280,7 @@
     el.btn_pause_exit.addEventListener('click', function () { SFX.play('click'); exitToTitle(); });
 
     el.btn_clear_next.addEventListener('click', function () {
+      if (screen !== 'clear') return;
       SFX.play('click');
       if (el.btn_clear_next.dataset.last === '1') { endRun('clear'); return; }
       var next = (S ? S.stageIdx : 0) + 1;
@@ -2287,7 +2288,7 @@
       run.stageStats = { attempts: 0, correct: 0, firstTry: 0, total: 0 };
       startStage(next);
     });
-    el.btn_clear_report.addEventListener('click', function () { SFX.play('click'); endRun('report'); });
+    el.btn_clear_report.addEventListener('click', function () { if (screen !== 'clear') return; SFX.play('click'); endRun('report'); });
     el.btn_clear_home.addEventListener('click', function () { SFX.play('click'); paintTitle(); show('title'); });
 
     el.btn_report_again.addEventListener('click', function () {

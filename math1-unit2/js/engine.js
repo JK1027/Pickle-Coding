@@ -114,6 +114,8 @@
   }
   function toast(text, kind = "") {
     const box = $("toasts");
+    /* 한꺼번에 몰려도 두 줄까지만 — 화면을 너무 많이 덮지 않게 */
+    while (box.children.length >= 2) box.firstElementChild.remove();
     const el = document.createElement("div");
     el.className = "toast " + kind;
     el.textContent = text;

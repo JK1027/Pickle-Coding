@@ -500,7 +500,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 
 .puzzle-fab {
   position: absolute; left: 50%; bottom: 172px; transform: translateX(-50%);
-  z-index: 19; display: inline-flex; align-items: center; gap: 8px;
+  z-index: 56; display: inline-flex; align-items: center; gap: 8px;
   border: 1px solid rgba(224,168,106,.5);
   background: linear-gradient(180deg, rgba(32,24,14,.9), rgba(11,10,8,.94));
   color: #ffe0c2; border-radius: 999px; padding: 11px 20px;
@@ -577,7 +577,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .guide-fab::before { content: "…"; }
 
 /* 토스트 */
-.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 80; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+/* 모달(z 60)보다 아래에 둔다 — 토스트가 퍼즐 지문·입력칸을 덮지 않게 */
+.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 55; display: flex; flex-direction: column; gap: 8px; pointer-events: none; align-items: center; }
 .toast {
   background: rgba(6,10,13,.95); border: 1px solid rgba(224,168,106,.35);
   color: #ffe6c8; font-size: 12px; padding: 9px 14px; border-radius: 8px;
@@ -1377,15 +1378,18 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .hud-right { flex-direction: column; gap: 5px; }
   .icon-btn { padding: 7px 9px; font-size: 11px; }
 
-  .hotspot { width: 38px; height: 38px; }
-  .hotspot .ico { font-size: 13px; }
+  .hotspot { width: 44px; height: 44px; }
+  .hotspot .ico { font-size: 14px; }
   .hotspot .tag { font-size: 10px; }
-  .nav-arrow { width: 38px; height: 62px; font-size: 21px; }
+  .nav-arrow { width: 44px; height: 62px; font-size: 21px; }
   .nav-tip { display: none; }
+  .icon-btn { min-height: 40px; }
+  .close-x { width: 40px; height: 40px; right: 8px; top: 6px; }
+  .modal-head { padding-right: 40px; }
 
   .puzzle-fab {
     left: auto; right: 12px; top: 92px; bottom: auto; transform: none;
-    padding: 9px 14px; font-size: 11.5px;
+    padding: 9px 14px; font-size: 11.5px; min-height: 44px;
   }
   .puzzle-fab:hover { transform: translateY(-2px); }
 
@@ -1439,7 +1443,12 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .letter, .password-card, .ending-note, .true-note { padding: 16px; }
   .pc-code { font-size: 26px; letter-spacing: .1em; }
   .end-actions .btn-primary, .end-actions .btn-ghost { flex: 1 1 100%; }
-  .toasts { top: 76px; width: 92%; }
+  /* 모바일에서는 토스트를 왼쪽에 놓아 오른쪽 위 ‘장치 열기’ 버튼을 가리지 않는다 */
+  .toasts {
+    top: 78px; left: 12px; right: auto; transform: none;
+    width: auto; max-width: calc(100% - 164px); align-items: flex-start;
+  }
+  .toast { max-width: 100%; }
 }
 
 @media (max-width: 420px) {
@@ -1574,6 +1583,20 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .guide-fab { right: 56px; bottom: calc(var(--dlg-h, 118px) + 12px); }
   /* 장치 버튼은 HUD 바로 아래로 — 플레이 화면 가운데·아래쪽 라벨과 부딪히지 않게 */
   .puzzle-fab { top: calc(var(--hud-h, 87px) + 6px); bottom: auto; padding: 9px 16px; font-size: 12px; }
+  /* 토스트는 장치 버튼 아래에 — 버튼을 가리지 않게 */
+  .toasts { top: calc(var(--hud-h, 87px) + 58px); max-width: min(520px, 72vw); }
+
+  /* 가로로 짧은 화면의 타이틀 — 가운데 정렬 오버플로로 제목이 위로 잘리지 않게 */
+  .title-inner { justify-content: flex-start; padding-top: 10px; padding-bottom: 34px; }
+  .kicker { font-size: 9.5px; }
+  .game-title { font-size: 34px; margin: 4px 0 2px; }
+  .title-en { margin-bottom: 8px; }
+  .title-lead { font-size: 12.5px; line-height: 1.5; margin-bottom: 4px; }
+  .title-sub { font-size: 11.5px; margin-bottom: 10px; }
+  .title-card { padding: 12px 14px; }
+  .field-row { margin-bottom: 8px; }
+  .title-hint { display: none; }
+  .title-foot { padding: 8px 16px; }
 }
 
 /* ══════════════════════════ 엔딩 컷신 ══════════════════════════ */

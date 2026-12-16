@@ -823,3 +823,5 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .confirm-bar .btn{padding:11px 14px;font-size:14px;border-radius:13px}
 }
 @media (prefers-reduced-motion:reduce){.confirm-bar.ready .btn{animation:none}}
+.confirm-bar.dim .btn{opacity:.55;filter:grayscale(.35);box-shadow:0 4px 0 #e6eef7,0 8px 18px rgba(31,71,110,.10);animation:none}
+.confirm-bar.dim .btn[disabled]{cursor:default}

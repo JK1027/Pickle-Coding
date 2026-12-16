@@ -979,14 +979,17 @@
   /* ------------------------------------------------------------------ HUD */
   function syncConfirm() {
     if (!el.confirm_bar) return;
-    var isRun = !!(S && S.step && S.step.type === 'run' && S.sub.phase === 'run' && S.phase === 'run');
+    var live = !!(S && S.step && S.phase === 'run' && S.sub.phase === 'run');
+    var isRun = live && S.step.type === 'run';
     var ready = isRun && S.doorsNeeded > 0 && S.doorsOpen >= S.doorsNeeded;
-    el.confirm_bar.classList.toggle('on', isRun);
+    el.confirm_bar.classList.add('on');
     el.confirm_bar.classList.toggle('ready', ready);
+    el.confirm_bar.classList.toggle('dim', !isRun);
     if (el.btn_confirm) {
+      el.btn_confirm.disabled = !isRun;
       el.btn_confirm.innerHTML = ready
         ? '게이트 확정 — 문이 다 열렸어요 <span class="k">Enter</span>'
-        : '게이트 확정 <span class="k">Enter</span>';
+        : (isRun ? '게이트 확정 <span class="k">Enter</span>' : (S && S.step && S.step.type === 'signal' ? '먼저 문 개수를 고르세요' : '먼저 근의 공식 레버를 당기세요'));
     }
   }
 

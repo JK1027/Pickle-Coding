@@ -794,6 +794,8 @@
     /* 판별 신호등 */
     A.drawSignal(ctx, L.signal, { lit: S.signalLit, pending: S.signalPending, t: S.t });
 
+    drawDoorPill(L);
+
     /* 통과한 값 표시 */
     drawPassedTray(L);
 
@@ -929,17 +931,36 @@
     A.drawFormula(ctx, L.formula, { k: S.formulaK, formula: S.step.formula || '' });
   }
 
+  function drawDoorPill(L) {
+    var size = Math.max(9, Math.min(12, L.sign.h * 0.19));
+    var pending = !!(S.step && S.step.type === 'signal' && S.signalPending);
+    var n = S.doorsNeeded;
+    var label = pending ? '문 ?개' : (n === 0 ? '문 0 · 실수 해 없음' : '문 ' + n + '개');
+    var col = pending ? '#b08a2e' : (n === 0 ? '#c23a55' : (n === 1 ? '#b87900' : '#1f7a45'));
+    var bg = pending ? 'rgba(255,248,224,.9)' : (n === 0 ? 'rgba(255,242,245,.95)' : 'rgba(244,255,249,.95)');
+    var bd = pending ? 'rgba(224,163,0,.5)' : (n === 0 ? 'rgba(226,87,111,.55)' : 'rgba(47,191,106,.5)');
+    var w = A.mathWidth(ctx, label, size, 900) + 16;
+    var x = L.sign.x + 8, y = L.sign.y + L.sign.h + 6, h = size + 8;
+    ctx.save();
+    ctx.fillStyle = bg;
+    A.rr(ctx, x, y, w, h, 8); ctx.fill();
+    ctx.strokeStyle = bd; ctx.lineWidth = 1.3;
+    A.rr(ctx, x, y, w, h, 8); ctx.stroke();
+    A.drawMath(ctx, label, x + w / 2, y + h / 2, size, { maxW: w - 10, color: col });
+    ctx.restore();
+  }
+
   function drawPassedTray(L) {
-    var passed = S.runners.filter(function (r) { return r.state === 'pass'; });
+    var passed = S.runners.filter(function (r) { return r.state === 'pass'; }).slice(0, 2);
     if (!passed.length) return;
     var size = Math.max(9, Math.min(12, L.sign.h * 0.19));
-    var items = passed.slice(-4).map(function (r) {
-      return Math.min(A.mathWidth(ctx, r.v, size, 900) + 14, L.sign.w * 0.3);
+    var items = passed.map(function (r) {
+      return Math.min(A.mathWidth(ctx, r.v, size, 900) + 14, L.sign.w * 0.26);
     });
     var total = items.reduce(function (a, b) { return a + b; }, 0) + 5 * (items.length - 1);
     var x = L.sign.x + L.sign.w - 8 - total;
     var y = L.sign.y + L.sign.h + 6;
-    passed.slice(-4).forEach(function (r, i) {
+    passed.forEach(function (r, i) {
       var w = items[i];
       ctx.save();
       ctx.fillStyle = 'rgba(47,191,106,.16)';

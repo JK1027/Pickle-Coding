@@ -432,19 +432,21 @@
     var size = Math.min(r.h * 0.60, r.w * 0.17, 42);
     var maxW = r.w - 22;
     var oneW = mathWidth(ctx, text, size, 900);
-    if (oneW > maxW && text.indexOf(' ') > 0) {
-      /* 긴 문장은 두 줄로 — 단어 경계에서 나눈다 */
-      var words = text.split(' '), best = null;
+    var words = text.split(' ');
+    var canWrap = text.indexOf('=') < 0 && words.length > 2 && r.h > size * 1.5;
+    if (oneW > maxW && canWrap) {
+      /* 산문형 문장만 두 줄로 — 단어 경계에서 나눈다 */
+      var best = null;
       for (var wi = 1; wi < words.length; wi++) {
         var l1 = words.slice(0, wi).join(' '), l2 = words.slice(wi).join(' ');
-        var w1 = mathWidth(ctx, l1, size * 0.82, 900), w2 = mathWidth(ctx, l2, size * 0.82, 900);
+        var w1 = mathWidth(ctx, l1, size * 0.78, 900), w2 = mathWidth(ctx, l2, size * 0.78, 900);
         var m = Math.max(w1, w2);
         if (!best || m < best.m) best = { m: m, l1: l1, l2: l2 };
       }
       if (best && best.m <= maxW) {
-        var s2 = size * 0.82;
-        drawMath(ctx, best.l1, r.x + r.w / 2, r.y + r.h * 0.38, s2, { maxW: maxW, color: o.bad ? '#a3344a' : INK });
-        drawMath(ctx, best.l2, r.x + r.w / 2, r.y + r.h * 0.70, s2, { maxW: maxW, color: o.bad ? '#a3344a' : INK });
+        var s2 = size * 0.78;
+        drawMath(ctx, best.l1, r.x + r.w / 2, r.y + r.h * 0.34, s2, { maxW: maxW, color: o.bad ? '#a3344a' : INK });
+        drawMath(ctx, best.l2, r.x + r.w / 2, r.y + r.h * 0.69, s2, { maxW: maxW, color: o.bad ? '#a3344a' : INK });
       } else {
         drawMath(ctx, text, r.x + r.w / 2, r.y + r.h * 0.53, size, { maxW: maxW, color: o.bad ? '#a3344a' : INK });
       }
@@ -452,12 +454,6 @@
       drawMath(ctx, text, r.x + r.w / 2, r.y + r.h * 0.53, size, { maxW: maxW, color: o.bad ? '#a3344a' : INK });
     }
     mtxctx(ctx, o.tag || 'GATE', r.x + r.w - 9, r.y + 9, Math.max(6.5, r.h * 0.11), '#c8d4e2', 800, 'right');
-    /* 문 개수 표시 */
-    if (o.doors !== undefined) {
-      var d = o.doors;
-      var label = d === 0 ? '문 0 · 실수 해 없음' : '문 ' + d + '개';
-      mtxctx(ctx, label, r.x + 9, r.y + r.h - 9, Math.max(7, r.h * 0.13), d === 0 ? RED : (d === 1 ? AMBER : '#2e9e5b'), 800, 'left');
-    }
     if (o.pulse) {
       ctx.save();
       ctx.globalAlpha = 0.25 + 0.2 * Math.sin(t * 6);

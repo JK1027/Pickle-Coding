@@ -1240,7 +1240,7 @@
     } else if (misses.length) {
       teacher = '오늘은 <b>' + esc(misses[0].label) + '</b> 하나만 다시 짚어 주세요. ' + esc((D.CODES[misses[0].code] || {}).note || '');
     } else {
-      teacher = '모든 게이트를 한 번에 통과했어요. <b>판별식이 해의 개수를 정한다</b>를 학생이 직접 설명하게 해 보세요.';
+      teacher = '모든 게이트를 한 번에 통과했어요. <b>판별식이 해의 개수를 정하는 까닭</b>을 학생이 직접 설명하게 해 보세요.';
     }
     window.ArcadeReport.mount(el.report_mount, {
       title: run.mode === 'campaign' ? '수업 마무리 리포트'
@@ -1264,6 +1264,15 @@
     });
     var score = S ? S.score : 0;
     var modeBest = bestOf(run.mode);
+    /* 오답이 하나도 없던 판은 함정 카드 대신 그 판에 한 일을 남긴다 */
+    if (!misses.length) {
+      var mm = el.report_mount.querySelector('.rep-misses');
+      if (mm) {
+        mm.innerHTML = '<p class="rep-none">' + (run.total
+          ? '이번 판에는 함정에 걸리지 않았어요 — 게이트 ' + run.total + '개 중 ' + run.firstTry + '개를 첫 시도에 통과했습니다.'
+          : '이번 판에는 게이트를 통과하지 못했어요. 해를 대입해 확인하는 것부터 다시 시작해요.') + '</p>';
+      }
+    }
     var isNew = modeBest === score && score > 0;
     el.report_cert.innerHTML =
       '<div class="cert">' +

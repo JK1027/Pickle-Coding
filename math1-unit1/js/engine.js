@@ -117,8 +117,12 @@
     if (!m) return;
     m.classList.add("open");
     Sound.sfx.open();
+    /* 열 때마다 맨 위(제목·안내)부터 보이게 하고, 첫 칸 초점은 스크롤 없이 옮긴다.
+       예전에는 초점이 본문 아래 칸으로 가면서 모바일에서 모달 제목이 화면 밖으로 밀렸다. */
+    const card = m.querySelector(".modal-card");
+    if (card) card.scrollTop = 0;
     const focusable = m.querySelector("input, button:not(.close-x)");
-    if (focusable) setTimeout(() => focusable.focus(), 90);
+    if (focusable) setTimeout(() => { try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); } }, 90);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;

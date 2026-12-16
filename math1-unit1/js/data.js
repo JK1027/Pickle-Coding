@@ -778,7 +778,7 @@ const GAME = {
               found: "비상구는 금고와 연결되어 있다.",
             },
             {
-              id: "cabinet", x: 8, y: 36, label: "서류 캐비닛", icon: "▮",
+              id: "cabinet", x: 8, y: 42, label: "졸업 명부", icon: "▮",
               lines: [
                 { who: "narr", text: "캐비닛에는 3학년 졸업생 명부가 꽂혀 있다. 3년 전 페이지 가장 아래." },
                 { who: "narr", text: "'소수회 — 하린'이라는 이름이 흐리게 지워져 있다. 잉크만 남아 있다." },

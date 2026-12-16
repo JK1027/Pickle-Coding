@@ -81,7 +81,7 @@
     if (s.screen === 'report') { R[c.id].done = true; return 'report'; }
     if (s.screen !== 'play') return s.screen;
     if (c.drive === 'stop-lever' && s.kind === 'lever' && s.stage === 3) { R[c.id].done = true; freeze(q); return 'STOP lever'; }
-    if (c.drive === 'stop-frac' && s.q && s.q.indexOf('3x + 1') >= 0) { R[c.id].done = true; freeze(q); return 'STOP frac'; }
+    if (c.drive === 'stop-frac' && s.runners && s.runners.some(function (r) { return r.v.indexOf('√5)/2') >= 0; })) { R[c.id].done = true; freeze(q); return 'STOP frac'; }
     if (c.drive === 'stop-signal' && s.kind === 'signal' && s.stage === 4) { R[c.id].done = true; freeze(q); return 'STOP signal'; }
     if (s.phase !== 'run' || (s.sub && s.sub.phase === 'done')) return 'wait';
     if (s.kind === 'signal') { q.doors(s.roundObj.steps[s.stepIdx].answer); return 'signal'; }
@@ -109,7 +109,7 @@
       try { r.last = drive(f.contentWindow, c); }
       catch (e) { r.errs.push('drive ' + (e && e.message)); r.done = true; }
     });
-    var out = CFG.map(function (c) {
+    var out = CFG.filter(function (c) { return !solo || c.id === solo; }).map(function (c) {
       var r = R[c.id], f = document.getElementById('f-' + c.id);
       var w = f && f.contentWindow;
       var sc = '', res = '';

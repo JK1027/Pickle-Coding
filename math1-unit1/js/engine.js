@@ -9,8 +9,8 @@
   "use strict";
 
   const SAVE_KEY = "seventhDoor.ep01.v2"; /* 이름은 바꾸지 않는다 — 저장된 진행 기록이 사라진다 */
-  const DEFAULT_NAME = "탐정";
-  const ANON_NAMES = [DEFAULT_NAME, "이름 없는 기록자"];
+  const DEFAULT_NAME = "소율";
+  const ANON_NAMES = [DEFAULT_NAME, "탐정", "이름 없는 기록자"];
   const isAnonName = (n) => !n || ANON_NAMES.includes(n);
   const $ = (id) => document.getElementById(id);
   const pad = (n) => String(n).padStart(2, "0");
@@ -2410,27 +2410,44 @@
   }
   function parseFactorization(raw, target, primes) {
     let s = String(raw || "").toLowerCase().replace(/\s+/g, "");
-    s = s.replace(/[×xX*]/g, "*").replace(/[²³⁴⁵⁶⁷⁸⁹]/g, (c) => {
-      return { "²": "^2", "³": "^3", "⁴": "^4", "⁵": "^5", "⁶": "^6", "⁷": "^7", "⁸": "^8", "⁹": "^9" }[c] || "";
+    /* 곱셈 기호를 하나로 — ×, x, 가운뎃점(·⋅∙), *, ** */
+    s = s.replace(/[×xX·⋅∙✕]/g, "*").replace(/\*\*/g, "^");
+    s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => {
+      return { "⁰": "^0", "¹": "^1", "²": "^2", "³": "^3", "⁴": "^4", "⁵": "^5", "⁶": "^6", "⁷": "^7", "⁸": "^8", "⁹": "^9" }[c] || "";
     });
-    const eq = s.indexOf("=");
-    if (eq >= 0) s = s.slice(eq + 1);
-    s = s.replace(/\*\*/g, "*");
     if (!s) return null;
-    const map = {};
-    const parts = s.split("*").filter(Boolean);
-    for (const part of parts) {
-      const m = part.match(/^([0-9]+)(?:\^([0-9]+))?$/);
-      if (!m) return null;
-      const base = Number(m[1]);
-      const exp = m[2] ? Number(m[2]) : 1;
-      if (!primes.includes(base)) return { forbidden: base };
-      map[base] = (map[base] || 0) + exp;
+    const parseSide = (str) => {
+      if (!str) return null;
+      const map = {};
+      const parts = str.split("*").filter(Boolean);
+      if (!parts.length) return null;
+      for (const part of parts) {
+        const m = part.match(/^([0-9]+)(?:\^([0-9]+))?$/);
+        if (!m) return null;
+        const base = Number(m[1]);
+        const exp = m[2] ? Number(m[2]) : 1;
+        if (!primes.includes(base)) return { forbidden: base };
+        map[base] = (map[base] || 0) + exp;
+      }
+      let prod = 1;
+      Object.keys(map).forEach((k) => { prod *= Math.pow(Number(k), map[k]); });
+      if (prod !== target) return { product: prod };
+      return { map };
+    };
+    /* "12=2²×3"도 "2²×3=12"도 받는다 — 양쪽을 모두 읽어 보고, 소수 곱으로 읽히는 쪽을 쓴다 */
+    const sides = s.includes("=") ? s.split("=").filter(Boolean) : [s];
+    let fallback = null;
+    for (const side of sides) {
+      const res = parseSide(side);
+      if (!res) continue;
+      if (res.map) return res;
+      const looksLikeProduct = /[*^]/.test(side);
+      if (!fallback || (looksLikeProduct && !fallback.looksLikeProduct)) {
+        fallback = Object.assign({ looksLikeProduct }, res);
+      }
     }
-    let prod = 1;
-    Object.keys(map).forEach((k) => { prod *= Math.pow(Number(k), map[k]); });
-    if (prod !== target) return { product: prod };
-    return { map };
+    if (fallback) { delete fallback.looksLikeProduct; return fallback; }
+    return null;
   }
 
   function renderPrimeDial(body, pz, room, done) {
@@ -2546,6 +2563,30 @@
           return;
         }
       }
+      /* 식을 직접 입력한 경우 — Enter뿐 아니라 '다이얼 돌리기' 버튼으로도 같은 식을 읽는다 */
+      if (fbInput.value.trim() !== "") {
+        const res = parseFactorization(fbInput.value, pz.target, pz.primes);
+        if (!res) {
+          setFeedback(body, "soyul", "식을 읽을 수 없어. 2×2×3처럼 소수만의 곱으로 적어 줘.");
+          Sound.sfx.wrong();
+          try { fbInput.focus(); fbInput.select(); } catch (e) {}
+          return;
+        }
+        if (res.forbidden != null) {
+          setFeedback(body, "soyul", `${res.forbidden}은(는) 소수가 아니야. 소수 카드만 꽂을 수 있어.`);
+          Sound.sfx.wrong();
+          try { fbInput.focus(); fbInput.select(); } catch (e) {}
+          return;
+        }
+        if (res.product != null) {
+          const t = pz.productTraps && pz.productTraps[String(res.product)];
+          if (t) { fail(t.who, t.text); return; }
+          fail(pz.wrong.who, pz.wrong.text);
+          return;
+        }
+        applyMap(res.map);
+        fbInput.value = "";
+      }
       if (pz.forbidden && stateMap[pz.forbidden] > 0) {
         wrap.classList.add("stuck");
         Sound.sfx.lockClick();
@@ -2576,22 +2617,6 @@
     fbInput.addEventListener("keydown", (e) => {
       if (e.key !== "Enter") return;
       e.preventDefault();
-      const res = parseFactorization(fbInput.value, pz.target, pz.primes);
-      if (!res) {
-        setFeedback(body, "soyul", "식을 읽을 수 없어. 2×2×3처럼 소수만의 곱으로 적어 줘.");
-        return;
-      }
-      if (res.forbidden != null) {
-        setFeedback(body, "soyul", `${res.forbidden}은(는) 소수가 아니야. 소수 카드만 꽂을 수 있어.`);
-        return;
-      }
-      if (res.product != null) {
-        const t = pz.productTraps && pz.productTraps[String(res.product)];
-        if (t) { fail(t.who, t.text); return; }
-        fail(pz.wrong.who, pz.wrong.text);
-        return;
-      }
-      applyMap(res.map);
       submit();
     });
 

@@ -87,7 +87,13 @@
     return String(s === null || s === undefined ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
-  function plain(s) { return String(s || '').replace(/<[^>]*>/g, ''); }
+  var SUPMAP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', 'm': 'ᵐ', 'n': 'ⁿ', '+': '⁺', '−': '⁻', '-': '⁻' };
+  function plain(s) {
+    return String(s || '').replace(/<sup>(.*?)<\/sup>/g, function (_, t) {
+      return t.split('').map(function (ch) { return SUPMAP[ch] || ch; }).join('');
+    }).replace(/<[^>]*>/g, '');
+  }
+  function supHtml(s) { return esc(s).replace(/\^(-?[0-9])/g, '<sup>$1</sup>'); }
   function now() { return Date.now(); }
   function elapsed() {
     if (!run) return 0;
@@ -626,7 +632,7 @@
   function feed(kind, title, body) {
     if (!el.feed) return;
     el.feed.className = 'feed on' + (kind === 'good' ? ' good' : '');
-    el.feed.innerHTML = '<span class="ft">' + esc(title) + '</span><span class="fb">' + body + '</span>';
+    el.feed.innerHTML = '<span class="ft">' + esc(title).replace(/\^(-?[0-9])/g, '<sup>$1</sup>') + '</span><span class="fb">' + body + '</span>';
     clearTimeout(feed._t);
     feed._t = setTimeout(function () { el.feed.classList.remove('on'); }, 3200);
   }
@@ -729,7 +735,7 @@
     setTimeout(function () { if (screen === 'play') SFX.play('tower'); }, 120);
     bumpFever();
     if (S.combo >= 3) comboPop('COMBO ' + S.combo);
-    feed('good', '정답', '<b>' + esc(task.out) + '</b> — ' + esc(task.fb || ''));
+    feed('good', '정답', '<b>' + supHtml(task.out) + '</b> — ' + esc(task.fb || ''));
     run.answers.push(task.out || '');
     syncHud(); syncSide();
   }
@@ -910,7 +916,7 @@
       var list = (run.answers || []).slice(-12);
       el.report_carts.innerHTML = list.length
         ? '<div class="rep-carts"><h3>이번 판에 세운 식</h3><div class="rc-row">' +
-          list.map(function (a) { return '<span class="rc">' + esc(a) + '</span>'; }).join('') +
+          list.map(function (a) { return '<span class="rc">' + supHtml(a) + '</span>'; }).join('') +
           '</div></div>'
         : '';
     }

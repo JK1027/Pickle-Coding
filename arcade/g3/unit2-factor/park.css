@@ -664,3 +664,7 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   #chips .chip span{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #chips .chip b{min-width:15px;height:15px;font-size:9px;padding:0 2px}
 }
+
+/* 수식 위첨자 — 리포트·피드백 카드에서 줄 높이를 흔들지 않게 */
+sup{line-height:0}
+.feed sup,.rc sup{font-size:.68em;vertical-align:super}

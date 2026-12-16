@@ -240,9 +240,9 @@
       boss: mode === 'campaign' && st.boss ? { hp: 4, max: 4, hit: 0, line: energy, maxLine: Math.max(energy, 1) } : null,
       chipsSig: '', L: null, stageGuide: []
     };
+    syncHud(); syncSide(); syncChips();
     layout();
     show('play');
-    syncHud(); syncSide(); syncChips();
     if (mode === 'campaign') startRound(0);
     else nextGenerated();
     showBanner();

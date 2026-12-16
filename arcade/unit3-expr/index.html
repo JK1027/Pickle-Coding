@@ -63,9 +63,21 @@
   .hud-time.on{display:inline-block}
   .hud-time.hot{animation:pulseHot .8s ease-in-out infinite}
   @keyframes pulseHot{0%,100%{opacity:1}50%{opacity:.45}}
-  .fever-badge{display:none;font-size:9.5px;font-weight:900;letter-spacing:.08em;color:#3a2500;background:linear-gradient(120deg,#ffe681,#ffc53d);border-radius:999px;padding:2px 7px;box-shadow:0 2px 0 #d99a00}
-  .fever-badge.on{display:inline-block;animation:pillBump .4s ease}
+  .fever-badge{display:none;font-size:9.5px;font-weight:900;letter-spacing:.08em;color:#3a2500;border-radius:999px;padding:2px 7px;box-shadow:0 2px 0 #d99a00;
+    background:linear-gradient(90deg,#ffc53d calc(var(--ff,1)*100%),#ffedb8 0)}
+  .fever-badge.on{display:inline-block;animation:feverPulse .85s ease-in-out infinite alternate}
+  .fever-badge.ending{animation:feverEnding .26s ease-in-out infinite;color:#8f1d33}
   @keyframes pillBump{0%{transform:scale(1)}40%{transform:scale(1.16)}100%{transform:scale(1)}}
+  @keyframes feverPulse{from{transform:scale(1);box-shadow:0 2px 0 #d99a00,0 0 0 rgba(255,197,61,0)}to{transform:scale(1.09);box-shadow:0 2px 0 #d99a00,0 0 14px rgba(255,197,61,.85)}}
+  @keyframes feverEnding{0%,100%{opacity:1;transform:scale(1.06)}50%{opacity:.45;transform:scale(1)}}
+  .combo-pill{display:none;font-size:10px;font-weight:900;color:#a97500;background:linear-gradient(180deg,#fffdf4,#fff3d6);
+    border:1.5px solid #ffe0a0;border-radius:999px;padding:2px 8px;box-shadow:0 2px 0 #ffe6b0;white-space:nowrap}
+  .combo-pill.on{display:inline-block}
+  .combo-pill.fever{color:#fff;background:linear-gradient(120deg,#f0713c,#e0539a);border-color:#e0539a;box-shadow:0 2px 0 #b83a7d,0 0 12px rgba(224,83,154,.45)}
+  .combo-pill.bump{animation:pillBump .38s ease}
+  .score{display:inline-block}
+  .score.bump{animation:scoreBump .42s cubic-bezier(.2,1.5,.4,1)}
+  @keyframes scoreBump{0%{transform:scale(1)}40%{transform:scale(1.35);color:#e0539a}100%{transform:scale(1)}}
   .hearts{display:flex;gap:1px;flex:0 0 auto;font-size:12px;line-height:1;letter-spacing:-1px}
   .hearts .h{color:#ff8fa3;filter:drop-shadow(0 1px 0 #fff)}
   .hearts .h.off{color:#e3eaf3}
@@ -76,7 +88,7 @@
   .play-head{flex:0 0 auto;margin:0 auto;width:100%}
   .timerbar{display:none;height:5px;border-radius:99px;background:#e3ecf5;overflow:hidden;margin:3px 2px}
   .timerbar.on{display:block}
-  .timerbar i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#ffc53d,#ff9f43)}
+  .timerbar i{display:block;height:100%;width:100%;border-radius:99px;background:linear-gradient(90deg,#ffc53d,#ff9f43);transform-origin:left center}
   .timerbar i.low{background:linear-gradient(90deg,#ff8fa3,#ff6b6b)}
 
   /* --------------------------------------------------------- 주문 카드 */
@@ -100,7 +112,12 @@
     box-shadow:0 0 0 6px #fff,0 0 0 7px var(--pk-line),0 18px 34px rgba(31,71,110,.18);
     touch-action:none;overscroll-behavior:contain;user-select:none;-webkit-user-select:none}
   #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-  body.fever .canvas-wrap{box-shadow:0 0 0 6px #fff,0 0 0 7px #ffe6a8,0 0 0 11px rgba(255,197,61,.35),0 20px 40px rgba(224,163,0,.25)}
+  body.fever .canvas-wrap{box-shadow:0 0 0 6px #fff,0 0 0 7px #ffe6a8,0 0 0 11px rgba(255,197,61,.35),0 20px 40px rgba(224,163,0,.25);
+    animation:feverGlow 1s ease-in-out infinite alternate}
+  @keyframes feverGlow{from{box-shadow:0 0 0 6px #fff,0 0 0 7px #ffe6a8,0 0 0 10px rgba(255,197,61,.30),0 20px 40px rgba(224,163,0,.22)}
+    to{box-shadow:0 0 0 6px #fff,0 0 0 7px #ffd166,0 0 0 15px rgba(255,160,40,.5),0 20px 46px rgba(224,120,0,.38)}}
+  .order.in{animation:orderIn .38s cubic-bezier(.2,1.4,.4,1) both}
+  @keyframes orderIn{from{opacity:.35;transform:translateY(-9px) scale(.965)}to{opacity:1;transform:none}}
 
   /* ------------------------------------------------------------- 피드백 */
   .feed{position:absolute;left:50%;top:7px;transform:translateX(-50%) translateY(-6px);z-index:7;display:block;
@@ -147,7 +164,9 @@
   .clear-conc{font-size:14px;color:var(--pk-soft);margin:0 0 18px;line-height:1.7;max-width:28em}
   .clear-conc b{color:var(--pk-ink)}
   .clear-rows{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:22px}
-  .clear-rows div{background:#fff;border:1.5px solid var(--pk-line);border-radius:14px;padding:8px 14px;min-width:82px;box-shadow:0 3px 0 #edf3f9}
+  .clear-rows div{background:#fff;border:1.5px solid var(--pk-line);border-radius:14px;padding:8px 14px;min-width:82px;box-shadow:0 3px 0 #edf3f9;animation:pop .5s cubic-bezier(.2,1.5,.4,1) both}
+  .clear-rows div:nth-child(2){animation-delay:.09s}
+  .clear-rows div:nth-child(3){animation-delay:.18s}
   .clear-rows span{display:block;font-size:10px;color:var(--pk-dim);margin-bottom:2px}
   .clear-rows b{font-size:18px;font-weight:800}
   .clear-rows b em{font-style:normal;font-size:11.5px;color:var(--pk-soft);font-weight:600;margin-left:2px}
@@ -209,11 +228,43 @@
   .pause-sound .btn{min-width:96px}
   .pause-note{margin:10px 0 0;font-size:10.5px;color:var(--pk-dim);line-height:1.55}
 
+  /* ------------------------------------------------- 오답 일시정지 카드 (D)
+     .feed(pointer-events:none)를 재활용하지 않는다 — 오버레이·카드·버튼 모두
+     pointer-events:auto를 명시해 확인 버튼이 반드시 눌리게 한다. */
+  .wrong-pause{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;
+    padding:16px;background:rgba(20,40,60,.45);backdrop-filter:blur(6px);pointer-events:auto}
+  .wrong-pause.on{display:flex}
+  .wrong-card{width:100%;max-width:400px;max-height:88dvh;overflow:auto;background:#fff;border:2px solid #ffd0d9;
+    border-radius:24px;padding:19px 19px 16px;box-shadow:0 22px 48px rgba(120,40,70,.3);
+    animation:pop .28s cubic-bezier(.2,1.4,.4,1) both;pointer-events:auto}
+  .wrong-k{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:#c2455e;font-weight:800}
+  .wrong-card h3{margin:5px 0 12px;font-size:20px;letter-spacing:-.02em;color:var(--pk-ink)}
+  .wrong-rows{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+  .wrong-row{display:flex;align-items:center;justify-content:space-between;gap:12px;border-radius:14px;padding:9px 13px}
+  .wrong-row span{font-size:11px;font-weight:800;flex:0 0 auto}
+  .wrong-row b{font-family:var(--mono);font-size:16px;font-weight:900;text-align:right;word-break:break-all}
+  .wrong-row.bad{background:#fff1f4;border:1.5px solid #ffd0d9}
+  .wrong-row.bad span{color:#c2455e}
+  .wrong-row.bad b{color:#a3344a;text-decoration:line-through;text-decoration-thickness:2px}
+  .wrong-row.good{background:#eefaf2;border:1.5px solid #bfe9cf}
+  .wrong-row.good span{color:#1f8a72}
+  .wrong-row.good b{color:#14663f}
+  .wrong-why{background:#fffdf4;border:1.5px solid #ffe6b0;border-radius:14px;padding:10px 13px;margin-bottom:14px}
+  .wrong-why b{display:block;font-size:12.5px;color:#8a6100;margin-bottom:3px}
+  .wrong-why p{margin:0;font-size:12.5px;line-height:1.6;color:var(--pk-soft)}
+  .wrong-ok{width:100%;pointer-events:auto;cursor:pointer}
+  .wrong-count{display:none;width:150px;height:150px;border-radius:50%;place-items:center;background:#fff;
+    border:3px solid var(--pk-gold);box-shadow:0 18px 40px rgba(31,71,110,.3);
+    font-family:var(--mono);font-size:76px;font-weight:900;color:#c48d00;pointer-events:auto}
+  .wrong-count.on{display:grid;animation:wrongCount .7s ease both}
+  @keyframes wrongCount{0%{transform:scale(1.35);opacity:0}25%{opacity:1}100%{transform:scale(.94);opacity:.92}}
+
   /* --------------------------------------------------------------- juice */
   .combo-pop{position:fixed;z-index:60;left:50%;top:22%;transform:translate(-50%,0);opacity:0;pointer-events:none;
     font-family:var(--mono);font-weight:900;font-size:26px;color:#c48d00;text-shadow:0 2px 0 #fff,0 0 18px rgba(255,197,61,.7)}
   .combo-pop.show{animation:comboPop .9s cubic-bezier(.2,1.4,.4,1) both}
-  .combo-pop.fever{font-size:30px;color:#e0539a}
+  .combo-pop.fever{font-size:34px;color:#e0539a;letter-spacing:.04em}
+  .combo-pop.break{font-size:20px;color:#e2576f;text-shadow:0 2px 0 #fff,0 0 14px rgba(226,87,111,.45)}
   @keyframes comboPop{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}18%{opacity:1;transform:translate(-50%,0) scale(1.1)}70%{opacity:1;transform:translate(-50%,-8px) scale(1)}100%{opacity:0;transform:translate(-50%,-26px) scale(.96)}}
   .toast{position:fixed;z-index:60;left:50%;bottom:16%;transform:translateX(-50%);background:#fff;border:1.5px solid #d2e0ee;
     color:var(--pk-ink);font-size:12.5px;font-weight:800;padding:9px 16px;border-radius:999px;
@@ -264,10 +315,10 @@
     .o-ask{font-size:10px}
   }
   @media (prefers-reduced-motion:reduce){
-    .screen,.feed,.clear-badge,.combo-pop,.cert{animation:none!important}
+    .screen,.feed,.clear-badge,.clear-rows div,.combo-pop,.combo-pill,.fever-badge,.score,.order.in,.cert,.wrong-card,.wrong-count,body.fever .canvas-wrap{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=30">
+<link rel="stylesheet" href="./park.css?v=31">
 <script>window.__errs=[];window.addEventListener('error',function(e){window.__errs.push(String(e.message)+' @'+(e.filename||'')+':'+e.lineno);});</script>
 </head>
 <body>
@@ -287,12 +338,13 @@
       <div class="t-copy">
         <p class="kicker">중1 수학 · 3단원 · 문자와 식</p>
         <h1>수식 레시피<span class="sub">컨베이어 공방</span></h1>
-        <p class="lead">벨트 위로 흐르는 <b>재료(항)</b>를 골라 담고, 같은 항끼리 <b>끌어다 붙여</b> 한 접시로 정리해요. 방정식은 <b>양팔저울</b>에 역연산 탄환을 쏴서 양변을 똑같이 깎아 x를 꺼냅니다.<br>주문을 정확히 서빙할수록 <b>콤보와 피버</b>가 붙어요.</p>
+        <p class="lead">벨트 위로 <b>한 번만 지나가는 재료(항)</b> 중 정답만 골라 담고(오답을 담으면 −40점, 정답을 놓치면 주문 실패), 같은 항끼리 <b>끌어다 붙여</b> 한 접시로 정리해요. 방정식은 <b>양팔저울</b>에 역연산 탄환을 쏴서 양변을 똑같이 깎아 x를 꺼냅니다.<br>주문을 정확히 서빙할수록 <b>콤보와 피버</b>가 붙어요.</p>
         <div class="facts">
           <span>5스테이지 · 주문 63개</span>
           <span>기호 생략 · 대입 · 동류항 · 등식</span>
           <span>약 20분</span>
           <span>오개념 리포트</span>
+          <span>손님 줄 · 코인으로 공방 성장</span>
         </div>
         <div class="t-cta">
           <button class="btn lime xl" id="btn-start" type="button">공방 열기 <span class="k">Enter</span></button>
@@ -300,7 +352,7 @@
         </div>
         <div class="t-modes">
           <button class="mode-card" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>60초 동안 주문 폭주 · 점수 등급</span></button>
-          <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 웨이브</b><span>하트 3 · 30초마다 벨트가 빨라져요</span></button>
+          <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 웨이브</b><span>하트 3 · 갈수록 벨트가 빨라져요</span></button>
         </div>
         <p class="t-best" id="title-best">아직 기록이 없어요</p>
         <button class="t-reset" id="btn-reset" type="button">이 기기 기록 지우기</button>
@@ -356,7 +408,8 @@
           <div class="dots" id="hud-dots"></div>
           <div class="hud-right">
             <span class="hud-time" id="hud-time">30초</span>
-            <span class="fever-badge" id="hud-fever">FEVER</span>
+            <span class="combo-pill" id="hud-combo"></span>
+            <span class="fever-badge" id="hud-fever">FEVER ×2</span>
             <div class="hearts" id="hud-hearts" aria-label="하트"></div>
             <span class="score" id="hud-score">0</span>
           </div>
@@ -367,6 +420,14 @@
             <div class="o-ask"><span id="o-tag">주문 ①</span> <span id="o-ask2">곱셈 기호를 생략하면?</span></div>
             <div class="o-ex" id="o-ex">3 × a</div>
             <div class="o-aim" id="o-aim"></div>
+          </div>
+          <div class="shop-strip" id="shop-strip" aria-label="손님 대기 줄과 공방 성장">
+            <div class="shop-box" id="shop-box" data-level="1">
+              <div class="shop-top"><span id="shop-lv">🛖 Lv.1 작은 공방</span><span class="shop-coins" id="shop-coins">🪙 0</span></div>
+              <div class="shop-prog" aria-hidden="true"><i id="shop-prog-fill"></i></div>
+              <div class="shop-next" id="shop-next">다음 업그레이드까지 🪙100</div>
+            </div>
+            <ol class="cust-queue" id="cust-queue" aria-label="손님 4명 대기 줄"></ol>
           </div>
           <div class="timerbar" id="timerbar"><i id="timerfill"></i></div>
         </div>
@@ -379,7 +440,7 @@
         </div>
 
         <div class="controls">
-          <p class="prompt" id="prompt">벨트에서 알맞은 답을 골라 오븐에 넣어요</p>
+          <p class="prompt" id="prompt">정답만 담기 · 오답 담으면 −40 · 정답 놓치면 실패</p>
         </div>
       </div>
 
@@ -387,14 +448,14 @@
         <section class="pk-card">
           <h3 class="pk-h"><span class="pk-ico">🎮</span>조작</h3>
           <div class="pk-keys">
-            <div class="pk-key"><kbd>탭</kbd><span>벨트 재료 집기</span></div>
+            <div class="pk-key"><kbd>탭</kbd><span>정답 재료만 담기</span></div>
             <div class="pk-key"><kbd>끌기</kbd><span>항을 붙이기</span></div>
             <div class="pk-key"><kbd>1 2 3 4</kbd><span>같은 조작</span></div>
             <div class="pk-key"><kbd>Enter</kbd><span>첫 번째 재료</span></div>
             <div class="pk-key"><kbd>M</kbd><span>소리</span></div>
             <div class="pk-key"><kbd>Esc</kbd><span>일시정지</span></div>
           </div>
-          <p class="pk-note">칩을 <b>끌어다 다른 항 위에</b> 놓으면 합체됩니다. 탭 두 번도 같아요.</p>
+          <p class="pk-note">후보 칩은 <b>한 번만 지나가요</b>. 오답은 그냥 보내고 정답만 담으세요 — 오답을 담으면 −40점, 정답이 떠나면 주문 실패예요. 칩을 <b>끌어다 다른 항 위에</b> 놓으면 합체됩니다.</p>
         </section>
         <section class="pk-card">
           <h3 class="pk-h"><span class="pk-ico">🧠</span>이번 판 함정</h3>
@@ -406,6 +467,8 @@
             <div class="pk-item"><i>⚖</i><div><b>양변에 똑같이</b><span>등식은 양쪽을 같이 바꿔요</span></div></div>
             <div class="pk-item"><i>＝</i><div><b>같은 항만</b><span>문자 부분이 같아야 합쳐져요</span></div></div>
             <div class="pk-item"><i>🔥</i><div><b>3연속 피버</b><span>정답 3연속이면 점수 2배</span></div></div>
+            <div class="pk-item"><i>🚧</i><div><b>정답만 담기</b><span>오답 −40 · 정답 놓치면 실패</span></div></div>
+            <div class="pk-item"><i>🪙</i><div><b>빠른 서빙 팁</b><span>인내심이 남을수록 팁이 커요</span></div></div>
           </div>
         </section>
       </aside>
@@ -467,13 +530,28 @@
   </div>
 </div>
 
+<!-- ============================================== 오답 일시정지 카드 (D) -->
+<div class="wrong-pause" id="wrong-pause" role="dialog" aria-modal="true" aria-labelledby="wrong-title">
+  <div class="wrong-card" id="wrong-card">
+    <span class="wrong-k">잠깐 멈춤 · 오답 확인</span>
+    <h3 id="wrong-title">아쉬워요, 여기서 짚고 가요</h3>
+    <div class="wrong-rows">
+      <div class="wrong-row bad"><span>내가 고른 답</span><b id="wrong-chosen">—</b></div>
+      <div class="wrong-row good"><span>정답</span><b id="wrong-correct">—</b></div>
+    </div>
+    <div class="wrong-why"><b id="wrong-code"></b><p id="wrong-note"></p></div>
+    <button class="btn lime wrong-ok" id="wrong-ok" type="button">확인했어요</button>
+  </div>
+  <div class="wrong-count" id="wrong-count" aria-live="polite"></div>
+</div>
+
 <!-- ============================================================== HELP -->
 <div class="help" id="help">
   <div class="help-card">
     <h3>조작 한눈에</h3>
     <p class="sub">터치·마우스·키보드 어느 쪽으로도 끝까지 플레이할 수 있어요.</p>
     <div class="help-formula" id="help-formula"></div>
-    <div class="help-row"><span>재료 집기</span><kbd>벨트 칩 탭 / 1~4</kbd></div>
+    <div class="help-row"><span>재료 담기</span><kbd>벨트 칩 탭 / 1~4 (보이는 칩만)</kbd></div>
     <div class="help-row"><span>동류항 합체</span><kbd>끌어다 붙이기 / 탭 두 번</kbd></div>
     <div class="help-row"><span>역연산 발사</span><kbd>연산 칩 탭</kbd></div>
     <div class="help-row"><span>일시정지</span><kbd>✕ / Esc</kbd></div>
@@ -481,7 +559,10 @@
     <p class="help-note"><b>2x + 3 − x + 5</b>는 2x와 −x, 3과 5를 각각 붙여 <b>x + 8</b>이 돼요.<br>
       <b>2x</b>에 x = −3을 넣으면 2 × (−3) = <b>−6</b> — 계수부터 곱해요.<br>
       방정식은 <b>양변에 같은 연산</b>을 해야 저울이 수평을 지켜요. 붙은 수를 먼저 없애고, 마지막에 계수로 나눠요.<br>
+      후보 칩은 <b>한 번만 지나가요</b>. 오답은 그냥 보내고 <b>정답만</b> 담으세요 — 오답을 담으면 <b>−40점</b>, 정답이 벨트를 떠나면 그 <b>주문은 실패</b>로 쌓여요. 벨트는 캠페인 초반엔 천천히, 후반·타임어택·무한에서는 갈수록 빨라져요.<br>
       <b>3연속 정답이면 피버</b>(점수 2배).</p>
+      <b>3연속 정답이면 피버</b>(점수 2배).<br>
+      앞 손님의 <b>인내심 게이지</b>가 남을수록 서빙 <b>팁</b>이 커지고, 누적 코인이 차면 공방이 <b>Lv.5까지 자동으로 성장</b>해요.</p>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
   </div>
 </div>
@@ -492,8 +573,8 @@
 <script src="../js/save.js?v=2"></script>
 <script src="../js/report.js?v=28"></script>
 <script src="./js/data.js?v=29"></script>
-<script src="./js/art.js?v=28"></script>
-<script src="./js/audio.js?v=29"></script>
-<script src="./js/engine.js?v=34"></script>
+<script src="./js/art.js?v=29"></script>
+<script src="./js/audio.js?v=30"></script>
+<script src="./js/engine.js?v=35"></script>
 </body>
 </html>

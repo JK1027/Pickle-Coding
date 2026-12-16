@@ -12,7 +12,10 @@
   try { if (localStorage.getItem(STORE) === '0') enabled = false; } catch (e) {}
 
   function ensure() {
-    if (ac) { if (ac.state === 'suspended') ac.resume(); return ac; }
+    if (ac) {
+      if (ac.state === 'suspended') { var rp = ac.resume(); if (rp && rp.catch) rp.catch(function () {}); }
+      return ac;
+    }
     var AC = global.AudioContext || global.webkitAudioContext;
     if (!AC) return null;
     try {
@@ -47,41 +50,55 @@
   }
 
   function tone(o) {
-    if (!enabled) return;
+    if (!enabled || !o || !isFinite(o.freq) || o.freq <= 0) return;
     if (voices >= MAX_VOICES) return;
     var c = ensure(); if (!c) return;
-    var t0 = o.at !== undefined ? o.at : c.currentTime + (o.delay || 0);
-    var dur = o.dur || 0.12;
+    var t0 = (o.at !== undefined && isFinite(o.at)) ? o.at : c.currentTime + (isFinite(o.delay) ? o.delay : 0);
+    var dur = (isFinite(o.dur) && o.dur > 0) ? o.dur : 0.12;
     var osc = c.createOscillator(), g = c.createGain();
     osc.type = o.type || 'sine';
     osc.frequency.setValueAtTime(o.freq, t0);
-    if (o.slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, o.slide), t0 + dur);
-    var peak = o.gain === undefined ? 0.07 : o.gain;
+    if (isFinite(o.slide) && o.slide > 0) osc.frequency.exponentialRampToValueAtTime(Math.max(30, o.slide), t0 + dur);
+    var peak = (o.gain === undefined || !isFinite(o.gain) || o.gain <= 0) ? 0.07 : o.gain;
     g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(peak, t0 + (o.attack || 0.01));
+    g.gain.exponentialRampToValueAtTime(peak, t0 + ((isFinite(o.attack) && o.attack > 0) ? o.attack : 0.01));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     osc.connect(g); g.connect(o.dst || master);
     voices++;
-    osc.onended = function () { voices = Math.max(0, voices - 1); };
+    osc.onended = function () {
+      voices = Math.max(0, voices - 1);
+      try { osc.disconnect(); g.disconnect(); } catch (e) {}
+    };
     osc.start(t0); osc.stop(t0 + dur + 0.04);
   }
 
+  /* 노이즈 버퍼는 길이·감쇠가 같으면 재사용한다 — BGM 햇이 8분음표마다 버퍼를 새로 만들던 것 방지 */
+  var noiseCache = {}, noiseCacheN = 0;
   function noise(o) {
-    if (!enabled) return;
+    if (!enabled || !o) return;
     var c = ensure(); if (!c) return;
-    var t0 = o.at !== undefined ? o.at : c.currentTime + (o.delay || 0);
-    var dur = o.dur || 0.18;
+    var t0 = (o.at !== undefined && isFinite(o.at)) ? o.at : c.currentTime + (isFinite(o.delay) ? o.delay : 0);
+    var dur = (isFinite(o.dur) && o.dur > 0) ? o.dur : 0.18;
+    var pow = (isFinite(o.pow) && o.pow > 0) ? o.pow : 2.4;
     var len = Math.max(1, Math.floor(c.sampleRate * dur));
-    var buf = c.createBuffer(1, len, c.sampleRate);
-    var d = buf.getChannelData(0);
-    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, o.pow || 2.4);
+    var key = len + '|' + pow;
+    var buf = noiseCache[key];
+    if (!buf) {
+      buf = c.createBuffer(1, len, c.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, pow);
+      if (noiseCacheN > 24) { noiseCache = {}; noiseCacheN = 0; }
+      noiseCache[key] = buf; noiseCacheN++;
+    }
     var src = c.createBufferSource(); src.buffer = buf;
     var f = c.createBiquadFilter();
     f.type = o.filter || 'bandpass';
-    f.frequency.value = o.freq || 1400;
-    f.Q.value = o.q || 0.9;
-    var g = c.createGain(); g.gain.value = o.gain === undefined ? 0.16 : o.gain;
+    f.frequency.value = (isFinite(o.freq) && o.freq > 0) ? o.freq : 1400;
+    f.Q.value = (isFinite(o.q) && o.q > 0) ? o.q : 0.9;
+    var g = c.createGain();
+    g.gain.value = (o.gain === undefined || !isFinite(o.gain) || o.gain < 0) ? 0.16 : o.gain;
     src.connect(f); f.connect(g); g.connect(o.dst || master);
+    src.onended = function () { try { src.disconnect(); f.disconnect(); g.disconnect(); } catch (e) {} };
     src.start(t0); src.stop(t0 + dur + 0.02);
   }
 
@@ -354,12 +371,12 @@
           break;
         case 'combo':
           /* 연속 성공 — 콤보가 쌓일수록 음이 올라간다 (공방 마림바) */
-          var cn = Math.max(0, Math.min(9, opt.n || 0));
+          var cn = Math.max(0, Math.min(9, isFinite(opt.n) ? opt.n : 0));
           tone({ type: 'triangle', freq: 660 * Math.pow(2, cn / 12), dur: 0.09, gain: 0.045 });
           tone({ type: 'sine', freq: 990 * Math.pow(2, cn / 12), dur: 0.13, gain: 0.026, delay: 0.03 });
         case 'countdown':
           /* 타임어택 막판 카운트 — 남은 초가 줄수록 높고 또렷하게 */
-          var cd = Math.max(1, Math.min(5, opt.n || 5));
+          var cd = Math.max(1, Math.min(5, isFinite(opt.n) ? opt.n : 5));
           tone({ type: 'square', freq: 1120 + (5 - cd) * 130, dur: 0.055, gain: 0.028 });
           noise({ dur: 0.03, gain: 0.018, freq: 5200, q: 2.2, pow: 2.6 });
           break;

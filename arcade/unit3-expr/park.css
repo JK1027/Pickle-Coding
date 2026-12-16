@@ -336,6 +336,10 @@ body.fever .canvas-wrap{
 }
 .combo-pop{color:#c48d00 !important;text-shadow:0 2px 0 #fff,0 0 18px rgba(255,197,61,.7) !important}
 .combo-pop.fever{color:#e0539a !important;text-shadow:0 2px 0 #fff,0 0 20px rgba(224,83,154,.6) !important}
+.combo-pop.break{color:#e2576f !important;text-shadow:0 2px 0 #fff,0 0 14px rgba(226,87,111,.45) !important}
+.combo-pill{color:#a97500;border-color:#ffe0a0;box-shadow:0 2px 0 #ffe6b0}
+.combo-pill.fever{color:#fff;border-color:#e0539a}
+.fever-badge{box-shadow:0 2px 0 #d99a00}
 
 /* ==========================================================================
    3단 반응형 — PC 아케이드 콘솔 (좌 · 캐비닛 · 우)
@@ -514,4 +518,171 @@ body.fever .canvas-wrap{
   .screen[data-screen="title"] .t-best{margin-top:8px;font-size:10.5px}
   .screen[data-screen="title"] .t-reset{margin-top:2px;font-size:10px}
   .screen[data-screen="title"] .t-art{max-height:150px;min-height:0}
+}
+
+/* ==========================================================================
+   영역 B — 손님 주문 큐 · 인내심 게이지 · 돈/업그레이드 성장
+   주문 카드 아래 한 줄: 왼쪽 공방(레벨·누적 코인·다음 업그레이드 진행),
+   오른쪽 손님 4명 줄(앞 손님 = 지금 주문, 인내심 게이지).
+   ========================================================================== */
+.shop-strip{
+  display:flex;gap:8px;align-items:stretch;
+  width:100%;max-width:880px;margin:6px auto 2px;
+}
+.shop-box{
+  flex:0 0 168px;min-width:0;
+  background:linear-gradient(180deg,#fffdf6,#fff6e2);
+  border:2px solid #ffe0a0;border-radius:16px;
+  padding:6px 10px 7px;
+  box-shadow:0 4px 0 #ffe6b0,0 10px 22px rgba(224,163,0,.14);
+  display:flex;flex-direction:column;justify-content:center;gap:4px;
+  transition:background .4s,border-color .4s,box-shadow .4s;
+}
+.shop-box[data-level="2"]{background:linear-gradient(180deg,#f4fbff,#e6f4ff);border-color:#bcdfff;box-shadow:0 4px 0 #cfe8ff,0 10px 22px rgba(77,171,247,.16)}
+.shop-box[data-level="3"]{background:linear-gradient(180deg,#f4fff8,#e2f8ec);border-color:#a9e8c4;box-shadow:0 4px 0 #c2f0d4,0 10px 22px rgba(78,203,113,.16)}
+.shop-box[data-level="4"]{background:linear-gradient(180deg,#fff8e0,#ffe9a8);border-color:#ffc53d;box-shadow:0 4px 0 #f2b52c,0 12px 26px rgba(224,163,0,.26)}
+.shop-box[data-level="5"]{
+  background:linear-gradient(120deg,#fff3d6,#ffe0ec 38%,#e0f2ff 72%,#e6ffe9);
+  border-color:#ffb84d;box-shadow:0 4px 0 #f2b52c,0 0 0 3px rgba(255,197,61,.35),0 14px 30px rgba(224,163,0,.30);
+}
+.shop-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+#shop-lv{font-size:12px;font-weight:900;color:var(--pk-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shop-coins{font-family:var(--mono);font-size:13px;font-weight:900;color:#c48d00;white-space:nowrap}
+.shop-coins.bump{animation:coinBump .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes coinBump{0%{transform:scale(1)}35%{transform:scale(1.35) rotate(-3deg)}100%{transform:scale(1)}}
+.shop-prog{height:7px;border-radius:99px;background:#e9eef5;overflow:hidden}
+.shop-prog i{
+  display:block;height:100%;width:0;border-radius:99px;
+  background:linear-gradient(90deg,#ffe681,#ffc53d,#ff9f43);
+  transition:width .55s cubic-bezier(.2,1.2,.4,1);
+}
+.shop-next{font-size:9.5px;font-weight:700;color:var(--pk-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.cust-queue{
+  flex:1 1 auto;min-width:0;
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
+  list-style:none;margin:0;padding:0;
+}
+.cust{
+  display:flex;align-items:center;gap:7px;min-width:0;
+  background:rgba(255,255,255,.92);
+  border:1.5px solid var(--pk-line);border-radius:16px;
+  padding:5px 8px;
+  box-shadow:0 3px 0 #edf3f9;
+  transition:border-color .25s,background .25s,opacity .25s,transform .25s;
+}
+.cust.front{
+  background:linear-gradient(180deg,#fffdf4,#fff3d6);
+  border-color:var(--pk-gold);
+  box-shadow:0 4px 0 #ffe0a0,0 10px 20px rgba(224,163,0,.18);
+  transform:translateY(-1px);
+}
+.cust.empty{border-style:dashed;opacity:.55;box-shadow:none}
+.cust.timeout{opacity:.6;filter:grayscale(.5)}
+.cust.served{background:linear-gradient(180deg,#f4fff8,#e6fbe9);border-color:#8fd8a9}
+.cust.annoyed{animation:custShake .32s ease}
+@keyframes custShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.cust-face{
+  position:relative;flex:0 0 auto;
+  width:36px;height:36px;border-radius:50%;
+  display:grid;place-items:center;font-size:23px;line-height:1;
+  background:var(--face-bg,#fff3d6);
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.06);
+}
+.cust.empty .cust-face{background:#eef3f9;color:var(--pk-dim);font-size:16px;font-weight:900}
+.cust.served .cust-face::after{
+  content:"💛";position:absolute;right:-7px;top:-9px;font-size:13px;
+  animation:coinBump .6s cubic-bezier(.2,1.6,.4,1);
+}
+.cust-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.cust-order{
+  font-family:var(--mono);font-size:11.5px;font-weight:900;color:var(--pk-ink);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;
+}
+.cust-label{
+  font-size:9.5px;font-weight:800;color:var(--pk-dim);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;
+}
+.cust.front .cust-label{color:#a97500}
+.cust.served .cust-label{color:#1f8a4d}
+.patience{display:block;height:6px;border-radius:99px;background:#e3ecf5;overflow:hidden}
+.patience i{
+  display:block;height:100%;border-radius:99px;
+  background:linear-gradient(90deg,#4ecb71,#8fd8c9);
+  transition:width .12s linear,background .3s;
+}
+.cust.mid .patience i{background:linear-gradient(90deg,#ffc53d,#ff9f43)}
+.cust.low .patience i{background:linear-gradient(90deg,#ff8fa3,#ff6b6b)}
+.cust.low{animation:patiencePulse .7s ease-in-out infinite}
+@keyframes patiencePulse{0%,100%{box-shadow:0 4px 0 #ffe0a0}50%{box-shadow:0 4px 0 #ffb3c0,0 0 0 3px rgba(255,107,107,.28)}}
+.cust.served .patience i{background:linear-gradient(90deg,#ffe681,#ffc53d)}
+.cust:not(.front) .patience i{opacity:.55}
+
+@media (max-width:767px){
+  .shop-strip{gap:5px;margin-top:5px}
+  .shop-box{flex-basis:118px;padding:5px 8px 6px;border-radius:14px}
+  #shop-lv{font-size:10.5px}
+  .shop-coins{font-size:11.5px}
+  .shop-next{font-size:8.5px}
+  .cust-queue{gap:4px}
+  .cust{gap:4px;padding:4px 5px;border-radius:13px}
+  .cust-face{width:27px;height:27px;font-size:17px}
+  .cust-order{font-size:9.5px}
+  .cust-label{font-size:8.5px}
+  .cust:not(.front) .cust-label{display:none}
+  .patience{height:5px}
+}
+@media (max-width:400px){
+  .shop-box{flex-basis:102px}
+  .shop-next{display:none}
+  .cust-face{width:23px;height:23px;font-size:15px}
+  .cust-order{font-size:8.5px}
+}
+@media (prefers-reduced-motion:reduce){
+  .cust,.cust.low,.cust.annoyed,.shop-coins.bump,.cust.served .cust-face::after{animation:none!important;transition:none}
+  .shop-prog i,.patience i{transition:none}
+}
+/* ==========================================================================
+   영역 F — 접근성: 대비 · 포커스 · 터치 타깃 · 모션 (레이아웃 수치 불변)
+   · --pk-dim #7d8da6(흰 배경 3.37:1) → #5b6f8a(5.14:1)로 작은 글자 AA 확보
+   · 골드 글자 #c48d00(2.93:1) → #8f6200(5.36:1), 배경·테두리 골드는 그대로
+   ========================================================================== */
+:root{--pk-dim:#5b6f8a;--dim2:#5b6f8a}
+.t-copy .kicker,.hud-stage b,.score,.intro-badge,.t-best b,.cert-grade,
+.pk-prog-top b,.pk-item i{color:#8f6200 !important}
+.o-ask{color:#8f6200 !important}
+.o-aim i{color:#5b6f8a}
+.feed.good{color:#177a5b !important}
+.feed.good span{color:#1c7a4d !important}
+.hud-time.hot{color:#c23a55 !important}
+.t-reset:hover{color:#c23a55 !important}
+.hearts .h{color:#e2576f !important}
+.pdot.done,.idot.done,.pk-dots i.done{background:#1f8a72 !important}
+.pdot.on,.idot.on,.pk-dots i.on{background:#b97e00 !important}
+.btn .k{opacity:.78}
+
+/* 키보드 포커스 — .btn 외 버튼·링크에도 같은 표시 */
+a.back:focus-visible,.icon-btn:focus-visible,.mode-card:focus-visible,
+.t-reset:focus-visible,.btn:focus-visible{
+  outline:3px solid #1f6fb2;outline-offset:2px;
+}
+
+/* 터치 타깃 44px — 보이는 크기는 그대로, 히트 영역만 넓힌다 */
+.icon-btn{position:relative}
+.icon-btn::after{content:"";position:absolute;inset:-3px}
+.hud .icon-btn::after{inset:-8px}
+a.back{position:relative}
+a.back::after{content:"";position:absolute;inset:-9px 0}
+.t-reset{position:relative}
+.t-reset::after{content:"";position:absolute;inset:-12px 0}
+.btn.small{position:relative}
+.btn.small::after{content:"";position:absolute;inset:-6px 0}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+}
+@media (forced-colors:active){
+  .btn,.icon-btn,.mode-card,a.back{border:1px solid ButtonText !important}
+  a.back:focus-visible,.icon-btn:focus-visible,.mode-card:focus-visible,
+  .t-reset:focus-visible,.btn:focus-visible{outline:3px solid Highlight}
 }

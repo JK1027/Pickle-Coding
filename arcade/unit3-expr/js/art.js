@@ -11,18 +11,21 @@
   var A = {};
   var BASE = './assets/';
 
-  function img(src) { var i = new Image(); i.src = src; return i; }
+  function img(src) { var i = new Image(); i.decoding = 'async'; i.src = src; return i; }
 
   /* --------------------------------------------------------------- 배경 */
   A.bg = { wide: img(BASE + 'bg-wide.jpg'), tall: img(BASE + 'bg-tall.jpg'), okW: false, okT: false };
   A.bg.wide.onload = function () { A.bg.okW = true; };
   A.bg.tall.onload = function () { A.bg.okT = true; };
+  A.bg.wide.onerror = function () { A.bg.failW = true; };
+  A.bg.tall.onerror = function () { A.bg.failT = true; };
 
   /* ------------------------------------------------------------- 스프라이트 */
   function spr(src, ratio) {
     var im = img(src);
     var o = { im: im, w: ratio, h: 1, ok: false };
-    im.onload = function () { o.w = im.naturalWidth; o.h = im.naturalHeight; o.ok = true; };
+    im.onload = function () { o.w = im.naturalWidth || ratio; o.h = im.naturalHeight || 1; o.ok = true; };
+    im.onerror = function () { o.failed = true; };
     return o;
   }
   A.spr = { chef: spr(BASE + 'spr/chef.webp', 0.78), boss: spr(BASE + 'spr/boss.webp', 1.11) };
@@ -52,12 +55,14 @@
 
   A.shade = function (hex, amt) {
     var c = String(hex).replace('#', '');
-    var r = parseInt(c.substr(0, 2), 16), g = parseInt(c.substr(2, 2), 16), b = parseInt(c.substr(4, 2), 16);
+    var r = parseInt(c.substr(0, 2), 16) || 0, g = parseInt(c.substr(2, 2), 16) || 0, b = parseInt(c.substr(4, 2), 16) || 0;
+    if (!isFinite(amt)) amt = 0;
     function f(v) { return Math.max(0, Math.min(255, Math.round(v + 255 * amt))); }
     return 'rgb(' + f(r) + ',' + f(g) + ',' + f(b) + ')';
   };
 
   A.softShadow = function (ctx, x, y, rx, ry, a) {
+    if (!isFinite(x) || !isFinite(y) || !isFinite(rx) || !isFinite(ry) || rx <= 0 || ry <= 0) return;
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(1, ry / Math.max(rx, 0.001));
@@ -86,10 +91,17 @@
   }
   A.fracOf = fracOf;
 
-  A.fontStr = function (size, weight) { return (weight || 800) + ' ' + Math.round(size) + 'px ' + A.FONT; };
+  A.fontStr = function (size, weight) { return (weight || 800) + ' ' + Math.round(isFinite(size) && size > 0 ? size : 12) + 'px ' + A.FONT; };
 
-  /* 라벨 크기 — {w, h, f:[위,아래]|null} */
+  /* 라벨 크기 — {w, h, f:[위,아래]|null}
+     칩마다 매 프레임 measureText를 부르던 것을 캐시한다(라벨·크기는 라운드 내내 고정).
+     반환 객체는 호출 쪽에서 바꾸지 않는다. */
+  var measureCache = {}, measureCacheN = 0;
   A.measure = function (ctx, label, size) {
+    if (!isFinite(size) || size <= 0) size = 12;
+    var key = String(label) + '|' + size.toFixed(2);
+    var hit = measureCache[key];
+    if (hit) return hit;
     ctx.save();
     ctx.font = A.fontStr(size);
     var f = fracOf(label);

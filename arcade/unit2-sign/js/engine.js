@@ -16,7 +16,8 @@
   var SAVE_KEY = SAVE.key(2, 'sign-survival');
   var DEFAULTS = {
     version: 2,
-    level: 2,                 /* 마지막으로 고른 난이도 — 1단계(쉬움) / 2단계(도전) */
+    level: 1,                 /* 기본 난이도는 1단계(쉬움) — 사용자가 직접 고른 값만 아래 levelPicked로 기억한다 */
+    levelPicked: false,       /* 칩을 눌러 직접 고른 적이 있는지 */
     stage: 0,
     cleared: false,
     best: { score: 0, grade: '', accuracy: 0, combo: 0, stage: 0 },
@@ -26,8 +27,10 @@
     updatedAt: ''
   };
   var save = SAVE.read(SAVE_KEY, DEFAULTS);
-  /* 난이도 — 기존 세이브(level 키 없음)는 2단계(지금까지의 난이도)로 읽힌다 */
-  var level = (save.level === 1) ? 1 : 2;
+  /* 난이도 — 처음 연 기기(세이브 없음·level 키 없음)와 예전 기본값 2가 그대로 남은 기기는
+     1단계(쉬움)로 시작한다. 칩을 눌러 2단계를 직접 고른 기기만 2단계를 유지한다. */
+  function levelFromSave(sv) { return (sv && sv.levelPicked && sv.level === 2) ? 2 : 1; }
+  var level = levelFromSave(save);
   function levelInfo() { return D.levelInfo(level); }
   function stagesOf() { return D.stagesFor(level); }
 
@@ -633,8 +636,15 @@
     S.steerTo = null;
   }
 
+  /* 이동할 수 있는 구간 — 게이트 접근(gate)과 판정 직후(resolve).
+     판정은 gateZ가 zPass를 지나는 순간 이미 끝났고 판정에 쓴 레인도 그때 고정되므로,
+     통과 연출이 흐르는 동안에도 좌우로 움직여 다음 게이트 자리를 잡을 수 있어야 한다. */
+  function canMove() {
+    return !!S && !S.done && (S.phase === 'gate' || S.phase === 'resolve');
+  }
+
   function steerLane(i) {
-    if (!S || S.phase !== 'gate') return;
+    if (!canMove()) return;
     S.steerTo = clampPX(i === 0 ? -G.road * 0.55 : G.road * 0.55);
     SFX.play('click');
   }
@@ -691,7 +701,8 @@
 
     el.laneBtns.forEach(function (b) {
       var l2 = +b.getAttribute('data-lane');
-      b.disabled = true;
+      /* 판정 결과만 색으로 표시하고 버튼은 계속 살려 둔다 — 통과 연출 중에도 탭으로 바로 이동 */
+      b.disabled = false;
       if (l2 === lane) b.classList.add(!gt.broken ? 'bad' : (good ? 'good' : 'bad'));
       if (l2 !== lane && ((l2 === 0 && lv > rv) || (l2 === 1 && rv > lv))) b.classList.add('good');
     });
@@ -1813,11 +1824,12 @@
     updateFx(stop ? dt : d);
 
     if (S.phase === 'gate') {
-      updatePlayer(gdt);
+      updatePlayer(dt);            /* 히트스톱·슬로모 중에도 손은 바로 따라온다 */
       S.gateZ -= S.speed * d;
       updateRunner(d);
       if (S.gateZ <= G.zPass) resolveGate();
     } else if (S.phase === 'resolve') {
+      updatePlayer(dt);            /* 통과·충돌 연출 중에도 좌우 이동은 계속 — 입력이 끊기지 않게 */
       S.flowT -= gdt;
       S.gateZ -= S.speed * d;
       updateRunner(d);
@@ -4712,7 +4724,7 @@
 
   function bindInput() {
     el.cv.addEventListener('pointerdown', function (e) {
-      if (!S || S.phase !== 'gate' || paused) return;
+      if (!canMove() || paused) return;
       if (ptr) return;                       /* 첫 손가락만 */
       e.preventDefault();
       SFX.unlock();
@@ -4739,7 +4751,7 @@
       var tapX = ptr.start;
       ptr = null;
       el.cv.classList.remove('grabbing');
-      if (quick && S && S.phase === 'gate') {
+      if (quick && canMove()) {
         var r = el.cv.getBoundingClientRect();
         steerLane((tapX - r.left) < r.width / 2 ? 0 : 1);
       }
@@ -4766,7 +4778,7 @@
         if (k === 'Escape' || k === 'Enter') { e.preventDefault(); setPaused(false); }
         return;
       }
-      if (screen === 'play' && S && S.phase === 'gate') {
+      if (screen === 'play' && canMove()) {
         if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); keys.left = true; if (!e.repeat) S.px = clampPX(S.px - G.road * 0.1); }
         if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); keys.right = true; if (!e.repeat) S.px = clampPX(S.px + G.road * 0.1); }
         if (k === '1') { e.preventDefault(); steerLane(0); }
@@ -4837,7 +4849,7 @@
       if (!confirm('이 기기의 기록(최고 점수·오개념)을 지울까요?')) return;
       SAVE.reset(SAVE_KEY);
       save = SAVE.read(SAVE_KEY, DEFAULTS);
-      level = (save.level === 1) ? 1 : 2;
+      level = levelFromSave(save);
       refreshDiffUI();
       refreshTitleBest();
       toast('기록을 지웠어요');
@@ -4924,7 +4936,8 @@
 
   function setLevel(v, quiet) {
     var next = v === 1 ? 1 : 2;
-    if (next === level) { refreshDiffUI(); return; }
+    if (!quiet) save.levelPicked = true;      /* 사용자가 직접 고른 난이도만 다음에 열 때도 기억한다 */
+    if (next === level) { save.level = next; if (!quiet) saveNow(); refreshDiffUI(); return; }
     level = next;
     save.level = next;
     saveNow();
@@ -4984,7 +4997,7 @@
     stages: function () { return stagesOf(); },
     bossTime: function () { return bossTimeLimit(); },
     speed: function () { return S ? S.speed : null; },
-    drag: function (dx) { if (S && S.phase === 'gate') { S.px = clampPX(S.px + dx); S.steerTo = null; } },
+    drag: function (dx) { if (canMove()) { S.px = clampPX(S.px + dx); S.steerTo = null; } },
     edge: function (z) { return [proj(-G.road, 0, z).x, proj(G.road, 0, z).x]; },
     centerX: function (z) { return proj(0, 0, z).x; },
     resolve: function () { if (S && S.round) resolveGate(); },

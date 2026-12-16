@@ -1400,8 +1400,8 @@
     const el = document.createElement("p");
     el.className = "field-note";
     el.textContent = dec
-      ? "숫자만 적으세요. 마이너스는 −(또는 -), 분수는 1/2처럼 적어도 됩니다. 예: −3 · 1/2"
-      : "숫자만 적으세요. 마이너스는 −(또는 -)로 적습니다. 예: −3";
+      ? "숫자만 적으세요. 음수는 ± 단추나 −(또는 -)로 부호를 붙입니다. 분수는 1/2처럼 적어도 됩니다. 예: −3 · 1/2"
+      : "숫자만 적으세요. 음수는 ± 단추나 −(또는 -)로 적습니다. 예: −3";
     return el;
   }
   function buildFields(container, fields, decimalAllowed = true) {
@@ -1416,13 +1416,14 @@
       input.inputMode = f.decimal || decimalAllowed ? "decimal" : "numeric";
       input.autocomplete = "off";
       input.spellcheck = false;
-      input.maxLength = f.width || 6;
+      /* 답이 한 자리여도 분수(16/2)나 음수 부호를 적을 수 있게 최소 4자 */
       input.placeholder = "?".repeat(Math.min(4, f.width || 3));
+      input.maxLength = Math.max(4, f.width || 4);
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
         /* 자판·붙여넣기에서 온 유니크 마이너스(−, –, —)와 전각 숫자를 먼저 살린다 */
-        let v = input.value.replace(/[０-９＋－]/g, (c) => FULLWIDTH[c] || c).replace(/[−–—]/g, "-");
+        let v = input.value.replace(/[０-９＋－／．⁄]/g, (c) => FULLWIDTH[c] || c).replace(/[−–—]/g, "-");
         v = f.decimal ? v.replace(/[^0-9.\-/]/g, "") : v.replace(/[^0-9\-/]/g, "");
         v = v.replace(/(?!^)-/g, "");
         if (v !== input.value) input.value = v;
@@ -1435,7 +1436,31 @@
           if (b) b.click();
         }
       });
-      wrap.appendChild(input);
+      if (typeof f.answer === "number") {
+        /* 휴대폰 숫자 자판에는 마이너스 키가 없는 경우가 많다 — ± 단추로 부호를 붙인다 */
+        const line = document.createElement("div");
+        line.className = "field-line";
+        line.appendChild(input);
+        const sb = document.createElement("button");
+        sb.type = "button";
+        sb.className = "sign-toggle";
+        sb.textContent = "±";
+        sb.setAttribute("aria-label", f.label + " — 부호 바꾸기(음수/양수)");
+        sb.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const cur = String(input.value || "");
+          const neg = /^\s*[−-]/.test(cur);
+          const base = cur.replace(/^\s*[−-]\s*/, "");
+          input.value = base === "" ? "-" : (neg ? base : "-" + base);
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+          try { input.focus(); const n = input.value.length; input.setSelectionRange(n, n); } catch (err) { /* noop */ }
+        });
+        line.appendChild(sb);
+        wrap.appendChild(line);
+      } else {
+        wrap.appendChild(input);
+      }
       grid.appendChild(wrap);
     });
     container.appendChild(grid);
@@ -1446,10 +1471,10 @@
   /* 입력 정규화 — 붙여넣기·자판에 따라 달라지는 표기를 한 가지로 맞춘다.
      · 공백(띄어쓰기) 제거 · 전각 숫자/부호 변환 · 유니크 마이너스(−)와 대시(–, —)를 -
      · 뒤에 붙은 마이너스(-4 대신 4-) 교정 · ‘1/2’ 같은 분수는 값으로 읽는다 */
-  const FULLWIDTH = { "０": "0", "１": "1", "２": "2", "３": "3", "４": "4", "５": "5", "６": "6", "７": "7", "８": "8", "９": "9", "＋": "+", "－": "-" };
+  const FULLWIDTH = { "０": "0", "１": "1", "２": "2", "３": "3", "４": "4", "５": "5", "６": "6", "７": "7", "８": "8", "９": "9", "＋": "+", "－": "-", "／": "/", "⁄": "/", "．": "." };
   function normNum(raw) {
     let v = String(raw == null ? "" : raw);
-    v = v.replace(/[０-９＋－]/g, (c) => FULLWIDTH[c] || c);
+    v = v.replace(/[０-９＋－／．⁄]/g, (c) => FULLWIDTH[c] || c);
     v = v.replace(/\s+/g, "").replace(/[−–—]/g, "-");
     v = v.replace(/^\+/, "");
     if (/^[\d.]+-$/.test(v)) v = "-" + v.slice(0, -1);

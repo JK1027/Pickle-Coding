@@ -680,6 +680,16 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 }
 .field input:focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(224,168,106,.12); }
 .field input::placeholder { color: #4f4a40; }
+.field-line { display: flex; gap: 6px; align-items: stretch; }
+.field-line input { flex: 1; min-width: 0; width: auto; }
+.sign-toggle {
+  flex: none; width: 44px; border-radius: 9px;
+  border: 1px solid rgba(234,226,212,.24); background: rgba(255,255,255,.04);
+  color: #f0e6d4; font-family: var(--mono); font-size: 18px; line-height: 1;
+  cursor: pointer; transition: all .18s; touch-action: manipulation;
+}
+.sign-toggle:hover, .sign-toggle:focus-visible { border-color: var(--amber); color: #ffe0c2; background: rgba(224,168,106,.12); outline: none; }
+.sign-toggle:active { transform: scale(.95); }
 .field.inline-field { flex-direction: row; align-items: center; gap: 8px; }
 .field.inline-field > span { white-space: nowrap; }
 .field.inline-field input { width: 90px; }

@@ -53,6 +53,11 @@
     });
   });
 
+  function freeze(q) {
+    var st = q.state && q.state();
+    if (st) st.paused = true;   /* 검수용: 타이머만 멈춘다(그리기는 계속) */
+  }
+
   function drive(win, c) {
     var q = win.__arcadeQ;
     if (!q) return 'no-hook';
@@ -63,9 +68,9 @@
     if (s.screen === 'clear') { win.document.querySelector('#btn-clear-next').click(); return 'clear→'; }
     if (s.screen === 'report') { R[c.id].done = true; return 'report'; }
     if (s.screen !== 'play') return s.screen;
-    if (c.drive === 'stop-lever' && s.kind === 'lever' && s.stage === 3) { R[c.id].done = true; return 'STOP lever'; }
-    if (c.drive === 'stop-frac' && s.q && s.q.indexOf('3x + 1') >= 0) { R[c.id].done = true; return 'STOP frac'; }
-    if (c.drive === 'stop-signal' && s.kind === 'signal' && s.stage === 4) { R[c.id].done = true; return 'STOP signal'; }
+    if (c.drive === 'stop-lever' && s.kind === 'lever' && s.stage === 3) { R[c.id].done = true; freeze(q); return 'STOP lever'; }
+    if (c.drive === 'stop-frac' && s.q && s.q.indexOf('3x + 1') >= 0) { R[c.id].done = true; freeze(q); return 'STOP frac'; }
+    if (c.drive === 'stop-signal' && s.kind === 'signal' && s.stage === 4) { R[c.id].done = true; freeze(q); return 'STOP signal'; }
     if (s.phase !== 'run' || (s.sub && s.sub.phase === 'done')) return 'wait';
     if (s.kind === 'signal') { q.doors(s.roundObj.steps[s.stepIdx].answer); return 'signal'; }
     if (s.kind === 'lever') { q.lever(); return 'lever'; }

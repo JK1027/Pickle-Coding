@@ -1047,6 +1047,7 @@
 
   global.ArtQ = {
     load: load, clamp: clamp, lerp: lerp, rr: rr, txt: txt, mtx: mtx, measure: measure,
+    shadow: shadow, noShadow: noShadow,
     drawMath: drawMath, mathWidth: mathWidth,
     drawBackdrop: drawBackdrop, drawBoard: drawBoard, drawRoad: drawRoad, deckHeader: deckHeader,
     layout: layout, cardRects: cardRects,

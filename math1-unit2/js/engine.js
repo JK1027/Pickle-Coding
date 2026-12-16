@@ -947,9 +947,12 @@
       toast(`${subjParticle(`『${itemDef(h.need).name}』`)} 필요하다`, "warn");
       return;
     }
-    if (h.need) useItemFx(h.need);
-
     const fresh = !progressFound(h.id);
+    /* 손에 쥔 도구는 처음 쓸 때만 효과·안내를 내고, 쓰고 나면 손에서 내려놓는다 */
+    if (h.need && fresh) {
+      useItemFx(h.need);
+      if (state.heldItem === h.need) { state.heldItem = null; renderInventory(); }
+    }
     prog().found[h.id] = true;
     save();
     if (btn) btn.classList.add("done");

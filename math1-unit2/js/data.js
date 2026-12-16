@@ -145,9 +145,9 @@ const GAME = {
             },
           ],
           gate: {
-            clues: ["planks", "lantern"],
+            clues: ["planks", "lantern", "coin"],
             nudge: [
-              { who: "chaewon", text: "판자부터 봐. 무슨 수가 적혀 있는지 모르고 밟으면 물에 빠져." },
+              { who: "chaewon", text: "판자부터 봐. 무슨 수가 적혀 있는지 모르고 밟으면 물에 빠져. 계단에 떨어진 동전도 챙기고." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -271,9 +271,9 @@ const GAME = {
             },
           ],
           gate: {
-            clues: ["tiles", "boat"],
+            clues: ["tiles", "boat", "pack"],
             nudge: [
-              { who: "chaewon", text: "타일이랑 배를 먼저 봐. 어디서 출발하는지도 모르잖아." },
+              { who: "chaewon", text: "타일이랑 배를 먼저 봐. 어디서 출발하는지도 모르잖아. 태오가 떨어뜨린 꾸러미도 챙기고." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },

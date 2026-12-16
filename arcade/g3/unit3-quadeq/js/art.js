@@ -392,8 +392,8 @@
       }
       return out;
     }
-    var cw2 = Math.min((lanes.w - gap * (n - 1)) / n, lanes.h / 0.78);
-    var ch2 = Math.min(lanes.h, cw2 * 0.78);
+    var cw2 = Math.min((lanes.w - gap * (n - 1)) / n, 200, lanes.h / 0.66);
+    var ch2 = Math.min(lanes.h, cw2 * 0.70, 136);
     var totW = cw2 * n + gap * (n - 1);
     var x1 = lanes.x + (lanes.w - totW) / 2;
     var y1 = lanes.y + (lanes.h - ch2) / 2;
@@ -797,7 +797,7 @@
     var vh = h * 0.46;
     var padTop = h * 0.10;
     var vcx = x + w / 2 - (o.sprite ? w * 0.10 : 0);
-    drawMath(ctx, o.v || '', vcx, y + padTop + vh * 0.62, Math.min(h * 0.34, w * 0.24, 30),
+    drawMath(ctx, o.v || '', vcx, y + padTop + vh * 0.62, Math.min(h * 0.40, w * 0.26, 40),
       { maxW: w - (o.sprite ? w * 0.34 : 14), color: state === 'bounce' ? '#a3344a' : (state === 'pass' ? '#1f7a45' : INK) });
 
     if (state === 'ghost') {
@@ -1033,7 +1033,7 @@
         v: vals[i], t: t, seed: i, sprite: i === 1, state: i === 2 ? 'bounce' : 'idle'
       });
     }
-    drawBossImg(ctx, w * 0.87, h * 0.99, h * 0.22, { alpha: 0.95 });
+    drawBossImg(ctx, w * 0.90, h * 1.01, h * 0.19, { alpha: 0.95 });
     ctx.restore();
     /* 테두리 */
     ctx.save();

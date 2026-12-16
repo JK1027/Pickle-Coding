@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>전개 크러셔 · 인수분해 머지 — 중3 수학 Ⅱ단원 | 피클 아케이드</title>
+<meta name="description" content="중3 수학 Ⅱ단원 다항식의 곱셈과 인수분해. 수정 광산 성형 공방에서 빔으로 식 카드를 부숴 네 조각을 흩뿌리고 같은 차수 조각을 겹쳐 가운데 항을 뭉친 뒤, 흩어진 항이 짝을 찾아 괄호로 빨려 들어가 타워가 서는 5스테이지 16문항 아케이드.">
+<meta name="theme-color" content="#fff6e2">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff6e2'/%3E%3Ctext x='16' y='21' font-size='15' font-family='sans-serif' font-weight='700' fill='%2322314a' text-anchor='middle'%3Ex%C2%B2%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="../../css/arcade.css?v=20">
+<link rel="stylesheet" href="./park.css?v=2">
+</head>
+<body>
+
+<div class="app">
+
+  <!-- ============================================================ TITLE -->
+  <section class="screen on" data-screen="title">
+    <div class="t-top">
+      <a class="back" href="../">← 아케이드</a>
+      <div class="t-tools">
+        <button class="icon-btn" id="btn-sound" aria-label="소리 켜고 끄기">🔊</button>
+        <button class="icon-btn" id="btn-how" aria-label="조작 도움말">?</button>
+      </div>
+    </div>
+    <div class="t-main">
+      <div class="t-copy">
+        <p class="kicker">중3 수학 · Ⅱ단원 · 다항식의 곱셈과 인수분해</p>
+        <h1>전개 크러셔<span class="sub">인수분해 머지</span></h1>
+        <p class="lead">크림 수정 광산의 <b>성형 공방</b>입니다. 위에서 내려오는 식 카드를 <b>빔 크러셔</b>로 부수면 네 조각이 격자에 흩어져요. <b>같은 차수 조각을 겹쳐</b> 가운데 항을 뭉쳐 결과 접시에 올리세요. 방향이 바뀌면 흩어진 항이 짝을 찾아 <b>괄호로 빨려 들어가 타워</b>가 섭니다.</p>
+        <div class="facts">
+          <span>5스테이지 · 16문항</span>
+          <span>빔 전개 · 조각 합치기</span>
+          <span>인수분해 머지 · 타워</span>
+          <span>약 18~22분</span>
+        </div>
+        <div class="t-cta">
+          <button class="btn lime xl" id="btn-start" type="button">공방 시작 <span class="k">Enter</span></button>
+          <button class="btn xl" id="btn-continue" type="button">이어하기</button>
+        </div>
+        <div class="t-modes">
+          <button class="mode-card" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>60초 동안 식이 쏟아짐 · 점수 등급</span></button>
+          <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 성형</b><span>수정 3개 · 점점 빨라짐</span></button>
+          <button class="mode-card" id="btn-challenge" type="button"><b>★ 챌린지</b><span>함정 5문제 · 실수 1회면 종료</span></button>
+          <button class="mode-card" id="btn-records" type="button"><b>🏆 기록실</b><span>모드별 최고 기록 · 오개념</span></button>
+        </div>
+        <p class="t-best" id="title-best">아직 기록이 없어요</p>
+        <button class="t-reset" id="btn-reset" type="button">이 기기 기록 지우기</button>
+      </div>
+      <div class="t-art"><canvas id="cv-title" aria-label="전개 크러셔 · 인수분해 머지 미리보기"></canvas></div>
+    </div>
+  </section>
+
+  <!-- ============================================================ INTRO -->
+  <section class="screen" data-screen="intro">
+    <div class="intro-wrap">
+      <img class="intro-art" src="./assets/bg-wide.jpg" alt="" aria-hidden="true">
+      <div class="intro-top">
+        <button class="btn ghost small" id="btn-intro-back" type="button">← 나가기</button>
+        <span class="istep" id="intro-step">1 / 5</span>
+      </div>
+      <div class="intro-dots" id="intro-dots"></div>
+      <div class="intro-badge" id="intro-badge">①</div>
+      <h2 id="intro-name">다항식의 곱셈</h2>
+      <p class="intro-concept" id="intro-concept"></p>
+      <p class="intro-text" id="intro-text"></p>
+      <div class="intro-tip"><span>💎</span><div id="intro-tip"></div></div>
+      <div class="intro-foot">
+        <span class="intro-meta" id="intro-rounds">문항 3 · 약 3분</span>
+        <button class="btn lime" id="btn-intro-go" type="button">성형 시작</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================= PLAY -->
+  <section class="screen" data-screen="play">
+    <div class="play-shell">
+
+      <aside class="side-panel side-l" aria-label="성형 공방 학습 대시보드">
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🔨</span>이번 스테이지</h3>
+          <p class="pk-sub" id="side-guide-stage">① 다항식의 곱셈</p>
+          <div class="pk-rows" id="side-guide"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🗼</span>성문 타워</h3>
+          <div class="pk-prog" id="side-progress"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">📊</span>이번 판 기록</h3>
+          <div class="pk-rows" id="side-run"></div>
+        </section>
+      </aside>
+
+      <div class="stage">
+        <div class="hud">
+          <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
+          <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">다항식의 곱셈</span></div>
+          <div class="dots" id="hud-dots"></div>
+          <span class="hud-time" id="hud-time">60</span>
+          <div class="hud-res">
+            <span class="chip-pill kill" title="푼 문제"><i>🧩</i><b id="res-solved">0/3</b></span>
+            <span class="chip-pill combo" id="pill-combo" title="연속 정답"><i>⚡</i><b id="res-combo">0</b></span>
+          </div>
+          <div class="hearts" id="hud-energy" aria-label="수정 상태"></div>
+          <span class="score" id="hud-score">0</span>
+          <button class="icon-btn" id="btn-pause" aria-label="일시정지">⏸</button>
+        </div>
+
+        <div class="play-head">
+          <p class="prompt" id="prompt" aria-live="polite"></p>
+          <div class="timerbar" id="timerbar"><i id="timerfill"></i></div>
+        </div>
+
+        <div class="cabinet" id="cabinet">
+          <div class="canvas-wrap" id="wrap">
+            <canvas id="cv" role="img" aria-label="전개 크러셔 · 인수분해 머지 게임 화면: 수정 광산 성형 공방의 조리대, 빔 크러셔, 식 카드, 조각 격자, 결과 접시, 괄호 조각 홈, 성문 타워"></canvas>
+            <div class="stage-banner" id="stage-banner" aria-hidden="true"><b>①</b><span>다항식의 곱셈</span></div>
+            <div class="feed" id="feed"></div>
+          </div>
+        </div>
+
+        <div class="controls" id="controls">
+          <div class="chips" id="chips"></div>
+          <div class="pad-hint" id="padhint" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <aside class="side-panel side-r" aria-label="조작과 개념 안내">
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🎮</span>조작</h3>
+          <div class="pk-keys" id="side-keys"></div>
+          <p class="pk-note" id="side-note"></p>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">📐</span>개념 카드</h3>
+          <div class="pk-rows" id="side-concept"></div>
+        </section>
+        <section class="pk-card">
+          <h3 class="pk-h"><span class="pk-ico">🚨</span>오개념 경보</h3>
+          <div class="pk-rows" id="side-codes"></div>
+        </section>
+      </aside>
+
+    </div>
+
+    <div class="pause" id="pause" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div class="pause-card">
+        <div class="pause-top"><span class="istep" id="pause-stage">① 다항식의 곱셈</span><span class="istep" id="pause-score">0점</span></div>
+        <h3 id="pause-title">일시정지</h3>
+        <p class="pause-sub">성형 공방을 멈췄어요. 타이머와 플레이 시간도 함께 멈춥니다.</p>
+        <div class="pause-rows" id="pause-rows"></div>
+        <div class="pause-actions">
+          <button class="btn lime xl" id="btn-resume" type="button">계속하기 <span class="k">Esc</span></button>
+          <button class="btn" id="btn-pause-restart" type="button">이 스테이지 다시</button>
+          <button class="btn" id="btn-pause-sound" type="button">소리 끄기</button>
+          <button class="btn ghost" id="btn-pause-exit" type="button">나가기</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================ CLEAR -->
+  <section class="screen" data-screen="clear">
+    <div class="clear-wrap">
+      <div class="clear-gems" aria-hidden="true">
+        <span class="gem">💎</span><span class="gem">🗼</span>
+      </div>
+      <div class="clear-badge" id="clear-badge">①</div>
+      <h2 id="clear-title">스테이지 클리어</h2>
+      <p class="clear-conc" id="clear-conc"></p>
+      <div class="clear-rows" id="clear-rows"></div>
+      <div class="clear-actions">
+        <button class="btn lime xl" id="btn-clear-next" type="button">다음 스테이지 →</button>
+        <button class="btn" id="btn-clear-report" type="button">수업 리포트</button>
+        <button class="btn ghost" id="btn-clear-home" type="button">아케이드 홈</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================== REPORT -->
+  <section class="screen" data-screen="report">
+    <div class="report-wrap">
+      <div class="report-top">
+        <span class="record-ribbon" id="record-ribbon">★ 신기록!</span>
+      </div>
+      <div id="report-mount"></div>
+      <div id="report-carts"></div>
+      <div id="report-cert"></div>
+      <div class="report-actions">
+        <button class="btn lime" id="btn-report-again" type="button">다시 플레이</button>
+        <button class="btn" id="btn-report-stage" type="button">스테이지 선택</button>
+        <button class="btn ghost" id="btn-report-home" type="button">아케이드 홈</button>
+      </div>
+      <p id="report-best" class="t-best"></p>
+    </div>
+  </section>
+
+  <!-- ========================================================== RECORDS -->
+  <section class="screen" data-screen="records">
+    <div class="records-wrap">
+      <div class="records-top">
+        <button class="btn ghost small" id="btn-records-back" type="button">← 돌아가기</button>
+        <span class="istep">RECORD ROOM</span>
+      </div>
+      <h2>기록실</h2>
+      <p class="records-sub">이 기기에만 저장됩니다. 친구와 비교하지 않아요.</p>
+      <div id="records-mount"></div>
+      <div class="records-actions">
+        <button class="btn lime" id="btn-records-campaign" type="button">수업 모드 시작</button>
+        <button class="btn" id="btn-records-ta" type="button">60초 타임어택</button>
+        <button class="btn ghost" id="btn-records-clear" type="button">기록 지우기</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ============================================================== HELP -->
+<div class="help" id="help">
+  <div class="help-card">
+    <div class="help-body">
+      <h3>조작 한눈에</h3>
+      <p class="sub">터치·마우스·키보드 어느 쪽으로도 끝까지 플레이할 수 있어요.</p>
+      <p class="help-guide-name">① 다항식의 곱셈</p>
+      <div class="help-guide">
+        <div class="hg"><span>결과 조각 고르기</span><b>조각 탭 · 1~3</b></div>
+        <div class="hg"><span>식 카드 부수기</span><b>카드 탭 · Space</b></div>
+        <div class="hg"><span>조각을 접시에 올리기</span><b>끌어 놓기 · T</b></div>
+      </div>
+      <p class="help-guide-name">②③ 곱셈공식 · 격자 전개</p>
+      <div class="help-guide">
+        <div class="hg"><span>같은 차수 조각 겹치기</span><b>끌어 겹치기 · Enter</b></div>
+        <div class="hg"><span>부스러기 조각 버리기</span><b>부스러기 통으로 끌기 · X</b></div>
+      </div>
+      <p class="help-guide-name">④⑤ 인수분해 · 조각 수렴</p>
+      <div class="help-guide">
+        <div class="hg"><span>공통인수 들어 올리기</span><b>크레인 보기 탭 · 1~3 · C</b></div>
+        <div class="hg"><span>괄호 조각 끼우기</span><b>조각 탭 · 1~5</b></div>
+      </div>
+      <div class="help-row"><span>조각 선택</span><kbd>1~6</kbd></div>
+      <div class="help-row"><span>접시에 올리기</span><kbd>T</kbd></div>
+      <div class="help-row"><span>부스러기 통에 버리기</span><kbd>X</kbd></div>
+      <div class="help-row"><span>일시정지</span><kbd>Esc · ⏸</kbd></div>
+      <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
+      <p class="help-note">같은 차수 조각끼리만 겹쳐서 하나로 뭉쳐요. 겹친 결과가 0이면 <b>연기와 함께 사라집니다.</b> 결과 접시에는 <b>차수마다 한 조각씩</b>만 올라가요.</p>
+    </div>
+    <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
+  </div>
+</div>
+
+<div class="combo-pop" id="combo-pop"></div>
+<div class="toast" id="toast"></div>
+
+<script src="../../js/save.js?v=2"></script>
+<script src="../../js/report.js?v=19"></script>
+<script src="./js/data.js?v=1"></script>
+<script src="./js/art.js?v=2"></script>
+<script src="./js/audio.js?v=1"></script>
+<script src="./js/engine.js?v=3"></script>
+</body>
+</html>

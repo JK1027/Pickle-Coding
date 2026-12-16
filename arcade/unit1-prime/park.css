@@ -829,5 +829,127 @@ body.fever .hud-squad b{color:#8a6100 !important}
   .screen[data-screen="title"] .mode-card span{font-size:9.5px}
   .screen[data-screen="title"] .t-best{margin-top:8px;font-size:10.5px}
   .screen[data-screen="title"] .t-reset{margin-top:2px;font-size:10px}
-  .screen[data-screen="title"] .t-art{max-height:150px;min-height:0}
+  .t-art{max-height:150px;min-height:0}
+}
+
+/* ==========================================================================
+   오답 일시정지 카드 (영역 D)
+   · .feed(pointer-events:none인 한 줄 피드백)를 재활용하지 않는다.
+     오버레이·카드·버튼 모두 pointer-events:auto를 명시해 확인 버튼 클릭이
+     캔버스로 통과하지 않게 한다(unit2-sign-v2 교훈).
+   · z-index 88: pause(85) 위, help(92) 아래.
+   ========================================================================== */
+.wrong{
+  position:fixed;inset:0;z-index:88;display:none;align-items:center;justify-content:center;
+  padding:18px;background:rgba(20,40,60,.42);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  pointer-events:auto;
+}
+.wrong.on{display:flex}
+.wrong-card{
+  width:100%;max-width:400px;background:#fff;border:1.5px solid #ffd3dd;border-radius:22px;
+  padding:20px 18px 16px;text-align:center;pointer-events:auto;
+  box-shadow:0 24px 60px rgba(20,50,80,.30);animation:pop .28s both;
+}
+.wrong-k{font-family:var(--mono);font-size:10.5px;font-weight:900;letter-spacing:.14em;color:#c23a55;text-transform:uppercase}
+.wrong-card h3{margin:6px 0 8px;font-size:21px;letter-spacing:-.02em;color:#22314a;line-height:1.3}
+.wrong-q{
+  margin:0 0 8px;font-size:13px;font-weight:800;color:#8a6100;line-height:1.55;
+  background:#fff9e8;border:1px solid #ffe3a8;border-radius:12px;padding:8px 11px;
+  overflow-wrap:anywhere;
+}
+.wrong-q:empty{display:none}
+.wrong-note{margin:0 0 8px;font-size:13.5px;color:#3d5470;line-height:1.65}
+.wrong-note b{color:#22314a}
+.wrong-next{margin:0 0 14px;font-size:12.5px;font-weight:800;color:#1f8a72;line-height:1.55}
+.wrong-next:empty{display:none}
+.wrong-ok{
+  width:100%;min-height:48px;font-size:15px;pointer-events:auto;cursor:pointer;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.wrong-ok:focus-visible{outline:3px solid #8ecbf5;outline-offset:2px}
+/* 카운트다운: 카드를 숨기고 숫자만 — 오버레이는 그대로 입력을 막는다 */
+.wrong-count{
+  display:none;font-family:var(--mono);font-size:clamp(72px,18vw,120px);font-weight:900;
+  color:#fff;text-shadow:0 4px 0 rgba(20,50,80,.35),0 0 44px rgba(79,215,255,.65);
+  pointer-events:none;line-height:1;
+}
+.wrong.counting{background:rgba(20,40,60,.20);backdrop-filter:none;-webkit-backdrop-filter:none}
+.wrong.counting .wrong-card{display:none}
+.wrong.counting .wrong-count{display:block}
+.wrong-count.tick{animation:wrongTick .68s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes wrongTick{0%{transform:scale(1.45);opacity:0}25%{transform:scale(1);opacity:1}100%{transform:scale(.92);opacity:.92}}
+@media (max-width:560px){
+  .wrong{padding:14px}
+  .wrong-card{padding:17px 15px 14px;border-radius:19px}
+  .wrong-card h3{font-size:19px}
+  .wrong-note{font-size:13px}
+}
+@media (prefers-reduced-motion:reduce){
+  .wrong-card,.wrong-count.tick{animation:none!important}
+}
+
+/* ==========================================================================
+   [C] 콤보 피버 — 칩 강조 + 슈퍼 피버 캔버스 글로우 (그림자만 움직여 레이아웃 고정)
+   ========================================================================== */
+.hud-combo.fever{
+  color:#7a4a00;
+  background:linear-gradient(180deg,#fff3c4,#ffd873);
+  border-color:#f0b429;
+  animation:feverChip .7s ease-in-out infinite alternate;
+}
+@keyframes feverChip{
+  from{box-shadow:0 0 0 0 rgba(255,197,61,0)}
+  to{box-shadow:0 0 0 4px rgba(255,197,61,.35)}
+}
+body.fever2 .canvas-wrap{
+  box-shadow:0 0 0 10px #fff,0 0 0 12px #ffc53d,0 0 0 18px rgba(255,160,60,.40),0 24px 48px rgba(224,120,0,.30) !important;
+}
+@media (prefers-reduced-motion:reduce){
+  .hud-combo.fever{animation:none}
+}
+
+/* ==========================================================================
+   영역 E · 칼날 성장 눈덩이 — HUD 티어 칩 · 각성 글로우
+   ========================================================================== */
+.hud-blade{
+  display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;position:relative;overflow:hidden;
+  font-family:var(--mono);font-size:10.5px;font-weight:900;color:#5b7a99;
+  background:linear-gradient(180deg,#f4f9ff,#e8f2fb);border:1.5px solid #d2e0ee;
+  border-radius:999px;padding:2px 8px 4px;line-height:1.15;white-space:nowrap;
+}
+.hud-blade span{font-size:9.5px;font-weight:800;opacity:.85}
+.hud-blade i{
+  position:absolute;left:0;bottom:0;height:2px;width:100%;
+  background:currentColor;transform-origin:left center;transform:scaleX(0);
+}
+.hud-blade[data-tier="1"]{color:#1a8fb8;border-color:#a8dcf2;background:linear-gradient(180deg,#effaff,#dcf4ff)}
+.hud-blade[data-tier="2"]{color:#1f8a56;border-color:#a5e3c2;background:linear-gradient(180deg,#f0fff7,#dcf9e9)}
+.hud-blade[data-tier="3"]{color:#6b45c4;border-color:#cdb8f7;background:linear-gradient(180deg,#f8f4ff,#ece2ff)}
+.hud-blade[data-tier="4"]{
+  color:#8a6100;border-color:#ffd166;
+  background:linear-gradient(120deg,#fff6d8,#ffe9a8);
+  box-shadow:0 0 0 2px rgba(255,197,61,.25),0 4px 12px rgba(224,163,0,.30);
+}
+.hud-blade.up{animation:bladeUp .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes bladeUp{0%{transform:scale(1)}40%{transform:scale(1.22)}100%{transform:scale(1)}}
+/* 각성 단계가 오르면 캐비닛 테두리와 선택 칼날 버튼이 함께 빛난다 */
+body.blade-t3 .canvas-wrap{
+  box-shadow:0 0 0 10px #fff,0 0 0 11px #cdb8f7,0 0 26px rgba(150,110,240,.45),0 24px 48px rgba(31,71,110,.20) !important;
+}
+body.blade-t4 .canvas-wrap{
+  box-shadow:0 0 0 10px #fff,0 0 0 11px #ffd166,0 0 34px rgba(255,197,61,.55),0 24px 48px rgba(224,163,0,.28) !important;
+}
+body.blade-t3 .blade.on,body.blade-t4 .blade.on{
+  box-shadow:0 6px 0 rgba(var(--r),.55),0 0 20px rgba(var(--r),.55),0 12px 24px rgba(var(--r),.30);
+}
+@media (max-width:560px){
+  .hud-blade{font-size:9.5px;padding:1px 6px 3px}
+  .hud-blade span{display:none}   /* 모바일 HUD는 Lv.만 — 이름은 각성 팝업으로 */
+  body.blade-t3 .canvas-wrap,body.blade-t4 .canvas-wrap{
+    box-shadow:0 0 0 7px #fff,0 0 0 8px #ffd166,0 0 22px rgba(255,197,61,.45),0 18px 34px rgba(31,71,110,.18) !important;
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .hud-blade.up{animation:none}
 }

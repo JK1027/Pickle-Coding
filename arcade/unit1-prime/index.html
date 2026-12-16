@@ -110,10 +110,10 @@
 
   /* ----------------------------------------------------------- blade bar */
   .controls{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 auto;width:100%}
-  .blade-bar{display:flex;gap:6px;width:100%;max-width:700px;flex:0 0 auto;padding:0 1px}
-  .blade{position:relative;flex:1 1 0;min-width:0;height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  .blade-bar{display:flex;gap:8px;width:100%;max-width:700px;flex:0 0 auto;padding:0 1px}
+  .blade{position:relative;flex:1 1 0;min-width:0;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
     border-radius:16px;border:2px solid var(--pk-line2);background:linear-gradient(180deg,#ffffff,#f2f8ff);color:var(--pk-ink);
-    cursor:pointer;box-shadow:0 4px 0 #e3ecf5;transition:transform .12s,border-color .16s,background .16s,box-shadow .16s;
+    cursor:pointer;box-shadow:0 4px 0 #e3ecf5;transition:transform .08s,border-color .07s,background .07s,box-shadow .07s;
     -webkit-tap-highlight-color:transparent;touch-action:manipulation;overflow:hidden;padding:3px 2px 4px}
   .blade .bn{font-family:var(--mono);font-size:clamp(19px,3.8vw,24px);font-weight:900;letter-spacing:-.04em;line-height:1;color:#22314a}
   .blade .bl{font-size:8.5px;font-weight:800;color:var(--pk-dim);letter-spacing:.01em;line-height:1.1;text-align:center}
@@ -290,7 +290,7 @@
     .hud-stage span{max-width:30vw}
     .score{font-size:12px}
     .prompt{font-size:12.5px;height:21px;line-height:21px}
-    .blade{height:52px;border-radius:14px}
+    .blade{height:58px;border-radius:14px}
     .blade .bn{font-size:19px}
     .blade .bl{font-size:7.5px}
     .blade .bk{display:none}
@@ -313,7 +313,7 @@
   @media (max-width:380px){
     .hud-stage span{display:none}
     .hud .icon-btn{width:30px;height:30px}
-    .blade{height:48px}
+    .blade{height:54px}
     .blade .bl{display:none}
     .blade-hint{display:none}
     .score{font-size:11.5px}
@@ -328,13 +328,13 @@
   @media (max-height:700px) and (min-width:561px){
     .screen[data-screen="play"] .hud{padding:3px 8px}
     .screen[data-screen="play"] .prompt{height:20px;line-height:20px}
-    .blade{height:50px}
+    .blade{height:54px}
   }
   @media (prefers-reduced-motion:reduce){
     .screen,.feed,.clear-badge,.record-ribbon,.cert-new{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=10">
+<link rel="stylesheet" href="./park.css?v=11">
 </head>
 <body>
 
@@ -425,6 +425,7 @@
           <span class="hud-left" id="hud-left"><em id="hud-left-em">수정</em><b id="hud-left-n">18</b><span id="hud-left-t">/18</span></span>
           <div class="hud-hearts" id="hud-hearts"><span class="h">♥</span><span class="h">♥</span><span class="h">♥</span></div>
           <span class="hud-combo" id="hud-combo"><b id="hud-combo-n">×1.0</b><i id="hud-combo-bar"></i></span>
+          <span class="hud-blade" id="hud-blade" data-tier="0" title="연속 정답으로 칼날이 각성합니다. 틀리면 1단계 하락"><b id="hud-blade-n">⚔ Lv.0</b><span id="hud-blade-name">일반 칼날</span><i id="hud-blade-bar"></i></span>
           <span class="hud-time" id="hud-time"></span>
           <span class="score" id="hud-score">0</span>
           <div class="hud-right">
@@ -469,7 +470,7 @@
             <div class="pk-key"><kbd>M</kbd><span>소리 켜고 끄기</span></div>
             <div class="pk-key"><kbd>Esc</kbd><span>일시정지</span></div>
           </div>
-          <p class="pk-note">한 번의 스와이프로 여러 수정을 베면 <b>연속 베기 보너스</b>. 수정 아래 점 색이 <b>남은 소인수</b>입니다.</p>
+          <p class="pk-note">한 번의 스와이프로 여러 수정을 베면 <b>연속 베기 보너스</b>. 수정 아래 점 <b>개수</b>가 남은 소인수 개수예요. 점 색 힌트는 <b>①에서만</b> 나옵니다.</p>
         </section>
         <section class="pk-card">
           <h3 class="pk-h"><span class="pk-ico">🔪</span>소수 칼날</h3>
@@ -483,6 +484,7 @@
             <div class="pk-stat"><span>연속 베기</span><b>70<small>×개수</small></b></div>
             <div class="pk-stat"><span>소수 통과</span><b>45<small>점</small></b></div>
             <div class="pk-stat"><span>보스 방패 1층</span><b>700<small>점</small></b></div>
+            <div class="pk-stat"><span>칼날 각성 보너스</span><b>+8<small>%/단계</small></b></div>
           </div>
           <p class="pk-note">틀린 칼날은 <b>튕겨 나갑니다.</b> 합성수를 바닥으로 떨어뜨리면 <b>하트 1</b>이 줄어요.</p>
         </section>
@@ -550,7 +552,9 @@
         <div class="help-row"><span>수정 쪼개기</span><kbd>나누어떨어지는 소수 칼날</kbd></div>
         <div class="help-row"><span>소수 · 1 수정</span><kbd>베지 말고 통과 — 보너스</kbd></div>
         <div class="help-row"><span>합성수를 놓치면</span><kbd>하트 1 감소</kbd></div>
+        <div class="help-row"><span>칼날 각성</span><kbd>연속 정답으로 Lv.4까지 — 궤적·보너스 강화, 틀리면 1단계 하락</kbd></div>
         <div class="help-row"><span>일시정지 (한 번 더 누르면 계속)</span><kbd>Esc / ✕</kbd></div>
+        <div class="help-row"><span>오개념 오답 (스테이지 모드)<small>게임이 멈추고 오답 카드가 열립니다. 확인하면 3·2·1 뒤 재개해요.</small></span><kbd>확인 / Enter</kbd></div>
         <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
       </section>
       <section class="help-sec" id="help-miss-sec">
@@ -582,11 +586,26 @@
   </div>
 </div>
 
+<!-- ====================================================== WRONG CARD (영역 D)
+     오답 일시정지 카드. .feed(pointer-events:none)를 재활용하지 않는 독립 오버레이.
+     스타일은 park.css의 .wrong* 절에서 pointer-events:auto를 명시한다. -->
+<div class="wrong" id="wrong">
+  <div class="wrong-card" id="wrong-card" role="alertdialog" aria-modal="true" aria-labelledby="wrong-title" aria-describedby="wrong-note">
+    <span class="wrong-k" id="wrong-k">잠깐 · 오개념 확인</span>
+    <h3 id="wrong-title"></h3>
+    <p class="wrong-q" id="wrong-q"></p>
+    <p class="wrong-note" id="wrong-note"></p>
+    <p class="wrong-next" id="wrong-next"></p>
+    <button class="btn lime wrong-ok" id="btn-wrong-ok" type="button">알겠어요 · 계속하기 <span class="k">Enter</span></button>
+  </div>
+  <div class="wrong-count" id="wrong-count" aria-live="assertive"></div>
+</div>
+
 <script src="../js/save.js?v=2"></script>
 <script src="../js/report.js?v=6"></script>
 <script src="./js/data.js?v=9"></script>
 <script src="./js/art.js?v=4"></script>
 <script src="./js/audio.js?v=5"></script>
-<script src="./js/engine.js?v=41"></script>
+<script src="./js/engine.js?v=42"></script>
 </body>
 </html>

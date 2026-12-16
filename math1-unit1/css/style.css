@@ -1307,6 +1307,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   transition: border-color .3s, box-shadow .3s;
 }
 .clock-ui.set { border-color: rgba(131,216,199,.5); box-shadow: 0 0 26px rgba(131,216,199,.16); }
+.clock-ui.reject .clock-face { animation: shake .42s cubic-bezier(.36,.07,.19,.97); }
+.clock-ui.reject .ax-btn[data-d="-1"], .clock-ui.reject .ax-btn[data-d="1"] { border-color: rgba(200,85,61,.75); }
 .clock-face {
   display: flex; align-items: baseline; gap: 2px;
   font-family: var(--mono); font-size: clamp(30px, 7vw, 40px);
@@ -1639,6 +1641,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 .lever.on .lv-body { border-color: rgba(232,160,106,.7); box-shadow: inset 0 0 14px rgba(232,160,106,.22); }
 .lever.on .lv-lamp { background: #ffc98f; box-shadow: 0 0 10px rgba(255,201,143,.9); }
 .lever.on .lv-no { color: #ffd9ac; }
+.lever.reject .lv-body { border-color: #c8553d; box-shadow: 0 0 0 3px rgba(200,85,61,.22); animation: badPulse .4s; }
+.lever.reject .lv-no { color: #ff9f8f; }
 .fuse-meter { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; font-size: 11.5px; color: var(--dim); letter-spacing: .06em; }
 .fuse-meter b { color: var(--amber-bright); font-family: var(--mono); }
 .fuse-meter .fm-note { display: flex; gap: 6px; align-items: center; }

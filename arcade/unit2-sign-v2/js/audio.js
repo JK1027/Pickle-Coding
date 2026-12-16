@@ -461,6 +461,17 @@
           /* 모선 실드에 직접 사격이 박히는 작은 틱 */
           tone({ type: 'triangle', freq: 1500, slide: 880, dur: 0.04, gain: 0.018 });
           break;
+        case 'lane':
+          /* 레인 선택 — 고른 쪽으로 팬이 실린 짧은 스윕 (왼쪽은 내려가고 오른쪽은 올라간다) */
+          var ld = (opt.dir || 1) < 0 ? -1 : 1;
+          tone({ type: 'triangle', freq: ld < 0 ? 840 : 520, slide: ld < 0 ? 520 : 840, dur: 0.09, gain: 0.034, pan: ld * 0.55 });
+          tone({ type: 'sine', freq: ld < 0 ? 1260 : 780, slide: ld < 0 ? 780 : 1260, dur: 0.07, gain: 0.016, delay: 0.02, pan: ld * 0.55 });
+          break;
+        case 'expire':
+          /* 아이템·피버가 자연히 끝날 때 — 거슬리지 않는 낮은 두 음 */
+          tone({ type: 'triangle', freq: 659.25, slide: 587.33, dur: 0.12, gain: 0.03 });
+          tone({ type: 'triangle', freq: 440, dur: 0.17, gain: 0.026, delay: 0.07 });
+          break;
         case 'countdown':
           /* 타임어택 막판 카운트 — 남은 초가 줄수록 높고 또렷하게 */
           var cd = Math.max(1, Math.min(5, opt.n || 5));

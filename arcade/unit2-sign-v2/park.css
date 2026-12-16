@@ -359,6 +359,19 @@ body.fever .hud-squad b{color:#8a6100 !important}
 .clear-rows b em{color:var(--pk-soft) !important}
 .clear-actions{gap:10px}
 
+/* E: 스테이지 전환 연출 — 인트로/클리어 카드가 살짝 떠오르며 들어오고,
+   클리어 통계 행은 차례로 나타난다 (화면 자체 fadeIn과 겹쳐도 과하지 않게 짧게) */
+@keyframes pkStageIn{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.screen.on .intro-wrap{animation:pkStageIn .38s cubic-bezier(.2,.9,.3,1) both}
+.screen.on .clear-wrap{animation:pkStageIn .42s cubic-bezier(.2,.9,.3,1) both}
+.screen.on .clear-rows div{animation:pkStageIn .4s ease both}
+.screen.on .clear-rows div:nth-child(2){animation-delay:.06s}
+.screen.on .clear-rows div:nth-child(3){animation-delay:.12s}
+.screen.on .clear-rows div:nth-child(4){animation-delay:.18s}
+@media (prefers-reduced-motion:reduce){
+  .screen.on .intro-wrap,.screen.on .clear-wrap,.screen.on .clear-rows div{animation:none}
+}
+
 /* ---------------------------------------------------------------- 리포트 */
 .report{color:var(--pk-ink)}
 .report .rep-head h2{color:var(--pk-ink) !important}
@@ -1021,3 +1034,44 @@ body.fever .hud-squad b{color:#8a6100 !important}
   body.playing .tab-hint{color:#a9c8e8}
   .t-art{overflow:hidden}
 }
+
+/* ==========================================================================
+   B영역: 오개념 설명 배너 — 게이트 숫자(배지 띠)를 가리지 않는 상단 압축 도크
+   - 종전(v111): top:40px + 폭 520px + 높이 약 185~205px, 불투명(.97)이라
+     캔버스 상단 40~245px를 덮었다. 게이트 배지는 gateHeaderRect 기준
+     원거리 y0≈0.31H에서 근거리 y0≈0.13H까지 올라오므로 배너와 정확히 겹쳤다.
+   - 이제: top:6px에 붙인 얇은 도크(높이 약 80~115px)로 줄이고, 수직선이
+     있는 오답 카드는 2열 그리드(왼쪽 제목·수식 / 오른쪽 설명·수직선)로
+     같은 내용을 세로로 쌓지 않는다. 글자는 12px 이상, 설명은 최대 4줄까지
+     보여 종전(3줄 클램프)보다 내용을 덜 자른다.
+   - 그래도 배지가 도크 아래로 올라오는 순간에는 engine.js가 배너를 닫는다
+     (update의 게이트 구간 검사) — 판단 구간에서는 숫자가 절대 가려지지 않는다.
+   - 성공 알약(.feed.good)은 종전 그대로 건드리지 않는다.
+   ========================================================================== */
+.feed:not(.good){
+  top:6px !important;
+  width:min(640px,calc(100% - 12px)) !important;
+  padding:7px 30px 8px 12px !important;
+  border-radius:14px !important;
+  background:linear-gradient(180deg,rgba(255,253,247,.94),rgba(255,244,247,.92)) !important;
+  backdrop-filter:blur(2px);
+  box-shadow:0 10px 24px rgba(120,40,70,.16) !important;
+}
+.feed:not(.good) .ft{font-size:12.5px !important;line-height:1.3 !important;margin-bottom:2px !important}
+.feed:not(.good) .fq{font-size:12px !important;line-height:1.45 !important}
+.feed:not(.good) p{font-size:12px !important;line-height:1.45 !important;
+  -webkit-line-clamp:2 !important;margin-top:3px !important}
+.feed:not(.good) .nline{height:30px !important;margin-top:1px !important}
+/* 수직선 있는 오답 카드만 2열 — 제목·두 수식은 왼쪽, 설명·수직선은 오른쪽 */
+.feed:not(.good).on:has(> .nline){
+  display:grid !important;
+  grid-template-columns:minmax(0,.95fr) minmax(0,1.1fr);
+  grid-template-areas:"ft note" "fq1 note" "fq2 nline";
+  column-gap:14px;row-gap:1px;align-items:start;
+}
+.feed:not(.good):has(> .nline) > .ft{grid-area:ft}
+.feed:not(.good):has(> .nline) > .fq:nth-child(3){grid-area:fq1}
+.feed:not(.good):has(> .nline) > .fq:nth-child(4){grid-area:fq2}
+.feed:not(.good):has(> .nline) > p{grid-area:note;margin-top:0 !important;
+  -webkit-line-clamp:4 !important}
+.feed:not(.good):has(> .nline) > .nline{grid-area:nline;align-self:end}

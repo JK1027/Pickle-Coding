@@ -622,8 +622,20 @@
     el.bossRow.classList.remove('on');
     el.bossTag.classList.remove('on');
     el.timerbar.classList.remove('on');
-    hideFeed();
-    el.laneBtns.forEach(function (b) { b.classList.remove('good', 'bad'); b.disabled = false; });
+    /* B영역: 오개념·막힘 설명은 여기서 끊지 않는다 — 종전에는 resolve 3.4초 뒤
+       startRound가 hideFeed로 잘라 feedShow(6800)의 읽을 시간이 절반만 남았다.
+       다음 게이트가 먼 동안(배지가 배너 아래에 있는 동안) 계속 보여 주고,
+       배지가 배너에 닿기 직전 update()가 닫는다. 첫 라운드(ri 0)와 성공
+       알약은 종전대로 즉시 닫아 낡은 배너가 새 판에 남지 않게 한다. */
+    if (S.ri > 0 && el.feed && el.feed._keepIntoGate && el.feed.classList.contains('on')) {
+      el.feed._keepIntoGate = false;
+    } else hideFeed();
+    var ln0 = laneOf(S.px);  /* 3차 E: 새 라운드 시작 시 실제 위치와 버튼 표시 동기화(중앙이면 어느 쪽도 안 켬) */
+    if (ln0 >= 0) S.lane = ln0;
+    el.laneBtns.forEach(function (b) {
+      b.classList.remove('good', 'bad'); b.disabled = false;
+      b.classList.toggle('on', ln0 >= 0 && +b.getAttribute('data-lane') === ln0);
+    });
     lastGateLabelKey = '';  /* v108: 새 라운드 버튼 강제 갱신 */
     refreshGateLabels();
     syncHUD();
@@ -706,8 +718,15 @@
 
   function steerLane(i) {
     if (!canMove()) return;
-    S.steerTo = clampPX(i === 0 ? -G.road * 0.55 : G.road * 0.55);
-    SFX.play('click');
+    var target = clampPX(i === 0 ? -G.road * 0.55 : G.road * 0.55);
+    /* E: 탭한 순간 목표 레인을 바로 표시 — 분대가 중앙을 건너기 전까지
+       버튼·바닥 글로우가 반대쪽을 가리키던 지연을 없앤다(판정 레인은 기존대로 px 기준) */
+    var moving = S.steerTo !== null ? Math.abs(S.steerTo - target) > 1 : Math.abs(S.px - target) > 1;
+    S.steerTo = target;
+    S.lane = i;
+    el.laneBtns.forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-lane') === i); });
+    if (moving) SFX.play('lane', { dir: i === 0 ? -1 : 1 });
+    else SFX.play('click');
   }
 
   function updatePlayer(dt) {
@@ -823,7 +842,7 @@
       var mult = 1 + Math.min(S.combo, 10) * 0.1;
       var gain = Math.round(120 * mult * (S.feverOn ? 2 : 1));
       S.score += gain;
-      float(W * 0.70, H * 0.46, '+' + gain, '#9df7a8', 20);  /* D: 중앙 전환 팝업·왼쪽 콤보와 겹치지 않게 오른쪽 띠 */
+      float(W * 0.80, H * 0.62, '+' + gain, '#9df7a8', 20);  /* D(3차): 배지 띠·게이트 중앙을 피해 오른쪽 측면 띠 (floatPlace가 최종 회피) */
       passOpen(lane, before, added);
       if (S.combo >= 3 && !S.feverOn) startFever();
       if (S.combo >= 3) { comboPop('COMBO ×' + S.combo); SFX.play('combo', { n: Math.min(9, S.combo) }); }
@@ -933,7 +952,7 @@
     if (b.cur && q.q === b.cur.q.q && b.left.length) { b.left.unshift(q); q = b.left.pop(); }
     var opts = shuffle([{ v: q.a, ok: true }].concat(q.opts.map(function (o) { return { v: o.v, code: o.code, ok: false }; })));
     var bt = bossTimeLimit();
-    b.cur = { q: q, opts: opts, t: bt, total: bt, attempted: false, locked: false };
+    b.cur = { q: q, opts: opts, t: bt, total: bt, attempted: false, locked: false, beepSec: 0 };
     S.phase = 'boss';
     S.flowT = 0;
     el.timerbar.classList.add('on');
@@ -1034,6 +1053,7 @@
     if (b.pending === 'stay') {
       b.cur.locked = false;
       b.cur.t = b.cur.total;
+      b.cur.beepSec = 0;
       S.phase = 'boss';
       hideFeed();
       el.bossBtns.forEach(function (btn, i) {
@@ -1520,31 +1540,77 @@
     return kind === 'dmg' ? 5 : kind === 'gain' ? 4 : kind === 'gate' ? 3 : kind === 'hit' ? 1 : 2;
   }
   function floatEstW(text, size) { return text.length * size * 0.62 + 24; }
-  /* 겹침 회피 — 앵커 주변 후보 자리 중 기존 알약·팝업과 안 겹치는 첫 자리를 고른다.
-     예전처럼 무조건 아래로 밀어 분대·팝업 띠에 쌓지 않는다. */
-  function floatPlace(x, y, text, size, minY) {
-    var offs = [[0, 0], [0, -32], [0, 32], [-76, -16], [76, -16], [-76, 20], [76, 20], [0, -64]];
-    var w = floatEstW(text, size), i, k;
-    for (k = 0; k < offs.length; k++) {
-      var cx = clamp(x + offs[k][0], w / 2 + 6, Math.max(w / 2 + 6, W - w / 2 - 6));
-      var cy = clamp(y + offs[k][1], minY || H * 0.14, H * 0.88), ok = true;
+  /* D(3차): 게이트 판단 구간 — 양쪽 식 배지(gateHeaderRect 실측)와 중앙 칸막이 열.
+     팝업·떠오르는 숫자가 이 구간에 앉으면 판단 순간 시선이 분산되므로 배치 후보에서 제외한다.
+     centerOk인 표시(배지 바로 위 ▲+n)는 칸막이 열만 면제하고 배지 겹침은 그대로 막는다. */
+  function gateJudgeRects() {
+    if (!S || S.phase !== 'gate' || !S.round || !ctx) return null;
+    return [gateHeaderRect(0), gateHeaderRect(1)];  /* 후보마다 재측정하지 않게 한 번만 */
+  }
+  function gateJudgeHit(cx, cy, halfW, halfH, centerOk, rects) {
+    if (rects === undefined) rects = gateJudgeRects();
+    if (!rects) return false;
+    for (var i = 0; i < 2; i++) {
+      var R = rects[i];
+      if (R && R.shown && cx + halfW > R.x0 - 8 && cx - halfW < R.x1 + 8 &&
+          cy + halfH > R.y0 - 8 && cy - halfH < R.y1 + 10) return true;
+    }
+    if (centerOk) return false;
+    return cy + halfH > H * 0.34 && Math.abs(cx - W / 2) < halfW + Math.max(18, W * 0.035);
+  }
+  /* 측면 슬롯이 얼마나 붐비는가 — 분산 배치에서 빈 쪽을 먼저 고르는 기준 */
+  function popCrowd(cx, cy) {
+    var n = 0, i;
+    for (i = 0; i < S.floats.length; i++) if (Math.abs(S.floats[i].x - cx) < 96 && Math.abs(S.floats[i].y - cy) < 52) n++;
+    for (i = 0; i < S.pops.length; i++) if (Math.abs(S.pops[i].x - cx) < 110 && Math.abs(S.pops[i].y - cy) < 56) n++;
+    return n;
+  }
+  /* 겹침 회피 — 앵커가 판단 구간 밖이면 사건 위치를 지키고, 안이면 좌우 측면 슬롯으로
+     분산한다. 후보가 전부 막히면 중앙·하단으로 되돌아가지 않고 가장 덜 겹치는 자리를 고른다. */
+  function floatPlace(x, y, text, size, minY, tag, self) {
+    var w = floatEstW(text, size), halfH = size * 0.74 + 6, i, k;
+    var centerOk = tag === 'gp0' || tag === 'gp1';
+    var slots = [[W * 0.22, H * 0.54], [W * 0.78, H * 0.54], [W * 0.22, H * 0.69], [W * 0.78, H * 0.69]];
+    slots.sort(function (a, b) {
+      var d = popCrowd(a[0], a[1]) - popCrowd(b[0], b[1]);
+      if (d) return d;
+      return Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y);
+    });
+    var cands = [[x, y]];
+    if (!centerOk) for (k = 0; k < slots.length; k++) cands.push(slots[k]);
+    var side = x > W / 2 ? 1 : -1;
+    /* ▲+n은 배지와의 연결이 정보라 수평으로만 비키고, 빈자리가 없으면 배지 위에 남는다 */
+    var offs = centerOk ? [[side * W * 0.18, 0], [-side * W * 0.18, 0], [0, -18]]
+      : [[0, -36], [0, 36], [side * W * 0.24, -18], [-side * W * 0.24, -18],
+        [side * W * 0.24, 30], [-side * W * 0.24, 30], [0, -72], [0, 72]];
+    for (k = 0; k < offs.length; k++) cands.push([x + offs[k][0], y + offs[k][1]]);
+    var best = null, bestScore = 1e9, rects = gateJudgeRects();
+    for (k = 0; k < cands.length; k++) {
+      var cx = clamp(cands[k][0], w / 2 + 6, Math.max(w / 2 + 6, W - w / 2 - 6));
+      var cy = clamp(cands[k][1], minY || H * 0.14, H * 0.88);
+      /* 위로 떠오르는 이동분(≈14px)까지 감안해 판단 구간 침범을 검사한다 */
+      var bad = gateJudgeHit(cx, cy - 7, w / 2, halfH + 7, centerOk, rects) ? 3 : 0;
       for (i = 0; i < S.floats.length; i++) {
         var e = S.floats[i];
-        if (Math.abs(e.x - cx) < (floatEstW(e.text, e.size) + w) / 2 && Math.abs(e.y - cy) < 34) { ok = false; break; }
+        if (e === self) continue;
+        if (Math.abs(e.x - cx) < (floatEstW(e.text, e.size) + w) / 2 && Math.abs(e.y - cy) < 34) bad++;
       }
-      if (ok) for (i = 0; i < S.pops.length; i++) {
+      for (i = 0; i < S.pops.length; i++) {
         var pb = S.pops[i];
-        if (pb.t >= 0 && Math.abs(pb.x - cx) < 96 && Math.abs(pb.y - cy) < 46) { ok = false; break; }
+        if (pb.t >= 0 && Math.abs(pb.x - cx) < (pb.halfW || 70) + w / 2 && Math.abs(pb.y - cy) < 46) bad++;
       }
-      if (ok) return { x: cx, y: cy };
+      if (!bad) return { x: cx, y: cy };
+      var score = bad * 1000 + Math.hypot(cx - x, cy - y);
+      if (score < bestScore) { bestScore = score; best = { x: cx, y: cy }; }
     }
-    /* D: 후보가 전부 막혔을 때 원래 중앙 앵커로 되돌아가 겹치던 폴백 제거 —
-       반대쪽 측면 띠·아래쪽으로 비켜 앉힌다 */
-    var side = x <= W / 2 ? 1 : -1;
-    return {
-      x: clamp(x + side * W * 0.22, w / 2 + 6, Math.max(w / 2 + 6, W - w / 2 - 6)),
-      y: clamp(y + 52, minY || H * 0.14, H * 0.88)
-    };
+    return best;
+  }
+  /* 피해 알약은 길어 중앙을 완전히 비울 수 없으므로, 중심만 칸막이에서 측면으로 밀어낸다
+     (접촉점과의 연결선은 drawFloats가 그대로 잇는다) */
+  function dmgSideX(x, text) {
+    x = dmgClampX(x, text);
+    if (S && S.phase === 'gate' && Math.abs(x - W / 2) < W * 0.16) x = W * (x <= W / 2 ? 0.31 : 0.69);
+    return dmgClampX(x, text);
   }
   function float(x, y, text, col, size, tag) {
     var kind = floatKind(text, tag), prio = floatPrio(kind), i, f;
@@ -1555,15 +1621,20 @@
         f = S.floats[i];
         if (kind === 'gain' && /^\+\d+$/.test(f.text) && /^\+\d+$/.test(text)) {
           text = '+' + (parseInt(f.text.slice(1), 10) + parseInt(text.slice(1), 10));  /* 증원 합산 (예전엔 덮어써 총량이 사라졌다) */
-          f.x = lerp(f.x, x, 0.6); f.y = lerp(f.y, clamp(y, H * 0.42, H * 0.82), 0.6);
+          var gp2 = floatPlace(x, clamp(y, H * 0.42, H * 0.82), text, 22, H * 0.42, tag, f);  /* D(3차): 갱신 때도 중앙 앵커로 끌려가지 않게 */
+          f.x = lerp(f.x, gp2.x, 0.6); f.y = lerp(f.y, gp2.y, 0.6);
         } else if (kind === 'dmg') {
           var oldN = /−(\d+)/.exec(f.text), newN = /−(\d+)/.exec(text);
           if (oldN && newN && f.life > 0.2) text = text.replace(/−\d+/, '−' + (parseInt(oldN[1], 10) + parseInt(newN[1], 10)));  /* 연속 접촉 총손실 */
-          x = dmgClampX(x, text); y = clamp(y, H * 0.50, H * 0.78);
+          x = dmgSideX(x, text); y = clamp(y, H * 0.56, H * 0.80);  /* D(3차): 배지 아래·칸막이 옆으로 */
           f.x = x; f.y = y; f.size = newN ? 24 : 19;
-        } else { f.x = x; f.y = y; }
+        } else {
+          /* D(3차): ▲+n은 배지 위, 장벽 파쇄는 측면 슬롯 — 갱신 경로도 배치를 거친다 */
+          var tp = floatPlace(x, y, text, f.size || 15, (tag === 'gp0' || tag === 'gp1') ? 14 : H * 0.42, tag, f);
+          f.x = tp.x; f.y = tp.y;
+        }
         f.text = text; f.col = col || f.col; f.kind = kind; f.prio = prio;
-        f.max = kind === 'dmg' ? 1.35 : kind === 'gain' ? 0.95 : 0.95;  /* D: 증원 알약 갱신 수명도 패치 9와 맞춤 */
+        f.max = kind === 'dmg' ? 1.35 : 0.85;  /* D(3차): 보상·게이트 알약 수명 0.95→0.85초 */
         f.life = f.max; f.pulseAt = S.elapsed;
         return f;
       }
@@ -1577,8 +1648,9 @@
         if (f.kind !== 'score' || f.life <= 0.12) continue;
         var total = parseInt(f.text.slice(1), 10) + parseInt(text.slice(1), 10);
         f.text = '+' + total;
-        f.x = lerp(f.x, x, 0.55); f.y = lerp(f.y, sy, 0.55);
-        f.size = total >= 100 ? 22 : total >= 40 ? 20 : 18;
+        var sp2 = floatPlace(x, sy, f.text, 20, H * 0.42, null, f);  /* D(3차): 처치 위치가 중앙이어도 알약은 측면으로 */
+        f.x = lerp(f.x, sp2.x, 0.55); f.y = lerp(f.y, sp2.y, 0.55);
+        f.size = total >= 100 ? 20 : total >= 40 ? 19 : 18;  /* D(3차): 큰 점수 알약 상한 22→20 */
         f.col = col || f.col;
         f.life = Math.min(f.max, Math.max(f.life + 0.45, 0.75));
         f.pulseAt = S.elapsed;
@@ -1589,6 +1661,7 @@
     /* 명중 틱 '−n' — 총알마다 큰 숫자를 띄우던 주범. 작게·짧게, 화면에 하나만,
        가까운 연속 명중은 합산하고, 팝업이 붐비거나 피격 중이면 아예 생략한다. */
     if (kind === 'hit') {
+      if (gateJudgeHit(x, y, 30, 16)) return null;  /* D(3차): 판단 구간 안 명중 틱은 생략 (적 체력 표시로 충분) */
       for (i = 0; i < S.floats.length; i++) if (S.floats[i].kind === 'dmg') return null;
       if (S.pops.length >= 2) return null;
       for (i = S.floats.length - 1; i >= 0; i--) {
@@ -1610,8 +1683,8 @@
       }
     }
     /* 동시 상한 + 우선순위 입장 — 낮은 순위가 높은 순위를 밀어내지 못한다.
-       D: 일반 표시 상한 4→3개 (증원 등 prio 4 이상은 기존 4개 유지) */
-    while (S.floats.length >= (prio >= 4 ? 4 : 3)) {
+       D(3차): 게이트 판단 중에는 중요도와 무관하게 3개까지만 (중앙~하단 쌓임 방지) */
+    while (S.floats.length >= (S.phase === 'gate' ? 3 : (prio >= 4 ? 4 : 3))) {
       var drop = -1, dropPrio = 99, dropLife = 99;
       for (i = 0; i < S.floats.length; i++) {
         var ep = S.floats[i].prio || 2, el2 = S.floats[i].life / (S.floats[i].max || 1);
@@ -1626,12 +1699,12 @@
       : kind === 'hit' ? 13
       : kind === 'gate' ? clamp(size || 15, 14, 17)
       : clamp(size || 16, 15, 20);
-    var fLife = kind === 'dmg' ? 1.35 : kind === 'gain' || kind === 'score' ? 0.95 : kind === 'hit' ? 0.5 : 0.95;  /* D: 보상 알약 1.15→0.95초 */
-    if (kind === 'dmg') { x = dmgClampX(x, text); y = clamp(y, H * 0.50, H * 0.78); }
+    var fLife = kind === 'dmg' ? 1.35 : kind === 'hit' ? 0.5 : 0.85;  /* D(3차): 보상 알약 0.95→0.85초 */
+    if (kind === 'dmg') { x = dmgSideX(x, text); y = clamp(y, H * 0.56, H * 0.80); }
     else if (kind === 'gain') y = clamp(y, H * 0.42, H * 0.82);
     else if (kind === 'hit') { x = clamp(x, 34, W - 34); y = clamp(y, H * 0.16, H * 0.86); }
-    /* 점수·증원·게이트 알림은 사건 위치 근처 빈자리에 — 예전의 하단 64% 강제 정렬 폐지 */
-    if (kind !== 'dmg' && kind !== 'hit') { var placed = floatPlace(x, y, text, fSize, kind === 'gate' ? H * 0.14 : H * 0.42); x = placed.x; y = placed.y; }
+    /* 점수·증원·게이트 알림은 판단 구간 밖 빈자리에 (▲+n만 배지 위 14px까지 허용) */
+    if (kind !== 'dmg' && kind !== 'hit') { var placed = floatPlace(x, y, text, fSize, (tag === 'gp0' || tag === 'gp1') ? 14 : H * 0.42, tag); x = placed.x; y = placed.y; }
     f = { x: x, y: y, text: text, col: col || '#fff', size: fSize, life: fLife, max: fLife,
       vy: kind === 'hit' ? -46 : kind === 'dmg' ? -18 : kind === 'score' ? -15 : -18,  /* D: 위로 흘러 팝업 띠에 들어가는 속도 완화 */
       tag: tag || '', kind: kind, prio: prio, born: S.elapsed, pulseAt: -9, hitX: null, hitY: null, dir: 0 };
@@ -1733,12 +1806,18 @@
   function hideFeed() {
     if (!el.feed) return;
     clearTimeout(el.feed._t);
+    el.feed._keepIntoGate = false;
     el.feed.classList.remove('on');
   }
-  function feedShow(ms) {
+  /* keepIntoGate: 오개념·막힘 설명만 true — 다음 게이트 원거리 구간까지 유지 */
+  function feedShow(ms, keepIntoGate) {
     el.feed.classList.add('on');
+    el.feed._keepIntoGate = !!keepIntoGate;
     clearTimeout(el.feed._t);
-    el.feed._t = setTimeout(function () { el.feed.classList.remove('on'); }, ms);
+    el.feed._t = setTimeout(function () {
+      el.feed._keepIntoGate = false;
+      el.feed.classList.remove('on');
+    }, ms);
   }
   var FEED_X = '<button class="fd-x" type="button" aria-label="배너 닫기">✕</button>';
   /* 콤보 배너 — 큰 팝업·피격 표시와 같은 순간에 겹치지 않게 잠깐 미루고,
@@ -2081,46 +2160,51 @@
       S.pops.splice(drop, 1);
     }
     var py = y === undefined ? H * 0.74 : y;
-    /* 게이트 팝업만 하단 띠 규칙 유지 — 아이템·파괴는 사건 위치에 붙인다 */
-    if (S.phase === 'gate' && cat === 'gate') py = Math.max(py, H * 0.72);
+    /* D(3차): 게이트 팝업을 중앙 하단(0.72H)으로 강제하던 규칙 폐지 — 그 자리가 게이트
+       중앙·분대와 겹쳐 팝업이 쌓였다. 앵커가 판단 구간 밖이면 사건 위치를 지키고,
+       안이면 좌우 측면 슬롯(빈 쪽 우선)으로 분산한다. */
     var pyMin = S.phase === 'gate' ? H * 0.42 : H * 0.20;  /* 게이트 중 배지 띠 침범 방지 */
     py = clamp(py, pyMin, H * 0.84);
     var px = x === undefined ? W / 2 : x;
-    var fs = clamp(W * 0.052, 16, 26) * (prio >= 3 ? 1.08 : prio === 1 ? 0.88 : 1);
+    var fs = clamp(W * 0.046, 15, 23) * (prio >= 3 ? 1.04 : prio === 1 ? 0.88 : 1);  /* D(3차): 큰 팝업 축소 */
     var halfW = Math.min(W * 0.46, text.length * fs * 0.34 + 18);
     px = clamp(px, halfW + 6, Math.max(halfW + 6, W - halfW - 6));
-    /* 후보 자리 중 기존 팝업·알약과 안 겹치는 곳 — 좌우로 무조건 튕기지 않는다 */
-    var offs = [[0, 0], [0, -58], [0, 58], [-W * 0.18, -30], [W * 0.18, -30], [0, -116], [-W * 0.18, 34], [W * 0.18, 34]];
-    var placed = null;
-    for (var k = 0; k < offs.length && !placed; k++) {
-      var cx = clamp(px + offs[k][0], halfW + 6, Math.max(halfW + 6, W - halfW - 6));
-      var cy = clamp(py + offs[k][1], pyMin, H * 0.86), ok = true;
+    var slots = [[W * 0.24, H * 0.57], [W * 0.76, H * 0.57], [W * 0.24, H * 0.75], [W * 0.76, H * 0.75]];
+    slots.sort(function (a, b) {
+      var d = popCrowd(a[0], a[1]) - popCrowd(b[0], b[1]);
+      if (d) return d;
+      return Math.hypot(a[0] - px, a[1] - py) - Math.hypot(b[0] - px, b[1] - py);
+    });
+    var cands = [[px, py]];
+    for (var k = 0; k < slots.length; k++) cands.push(slots[k]);
+    var offs = [[0, -58], [0, 58], [-W * 0.24, -30], [W * 0.24, -30], [0, -116], [-W * 0.24, 34], [W * 0.24, 34]];
+    for (k = 0; k < offs.length; k++) cands.push([px + offs[k][0], py + offs[k][1]]);
+    var placed = null, bestScore = 1e9, rects = gateJudgeRects();
+    for (k = 0; k < cands.length; k++) {
+      var cx = clamp(cands[k][0], halfW + 6, Math.max(halfW + 6, W - halfW - 6));
+      var cy = clamp(cands[k][1], pyMin, H * 0.86);
+      /* 그리기에서 위로 14px 떠오르는 것까지 감안해 판단 구간을 검사한다 */
+      var bad = gateJudgeHit(cx, cy - 7, halfW, fs * 0.78 + 7, false, rects) ? 3 : 0;
       for (i = 0; i < S.pops.length; i++) {
         e = S.pops[i];
-        if (Math.abs(e.x - cx) < halfW + (e.halfW || 70) && Math.abs(e.y - cy) < 52) { ok = false; break; }
+        if (Math.abs(e.x - cx) < halfW + (e.halfW || 70) && Math.abs(e.y - cy) < 52) bad++;
       }
-      if (ok) for (i = 0; i < S.floats.length; i++) {
+      for (i = 0; i < S.floats.length; i++) {
         var fl = S.floats[i];
         if ((fl.kind === 'dmg' || fl.kind === 'gain' || fl.kind === 'score') &&
-            Math.abs(fl.x - cx) < halfW + 44 && Math.abs(fl.y - cy) < 44) { ok = false; break; }
+            Math.abs(fl.x - cx) < halfW + 44 && Math.abs(fl.y - cy) < 44) bad++;
       }
-      if (ok) placed = { x: cx, y: cy };
+      if (!bad) { placed = { x: cx, y: cy }; bestScore = 0; break; }
+      var score = bad * 1000 + Math.hypot(cx - px, cy - py);
+      if (score < bestScore) { bestScore = score; placed = { x: cx, y: cy }; }
     }
-    /* D: 빈자리가 없을 때 원래 중앙 앵커에 겹쳐 앉히지 않고 반대쪽 측면으로 비키고,
-       0.24초 늦춰 먼저 뜬 팝업이 읽힌 뒤 등장하게 한다 */
-    var crowded = !placed;
-    if (crowded) {
-      placed = {
-        x: clamp(px + (px <= W / 2 ? W * 0.20 : -W * 0.20), halfW + 6, Math.max(halfW + 6, W - halfW - 6)),
-        y: clamp(py + 58, pyMin, H * 0.86)
-      };
-    }
+    var crowded = bestScore >= 1000;
     /* 같은 순간에 뜬 팝업 뒤에 오는 낮은 순위는 0.16초 늦춰 순차로 읽히게 한다 */
     var delay = crowded ? 0.24 : 0;
     for (i = 0; i < S.pops.length; i++) if (S.pops[i].t >= 0 && S.pops[i].t < 0.22 && prio <= (S.pops[i].prio || 2)) delay = Math.max(delay, 0.16);
     var pop = {
       x: placed.x, y: placed.y, text: text, col: col || '#ffe9a8',
-      t: -delay, life: prio >= 3 ? 0.95 : prio === 1 ? 0.68 : 0.82,
+      t: -delay, life: prio >= 3 ? 0.85 : prio === 1 ? 0.60 : 0.75,  /* D(3차): 수명 단축 */
       cat: cat, prio: prio, halfW: halfW, k: prio >= 3 ? 1.0 : prio === 1 ? 0.82 : 0.92
     };
     S.pops.push(pop);
@@ -2137,7 +2221,7 @@
       '<div class="fq">반대쪽 <b>' + eqOfSide(otherSide, n, oth) + '</b> — ' + D.disp(Math.abs(dmg)) + '만큼 작아짐</div>' +
       '<p>' + m.note + '</p>' +
       numberlineSvg(cho, oth);
-    feedShow(6800);  /* v111: 설명 읽을 시간 추가 확보 */
+    feedShow(6800, true);  /* v111: 읽을 시간 확보 + B영역: 다음 게이트 원거리까지 유지 */
   }
 
   function showFeedBlocked(chosenSide, n, cho) {
@@ -2146,7 +2230,7 @@
       '<div class="ft"><span class="tag">막힘</span>장벽을 부수지 못했다</div>' +
       '<div class="fq">서 있던 쪽 <b>' + eqOfSide(chosenSide, n, cho) + '</b> — 장벽이 그대로</div>' +
       '<p>칸막이는 <b>총으로 부숴야</b> 열립니다. 더 유리한 쪽으로 붙어 집중 사격하세요.</p>';
-    feedShow(6000);  /* v111 */
+    feedShow(6000, true);  /* v111 + B영역: 다음 게이트 원거리까지 유지 */
   }
 
   function showFeedGood(combo, cho, before) {
@@ -2220,15 +2304,19 @@
     var gdt = stop ? 0 : dt;
     S.elapsed += dt;
     S.dist += S.speed * d;
-    if (S.rapidT > 0) S.rapidT = Math.max(0, S.rapidT - dt);
-    if (S.spreadT > 0) S.spreadT = Math.max(0, S.spreadT - dt);
-    if (S.droneT > 0) S.droneT = Math.max(0, S.droneT - dt);
-    if (S.rocketT > 0) S.rocketT = Math.max(0, S.rocketT - dt);
+    /* E: 효과 만료 순간을 소리로 알린다 — 칩이 조용히 사라져 연사가 왜 느려졌는지
+       모르는 상황을 줄인다. 여러 효과가 같은 프레임에 끝나도 한 번만 울린다 */
+    var expired = false;
+    if (S.rapidT > 0) { S.rapidT = Math.max(0, S.rapidT - dt); if (!S.rapidT) expired = true; }
+    if (S.spreadT > 0) { S.spreadT = Math.max(0, S.spreadT - dt); if (!S.spreadT) expired = true; }
+    if (S.droneT > 0) { S.droneT = Math.max(0, S.droneT - dt); if (!S.droneT) expired = true; }
+    if (S.rocketT > 0) { S.rocketT = Math.max(0, S.rocketT - dt); if (!S.rocketT) expired = true; }
 
     if (S.feverOn) {
       S.feverT -= dt;
-      if (S.feverT <= 0) endFever();
+      if (S.feverT <= 0) { endFever(); expired = true; }
     }
+    if (expired && !S.done) SFX.play('expire');
     if (S.mode === 'timeattack') {
       S.taLeft -= dt;
       /* 타임어택 막판 5초 카운트 — 초가 줄수록 높은 틱 */
@@ -2245,6 +2333,14 @@
     if (S.phase === 'gate') {
       updatePlayer(dt);            /* 히트스톱·슬로모 중에도 손은 바로 따라온다 */
       S.gateZ -= S.speed * d;
+      /* B영역: 설명 배너가 남아 있어도 게이트 숫자(배지)를 가리는 순간은 없다 —
+         배지 윗변(gateHeaderRect.y0, 양쪽 동일)이 배너 아래끝+6px에 닿기 전에
+         닫는다. 그전까지는 배지가 배너보다 아래에 있어 숫자가 그대로 보인다. */
+      if (el.feed && el.feed.classList.contains('on') && !el.feed.classList.contains('good')) {
+        var feedRect = gateHeaderRect(0);
+        if (feedRect && feedRect.shown &&
+            feedRect.y0 <= el.feed.offsetTop + el.feed.offsetHeight + 6) hideFeed();
+      }
       updateRunner(d);
       if (S.gateZ <= G.zPass) resolveGate();
     } else if (S.phase === 'resolve') {
@@ -2260,6 +2356,12 @@
       }
     } else if (S.phase === 'boss' && S.boss && S.boss.cur) {
       S.boss.cur.t -= gdt;
+      /* E: 보스 문항 막판 3초 틱 — 타임어택과 같은 카운트다운 소리로 시간 압박을 알린다 */
+      var bSec = Math.ceil(S.boss.cur.t);
+      if (bSec <= 3 && bSec > 0 && bSec !== S.boss.cur.beepSec) {
+        S.boss.cur.beepSec = bSec;
+        SFX.play('countdown', { n: 6 - bSec });
+      }
       if (S.boss.cur.t <= 0) bossTimeout();
       updateTimerUI();
       updateBossFire(d);
@@ -2287,6 +2389,7 @@
     if (!cur || cur.locked) return;
     if (!cur.attempted) { cur.attempted = true; S.stat.total++; S.stat.rows[S.mode === 'campaign' ? S.stageIdx : 0].total++; }
     cur.t = cur.total;
+    cur.beepSec = 0;
     S.squad = Math.max(1, S.squad - 2);
     S.combo = 0; if (S.feverOn) endFever();
     SFX.play('hurt'); shake(9); flash('rgba(255,70,90,.16)', 0.5);
@@ -2321,7 +2424,16 @@
     if (!S) return;
     hudT = 0;
     var v = Math.round(S.squad * 10) / 10;
-    if (v !== hudSquadV) { hudSquadV = v; hudSquadTxt = D.disp(v); }
+    if (v !== hudSquadV) {
+      var hadSquad = isFinite(hudSquadV);
+      hudSquadV = v; hudSquadTxt = D.disp(v);
+      /* E: 분대 수가 바뀐 순간 HUD 숫자가 한 번 튀어 변화를 눈으로 따라가게 한다 */
+      if (hadSquad && el.hudSquad) {
+        el.hudSquad.classList.remove('bump');
+        void el.hudSquad.offsetWidth;
+        el.hudSquad.classList.add('bump');
+      }
+    }
     setHudText(el.squadVal, hudSquadTxt);
     if (S.score !== hudScoreV) { hudScoreV = S.score; hudScoreTxt = S.score.toLocaleString(); }
     setHudText(el.score, hudScoreTxt);
@@ -3764,12 +3876,16 @@
 
   /* 현재 분대가 서 있는 레인을 살짝 밝힌다 (좌우 대칭 유지) */
   function drawLaneGlow() {
-    var side = S.px < 0 ? -1 : 1;
+    /* E: 이동 목표가 있으면 그쪽을 먼저 밝힌다. 목표 없이 중앙에 서 있으면
+       오른쪽 레인이 선택된 것처럼 보이지 않게 세기를 낮춘다 */
+    var intent = (S.steerTo !== null && S.steerTo !== undefined) ? (S.steerTo < 0 ? -1 : 1) : 0;
+    var side = intent || (S.px < 0 ? -1 : 1);
+    var strength = intent ? 1 : clamp(Math.abs(S.px) / Math.max(1, G.road * 0.55), 0.3, 1);
     var rgb = side < 0 ? LANE_COL[0] : LANE_COL[1];
     var x0 = side * G.road, x1 = 0;
     var a = proj(x0, 0, 340), b = proj(x1, 0, 340), c = proj(x1, 0, 4300), d = proj(x0, 0, 4300);
     var lg = ctx.createLinearGradient(0, H, 0, G.horizon);
-    lg.addColorStop(0, 'rgba(' + rgb + ',.14)');
+    lg.addColorStop(0, 'rgba(' + rgb + ',' + (0.14 * strength).toFixed(3) + ')');
     lg.addColorStop(1, 'rgba(' + rgb + ',0)');
     quad(a, b, c, d, lg);
     /* v2: 선택 레인 위를 흘러가는 셰브런 — 지금 어느 쪽으로 갈지 한눈에 */
@@ -3779,7 +3895,7 @@
         var cz = 520 + ((ci * 430 - S.dist * 1.25) % 2150 + 2150) % 2150;
         var cp = proj(cxLane, 0, cz);
         var cw = Math.max(4, G.road * 0.34 * cp.s), chh = cw * 0.42;
-        var ca = clamp(1 - cz / 2700, 0.05, 0.5);
+        var ca = clamp(1 - cz / 2700, 0.05, 0.5) * strength;
         ctx.strokeStyle = 'rgba(' + rgb + ',' + ca.toFixed(3) + ')';
         ctx.lineWidth = Math.max(1.2, 5 * cp.s);
         ctx.beginPath();
@@ -4124,8 +4240,8 @@
     var f00 = proj(x0, 0, z), f10 = proj(x1, 0, z), f11 = proj(x1, top, z), f01 = proj(x0, top, z);
     var b00 = proj(x0, 0, z + dep), b10 = proj(x1, 0, z + dep);
     var b11 = proj(x1, top, z + dep), b01 = proj(x0, top, z + dep);
-    var tAl = rgb === BAD_RGB ? 0.42 : 0.62;  /* v109: 빨간 터널 투명도 상향 — 뒤쪽 비침 */
-    poly3([proj(x0, -2, z - 80), proj(x1, -2, z - 80), b10, b00], shadeRgb(rgb, 0.45, (rgb === BAD_RGB ? 0.38 : 0.6) * emph));
+    var tAl = rgb === BAD_RGB ? 0.42 : 0.46;  /* 3차 A: 청록 터널 벽 .62→.46 — 한쪽만 뒤 적이 투명해 보이던 비대칭 완화 */
+    poly3([proj(x0, -2, z - 80), proj(x1, -2, z - 80), b10, b00], shadeRgb(rgb, 0.45, (rgb === BAD_RGB ? 0.38 : 0.42) * emph));  /* 3차 A: 청록 터널 바닥 .60→.42 */
     poly3([f00, b00, b01, f01], shadeRgb(rgb, 0.66, tAl * emph));
     poly3([f10, b10, b11, f11], shadeRgb(rgb, 0.24, tAl * emph));  /* v101: 측면 명암·불투명도 강화 */
     poly3([f01, f11, b11, b01], shadeRgb(rgb, 0.55, 0.42 * emph));
@@ -4221,7 +4337,7 @@
       mg.addColorStop(0, 'rgba(' + rgb + ',' + (0.30 * emph).toFixed(3) + ')');
       mg.addColorStop(0.30, 'rgba(' + rgb + ',' + (0.11 * emph).toFixed(3) + ')');
       mg.addColorStop(0.85, 'rgba(' + rgb + ',' + (0.07 * emph).toFixed(3) + ')');
-      mg.addColorStop(1, 'rgba(' + rgb + ',' + ((better ? 0.17 : 0.07) * emph).toFixed(3) + ')');  /* v109: 빨간 패널 하부 투명도 상향 */
+      mg.addColorStop(1, 'rgba(' + rgb + ',' + ((better ? 0.11 : 0.07) * emph).toFixed(3) + ')');  /* 3차 A: 청록 막 하부 .17→.11 — 적 몸통 높이 워시 완화 */
       ugCache[mgKey] = mg;
     }
     ctx.save();
@@ -4361,9 +4477,11 @@
       var bg0 = ugS['bg0|' + emph];
       if (!bg0) {
         bg0 = ctx.createLinearGradient(0, 0, 0, 1);
-        bg0.addColorStop(0, 'rgba(6,70,68,' + (0.30 * emph).toFixed(3) + ')');
-        bg0.addColorStop(0.55, 'rgba(4,52,56,' + (0.22 * emph).toFixed(3) + ')');
-        bg0.addColorStop(1, 'rgba(3,38,44,' + (0.18 * emph).toFixed(3) + ')');
+        /* 3차 A: 청록 유리 바탕 .30/.22/.18→.17/.13/.10 — 붉은 쪽(.14/.07/.03)보다
+           여전히 진해 정체성은 남기되, 뒤쪽 무리가 녹아 사라지지 않게 한다 */
+        bg0.addColorStop(0, 'rgba(6,70,68,' + (0.17 * emph).toFixed(3) + ')');
+        bg0.addColorStop(0.55, 'rgba(4,52,56,' + (0.13 * emph).toFixed(3) + ')');
+        bg0.addColorStop(1, 'rgba(3,38,44,' + (0.10 * emph).toFixed(3) + ')');
         ugS['bg0|' + emph] = bg0;
       }
       ctx.save(); ctx.translate(0, topY); ctx.scale(1, hgt);
@@ -4749,7 +4867,7 @@
     var toneH = [0.94, 1.03, 0.98, 1.06][tone];
 
     var hBase = alienBaseH(z.type);
-    var hPx = hBase * s * 1.18 * (1 - 0.17 * depthK) *
+    var hPx = hBase * s * 1.18 * (1 - 0.10 * depthK) *  /* 3차 A: 원거리 높이 축소 완화(.17→.10) — 먼 행 머리 높이가 읽히게 */
       (1 + (toneH - 1) * depthK);
     if (hPx < 5) return;
     /* A영역 추가: 전경 크기 소프트 캡 — 카메라에 붙은 괴물(z→470, 제거 지점)이
@@ -4762,7 +4880,7 @@
     var capH = Math.min(H * 0.23, W * 0.25 / Math.max(0.2, aspect));
     if (capH > 0 && hPx > capH) hPx = capH + (hPx - capH) * 0.08;
     /* 먼 개체는 폭을 더 좁혀 열 사이 틈을 벌린다 (판정 폭 wHalf 무변경) */
-    var wPx = hPx * aspect * (1 - 0.15 * depthK);
+    var wPx = hPx * aspect * (1 - 0.12 * depthK);  /* 3차 A: 폭 좁힘 완화(.15→.12) — 높이 증가분과 합쳐도 림 포함 총폭 증가는 약 4%로 제한 */
     var bob = isD ? Math.sin(z.ph * 0.8) * hPx * 0.07 : Math.abs(Math.sin(z.ph)) * hPx * 0.05;
     /* 먼 열을 중심에서 살짝 펼쳐 겹침을 줄인다 (최대 wPx의 약 12%) */
     var spread = clamp((z.homeX !== undefined ? z.homeX : z.x) /
@@ -4774,28 +4892,36 @@
        z 600에서 0.47, 제거 지점 z 470에서 0.28). z 860 이상은
        nearFade가 1이라 먼 적 표시는 바뀌지 않는다. */
     var nearK = clamp((860 - z.z) / 390, 0, 1);
-    var nearFade = 1 - 0.72 * nearK * nearK * (3 - 2 * nearK);
-    var al = (1 - 0.07 * depthK) * nearFade;  /* B영역: 원거리 알파 감소 완화(0.20→0.07) — 최원거리 실루엣이 게이트 막 워시에 녹지 않게 */
+    var nearFade = 1 - 0.48 * nearK * nearK * (3 - 2 * nearK);  /* 3차 C: 전경 페이드 하한 0.28→0.52 — 가장 옅을 때 배경 얼룩처럼 뭉개지 않게 */
+    var al = (1 - 0.03 * depthK) * nearFade;  /* 3차 A: 원거리 알파 하한 0.97로 상향(감소 .07→.03) */
+    /* 3차 A: 게이트 뒤 적 — z 정렬상 게이트 막·스킨 워시가 위에 덮여 한쪽(청록)
+       안쪽 무리가 거의 투명하게 보이던 문제. 뒤쪽 적만 윤곽·헤일로를 더 세워
+       워시를 통과해도 실루엣 경계가 남게 한다 (근거리·게이트 앞 적은 무변경).
+       게이트 뒤 적은 간격 규칙상 항상 z>=gateZ+640이라 depthK>0.1 구간이다. */
+    var gateK = (S && S.round && S.phase === 'gate' && S.gateZ > G.zPass &&
+      z.z > S.gateZ && !(z.dying > 0)) ? clamp(0.35 + 0.65 * depthK, 0, 1) : 0;
 
     /* A영역: 톤 스프라이트·실루엣 캐시 — 타입×톤당 한 번만 작은 캔버스
        (높이 176px)로 구워 두고 프레임마다 재사용한다. ctx.filter나
        shadowBlur 같은 프레임당 비싼 연산 없이 명암 변주와 또렷한
        외곽 림을 얻는다. 실패하면 원본 스프라이트로 폴백하고 재시도하지 않는다. */
-    var spr = img.cv, sil = null;
-    if (depthK > 0.02 && typeof document !== 'undefined') {
+    var spr = img.cv, sil = null, silD = null;
+    if ((depthK > 0.02 || nearK > 0.02) && typeof document !== 'undefined') {  /* 3차 C: 전경에서도 실루엣 캐시 생성 — 페이드 구간에 외곽선이 없던 문제 */
       var cache = drawAlien._vc || (drawAlien._vc = {});
       var ckey = z.type + ':' + tone;
       var ent = cache[ckey];
       if (!ent || ent.src !== img.cv) {
-        ent = { src: img.cv, tint: img.cv, sil: null };
+        ent = { src: img.cv, tint: img.cv, sil: null, silD: null };
         try {
           var ch = Math.min(176, img.h), cw = Math.max(1, Math.round(ch * img.w / img.h));
           /* 짝수 톤=어둡게, 홀수 톤=밝게 — 이웃(톤 ±1)은 항상 명암이 갈린다.
              B영역: 어두운 톤의 덮개를 .36/.34→.22/.20으로 줄이고 밝은 톤을
              .22/.20→.34/.30으로 올려, 이웃 명암차는 유지한 채 무리 전체
              평균 밝기를 끌어올린다 (보라 덩어리 완화). */
-          var tints = ['rgba(14,24,66,.22)', 'rgba(246,248,255,.34)',
-                       'rgba(88,18,56,.20)', 'rgba(96,222,255,.30)'];
+          /* 3차 A: 어두운 톤 덮개를 .22/.20→.13/.11로 더 줄여 먼 무리 평균
+             밝기를 올린다. 밝은 톤은 유지해 이웃 명암차는 그대로 남는다. */
+          var tints = ['rgba(14,24,66,.13)', 'rgba(246,248,255,.34)',
+                       'rgba(88,18,56,.11)', 'rgba(96,222,255,.32)'];
           var tc = document.createElement('canvas'); tc.width = cw; tc.height = ch;
           var tg = tc.getContext('2d');
           tg.drawImage(img.cv, 0, 0, cw, ch);
@@ -4809,11 +4935,19 @@
              어두운 배경·보라 성운·게이트 워시 위에서는 밝은 테두리라야
              실루엣 경계가 읽힌다. */
           sg2.fillStyle = 'rgba(214,244,255,1)'; sg2.fillRect(0, 0, cw, ch);
-          ent.tint = tc; ent.sil = sc;
+          /* 3차 A: 어두운 헤일로용 실루엣 — 밝은 게이트 워시·성운 위에서는
+             어두운 테두리가, 어두운 데크 위에서는 밝은 림이 경계를 만든다.
+             이중 윤곽이라 배경이 어느 쪽이든 한쪽이 항상 대비를 낸다. */
+          var dc = document.createElement('canvas'); dc.width = cw; dc.height = ch;
+          var dg2 = dc.getContext('2d');
+          dg2.drawImage(img.cv, 0, 0, cw, ch);
+          dg2.globalCompositeOperation = 'source-in';
+          dg2.fillStyle = 'rgba(3,7,18,1)'; dg2.fillRect(0, 0, cw, ch);
+          ent.tint = tc; ent.sil = sc; ent.silD = dc;
         } catch (e) { /* 캔버스 불가 환경 — 원본 유지 */ }
         cache[ckey] = ent;
       }
-      spr = ent.tint; sil = ent.sil;
+      spr = depthK > 0.02 ? ent.tint : img.cv; sil = ent.sil; silD = ent.silD;  /* 3차 C: 전경은 톤 틴트 없이 원본 색 유지, 실루엣만 사용 */
     }
 
     ctx.save();
@@ -4825,18 +4959,18 @@
          이중 타원으로 바꿔 개체마다 발밑이 따로 읽히게 하고, 그라디언트
          생성 비용도 없앤다. */
       var shK = 1 - clamp(bob / Math.max(1, hPx), 0, 0.12) * 1.6;
-      var shW = wPx * (0.62 - 0.18 * depthK) * shK;
-      ctx.fillStyle = 'rgba(0,0,0,' + (0.30 - 0.13 * depthK).toFixed(3) + ')';
+      var shW = wPx * (0.62 - 0.10 * depthK) * shK;  /* 3차 A: 먼 발밑 그림자 폭·농도 유지 — 개체 수 세는 단서 */
+      ctx.fillStyle = 'rgba(0,0,0,' + (0.30 - 0.05 * depthK + 0.16 * nearK * nearK).toFixed(3) + ')';
       ctx.beginPath();
       ctx.ellipse(x, p.y + 1, shW, Math.max(1.2, shW * 0.26), 0, 0, 6.2832);
       ctx.fill();
-      ctx.fillStyle = 'rgba(0,0,0,' + (0.44 - 0.20 * depthK).toFixed(3) + ')';
+      ctx.fillStyle = 'rgba(0,0,0,' + (0.44 - 0.09 * depthK + 0.20 * nearK * nearK).toFixed(3) + ')';
       ctx.beginPath();
       ctx.ellipse(x, p.y + 1, shW * 0.62, Math.max(1, shW * 0.17), 0, 0, 6.2832);
       ctx.fill();
     } else {
       glowOrb(x, p.y, hPx * (0.62 - 0.17 * depthK), '125,246,255',
-        0.12 - 0.08 * depthK);
+        0.12 - 0.08 * depthK + 0.10 * nearK * nearK);  /* 3차 C: 드론 글로우 전경 이중 페이드 보정 */
     }
 
     /* 실루엣 글로우 — 멀수록 작고 옅게. 기존 먼 글로우(.85w·.13)와
@@ -4845,7 +4979,7 @@
     if (!(z.dying > 0)) {
       glowOrb(x, y - hPx * 0.5, wPx * (0.85 - 0.42 * depthK),
         z.type === 'big' ? '140,255,120' : (z.type === 'shield' ? '110,255,225' : '206,190,255'),
-        (0.03 + 0.27 * (1 - depthK) * (1 - depthK)) * nearFade);  /* B: 원거리 글로우 탈포화·축소, A: 전경에서는 본체와 함께 한 번 더 옅게 */
+        (0.06 + 0.24 * (1 - depthK) * (1 - depthK)) * nearFade);  /* 3차 A: 원거리 글로우 하한 .03→.06(근거리 .30 동일) */
       if (depthK > 0.2 && (z.type === 'big' || z.type === 'shield')) {
         ctx.save();
         ctx.strokeStyle = 'rgba(255,110,170,' +
@@ -4878,9 +5012,21 @@
          먼 개체는 폭이 0.85배로 좁혀져 있어(위 wPx) 림 포함 총폭도
          원래 스프라이트 폭의 약 1.04배에 그쳐 이웃을 더 덮지 않는다.
          발밑(아래변)은 y=0에 고정해 접지가 뜨지 않는다. */
-      var rimW = 1.09 + 0.13 * depthK, rimH = 1.045 + 0.075 * depthK;
+      /* 3차 A: 몸통이 커진 만큼(높이·폭 완화) 림 배율을 줄여 림 포함
+         총폭 증가를 약 4%로 묶는다 — 이웃을 크게 더 덮지 않는다.
+         대신 림 알파를 최원거리 0.74→0.90으로, 게이트 뒤에서는
+         1.0까지 올려 워시를 이기고, 어두운 헤일로가 바깥 띠를 맡는다. */
+      var rimW = 1.06 + 0.07 * depthK - 0.04 * nearK, rimH = 1.04 + 0.06 * depthK - 0.02 * nearK;  /* 3차 C: 전경 림 좁힘(후광 방지) */
+      var rimRamp = depthK > 0.02 ? 1 : clamp(nearK / 0.35, 0, 1);  /* 3차 C: 림 없던 구간에서 팝 방지 램프인 */
+      if (silD) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(al * Math.min(0.85, 0.20 + 0.40 * depthK + 0.20 * gateK), 0.55 * nearK * nearK);  /* 3차 C: 전경 어두운 외곽 실효 0.55까지 보강 */
+        ctx.drawImage(silD, -wPx * (rimW + 0.07) / 2, -hPx * (rimH + 0.035),
+          wPx * (rimW + 0.07), hPx * (rimH + 0.035));
+        ctx.restore();
+      }
       ctx.save();
-      ctx.globalAlpha = al * (0.34 + 0.40 * depthK);
+      ctx.globalAlpha = clamp(al * Math.min(1, 0.38 + 0.52 * depthK + 0.25 * gateK) * rimRamp + 0.38 * nearK * nearK, 0, 0.9);  /* 3차 C: 전경 밝은 림 실효 약 0.56 */
       ctx.drawImage(sil, -wPx * rimW / 2, -hPx * rimH, wPx * rimW, hPx * rimH);
       ctx.restore();
     }
@@ -4891,7 +5037,7 @@
          하이라이트·내부 명암을 남긴다 — 기존에는 depthK 0.85부터
          틴트만 남아 평평한 덩어리가 됐다. depthK=0에서는 기존 0.75와 같다. */
       ctx.save();
-      ctx.globalAlpha = al * (0.28 + 0.47 * (1 - depthK));
+      ctx.globalAlpha = al * (0.44 + 0.31 * (1 - depthK));  /* 3차 A: 최원거리 원본 비중 .28→.44 — 내부 명암 유지(depthK=0은 .75 동일) */
       ctx.drawImage(img.cv, -wPx / 2, -hPx, wPx, hPx);
       ctx.restore();
     }
@@ -4928,7 +5074,9 @@
     if (z.maxHp > 1 && z.hp > 0 && hPx > 10 && !(z.dying > 0) &&
         (hurt || (elite && hPx >= 44))) {
       ctx.save();
-      ctx.globalAlpha = nearFade;  /* 원거리 페이드엔 안 묻히되 전경 통과 시엔 함께 옅어진다 */
+      /* C영역: 체력 바는 정보 표시라 본체보다 덜 옅어지게 한다
+         (가장 옅을 때 0.52→0.72). 원거리(nearK=0)는 nearFade=1로 불변. */
+      ctx.globalAlpha = clamp(nearFade + 0.20 * nearK * nearK, 0, 1);
       var bw = clamp(wPx * 0.92, elite ? 28 : 22, elite ? 64 : 54);
       var bh = clamp(hPx * 0.11, 5, 9);
       var bx = x - bw / 2, by = y - hPx - bh - Math.max(3, hPx * 0.07);
@@ -5895,7 +6043,7 @@
       /* 등장 스케일 + 병합 펄스 — 숫자가 합쳐지는 순간이 눈에 보인다 */
       var sc = 0.82 + 0.18 * Math.min(1, age / 0.12);
       var pa = S.elapsed - (f.pulseAt === undefined ? -9 : f.pulseAt);
-      if (pa >= 0 && pa < 0.5) sc *= 1 + 0.22 * Math.exp(-pa * 7);
+      if (pa >= 0 && pa < 0.5) sc *= 1 + 0.14 * Math.exp(-pa * 7);  /* D(3차): 합산 펄스 완화 */
       ctx.save();
       ctx.globalAlpha = al;
       ctx.translate(f.x, f.y); ctx.scale(sc, sc);
@@ -5931,10 +6079,10 @@
       var alp = kp > 0.72 ? clamp((1 - kp) / 0.28, 0, 1) : 1;
       if ((pb.prio || 2) < maxPrio) alp *= 0.72;
       if (dmgActive && (pb.prio || 2) < 3) alp *= 0.5;
-      var pfs = Math.round(clamp(W * 0.052, 16, 26) * ((pb.prio || 2) >= 3 ? 1.08 : (pb.prio || 2) === 1 ? 0.88 : 1));
+      var pfs = Math.round(clamp(W * 0.046, 15, 23) * ((pb.prio || 2) >= 3 ? 1.04 : (pb.prio || 2) === 1 ? 0.88 : 1));  /* D(3차): bigPop 배치 크기와 일치 */
       ctx.save();
       ctx.globalAlpha = alp;
-      ctx.translate(pb.x, pb.y - kp * 22);
+      ctx.translate(pb.x, pb.y - kp * 14);  /* D(3차): 떠오름 축소 — 배지 띠로 기어오르지 않게 */
       ctx.scale(psc, psc);
       ctx.font = '900 ' + pfs + 'px ui-monospace, Menlo, monospace';
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

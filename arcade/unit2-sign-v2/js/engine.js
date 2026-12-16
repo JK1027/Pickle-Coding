@@ -1441,8 +1441,8 @@
     }
     if (!tag) y = Math.max(y, H * 0.64);  /* v104: 64% 아래로 제한 — 배지 영역 침범 방지 */
     if (tag === 'dmg') { x = dmgClampX(x, text); y = clamp(y, H * 0.50, H * 0.78); }  /* v108: 가장자리 잘림 방지 */
-    var fLife = tag === 'dmg' ? 1.3 : 0.9;  /* v107: 피해 표시는 더 오래 */
-    S.floats.push({ x: x, y: y, text: text, col: col || '#fff', size: tag === 'dmg' ? 24 : Math.min(size || 15, 18), life: fLife, max: fLife, vy: -34, tag: tag || '' });
+    var fLife = tag === 'dmg' ? 1.3 : 1.1;  /* v112: 보상 숫자 표시 시간 연장 */  /* v107: 피해 표시는 더 오래 */
+    S.floats.push({ x: x, y: y, text: text, col: col || '#fff', size: tag === 'dmg' ? 24 : Math.max(17, Math.min(size || 17, 22))  /* v112: 보상 숫자 크기 상향 */, life: fLife, max: fLife, vy: -34, tag: tag || '' });
   }
   function burst(x, y, n, col, spread) {
     spread = spread || 0.7;
@@ -2106,7 +2106,7 @@
      → 플레이어가 직접 좌우로 서서 그 레인의 적을 쏘는 진짜 에임 */
 
   var WAVE_Z = 1760;                 /* 무리가 나타나는 지평선 z */
-  var WAVE_ROW = 264;  /* v110: 먼 무리 행 간격 확대 */  /* v109: 원거리 무리 세로 겹침 완화 */  /* v107: 중앙 열 세로 겹침 완화 */  /* v103: 줄 간격 소폭 확대 (스폰 수·수치 무변경) */
+  var WAVE_ROW = 300;  /* v112: 먼 무리 행 간격 최종 확대 */  /* v110: 먼 무리 행 간격 확대 */  /* v109: 원거리 무리 세로 겹침 완화 */  /* v107: 중앙 열 세로 겹침 완화 */  /* v103: 줄 간격 소폭 확대 (스폰 수·수치 무변경) */
   var BULLET_SPEED = 2600;           /* 총알 z 속도(월드 px/초) */
   var BULLET_TAIL = 320;   /* v2.1: 궤적 잔상 길게 */             /* 화면에 보이는 탄 뒤끌(월드) */
   var BULLET_END = 1250;             /* 사거리 — 이 z를 넘으면 사라진다(저 멀리 저격 방지) */
@@ -2196,7 +2196,7 @@
       var r = Math.floor(i / cols), c = i % cols;
       var nCols = Math.min(cols, count - r * cols);
       var x = cx + (nCols > 1 ? (c - (nCols - 1) / 2) * gap : 0) + (r % 2 ? gap * 0.16 : -gap * 0.16);  /* v106: 지터 제거 — 간격 균일화 */
-      var z = z0 + r * WAVE_ROW + (c % 2) * 84;  /* v110: 열 z 엇갈림 확대 */  /* v109: 열마다 z 엇갈림 — 원근 압축에서도 개체 분리 */
+      var z = z0 + r * WAVE_ROW + (c % 2) * 110;  /* v112: 열 z 엇갈림 확대 */  /* v110: 열 z 엇갈림 확대 */  /* v109: 열마다 z 엇갈림 — 원근 압축에서도 개체 분리 */
       spawnAlienAt(x, z, waveType(lv), lv, sp);
     }
     S.waveN = (S.waveN || 0) + 1;
@@ -2951,6 +2951,7 @@
   /* ----------------------------------------------------------------- draw */
   function drawPlay(t) {
     if (!ctx || !W || !H) return;
+    if (S && S.round && (S.phase === 'gate' || S.phase === 'resolve')) refreshGateLabels();  /* v112: 배지 그리기 직전 버튼 동기화 */
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     /* v105: 투명 캔버스 뒤 밝은 페이지 배경이 비치는 흰 프레임 방지 — 어두운 바탕 먼저 */
     ctx.fillStyle = '#050914';
@@ -3707,10 +3708,7 @@
     rr(ctx, A.x - barH * 0.5, topY - barH * 0.6, w + barH, barH, barH * 0.45); ctx.fill();
     ctx.strokeStyle = 'rgba(' + rgb + ',' + (chosen ? 0.95 : 0.45) + ')';
     ctx.lineWidth = Math.max(1, barH * 0.15); ctx.stroke();
-    ctx.fillStyle = 'rgba(' + rgb + ',' + (0.95 * emph).toFixed(3) + ')';
-    ctx.fillRect(A.x, topY - barH * 0.18, w, Math.max(1.2, barH * 0.22));
-    ctx.fillStyle = 'rgba(255,255,255,' + (0.42 * emph).toFixed(3) + ')';
-    ctx.fillRect(A.x, topY - barH * 0.18, w, Math.max(0.8, barH * 0.07));
+    /* v112: 헤더 내부 얇은 선 제거 — 체력 표시는 아래 HP 바 하나로 통일 */
 
     /* ── 벽의 겉테두리 ── */
     ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.55 * emph).toFixed(3) + ')';
@@ -3723,10 +3721,11 @@
     /* ── 내구도(HP) 바 · 금 간 자국 ── */
     if (g) {
       var hpR = clamp(g.hp / g.maxHp, 0, 1);
-      var bw2 = w * 0.84, bh2 = Math.max(4, hgt * 0.036);
+      var bw2 = w * 0.84, bh2 = Math.max(8, hgt * 0.05);  /* v112: 장벽 체력바 하나로 굵게 */
       var bx2 = L.cx - bw2 / 2, by2 = topY + Math.max(6, hgt * 0.085);
-      ctx.fillStyle = 'rgba(4,10,18,.82)';
+      ctx.fillStyle = 'rgba(4,10,18,.92)';
       rr(ctx, bx2 - 1.5, by2 - 1.5, bw2 + 3, bh2 + 3, bh2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.2; ctx.stroke();  /* v112 */
       ctx.fillStyle = 'rgba(255,255,255,.10)';
       rr(ctx, bx2, by2, bw2, bh2, bh2 * 0.5); ctx.fill();
       ctx.fillStyle = better ? 'rgba(120,250,230,.98)' : 'rgba(255,118,138,.98)';
@@ -4072,7 +4071,7 @@
     var img = pack[ENEMY_ART[z.type] || 'alien'] || pack.alien;
     if (!img || !img.ok) return;
     var hBase = alienBaseH(z.type);
-    var hPx = hBase * s * 1.18 * (z.z > 1150 ? 0.9 : 1);  /* v111: 원거리 축소 완화 — 개체 식별 */  /* v110: 원거리 개체 추가 축소 */   /* v109: 원거리 개체 축소로 겹침 완화(판정 무변경) */
+    var hPx = hBase * s * 1.18 * (z.z > 1150 ? 0.84 : 1);  /* v112: 원거리 개체 축소로 겹침 완화 */  /* v111: 원거리 축소 완화 — 개체 식별 */  /* v110: 원거리 개체 추가 축소 */   /* v109: 원거리 개체 축소로 겹침 완화(판정 무변경) */
     if (hPx < 5) return;
     var wPx = hPx * img.w / img.h;
     var bob = isD ? Math.sin(z.ph * 0.8) * hPx * 0.07 : Math.abs(Math.sin(z.ph)) * hPx * 0.05;
@@ -4157,11 +4156,11 @@
     }
 
     /* 체력 바 — v109: 큰 적·방패 적은 항상, 최소 크기·흰 테두리로 확실히 표시 */
-    if (z.maxHp > 1 && hPx > 14 && (z.type === 'big' || z.type === 'shield' || (z.hp < z.maxHp && hPx > 18)  /* v111: 다친 일반 적 체력바 원거리에서도 표시 */)) {  /* v110: 일반 적 체력바는 가까울 때만 */
+    if (z.maxHp > 1 && hPx > 10 && (z.type === 'big' || z.type === 'shield' || z.hp < z.maxHp)  /* v112: 다친 적 체력바 원거리에서도 식별 */ && (true  /* v111: 다친 일반 적 체력바 원거리에서도 표시 */)) {  /* v110: 일반 적 체력바는 가까울 때만 */
       ctx.save();
       ctx.globalAlpha = 1;  /* 원거리 페이드에 묻히지 않게 */
       var bigBar = z.type === 'big' || z.type === 'shield';
-      var bw = Math.max(bigBar ? 42 : 28, wPx * (bigBar ? 1.05 : 0.8)), bh = Math.max(bigBar ? 8.5 : 6, hPx * 0.12);  /* v111: 체력바 최소 크기 상향 */  /* v110: 정예·큰 적 바 확대 */
+      var bw = Math.max(bigBar ? 46 : 34, wPx * (bigBar ? 1.05 : 0.85)), bh = Math.max(bigBar ? 9.5 : 7, hPx * 0.13);  /* v112: 체력바 최소 크기 최종 상향 */  /* v111: 체력바 최소 크기 상향 */  /* v110: 정예·큰 적 바 확대 */
       var bx = x - bw / 2, by = y - hPx - Math.max(11, hPx * 0.20) - ((z.ph * 7) % 3) * Math.max(2, hPx * 0.05);
       ctx.fillStyle = 'rgba(6,10,20,.92)';
       rr(ctx, bx - 1.5, by - 1.5, bw + 3, bh + 3, bh); ctx.fill();
@@ -4345,21 +4344,22 @@
     ctx.lineWidth = Math.max(1.6, wPx * 0.035);
     rr(ctx, x - wPx / 2, y - hPx, wPx, hPx, Math.max(3, wPx * 0.06)); ctx.stroke();
     /* HP 바 */
-    var bw = wPx * 0.92, bh = Math.max(9, hPx * 0.11);  /* v111: 방벽 체력바 굵기 상향 */
+    var bw = wPx * 0.92, bh = Math.max(15, hPx * 0.14);  /* v112: 숫자 통합용으로 바 높이 확보 */
     var bx = x - bw / 2, by = y - hPx - bh * 2.6;
     ctx.fillStyle = 'rgba(12,4,10,.92)';
     rr(ctx, bx - 2, by - 2, bw + 4, bh + 4, bh); ctx.fill();
     ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.6; ctx.stroke();  /* v111: 흰 테두리 대비 */
     ctx.fillStyle = hpR > 0.55 ? 'rgba(255,150,110,.98)' : (hpR > 0.25 ? 'rgba(255,196,90,.98)' : 'rgba(255,110,150,.98)');
     if (bw * hpR > 0.6) { rr(ctx, bx, by, bw * hpR, bh, bh * 0.5); ctx.fill(); }
+    /* v112: '방벽 N'을 패널 중앙에서 빼고 HP 바 안에 통합 — 표시 하나로 통일 */
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     if (hPx > 26) {
-      var lf2 = Math.max(11, hPx * 0.15);  /* v111: 방벽 라벨 최소 크기 상향 */
+      var lf2 = Math.max(11, bh * 0.92);
       ctx.font = '900 ' + lf2.toFixed(0) + 'px "Pretendard","Noto Sans KR",system-ui,sans-serif';
-      ctx.lineWidth = Math.max(2, lf2 * 0.22); ctx.strokeStyle = 'rgba(20,4,12,.85)';
-      ctx.strokeText('방벽 ' + Math.max(0, f.hp), x, y - hPx * 0.5);  /* v107: 투명 패널 위 가독성 */
-      ctx.fillStyle = 'rgba(255,238,242,.98)';
-      ctx.fillText('방벽 ' + Math.max(0, f.hp), x, y - hPx * 0.5);
+      ctx.lineWidth = Math.max(2, lf2 * 0.22); ctx.strokeStyle = 'rgba(20,4,12,.9)';
+      ctx.strokeText('방벽 ' + Math.max(0, f.hp), x, by + bh / 2);
+      ctx.fillStyle = 'rgba(255,255,255,.98)';
+      ctx.fillText('방벽 ' + Math.max(0, f.hp), x, by + bh / 2);
     }
     ctx.restore();
   }
@@ -4922,13 +4922,13 @@
       var f = S.floats[i], al = clamp(f.life / f.max * 1.4, 0, 1);
       ctx.globalAlpha = al;
       ctx.font = '900 ' + f.size + 'px ui-monospace, Menlo, monospace';
-      if (f.tag === 'dmg' || f.tag === 'gain') {  /* v109: 증원 +N도 알약 배경 */
+      if (f.tag === 'dmg' || f.tag === 'gain' || /^\+\d+$/.test(f.text)) {  /* v112: 보상 +N도 알약 배경 */
         var fw = ctx.measureText(f.text).width;
-        ctx.fillStyle = f.tag === 'gain' ? 'rgba(8,26,20,.92)' : 'rgba(34,4,12,.93)';  /* v109 */
+        ctx.fillStyle = f.tag === 'dmg' ? 'rgba(34,4,12,.93)' : 'rgba(8,26,20,.92)';  /* v112 */
         rr(ctx, f.x - fw / 2 - 12, f.y - f.size * 0.74, fw + 24, f.size * 1.48, f.size * 0.74); ctx.fill();
-        ctx.strokeStyle = f.tag === 'gain' ? 'rgba(140,250,200,.95)' : 'rgba(255,150,168,.98)'; ctx.lineWidth = 2.2; ctx.stroke();  /* v109 */
+        ctx.strokeStyle = f.tag === 'dmg' ? 'rgba(255,150,168,.98)' : 'rgba(140,250,200,.95)'; ctx.lineWidth = 2.2; ctx.stroke();  /* v112 */
       }
-      ctx.lineWidth = (f.tag === 'dmg' || f.tag === 'gain') ? 4.5 : 3.5;  /* v109 */ ctx.strokeStyle = 'rgba(8,14,24,.85)';
+      ctx.lineWidth = 4.5;  /* v112: 보상 숫자 외곽선 강화 */  /* v109 */ ctx.strokeStyle = 'rgba(8,14,24,.85)';
       ctx.strokeText(f.text, f.x, f.y);
       ctx.fillStyle = f.col;
       ctx.fillText(f.text, f.x, f.y);

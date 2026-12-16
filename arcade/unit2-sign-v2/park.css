@@ -116,7 +116,7 @@ a.back:hover{color:var(--pk-ink) !important;border-color:#bcd6ef !important}
 .t-reset:hover{color:#e2576f !important}
 .t-art{
   border-radius:26px;
-  box-shadow:0 0 0 10px #fff,0 0 0 11px var(--pk-line),0 22px 44px rgba(31,71,110,.20);
+  box-shadow:0 0 0 1px rgba(125,246,255,.16),0 22px 44px rgba(31,71,110,.20);  /* v112: 흰 프레임 제거 */
   background:#fff;
 }
 .t-art::after{display:none}
@@ -210,11 +210,11 @@ a.back:hover{color:var(--pk-ink) !important;border-color:#bcd6ef !important}
   border:0 !important;
   border-radius:26px !important;
   background:#fff !important;
-  box-shadow:0 0 0 10px #fff,0 0 0 11px var(--pk-line),0 24px 48px rgba(31,71,110,.20) !important;
+  box-shadow:0 0 0 1px rgba(125,246,255,.16),0 24px 48px rgba(31,71,110,.20) !important;
 }
 #cv{border-radius:18px}
 body.fever .canvas-wrap{
-  box-shadow:0 0 0 10px #fff,0 0 0 11px #ffe6a8,0 0 0 14px rgba(255,197,61,.35),0 24px 48px rgba(224,163,0,.25) !important;
+  box-shadow:0 0 0 2px rgba(255,197,61,.55),0 0 0 5px rgba(255,197,61,.18),0 24px 48px rgba(224,163,0,.25) !important;
 }
 body.fever .score{color:#c48d00 !important}
 body.fever .hud-squad{border-color:#ffe6a8 !important;background:linear-gradient(180deg,#fffbee,#fff4d6) !important}
@@ -470,7 +470,7 @@ body.fever .hud-squad b{color:#8a6100 !important}
   .dp-note{display:none}
   .dp-chip{padding:6px 12px}
   .t-art{max-height:158px;min-height:126px}
-  .canvas-wrap{border-radius:22px !important;box-shadow:0 0 0 7px #fff,0 0 0 8px var(--pk-line),0 18px 34px rgba(31,71,110,.18) !important}
+  .canvas-wrap{border-radius:22px !important;box-shadow:0 0 0 1px rgba(125,246,255,.16),0 18px 34px rgba(31,71,110,.18) !important}
   .intro-wrap{padding:16px 15px 15px;border-radius:22px}
   .hud{border-radius:14px;padding:7px 8px !important}
   .gate-btn{border-radius:16px !important}

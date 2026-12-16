@@ -219,12 +219,12 @@
   .gate-btn.bad,.gate-btn.on.bad{border-color:rgba(255,143,163,.72);background:rgba(255,143,163,.1);box-shadow:none}
   .gate-btn.bad b,.gate-btn.on.bad b{color:#ffc3cc}
   .gate-btn:disabled{opacity:.5}
-  .boss-row{display:none;grid-template-columns:1fr 1fr;gap:6px}
+  .boss-row{display:none;grid-template-columns:1fr 1fr;gap:6px;max-width:560px;width:100%;margin:0 auto}
   .boss-row.on{display:grid}
-  .boss-row button{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:11px;border:1.5px solid var(--line2);
+  .boss-row button{position:relative;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:11px;border:1.5px solid var(--line2);
     background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.015));color:var(--ink);cursor:pointer;
-    font-family:var(--mono);font-size:19px;font-weight:800;transition:.16s;min-height:38px;justify-content:center;letter-spacing:-.01em}
-  .boss-row button .ov{font-size:1.1em;line-height:1.1}
+    font-family:var(--mono);font-size:clamp(20px,2.4vw,26px);font-weight:900;transition:.16s;min-height:42px;justify-content:center;letter-spacing:-.01em}
+  .boss-row button .ov{font-size:1em;line-height:1.1}
   .boss-row button i{font-style:normal;font-size:9px;font-family:var(--mono);border:1px solid currentColor;border-radius:4px;
     padding:0 4px;opacity:.4;line-height:1.3;align-self:flex-start;margin-top:2px}
   .boss-row button:hover{border-color:rgba(255,143,163,.5);background:rgba(255,143,163,.08)}

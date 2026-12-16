@@ -365,7 +365,7 @@
     if (row) row.hidden = !state.unlocked;
     const s2 = $("stage2Btn");
     if (s2) s2.innerHTML = state.unlocked
-      ? '<span class="lock-mini">▸</span> 2단계 · 제0서가'
+      ? `<span class="lock-mini">▸</span> 2단계${state.trueSeen ? " 다시 하기" : ""} · 제0서가`
       : '<span class="lock-mini">▸</span> 2단계 입장 · 암호';
   }
 
@@ -474,7 +474,7 @@
         $("puzzleFabText").textContent = "장치 열기";
         fab.setAttribute("aria-label", "장치 열기");
       } else {
-        $("puzzleFabText").textContent = `단서 ${g.total - g.missing.length}/${g.total}`;
+        $("puzzleFabText").textContent = `조사 ${g.total - g.missing.length}/${g.total}`;
         fab.setAttribute("aria-label", `현장 단서 ${g.total}곳 중 ${g.total - g.missing.length}곳 확인 · 장치를 열려면 남은 곳을 살펴보세요`);
       }
     }
@@ -1774,6 +1774,10 @@
       const tray = document.createElement("div");
       tray.className = "wc-tray";
       stageBox.appendChild(tray);
+      const help = document.createElement("div");
+      help.className = "wc-help";
+      help.textContent = "놓은 타일을 누르면 타일로 되돌아옵니다.";
+      stageBox.appendChild(help);
 
       const eq = document.createElement("div");
       eq.className = "wc-preview";

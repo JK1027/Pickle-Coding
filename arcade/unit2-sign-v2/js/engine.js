@@ -704,7 +704,7 @@
   /* 게이트 판정 — 장벽을 깨고 들어갔는지, 식이 이득이었는지를 함께 본다.
      장벽을 못 부수고 들이받으면 식은 적용되지 않고 병력만 1 줄어든다. */
   function resolveGate() {
-    S.resolveT = 0;  /* v104 */
+    S.resolveT = 0; S.gateGone = true;  /* v105: 통과 즉시 게이트 제거 — 프레임 잔상이 화면을 덮지 않게 */
     var n = S.squad;
     var lv = gateValOf(0, n), rv = gateValOf(1, n);
     var better = lv >= rv ? 0 : 1;
@@ -1380,7 +1380,7 @@
   /* ------------------------------------------------------------------- fx */
   var slowmo = 1, slowT = 0;
   function shake(m) { S.shake = Math.max(S.shake, m); }
-  function flash(col, a) { S.flash = { col: col, a: a }; }
+  function flash(col, a) { S.flash = { col: col, a: Math.min(a, 0.38) }; }  /* v105: 플래시 과다 완화 */
   function float(x, y, text, col, size, tag) {
     if (tag) {
       for (var i = S.floats.length - 1; i >= 0; i--) {
@@ -1395,7 +1395,7 @@
     if (!tag && /^\+\d+$/.test(text)) {
       for (var mi = S.floats.length - 1; mi >= 0; mi--) {
         var mf = S.floats[mi];
-        if (!mf.tag && /^\+\d+$/.test(mf.text) && mf.life > 0.35) {
+        if (!mf.tag && /^\+\d+$/.test(mf.text) && mf.life > 0.15) {  /* v105: 합산 창 확대 */
           mf.text = '+' + (parseInt(mf.text.slice(1), 10) + parseInt(text.slice(1), 10));
           mf.life = mf.max;
           return;
@@ -1408,7 +1408,7 @@
       if (ex.life > 0.55 && Math.abs(ex.x - x) < 46 && Math.abs(ex.y - y) < 20) y = ex.y + 19;
     }
     /* 화면 과밀 방지 — 떠오르는 숫자는 최대 14개, 오래된 것부터 정리 */
-    while (S.floats.length >= 4) {  /* v104: 떠오르는 숫자 동시 4개 */
+    while (S.floats.length >= 3) {  /* v105: 떠오르는 숫자 동시 3개 */
       var drop = 0;
       for (var di = 0; di < S.floats.length; di++) if (!S.floats[di].tag) { drop = di; break; }
       S.floats.splice(drop, 1);
@@ -1761,6 +1761,13 @@
 
   /* 머리 위 큰 숫자 팝업 */
   function bigPop(text, col, x, y) {
+    /* v105: 종류별 상한 — 같은 종류 팝업은 쌓지 않고 교체, 위치는 좌우로 분산 */
+    var cat = /연속 처치|COMBO/.test(text) ? 'combo'
+      : /연사|확산|실드|드론|바주카/.test(text) ? 'item'
+      : /파괴|폭발|붕괴/.test(text) ? 'break' : 'gate';
+    for (var ci = S.pops.length - 1; ci >= 0; ci--) {
+      if (S.pops[ci].cat === cat) S.pops.splice(ci, 1);
+    }
     var py = y === undefined ? H * 0.74 : y;
     /* v104: 게이트 단계 팝업은 화면 72% 아래 띠에만 — 배지 하단(최대 0.40H+배지높이)과 분리 */
     if (S.phase === 'gate') py = Math.max(py, H * 0.72);
@@ -1768,10 +1775,12 @@
       if (S.pops[i].t < 0.55 && Math.abs(S.pops[i].y - py) < 56) py = Math.max(py, S.pops[i].y) + 52;
     }
     py = Math.min(py, H * 0.86);
+    var px = x === undefined ? W / 2 : x;
+    if (S.pops.length) px = clamp(px + (S.pops.length % 2 ? -W * 0.17 : W * 0.17), W * 0.24, W * 0.76);  /* v105: 위치 분산 */
     S.pops.push({
-      x: x === undefined ? W / 2 : x,
+      x: px,
       y: py,
-      text: text, col: col || '#ffe9a8', t: 0, life: 0.95
+      text: text, col: col || '#ffe9a8', t: 0, life: 0.95, cat: cat
     });
     if (S.pops.length > 2) S.pops.shift();  /* v103: 큰 팝업 동시 최대 2개 */
   }
@@ -2377,9 +2386,9 @@
         var o = S.zs[sj];
         if (o === z || o.dying > 0) continue;
         var dxs = z.x - o.x, dzs = z.z - o.z;
-        var minX = (z.wHalf + o.wHalf) * 2.7;  /* v104: 분리 강도 상향 */
-        if (Math.abs(dzs) < 160 && Math.abs(dxs) < minX) {
-          var push = (minX - Math.abs(dxs)) * 0.5 * d * 6.5;
+        var minX = (z.wHalf + o.wHalf) * 3.4;  /* v105: 분리 추가 강화 */
+        if (Math.abs(dzs) < 230 && Math.abs(dxs) < minX) {  /* v105 */
+          var push = (minX - Math.abs(dxs)) * 0.5 * d * 10;  /* v105 */
           var dir = dxs >= 0 ? 1 : -1;
           var nx = z.x + dir * push;
           if (nx > -G.road * 1.28 && nx < G.road * 1.28) z.x = nx;
@@ -2912,7 +2921,9 @@
   function drawPlay(t) {
     if (!ctx || !W || !H) return;
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    ctx.clearRect(0, 0, W, H);
+    /* v105: 투명 캔버스 뒤 밝은 페이지 배경이 비치는 흰 프레임 방지 — 어두운 바탕 먼저 */
+    ctx.fillStyle = '#050914';
+    ctx.fillRect(0, 0, W, H);
     var sx = 0, sy = 0;
     if (S.shake > 0) { sx = rnd(-S.shake, S.shake); sy = rnd(-S.shake, S.shake) * 0.6; }
     ctx.save();
@@ -3282,7 +3293,7 @@
 
     /* 화면의 외계인은 전부 실제 교전 대상 — 게이트도 같은 z 정렬에 넣어
        앞쪽 외계인이 게이트 홀로그램에 가리지 않게 한다. */
-    var showGate = !!(S.round && S.gateZ > 160 && (S.phase === 'gate' || (S.phase === 'resolve' && !S.gateGone && (S.resolveT || 0) < 0.3)));  /* v104 */
+    var showGate = !!(S.round && S.phase === 'gate' && S.gateZ > G.zPass);  /* v105: 통과 후에는 게이트를 그리지 않는다 */
     var ents = [];
     for (var i = 0; i < S.zs.length; i++) ents.push({ z: S.zs[i].z, a: S.zs[i] });
     for (var bi = 0; bi < S.barrels.length; bi++) ents.push({ z: S.barrels[bi].z, a: S.barrels[bi] });
@@ -3559,7 +3570,8 @@
     var emph = chosen ? 1 : 0.82;  /* v101: 반대쪽 게이트도 구조물로 읽히게 */
     var fade = clamp((z - 235) / 140, 0, 1) * clamp((5200 - z) / 1600, 0.25, 1);
     /* v103: 통과 직후(resolve) 양쪽 모두 빠르게 페이드 퇴장 — 남은 게이트가 전경을 지배하지 않게 */
-    if (S.phase === 'resolve') fade *= clamp(1 - (S.resolveT || 0) / 0.3, 0, 1);  /* v104: 0.3초 안에 완전 소멸 */
+    /* v105: 카메라 평면 도달 전에 완전히 사라지게 최종 접근 구간에서 페이드아웃 */
+    fade *= clamp((z - G.zPass) / 240, 0, 1);
     if (g && g.broken) fade *= 0.4;
     if (fade <= 0.02) return;
     var hgt = A.y - topY;
@@ -4462,7 +4474,7 @@
 
   /* 부대 전체 폭 상한 — 한쪽 레인 폭(G.road)의 76%.
      도로를 다 덮으면 왼쪽/오른쪽 레인 구분이 사라지고 뒤 게이트·외계 군단이 가린다. */
-  var SQUAD_LANE_FILL = 0.86;  /* v104: 대형이 게이트보다 넓지 않게 */  /* v102: 대형이 커지는 인상 */   /* v2.2: 대형 전체 폭이 레인 폭의 92%를 넘지 않게 */
+  var SQUAD_LANE_FILL = 0.78;  /* v105: 폭 상한 실제 강제 */  /* v104: 대형이 게이트보다 넓지 않게 */  /* v102: 대형이 커지는 인상 */   /* v2.2: 대형 전체 폭이 레인 폭의 92%를 넘지 않게 */
   var SQUAD_STEP = 1.08;        /* 병사 간격 — 스프라이트 폭의 1.14배로 겹침 없이 */
 
   /* 레인 폭에 맞춘 유닛 크기 — 대형 폭이 레인 안에 쏙 들어오는 최대치.
@@ -4471,14 +4483,14 @@
     var spr = spriteOf(vis.kind);
     var ratio = (spr && spr.h) ? spr.w / spr.h : 0.78;
     var cols = (vis.rows && vis.rows[0]) || 2;
-    var stepK = vis.tier === 2 ? 0.94 : SQUAD_STEP;  /* v102: 메카는 간격을 좁혀 개체를 크게 */
+    var stepK = vis.tier === 2 ? 1.04 : SQUAD_STEP;  /* v105: 메카도 간격을 넓혀 개체가 읽히게 */
     var spanK = (cols - 1) * stepK + 1;
     var laneW = Math.max(48, G.road);
-    var fill = vis.tier === 2 ? 0.84 : SQUAD_LANE_FILL;
+    var fill = vis.tier === 2 ? 0.72 : SQUAD_LANE_FILL;  /* v105 */
     var hW = laneW * fill / (ratio * spanK);
     var hCap = H * 0.108 * (G.scl || 1);
-    /* v102: 개체 최소 크기 보장 — 34~46명에서 황금 덩어리로 뭉개지지 않게 */
-    var h = Math.max(Math.min(hW, hCap), Math.min(H * 0.068 * (G.scl || 1), Math.min(hW, hCap) * 1.1));  /* v103: 최소 크기가 대형 폭을 레인 밖으로 밀지 않게 적합치 1.1배 제한 */
+    /* v105: 최소 크기 보장이 폭 상한을 깨던 문제 제거 — 폭 상한이 항상 우선 */
+    var h = Math.min(hW, hCap);
     return { h: h, w: h * ratio, span: h * ratio * spanK, ratio: ratio };
   }
 
@@ -4495,11 +4507,16 @@
       var slot = slots[si], r = slot.row, cnt = slot.cnt;
       var sc = depth[r] || 0.8;
       var h = base * sc;
-      var step = h * ratio * (vis.tier === 2 ? 0.94 : SQUAD_STEP);
+      var step = h * ratio * (vis.tier === 2 ? 1.04 : SQUAD_STEP);  /* v105 */
       var rx = (rowXs && rowXs[r] !== undefined) ? rowXs[r] : x0;
+      /* v105: 스네이크 추종이 대형 전체 폭을 상한 밖으로 벌리지 않게 행 중심 편차 제한 */
+      rx = clamp(rx, x0 - fit.span * 0.16, x0 + fit.span * 0.16);
+      /* v105: 게이트 접근 시 대형이 게이트 안으로 모이는 압축 연출 */
+      var squeeze = (S && S.phase === 'gate' && S.gateZ !== undefined)
+        ? clamp(0.74 + 0.26 * clamp((S.gateZ - G.zPass) / 520, 0, 1), 0.74, 1) : 1;
       for (var c = 0; c < cnt; c++) {
         /* 뒷줄은 반 칸씩 엇갈려 앞줄 병사 사이로 얼굴이 보이게 */
-        var ux = rx + (c - (cnt - 1) / 2) * step + (r % 2 ? step * 0.28 : 0);
+        var ux = rx + ((c - (cnt - 1) / 2) * step + (r % 2 ? step * 0.18 : 0)) * squeeze;  /* v105 */
         out.push({ x: ux, y: y0 - r * rowGap, h: h, w: h * ratio, row: r, i: idx++ });
       }
     }
@@ -4719,6 +4736,20 @@
     }
   }
   /* 캔버스 하단 분대 배지 — 캐릭터·게이트 글자와 겹치지 않는 전용 띠 */
+  function squadBadgeRect(vis) {
+    var num = D.disp(Math.round(S.squad * 10) / 10);
+    var fs = clamp(W * 0.042, 12, 17);
+    ctx.save();
+    ctx.font = '900 ' + (fs * 1.3).toFixed(1) + 'px ui-monospace, Menlo, monospace';
+    var nw = ctx.measureText(num).width;
+    ctx.font = '800 ' + fs.toFixed(1) + 'px ui-monospace, Menlo, monospace';
+    var lw = ctx.measureText(vis.label).width;
+    ctx.restore();
+    var pw = fs * 0.85 * 2 + nw + fs * 0.6 + lw + fs * 0.4;
+    var ph = fs * 1.95;
+    /* v105: 카메라 줌(1.02) 안에서도 하단이 잘리지 않게 위로 보정 */
+    return { x: W / 2 - pw / 2, y: H - ph - Math.max(18, H * 0.038), w: pw, h: ph };
+  }
   function drawSquadBadge(vis) {
     if (!vis) return;
     var num = D.disp(Math.round(S.squad * 10) / 10);
@@ -4734,7 +4765,7 @@
     var padX = fs * 0.85, gap = fs * 0.6;
     var pw = padX * 2 + nw + gap + lw + fs * 0.4;
     var ph = fs * 1.95;
-    var bx = W / 2 - pw / 2, by = H - ph - Math.max(6, H * 0.012);
+    var br = squadBadgeRect(vis), bx = br.x, by = br.y;  /* v105 */
     ctx.fillStyle = 'rgba(5,9,18,.82)';
     rr(ctx, bx, by, pw, ph, ph / 2); ctx.fill();
     ctx.strokeStyle = 'rgba(' + vis.rgb + ',.7)';
@@ -5576,7 +5607,7 @@
     pops: function () { return S ? S.pops.map(function (p) { return { text: p.text, x: p.x, y: p.y }; }) : null; },
     gateAlpha: function () {
       if (!S || S.phase !== 'resolve') return null;
-      return clamp(1 - (S.resolveT || 0) / 0.3, 0, 1);
+      return 0;  /* v105: 통과 후 게이트 미표시 */
     },
     fx: function () {
       if (!S) return null;
@@ -5621,7 +5652,9 @@
           Math.max.apply(null, units.map(function (u) { return u.y1; }))
         ] : null,
         laneEdges: [G.cx - G.road, G.cx, G.cx + G.road],
-        panelBottom: panels.length ? Math.max.apply(null, panels.map(function (p) { return p.y1; })) : null
+        panelBottom: panels.length ? Math.max.apply(null, panels.map(function (p) { return p.y1; })) : null,
+        badge: squadBadgeRect(vis),
+        gateShown: !!(S.round && S.phase === 'gate' && S.gateZ > G.zPass)  /* v105 검수용 */
       };
     }
   };

@@ -406,11 +406,11 @@
     var x0 = cx - w / 2, x1 = cx + w / 2, y1 = y0 + h, z1 = z + d;
     var f00 = proj(x0, y0, z), f10 = proj(x1, y0, z), f11 = proj(x1, y1, z), f01 = proj(x0, y1, z);
     var b00 = proj(x0, y0, z1), b10 = proj(x1, y0, z1), b11 = proj(x1, y1, z1), b01 = proj(x0, y1, z1);
-    if (cx >= 0) poly3([f00, b00, b01, f01], shadeRgb(rgb, 0.5, a));
-    else poly3([f10, b10, b11, f11], shadeRgb(rgb, 0.5, a));
-    poly3([f01, f11, b11, b01], shadeRgb(rgb, 1.4, a));
-    poly3([f00, f10, f11, f01], shadeRgb(rgb, 0.94, a),
-      glowRgb ? 'rgba(' + glowRgb + ',.5)' : null, Math.max(1, w * f00.s * 0.06));
+    if (cx >= 0) poly3([f00, b00, b01, f01], shadeRgb(rgb, 0.34, a));
+    else poly3([f10, b10, b11, f11], shadeRgb(rgb, 0.34, a));
+    poly3([f01, f11, b11, b01], shadeRgb(rgb, 1.75, a));
+    poly3([f00, f10, f11, f01], shadeRgb(rgb, 1.0, a),
+      glowRgb ? 'rgba(' + glowRgb + ',.9)' : null, Math.max(1.4, w * f00.s * 0.1));
     /* 앞면 위쪽 모서리 하이라이트 — 금속 질감 */
     ctx.strokeStyle = 'rgba(235,248,255,' + (0.35 * a).toFixed(3) + ')';
     ctx.lineWidth = Math.max(0.8, w * f00.s * 0.045);
@@ -3146,7 +3146,7 @@
   /* v3 도로 입체화 — 바닥 타일 체커 흐름 + 양쪽 3D 난간 기둥·레일·경고등.
      기둥이 카메라 옆을 스쳐 지나가며 전진 속도감을 만든다. */
   function drawRoad3D(t) {
-    var ROAD = G.road, seg = 260, span = seg * 11, k, sgn;
+    var ROAD = G.road, seg = 205, span = seg * 13, k, sgn;
     for (k = 0; k < 12; k++) {
       var z0 = 320 + (((k * seg - S.dist) % span) + span) % span;
       var z1 = z0 + seg;
@@ -3160,16 +3160,25 @@
     for (var si = 0; si < 2; si++) {
       sgn = si === 0 ? -1 : 1;
       /* 레일 빔 — 길게 뻗은 박스 */
-      box3(sgn * (ROAD + 24), 40, 330, 14, 12, 3070, '52,70,98', 0.92, '120,235,255');
-      box3(sgn * (ROAD + 24), 16, 330, 10, 8, 3070, '40,54,78', 0.85, null);
-      for (k = 0; k < 11; k++) {
+      box3(sgn * (ROAD + 30), 62, 330, 20, 17, 3070, '74,96,132', 0.97, '120,235,255');
+      box3(sgn * (ROAD + 30), 30, 330, 15, 11, 3070, '56,74,104', 0.94, null);
+      for (k = 0; k < 13; k++) {
         var pz = 340 + (((k * seg - S.dist) % span) + span) % span;
-        box3(sgn * (ROAD + 24), 0, pz, 15, 54, 15, '58,76,104', 0.96, '120,235,255');
+        /* 접지 그림자 + 받침대 + 굵고 높은 기둥 — 스쳐 지나가는 게 확실히 보이게 */
+        var psh = proj(sgn * (ROAD + 30), 0, pz + 13);
+        ctx.fillStyle = 'rgba(0,0,0,.5)';
+        ctx.beginPath();
+        ctx.ellipse(psh.x, psh.y + 2, Math.max(4, 34 * psh.s), Math.max(2, 9 * psh.s), 0, 0, 6.2832);
+        ctx.fill();
+        box3(sgn * (ROAD + 30), -3, pz - 6, 42, 15, 40, '40,54,78', 0.98, '120,235,255');
+        box3(sgn * (ROAD + 30), 0, pz, 27, 88, 27, '88,112,148', 0.99, '120,235,255');
         if (pz > 2350) continue;   /* 먼 기둥은 글로우 생략 — 모바일 성능 */
-        var bp = proj(sgn * (ROAD + 24), 60, pz + 7);
+        var bp = proj(sgn * (ROAD + 30), 94, pz + 13);
         var pulse = 0.5 + 0.5 * Math.sin(t * 4 + k * 1.3 + si * 2.1);
-        glowOrb(bp.x, bp.y, Math.max(3, 26 * bp.s), '255,86,110',
-          (0.25 + 0.45 * pulse) * clamp(1.2 - pz / 3000, 0.15, 1));
+        glowOrb(bp.x, bp.y, Math.max(5, 44 * bp.s), '255,86,110',
+          (0.4 + 0.55 * pulse) * clamp(1.25 - pz / 3000, 0.2, 1));
+        ctx.fillStyle = 'rgba(255,120,140,' + (0.65 + 0.35 * pulse).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(bp.x, bp.y, Math.max(2.2, 7 * bp.s), 0, 6.2832); ctx.fill();
       }
     }
   }
@@ -3238,12 +3247,12 @@
     drawShocks();
     drawSquad(t);
     drawSquadBadge(squadVisual(S.squad));
-    /* v2.1: 게이트 식 배지는 분대 위에 다시 그려 절대 가려지지 않는다 */
-    if (showGate) drawGateBadgesOverlay(t);
     drawShards();
     drawPopcorns(t);
     drawBullets();
     drawRockets();
+    /* 게이트 식 배지는 탄환·이펙트 위에 마지막으로 — 숫자가 절대 덮이지 않는다 */
+    if (showGate) drawGateBadgesOverlay(t);
     drawPass(t);
     drawPods();
     drawHoloScan(t);
@@ -3400,9 +3409,11 @@
         var txt2 = gateLabelOf(sd, S.squad);
         var fs2 = clamp(L.w * 0.26, 11, 26);
         var tw2 = formulaWidth(txt2, fs2);
-        if (tw2 > L.w * 1.5) { fs2 = Math.max(10, fs2 * (L.w * 1.5) / tw2); tw2 = formulaWidth(txt2, fs2); }
-        var pw2 = tw2 + fs2 * 1.5, ph2 = fs2 * 2.1;
-        var px2 = L.cx - pw2 / 2;
+        var maxPw2 = L.w * 0.96;   /* 옆 배지와 겹치지 않게 레인 폭 안으로 */
+        if (tw2 + fs2 * 1.5 > maxPw2) { fs2 = Math.max(9, fs2 * maxPw2 / (tw2 + fs2 * 1.5)); tw2 = formulaWidth(txt2, fs2); }
+        var pw2 = Math.min(maxPw2, tw2 + fs2 * 1.5), ph2 = fs2 * 2.1;
+        var px2 = clamp(L.cx - pw2 / 2, 4, W - pw2 - 4);
+        if (sd === 0) px2 = Math.min(px2, G.cx - 4 - pw2); else px2 = Math.max(px2, G.cx + 4);
         var py2 = Math.max(4, Math.min(L.topY - ph2 - 6, squadScreenTop() - ph2 - 10));
         ctx.save();
         ctx.fillStyle = 'rgba(5,11,20,.86)';
@@ -3444,48 +3455,53 @@
      평면 홀로그램이 아니라 통과하는 구조물로 보이게 한다. */
   function drawGateTunnel(side, z, rgb, emph) {
     var x0 = side === 0 ? -G.road : 0, x1 = side === 0 ? 0 : G.road;
-    var top = G.gateTop, dep = 115;
+    var top = G.gateTop, dep = 240;
     var f00 = proj(x0, 0, z), f10 = proj(x1, 0, z), f11 = proj(x1, top, z), f01 = proj(x0, top, z);
     var b00 = proj(x0, 0, z + dep), b10 = proj(x1, 0, z + dep);
     var b11 = proj(x1, top, z + dep), b01 = proj(x0, top, z + dep);
-    poly3([proj(x0, -2, z - 30), proj(x1, -2, z - 30), b10, b00], shadeRgb(rgb, 0.4, 0.34 * emph));
-    poly3([f00, b00, b01, f01], shadeRgb(rgb, 0.32, 0.22 * emph));
-    poly3([f10, b10, b11, f11], shadeRgb(rgb, 0.32, 0.22 * emph));
-    poly3([f01, f11, b11, b01], shadeRgb(rgb, 0.5, 0.18 * emph));
-    poly3([b00, b10, b11, b01], null, 'rgba(' + rgb + ',' + (0.55 * emph).toFixed(3) + ')',
-      Math.max(1, 3.2 * b00.s));
+    poly3([proj(x0, -2, z - 80), proj(x1, -2, z - 80), b10, b00], shadeRgb(rgb, 0.45, 0.6 * emph));
+    poly3([f00, b00, b01, f01], shadeRgb(rgb, 0.62, 0.52 * emph));
+    poly3([f10, b10, b11, f11], shadeRgb(rgb, 0.26, 0.52 * emph));
+    poly3([f01, f11, b11, b01], shadeRgb(rgb, 0.55, 0.42 * emph));
+    poly3([b00, b10, b11, b01], null, 'rgba(' + rgb + ',' + (0.85 * emph).toFixed(3) + ')',
+      Math.max(1.6, 6 * b00.s));
     /* 터널 안쪽 깊이 링 — 통과감이 단계적으로 읽힌다 */
-    for (var ri = 1; ri <= 2; ri++) {
+    for (var ri = 1; ri <= 3; ri++) {
       var rz = z + dep * ri / 3;
       var r00 = proj(x0, 0, rz), r10 = proj(x1, 0, rz), r11 = proj(x1, top, rz), r01 = proj(x0, top, rz);
       poly3([r00, r10, r11, r01], null,
-        'rgba(' + rgb + ',' + (0.20 * emph).toFixed(3) + ')', Math.max(0.8, 2 * r00.s));
+        'rgba(' + rgb + ',' + (0.38 * emph).toFixed(3) + ')', Math.max(1.2, 3.6 * r00.s));
     }
   }
 
   /* v3 게이트 입체화 2 — 금속 프레임: 기둥·상단 빔·받침대 박스 + 발광 스트립·경고등 */
   function drawGateFrame(side, z, rgb, emph, pulse, t) {
     var x0 = side === 0 ? -G.road : 0, x1 = side === 0 ? 0 : G.road;
-    var top = G.gateTop, metal = '48,64,90';
-    box3(x0, 0, z - 16, 31, 21, 108, '34,46,68', 0.98, rgb);
-    box3(x1, 0, z - 16, 31, 21, 108, '34,46,68', 0.98, rgb);
-    box3(x0, 0, z - 8, 17, top + 14, 88, metal, 0.97, rgb);
-    box3(x1, 0, z - 8, 17, top + 14, 88, metal, 0.97, rgb);
-    box3((x0 + x1) / 2, top, z - 8, (x1 - x0) + 17, 25, 88, metal, 0.97, rgb);
+    var top = G.gateTop, metal = '76,98,132';
+    /* 접지 그림자 — 도로면에 깔리는 어두운 사각 그림자로 떠 보이지 않게 */
+    poly3([proj(x0 - 20, 0, z - 58), proj(x1 + 20, 0, z - 58),
+           proj(x1 + 14, 0, z + 250), proj(x0 - 14, 0, z + 250)], 'rgba(0,0,0,.55)');
+    /* 바닥 받침 턱 — 도로면을 파고드는 문턱 */
+    box3((x0 + x1) / 2, -6, z - 42, (x1 - x0) + 44, 30, 230, '38,52,76', 0.99, rgb);
+    box3(x0, 0, z - 40, 52, 34, 220, '46,62,90', 0.99, rgb);
+    box3(x1, 0, z - 40, 52, 34, 220, '46,62,90', 0.99, rgb);
+    box3(x0, 0, z - 30, 32, top + 22, 200, metal, 0.99, rgb);
+    box3(x1, 0, z - 30, 32, top + 22, 200, metal, 0.99, rgb);
+    box3((x0 + x1) / 2, top, z - 30, (x1 - x0) + 32, 42, 200, metal, 0.99, rgb);
     [x0, x1].forEach(function (px, pi) {
       var lo = proj(px, 14, z - 9), hi = proj(px, top - 6, z - 9);
       ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.75 * emph * pulse).toFixed(3) + ')';
-      ctx.lineWidth = Math.max(1.2, 4.2 * lo.s);
+      ctx.lineWidth = Math.max(2, 7 * lo.s);
       ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(lo.x, lo.y); ctx.lineTo(hi.x, hi.y); ctx.stroke();
-      var bc = proj(px, top + 32, z + 4);
-      glowOrb(bc.x, bc.y, Math.max(3, 30 * bc.s), '255,86,110',
+      var bc = proj(px, top + 48, z - 10);
+      glowOrb(bc.x, bc.y, Math.max(5, 46 * bc.s), '255,86,110',
         (0.3 + 0.5 * (0.5 + 0.5 * Math.sin(t * 5 + pi * 2.4 + side))) * emph);
     });
     /* 상단 빔 발광 라인 */
-    var bl = proj(x0, top + 12, z - 9), br = proj(x1, top + 12, z - 9);
-    ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.8 * emph * pulse).toFixed(3) + ')';
-    ctx.lineWidth = Math.max(1.2, 4.5 * bl.s);
+    var bl = proj(x0, top + 20, z - 32), br = proj(x1, top + 20, z - 32);
+    ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.9 * emph * pulse).toFixed(3) + ')';
+    ctx.lineWidth = Math.max(2, 8 * bl.s);
     ctx.beginPath(); ctx.moveTo(bl.x, bl.y); ctx.lineTo(br.x, br.y); ctx.stroke();
   }
 
@@ -3647,9 +3663,11 @@
       var txt2 = gateLabelOf(side, S.squad);
       var fs2 = clamp(w * 0.17, 9, 17);
       var tw2 = formulaWidth(txt2, fs2);
-      if (tw2 > w * 1.24) { fs2 = Math.max(8.5, fs2 * (w * 1.24) / tw2); tw2 = formulaWidth(txt2, fs2); }
-      var pw2 = tw2 + fs2 * 1.3, ph2 = fs2 * 1.72;
-      var px2 = L.cx - pw2 / 2, py2 = topY - ph2 - Math.max(4, hgt * 0.045);
+      if (tw2 + fs2 * 1.3 > w * 0.96) { fs2 = Math.max(8.5, fs2 * (w * 0.96) / (tw2 + fs2 * 1.3)); tw2 = formulaWidth(txt2, fs2); }
+      var pw2 = Math.min(w * 0.96, tw2 + fs2 * 1.3), ph2 = fs2 * 1.72;
+      var px2 = clamp(L.cx - pw2 / 2, 4, W - pw2 - 4);
+      if (side === 0) px2 = Math.min(px2, G.cx - 4 - pw2); else px2 = Math.max(px2, G.cx + 4);
+      var py2 = topY - ph2 - Math.max(4, hgt * 0.045);
       if (py2 > 2) {
         ctx.fillStyle = 'rgba(5,11,20,.72)';
         rr(ctx, px2, py2, pw2, ph2, ph2 * 0.26); ctx.fill();
@@ -3858,6 +3876,17 @@
     }
     var ph = Math.max(16, fs * 2.35);
     var pw = Math.min(maxW, tw + chipW + fs * 1.5);
+    /* 옆 배지와 겹치지 않게: 안쪽 모서리는 중앙선, 바깥쪽은 화면 안으로 제한 */
+    var avail = side === 0 ? (G.cx - 4) - 4 : (W - 4) - (G.cx + 4);
+    if (pw > avail) {
+      fs = Math.max(10.5, fs * avail / pw);
+      tw = formulaWidth(txt, fs);
+      chipW = bonus > 0 ? fs * 1.6 : 0;
+      ph = Math.max(16, fs * 2.35);
+      pw = Math.min(avail, tw + chipW + fs * 1.5);
+    }
+    var hdrCx = side === 0 ? Math.min(L.cx, G.cx - 4 - pw / 2) : Math.max(L.cx, G.cx + 4 + pw / 2);
+    hdrCx = clamp(hdrCx, 4 + pw / 2, W - 4 - pw / 2);
     var barH = Math.max(3, (L.a.y - L.topY) * 0.05);
     var bottomY = L.topY - barH * 0.62;
     var y0 = bottomY - ph;
@@ -3868,8 +3897,8 @@
        그때는 하단 레인 버튼이 같은 식을 크게 보여 준다. */
     var fits = tw + chipW + fs * 1.4 <= pw + 0.5 && fs >= 10.5;
     return {
-      shown: y0 >= 2 && fits, side: side, txt: txt, fs: fs, cx: L.cx, tw: tw, chipW: chipW,
-      x0: L.cx - pw / 2, y0: y0, x1: L.cx + pw / 2, y1: y0 + ph, barH: barH,
+      shown: y0 >= 2 && fits, side: side, txt: txt, fs: fs, cx: hdrCx, tw: tw, chipW: chipW,
+      x0: hdrCx - pw / 2, y0: y0, x1: hdrCx + pw / 2, y1: y0 + ph, barH: barH,
       bonus: bonus
     };
   }
@@ -4139,17 +4168,22 @@
     var pulse = 0.72 + 0.28 * Math.sin(t * 3.6);
     ctx.save();
     glowOrb(x, y - hPx * 0.1, wPx * 0.95, '255,120,140', 0.18 * pulse);
+    /* 접지 그림자 + 받침 턱 */
+    poly3([proj(f.x - f.wHalf - 18, 0, f.z - 48), proj(f.x + f.wHalf + 18, 0, f.z - 48),
+           proj(f.x + f.wHalf + 12, 0, f.z + 165), proj(f.x - f.wHalf - 12, 0, f.z + 165)],
+          'rgba(0,0,0,.55)');
+    box3(f.x, -6, f.z - 36, f.wHalf * 2 + 40, 28, 190, '44,34,58', 0.99, '255,120,140');
     /* v3 방벽 입체화 — 뒷면으로 빠지는 옆면·윗면 + 양쪽 금속 기둥 */
-    var depB = 68, hwB = f.wHalf, hhB = G.gateTop * f.hgt;
+    var depB = 160, hwB = f.wHalf, hhB = G.gateTop * f.hgt;
     var bf00 = proj(f.x - hwB, 0, f.z), bf10 = proj(f.x + hwB, 0, f.z);
     var bf11 = proj(f.x + hwB, hhB, f.z), bf01 = proj(f.x - hwB, hhB, f.z);
     var bb00 = proj(f.x - hwB, 0, f.z + depB), bb10 = proj(f.x + hwB, 0, f.z + depB);
     var bb11 = proj(f.x + hwB, hhB, f.z + depB), bb01 = proj(f.x - hwB, hhB, f.z + depB);
-    poly3([bf00, bb00, bb01, bf01], shadeRgb('128,44,70', 0.62, 0.92));
-    poly3([bf10, bb10, bb11, bf11], shadeRgb('128,44,70', 0.62, 0.92));
-    poly3([bf01, bf11, bb11, bb01], shadeRgb('128,44,70', 1.25, 0.92));
-    box3(f.x - hwB, 0, f.z - 6, 14, hhB, 56, '54,42,64', 0.96, '255,120,140');
-    box3(f.x + hwB, 0, f.z - 6, 14, hhB, 56, '54,42,64', 0.96, '255,120,140');
+    poly3([bf00, bb00, bb01, bf01], shadeRgb('150,52,82', 0.78, 0.96));
+    poly3([bf10, bb10, bb11, bf11], shadeRgb('150,52,82', 0.4, 0.96));
+    poly3([bf01, bf11, bb11, bb01], shadeRgb('150,52,82', 1.5, 0.96));
+    box3(f.x - hwB, 0, f.z - 24, 26, hhB, 160, '74,56,90', 0.99, '255,120,140');
+    box3(f.x + hwB, 0, f.z - 24, 26, hhB, 160, '74,56,90', 0.99, '255,120,140');
     ctx.fillStyle = 'rgba(26,9,20,.88)';
     rr(ctx, x - wPx / 2, y - hPx, wPx, hPx, Math.max(3, wPx * 0.06)); ctx.fill();
     /* 에너지막 + 육각 격자 */
@@ -4675,20 +4709,20 @@
       var fade = clamp((BULLET_END - b.z) / 300, 0.3, 1);
       /* v2.1: 어두운 외곽선 -> 색 궤적 -> 흰 코어, 밝은 바닥에서도 또렷하게 */
       ctx.lineCap = 'round';
-      ctx.strokeStyle = 'rgba(8,18,38,' + (0.55 * fade).toFixed(3) + ')';
-      ctx.lineWidth = Math.max(2.8, 14.5 * head.s);
+      ctx.strokeStyle = 'rgba(8,18,38,' + (0.38 * fade).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(2, 9.5 * head.s);
       ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(head.x, head.y); ctx.stroke();
-      ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.85 * fade).toFixed(3) + ')';
-      ctx.lineWidth = Math.max(2.3, 9.8 * head.s);
+      ctx.strokeStyle = 'rgba(' + rgb + ',' + (0.6 * fade).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(1.7, 6.4 * head.s);
       ctx.beginPath(); ctx.moveTo(tail.x, tail.y); ctx.lineTo(head.x, head.y); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,255,255,' + (0.95 * fade).toFixed(3) + ')';
-      ctx.lineWidth = Math.max(1.5, 4.4 * head.s);
+      ctx.strokeStyle = 'rgba(255,255,255,' + (0.78 * fade).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(1.1, 3 * head.s);
       ctx.beginPath();
       ctx.moveTo(lerp(tail.x, head.x, 0.42), lerp(tail.y, head.y, 0.42));
       ctx.lineTo(head.x, head.y); ctx.stroke();
-      glowOrb(head.x, head.y, Math.max(6, 25 * head.s), rgb, 0.62 * fade);
-      ctx.fillStyle = 'rgba(255,255,255,' + (0.95 * fade).toFixed(3) + ')';
-      ctx.beginPath(); ctx.arc(head.x, head.y, Math.max(2, 5.6 * head.s), 0, 6.2832); ctx.fill();
+      glowOrb(head.x, head.y, Math.max(4, 15 * head.s), rgb, 0.38 * fade);
+      ctx.fillStyle = 'rgba(255,255,255,' + (0.85 * fade).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(head.x, head.y, Math.max(1.6, 4 * head.s), 0, 6.2832); ctx.fill();
     }
     ctx.restore();
   }

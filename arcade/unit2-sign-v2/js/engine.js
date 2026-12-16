@@ -812,7 +812,7 @@
       }
     }
     if (wiped) {
-      toast('분대 전멸 직전 — 마지막 1명이 버텼다');
+      toast('⚠ 분대 전멸 직전 — 마지막 1명이 버텼다', 2800, true);  /* v107 */
       shake(15);
     }
     setPrompt('<span class="pl">분대 <b>' + D.disp(S.squad) + '</b></span>' +
@@ -1386,7 +1386,9 @@
       for (var i = S.floats.length - 1; i >= 0; i--) {
         if (S.floats[i].tag === tag) {
           var f = S.floats[i];
-          f.text = text; f.x = x; f.y = y; f.life = f.max;
+          f.text = text;
+          if (tag === 'dmg') { x = clamp(x, 76, W - 76); y = clamp(y, H * 0.50, H * 0.78); f.size = 21; f.max = 1.3; }  /* v107 */
+          f.x = x; f.y = y; f.life = f.max;
           return;
         }
       }
@@ -1414,7 +1416,9 @@
       S.floats.splice(drop, 1);
     }
     if (!tag) y = Math.max(y, H * 0.64);  /* v104: 64% 아래로 제한 — 배지 영역 침범 방지 */
-    S.floats.push({ x: x, y: y, text: text, col: col || '#fff', size: Math.min(size || 15, 18), life: 0.9, max: 0.9, vy: -34, tag: tag || '' });  /* v106: 팝업 크기·수명 축소 */
+    if (tag === 'dmg') { x = clamp(x, 76, W - 76); y = clamp(y, H * 0.50, H * 0.78); }  /* v107: 가장자리 잘림 방지 */
+    var fLife = tag === 'dmg' ? 1.3 : 0.9;  /* v107: 피해 표시는 더 오래 */
+    S.floats.push({ x: x, y: y, text: text, col: col || '#fff', size: tag === 'dmg' ? 21 : Math.min(size || 15, 18), life: fLife, max: fLife, vy: -34, tag: tag || '' });
   }
   function burst(x, y, n, col, spread) {
     spread = spread || 0.7;
@@ -1446,8 +1450,9 @@
     }
     S.rings.push({ x: x, y: y, r: 4, max: r || 60, life: 0.45, maxLife: 0.45, col: col || '#fff' });
   }
-  function toast(msg, ms) {
+  function toast(msg, ms, urgent) {
     el.toast.textContent = msg;
+    el.toast.classList.toggle('urgent', !!urgent);  /* v107: 위기 안내는 크게·눈에 띄는 위치에 */
     el.toast.classList.add('show');
     clearTimeout(el.toast._t);
     el.toast._t = setTimeout(function () { el.toast.classList.remove('show'); el.toast.textContent = ''; }, ms || 1700);
@@ -2077,7 +2082,7 @@
      → 플레이어가 직접 좌우로 서서 그 레인의 적을 쏘는 진짜 에임 */
 
   var WAVE_Z = 1760;                 /* 무리가 나타나는 지평선 z */
-  var WAVE_ROW = 148;  /* v103: 줄 간격 소폭 확대 (스폰 수·수치 무변경) */
+  var WAVE_ROW = 178;  /* v107: 중앙 열 세로 겹침 완화 */  /* v103: 줄 간격 소폭 확대 (스폰 수·수치 무변경) */
   var BULLET_SPEED = 2600;           /* 총알 z 속도(월드 px/초) */
   var BULLET_TAIL = 320;   /* v2.1: 궤적 잔상 길게 */             /* 화면에 보이는 탄 뒤끌(월드) */
   var BULLET_END = 1250;             /* 사거리 — 이 z를 넘으면 사라진다(저 멀리 저격 방지) */
@@ -2159,7 +2164,7 @@
     var count = clamp(12 + Math.floor(Math.random() * 6) + (lv >= 3 ? 2 : 0), 12, 18);   /* v2.1: 적 무리 물량 */
     var cols = 4;
     var cx = lane < 0 ? -G.road * 0.5 : (lane > 0 ? G.road * 0.5 : 0);
-    var gap = lane === 0 ? G.road * 0.42 : G.road * 0.40;  /* v103: 열 간격 소폭 확대 */
+    var gap = lane === 0 ? G.road * 0.47 : G.road * 0.42;  /* v107: 중앙 열 간격 확대 */  /* v103: 열 간격 소폭 확대 */
     var sp = 236 + lv * 7;
     var z0 = safeWaveZ();
     if (!z0) { S.waveCd = 0.5; return; }     /* 게이트가 너무 가까우면 이번 무리는 쉰다 */
@@ -2387,12 +2392,13 @@
         if (o === z || o.dying > 0) continue;
         var dxs = z.x - o.x, dzs = z.z - o.z;
         var minX = (z.wHalf + o.wHalf) * 3.4;  /* v105: 분리 추가 강화 */
-        if (Math.abs(dzs) < 230 && Math.abs(dxs) < minX) {  /* v105 */
+        if (Math.abs(dzs) < 310 && Math.abs(dxs) < minX) {  /* v107: 세로 겹침까지 분리 */
           var push = (minX - Math.abs(dxs)) * 0.5 * d * 10;  /* v105 */
           var dir = dxs >= 0 ? 1 : -1;
           var nx = z.x + dir * push;
           if (nx > -G.road * 1.28 && nx < G.road * 1.28) z.x = nx;
           else z.z += (dzs >= 0 ? 1 : -1) * push * 1.6;  /* 가장자리에서는 앞뒤로 */
+          if (Math.abs(dxs) < minX * 0.55 && Math.abs(dzs) < 200) z.z += (dzs >= 0 ? 1 : -1) * (200 - Math.abs(dzs)) * 0.35 * d * 10;  /* v107: 같은 열 앞뒤 벌리기 */
         }
       }
       if (z.type === 'drone') z.x = clamp(z.x + Math.sin(z.ph * 0.8) * 20 * d, -G.road * 1.05, G.road * 1.05);
@@ -2431,7 +2437,7 @@
     S.killCombo = 0; S.killComboT = 0; /* v2: 피격하면 킬 콤보만 끊김 */
     SFX.play('hurt'); shake(11);
     flash('rgba(255,70,90,.16)', 0.5);
-    float(x || W / 2, y || H * 0.72, '접촉 −' + dmg, '#ff9aa9', 16, 'dmg');  /* v106: 피해 원인 표시·합산 */
+    float(x || W / 2, y || H * 0.72, '접촉 −' + dmg, '#ffc2cd', 21, 'dmg');  /* v107: 크기·대비 상향 */  /* v106: 피해 원인 표시·합산 */
     if (S.mode === 'endless') {
       if (S.squad <= 0) {
         S.hearts--;
@@ -2441,7 +2447,7 @@
       }
     } else {
       S.squad = clamp(S.squad, 1, SQ_MAX);
-      if (S.squad <= 1) { toast('분대 전멸 위기 — 게이트로 회복!'); }
+      if (S.squad <= 1) { toast('⚠ 분대 전멸 위기 — 게이트로 회복!', 2800, true);  /* v107 */ }
     }
     if (S.round) refreshGateLabels();
     refreshPrompt();
@@ -4111,8 +4117,8 @@
 
     /* 체력 바 — v101: 다쳤거나 큰 적만, 작고 간결하게 (과밀 완화) */
     if (z.maxHp > 1 && hPx > 18 && (z.hp < z.maxHp || z.type === 'big' || z.type === 'shield')) {
-      var bw = Math.max(10, wPx * 0.72), bh = Math.max(2.2, hPx * 0.055);
-      var bx = x - bw / 2, by = y - hPx - Math.max(4, hPx * 0.10) - ((z.ph * 7) % 3) * Math.max(2, hPx * 0.05);  /* v102: HP 바 높이 엇갈림 */
+      var bw = Math.max(10, wPx * 0.60), bh = Math.max(2.2, hPx * 0.055);  /* v107: 체력바 폭 축소 */
+      var bx = x - bw / 2, by = y - hPx - Math.max(9, hPx * 0.17) - ((z.ph * 7) % 3) * Math.max(2, hPx * 0.05);  /* v107: 얼굴 위로 올려 가림 방지 */  /* v102: HP 바 높이 엇갈림 */
       ctx.fillStyle = 'rgba(6,10,20,.88)';
       rr(ctx, bx - 0.5, by - 0.5, bw + 1, bh + 1, bh); ctx.fill();
       var f = clamp(z.hp / z.maxHp, 0, 1);
@@ -4235,21 +4241,21 @@
     var bf11 = proj(f.x + hwB, hhB, f.z), bf01 = proj(f.x - hwB, hhB, f.z);
     var bb00 = proj(f.x - hwB, 0, f.z + depB), bb10 = proj(f.x + hwB, 0, f.z + depB);
     var bb11 = proj(f.x + hwB, hhB, f.z + depB), bb01 = proj(f.x - hwB, hhB, f.z + depB);
-    poly3([bf00, bb00, bb01, bf01], shadeRgb('150,52,82', 0.78, 0.96));
-    poly3([bf10, bb10, bb11, bf11], shadeRgb('150,52,82', 0.4, 0.96));
-    poly3([bf01, bf11, bb11, bb01], shadeRgb('150,52,82', 1.5, 0.96));
+    poly3([bf00, bb00, bb01, bf01], shadeRgb('150,52,82', 0.78, 0.52));  /* v107: 투명도 상향 */
+    poly3([bf10, bb10, bb11, bf11], shadeRgb('150,52,82', 0.4, 0.52));  /* v107 */
+    poly3([bf01, bf11, bb11, bb01], shadeRgb('150,52,82', 1.5, 0.58));  /* v107 */
     box3(f.x - hwB, 0, f.z - 24, 26, hhB, 160, '74,56,90', 0.99, '255,120,140');
     box3(f.x + hwB, 0, f.z - 24, 26, hhB, 160, '74,56,90', 0.99, '255,120,140');
-    ctx.fillStyle = 'rgba(26,9,20,.88)';
+    ctx.fillStyle = 'rgba(26,9,20,.40)';  /* v107: 안쪽 패널 투명하게 — 뒤가 비치게 */
     rr(ctx, x - wPx / 2, y - hPx, wPx, hPx, Math.max(3, wPx * 0.06)); ctx.fill();
     /* 에너지막 + 육각 격자 */
     ctx.save();
     rr(ctx, x - wPx / 2 + 2, y - hPx + 2, wPx - 4, hPx - 4, Math.max(2, wPx * 0.05));
     ctx.clip();
     var eg = ctx.createLinearGradient(x, y - hPx, x, y);
-    eg.addColorStop(0, 'rgba(255,130,160,' + (0.30 + 0.25 * hpR).toFixed(3) + ')');
-    eg.addColorStop(0.5, 'rgba(255,66,108,' + (0.20 + 0.25 * hpR).toFixed(3) + ')');
-    eg.addColorStop(1, 'rgba(130,30,84,.38)');
+    eg.addColorStop(0, 'rgba(255,130,160,' + (0.16 + 0.14 * hpR).toFixed(3) + ')');  /* v107 */
+    eg.addColorStop(0.5, 'rgba(255,66,108,' + (0.10 + 0.14 * hpR).toFixed(3) + ')');  /* v107 */
+    eg.addColorStop(1, 'rgba(130,30,84,.20)');  /* v107 */
     ctx.fillStyle = eg;
     ctx.fillRect(x - wPx / 2, y - hPx, wPx, hPx);
     ctx.strokeStyle = 'rgba(255,205,215,' + (0.16 * hpR + 0.05).toFixed(3) + ')';
@@ -4298,6 +4304,8 @@
     if (hPx > 26) {
       var lf2 = Math.max(7, hPx * 0.13);
       ctx.font = '900 ' + lf2.toFixed(0) + 'px "Pretendard","Noto Sans KR",system-ui,sans-serif';
+      ctx.lineWidth = Math.max(2, lf2 * 0.22); ctx.strokeStyle = 'rgba(20,4,12,.85)';
+      ctx.strokeText('방벽 ' + Math.max(0, f.hp), x, y - hPx * 0.5);  /* v107: 투명 패널 위 가독성 */
       ctx.fillStyle = 'rgba(255,238,242,.98)';
       ctx.fillText('방벽 ' + Math.max(0, f.hp), x, y - hPx * 0.5);
     }
@@ -4745,7 +4753,7 @@
     ctx.font = '800 ' + fs.toFixed(1) + 'px ui-monospace, Menlo, monospace';
     var lw = ctx.measureText(vis.label).width;
     ctx.restore();
-    var pw = fs * 0.85 * 2 + nw + fs * 0.6 + lw + fs * 0.4;
+    var pw = fs * 0.85 * 2 + fs * 0.62 + nw + fs * 0.6 + lw + fs * 0.4;  /* v107: 아이콘 전용 칸 확보 */
     var ph = fs * 1.95;
     /* v105: 카메라 줌(1.02) 안에서도 하단이 잘리지 않게 위로 보정 */
     return { x: W / 2 - pw / 2, y: H - ph - Math.max(30, H * 0.062), w: pw, h: ph };  /* v106: 라벨 위로 — 발치·길바닥과 분리 */
@@ -4763,28 +4771,33 @@
     ctx.font = lf;
     var lw = ctx.measureText(vis.label).width;
     var padX = fs * 0.85, gap = fs * 0.6;
-    var pw = padX * 2 + nw + gap + lw + fs * 0.4;
+    var pw = padX * 2 + fs * 0.62 + nw + gap + lw + fs * 0.4;  /* v107 */
     var ph = fs * 1.95;
     var br = squadBadgeRect(vis), bx = br.x, by = br.y;  /* v105 */
     ctx.fillStyle = 'rgba(5,9,18,.72)';  /* v106: 배경 투명도 상향 */
     rr(ctx, bx, by, pw, ph, ph / 2); ctx.fill();
     ctx.strokeStyle = 'rgba(' + vis.rgb + ',.7)';
     ctx.lineWidth = 1.2; ctx.stroke();
-    /* 왼쪽 색 표식 — v106: 얇은 막대 대신 다이아몬드 아이콘 */
+    /* 왼쪽 색 표식 — v107: 얇은 막대('I')로 오독되지 않게 넓은 방패 도형 + 숫자와 간격 확보 */
     ctx.fillStyle = 'rgba(' + vis.rgb + ',.95)';
-    var icx = bx + padX * 0.52, icy = by + ph * 0.52, ir = fs * 0.34;
+    var icx = bx + padX * 0.66, icy = by + ph * 0.52, iw = fs * 0.34, ih = fs * 0.42;
     ctx.beginPath();
-    ctx.moveTo(icx, icy - ir); ctx.lineTo(icx + ir * 0.78, icy);
-    ctx.lineTo(icx, icy + ir); ctx.lineTo(icx - ir * 0.78, icy);
+    ctx.moveTo(icx - iw, icy - ih * 0.82);
+    ctx.lineTo(icx + iw, icy - ih * 0.82);
+    ctx.lineTo(icx + iw, icy + ih * 0.18);
+    ctx.quadraticCurveTo(icx + iw, icy + ih * 0.72, icx, icy + ih);
+    ctx.quadraticCurveTo(icx - iw, icy + ih * 0.72, icx - iw, icy + ih * 0.18);
     ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(5,9,18,.85)';
-    ctx.beginPath(); ctx.arc(icx, icy, ir * 0.3, 0, 6.2832); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(icx - iw * 0.45, icy - ih * 0.28); ctx.lineTo(icx + iw * 0.45, icy - ih * 0.28);
+    ctx.lineTo(icx, icy + ih * 0.38); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#eaf7ff';
     ctx.font = nf;
-    ctx.fillText(num, bx + padX, by + ph * 0.53);
+    ctx.fillText(num, bx + padX + fs * 0.62, by + ph * 0.53);  /* v107: 아이콘 칸 뒤에서 시작 */
     ctx.fillStyle = 'rgba(' + vis.rgb + ',.92)';
     ctx.font = lf;
-    ctx.fillText(vis.label, bx + padX + nw + gap, by + ph * 0.53);
+    ctx.fillText(vis.label, bx + padX + fs * 0.62 + nw + gap, by + ph * 0.53);  /* v107 */
     ctx.restore();
   }
 
@@ -4853,7 +4866,13 @@
       var f = S.floats[i], al = clamp(f.life / f.max * 1.4, 0, 1);
       ctx.globalAlpha = al;
       ctx.font = '900 ' + f.size + 'px ui-monospace, Menlo, monospace';
-      ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(8,14,24,.8)';
+      if (f.tag === 'dmg') {  /* v107: 피해 표시에 어두운 알약 배경 — 밝은 이펙트 위에서도 읽히게 */
+        var fw = ctx.measureText(f.text).width;
+        ctx.fillStyle = 'rgba(40,6,14,.78)';
+        rr(ctx, f.x - fw / 2 - 9, f.y - f.size * 0.72, fw + 18, f.size * 1.44, f.size * 0.72); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,120,140,.85)'; ctx.lineWidth = 1.4; ctx.stroke();
+      }
+      ctx.lineWidth = f.tag === 'dmg' ? 4.5 : 3.5; ctx.strokeStyle = 'rgba(8,14,24,.85)';
       ctx.strokeText(f.text, f.x, f.y);
       ctx.fillStyle = f.col;
       ctx.fillText(f.text, f.x, f.y);

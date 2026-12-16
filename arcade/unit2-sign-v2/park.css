@@ -456,6 +456,14 @@ body.fever .hud-squad b{color:#8a6100 !important}
 }
 .combo-pop{color:#c48d00 !important;text-shadow:0 2px 0 #fff,0 0 18px rgba(255,197,61,.7) !important}
 
+/* v107: 위기 토스트 — 하단 버튼 아래 작게 뜨지 않게 상단 크게 */
+.toast.urgent{
+  background:#4a0a16 !important;color:#ffe3e8 !important;
+  border:2px solid rgba(255,110,130,.95) !important;
+  box-shadow:0 0 26px rgba(255,70,95,.5) !important;
+  font-size:16px !important;font-weight:900 !important;
+}
+
 /* ---------------------------------------------------------------- 모바일 보정 */
 @media (max-width:560px){
   .diff-pick{margin-top:10px;gap:6px}

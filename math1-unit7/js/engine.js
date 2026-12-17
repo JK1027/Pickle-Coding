@@ -345,6 +345,8 @@
       $("setSfx").classList.toggle("on", state.sfx);
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
+      const volNum = $("setVolNum");
+      if (volNum) volNum.textContent = Math.round(state.vol * 100) + "%";
     }
     const row = $("stage2CodeRow");
     if (row) row.hidden = !state.unlocked;
@@ -4078,8 +4080,10 @@
     v.src = src;
     v.load();
     v.currentTime = 0;
-    v.volume = Math.max(0.15, state.vol);
-    v.muted = !state.sfx;
+    /* 사용자가 정한 음량을 그대로 쓴다 — 0이면 컷신도 들리지 않아야 하고,
+       배경 음악을 꺼 둔 것과는 별개다(효과음 토글이 컷신 소리를 정한다). */
+    v.volume = Math.max(0, Math.min(1, state.vol));
+    v.muted = !state.sfx || state.vol <= 0;
 
     function finish() {
       if (done) return;
@@ -4270,10 +4274,10 @@
       Sound.sfx.click();
     });
     $("tgSfx").addEventListener("click", () => {
+      if (state.sfx) Sound.sfx.click(); /* 끄기 직전에 확인음 */
       state.sfx = !state.sfx;
       Sound.setSfx(state.sfx);
       syncTitleControls();
-      Sound.sfx.click();
       save();
     });
     $("startBtn").addEventListener("click", () => {
@@ -4311,6 +4315,7 @@
       save();
     });
     $("setSfx").addEventListener("click", () => {
+      if (state.sfx) Sound.sfx.click(); /* 끄기 직전에 눌린 느낌을 남긴다 */
       state.sfx = !state.sfx;
       Sound.setSfx(state.sfx);
       syncTitleControls();
@@ -4320,6 +4325,8 @@
     $("setVol").addEventListener("input", (e) => {
       state.vol = Number(e.target.value) / 100;
       Sound.setVolume(state.vol);
+      const volNum = $("setVolNum");
+      if (volNum) volNum.textContent = Math.round(state.vol * 100) + "%";
       save();
     });
     $("showCodeBtn").addEventListener("click", copyPassword);

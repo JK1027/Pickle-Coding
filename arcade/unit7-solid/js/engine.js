@@ -2397,6 +2397,7 @@
       : (ST.mode === 'endless' ? '∞ 무한 벨트' : (ST.mode === 'timeattack' ? '⏱ 60초 러시' : '★ 함정 러시'));
     $('pause-goal').innerHTML = ST.round.prompt || '';
     var bits = [];
+    bits.push(levelInfo().name + '(' + levelInfo().tag + ')');
     if (ST.mode === 'lesson') {
       var done = 0;
       for (var s = 0; s < ST.stageIdx; s++) done += STAGES[s].rounds.length;

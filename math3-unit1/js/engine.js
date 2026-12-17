@@ -16,7 +16,7 @@
 
   /* ───────────────────────── 상태 ───────────────────────── */
   function blankProgress() {
-    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, wrongStreak: {}, repairs: {}, tapeFound: false, endingSeen: false };
+    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, wrongStreak: {}, stepAt: {}, repairs: {}, tapeFound: false, endingSeen: false };
   }
   const state = {
     name: "",
@@ -46,6 +46,10 @@
   const tr = { timers: [] };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
+
+  /* 검산 시트 세대 — 시트를 닫으면 올라간다. 닫힌 뒤에 도착한 예약 타이머가
+     사라진 DOM에 다음 단계를 그리거나 판을 풀어 버리지 않게 하는 표식. */
+  let pzGen = 0;
 
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true;
@@ -100,6 +104,8 @@
     el.className = "toast " + kind;
     el.textContent = text;
     box.appendChild(el);
+    /* 390 화면에서는 띠 세 줄이면 장면 절반을 덮는다 — 두 줄만 남기고 오래된 것을 보낸다 */
+    while (box.children.length > 2) box.removeChild(box.firstElementChild);
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2800);
   }
   function openModal(id) {
@@ -114,6 +120,7 @@
     const el = typeof m === "string" ? $(m) : m;
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
+    if (el.id === "puzzleModal") pzGen += 1;   /* 남은 단계 타이머를 모두 무효로 */
     Sound.sfx.close();
     if (el.id === "explainModal") afterExplanationClosed();
   }
@@ -1232,6 +1239,7 @@
   function completePuzzle(room) {
     const staleFb = document.querySelector("#puzzleBody .fb");
     if (staleFb) staleFb.remove();
+    if (prog().stepAt) delete prog().stepAt[room.id];
     prog().solved[room.id] = true;
     prog().solvedAt = prog().solvedAt || {};
     prog().solvedAt[room.id] = Date.now();
@@ -1265,6 +1273,7 @@
 
   /* ───────────────────────── 퍼즐: choice ───────────────────────── */
   function renderChoice(body, pz, room, done) {
+    const gen = pzGen;
     const q = document.createElement("div");
     q.className = "puzzle-question";
     q.textContent = pz.prompt;
@@ -1287,7 +1296,7 @@
           b.querySelector(".opt-mark").textContent = "◆";
           list.querySelectorAll("button").forEach((x) => (x.disabled = true));
           Sound.sfx.pickup();
-          setTimeout(done, 520);
+          setTimeout(() => { if (gen === pzGen) done(); }, 520);
         } else {
           b.classList.add("bad");
           b.querySelector(".opt-mark").textContent = "×";
@@ -1354,7 +1363,8 @@
       i.maxLength = 8;
       i.setAttribute("aria-label", aria);
       i.addEventListener("input", () => {
-        i.value = toHalfWidth(i.value).replace(/[^0-9.\-√\/()a-z]/g, "");
+        /* 한글 '루트'를 지우면 '3루트2'가 '32'로 조용히 바뀐다 — 안내문이 약속한 표기를 살린다 */
+        i.value = toHalfWidth(i.value).replace(/[^0-9.\-√\/()a-zA-Z가-힣]/g, "");
         const fb = document.querySelector("#puzzleBody .fb");
         if (fb) fb.remove();
       });
@@ -1393,7 +1403,7 @@
     i.maxLength = 6;
     i.setAttribute("aria-label", `${f.label}의 값`);
     i.addEventListener("input", () => {
-      i.value = toHalfWidth(i.value).replace(/[^0-9.\-]/g, "");
+      i.value = toHalfWidth(i.value).replace(/[^0-9.\-±]/g, "");
       const fb = document.querySelector("#puzzleBody .fb");
       if (fb) fb.remove();
     });
@@ -1431,7 +1441,7 @@
           ? half.replace(/[^0-9.,()=xXyY\s\/\-]/g, "")
           : f.kind === "ratio"
             ? half.replace(/[^0-9:：∶대\s\/]/g, "")
-            : half.replace(f.decimal || decimalAllowed ? /[^0-9.\/\-]/g : /[^0-9\/\-]/g, "");
+            : half.replace(f.decimal || decimalAllowed ? /[^0-9.\/\-±]/g : /[^0-9\/\-±]/g, "");
         const fb = document.querySelector("#puzzleBody .fb");
         if (fb) fb.remove();
       });
@@ -1442,6 +1452,16 @@
       grid.appendChild(wrap);
     });
     container.appendChild(grid);
+    /* 근호·유리화·± 칸에서도 Enter로 검산한다 — 숫자 칸만 되던 것을 맞춘다.
+       (휴대폰 자판의 '다음/완료'를 눌러도 같은 곳으로 간다) */
+    grid.querySelectorAll("input").forEach((inp) => {
+      inp.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        const btn = container.querySelector(".puzzle-actions .btn-primary");
+        if (btn && !btn.disabled) btn.click();
+      });
+    });
     if (fields.length && !container.querySelector(".input-guide")) container.appendChild(inputGuide(fields));
     return grid;
   }
@@ -1587,9 +1607,9 @@
   }
   /* ± — 체크와 수가 모두 맞아야 정답 */
   function pmEq(value, answer) {
-    const a = normExpr(value).replace(/\+/g, "").replace(/플러스마이너스/g, "±");
-    const b = normExpr(answer).replace(/\+/g, "");
-    return a === b;
+    const norm = (s) => normExpr(s).replace(/\+/g, "")
+      .replace(/플러스마이너스/g, "±").replace(/±-/g, "±");
+    return norm(value) === norm(answer);
   }
   function fieldOk(f, value) {
     if (f.kind === "pair") return pairEq(value, f.answer);
@@ -1612,7 +1632,9 @@
         if (ratEq(value, k)) return f.traps[k];
       } else if (f.kind === "pm") {
         if (pmEq(value, k)) return f.traps[k];
-      } else if (numEq(value, k)) {
+      } else if (numEq(value, k) || (normExpr(value) !== "" && normExpr(value) === normExpr(k))) {
+        /* '±5'처럼 수로 읽히지 않는 표기도 함정 문구로 받아 준다 —
+           예전에는 필터가 ±를 지워 '5'로 통과해, √25의 오개념이 그냥 넘어갔다. */
         return f.traps[k];
       }
     }
@@ -2516,6 +2538,7 @@
   }
   function lockBriefly(bodyEl) {
     if (!bodyEl) return;
+    if (!anyModalOpen()) return;   /* 닫힌 시트에 잠금판을 남기지 않는다 */
     const old = bodyEl.querySelector(".pz-lock");
     if (old) old.remove();
     const wrap = document.createElement("div");
@@ -2535,6 +2558,7 @@
 
   function renderGadget(body, pz, room, done) {
     const steps = pz.steps || [];
+    const gen = ++pzGen;   /* 이 시트의 세대 — 닫히면 예약된 단계 넘김을 버린다 */
     const bar = document.createElement("div");
     bar.className = "step-bar";
     const counter = document.createElement("div");
@@ -2555,6 +2579,14 @@
     body.appendChild(stepWrap);
 
     let idx = 0;
+    /* 지난번에 멈춘 단계가 있으면 거기서 이어 연다 (Esc·실수로 닫아도 처음부터가 아니다) */
+    const kept = (prog().stepAt || {})[room.id] || 0;
+    if (kept > 0 && kept < steps.length) idx = kept;
+    function keepStep(n) {
+      prog().stepAt = prog().stepAt || {};
+      prog().stepAt[room.id] = n;
+      save();
+    }
     function markStep(i, ok) {
       const d = bar.querySelector(`.step-dot[data-i="${i}"]`);
       if (d) { d.classList.remove("now"); d.classList.add(ok ? "ok" : "now"); }
@@ -2574,7 +2606,8 @@
       markStep(idx, true);
       resetStreak(room);
       idx += 1;
-      setTimeout(renderStep, ms || 420);
+      keepStep(idx >= steps.length ? 0 : idx);
+      setTimeout(() => { if (gen === pzGen) renderStep(); }, ms || 420);
     }
     function renderStep() {
       const step = steps[idx];
@@ -2586,6 +2619,7 @@
         counter.textContent = `검산 ${idx + 1} / ${steps.length}`;
         bar.querySelectorAll(".step-dot").forEach((d, i) => {
           d.classList.toggle("now", i === idx);
+          if (i < idx) { d.classList.remove("now"); d.classList.add("ok"); }
         });
       }
       if (step.lead) {
@@ -3871,6 +3905,16 @@
         dot = valueAt(clientX);
         Sound.sfx.pen();
         paintDot();
+        /* 어디에 찍었는지 말로 돌려준다 — 1.4와 √2는 화면에서 2px 차이라
+           글자 없이는 '맞게 찍었는지'를 알 수 없다. 값은 밝히지 않고 방향만. */
+        const short2 = Math.SQRT2;
+        if (Math.abs(dot - short2) <= 0.04) {
+          read.textContent = "자 끝에 맞았어요. 1.4보다 조금 오른쪽, 1과 2 사이 — 이 자리에 점을 찍습니다.";
+        } else if (dot < short2) {
+          read.textContent = "자 끝보다 왼쪽이에요. 미리 찍힌 1.4 자리로 갔습니다. 자 끝은 그보다 조금 오른쪽이에요.";
+        } else {
+          read.textContent = "자 끝보다 오른쪽이에요. 접은 자가 닿은 자리로 조금 옮겨 찍어요.";
+        }
         const fb = body.querySelector(".fb");
         if (fb) fb.remove();
       }

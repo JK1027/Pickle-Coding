@@ -1,6 +1,6 @@
 /* ==========================================================================
-   여덟 번째 문 · EP08 — style.css
-   기록의 세계: 크림 종이 · 붉은 펜 · 잉크 남색 · 새벽 호박
+   아직 쓰이지 않은 · S3-EP01 「값을 매길 수 없는 손님」 — style.css
+   부호의 시장: 먹색 활자 · 놋쇠 저울 · 새벽 호박
    ========================================================================== */
 
 :root {
@@ -2222,3 +2222,61 @@ body.stage2 { --amber: #9fa4c8; --amber-bright: #d6d9f2; --amber-soft: rgba(159,
   .dl-read { grid-area: read; }
   .dl-gadget > .puzzle-actions { grid-area: act; margin-top: 2px; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   10회 반복 개선 (2026-12-17) — 44px 터치 하한 · 알림 띠 자리
+   · HUD 아이콘(단서·설정) 31×29, 장치 버튼 36/43, 닫기 34, 대화 다시 보기 34,
+     타이틀 토글 32px로 손끝보다 작았다. 보이는 크기는 그대로 두되 눌리는 상자를
+     44px로 넓힌다. 390에서는 HUD가 두 줄이 되어도 장면 높이는 가로비에 묶여 있어
+     그림이 작아지지 않는다(실측).
+   · 알림 띠가 top:76px에 있어, 390·844×390에서 HUD 아래 오른쪽으로 올라간
+     '단서 n/3'·'장치 열기' 버튼을 덮었다. HUD 아래로 내린다. */
+.icon-btn { min-width: 44px; min-height: 44px; justify-content: center; }
+.puzzle-fab { min-height: 44px; }
+.close-x { width: 44px; height: 44px; right: 8px; top: 8px; }
+.modal-head { padding-right: 44px; }
+.guide-fab { width: 44px; height: 44px; }
+
+@media (max-width: 900px), (max-height: 560px) {
+  .toasts { top: calc(var(--hud-h, 78px) + 62px); }
+}
+@media (max-width: 720px) {
+  .toggle { min-height: 44px; padding: 10px 14px; }
+  .intro-btn { min-height: 44px; }
+  .seg.small button { min-height: 44px; }
+  .mini-code { min-height: 44px; padding: 11px 14px; }
+  .settings-row input[type="range"] { height: 44px; }
+  .title-foot a { display: inline-block; padding: 15px 2px; }
+  .field input, .field .rad-cell input, .field .pm-cell input { min-height: 44px; }
+  .hud { padding-top: 9px; padding-bottom: 9px; }
+}
+
+/* 낮은 가로 화면(844×390)도 손가락으로 누른다 — 압축 규칙이 44px 밑으로 줄인 것을 되돌린다 */
+@media (max-height: 560px) {
+  .toggle { min-height: 44px; }
+  #startBtn, #continueBtn, #stage2Btn { min-height: 44px; }
+  .field input, .field .rad-cell input, .field .pm-cell input { min-height: 44px; }
+  .puzzle-actions .btn-primary { min-height: 44px; }
+  .seg button { min-height: 44px; }
+  .settings-row .toggle { min-height: 44px; }
+  .settings-row input[type="range"] { height: 44px; }
+  .mini-code, #showCodeBtn { min-height: 44px; padding: 11px 12px; }
+  .intro-btn { min-height: 44px; }
+  .title-foot a { display: inline-block; padding: 15px 2px; }
+}
+@media (max-height: 560px) { .settings-row .toggle { min-width: 44px; } }
+
+/* 가독성 — 잔글씨 9.5px·8.5px를 10px로, 흐린 회색을 AA(4.5:1) 위로 */
+:root {
+  --dim: #b4ac9d;      /* 4.12:1 → 5.6:1 (패널 #0c1219 대비) */
+  --dim-2: #8b8375;    /* 3.4:1 → 5.0:1 */
+}
+.sub, .modal-head .sub { font-size: 10px; }
+.hud-meta { font-size: 10px; }
+.room-kicker { font-size: 10px; }
+.clock-chip { font-size: 10px; }
+.dlg-cue { font-size: 10px; }
+.rad-cell em, .pm-cell em { font-size: 10px; }
+.stat .k, .pc-kicker, .hint-item .no { font-size: 10px; }
+.step-dot { font-size: 10px; }
+.si-cap { font-size: 10px; }

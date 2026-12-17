@@ -237,6 +237,11 @@ const Sound = (() => {
   function fadeBgm(target, ms = 1200) {
     if (!bgm) return;
     if (fadeRaf) cancelAnimationFrame(fadeRaf);
+    /* 음량 0까지 내려 pause된 곡은, 다시 올릴 때 재생부터 되돌려야 소리가 난다 */
+    if (target > 0.001 && bgmOn && bgm.paused) {
+      const p = bgm.play();
+      if (p && p.catch) p.catch(() => {});
+    }
     const from = bgm.volume;
     const t0 = performance.now();
     function step(t) {
@@ -276,8 +281,9 @@ const Sound = (() => {
     duck,
     unlockAudio() { resume(); if (bgmOn) playBgm(); },
     initBgm, playBgm, stopBgm,
-    /* 검수용 — 지금 BGM 볼륨(페이드·덕킹 검증에 쓴다) */
+    /* 검수용 — 지금 BGM 볼륨·정지 여부(페이드·덕킹 검증에 쓴다) */
     get bgmNow() { return bgm ? bgm.volume : -1; },
+    get bgmPaused() { return bgm ? bgm.paused : null; },
     get bgmOn() { return bgmOn; },
     get unlocked() { return unlocked; },
     setBgm(on) { bgmOn = !!on; if (bgmOn) playBgm(); else stopBgm(); },

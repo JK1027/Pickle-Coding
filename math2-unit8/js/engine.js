@@ -38,6 +38,8 @@
   let bgFront = "A";
   let dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [] };
   let puzzleCtx = null;
+  let gadgetStore = null;   /* 지금 열린 기믹의 저장칸(방별 진행) */
+  let lastFocus = null;     /* 모달을 열기 전 초점 — 닫을 때 돌려준다 */
   let nudgeRoomId = null;
   let endingShown = false;
   let resetArmed = false;
@@ -107,6 +109,8 @@
     if (!m) return;
     m.classList.add("open");
     Sound.sfx.open();
+    /* 닫을 때 초점을 열기 전 자리로 돌려준다 */
+    if (document.activeElement && document.activeElement.focus) lastFocus = document.activeElement;
     const focusable = m.querySelector("input, button:not(.close-x)");
     if (focusable) setTimeout(() => focusable.focus(), 90);
   }
@@ -115,6 +119,8 @@
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
     Sound.sfx.close();
+    if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) {} }
+    lastFocus = null;
     if (el.id === "explainModal") afterExplanationClosed();
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
@@ -483,6 +489,20 @@
       bgFront = bgFront === "A" ? "B" : "A";
     });
   }
+  /* 이웃 방 배경을 미리 받아 둔다 — 방을 넘길 때 빈 화면이 보이지 않게 */
+  const preloaded = {};
+  function preloadNeighbors() {
+    const sd = stageData();
+    const i = prog().room;
+    [i - 1, i + 1].forEach((k) => {
+      const r = sd.rooms[k];
+      if (!r || !r.bg || preloaded[r.bg]) return;
+      preloaded[r.bg] = true;
+      const img = new Image();
+      img.decoding = "async";
+      img.src = r.bg;
+    });
+  }
 
   function enterRoom(index, opts = {}) {
     const sd = stageData();
@@ -500,6 +520,7 @@
           renderHotspots(room);
           updateHud(room);
           updateNav();
+          preloadNeighbors();
           save();
         },
         () => {
@@ -518,6 +539,7 @@
     renderHotspots(room);
     updateHud(room);
     updateNav();
+    preloadNeighbors();
     save();
     if (!(opts.forceIntro || !prog().visited[room.id])) cancelDialogue();
     if (opts.forceIntro || !prog().visited[room.id]) {
@@ -541,6 +563,15 @@
       const h = Math.max(min, dlg.offsetHeight + 4);
       root.style.setProperty("--dlg-h", Math.round(h) + "px");
     }
+    /* 알림은 HUD와 위쪽에 붙은 장치 버튼을 덮지 않는 자리에 띄운다.
+       (덮으면 방금 얻은 단서를 읽기도 전에 '장치 열기'자가 가려진다) */
+    const fab = $("puzzleFab");
+    let top = hud ? hud.getBoundingClientRect().bottom + 10 : 86;
+    if (fab && !fab.hidden) {
+      const r = fab.getBoundingClientRect();
+      if (r.height > 4 && r.top < window.innerHeight * 0.5) top = Math.max(top, r.bottom + 8);
+    }
+    root.style.setProperty("--toast-top", Math.round(top) + "px");
   }
   function rectsOverlap(a, b) {
     return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -1174,6 +1205,7 @@
   function completePuzzle(room) {
     const staleFb = document.querySelector("#puzzleBody .fb");
     if (staleFb) staleFb.remove();
+    if (prog().pz) delete prog().pz[room.id];   /* 기믹 진행 저장칸은 열리면 비운다 */
     prog().solved[room.id] = true;
     prog().solvedAt = prog().solvedAt || {};
     prog().solvedAt[room.id] = Date.now();
@@ -1262,7 +1294,7 @@
     el.className = "input-guide";
     const list = fields || [];
     if (list.some((f) => f.fraction)) {
-      el.innerHTML = "<b>숫자만</b> 적으세요 (가지·명 같은 단위는 빼고) · 분수는 <b>1/6</b>처럼 빗금으로, 소수(0.5)·퍼센트(37.5%)도 같은 값이면 됩니다 · 띄어쓰기·전각 숫자도 그대로 읽습니다";
+      el.innerHTML = "<b>숫자만</b> 적으세요 (가지·명 같은 단위는 빼고) · 분수는 <b>1/6</b>처럼 빗금으로, 소수(0.5)·퍼센트(37.5%)도 같은 값이면 됩니다 (1/6을 0.17로 적어도 같은 값) · 띄어쓰기·전각 숫자도 그대로 읽습니다";
     } else {
       el.innerHTML = "<b>숫자만</b> 적으세요 (가지·명 같은 단위는 빼고) · 띄어쓰기·전각 숫자도 그대로 읽습니다";
     }
@@ -1282,15 +1314,19 @@
       input.inputMode = f.fraction ? "text" : (f.decimal || decimalAllowed ? "decimal" : "numeric");
       input.autocomplete = "off";
       input.spellcheck = false;
-      input.maxLength = f.fraction ? Math.max(7, f.width || 6) : (f.width || 6);
+      input.maxLength = f.fraction ? Math.max(10, f.width || 6) : (f.width || 6);
       input.placeholder = f.example || "?".repeat(Math.min(4, f.width || 3));
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
         const half = toHalfWidth(input.value);
-        input.value = f.fraction
+        const clean = f.fraction
           ? half.replace(/[^0-9/.\-%×x*]/g, "")
           : half.replace(f.decimal ? /[^0-9.\-×x*]/g : /[^0-9×x*]/g, "");
+        input.value = clean;
+        /*글자·한글을 적어 지워진 경우를 기억한다 — "빈칸"이 아니라 무엇이 문제인지 알려 준다 */
+        if (clean !== half && half.trim()) input.dataset.stripped = "1";
+        else delete input.dataset.stripped;
         const fb = document.querySelector("#puzzleBody .fb");
         if (fb) fb.remove();
       });
@@ -1373,10 +1409,28 @@
     if (/^-?\d+(?:\.\d+)?$/.test(s)) return Number(s) * scale;
     return NaN;
   }
+  /* 소수·퍼센트로 적은 값은 적은 자릿수만큼 반올림·버림한 것으로 본다.
+     1/6을 0.17 · 0.16666 · 16.7%로 적어도 같은 값이다. 분수(1/6)와 정수는 그대로 엄격하게 본다.
+     자릿수가 한 자리면 반올림 폭이 너무 넓어(0.2 = 1/6?) 인정하지 않고, 두 자리부터 0.005까지만 허용한다. */
+  function typedTolerance(v) {
+    let s = toHalfWidth(v).trim();
+    if (!s) return 0;
+    const pct = /%|퍼센트/.test(s);
+    s = s.replace(/가지|개|명|장|칸|번|퍼센트|%/g, "")
+      .replace(/[()\[\]{}]/g, "").replace(/\s+/g, "").replace(/,/g, "");
+    if (!/^\d+(?:\.\d+)?$/.test(s)) return 0;      /* 분수·곱셈 표기는 엄격 */
+    const dec = (s.split(".")[1] || "").length;
+    const places = dec + (pct ? 2 : 0);
+    if (places < 2) return 0;
+    return Math.min(Math.pow(10, -places), 0.005);
+  }
   function numEq(a, b) {
     const x = toNum(a), y = toNum(b);
     if (!isFinite(x) || !isFinite(y)) return false;
-    return Math.abs(x - y) < 1e-9;
+    const d = Math.abs(x - y);
+    if (d < 1e-9) return true;
+    const tol = typedTolerance(a);
+    return tol > 0 && d <= tol;
   }
   function findTrap(fields, values) {
     for (const f of fields) {
@@ -1410,7 +1464,10 @@
     btn.addEventListener("click", () => {
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
-        setFeedback(body, "soyul", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
+        const stripped = !!body.querySelector('input[data-stripped="1"]');
+        setFeedback(body, "soyul", stripped
+          ? "숫자만 적을 수 있어요. 한글·글자는 칸에 남지 않아요. 분수는 1/6처럼 빗금으로 적어요."
+          : "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있어요.");
         Sound.sfx.wrong(); focusEmptyField(body); return;
       }
       const trap = findTrap(pz.fields, vals);
@@ -2355,6 +2412,12 @@
 
   function renderGadget(body, pz, room, done) {
     const steps = pz.steps || [];
+    /* 기믹 도중에 창을 닫아도(Esc·바깥 누르기·한 번 더 누르기) 하던 일이 남도록
+       방별 기믹 진행을 저장한다. 표에서 누른 칸, 주머니에 넣은 구슬, 다이얼에 적은 수까지. */
+    prog().pz = prog().pz || {};
+    const store = prog().pz[room.id] || (prog().pz[room.id] = { step: 0, data: {} });
+    store.data = store.data || {};
+    gadgetStore = store;
     const bar = document.createElement("div");
     bar.className = "step-bar";
     const counter = document.createElement("div");
@@ -2374,7 +2437,7 @@
     stepWrap.className = "gadget-steps";
     body.appendChild(stepWrap);
 
-    let idx = 0;
+    let idx = Math.min(store.step || 0, Math.max(0, steps.length - 1));
     function markStep(i, ok) {
       const d = bar.querySelector(`.step-dot[data-i="${i}"]`);
       if (d) { d.classList.remove("now"); d.classList.add(ok ? "ok" : "now"); }
@@ -2394,6 +2457,9 @@
       markStep(idx, true);
       resetStreak(room);
       idx += 1;
+      store.step = idx;
+      store.data = {};
+      save();
       setTimeout(renderStep, ms || 420);
     }
     function renderStep() {
@@ -2406,6 +2472,7 @@
         counter.textContent = `검산 ${idx + 1} / ${steps.length}`;
         bar.querySelectorAll(".step-dot").forEach((d, i) => {
           d.classList.toggle("now", i === idx);
+          d.classList.toggle("ok", i < idx);
         });
       }
       if (step.lead) {
@@ -2483,7 +2550,10 @@
       btn.addEventListener("click", () => {
         const vals = readFields(stepWrap);
         if (step.fields.some((f) => vals[f.key] === "")) {
-          setFeedback(body, "soyul", "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있어요.");
+          const stripped = !!stepWrap.querySelector('input[data-stripped="1"]');
+          setFeedback(body, "soyul", stripped
+            ? "숫자만 적을 수 있어요. 한글·글자는 칸에 남지 않아요. 분수는 1/6처럼 빗금으로 적어요."
+            : "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있어요.");
           Sound.sfx.wrong();
           focusEmptyField(stepWrap);
           return;
@@ -3225,7 +3295,8 @@
     /* ── 다이얼 (마지막 자물쇠) ── */
     function stepDial(step) {
       const max = step.digits || 2;
-      let val = "";
+      const dmemo = (gadgetStore.data.dial = gadgetStore.data.dial || { val: "" });
+      let val = String(dmemo.val || "").slice(0, max);
       const wrap = document.createElement("div");
       wrap.className = "dial-gadget";
       stepWrap.appendChild(wrap);
@@ -3245,6 +3316,7 @@
         b.addEventListener("click", () => {
           if (val.length >= max) return;
           val += k;
+          dmemo.val = val; save();
           Sound.sfx.tick();
           paint();
         });
@@ -3252,7 +3324,7 @@
       });
       const del = document.createElement("button");
       del.type = "button"; del.className = "dg-key wide"; del.textContent = "지우기";
-      del.addEventListener("click", () => { val = val.slice(0, -1); Sound.sfx.click(); paint(); });
+      del.addEventListener("click", () => { val = val.slice(0, -1); dmemo.val = val; save(); Sound.sfx.click(); paint(); });
       pad.appendChild(del);
       const actions = document.createElement("div");
       actions.className = "puzzle-actions";
@@ -3282,6 +3354,7 @@
         const hit = (step.traps || []).find((t) => numEq(n, t.v));
         fail(hit || step.wrong);
         val = "";
+        dmemo.val = ""; save();
         paint();
       });
     }
@@ -3319,6 +3392,37 @@
       for (let r = 1; r <= 6; r++) for (let c = 1; c <= 6; c++) if (wants(r + c)) target += 1;
       let hits = 0, opened = 0, done = false;
       const cells = [];
+      const memo = (gadgetStore.data.dice = gadgetStore.data.dice || { opened: [] });
+      /* 칠한 칸을 되살릴 때도 같은 함수를 쓴다 (소리·피드백은 새로 누를 때만) */
+      function paintCell(b, ci, quiet) {
+        if (done || b.classList.contains("open")) return;
+        const s = Number(b.dataset.sum);
+        b.classList.add("open");
+        b.querySelector(".dc-mark").textContent = String(s);
+        opened += 1;
+        if (!quiet) { memo.opened.push(ci); gadgetStore.data.dice = memo; save(); }
+        if (wants(s)) {
+          b.classList.add("hit");
+          hits += 1;
+          read.textContent = `합 ${s} — 찾았다. ${hits} / ${target}`;
+          if (!quiet) Sound.sfx.tick();
+          if (hits === target) {
+            done = true;
+            wrap.classList.add("full");
+            read.textContent = `합 ${sums.join(" 또는 ")}인 칸 ${target}개를 모두 찾았다.`;
+            if (!quiet) {
+              if (step.found) setFeedback(body, step.found.who, step.found.text);
+              Sound.sfx.chime();
+              setTimeout(() => next(760), 900);
+            }
+          }
+        } else {
+          b.classList.add("miss");
+          if (!quiet) read.textContent = sums.length > 1
+            ? `합 ${s} — ${sums.join("도 ")}도 아니다. (${opened}칸 확인)`
+            : `합 ${s} — ${sums[0]}이 아니다. (${opened}칸 확인)`;
+        }
+      }
       for (let r = 1; r <= 6; r++) {
         const rowHead = document.createElement("div");
         rowHead.className = "dice-head row";
@@ -3333,33 +3437,11 @@
           b.setAttribute("aria-label", `${r}와 ${c}, 합 ${r + c}`);
           b.innerHTML = `<span class="dc-mark">?</span>`;
           b.addEventListener("click", () => {
-            if (done) return;
-            const s = r + c;
-            if (b.classList.contains("open")) return;
-            b.classList.add("open");
-            b.querySelector(".dc-mark").textContent = String(s);
-            opened += 1;
+            if (done || b.classList.contains("open")) return;
             Sound.sfx.pen();
-            if (wants(s)) {
-              b.classList.add("hit");
-              hits += 1;
-              read.textContent = `합 ${s} — 찾았다. ${hits} / ${target}`;
-              Sound.sfx.tick();
-              if (hits === target) {
-                done = true;
-                wrap.classList.add("full");
-                read.textContent = `합 ${sums.join(" 또는 ")}인 칸 ${target}개를 모두 찾았다.`;
-                if (step.found) setFeedback(body, step.found.who, step.found.text);
-                Sound.sfx.chime();
-                setTimeout(() => next(760), 900);
-              }
-            } else {
-              b.classList.add("miss");
-              read.textContent = sums.length > 1
-                ? `합 ${s} — ${sums.join("도 ")}도 아니다. (${opened}칸 확인)`
-                : `합 ${s} — ${sums[0]}이 아니다. (${opened}칸 확인)`;
-            }
+            paintCell(b, Number(b.dataset.ci), false);
           });
+          b.dataset.ci = String(cells.length);
           cells.push(b);
           grid.appendChild(b);
         }
@@ -3371,6 +3453,8 @@
       wrap.appendChild(foot);
       const paint = () => { foot.textContent = `찾아야 하는 칸: ${target}개 · 찾은 칸 ${hits} · 채운 칸 ${opened} / 36`; };
       grid.addEventListener("click", paint);
+      /* 창을 닫았다 다시 열었을 때 — 전에 누른 칸을 그대로 살린다 */
+      memo.opened.slice().forEach((ci) => { const b = cells[ci]; if (b) paintCell(b, ci, true); });
       paint();
     }
 
@@ -3380,6 +3464,8 @@
       const total = bagCfg.reduce((s, b) => s + b.need, 0);
       const counts = {};
       bagCfg.forEach((b) => { counts[b.key] = 0; });
+      const pmemo = (gadgetStore.data.pouch = gadgetStore.data.pouch || {});
+      bagCfg.forEach((b) => { if (Number.isFinite(pmemo[b.key])) counts[b.key] = Math.max(0, Math.min(total, pmemo[b.key])); });
       const draws = Number(step.draws) || 40;
       const wrap = document.createElement("div");
       wrap.className = "pouch-gadget";
@@ -3468,6 +3554,8 @@
           return;
         }
         counts[k] = nextV;
+        pmemo[k] = nextV;
+        save();
         Sound.sfx.click();
         paint();
       });
@@ -3977,6 +4065,19 @@
     });
 
     document.addEventListener("keydown", (e) => {
+      /* 모달 안에서 Tab이 밖으로 새지 않게 */
+      if (e.key === "Tab" && anyModalOpen()) {
+        const m = document.querySelector(".modal.open");
+        const list = Array.prototype.slice.call(
+          m.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])')
+        ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+        if (list.length) {
+          const first = list[0], last = list[list.length - 1];
+          const cur = document.activeElement;
+          if (e.shiftKey && (cur === first || !m.contains(cur))) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && (cur === last || !m.contains(cur))) { e.preventDefault(); first.focus(); }
+        }
+      }
       if (e.key === "Escape") {
         if (intro.active) { endIntro(true); return; }
         const open = document.querySelector(".modal.open");

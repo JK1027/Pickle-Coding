@@ -12,7 +12,7 @@
   --line-strong: rgba(239, 230, 210, .26);
   --ink: #ece5d8;
   --dim: #a9a294;
-  --dim-2: #776f63;
+  --dim-2: #8d8578;   /* 본문 보조 — 카드 배경 대비 5:1 이상 */
   --cream: #efe6d2;
   --amber: #e8a06a;
   --amber-bright: #ffc98f;
@@ -539,7 +539,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 
 /* 토스트 */
 /* 토스트는 모달(z 60)보다 아래에 둔다 — 시트가 길 때 문제 지문을 가리지 않게 */
-.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 55; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toasts { position: fixed; left: 50%; top: var(--toast-top, 86px); transform: translateX(-50%); z-index: 55; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast {
   background: rgba(8,11,16,.95); border: 1px solid rgba(232,160,106,.35);
   color: #ffe6c8; font-size: 12px; padding: 9px 14px; border-radius: 8px;
@@ -589,6 +589,12 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   30%, 50%, 70% { transform: translateX(-6px); }
   40%, 60% { transform: translateX(6px); }
 }
+
+/* 선택지·기믹 버튼은 프로그램이 초점을 옮겨도 '골라진 것'처럼 보이지 않게 하고,
+   키보드로 옮겨 다닐 때만 테두리를 보인다 */
+.opt:focus, .dice-cell:focus, .pr-btn:focus, .dg-key:focus, .btn-primary:focus, .btn-ghost:focus, .icon-btn:focus { outline: none; }
+.opt:focus-visible, .dice-cell:focus-visible, .pr-btn:focus-visible, .dg-key:focus-visible,
+.btn-primary:focus-visible, .btn-ghost:focus-visible, .icon-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 .close-x {
   position: absolute; right: 12px; top: 10px;
   width: 34px; height: 34px; border: 0; background: transparent;
@@ -638,10 +644,11 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   border: 1px solid rgba(239,230,210,.2);
   border-radius: 9px; padding: 10px 12px;
   color: #fff3e2; font-family: var(--mono); font-size: 17px;
+  min-height: 44px;
   outline: none; transition: border-color .2s, box-shadow .2s;
 }
 .field input:focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(232,160,106,.12); }
-.field input::placeholder { color: #554e43; }
+.field input::placeholder { color: #8c8478; }
 .field.inline-field { flex-direction: row; align-items: center; gap: 8px; }
 .field.inline-field > span { white-space: nowrap; }
 .field.inline-field input { width: 90px; }
@@ -1145,27 +1152,36 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .title-lead { font-size: 13.5px; }
   .title-card { padding: 16px; }
   .title-foot { font-size: 9.5px; padding: 10px 16px; }
+  .title-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; }
+  .toggles .toggle { min-height: 44px; }
+  .intro-btn { min-height: 44px; }
 
   .hud { align-items: flex-start; flex-wrap: nowrap; }
   .hud-left { max-width: 48%; }
   .room-title { font-size: 17px; }
   .room-topic { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .room-kicker { font-size: 8.5px; letter-spacing: .18em; gap: 5px; }
+  .room-kicker { font-size: 9.5px; letter-spacing: .12em; gap: 5px; }
   .hud-center { align-items: flex-end; padding-top: 2px; }
   .progress { width: 92px; }
-  .hud-meta { gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .hud-meta { gap: 6px; flex-wrap: wrap; justify-content: flex-end; font-size: 10px; }
   .hud-right { flex-direction: column; gap: 5px; }
-  .icon-btn { padding: 7px 9px; font-size: 11px; }
+  .icon-btn { padding: 7px 9px; font-size: 11px; min-width: 44px; min-height: 44px; justify-content: center; }
+  .close-x { width: 44px; height: 44px; }
+  .guide-fab { width: 44px; height: 44px; }
+  .seg.small button { min-height: 44px; }
+  .settings-row .toggle { min-height: 44px; padding: 10px 16px; }
+  .mini-code { min-height: 44px; padding: 9px 14px; }
+  .settings-row input[type="range"] { height: 44px; }
 
-  .hotspot { width: 38px; height: 38px; }
+  .hotspot { width: 44px; height: 44px; }
   .hotspot .ico { font-size: 13px; }
   .hotspot .tag { font-size: 10px; }
-  .nav-arrow { width: 38px; height: 62px; font-size: 21px; }
+  .nav-arrow { width: 44px; height: 62px; font-size: 21px; }
   .nav-tip { display: none; }
 
   .puzzle-fab {
     left: auto; right: 12px; top: 92px; bottom: auto; transform: none;
-    padding: 9px 14px; font-size: 11.5px;
+    padding: 9px 14px; font-size: 11.5px; min-height: 44px;
   }
   .puzzle-fab:hover { transform: translateY(-2px); }
 
@@ -1213,7 +1229,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .letter, .password-card, .ending-note, .true-note { padding: 16px; }
   .pc-code { font-size: 26px; letter-spacing: .1em; }
   .end-actions .btn-primary, .end-actions .btn-ghost { flex: 1 1 100%; }
-  .toasts { top: 76px; width: 92%; }
+  .toasts { top: var(--toast-top, 76px); width: 92%; }
 }
 
 @media (max-width: 400px) {
@@ -1893,7 +1909,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 .pr-sw { width: 13px; height: 13px; border-radius: 50%; box-shadow: inset -2px -2px 4px rgba(0,0,0,.4); }
 .pr-name { width: 34px; color: var(--dim); }
 .pr-btn {
-  width: 40px; height: 40px; border-radius: 9px; cursor: pointer;
+  width: 44px; height: 44px; border-radius: 9px; cursor: pointer;
   border: 1px solid rgba(239, 230, 210, .2); background: rgba(239, 230, 210, .05);
   color: var(--cream); font-size: 17px; line-height: 1;
 }
@@ -1919,7 +1935,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .dice-grid { grid-template-columns: 20px repeat(6, minmax(0, 1fr)); max-width: 300px; gap: 3px; }
   .pouch-bag { width: 66px; height: 74px; }
   .pb-count { font-size: 19px; }
-  .pr-btn { width: 36px; height: 36px; }
+  .pr-btn { width: 42px; height: 42px; }
 }
 
 /* 낮은 가로 화면(844×390 등)에서는 라벨을 조금 줄여 서로 겹치지 않게 한다 */
@@ -1934,21 +1950,21 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .puzzle-body { gap: 4px; }
   .puzzle-card .modal-head { padding-bottom: 2px; }
   .puzzle-card .puzzle-body:has(.puzzle-actions) { padding-bottom: 62px; }
-  .dice-gadget { padding: 6px; gap: 3px; }
-  .dice-grid { max-width: 320px; grid-template-columns: 14px repeat(6, minmax(0, 1fr)); gap: 2px; }
-  .dice-cell { aspect-ratio: auto; height: 28px; min-height: 0; font-size: 10px; border-radius: 4px; }
+  .dice-gadget { padding: 4px; gap: 2px; }
+  .dice-grid { max-width: 320px; grid-template-columns: 14px repeat(6, minmax(0, 1fr)); gap: 1px; }
+  .dice-cell { aspect-ratio: auto; height: 28px; min-height: 28px; font-size: 10px; border-radius: 4px; }
   .dice-read { font-size: 10.5px; }
   .dice-foot { display: none; }
-  .dice-head { font-size: 10px; min-height: 14px; }
+  .dice-head { font-size: 10px; min-height: 12px; }
   .pouch-gadget { padding: 8px; gap: 6px; }
   .pouch-read { font-size: 10.5px; min-height: 0; }
   .pouch-bag { width: 46px; height: 54px; }
   .pb-count { font-size: 15px; }
-  .pb-label { font-size: 8px; }
+  .pb-label { font-size: 9px; }
   .pouch-load { max-width: 128px; gap: 3px; min-height: 12px; }
   .pm { width: 10px; height: 10px; }
   .pouch-row { gap: 6px; font-size: 11px; }
-  .pr-btn { width: 32px; height: 32px; font-size: 14px; }
+  .pr-btn { width: 44px; height: 44px; font-size: 15px; }
   .pr-dot { width: 7px; height: 7px; }
   .pouch-result { padding-top: 6px; gap: 4px; }
 }

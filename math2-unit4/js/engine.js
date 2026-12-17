@@ -58,6 +58,7 @@
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
+  let pwBusy = false;   /* 암호 연타로 2단계가 여러 번 시작되지 않게 */
   const tr = { timers: [] };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
@@ -77,8 +78,7 @@
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); saveOk = true; }
     catch (e) { if (saveOk) { saveOk = false; saveNote(); } }
   }
-  function loadSave() {
-    try {
+  function loadSave() {    try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
       const d = JSON.parse(raw);
@@ -200,6 +200,32 @@
       return Object.keys(p.solved || {}).length > 0 || (p.room || 0) > 0 || Object.keys(p.found || {}).length > 0;
     });
   }
+  /* 저장된 값의 모양을 되돌린다 — 예전 판·손으로 고친 저장이 들어와도 진행 계산이 터지지 않게 */
+  function sanitizeState() {
+    state.progress = (state.progress && typeof state.progress === "object") ? state.progress : {};
+    [1, 2].forEach((n) => {
+      const p = state.progress[n];
+      const p2 = blankProgress();
+      if (p && typeof p === "object") {
+        Object.assign(p2, p);
+        p2.room = Number.isInteger(p2.room) ? p2.room : 0;
+        p2.room = Math.max(0, Math.min(p2.room, stageData(n).rooms.length - 1));
+        ["solved", "found", "visited", "hints", "wrong", "wrongStreak", "repairs"].forEach((k) => {
+          p2[k] = (p2[k] && typeof p2[k] === "object" && !Array.isArray(p2[k])) ? p2[k] : {};
+        });
+      }
+      state.progress[n] = p2;
+    });
+    if (!Array.isArray(state.traps)) state.traps = [];
+    state.stage = state.stage === 2 ? 2 : 1;
+    if (typeof state.vol !== "number" || !isFinite(state.vol)) state.vol = 0.45;
+    state.vol = Math.max(0, Math.min(1, state.vol));
+    if (typeof state.bright !== "number" || !isFinite(state.bright)) state.bright = 0.9;
+    if (typeof state.name !== "string") state.name = "";
+    state.bgm = state.bgm !== false;
+    state.sfx = state.sfx !== false;
+  }
+
   function initIntro(skipNow) {
     if ($("introSkip")) $("introSkip").addEventListener("click", () => endIntro(true));
     if ($("introSound")) $("introSound").addEventListener("click", toggleIntroSound);
@@ -428,7 +454,7 @@
   }
   function continueGame() {
     const saved = loadSave();
-    if (saved) Object.assign(state, saved);
+    if (saved) { Object.assign(state, saved); sanitizeState(); }
     let target = null;
     for (const n of [state.stage, 1, 2]) {
       const p = prog(n);
@@ -3504,6 +3530,7 @@
     openModal("passwordModal");
   }
   function submitPassword() {
+    if (pwBusy) return;
     const key = (v) => String(v == null ? "" : v).toUpperCase().replace(/[^A-Z0-9]/g, "");
     const raw = ($("passwordInput").value || "").trim();
     const want = GAME.meta.password;
@@ -3519,6 +3546,7 @@
     }
     msg.textContent = "장이 열린다.";
     msg.classList.add("ok");
+    pwBusy = true;
     state.unlocked = true;
     save();
     Sound.sfx.unlock();
@@ -3527,6 +3555,7 @@
       Sound.playBgm();
       const has = Object.keys(prog(2).solved).length > 0 || prog(2).room > 0;
       startStage(2, { resume: has, label: "2단계 · 암호 입장" });
+      pwBusy = false;
     }, 620);
   }
 
@@ -3731,9 +3760,7 @@
     const saved = loadSave();
     if (saved) {
       Object.assign(state, saved);
-      state.progress = state.progress || {};
-      if (!state.progress[1]) state.progress[1] = blankProgress();
-      if (!state.progress[2]) state.progress[2] = blankProgress();
+      sanitizeState();
       state.traps = state.traps || [];
       /* 저장된 시작 시각은 지난 구간의 시각이다 — 다시 열었으니 새 구간으로 잰다.
          (되살리면 앱을 닫아 둔 시간이 기록 시간에 붙는다) */

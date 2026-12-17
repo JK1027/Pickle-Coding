@@ -1931,6 +1931,17 @@
     renderCase();
   }
 
+  /* 접시 줄에서 틀린 컵의 입력칸으로 커서를 돌려준다 */
+  function focusRowInput(rows, i) {
+    const row = rows && rows[i];
+    const inp = row && row.querySelector("input");
+    if (!inp) return;
+    /* 어느 줄이 틀렸는지 한눈에 — 잠깐 붉게 표시 */
+    row.classList.add("bad");
+    setTimeout(() => row.classList.remove("bad"), 1400);
+    try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) {}
+  }
+
   /* ───────────────────────── 퍼즐: plates — 9·99·90 접시 ───────────────────────── */
   function renderPlates(body, pz, room, done) {
     const wrap = document.createElement("div");
@@ -2008,11 +2019,13 @@
           Sound.sfx.wrong(); shakeCard(); setFeedback(wrap, pz.wrong.who, pz.wrong.text);
           recordTrap(room, pz.wrong.who, pz.wrong.text);
           noteWrong(room, wrap);
+          focusWrongField(wrap, [pz.field], vals, pz.field.key);
           return;
         }
         if (!isReduced(vals[pz.field.key])) {
           Sound.sfx.wrong(); shakeCard();
           setFeedback(wrap, "chaewon", "값은 맞아. 다만 기약분수로 접어. 분자와 분모를 같은 수로 나눠.");
+          focusWrongField(wrap, [pz.field], vals, pz.field.key);
           noteWrong(room, wrap);
           return;
         }
@@ -2090,6 +2103,7 @@
               : "이 컵에 맞는 접시가 아니야. 마디가 몇 자리인지 봐.";
           setFeedback(wrap, "chaewon", msg);
           noteWrong(room, wrap);
+          focusRowInput(rows, i);
           return;
         }
         const ft = c.traps && c.traps.frac;
@@ -2100,6 +2114,7 @@
             Sound.sfx.wrong(); shakeCard(); setFeedback(wrap, hit.who, hit.text);
             recordTrap(room, hit.who, hit.text);
             noteWrong(room, wrap);
+            focusRowInput(rows, i);
             return;
           }
         }
@@ -2107,6 +2122,7 @@
           Sound.sfx.wrong(); shakeCard();
           setFeedback(wrap, "chaewon", `${i + 1}번 컵이 안 맞아. 10배 해서 빼고, 남은 수로 나눠 봐.`);
           noteWrong(room, wrap);
+          focusRowInput(rows, i);
           return;
         }
       }

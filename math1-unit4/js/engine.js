@@ -1410,14 +1410,25 @@
     container.appendChild(guide);
     return grid;
   }
-  /* 입력칸 정리 — 전각 숫자·유니코드 빼기표를 일반 숫자로 바꾸고, 숫자·소수점·앞자리 - ·분수 / 만 남긴다 */
+  /* 입력칸 정리 — 전각·유니코드 숫자 기호를 일반 기호로 바꾼다.
+     빼기표(－ U+FF0D 포함)와 분수 슬래시(／ U+FF0F·⁄ U+2044)를 그냥 지우면
+     −4가 +4로, 3／4가 34로 바뀌어 오답이 되므로 먼저 같은 기호로 바꾼다. */
+  const NUM_CHAR_MAP = [
+    [/[\u2212\u2013\u2014\uFF0D\uFE63\u2010\u2011]/g, "-"],
+    [/[\uFF0F\u2044\u2215]/g, "/"],
+    [/[\uFF0B\uFE62]/g, "+"],
+    [/[\uFF0E\u3002]/g, "."],
+    [/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)],
+  ];
+  function normalizeNumChars(raw) {
+    let v = String(raw == null ? "" : raw);
+    for (const [re, rep] of NUM_CHAR_MAP) v = v.replace(re, rep);
+    return v;
+  }
   function cleanNumText(raw, decimalAllowed) {
-    let v = String(raw == null ? "" : raw)
-      .replace(/[−–—]/g, "-")
-      .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
-      .replace(/[．]/g, ".");
+    let v = normalizeNumChars(raw);
     v = v.replace(decimalAllowed ? /[^0-9.\-\/]/g : /[^0-9\-\/]/g, "");
-    const neg = v.trim().startsWith("-");
+    const neg = v.trim().startsWith("-") || /-$/.test(v.trim()); /* 4- 처럼 뒤에 붙인 빼기표도 받는다 */
     v = v.replace(/-/g, "");
     const parts = v.split("/");
     if (parts.length > 2) v = parts[0] + "/" + parts.slice(1).join("");
@@ -1426,10 +1437,8 @@
   /* 적힌 값을 수로 읽는다 — "12", "-3", "3/4"(=0.75), "6/2"(=3), "１２" */
   function parseNum(v) {
     if (v == null) return NaN;
-    const s = String(v).trim()
-      .replace(/[−–—]/g, "-")
-      .replace(/[,\s]/g, "")
-      .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+    const s = normalizeNumChars(String(v)).trim()
+      .replace(/[,\s]/g, "");
     if (!s) return NaN;
     const m = s.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/);
     if (m) {
@@ -1444,7 +1453,7 @@
   function readFields(container) {
     const out = {};
     container.querySelectorAll("input[data-key]").forEach((i) => {
-      let v = i.value.trim().replace(/[−–—]/g, "-");
+      let v = normalizeNumChars(i.value).trim();
       if (/^\d+\.?\d*-$/.test(v)) v = "-" + v.slice(0, -1);
       out[i.dataset.key] = v;
     });
@@ -2043,8 +2052,9 @@
       }
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
+        /* 칸 수는 방마다 다르다 — 마지막 자물쇠는 값 칸이 하나뿐인 방도 있다 */
         Sound.sfx.wrong();
-        setFeedback(fbBox, "jeongho", "값부터. 두 칸을 다 채워.");
+        setFeedback(fbBox, "jeongho", pz.fields.length > 1 ? "값부터. 빈 칸을 다 채워." : "값부터. 빈 칸을 채워.");
         return;
       }
       const trap = findTrap(pz.fields, vals);

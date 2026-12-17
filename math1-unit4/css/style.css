@@ -648,11 +648,25 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 
 /* 퍼즐 */
 .puzzle-card { width: min(760px, 100%); }
-.puzzle-body { display: flex; flex-direction: column; gap: 14px; position: relative; }
-/* 시트 바닥 고정 조작 줄 — 긴 퍼즐에서도 '검산하기'가 화면 밖으로 밀리지 않는다 */
+/* 퍼즐 시트는 세 칸으로 나눈다 — 머리(고정) · 내용(스크롤) · 조작 줄(고정).
+   조작 줄이 내용 위에 겹쳐 그래프 아래쪽을 가리는 일이 없다. */
+.puzzle-card { display: flex; flex-direction: column; overflow: hidden; }
+.puzzle-card > .modal-head { flex: 0 0 auto; }
+.puzzle-body {
+  display: flex; flex-direction: column; gap: 14px; position: relative;
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+}
+.puzzle-body::after {
+  content: ""; position: sticky; bottom: -1px; flex: 0 0 auto; height: 16px; margin-top: -16px;
+  background: linear-gradient(0deg, rgba(6,11,14,.92), rgba(6,11,14,0)); pointer-events: none;
+}
+.puzzle-body::-webkit-scrollbar { width: 6px; }
+.puzzle-body::-webkit-scrollbar-thumb { background: rgba(224,168,106,.25); border-radius: 6px; }
+/* 조작 줄 — 내용과 따로 바닥에 붙어 있어 긴 퍼즐에서도 '검산하기'가 화면 밖으로 밀리지 않는다 */
 .puzzle-footer {
-  position: sticky; bottom: 0; z-index: 3; margin-top: 10px;
-  background: linear-gradient(0deg, #081116 74%, rgba(8,17,22,0));
+  flex: 0 0 auto; position: static; z-index: 3; margin-top: 10px;
+  border-top: 1px solid rgba(234,226,212,.08);
+  background: linear-gradient(0deg, rgba(6,11,14,.96), rgba(6,11,14,.8));
   padding: 10px 0 2px;
 }
 .puzzle-footer .puzzle-actions, .puzzle-footer .cg-controls { margin: 0; }

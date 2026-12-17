@@ -1246,12 +1246,13 @@
   function revealPrimaryAction(root) {
     const card = document.querySelector("#puzzleModal .modal-card");
     if (!card || !root) return;
-    const btn = root.querySelector(".puzzle-actions .btn-primary, .cg-controls .btn-primary, .modal-actions .btn-primary");
+    const scroller = root.scrollHeight > root.clientHeight + 4 ? root : card;
+    const btn = card.querySelector(".puzzle-footer .btn-primary");
     if (!btn) return;
-    const cr = card.getBoundingClientRect();
+    const cr = scroller.getBoundingClientRect();
     const br = btn.getBoundingClientRect();
     if (br.top >= cr.top && br.bottom <= cr.bottom - 4) return;
-    card.scrollTo({ top: card.scrollTop + (br.bottom - cr.bottom) + 12, behavior: "smooth" });
+    scroller.scrollTo({ top: scroller.scrollTop + (br.bottom - cr.bottom) + 12, behavior: "smooth" });
   }
   function revealPuzzleInputs(root) {
     if (!root || !root.querySelectorAll) return;
@@ -1259,7 +1260,10 @@
     if (!inps.length) return;
     const card = inps[0].closest(".modal-card");
     if (!card) { inps[0].scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
-    const cr = card.getBoundingClientRect();
+    /* 퍼즐 시트에서 실제로 스크롤되는 것은 #puzzleBody다 */
+    const body = inps[0].closest(".puzzle-body");
+    const scroller = body && body.scrollHeight > body.clientHeight + 4 ? body : card;
+    const cr = scroller.getBoundingClientRect();
     /* 아직 보이지 않는 첫 입력 칸을 기준으로 스크롤한다 */
     const inp = inps.find((i) => {
       const r = i.getBoundingClientRect();
@@ -1267,7 +1271,7 @@
     });
     if (!inp) return;
     const ir = inp.getBoundingClientRect();
-    card.scrollTo({ top: card.scrollTop + (ir.top - cr.top) - 24, behavior: "smooth" });
+    scroller.scrollTo({ top: scroller.scrollTop + (ir.top - cr.top) - 24, behavior: "smooth" });
   }
   function clearFeedback() {
     document.querySelectorAll("#puzzleBody .fb").forEach((x) => x.remove());
@@ -1404,6 +1408,13 @@
     render(body, pz, room, () => completePuzzle(room));
     mountActions();
     openModal("puzzleModal");
+    /* 격자·그래프가 시트 아래로 잘리면, 조작할 그림이 온전히 보이도록 그만큼만 스크롤한다 */
+    setTimeout(() => {
+      const svg = body.querySelector(".cg-svg, .gr-svg");
+      if (!svg || body.scrollHeight <= body.clientHeight + 4) return;
+      const br = body.getBoundingClientRect(), sr = svg.getBoundingClientRect();
+      if (sr.bottom > br.bottom - 8) body.scrollTo({ top: body.scrollTop + (sr.bottom - br.bottom) + 16, behavior: "smooth" });
+    }, 280);
   }
 
   function completePuzzle(room) {

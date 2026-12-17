@@ -1205,8 +1205,9 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 }
 
 @media (max-height: 480px) {
-  .toasts { width: min(560px, 64vw); }
-  .toast { font-size: 11.5px; padding: 7px 12px; }
+  /* 낮은 가로 화면 — 알림 띠를 조금 작게. 띠는 클릭을 통과시키므로(pointer-events:none)
+     잠깐 물건 위에 걸쳐도 조작은 막지 않는다 */
+  .toast { font-size: 11.5px; padding: 7px 12px; max-width: min(420px, 52vw); }
 }
 
 @media (max-width: 400px) {

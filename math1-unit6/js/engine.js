@@ -343,6 +343,7 @@
       $("setSfx").classList.toggle("on", state.sfx);
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
+      if ($("setVolVal")) $("setVolVal").textContent = Math.round(state.vol * 100) + "%";
     }
     /* 암호는 data.js 한 곳에서만 — 정적 표기가 낡아도 화면은 실제 값으로 맞춘다 */
     ["passwordCode", "showCodeBtn"].forEach((id) => {
@@ -3750,8 +3751,9 @@
     v.src = src;
     v.load();
     v.currentTime = 0;
-    v.volume = Math.max(0.15, state.vol);
-    v.muted = !state.sfx;
+    /* 컷신 소리는 사용자가 정한 음량을 그대로 따른다(0이면 0). BGM을 껐거나 음량이 0이면 음소거 */
+    v.volume = Math.max(0, Math.min(1, state.vol));
+    v.muted = state.vol <= 0 || (!state.sfx && !state.bgm);
 
     function finish() {
       if (done) return;
@@ -3941,10 +3943,11 @@
       Sound.sfx.click();
     });
     $("tgSfx").addEventListener("click", () => {
+      if (state.sfx) Sound.sfx.click(); /* 끄기 직전에 확인음 */
       state.sfx = !state.sfx;
       Sound.setSfx(state.sfx);
       syncTitleControls();
-      Sound.sfx.click();
+      if (state.sfx) Sound.sfx.click();
       save();
     });
     $("startBtn").addEventListener("click", () => {
@@ -3982,15 +3985,17 @@
       save();
     });
     $("setSfx").addEventListener("click", () => {
+      if (state.sfx) Sound.sfx.click(); /* 끄기 직전에 확인음 */
       state.sfx = !state.sfx;
       Sound.setSfx(state.sfx);
       syncTitleControls();
-      Sound.sfx.click();
+      if (state.sfx) Sound.sfx.click();
       save();
     });
     $("setVol").addEventListener("input", (e) => {
       state.vol = Number(e.target.value) / 100;
       Sound.setVolume(state.vol);
+      if ($("setVolVal")) $("setVolVal").textContent = Math.round(state.vol * 100) + "%";
       save();
     });
     $("showCodeBtn").addEventListener("click", copyPassword);

@@ -918,6 +918,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 13px; color: var(--dim); border-bottom: 1px solid rgba(234,226,212,.06); }
 .settings-row:last-child { border-bottom: 0; }
 .settings-row input[type="range"] { width: 150px; accent-color: var(--amber); }
+.settings-row .vol-val { min-width: 38px; text-align: right; font-family: var(--mono); font-size: 12px; color: var(--amber-bright); font-weight: 400; }
 .seg { display: grid; grid-auto-flow: column; gap: 5px; background: rgba(0,0,0,.35); border: 1px solid var(--line); border-radius: 10px; padding: 4px; }
 .seg button { border: 0; background: transparent; color: var(--dim); padding: 8px 6px; border-radius: 7px; cursor: pointer; font-size: 12.5px; transition: all .2s; white-space: nowrap; }
 .seg button:hover { color: var(--ink); }

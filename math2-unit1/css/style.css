@@ -536,7 +536,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 
 /* 토스트 */
 /* 토스트는 모달(z 60)보다 아래에 둔다 — 시트가 길 때 문제 지문을 가리지 않게 */
-.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 55; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toasts { position: fixed; left: 50%; top: var(--toast-top, 96px); transform: translateX(-50%); z-index: 55; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast {
   background: rgba(8,11,16,.95); border: 1px solid rgba(232,160,106,.35);
   color: #ffe6c8; font-size: 12px; padding: 9px 14px; border-radius: 8px;
@@ -545,8 +545,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 }
 .toast.warn { border-color: rgba(200,85,61,.5); color: #ffd2c8; }
 .toast.clue { border-color: rgba(224,168,106,.55); color: #ffe6c6; }
-.toast.out { opacity: 0; transform: translateY(-6px); transition: all .4s; }
-@keyframes toastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+.toast.out { opacity: 0; transform: translateY(6px); transition: all .4s; }
+@keyframes toastIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
 /* ───────────────────────── 모달 공통 ───────────────────────── */
 .modal {
@@ -880,6 +880,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 
 /* 설정 */
 .settings-block { margin-bottom: 16px; }
+.settings-row .vol-val { min-width: 40px; text-align: right; font-family: var(--mono); font-size: 11px; color: var(--amber); }
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 13px; color: var(--dim); border-bottom: 1px solid rgba(239,230,210,.06); }
 .settings-row:last-child { border-bottom: 0; }
 .settings-row[hidden] { display: none; }   /* 1단계를 끝내기 전에는 암호 줄을 보이지 않는다 */
@@ -1138,17 +1139,17 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .progress { width: 92px; }
   .hud-meta { gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .hud-right { flex-direction: column; gap: 5px; }
-  .icon-btn { padding: 7px 9px; font-size: 11px; }
+  .icon-btn { padding: 7px 9px; font-size: 11px; min-width: 44px; min-height: 44px; justify-content: center; }
 
-  .hotspot { width: 38px; height: 38px; }
-  .hotspot .ico { font-size: 13px; }
+  .hotspot { width: 44px; height: 44px; }   /* 터치 하한 44px 유지 */
+  .hotspot .ico { font-size: 14px; }
   .hotspot .tag { font-size: 10px; }
-  .nav-arrow { width: 38px; height: 62px; font-size: 21px; }
+  .nav-arrow { width: 44px; height: 64px; font-size: 21px; }
   .nav-tip { display: none; }
 
   .puzzle-fab {
     left: auto; right: 12px; top: 92px; bottom: auto; transform: none;
-    padding: 9px 14px; font-size: 11.5px;
+    padding: 9px 14px; font-size: 11.5px; min-height: 44px;
   }
   .puzzle-fab:hover { transform: translateY(-2px); }
 
@@ -1160,7 +1161,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .portrait { width: 58px; min-width: 58px; height: 76px; }
   .dlg-text { font-size: 13.5px; line-height: 1.62; }
   .dlg-cue { font-size: 9.5px; }
-  .guide-fab { bottom: 160px; right: 10px; }
+  .guide-fab { bottom: 160px; right: 10px; width: 44px; height: 44px; }
 
   .modal { padding: 0; align-items: flex-end; }
   .modal-card {
@@ -1196,7 +1197,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .letter, .password-card, .ending-note, .true-note { padding: 16px; }
   .pc-code { font-size: 26px; letter-spacing: .1em; }
   .end-actions .btn-primary, .end-actions .btn-ghost { flex: 1 1 100%; }
-  .toasts { top: 76px; width: 92%; }
+  .toasts { width: calc(100% - 104px); max-width: 340px; }
 }
 
 @media (max-width: 400px) {
@@ -1210,6 +1211,10 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 }
 
 @media (hover: none) {
+  /* 손가락 기기 — 아이콘 버튼도 44px 하한 */
+  .icon-btn { min-width: 44px; min-height: 44px; justify-content: center; }
+  .guide-fab { width: 44px; height: 44px; }
+  .puzzle-fab { min-height: 44px; }
   /* 터치 화면에는 hover가 없어 라벨이 사라지므로, 무슨 물건인지 늘 보이게 한다 */
   .hotspot .tag { opacity: 1; background: rgba(4,7,11,.74); }
   .hotspot.tag-up .tag { transform: translateX(-50%); }
@@ -1354,6 +1359,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
    3) '기록 장치 열기'를 화면 가운데에서 비켜 HUD 아래 오른쪽으로 올린다 —
       방 그림 한가운데를 가리지 않고, 핫스팟이 밀려날 자리도 줄어든다. */
 @media (max-height: 560px) {
+  .toasts { width: calc(100% - 140px); max-width: 520px; }
   .guide-fab,
   .stage.scene-fit .guide-fab {
     right: 54px;
@@ -1667,12 +1673,14 @@ body {
 .cup-cap { font-size: 9.5px; color: var(--dim-2); margin-top: 2px; letter-spacing: .05em; }
 .plate-picks { grid-area: plates; display: flex; gap: 6px; flex-wrap: wrap; }
 .plate-chip {
-  width: 46px; height: 46px; border-radius: 50%; cursor: pointer;
+  width: 46px; height: 46px; border-radius: 50%; cursor: pointer; position: relative;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: radial-gradient(circle at 36% 30%, #4a3a24, #231a10 72%);
   border: 1px solid rgba(224, 162, 95, .28); color: #e8d3ab;
   transition: all .16s;
 }
+/* 작은 화면에서 원이 줄어도 손가락이 닿는 면적은 44px 이상으로 */
+.plate-chip::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
 .plate-chip .pc-num { font-family: var(--mono); font-size: 13px; font-weight: 700; }
 .plate-chip .pc-cap { font-size: 7.5px; letter-spacing: .1em; opacity: .6; }
 .plate-chip:hover { border-color: rgba(224, 162, 95, .6); }
@@ -1683,9 +1691,10 @@ body {
 .plate-cup .cup-dec { font-size: 20px; }
 .scale-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .scale-chip {
-  padding: 10px 16px; border-radius: 10px; cursor: pointer; font-family: var(--mono);
+  padding: 10px 16px; border-radius: 10px; cursor: pointer; font-family: var(--mono); position: relative;
   border: 1px solid rgba(224, 162, 95, .3); background: rgba(255, 255, 255, .03); color: #ecdcc0;
 }
+.scale-chip::after { content: ""; position: absolute; inset: -5px 0; border-radius: 12px; }
 .scale-chip .sc-x { color: var(--amber); margin-right: 2px; }
 .scale-chip.on { border-color: var(--amber-bright); background: rgba(224, 162, 95, .18); box-shadow: 0 0 14px rgba(224, 162, 95, .25); }
 .scale-note { font-size: 12px; color: var(--dim); }

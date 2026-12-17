@@ -101,6 +101,17 @@
   }
   function toast(text, kind = "") {
     const box = $("toasts");
+    /* 지금 화면의 HUD·자물쇠 버튼 아래로 알림을 내린다 (배치가 바뀐 뒤에도 겹치지 않게) */
+    if (box) {
+      const hud = document.querySelector(".hud");
+      let top = hud ? hud.getBoundingClientRect().bottom : 0;
+      const fab = $("puzzleFab");
+      if (fab && !fab.hidden && getComputedStyle(fab).display !== "none") {
+        const fr = fab.getBoundingClientRect();
+        if (fr.height > 4 && fr.top < window.innerHeight * 0.45) top = Math.max(top, fr.bottom);
+      }
+      document.documentElement.style.setProperty("--toast-top", Math.round(top + 10) + "px");
+    }
     const el = document.createElement("div");
     el.className = "toast " + kind;
     el.textContent = text;
@@ -369,6 +380,7 @@
       $("setSfx").classList.toggle("on", state.sfx);
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
+      if ($("volVal")) $("volVal").textContent = Math.round(state.vol * 100) + "%";
     }
     const row = $("stage2CodeRow");
     if (row) row.hidden = !state.unlocked;
@@ -558,6 +570,15 @@
     const root = document.documentElement;
     const hud = document.querySelector(".hud");
     if (hud) root.style.setProperty("--hud-h", Math.round(hud.offsetHeight) + "px");
+    /* 알림은 HUD(그리고 위쪽에 붙은 자물쇠 버튼) 아래에서 시작한다 —
+       HUD·버튼·대사창 어느 것도 덮지 않게 */
+    const fabEl = $("puzzleFab");
+    let toastTop = hud ? hud.getBoundingClientRect().bottom : 0;
+    if (fabEl && !fabEl.hidden && getComputedStyle(fabEl).display !== "none") {
+      const fr = fabEl.getBoundingClientRect();
+      if (fr.height > 4 && fr.top < window.innerHeight * 0.45) toastTop = Math.max(toastTop, fr.bottom);
+    }
+    root.style.setProperty("--toast-top", Math.round(toastTop + 10) + "px");
     const dlg = $("dialogue");
     if (dlg) {
       const min = window.innerWidth <= 720 ? 132 : window.innerHeight <= 720 ? 118 : 160;
@@ -3360,10 +3381,16 @@
       state.bgm = !state.bgm; Sound.setBgm(state.bgm); syncTitleControls(); save();
     });
     $("setSfx").addEventListener("click", () => {
-      state.sfx = !state.sfx; Sound.setSfx(state.sfx); syncTitleControls(); Sound.sfx.click(); save();
+      /* 끄는 순간에도 눌렸다는 것이 들리게 — 끄기 직전에 확인음을 낸다 */
+      if (state.sfx) Sound.sfx.click();
+      state.sfx = !state.sfx; Sound.setSfx(state.sfx); syncTitleControls(); save();
+      if (state.sfx) Sound.sfx.click();
     });
     $("setVol").addEventListener("input", (e) => {
-      state.vol = Number(e.target.value) / 100; Sound.setVolume(state.vol); save();
+      state.vol = Number(e.target.value) / 100;
+      Sound.setVolume(state.vol);
+      if ($("volVal")) $("volVal").textContent = Math.round(state.vol * 100) + "%";
+      save();
     });
     $("showCodeBtn").addEventListener("click", () => {
       if (!state.unlocked) {   /* 1단계를 끝내기 전에는 암호를 꺼내 주지 않는다 */

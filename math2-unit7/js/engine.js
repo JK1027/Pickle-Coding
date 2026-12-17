@@ -368,6 +368,8 @@
       $("setSfx").classList.toggle("on", state.sfx);
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
+      const pct = $("setVolPct");
+      if (pct) pct.textContent = Math.round(state.vol * 100) + "%";
     }
     const row = $("stage2CodeRow");
     if (row) row.hidden = !state.unlocked;
@@ -3833,10 +3835,15 @@
       state.bgm = !state.bgm; Sound.setBgm(state.bgm); syncTitleControls(); save();
     });
     $("setSfx").addEventListener("click", () => {
-      state.sfx = !state.sfx; Sound.setSfx(state.sfx); syncTitleControls(); Sound.sfx.click(); save();
+      /* 끄기 직전에 확인음을 울린다 — 끄고 나면 무음이라 확인할 수 없다 */
+      if (state.sfx) Sound.sfx.tick();
+      state.sfx = !state.sfx; Sound.setSfx(state.sfx); syncTitleControls(); save();
     });
     $("setVol").addEventListener("input", (e) => {
-      state.vol = Number(e.target.value) / 100; Sound.setVolume(state.vol); save();
+      state.vol = Number(e.target.value) / 100; Sound.setVolume(state.vol);
+      const pct = $("setVolPct");
+      if (pct) pct.textContent = Math.round(state.vol * 100) + "%";
+      save();
     });
     $("showCodeBtn").addEventListener("click", () => { copyPassword(); });
     $("toTitleBtn").addEventListener("click", () => {

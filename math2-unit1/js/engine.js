@@ -120,9 +120,11 @@
     box.appendChild(el);
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2800);
   }
+  let modalReturnFocus = null;
   function openModal(id) {
     const m = $(id);
     if (!m) return;
+    modalReturnFocus = document.activeElement;
     m.classList.add("open");
     Sound.sfx.open();
     const focusable = m.querySelector("input, button:not(.close-x)");
@@ -132,6 +134,10 @@
     const el = typeof m === "string" ? $(m) : m;
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
+    if (modalReturnFocus && modalReturnFocus.isConnected && !anyModalOpen()) {
+      try { modalReturnFocus.focus({ preventScroll: true }); } catch (e) {}
+      modalReturnFocus = null;
+    }
     Sound.sfx.close();
     if (el.id === "explainModal") afterExplanationClosed();
     if (el.id === "puzzleModal" && puzzleCleanup) { puzzleCleanup(); puzzleCleanup = null; }
@@ -538,6 +544,7 @@
         () => {
           cancelDialogue();
           setBg(room.bg);
+          preloadNeighbourBg(sd, index);
           renderHotspots(room);
           updateHud(room);
           updateNav();
@@ -556,6 +563,7 @@
       return;
     }
     setBg(room.bg);
+    preloadNeighbourBg(sd, index);
     renderHotspots(room);
     updateHud(room);
     updateNav();
@@ -1002,6 +1010,18 @@
     }
     updateFab(room);
     say(h.lines);
+  }
+
+  /* 다음 방·이전 방 배경을 미리 받아 둔다 — 방을 넘을 때 그림이 비지 않게 */
+  const bgPreload = {};
+  function preloadNeighbourBg(sd, index) {
+    [index + 1, index - 1].forEach((i) => {
+      const r = sd && sd.rooms[i];
+      if (!r || !r.bg || bgPreload[r.bg]) return;
+      bgPreload[r.bg] = true;
+      const im = new Image();
+      im.src = r.bg;
+    });
   }
 
   function enterRoomById(id, label) {
@@ -3555,6 +3575,22 @@
         const c = e.target.closest("[data-close]");
         if (c) closeModal(m);
       });
+    });
+
+    /* 모달 안에서 Tab이 배경으로 빠져나가지 않게 */
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Tab") return;
+      const m = document.querySelector(".modal.open");
+      if (!m) return;
+      const f = Array.prototype.slice.call(m.querySelectorAll("button, input, select, textarea, a[href]"))
+        .filter((el) => !el.disabled && el.getClientRects().length);
+      if (!f.length) return;
+      const first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !m.contains(document.activeElement))) {
+        e.preventDefault(); last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !m.contains(document.activeElement))) {
+        e.preventDefault(); first.focus();
+      }
     });
 
     document.addEventListener("keydown", (e) => {

@@ -91,6 +91,12 @@
     /* 변수 이름과 지수 기호는 값만 남긴다 (a^5, x5, a5 → 5) */
     s = s.replace(/^[a-z]+[\^]?/g, "");
     s = s.replace(/^[\^]/g, "");
+    /* 변수가 뒤에 붙은 표기 — 계수를 묻는 칸에 6x², 1x²y처럼 적어도 계수만 읽는다 */
+    for (let i = 0; i < 3 && /[a-z]/i.test(s); i++) {
+      const t = s.replace(/[a-z]+[\^]?\d*$/, "");
+      if (t === s) break;
+      s = t;
+    }
     if (/^[+-]?\d+(\.\d+)?$/.test(s)) return String(Number(s));
     if (/^[+-]?\d+\/\d+$/.test(s)) {
       const parts = s.split("/").map(Number);

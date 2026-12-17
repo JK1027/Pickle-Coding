@@ -1547,6 +1547,35 @@
     return null;
   }
   /* 짚은 칸을 바로 잡아 준다 — 오답 뒤에 입력칸을 찾아 헤매지 않고, 한 번 치면 덮어써진다 */
+  /* 짚은 칸에 0.75초 적색 테두리 — 커서가 어디로 갔는지 눈으로도 보이게 */
+  function flashField(inp) {
+    if (!inp) return;
+    clearTimeout(inp._flashTimer); /* 앞선 표시의 타이머가 새 표시를 지우지 않게 */
+    inp.classList.remove("wrong-flash");
+    void inp.offsetWidth;
+    inp.classList.add("wrong-flash");
+    inp._flashTimer = setTimeout(() => inp.classList.remove("wrong-flash"), 750);
+  }
+  /* 오답으로 고른 보기를 1.4초 붉게 표시한다 (선택은 곧 풀린다) */
+  function markOptBad(btn, list) {
+    if (!btn) return;
+    btn.classList.add("bad");
+    const m = btn.querySelector(".opt-mark");
+    if (m) m.textContent = "×";
+    setTimeout(() => {
+      if (btn.classList.contains("correct")) return;
+      btn.classList.remove("bad");
+      if (m) m.textContent = "◇";
+    }, 1400);
+  }
+  /* 고르지 않은 목록을 1초 금빛으로 감싼다 */
+  function flashAttention(el) {
+    if (!el) return;
+    el.classList.remove("attn");
+    void el.offsetWidth;
+    el.classList.add("attn");
+    setTimeout(() => el.classList.remove("attn"), 1100);
+  }
   function focusWrongField(container, fields, values) {
     if (!fields || !fields.length) return;
     const f = fields.find((x) => !numEq(values[x.key], x.answer));
@@ -1554,6 +1583,7 @@
     const inp = container.querySelector(`input[data-key="${f.key}"]`);
     if (!inp) return;
     try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) { try { inp.focus(); } catch (e2) {} }
+    flashField(inp);
   }
   /* 값이 비어 있는 칸으로 커서를 옮긴다 — 어느 칸이 비었는지 찾아 헤매지 않게 */
   function focusEmptyField(container) {
@@ -1561,6 +1591,7 @@
     const empty = inps.find((i) => String(i.value || "").trim() === "") || inps[0];
     if (!empty) return;
     try { empty.focus({ preventScroll: true }); empty.select(); } catch (e) { try { empty.focus(); } catch (e2) {} }
+    flashField(empty);
   }
   function renderFields(body, pz, room, done) {
     if (pz.dataNote) {
@@ -1585,6 +1616,7 @@
       if (!pz.fields.every((f) => numEq(vals[f.key], f.answer))) {
         const w = pz.wrong || { who: "jeongho", text: "…잠깐. 다시 세어 보자." };
         bad(room, w.who, w.text, body);
+        focusWrongField(body, pz.fields, vals);
         return;
       }
       btn.disabled = true;
@@ -2091,6 +2123,7 @@
     list.className = "opt-list compact";
     body.appendChild(list);
     let picked = null;
+    let pickedBtn = null;
     pz.line.options.forEach((opt) => {
       const b = document.createElement("button");
       b.type = "button";
@@ -2098,9 +2131,11 @@
       b.innerHTML = `<span class="opt-mark">◇</span><span>${esc(opt.text)}</span>`;
       b.addEventListener("click", () => {
         if (writerPicked) return;
-        list.querySelectorAll(".opt").forEach((x) => x.classList.remove("picked"));
+        list.querySelectorAll(".opt").forEach((x) => { x.classList.remove("picked"); x.classList.remove("bad"); });
         b.classList.add("picked");
+        b.querySelector(".opt-mark").textContent = "◇";
         picked = opt;
+        pickedBtn = b;
         Sound.sfx.click();
       });
       list.appendChild(b);
@@ -2127,6 +2162,7 @@
         }
         if (!relation.ok) {
           bad(room, relation.who, relation.feedback, fbBox);
+          markOptBad(relationList.querySelector(".opt.picked"), relationList);
           relationList.querySelectorAll(".opt").forEach((x) => x.classList.remove("picked"));
           relation = null;
           return;
@@ -2137,28 +2173,39 @@
         /* 칸 수는 방마다 다르다 — 마지막 자물쇠는 값 칸이 하나뿐인 방도 있다 */
         Sound.sfx.wrong();
         setFeedback(fbBox, "jeongho", pz.fields.length > 1 ? "값부터. 빈 칸을 다 채워." : "값부터. 빈 칸을 채워.");
+        focusEmptyField(body);
         return;
       }
       const trap = findTrap(pz.fields, vals);
       if (trap) { bad(room, trap.who, trap.text, fbBox); focusWrongField(body, pz.fields, vals); return; }
       if (!pz.fields.every((f) => numEq(vals[f.key], f.answer))) {
         bad(room, pz.wrong.who, pz.wrong.text, fbBox);
+        focusWrongField(body, pz.fields, vals);
         return;
       }
       if (!picked) {
         Sound.sfx.wrong();
-        setFeedback(fbBox, "jeongho", "마지막 글자를 아직 고르지 않았어.");
+        setFeedback(fbBox, "jeongho", "아래에서 마지막에 남길 말을 아직 고르지 않았어.");
+        flashAttention(list);
+        try { list.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {}
         return;
       }
       if (!picked.ok) {
         bad(room, picked.who, picked.feedback, fbBox);
-        list.querySelectorAll(".opt").forEach((x) => x.classList.remove("picked"));
+        markOptBad(pickedBtn, list);
         picked = null;
         return;
       }
-      if (!writerPicked) {
+      if (!writerPicked && !writerWrap.querySelector(".opt")) {
         list.querySelectorAll(".opt").forEach((x) => (x.disabled = true));
         showWriter();
+        return;
+      }
+      if (!writerPicked) {
+        Sound.sfx.wrong();
+        setFeedback(fbBox, "jeongho", "아래에서 이 이름을 남길 사람을 골라.");
+        flashAttention(writerWrap);
+        try { writerWrap.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {}
       }
     });
 
@@ -2189,6 +2236,7 @@
             setTimeout(done, 620);
           } else {
             bad(room, w.who, w.feedback, fbBox);
+            markOptBad(b, wl);
           }
         });
         wl.appendChild(b);
@@ -2657,12 +2705,14 @@
         if (pz.fields.some((f) => vals[f.key] === "")) {
           Sound.sfx.wrong();
           setFeedback(fbBox, "jeongho", "두 칸을 다 채워야 검산할 수 있어.");
+          focusEmptyField(body);
           return;
         }
         const trap = findTrap(pz.fields, vals);
         if (trap) { bad(room, trap.who, trap.text, fbBox); focusWrongField(body, pz.fields, vals); return; }
         if (!pz.fields.every((f) => numEq(vals[f.key], f.answer))) {
           bad(room, "jeongho", "그래프의 점을 다시 읽어. 세로 값이 거리야.", fbBox);
+          focusWrongField(body, pz.fields, vals);
           return;
         }
         btn.disabled = true;
@@ -2744,6 +2794,7 @@
       if (trap) { bad(room, trap.who, trap.text, fbBox); focusWrongField(body, pz.fields, vals); return; }
       if (!pz.fields.every((f) => numEq(vals[f.key], f.answer))) {
         bad(room, "jeongho", "손잡이를 움직여 점의 세로 값을 다시 읽어 봐.", fbBox);
+        focusWrongField(body, pz.fields, vals);
         return;
       }
       btn.disabled = true;

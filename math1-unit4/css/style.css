@@ -913,6 +913,9 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .settings-row input[type="range"] { width: 150px; accent-color: var(--amber); }
 .seg { display: grid; grid-auto-flow: column; gap: 5px; background: rgba(0,0,0,.35); border: 1px solid var(--line); border-radius: 10px; padding: 4px; }
 .vol-val { font-family: var(--mono); font-size: 11px; color: var(--dim); min-width: 38px; text-align: right; }
+.field input.wrong-flash { border-color: rgba(214,99,104,.85); box-shadow: 0 0 0 3px rgba(214,99,104,.18); transition: border-color .15s, box-shadow .15s; }
+.opt-list.attn, .writer-wrap.attn { border-radius: 12px; box-shadow: 0 0 0 2px rgba(224,168,106,.55); animation: attnPulse 1.1s ease-out; }
+@keyframes attnPulse { 0% { box-shadow: 0 0 0 2px rgba(224,168,106,.75); } 100% { box-shadow: 0 0 0 2px rgba(224,168,106,0); } }
 .seg button { border: 0; background: transparent; color: var(--dim); padding: 8px 6px; border-radius: 7px; cursor: pointer; font-size: 12.5px; transition: all .2s; white-space: nowrap; }
 .seg button:hover { color: var(--ink); }
 .seg button.on { background: linear-gradient(180deg, rgba(224,168,106,.22), rgba(224,168,106,.08)); color: #ffe0c2; box-shadow: inset 0 0 0 1px rgba(224,168,106,.38); }

@@ -1676,6 +1676,13 @@
     audit.textContent = "칸을 눌러 검산하세요. 도수 ÷ 전체 = 상대도수.";
     wrap.appendChild(audit);
 
+    /* 합계 검산 문장 — 표를 고친 뒤에도 같은 문장을 다시 쓴다 */
+    function sumLine() {
+      const sumF = rows.reduce((s, r) => s + (r.blank ? 0 : r.freq), 0);
+      const sumR = rows.reduce((s, r) => s + (r.blank ? 0 : Number(r.rel)), 0);
+      return `합계 검산 · 도수 ${fmtInt(sumF)} / ${fmtInt(pz.total)} ${sumF === pz.total ? "✓" : "✗"} · 상대도수 ${sumR.toFixed(3)} / 1.000 ${Math.abs(sumR - 1) < 0.0015 ? "✓" : "✗"}`;
+    }
+
     const sumBtn = document.createElement("button");
     sumBtn.type = "button";
     sumBtn.className = "btn-ghost small sum-btn";
@@ -1764,6 +1771,11 @@
       rb.addEventListener("click", submitRepair);
       input.focus();
 
+      function repairOkText() {
+        const bad = rows.find((r) => r.tamper);
+        const label = bad ? bad.label : "표";
+        return `표가 고쳐졌다. ${label} = ${pz.repairAnswer}일. 합계 ${fmtInt(pz.total)}일, 상대도수의 합 1.000.`;
+      }
       function submitRepair() {
         const v = input.value.trim();
         if (v === "") return;
@@ -1774,14 +1786,15 @@
           const stale = body.querySelector(".fb");
           if (stale) stale.remove();
           Sound.sfx.unlock();
-          repairWrap.innerHTML = `<div class="repair-ok">표가 고쳐졌다. 05:00 = ${pz.repairAnswer}일. 합계 1,000일, 상대도수의 합 1.000.</div>`;
-          const bad = rows.find((r) => r.tamper);
-          if (bad) { bad.freq = bad.trueFreq; bad.rel = bad.trueRel; bad.tamper = false; }
+          const okText = repairOkText();            /* 문장을 먼저 만든 뒤 표를 고친다 */
+          const bad0 = rows.find((r) => r.tamper);
+          if (bad0) { bad0.freq = bad0.trueFreq; bad0.rel = bad0.trueRel; bad0.tamper = false; }
+          repairWrap.innerHTML = `<div class="repair-ok">${esc(okText)}</div>`;
           /* 표만 새로 그린다 — 검산 버튼·칸 번호 입력은 그대로 두고 다시 연결한다 */
           const tw = wrap.querySelector(".table-wrap");
-          if (tw) tw.outerHTML = tableHTML(rows, pz.total, "일");
+          if (tw) tw.outerHTML = tableHTML(rows, pz.total, pz.unitLabel || "일");
           bindCells();
-          audit.innerHTML = "합계 검산 · 도수 합 1,000 ✓ · 상대도수 합 1.000 ✓";
+          audit.innerHTML = sumLine();
           showAfter();
         } else {
           markWrong(room);
@@ -1789,7 +1802,7 @@
           if (!fb) {
             for (const k of Object.keys(pz.repairTraps || {})) if (numEq(v, k)) fb = pz.repairTraps[k];
           }
-          if (!fb) fb = { who: "soyul", text: "190 ÷ 1,000이 0.09가 되려면, 도수는 90이어야 해." };
+          if (!fb) fb = pz.repairFallback || { who: "soyul", text: "상대도수에 전체를 곱해 봐. 그리고 합계도 전체와 같아야 해." };
           recordTrap(room, fb.who, fb.text);
           Sound.sfx.wrong(); shakeCard(); setFeedback(body, fb.who, fb.text);
         }
@@ -1836,13 +1849,12 @@
     sumBtn.addEventListener("click", () => {
       Sound.sfx.pen();
       const sumF = rows.reduce((s, r) => s + (r.blank ? 0 : r.freq), 0);
-      const sumR = rows.reduce((s, r) => s + (r.blank ? 0 : Number(r.rel)), 0);
-      audit.innerHTML = `합계 검산 · 도수 ${fmtInt(sumF)} / ${fmtInt(pz.total)} ${sumF === pz.total ? "✓" : "✗"} · 상대도수 ${sumR.toFixed(3)} / 1.000 ${Math.abs(sumR - 1) < 0.0015 ? "✓" : "✗"}`;
+      audit.innerHTML = sumLine();
       if (sumF !== pz.total) audit.innerHTML += " — 합이 맞지 않는 칸이 있다.";
     });
 
     if (repaired && pz.after) {
-      audit.innerHTML = "표는 이미 고쳐져 있다. 05:00 = 90일. 합계 1,000 ✓";
+      audit.innerHTML = sumLine() + " — 표는 이미 고쳐져 있다.";
       showAfter();
     }
   }

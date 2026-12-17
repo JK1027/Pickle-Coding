@@ -1411,6 +1411,11 @@
      · 판정 무결성: 사격 보너스 상한은 양쪽 같고 결과 차이(3)보다 작게
        묶어(gateBonusCap) 사격만으로 뒤집을 수 없다. 원래 식 라벨은 고정,
        보너스는 별도 칩으로만 보인다(C 6차).
+     · 1단계(쉬움): 같은 대결을 개념 확인 수준으로 낮춘다 — 병력 15 이하에서만,
+       ×2 하나로, 두 결과 차이는 4로 벌린다. ×1.5(병력의 절반)는 두 자리 홀수
+       병력과 만나면 40.5 같은 소수 암산이 되고, 차이 3은 게이트가 다가오는
+       7초 안에 판별하기에 촘촘하다(사격 보너스 상한 2보다는 크게 유지).
+       병력이 15를 넘으면 주입하지 않고 그 스테이지의 1단계 문항을 그대로 쓴다.
      · 경로 리스크: 주입 라운드의 절반(×2 변형)은 처음에 유리한 쪽 길에
        함정(조향 회피) 또는 방벽(사격 돌파)을 둔다. 자리가 막혀 있으면
        (laneClear 실패) 무리하게 놓지 않고 그 라운드는 리스크 없이 간다. */
@@ -1423,14 +1428,16 @@
     S.multTie = false; S.multToastAt = -99;  /* C(7차): 동점 1회 알림 + 뒤집힘 토스트 쿨다운 */
     if (S.ri % 4 !== 3) return;
     if (S.mode === 'campaign' && S.stageIdx < 2) return;
+    var easy = (level === 1);
     var n = Math.round(S.squad);
-    if (n < 5 || n > 40) return;             /* 너무 적으면 배율이 무의미, 많으면 상한(99)에 눌린다 */
+    if (n < 5 || n > (easy ? 15 : 40)) return;  /* 너무 적으면 배율이 무의미, 많으면 상한(99)에 눌린다 · 1단계는 15까지 */
     var k = (S.mode === 'campaign' ? S.stageIdx : 0) + Math.floor(S.ri / 4);
     var variant = ((k % 4) + 4) % 4;         /* 0:×2 덧셈승 1:×1.5 배율승 2:×2 배율승 3:×1.5 덧셈승 */
-    var m = (variant % 2 === 0) ? 2 : 1.5;
+    var m = easy ? 2 : ((variant % 2 === 0) ? 2 : 1.5);  /* 1단계는 ×2만 — 소수 반토막 없음 */
     var addWins = (variant === 0 || variant === 3);
+    var gap = easy ? 4 : 3;                  /* 1단계는 차이를 4로 벌려 한눈에 비교되게 */
     var gain = (m - 1) * n;                  /* 배율이 더해 주는 양 */
-    var a = addWins ? Math.ceil(gain) + 3 : Math.floor(gain) - 3;
+    var a = addWins ? Math.ceil(gain) + gap : Math.floor(gain) - gap;
     if (a < 1) return;                       /* ×1.5 배율승은 병력 8 미만이면 차이 3을 만들 수 없다 */
     var addDef = { op: '+', x: a, miss: 'mult-vs-add', multPair: true };
     var mulDef = { op: '×', x: m, miss: 'mult-vs-add', multPair: true };

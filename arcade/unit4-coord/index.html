@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#eaf7ff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23eaf7ff'/%3E%3Cpath d='M5 16h22M16 5v22' stroke='%232f9fe0' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='22' cy='10' r='4' fill='%23ffc53d' stroke='%23c48d00' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../css/arcade.css?v=3">
-<link rel="stylesheet" href="./park.css?v=7">
+<link rel="stylesheet" href="./park.css?v=8">
 </head>
 <body>
 
@@ -33,6 +33,12 @@
           <span>순서쌍 · 사분면 · 그래프</span>
           <span>정비례 · 반비례</span>
           <span>약 15~20분</span>
+        </div>
+        <div class="diff-pick" id="diff-pick" data-level="1" role="radiogroup" aria-label="난이도 선택" aria-describedby="diff-note">
+          <span class="dp-k">난이도</span>
+          <button class="dp-chip on" type="button" data-level="1" role="radio" aria-checked="true" tabindex="0" aria-label="1단계 쉬움 — 제한 시간이 넉넉하고 개념 확인 문항, 보스 코어 2개"><b>1단계</b><em>쉬움</em></button>
+          <button class="dp-chip" type="button" data-level="2" role="radio" aria-checked="false" tabindex="-1" aria-label="2단계 도전 — 기존 문항과 원래 제한 시간, 보스 코어 3개"><b>2단계</b><em>도전</em></button>
+          <span class="dp-note" id="diff-note">제한 시간 넉넉 · 개념 확인 문항 · 보스 코어 2개</span>
         </div>
         <div class="t-cta">
           <button class="btn lime xl" id="btn-start" type="button">관제 시작 <span class="k">Enter</span></button>
@@ -94,6 +100,7 @@
           <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
           <button class="icon-btn" id="btn-guide" aria-label="조작·가이드 보기">?</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">순서쌍과 좌표</span></div>
+          <span class="hud-lv lv1" id="hud-lv" title="난이도">1단계</span>
           <div class="dots" id="hud-dots"></div>
           <span class="hud-time" id="hud-time">60</span>
           <div class="hud-res">
@@ -198,6 +205,12 @@
         <div class="help-rows" id="help-stage-rows"></div>
       </section>
       <section class="help-sec">
+        <h4>난이도</h4>
+        <div class="help-row"><span>지금 단계</span><kbd id="help-level">1단계(쉬움)</kbd></div>
+        <div class="help-row"><span>1단계(쉬움)</span><kbd>제한 시간 넉넉 · 개념 확인 문항 · 보스 코어 2</kbd></div>
+        <div class="help-row"><span>2단계(도전)</span><kbd>기존 문항·원래 제한 시간 · 보스 코어 3</kbd></div>
+      </section>
+      <section class="help-sec">
         <h4>조작</h4>
         <div class="help-row"><span>조준점 옮기기</span><kbd>화면 끌기 / ← → ↑ ↓</kbd></div>
         <div class="help-row"><span>발사</span><kbd>탭 / Enter</kbd></div>
@@ -235,9 +248,9 @@
 
 <script src="../js/save.js?v=2"></script>
 <script src="../js/report.js?v=6"></script>
-<script src="./js/data.js?v=6"></script>
-<script src="./js/art.js?v=12"></script>
-<script src="./js/audio.js?v=4"></script>
-<script src="./js/engine.js?v=25"></script>
+<script src="./js/data.js?v=7"></script>
+<script src="./js/art.js?v=13"></script>
+<script src="./js/audio.js?v=5"></script>
+<script src="./js/engine.js?v=26"></script>
 </body>
 </html>

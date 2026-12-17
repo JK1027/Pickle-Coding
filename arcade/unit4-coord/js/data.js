@@ -289,6 +289,150 @@
     }
   ];
 
+  /* ==========================================================================
+     1단계(쉬움) 문항 — 스테이지 id별로 2단계 문항을 갈아 끼운다.
+     · 원칙: 한 문제에 개념 하나. |x| ≤ 4, |y| ≤ 4 안의 작은 정수 좌표만 쓴다.
+     · 뺀 것: x축·y축·원점 대칭(①), 두 조건을 겹친 문항(②), 그래프에서 a를 역산하는
+       문항(④), 음수 a의 반비례(⑤)처럼 개념을 두 번 접어야 하는 것.
+     · 남긴 것: 순서쌍 순서, 부호 방향, 축 위의 점, 사분면 부호, 가파름·평평함,
+       y = ax 위의 점, xy = a 위의 점 — 2단계와 같은 오개념 코드를 그대로 쓴다.
+     · 제한 시간(clock)은 초 단위로 넉넉하게. 목표 격추 수는 2단계와 같다(9기).
+     ========================================================================== */
+  var EASY = {
+    /* ① 순서쌍 — 대칭점 없이 "오른쪽·왼쪽·위·아래 몇 칸"만 확인한다 */
+    s1: {
+      clock: 13.5,
+      /* 1단계 안내판 — 정답 대칭을 묻지 않으므로 대칭 행을 빼고 부호 규칙을 넣는다 */
+      guide: [
+        ['순서쌍', '(x, y) — 가로 x, 세로 y'],
+        ['x축 위의 점', '(a, 0)'],
+        ['y축 위의 점', '(0, b)'],
+        ['원점', '(0, 0)'],
+        ['x의 부호', '오른쪽 +, 왼쪽 −'],
+        ['y의 부호', '위 +, 아래 −']
+      ],
+      missions: [
+        lock('좌표 (2, 3)에 드론을 착륙시켜라', { type: 'point', p: P(2, 3) }, 'swap-xy'),
+        lock('좌표 (3, 1)에 착륙시켜라', { type: 'point', p: P(3, 1) }, 'swap-xy'),
+        lock('좌표 (−2, 3)에 착륙시켜라', { type: 'point', p: P(-2, 3) }, 'sign-flip'),
+        lock('좌표 (4, −2)에 착륙시켜라', { type: 'point', p: P(4, -2) }, 'sign-flip'),
+        lock('좌표 (0, 2)에 착륙시켜라', { type: 'point', p: P(0, 2) }, 'axis-quadrant'),
+        lock('좌표 (3, 0)에 착륙시켜라', { type: 'point', p: P(3, 0) }, 'axis-quadrant'),
+        pick('관제 신호 — 좌표가 <b>(2, 3)</b>인 드론을 격추하라',
+          [{ p: P(2, 3), ok: true }, { p: P(3, 2), ok: false }, { p: P(-2, 3), ok: false }, { p: P(2, -3), ok: false }], 'swap-xy'),
+        lock('좌표 (−1, −2)에 착륙시켜라', { type: 'point', p: P(-1, -2) }, 'sign-flip'),
+        lock('좌표 (−3, −1)에 착륙시켜라', { type: 'point', p: P(-3, -1) }, 'sign-flip'),
+        pick('좌표가 <b>(1, −3)</b>인 드론을 격추하라',
+          [{ p: P(1, -3), ok: true }, { p: P(-1, 3), ok: false }, { p: P(3, -1), ok: false }, { p: P(1, 3), ok: false }], 'sign-flip')
+      ]
+    },
+
+    /* ② 사분면 — 영역 하나만 묻는다("같은 사분면", "x도 y도 음수" 같은 겹친 조건은 뺌) */
+    s2: {
+      clock: 13.0,
+      missions: [
+        lock('<b>제1사분면</b>에 있는 점을 하나 짚어라', { type: 'quad', q: 1 }, 'quadrant-swap'),
+        pick('x축 위에 떠 있는 드론을 격추하라',
+          [{ p: P(3, 0), ok: true }, { p: P(0, 3), ok: false }, { p: P(2, -2), ok: false }, { p: P(-3, 3), ok: false }], 'axis-quadrant'),
+        lock('<b>제2사분면</b>에 있는 점을 하나 짚어라', { type: 'quad', q: 2 }, 'quadrant-swap'),
+        pick('어느 사분면에도 속하지 않는 드론을 격추하라',
+          [{ p: P(0, -4), ok: true }, { p: P(-3, -2), ok: false }, { p: P(2, 2), ok: false }, { p: P(-1, 3), ok: false }], 'axis-quadrant'),
+        lock('<b>제3사분면</b>에 있는 점을 하나 짚어라', { type: 'quad', q: 3 }, 'quadrant-swap'),
+        pick('제4사분면으로 침입한 드론을 격추하라',
+          [{ p: P(2, -3), ok: true }, { p: P(-2, -3), ok: false }, { p: P(2, 3), ok: false }, { p: P(-3, 2), ok: false }], 'quadrant-swap'),
+        lock('<b>제4사분면</b>에 있는 점을 하나 짚어라', { type: 'quad', q: 4 }, 'quadrant-swap'),
+        pick('y축 위에 떠 있는 드론을 격추하라',
+          [{ p: P(0, 2), ok: true }, { p: P(2, 0), ok: false }, { p: P(-3, -3), ok: false }, { p: P(3, 3), ok: false }], 'axis-quadrant'),
+        pick('제1사분면에 있는 드론을 격추하라',
+          [{ p: P(2, 1), ok: true }, { p: P(-2, 1), ok: false }, { p: P(1, -2), ok: false }, { p: P(0, 0), ok: false }], 'quadrant-swap'),
+        lock('<b>제2사분면</b>에 있는 점을 하나 짚어라', { type: 'quad', q: 2 }, 'quadrant-swap')
+      ]
+    },
+
+    /* ③ 상황 그래프 — 2단계와 같은 구간 8개. 축 읽기·가파름·평평함만 확인한다 */
+    s3: {
+      clock: 17.0,
+      missions: [
+        graph('가장 <b>빠르게</b> 달린 구간을 격추하라', 'run', 0, 'graph-steep'),
+        graph('달리다가 <b>멈춰서 쉰</b> 구간을 격추하라', 'run', 1, 'graph-flat'),
+        graph('물을 <b>붓지 않은</b> 구간을 격추하라', 'water', 1, 'graph-flat'),
+        graph('집에서 가장 <b>빨리 멀어진</b> 구간을 격추하라', 'walk', 0, 'graph-steep'),
+        graph('집 쪽으로 <b>돌아온</b> 구간을 격추하라', 'walk', 2, 'graph-misread'),
+        graph('거리가 <b>변하지 않은</b> 구간을 격추하라', 'walk', 1, 'graph-flat'),
+        graph('가장 <b>천천히</b> 달린 구간을 격추하라', 'run', 2, 'graph-steep'),
+        graph('물 높이가 가장 <b>천천히</b> 늘어난 구간을 격추하라', 'water', 2, 'graph-steep')
+      ]
+    },
+
+    /* ④ 정비례 — a가 작은 양수만. y = −2x·−x와 a를 역산하는 문항은 뺐다 */
+    s4: {
+      clock: 13.5,
+      missions: [
+        lock('정비례 <b>y = 2x</b> 그래프 위의 점을 짚어 발사하라', { type: 'line', a: 2 }, 'off-line', { line: { a: 2 } }),
+        lock('<b>y = 2x</b>에서 x = 2일 때의 점에 착륙시켜라', { type: 'point', p: P(2, 4) }, 'off-line'),
+        lock('정비례 <b>y = x</b> 그래프 위의 점을 짚어 발사하라', { type: 'line', a: 1 }, 'off-line', { line: { a: 1 } }),
+        pick('다음 중 <b>y = 2x</b> 위에 있는 드론은?',
+          [{ p: P(2, 4), ok: true }, { p: P(4, 2), ok: false }, { p: P(1, 3), ok: false }, { p: P(3, 2), ok: false }], 'off-line'),
+        lock('정비례 <b>y = 3x</b> 그래프 위의 점을 짚어 발사하라', { type: 'line', a: 3 }, 'off-line', { line: { a: 3 } }),
+        lock('<b>y = 3x</b>에서 x = 1일 때의 점에 착륙시켜라', { type: 'point', p: P(1, 3) }, 'off-line'),
+        pick('다음 중 <b>y = 3x</b> 위에 있는 드론은?',
+          [{ p: P(1, 3), ok: true }, { p: P(3, 1), ok: false }, { p: P(1, -3), ok: false }, { p: P(3, 2), ok: false }], 'off-line'),
+        lock('<b>y = x</b>에서 x = 3일 때의 점에 착륙시켜라', { type: 'point', p: P(3, 3) }, 'off-line'),
+        pick('다음 중 <b>y = 2x</b> 위에 있는 드론은?',
+          [{ p: P(-1, -2), ok: true }, { p: P(-2, -1), ok: false }, { p: P(-1, 2), ok: false }, { p: P(2, 1), ok: false }], 'off-line'),
+        lock('정비례 <b>y = 2x</b> 그래프 위의 점을 짚어 발사하라', { type: 'line', a: 2 }, 'off-line', { line: { a: 2 } })
+      ]
+    },
+
+    /* ⑤ 반비례·보스 — xy가 작은 양수인 곡선만. 음수 a는 뺐고 보스 코어도 3 → 2 */
+    s5: {
+      clock: 12.5,
+      boss: 2,
+      missions: [
+        lock('반비례 <b>xy = 6</b> 그래프 위의 점을 짚어 발사하라', { type: 'inverse', a: 6 }, 'off-curve', { curve: { a: 6 } }),
+        pick('다음 중 <b>y = 6/x</b> 위에 있는 드론은?',
+          [{ p: P(2, 3), ok: true }, { p: P(3, 3), ok: false }, { p: P(1, 4), ok: false }, { p: P(2, 4), ok: false }], 'sum-instead-product'),
+        lock('반비례 <b>xy = 8</b> 그래프 위의 점을 짚어 발사하라', { type: 'inverse', a: 8 }, 'off-curve', { curve: { a: 8 } }),
+        lock('반비례 <b>xy = 4</b> 그래프 위의 점을 짚어 발사하라', { type: 'inverse', a: 4 }, 'off-curve', { curve: { a: 4 } }),
+        pick('다음 중 <b>y = 12/x</b> 위에 있는 드론은?',
+          [{ p: P(3, 4), ok: true }, { p: P(4, 2), ok: false }, { p: P(4, 4), ok: false }, { p: P(2, 4), ok: false }], 'sum-instead-product'),
+        lock('반비례 <b>xy = 12</b> 그래프 위의 점을 짚어 발사하라', { type: 'inverse', a: 12 }, 'off-curve', { curve: { a: 12 } }),
+        lock('반비례 <b>xy = 3</b> 그래프 위의 점을 짚어 발사하라', { type: 'inverse', a: 3 }, 'off-curve', { curve: { a: 3 } }),
+        pick('다음 중 <b>y = 2x</b>(정비례) 위에 있는 드론은?',
+          [{ p: P(2, 4), ok: true }, { p: P(4, 2), ok: false }, { p: P(3, 4), ok: false }, { p: P(1, 3), ok: false }], 'prop-vs-inverse'),
+        pick('다음 중 <b>xy = 6</b> 위에 있는 드론은?',
+          [{ p: P(3, 2), ok: true }, { p: P(2, 2), ok: false }, { p: P(1, 4), ok: false }, { p: P(3, 3), ok: false }], 'sum-instead-product'),
+        lock('반비례 <b>xy = 8</b> 그래프 위의 점을 짚어 발사하라', { type: 'inverse', a: 8 }, 'off-curve', { curve: { a: 8 } })
+      ]
+    }
+  };
+
+  /* ---------------------------------------------------------------- 난이도
+     1단계(쉬움) / 2단계(도전). 2단계는 위 STAGES 그대로이고,
+     1단계는 EASY 블록이 있는 스테이지의 문항·제한 시간·보스 코어만 바꾼 사본이다. */
+  var LEVELS = [
+    { id: 1, name: '1단계', tag: '쉬움', note: '제한 시간 넉넉 · 개념 확인 문항 · 보스 코어 2개' },
+    { id: 2, name: '2단계', tag: '도전', note: '기존 난이도 · 원래 문항·제한 시간 · 보스 코어 3개' }
+  ];
+
+  function makeEasy(st) {
+    var e = EASY[st.id];
+    if (!e) return st;
+    var out = {};
+    Object.keys(st).forEach(function (k) { out[k] = st[k]; });
+    out.missions = e.missions;
+    if (e.guide) out.guide = e.guide;
+    if (e.clock) out.clock = e.clock;
+    if (e.boss) out.boss = e.boss;
+    out.easyOf = st.id;
+    return out;
+  }
+
+  var STAGES_EASY = STAGES.map(makeEasy);
+
+  function stagesFor(lv) { return lv === 1 ? STAGES_EASY : STAGES; }
+  function levelInfo(lv) { return LEVELS[lv === 1 ? 0 : 1]; }
+
   /* ---------------------------------------------------------------- 코스튬 */
   global.ARC4 = {
     unit: 4,
@@ -296,6 +440,10 @@
     title: '좌표 레이더',
     subtitle: '드론 관제',
     stages: STAGES,
+    stagesEasy: STAGES_EASY,
+    stagesFor: stagesFor,
+    levelInfo: levelInfo,
+    levels: LEVELS,
     codes: CODES,
     graphs: GRAPHS
   };

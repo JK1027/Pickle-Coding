@@ -1188,8 +1188,9 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .hud-right { flex-direction: column; gap: 5px; }
   .icon-btn { padding: 7px 9px; font-size: 11px; }
 
-  .hotspot { width: 38px; height: 38px; }
-  .hotspot .ico { font-size: 13px; }
+  /* 터치 하한 44px — 손가락으로 누르는 화면에서는 줄이지 않는다 */
+  .hotspot { width: 44px; height: 44px; }
+  .hotspot .ico { font-size: 14px; }
   .hotspot .tag { font-size: 10px; }
   .nav-arrow { width: 38px; height: 62px; font-size: 21px; }
   .nav-tip { display: none; }
@@ -1867,6 +1868,31 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .continue-note { margin-top: 4px; }
   .title-hint { display: none; }
   .title-foot { padding: 6px 18px; }
+}
+
+/* 낮은 가로 화면 — 장치 버튼이 방 그림 한가운데를 덮지 않게 HUD 아래 오른쪽으로 */
+@media (max-height: 560px) and (min-width: 721px) {
+  .stage .puzzle-fab,
+  .stage.scene-fit .puzzle-fab {
+    left: auto; right: 12px; top: calc(var(--hud-h, 70px) + 8px); bottom: auto; transform: none;
+  }
+  .stage .puzzle-fab:hover,
+  .stage.scene-fit .puzzle-fab:hover { transform: translateY(-1px); }
+}
+
+/* 낮은 가로 화면 — 소지품은 HUD 아래 한 줄, 장치 버튼은 오른쪽. 둘이 겹치지 않는다 */
+@media (max-height: 560px) {
+  .stage .inventory {
+    right: auto; left: 10px; top: calc(var(--hud-h, 70px) + 6px); bottom: auto; transform: none;
+    width: auto; max-width: calc(100% - 200px);
+    flex-direction: row; align-items: center; gap: 7px; padding: 6px 8px;
+  }
+  .stage .inventory .inv-head { flex-direction: column; gap: 0; padding: 0 2px; }
+  .stage .inventory .inv-kicker { display: none; }
+  .stage .inventory .inv-slots { flex-direction: row; gap: 6px; }
+  .stage .inventory .inv-slot { width: 52px; height: 40px; }
+  .stage .inventory .inv-slot .nm { font-size: 9px; }
+  .stage .inventory .inv-desc { display: none; }
 }
 
 /* 낮은 가로 화면 — 라벨을 조금 줄여 핫스팟 사이·UI에 덜 걸리게 */

@@ -18,6 +18,50 @@
   function blankProgress() {
     return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, wrongStreak: {}, items: {}, endingSeen: false };
   }
+  /* 저장본 정규화 — 손상·구형 세이브에서도 진행 화면이 크래시하지 않게 키를 채운다 */
+  function normalizeProgress(p) {
+    const out = blankProgress();
+    if (p && typeof p === "object") {
+      Object.keys(out).forEach((k) => {
+        if (p[k] === undefined) return;
+        out[k] = p[k];
+      });
+    }
+    const room = Math.floor(Number(out.room));
+    out.room = isFinite(room) ? Math.max(0, room) : 0;
+    ["solved", "found", "visited", "hints", "wrong", "wrongStreak", "items"].forEach((k) => {
+      if (!out[k] || typeof out[k] !== "object" || Array.isArray(out[k])) out[k] = {};
+    });
+    Object.keys(out.hints).forEach((k) => { const n = Number(out.hints[k]); out.hints[k] = isFinite(n) ? Math.max(0, Math.min(3, Math.floor(n))) : 0; });
+    Object.keys(out.wrongStreak).forEach((k) => { const n = Number(out.wrongStreak[k]); out.wrongStreak[k] = isFinite(n) ? Math.max(0, Math.floor(n)) : 0; });
+    out.endingSeen = !!out.endingSeen;
+    return out;
+  }
+  function hydrateState(d) {
+    if (!d || typeof d !== "object") return;
+    if (typeof d.name === "string") state.name = d.name;
+    state.stage = Number(d.stage) === 2 ? 2 : 1;
+    state.unlocked = !!d.unlocked;
+    state.normalSeen = !!d.normalSeen;
+    state.trueSeen = !!d.trueSeen;
+    state.bgm = d.bgm !== false;
+    state.sfx = d.sfx !== false;
+    const vol = Number(d.vol);
+    state.vol = isFinite(vol) ? Math.max(0, Math.min(1, vol)) : 0.42;
+    const bright = Number(d.bright);
+    state.bright = isFinite(bright) && bright >= 0.5 && bright <= 1.3 ? bright : 0.92;
+    const pr = d.progress && typeof d.progress === "object" ? d.progress : {};
+    state.progress = { 1: normalizeProgress(pr[1]), 2: normalizeProgress(pr[2]) };
+    state.traps = Array.isArray(d.traps) ? d.traps.filter((t) => t && t.text) : [];
+    const el = Number(d.elapsed);
+    state.elapsed = isFinite(el) ? Math.max(0, el) : 0;
+    state.lastEnding = d.lastEnding || null;
+    state.heldItem = typeof d.heldItem === "string" ? d.heldItem : null;
+    /* 손에 든 도구가 실제 소지품에 없으면 놓는다 */
+    const stage = state.stage;
+    if (state.heldItem && !state.progress[stage].items[state.heldItem]) state.heldItem = null;
+    state.stageStartedAt = 0;
+  }
   const state = {
     name: "",
     stage: 1,
@@ -311,8 +355,10 @@
     tr.timers.push(setTimeout(() => { if (onSwap) onSwap(); }, 560));
     void o.offsetWidth;
     o.classList.add("running");
+    tr.running = true;
     tr.timers.push(setTimeout(() => {
       o.classList.remove("running", "on", "true");
+      tr.running = false;
       if (onDone) onDone();
     }, 2100));
   }
@@ -446,7 +492,7 @@
   }
   function continueGame() {
     const saved = loadSave();
-    if (saved) Object.assign(state, saved);
+    if (saved) hydrateState(saved); /* 정규화된 상태로 재개 — 부분 저장본에서도 크래시하지 않게 */
     let target = null;
     for (const n of [state.stage, 1, 2]) {
       if (hasProgress(n) && !stageComplete(n)) { target = n; break; }
@@ -1027,6 +1073,7 @@
     }
   }
   function goRoom(delta) {
+    if (tr.running) return; /* 전환 연출 중 화살표 연타로 두 칸씩 이동하지 않게 */
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -3071,10 +3118,14 @@
   }
   function openPassword() {
     $("passwordInput").value = "";
+    $("passwordInput").disabled = false;
+    $("passwordSubmit").disabled = false;
+    passwordBusy = false;
     $("passwordMsg").textContent = "";
     $("passwordMsg").classList.remove("ok");
     openModal("passwordModal");
   }
+  let passwordBusy = false;
   function submitPassword() {
     const raw = ($("passwordInput").value || "").trim().toUpperCase().replace(/\s+/g, "").replace(/[–—]/g, "-");
     const want = String(GAME.meta.password || "").toUpperCase().replace(/\s+/g, "").replace(/[–—]/g, "-");
@@ -3090,6 +3141,10 @@
       card.classList.add("shake");
       return;
     }
+    if (passwordBusy) return; /* 두 번 눌러도 한 번만 들어간다 */
+    passwordBusy = true;
+    $("passwordSubmit").disabled = true;
+    $("passwordInput").disabled = true;
     msg.textContent = "문이 열린다.";
     msg.classList.add("ok");
     state.unlocked = true;
@@ -3308,19 +3363,9 @@
   /* ───────────────────────── 초기화 ───────────────────────── */
   function init() {
     const saved = loadSave();
-    if (saved) {
-      Object.assign(state, saved);
-      state.progress = state.progress || {};
-      if (!state.progress[1]) state.progress[1] = blankProgress();
-      if (!state.progress[2]) state.progress[2] = blankProgress();
-      state.traps = state.traps || [];
-      if (state.heldItem === undefined) state.heldItem = null;
-      /* 저장된 시작 시각은 지난 구간의 시각이다 — 다시 열었으니 지금부터 새로 잰다.
-         (그대로 두면 앱을 닫아 둔 시간이 기록에 더해진다) */
-      state.stageStartedAt = 0;
-      [1, 2].forEach((n) => { if (!state.progress[n].items) state.progress[n].items = {}; });
-      [1, 2].forEach((n) => { if (!state.progress[n].wrongStreak) state.progress[n].wrongStreak = {}; });
-    }
+    /* 저장된 시작 시각은 지난 구간의 시각이다 — 다시 열었으니 지금부터 새로 잰다.
+       (그대로 두면 앱을 닫아 둔 시간이 기록에 더해진다) */
+    if (saved) hydrateState(saved);
     buildMotes();
     buildAmbient();
     bind();

@@ -1302,6 +1302,12 @@
 
   function completePuzzle(room) {
     clearFeedback();
+    /* 다음 판·해설 다시 보기를 위해 퍼즐의 임시 진행은 지운다 */
+    const q = prog();
+    if (q.multiStep) delete q.multiStep[room.id];
+    if (q.foldPct) delete q.foldPct[room.id];
+    if (q.pourScoops) delete q.pourScoops[room.id];
+    if (q.pzStep) delete q.pzStep[room.id];
     prog().solved[room.id] = true;
     prog().solvedAt = prog().solvedAt || {};
     prog().solvedAt[room.id] = Date.now();
@@ -1901,10 +1907,20 @@
     body.appendChild(stepWrap);
     const fbBox = feedbackHost(body);
 
-    let idx = 0;
+    /* 닫았다 다시 열어도 검산한 단계는 남는다 — Esc·바깥 클릭으로 실수로 닫아도 처음부터가 아니다 */
+    const p = prog();
+    p.multiStep = p.multiStep || {};
+    let idx = Math.min(p.multiStep[room.id] || 0, pz.steps.length - 1);
     function markStep(i, ok) {
       const d = bar.querySelector(`.step-dot[data-i="${i}"]`);
       if (d) d.classList.add(ok ? "ok" : "now");
+    }
+    for (let i = 0; i < idx; i++) markStep(i, true);
+    function saveStep() {
+      const q = prog();
+      q.multiStep = q.multiStep || {};
+      q.multiStep[room.id] = idx;
+      save();
     }
     function renderStep() {
       const step = pz.steps[idx];
@@ -1942,6 +1958,7 @@
           good();
           markStep(idx, true);
           idx++;
+          saveStep();
           setTimeout(renderStep, 380);
         });
       } else {
@@ -1961,6 +1978,7 @@
               good();
               markStep(idx, true);
               idx++;
+              saveStep();
               setTimeout(renderStep, 420);
             } else {
               bad(room, opt.who, opt.feedback, fbBox);
@@ -3724,11 +3742,17 @@
     wrap.appendChild(ctrl);
 
     let folded = 0;
-    function setFold(v) {
+    function setFold(v, persist) {
       folded = v;
       range.value = String(v);
       paint(v / 100);
       wrap.classList.toggle("is-folded", v >= 99);
+      if (persist) {
+        const q = prog();
+        q.foldPct = q.foldPct || {};
+        q.foldPct[room.id] = v;
+        save();
+      }
       if (v >= 99) {
         setTimeout(() => revealPuzzleInputs(body), 160);
         status.innerHTML = `원뿔이 되었습니다 — 모선 <b>${l} cm</b>, 밑면의 반지름 <b>${r} cm</b>, 부채꼴의 중심각 <b>${Adeg}°</b>. 이제 아래에 값을 적으세요.`;
@@ -3736,9 +3760,10 @@
     }
     range.addEventListener("input", () => {
       if (folded % 10 === 0) Sound.sfx.paper();
-      setFold(Number(range.value));
+      setFold(Number(range.value), true);
     });
-    setFold(0);
+    /* 닫았다 다시 열어도 말아 둔 정도는 남는다 */
+    setFold(Math.max(0, Math.min(100, Number((prog().foldPct || {})[room.id] || 0))), false);
 
     if (pz.promptLine) {
       const q = document.createElement("div");
@@ -3848,8 +3873,15 @@
     btns.appendChild(pourBtn); btns.appendChild(resetBtn);
     wrap.appendChild(btns);
 
-    let scoops = 0;
-    function paint() {
+    /* 닫았다 다시 열어도 부은 횟수는 남는다 — 세 번 부은 걸 처음부터 다시 시키지 않는다 */
+    let scoops = Math.max(0, Math.min(need, Number((prog().pourScoops || {})[room.id] || 0)));
+    function paint(saveIt) {
+      if (saveIt) {
+        const q = prog();
+        q.pourScoops = q.pourScoops || {};
+        q.pourScoops[room.id] = Math.min(scoops, need);
+        save();
+      }
       const lvl = Math.min(scoops, need) / need;
       water.style.transform = `scaleY(${lvl})`;
       countEl.textContent = String(Math.min(scoops, need));
@@ -3879,13 +3911,13 @@
       }
       scoops += 1;
       Sound.sfx.water();
-      paint();
+      paint(true);
       if (scoops === need) Sound.sfx.chime();
     });
     resetBtn.addEventListener("click", () => {
       scoops = 0;
       Sound.sfx.click();
-      paint();
+      paint(true);
     });
     paint();
 

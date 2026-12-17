@@ -490,8 +490,9 @@
         $("puzzleFabText").textContent = "장치 열기";
         fab.setAttribute("aria-label", "장치 열기");
       } else {
-        $("puzzleFabText").textContent = `단서 ${g.total - g.missing.length}/${g.total}`;
-        fab.setAttribute("aria-label", `현장 단서 ${g.total}곳 중 ${g.total - g.missing.length}곳 확인 · 장치를 열려면 남은 곳을 살펴보세요`);
+          /* 상단 💡 '단서'(힌트)와 이름이 겹치지 않게 '조사'로 부른다 */
+        $("puzzleFabText").textContent = `조사 ${g.total - g.missing.length}/${g.total}`;
+        fab.setAttribute("aria-label", `현장 조사 ${g.total}곳 중 ${g.total - g.missing.length}곳 확인 · 장치를 열려면 남은 곳을 살펴보세요`);
       }
     }
     fab.hidden = false;
@@ -1476,7 +1477,7 @@
     /* 입력 형식 안내 — 무엇을 어떻게 적는지 칸 옆에서 바로 보이게 */
     const guide = document.createElement("div");
     guide.className = "input-guide";
-    guide.textContent = "숫자만 적으세요 · 단위(살·시간·칸·장·노트)는 빼고 · 분수는 3/4처럼 적어도 됩니다";
+    guide.textContent = "숫자만 적으세요 · 단위(살·시간·칸·장·노트·눈금)는 빼고 · 분수는 3/4처럼 적어도 됩니다";
     container.appendChild(guide);
     return grid;
   }

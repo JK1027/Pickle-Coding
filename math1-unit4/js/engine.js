@@ -1093,6 +1093,19 @@
 
   /* ───────────────────────── 대화 ───────────────────────── */
   /* ─────────── 반신 스탠딩 — 말하는 사람이 대사창 위로 올라온다 ─────────── */
+  /* 반신 그림은 미리 받아 둔 뒤에만 건다 — 줄이 빨리 넘어갈 때 앞 인물 요청이 취소되어
+     그림이 잠깐 비거나(ERR_ABORTED) 엉뚱한 사람이 남는 일을 막는다. */
+  const bustCache = new Map();
+  function loadBust(url, done) {
+    const state = bustCache.get(url);
+    if (state === "ok") { done(); return; }
+    if (state === "loading" || state === "error") return;
+    bustCache.set(url, "loading");
+    const pre = new Image();
+    pre.onload = () => { bustCache.set(url, "ok"); done(); };
+    pre.onerror = () => { bustCache.set(url, "error"); };
+    pre.src = url;
+  }
   function portraitFor(who) {
     const wrap = $("standing");
     const img = $("standingImg");
@@ -1106,8 +1119,8 @@
     }
     if (img.dataset.who !== who) {
       img.dataset.who = who;
-      img.src = ch.bust;
       img.alt = ch.name + " 반신";
+      loadBust(ch.bust, () => { if (img.dataset.who === who) img.src = ch.bust; });
     }
     /* 얼굴 크기가 인물마다 달라서, 상반신 클로즈업은 조금 줄여 세운다 */
     wrap.style.setProperty("--bust-scale", ch.bustScale || 1);

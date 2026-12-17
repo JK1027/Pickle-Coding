@@ -942,7 +942,8 @@
     $("progressLabel").textContent = `진행 ${n} / ${total}`;
     $("progressFill").style.width = (n / total * 100) + "%";
 
-    const fragTotal = stageData().rooms.length + (state.stage === 1 ? 2 : 0);
+    /* 조각 수 = 방의 수. 예전에는 1단계만 방+2라 최대 7/8에서 멈춰 8/8에 닿을 수 없었다. */
+    const fragTotal = stageData().rooms.length;
     const fragNow = Math.min(fragTotal, n + (prog().endingSeen ? 1 : 0));
     const dots = $("fragDots");
     dots.innerHTML = "";

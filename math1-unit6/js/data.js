@@ -932,9 +932,9 @@ const GAME = {
             },
           ],
           gate: {
-            clues: ["creaseGrid", "arcSample", "rimTape"],
+            clues: ["creaseGrid", "arcSample", "rimTape", "yerinPencil"],
             nudge: [
-              { who: "yerin", text: "오려 붙인 부채꼴부터 보세요. r과 중심각이 적혀 있어요." },
+              { who: "yerin", text: "오려 붙인 부채꼴부터 보세요. r과 중심각이 적혀 있어요. 이번엔 제 연필도 챙기세요." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -1206,6 +1206,20 @@ const GAME = {
               found: "두 개의 표 — 회원증과 청사진이 같은 색으로 빛난다. 겹쳐야 접힌 자국이 보인다.",
             },
             {
+              id: "marginTrace", x: 64, y: 86, label: "밑그림의 여백", icon: "╱",
+              need: "pencil",
+              needLines: [
+                { who: "narr", text: "문 옆에 밑그림의 여백이 펼쳐져 있다. 접힌 선이 겹겹이 눌려 있지만, 손끝으로는 읽히지 않는다." },
+                { who: "soyul", text: "예린이 준 연필이 있어야 눌린 선이 드러나요. 부채꼴 광장에서 받은 연필을 소지품에서 골라 주세요." },
+              ],
+              lines: [
+                { who: "narr", text: "연필을 눕혀 여백을 문지르자, 눌린 선이 회색으로 떠오른다. 왼쪽부터 접힌 자국이 겹겹이 남아 있다." },
+                { who: "you", text: "예린은 오른쪽부터 접습니다. 이 선은 다른 손입니다. 3년 동안 같은 방향으로 접어 온 손." },
+                { who: "soyul", text: "각도도 같이 남아 있어요. 정오각형 다섯 홈이랑 같은 각이에요." },
+              ],
+              found: "밑그림의 여백 — 연필로 덧그으면 눌린 선이 드러난다. 왼쪽부터 접힌 자국, 정오각형과 같은 각.",
+            },
+            {
               id: "frameMarks", x: 84, y: 40, label: "문틀의 자국", icon: "◌",
               lines: [
                 { who: "narr", text: "문틀에 자로 그은 선이 남아 있다. 선과 문틈이 0.5도 어긋나 있다." },
@@ -1215,9 +1229,9 @@ const GAME = {
             },
           ],
           gate: {
-            clues: ["leftHandle", "rightHandle", "seamGap"],
+            clues: ["leftHandle", "rightHandle", "seamGap", "marginTrace"],
             nudge: [
-              { who: "soyul", text: "두 손잡이에 적힌 각부터 확인해요." },
+              { who: "soyul", text: "두 손잡이에 적힌 각부터 확인해요. 예린 씨 연필로 여백을 덧그려 볼 곳도 있고요." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },

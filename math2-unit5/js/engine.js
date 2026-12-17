@@ -19,7 +19,7 @@
 
   /* ───────────────────────── 상태 ───────────────────────── */
   function blankProgress() {
-    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, items: {}, endingSeen: false };
+    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, items: {}, pz: {}, endingSeen: false };
   }
   const state = {
     name: "",
@@ -136,6 +136,7 @@
     if (!p.found) p.found = {};
     if (!p.solved) p.solved = {};
     if (!p.visited) p.visited = {};
+    if (!p.pz) p.pz = {};   /* 기믹 진행(레일·두 점 자) — 예전 저장에도 붙는다 */
     return p;
   }
   function solvedCount(n = state.stage) {
@@ -2966,7 +2967,7 @@
     const range = handle.querySelector("#railRange");
     const dockG = plot.querySelector("#railDock");
     let idx = Math.max(0, det.findIndex((v) => Math.abs(v) < 1e-9));
-    let solvedRail = false;
+    let solvedRail = !!(prog().pz[room.id] && prog().pz[room.id].rail);
     let streak = 0;
 
     function segFor(a) {
@@ -3026,16 +3027,26 @@
       setTimeout(() => { if (!solvedRail) ship.style.transform = `translate(${gx(0)}px, ${gy(eq.b)}px)`; }, 1200);
     }
 
+    /* 손잡이를 맞춰 배를 부두에 붙인 상태 — 창을 닫았다 열어도 되돌리지 않는다 */
+    function arrive() {
+      solvedRail = true;
+      markArrivedUi();
+    }
+    function markArrivedUi() {
+      lockBtn.disabled = true;
+      lockBtn.hidden = true;   /* 도착한 뒤에는 누를 것이 남지 않게 — 헛탭 방지 */
+      marks.classList.add("done");
+      ship.style.transform = `translate(${gx(dockX)}px, ${gy(dockY)}px)`;
+      dockG.classList.add("hit");
+    }
+
     lockBtn.addEventListener("click", () => {
       if (solvedRail || body.querySelector(".lockdown")) return;
       const a = det[idx];
       if (Math.abs(a - target) < 1e-9) {
-        solvedRail = true;
-        lockBtn.disabled = true;
-        lockBtn.hidden = true;   /* 도착한 뒤에는 누를 것이 남지 않게 — 헛탭 방지 */
-        marks.classList.add("done");
-        ship.style.transform = `translate(${gx(dockX)}px, ${gy(dockY)}px)`;
-        dockG.classList.add("hit");
+        prog().pz[room.id] = Object.assign(prog().pz[room.id] || {}, { rail: true });
+        save();
+        arrive();
         Sound.sfx.chime(); Sound.sfx.unlock();
         const stale = body.querySelector(".fb"); if (stale) stale.remove();
         setTimeout(showAfter, 900);
@@ -3066,6 +3077,11 @@
     }
 
     paint();
+    if (solvedRail) {
+      /* 창을 닫기 전에 맞춰 둔 손잡이 — 다시 열면 그 자리에서 식 입력으로 이어진다 */
+      markArrivedUi();
+      showAfter();
+    }
   }
   function fmtA2(v) { return String(v); }
 
@@ -3171,6 +3187,39 @@
       return bd > 0.05 ? best : null;
     }
 
+    /* 짚은 두 점으로 자를 놓고 식 입력칸을 연다 — 창을 닫았다 열어도 이어서 쓴다 */
+    function applyPair(i1, i2, quiet) {
+      const p1 = pts[i1], p2 = pts[i2];
+      const dx = p2.x - p1.x, dy = p2.y - p1.y;
+      const a = dy / dx, b = p1.y - a * p1.x;
+      const s = segFor(a, b);
+      if (s) {
+        line.setAttribute("x1", gx(s[0][0])); line.setAttribute("y1", gy(s[0][1]));
+        line.setAttribute("x2", gx(s[1][0])); line.setAttribute("y2", gy(s[1][1]));
+        line.classList.remove("off");
+      }
+      sel = [i1, i2];
+      opened = true;
+      paintSel();
+      tip.textContent = "자가 놓였다. 기울기를 읽고, y축을 지나는 자리를 직접 읽어 식을 쓰세요.";
+      readout.innerHTML = `가로 <b>${Math.abs(dx)}</b> · 세로 <b>${Math.abs(dy)}</b> &nbsp;→&nbsp; 기울기 <b>${fmtFrac(a)}</b>`;
+      icpt.setAttribute("transform", `translate(0, 0)`);
+      icpt.classList.remove("off");
+      icpt.querySelector("circle").setAttribute("cy", gy(b));
+      icpt.querySelector(".icpt-guide").setAttribute("y1", gy(b));
+      icpt.querySelector(".icpt-guide").setAttribute("y2", gy(b));
+      const marked = (b >= 0 && b <= maxY);
+      icpt.classList.toggle("off", !marked);
+      icpt.querySelector("text").setAttribute("y", gy(b) - 6);
+      if (!quiet) Sound.sfx.chime();
+      if (form.classList.contains("off")) {
+        form.classList.remove("off");
+        fieldsForm(form, pz, room, done, "식 적기");
+      }
+      const first = form.querySelector("input");
+      if (first && !quiet) setTimeout(() => first.focus({ preventScroll: true }), 150);
+    }
+
     function pick(i) {
       if (opened || wrap.querySelector(".lockdown")) return;
       Sound.sfx.click();
@@ -3206,22 +3255,9 @@
         setTimeout(() => { sel = []; paintSel(); line.classList.add("off"); }, 1100);
         return;
       }
-      opened = true;
-      tip.textContent = "자가 놓였다. 기울기를 읽고, y축을 지나는 자리를 직접 읽어 식을 쓰세요.";
-      readout.innerHTML = `가로 <b>${Math.abs(dx)}</b> · 세로 <b>${Math.abs(dy)}</b> &nbsp;→&nbsp; 기울기 <b>${fmtFrac(a)}</b>`;
-      icpt.setAttribute("transform", `translate(0, 0)`);
-      icpt.classList.remove("off");
-      icpt.querySelector("circle").setAttribute("cy", gy(b));
-      icpt.querySelector(".icpt-guide").setAttribute("y1", gy(b));
-      icpt.querySelector(".icpt-guide").setAttribute("y2", gy(b));
-      const marked = (b >= 0 && b <= maxY);
-      icpt.classList.toggle("off", !marked);
-      icpt.querySelector("text").setAttribute("y", gy(b) - 6);
-      Sound.sfx.chime();
-      form.classList.remove("off");
-      fieldsForm(form, pz, room, done, "식 적기");
-      const first = form.querySelector("input");
-      if (first) setTimeout(() => first.focus({ preventScroll: true }), 150);
+      prog().pz[room.id] = Object.assign(prog().pz[room.id] || {}, { pair: [sel[0], sel[1]] });
+      save();
+      applyPair(sel[0], sel[1]);
     }
 
     plot.querySelectorAll(".ruler-pt").forEach((g) => {
@@ -3232,6 +3268,8 @@
     });
 
     paintSel();
+    const savedPair = prog().pz[room.id] && prog().pz[room.id].pair;
+    if (Array.isArray(savedPair) && savedPair.length === 2) applyPair(savedPair[0], savedPair[1], true);
   }
 
   /* ───────────────────────── 퍼즐: final (1단계 마지막) ───────────────────────── */

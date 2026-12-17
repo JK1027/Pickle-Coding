@@ -12,7 +12,7 @@
   --line-strong: rgba(239, 230, 210, .26);
   --ink: #ece5d8;
   --dim: #a9a294;
-  --dim-2: #776f63;
+  --dim-2: #8b8375;   /* 본문 배경 대비 5.0:1 이상 */
   --cream: #efe6d2;
   --amber: #e8a06a;
   --amber-bright: #ffc98f;
@@ -240,7 +240,7 @@ a { color: var(--amber); }
   font-family: var(--sans); outline: none;
   transition: border-color .2s, box-shadow .2s;
 }
-.name-input::placeholder { color: #5d574d; }
+.name-input::placeholder { color: #8a8276; }
 .name-input:focus { border-color: rgba(232,160,106,.6); box-shadow: 0 0 0 3px rgba(232,160,106,.12); }
 
 .toggles { display: flex; gap: 7px; flex-wrap: wrap; margin: 0 0 16px; }
@@ -638,7 +638,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   outline: none; transition: border-color .2s, box-shadow .2s;
 }
 .field input:focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(232,160,106,.12); }
-.field input::placeholder { color: #554e43; }
+.field input::placeholder { color: #8a8276; }
 .field.inline-field { flex-direction: row; align-items: center; gap: 8px; }
 .field.inline-field > span { white-space: nowrap; }
 .field.inline-field input { width: 90px; }
@@ -1140,7 +1140,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .hud-left { max-width: 48%; }
   .room-title { font-size: 17px; }
   .room-topic { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .room-kicker { font-size: 8.5px; letter-spacing: .18em; gap: 5px; }
+  .room-kicker { font-size: 9.5px; letter-spacing: .16em; gap: 5px; }
   .hud-center { align-items: flex-end; padding-top: 2px; }
   .progress { width: 92px; }
   .hud-meta { gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
@@ -1457,7 +1457,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   --line-strong: rgba(244, 234, 214, .26);
   --ink: #f1e8d6;
   --dim: #b3a992;
-  --dim-2: #7f7461;
+  --dim-2: #93897a;   /* 2단계 테마에서도 5.0:1 이상 */
   --cream: #f6ecd4;
   --amber: #e0a25f;
   --amber-bright: #ffcf9a;
@@ -1534,7 +1534,7 @@ body {
   display: grid; place-items: center; padding: 0; transition: all .18s;
 }
 .inv-slot .ic { font-size: 19px; line-height: 1; filter: saturate(.8); }
-.inv-slot .nm { position: absolute; left: 3px; right: 3px; bottom: 3px; font-size: 8.5px; color: #ddd2c0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.inv-slot .nm { position: absolute; left: 3px; right: 3px; bottom: 3px; font-size: 9.5px; color: #ddd2c0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .inv-slot:hover { border-color: rgba(224, 162, 95, .5); background: rgba(224, 162, 95, .1); }
 .inv-slot.held { border-color: var(--amber); box-shadow: 0 0 0 1px rgba(224, 162, 95, .35), 0 0 18px rgba(224, 162, 95, .28); background: rgba(224, 162, 95, .14); }
 .inv-slot.pulse { animation: invPulse .9s ease; }
@@ -1867,7 +1867,7 @@ body {
 .rail-route.off { opacity: 0; }
 .rail-dock line { stroke: rgba(131,216,199,.5); stroke-width: 1; stroke-dasharray: 3 3; }
 .rail-dock circle { fill: rgba(131,216,199,.18); stroke: var(--teal); stroke-width: 1.6; }
-.rail-dock-label { fill: var(--teal); font-size: 8.5px; font-family: var(--mono); }
+.rail-dock-label { fill: var(--teal); font-size: 9.5px; font-family: var(--mono); }
 .rail-dock.hit circle { fill: rgba(255,201,143,.35); stroke: var(--amber-bright); }
 .rail-ship path { fill: var(--amber-bright); stroke: rgba(90,50,10,.55); stroke-width: .6; }
 .rail-ship circle { fill: rgba(239,230,210,.75); }
@@ -1904,7 +1904,7 @@ body {
   fill: rgba(239,230,210,.55); stroke: rgba(10,18,24,.9); stroke-width: 1;
   transition: fill .2s, r .2s;
 }
-.ruler-points text { fill: rgba(239,230,210,.75); font-family: var(--mono); font-size: 9px; }
+.ruler-points text { fill: rgba(239,230,210,.82); font-family: var(--mono); font-size: 10px; }
 .ruler-pt.on .dot { fill: var(--amber-bright); }
 .ruler-pt.on text { fill: var(--amber-bright); }
 .ruler-pt:focus-visible .dot { stroke: var(--teal); stroke-width: 2.4; }
@@ -1914,7 +1914,7 @@ body {
 }
 .ruler-line.off, .ruler-icpt.off { opacity: 0; }
 .ruler-icpt circle { fill: rgba(131,216,199,.16); stroke: var(--teal); stroke-width: 1.4; stroke-dasharray: 3 2.5; }
-.ruler-icpt text { fill: var(--teal); font-family: var(--mono); font-size: 8.5px; }
+.ruler-icpt text { fill: var(--teal); font-family: var(--mono); font-size: 9.5px; }
 .ruler-tip { font-size: 11.5px; color: var(--dim); line-height: 1.5; }
 .ruler-readout {
   font-size: 12px; color: #e2d8c6;

@@ -1152,10 +1152,10 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .hud-right { flex-direction: column; gap: 5px; }
   .icon-btn { padding: 7px 9px; font-size: 11px; }
 
-  .hotspot { width: 38px; height: 38px; }
-  .hotspot .ico { font-size: 13px; }
+  .hotspot { width: 44px; height: 44px; }
+  .hotspot .ico { font-size: 14px; }
   .hotspot .tag { font-size: 10px; }
-  .nav-arrow { width: 38px; height: 62px; font-size: 21px; }
+  .nav-arrow { width: 44px; height: 62px; font-size: 21px; }
   .nav-tip { display: none; }
 
   .puzzle-fab {
@@ -1829,6 +1829,8 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .ix-plot { width: min(100%, 178px); }
   .ix-gadget { gap: 5px; }
   .ix-ctl .si-btn { min-height: 26px; padding: 2px 8px; }
+  /* 낮은 가로 화면은 장면이 좌우로 길고 위아래로 짧아 라벨 자리가 모자라다 — 라벨을 줄여 겹치지 않게 */
+  .hotspot .tag { font-size: 9.5px; padding: 2px 6px; letter-spacing: 0; }
 }
 
 /* 좁은 세로 화면(390×844) — 교차판 아래 조작 줄과 하단 고정 버튼이 겹치지 않게 */

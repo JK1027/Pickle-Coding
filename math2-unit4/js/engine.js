@@ -805,7 +805,35 @@
         cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
       }
       marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
-      if (pick && pick.a === 0) tagObs.push(pick.r);
+      /* 붙인 라벨도 다음 라벨에게는 장애물이다 — 낮은 가로 화면에서 라벨끼리 겹치지 않게 */
+      if (pick) tagObs.push(pick.r);
+    });
+
+    /* 그래도 겹치는 라벨은 실제 사각형으로 다시 보고 자리를 바꾼다(390 가로·낮은 화면).
+       라벨은 클릭을 통과시키므로 겹쳐도 누를 수 있지만, 글자가 가려지면 단서 이름을 읽을 수 없다. */
+    const baseRect = box.getBoundingClientRect();
+    const toRel = (r) => ({ x: r.left - baseRect.left, y: r.top - baseRect.top, w: r.width, h: r.height });
+    const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    const rects = placed.map((it) => (it.tagW ? toRel(it.tag.getBoundingClientRect()) : null));
+    const VARIANTS = ["", "tag-up", "tag-right", "tag-left"];
+    const btnObs = placed.map((it) => ({ x: it.x - it.w / 2, y: it.y - it.h / 2, w: it.w, h: it.h }));
+    placed.forEach((it, i) => {
+      if (!rects[i]) return;
+      const clashCount = (r) => obsT.filter((u) => hit(r, u)).length
+        + placed.filter((o, j) => j !== i && rects[j] && hit(r, rects[j])).length
+        + btnObs.filter((b, j) => j !== i && hit(r, b)).length;
+      if (clashCount(rects[i]) === 0) return;
+      let bestCls = null, bestRect = rects[i], bestN = clashCount(rects[i]);
+      VARIANTS.forEach((cls) => {
+        ["tag-up", "tag-right", "tag-left"].forEach((m) => it.btn.classList.toggle(m, cls === m));
+        const r = toRel(it.tag.getBoundingClientRect());
+        const inView = r.x >= 1 && r.y >= 1 && r.x + r.w <= W - 1 && r.y + r.h <= H - 1;
+        const n = clashCount(r) + (inView ? 0 : 0.5);
+        if (n < bestN) { bestN = n; bestRect = r; bestCls = cls; }
+      });
+      if (bestCls === null) bestCls = it.btn.classList.contains("tag-up") ? "tag-up" : "";
+      ["tag-up", "tag-right", "tag-left"].forEach((m) => it.btn.classList.toggle(m, bestCls === m));
+      rects[i] = bestRect;
     });
   }
 

@@ -51,6 +51,8 @@
   let resetTimer = null;
   let resetTick = null;
   const tr = { timers: [] };
+  let transitioning = false;   /* 방을 넘는 연출 중에는 이동 입력을 받지 않는다 */
+  let pwBusy = false;          /* 암호 확인 연타로 2단계가 두 번 시작되지 않게 */
   const failLocks = {};   /* 방별 연속 오답 · 대기 */
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
@@ -323,6 +325,7 @@
       if (onDone) onDone();
       return;
     }
+    transitioning = true;
     tr.timers.forEach(clearTimeout);
     tr.timers = [];
     o.classList.remove("running", "on", "true");
@@ -343,6 +346,7 @@
     o.classList.add("running");
     tr.timers.push(setTimeout(() => {
       o.classList.remove("running", "on", "true");
+      transitioning = false;
       if (onDone) onDone();
     }, 2050));
   }
@@ -919,6 +923,7 @@
   }
 
   function goRoom(delta) {
+    if (transitioning) return;   /* 전환 연출 중 연타로 방을 건너뛰지 않게 */
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1865,6 +1870,7 @@
     openModal("passwordModal");
   }
   function submitPassword() {
+    if (pwBusy) return;
     const raw = ($("passwordInput").value || "").trim().toUpperCase().replace(/\s+/g, "");
     const want = passwordText().toUpperCase().replace(/\s+/g, "");
     const ok = raw === want || raw === want.replace(/-/g, "");
@@ -1879,6 +1885,7 @@
     }
     msg.textContent = "장이 읽힌다.";
     msg.classList.add("ok");
+    pwBusy = true;
     state.unlocked = true;
     save();
     Sound.sfx.unlock();
@@ -1887,6 +1894,7 @@
       Sound.playBgm();
       const has = Object.keys(prog(2).solved).length > 0 || prog(2).room > 0;
       startStage(2, { resume: has, label: "2단계 · 암호로 입장" });
+      pwBusy = false;
     }, 620);
   }
 
@@ -2000,7 +2008,8 @@
       const pbody = $("puzzleBody");
       if (!pbody) return;
       const clearPuzzleFeedback = () => { const fb = pbody.querySelector(".fb"); if (fb) fb.remove(); };
-      pbody.addEventListener("pointerup", clearPuzzleFeedback, true);
+      /* 오답 피드백은 ‘다시 적을 때’만 지운다. 터치 화면에서 화면을 짚었다고
+         방금 뜬 오답 설명이 사라지면 왜 틀렸는지 읽을 틈이 없다. */
       pbody.addEventListener("input", clearPuzzleFeedback, true);
     })();
     $("dialogue").addEventListener("click", advanceDialogue);
@@ -2055,13 +2064,26 @@
   }
 
   /* ───────────────────────── 초기화 ───────────────────────── */
+  /* 저장된 진행이 깨져 있어도 게임이 열리게 — 칸마다 기대하는 모양으로 되돌린다 */
+  function sanitizeProgress(p) {
+    const base = blankProgress();
+    if (!p || typeof p !== "object") return base;
+    const out = Object.assign(base, p);
+    ["solved", "found", "visited", "hints", "wrong"].forEach((k) => {
+      if (!out[k] || typeof out[k] !== "object") out[k] = {};
+    });
+    out.room = Number.isFinite(out.room) ? Math.max(0, Math.floor(out.room)) : 0;
+    out.endingSeen = !!out.endingSeen;
+    out.tipShownOnce = !!out.tipShownOnce;
+    return out;
+  }
   function init() {
     const saved = loadSave();
     if (saved) {
       Object.assign(state, saved);
       state.progress = state.progress || {};
-      if (!state.progress[1]) state.progress[1] = blankProgress();
-      if (!state.progress[2]) state.progress[2] = blankProgress();
+      state.progress[1] = sanitizeProgress(state.progress[1]);
+      state.progress[2] = sanitizeProgress(state.progress[2]);
       state.traps = state.traps || [];
       /* 저장된 시작 시각은 지난 구간의 시각이다 — 다시 열었으니 타이틀에서부터 새로 잰다.
          (그대로 두면 앱을 닫아 둔 시간이 기록 시간에 더해진다) */

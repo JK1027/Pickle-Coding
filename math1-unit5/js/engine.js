@@ -41,6 +41,7 @@
   let bgFront = "A";
   let nudgeRoomId = null;
   let layoutRaf = 0;
+  const briefLock = { timer: 0, tick: 0, wrap: null };
   const dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [] };
   let endingShown = false;
   let saveDisabled = false;
@@ -118,6 +119,7 @@
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
     Sound.sfx.close();
+    if (el.id === "puzzleModal") cancelBriefLock();
     if (el.id === "explainModal") afterExplanationClosed();
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
@@ -275,6 +277,7 @@
     }
     tr.timers.forEach(clearTimeout);
     tr.timers = [];
+    tr.running = true;
     o.classList.remove("running", "on", "true");
     if (target && target.trueStage) o.classList.add("true");
     o.classList.add("on");
@@ -293,6 +296,7 @@
     o.classList.add("running");
     tr.timers.push(setTimeout(() => {
       o.classList.remove("running", "on", "true");
+      tr.running = false;
       if (onDone) onDone();
     }, 2100));
   }
@@ -1008,6 +1012,7 @@
   }
   function goRoom(delta) {
     const idx = prog().room;
+    if (tr.running) return;   /* 구역 전환 연출 중 — 화살표 한 번에 두 구역을 건너지 않게 */
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
     if (delta > 0 && !roomSolved(currentRoom())) {
@@ -1151,8 +1156,12 @@
 
   /* ───────────────────────── 공통 피드백 ───────────────────────── */
   function feedbackBlock(who, text) {
-    const ch = GAME.characters[who];
-    const name = ch ? ch.name : "작도의 성";
+    /* 대사와 같은 규칙 — 화자가 플레이어("you")면 세운 이름으로, 그림은 주인공 반신으로 */
+    const key = who === "you" ? (GAME.meta.hero || "") : who;
+    const ch = GAME.characters[key];
+    const name = who === "you"
+      ? (state.name || (ch ? ch.name : "나"))
+      : (ch ? ch.name : "작도의 성");
     const img = ch && ch.img
       ? `<span class="fb-portrait" style="background-image:url('${ch.img}')"></span>`
       : `<span class="fb-mono" aria-hidden="true">${esc((name || "?").slice(0, 1))}</span>`;
@@ -1207,13 +1216,35 @@
     const hot = p.wrongStreak[room.id] >= 3;
     if (hot) p.wrongStreak[room.id] = 0;
     save();
-    if (hot) setTimeout(() => lockBriefly($("puzzleBody")), 1400);
+    /* 지연 잠금은 예약만 해 두고, 그 사이에 맞히거나 퍼즐을 닫으면 취소한다 */
+    if (hot) {
+      cancelBriefLock();
+      briefLock.timer = setTimeout(() => lockBriefly($("puzzleBody")), 1400);
+    }
   }
   function resetStreak(room) {
     if (!room) return;
     const p = prog();
     p.wrongStreak = p.wrongStreak || {};
     p.wrongStreak[room.id] = 0;
+    cancelBriefLock();
+  }
+  /* 예약된 잠금 취소 — 퍼즐 완료·모달 닫기·새 퍼즐 열기에서 부른다.
+     취소하지 않으면 맞힌 뒤에 잠금이 뒤늦게 걸리거나, 다음 퍼즐의 #puzzleBody에
+     .locked(pointer-events:none)가 남아 입력이 통째로 막힌다. */
+  function cancelBriefLock() {
+    clearTimeout(briefLock.timer);
+    briefLock.timer = 0;
+    clearInterval(briefLock.tick);
+    briefLock.tick = 0;
+    const body = $("puzzleBody");
+    if (briefLock.wrap && briefLock.wrap.isConnected) briefLock.wrap.remove();
+    briefLock.wrap = null;
+    if (body) {
+      body.classList.remove("locked");
+      const w = body.querySelector(".pz-lock");
+      if (w) w.remove();
+    }
   }
   /* 연속 오답 잠금 — 4초 뒤에 스스로 풀린다 */
   function lockBriefly(bodyEl) {
@@ -1225,12 +1256,20 @@
       + '<span>같은 자리에서 세 번 틀렸다. <em>4</em>초 뒤에 다시 열린다.</span></div>';
     bodyEl.appendChild(wrap);
     bodyEl.classList.add("locked");
+    briefLock.wrap = wrap;
     const em = wrap.querySelector("em");
     let left = 4;
-    const t = setInterval(() => {
+    clearInterval(briefLock.tick);
+    briefLock.tick = setInterval(() => {
       left -= 1;
       if (em) em.textContent = String(Math.max(0, left));
-      if (left <= 0) { clearInterval(t); wrap.remove(); bodyEl.classList.remove("locked"); }
+      if (left <= 0) {
+        clearInterval(briefLock.tick);
+        briefLock.tick = 0;
+        wrap.remove();
+        bodyEl.classList.remove("locked");
+        if (briefLock.wrap === wrap) briefLock.wrap = null;
+      }
     }, 1000);
   }
   function bad(room, who, text, body) {
@@ -1247,6 +1286,7 @@
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
     const _pbody = $("puzzleBody");
+    cancelBriefLock();
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
     const pz = room.puzzle;
@@ -1304,6 +1344,7 @@
 
   function completePuzzle(room) {
     clearFeedback();
+    cancelBriefLock();
     resetStreak(room);
     prog().solved[room.id] = true;
     prog().solvedAt = prog().solvedAt || {};
@@ -1364,6 +1405,7 @@
     list.className = "opt-list";
     body.appendChild(list);
     let answered = false;
+    let wrongBusy = false;
     pz.options.forEach((opt) => {
       const b = document.createElement("button");
       b.type = "button";
@@ -1380,10 +1422,13 @@
           resetStreak(room);
           setTimeout(done, 520);
         } else {
+          /* 선택지 연타로 오답이 여러 번 쌓이지 않게 1.4초 쉼 */
+          if (wrongBusy) return;
+          wrongBusy = true;
           b.classList.add("bad");
           b.querySelector(".opt-mark").textContent = "×";
           bad(room, opt.who, opt.feedback, body);
-          setTimeout(() => { b.classList.remove("bad"); b.querySelector(".opt-mark").textContent = "◇"; }, 1400);
+          setTimeout(() => { wrongBusy = false; b.classList.remove("bad"); b.querySelector(".opt-mark").textContent = "◇"; }, 1400);
         }
       });
       list.appendChild(b);
@@ -1432,7 +1477,9 @@
   /* 입력칸 정리 — 전각 숫자·유니코드 빼기표를 일반 숫자로 바꾸고, 숫자·소수점·앞자리 - ·분수 / 만 남긴다 */
   function cleanNumText(raw, decimalAllowed) {
     let v = String(raw == null ? "" : raw)
-      .replace(/[−–—]/g, "-")
+      .replace(/[−–—－]/g, "-")
+      .replace(/[／⁄]/g, "/")
+      .replace(/[，]/g, ",")
       .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
       .replace(/[．]/g, ".");
     v = v.replace(decimalAllowed ? /[^0-9.\-\/]/g : /[^0-9\-\/]/g, "");
@@ -1446,7 +1493,8 @@
   function parseNum(v) {
     if (v == null) return NaN;
     const s = String(v).trim()
-      .replace(/[−–—]/g, "-")
+      .replace(/[−–—－]/g, "-")
+      .replace(/[／⁄]/g, "/")
       .replace(/[,\s]/g, "")
       .replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
     if (!s) return NaN;
@@ -1463,7 +1511,7 @@
   function readFields(container) {
     const out = {};
     container.querySelectorAll("input[data-key]").forEach((i) => {
-      let v = i.value.trim().replace(/[−–—]/g, "-");
+      let v = i.value.trim().replace(/[−–—－]/g, "-").replace(/[／⁄]/g, "/");
       if (/^\d+\.?\d*-$/.test(v)) v = "-" + v.slice(0, -1);
       out[i.dataset.key] = v;
     });
@@ -1562,6 +1610,7 @@
     const fbBox = feedbackHost(body);
 
     let idx = 0;
+    let wrongBusy = false;
     function markStep(i, ok) {
       const d = bar.querySelector(`.step-dot[data-i="${i}"]`);
       if (d) d.classList.add(ok ? "ok" : "now");
@@ -1586,6 +1635,7 @@
         row.appendChild(btn);
         stepWrap.appendChild(row);
         btn.addEventListener("click", () => {
+          if (btn.disabled) return;
           const vals = readFields(stepWrap);
           if (step.fields.some((f) => vals[f.key] === "")) {
             Sound.sfx.wrong();
@@ -1601,6 +1651,7 @@
           }
           good();
           resetStreak(room);
+          btn.disabled = true;   /* 연타로 두 단계를 건너뛰지 않게 */
           markStep(idx, true);
           idx++;
           setTimeout(renderStep, 380);
@@ -1615,7 +1666,9 @@
           b.className = "opt";
           b.innerHTML = `<span class="opt-mark">◇</span><span>${esc(opt.text)}</span>`;
           b.addEventListener("click", () => {
+            if (list.dataset.done === "1") return;
             if (opt.ok) {
+              list.dataset.done = "1";
               b.classList.add("correct");
               b.querySelector(".opt-mark").textContent = "◆";
               list.querySelectorAll("button").forEach((x) => (x.disabled = true));
@@ -1625,6 +1678,9 @@
               idx++;
               setTimeout(renderStep, 420);
             } else {
+              if (wrongBusy) return;
+              wrongBusy = true;
+              setTimeout(() => { wrongBusy = false; }, 1400);
               bad(room, opt.who, opt.feedback, fbBox);
             }
           });
@@ -2838,17 +2894,21 @@
     }
 
     btn.addEventListener("click", () => {
+      if (btn.disabled) return;
       if (!solvedMirror) {
         if (Math.abs(value - target) > 0.001) {
           const trap = pz.traps && pz.traps[String(value)];
-          if (trap) { bad(room, trap.who, trap.text, fbBox); focusWrongField(document, pz.fields, vals); return; }
-          bad(room, pz.wrong.who, pz.wrong.text, fbBox);
+          if (trap) { bad(room, trap.who, trap.text, fbBox); }
+          else bad(room, pz.wrong.who, pz.wrong.text, fbBox);
+          /* 거울 단계에는 아직 입력 칸이 없다 — 다이얼로 손을 돌려 보내 준다 */
+          try { dial.num.focus({ preventScroll: true }); dial.num.select(); } catch (e) {}
           return;
         }
         solvedMirror = true;
         good();
         resetStreak(room);
-        showFields();
+        btn.disabled = true;
+        setTimeout(() => showFields(), 160);
         return;
       }
       const vals = readFields(body);
@@ -3038,6 +3098,7 @@
       }
       range.addEventListener("input", () => { paintPillar(Number(range.value)); Sound.sfx.tick(); });
       place.addEventListener("click", () => {
+        if (fieldBox) return;   /* 이미 기둥을 세웠다 — 두 번 눌러도 칸이 겹치지 않게 */
         if (!lineDrawn) { Sound.sfx.wrong(); setFeedback(fbBox, "jeongsik", "먼저 수직이등분선을 그어."); return; }
         const d = Number(range.value);
         if (d !== (pz.targetOffset || 3)) {
@@ -3157,6 +3218,7 @@
     /* 판정 단계에서는 검산 버튼을 숨긴다 — 판정 버튼을 가리지 않고 네 쌍 판정에 집중하게 */
     actions.style.display = "none";
     let state = "verdict";  /* verdict → fields → done */
+    let verdictBusy = false;
 
     function triPoints(sides) {
       const [a, b, c] = sides;
@@ -3211,6 +3273,7 @@
     function judge(val) {
       const pair = pairs[idx];
       if (!pair) return;
+      if (verdictBusy) return;
       if (!rotAligned()) {
         /* 조각을 돌려 포개 보지 않고 바로 판정하면, 기믹을 건너뛰지 않게 한 번 짚어 준다 */
         toast("먼저 오른쪽 조각을 돌려 포개 보세요", "warn");
@@ -3218,26 +3281,33 @@
         return;
       }
       if (val === pair.fits) {
+        verdictBusy = true;
         good();
         resetStreak(room);
         aligned = true;
         paint();
-        idx += 1;
-        rot = 38;
-        aligned = false;
-        Sound.sfx.pickup();
-        if (idx >= pairs.length) {
-          state = "fields";
-          showFields();
-          return;
-        }
-        paint();
+        /* "완전히 겹쳤다 / 자투리가 남는다"를 한 호흡 보여 준 뒤 다음 쌍으로 */
+        setTimeout(() => {
+          idx += 1;
+          rot = 38;
+          aligned = false;
+          verdictBusy = false;
+          Sound.sfx.pickup();
+          if (idx >= pairs.length) {
+            state = "fields";
+            showFields();
+            return;
+          }
+          paint();
+        }, 520);
         return;
       }
       const who = pair.fits ? "jeongsik" : "yerin";
       const text = pair.fits
         ? "회전해서 완전히 겹쳤어. 포개지면 합동이야."
         : "낀 각이 아닌 각이면 삼각형이 두 가지로 그려져. 아무리 돌려도 자투리가 남아.";
+      verdictBusy = true;
+      setTimeout(() => { verdictBusy = false; }, 1400);
       bad(room, who, text, fbBox);
     }
     dial.range.addEventListener("input", () => { rot = Number(dial.range.value); aligned = rotAligned(); paint(); Sound.sfx.tick(); });
@@ -3574,7 +3644,11 @@
       openPassword();
     }
   }
+  let passwordBusy = false;
   function openPassword() {
+    passwordBusy = false;
+    $("passwordSubmit").disabled = false;
+    $("passwordInput").disabled = false;
     $("passwordInput").value = "";
     $("passwordMsg").textContent = "";
     $("passwordMsg").classList.remove("ok");
@@ -3595,6 +3669,10 @@
       card.classList.add("shake");
       return;
     }
+    if (passwordBusy) return;
+    passwordBusy = true;   /* 연타로 2단계가 두 번 시작되지 않게 */
+    $("passwordSubmit").disabled = true;
+    $("passwordInput").disabled = true;
     msg.textContent = "문이 열린다.";
     msg.classList.add("ok");
     state.unlocked = true;
@@ -3747,6 +3825,21 @@
       const h = room && room.hotspots.find((x) => x.id === near.dataset.id);
       if (h) onHotspot(room, h, near);
     }, true);
+
+    /* 연속 오답 잠금 중에는 마우스·키보드·스크립트 click() 모두 퍼즐에 닿지 않게 한다
+       (pointer-events:none 은 포인터만 막고 button.click() 은 통과시킨다) */
+    (function () {
+      const pbody = $("puzzleBody");
+      if (!pbody) return;
+      pbody.addEventListener("click", (e) => {
+        if (!pbody.classList.contains("locked")) return;
+        e.preventDefault(); e.stopPropagation();
+      }, true);
+      pbody.addEventListener("keydown", (e) => {
+        if (!pbody.classList.contains("locked")) return;
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); }
+      }, true);
+    })();
 
     /* 틀린 문구가 상태 변경 뒤에 남지 않게 — 퍼즐을 조작하면 피드백을 지운다.
        pointerdown 에서 지우면 그 자리에서 시트가 다시 흘러내려, 그 클릭이 엉뚱한 곳에 떨어진다.

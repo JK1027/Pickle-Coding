@@ -632,7 +632,7 @@ body.teacher .cert-grade-note{font-size:13.5px}
    오답 일시정지 카드 (영역 D)
    · .feed(pointer-events:none인 한 줄 피드백)를 재활용하지 않는다.
      오버레이·카드·버튼 모두 pointer-events:auto를 명시해 확인 버튼 클릭이
-     캔버스로 통과하지 않게 한다(unit2-sign-v2 교훈).
+     캔버스로 통과하지 않게 한다(2단원 뮤즈 버전 교훈).
    · z-index 88: pause(85) 위, help(92) 아래.
    ========================================================================== */
 .wrong{

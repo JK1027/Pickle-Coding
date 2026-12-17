@@ -1104,7 +1104,7 @@
     state.traps.push({ stage: state.stage, room: room.id, who, text, at: Date.now() });
     save();
   }
-  /* 오답 한 번 = 기록 한 번. 같은 방에서 세 번 연속 틀리면 4초 잠근다.
+  /* 오답 한 번 = 기록 한 번. 같은 방에서 세 번 연속 틀리면 3초 잠근다.
      (무작위로 답을 넣어 넘어가는 것을 막는다. 잠금은 다시 풀린다.) */
   function markWrong(room) {
     const p = prog();

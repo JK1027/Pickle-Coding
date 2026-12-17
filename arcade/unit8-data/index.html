@@ -7,8 +7,8 @@
 <meta name="description" content="중1 수학 8단원 자료의 정리와 해석. 관제소로 내려오는 원자료를 계급 칸에 넣어 히스토그램을 키우고, 위조된 도수분포표·상대도수·왜곡 그래프를 찾아 '적발!' 도장을 찍는 5스테이지 데이터 팩트체크 아케이드.">
 <meta name="theme-color" content="#fff8e6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff8e6'/%3E%3Crect x='7' y='17' width='4' height='8' rx='1.5' fill='%234dabf7'/%3E%3Crect x='13' y='12' width='4' height='13' rx='1.5' fill='%23ffc53d'/%3E%3Crect x='19' y='8' width='4' height='17' rx='1.5' fill='%238b7cf0'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../css/arcade.css?v=3">
-<link rel="stylesheet" href="./park.css?v=6">
+<link rel="stylesheet" href="../css/arcade.css?v=4">
+<link rel="stylesheet" href="./park.css?v=8">
 </head>
 <body>
 
@@ -29,10 +29,16 @@
         <h1>데이터 팩트체크<span class="sub">통계 관제소</span></h1>
         <p class="lead">통계 관제소에 원자료가 밀려옵니다. <b>숫자를 계급 칸에 넣어</b> 히스토그램을 키우고, <b>위조된 보고서</b>를 찾아 <b>'적발!' 도장</b>을 찍으세요. 도수와 비율, 계급값, 도수분포다각형까지 손으로 확인합니다.</p>
         <div class="facts">
-          <span>5스테이지 · 검사 23건</span>
+          <span id="fact-count">5스테이지 · 검사 23건</span>
           <span>줄기와 잎 · 계급</span>
           <span>상대도수 · 왜곡 그래프</span>
           <span>약 15~20분</span>
+        </div>
+        <div class="diff-pick" id="diff-pick" data-level="1" role="radiogroup" aria-label="난이도 선택" aria-describedby="diff-note">
+          <span class="dp-k">난이도</span>
+          <button class="dp-chip on" type="button" data-level="1" role="radio" aria-checked="true" tabindex="0" aria-label="1단계 쉬움 — 개념을 확인하는 문항, 자료가 천천히 내려오고 제한 시간이 넉넉함, 보스 결계 2겹"><b>1단계</b><em>쉬움</em></button>
+          <button class="dp-chip" type="button" data-level="2" role="radio" aria-checked="false" tabindex="-1" aria-label="2단계 도전 — 기존 문항과 원래 낙하 속도, 원래 제한 시간, 보스 결계 3겹"><b>2단계</b><em>도전</em></button>
+          <span class="dp-note" id="diff-note">개념 확인 문항 · 느린 자료 낙하 · 제한 시간 여유 · 보스 결계 2겹</span>
         </div>
         <div class="t-cta">
           <button class="btn lime xl" id="btn-start" type="button">관제 시작 <span class="k">Enter</span></button>
@@ -94,6 +100,7 @@
         <div class="hud">
           <button class="icon-btn" id="btn-home" aria-label="나가기">✕</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">줄기와 잎 그림</span></div>
+          <span class="hud-lv" id="hud-lv">1단계</span>
           <div class="dots" id="hud-dots"></div>
           <span class="hud-time" id="hud-time">60</span>
           <div class="hud-res">
@@ -198,7 +205,8 @@
       <div class="help-row"><span>마지막 검사 뒤 다음으로</span><kbd>Enter</kbd></div>
       <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
       <div class="help-row"><span>잠깐 멈춤</span><kbd>Esc · ✕</kbd></div>
-      <p class="help-note">자료가 <b>바닥에 닿기 전에</b> 맞는 칸을 누르면 히스토그램 막대가 자랍니다. 보고서 검사에서는 <b>위조된 한 곳</b>을 탭하면 <b>'적발!'</b> 도장이 찍혀요. 틀려도 수업 모드에서는 <b>긴급 재수사</b>로 이어집니다.</p>
+      <div class="help-row"><span>지금 단계</span><kbd id="help-level">1단계(쉬움)</kbd></div>
+      <p class="help-note">자료가 <b>바닥에 닿기 전에</b> 맞는 칸을 누르면 히스토그램 막대가 자랍니다. 보고서 검사에서는 <b>위조된 한 곳</b>을 탭하면 <b>'적발!'</b> 도장이 찍혀요. 틀려도 수업 모드에서는 <b>긴급 재수사</b>로 이어집니다.<br><b>1단계(쉬움)</b>는 개념을 확인하는 문항에 자료가 천천히 내려오고 제한 시간이 넉넉해요. <b>2단계(도전)</b>은 기존 문항·원래 속도입니다. 단계는 타이틀 화면에서 바꿉니다.</p>
       <p class="help-guide-name" id="help-guide-name"></p>
       <div class="help-guide" id="help-guide"></div>
     </div>
@@ -229,11 +237,11 @@
 <div class="combo-pop" id="combo-pop"></div>
 <div class="toast" id="toast"></div>
 
-<script src="../js/save.js?v=2"></script>
-<script src="../js/report.js?v=6"></script>
-<script src="./js/data.js?v=4"></script>
-<script src="./js/art.js?v=5"></script>
-<script src="./js/audio.js?v=3"></script>
-<script src="./js/engine.js?v=7"></script>
+<script src="../js/save.js?v=3"></script>
+<script src="../js/report.js?v=7"></script>
+<script src="./js/data.js?v=6"></script>
+<script src="./js/art.js?v=6"></script>
+<script src="./js/audio.js?v=4"></script>
+<script src="./js/engine.js?v=9"></script>
 </body>
 </html>

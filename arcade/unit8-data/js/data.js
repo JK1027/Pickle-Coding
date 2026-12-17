@@ -10,6 +10,8 @@
   var CODES = {
     'stem-leaf-swap': { label: '줄기와 잎을 바꿔 읽음', note: '잎은 일의 자리 한 자리, 줄기는 앞자리예요. 34는 3줄기 4잎입니다.' },
     'stem-count': { label: '원자료 개수 헷갈림', note: '원자료의 개수는 잎의 개수를 모두 더한 값이에요. 줄기 수가 아닙니다.' },
+    'class-count': { label: '계급의 개수 세기 오류', note: '계급의 개수는 표의 계급 줄 수예요. 10~20 · 20~30 · 30~40이면 3개입니다.' },
+    'freq-sum': { label: '도수 합에서 빈칸 계산 오류', note: '빈칸의 도수 = 합계 − (다른 계급의 도수)예요. 12 − 4 − 3 = 5명입니다.' },
     'boundary-eq': { label: '계급 경계값을 앞 계급에 넣음', note: "20은 '20 이상' 계급에 들어가요. 경계값은 아래 계급의 시작입니다." },
     'class-misplace': { label: '계급 구간을 잘못 봄', note: '계급은 (시작 이상 ~ 끝 미만)이에요. 숫자가 어느 구간에 있는지 다시 보세요.' },
     'class-value': { label: '계급값 계산 오류', note: '계급값은 (계급의 양 끝값의 합) ÷ 2예요. 30~40의 계급값은 35입니다.' },
@@ -456,6 +458,348 @@
     }
   ];
 
+  /* ------------------------------------------------------- 1단계(쉬움) 사본
+     1단계는 "개념 하나 확인" 수준의 문항만 쓰고, 자료가 천천히 내려오며 판정
+     제한 시간도 넉넉하다. 2단계는 위 STAGES 원본 그대로(기존 문항·낙하 속도·제한).
+     easyOf 에 어느 스테이지의 사본인지 남겨 두어 리포트·디버그에서 구분한다. */
+  var EASY = {
+    0: {
+      clock: 8.6,
+      cardClock: 22,
+      rounds: [
+        {
+          kind: 'file', fall: 8.6,
+          prompt: '원자료를 앞자리가 맞는 <b>줄기</b> 칸에 넣으세요 — 천천히 내려옵니다',
+          nums: [3, 7, 8, 12, 15, 17, 21, 24, 31]
+        },
+        {
+          kind: 'card', ask: 'wrong',
+          prompt: '위조 보고서 — 잎의 <b>순서가 흐트러진 곳</b> 하나에 도장을 찍으세요',
+          card: {
+            type: 'leaf',
+            rows: [
+              { stem: '0', leaves: [3, 7, 8] },
+              { stem: '1', leaves: [2, 5, 3] },
+              { stem: '2', leaves: [1, 4, 9] },
+              { stem: '3', leaves: [1] }
+            ]
+          },
+          spots: [{ r: 1, k: 2 }],
+          answer: 0,
+          code: 'stem-leaf-swap'
+        },
+        {
+          kind: 'card', ask: 'right',
+          prompt: '<b>1줄기 5잎</b>이 나타내는 수를 고르세요',
+          card: {
+            type: 'claim',
+            lead: '줄기 1 · 잎 5',
+            leafRows: [
+              { stem: '0', leaves: [3, 7] },
+              { stem: '1', leaves: [2, 5, 8] },
+              { stem: '2', leaves: [1, 4] }
+            ],
+            claims: ['15', '51', '105'],
+            groups: []
+          },
+          spots: [{ c: 0 }],
+          answer: 0,
+          code: 'stem-leaf-swap'
+        },
+        {
+          kind: 'card', ask: 'right',
+          prompt: '이 그림의 <b>원자료 개수</b>는 몇 개일까요? 잎을 하나씩 세어 보세요',
+          card: {
+            type: 'claim',
+            lead: '잎의 개수를 모두 더하면 원자료의 개수',
+            leafRows: [
+              { stem: '0', leaves: [3, 7, 8] },
+              { stem: '1', leaves: [2, 5] },
+              { stem: '2', leaves: [1, 4] }
+            ],
+            claims: ['7개', '8개', '9개'],
+            groups: []
+          },
+          spots: [{ c: 0 }],
+          answer: 0,
+          code: 'stem-count'
+        }
+      ]
+    },
+
+    1: {
+      clock: 8.4,
+      cardClock: 22,
+      rounds: [
+        {
+          kind: 'file', fall: 8.4,
+          prompt: '숫자를 알맞은 <b>계급 칸</b>에 넣으세요 — 20과 30은 어느 칸일까요?',
+          nums: [12, 14, 18, 20, 25, 30, 33, 42]
+        },
+        {
+          kind: 'card', ask: 'right',
+          prompt: '이 표의 <b>계급은 모두 몇 개</b>일까요?',
+          card: {
+            type: 'claim',
+            lead: '계급 10 ~ 20 · 20 ~ 30 · 30 ~ 40',
+            claims: ['2개', '3개', '4개'],
+            groups: []
+          },
+          spots: [{ c: 1 }],
+          answer: 0,
+          code: 'class-count'
+        },
+        {
+          kind: 'card', ask: 'right',
+          prompt: '이 표의 <b>계급의 크기</b>는 얼마일까요?',
+          card: {
+            type: 'claim',
+            lead: '계급 20 ~ 30, 30 ~ 40, 40 ~ 50',
+            claims: ['10', '20', '30'],
+            groups: []
+          },
+          spots: [{ c: 0 }],
+          answer: 0,
+          code: 'class-size'
+        },
+        {
+          kind: 'card', ask: 'right',
+          prompt: '합계가 <b>12명</b>일 때, 빈칸 계급의 도수는?',
+          card: {
+            type: 'claim',
+            lead: '10 ~ 20: 4명 · 20 ~ 30: ? · 30 ~ 40: 3명 · 합계 12명',
+            claims: ['4명', '5명', '6명'],
+            groups: []
+          },
+          spots: [{ c: 1 }],
+          answer: 0,
+          code: 'freq-sum'
+        },
+        {
+          kind: 'card', ask: 'wrong',
+          prompt: '<b>계급값</b>이 틀린 칸 하나를 찾아 도장을 찍으세요',
+          card: {
+            type: 'table',
+            head: ['계급', '도수', '계급값'],
+            rows: [
+              ['10 ~ 20', '3', '15'],
+              ['20 ~ 30', '4', '25'],
+              ['30 ~ 40', '2', '30'],
+              ['40 ~ 50', '1', '45']
+            ],
+            foot: '합계 10'
+          },
+          spots: [{ r: 2, c: 2 }],
+          answer: 0,
+          code: 'class-value'
+        }
+      ]
+    },
+
+    2: {
+      clock: 8.2,
+      cardClock: 20,
+      rounds: [
+        {
+          kind: 'file', fall: 8.2,
+          prompt: '자료를 계급에 넣어 <b>히스토그램 막대</b>를 키우세요 — 천천히 내려옵니다',
+          nums: [2, 5, 9, 13, 16, 22, 27, 34, 41]
+        },
+        {
+          kind: 'card', ask: 'right',
+          prompt: '<b>도수가 가장 큰 계급</b>의 막대를 탭하세요',
+          card: {
+            type: 'bars',
+            labels: ['0~10', '10~20', '20~30', '30~40', '40~50'],
+            values: [2, 5, 6, 4, 1],
+            line: false,
+            clipped: false,
+            foot: '막대 높이 = 도수'
+          },
+          spots: [{ i: 2 }, { i: 0 }, { i: 1 }, { i: 3 }, { i: 4 }],
+          answer: 0,
+          code: 'max-class'
+        },
+        {
+          kind: 'card', ask: 'right',
+          prompt: '계급의 크기 10, 도수의 합 10 — <b>히스토그램 넓이의 합</b>은?',
+          card: {
+            type: 'claim',
+            lead: '넓이의 합 = 계급의 크기 × 도수의 합',
+            claims: ['10', '20', '100'],
+            groups: []
+          },
+          spots: [{ c: 2 }],
+          answer: 0,
+          code: 'area-sum'
+        },
+        {
+          kind: 'card', ask: 'right',
+          prompt: '<b>도수분포다각형</b>의 양 끝 계급의 도수는 얼마일까요?',
+          card: {
+            type: 'claim',
+            lead: '다각형의 양 끝을 닫는 값',
+            claims: ['0', '전체 도수', '가장 큰 도수'],
+            groups: []
+          },
+          spots: [{ c: 0 }],
+          answer: 0,
+          code: 'polygon-close'
+        }
+      ]
+    },
+
+    3: {
+      clock: 8.0,
+      cardClock: 20,
+      rounds: [
+        {
+          kind: 'card', ask: 'right',
+          prompt: '총도수 20명 중 6명 — 이 계급의 <b>상대도수</b>는?',
+          card: {
+            type: 'claim',
+            lead: '상대도수 = 도수 ÷ 총도수',
+            claims: ['0.3', '0.6', '3'],
+            groups: []
+          },
+          spots: [{ c: 0 }],
+          answer: 0,
+          code: 'rel-wrong'
+        },
+        {
+          kind: 'card', ask: 'right',
+          prompt: '상대도수 <b>0.4</b>가 뜻하는 것은?',
+          card: {
+            type: 'claim',
+            lead: '어느 계급의 상대도수 0.4',
+            claims: ['학생 4명', '전체의 40%', '전체의 4%'],
+            groups: []
+          },
+          spots: [{ c: 1 }],
+          answer: 0,
+          code: 'count-vs-rate'
+        },
+        {
+          kind: 'card', ask: 'wrong',
+          prompt: '표의 <b>합계 칸</b>을 검사하세요 — 위조된 곳에 도장!',
+          card: {
+            type: 'table',
+            head: ['계급', '도수', '상대도수'],
+            rows: [
+              ['0 ~ 2', '2', '0.2'],
+              ['2 ~ 4', '3', '0.3'],
+              ['4 ~ 6', '4', '0.4'],
+              ['6 ~ 8', '1', '0.1']
+            ],
+            foot: '합계 10  |  100'
+          },
+          spots: [{ foot: true }],
+          answer: 0,
+          code: 'relative-sum-100'
+        },
+        {
+          kind: 'card', ask: 'right',
+          prompt: '<b>상대도수가 가장 큰</b> 막대를 탭하세요',
+          card: {
+            type: 'bars',
+            labels: ['0~2', '2~4', '4~6', '6~8'],
+            values: [20, 30, 40, 10],
+            unit: '%',
+            line: false,
+            clipped: false,
+            foot: '상대도수를 백분율로 표시'
+          },
+          spots: [{ i: 2 }, { i: 0 }, { i: 1 }, { i: 3 }],
+          answer: 0,
+          code: 'max-class'
+        }
+      ]
+    },
+
+    4: {
+      clock: 8.0,
+      cardClock: 20,
+      boss: 2,
+      rounds: [
+        {
+          kind: 'file', fall: 8.0,
+          prompt: 'A반 자료를 계급 칸에 넣으세요 — 20은 어느 칸일까요?',
+          nums: [6, 12, 18, 20, 25, 31, 37, 44]
+        },
+        {
+          kind: 'card', ask: 'wrong',
+          prompt: '두 반 비교 보고서 — <b>잘못된 설명</b>을 찾아 도장을 찍으세요',
+          card: {
+            type: 'claim',
+            lead: 'A반 50명 중 10명 · B반 20명 중 8명이 만족',
+            claims: ['A반이 만족 비율이 더 높다', 'B반이 만족 비율이 더 높다'],
+            groups: [
+              { name: 'A반', n: 50, hit: 10, color: 'sky' },
+              { name: 'B반', n: 20, hit: 8, color: 'violet' }
+            ]
+          },
+          spots: [{ c: 0 }, { c: 1 }],
+          answer: 0,
+          code: 'count-vs-rate'
+        },
+        {
+          kind: 'card', ask: 'wrong',
+          prompt: '세로축이 수상한 그래프 — <b>위조된 곳</b>에 도장!',
+          card: {
+            type: 'bars',
+            labels: ['1반', '2반', '3반', '4반'],
+            values: [6, 8, 5, 3],
+            clipped: true,
+            line: false,
+            foot: '세로축 2에서 시작'
+          },
+          spots: [{ axis: true }, { i: 1 }, { i: 0 }],
+          answer: 0,
+          code: 'axis-clip'
+        },
+        {
+          kind: 'card', ask: 'right',
+          prompt: '총도수가 다른 두 반을 비교할 때 옳은 방법은?',
+          card: {
+            type: 'claim',
+            lead: 'A반 40명 · B반 20명',
+            claims: ['도수가 큰 반이 비율도 크다', '상대도수로 비교한다'],
+            groups: [
+              { name: 'A반', n: 40, hit: 12, color: 'sky' },
+              { name: 'B반', n: 20, hit: 8, color: 'violet' }
+            ]
+          },
+          spots: [{ c: 1 }],
+          answer: 0,
+          code: 'count-vs-rate'
+        }
+      ]
+    }
+  };
+
+  var LEVELS = [
+    { id: 1, name: '1단계', tag: '쉬움', note: '개념 확인 문항 · 느린 자료 낙하 · 제한 시간 여유 · 보스 결계 2겹' },
+    { id: 2, name: '2단계', tag: '도전', note: '기존 문항 · 원래 낙하 속도 · 원래 제한 시간 · 보스 결계 3겹' }
+  ];
+
+  function makeEasy(st, i) {
+    var e = EASY[i];
+    if (!e) return st;
+    var out = {};
+    Object.keys(st).forEach(function (k) { out[k] = st[k]; });
+    out.rounds = e.rounds || st.rounds;
+    if (e.clock) out.clock = e.clock;
+    if (e.cardClock) out.cardClock = e.cardClock;
+    if (e.boss) out.boss = e.boss;
+    out.easyOf = i;
+    return out;
+  }
+
+  var STAGES_EASY = STAGES.map(makeEasy);
+
+  function stagesFor(lv) { return lv === 1 ? STAGES_EASY : STAGES; }
+  function levelInfo(lv) { return LEVELS[lv === 1 ? 0 : 1]; }
+
   /* ------------------------------------------------------- 무한·타임어택 생성기 */
   var rnd = function (a, b) { return a + Math.floor(Math.random() * (b - a + 1)); };
   var pick = function (arr) { return arr[Math.floor(Math.random() * arr.length)]; };
@@ -469,8 +813,8 @@
   }
 
   /* 계급값 오류 */
-  function genClassValue() {
-    var n = 4, rows = [], start = 10, width = 10, bad = rnd(1, 3);
+  function genClassValue(lv) {
+    var n = 4, rows = [], start = 10, width = lv === 1 ? 10 : 10, bad = rnd(1, 3);
     for (var i = 0; i < n; i++) {
       var f = start + i * width, t = f + width;
       rows.push([f + ' ~ ' + t, String(rnd(2, 7)), i === bad ? String(t) : String((f + t) / 2)]);
@@ -483,10 +827,12 @@
     };
   }
 
-  /* 상대도수 오류 (표의 한 칸) */
-  function genRelWrong() {
-    var total = 20, doList, i;
-    var raw = [4, 6, 8, 2], perm = [0, 1, 2, 3];
+  /* 상대도수 오류 (표의 한 칸) — 1단계는 총도수 10이라 암산 한 번이면 끝난다 */
+  function genRelWrong(lv) {
+    var total = lv === 1 ? 10 : 20;
+    var raw = lv === 1 ? [2, 3, 4, 1] : [4, 6, 8, 2];
+    var doList, i;
+    var perm = [0, 1, 2, 3];
     for (i = perm.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = perm[i]; perm[i] = perm[j]; perm[j] = t; }
     doList = perm.map(function (k) { return raw[k]; });
     var rows = [], bad = rnd(0, 3);
@@ -510,8 +856,10 @@
   }
 
   /* 상대도수 합계 오류 */
-  function genRelSum() {
-    var total = 20, doList = [4, 6, 8, 2], rows = [], i;
+  function genRelSum(lv) {
+    var total = lv === 1 ? 10 : 20;
+    var doList = lv === 1 ? [2, 3, 4, 1] : [4, 6, 8, 2];
+    var rows = [], i;
     for (i = 0; i < 4; i++) {
       var f = i * 2;
       rows.push([f + ' ~ ' + (f + 2), String(doList[i]), (doList[i] / total).toFixed(2).replace(/0$/, '')]);
@@ -519,7 +867,7 @@
     return {
       kind: 'card', ask: 'wrong',
       prompt: '표의 <b>합계 칸</b>을 검사하세요 — 위조된 곳에 도장!',
-      card: { type: 'table', head: ['계급', '도수', '상대도수'], rows: rows, foot: '합계 ' + total + '  |  ' + (Math.random() < 0.5 ? '1.2' : '100') },
+      card: { type: 'table', head: ['계급', '도수', '상대도수'], rows: rows, foot: '합계 ' + total + '  |  ' + (lv === 1 ? '100' : (Math.random() < 0.5 ? '1.2' : '100')) },
       spots: [{ foot: true }], answer: 0, code: 'relative-sum-100'
     };
   }
@@ -538,8 +886,31 @@
     };
   }
 
-  /* 도수 vs 비율 */
-  function genCountVsRate() {
+  /* 도수 vs 비율 — 1단계는 총도수 50·100 대 20, 비율 차이도 크게 잡아 한눈에 보인다 */
+  function genCountVsRate(lv) {
+    if (lv === 1) {
+      var easyA = pick([50, 100]), easyB = 20;
+      var hi = Math.random() < 0.5;
+      var rHi = 0.4, rLo = 0.2;
+      var aR = hi ? rLo : rHi, bR = hi ? rHi : rLo;
+      var ah1 = Math.round(easyA * aR), bh1 = Math.round(easyB * bR);
+      return {
+        kind: 'card', ask: 'right',
+        prompt: '두 반의 만족 비율, <b>어느 쪽이 더 높을까요?</b>',
+        card: {
+          type: 'claim',
+          lead: 'A반 ' + easyA + '명 중 ' + ah1 + '명 · B반 ' + easyB + '명 중 ' + bh1 + '명',
+          claims: ['A반 (' + Math.round(ah1 / easyA * 100) + '%)', 'B반 (' + Math.round(bh1 / easyB * 100) + '%)'],
+          groups: [
+            { name: 'A반', n: easyA, hit: ah1, color: 'sky' },
+            { name: 'B반', n: easyB, hit: bh1, color: 'violet' }
+          ]
+        },
+        spots: [{ c: 0 }, { c: 1 }],
+        answer: ah1 / easyA > bh1 / easyB ? 0 : 1,
+        code: 'count-vs-rate'
+      };
+    }
     var an = pick([30, 40, 50]), bn = pick([20, 25, 30]);
     var aRate, bRate, tries = 0;
     do {
@@ -575,7 +946,7 @@
   }
 
   /* 다각형 닫힘 */
-  function genPolygon() {
+  function genPolygon(lv) {
     var vals = [rnd(2, 4), rnd(4, 7), rnd(4, 7), rnd(2, 5), rnd(1, 3)];
     return {
       kind: 'card', ask: 'wrong',
@@ -586,8 +957,8 @@
     };
   }
 
-  /* 줄기와 잎 위조 */
-  function genStemLeaf() {
+  /* 줄기와 잎 위조 — 1단계는 흐트러진 잎이 더 크게 벌어져 눈으로 바로 보인다 */
+  function genStemLeaf(lv) {
     var rows = [
       { stem: '0', leaves: [rnd(4, 6), rnd(7, 9)] },
       { stem: '1', leaves: [rnd(1, 3), rnd(4, 6)] },
@@ -598,8 +969,8 @@
     var target = rnd(1, 2);
     var row = rows[target];
     var last = row.leaves[row.leaves.length - 1];
-    var wrongLeaf = Math.max(0, Math.min(last - 1, rnd(0, 2)));
-    if (wrongLeaf >= last) wrongLeaf = last - 1;
+    var wrongLeaf = Math.max(0, Math.min(last - 1, rnd(0, lv === 1 ? 1 : 2)));
+    if (wrongLeaf >= last) wrongLeaf = Math.max(0, last - 1);
     row.leaves.push(wrongLeaf);
     return {
       kind: 'card', ask: 'wrong',
@@ -611,10 +982,11 @@
     };
   }
 
-  /* 파일(분류) 생성 — 계급 5개 */
-  function genFile(fall) {
+  /* 파일(분류) 생성 — 계급 5개. 1단계는 자료 수를 줄인다. */
+  function genFile(fall, lv) {
     var bins = binsOf(5, 10, 10), nums = [], i;
-    for (i = 0; i < 10; i++) {
+    var n = lv === 1 ? 8 : 10;
+    for (i = 0; i < n; i++) {
       var b = pick(bins);
       nums.push(rnd(b.from, b.to - 1));
     }
@@ -630,11 +1002,15 @@
     sub: '통계 관제소',
     unitLabel: '8단원 · 자료의 정리와 해석',
     stages: STAGES,
+    stagesEasy: STAGES_EASY,
+    stagesFor: stagesFor,
+    levels: LEVELS,
+    levelInfo: levelInfo,
     codes: CODES,
     binsOf: binsOf,
     genCard: function (level) {
       var g = GENS[Math.floor(Math.random() * GENS.length)];
-      return g();
+      return g(level === 1 ? 1 : 2);
     },
     genFile: genFile
   };

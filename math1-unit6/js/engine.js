@@ -1392,7 +1392,7 @@
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
-        input.value = cleanNumText(input.value, !!f.decimal);
+        input.value = cleanNumText(input.value, true); /* 소수점은 어느 칸에서나 받아 둔다 — 360.0도 읽는다 */
         clearFeedback();
       });
       input.addEventListener("keydown", (e) => {
@@ -1409,7 +1409,7 @@
     /* 입력 형식 안내 — 무엇을 어떻게 적는지 칸 옆에서 바로 보이게 */
     const guide = document.createElement("div");
     guide.className = "input-guide";
-    guide.textContent = "숫자만 적으세요 · 단위(도·cm·개)는 빼고 · 분수는 1/2처럼 적어도 됩니다";
+    guide.textContent = "숫자만 적으세요 · 단위(도·cm·개)를 붙여도 숫자만 읽습니다 · 분수는 1/2처럼 적어도 됩니다";
     container.appendChild(guide);
     return grid;
   }

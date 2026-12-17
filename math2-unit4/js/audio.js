@@ -10,6 +10,7 @@ const Sound = (() => {
   let bgmVolume = 0.45;
   let bgm = null;
   let unlocked = false;
+  let sfxMaster = null;   /* 효과음도 음량 슬라이더를 따른다 — 음량 0이면 무음 */
 
   function ensureCtx() {
     if (ctx) return ctx;
@@ -17,12 +18,27 @@ const Sound = (() => {
     if (!AC) return null;
     try {
       ctx = new AC();
+      sfxMaster = ctx.createGain();
+      sfxMaster.gain.value = sfxGain();
+      sfxMaster.connect(ctx.destination);
     } catch (e) {
       ctx = null;
       window.__audioFailed = true;
     }
     return ctx;
   }
+
+  /* 45%를 기준(1.0)으로 삼아 지금까지의 크기를 유지하고, 0이면 무음 */
+  function sfxGain() {
+    if (bgmVolume <= 0) return 0;
+    return Math.min(1, bgmVolume / 0.45);
+  }
+  function applySfxGain() {
+    if (sfxMaster && ctx) {
+      try { sfxMaster.gain.setTargetAtTime(sfxGain(), ctx.currentTime, 0.02); } catch (e) { sfxMaster.gain.value = sfxGain(); }
+    }
+  }
+  function dest(node) { node.connect(sfxMaster || ctx.destination); }
 
   function resume() {
     const c = ensureCtx();
@@ -52,7 +68,7 @@ const Sound = (() => {
       node = f;
     }
     node.connect(g);
-    g.connect(ctx.destination);
+    dest(g);
     const t0 = ctx.currentTime + start;
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(gain, t0 + attack);
@@ -75,7 +91,7 @@ const Sound = (() => {
     f.Q.value = q;
     const g = ctx.createGain();
     g.gain.value = gain;
-    src.connect(f); f.connect(g); g.connect(ctx.destination);
+    src.connect(f); f.connect(g); dest(g);
     src.start(ctx.currentTime + start);
   }
 
@@ -90,7 +106,7 @@ const Sound = (() => {
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(gain, t0 + Math.min(0.08, dur * 0.2));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(g); g.connect(ctx.destination);
+    osc.connect(g); dest(g);
     osc.start(t0); osc.stop(t0 + dur + 0.05);
   }
 
@@ -158,7 +174,7 @@ const Sound = (() => {
       g.gain.setValueAtTime(0.0001, t0);
       g.gain.exponentialRampToValueAtTime(0.05, t0 + 0.16);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.0);
-      osc.connect(f); f.connect(g); g.connect(ctx.destination);
+      osc.connect(f); f.connect(g); dest(g);
       osc.start(t0); lfo.start(t0);
       osc.stop(t0 + 1.05); lfo.stop(t0 + 1.05);
       noise(0.03, 0.45, 0.02, 340);
@@ -195,7 +211,7 @@ const Sound = (() => {
       const g = ctx.createGain();
       osc.type = "sawtooth";
       osc.frequency.value = 62;
-      osc.connect(g); g.connect(ctx.destination);
+      osc.connect(g); dest(g);
       g.gain.setValueAtTime(0.0001, t0);
       g.gain.exponentialRampToValueAtTime(0.012, t0 + 0.2);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.4);
@@ -236,7 +252,9 @@ const Sound = (() => {
     if (!bgm) return;
     const from = bgm.volume;
     const t0 = performance.now();
+    const my = ++fadeToken;   /* 연달아 누를 때 예전 페이드가 새 값을 덮어쓰지 않게 */
     function step(t) {
+      if (my !== fadeToken) return;
       const k = Math.min(1, (t - t0) / ms);
       bgm.volume = Math.max(0, Math.min(1, from + (target - from) * k));
       if (k < 1) requestAnimationFrame(step);
@@ -248,6 +266,7 @@ const Sound = (() => {
   /* 덕킹 — 해제음·문소리 같은 효과음이 BGM에 묻히지 않게 잠깐 내렸다 올린다.
      자물쇠가 열리는 순간(효과음 4~5개가 겹친다)과 방을 넘는 순간(종이·문소리)에 쓴다. */
   let duckTimer = 0;
+  let fadeToken = 0;
   function duck(holdMs = 900, factor = 0.55) {
     if (!bgm || !bgmOn || bgm.volume <= 0.01) return;
     const base = bgmVolume;
@@ -273,6 +292,8 @@ const Sound = (() => {
     initBgm, playBgm, stopBgm,
     /* 검수용 — 지금 BGM 볼륨(페이드·덕킹 검증에 쓴다) */
     get bgmNow() { return bgm ? bgm.volume : -1; },
+    get bgmPaused() { return bgm ? bgm.paused : null; },
+    get sfxNow() { return sfxMaster ? sfxMaster.gain.value : -1; },
     get bgmTarget() { return bgmVolume; },
     get bgmOn() { return bgmOn; },
     get unlocked() { return unlocked; },
@@ -280,7 +301,12 @@ const Sound = (() => {
     setSfx(on) { sfxOn = !!on; },
     setVolume(v) {
       bgmVolume = Math.max(0, Math.min(1, v));
-      if (bgm && bgmOn) fadeBgm(bgmVolume, 300);
+      applySfxGain();
+      if (!bgm || !bgmOn) return;
+      if (bgmVolume <= 0) { fadeBgm(0, 300); return; }
+      /* 0에서 올리면 멈춰 있던 BGM을 다시 틀어야 한다 */
+      if (bgm.paused) playBgm();
+      else fadeBgm(bgmVolume, 300);
     },
     get state() { return { bgmOn, sfxOn, bgmVolume }; },
   };

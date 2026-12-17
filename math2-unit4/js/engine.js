@@ -369,6 +369,7 @@
       $("setSfx").classList.toggle("on", state.sfx);
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
+      if ($("setVolPct")) $("setVolPct").textContent = Math.round(state.vol * 100) + "%";
     }
     const row = $("stage2CodeRow");
     if (row) row.hidden = !state.unlocked;
@@ -3566,10 +3567,14 @@
       state.bgm = !state.bgm; Sound.setBgm(state.bgm); syncTitleControls(); save();
     });
     $("setSfx").addEventListener("click", () => {
-      state.sfx = !state.sfx; Sound.setSfx(state.sfx); syncTitleControls(); Sound.sfx.click(); save();
+      /* 효과음을 끄기 직전에 한 번 들려준다 — 끄고 나면 눌러도 무음이라 확인이 안 된다 */
+      if (state.sfx) Sound.sfx.click();
+      state.sfx = !state.sfx; Sound.setSfx(state.sfx); syncTitleControls(); save();
     });
     $("setVol").addEventListener("input", (e) => {
-      state.vol = Number(e.target.value) / 100; Sound.setVolume(state.vol); save();
+      state.vol = Number(e.target.value) / 100; Sound.setVolume(state.vol);
+      if ($("setVolPct")) $("setVolPct").textContent = Math.round(state.vol * 100) + "%";
+      save();
     });
     $("showCodeBtn").addEventListener("click", () => {
       if (!state.unlocked) {   /* 1단계를 끝내기 전에는 암호를 꺼내 주지 않는다 */
@@ -3665,10 +3670,8 @@
       const pbody = $("puzzleBody");
       if (!pbody) return;
       const clearPuzzleFeedback = () => { const fb = pbody.querySelector(".fb"); if (fb) fb.remove(); };
-      /* 피드백은 '누른 뒤'에 지운다. pointerdown에서 지우면 그 순간 시트 높이가 줄어
-         (가운데·아래 정렬된 카드가 움직여) 손가락을 떼기 전에 보기가 밀리고,
-         그 탭이 통째로 먹힌다. */
-      pbody.addEventListener("pointerup", clearPuzzleFeedback, true);
+      /* 피드백은 "다시 적을 때"에만 지운다. 화면을 짚는 것만으로 지우면
+         손가락으로 문구를 따라 읽다가 사라진다(태블릿·휴대폰). */
       pbody.addEventListener("input", clearPuzzleFeedback, true);
     })();
     $("dialogue").addEventListener("click", advanceDialogue);

@@ -133,6 +133,16 @@
   function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function clamp(v, a, b) { return !(v >= a) ? a : (v > b ? b : v); } /* NaN도 하한으로 — NaN 전파 차단 */
   function fin(v, d) { return (typeof v === 'number' && isFinite(v)) ? v : d; }
+  /* [R6] 클래스 쓰기 단일 창구 — 브라우저는 값이 같아도(예: 없는 'show'를 remove)
+     class 속성 변경 레코드를 남긴다. 그래서 MutationObserver가 감시하는 요소
+     (토스트·body·화면·일시정지·도움말·오답 카드)에 값이 실제로 달라지지 않는데도
+     class를 쓰면, 감시 콜백이 자기 변경을 다시 받아 끝없이 재예약되며 화면이
+     멈춘다(2026-12-17 프리즈의 원인). 값이 다를 때만 쓴다. */
+  function clsSet(node, name, on) {
+    if (!node || !node.classList) return;
+    if (node.classList.contains(name) === !!on) return;
+    if (on) node.classList.add(name); else node.classList.remove(name);
+  }
   function lerp(a, b, t) { return a + (b - a) * t; }
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
@@ -315,7 +325,7 @@
     clearTimeout(toastT);
     toastT = null;
     if (el.toast) {
-      el.toast.classList.remove('show');
+      clsSet(el.toast, 'show', false);
       el.toast.textContent = '';
     }
     hideFeed();
@@ -339,7 +349,8 @@
     if (el.hudTime) el.hudTime.classList.remove('on', 'hot');
     if (el.hudLeft) el.hudLeft.classList.remove('on');
     if (name !== 'play') {
-      document.body.classList.remove('fever', 'fever2', 'blade-t3', 'blade-t4');
+      clsSet(document.body, 'fever', false); clsSet(document.body, 'fever2', false);
+      clsSet(document.body, 'blade-t3', false); clsSet(document.body, 'blade-t4', false);
     }
     if (name !== 'clear' && el.clearConfetti) el.clearConfetti.innerHTML = '';
   }
@@ -355,8 +366,8 @@
     screen = name;
     if (helpOpen) closeHelp();
     clearTransientUi(name);
-    el.screens.forEach(function (s) { s.classList.toggle('on', s.getAttribute('data-screen') === name); });
-    document.body.classList.toggle('playing', name === 'play');
+    el.screens.forEach(function (s) { clsSet(s, 'on', s.getAttribute('data-screen') === name); });
+    clsSet(document.body, 'playing', name === 'play');
     /* [R4-E] body[data-stage]는 인트로·캠페인 플레이·클리어에서만 산다 —
        타이틀이나 다른 모드가 옛 스테이지 색을 물려받지 않게 */
     if (name === 'title' || (name === 'play' && (!S || S.mode !== 'campaign'))) {
@@ -367,7 +378,7 @@
     if (paused) last = 0;
     paused = false;
     pauseReturnFocus = null;
-    if (el.pause) el.pause.classList.remove('on');
+    clsSet(el.pause, 'on', false);
     syncModalFreeze();   /* [R2-C] 화면 전환으로 모달이 강제 종료돼도 inert·동결 시각이 남지 않게 */
     blurInactiveFocus();
     if (name === 'title') { resizeTitle(); refreshTitleBest(); refreshDiffUI(); }
@@ -570,7 +581,7 @@
       if (!S || S.done || screen !== 'play' || !el.pause || wrongState) return;
       pauseText();
       pauseReturnFocus = document.activeElement;
-      el.pause.classList.add('on');
+      clsSet(el.pause, 'on', true);
       paused = true;
       syncModalFreeze();   /* [R2-C] 배경 inert + 동결 시작 기록 */
       focusEl(el.pauseResume);
@@ -581,7 +592,7 @@
     } else {
       if (!paused) return;
       paused = false;
-      if (el.pause) el.pause.classList.remove('on');
+      clsSet(el.pause, 'on', false);
       syncModalFreeze();   /* [R2-C] inert 해제·벽시계 마감 이동·재개 램프를 포커스 복원보다 먼저 */
       restoreFocusToGame(pauseReturnFocus); pauseReturnFocus = null;
       last = 0;
@@ -2795,8 +2806,8 @@
   function syncFever() {
     if (!S) return;
     S.fever = feverTier();
-    document.body.classList.toggle('fever', S.fever >= 1);
-    document.body.classList.toggle('fever2', S.fever >= 2);
+    clsSet(document.body, 'fever', S.fever >= 1);
+    clsSet(document.body, 'fever2', S.fever >= 2);
     if (el.comboChip) el.comboChip.classList.toggle('fever', S.fever >= 1);
   }
   function addCombo(n) {
@@ -6052,8 +6063,8 @@
         el.bladeChip.setAttribute('aria-label', '칼날 Lv.' + bt + ' ' + BLADE_TIERS[bt] +
           (bladeLeft > 0 ? ', 다음 각성까지 정답 ' + bladeLeft + '번' : ', 최고 단계'));
         el.bladeChip.classList.toggle('near', bladeLeft === 1);
-        document.body.classList.toggle('blade-t3', bt === 3);
-        document.body.classList.toggle('blade-t4', bt >= 4);
+        clsSet(document.body, 'blade-t3', bt === 3);
+        clsSet(document.body, 'blade-t4', bt >= 4);
       }
       if (el.bladeChipBar) el.bladeChipBar.style.transform = 'scaleX(' + bladeProgress().toFixed(3) + ')';
     }
@@ -6808,8 +6819,8 @@
       : m.note;
     if (el.wrongWork) el.wrongWork.innerHTML = wrongWork(code, b, prime, kind);
     el.wrongNext.textContent = wrongNextText(code, b, prime, kind);
-    el.wrong.classList.remove('counting');
-    el.wrong.classList.add('on');
+    clsSet(el.wrong, 'counting', false);
+    clsSet(el.wrong, 'on', true);
     /* [R2-B] 이전 카드의 스크롤 위치가 남지 않게 맨 위부터 읽힌다 */
     if (el.wrongScroll) {
       el.wrongScroll.scrollTop = 0;
@@ -6827,7 +6838,7 @@
     if (wrongState !== 'card') return;   /* pointerdown+click·Enter 중복 호출은 여기서 걸러진다 */
     wrongState = 'count';
     wrongCount = 3;
-    if (el.wrong) el.wrong.classList.add('counting');
+    clsSet(el.wrong, 'counting', true);
     focusEl(el.wrongCount);   /* [R2-C] 숨겨진 확인 버튼에 포커스를 남기지 않는다(숫자는 aria-live) */
     showWrongCount();
     clearTimeout(wrongTimer);
@@ -6861,7 +6872,7 @@
     wrongTimer = null;
     wrongState = '';
     wrongCount = 0;
-    if (el.wrong) el.wrong.classList.remove('on', 'counting');
+    clsSet(el.wrong, 'on', false); clsSet(el.wrong, 'counting', false);
     syncModalFreeze();   /* [R2-C] inert 해제·마감 이동·재개 램프(강제 동결이라 항상) */
     /* [R2-C] 플레이로 돌아갈 때만 원래 포커스로 복원한다. 화면 전환으로 닫힌 경우
        (show 경유)는 복원하지 않고, 숨겨진 카드 안에 남은 포커스만 걷어낸다 */
@@ -6955,7 +6966,7 @@
   function toastHide() {
     clearTimeout(toastT); toastT = null;
     clearTimeout(toastQT); toastQT = null;
-    if (el.toast) { el.toast.classList.remove('show'); el.toast.textContent = ''; }
+    if (el.toast) { clsSet(el.toast, 'show', false); el.toast.textContent = ''; }
     toastLaneClear();
   }
   function toastTickStop() {
@@ -6977,7 +6988,7 @@
     if (toastCur && !toastOwnerOk(toastCur)) {
       toastCur = null; toastHeld = false;
       clearTimeout(toastQT); toastQT = null;
-      if (el.toast) { el.toast.classList.remove('show'); el.toast.textContent = ''; }
+      if (el.toast) { clsSet(el.toast, 'show', false); el.toast.textContent = ''; }
       toastLaneClear();
       toastPromote();
     }
@@ -7012,7 +7023,7 @@
     clearTimeout(toastQT);
     toastQT = setTimeout(toastExpire, remaining);
     clearTimeout(toastT);
-    toastT = setTimeout(function () { if (el.toast) el.toast.classList.remove('show'); }, remaining + 140);
+    toastT = setTimeout(function () { clsSet(el.toast, 'show', false); }, remaining + 140);
   }
   function toastHold() {
     if (!toastCur || toastHeld) return;
@@ -7020,7 +7031,7 @@
     toastCur.remainMs = Math.max(600, (toastCur.endsAt || Date.now()) - Date.now());
     clearTimeout(toastQT); toastQT = null;
     clearTimeout(toastT); toastT = null;
-    if (el.toast) el.toast.classList.remove('show');   /* 문구는 남겨 외부 정리와 구분한다 */
+    clsSet(el.toast, 'show', false);   /* 문구는 남겨 외부 정리와 구분한다 */
   }
   function toastResume() {
     if (!toastHeld) { toastPromote(); return; }   /* 오버레이 중 투입된 대기분 승격 */
@@ -7036,16 +7047,30 @@
     toastQT = setTimeout(toastExpire, remain);
     toastTickStart();
   }
+  /* [R6] 토스트·피드 상태 동기화의 단일 경로 — 300ms 틱·MutationObserver가 같은
+     일을 한다. 이 함수는 관찰 대상(class)에 값이 같은 쓰기를 하지 않는다(clsSet). */
+  function watchSync() {
+    toastSweep();
+    if (feedCur && (screen !== 'play' || feedCur.ownerRun !== S)) hideFeed();
+    if (overlayOpen()) { toastHold(); feedHold(); }
+    else { toastResume(); feedResume(); }
+  }
+  /* [R6] 되먹임 폭주 차단 — 감시 콜백은 마이크로태스크로 다시 예약되므로,
+     어떤 경로로든 콜백이 관찰 대상 class를 다시 건드리면 그 자리에서 화면이
+     멈춘다. 값 비교(clsSet)로 원인은 없앴고, 여기서는 초당 횟수를 제한해
+     앞으로 같은 형태의 실수가 들어와도 프리즈 대신 '동기화 지연'으로 끝나게 한다. */
+  var watchN = 0, watchSec = 0;
+  function watchNotify() {
+    var sec = Math.floor(Date.now() / 1000);
+    if (sec !== watchSec) { watchSec = sec; watchN = 0; }
+    if (++watchN > 30) return;   /* 같은 초 30회 초과 = 자기 되먹임 → 이번 초는 건너뛴다 */
+    watchSync();
+  }
   function toastTickStart() {
     if (toastTickT) return;
     toastTickT = setInterval(function () {
-      toastSweep();
-      if (feedCur && (screen !== 'play' || feedCur.ownerRun !== S)) hideFeed();
-      if (overlayOpen()) { toastHold(); feedHold(); }
-      else {
-        toastResume(); feedResume();
-        if (toastCur && !toastHeld) toastAnchor();   /* 보스 사슬 등장·회전 시 레인 재앵커 */
-      }
+      watchSync();
+      if (toastCur && !toastHeld) toastAnchor();   /* 보스 사슬 등장·회전 시 레인 재앵커 */
       if (!toastCur && !toastQ.length && !feedCur && !feedPend) toastTickStop();
     }, 300);
   }
@@ -7055,12 +7080,7 @@
     global.addEventListener('resize', toastAnchor);
     if (global.visualViewport) global.visualViewport.addEventListener('resize', toastAnchor);
     if (!global.MutationObserver) return;   /* 감시 불가 환경에서는 틱·투입 시점 스윕이 맡는다 */
-    var obs = new global.MutationObserver(function () {
-      toastSweep();
-      if (feedCur && (screen !== 'play' || feedCur.ownerRun !== S)) hideFeed();
-      if (overlayOpen()) { toastHold(); feedHold(); }
-      else { toastResume(); feedResume(); }
-    });
+    var obs = new global.MutationObserver(function () { watchNotify(); });
     obs.observe(el.toast, { attributes: true, attributeFilter: ['class'] });
     if (document.body) obs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
     (el.screens || []).forEach(function (sc) {
@@ -7101,9 +7121,9 @@
   function toastPaint(msg, ms) {
     if (!el.toast) return;
     el.toast.textContent = msg;
-    el.toast.classList.add('show');
+    clsSet(el.toast, 'show', true);
     clearTimeout(toastT);
-    toastT = setTimeout(function () { toastT = null; if (el.toast) el.toast.classList.remove('show'); }, ms || 1800);
+    toastT = setTimeout(function () { toastT = null; clsSet(el.toast, 'show', false); }, ms || 1800);
   }
 
   /* -------------------------------------------------------------- help 시트 */
@@ -7194,7 +7214,7 @@
     helpOpen = true;
     helpReturnFocus = document.activeElement;
     fillHelp();
-    el.help.classList.add('on');
+    clsSet(el.help, 'on', true);
     syncModalFreeze();   /* [R2-C] 배경 inert + 동결 시작(일시정지 위에 겹치면 시작 시각 유지) */
     focusEl(el.helpClose);
     if (el.helpScroll) el.helpScroll.scrollTop = 0;
@@ -7206,7 +7226,7 @@
   function closeHelp() {
     var wasOpen = helpOpen;
     helpOpen = false;
-    if (el.help) el.help.classList.remove('on');
+    clsSet(el.help, 'on', false);
     if (wasOpen) syncModalFreeze();   /* [R2-C] 일시정지가 남아 있으면 동결·inert 유지, 아니면 재개 램프 */
     if (wasOpen) { restoreFocusToGame(helpReturnFocus); helpReturnFocus = null; }
     if (SFX.bgm && screen === 'play' && !paused && !wrongState) SFX.bgm('resume');
@@ -7348,7 +7368,7 @@
     stroke = null;   /* [C4] 종료 뒤 손 떼기가 점수를 바꾸지 않게 */
     S.phase = 'done';
     hideFeed();
-    if (el.toast) { el.toast.classList.remove('show'); el.toast.textContent = ''; }
+    if (el.toast) { clsSet(el.toast, 'show', false); el.toast.textContent = ''; }
     var acc = S.stat.total ? S.stat.firstTry / S.stat.total : 0;
     var grade = gradeFor(mode, acc, S.score, campaignFull(), mode === 'challenge' && S.finishedAll);
     var prevBest = bestOf(mode).score || 0;   /* [B3] 갱신 전 최고를 잡아 둬야 "이전 최고보다 +N점"을 말할 수 있다 */

@@ -400,6 +400,7 @@
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
     }
+    if ($("volNum")) $("volNum").textContent = Math.round(state.vol * 100) + "%";
     const row = $("stage2CodeRow");
     if (row) row.hidden = !state.unlocked;
     if ($("showCodeBtn")) $("showCodeBtn").textContent = state.unlocked ? passwordText() : "보기";
@@ -1897,9 +1898,12 @@
       syncTitleControls(); save(); Sound.sfx.click();
     });
     $("tgSfx").addEventListener("click", () => {
+      const turningOff = state.sfx;
+      if (turningOff) Sound.sfx.click();   /* 끄기 직전에 한 번 울려 눌린 것을 알린다 */
       state.sfx = !state.sfx;
       Sound.setSfx(state.sfx);
-      syncTitleControls(); Sound.sfx.click(); save();
+      syncTitleControls(); save();
+      if (!turningOff) Sound.sfx.click();
     });
     $("startBtn").addEventListener("click", () => {
       const name = ($("playerName").value || "").trim();
@@ -1926,10 +1930,16 @@
       state.bgm = !state.bgm; Sound.setBgm(state.bgm); syncTitleControls(); save();
     });
     $("setSfx").addEventListener("click", () => {
-      state.sfx = !state.sfx; Sound.setSfx(state.sfx); syncTitleControls(); Sound.sfx.click(); save();
+      const turningOff = state.sfx;
+      if (turningOff) Sound.sfx.click();
+      state.sfx = !state.sfx; Sound.setSfx(state.sfx); syncTitleControls(); save();
+      if (!turningOff) Sound.sfx.click();
     });
     $("setVol").addEventListener("input", (e) => {
-      state.vol = Number(e.target.value) / 100; Sound.setVolume(state.vol); save();
+      state.vol = Number(e.target.value) / 100;
+      Sound.setVolume(state.vol); save();
+      const num = $("volNum");
+      if (num) num.textContent = Math.round(state.vol * 100) + "%";
     });
     $("showCodeBtn").addEventListener("click", () => { copyPassword(); });
     $("toTitleBtn").addEventListener("click", () => {

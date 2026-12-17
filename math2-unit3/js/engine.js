@@ -353,6 +353,8 @@
       $("setSfx").classList.toggle("on", state.sfx);
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
+      const volNum = $("setVolNum");
+      if (volNum) volNum.textContent = Math.round(state.vol * 100) + "%";
     }
     const row = $("stage2CodeRow");
     if (row) row.hidden = !state.unlocked;
@@ -3127,7 +3129,11 @@
       state.sfx = !state.sfx; Sound.setSfx(state.sfx); syncTitleControls(); Sound.sfx.click(); save();
     });
     $("setVol").addEventListener("input", (e) => {
-      state.vol = Number(e.target.value) / 100; Sound.setVolume(state.vol); save();
+      state.vol = Number(e.target.value) / 100;
+      Sound.setVolume(state.vol);
+      const volNum = $("setVolNum");
+      if (volNum) volNum.textContent = Math.round(state.vol * 100) + "%";
+      save();
     });
     $("showCodeBtn").addEventListener("click", () => {
       if (!state.unlocked) {   /* 1단계를 끝내기 전에는 암호를 건네지 않는다 */

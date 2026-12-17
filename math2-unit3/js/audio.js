@@ -226,6 +226,12 @@ const Sound = (() => {
   let fadeRaf = 0, duckTimer = 0;
   function fadeBgm(target, ms = 1200) {
     if (!bgm) return;
+    /* 0으로 내렸다가 다시 올리면(음량 슬라이더) 멈춰 있던 곡을 되감아 튼다.
+       pause는 target 0에서만 걸리므로, 0보다 큰 값을 향할 때는 재생을 보장한다. */
+    if (target > 0 && bgm.paused && bgmOn) {
+      const p = bgm.play();
+      if (p && p.catch) p.catch(() => {});
+    }
     if (fadeRaf) cancelAnimationFrame(fadeRaf);
     const from = bgm.volume;
     const t0 = performance.now();
@@ -268,6 +274,8 @@ const Sound = (() => {
     initBgm, playBgm, stopBgm,
     /* 검수용 — 지금 BGM 볼륨(페이드·덕킹 검증에 쓴다) */
     get bgmNow() { return bgm ? bgm.volume : -1; },
+    /* 검수용 — 실제로 재생 중인가 */
+    get bgmPaused() { return bgm ? bgm.paused : true; },
     get bgmOn() { return bgmOn; },
     get unlocked() { return unlocked; },
     setBgm(on) { bgmOn = !!on; if (bgmOn) playBgm(); else stopBgm(); },

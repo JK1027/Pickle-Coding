@@ -1080,7 +1080,11 @@
     const img = $("standingImg");
     if (!wrap || !img) return;
     const ch = GAME.characters[who];
-    if (!ch || !ch.bust) return;   /* 나레이션 동안에는 마지막 인물을 그대로 둔다 */
+    if (!ch) return;               /* 나레이션 동안에는 마지막 인물을 그대로 둔다 */
+    if (!ch.bust) {                /* 반신 그림이 없는 인물(하린 — 스피커 목소리)은 내린다 */
+      wrap.classList.remove("on");
+      return;
+    }
     if (img.dataset.who !== who) {
       img.dataset.who = who;
       img.alt = ch.name + " 반신";

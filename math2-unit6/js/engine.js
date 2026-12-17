@@ -16,7 +16,7 @@
 
   /* ───────────────────────── 상태 ───────────────────────── */
   function blankProgress() {
-    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, wrongStreak: {}, repairs: {}, tapeFound: false, endingSeen: false };
+    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, wrongStreak: {}, stepAt: {}, repairs: {}, tapeFound: false, endingSeen: false };
   }
   const state = {
     name: "",
@@ -44,6 +44,18 @@
   let resetTimer = null;
   let resetTick = null;
   const tr = { timers: [] };
+  /* 검산 시트 안에서만 사는 타이머 — 시트를 닫으면(Esc·바깥 누름·닫기) 함께 지운다.
+     남겨 두면 닫힌 시트의 setTimeout이 뒤늦게 done()을 불러 판이 저절로 풀린다. */
+  let pzTimers = [];
+  function pzLater(fn, ms) {
+    const t = setTimeout(fn, ms);
+    pzTimers.push(t);
+    return t;
+  }
+  function clearPzTimers() {
+    pzTimers.forEach((id) => { clearTimeout(id); clearInterval(id); });
+    pzTimers = [];
+  }
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
@@ -119,6 +131,7 @@
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
     Sound.sfx.close();
+    if (el.id === "puzzleModal") clearPzTimers();
     if (el.id === "explainModal") afterExplanationClosed();
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
@@ -536,6 +549,13 @@
      버튼과 라벨이 배경 그림이나 UI에 가려지지 않는다. */
   function uiMetrics() {
     const root = document.documentElement;
+    /* 알림 띠는 '장치 열기' 버튼을 덮지 않는다 — 버튼이 화면 위쪽에 있으면 그 아래로 내린다 */
+    const fabEl = $("puzzleFab");
+    if (fabEl && !fabEl.hidden && getComputedStyle(fabEl).display !== "none") {
+      const fr = fabEl.getBoundingClientRect();
+      const atTop = fr.top < window.innerHeight * 0.34;
+      root.style.setProperty("--toasts-top", Math.round(atTop ? fr.bottom + 10 : 86) + "px");
+    }
     const hud = document.querySelector(".hud");
     if (hud) root.style.setProperty("--hud-h", Math.round(hud.offsetHeight) + "px");
     const dlg = $("dialogue");
@@ -750,11 +770,19 @@
         if (pick && pick.a < best.a) best = pick;
       }
       const nx = Math.round(best.x), ny = Math.round(best.y);
-      btn.style.left = nx + "px";
-      btn.style.top = ny + "px";
+      /* 세로로 긴 화면(fit)에서는 버튼이 그림 밖 여백으로 밀려나지 않게 그림 안으로 되돌린다.
+         그람 밖으로 나가면 물건과 버튼이 따로 떨어져 보인다. */
+      let fx = nx, fy = ny;
+      const sr = sceneRect;
+      if (sr && document.getElementById("stage").classList.contains("scene-fit")) {
+        fx = Math.round(Math.min(Math.max(nx, sr.x + w / 2 + 4), sr.x + sr.w - w / 2 - 4));
+        fy = Math.round(Math.min(Math.max(ny, sr.y + h / 2 + 4), sr.y + sr.h - h / 2 - 4));
+      }
+      btn.style.left = fx + "px";
+      btn.style.top = fy + "px";
       /* 놓은 버튼도 다음 버튼에게는 장애물이다 — 낮은 가로 화면에서 두 물건이 포개지지 않게 */
-      obs.push({ x: nx - w / 2 - 2, y: ny - h / 2 - 2, w: w + 4, h: h + 4 });
-      placed.push({ btn, x: nx, y: ny, w, h, tag, tagW, tagH });
+      obs.push({ x: fx - w / 2 - 2, y: fy - h / 2 - 2, w: w + 4, h: h + 4 });
+      placed.push({ btn, x: fx, y: fy, w, h, tag, tagW, tagH });
     });
 
     /* 라벨은 버튼을 다 놓은 뒤에 정한다. 라벨이 다른 물건의 버튼을 덮으면,
@@ -865,8 +893,9 @@
     $("progressLabel").textContent = `진행 ${n} / ${total}`;
     $("progressFill").style.width = (n / total * 100) + "%";
 
-    const fragTotal = stageData().rooms.length + (state.stage === 1 ? 2 : 0);
-    const fragNow = Math.min(fragTotal, n + (prog().endingSeen ? 1 : 0));
+    /* 조각 칩은 방 수와 같게 — 전에는 방 5개인데 7칸이라 6/7에서 멈춰 보였다 */
+    const fragTotal = stageData().rooms.length;
+    const fragNow = n;
     const dots = $("fragDots");
     dots.innerHTML = "";
     for (let i = 0; i < fragTotal; i++) {
@@ -1133,6 +1162,8 @@
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
+    /* 시트가 이미 열려 있으면 다시 그리지 않는다 — 연타하면 검산 타이머가 두 벌 생긴다 */
+    if ($("puzzleModal").classList.contains("open")) return;
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
@@ -1184,6 +1215,7 @@
     prog().solved[room.id] = true;
     prog().solvedAt = prog().solvedAt || {};
     prog().solvedAt[room.id] = Date.now();
+    if (prog().stepAt) delete prog().stepAt[room.id];   /* 판이 풀렸으니 단계 기억도 지운다 */
     save();
     Sound.sfx.unlock();
     Sound.sfx.lockClick();
@@ -1279,9 +1311,19 @@
       if (!isFinite(n) || !isFinite(d) || d === 0) return NaN;
       return n / d;
     }
+    if (/^\.[0-9]+$/.test(s)) return NaN;   /* 소수점이 먼저 오는 형태 — 70을 적으려던 것 */
     const v = Number(s.replace(/\.+$/, ""));
     return isFinite(v) ? v : NaN;
   }
+  /* 읽을 수 없는 형태(.70 · 칠십)는 수로 바꾸지 않는다.
+     '.70'을 0.7로 읽으면 70을 적으려던 학생에게 엉뚱한 함정 대사가 나간다. */
+  function unreadable(fields, vals) {
+    return fields.some((f) => {
+      const raw = vals[f.key];
+      return raw != null && String(raw).trim() !== "" && !isFinite(parseVal(raw));
+    });
+  }
+  const FORMAT_LINE = { who: "dogyeong", text: "숫자로 적어라. 70도·70.0·70/1은 70으로 읽지만, '.70'이나 '칠십'은 읽지 못한다." };
   function buildFields(container, fields, withGuide = true) {
     container.__fields = fields;
     const grid = document.createElement("div");
@@ -1397,6 +1439,7 @@
         setFeedback(body, "soyul", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
         Sound.sfx.wrong(); return;
       }
+      if (unreadable(pz.fields, vals)) { Sound.sfx.wrong(); setFeedback(body, FORMAT_LINE.who, FORMAT_LINE.text); return; }
       const trap = findTrap(pz.fields, vals);
       if (trap) {
         markWrong(room); recordTrap(room, trap.who, trap.text);
@@ -2361,6 +2404,13 @@
       const d = bar.querySelector(`.step-dot[data-i="${i}"]`);
       if (d) { d.classList.remove("now"); d.classList.add(ok ? "ok" : "now"); }
     }
+    /* 시트를 닫았다 다시 열어도 검산 단계를 처음부터 되풀이하지 않는다.
+       풀어 둔 단계는 점으로 남기고, 그 다음 단계부터 이어서 연다. */
+    const savedStep = Number((prog().stepAt || {})[room.id] || 0);
+    if (steps.length && savedStep > 0) {
+      idx = Math.min(savedStep, steps.length - 1);
+      for (let k = 0; k < idx; k++) markStep(k, true);
+    }
     function fail(w) {
       /* 선택지의 오답 문구는 feedback, 함정 표의 문구는 text 에 있다 */
       const msgText = w && (w.feedback || w.text);
@@ -2376,14 +2426,21 @@
       markStep(idx, true);
       resetStreak(room);
       idx += 1;
-      setTimeout(renderStep, ms || 420);
+      prog().stepAt = prog().stepAt || {};
+      prog().stepAt[room.id] = Math.min(idx, steps.length);
+      save();
+      pzLater(renderStep, ms || 420);
     }
     function renderStep() {
       const step = steps[idx];
       const stale = body.querySelector(".fb");
       if (stale) stale.remove();
       stepWrap.innerHTML = "";
-      if (!step) { done(); return; }
+      if (!step) {
+        if (prog().stepAt) delete prog().stepAt[room.id];
+        done();
+        return;
+      }
       if (steps.length > 1) {
         counter.textContent = `검산 ${idx + 1} / ${steps.length}`;
         bar.querySelectorAll(".step-dot").forEach((d, i) => {
@@ -2434,7 +2491,7 @@
             onOk();
           } else {
             b.classList.add("bad");
-            setTimeout(() => { b.classList.remove("bad"); }, 1200);
+            pzLater(() => { b.classList.remove("bad"); }, 1200);
             fail(opt);
           }
         });
@@ -2467,6 +2524,7 @@
           Sound.sfx.wrong();
           return;
         }
+        if (unreadable(step.fields, vals)) { Sound.sfx.wrong(); setFeedback(body, FORMAT_LINE.who, FORMAT_LINE.text); return; }
         const trap = findTrap(step.fields, vals);
         if (trap) { fail(trap); return; }
         if (!step.fields.every((f) => numEq(vals[f.key], f.answer))) { fail(step.wrong); return; }
@@ -2891,7 +2949,7 @@
           note.textContent = step.note;
           stepWrap.appendChild(note);
           Sound.sfx.chime();
-          setTimeout(() => next(600), 1500);
+          pzLater(() => next(600), 1500);
         } else {
           next(600);
         }
@@ -2965,7 +3023,12 @@
       let stakeMode = false;
       let finished = false;
       const center = circumcenter(tri[0], tri[1], tri[2]);
-      const tol = step.tol || 4;
+      /* 못 박는 자리의 판정 반경 — 좁은 화면에서 4(0~100 좌표)는 손끝보다 작다.
+         화면에서 반지름 24px 이상이 되게 단위를 환산한다. */
+      const tol = () => {
+        const px = svg.getBoundingClientRect().width || 340;
+        return Math.max(step.tol || 4, 24 / (px / 100));
+      };
 
       const btns = vertexButtons(base, (i) => {
         if (stakeMode || finished) return;
@@ -3011,7 +3074,7 @@
       function stakeAt(pt) {
         if (finished) return;
         const miss = d2(pt, center);
-        if (miss <= tol) {
+        if (miss <= tol()) {
           finished = true;
           const g = svgNode("g", { class: "pg-stake" });
           g.appendChild(svgNode("circle", { cx: center[0], cy: center[1], r: 1.8, class: "pg-nail" }));
@@ -3029,14 +3092,14 @@
           const dd = (d2(center, tri[0]) * 0.1).toFixed(1);
           read.textContent = "세 꼭짓점까지 " + dd + " · " + dd + " · " + dd + " — 같다. 못을 박았다.";
           Sound.sfx.unlock();
-          setTimeout(() => next(700), 700);
+          pzLater(() => next(700), 700);
           return;
         }
         const dn = tri.map((p, i) => labels[i] + "까지 " + (d2(pt, p) * 0.1).toFixed(1)).join(" · ");
         const x = svgNode("g", { class: "pg-miss" });
         x.appendChild(svgNode("circle", { cx: pt[0], cy: pt[1], r: 2.2, class: "pg-missdot" }));
         svg.appendChild(x);
-        setTimeout(() => x.remove(), 1300);
+        pzLater(() => x.remove(), 1300);
         const w = step.stakeMiss || { who: "dogyeong", text: "세 선이 만나는 자리가 아니다." };
         fail({ who: w.who, text: (w.text || w.feedback || "") + " " + dn + "." });
       }
@@ -3048,9 +3111,9 @@
       if (!step.stake) {
         /* 못 없이 접기만 하는 단계 */
         const t = setInterval(() => {
-          if (folded.size >= need && !finished) { finished = true; clearInterval(t); setTimeout(() => next(600), 500); }
+          if (folded.size >= need && !finished) { finished = true; clearInterval(t); pzLater(() => next(600), 500); }
         }, 300);
-        tr.timers.push(t);
+        pzTimers.push(t);   /* 시트를 닫으면 함께 멈춘다 */
       }
     }
 
@@ -3119,7 +3182,7 @@
             if (state.every((s) => s.done)) {
               Sound.sfx.chime();
               read.textContent = "세 각이 다 반으로 접혔다. 접힌 선 세 개가 한 점에서 만난다.";
-              setTimeout(() => next(800), 800);
+              pzLater(() => next(800), 800);
             }
           }
         });
@@ -3132,11 +3195,27 @@
       const { tri, labels, read, svg, gCrease, wrap } = base;
       const I = incenter(tri[0], tri[1], tri[2]);
       const inr = lineDist(I, tri[0], tri[1]);
-      const tol = step.tol || 3;
+      /* 쟁반 확정 판정 — 화면에서 반지름 20px 이상 */
+      const tol = () => {
+        const px = svg.getBoundingClientRect().width || 340;
+        return Math.max(step.tol || 3, 20 / (px / 100));
+      };
       const SIDES = [[0, 1], [1, 2], [2, 0]];
-      SIDES.forEach(([a, b]) => {
-        const ln = perpBisector(tri[a], tri[b]);
-        gCrease.appendChild(svgNode("line", { x1: ln[0][0], y1: ln[0][1], x2: ln[1][0], y2: ln[1][1], class: "pg-crease ghost" }));
+      /* 접힌 선 세 개 = 세 각의 이등분선. 꼭짓점에서 내심을 지나 마주 보는 변까지 잇는다.
+         (전에는 변의 수직이등분선을 그려서, 세 선이 만나는 점이 쟁반 자리와 어긋났다) */
+      tri.forEach((V, i) => {
+        const far = tri[(i + 1) % 3], other = tri[(i + 2) % 3];
+        const dx = I[0] - V[0], dy = I[1] - V[1];
+        const ex = far[0] - other[0], ey = far[1] - other[1];
+        const det = dx * -ey - dy * -ex;
+        const bx = other[0] - V[0], by = other[1] - V[1];
+        const s = (bx * -ey - by * -ex) / det;    /* 광선 V→I 위의 교점 (마주 보는 변) */
+        const t = (dx * by - dy * bx) / det;
+        const aim = s > 0 && t >= 0 && t <= 1
+          ? [V[0] + dx * s, V[1] + dy * s]
+          : [I[0] + (I[0] - V[0]) * 0.35, I[1] + (I[1] - V[1]) * 0.35];
+        gCrease.appendChild(svgNode("line", {
+          x1: V[0], y1: V[1], x2: aim[0], y2: aim[1], class: "pg-crease ghost" }));
       });
       const tray = svgNode("g", { class: "pg-tray" });
       const circ = svgNode("circle", { r: inr, class: "pg-trayc" });
@@ -3186,13 +3265,13 @@
       stepWrap.appendChild(actions);
       btn.addEventListener("click", () => {
         if (finished) return;
-        if (d2(pos, I) <= tol) {
+        if (d2(pos, I) <= tol()) {
           finished = true;
           const xs = SIDES.map(([a, b]) => (lineDist(I, tri[a], tri[b]) * 0.1).toFixed(1));
           read.textContent = "세 변까지 " + xs.join(" · ") + " — 같다. 쟁반이 세 변에 다 닿았다.";
           readDist.innerHTML = `세 변까지 <span class="ok">${xs.join(" · ")}</span>`;
           Sound.sfx.unlock();
-          setTimeout(() => next(700), 700);
+          pzLater(() => next(700), 700);
           return;
         }
         const ds = SIDES.map(([a, b]) => (lineDist(pos, tri[a], tri[b]) * 0.1).toFixed(1));
@@ -3527,7 +3606,9 @@
     $("passwordMsg").classList.remove("ok");
     openModal("passwordModal");
   }
+  let pwBusy = false;
   function submitPassword() {
+    if (pwBusy) return;   /* 연타·Enter 반복으로 입장이 두 번 걸리지 않게 */
     const raw = ($("passwordInput").value || "").trim().toUpperCase().replace(/\s+/g, "");
     /* 정답 암호는 data.js에서 디코딩해 온다. 소스에 평문으로 두지 않는다. */
     const wantCode = String(GAME.meta.password || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -3545,12 +3626,14 @@
     msg.textContent = "장이 열린다.";
     msg.classList.add("ok");
     state.unlocked = true;
+    pwBusy = true;
     save();
     Sound.sfx.unlock();
     setTimeout(() => {
       closeModal("passwordModal");
       Sound.playBgm();
       const has = Object.keys(prog(2).solved).length > 0 || prog(2).room > 0;
+      pwBusy = false;
       startStage(2, { resume: has, label: "2단계 · 암호 입장" });
     }, 620);
   }

@@ -53,7 +53,7 @@ const GAME = {
       shortName: "다섯 개의 자물쇠",
       tagline: "암산으로 푸는 핵심 개념 → 일반 엔딩",
       start: { kicker: "STAGE 1 · 23:00", name: "펼침의 방", topic: "규칙 · 접힌 자리" },
-      finale: { kicker: "FINALE · 00:00", name: "세 집에 물이 흐른다", topic: "같은 거리 · 세 집" },
+      finale: { kicker: "FINALE · 00:00", name: "우물이 열린 밤", topic: "같은 거리 · 세 집" },
       rooms: [
         /* ─────────────────────────── S1-R1 — 펼침의 방 ─────────────────────────── */
         {
@@ -245,7 +245,8 @@ const GAME = {
             steps: [
               {
                 type: "fields",
-                lead: "종이 삼각형 — 꼭지각이 40°다. 한 밑각은?",
+                lead: "종이 삼각형 — 꼭지각이 40°다. 한 밑각의 크기는?",
+                /* 단위: 각도(°) — 칸 이름에 붙여 두어 무엇을 구하는지 한눈에 남는다 */
                 fields: [
                   { key: "a", label: "한 밑각 (°) — 숫자만", answer: Z("HA"), width: 3, example: "숫자만",
                     traps: {
@@ -257,7 +258,7 @@ const GAME = {
               },
               {
                 type: "fields",
-                lead: "이번엔 다른 종이 — 한 밑각이 65°인 이등변삼각형이다. 꼭지각은?",
+                lead: "이번엔 다른 종이 — 한 밑각이 65°인 이등변삼각형이다. 꼭지각의 크기는?",
                 fields: [
                   { key: "b", label: "꼭지각 (°) — 숫자만", answer: Z("FA"), width: 3, example: "숫자만",
                     traps: {
@@ -269,7 +270,7 @@ const GAME = {
               },
               {
                 type: "fields",
-                lead: "광장의 네 번째 각 — 사각형의 세 각이 100°, 80°, 70°다. 나머지 한 각은?",
+                lead: "광장의 네 번째 각 — 사각형의 세 각이 100°, 80°, 70°다. 나머지 한 각의 크기는?",
                 fields: [
                   { key: "c", label: "나머지 한 각 (°) — 숫자만", answer: Z("BBA"), width: 3, example: "숫자만",
                     traps: {
@@ -400,9 +401,9 @@ const GAME = {
               },
               {
                 type: "fields",
-                lead: "세 접힌 선이 만난 자리를 O라 한다. O에서 A까지가 5라면, O에서 B까지는?",
+                lead: "세 접힌 선이 만난 자리를 O라 한다. O에서 A까지가 5다. 같은 단위로, O에서 B까지의 거리는?",
                 fields: [
-                  { key: "ob", label: "O에서 B까지 — 숫자만", answer: Z("F"), width: 3, example: "숫자만",
+                  { key: "ob", label: "O에서 B까지의 거리 (A까지와 같은 단위) — 숫자만", answer: Z("F"), width: 3, example: "숫자만",
                     traps: {
                       [Z("BA")]: { who: "dogyeong", text: "세 접힌 선이 만나는 자리는 세 꼭짓점에서 같은 거리다. 두 배가 아니다." },
                       [Z("CKF")]: { who: "bom", text: "반이 아니라 똑같은 거리예요. 세 집이 서운하지 않아야 하니까요." },
@@ -442,14 +443,15 @@ const GAME = {
           enter: [
             { who: "narr", text: "(각 접기. 같은 종이의 반대쪽 면이다. 세 각이 크게 그려져 있고, 옆에 납작한 쟁반이 놓여 있다.)" },
             { who: "bom", text: "이번엔 각이에요?" },
-            { who: "dogyeong", text: "집에서가 아니라, 길에서 같은 거리다." },
+            { who: "dogyeong", text: "못 박은 자리가 맞는지, 이번엔 길 쪽에서 재 본다." },
             { who: "bom", text: "…길이요?" },
-            { who: "dogyeong", text: "봄이 찾는 자리는 집들의 한가운데가 아니라, 길들이 만나는 모퉁이다." },
-            { who: "dogyeong", text: "각을 반으로 접으면, 그 선 위의 점은 두 길에서 같은 거리다. 세 각을 접으면 셋 다 같아진다." },
+            { who: "dogyeong", text: "각을 반으로 접으면, 그 선 위의 점은 두 변에서 같은 거리다. 세 각을 접으면 셋 다 같아진다." },
             { who: "bom", text: "그 자리에 뭘 놓아요?" },
-            { who: "dogyeong", text: "쟁반을 밀어 넣는다. 세 변에 다 닿는 자리가 그 자리다." },
+            { who: "dogyeong", text: "쟁반을 밀어 넣는다. 세 변에 다 닿는 자리가 있는지 본다." },
+            { who: "bom", text: "있어요?" },
+            { who: "dogyeong", text: "있다. 다만 그 자리가, 아까 못을 박은 자리와 같은지는 아직 모른다." },
             { who: "bom", text: "…집에 안 붙어 있으면, 물은 어디로 가요?" },
-            { who: "dogyeong", text: "길로 간다. 길이 물을 나른다." },
+            { who: "dogyeong", text: "그건 뚜껑을 열고 나서 알 일이다." },
             { who: "bom", text: "쟁반이 한 변에서 뜨면요?" },
             { who: "dogyeong", text: "그 길로는 물이 안 간다. 그 집은 마른 채로 새벽을 맞는다." },
           ],
@@ -486,9 +488,9 @@ const GAME = {
               id: "creases", x: 31, y: 33, label: "접힌 각", icon: "◹",
               lines: [
                 { who: "narr", text: "가장 큰 각에 접힌 자국이 하나 있다. 살짝 비껴가 있다." },
-                { who: "dogyeong", text: "지난번 우물지기가 접은 자리다. 반이 아니다. 한쪽이 3도쯤 크다." },
-                { who: "bom", text: "3도만 틀려도 안 되나요?" },
-                { who: "dogyeong", text: "3도면 세 걸음 어긋난다. 우물은 정확해야 한다." },
+                { who: "dogyeong", text: "지난번 우물지기가 접은 자리다. 반이 아니다. 한쪽이 2도쯤 크다." },
+                { who: "bom", text: "2도만 틀려도 안 되나요?" },
+                { who: "dogyeong", text: "2도면 두 걸음 어긋난다. 우물은 정확해야 한다." },
               ],
               found: "접힌 각 — 지난번 자국은 반이 아니다. 한쪽이 3도쯤 크다.",
             },
@@ -533,7 +535,7 @@ const GAME = {
                 type: "fields",
                 lead: "쟁반이 세 변에 다 닿았다. 쟁반(내접원)의 반지름이 3이라면, 내심에서 세 변까지의 거리는?",
                 fields: [
-                  { key: "d", label: "내심에서 변까지의 거리 — 숫자만", answer: Z("D"), width: 3, example: "숫자만",
+                  { key: "d", label: "내심에서 변까지의 거리 (반지름과 같은 단위) — 숫자만", answer: Z("D"), width: 3, example: "숫자만",
                     traps: {
                       [Z("G")]: { who: "bom", text: "반지름은 중심에서 원 위까지예요. 그게 변까지의 거리예요." },
                       [Z("BKF")]: { who: "dogyeong", text: "반지름의 반이 아니다. 중심에서 변까지가 반지름이다. 원이 변에 닿으니까." },
@@ -548,6 +550,7 @@ const GAME = {
               { who: "bom", text: "세 길에서 다 똑같이… 3이에요." },
               { who: "narr", text: "(쟁반이 세 변에 동시에 닿는다. 접힌 선 세 개가 한 점에서 만나고, 그 점에서 세 변으로 수선이 내려간다.)" },
               { who: "dogyeong", text: "이 점을 내심이라 한다. 세 변에서 같은 거리인 점이다." },
+              { who: "dogyeong", text: "…못 박은 자리는 여기가 아니다. 어느 쪽에 우물을 세울지는, 뚜껑이 정한다." },
             ],
             explanation: `
               <h4>각의 이등분선과 내심</h4>
@@ -669,7 +672,7 @@ const GAME = {
               { who: "dogyeong", text: "110, 그리고 65." },
               { who: "narr", text: "(다이얼이 두 번 돌아간다. 뚜껑이 무겁게 열리고, 아래에서 물소리가 올라온다.)" },
               { who: "bom", text: "…열렸어요. 물이, 있어요." },
-              { who: "narr", text: "(세 갈래 길로 물이 번진다. 집집마다 등불이 한 번씩 흔들린다.)" },
+              { who: "narr", text: "(물이 세 갈래 길로 번지려는 순간, 한 길에서 멈춘다. 등불 하나만 흔들린다.)" },
             ],
             explanation: `
               <h4>평행사변형과 삼각형의 내각</h4>
@@ -690,11 +693,11 @@ const GAME = {
       ending: {
         id: "normal",
         label: "NORMAL ENDING · 일반 엔딩",
-        title: "세 집에 물이 흐른다",
+        title: "우물이 열린 밤",
         bg: "./assets/img/ending-normal-1.jpg",
         cuts: [
-          { bg: "./assets/img/ending-normal-1.jpg", caption: "우물이 열렸다. 세 갈래 길로 물이 번진다." },
-          { bg: "./assets/img/ending-normal-2.jpg", caption: "세 집이 다 물을 길었다. 마지막 줄은 비어 있다." },
+          { bg: "./assets/img/ending-normal-1.jpg", caption: "우물이 열렸다. 물이 뚜껑 위로 올라온다." },
+          { bg: "./assets/img/ending-normal-2.jpg", caption: "세 갈래 길 중 하나만 젖는다. 마지막 줄은 비어 있다." },
         ],
         letterTitle: "봄의 쪽지",
         letter: [
@@ -702,12 +705,13 @@ const GAME = {
           "집에서 가까운 자리만 찾았어요. 그래서 한 집은 늘 서운했어요.",
           "",
           "오늘은 셋이 다 똑같이 멀어요.",
-          "그런데 아무도 화내지 않았어요.",
+          "그런데 물은 한 길로만 갔어요.",
+          "제가 뭘 놓친 걸까요.",
           "",
           "— 봄",
         ],
-        note: "뚜껑의 각은 맞췄다. 그런데 봄은 마지막에 '길에서'라고 말했다. 그리고 거울 조각의 글씨는 활자가 아니었다. 2단계에서 그 두 가지가 뒤집힙니다.",
-        outro: "우물이 섰다. 자정이 지나고, 세 집이 물을 길었다. 삼각형의 세 각을 다 더해 180도를 채우고, 세 집에서 같은 거리에 있는 점 하나에 못을 박았다. 6장에는 한 줄이 비어 있다.",
+        note: "뚜껑의 각은 맞췄다. 그런데 물은 한 길로만 갔다. 봄은 '집에 안 붙어 있으면 물은 어디로 가요'라고 물었고, 나는 대답하지 못했다. 그리고 거울 조각의 글씨는 활자가 아니었다. 2단계에서 그 두 가지가 뒤집힙니다.",
+        outro: "우물이 섰다. 자정이 지나고, 물이 뚜껑 위로 올라왔다. 세 갈래 길 중 하나만 젖고, 둘은 마른 채로 남았다. 삼각형의 세 각을 180도로 채우고 세 집에서 같은 거리에 못을 박았지만, 같았던 것은 집까지의 거리였다. 6장에는 한 줄이 비어 있다.",
       },
       recap: [
         { title: "삼각형의 내각", body: "세 각의 합은 180°. 두 각을 알면 나머지 하나가 정해진다." },
@@ -1061,7 +1065,7 @@ const GAME = {
               },
               {
                 type: "fields",
-                lead: "꼭지각이 30°인 이등변삼각형이다. 한 밑각은?",
+                lead: "꼭지각이 30°인 이등변삼각형이다. 한 밑각의 크기는?",
                 fields: [
                   { key: "b", label: "한 밑각 (°) — 숫자만", answer: Z("HF"), width: 3, example: "숫자만",
                     traps: {

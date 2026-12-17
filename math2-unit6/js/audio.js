@@ -222,11 +222,21 @@ const Sound = (() => {
     bgm.load();
   }
 
+  /* 페이드는 하나만 살아 있게 한다. 두 페이드가 동시에 돌면 서로 볼륨을 덮어써서
+     덕킹(잠깐 내리기)이 먹지 않거나, 토글을 빨리 누를 때 소리가 엉킨다. */
+  let fadeId = 0;
   function fadeBgm(target, ms = 1200) {
     if (!bgm) return;
+    const id = ++fadeId;
     const from = bgm.volume;
     const t0 = performance.now();
+    /* 0에서 올려 올릴 때 — 0으로 내리며 pause() 됐던 소리는 다시 재생해야 들린다 */
+    if (target > 0 && bgm.paused && bgmOn) {
+      const p = bgm.play();
+      if (p && p.catch) p.catch(() => {});
+    }
     function step(t) {
+      if (id !== fadeId) return;   /* 더 새로운 페이드가 시작됐다 */
       const k = Math.min(1, (t - t0) / ms);
       bgm.volume = Math.max(0, Math.min(1, from + (target - from) * k));
       if (k < 1) requestAnimationFrame(step);
@@ -263,6 +273,7 @@ const Sound = (() => {
     initBgm, playBgm, stopBgm,
     /* 검수용 — 지금 BGM 볼륨(페이드·덕킹 검증에 쓴다) */
     get bgmNow() { return bgm ? bgm.volume : -1; },
+    get bgmPaused() { return bgm ? bgm.paused : null; },
     get bgmTarget() { return bgmVolume; },
     get bgmOn() { return bgmOn; },
     get unlocked() { return unlocked; },

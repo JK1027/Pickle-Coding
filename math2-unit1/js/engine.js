@@ -428,7 +428,11 @@
       /* 2단계는 같은 밤을 다시 읽는 것 — 1단계에서 챙긴 도구를 그대로 이어 쓴다.
          암호로 바로 들어온 경우에도 기본 도구 셋은 주머니에 있다. */
       if (n === 2) {
-        prog(2).items = Object.assign({ pencil: true, eraser: true, loupe: true }, prog(1).items || {}, prog(2).items || {});
+        /* 같은 밤을 다시 읽는 것 — 1단계에서 쓴 도구를 그대로 이어 쓴다.
+           암호로 바로 들어와도 1단계 도구(연필·지우개·돋보기·접는 자·점 찍개·접시)는 주머니에 있다. */
+        prog(2).items = Object.assign(
+          { pencil: true, eraser: true, loupe: true, ruler: true, punch: true, plateSet: true },
+          prog(1).items || {}, prog(2).items || {});
       }
     }
     /* 이어하기·새 단계 모두 지금부터 새 구간을 센다 (비운 시간 제외) */

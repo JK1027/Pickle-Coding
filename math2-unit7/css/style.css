@@ -463,7 +463,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   z-index: 19; display: inline-flex; align-items: center; gap: 8px;
   border: 1px solid rgba(232,160,106,.5);
   background: linear-gradient(180deg, rgba(38,25,14,.9), rgba(14,11,8,.94));
-  color: #ffe0c2; border-radius: 999px; padding: 11px 20px;
+  color: #ffe0c2; border-radius: 999px; padding: 11px 20px; min-height: 44px;
   font-size: 13px; cursor: pointer; backdrop-filter: blur(8px);
   box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 0 1px rgba(255,220,180,.05) inset;
   transition: all .2s;
@@ -528,7 +528,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 @keyframes cueFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
 .guide-fab {
   position: absolute; right: 16px; bottom: 150px; z-index: 19;
-  width: 34px; height: 34px; border-radius: 50%;
+  width: 44px; height: 44px; border-radius: 50%;
   border: 1px solid var(--line); background: rgba(6,9,13,.7);
   color: var(--dim); cursor: pointer; opacity: 0; pointer-events: none;
   transition: opacity .25s;
@@ -1154,10 +1154,10 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .hud-right { flex-direction: column; gap: 5px; }
   .icon-btn { padding: 7px 9px; font-size: 11px; }
 
-  .hotspot { width: 38px; height: 38px; }
-  .hotspot .ico { font-size: 13px; }
-  .hotspot .tag { font-size: 10px; }
-  .nav-arrow { width: 38px; height: 62px; font-size: 21px; }
+  .hotspot { width: 44px; height: 44px; }
+  .hotspot .ico { font-size: 14px; }
+  .hotspot .tag { font-size: 10.5px; }
+  .nav-arrow { width: 44px; height: 62px; font-size: 21px; }
   .nav-tip { display: none; }
 
   .puzzle-fab {

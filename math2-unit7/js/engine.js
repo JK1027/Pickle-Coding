@@ -770,7 +770,7 @@
     /* 라벨은 버튼을 다 놓은 뒤에 정한다. 라벨이 다른 물건의 버튼을 덮으면,
        라벨을 누를 때(라벨은 클릭을 통과시킨다) 그 아래 물건이 열려 엉뚱한 단서가 나온다. */
     placed.forEach((it) => {
-      const { btn, x: nx, y: ny, w, h, tagW, tagH } = it;
+      const { btn, x: nx, y: ny, w, h, tag, tagW, tagH } = it;
       if (!tagW || !tagH) { btn.classList.remove("tag-up", "tag-right", "tag-left"); return; }
       const others = [];
       placed.forEach((o) => {
@@ -790,12 +790,26 @@
         }
         return sum;
       };
+      /* 화면 가장자리에 붙은 물건은 가운데 정렬한 라벨이 화면 밖으로 나가 후보에서 빠진다.
+         그때는 라벨을 안쪽으로 밀어(dx·dy) 화면 안에 남긴다 — 아래/위 라벨은 가로로,
+         좌/우 라벨은 세로로만 민다. 실제로 그려질 자리로 다시 재고 고른다. */
       const cands = [
-        { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
-        { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
-        { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
-        { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
-      ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
+        { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH }, vertical: true },
+        { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH }, vertical: true },
+        { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH }, vertical: false },
+        { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH }, vertical: false }
+      ].map((c) => {
+        let dx = 0, dy = 0;
+        if (c.vertical) {
+          if (c.r.x < 2) dx = 2 - c.r.x;
+          else if (c.r.x + c.r.w > W - 2) dx = (W - 2) - (c.r.x + c.r.w);
+        } else {
+          if (c.r.y < 2) dy = 2 - c.r.y;
+          else if (c.r.y + c.r.h > H - 2) dy = (H - 2) - (c.r.y + c.r.h);
+        }
+        const r = { x: c.r.x + dx, y: c.r.y + dy, w: c.r.w, h: c.r.h };
+        return { cls: c.cls, r, dx, dy, a: inView(r) ? area(r) : Infinity };
+      });
       let pick = null;
       for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
       if (pick === null) {
@@ -803,6 +817,10 @@
         cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
       }
       marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
+      if (tag) {
+        tag.style.left = pick.dx ? `calc(50% + ${pick.dx}px)` : "";
+        tag.style.top = pick.dy ? `calc(50% + ${pick.dy}px)` : "";
+      }
       if (pick && pick.a === 0) tagObs.push(pick.r);
     });
   }

@@ -16,7 +16,7 @@
 
   /* ───────────────────────── 상태 ───────────────────────── */
   function blankProgress() {
-    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, wrongStreak: {}, items: {}, endingSeen: false };
+    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, wrongStreak: {}, items: {}, pzStep: {}, endingSeen: false };
   }
   const state = {
     name: "",
@@ -1250,6 +1250,7 @@
     $("puzzleIcon").textContent = pz.icon || "◈";
     const body = $("puzzleBody");
     body.innerHTML = "";
+    body.classList.remove("locked"); /* 앞선 연속 오답 잠금이 남아 있으면 입력이 막힌다 */
     const lead = document.createElement("p");
     lead.className = "puzzle-lead";
     lead.innerHTML = `<b>${esc(room.name)}</b> · ${esc(pz.lead || "")}`;
@@ -1575,16 +1576,32 @@
     const vNodes = [];
     pts.forEach((p, i) => {
       const g = svgEl("g", { class: "diag-v", tabindex: "0", role: "button", "aria-label": `꼭짓점 ${labels[i]}` });
-      g.appendChild(svgEl("circle", { cx: p.x, cy: p.y, r: 15, class: "diag-vhit" }));
+      g.appendChild(svgEl("circle", { cx: p.x, cy: p.y, r: 26, class: "diag-vhit" }));
       g.appendChild(svgEl("circle", { cx: p.x, cy: p.y, r: 6.5, class: "diag-dot" }));
       const t = svgEl("text", { x: p.x, y: p.y - 20, class: "diag-label" });
       t.textContent = labels[i];
       g.appendChild(t);
       const act = () => onVertex(i);
-      g.addEventListener("click", act);
       g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } });
       vLayer.appendChild(g);
       vNodes.push(g);
+    });
+    /* 꼭짓점 하나만 겨냥해 누르게 하지 않는다 — 그림 어디를 눌러도 '가장 가까운 꼭짓점'이 잡힌다.
+       (가로 화면처럼 그림이 줄어드는 해상도에서도 손가락으로 이을 수 있게) */
+    const nearRadius = R * 0.58;
+    svg.addEventListener("click", (e) => {
+      const ctm = svg.getScreenCTM();
+      if (!ctm) return;
+      const pt = svg.createSVGPoint();
+      pt.x = e.clientX; pt.y = e.clientY;
+      const loc = pt.matrixTransform(ctm.inverse());
+      let best = -1, bd = Infinity;
+      pts.forEach((q, i) => {
+        const d = Math.hypot(q.x - loc.x, q.y - loc.y);
+        if (d < bd) { bd = d; best = i; }
+      });
+      if (best < 0 || bd > nearRadius) return;
+      onVertex(best);
     });
 
     function refresh() {
@@ -1839,9 +1856,16 @@
         }
       });
     }
+    /* 등을 처음부터 가운데에 세워 둔다 — 빈 판처럼 보이지 않게. 드러내기는 실제로 움직였을 때만 */
+    (function placeLampAtCenter() {
+      const r = stage.getBoundingClientRect();
+      if (!r.width) return;
+      lamp.style.left = (r.width / 2) + "px";
+      lamp.style.top = (r.height / 2) + "px";
+      lamp.classList.add("on");
+    })();
     stage.addEventListener("pointermove", (e) => moveLamp(e.clientX, e.clientY));
     stage.addEventListener("pointerdown", (e) => { e.preventDefault(); moveLamp(e.clientX, e.clientY); });
-    stage.addEventListener("pointerenter", (e) => moveLamp(e.clientX, e.clientY));
 
     const btn = submitButton("검산하기");
     actionsRow(body, btn);
@@ -1890,7 +1914,10 @@
     body.appendChild(stepWrap);
     const fbBox = feedbackHost(body);
 
-    let idx = 0;
+    /* 창을 닫거나 Esc로 나갔다 와도 검산한 단계는 남는다 — 다단계 진행이 통째로 사라지지 않게 */
+    prog().pzStep = prog().pzStep || {};
+    let idx = Math.min(prog().pzStep[room.id] || 0, pz.steps.length - 1);
+    const saveStep = () => { prog().pzStep[room.id] = idx; save(); };
     function markStep(i, ok) {
       const d = bar.querySelector(`.step-dot[data-i="${i}"]`);
       if (d) d.classList.add(ok ? "ok" : "now");
@@ -1898,7 +1925,12 @@
     function renderStep() {
       const step = pz.steps[idx];
       clearFeedback();
-      if (!step) { done(); return; }
+      if (!step) {
+        prog().pzStep[room.id] = 0;
+        save();
+        done();
+        return;
+      }
       counter.textContent = `검산 ${idx + 1} / ${pz.steps.length}`;
       bar.querySelectorAll(".step-dot").forEach((d, i) => d.classList.toggle("now", i === idx));
       stepWrap.innerHTML = "";
@@ -1932,6 +1964,7 @@
           resetStreak(room);
           markStep(idx, true);
           idx++;
+          saveStep();
           setTimeout(renderStep, 380);
         });
       } else {
@@ -1951,6 +1984,7 @@
               good();
               markStep(idx, true);
               idx++;
+              saveStep();
               setTimeout(renderStep, 420);
             } else {
               bad(room, opt.who, opt.feedback, fbBox);

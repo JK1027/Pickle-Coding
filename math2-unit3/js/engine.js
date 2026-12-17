@@ -41,6 +41,7 @@
   let nudgeRoomId = null;
   let endingShown = false;
   let resetArmed = false;
+  let pwBusy = false;   /* 2단계 암호 연타 잠금 */
   let resetTimer = null;
   let resetTick = null;
   const tr = { timers: [] };
@@ -3059,12 +3060,14 @@
     }
   }
   function openPassword() {
+    pwBusy = false;
     $("passwordInput").value = "";
     $("passwordMsg").textContent = "";
     $("passwordMsg").classList.remove("ok");
     openModal("passwordModal");
   }
   function submitPassword() {
+    if (pwBusy) return;   /* 연타로 2단계가 여러 번 시작되지 않게 */
     const raw = ($("passwordInput").value || "").trim().toUpperCase().replace(/\s+/g, "");
     const ok = /^S2[-–]?DOOR3[-–]?4$/.test(raw);
     const msg = $("passwordMsg");
@@ -3076,12 +3079,14 @@
       card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
       return;
     }
+    pwBusy = true;
     msg.textContent = "장이 열린다.";
     msg.classList.add("ok");
     state.unlocked = true;
     save();
     Sound.sfx.unlock();
     setTimeout(() => {
+      pwBusy = false;
       closeModal("passwordModal");
       Sound.playBgm();
       const has = Object.keys(prog(2).solved).length > 0 || prog(2).room > 0;

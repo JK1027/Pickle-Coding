@@ -649,6 +649,14 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 /* 퍼즐 */
 .puzzle-card { width: min(760px, 100%); }
 .puzzle-body { display: flex; flex-direction: column; gap: 14px; position: relative; }
+/* 시트 바닥 고정 조작 줄 — 긴 퍼즐에서도 '검산하기'가 화면 밖으로 밀리지 않는다 */
+.puzzle-footer {
+  position: sticky; bottom: 0; z-index: 3; margin-top: 10px;
+  background: linear-gradient(0deg, #081116 74%, rgba(8,17,22,0));
+  padding: 10px 0 2px;
+}
+.puzzle-footer .puzzle-actions, .puzzle-footer .cg-controls { margin: 0; }
+.modal-card.locked .puzzle-footer { pointer-events: none; opacity: .5; }
 /* 입력 형식 안내 — 장치마다 한 줄 */
 .input-guide { font-size: 11px; color: var(--dim-2); line-height: 1.5; margin-top: -6px; letter-spacing: .01em; }
 /* 연속 세 번 오답 — 장치를 4초 동안 잠근다 */
@@ -1159,10 +1167,10 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .hud-right { flex-direction: column; gap: 5px; }
   .icon-btn { padding: 7px 9px; font-size: 11px; }
 
-  .hotspot { width: 38px; height: 38px; }
-  .hotspot .ico { font-size: 13px; }
+  .hotspot { width: 44px; height: 44px; } /* 손가락 터치 최소 44px */
+  .hotspot .ico { font-size: 14px; }
   .hotspot .tag { font-size: 10px; }
-  .nav-arrow { width: 38px; height: 62px; font-size: 21px; }
+  .nav-arrow { width: 44px; height: 66px; font-size: 22px; }
   .nav-tip { display: none; }
 
   .puzzle-fab {
@@ -1194,9 +1202,16 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .puzzle-actions .btn-primary, .puzzle-controls .btn-primary { flex: 1; min-width: 0; }
 
   .field-grid { grid-template-columns: repeat(2, 1fr); }
-  .field input { font-size: 15px; padding: 9px 10px; }
+  .field input { font-size: 15px; padding: 11px 10px; min-height: 44px; }
   .puzzle-question { font-size: 15px; }
-  .opt { font-size: 12.5px; padding: 11px 12px; }
+  .opt { font-size: 12.5px; padding: 12px 12px; min-height: 44px; }
+  .opt-list.compact .opt { min-height: 44px; }
+  .close-x { width: 44px; height: 44px; font-size: 26px; right: 6px; top: 4px; }
+  .toggle { min-height: 40px; }
+  .guide-fab { width: 40px; height: 40px; }
+  .end-skip { min-height: 40px; padding: 10px 16px; }
+  .seg button { min-height: 40px; }
+  .wc-slot, .wc-tile { height: 44px; min-width: 44px; }
 
   .clue-board .cb-item { grid-template-columns: 76px 1fr; font-size: 12px; }
   .wc-sentence { font-size: 13px; }
@@ -1322,7 +1337,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .inv-head { flex-direction: column; gap: 0; padding: 0 2px; }
   .inv-kicker { display: none; }
   .inv-slots { flex-direction: row; gap: 5px; }
-  .inv-slot { width: 42px; height: 42px; }
+  .inv-slot { width: 44px; height: 44px; }
   .inv-slot .ic { font-size: 15px; }
   .inv-slot .nm { display: none; }
   .inv-desc { display: none; }
@@ -1550,10 +1565,22 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .stage.scene-fit .guide-fab { top: auto; bottom: 10px; right: 10px; }
 }
 
-/* 짧은 가로 화면 — 시트가 낮아 주요 버튼이 접히므로 조작 줄을 바닥에 고정한다 */
+/* 짧은 가로 화면 — 시트가 낮아 주요 버튼이 접히므로 조작 줄을 바닥에 고정하고
+   그래프·안내문을 줄여 한 화면에 조작부까지 들어오게 한다 */
 @media (max-height: 560px) {
   .modal { padding: 8px; }
   .modal-card { max-height: calc(100vh - 16px); }
+  .modal-head { margin-bottom: 6px; }
+  .puzzle-body { gap: 8px; }
+  .puzzle-lead { font-size: 12px; line-height: 1.55; }
+  .puzzle-body .clue-board .cb-item { font-size: 11px; padding: 4px 6px; }
+  .input-guide { font-size: 10px; }
+  .cg-svg, .gr-svg { width: auto; max-width: 100%; max-height: 34vh; margin: 0 auto; }
+  .cg-targets { margin-bottom: 2px; }
+  /* 가로로 든 손가락 화면도 터치 최소 44px */
+  .close-x { width: 44px; height: 44px; font-size: 26px; right: 6px; top: 4px; }
+  .opt, .opt-list.compact .opt { min-height: 44px; }
+  .field input { min-height: 44px; }
   .modal-actions:last-child {
     position: sticky; bottom: 0; z-index: 2;
     background: linear-gradient(0deg, #081116 72%, transparent);
@@ -1590,4 +1617,15 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .inventory .inv-slot { width: 42px; height: 40px; }
   .inventory .inv-slot .nm { display: none; }
   .inventory .inv-desc { display: none; }
+}
+
+/* ═══════════════════ 터치 기기 (태블릿 포함) ═══════════════════
+   화면 폭이 720px을 넘는 태블릿도 손가락으로 누르므로 조작 요소를 44px 이상으로 둔다. */
+@media (pointer: coarse) {
+  .hotspot { width: 44px; height: 44px; }
+  .close-x { width: 44px; height: 44px; font-size: 26px; right: 6px; top: 4px; }
+  .opt, .opt-list.compact .opt { min-height: 44px; }
+  .field input { min-height: 44px; }
+  .inv-slot { min-width: 44px; min-height: 44px; }
+  .toggle { min-height: 40px; }
 }

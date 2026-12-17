@@ -54,6 +54,8 @@
     if (!body) return;
     body.classList.remove("locked");
     body.querySelectorAll(".pz-lock").forEach((el) => el.remove());
+    const card = body.closest(".modal-card");
+    if (card) card.classList.remove("locked");
   }
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
@@ -134,7 +136,7 @@
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
     Sound.sfx.close();
-    if (el.id === "puzzleModal") cancelBriefLock(); /* 닫은 퍼즐에 예약된 잠금은 버린다 */
+    if (el.id === "puzzleModal") { cancelBriefLock(); clearActions(); } /* 닫은 퍼즐에 예약된 잠금·조작 줄은 버린다 */
     if (el.id === "explainModal") afterExplanationClosed();
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
@@ -1161,6 +1163,40 @@
     if (fb) fb.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
   /* 시트가 길어 입력 칸이 화면 밖으로 밀렸을 때, 그 칸이 보이는 자리로 카드를 스크롤한다 */
+  /* 제출·조작 줄을 시트 바닥 고정 영역으로 옮긴다.
+     시트(#puzzleBody)가 길어도 '검산하기'가 화면 밖으로 밀리지 않는다. */
+  function mountActions() {
+    const body = $("puzzleBody");
+    if (!body) return;
+    const card = body.closest(".modal-card");
+    if (!card) return;
+    let foot = card.querySelector(".puzzle-footer");
+    if (!foot) {
+      foot = document.createElement("div");
+      foot.className = "puzzle-footer";
+      card.appendChild(foot);
+    }
+    const row = body.querySelector(".puzzle-actions, .cg-controls");
+    if (!row) return;
+    if (row.parentElement !== foot) { foot.innerHTML = ""; foot.appendChild(row); }
+  }
+  function clearActions() {
+    const card = document.querySelector("#puzzleModal .modal-card");
+    const foot = card && card.querySelector(".puzzle-footer");
+    if (foot) foot.innerHTML = "";
+  }
+  /* 제출 버튼이 시트 아래로 밀렸을 때 그 줄이 보이게 시트를 내린다 —
+     짧은 화면(844×390 등)에서 '검산하기'가 화면 밖에 있어 누를 수 없는 일을 막는다. */
+  function revealPrimaryAction(root) {
+    const card = document.querySelector("#puzzleModal .modal-card");
+    if (!card || !root) return;
+    const btn = root.querySelector(".puzzle-actions .btn-primary, .cg-controls .btn-primary, .modal-actions .btn-primary");
+    if (!btn) return;
+    const cr = card.getBoundingClientRect();
+    const br = btn.getBoundingClientRect();
+    if (br.top >= cr.top && br.bottom <= cr.bottom - 4) return;
+    card.scrollTo({ top: card.scrollTop + (br.bottom - cr.bottom) + 12, behavior: "smooth" });
+  }
   function revealPuzzleInputs(root) {
     if (!root || !root.querySelectorAll) return;
     const inps = Array.prototype.slice.call(root.querySelectorAll("input[data-key]"));
@@ -1224,21 +1260,26 @@
       + '<span>같은 자리에서 세 번 틀렸다. <em>4</em>초 뒤에 다시 열린다.</span></div>';
     bodyEl.appendChild(wrap);
     bodyEl.classList.add("locked");
+    const card = bodyEl.closest(".modal-card");
+    if (card) card.classList.add("locked");
     const em = wrap.querySelector("em");
     let left = 4;
     const t = setInterval(() => {
       left -= 1;
       if (em) em.textContent = String(Math.max(0, left));
       /* 퍼즐을 닫아 잠금판이 사라졌어도 시계는 멈춘다 */
-      if (left <= 0 || !wrap.isConnected) { clearInterval(t); wrap.remove(); bodyEl.classList.remove("locked"); }
+      if (left <= 0 || !wrap.isConnected) {
+        clearInterval(t); wrap.remove(); bodyEl.classList.remove("locked");
+        if (card) card.classList.remove("locked");
+      }
     }, 1000);
   }
   /* 잠금 중 입력 차단 — .locked는 포인터만 막으므로 키보드 Enter로 버튼이 눌리는 길을 캡처 단계에서 막는다 */
   function bindLockGuard() {
-    const body = $("puzzleBody");
-    if (!body) return;
-    body.addEventListener("click", (e) => {
-      if (body.classList.contains("locked")) { e.preventDefault(); e.stopPropagation(); }
+    const card = document.querySelector("#puzzleModal .modal-card");
+    if (!card) return;
+    card.addEventListener("click", (e) => {
+      if (card.classList.contains("locked")) { e.preventDefault(); e.stopPropagation(); }
     }, true);
   }
   function bad(room, who, text, body) {
@@ -1305,6 +1346,7 @@
     }[pz.type];
     if (!render) { body.insertAdjacentHTML("beforeend", "<p>이 장치는 아직 준비 중입니다.</p>"); openModal("puzzleModal"); return; }
     render(body, pz, room, () => completePuzzle(room));
+    mountActions();
     openModal("puzzleModal");
   }
 
@@ -1652,6 +1694,7 @@
           list.appendChild(b);
         });
       }
+      mountActions();
     }
     renderStep();
   }
@@ -2148,6 +2191,7 @@
         });
         wl.appendChild(b);
       });
+      mountActions();
       writerWrap.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
   }
@@ -2288,8 +2332,10 @@
 
     const dots = [];
     if (isPick) {
+      /* 손가락 화면에서는 점의 탭 영역을 넓힌다 (지름 26px → 36px) */
+      const hitR = window.innerWidth <= 720 ? 18 : 13;
       pz.dots.forEach((d, i) => {
-        const hit = svgEl("circle", { cx: px(d.x), cy: py(d.y), r: 13, class: "cg-dot-hit", "data-i": i });
+        const hit = svgEl("circle", { cx: px(d.x), cy: py(d.y), r: hitR, class: "cg-dot-hit", "data-i": i });
         const dot = svgEl("circle", { cx: px(d.x), cy: py(d.y), r: 5, class: "cg-dot" });
         svg.appendChild(hit);
         svg.appendChild(dot);
@@ -2432,6 +2478,7 @@
         list.appendChild(b);
       });
       stage.appendChild(qEl);
+      mountActions();
       qEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
 
@@ -2621,6 +2668,7 @@
         resetStreak(room);
         done();
       });
+      mountActions();
       note.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
   }

@@ -3897,14 +3897,18 @@
       if (!spec) return;
       const num = (t) => { const m = String(t == null ? "" : t).match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; };
       const baseV = num(spec.base) || 20;
-      const angV = num(spec.angle) || 45;
       let heightV = num(spec.height);
+      /* 각 표시가 글자(A·B)면 그린 변의 비로 각을 계산한다 — 호가 도형과 어긋나지 않게 */
+      const angNum = num(spec.angle);
+      const angV = angNum != null ? angNum : (heightV != null ? Math.atan2(heightV, baseV) * 180 / Math.PI : 45);
       if (heightV == null) heightV = baseV * Math.tan(angV * Math.PI / 180);
       const W = 300, H = 158, padL = 34, padR = 48, ground = 128;
       const scale = Math.min((W - padL - padR) / Math.max(baseV, 1), 92 / Math.max(heightV, 1));
       const bw = Math.max(40, baseV * scale), hh = Math.max(26, heightV * scale);
       const x0 = padL, x1 = padL + bw, y0 = ground;
-      const arc = `M ${(x0 + 26).toFixed(1)} ${y0} A 26 26 0 0 0 ${(x0 + 26 * Math.cos(angV * Math.PI / 180)).toFixed(1)} ${(y0 - 26 * Math.sin(angV * Math.PI / 180)).toFixed(1)}`;
+      /* 각 호는 도형의 실제 각도로, 눈에 보이게 조금 크게(반지름 34) 그린다 */
+      const ar = Math.max(24, Math.min(38, bw * 0.3));
+      const arc = `M ${(x0 + ar).toFixed(1)} ${y0} A ${ar.toFixed(1)} ${ar.toFixed(1)} 0 0 0 ${(x0 + ar * Math.cos(angV * Math.PI / 180)).toFixed(1)} ${(y0 - ar * Math.sin(angV * Math.PI / 180)).toFixed(1)}`;
       const d = document.createElement("div");
       d.className = "tri-wrap";
       d.innerHTML = `<svg class="tri-diagram" viewBox="0 0 ${W} ${H}" role="img" aria-label="직각삼각형">
@@ -3912,7 +3916,7 @@
         <path class="tri-shape" d="M ${x0} ${y0} L ${x1} ${y0} L ${x1} ${(y0 - hh).toFixed(1)} Z"/>
         <path class="tri-right" d="M ${(x1 - 9).toFixed(1)} ${y0} V ${(y0 - 9).toFixed(1)} H ${x1.toFixed(1)}"/>
         <path class="tri-arc" d="${arc}"/>
-        <text class="tri-lab angle" x="${(x0 + 32).toFixed(1)}" y="${y0 - 8}">${esc(spec.angle || "")}</text>
+        <text class="tri-lab angle" x="${(x0 + (ar + 11) * Math.cos(angV * Math.PI / 360)).toFixed(1)}" y="${(y0 - (ar + 11) * Math.sin(angV * Math.PI / 360) + 4).toFixed(1)}">${esc(spec.angle || "")}</text>
         <text class="tri-lab base" x="${(x0 + bw / 2).toFixed(1)}" y="${y0 + 18}">${esc(spec.base || "")}</text>
         <text class="tri-lab height" x="${(x1 + 6).toFixed(1)}" y="${(y0 - hh / 2 + 4).toFixed(1)}">${esc(spec.height || "")}</text>
         ${spec.hyp ? `<text class="tri-lab hyp" x="${(x0 + bw / 2 - 12).toFixed(1)}" y="${(y0 - hh / 2 - 8).toFixed(1)}">${esc(spec.hyp)}</text>` : ""}

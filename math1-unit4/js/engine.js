@@ -259,8 +259,9 @@
   }
   function toggleIntroSound() {
     intro.sound = !intro.sound;
-    Sound.unlockAudio();
     state.bgm = intro.sound;
+    /* 끌 때 unlockAudio()로 BGM이 잠깐 새지 않게, 켤 때만 오디오를 연다 */
+    if (state.bgm) Sound.unlockAudio();
     Sound.setBgm(state.bgm);
     syncTitleControls();
     save();
@@ -373,6 +374,7 @@
       $("setSfx").classList.toggle("on", state.sfx);
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
+      if ($("setVolVal")) $("setVolVal").textContent = Math.round(state.vol * 100) + "%";
     }
     const row = $("stage2CodeRow");
     if (row) row.hidden = !state.unlocked;
@@ -2872,8 +2874,8 @@
     v.src = src;
     v.load();
     v.currentTime = 0;
-    v.volume = Math.max(0.15, state.vol);
-    v.muted = !state.sfx;
+    v.volume = Math.max(0, Math.min(1, state.vol));
+    v.muted = !state.sfx || state.vol <= 0.001; /* 음량 0·효과음 꺼짐이면 영상도 무음 */
 
     function finish() {
       if (done) return;
@@ -3109,6 +3111,7 @@
     $("setVol").addEventListener("input", (e) => {
       state.vol = Number(e.target.value) / 100;
       Sound.setVolume(state.vol);
+      if ($("setVolVal")) $("setVolVal").textContent = Math.round(state.vol * 100) + "%";
       save();
     });
     $("showCodeBtn").addEventListener("click", copyPassword);

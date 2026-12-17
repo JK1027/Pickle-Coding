@@ -241,11 +241,16 @@ const Sound = (() => {
     bgm.preload = "auto";
     bgm.load();
   }
+  /* 페이드 세대 — 끄기/켜기·음량 조작이 겹쳐도 마지막 요청만 유효하다.
+     (이전 루프가 남아 볼륨을 덮어쓰거나 끝나며 pause()를 부르는 경합을 막는다) */
+  let fadeGen = 0;
   function fadeBgm(target, ms = 1200) {
     if (!bgm) return;
+    const gen = ++fadeGen;
     const from = bgm.volume;
     const t0 = performance.now();
     function step(t) {
+      if (gen !== fadeGen) return;
       const k = Math.min(1, (t - t0) / ms);
       bgm.volume = Math.max(0, Math.min(1, from + (target - from) * k));
       if (k < 1) requestAnimationFrame(step);
@@ -256,12 +261,13 @@ const Sound = (() => {
   /* 덕킹 — 해제음·물소리 같은 효과음이 BGM에 묻히지 않게 잠깐 내렸다 올린다.
      자물쇠가 열리는 순간과 구역을 넘는 순간에 쓴다. */
   let duckTimer = 0;
+  function clearDuck() { if (duckTimer) { clearTimeout(duckTimer); duckTimer = 0; } }
   function duck(holdMs = 900, factor = 0.55) {
     if (!bgm || !bgmOn || bgm.volume <= 0.01) return;
     const base = bgmVolume;
     clearTimeout(duckTimer);
     fadeBgm(base * factor, 180);
-    duckTimer = setTimeout(() => { if (bgmOn) fadeBgm(base, 600); }, holdMs);
+    duckTimer = setTimeout(() => { duckTimer = 0; if (bgmOn) fadeBgm(base, 600); }, holdMs);
   }
 
   function playBgm() {
@@ -283,7 +289,7 @@ const Sound = (() => {
     initBgm, playBgm, stopBgm,
     get bgmOn() { return bgmOn; },
     get unlocked() { return unlocked; },
-    setBgm(on) { bgmOn = !!on; if (bgmOn) playBgm(); else stopBgm(); },
+    setBgm(on) { bgmOn = !!on; if (bgmOn) playBgm(); else { clearDuck(); stopBgm(); } },
     setSfx(on) { sfxOn = !!on; },
     setVolume(v) {
       bgmVolume = Math.max(0, Math.min(1, v));

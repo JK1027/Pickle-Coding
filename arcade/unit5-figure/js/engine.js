@@ -541,7 +541,8 @@
       var done = S.boss ? (S.boss.cores <= 0) : (S.kills >= (st.goal.kills || 9));
       if (mode !== 'campaign') done = false;
       S.pendingClear = done;
-      S.gap = mis.kind === 'pick' && S.demo ? 1.45 : 0.48;
+      /* 1단계는 정답 문구를 읽을 시간을 조금 더 준다 */
+      S.gap = mis.kind === 'pick' && S.demo ? 1.45 : (easyK() ? 0.85 : 0.48);
       renderChips(true);
       syncHud(); syncSide(); setPrompt();
       return;
@@ -571,7 +572,7 @@
     renderChips(true);
     loseEnergy();
     if (!S || screen !== 'play') return;
-    S.gap = 3.2;
+    S.gap = easyK() ? 3.6 : 3.2;
     syncHud(); syncSide(); setPrompt();
   }
 
@@ -621,7 +622,7 @@
     }
     loseEnergy();
     if (!S || screen !== 'play') return;
-    S.gap = 3.2;
+    S.gap = easyK() ? 3.6 : 3.2;
     syncHud(); syncSide(); setPrompt();
   }
 

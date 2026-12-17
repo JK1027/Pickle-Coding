@@ -105,7 +105,23 @@
     el.className = "toast " + kind;
     el.textContent = text;
     box.appendChild(el);
+    placeToasts();
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2800);
+  }
+  /* 알림은 HUD와, 화면 위쪽에 붙어 있는 자물쇠 버튼 아래에서 띄운다 — 버튼을 가리지 않게 */
+  function placeToasts() {
+    const box = $("toasts");
+    if (!box) return;
+    const vh = window.innerHeight || 0;
+    let bottom = 0;
+    const hud = document.querySelector(".hud") || $("hud");
+    if (hud) bottom = Math.max(bottom, hud.getBoundingClientRect().bottom);
+    const fab = $("puzzleFab");
+    if (fab) {
+      const r = fab.getBoundingClientRect();
+      if (r.height > 0 && r.top < vh * 0.35) bottom = Math.max(bottom, r.bottom);
+    }
+    box.style.top = Math.round((bottom || 76) + 10) + "px";
   }
   function openModal(id) {
     const m = $(id);
@@ -491,6 +507,11 @@
       }
     }
     fab.hidden = false;
+    /* 라벨이 길어져 버튼 폭이 바뀌면 핫스팟 자리를 다시 잡는다 — 버튼이 단서를 덮지 않게 */
+    if (fab._w !== fab.offsetWidth) {
+      fab._w = fab.offsetWidth;
+      if (typeof relayout === "function") setTimeout(relayout, 30);
+    }
   }
   function setBg(url) {
     const cur = $("bg" + bgFront);
@@ -4058,7 +4079,7 @@
     let rzTimer = 0;
     const onResize = () => {
       clearTimeout(rzTimer);
-      rzTimer = setTimeout(relayout, 90);
+      rzTimer = setTimeout(() => { relayout(); placeToasts(); }, 90);
     };
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));

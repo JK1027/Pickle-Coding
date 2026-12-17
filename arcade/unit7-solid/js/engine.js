@@ -43,6 +43,13 @@
   function spinK() { return level === 1 ? 0.7 : 1; }
   function totalRounds() { var n = 0; STAGES.forEach(function (s) { n += s.rounds.length; }); return n; }
   function diffNoteText() { return levelInfo().note; }
+  /* 도움말 한 줄에는 지금 단계와 반대 단계를 같이 적어 차이를 바로 보이게 한다 */
+  function helpLevelText() {
+    var cur = levelInfo();
+    var note = level === 1 ? '개념 확인 주문·작업 1.5배·돌리기 70%' : '기존 주문·원래 작업 시간·빠른 손맛';
+    var other = level === 1 ? '2단계: 기존 주문·원래 속도' : '1단계: 개념 확인·작업 1.5배';
+    return cur.name + '(' + cur.tag + ') — ' + note + ' / ' + other;
+  }
 
   /* ---------------------------------------------------------------- util */
   function $(id) { return document.getElementById(id); }
@@ -1533,7 +1540,7 @@
     var dn = $('diff-note');
     if (dn) dn.textContent = note;
     var hl = $('help-level');
-    if (hl) hl.textContent = levelInfo().name + '(' + levelInfo().tag + ') — ' + note;
+    if (hl) hl.textContent = helpLevelText();
     var hv = $('hud-lv');
     if (hv) {
       hv.textContent = levelInfo().name;

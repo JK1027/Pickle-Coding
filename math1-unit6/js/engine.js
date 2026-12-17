@@ -1764,6 +1764,8 @@
     btn.addEventListener("click", () => {
       if (angle !== target) {
         Sound.sfx.wrong();
+        /* 오답이면 다이얼로 커서를 돌려준다 — 방향키로 바로 고칠 수 있게 */
+        try { range.focus({ preventScroll: true }); } catch (e) {}
         const t = (pz.angleTraps && pz.angleTraps[String(angle)]);
         if (t) bad(room, t.who, t.text, fbBox);
         else setFeedback(fbBox, "soyul", `지금 ${angle}도예요. 문틀은 ${target}도예요. 세 날이 겹쳐야 문이 돌아가요.`);

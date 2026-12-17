@@ -242,9 +242,11 @@
   }
   function toggleIntroSound() {
     intro.sound = !intro.sound;
-    Sound.unlockAudio();
+    /* 상태를 먼저 정하고, 켤 때만 오디오를 연다 — 끌 때 unlockAudio 가
+       잠깐 BGM 을 울렸다 끄는 소리 새는 것을 막는다 */
     state.bgm = intro.sound;
-    Sound.setBgm(state.bgm);
+    if (intro.sound) { Sound.unlockAudio(); Sound.setBgm(true); }
+    else Sound.setBgm(false);
     syncTitleControls();
     save();
     if (intro.sound) {
@@ -358,6 +360,7 @@
       $("setSfx").classList.toggle("on", state.sfx);
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
+      if ($("setVolVal")) $("setVolVal").textContent = Math.round(state.vol * 100) + "%";
     }
     const row = $("stage2CodeRow");
     if (row) row.hidden = !state.unlocked;
@@ -1549,6 +1552,23 @@
     }
     return [];
   }
+  /* 틀린 칸을 한 번 붉게 깜빡여 준다 — 글자만 바뀌어 어느 칸이 문제인지 헤매지 않게 */
+  function flashField(inp) {
+    if (!inp || !inp.classList) return;
+    inp.classList.remove("wrong-flash");
+    void inp.offsetWidth;
+    inp.classList.add("wrong-flash");
+    clearTimeout(inp._flashTimer);
+    inp._flashTimer = setTimeout(() => inp.classList.remove("wrong-flash"), 950);
+  }
+  function flashAttn(el) {
+    if (!el || !el.classList) return;
+    el.classList.remove("attn");
+    void el.offsetWidth;
+    el.classList.add("attn");
+    clearTimeout(el._attnTimer);
+    el._attnTimer = setTimeout(() => el.classList.remove("attn"), 1100);
+  }
   function focusWrongField(container, fields, values) {
     if (!fields || !fields.length) return;
     const f = fields.find((x) => !numEq(values[x.key], x.answer));
@@ -1556,12 +1576,14 @@
     const inp = fieldInputs(container).find((i) => i.dataset.key === f.key);
     if (!inp) return;
     try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) { try { inp.focus(); } catch (e2) {} }
+    flashField(inp);
   }
   function focusEmptyField(container) {
     const inps = fieldInputs(container);
     if (!inps.length) return;
     const empty = inps.find((i) => String(i.value || "").trim() === "") || inps[0];
     try { empty.focus({ preventScroll: true }); empty.select(); } catch (e) { try { empty.focus(); } catch (e2) {} }
+    flashField(empty);
   }
   function renderFields(body, pz, room, done) {
     if (pz.dataNote) {
@@ -1685,7 +1707,13 @@
             } else {
               if (wrongBusy) return;
               wrongBusy = true;
-              setTimeout(() => { wrongBusy = false; }, 1400);
+              b.classList.add("bad");
+              b.querySelector(".opt-mark").textContent = "×";
+              setTimeout(() => {
+                wrongBusy = false;
+                b.classList.remove("bad");
+                if (b.querySelector(".opt-mark")) b.querySelector(".opt-mark").textContent = "◇";
+              }, 1400);
               bad(room, opt.who, opt.feedback, fbBox);
             }
           });
@@ -2917,6 +2945,7 @@
           if (trap) { bad(room, trap.who, trap.text, fbBox); }
           else bad(room, pz.wrong.who, pz.wrong.text, fbBox);
           /* 거울 단계에는 아직 입력 칸이 없다 — 다이얼로 손을 돌려 보내 준다 */
+          flashAttn(dial.row);
           try { dial.num.focus({ preventScroll: true }); dial.num.select(); } catch (e) {}
           return;
         }
@@ -3283,7 +3312,7 @@
       progRow.innerHTML = pairs.map((p, i) => `<span class="gm-chip ${i < idx ? "done" : ""} ${i === idx ? "on" : ""}">${esc(p.id)}</span>`).join("")
         + `<span class="gm-chip-label">${idx + 1} / ${pairs.length}</span>`;
     }
-    function judge(val) {
+    function judge(val, btnEl) {
       const pair = pairs[idx];
       if (!pair) return;
       if (verdictBusy) return;
@@ -3320,6 +3349,10 @@
         ? "회전해서 완전히 겹쳤어. 포개지면 합동이야."
         : "낀 각이 아닌 각이면 삼각형이 두 가지로 그려져. 아무리 돌려도 자투리가 남아.";
       verdictBusy = true;
+      if (btnEl) {
+        btnEl.classList.add("bad");
+        setTimeout(() => btnEl.classList.remove("bad"), 1400);
+      }
       setTimeout(() => { verdictBusy = false; }, 1400);
       bad(room, who, text, fbBox);
     }
@@ -3333,7 +3366,7 @@
       b.type = "button";
       b.className = "gm-verdict" + (v.ok ? " yes" : " no");
       b.textContent = v.text;
-      b.addEventListener("click", () => { if (state === "verdict") judge(v.ok); else toast("판정은 끝났다 · 검산하기를 눌러", "warn"); });
+      b.addEventListener("click", () => { if (state === "verdict") judge(v.ok, b); else toast("판정은 끝났다 · 검산하기를 눌러", "warn"); });
       verdictRow.appendChild(b);
     });
 
@@ -3507,8 +3540,9 @@
     v.src = src;
     v.load();
     v.currentTime = 0;
-    v.volume = Math.max(0.15, state.vol);
-    v.muted = !state.sfx;
+    /* 설정 음량을 그대로 — 0%·효과음 꺼짐이면 엔딩 영상도 들리지 않아야 한다 */
+    v.volume = Math.max(0, Math.min(1, Number(state.vol) || 0));
+    v.muted = !state.sfx || v.volume <= 0.001;
 
     function finish() {
       if (done) return;
@@ -3759,6 +3793,7 @@
     $("setVol").addEventListener("input", (e) => {
       state.vol = Number(e.target.value) / 100;
       Sound.setVolume(state.vol);
+      if ($("setVolVal")) $("setVolVal").textContent = Math.round(state.vol * 100) + "%";
       save();
     });
     $("showCodeBtn").addEventListener("click", copyPassword);

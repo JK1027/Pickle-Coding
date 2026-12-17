@@ -241,11 +241,17 @@ const Sound = (() => {
     bgm.preload = "auto";
     bgm.load();
   }
+  /* 페이드 세대 번호 — 새 페이드가 시작되면 앞서 돌던 rAF 는 스스로 멈춘다.
+     (BGM 을 끄자마자 켜거나 음량을 연달아 만지면, 늦게 끝난 옛 루프가 pause() 를 불러
+      켜 둔 음악이 꺼지던 경합을 막는다) */
+  let fadeGen = 0;
   function fadeBgm(target, ms = 1200) {
     if (!bgm) return;
+    const gen = ++fadeGen;
     const from = bgm.volume;
     const t0 = performance.now();
     function step(t) {
+      if (gen !== fadeGen) return;
       const k = Math.min(1, (t - t0) / ms);
       bgm.volume = Math.max(0, Math.min(1, from + (target - from) * k));
       if (k < 1) requestAnimationFrame(step);
@@ -263,6 +269,8 @@ const Sound = (() => {
     fadeBgm(base * factor, 180);
     duckTimer = setTimeout(() => { if (bgmOn) fadeBgm(base, 600); }, holdMs);
   }
+  /* 덕킹 예약 취소 — BGM 을 끄면 되돌림 예약도 함께 지운다 */
+  function clearDuck() { clearTimeout(duckTimer); duckTimer = 0; }
 
   function playBgm() {
     initBgm();
@@ -283,7 +291,7 @@ const Sound = (() => {
     initBgm, playBgm, stopBgm,
     get bgmOn() { return bgmOn; },
     get unlocked() { return unlocked; },
-    setBgm(on) { bgmOn = !!on; if (bgmOn) playBgm(); else stopBgm(); },
+    setBgm(on) { bgmOn = !!on; if (bgmOn) playBgm(); else { clearDuck(); stopBgm(); } },
     setSfx(on) { sfxOn = !!on; },
     setVolume(v) {
       bgmVolume = Math.max(0, Math.min(1, v));

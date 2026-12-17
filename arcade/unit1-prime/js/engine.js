@@ -50,6 +50,8 @@
   var SAVE_KEY = SAVE.key(1, 'prime-merge');
   var DEFAULTS = {
     version: 2,
+    level: 1,                 /* 기본 난이도는 1단계(쉬움) — 사용자가 직접 고른 값만 levelPicked로 기억한다 */
+    levelPicked: false,       /* 타이틀 칩을 눌러 직접 고른 적이 있는지 */
     stage: 0,
     cleared: false,
     best: { score: 0, grade: '', accuracy: 0, combo: 0, stage: 0 },
@@ -95,10 +97,36 @@
       });
     }
     if ([2, 3, 5, 7, 11].indexOf(src.lastPrime) >= 0) out.lastPrime = src.lastPrime;
+    out.level = src.level === 2 ? 2 : 1;
+    out.levelPicked = !!src.levelPicked;
     if (typeof src.updatedAt === 'string') out.updatedAt = src.updatedAt.slice(0, 40);
     return out;
   }
   save = sanitizeSave(save);
+
+  /* --------------------------------------------------- 난이도 1단계 / 2단계
+     기본은 1단계(쉬움) — 칩을 눌러 2단계를 직접 고른 기기만 2단계를 기억한다
+     (중1 2단원과 같은 규칙). 난이도는 문항·칼날 판정·점수 배율을 바꾸지 않고
+     수정의 체공 시간·등장 간격·동시 수·보스 제한 시간만 조정한다. */
+  var level = (save.levelPicked && save.level === 2) ? 2 : 1;
+  function easyK() { return level === 1 ? 1 : 0; }
+  function levelInfo() { return level === 1 ? { name: '1단계', tag: '쉬움' } : { name: '2단계', tag: '도전' }; }
+  function stageFlight(st) { return (easyK() && st && st.easy) ? st.easy.flight : fin(st && st.flight, 1.9); }
+  function stageGap(st) { return (easyK() && st && st.easy) ? st.easy.gap : fin(st && st.gap, 1.2); }
+  function bossTimeOf(st) {
+    var base = Math.max(1, fin(st && st.boss && st.boss.time, 18));
+    return base + (easyK() && st && st.easy ? (st.easy.bossAdd || 0) : 0);
+  }
+  /* 인트로·타이틀에 보이는 소요 시간 — 1단계는 체공·간격이 길어 1단계 기준으로 적는다 */
+  function stageMinutesText(st) {
+    var base = parseInt(String((st && st.minutes) || '3'), 10) || 3;
+    return Math.round(easyK() ? base * 1.5 : base) + '분';
+  }
+  function diffNoteText() {
+    return easyK()
+      ? '수정이 천천히 오르고 정점에서 잠깐 머물러요 · 보스 +5~6초'
+      : '원래 속도 · 빠른 손맛과 도전 · 보스 기존 제한 시간';
+  }
 
   /* --------------------------------------------------------------- helpers */
   function $(s) { return document.querySelector(s); }
@@ -161,6 +189,8 @@
     el.start = $('#btn-start'); el.cont = $('#btn-continue');
     el.ta = $('#btn-timeattack'); el.end = $('#btn-endless'); el.ch = $('#btn-challenge');
     el.reset = $('#btn-reset'); el.titleBest = $('#title-best');
+    el.diffPick = $('#diff-pick'); el.diffBtns = $$('#diff-pick .dp-chip'); el.diffNote = $('#diff-note');
+    el.hudLv = $('#hud-lv');
     el.btnHow = $('#btn-how'); el.btnSound = $('#btn-sound'); el.btnSound2 = $('#btn-sound2');
     el.introStep = $('#intro-step'); el.introDots = $('#intro-dots'); el.introBadge = $('#intro-badge');
     el.introName = $('#intro-name'); el.introConcept = $('#intro-concept'); el.introText = $('#intro-text');
@@ -340,7 +370,7 @@
     if (el.pause) el.pause.classList.remove('on');
     syncModalFreeze();   /* [R2-C] 화면 전환으로 모달이 강제 종료돼도 inert·동결 시각이 남지 않게 */
     blurInactiveFocus();
-    if (name === 'title') { resizeTitle(); refreshTitleBest(); }
+    if (name === 'title') { resizeTitle(); refreshTitleBest(); refreshDiffUI(); }
     if (name === 'intro') focusEl(el.introGo);   /* [A5] 키보드 사용자가 Enter로 바로 출격 */
     if (name === 'play') {
       /* [E] 모드 시작은 syncBlades를 거치지 않아 이전 판 칼날 선택·잠금이 남았다. */
@@ -684,6 +714,23 @@
     endless: { label: '무한 슬라이스', tag: 'ENDLESS' },
     challenge: { label: '함정 챌린지', tag: 'CHALLENGE' }
   };
+  /* [D1] 바로 도전 모드의 1단계(쉬움) 체공·간격 — 캠페인(2.12~2.35 → 3.8~4.5초)만큼
+     늘이지 않고 1.3~1.4배로 둔다. 60초 타임어택·무한은 점수 등급(S 15,000 / 20,000점)이
+     걸려 있어 그 이상 늘리면 좋은 실력으로도 S가 불가능해진다 — 읽고 베는 여유만 준다. */
+  var MODE_SPEED = {
+    normal: {
+      timeattack: { gap: 0.85, flight: 1.95 },
+      endless: { gap: 1.25, flight: 2.05 },
+      challenge: { gap: 1.3, flight: 2.15 }
+    },
+    easy: {
+      timeattack: { gap: 1.10, flight: 2.55 },
+      endless: { gap: 1.70, flight: 2.75 },
+      challenge: { gap: 1.80, flight: 2.90 }
+    }
+  };
+  /* [D1] 1단계 정점 체공 강도 — 0.30이면 정점에서 0.7배로 느려지고 출발·낙하에서 1.3배로 빨라진다 */
+  var HOVER_A = 0.30;
 
   /* [R5-B] 안내의 등급 숫자는 gradeRule에서 파생한다 — 기준을 바꿀 때 안내만
      옛 숫자로 남는 어긋남(예전 TA 안내와 판정은 따로 적혀 있었다)을 막는다.
@@ -885,8 +932,8 @@
     /* [B] 초보자 완화 — ①단계만 하트 6개(규칙·판정은 그대로, 실수 여유만 +1) */
     S.maxHearts = S.stageIdx === 0 ? 6 : 5;
     S.hearts = S.maxHearts;
-    S.gap = S.stage.gap;
-    S.flight = S.stage.flight;
+    S.gap = stageGap(S.stage);
+    S.flight = stageFlight(S.stage);
     S.blocks = [];
     S.boss = null;
     S.practiceMarks = []; S.practiceStage = 0; S.practiceByCode = {};   /* [R2-E] 연습 상한은 스테이지 단위 */
@@ -933,9 +980,10 @@
     /* [B4] 벨 수정과 통과 수정(소수·1)을 나눠 세야 전체 개수가 맞아 보인다 */
     var cutN = countComposites(S.queue), passN = S.queue.length - cutN;
     el.introRounds.innerHTML = '벨 수정 ' + cutN + (passN > 0 ? ' · 통과 수정 ' + passN : '') +
-      ' · 보스 ' + st.boss.layers.length + '층 · 하트 ' + S.maxHearts + '개 · ' + st.minutes;
+      ' · 보스 ' + st.boss.layers.length + '층 · 하트 ' + S.maxHearts + '개 · ' + stageMinutesText(st) +
+      ' · ' + levelInfo().name + '(' + levelInfo().tag + ')';
     /* [C2] 보스 예고 — 누구와 몇 층을 싸우는지 출격 전에 보여준다 */
-    if (el.introBoss) el.introBoss.innerHTML = '<span class="ib-ico">⚔</span><span>구간 끝에서 <b>' + st.boss.name + '</b> 대기 중 · 방패 ' + st.boss.layers.length + '층 · 층마다 ' + st.boss.time + '초 안에 베기</span>';
+    if (el.introBoss) el.introBoss.innerHTML = '<span class="ib-ico">⚔</span><span>구간 끝에서 <b>' + st.boss.name + '</b> 대기 중 · 방패 ' + st.boss.layers.length + '층 · 층마다 ' + bossTimeOf(st) + '초 안에 베기</span>';
     /* [R5-A] 출격 전에 쓸 칼날(잠긴 ×11 포함)과 이번 판의 성격을 밝힌다.
        이어하기는 점수를 이어받지 않으므로 그 사실을 여기서도 숨기지 않는다 */
     if (el.introBlades) {
@@ -969,16 +1017,17 @@
        쉴드는 하트가 있는 무한만 — 챌린지는 '실수 1회 종료' 규칙을 바꾸지 않는다 */
     S.adapt.firstRun = isFirstPlay();
     S.adapt.shield = S.adapt.firstRun && mode === 'endless';
+    var spd = MODE_SPEED[easyK() ? 'easy' : 'normal'][mode];
     if (mode === 'timeattack') {
-      S.taLeft = 60; S.gap = 0.85; S.flight = 1.95; S.hearts = 0; S.maxHearts = 0;
+      S.taLeft = 60; S.gap = spd.gap; S.flight = spd.flight; S.hearts = 0; S.maxHearts = 0;
       resetStageStat(0);
       S.queue = [];
     } else if (mode === 'endless') {
-      S.gap = 1.25; S.flight = 2.05; S.hearts = 3; S.maxHearts = 3;
+      S.gap = spd.gap; S.flight = spd.flight; S.hearts = 3; S.maxHearts = 3;
       resetStageStat(0);
       S.queue = [];
     } else if (mode === 'challenge') {
-      S.roundIdx = 0; S.gap = 1.3; S.flight = 2.15; /* [B2] 실수 1회 종료 모드라 판단 시간만 소폭 확보(규칙 유지) */
+      S.roundIdx = 0; S.gap = spd.gap; S.flight = spd.flight; /* [B2] 실수 1회 종료 모드라 판단 시간만 소폭 확보(규칙 유지) */
       /* [A4] 하트 3개 표시는 '세 번 틀려도 된다'로 읽힌다 — 규칙대로 1개만 보여준다 */
       S.hearts = 1; S.maxHearts = 1;
       resetStageStat(0);
@@ -1230,6 +1279,8 @@
     else base = prog < 0.50 ? 3 : 4;
     /* [R3-E] surge 2단계면 ①②③만 동시 +1(상한 5) — ④⑤는 판단 부담이라 밀도 고정 */
     if (adaptOf().surge >= 2 && S.stageIdx < 3) base = Math.min(5, base + 1);
+    /* [D1] 1단계 — 체공이 길어 동시에 읽을 수 있는 수를 단원별로 묶어 둔다(① 2 · ② 3 · ③ 4 · ④ 3 · ⑤ 4) */
+    if (easyK()) base = Math.min(base, [2, 3, 4, 3, 4][clamp(S.stageIdx, 0, 4)]);
     /* [B2] 최근에 놓친 학습자는 다음 웨이브부터 동시 수를 단계적으로 줄인다(최소 2개) */
     return Math.max(2, base - (S.ease || 0));
   }
@@ -1295,12 +1346,17 @@
     else if (S.mode === 'endless') iv *= Math.max(0.72, 1 - (S.wave - 1) * 0.03);
     else if (S.mode === 'challenge') iv *= 1.10;
     iv *= (1 + easeVal() * 0.10 + warmupK() * 0.25) * (1 - paceVal() * 0.09);   /* [R3-E] 워밍업 간격 */
-    return clamp(iv, 0.16, 1.25);
+    /* [D1] 1단계 — 같은 청크 안에서도 다음 수정을 1.55배 늦게 내보낸다 */
+    if (easyK()) iv *= 1.55;
+    return clamp(iv, 0.16, easyK() ? 1.95 : 1.25);
   }
   /* 청크 사이 호흡 — data.js gap을 그대로 쓰면 0.7~0.8초로 길고 스테이지 차이도
      clamp에 눌려 사라졌다. 비례를 살리되 0.34~0.52초로 줄이고, 작업량이 비면
      당겨오기가 이 호흡도 건너뛴다(빈 화면·함정 꼬리 방지). */
   function breathGap() {
+    /* [D1] 1단계 — data.js의 2.2~2.6초 간격을 그대로 쓰면 clamp에 눌리므로
+       간격에 비례해 0.55~1.05초로 벌린다(2단계는 기존 0.34~0.52초) */
+    if (easyK()) return clamp(fin(S.gap, 2.2) * 0.42, 0.55, 1.05) + easeVal() * 0.12;
     return clamp(fin(S.gap, 1.2) * 0.32, 0.34, 0.52) + easeVal() * 0.12;
   }
   /* [R3-A] 웨이브 비행 시간 — 동시 개수 배율을 낮춰(최대 1.58→1.30) 오래 둥둥
@@ -1326,8 +1382,9 @@
     if (S.mode === 'timeattack') floor *= 0.85;
     if (S.mode === 'challenge') floor += 0.20;
     floor *= 1 + easeVal() * 0.08;
+    var hi = easyK() ? 6.4 : 4.2;   /* [D1] 1단계는 3.8~4.5초 기준값이 상한에 눌리지 않게 */
     return clamp(Math.max(floor,
-      clamp(fin(S.flight, 1.9), 0.6, 4) * scale * (1 + idx * 0.025)), 0.6, 4.2);
+      clamp(fin(S.flight, 1.9), 0.6, easyK() ? 6.4 : 4) * scale * (1 + idx * 0.025)), 0.6, hi);
   }
   /* 자리 배정 — 소수·1 함정은 가장자리 슬롯, 합성수는 안쪽 슬롯 선호(한 붓에 함정까지
      긁는 억울함 방지). [R3-A] 청크가 겹쳐 들어오는 릴레이 구조라, 이미 떠 있는
@@ -1397,6 +1454,8 @@
     b.vy = -g * tPeak;
     b.g = g;
     b.bornAt = S.elapsed;
+    b.flightT = T;                                   /* [D1] 정점 체공 시간축의 기준 */
+    b.hoverA = easyK() ? HOVER_A : 0;                /* [D1] 1단계만 정점 체공, 2단계는 기존 곡선 그대로 */
     b.spinSeed = rnd(0, 6.28);
     S.blocks.push(b);
     S.spawned++;
@@ -1458,13 +1517,13 @@
        끌어당겨 빈 화면 없이 밀도가 오르고, 느린 학습자는 원래 간격대로 마감
        간격을 보장받는다. 당겨오기가 반복되면 pace가 올라 간격·비행이 조금씩
        조여지고 작업량 상한이 는다(놓치면 위에서 초기화). */
-    if (S.wavePend > 0 && work <= 1 && !missBreath && S.gapT > 0.12 &&
+    if (S.wavePend > 0 && work <= 1 && !missBreath && !easyK() && S.gapT > 0.12 &&
         S.elapsed - (S.lastSpawnAt === undefined ? -9 : S.lastSpawnAt) >= 0.16) {
       S.gapT = 0.12;
       S.pullStreak = (S.pullStreak || 0) + 1;
       if (S.pullStreak >= 3) { S.pace = Math.min(2, (S.pace || 0) + 1); S.pullStreak = 0; }
     }
-    if (alive === 0 && S.gapT > (missBreath ? 0.9 : 0.18)) S.gapT = missBreath ? 0.9 : 0.18; /* 빈 화면 방지 */
+    if (alive === 0 && S.gapT > (missBreath ? 0.9 : (easyK() ? 0.45 : 0.18))) S.gapT = missBreath ? 0.9 : (easyK() ? 0.45 : 0.18); /* 빈 화면 방지(1단계는 숨 고르기를 길게) */
     else if (alive > 0 && work === 0 && S.wavePend === 0 && !missBreath && S.gapT > 0.30) {
       S.gapT = 0.30;   /* [R3-A] 함정만 남은 꼬리에서는 호흡을 다 기다리지 않는다 */
     }
@@ -1531,9 +1590,18 @@
         continue;
       }
       if (b.vy < 0 && b.y < H * 0.06) b.vy = Math.max(b.vy, 0); /* HUD 쪽으로 솟지 않게 */
-      b.vy += b.g * dt;
-      b.x += b.vx * dt;
-      b.y += b.vy * dt;
+      /* [D1] 1단계(쉬움) 정점 체공 — 궤적 모양·정점 높이·판정은 그대로 두고
+         이 수정의 시간축만 비행 중간에서 느리게(1−a), 출발·낙하에서 빠르게(1+a)
+         움직인다. 위에서 잠깐 머무는 동안 수를 읽고 칼날을 바꿀 수 있고,
+         전체 체공 시간·낙하 종료 조건·히트박스는 바뀌지 않는다(hoverA=0이면 기존과 동일). */
+      var dtb = dt;
+      if (b.hoverA > 0 && b.flightT > 0) {
+        var hp = clamp((S.elapsed - b.bornAt) / b.flightT, 0, 1);
+        dtb = dt * (1 + b.hoverA * Math.cos(6.283185307179586 * hp));
+      }
+      b.vy += b.g * dtb;
+      b.x += b.vx * dtb;
+      b.y += b.vy * dtb;
       /* [R4-D] 진자 흔들림 + 진행 방향으로 살짝 기욺 — 기울기는 ±0.22rad 안에 갇힌다.
          벽에 닿으면 위상을 뒤집어 흔들림 방향만 바꾼다(각속도를 깎으면 얼어붙는다). */
       b.rotPh = (b.rotPh || 0) + dt * clamp(fin(b.rotV, 1.1), 0.4, 2.2);
@@ -3322,7 +3390,7 @@
         ? ' 첫 방패는 ' + relLabel(firstFloor.kind, firstFloor.a, firstFloor.b) + ' — ' + relMeta(firstFloor.kind).rule + '이에요.'
         : '') +
         ' 방패 ' + floors.length + '층 · 소인수 총 ' + totalCuts + '개 · 층마다 ' +
-        Math.max(1, fin(S.stage.boss.time, 18)) + '초',
+        bossTimeOf(S.stage) + '초',
       '#ffd0a6', 2.4, 2);
     setPrompt();
   }
@@ -3345,7 +3413,7 @@
     b.chain = [];
     b.floorAttempted = false;   /* [R2-E] 보스 층도 첫 베기 정답률 분모에 넣는다 */
     b.chainTotal = needCount(b.need);
-    b.maxT = Math.max(1, fin(S.stage.boss.time, 18));
+    b.maxT = bossTimeOf(S.stage);
     b.t = b.maxT;
     b.state = 'live';
     b.crack = 0;
@@ -3731,10 +3799,18 @@
         : adaptOf().surge >= 2 ? 1.15 : 1);
       if (S.waveT > waveSpan) {
         S.waveT = 0; S.wave++;
-        S.gap = Math.max(0.75, 1.25 - S.wave * 0.04);
+        var g0 = Math.max(0.75, 1.25 - S.wave * 0.04);
         /* [B2] 동시 수·수정 난이도·속도가 겹쳐 오르지 않게 속도 하락을 완만하게.
            동시 5개 웨이브에서도 비행 하한을 지켜 판단 시간을 보장한다(실효 약 2.8초) */
-        S.flight = Math.max(1.75, 2.05 - (S.wave - 1) * 0.04);
+        var f0 = Math.max(1.75, 2.05 - (S.wave - 1) * 0.04);
+        /* [D1] 1단계(쉬움) — 웨이브마다 빨라지는 폭을 같은 비율로 옮겨,
+           쉬운 단계도 5·6웨이브부터는 조금씩 조여진다(난이도 바닥은 1단계 값) */
+        if (easyK()) {
+          g0 = Math.max(MODE_SPEED.easy.endless.gap * 0.60, g0 * (MODE_SPEED.easy.endless.gap / MODE_SPEED.normal.endless.gap));
+          f0 = Math.max(MODE_SPEED.easy.endless.flight * 0.80, f0 * (MODE_SPEED.easy.endless.flight / MODE_SPEED.normal.endless.flight));
+        }
+        S.gap = g0;
+        S.flight = f0;
         /* [A4] 무엇이 어려워지는지 웨이브마다 구체적으로 알린다 */
         toast('웨이브 ' + S.wave + (S.wave === 3 ? ' — 동시 수정 최대 4개'
           : (S.wave === 5 ? ' — 동시 수정 최대 5개' : ' — 조금 빨라집니다')), 1500);   /* [R3-A] 작업량 상한 때문에 실제 동시 수는 그 이하일 수 있다 */
@@ -8028,6 +8104,19 @@
       }
       var k = e.key;
       var code = e.code || '';
+      /* [D1] 난이도 칩 radiogroup — 칩에 포커스가 있으면 ←→로 단계를 바꾼다 */
+      if (screen === 'title' && el.diffPick && document.activeElement && el.diffPick.contains(document.activeElement) &&
+          (k === 'ArrowLeft' || k === 'ArrowRight' || k === 'ArrowUp' || k === 'ArrowDown' || k === 'Home' || k === 'End')) {
+        e.preventDefault();
+        if (e.repeat || !el.diffBtns || !el.diffBtns.length) return;
+        var ci = el.diffBtns.indexOf(document.activeElement);
+        if (ci < 0) ci = level === 2 ? 1 : 0;
+        var ni = (k === 'ArrowLeft' || k === 'ArrowUp') ? (ci + el.diffBtns.length - 1) % el.diffBtns.length
+          : (k === 'Home' ? 0 : (k === 'End' ? el.diffBtns.length - 1 : (ci + 1) % el.diffBtns.length));
+        setLevel(+el.diffBtns[ni].getAttribute('data-level'));
+        focusEl(el.diffBtns[ni]);
+        return;
+      }
       /* [R5-D] 도움말은 어느 화면에서든 H·? 로 — ? 버튼까지 Tab으로 가야만
          열 수 있으면 키보드 전용 플레이에서 사실상 없는 기능이다 */
       if (!e.ctrlKey && !e.metaKey && !e.altKey && (code === 'KeyH' || k === '?')) {
@@ -8213,15 +8302,23 @@
     });
     el.reset.addEventListener('click', function () {
       /* [R5-A] 진행도까지 지워지는 사실을 확인 문구에 포함 */
-      if (!confirm('이 기기의 스테이지 진행도·최고 점수·오개념 기록을 모두 지울까요? 되돌릴 수 없어요.')) return;
+      if (!confirm('이 기기의 스테이지 진행도·최고 점수·오개념 기록·난이도 선택을 모두 지울까요? 되돌릴 수 없어요.')) return;
       SAVE.reset(SAVE_KEY);
       save = sanitizeSave(SAVE.read(SAVE_KEY, DEFAULTS));
+      level = 1;   /* [D1] 지운 기기는 기본값(1단계 쉬움)으로 돌아간다 */
       refreshTitleBest();
+      refreshDiffUI();
       toast('기록을 지웠어요');
       focusEl(el.start); /* 지운 뒤 숨는 버튼에 포커스가 남지 않게 */
     });
 
     el.introGo.addEventListener('click', startFromIntro);
+    if (el.diffBtns && el.diffBtns.length) el.diffBtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        SFX.unlock();
+        setLevel(+b.getAttribute('data-level'));
+      });
+    });
     el.introBack.addEventListener('click', function () { show('title'); });
     el.home.addEventListener('click', function () { setPaused(true); });
     el.clearNext.addEventListener('click', nextStage);
@@ -8341,6 +8438,37 @@
     }
   }
 
+  /* --------------------------------------------------------------- 난이도 칩
+     타이틀의 1단계(쉬움)/2단계(도전) — 둘 다 잠금 없이 바로 고른다(중1 2단원과 같은 UX).
+     기본값은 1단계이고, 사용자가 직접 고른 단계만 세이브(level·levelPicked)에 남긴다. */
+  function refreshDiffUI() {
+    if (el.hudLv) {
+      el.hudLv.textContent = levelInfo().name;
+      el.hudLv.title = levelInfo().name + ' · ' + levelInfo().tag + ' — ' + diffNoteText();
+    }
+    if (el.diffNote) el.diffNote.textContent = diffNoteText();
+    if (el.diffPick) el.diffPick.setAttribute('data-level', String(level));
+    if (!el.diffBtns || !el.diffBtns.length) return;
+    el.diffBtns.forEach(function (b) {
+      var on = +b.getAttribute('data-level') === level;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;   /* radiogroup 로빙 탭인덱스 */
+    });
+  }
+  function setLevel(v, quiet) {
+    var next = v === 2 ? 2 : 1;
+    level = next;
+    save.level = next;
+    if (!quiet) { save.levelPicked = true; saveNow(); }   /* 직접 고른 단계만 다음에 열 때도 기억한다 */
+    refreshDiffUI();
+    refreshTitleBest();
+    if (!quiet) {
+      try { SFX.play('click'); } catch (e) {}
+      toast(levelInfo().name + ' · ' + levelInfo().tag + ' — ' + diffNoteText(), 3400);
+    }
+  }
+
   function refreshTitleBest() {
     var parts = [];
     if (save.best.score > 0) parts.push('스테이지 ' + comma(save.best.score) + '점' + (save.best.grade ? ' (' + save.best.grade + ')' : ''));
@@ -8362,7 +8490,7 @@
         save.cleared
           ? '<b>전 스테이지 클리어!</b> 아래 로드맵에서 구간을 골라 복습하거나, 바로 도전 모드에서 기록을 노려 보세요.'
           : hasProgress
-            ? '다음은 <b>' + nextSt.badge + ' ' + nextSt.name + '</b> (' + nextSt.minutes + ') — <b>이어하기</b>를 누르면 그 구간 인트로로 가요. 점수는 그 구간부터 새로 세요.'
+            ? '다음은 <b>' + nextSt.badge + ' ' + nextSt.name + '</b> (' + stageMinutesText(nextSt) + ') — <b>이어하기</b>를 누르면 그 구간 인트로로 가요. 점수는 그 구간부터 새로 세요.'
             : isFirstPlay()
               ? '<b>스테이지 ① 소수와 합성수</b>부터 시작하세요 (약 3분). 합성수 수정만 베고, 금빛 소수·1은 통과시키면 돼요.'
               : '진행 중인 스테이지는 없어요 — <b>①부터 새 판</b>으로 시작하거나 아래 모드에 바로 도전해 보세요.');
@@ -8525,6 +8653,7 @@
   function init() {
     cacheDom();
     syncVersionBadge();
+    refreshDiffUI();
     cv = el.cv;
     SFX.setEnabled(SFX.enabled());
     try { if (SFX.bgm) SFX.bgm('title'); } catch (e) {}

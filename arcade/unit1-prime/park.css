@@ -136,6 +136,29 @@ a.back:hover{color:var(--pk-ink) !important;border-color:#bcd6ef !important}
 .mode-card span{color:var(--pk-dim) !important}
 .t-modes{gap:10px}
 
+/* ---------------------------------------------------------------- 난이도 선택
+   1단계(쉬움) / 2단계(도전) — 잠금 없이 둘 다 바로 고른다(중1 2단원과 같은 UX). */
+.diff-pick{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:12px;max-width:520px}
+.dp-k{font-size:11px;font-weight:900;letter-spacing:.04em;color:var(--pk-dim);margin-right:1px}
+.dp-chip{
+  display:inline-flex;align-items:baseline;gap:5px;padding:7px 13px;border-radius:999px;
+  border:1.5px solid var(--pk-line2);background:#fff;color:var(--pk-ink);cursor:pointer;
+  box-shadow:0 3px 0 #e6eef7;transition:transform .14s,box-shadow .14s,border-color .18s,background .18s;
+}
+.dp-chip b{font-size:13px;font-weight:900;letter-spacing:-.01em;color:var(--pk-ink)}
+.dp-chip em{font-style:normal;font-size:10.5px;font-weight:800;color:var(--pk-dim)}
+.dp-chip:hover{border-color:var(--pk-gold) !important;background:#fffdf4;transform:translateY(-1px)}
+.dp-chip:active{transform:translateY(1px);box-shadow:0 1px 0 #e6eef7}
+.dp-chip:focus-visible{outline:3px solid #146aa8;outline-offset:2px}
+.dp-chip.on{
+  background:linear-gradient(180deg,#ffe27a,#ffc53d) !important;border-color:#f2b52c !important;
+  box-shadow:0 4px 0 #d99a00,0 8px 16px rgba(224,163,0,.22);
+}
+.dp-chip.on b{color:#3a2500}
+.dp-chip.on em{color:#7a5300}
+.dp-chip.on::after{content:"✓";font-size:11px;font-weight:900;color:#7a5300}
+.dp-note{flex:1 1 100%;font-size:10.5px;font-weight:700;line-height:1.45;color:var(--pk-dim)}
+
 /* ---------------------------------------------------------------- HUD */
 .hud{
   background:rgba(255,255,255,.86) !important;
@@ -149,6 +172,11 @@ a.back:hover{color:var(--pk-ink) !important;border-color:#bcd6ef !important}
 .hud .icon-btn{box-shadow:none;border-color:var(--pk-line) !important;background:#fff !important}
 .hud-stage b{color:#c48d00 !important}
 .hud-stage span{color:var(--pk-soft) !important}
+/* HUD 난이도 칩 — 지금 어느 단계로 플레이 중인지 */
+.hud-lv{flex:0 0 auto;font-size:9.5px;font-weight:900;letter-spacing:.01em;line-height:1.4;
+  color:#7a5300;background:linear-gradient(180deg,#fff6d6,#ffe28c);
+  border:1.5px solid #ffd166;border-radius:8px;padding:2px 6px}
+.hud.narrow .hud-lv{font-size:9px;padding:2px 4px;border-radius:7px}
 .score{color:#c48d00 !important}
 .hud-time{color:var(--pk-soft) !important}
 .hud-time.hot{color:#e2576f !important}
@@ -596,6 +624,11 @@ body.teacher .cert-grade-note{font-size:13.5px}
 @media (max-width:560px){
   .hud .icon-btn{position:relative}
   .hud .icon-btn::after{content:"";position:absolute;inset:-6px;border-radius:16px}
+  /* 난이도 칩 — 모바일에서 한 줄을 덜 먹게 */
+  .diff-pick{margin-top:9px;gap:6px}
+  .dp-chip{padding:6px 11px}
+  .dp-chip b{font-size:12.5px}
+  .dp-note{font-size:10px}
 }
 
 /* 모바일 터치 영역 — 보이는 모양은 그대로, 누를 수 있는 범위만 넓힌다 */
@@ -625,6 +658,11 @@ body.teacher .cert-grade-note{font-size:13.5px}
   .screen[data-screen="title"] .mode-card span{font-size:9.5px}
   .screen[data-screen="title"] .t-best{margin-top:8px;font-size:10.5px}
   .screen[data-screen="title"] .t-reset{margin-top:2px;font-size:10px}
+  .screen[data-screen="title"] .diff-pick{margin-top:7px;gap:5px}
+  .screen[data-screen="title"] .dp-chip{padding:4px 10px}
+  .screen[data-screen="title"] .dp-chip b{font-size:11.5px}
+  .screen[data-screen="title"] .dp-chip em{font-size:9.5px}
+  .screen[data-screen="title"] .dp-note{font-size:9.5px;line-height:1.35}
   .t-art{max-height:150px;min-height:0}
 }
 

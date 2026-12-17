@@ -589,7 +589,7 @@
     .clear-badge::before,.screen.on .clear-rows div,.screen.on .intro-wrap>*{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=13">
+<link rel="stylesheet" href="./park.css?v=14">
 </head>
 <body>
 
@@ -612,8 +612,14 @@
         <div class="facts">
           <span>5스테이지 · 보스 15층</span>
           <span>소수 칼날 5종</span>
-          <span>약 18~22분</span>
+          <span>약 18~28분</span>
           <span>오개념 리포트</span>
+        </div>
+        <div class="diff-pick" id="diff-pick" data-level="1" role="radiogroup" aria-label="난이도 선택" aria-describedby="diff-note">
+          <span class="dp-k">난이도</span>
+          <button class="dp-chip on" type="button" data-level="1" role="radio" aria-checked="true" tabindex="0" aria-label="1단계 쉬움 — 수정이 천천히 오르고 정점에서 잠깐 머묾, 보스 제한 시간 +5~6초"><b>1단계</b><em>쉬움</em></button>
+          <button class="dp-chip" type="button" data-level="2" role="radio" aria-checked="false" tabindex="-1" aria-label="2단계 도전 — 원래 속도, 보스 기존 제한 시간"><b>2단계</b><em>도전</em></button>
+          <span class="dp-note" id="diff-note">수정이 천천히 오르고 정점에서 잠깐 머물러요 · 보스 +5~6초</span>
         </div>
         <p class="t-next" id="title-next" aria-live="polite"></p>
         <div class="t-cta">
@@ -691,6 +697,7 @@
         <div class="hud">
           <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">소수와 합성수</span></div>
+          <span class="hud-lv" id="hud-lv" title="1단계 · 쉬움">1단계</span>
           <span class="hud-left" id="hud-left" title="남은 수정 수"><em id="hud-left-em">수정</em><b id="hud-left-n">18</b><span id="hud-left-t">/18</span></span>
           <div class="hud-hearts" id="hud-hearts" title="하트"><span class="h">♥</span><span class="h">♥</span><span class="h">♥</span><span class="h">♥</span><span class="h">♥</span></div>
           <span class="hud-combo" id="hud-combo" title="콤보 점수 배율 — 게이지가 다 줄면 콤보가 끝납니다"><b id="hud-combo-n">×1.0</b><i id="hud-combo-bar"></i></span>
@@ -850,6 +857,7 @@
         <div class="help-row"><span>소수 · 1 수정</span><kbd>베지 말고 통과 — 보너스</kbd></div>
         <div class="help-row"><span>합성수를 놓치면</span><kbd>하트 1 감소</kbd></div>
         <div class="help-row"><span>칼날 각성</span><kbd>연속 정답으로 Lv.4까지 — 궤적·보너스 강화, 틀리면 1단계 하락</kbd></div>
+        <div class="help-row"><span>난이도<small>타이틀의 난이도 칩에서 고릅니다. 1단계(쉬움)는 수정이 천천히 오르고 정점에서 잠깐 머물며 보스 제한 시간이 +5~6초, 2단계(도전)는 원래 속도입니다. 문항·베기 판정·점수는 두 단계가 같아요.</small></span><kbd>1단계 쉬움 / 2단계 도전</kbd></div>
         <div class="help-row"><span>일시정지 (한 번 더 누르면 계속)</span><kbd>Esc / P / ✕</kbd></div>
         <div class="help-row"><span>오개념 오답 (스테이지 모드)<small>게임이 멈추고 오답 카드가 열립니다. 확인하면 3·2·1 뒤 재개하고, 카운트다운 중에는 칼날을 바꿀 수 있어요. 재개 직후에는 잠깐 느려져요.</small></span><kbd>확인 / Enter · Esc</kbd></div>
         <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
@@ -918,9 +926,9 @@
 
 <script src="../js/save.js?v=2"></script>
 <script src="../js/report.js?v=6"></script>
-<script src="./js/data.js?v=11"></script>
+<script src="./js/data.js?v=12"></script>
 <script src="./js/art.js?v=5"></script>
 <script src="./js/audio.js?v=7"></script>
-<script src="./js/engine.js?v=44"></script>
+<script src="./js/engine.js?v=45"></script>
 </body>
 </html>

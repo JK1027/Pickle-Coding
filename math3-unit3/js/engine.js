@@ -390,7 +390,8 @@
     const room = sd.rooms[Math.min(target.p.room || 0, sd.rooms.length - 1)];
     btn.hidden = false; note.hidden = false;
     btn.textContent = `이어하기 · ${DIFF_LABEL[target.stage]} ${room ? room.name : ""}`;
-    note.textContent = `${state.name || "기록자"} · ${target.stage === 1 ? "자물쇠" : "기록"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
+    /* 자물쇠 수는 퍼즐 방 수(입구 방 제외) — HUD·간판과 같은 수로 센다 */
+    note.textContent = `${state.name || "기록자"} · ${target.stage === 1 ? "자물쇠" : "기록"} ${solvedCount(target.stage)}/${lockRooms(target.stage).length}`;
   }
 
   /* ───────────────────────── 시작 · 이어하기 ───────────────────────── */
@@ -544,6 +545,16 @@
     const root = document.documentElement;
     const hud = document.querySelector(".hud");
     if (hud) root.style.setProperty("--hud-h", Math.round(hud.offsetHeight) + "px");
+    /* 토스트는 HUD와 장치 버튼(가로 폰에서는 화면 위 오른쪽) 모두 아래에서 떠야 한다 */
+    const fab = $("puzzleFab");
+    let fabBottom = 0;
+    if (fab && !fab.hidden && getComputedStyle(fab).display !== "none" && fab.offsetHeight > 4) {
+      const fr = fab.getBoundingClientRect();
+      /* 데스크톱은 장치 버튼이 화면 아래쪽에 있으므로, 위쪽에 붙은 경우(태블릿·가로 폰)만 피한다 */
+      if (fr.top < window.innerHeight * 0.35) fabBottom = fr.bottom;
+    }
+    const chrome = Math.max(hud ? hud.getBoundingClientRect().bottom : 0, fabBottom);
+    if (chrome) root.style.setProperty("--chrome-b", Math.round(chrome) + "px");
     const dlg = $("dialogue");
     if (dlg) {
       const min = window.innerWidth <= 720 ? 132 : window.innerHeight <= 720 ? 118 : 160;
@@ -1491,8 +1502,13 @@
   function parseRootSet(raw) {
     let t = toHalfWidth(raw == null ? "" : raw);
     t = t.replace(/루트/g, "√").replace(/sqrt|root/gi, "√");
-    t = t.replace(/[，、]/g, ",").replace(/\s*과\s*/g, ",").replace(/\s*와\s*/g, ",");
+    /* "x=1, x=2" · "답: 1, 2"처럼 방정식 답을 그대로 옮겨 적는 표기를 받아 준다 */
+    t = t.replace(/x\s*=/gi, "").replace(/답\s*[:：]?\s*/g, "").replace(/해\s*[:：]\s*/g, "");
+    t = t.replace(/[，、]/g, ",")
+      .replace(/\s*과\s*/g, ",").replace(/\s*와\s*/g, ",")
+      .replace(/\s*또는\s*/g, ",").replace(/\s*혹은\s*/g, ",").replace(/\s*이나\s*/g, ",");
     t = t.replace(/중근/g, "");
+    t = t.replace(/^[\s,]+|[\s,]+$/g, "");
     let parts = t.split(",").map((x) => x.trim()).filter(Boolean);
     if (!parts.length) return null;
     if (parts.length === 1 && /\s/.test(parts[0])) {
@@ -1507,7 +1523,8 @@
     }
     return vals.length ? vals : null;
   }
-  function rootSetKey(vals) { return (vals || []).map(rootKey).sort().join("|"); }
+  /* 같은 값을 두 번 적어도 한 번으로 센다 — 설계 8장 "중복 입력은 하나로" */
+  function rootSetKey(vals) { return [...new Set((vals || []).map(rootKey))].sort().join("|"); }
   function parseAnswerSet(list) {
     const out = [];
     (list || []).forEach((s) => { const v = parseSingleRoot(s); if (v) out.push(...v); });
@@ -2636,7 +2653,7 @@
       btn.addEventListener("click", () => {
         const vals = readFields(stepWrap);
         if (step.fields.some((f) => vals[f.key] === "")) {
-          setFeedback(body, "minjun", "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있어요.");
+          setFeedback(body, "minjun", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
           Sound.sfx.wrong();
           focusEmptyField(stepWrap, step.fields, vals);
           return;
@@ -3426,7 +3443,7 @@
       paint();
       btn.addEventListener("click", () => {
         if (val.length < max) {
-          setFeedback(body, "minjun", "아직 자리가 비었어요. " + max + "자리를 다 채워야 다이얼이 돌아가요.");
+          setFeedback(body, "minjun", "아직 자리가 비었어. " + max + "자리를 다 채워야 다이얼이 돌아가.");
           Sound.sfx.wrong(); return;
         }
         const n = Number(val);
@@ -3723,7 +3740,7 @@
         const raw = inp.value.trim();
         if (!raw) { read.textContent = ""; return; }
         const vals = parseRootSet(raw);
-        if (!vals) { read.innerHTML = `<span class="dim">형식을 알아보지 못했어요 — 두 근을 쉼표로 적거나 ±로 적어 보세요.</span>`; return; }
+        if (!vals) { read.innerHTML = `<span class="dim">형식을 알아보지 못했어 — 두 근을 쉼표로 적거나 ±로 적어 봐.</span>`; return; }
         read.innerHTML = `<b>읽은 값</b> — ${vals.map((v) => esc(rootText(v))).join("  ·  ")}`;
       }
       inp.addEventListener("input", paint);

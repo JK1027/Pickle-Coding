@@ -373,6 +373,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   display: inline-flex; align-items: center; gap: 6px;
   border: 1px solid var(--line); background: rgba(7,10,15,.66);
   color: #ddd3c2; border-radius: 9px; padding: 9px 12px;
+  min-width: 44px; min-height: 40px; justify-content: center;
   font-size: 12px; cursor: pointer; backdrop-filter: blur(6px); transition: all .2s;
 }
 .icon-btn:hover { border-color: rgba(232,160,106,.5); color: #ffe0c2; background: rgba(232,160,106,.1); }
@@ -530,7 +531,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 @keyframes cueFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
 .guide-fab {
   position: absolute; right: 16px; bottom: 150px; z-index: 19;
-  width: 34px; height: 34px; border-radius: 50%;
+  width: 40px; height: 40px; border-radius: 50%;
   border: 1px solid var(--line); background: rgba(6,9,13,.7);
   color: var(--dim); cursor: pointer; opacity: 0; pointer-events: none;
   transition: opacity .25s;
@@ -540,7 +541,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 
 /* 토스트 */
 /* 토스트는 모달(z 60)보다 아래에 둔다 — 시트가 길 때 문제 지문을 가리지 않게 */
-.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 55; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toasts { position: fixed; left: 50%; top: calc(var(--chrome-b, 87px) + 10px); transform: translateX(-50%); z-index: 55; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast {
   background: rgba(8,11,16,.95); border: 1px solid rgba(232,160,106,.35);
   color: #ffe6c8; font-size: 12px; padding: 9px 14px; border-radius: 8px;
@@ -591,8 +592,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   40%, 60% { transform: translateX(6px); }
 }
 .close-x {
-  position: absolute; right: 12px; top: 10px;
-  width: 34px; height: 34px; border: 0; background: transparent;
+  position: absolute; right: 8px; top: 6px;
+  width: 44px; height: 44px; border: 0; background: transparent;
   color: var(--dim); font-size: 24px; line-height: 1; cursor: pointer;
   border-radius: 8px; transition: all .2s;
 }
@@ -637,7 +638,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 .field input {
   width: 100%; background: rgba(0,0,0,.5);
   border: 1px solid rgba(239,230,210,.2);
-  border-radius: 9px; padding: 10px 12px;
+  border-radius: 9px; padding: 10px 12px; min-height: 44px;
   color: #fff3e2; font-family: var(--mono); font-size: 17px;
   outline: none; transition: border-color .2s, box-shadow .2s;
 }
@@ -670,7 +671,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   display: flex; gap: 10px; align-items: flex-start; text-align: left;
   width: 100%; border: 1px solid rgba(239,230,210,.16);
   background: rgba(255,255,255,.028); color: #eee5d6;
-  padding: 13px 14px; border-radius: 10px; cursor: pointer;
+  padding: 13px 14px; border-radius: 10px; cursor: pointer; min-height: 44px;
   font-size: 13.5px; line-height: 1.5; transition: all .18s;
 }
 .opt:hover { border-color: rgba(232,160,106,.5); background: rgba(232,160,106,.08); }
@@ -1155,18 +1156,20 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .hud-center { align-items: flex-end; padding-top: 2px; }
   .progress { width: 92px; }
   .hud-meta { gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-  .hud-right { flex-direction: column; gap: 5px; }
-  .icon-btn { padding: 7px 9px; font-size: 11px; }
+  /* 힌트·설정은 44px 터치 하한을 지키면서 한 줄로 — 위아래로 쌓으면 HUD가 30px 두꺼워져 장면이 줄어든다 */
+  .hud-right { flex-direction: row; gap: 4px; }
+  .icon-btn { padding: 7px; font-size: 11px; min-width: 44px; min-height: 44px; justify-content: center; }
+  .icon-btn .ico { font-size: 15px; }
 
-  .hotspot { width: 38px; height: 38px; }
-  .hotspot .ico { font-size: 13px; }
+  .hotspot { width: 44px; height: 44px; }
+  .hotspot .ico { font-size: 14px; }
   .hotspot .tag { font-size: 10px; }
-  .nav-arrow { width: 38px; height: 62px; font-size: 21px; }
+  .nav-arrow { width: 44px; height: 62px; font-size: 21px; }
   .nav-tip { display: none; }
 
   .puzzle-fab {
     left: auto; right: 12px; top: 92px; bottom: auto; transform: none;
-    padding: 9px 14px; font-size: 11.5px;
+    padding: 11px 14px; font-size: 11.5px; min-height: 44px;
   }
   .puzzle-fab:hover { transform: translateY(-2px); }
 
@@ -1214,7 +1217,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .letter, .password-card, .ending-note, .true-note { padding: 16px; }
   .pc-code { font-size: 26px; letter-spacing: .1em; }
   .end-actions .btn-primary, .end-actions .btn-ghost { flex: 1 1 100%; }
-  .toasts { top: 76px; width: 92%; }
+  .toasts { top: calc(var(--chrome-b, 130px) + 10px); width: 92%; }
 }
 
 @media (max-width: 400px) {
@@ -1228,6 +1231,21 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 }
 
 @media (hover: none) {
+  /* 손가락으로 누르는 화면 — 모든 조작 요소를 44px 이상으로 (가로 폰 844×390 포함) */
+  .icon-btn { min-width: 44px; min-height: 44px; justify-content: center; }
+  /* 타이틀·인트로 — 가로 폰에서 37px까지 줄어들던 버튼 */
+  .toggle { min-height: 44px; padding: 10px 13px; }
+  .intro-btn { min-height: 44px; }
+  .title-card .name-input { min-height: 44px; }
+  .title-actions .btn-primary, .title-actions .btn-ghost { min-height: 44px; }
+  .seg button { min-height: 44px; }
+  .settings-row input[type="range"] { height: 44px; }
+  .mini-code { min-height: 44px; }
+  .settings-row .toggle { min-width: 44px; }
+  .guide-fab { width: 44px; height: 44px; }
+  .puzzle-fab { min-height: 44px; }
+  .nav-arrow { min-width: 44px; }
+  .close-x { width: 44px; height: 44px; }
   /* 터치 화면에는 hover가 없어 라벨이 사라지므로, 무슨 물건인지 늘 보이게 한다 */
   .hotspot .tag { opacity: 1; background: rgba(4,7,11,.74); }
   .hotspot.tag-up .tag { transform: translateX(-50%); }
@@ -1278,6 +1296,9 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   height: 50px;
 }
 .stage.scene-fit .nav-tip { display: none; }
+/* 장면이 HUD와 대사창 사이에 놓이는 세로 화면에서는 화살표도 그 장면 높이에 맞춘다
+   (화면 세로 중앙에 두면 장면 아래 빈 곳에 떠서 어디를 넘기는지 보이지 않는다) */
+.stage.scene-fit .nav-arrow { top: calc((var(--scene-top, 0px) + var(--scene-bottom, 100%)) / 2); }
 .stage.scene-fit .bg-layer { transform: none; }
 .stage.scene-fit .guide-fab { bottom: calc(var(--dlg-h, 132px) + 104px); right: 10px; }
 .stage.scene-fit .standing {
@@ -2050,7 +2071,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 .well-gadget.done .wb-body { transform: translateY(-10px); }
 .wb-label { font-size: 11px; color: var(--dim); text-align: center; letter-spacing: .04em; }
 .wb-body input {
-  width: 100%; min-height: 42px; padding: 8px 10px;
+  width: 100%; min-height: 46px; padding: 8px 10px;
   border: 1px solid var(--line-strong); border-radius: 7px;
   background: rgba(0, 0, 0, .35); color: var(--ink);
   font-family: var(--serif); font-size: 17px; text-align: center;

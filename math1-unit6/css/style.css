@@ -460,6 +460,12 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   background: rgba(224,168,106,.2); border: 1px solid rgba(224,168,106,.35);
   border-radius: 999px; padding: 1px 7px; font-size: 10px; color: #f6e7d2; letter-spacing: 0;
 }
+.clue-board summary.cb-head { cursor: pointer; list-style: none; margin-bottom: 0; }
+.clue-board summary.cb-head::-webkit-details-marker { display: none; }
+.clue-board .cb-arrow { margin-left: auto; font-style: normal; font-size: 10px; color: var(--amber); transition: transform .2s; }
+.clue-board[open] summary.cb-head { margin-bottom: 6px; }
+.clue-board[open] .cb-arrow { transform: rotate(180deg); }
+.clue-board .cb-body { display: block; }
 .clue-board .cb-item {
   display: grid; grid-template-columns: 92px 1fr; gap: 8px; padding: 4px 0;
   border-top: 1px dashed rgba(255,255,255,.08); font-size: 12.5px; line-height: 1.55; color: #e8dfd0;
@@ -1168,8 +1174,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .hud-right { flex-direction: column; gap: 5px; }
   .icon-btn { padding: 7px 9px; font-size: 11px; }
 
-  .hotspot { width: 38px; height: 38px; }
-  .hotspot .ico { font-size: 13px; }
+  .hotspot { width: 44px; height: 44px; } /* 터치 영역 44px 하한 유지 */
+  .hotspot .ico { font-size: 14px; }
   .hotspot .tag { font-size: 10px; }
   .nav-arrow { width: 38px; height: 62px; font-size: 21px; }
   .nav-tip { display: none; }
@@ -1201,6 +1207,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .modal-icon { width: 36px; height: 36px; font-size: 16px; }
   .modal-actions { position: sticky; bottom: 0; background: linear-gradient(0deg, #081116 70%, transparent); padding-top: 8px; }
   .puzzle-actions, .puzzle-controls { position: sticky; bottom: 0; background: linear-gradient(0deg, #081116 70%, transparent); padding: 10px 0 2px; }
+  /* 붙박이 검산 줄에 마지막 안내문이 가리지 않도록 본문 아래를 비워 둔다 */
+  .puzzle-body { padding-bottom: 58px; }
   .puzzle-actions .btn-primary, .puzzle-controls .btn-primary { flex: 1; min-width: 0; }
 
   .field-grid { grid-template-columns: repeat(2, 1fr); }
@@ -1772,9 +1780,13 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .puzzle-card .clue-board { max-height: 38px; }
   /* 가로 화면에서는 다각형 그림이 검산 줄 밑으로 내려가 꼭짓점을 누를 수 없다 — 그림과 단서 줄을 줄여 한 화면에 넣는다 */
   .diag-svg, .sector-svg { max-width: 168px; }
+  .sector-svg { max-width: 150px; }
+  .sector-row input[type="range"] { height: 22px; }
+  .sector-hint { font-size: 10.5px; }
   .diag-wrap, .sector-wrap { gap: 2px; }
   .puzzle-card .clue-board { display: none; }
   .puzzle-card .data-note { padding: 5px 8px; font-size: 10.5px; }
+  .puzzle-body { padding-bottom: 48px; }
   .field-grid { gap: 6px; }
   .field > span { font-size: 11px; }
   .field input { padding: 6px 9px; font-size: 14px; }

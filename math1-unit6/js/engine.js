@@ -1259,10 +1259,12 @@
     /* 현장에서 확인한 핵심 단서를 장치 앞에서 다시 볼 수 있게 모아 두기 */
     const foundClues = clueHotspots(room).filter((h) => progressFound(h.id));
     if (foundClues.length) {
-      const board = document.createElement("div");
+      /* 단서 보드는 접이식 — 작은 화면에서는 접힌 채로 열려 지문·그림을 밀어내지 않는다 */
+      const board = document.createElement("details");
       board.className = "clue-board";
-      board.innerHTML = `<div class="cb-head">현장에서 확인한 단서<span>${foundClues.length}</span></div>`
-        + foundClues.map((h) => `<div class="cb-item"><b>${esc(h.label)}</b><span>${esc(h.found || "")}</span></div>`).join("");
+      board.open = !(window.innerWidth <= 720 || window.innerHeight <= 760);
+      board.innerHTML = `<summary class="cb-head">현장에서 확인한 단서<span>${foundClues.length}</span><i class="cb-arrow">▾</i></summary>`
+        + `<div class="cb-body">${foundClues.map((h) => `<div class="cb-item"><b>${esc(h.label)}</b><span>${esc(h.found || "")}</span></div>`).join("")}</div>`;
       body.appendChild(board);
     }
 
@@ -1720,14 +1722,14 @@
 
     const row = document.createElement("div");
     row.className = "sector-row";
-    row.innerHTML = `<label class="sector-dial"><span>${esc(pz.dialLabel || "중심각")}</span><b class="sec-val">90°</b></label>`;
+    row.innerHTML = `<label class="sector-dial"><span>${esc(pz.dialLabel || "중심각")}</span><b class="sec-val">90°</b></label>`
+      + `<div class="sector-hint">${esc(pz.unit === "도" ? "다이얼을 움직여 세 날을 문틀에 겹치세요." : "")}</div>`;
     const range = document.createElement("input");
     range.type = "range";
     range.min = String(min); range.max = String(max); range.step = String(step);
     range.value = "90";
     range.setAttribute("aria-label", pz.dialLabel || "중심각");
     row.appendChild(range);
-    row.insertAdjacentHTML("beforeend", `<div class="sector-hint">${esc(pz.unit === "도" ? "다이얼을 움직여 세 날을 문틀에 겹치세요." : "")}</div>`);
     wrap.appendChild(row);
     const valEl = row.querySelector(".sec-val");
 

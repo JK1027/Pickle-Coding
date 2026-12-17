@@ -12,7 +12,7 @@
   --line-strong: rgba(234, 226, 212, .26);
   --ink: #eae2d4;
   --dim: #a49c8d;
-  --dim-2: #6f695e;
+  --dim-2: #8b8375; /* 대비 3.47:1 → 5.04:1 */
   --cream: #efe6d2;
   --amber: #e0a86a;
   --amber-bright: #ffc98f;
@@ -668,7 +668,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .modal-icon.amber { background: var(--amber-soft); border-color: rgba(224,168,106,.3); }
 .modal-icon.teal { background: var(--teal-soft); border-color: rgba(127,214,196,.3); color: var(--teal); }
 .modal-head h3 { margin: 0; font-family: var(--serif); font-size: 20px; letter-spacing: -.01em; }
-.modal-head .sub { font-size: 9.5px; letter-spacing: .3em; color: var(--dim-2); text-transform: uppercase; margin-top: 2px; }
+.modal-head .sub { font-size: 10px; letter-spacing: .3em; color: var(--dim-2); text-transform: uppercase; margin-top: 2px; }
 .modal-lead { font-size: 13px; color: var(--dim); margin: 0 0 16px; line-height: 1.65; }
 .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; }
 .modal-actions .btn-primary { width: auto; min-width: 120px; }
@@ -906,7 +906,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 
 /* 단서 */
 .clue-block { margin-bottom: 14px; }
-.clue-head { font-family: var(--mono); font-size: 9.5px; letter-spacing: .14em; color: var(--dim); margin-bottom: 7px; text-transform: uppercase; }
+.clue-head { font-family: var(--mono); font-size: 10px; letter-spacing: .14em; color: var(--dim); margin-bottom: 7px; text-transform: uppercase; }
 .clue-list { display: flex; flex-direction: column; gap: 5px; }
 .clue-item {
   display: flex; gap: 8px; align-items: flex-start;
@@ -924,7 +924,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   background: rgba(234,226,212,.04); border: 1px solid var(--line);
   border-left: 2px solid var(--amber); border-radius: 7px; padding: 11px 13px;
 }
-.hint-item .no { display: block; font-family: var(--mono); font-size: 9.5px; letter-spacing: .14em; color: var(--amber); margin-bottom: 4px; }
+.hint-item .no { display: block; font-family: var(--mono); font-size: 10px; letter-spacing: .14em; color: var(--amber); margin-bottom: 4px; }
 .hint-item.locked { color: var(--dim-2); border-left-color: rgba(234,226,212,.2); display: flex; gap: 8px; align-items: center; font-size: 12px; }
 
 /* 설정 */
@@ -1095,7 +1095,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   background: rgba(8,14,18,.7); border: 1px solid var(--line);
   border-radius: 9px; padding: 10px 12px; backdrop-filter: blur(6px);
 }
-.stat .k { font-size: 9.5px; letter-spacing: .16em; color: var(--dim-2); text-transform: uppercase; }
+.stat .k { font-size: 10px; letter-spacing: .16em; color: var(--dim-2); text-transform: uppercase; }
 .stat .v { font-family: var(--mono); font-size: 18px; color: #ffe0c2; margin-top: 2px; }
 .stat .v.rank { color: var(--teal); }
 .letter {
@@ -1131,7 +1131,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   border-radius: 12px; padding: 20px 22px; margin-bottom: 16px;
   box-shadow: 0 18px 50px rgba(0,0,0,.5);
 }
-.pc-kicker { font-size: 9.5px; letter-spacing: .28em; color: var(--amber); text-transform: uppercase; }
+.pc-kicker { font-size: 10px; letter-spacing: .28em; color: var(--amber); text-transform: uppercase; }
 .pc-title { font-family: var(--serif); font-size: 16px; color: #ffe0c2; margin: 3px 0 10px; }
 .pc-code {
   font-family: var(--mono); font-size: clamp(26px, 5vw, 36px); letter-spacing: .16em;
@@ -1176,13 +1176,13 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .title-lead { font-size: 13.5px; }
   .title-en { letter-spacing: .3em; }
   .title-card { padding: 16px; }
-  .title-foot { font-size: 9.5px; padding: 10px 16px; }
+  .title-foot { font-size: 10px; padding: 10px 16px; }
 
   .hud { align-items: flex-start; flex-wrap: nowrap; }
   .hud-left { max-width: 48%; }
   .room-title { font-size: 17px; }
   .room-topic { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .room-kicker { font-size: 8.5px; letter-spacing: .18em; gap: 5px; }
+  .room-kicker { font-size: 9.5px; letter-spacing: .18em; gap: 5px; }
   .hud-center { align-items: flex-end; padding-top: 2px; }
   .progress { width: 92px; }
   .hud-meta { gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
@@ -1209,7 +1209,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   }
   .portrait { width: 58px; min-width: 58px; height: 76px; }
   .dlg-text { font-size: 13.5px; line-height: 1.62; }
-  .dlg-cue { font-size: 9.5px; }
+  .dlg-cue { font-size: 10px; }
   .guide-fab { bottom: 160px; right: 10px; }
 
   .modal { padding: 0; align-items: flex-end; }
@@ -1318,7 +1318,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 }
 .inventory[hidden] { display: none; }
 .inv-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 2px; }
-.inv-kicker { font-size: 9px; letter-spacing: .18em; color: var(--dim-2); }
+.inv-kicker { font-size: 10px; letter-spacing: .18em; color: var(--dim-2); }
 .inv-count { font-size: 9.5px; color: var(--amber); font-family: var(--mono); }
 .inv-slots { display: flex; flex-direction: column; gap: 6px; }
 .inv-slot {
@@ -1327,12 +1327,12 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   display: grid; place-items: center; padding: 0; transition: all .18s;
 }
 .inv-slot .ic { font-size: 19px; line-height: 1; filter: saturate(.8); }
-.inv-slot .nm { position: absolute; left: 3px; right: 3px; bottom: 3px; font-size: 8.5px; color: #d9cfbf; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.inv-slot .nm { position: absolute; left: 3px; right: 3px; bottom: 3px; font-size: 10px; color: #d9cfbf; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .inv-slot:hover { border-color: rgba(224,168,106,.5); background: rgba(224,168,106,.1); }
 .inv-slot.held { border-color: var(--amber); box-shadow: 0 0 0 1px rgba(224,168,106,.35), 0 0 18px rgba(224,168,106,.28); background: rgba(224,168,106,.14); }
 .inv-slot.pulse { animation: invPulse .9s ease; }
 @keyframes invPulse { 0% { transform: scale(1); } 35% { transform: scale(1.16); box-shadow: 0 0 0 3px rgba(224,168,106,.4); } 100% { transform: scale(1); } }
-.inv-desc { font-size: 9px; line-height: 1.5; color: var(--dim); min-height: 0; }
+.inv-desc { font-size: 10.5px; line-height: 1.5; color: var(--dim); min-height: 0; }
 .inv-desc:empty { display: none; }
 
 /* 손에 든 도구를 쓸 수 있는 핫스팟 */
@@ -1448,7 +1448,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 /* ══════════════════════════ EP04 · 이야기 ↔ 그래프 짝 ══════════════════════════ */
 .gm-wrap { display: grid; grid-template-columns: 1.02fr .98fr; gap: 12px; align-items: start; }
 .gm-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.gm-head { font-size: 9.5px; letter-spacing: .16em; color: var(--dim-2); text-transform: uppercase; }
+.gm-head { font-size: 10px; letter-spacing: .16em; color: var(--dim-2); text-transform: uppercase; }
 .gm-story {
   display: flex; gap: 9px; align-items: flex-start; text-align: left;
   border: 1px solid var(--line); background: rgba(255,255,255,.03);
@@ -1555,7 +1555,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 .stage.scene-fit .inventory .inv-kicker { display: none; }
 .stage.scene-fit .inventory .inv-slots { flex-direction: row; gap: 6px; }
 .stage.scene-fit .inventory .inv-slot { width: 52px; height: 40px; }
-.stage.scene-fit .inventory .inv-slot .nm { font-size: 9px; }
+.stage.scene-fit .inventory .inv-slot .nm { font-size: 9.5px; }
 .stage.scene-fit .inventory .inv-desc { display: none; }
 .stage.scene-fit .puzzle-fab {
   left: auto; right: 12px; top: calc(var(--hud-h, 87px) + 8px); bottom: auto; transform: none;
@@ -1893,7 +1893,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .stage .inventory .inv-kicker { display: none; }
   .stage .inventory .inv-slots { flex-direction: row; gap: 6px; }
   .stage .inventory .inv-slot { width: 52px; height: 40px; }
-  .stage .inventory .inv-slot .nm { font-size: 9px; }
+  .stage .inventory .inv-slot .nm { font-size: 9.5px; }
   .stage .inventory .inv-desc { display: none; }
 }
 

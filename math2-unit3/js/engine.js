@@ -535,6 +535,13 @@
      버튼과 라벨이 배경 그림이나 UI에 가려지지 않는다. */
   function uiMetrics() {
     const root = document.documentElement;
+    /* 알림 띠는 '장치 열기' 버튼을 덮지 않는다 — 버튼이 화면 위쪽에 있으면 그 아래로 내린다 */
+    const fabEl = $("puzzleFab");
+    if (fabEl && !fabEl.hidden && getComputedStyle(fabEl).display !== "none") {
+      const fr = fabEl.getBoundingClientRect();
+      const atTop = fr.top < window.innerHeight * 0.34;
+      root.style.setProperty("--toasts-top", Math.round(atTop ? fr.bottom + 10 : 86) + "px");
+    }
     const hud = document.querySelector(".hud");
     if (hud) root.style.setProperty("--hud-h", Math.round(hud.offsetHeight) + "px");
     const dlg = $("dialogue");

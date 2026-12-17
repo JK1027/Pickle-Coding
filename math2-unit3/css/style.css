@@ -539,7 +539,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 
 /* 토스트 */
 /* 토스트는 모달(z 60)보다 아래에 둔다 — 시트가 길 때 문제 지문을 가리지 않게 */
-.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 55; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toasts { position: fixed; left: 50%; top: var(--toasts-top, 86px); transform: translateX(-50%); z-index: 55; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast {
   background: rgba(8,11,16,.95); border: 1px solid rgba(232,160,106,.35);
   color: #ffe6c8; font-size: 12px; padding: 9px 14px; border-radius: 8px;
@@ -1210,7 +1210,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .letter, .password-card, .ending-note, .true-note { padding: 16px; }
   .pc-code { font-size: 26px; letter-spacing: .1em; }
   .end-actions .btn-primary, .end-actions .btn-ghost { flex: 1 1 100%; }
-  .toasts { top: 76px; width: 92%; }
+  .toasts { width: 92%; }
 }
 
 @media (max-width: 400px) {

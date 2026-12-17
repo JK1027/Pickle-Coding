@@ -61,6 +61,8 @@
     el.textContent = saveOk
       ? "진행 상황은 자동 저장됩니다."
       : "이 브라우저에서는 진행이 저장되지 않습니다. 창을 닫으면 처음부터 시작합니다.";
+    const warn = $("saveWarn");
+    if (warn) warn.hidden = saveOk;   /* 타이틀에서도 바로 알린다 */
   }
   function save() {
     if (saveDisabled) return;

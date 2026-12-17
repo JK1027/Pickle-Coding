@@ -276,6 +276,8 @@ a { color: var(--amber); }
 .stage2-btn { border-color: rgba(232,160,106,.35); color: #f0c79b; }
 .stage2-btn .lock-mini { font-size: 12px; opacity: .8; }
 .title-actions { display: grid; gap: 8px; }
+.save-warn { margin-top: 10px; padding: 9px 12px; border-radius: 9px; font-size: 11.5px; line-height: 1.5;
+  color: #ffd2c8; background: rgba(200, 85, 61, .13); border: 1px solid rgba(200, 85, 61, .45); }
 .continue-note { font-size: 11.5px; color: var(--dim-2); text-align: center; margin-top: 10px; }
 .title-hint { font-size: 11px; line-height: 1.6; color: var(--dim-2); margin: 14px 0 0; }
 .title-hint b { color: var(--amber); font-weight: 500; }

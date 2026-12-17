@@ -109,8 +109,11 @@
     if (!m) return;
     m.classList.add("open");
     Sound.sfx.open();
-    const focusable = m.querySelector("input, button:not(.close-x)");
-    if (focusable) setTimeout(() => focusable.focus(), 90);
+    /* 첫 입력 칸이 있으면 그리로, 없으면 닫기 버튼으로 초점을 둔다.
+       검산 버튼·선택지를 먼저 잡으면 카드가 그쪽으로 스크롤되어
+       문제 그림(점 구름·저울)이 화면 밖으로 밀려난다. */
+    const focusable = m.querySelector("input, textarea") || m.querySelector(".close-x") || m.querySelector("button");
+    if (focusable) setTimeout(() => focusable.focus({ preventScroll: true }), 90);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
@@ -389,7 +392,8 @@
     const room = sd.rooms[Math.min(target.p.room || 0, sd.rooms.length - 1)];
     btn.hidden = false; note.hidden = false;
     btn.textContent = `이어하기 · ${DIFF_LABEL[target.stage]} ${room ? room.name : ""}`;
-    note.textContent = `${state.name || "기록자"} · ${target.stage === 1 ? "자물쇠" : "기록"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
+    const locks = sd.rooms.filter((r) => !!r.puzzle).length;   /* 입구 방은 자물쇠 수에서 뺀다 */
+    note.textContent = `${state.name || "기록자"} · ${target.stage === 1 ? "자물쇠" : "기록"} ${solvedCount(target.stage)}/${locks}`;
   }
 
   /* ───────────────────────── 시작 · 이어하기 ───────────────────────── */
@@ -898,7 +902,11 @@
     const nextRoom = stageData().rooms[idx + 1];
     const canGo = !!(nextRoom && (roomSolved(room) || !room.puzzle));
     next.hidden = !nextRoom;
-    next.disabled = !canGo;
+    /* 잠긴 다음 방은 disabled로 막지 않고 눌리게 두어 이유를 토스트로 알려 준다
+       (누를 수 없는 화살표는 왜 안 열리는지 말해 주지 못한다) */
+    next.disabled = false;
+    next.classList.toggle("locked", !canGo);
+    next.setAttribute("aria-disabled", canGo ? "false" : "true");
     next.classList.toggle("ready", canGo);
     const tip = $("navTip");
     if (canGo && !prog().tipShownOnce) {
@@ -1119,7 +1127,7 @@
     state.traps.push({ stage: state.stage, room: room.id, who, text, at: Date.now() });
     save();
   }
-  /* 오답 한 번 = 기록 한 번. 같은 방에서 세 번 연속 틀리면 4초 잠근다.
+  /* 오답 한 번 = 기록 한 번. 같은 방에서 세 번 연속 틀리면 3초 잠근다.
      (무작위로 답을 넣어 넘어가는 것을 막는다. 잠금은 다시 풀린다.) */
   function markWrong(room) {
     const p = prog();
@@ -1129,7 +1137,7 @@
     const hot = p.wrongStreak[room.id] >= 3;
     if (hot) p.wrongStreak[room.id] = 0;
     save();
-    if (hot) setTimeout(() => lockBriefly($("puzzleBody")), 1500);
+    if (hot) setTimeout(() => lockBriefly($("puzzleBody")), 260);
   }
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
@@ -2338,7 +2346,7 @@
   /* ───────────────────────── 퍼즐: gadget — 손으로 만지는 검산 단계 ─────────────────────────
      한 장치 안의 검산을 순서대로 넘긴다. 모든 조작은 손으로 만지는 방식(수직선에 칠하기,
      저울에 올리기, 판 뒤집기)이고, 기호를 적는 칸은 동치 표현을 받아들인다.
-     연속 3회 오답이면 4초 동안 장치를 잠가 무작위 대입을 막는다. */
+     연속 3회 오답이면 3초 동안 장치를 잠가 무작위 대입을 막는다. */
 
   function canonOp(op) {
     return String(op == null ? "" : op)
@@ -4650,7 +4658,8 @@
 
       function update() {
         const torque = sum - mean * n;
-        const angle = Math.max(-12, Math.min(12, torque * 2.0));
+        /* 기울기는 최대 5.5도 — 더 기울이면 긴 빔 끝이 판 위로 솟아 지문을 가로지른다 */
+        const angle = Math.max(-5.5, Math.min(5.5, torque * 1.1));
         beam.style.transform = `rotate(${angle}deg)`;
         cards.style.setProperty("--tilt", `${-angle}deg`);
         meanline.style.left = (mean / 10 * 100) + "%";
@@ -4664,8 +4673,8 @@
         const balanced = Math.abs(torque) < 1e-9;
         board.classList.toggle("balanced", balanced);
         read.innerHTML = balanced
-          ? `<b>수평</b> · 카드의 합 ${sum} = 평균 ${mean} × ${n}`
-          : `기울기 ${torque > 0 ? "+" + torque : torque} · 카드의 합 ${sum}`;
+          ? `<b>수평</b> · 평균선 ${mean} · 카드의 합 ${sum} = ${mean} × ${n}`
+          : `평균선 ${mean} · 기울기 ${torque > 0 ? "+" + torque : "−" + Math.abs(torque)} · 카드의 합 ${sum}`;
       }
       function setMean(v) {
         mean = Math.max(0, Math.min(10, v));
@@ -4747,8 +4756,10 @@
           /* 접으면 칸마다 나눈 값이 찍힌다 — 원래 값은 작은 글씨로 남긴다 */
           strip.querySelectorAll(".fold-panel").forEach((p) => {
             const b = p.querySelector("b");
-            if (!b.dataset.orig) b.dataset.orig = b.textContent;
-            b.textContent = i === (step.squares || []).length ? b.dataset.orig : eachText;
+            const lab = p.querySelector("span");
+            if (!b.dataset.orig) { b.dataset.orig = b.textContent; lab.dataset.orig = lab.textContent; }
+            b.textContent = eachText;
+            lab.textContent = `${lab.dataset.orig} (${b.dataset.orig})`;
           });
           result.innerHTML = `<b>${total} ÷ ${i} = ${eachText}</b>` + (i === step.target ? " · 한 칸이 한 사람 몫" : "");
           result.classList.toggle("ok", i === step.target);

@@ -125,9 +125,11 @@
     }
     box.style.top = Math.round((bottom || 76) + 10) + "px";
   }
+  let modalReturnFocus = null;
   function openModal(id) {
     const m = $(id);
     if (!m) return;
+    if (document.activeElement && document.activeElement !== document.body) modalReturnFocus = document.activeElement;
     m.classList.add("open");
     Sound.sfx.open();
     /* 카드는 늘 첫 줄부터 보여 준다 — 낮은 화면에서 가운데 버튼으로 초점이 가면
@@ -142,6 +144,11 @@
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
     Sound.sfx.close();
+    /* 열기 전에 보던 자리로 초점을 돌려준다 — 키보드로 조작하던 사람이 길을 잃지 않게 */
+    if (modalReturnFocus && modalReturnFocus.isConnected && !document.querySelector(".modal.open")) {
+      try { modalReturnFocus.focus({ preventScroll: true }); } catch (e) {}
+    }
+    modalReturnFocus = null;
     if (el.id === "explainModal") afterExplanationClosed();
     if (el.id === "puzzleModal" && puzzleCleanup) { puzzleCleanup(); puzzleCleanup = null; }
   }
@@ -531,12 +538,24 @@
     });
   }
 
+  /* 이웃 방 배경을 미리 받아 둔다 — 방을 넘길 때 그림이 비어 보이는 순간을 줄인다 */
+  const bgCache = {};
+  function preloadNeighborBgs(index) {
+    const sd = stageData();
+    [sd.rooms[index + 1], sd.rooms[index - 1]].forEach((r) => {
+      if (!r || !r.bg || bgCache[r.bg]) return;
+      bgCache[r.bg] = new Image();
+      bgCache[r.bg].src = r.bg;
+    });
+  }
+
   function enterRoom(index, opts = {}) {
     const sd = stageData();
     const room = sd.rooms[index];
     if (!room) return;
     prog().room = index;
     applyBright();
+    preloadNeighborBgs(index);
     if (opts.transition) {
       playTransition(
         { kicker: `${DIFF_LABEL[state.stage]} · ${room.clock}`, name: room.name, topic: room.topic, trueStage: state.stage === 2 },
@@ -3997,6 +4016,20 @@
         const c = e.target.closest("[data-close]");
         if (c) closeModal(m);
       });
+    });
+
+    /* 모달 안에서 Tab이 배경으로 새지 않게 — 첫 항목과 마지막 항목을 잇는다 */
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Tab") return;
+      const m = document.querySelector(".modal.open");
+      if (!m) return;
+      const items = Array.prototype.slice
+        .call(m.querySelectorAll('button, input, select, textarea, a[href], [tabindex]:not([tabindex="-1"])'))
+        .filter((el) => el.offsetParent && !el.disabled);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
     });
 
     document.addEventListener("keydown", (e) => {

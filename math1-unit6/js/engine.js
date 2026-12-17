@@ -45,7 +45,7 @@
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
-  const tr = { timers: [] };
+  const tr = { timers: [], busy: false };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
@@ -269,6 +269,7 @@
       if (onDone) onDone();
       return;
     }
+    tr.busy = true; /* 전환이 끝날 때까지 구역 이동·장치 열기를 받지 않는다 */
     tr.timers.forEach(clearTimeout);
     tr.timers = [];
     o.classList.remove("running", "on", "true");
@@ -289,6 +290,7 @@
     o.classList.add("running");
     tr.timers.push(setTimeout(() => {
       o.classList.remove("running", "on", "true");
+      tr.busy = false;
       if (onDone) onDone();
     }, 2100));
   }
@@ -983,6 +985,7 @@
     }
   }
   function goRoom(delta) {
+    if (tr.busy) return; /* 방 전환 중 이동 요청은 무시 (연타·방향키로 방을 건너뛰지 않게) */
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1229,6 +1232,7 @@
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
+    if (tr.busy) return;
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }

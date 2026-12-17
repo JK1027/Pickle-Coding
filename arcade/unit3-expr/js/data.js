@@ -14,6 +14,8 @@
   /* 오개념 사전 — 코드 → 이름 + 한 줄 설명 (리포트 · 피드백이 함께 쓴다) */
   var CODES = {
     'coef-order': { label: '수를 문자 뒤에 씀', note: '수를 문자 앞에 써요. a3이 아니라 3a입니다.' },
+    'alpha-order': { label: '문자 순서를 지키지 않음', note: '문자는 알파벳 순서로 써요. ba가 아니라 ab입니다.' },
+    'concat': { label: '수를 이어 붙임', note: '문자 자리에 수를 넣으면 곱해서 계산해요. 2x에 x=3이면 6이지 23이 아니에요.' },
     'sym-keep': { label: '곱셈 기호를 남김', note: '문자끼리·수와 문자 사이의 ×는 생략해요.' },
     'add-confuse': { label: '곱셈을 덧셈으로 바꿈', note: '3×a는 3과 a를 더하는 것이 아니라 곱하는 것이에요.' },
     'div-order': { label: '나누는 수와 나뉘는 수를 뒤집음', note: 'a÷b에서 b가 분모(아래)로 내려가요.' },
@@ -217,14 +219,194 @@
     ]
   };
 
+  /* ====================================================== 1단계(쉬움) 전용 문항
+     2단계(도전)는 위 STAGES 그대로이고, 1단계는 아래 EASY_ROUNDS로 주문만 갈아 끼운다.
+     구성 규칙
+       · 한 주문에 개념 하나만 묻는다(문자 곱셈 기호 생략 / 한 자리 대입 / 한 종류 동류항 /
+         괄호 풀기 / 한세 단계 등식).
+       · 수치를 암산으로 끝나게 — 한 자리 정수 대입, 계수 합이 한 자리, 분수·소수·이중 부호 없음.
+       · 주문 수는 스테이지마다 2단계와 같다(12·13·14·12·12) — 보스 체력·진행 점·리포트 분모가
+         난이도에 따라 달라지지 않는다.
+       · 오답 보기(code)는 그대로 2단계와 같은 오개념 사전을 쓰되, 실제로 그 오답을 고르는
+         이유가 맞는 코드만 단다(수 이어 붙이기는 'concat', 문자 순서는 'alpha-order').
+     ========================================================================== */
+  var EASY_ROUNDS = [
+    /* ---- ① 기호 생략 · 식 세우기 (pick) ---- */
+    [
+      { k: 'pick', ex: '3 × a', ask: '곱셈 기호를 생략하면?', out: '3a', code: 'coef-order',
+        opts: [{ t: '3a', ok: 1 }, { t: 'a3', c: 'coef-order' }, { t: '3 · a', c: 'sym-keep' }, { t: '3 + a', c: 'add-confuse' }] },
+      { k: 'pick', ex: 'a × b', ask: '곱셈 기호를 생략하면?', out: 'ab', code: 'sym-keep',
+        opts: [{ t: 'ab', ok: 1 }, { t: 'a + b', c: 'add-confuse' }, { t: 'a · b', c: 'sym-keep' }, { t: '2ab', c: 'add-confuse' }] },
+      { k: 'pick', ex: 'x × 5', ask: '곱셈 기호를 생략하면?', out: '5x', code: 'coef-order',
+        opts: [{ t: '5x', ok: 1 }, { t: 'x5', c: 'coef-order' }, { t: '5 + x', c: 'add-confuse' }, { t: '5 · x', c: 'sym-keep' }] },
+      { k: 'pick', ex: '1 × x', ask: '곱셈 기호를 생략하면?', out: 'x', code: 'one-omit',
+        opts: [{ t: 'x', ok: 1 }, { t: '1x', c: 'one-omit' }, { t: 'x²', c: 'pow-confuse' }, { t: '0', c: 'one-omit' }] },
+      { k: 'pick', ex: 'a ÷ 2', ask: '나눗셈을 분수로 쓰면?', out: 'a/2', code: 'div-order',
+        opts: [{ t: 'a/2', ok: 1 }, { t: '2/a', c: 'div-order' }, { t: 'a × 2', c: 'div-order' }, { t: 'a − 2', c: 'div-order' }] },
+      { k: 'pick', ex: '2 × a', ask: '곱셈 기호를 생략하면?', out: '2a', code: 'coef-order',
+        opts: [{ t: '2a', ok: 1 }, { t: 'a2', c: 'coef-order' }, { t: '2 + a', c: 'add-confuse' }, { t: 'a/2', c: 'div-order' }] },
+      { k: 'pick', ex: 'x × x', ask: '곱셈 기호를 생략하면?', out: 'x²', code: 'pow-confuse',
+        opts: [{ t: 'x²', ok: 1 }, { t: '2x', c: 'pow-confuse' }, { t: 'x + x', c: 'pow-confuse' }, { t: '2x²', c: 'pow-confuse' }] },
+      { k: 'pick', ex: 'a × 4', ask: '곱셈 기호를 생략하면?', out: '4a', code: 'coef-order',
+        opts: [{ t: '4a', ok: 1 }, { t: 'a4', c: 'coef-order' }, { t: '4 + a', c: 'add-confuse' }, { t: '4 · a', c: 'sym-keep' }] },
+      { k: 'pick', ex: 'b × a', ask: '곱셈 기호를 생략해 알파벳 순서로 쓰면?', out: 'ab', code: 'alpha-order',
+        opts: [{ t: 'ab', ok: 1 }, { t: 'ba', c: 'alpha-order' }, { t: 'a + b', c: 'add-confuse' }, { t: '2ab', c: 'add-confuse' }] },
+      { k: 'pick', ex: '2 × a × b', ask: '곱셈 기호를 생략하면?', out: '2ab', code: 'coef-order',
+        opts: [{ t: '2ab', ok: 1 }, { t: 'ab2', c: 'coef-order' }, { t: '2a + b', c: 'add-confuse' }, { t: '2(a+b)', c: 'paren-miss' }] },
+      { k: 'pick', ex: 'x ÷ 3', ask: '나눗셈을 분수로 쓰면?', out: 'x/3', code: 'div-order',
+        opts: [{ t: 'x/3', ok: 1 }, { t: '3/x', c: 'div-order' }, { t: 'x × 3', c: 'div-order' }, { t: 'x − 3', c: 'div-order' }] },
+      { k: 'pick', ex: '3 × x × y', ask: '곱셈 기호를 생략하면?', out: '3xy', code: 'coef-order',
+        opts: [{ t: '3xy', ok: 1 }, { t: 'xy3', c: 'coef-order' }, { t: '3x + y', c: 'add-confuse' }, { t: '3(x+y)', c: 'paren-miss' }] }
+    ],
+
+    /* ---- ② 식의 값 · 대입 (pick) — 한 자리 정수 대입만 ---- */
+    [
+      { k: 'pick', ex: '2x', ask: 'x = 3 일 때의 값은?', out: '6', code: 'coef-drop',
+        opts: [{ t: '6', ok: 1 }, { t: '5', c: 'coef-drop' }, { t: '23', c: 'concat' }, { t: '8', c: 'op-drop' }] },
+      { k: 'pick', ex: '3x + 1', ask: 'x = 2 일 때의 값은?', out: '7', code: 'coef-drop',
+        opts: [{ t: '7', ok: 1 }, { t: '6', c: 'op-drop' }, { t: '5', c: 'coef-drop' }, { t: '31', c: 'concat' }] },
+      { k: 'pick', ex: 'x + 5', ask: 'x = 4 일 때의 값은?', out: '9', code: 'op-drop',
+        opts: [{ t: '9', ok: 1 }, { t: '20', c: 'add-confuse' }, { t: '45', c: 'concat' }, { t: '1', c: 'op-drop' }] },
+      { k: 'pick', ex: '4x', ask: 'x = 2 일 때의 값은?', out: '8', code: 'coef-drop',
+        opts: [{ t: '8', ok: 1 }, { t: '6', c: 'coef-drop' }, { t: '42', c: 'concat' }, { t: '24', c: 'add-confuse' }] },
+      { k: 'pick', ex: 'x − 2', ask: 'x = 6 일 때의 값은?', out: '4', code: 'op-drop',
+        opts: [{ t: '4', ok: 1 }, { t: '8', c: 'sign-drop' }, { t: '12', c: 'add-confuse' }, { t: '62', c: 'concat' }] },
+      { k: 'pick', ex: '5x', ask: 'x = 3 일 때의 값은?', out: '15', code: 'coef-drop',
+        opts: [{ t: '15', ok: 1 }, { t: '8', c: 'coef-drop' }, { t: '53', c: 'concat' }, { t: '10', c: 'add-confuse' }] },
+      { k: 'pick', ex: 'x + x', ask: 'x = 3 일 때의 값은?', out: '6', code: 'pow-confuse',
+        opts: [{ t: '6', ok: 1 }, { t: '9', c: 'pow-confuse' }, { t: '33', c: 'concat' }, { t: '3', c: 'op-drop' }] },
+      { k: 'pick', ex: 'x²', ask: 'x = 3 일 때의 값은?', out: '9', code: 'pow-confuse',
+        opts: [{ t: '9', ok: 1 }, { t: '6', c: 'pow-confuse' }, { t: '33', c: 'concat' }, { t: '5', c: 'coef-drop' }] },
+      { k: 'pick', ex: 'x/2', ask: 'x = 8 일 때의 값은?', out: '4', code: 'div-order',
+        opts: [{ t: '4', ok: 1 }, { t: '16', c: 'div-order' }, { t: '82', c: 'concat' }, { t: '6', c: 'op-drop' }] },
+      { k: 'pick', ex: '2x + 3', ask: 'x = 4 일 때의 값은?', out: '11', code: 'coef-drop',
+        opts: [{ t: '11', ok: 1 }, { t: '9', c: 'coef-drop' }, { t: '24', c: 'coef-drop' }, { t: '7', c: 'op-drop' }] },
+      { k: 'pick', ex: '10 − x', ask: 'x = 4 일 때의 값은?', out: '6', code: 'op-drop',
+        opts: [{ t: '6', ok: 1 }, { t: '14', c: 'sign-drop' }, { t: '40', c: 'add-confuse' }, { t: '104', c: 'concat' }] },
+      { k: 'pick', ex: 'x² + 1', ask: 'x = 2 일 때의 값은?', out: '5', code: 'pow-confuse',
+        opts: [{ t: '5', ok: 1 }, { t: '9', c: 'pow-confuse' }, { t: '3', c: 'coef-drop' }, { t: '21', c: 'concat' }] },
+      { k: 'pick', ex: 'a + a + a', ask: 'a = 2 일 때의 값은?', out: '6', code: 'pow-confuse',
+        opts: [{ t: '6', ok: 1 }, { t: '8', c: 'pow-confuse' }, { t: '222', c: 'concat' }, { t: '3', c: 'op-drop' }] }
+    ],
+
+    /* ---- ③ 동류항 · 일차식의 덧셈과 뺄셈 (merge) ---- */
+    [
+      { k: 'merge', ex: '2a + 5a', ask: '같은 항끼리 붙이면?', out: '7a', code: 'like-term',
+        terms: ['2a', '5a'], pairs: [['2a', '5a', '7a']] },
+      { k: 'merge', ex: '3x + 2x', ask: '같은 항끼리 붙이면?', out: '5x', code: 'like-term',
+        terms: ['3x', '2x'], pairs: [['3x', '2x', '5x']] },
+      { k: 'merge', ex: '7b − 2b', ask: '같은 항끼리 붙이면?', out: '5b', code: 'like-term',
+        terms: ['7b', '−2b'], pairs: [['7b', '−2b', '5b']] },
+      { k: 'merge', ex: 'x + x', ask: '같은 항끼리 붙이면?', out: '2x', code: 'pow-confuse',
+        terms: ['x', 'x'], pairs: [['x', 'x', '2x']] },
+      { k: 'merge', ex: 'a + 2a', ask: '같은 항끼리 붙이면?', out: '3a', code: 'like-term',
+        terms: ['a', '2a'], pairs: [['a', '2a', '3a']] },
+      { k: 'merge', ex: '9m − 4m', ask: '같은 항끼리 붙이면?', out: '5m', code: 'like-term',
+        terms: ['9m', '−4m'], pairs: [['9m', '−4m', '5m']] },
+      { k: 'merge', ex: '5a − 3a + 4', ask: '문자항끼리 붙여 정리하면?', out: '2a + 4', code: 'like-term',
+        terms: ['5a', '−3a', '4'], pairs: [['5a', '−3a', '2a']] },
+      { k: 'merge', ex: '4x + 3 − x', ask: '문자항끼리 붙여 정리하면?', out: '3x + 3', code: 'like-term',
+        terms: ['4x', '3', '−x'], pairs: [['4x', '−x', '3x']] },
+      { k: 'merge', ex: '6y + 2 − 2y', ask: '문자항끼리 붙여 정리하면?', out: '4y + 2', code: 'like-term',
+        terms: ['6y', '2', '−2y'], pairs: [['6y', '−2y', '4y']] },
+      { k: 'merge', ex: '2(x + 3)', ask: '괄호를 풀면?', out: '2x + 6', code: 'dist-miss',
+        terms: ['2', '(x+3)'], pairs: [['2', '(x+3)', ['2x', '6']]] },
+      { k: 'merge', ex: '3(x + 2)', ask: '괄호를 풀면?', out: '3x + 6', code: 'dist-miss',
+        terms: ['3', '(x+2)'], pairs: [['3', '(x+2)', ['3x', '6']]] },
+      { k: 'merge', ex: '4(x + 1)', ask: '괄호를 풀면?', out: '4x + 4', code: 'dist-miss',
+        terms: ['4', '(x+1)'], pairs: [['4', '(x+1)', ['4x', '4']]] },
+      { k: 'merge', ex: '2(x − 1)', ask: '괄호를 풀면?', out: '2x − 2', code: 'dist-miss',
+        terms: ['2', '(x−1)'], pairs: [['2', '(x−1)', ['2x', '−2']]] },
+      { k: 'merge', ex: '3(x + 1) + 2', ask: '괄호를 풀어 정리하면?', out: '3x + 5', code: 'dist-miss',
+        terms: ['3', '(x+1)', '2'], pairs: [['3', '(x+1)', ['3x', '3']], ['3', '2', '5']] }
+    ],
+
+    /* ---- ④ 등식의 성질 · 이항 (scale) — 한 단계 등식 위주 ---- */
+    [
+      { k: 'scale', ex: 'x + 2 = 7', ask: '양변에 같은 연산을 해서 x를 구해요', l: 'x + 2', r: '7', out: 'x = 5', code: 'sign-flip',
+        steps: [{ op: '−2', l: 'x', r: '5' }], chips: ['−2', '+2', '×2', '÷2'] },
+      { k: 'scale', ex: 'x − 3 = 4', ask: '양변에 같은 연산을 해서 x를 구해요', l: 'x − 3', r: '4', out: 'x = 7', code: 'sign-flip',
+        steps: [{ op: '+3', l: 'x', r: '7' }], chips: ['+3', '−3', '×3', '÷3'] },
+      { k: 'scale', ex: '2x = 8', ask: '양변에 같은 연산을 해서 x를 구해요', l: '2x', r: '8', out: 'x = 4', code: 'wrong-inverse',
+        steps: [{ op: '÷2', l: 'x', r: '4' }], chips: ['÷2', '×2', '−2', '+2'] },
+      { k: 'scale', ex: '3x = 12', ask: '양변에 같은 연산을 해서 x를 구해요', l: '3x', r: '12', out: 'x = 4', code: 'wrong-inverse',
+        steps: [{ op: '÷3', l: 'x', r: '4' }], chips: ['÷3', '×3', '+3', '−3'] },
+      { k: 'scale', ex: 'x/2 = 5', ask: '양변에 같은 연산을 해서 x를 구해요', l: 'x/2', r: '5', out: 'x = 10', code: 'wrong-inverse',
+        steps: [{ op: '×2', l: 'x', r: '10' }], chips: ['×2', '÷2', '+2', '−2'] },
+      { k: 'scale', ex: 'x + 6 = 10', ask: '양변에 같은 연산을 해서 x를 구해요', l: 'x + 6', r: '10', out: 'x = 4', code: 'sign-flip',
+        steps: [{ op: '−6', l: 'x', r: '4' }], chips: ['−6', '+6', '×6', '÷6'] },
+      { k: 'scale', ex: 'x − 1 = 8', ask: '양변에 같은 연산을 해서 x를 구해요', l: 'x − 1', r: '8', out: 'x = 9', code: 'sign-flip',
+        steps: [{ op: '+1', l: 'x', r: '9' }], chips: ['+1', '−1', '×1', '÷1'] },
+      { k: 'scale', ex: '4x = 20', ask: '양변에 같은 연산을 해서 x를 구해요', l: '4x', r: '20', out: 'x = 5', code: 'wrong-inverse',
+        steps: [{ op: '÷4', l: 'x', r: '5' }], chips: ['÷4', '×4', '−4', '+4'] },
+      { k: 'scale', ex: '5x = 15', ask: '양변에 같은 연산을 해서 x를 구해요', l: '5x', r: '15', out: 'x = 3', code: 'wrong-inverse',
+        steps: [{ op: '÷5', l: 'x', r: '3' }], chips: ['÷5', '×5', '+5', '−5'] },
+      { k: 'scale', ex: 'x/3 = 4', ask: '양변에 같은 연산을 해서 x를 구해요', l: 'x/3', r: '4', out: 'x = 12', code: 'wrong-inverse',
+        steps: [{ op: '×3', l: 'x', r: '12' }], chips: ['×3', '÷3', '+3', '−3'] },
+      { k: 'scale', ex: '2x + 1 = 9', ask: '두 번의 연산으로 x를 구해요', l: '2x + 1', r: '9', out: 'x = 4', code: 'sign-flip',
+        steps: [{ op: '−1', l: '2x', r: '8' }, { op: '÷2', l: 'x', r: '4' }], chips: ['−1', '+1', '÷2', '×2'] },
+      { k: 'scale', ex: '3x − 2 = 7', ask: '두 번의 연산으로 x를 구해요', l: '3x − 2', r: '7', out: 'x = 3', code: 'sign-flip',
+        steps: [{ op: '+2', l: '3x', r: '9' }, { op: '÷3', l: 'x', r: '3' }], chips: ['+2', '−2', '÷3', '×3'] }
+    ],
+
+    /* ---- ⑤ 일차방정식 · 활용 보스 — 문장 한 번, 저울 한 번씩 ---- */
+    [
+      { k: 'pick', ex: '어떤 수 x의 2배는 10이다.', ask: '식으로 세우면?', out: '2x = 10', code: 'story-order', wide: 1,
+        opts: [{ t: '2x = 10', ok: 1 }, { t: 'x + 2 = 10', c: 'story-sign' }, { t: 'x/2 = 10', c: 'story-order' }, { t: '10x = 2', c: 'story-order' }] },
+      { k: 'scale', ex: '2x = 10', ask: '식을 풀어 x를 구해요', l: '2x', r: '10', out: 'x = 5', code: 'wrong-inverse',
+        steps: [{ op: '÷2', l: 'x', r: '5' }], chips: ['÷2', '×2', '−2', '+2'] },
+      { k: 'pick', ex: '한 변이 x인 정사각형의 둘레는 8이다.', ask: '식으로 세우면?', out: '4x = 8', code: 'story-order', wide: 1,
+        opts: [{ t: '4x = 8', ok: 1 }, { t: 'x + 4 = 8', c: 'story-order' }, { t: 'x² = 8', c: 'pow-confuse' }, { t: '2x = 8', c: 'story-order' }] },
+      { k: 'scale', ex: '4x = 8', ask: '식을 풀어 x를 구해요', l: '4x', r: '8', out: 'x = 2', code: 'wrong-inverse',
+        steps: [{ op: '÷4', l: 'x', r: '2' }], chips: ['÷4', '×4', '−4', '+4'] },
+      { k: 'pick', ex: '어떤 수 x보다 3만큼 큰 수는 7이다.', ask: '식으로 세우면?', out: 'x + 3 = 7', code: 'story-sign', wide: 1,
+        opts: [{ t: 'x + 3 = 7', ok: 1 }, { t: 'x − 3 = 7', c: 'story-sign' }, { t: '3x = 7', c: 'story-order' }, { t: '7x = 3', c: 'story-order' }] },
+      { k: 'scale', ex: 'x + 3 = 7', ask: '식을 풀어 x를 구해요', l: 'x + 3', r: '7', out: 'x = 4', code: 'sign-flip',
+        steps: [{ op: '−3', l: 'x', r: '4' }], chips: ['−3', '+3', '×3', '÷3'] },
+      { k: 'pick', ex: '지우개 x자루를 3명이 똑같이 나누면 한 명이 2자루다.', ask: '식으로 세우면?', out: 'x/3 = 2', code: 'div-order', wide: 1,
+        opts: [{ t: 'x/3 = 2', ok: 1 }, { t: '3x = 2', c: 'div-order' }, { t: 'x/2 = 3', c: 'div-order' }, { t: 'x − 3 = 2', c: 'story-sign' }] },
+      { k: 'scale', ex: 'x/3 = 2', ask: '식을 풀어 x를 구해요', l: 'x/3', r: '2', out: 'x = 6', code: 'wrong-inverse',
+        steps: [{ op: '×3', l: 'x', r: '6' }], chips: ['×3', '÷3', '+3', '−3'] },
+      { k: 'pick', ex: '어떤 수 x의 3배에서 2를 빼면 7이다.', ask: '식으로 세우면?', out: '3x − 2 = 7', code: 'story-order', wide: 1,
+        opts: [{ t: '3x − 2 = 7', ok: 1 }, { t: '3x + 2 = 7', c: 'story-sign' }, { t: '2x − 3 = 7', c: 'story-order' }, { t: '3(x − 2) = 7', c: 'story-order' }] },
+      { k: 'scale', ex: '3x − 2 = 7', ask: '두 번의 연산으로 x를 구해요', l: '3x − 2', r: '7', out: 'x = 3', code: 'sign-flip',
+        steps: [{ op: '+2', l: '3x', r: '9' }, { op: '÷3', l: 'x', r: '3' }], chips: ['+2', '−2', '÷3', '×3'] },
+      { k: 'pick', ex: '어떤 수 x에서 4를 빼면 1이다.', ask: '식으로 세우면?', out: 'x − 4 = 1', code: 'story-sign', wide: 1,
+        opts: [{ t: 'x − 4 = 1', ok: 1 }, { t: 'x + 4 = 1', c: 'story-sign' }, { t: '4x = 1', c: 'story-order' }, { t: '4 − x = 1', c: 'story-order' }] },
+      { k: 'scale', ex: 'x − 4 = 1', ask: '식을 풀어 x를 구해요', l: 'x − 4', r: '1', out: 'x = 5', code: 'sign-flip',
+        steps: [{ op: '+4', l: 'x', r: '5' }], chips: ['+4', '−4', '×4', '÷4'] }
+    ]
+  ];
+
   /* ------------------------------------------------------------- 게임 메타 */
+  var STAGES = [S1, S2, S3, S4, S5];
+
+  /* 1단계(쉬움) 스테이지 — 개념·안내 문구는 그대로 두고 rounds만 쉬운 주문으로 바꾼다 */
+  function easyStage(st, i) {
+    var out = {};
+    Object.keys(st).forEach(function (k) { out[k] = st[k]; });
+    out.rounds = EASY_ROUNDS[i] || st.rounds;
+    out.easyOf = i + 1;
+    return out;
+  }
+  var STAGES_EASY = STAGES.map(easyStage);
+  function stagesFor(lv) { return lv === 1 ? STAGES_EASY : STAGES; }
+  function levelInfo(lv) {
+    return lv === 1
+      ? { id: 1, name: '1단계', tag: '쉬움', note: '벨트 천천히 · 한 개념만 묻는 쉬운 주문 · 제한 시간 +40%' }
+      : { id: 2, name: '2단계', tag: '도전', note: '원래 속도 · 기존 문항과 제한 시간 그대로' };
+  }
+
   var DATA = {
     unit: 3,
     gameId: 'expr-workshop',
     title: '수식 레시피 · 컨베이어 공방',
     subtitle: '문자와 식',
     unitLabel: '3단원 · 문자와 식',
-    stages: [S1, S2, S3, S4, S5],
+    stages: STAGES,
+    stagesEasy: STAGES_EASY,
+    stagesFor: stagesFor,
+    levelInfo: levelInfo,
     codes: CODES,
     /* 끌어 붙일 때 튕기는 조합의 설명 — 오개념 코드 자동 판정용 */
     families: {

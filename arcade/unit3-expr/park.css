@@ -1990,3 +1990,51 @@ body.coach-hide-prompt .prompt{display:none}
   .shop-next{min-height:3.96em}
 }
 @media (max-height:520px){.shop-next{min-height:0}}
+
+/* ================================================================ 난이도 (1단계/2단계)
+   1단계(쉬움)가 기본값이고, 2단계(도전)는 타이틀 칩으로 직접 고른 기기만 기억한다
+   (중1 1·2단원과 같은 규칙). 주문 수·점수 배율·등급 문턱은 두 단계가 같다. */
+.diff-pick{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:12px}
+.dp-k{font-size:11px;font-weight:900;letter-spacing:.04em;color:var(--pk-dim);margin-right:1px}
+.dp-chip{
+  display:inline-flex;align-items:baseline;gap:5px;padding:7px 13px;border-radius:999px;
+  border:1.5px solid var(--pk-line2);background:#fff;color:var(--pk-ink);cursor:pointer;
+  font-family:inherit;box-shadow:0 3px 0 #e6eef7;
+  transition:transform .14s,box-shadow .14s,border-color .18s,background .18s;
+}
+.dp-chip b{font-size:13px;font-weight:900;letter-spacing:-.01em;color:var(--pk-ink)}
+.dp-chip em{font-style:normal;font-size:10.5px;font-weight:800;color:var(--pk-dim)}
+.dp-chip:hover{border-color:var(--pk-gold) !important;background:#fffdf4;transform:translateY(-1px)}
+.dp-chip:active{transform:translateY(1px);box-shadow:0 1px 0 #e6eef7}
+.dp-chip.on{
+  background:linear-gradient(180deg,#ffe27a,#ffc53d) !important;border-color:#f2b52c !important;
+  box-shadow:0 4px 0 #d99a00,0 8px 16px rgba(224,163,0,.22);
+}
+.dp-chip.on b{color:#3a2500}
+.dp-chip.on em{color:#7a5300}
+.dp-chip.on::after{content:"✓";font-size:11px;font-weight:900;color:#7a5300}
+.dp-note{font-size:10.5px;font-weight:700;color:var(--pk-dim);word-break:keep-all;line-height:1.45}
+
+/* HUD 난이도 배지 — 플레이 중에도 지금이 어느 단계인지 남긴다 */
+.hud-lv{
+  flex:0 0 auto;font-size:9.5px;font-weight:900;letter-spacing:.01em;line-height:1.4;
+  color:#7a5300;background:linear-gradient(180deg,#fff6d6,#ffe28c);
+  border:1.5px solid #ffd166;border-radius:8px;padding:2px 6px;white-space:nowrap;
+}
+.hud-lv.easy{color:#14663f;background:linear-gradient(180deg,#edfdf3,#c8f2d8);border-color:#9bdfb6}
+
+@media (max-width:560px){
+  /* 모바일 타이틀은 .t-copy 자식들이 order로 재배열된다 — 난이도 칩은 lead 바로 뒤,
+     시작 버튼(공방 열기) 앞에 놓는다. order를 안 주면 0이 되어 제목보다 위로 올라간다. */
+  .t-copy .diff-pick{order:3;margin-top:12px}
+  .diff-pick{margin-top:10px;gap:6px}
+  .diff-pick .dp-chip{padding:5px 11px}
+  .diff-pick .dp-chip b{font-size:12.5px}
+  .diff-pick .dp-chip em{font-size:9.5px}
+  .diff-pick .dp-note{font-size:10px}
+  .hud-lv{font-size:9px;padding:2px 5px;border-radius:7px}
+}
+@media (max-width:400px){
+  /* 한 줄 HUD를 지키기 위해 배지는 기호 없이 아주 짧게 */
+  .hud-lv{font-size:8.5px;padding:1px 4px}
+}

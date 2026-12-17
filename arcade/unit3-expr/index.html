@@ -522,7 +522,7 @@
     .screen,.feed,.clear-badge,.clear-rows div,.combo-pop,.combo-pill,.fever-badge,.score,.order.in,.cert,.wrong-card,.wrong-count,.record-ribbon,body.fever .canvas-wrap{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=33">
+<link rel="stylesheet" href="./park.css?v=35">
 <script>window.__errs=[];window.addEventListener('error',function(e){window.__errs.push(String(e.message)+' @'+(e.filename||'')+':'+e.lineno);});</script>
 </head>
 <body>
@@ -553,6 +553,12 @@
           <span>기호 생략 · 대입 · 동류항 · 등식</span>
           <span>약 20분</span>
           <span>오개념 리포트</span>
+        </div>
+        <div class="diff-pick" id="diff-pick" data-level="1" role="radiogroup" aria-label="난이도 선택" aria-describedby="diff-note">
+          <span class="dp-k">난이도</span>
+          <button class="dp-chip on" type="button" data-level="1" role="radio" aria-checked="true" tabindex="0" aria-label="1단계 쉬움 — 한 개념만 묻는 쉬운 주문, 벨트 천천히, 붙이기·저울 제한 시간 +40퍼센트"><b>1단계</b><em>쉬움</em></button>
+          <button class="dp-chip" type="button" data-level="2" role="radio" aria-checked="false" tabindex="-1" aria-label="2단계 도전 — 기존 문항·속도·제한 시간 그대로"><b>2단계</b><em>도전</em></button>
+          <span class="dp-note" id="diff-note">1단계 · 쉬움 — 벨트 천천히 · 한 개념만 묻는 쉬운 주문</span>
         </div>
         <div class="t-journey"><h3>공방 여정 · 5스테이지</h3><ol id="title-journey" aria-label="스테이지 진행 상황"></ol></div>
         <p class="t-next-goal" id="title-next"></p>
@@ -619,6 +625,7 @@
         <div class="hud">
           <button class="icon-btn" id="btn-home" type="button" aria-label="일시정지">❙❙</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">기호 생략</span></div>
+          <span class="hud-lv" id="hud-lv" title="1단계 · 쉬움">1단계</span>
           <div class="dots" id="hud-dots" aria-hidden="true"></div>
           <span class="hud-prog" id="hud-prog" role="img" aria-label="주문 진행"></span>
           <div class="hud-right">
@@ -809,6 +816,14 @@
     <p class="sub">주문 종류마다 조작이 달라요. 플레이 중 열면 게임이 멈추니 천천히 읽어도 돼요. 터치·마우스·키보드 모두 가능해요.</p>
     <div class="help-formula" id="help-formula"></div>
 
+    <h4 class="help-sec">난이도 (타이틀에서 바꿔요)</h4>
+    <ul class="help-list">
+      <li><b>1단계 · 쉬움</b> — 한 개념만 묻는 쉬운 주문이에요(한 자리 정수 대입, 단순 동류항, 괄호 한 번, 한 단계 등식). 벨트가 천천히 흐르고, 붙이기·저울 제한 시간이 +40%예요. 처음 열면 이 단계로 시작해요.</li>
+      <li><b>2단계 · 도전</b> — 기존 문항·속도·제한 시간 그대로예요. 음수 대입, x², 이중 부호, 양변에 x가 있는 방정식처럼 단계가 많은 주문이 나와요.</li>
+      <li>점수 배율·등급 문턱·오개념 리포트는 두 단계가 같아서, 기록을 같은 기준으로 견줄 수 있어요. 진행(클리어한 스테이지)은 두 단계가 함께 써요.</li>
+    </ul>
+    <p class="help-note" id="help-diff"></p>
+
     <h4 class="help-sec">주문 종류별 조작</h4>
     <ul class="help-list">
       <li><b>벨트에서 고르기</b> — 후보 칩이 오른쪽에서 왼쪽으로 <b>한 번만</b> 지나가요. 오답은 그냥 보내고 <b>정답만</b> 탭하세요(칩 위 숫자 배지가 곧 숫자 키, <kbd>Enter</kbd>/<kbd>Space</kbd>는 맨 앞 칩). 오답을 담으면 <b>최대 −40점·하트 −1</b>, 정답이 왼쪽 출구를 나가면 <b>주문 실패·하트 −1</b>이에요. 벨트는 스테이지·주문이 진행될수록, 타임어택·무한에서는 시간이 갈수록 빨라져요(긴 문장 보기는 조금 천천히).</li>
@@ -846,9 +861,9 @@
 
 <script src="../js/save.js?v=2"></script>
 <script src="../js/report.js?v=28"></script>
-<script src="./js/data.js?v=29"></script>
+<script src="./js/data.js?v=31"></script>
 <script src="./js/art.js?v=31"></script>
 <script src="./js/audio.js?v=31"></script>
-<script src="./js/engine.js?v=38"></script>
+<script src="./js/engine.js?v=40"></script>
 </body>
 </html>

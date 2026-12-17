@@ -45,7 +45,8 @@
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
-  const tr = { timers: [] };
+  const tr = { timers: [], busy: false }; /* 전환 중에는 이동·장치 열기를 무시한다 */
+  let pwBusy = false; /* 2단계 암호 연타 방지 */
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
@@ -264,6 +265,7 @@
       if (onDone) onDone();
       return;
     }
+    tr.busy = true;
     tr.timers.forEach(clearTimeout);
     tr.timers = [];
     o.classList.remove("running", "on", "true");
@@ -284,6 +286,7 @@
     o.classList.add("running");
     tr.timers.push(setTimeout(() => {
       o.classList.remove("running", "on", "true");
+      tr.busy = false;
       if (onDone) onDone();
     }, 2100));
   }
@@ -481,6 +484,7 @@
     });
   }
   function enterRoom(index, opts = {}) {
+    if (tr.busy && !opts.fromTransition) return; /* 전환이 겹치지 않게 */
     const sd = stageData();
     const room = sd.rooms[index];
     if (!room) return;
@@ -991,6 +995,7 @@
     }
   }
   function goRoom(delta) {
+    if (tr.busy) return; /* 전환 연출 중 이동 금지 — 방을 건너뛰지 않는다 */
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1241,6 +1246,7 @@
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
+    if (tr.busy) return; /* 방 전환 중에는 장치를 열지 않는다 */
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
@@ -4237,6 +4243,7 @@
     openModal("passwordModal");
   }
   function submitPassword() {
+    if (pwBusy) return; /* 연타로 2단계가 두 번 시작되지 않게 */
     const raw = ($("passwordInput").value || "").trim().toUpperCase().replace(/\s+/g, "").replace(/[–—]/g, "-");
     const want = String(GAME.meta.password || "").toUpperCase().replace(/\s+/g, "").replace(/[–—]/g, "-");
     const ok = raw === want || raw === want.replace(/-/g, "");
@@ -4253,10 +4260,12 @@
     }
     msg.textContent = "문이 열린다.";
     msg.classList.add("ok");
+    pwBusy = true;
     state.unlocked = true;
     save();
     Sound.sfx.unlock();
     setTimeout(() => {
+      pwBusy = false;
       closeModal("passwordModal");
       Sound.playBgm();
       const has = hasProgress(2) && !stageComplete(2);

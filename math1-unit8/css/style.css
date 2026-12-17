@@ -1383,6 +1383,13 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
    3) '기록 장치 열기'를 화면 가운데에서 비켜 HUD 아래 오른쪽으로 올린다 —
       방 그림 한가운데를 가리지 않고, 핫스팟이 밀려날 자리도 줄어든다. */
 @media (max-height: 560px) {
+  /* 낮은 가로 화면 — 대사창이 화면의 3분의 1을 덮지 않게 압축한다 (장면이 주인공) */
+  .dialogue { bottom: 10px; padding: 10px 12px; gap: 12px; }
+  .portrait { width: 64px; min-width: 64px; height: 84px; }
+  .dlg-name { margin-bottom: 2px; }
+  .dlg-name > span:first-child { font-size: 12.5px; }
+  .dlg-text { font-size: 13px; line-height: 1.55; min-height: 2.1em; }
+  .dlg-cue { font-size: 10px; }
   /* 시트가 길어도 붙박이 검산 줄에 입력칸·안내가 가리지 않게 아래 여유를 둔다 */
   .puzzle-body { padding-bottom: 56px; }
   .puzzle-card .fb { scroll-margin-bottom: 78px; }

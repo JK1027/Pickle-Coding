@@ -1244,7 +1244,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .letter, .password-card, .ending-note, .true-note { padding: 16px; }
   .pc-code { font-size: 26px; letter-spacing: .1em; }
   .end-actions .btn-primary, .end-actions .btn-ghost { flex: 1 1 100%; }
-  .toasts { top: 76px; width: 92%; }
+  /* 장치 버튼(오른쪽 위) 아래로 내려 알림이 버튼을 덮지 않게 */
+  .toasts { top: 138px; width: 92%; }
 }
 
 @media (max-width: 420px) {
@@ -1894,6 +1895,11 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .stage .inventory .inv-slot { width: 52px; height: 40px; }
   .stage .inventory .inv-slot .nm { font-size: 9px; }
   .stage .inventory .inv-desc { display: none; }
+}
+
+/* 낮은 가로 화면 — 알림은 HUD·장치 버튼 아래 띠에 */
+@media (max-height: 560px) and (min-width: 721px) {
+  .toasts { top: calc(var(--hud-h, 70px) + 48px); }
 }
 
 /* 낮은 가로 화면 — 라벨을 조금 줄여 핫스팟 사이·UI에 덜 걸리게 */

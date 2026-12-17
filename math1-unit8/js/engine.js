@@ -2633,8 +2633,10 @@
     openModal("passwordModal");
   }
   function submitPassword() {
-    const raw = ($("passwordInput").value || "").trim().toUpperCase().replace(/\s+/g, "");
-    const ok = /^DOOR8[-–]?05$/.test(raw);
+    const raw = ($("passwordInput").value || "").trim().toUpperCase().replace(/\s+/g, "").replace(/[–—]/g, "-");
+    /* 암호는 data.js의 값에서 만든다 — 화면 문구와 검증이 어긋나지 않게 */
+    const code = String(GAME.meta.password || "").toUpperCase().replace(/\s+/g, "").replace(/[–—]/g, "-");
+    const ok = !!code && (raw === code || raw.replace(/-/g, "") === code.replace(/-/g, ""));
     const msg = $("passwordMsg");
     if (!ok) {
       msg.textContent = "그 문은 아직 안 열렸어.";

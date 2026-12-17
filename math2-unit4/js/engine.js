@@ -38,6 +38,21 @@
   let bgFront = "A";
   let dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [] };
   let puzzleCtx = null;
+  /* 방마다 장치를 닫아도 적어 둔 답·겹친 접시·지난 단계가 남게 한다 */
+  const puzzleMemo = {};
+  function capturePuzzleMemo() {
+    const body = $("puzzleBody");
+    if (!body || !puzzleCtx || !puzzleCtx.room) return;
+    if (body.querySelector(".ok-flash")) return; /* 이미 열린 장치 — 다시 쓰지 않는다 */
+    const room = puzzleCtx.room;
+    const memo = puzzleMemo[room.id] || (puzzleMemo[room.id] = { fields: {}, flips: {}, added: false, idx: 0 });
+    body.querySelectorAll("input[data-key]").forEach((i) => { memo.fields[i.dataset.key] = i.value; });
+    body.querySelectorAll(".el-flip").forEach((b) => { memo.flips[b.dataset.i] = b.textContent.indexOf("되돌리기") >= 0; });
+    if (body.querySelector(".el-one")) memo.added = true;
+    let idx = 0;
+    body.querySelectorAll(".step-dot").forEach((d, i) => { if (d.classList.contains("ok")) idx = i + 1; });
+    memo.idx = idx;
+  }
   let nudgeRoomId = null;
   let endingShown = false;
   let resetArmed = false;
@@ -113,6 +128,7 @@
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
     if (!el || !el.classList.contains("open")) return;
+    if (el.id === "puzzleModal") capturePuzzleMemo();
     el.classList.remove("open");
     Sound.sfx.close();
     if (el.id === "explainModal") afterExplanationClosed();
@@ -1156,13 +1172,14 @@
       gadget: renderGadget,
     }[pz.type];
     if (!render) { body.innerHTML += "<p>이 장치를 이 화면에서는 열 수 없습니다. 화면을 새로 고친 뒤 다시 시도해 주세요.</p>"; return; }
-    render(body, pz, room, () => completePuzzle(room));
+    render(body, pz, room, () => completePuzzle(room), puzzleMemo[room.id] || null);
     openModal("puzzleModal");
   }
 
   function completePuzzle(room) {
     const staleFb = document.querySelector("#puzzleBody .fb");
     if (staleFb) staleFb.remove();
+    if (puzzleMemo[room.id]) delete puzzleMemo[room.id];
     prog().solved[room.id] = true;
     prog().solvedAt = prog().solvedAt || {};
     prog().solvedAt[room.id] = Date.now();
@@ -2284,7 +2301,7 @@
     }, 1000);
   }
 
-  function renderGadget(body, pz, room, done) {
+  function renderGadget(body, pz, room, done, memo) {
     const steps = pz.steps || [];
     const bar = document.createElement("div");
     bar.className = "step-bar";
@@ -2305,7 +2322,12 @@
     stepWrap.className = "gadget-steps";
     body.appendChild(stepWrap);
 
-    let idx = 0;
+    let idx = memo ? Math.max(0, Math.min(memo.idx || 0, steps.length - 1)) : 0;
+    /* 다시 열었으면 지나온 단계를 채워 둔다 */
+    for (let i = 0; i < idx; i += 1) {
+      const d = bar.querySelector(`.step-dot[data-i="${i}"]`);
+      if (d) d.classList.add("ok");
+    }
     function markStep(i, ok) {
       const d = bar.querySelector(`.step-dot[data-i="${i}"]`);
       if (d) { d.classList.remove("now"); d.classList.add(ok ? "ok" : "now"); }
@@ -2325,6 +2347,7 @@
       markStep(idx, true);
       resetStreak(room);
       idx += 1;
+      if (memo) { memo.idx = idx; memo.fields = {}; memo.added = false; }
       setTimeout(renderStep, ms || 420);
     }
     function renderStep() {
@@ -2402,6 +2425,13 @@
     /* ── 숫자 입력 ── */
     function stepFields(step) {
       buildFields(stepWrap, step.fields);
+      if (memo && memo.fields) {
+        step.fields.forEach((f) => {
+          const v = memo.fields[f.key];
+          const inp = stepWrap.querySelector(`input[data-key="${f.key}"]`);
+          if (v != null && inp) inp.value = v;
+        });
+      }
       const actions = document.createElement("div");
       actions.className = "puzzle-actions";
       const btn = submitButton("검산하기");
@@ -3120,6 +3150,13 @@
         const fwrap = document.createElement('div');
         out.appendChild(fwrap);
         buildFields(fwrap, fields);
+        if (memo && memo.fields) {
+          fields.forEach((f) => {
+            const v = memo.fields[f.key];
+            const inp = fwrap.querySelector(`input[data-key="${f.key}"]`);
+            if (v != null && inp) inp.value = v;
+          });
+        }
         const act = document.createElement('div');
         act.className = 'puzzle-actions';
         const ok = submitButton('해 확인');
@@ -3143,6 +3180,15 @@
         });
       });
       paintCards();
+      /* 다시 열었으면 뒤집은 카드·겹친 접시를 그대로 되살린다 */
+      if (memo && memo.flips) {
+        eqs.forEach((eq, i) => { flip[i] = !!memo.flips[String(i)]; });
+        paintCards();
+      }
+      if (memo && memo.added) {
+        memo.added = false;
+        setTimeout(() => { if (!solved) addBtn.click(); }, 260);
+      }
     }
 
     function stepLine(step) {

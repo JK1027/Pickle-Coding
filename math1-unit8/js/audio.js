@@ -222,11 +222,15 @@ const Sound = (() => {
     bgm.load();
   }
 
+  /* 페이드 세대 — 켜기/끄기를 빠르게 오가도 이전 페이드가 새 목표를 덮지 않게 한다 */
+  let fadeGen = 0;
   function fadeBgm(target, ms = 1200) {
     if (!bgm) return;
+    const gen = ++fadeGen;
     const from = bgm.volume;
     const t0 = performance.now();
     function step(t) {
+      if (gen !== fadeGen) return;                 /* 더 새로운 페이드가 있으면 멈춘다 */
       const k = Math.min(1, (t - t0) / ms);
       bgm.volume = Math.max(0, Math.min(1, from + (target - from) * k));
       if (k < 1) requestAnimationFrame(step);

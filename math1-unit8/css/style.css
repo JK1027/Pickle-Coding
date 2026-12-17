@@ -536,7 +536,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 
 /* 토스트 */
 /* 토스트는 모달(z 60)보다 아래에 둔다 — 시트가 길 때 문제 지문을 가리지 않게 */
-.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 55; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+/* 알림은 HUD 바로 아래에서 시작한다 — HUD 높이는 uiMetrics가 --hud-h로 알려 준다 */
+.toasts { position: fixed; left: 50%; top: calc(var(--hud-h, 96px) + 8px); transform: translateX(-50%); z-index: 55; display: flex; flex-direction: column; gap: 8px; pointer-events: none; align-items: center; }
 .toast {
   background: rgba(8,11,16,.95); border: 1px solid rgba(232,160,106,.35);
   color: #ffe6c8; font-size: 12px; padding: 9px 14px; border-radius: 8px;
@@ -906,6 +907,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 13px; color: var(--dim); border-bottom: 1px solid rgba(239,230,210,.06); }
 .settings-row:last-child { border-bottom: 0; }
 .settings-row input[type="range"] { width: 150px; accent-color: var(--amber); }
+.vol-wrap { display: inline-flex; align-items: center; gap: 9px; }
+.vol-out { font-family: var(--mono); font-size: 12px; color: #e8dcc9; min-width: 38px; text-align: right; }
 .seg { display: grid; grid-auto-flow: column; gap: 5px; background: rgba(0,0,0,.35); border: 1px solid var(--line); border-radius: 10px; padding: 4px; }
 .seg button { border: 0; background: transparent; color: var(--dim); padding: 8px 6px; border-radius: 7px; cursor: pointer; font-size: 12.5px; transition: all .2s; white-space: nowrap; }
 .seg button:hover { color: var(--ink); }
@@ -1161,16 +1164,22 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .hud-right { flex-direction: column; gap: 5px; }
   .icon-btn { padding: 7px 9px; font-size: 11px; }
 
-  .hotspot { width: 38px; height: 38px; }
-  .hotspot .ico { font-size: 13px; }
+  /* 터치 하한 44px — 손가락으로 누를 수 있는 크기를 지킨다 */
+  .hotspot { width: 44px; height: 44px; }
+  .hotspot .ico { font-size: 14px; }
   .hotspot .tag { font-size: 10px; }
-  .nav-arrow { width: 38px; height: 62px; font-size: 21px; }
+  .nav-arrow { width: 44px; height: 64px; font-size: 22px; }
   .nav-tip { display: none; }
+  .icon-btn { min-width: 44px; min-height: 44px; justify-content: center; }
+  .guide-fab { width: 40px; height: 40px; }
 
   .puzzle-fab {
-    left: auto; right: 12px; top: 92px; bottom: auto; transform: none;
-    padding: 9px 14px; font-size: 11.5px;
+    left: auto; right: 12px; top: calc(var(--hud-h, 87px) + 8px); bottom: auto; transform: none;
+    min-height: 44px; padding: 11px 14px; font-size: 11.5px;
   }
+  /* 알림은 HUD 아래·장치 버튼 왼쪽에서 시작한다 */
+  .toasts { left: 12px; right: 116px; transform: none; align-items: stretch; }
+  .toast { max-width: 100%; }
   .puzzle-fab:hover { transform: translateY(-2px); }
 
   .dialogue {
@@ -1217,7 +1226,6 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .letter, .password-card, .ending-note, .true-note { padding: 16px; }
   .pc-code { font-size: 26px; letter-spacing: .1em; }
   .end-actions .btn-primary, .end-actions .btn-ghost { flex: 1 1 100%; }
-  .toasts { top: 76px; width: 92%; }
 }
 
 @media (max-width: 400px) {
@@ -1397,7 +1405,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .puzzle-fab {
     left: auto; right: 12px; top: calc(var(--hud-h, 95px) + 6px);
     bottom: auto; transform: none;
-    padding: 9px 14px; font-size: 11.5px;
+    min-height: 44px; padding: 11px 14px; font-size: 11.5px;
   }
   .puzzle-fab:hover { transform: translateY(-1px); }
   .puzzle-fab.solved, .puzzle-fab.locked { transform: none; }

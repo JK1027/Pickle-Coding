@@ -368,6 +368,7 @@
       $("setSfx").classList.toggle("on", state.sfx);
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
+      if ($("volOut")) $("volOut").textContent = Math.round(state.vol * 100) + "%";
     }
     const row = $("stage2CodeRow");
     if (row) row.hidden = !state.unlocked;
@@ -2473,8 +2474,9 @@
     v.src = src;
     v.load();
     v.currentTime = 0;
-    v.volume = Math.max(0.15, state.vol);
-    v.muted = !state.sfx;
+    /* 사용자가 정한 음량을 그대로 쓴다 — 0이면 소리 없이, 효과음을 끄면 음소거 */
+    v.volume = Math.min(1, Math.max(0, state.vol));
+    v.muted = !state.sfx || state.vol <= 0;
 
     function finish() {
       if (done) return;
@@ -2696,6 +2698,7 @@
     });
     $("setVol").addEventListener("input", (e) => {
       state.vol = Number(e.target.value) / 100; Sound.setVolume(state.vol); save();
+      if ($("volOut")) $("volOut").textContent = Math.round(state.vol * 100) + "%";
     });
     $("showCodeBtn").addEventListener("click", () => { copyPassword(); });
     $("toTitleBtn").addEventListener("click", () => {

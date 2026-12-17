@@ -1822,6 +1822,11 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .ix-plot { width: min(100%, 268px); }
   .ix-gadget { gap: 7px; }
 }
+/* 900 안팍(노트북·PC 기본)에서도 교차판 시트가 한 번에 들어오게 — 격자·조작 줄·제출 버튼이 같이 보이게 */
+@media (min-height: 781px) and (max-height: 960px) {
+  .ix-plot { width: min(100%, 264px); }
+  .ix-gadget { gap: 8px; }
+}
 @media (max-height: 620px) {
   .ix-plot { width: min(100%, 210px); }
   .ix-read, .ix-legend { font-size: 10.5px; }

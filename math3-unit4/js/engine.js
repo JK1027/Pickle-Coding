@@ -64,13 +64,37 @@
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); saveOk = true; }
     catch (e) { if (saveOk) { saveOk = false; saveNote(); } }
   }
+  /* 저장본을 지금 스키마에 맞춰 채운다 — 예전 판이나 일부만 남은 기록으로도
+     타이틀·이어하기가 멈추지 않게(진행 칸이 비면 Object.keys에서 멈춘다). */
+  function normalizeSave(d) {
+    if (!d || typeof d !== "object" || Array.isArray(d)) return null;
+    const fillProg = (p) => {
+      const b = blankProgress();
+      if (!p || typeof p !== "object") return b;
+      const out = Object.assign(b, p);
+      ["solved", "found", "visited", "hints", "wrong", "wrongStreak", "repairs"].forEach((k) => {
+        out[k] = (p[k] && typeof p[k] === "object" && !Array.isArray(p[k])) ? p[k] : {};
+      });
+      out.room = Math.max(0, Math.floor(Number(out.room) || 0));
+      out.tapeFound = !!out.tapeFound;
+      out.endingSeen = !!out.endingSeen;
+      return out;
+    };
+    const pr = (d.progress && typeof d.progress === "object") ? d.progress : {};
+    d.progress = { 1: fillProg(pr[1] || pr["1"]), 2: fillProg(pr[2] || pr["2"]) };
+    d.traps = Array.isArray(d.traps) ? d.traps : [];
+    d.stats = Object.assign({ steps: 0, first: 0 }, (d.stats && typeof d.stats === "object") ? d.stats : {});
+    d.stage = (Number(d.stage) === 2) ? 2 : 1;
+    d.name = typeof d.name === "string" ? d.name : "";
+    d.vol = isFinite(Number(d.vol)) ? Number(d.vol) : 0.45;
+    d.bright = isFinite(Number(d.bright)) ? Number(d.bright) : 0.9;
+    return d;
+  }
   function loadSave() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
-      const d = JSON.parse(raw);
-      if (!d || typeof d !== "object") return null;
-      return d;
+      return normalizeSave(JSON.parse(raw));
     } catch (e) { return null; }
   }
   function clearSave() {
@@ -389,7 +413,7 @@
     const room = sd.rooms[Math.min(target.p.room || 0, sd.rooms.length - 1)];
     btn.hidden = false; note.hidden = false;
     btn.textContent = `이어하기 · ${DIFF_LABEL[target.stage]} ${room ? room.name : ""}`;
-    note.textContent = `${state.name || "기록자"} · ${target.stage === 1 ? "자물쇠" : "기록"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
+    note.textContent = `${state.name || "기록자"} · ${target.stage === 1 ? "자물쇠" : "기록"} ${solvedCount(target.stage)}/${sd.rooms.filter((r) => r.puzzle).length}`;
   }
 
   /* ───────────────────────── 시작 · 이어하기 ───────────────────────── */
@@ -1119,8 +1143,8 @@
     state.traps.push({ stage: state.stage, room: room.id, who, text, at: Date.now() });
     save();
   }
-  /* 오답 한 번 = 기록 한 번. 같은 방에서 세 번 연속 틀리면 4초 잠근다.
-     (무작위로 답을 넣어 넘어가는 것을 막는다. 잠금은 다시 풀린다.) */
+  /* 오답 한 번 = 기록 한 번. 같은 방에서 세 번 연속 틀리면 3초 잠근다.
+     (무작위로 답을 넣어 넘어가는 것을 막는다. 잠금은 스스로 풀린다.) */
   function markWrong(room) {
     const p = prog();
     p.wrong[room.id] = (p.wrong[room.id] || 0) + 1;
@@ -2482,12 +2506,22 @@
       <span>같은 자리에서 세 번 틀렸어. <em>3</em>초 뒤에 다시 긁을 수 있다.</span></div>`;
     bodyEl.appendChild(wrap);
     bodyEl.classList.add("locked");
+    /* 손가락(pointer-events)뿐 아니라 키보드 Enter로도 지나가지 못하게 조작을 잠근다 */
+    const frozen = [];
+    bodyEl.querySelectorAll("button, input, textarea").forEach((el) => {
+      if (el.disabled) return;
+      el.disabled = true;
+      frozen.push(el);
+    });
     const em = wrap.querySelector("em");
     let left = 3;
     const t = setInterval(() => {
       left -= 1;
       if (em) em.textContent = String(Math.max(0, left));
-      if (left <= 0) { clearInterval(t); wrap.remove(); bodyEl.classList.remove("locked"); }
+      if (left <= 0) {
+        clearInterval(t); wrap.remove(); bodyEl.classList.remove("locked");
+        frozen.forEach((el) => { el.disabled = false; });
+      }
     }, 1000);
   }
 
@@ -2638,6 +2672,13 @@
 
     /* ── 숫자 입력 ── */
     function stepFields(step) {
+      /* 문제 문장을 먼저 보여 준다 — 식과 구하는 값이 화면에 있어야 검산할 수 있다 */
+      if (step.prompt) {
+        const q = document.createElement("div");
+        q.className = "puzzle-question small";
+        q.textContent = step.prompt;
+        stepWrap.appendChild(q);
+      }
       buildFields(stepWrap, step.fields);
       const actions = document.createElement("div");
       actions.className = "puzzle-actions";
@@ -4255,8 +4296,8 @@
     /* ── 완전제곱 조판 — p·q 두 칸, 식이 실시간으로 조립된다 ── */
     function stepCompose(step) {
       const fields = [
-        Object.assign({ key: "p", decimal: true, width: 4, example: "2" }, step.p),
-        Object.assign({ key: "q", decimal: true, width: 4, example: "-3" }, step.q),
+        Object.assign({ key: "p", decimal: true, width: 4, example: "숫자" }, step.p),
+        Object.assign({ key: "q", decimal: true, width: 4, example: "숫자" }, step.q),
       ].map((f) => ({ key: f.key, label: f.label || f.key, answer: f.answer, traps: f.traps || [], example: f.example, width: f.width, decimal: true }));
       const wrap = document.createElement("div");
       wrap.className = "compose-gadget";
@@ -4782,6 +4823,22 @@
     });
 
     document.addEventListener("keydown", (e) => {
+      /* 모달이 열려 있으면 Tab 초점이 뒤 화면으로 새어 나가지 않게 가둔다 */
+      if (e.key === "Tab") {
+        const om = document.querySelector(".modal.open");
+        if (om) {
+          const f = Array.prototype.filter.call(
+            om.querySelectorAll('button, input, textarea, select, [tabindex]:not([tabindex="-1"])'),
+            (el) => !el.disabled && el.offsetParent !== null
+          );
+          if (f.length) {
+            const first = f[0], last = f[f.length - 1];
+            if (!om.contains(document.activeElement)) { e.preventDefault(); first.focus(); return; }
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); return; }
+            if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); return; }
+          }
+        }
+      }
       if (e.key === "Escape") {
         if (intro.active) { endIntro(true); return; }
         const open = document.querySelector(".modal.open");

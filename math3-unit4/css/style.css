@@ -1214,7 +1214,9 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .letter, .password-card, .ending-note, .true-note { padding: 16px; }
   .pc-code { font-size: 26px; letter-spacing: .1em; }
   .end-actions .btn-primary, .end-actions .btn-ghost { flex: 1 1 100%; }
-  .toasts { top: 76px; width: 92%; }
+  /* 좁은 화면: HUD 아래는 장치 버튼 자리라 알림이 그 위를 덮는다 — 대사창 위 빈 띠로 내린다 */
+  .toasts { top: auto; bottom: calc(var(--dlg-h, 132px) + 10px); width: 92%; }
+  .toast.out { transform: translateY(6px); }
 }
 
 @media (max-width: 400px) {
@@ -2235,4 +2237,28 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .mg-svg { width: min(100%, calc(23vh * 1.684)); }
   .fg-svg { width: min(100%, calc(30vh * 1.524)); }
   .mirror-gadget .opt, .fold-gadget .opt { min-height: 38px; padding: 6px 10px; }
+}
+
+/* ═══════════════════════ 터치 영역 44px 보장 ═══════════════════════
+   손가락으로 누르는 화면(휴대폰·태블릿·가로 화면)에서 핫스팟·버튼이 44px보다
+   작으면 눌리지 않고 지나간다. 보이는 크기는 그대로 두고 최소 영역만 넓힌다. */
+@media (hover: none) {
+  .hotspot { min-width: 44px; min-height: 44px; }
+  .nav-arrow { min-width: 44px; min-height: 52px; }
+  .icon-btn { min-width: 44px; min-height: 44px; justify-content: center; }
+  .guide-fab { width: 44px; height: 44px; }
+  .close-x { width: 44px; height: 44px; right: 8px; top: 6px; }
+  .opt, .opt-list.compact .opt { min-height: 44px; }
+  .si-btn { min-width: 44px; height: 44px; }
+  .mg-wipe { min-height: 44px; }
+  .puzzle-actions .btn-primary, .modal-actions .btn-primary, .modal-actions .btn-ghost { min-height: 44px; }
+  .dg-key { min-height: 44px; }
+  .toggle { min-height: 40px; }
+  .puzzle-fab { min-height: 44px; }
+}
+
+/* 낮은 가로 화면에서도 알림은 대사창 위 빈 띠에 — HUD 아래 장치 버튼을 덮지 않게 */
+@media (max-height: 560px) {
+  .toasts { top: auto; bottom: calc(var(--dlg-h, 118px) + 10px); width: min(520px, 64%); }
+  .toast.out { transform: translateY(6px); }
 }

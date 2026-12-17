@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Nanum+Gothic+Coding:wght@400;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./css/style.css?v=19">
+<link rel="stylesheet" href="./css/style.css?v=20">
 <script>
   /* 진단용: 로드 중 오류를 읽을 수 있게 남긴다 (사용자 화면에는 영향 없음) */
   window.__errors = [];
@@ -80,6 +80,7 @@
           <button type="button" class="btn-ghost wide stage2-btn" id="stage2Btn"><span class="lock-mini">▸</span> 2단계 입장 · 암호</button>
         </div>
         <div class="continue-note" id="continueNote" hidden></div>
+        <div class="continue-note warn" id="saveWarn" hidden>이 브라우저에서는 진행이 저장되지 않습니다 · 창을 닫으면 처음부터 시작합니다</div>
         <p class="title-hint">1단계를 마치면 <b>일반 엔딩</b>과 <b>2단계 입장 암호</b>가 열립니다. 다른 기기에서도 암호로 바로 들어갈 수 있어요.</p>
       </div>
     </div>
@@ -367,6 +368,6 @@
 
 <script src="./js/data.js?v=8"></script>
 <script src="./js/audio.js?v=3"></script>
-<script src="./js/engine.js?v=23"></script>
+<script src="./js/engine.js?v=24"></script>
 </body>
 </html>

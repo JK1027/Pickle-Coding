@@ -61,6 +61,8 @@
     el.textContent = saveOk
       ? "진행 상황은 자동 저장됩니다."
       : "이 브라우저에서는 진행이 저장되지 않습니다. 창을 닫으면 처음부터 시작합니다.";
+    const warn = $("saveWarn");
+    if (warn) warn.hidden = saveOk;
   }
   function save() {
     if (saveBlocked) return;
@@ -3624,6 +3626,7 @@
     try { localStorage.setItem(SAVE_KEY + ".probe", "1"); localStorage.removeItem(SAVE_KEY + ".probe"); }
     catch (e) { saveOk = false; }
     saveNote();
+    if (!saveOk && $("saveWarn")) $("saveWarn").hidden = false;
     refreshContinue();
     showScreen("screen-title");
     initIntro(savedHasProgress(saved));

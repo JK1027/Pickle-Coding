@@ -1850,9 +1850,9 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 @media (max-height: 500px) and (orientation: landscape) {
   .ix-gadget {
     display: grid;
-    grid-template-columns: minmax(132px, 178px) 1fr;
+    grid-template-columns: minmax(132px, 168px) 1fr;
     grid-template-areas: "legend legend" "stage read" "stage ctl" "act act";
-    gap: 5px 12px;
+    gap: 4px 12px;
     align-items: center;
   }
   .ix-legend { grid-area: legend; }
@@ -1860,8 +1860,9 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .ix-read { grid-area: read; align-self: start; }
   .ix-ctl { grid-area: ctl; justify-content: flex-start; align-self: start; }
   .ix-gadget > .puzzle-question { display: none; }
-  .ix-gadget > .puzzle-actions { grid-area: act; margin-top: 2px; }
-  .ix-plot { width: 100%; max-width: 178px; }
+  .ix-gadget > .puzzle-actions { grid-area: act; margin-top: 0; padding: 2px 0 0; }
+  .ix-gadget > .puzzle-actions .btn-primary { padding: 6px 16px; font-size: 12.5px; min-height: 34px; }
+  .ix-plot { width: 100%; max-width: 168px; }
   .el-plates { grid-template-columns: 1fr 1fr; }
   .el-eq { font-size: 12.5px; }
 }

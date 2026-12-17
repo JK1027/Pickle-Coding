@@ -43,7 +43,7 @@
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
-  const tr = { timers: [] };
+  const tr = { timers: [], busy: false };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
@@ -119,9 +119,11 @@
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
     Sound.sfx.close();
-    /* 닫는 순간 잠금 표시가 남아 화면을 덮지 않게 */
+    /* 닫는 순간 잠금 표시가 남아 화면을 덮지 않게 — 덮개와 pointer-events 잠금을 함께 푼다 */
     const lock = document.querySelector(".pz-lock");
     if (lock) lock.remove();
+    const pbody = $("puzzleBody");
+    if (pbody) pbody.classList.remove("locked");
     if (el.id === "explainModal") afterExplanationClosed();
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
@@ -278,9 +280,14 @@
   function playTransition(target, label, onSwap, onDone) {
     const o = $("trOverlay");
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    tr.busy = true;
+    /* 연출 타이머가 어떤 이유로 끝나지 않아도 이동이 영영 잠기지 않게 */
+    clearTimeout(tr.watch);
+    tr.watch = setTimeout(() => { tr.busy = false; }, 2800);
     if (!o || reduce) {
       if (onSwap) onSwap();
       if (onDone) onDone();
+      tr.busy = false;
       return;
     }
     tr.timers.forEach(clearTimeout);
@@ -303,6 +310,7 @@
     o.classList.add("running");
     tr.timers.push(setTimeout(() => {
       o.classList.remove("running", "on", "true");
+      tr.busy = false;
       if (onDone) onDone();
     }, 2100));
   }
@@ -397,6 +405,7 @@
     state.progress[n] = blankProgress();
   }
   function startStage(n, opts = {}) {
+    tr.busy = false;                        /* 새 단계는 이전 전환 잠금을 물려받지 않는다 */
     state.stage = n;
     nudgeRoomId = null;
     if (!opts.resume) {
@@ -492,6 +501,7 @@
   }
 
   function enterRoom(index, opts = {}) {
+    if (opts.transition && tr.busy) return;
     const sd = stageData();
     const room = sd.rooms[index];
     if (!room) return;
@@ -905,6 +915,7 @@
   }
 
   function goRoom(delta) {
+    if (tr.busy) return;                    /* 전환 연출이 끝나기 전의 연타·방향키 무시 */
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1197,6 +1208,7 @@
   function completePuzzle(room) {
     const staleFb = document.querySelector("#puzzleBody .fb");
     if (staleFb) staleFb.remove();
+    if (prog().pzStep) delete prog().pzStep[room.id];   /* 다음 판은 1단계부터 */
     resetStreak(room);
     prog().solved[room.id] = true;
     prog().solvedAt = prog().solvedAt || {};
@@ -2265,7 +2277,8 @@
     stepCounter.className = "sub";
     body.insertBefore(stepCounter, stepWrap);
 
-    let idx = 0;
+    prog().pzStep = prog().pzStep || {};
+    let idx = Math.min(prog().pzStep[room.id] || 0, pz.steps.length - 1);
     function markStep(i, ok) {
       const d = bar.querySelector(`.step-dot[data-i="${i}"]`);
       if (d) d.classList.add(ok ? "ok" : "now");
@@ -2276,7 +2289,7 @@
       if (stale) stale.remove();
       if (!step) { done(); return; }
       stepCounter.textContent = `검산 ${idx + 1} / ${pz.steps.length}`;
-      bar.querySelectorAll(".step-dot").forEach((d, i) => d.classList.toggle("now", i === idx));
+      bar.querySelectorAll(".step-dot").forEach((d, i) => { d.classList.toggle("now", i === idx); d.classList.toggle("ok", i < idx); });
       stepWrap.innerHTML = "";
       const lead = document.createElement("p");
       lead.className = "puzzle-lead small";
@@ -2325,7 +2338,7 @@
             const w = step.wrong || pz.wrong;
             recordTrap(room, w.who, w.text); Sound.sfx.wrong(); shakeCard(); setFeedback(body, w.who, w.text); focusWrongField(document, pz.fields, vals); return;
           }
-          Sound.sfx.pickup(); markStep(idx, true); resetStreak(room); idx++; setTimeout(renderStep, 380);
+          Sound.sfx.pickup(); markStep(idx, true); resetStreak(room); idx++; prog().pzStep[room.id] = idx; save(); setTimeout(renderStep, 380);
         });
       } else {
         const list = document.createElement("div");
@@ -2340,7 +2353,7 @@
             if (opt.ok) {
               b.classList.add("correct"); b.querySelector(".opt-mark").textContent = "◆";
               list.querySelectorAll("button").forEach((x) => (x.disabled = true));
-              Sound.sfx.pickup(); markStep(idx, true); resetStreak(room); idx++; setTimeout(renderStep, 420);
+              Sound.sfx.pickup(); markStep(idx, true); resetStreak(room); idx++; prog().pzStep[room.id] = idx; save(); setTimeout(renderStep, 420);
             } else {
               markWrong(room); recordTrap(room, opt.who, opt.feedback);
               Sound.sfx.wrong(); shakeCard(); setFeedback(body, opt.who, opt.feedback);

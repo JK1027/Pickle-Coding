@@ -51,3 +51,9 @@ math3-unit2/
 `choice`, `fields`, `dial`, `line`, `typeSet`, `poly`, `factor`, `blot`, `thread`, `mirror`입니다.
 오답 함정은 필드의 `traps`(`[{v, who, text}]`), 괄호 조판의 `traps`(`[{sig, who, text}]`),
 선택지의 `who`/`feedback`으로 넣습니다.
+
+## 검수
+
+- 2026-12-17, 10회 반복 개선(점검 → 수정 → 재점검)과 4해상도 완주 검증 기록:
+  [`../docs/quality/math3-ep02-10rounds-2026-12-17.md`](../docs/quality/math3-ep02-10rounds-2026-12-17.md)
+- 1단계는 방 6개(수리실 문 + 자물쇠 5)이고, HUD의 자물쇠 카운터도 문을 빼고 **5**로 셀니다.

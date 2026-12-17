@@ -260,7 +260,7 @@ const GAME = {
                 answer: Z("F"),
                 traps: [
                   { v: Z("G"), who: "dodam", text: "…2 곱하기 3으로 했어요. 곱하면 지수는 더하는 거라고 하셨죠." },
-                  { v: Z("B"), who: "soyul", text: "2와 3 중에 하나를 그대로 썼어. 둘 다 세야 해." },
+                  { v: Z("C"), who: "soyul", text: "2와 3 중에 하나만 그대로 썼어. 겹친 횟수는 둘 다 세야 해." },
                 ],
                 done: { who: "soyul", text: "2번 겹친 것과 3번 겹친 것. 합쳐서 5번이야." },
               },
@@ -281,7 +281,7 @@ const GAME = {
                   { key: "e", label: "x⁸ ÷ x⁵ = x의 지수", answer: Z("D"), width: 3, example: "숫자만",
                     traps: [
                       { v: Z("BD"), who: "dodam", text: "…더했어요. 나눗셈은 빼는 거예요." },
-                      { v: Z("H"), who: "soyul", text: "8과 5를 그대로 쓴 게 있어. 겹친 것을 덜어 내야 해." },
+                      { v: Z("EA"), who: "soyul", text: "8과 5를 곱했어. 나눗셈은 겹친 것을 덜어 내는 거야." },
                     ] },
                 ],
                 wrong: { who: "soyul", text: "나눗셈은 지수를 빼. 겹친 것을 덜어 내는 거야." },
@@ -414,7 +414,7 @@ const GAME = {
           gate: {
             clues: ["carbon", "grid", "arrow"],
             nudge: [
-              { who: "soyul", text: "먹지와 격자, 그리고 연필 화살표. 셋부터 볼게." },
+              { who: "soyul", text: "먹지와 네 칸 격자, 그리고 연필 화살표. 셋부터 볼게." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -750,7 +750,7 @@ const GAME = {
                 plate: "x<sup>2</sup> − 8x + 16",
                 readFirst: "거울에 비추기",
                 readAgain: "바로 세우기",
-                prompt: "비추면 가운데 부호가 어떻게 보이나?",
+                prompt: "활자면을 한 번 비추고, 가운데 항이 그대로 남아 있는지 확인하세요.",
                 note: { who: "soyul", text: "가운데 항이 남아 있어. 부호는 사라지지 않아. 뒤집혀 보일 뿐이야." },
               },
               {
@@ -897,7 +897,7 @@ const GAME = {
           gate: {
             clues: ["scratch", "slots", "ledger"],
             nudge: [
-              { who: "soyul", text: "긁힌 자국과 부품 칸, 그리고 일지 마지막 줄. 셋부터 볼게." },
+              { who: "soyul", text: "긁힌 자국과 부품 두 칸, 그리고 일지 마지막 줄. 셋부터 볼게." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -1222,7 +1222,7 @@ const GAME = {
                 plate: "x<sup>2</sup> + x − 6",
                 readFirst: "거울에 비추기",
                 readAgain: "바로 세우기",
-                prompt: "거울에서는 가운데가 −x, 끝이 +6으로 보인다.",
+                prompt: "거울에 비추면 가운데가 −x, 끝이 +6으로 보입니다. 바로 세워 원래 부호를 확인하세요.",
                 note: { who: "soyul", text: "거울은 부호 둘을 한꺼번에 바꿔. 원래 식은 +x, −6이야." },
               },
               {
@@ -1231,7 +1231,7 @@ const GAME = {
                 prompt: "x²+x−6 을 인수분해",
                 answer: { out: ["", false], f1: [Z("B"), 1, Z("D")], f2: [Z("B"), -1, Z("C")] },
                 traps: [
-                  { sig: SIG("", false, [Z("D"), -1, Z("B")], [Z("B"), 1, Z("C")]), who: "dodam", text: "…거울에 비친 대로 썼어요. 합이 −1이 돼요." },
+                  { sig: SIG("", false, [Z("B"), -1, Z("D")], [Z("B"), 1, Z("C")]), who: "dodam", text: "…거울에 비친 대로 썼어요. 그대로 전개하면 x²−x−6이 돼요." },
                   { sig: SIG("", false, [Z("B"), 1, Z("G")], [Z("B"), -1, Z("B")]), who: "soyul", text: "곱은 −6이지만 합이 5야. 가운데는 +1이야." },
                   { sig: SIG("", false, [Z("B"), 1, Z("D")], [Z("B"), 1, Z("C")]), who: "dodam", text: "…둘 다 +면 곱이 +6이에요." },
                 ],
@@ -1335,7 +1335,7 @@ const GAME = {
           gate: {
             clues: ["looseThread", "twoCards", "noteC"],
             nudge: [
-              { who: "soyul", text: "풀린 실과 카드 두 장, 그리고 유담의 여백. 셋부터 볼게." },
+              { who: "soyul", text: "풀린 실과 2x²·−8 카드, 그리고 유담의 여백. 셋부터 볼게." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },

@@ -127,6 +127,17 @@
     const sd = stageData(n);
     return sd.rooms.filter((r) => prog(n).solved[r.id]).length;
   }
+  /* 자물쇠 수 — 1단계의 ROOM 00(수리실 문)은 자물쇠가 아니라 문을 여는 첫 확인이다.
+     간판이 "다섯 개의 자물쇠"이므로 HUD도 문을 빼고 센다(ROOM 01~05). */
+  function lockRooms(n = state.stage) {
+    const sd = stageData(n);
+    return n === 1 ? sd.rooms.filter((r) => r.no !== "00") : sd.rooms;
+  }
+  function lockStats(n = state.stage) {
+    const rooms = lockRooms(n);
+    const done = rooms.filter((r) => prog(n).solved[r.id]).length;
+    return { total: rooms.length, done };
+  }
   function stageComplete(n = state.stage) {
     return solvedCount(n) === stageData(n).rooms.length;
   }
@@ -382,7 +393,9 @@
     const room = sd.rooms[Math.min(target.p.room || 0, sd.rooms.length - 1)];
     btn.hidden = false; note.hidden = false;
     btn.textContent = `이어하기 · ${DIFF_LABEL[target.stage]} ${room ? room.name : ""}`;
-    note.textContent = `${state.name || "기록자"} · ${target.stage === 1 ? "자물쇠" : "기록"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
+    const st1 = lockStats(1);
+    const label = target.stage === 1 ? `자물쇠 ${st1.done}/${st1.total}` : `기록 ${solvedCount(2)}/${sd.rooms.length}`;
+    note.textContent = `${state.name || "기록자"} · ${label}`;
   }
 
   /* ───────────────────────── 시작 · 이어하기 ───────────────────────── */
@@ -865,8 +878,8 @@
     $("progressLabel").textContent = `진행 ${n} / ${total}`;
     $("progressFill").style.width = (n / total * 100) + "%";
 
-    const fragTotal = stageData().rooms.length;
-    const fragNow = Math.min(fragTotal, n + (prog().endingSeen ? 1 : 0));
+    const fragTotal = lockStats().total;
+    const fragNow = Math.min(fragTotal, lockStats().done + (prog().endingSeen ? 1 : 0));
     const dots = $("fragDots");
     dots.innerHTML = "";
     for (let i = 0; i < fragTotal; i++) {
@@ -2376,7 +2389,7 @@
       /* 선택지의 오답 문구는 feedback, 함정 표의 문구는 text 에 있다 */
       const msgText = w && (w.feedback || w.text);
       const msg = msgText ? { who: (w.who || "soyul"), text: msgText }
-        : (pz.wrong || { who: "soyul", text: "…잠깐. 다시 세 볼게요." });
+        : (pz.wrong || { who: "soyul", text: "…잠깐. 다시 세 볼게." });
       recordTrap(room, msg.who, msg.text);
       Sound.sfx.wrong();
       shakeCard();
@@ -2498,7 +2511,7 @@
       btn.addEventListener("click", () => {
         const vals = readFields(stepWrap);
         if (step.fields.some((f) => vals[f.key] === "")) {
-          setFeedback(body, "soyul", "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있어요.");
+          setFeedback(body, "soyul", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
           Sound.sfx.wrong();
           return;
         }
@@ -3287,7 +3300,7 @@
       paint();
       btn.addEventListener("click", () => {
         if (val.length < max) {
-          setFeedback(body, "soyul", "아직 자리가 비었어요. " + max + "자리를 다 채워야 다이얼이 돌아가요.");
+          setFeedback(body, "soyul", "아직 자리가 비었어. " + max + "자리를 다 채워야 다이얼이 돌아가.");
           Sound.sfx.wrong(); return;
         }
         const n = Number(val);
@@ -3608,7 +3621,7 @@
 
       btn.addEventListener("click", () => {
         if (val === "") {
-          setFeedback(body, "soyul", "지수 자리가 비었어요. 활자를 하나 끼워요.");
+          setFeedback(body, "soyul", "지수 자리가 비었어. 활자를 하나 끼워.");
           Sound.sfx.wrong();
           return;
         }
@@ -3714,7 +3727,7 @@
       btn.addEventListener("click", () => {
         const v = vals();
         if (v.some((x) => !isFinite(x))) {
-          setFeedback(body, "soyul", "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있어요.");
+          setFeedback(body, "soyul", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
           Sound.sfx.wrong();
           const empty = inputs.find((i) => i.value.trim() === "");
           if (empty) { try { empty.focus({ preventScroll: true }); empty.select(); } catch (e) {} }
@@ -3893,12 +3906,12 @@
         const r1 = b1.read();
         const r2 = b2.read();
         if (r1.n === "" || (two && r2.n === "")) {
-          setFeedback(body, "soyul", "괄호 안 상수가 비었어요. 두 괄호를 다 채워요.");
+          setFeedback(body, "soyul", "괄호 안 상수가 비었어. 두 괄호를 다 채워.");
           Sound.sfx.wrong();
           return;
         }
         if (oc.value.trim() !== "" && !/^-?\d+$/.test(oc.value.trim())) {
-          setFeedback(body, "soyul", "앞 계수는 숫자로 적어요. 없으면 비워 두고요.");
+          setFeedback(body, "soyul", "앞 계수는 숫자로 적어. 없으면 비워 두고.");
           Sound.sfx.wrong();
           return;
         }

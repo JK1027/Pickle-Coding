@@ -24,7 +24,7 @@ const GAME = {
 
   characters: {
     dogyeong: { name: "최도경", role: "다섯 번째 문지기 · 건축가", img: "./assets/characters/dogyeong.jpg", bust: "./assets/characters/dogyeong-bust.png", bustScale: 0.9 },
-    soyul:    { name: "한소율", role: "첫 번째 문지기 · 학생 탐정", img: "./assets/characters/soyul.jpg", bust: "./assets/characters/soyul-bust.png", bustScale: 0.94 },
+    soyul:    { name: "한소율", role: "1학년 1반 · 첫 번째 문지기", img: "./assets/characters/soyul.jpg", bust: "./assets/characters/soyul-bust.png", bustScale: 0.94 },
     yerin:    { name: "김예린", role: "도경의 전 제자 · 도면을 그린 사람", img: "./assets/characters/yerin.jpg", bust: "./assets/characters/yerin-bust.png", bustScale: 0.84 },
   },
 
@@ -64,7 +64,7 @@ const GAME = {
             { who: "narr", text: "바닥에 그려진 평면 도형들이 솟아올라 기둥이 되고, 벽이 되고, 천장이 된 곳이다.)" },
             { who: "you", text: "열쇠 조각 7과 봉인된 기록이 이 지하 어딘가의 금고에 있습니다." },
             { who: "you", text: "7시, 이 지하가 다시 평면으로 접히면 둘 다 같이 접힙니다. 20분입니다." },
-            { who: "soyul", text: "한소율이에요. 탐정이고, 첫 번째 문지기고요. 회원증이 빛나서 접힌 선을 따라 내려왔어요. …여긴 진짜로 도형이 솟아 있네요." },
+            { who: "soyul", text: "한소율이에요. 첫 번째 문지기고요. 회원증이 빛나서 따라 내려왔어요. …여긴 진짜로 도형이 솟아 있네요." },
             { who: "you", text: "최도경. 다섯 번째 문지기, 건축가입니다. 밑그림은 제가 펼쳤고, 이 지하는 도시의 아래층 도면이 굳은 겁니다." },
             { who: "soyul", text: "그러면 이번엔 뭘 꺼내야 하죠?" },
             { who: "you", text: "열쇠 조각 7, 그리고 봉인된 기록. 기록은 금고 안에 있어요." },
@@ -102,7 +102,7 @@ const GAME = {
             {
               id: "alcoveOfSolids", x: 87, y: 28, label: "벽감 다섯 개", icon: "◈",
               lines: [
-                { who: "narr", text: "벽에 다섯 개의 벽감이 있다. 자세히 보니 벽감마다 조각이 하나씩 놓여 있다. 정사면체, 정육면체, 정팔면체, 정십이면체, 정이십면체." },
+                { who: "narr", text: "벽에 다섯 개의 벽감. 벽감마다 조각이 하나씩 놓여 있다. 정사면체, 정육면체, 정팔면체, 정십이면체, 정이십면체." },
                 { who: "you", text: "정다면체 다섯 가지입니다. 면이 모두 합동인 정다각형이고, 꼭짓점에 모이는 면의 수가 같은 다면체는 이 다섯뿐입니다." },
                 { who: "soyul", text: "왜 딱 다섯 개예요?" },
                 { who: "you", text: "정삼각형은 한 꼭짓점에 다섯 개까지, 정사각형과 정오각형은 세 개까지 모을 수 있습니다." },
@@ -136,7 +136,7 @@ const GAME = {
           gate: {
             clues: ["floorPlan", "stonePillar", "alcoveOfSolids", "brassRule"],
             nudge: [
-              { who: "soyul", text: "벽감 다섯 개부터 봐요. 장치가 아마 그 다섯을 물을 거예요." },
+              { who: "soyul", text: "벽감 다섯 개부터 봐요. 장치가 그 다섯을 물을 거예요." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -157,7 +157,7 @@ const GAME = {
                   } },
                   { key: "cubeE", label: "정육면체의 모서리의 수 (개)", answer: 12, width: 3, traps: {
                     "6": { who: "you", text: "6은 면의 수입니다. 모서리는 면과 면이 만나는 선이에요. 위 테두리와 아래 테두리를 따로 세어 보세요." },
-                    "8": { who: "soyul", text: "8은 꼭짓점이에요. 모서리는 꼭짓점을 세는 것과 다릅니다. 위 테두리 한 바퀴, 아래 테두리 한 바퀴, 세로를 하나씩 세어 보세요." },
+                    "8": { who: "soyul", text: "8은 꼭짓점이에요. 모서리는 위 테두리 한 바퀴, 아래 테두리 한 바퀴, 세로를 하나씩 세어 보세요." },
                   } },
                   { key: "cubeV", label: "정육면체의 꼭짓점의 수 (개)", answer: 8, width: 3, traps: {
                     "12": { who: "soyul", text: "12는 모서리예요. 꼭짓점은 모서리가 만나는 점. 위에 4개, 아래에 4개예요." },
@@ -226,7 +226,7 @@ const GAME = {
           id: "s1r2", no: "02", name: "뿔의 방", nameEn: "THE ROOM OF THE CONE", clock: "06:44",
           topic: "원뿔의 모선 · 부피 · 옆넓이", bg: "./assets/img/room-cone.jpg",
           enter: [
-            { who: "narr", text: "(뿔의 방. 방 한가운데에 검은 돌로 된 뿔이 천장까지 솟아 있다. 바닥에는 그 뿔을 눕혀 그린 전개도가 금으로 새겨져 있다.)" },
+            { who: "narr", text: "(뿔의 방. 검은 돌로 된 뿔이 천장까지 솟아 있다. 바닥에는 그 뿔을 눕혀 그린 전개도가 금으로 새겨져 있다.)" },
             { who: "soyul", text: "위아래로 뚜껑이 하나뿐이에요. 그러니까 이건 뿔이네요." },
             { who: "you", text: "원뿔입니다. 밑면은 원 하나, 옆면은 부채꼴을 말아서 만든 곡면입니다." },
             { who: "narr", text: "(뿔의 꼭짓점에 손을 대려다, 황동 손가락이 걸린다. 뿔의 끝이 손가락을 비틀고, 황동이 뚝 소리를 내며 부러진다.)" },
@@ -360,7 +360,7 @@ const GAME = {
                 { who: "narr", text: "구의 표면 어디를 눌러도 중심까지의 거리가 같다. 반지름 3인 구다." },
                 { who: "you", text: "구의 겉넓이는 4πr², 부피는 4/3πr³입니다. 같은 반지름의 원 넓이 9π의 네 배가 겉넓이입니다." },
                 { who: "soyul", text: "4 곱하기 9는 36. 겉넓이는 36π네요." },
-                { who: "you", text: "부피는 4/3 × 27π = 36π. 반지름이 3이면 겉넓이와 부피의 계수가 같은 36이 됩니다. 우연이지만, 기억해 둘 만한 숫자입니다." },
+                { who: "you", text: "부피도 4/3 × 27π = 36π. 반지름 3이면 겉넓이와 부피의 계수가 같습니다. 우연이지만 기억해 둘 숫자죠." },
               ],
               found: "떠 있는 구 — 반지름 3. 겉넓이 4πr² = 36π, 부피 4/3πr³ = 36π. 지름은 6.",
             },
@@ -473,7 +473,7 @@ const GAME = {
             { who: "narr", text: "(거대한 금고. 아래는 반지름 3, 높이 10의 원기둥, 위에는 반지름 3, 높이 4의 원뿔이 얹혀 있다." },
             { who: "narr", text: "금고 문에는 손잡이가 둘. 하나는 각도 눈금, 하나는 부피 눈금이다.)" },
             { who: "soyul", text: "손잡이가 두 개예요. 하나는 제가, 하나는 도경 씨가 잡으라는 거죠?" },
-            { who: "you", text: "그런 것 같습니다. 각도는 소율 씨가, 부피는 제가. 다만 그 전에 이 금고가 얼마만큼의 공간을 차지하는지 검산해야 합니다." },
+            { who: "you", text: "그런 것 같습니다. 각도는 소율 학생이, 부피는 제가. 그 전에 이 금고가 얼마만큼의 공간을 차지하는지 검산해야 합니다." },
             { who: "soyul", text: "기둥이랑 뿔이 붙어 있으니까, 둘을 더하면 되겠네요." },
             { who: "you", text: "금고 옆에 물 붓는 장치가 있습니다. 기둥 수조와 뿔 국자가 있어요. 뿔의 물을 기둥에 부어 봅시다." },
             { who: "soyul", text: "세 번 부으면 딱 찬다고 했죠. 직접 해 봐요." },
@@ -994,7 +994,7 @@ const GAME = {
             { who: "yerin", text: "…거기까지 왔네요, 선생님." },
             { who: "you", text: "예린. …3년 동안 어디 있었어요." },
             { who: "yerin", text: "여기 있었어요. 이 도면을 그리고, 봉인을 만들고. 그 방에 있던 사람 셋 중 하나였으니까요." },
-            { who: "soyul", text: "저는 한소율이에요. 탐정이고요. …선생님이라고 불렀죠?" },
+            { who: "soyul", text: "저는 한소율이에요. 학생이고요. …선생님이라고 불렀죠?" },
             { who: "yerin", text: "제 스승이에요. 0.5도 어긋난 탑을 같이 세운 사람이고, 저를 밀어낸 사람이에요." },
             { who: "you", text: "…미안합니다." },
             { who: "yerin", text: "사과는 나중에 들을게요. 지금은 이 도면이 문제예요." },

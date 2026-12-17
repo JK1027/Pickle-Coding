@@ -2171,8 +2171,9 @@
       .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
       .replace(/\s+/g, "")
       .replace(/[－−–—‒﹣]/g, "-")
-      .replace(/[＜〈《]/g, "<").replace(/[＞〉》]/g, ">")
+      .replace(/[＜〈《〔]/g, "<").replace(/[＞〉》〕]/g, ">")
       .replace(/[≤≦]/g, "<=").replace(/[≥≧]/g, ">=")
+      .replace(/＝/g, "=")
       .replace(/[。．]/g, ".").replace(/[／⁄]/g, "/");
     const V = "(-?\\d+(?:\\.\\d+)?(?:/-?\\d+(?:\\.\\d+)?)?)";
     let m = t.match(new RegExp("^x(<=|>=|<|>)" + V + "$"));

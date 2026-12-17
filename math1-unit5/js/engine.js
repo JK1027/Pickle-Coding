@@ -811,7 +811,12 @@
           { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
           { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
           { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
-          { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
+          { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } },
+          /* 대각선·조금 밀기 — 가로 화면처럼 자리가 좁을 때 겹침을 줄인다 */
+          { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - h / 2 - 2, w: tagW, h: tagH } },
+          { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - h / 2 - 2, w: tagW, h: tagH } },
+          { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 22, w: tagW, h: tagH } },
+          { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 22 - tagH, w: tagW, h: tagH } }
         ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
         let pick = null;
         for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
@@ -2730,6 +2735,17 @@
     const large = to - from > 180 ? 1 : 0;
     return `M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} A ${r} ${r} 0 ${large} 0 ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
   }
+  /* 손가락 화면에서도 누를 수 있게 — 보이는 점 위에 투명한 44px 원(gm-hit)을 겹쳐 둔다 */
+  function gmPick(parent, x, y, r, label, onAct) {
+    const g = svgEl("g", { class: "gm-pickgrp", tabindex: "0", role: "button", "aria-label": label });
+    g.appendChild(svgEl("circle", { cx: x, cy: y, r: 25, class: "gm-hit" }));
+    const dot = svgEl("circle", { cx: x, cy: y, r: r || 7.5, class: "gm-pick" });
+    g.appendChild(dot);
+    g.addEventListener("click", onAct);
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onAct(); } });
+    parent.appendChild(g);
+    return { g, dot };
+  }
   function gmStage(body, cls) {
     const el = document.createElement("div");
     el.className = "gm-stage " + (cls || "");
@@ -3057,7 +3073,6 @@
           const dy = Math.sqrt(Math.pow(r * scale, 2) - Math.pow((B.x - A.x) / 2, 2));
           [-1, 1].forEach((sgn) => {
             const cy = A.y + sgn * dy;
-            const dot = svgEl("circle", { cx: mid.x, cy: cy, r: 7, class: "gm-pick", tabindex: "0", role: "button", "aria-label": "두 원의 교점" });
             const hit = () => {
               if (!arcs || lineDrawn) return;
               lineDrawn = true;
@@ -3068,9 +3083,7 @@
               uiDone = true;
               toast("수직이등분선을 그었다 · 이 선 위의 점은 A, B에서 같은 거리", "good");
             };
-            dot.addEventListener("click", hit);
-            dot.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); hit(); } });
-            circG.appendChild(dot);
+            gmPick(circG, mid.x, cy, 7, "두 원의 교점", hit);
             const lb = svgEl("text", { x: mid.x + 12, y: cy - 8, class: "gm-nodelabel dim" });
             lb.textContent = "교점";
             circG.appendChild(lb);
@@ -3134,11 +3147,11 @@
       const g = svgEl("g", {});
       svg.appendChild(g);
       const marks = {};
+      const picks = {};
       [[O, "O"], [P, "P"], [Q, "Q"], [R2, "R"]].forEach(([p, key]) => {
-        const c = svgEl("circle", { cx: p.x, cy: p.y, r: 8, class: "gm-pick", tabindex: "0", role: "button", "aria-label": names[key] });
-        c.style.cursor = "pointer";
         const lb = svgEl("text", { x: p.x + 12, y: p.y - 8, class: "gm-nodelabel" });
         lb.textContent = key;
+        let c = null;
         const act = () => {
           if (idx >= order.length) {
             /* 이미 O→P→Q→R 순서를 다 지났다 — 헛클릭이 오답·함정으로 기록되지 않게 */
@@ -3147,7 +3160,7 @@
           }
           if (key === order[idx]) {
             marks[key] = true;
-            c.classList.add("on");
+            if (c) c.classList.add("on");
             Sound.sfx.click();
             if (key === "P" || key === "Q") {
               g.appendChild(svgEl("circle", { cx: O.x, cy: O.y, r: Math.abs(O.y - P.y), class: "gm-arc thin" }));
@@ -3169,9 +3182,9 @@
             bad(room, "jeongsik", "순서가 달라. " + hint[order[idx]] + ".", fbBox);
           }
         };
-        c.addEventListener("click", act);
-        c.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } });
-        svg.appendChild(c);
+        const pick = gmPick(svg, p.x, p.y, 8, names[key], act);
+        c = pick.dot;
+        picks[key] = pick;
         svg.appendChild(lb);
       });
       const hintEl = document.createElement("p");

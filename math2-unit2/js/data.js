@@ -110,9 +110,9 @@ const GAME = {
             lead: "난간의 a·a와 방명록의 ‘3회’는 같은 규칙을 가리킨다. 문을 열지 못하면 2장은 오늘 밤 백지가 되고, 한결의 이름은 세 번 불린 채로 남는다.",
             fields: [
               {
-                key: "e1", label: "a²은 a를 몇 번 곱한 것인가", ans: "h:370cabd5",
+                key: "e1", label: "a² 은 a를 몇 번 곱한 것인지 (곱한 횟수)", ans: "h:370cabd5",
                 format: "숫자만", width: 3,
-                traps: { "h:360caa42": { who: "hangyeol", text: "세 번은 a³이에요. a²은 그보다 한 번 적어요." } },
+                traps: { "h:360caa42": { who: "hangyeol", text: "세 번 곱한 이름은 a³이에요. 지수는 그 이름을 몇 번 겹쳐 놓았는지 적은 숫자예요." } },
               },
             ],
             wrong: { who: "minjun", text: "지수는 더한 횟수가 아니다. 곱한 횟수다." },
@@ -186,12 +186,12 @@ const GAME = {
             lead: "세 장의 카드를 정리해 서랍을 닫는다. 계수와 지수는 따로 센다. 서랍이 열린 채 자정이 지나면, 한결이 센 이름은 셀 수 없이 불어난다.",
             fields: [
               {
-                key: "e1", label: "a² × a³ = a^□ 의 지수", ans: "h:300ca0d0",
+                key: "e1", label: "a² × a³ 을 a의 거듭제곱으로 나타냈을 때의 지수", ans: "h:300ca0d0",
                 format: "숫자만", width: 3,
-                traps: { "h:330ca589": { who: "minjun", text: "지수를 곱했다. 두 번 부르고 세 번 부르면 다섯 번 불린 것이다." } },
+                traps: { "h:330ca589": { who: "minjun", text: "지수를 곱했다. 이름을 이어 붙이면 부른 횟수는 늘어난다. 횟수끼리 어떻게 합쳐지는지 보자." } },
               },
               {
-                key: "e2", label: "x⁸ ÷ x⁵ = x^□ 의 지수", ans: "h:360caa42",
+                key: "e2", label: "x⁸ ÷ x⁵ 을 x의 거듭제곱으로 나타냈을 때의 지수", ans: "h:360caa42",
                 format: "숫자만", width: 3,
                 traps: {
                   "h:1eeb2efd": { who: "minjun", text: "나눗셈에서 지수를 더했다. 부른 횟수를 덜어 내는 것이다." },
@@ -199,7 +199,7 @@ const GAME = {
                 },
               },
               {
-                key: "c3", label: "3x × 2x = □x² 의 계수", ans: "h:330ca589",
+                key: "c3", label: "3x × 2x 를 계산했을 때의 계수", ans: "h:330ca589",
                 format: "숫자만", width: 3,
                 traps: { "h:300ca0d0": { who: "hangyeol", text: "3과 2를 더했어요? 계수는 계수끼리 곱해요." } },
               },
@@ -285,12 +285,12 @@ const GAME = {
             },
             fields: [
               {
-                key: "e1", label: "(a²)³ = a^□ 의 지수", ans: "h:330ca589",
+                key: "e1", label: "(a²)³ 을 a의 거듭제곱으로 나타냈을 때의 지수", ans: "h:330ca589",
                 format: "숫자만", width: 3,
                 traps: { "h:300ca0d0": { who: "minjun", text: "괄호 밖 지수를 안쪽에 더했다. 반복은 더하기가 아니라 곱하기다." } },
               },
               {
-                key: "c2", label: "(2x)³ = □x³ 의 계수", ans: "h:3d0cb547",
+                key: "c2", label: "(2x)³ 을 계산했을 때의 계수", ans: "h:3d0cb547",
                 format: "숫자만", width: 3,
                 traps: {
                   "h:370cabd5": { who: "minjun", text: "2도 세 번 곱해진다. 계수를 그대로 두지 않는다." },
@@ -371,7 +371,7 @@ const GAME = {
             },
             fields: [
               {
-                key: "e1", label: "a⁶ ÷ a² = a^□ 의 지수", ans: "h:310ca263",
+                key: "e1", label: "a⁶ ÷ a² 을 a의 거듭제곱으로 나타냈을 때의 지수", ans: "h:310ca263",
                 format: "숫자만", width: 3,
                 traps: {
                   "h:360caa42": { who: "minjun", text: "지수를 나눴다. 나눗셈에서 지수는 빼는 것이다." },
@@ -379,7 +379,7 @@ const GAME = {
                 },
               },
               {
-                key: "e2", label: "x⁵ ÷ x⁵ 의 값", ans: "h:340ca71c",
+                key: "e2", label: "x⁵ ÷ x⁵ 을 계산했을 때의 값", ans: "h:340ca71c",
                 format: "숫자만", width: 3,
                 traps: {
                   "h:350ca8af": { who: "hangyeol", text: "다 지우면 0이 아니라 카드 한 장이 남아요. 그게 이름 하나예요." },
@@ -454,27 +454,27 @@ const GAME = {
               {
                 key: "k1", label: "2(x+3)의 상수항", ans: "h:330ca589",
                 format: "숫자만", width: 3,
-                traps: { "h:360caa42": { who: "minjun", text: "괄호 안 첫 항에만 곱했다. 3에도 2를 곱해야 한다." } },
+                traps: { "h:360caa42": { who: "minjun", text: "괄호 안 첫 항에만 곱했다. 상수항에도 괄호 앞의 수가 붙는다." } },
               },
               {
-                key: "k2", label: "3x−(x−3)의 x의 계수", ans: "h:370cabd5",
+                key: "k2", label: "3x−(x−3) 을 정리했을 때 x의 계수", ans: "h:370cabd5",
                 format: "숫자만", width: 3,
                 traps: {
-                  "h:310ca263": { who: "minjun", text: "−를 x에도 붙여 +x로 바꿨다. −(x−3)은 −x+3이므로 3x−x=2x다." },
+                  "h:310ca263": { who: "minjun", text: "−를 x에도 붙여 +x로 바꿨다. −(x−3)을 풀면 x의 부호가 어떻게 되는지 보자." },
                   "h:360caa42": { who: "hangyeol", text: "x항끼리 모아야 해요. 3x 하나만 남으면 안 돼요." },
                 },
               },
               {
-                key: "k3", label: "3x−(x−3)의 상수항", ans: "h:360caa42",
+                key: "k3", label: "3x−(x−3) 을 정리했을 때의 상수항", ans: "h:360caa42",
                 format: "숫자만", width: 3,
-                traps: { "h:16cd0d51": { who: "minjun", text: "−는 안쪽 모든 항의 부호를 바꾼다. −3이 +3이 된다." } },
+                traps: { "h:16cd0d51": { who: "minjun", text: "−는 안쪽 모든 항의 부호를 바꾼다. 상수항의 부호도 함께 바뀐다." } },
               },
               {
-                key: "k4", label: "(3x²y)²÷9x²y의 계수", ans: "h:340ca71c",
+                key: "k4", label: "(3x²y)² ÷ 9x²y 를 계산했을 때의 계수", ans: "h:340ca71c",
                 format: "숫자만", width: 3,
                 traps: {
                   "h:b74e2943": { who: "minjun", text: "계수 3을 제곱하지 않아 3÷9가 됐다. (3x²y)²의 계수는 9다." },
-                  "h:3c0cb3b4": { who: "hangyeol", text: "나누기를 아직 안 했어요. 9를 9로 나누면 1이에요." },
+                  "h:3c0cb3b4": { who: "hangyeol", text: "나누기를 아직 안 했어요. 계수끼리 나누는 것까지 마저 해 보세요." },
                 },
               },
             ],
@@ -576,12 +576,12 @@ const GAME = {
             },
             fields: [
               {
-                key: "m1", label: "a² × a³ = a^□ 의 지수", ans: "h:300ca0d0",
+                key: "m1", label: "a² × a³ 을 a의 거듭제곱으로 나타냈을 때의 지수", ans: "h:300ca0d0",
                 format: "숫자만", width: 3,
                 traps: { "h:330ca589": { who: "minjun", text: "곱셈에서 지수를 곱했다. 부른 횟수는 더해진다." } },
               },
               {
-                key: "m2", label: "(a²)³ = a^□ 의 지수", ans: "h:330ca589",
+                key: "m2", label: "(a²)³ 을 a의 거듭제곱으로 나타냈을 때의 지수", ans: "h:330ca589",
                 format: "숫자만", width: 3,
                 traps: { "h:300ca0d0": { who: "minjun", text: "거듭제곱에서 지수를 더했다. 반복은 곱이다." } },
               },
@@ -668,7 +668,7 @@ const GAME = {
                 key: "z2", label: "(a⁵ ÷ a⁵) + a⁰ = □", ans: "h:370cabd5",
                 format: "숫자만", width: 3,
                 traps: {
-                  "h:340ca71c": { who: "minjun", text: "a⁰ 항을 더하지 않았다. 1이 하나 더 있다." },
+                  "h:340ca71c": { who: "minjun", text: "a⁰ 항을 더하지 않았다. 빈 카드도 한 장으로 세야 한다." },
                   "h:350ca8af": { who: "minjun", text: "두 항을 모두 0으로 셌다. 다 지워도 1은 남는다." },
                 },
               },
@@ -737,16 +737,16 @@ const GAME = {
             lead: "마지막 두 식을 정리하면 2장의 마지막 줄이 돌아온다. 두 식을 풀지 못하면 그 줄은 빈 채로 남고, 2장은 닫히지 않는다.",
             fields: [
               {
-                key: "s1", label: "3x × 4x = □x² 의 계수", ans: "h:1deb2d6a",
+                key: "s1", label: "3x × 4x 를 계산했을 때의 계수", ans: "h:1deb2d6a",
                 format: "숫자만", width: 3,
                 traps: {
                   "h:320ca3f6": { who: "hangyeol", text: "3과 4를 더했어요? 계수는 곱해요." },
                 },
               },
               {
-                key: "s2", label: "−(x−3) = −x + □ 의 상수", ans: "h:360caa42",
+                key: "s2", label: "−(x−3) 을 계산했을 때의 상수항", ans: "h:360caa42",
                 format: "숫자만", width: 3,
-                traps: { "h:16cd0d51": { who: "minjun", text: "−는 안쪽 모든 항의 부호를 바꾼다. −3이 +3이 된다." } },
+                traps: { "h:16cd0d51": { who: "minjun", text: "−는 안쪽 모든 항의 부호를 바꾼다. 상수항의 부호도 함께 바뀐다." } },
               },
             ],
             wrong: { who: "minjun", text: "계수는 계수끼리. 괄호 앞의 −는 안쪽 모든 항에 붙는다." },

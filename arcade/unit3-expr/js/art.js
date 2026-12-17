@@ -199,6 +199,37 @@
     return t;
   };
 
+  /* 그라데이션 재사용 — 벨트·공방처럼 크기·팔레트가 고정된 그라데이션을
+     매 프레임 새로 만들지 않는다(모바일 GPU 비용 절감). 키에 ctx id를 포함해
+     타이틀 캔버스와 본편 캔버스가 섞이지 않게 한다. */
+  var gradCache = {}, gradCacheN = 0, gradCtxId = 0;
+  function gradKey(ctx, k) { if (!ctx.__gid) ctx.__gid = ++gradCtxId; return ctx.__gid + '|' + k; }
+  A.cachedGrad = function (ctx, k, make) {
+    var key = gradKey(ctx, k), g = gradCache[key];
+    if (!g) { if (gradCacheN > 240) { gradCache = {}; gradCacheN = 0; } g = make(); gradCache[key] = g; gradCacheN++; }
+    return g;
+  };
+
+  function hexRgba(hex, a) {
+    var c = String(hex).replace('#', '');
+    var r = parseInt(c.substr(0, 2), 16) || 0, g = parseInt(c.substr(2, 2), 16) || 0, b = parseInt(c.substr(4, 2), 16) || 0;
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+  }
+  /* 칩 글로우 — 예전에는 칩마다 shadowBlur 패스를 한 번 더 그렸다(벨트 칩 4개면
+     프레임마다 큰 블러 4번). 색별로 캐시한 방사형 그라데이션 후광으로 대체한다. */
+  var glowGradCache = {};
+  function glowGrad(ctx, color) {
+    var g = glowGradCache[color];
+    if (!g) {
+      g = ctx.createRadialGradient(0, 0, 0.42, 0, 0, 1);
+      g.addColorStop(0, hexRgba(color, 0.85));
+      g.addColorStop(0.62, hexRgba(color, 0.42));
+      g.addColorStop(1, hexRgba(color, 0));
+      glowGradCache[color] = g;
+    }
+    return g;
+  }
+
   /* o = {x, y, w, h, label, size, tone, alpha, scale, glow, pressed, fracSize} */
   var chipGradCache = {}, chipGradN = 0;
   A.chip = function (ctx, o) {
@@ -215,11 +246,13 @@
     }
     if (o.glow) {
       ctx.save();
-      ctx.shadowColor = t.glow;
-      ctx.shadowBlur = 18 + 10 * (o.glow - 1);
-      ctx.globalAlpha = (o.alpha === undefined ? 1 : o.alpha) * Math.min(0.85, 0.3 + o.glow * 0.25);
-      A.roundRect(ctx, x, y, w, h, r);
-      ctx.fillStyle = t.b;
+      var gr = Math.max(w, h) * (0.72 + 0.10 * Math.min(2, o.glow - 1));
+      ctx.globalAlpha = (o.alpha === undefined ? 1 : o.alpha) * Math.min(0.8, 0.30 + o.glow * 0.24);
+      ctx.translate(o.x, o.y);
+      ctx.scale(gr, gr * Math.max(0.72, h / Math.max(w, 1)));
+      ctx.fillStyle = glowGrad(ctx, t.glow);
+      ctx.beginPath();
+      ctx.arc(0, 0, 1, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -777,13 +810,20 @@
     var off = moving ? (t * speed) % 46 : 0;
     ctx.save();
     /* 아래 그림자 + 몸통 */
-    var sh = ctx.createLinearGradient(0, bot + 10, 0, bot + 40);
-    sh.addColorStop(0, 'rgba(58,38,20,0.30)'); sh.addColorStop(1, 'rgba(58,38,20,0)');
+    var gbase = w + '|' + top.toFixed(1) + '|' + bot.toFixed(1) + '|' + (pal.belt || '');
+    var sh = A.cachedGrad(ctx, 'bsh|' + gbase, function () {
+      var g = ctx.createLinearGradient(0, bot + 10, 0, bot + 40);
+      g.addColorStop(0, 'rgba(58,38,20,0.30)'); g.addColorStop(1, 'rgba(58,38,20,0)');
+      return g;
+    });
     ctx.fillStyle = sh; ctx.fillRect(0, bot + 10, w, 30);
-    var bg = ctx.createLinearGradient(0, top, 0, bot);
-    bg.addColorStop(0, rgba(pal.beltHi, 1));
-    bg.addColorStop(0.42, rgba(pal.belt, 1));
-    bg.addColorStop(1, rgba(shadeRgb(pal.belt, 0.72), 1));
+    var bg = A.cachedGrad(ctx, 'bbg|' + gbase, function () {
+      var g = ctx.createLinearGradient(0, top, 0, bot);
+      g.addColorStop(0, rgba(pal.beltHi, 1));
+      g.addColorStop(0.42, rgba(pal.belt, 1));
+      g.addColorStop(1, rgba(shadeRgb(pal.belt, 0.72), 1));
+      return g;
+    });
     ctx.fillStyle = bg; ctx.fillRect(-4, top, w + 8, bandH);
     /* 슬랫 — 세계 좌표 인덱스로 음영을 고정해 떨림 없이 흐른다 */
     ctx.save();
@@ -814,15 +854,21 @@
     ctx.restore();
     /* 입구·출구 터널 그늘 — 칩이 어둠에서 나오고 어둠으로 간다 */
     [[0, 1], [w, -1]].forEach(function (e) {
-      var eg = ctx.createLinearGradient(e[0], 0, e[0] + e[1] * 42, 0);
-      eg.addColorStop(0, 'rgba(24,16,12,0.34)'); eg.addColorStop(1, 'rgba(24,16,12,0)');
+      var eg = A.cachedGrad(ctx, 'beg|' + w + '|' + e[0], function () {
+        var g = ctx.createLinearGradient(e[0], 0, e[0] + e[1] * 42, 0);
+        g.addColorStop(0, 'rgba(24,16,12,0.34)'); g.addColorStop(1, 'rgba(24,16,12,0)');
+        return g;
+      });
       ctx.fillStyle = eg;
       ctx.fillRect(Math.min(e[0], e[0] + e[1] * 42), top, 42, bandH);
     });
     /* 금속 레일(위·아래) + 나사 */
     [top - 3.5, bot - 3.5].forEach(function (ry) {
-      var rg = ctx.createLinearGradient(0, ry, 0, ry + 7);
-      rg.addColorStop(0, '#f2e7d2'); rg.addColorStop(0.45, '#c9b18a'); rg.addColorStop(1, '#96794e');
+      var rg = A.cachedGrad(ctx, 'brg|' + ry.toFixed(1), function () {
+        var g = ctx.createLinearGradient(0, ry, 0, ry + 7);
+        g.addColorStop(0, '#f2e7d2'); g.addColorStop(0.45, '#c9b18a'); g.addColorStop(1, '#96794e');
+        return g;
+      });
       ctx.fillStyle = rg; ctx.fillRect(-4, ry, w + 8, 7);
       ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(-4, ry, w + 8, 1.4);
       ctx.fillStyle = 'rgba(90,66,36,0.75)';
@@ -833,9 +879,13 @@
     /* 파시아 — 브러시드 메탈 + 액센트 띠 + 흐르는 방향 화살표 */
     var fH = clampN(chipH * 0.30, 12, 21), fY = bot + 3.5;
     if (fY + fH < h + fH) {
-      var fg2 = ctx.createLinearGradient(0, fY, 0, fY + fH);
-      fg2.addColorStop(0, rgba(shadeRgb(pal.belt, 0.86), 1));
-      fg2.addColorStop(1, rgba(shadeRgb(pal.belt, 0.58), 1));
+      var fkey = 'bfg|' + fY.toFixed(1) + '|' + fH.toFixed(1) + '|' + (pal.belt || '');
+      var fg2 = A.cachedGrad(ctx, fkey, function () {
+        var g = ctx.createLinearGradient(0, fY, 0, fY + fH);
+        g.addColorStop(0, rgba(shadeRgb(pal.belt, 0.86), 1));
+        g.addColorStop(1, rgba(shadeRgb(pal.belt, 0.58), 1));
+        return g;
+      });
       ctx.fillStyle = fg2; ctx.fillRect(-4, fY, w + 8, fH);
       for (var bl = 0; bl < 3; bl++) {
         ctx.fillStyle = 'rgba(255,255,255,0.05)';
@@ -859,8 +909,11 @@
       var ang = moving ? -(t * speed) / Math.max(rr, 1) : ri * 0.7;
       ctx.save();
       ctx.translate(rx3, beltY);
-      var rg2 = ctx.createRadialGradient(-rr * 0.3, -rr * 0.3, 2, 0, 0, rr);
-      rg2.addColorStop(0, '#f6ecd8'); rg2.addColorStop(0.7, '#c9b18a'); rg2.addColorStop(1, '#8f7248');
+      var rg2 = A.cachedGrad(ctx, 'broll|' + rr.toFixed(1), function () {
+        var g = ctx.createRadialGradient(-rr * 0.3, -rr * 0.3, 2, 0, 0, rr);
+        g.addColorStop(0, '#f6ecd8'); g.addColorStop(0.7, '#c9b18a'); g.addColorStop(1, '#8f7248');
+        return g;
+      });
       ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2);
       ctx.fillStyle = rg2; ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(100,74,40,0.65)'; ctx.stroke();
@@ -946,18 +999,25 @@
     ctx.fillStyle = rgba(pal.wash, pal.washA);
     ctx.fillRect(0, 0, w, h);
     if (pal.dim > 0.01) {
-      var dg = ctx.createLinearGradient(0, 0, 0, h);
-      dg.addColorStop(0, 'rgba(38,26,64,' + (pal.dim * 0.85).toFixed(3) + ')');
-      dg.addColorStop(0.6, 'rgba(38,26,64,' + (pal.dim * 0.35).toFixed(3) + ')');
-      dg.addColorStop(1, 'rgba(38,26,64,0)');
+      var dkey = 'wdg|' + w + '|' + h + '|' + pal.dim.toFixed(2);
+      var dg = A.cachedGrad(ctx, dkey, function () {
+        var g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, 'rgba(38,26,64,' + (pal.dim * 0.85).toFixed(3) + ')');
+        g.addColorStop(0.6, 'rgba(38,26,64,' + (pal.dim * 0.35).toFixed(3) + ')');
+        g.addColorStop(1, 'rgba(38,26,64,0)');
+        return g;
+      });
       ctx.fillStyle = dg; ctx.fillRect(0, 0, w, h);
     }
     /* 빛줄기 — 창 쪽(오른쪽 위)에서 작업대로 */
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    var lg = ctx.createLinearGradient(w * 0.85, 0, w * 0.45, h * 0.66);
-    lg.addColorStop(0, rgba(pal.light, 0.16 - pal.dim * 0.35));
-    lg.addColorStop(1, rgba(pal.light, 0));
+    var lg = A.cachedGrad(ctx, 'wlg|' + w + '|' + h + '|' + (pal.light || '') + '|' + pal.dim.toFixed(2), function () {
+      var g = ctx.createLinearGradient(w * 0.85, 0, w * 0.45, h * 0.66);
+      g.addColorStop(0, rgba(pal.light, 0.16 - pal.dim * 0.35));
+      g.addColorStop(1, rgba(pal.light, 0));
+      return g;
+    });
     ctx.fillStyle = lg;
     ctx.beginPath();
     ctx.moveTo(w * 0.60, -4); ctx.lineTo(w * 1.0, -4);
@@ -965,18 +1025,24 @@
     ctx.closePath(); ctx.fill();
     ctx.restore();
     /* ② 가독성 스크림 — 위쪽(말풍선·HP)과 플레이 면(저울·쟁반) 뒤 크림 베일 */
-    var topScrim = ctx.createLinearGradient(0, 0, 0, h * 0.24);
-    topScrim.addColorStop(0, 'rgba(255,252,242,0.26)');
-    topScrim.addColorStop(1, 'rgba(255,252,242,0)');
+    var topScrim = A.cachedGrad(ctx, 'wts|' + h, function () {
+      var g = ctx.createLinearGradient(0, 0, 0, h * 0.24);
+      g.addColorStop(0, 'rgba(255,252,242,0.26)');
+      g.addColorStop(1, 'rgba(255,252,242,0)');
+      return g;
+    });
     ctx.fillStyle = topScrim; ctx.fillRect(0, 0, w, h * 0.24);
     if (kind === 'merge' || kind === 'scale') {
       var sTop = Math.max(0, benchY - chipH * 2.1), sBot = Math.min(h, beltY - chipH * 0.55);
       if (sBot > sTop + 8) {
-        var sg2 = ctx.createLinearGradient(0, sTop, 0, sBot);
-        sg2.addColorStop(0, 'rgba(255,250,236,0)');
-        sg2.addColorStop(0.30, 'rgba(255,250,236,0.20)');
-        sg2.addColorStop(0.78, 'rgba(255,250,236,0.20)');
-        sg2.addColorStop(1, 'rgba(255,250,236,0)');
+        var sg2 = A.cachedGrad(ctx, 'wsg|' + w + '|' + sTop.toFixed(1) + '|' + sBot.toFixed(1), function () {
+          var g = ctx.createLinearGradient(0, sTop, 0, sBot);
+          g.addColorStop(0, 'rgba(255,250,236,0)');
+          g.addColorStop(0.30, 'rgba(255,250,236,0.20)');
+          g.addColorStop(0.78, 'rgba(255,250,236,0.20)');
+          g.addColorStop(1, 'rgba(255,250,236,0)');
+          return g;
+        });
         ctx.fillStyle = sg2; ctx.fillRect(0, sTop, w, sBot - sTop);
       }
     }

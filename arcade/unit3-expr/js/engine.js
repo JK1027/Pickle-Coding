@@ -5422,11 +5422,9 @@
       ctx.translate(px, py - jump + bob);
       ctx.rotate(tilt);
       ctx.scale(1 - sq * 0.6, 1 + sq); /* 스쿼시-스트레치, 발밑 기준 */
-      if (mood === 'sad' && sadDroop > 0.1) {
-        try { ctx.filter = 'saturate(' + (1 - sadDroop * 0.45).toFixed(2) + ') brightness(' + (1 - sadDroop * 0.06).toFixed(2) + ')'; } catch (e) {}
-      }
+      /* 슬픔 표현은 기울임·처짐·💧 기호로 충분하다. 예전에는 칩/스프라이트에
+         ctx.filter를 걸었는데 모바일 GPU에서 프레임을 크게 잡아먹었다. */
       ctx.drawImage(A.spr.chef.im, -cw / 2, -ch, cw, ch);
-      try { ctx.filter = 'none'; } catch (e) {}
       ctx.restore();
     }
     /* 서빙 트레이 — 접시와 김이 셰프 옆에서 떠올랐다 가라앉는다 */
@@ -5582,13 +5580,8 @@
       ctx.translate(p.x + dx, p.y + introY + sway + sinkY + hopY);
       ctx.rotate((RM ? 0 : hit * Math.sin(S.t * 60) * 0.03 - hit * 0.05) + deadK * 0.42);
       ctx.scale((1 + sq) * menace * (1 - deadK * 0.16), (1 - sq) * menace * (1 - deadK * 0.16));
-      if (hit > 0.12 && !bo.dead) {
-        try { ctx.filter = 'brightness(' + (1 + hit * 0.95).toFixed(2) + ') saturate(' + (1 - hit * 0.55).toFixed(2) + ')'; } catch (e) {}
-      } else if (bo.enraged && !bo.dead) {
-        try { ctx.filter = 'saturate(1.25) hue-rotate(-8deg)'; } catch (e) {}
-      }
+      /* 피격 표현은 흔들림·넉백·팝·💫 — filter는 모바일에서 비싸 제거 */
       ctx.drawImage(A.spr.boss.im, -bw / 2, -bh * 0.92, bw, bh);
-      try { ctx.filter = 'none'; } catch (e) {}
       /* 누적 손상 균열 — 체력이 닳을수록 금이 늘어난다(1/4·1/2·3/4 지점).
          스프라이트와 같은 변환 안에서 그려 넉백·기울기를 함께 탄다. */
       var dmg = bo.max ? 1 - bo.hp / bo.max : 0;
@@ -6075,14 +6068,15 @@
       var pr = 16 * psc;
       ctx.save();
       ctx.globalAlpha = palpha;
-      ctx.shadowColor = 'rgba(31,120,80,0.35)';
-      ctx.shadowBlur = 6;
-      ctx.shadowOffsetY = 2;
+      ctx.beginPath();
+      ctx.arc(pcx, pcy + 2, pr, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(31,120,80,0.30)';
+      ctx.fill();
+      ctx.globalAlpha = palpha;
       ctx.beginPath();
       ctx.arc(pcx, pcy, pr, 0, Math.PI * 2);
       ctx.fillStyle = '#1f9d63';
       ctx.fill();
-      ctx.shadowColor = 'transparent';
       ctx.lineWidth = 2.5;
       ctx.strokeStyle = '#ffffff';
       ctx.stroke();
@@ -6132,9 +6126,11 @@
     /* 쿨다운 중인 칩은 눌러도 반응이 없으니 배지도 흐리게 */
     ctx.globalAlpha = (it.cool > 0 ? 0.45 : (it.alpha === undefined ? 1 : it.alpha))
       * (opts ? 0.25 + 0.75 * reveal : 1);
-    ctx.shadowColor = 'rgba(60,40,10,0.35)';
-    ctx.shadowBlur = 4;
-    ctx.shadowOffsetY = 1.5;
+    /* shadowBlur 대신 값싼 아래 그림자 원 — 배지 4개가 프레임마다 블러를 쓰던 것 */
+    ctx.beginPath();
+    ctx.arc(bx, by + 1.5, r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(60,40,10,0.30)';
+    ctx.fill();
     ctx.beginPath();
     ctx.arc(bx, by, r, 0, Math.PI * 2);
     ctx.fillStyle = active ? '#c48d00' : '#22314a';
@@ -6177,13 +6173,12 @@
       ctx.scale(pillScale, pillScale);
       ctx.translate(-px, -py);
     }
-    ctx.shadowColor = 'rgba(60,40,10,0.28)';
-    ctx.shadowBlur = 6;
-    ctx.shadowOffsetY = 2;
+    A.roundRect(ctx, px - w / 2, py - h / 2 + 2, w, h, h / 2);
+    ctx.fillStyle = 'rgba(60,40,10,0.28)';
+    ctx.fill();
     A.roundRect(ctx, px - w / 2, py - h / 2, w, h, h / 2);
     ctx.fillStyle = skin[0];
     ctx.fill();
-    ctx.shadowColor = 'transparent';
     ctx.lineWidth = 2;
     ctx.strokeStyle = skin[1];
     ctx.stroke();

@@ -885,6 +885,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 
 /* 설정 */
 .settings-block { margin-bottom: 16px; }
+.vol-wrap { display: inline-flex; align-items: center; gap: 8px; }
+.vol-wrap b { font-size: 11px; font-weight: 500; color: var(--dim-2); min-width: 30px; text-align: right; }
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 13px; color: var(--dim); border-bottom: 1px solid rgba(239,230,210,.06); }
 .settings-row:last-child { border-bottom: 0; }
 .settings-row[hidden] { display: none; }   /* 1단계를 끝내기 전에는 2단계 암호 줄을 보이지 않는다 */

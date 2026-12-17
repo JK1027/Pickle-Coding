@@ -11,13 +11,20 @@ const Sound = (() => {
   let bgm = null;
   let unlocked = false;
 
+  let master = null;
+  let volume = 0.45;          /* 설정의 음량 — BGM과 효과음이 같은 값을 따른다 */
   function ensureCtx() {
     if (ctx) return ctx;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
+    /* 효과음은 전부 이 게인을 거친다. 음량을 0으로 내리면 효과음도 같이 멎는다. */
+    master = ctx.createGain();
+    master.gain.value = Math.pow(volume, 0.6);
+    master.connect(ctx.destination);
     return ctx;
   }
+  function dest() { return master || ctx.destination; }
 
   function resume() {
     const c = ensureCtx();
@@ -42,7 +49,7 @@ const Sound = (() => {
       node = f;
     }
     node.connect(g);
-    g.connect(ctx.destination);
+    g.connect(dest());
     const t0 = ctx.currentTime + start;
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(gain, t0 + attack);
@@ -65,7 +72,7 @@ const Sound = (() => {
     f.Q.value = q;
     const g = ctx.createGain();
     g.gain.value = gain;
-    src.connect(f); f.connect(g); g.connect(ctx.destination);
+    src.connect(f); f.connect(g); g.connect(dest());
     src.start(ctx.currentTime + start);
   }
 
@@ -80,7 +87,7 @@ const Sound = (() => {
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(gain, t0 + Math.min(0.08, dur * 0.2));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(g); g.connect(ctx.destination);
+    osc.connect(g); g.connect(dest());
     osc.start(t0); osc.stop(t0 + dur + 0.05);
   }
 
@@ -148,7 +155,7 @@ const Sound = (() => {
       g.gain.setValueAtTime(0.0001, t0);
       g.gain.exponentialRampToValueAtTime(0.05, t0 + 0.16);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.0);
-      osc.connect(f); f.connect(g); g.connect(ctx.destination);
+      osc.connect(f); f.connect(g); g.connect(dest());
       osc.start(t0); lfo.start(t0);
       osc.stop(t0 + 1.05); lfo.stop(t0 + 1.05);
       noise(0.03, 0.45, 0.02, 340);
@@ -208,7 +215,7 @@ const Sound = (() => {
       const g = ctx.createGain();
       osc.type = "sawtooth";
       osc.frequency.value = 62;
-      osc.connect(g); g.connect(ctx.destination);
+      osc.connect(g); g.connect(dest());
       g.gain.setValueAtTime(0.0001, t0);
       g.gain.exponentialRampToValueAtTime(0.012, t0 + 0.2);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.4);
@@ -245,15 +252,20 @@ const Sound = (() => {
     bgm.load();
   }
 
+  let fadeToken = 0;
   function fadeBgm(target, ms = 1200) {
     if (!bgm) return;
+    fadeToken += 1;
+    const my = fadeToken;
     const from = bgm.volume;
+    const to = Math.max(0, Math.min(1, target));
     const t0 = performance.now();
     function step(t) {
+      if (my !== fadeToken) return;   /* 빠른 토글 — 뒤에 시작한 페이드만 유효 */
       const k = Math.min(1, (t - t0) / ms);
-      bgm.volume = Math.max(0, Math.min(1, from + (target - from) * k));
+      bgm.volume = Math.max(0, Math.min(1, from + (to - from) * k));
       if (k < 1) requestAnimationFrame(step);
-      else if (target === 0) bgm.pause();
+      else if (to === 0) bgm.pause();
     }
     requestAnimationFrame(step);
   }
@@ -282,6 +294,8 @@ const Sound = (() => {
   return {
     sfx,
     duck,
+    /* 검수용 — 효과음 게인값 */
+    get sfxGain() { return master ? master.gain.value : -1; },
     unlockAudio() { resume(); if (bgmOn) playBgm(); },
     initBgm, playBgm, stopBgm,
     /* 검수용 — 지금 BGM 볼륨(페이드·덕킹 검증에 쓴다) */
@@ -292,7 +306,9 @@ const Sound = (() => {
     setBgm(on) { bgmOn = !!on; if (bgmOn) playBgm(); else stopBgm(); },
     setSfx(on) { sfxOn = !!on; },
     setVolume(v) {
-      bgmVolume = Math.max(0, Math.min(1, v));
+      volume = Math.max(0, Math.min(1, v));
+      bgmVolume = volume;
+      if (master) master.gain.value = Math.pow(volume, 0.6);   /* 지각 곡선 — 0.45가 절반쯤으로 들리게 */
       if (bgm && bgmOn) fadeBgm(bgmVolume, 300);
     },
     get state() { return { bgmOn, sfxOn, bgmVolume }; },

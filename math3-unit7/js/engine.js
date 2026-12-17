@@ -5513,6 +5513,18 @@
   }
 
   /* ───────────────────────── 초기화 ───────────────────────── */
+  /* 대사가 빨리 넘어가면 초상 요청이 중간에 취소되어(ERR_ABORTED) 빈 액자가 한 번 보인다.
+     세 사람 초상(작은 jpg)만 미리 받아 두어 대사 전환에서 끊기지 않게 한다. */
+  function preloadPortraits() {
+    Object.keys(GAME.characters || {}).forEach((k) => {
+      const src = GAME.characters[k].img;
+      if (!src) return;
+      const img = new Image();
+      img.decoding = "async";
+      img.src = src;
+    });
+  }
+
   function init() {
     const saved = loadSave();
     if (saved) {
@@ -5527,6 +5539,7 @@
     }
     buildMotes();
     buildAmbient();
+    preloadPortraits();
     bind();
     $("playerName").value = state.name && state.name !== "이름 없는 기록자" ? state.name : "";
     applyBright();

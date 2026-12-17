@@ -66,6 +66,52 @@
       return d && typeof d === "object" ? d : null;
     } catch (e) { return null; }
   }
+  /* ── 세이브 정규화 ──
+     손상되었거나 옛 판에서 남은 세이브(키가 빠지고 값이 엉뚱한 세이브)로 화면이 깨지지 않게
+     init 과 이어하기가 같은 규칙으로 값을 채운다. */
+  function normalizeProgress(raw) {
+    const blank = blankProgress();
+    const src = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    const out = Object.assign(blank, src);
+    ["solved", "found", "visited", "hints", "wrong", "wrongStreak", "items"].forEach((k) => {
+      const v = out[k];
+      out[k] = v && typeof v === "object" && !Array.isArray(v) ? v : {};
+    });
+    out.endingSeen = !!out.endingSeen;
+    return out;
+  }
+  function hydrateState(raw) {
+    const s = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    if (s.stage !== 2) s.stage = 1;
+    const src = s.progress && typeof s.progress === "object" ? s.progress : {};
+    s.progress = { 1: normalizeProgress(src[1]), 2: normalizeProgress(src[2]) };
+    [1, 2].forEach((n) => {
+      const sd = GAME.stages[n];
+      const p = s.progress[n];
+      p.room = Math.max(0, Math.min(sd.rooms.length - 1, Math.floor(Number(p.room)) || 0));
+      Object.keys(p.solved).forEach((id) => { if (!sd.rooms.some((r) => r.id === id) || !p.solved[id]) delete p.solved[id]; });
+      Object.keys(p.found).forEach((id) => { if (!sd.rooms.some((r) => r.hotspots.some((h) => h.id === id))) delete p.found[id]; });
+      Object.keys(p.items).forEach((id) => { if (!GAME.items[id] || !p.items[id]) delete p.items[id]; });
+      Object.keys(p.hints).forEach((id) => {
+        const r = sd.rooms.find((x) => x.id === id);
+        if (!r) { delete p.hints[id]; return; }
+        p.hints[id] = Math.max(0, Math.min(r.hints.length, Math.floor(Number(p.hints[id])) || 0));
+      });
+    });
+    s.vol = isFinite(Number(s.vol)) ? Math.max(0, Math.min(1, Number(s.vol))) : 0.42;
+    s.bright = isFinite(Number(s.bright)) ? Math.max(0.5, Math.min(1.3, Number(s.bright))) : 0.92;
+    s.bgm = s.bgm !== false;
+    s.sfx = s.sfx !== false;
+    s.unlocked = !!s.unlocked;
+    s.normalSeen = !!s.normalSeen;
+    s.trueSeen = !!s.trueSeen;
+    s.traps = Array.isArray(s.traps) ? s.traps.filter((t) => t && typeof t === "object") : [];
+    s.heldItem = null;          /* 손에 든 도구는 새로 고를 때만 */
+    s.elapsedBase = Math.max(0, Number(s.elapsedBase) || 0);
+    s.stageStartedAt = 0;
+    s.name = typeof s.name === "string" ? s.name.slice(0, 14) : "";
+    return s;
+  }
   function clearSave() {
     saveDisabled = true; /* 같은 창에서 뒤늦은 저장이 기록을 되살리지 않게 */
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
@@ -96,11 +142,16 @@
   }
   function toast(text, kind = "") {
     const box = $("toasts");
+    if (!box) return;
     const el = document.createElement("div");
     el.className = "toast " + kind;
-    el.textContent = text;
+    /* 단서를 연달아 모으면 알림이 화면을 덮는다 — 한 줄로 줄이고, 최근 3개만 남긴다 */
+    const one = String(text || "").replace(/\s+/g, " ").trim();
+    el.textContent = one.length > 48 ? one.slice(0, 47) + "…" : one;
+    el.title = one;
     box.appendChild(el);
-    setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2800);
+    while (box.children.length > 3) box.firstElementChild.remove();
+    setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2600);
   }
   function openModal(id) {
     const m = $(id);
@@ -406,6 +457,8 @@
 
   /* ───────────────────────── 시작 · 이어하기 ───────────────────────── */
   function startStage(n, opts = {}) {
+    closeAllModals();          /* 어떤 경로로 들어와도 앞선 모달이 게임 화면을 덮지 않게 */
+    cancelDialogue();
     state.stage = n;
     nudgeRoomId = null;
     state.heldItem = null;
@@ -438,7 +491,8 @@
   }
   function continueGame() {
     const saved = loadSave();
-    if (saved) Object.assign(state, saved);
+    /* 이어하기도 init 과 같은 규칙으로 값을 채운다 — 키가 빠진 세이브에서 크래시하지 않게 */
+    if (saved) Object.assign(state, hydrateState(saved));
     state.elapsedBase = state.elapsedBase || 0;
     resumeClock();
     let target = null;
@@ -3956,15 +4010,7 @@
   /* ───────────────────────── 초기화 ───────────────────────── */
   function init() {
     const saved = loadSave();
-    if (saved) {
-      Object.assign(state, saved);
-      state.progress = state.progress || {};
-      if (!state.progress[1]) state.progress[1] = blankProgress();
-      if (!state.progress[2]) state.progress[2] = blankProgress();
-      state.traps = state.traps || [];
-      if (state.heldItem === undefined) state.heldItem = null;
-      [1, 2].forEach((n) => { if (!state.progress[n].items) state.progress[n].items = {}; });
-    }
+    if (saved) Object.assign(state, hydrateState(saved));
     buildMotes();
     buildAmbient();
     /* 암호는 data.js 한 곳에서만 — 정적 표기가 낡아도 화면은 실제 값으로 맞춘다 */

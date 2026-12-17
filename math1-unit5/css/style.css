@@ -587,7 +587,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 55; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 .toast {
   background: rgba(6,10,13,.95); border: 1px solid rgba(224,168,106,.35);
-  color: #ffe6c8; font-size: 12px; padding: 9px 14px; border-radius: 8px;
+  color: #ffe6c8; font-size: 12px; padding: 8px 13px; border-radius: 8px;
   box-shadow: 0 12px 30px rgba(0,0,0,.6);
   animation: toastIn .3s ease both; max-width: min(520px, 90vw);
 }
@@ -1225,7 +1225,9 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .letter, .password-card, .ending-note, .true-note { padding: 16px; }
   .pc-code { font-size: 26px; letter-spacing: .1em; }
   .end-actions .btn-primary, .end-actions .btn-ghost { flex: 1 1 100%; }
-  .toasts { top: 76px; width: 92%; }
+  /* HUD 아래에서 시작 — 알림이 방 제목·진행 표시를 덮지 않게. 한 줄로 잘라이 두 줄로 늘어나지 않게 */
+  .toasts { top: calc(var(--hud-h, 96px) + 6px); width: 92%; }
+  .toast { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 11.5px; padding: 7px 11px; max-width: 100%; }
 }
 
 @media (max-width: 420px) {

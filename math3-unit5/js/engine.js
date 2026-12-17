@@ -389,7 +389,7 @@
     const room = sd.rooms[Math.min(target.p.room || 0, sd.rooms.length - 1)];
     btn.hidden = false; note.hidden = false;
     btn.textContent = `이어하기 · ${DIFF_LABEL[target.stage]} ${room ? room.name : ""}`;
-    note.textContent = `${state.name || "측량자"} · ${target.stage === 1 ? "자물쇠" : "기록"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
+    note.textContent = `${state.name || "측량자"} · ${target.stage === 1 ? "자물쇠" : "기록"} ${solvedCount(target.stage)}/${lockRooms(target.stage).length}`;
   }
 
   /* ───────────────────────── 시작 · 이어하기 ───────────────────────── */
@@ -1562,7 +1562,7 @@
       const allRight = pz.fields.every((f) => numEq(vals[f.key], f.answer));
       if (!allRight) {
         markWrong(room);
-        const w = pz.wrong || { who: "minjun", text: "…잠깐. 다시 세 보자." };
+        const w = pz.wrong || { who: "dogyeong", text: "…잠깐. 다시 세 보자." };
         recordTrap(room, w.who, w.text);
         Sound.sfx.wrong(); shakeCard(); setFeedback(body, w.who, w.text);
         return;
@@ -2479,7 +2479,7 @@
     const wrap = document.createElement("div");
     wrap.className = "pz-lock";
     wrap.innerHTML = `<div class="pz-lock-box"><b>빨간 동그라미 셋</b>
-      <span>같은 자리에서 세 번 틀렸어. <em>3</em>초 뒤에 다시 긁을 수 있다.</span></div>`;
+      <span>같은 자리에서 세 번 틀렸어. <em>3</em>초 뒤에 다시 적을 수 있다.</span></div>`;
     bodyEl.appendChild(wrap);
     bodyEl.classList.add("locked");
     const em = wrap.querySelector("em");
@@ -2532,7 +2532,7 @@
       /* 선택지의 오답 문구는 feedback, 함정 표의 문구는 text 에 있다 */
       const msgText = w && (w.feedback || w.text);
       const msg = msgText ? { who: (w.who || "dogyeong"), text: msgText }
-        : (pz.wrong || { who: "dogyeong", text: "…잠깐. 다시 세 볼게요." });
+        : (pz.wrong || { who: "dogyeong", text: "…잠깐. 다시 세 볼게." });
       recordTrap(room, msg.who, msg.text);
       Sound.sfx.wrong();
       shakeCard();
@@ -2653,7 +2653,7 @@
       btn.addEventListener("click", () => {
         const vals = readFields(stepWrap);
         if (step.fields.some((f) => vals[f.key] === "")) {
-          setFeedback(body, "dogyeong", "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있어요.");
+          setFeedback(body, "dogyeong", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
           Sound.sfx.wrong();
           focusEmptyField();
           return;
@@ -3438,7 +3438,7 @@
       paint();
       btn.addEventListener("click", () => {
         if (val.length < max) {
-          setFeedback(body, "minjun", "아직 자리가 비었어요. " + max + "자리를 다 채워야 다이얼이 돌아가요.");
+          setFeedback(body, "yerin", "아직 자리가 비었어요. " + max + "자리를 다 채워야 다이얼이 돌아가요.");
           Sound.sfx.wrong(); return;
         }
         const n = Number(val);
@@ -3882,7 +3882,15 @@
       if (d == null || d === 0 || n == null) return null;
       return n / d;
     }
-    function nearEnough(v, ans) { return v != null && Math.abs(v - ans) <= 1e-6 * Math.max(1, Math.abs(ans)); }
+    /* 정수 답은 한 글자도 어긋나면 틀리다. 무리수 답(√2/2 · 5√3 …)은 화면에 소수로 적을 수 있으니
+       0.5% 안쪽 근사(0.707 · 8.7 …)를 같은 값으로 본다 — 3/5 같은 유리수 답은 그대로 엄격하게. */
+    function nearEnough(v, ans) {
+      if (v == null || !isFinite(ans)) return false;
+      const a = Number(ans);
+      const isInt = Math.abs(a - Math.round(a)) < 1e-9;
+      const tol = isInt ? 1e-6 * Math.max(1, Math.abs(a)) : 0.005 * Math.max(1, Math.abs(a));
+      return Math.abs(v - a) <= tol;
+    }
 
     /* 직각삼각형 그림 — 390px에서도 글자·각이 넘치지 않게 SVG로 그린다 */
     function addDiagram(host, spec) {
@@ -3932,7 +3940,8 @@
         const c = normNumText(coef.value), r = normNumText(rad.value).replace(/√/g, "");
         if (!c && !r) return null;
         if (!r) return parseNumTerm(c);
-        const cv = parseNumTerm(c);
+        /* 근호 칸에만 수를 적으면(예: √3) 계수는 1로 본다 */
+        const cv = c ? parseNumTerm(c) : 1;
         if (cv == null || !/^\d*\.?\d+$/.test(r)) return null;
         return cv * Math.sqrt(parseFloat(r));
       }
@@ -3940,7 +3949,7 @@
         const v = value();
         if (v == null) { read.textContent = coef.value || rad.value ? "읽지 못했어요 — 숫자로 적어 주세요." : ""; return; }
         const c = normNumText(coef.value), rtxt = normNumText(rad.value).replace(/√/g, "");
-        read.innerHTML = `<b>읽은 값</b> — ${esc(c || "1")}${rtxt ? "√" + esc(rtxt) : ""} m`;
+        read.innerHTML = `<b>읽은 값</b> — ${esc(c || (rtxt ? "" : "1"))}${rtxt ? "√" + esc(rtxt) : ""} m`;
       }
       coef.addEventListener("input", paint);
       rad.addEventListener("input", paint);
@@ -4198,7 +4207,7 @@
       wrap.appendChild(q);
       addDiagram(wrap, step.diagram);
       /* 측정 전에는 답을 받지 않는다 — 기믹을 먼저 만지게 한다 */
-      step.guard = () => measured ? null : { who: "yerin", text: "먼저 그림자 자를 탑 그림자 끝에 맞춰 봐. 자를 옮겨서요." };
+      step.guard = () => measured ? null : { who: "yerin", text: "먼저 그림자 자를 탑 그림자 끝에 맞춰 주세요. 자를 옮겨서요." };
       lengthField(wrap, step);
       stepWrap.appendChild(wrap);
     }
@@ -4280,7 +4289,7 @@
       q.textContent = step.question || "각을 맞추고 높이를 구하세요.";
       wrap.appendChild(q);
       addDiagram(wrap, step.diagram);
-      step.guard = () => aimed ? null : { who: "yerin", text: "먼저 각도기를 단서의 각에 맞춰 봐. 수직추가 곧게 서야 해." };
+      step.guard = () => aimed ? null : { who: "yerin", text: "먼저 각도기를 단서의 각에 맞춰 주세요. 수직추가 곧게 서야 해요." };
       lengthField(wrap, step);
       stepWrap.appendChild(wrap);
     }
@@ -4696,7 +4705,7 @@
 
     const note = $("endingNote");
     note.hidden = kind !== "normal";
-    note.innerHTML = `<div class="en-kicker">찜찜한 것</div><p>${esc(end.note)}</p>`;
+    note.innerHTML = `<div class="en-kicker">이면 · 2단계 예고</div><p>${esc(end.note)}</p>`;
 
     const recap = $("recapGrid");
     recap.innerHTML = "";

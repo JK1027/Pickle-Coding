@@ -202,28 +202,28 @@ const GAME = {
                 type: "trig", formula: "빗변 5 · 높이 3 · 밑변 4",
                 prompt: "sin A의 값은?", label: "sin A",
                 answer: 0.6, answerText: "3/5",
-                traps: [{ v: 0.8, who: "yerin", text: "sin은 빗변 분의 높이야. 밑변을 쓰는 건 cos이야." }],
+                traps: [{ v: 0.8, who: "yerin", text: "sin은 빗변 분의 높이예요. 밑변을 쓰는 건 cos예요." }],
                 wrong: { who: "dogyeong", text: "sin은 높이를 빗변으로 나눠. 분모에 빗변을 놓았는지 봐." },
               },
               {
                 type: "trig", formula: "빗변 5 · 높이 3 · 밑변 4",
                 prompt: "cos A의 값은?", label: "cos A",
                 answer: 0.8, answerText: "4/5",
-                traps: [{ v: 0.6, who: "yerin", text: "cos은 빗변 분의 밑변이야. 이름표를 다시 봐." }],
+                traps: [{ v: 0.6, who: "yerin", text: "cos은 빗변 분의 밑변이에요. 이름표를 다시 봐 주세요." }],
                 wrong: { who: "dogyeong", text: "cos은 밑변을 빗변으로 나눠. 분자에 밑변을 놓았는지 봐." },
               },
               {
                 type: "trig", formula: "빗변 5 · 높이 3 · 밑변 4",
                 prompt: "tan A의 값은?", label: "tan A",
                 answer: 0.75, answerText: "3/4",
-                traps: [{ v: 4 / 3, who: "yerin", text: "tan은 밑변 분의 높이. 위아래를 뒤집지 마." }],
+                traps: [{ v: 4 / 3, who: "yerin", text: "tan은 밑변 분의 높이예요. 위아래를 뒤집지 마세요." }],
                 wrong: { who: "dogyeong", text: "tan는 높이를 밑변으로 나눠. 빗변은 안 써." },
               },
               {
                 type: "trig", formula: "sin A = 3/5인 예각 A",
                 prompt: "sin A = 3/5일 때 cos A의 값은?", label: "cos A",
                 answer: 0.8, answerText: "4/5", diagram: { base: "4", height: "3", hyp: "5", angle: "A" },
-                traps: [{ v: 1.25, who: "yerin", text: "3 : 4 : 5 삼각형이야. 밑변 4, 빗변 5. 뒤집으면 안 돼." }],
+                traps: [{ v: 1.25, who: "yerin", text: "3 : 4 : 5 삼각형이에요. 밑변 4, 빗변 5. 뒤집으면 안 돼요." }],
                 wrong: { who: "dogyeong", text: "세 변의 비가 3 : 4 : 5야. cos은 그중 어느 변을 빗변으로 나누지?" },
               },
             ],
@@ -319,7 +319,7 @@ const GAME = {
           gate: {
             clues: ["marks", "tableGap", "wornSquare"],
             nudge: [
-              { who: "dogyeong", text: "삼각자의 각인, 표의 빈칸, 그리고 손때 묻은 45도 자. 셋부터 보자." },
+              { who: "dogyeong", text: "삼각자의 각인, 표의 빈칸, 그리고 손때 묻은 45° 삼각자. 셋부터 보자." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -332,28 +332,28 @@ const GAME = {
                 type: "trig", formula: "30° · 60° · 90° 삼각형 (1 : √3 : 2)",
                 prompt: "sin 30°의 값은?", label: "sin 30°",
                 answer: 0.5, answerText: "1/2",
-                traps: [{ v: Math.sqrt(3) / 2, who: "yerin", text: "30°는 가장 짧은 변이 빗변의 절반이야. 1/2." }],
+                traps: [{ v: Math.sqrt(3) / 2, who: "yerin", text: "30°는 가장 짧은 변이 빗변의 절반이에요. 1/2이요." }],
                 wrong: { who: "dogyeong", text: "30도 삼각형의 변의 비를 그려 봐. 높이를 빗변으로 나눠." },
               },
               {
                 type: "trig", formula: "30° · 60° · 90° 삼각형 (1 : √3 : 2)",
                 prompt: "cos 60°의 값은?", label: "cos 60°",
                 answer: 0.5, answerText: "1/2",
-                traps: [{ v: Math.sqrt(3) / 2, who: "yerin", text: "60°에서는 밑변이 빗변의 절반이 돼. cos은 밑변 나누기 빗변." }],
+                traps: [{ v: Math.sqrt(3) / 2, who: "yerin", text: "60°에서는 밑변이 빗변의 절반이 돼요. cos은 밑변 나누기 빗변이에요." }],
                 wrong: { who: "dogyeong", text: "60도 삼각형에서 밑변이 어느 변인지 그려 봐. 밑변을 빗변으로 나눠." },
               },
               {
                 type: "trig", formula: "45° · 45° · 90° 삼각형 (1 : 1 : √2)",
                 prompt: "tan 45°의 값은?", label: "tan 45°",
                 answer: 1, answerText: "1",
-                traps: [{ v: Math.sqrt(3), who: "yerin", text: "45°는 두 변이 같아서 비가 1이야. √3은 60°의 tan야." }],
+                traps: [{ v: Math.sqrt(3), who: "yerin", text: "45°는 두 변이 같아서 비가 1이에요. √3은 60°의 tan예요." }],
                 wrong: { who: "dogyeong", text: "45도에서는 높이와 밑변이 같아. 같은 수끼리 나누면 얼마가 되지?" },
               },
               {
                 type: "trig", formula: "45° · 45° · 90° 삼각형 (1 : 1 : √2)",
                 prompt: "sin 45°의 값은?", label: "sin 45°",
                 answer: Math.SQRT2 / 2, answerText: "√2/2",
-                traps: [{ v: 0.5, who: "yerin", text: "45°는 1 : 1 : √2의 비야. 빗변이 √2니까 sin은 1/√2 = √2/2." }],
+                traps: [{ v: 0.5, who: "yerin", text: "45°는 1 : 1 : √2의 비예요. 빗변이 √2니까 sin은 1/√2 = √2/2예요." }],
                 wrong: { who: "dogyeong", text: "1 : 1 : √2 삼각형이야. 분모에 근호가 있으면 분자·분모에 √2를 곱해." },
               },
             ],
@@ -465,21 +465,21 @@ const GAME = {
                 type: "angle", formula: "sin A = cos 60°",
                 prompt: "sin A = cos 60°일 때, 예각 A의 크기는?", label: "각 A",
                 answer: 30,
-                traps: [{ v: 60, who: "yerin", text: "cos 60°=1/2이고 sin 30°=1/2이야. 여각이야." }],
+                traps: [{ v: 60, who: "yerin", text: "cos 60°=1/2이고 sin 30°=1/2이에요. 여각이에요." }],
                 wrong: { who: "dogyeong", text: "여각의 합은 90이야. A와 60을 더해서 90이 되게 해." },
               },
               {
                 type: "angle", formula: "tan A = 1",
                 prompt: "tan A = 1일 때, 예각 A의 크기는?", label: "각 A",
                 answer: 45,
-                traps: [{ v: 90, who: "yerin", text: "45°에서 높이와 밑변이 같아. 90°는 tan가 없어." }],
+                traps: [{ v: 90, who: "yerin", text: "45°에서 높이와 밑변이 같아요. 90°는 tan가 없어요." }],
                 wrong: { who: "dogyeong", text: "높이와 밑변이 같아지는 각을 생각해. 특수각 중에 있어." },
               },
               {
                 type: "angle", formula: "sin 40° = cos A",
                 prompt: "sin 40° = cos A일 때, 예각 A의 크기는?", label: "각 A",
                 answer: 50,
-                traps: [{ v: 40, who: "yerin", text: "여각의 합은 90°야. 90−40=50." }],
+                traps: [{ v: 40, who: "yerin", text: "여각의 합은 90°예요. 90−40=50이에요." }],
                 wrong: { who: "dogyeong", text: "40과 A를 더해서 90이 되게 해." },
               },
               {
@@ -587,7 +587,7 @@ const GAME = {
           gate: {
             clues: ["rodRatio", "shadowEnd", "lowSunMemo"],
             nudge: [
-              { who: "dogyeong", text: "막대와 그림자의 비, 그림자 끝의 표시, 그리고 예린의 메모. 셋부터 보자." },
+              { who: "dogyeong", text: "막대와 그림자의 비, 탑 그림자 끝의 표시, 그리고 예린의 메모. 셋부터 보자." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -603,7 +603,7 @@ const GAME = {
                 question: "20m 떨어진 곳에서 탑 꼭대기를 올려본 각이 45°일 때, 탑의 높이는?",
                 answer: 20, answerText: "20m",
                 diagram: { base: "20m", height: "?", angle: "45°" },
-                traps: [{ v: 20 * Math.sqrt(3), who: "yerin", text: "높이 = 거리 × tan 45° = 20 × 1이야. √3을 곱하지 마." }],
+                traps: [{ v: 20 * Math.sqrt(3), who: "yerin", text: "높이 = 거리 × tan 45° = 20 × 1이에요. √3을 곱하지 마세요." }],
                 wrong: { who: "dogyeong", text: "45도에서 높이와 거리는 같아. 그림자 길이를 그대로 봐." },
               },
               {
@@ -611,7 +611,7 @@ const GAME = {
                 prompt: "사다리 10m가 지면과 60°를 이룰 때, 벽까지의 높이는?", label: "높이",
                 answer: 5 * Math.sqrt(3), answerText: "5√3m",
                 diagram: { hyp: "10m", base: "5m", height: "?", angle: "60°" },
-                traps: [{ v: 5, who: "yerin", text: "10 × sin 60° = 10 × √3/2 = 5√3이야." }],
+                traps: [{ v: 5, who: "yerin", text: "10 × sin 60° = 10 × √3/2 = 5√3이에요." }],
                 wrong: { who: "dogyeong", text: "빗변과 각을 알아. 높이는 빗변 × sin 60°야." },
               },
               {
@@ -619,7 +619,7 @@ const GAME = {
                 prompt: "막대 2m의 그림자가 2m일 때, 같은 시각 탑의 그림자가 20m이면 탑의 높이는?", label: "탑의 높이",
                 answer: 20, answerText: "20m",
                 diagram: { base: "20m", height: "?", angle: "45°" },
-                traps: [{ v: 10, who: "yerin", text: "그림자와 높이의 비가 같아. 2 : 2 = 1 : 1이니 20 : 20." }],
+                traps: [{ v: 10, who: "yerin", text: "그림자와 높이의 비가 같아요. 2 : 2 = 1 : 1이니 20 : 20이에요." }],
                 wrong: { who: "dogyeong", text: "막대와 탑의 비가 같아. 2 : 2를 탑 그림자에 그대로 옮겨." },
               },
             ],
@@ -720,7 +720,7 @@ const GAME = {
           gate: {
             clues: ["ladderMark", "plumbAngle", "gauge"],
             nudge: [
-              { who: "dogyeong", text: "사다리 각인, 수직추의 각, 그리고 계기판. 셋부터 보자." },
+              { who: "dogyeong", text: "사다리 길이 각인, 수직추가 가리키는 각, 그리고 계기판. 셋부터 보자." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -736,7 +736,7 @@ const GAME = {
                 question: "사다리 10m가 지면과 30°를 이룰 때, 벽까지의 높이는?",
                 answer: 5, answerText: "5m",
                 diagram: { hyp: "10m", base: "?", height: "?", angle: "30°" },
-                traps: [{ v: 5 * Math.sqrt(3), who: "yerin", text: "높이는 빗변 × sin 30° = 10 × 1/2이야. 5m." }],
+                traps: [{ v: 5 * Math.sqrt(3), who: "yerin", text: "높이는 빗변 × sin 30° = 10 × 1/2이에요. 5m예요." }],
                 wrong: { who: "dogyeong", text: "높이는 빗변 × sin 30°. sin 30°가 얼마인지 삼각자에서 봐." },
               },
               {
@@ -744,7 +744,7 @@ const GAME = {
                 prompt: "같은 사다리에서 벽에서 바닥까지의 거리는?", label: "밑변",
                 answer: 5 * Math.sqrt(3), answerText: "5√3m",
                 diagram: { hyp: "10m", base: "?", height: "5m", angle: "30°" },
-                traps: [{ v: 5, who: "yerin", text: "밑변은 빗변 × cos 30° = 10 × √3/2야. 높이와 바꾸지 마." }],
+                traps: [{ v: 5, who: "yerin", text: "밑변은 빗변 × cos 30° = 10 × √3/2예요. 높이와 바꾸지 마세요." }],
                 wrong: { who: "dogyeong", text: "밑변은 빗변 × cos 30°. 높이와 짝이 달라." },
               },
               {
@@ -752,8 +752,8 @@ const GAME = {
                 prompt: "계기판 — 사다리 10m·30°에서의 벽 높이(m)",
                 digits: 1, answer: 5,
                 traps: [
-                  { v: 3, who: "yerin", text: "계기판은 숫자 하나만 받아. 근호가 붙는 쪽은 밑변이야." },
-                  { v: 9, who: "dogyeong", text: "10 × 1/2이야. 빗변을 그대로 쓰지 마." },
+                  { v: 8, who: "yerin", text: "8은 밑변 5√3을 어림한 값이에요. 계기판은 높이를 받아요." },
+                  { v: 6, who: "dogyeong", text: "tan 30°를 0.6으로 어림하면 6이 나오지. 정확히는 1/√3이야." },
                 ],
                 wrong: { who: "dogyeong", text: "사다리 길이와 각으로 높이를 만들어. 답은 0~9 사이 한 자리야." },
               },
@@ -899,14 +899,14 @@ const GAME = {
                 type: "trig", formula: "빗변 13 · 높이 5 · 밑변 12",
                 prompt: "sin A의 값은?", label: "sin A",
                 answer: 5 / 13, answerText: "5/13", diagram: { base: "12", height: "5", hyp: "13", angle: "A" },
-                traps: [{ v: 12 / 13, who: "yerin", text: "sin은 높이를 빗변으로 나눠. cos과 이름을 바꿨어." }],
+                traps: [{ v: 12 / 13, who: "yerin", text: "sin은 높이를 빗변으로 나눠요. cos과 이름을 바꿨어요." }],
                 wrong: { who: "dogyeong", text: "이름표를 봐. 높이가 어느 변인지, 빗변이 어느 변인지." },
               },
               {
                 type: "trig", formula: "빗변 13 · 높이 5 · 밑변 12",
                 prompt: "cos A의 값은?", label: "cos A",
                 answer: 12 / 13, answerText: "12/13", diagram: { base: "12", height: "5", hyp: "13", angle: "A" },
-                traps: [{ v: 5 / 13, who: "yerin", text: "cos은 밑변. sin과 바꾸지 마." }],
+                traps: [{ v: 5 / 13, who: "yerin", text: "cos은 밑변이에요. sin과 바꾸지 마세요." }],
                 wrong: { who: "dogyeong", text: "cos은 밑변을 빗변으로 나눠. 이름표가 바뀌어 있지?" },
               },
             ],
@@ -928,9 +928,9 @@ const GAME = {
               <p class="answer-line">정답 — 5/13 · 12/13</p>`,
           },
           hints: [
-            "유담의 첫 줄을 다시 읽어 봐. 잰다는 건 손으로 만지는 일일까?",
-            "삼각비는 각을 비로 바꿔. 비는 어디에나 옮길 수 있어.",
             "바뀐 이름표를 다시 봐. 높이 자리에 무엇이 꽂혀 있었지?",
+            "sin은 빗변 분의 높이, cos은 빗변 분의 밑변이야. 분자가 달라.",
+            "빗변 13, 높이 5, 밑변 12야. sin는 5를, cos는 12를 13으로 나눠.",
           ],
           next: "s2r2",
         },
@@ -995,7 +995,7 @@ const GAME = {
           gate: {
             clues: ["lever", "slate", "penCircle"],
             nudge: [
-              { who: "dogyeong", text: "뒤집힌 레버, 슬레이트, 그리고 빨간 동그라미. 셋부터 보자." },
+              { who: "dogyeong", text: "뒤집힌 비 레버, 삼각형 슬레이트, 그리고 빨간 동그라미. 셋부터 보자." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -1008,29 +1008,40 @@ const GAME = {
                 type: "trig", formula: "빗변 13 · 높이 5 · 밑변 12",
                 prompt: "tan A의 값은?", label: "tan A",
                 answer: 5 / 12, answerText: "5/12", diagram: { base: "12", height: "5", hyp: "13", angle: "A" },
-                traps: [{ v: 12 / 5, who: "yerin", text: "tan은 밑변 분의 높이야. 위아래를 뒤집으면 다른 비가 돼." }],
+                traps: [{ v: 12 / 5, who: "yerin", text: "tan은 밑변 분의 높이예요. 위아래를 뒤집으면 다른 비가 돼요." }],
                 wrong: { who: "dogyeong", text: "위가 높이, 아래가 밑변이야. 레버의 두 팔을 다시 봐." },
+              },
+              {
+                type: "trig", formula: "빗변 13 · 높이 5 · 밑변 12 · B는 A의 여각",
+                prompt: "B가 A의 여각일 때, tan B의 값은?", label: "tan B",
+                answer: 12 / 5, answerText: "12/5", diagram: { base: "5", height: "12", hyp: "13", angle: "B" },
+                traps: [{ v: 5 / 12, who: "yerin", text: "B에서는 A의 밑변이 높이로 바뀌어요. 같은 5/12가 아니에요." }],
+                wrong: { who: "dogyeong", text: "B의 맞은편이 어느 변인지 봐. A와 자리가 바뀌어." },
               },
             ],
             wrong: { who: "dogyeong", text: "tan의 위아래를 봐. 높이가 위야." },
             solveLines: [
-              { who: "dogyeong", text: "5/12." },
-              { who: "yerin", text: "뒤집으니까 12/5가 됐던 거네요." },
+              { who: "dogyeong", text: "5/12, 그리고 12/5." },
+              { who: "yerin", text: "뒤집으면 12/5가 됐던 거네요. 여각이면 그렇게 되는군요." },
               { who: "dogyeong", text: "그래. 유담은 여기서 위아래를 바꿨어." },
               { who: "narr", text: "(비 레버가 제자리로 돌아간다. 짧은 팔이 아래로.)" },
             ],
             explanation: `
               <h4>tan의 위아래</h4>
               <p>tan A = <b>높이 / 밑변</b>입니다. 위가 높이, 아래가 밑변입니다.</p>
-              <ul><li>높이 5, 밑변 12 → tan A = 5/12</li></ul>
+              <ul>
+                <li>높이 5, 밑변 12 → tan A = 5/12</li>
+                <li>여각 B에서는 맞은편이 12, 옆이 5 → tan B = 12/5</li>
+              </ul>
               <p>뒤집어서 12/5로 쓰면 전혀 다른 비가 됩니다. tan A가 1보다 큰지 작은지만 봐도
-              뒤집혔는지 알 수 있습니다. 높이가 밑변보다 짧으면 tan A &lt; 1입니다.</p>
-              <p class="answer-line">정답 — 5/12</p>`,
+              뒤집혔는지 알 수 있습니다. 높이가 밑변보다 짧으면 tan A &lt; 1입니다.
+              여각 B의 tan는 A의 tan를 뒤집은 값입니다(tan A × tan B = 1).</p>
+              <p class="answer-line">정답 — 5/12 · 12/5</p>`,
           },
           hints: [
-            "유담의 첫 줄을 다시 읽어 봐. 잰다는 건 손으로 만지는 일일까?",
-            "삼각비는 각을 비로 바꿔. 비는 어디에나 옮길 수 있어.",
-            "뒤집힌 레버를 다시 봐. 어느 팔이 위로 갔지?",
+            "tan는 밑변 분의 높이야. 어느 변이 위로 가는지 레버를 봐.",
+            "여각 B는 A와 자리가 뒤바뀌어. B의 맞은편이 12, 옆이 5야.",
+            "5/12를 썼다면, 그 값을 뒤집은 12/5도 손으로 계산해 봐. 유담이 놓친 자리가 거기야.",
           ],
           next: "s2r3",
         },
@@ -1096,7 +1107,7 @@ const GAME = {
           gate: {
             clues: ["tri30", "tri45", "erased"],
             nudge: [
-              { who: "dogyeong", text: "1 : √3 : 2, 1 : 1 : √2, 그리고 지운 자국. 셋부터 보자." },
+              { who: "dogyeong", text: "1 : √3 : 2 삼각형, 1 : 1 : √2 삼각형, 그리고 지운 자국. 셋부터 보자." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -1109,21 +1120,21 @@ const GAME = {
                 type: "trig", formula: "30° · 60° · 90° 삼각형 (1 : √3 : 2)",
                 prompt: "cos 30°의 값은?", label: "cos 30°",
                 answer: Math.sqrt(3) / 2, answerText: "√3/2",
-                traps: [{ v: 0.5, who: "yerin", text: "30°에서 밑변은 긴 변 √3이야. 1/2는 sin 30°." }],
+                traps: [{ v: 0.5, who: "yerin", text: "30°에서 밑변은 긴 변 √3이에요. 1/2는 sin 30°예요." }],
                 wrong: { who: "dogyeong", text: "cos은 밑변을 빗변으로. 30도에서 밑변이 긴 변인지 짧은 변인지 봐." },
               },
               {
                 type: "trig", formula: "30° · 60° · 90° 삼각형 (1 : √3 : 2)",
                 prompt: "sin 60°의 값은?", label: "sin 60°",
                 answer: Math.sqrt(3) / 2, answerText: "√3/2",
-                traps: [{ v: 0.5, who: "yerin", text: "60° 맞은편은 긴 변 √3이야. 빗변이 2니까 √3/2." }],
+                traps: [{ v: 0.5, who: "yerin", text: "60° 맞은편은 긴 변 √3이에요. 빗변이 2니까 √3/2예요." }],
                 wrong: { who: "dogyeong", text: "60도 맞은편이 어느 변인지 봐. 높이를 빗변으로 나눠." },
               },
               {
                 type: "trig", formula: "30° · 60° · 90° 삼각형 (1 : √3 : 2)",
                 prompt: "tan 60°의 값은?", label: "tan 60°",
                 answer: Math.sqrt(3), answerText: "√3",
-                traps: [{ v: 1, who: "yerin", text: "1은 tan 45°야. 60°에서는 높이 √3, 밑변 1이야." }],
+                traps: [{ v: 1, who: "yerin", text: "1은 tan 45°예요. 60°에서는 높이 √3, 밑변 1이에요." }],
                 wrong: { who: "dogyeong", text: "60도에서 높이와 밑변이 각각 어느 변인지 봐. 높이를 밑변으로 나눠." },
               },
             ],
@@ -1146,9 +1157,9 @@ const GAME = {
               <p class="answer-line">정답 — √3/2 · √3/2 · √3</p>`,
           },
           hints: [
-            "유담의 첫 줄을 다시 읽어 봐. 잰다는 건 손으로 만지는 일일까?",
-            "삼각비는 각을 비로 바꿔. 비는 어디에나 옮길 수 있어.",
-            "삼각자 세 장을 다시 봐. 30도 맞은편과 60도 맞은편이 어느 변인지.",
+            "표의 지운 자국을 봐. sin 30도 칸에 √3/2을 적었다가 지웠어.",
+            "30·60·90 삼각형은 1 : √3 : 2야. 30도 맞은편이 1, 60도 맞은편이 √3.",
+            "cos 30°는 밑변 √3을 빗변 2로 나눠. sin 60°도 같은 값이야.",
           ],
           next: "s2r4",
         },
@@ -1213,7 +1224,7 @@ const GAME = {
           gate: {
             clues: ["tape12", "angle45", "angle30"],
             nudge: [
-              { who: "dogyeong", text: "12미터 줄자, 45도 표시, 그리고 30도 표시. 셋부터 보자." },
+              { who: "dogyeong", text: "12m 줄자, 45° 표시, 그리고 30° 표시. 셋부터 보자." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -1229,7 +1240,7 @@ const GAME = {
                 question: "거리 12m에서 올려본 각이 45°일 때, 높이는?",
                 answer: 12, answerText: "12m",
                 diagram: { base: "12m", height: "?", angle: "45°" },
-                traps: [{ v: 12 * Math.sqrt(3), who: "yerin", text: "tan 45° = 1이야. √3을 곱하지 마." }],
+                traps: [{ v: 12 * Math.sqrt(3), who: "yerin", text: "tan 45° = 1이에요. √3을 곱하지 마세요." }],
                 wrong: { who: "dogyeong", text: "45도는 높이와 거리가 같아지는 각이야. tan 45°를 확인해." },
               },
               {
@@ -1237,7 +1248,7 @@ const GAME = {
                 prompt: "거리 12m에서 올려본 각이 30°일 때, 높이는?", label: "높이",
                 answer: 4 * Math.sqrt(3), answerText: "4√3m",
                 diagram: { base: "12m", height: "?", angle: "30°" },
-                traps: [{ v: 12, who: "yerin", text: "30°에서는 tan 30° = 1/√3이야. 12를 그대로 쓰지 마." }],
+                traps: [{ v: 12, who: "yerin", text: "30°에서는 tan 30° = 1/√3이에요. 12를 그대로 쓰지 마세요." }],
                 wrong: { who: "dogyeong", text: "12 × tan 30°. 분모의 근호를 지워 봐." },
               },
             ],
@@ -1259,9 +1270,9 @@ const GAME = {
               <p class="answer-line">정답 — 12m · 4√3m</p>`,
           },
           hints: [
-            "유담의 첫 줄을 다시 읽어 봐. 잰다는 건 손으로 만지는 일일까?",
-            "삼각비는 각을 비로 바꿔. 비는 어디에나 옮길 수 있어.",
-            "각도기를 45도와 30도에 각각 맞춰 봐. tan 값이 달라.",
+            "12m 줄자와 각도기 눈금을 봐. 각이 낮아지면 높이가 어떻게 되는지.",
+            "높이 = 거리 × tan(각). 45°는 tan가 1, 30°는 1/√3이야.",
+            "12 × 1/√3의 분모를 유리화해 봐. 12√3/3이야.",
           ],
           next: "s2r5",
         },
@@ -1327,7 +1338,7 @@ const GAME = {
           gate: {
             clues: ["blankHeight", "pencil19", "redPen"],
             nudge: [
-              { who: "dogyeong", text: "빈 높이 칸, 예린의 19, 그리고 빨간 펜. 셋부터 보자." },
+              { who: "dogyeong", text: "도면의 빈 높이 칸, 예린의 연필 19, 그리고 빨간 펜. 셋부터 보자." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -1345,6 +1356,17 @@ const GAME = {
                 traps: [{ v: 20 * Math.sqrt(3), who: "yerin", text: "tan 45°=1이야. 높이와 거리가 같아지는 각이야." }],
                 wrong: { who: "dogyeong", text: "높이 = 거리 × tan(올려본 각). tan 45°가 얼마인지 봐." },
               },
+              {
+                type: "choice",
+                formula: "도경 20m · 예린 19m",
+                prompt: "도면의 높이 칸에 무엇을 적나?",
+                options: [
+                  { text: "20m와 19m를 물결표로 이어 적는다", ok: true },
+                  { text: "계산값 20m만 적는다", who: "yerin", feedback: "제 눈으로 잰 19도 남겨 주세요. 틀린 값이 아니라 다른 도구의 값이에요." },
+                  { text: "눈어림값 19m만 적는다", who: "dogyeong", feedback: "계산값이 있어. 각 하나와 거리 하나로 나온 20을 빼면 안 돼." },
+                  { text: "높이 칸을 비워 둔다", who: "dogyeong", feedback: "5년째 빈칸이야. 오늘은 채워." },
+                ],
+              },
             ],
             wrong: { who: "dogyeong", text: "거리와 각만 있으면 높이가 나와. tan 45°를 써." },
             solveLines: [
@@ -1359,13 +1381,13 @@ const GAME = {
               <p>높이 = 거리 × tan 45° = 20 × 1 = 20m</p>
               <p>탑에 닿지 않았지만 높이는 나왔습니다. 각 하나와 거리 하나면 됩니다.
               예린의 눈어림값 19m는 틀린 값이 아니라 다른 도구의 값입니다.
-              계산과 눈은 서로를 검산합니다.</p>
-              <p class="answer-line">정답 — 20m</p>`,
+              그래서 도면에는 20m와 19m를 물결표로 이어 적습니다. 계산과 눈은 서로를 검산합니다.</p>
+              <p class="answer-line">정답 — 20m · 20m와 19m를 함께</p>`,
           },
           hints: [
-            "유담의 첫 줄을 다시 읽어 봐. 잰다는 건 손으로 만지는 일일까?",
-            "삼각비는 각을 비로 바꿔. 비는 어디에나 옮길 수 있어.",
-            "탑 도면의 거리와 각을 다시 봐. 높이는 거리에 tan 값을 곱해서 나와.",
+            "거리와 올려본 각이 도면에 적혀 있어. 높이는 거리에 tan 45°를 곱해서 나와.",
+            "tan 45°는 1이야. 20에 1을 곱하면 그대로 20이지.",
+            "예린의 19를 지우지 마. 계산값과 눈어림값은 서로를 검산하는 다른 도구야.",
           ],
           next: null,
         },

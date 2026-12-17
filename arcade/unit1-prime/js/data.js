@@ -4,6 +4,7 @@
    --------------------------------------------------------------------------
    출제 원칙(설정집 §3.1): 한두 자리 수, 소인수는 2·3·5·7·11만.
    블록은 소수 칼날로만 쪼갠다. 맞는 소수 = 지금 수를 나누어떨어지게 하는 소수.
+   1단계(쉬움)는 스테이지마다 easy.list·easy.boss 사본을 따로 가진다(2단계는 위 list·boss 그대로).
    · 블록 { n }                       : 수정 블록 — 소수로 베면 n ÷ p 로 갈라진다
    · 블록 { kind:'gcd'|'lcm', a, b }  : 관계 수정 — 공통/최대 소인수를 베어 낸다
    · 보스 층 { kind:'factor', n }     : n을 1로 만들기
@@ -186,8 +187,15 @@
       tip: '바닥의 칼날(2·3·5·7)을 고르고 수정 위를 <b>쓱— 베어 넘기세요.</b> 틀린 칼날로 베면 칼이 튕겨 나갑니다.',
       recap: '소수는 더 쪼갤 수 없고, 합성수는 소인수로 끝까지 나뉩니다. <b>1은 소수가 아니에요.</b>',
       minutes: '3분', blades: [2, 3, 5, 7], showExpo: false, gap: 1.6, flight: 2.35,
-      /* 1단계(쉬움) — 체공 3.8~4.5초·등장 간격 2.2~2.6초. 2단계(도전)는 위 기존 값 그대로 */
-      easy: { gap: 2.6, flight: 3.8, bossAdd: 6 },
+      /* 1단계(쉬움) — 체공 3.8~4.5초·등장 간격 2.2~2.6초. 2단계(도전)는 위 기존 값 그대로
+         문항도 1단계 전용 — 2·3·5만으로 이루어진 작은 합성수와 소수·1 함정만.
+         7이 섞인 14·21·35는 1단계에서 뺐다(2단계 list는 위 그대로 유지). */
+      easy: {
+        gap: 2.6, flight: 3.8, bossAdd: 6,
+        list: [4, 6, 9, 1, 8, 5, 10, 15, 2, 25, 12, 18, 20, 7, 27, 3, 16],
+        /* 보스는 이미 "소인수분해해 1 만들기" 한 개념 한 층씩 — 12·18·20 그대로 쓴다 */
+        boss: { layers: [{ kind: 'factor', n: 12 }, { kind: 'factor', n: 18 }, { kind: 'factor', n: 20 }] }
+      },
       guide: [['합성수', '소수 여러 개의 곱'], ['소수', '1과 자기 자신만'], ['1 수정', '소수가 아님'], ['금빛 수정', '베지 말고 통과']],
       list: [6, 4, 9, 1, 8, 5, 10, 15, 14, 2, 21, 25, 12, 18, 7, 35, 27, 20],
       boss: {
@@ -205,7 +213,13 @@
       tip: '수정 아래 작은 점은 <b>남은 소인수의 개수</b>예요. 색 힌트는 ①까지만 — 이제 짝수인지, 자리합을 보고 칼날을 고르세요.',
       recap: '소인수분해는 <b>1이 될 때까지 소수로 나누기</b>. 순서는 상관없습니다.',
       minutes: '4분', blades: [2, 3, 5, 7], showExpo: false, gap: 1.55, flight: 2.32, /* [B2] 베기 횟수 급증 구간(평균 2.6회)이라 ①보다 느리게 */
-      easy: { gap: 2.6, flight: 4.2, bossAdd: 6 },
+      /* 1단계 — 96·108·72·48·32·81처럼 베기가 5~6회인 수를 빼고, 한 수정당 최대 4회
+         (16 = 2⁴, 36 = 2²×3², 40 = 2³×5, 54 = 2×3³)까지만 남겼다. 보스도 24·36·54. */
+      easy: {
+        gap: 2.6, flight: 4.2, bossAdd: 6,
+        list: [12, 18, 8, 1, 24, 16, 36, 5, 27, 30, 9, 3, 40, 20, 6, 45, 25, 54],
+        boss: { layers: [{ kind: 'factor', n: 24 }, { kind: 'factor', n: 36 }, { kind: 'factor', n: 54 }] }
+      },
       guide: [['24 = 2³×3', '2로 세 번, 3으로 한 번'], ['÷2 하면', '반으로 줄어요'], ['3이 남으면', '소수 — 완성!'], ['점 개수', '남은 소인수 개수']],
       list: [12, 18, 8, 1, 27, 24, 16, 36, 5, 54, 48, 3, 72, 32, 81, 45, 24, 108, 40, 96],
       boss: {
@@ -223,7 +237,13 @@
       tip: '끝자리가 0·5면 ×5부터! 7·11은 49·77·121에서 자주 나옵니다.',
       recap: '소인수는 2·3·5·7·11처럼 <b>소수만</b>. 25 = 5², 77 = 7×11.',
       minutes: '4분', blades: [2, 3, 5, 7, 11], showExpo: false, gap: 1.4, flight: 2.2, /* [B2] 새 칼날 11 인식 시간 */
-      easy: { gap: 2.4, flight: 4.0, bossAdd: 6 },
+      /* 1단계 — 한 수정 안에 큰 소수(7·11)가 두 번 들어가지 않게(105·110·245·88·99·70 제외).
+         7·11 인식 확인용으로 77·121은 남기되 베기는 2회. 보스도 45·55·121로 한 개념씩. */
+      easy: {
+        gap: 2.4, flight: 4.0, bossAdd: 6,
+        list: [25, 35, 45, 1, 55, 33, 49, 7, 121, 50, 21, 77, 63, 75, 10, 11, 25, 55],
+        boss: { layers: [{ kind: 'factor', n: 45 }, { kind: 'factor', n: 55 }, { kind: 'factor', n: 121 }] }
+      },
       guide: [['25 = 5²', '5로 두 번'], ['77 = 7×11', '7 다음 11'], ['105 = 3×5×7', '세 소수'], ['121 = 11²', '11로 두 번']],
       list: [25, 35, 45, 1, 55, 33, 49, 70, 77, 99, 7, 121, 63, 105, 110, 245, 25, 55, 33, 88],
       boss: {
@@ -241,7 +261,13 @@
       tip: '2³ = 2×2×2 = 8. ×2를 세 번! 2²×3이면 ×2 두 번, ×3 한 번.',
       recap: '지수는 곱한 횟수. <b>2³은 2×3이 아니라 2×2×2</b>입니다.',
       minutes: '4분', blades: [2, 3, 5, 7, 11], showExpo: true, gap: 1.45, flight: 2.18, /* [B2] 거듭제곱 읽기 + 베기 평균 2.1회 */
-      easy: { gap: 2.4, flight: 4.2, bossAdd: 5 },
+      /* 1단계 — 지수 읽기만 확인한다. 2⁵(32)·2³×3²(72)·3⁴(81) 같은 5~6회 베기는 2단계 몫.
+         보스도 지수가 한눈에 보이는 16(2⁴)·25(5²)·36(2²×3²). */
+      easy: {
+        gap: 2.4, flight: 4.2, bossAdd: 5,
+        list: [8, 9, 1, 4, 16, 25, 12, 18, 27, 49, 36, 40, 50, 24, 45, 11, 121, 100],
+        boss: { layers: [{ kind: 'factor', n: 16 }, { kind: 'factor', n: 25 }, { kind: 'factor', n: 36 }] }
+      },
       guide: [['2³ = 2×2×2', '지수 = 곱한 횟수'], ['2²×3 = 12', '2 두 번, 3 한 번'], ['2³ ≠ 2×3', '가장 흔한 함정'], ['5² = 25', '5로 두 번']],
       list: [8, 9, 1, 16, 25, 12, 18, 49, 40, 27, 121, 32, 36, 45, 24, 50, 81, 100, 72, 11],
       boss: {
@@ -259,7 +285,24 @@
       tip: '최대공약수(∩) 수정은 한 수에만 있는 소수로 베면 튕겨 나갑니다. 최소공배수(∪)는 두 수를 합친 소인수를 모두 모읍니다.',
       recap: '최대공약수는 공통 소인수만, 최소공배수는 모든 소인수를 가장 많이 모읍니다.',
       minutes: '5분', blades: [2, 3, 5, 7, 11], showExpo: false, gap: 1.45, flight: 2.12, relation: true, /* [B2] 관계 판단 + 베기 평균 2.5회 */
-      easy: { gap: 2.2, flight: 4.5, bossAdd: 5 },
+      /* 1단계 — 두 수 모두 30 이하, 한 짝에 개념 하나(공통 소인수 1~2개)만. 여전히
+         최대공약수·최소공배수를 판별해야 하므로 1단계 전용 짝을 따로 둔다.
+         보스도 gcd(6·9) · lcm(4·6) · gcd(12·18)로 한 층에 한 개념. */
+      easy: {
+        gap: 2.2, flight: 4.5, bossAdd: 5,
+        list: [
+          { kind: 'gcd', a: 6, b: 9 }, { kind: 'lcm', a: 2, b: 3 }, 1,
+          { kind: 'gcd', a: 8, b: 12 }, { kind: 'lcm', a: 4, b: 6 },
+          { kind: 'gcd', a: 10, b: 15 }, { kind: 'lcm', a: 4, b: 10 },
+          { kind: 'gcd', a: 12, b: 18 }, { kind: 'lcm', a: 5, b: 10 },
+          { kind: 'gcd', a: 6, b: 8 }, { kind: 'lcm', a: 6, b: 9 },
+          { kind: 'gcd', a: 10, b: 20 }, { kind: 'lcm', a: 3, b: 5 },
+          { kind: 'gcd', a: 9, b: 15 }, { kind: 'lcm', a: 3, b: 8 },
+          { kind: 'gcd', a: 20, b: 30 }, { kind: 'lcm', a: 4, b: 8 },
+          { kind: 'gcd', a: 6, b: 12 }
+        ],
+        boss: { layers: [{ kind: 'gcd', a: 6, b: 9 }, { kind: 'lcm', a: 4, b: 6 }, { kind: 'gcd', a: 12, b: 18 }] }
+      },
       guide: [['GCD', '공통 소인수만'], ['LCM', '모든 소인수 가장 많이'], ['12 · 18 → GCD 6', '2 × 3'], ['4 · 6 → LCM 12', '2² × 3']],
       list: [
         { kind: 'gcd', a: 12, b: 18 }, { kind: 'lcm', a: 4, b: 6 }, 1,
@@ -288,19 +331,45 @@
     { name: '함정 ⑤', list: [{ kind: 'gcd', a: 12, b: 18 }, 1, { kind: 'lcm', a: 4, b: 6 }, 7, 105] }
   ];
 
-  /* 무한·타임어택용 수정 풀 — 스테이지 순서를 난이도로 쓴다 */
-  var POOL = [];
-  STAGES.forEach(function (st, si) {
-    st.list.forEach(function (e) {
-      var tier = Math.min(3, si);
-      if (e && typeof e === 'object') {
-        var t = e.kind === 'gcd' ? gcd(e.a, e.b) : lcm(e.a, e.b);
-        POOL.push({ entry: e, n: t, tier: tier, stage: si });
-      } else {
-        POOL.push({ entry: e, n: e, tier: tier, stage: si });
-      }
+  /* ------------------------------------------------------- 1단계(쉬움) 사본
+     1단계는 "개념 하나 확인" 수준의 문항만 쓰고(각 스테이지 easy.list·easy.boss),
+     2단계는 위 STAGES 원본 그대로(기존 문항·속도·제한 시간). easyOf 로 어느 스테이지의
+     사본인지 남겨 두어 리포트·디버그에서 구분할 수 있다. */
+  function makeEasy(st) {
+    var e = st.easy || {};
+    var out = {};
+    Object.keys(st).forEach(function (k) { out[k] = st[k]; });
+    if (e.list) out.list = e.list;
+    if (e.boss && e.boss.layers) {
+      out.boss = {
+        name: st.boss.name, time: st.boss.time, intro: e.boss.intro || st.boss.intro,
+        layers: e.boss.layers
+      };
+    }
+    out.easyOf = st.id;
+    return out;
+  }
+  var STAGES_EASY = STAGES.map(makeEasy);
+  function stagesFor(lv) { return lv === 1 ? STAGES_EASY : STAGES; }
+
+  /* 무한·타임어택용 수정 풀 — 스테이지 순서를 난이도로 쓴다(1단계는 사본 풀) */
+  function buildPool(stages) {
+    var pool = [];
+    stages.forEach(function (st, si) {
+      st.list.forEach(function (e) {
+        var tier = Math.min(3, si);
+        if (e && typeof e === 'object') {
+          var t = e.kind === 'gcd' ? gcd(e.a, e.b) : lcm(e.a, e.b);
+          pool.push({ entry: e, n: t, tier: tier, stage: si });
+        } else {
+          pool.push({ entry: e, n: e, tier: tier, stage: si });
+        }
+      });
     });
-  });
+    return pool;
+  }
+  var POOL = buildPool(STAGES);
+  var POOL_EASY = buildPool(STAGES_EASY);
 
   /* 숫자 뒤 목적격 조사 — 끝자리 읽기의 받침으로 고른다(12를·18을·20을·24를) */
   function josaEul(n) {
@@ -332,8 +401,11 @@
     BLADES: BLADES,
     MISS: MISS,
     STAGES: STAGES,
+    STAGES_EASY: STAGES_EASY,
+    stagesFor: stagesFor,
     CHALLENGE: CHALLENGE,
     POOL: POOL,
+    POOL_EASY: POOL_EASY,
     factorize: factorize,
     factorsOf: factorsOf,
     product: product,

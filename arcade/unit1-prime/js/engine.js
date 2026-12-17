@@ -106,11 +106,17 @@
 
   /* --------------------------------------------------- 난이도 1단계 / 2단계
      기본은 1단계(쉬움) — 칩을 눌러 2단계를 직접 고른 기기만 2단계를 기억한다
-     (중1 2단원과 같은 규칙). 난이도는 문항·칼날 판정·점수 배율을 바꾸지 않고
-     수정의 체공 시간·등장 간격·동시 수·보스 제한 시간만 조정한다. */
+     (중1 2단원과 같은 규칙). 1단계는 data.js의 사본(STAGES_EASY)을 써서 문항과 보스 문항까지
+     개념 확인 수준으로 낮추고, 2단계는 원본 문항 그대로 둔다. 칼날 판정·점수 배율은 두 단계가 같다. */
   var level = (save.levelPicked && save.level === 2) ? 2 : 1;
   function easyK() { return level === 1 ? 1 : 0; }
   function levelInfo() { return level === 1 ? { name: '1단계', tag: '쉬움' } : { name: '2단계', tag: '도전' }; }
+  /* 난이도는 타이틀 칩에서만 바뀌므로, 스테이지 내용은 입장 시점에 고른 단계의 사본으로 집는다 */
+  function stagesNow() { return (D.stagesFor ? D.stagesFor(level) : D.STAGES); }
+  function stageAt(i) {
+    var list = stagesNow();
+    return list[clamp(Math.floor(fin(i, 0)), 0, list.length - 1)];
+  }
   function stageFlight(st) { return (easyK() && st && st.easy) ? st.easy.flight : fin(st && st.flight, 1.9); }
   function stageGap(st) { return (easyK() && st && st.easy) ? st.easy.gap : fin(st && st.gap, 1.2); }
   function bossTimeOf(st) {
@@ -124,8 +130,8 @@
   }
   function diffNoteText() {
     return easyK()
-      ? '수정이 천천히 오르고 정점에서 잠깐 머물러요 · 보스 +5~6초'
-      : '원래 속도 · 빠른 손맛과 도전 · 보스 기존 제한 시간';
+      ? '개념 확인 문항(작은 수 · 한 개념씩 보스) · 수정이 천천히 오르고 정점에서 머물러요 · 보스 +5~6초'
+      : '원래 문항·속도 그대로 · 빠른 손맛과 도전 · 보스 기존 제한 시간';
   }
 
   /* --------------------------------------------------------------- helpers */
@@ -934,7 +940,7 @@
   }
   function enterStage(idx) {
     S.stageIdx = clamp(Math.floor(fin(idx, 0)), 0, D.STAGES.length - 1);   /* [C4] 소수 인덱스 방어 */
-    S.stage = D.STAGES[S.stageIdx];
+    S.stage = stageAt(S.stageIdx);   /* 1단계면 개념 확인 사본, 2단계면 원본 */
     S.blades = S.stage.blades.slice();
     if (S.blades.indexOf(S.prime) < 0) S.prime = S.blades[0];
     resetStageStat(S.stageIdx);
@@ -959,7 +965,7 @@
   }
   function beginStageIntro(idx) {
     S.stageIdx = clamp(Math.floor(fin(idx, 0)), 0, D.STAGES.length - 1);
-    S.stage = D.STAGES[S.stageIdx];
+    S.stage = stageAt(S.stageIdx);   /* 1단계는 인트로의 문항 수·보스 층 수까지 사본 기준 */
     /* [R4-E] 인트로 카드·와이프·캔버스 액자가 같은 스테이지 색을 쓰게 body에 표시 */
     document.body.setAttribute('data-stage', String(S.stageIdx));
     var st = S.stage;
@@ -1098,9 +1104,11 @@
       if (!relax && (recent.indexOf(entryKey(r.entry)) >= 0 || queued.indexOf(entryKey(r.entry)) >= 0)) return false;
       return true;
     }
-    var cands = D.POOL.filter(function (r) { return usable(r, false); });
-    if (!cands.length) cands = D.POOL.filter(function (r) { return usable(r, true); });
-    if (!cands.length) cands = D.POOL.filter(function (r) { return !entryIsTrap(r.entry); });
+    /* 1단계(쉬움)는 무한·타임어택도 개념 확인용 사본 풀에서만 낸다(2단계는 원래 풀) */
+    var pool = (easyK() && D.POOL_EASY && D.POOL_EASY.length) ? D.POOL_EASY : D.POOL;
+    var cands = pool.filter(function (r) { return usable(r, false); });
+    if (!cands.length) cands = pool.filter(function (r) { return usable(r, true); });
+    if (!cands.length) cands = pool.filter(function (r) { return !entryIsTrap(r.entry); });
     var entry = pick(cands).entry;
     S.recentKeys.push(entryKey(entry));
     if (S.recentKeys.length > 8) S.recentKeys.shift();
@@ -7270,7 +7278,7 @@
         '<div><span>남은 하트</span><b>' + Math.max(0, S.hearts) + '<em>/' + S.maxHearts + '</em></b></div>';
       el.clearNext.textContent = '다음 스테이지 →';
       /* [C2] 다음 스테이지 예고 — 새 칼날 해금이 있으면 그걸 먼저 알린다 */
-      var nxtSt = D.STAGES[S.stageIdx + 1];
+      var nxtSt = (S.stageIdx + 1 < D.STAGES.length) ? stageAt(S.stageIdx + 1) : null;
       if (el.clearNextInfo && nxtSt) {
         var newBlades = nxtSt.blades.filter(function (p) { return st.blades.indexOf(p) < 0; });
         el.clearNextInfo.innerHTML = '다음 ' + nxtSt.badge + ' <b>' + nxtSt.name + '</b> · ' + nxtSt.boss.name +

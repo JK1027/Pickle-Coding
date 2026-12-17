@@ -18,6 +18,52 @@
   function blankProgress() {
     return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, wrongStreak: {}, repairs: {}, tapeFound: false, endingSeen: false };
   }
+  /* 저장이 손상돼도(값이 null·문자열·범위 밖) 타이틀과 이어하기가 죽지 않게 칸마다 모양을 맞춘다 */
+  function sanitizeState() {
+    const num = (v, def, lo, hi) => {
+      const n = typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : NaN;
+      return isFinite(n) ? Math.min(hi, Math.max(lo, n)) : def;
+    };
+    const bool = (v, def) => (typeof v === "boolean" ? v : def);
+    const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+    state.name = typeof state.name === "string" ? state.name.slice(0, 24) : "";
+    state.stage = state.stage === 2 ? 2 : 1;
+    state.bgm = bool(state.bgm, true);
+    state.sfx = bool(state.sfx, true);
+    state.vol = num(state.vol, 0.45, 0, 1);
+    state.bright = num(state.bright, 0.9, 0.5, 1.2);
+    state.unlocked = bool(state.unlocked, false);
+    state.normalSeen = bool(state.normalSeen, false);
+    state.trueSeen = bool(state.trueSeen, false);
+    state.elapsed = num(state.elapsed, 0, 0, 1e9);
+    state.stageStartedAt = num(state.stageStartedAt, 0, 0, Date.now() + 1e7);
+    state.lastEnding = typeof state.lastEnding === "string" ? state.lastEnding : null;
+    state.traps = Array.isArray(state.traps) ? state.traps.filter((t) => t && typeof t === "object") : [];
+    const raw = obj(state.progress);
+    const clean = (src, n) => {
+      const p = obj(src);
+      const out = blankProgress();
+      const rooms = GAME.stages[n].rooms.length;
+      const room = Number(p.room);
+      out.room = Number.isInteger(room) ? Math.min(rooms - 1, Math.max(0, room)) : 0;
+      ["solved", "found", "visited"].forEach((k) => {
+        const o = obj(p[k]);
+        Object.keys(o).forEach((id) => { if (o[id]) out[k][id] = true; });
+      });
+      ["hints", "wrong", "wrongStreak"].forEach((k) => {
+        const o = obj(p[k]);
+        Object.keys(o).forEach((id) => {
+          const v = Number(o[id]);
+          if (isFinite(v) && v > 0) out[k][id] = Math.floor(v);
+        });
+      });
+      out.tapeFound = bool(p.tapeFound, false);
+      out.endingSeen = bool(p.endingSeen, false);
+      return out;
+    };
+    state.progress = { 1: clean(raw[1], 1), 2: clean(raw[2], 2) };
+  }
+
   const state = {
     name: "",
     stage: 1,
@@ -193,9 +239,9 @@
   function savedHasProgress(d) {
     if (!d) return false;
     if (d.unlocked || d.normalSeen || d.trueSeen) return true;
-    const pr = d.progress || {};
+    const pr = d.progress && typeof d.progress === "object" ? d.progress : {};
     return [1, 2].some((n) => {
-      const p = pr[n] || {};
+      const p = pr[n] && typeof pr[n] === "object" ? pr[n] : {};
       return Object.keys(p.solved || {}).length > 0 || (p.room || 0) > 0 || Object.keys(p.found || {}).length > 0;
     });
   }
@@ -428,6 +474,7 @@
   function continueGame() {
     const saved = loadSave();
     if (saved) Object.assign(state, saved);
+    sanitizeState();
     let target = null;
     for (const n of [state.stage, 1, 2]) {
       const p = prog(n);
@@ -3775,7 +3822,9 @@
     $("passwordMsg").classList.remove("ok");
     openModal("passwordModal");
   }
+  let pwBusy = false;
   function submitPassword() {
+    if (pwBusy) return;
     const key = (v) => String(v == null ? "" : v).toUpperCase().replace(/[^A-Z0-9]/g, "");
     const raw = ($("passwordInput").value || "").trim();
     const want = GAME.meta.password;
@@ -3789,6 +3838,7 @@
       card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
       return;
     }
+    pwBusy = true;
     msg.textContent = "장이 열린다.";
     msg.classList.add("ok");
     state.unlocked = true;
@@ -3799,6 +3849,7 @@
       Sound.playBgm();
       const has = Object.keys(prog(2).solved).length > 0 || prog(2).room > 0;
       startStage(2, { resume: has, label: "2단계 · 암호 입장" });
+      pwBusy = false;
     }, 620);
   }
 
@@ -4001,7 +4052,7 @@
       state.progress = state.progress || {};
       if (!state.progress[1]) state.progress[1] = blankProgress();
       if (!state.progress[2]) state.progress[2] = blankProgress();
-      state.traps = state.traps || [];
+      sanitizeState();
       /* 이전에 저장된 진행 시각은 복원하지 않는다 — 타이틀에 머문 시간이 기록에 붙지 않게 */
       state.stageStartedAt = 0;
     }

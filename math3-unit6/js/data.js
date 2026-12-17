@@ -62,12 +62,12 @@ const GAME = {
             { who: "narr", text: "\"도경은 중심을 잃은 도시를 다시 세우지 못한다.\"" },
             { who: "narr", text: "\"원은 중심 없이는 원이 아니기 때문이다.\"" },
             { who: "dogyeong", text: "…중심이 없으면 원이 아니라." },
+            { who: "narr", text: "(바닥에 말뚝 세 개와 실타래가 놓여 있다.)" },
+            { who: "dogyeong", text: "새벽 다섯 시까지. 그때까지 세우면 돼." },
             { who: "bom", text: "봄이에요. 열셋, 광장지기요." },
             { who: "bom", text: "중심이 없으면 다들 똑같이 멀어져요." },
             { who: "dogyeong", text: "중심이 없어진 게 아니야. 안 보이는 거야." },
             { who: "bom", text: "안 보이면 없는 거랑 같잖아요." },
-            { who: "narr", text: "(바닥에 말뚝 세 개와 실타래가 놓여 있다.)" },
-            { who: "dogyeong", text: "새벽 다섯 시까지. 그때까지 세우면 돼." },
             { who: "narr", text: "(도경이 빨간 펜을 귀에 꽂고 실타래를 집는다.)" },
           ],
           hotspots: [
@@ -900,6 +900,7 @@ const GAME = {
                 traps: [
                   { v: 12, who: "bom", text: "12는 반쪽이에요. 현 전체는 반쪽 두 개예요." },
                   { v: 26, who: "dogyeong", text: "26은 지름이야. 현의 길이가 아니야." },
+                  { v: 13, who: "bom", text: "13은 반지름이에요. 원 위의 두 점을 잇는 선이 현이에요." },
                 ],
                 wrong: { who: "dogyeong", text: "5 : 12 : 13이야. 12가 반쪽인지 전체인지 봐." },
               },
@@ -1016,7 +1017,10 @@ const GAME = {
                 question: "원주각이 25°일 때, 같은 호의 중심각은?",
                 label: "중심각", unit: "°",
                 answer: 50, answerText: "50°",
-                traps: [{ v: 12.5, who: "bom", text: "중심각은 원주각의 두 배예요. 반으로 나누면 반대예요." }],
+                traps: [
+                  { v: 12.5, who: "bom", text: "중심각은 원주각의 두 배예요. 반으로 나누면 반대예요." },
+                  { v: 25, who: "dogyeong", text: "25는 원주각 그대로야. 중심각은 그 두 배." },
+                ],
                 wrong: { who: "dogyeong", text: "중심각은 원주각의 두 배야. 반으로 나누지 마." },
               },
               {
@@ -1226,6 +1230,15 @@ const GAME = {
               ],
               found: "접선 레일 — 접점이 둘, 직각이 둘.",
             },
+            {
+              id: "pillars5", x: 82, y: 64, label: "서지 못한 기둥", icon: "▮",
+              lines: [
+                { who: "narr", text: "(다섯 기둥 중 하나가 조금 비뚤어 서 있다.)" },
+                { who: "bom", text: "이 기둥만 다시 세우면 돼요?" },
+                { who: "dogyeong", text: "다섯이 다 서야 광장이 원이 돼. 하나만 남겨 두지 마." },
+              ],
+              found: "서지 못한 기둥 — 다섯이 모두 서야 광장이 원이 된다.",
+            },
           ],
           gate: {
             clues: ["tc40", "tan50", "rail"],
@@ -1256,7 +1269,7 @@ const GAME = {
                 answer: 130, answerText: "130°",
                 traps: [
                   { v: 50, who: "bom", text: "접점의 두 각이 90도씩이에요. 50도를 그대로 쓰면 안 돼요." },
-                  { v: 65, who: "dogyeong", text: "65는 이 각의 절반이야. 사각형의 각 합으로 구해." },
+                  { v: 65, who: "dogyeong", text: "65는 방금 구한 130의 절반이야. 묻는 건 중심의 각이야." },
                 ],
                 wrong: { who: "dogyeong", text: "사각형의 각 네 개를 더하면 360이야. 남는 각을 구해." },
               },
@@ -1336,6 +1349,14 @@ const GAME = {
                 { who: "dogyeong", text: "이번엔 같은 거리여도 돼. 그걸 네가 먼저 받아들여." },
               ],
               found: "봄의 분필 — 세 집 쪽으로 그은 짧은 선.",
+            },
+            {
+              id: "stringPair", x: 78, y: 76, label: "바닥의 실 두 가닥", icon: "∞",
+              lines: [
+                { who: "narr", text: "(바닥에 실 두 가닥. 한 끝은 원 위의 두 점에 묶여 있다.)" },
+                { who: "dogyeong", text: "가운데를 파지 않아도 돼. 이 두 가닥이 각을 만들면 중심이 나와." },
+              ],
+              found: "바닥의 실 두 가닥 — 원 위의 두 점과 각 하나면 중심이 나온다.",
             },
           ],
           gate: {

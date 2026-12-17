@@ -40,6 +40,8 @@
   let bgFront = "A";
   let dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [] };
   let puzzleCtx = null;
+  /* 방마다 마지막으로 통과한 검산 단계 — 장치를 잠시 닫았다 열어도 처음부터 되풀이하지 않는다 */
+  const roomResume = {};
   let nudgeRoomId = null;
   let endingShown = false;
   let resetArmed = false;
@@ -245,15 +247,18 @@
     line.style.animation = "";
   }
 
+  /* 인트로의 소리 버튼은 그 장면의 미리 듣기다 — 저장된 소리 설정(state.bgm)은 건드리지 않는다.
+     (예전에는 이 버튼을 두 번 누르면 저장된 배경 음악이 꺼진 채로 남았다) */
   function toggleIntroSound() {
     intro.sound = !intro.sound;
     Sound.unlockAudio();
-    state.bgm = intro.sound;
-    Sound.setBgm(state.bgm);
-    syncTitleControls();
-    save();
     if (intro.sound) {
+      Sound.setBgm(true);
       Sound.sfx.chime();
+    } else {
+      Sound.setBgm(false);
+    }
+    if (intro.sound) {
       $("introSound").innerHTML = '<span class="ico">🔊</span><span>소리 끄기</span>';
     } else {
       $("introSound").innerHTML = '<span class="ico">🔇</span><span>소리 켜기</span>';
@@ -266,7 +271,8 @@
     clearInterval(intro.timer);
     clearTimeout(intro.beatTimer);
     $("introLayer").classList.add("off");
-    if (state.bgm && (fromClick || intro.sound || Sound.unlocked)) Sound.playBgm();
+    /* 미리 듣기를 끝내고 저장된 소리 설정으로 되돌린다 */
+    Sound.setBgm(!!state.bgm);
     syncTitleControls();
     refreshContinue();
     if (fromClick) Sound.sfx.paper();
@@ -401,6 +407,7 @@
     nudgeRoomId = null;
     if (!opts.resume) {
       resetStageProgress(n);
+      Object.keys(roomResume).forEach((k) => delete roomResume[k]);
       state.elapsed = 0;
       /* 새 여정 — 지난 판에서 밟은 함정과 등급 집계를 이번 여정에 이어 쓰지 않는다 */
       if (n === 1) { state.traps = []; state.stats = { steps: 0, first: 0 }; }
@@ -2473,8 +2480,9 @@
     stepWrap.className = "gadget-steps";
     body.appendChild(stepWrap);
 
-    let idx = 0;
-    /* 등급 계산용 — 검산 단계마다 첫 시도에 맞혔는지 한 번만 센다 (설정집 9.6) */
+    /* 전에 통과한 단계가 있으면 그다음 단계부터 — 닫았다 열었다고 처음부터 다시 풀리지 않게 */
+    const resumeAt = Math.max(0, Math.min(steps.length - 1, Number(roomResume[room.id]) || 0));
+    let idx = resumeAt;
     let stepCounted = false;
     let stepHadWrong = false;
     function countStep(firstTryOk) {
@@ -2493,7 +2501,7 @@
       /* 선택지의 오답 문구는 feedback, 함정 표의 문구는 text 에 있다 */
       const msgText = w && (w.feedback || w.text);
       const msg = msgText ? { who: (w.who || "dogyeong"), text: msgText }
-        : (pz.wrong || { who: "dogyeong", text: "…잠깐. 다시 세 볼게요." });
+        : (pz.wrong || { who: "dogyeong", text: "…잠깐. 다시 세 볼게." });
       recordTrap(room, msg.who, msg.text);
       Sound.sfx.wrong();
       shakeCard();
@@ -2514,6 +2522,7 @@
       markStep(idx, true);
       resetStreak(room);
       idx += 1;
+      roomResume[room.id] = Math.min(idx, steps.length - 1);
       setTimeout(renderStep, ms || 420);
     }
     function renderStep() {
@@ -2619,7 +2628,7 @@
         const fieldInput = (key) => stepWrap.querySelector(`input[data-key="${key}"]`);
         const emptyKey = step.fields.map((f) => f.key).find((k) => vals[k] === "");
         if (emptyKey) {
-          setFeedback(body, "dogyeong", "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있어요.");
+          setFeedback(body, "dogyeong", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
           Sound.sfx.wrong();
           focusWrong(fieldInput(emptyKey));
           return;
@@ -3411,7 +3420,7 @@
       paint();
       btn.addEventListener("click", () => {
         if (val.length < max) {
-          setFeedback(body, "dogyeong", "아직 자리가 비었어요. " + max + "자리를 다 채워야 다이얼이 돌아가요.");
+          setFeedback(body, "dogyeong", "아직 자리가 비었어. " + max + "자리를 다 채워야 다이얼이 돌아가.");
           Sound.sfx.wrong(); return;
         }
         const n = Number(val);
@@ -4264,16 +4273,25 @@
       if (unit === "°") return "각도만 숫자로 적으세요 — <b>°</b>나 <b>도</b>를 붙여도 되고 빼도 됩니다.";
       return "숫자만 적으세요. 단위는 빼도 됩니다.";
     }
-    /* 전각 숫자·단위(도/° · cm/센티미터)를 걷어 내고 수만 읽는다 */
-    function parseUnitValue(raw, unit) {
+    /* 전각 숫자·단위(도/° · cm/센티미터)를 걷어 내고 수만 읽는다.
+       왜 못 읽었는지(빈 칸 · 숫자 아님 · 범위 밖)를 함께 돌려 안내 문구가 엉뚱해지지 않게 한다. */
+    function readUnitValue(raw, unit) {
       let s = normNumText(raw);
       s = s.replace(/도|°|degree|deg/gi, "").replace(/센티미터|센티|cm|㎝/gi, "").replace(/\s+/g, "");
-      if (!/^\d*\.?\d+$/.test(s)) return null;
+      if (!s) return { v: null, why: "empty" };
+      /* 끝에 찍힌 마침표(90.)도 90으로 읽는다 */
+      if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(s)) return { v: null, why: "text" };
       const v = parseFloat(s);
-      if (!isFinite(v)) return null;
-      if (unit === "°" && (v < 0 || v > 360)) return null;
-      if (unit === "cm" && (v < 0 || v > 10000)) return null;
-      return v;
+      if (!isFinite(v)) return { v: null, why: "text" };
+      if (unit === "°" && (v < 0 || v > 360)) return { v, why: "range" };
+      if (unit === "cm" && (v < 0 || v > 10000)) return { v, why: "range" };
+      return { v, why: null };
+    }
+    function parseUnitValue(raw, unit) { return readUnitValue(raw, unit).v; }
+    function unitRangeText(unit) {
+      if (unit === "°") return "각도는 0°에서 360° 사이로 적어 줘. 기호는 붙여도 되고 빼도 돼.";
+      if (unit === "cm") return "길이는 0cm에서 10000cm 사이로 적어 줘. 단위는 붙여도 되고 빼도 돼.";
+      return "0보다 크고 너무 크지 않은 수로 적어 줘.";
     }
     /* 한 칸 입력 — 각도·길이 공용 (칸 아래 상시 형식 안내) */
     function valueRow(host, step, opts = {}) {
@@ -4301,13 +4319,15 @@
           const g = step.guard();
           if (g) { setFeedback(body, g.who || "bom", g.text); Sound.sfx.wrong(); return; }
         }
-        const v = parseUnitValue(input.value, unit);
-        if (v == null) {
-          setFeedback(body, "dogyeong", input.value.trim()
-            ? "숫자로 적어 줘. 단위는 붙여도 되고 빼도 돼."
-            : "값을 적어야 검산할 수 있어.");
+        const read = readUnitValue(input.value, unit);
+        if (read.v == null || read.why === "range") {
+          setFeedback(body, "dogyeong", read.why === "empty"
+            ? "값을 적어야 검산할 수 있어."
+            : read.why === "range" ? unitRangeText(unit)
+              : "숫자로 적어 줘. 단위는 붙여도 되고 빼도 돼.");
           Sound.sfx.wrong(); focusWrong(input); return;
         }
+        const v = read.v;
         const hit = (step.traps || []).find((t) => nearEnough(v, Number(t.v)));
         if (hit) { fail(hit); focusWrong(input); return; }
         if (nearEnough(v, Number(step.answer))) {
@@ -4846,6 +4866,7 @@
       });
     }
 
+    if (resumeAt > 0) steps.forEach((s, i) => { if (i < resumeAt) markStep(i, true); });
     renderStep();
   }
 
@@ -5060,7 +5081,7 @@
 
     const note = $("endingNote");
     note.hidden = kind !== "normal";
-    note.innerHTML = `<div class="en-kicker">찜찜한 것</div><p>${esc(end.note)}</p>`;
+    note.innerHTML = `<div class="en-kicker">이면 · 2단계 예고</div><p>${esc(end.note)}</p>`;
 
     const recap = $("recapGrid");
     recap.innerHTML = "";

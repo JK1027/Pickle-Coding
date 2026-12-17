@@ -19,7 +19,7 @@
 
   /* ───────────────────────── 상태 ───────────────────────── */
   function blankProgress() {
-    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, items: {}, endingSeen: false };
+    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, items: {}, pz: {}, endingSeen: false };
   }
   const state = {
     name: "",
@@ -48,7 +48,7 @@
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
-  const tr = { timers: [] };
+  const tr = { timers: [], busy: false };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
@@ -132,6 +132,7 @@
     if (!p.found) p.found = {};
     if (!p.solved) p.solved = {};
     if (!p.visited) p.visited = {};
+    if (!p.pz) p.pz = {};
     return p;
   }
   function solvedCount(n = state.stage) {
@@ -283,10 +284,13 @@
     const o = $("trOverlay");
     const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!o || reduce) {
+      tr.busy = true;
       if (onSwap) onSwap();
+      tr.busy = false;
       if (onDone) onDone();
       return;
     }
+    tr.busy = true;
     tr.timers.forEach(clearTimeout);
     tr.timers = [];
     o.classList.remove("running", "on", "true");
@@ -307,6 +311,7 @@
     o.classList.add("running");
     tr.timers.push(setTimeout(() => {
       o.classList.remove("running", "on", "true");
+      tr.busy = false;
       if (onDone) onDone();
     }, 2100));
   }
@@ -502,6 +507,7 @@
   }
 
   function enterRoom(index, opts = {}) {
+    if (tr.busy && !opts.force) return;   /* 전환 연출 중 연타로 방을 건너뛰지 않게 */
     const sd = stageData();
     const room = sd.rooms[index];
     if (!room) return;
@@ -1027,6 +1033,7 @@
   }
 
   function goRoom(delta) {
+    if (tr.busy) return;
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1230,6 +1237,7 @@
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
+    if (tr.busy) return;
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
@@ -1645,9 +1653,15 @@
     body.appendChild(form);
 
     const cleared = new Set();
+    /* 창을 닫아도 문지른 만큼은 남는다 — 손이 다시 처음부터 움직이지 않게 */
+    const store = prog().pz[room.id] = prog().pz[room.id] || {};
     let revealed = false;
     let rubbing = false;
     let last = null;
+    function persistRub() {
+      store.rub = Array.from(cleared);
+      save();
+    }
 
     function clearAt(x, y) {
       const r = cover.getBoundingClientRect();
@@ -1677,6 +1691,8 @@
       if (altBtn) altBtn.hidden = true;   /* 다 드러난 뒤에는 문지르기 버튼을 남기지 않는다 */
       Sound.sfx.paper();
       Sound.sfx.pickup();
+      store.rub = [];
+      save();
       form.classList.remove("off");
       fieldsForm(form, pz, room, done);
       const fb = form.querySelector(".field input");
@@ -1707,7 +1723,7 @@
         }
       }
     });
-    const stop = () => { rubbing = false; last = null; };
+    const stop = () => { rubbing = false; last = null; persistRub(); };
     cover.addEventListener("pointerup", stop);
     cover.addEventListener("pointercancel", stop);
     cover.addEventListener("pointerleave", stop);
@@ -1727,6 +1743,7 @@
     alt.addEventListener("pointerleave", () => { delete alt.dataset.down; });
     alt.addEventListener("click", () => {
       if (revealed) return;
+      setTimeout(persistRub, 0);
       const r = cover.getBoundingClientRect();
       /* 한 번 눌러도 손으로 문지른 만큼 — 5×5칸을 지운다 (드래그가 어려운 기기용) */
       const cx = r.left + (0.08 + Math.random() * 0.84) * r.width;
@@ -1738,12 +1755,24 @@
       }
     });
     stage.appendChild(alt);
-    puzzleCleanup = () => clearInterval(hold);
+    puzzleCleanup = () => { clearInterval(hold); persistRub(); };
+    /* 지난번에 문지른 자국 복원 */
+    const prevCells = Array.isArray(store.rub) ? store.rub : [];
+    prevCells.forEach((k) => {
+      const el = cover.children[k];
+      if (el && !cleared.has(k)) { cleared.add(k); el.classList.add("gone"); }
+    });
+    if (cleared.size) {
+      meter.firstChild.style.width = Math.min(100, (cleared.size / (COLS * ROWS)) * 100) + "%";
+      if (cleared.size / (COLS * ROWS) > 0.52) reveal();
+    }
   }
 
   /* ───────────────────────── 퍼즐: divisionReel — 나눗셈 릴 ───────────────────────── */
   function renderDivisionReel(body, pz, room, done) {
-    let idx = 0;
+    /* 창을 닫거나 Esc로 나가도 닫은 테이프는 기억한다 — 처음부터 다시 찍지 않게 */
+    const store = prog().pz[room.id] = prog().pz[room.id] || {};
+    let idx = Math.max(0, Math.min(store.reel || 0, pz.cases.length - 1));
     let sel = { start: null, end: null };
     const wrap = document.createElement("div");
     wrap.className = "reel-wrap";
@@ -1832,6 +1861,8 @@
         Sound.sfx.punch();
         setFeedback(wrap, "eunsol", `마디 ${rep || picked}. 닫혔어요.`);
         idx += 1;
+        store.reel = idx;
+        save();
         setTimeout(renderCase, 820);
       });
 
@@ -3407,8 +3438,23 @@
 
 
     /* 겹친 핫스팟 — 누른 자리에서 가장 가까운 것 하나만 연다 (좌표는 그대로) */
+    /* 대사가 떠 있는 동안 장면을 누르면 그 대사를 넘긴다 — 엉뚱한 물건이 열리거나
+       문 대사(전환 예약)가 사라지지 않게 */
+    $("stage").addEventListener("click", (e) => {
+      if (anyModalOpen()) return;
+      if (e.target.closest && e.target.closest("#dialogue")) return;
+      if ($("dialogue").classList.contains("hidden")) return;
+      if (e.target.closest && e.target.closest(".hotspot")) return; /* 아래 캡처 핸들러가 처리 */
+      advanceDialogue();
+    });
+
     $("hotspots").addEventListener("click", (e) => {
       if (!e.detail) return; /* 키보드 활성화(detail 0)는 그대로 둔다 */
+      if (!$("dialogue").classList.contains("hidden")) {
+        e.preventDefault(); e.stopPropagation();
+        advanceDialogue();
+        return;
+      }
       const btn = e.target && e.target.closest ? e.target.closest(".hotspot") : null;
       if (!btn) return;
       const near = hotspotNearest($("hotspots"), e.clientX, e.clientY);
@@ -3463,7 +3509,11 @@
         if (intro.active) { endIntro(true); return; }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
-        if (!$("dialogue").classList.contains("hidden")) hideDialogue();
+        if (!$("dialogue").classList.contains("hidden")) {
+          /* 문·전환 대사는 Esc로 끊으면 예약된 이동이 사라진다 — 넘기기로 처리 */
+          if (dialogueState.onDone) advanceDialogue();
+          else hideDialogue();
+        }
         return;
       }
       if (anyModalOpen()) return;

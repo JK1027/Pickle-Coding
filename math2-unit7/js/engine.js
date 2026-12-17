@@ -1176,6 +1176,10 @@
     $("puzzleSub").textContent = pz.sub || "LOCK";
     $("puzzleIcon").textContent = pz.icon || "▣";
     const body = $("puzzleBody");
+    /* 3연속 오답 잠금 중에 닫았다 다시 열면 예전 .locked 가 남아 입력이 영구히 막혔다 */
+    body.classList.remove("locked");
+    const staleLock = body.querySelector(".pz-lock");
+    if (staleLock) staleLock.remove();
     body.innerHTML = "";
     const lead = document.createElement("p");
     lead.className = "puzzle-lead";
@@ -3497,7 +3501,7 @@
           return;
         }
         if (c === a + b) {
-          fail({ who: "minjun", text: `${a}와 ${b}를 그냥 더했다. 저울은 길이가 아니라 넓이를 잰다. 각각 제곱해서 더해라.` });
+          fail({ who: "minjun", text: `${a}와 ${b}를 그대로 더했다. 저울은 길이가 아니라 넓이를 잰다. 각각 제곱해서 더해라.` });
           return;
         }
         if (c * c < sum) {
@@ -3933,7 +3937,8 @@
       /* 피드백은 '누른 뒤'에 지운다. pointerdown에서 지우면 그 순간 시트 높이가 줄어
          (가운데·아래 정렬된 카드가 움직여) 손가락을 떼기 전에 보기가 밀리고,
          그 탭이 통째로 먹힌다. */
-      pbody.addEventListener("pointerup", clearPuzzleFeedback, true);
+      /* pointerup으로 지우면 시트 빈 곳을 짚기만 해도 방금 뜬 함정 설명이 사라진다.
+         값을 다시 적을 때(input)만 지운다. */
       pbody.addEventListener("input", clearPuzzleFeedback, true);
     })();
     $("dialogue").addEventListener("click", advanceDialogue);

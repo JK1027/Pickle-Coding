@@ -3670,7 +3670,7 @@
     S.gateCenterWarned = false;
     var out = [0, 1].map(function (sd) {
       return {
-        hp: hp, maxHp: hp, broken: false, hitT: 0, gone: false, vanishT: 0,
+        hp: hp, maxHp: hp, broken: false, hitT: 0, gone: false, vanishT: 0, vanishDur: 0,
         def: defs[sd], bonus: 0, hits: 0, bmax: bmax,
         riseT: 0, wasBetter: false
       };
@@ -3686,6 +3686,12 @@
      사격 대상·보너스 상승·식 라벨에서 제외된다. 반대쪽 보너스는 동결만 하고
      지우지 않는다 — 판정 피드백의 '다른 쪽 결과' 비교값이 그대로 남아야 한다. */
   var GATE_VANISH_DUR = 0.42;
+  /* H(가독성·잔상): 파괴된 쪽 게이트도 같은 연출로 즉시 사라진다.
+     종전에는 깨진 게이트만 알파 0.4로 남아 판정 평면까지(약 0.5~1초) 큰
+     반투명 프레임·기둥·터널이 화면 중앙을 덮어 그 뒤 적·길이 잘 안 보였다.
+     이제 파쇄 순간부터 0.30초 안에 접히며 사라지고, 남는 것은 외곽 파편과
+     링뿐이라 통과 직후 뒤 화면이 곧바로 선명하다. */
+  var GATE_BREAK_VANISH = 0.30;
   function gateChoiceSide() {
     if (!S || !S.gates || S.gates.length < 2) return -1;
     var c = S.gateChoice;
@@ -3699,7 +3705,8 @@
   function gateVanishK(g) {  /* 소멸 진행도 0(온전)→1(사라짐) */
     if (!g) return 0;
     if (g.gone) return 1;
-    return g.vanishT > 0 ? clamp(1 - g.vanishT / GATE_VANISH_DUR, 0, 1) : 0;
+    var dur = g.vanishDur || GATE_VANISH_DUR;  /* H: 깨진 쪽은 더 짧은 시간으로 소멸 */
+    return g.vanishT > 0 ? clamp(1 - g.vanishT / dur, 0, 1) : 0;
   }
   function gateVanishAlpha(g) {
     var k = gateVanishK(g);
@@ -3869,9 +3876,15 @@
     g.broken = true;
     g.hp = 0;
     S.gateChoice = side;
+    /* H(잔상 제거): 깨진 쪽도 즉시 소멸 연출로 — 부서진 프레임이 남아
+       뒤 화면을 가리지 않게 한다(반대쪽과 같은 페이드+수축, 시간만 짧다) */
+    g.vanishT = GATE_BREAK_VANISH;
+    g.vanishDur = GATE_BREAK_VANISH;
+    g.hitT = 0; g.riseT = 0;
     var other = S.gates[1 - side];
     if (other && !other.broken) {
       other.vanishT = GATE_VANISH_DUR;  /* F: 반대쪽 소멸 연출 시작 */
+      other.vanishDur = GATE_VANISH_DUR;
       other.hitT = 0; other.riseT = 0;
       shatterAt(1 - side, S.gateZ, true, vanishShardRgb(1 - side));  /* 소량 파편 — 파쇄(40여 조각)와 구분 */
     }
@@ -8576,7 +8589,7 @@
        v120: 소멸 연출 중인 게이트는 이 페이드를 우회한다 — 안 그러면 판정 시점에
        이미 알파 0이라 소멸이 보이지 않는다(소멸 자체의 알파가 대신 줄인다) */
     if (!(g && g.vanishT > 0)) fade *= clamp((z - G.zPass) / 240, 0, 1);
-    if (g && g.broken) fade *= 0.4;
+    /* H: 깨진 쪽 0.4 고정 알파(잔상) 제거 — 이제 소멸 알파가 전부 맡는다 */
     fade *= gateVanishAlpha(g);
     if (fade <= 0.02) return;
     var hgt = A.y - topY;
@@ -12622,21 +12635,24 @@
       ctx.restore();
 
       var nmFs = Math.max(10, bossW * 0.032);
+      /* H: 카메라 줌(1.026, 피벗 0.62H)이 화면 위쪽을 ~10px 밀어 올려
+         이름판 상단이 캔버스 위로 잘렸다. 판을 8→18로 내려 온전히 보이게 한다 */
+      var nmY = 18;
       ctx.font = '800 ' + nmFs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
       ctx.textAlign = 'center';
       var nmW = measureW(b.name) + nmFs * 1.6;
       ctx.fillStyle = 'rgba(8,10,22,.6)';
-      rr(ctx, cx - nmW / 2, 8, nmW, nmFs * 1.9, nmFs);
+      rr(ctx, cx - nmW / 2, nmY, nmW, nmFs * 1.9, nmFs);
       ctx.fill();
       ctx.strokeStyle = 'rgba(150,240,255,.35)';
       ctx.lineWidth = 1.2;
       ctx.stroke();
       ctx.fillStyle = '#eaf8ff';
-      ctx.fillText(b.name, cx, 8 + nmFs * 0.98);
+      ctx.fillText(b.name, cx, nmY + nmFs * 0.98);
 
       /* ── 보스 전체 실드 체력 바 — 직접 사격으로도 이 바가 즉시 줄어든다 ── */
       var bwid = Math.min(W * 0.70, 520);
-      var barY = 8 + nmFs * 1.9 + 5;
+      var barY = nmY + nmFs * 1.9 + 5;
       var barH2 = Math.max(6, nmFs * 0.38);
       var bx0 = cx - bwid / 2;
       var fracAll = clamp(dispHp / b.maxHp, 0, 1);

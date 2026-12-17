@@ -483,8 +483,9 @@
         $("puzzleFabText").textContent = "장치 열기";
         fab.setAttribute("aria-label", "장치 열기");
       } else {
-        $("puzzleFabText").textContent = `단서 ${g.total - g.missing.length}/${g.total}`;
-        fab.setAttribute("aria-label", `현장 단서 ${g.total}곳 중 ${g.total - g.missing.length}곳 확인 · 장치를 열려면 남은 곳을 살펴보세요`);
+        /* 상단 💡“단서”(힌트)와 이름이 겹치지 않게, 장치 잠금 표기는 “조사”로 */
+        $("puzzleFabText").textContent = `조사 ${g.total - g.missing.length}/${g.total}`;
+        fab.setAttribute("aria-label", `현장 조사 ${g.total}곳 중 ${g.total - g.missing.length}곳 확인 · 장치를 열려면 남은 곳을 살펴보세요`);
       }
     }
     fab.hidden = false;
@@ -2908,8 +2909,9 @@
       const v = Number(dial.num.value);
       if (isFinite(v)) { value = Math.max(min, Math.min(max, Math.round(v))); paint(); }
     });
-    dial.minus.addEventListener("click", () => setValue(value - step));
-    dial.plus.addEventListener("click", () => setValue(value + step));
+    /* 버튼 라벨(−1°/+1°)과 실제 이동량을 맞춘다 — 72°처럼 5의 배수가 아닌 각도도 도달하게 */
+    dial.minus.addEventListener("click", () => setValue(value - 1));
+    dial.plus.addEventListener("click", () => setValue(value + 1));
     dial.row.querySelector(".gm-range").setAttribute("aria-valuetext", value + "도");
     paint();
 

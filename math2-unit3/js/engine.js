@@ -16,7 +16,7 @@
 
   /* ───────────────────────── 상태 ───────────────────────── */
   function blankProgress() {
-    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, wrongStreak: {}, repairs: {}, tapeFound: false, endingSeen: false };
+    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, wrongStreak: {}, repairs: {}, tapeFound: false, endingSeen: false, stepAt: {} };
   }
   const state = {
     name: "",
@@ -861,8 +861,8 @@
     $("progressLabel").textContent = `진행 ${n} / ${total}`;
     $("progressFill").style.width = (n / total * 100) + "%";
 
-    const fragTotal = stageData().rooms.length + (state.stage === 1 ? 2 : 0);
-    const fragNow = Math.min(fragTotal, n + (prog().endingSeen ? 1 : 0));
+    const fragTotal = stageData().rooms.length;
+    const fragNow = Math.min(fragTotal, n);
     const dots = $("fragDots");
     dots.innerHTML = "";
     for (let i = 0; i < fragTotal; i++) {
@@ -1161,6 +1161,7 @@
     prog().solved[room.id] = true;
     prog().solvedAt = prog().solvedAt || {};
     prog().solvedAt[room.id] = Date.now();
+    if (prog().stepAt) delete prog().stepAt[room.id];
     save();
     Sound.sfx.unlock();
     Sound.sfx.lockClick();
@@ -2245,7 +2246,9 @@
     stepWrap.className = "gadget-steps";
     body.appendChild(stepWrap);
 
-    let idx = 0;
+    /* 닫았다 다시 열어도 되돌아가 있던 단계부터 이어서 연다 (Esc·바깥 클릭) */
+    const savedAt = Number(((prog().stepAt || {})[room.id]) || 0);
+    let idx = steps.length > 1 ? Math.min(savedAt, steps.length - 1) : 0;
     function markStep(i, ok) {
       const d = bar.querySelector(`.step-dot[data-i="${i}"]`);
       if (d) { d.classList.remove("now"); d.classList.add(ok ? "ok" : "now"); }
@@ -2274,6 +2277,9 @@
       markStep(idx, true);
       resetStreak(room);
       idx += 1;
+      prog().stepAt = prog().stepAt || {};
+      prog().stepAt[room.id] = idx;
+      save();
       setTimeout(renderStep, ms || 420);
     }
     function renderStep() {
@@ -2286,6 +2292,7 @@
         counter.textContent = `검산 ${idx + 1} / ${steps.length}`;
         bar.querySelectorAll(".step-dot").forEach((d, i) => {
           d.classList.toggle("now", i === idx);
+          d.classList.toggle("ok", i < idx);
         });
       }
       if (step.lead) {

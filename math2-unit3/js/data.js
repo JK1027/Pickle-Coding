@@ -119,9 +119,9 @@ const GAME = {
             },
           ],
           gate: {
-            clues: ["rail6", "loadBoard"],
+            clues: ["rail6", "loadBoard", "noeulBook"],
             nudge: [
-              { who: "dogyeong", text: "난간의 숫자와 짐 목록. 두 개부터 봐야 한다." },
+              { who: "dogyeong", text: "난간의 숫자, 짐 목록, 노을의 장부. 셋부터 봐야 한다." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -222,9 +222,9 @@ const GAME = {
             },
           ],
           gate: {
-            clues: ["tags5", "lineRuler"],
+            clues: ["tags5", "lineRuler", "noeulNote"],
             nudge: [
-              { who: "dogyeong", text: "짐표부터. 그리고 수직선 밀대. 둘이 있어야 칠할 수 있다." },
+              { who: "dogyeong", text: "짐표와 수직선 밀대, 그리고 노을의 노트. 셋이 있어야 칠할 수 있다." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -544,7 +544,7 @@ const GAME = {
               id: "noeulNote2", x: 78, y: 33, label: "노을의 계산 노트", icon: "✎",
               lines: [
                 { who: "narr", text: "노트 마지막 장. '3×1−5 = −2 ≤ 7 참. 3×2−5 = 1 ≤ 7 참.'" },
-                { who: "noeul", text: "하나씩 넣어 봤어요. …5까지 넣어 보니, 5는 아니었습니다." },
+                { who: "noeul", text: "하나씩 넣어 봤어요. …5까지 넣어 보니, 5는 해가 아니었습니다." },
                 { who: "dogyeong", text: "5는 10이 된다. 7보다 크다. 거기서 멈춘다." },
               ],
               found: "노을의 노트 — 하나씩 넣어 본 흔적, 5는 해가 아니다.",
@@ -713,9 +713,9 @@ const GAME = {
             },
           ],
           gate: {
-            clues: ["plate2", "axleArrow2"],
+            clues: ["plate2", "axleArrow2", "scar2"],
             nudge: [
-              { who: "dogyeong", text: "판의 식과 축의 화살표. 둘부터." },
+              { who: "dogyeong", text: "판의 식과 축의 화살표, 그리고 노을의 손목. 셋부터." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -788,7 +788,7 @@ const GAME = {
               id: "scaleNote", x: 78, y: 70, label: "저울 옆 노트", icon: "✎",
               lines: [
                 { who: "narr", text: "노을의 노트. '5x − 2 ≥ 3x + 4. 3x를 왼쪽으로. −2를 오른쪽으로.'" },
-                { who: "noeul", text: "적어 두고 풀어 봤습니다. 2x ≥ 6. 그런데 거기서 자꾸 1이 나와요." },
+                { who: "noeul", text: "적어 두고 풀어 봤습니다. 5x − 3x ≥ 4 − 2. …2x ≥ 2가 나와요. 자꾸 1이 나옵니다." },
                 { who: "dogyeong", text: "−2를 옮기면서 부호를 안 바꿨나." },
               ],
               found: "노을의 노트 — 3x를 왼쪽으로, −2를 오른쪽으로.",
@@ -803,9 +803,9 @@ const GAME = {
             },
           ],
           gate: {
-            clues: ["tags2", "bins"],
+            clues: ["tags2", "bins", "scaleNote"],
             nudge: [
-              { who: "dogyeong", text: "겹친 짐표와 사람 수 칸. 둘 다 봐야 한다." },
+              { who: "dogyeong", text: "겹친 짐표와 사람 수 칸, 그리고 저울 옆 노트. 셋 다 봐야 한다." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -907,9 +907,9 @@ const GAME = {
             },
           ],
           gate: {
-            clues: ["fracCarve", "tidemarks"],
+            clues: ["fracCarve", "tidemarks", "stone"],
             nudge: [
-              { who: "dogyeong", text: "분수 식과 물자국. 둘부터 봐라." },
+              { who: "dogyeong", text: "분수 식과 물자국, 그리고 돌기둥의 글씨. 셋부터 봐라." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -1056,6 +1056,8 @@ const GAME = {
               { who: "yeoreum", text: "한계는… 넘지 않으려고 있는 게 아니라," },
               { who: "yeoreum", text: "넘어도 되는 곳을… 알려고 있는 거야." },
               { who: "narr", text: "(난간의 600이 천천히, 손글씨로 바뀐다. 3장이 닫힌다. 소리가 나지 않는다.)" },
+              { who: "narr", text: "(보존서고. 소율이 장을 덮는다. 하얗던 가장자리가, 조금 돌아와 있다.)" },
+              { who: "soyul", text: "3장, 끝까지 읽었어. 마지막 줄이 돌아왔어." },
             ],
             explanation: `
               <h4>범위를 다시 계산하기</h4>

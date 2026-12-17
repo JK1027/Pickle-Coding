@@ -38,6 +38,20 @@
   let bgFront = "A";
   let dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [] };
   let puzzleCtx = null;
+  /* 방별 기믹 메모 — 장치를 Esc·바깥 클릭으로 닫아도 적어 둔 답·지나온 단계가 남는다 */
+  let puzzleMemo = {};
+  function memoFor(room) {
+    if (!puzzleMemo[room.id]) puzzleMemo[room.id] = { step: 0, fields: {} };
+    return puzzleMemo[room.id];
+  }
+  function savePuzzleMemo() {
+    if (!puzzleCtx) return;
+    const memo = memoFor(puzzleCtx.room);
+    const body = $("puzzleBody");
+    if (body) body.querySelectorAll("input[data-key]").forEach((i) => {
+      if (i.value !== "") memo.fields[i.dataset.key] = i.value;
+    });
+  }
   let nudgeRoomId = null;
   let endingShown = false;
   let resetArmed = false;
@@ -115,6 +129,7 @@
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
     Sound.sfx.close();
+    if (el.id === "puzzleModal") savePuzzleMemo();
     if (el.id === "explainModal") afterExplanationClosed();
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
@@ -1167,6 +1182,7 @@
   function completePuzzle(room) {
     const staleFb = document.querySelector("#puzzleBody .fb");
     if (staleFb) staleFb.remove();
+    delete puzzleMemo[room.id];
     prog().solved[room.id] = true;
     prog().solvedAt = prog().solvedAt || {};
     prog().solvedAt[room.id] = Date.now();
@@ -1434,6 +1450,11 @@
       body.appendChild(n);
     }
     buildFields(body, pz.fields);
+    const memo = memoFor(room);
+    pz.fields.forEach((f) => {
+      const inp = body.querySelector(`input[data-key="${f.key}"]`);
+      if (inp && memo.fields[f.key] != null) inp.value = memo.fields[f.key];
+    });
     const actions = document.createElement("div");
     actions.className = "puzzle-actions";
     const btn = submitButton("검산하기");
@@ -2354,7 +2375,8 @@
     stepWrap.className = "gadget-steps";
     body.appendChild(stepWrap);
 
-    let idx = 0;
+    const memo = memoFor(room);
+    let idx = Math.min(memo.step || 0, Math.max(0, steps.length - 1));
     function markStep(i, ok) {
       const d = bar.querySelector(`.step-dot[data-i="${i}"]`);
       if (d) { d.classList.remove("now"); d.classList.add(ok ? "ok" : "now"); }
@@ -2374,10 +2396,12 @@
       markStep(idx, true);
       resetStreak(room);
       idx += 1;
+      memo.step = idx;
       setTimeout(renderStep, ms || 420);
     }
     function renderStep() {
       const step = steps[idx];
+      if (steps.length > 1) steps.forEach((x, i) => { if (i < idx) markStep(i, true); });
       const stale = body.querySelector(".fb");
       if (stale) stale.remove();
       stepWrap.innerHTML = "";
@@ -2453,6 +2477,10 @@
     /* ── 숫자 입력 ── */
     function stepFields(step) {
       buildFields(stepWrap, step.fields);
+      step.fields.forEach((f) => {
+        const inp = stepWrap.querySelector(`input[data-key="${f.key}"]`);
+        if (inp && memo.fields[f.key] != null) inp.value = memo.fields[f.key];
+      });
       const actions = document.createElement("div");
       actions.className = "puzzle-actions";
       const btn = submitButton("검산하기");
@@ -3224,8 +3252,8 @@
       const sw = step.shapeW || 2, sh = step.shapeH || 3;
       const target = step.targetScale || 2;
       const kmax = step.maxScale || 3;
-      let k = 1;
-      const filled = new Set();
+      let k = (memo.grid && memo.grid.k) || 1;
+      const filled = new Set((memo.grid && memo.grid.filled) || []);
       const wrap = document.createElement("div");
       wrap.className = "sg-gadget";
       stepWrap.appendChild(wrap);
@@ -3297,6 +3325,7 @@
         });
         legend.innerHTML = `<span class="sg-chip">1배일 때 ${sw * sh}칸</span><span class="sg-count">센 타일 <b>${filled.size}</b></span>`;
         dial.querySelector(".sg-k").textContent = k + "배";
+        memo.grid = { k, filled: Array.from(filled) };
       }
       function setK(nk) {
         const nextK = Math.max(1, Math.min(kmax, nk));
@@ -3360,7 +3389,7 @@
     function stepTiles(step) {
       const a = step.a || 3, b = step.b || 4;
       const maxC = step.maxC || Math.max(a, b) + 6;
-      let c = Math.max(1, Math.round((a + b) / 2));
+      let c = (memo.tiles && memo.tiles.c) || Math.max(1, Math.round((a + b) / 2));
       const wrap = document.createElement("div");
       wrap.className = "pt-gadget";
       stepWrap.appendChild(wrap);
@@ -3420,6 +3449,7 @@
           <span class="pt-eq">c² = ${c} × ${c} = <b>${cc}</b></span>
           <span class="pt-state">${cc === sum ? "수평 · 두 넓이가 같다" : cc < sum ? "오른쪽이 가볍다 · c를 키워라" : "오른쪽이 무겁다 · c를 줄여라"}</span>`;
         if (document.activeElement !== cInput && cInput.value !== String(c)) cInput.value = String(c);
+        memo.tiles = { c };
       }
       function setC(nv) {
         c = Math.max(1, Math.min(maxC, Math.round(nv)));

@@ -329,7 +329,7 @@
     .screen,.mission,.feed,.clear-badge,.record-ribbon,.cert-new,.res-pill,.pause-card{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=4">
+<link rel="stylesheet" href="./park.css?v=5">
 </head>
 <body>
 
@@ -354,6 +354,12 @@
           <span>내각 · 외각 · 대각선 · 부채꼴</span>
           <span>약 15~20분</span>
           <span>오개념 리포트</span>
+        </div>
+        <div class="diff-pick" id="diff-pick" data-level="1" role="radiogroup" aria-label="난이도 선택" aria-describedby="diff-note">
+          <span class="dp-k">난이도</span>
+          <button class="dp-chip on" type="button" data-level="1" role="radio" aria-checked="true" tabindex="0" aria-label="1단계 쉬움 — 개념을 확인하는 쉬운 문항과 느린 습격, 목표 방 2~3곳"><b>1단계</b><em>쉬움</em></button>
+          <button class="dp-chip" type="button" data-level="2" role="radio" aria-checked="false" tabindex="-1" aria-label="2단계 도전 — 기존 문항과 원래 습격 속도, 목표 방 3~4곳"><b>2단계</b><em>도전</em></button>
+          <span class="dp-note" id="diff-note">개념 확인 문항 · 느린 습격 · 방 2~3곳 · 보스 2격</span>
         </div>
         <div class="t-cta">
           <button class="btn lime xl" id="btn-start" type="button">쉘터 짓기 <span class="k">Enter</span></button>
@@ -414,6 +420,7 @@
         <div class="hud">
           <button class="icon-btn" id="btn-home" aria-label="일시정지 메뉴">✕</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">다각형과 대각선</span></div>
+          <span class="hud-lv" id="hud-lv">1단계</span>
           <div class="dots" id="hud-dots"></div>
           <span class="hud-time" id="hud-time">60</span>
           <div class="hud-res" id="hud-res">
@@ -533,12 +540,13 @@
     <div class="help-row"><span>방 짓기</span><kbd>빈 터에 서서 1초</kbd></div>
     <div class="help-row"><span>문제 풀기</span><kbd>1 2 3 4 / 보기 탭</kbd></div>
     <div class="help-row"><span>감시탑</span><kbd>4단계부터 열림</kbd></div>
+    <div class="help-row"><span>지금 단계</span><kbd id="help-level">1단계(쉬움)</kbd></div>
     <div class="help-row"><span>일시정지</span><kbd>Esc</kbd></div>
     <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
     <h4 class="help-h"><span>📖</span>이번 스테이지 공식</h4>
     <p class="sub" id="help-guide-name"></p>
     <div class="help-guide" id="help-guide"></div>
-    <p class="help-note">방을 지으면 쉘터 바닥이 <b>정다각형으로 한 변씩</b> 자라고, 방마다 <b>자동 생산</b>과 <b>방어 사격</b>이 붙습니다. 문제를 틀리면 슬라임이 몰려오니, 재료를 모아 두었다가 다시 도전하세요. <b>3연속 정답이면 피버</b>(점수 2배).</p>
+    <p class="help-note">방을 지으면 쉘터 바닥이 <b>정다각형으로 한 변씩</b> 자라고, 방마다 <b>자동 생산</b>과 <b>방어 사격</b>이 붙습니다. 문제를 틀리면 슬라임이 몰려오니, 재료를 모아 두었다가 다시 도전하세요. <b>3연속 정답이면 피버</b>(점수 2배).<br><b>1단계(쉬움)</b>는 개념을 확인하는 쉬운 문항에 습격이 느리고 목표가 적어요. <b>2단계(도전)</b>는 기존 문항·원래 습격 속도입니다. 단계는 타이틀 화면에서 바꿉니다.</p>
     <button class="btn lime sticky" id="btn-help-close" type="button">알겠어요</button>
   </div>
 </div>
@@ -567,9 +575,9 @@
 
 <script src="../js/save.js?v=2"></script>
 <script src="../js/report.js?v=6"></script>
-<script src="./js/data.js?v=2"></script>
+<script src="./js/data.js?v=3"></script>
 <script src="./js/art.js?v=3"></script>
 <script src="./js/audio.js?v=2"></script>
-<script src="./js/engine.js?v=22"></script>
+<script src="./js/engine.js?v=23"></script>
 </body>
 </html>

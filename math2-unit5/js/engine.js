@@ -1400,31 +1400,8 @@
     const v = Number(t);
     return isFinite(v) ? v : NaN;
   }
-  /* 일차식 문자열을 {a, b} 로 — 읽을 수 없으면 null */
-  function parseLinear(raw) {
-    let s = normRaw(raw).toLowerCase();
-    if (!s) return null;
-    s = s.replace(/[{}()\[\]\s]/g, "");
-    const eq = s.split("=");
-    if (eq.length > 2) return null;
-    let left, right;
-    if (eq.length === 1) {
-      /* 식만 적은 경우 — y = (적은 식) 으로 본다. "2x+1" 도 "y=2x+1" 과 같은 식이다. */
-      left = "y"; right = eq[0];
-    } else {
-      left = eq[0]; right = eq[1];
-      /* y 가 한쪽에 있을 때만 옮겨 쓴 꼴로 읽는다: y=2x+1 · y+1=2x · 2x-1=y · y−2x=1 */
-      const yStart = /^\+?y(\+|-|$)/.test(left);
-      const yEnd = /(\+|-|^)y$/.test(right);
-      if (yStart) { /* y … = … */ }
-      else if (yEnd) { const tmp = left; left = right; right = tmp; }
-      else return null;
-    }
-    /* 좌변을 y 하나로: y − (좌변의 나머지) = 우변 */
-    let expr = right;
-    const rest = left.replace(/^\+?y/, "");
-    if (rest) expr = "(" + right + ")-(" + rest + ")";
-    /* 괄호는 항별 부호로 풀어 쓴다: -(a+b) → -a-b */
+  /* 괄호는 항별 부호로 풀어 쓴다: -(a+b) → -a-b */
+  function expandParens(expr) {
     while (/\(/.test(expr)) {
       const m = expr.match(/\(([^()]*)\)/);
       if (!m) break;
@@ -1437,27 +1414,46 @@
       const flipped = parts.map((p) => (sign < 0 ? (p[0] === "-" ? "+" + p.slice(1) : "-" + p.replace(/^\+/, "")) : p)).join("");
       expr = head + (flipped === "" ? "0" : flipped) + expr.slice(start + m[0].length);
     }
-    if (/x\^|x²|²/.test(expr)) return null;
-    if (/\/x|\/\s*x/.test(expr)) return null;
-    if (/[a-z]/.test(expr.replace(/x/g, ""))) return null;
+    return expr;
+  }
+  /* 한 변의 식을 {x, y, c} 계수로 — 항을 x항·y항·상수로 나눠 더한다. 읽을 수 없으면 null */
+  function linearSide(expr) {
     const terms = expr.match(/[+-]?[^+-]+/g);
-    if (!terms) return null;
-    let a = 0, b = 0;
+    if (!terms) return { x: 0, y: 0, c: 0 };
+    let x = 0, y = 0, c = 0;
     for (const raw of terms) {
       const t = raw.replace(/^\+/, "");
-      if (t.includes("x")) {
-        const c = t.replace(/x/g, "");
-        if (/(x)/.test(c)) return null;
-        const v = linVal(c);
-        if (!isFinite(v)) return null;
-        a += v;
-      } else {
-        const v = linVal(t);
-        if (!isFinite(v)) return null;
-        b += v;
-      }
+      const rest = t.replace(/[xy]/g, "");
+      if (/[a-z]/.test(rest)) return null;
+      const hasX = /x/.test(t), hasY = /y/.test(t);
+      if (hasX && hasY) return null;          /* xy 는 일차식이 아니다 */
+      const v = linVal(hasX || hasY ? rest : t);
+      if (!isFinite(v)) return null;
+      if (hasX) x += v; else if (hasY) y += v; else c += v;
     }
-    return { a, b };
+    return { x, y, c };
+  }
+  /* 일차식 문자열을 {a, b} 로 — 읽을 수 없으면 null
+     y가 어느 쪽에 있든, 항이 섞여 있든 옮겨서 읽는다:
+     "y=2x+1" · "2x+1" · "y = 1 + 2x" · "y−2x=1" · "2x−y=−1" · "2x−1=y" */
+  function parseLinear(raw) {
+    let s = normRaw(raw).toLowerCase();
+    if (!s) return null;
+    if (/x\^|x²|²/.test(s)) return null;      /* 이차 이상 */
+    if (/\/\s*x/.test(s)) return null;        /* 분모에 x — y = 2/x */
+    s = s.replace(/[{}()\[\]\s]/g, "");
+    const eq = s.split("=");
+    if (eq.length > 2) return null;
+    const left = expandParens(eq[0]);
+    /* 식만 적은 경우("2x+1")는 y = (적은 식) 으로 본다 */
+    const right = eq.length === 2 ? expandParens(eq[1]) : "y";
+    const L = linearSide(left);
+    const R = linearSide(right);
+    if (!L || !R) return null;
+    /* (L.y−R.y)·y + (L.x−R.x)·x + (L.c−R.c) = 0  →  y = a x + b */
+    const dy = L.y - R.y, dx = L.x - R.x, dc = L.c - R.c;
+    if (Math.abs(dy) < 1e-12) return null;    /* y가 없는 식(세로선)은 일차함수가 아니다 */
+    return { a: -dx / dy, b: -dc / dy };
   }
   function exprEq(raw, ans) {
     const p = parseLinear(raw), q = parseLinear(ans);

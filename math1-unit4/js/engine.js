@@ -46,6 +46,15 @@
   let resetTimer = null;
   let resetTick = null;
   const tr = { timers: [] };
+  /* 세 번 연속 오답 뒤 예약되는 잠금 — 퍼즐을 닫거나 맞히면 반드시 취소한다 */
+  const briefLock = { timer: 0 };
+  function cancelBriefLock() {
+    if (briefLock.timer) { clearTimeout(briefLock.timer); briefLock.timer = 0; }
+    const body = $("puzzleBody");
+    if (!body) return;
+    body.classList.remove("locked");
+    body.querySelectorAll(".pz-lock").forEach((el) => el.remove());
+  }
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
@@ -125,6 +134,7 @@
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
     Sound.sfx.close();
+    if (el.id === "puzzleModal") cancelBriefLock(); /* 닫은 퍼즐에 예약된 잠금은 버린다 */
     if (el.id === "explainModal") afterExplanationClosed();
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
@@ -1191,17 +1201,22 @@
     const hot = p.wrongStreak[room.id] >= 3;
     if (hot) p.wrongStreak[room.id] = 0;
     save();
-    if (hot) setTimeout(() => lockBriefly($("puzzleBody")), 1400);
+    if (hot) {
+      cancelBriefLock(); /* 세 번째 오답을 세는 사이 앞서 예약한 잠금과 겹치지 않게 */
+      briefLock.timer = setTimeout(() => { briefLock.timer = 0; lockBriefly($("puzzleBody")); }, 1400);
+    }
   }
   function resetStreak(room) {
     if (!room) return;
     const p = prog();
     p.wrongStreak = p.wrongStreak || {};
     p.wrongStreak[room.id] = 0;
+    cancelBriefLock(); /* 맞힌 뒤에 예약된 잠금이 뒤늦게 걸리는 일을 막는다 */
   }
   /* 연속 오답 잠금 — 4초 뒤에 스스로 풀린다 */
   function lockBriefly(bodyEl) {
     if (!bodyEl || !bodyEl.isConnected) return;
+    if (!$("puzzleModal").classList.contains("open")) return; /* 이미 닫힌 퍼즐을 잠그지 않는다 */
     if (bodyEl.querySelector(".pz-lock")) return;
     const wrap = document.createElement("div");
     wrap.className = "pz-lock";
@@ -1214,8 +1229,17 @@
     const t = setInterval(() => {
       left -= 1;
       if (em) em.textContent = String(Math.max(0, left));
-      if (left <= 0) { clearInterval(t); wrap.remove(); bodyEl.classList.remove("locked"); }
+      /* 퍼즐을 닫아 잠금판이 사라졌어도 시계는 멈춘다 */
+      if (left <= 0 || !wrap.isConnected) { clearInterval(t); wrap.remove(); bodyEl.classList.remove("locked"); }
     }, 1000);
+  }
+  /* 잠금 중 입력 차단 — .locked는 포인터만 막으므로 키보드 Enter로 버튼이 눌리는 길을 캡처 단계에서 막는다 */
+  function bindLockGuard() {
+    const body = $("puzzleBody");
+    if (!body) return;
+    body.addEventListener("click", (e) => {
+      if (body.classList.contains("locked")) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
   }
   function bad(room, who, text, body) {
     markWrong(room);
@@ -1232,6 +1256,7 @@
   function openPuzzle(room) {
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
+    cancelBriefLock(); /* 앞 퍼즐에서 예약된 잠금이 남아 새 퍼즐을 막지 않게 */
     if (roomSolved(room)) { showExplanation(room); return; }
     const pz = room.puzzle;
     if (!pz) return;
@@ -1285,6 +1310,7 @@
 
   function completePuzzle(room) {
     clearFeedback();
+    cancelBriefLock();
     resetStreak(room);
     prog().solved[room.id] = true;
     prog().solvedAt = prog().solvedAt || {};
@@ -1586,6 +1612,7 @@
           good();
           resetStreak(room);
           markStep(idx, true);
+          btn.disabled = true; /* 380ms 뒤 다음 단계로 넘어가기 전에 두 번 눌러 한 단계를 건너뛰지 않게 */
           idx++;
           setTimeout(renderStep, 380);
         });
@@ -1593,6 +1620,7 @@
         const list = document.createElement("div");
         list.className = "opt-list compact";
         stepWrap.appendChild(list);
+        let wrongBusy = false;
         step.options.forEach((opt) => {
           const b = document.createElement("button");
           b.type = "button";
@@ -1609,7 +1637,16 @@
               idx++;
               setTimeout(renderStep, 420);
             } else {
+              if (wrongBusy) return; /* 연타해도 오답은 한 번만 센다 */
+              wrongBusy = true;
+              b.classList.add("bad");
+              b.querySelector(".opt-mark").textContent = "×";
               bad(room, opt.who, opt.feedback, fbBox);
+              setTimeout(() => {
+                wrongBusy = false;
+                b.classList.remove("bad");
+                b.querySelector(".opt-mark").textContent = "◇";
+              }, 1400);
             }
           });
           list.appendChild(b);
@@ -3063,6 +3100,7 @@
     });
 
     $("explainClose").addEventListener("click", () => closeModal("explainModal"));
+    bindLockGuard();
     $("hintBtn").addEventListener("click", openHints);
     $("hintNext").addEventListener("click", revealHint);
     $("navPrev").addEventListener("click", () => goRoom(-1));

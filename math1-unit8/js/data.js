@@ -20,7 +20,7 @@ const GAME = {
   characters: {
     harin:    { name: "하린",   role: "방송실의 목소리 · 증인",      img: "./assets/characters/harin.jpg",
                 bust: "./assets/characters/harin-bust.png", bustScale: 1, bustFade: true },
-    soyul:    { name: "한소율", role: "첫 번째 문지기 · 탐정",        img: "./assets/characters/soyul.jpg",
+    soyul:    { name: "한소율", role: "1학년 1반 · 첫 번째 문지기",        img: "./assets/characters/soyul.jpg",
                 bust: "./assets/characters/soyul-bust.png", bustScale: 0.94 },
     chaewon:  { name: "윤채원", role: "두 번째 문지기 · 시장",        img: "./assets/characters/chaewon.jpg",
                 bust: "./assets/characters/chaewon-bust.png", bustScale: 0.94 },
@@ -60,13 +60,14 @@ const GAME = {
           topic: "자료의 부재 · 결측값", clock: "07:08", bg: "./assets/img/room-records.jpg",
           enter: [
             { who: "narr", text: "(별관 복도 끝. 문틀에는 손자국이 다섯 개 겹쳐 있다. 문은 닫혀 있지도, 열려 있지도 않다.)" },
-            { who: "narr", text: "(복도의 시계는 7시를 가리킨다. 문 안쪽 벽시계는 4시에서 멈춰 있다." },
-            { who: "narr", text: "이 방에서는, 그 1분이 아직 끝나지 않았다.)" },
+            { who: "narr", text: "(복도의 시계는 7시를 가리킨다. 문 안쪽 벽시계는 4시에서 멈춰 있다.)" },
+            { who: "narr", text: "(이 방에서는, 그 1분이 아직 끝나지 않았다.)" },
             { who: "soyul", text: "다들, 왔네요." },
             { who: "chaewon", text: "빚 갚으러 왔어. …이번엔 진짜로." },
             { who: "minjun", text: "이름을 붙이러. …마지막 문의 이름을." },
             { who: "taeo", text: "3분 12초 늦었어. 미안." },
             { who: "dogyeong", text: "두 번 쟀어. 이번엔, 틀리지 않아." },
+            { who: "soyul", text: "해가 뜨기 전에 문을 닫아요. 7시 20분까지, 3년치 기록을 하나씩 세면서." },
             { who: "harin", text: "…다섯 명이네요. 제가 기록한 것보다, 훨씬 많아요." },
             { who: "soyul", text: "선배는, 여섯 번째예요." },
             { who: "narr", text: "(하린이 처음으로 웃는다. 방송실 밖에서는 처음.)" },
@@ -174,7 +175,7 @@ const GAME = {
           enter: [
             { who: "narr", text: "(기록고. 3년치 테이프가 시간대별 상자에 꽂혀 있고, 낡은 릴테이프 기계가 천천히 돌고 있다.)" },
             { who: "harin", text: "제가 매일 새벽 4시에 녹음했어요. 3년, 1,095일. …그런데 04:00만, 한 번도 적히지 않았어요." },
-            { who: "harin", text: "이 장부는 04:00을 뺀 1,094일을 1,000일로 맞춰 적은 요약본이에요. …04:00은 아예 칸이 비어 있고요." },
+            { who: "harin", text: "이 장부는 04:00을 뺀 1,094일을 1,000일로 맞춰 적은 요약본이에요." },
             { who: "soyul", text: "이 장부, 숫자가 하나 안 맞아요. …잠깐. 다들 멈춰." },
             { who: "narr", text: "(소율이 검지로 허공에 숫자를 쓴다. 장부의 05:00 줄에 붉은 펜 자국이 있다.)" },
             { who: "harin", text: "누가 고친 것 같아요. …저는, 이 줄을 쓰지 않았어요." },
@@ -298,7 +299,7 @@ const GAME = {
           id: "s1r3", no: "03", name: "히스토그램 홀", nameEn: "THE HISTOGRAM HALL",
           topic: "계급 · 계급의 크기 · 히스토그램", clock: "07:14", bg: "./assets/img/room-histogram.jpg",
           enter: [
-            { who: "narr", text: "(복도 양쪽 벽이 거대한 막대처럼 솟아 있다. 발밑에는 이상 지속 시간이 적힌 종이들이 흩어져 있다.)" },
+            { who: "narr", text: "(복도 양쪽 벽이 거대한 막대처럼 솟아 있다. 발밑에는 기록지가 흩어져 있다.)" },
             { who: "dogyeong", text: "재자. 0에서 50까지. 10씩." },
             { who: "soyul", text: "계급의 크기와 개수를 세면, 홀이 열려." },
             { who: "narr", text: "(막대 하나를 짚으면, 그 계급의 도수가 바닥에 새겨진다.)" },
@@ -642,7 +643,7 @@ const GAME = {
               id: "seals6", x: 61, y: 44, label: "문의 봉인", icon: "▧",
               lines: [
                 { who: "narr", text: "문에는 크림색 종이와 붉은 잉크의 봉인이 겹겹이 붙어 있다." },
-                { who: "narr", text: "봉인마다 숫자가 하나씩. 0.3, 1, 5, 21, 22.7 …" },
+                { who: "narr", text: "봉인마다 숫자가 하나씩. 0.169, 1, 10, 6, 3 …" },
                 { who: "soyul", text: "우리가 푼 답들이야. …문이, 우리 기록을 읽고 있어." },
               ],
               found: "봉인에 적힌 숫자들 — 지금까지의 답.",
@@ -1120,7 +1121,7 @@ const GAME = {
           id: "s2r4", no: "04", name: "왜곡의 거울 · 이면", nameEn: "THE MIRROR · REVERSE",
           topic: "축의 시작 · 진엔딩", clock: "04:00", bg: "./assets/img/room-mirror.jpg",
           enter: [
-            { who: "narr", text: "(거울 앞. 이번에는 거울이 두 겹이다. 바깥 거울은 축이 1에서 시작하고, 안쪽 거울은 0에서 시작한다.)" },
+            { who: "narr", text: "(거울 앞. 이번에는 거울이 두 겹이다. 바깥 거울의 축은 1에서 시작한다.)" },
             { who: "dogyeong", text: "0과 0에 가까운 수는 달라. 축의 시작은 0이어야 해." },
             { who: "harin", text: "그리고, 마지막 문이에요. …이번엔, 제가 아니라 여름이가 씁니다." },
             { who: "yeoreum", text: "내 이름으로, 내가 쓸게." },

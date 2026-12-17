@@ -229,6 +229,15 @@
       tip: '화면을 좌우로 드래그 · ← → 꾹 · 1 2 — 장벽을 계속 쏘면 숫자가 +1씩 올라갑니다!',
       recap: '부호는 값이 아니라 <b>방향</b>입니다. +(+)는 오른쪽, +(−)는 왼쪽.',
       minutes: '3분', start: 10, supplyEvery: 3,
+      /* 1단계(쉬움) — 한 자리 정수 덧셈·뺄셈과 −(−a)·절댓값 한 번만. 문항 수·실드 4겹은 그대로. */
+      easy: {
+        boss: [
+          { q: '(−3) + 5', a: 2, opts: [{ v: -2, code: 'neg-add-sign' }, { v: -8, code: 'neg-add-sign' }, { v: 8, code: 'neg-add-sign' }] },
+          { q: '−4 + (−2)', a: -6, opts: [{ v: 6, code: 'neg-add-sign' }, { v: -2, code: 'neg-add-sign' }, { v: 2, code: 'neg-add-sign' }] },
+          { q: '6 − (−2)', a: 8, opts: [{ v: 4, code: 'minus-minus' }, { v: -8, code: 'minus-minus' }, { v: -4, code: 'minus-minus' }] },
+          { q: '|−4| + 3', a: 7, opts: [{ v: -7, code: 'abs-value' }, { v: 1, code: 'abs-value' }, { v: -1, code: 'abs-value' }] }
+        ]
+      },
       rounds: [
         { L: { op: '+', x: 5, miss: 'neg-add-sign' }, R: { op: '-', x: 5, miss: 'neg-add-sign' } },
         { L: { op: '+', x: 3, miss: 'neg-add-sign' }, R: { op: '+', x: 7, miss: 'neg-add-sign' } },
@@ -260,6 +269,16 @@
       tip: '−(−a)는 +a. 절댓값 |−6|은 0에서 떨어진 거리 6.',
       recap: '−(−a) = +a, −|−6| = −6. 겹친 부호를 하나씩 방향으로 바꾸면 됩니다.',
       minutes: '4분', start: 8, supplyEvery: 3,
+      /* 1단계(쉬움) — 한 자리 정수의 −(−a)·절댓값·대소비교만. 두 자리(−12 같은)와 |a|−|b|는 뺐다. */
+      easy: {
+        boss: [
+          { q: '−3 − (−5)', a: 2, opts: [{ v: -8, code: 'minus-minus' }, { v: 8, code: 'minus-minus' }, { v: -2, code: 'minus-minus' }] },
+          { q: '2 − 6', a: -4, opts: [{ v: 4, code: 'neg-add-sign' }, { v: -8, code: 'neg-add-sign' }, { v: 8, code: 'neg-add-sign' }] },
+          { q: '−5 − (−5)', a: 0, opts: [{ v: -10, code: 'minus-minus' }, { v: 10, code: 'minus-minus' }, { v: 5, code: 'minus-minus' }] },
+          { q: '−6과 −2 중 더 큰 수', a: -2, opts: [{ v: -6, code: 'neg-compare' }, { v: 6, code: 'neg-compare' }, { v: 2, code: 'neg-compare' }] },
+          { q: '|−5| − 2', a: 3, opts: [{ v: -3, code: 'abs-value' }, { v: 7, code: 'abs-value' }, { v: -7, code: 'abs-value' }] }
+        ]
+      },
       rounds: [
         { L: { op: '-', x: -4, miss: 'minus-minus' }, R: { op: '+', x: -4, miss: 'minus-minus' } },
         { L: { op: '-', x: 9, miss: 'neg-add-sign' }, R: { op: '+', x: 9, miss: 'neg-add-sign' } },
@@ -304,6 +323,14 @@
           { L: { op: '÷', x: 1, miss: 'neg-div-sign' }, R: { op: '÷', x: -1, miss: 'neg-div-sign' } },
           { L: { op: '×', x: 2, miss: 'neg-mult-sign' }, R: { op: '×', x: -1, miss: 'neg-mult-sign' } },
           { L: { op: '×', x: -5, miss: 'neg-mult-sign' }, R: { op: '×', x: -1, miss: 'neg-mult-sign' } }
+        ],
+        /* 1단계(쉬움) 보스 — 구구단 범위 2항 곱셈·나눗셈과 0 나눗셈만. 3항 곱셈·(−48)÷6은 뺐다. */
+        boss: [
+          { q: '(−3) × (−4)', a: 12, opts: [{ v: -12, code: 'neg-neg-product' }, { v: -7, code: 'neg-neg-product' }, { v: 7, code: 'neg-neg-product' }] },
+          { q: '(−18) ÷ 3', a: -6, opts: [{ v: 6, code: 'neg-div-sign' }, { v: -15, code: 'neg-div-sign' }, { v: 15, code: 'neg-div-sign' }] },
+          { q: '(−2) × 5', a: -10, opts: [{ v: 10, code: 'neg-mult-sign' }, { v: -7, code: 'neg-mult-sign' }, { v: 7, code: 'neg-mult-sign' }] },
+          { q: '0 ÷ (−4)', a: 0, opts: [{ v: -4, code: 'zero-div' }, { v: 4, code: 'zero-div' }, { v: 1, code: 'zero-div' }] },
+          { q: '(−1) × (−1)', a: 1, opts: [{ v: -1, code: 'neg-neg-product' }, { v: -2, code: 'neg-neg-product' }, { v: 2, code: 'neg-neg-product' }] }
         ]
       },
       rounds: [
@@ -351,14 +378,16 @@
           { L: { expr: '{n} ÷ (−1)', miss: 'neg-div-sign' }, R: { expr: '{n} + 1', miss: 'neg-div-sign' } },
           { L: { expr: '{n} − 4×(−2)', miss: 'order-mixed' }, R: { expr: '{n} + 4×(−2)', miss: 'order-mixed' } }
         ],
+        /* 1단계(쉬움) 보스 — 한 문제당 한 개념. 분수 통분(−1/2+1/4)은 빼고 부호·거듭제곱·
+           간단한 정수 나눗셈·소수×정수·쉬운 2항 혼합만 남겼다. 실드 7겹은 그대로. */
         boss: [
-          { q: '(−2)² − 3', a: 1, opts: [{ v: -7, code: 'pow-sign' }, { v: 7, code: 'pow-sign' }, { v: -1, code: 'order-mixed' }] },
-          { q: '−2² + 6', a: 2, opts: [{ v: 10, code: 'pow-sign' }, { v: -10, code: 'pow-sign' }, { v: -2, code: 'pow-sign' }] },
+          { q: '(−2)² − 1', a: 3, opts: [{ v: -5, code: 'pow-sign' }, { v: 5, code: 'pow-sign' }, { v: -3, code: 'pow-sign' }] },
+          { q: '−2² + 5', a: 1, opts: [{ v: 9, code: 'pow-sign' }, { v: -9, code: 'pow-sign' }, { v: -1, code: 'pow-sign' }] },
           { q: '(−12) ÷ (−3)', a: 4, opts: [{ v: -4, code: 'neg-div-sign' }, { v: 36, code: 'neg-div-sign' }, { v: -36, code: 'neg-div-sign' }] },
-          { q: '−1/2 + 1/4', a: -1 / 4, opts: [{ v: 1 / 4, code: 'fraction-sum' }, { v: -3 / 4, code: 'fraction-sum' }, { v: 3 / 4, code: 'fraction-sum' }] },
-          { q: '3 − 4 × (−2)', a: 11, opts: [{ v: 2, code: 'order-mixed' }, { v: -5, code: 'order-mixed' }, { v: -11, code: 'order-mixed' }] },
-          { q: '8 ÷ (−2)', a: -4, opts: [{ v: 4, code: 'neg-div-sign' }, { v: -16, code: 'div-fraction' }, { v: 16, code: 'div-fraction' }] },
-          { q: '(−0.5) × (−6)', a: 3, opts: [{ v: -3, code: 'rational-mul' }, { v: 6, code: 'rational-mul' }, { v: -6, code: 'rational-mul' }] }
+          { q: '2 × (−3) + 4', a: -2, opts: [{ v: 2, code: 'order-mixed' }, { v: -10, code: 'order-mixed' }, { v: 10, code: 'order-mixed' }] },
+          { q: '8 ÷ (−2)', a: -4, opts: [{ v: 4, code: 'neg-div-sign' }, { v: -16, code: 'neg-div-sign' }, { v: 16, code: 'neg-div-sign' }] },
+          { q: '(−1) × (−7)', a: 7, opts: [{ v: -7, code: 'neg-neg-product' }, { v: 8, code: 'neg-neg-product' }, { v: -8, code: 'neg-neg-product' }] },
+          { q: '(−0.5) × (−4)', a: 2, opts: [{ v: -2, code: 'rational-mul' }, { v: 8, code: 'rational-mul' }, { v: -8, code: 'rational-mul' }] }
         ]
       },
       rounds: [
@@ -408,17 +437,19 @@
           { L: { expr: '{n} × (−3)', miss: 'neg-mult-sign' }, R: { expr: '{n} × 3', miss: 'neg-mult-sign' } },
           { L: { expr: '{n} − (−2)³', miss: 'pow-sign' }, R: { expr: '{n} + (−2)³', miss: 'pow-sign' } }
         ],
+        /* 1단계(쉬움) 보스 — 함정은 남기되 한 문제에 하나씩. 분수 통분(1/2−1/3, −1/2 vs −1/3)과
+           거듭제곱+나눗셈 2단계 혼합((−3)²÷(−9))은 뺐다. 실드 10겹은 그대로. */
         boss: [
           { q: '(−2)² − 2²', a: 0, opts: [{ v: 8, code: 'pow-sign' }, { v: -8, code: 'pow-sign' }, { v: 4, code: 'pow-sign' }] },
-          { q: '−3 − (−8)', a: 5, opts: [{ v: -11, code: 'minus-minus' }, { v: 11, code: 'minus-minus' }, { v: -5, code: 'minus-minus' }] },
-          { q: '(−1/2) × (−4)', a: 2, opts: [{ v: -2, code: 'rational-mul' }, { v: 8, code: 'rational-mul' }, { v: -8, code: 'rational-mul' }] },
-          { q: '−1/2과 −1/3 중 더 큰 수', a: -1 / 3, opts: [{ v: -1 / 2, code: 'neg-compare' }, { v: 1 / 2, code: 'neg-compare' }, { v: 1 / 3, code: 'neg-compare' }] },
-          { q: '−7 + 4', a: -3, opts: [{ v: 3, code: 'neg-add-sign' }, { v: -11, code: 'neg-add-sign' }, { v: 11, code: 'neg-add-sign' }] },
-          { q: '(−3)² ÷ (−9)', a: -1, opts: [{ v: 1, code: 'neg-div-sign' }, { v: 3, code: 'neg-div-sign' }, { v: -3, code: 'neg-div-sign' }] },
-          { q: '5 − 2 × (−3)', a: 11, opts: [{ v: -9, code: 'order-mixed' }, { v: -1, code: 'order-mixed' }, { v: 5, code: 'order-mixed' }] },
-          { q: '−|−6| + 10', a: 4, opts: [{ v: 16, code: 'abs-value' }, { v: -16, code: 'abs-value' }, { v: -4, code: 'abs-value' }] },
+          { q: '−3 − (−5)', a: 2, opts: [{ v: -8, code: 'minus-minus' }, { v: 8, code: 'minus-minus' }, { v: -2, code: 'minus-minus' }] },
+          { q: '−5 + 2', a: -3, opts: [{ v: 3, code: 'neg-add-sign' }, { v: -7, code: 'neg-add-sign' }, { v: 7, code: 'neg-add-sign' }] },
+          { q: '−4와 −1 중 더 큰 수', a: -1, opts: [{ v: -4, code: 'neg-compare' }, { v: 4, code: 'neg-compare' }, { v: 1, code: 'neg-compare' }] },
+          { q: '(−3) × 4', a: -12, opts: [{ v: 12, code: 'neg-mult-sign' }, { v: -7, code: 'neg-mult-sign' }, { v: 7, code: 'neg-mult-sign' }] },
+          { q: '−|−5| + 8', a: 3, opts: [{ v: 13, code: 'abs-value' }, { v: -13, code: 'abs-value' }, { v: -3, code: 'abs-value' }] },
           { q: '(−2)³', a: -8, opts: [{ v: 8, code: 'pow-sign' }, { v: -6, code: 'pow-sign' }, { v: 6, code: 'pow-sign' }] },
-          { q: '1/2 − 1/3', a: 1 / 6, opts: [{ v: -1 / 6, code: 'fraction-sum' }, { v: 5 / 6, code: 'fraction-sum' }, { v: 1 / 3, code: 'fraction-sum' }] }
+          { q: '6 − 2 × (−1)', a: 8, opts: [{ v: 4, code: 'order-mixed' }, { v: -4, code: 'order-mixed' }, { v: -8, code: 'order-mixed' }] },
+          { q: '(−12) ÷ (−4)', a: 3, opts: [{ v: -3, code: 'neg-div-sign' }, { v: 48, code: 'neg-div-sign' }, { v: -48, code: 'neg-div-sign' }] },
+          { q: '−(−7) − 3', a: 4, opts: [{ v: -10, code: 'minus-minus' }, { v: 10, code: 'minus-minus' }, { v: -4, code: 'minus-minus' }] }
         ]
       },
       rounds: [

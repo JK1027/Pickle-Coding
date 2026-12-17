@@ -989,6 +989,12 @@
       toast(`${subjParticle(`『${itemDef(h.need).name}』`)} 필요하다`, "warn");
       return;
     }
+    if (h.need && state.heldItem !== h.need) {
+      /* 도구를 가지고만 있고 손에 들지 않았으면 자동으로 꺼내 든다 — 소지품을 먼저 눌러야 하는 걸 모르는 학생이 막히지 않게 */
+      state.heldItem = h.need;
+      renderInventory(h.need);
+      save();
+    }
     if (h.need) useItemFx(h.need);
 
     const fresh = !progressFound(h.id);

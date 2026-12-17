@@ -1115,6 +1115,7 @@ const GAME = {
           topic: "정비례와 반비례 · 윤슬의 두 나이", clock: "05:58", bg: "./assets/img/room-erased.jpg",
           enter: [
             { who: "narr", text: "(해도 맨 아래 레이어. 지워진 섬들이 겹겹이 붙어 있고, 그 위에 윤슬이 서 있다.)" },
+            { who: "narr", text: "(방의 시계는 05:58에서 멈춰 있다. 여기서도 시간은 흐르지 않는다.)" },
             { who: "yunseul", text: "…여기, 내 섬도 있어. 지워진 채로." },
             { who: "you", text: "윤슬. 여기서는 나이가 어떻게 보여?" },
             { who: "yunseul", text: "겹쳐 보여. 8살, 14살, 20살… 그리고 지금." },
@@ -1254,6 +1255,7 @@ const GAME = {
           topic: "두 그래프의 교점 · 평평한 구간", clock: "05:58", bg: "./assets/img/room-42.jpg",
           enter: [
             { who: "narr", text: "(사슬에 매달린 회중시계 42개. 모두 초침이 멈춰 있고, 파도가 공중에서 굳어 있다.)" },
+            { who: "narr", text: "(벽시계는 아직 05:58이다. 이 방에서도 시간은 흐르지 않는다.)" },
             { who: "jeongwoo", text: "또 왔군, 태오. 이번에는 몇 분 늦었지?" },
             { who: "you", text: "서정우." },
             { who: "jeongwoo", text: "나는 42번 되감았어. 그날 밤을. 하지만 매번 같은 자리에서 멈춰. 네 누나는 돌아오지 않아." },

@@ -1523,6 +1523,8 @@ body { background: #080b10; }
   cursor: pointer; transition: all .18s;
 }
 .stamp-mode-btn:hover { border-color: rgba(240,207,162,.7); background: rgba(216,177,132,.16); }
+.stamp-mode-btn[disabled] { opacity: .45; cursor: not-allowed; }
+.stamp-mode-btn[disabled]:hover { border-color: rgba(216,177,132,.35); background: rgba(216,177,132,.08); }
 .stamp-mode-btn .sm-chip {
   font-family: var(--mono); font-size: 12px; color: #7a1f1b;
   background: rgba(239,230,210,.85); border-radius: 4px; padding: 1px 6px;

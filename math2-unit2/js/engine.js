@@ -38,6 +38,13 @@
   let bgFront = "A";
   let dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [] };
   let puzzleCtx = null;
+  /* 퍼즐 창을 잠깐 닫아 단서를 다시 볼 때, 찍은 도장·지운 겹·적어 둔 답이 사라지지 않게
+     방마다 마지막 상태를 기억한다. (풀이를 마치면 지운다) */
+  const puzzleMemo = {};
+  function memoOf(room) {
+    if (!room) return { fields: {}, eraser: {}, stamp: {}, modes: {} };
+    return puzzleMemo[room.id] || (puzzleMemo[room.id] = { fields: {}, eraser: {}, stamp: {}, modes: {} });
+  }
   let nudgeRoomId = null;
   let endingShown = false;
   let resetArmed = false;
@@ -76,7 +83,7 @@
     s = s.replace(/.*=/, "");
     /* 공백·쉼표·단위 제거 */
     s = s.replace(/[\s,]/g, "");
-    s = s.replace(/(개|번|도|배|가지|명|칸|제곱)$/g, "");
+    s = s.replace(/(개|번|도|배|가지|명|칸|회|제곱)$/g, "");
     /* 소수점만 있는 표기 정리: "2." → 2, ".5" → 0.5 */
     s = s.replace(/^\.(\d)/, "0.$1").replace(/(\d)\.$/, "$1");
     /* 변수 이름과 지수 기호는 값만 남긴다 (a^5, x5, a5 → 5) */
@@ -1197,6 +1204,7 @@
     const staleFb = document.querySelector("#puzzleBody .fb");
     if (staleFb) staleFb.remove();
     prog().solved[room.id] = true;
+    delete puzzleMemo[room.id];
     prog().solvedAt = prog().solvedAt || {};
     prog().solvedAt[room.id] = Date.now();
     clearWrongStreak(room);
@@ -1264,6 +1272,8 @@
       input.placeholder = "숫자만";
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label + " · " + (f.format || "숫자만"));
+      const memo = memoOf(puzzleCtx && puzzleCtx.room);
+      if (memo.fields[f.key] != null) input.value = memo.fields[f.key];
       row.appendChild(input);
       const fmt = document.createElement("span");
       fmt.className = "f-format";
@@ -1271,6 +1281,7 @@
       row.appendChild(fmt);
       wrap.appendChild(row);
       input.addEventListener("input", () => {
+        memoOf(puzzleCtx && puzzleCtx.room).fields[f.key] = input.value;
         const fb = document.querySelector("#puzzleBody .fb");
         if (fb) fb.remove();
       });
@@ -1376,7 +1387,8 @@
       head.className = "stamp-head";
       head.innerHTML = `<span class="stamp-formula">${supHTML(card.formula || "")}</span><span class="stamp-count">찍은 횟수 <b>0</b> / ${card.repeats}</span>`;
       board.insertBefore(head, paper);
-      let n = 0;
+      const memo = memoOf(room);
+      let n = memo.stamp && memo.stamp[ci] != null ? memo.stamp[ci] : 0;
       const paint = () => {
         row.innerHTML = "";
         for (let i = 0; i < n; i++) {
@@ -1388,12 +1400,13 @@
         }
         if (!n) row.innerHTML = `<span class="stamp-empty">아직 찍지 않았다</span>`;
         head.querySelector(".stamp-count b").textContent = n;
+        memo.stamp[ci] = n;
         sub.textContent = n === 0 ? "" : (n === card.repeats ? (card.doneText || "겹이 모두 찍혔다.") : "한 겹씩 겹치고 있다.");
       };
       const go = document.createElement("button");
       go.type = "button";
       go.className = "btn-primary small";
-      go.textContent = cfg.repeatLabel || "카드째 찍기";
+      go.textContent = n >= card.repeats ? "다 찍었다" : (cfg.repeatLabel || "카드째 찍기");
       go.disabled = n >= card.repeats;
       go.addEventListener("click", () => {
         if (n >= card.repeats) return;
@@ -1406,7 +1419,7 @@
       reset.type = "button";
       reset.className = "btn-ghost small";
       reset.textContent = "다시";
-      reset.addEventListener("click", () => { n = 0; go.disabled = false; go.textContent = cfg.repeatLabel || "카드째 찍기"; paint(); });
+      reset.addEventListener("click", () => { n = 0; go.disabled = false; go.textContent = cfg.repeatLabel || "카드째 찍기"; Sound.sfx.paper(); paint(); });
       const bar = document.createElement("div");
       bar.className = "stamp-actions";
       bar.appendChild(go); bar.appendChild(reset);
@@ -1444,8 +1457,9 @@
     const sub = board.querySelector(".stamp-note");
     const counter = board.querySelector(".stamp-count b");
     const actionBox = board.querySelector(".stamp-mode-actions");
-    let chips = [cfg.base];
-    let press = { into: 0, whole: 0 };
+    const memo = memoOf(room);
+    let chips = (memo.modes && memo.modes.chips && memo.modes.chips.length) ? memo.modes.chips.slice() : [cfg.base];
+    let press = (memo.modes && memo.modes.press) ? Object.assign({ into: 0, whole: 0 }, memo.modes.press) : { into: 0, whole: 0 };
     const paint = () => {
       row.innerHTML = "";
       chips.forEach((t, i) => {
@@ -1458,6 +1472,10 @@
       const totalRepeats = chips.length - 1;
       counter.textContent = `${totalRepeats}겹`;
       sub.textContent = `안쪽에 찍기 ${press.into}번 · 카드째 찍기 ${press.whole}번`;
+      memo.modes = { chips: chips.slice(), press: Object.assign({}, press) };
+      /* 겹이 다 차면 더 찍을 수 없다는 것을 버튼으로도 보여 준다 */
+      const full = chips.length > cfg.repeat + 1;
+      board.querySelectorAll(".stamp-mode-btn").forEach((b) => { b.disabled = full; });
     };
     cfg.modes.forEach((m) => {
       const b = document.createElement("button");
@@ -1479,6 +1497,7 @@
     reset.textContent = "틀 비우기";
     reset.addEventListener("click", () => {
       chips = [cfg.base]; press = { into: 0, whole: 0 };
+      Sound.sfx.paper();
       paint();
     });
     actionBox.appendChild(reset);
@@ -1513,8 +1532,11 @@
         <div class="erase-actions"></div>`;
       const sheet = board.querySelector(".erase-sheet");
       const countEl = board.querySelector(".erase-count b");
-      let left = sh.count;
+      const memo = memoOf(room);
+      const mk = `${sh.base}:${sh.count}:${sh.target}`;
+      let left = memo.eraser && memo.eraser[mk] != null ? memo.eraser[mk] : sh.count;
       const paint = () => {
+        memo.eraser[mk] = left;
         sheet.innerHTML = "";
         for (let i = 0; i < sh.count; i++) {
           const c = document.createElement("span");
@@ -1544,6 +1566,7 @@
         el.classList.add("gone");
         left = Math.max(0, left - 1);
         countEl.textContent = left;
+        memo.eraser[mk] = left;
         Sound.sfx.erase();
         if (left === 0) paint();
       };
@@ -1564,7 +1587,7 @@
       all.type = "button";
       all.className = "btn-ghost small";
       all.textContent = "처음으로";
-      all.addEventListener("click", () => { left = sh.count; paint(); });
+      all.addEventListener("click", () => { left = sh.count; Sound.sfx.paper(); paint(); });
       const bar = board.querySelector(".erase-actions");
       bar.appendChild(one); bar.appendChild(all);
       paint();

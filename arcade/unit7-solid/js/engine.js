@@ -14,7 +14,9 @@
 
   var D = global.UNIT6_DATA;
   var R = global.U7R;
-  var GAME = D.GAME, SHAPES = D.SHAPES, PLANES = D.PLANES, SOLID_NAME = D.SOLID_NAME, MISS = D.MISS, STAGES = D.STAGES;
+  var GAME = D.GAME, SHAPES = D.SHAPES, PLANES = D.PLANES, SOLID_NAME = D.SOLID_NAME, MISS = D.MISS;
+  /* 현재 난이도의 스테이지 목록 — setLevel()이 통째로 갈아 끼운다(1단계는 쉬운 주문 사본) */
+  var STAGES = D.STAGES;
   var A = global.Unit6Audio;
 
   var SAVE_KEY = 'arcade.' + GAME.unit + '.' + GAME.id + '.save';
@@ -23,8 +25,24 @@
   var SAVE_DEF = {
     version: 1, stage: 1,
     best: { score: 0, grade: '-', accuracy: 0, ta: 0, endless: 0 },
-    misses: {}, updatedAt: ''
+    misses: {}, updatedAt: '',
+    level: 1, levelPicked: false   /* 기본 난이도는 1단계(쉬움) — 직접 고른 값만 levelPicked로 기억 */
   };
+
+  /* ------------------------------------------------------- 난이도 1단계 / 2단계
+     기본은 1단계(쉬움). 타이틀 칩으로 2단계를 직접 고른 기기만 2단계로 열린다
+     (중1 1·4·5단원과 같은 규칙). 1단계는 data.js의 쉬운 주문에 작업 시간
+     1.5배 · 돌리기 판정 0.7배 · 오답 감점 절반으로 진행한다. */
+  var level = 1;
+  function stagesForLevel(lv) { return D.stagesFor ? D.stagesFor(lv) : D.STAGES; }
+  function levelInfo() {
+    return D.levelInfo ? D.levelInfo(level)
+      : (level === 1 ? { name: '1단계', tag: '쉬움', note: '' } : { name: '2단계', tag: '도전', note: '' });
+  }
+  function timeK() { return level === 1 ? 1.5 : 1; }
+  function spinK() { return level === 1 ? 0.7 : 1; }
+  function totalRounds() { var n = 0; STAGES.forEach(function (s) { n += s.rounds.length; }); return n; }
+  function diffNoteText() { return levelInfo().note; }
 
   /* ---------------------------------------------------------------- util */
   function $(id) { return document.getElementById(id); }
@@ -90,6 +108,13 @@
     ST.save = global.ArcadeSave.read(SAVE_KEY, SAVE_DEF);
     if (!ST.save.best) ST.save.best = { score: 0, grade: '-', accuracy: 0, ta: 0, endless: 0 };
     if (!ST.save.misses) ST.save.misses = {};
+    /* level 키가 없던 예전 세이브는 1단계로 열리고 기존 진행(stage·best·misses)은 그대로 산다 */
+    ST.save.level = ST.save.level === 2 ? 2 : 1;
+    ST.save.levelPicked = !!ST.save.levelPicked;
+  }
+  function applySaveLevel(quiet) {
+    var lv = (ST.save.levelPicked && ST.save.level === 2) ? 2 : 1;
+    setLevel(lv, quiet);
   }
   function writeSave() { ST.save.updatedAt = global.ArcadeSave.nowIso(); global.ArcadeSave.write(SAVE_KEY, ST.save); }
 
@@ -224,6 +249,8 @@
 
   function spinPlaneId() { return (ST.round && ST.round.planes) ? ST.round.planes[ST.sel] : 'rect'; }
   function spinSolidKind() { var p = PLANES[spinPlaneId()]; return p ? p.solid : 'cylinder'; }
+  /* 한 바퀴(2π) 중 몇 바퀴를 문질러야 하는지 — 1단계는 70%만 돌려도 된다 */
+  function spinNeedOf(round) { return (round.spinNeed || 0.9) * Math.PI * 2 * spinK(); }
 
   function buildScene(round) {
     sc.kind = round.mode === 'pour' ? round.vessel
@@ -234,7 +261,7 @@
     sc.spilled = false; sc.slosh = 0; sc.ripples.length = 0; sc.shake = 0; sc.stamp = null;
     sc.folded = false; sc.foldK = 0; sc.drag = null;
     sc.spinA = 0; sc.spinVel = 0; sc.spinTip = 1;
-    sc.spinNeed = (round.spinNeed || 0.9) * Math.PI * 2;
+    sc.spinNeed = spinNeedOf(round);
     sc.shipAt = 0; sc.rejectAt = 0;
     sc.netPieces = [];
     if (round.mode === 'net') buildNetPieces(round);
@@ -1488,6 +1515,41 @@
   }
 
   /* ================================================================ 흐름 */
+  /* ---------------------------------------------------------------- 난이도 칩
+     타이틀에서만 바꿉니다. 직접 고른 단계는 세이브(level·levelPicked)에 남고,
+     기본 진입은 항상 1단계(쉬움)다.
+     왜 applySaveLevel을 쓰는가: level 값과 STAGES 목록이 따로 놀면
+     HUD 배지와 실제 주문이 어긋나므로 한 곳에서 둘을 같이 바꿔다. */
+  function refreshDiffUI() {
+    var note = diffNoteText();
+    $$('#diff-pick .dp-chip').forEach(function (b) {
+      var on = (+b.getAttribute('data-level')) === level;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      b.setAttribute('tabindex', on ? '0' : '-1');
+    });
+    var dp = $('diff-pick');
+    if (dp) dp.setAttribute('data-level', String(level));
+    var dn = $('diff-note');
+    if (dn) dn.textContent = note;
+    var hl = $('help-level');
+    if (hl) hl.textContent = levelInfo().name + '(' + levelInfo().tag + ') — ' + note;
+    var hv = $('hud-lv');
+    if (hv) {
+      hv.textContent = levelInfo().name;
+      hv.title = levelInfo().name + '(' + levelInfo().tag + ') — ' + note;
+      hv.className = 'hud-lv lv' + level;
+    }
+  }
+  function setLevel(next, quiet) {
+    next = next === 2 ? 2 : 1;
+    if (!quiet) { ST.save.level = next; ST.save.levelPicked = true; writeSave(); }
+    level = next;
+    STAGES = stagesForLevel(level);
+    refreshDiffUI();
+    if (!quiet) toast(levelInfo().name + ' · ' + levelInfo().tag + ' — ' + diffNoteText());
+  }
+
   function goTitle() {
     if (ST.paused) closePause();
     ST.timer = null;
@@ -1502,6 +1564,7 @@
     if ((ST.save.best.endless || 0) > 0) bits.push('무한 ' + ST.save.best.endless + '점');
     $('title-best').innerHTML = bits.length ? '내 기록 · <b>' + bits.join(' · ') + '</b>' : '아직 기록이 없어요 — 한 판 돌려 볼까요?';
     $('record-ribbon').classList.remove('on');
+    refreshDiffUI();
     show('title');
     drawTitleArt(now());
   }
@@ -1522,7 +1585,7 @@
     $('intro-concept').innerHTML = st.concept;
     $('intro-text').innerHTML = st.intro;
     $('intro-tip').innerHTML = st.tip;
-    $('intro-rounds').textContent = st.rounds.length + '주문 · ' + (st.minutes || '3분');
+    $('intro-rounds').textContent = levelInfo().name + '(' + levelInfo().tag + ') · ' + st.rounds.length + '주문 · ' + (st.minutes || '3분');
     $('intro-step').textContent = (ST.stageIdx + 1) + ' / ' + STAGES.length;
     var dots = '';
     STAGES.forEach(function (s, i) {
@@ -1588,6 +1651,7 @@
       : (ST.mode === 'endless' ? '무한 벨트' : (ST.mode === 'timeattack' ? '60초 러시' : '함정 러시'));
     $('hud-badge').textContent = badge;
     $('hud-name').textContent = nm;
+    refreshDiffUI();
     renderControls();
     setFeedback('');
     $('cup-meter').classList.toggle('on', r.mode === 'pour');
@@ -1614,9 +1678,12 @@
   function gaugeMax() {
     if (ST.mode === 'timeattack') return 0;
     var st = STAGES[ST.stageIdx] || STAGES[0];
-    if (ST.mode === 'lesson') return st.tutorial ? 26000 : (st.boss ? 15000 : 20000);
-    if (ST.mode === 'challenge') return 13000;
-    return Math.max(8000, 16000 - ST.roundIdx * 700);
+    var base;
+    if (ST.mode === 'lesson') base = st.tutorial ? 26000 : (st.boss ? 15000 : 20000);
+    else if (ST.mode === 'challenge') base = 13000;
+    else base = Math.max(8000, 16000 - ST.roundIdx * 700);
+    /* 1단계(쉬움)는 주문마다 작업 시간을 1.5배로 준다 */
+    return Math.round(base * timeK());
   }
 
   function nextOrder() {
@@ -1672,8 +1739,14 @@
   }
 
   /* ---------------------------------------------------- 무한·타임어택 주문 */
+  function quickPool() {
+    /* 1단계(쉬움)의 무한·타임어택은 원뿔대·육각형 같은 어려운 주문을 빼고 돌린다 */
+    if (level !== 1) return D.ENDLESS_POOL;
+    var easy = D.ENDLESS_POOL.filter(function (r) { return !r.hard; });
+    return easy.length ? easy : D.ENDLESS_POOL;
+  }
   function makeQuickRound() {
-    var pool = D.ENDLESS_POOL;
+    var pool = quickPool();
     var t = pool[Math.floor(Math.random() * pool.length)];
     for (var i = 0; i < 7; i++) {
       var key = t.mode + ':' + (t.solid || t.vessel) + ':' + (t.target || t.answer || '');
@@ -1728,7 +1801,7 @@
     if (ST.mode === 'lesson') {
       var done = 0;
       for (var s = 0; s < ST.stageIdx; s++) done += STAGES[s].rounds.length;
-      $('hud-prog').textContent = '출고 ' + ST.shipped + '/' + D.TOTAL_ROUNDS;
+      $('hud-prog').textContent = '출고 ' + ST.shipped + '/' + totalRounds();
     } else if (ST.mode === 'timeattack') {
       $('hud-prog').textContent = '출고 ' + ST.shipped;
     } else {
@@ -2055,7 +2128,7 @@
       (r && r.credit ? '<p class="cr">' + r.credit + '</p>' : '') + nx;
     if (ST.mode === 'lesson') {
       setFeedback(body, 'good');
-      later(nextOrder, 2100);
+      later(nextOrder, level === 1 ? 2600 : 2100);
     } else {
       setFeedback('');
       later(nextOrder, 780);
@@ -2075,7 +2148,7 @@
     A.wrong();
     sc.shake = 0.9;
     sc.rejectAt = now();
-    if (ST.gMax > 0) ST.g = Math.max(0, ST.g - ST.gMax * 0.28);
+    if (ST.gMax > 0) ST.g = Math.max(0, ST.g - ST.gMax * (level === 1 ? 0.14 : 0.28));
     updateHud();
     var retryBtn = '<button class="btn nx" data-act="retry" type="button">다시 처리 <span class="k">R</span></button>';
     setFeedback('<b>' + (opt.title || '다시 확인해요') + '</b><p>' + (opt.note || '') + '</p>' + retryBtn,
@@ -2228,14 +2301,16 @@
     var cap = capOf(), targetFrac = r.answer / cap;
     var level = clamp(sc.level, 0, 1.2);
     var diff = level - targetFrac;
-    var ok = level <= 1.004 && Math.abs(diff) <= 0.10;
+    /* 1단계는 물 높이 허용 폭을 넓게 본다(±16%) */
+    var tol = level === 1 ? 0.16 : 0.10;
+    var ok = level <= 1.004 && Math.abs(diff) <= tol;
     var shownCups = Math.round(level * cap * 10) / 10;
     if (ok) {
       var pp = R.proj(R.v3(0, R.waterLevelY(Math.min(1, level), sc.kind), 0));
       spawnParts(24, pp.x, pp.y, 'star', 200);
       onSuccess({ ok: shownCups + '컵 정확' });
     } else {
-      var over = level > targetFrac + 0.10 || level > 1.004;
+      var over = level > targetFrac + tol || level > 1.004;
       if (over) spill(); else A.wrong();
       onWrong({
         title: (over ? '넘쳤어요' : '아직 덜 찼어요') + ' — ' + shownCups + '컵',
@@ -2325,7 +2400,7 @@
     if (ST.mode === 'lesson') {
       var done = 0;
       for (var s = 0; s < ST.stageIdx; s++) done += STAGES[s].rounds.length;
-      bits.push('전체 주문 ' + (done + ST.roundIdx + 1) + ' / ' + D.TOTAL_ROUNDS);
+      bits.push('전체 주문 ' + (done + ST.roundIdx + 1) + ' / ' + totalRounds());
       bits.push('이 스테이지 ' + (ST.roundIdx + 1) + ' / ' + ST.rounds.length);
     } else if (ST.mode === 'timeattack') {
       bits.push('남은 시간 ' + (Math.max(0, ST.tl) / 1000).toFixed(1) + '초');
@@ -2453,7 +2528,7 @@
       stages: st.perStage.map(function (p) { return { badge: STAGES[p.idx].badge, name: p.name, total: p.total, firstTry: p.firstTry }; }),
       misses: misses,
       teacherLine: misses.length ? ((MISS[misses[0].code] || {}).line || '') : '오늘은 회전체·단면·부피 비를 모두 정확히 짚었습니다. 다음 단원으로 넘어가도 좋아요.',
-      modeLabel: '수업 모드 · 6스테이지 · ' + D.TOTAL_ROUNDS + '주문',
+      modeLabel: '수업 모드 · ' + levelInfo().name + '(' + levelInfo().tag + ') · ' + STAGES.length + '스테이지 · ' + totalRounds() + '주문',
       unitLabel: '7단원 · 입체도형의 성질',
       title: '수업 마무리 리포트'
     };
@@ -2935,7 +3010,7 @@
         sc.kind = spinSolidKind();
         sc.mesh = R.meshOf(sc.kind);
         layoutScene(sceneRegion('spin'));
-        sc.spinNeed = (ST.round.spinNeed || 0.9) * Math.PI * 2;
+        sc.spinNeed = spinNeedOf(ST.round);
         markCutButtons(); A.select(ST.sel); renderTarget();
         return;
       }
@@ -3097,10 +3172,29 @@
       m.parentNode.classList.toggle('teacher');
       this.textContent = m.parentNode.classList.contains('teacher') ? '학생 화면으로' : '교사용 크게 보기';
     });
+    /* 난이도 칩 — 클릭·키보드(←→/Home/End) 둘 다 지원 */
+    var chips = $$('#diff-pick .dp-chip');
+    chips.forEach(function (b, i) {
+      b.addEventListener('click', function () { A.unlock(); setLevel(+b.getAttribute('data-level')); });
+      b.addEventListener('keydown', function (e) {
+        var j = -1;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % chips.length;
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i + chips.length - 1) % chips.length;
+        else if (e.key === 'Home') j = 0;
+        else if (e.key === 'End') j = chips.length - 1;
+        if (j >= 0) {
+          e.preventDefault();
+          setLevel(+chips[j].getAttribute('data-level'));
+          chips[j].focus();
+        }
+      });
+    });
+    refreshDiffUI();
     $('btn-reset').addEventListener('click', function () {
       if (!global.confirm('이 기기의 아케이드 기록을 지울까요? 되돌릴 수 없어요.')) return;
       global.ArcadeSave.reset(SAVE_KEY);
       loadSave();
+      applySaveLevel(true);   /* 기록을 지우면 난이도도 기본 1단계로 돌아간다 */
       goTitle();
     });
     $('btn-sound').addEventListener('click', toggleSound);
@@ -3146,6 +3240,7 @@
     } catch (e) { }
     [$('btn-sound'), $('btn-sound2')].forEach(function (b) { if (b) b.textContent = soundOn ? '🔊' : '🔇'; });
     bind();
+    applySaveLevel(true);
     goTitle();
     global.requestAnimationFrame(frame);
   }
@@ -3155,6 +3250,9 @@
     try { q = new URLSearchParams(window.location.search); } catch (e) { q = null; }
     var m = q ? (q.get('mode') || '').toLowerCase() : '';
     var st = q ? parseInt(q.get('st'), 10) : 0;
+    var lv = q ? parseInt(q.get('lv'), 10) : 0;
+    /* ?lv=2 는 이 기기 세이브를 건드리지 않고 2단계를 바로 열어 본다(수업·검수용) */
+    if (lv === 1 || lv === 2) setLevel(lv, true);
     if (m === 'ta' || m === 'timeattack') { startTimeAttack(); }
     else if (m === 'endless') { startEndless(); }
     else if (m === 'challenge') { startChallenge(); }

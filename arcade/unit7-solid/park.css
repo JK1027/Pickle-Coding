@@ -132,6 +132,37 @@ a.back:hover{color:var(--pk-ink) !important;border-color:#bcd6ef !important}
 .mode-card span{color:var(--pk-dim) !important}
 .t-modes{gap:10px}
 
+/* ---------------------------------------------------------------- 난이도 선택
+   1단계(쉬움) / 2단계(도전) — 타이틀에서 바로 고른다. 기본값은 1단계. */
+.diff-pick{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:12px}
+.dp-k{font-size:11px;font-weight:900;letter-spacing:.04em;color:var(--pk-dim);margin-right:1px}
+.dp-chip{
+  display:inline-flex;align-items:baseline;gap:5px;padding:6px 12px;border-radius:999px;
+  border:1.5px solid var(--pk-line2,#dfe9f4);background:#fff;color:var(--pk-ink);cursor:pointer;
+  box-shadow:0 3px 0 #e6eef7;transition:transform .14s,box-shadow .14s,border-color .18s,background .18s;
+}
+.dp-chip b{font-size:13px;font-weight:900;letter-spacing:-.01em;color:var(--pk-ink)}
+.dp-chip em{font-style:normal;font-size:10.5px;font-weight:800;color:var(--pk-dim)}
+.dp-chip:hover{border-color:var(--pk-gold,#ffc53d) !important;background:#fffdf4;transform:translateY(-1px)}
+.dp-chip:active{transform:translateY(1px);box-shadow:0 1px 0 #e6eef7}
+.dp-chip:focus-visible{outline:3px solid #146aa8;outline-offset:2px}
+.dp-chip.on{
+  background:linear-gradient(180deg,#ffe27a,#ffc53d) !important;border-color:#f2b52c !important;
+  box-shadow:0 4px 0 #d99a00,0 8px 16px rgba(224,163,0,.22);
+}
+.dp-chip.on b{color:#3a2500}
+.dp-chip.on em{color:#7a5300}
+.dp-chip.on::after{content:"✓";font-size:11px;font-weight:900;color:#7a5300}
+.dp-note{font-size:10.5px;font-weight:700;color:var(--pk-dim)}
+
+/* HUD 난이도 배지 — 좁은 화면에서도 이름(hud-name)만 숨기고 이 배지는 남긴다 */
+.hud-lv{
+  flex:0 0 auto;font-style:normal;font-size:9.5px;font-weight:900;letter-spacing:.01em;line-height:1.4;
+  color:#7a5300;background:linear-gradient(180deg,#fff6d6,#ffe28c);
+  border:1.5px solid #ffd166;border-radius:8px;padding:1px 5px;white-space:nowrap;
+}
+.hud-lv.lv2{color:#7a2b3c;background:linear-gradient(180deg,#ffeef2,#ffd3dd);border-color:#ffb3c1}
+
 /* ---------------------------------------------------------------- HUD */
 .hud{
   background:rgba(255,255,255,.86) !important;
@@ -429,6 +460,12 @@ body.fever .hud-squad b{color:#8a6100 !important}
   .canvas-wrap{border-radius:22px !important;box-shadow:0 0 0 7px #fff,0 0 0 8px var(--pk-line),0 18px 34px rgba(31,71,110,.18) !important}
   .intro-wrap{padding:16px 15px 15px;border-radius:22px}
   .hud{border-radius:14px;padding:7px 8px !important}
+  .diff-pick{margin-top:8px;gap:6px}
+  .dp-k{display:none}
+  .dp-chip{padding:5px 10px}
+  .dp-chip b{font-size:12px}
+  .dp-note{display:none}
+  .hud-lv{font-size:8.5px;padding:1px 4px;border-radius:6px}
   .gate-btn{border-radius:16px !important}
   .boss-row button{font-size:19px}
 }

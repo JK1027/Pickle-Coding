@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#f6e7cf">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fff3c9'/%3E%3Cpath d='M7 11.5 L16 7 L25 11.5 V20.5 L16 25 L7 20.5 Z' fill='none' stroke='%230f9c86' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M7 11.5 L16 16 L25 11.5 M16 16 V25' fill='none' stroke='%230f9c86' stroke-width='1.4' opacity='.55'/%3E%3Ccircle cx='16' cy='16' r='2.2' fill='%23e0961a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../css/arcade.css?v=3">
-<link rel="stylesheet" href="./park.css?v=8">
-<link rel="stylesheet" href="./css/theme.css?v=24">
+<link rel="stylesheet" href="./park.css?v=9">
+<link rel="stylesheet" href="./css/theme.css?v=25">
 <style>
   /* ================= 세로 아케이드 캐비닛 셸 ================= */
   :root{--zgreen:#2f9fe0;--zpurple:#8f7be8;--zred:#e2576f}
@@ -109,6 +109,12 @@
           <span>돌리기 · 베기 · 붓기</span>
           <span>콤보 · 피버 ×2</span>
         </div>
+        <div class="diff-pick" id="diff-pick" data-level="1" role="radiogroup" aria-label="난이도 선택" aria-describedby="diff-note">
+          <span class="dp-k">난이도</span>
+          <button class="dp-chip on" type="button" data-level="1" role="radio" aria-checked="true" tabindex="0" aria-label="1단계 쉬움 — 개념 확인 주문, 작업 시간 1.5배, 돌리기 관정 70%"><b>1단계</b><em>쉬움</em></button>
+          <button class="dp-chip" type="button" data-level="2" role="radio" aria-checked="false" tabindex="-1" aria-label="2단계 도전 — 기존 주문과 원래 작업 시간, 빠른 손맛"><b>2단계</b><em>도전</em></button>
+          <span class="dp-note" id="diff-note">개념 확인 주문 · 작업 시간 1.5배 · 돌리기 70%</span>
+        </div>
         <div class="t-cta">
           <button class="btn lime xl" id="btn-start" type="button">공방 가동 <span class="k">Enter</span></button>
           <button class="btn xl" id="btn-continue" type="button">이어하기</button>
@@ -151,7 +157,7 @@
     <div class="hud" id="hud">
       <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
       <button class="icon-btn" id="btn-guide" aria-label="조작·공식 가이드">?</button>
-      <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">튜토리얼</span></div>
+      <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">튜토리얼</span><i class="hud-lv lv1" id="hud-lv" title="1단계(쉬움)">1단계</i></div>
       <span class="combo-chip" id="combo-chip">콤보 <b>×0</b></span>
       <span class="fever-badge" id="fever-badge">FEVER ×2</span>
       <span class="hud-prog" id="hud-prog">1/30</span>
@@ -305,6 +311,7 @@
     <div class="help-row"><span>출고 · 접기 · 확인</span><kbd>Enter</kbd></div>
     <div class="help-row"><span>다시 처리하기</span><kbd>R</kbd></div>
     <div class="help-row"><span>일시정지 · 나가기</span><kbd>✕ / Esc</kbd></div>
+    <div class="help-row"><span>지금 단계</span><kbd id="help-level">1단계(쉬움) — 개념 확인 주문 · 작업 시간 1.5배 · 돌리기 70%</kbd></div>
     <div class="help-formula">
       <p class="hf-lb">7단원 한눈에</p>
       <ul>
@@ -341,9 +348,9 @@
 <script>window.__errs=[];addEventListener('error',function(e){window.__errs.push((e.message||'')+' @'+(e.filename||'')+':'+(e.lineno||''))});addEventListener('unhandledrejection',function(e){window.__errs.push('rejection '+e.reason)});</script>
 <script src="../js/save.js?v=2"></script>
 <script src="../js/report.js?v=6"></script>
-<script src="./js/data.js?v=6"></script>
+<script src="./js/data.js?v=7"></script>
 <script src="./js/render3d.js?v=3"></script>
 <script src="./js/audio.js?v=7"></script>
-<script src="./js/engine.js?v=88"></script>
+<script src="./js/engine.js?v=89"></script>
 </body>
 </html>

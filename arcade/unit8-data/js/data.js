@@ -484,8 +484,10 @@
               { stem: '3', leaves: [1] }
             ]
           },
-          spots: [{ r: 1, k: 2 }],
-          answer: 0,
+          /* 잎 하나하나가 모두 탭 대상 — 아무 잎이나 눌러도 바로 피드백이 온다 */
+          spots: [{ r: 0, k: 0 }, { r: 0, k: 1 }, { r: 0, k: 2 }, { r: 1, k: 0 }, { r: 1, k: 1 }, { r: 1, k: 2 },
+            { r: 2, k: 0 }, { r: 2, k: 1 }, { r: 2, k: 2 }, { r: 3, k: 0 }],
+          answer: 5,
           code: 'stem-leaf-swap'
         },
         {
@@ -589,8 +591,8 @@
             ],
             foot: '합계 10'
           },
-          spots: [{ r: 2, c: 2 }],
-          answer: 0,
+          spots: [{ r: 0, c: 2 }, { r: 1, c: 2 }, { r: 2, c: 2 }, { r: 3, c: 2 }],
+          answer: 2,
           code: 'class-value'
         }
       ]
@@ -693,7 +695,7 @@
             ],
             foot: '합계 10  |  100'
           },
-          spots: [{ foot: true }],
+          spots: [{ foot: true }, { r: 1, c: 2 }],
           answer: 0,
           code: 'relative-sum-100'
         },

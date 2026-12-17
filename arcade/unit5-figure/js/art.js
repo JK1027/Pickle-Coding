@@ -382,6 +382,12 @@
         { color: 'rgba(20,120,126,0.30)', lw: 1.6, dash: [5, 5] });
       line(ctx, G, 0, 0, bx, by, { color: 'rgba(13,95,102,0.9)', lw: 3 });
     }
+    if (sc.mid) {
+      /* 선분 AB 와 한가운데 점 M — 중점 개념 확인(1단계)용 */
+      line(ctx, G, 0, 0, bx, by, { color: 'rgba(13,95,102,0.9)', lw: 3 });
+      dot(ctx, G, bx / 2, by / 2, '#e0950f', Math.max(3.4, G.R * 0.019));
+      label(ctx, G, bx / 2 - Math.sin(a) * 0.115, by / 2 + Math.cos(a) * 0.115, 'M', '#a97500');
+    }
     dot(ctx, G, 0, 0, '#0d5f66');
     dot(ctx, G, bx, by, '#0d5f66');
     label(ctx, G, bx + Math.cos(a) * 0.085 - Math.sin(a) * 0.02, by + Math.sin(a) * 0.085 + Math.cos(a) * 0.02, sc.nameB || 'B', '#0d5f66');

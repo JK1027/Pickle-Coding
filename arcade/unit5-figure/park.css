@@ -124,6 +124,30 @@ a.back:hover{color:var(--pk-ink);border-color:#bcd6ef}
 .t-reset{margin-top:4px;background:none;border:none;color:var(--pk-dim);font-size:11px;text-decoration:underline;cursor:pointer;padding:4px 0;align-self:flex-start}
 .t-reset:hover{color:#e2576f}
 
+/* ---------------------------------------------------------------- 난이도 선택
+   1단계(쉬움) / 2단계(도전) — 잠금 없이 둘 다 바로 고른다. 기본은 1단계. */
+.diff-pick{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:14px}
+.dp-k{font-size:11px;font-weight:900;letter-spacing:.04em;color:var(--pk-dim);margin-right:1px}
+.dp-chip{
+  display:inline-flex;align-items:baseline;gap:5px;padding:7px 13px;border-radius:999px;
+  border:1.5px solid var(--pk-line2);background:#fff;color:var(--pk-ink);cursor:pointer;
+  box-shadow:0 3px 0 #e6eef7;transition:transform .14s,box-shadow .14s,border-color .18s,background .18s;
+  -webkit-tap-highlight-color:transparent;
+}
+.dp-chip b{font-size:13px;font-weight:900;letter-spacing:-.01em;color:var(--pk-ink)}
+.dp-chip em{font-style:normal;font-size:10.5px;font-weight:800;color:var(--pk-dim)}
+.dp-chip:hover{border-color:var(--pk-gold) !important;background:#fffdf4;transform:translateY(-1px)}
+.dp-chip:active{transform:translateY(1px);box-shadow:0 1px 0 #e6eef7}
+.dp-chip.on{
+  background:linear-gradient(180deg,#ffe27a,#ffc53d) !important;border-color:#f2b52c !important;
+  box-shadow:0 4px 0 #d99a00,0 8px 16px rgba(224,163,0,.22);
+}
+.dp-chip.on b{color:#3a2500}
+.dp-chip.on em{color:#7a5300}
+.dp-chip.on::after{content:"✓";font-size:11px;font-weight:900;color:#7a5300}
+.dp-chip:focus-visible{outline:2px solid var(--pk-sky);outline-offset:2px}
+.dp-note{font-size:10.5px;font-weight:700;color:var(--pk-dim)}
+
 /* ---------------------------------------------------------------- HUD */
 .hud{position:relative;z-index:20;flex:0 0 auto;display:flex;align-items:center;flex-wrap:wrap;gap:5px;
   background:rgba(255,255,255,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
@@ -133,6 +157,11 @@ a.back:hover{color:var(--pk-ink);border-color:#bcd6ef}
 .hud-stage{display:flex;align-items:center;gap:5px;min-width:0}
 .hud-stage b{font-size:15px;color:#c48d00;flex:0 0 auto;font-weight:900}
 .hud-stage span{font-size:12px;color:var(--pk-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:24vw;font-weight:700}
+.hud-lv{
+  flex:0 0 auto;font-family:inherit;font-size:9.5px;font-weight:900;letter-spacing:.01em;line-height:1.4;
+  color:#7a5300;background:linear-gradient(180deg,#fff6d6,#ffe28c);
+  border:1.5px solid #ffd166;border-radius:8px;padding:2px 6px;
+}
 .dots{display:flex;gap:4px;align-items:center;flex:0 0 auto}
 .pdot{width:10px;height:4px;border-radius:99px;background:#dfe8f2;transition:.3s}
 .pdot.done{background:#8fd8c9}
@@ -525,6 +554,12 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .t-copy .lead{font-size:13px;margin-top:12px}
   .t-copy .facts{margin-top:12px}
   .t-cta{margin-top:16px}
+  .diff-pick{margin-top:11px;gap:6px}
+  .dp-note{display:none}
+  .dp-chip{padding:6px 11px}
+  .dp-chip b{font-size:12.5px}
+  .dp-chip em{font-size:9.5px}
+  .hud-lv{font-size:9px;padding:2px 4px;border-radius:7px}
   .t-modes{grid-template-columns:1fr}
   .canvas-wrap{border-radius:18px;box-shadow:0 0 0 5px #fff,0 0 0 6px var(--pk-line),0 14px 28px rgba(31,71,110,.18)}
   #cv{border-radius:18px}

@@ -40,6 +40,10 @@
       tag: '조준 방향', label: '방향을 놓쳐 빗나감',
       note: '시작점에서 목표 점까지 곧게 잇는 방향을 먼저 눈으로 그어 보세요.'
     },
+    'midpoint': {
+      tag: '중점', label: '중점·꼭짓점·교점 혼동',
+      note: '선분의 한가운데를 똑같이 나누는 점이 중점이에요. 두 변이 만나는 점은 꼭짓점, 두 선이 만나는 점은 교점입니다.'
+    },
 
     /* ② 각과 맞꼭지각 */
     'angle-type': {
@@ -441,6 +445,246 @@
     }
   ];
 
+  /* ================================================================ 1단계 · 쉬움
+     개념 확인용 문항. 2~3단계 연쇄 계산(180°−60° 같은 것도 한 번만)과 복합 함정을
+     걷어 내고, 한 문항에 개념 하나만 묻는다. 조준 문항은 정답 하나 + 함정 둘로 줄여
+     도형을 보고 방향을 고르는 데 집중하게 한다.
+     2단계(도전)는 위 STAGES 그대로이고, 1단계는 여기 EASY 블록이 있는 스테이지만
+     갈아 끼운다(makeEasy). 정답 크리스탈은 스테이지마다 정확히 1개, 각도 중복 없음. */
+  var EASY = {
+    /* ============================================ ① 점·선·면 · 직선/반직선/선분 */
+    s1: {
+      missions: [
+        pick('㉠처럼 A와 B를 지나 <b>양쪽으로 끝없이</b> 뻗는 빛의 이름은?',
+          { t: 'beam', type: 'line', ang: 55 },
+          [P('직선 AB'), O('반직선 AB', 'line-name'), O('선분 AB', 'segment-ray')], 'line-name'),
+
+        pick('㉠처럼 A에서 시작해 B 쪽으로만 뻗는 빛의 이름은?',
+          { t: 'beam', type: 'rayAB', ang: 55 },
+          [P('반직선 AB'), O('직선 AB', 'line-name'), O('선분 AB', 'segment-ray')], 'line-name'),
+
+        pick('㉠처럼 A와 B <b>사이에서 끝나는</b> 빛의 이름은?',
+          { t: 'beam', type: 'seg', ang: 55 },
+          [P('선분 AB'), O('직선 AB', 'line-name'), O('반직선 AB', 'segment-ray')], 'segment-ray'),
+
+        pick('점이 움직인 자취는 무엇인가?',
+          { t: 'points', ang: 55, len: 0.40, nameA: 'A', nameB: 'B', quiet: true },
+          [P('선'), O('면', 'point-line-face'), O('점', 'point-line-face')], 'point-line-face'),
+
+        pick('선이 움직인 자취는 무엇인가?',
+          { t: 'points', ang: 55, len: 0.40, nameA: 'A', nameB: 'B', quiet: true },
+          [P('면'), O('선', 'point-line-face'), O('각', 'point-line-face')], 'point-line-face'),
+
+        pick('선분 AB의 <b>한가운데</b>를 똑같이 나누는 점 <b>M</b>의 이름은?',
+          { t: 'points', ang: 30, len: 0.74, nameA: 'A', nameB: 'B', quiet: true, mid: true },
+          [P('중점'), O('꼭짓점', 'midpoint'), O('교점', 'midpoint')], 'midpoint'),
+
+        aim('점 A에서 점 B를 지나 <b>B 너머</b>로 — <b>반직선 AB</b>를 조준하라',
+          { t: 'points', ang: 55, len: 0.44, nameA: 'A', nameB: 'B' },
+          [OK(55, 0.80), A(235, 0.62, 'ray-direction'), A(140, 0.60, 'ray-direction')]),
+
+        aim('B에서 A 쪽으로 뻗는 빛 — <b>반직선 BA</b>를 조준하라',
+          { t: 'points', ang: 55, len: 0.44, nameA: 'A', nameB: 'B' },
+          [OK(235, 0.80), A(55, 0.62, 'ray-direction'), A(325, 0.60, 'ray-direction')]),
+
+        pick('선분 AB를 <b>양쪽으로 끝없이</b> 늘인 것은?',
+          { t: 'beam', type: 'seg', ang: 55 },
+          [P('직선 AB'), O('반직선 AB', 'segment-ray'), O('선분 AB', 'segment-ray')], 'segment-ray')
+      ]
+    },
+
+    /* ================================================== ② 각과 맞꼭지각 */
+    s2: {
+      missions: [
+        pick('빛나는 각은 어떤 각인가?',
+          { t: 'angle', a: 65, label: '65°' },
+          [P('예각'), O('직각', 'angle-type'), O('둔각', 'angle-type')], 'angle-type'),
+
+        pick('빛나는 각은 어떤 각인가?',
+          { t: 'angle', a: 90, label: '90°' },
+          [P('직각'), O('예각', 'angle-type'), O('둔각', 'angle-type')], 'angle-type'),
+
+        pick('빛나는 각은 어떤 각인가?',
+          { t: 'angle', a: 130, label: '130°' },
+          [P('둔각'), O('예각', 'angle-type'), O('직각', 'angle-type')], 'angle-type'),
+
+        pick('직선처럼 곧게 펴진 <b>180°</b>의 각은?',
+          { t: 'angle', a: 180, label: '180°' },
+          [P('평각'), O('직각', 'angle-type'), O('둔각', 'angle-type')], 'angle-type'),
+
+        pick('빛나는 <b>60°</b>와 직선 위에서 <b>이웃한 각</b>의 크기는?',
+          cross(60, 0, 60, '60°'),
+          [P('120°'), O('60°', 'vertical-sum'), O('30°', 'vertical-sum')], 'vertical-sum'),
+
+        aim('빛나는 <b>50°</b>의 맞꼭지각을 조준하라',
+          cross(50, 0, 50, '50°'),
+          [OK(205, 0.68), A(25, 0.68, 'vertical-misid'), A(115, 0.66, 'adjacent-as-vertical')]),
+
+        aim('빛나는 <b>70°</b>의 맞꼭지각을 조준하라',
+          cross(70, 0, 70, '70°'),
+          [OK(215, 0.68), A(35, 0.68, 'vertical-misid'), A(125, 0.66, 'adjacent-as-vertical')]),
+
+        pick('맞꼭지각의 크기는?',
+          cross(50, 0, 50, '50°'),
+          [P('서로 같다'), O('합이 180°다', 'vertical-sum'), O('서로 다르다', 'vertical-sum')], 'vertical-sum'),
+
+        pick('각이 <b>90°</b>일 때 두 직선의 관계는?',
+          { t: 'lines', a1: 0, a2: 90 },
+          [P('수직이다'), O('평행이다', 'perpendicular'), O('만나지 않는다', 'perpendicular')], 'perpendicular')
+      ]
+    },
+
+    /* ============================================ ③ 평행선과 동위각·엇각 */
+    s3: {
+      missions: [
+        pick('평행한 두 직선에서 <b>동위각</b>의 크기는?',
+          parallel(130),
+          [P('서로 같다'), O('서로 다르다', 'parallel-assumed'), O('합이 180°다', 'same-side-interior')], 'parallel-condition'),
+
+        aim('빛나는 <b>50°</b>의 <b>동위각</b>을 조준하라',
+          parallel(130),
+          [OK(335, 0.55), A(155, 0.55, 'corresponding-alternate'), A(65, 0.52, 'same-side-interior')]),
+
+        aim('빛나는 <b>50°</b>의 <b>엇각</b>을 조준하라',
+          parallel(130),
+          [OK(155, 0.55), A(335, 0.55, 'corresponding-alternate'), A(245, 0.52, 'corresponding-alternate')]),
+
+        pick('동위각의 크기가 서로 같으면 두 직선은?',
+          parallel(130),
+          [P('평행하다'), O('수직이다', 'parallel-condition'), O('알 수 없다', 'parallel-condition')], 'parallel-condition'),
+
+        aim('빛나는 <b>60°</b>의 <b>동위각</b>을 조준하라',
+          parallel(120),
+          [OK(330, 0.55), A(150, 0.55, 'corresponding-alternate'), A(60, 0.52, 'same-side-interior')]),
+
+        aim('빛나는 <b>70°</b>의 <b>동위각</b>을 조준하라',
+          parallel(110),
+          [OK(325, 0.55), A(145, 0.55, 'corresponding-alternate'), A(55, 0.52, 'same-side-interior')]),
+
+        pick('<b>엇각</b>은 어느 자리에 있는 두 각인가?',
+          parallel(130),
+          [P('서로 반대쪽 안쪽'), O('같은 쪽 같은 위치', 'corresponding-alternate'), O('같은 쪽 안쪽', 'same-side-vs-alternate')], 'corresponding-alternate'),
+
+        aim('빛나는 <b>40°</b>의 <b>엇각</b>을 조준하라',
+          parallel(140),
+          [OK(160, 0.55), A(340, 0.55, 'corresponding-alternate'), A(250, 0.52, 'corresponding-alternate')]),
+
+        pick('두 직선이 <b>평행하지 않을 때</b> 동위각의 크기는?',
+          { t: 'parallel', phi: 124, givenLabel: '56°', given: 56, y: { m: P_Y, n: N_Y }, dirs: parallel(124).dirs, notParallel: true },
+          [P('서로 다르다'), O('서로 같다', 'parallel-assumed'), O('항상 180°다', 'parallel-condition')], 'parallel-assumed')
+      ]
+    },
+
+    /* ==================================================== ④ 삼각형의 작도 */
+    s4: {
+      missions: [
+        pick('세 막대 <b>3, 4, 5</b>로 삼각형이 만들어지는가?',
+          { t: 'triangle', lens: [3, 4, 5] },
+          [P('만들어진다'), O('만들어지지 않는다', 'triangle-inequality')], 'triangle-inequality', { assemble: true }),
+
+        pick('세 막대 <b>4, 5, 6</b>으로 삼각형이 만들어지는가?',
+          { t: 'triangle', lens: [4, 5, 6] },
+          [P('만들어진다'), O('만들어지지 않는다', 'triangle-inequality')], 'triangle-inequality', { assemble: true }),
+
+        pick('세 막대 <b>5, 5, 9</b>로 삼각형이 만들어지는가?',
+          { t: 'triangle', lens: [5, 5, 9] },
+          [P('만들어진다'), O('만들어지지 않는다', 'triangle-inequality')], 'triangle-inequality', { assemble: true }),
+
+        pick('세 막대 <b>2, 3, 6</b>으로 삼각형이 만들어지는가?',
+          { t: 'triangle', lens: [2, 3, 6] },
+          [O('만들어진다', 'triangle-inequality'), P('만들어지지 않는다')], 'triangle-inequality', { assemble: true }),
+
+        pick('세 막대 <b>1, 2, 3</b>으로 삼각형이 만들어지는가?',
+          { t: 'triangle', lens: [1, 2, 3] },
+          [O('만들어진다', 'triangle-inequality-equal'), P('만들어지지 않는다')], 'triangle-inequality-equal', { assemble: true }),
+
+        pick('세 막대 <b>2, 8, 5</b>로 삼각형이 만들어지는가?',
+          { t: 'triangle', lens: [2, 8, 5] },
+          [O('만들어진다', 'triangle-inequality'), P('만들어지지 않는다')], 'triangle-inequality', { assemble: true }),
+
+        pick('가장 긴 막대가 <b>9</b>일 때, 나머지 두 막대의 길이의 합은?',
+          { t: 'triangle', lens: [9, '?', '?'] },
+          [P('9보다 커야 한다'), O('9와 같아도 된다', 'triangle-inequality-equal'), O('9보다 작아도 된다', 'triangle-inequality')], 'triangle-inequality'),
+
+        pick('길이나 각을 <b>그대로 옮길 때</b> 쓰는 도구는?',
+          { t: 'tools' },
+          [P('컴퍼스'), O('눈금 없는 자', 'compass-role'), O('각도기', 'compass-role')], 'compass-role'),
+
+        pick('<b>곧은 선을 긋는</b> 데 쓰는 도구는?',
+          { t: 'tools' },
+          [P('눈금 없는 자'), O('컴퍼스', 'compass-role'), O('각도기', 'compass-role')], 'compass-role')
+      ]
+    },
+
+    /* ============================================= ⑤ 삼각형의 합동 조건 + 보스 */
+    s5: {
+      missions: [
+        pick('세 변이 각각 같을 때 — 어느 조건으로 합동인가?',
+          { t: 'congruence', parts: 'SSS' },
+          [P('SSS'), O('SAS', 'congruence-condition'), O('ASA', 'congruence-condition')], 'congruence-condition'),
+
+        pick('두 변과 <b>그 끼인각</b>이 같을 때 — 어느 조건인가?',
+          { t: 'congruence', parts: 'SAS' },
+          [P('SAS'), O('SSS', 'congruence-condition'), O('ASA', 'congruence-condition')], 'congruence-condition'),
+
+        pick('한 변과 <b>그 양 끝각</b>이 같을 때 — 어느 조건인가?',
+          { t: 'congruence', parts: 'ASA' },
+          [P('ASA'), O('SAS', 'congruence-condition'), O('SSS', 'congruence-condition')], 'congruence-condition'),
+
+        pick('두 변과 <b>끼인각이 아닌</b> 한 각이 같을 때 — 합동인가?',
+          { t: 'congruence', parts: 'SSA' },
+          [P('합동이라 말할 수 없다'), O('SAS이므로 합동', 'ssa-congruent'), O('SSS이므로 합동', 'congruence-condition')], 'ssa-congruent'),
+
+        pick('<b>세 각</b>이 각각 같을 때 — 합동인가?',
+          { t: 'congruence', parts: 'AAA' },
+          [P('합동이라 말할 수 없다'), O('ASA이므로 합동', 'aaa-congruent'), O('SSS이므로 합동', 'congruence-condition')], 'aaa-congruent'),
+
+        pick('<b>△ABC ≡ △DEF</b>일 때, 변 <b>AB</b>에 대응하는 변은?',
+          { t: 'congruence', parts: 'SSS', lens: [3, 4, 5] },
+          [P('변 DE'), O('변 EF', 'congruence-parts'), O('변 DF', 'congruence-parts')], 'congruence-parts'),
+
+        pick('<b>△ABC ≡ △DEF</b>일 때, <b>∠B</b>에 대응하는 각은?',
+          { t: 'congruence', parts: 'SAS', lens: [4, 5] },
+          [P('∠E'), O('∠D', 'congruence-parts'), O('∠F', 'congruence-parts')], 'congruence-parts'),
+
+        pick('합동인 두 삼각형에 대한 설명으로 알맞은 것은?',
+          { t: 'congruence', parts: 'SSS' },
+          [P('모양과 크기가 모두 같다'), O('모양만 같다', 'aaa-congruent'), O('크기만 같다', 'congruence-condition')], 'congruence-condition'),
+
+        pick('한 변 <b>6</b>과 그 양 끝각 <b>40°, 60°</b>가 같다 — 어느 조건인가?',
+          { t: 'congruence', parts: 'ASA', lens: [6] },
+          [P('ASA'), O('SAS', 'congruence-condition'), O('SSA', 'congruence-parts')], 'congruence-condition')
+      ]
+    }
+  };
+
+  /* ---------------------------------------------------------------- 난이도
+     1단계(쉬움) / 2단계(도전). 2단계는 위 STAGES 그대로, 1단계는 EASY 블록을
+     갈아 끼우고 제한 시간을 1.5배로 늘린다(문항·도형·오개념 코드는 그대로 공유). */
+  var LEVELS = [
+    { id: 1, name: '1단계', tag: '쉬움', note: '개념 확인 문항 · 제한 시간 1.5배 · 수정 +1' },
+    { id: 2, name: '2단계', tag: '도전', note: '원래 문항 · 원래 제한 시간' }
+  ];
+
+  function makeEasy(st) {
+    var out = {}, k;
+    for (k in st) if (Object.prototype.hasOwnProperty.call(st, k)) out[k] = st[k];
+    var e = EASY[st.id];
+    if (e) {
+      if (e.missions) out.missions = e.missions;
+      if (e.text) out.text = e.text;
+      if (e.tip) out.tip = e.tip;
+    }
+    out.clock = Math.round((st.clock || 9) * 1.5 * 10) / 10;  /* 한 문항을 보고 생각할 시간 */
+    out.easyOf = st.id;
+    return out;
+  }
+
+  var STAGES_EASY = STAGES.map(makeEasy);
+
+  function stagesFor(lv) { return lv === 1 ? STAGES_EASY : STAGES; }
+  function levelInfo(lv) { return LEVELS[lv === 1 ? 0 : 1]; }
+
   /* ---------------------------------------------------------------- 코스튬 */
   global.ARC5 = {
     unit: 5,
@@ -448,6 +692,10 @@
     title: '레이저 작도',
     subtitle: '크리스탈 기하 공방',
     stages: STAGES,
+    stagesEasy: STAGES_EASY,
+    levels: LEVELS,
+    stagesFor: stagesFor,
+    levelInfo: levelInfo,
     codes: CODES
   };
 })(window);

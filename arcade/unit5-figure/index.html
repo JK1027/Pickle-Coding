@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#eafcf7">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23eafcf7'/%3E%3Cpath d='M6 26L26 6' stroke='%2312a08f' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='3.4' fill='%23ffc53d' stroke='%23c48d00' stroke-width='1.3'/%3E%3Cpath d='M16 16l7-7' stroke='%237ef0d4' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../css/arcade.css?v=3">
-<link rel="stylesheet" href="./park.css?v=6">
+<link rel="stylesheet" href="./park.css?v=7">
 </head>
 <body>
 
@@ -33,6 +33,12 @@
           <span>직선 · 각 · 평행선</span>
           <span>삼각형 작도 · 합동</span>
           <span>약 15~20분</span>
+        </div>
+        <div class="diff-pick" id="diff-pick" data-level="1" role="radiogroup" aria-label="난이도 선택" aria-describedby="diff-note">
+          <span class="dp-k">난이도</span>
+          <button class="dp-chip on" type="button" data-level="1" role="radio" aria-checked="true" tabindex="0" aria-label="1단계 쉬움 — 개념 확인 문항, 한 문항에 1.5배 시간, 수정 하나 더"><b>1단계</b><em>쉬움</em></button>
+          <button class="dp-chip" type="button" data-level="2" role="radio" aria-checked="false" tabindex="-1" aria-label="2단계 도전 — 기존 문항과 원래 제한 시간"><b>2단계</b><em>도전</em></button>
+          <span class="dp-note" id="diff-note">개념 확인 문항 · 한 문항 1.5배 시간 · 수정 +1</span>
         </div>
         <div class="t-cta">
           <button class="btn lime xl" id="btn-start" type="button">작도 시작 <span class="k">Enter</span></button>
@@ -95,6 +101,7 @@
           <button class="icon-btn" id="btn-how2" aria-label="조작·규칙 안내">?</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">점 · 선 · 면</span></div>
           <div class="dots" id="hud-dots"></div>
+          <span class="hud-lv" id="hud-lv" title="1단계 · 쉬움">1단계</span>
           <span class="hud-time" id="hud-time">60</span>
           <div class="hud-res">
             <span class="chip-pill kill" title="파열한 결정"><i>💠</i><b id="res-kills">0/9</b></span>
@@ -219,6 +226,9 @@
     <div class="help-row"><span>일시정지 (한 번 더 누르면 계속)</span><kbd>Esc / ✕</kbd></div>
     <div class="help-row"><span>조작 안내 여닫기</span><kbd>? / H</kbd></div>
     <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
+    <div class="help-row"><span>난이도 — 1단계 쉬움 (기본)</span><kbd>타이틀에서 선택</kbd></div>
+    <div class="help-row"><span>1단계 차이</span><kbd>개념 확인 문항 · 시간 1.5배 · 수정 +1</kbd></div>
+    <div class="help-row"><span>2단계 차이</span><kbd>기존 문항 · 원래 제한 시간</kbd></div>
     <p class="help-note">작도대 가운데 <b>발광기</b>에서 빛이 나갑니다. 화면을 끌면 빛이 따라 돌고, 결정에 가까워지면 <b>딱 붙어요</b>. 탭해서 발사하면 맞은 결정이 <b>파열</b>합니다. 틀린 결정은 그 함정의 이름이 1~2줄로 뜨고, 수정이 하나 깎입니다. 수정이 다 닳아도 수업 모드에서는 <b>수정 수리</b>로 이어집니다.</p>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
   </div>
@@ -229,9 +239,9 @@
 
 <script src="../js/save.js?v=2"></script>
 <script src="../js/report.js?v=6"></script>
-<script src="./js/data.js?v=5"></script>
-<script src="./js/art.js?v=5"></script>
+<script src="./js/data.js?v=6"></script>
+<script src="./js/art.js?v=6"></script>
 <script src="./js/audio.js?v=5"></script>
-<script src="./js/engine.js?v=8"></script>
+<script src="./js/engine.js?v=9"></script>
 </body>
 </html>

@@ -4,6 +4,7 @@
    기획서 arcade/docs/grade3-plan.md §3.2 의 16문항 · 오개념 15종을 그대로 옮겼다.
 
    · 스테이지 5개 · 16문항 (3 + 3 + 3 + 3 + 4)
+   · 난이도: 2단계(도전)=아래 STAGES 원본 16문항 / 1단계(쉬움)=STAGES_EASY 14문항(개념 확인) + 쉬운 생성 풀
    · 라운드 종류
        crush : 빔 크러셔 — 식 카드에 빔을 쏘면 조각이 흩어지고, 같은 차수 조각이
                겹쳐지며 가운데 항이 뭉친다. 결과 접시를 검산해 성문을 연다. (①②③ · 보스 전개)
@@ -157,6 +158,221 @@
     ]
   };
 
+  /* ==================================================== 1단계(쉬움) · 2단계(도전)
+     2단계(도전)는 위 STAGES 원본 그대로 — 16문항 · 원래 제한 시간 · 보스 4문항.
+     1단계(쉬움)는 P2님 기준("어려운 문제 보다는 쉽게 개념 확인하는 정도의 문제")대로
+       · 지수법칙·단항식의 곱셈(작은 지수·한 자리 계수)
+       · (x+a)(x+b), (x±a)² 의 기본 전개
+       · 합과 차의 곱 (x+a)(x−a), 계수 제곱 (2x+1)(2x−1)
+       · 공통인수 크레인(2x), 제곱의 차 x²−9, 완전제곱식 x²+4x+4
+       · 곱이 c, 합이 b인 두 수(작은 수)
+     만 14문항(3+3+3+3+2)으로 묶는다. 큰 계수 (2x²)×(3x), 부스러기 조각 (2x+1)²,
+     근호 (√3+√2)(√3−√2), 공통인수+제곱의 차 2x²−8, a²+b² 변형은 2단계에 남긴다.
+     보스는 4문항 → 2문항(타워 2층). */
+  var STAGES = [S1, S2, S3, S4, S5];
+  var LEVELS = [
+    { id: 1, name: '1단계', tag: '쉬움', note: '개념 확인 14문항 · 제한 시간 1.5배 · 수정 6개 · 보스 2문항' },
+    { id: 2, name: '2단계', tag: '도전', note: '기존 16문항 · 원래 제한 시간 · 수정 5개 · 보스 4문항' }
+  ];
+
+  var EASY = [
+    /* ============================================================ ① 쉬움 */
+    {
+      tip: '<b>x<sup>2</sup> × x<sup>4</sup></b>는 x를 2번·4번 곱한 것 → <b>x<sup>6</sup></b>. <b>3x(x+2)</b>는 3x를 <b>x와 2 둘 다</b>에 곱해 <b>3x<sup>2</sup>+6x</b>.',
+      rounds: [
+        { k: 'card', ex: 'x^2 × x^4', ask: '곱 크러셔가 토해 낸 결과 조각 중 맞는 하나를 골라요',
+          cards: ['x^6', 'x^8', '6x'], ok: 'x^6', out: 'x^6', code: 'pow-add-mult',
+          fb: '곱하면 지수를 더해요. 2+4=6.' },
+        { k: 'card', ex: '2x × 3x', ask: '곱 크러셔가 토해 낸 결과 조각 중 맞는 하나를 골라요',
+          cards: ['6x^2', '6x', '5x^2'], ok: '6x^2', out: '6x^2', code: 'coef-exp-miss',
+          fb: '계수는 2×3=6, 문자는 x·x=x².' },
+        { k: 'crush', ex: '3x(x + 2)', ask: '빔으로 카드를 부수고, 조각을 결과 접시에 올려요',
+          pieces: [{ k: 'x2', c: 3 }, { k: 'x', c: 6 }],
+          ans: { x2: 3, x: 6 }, out: '3x^2 + 6x', code: 'dist-miss',
+          fb: '3x를 x와 2 두 항 모두에 곱했어요.' }
+      ]
+    },
+    /* ============================================================ ② 쉬움 */
+    {
+      tip: '<b>(x+2)<sup>2</sup></b>은 (x+2)(x+2) — 조각이 x<sup>2</sup>, 2x, 2x, 4로 나와요. 2x 두 개를 겹치면 <b>4x</b>. 가운데를 빼먹으면 x<sup>2</sup>+4로 남아 성문이 열리지 않아요.',
+      rounds: [
+        { k: 'crush', ex: '(x + 1)(x + 2)', ask: '같은 차수 조각을 겹쳐 가운데 항을 뭉쳐요',
+          pieces: [{ k: 'x', c: 2 }, { k: 'x2', c: 1 }, { k: 'x', c: 1 }, { k: 'c', c: 2 }],
+          ans: { x2: 1, x: 3, c: 2 }, out: 'x^2 + 3x + 2', code: 'expand-mid-miss',
+          fb: '가운데 항은 2x+x=3x예요.' },
+        { k: 'crush', ex: '(x + 2)^2', ask: '완전제곱식 — 2x 두 조각을 겹쳐요',
+          pieces: [{ k: 'x2', c: 1 }, { k: 'x', c: 2 }, { k: 'x', c: 2 }, { k: 'c', c: 4 }],
+          ans: { x2: 1, x: 4, c: 4 }, out: 'x^2 + 4x + 4', code: 'square-mid-miss',
+          fb: '2×x×2=4x가 가운데에 남아요.' },
+        { k: 'crush', ex: '(x − 3)^2', ask: '부호를 살펴 겹쳐요 — −3x 두 조각',
+          pieces: [{ k: 'x2', c: 1 }, { k: 'x', c: -3 }, { k: 'x', c: -3 }, { k: 'c', c: 9 }],
+          ans: { x2: 1, x: -6, c: 9 }, out: 'x^2 − 6x + 9', code: 'square-mid-miss',
+          fb: '(−3x)+(−3x)=−6x예요.' }
+      ]
+    },
+    /* ============================================================ ③ 쉬움 */
+    {
+      text: '이번 격자에서는 같은 차수 조각 두 개가 <b>서로 지워지며 연기로 사라집니다.</b> 합과 차의 곱에서는 가운데 항이 <b>0</b>이 되어 없어져요.',
+      tip: '<b>(x+2)(x−2)</b> → 2x와 −2x를 겹치면 <b>0</b>이 되어 사라져요. <b>(2x+1)(2x−1)</b>은 (2x)<sup>2</sup>=<b>4x<sup>2</sup></b> — 계수 2도 제곱!',
+      rounds: [
+        { k: 'crush', ex: '(x + 2)(x − 2)', ask: '2x와 −2x를 겹쳐 서로 지우게 해요',
+          pieces: [{ k: 'x', c: 2 }, { k: 'x2', c: 1 }, { k: 'x', c: -2 }, { k: 'c', c: -4 }],
+          ans: { x2: 1, c: -4 }, out: 'x^2 − 4', code: 'diff-square-miss', needAll: true,
+          fb: '가운데 항이 상쇄되어 사라졌어요.' },
+        { k: 'crush', ex: '(x + 5)(x − 5)', ask: '5x와 −5x를 겹쳐 지우고, 수 두 개를 합쳐요',
+          pieces: [{ k: 'x2', c: 1 }, { k: 'x', c: 5 }, { k: 'x', c: -5 }, { k: 'c', c: -25 }],
+          ans: { x2: 1, c: -25 }, out: 'x^2 − 25', code: 'diff-square-miss', needAll: true,
+          fb: '제곱의 차 — x² − 5² = x² − 25예요.' },
+        { k: 'crush', ex: '(2x + 1)(2x − 1)', ask: '계수도 제곱해요 — 2x와 −2x를 겹쳐 지워요',
+          pieces: [{ k: 'x2', c: 4 }, { k: 'x', c: 2 }, { k: 'x', c: -2 }, { k: 'c', c: -1 }],
+          ans: { x2: 4, c: -1 }, out: '4x^2 − 1', code: 'coef-square-miss', needAll: true,
+          fb: '(2x)²=4x², 가운데 항은 2x−2x=0으로 사라져요.' }
+      ]
+    },
+    /* ============================================================ ④ 쉬움 */
+    {
+      tip: '<b>2x<sup>2</sup>+4x</b> → 크레인이 <b>2x</b>를 들면 x+2가 남아요. <b>x<sup>2</sup>−9</b>는 제곱 두 개의 차 → <b>(x+3)(x−3)</b>. <b>x<sup>2</sup>+4x+4</b>는 같은 수 두 번 → <b>(x+2)<sup>2</sup></b>.',
+      rounds: [
+        { k: 'pull', ex: '2x^2 + 4x', ask: '크레인으로 공통인수를 먼저 들어 올려요',
+          crane: { opts: [{ lab: '2x', ok: true }, { lab: 'x', ok: false }, { lab: '2', ok: false }],
+            lift: '2x', after: '2x(x + 2)', code: 'common-factor-miss' },
+          chips: [{ a: 1, b: 2, lab: '(x + 2)', ok: true }, { a: 1, b: 4, lab: '(x + 4)' },
+            { a: 1, b: -2, lab: '(x − 2)' }, { a: 1, b: 1, lab: '(x + 1)' }],
+          slots: 1, target: { x2: 0, x: 1, c: 2 }, out: '2x(x + 2)', code: 'common-factor-miss',
+          fb: '2x로 묶으면 2x²÷2x=x, 4x÷2x=2예요.' },
+        { k: 'pull', ex: 'x^2 − 9', ask: '제곱의 차 — 맞는 괄호 두 개를 끼워요',
+          chips: [{ a: 1, b: 3, lab: '(x + 3)', ok: true }, { a: 1, b: -3, lab: '(x − 3)', ok: true },
+            { a: 1, b: 9, lab: '(x + 9)' }, { a: 1, b: -9, lab: '(x − 9)' }],
+          slots: 2, target: { x2: 1, x: 0, c: -9 }, out: '(x + 3)(x − 3)', code: 'diff-square-factor-miss',
+          fb: '제곱 두 개의 차는 (a+b)(a−b)예요.' },
+        { k: 'pull', ex: 'x^2 + 4x + 4', ask: '곱해서 4, 더해서 4인 두 수를 찾아요',
+          chips: [{ a: 1, b: 2, lab: '(x + 2)', ok: true }, { a: 1, b: 2, lab: '(x + 2)', ok: true },
+            { a: 1, b: 4, lab: '(x + 4)' }, { a: 1, b: 1, lab: '(x + 1)' }, { a: 1, b: -2, lab: '(x − 2)' }],
+          slots: 2, target: { x2: 1, x: 4, c: 4 }, out: '(x + 2)^2', code: 'perfect-square-miss',
+          fb: '같은 수 두 번 — (x+2)²이에요.' }
+      ]
+    },
+    /* ============================================================ ⑤ 쉬움 */
+    {
+      text: '성문 앞 <b>타워</b>가 서 있어요. 한 문제를 풀 때마다 타워가 한 층 올라가고, <b>실수하면 한 층이 무너집니다.</b> 2문제를 버티면 성문이 열려요.',
+      tip: '곱이 <b>3</b>, 합이 <b>4</b>인 두 수는 1과 3 → <b>(x+1)(x+3)</b>. 곱이 <b>−2</b>, 합이 <b>−1</b>이면 부호가 다른 두 수 — −2와 1이에요.',
+      rounds: [
+        { k: 'pull', ex: 'x^2 + 4x + 3', ask: '곱이 3, 합이 4인 두 수를 찾아요',
+          chips: [{ a: 1, b: 1, lab: '(x + 1)', ok: true }, { a: 1, b: 3, lab: '(x + 3)', ok: true },
+            { a: 1, b: 2, lab: '(x + 2)' }, { a: 1, b: 4, lab: '(x + 4)' }, { a: 1, b: -3, lab: '(x − 3)' }],
+          slots: 2, target: { x2: 1, x: 4, c: 3 }, out: '(x + 1)(x + 3)', code: 'sum-product-swap',
+          fb: '곱이 3, 합이 4 — 1과 3이에요.' },
+        { k: 'pull', ex: 'x^2 − x − 2', ask: '곱이 −2, 합이 −1인 두 수를 찾아요',
+          chips: [{ a: 1, b: -2, lab: '(x − 2)', ok: true }, { a: 1, b: 1, lab: '(x + 1)', ok: true },
+            { a: 1, b: 2, lab: '(x + 2)' }, { a: 1, b: -1, lab: '(x − 1)' }, { a: 1, b: -3, lab: '(x − 3)' }],
+          slots: 2, target: { x2: 1, x: -1, c: -2 }, out: '(x − 2)(x + 1)', code: 'sign-factor-miss',
+          fb: '곱이 −2, 합이 −1 — −2와 1이에요.' }
+      ]
+    }
+  ];
+
+  function makeEasy(st, i) {
+    var e = EASY[i];
+    var out = {};
+    Object.keys(st).forEach(function (k) { out[k] = st[k]; });
+    if (e) {
+      ['rounds', 'tip', 'text', 'concept'].forEach(function (k) {
+        if (e[k] !== undefined) out[k] = e[k];
+      });
+    }
+    out.easyOf = i;
+    return out;
+  }
+
+  var STAGES_EASY = STAGES.map(makeEasy);
+  function stagesFor(lv) { return lv === 1 ? STAGES_EASY : STAGES; }
+  function tierInfo(lv) { return LEVELS[lv === 1 ? 0 : 1]; }
+
+  var TOTAL_EASY = 0;
+  STAGES_EASY.forEach(function (st) { TOTAL_EASY += st.rounds.length; });
+
+  /* ---- 1단계(쉬움) 생성 풀 — 타임어택·무한·챌린지용 개념 확인 변형 ----
+     한 개념씩, 작은 계수·작은 수만. 각 문항의 _si 는 사이드 개념 카드용 스테이지 번호. */
+  var EASY_POOL = [
+    /* ① 다항식의 곱셈 */
+    { k: 'card', ex: 'x^3 × x^2', ask: '곱 크러셔가 토해 낸 결과 조각 중 맞는 하나를 골라요',
+      cards: ['x^5', 'x^6', '5x'], ok: 'x^5', out: 'x^5', code: 'pow-add-mult',
+      fb: '곱하면 지수를 더해요. 3+2=5.', _si: 0 },
+    { k: 'card', ex: '3x × 2x^2', ask: '곱 크러셔가 토해 낸 결과 조각 중 맞는 하나를 골라요',
+      cards: ['6x^3', '6x^2', '5x^3'], ok: '6x^3', out: '6x^3', code: 'coef-exp-miss',
+      fb: '계수는 3×2=6, 문자는 x·x²=x³.', _si: 0 },
+    { k: 'crush', ex: '2x(x + 4)', ask: '빔으로 카드를 부수고, 조각을 결과 접시에 올려요',
+      pieces: [{ k: 'x2', c: 2 }, { k: 'x', c: 8 }],
+      ans: { x2: 2, x: 8 }, out: '2x^2 + 8x', code: 'dist-miss',
+      fb: '2x를 x와 4 두 항 모두에 곱했어요.', _si: 0 },
+    { k: 'crush', ex: '4(x − 2)', ask: '빔으로 카드를 부수고, 조각을 결과 접시에 올려요',
+      pieces: [{ k: 'x', c: 4 }, { k: 'c', c: -8 }],
+      ans: { x: 4, c: -8 }, out: '4x − 8', code: 'dist-miss',
+      fb: '4를 x와 −2 두 항 모두에 곱했어요.', _si: 0 },
+    /* ② 곱셈공식 1 */
+    { k: 'card', ex: '(x + 1)^2', ask: '곱 크러셔가 토해 낸 결과 조각 중 맞는 하나를 골라요',
+      cards: ['x^2 + 2x + 1', 'x^2 + 1', 'x^2 + x + 1'], ok: 'x^2 + 2x + 1', out: 'x^2 + 2x + 1', code: 'square-mid-miss',
+      fb: '가운데 항 2×x×1=2x를 넣어요.', _si: 1 },
+    { k: 'crush', ex: '(x + 1)(x + 3)', ask: '같은 차수 조각을 겹쳐 가운데 항을 뭉쳐요',
+      pieces: [{ k: 'x2', c: 1 }, { k: 'x', c: 3 }, { k: 'x', c: 1 }, { k: 'c', c: 3 }],
+      ans: { x2: 1, x: 4, c: 3 }, out: 'x^2 + 4x + 3', code: 'expand-mid-miss',
+      fb: '가운데 항은 3x+x=4x예요.', _si: 1 },
+    { k: 'crush', ex: '(x − 1)^2', ask: '부호를 살펴 겹쳐요 — −x 두 조각',
+      pieces: [{ k: 'x2', c: 1 }, { k: 'x', c: -1 }, { k: 'x', c: -1 }, { k: 'c', c: 1 }],
+      ans: { x2: 1, x: -2, c: 1 }, out: 'x^2 − 2x + 1', code: 'square-mid-miss',
+      fb: '(−x)+(−x)=−2x예요.', _si: 1 },
+    /* ③ 곱셈공식 2 */
+    { k: 'card', ex: '(x + 4)(x − 4)', ask: '곱 크러셔가 토해 낸 결과 조각 중 맞는 하나를 골라요',
+      cards: ['x^2 − 16', 'x^2 + 16', 'x^2 − 8x − 16'], ok: 'x^2 − 16', out: 'x^2 − 16', code: 'diff-square-miss',
+      fb: '합과 차의 곱은 가운데 항이 사라져요.', _si: 2 },
+    { k: 'crush', ex: '(x + 6)(x − 6)', ask: '6x와 −6x를 겹쳐 서로 지우게 해요',
+      pieces: [{ k: 'x2', c: 1 }, { k: 'x', c: 6 }, { k: 'x', c: -6 }, { k: 'c', c: -36 }],
+      ans: { x2: 1, c: -36 }, out: 'x^2 − 36', code: 'diff-square-miss', needAll: true,
+      fb: '가운데 항 6x−6x=0이 되어 사라져요.', _si: 2 },
+    { k: 'crush', ex: '(2x + 3)(2x − 3)', ask: '계수도 제곱해요 — 6x와 −6x를 겹쳐 지워요',
+      pieces: [{ k: 'x2', c: 4 }, { k: 'x', c: 6 }, { k: 'x', c: -6 }, { k: 'c', c: -9 }],
+      ans: { x2: 4, c: -9 }, out: '4x^2 − 9', code: 'coef-square-miss', needAll: true,
+      fb: '(2x)²=4x², 가운데 항은 사라져요.', _si: 2 },
+    /* ④ 인수분해 1 */
+    { k: 'pull', ex: '5x^2 + 10x', ask: '크레인으로 공통인수를 먼저 들어 올려요',
+      crane: { opts: [{ lab: '5x', ok: true }, { lab: '5', ok: false }, { lab: 'x', ok: false }],
+        lift: '5x', after: '5x(x + 2)', code: 'common-factor-miss' },
+      chips: [{ a: 1, b: 2, lab: '(x + 2)', ok: true }, { a: 1, b: 5, lab: '(x + 5)' },
+        { a: 1, b: 10, lab: '(x + 10)' }, { a: 1, b: -2, lab: '(x − 2)' }],
+      slots: 1, target: { x2: 0, x: 1, c: 2 }, out: '5x(x + 2)', code: 'common-factor-miss',
+      fb: '5x로 묶으면 5x²÷5x=x, 10x÷5x=2예요.', _si: 3 },
+    { k: 'pull', ex: 'x^2 − 16', ask: '제곱의 차 — 맞는 괄호 두 개를 끼워요',
+      chips: [{ a: 1, b: 4, lab: '(x + 4)', ok: true }, { a: 1, b: -4, lab: '(x − 4)', ok: true },
+        { a: 1, b: 16, lab: '(x + 16)' }, { a: 1, b: -8, lab: '(x − 8)' }],
+      slots: 2, target: { x2: 1, x: 0, c: -16 }, out: '(x + 4)(x − 4)', code: 'diff-square-factor-miss',
+      fb: '제곱 두 개의 차 — (x+4)(x−4)예요.', _si: 3 },
+    { k: 'pull', ex: 'x^2 + 8x + 16', ask: '곱해서 16, 더해서 8인 두 수를 찾아요',
+      chips: [{ a: 1, b: 4, lab: '(x + 4)', ok: true }, { a: 1, b: 4, lab: '(x + 4)', ok: true },
+        { a: 1, b: 2, lab: '(x + 2)' }, { a: 1, b: 8, lab: '(x + 8)' }],
+      slots: 2, target: { x2: 1, x: 8, c: 16 }, out: '(x + 4)^2', code: 'perfect-square-miss',
+      fb: '곱해서 16, 더해서 8인 두 수는 4와 4예요.', _si: 3 },
+    /* ⑤ 인수분해 2 */
+    { k: 'card', ex: 'x^2 + 7x + 12', ask: '곱 크러셔가 토해 낸 결과 조각 중 맞는 하나를 골라요',
+      cards: ['(x + 3)(x + 4)', '(x + 2)(x + 6)', '(x + 1)(x + 12)'], ok: '(x + 3)(x + 4)', out: '(x + 3)(x + 4)', code: 'sum-product-swap',
+      fb: '곱이 12, 합이 7 — 3과 4예요.', _si: 4 },
+    { k: 'pull', ex: 'x^2 + 6x + 8', ask: '곱이 8, 합이 6인 두 수를 찾아요',
+      chips: [{ a: 1, b: 2, lab: '(x + 2)', ok: true }, { a: 1, b: 4, lab: '(x + 4)', ok: true },
+        { a: 1, b: 1, lab: '(x + 1)' }, { a: 1, b: 8, lab: '(x + 8)' }, { a: 1, b: -2, lab: '(x − 2)' }],
+      slots: 2, target: { x2: 1, x: 6, c: 8 }, out: '(x + 2)(x + 4)', code: 'sum-product-swap',
+      fb: '곱이 8, 합이 6 — 2와 4예요.', _si: 4 },
+    { k: 'pull', ex: 'x^2 − 4x + 3', ask: '곱이 3, 합이 −4인 두 수를 찾아요',
+      chips: [{ a: 1, b: -1, lab: '(x − 1)', ok: true }, { a: 1, b: -3, lab: '(x − 3)', ok: true },
+        { a: 1, b: 1, lab: '(x + 1)' }, { a: 1, b: 3, lab: '(x + 3)' }, { a: 1, b: -4, lab: '(x − 4)' }],
+      slots: 2, target: { x2: 1, x: -4, c: 3 }, out: '(x − 1)(x − 3)', code: 'sign-factor-miss',
+      fb: '곱이 3, 합이 −4 — −1과 −3이에요.', _si: 4 }
+  ];
+
+  /* 챌린지 5문항 — 단계별 대표 함정 문항 */
+  var CHALLENGE_KEYS = {
+    1: ['x^2 × x^4', '(x + 2)^2', '(x + 5)(x − 5)', '2x^2 + 4x', 'x^2 + 4x + 3'],
+    2: ['(x + 3)^2', '(2x + 1)^2', '(√3 + √2)(√3 − √2)', 'x^2 + 6x + 9', 'x^2 − x − 6']
+  };
+
   /* ------------------------------------------------------------- 게임 메타 */
   var DATA = {
     unit: 'g3.2',
@@ -166,7 +382,10 @@
     unitLabel: '중3 · Ⅱ단원 다항식의 곱셈과 인수분해',
     grade: '중3',
     sound: 'arcade.g3.sound',
-    stages: [S1, S2, S3, S4, S5],
+    stages: STAGES,
+    STAGES_EASY: STAGES_EASY, TOTAL_EASY: TOTAL_EASY,
+    stagesFor: stagesFor, tierInfo: tierInfo, tiers: LEVELS,
+    easyPool: EASY_POOL, challengeKeys: CHALLENGE_KEYS,
     codes: CODES
   };
 

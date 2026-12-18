@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fff6e2">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff6e2'/%3E%3Ctext x='16' y='21' font-size='15' font-family='sans-serif' font-weight='700' fill='%2322314a' text-anchor='middle'%3Ex%C2%B2%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../css/arcade.css?v=20">
-<link rel="stylesheet" href="./park.css?v=3">
+<link rel="stylesheet" href="./park.css?v=4">
 </head>
 <body>
 
@@ -29,10 +29,16 @@
         <h1>전개 크러셔<span class="sub">인수분해 머지</span></h1>
         <p class="lead">크림 수정 광산의 <b>성형 공방</b>입니다. 위에서 내려오는 식 카드를 <b>빔 크러셔</b>로 부수면 네 조각이 격자에 흩어져요. <b>같은 차수 조각을 겹쳐</b> 가운데 항을 뭉쳐 결과 접시에 올리세요. 방향이 바뀌면 흩어진 항이 짝을 찾아 <b>괄호로 빨려 들어가 타워</b>가 섭니다.</p>
         <div class="facts">
-          <span>5스테이지 · 16문항</span>
+          <span id="fact-count">5스테이지 · 14문항</span>
           <span>빔 전개 · 조각 합치기</span>
           <span>인수분해 머지 · 타워</span>
           <span>약 18~22분</span>
+        </div>
+        <div class="diff-pick" id="diff-pick" data-level="1" role="radiogroup" aria-label="난이도 선택" aria-describedby="diff-note">
+          <span class="dp-k">난이도</span>
+          <button class="dp-chip on" type="button" data-level="1" role="radio" aria-checked="true" tabindex="0" aria-label="1단계 쉬움 — 개념 확인 14문항, 제한 시간 1.5배, 수정 6개, 보스 2문항"><b>1단계</b><em>쉬움</em></button>
+          <button class="dp-chip" type="button" data-level="2" role="radio" aria-checked="false" tabindex="-1" aria-label="2단계 도전 — 기존 16문항과 원래 제한 시간, 수정 5개, 보스 4문항"><b>2단계</b><em>도전</em></button>
+          <span class="dp-note" id="diff-note">개념 확인 14문항 · 제한 시간 1.5배 · 수정 6개 · 보스 2문항</span>
         </div>
         <div class="t-cta">
           <button class="btn lime xl" id="btn-start" type="button">공방 시작 <span class="k">Enter</span></button>
@@ -96,6 +102,7 @@
         <div class="hud">
           <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">다항식의 곱셈</span></div>
+          <span class="hud-lv lv1" id="hud-lv" title="1단계 · 쉬움">1단계</span>
           <div class="dots" id="hud-dots"></div>
           <span class="hud-time" id="hud-time">60</span>
           <div class="hud-res">
@@ -238,12 +245,13 @@
         <div class="hg"><span>공통인수 들어 올리기</span><b>크레인 보기 탭 · 1~3 · C</b></div>
         <div class="hg"><span>괄호 조각 끼우기</span><b>조각 탭 · 1~5</b></div>
       </div>
+      <div class="help-row"><span>지금 난이도</span><kbd id="help-level">1단계(쉬움)</kbd></div>
       <div class="help-row"><span>조각 선택</span><kbd>1~6</kbd></div>
       <div class="help-row"><span>접시에 올리기</span><kbd>T</kbd></div>
       <div class="help-row"><span>부스러기 통에 버리기</span><kbd>X</kbd></div>
       <div class="help-row"><span>일시정지</span><kbd>Esc · ⏸</kbd></div>
       <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
-      <p class="help-note">같은 차수 조각끼리만 겹쳐서 하나로 뭉쳐요. 겹친 결과가 0이면 <b>연기와 함께 사라집니다.</b> 결과 접시에는 <b>차수마다 한 조각씩</b>만 올라가요.</p>
+      <p class="help-note">같은 차수 조각끼리만 겹쳐서 하나로 뭉쳐요. 겹친 결과가 0이면 <b>연기와 함께 사라집니다.</b> 결과 접시에는 <b>차수마다 한 조각씩</b>만 올라가요.<br><b>1단계(쉬움)</b>은 개념 확인 14문항·제한 시간 1.5배·수정 6개·오답 허용 4회·보스 2문항, <b>2단계(도전)</b>은 기존 16문항·수정 5개·보스 4문항 그대로예요. 단계는 타이틀 화면에서 바꿉니다.</p>
     </div>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
   </div>
@@ -254,9 +262,9 @@
 
 <script src="../../js/save.js?v=2"></script>
 <script src="../../js/report.js?v=19"></script>
-<script src="./js/data.js?v=1"></script>
+<script src="./js/data.js?v=2"></script>
 <script src="./js/art.js?v=2"></script>
 <script src="./js/audio.js?v=1"></script>
-<script src="./js/engine.js?v=4"></script>
+<script src="./js/engine.js?v=5"></script>
 </body>
 </html>

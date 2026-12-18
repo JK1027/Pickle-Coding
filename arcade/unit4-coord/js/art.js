@@ -9,6 +9,7 @@
   'use strict';
 
   var A = {};
+  A._boards = {};          /* 구운 베젤 캐시 — 크기별 최근 2장 */
   var BASE = './assets/';
 
   function img(src) { var i = new Image(); i.src = src; return i; }
@@ -94,36 +95,153 @@
   A.wx = function (G, wx) { return G.ox + wx * G.u; };
   A.wy = function (G, wy) { return G.oy - wy * G.u; };
 
-  /* 패널 뒤에 깔릴 흐림 배경 — 레이아웃이 바뀔 때 한 번만 만든다 */
-  A.buildPanelBg = function (G, useTall) {
+  /* ------------------------------------------------------------------ 베젤 굽기
+     베젤·유리·광택·브래킷은 판이 도는 동안 전혀 변하지 않는데, 예전에는 매 프레임
+     캔버스 전체 크기로 shadowBlur(18px)·그라디언트 3장·중첩 스트로크를 다시 그렸다.
+     1920×945에서 이것 하나가 60fps를 30fps로 떨어뜨렸으므로, 레이아웃이 바뀔 때
+     한 번만 오프스크린에 구워 두고 프레임마다 drawImage 1회로 그린다.
+     열쇠는 (화면 크기 · dpr · 배경 종류) — 위치는 G.px/G.py 상대라 재사용된다. */
+  A.buildPanelBg = function (G, useTall, dpr) {
+    dpr = dpr || 1;
+    var pw = Math.max(60, Math.round(G.pw)), ph = Math.max(60, Math.round(G.ph));
+    var key = pw + 'x' + ph + '@' + dpr + (useTall ? 't' : 'w');
+    /* 레이더 판(격자 화면)과 상황 그래프 화면은 패널 크기가 달라 키가 다르다.
+       타임어택처럼 두 화면이 번갈아 나오는 모드에서 매번 다시 긁지 않도록 2장까지
+       들고 있는다(서로 다른 크기는 최근 2개만 유지). */
+    var hit = A._boards[key];
+    if (hit) {
+      A._board = hit.cv; A._boardPad = hit.pad; A._boardDpr = hit.dpr; A._boardKey = key;
+      return;
+    }
+
     var im = useTall ? A.bg.tall : A.bg.wide;
     var ok = useTall ? A.bg.okT : A.bg.okW;
-    var pad = 40;
-    var w = Math.max(60, Math.round(G.pw + pad * 2)), h = Math.max(60, Math.round(G.ph + pad * 2));
+    var bez = Math.max(9, Math.min(pw, ph) * 0.019);
+    var pad = Math.ceil(bez + 34);            /* 그림자·베젤이 잘리지 않을 여유 */
+    var W = pw + pad * 2, H = ph + pad * 2;
     var cv = document.createElement('canvas');
-    cv.width = w; cv.height = h;
+    cv.width = Math.max(1, Math.ceil(W * dpr));
+    cv.height = Math.max(1, Math.ceil(H * dpr));
     var c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var G2 = { px: pad, py: pad, pw: pw, ph: ph };
+    var r = Math.min(26, pw * 0.055);
+
+    /* 베젤 그림자 */
+    c.save();
+    c.shadowColor = 'rgba(8,40,60,0.30)';
+    c.shadowBlur = 18;
+    c.shadowOffsetY = 9;
+    A.roundRect(c, G2.px - bez, G2.py - bez, pw + bez * 2, ph + bez * 2, r + bez);
+    var bz = c.createLinearGradient(0, G2.py - bez, 0, G2.py + ph + bez);
+    bz.addColorStop(0, '#fffdf6');
+    bz.addColorStop(0.55, '#f6fbff');
+    bz.addColorStop(1, '#e9f3fc');
+    c.fillStyle = bz;
+    c.fill();
+    c.restore();
+
+    A.roundRect(c, G2.px - bez, G2.py - bez, pw + bez * 2, ph + bez * 2, r + bez);
+    c.strokeStyle = 'rgba(206,222,238,0.95)';
+    c.lineWidth = 1.6;
+    c.stroke();
+    A.roundRect(c, G2.px - bez * 0.38, G2.py - bez * 0.38, pw + bez * 0.76, ph + bez * 0.76, r + bez * 0.38);
+    c.strokeStyle = 'rgba(255,197,61,0.55)';
+    c.lineWidth = 1.2;
+    c.stroke();
+
+    /* 화면 — 흐린 배경 + 유리 */
+    c.save();
+    A.roundRect(c, G2.px, G2.py, pw, ph, r);
+    c.clip();
     if (ok) {
       var iw = im.naturalWidth, ih = im.naturalHeight;
-      var s = Math.max(w / iw, h / ih) * 1.08;
+      var s = Math.max(pw / iw, ph / ih) * 1.10;
       var dw = iw * s, dh = ih * s;
       c.save();
-      try { c.filter = 'blur(' + Math.max(3, Math.round(Math.min(w, h) * 0.012)) + 'px) saturate(1.12) brightness(1.04)'; } catch (e) {}
-      c.drawImage(im, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      try { c.filter = 'blur(' + Math.max(3, Math.round(Math.min(pw, ph) * 0.012)) + 'px) saturate(1.12) brightness(1.04)'; } catch (e) {}
+      c.drawImage(im, G2.px + (pw - dw) / 2, G2.py + (ph - dh) / 2, dw, dh);
       c.restore();
     } else {
-      var g = c.createLinearGradient(0, 0, 0, h);
+      var g = c.createLinearGradient(0, G2.py, 0, G2.py + ph);
       g.addColorStop(0, '#d8f2ff');
       g.addColorStop(1, '#eafbf1');
       c.fillStyle = g;
-      c.fillRect(0, 0, w, h);
+      c.fillRect(G2.px, G2.py, pw, ph);
     }
-    A._bgCanvas = cv;
-    A._bgOff = { x: G.px - pad, y: G.py - pad, pad: pad };
+    var glass = c.createLinearGradient(0, G2.py, 0, G2.py + ph);
+    glass.addColorStop(0, 'rgba(246,253,255,0.64)');
+    glass.addColorStop(0.55, 'rgba(232,249,255,0.60)');
+    glass.addColorStop(1, 'rgba(214,241,252,0.70)');
+    c.fillStyle = glass;
+    c.fillRect(G2.px, G2.py, pw, ph);
+    var gloss = c.createLinearGradient(0, G2.py, 0, G2.py + ph * 0.4);
+    gloss.addColorStop(0, 'rgba(255,255,255,0.55)');
+    gloss.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = gloss;
+    c.fillRect(G2.px, G2.py, pw, ph * 0.4);
+    var shade = c.createLinearGradient(0, G2.py + ph * 0.6, 0, G2.py + ph);
+    shade.addColorStop(0, 'rgba(20,90,120,0)');
+    shade.addColorStop(1, 'rgba(20,90,120,0.10)');
+    c.fillStyle = shade;
+    c.fillRect(G2.px, G2.py + ph * 0.6, pw, ph * 0.4);
+    c.restore();
+
+    /* 화면 테두리 */
+    A.roundRect(c, G2.px + 0.8, G2.py + 0.8, pw - 1.6, ph - 1.6, r);
+    c.strokeStyle = 'rgba(255,255,255,0.95)';
+    c.lineWidth = 2;
+    c.stroke();
+    A.roundRect(c, G2.px + 2.6, G2.py + 2.6, pw - 5.2, ph - 5.2, r - 2);
+    c.strokeStyle = 'rgba(38,150,190,0.32)';
+    c.lineWidth = 1.3;
+    c.stroke();
+
+    /* 모서리 브래킷 · 나사 */
+    var L = Math.min(30, Math.min(pw, ph) * 0.05);
+    var b = 11;
+    c.save();
+    c.strokeStyle = 'rgba(24,140,170,0.62)';
+    c.lineWidth = 2.3;
+    c.lineCap = 'round';
+    [[G2.px + b, G2.py + b, 1, 1], [G2.px + pw - b, G2.py + b, -1, 1],
+      [G2.px + b, G2.py + ph - b, 1, -1], [G2.px + pw - b, G2.py + ph - b, -1, -1]].forEach(function (q) {
+      c.beginPath();
+      c.moveTo(q[0] + L * q[2], q[1]);
+      c.lineTo(q[0], q[1]);
+      c.lineTo(q[0], q[1] + L * q[3]);
+      c.stroke();
+    });
+    c.fillStyle = 'rgba(186,204,222,0.95)';
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (sgn) {
+      var sx = G2.px + pw / 2 + sgn[0] * (pw / 2 + bez * 0.5);
+      var sy = G2.py + ph / 2 + sgn[1] * (ph / 2 + bez * 0.5);
+      c.beginPath();
+      c.arc(sx, sy, Math.max(1.5, bez * 0.16), 0, Math.PI * 2);
+      c.fill();
+    });
+    c.restore();
+
+    A._boards[key] = { cv: cv, pad: pad, dpr: dpr };
+    var keys = Object.keys(A._boards);
+    if (keys.length > 2) {
+      for (var ki = 0; ki < keys.length - 2; ki++) if (keys[ki] !== key) delete A._boards[keys[ki]];
+    }
+    A._board = cv;
+    A._boardPad = pad;
+    A._boardDpr = dpr;
+    A._boardKey = key;
   };
 
   A.drawPanel = function (ctx, G, opts) {
     opts = opts || {};
+    /* 구워 둔 베젤 한 장 — 프레임 비용은 drawImage 1회 */
+    if (A._board) {
+      var pd = A._boardPad;
+      ctx.drawImage(A._board, G.px - pd, G.py - pd, A._board.width / A._boardDpr, A._board.height / A._boardDpr);
+      return;
+    }
+    /* 폴백(굽기 전 한두 프레임) — 예전 경로 그대로 */
     var r = Math.min(26, G.pw * 0.055);
     var bez = Math.max(9, Math.min(G.pw, G.ph) * 0.019);
 
@@ -154,9 +272,7 @@
     ctx.save();
     A.roundRect(ctx, G.px, G.py, G.pw, G.ph, r);
     ctx.clip();
-    if (A._bgCanvas && A._bgOff) {
-      ctx.drawImage(A._bgCanvas, A._bgOff.x, A._bgOff.y, A._bgCanvas.width, A._bgCanvas.height);
-    }
+
     var glass = ctx.createLinearGradient(0, G.py, 0, G.py + G.ph);
     glass.addColorStop(0, 'rgba(246,253,255,0.64)');
     glass.addColorStop(0.55, 'rgba(232,249,255,0.60)');

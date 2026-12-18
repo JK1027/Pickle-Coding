@@ -254,15 +254,24 @@
 
   function layout() {
     var cw = Math.max(300, el.cabinet.clientWidth || 360);
-    var ch = Math.max(240, (el.cabinet.clientHeight || 480) - 2);
-    var vw = window.innerWidth;
+    var ch = Math.max(110, (el.cabinet.clientHeight || 480) - 2);
+    var vw = window.innerWidth, vh = window.innerHeight;
+    /* 가로 휴대폰(높이 520 이하) — 세로 9:16 틀을 버리고 화면 비율을 따라간다 */
+    var land = vw > vh && vh <= 520;
     var asp;
     if (vw >= 1024) asp = clamp(cw / ch, 1.30, 1.70);
     else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.45 : 0.80;
-    else asp = 0.5625;
+    else asp = land ? clamp(cw / ch, 1.10, 1.80) : 0.5625;
     var w = Math.min(cw, vw - 8), h = w / asp;
     if (h > ch) { h = ch; w = h * asp; }
-    w = Math.max(240, Math.round(w)); h = Math.max(300, Math.round(h));
+    /* 최소 크기는 '지금 들어갈 수 있는 높이'를 넘지 않는 선에서만 — 예전에는 300px을
+       강제해 가로 화면에서 캔버스가 cabinet 밖으로 삐져나와 프롬프트를 덮었다. */
+    w = Math.round(w); h = Math.round(h);
+    if (h > ch) h = Math.max(110, Math.floor(ch));
+    if (w > cw) w = Math.max(160, Math.floor(cw));
+    w = Math.max(160, w);
+    h = Math.max(land ? 110 : 180, h);
+    if (h > ch) h = Math.max(100, Math.floor(ch));
     el.wrap.style.width = w + 'px';
     el.wrap.style.height = h + 'px';
     el.wrap.style.maxWidth = '100%';
@@ -271,13 +280,13 @@
     el.cv.width = Math.round(w * dpr);
     el.cv.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    view.w = w; view.h = h; view.dpr = dpr; view.tall = asp < 0.95;
+    view.w = w; view.h = h; view.dpr = dpr; view.tall = asp < 0.95; view.land = land;
 
     var g = null;
     if (S && S.miss && S.miss.graphObj) g = S.miss.graphObj;
     else if (S && S.graph) g = S.lastGraph || D.graphs.run;
     G = computeG(w, h, g);
-    if (A.buildPanelBg) A.buildPanelBg(G, view.tall);
+    if (A.buildPanelBg) A.buildPanelBg(G, view.tall, dpr);
     if (S) {
       S.aimX = clamp(S.aimX, Math.ceil(G.xMin), Math.floor(G.xMax));
       S.aimY = clamp(S.aimY, Math.ceil(G.yMin), Math.floor(G.yMax));
@@ -311,7 +320,7 @@
       score: (mode === 'campaign' && run && run.carry) ? run.carry : 0, combo: 0, maxCombo: 0, feverT: 0, kills: 0,
       aimX: 0, aimY: 0,
       drag: false, dragId: null, dragStart: 0, moved: 0,
-      miss: null, queue: [], lastCode: '', gap: 0.5, pendingClear: false,
+      miss: null, queue: [], mix: null, lastCode: '', gap: 0.5, pendingClear: false,
       hint: null, lastGraph: null, graph: false,
       reveals: [], parts: [], rings: [], texts: [], beams: [],
       flash: 0, flashColor: '#ffd166', shake: 0, hpFx: 0,
@@ -322,7 +331,8 @@
     if (mode === 'campaign' && st.boss) {
       S.boss = { cores: st.boss, maxCores: st.boss, shield: 3, maxShield: 3, flash: 0, t: 0 };
     }
-    S.queue = st.missions.length ? [st.missions[0]].concat(shuffle(st.missions.slice(1))) : [];
+    S.queue = (mode === 'campaign' && st.missions.length) ? [st.missions[0]].concat(shuffle(st.missions.slice(1))) : [];
+    S.mix = mode === 'campaign' ? null : shuffle(mixPool());
     layout();
     show('play');
     syncHud(); syncSide();
@@ -354,9 +364,19 @@
 
   function curStage() { var arr = stageList(); return arr[S ? S.stageIdx : 0] || arr[0]; }
 
-  function clockFor() {
+  /* 타임어택·무한 관제는 캠페인 한 스테이지에 묶이지 않는다 — 5개 스테이지 문항을
+     섞어 내고, 문항마다 원래 스테이지의 제한 시간을 쓴다(그래프 문항은 더 길게). */
+  function mixPool() {
+    var pool = [];
+    stageList().forEach(function (st) {
+      (st.missions || []).forEach(function (m) { pool.push({ m: m, clock: st.clock || 8 }); });
+    });
+    return pool;
+  }
+
+  function clockFor(baseClock) {
     var st = curStage();
-    var base = st.clock || 8;
+    var base = baseClock || st.clock || 8;
     /* 1단계(쉬움) — 같은 문항을 읽고 짚을 시간을 넉넉하게 주고, 격추가 쌓여도
        제한 시간을 덜 깎는다. 2단계는 기존 계산 그대로. */
     if (mode === 'campaign') {
@@ -372,16 +392,34 @@
   function nextMission() {
     if (!S || S.phase !== 'run') return;
     var st = curStage();
-    if (S.queue.length === 0) S.queue = shuffle(st.missions.slice());
-    var m = S.queue.shift();
-    if (m.code === S.lastCode && S.queue.length > 1) {
-      var alt = null;
-      for (var i = 0; i < S.queue.length; i++) if (S.queue[i].code !== S.lastCode) { alt = S.queue.splice(i, 1)[0]; break; }
-      if (alt) { S.queue.push(m); m = alt; }
+    var m, baseClock = st.clock;
+    if (mode === 'campaign') {
+      if (S.queue.length === 0) S.queue = shuffle(st.missions.slice());
+      m = S.queue.shift();
+      if (m.code === S.lastCode && S.queue.length > 1) {
+        var alt = null;
+        for (var i = 0; i < S.queue.length; i++) if (S.queue[i].code !== S.lastCode) { alt = S.queue.splice(i, 1)[0]; break; }
+        if (alt) { S.queue.push(m); m = alt; }
+      }
+    } else {
+      if (!S.mix || !S.mix.length) S.mix = shuffle(mixPool());
+      var item = S.mix.shift();
+      /* 같은 오개념 코드가 연달아 나오지 않게 한 번 엇갈어 준다 */
+      if (item.m.code === S.lastCode && S.mix.length > 1) {
+        for (var k = 0; k < S.mix.length; k++) {
+          if (S.mix[k].m.code !== S.lastCode) {
+            var swap = S.mix.splice(k, 1)[0];
+            S.mix.push(item);
+            item = swap;
+            break;
+          }
+        }
+      }
+      m = item.m; baseClock = item.clock;
     }
     S.lastCode = m.code;
 
-    var mis = { m: m, kind: m.kind, code: m.code, lockMax: clockFor(), lockT: 0, cands: [], segs: [], graphObj: null, res: false };
+    var mis = { m: m, kind: m.kind, code: m.code, lockMax: clockFor(baseClock), lockT: 0, cands: [], segs: [], graphObj: null, res: false };
     mis.lockT = mis.lockMax;
 
     if (m.kind === 'pick') {
@@ -402,8 +440,7 @@
     S.miss = mis;
     S.hint = null;
     S.aimX = 0; S.aimY = 0;
-    /* 표적 수 집계 — 리포트의 '첫 시도 정답 / 표적 수'가 실제와 맞도록 */
-    if (run) { run.total++; S.stageStats.total++; }
+    /* 표적 수 집계는 '실제로 저격한 문항'만 센다(nextMission의 아래 주석 참고) */
     if (layoutSwitch) layout();
     renderFeed(null);
     setPrompt();
@@ -564,7 +601,13 @@
 
     if (mis.kind === 'pick' || mis.kind === 'graph') {
       var ci = candAt(S.aimX, S.aimY);
-      if (ci < 0) { SFX.play('lock'); return; }
+      if (ci < 0) {
+        /* 빈 곳을 짚었을 때 — 예전에는 소리만 나고 아무 안내가 없었다 */
+        SFX.play('lock');
+        toast(mis.kind === 'pick' ? '드론 옆 번호 표식(1~' + mis.cands.length + ')을 탭하세요'
+          : '구간 표식 ①②③을 탭하세요');
+        return;
+      }
       addBeam(A.wx(G, S.aimX), A.wy(G, S.aimY), '#7de8d0', 2.4);
       if (mis.kind === 'pick') {
         var cand = mis.cands[ci];
@@ -607,6 +650,10 @@
     var mis = S.miss;
     if (!mis || mis.res) return;
     mis.res = true;
+    /* 표적 수는 '문항을 낸 순간'이 아니라 '실제로 저격한 순간'에 센다 —
+       타임어택이 끝날 때 풀리지 않은 문항 하나가 total에 끼어
+       정답률 100%인데 '첫 시도 정답 6/7'처럼 어긋나던 문제 */
+    if (!mis.counted) { mis.counted = true; if (run) { run.total++; S.stageStats.total++; } }
     S.stageStats.attempts++; run.attempts++;
 
     if (ok) {
@@ -657,7 +704,6 @@
     /* 오답 */
     if (code) noteMiss(code);
     S.combo = 0;
-    S.maxCombo = S.maxCombo;
     document.body.classList.remove('fever');
     S.feverT = 0;
     S.shake = 9; S.flash = 0.3; S.flashColor = '#ff8fa3';
@@ -715,6 +761,7 @@
     }
     SFX.play('timeout');
     noteMiss('timeout');
+    if (!mis.counted) { mis.counted = true; if (run) { run.total++; S.stageStats.total++; } }
     S.stageStats.attempts++; run.attempts++;
     S.combo = 0; S.feverT = 0;
     document.body.classList.remove('fever');
@@ -1551,7 +1598,9 @@
     var acc = run.attempts ? run.correct / run.attempts : 0;
     var grade = gradeOf(acc, S ? S.score : 0);
     var score = S ? S.score : 0;
-    if (score > (save.best.score || 0)) save.best = { score: score, grade: grade, accuracy: acc };
+    /* 동점은 신기록이 아니다 — 최고점을 넘었을 때만 NEW BEST */
+    run.newBest = score > 0 && score > (save.best.score || 0);
+    if (run.newBest) save.best = { score: score, grade: grade, accuracy: acc };
     /* 캠페인은 스테이지 클리어 때마다 이미 누적했다 — 여기서 또 더하면 두 배가 된다.
        타임어택·무한은 클리어 단계가 없으니 종료 시점에 한 번만 누적한다. */
     if (run.mode !== 'campaign') {
@@ -1605,7 +1654,7 @@
       ])
     });
     var score = S ? S.score : 0;
-    var isNew = save.best && save.best.score === score && score > 0;
+    var isNew = !!run.newBest;
     el.report_cert.innerHTML =
       '<div class="cert"' + (isNew ? ' data-new="1"' : '') + '>' +
         (isNew ? '<span class="cert-new">NEW BEST</span>' : '') +
@@ -1902,7 +1951,7 @@
       setTimeout(function () { if (screen === 'play') layout(); }, 260);
     });
 
-    A.onReady = function () { if (S && G) A.buildPanelBg(G, view.tall); };
+    A.onReady = function () { if (S && G && A.buildPanelBg) A.buildPanelBg(G, view.tall, view.dpr); };
 
     sizeTitle();
     requestAnimationFrame(frame);

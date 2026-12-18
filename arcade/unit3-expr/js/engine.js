@@ -1008,6 +1008,9 @@
   var FEVER_DUR = 12;       /* 피버 한 번의 길이(초) — 게이지 분모와 같다 (A안) */
   var FEVER_MULT = 1.5;     /* 피버 중 기본 점수 배율 (A안) */
   var FEVER_WARN = 1.5;     /* 이 아래로 남으면 배지·액자가 깜빡이며 예고한다 */
+  /* 좁은 폰(캔버스 폭 ≤440) — HUD 배지 문구를 짧게 쓰는 기준.
+     같은 화면 폭이라도 태블릿·PC에서는 배지가 다 들어간다. */
+  function narrowHud() { return fin(view.w, 0) > 0 && view.w <= 440; }
   function comboPct(n) { return Math.min(10, Math.max(0, n)) * 4; } /* bonus()와 같은 규칙: 1콤보당 +4%, 상한 +40% */
   function comboTier(n) { return n >= 8 ? 3 : (n >= 5 ? 2 : 1); }
 
@@ -3675,7 +3678,10 @@
         el.hud_fever.classList.add('on', 'enter');
         el.hud_fever.classList.remove('ending');
         el.hud_fever.style.setProperty('--ff', '1');
-        el.hud_fever.textContent = 'FEVER ×1.5 ' + FEVER_DUR.toFixed(1) + 's';
+        /* 좁은 폰(≤440)에서는 'FEVER ×1.5 12.0s'가 HUD 한 줄을 넘겨
+           '1단계' 칩을 덮었다 — 이름을 줄이고 초는 정수로 적는다 */
+        el.hud_fever.textContent = narrowHud() ? ('×1.5 ' + Math.ceil(FEVER_DUR) + 's')
+          : ('FEVER ×1.5 ' + FEVER_DUR.toFixed(1) + 's');
         el.hud_fever._sec = Math.ceil(FEVER_DUR);
         el.hud_fever.setAttribute('aria-label',
           '피버 중, 기본 점수 1.5배, 약 ' + el.hud_fever._sec + '초 남음');
@@ -4227,7 +4233,8 @@
           S._ff = ffr;
           el.hud_fever.style.setProperty('--ff', ffr.toFixed(3));
         }
-        var feverTxt = 'FEVER ×1.5 ' + S.fever.toFixed(1) + 's';
+        var feverTxt = narrowHud() ? ('×1.5 ' + (S.fever > 0 ? Math.ceil(S.fever) : 0) + 's')
+          : ('FEVER ×1.5 ' + S.fever.toFixed(1) + 's');
         if (el.hud_fever.textContent !== feverTxt) el.hud_fever.textContent = feverTxt;
         var feverSec = Math.ceil(S.fever);
         if (el.hud_fever._sec !== feverSec) {
@@ -7368,7 +7375,9 @@
        라벨 없는 '26초'만으로는 어느 시계인지 알 수 없었다. */
     var showTime = mode === 'timeattack' || (S.roundLimit > 0 && R && !R.done);
     if (el.hud_time_wrap) el.hud_time_wrap.style.display = showTime ? '' : 'none';
-    if (el.hud_time_lab) setText(el.hud_time_lab, mode === 'timeattack' ? '전체' : '제한');
+    /* 타임어택 시계는 60초에서 줄어드는 '남은' 시간이다 — '전체 29초'는
+       총 시간으로 읽혀 헷갈렸다 */
+    if (el.hud_time_lab) setText(el.hud_time_lab, mode === 'timeattack' ? '남은' : '제한');
     if (mode === 'timeattack') {
       setText(el.hud_time, Math.ceil(fin(S.timeLeft, 0)) + '초');
       el.hud_time.classList.add('on');
@@ -7579,13 +7588,14 @@
     return best;
   }
   /* 첫 시도 정확도 → 별 1~3개 (등급 기준과 같은 문턱, 최소 1개는 보장) */
-  function starsFor(acc) { return acc >= 0.92 ? 3 : (acc >= 0.78 ? 2 : 1); }
-  /* 표시 %와 별·등급 문턱을 같은 자로 잰다 — 11/12(91.67%)를 92%로 반올림해
-     보여 주면서 별 2개를 주면 '92%인데 왜 2개지?'가 된다. 내림으로 통일해
-     화면에 적힌 %가 문턱에 닿았을 때만 그 등급·별이 나오게 한다. */
+  function starsFor(acc) { var p = pctOf(acc); return p >= 92 ? 3 : (p >= 78 ? 2 : 1); }
+  /* 표시 %와 별·등급 문턱을 같은 자로 잰다 — 11/12(91.67%)를 '92%'로 적어
+     놓고 별 2개를 주면 '92%인데 왜 2개지?'가 된다. 화면에 적는 %(반올림,
+     공용 리포트 모듈과 같은 규칙)로 문턱을 판정해 숫자와 판정이 어긋나지
+     않게 한다. */
   function pctOf(acc) {
     var v = (isFinite(acc) ? acc : 0) * 100;
-    return Math.max(0, Math.min(100, Math.floor(v + 1e-9)));
+    return Math.max(0, Math.min(100, Math.round(v)));
   }
   function starsHtml(acc) {
     var n = starsFor(acc), out = '';
@@ -7721,9 +7731,10 @@
       el.clear_stars.setAttribute('aria-label', '별 ' + starsFor(acc) + '개 (첫 시도 정답률 ' + pctOf(acc) + '%)');
     }
     if (el.clear_goal) {
-      el.clear_goal.innerHTML = (acc >= 0.92 ? '🏆 완벽에 가까워요! ' : (acc >= 0.78 ? '🎉 목표 달성! ' : '✓ 클리어했어요. '))
+      var cg = gradeOf(acc);
+      el.clear_goal.innerHTML = (cg === 'S' ? '🏆 완벽에 가까워요! ' : (cg === 'A' ? '🎉 목표 달성! ' : '✓ 클리어했어요. '))
         + '학습 목표 — <b>' + esc(STAGE_GOALS[S.stageIdx] || st.concept) + '</b>'
-        + (acc < 0.78 ? '<br>첫 시도 정답률을 78%까지 올리면 별 2개예요. 아래 함정부터 줄여 봐요.' : '');
+        + (cg === 'B' || cg === 'C' ? '<br>첫 시도 정답률을 78%까지 올리면 별 2개예요. 아래 함정부터 줄여 봐요.' : '');
     }
     /* tip의 <b> 강조를 살린다 (인트로와 같은 원본이라 안전) */
     el.clear_conc.innerHTML = '<b>' + esc(st.concept) + '</b><br>' + st.tip;
@@ -7787,9 +7798,10 @@
   }
 
   function gradeOf(acc) {
-    if (acc >= 0.92) return 'S';
-    if (acc >= 0.78) return 'A';
-    if (acc >= 0.6) return 'B';
+    var p = pctOf(acc);
+    if (p >= 92) return 'S';
+    if (p >= 78) return 'A';
+    if (p >= 60) return 'B';
     return 'C';
   }
 
@@ -7904,9 +7916,15 @@
       teacher = '개념 함정에는 걸리지 않았어요. 대신 <b>놓침·시간 초과가 ' + lostN
         + '개</b> 주문에서 있었으니, 개념 설명보다 <b>주문을 끝까지 마무리하는 속도</b>를 봐 주세요.';
     } else {
-      teacher = mode === 'campaign' && S.stageIdx < STG().length - 1
-        ? '오늘은 서빙이 모두 정확했어요. <b>다음 스테이지</b>로 넘어가면 됩니다.'
-        : '오늘은 서빙이 모두 정확했어요. <b>속도 도전(타임어택·무한)</b>으로 정확도를 유지해 보세요.';
+      /* 모드별 다음 한 걸음 — 타임어택 리포트에서 '타임어택에 도전해 보세요'는
+         이미 그 모드 안에 있는 학생에게 빈말이었다 */
+      teacher = mode === 'timeattack'
+        ? '오늘은 서빙이 모두 정확했어요. 다음 목표는 <b>60초 안에 더 많이 서빙</b>하기예요 — 오답 −1초를 줄이면 같은 실력으로도 한두 접시가 더 나옵니다.'
+        : (mode === 'endless'
+          ? '오늘은 서빙이 모두 정확했어요. 다음 목표는 <b>더 높은 웨이브</b>예요 — 이 정확도를 유지한 채 속도만 올려 보세요.'
+          : (S.stageIdx < STG().length - 1
+            ? '오늘은 서빙이 모두 정확했어요. <b>다음 스테이지</b>로 넘어가면 됩니다.'
+            : '오늘은 서빙이 모두 정확했어요. <b>속도 도전(타임어택·무한)</b>으로 정확도를 유지해 보세요.'));
     }
 
     try {

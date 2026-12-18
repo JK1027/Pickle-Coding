@@ -2138,3 +2138,11 @@ body.coach-hide-prompt .prompt{display:none}
   .intro-foot .btn{min-height:50px;font-size:14.5px}
   .intro-meta{font-size:11px;line-height:1.4}
 }
+
+/* ---- ⑤ 서빙 영수증(+30🪙 (팁 18)): 좁은 화면에서 공방 박스 위로 떠오르며
+   바로 위 주문 카드의 '목표' 줄을 덮었다. 좁을 때는 박스 아래 가장자리로
+   내리고, 읽히도록 옅은 알약 배경을 준다(1.5초 떠오르는 연출은 그대로). ---- */
+.shop-gain{left:8px;top:auto;bottom:-4px;z-index:6;
+  padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.94);
+  box-shadow:0 2px 7px rgba(31,71,110,.14)}
+@media (max-width:560px){.shop-gain{left:6px;font-size:11px;padding:1px 7px}}

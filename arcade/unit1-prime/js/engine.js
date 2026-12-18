@@ -635,7 +635,10 @@
 
   function isWide() {
     var w = global.innerWidth || 0, h = global.innerHeight || 0;
-    return (w >= 1024 && w > h) || (w >= 768 && w > h * 1.15);
+    /* [R7-D] 가로 폰(예: 740×360, 667×375)도 와이드 캔버스로 — 예전에는 768미만이라
+       세로 틀(AR 0.5~0.68)이 높이에 눌려 캔버스가 100px 폭까지 쪼그라들었다.
+       좁은 화면의 CSS(768px 이하 모바일 모드)는 그대로 둔다 */
+    return (w >= 1024 && w > h) || (w >= 640 && w > h * 1.3);
   }
   function sizeCabinet() {
     if (!el.cabinet || screen !== 'play') return;
@@ -8511,7 +8514,13 @@
     if (save.timeattack.score > 0) parts.push('타임어택 ' + comma(save.timeattack.score) + '점' + (save.timeattack.grade ? ' (' + save.timeattack.grade + ')' : ''));
     if (save.endless.score > 0) parts.push('무한 ' + comma(save.endless.score) + '점' + (save.endless.grade ? ' (' + save.endless.grade + ')' : ''));
     if (save.challenge && save.challenge.score > 0) parts.push('챌린지 ' + comma(save.challenge.score) + '점' + (save.challenge.grade ? ' (' + save.challenge.grade + ')' : ''));
-    el.titleBest.innerHTML = parts.length ? '최고 기록 — ' + parts.join(' · ') : '아직 기록이 없어요 · 첫 판을 열어 보세요';
+    /* [R7-E] ①~④까지만 깨고 멈춘 기기에도 진행도가 있는데 "아직 기록이 없어요"라고
+       보이지 않게 — 점수 기록이 없어도 진행 중인 구간을 알려 준다 */
+    var progHead = save.cleared ? '전 구간 클리어'
+      : (save.stage > 0 ? '진행 중 — ' + D.STAGES[Math.min(save.stage, D.STAGES.length - 1)].badge + ' ' +
+          D.STAGES[Math.min(save.stage, D.STAGES.length - 1)].name + '부터 이어서' : '');
+    el.titleBest.innerHTML = parts.length ? '최고 기록 — ' + parts.join(' · ')
+      : (progHead ? progHead + ' 완주하면 최고 기록이 남아요' : '아직 기록이 없어요 · 첫 판을 열어 보세요');
     if (el.titleFirst) el.titleFirst.hidden = !isFirstPlay();   /* [B4] 기록이 생기면 첫 플레이 띠는 접는다 */
     /* [R5-A] 지울 기록이 없을 때는 초기화 버튼을 숨긴다(눌러도 할 일이 없음) */
     if (el.reset) el.reset.style.display =

@@ -1565,12 +1565,12 @@ a.back{min-height:44px}
   .intro-badge{font-size:26px}
   .intro-wrap h2{font-size:22px;margin-bottom:8px}
   .intro-concept,.intro-text,.intro-goal,.intro-tip,.intro-boss{margin-bottom:9px}
-  .clear-wrap{padding:8px 0}
-  .clear-badge{width:56px;height:56px;font-size:26px;border-radius:18px;margin-bottom:8px}
-  .clear-wrap h2{font-size:24px;margin-bottom:6px}
-  .clear-conc{margin-bottom:10px}
-  .clear-rows{margin-bottom:12px}
-  .clear-next-info{margin-bottom:12px}
+  .clear-wrap{padding:4px 0}
+  .clear-badge{width:56px;height:56px;font-size:26px;border-radius:18px;margin-bottom:6px}
+  .clear-wrap h2{font-size:24px;margin-bottom:5px}
+  .clear-conc{margin-bottom:6px}
+  .clear-rows{margin-bottom:8px}
+  .clear-next-info{margin-bottom:8px}
   .help,.pause{
     padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
             max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));

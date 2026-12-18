@@ -712,7 +712,11 @@
     SFX.play('wrong');
     var info = D.codes[code] || { label: code, note: '다시 한 번 확인해 보세요.' };
     renderFeed('bad', info.label, info.note);
-    S.hint = { x: sol ? sol.x : null, y: sol ? sol.y : null, seg: seg ? seg.i : null, t: 2.6, max: 2.6 };
+    /* 그래프 문항의 힌트는 '내가 누른 구간'이 아니라 '정답 구간'을 짚어야 한다 —
+       누른 곳을 표시하면 그 구간이 답인 것처럼 읽힌다. */
+    var hintSeg = seg ? seg.i : null;
+    if (mis.kind === 'graph') hintSeg = mis.m.seg;
+    S.hint = { x: sol ? sol.x : null, y: sol ? sol.y : null, seg: hintSeg, t: 2.6, max: 2.6 };
     loseEnergy();
     if (!S) return;
     S.miss = null;

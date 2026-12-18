@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fff8e6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff8e6'/%3E%3Ctext x='16' y='15' font-size='12' font-family='sans-serif' font-weight='700' fill='%2322314a' text-anchor='middle'%3E7%3C/text%3E%3Ctext x='16' y='27' font-size='11' font-family='sans-serif' font-weight='700' fill='%232fbfa0' text-anchor='middle'%3E%E2%96%B3%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../css/arcade.css?v=3">
-<link rel="stylesheet" href="./park.css?v=1">
+<link rel="stylesheet" href="./park.css?v=2">
 </head>
 <body>
 
@@ -29,10 +29,16 @@
         <h1>닮음 스케일 슬라이스<span class="sub">피타고라스 직각 브리지</span></h1>
         <p class="lead">수정 계곡의 <b>스케일 작업장</b>. 슬라이더를 밀면 도형이 통째로 커지고 <b>넓이는 m²배</b>로 게이지가 뛰어요. 세 변 카드로 <b>직각 브리지</b>를 조립해 계곡을 건너세요. 한 문제 맞힐 때마다 <b>다리 조각이 하나씩 놓입니다.</b></p>
         <div class="facts">
-          <span>5스테이지 · 18문항</span>
+          <span id="fact-count">5스테이지 · 16문항</span>
           <span>스케일 슬라이더</span>
           <span>직각 브리지 조립</span>
           <span>약 17~21분</span>
+        </div>
+        <div class="diff-pick" id="diff-pick" data-level="1" role="radiogroup" aria-label="난이도 선택" aria-describedby="diff-note">
+          <span class="dp-k">난이도</span>
+          <button class="dp-chip on" type="button" data-level="1" role="radio" aria-checked="true" tabindex="0" aria-label="1단계 쉬움 — 개념 확인 16문항, 제한 시간 1.5배, 판재 한 칸 더, 보스 3문항"><b>1단계</b><em>쉬움</em></button>
+          <button class="dp-chip" type="button" data-level="2" role="radio" aria-checked="false" tabindex="-1" aria-label="2단계 도전 — 기존 18문항과 원래 제한 시간, 보스 4문항"><b>2단계</b><em>도전</em></button>
+          <span class="dp-note" id="diff-note">개념 확인 16문항 · 제한 시간 1.5배 · 판재 한 칸 더 · 보스 3문항</span>
         </div>
         <div class="t-cta">
           <button class="btn lime xl" id="btn-start" type="button">출발 <span class="k">Enter</span></button>
@@ -96,6 +102,7 @@
         <div class="hud">
           <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">닮음과 닮음비</span></div>
+          <span class="hud-lv lv1" id="hud-lv" title="1단계 · 쉬움">1단계</span>
           <div class="dots" id="hud-dots"></div>
           <span class="hud-time" id="hud-time">20</span>
           <div class="hud-res">
@@ -236,7 +243,8 @@
     <div class="help-row"><span>변 카드·비 카드 고르기</span><kbd>카드 탭 · 1 2 3</kbd></div>
     <div class="help-row"><span>후보 이동 · 결정</span><kbd>← → · Enter</kbd></div>
     <div class="help-row"><span>일시정지 / 소리</span><kbd>Esc · M</kbd></div>
-    <p class="help-note">슬라이더는 <b>손을 떼면 판정</b>돼요. 다리가 곧게 서면 <b>a²+b²=c²</b>가 맞은 것, 꺾이면 빗변 자리를 다시 보세요. 3연속 정답이면 <b>스케일 ×2</b>.</p>
+    <div class="help-row"><span>지금 난이도</span><kbd id="help-level">1단계(쉬움)</kbd></div>
+    <p class="help-note">슬라이더는 <b>손을 떼면 판정</b>돼요. 다리가 곧게 서면 <b>a²+b²=c²</b>가 맞은 것, 꺾이면 빗변 자리를 다시 보세요. 3연속 정답이면 <b>스케일 ×2</b>.<br><b>1단계(쉬움)</b>은 닮음비 기본(1:2, 2:3)·닮음 조건·기본 피타고라스 수만 묻는 개념 확인 16문항에 제한 시간 1.5배, 판재가 한 칸 더 있고 보스가 3문항, <b>2단계(도전)</b>은 기존 18문항·제한 시간·보스 4문항 그대로예요. 단계는 타이틀 화면에서 바꿉니다.</p>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
   </div>
 </div>
@@ -246,9 +254,9 @@
 
 <script src="../../js/save.js?v=2"></script>
 <script src="../../js/report.js?v=6"></script>
-<script src="./js/data.js?v=1"></script>
+<script src="./js/data.js?v=2"></script>
 <script src="./js/art.js?v=1"></script>
 <script src="./js/audio.js?v=1"></script>
-<script src="./js/engine.js?v=2"></script>
+<script src="./js/engine.js?v=3"></script>
 </body>
 </html>

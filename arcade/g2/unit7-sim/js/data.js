@@ -4,6 +4,7 @@
    --------------------------------------------------------------------------
    설계 원본: arcade/docs/grade2-plan.md §1장(공통 기준) · §3.7(Ⅶ단원)
    · 5스테이지 18문항 — §3.7 문제표의 수치·정답·대표 오답·오개념·피드백을 그대로 쓴다.
+   · 난이도: 2단계(도전)=아래 STAGES 원본 18문항 / 1단계(쉬움)=STAGES_EASY 16문항(개념 확인)
    · 스테이지 배분: ① 1~3 · ② 4~6 · ③ 7~9 · ④ 10~14 · ⑤ 15~18
    · 한 라운드 = 1개의 '스텝'. 스텝 일곱 가지:
        scale   — 슬라이더로 도형을 m배로 늘려 넓이 게이지·부피 탱크를 움직인다   (①⑤)
@@ -369,6 +370,262 @@
   var TOTAL = 0;
   STAGES.forEach(function (st) { TOTAL += st.rounds.length; });
 
+  /* ==================================================== 1단계(쉬움) · 2단계(도전)
+     2단계(도전)는 위 STAGES 원본 그대로 — 18문항 · 원래 제한 시간 · 보스 4문항.
+     1단계(쉬움)는 P2님 기준("어려운 문제 보다는 쉽게 개념 확인하는 정도의 문제")대로
+       · 닮음비 기본(1:2, 2:3 등 정수비)만으로 스케일·둘레·넓이비·부피비 확인
+       · 삼각형 닮음 조건(SSS·SAS·AA) 개념 확인
+       · 피타고라스 수 기본(3-4-5, 5-12-13, 6-8-10)과 빗변에서 빼기(10²−8²)
+     만 16문항으로 묶는다. 복잡한 비례식 연쇄·평행선 비 복합(2:3=4:x)·
+     넓이비에서 닮음비 되돌리기(25:36 → 5:6)·직각삼각형 판별(4·5·6)은 2단계에 남긴다.
+     보스는 4문항 → 3문항(골렘 균열 3칸). */
+  var LEVELS = [
+    { id: 1, name: '1단계', tag: '쉬움', note: '개념 확인 16문항 · 제한 시간 1.5배 · 판재 한 칸 더 · 보스 3문항' },
+    { id: 2, name: '2단계', tag: '도전', note: '기존 18문항 · 원래 제한 시간 · 판재 4칸 · 보스 4문항' }
+  ];
+
+  var EASY = [
+    /* ============================================================ ① 쉬움 */
+    {
+      minutes: '2분',
+      tip: '슬라이더를 밀면 도형이 m배로 늘어나요. 닮음비 1:2는 2배! 손을 떼면 판정돼요. 1~6 키나 배수 칩으로도 맞출 수 있어요.',
+      rounds: [
+        {
+          q: '△ABC ∽ △DEF, 닮음비 1:2, AB = 4일 때 DE',
+          steps: [{
+            type: 'scale', ask: 'AB = 4를 1:2로 늘리면 DE는 몇일까요? 슬라이더를 맞추세요',
+            m: 2, ratio: '1:2', from: 4, unit: 'cm', target: 8, mode: 'length',
+            code: 'ratio-scale',
+            note: '1:2이면 2배예요. 4를 2배 하면 8이 돼요.',
+            steps: '4 × 2 = 8  →  DE = 8cm'
+          }]
+        },
+        {
+          q: '닮음비 1:2, 작은 삼각형 둘레 6일 때 큰 둘레',
+          steps: [{
+            type: 'value', ask: '작은 삼각형 둘레가 6 — 큰 삼각형 둘레는?',
+            visual: 'perimeter', ratio: '1:2', smallP: 6,
+            cards: [C(12, null, '12'), C(24, 'perimeter-ratio', '24'), C(36, 'perimeter-ratio', '36')],
+            code: 'perimeter-ratio',
+            note: '둘레는 길이의 비 그대로예요. 6 × 2 = 12.',
+            steps: '6 × 2 = 12  →  둘레 12'
+          }]
+        },
+        {
+          q: '닮음비가 1:1이면 두 도형은',
+          steps: [{
+            type: 'verdict', ask: '닮음비가 1:1 — 두 도형은 어떤 관계일까요?',
+            visual: 'congruent',
+            cards: [C('합동', null, '합동 — 크기까지 같다'), C('닮음이 아님', 'congruent-vs-similar', '닮음이 아님')],
+            code: 'congruent-vs-similar',
+            note: '닮음비 1:1이 곧 합동이에요.',
+            steps: '닮음비 1:1  →  모든 변이 같은 길이  →  합동'
+          }]
+        }
+      ]
+    },
+    /* ============================================================ ② 쉬움 */
+    {
+      minutes: '3분',
+      tip: '같은 비의 변에는 같은 눈금, 같은 각에는 호가 그려집니다. 조건 카드를 탭하거나 1~3 키로 고르세요.',
+      rounds: [
+        {
+          q: '세 변 3·4·5와 6·8·10인 두 삼각형',
+          steps: [{
+            type: 'judge', ask: '세 변이 3·4·5와 6·8·10 — 두 삼각형은 닮음일까요?',
+            cond: 'sss', sides: [[3, 4, 5], [6, 8, 10]],
+            cards: [C('닮음 — SSS', null, '닮음 — SSS (세 변의 비)'),
+              C('닮음 — SAS', 'similar-condition', '닮음 — SAS (두 변+끼인각)'),
+              C('닮음이 아님', 'similar-condition', '닮음이 아님')],
+            code: 'similar-condition',
+            note: '세 변의 비가 모두 1:2로 같아요. SSS 닮음.',
+            steps: '3:6 = 4:8 = 5:10 = 1:2  →  SSS 닮음'
+          }]
+        },
+        {
+          q: '두 변의 비가 같고 끼인각이 같은 두 삼각형',
+          steps: [{
+            type: 'judge', ask: '두 변의 비가 같고 그 사이 각이 같아요 — 닮음일까요?',
+            cond: 'sas', sides: [[3, 4, 5], [6, 8, 10]], angle: 50,
+            cards: [C('닮음 — SAS', null, '닮음 — SAS (두 변+끼인각)'),
+              C('닮음 — SSS', 'similar-condition', '닮음 — SSS (세 변의 비)'),
+              C('닮음이 아님', 'similar-condition', '닮음이 아님')],
+            code: 'similar-condition',
+            note: '두 변과 끼인각이면 충분해요. SAS 닮음.',
+            steps: '3:6 = 4:8, 끼인각 50° 같음  →  SAS 닮음'
+          }]
+        },
+        {
+          q: '두 각이 같은 두 삼각형',
+          steps: [{
+            type: 'judge', ask: '두 각이 50°·60°로 같아요 — 닮음일까요?',
+            cond: 'aa', sides: [[3, 4, 5], [6, 8, 10]], angles: [50, 60],
+            cards: [C('닮음 — AA', null, '닮음 — AA (두 각)'),
+              C('닮음 — SAS', 'similar-condition', '닮음 — SAS (두 변+끼인각)'),
+              C('닮음이 아님', 'similar-condition', '닮음이 아님')],
+            code: 'similar-condition',
+            note: '각 두 개가 같으면 나머지 각도 정해져요. AA 닮음.',
+            steps: '50°·60°가 같음  →  나머지 70°도 같음  →  AA 닮음'
+          }]
+        }
+      ]
+    },
+    /* ============================================================ ③ 쉬움 */
+    {
+      minutes: '3분',
+      tip: '닮음비 1:2 → 넓이는 1:4, 부피는 1:8. 길이비를 제곱·세제곱하는 것만 기억하세요. 1~3 키로 비 카드를 고르세요.',
+      rounds: [
+        {
+          q: '닮음비 1:2일 때 넓이비',
+          steps: [{
+            type: 'gauge', ask: '닮음비 1:2 — 넓이 게이지는 몇 대 몇에서 멈출까요?',
+            mode: 'area', ratio: '1:2', m: 2,
+            cards: [C('1 : 4', null, '1 : 4'), C('1 : 2', 'area-ratio-linear', '1 : 2'), C('2 : 4', 'area-ratio-linear', '2 : 4')],
+            code: 'area-ratio-linear',
+            note: '넓이는 길이의 제곱배예요. 1²:2² = 1:4.',
+            steps: '1² : 2² = 1 : 4  →  넓이는 4배'
+          }]
+        },
+        {
+          q: '닮음비 1:2일 때 부피비',
+          steps: [{
+            type: 'gauge', ask: '닮음비 1:2 — 부피 탱크는 몇 대 몇까지 찰까요?',
+            mode: 'volume', ratio: '1:2', m: 2,
+            cards: [C('1 : 8', null, '1 : 8'), C('1 : 4', 'volume-ratio-square', '1 : 4'), C('1 : 2', 'volume-ratio-square', '1 : 2')],
+            code: 'volume-ratio-square',
+            note: '부피는 길이의 세제곱배예요. 1³:2³ = 1:8.',
+            steps: '1³ : 2³ = 1 : 8  →  부피는 8배'
+          }]
+        },
+        {
+          q: '닮음비 2:3일 때 넓이비',
+          steps: [{
+            type: 'gauge', ask: '닮음비 2:3 — 넓이 게이지는 몇 대 몇에서 멈출까요?',
+            mode: 'area', ratio: '2:3', m: 1.5,
+            cards: [C('4 : 9', null, '4 : 9'), C('2 : 3', 'area-ratio-linear', '2 : 3'), C('4 : 6', 'area-ratio-linear', '4 : 6')],
+            code: 'area-ratio-linear',
+            note: '넓이는 길이의 제곱배예요. 2²:3² = 4:9.',
+            steps: '2² : 3² = 4 : 9  →  넓이는 2.25배'
+          }]
+        }
+      ]
+    },
+    /* ============================================================ ④ 쉬움 */
+    {
+      minutes: '4분',
+      tip: '빈 자리에 들어갈 변 카드를 탭하세요. 가장 긴 변이 빗변이에요. 1~3 키로도 고를 수 있어요.',
+      rounds: [
+        {
+          q: '두 변 3, 4인 직각삼각형의 빗변',
+          steps: [{
+            type: 'bridge', ask: '다리 조각 3과 4 — 빗변 자리에 들어갈 변은?',
+            sides: [3, 4, null],
+            cards: [C(5, null, '5'), C(7, 'pyth-add', '7'), C(6, 'pyth-add', '6')],
+            code: 'pyth-add',
+            note: '9+16=25, 제곱해서 25인 수는 5예요.',
+            steps: '3² + 4² = 9 + 16 = 25  →  빗변 5'
+          }]
+        },
+        {
+          q: '두 변 6, 8의 빗변',
+          steps: [{
+            type: 'bridge', ask: '다리 조각 6과 8 — 빗변 자리에 들어갈 변은?',
+            sides: [6, 8, null],
+            cards: [C(10, null, '10'), C(14, 'pyth-add', '14'), C(12, 'pyth-add', '12')],
+            code: 'pyth-add',
+            note: '36+64=100. 빗변은 10.',
+            steps: '6² + 8² = 36 + 64 = 100  →  빗변 10'
+          }]
+        },
+        {
+          q: '두 변 5, 12의 빗변',
+          steps: [{
+            type: 'bridge', ask: '다리 조각 5와 12 — 빗변 자리에 들어갈 변은?',
+            sides: [5, 12, null],
+            cards: [C(13, null, '13'), C(17, 'pyth-add', '17'), C(15, 'pyth-add', '15')],
+            code: 'pyth-add',
+            note: '25+144=169. 빗변은 13.',
+            steps: '5² + 12² = 25 + 144 = 169  →  빗변 13'
+          }]
+        },
+        {
+          q: '빗변 10, 한 변 8일 때 다른 변',
+          steps: [{
+            type: 'bridge', ask: '빗변이 10, 한 변이 8 — 남은 다리 조각은?',
+            sides: [8, null, 10],
+            cards: [C(6, null, '6'), C(2, 'pyth-sub', '2'), C(36, 'pyth-sub', '36')],
+            code: 'pyth-sub',
+            note: '100−64=36, 제곱해서 36인 수는 6이에요.',
+            steps: '10² − 8² = 100 − 64 = 36  →  다른 변 6'
+          }]
+        }
+      ]
+    },
+    /* ============================================================ ⑤ 쉬움 */
+    {
+      minutes: '4분',
+      concept: '중점연결선은 밑변의 <b>절반</b>, 평행선 사이의 비는 <b>같은 배수</b>, 직각삼각형은 <b>a² + b² = c²</b>입니다.',
+      text: '계곡 끝, 수정 골렘이 브리지를 막고 있습니다. 지금까지 익힌 비와 직각 판별을 <b>세 번</b> 통과하면 다리가 완성됩니다. 실수할 때마다 골렘의 균열이 한 칸씩 메워져요.',
+      tip: '한 문제에 판단은 하나입니다. 슬라이더·카드·조립 중 그 문제에 맞는 조작 하나만 하면 돼요.',
+      recap: '중점연결선 = 절반, 평행선 비 = 같은 배수, 직각 = a²+b²=c².',
+      rounds: [
+        {
+          q: '중점을 이은 선분의 길이 (BC = 8)',
+          steps: [{
+            type: 'value', ask: 'BC = 8, 두 변의 중점을 이었어요 — 선분의 길이는?',
+            visual: 'midline', base: 8,
+            cards: [C(4, null, '4'), C(8, 'midpoint-half', '8'), C(16, 'midpoint-half', '16')],
+            code: 'midpoint-half',
+            note: '중점연결선은 밑변의 절반이에요. 8 ÷ 2 = 4.',
+            steps: '8 ÷ 2 = 4  →  중점연결선 4'
+          }]
+        },
+        {
+          q: '평행선에서 1:2 = 3:x일 때 x',
+          steps: [{
+            type: 'fill', ask: '평행선 사이의 비 1:2 = 3:x — 빈칸에 들어갈 수는?',
+            ratio: '1:2', known: [1, 2, 3], answer: 6,
+            cards: [C(6, null, '6'), C(4, 'parallel-ratio', '4'), C(9, 'parallel-ratio', '9')],
+            code: 'parallel-ratio',
+            note: '1이 3이 됐으니 2도 3배, 6이에요.',
+            steps: '1 → 3 (×3)  →  2 → 6 (×3)  →  x = 6'
+          }]
+        },
+        {
+          q: '사다리 6m·8m로 벽에 기댈 때 사다리 길이',
+          steps: [{
+            type: 'bridge', ask: '벽 6m, 바닥 8m — 사다리 길이를 맞추세요',
+            sides: [6, 8, null], unit: 'm',
+            cards: [C(10, null, '10m'), C(14, 'pyth-add', '14m'), C(12, 'pyth-add', '12m')],
+            code: 'pyth-add',
+            note: '6²+8²=100, 사다리는 빗변이에요.',
+            steps: '6² + 8² = 36 + 64 = 100  →  사다리 10m'
+          }]
+        }
+      ]
+    }
+  ];
+
+  function makeEasy(st, i) {
+    var e = EASY[i];
+    var out = {};
+    Object.keys(st).forEach(function (k) { out[k] = st[k]; });
+    if (e) {
+      ['rounds', 'minutes', 'tip', 'text', 'concept', 'recap'].forEach(function (k) {
+        if (e[k] !== undefined) out[k] = e[k];
+      });
+    }
+    out.easyOf = i;
+    return out;
+  }
+
+  var STAGES_EASY = STAGES.map(makeEasy);
+  function stagesFor(lv) { return lv === 1 ? STAGES_EASY : STAGES; }
+  function levelInfo(lv) { return LEVELS[lv === 1 ? 0 : 1]; }
+
+  var TOTAL_EASY = 0;
+  STAGES_EASY.forEach(function (st) { TOTAL_EASY += st.rounds.length; });
+
   /* ==================================================== 무한·타임어택 생성 */
   function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
@@ -562,9 +819,145 @@
     };
   }
 
-  function genRound(level) {
+  /* ---- 1단계(쉬움) 생성 풀 — 1:2·2:3 정수비와 기본 피타고라스 수만 ---- */
+  function genScaleEasy() {
+    var pr = pick([[1, 2], [2, 3]]);
+    var a = pr[0], b = pr[1], m = b / a;
+    var from = m === 2 ? pick([2, 3, 4, 5]) : pick([2, 4, 6, 8]);
+    var target = Math.round(from * m * 100) / 100;
+    return {
+      q: '닮음비 ' + a + ':' + b + ', 한 변이 ' + from + '일 때 대응하는 변',
+      steps: [{
+        type: 'scale', ask: '한 변 ' + from + ' — 대응하는 변을 ' + a + ':' + b + '로 늘리세요',
+        m: m, ratio: a + ':' + b, from: from, unit: '', target: target, mode: 'length',
+        code: 'ratio-scale',
+        note: a + ':' + b + '이면 ' + from + '은 ' + target + '이 돼요. 같은 배수로 늘려요.',
+        steps: from + ' × ' + b + '/' + a + ' = ' + target
+      }]
+    };
+  }
+
+  function genGaugeEasy() {
+    var area = Math.random() < 0.6;
+    var pr = area ? pick([[1, 2], [2, 3]]) : [1, 2];
+    var a = pr[0], b = pr[1], m = Math.round(b / a * 100) / 100;
+    if (area) {
+      return {
+        q: '닮음비 ' + a + ':' + b + '일 때 넓이비',
+        steps: [{
+          type: 'gauge', ask: '닮음비 ' + a + ':' + b + ' — 넓이 게이지는 몇 대 몇에서 멈출까요?',
+          mode: 'area', ratio: a + ':' + b, m: m,
+          cards: [C(a * a + ' : ' + b * b, null, a * a + ' : ' + b * b),
+            C(a + ' : ' + b, 'area-ratio-linear', a + ' : ' + b),
+            C(a * 2 + ' : ' + b * 2, 'area-ratio-linear', a * 2 + ' : ' + b * 2)],
+          code: 'area-ratio-linear',
+          note: '넓이는 길이의 제곱배예요. ' + a + '²:' + b + '² = ' + (a * a) + ':' + (b * b) + '.',
+          steps: a + '² : ' + b + '² = ' + (a * a) + ' : ' + (b * b)
+        }]
+      };
+    }
+    return {
+      q: '닮음비 1:2일 때 부피비',
+      steps: [{
+        type: 'gauge', ask: '닮음비 1:2 — 부피 탱크는 몇 대 몇까지 찰까요?',
+        mode: 'volume', ratio: '1:2', m: 2,
+        cards: [C('1 : 8', null, '1 : 8'), C('1 : 4', 'volume-ratio-square', '1 : 4'), C('1 : 2', 'volume-ratio-square', '1 : 2')],
+        code: 'volume-ratio-square',
+        note: '부피는 길이의 세제곱배예요. 1³:2³ = 1:8.',
+        steps: '1³ : 2³ = 1 : 8'
+      }]
+    };
+  }
+
+  var TRIPLES_EASY = [[3, 4, 5], [6, 8, 10], [5, 12, 13]];
+  function genBridgeEasy() {
+    var tr = pick(TRIPLES_EASY);
+    var a = tr[0], b = tr[1], c = tr[2];
+    if (Math.random() < 0.7) {
+      return {
+        q: '두 변 ' + a + ', ' + b + '인 직각삼각형의 빗변',
+        steps: [{
+          type: 'bridge', ask: '다리 조각 ' + a + '과 ' + b + ' — 빗변 자리에 들어갈 변은?',
+          sides: [a, b, null],
+          cards: [C(c, null, String(c)), C(c + 2, 'pyth-add', String(c + 2)), C(c - 2, 'pyth-add', String(c - 2))],
+          code: 'pyth-add',
+          note: a + '²+' + b + '²=' + (a * a + b * b) + ', 제곱해서 ' + (a * a + b * b) + '인 수는 ' + c + '이에요.',
+          steps: a + '² + ' + b + '² = ' + (a * a) + ' + ' + (b * b) + ' = ' + (a * a + b * b) + '  →  빗변 ' + c
+        }]
+      };
+    }
+    return {
+      q: '빗변 ' + c + ', 한 변 ' + a + '일 때 다른 변',
+      steps: [{
+        type: 'bridge', ask: '빗변이 ' + c + ', 한 변이 ' + a + ' — 남은 다리 조각은?',
+        sides: [a, null, c],
+        cards: [C(b, null, String(b)), C(c - a, 'pyth-sub', String(c - a)), C(b + 2, 'pyth-sub', String(b + 2))],
+        code: 'pyth-sub',
+        note: c + '²−' + a + '²=' + (c * c - a * a) + ', 제곱근은 ' + b + '이에요.',
+        steps: c + '² − ' + a + '² = ' + (c * c) + ' − ' + (a * a) + ' = ' + (c * c - a * a) + '  →  ' + b
+      }]
+    };
+  }
+
+  function genRatioEasy() {
+    var kind = pick(['midline', 'parallel', 'scale-area']);
+    if (kind === 'midline') {
+      var base = pick([6, 8, 10, 12]);
+      return {
+        q: '중점을 이은 선분의 길이 (BC = ' + base + ')',
+        steps: [{
+          type: 'value', ask: 'BC = ' + base + ', 두 변의 중점을 이었어요 — 선분의 길이는?',
+          visual: 'midline', base: base,
+          cards: [C(base / 2, null, String(base / 2)), C(base, 'midpoint-half', String(base)), C(base * 2, 'midpoint-half', String(base * 2))],
+          code: 'midpoint-half',
+          note: '중점연결선은 밑변의 절반이에요.',
+          steps: base + ' ÷ 2 = ' + (base / 2)
+        }]
+      };
+    }
+    if (kind === 'parallel') {
+      var ex = pick([
+        { ratio: '1:2', known: [1, 2, 3], ans: 6 },
+        { ratio: '1:2', known: [1, 2, 2], ans: 4 },
+        { ratio: '2:3', known: [2, 3, 4], ans: 6 }
+      ]);
+      var kk = ex.ans / ex.known[1];
+      return {
+        q: '평행선에서 ' + ex.known[0] + ':' + ex.known[1] + ' = ' + ex.known[2] + ':x일 때 x',
+        steps: [{
+          type: 'fill', ask: '평행선 사이의 비 ' + ex.known[0] + ':' + ex.known[1] + ' = ' + ex.known[2] + ':x — 빈칸에 들어갈 수는?',
+          ratio: ex.ratio, known: ex.known.slice(), answer: ex.ans,
+          cards: [C(ex.ans, null, String(ex.ans)), C(ex.ans + 2, 'parallel-ratio', String(ex.ans + 2)), C(ex.known[1], 'parallel-ratio', String(ex.known[1]))],
+          code: 'parallel-ratio',
+          note: ex.known[0] + '이 ' + ex.known[2] + '이 됐으니 ' + ex.known[1] + '도 ' + kk + '배, ' + ex.ans + '이에요.',
+          steps: ex.known[0] + ' → ' + ex.known[2] + ' (×' + kk + ')  →  ' + ex.known[1] + ' → ' + ex.ans
+        }]
+      };
+    }
+    var pr = pick([[1, 2], [2, 3]]);
+    var a = pr[0], b = pr[1];
+    var small = pick(a === 1 ? [2, 4, 6, 8] : [4, 8, 12]);
+    var big = small * b * b / (a * a);
+    return {
+      q: '닮음비 ' + a + ':' + b + ', 작은 도형의 넓이 ' + small + '일 때 큰 도형의 넓이',
+      steps: [{
+        type: 'scale', ask: '작은 도형 넓이 ' + small + ' — ' + a + ':' + b + '로 늘리면 큰 넓이는?',
+        m: Math.round(b / a * 2) / 2, ratio: a + ':' + b, smallArea: small, mode: 'area', target: big,
+        code: 'area-ratio-linear',
+        note: '넓이는 ' + (a * a) + ':' + (b * b) + '. ' + small + ' × ' + (b * b / (a * a)) + ' = ' + big + '.',
+        steps: '넓이비 ' + (a * a) + ':' + (b * b) + '  →  ' + small + ' × ' + (b * b) + '/' + (a * a) + ' = ' + big
+      }]
+    };
+  }
+
+  /* level 0~2 — easy=true 이면 1단계(쉬움) 생성 풀(정수비 · 기본 피타고라스 수만) */
+  function genRound(level, easy) {
     var bag;
-    if (level <= 0) bag = [genScale, genScale, genBridge];
+    if (easy) {
+      if (level <= 0) bag = [genScaleEasy, genScaleEasy, genBridgeEasy];
+      else if (level === 1) bag = [genScaleEasy, genJudge, genGaugeEasy, genBridgeEasy];
+      else bag = [genGaugeEasy, genBridgeEasy, genJudge, genRatioEasy];
+    } else if (level <= 0) bag = [genScale, genScale, genBridge];
     else if (level === 1) bag = [genScale, genJudge, genGauge, genBridge];
     else bag = [genGauge, genBridge, genJudge, genRatio];
     var bak = pick(bag);
@@ -573,6 +966,7 @@
 
   global.SIM = {
     GAME: GAME, CODES: CODES, STAGES: STAGES, TOTAL: TOTAL, M_LIST: M_LIST,
+    STAGES_EASY: STAGES_EASY, TOTAL_EASY: TOTAL_EASY, stagesFor: stagesFor, levelInfo: levelInfo, levels: LEVELS,
     genRound: genRound
   };
 })(window);

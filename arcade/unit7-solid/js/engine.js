@@ -161,7 +161,9 @@
     if (!cab) return;
     var r = cab.getBoundingClientRect();
     var maxW = r.width, maxH = r.height, w, h;
-    if ((global.innerWidth || 0) >= 768) {
+    /* 가로로 눕힌 휴대폰(높이 ≤ 560)도 넓은 캔버스 규칙을 쓴다 — 667×375처럼 폭이 768 미만이어도 */
+    var landPhone = (global.innerWidth || 0) >= 640 && (global.innerHeight || 0) <= 560;
+    if ((global.innerWidth || 0) >= 768 || landPhone) {
       maxW = Math.min(maxW, WIDE_CAP);
       maxH = maxH - 24;
       if (!(maxW > 120) || !(maxH > 90)) return;
@@ -2437,6 +2439,9 @@
   }
   function closePause() {
     ST.paused = false;
+    /* 일시정지한 동안에는 예약된 흐름(피드백 대기·다음 주문)의 시계도 멈춰 둔 만큼 미룬다 */
+    if (ST.timer && ST.pauseT0) ST.timer.at += Math.max(0, now() - ST.pauseT0);
+    ST.pauseT0 = 0;
     if (A.pauseMusic) A.pauseMusic(false);
     var ov = $('pause-ov');
     if (ov) { ov.classList.remove('on'); ov.setAttribute('aria-hidden', 'true'); }

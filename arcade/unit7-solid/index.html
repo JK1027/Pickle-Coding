@@ -44,7 +44,7 @@
   .help{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;background:rgba(34,49,74,.34);backdrop-filter:blur(4px);padding:18px}
   .help.on{display:flex}
   .combo-pop{position:fixed;left:50%;top:22%;transform:translate(-50%,-8px) scale(.9);z-index:110;pointer-events:none;
-    font:900 26px/1 var(--mono);color:#e08c00;text-shadow:0 2px 0 #fff,0 10px 22px rgba(224,140,0,.35);opacity:0;transition:.24s}
+    font:900 clamp(17px,5.2vw,26px)/1 var(--mono);color:#e08c00;text-shadow:0 2px 0 #fff,0 10px 22px rgba(224,140,0,.35);opacity:0;transition:.24s;white-space:nowrap}
   .combo-pop.show{opacity:1;transform:translate(-50%,0) scale(1)}
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,10px);z-index:110;
     background:#22314a;color:#fff;font-size:12.5px;font-weight:700;padding:9px 15px;border-radius:999px;opacity:0;transition:.22s;pointer-events:none;white-space:nowrap}
@@ -82,6 +82,43 @@
     .side{display:flex;flex-direction:column;justify-content:center;gap:9px;height:100%;min-height:0;width:100%;justify-self:stretch;overflow:hidden}
     .side-l{grid-area:1/1/4/2}
     .side-r{grid-area:1/3/4/4}
+  }
+
+  /* 가로로 눕힌 휴대폰 — 높이가 짧은 가로 화면(844×390·740×360·667×375 등).
+     한 줄로 쌓으면 캔버스가 164px까지 줄어들어 조작이 안 되므로,
+     캔버스를 왼쪽에 크게 두고 주문 줄·조작 바를 오른쪽 단에 세로로 모은다. */
+  @media (min-width:640px) and (max-height:560px){
+    body.playing .app{max-width:100%}
+    .screen[data-screen="play"]{padding:0 clamp(6px,1.2vw,14px) max(6px,env(safe-area-inset-bottom))}
+    .screen[data-screen="play"] .stage{
+      display:grid;
+      grid-template-columns:minmax(0,1fr) clamp(224px,36vw,308px);
+      grid-template-rows:auto minmax(0,1fr) auto;
+      column-gap:8px; row-gap:4px;
+      align-items:stretch; justify-items:stretch; align-content:stretch;
+    }
+    .screen[data-screen="play"] .stage>.play-head{grid-area:1/2/2/3; justify-self:stretch; align-self:start; width:100% !important}
+    .screen[data-screen="play"] .stage>.cabinet{grid-area:1/1/4/2; width:100%; height:100%; min-height:0; justify-self:stretch}
+    .screen[data-screen="play"] .stage>.controls{grid-area:2/2/4/3; justify-self:stretch; align-self:end; width:100% !important}
+    .hud{width:100% !important; max-width:100%; margin:4px 0 4px}
+    .prompt{font-size:12.5px;min-height:0;max-height:40px}
+    .workbar{height:13px}
+    .cut-row{height:38px}
+    .cut-btn{font-size:10.5px;border-radius:11px;gap:0;padding:0 2px}
+    .cut-btn .num{display:none}
+    .spin-row{height:36px}
+    .spin-card{font-size:10.5px;border-radius:11px;gap:3px;padding:0 2px}
+    .piece-row{gap:4px}
+    .piece{padding:4px 5px;min-height:32px;border-radius:9px}
+    .piece .pc-lb{font-size:9.5px}
+    .area-row{height:32px}
+    .area-chip{font-size:11px;height:30px}
+    .btn.big{min-height:44px;font-size:14px}
+    .pour-row{height:44px;gap:4px}
+    .pour-row .btn{font-size:11.5px;padding:0 3px}
+    .pour-row .btn small{display:none}
+    .spin-tip{font-size:10px;height:14px}
+    .swipe-hint{bottom:calc(27% + 6px);font-size:10px;padding:3px 9px}
   }
 </style>
 </head>
@@ -351,6 +388,6 @@
 <script src="./js/data.js?v=7"></script>
 <script src="./js/render3d.js?v=3"></script>
 <script src="./js/audio.js?v=7"></script>
-<script src="./js/engine.js?v=92"></script>
+<script src="./js/engine.js?v=93"></script>
 </body>
 </html>

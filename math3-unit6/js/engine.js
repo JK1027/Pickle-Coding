@@ -4659,7 +4659,7 @@
         q.textContent = step.question;
         wrap.appendChild(q);
       }
-      step.guard = () => observed ? null : { who: "dogyeong", text: "먼저 꼭짓점을 옮겨 봐. 각이 변하는지 보라고." };
+      step.guard = () => observed ? null : { who: "dogyeong", text: "먼저 꼭짓점을 옮겨 봐. 실 두 가닥이 만드는 각이 어떻게 되는지 보라고." };
       valueRow(wrap, step, { label: step.label || (given === "central" ? "원주각" : "중심각") });
       stepWrap.appendChild(wrap);
     }

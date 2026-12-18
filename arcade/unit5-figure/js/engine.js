@@ -278,11 +278,16 @@
     var vw = window.innerWidth;
     var asp;
     if (vw >= 1024) asp = clamp(cw / ch, 1.30, 1.72);
-    else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.45 : 0.80;
+    else if (vw >= 768) asp = (cw / ch > 1.15) ? clamp(cw / ch, 1.45, 1.72) : 0.80;
     else asp = 0.5625;
     var w = Math.min(cw, vw - 8), h = w / asp;
     if (h > ch) { h = ch; w = h * asp; }
-    w = Math.max(240, Math.round(w)); h = Math.max(300, Math.round(h));
+    /* 가로로 눕힌 폰처럼 세로가 짧으면 300px 하한이 캔버스를 밀어내 프롬프트·칩을 덮는다 —
+       남은 높이(ch) 안에서만 키우고 하한도 남은 높이를 넘지 않게 */
+    var minH = Math.min(300, Math.max(120, Math.floor(ch)));
+    w = Math.max(240, Math.round(w)); h = Math.max(minH, Math.round(h));
+    if (h > ch && ch >= 120) { h = Math.floor(ch); w = Math.max(200, Math.round(h * asp)); }
+    if (w > cw) { w = Math.round(cw); h = Math.max(120, Math.round(w / asp)); }
     el.wrap.style.width = w + 'px';
     el.wrap.style.height = h + 'px';
     el.wrap.style.maxWidth = '100%';
@@ -614,7 +619,7 @@
     S.combo = 0; S.feverT = 0;
     document.body.classList.remove('fever');
     S.shake = 8; S.flash = 0.26; S.flashColor = '#ff8fa3';
-    renderFeed('bad', '시간 초과 — 결정이 닫혔다', mis.kind === 'pick' ? '정답 칩을 2초간 표시합니다.' : '정답 방향을 2초간 표시합니다.');
+    renderFeed('bad', '시간 초과 — 결정이 닫혔다', mis.kind === 'pick' ? '정답 칩을 3초간 표시합니다.' : '정답 방향을 2초간 표시합니다.');
     if (mis.kind === 'aim' && sol) { S.hint = { a: sol.a, t: 2.2 }; }
     else {
       for (var k = 0; k < mis.opts.length; k++) if (mis.opts[k].ok) mis.reveal = k;
@@ -661,11 +666,19 @@
         if (parts === 'AAA') return '세 각만 같으면 크기만 다른 삼각형이 있어 합동이라 말할 수 없어요.';
         return '세 변·두 변과 끼인각·한 변과 양 끝각이 같으면 포개집니다.';
       }
-      if (m.scene && m.scene.t === 'tools') return '자와 컴퍼스로 길이와 각을 옮깁니다.';
+      if (m.scene && m.scene.t === 'cross') {
+        if (m.code === 'adjacent-sum') return '직선 위에서 한 변을 함께 쓰는 이웃한 두 각의 합은 180°예요 — 180° − 60° = 120°.';
+        return '맞꼭지각은 두 직선이 만나 마주 보는 각 — 크기가 서로 같아요.';
+      }
+      if (m.scene && m.scene.t === 'tools') return (o && /자/.test(o.t) && !/컴퍼스/.test(o.t))
+        ? '눈금 없는 자는 두 점을 곧게 잇는 선을 그을 때 써요.'
+        : '컴퍼스는 길이나 각을 그대로 옮길 때 써요.';
       if (m.scene && m.scene.t === 'beam') return '직선은 양쪽으로, 반직선은 한쪽으로, 선분은 두 점 사이에서 끝나요.';
       if (m.scene && m.scene.t === 'angle') return '90°보다 작으면 예각, 90°면 직각, 90°보다 크면 둔각이에요.';
       if (m.scene && m.scene.t === 'lines') return '두 직선이 90°로 만나면 수직이에요.';
-      if (m.scene && m.scene.t === 'points') return '점이 움직인 자취가 선, 선이 움직인 자취가 면이에요.';
+      if (m.scene && m.scene.t === 'points') return m.scene.mid
+        ? '선분의 한가운데를 똑같이 둘로 나누는 점이 중점이에요.'
+        : '점이 움직인 자취가 선, 선이 움직인 자취가 면이에요.';
       if (m.scene && m.scene.t === 'parallel') {
         return m.scene.notParallel
           ? '평행하지 않은 두 직선에서는 동위각의 크기가 같지 않아요.'
@@ -674,7 +687,9 @@
       return o ? o.t : '';
     }
     var sc = mis.m.scene;
-    if (sc && sc.t === 'cross') return '맞꼭지각은 마주 보는 각 — 크기가 같습니다.';
+    if (sc && sc.t === 'cross') return mis.m.code === 'adjacent-sum'
+      ? '직선 위에서 한 변을 함께 쓰는 이웃한 두 각의 합은 180°예요 — 180° − 60° = 120°.'
+      : '맞꼭지각은 마주 보는 각 — 크기가 같습니다.';
     if (sc && sc.t === 'parallel') return '평행한 두 직선에서는 동위각과 엇각이 같습니다.';
     return '반직선의 방향은 시작점이 정합니다.';
   }

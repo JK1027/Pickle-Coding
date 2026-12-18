@@ -549,7 +549,8 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .screen{padding:0 11px 16px}
   .screen[data-screen="play"]{padding:4px 4px 4px}
   .t-main{grid-template-columns:1fr;gap:6px}
-  .t-art{order:-1;max-height:180px;min-height:130px;aspect-ratio:16/9}
+  /* 카드 흰 테두리(box-shadow 10px)가 아래 kicker 줄을 덮지 않도록 아래 여백 확보 */
+  .t-art{order:-1;max-height:180px;min-height:130px;aspect-ratio:16/9;margin-bottom:10px}
   .t-copy h1{font-size:clamp(29px,8.4vw,44px)}
   .t-copy .lead{font-size:13px;margin-top:12px}
   .t-copy .facts{margin-top:12px}
@@ -614,6 +615,25 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 }
 @media (prefers-reduced-motion:reduce){
   .screen,.feed,.clear-badge,.record-ribbon,.cert-new,.chip-pill{animation:none!important}
+}
+
+/* ==========================================================================
+   390×844 같은 보통 높이 폰 — 제목 화면이 10px 넘쳐 스크롤되던 것을 한 화면에
+   · 짧은 화면 규칙(max-height:780px)보다 살짝 여유 있는 값
+   ========================================================================== */
+@media (max-width:560px) and (max-height:860px){
+  .screen[data-screen="title"] .t-top{padding:10px 0 2px}
+  .screen[data-screen="title"] .t-main{padding:2px 0 0;gap:4px}
+  .screen[data-screen="title"] .t-art{max-height:166px;margin-bottom:8px}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 6px}
+  .screen[data-screen="title"] .t-copy h1{font-size:31px}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:9px;line-height:1.55}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:9px}
+  .screen[data-screen="title"] .diff-pick{margin-top:9px}
+  .screen[data-screen="title"] .t-cta{margin-top:12px}
+  .screen[data-screen="title"] .t-modes{margin-top:8px}
+  .screen[data-screen="title"] .t-best{margin-top:8px}
+  .screen[data-screen="title"] .t-reset{margin-top:2px}
 }
 
 /* ==========================================================================

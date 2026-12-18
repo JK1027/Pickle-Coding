@@ -62,6 +62,10 @@
       tag: '맞꼭지각 크기', label: '맞꼭지각의 크기 계산 오류',
       note: '맞꼭지각은 크기가 서로 같아요. 180°에서 빼는 것은 이웃각(평각)일 때입니다.'
     },
+    'adjacent-sum': {
+      tag: '이웃각의 크기', label: '이웃각의 크기 계산 오류',
+      note: '직선 위에서 한 변을 함께 쓰는 이웃한 두 각의 합은 180°예요. 180° − 60° = 120°입니다.'
+    },
     'perpendicular': {
       tag: '수직·평행', label: '수직과 평행 혼동',
       note: '두 직선이 90°로 만나면 수직이에요. 아무리 늘여도 만나지 않을 때가 평행입니다.'
@@ -149,6 +153,7 @@
 
   /* 교차하는 두 직선 — phi: 비스듬한 직선의 각도 */
   function cross(phi, givenFrom, givenTo, label, extra) {
+    /* adj: 직선 위에서 빛나는 각과 이웃한 각을 '?' 호로 함께 표시 */
     return Object.assign({ t: 'cross', phi: phi, given: [givenFrom, givenTo], label: label || ((givenTo - givenFrom) + '°') }, extra || {});
   }
 
@@ -513,8 +518,8 @@
           [P('평각'), O('직각', 'angle-type'), O('둔각', 'angle-type')], 'angle-type'),
 
         pick('빛나는 <b>60°</b>와 직선 위에서 <b>이웃한 각</b>의 크기는?',
-          cross(60, 0, 60, '60°'),
-          [P('120°'), O('60°', 'vertical-sum'), O('30°', 'vertical-sum')], 'vertical-sum'),
+          cross(60, 0, 60, '60°', { adj: true }),
+          [P('120°'), O('60°', 'adjacent-sum'), O('30°', 'adjacent-sum')], 'adjacent-sum'),
 
         aim('빛나는 <b>50°</b>의 맞꼭지각을 조준하라',
           cross(50, 0, 50, '50°'),

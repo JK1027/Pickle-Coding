@@ -461,6 +461,42 @@
         { color: 'rgba(14,94,102,0.82)', lw: 2.6 });
     });
     arcMark(ctx, G, sc.given[0], sc.given[1], 0.30, sc.label, '#e0950f', 0.20);
+    if (sc.adj) {
+      /* 직선 위에서 빛나는 각과 이웃한 각 — 점선 호와 '?' 로 자리를 보여 준다 */
+      var a1 = sc.given[1], a2 = 180;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(G.cx, G.cy, G.R * 0.30, -A.rad(a2), -A.rad(a1), false);
+      ctx.lineTo(G.cx, G.cy);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(77,171,247,0.16)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(G.cx, G.cy, G.R * 0.30, -A.rad(a2), -A.rad(a1), false);
+      ctx.setLineDash([6, 5]);
+      ctx.strokeStyle = '#3a8fd8';
+      ctx.lineWidth = Math.max(2, G.R * 0.012);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+      var am = A.rad((a1 + a2) / 2);
+      var qx = G.cx + Math.cos(am) * G.R * 0.30 * 1.16, qy = G.cy - Math.sin(am) * G.R * 0.30 * 1.16;
+      var qfs = Math.max(11.5, Math.min(19, G.R * 0.085));
+      ctx.font = '900 ' + qfs.toFixed(1) + 'px ' + SANS;
+      var qtw = ctx.measureText('?').width;
+      ctx.save();
+      A.roundRect(ctx, qx - qtw / 2 - qfs * 0.42, qy - qfs * 0.78, qtw + qfs * 0.84, qfs * 1.56, qfs * 0.6);
+      ctx.fillStyle = 'rgba(255,252,240,0.96)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(58,143,216,0.55)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      ctx.fillStyle = '#1f6fb8';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('?', qx, qy + 0.5);
+      ctx.restore();
+    }
     dot(ctx, G, 0, 0, '#0d5f66');
     if (sc.caption) label(ctx, G, 0, -0.92, sc.caption, 'rgba(13,95,102,0.75)');
   }
@@ -854,16 +890,13 @@
     ctx.strokeStyle = 'rgba(16,120,120,0.5)';
     ctx.lineWidth = 1.4;
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(16,120,120,0.55)';
-    ctx.lineWidth = 1;
-    for (var i = 0; i <= 12; i++) {
-      var x = -rw / 2 + (rw / 12) * i;
-      var hh = (i % 3 === 0) ? rh * 0.5 : rh * 0.28;
-      ctx.beginPath();
-      ctx.moveTo(x, -rh / 2);
-      ctx.lineTo(x, -rh / 2 + hh);
-      ctx.stroke();
-    }
+    /* 눈금 없는 자 — 눈금을 그리지 않고 반듯한 모서리선만 둔다 */
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-rw / 2 + rh * 0.4, -rh * 0.16);
+    ctx.lineTo(rw / 2 - rh * 0.4, -rh * 0.16);
+    ctx.stroke();
     ctx.restore();
     label(ctx, G, -0.30, -0.52, '컴퍼스', 'rgba(13,95,102,0.85)', Math.max(10, G.R * 0.06));
     label(ctx, G, 0.38, -0.42, '눈금 없는 자', 'rgba(13,95,102,0.85)', Math.max(10, G.R * 0.06));

@@ -247,6 +247,8 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 .pad-hint b{color:var(--pk-soft);font-weight:800}
 .pad-hint i{font-style:normal;color:#c3d2e2}
 .pad-hint kbd{font-family:var(--mono);font-size:9px;font-weight:800;background:#f4f9ff;border:1.5px solid var(--pk-line);border-radius:6px;padding:0 4px;color:var(--pk-soft)}
+/* 휴대폰에는 키보드가 없다 — 키 안내는 숨겨서 한 줄에 들어가게(끝이 잘리던 문제) */
+.pad-key{display:contents}
 
 /* ---------------------------------------------------------------- 인트로 */
 .intro-wrap{flex:0 1 auto;display:flex;flex-direction:column;justify-content:flex-start;width:100%;max-width:560px;margin:auto;
@@ -501,6 +503,7 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 @media (max-width:767px){
   .play-shell{display:flex;flex-direction:column}
   .side-panel{display:none !important}
+  .pad-key{display:none !important}
 }
 @media (max-width:560px){
   .screen{padding:0 11px 16px}

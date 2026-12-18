@@ -3,7 +3,8 @@
    중2 수학 Ⅳ단원 · 연립일차방정식
    --------------------------------------------------------------------------
    설계 원본: arcade/docs/grade2-plan.md §1장(공통 기준) · §3.4(Ⅳ단원)
-   · 5스테이지 17문항 — §3.4 문제표의 수치·정답·대표 오답·오개념·피드백을 그대로 쓴다.
+   · 5스테이지 17문항 — §3.4 문제표의 수치·정답·대표 오답·오개념·피드백을 그대로 쓴다(2단계 도전).
+   · 1단계(쉬움)는 EASY 사본 16문항(⑤ 보스 4문항) — 작은 정수 개념 확인 위주.
    · 스테이지 배분: ① 1~3 · ② 4~6 · ③ 7~9 · ④ 10~12 · ⑤ 13~17
    · 한 라운드 = 1~3개의 '스텝'. 스텝 여섯 가지:
        pair  — 순서쌍 카드를 두 검문 램프에 통과시킨다        (①)
@@ -480,6 +481,342 @@
     }
   ];
 
+  /* ------------------------------------------------------- 1단계(쉬움) 사본
+     P2님 기준 "어려운 문제 보다는 쉽게 개념 확인하는 정도의 문제"에 맞춘 문항.
+     · 작은 정수 해가 바로 나오는 대입법·가감법 기본, 해의 의미((x,y) 대입 확인),
+       계수 맞추기 1단계(×2)만 두고 문장제·두 번의 가감은 2단계에 남긴다.
+     · ⑤ 보스는 5문항 → 4문항(무수히 많다·없다·간단한 해·계수 대입)으로 줄인다.
+     · 2단계(도전)는 위 STAGES 원본 그대로(기존 문항·제한 시간·보스 5문항). */
+  var EASY = {
+    /* ① 해 확인 — 작은 순서쌍을 두 식에 넣어 확인 */
+    0: {
+      minutes: '3분',
+      rounds: [
+        {
+          q: 'x + y = 4 ,  x − y = 2', sys: { e1: E(1, 1, 4), e2: E(1, -1, 2) },
+          steps: [{
+            type: 'pair', ask: '두 식을 동시에 만족하는 순서쌍은?',
+            cards: [{ x: 3, y: 1 }, { x: 1, y: 3 }], ok: 0,
+            code: 'pair-order',
+            note: '두 식에 넣어 확인해요. 3+1=4, 3−1=2.',
+            steps: '3 + 1 = 4 ✓ ,  3 − 1 = 2 ✓'
+          }]
+        },
+        {
+          q: 'x + y = 6 ,  x − y = 2', sys: { e1: E(1, 1, 6), e2: E(1, -1, 2) },
+          steps: [{
+            type: 'pair', ask: '두 식을 동시에 만족하는 순서쌍은?',
+            cards: [{ x: 4, y: 2 }, { x: 3, y: 3 }], ok: 0,
+            code: 'one-eq-only',
+            note: '한 식만 만족하면 해가 아니에요. 3+3=6이지만 3−3=0이에요.',
+            steps: '4 + 2 = 6 ✓ ,  4 − 2 = 2 ✓'
+          }]
+        },
+        {
+          q: '(1, 2) 은  x + y = 3 , x − y = 1 의 해인가?', sys: { e1: E(1, 1, 3), e2: E(1, -1, 1) },
+          steps: [{
+            type: 'card', ask: '(1, 2)는 두 식을 모두 만족하는가?',
+            pairShown: { x: 1, y: 2 },
+            opts: [
+              { label: '아니다 — ②를 만족하지 않아요', ok: true },
+              { label: '맞다 — 두 식 모두 만족해요', code: 'one-eq-only' }
+            ],
+            note: '1−2=−1이지 1이 아니에요. 두 식을 모두 봐야 해요.',
+            steps: '① 1 + 2 = 3 ✓ ,  ② 1 − 2 = −1 ✗  →  해가 아니다'
+          }]
+        }
+      ]
+    },
+
+    /* ② 가감법 기초 — 계수가 이미 같아서 바로 더하거나 빼기 */
+    1: {
+      minutes: '3분',
+      rounds: [
+        {
+          q: 'x + y = 6 ,  x − y = 2', sys: { e1: E(1, 1, 6), e2: E(1, -1, 2) },
+          steps: [
+            {
+              type: 'elim', op: '+', code: 'sign-add-sub',
+              result: '2x = 8', solved: 'x = 4', hi: 'y',
+              note: '−y와 +y는 부호가 반대 — 더하면 y가 사라져요.',
+              steps: '(x+y) + (x−y) = 6 + 2  →  2x = 8  →  x = 4'
+            },
+            {
+              type: 'point', x: 4, y: 2, range: [0, 6], code: 'pair-order',
+              note: 'x=4를 ②에 넣으면 4−y=2, y=2. 교점은 (4, 2).',
+              steps: 'x = 4  →  4 − y = 2  →  y = 2  →  (4, 2)'
+            }
+          ]
+        },
+        {
+          q: '2x + y = 7 ,  2x − y = 1', sys: { e1: E(2, 1, 7), e2: E(2, -1, 1) },
+          steps: [
+            {
+              type: 'elim', op: '−', code: 'sign-add-sub',
+              result: '2y = 6', solved: 'y = 3', hi: 'x',
+              note: 'x의 계수가 2로 같으니 빼면 y만 남아요.',
+              steps: '(2x+y) − (2x−y) = 7 − 1  →  2y = 6  →  y = 3'
+            },
+            {
+              type: 'point', x: 2, y: 3, range: [0, 5], code: 'pair-order',
+              note: 'y=3을 ①에 넣으면 2x+3=7, x=2. 교점은 (2, 3).',
+              steps: 'y = 3  →  2x + 3 = 7  →  x = 2  →  (2, 3)'
+            }
+          ]
+        },
+        {
+          q: 'x + 2y = 6 ,  x − 2y = 2', sys: { e1: E(1, 2, 6), e2: E(1, -2, 2) },
+          steps: [
+            {
+              type: 'elim', op: '+', code: 'sign-add-sub',
+              result: '2x = 8', solved: 'x = 4', hi: 'y',
+              note: '+2y와 −2y — 부호가 반대라 더하면 2x=8, x=4예요.',
+              steps: '(x+2y) + (x−2y) = 6 + 2  →  2x = 8  →  x = 4'
+            },
+            {
+              type: 'point', x: 4, y: 1, range: [0, 5], code: 'pair-order',
+              note: 'x=4를 ②에 넣으면 4−2y=2, y=1. 교점은 (4, 1).',
+              steps: 'x = 4  →  4 − 2y = 2  →  y = 1  →  (4, 1)'
+            }
+          ]
+        }
+      ]
+    },
+
+    /* ③ 계수 맞추기 — ×2 복제 한 번이면 계수가 같아지는 시스템만 */
+    2: {
+      minutes: '3분',
+      rounds: [
+        {
+          q: '2x + 3y = 12 ,  x + y = 5', sys: { e1: E(2, 3, 12), e2: E(1, 1, 5) },
+          steps: [
+            {
+              type: 'scale', target: 2, mult: 2, hi: 'x', code: 'coefficient-not-matched',
+              opts: [{ m: 2, ok: true }, { m: 3 }, { m: 1 }],
+              note: '②를 2배로 복제해 x의 계수를 2로 맞춰요.',
+              steps: '② × 2  →  2x + 2y = 10'
+            },
+            {
+              type: 'elim', op: '−', code: 'sign-add-sub',
+              result: 'y = 2', solved: 'y = 2', hi: 'x',
+              note: 'x의 계수가 2로 같아졌으니 빼면 y만 남아요.',
+              steps: '(2x+3y) − (2x+2y) = 12 − 10  →  y = 2'
+            },
+            {
+              type: 'point', x: 3, y: 2, range: [0, 5], code: 'pair-order',
+              note: 'y=2를 ②에 넣으면 x+2=5, x=3. 교점은 (3, 2).',
+              steps: 'y = 2  →  x + 2 = 5  →  x = 3  →  (3, 2)'
+            }
+          ]
+        },
+        {
+          q: '4x + 3y = 15 ,  2x + y = 7', sys: { e1: E(4, 3, 15), e2: E(2, 1, 7) },
+          steps: [
+            {
+              type: 'scale', target: 2, mult: 2, hi: 'x', code: 'coefficient-not-matched',
+              opts: [{ m: 2, ok: true }, { m: 3 }, { m: 1 }],
+              note: '②를 2배로 복제하면 2x가 4x가 돼요.',
+              steps: '② × 2  →  4x + 2y = 14'
+            },
+            {
+              type: 'elim', op: '−', code: 'sign-add-sub',
+              result: 'y = 1', solved: 'y = 1', hi: 'x',
+              note: 'x의 계수가 4로 같아졌어요. 빼면 y만 남아요.',
+              steps: '(4x+3y) − (4x+2y) = 15 − 14  →  y = 1'
+            },
+            {
+              type: 'point', x: 3, y: 1, range: [0, 5], code: 'pair-order',
+              note: 'y=1을 ②에 넣으면 2x+1=7, x=3. 교점은 (3, 1).',
+              steps: 'y = 1  →  2x + 1 = 7  →  x = 3  →  (3, 1)'
+            }
+          ]
+        },
+        {
+          q: '4x + 2y = 10 ,  2x − y = 3', sys: { e1: E(4, 2, 10), e2: E(2, -1, 3) },
+          steps: [
+            {
+              type: 'scale', target: 2, mult: 2, hi: 'y', code: 'coefficient-not-matched',
+              opts: [{ m: 2, ok: true }, { m: 3 }, { m: 1 }],
+              note: '②를 2배로 복제하면 −y가 −2y가 돼요.',
+              steps: '② × 2  →  4x − 2y = 6'
+            },
+            {
+              type: 'elim', op: '+', code: 'sign-add-sub',
+              result: '8x = 16', solved: 'x = 2', hi: 'y',
+              note: '+2y와 −2y — 부호가 반대라 더하면 사라져요.',
+              steps: '(4x+2y) + (4x−2y) = 10 + 6  →  8x = 16  →  x = 2'
+            },
+            {
+              type: 'point', x: 2, y: 1, range: [0, 4], code: 'pair-order',
+              note: 'x=2를 ②에 넣으면 4−y=3, y=1. 교점은 (2, 1).',
+              steps: 'x = 2  →  4 − y = 3  →  y = 1  →  (2, 1)'
+            }
+          ]
+        }
+      ]
+    },
+
+    /* ④ 대입법 — y = 2x · y = x + 1 처럼 바로 풀린 식만 */
+    3: {
+      minutes: '3분',
+      rounds: [
+        {
+          q: 'y = 2x ,  x + y = 6', sys: { e1: E(-2, 1, 0), e2: E(1, 1, 6) },
+          steps: [
+            {
+              type: 'sub', card: 'y = 2x', var: 'y', slots: ['x', 'y'], code: 'substitute-miss',
+              result: 'x + 2x = 6', simplified: '3x = 6',
+              note: 'y 자리에 2x를 넣으면 3x=6. y가 사라졌어요.',
+              steps: 'x + (2x) = 6  →  3x = 6  →  x = 2 , y = 4'
+            },
+            {
+              type: 'point', x: 2, y: 4, range: [0, 5], code: 'pair-order',
+              note: 'x=2를 y=2x에 넣으면 y=4. 교점은 (2, 4).',
+              steps: 'x = 2  →  y = 2 × 2 = 4  →  (2, 4)'
+            }
+          ]
+        },
+        {
+          q: 'y = x + 1 ,  x + y = 5', sys: { e1: E(-1, 1, 1), e2: E(1, 1, 5) },
+          steps: [
+            {
+              type: 'sub', card: 'y = x + 1', var: 'y', slots: ['x', 'y'], code: 'substitute-miss',
+              result: 'x + (x + 1) = 5', simplified: '2x = 4',
+              note: 'x+(x+1)=5 → 2x=4. 동류항을 모아야 해요.',
+              steps: 'x + (x+1) = 5  →  2x + 1 = 5  →  2x = 4  →  x = 2 , y = 3'
+            },
+            {
+              type: 'point', x: 2, y: 3, range: [0, 5], code: 'pair-order',
+              note: 'x=2를 y=x+1에 넣으면 y=3. 교점은 (2, 3).',
+              steps: 'x = 2  →  y = 2 + 1 = 3  →  (2, 3)'
+            }
+          ]
+        },
+        {
+          q: 'y = 2x − 1 ,  x + y = 8', sys: { e1: E(-2, 1, -1), e2: E(1, 1, 8) },
+          steps: [
+            {
+              type: 'sub', card: 'y = 2x − 1', var: 'y', slots: ['x', 'y'], code: 'substitute-miss',
+              result: 'x + (2x − 1) = 8', simplified: '3x = 9',
+              note: 'x+(2x−1)=8 → 3x=9. −1을 잊지 말고 옮겨요.',
+              steps: 'x + (2x−1) = 8  →  3x − 1 = 8  →  3x = 9  →  x = 3 , y = 5'
+            },
+            {
+              type: 'point', x: 3, y: 5, range: [0, 6], code: 'pair-order',
+              note: 'x=3을 y=2x−1에 넣으면 y=5. 교점은 (3, 5).',
+              steps: 'x = 3  →  y = 6 − 1 = 5  →  (3, 5)'
+            }
+          ]
+        }
+      ]
+    },
+
+    /* ⑤ 보스 · 해독 — 4문항: 겹침(무수히) · 평행(없다) · 간단한 해 · 해를 대입해 계수 */
+    4: {
+      minutes: '4분',
+      rounds: [
+        {
+          q: 'x + y = 2 ,  2x + 2y = 4', sys: { e1: E(1, 1, 2), e2: E(2, 2, 4) },
+          steps: [
+            {
+              type: 'scale', target: 1, mult: 2, hi: 'x', code: 'coefficient-not-matched',
+              opts: [{ m: 2, ok: true }, { m: 3 }, { m: 1 }],
+              note: '①을 2배로 복제하면 ②와 똑같아집니다.',
+              steps: '① × 2  →  2x + 2y = 4  (②와 같음)'
+            },
+            {
+              type: 'elim', op: '−', code: 'sign-add-sub', zero: true,
+              result: '0 = 0', solved: '', hi: 'x',
+              note: '양변이 똑같이 지워져요. 0=0은 참 — 두 식은 같은 직선입니다.',
+              steps: '(2x+2y) − (2x+2y) = 4 − 4  →  0 = 0'
+            },
+            {
+              type: 'card', ask: '두 식이 같은 직선일 때 해는?',
+              opts: [
+                { label: '해가 무수히 많다', ok: true },
+                { label: '한 쌍만 있다', code: 'inf-solutions-miss' }
+              ],
+              note: '②는 ①의 2배예요. 같은 직선이라 겹칩니다.',
+              steps: '② = ① × 2  →  두 직선이 겹침  →  해가 무수히 많다'
+            }
+          ]
+        },
+        {
+          q: 'x + y = 2 ,  x + y = 4', sys: { e1: E(1, 1, 2), e2: E(1, 1, 4) },
+          steps: [
+            {
+              type: 'elim', op: '−', code: 'sign-add-sub', zero: true,
+              result: '0 = −2', solved: '', hi: 'x',
+              note: '빼면 0=−2 — 거짓이에요. 두 직선은 평행합니다.',
+              steps: '(x+y) − (x+y) = 2 − 4  →  0 = −2'
+            },
+            {
+              type: 'card', ask: '두 식의 해는?',
+              opts: [
+                { label: '해가 없다', ok: true },
+                { label: '(1, 1)', code: 'no-solution-miss' }
+              ],
+              note: '두 직선이 평행해 만나지 않아요.',
+              steps: '기울기 1로 같고 절편만 다름  →  평행  →  해가 없다'
+            }
+          ]
+        },
+        {
+          q: '2x + y = 8 ,  x + y = 5', sys: { e1: E(2, 1, 8), e2: E(1, 1, 5) },
+          steps: [
+            {
+              type: 'elim', op: '−', code: 'sign-add-sub',
+              result: 'x = 3', solved: 'x = 3', hi: 'y',
+              note: 'y의 계수가 1로 같으니 빼면 x만 남아요.',
+              steps: '(2x+y) − (x+y) = 8 − 5  →  x = 3'
+            },
+            {
+              type: 'point', x: 3, y: 2, range: [0, 5], code: 'pair-order',
+              note: 'x=3을 ②에 넣으면 3+y=5, y=2. 교점은 (3, 2).',
+              steps: 'x = 3  →  3 + y = 5  →  y = 2  →  (3, 2)'
+            }
+          ]
+        },
+        {
+          q: 'x + y = 5 ,  x − y = 1  일 때  ax + y = 8 의 a', sys: { e1: E(1, 1, 5), e2: E(1, -1, 1) },
+          steps: [
+            {
+              type: 'card', ask: '(3, 2)를 ax + y = 8 에 넣으면 a는?',
+              pairShown: { x: 3, y: 2 },
+              opts: [
+                { label: 'a = 2', ok: true },
+                { label: 'a = 3', code: 'ax-solve-miss' }
+              ],
+              note: '3a+2=8 → 3a=6 → a=2. 해를 먼저 구하고 대입해요.',
+              steps: '3a + 2 = 8  →  3a = 6  →  a = 2'
+            }
+          ]
+        }
+      ]
+    }
+  };
+
+  var LEVELS = [
+    { id: 1, name: '1단계', tag: '쉬움', note: '개념 확인 문항 · 제한 시간 1.5배 · 레일 한 칸 더 · 보스 4문항' },
+    { id: 2, name: '2단계', tag: '도전', note: '기존 문항 · 원래 제한 시간 · 레일 4칸 · 보스 5문항' }
+  ];
+
+  function makeEasy(st, i) {
+    var e = EASY[i];
+    if (!e) return st;
+    var out = {};
+    Object.keys(st).forEach(function (k) { out[k] = st[k]; });
+    if (e.rounds) out.rounds = e.rounds;
+    if (e.minutes) out.minutes = e.minutes;
+    if (e.tip) out.tip = e.tip;
+    out.easyOf = i;
+    return out;
+  }
+
+  var STAGES_EASY = STAGES.map(makeEasy);
+  function stagesFor(lv) { return lv === 1 ? STAGES_EASY : STAGES; }
+  function levelInfo(lv) { return LEVELS[lv === 1 ? 0 : 1]; }
+
   /* 문항 수 세기 */
   var TOTAL = 0;
   STAGES.forEach(function (st) { TOTAL += st.rounds.length; });
@@ -517,19 +854,20 @@
     };
   }
 
-  /* level 0 — 계수가 이미 맞는 시스템 (더하거나 빼면 한 문자 소거) */
-  function genLevel0() {
-    var x = ri(1, 4), y = ri(1, 5), mode = ri(0, 2);
+  /* level 0 — 계수가 이미 맞는 시스템 (더하거나 빼면 한 문자 소거)
+     easy=true 이면 1단계(쉬움)용 — 해와 계수를 더 작은 수로만 만든다. */
+  function genLevel0(easy) {
+    var x = ri(1, easy ? 3 : 4), y = ri(1, easy ? 4 : 5), mode = ri(0, 2);
     var e1, e2, op, hi;
     if (mode === 0) {
       /* 2x + by = c ,  2x − y = c'  → 빼서 x 소거 */
-      var m = ri(2, 3), b = ri(2, 4);
+      var m = easy ? 2 : ri(2, 3), b = ri(2, easy ? 3 : 4);
       e1 = E(m, b, m * x + b * y);
       e2 = E(m, -1, m * x - y);
       op = '−'; hi = 'x';
     } else if (mode === 1) {
       /* x + by = c ,  x − by = c'  → 더해서 y 소거 */
-      var b2 = ri(1, 3);
+      var b2 = ri(1, easy ? 2 : 3);
       e1 = E(1, b2, x + b2 * y);
       e2 = E(1, -b2, x - b2 * y);
       op = '+'; hi = 'y';
@@ -542,6 +880,21 @@
     }
     var sys = { e1: e1, e2: e2 };
     return { q: fmtSys(sys), sys: sys, steps: [elimStep(sys, op, hi), pointStep(x, y)] };
+  }
+
+  /* 1단계(쉬움) 대입 생성 — y = x + m 꼴 하나만 */
+  function genEasySub() {
+    var x = ri(1, 2), m = ri(1, 2), y = x + m;
+    var card = 'y = x + ' + m;
+    var sys = { e1: E(-1, 1, m), e2: E(1, 1, x + y) };
+    var subStep = {
+      type: 'sub', card: card, var: 'y', slots: ['x', 'y'], code: 'substitute-miss',
+      result: 'x + (x + ' + m + ') = ' + (x + y),
+      simplified: '2x = ' + (2 * x),
+      note: 'y 자리에 x + ' + m + '을 넣고 동류항을 모아요.',
+      steps: card + '  →  대입  →  2x = ' + (2 * x)
+    };
+    return { q: fmtSys(sys), sys: sys, steps: [subStep, pointStep(x, y)] };
   }
 
   /* level 1 — ②를 2배로 복제한 뒤 소거 */
@@ -612,15 +965,17 @@
     };
   }
 
-  /* level 0~2 */
-  function genRound(level) {
+  /* level 0~2 — easy=true 이면 1단계(쉬움) 생성 풀(작은 수 가감법·간단한 대입만) */
+  function genRound(level, easy) {
+    if (easy) return Math.random() < 0.68 ? genLevel0(true) : genEasySub();
     if (level >= 2) return genLevel2();
     if (level === 1) return Math.random() < 0.55 ? genLevel1() : genLevel0();
     return genLevel0();
   }
 
   global.SYS = {
-    GAME: GAME, CODES: CODES, STAGES: STAGES, TOTAL: TOTAL,
+    GAME: GAME, CODES: CODES, STAGES: STAGES, STAGES_EASY: STAGES_EASY, TOTAL: TOTAL,
+    stagesFor: stagesFor, levelInfo: levelInfo, levels: LEVELS,
     E: E, neg: neg, term: term, fmtEq: fmtEq, fmtPair: fmtPair, fmtSys: fmtSys,
     genRound: genRound, pointStep: pointStep, elimStep: elimStep
   };

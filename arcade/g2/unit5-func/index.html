@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fff8e6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff8e6'/%3E%3Ctext x='16' y='15' font-size='12' font-family='sans-serif' font-weight='700' fill='%2322314a' text-anchor='middle'%3E5%3C/text%3E%3Ctext x='16' y='27' font-size='11' font-family='sans-serif' font-weight='700' fill='%23c48d00' text-anchor='middle'%3Ey%3Dax%2Bb%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../css/arcade.css?v=3">
-<link rel="stylesheet" href="./park.css?v=1">
+<link rel="stylesheet" href="./park.css?v=2">
 </head>
 <body>
 
@@ -33,6 +33,12 @@
           <span>a · b 이중 손잡이</span>
           <span>교점 찍기</span>
           <span>약 18~20분</span>
+        </div>
+        <div class="diff-pick" id="diff-pick" data-level="1" role="radiogroup" aria-label="난이도 선택" aria-describedby="diff-note">
+          <span class="dp-k">난이도</span>
+          <button class="dp-chip on" type="button" data-level="1" role="radio" aria-checked="true" tabindex="0" aria-label="1단계 쉬움 — 개념 확인 문항, 제한 시간 1.5배, 코어 한 칸 더, 보스 종합 확인"><b>1단계</b><em>쉬움</em></button>
+          <button class="dp-chip" type="button" data-level="2" role="radio" aria-checked="false" tabindex="-1" aria-label="2단계 도전 — 기존 문항과 원래 제한 시간, 코어 4칸, 보스 교점 3문항"><b>2단계</b><em>도전</em></button>
+          <span class="dp-note" id="diff-note">개념 확인 문항 · 제한 시간 1.5배 · 코어 한 칸 더 · 보스 종합 확인</span>
         </div>
         <div class="t-cta">
           <button class="btn lime xl" id="btn-start" type="button">출발 <span class="k">Enter</span></button>
@@ -96,6 +102,7 @@
         <div class="hud">
           <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">함수값</span></div>
+          <span class="hud-lv lv1" id="hud-lv" title="1단계 · 쉬움">1단계</span>
           <div class="dots" id="hud-dots"></div>
           <span class="hud-time" id="hud-time">20</span>
           <div class="hud-res">
@@ -239,7 +246,8 @@
       <div class="help-row"><span>격자점 찍기</span><kbd>레이더를 탭 · 방향키로 커서</kbd></div>
       <div class="help-row"><span>카드 고르기</span><kbd>카드를 탭 · 1 2 3 4</kbd></div>
       <div class="help-row"><span>일시정지 / 소리</span><kbd>Esc · M</kbd></div>
-      <p class="help-note">직선은 <b>y = ax + b</b>. <b>a</b>를 밀면 기울기가, <b>b</b>를 밀면 높이가 바뀝니다. 표적 점이 모두 직선 위에 올 때 발사하면 레이저가 통과하고, 아니면 빔이 옆으로 흘러 나갑니다. ⑤에서는 두 직선이 만나는 <b>교점</b>을 찍어 연립방정식의 해를 확인합니다.</p>
+      <div class="help-row"><span>지금 난이도</span><kbd id="help-level">1단계(쉬움)</kbd></div>
+      <p class="help-note">직선은 <b>y = ax + b</b>. <b>a</b>를 밀면 기울기가, <b>b</b>를 밀면 높이가 바뀝니다. 표적 점이 모두 직선 위에 올 때 발사하면 레이저가 통과하고, 아니면 빔이 옆으로 흘러 나갑니다. ⑤에서는 두 직선이 만나는 <b>교점</b>을 찍어 연립방정식의 해를 확인합니다.<br><b>1단계(쉬움)</b>은 개념을 확인하는 작은 수 문항(함숫값·일차함수 판별·기울기·y절편·평행이동)에 제한 시간이 1.5배로 넉넉하고 코어가 한 칸 더 있으며, 보스는 교점 대신 종합 확인이에요. <b>2단계(도전)</b>은 기존 문항·제한 시간·보스 교점 3문항 그대로예요. 단계는 타이틀 화면에서 바꿉니다.</p>
     </div>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
   </div>
@@ -250,9 +258,9 @@
 
 <script src="../../js/save.js?v=2"></script>
 <script src="../../js/report.js?v=6"></script>
-<script src="./js/data.js?v=1"></script>
+<script src="./js/data.js?v=2"></script>
 <script src="./js/art.js?v=1"></script>
 <script src="./js/audio.js?v=1"></script>
-<script src="./js/engine.js?v=2"></script>
+<script src="./js/engine.js?v=3"></script>
 </body>
 </html>

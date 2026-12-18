@@ -3,7 +3,9 @@
    중2 수학 Ⅴ단원 · 일차함수
    --------------------------------------------------------------------------
    설계 원본: arcade/docs/grade2-plan.md §1장(공통 기준) · §3.5(Ⅴ단원)
-   · 5스테이지 16문항 — §3.5 문제표의 수치·정답·대표 오답·오개념·피드백을 그대로 쓴다.
+   · 5스테이지 16문항 — §3.5 문제표의 수치·정답·대표 오답·오개념·피드백을 그대로 쓴다(2단계 도전).
+   · 1단계(쉬움)는 EASY 사본 16문항 — 분수 기울기·연립 교점 대신 함숫값·일차함수 판별·
+     기울기·y절편 읽기·그래프 개형/평행이동 개념 확인 위주(⑤ 보스는 종합 확인 3문항).
    · 스테이지 배분: ① 1~3 · ② 4~6 · ③ 7~9 · ④ 10~13 · ⑤ 14~16
    · 한 라운드 = 한 스텝. 스텝 여섯 가지:
        aim    — 두 손잡이(a 기울기 · b y절편)를 밀어 레이저 직선으로 표적 점을 꿰뚫는다
@@ -88,6 +90,11 @@
       label: 'x와 y를 바꿔 봄',
       note: '가로가 x, 세로가 y예요.',
       line: '오늘은 <b>가로가 x, 세로가 y</b>라는 것만 짚어 주세요.'
+    },
+    'translate-move': {
+      label: '평행이동에서 절편을 놓침',
+      note: 'y축 방향 평행이동은 y절편 b만 바꿔요.',
+      line: '오늘은 <b>평행이동은 y절편 b만 바꾼다</b>는 것만 짚어 주세요.'
     },
     /* 운영 코드 — 오개념이 아니라 시간 초과를 따로 센다 */
     'time-out': {
@@ -396,6 +403,285 @@
     }
   ];
 
+  /* ------------------------------------------------------- 1단계(쉬움) 사본
+     P2님 기준 "어려운 문제 보다는 쉽게 개념 확인하는 정도의 문제"에 맞춘 문항.
+     · 분수 기울기(½x)·연립 교점(두 직선의 교점)·두 절편으로 식 세우기 같은 어려운 문항은 2단계에 남기고,
+       함숫값 찾기, 일차함수 판별, 기울기·y절편 읽기, 그래프 개형·y축 방향 평행이동·x절편 확인 위주로 묶는다.
+     · ⑤ 보스는 3문항 그대로이되 교점 대신 종합 확인(기울기·y절편 → 지나는 점 → 평행이동)으로 경량화.
+     · 2단계(도전)는 위 STAGES 원본 그대로(기존 문항·제한 시간·보스 교점 3문항). */
+  var EASY = {
+    /* ① 함수값 — 작은 정수로 대입 결과 찾기 (b 손잡이만) */
+    0: {
+      rounds: [
+        {
+          id: 1, q: 'y = 2x + 1 · x = 3일 때 y는?',
+          step: {
+            type: 'aim', code: 'func-value-miss',
+            ask: 'y = 2x + 1 · <b>b 손잡이</b>를 밀어 <b>(3, ?)</b>를 꿰뚫으세요',
+            a: 2, b: 1, aLock: true, bLock: false,
+            aRange: [-3, 3], bRange: [-5, 8],
+            targets: [{ x: 3, y: 7, hide: '(3, ?)' }], vguide: 3,
+            gx: [-2, 5], gy: [-3, 9],
+            note: '2×3 = 6, 6 + 1 = 7 — x = 3을 넣으면 y = 7이에요.',
+            steps: 'x = 3  →  y = 2×3 + 1 = 7'
+          }
+        },
+        {
+          id: 2, q: 'y = −x + 4 · x = 2일 때 y는?',
+          step: {
+            type: 'aim', code: 'sign-slope',
+            ask: 'y = −x + 4 · <b>b 손잡이</b>를 밀어 <b>(2, ?)</b>를 꿰뚫으세요',
+            a: -1, b: 4, aLock: true, bLock: false,
+            aRange: [-3, 3], bRange: [-5, 6],
+            targets: [{ x: 2, y: 2, hide: '(2, ?)' }], vguide: 2,
+            gx: [-2, 5], gy: [-2, 7],
+            note: '−1×2 = −2, 4 − 2 = 2예요.',
+            steps: 'x = 2  →  y = −1×2 + 4 = 2'
+          }
+        },
+        {
+          id: 3, q: 'y = 3x − 2 · x = 2일 때 y는?',
+          step: {
+            type: 'aim', code: 'func-value-miss',
+            ask: 'y = 3x − 2 · <b>b 손잡이</b>를 밀어 <b>(2, ?)</b>를 꿰뚫으세요',
+            a: 3, b: -2, aLock: true, bLock: false,
+            aRange: [-3, 3], bRange: [-5, 6],
+            targets: [{ x: 2, y: 4, hide: '(2, ?)' }], vguide: 2,
+            gx: [-2, 5], gy: [-4, 7],
+            note: '3×2 = 6, 6 − 2 = 4예요.',
+            steps: 'x = 2  →  y = 3×2 − 2 = 4'
+          }
+        }
+      ]
+    },
+
+    /* ② 일차함수인가 — y = ax + b 꼴인지 카드로 확인 */
+    1: {
+      rounds: [
+        {
+          id: 4, q: 'y = 2x + 1은 일차함수인가?',
+          step: {
+            type: 'pick', code: 'linear-misjudge',
+            ask: 'y = 2x + 1은 일차함수일까요?',
+            opts: [
+              { label: '그렇다 — y = ax + b 꼴(a ≠ 0)', ok: true },
+              { label: '아니다 — 숫자가 두 개라서', code: 'linear-misjudge' }
+            ],
+            note: 'y = ax + b 꼴이고 a = 2 ≠ 0이면 일차함수예요.',
+            steps: 'a = 2 , b = 1  →  y = ax + b 꼴  →  일차함수'
+          }
+        },
+        {
+          id: 5, q: '일차함수인 것을 모두 고르세요',
+          step: {
+            type: 'multi', code: 'linear-misjudge',
+            ask: '일차함수인 카드를 <b>모두</b> 고르고 발사하세요',
+            opts: [
+              { label: 'y = 3x', ok: true, plot: { kind: 'line', a: 3, b: 0 } },
+              { label: 'y = x + 2', ok: true, plot: { kind: 'line', a: 1, b: 2 } },
+              { label: 'y = x²', ok: false, code: 'linear-misjudge', plot: { kind: 'quad' } },
+              { label: 'y = 2/x', ok: false, code: 'linear-misjudge', plot: { kind: 'inv' } }
+            ],
+            note: 'y = x²은 차수가 2, y = 2/x는 분모에 x — 둘 다 일차함수가 아니에요.',
+            steps: 'y = 3x ✓ ,  y = x + 2 ✓ ,  y = x² ✗ ,  y = 2/x ✗'
+          }
+        },
+        {
+          id: 6, q: 'y = x²은 일차함수인가?',
+          step: {
+            type: 'pick', code: 'linear-misjudge',
+            ask: 'y = x²은 일차함수일까요?',
+            opts: [
+              { label: '아니다 — 차수가 2예요', ok: true },
+              { label: '그렇다 — y = ax 꼴이라서', code: 'linear-misjudge' }
+            ],
+            note: '차수가 1인 항만 있어야 일차함수예요. x²은 차수가 2라서 일차함수가 아니에요.',
+            steps: 'y = x²  →  x² 항(차수 2)  →  일차함수 아님'
+          }
+        }
+      ]
+    },
+
+    /* ③ 기울기·y절편 — 식에서 a와 b 읽어 손잡이로 옮기기 (작은 정수) */
+    2: {
+      rounds: [
+        {
+          id: 7, q: 'y = 2x + 1의 기울기는?',
+          step: {
+            type: 'aim', code: 'slope-intercept-swap',
+            ask: 'y = 2x + 1 · <b>a 손잡이</b>로 기울기를 맞춰 <b>(1, 3)</b>을 지나게 하세요',
+            a: 2, b: 1, aLock: false, bLock: true,
+            aRange: [-3, 3], bRange: [-5, 5],
+            targets: [{ x: 1, y: 3 }],
+            gx: [-3, 4], gy: [-3, 6],
+            note: 'x 앞의 수가 기울기 — 2예요. 뒤의 1은 y절편이에요.',
+            steps: 'y = 2x + 1  →  기울기 2 , y절편 1'
+          }
+        },
+        {
+          id: 8, q: 'y = 3x − 2의 y절편은?',
+          step: {
+            type: 'aim', code: 'intercept-sign',
+            ask: 'y = 3x − 2 · <b>b 손잡이</b>로 y절편을 맞춰 <b>(1, 1)</b>을 지나게 하세요',
+            a: 3, b: -2, aLock: true, bLock: false,
+            aRange: [-3, 3], bRange: [-5, 5],
+            targets: [{ x: 1, y: 1 }],
+            gx: [-3, 4], gy: [-4, 6],
+            note: 'y절편은 x = 0일 때의 y — 식 뒤의 수 −2 그대로예요.',
+            steps: 'x = 0  →  y = −2  →  y절편 −2'
+          }
+        },
+        {
+          id: 9, q: '기울기 2, y절편 3인 일차함수는?',
+          step: {
+            type: 'aim', code: 'slope-intercept-swap',
+            ask: '두 손잡이로 <b>기울기 2, y절편 3</b>인 직선을 만들어 표적을 꿰뚫으세요',
+            a: 2, b: 3, aLock: false, bLock: false,
+            aRange: [-3, 3], bRange: [-5, 6],
+            targets: [{ x: 0, y: 3 }, { x: 1, y: 5 }],
+            gx: [-3, 5], gy: [-3, 7],
+            note: '기울기가 x 앞, y절편이 뒤 — y = 2x + 3이에요.',
+            steps: '기울기 2  →  2x ,  y절편 3  →  + 3  →  y = 2x + 3'
+          }
+        }
+      ]
+    },
+
+    /* ④ 그래프 성질 — 부호에 따른 모양 · 평행이동 · x절편 · 평행 (개념 확인) */
+    3: {
+      minutes: '5분',
+      text: '레이더가 그래프의 성격을 묻습니다. <b>기울기 부호</b>에 따른 모양, <b>y축 방향 평행이동</b>, <b>x절편</b>, <b>평행</b>을 하나씩 확인해요. 손끝으로 그래프를 읽으세요.',
+      tip: '오른쪽 위 = 기울기 +, 오른쪽 아래 = 기울기 −. 평행이동은 y절편만 바꿔요.',
+      recap: '부호가 방향을, 평행이동은 y절편을, 평행은 기울기가 같음을 뜻해요.',
+      rounds: [
+        {
+          id: 10, q: '기울기가 2인 그래프의 모양은?',
+          step: {
+            type: 'pick', code: 'sign-slope',
+            ask: '기울기가 2인 그래프는 어느 쪽으로 향할까요?',
+            opts: [
+              { label: '오른쪽 위로 향한다', ok: true, line: { a: 2, b: 0 } },
+              { label: '오른쪽 아래로 향한다', code: 'sign-slope', line: { a: -2, b: 0 } }
+            ],
+            note: 'x가 커질 때 y도 커지는 방향 — 오른쪽 위로 향해요.',
+            steps: 'a = 2 > 0  →  x가 커지면 y도 커짐  →  오른쪽 위'
+          }
+        },
+        {
+          id: 11, q: 'y = 2x를 y축 방향으로 3만큼 평행이동하면?',
+          step: {
+            type: 'aim', code: 'translate-move',
+            ask: '점선(<b>y = 2x</b>)을 위로 3만큼 올려 표적을 꿰뚫으세요',
+            a: 2, b: 3, aLock: true, bLock: false,
+            aRange: [-3, 3], bRange: [-3, 6],
+            targets: [{ x: 0, y: 3 }, { x: 1, y: 5 }],
+            ghost: { a: 2, b: 0 },
+            gx: [-3, 4], gy: [-3, 6],
+            note: 'y축 방향으로 3만큼 → y절편이 0에서 3으로 — y = 2x + 3이에요.',
+            steps: 'y = 2x  →  위로 3  →  y = 2x + 3'
+          }
+        },
+        {
+          id: 12, q: 'y = x − 2의 x절편은?',
+          step: {
+            type: 'tapx', code: 'x-intercept-sign',
+            ask: '직선이 <b>x축과 만나는 곳</b>을 레이더에서 찍고 발사하세요',
+            line: { a: 1, b: -2 }, answer: { x: 2, y: 0 },
+            gx: [-2, 5], gy: [-4, 3],
+            note: 'y = 0으로 놓으면 x − 2 = 0, x = 2예요.',
+            steps: 'y = 0  →  x − 2 = 0  →  x = 2'
+          }
+        },
+        {
+          id: 13, q: 'y = x + 1과 평행하고 y절편이 2인 직선',
+          step: {
+            type: 'aim', code: 'parallel-slope',
+            ask: '점선(<b>y = x + 1</b>)과 평행하게, y절편 2로 조준하세요',
+            a: 1, b: 2, aLock: false, bLock: false,
+            aRange: [-3, 3], bRange: [-5, 5],
+            targets: [{ x: 0, y: 2 }, { x: 1, y: 3 }],
+            ghost: { a: 1, b: 1 },
+            gx: [-3, 5], gy: [-4, 5],
+            note: '평행하면 기울기가 같아요 — 기울기 1 그대로, y절편만 2로 옮겨요.',
+            steps: '평행  →  기울기 1 그대로 ,  y절편 2  →  y = x + 2'
+          }
+        }
+      ]
+    },
+
+    /* ⑤ 보스 · 종합 — 교점 대신 배운 것을 하나씩 확인 (3문항) */
+    4: {
+      name: '보스 · 종합', short: '보스 종합',
+      concept: '배운 것을 모두 확인해요 — <b>기울기·y절편</b>, <b>지나는 점</b>, <b>평행이동</b>.',
+      text: '레이더 파수꾼이 마지막 문을 잠갔습니다. 기울기와 y절편을 읽어 손잡이를 맞추고, 직선이 <b>지나는 점</b>을 찾고, <b>평행이동</b>한 직선을 완성하면 문이 열립니다. 세 번의 조준이면 충분합니다.',
+      tip: '기울기는 x 앞, y절편은 뒤. 평행이동은 y절편 b만 바꿔요.',
+      recap: '함숫값·기울기·절편·평행이동 — 정리된 직선의 모든 성질을 확인했어요.',
+      minutes: '4분',
+      rounds: [
+        {
+          id: 14, q: '기울기 −1, y절편 3인 일차함수는?',
+          step: {
+            type: 'aim', code: 'slope-intercept-swap',
+            ask: '두 손잡이로 <b>기울기 −1, y절편 3</b>인 직선을 만들어 표적을 꿰뚫으세요',
+            a: -1, b: 3, aLock: false, bLock: false,
+            aRange: [-3, 3], bRange: [-5, 5],
+            targets: [{ x: 0, y: 3 }, { x: 1, y: 2 }],
+            gx: [-3, 5], gy: [-3, 6],
+            note: '기울기 −1 → −x, y절편 3 → + 3 → y = −x + 3이에요.',
+            steps: '기울기 −1  →  −x ,  y절편 3  →  y = −x + 3'
+          }
+        },
+        {
+          id: 15, q: 'y = x + 2가 지나는 점은?',
+          step: {
+            type: 'tapdot', code: 'swap-xy',
+            ask: '직선이 <b>지나는 점</b>을 찍고 발사하세요',
+            line: { a: 1, b: 2 },
+            dots: [{ x: 1, y: 3 }, { x: 3, y: 1 }], ok: 0,
+            gx: [-3, 5], gy: [-2, 6],
+            note: 'x에 1을 넣으면 y = 3이에요. (3, 1)은 x와 y를 바꿔 본 점이에요.',
+            steps: 'x = 1  →  y = 1 + 2 = 3  →  (1, 3)'
+          }
+        },
+        {
+          id: 16, q: 'y = −x를 y축 방향으로 2만큼 평행이동하면?',
+          step: {
+            type: 'aim', code: 'translate-move',
+            ask: '점선(<b>y = −x</b>)을 위로 2만큼 올려 표적을 꿰뚫으세요',
+            a: -1, b: 2, aLock: true, bLock: false,
+            aRange: [-3, 3], bRange: [-4, 5],
+            targets: [{ x: 0, y: 2 }, { x: 1, y: 1 }],
+            ghost: { a: -1, b: 0 },
+            gx: [-3, 4], gy: [-4, 5],
+            note: 'y축 방향으로 2만큼 → y절편이 0에서 2로 — y = −x + 2예요.',
+            steps: 'y = −x  →  위로 2  →  y = −x + 2'
+          }
+        }
+      ]
+    }
+  };
+
+  var LEVELS = [
+    { id: 1, name: '1단계', tag: '쉬움', note: '개념 확인 문항 · 제한 시간 1.5배 · 코어 한 칸 더 · 보스 종합 확인' },
+    { id: 2, name: '2단계', tag: '도전', note: '기존 문항 · 원래 제한 시간 · 코어 4칸 · 보스 교점 3문항' }
+  ];
+
+  function makeEasy(st, i) {
+    var e = EASY[i];
+    if (!e) return st;
+    var out = {};
+    Object.keys(st).forEach(function (k) { out[k] = st[k]; });
+    ['name', 'short', 'concept', 'text', 'tip', 'recap', 'minutes', 'rounds'].forEach(function (k) {
+      if (e[k] !== undefined) out[k] = e[k];
+    });
+    out.easyOf = i;
+    return out;
+  }
+
+  var STAGES_EASY = STAGES.map(makeEasy);
+  function stagesFor(lv) { return lv === 1 ? STAGES_EASY : STAGES; }
+  function levelInfo(lv) { return LEVELS[lv === 1 ? 0 : 1]; }
+
   /* 문항 수 세기 */
   var TOTAL = 0;
   STAGES.forEach(function (st) { TOTAL += st.rounds.length; });
@@ -405,11 +691,12 @@
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
   function snapHalf(v) { return Math.round(v * 2) / 2; }
 
-  /* level 0 — 함수값: a 고정, b 손잡이로 (x, ?) 꿰뚫기 */
-  function genAimValue() {
-    var a = pick([-3, -2, -1, 1, 2, 3]);
-    var b = ri(-4, 4);
-    var x = ri(1, 4);
+  /* level 0 — 함수값: a 고정, b 손잡이로 (x, ?) 꿰뚫기
+easy=true 이면 1단계(쉬움)용 — 작은 정수만 쓴다 */
+  function genAimValue(easy) {
+    var a = easy ? pick([-2, -1, 1, 2]) : pick([-3, -2, -1, 1, 2, 3]);
+    var b = easy ? ri(-3, 3) : ri(-4, 4);
+    var x = easy ? ri(1, 3) : ri(1, 4);
     var y = a * x + b;
     if (y < -6 || y > 8) { b = ri(-2, 2); y = a * x + b; }
     return {
@@ -428,9 +715,9 @@
   }
 
   /* level 1 — 기울기·절편으로 직선 만들기 (두 표적) */
-  function genAimBuild() {
-    var a = pick([-3, -2, -1, 1, 2, 3]);
-    var b = ri(-4, 4);
+  function genAimBuild(easy) {
+    var a = easy ? pick([-2, -1, 1, 2]) : pick([-3, -2, -1, 1, 2, 3]);
+    var b = easy ? ri(-3, 3) : ri(-4, 4);
     return {
       q: '기울기 ' + (a < 0 ? '−' + Math.abs(a) : a) + ', y절편 ' + (b < 0 ? '−' + Math.abs(b) : b) + '인 일차함수는?',
       step: {
@@ -468,7 +755,9 @@
     };
   }
 
-  function genRound(level) {
+  /* level 0~2 — easy=true 이면 1단계(쉬움) 생성 풀(작은 수 함숫값·기울기/절편 만들기만, 교점 없음) */
+  function genRound(level, easy) {
+    if (easy) return Math.random() < 0.6 ? genAimValue(true) : genAimBuild(true);
     if (level >= 2) return Math.random() < 0.5 ? genCross() : genAimBuild();
     if (level === 1) return Math.random() < 0.55 ? genAimBuild() : genAimValue();
     return genAimValue();
@@ -536,7 +825,8 @@
   }
 
   global.FuncData = {
-    GAME: GAME, CODES: CODES, STAGES: STAGES, TOTAL: TOTAL,
+    GAME: GAME, CODES: CODES, STAGES: STAGES, STAGES_EASY: STAGES_EASY, TOTAL: TOTAL,
+    stagesFor: stagesFor, levelInfo: levelInfo, levels: LEVELS,
     fmtAB: fmtAB, fmtNum: fmtNum, fmtPt: fmtPt, term: term, neg: neg,
     genRound: genRound, genTrap: genTrap, snapHalf: snapHalf
   };

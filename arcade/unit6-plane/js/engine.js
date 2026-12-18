@@ -415,9 +415,8 @@
     var quest = pickQuest(kind === 'tower');
     var order = [0, 1, 2, 3];
     for (var i = 3; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = order[i]; order[i] = order[j]; order[j] = t; }
-    S.mission = { plot: plotIdx, kind: kind, quest: quest, order: order, resolved: false, locked: false, wrongCount: 0, t: 0 };
+    S.mission = { plot: plotIdx, kind: kind, quest: quest, order: order, resolved: false, locked: false, wrongCount: 0, t: 0, counted: false };
     S.phase = 'mission';
-    S.stageStats.total++; run.total++;
     renderMission();
     SFX.play('click');
     syncSide();
@@ -481,6 +480,8 @@
     if (!m || m.locked || m.resolved || paused) return;
     var orig = m.order[di];
     var correct = orig === m.quest.a;
+    /* 닫기(✕)로 건너뛴 미션은 문제 수에 넣지 않는다 — '첫 시도 정답 x/y'의 분모가 부풀지 않게 */
+    if (!m.counted) { m.counted = true; S.stageStats.total++; run.total++; }
     S.stageStats.attempts++; run.attempts++;
     var btn = el.m_opts.children[di];
     if (correct) {
@@ -548,7 +549,9 @@
   function stepBack(plot) {
     if (!S || !plot) return;
     var p = S.player;
-    var ny = p.y + view.u * 0.22;
+    /* 터 반경(0.30u)·재무장 경계(0.34u) 밖까지 물러서게 — 방을 지은 뒤 바로 발을 떼어
+       '한 번 더 서면 업그레이드' 안내와 실제 게이지가 어긋나지 않게 */
+    var ny = p.y + view.u * 0.36;
     var maxY = view.cy + view.ry * 0.98;
     p.y = Math.min(ny, maxY);
     p.vx = 0; p.vy = 0; p.target = null;
@@ -621,6 +624,7 @@
     addScore(220, null);
     if (S.boss.hp <= 0) {
       S.boss.dead = true;
+      S.boss.dying = true;   /* 폭발을 잠깐 보여 준 뒤 클리어 — checkGoal의 즉시 클리어를 막는다 */
       SFX.play('bossDown');
       burst(bx, by, 60, ['#ffd166', '#fff', '#8fe0b0', '#c58bff'], 2.4);
       el.boss_tag.classList.remove('on');
@@ -639,10 +643,12 @@
   function spawnBoss() {
     if (!S || S.boss) return;
     var g = curStage().goal;
-    S.boss = { on: true, hp: g.boss || 3, maxHp: g.boss || 3, x: view.cx, y: view.cy - view.ry * 0.62, flash: 0, atk: 0, t: 0 };
+    S.boss = { on: true, hp: g.boss || 3, maxHp: g.boss || 3, x: view.cx, y: view.cy - view.ry * 0.62, flash: 0, atk: 0, t: 0, dying: false };
     el.boss_tag.classList.add('on');
     el.boss_hp.textContent = hearts(S.boss.hp, '♥');
-    addText(view.cx, view.cy - view.ry * 0.5, '슬라임 킹 등장!', '#b33049', 16);
+    /* 등장 문구는 킹이 멈출 자리 바로 아래에 — 스프라이트 얼굴을 가리지 않게 */
+    var yEnd = view.cy - Math.min(view.ry * 0.62, view.u * 0.56 * 1.25);
+    addText(view.cx, yEnd + view.u * 0.085, '슬라임 킹 등장!', '#b33049', 16);
     SFX.play('bossSpawn');
     view.shake = 14;
     later(1.1, function () { if (S && S.boss && S.boss.on && S.phase === 'run' && !S.mission) openMission(-1, 'boss'); });
@@ -663,6 +669,7 @@
     var rooms = builtRooms(), towers_ = builtTowers();
     var needRooms = g.rooms || 0, needTowers = g.towers || 0;
     if (rooms < needRooms || towers_ < needTowers) return;
+    if (S.boss && S.boss.dying) return;    /* 쓰러지는 연출(0.9초)을 보여 준 뒤 stageClear가 클리어로 넘긴다 */
     if (g.boss && !(S.boss && S.boss.dead)) {
       if (!S.boss) spawnBoss();
       return;
@@ -933,6 +940,9 @@
       if (mode === 'endless' && S.t > 30 && Math.random() < 0.4) spawnSlime(false);
     }
     var platR = view.u * 0.56;
+    /* 쉘터 바닥은 눌린 정다각형(가로 0.60u · 세로 0.60u×sq) — 판정도 같은 타원으로 맞춰
+       위·아래에서 오는 슬라임이 바닥에 닿기 전에 사라지지 않게 */
+    var platRX = view.u * 0.60 * 0.98, platRY = view.u * 0.60 * view.sq * 0.98;
     for (var s = S.slimes.length - 1; s >= 0; s--) {
       var sl = S.slimes[s];
       sl.t += dt; sl.wob += dt * 6;
@@ -941,7 +951,8 @@
       var dl = Math.hypot(ddx, ddy) || 1;
       sl.x += ddx / dl * sl.spd * dt;
       sl.y += ddy / dl * sl.spd * dt;
-      if (dl < platR) {
+      var eX = (sl.x - view.cx) / platRX, eY = (sl.y - view.cy) / platRY;
+      if (eX * eX + eY * eY < 1) {
         S.slimes.splice(s, 1);
         hurtBase();
         continue;
@@ -1864,7 +1875,7 @@
       }
       el.hud_hearts.innerHTML = hs;
     }
-    el.hud_score.textContent = S.score;
+    el.hud_score.innerHTML = S.score + '<i>점</i>';
     if (mode === 'timeattack') {
       el.hud_time.classList.add('on');
       el.hud_time.textContent = Math.ceil(S.timeLeft) + '초';
@@ -1960,7 +1971,9 @@
       var g = curStage().goal;
       var near = nearestPlot();
       if (near && near.gauge > 0.02) t = '건설 중… 손을 떼지 말고 서 있으세요';
-      else if (near && near.built) t = '한 번 더 서면 업그레이드';
+      else if (near && near.built) t = near.kind === 'tower' ? '감시탑 가동 중 — 탐조등이 슬라임을 막아요'
+        : (near.level >= 3 ? '방 Lv.3 — 최고 등급이에요' : '한 번 더 서면 업그레이드');
+      else if (near && near.kind === 'tower' && !towersOpen()) t = '감시탑은 4단계에서 열려요';
       else t = '<span class="pl">목표</span> 방 ' + builtRooms() + '/' + g.rooms + (g.towers ? ' · 감시탑 ' + builtTowers() + '/' + g.towers : '') + (g.boss ? ' · 보스' : '') + ' — 빈 터에 서기';
     } else if (mode === 'timeattack') {
       t = '<span class="pl">남은 시간</span> ' + Math.ceil(S.timeLeft) + '초';
@@ -2146,7 +2159,7 @@
     var score = S ? S.score : 0;
     var isNew = lastIsNew;
     el.report_cert.innerHTML =
-      '<div class="cert">' +
+      '<div class="cert' + (isNew ? ' has-new' : '') + '">' +
         (isNew ? '<span class="cert-new">NEW BEST</span>' : '') +
         '<div class="cert-top"><span>PICKLE ARCADE · UNIT 6</span><span>평면도형 쉘터</span></div>' +
         '<div class="cert-grade" data-grade="' + grade + '">' + grade + '</div>' +
@@ -2211,12 +2224,18 @@
     if (ta) parts.push('타임어택 <b>' + ta.score + '점</b>');
     if (en) parts.push('무한 <b>' + en.score + '점</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 쉘터를 지어 보세요.';
-    /* 두 버튼이 같은 일을 하지 않게: 큰 버튼=이어서(진행 단계), 보조=처음부터 */
-    var hasProgress = save.stage > 0;
+    /* 두 버튼이 같은 일을 하지 않게: 큰 버튼=이어서(진행 단계), 보조=처음부터.
+       난이도가 '1단계/2단계'라 진행 표시는 'N/5'로 써서 단계 이름과 섞이지 않게 한다. */
+    var hasProgress = !save.cleared && save.stage > 0;
     var contIdx = Math.min(save.stage, stageCount() - 1);
-    el.btn_start.innerHTML = (hasProgress ? '이어서 짓기 · ' + (contIdx + 1) + '단계' : '쉘터 짓기') + ' <span class="k">Enter</span>';
+    el.btn_start.innerHTML = (save.cleared ? '처음부터 다시 도전'
+      : (hasProgress ? '이어서 짓기 · ' + (contIdx + 1) + '/' + stageCount() : '쉘터 짓기')) + ' <span class="k">Enter</span>';
     el.btn_continue.textContent = '처음부터 짓기';
     el.btn_continue.style.display = hasProgress ? '' : 'none';
+  }
+  function titleStartIdx() {
+    if (save.cleared) return 0;
+    return save.stage > 0 ? Math.min(save.stage, stageCount() - 1) : 0;
   }
 
   /* ------------------------------------------------------------------ 인트로 */
@@ -2321,7 +2340,7 @@
         } else if (screen === 'intro') { pendingNext = false; paintTitle(); show('title'); }
         return;
       }
-      if (screen === 'title' && k === 'enter') { e.preventDefault(); openIntro(save.stage > 0 ? Math.min(save.stage, stageCount() - 1) : 0, 0); return; }
+      if (screen === 'title' && k === 'enter') { e.preventDefault(); openIntro(titleStartIdx(), 0); return; }
       if (screen === 'intro' && k === 'enter') {
         e.preventDefault();
         var i = parseInt(el.btn_intro_go.dataset.idx, 10) || 0;
@@ -2390,7 +2409,7 @@
     el.btn_start.addEventListener('click', function () {
       SFX.unlock();
       pendingNext = false;
-      openIntro(save.stage > 0 ? Math.min(save.stage, stageCount() - 1) : 0, 0);
+      openIntro(titleStartIdx(), 0);
     });
     el.btn_continue.addEventListener('click', function () { SFX.unlock(); pendingNext = false; openIntro(0, 0); });
     el.btn_timeattack.addEventListener('click', function () { SFX.unlock(); pendingNext = false; newRun('timeattack', 0); });

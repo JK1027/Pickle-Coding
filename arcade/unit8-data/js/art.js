@@ -98,8 +98,65 @@
     ctx.restore();
   }
 
+  /* --------------------------------------------------------- 정적 레이어 캐시
+     관제 보드와 보고서 종이는 매 프레임 같은 모양인데 shadowBlur(최대 40)가
+     큰 라운드 사각형에 걸려 PC 와이드(1160×807)에서 프레임마다 9ms 가까이
+     래스터화에 쓰였다 → 한 번 그려 두고 통째로 blit 한다.
+     캐시 캔버스도 본 화면과 같은 dpr 변환으로 그려 픽셀이 1:1 로 같다. */
+  var _layer = { board: null, paper: null };
+  function ctxDpr(ctx) {
+    try { var m = ctx.getTransform(); return Math.abs(m.a) || 1; } catch (e) { return 1; }
+  }
+  function layerOf(slot, key, dpr, x, y, w, h, draw) {
+    var c0 = _layer[slot];
+    if (c0 && c0.key === key) return c0;
+    var cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.ceil(w * dpr));
+    cv.height = Math.max(1, Math.ceil(h * dpr));
+    var c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c.translate(-x, -y);
+    draw(c);
+    c0 = { key: key, cv: cv, x: x, y: y, w: cv.width / dpr, h: cv.height / dpr };
+    _layer[slot] = c0;
+    return c0;
+  }
+
   /* ----------------------------------------------------------------- board */
+  /* 배경 + 관제 보드를 한 장으로 합쳐 둔 정적 레이어 — 레이아웃이 바뀔 때만 다시 만든다.
+     프레임마다 배경 그림·스캔라인·보드 그림자를 다시 그리지 않고 통째로 blit. */
+  var _static = null;
+  function buildStatic(w, h, tall, B, dpr) {
+    var s = dpr || 1;
+    var cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(w * s));
+    cv.height = Math.max(1, Math.round(h * s));
+    var c = cv.getContext('2d');
+    c.setTransform(s, 0, 0, s, 0, 0);
+    drawBackdrop(c, w, h, tall, 0);
+    if (B) drawBoardRaw(c, B, {});
+    _static = { cv: cv, w: w, h: h, dpr: s };
+  }
+  function drawStatic(ctx, w, h) {
+    if (!_static || _static.w !== w || _static.h !== h) return false;
+    if (Math.abs(ctxDpr(ctx) - _static.dpr) > 0.01) return false;
+    ctx.drawImage(_static.cv, 0, 0, w, h);
+    return true;
+  }
+
   function drawBoard(ctx, b, opts) {
+    opts = opts || {};
+    if (opts.dim) { drawBoardRaw(ctx, b, opts); return; }
+    var dpr = ctxDpr(ctx);
+    var pad = 72;
+    var key = [Math.round(b.x), Math.round(b.y), Math.round(b.w), Math.round(b.h), dpr].join(',');
+    var ly = layerOf('board', key, dpr, b.x - pad, b.y - pad, b.w + pad * 2, b.h + pad * 2, function (c) {
+      drawBoardRaw(c, b, {});
+    });
+    ctx.drawImage(ly.cv, ly.x, ly.y, ly.w, ly.h);
+  }
+
+  function drawBoardRaw(ctx, b, opts) {
     opts = opts || {};
     ctx.save();
     /* 그림자 */
@@ -464,11 +521,9 @@
 
   function math_clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 
-  function drawCard(ctx, rect, task, opts) {
-    opts = opts || {};
-    var L = cardLayout(rect, task);
-    var card = L.card;
-    /* 종이 */
+  /* 보고서 종이(그림자·테두리·머리띠) — 정적 캐시용 */
+  function drawCardPaper(ctx, rect, L) {
+    var rad = Math.min(20, rect.w * 0.03);
     ctx.save();
     ctx.shadowColor = 'rgba(31,71,110,.26)';
     ctx.shadowBlur = Math.min(34, rect.w * 0.045);
@@ -477,18 +532,17 @@
     g.addColorStop(0, '#fffdf6');
     g.addColorStop(1, '#fff8ea');
     ctx.fillStyle = g;
-    rr(ctx, rect.x, rect.y, rect.w, rect.h, Math.min(20, rect.w * 0.03));
+    rr(ctx, rect.x, rect.y, rect.w, rect.h, rad);
     ctx.fill();
     ctx.restore();
     ctx.save();
     ctx.strokeStyle = '#ffe3ae';
     ctx.lineWidth = Math.max(2, rect.w * 0.0035);
-    rr(ctx, rect.x, rect.y, rect.w, rect.h, Math.min(20, rect.w * 0.03));
+    rr(ctx, rect.x, rect.y, rect.w, rect.h, rad);
     ctx.stroke();
     /* 머리띠 */
     ctx.fillStyle = 'rgba(255,226,160,.55)';
     ctx.beginPath();
-    var rad = Math.min(20, rect.w * 0.03);
     ctx.moveTo(rect.x + rad, rect.y);
     ctx.lineTo(rect.x + rect.w - rad, rect.y);
     ctx.arcTo(rect.x + rect.w, rect.y, rect.x + rect.w, rect.y + rad, rad);
@@ -499,6 +553,20 @@
     ctx.closePath();
     ctx.fill();
     ctx.restore();
+  }
+
+  function drawCard(ctx, rect, task, opts) {
+    opts = opts || {};
+    var L = cardLayout(rect, task);
+    var card = L.card;
+    /* 종이 + 머리띠 — 모양이 같은 프레임이라 캐시해서 통째로 blit */
+    var dpr = ctxDpr(ctx);
+    var pad = 60;
+    var pkey = [Math.round(rect.x), Math.round(rect.y), Math.round(rect.w), Math.round(rect.h), Math.round(L.bodyY), dpr].join(',');
+    var ply = layerOf('paper', pkey, dpr, rect.x - pad, rect.y - pad, rect.w + pad * 2, rect.h + pad * 2, function (c) {
+      drawCardPaper(c, rect, L);
+    });
+    ctx.drawImage(ply.cv, ply.x, ply.y, ply.w, ply.h);
 
     /* 제목 */
     var headS = Math.min(14, L.headH * 0.72);
@@ -610,17 +678,17 @@
       ctx.strokeStyle = 'rgba(150,180,205,.35)'; ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(L.chartX + 3, y); ctx.lineTo(L.chartX + L.chartW, y); ctx.stroke();
       ctx.restore();
-      txt(ctx, String(Math.round(v)), L.chartX - 6, y + 3.5, Math.min(11, L.chartH * 0.1), DIM, 800, 'right');
+      /* 축을 자른 그래프는 끊김 표시와 눈금 숫자가 겹치지 않게 더 바깥에 */
+      txt(ctx, String(Math.round(v)), L.chartX - (card.clipped ? 11 : 6), y + 3.5, Math.min(11, L.chartH * 0.1), DIM, 800, 'right');
     }
-    if (card.clipped) txt(ctx, '축 0 생략', L.chartX + 6, L.baseY + Math.min(18, L.chartH * 0.08), Math.min(10, L.chartH * 0.065), '#e2576f', 900, 'left');
-    /* 축을 자른 표시 */
+    /* 축을 자른 표시 — 캡션은 맨 아래 각주로 옮겨 x축 라벨과 겹치지 않게 */
     if (card.clipped) {
       ctx.save();
-      ctx.strokeStyle = '#e2576f'; ctx.lineWidth = 2.5; ctx.fillStyle = '#fff';
-      var zy = L.baseY - 2;
+      ctx.strokeStyle = '#e2576f'; ctx.lineWidth = 2.5;
+      var zy = L.baseY - 1;
       ctx.beginPath();
-      ctx.moveTo(L.chartX - 7, zy - 4); ctx.lineTo(L.chartX + 7, zy - 12);
-      ctx.moveTo(L.chartX - 7, zy + 4); ctx.lineTo(L.chartX + 7, zy - 4);
+      ctx.moveTo(L.chartX - 5, zy - 3); ctx.lineTo(L.chartX + 4, zy - 11);
+      ctx.moveTo(L.chartX - 5, zy + 5); ctx.lineTo(L.chartX + 4, zy - 3);
       ctx.stroke();
       ctx.restore();
     }
@@ -654,7 +722,10 @@
       ctx.restore();
     }
     if (L.foot) {
-      txt(ctx, card.foot, L.x + L.w / 2, L.foot.y + L.foot.h * 0.68, fitSize(ctx, card.foot, L.w - 8, L.foot.h * 0.6, 800, 8), '#a97500', 800, 'center');
+      /* 자른 축의 시작 눈금은 계산된 실제 minV 로 적는다 — 생성 문항의 각주가
+         그래프 눈금과 어긋나지 않게 */
+      var footTxt = card.clipped ? ('세로축 ' + L.minV + '에서 시작 (0 생략)') : card.foot;
+      txt(ctx, footTxt, L.x + L.w / 2, L.foot.y + L.foot.h * 0.68, fitSize(ctx, footTxt, L.w - 8, L.foot.h * 0.6, 800, 8), card.clipped ? '#c23a55' : '#a97500', 800, 'center');
     }
   }
 
@@ -881,6 +952,8 @@
     IMG: IMG,
     rr: rr, txt: txt,
     drawBackdrop: drawBackdrop,
+    buildStatic: buildStatic,
+    drawStatic: drawStatic,
     drawBoard: drawBoard,
     layoutBins: layoutBins,
     drawBins: drawBins,

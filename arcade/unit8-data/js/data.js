@@ -8,7 +8,8 @@
   'use strict';
 
   var CODES = {
-    'stem-leaf-swap': { label: '줄기와 잎을 바꿔 읽음', note: '잎은 일의 자리 한 자리, 줄기는 앞자리예요. 34는 3줄기 4잎입니다.' },
+    'stem-leaf-swap': { label: '줄기와 잎 자리·순서 오류', note: '잎은 일의 자리 한 자리, 줄기는 앞자리예요. 34는 3줄기 4잎이고, 잎은 작은 수부터 늘어놓아요.' },
+    'stem-max': { label: '가장 큰 원자료 찾기 오류', note: '줄기와 잎을 합쳐 수로 읽어요. 3줄기 6잎은 36이고, 가장 큰 원자료는 맨 아래 줄기에서 찾습니다.' },
     'stem-count': { label: '원자료 개수 헷갈림', note: '원자료의 개수는 잎의 개수를 모두 더한 값이에요. 줄기 수가 아닙니다.' },
     'class-count': { label: '계급의 개수 세기 오류', note: '계급의 개수는 표의 계급 줄 수예요. 10~20 · 20~30 · 30~40이면 3개입니다.' },
     'freq-sum': { label: '도수 합에서 빈칸 계산 오류', note: '빈칸의 도수 = 합계 − (다른 계급의 도수)예요. 12 − 4 − 3 = 5명입니다.' },
@@ -19,7 +20,7 @@
     'max-class': { label: '도수가 가장 큰 계급 오독', note: '막대의 높이가 도수예요. 가장 높은 막대의 계급을 고르세요.' },
     'polygon-close': { label: '도수분포다각형 끝을 닫지 않음', note: '도수분포다각형은 양 끝 계급의 도수를 0으로 두고 닫아요.' },
     'area-sum': { label: '히스토그램 넓이의 합 오해', note: '넓이의 합 = (계급의 크기) × (도수의 합)이에요. 도수를 그대로 쓰면 안 됩니다.' },
-    'rel-wrong': { label: '상대도수 계산 오류', note: '상대도수 = 그 계급의 도수 ÷ 총도수예요. 8÷20 = 0.4입니다.' },
+    'rel-wrong': { label: '상대도수 계산 오류', note: '상대도수 = 그 계급의 도수 ÷ 총도수예요. 도수를 총도수로 나눠야 합니다.' },
     'relative-sum-100': { label: '상대도수의 합을 100으로 봄', note: '상대도수의 합은 1이에요. 100은 백분율로 바꿨을 때입니다.' },
     'count-vs-rate': { label: '도수와 비율 혼동', note: '도수는 사람 수, 상대도수는 전체에 대한 비율이에요. 총도수가 다르면 비율로 비교합니다.' },
     'axis-clip': { label: '세로축 0점이 잘린 그래프를 승인', note: '세로축이 0에서 시작하지 않으면 차이가 과장돼 보여요. 축을 0까지 복원해야 합니다.' },
@@ -66,7 +67,9 @@
               { stem: '3', leaves: [1, 4, 6] }
             ]
           },
-          spots: [{ r: 1, k: 2 }],
+          /* 잎 하나하나가 탭 대상 — 다른 잎을 잘못 찍어도 바로 오답 피드백 (정답은 맨 앞 index 0) */
+          spots: [{ r: 1, k: 2 }, { r: 0, k: 0 }, { r: 0, k: 1 }, { r: 1, k: 0 }, { r: 1, k: 1 },
+            { r: 2, k: 0 }, { r: 2, k: 1 }, { r: 2, k: 2 }, { r: 3, k: 0 }, { r: 3, k: 1 }, { r: 3, k: 2 }],
           answer: 0,
           code: 'stem-leaf-swap'
         },
@@ -82,9 +85,10 @@
               { stem: '3', leaves: [1, 4, 6] }
             ]
           },
-          spots: [{ r: 3, k: 2 }],
+          spots: [{ r: 3, k: 2 }, { r: 0, k: 0 }, { r: 0, k: 1 }, { r: 1, k: 0 }, { r: 1, k: 1 },
+            { r: 2, k: 0 }, { r: 2, k: 1 }, { r: 2, k: 2 }, { r: 3, k: 0 }, { r: 3, k: 1 }],
           answer: 0,
-          code: 'stem-count'
+          code: 'stem-max'
         },
         {
           kind: 'card', ask: 'right',
@@ -101,7 +105,7 @@
             claims: ['9개', '10개', '11개'],
             groups: []
           },
-          spots: [{ c: 1 }],
+          spots: [{ c: 1 }, { c: 0 }, { c: 2 }],
           answer: 0,
           code: 'stem-count'
         }
@@ -145,7 +149,8 @@
             ],
             foot: '합계 11'
           },
-          spots: [{ r: 2, c: 2 }],
+          /* 계급값 줄의 네 칸 모두 탭 대상 */
+          spots: [{ r: 2, c: 2 }, { r: 0, c: 2 }, { r: 1, c: 2 }, { r: 3, c: 2 }],
           answer: 0,
           code: 'class-value'
         },
@@ -158,7 +163,7 @@
             claims: ['5', '10', '15'],
             groups: []
           },
-          spots: [{ c: 1 }],
+          spots: [{ c: 1 }, { c: 0 }, { c: 2 }],
           answer: 0,
           code: 'class-size'
         },
@@ -212,7 +217,7 @@
             clipped: false,
             foot: '양 끝 계급의 도수는 0'
           },
-          spots: [{ axis: true }, { end: true }, { i: 2 }],
+          spots: [{ axis: true }, { end: true }, { i: 2 }, { i: 0 }, { i: 1 }, { i: 3 }, { i: 4 }],
           answer: 1,
           code: 'polygon-close'
         },
@@ -225,7 +230,7 @@
             claims: ['20', '30', '200'],
             groups: []
           },
-          spots: [{ c: 2 }],
+          spots: [{ c: 2 }, { c: 0 }, { c: 1 }],
           answer: 0,
           code: 'area-sum'
         },
@@ -278,7 +283,7 @@
             ],
             foot: '총도수 20'
           },
-          spots: [{ r: 2, c: 2 }, { r: 3, c: 2 }, { r: 0, c: 2 }],
+          spots: [{ r: 2, c: 2 }, { r: 3, c: 2 }, { r: 0, c: 2 }, { r: 1, c: 2 }],
           answer: 0,
           code: 'rel-wrong'
         },
@@ -296,7 +301,7 @@
             ],
             foot: '합계 20  |  100'
           },
-          spots: [{ foot: true }],
+          spots: [{ foot: true }, { r: 0, c: 2 }, { r: 1, c: 2 }, { r: 2, c: 2 }, { r: 3, c: 2 }],
           answer: 0,
           code: 'relative-sum-100'
         },
@@ -309,7 +314,7 @@
             claims: ['학생 3명', '전체의 30%', '전체의 3%'],
             groups: []
           },
-          spots: [{ c: 1 }],
+          spots: [{ c: 1 }, { c: 0 }, { c: 2 }],
           answer: 0,
           code: 'count-vs-rate'
         },
@@ -383,7 +388,7 @@
             line: false,
             foot: '세로축 2에서 시작'
           },
-          spots: [{ axis: true }, { i: 1 }, { i: 0 }],
+          spots: [{ axis: true }, { i: 1 }, { i: 0 }, { i: 2 }, { i: 3 }],
           answer: 0,
           code: 'axis-clip'
         },
@@ -401,7 +406,7 @@
             ],
             foot: '합계 20  |  1.2'
           },
-          spots: [{ foot: true }],
+          spots: [{ foot: true }, { r: 0, c: 2 }, { r: 1, c: 2 }, { r: 2, c: 2 }, { r: 3, c: 2 }],
           answer: 0,
           code: 'relative-sum-100'
         },
@@ -417,7 +422,7 @@
               { name: 'B반', n: 20, hit: 8, color: 'violet' }
             ]
           },
-          spots: [{ c: 1 }],
+          spots: [{ c: 1 }, { c: 0 }],
           answer: 0,
           code: 'count-vs-rate'
         },
@@ -432,7 +437,7 @@
             clipped: false,
             foot: '양 끝 계급의 도수는 0'
           },
-          spots: [{ end: true }, { i: 1 }],
+          spots: [{ end: true }, { i: 1 }, { i: 0 }, { i: 2 }, { i: 3 }],
           answer: 0,
           code: 'polygon-close'
         },
@@ -450,7 +455,7 @@
             ],
             foot: '합계 12'
           },
-          spots: [{ r: 2, c: 2 }],
+          spots: [{ r: 2, c: 2 }, { r: 0, c: 2 }, { r: 1, c: 2 }, { r: 3, c: 2 }],
           answer: 0,
           code: 'class-value'
         }
@@ -504,7 +509,7 @@
             claims: ['15', '51', '105'],
             groups: []
           },
-          spots: [{ c: 0 }],
+          spots: [{ c: 0 }, { c: 1 }, { c: 2 }],
           answer: 0,
           code: 'stem-leaf-swap'
         },
@@ -522,7 +527,7 @@
             claims: ['7개', '8개', '9개'],
             groups: []
           },
-          spots: [{ c: 0 }],
+          spots: [{ c: 0 }, { c: 1 }, { c: 2 }],
           answer: 0,
           code: 'stem-count'
         }
@@ -547,7 +552,7 @@
             claims: ['2개', '3개', '4개'],
             groups: []
           },
-          spots: [{ c: 1 }],
+          spots: [{ c: 1 }, { c: 0 }, { c: 2 }],
           answer: 0,
           code: 'class-count'
         },
@@ -560,7 +565,7 @@
             claims: ['10', '20', '30'],
             groups: []
           },
-          spots: [{ c: 0 }],
+          spots: [{ c: 0 }, { c: 1 }, { c: 2 }],
           answer: 0,
           code: 'class-size'
         },
@@ -573,7 +578,7 @@
             claims: ['4명', '5명', '6명'],
             groups: []
           },
-          spots: [{ c: 1 }],
+          spots: [{ c: 1 }, { c: 0 }, { c: 2 }],
           answer: 0,
           code: 'freq-sum'
         },
@@ -631,7 +636,7 @@
             claims: ['10', '20', '100'],
             groups: []
           },
-          spots: [{ c: 2 }],
+          spots: [{ c: 2 }, { c: 0 }, { c: 1 }],
           answer: 0,
           code: 'area-sum'
         },
@@ -644,7 +649,7 @@
             claims: ['0', '전체 도수', '가장 큰 도수'],
             groups: []
           },
-          spots: [{ c: 0 }],
+          spots: [{ c: 0 }, { c: 1 }, { c: 2 }],
           answer: 0,
           code: 'polygon-close'
         }
@@ -664,7 +669,7 @@
             claims: ['0.3', '0.6', '3'],
             groups: []
           },
-          spots: [{ c: 0 }],
+          spots: [{ c: 0 }, { c: 1 }, { c: 2 }],
           answer: 0,
           code: 'rel-wrong'
         },
@@ -677,7 +682,7 @@
             claims: ['학생 4명', '전체의 40%', '전체의 4%'],
             groups: []
           },
-          spots: [{ c: 1 }],
+          spots: [{ c: 1 }, { c: 0 }, { c: 2 }],
           answer: 0,
           code: 'count-vs-rate'
         },
@@ -695,7 +700,7 @@
             ],
             foot: '합계 10  |  100'
           },
-          spots: [{ foot: true }, { r: 1, c: 2 }],
+          spots: [{ foot: true }, { r: 1, c: 2 }, { r: 0, c: 2 }, { r: 2, c: 2 }, { r: 3, c: 2 }],
           answer: 0,
           code: 'relative-sum-100'
         },
@@ -755,7 +760,7 @@
             line: false,
             foot: '세로축 2에서 시작'
           },
-          spots: [{ axis: true }, { i: 1 }, { i: 0 }],
+          spots: [{ axis: true }, { i: 1 }, { i: 0 }, { i: 2 }, { i: 3 }],
           answer: 0,
           code: 'axis-clip'
         },
@@ -771,7 +776,7 @@
               { name: 'B반', n: 20, hit: 8, color: 'violet' }
             ]
           },
-          spots: [{ c: 1 }],
+          spots: [{ c: 1 }, { c: 0 }],
           answer: 0,
           code: 'count-vs-rate'
         }

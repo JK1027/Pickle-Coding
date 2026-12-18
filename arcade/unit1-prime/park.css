@@ -1157,8 +1157,8 @@ body.playing .toast.show{transform:translateX(-50%) translateY(6px)}
    짧은 "32번" 같은 값은 한 줄 유지. 라벨이 세로로 찌그러지거나 값이 카드 밖으로
    넘치던 1280px(카드 176px) 줄바꿈 쪼개짐을 없앤다 */
 .pk-rules .pk-stat span{flex:0 0 auto}
-.pk-rules .pk-stat b{flex:1 1 auto;min-width:0;text-align:right;white-space:normal;overflow-wrap:anywhere}
-.pk-rules .pk-stat b small{display:block;margin-left:0;line-height:1.35}
+.pk-rules .pk-stat b{flex:1 1 auto;min-width:0;text-align:right;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+.pk-rules .pk-stat b small{display:inline;margin-left:2px;line-height:1.35}
 
 /* ==========================================================================
    [R1-C] HUD 레이어 재구축 — 존 분리 · 예약 슬롯 · 폭 단계별 2행 전환

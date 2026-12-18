@@ -224,6 +224,8 @@ body.fever .score{color:#c48d00 !important}
   width:100%;
   max-width:560px;
   margin:auto !important;
+  min-height:0;
+  overflow:hidden;
   background:#fff;
   border:1.5px solid var(--pk-line);
   border-radius:26px;
@@ -1151,6 +1153,12 @@ body.playing .toast.show{transform:translateX(-50%) translateY(6px)}
 .pk-key span{line-height:1.3}
 .pk-stat span{min-width:0}
 .pk-stat b{flex:0 0 auto}
+/* [R7-B] 점수 규칙 카드처럼 값 설명이 긴 행만 줄바꿈을 허용한다 — 왼쪽 패널의
+   짧은 "32번" 같은 값은 한 줄 유지. 라벨이 세로로 찌그러지거나 값이 카드 밖으로
+   넘치던 1280px(카드 176px) 줄바꿈 쪼개짐을 없앤다 */
+.pk-rules .pk-stat span{flex:0 0 auto}
+.pk-rules .pk-stat b{flex:1 1 auto;min-width:0;text-align:right;white-space:normal;overflow-wrap:anywhere}
+.pk-rules .pk-stat b small{display:block;margin-left:0;line-height:1.35}
 
 /* ==========================================================================
    [R1-C] HUD 레이어 재구축 — 존 분리 · 예약 슬롯 · 폭 단계별 2행 전환
@@ -1231,13 +1239,15 @@ body.playing .toast.show{transform:translateX(-50%) translateY(6px)}
 /* [R2-E] 오개념 반복 메타 — 길어진 한 줄이 카드 안에서 줄바꿈되게 */
 .miss-meta{align-items:flex-start}
 .miss-meta span:last-child{line-height:1.55;min-width:0}
-.hud.hud-c760 .hud-blade{min-width:64px}
-.hud.hud-c760 .hud-stage span{max-width:15ch}
-.hud.hud-c760 .hud-left{min-width:76px}
+.hud.hud-c760 .hud-blade{min-width:58px}
+.hud.hud-c760 .hud-stage span{max-width:18ch}
+.hud.hud-c760 .hud-left{min-width:56px}
+.hud.hud-c760 .hud-left em{display:none}
 .hud.hud-c760 .hud-left:not(.on),
 .hud.hud-c760 .hud-time:not(.on){display:none}
-.hud.hud-c760 .hud-combo{min-width:72px}
-.hud.hud-c760 .score{min-width:72px}
+.hud.hud-c760 .hud-hearts{min-width:84px}
+.hud.hud-c760 .hud-combo{min-width:64px}
+.hud.hud-c760 .score{min-width:64px}
 /* --- 2행 전환(≤680): 정보를 숨기지 않고 상태 칩을 둘째 줄로 내린다 --- */
 .hud.hud-c680{flex-wrap:wrap;row-gap:5px}
 .hud.hud-c680::after{content:"";order:6;flex-basis:100%;height:0}  /* 행 나눔 */
@@ -1549,7 +1559,7 @@ a.back{min-height:44px}
   .screen[data-screen="title"] .t-road{margin-top:8px}
   .screen[data-screen="title"] .t-best{margin-top:6px}
   .intro-wrap{
-    max-height:calc(100dvh - 16px);overflow-y:auto;overscroll-behavior:contain;
+    max-height:calc(100dvh - 16px);overflow:hidden;
     padding:14px 20px 14px;
   }
   .intro-badge{font-size:26px}

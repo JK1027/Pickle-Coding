@@ -208,6 +208,7 @@
     el.diffPick = $('#diff-pick'); el.diffBtns = $$('#diff-pick .dp-chip'); el.diffNote = $('#diff-note');
     el.hudLv = $('#hud-lv');
     el.btnHow = $('#btn-how'); el.btnSound = $('#btn-sound'); el.btnSound2 = $('#btn-sound2');
+    el.introScroll = $('#intro-scroll');   /* [R7-A] 인트로 본문 스크롤 영역 — 출격 바와 분리 */
     el.introStep = $('#intro-step'); el.introDots = $('#intro-dots'); el.introBadge = $('#intro-badge');
     el.introName = $('#intro-name'); el.introConcept = $('#intro-concept'); el.introText = $('#intro-text');
     el.introTip = $('#intro-tip'); el.introRounds = $('#intro-rounds');
@@ -388,7 +389,10 @@
     syncModalFreeze();   /* [R2-C] 화면 전환으로 모달이 강제 종료돼도 inert·동결 시각이 남지 않게 */
     blurInactiveFocus();
     if (name === 'title') { resizeTitle(); refreshTitleBest(); refreshDiffUI(); }
-    if (name === 'intro') focusEl(el.introGo);   /* [A5] 키보드 사용자가 Enter로 바로 출격 */
+    if (name === 'intro') {
+      if (el.introScroll) el.introScroll.scrollTop = 0;   /* [R7-A] 이전 화면의 스크롤 위치가 남지 않게 */
+      focusEl(el.introGo);   /* [A5] 키보드 사용자가 Enter로 바로 출격 */
+    }
     if (name === 'play') {
       /* [E] 모드 시작은 syncBlades를 거치지 않아 이전 판 칼날 선택·잠금이 남았다. */
       if (S) { syncBlades(); syncHUD(); setPrompt(); }

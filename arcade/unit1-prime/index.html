@@ -107,10 +107,11 @@
     .t-next{margin-top:11px;font-size:12px;padding:8px 10px}
     .t-sec-label,.t-road-label{margin-top:12px}
     .t-road .road .road-state{font-size:8px}
-    /* 인트로가 길어 출격 버튼이 화면 밖에 있던 것 — 하단에 붙여 항상 닿게 */
-    .intro-wrap{justify-content:flex-start;padding-top:6px}
-    .intro-foot{position:sticky;bottom:0;z-index:3;padding:10px 0 max(8px,env(safe-area-inset-bottom));
-      background:linear-gradient(180deg,rgba(247,252,255,0),#f7fcff 34%)}
+    /* 인트로가 길어도 출격 버튼은 카드 하단에 고정 — 본문만 안에서 스크롤해
+       겹침(예전 sticky .intro-foot이 「사용할 칼날」·안내 줄 위를 덮던 것)을 없앤다 */
+    .intro-wrap{justify-content:flex-start;padding-top:10px}
+    .intro-foot{padding:10px 0 max(4px,env(safe-area-inset-bottom));
+      border-top:1px solid rgba(34,49,74,.07)}
     .intro-badge{font-size:30px}
   }
   @media (max-width:560px) and (max-height:780px){
@@ -212,7 +213,15 @@
   .tab-hint i{font-style:normal;color:#c3d2e2;margin:0 1px}
 
   /* ---------------------------------------------------------------- intro */
-  .intro-wrap{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:620px;margin:0 auto;width:100%;padding:14px 0 30px}
+  /* 인트로는 화면 높이에 맞춘 카드 하나 — 가운데 본문만 스크롤하고
+     출격 바(.intro-foot)는 카드 하단에 항상 남는다(본문 위를 덮지 않음) */
+  .screen[data-screen="intro"]{height:var(--app-h,100dvh);max-height:100dvh;overflow:hidden}
+  .intro-wrap{flex:1;display:flex;flex-direction:column;justify-content:center;max-width:620px;margin:0 auto;width:100%;min-height:0;overflow:hidden;padding:14px 0 30px}
+  .intro-scroll{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+    padding:0 2px 6px;scrollbar-width:thin}
+  .intro-scroll:focus{outline:none}
+  .intro-scroll:focus-visible{outline:3px solid #146aa8;outline-offset:2px;border-radius:6px}
+  .intro-foot{flex:0 0 auto}
   .intro-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
   .intro-top .istep{font-family:var(--mono);font-size:11px;color:var(--dim2);letter-spacing:.12em}
   .intro-dots{display:flex;gap:5px;margin-bottom:14px}
@@ -312,13 +321,13 @@
   .screen.on .clear-rows div:nth-child(3){animation-delay:.18s}
   .screen.on .clear-rows div:nth-child(4){animation-delay:.27s}
   .screen.on .intro-wrap>*{animation:riseIn .45s ease both}
-  .screen.on .intro-wrap>*:nth-child(2){animation-delay:.05s}
-  .screen.on .intro-wrap>*:nth-child(3){animation-delay:.1s}
-  .screen.on .intro-wrap>*:nth-child(4){animation-delay:.15s}
-  .screen.on .intro-wrap>*:nth-child(5){animation-delay:.2s}
-  .screen.on .intro-wrap>*:nth-child(6){animation-delay:.25s}
-  .screen.on .intro-wrap>*:nth-child(7){animation-delay:.3s}
-  .screen.on .intro-wrap>*:nth-child(8){animation-delay:.35s}
+  .screen.on .intro-wrap>*:nth-child(2){animation-delay:.08s}
+  .screen.on .intro-scroll>*{animation:riseIn .45s ease both}
+  .screen.on .intro-scroll>*:nth-child(2){animation-delay:.04s}
+  .screen.on .intro-scroll>*:nth-child(3){animation-delay:.08s}
+  .screen.on .intro-scroll>*:nth-child(4){animation-delay:.12s}
+  .screen.on .intro-scroll>*:nth-child(5){animation-delay:.16s}
+  .screen.on .intro-scroll>*:nth-child(6){animation-delay:.2s}
   @keyframes riseIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
   @media (max-width:560px){
     .t-road{gap:4px;margin-top:10px;max-width:none}
@@ -589,7 +598,7 @@
     .clear-badge::before,.screen.on .clear-rows div,.screen.on .intro-wrap>*{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=14">
+<link rel="stylesheet" href="./park.css?v=15">
 </head>
 <body>
 
@@ -649,6 +658,7 @@
   <!-- ============================================================ INTRO -->
   <section class="screen" data-screen="intro">
     <div class="intro-wrap">
+      <div class="intro-scroll" id="intro-scroll" tabindex="0" role="group" aria-label="스테이지 소개">
       <div class="intro-top">
         <button class="btn ghost small" id="btn-intro-back" type="button">← 타이틀로</button>
         <span class="istep" id="intro-step">1 / 5</span>
@@ -664,6 +674,7 @@
       <p class="intro-boss" id="intro-boss"></p>
       <div class="intro-blades" id="intro-blades" aria-label="이 스테이지에서 쓰는 칼날"></div>
       <p class="intro-context" id="intro-context"></p>
+      </div>
       <div class="intro-foot">
         <span class="intro-meta" id="intro-rounds">벨 수정 14 · 통과 수정 4 · 보스 3층 · 하트 6개 · 3분</span>
         <button class="btn lime" id="btn-intro-go" type="button">출격</button>
@@ -756,7 +767,7 @@
         </section>
         <section class="pk-card">
           <h3 class="pk-h"><span class="pk-ico">🎯</span>점수 규칙</h3>
-          <div class="pk-rows">
+          <div class="pk-rows pk-rules">
             <div class="pk-stat"><span>칼날 적중</span><b>48~108<small>점 · 피버·각성 시 최대 285점</small></b></div>
             <div class="pk-stat"><span>완전 분해 보너스</span><b>160<small>+소인수×40 · 각성 보너스 추가</small></b></div>
             <div class="pk-stat"><span>연속 베기</span><b>최대 420<small>점 · 피버·각성 시 약 1,110점</small></b></div>
@@ -922,13 +933,13 @@
 </div>
 
 <div class="wipe" id="wipe" aria-hidden="true"><div class="wipe-panel"></div><div class="wipe-label" id="wipe-label"></div></div>
-<div class="qa-version" id="qa-version" aria-hidden="true">engine v46</div>
+<div class="qa-version" id="qa-version" aria-hidden="true">engine v48</div>
 
 <script src="../js/save.js?v=2"></script>
 <script src="../js/report.js?v=6"></script>
 <script src="./js/data.js?v=13"></script>
 <script src="./js/art.js?v=5"></script>
 <script src="./js/audio.js?v=7"></script>
-<script src="./js/engine.js?v=47"></script>
+<script src="./js/engine.js?v=48"></script>
 </body>
 </html>

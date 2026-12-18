@@ -60,7 +60,7 @@ const GAME = {
           enter: [
             { who: "narr", text: "(보존서고. 마지막 장이 백지가 되었다. 여덟 장이 다 하얗고, 낭독대만 남았다.)" },
             { who: "harin", text: "하린, 열아홉. 이 책을 쓴 사람이에요. 오늘 밤 이 책을 지우는 사람이고요." },
-            { who: "narr", text: "(책상 위에 종이 여덟 장이 떠 있다. 글자가 없다. 문장이 있던 자리만 아주 얕게 눌려 있다.)" },
+            { who: "narr", text: "(책상 위에 종이 여덟 장이 놓여 있다. 글자가 없다. 문장이 있던 자리만 아주 얕게 눌렸다.)" },
             { who: "soyul", text: "한소율. 중2. …읽으러 왔어요." },
             { who: "harin", text: "읽으러요? 여덟 장을 다 지우면 여름이 나와요. 확률은 1이에요. 제가 계산했어요." },
             { who: "soyul", text: "그 계산, 잠깐만 보여 주실 수 있어요?" },
@@ -69,7 +69,7 @@ const GAME = {
             { who: "soyul", text: "달라져요. 세어 보면." },
             { who: "harin", text: "…세어 봐요. 여덟 장이에요." },
             { who: "narr", text: "(책의 시계가 열한 시를 가리킨다. 자정을 넘기면 책 전체가 하얘진다.)" },
-            { who: "soyul", text: "누나, 자정까지 한 시간이에요." },
+            { who: "soyul", text: "누나, 한 시간뿐이에요." },
             { who: "harin", text: "넘기면 여덟 장이 한꺼번에 하얘져요. 저도, 여름도." },
           ],
           hotspots: [
@@ -136,19 +136,19 @@ const GAME = {
           puzzle: {
             type: "choice",
             title: "분모부터", sub: "THE DENOMINATOR", icon: "▭",
-            lead: "하린의 노트를 펼쳤습니다. 확률을 세기 전에, 무엇을 분모에 놓는지 확인합니다. 분모를 잘못 잡으면 표의 서른여섯 칸이 다시 지워지고, 읽는 사람은 끝까지 세지 못합니다.",
+            lead: "하린의 노트를 펼쳤습니다. 확률을 세기 전에, 무엇을 분모에 놓는지 확인합니다. 분모를 잘못 잡으면 다음 방의 서른여섯 칸이 접히고, 읽는 사람은 끝까지 세지 못합니다.",
             prompt: "확률을 구할 때, 분모에 놓는 수는?",
             options: [
               { text: "일어날 수 있는 모든 경우의 수 — 표본공간 전체", ok: true },
               { text: "내가 원하는 경우의 수 — 나오면 좋은 것", who: "soyul", feedback: "그건 분자예요. 위에 놓는 수예요." },
               { text: "지운 장의 수 — 지금까지 지운 것", who: "harin", feedback: "…그건 제가 센 수예요. 확률은 아니에요." },
-              { text: "읽은 사람의 수 — 지금까지 읽은 사람", who: "yeoreum", feedback: "…그건, 분모에 들어가야 하는데, 아직 아무도 안 셌어." },
+              { text: "읽은 사람의 수 — 지금까지 읽은 사람", who: "yeoreum", feedback: "…그건, 사람 수야. 일어날 수 있는 경우가 아니야." },
             ],
             wrong: { who: "soyul", text: "분모는 전체예요. 일어날 수 있는 모든 경우의 수요." },
             solveLines: [
               { who: "soyul", text: "분모는 전체예요. 여덟 장이 아니라, 일어날 수 있는 모든 경우." },
               { who: "harin", text: "…여덟 장이 전체인데요." },
-              { who: "soyul", text: "그건 주사위 하나로도 확인할 수 있어요. 이쪽으로 와요." },
+              { who: "soyul", text: "그건 주사위 두 개로 확인할 수 있어요. 이쪽으로 와요." },
               { who: "narr", text: "(방의 종이가 한 번 접힌다. 다음 방의 바닥에 서른여섯 칸이 그려진다.)" },
             ],
             explanation: `
@@ -180,7 +180,7 @@ const GAME = {
             { who: "soyul", text: "주사위 두 개예요." },
             { who: "harin", text: "여덟 장을 세는 것보다 이게 먼저예요?" },
             { who: "soyul", text: "누나 계산이 여덟에서 멈췄어요. 저는 서른여섯부터 세요." },
-            { who: "narr", text: "(주사위 두 개가 표 위에 놓여 있다. 아직 아무 눈도 나오지 않았다.)" },
+            { who: "narr", text: "(주사위 두 개가 표 위에 놓여 있다. 하나는 6, 하나는 2가 위로 와 있다.)" },
             { who: "harin", text: "표를 다 채우면 뭐가 보여요?" },
             { who: "soyul", text: "같은 합이 몇 번 나오는지요. 그게 분자예요." },
             { who: "harin", text: "…서른여섯이 분모고요." },
@@ -193,7 +193,7 @@ const GAME = {
             {
               id: "grid", x: 36, y: 45, label: "서른여섯 칸", icon: "▦",
               lines: [
-                { who: "narr", text: "가로로 여섯 줄, 세로로 여섯 줄. 모두 서른여섯 칸이다." },
+                { who: "narr", text: "가로로 여섯 칸, 세로로 여섯 칸. 모두 서른여섯 칸이다." },
                 { who: "harin", text: "왜 서른여섯이에요?" },
                 { who: "soyul", text: "한 주사위가 1일 때 여섯 가지, 2일 때 여섯 가지… 여섯 번 반복이에요." },
                 { who: "harin", text: "6 곱하기 6." },
@@ -204,7 +204,7 @@ const GAME = {
             {
               id: "dice", x: 63, y: 55, label: "주사위 두 개", icon: "⚄",
               lines: [
-                { who: "narr", text: "주사위 두 개. 하나는 6, 하나는 2가 위로 와 있다." },
+                { who: "narr", text: "주사위 두 개를 가까이서 본다. 하나는 6, 하나는 2다." },
                 { who: "soyul", text: "합이 8이에요." },
                 { who: "harin", text: "8이 나오는 경우는 한 가지예요?" },
                 { who: "soyul", text: "아니요. (6,2)도 있고 (2,6)도 있어요. 순서가 다르면 다른 경우예요." },
@@ -253,7 +253,7 @@ const GAME = {
           puzzle: {
             type: "gadget",
             title: "서른여섯 칸", sub: "THE THIRTY-SIX", icon: "▦",
-            lead: "표의 칸을 직접 채웁니다. 칸을 누르면 두 눈의 합이 적히고, 합이 7인 칸은 표시됩니다. 칸을 다 채우지 못하면 표가 접히고, 마지막 자물쇠의 번호가 흐려집니다.",
+            lead: "표의 칸을 직접 채웁니다. 칸을 누르면 두 눈의 합이 적히고, 합이 7인 칸은 표시됩니다. 합이 7인 칸을 다 찾지 못하면 표가 접히고, 마지막 자물쇠의 번호가 흐려집니다.",
             steps: [
               {
                 type: "diceTable",
@@ -261,7 +261,7 @@ const GAME = {
                 prompt: "두 주사위의 눈의 합이 7인 칸을 모두 누르세요.",
                 sums: [Z("H")],
                 found: { who: "soyul", text: "합이 7인 칸이 여섯 개예요. (1,6) (2,5) (3,4) (4,3) (5,2) (6,1)." },
-                limit: { who: "harin", text: "…여섯 개예요? 저는 합이 7이 되는 수가 하나인 줄 알았어요." },
+                limit: { who: "harin", text: "…여섯 개예요? 저는 합이 7이 되는 방법이 하나인 줄 알았어요." },
                 done: { who: "soyul", text: "여섯 칸이에요. 이제 분모와 분자가 다 나왔어요." },
               },
               {
@@ -281,7 +281,7 @@ const GAME = {
                   { key: "p", label: "합이 7일 확률 (기약분수)", answer: F(Z("B"), Z("G")), fraction: true, width: 5, example: "예: 1/2",
                     traps: [
                       { v: Z("G"), who: "soyul", text: "분모가 빠졌어요. 확률은 나눈 값이에요." },
-                      { v: F(Z("G"), Z("BB")), who: "harin", text: "…열한로 나눴어요. 분모는 합의 가짓수가 아니에요." },
+                      { v: F(Z("G"), Z("BB")), who: "harin", text: "…열하나로 나눴어요. 분모는 합의 가짓수가 아니에요." },
                       { v: F(Z("F"), Z("DG")), who: "soyul", text: "그건 합이 8일 때예요. 7은 여섯 칸이에요." },
                     ] },
                 ],
@@ -318,7 +318,7 @@ const GAME = {
           id: "s1r2", no: "03", name: "주머니의 방", nameEn: "THE POUCH",
           topic: "확률 · 뽑기", clock: "23:26", bg: "./assets/img/room-pouch.jpg",
           enter: [
-            { who: "narr", text: "(주머니의 방. 벌겋고 푸른 구슬이 접시에 흩어져 있다. 저울이 옆에 서 있다.)" },
+            { who: "narr", text: "(주머니의 방. 빨간 구슬과 파란 구슬이 접시에 흩어져 있다. 저울이 옆에 서 있다.)" },
             { who: "harin", text: "여덟 구슬이에요. 여름의 문장 수와 같아요." },
             { who: "soyul", text: "여기서 하나를 뽑으면, 여덟 중 하나예요." },
             { who: "harin", text: "그래서 확률이 8분의 1이에요. 여덟 번 뽑으면 한 번은 나와요." },
@@ -345,9 +345,9 @@ const GAME = {
             {
               id: "marbles", x: 52, y: 63, label: "구슬의 색", icon: "●",
               lines: [
-                { who: "narr", text: "빨간 구슬과 푸른 구슬이 섞여 있다. 세어 보니 빨강 3, 파랑 5." },
+                { who: "narr", text: "빨간 구슬과 파란 구슬이 섞여 있다. 세어 보니 빨강 3, 파랑 5." },
                 { who: "soyul", text: "여덟 중 빨강이 셋이에요." },
-                { who: "harin", text: "그럼 빨강이 나올 확률은 3분의 1이에요?" },
+                { who: "harin", text: "그럼 빨강이 나올 확률은 3분의 3이에요?" },
                 { who: "soyul", text: "3분의 3이 아니라, 8분의 3이에요. 전체가 여덟이에요." },
               ],
               found: "구슬의 색 — 빨강 3, 파랑 5. 전체는 8.",
@@ -470,10 +470,10 @@ const GAME = {
             { who: "harin", text: "그럼 뭐예요?" },
             { who: "soyul", text: "다 지웠다는 뜻이에요. 지운 다음에 누가 읽는지는 안 세셨어요." },
             { who: "narr", text: "(칠판 아래에 지우개가 놓여 있다. 손때가 묻어 있다.)" },
-            { who: "harin", text: "…확률이 1보다 클 수도 있어요?" },
+            { who: "harin", text: "…그럼 확률이 1보다 클 수도 있어요?" },
             { who: "soyul", text: "아니요. 0에서 1 사이예요. 그것부터 확인해요." },
             { who: "harin", text: "제 계산이 틀리면, 여름은요?" },
-            { who: "soyul", text: "틀린 채로 남아요. 칠판에 적힌 대로, 영원히 1이에요." },
+            { who: "soyul", text: "여름은 책 속에 남아요. 칠판엔 영원히 1이라고 적힌 채로요." },
           ],
           hotspots: [
             {
@@ -499,7 +499,7 @@ const GAME = {
             {
               id: "erased", x: 74, y: 64, label: "지운 자리", icon: "▨",
               lines: [
-                { who: "narr", text: "분필로 썼다 지운 자리가 여럿 있다. 숫자의 윤곽만 남아 있다." },
+                { who: "narr", text: "분필로 썼다 지운 자리가 여럿 있다. 글자의 윤곽만 남아 있다." },
                 { who: "soyul", text: "여기 뭐라고 썼었어요?" },
                 { who: "harin", text: "…'읽는 사람'." },
                 { who: "soyul", text: "지우셨어요?" },
@@ -647,11 +647,11 @@ const GAME = {
               id: "eraser", x: 88, y: 65, label: "지우개", icon: "▭",
               lines: [
                 { who: "narr", text: "낡은 지우개. 한쪽이 닳아서 비스듬하다." },
-                { who: "harin", text: "1년 동안 이거 하나로 지웠어요." },
+                { who: "harin", text: "하루에 한 장씩, 이거 하나로 지웠어요." },
                 { who: "soyul", text: "문장을요?" },
                 { who: "harin", text: "문장을요. …사람은 안 지웠어요." },
               ],
-              found: "지우개 — 1년 동안 이것으로 문장을 지웠다. 하린은 사람을 지웠다고 생각하지 않는다.",
+              found: "지우개 — 하루에 한 장씩 이것으로 문장을 지웠다. 하린은 사람을 지웠다고 생각하지 않는다.",
             },
             {
               id: "candle", x: 85, y: 25, label: "촛불", icon: "◉",
@@ -688,7 +688,7 @@ const GAME = {
             steps: [
               {
                 type: "fields",
-                lead: "다섯 사람 중 둘을 뽑습니다. 순서는 세지 않습니다. (가위바위보처럼, 누가 먼저인지는 상관없습니다.)",
+                lead: "다섯 사람 중 둘을 뽑습니다. 순서는 세지 않습니다. (짝을 짓는 거니까, 누가 먼저 뽑히든 상관없습니다.)",
                 fields: [
                   { key: "c", label: "뽑는 경우의 수 (가지)", answer: Z("BA"), width: 3, example: "숫자만",
                     traps: [
@@ -784,13 +784,13 @@ const GAME = {
           id: "s2r1", no: "01", name: "다시 세는 표", nameEn: "COUNT AGAIN",
           topic: "표본공간 축소 · 또는", clock: "23:50", bg: "./assets/img/room-table.jpg",
           enter: [
-            { who: "narr", text: "(같은 표. 그런데 칸의 절반이 지워져 있다. 합이 2부터 12까지, 열한 칸만 남았다.)" },
+            { who: "narr", text: "(같은 표. 그런데 칸이 스물다섯 개나 지워졌다. 합이 2부터 12까지, 열한 칸만 남았다.)" },
             { who: "soyul", text: "누가 표를 줄여 놨어요." },
             { who: "harin", text: "…제가요. 합이 열한 가지니까, 표도 열한 칸이면 된다고 생각했어요." },
             { who: "soyul", text: "합은 열한 가지예요. 그런데 나오는 방법은 서른여섯 가지예요." },
             { who: "harin", text: "같은 7인데, 방법이 여럿이에요?" },
             { who: "soyul", text: "네. (1,6)도 7이고 (6,1)도 7이에요. 다른 칸이에요." },
-            { who: "narr", text: "(지워진 칸들이 천천히 돌아온다. 서른여섯 칸이 다시 보인다.)" },
+            { who: "narr", text: "(지워진 칸들이 천천히 희미하게 떠오른다. 서른여섯 칸의 윤곽이 보인다.)" },
             { who: "harin", text: "…그럼 제 확률은, 분모가 틀린 거예요." },
             { who: "soyul", text: "분모만요. 분자는 다시 세면 돼요." },
             { who: "harin", text: "되돌리지 못하면요?" },
@@ -802,7 +802,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "표에 열한 칸만 남아 있다. 2, 3, 4 … 12." },
                 { who: "harin", text: "합이 나오는 가짓수로 표를 만들었어요." },
-                { who: "soyul", text: "가짓수와 방법 수는 달라요. 7은 한 가지지만 방법은 여섯이에요." },
+                { who: "soyul", text: "가짓수와 방법 수는 달라요. 합 7은 한 가지지만, 나오는 방법은 여섯이에요." },
                 { who: "harin", text: "…하나인데, 여섯이에요." },
               ],
               found: "줄어든 표 — 합의 가짓수 11칸. 방법 수는 36가지.",
@@ -832,8 +832,8 @@ const GAME = {
               lines: [
                 { who: "narr", text: "표 위쪽에 6과 8이 크게 적혀 있다. 동그라미가 쳐져 있다." },
                 { who: "soyul", text: "합이 6이거나 8인 칸을 세 보라는 거예요?" },
-                { who: "harin", text: "그건 무슨 뜻이에요?" },
-                { who: "soyul", text: "'또는'이에요. 둘 중 하나. 두 표를 합치는 거예요." },
+                { who: "harin", text: "…'또는'은 어떻게 세요?" },
+                { who: "soyul", text: "둘 중 하나라는 뜻이에요. 두 경우를 합치는 거예요." },
               ],
               found: "여섯과 여덟 — 합이 6 또는 8. 두 경우를 합쳐 센다.",
             },
@@ -867,7 +867,7 @@ const GAME = {
                   { text: "36 — 6 × 6", ok: true },
                   { text: "11 — 합이 2부터 12까지", who: "harin", feedback: "…합의 가짓수예요. 제가 그렇게 셌어요." },
                   { text: "12 — 주사위 두 개에 6씩", who: "soyul", feedback: "6 + 6이 아니라 6 × 6이에요. 한쪽 눈마다 다른 쪽이 여섯 가지예요." },
-                  { text: "21 — 6 + 5 + 4 + 3 + 2 + 1", who: "soyul", feedback: "그건 서로 다른 것을 고를 때예요. 주사위는 같은 눈도 나와요." },
+                  { text: "21 — 6 + 5 + 4 + 3 + 2 + 1", who: "soyul", feedback: "그건 순서를 세지 않은 경우예요. 주사위 두 개는 어느 쪽 눈인지까지 세야 해요." },
                 ],
               },
               {
@@ -925,26 +925,26 @@ const GAME = {
           id: "s2r2", no: "02", name: "여사건의 방", nameEn: "THE COMPLEMENT",
           topic: "여사건 · 적어도 하나", clock: "23:54", bg: "./assets/img/room-pouch.jpg",
           enter: [
-            { who: "narr", text: "(주머니의 방. 구슬이 다시 담겨 있다. 이번엔 빨강이 둘, 파랑이 여섯.)" },
+            { who: "narr", text: "(주머니의 방. 구슬이 접시에 다시 담겨 있다. 이번엔 빨강이 둘, 파랑이 여섯.)" },
             { who: "harin", text: "빨강이 둘로 줄었어요. 파랑은 여섯이고요." },
             { who: "soyul", text: "여덟은 그대로예요." },
-            { who: "harin", text: "여덟 구슬 중에 하나. 여름의 문장은 하나예요." },
-            { who: "soyul", text: "그럼 빨강이 나올 확률은 2/8, 1/4이에요." },
-            { who: "harin", text: "…하나가 나올 확률이 1/8이고, 여름이 그 하나인 거예요?" },
+            { who: "harin", text: "여덟 구슬 중 하나에는 여름의 문장이 들어 있어요." },
+            { who: "soyul", text: "네. 그리고 빨강은 둘이니까 2/8, 1/4이에요." },
+            { who: "harin", text: "…여름의 문장이 나올 확률은 1/8이고요?" },
             { who: "soyul", text: "네. 그런데 한 번 뽑아서 안 나올 수도 있어요." },
             { who: "harin", text: "안 나올 확률은요?" },
             { who: "soyul", text: "1에서 빼면 돼요. 그게 여사건이에요." },
             { who: "narr", text: "(접시 옆에 동전 두 개가 놓여 있다. 누가 던져 둔 것처럼 흩어져 있다.)" },
-            { who: "harin", text: "…'적어도 하나'는 어떻게 세요?" },
+            { who: "harin", text: "…동전 두 개는요? 적어도 하나가 앞이면 되는 거예요?" },
             { who: "soyul", text: "그것도 안 나오는 쪽부터 세면 빨라요." },
             { who: "harin", text: "이번엔 동전이 자꾸 뒤로만 떨어져요." },
-            { who: "soyul", text: "여사건을 놓치면 확률이 반으로 줄어요. 여름이 나올 자리도 그만큼 줄고요." },
+            { who: "soyul", text: "여사건을 놓치면 '적어도 하나'를 못 세요. 여름이 나올 자리도 그만큼 줄고요." },
           ],
           hotspots: [
             {
               id: "pair", x: 40, y: 60, label: "빨강 둘", icon: "●●",
               lines: [
-                { who: "narr", text: "빨간 구슬이 둘, 푸른 구슬이 여섯. 무게는 같다." },
+                { who: "narr", text: "빨간 구슬이 둘, 파란 구슬이 여섯. 무게는 같다." },
                 { who: "harin", text: "빨강이 나올 확률은 2/8이에요." },
                 { who: "soyul", text: "1/4로 줄여요." },
                 { who: "harin", text: "…줄이는 게 왜 필요해요?" },
@@ -985,10 +985,10 @@ const GAME = {
               id: "knot", x: 12, y: 62, label: "매듭 둘", icon: "≈",
               lines: [
                 { who: "narr", text: "주머니 끈의 매듭이 둘로 줄었다. 아까는 여덟이었다." },
-                { who: "harin", text: "여름의 문장이 둘만 남았어요." },
+                { who: "harin", text: "매듭도 둘이에요. 빨강 구슬과 같은 수예요." },
                 { who: "soyul", text: "그 둘 중 하나가 나올 확률이 1/4이고요." },
               ],
-              found: "매듭 둘 — 남은 문장이 둘. 하나가 나올 확률 1/4.",
+              found: "매듭 둘 — 빨강 구슬과 같은 수. 둘 중 하나가 나올 확률 1/4.",
             },
           ],
           gate: {
@@ -1001,7 +1001,7 @@ const GAME = {
           puzzle: {
             type: "gadget",
             title: "적어도 하나", sub: "AT LEAST ONE", icon: "◎",
-            lead: "뽑기로 확인하고, 여사건으로 계산합니다. 여사건을 놓치면 '적어도 하나'의 확률이 반으로 줄고, 동전은 계속 뒤로만 떨어집니다.",
+            lead: "뽑기로 확인하고, 여사건으로 계산합니다. 여사건을 놓치면 '적어도 하나'를 못 세고, 동전은 계속 뒤로만 떨어집니다.",
             steps: [
               {
                 type: "pouch",
@@ -1038,7 +1038,7 @@ const GAME = {
                   { key: "coin", label: "적어도 하나가 앞면일 확률", answer: F(Z("D"), Z("E")), fraction: true, width: 5, example: "예: 1/2",
                     traps: [
                       { v: F(Z("B"), Z("C")), who: "soyul", text: "한 개만 생각했어요. 동전은 두 개예요." },
-                      { v: F(Z("B"), Z("E")), who: "soyul", text: "그건 둘 다 뒤일 확률이에요. 여사건이에요." },
+                      { v: F(Z("B"), Z("E")), who: "soyul", text: "그건 둘 다 뒤일 확률이에요. 구하는 건 그 여사건이에요." },
                       { v: F(Z("D"), Z("C")), who: "harin", text: "…1보다 커요." },
                     ] },
                 ],
@@ -1168,7 +1168,7 @@ const GAME = {
               },
               {
                 type: "fields",
-                lead: "여덟 장 중 읽히는 장이 한 장뿐입니다. 그 장이 오늘 밤 읽힐 확률은? (기약분수)",
+                lead: "여덟 장 중 오늘 밤 읽히는 장은 한 장뿐입니다. 그 장이 읽힐 확률은? (기약분수)",
                 fields: [
                   { key: "one", label: "한 장이 읽힐 확률", answer: F(Z("B"), Z("I")), fraction: true, width: 5, example: "예: 1/2",
                     traps: [
@@ -1238,7 +1238,7 @@ const GAME = {
             { who: "soyul", text: "넣을게요. 여덟 문장을 다 읽었으니까요." },
             { who: "yeoreum", text: "한 번에 안 나오면, 한 번 더 뽑아. 나는 기다릴 수 있어." },
             { who: "harin", text: "뽑은 구슬은 다시 넣어야 해요. 그래야 확률이 안 바뀌죠." },
-            { who: "soyul", text: "두 번 다 안 나올 경우를 빼면 돼요. 그게 여사건이에요." },
+            { who: "soyul", text: "1에서 두 번 다 안 나올 확률을 빼면 돼요. 그게 여사건이에요." },
           ],
           hotspots: [
             {
@@ -1278,7 +1278,7 @@ const GAME = {
                 { who: "harin", text: "넘기면 책이 하얘져요." },
                 { who: "soyul", text: "넘기기 전에 읽으면 돼요." },
               ],
-              found: "자정 — 넘기면 책 전체가 하얘진다. 읽으면 넘길 수 있다.",
+              found: "자정 — 넘기면 책 전체가 하얘진다. 넘기기 전에 읽으면 된다.",
             },
             {
               id: "eraserRest", x: 88, y: 66, label: "지우개", icon: "▭",
@@ -1314,7 +1314,7 @@ const GAME = {
                       { v: F(Z("B"), Z("GE")), who: "harin", text: "…두 번 다 나올 확률이에요? 저는 한 번만 나오면 되는 줄 알았어요." },
                     ] },
                 ],
-                wrong: { who: "soyul", text: "한 번 뽑아 안 나올 확률부터 세요. 그게 두 번 겹치는 경우를 빼면 돼요." },
+                wrong: { who: "soyul", text: "한 번 뽑아 안 나올 확률부터 세요. 그게 두 번 겹치는 경우를 1에서 빼면 돼요." },
               },
               {
                 type: "choice",

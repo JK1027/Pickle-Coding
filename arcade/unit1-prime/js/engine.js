@@ -6334,7 +6334,7 @@
           (fac.length > 1 ? ' (마지막 소수 ' + fac[fac.length - 1] + josaEun(fac[fac.length - 1]) + ' 자동 확정)' : '');
       } else {
         q = relLabel(b.kind, b.a, b.b) + ' (' + relFactorText(b.a, b.b) + ') · ' +
-          relMeta(b.kind).rule + ' · 남은 ' + missBladeText(b) + '를 베지 못했어요';
+          relMeta(b.kind).rule + ' · 남은 ' + (missBladeText(b) || '칼날') + '을 베지 못했어요';
       }
     }
     return q;
@@ -6382,14 +6382,14 @@
         '<i>소수 2·3·5·7·11<br><small>약수 2개</small></i>' +
         '<i>합성수 4·6·8·9<br><small>약수 3개 이상</small></i></div>' +
         wwRow('1의 약수', '1 하나뿐') + wwRow('그래서', '소수도 합성수도 아님') +
-        (prime ? wwRow('×' + prime + '로 베면', '쪼갤 소인수가 없음 ✕') : '');
+        (prime ? wwRow('×' + prime + josaRo(prime) + ' 베면', '쪼갤 소인수가 없음 ✕') : '');
     }
     if (code === 'prime-whole' && b) {
       var tried = '';
       if (prime) {
         tried = prime === b.n
-          ? wwRow('×' + prime + '로 베면', b.n + '÷' + prime + '=1 — 그래도 소수 수정은 통과가 규칙 ✕')
-          : wwRow('×' + prime + '로 베면', b.n + '÷' + prime + ' 나머지 ' + (b.n % prime) + ' ✕');
+          ? wwRow('×' + prime + josaRo(prime) + ' 베면', b.n + '÷' + prime + '=1 — 그래도 소수 수정은 통과가 규칙 ✕')
+          : wwRow('×' + prime + josaRo(prime) + ' 베면', b.n + '÷' + prime + ' 나머지 ' + (b.n % prime) + ' ✕');
       }
       return wwRow(b.n + '의 곱셈 쌍', '1×' + b.n + '뿐') +
         wwRow(b.n + '의 약수', '1과 ' + b.n + ' (2개)') +
@@ -6473,7 +6473,7 @@
       bases.forEach(function (base) {
         html += wwRow(base + D.sup(prime) + ' 뜻', base + josaEul(base) + ' ' + prime + '번 곱하기 = ' + Math.pow(base, prime));
       });
-      html += wwRow('×' + prime + '로 베면', n + '÷' + prime + ' 나머지 ' + (n % prime) + ' ✕') +
+      html += wwRow('×' + prime + josaRo(prime) + ' 베면', n + '÷' + prime + ' 나머지 ' + (n % prime) + ' ✕') +
         wwRow('베는 법', '지수가 아니라 밑수 ×' + bases.join('·×') + ' 칼날로 반복');
       return html + ladderHtml(orig, chain, n, 0) + progressRows(orig, chain, n, !!boss);
     }
@@ -8219,6 +8219,10 @@
            여기서 또 시작하면 이어하기/모드 버튼을 눌렀는데 스테이지 1이 먼저 열린다 */
         var ae = document.activeElement;
         if (ae && (ae.tagName === 'BUTTON' || ae.tagName === 'A')) return;
+        /* [R7-C] 기본 동작을 막는다 — 여기서 화면을 넘기면 show('intro')가 새로 포커스한
+           「출격」 버튼에 같은 Enter의 기본 클릭이 이어져, 타이틀·클리어·리포트에서 Enter로
+           넘어가면 인트로를 건너뛰고 바로 플레이가 되어 버렸다 */
+        e.preventDefault();
         /* [R5-A] Enter는 화면의 주 버튼과 같은 동작 — 진행도가 있으면
            이어하기가 주 버튼이므로 ①로 되돌아가지 않는다 */
         if (screen === 'title') {

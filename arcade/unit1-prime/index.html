@@ -415,9 +415,10 @@
   .rep-fallback ul{margin:0;padding-left:18px;font-size:12.5px;line-height:1.65;color:#42536b}
   .rep-fallback p{font-size:12.5px;line-height:1.6;color:#42536b}
   .rep-fallback .rf-sum{font-size:14px;color:#22314a}
-  /* [R5-C] 리포트 제목 포커스(스크린리더 시작점) — 마우스 클릭 시 외곽선은 숨긴다 */
-  .report .rep-head h2:focus{outline:none}
-  .report .rep-head h2:focus-visible{outline:3px solid #7cc24a;outline-offset:3px;border-radius:6px}
+  /* [R7-C] 리포트 제목은 스크린리더용 프로그램 포커스 지점일 뿐 조작 요소가 아니다 —
+     programmatic focus가 :focus-visible로 잡혀 마우스·터치 사용자에게도 제목 둘레에
+     초록 외곽선이 남던 것을 없앤다(제목 포커스 자체는 그대로 유지) */
+  .report .rep-head h2:focus,.report .rep-head h2:focus-visible{outline:none}
   .report-actions .btn[hidden]{display:none}
   @media(max-width:560px){
     .grade-guide{font-size:12px}
@@ -933,13 +934,13 @@
 </div>
 
 <div class="wipe" id="wipe" aria-hidden="true"><div class="wipe-panel"></div><div class="wipe-label" id="wipe-label"></div></div>
-<div class="qa-version" id="qa-version" aria-hidden="true">engine v48</div>
+<div class="qa-version" id="qa-version" aria-hidden="true">engine v49</div>
 
 <script src="../js/save.js?v=2"></script>
 <script src="../js/report.js?v=6"></script>
 <script src="./js/data.js?v=13"></script>
 <script src="./js/art.js?v=5"></script>
 <script src="./js/audio.js?v=7"></script>
-<script src="./js/engine.js?v=48"></script>
+<script src="./js/engine.js?v=49"></script>
 </body>
 </html>

@@ -1534,7 +1534,7 @@
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
         Sound.sfx.wrong();
-        setFeedback(body, "dogyeong", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
+        setFeedback(body, "dogyeong", "빈칸이 있습니다. 모든 칸을 채워야 검산할 수 있습니다.");
         focusEmptyField(document); return;
       }
       const trap = findTrap(pz.fields, vals);
@@ -1953,7 +1953,7 @@
           const vals = readFields(stepWrap);
           if (step.fields.some((f) => vals[f.key] === "")) {
             Sound.sfx.wrong();
-            setFeedback(fbBox, "dogyeong", "빈칸을 채워.");
+            setFeedback(fbBox, "dogyeong", "빈칸을 채워 주세요.");
             focusEmptyField(document); return;
           }
           const trap = findTrap(step.fields, vals);
@@ -3792,7 +3792,7 @@
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
         Sound.sfx.wrong();
-        setFeedback(fbBox, "dogyeong", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
+        setFeedback(fbBox, "dogyeong", "빈칸이 있습니다. 모든 칸을 채워야 검산할 수 있습니다.");
         focusEmptyField(document); return;
       }
       const trap = findTrap(pz.fields, vals);
@@ -3911,9 +3911,7 @@
         Sound.sfx.wrong();
         wrap.classList.add("overflow");
         setTimeout(() => wrap.classList.remove("overflow"), 620);
-        msgEl.textContent = cfg.trapNote
-          ? "넘쳤습니다. 뿔이 기둥과 같은 부피라고 적힌 메모가 틀렸다는 뜻이에요."
-          : `넘쳤습니다. 뿔은 기둥의 ${need}분의 1이라 ${need}번이면 가득 차고, ${need + 1}번째는 넘칩니다.`;
+        msgEl.textContent = `넘쳤습니다. 뿔은 기둥의 ${need}분의 1이라 ${need}번이면 가득 차고, ${need + 1}번째는 넘칩니다.`;
         if (cfg.trapNote) setFeedback(fbHost, "soyul", cfg.trapNote);
         return;
       }
@@ -3948,7 +3946,7 @@
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
         Sound.sfx.wrong();
-        setFeedback(fbHost, "dogyeong", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
+        setFeedback(fbHost, "dogyeong", "빈칸이 있습니다. 모든 칸을 채워야 검산할 수 있습니다.");
         focusEmptyField(document); return;
       }
       const trap = findTrap(pz.fields, vals);

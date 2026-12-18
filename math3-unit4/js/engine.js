@@ -2568,7 +2568,7 @@
       /* 선택지의 오답 문구는 feedback, 함정 표의 문구는 text 에 있다 */
       const msgText = w && (w.feedback || w.text);
       const msg = msgText ? { who: (w.who || "taeo"), text: msgText }
-        : (pz.wrong || { who: "taeo", text: "…잠깐. 다시 세 볼게요." });
+        : (pz.wrong || { who: "taeo", text: "…잠깐. 다시 볼게." });
       recordTrap(room, msg.who, msg.text);
       Sound.sfx.wrong();
       shakeCard();
@@ -2688,7 +2688,7 @@
       btn.addEventListener("click", () => {
         const vals = readFields(stepWrap);
         if (step.fields.some((f) => vals[f.key] === "")) {
-          setFeedback(body, "taeo", "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있어요.");
+          setFeedback(body, "taeo", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
           Sound.sfx.wrong();
           focusEmptyField();
           return;
@@ -3473,7 +3473,7 @@
       paint();
       btn.addEventListener("click", () => {
         if (val.length < max) {
-          setFeedback(body, "taeo", "아직 자리가 비었어요. " + max + "자리를 다 채워야 다이얼이 돌아가요.");
+          setFeedback(body, "taeo", "아직 자리가 비었어. " + max + "자리를 다 채워야 다이얼이 돌아가.");
           Sound.sfx.wrong(); return;
         }
         const n = Number(val);
@@ -4225,7 +4225,7 @@
           return;
         }
         if (gap() < 0.001) {
-          fail(step.almost || { who: "sion", text: "두 점이 다른 자리에서 겹쳤어. 두 점 사이의 한가운데를 봐." });
+          fail(step.almost || { who: "sion", text: "두 점이 다른 자리에서 겹쳤어요. 두 점 사이의 한가운데를 봐요." });
           return;
         }
         fail(step.wrong);
@@ -4287,7 +4287,7 @@
         b.addEventListener("click", () => {
           if (!looked) {
             Sound.sfx.wrong();
-            setFeedback(wrap, "sion", "먼저 수면을 걷어 봐. 비친 모양과 진짜 모양은 반대야.");
+            setFeedback(wrap, "sion", "먼저 수면을 걷어 봐요. 비친 모양과 진짜 모양은 반대예요.");
           }
         }, true);
       });

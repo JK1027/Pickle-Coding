@@ -119,7 +119,7 @@ const GAME = {
                 { who: "sion", text: "저 배는요. 올라만 가요." },
                 { who: "taeo", text: "내려오는 구간이 지워졌어. 선이 없으면 배도 못 가." },
                 { who: "sion", text: "선을 그리면 가요?" },
-                { who: "taeo", text: "응. 정의역이 실수 전체니까." },
+                { who: "taeo", text: "응. 정의역이 실수 전체니까. 정점 너머에도 선은 이어져." },
               ],
               found: "창밖의 배 — 정점에서 멈춰 있다. 내려오는 선이 지워졌다.",
             },
@@ -231,7 +231,7 @@ const GAME = {
                 prompt: "y=3x²과 y=(1/3)x² 중 폭이 좁은 것은?",
                 options: [
                   { text: "y=3x²", ok: true },
-                  { text: "y=(1/3)x²", who: "sion", feedback: "a의 절댓값이 클수록 폭이 좁아. 크다고 넓어지는 게 아니야." },
+                  { text: "y=(1/3)x²", who: "sion", feedback: "a의 절댓값이 클수록 폭이 좁아요. 크다고 넓어지는 게 아니에요." },
                 ],
               },
               {
@@ -240,7 +240,7 @@ const GAME = {
                 prompt: "y=−x²의 그래프 모양은?",
                 options: [
                   { text: "위로 볼록", ok: true },
-                  { text: "아래로 볼록", who: "sion", feedback: "a가 음수면 꼭짓점이 위에 있고 위로 볼록해." },
+                  { text: "아래로 볼록", who: "sion", feedback: "a가 음수면 꼭짓점이 위에 있고 위로 볼록해요." },
                 ],
               },
               {
@@ -249,7 +249,7 @@ const GAME = {
                 prompt: "y=−2x²이 지나는 점은?",
                 options: [
                   { text: "(1, −2)", ok: true },
-                  { text: "(1, 2)", who: "sion", feedback: "a가 음수면 x를 넣은 값에 −가 붙어. 1²×(−2)=−2야." },
+                  { text: "(1, 2)", who: "sion", feedback: "a가 음수면 x를 넣은 값에 −가 붙어요. 1²×(−2)=−2예요." },
                   { text: "(−1, 2)", who: "taeo", feedback: "x가 −1이어도 제곱하면 1이야. 부호는 a에서 와." },
                 ],
               },
@@ -259,9 +259,9 @@ const GAME = {
                 prompt: "다음 중 이차함수인 것은?",
                 options: [
                   { text: "y=x²+2x", ok: true },
-                  { text: "y=2x+1", who: "sion", feedback: "x²항이 있어야 이차함수야. 2x+1은 일차함수야." },
+                  { text: "y=2x+1", who: "sion", feedback: "x²항이 있어야 이차함수예요. 2x+1은 일차함수예요." },
                   { text: "y=x+2", who: "taeo", feedback: "그것도 일차야. x²항이 없어." },
-                  { text: "y=3x−5", who: "sion", feedback: "일차야. 기울기만 있는 식이야." },
+                  { text: "y=3x−5", who: "sion", feedback: "일차예요. 기울기만 있는 식이에요." },
                 ],
               },
             ],
@@ -357,7 +357,7 @@ const GAME = {
                 { who: "narr", text: "해도 밑에 눌린 메모. 「위로 3, 오른쪽 2」." },
                 { who: "sion", text: "누나 글씨예요?" },
                 { who: "taeo", text: "응. 12년 전에 어디로 옮겼는지 적어 둔 거야." },
-                { who: "sion", text: "위로 3이면 x²+3, 오른쪽 2면 (x−2)²." },
+                { who: "sion", text: "위로 3이면 x²+3이고, 오른쪽 2면 (x−2)²이에요." },
                 { who: "taeo", text: "부호가 다르지. 그게 평행이동이야." },
               ],
               found: "해도 밑의 메모 — 「위로 3, 오른쪽 2」. 이동의 방향과 수.",
@@ -381,23 +381,23 @@ const GAME = {
                 prompt: "y=x²을 y축 방향으로 3만큼 평행이동한 식은?",
                 options: [
                   { text: "y=x²+3", ok: true },
-                  { text: "y=x²−3", who: "sion", feedback: "위로 3이면 +3을 붙여. 아래로 갈 때 −야." },
+                  { text: "y=x²−3", who: "sion", feedback: "위로 3이면 +3을 붙여요. 아래로 갈 때 −예요." },
                   { text: "y=(x−3)²", who: "taeo", feedback: "그건 오른쪽으로 옮긴 식이야. 위로는 괄호 밖이야." },
                 ],
               },
               {
                 type: "choice",
-                lead: "메모의 다음 줄은 「오른쪽 2」입니다.",
+                lead: "메모에는 「위로 3」에 이어 「오른쪽 2」도 적혀 있습니다.",
                 prompt: "y=x²을 x축 방향으로 2만큼 평행이동한 식은?",
                 options: [
                   { text: "y=(x−2)²", ok: true },
-                  { text: "y=(x+2)²", who: "sion", feedback: "오른쪽으로 2면 괄호 안이 (x−2). 부호가 반대야." },
+                  { text: "y=(x+2)²", who: "sion", feedback: "오른쪽으로 2면 괄호 안이 (x−2)예요. 부호가 반대예요." },
                   { text: "y=x²+2", who: "taeo", feedback: "그건 위로 2만큼 옮긴 식이야." },
                 ],
               },
               {
                 type: "foldAxis",
-                lead: "해도 위의 두 점을 겹치게 접어 보세요. 접는 선을 옮기고 「접기」를 누릅니다.",
+                lead: "해도 위의 두 점을 겹치게 접습니다. 접는 선을 옮기고 「접기」를 누릅니다.",
                 prompt: "두 점이 겹치도록 접는 선을 옮기세요.",
                 graph: { a: 1, p: 2, q: 0, xMin: -1.5, xMax: 5.5, points: [[0, 4], [4, 4]] },
                 answer: 2,
@@ -411,11 +411,11 @@ const GAME = {
                 fields: [
                   { key: "x", label: "축 x =", answer: "2", example: "숫자", width: 3,
                     traps: [
-                      { v: "-2", who: "sion", text: "접는 선은 움직인 방향 그대로야. 식의 부호와 반대인 이유를 생각해 봐." },
+                      { v: "-2", who: "sion", text: "접는 선은 움직인 방향 그대로예요. 식의 부호와 반대인 이유를 생각해 봐요." },
                       { v: "4", who: "taeo", text: "4는 점의 자리야. 두 점의 한가운데를 봐." },
                     ] },
                 ],
-                wrong: { who: "taeo", text: "두 점의 한가운데를 구해. (0+4)÷2." },
+                wrong: { who: "taeo", text: "두 점의 한가운데를 구해. 두 x좌표의 평균이야." },
               },
             ],
             wrong: { who: "taeo", text: "위로는 괄호 밖, 오른쪽은 괄호 안이야. 접는 선은 눈금으로 읽어." },
@@ -452,7 +452,7 @@ const GAME = {
           topic: "y=a(x−p)²+q · 꼭짓점·축·최값", clock: "04:10", bg: "./assets/img/room-beacon.jpg",
           enter: [
             { who: "narr", text: "(등대의 렌즈실. 거대한 렌즈가 돌아가고, 바닥에 황동 좌표판이 깔려 있다.)" },
-            { who: "sion", text: "렌즈에 금빛 점이 하나 비쳐요. 곡선의 제일 높은 자리예요." },
+            { who: "sion", text: "렌즈에 금빛 점이 하나 비쳐요. 곡선이 방향을 바꾸는 자리예요." },
             { who: "taeo", text: "그게 꼭짓점이야. 식에서 그대로 읽어." },
             { who: "sion", text: "어디를 봐요?" },
             { who: "taeo", text: "세 자리야. a, 괄호 안, 괄호 밖. q가 꼭짓점의 높이야." },
@@ -468,7 +468,7 @@ const GAME = {
             {
               id: "lens", x: 50, y: 28, label: "등대 렌즈", icon: "◉",
               lines: [
-                { who: "narr", text: "렌즈가 한 바퀴 돌 때마다 곡선이 한 번씩 비친다. 제일 높은 점이 밝다." },
+                { who: "narr", text: "렌즈가 한 바퀴 돌 때마다 곡선이 한 번씩 비친다. 방향이 바뀌는 점이 밝다." },
                 { who: "taeo", text: "제일 밝은 점이 꼭짓점이야. 곡선이 거기서 방향을 바꿔." },
                 { who: "sion", text: "멈추는 자리예요?" },
                 { who: "taeo", text: "잠깐 멈추는 자리. 끝나는 자리는 아니야." },
@@ -480,8 +480,8 @@ const GAME = {
               lines: [
                 { who: "narr", text: "축 자에 눈금이 새겨져 있다. 축은 꼭짓점의 x좌표를 지나는 세로선." },
                 { who: "taeo", text: "축의 식은 x=p야. 꼭짓점의 x를 그대로 써." },
-                { who: "sion", text: "−(x+1)²+4면 축은 x=−1이에요?" },
-                { who: "taeo", text: "응. 꼭짓점이 (−1, 4)니까." },
+                { who: "sion", text: "괄호가 (x−4)면 p는 4예요?" },
+                { who: "taeo", text: "응. 괄호를 0으로 만드는 x가 꼭짓점의 x야." },
               ],
               found: "축 자 — 축의 식은 x=p. 꼭짓점의 x좌표를 지난다.",
             },
@@ -490,7 +490,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "좌표판에 네 식이 새겨져 있다. 2(x−2)²+1, −(x+1)²+4, (1/2)(x−3)²−2, −2(x−1)²+5." },
                 { who: "taeo", text: "모두 y=a(x−p)²+q 꼴이야. p는 괄호 안, q는 괄호 밖." },
-                { who: "sion", text: "a가 크면 폭이 좁고, 음수면 위로 볼록." },
+                { who: "sion", text: "a가 크면 폭이 좁고, 음수면 위로 볼록이에요." },
                 { who: "taeo", text: "그래. 그리고 a의 부호가 최댓값인지 최솟값인지를 정해." },
               ],
               found: "황동 좌표판 — 네 식 모두 표준형. p는 괄호 안, q는 괄호 밖.",
@@ -535,9 +535,9 @@ const GAME = {
                 prompt: "y=(x+3)²의 꼭짓점은?",
                 fields: [
                   { key: "p", label: "꼭짓점 x", answer: "-3", example: "숫자", width: 4, decimal: true,
-                    traps: [{ v: "3", who: "sion", text: "괄호를 0으로 만드는 x를 다시 찾아. 괄호 안 부호를 그대로 쓰지 마." }] },
+                    traps: [{ v: "3", who: "sion", text: "괄호를 0으로 만드는 x를 다시 찾아봐요. 괄호 안 부호를 그대로 쓰지 마세요." }] },
                   { key: "q", label: "꼭짓점 y", answer: "0", example: "숫자", width: 4, decimal: true,
-                    traps: [{ v: "3", who: "taeo", text: "괄호 밖에 아무것도 없어. q는 0이야." }] },
+                    traps: [{ v: "3", who: "taeo", text: "괄호 밖에 아무것도 없어. q는 괄호 밖의 수야." }] },
                 ],
                 wrong: { who: "taeo", text: "괄호를 0으로 만드는 x를 찾아. 그리고 괄호 밖을 봐." },
               },
@@ -547,7 +547,7 @@ const GAME = {
                 prompt: "y=2(x−2)²+1의 꼭짓점은?",
                 fields: [
                   { key: "p", label: "꼭짓점 x", answer: "2", example: "숫자", width: 4, decimal: true,
-                    traps: [{ v: "-2", who: "sion", text: "p는 괄호 안, q는 괄호 밖이야. 식에서 그대로 읽어." }] },
+                    traps: [{ v: "-2", who: "sion", text: "p는 괄호 안, q는 괄호 밖이에요. 괄호를 0으로 만드는 x가 p예요." }] },
                   { key: "q", label: "꼭짓점 y", answer: "1", example: "숫자", width: 4, decimal: true,
                     traps: [{ v: "2", who: "taeo", text: "2는 a야. 꼭짓점의 높이는 괄호 밖의 수야." }] },
                 ],
@@ -559,7 +559,7 @@ const GAME = {
                 prompt: "y=−(x+1)²+4의 축은?",
                 fields: [
                   { key: "x", label: "축 x =", answer: "-1", example: "숫자", width: 4, decimal: true,
-                    traps: [{ v: "1", who: "sion", text: "축은 꼭짓점의 x좌표야. 괄호가 0이 되는 x를 다시 찾아봐." }] },
+                    traps: [{ v: "1", who: "sion", text: "축은 꼭짓점의 x좌표예요. 괄호가 0이 되는 x를 다시 찾아봐요." }] },
                 ],
                 wrong: { who: "taeo", text: "축은 꼭짓점을 지나는 세로선이야. 꼭짓점의 x를 써." },
               },
@@ -569,7 +569,7 @@ const GAME = {
                 prompt: "y=(1/2)(x−3)²−2의 최솟값은?",
                 fields: [
                   { key: "m", label: "최솟값", answer: "-2", example: "숫자", width: 4, decimal: true,
-                    traps: [{ v: "3", who: "sion", text: "a가 양수면 꼭짓점의 y가 최솟값이야. 3은 꼭짓점의 x야." }] },
+                    traps: [{ v: "3", who: "sion", text: "a가 양수면 꼭짓점의 y가 최솟값이에요. 3은 꼭짓점의 x예요." }] },
                 ],
                 wrong: { who: "taeo", text: "a가 양수면 아래로 볼록해. 제일 낮은 자리의 y를 읽어." },
               },
@@ -580,7 +580,7 @@ const GAME = {
                 fields: [
                   { key: "m", label: "최댓값", answer: "5", example: "숫자", width: 4, decimal: true,
                     traps: [
-                      { v: "-2", who: "sion", text: "a가 음수면 꼭짓점의 y가 최댓값이야. −2는 a야." },
+                      { v: "-2", who: "sion", text: "a가 음수면 꼭짓점의 y가 최댓값이에요. −2는 a예요." },
                       { v: "1", who: "taeo", text: "1은 꼭짓점의 x야. 높이를 물었어." },
                     ] },
                 ],
@@ -591,7 +591,7 @@ const GAME = {
             solveLines: [
               { who: "taeo", text: "(−3, 0), (2, 1), 축 x=−1, 최솟값 −2, 최댓값 5." },
               { who: "sion", text: "렌즈에 금빛 점이 다섯 개 비쳐요." },
-              { who: "taeo", text: "꼭짓점은 끝이 아니라 가장 높은 곳이야. 렌즈가 그걸 비춰." },
+              { who: "taeo", text: "꼭짓점은 끝이 아니라 곡선이 방향을 바꾸는 곳이야. 렌즈가 그걸 비춰." },
               { who: "narr", text: "(렌즈가 한 바퀴 돌고, 좌표판의 빈자리에 금빛 점이 박힌다.)" },
             ],
             explanation: `
@@ -620,7 +620,7 @@ const GAME = {
           },
           hints: [
             "등대 렌즈에 금빛 점이 비쳐. 그 점의 좌표를 읽어.",
-            "괄호가 사라지는 x를 찾으면 그게 꼭짓점의 x야.",
+            "괄호 안이 0이 되는 x를 찾으면 그게 꼭짓점의 x야.",
             "식의 세 자리(a·괄호 안·괄호 밖)를 손가락으로 짚어 봐. q가 어디 있지?",
           ],
           next: "s1r4",
@@ -659,9 +659,9 @@ const GAME = {
               id: "buoy", x: 26, y: 62, label: "부표의 높이 눈금", icon: "◍",
               lines: [
                 { who: "narr", text: "부표에 높이 눈금이 있다. 0부터 9까지." },
-                { who: "taeo", text: "최고점의 높이를 읽어. y=a(x−p)²+q의 q야." },
-                { who: "sion", text: "물 위로 9까지 올라가요." },
-                { who: "taeo", text: "그건 비친 그림의 꼭대기야. 진짜 곡선은 물 아래로 내려가. 거울이 위아래를 뒤집으니까." },
+                { who: "taeo", text: "거울에 비친 곡선의 최고점 높이를 읽어. y=a(x−p)²+q의 q야." },
+                { who: "sion", text: "9까지 올라가 있어요." },
+                { who: "taeo", text: "그건 거울이 뒤집어 보여 준 꼭대기야. 진짜 곡선은 아래로 볼록이라 꼭짓점이 제일 낮은 자리지." },
               ],
               found: "부표의 높이 눈금 — 0부터 9. 최고점의 높이가 최댓값.",
             },
@@ -715,7 +715,7 @@ const GAME = {
                 prompt: "수면 가운데 비친 곡선의 원래 식 y=ax²에서 a의 부호는?",
                 options: [
                   { text: "양수 (a > 0)", ok: true },
-                  { text: "음수 (a < 0)", who: "sion", feedback: "거울은 모양을 위아래로 뒤집어. 비친 게 위로 볼록이면 원래는 아래로 볼록이고, 그건 a>0이야." },
+                  { text: "음수 (a < 0)", who: "sion", feedback: "거울은 모양을 위아래로 뒤집어요. 비친 게 위로 볼록이면 원래는 아래로 볼록이고, 그건 a>0이에요." },
                 ],
                 hint: "수면을 누르면 곡선이 물 위로 올라온다.",
               },
@@ -725,7 +725,7 @@ const GAME = {
                 prompt: "y=−3x²의 꼭짓점은 최고점인가, 최저점인가?",
                 options: [
                   { text: "최고점", ok: true },
-                  { text: "최저점", who: "sion", feedback: "a가 음수면 위로 볼록이라 꼭짓점이 가장 높아." },
+                  { text: "최저점", who: "sion", feedback: "a가 음수면 위로 볼록이라 꼭짓점이 가장 높아요." },
                 ],
               },
               {
@@ -735,11 +735,11 @@ const GAME = {
                 fields: [
                   { key: "m", label: "최솟값", answer: "-4", example: "숫자", width: 4, decimal: true,
                     traps: [
-                      { v: "5", who: "sion", text: "5는 y절편이야. 표준형으로 고쳐서 꼭짓점의 y를 읽어." },
+                      { v: "5", who: "sion", text: "5는 y절편이에요. 표준형으로 고쳐서 꼭짓점의 y를 읽어요." },
                       { v: "3", who: "taeo", text: "3은 꼭짓점의 x야. 높이를 물었어." },
                     ] },
                 ],
-                wrong: { who: "taeo", text: "x²−6x에 9를 더하고 빼. 그러면 (x−3)²−4." },
+                wrong: { who: "taeo", text: "−6x의 절반은 −3. 그 제곱 9를 더하고 빼. 남는 상수항이 꼭짓점의 y야." },
               },
             ],
             wrong: { who: "taeo", text: "거울은 모양을 뒤집어. 부호를 먼저 확인하고, 일반형은 완전제곱으로." },
@@ -865,10 +865,10 @@ const GAME = {
                 lead: "x²−4x+1을 (x−p)²+q 꼴로 접습니다.",
                 prompt: "p와 q를 채우세요.",
                 p: { label: "p", answer: "2",
-                  traps: [{ v: "-2", who: "sion", text: "가운데 항 −4x의 절반은 −2야. (x−2)²로 접히니까 p는 2야." }] },
+                  traps: [{ v: "-2", who: "sion", text: "가운데 항 −4x의 절반은 −2예요. 괄호 안 부호는 절반의 부호와 반대예요." }] },
                 q: { label: "q", answer: "-3",
-                  traps: [{ v: "1", who: "taeo", text: "x²−4x에 4를 더하고 빼. 1−4=−3이야. 상수항 1을 그대로 쓰지 마." },
-                          { v: "4", who: "taeo", text: "4는 더한 수야. 빼기도 해야 해. 1−4=−3." }] },
+                  traps: [{ v: "1", who: "taeo", text: "x²−4x에 4를 더하고 빼. 상수항 1에서 4를 뺀 결과가 q야." },
+                          { v: "4", who: "taeo", text: "4는 더한 수야. 빼기도 해야 해. 상수항에서 그 수를 빼." }] },
                 wrong: { who: "taeo", text: "가운데 항의 절반을 제곱해 더하고, 같은 수를 빼." },
               },
               {
@@ -877,7 +877,7 @@ const GAME = {
                 prompt: "y=2x²+4x+1의 꼭짓점은?",
                 fields: [
                   { key: "p", label: "꼭짓점 x", answer: "-1", example: "숫자", width: 4, decimal: true,
-                    traps: [{ v: "1", who: "sion", text: "가운데 항을 2로 나눈 값이 괄호 안에 들어가. 부호는 반대로." }] },
+                    traps: [{ v: "1", who: "sion", text: "가운데 항을 2로 나눈 값이 괄호 안에 들어가요. 부호는 반대로예요." }] },
                   { key: "q", label: "꼭짓점 y", answer: "-1", example: "숫자", width: 4, decimal: true,
                     traps: [{ v: "1", who: "taeo", text: "1에서 2를 빼. 괄호 밖의 수가 q야." }] },
                 ],
@@ -890,7 +890,7 @@ const GAME = {
                 fields: [
                   { key: "m", label: "최댓값", answer: "4", example: "숫자", width: 4, decimal: true,
                     traps: [
-                      { v: "0", who: "sion", text: "0은 y절편이야. −(x²−4x)를 완전제곱으로 고쳐서 꼭짓점의 y를 읽어." },
+                      { v: "0", who: "sion", text: "0은 y절편이에요. −(x²−4x)를 완전제곱으로 고쳐서 꼭짓점의 y를 읽어요." },
                       { v: "2", who: "taeo", text: "2는 꼭짓점의 x야. 높이를 물었어." },
                     ] },
                 ],
@@ -903,8 +903,8 @@ const GAME = {
                 fields: [
                   { key: "m", label: "최솟값", answer: "2", example: "숫자", width: 4, decimal: true,
                     traps: [
-                      { v: "3", who: "sion", text: "상수항 3을 그대로 쓰지 마. −2x의 절반을 제곱해서 더하고 빼." },
-                      { v: "1", who: "taeo", text: "1은 꼭짓점의 x야. 높이는 2." },
+                      { v: "3", who: "sion", text: "상수항 3을 그대로 쓰지 마세요. −2x의 절반을 제곱해서 더하고 빼요." },
+                      { v: "1", who: "taeo", text: "1은 꼭짓점의 x야. 높이를 물었어." },
                     ] },
                 ],
                 wrong: { who: "taeo", text: "−2x의 절반은 −1. 제곱은 1. 상수항에서 그 수를 빼 봐." },
@@ -997,7 +997,7 @@ const GAME = {
             { who: "taeo", text: "\"포물선은 정점에서 멈춘다 → 항로가 거기서 끝난다 → 배는 닿을 수 없다.\"" },
             { who: "sion", text: "첫 화살표가 이상해요. 왜 멈춰요?" },
             { who: "taeo", text: "정의역을 정한 사람이 없어. 그래프는 정점을 지나 계속 가." },
-            { who: "narr", text: "(교정지에 빨간 동그라미가 하나 찍혀 있다. 어제 다른 장에서 같은 실수를 한 흔적.)" },
+            { who: "narr", text: "(교정지에 빨간 동그라미가 하나 찍혀 있다. 다른 장에서 같은 실수를 한 흔적.)" },
             { who: "sion", text: "이 동그라미는 뭐예요?" },
             { who: "taeo", text: "누가 같은 자리에서 틀렸다는 표시야. 부호를 반대로 옮긴 사람." },
             { who: "sion", text: "저요." },
@@ -1055,9 +1055,9 @@ const GAME = {
                 prompt: "y=(x−5)²의 꼭짓점은?",
                 fields: [
                   { key: "p", label: "꼭짓점 x", answer: "5", example: "숫자", width: 4, decimal: true,
-                    traps: [{ v: "-5", who: "sion", text: "괄호를 0으로 만드는 x를 다시 찾아. 식의 부호를 그대로 옮기지 마." }] },
+                    traps: [{ v: "-5", who: "sion", text: "괄호를 0으로 만드는 x를 다시 찾아봐요. 식의 부호를 그대로 옮기지 마세요." }] },
                   { key: "q", label: "꼭짓점 y", answer: "0", example: "숫자", width: 4, decimal: true,
-                    traps: [{ v: "5", who: "taeo", text: "괄호 밖은 비어 있어. q는 0이야." }] },
+                    traps: [{ v: "5", who: "taeo", text: "괄호 밖은 비어 있어. q는 괄호 밖의 수야." }] },
                 ],
                 wrong: { who: "taeo", text: "괄호를 0으로 만드는 값을 찾아. 괄호 밖도 봐." },
               },
@@ -1067,7 +1067,7 @@ const GAME = {
                 prompt: "y=x²을 오른쪽 3만큼 이동한 식은?",
                 options: [
                   { text: "y=(x−3)²", ok: true },
-                  { text: "y=(x+3)²", who: "sion", feedback: "오른쪽 이동은 괄호 안이 −야. 접는 선은 +3인데 식은 −3인 이유야." },
+                  { text: "y=(x+3)²", who: "sion", feedback: "오른쪽 이동은 괄호 안이 −예요. 접는 선은 +3인데 식은 −3인 이유예요." },
                   { text: "y=x²+3", who: "taeo", feedback: "그건 위로 옮긴 식이야. 가로 이동은 괄호 안이야." },
                 ],
               },
@@ -1131,7 +1131,7 @@ const GAME = {
                 { who: "narr", text: "시온의 메모 위에 빨간 펜으로 줄이 그어져 있다." },
                 { who: "sion", text: "제가 그었어요. 「좁으면 빠르다」." },
                 { who: "taeo", text: "대신 뭐라고 썼어?" },
-                { who: "sion", text: "「좁으면 가파르다」." },
+                { who: "sion", text: "「좁으면 가파르다」라고 썼어요." },
               ],
               found: "고친 메모 — 「좁으면 빠르다」 위에 「좁으면 가파르다」.",
             },
@@ -1164,7 +1164,7 @@ const GAME = {
                 prompt: "y=(1/2)x²과 y=4x² 중 폭이 좁은 것은?",
                 options: [
                   { text: "y=4x²", ok: true },
-                  { text: "y=(1/2)x²", who: "sion", feedback: "절댓값이 클수록 좁아. 폭과 계수를 반대로 읽었어." },
+                  { text: "y=(1/2)x²", who: "sion", feedback: "절댓값이 클수록 좁아요. 폭과 계수를 반대로 읽었어요." },
                 ],
               },
               {
@@ -1173,7 +1173,7 @@ const GAME = {
                 prompt: "y=−3x²이 지나는 점은?",
                 options: [
                   { text: "(1, −3)", ok: true },
-                  { text: "(1, 3)", who: "sion", feedback: "a가 음수면 함숫값에 −가 붙어." },
+                  { text: "(1, 3)", who: "sion", feedback: "a가 음수면 함숫값에 −가 붙어요." },
                   { text: "(−1, −3)", who: "taeo", feedback: "x=−1이어도 제곱하면 1. 부호는 a에서 와." },
                 ],
               },
@@ -1207,7 +1207,7 @@ const GAME = {
           id: "s2r3", no: "03", name: "상수항은 최솟값이 아니다", nameEn: "THE CONSTANT TRAP",
           topic: "일반형 · 완전제곱", clock: "04:52", bg: "./assets/img/room-press.jpg",
           enter: [
-            { who: "narr", text: "(인쇄실. 인쇄기 판에 일반형 세 개가 조판되어 있다.)" },
+            { who: "narr", text: "(인쇄실. 인쇄기 판에 일반형 두 개가 조판되어 있다.)" },
             { who: "taeo", text: "유담의 계산 세 번째 줄은 «최솟값은 상수항»이야." },
             { who: "sion", text: "x²−4x+3이면 최솟값이 3이에요?" },
             { who: "taeo", text: "그게 틀린 자리야. 3은 x가 0일 때의 값이야." },
@@ -1271,11 +1271,11 @@ const GAME = {
                 fields: [
                   { key: "m", label: "최솟값", answer: "-1", example: "숫자", width: 4, decimal: true,
                     traps: [
-                      { v: "3", who: "sion", text: "상수항 3은 y절편이야. −4x의 절반을 제곱해 더하고 빼." },
+                      { v: "3", who: "sion", text: "상수항 3은 y절편이에요. −4x의 절반을 제곱해 더하고 빼요." },
                       { v: "2", who: "taeo", text: "2는 꼭짓점의 x야. 높이를 물었어." },
                     ] },
                 ],
-                wrong: { who: "taeo", text: "−4x의 절반은 −2. 제곱은 4. 3−4를 해." },
+                wrong: { who: "taeo", text: "−4x의 절반은 −2. 제곱은 4. 상수항에서 그 수를 빼 봐." },
               },
               {
                 type: "fields",
@@ -1283,7 +1283,7 @@ const GAME = {
                 prompt: "y=2x²−8x+5의 꼭짓점은?",
                 fields: [
                   { key: "p", label: "꼭짓점 x", answer: "2", example: "숫자", width: 4, decimal: true,
-                    traps: [{ v: "-2", who: "sion", text: "가운데 항의 절반이 괄호 안에 들어가. 괄호 안 부호를 뒤집어." }] },
+                    traps: [{ v: "-2", who: "sion", text: "가운데 항의 절반이 괄호 안에 들어가요. 괄호 안 부호를 뒤집어요." }] },
                   { key: "q", label: "꼭짓점 y", answer: "-3", example: "숫자", width: 4, decimal: true,
                     traps: [{ v: "5", who: "taeo", text: "5는 상수항이야. 묶은 뒤에 더하고 뺀 수까지 계산해." },
                             { v: "3", who: "taeo", text: "부호를 확인해. 괄호 밖에서 더하고 뺀 수를 다시 세." }] },
@@ -1326,15 +1326,14 @@ const GAME = {
             { who: "sion", text: "이번에도 뒤집혀 보여요." },
             { who: "taeo", text: "거울이 한 번, 부호가 한 번. 두 번 뒤집으면 원래대로야." },
             { who: "sion", text: "…그럼 이번엔 제가 먼저 읽어 볼게요." },
-            { who: "sion", text: "a=0도 이차함수예요?" },
-            { who: "taeo", text: "아니. 경계를 넘으면 다른 함수야. 그대로 적으면 도면이 틀려." },
+            { who: "taeo", text: "그래. 다만 a=0인 경계는 잊지 마." },
           ],
           hotspots: [
             {
               id: "surface2", x: 50, y: 44, label: "수면의 곡선", icon: "◠",
               lines: [
                 { who: "narr", text: "수면에 비친 곡선이 위로 볼록. 원래는 아래로 볼록한 (1/2)(x−3)²−2." },
-                { who: "sion", text: "a가 1/2니까 양수예요. 그래서 아래로 볼록." },
+                { who: "sion", text: "a가 1/2니까 양수예요. 그래서 아래로 볼록해요." },
                 { who: "taeo", text: "맞아. 이번엔 안 헷갈렸어." },
               ],
               found: "수면의 곡선 — (1/2)(x−3)²−2. a>0이라 아래로 볼록.",
@@ -1378,7 +1377,7 @@ const GAME = {
                 prompt: "원래 곡선 (1/2)(x−3)²−2의 a의 부호는?",
                 options: [
                   { text: "양수 (a > 0)", ok: true },
-                  { text: "음수 (a < 0)", who: "sion", feedback: "비친 게 위로 볼록이면 원래는 아래로 볼록. a=1/2은 양수야." },
+                  { text: "음수 (a < 0)", who: "sion", feedback: "비친 게 위로 볼록이면 원래는 아래로 볼록이에요. a=1/2은 양수예요." },
                 ],
                 hint: "수면을 누르면 곡선이 물 위로 올라온다.",
               },
@@ -1389,7 +1388,7 @@ const GAME = {
                 fields: [
                   { key: "m", label: "최솟값", answer: "-2", example: "숫자", width: 4, decimal: true,
                     traps: [
-                      { v: "-3", who: "sion", text: "−3은 꼭짓점의 x야. 높이는 괄호 밖의 −2." },
+                      { v: "-3", who: "sion", text: "−3은 꼭짓점의 x예요. 높이는 괄호 밖의 수를 읽어요." },
                       { v: "3", who: "taeo", text: "3은 꼭짓점의 x야. 최솟값은 q야." },
                     ] },
                 ],
@@ -1401,7 +1400,7 @@ const GAME = {
                 prompt: "y=ax²에서 a=0이면?",
                 options: [
                   { text: "이차함수가 아니다 (일차함수)", ok: true },
-                  { text: "이차함수다", who: "sion", feedback: "a=0이면 x²항이 사라져. 일차함수가 돼." },
+                  { text: "이차함수다", who: "sion", feedback: "a=0이면 x²항이 사라져요. 일차함수가 돼요." },
                 ],
               },
             ],
@@ -1414,7 +1413,7 @@ const GAME = {
             ],
             explanation: `
               <h4>경계의 확인 — a=0</h4>
-              <p>y=(1/2)(x−3)²−2는 a&gt;0이므로 아래로 볼록하고, 꼭짓점 (3, −2)가 최솟값입니다.</p>
+              <p>y=(1/2)(x−3)²−2는 a&gt;0이므로 아래로 볼록하고, 꼭짓점 (3, −2)의 y좌표인 −2가 최솟값입니다.</p>
               <p><b>a=0</b>이면 x²항이 사라져 y=bx+c, 곧 일차함수가 됩니다. 이차함수의 정의가 a≠0인 이유입니다.</p>
               <p class="answer-line">정답 — 양수(+) · −2 · 이차함수가 아니다</p>`,
           },
@@ -1440,7 +1439,8 @@ const GAME = {
             { who: "narr", text: "(시온의 교정지가 바람에 뒤집힌다. 「시온은 정점에서 배를 돌려 돌아오지 않는다」.)" },
             { who: "sion", text: "선배님, 저도 이 줄 고쳐도 돼요?" },
             { who: "taeo", text: "그건 네 손으로 써. 나는 펜만 들고 있을게." },
-            { who: "sion", text: "(처음으로 시온의 인형이 뱃사람 실루엣으로 바뀐다.) …두 번 지나면, 돌아올 수 있네요." },
+            { who: "narr", text: "(처음으로 시온의 인형이 뱃사람 실루엣으로 바뀐다.)" },
+            { who: "sion", text: "…두 번 지나면, 돌아올 수 있네요." },
             { who: "sion", text: "하나만 찾으면요?" },
             { who: "taeo", text: "누나 항로는 한 번 지나간 길로 남아. 두 번째 자리는 영영 안 찍혀." },
           ],
@@ -1487,12 +1487,12 @@ const GAME = {
               found: "빨간 펜 — 해도 위에 놓여 있다. 쓰는 것은 그 사람 손.",
             },
             {
-              id: "clock5", x: 86, y: 24, label: "인쇄기의 시계", icon: "◷",
+              id: "clock5", x: 86, y: 24, label: "부두의 시계", icon: "◷",
               lines: [
                 { who: "narr", text: "부두의 시계가 네 시 오십사 분을 가리킨다. 배본까지 여섯 분." },
                 { who: "taeo", text: "여섯 분이면 충분해. 한 줄이면 되니까." },
               ],
-              found: "인쇄기의 시계 — 네 시 오십사 분. 배본까지 여섯 분.",
+              found: "부두의 시계 — 네 시 오십사 분. 배본까지 여섯 분.",
             },
           ],
           gate: {
@@ -1515,8 +1515,8 @@ const GAME = {
                 example: "예: 2, 4",
                 answers: ["1", "5"],
                 traps: [
-                  { v: "3", who: "sion", text: "높이 5를 두 번 지나. −x²+6x=5를 풀어. 정점 x=3은 높이 9야." },
-                  { v: "−1, 5", who: "taeo", text: "x²−6x+5=0을 인수분해해. (x−1)(x−5)=0. −1이 아니야." },
+                  { v: "3", who: "sion", text: "높이 5를 두 번 지나요. −x²+6x=5를 풀어요. 정점 x=3은 높이 9예요." },
+                  { v: "−1, 5", who: "taeo", text: "x²−6x+5=0을 다시 인수분해해 봐. 곱해서 5, 더해서 −6이 되는 두 수야." },
                 ],
                 wrong: { who: "taeo", text: "이항해서 x²−6x+5=0으로 만들어. 인수분해하면 두 해가 나와." },
               },

@@ -436,7 +436,7 @@
     const room = sd.rooms[Math.min(target.p.room || 0, sd.rooms.length - 1)];
     btn.hidden = false; note.hidden = false;
     btn.textContent = `이어하기 · ${DIFF_LABEL[target.stage]} ${room ? room.name : ""}`;
-    note.textContent = `${state.name || "기록자"} · ${target.stage === 1 ? "자물쇠" : "기록"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
+    note.textContent = `${state.name || "기록자"} · ${target.stage === 1 ? "자물쇠" : "문장 조각"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
   }
 
   /* ───────────────────────── 시작 · 이어하기 ───────────────────────── */
@@ -1483,7 +1483,7 @@
       });
       const totalRepeats = chips.length - 1;
       counter.textContent = `${totalRepeats}겹`;
-      sub.textContent = `안쪽에 찍기 ${press.into}번 · 카드째 찍기 ${press.whole}번`;
+      sub.textContent = `이름 안에 찍기 ${press.into}번 · 카드째 찍기 ${press.whole}번`;
       memo.modes = { chips: chips.slice(), press: Object.assign({}, press) };
       /* 겹이 다 차면 더 찍을 수 없다는 것을 버튼으로도 보여 준다 */
       const full = chips.length > cfg.repeat + 1;

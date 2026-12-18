@@ -2153,7 +2153,7 @@
       SFX.play('gateDown', { pan: lane === 0 ? -0.45 : 0.45 });
       SFX.play('miss', { pan: lane === 0 ? -0.45 : 0.45 });
       passBad(lane, choR, othR, before);
-      showFeedBad(code, chosenSide, otherSide, n, choR, othR);
+      showFeedBad(code, chosenSide, otherSide, n, choR, othR, true);
       syncHUD();
       if (S.mode === 'endless' && S.hearts <= 0) {
         S.phase = 'resolve'; S.flowT = 1.4; S.dying = true;
@@ -4292,7 +4292,7 @@
       ((b0 || b1) ? ' 사격 보너스(왼쪽 +' + b0 + '·오른쪽 +' + b1 + ')는 식과 따로 더해요.' : '');
   }
 
-  function showFeedBad(code, chosenSide, otherSide, n, cho, oth) {
+  function showFeedBad(code, chosenSide, otherSide, n, cho, oth, noLine) {
     var m = EXTRA_MISS[code] || MISS[code] || { label: '계산 실수', note: '식을 한 단계씩 다시 계산해 보세요.' };
     var note = (code === 'mult-vs-add' && multNote(n)) || m.note;
     var dmg = Math.round((oth - cho) * 10) / 10;
@@ -4305,7 +4305,10 @@
       '<div class="fq"><span class="fd-ans">정답 쪽</span> <b>' + eqOfSide(otherSide, n, oth) + '</b>' +
       ' — 고른 쪽이 ' + D.disp(Math.abs(dmg)) + ' 작아요</div>' +
       '<p>' + note + '</p>' +
-      numberlineSvg(cho, oth);
+      /* R2(3차개선): 오답 카드가 바로 위에 열리면 카드가 배너를 덮고 수직선까지
+         직접 보여 준다 — 배너용 SVG를 한 번 더 만들면 그 프레임에 80ms
+         long task가 생겼다(실측). 카드가 같이 뜨는 경우에는 선을 생략한다. */
+      (noLine ? '' : numberlineSvg(cho, oth));
     feedShow(6800, true);  /* v111: 읽을 시간 확보 + B영역: 다음 게이트 원거리까지 유지 */
   }
 
@@ -12655,8 +12658,12 @@
          보여 주는데, 폭이 좁으면 가운데 이름판과 그 리본이 겹쳤다(360·390에서
          글자 위에 글자). 넓은 화면에서만 장면 속 이름판을 남긴다. */
       var plateOn = W >= 430;
+      /* R2: 설명 배너가 떠 있으면 이름판은 그리지 않는다 — 배너가 반투명이라
+         뒤에 깔린 이름판 글자가 비쳐 보였다(768·1280). 실드 바 자리는 그대로
+         두어 배너가 뜰 때 바가 움직이지 않게 한다. */
+      var feedOn = !!(el.feed && el.feed.classList.contains('on'));
       var nmY = plateOn ? 18 : 10;
-      if (plateOn) {
+      if (plateOn && !feedOn) {
         ctx.font = '800 ' + nmFs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
         ctx.textAlign = 'center';
         var nmW = measureW(b.name) + nmFs * 1.6;
@@ -13452,6 +13459,14 @@
        재생성)가 프레임 안에 여러 번 돌았다. rAF로 묶어 프레임당 1회만 실행한다
        (최종 크기는 같고, 적용이 최대 1프레임 늦어질 뿐이다) */
     var resizeQueued = false, orientTimer = null;
+    /* R3: 휴대폰을 가로로 돌리면 세로 게임 캔버스가 160px 남짓으로 줄어
+       (844×390 실측 164×249) 플레이가 불가능하다. CSS(.rotate-hint)가
+       같은 조건에서 안내를 띄우고, 여기서는 그 사이 판이 흘러가지 않게
+       일시정지한다(세로로 돌리면 자동 안내가 사라지고, 재개는 플레이어가). */
+    function isLandscapePhone() {
+      var vw = global.innerWidth || 0, vh = global.innerHeight || 0;
+      return vw > vh && vh <= 480 && vw <= 960;
+    }
     function onResize() {
       if (resizeQueued) return;
       resizeQueued = true;
@@ -13461,6 +13476,8 @@
         fitWrongCard();  /* A(10x r2): 회전·창 크기 변경 뒤에도 카드가 한 화면에 남게 */
         if (screen === 'play') sizeCabinet();
         if (screen === 'title') resizeTitle();
+        if (document.body) document.body.classList.toggle('rot-hint', isLandscapePhone());
+        if (isLandscapePhone() && screen === 'play' && S && !S.done && !paused && !wrongHold) setPaused(true);
       });
     }
     global.addEventListener('resize', onResize);
@@ -13491,6 +13508,8 @@
       } catch (e) { dprMq = null; }
     }
     if (typeof global.matchMedia === 'function') watchDpr();
+    /* R3: 세로 기준 게임 — 처음부터 가로(휴대폰)로 열린 경우도 안내를 켠다 */
+    if (document.body) document.body.classList.toggle('rot-hint', isLandscapePhone());
     /* E(심층3): 캔버스 컨텍스트 소실(GPU 리셋·메모리 압박) — 종전에는
        핸들러가 없어 rAF가 죽은 컨텍스트에 계속 그리는 척하며 화면이
        영구히 얼었다. preventDefault로 복원을 허용하고, 소실 중에는

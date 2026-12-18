@@ -2154,3 +2154,22 @@ button,a,.dp-chip,.mode-card,.lane-tap,.boss-row button,.icon-btn{
   }
   .intro-top{margin-bottom:10px}
 }
+
+/* ==========================================================================
+   R2 — 3차례 개선 2라운드 (2026-12-18)
+   1) 휴대폰 가로: 세로 기준 캔버스가 164×249(844×390 실측)로 줄어 플레이가
+      불가능했다. 가로 휴대폰(높이 ≤480px·폭 ≤960px)에서만 안내를 띄우고
+      엔진이 그 순간 자동 일시정지한다(body.rot-hint, engine onResize).
+      태블릿 가로(768·1024 높이)와 PC 창은 조건 밖이라 영향이 없다.
+   ========================================================================== */
+.rotate-hint{display:none}
+body.rot-hint .rotate-hint{
+  display:flex;position:fixed;inset:0;z-index:130;
+  flex-direction:column;align-items:center;justify-content:center;gap:9px;
+  padding:22px;text-align:center;
+  background:radial-gradient(120% 90% at 50% 0%,#123049,#08131e 78%);
+  color:#eaf7ff;
+}
+body.rot-hint .rotate-hint b{font-size:17px;letter-spacing:-.01em}
+body.rot-hint .rotate-hint span{font-size:12px;font-weight:600;color:#a9c8e8;max-width:26em;line-height:1.6}
+body.rot-hint .rotate-hint .rh-ico{font-size:34px;line-height:1;transform:rotate(90deg)}

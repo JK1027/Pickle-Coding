@@ -269,6 +269,23 @@
     const el = $("radioTone");
     if (el) el.classList.remove("on");
   }
+  /* 첫 시작에 반신 컷아웃과 보이스를 미리 받아 둔다 — 인물 교체가 끊기지 않고, 엔딩 보이스가 바로 시작된다 */
+  let assetsWarmed = false;
+  function warmAssets() {
+    if (assetsWarmed) return;
+    assetsWarmed = true;
+    try {
+      Object.values(GAME.characters || {}).forEach((c) => { if (c.bust) { const im = new Image(); im.src = c.bust; } });
+    } catch (e) {}
+    try {
+      ["ending-normal", "ending-true", "radio"].forEach((k) => {
+        if (!VOICE[k]) return;
+        const a = new Audio();
+        a.preload = "auto";
+        a.src = VOICE[k];
+      });
+    } catch (e) {}
+  }
   function roomAmbient(id) {
     const map = { s1r1: "classroom", s1r2: "corridor", s1r3: "club", s1r4: "broadcast", s1r5: "office", s2r1: "classroom", s2r2: "repair", s2r3: "tower" };
     Sound.setAmbient && Sound.setAmbient(map[id] || "off");
@@ -597,6 +614,7 @@
     enterRoom(idx, { transition: true, label: opts.label || `${DIFF_LABEL[n]} · ${stageData(n).start.name}`, forceIntro: !opts.resume });
   }
   function continueGame() {
+    warmAssets();
     const saved = loadSave();
     if (saved) Object.assign(state, saved);
     /* 이어하기 — 저장된 "지금 구간 시작"은 지난 세션의 값이다. 떠나 있던 시간을
@@ -4190,6 +4208,7 @@
     });
     $("startBtn").addEventListener("click", () => {
       if (tr.active) return;
+      warmAssets();
       const name = ($("playerName").value || "").trim();
       state.name = name || DEFAULT_NAME;
       Sound.stopVoice && Sound.stopVoice();

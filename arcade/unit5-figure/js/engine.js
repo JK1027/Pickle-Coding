@@ -1516,6 +1516,8 @@
     if (en) parts.push('무한 <b>' + en.score + '점</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 결정을 파열해 보세요.';
     el.btn_continue.style.display = save.stage > 0 ? '' : 'none';
+    /* 다섯 스테이지를 완주한 기기에서는 '이어하기'가 ① 인트로로 돌아가므로 이름을 바꾼다 */
+    if (el.btn_continue) el.btn_continue.textContent = (save.cleared && save.stage >= stages().length) ? '처음부터 다시' : '이어하기';
   }
 
   /* ---------------------------------------------------------------- 난이도 칩

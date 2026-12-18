@@ -458,7 +458,7 @@ body.fever .hud-squad b{color:#8a6100 !important}
 @media (max-width:560px){
   .canvas-wrap{border-radius:22px !important;box-shadow:0 0 0 7px #fff,0 0 0 8px var(--pk-line),0 18px 34px rgba(31,71,110,.18) !important}
   .intro-wrap{padding:16px 15px 15px;border-radius:22px}
-  .hud{border-radius:14px;padding:7px 8px !important}
+  .hud{border-radius:14px;padding:5px 6px !important}
   .gate-btn{border-radius:16px !important}
   .boss-row button{font-size:19px}
   .diff-pick{margin-top:8px;gap:6px}

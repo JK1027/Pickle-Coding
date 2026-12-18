@@ -212,6 +212,9 @@
       asp = clamp(cw / ch, 1.30, 1.70);
     } else if (vw >= 768) {
       asp = cw / ch > 1.15 ? 1.45 : 0.80;
+    } else if (vw > window.innerHeight && window.innerHeight < 500) {
+      /* 휴대폰 가로 — 9:16 세로 띠가 140px로 쪼그라들지 않게 와이드로 */
+      asp = cw / ch > 1.15 ? 1.45 : 0.80;
     } else {
       asp = 0.5625;
     }
@@ -415,7 +418,7 @@
     var quest = pickQuest(kind === 'tower');
     var order = [0, 1, 2, 3];
     for (var i = 3; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = order[i]; order[i] = order[j]; order[j] = t; }
-    S.mission = { plot: plotIdx, kind: kind, quest: quest, order: order, resolved: false, locked: false, wrongCount: 0, t: 0, counted: false };
+    S.mission = { plot: plotIdx, kind: kind, quest: quest, order: order, resolved: false, locked: false, wrongCount: 0, t: 0, counted: false, answeredAt: 0 };
     S.phase = 'mission';
     renderMission();
     SFX.play('click');
@@ -435,6 +438,7 @@
     el.m_code.textContent = '';
     el.m_q.textContent = m.quest.q;
     el.m_opts.innerHTML = '';
+    el.m_opts.style.pointerEvents = '';
     m.order.forEach(function (orig, di) {
       var b = document.createElement('button');
       b.type = 'button';
@@ -472,6 +476,9 @@
 
   function lockOptions() {
     if (!el.m_opts) return;
+    /* 보기 버튼을 disabled로 두면 그 위의 탭이 먹혀 버려 카드 탭으로 안 넘어간다 —
+       보기 영역을 탭 통과시켜 '카드 탭 = 다음'으로 바로 넘어가게 */
+    el.m_opts.style.pointerEvents = 'none';
     for (var i = 0; i < el.m_opts.children.length; i++) el.m_opts.children[i].disabled = true;
   }
 
@@ -480,6 +487,7 @@
     if (!m || m.locked || m.resolved || paused) return;
     var orig = m.order[di];
     var correct = orig === m.quest.a;
+    m.answeredAt = Date.now();
     /* 닫기(✕)로 건너뛴 미션은 문제 수에 넣지 않는다 — '첫 시도 정답 x/y'의 분모가 부풀지 않게 */
     if (!m.counted) { m.counted = true; S.stageStats.total++; run.total++; }
     S.stageStats.attempts++; run.attempts++;
@@ -2055,7 +2063,7 @@
       attempts: S.stageStats.attempts,
       correct: S.stageStats.correct
     });
-    run.elapsedMs = run.activeMs || (Date.now() - run.startAt);
+    run.elapsedMs = Math.round((run.activeMs || 0) * 1000) || (Date.now() - run.startAt);   /* activeMs는 초 단위 — 리포트는 ms 입력 */
     var acc = run.attempts ? run.correct / run.attempts : 0;
     var grade = gradeOf(acc, S.score);
     var isNew = writeFinalBest();
@@ -2468,10 +2476,12 @@
       setPrompt();
       syncSide();
     });
-    /* 채점 뒤에는 카드를 탭해 바로 넘어간다 (읽고 나서 기다리지 않게) */
+    /* 채점 뒤에는 카드를 탭해 바로 넘어간다 (읽고 나서 기다리지 않게).
+       다만 답을 고른 손가락을 떼는 순간의 클릭은 무시 — 피드백이 보이기도 전에 닫히지 않게 */
     el.mission.addEventListener('click', function (e) {
       var m = S && S.mission;
       if (!m || !m.locked) return;
+      if (Date.now() - (m.answeredAt || 0) < 350) return;
       e.stopPropagation();
       closeMission(m.result === true);
     });

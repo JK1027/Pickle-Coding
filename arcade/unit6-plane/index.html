@@ -291,21 +291,21 @@
     .screen{padding:0 11px 16px}
     .screen[data-screen="play"]{padding:0 5px max(5px,env(safe-area-inset-bottom))}
     .canvas-wrap{border-radius:15px}
-    .hud{gap:4px;flex-wrap:wrap}
+    /* 2자리 자원(★54 등)·4~5자리 점수에도 HUD가 한 줄에 들어가게 촘촘하게 */
+    .screen[data-screen="play"] .hud{padding:5px 6px !important;gap:3px}
+    .hud{gap:3px;flex-wrap:wrap}
+    .hud .icon-btn{width:30px;height:30px}
     .hud .dots{display:none}
     .hud-stage span{display:none}
     .hud-stage b{font-size:13px}
-    .hud-res{order:8;margin-left:0}
-    .hud-goal{order:9}
-    .hearts{order:10}
-    .score{order:11}
-    .res-pill{padding:1px 4px;font-size:10.5px}
-    .res-pill b{font-size:11px}
-    .res-pill i{font-size:9.5px}
-    .hearts{font-size:10.5px}
-    .score{font-size:11.5px}
-    .hud-goal{font-size:9px;padding:1px 5px}
-    .hud-goal b{font-size:11px}
+    .hud-res{order:8;margin-left:0;gap:2px}
+    .hud-goal{order:9;font-size:8.5px;padding:1px 4px;gap:2px}
+    .hud-goal b{font-size:10.5px}
+    .hearts{order:10;font-size:9.5px}
+    .score{order:11;font-size:11px}
+    .res-pill{padding:1px 3px;font-size:10.5px;gap:1px}
+    .res-pill b{font-size:10.5px}
+    .res-pill i{font-size:9px}
     .mission{bottom:5px;width:calc(100% - 10px);padding:7px 8px 8px;border-radius:15px}
     .m-q{font-size:12.5px;margin-bottom:6px}
     .m-opt{min-height:42px;font-size:13.5px;border-radius:12px}
@@ -324,10 +324,44 @@
   }
   @media (max-width:380px){
     .hud-stage span{display:none}
-    .hud .icon-btn{width:28px;height:28px}
+    .hud .icon-btn{width:28px;height:26px}
     .score{font-size:10.5px}
-    .score i{display:none}
+    .score i{display:none}      /* 360에서는 4~5자리 점수도 한 줄에 들어가게 */
+    .hud-goal{font-size:8px;padding:1px 3px;gap:1px}
+    .res-pill{padding:1px 2px}
+    .hearts{letter-spacing:-1.5px}
     .m-opt{min-height:40px;font-size:12.5px}
+  }
+  /* 휴대폰 가로: 제목 화면을 두 단으로 압축해 스크롤 없이 */
+  @media (max-height:480px) and (orientation:landscape) and (max-width:900px){
+    .screen[data-screen="title"]{padding:0 16px 8px}
+    .t-top{padding:4px 0 2px}
+    .t-main{grid-template-columns:1.15fr .85fr;gap:12px;align-items:center;padding:2px 0}
+    .t-art{order:1;max-height:calc(100dvh - 64px);min-height:110px;aspect-ratio:1/1;border-radius:18px}
+    .t-copy .kicker{margin:0 0 4px;font-size:9px}
+    .t-copy h1{font-size:22px;line-height:1.02}
+    .t-copy .lead{margin-top:4px;font-size:9.5px;line-height:1.38}
+    .t-copy .facts{margin-top:4px;gap:3px}
+    .t-copy .facts span{font-size:8.5px;padding:2px 6px}
+    .diff-pick{margin-top:4px;gap:4px}
+    .dp-chip{padding:2px 8px}
+    .dp-chip b{font-size:10.5px}
+    .dp-note{display:none}
+    .t-cta{margin-top:5px;gap:6px}
+    .t-cta .btn.xl{padding:7px 12px;font-size:12.5px;border-radius:10px}
+    .t-modes{grid-template-columns:1fr 1fr;margin-top:5px;gap:6px}
+    .mode-card{padding:4px 8px}
+    .mode-card b{font-size:10.5px}
+    .mode-card span{font-size:8.5px}
+    .t-best{margin-top:3px;font-size:9px}
+    .t-reset{display:none}    /* 기록 지우기는 세로 화면에서 — 가로 제목은 한 화면에 */
+    /* 가로에서는 문제 카드가 캔버스를 덜 가리게 한 줄 4지선다 */
+    .mission{bottom:4px;padding:6px 8px 7px;max-width:560px}
+    .m-head{margin-bottom:2px}
+    .m-q{font-size:12.5px;margin-bottom:5px}
+    .m-opts{grid-template-columns:repeat(4,1fr);gap:5px}
+    .m-opt{min-height:36px;font-size:12.5px;padding:4px 6px}
+    .m-fb{font-size:11px;padding:5px 7px;margin-top:5px;line-height:1.4}
   }
   @media (max-height:700px) and (min-width:561px){
     .screen[data-screen="play"] .hud{padding:3px 8px !important;margin:3px auto 3px !important}
@@ -337,7 +371,7 @@
     .screen,.mission,.feed,.clear-badge,.record-ribbon,.cert-new,.res-pill,.pause-card{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=6">
+<link rel="stylesheet" href="./park.css?v=7">
 </head>
 <body>
 
@@ -586,6 +620,6 @@
 <script src="./js/data.js?v=3"></script>
 <script src="./js/art.js?v=4"></script>
 <script src="./js/audio.js?v=3"></script>
-<script src="./js/engine.js?v=24"></script>
+<script src="./js/engine.js?v=27"></script>
 </body>
 </html>

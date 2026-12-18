@@ -1201,8 +1201,11 @@
       ctx.arc(px, py, Math.max(1.8, G.u * 0.045), 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(226,87,111,0.85)';
       ctx.fill();
-      /* 표식 번호 */
+      /* 표식 번호 — 축 위에 놓인 후보는 번호를 축 바깥쪽으로 밀어
+         눈금 숫자(x축)와 축 이름(y축)을 가리지 않게 한다 */
       var bx = px + G.u * 0.34, by = py + G.u * 0.30 + bob;
+      if (c.p[1] === 0) by = py - G.u * 0.34 + bob;
+      if (c.p[0] === 0) bx = px - G.u * 0.46;
       ctx.beginPath();
       ctx.arc(bx, by, G.u * 0.17, 0, Math.PI * 2);
       ctx.fillStyle = '#fff';

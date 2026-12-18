@@ -2419,7 +2419,7 @@
     btn.addEventListener("click", () => {
       if (!plus.length) {
         Sound.sfx.wrong();
-        setFeedback(fbBox, "chaewon", "추를 하나도 안 올렸어. +쪽이 −19를 이겨야 해.");
+        setFeedback(fbBox, "chaewon", "추를 하나도 안 올렸어. +쪽 합이 19가 되어야 해.");
         return;
       }
       const s = sumPlus();

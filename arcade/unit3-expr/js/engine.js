@@ -3680,7 +3680,7 @@
         el.hud_fever.style.setProperty('--ff', '1');
         /* 좁은 폰(≤440)에서는 'FEVER ×1.5 12.0s'가 HUD 한 줄을 넘겨
            '1단계' 칩을 덮었다 — 이름을 줄이고 초는 정수로 적는다 */
-        el.hud_fever.textContent = narrowHud() ? ('×1.5 ' + Math.ceil(FEVER_DUR) + 's')
+        el.hud_fever.textContent = narrowHud() ? ('FEVER ' + Math.ceil(FEVER_DUR) + 's')
           : ('FEVER ×1.5 ' + FEVER_DUR.toFixed(1) + 's');
         el.hud_fever._sec = Math.ceil(FEVER_DUR);
         el.hud_fever.setAttribute('aria-label',
@@ -4233,7 +4233,7 @@
           S._ff = ffr;
           el.hud_fever.style.setProperty('--ff', ffr.toFixed(3));
         }
-        var feverTxt = narrowHud() ? ('×1.5 ' + (S.fever > 0 ? Math.ceil(S.fever) : 0) + 's')
+        var feverTxt = narrowHud() ? ('FEVER ' + (S.fever > 0 ? Math.ceil(S.fever) : 0) + 's')
           : ('FEVER ×1.5 ' + S.fever.toFixed(1) + 's');
         if (el.hud_fever.textContent !== feverTxt) el.hud_fever.textContent = feverTxt;
         var feverSec = Math.ceil(S.fever);

@@ -1993,3 +1993,13 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .clock-ui { padding: 10px 10px 12px; gap: 7px; }
   .clock-prompt { font-size: 11.5px; line-height: 1.5; }
 }
+
+/* 라디오 88.5 — 보이스가 흐르는 동안 화면에 옅은 주파수 잔물결 */
+.radio-tone { position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0; transition: opacity .6s ease; mix-blend-mode: screen; background:
+  repeating-linear-gradient(0deg, rgba(190,255,230,.045) 0 1px, transparent 1px 4px),
+  radial-gradient(60% 45% at 28% 72%, rgba(140,240,210,.10), transparent 70%); }
+.radio-tone.on { opacity: .8; animation: radioScan 2.8s linear infinite; }
+@keyframes radioScan { 0% { background-position: 0 0, 0 0; } 50% { background-position: 0 8px, 0 4px; } 100% { background-position: 0 0, 0 0; } }
+.cb-combine-hint.done { color: #9df0de; }
+.cb-combine-hint.done .cbh-ic { color: #83d8c7; }
+.cb-combine-hint.done b { color: #d6fff6; }

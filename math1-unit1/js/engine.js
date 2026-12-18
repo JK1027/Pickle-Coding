@@ -255,6 +255,20 @@
       doorFxActive = false;
     }, 1350);
   }
+  /* 라디오 주파수 잡음 — 보이스가 흐르는 동안 옅게 깔아 '88.5' 질감을 준다 */
+  let radioToneTimer = 0;
+  function startRadioTone(room, ms) {
+    clearTimeout(radioToneTimer);
+    const el = $("radioTone");
+    if (!el) return;
+    el.classList.add("on");
+    radioToneTimer = setTimeout(() => el.classList.remove("on"), ms);
+  }
+  function stopRadioTone() {
+    clearTimeout(radioToneTimer);
+    const el = $("radioTone");
+    if (el) el.classList.remove("on");
+  }
   function roomAmbient(id) {
     const map = { s1r1: "classroom", s1r2: "corridor", s1r3: "club", s1r4: "broadcast", s1r5: "office", s2r1: "classroom", s2r2: "repair", s2r3: "tower" };
     Sound.setAmbient && Sound.setAmbient(map[id] || "off");
@@ -635,6 +649,7 @@
         () => {
           cancelDialogue();
           Sound.stopVoice && Sound.stopVoice();
+          stopRadioTone();
           roomAmbient(room.id);
           setBg(room.bg);
           fxRoom = null;
@@ -656,6 +671,7 @@
       return;
     }
     Sound.stopVoice && Sound.stopVoice();
+    stopRadioTone();
     roomAmbient(room.id);
     setBg(room.bg);
     fxRoom = null;
@@ -1185,7 +1201,13 @@
     if (nudgeRoomId === room.id) {
       refreshNudge(room);
     }
-    if (h.voice === "radio") playVoiceKey("radio");
+    if (h.voice === "radio") {
+      const ok = playVoiceKey("radio", { onEnd: () => { if (Sound.restoreBgm) Sound.restoreBgm(); if (Sound.stopAmbient) {} } });
+      if (ok) {
+        Sound.duck && Sound.duck(17500, 0.42);
+        startRadioTone(room, 17500);
+      }
+    }
     say(h.lines);
   }
 
@@ -1259,7 +1281,7 @@
   }
 
   function goRoom(delta) {
-    if (tr.active) return;
+    if (tr.active || doorFxActive) return;
     if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
     const idx = prog().room;
     const target = idx + delta;
@@ -1476,13 +1498,18 @@
       if (animate) { comboBox.classList.remove("flash"); void comboBox.offsetWidth; comboBox.classList.add("flash"); }
     }
     const already = !!(prog().combined && prog().combined[room.id]);
+    const hint = document.createElement("div");
+    hint.className = "cb-combine-hint";
+    const hintAsk = `<span class="cbh-ic">✦</span><span class="cbh-tx">단서 두 개를 서로 끌어다 겹치거나, 하나를 누른 뒤 다른 하나를 누르면 <b>조합 단서</b>가 완성됩니다.</span>`;
+    const hintDone = `<span class="cbh-ic">✦</span><span class="cbh-tx"><b>조합 단서</b>가 완성됐습니다 · 두 단서를 한 장으로 맞춰 읽었습니다.</span>`;
+    function markHintDone() { hint.innerHTML = hintDone; hint.classList.add("done"); }
     if (already) {
       items.forEach((el) => el.classList.add("combined"));
       paintResult(false);
+      markHintDone();
+    } else {
+      hint.innerHTML = hintAsk;
     }
-    const hint = document.createElement("div");
-    hint.className = "cb-combine-hint";
-    hint.innerHTML = `<span class="cbh-ic">✦</span><span class="cbh-tx">단서 두 개를 서로 끌어다 겹치거나, 하나를 누른 뒤 다른 하나를 누르면 <b>조합 단서</b>가 완성됩니다.</span>`;
     board.appendChild(hint);
     body.appendChild(comboBox);
 
@@ -1500,6 +1527,7 @@
         clearPick();
         items.forEach((el) => el.classList.add("combined"));
         paintResult(true);
+        markHintDone();
         if (Sound.sfx.dialSnap) Sound.sfx.dialSnap();
         Sound.sfx.pickup();
         Sound.duck && Sound.duck(700, 0.6);
@@ -4206,14 +4234,22 @@
     if ($("endVoiceBtn")) $("endVoiceBtn").addEventListener("click", () => {
       const kind = state.lastEnding === "true" ? "true" : "normal";
       const url = endingVoiceUrl(kind);
-      if (!voiceAllowed()) { toast("보이스가 꺼져 있어요 · 설정에서 보이스를 켜세요", "warn"); return; }
       if (Sound.voicePlaying && Sound.voiceUrl === url) {
         Sound.stopVoice();
         if (Sound.restoreBgm) Sound.restoreBgm();
-      } else {
-        clearTimeout(endVoiceTimer.id);
-        startEndingVoice(kind);
+        updateEndVoiceBtn();
+        return;
       }
+      if (Number(state.vol) <= 0.001) { toast("음량이 0이에요 · 설정(⚙)에서 음량을 올려 주세요", "warn"); return; }
+      if (state.voice === false) {
+        /* 엔딩 화면에는 설정 버튼이 없으니, 버튼을 누르면 보이스를 켜고 바로 읽어 준다 */
+        state.voice = true;
+        Sound.setVoice(true);
+        syncTitleControls();
+        save();
+      }
+      clearTimeout(endVoiceTimer.id);
+      if (startEndingVoice(kind)) toast("보이스를 켜고 목소리로 읽습니다", "");
       updateEndVoiceBtn();
     });
     if ($("soundTest")) $("soundTest").addEventListener("click", () => {
@@ -4267,7 +4303,7 @@
     $("navPrev").addEventListener("click", () => goRoom(-1));
     $("navNext").addEventListener("click", () => goRoom(1));
     $("puzzleFab").addEventListener("click", () => {
-      if (tr.active) return;
+      if (tr.active || doorFxActive) return;
       if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
       openPuzzle(currentRoom());
     });

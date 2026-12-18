@@ -74,7 +74,7 @@ const GAME = {
             { who: "soyul", text: "여름. 그거, 거꾸로 읽은 거야?" },
             { who: "yeoreum", text: "응. 이 글자, 거꾸로 서 있어. 나는 이렇게 읽었어." },
             { who: "narr", text: "(교실 바닥 아래로 계단이 열려 있다. 수리실. 아버지가 마지막으로 손댄 방이다.)" },
-            { who: "soyul", text: "도담이 사흘째 저기 앉아 있다고 했지." },
+            { who: "soyul", text: "도담이 사흘째 저기 앉아 있대." },
             { who: "narr", text: "(계단 아래, 조립대 위에 반쯤 조립된 1초가 있다. 부품 두 개가 빠져 있다.)" },
             { who: "soyul", text: "새벽 다섯 시까지. 그때까지 조립하지 못하면, 이 줄은 학교 게시판에 붙는다." },
           ],
@@ -84,10 +84,11 @@ const GAME = {
               lines: [
                 { who: "narr", text: "A4 한 장. 활자가 좌우로 뒤집혀 찍혀 있다. 인쇄기에서 막 나온 활자면을 그대로 옮긴 자국이다." },
                 { who: "soyul", text: "…아버지 글씨가 아니야. 활자야." },
-                { who: "yeoreum", text: "거꾸로 서 있어. 읽어 줄까?" },
-                { who: "soyul", text: "응. 절반만 읽히니까." },
+                { who: "yeoreum", text: "응. 거꾸로 선 활자. …아까 읽은 줄도 여기서 나왔어." },
+                { who: "soyul", text: "그럼 아버지가 쓴 줄은 아니야?" },
+                { who: "yeoreum", text: "활자만 있으니까. …아마." },
               ],
-              found: "교정지 — 활자가 거꾸로. 인쇄기에서 나온 활자면 그대로다.",
+              found: "교정지 — 활자가 거꾸로. 아버지 글씨가 아니라 인쇄기 활자면이다.",
             },
             {
               id: "photo", x: 68, y: 34, label: "아버지의 사진", icon: "▣",
@@ -144,15 +145,14 @@ const GAME = {
             prompt: "이 문장의 뜻은?",
             options: [
               { text: "1초는 시간의 단위가 아니라, 몇 개의 부품을 곱해 만든 값이다", ok: true },
-              { text: "1초는 더 작은 단위가 없어서 쪼갤 수 없다", who: "dodam", feedback: "…저도 그렇게 배웠어요. 그래서 사흘 동안 아무것도 못 했고요." },
+              { text: "1초는 더 작은 단위가 없어서 쪼갤 수 없다", who: "soyul", feedback: "그렇게 배운 사람이 사흘 동안 아무것도 못 했어. 도담이 그랬어." },
               { text: "1초는 부품을 더해서 만든다", who: "soyul", feedback: "더하는 건 조립이 아니야. 곱해져야 1초가 돼." },
               { text: "1초는 시계의 이름이다", who: "yeoreum", feedback: "…시계는 1초를 세는 거야. 1초를 만드는 게 아니고." },
             ],
             wrong: { who: "soyul", text: "부품이 곱해져서 1초가 돼. 쪼개는 게 아니야." },
             solveLines: [
               { who: "soyul", text: "1초는 부품의 곱이야. 부품을 찾으면 1초가 맞아떨어져." },
-              { who: "dodam", text: "…찾는 거예요? 만드는 게 아니라?" },
-              { who: "soyul", text: "찾는 거야. 아버지가 남겨 뒀어." },
+              { who: "soyul", text: "…찾는 거야. 만드는 게 아니라. 아버지가 남겨 뒀어." },
               { who: "narr", text: "(계단 아래에서 톱니 소리가 한 번 난다. 아직 돌지 않는다.)" },
             ],
             explanation: `
@@ -191,7 +191,7 @@ const GAME = {
             {
               id: "expSlots", x: 34, y: 36, label: "지수 칸", icon: "⁵",
               lines: [
-                { who: "narr", text: "활자면에 x<sup>2</sup>·x<sup>3</sup>이 조판되어 있다. 작은 숫자가 활자 위에 얹혀 있다." },
+                { who: "narr", text: "활자면에 x²·x³이 조판되어 있다. 작은 숫자가 활자 위에 얹혀 있다." },
                 { who: "dodam", text: "이걸 곱하면 몇 번 겹친 거예요?" },
                 { who: "soyul", text: "2번 겹친 것과 3번 겹친 것을 곱하면, 겹친 횟수가 늘어나." },
                 { who: "dodam", text: "…더해지는 거예요?" },
@@ -234,7 +234,7 @@ const GAME = {
               id: "empty2", x: 80, y: 46, label: "선반의 빈 칸", icon: "▢",
               lines: [
                 { who: "narr", text: "선반 아래 두 칸이 비어 있다. 먼지가 앉은 자국이 네모로 남아 있다." },
-                { who: "soyul", text: "여기 있던 부품 두 개가 조립대에 빠진 거야." },
+                { who: "soyul", text: "여기 있던 부품 두 개가 조립대에서 빠진 거야." },
                 { who: "dodam", text: "번호는 안 적혀 있어요." },
                 { who: "soyul", text: "일지에 적혀 있을 거야. 마지막 줄에." },
               ],
@@ -259,7 +259,7 @@ const GAME = {
                 plate: "x<sup>2</sup> · x<sup>3</sup> = x<sup>{slot}</sup>",
                 answer: Z("F"),
                 traps: [
-                  { v: Z("G"), who: "dodam", text: "…2 곱하기 3으로 했어요. 곱하면 지수는 더하는 거라고 하셨죠." },
+                  { v: Z("G"), who: "dodam", text: "…2 곱하기 3으로 했어요. 곱하면 지수는 더하는 거라고 하셨는데." },
                   { v: Z("C"), who: "soyul", text: "2와 3 중에 하나만 그대로 썼어. 겹친 횟수는 둘 다 세야 해." },
                 ],
                 done: { who: "soyul", text: "2번 겹친 것과 3번 겹친 것. 합쳐서 5번이야." },
@@ -272,7 +272,7 @@ const GAME = {
                 traps: [
                   { v: Z("F"), who: "dodam", text: "…2 더하기 3을 했어요. 괄호 밖은 안쪽을 몇 번 겹치는지예요." },
                 ],
-                done: { who: "soyul", text: "2를 3번 겹쳤어. 그러면 6번 곱한 거야." },
+                done: { who: "soyul", text: "x²을 3번 곱했어. 그러면 x를 6번 곱한 거야." },
               },
               {
                 type: "fields",
@@ -292,7 +292,7 @@ const GAME = {
                 fields: [
                   { key: "c", label: "(2x²) × (3x) 의 계수", answer: Z("G"), width: 3, example: "숫자만",
                     traps: [
-                      { v: Z("F"), who: "dodam", text: "…2 더하기 3을 했어요. 계수는 곱해요." },
+                      { v: Z("F"), who: "dodam", text: "…2 더하기 3을 했어요. 계수끼리는 곱해요." },
                     ] },
                   { key: "e", label: "(2x²) × (3x) 의 x의 지수", answer: Z("D"), width: 3, example: "숫자만",
                     traps: [
@@ -317,8 +317,8 @@ const GAME = {
             wrong: { who: "soyul", text: "작은 숫자가 곱한 횟수야. 곱하면 더하고 나누면 빼." },
             solveLines: [
               { who: "soyul", text: "5, 6, 3, 6x³, 그리고 1. 다섯 개 맞았어." },
-              { who: "dodam", text: "…2³은 2×3이 아니었네요." },
-              { who: "soyul", text: "응. 2를 세 번 곱한 거야. 공책에 그렇게 고쳐 둬." },
+              { who: "dodam", text: "…x²·x³도 2³처럼, 곱한 횟수였네요." },
+              { who: "soyul", text: "응. 2를 세 번 곱한 건 2×2×2야. 공책에 그렇게 고쳐 둬." },
               { who: "narr", text: "(선반의 빈 칸 하나가 켜진다. 활자 트레이가 한 칸씩 제자리로 돌아간다.)" },
             ],
             explanation: `
@@ -352,7 +352,7 @@ const GAME = {
             { who: "dodam", text: "여기서 아버지가 두 번 문질렀어요. 같은 자리에 두 번 찍혔고요." },
             { who: "soyul", text: "(x+2)와 (x+3)… 겹쳐 찍으면 네 조각이 나와." },
             { who: "dodam", text: "네 조각이요?" },
-            { who: "soyul", text: "x끼리, x와 수, 수와 수. 가운데는 두 번 찍혀." },
+            { who: "soyul", text: "x끼리, x와 수가 두 번, 수끼리. 가운데가 두 번 찍혀." },
             { who: "dodam", text: "두 번 찍히면 어떻게 해요?" },
             { who: "soyul", text: "합쳐. 겹친 자리는 한 조각이 아니야." },
             { who: "narr", text: "(격자 네 칸이 종이 위에 비친다. 가운데 두 칸만 색이 진하다.)" },
@@ -395,7 +395,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "낡은 문지르개. 손잡이가 손때로 반들거린다." },
                 { who: "dodam", text: "이거로 사흘 동안 문질렀어요." },
-                { who: "soyul", text: "두 번 찍으면 네 조각인데, 세 조각만 세고 있었어?" },
+                { who: "soyul", text: "두 번 찍으면 네 조각인데, 두 조각만 세고 있었어?" },
                 { who: "dodam", text: "…두 조각이에요. x²과 6." },
               ],
               found: "문지르개 — 사흘 동안 문질렀다. 도담은 네 조각 중 두 조각만 세고 있었다.",
@@ -522,7 +522,7 @@ const GAME = {
           topic: "공통인수 · 먼저 묶기", clock: "02:36", bg: "./assets/img/room-factor.jpg",
           enter: [
             { who: "narr", text: "(인수분해대. 실타래가 놓여 있고, 항 카드가 네 장 흩어져 있다.)" },
-            { who: "soyul", text: "곱해서 이 수가 되는 부품을 찾는 거야. 거꾸로 가는 거지." },
+            { who: "soyul", text: "곱해서 식이 되는 부품을 찾는 거야. 거꾸로 가는 거지." },
             { who: "dodam", text: "거꾸로요?" },
             { who: "soyul", text: "전개는 펼치는 거고, 인수분해는 묶는 거야." },
             { who: "dodam", text: "묶으면 뭐가 보여요?" },
@@ -530,23 +530,23 @@ const GAME = {
             { who: "narr", text: "(작업대에 아버지의 연필 글씨가 남아 있다. 「먼저 묶어라」.)" },
             { who: "dodam", text: "먼저요?" },
             { who: "soyul", text: "공통인수부터. 안에 남아 있으면 끝이 아니야." },
-            { who: "narr", text: "(카드마다 공통으로 적힌 수가 있다. 실로 묶으면 밖으로 당겨진다.)" },
+            { who: "narr", text: "(두 장씩 짝지으면 공통으로 적힌 수가 있다. 실로 묶으면 밖으로 당겨진다.)" },
           ],
           hotspots: [
             {
               id: "spool", x: 30, y: 66, label: "실타래", icon: "◎",
               lines: [
                 { who: "narr", text: "붉은 실타래. 실 끝에 매듭이 하나 묶여 있다." },
-                { who: "soyul", text: "매듭이 하나면, 한 번만 묶으라는 뜻이야." },
+                { who: "soyul", text: "매듭이 하나면, 한 번 묶고 안을 보라는 뜻이야." },
                 { who: "dodam", text: "두 번 묶으면요?" },
-                { who: "soyul", text: "안이 안 풀려. 묶은 다음에 또 나눌 수 있어야 해." },
+                { who: "soyul", text: "한 번 묶어야 안이 가벼워져. 가벼워진 안은 또 나눌 수 있어." },
               ],
               found: "실타래 — 매듭 하나. 한 번 묶고, 안에서 또 나눌 수 있어야 한다.",
             },
             {
               id: "cards", x: 56, y: 48, label: "항 카드", icon: "▤",
               lines: [
-                { who: "narr", text: "카드 네 장. 3x<sup>2</sup>, −6x, 2, −8 같은 수가 적혀 있다." },
+                { who: "narr", text: "카드 네 장. 3x², −6x, 2, −8 같은 수가 적혀 있다." },
                 { who: "dodam", text: "네 장이 다 달라요." },
                 { who: "soyul", text: "달라도 같이 들어 있는 수가 있어. 그게 공통인수야." },
                 { who: "soyul", text: "3x²과 −6x에는 3과 x가 같이 들어 있어." },
@@ -603,14 +603,14 @@ const GAME = {
                 tiles: ["2", "3", "x", "3x", "6"],
                 answer: "3x",
                 result: "3x(x−2)",
-                inner: "x² − 2x",
+                inner: "x − 2",
                 traps: [
                   { tile: "3", who: "dodam", text: "…3으로 묶으면 안에 x가 남아요. 문자도 같이 묶여야 해요." },
                   { tile: "x", who: "soyul", text: "x로 묶으면 계수 3이 안에서 기다려. 아직 안 끝났어." },
-                  { tile: "6", who: "dodam", text: "6은 3x²에는 들어가지만 −6x에는 안 들어가요." },
+                  { tile: "6", who: "dodam", text: "6은 −6x에는 들어가지만 3x²에는 안 들어가요." },
                   { tile: "2", who: "soyul", text: "2는 3x²에 안 들어가. 두 항에 다 들어가는 수여야 해." },
                 ],
-                done: { who: "soyul", text: "3x로 묶으면 3x²÷3x=x, 6x÷3x=2. 안이 x−2가 돼." },
+                done: { who: "soyul", text: "3x로 묶으면 3x²÷3x=x, −6x÷3x=−2. 안이 x−2가 돼." },
               },
               {
                 type: "factor",
@@ -648,7 +648,7 @@ const GAME = {
             explanation: `
               <h4>인수분해 — 먼저 묶고, 끝까지</h4>
               <ul>
-                <li><b>3x<sup>2</sup> − 6x = 3x(x − 2)</b> — 3x로 묶으면 3x<sup>2</sup>÷3x=x, 6x÷3x=2.</li>
+                <li><b>3x<sup>2</sup> − 6x = 3x(x − 2)</b> — 3x로 묶으면 3x<sup>2</sup>÷3x=x, −6x÷3x=−2.</li>
                 <li><b>2x<sup>2</sup> − 8 = 2(x<sup>2</sup> − 4) = 2(x+2)(x−2)</b> — 공통인수 2를 먼저 빼야 괄호 안이 보입니다.</li>
                 <li><b>4x<sup>2</sup> − 9 = (2x+3)(2x−3)</b> — (2x)<sup>2</sup>−3<sup>2</sup>, 제곱의 차입니다.</li>
               </ul>
@@ -716,7 +716,7 @@ const GAME = {
               id: "cardsSign", x: 62, y: 84, label: "부호 카드", icon: "▤",
               lines: [
                 { who: "narr", text: "바닥에 부호 카드가 흩어져 있다. +가 일곱 장, −가 다섯 장." },
-                { who: "dodam", text: "수가 왜 안 맞아요?" },
+                { who: "dodam", text: "왜 +가 더 많아요?" },
                 { who: "soyul", text: "뒤집힌 게 섞여 있어. 거울 앞에서는 반대로 읽어야 해." },
               ],
               found: "부호 카드 — + 일곱, − 다섯. 뒤집힌 카드가 섞여 있다.",
@@ -742,7 +742,7 @@ const GAME = {
           puzzle: {
             type: "gadget",
             title: "거울 활자", sub: "THE MIRROR", icon: "±",
-            lead: "거울에 비친 활자를 바로 세우고, 부호가 사라지는 자리를 확인합니다. 부호를 잘못 세우면 식이 x²+9로 찍혀서, 거울 속 활자가 그대로 인쇄됩니다.",
+            lead: "거울에 비친 활자를 바로 세우고, 부호가 사라지는 자리를 확인합니다. 부호를 잘못 세우면 식이 뒤집힌 채로 찍혀서, 거울 속 활자가 그대로 인쇄됩니다.",
             steps: [
               {
                 type: "mirror",
@@ -759,7 +759,7 @@ const GAME = {
                 prompt: "(x+4)(x−4) 를 전개한 식",
                 answer: [Z("B"), Z("A"), -Z("BG")],
                 traps: [
-                  { v: [Z("B"), -Z("I"), -Z("BG")], who: "dodam", text: "…가운데 부호를 거울로 읽었어요. −4x와 +4x는 둘 다 있어서 0이 돼요." },
+                  { v: [Z("B"), -Z("I"), -Z("BG")], who: "dodam", text: "…합과 차인데 가운데 항이 남았어요. −4x와 +4x는 둘 다 있어서 0이 돼요." },
                   { v: [Z("B"), Z("A"), Z("BG")], who: "soyul", text: "부호를 확인해. (x+4)(x−4)의 끝은 −16이야." },
                 ],
                 wrong: { who: "soyul", text: "같은 수의 합과 차는 가운데 항이 사라져. −4x+4x=0이야." },
@@ -801,7 +801,7 @@ const GAME = {
             wrong: { who: "soyul", text: "가운데 항이 있는지 없는지가 두 공식의 차이야." },
             solveLines: [
               { who: "soyul", text: "x²−16, x²−8x+16, (x+3)², (x+5)(x−5)." },
-              { who: "dodam", text: "거울에 비친 −는 그냥 −였네요." },
+              { who: "dodam", text: "거울에 비친 부호도 계산으로 확인해야 하는 거였네요." },
               { who: "soyul", text: "응. 확인하면 돼. 무서운 건 안 보이는 부호야." },
               { who: "narr", text: "(거울 속 활자가 한 번 뒤집히더니, 이번엔 화면과 같은 방향으로 선다.)" },
             ],
@@ -838,7 +838,7 @@ const GAME = {
             { who: "soyul", text: "그럼 두 부품은 그 두 수야." },
             { who: "dodam", text: "1과 6이에요?" },
             { who: "soyul", text: "합을 봐. 1+6은 7이야. 가운데 항은 5고." },
-            { who: "dodam", text: "…5가 아니네요." },
+            { who: "dodam", text: "…합이 5가 아니네요." },
             { who: "soyul", text: "다이얼은 두 번호의 합을 받아. 계산해서 넣자." },
           ],
           hotspots: [
@@ -846,7 +846,7 @@ const GAME = {
               id: "clock", x: 44, y: 44, label: "반쯤 조립된 1초", icon: "◷",
               lines: [
                 { who: "narr", text: "유리 안에 톱니가 맞물려 있다. 한 칸에서 딱 멈췄다." },
-                { who: "dodam", text: "여기서 세 시간 동안 멈춰 있어요." },
+                { who: "dodam", text: "여기서 사흘째 멈춰 있어요." },
                 { who: "soyul", text: "부품이 두 개 빠져서야. 하나만 빠져도 안 돌아." },
                 { who: "dodam", text: "…그럼 곱이라는 말도 그거예요?" },
                 { who: "soyul", text: "응. 다 있어야 1초가 돼." },
@@ -937,7 +937,7 @@ const GAME = {
                 digits: 1,
                 answer: Z("F"),
                 traps: [
-                  { v: Z("G"), who: "dodam", text: "…1과 6의 합이에요. 두 부품은 1과 6이 아니에요." },
+                  { v: Z("G"), who: "dodam", text: "…2×3=6이에요. 다이얼은 합을 받는 거잖아요." },
                   { v: Z("C"), who: "soyul", text: "2는 부품 하나야. 다이얼은 둘의 합을 받아." },
                   { v: Z("D"), who: "soyul", text: "3도 부품 하나야. 2+3을 넣어야 해." },
                 ],
@@ -987,7 +987,7 @@ const GAME = {
           "",
           "— 위 줄에 빨간 가로줄. 지우지 않았다. 고친 자리만 남았다.",
         ],
-        note: "1초가 다시 늦게 간다. 찍힌 줄에는 취소선이 그어졌지만, 지워지지 않았으므로 인쇄소 장부에는 그대로 남아 있다. 그래서 내일 다시 찍힐 수 있다. 2단계에서 유담의 계산에서 틀린 줄을 찾습니다.",
+        note: "1초가 다시 늦게 간다. 찍힌 줄에는 취소선이 그어졌지만, 지워지지 않았으므로 인쇄소 장부에는 그대로 남아 있다. 그래서 내일 다시 찍힐 수 있다. 2단계에서는 유담의 계산에서 틀린 줄을 찾습니다.",
         outro: "새벽 다섯 시. 배본은 시작되지 않았다. 1초는 더 쪼갤 수 없는 단위가 아니라 부품의 곱이다. 곱한 횟수는 지수가 되고, 겹쳐 찍힌 가운데 자리는 한 항이 된다. 교정지 뒷면에 누군가의 계산이 두 줄 적혀 있다. 유담의 활자다.",
       },
       recap: [
@@ -1014,7 +1014,7 @@ const GAME = {
           id: "s2r1", no: "01", name: "빠진 가운데", nameEn: "THE MISSING MIDDLE",
           topic: "완전제곱 · 상쇄", clock: "04:10", bg: "./assets/img/room-expand.jpg",
           enter: [
-            { who: "narr", text: "(전개대. 교정지가 뒤집혀 놓여 있다. 뒷면에 활자로 두 줄이 찍혀 있다.)" },
+            { who: "narr", text: "(전개대. 교정지가 뒤집혀 놓여 있다. 뒷면에 유담의 활자로 두 줄이 찍혀 있다.)" },
             { who: "narr", text: "「1초 = 더 쪼갤 수 없는 단위 → 아버지의 수리는 미완 → 소율은 멈춘다.」" },
             { who: "soyul", text: "…두 번째 화살표가 틀렸어." },
             { who: "dodam", text: "쪼갤 수 없는 건 맞잖아요." },
@@ -1042,7 +1042,7 @@ const GAME = {
                 { who: "narr", text: "종이 가운데 두 자리가 검게 번져 있다. 두 번 찍힌 자리." },
                 { who: "dodam", text: "두 번 찍히면 빠뜨리기 쉬워요?" },
                 { who: "soyul", text: "응. 사람이 제일 자주 빠뜨리는 자리야." },
-                { who: "soyul", text: "(x+3)²이면 가운데 2×x×3=6x가 사라져." },
+                { who: "soyul", text: "(x+3)²이면 가운데 2×x×3=6x를 빠뜨려." },
               ],
               found: "가운데 번짐 — 두 번 찍힌 자리. 사람이 가장 자주 빠뜨린다.",
             },
@@ -1069,12 +1069,12 @@ const GAME = {
             {
               id: "redline", x: 50, y: 80, label: "빨간 선", icon: "✎",
               lines: [
-                { who: "narr", text: "교정지 아래에 빨간 가로줄이 하나 그어져 있다. 어제 소율이 그은 선." },
+                { who: "narr", text: "교정지 아래에 빨간 가로줄이 하나 그어져 있다. 소율이 그은 선." },
                 { who: "soyul", text: "내가 그은 선이야. 지우지 않았어." },
                 { who: "dodam", text: "지우면 안 되는 거예요?" },
                 { who: "soyul", text: "지우면 자리가 찢어져. 위에 덮어써야 해." },
               ],
-              found: "빨간 선 — 어제 그은 취소선. 지우지 않고 위에 덮어쓴다.",
+              found: "빨간 선 — 앞서 그은 취소선. 지우지 않고 위에 덮어쓴다.",
             },
           ],
           gate: {
@@ -1102,14 +1102,14 @@ const GAME = {
               },
               {
                 type: "poly",
-                lead: "이번엔 합과 차입니다. 유담은 여기서도 가운데를 살려 두었습니다.",
+                lead: "이번엔 합과 차입니다. 유담은 여기서는 가운데 항을 잘못 남겼습니다.",
                 prompt: "(x+2)(x−2) 를 전개한 식",
                 answer: [Z("B"), Z("A"), -Z("E")],
                 traps: [
                   { v: [Z("B"), -Z("E"), -Z("E")], who: "dodam", text: "…−4x를 남겼어요. +2x와 −2x가 둘 다 있으면 0이에요." },
                   { v: [Z("B"), Z("A"), Z("E")], who: "soyul", text: "끝 부호를 확인해. 2×(−2)=−4야." },
                 ],
-                wrong: { who: "soyul", text: "가운데 항이 상쇄돼. −4x와 +4x가 둘 다 있으면 0이야." },
+                wrong: { who: "soyul", text: "가운데 항이 상쇄돼. +2x와 −2x가 둘 다 있으면 0이야." },
               },
             ],
             wrong: { who: "soyul", text: "가운데 자리를 먼저 봐. 두 번 찍히는 조각이 있어." },
@@ -1214,7 +1214,7 @@ const GAME = {
           puzzle: {
             type: "gadget",
             title: "부호 거울", sub: "THE SIGN", icon: "±",
-            lead: "거울에 비친 부호를 바로 세우고, 합과 곱이 맞는 두 수를 찾습니다. 부호를 거울 쪽으로 되돌리면 곱과 합이 안 맞고, 묶은 실이 풀립니다.",
+            lead: "거울에 비친 부호를 바로 세우고, 합과 곱이 맞는 두 수를 찾습니다. 부호를 거울 쪽으로 되돌리면 곱과 합이 안 맞고, 활자가 제자리에 서지 않습니다.",
             steps: [
               {
                 type: "mirror",
@@ -1305,19 +1305,19 @@ const GAME = {
               id: "threeCards", x: 74, y: 72, label: "3x²와 −6x", icon: "▥",
               lines: [
                 { who: "narr", text: "카드 두 장. 3x²과 −6x. 둘 다 3과 x로 나뉜다." },
-                { who: "soyul", text: "3x로 묶으면 3x²÷3x=x, 6x÷3x=2야." },
-                { who: "dodam", text: "…6이 아니라 2예요." },
+                { who: "soyul", text: "3x로 묶으면 3x²÷3x=x, −6x÷3x=−2야." },
+                { who: "dodam", text: "…6이 아니라 −2예요." },
                 { who: "soyul", text: "응. 묶은 뒤에 각 항을 나눠." },
               ],
-              found: "3x²와 −6x — 3x로 묶으면 x와 2가 남는다. 6이 아니다.",
+              found: "3x²와 −6x — 3x로 묶으면 x−2가 남는다. 6이 아니다.",
             },
             {
               id: "halfKnot", x: 16, y: 36, label: "반쯤 묶인 매듭", icon: "◉",
               lines: [
                 { who: "narr", text: "매듭이 반쯤만 묶여 있다. 당기면 풀린다." },
-                { who: "soyul", text: "반쯤 묶으면 안이 안 열려. 매듭은 한 번에 묶어야 해." },
-                { who: "dodam", text: "두 번 묶으면요?" },
-                { who: "soyul", text: "그건 더 조이는 거야. 우리가 하는 건 밖으로 빼는 거고." },
+                { who: "soyul", text: "반쯤 묶으면 안이 안 열려. 공통인수는 한 번에 다 빼야 해." },
+                { who: "dodam", text: "두 번 나누면요?" },
+                { who: "soyul", text: "그건 안이 가벼워진 다음이야. 밖으로 빼는 건 한 번에 끝까지." },
               ],
               found: "반쯤 묶인 매듭 — 당기면 풀린다. 공통인수는 한 번에 다 빼야 한다.",
             },
@@ -1378,12 +1378,12 @@ const GAME = {
                 prompt: "3x²−6x 를 인수분해",
                 answer: { out: [Z("D"), true], f1: [Z("B"), -1, Z("C")], f2: null },
                 traps: [
-                  { sig: SIG(Z("D"), true, [Z("B"), -1, Z("G")], null), who: "dodam", text: "…6x÷3x를 6으로 했어요. 6x÷3x=2예요." },
+                  { sig: SIG(Z("D"), true, [Z("B"), -1, Z("G")], null), who: "dodam", text: "…−6x÷3x를 −6으로 했어요. −6x÷3x=−2예요." },
                   { sig: SIG("", true, [Z("D"), -1, Z("G")], null), who: "soyul", text: "x만 묶으면 3이 안에 남아. 계수도 함께 묶여야 해." },
                   { sig: SIG(Z("D"), false, [Z("B"), -1, Z("C")], null), who: "dodam", text: "…x를 안 묶었어요. 두 항에 다 x가 있어요." },
                 ],
                 notDone: { who: "soyul", text: "공통인수를 밖에 세우고, 안에 남은 것만 괄호로 묶어." },
-                wrong: { who: "soyul", text: "3x로 묶으면 3x²÷3x=x, 6x÷3x=2야. 묶은 뒤 각 항을 나눠." },
+                wrong: { who: "soyul", text: "3x로 묶으면 3x²÷3x=x, −6x÷3x=−2야. 묶은 뒤 각 항을 나눠." },
               },
             ],
             wrong: { who: "soyul", text: "공통인수부터. 안에 남아 있으면 끝이 아니야." },
@@ -1399,7 +1399,7 @@ const GAME = {
               <p>2를 먼저 빼면 괄호 안이 x<sup>2</sup>−4가 되고, 그다음 제곱의 차로 한 번 더 나뉩니다.
               <b>(2x+4)(x−2)</b>는 전개하면 같은 값이지만, 괄호 안에 공통인수 2가 남아 있어
               <b>끝까지 인수분해한 것이 아닙니다.</b></p>
-              <p><b>3x<sup>2</sup>−6x = 3x(x−2)</b> — 묶은 뒤 3x<sup>2</sup>÷3x = x, 6x÷3x = 2입니다.
+              <p><b>3x<sup>2</sup>−6x = 3x(x−2)</b> — 묶은 뒤 3x<sup>2</sup>÷3x = x, −6x÷3x = −2입니다.
               <b>3x(x−6)</b>은 나누기를 잘못한 것입니다.</p>
               <p class="answer-line">정답 — 2(x+2)(x−2) · 3x(x−2)</p>`,
           },
@@ -1417,13 +1417,13 @@ const GAME = {
           topic: "계수 제곱 · 근호의 차", clock: "04:50", bg: "./assets/img/room-assembly.jpg",
           enter: [
             { who: "narr", text: "(조립대. 1초가 돌고 있다. 그 옆에 작은 부품 상자가 하나 더 놓여 있다.)" },
-            { who: "dodam", text: "이건 다른 조립이에요. 같은 기믹, 다른 수." },
+            { who: "dodam", text: "이건 다른 조립이에요. 같은 방식인데, 수만 달라요." },
             { who: "soyul", text: "유담이 여기서도 같은 계산을 했어." },
             { who: "narr", text: "(상자 뚜껑: (3x+1)², (√5+√2)(√5−√2).)" },
             { who: "dodam", text: "계수가 2가 아니라 3이에요." },
             { who: "soyul", text: "계수도 제곱해. (3x)²=9x²." },
             { who: "dodam", text: "근호는요?" },
-            { who: "soyul", text: "근호는 상쇄돼. 5−2만 남아." },
+            { who: "soyul", text: "근호는 가운데서 상쇄돼. 5−2만 남아." },
             { who: "narr", text: "(작은 시계가 한 번 딸깍. 5초를 세고 멈춘다.)" },
             { who: "soyul", text: "이 조립이 맞으면, 일지 마지막 줄이 열려." },
           ],
@@ -1454,7 +1454,7 @@ const GAME = {
                 { who: "narr", text: "카드에 √5와 √2가 찍혀 있다. 두 장이 짝을 이룬다." },
                 { who: "soyul", text: "합과 차를 곱하면 근호가 사라져. 5−2야." },
                 { who: "dodam", text: "근호를 더하면 안 돼요?" },
-                { who: "soyul", text: "더하면 √7이 돼. 곱셈에서는 안 그래." },
+                { who: "soyul", text: "근호끼리는 더해지지 않아. √5+√2는 그대로야. 곱할 때만 근호가 사라져." },
               ],
               found: "근호 카드 — √5와 √2. 합과 차를 곱하면 근호가 사라진다.",
             },
@@ -1489,7 +1489,7 @@ const GAME = {
           puzzle: {
             type: "gadget",
             title: "다른 조립", sub: "ANOTHER SET", icon: "◷",
-            lead: "같은 기믹, 다른 수입니다. 계수와 근호를 따로 확인합니다. 계수를 안 제곱하면 첫 항이 어긋나고, 일지 마지막 줄이 열리지 않습니다.",
+            lead: "같은 방식, 다른 수입니다. 계수와 근호를 따로 확인합니다. 계수를 안 제곱하면 첫 항이 어긋나고, 일지 마지막 줄이 열리지 않습니다.",
             steps: [
               {
                 type: "poly",
@@ -1529,7 +1529,7 @@ const GAME = {
               <p><b>(3x+1)<sup>2</sup> = (3x)<sup>2</sup> + 2·3x·1 + 1<sup>2</sup> = 9x<sup>2</sup> + 6x + 1</b></p>
               <p>계수를 제곱하지 않고 3x<sup>2</sup>이라고 쓰는 것이 이 단원에서 가장 잦은 실수입니다.</p>
               <p><b>(√5+√2)(√5−√2) = 5 − 2 = 3</b> — 합과 차의 곱은 제곱의 차이고, 근호는 사라집니다.
-              근호를 더해 5+2=7이라고 쓰지 않습니다.</p>
+              근호 안의 수를 더해 5+2=7이라고 쓰지 않습니다.</p>
               <p class="answer-line">정답 — 9x²+6x+1 · 3</p>`,
           },
           hints: [
@@ -1619,7 +1619,7 @@ const GAME = {
           puzzle: {
             type: "gadget",
             title: "일지 마지막 줄", sub: "THE LAST LINE", icon: "✒",
-            lead: "마지막 두 부품을 확정하고, 이 장의 줄을 고칩니다. 이름 칸을 비워 두면 1초는 아버지 이름으로 남고, 누가 만들었는지가 일지에서 빠집니다.",
+            lead: "마지막 두 부품을 확정하고, 이 장의 줄을 고칩니다. 이름 칸을 비워 두면 누가 끝냈는지가 일지에 남지 않습니다.",
             steps: [
               {
                 type: "choice",
@@ -1648,7 +1648,7 @@ const GAME = {
             wrong: { who: "soyul", text: "부품은 두 개야. 곱이 6, 합이 5." },
             solveLines: [
               { who: "soyul", text: "2와 3. 그리고 이 줄." },
-              { who: "narr", text: "(소율이 빨간 펜으로 일지 옆에 자기 이름을 쓴다. 아버지 이름은 지우지 않는다.)" },
+              { who: "narr", text: "(소율이 빨간 펜으로 고친 줄과 이름을 쓴다. 아버지 이름은 지우지 않는다.)" },
               { who: "dodam", text: "…선배 이름이에요." },
               { who: "soyul", text: "대신 끝낸 게 아니야. 같이 끝낸 거야." },
               { who: "narr", text: "(새벽 다섯 시. 배본이 시작되지 않는다. 인쇄기가 빈 장을 물고 나오지 않는다.)" },

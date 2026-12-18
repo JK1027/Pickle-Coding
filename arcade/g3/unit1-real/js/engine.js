@@ -2258,7 +2258,6 @@
     paintTitle();
     if (!quiet) {
       save.tier = tier; save.tierPicked = true; writeSave();
-      toast(tierInfo().name + ' · ' + tierInfo().tag + '로 플레이해요');
     }
   }
 

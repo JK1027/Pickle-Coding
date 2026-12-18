@@ -1201,7 +1201,7 @@
     level = next;
     refreshDiffUI();
     paintTitle();
-    if (!quiet) toast(levelInfo().name + ' · ' + levelInfo().tag + ' — ' + diffNoteText());
+    if (!quiet) toast(levelInfo().name + '(' + levelInfo().tag + ') 선택');
   }
 
   function paintTitle() {

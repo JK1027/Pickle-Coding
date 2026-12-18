@@ -2007,7 +2007,13 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 /* 짧은 화면(가로로 눌린 휴대폰·작은 노트북) — 제출 버튼은 항상 화면 아래에 붙이고, 단서 보드는 살짝 조인다 */
 @media (max-height: 560px) {
   #puzzleModal .modal-card { max-height: 94vh; padding-bottom: 14px; }
-  #puzzleModal .puzzle-actions { position: sticky; bottom: 0; z-index: 2; background: linear-gradient(0deg, rgba(10,14,20,.97) 72%, transparent); padding: 8px 0 2px; }
+  /* 제출 버튼은 화면 아래에 붙이되, 빈 여백은 아래 장치를 누르는 클릭을 막지 않게 통과시킨다 */
+  #puzzleModal .puzzle-actions { position: sticky; bottom: 0; z-index: 2; pointer-events: none; background: linear-gradient(0deg, rgba(10,14,20,.96) 68%, transparent); padding: 8px 0 2px; }
+  #puzzleModal .puzzle-actions > * { pointer-events: auto; }
+  #puzzleModal .puzzle-body { padding-bottom: 44px; }
+  #puzzleModal .puzzle-body .lever, #puzzleModal .puzzle-body .tile, #puzzleModal .puzzle-body .pcard,
+  #puzzleModal .puzzle-body .drum, #puzzleModal .puzzle-body .clock-dial, #puzzleModal .puzzle-body .cb-item,
+  #puzzleModal .puzzle-body .tile-grid, #puzzleModal .puzzle-body .fuse-panel { scroll-margin-bottom: 70px; }
   #puzzleModal .clue-board { padding: 8px 10px; margin: 2px 0 10px; }
   #puzzleModal .clue-board .cb-item { padding: 2px 0; font-size: 11.5px; }
   #puzzleModal .puzzle-lead { font-size: 12.5px; line-height: 1.55; }

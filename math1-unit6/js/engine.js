@@ -1778,7 +1778,7 @@
       const vals = readFields(fieldBox);
       if (pz.fields.some((f) => vals[f.key] === "")) {
         Sound.sfx.wrong();
-        setFeedback(fbBox, "soyul", "빈칸을 채워 주세요. 호의 길이와 넓이를 적어야 해요.");
+        setFeedback(fbBox, "soyul", "빈칸을 채워 주세요. 호의 길이와 넓이, 세 호의 합을 적어야 해요.");
         focusEmptyField(document); return;
       }
       const trap = findTrap(pz.fields, vals);

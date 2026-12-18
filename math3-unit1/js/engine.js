@@ -1204,7 +1204,7 @@
       renderHotspots(room);
       say(room.gate && room.gate.nudge && room.gate.nudge.length
         ? room.gate.nudge
-        : [{ who: "chaewon", text: "아직 주변을 다 살펴보지 않았어. 단서부터 확인하자." }]);
+        : [{ who: "chaewon", text: "아직 주변을 다 살펴보지 않았어요. 단서부터 확인해요." }]);
       updateFab(room);
       return;
     }
@@ -1251,7 +1251,7 @@
     flashBurst();
     const ok = document.createElement("div");
     ok.className = "ok-flash";
-    ok.textContent = "자물쇠가 열렸다";
+    ok.textContent = state.stage === 1 ? "자물쇠가 열렸다" : "고친 표시가 남았다";
     $("puzzleBody").appendChild(ok);
     setTimeout(() => {
       closeModal("puzzleModal");
@@ -3829,7 +3829,7 @@
       });
       btn.addEventListener("click", () => {
         if (extent < tokens.length) {
-          fail({ who: "chaewon", text: step.message || "지붕이 아직 다 덮지 않았어. 띠를 끝까지 밀어." });
+          fail({ who: "chaewon", text: step.message || "지붕이 아직 다 덮지 않았어요. 띠를 끝까지 밀어요." });
           return;
         }
         btn.disabled = true;
@@ -3949,7 +3949,7 @@
       wrap.querySelector('[data-act="check"]').addEventListener("click", (e) => {
         const btn = e.currentTarget;
         if (!laid) {
-          fail({ who: "chaewon", text: step.wrongFar || "자를 수직선에 대지 않았어. 자 끝이 어디에 닿는지 먼저 봐." });
+          fail({ who: "chaewon", text: step.wrongFar || "자를 수직선에 대지 않았어요. 자 끝이 어디에 닿는지 먼저 봐요." });
           return;
         }
         if (dot == null) {
@@ -3958,7 +3958,7 @@
           return;
         }
         if (Math.abs(dot - root2) > 0.12) {
-          fail({ who: "chaewon", text: step.wrongFar || "자 끝은 거기 없어. 접은 자를 수직선에 대고 다시 봐." });
+          fail({ who: "chaewon", text: step.wrongFar || "자 끝은 거기 없어요. 접은 자를 수직선에 대고 다시 봐요." });
           return;
         }
         dotEl.classList.add("gold");

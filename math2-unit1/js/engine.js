@@ -1570,7 +1570,7 @@
     const frac = (fields || []).some((f) => /[\/.]/.test(String(f.answer)));
     el.textContent = frac
       ? "소수 0.625, 분수 5/8 — 어느 꼴로 적어도 같은 값으로 읽습니다 · 단위를 붙여도 됩니다"
-      : "숫자로 적으세요 · 단위(개·cm)를 붙여도 숫자만 읽습니다";
+      : "숫자로 적으세요 · 단위를 붙여도 숫자만 읽습니다";
     return el;
   }
   function readFields(container) {

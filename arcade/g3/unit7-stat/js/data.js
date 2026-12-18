@@ -5,6 +5,7 @@
    설계 원본: arcade/docs/grade3-plan.md §1장(공통 기준) · §3.7(Ⅶ단원)
    · 5스테이지 14문항 — §3.7 문제표의 수치·정답·대표 오답·오개념·피드백을 그대로 쓴다.
    · 스테이지 배분: ① 1~3 · ② 4~6 · ③ 7~9 · ④ 10~11 · ⑤ 12~14
+   · 난이도: 2단계(도전)=아래 STAGES 원본 14문항 / 1단계(쉬움)=STAGES_EASY 13문항(개념 확인)
    · 한 라운드 = 문제 1개(q) + 스텝 1개(step). 스텝 종류:
        balance — 평균선을 움직여 편차 막대의 합이 0이 되는 곳을 찾는다     (①)
        devsum  — 자료 점을 탭해 편차 막대를 만들고 편차의 합을 맞힌다       (①)
@@ -365,8 +366,277 @@
     }
   ];
 
+  /* ==================================================== 1단계(쉬움) · 2단계(도전)
+     2단계(도전)는 위 STAGES 원본 그대로 — 14문항 · 원래 제한 시간 · 보스 3문항.
+     1단계(쉬움)는 P2님 기준("어려운 문제보다는 쉽게 개념 확인하는 정도의 문제")대로
+       · 평균·편차: 작은 수(1~10) 평균선 찾기, 편차의 합 = 0 확인
+       · 분산·표준편차: 편차가 ±1·±2뿐인 작은 제곱수 패턴(분산 1·4, 표준편차 1·2), 모두 같은 자료의 표준편차 0
+       · 상자그림: 짝수 개 작은 자료(2~7)의 다섯 수와 Q3−Q1, 상자 왼쪽 끝 = Q1
+       · 산점도: 오른쪽 위/오른쪽 아래/방향 없음의 양·음·상관없음 구분만
+       · 보스(2문항): 표준편차 비교(더 흩어진 반), 상자 안 세로선 = 중앙값
+     만 13문항으로 묶는다. 편차 ±3 복합 분산(5)·√2·√5 표준편차, 짝수 자료의 중앙값 4.5 계산,
+     사분위범위 자 2.5~6.5, '상관≠인과' 보고서 판정(verdict), 보스 분산 계산은 2단계에 그대로 남긴다.
+     보스는 3문항 → 2문항(심사관 HP 2). */
+  var LEVELS = [
+    { id: 1, name: '1단계', tag: '쉬움', note: '개념 확인 13문항 · 제한 시간 1.5배 · 전원 한 칸 더 · 실수 3번까지 · 보스 2문항' },
+    { id: 2, name: '2단계', tag: '도전', note: '기존 14문항 · 원래 제한 시간 · 실수 2번까지 · 보스 3문항' }
+  ];
+
+  var EASY = [
+    /* ============================================================ ① 쉬움 */
+    {
+      minutes: '2분',
+      concept: '<b>평균</b> = (자료의 합) ÷ (자료 수). <b>편차</b> = (자료 값) − (평균), 편차의 합은 늘 0.',
+      text: '크림·농금빛 <b>통계 관제소 Ⅲ</b>의 관측 보드가 켜졌습니다. 작은 수 다섯 개가 놓여 있어요. <b>평균선</b>을 위아래로 움직이면 자료마다 <b>편차 막대</b>가 솟거나 처집니다. 위로 솟은 막대와 아래로 처진 막대의 합이 <b>0</b>이 되는 곳이 바로 평균입니다.',
+      tip: '평균선에서 위로 솟은 막대(+)와 아래로 처진 막대(−)의 합이 0이면 그 선이 평균이에요.',
+      recap: '평균은 합을 자료 수로 나눈 값, 편차의 합은 늘 0.',
+      rounds: [
+        {
+          id: 101, q: '1, 2, 3, 4, 5의 평균은?', draw: null,
+          step: {
+            type: 'balance', code: 'mean-miss',
+            ask: '<b>평균선</b>을 움직여 편차의 합이 <b>0</b>이 되는 곳을 찾으세요',
+            data: [1, 2, 3, 4, 5], answer: 3, axis: [0, 7], start: 5, unit: 1,
+            note: '합 15를 자료 수 5로 나눠요.',
+            steps: '(1+2+3+4+5) ÷ 5 = 15 ÷ 5 = 3'
+          }
+        },
+        {
+          id: 102, q: '위 자료에서 편차의 합은?', draw: null,
+          step: {
+            type: 'devsum', code: 'deviation-sum-miss',
+            ask: '자료 점을 탭해 <b>편차 막대</b>를 모두 만들고, <b>편차의 합</b>을 맞히세요',
+            data: [1, 2, 3, 4, 5], mean: 3, answer: 0, gauge: [-10, 10], start: 4, unit: 1,
+            note: '평균보다 큰 만큼과 작은 만큼이 서로 상쇄돼요.',
+            steps: '−2 − 1 + 0 + 1 + 2 = 0'
+          }
+        }
+      ]
+    },
+
+    /* ============================================================ ② 쉬움 */
+    {
+      minutes: '3분',
+      concept: '<b>분산</b> = (편차)²의 평균. <b>표준편차</b> = 분산의 양의 제곱근(√분산).',
+      text: '관측 보드의 <b>편차 막대</b>를 탭하면 막대가 <b>제곱</b>되어 블록 탑이 됩니다. 이번 자료는 편차가 ±1이나 ±2뿐이라 제곱수가 작아요. 탑을 모두 쌓은 뒤 <b>÷ 자료 수</b>를 누르면 <b>분산</b>, 다시 <b>√</b>를 누르면 <b>표준편차</b>가 돼요.',
+      tip: '탑 한 층의 높이는 (편차)². 탑을 모두 더한 뒤 자료 수로 나눠야 분산이에요.',
+      recap: '분산 = 편차 제곱의 평균, 표준편차 = √분산.',
+      rounds: [
+        {
+          id: 103, q: '5, 5, 7, 7의 분산은?', draw: null,
+          step: {
+            type: 'tower', code: 'variance-divide-miss',
+            ask: '편차 막대를 탭해 <b>제곱 탑</b>을 쌓고 <b>÷ 4</b>로 나눈 뒤 확정하세요',
+            data: [5, 5, 7, 7], mean: 6, target: 'variance', div: 4,
+            answer: '1', answerVal: 1, axis: [0, 10],
+            note: '편차는 −1, −1, 1, 1. 제곱의 합 4를 자료 수 4로 나눠요.',
+            steps: '(−1)²+(−1)²+1²+1² = 4  →  4 ÷ 4 = 1'
+          }
+        },
+        {
+          id: 104, q: '3, 3, 7, 7의 표준편차는?', draw: null,
+          step: {
+            type: 'tower', code: 'sd-sqrt-miss',
+            ask: '<b>제곱 탑</b>을 쌓고 <b>÷ 4</b>, 그다음 <b>√</b>를 눌러 표준편차를 만드세요',
+            data: [3, 3, 7, 7], mean: 5, target: 'sd', div: 4,
+            answer: '2', answerVal: 2, axis: [0, 10],
+            note: '표준편차는 분산의 <b>양의 제곱근</b>이에요.',
+            steps: '(−2)²+(−2)²+2²+2² = 16  →  16 ÷ 4 = 4  →  √4 = 2'
+          }
+        },
+        {
+          id: 105, q: '4, 4, 4, 4의 표준편차는?', draw: null,
+          step: {
+            type: 'pick', code: 'variance-zero-miss',
+            ask: '표준편차 카드를 고르세요',
+            plot: { kind: 'strip', data: [4, 4, 4, 4], mean: 4, axis: [0, 10], title: '4, 4, 4, 4의 관측값' },
+            opts: [
+              { label: '0', ok: true },
+              { label: '4', code: 'variance-zero-miss' },
+              { label: '2', code: 'variance-zero-miss' }
+            ],
+            note: '편차가 모두 0이라 흩어짐이 없어요.',
+            steps: '편차 0, 0, 0, 0  →  분산 0  →  표준편차 0'
+          }
+        }
+      ]
+    },
+
+    /* ============================================================ ③ 쉬움 */
+    {
+      minutes: '3분',
+      concept: '<b>다섯 수</b>: 최솟값 · Q1 · 중앙값 · Q3 · 최댓값. 상자 = Q1~Q3, <b>사분위범위 = Q3 − Q1</b>.',
+      text: '<b>상자 작업대</b>로 이동합니다. 작은 수 여섯 개(2~7)로 다섯 수 카드를 상자그림의 자리에 꽂아 보세요. 왼쪽에서 오른쪽으로 <b>점점 커지는 순서</b>가 맞지 않으면 카드가 자리에 들어가지 않습니다.',
+      tip: '자료를 반으로 갈라 아래쪽 절반의 중앙값이 Q1, 위쪽 절반의 중앙값이 Q3예요.',
+      recap: '상자는 Q1~Q3, 상자 안 선은 중앙값, 수염 끝은 최솟값·최댓값.',
+      rounds: [
+        {
+          id: 106, q: '2, 3, 4, 5, 6, 7의 중앙값은?',
+          draw: { kind: 'box', five: { min: 2, q1: 3, med: 4.5, q3: 6, max: 7 }, label: '2~7 상자그림' },
+          step: {
+            type: 'five', code: 'median-miss',
+            ask: '다섯 수 카드를 자리에 꽂아 <b>상자그림</b>을 완성하세요',
+            data: [2, 3, 4, 5, 6, 7],
+            five: { min: 2, q1: 3, med: 4.5, q3: 6, max: 7 },
+            cards: [2, 3, 4.5, 6, 7, 4], axis: [0, 9],
+            note: '짝수 개면 가운데 두 수의 <b>평균</b>이 중앙값이에요.',
+            steps: '가운데 두 수 4와 5  →  (4+5) ÷ 2 = 4.5'
+          }
+        },
+        {
+          id: 107, q: '위 자료의 사분위범위는?',
+          draw: { kind: 'box', five: { min: 2, q1: 3, med: 4.5, q3: 6, max: 7 }, label: '2~7 상자그림' },
+          step: {
+            type: 'iqr', code: 'iqr-miss',
+            ask: '<b>사분위범위 자</b>의 양 끝을 옮겨 <b>Q1에서 Q3까지</b>로 맞히세요',
+            data: [2, 3, 4, 5, 6, 7],
+            five: { min: 2, q1: 3, med: 4.5, q3: 6, max: 7 }, axis: [0, 9],
+            answer: 3,
+            note: 'Q3 6 − Q1 3 = 3이에요.',
+            steps: 'Q3 6 − Q1 3 = 3'
+          }
+        },
+        {
+          id: 108, q: '상자그림에서 상자의 왼쪽 끝은?',
+          draw: { kind: 'box', five: { min: 2, q1: 3, med: 4.5, q3: 6, max: 7 }, label: '상자그림 · Q1' },
+          step: {
+            type: 'pick', code: 'box-edge-miss',
+            ask: '상자의 <b>왼쪽 끝</b>이 무엇을 뜻하는지 고르세요',
+            plot: { kind: 'box', five: { min: 2, q1: 3, med: 4.5, q3: 6, max: 7 }, axis: [0, 9], highlight: 'boxLeft', hideLabels: false },
+            opts: [
+              { label: '최솟값', code: 'box-edge-miss' },
+              { label: '제1사분위수', ok: true },
+              { label: '제3사분위수', code: 'box-edge-miss' }
+            ],
+            note: '상자는 Q1부터 Q3까지, 수염이 최솟값·최댓값이에요.',
+            steps: '상자 왼쪽 끝 = Q1(제1사분위수) = 3'
+          }
+        }
+      ]
+    },
+
+    /* ============================================================ ④ 쉬움 */
+    {
+      minutes: '3분',
+      concept: '<b>양의 상관관계</b> = 오른쪽 위로, <b>음의 상관관계</b> = 오른쪽 아래로, 방향이 없으면 상관없음.',
+      text: '<b>점 구름 레이더</b>에서는 두 변수 x·y의 관측값이 산점도로 흩어져 있습니다. 점 구름이 어느 쪽으로 향하는지 보고 <b>상관 판정 도장</b>을 쾅 찍으세요. 오른쪽 위는 양, 오른쪽 아래는 음, 방향이 없으면 상관없음이에요.',
+      tip: 'x가 커질수록 y가 커지면 양(+), x가 커질수록 y가 작아지면 음(−), 흩어져 있으면 상관없음이에요.',
+      recap: '점 구름의 방향이 상관관계 — 오른쪽 위는 양, 오른쪽 아래는 음, 방향이 없으면 상관없음.',
+      rounds: [
+        {
+          id: 109, q: '산점도가 오른쪽 위로 향할 때의 상관관계는?',
+          draw: { kind: 'scatter', trend: 'up', label: '양의 상관관계' },
+          step: {
+            type: 'corr', code: 'correlation-sign-miss',
+            ask: '점 구름을 보고 <b>상관 판정 도장</b>을 찍으세요',
+            scatter: 'up', answer: 'pos',
+            opts: [
+              { id: 'pos', label: '양의 상관관계', ok: true },
+              { id: 'neg', label: '음의 상관관계', code: 'correlation-sign-miss' },
+              { id: 'none', label: '상관없음', code: 'correlation-sign-miss' }
+            ],
+            note: 'x가 커지면 y도 커지는 모양이에요.',
+            steps: '오른쪽 위로 향함  →  양의 상관관계'
+          }
+        },
+        {
+          id: 110, q: '산점도가 오른쪽 아래로 향할 때의 상관관계는?',
+          draw: { kind: 'scatter', trend: 'down', label: '음의 상관관계' },
+          step: {
+            type: 'corr', code: 'correlation-sign-miss',
+            ask: '점 구름을 보고 <b>상관 판정 도장</b>을 찍으세요',
+            scatter: 'down', answer: 'neg',
+            opts: [
+              { id: 'pos', label: '양의 상관관계', code: 'correlation-sign-miss' },
+              { id: 'neg', label: '음의 상관관계', ok: true },
+              { id: 'none', label: '상관없음', code: 'correlation-sign-miss' }
+            ],
+            note: 'x가 커지면 y는 작아지는 모양이에요.',
+            steps: '오른쪽 아래로 향함  →  음의 상관관계'
+          }
+        },
+        {
+          id: 111, q: '점들이 방향 없이 흩어져 있을 때의 상관관계는?',
+          draw: { kind: 'scatter', trend: 'none', label: '상관없음' },
+          step: {
+            type: 'corr', code: 'correlation-sign-miss',
+            ask: '점 구름을 보고 <b>상관 판정 도장</b>을 찍으세요',
+            scatter: 'none', answer: 'none',
+            opts: [
+              { id: 'pos', label: '양의 상관관계', code: 'correlation-sign-miss' },
+              { id: 'neg', label: '음의 상관관계', code: 'correlation-sign-miss' },
+              { id: 'none', label: '상관없음', ok: true }
+            ],
+            note: '점들이 흩어져 있어 방향이 없어요.',
+            steps: '방향이 없음  →  상관없음'
+          }
+        }
+      ]
+    },
+
+    /* ============================================================ ⑤ 쉬움 */
+    {
+      minutes: '3분',
+      concept: '표준편차가 클수록 더 흩어짐. 상자 안 선은 중앙값.',
+      text: '마지막은 <b>팩트체크 심사</b> — 보고서 두 장이 차례로 내려옵니다. 두 반의 흩어짐을 비교하고, 상자그림의 세로선이 무엇을 뜻하는지 확인해 보고서를 통과시키세요.',
+      tip: '두 집단의 평균이 같아도 표준편차가 크면 더 흩어져 있어요.',
+      recap: '표준편차가 크면 더 흩어짐, 상자 안 선은 중앙값.',
+      rounds: [
+        {
+          id: 112, q: 'A반 평균 70·표준편차 2, B반 평균 70·표준편차 8일 때 더 흩어진 반은?',
+          draw: { kind: 'dot', groups: [{ name: 'A반', mean: 70, sd: 2 }, { name: 'B반', mean: 70, sd: 8 }], label: 'B반이 더 흩어짐' },
+          step: {
+            type: 'compare', code: 'sd-compare-miss',
+            ask: '두 반의 점 구름을 보고 <b>더 흩어진 반</b>을 고르세요',
+            groups: [
+              { name: 'A반', mean: 70, sd: 2, data: [66, 68, 69, 70, 70, 71, 72, 74] },
+              { name: 'B반', mean: 70, sd: 8, data: [59, 62, 66, 68, 72, 74, 78, 81] }
+            ],
+            axis: [55, 85], answer: 1,
+            note: '표준편차가 클수록 자료가 흩어져 있어요.',
+            steps: '표준편차 2 < 8  →  B반이 더 흩어짐'
+          }
+        },
+        {
+          id: 113, q: '상자그림에서 상자 안의 세로선은?',
+          draw: { kind: 'box', five: { min: 2, q1: 4, med: 6, q3: 8, max: 10 }, label: '상자그림 · 중앙값' },
+          step: {
+            type: 'pick', code: 'median-box-miss',
+            ask: '상자 안의 <b>세로선</b>이 무엇을 뜻하는지 고르세요',
+            plot: { kind: 'box', five: { min: 2, q1: 4, med: 6, q3: 8, max: 10 }, axis: [0, 12], highlight: 'innerLine', hideLabels: false },
+            opts: [
+              { label: '평균', code: 'median-box-miss' },
+              { label: '중앙값', ok: true }
+            ],
+            note: '상자그림이 보여 주는 것은 중앙값이에요.',
+            steps: '상자 안의 세로선 = 중앙값'
+          }
+        }
+      ]
+    }
+  ];
+
+  function makeEasy(st, i) {
+    var e = EASY[i];
+    var out = {};
+    Object.keys(st).forEach(function (k) { out[k] = st[k]; });
+    if (e) {
+      ['rounds', 'minutes', 'tip', 'guide', 'text', 'concept', 'recap'].forEach(function (k) {
+        if (e[k] !== undefined) out[k] = e[k];
+      });
+    }
+    out.easyOf = i;
+    return out;
+  }
+
+  var STAGES_EASY = STAGES.map(makeEasy);
+  function stagesFor(lv) { return lv === 1 ? STAGES_EASY : STAGES; }
+  function tierInfo(lv) { return LEVELS[lv === 1 ? 0 : 1]; }
+
   var TOTAL = 0;
   STAGES.forEach(function (st) { TOTAL += st.rounds.length; });
+  var TOTAL_EASY = 0;
+  STAGES_EASY.forEach(function (st) { TOTAL_EASY += st.rounds.length; });
 
   /* ------------------------------------------------------------- 표기 도구 */
   function fmtNum(v) {
@@ -653,7 +923,132 @@
   }
 
   /* 무한 모드 — 수치만 바꾼 생성기. 레벨이 오를수록 개념이 늘어난다 */
-  function genRound(level) {
+  /* ---- 1단계(쉬움) 생성 풀 — 작은 수 평균·편차, 편차 ±1·±2 제곱 패턴, 단순 상관 구분만 ---- */
+  function genBalanceEasy() {
+    var m = rint(3, 8);
+    var data = [m - 2, m - 1, m, m + 1, m + 2];
+    var start = m + (Math.random() < 0.5 ? -1 : 1);
+    return {
+      q: data.join(', ') + '의 평균은?', draw: null,
+      step: {
+        type: 'balance', code: 'mean-miss',
+        ask: '<b>평균선</b>을 움직여 편차의 합이 <b>0</b>이 되는 곳을 찾으세요',
+        data: data, answer: m, axis: [0, data[4] + 2], start: start, unit: 1,
+        note: CODES['mean-miss'].note,
+        steps: '(' + data.join('+') + ') ÷ ' + data.length + ' = ' + (m * data.length) + ' ÷ ' + data.length + ' = ' + m
+      }
+    };
+  }
+
+  function genDevsumEasy() {
+    var m = rint(3, 8);
+    var data = [m - 2, m - 1, m, m + 1, m + 2];
+    return {
+      q: '위 자료에서 편차의 합은?', draw: null,
+      step: {
+        type: 'devsum', code: 'deviation-sum-miss',
+        ask: '자료 점을 탭해 <b>편차 막대</b>를 모두 만들고, <b>편차의 합</b>을 맞히세요',
+        data: data, mean: m, answer: 0, gauge: [-10, 10], start: Math.random() < 0.5 ? 4 : -4, unit: 1,
+        note: '평균보다 큰 만큼과 작은 만큼이 서로 상쇄돼요.',
+        steps: '편차의 합 = 0'
+      }
+    };
+  }
+
+  var EASY_DEV_PATTERNS = [
+    { dv: [-1, -1, 1, 1], v: 1, sd: '1' },
+    { dv: [-2, -2, 2, 2], v: 4, sd: '2' }
+  ];
+  function genTowerEasy(target) {
+    var pat = EASY_DEV_PATTERNS[rint(0, EASY_DEV_PATTERNS.length - 1)];
+    if (!target) target = Math.random() < 0.55 ? 'variance' : 'sd';
+    var m = rint(4, 8);
+    var data = pat.dv.map(function (d) { return m + d; });
+    var isVar = target === 'variance';
+    return {
+      q: data.join(', ') + (isVar ? '의 분산은?' : '의 표준편차는?'), draw: null,
+      step: {
+        type: 'tower', code: isVar ? 'variance-divide-miss' : 'sd-sqrt-miss',
+        ask: '편차 막대를 탭해 <b>제곱 탑</b>을 쌓고 <b>÷ ' + data.length + '</b>' + (isVar ? '로 나눈 뒤 확정하세요' : ', 그다음 <b>√</b>를 눌러 표준편차를 만드세요'),
+        data: data, mean: m, target: target, div: data.length,
+        answer: isVar ? String(pat.v) : pat.sd,
+        answerVal: isVar ? pat.v : Math.sqrt(pat.v),
+        axis: [0, data[data.length - 1] + 3],
+        note: isVar ? CODES['variance-divide-miss'].note : CODES['sd-sqrt-miss'].note,
+        steps: isVar
+          ? '편차 제곱의 합 ' + (pat.v * data.length) + '  →  ÷ ' + data.length + ' = ' + pat.v
+          : '분산 ' + pat.v + '  →  √' + pat.v + ' = ' + pat.sd
+      }
+    };
+  }
+
+  function genFiveEasy() {
+    var a = rint(1, 3);
+    var data = arithData(a, 6, 1);
+    var five = { min: a, q1: a + 1, med: a + 2.5, q3: a + 4, max: a + 5 };
+    var cards = shuffle([five.min, five.q1, five.med, five.q3, five.max, a + 2]);
+    return {
+      q: data.join(', ') + '의 중앙값은?',
+      draw: { kind: 'box', five: five, label: a + '~' + (a + 5) + ' 상자그림' },
+      step: {
+        type: 'five', code: 'median-miss',
+        ask: '다섯 수 카드를 자리에 꽂아 <b>상자그림</b>을 완성하세요',
+        data: data, five: five, cards: cards, axis: [0, a + 7],
+        note: '짝수 개면 가운데 두 수의 <b>평균</b>이 중앙값이에요.',
+        steps: '가운데 두 수 ' + (a + 2) + '와 ' + (a + 3) + '  →  (' + (a + 2) + '+' + (a + 3) + ') ÷ 2 = ' + (a + 2.5)
+      }
+    };
+  }
+
+  function genIqrEasy() {
+    var a = rint(1, 3);
+    var data = arithData(a, 6, 1);
+    var five = { min: a, q1: a + 1, med: a + 2.5, q3: a + 4, max: a + 5 };
+    return {
+      q: data.join(', ') + '의 사분위범위는?',
+      draw: { kind: 'box', five: five, label: '사분위범위 3' },
+      step: {
+        type: 'iqr', code: 'iqr-miss',
+        ask: '<b>사분위범위 자</b>의 양 끝을 옮겨 <b>Q1에서 Q3까지</b>로 맞히세요',
+        data: data, five: five, axis: [0, a + 7], answer: 3,
+        note: 'Q3 ' + (a + 4) + ' − Q1 ' + (a + 1) + ' = 3이에요.',
+        steps: 'Q3 ' + (a + 4) + ' − Q1 ' + (a + 1) + ' = 3'
+      }
+    };
+  }
+
+  function genEasyRound(level) {
+    var r = Math.random();
+    if (level <= 0) {
+      if (r < 0.26) return genBalanceEasy();
+      if (r < 0.44) return genTowerEasy('variance');
+      if (r < 0.62) return genCorr();
+      if (r < 0.74) return genZero();
+      if (r < 0.86) return genCompare();
+      return genDevsumEasy();
+    }
+    if (level === 1) {
+      if (r < 0.14) return genBalanceEasy();
+      if (r < 0.3) return genTowerEasy('variance');
+      if (r < 0.46) return genTowerEasy('sd');
+      if (r < 0.6) return genCorr();
+      if (r < 0.72) return genCompare();
+      if (r < 0.86) return genPickEdge();
+      return genFiveEasy();
+    }
+    if (r < 0.12) return genTowerEasy('variance');
+    if (r < 0.24) return genTowerEasy('sd');
+    if (r < 0.38) return genFiveEasy();
+    if (r < 0.5) return genIqrEasy();
+    if (r < 0.62) return genCorr();
+    if (r < 0.74) return genCompare();
+    if (r < 0.84) return genPickLine();
+    if (r < 0.92) return genDevsumEasy();
+    return genBalanceEasy();
+  }
+
+  function genRound(level, easy) {
+    if (easy) return genEasyRound(level);
     var r = Math.random();
     if (level <= 0) {
       if (r < 0.34) return genBalance();
@@ -763,11 +1158,92 @@
   ];
   function genTrap(i) { return TRAP_POOL[i % TRAP_POOL.length](); }
 
+  /* 챌린지 1단계(쉬움) — 함정 응용(상관≠인과 보고서) 없이 개념 확인 5라운드 */
+  var TRAP_POOL_EASY = [
+    function () {
+      return {
+        q: '0, 2, 4, 6, 8의 평균은?', draw: null,
+        step: {
+          type: 'balance', code: 'mean-miss',
+          ask: '<b>평균선</b>을 움직여 편차의 합이 <b>0</b>이 되는 곳을 찾으세요',
+          data: [0, 2, 4, 6, 8], answer: 4, axis: [0, 10], start: 5, unit: 1,
+          note: '합 20을 자료 수 5로 나눠요.',
+          steps: '(0+2+4+6+8) ÷ 5 = 20 ÷ 5 = 4'
+        }
+      };
+    },
+    function () {
+      return {
+        q: '2, 2, 4, 4의 분산은?', draw: null,
+        step: {
+          type: 'tower', code: 'variance-divide-miss',
+          ask: '편차 막대를 탭해 <b>제곱 탑</b>을 쌓고 <b>÷ 4</b>로 나눈 뒤 확정하세요',
+          data: [2, 2, 4, 4], mean: 3, target: 'variance', div: 4,
+          answer: '1', answerVal: 1, axis: [0, 10],
+          note: '편차 −1, −1, 1, 1의 제곱 합 4를 자료 수 4로 나눠요.',
+          steps: '(−1)²+(−1)²+1²+1² = 4  →  4 ÷ 4 = 1'
+        }
+      };
+    },
+    function () {
+      return {
+        q: '2, 3, 4, 5, 6, 7의 중앙값은?',
+        draw: { kind: 'box', five: { min: 2, q1: 3, med: 4.5, q3: 6, max: 7 }, label: '2~7 상자그림' },
+        step: {
+          type: 'five', code: 'median-miss',
+          ask: '다섯 수 카드를 자리에 꽂아 <b>상자그림</b>을 완성하세요',
+          data: [2, 3, 4, 5, 6, 7],
+          five: { min: 2, q1: 3, med: 4.5, q3: 6, max: 7 },
+          cards: [2, 3, 4.5, 6, 7, 4], axis: [0, 9],
+          note: '짝수 개면 가운데 두 수의 <b>평균</b>이 중앙값이에요.',
+          steps: '가운데 두 수 4와 5  →  (4+5) ÷ 2 = 4.5'
+        }
+      };
+    },
+    function () {
+      return {
+        q: '산점도가 오른쪽 아래로 향할 때의 상관관계는?',
+        draw: { kind: 'scatter', trend: 'down', label: '음의 상관관계' },
+        step: {
+          type: 'corr', code: 'correlation-sign-miss',
+          ask: '점 구름을 보고 <b>상관 판정 도장</b>을 찍으세요',
+          scatter: 'down', answer: 'neg',
+          opts: [
+            { id: 'pos', label: '양의 상관관계', code: 'correlation-sign-miss' },
+            { id: 'neg', label: '음의 상관관계', ok: true },
+            { id: 'none', label: '상관없음', code: 'correlation-sign-miss' }
+          ],
+          note: 'x가 커지면 y는 작아지는 모양이에요.',
+          steps: '오른쪽 아래로 향함  →  음의 상관관계'
+        }
+      };
+    },
+    function () {
+      return {
+        q: '상자그림에서 상자 안의 세로선은?',
+        draw: { kind: 'box', five: { min: 1, q1: 2, med: 3, q3: 4, max: 5 }, label: '상자그림 · 중앙값' },
+        step: {
+          type: 'pick', code: 'median-box-miss',
+          ask: '상자 안의 <b>세로선</b>이 무엇을 뜻하는지 고르세요',
+          plot: { kind: 'box', five: { min: 1, q1: 2, med: 3, q3: 4, max: 5 }, axis: [0, 7], highlight: 'innerLine', hideLabels: false },
+          opts: [
+            { label: '평균', code: 'median-box-miss' },
+            { label: '중앙값', ok: true }
+          ],
+          note: '상자그림이 보여 주는 것은 중앙값이에요.',
+          steps: '상자 안의 세로선 = 중앙값'
+        }
+      };
+    }
+  ];
+  function genTrapEasy(i) { return TRAP_POOL_EASY[i % TRAP_POOL_EASY.length](); }
+
   /* 60초 타임어택 — ①~④(보스 제외 11문항)를 무작위 순서로 */
-  function timeAttackPool() {
+  function timeAttackPool(easy) {
+    var src = easy ? STAGES_EASY : STAGES;
     var pool = [];
     for (var i = 0; i < 4; i++) {
-      STAGES[i].rounds.forEach(function (r) { pool.push(r); });
+      src[i].rounds.forEach(function (r) { pool.push(r); });
     }
     return shuffle(pool);
   }
@@ -775,6 +1251,8 @@
   global.StatData = {
     GAME: GAME, CODES: CODES, STAGES: STAGES, TOTAL: TOTAL, SCATTERS: SCATTERS,
     CORR_LABEL: CORR_LABEL, fmtNum: fmtNum, neg: neg,
-    genRound: genRound, genTrap: genTrap, timeAttackPool: timeAttackPool
+    STAGES_EASY: STAGES_EASY, TOTAL_EASY: TOTAL_EASY, stagesFor: stagesFor, tierInfo: tierInfo, tiers: LEVELS,
+    genRound: genRound, genTrap: function (i, easy) { return easy ? genTrapEasy(i) : genTrap(i); },
+    timeAttackPool: timeAttackPool
   };
 })(window);

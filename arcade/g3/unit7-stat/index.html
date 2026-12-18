@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fff8e6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff8e6'/%3E%3Crect x='6' y='13' width='20' height='8' rx='2' fill='%23ffc53d' stroke='%23b38600' stroke-width='1.4'/%3E%3Cline x1='16' y1='11' x2='16' y2='23' stroke='%238a4a00' stroke-width='2'/%3E%3Cline x1='6' y1='17' x2='3' y2='17' stroke='%23b38600' stroke-width='1.4'/%3E%3Cline x1='26' y1='17' x2='29' y2='17' stroke='%23b38600' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../css/arcade.css?v=3">
-<link rel="stylesheet" href="./park.css?v=2">
+<link rel="stylesheet" href="./park.css?v=3">
 </head>
 <body>
 
@@ -29,10 +29,16 @@
         <h1>통계 관제소 Ⅲ<span class="sub">상자그림 팩트체크</span></h1>
         <p class="lead">크림·농금빛 <b>기상 관측소</b>의 관제 보드. <b>평균선</b>에서 편차 막대를 세우고, 막대를 <b>제곱해 탑</b>으로 쌓으면 분산과 표준편차가 돼요. 다섯 수 카드를 <b>상자그림</b>에 꽂고, 점 구름에 <b>상관 판정 도장</b>을 쾅 찍으세요. 오답이면 정답 상자그림과 점 구름이 화면에 남습니다.</p>
         <div class="facts">
-          <span>5스테이지 · 14문항</span>
+          <span id="fact-count">5스테이지 · 13문항</span>
           <span>편차 탑 · 다섯 수 카드</span>
           <span>상관 판정 도장 · 팩트체크</span>
           <span>약 20분</span>
+        </div>
+        <div class="diff-pick" id="diff-pick" data-level="1" role="radiogroup" aria-label="난이도 선택" aria-describedby="diff-note">
+          <span class="dp-k">난이도</span>
+          <button class="dp-chip on" type="button" data-level="1" role="radio" aria-checked="true" tabindex="0" aria-label="1단계 쉬움 — 개념 확인 13문항, 제한 시간 1.5배, 전원 한 칸 더, 실수 3번까지, 보스 2문항"><b>1단계</b><em>쉬움</em></button>
+          <button class="dp-chip" type="button" data-level="2" role="radio" aria-checked="false" tabindex="-1" aria-label="2단계 도전 — 기존 14문항과 원래 제한 시간, 보스 3문항"><b>2단계</b><em>도전</em></button>
+          <span class="dp-note" id="diff-note">개념 확인 13문항 · 제한 시간 1.5배 · 전원 한 칸 더 · 실수 3번까지 · 보스 2문항</span>
         </div>
         <div class="t-cta">
           <button class="btn lime xl" id="btn-start" type="button">관측 시작 <span class="k">Enter</span></button>
@@ -40,7 +46,7 @@
         </div>
         <div class="t-modes">
           <button class="mode-card" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>60초 동안 11문항이 쏟아짐 · 점수 등급</span></button>
-          <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 관측</b><span>전원 3 · 점점 빨라짐</span></button>
+          <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 관측</b><span id="mode-endless-sub">전원 3 · 점점 빨라짐</span></button>
           <button class="mode-card" id="btn-challenge" type="button"><b>★ 챌린지</b><span>함정 5문항 · 실수 1회면 종료</span></button>
           <button class="mode-card" id="btn-records" type="button"><b>🏆 기록실</b><span>모드별 최고 기록 · 오개념</span></button>
         </div>
@@ -95,6 +101,7 @@
         <div class="hud">
           <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">평균과 편차</span></div>
+          <span class="hud-lv lv1" id="hud-lv" title="1단계 · 쉬움">1단계</span>
           <div class="dots" id="hud-dots"></div>
           <span class="hud-time" id="hud-time">12</span>
           <div class="hud-res">
@@ -229,6 +236,7 @@
   <div class="help-card">
     <h3>조작 한눈에</h3>
     <p class="sub">터치·마우스·키보드 어느 쪽으로도 끝까지 플레이할 수 있어요.</p>
+    <div class="help-row"><span>지금 난이도</span><kbd id="help-level">1단계(쉬움)</kbd></div>
     <div class="help-body">
       <div class="help-row"><span>평균선 움직이기</span><kbd>평균선·손잡이를 위아래로 끌기 · ↑ ↓</kbd></div>
       <div class="help-row"><span>편차 막대 세우기</span><kbd>자료 점을 탭 · Space</kbd></div>
@@ -239,7 +247,7 @@
       <div class="help-row"><span>사분위범위 자</span><kbd>자의 양 끝 손잡이를 끌기 · ← → (Shift는 오른쪽 끝)</kbd></div>
       <div class="help-row"><span>판정 도장</span><kbd>도장 카드를 탭 · 1 2 3</kbd></div>
       <div class="help-row"><span>확정 · 일시정지 · 소리</span><kbd>Enter · Esc · M</kbd></div>
-      <p class="help-note">평균은 <b>합 ÷ 자료 수</b>, 편차는 <b>자료 값 − 평균</b>이고 편차의 합은 늘 0이에요. <b>분산</b>은 편차를 제곱해 자료 수로 나눈 값, <b>표준편차</b>는 그 분산의 양의 제곱근이에요. 상자그림의 상자는 <b>Q1~Q3</b>, 상자 안 세로선은 <b>중앙값</b>, 수염 끝은 최솟값·최댓값, 사분위범위는 <b>Q3 − Q1</b>이에요. 산점도가 오른쪽 위로 향하면 <b>양의 상관관계</b>, 오른쪽 아래로 향하면 <b>음의 상관관계</b>이고 상관관계가 인과관계는 아니에요.</p>
+      <p class="help-note">평균은 <b>합 ÷ 자료 수</b>, 편차는 <b>자료 값 − 평균</b>이고 편차의 합은 늘 0이에요. <b>분산</b>은 편차를 제곱해 자료 수로 나눈 값, <b>표준편차</b>는 그 분산의 양의 제곱근이에요. 상자그림의 상자는 <b>Q1~Q3</b>, 상자 안 세로선은 <b>중앙값</b>, 수염 끝은 최솟값·최댓값, 사분위범위는 <b>Q3 − Q1</b>이에요. 산점도가 오른쪽 위로 향하면 <b>양의 상관관계</b>, 오른쪽 아래로 향하면 <b>음의 상관관계</b>이고 상관관계가 인과관계는 아니에요.<br><b>1단계(쉬움)</b>은 개념 확인 13문항·제한 시간 1.5배·전원 한 칸 더·실수 3번까지·보스 2문항, <b>2단계(도전)</b>은 기존 14문항 그대로예요. 단계는 타이틀 화면에서 바꿉니다.</p>
     </div>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
   </div>
@@ -250,9 +258,9 @@
 
 <script src="../../js/save.js?v=2"></script>
 <script src="../../js/report.js?v=6"></script>
-<script src="./js/data.js?v=2"></script>
+<script src="./js/data.js?v=3"></script>
 <script src="./js/art.js?v=3"></script>
 <script src="./js/audio.js?v=2"></script>
-<script src="./js/engine.js?v=3"></script>
+<script src="./js/engine.js?v=4"></script>
 </body>
 </html>

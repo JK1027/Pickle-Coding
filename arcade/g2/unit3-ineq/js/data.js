@@ -330,6 +330,221 @@
     }
   ];
 
+  /* ==========================================================================
+     1단계(쉬움) 문항 — 스테이지 id별로 2단계 rounds를 갈아 끼운다.
+     · 원칙: 한 문제에 개념 하나. P2님 지침("어려운 문제보다 쉽게 개념 확인하는
+       정도")에 맞춰 부등식의 성질(음수 곱·나눗셈의 방향 전환 포함), 한두 단계
+       일차부등식 풀이, 수직선 표현만 확인한다.
+     · 뺀 것: 분수·소수 계수 부등식의 통분, 괄호+이항+나누기의 3단계 문항,
+       연속하는 자연수 합 같은 활용 문항 — 모두 2단계에 그대로 남긴다.
+     · 남긴 것: 대입으로 해 확인, 이항, 양수·음수 나눗셈의 방향, 간단한 괄호
+       한 번, x/2 꼴 한 번, ●·○ 수직선 표시 — 2단계와 같은 오개념 코드를 쓴다.
+     · clocks: 스테이지별 제한 시간(초). 2단계보다 넉넉하게 잡는다.
+     ========================================================================== */
+  var EASY = {
+    /* ① 해 찾기 — 이항 한 번과 대입 확인만 */
+    s1: {
+      minutes: '3분',
+      clocks: { gate: 15.0, lever: 15.0, land: 24.0 },
+      rounds: [
+        {
+          q: 'x + 2 > 5',
+          steps: [G('이 부등식의 해는?', {
+            ok: 'x > 3', bad: 'x > 7', code: 'move-no-inverse',
+            note: '2를 빼면 x > 3이에요. 방향은 그대로.',
+            steps: 'x + 2 > 5  →  x > 5 − 2  →  x > 3'
+          })]
+        },
+        {
+          q: 'x − 1 ≤ 4',
+          steps: [G('이 부등식의 해는?', {
+            ok: 'x ≤ 5', bad: 'x ≤ 3', code: 'move-no-inverse',
+            note: '−1을 옮기면 +1. 1을 더해요.',
+            steps: 'x − 1 ≤ 4  →  x ≤ 4 + 1  →  x ≤ 5'
+          })]
+        },
+        {
+          q: 'x = 3 은  x + 1 > 3 의 해인가?',
+          steps: [G('대입해서 확인!', {
+            ok: '참 — 4 > 3', bad: '거짓', code: 'solution-check',
+            note: '3 + 1 = 4, 4는 3보다 커요.',
+            steps: '3 + 1 = 4  ,  4 > 3  →  참'
+          })]
+        }
+      ]
+    },
+
+    /* ② 성질과 이항 — 양수 나눗셈과 이항만. 두 단계는 마지막 한 문항뿐 */
+    s2: {
+      minutes: '3분',
+      clocks: { gate: 15.0, lever: 15.0, land: 24.0 },
+      rounds: [
+        {
+          q: '2x < 8',
+          steps: [G('이 부등식의 해는?', {
+            ok: 'x < 4', bad: 'x > 4', code: 'ineq-flip-miss',
+            note: '양수 2로 나누면 방향은 그대로예요.',
+            steps: '2x < 8  →  x < 8 ÷ 2  →  x < 4'
+          })]
+        },
+        {
+          q: 'x + 4 < 10',
+          steps: [G('이 부등식의 해는?', {
+            ok: 'x < 6', bad: 'x < 14', code: 'move-no-inverse',
+            note: '4를 옮기면 −4. 10에서 4를 빼요.',
+            steps: 'x + 4 < 10  →  x < 10 − 4  →  x < 6'
+          })]
+        },
+        {
+          q: '2x + 1 < 9',
+          steps: [G('이 부등식의 해는?', {
+            ok: 'x < 4', bad: 'x < 5', code: 'move-no-inverse',
+            note: '1을 먼저 빼고 2로 나눠요.',
+            steps: '2x + 1 < 9  →  2x < 8  →  x < 4'
+          })]
+        }
+      ]
+    },
+
+    /* ③ 음수 게이트 — 음수로 나누면 방향이 뒤집힌다는 것만 */
+    s3: {
+      minutes: '3분',
+      clocks: { gate: 15.0, lever: 18.0, land: 24.0 },
+      rounds: [
+        {
+          q: '−2x < 6',
+          steps: [L({
+            op: '÷(−2)', sign0: '<', sign1: '>', rhs: '−3',
+            code: 'div-neg-no-flip', slow: true,
+            note: '음수로 나누면 방향이 뒤집혀요.',
+            steps: '−2x < 6  →  x > 6 ÷ (−2)  →  x > −3'
+          })]
+        },
+        {
+          q: '−x ≥ 2',
+          steps: [L({
+            op: '÷(−1)', sign0: '≥', sign1: '≤', rhs: '−2',
+            code: 'div-neg-no-flip',
+            note: '−1로 나누면 부등호가 뒤집힙니다.',
+            steps: '−x ≥ 2  →  x ≤ 2 ÷ (−1)  →  x ≤ −2'
+          })]
+        },
+        {
+          q: '−3x > 9',
+          steps: [L({
+            op: '÷(−3)', sign0: '>', sign1: '<', rhs: '−3',
+            code: 'div-neg-no-flip',
+            note: '음수로 나누면 방향이 뒤집혀요.',
+            steps: '−3x > 9  →  x < 9 ÷ (−3)  →  x < −3'
+          })]
+        }
+      ]
+    },
+
+    /* ④ 괄호·분수 — 괄호 한 번, x/2 한 번, 성질 확인 한 번 (두 게이트 연속 없음) */
+    s4: {
+      minutes: '3분',
+      clocks: { gate: 15.0, lever: 15.0, land: 24.0 },
+      text: '괄호를 <b>한 번</b> 풀고, 나누기로 마무리합니다. <b>양변에 같은 수를 더해도 방향은 그대로</b>라는 것도 함께 확인해요.',
+      tip: '괄호 안 모든 항에 곱하기 → 정리 → 나누기. 양수로 나누면 방향은 그대로!',
+      rounds: [
+        {
+          q: '2(x + 1) > 6',
+          steps: [G('괄호를 풀면?', {
+            ok: '2x + 2 > 6', bad: '2x + 1 > 6', code: 'dist-miss',
+            note: '2를 괄호 안 두 항에 모두 곱해요.',
+            steps: '2(x + 1) = 2x + 2'
+          })]
+        },
+        {
+          q: 'x/2 ≤ 4',
+          steps: [G('이 부등식의 해는?', {
+            ok: 'x ≤ 8', bad: 'x ≤ 2', code: 'frac-div-mul',
+            note: '2로 나눈 걸 되돌리려면 2를 곱해요.',
+            steps: 'x/2 ≤ 4  →  x ≤ 4 × 2  →  x ≤ 8'
+          })]
+        },
+        {
+          q: '3x < 12 의 양변에 2를 더하면?',
+          steps: [G('부등호 방향은?', {
+            ok: '3x + 2 < 14', bad: '3x + 2 > 14', code: 'ineq-flip-miss',
+            note: '양수를 더하는 동안 방향은 그대로예요.',
+            steps: '3x < 12  →  3x + 2 < 12 + 2  →  3x + 2 < 14'
+          })]
+        }
+      ]
+    },
+
+    /* ⑤ 보스 · 수직선 착지 — ●·○와 방향만. 보스 코어는 3개 */
+    s5: {
+      minutes: '4분',
+      clocks: { gate: 15.0, lever: 18.0, land: 24.0 },
+      text: '다리 끝은 <b>수직선 착지대</b>입니다. 목표 지점에 정확히 떨어져 <b>●</b>(포함) 또는 <b>○</b>(제외)로 못을 박으세요.',
+      tip: '← → 로 이동 · 짧게 탭 = ○ · 길게 눌러 ● · 문제에 적힌 해를 그대로 옮기면 됩니다.',
+      rounds: [
+        {
+          q: '수직선에  x ≥ 1  표시',
+          steps: [LD({
+            boundary: 1, include: true, dir: 'right', range: [-4, 6],
+            code: 'boundary-include',
+            note: '1을 포함하니 검은 점(●)이고, 오른쪽으로 칠해요.'
+          })]
+        },
+        {
+          q: '수직선에  x < 4  표시',
+          steps: [LD({
+            boundary: 4, include: false, dir: 'left', range: [-1, 9],
+            code: 'boundary-include',
+            note: '4는 제외라 빈 점(○)이고, 왼쪽으로 칠해요.'
+          })]
+        },
+        {
+          q: '"x는 3 이하"',
+          steps: [
+            G('부등호로 쓰면?', {
+              ok: 'x ≤ 3', bad: 'x ≥ 3', code: 'ineq-word-reverse',
+              note: "'이하'는 3을 포함해 작은 쪽이에요.",
+              steps: 'x는 3 이하  →  x ≤ 3'
+            }),
+            LD({
+              boundary: 3, include: true, dir: 'left', range: [-2, 8],
+              code: 'boundary-include',
+              note: '3을 포함하고 작은 쪽 — 3에 ●, 왼쪽으로.'
+            })
+          ]
+        }
+      ]
+    }
+  };
+
+  /* ---------------------------------------------------------------- 난이도
+     1단계(쉬움) / 2단계(도전). 2단계는 위 STAGES 그대로이고,
+     1단계는 EASY 블록이 있는 스테이지의 문항·제한 시간·안내 문구만 바꾼 사본이다.
+     보스 코어는 스테이지 문항 수를 그대로 쓴다(1단계 3개 · 2단계 4개). */
+  var LEVELS = [
+    { id: 1, name: '1단계', tag: '쉬움', note: '제한 시간 넉넉 · 개념 확인 문항 · 보스 코어 3개' },
+    { id: 2, name: '2단계', tag: '도전', note: '기존 난이도 · 원래 문항·제한 시간 · 보스 코어 4개' }
+  ];
+
+  function makeEasy(st) {
+    var e = EASY[st.id];
+    if (!e) return st;
+    var out = {};
+    Object.keys(st).forEach(function (k) { out[k] = st[k]; });
+    out.rounds = e.rounds;
+    if (e.text) out.text = e.text;
+    if (e.tip) out.tip = e.tip;
+    if (e.minutes) out.minutes = e.minutes;
+    if (e.clocks) out.clocks = e.clocks;
+    out.easyOf = st.id;
+    return out;
+  }
+
+  var STAGES_EASY = STAGES.map(makeEasy);
+
+  function stagesFor(lv) { return lv === 1 ? STAGES_EASY : STAGES; }
+  function levelInfo(lv) { return LEVELS[lv === 1 ? 0 : 1]; }
+
   /* ------------------------------------------------------- 무한·타임어택 생성 */
   var SIGN = ['<', '≤', '>', '≥'];
   var OPP = { '<': '>', '≤': '≥', '>': '<', '≥': '≤' };
@@ -463,6 +678,10 @@
     GAME: GAME,
     CODES: CODES,
     STAGES: STAGES,
+    STAGES_EASY: STAGES_EASY,
+    stagesFor: stagesFor,
+    levelInfo: levelInfo,
+    levels: LEVELS,
     TOTAL: TOTAL,
     OPP: OPP,
     genRound: genRound,

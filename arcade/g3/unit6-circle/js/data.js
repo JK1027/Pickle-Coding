@@ -5,6 +5,7 @@
    설계 원본: arcade/docs/grade3-plan.md §1장(공통 기준) · §3.6(Ⅵ단원)
    · 5스테이지 13문항(① 1~3 · ② 4~5 · ③ 6~8 · ④ 9~11 · ⑤ 12~13)
      §3.6 문제표의 문제·정답·대표 오답·오개념·피드백을 그대로 옮겼다.
+   · 난이도: 2단계(도전)=아래 STAGES 원본 13문항 / 1단계(쉬움)=STAGES_EASY 11문항(개념 확인, 보스 1문항)
    · 오개념 코드 11종은 MISCONCEPTIONS(별칭 CODES)에 코드표 그대로 옮겼다.
    · 한 문제 = 한 라운드. 조작 유형(type)
        'perp'    수선 내리기(중심 O에서 현에 수직) → 길이/성질 보기 고르기
@@ -297,6 +298,209 @@
     }
   ];
 
+  /* ==================================================== 1단계(쉬움) · 2단계(도전)
+     2단계(도전)는 위 STAGES 원본 그대로 — 13문항(보스 2문항) · 원래 제한 시간.
+     1단계(쉬움)는 P2님 기준("어려운 문제 보다는 쉽게 개념 확인하는 정도의 문제")대로
+       · 중심에서 현에 내린 수선은 현을 이등분(3 : 4 : 5 직각삼각형) · 중심과 현의 거리
+       · 접선은 접점에서 반지름과 수직(90°), 한 점에서 그은 두 접선의 길이가 같음
+       · 원주각은 중심각의 절반 · 중심각은 원주각의 두 배(직관적 정수 각도), 같은 호의 원주각
+       · 반원에 대한 원주각 90°, 90° 원주각의 빗변은 지름
+     만 11문항(①~④ 각 3·2·3·2문항, ⑤ 보스 1문항)으로 묶는다.
+     내접사각형(마주 보는 각의 합 180°), 접현각, 접선 사각형(90+90+P+O=360°)은 2단계에 그대로 남긴다.
+     보스는 2문항 → 1문항(HP 1)이고, 원주각과 중심각의 2배 관계만 확인한다. */
+  var LEVELS = [
+    { id: 1, name: '1단계', tag: '쉬움', note: '개념 확인 11문항 · 제한 시간 1.5배 · 회전 관용 ±6° · 실수 3번까지 · 보스 1문항' },
+    { id: 2, name: '2단계', tag: '도전', note: '기존 13문항 · 원래 제한 시간 · 회전 관용 ±4° · 실수 2번 · 보스 2문항' }
+  ];
+
+  var EASY = [
+    /* ============================================================ ① 쉬움 · 원의 현 */
+    {
+      minutes: '3분',
+      rounds: [
+        {
+          id: 1, q: '반지름 5 · 거리 3 → 현 AB',
+          prompt: '<b>반지름 5</b>, 중심에서 현까지 <b>거리 3</b> — 현 AB의 길이는?',
+          promptAfter: '수선이 현을 이등분! 반쪽 AH를 구해 <b>현 전체</b>의 길이를 고르세요.',
+          type: 'perp',
+          scene: { kind: 'chord', r: 5, d: 3, mode: 'chord' },
+          choices: [ch('4'), ch('8'), ch('10')], answer: 1,
+          code: 'chord-half-miss',
+          feedback: '수선이 현을 <b>이등분</b>해요. 반쪽이 4이니 전체는 8.',
+          hint: '5² − 3² = 16, 반쪽은 4. 전체는 그 두 배예요.',
+          note: '수선이 현을 이등분 — 반쪽 4, 전체 8.'
+        },
+        {
+          id: 2, q: '지름 10 · 현 8 → 중심까지 거리',
+          prompt: '<b>지름 10</b>인 원에서 현이 <b>8</b> — 중심에서 현까지 거리는?',
+          promptAfter: '반지름 5, 현의 반쪽 4 — <b>중심에서 현까지 거리</b>는?',
+          type: 'perp',
+          scene: { kind: 'chord', r: 5, d: 3, mode: 'distance', chordLabel: '8' },
+          choices: [ch('3'), ch('4'), ch('5')], answer: 0,
+          code: 'chord-half-miss',
+          feedback: '반지름 5, 현의 반쪽 4 → 3 : 4 : 5.',
+          hint: '지름 10 → 반지름 5. 현 8의 반쪽은 4예요.',
+          note: '3 : 4 : 5 직각삼각형 — 거리 3.'
+        },
+        {
+          id: 3, q: '수선은 현을?',
+          prompt: '중심에서 현에 내린 <b>수선</b>은 현을 어떻게 할까요?',
+          promptAfter: '수선의 발이 현의 어디에 닿았나요? 반쪽 두 개를 비교하세요.',
+          type: 'perp',
+          scene: { kind: 'chord', r: 5, d: 3, mode: 'bisect' },
+          choices: [ch('이등분한다'), ch('이등분하지 않는다')], answer: 0,
+          code: 'chord-bisect-prop',
+          feedback: '수선의 발이 현의 중점이 돼요.',
+          hint: '반쪽 두 개의 눈금이 같은지 비교해 보세요.',
+          note: '수선의 발 = 현의 중점 → 이등분.'
+        }
+      ]
+    },
+
+    /* ============================================================ ② 쉬움 · 원의 접선 */
+    {
+      minutes: '3분',
+      rounds: [
+        {
+          id: 4, q: '접선과 반지름이 이루는 각',
+          prompt: '접선과 접점을 지나는 <b>반지름</b>이 이루는 각은?',
+          type: 'reflect',
+          scene: { kind: 'tangentNail' },
+          target: 90, tol: 4, fold: 'none',
+          code: 'tangent-perp-miss',
+          feedback: '접선은 접점에서 반지름과 <b>수직</b>이에요.',
+          hint: '접선을 따라 반대쪽(180°)이 아니라, 반지름 쪽으로 수직인 90°예요.',
+          note: '접선 ⊥ 반지름 — 90°. 수직 못이 박혔어요.'
+        },
+        {
+          id: 5, q: 'PA = 6 → PB',
+          prompt: '외부점 P에서 그은 두 접선 PA, PB — <b>PA = 6</b>일 때 PB는?',
+          promptAfter: '한 점에서 그은 두 접선 — <b>PB</b>의 길이는?',
+          type: 'nail',
+          scene: { kind: 'twoTangents', ratio: 1.72, paLabel: '6' },
+          choices: [ch('6'), ch('12'), ch('3')], answer: 0,
+          code: 'tangent-length-miss',
+          feedback: '한 점에서 그은 두 접선의 길이는 같아요.',
+          hint: '직각삼각형 POA와 POB는 빗변 PO가 같고 다른 한 변이 반지름으로 같아 합동이에요.',
+          note: '두 접선의 길이는 같아요 — PB = 6.'
+        }
+      ]
+    },
+
+    /* ============================================================ ③ 쉬움 · 원주각의 성질 */
+    {
+      minutes: '3분',
+      rounds: [
+        {
+          id: 6, q: '∠AOB = 80° → ∠ACB',
+          prompt: '<b>∠AOB = 80°</b> — 호 AB에 대한 원주각 <b>∠ACB</b>는?',
+          type: 'reflect',
+          scene: { kind: 'half', central: 80 },
+          target: 40, tol: 4, fold: 'half',
+          code: 'inscribed-half-miss',
+          feedback: '원주각은 중심각의 <b>절반</b>이에요.',
+          hint: '80°를 정확히 반으로 접어요.',
+          note: '중심각 80° → 원주각 40°. 광선이 절반으로 접혔어요.'
+        },
+        {
+          id: 7, q: '원주각 30° → 중심각',
+          prompt: '원주각이 <b>30°</b> — 같은 호의 <b>중심각</b>은?',
+          type: 'reflect',
+          scene: { kind: 'double', inscribed: 30 },
+          target: 60, tol: 4, fold: 'double',
+          code: 'inscribed-half-miss',
+          feedback: '중심각은 원주각의 <b>두 배</b>예요.',
+          hint: '중심각은 원주각의 두 배예요. 30°의 두 배!',
+          note: '원주각 30° → 중심각 60°. 광선이 두 배로 펼쳐졌어요.'
+        },
+        {
+          id: 8, q: '같은 호의 두 원주각 40°와 x',
+          prompt: '같은 호에 대한 두 원주각이 <b>40°</b>와 <b>x</b> — x는?',
+          type: 'reflect',
+          scene: { kind: 'sameArc', angle: 40 },
+          target: 40, tol: 4, fold: 'same',
+          code: 'same-arc-miss',
+          feedback: '같은 호의 원주각은 크기가 모두 같아요.',
+          hint: '두 원주각의 꼭짓점 C와 D가 같은 호 AB를 바라봐요.',
+          note: '같은 호 → 원주각이 같아요 — x = 40°.'
+        }
+      ]
+    },
+
+    /* ============================================================ ④ 쉬움 · 원주각의 활용 */
+    {
+      concept: '지름이 만드는 <b>반원의 원주각은 90°</b>. 90° 원주각의 빗변은 그 원의 <b>지름</b>이에요.',
+      text: '원주각의 활용 구역입니다. 지름 위에 반원을 그리고, 90° 원주각이 가리키는 변을 찾아보세요. 한 개념씩 차근차근 확인합니다.',
+      tip: '지름이 만드는 중심각은 180° — 그 절반이 반원의 원주각 90°예요. 90° 원주각의 빗변은 지름!',
+      recap: '반원의 원주각 90°, 90°의 빗변은 지름.',
+      minutes: '2분',
+      rounds: [
+        {
+          id: 9, q: '반원에 대한 원주각',
+          prompt: '<b>반원</b>에 대한 원주각 <b>∠ACB</b>는?',
+          type: 'reflect',
+          scene: { kind: 'semicircle' },
+          target: 90, tol: 4, fold: 'half',
+          code: 'semicircle-miss',
+          feedback: '지름이 만드는 중심각은 180°, 그 절반이 90°.',
+          hint: '지름 AB가 만드는 중심각은 180°예요.',
+          note: '반원의 원주각 = 90°. 180°의 절반이에요.'
+        },
+        {
+          id: 10, q: '∠BAC = 90° → 변 BC',
+          prompt: '<b>∠BAC = 90°</b>인 삼각형이 원에 내접 — 변 <b>BC</b>는?',
+          type: 'pick',
+          scene: { kind: 'thales' },
+          choices: [ch('지름'), ch('반지름'), ch('현 (지름 아님)')], answer: 0,
+          code: 'thales-miss',
+          feedback: '반원의 원주각이 90°이니 BC는 지름이에요.',
+          hint: '원주각 90°는 반원을 바라봐요. 빗변이 원의 중심을 지나요.',
+          note: '90° 원주각의 빗변은 지름 — BC.'
+        }
+      ]
+    },
+
+    /* ============================================================ ⑤ 쉬움 · 보스 (1문항) */
+    {
+      name: '보스 · 원주각 점검', short: '보스 점검', bossName: '원주각 문지기',
+      concept: '원주각은 같은 호의 <b>중심각의 절반</b>, 중심각은 원주각의 <b>두 배</b>. 반원에 대한 원주각은 <b>90°</b>.',
+      text: '마지막 관문입니다. 보스 문지기가 <b>원주각과 중심각</b>을 확인합니다. 원주각 40°의 두 배를 광선으로 펼쳐 문을 여세요.',
+      tip: '점에서 광선을 <b>끌어 돌려</b> 각도를 맞추고 [발사]·Enter. 중심각은 원주각의 두 배예요.',
+      recap: '원주각은 중심각의 절반, 중심각은 원주각의 두 배. 반원의 원주각은 90°.',
+      minutes: '2분',
+      rounds: [
+        {
+          id: 11, q: '원주각 40° → 중심각',
+          prompt: '원주각이 <b>40°</b> — 같은 호의 <b>중심각</b>은?',
+          type: 'reflect',
+          scene: { kind: 'double', inscribed: 40 },
+          target: 80, tol: 4, fold: 'double',
+          code: 'inscribed-half-miss',
+          feedback: '중심각은 원주각의 <b>두 배</b>예요.',
+          hint: '40°의 두 배 — 80°를 펼쳐요.',
+          note: '원주각 40° → 중심각 80°. 광선이 두 배로 펼쳐졌어요.'
+        }
+      ]
+    }
+  ];
+
+  function makeEasy(st, i) {
+    var e = EASY[i];
+    var out = {};
+    Object.keys(st).forEach(function (k) { out[k] = st[k]; });
+    if (e) {
+      ['rounds', 'minutes', 'tip', 'text', 'concept', 'recap', 'name', 'short', 'bossName'].forEach(function (k) {
+        if (e[k] !== undefined) out[k] = e[k];
+      });
+    }
+    out.easyOf = i;
+    return out;
+  }
+
+  var STAGES_EASY = STAGES.map(makeEasy);
+  function stagesFor(lv) { return lv === 1 ? STAGES_EASY : STAGES; }
+  function tierInfo(lv) { return LEVELS[lv === 1 ? 0 : 1]; }
+
   /* --------------------------------------------------------------- 조회 */
   function allRounds() {
     var out = [];
@@ -310,17 +514,25 @@
     for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     return null;
   }
-  function taPool() {
+  function taPool(easy) {
+    var list = easy ? STAGES_EASY : STAGES;
     var out = [];
-    STAGES.forEach(function (st) {
+    list.forEach(function (st) {
       if (st.boss) return;
       st.rounds.forEach(function (r) { out.push(r); });
     });
     return out;
   }
-  function challengePool() {
-    var ids = [1, 7, 8, 12, 13];
-    return ids.map(findRound).filter(Boolean);
+  function challengePool(easy) {
+    var ids = easy ? [1, 4, 7, 8, 9] : [1, 7, 8, 12, 13];
+    var list = easy ? STAGES_EASY : STAGES;
+    var out = [];
+    ids.forEach(function (id) {
+      list.forEach(function (st) {
+        st.rounds.forEach(function (r) { if (r.id === id) out.push(r); });
+      });
+    });
+    return out;
   }
 
   /* ------------------------------------------------------------ 생성기 */
@@ -453,9 +665,91 @@
     return b;
   }
 
-  /* lv 0: 기본 / 1: 응용 / 2: 심화 */
-  function genRound(lv) {
+  /* ---- 1단계(쉬움) 생성 풀 — 개념 확인(중심각/원주각 2배 · 같은 호 · 반원 · 접선)만 ---- */
+  function easyAngleRound(k) {
+    if (k === 'half') {
+      var cen = rnd([40, 60, 80, 100, 120, 140, 160]);
+      var ans = cen / 2;
+      return {
+        id: 1000 + Math.floor(Math.random() * 9000), gen: true, q: '중심각 ' + cen + '° → 원주각',
+        prompt: '<b>∠AOB = ' + cen + '°</b> — 호 AB에 대한 원주각 <b>∠ACB</b>는?',
+        type: 'reflect', scene: { kind: 'half', central: cen },
+        target: ans, tol: 4, fold: 'half', code: 'inscribed-half-miss',
+        feedback: '원주각은 중심각의 <b>절반</b>이에요.',
+        hint: cen + '°를 정확히 반으로 접어요.', note: '중심각 ' + cen + '° → 원주각 ' + ans + '°.'
+      };
+    }
+    if (k === 'double') {
+      var ins = rnd([20, 30, 40, 50, 60]);
+      var ans2 = ins * 2;
+      return {
+        id: 1000 + Math.floor(Math.random() * 9000), gen: true, q: '원주각 ' + ins + '° → 중심각',
+        prompt: '원주각이 <b>' + ins + '°</b> — 같은 호의 <b>중심각</b>은?',
+        type: 'reflect', scene: { kind: 'double', inscribed: ins },
+        target: ans2, tol: 4, fold: 'double', code: 'inscribed-half-miss',
+        feedback: '중심각은 원주각의 <b>두 배</b>예요.',
+        hint: '중심각은 원주각의 두 배예요.', note: '원주각 ' + ins + '° → 중심각 ' + ans2 + '°.'
+      };
+    }
+    if (k === 'same') {
+      var a8 = rnd([20, 30, 40, 50, 60]);
+      return {
+        id: 1000 + Math.floor(Math.random() * 9000), gen: true, q: '같은 호의 두 원주각 ' + a8 + '°와 x',
+        prompt: '같은 호에 대한 두 원주각이 <b>' + a8 + '°</b>와 <b>x</b> — x는?',
+        type: 'reflect', scene: { kind: 'sameArc', angle: a8 },
+        target: a8, tol: 4, fold: 'same', code: 'same-arc-miss',
+        feedback: '같은 호의 원주각은 크기가 모두 같아요.',
+        hint: '두 원주각이 같은 호 AB를 바라봐요.', note: '같은 호 → 원주각이 같아요 — x = ' + a8 + '°.'
+      };
+    }
+    if (k === 'semi') {
+      return {
+        id: 1000 + Math.floor(Math.random() * 9000), gen: true, q: '반원에 대한 원주각',
+        prompt: '<b>반원</b>에 대한 원주각 <b>∠ACB</b>는?',
+        type: 'reflect', scene: { kind: 'semicircle' },
+        target: 90, tol: 4, fold: 'half', code: 'semicircle-miss',
+        feedback: '지름이 만드는 중심각은 180°, 그 절반이 90°.',
+        hint: '지름 AB가 만드는 중심각은 180°예요.', note: '반원의 원주각 = 90°.'
+      };
+    }
+    if (k === 'tangent') {
+      return {
+        id: 1000 + Math.floor(Math.random() * 9000), gen: true, q: '접선과 반지름이 이루는 각',
+        prompt: '접선과 접점을 지나는 <b>반지름</b>이 이루는 각은?',
+        type: 'reflect', scene: { kind: 'tangentNail' },
+        target: 90, tol: 4, fold: 'none', code: 'tangent-perp-miss',
+        feedback: '접선은 접점에서 반지름과 <b>수직</b>이에요.',
+        hint: '반지름 쪽으로 수직인 90°예요.', note: '접선 ⊥ 반지름 — 90°.'
+      };
+    }
+    /* 두 접선의 길이 기본 — PA = n → PB = n */
+    var n = rnd([4, 5, 6, 7, 8, 9, 10]);
+    var chs = shuffleVals([n, n * 2, Math.max(2, Math.round(n / 2))]);
+    return {
+      id: 1000 + Math.floor(Math.random() * 9000), gen: true, q: 'PA = ' + n + ' → PB',
+      prompt: '외부점 P에서 그은 두 접선 PA, PB — <b>PA = ' + n + '</b>일 때 PB는?',
+      promptAfter: '한 점에서 그은 두 접선 — <b>PB</b>의 길이는?',
+      type: 'nail', scene: { kind: 'twoTangents', ratio: 1.72, paLabel: String(n) },
+      choices: chs.map(function (v) { return ch(String(v)); }), answer: chs.indexOf(n),
+      code: 'tangent-length-miss',
+      feedback: '한 점에서 그은 두 접선의 길이는 같아요.',
+      hint: '두 직각삼각형 POA와 POB는 합동이에요.', note: '두 접선의 길이는 같아요 — PB = ' + n + '.'
+    };
+  }
+
+  /* lv 0: 기본 / 1: 응용 / 2: 심화 — easy=true 이면 1단계(쉬움) 개념 확인 풀만 */
+  function genRound(lv, easy) {
     lv = Math.max(0, Math.min(2, lv || 0));
+    if (easy) {
+      var t = Math.random();
+      if (lv === 0) return t < 0.34 ? genChordRound() : easyAngleRound(t < 0.67 ? 'half' : 'double');
+      if (lv === 1) {
+        return t < 0.24 ? genChordRound()
+          : easyAngleRound(t < 0.46 ? 'half' : (t < 0.68 ? 'double' : (t < 0.86 ? 'same' : 'semi')));
+      }
+      return t < 0.18 ? genChordRound()
+        : easyAngleRound(t < 0.36 ? 'half' : (t < 0.54 ? 'double' : (t < 0.7 ? 'same' : (t < 0.84 ? 'semi' : (t < 0.93 ? 'tangent' : 'tlen')))));
+    }
     var r = (lv === 0 && Math.random() < 0.35) ? genChordRound()
       : (Math.random() < 0.14 ? genChordRound() : genAngleRound(lv));
     return r;
@@ -466,6 +760,11 @@
     CODES: CODES,
     MISCONCEPTIONS: MISCONCEPTIONS,
     STAGES: STAGES,
+    STAGES_EASY: STAGES_EASY,
+    TOTAL_EASY: STAGES_EASY.reduce(function (n, st) { return n + st.rounds.length; }, 0),
+    stagesFor: stagesFor,
+    tierInfo: tierInfo,
+    tiers: LEVELS,
     allRounds: allRounds,
     findRound: findRound,
     taPool: taPool,

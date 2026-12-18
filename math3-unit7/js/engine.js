@@ -4946,7 +4946,16 @@
           ov.textContent = "겹쳐서 보는 중";
           Sound.sfx.paper();
           const note = wrap.querySelector(".overlay-note");
-          if (note) note.innerHTML = "두 벌을 같은 자리에 겹쳤습니다 · 평균이 같아도 <b>폭</b>이 다릅니다";
+          if (note) {
+            const ss = step.sets || [];
+            const sameMean = ss.length >= 2 && ss.every((x) => x.mean === ss[0].mean);
+            const sameSd = ss.length >= 2 && ss.every((x) => x.sd === ss[0].sd);
+            note.innerHTML = (sameMean && !sameSd)
+              ? "두 벌을 같은 자리에 겹쳤습니다 · 평균이 같아도 <b>폭</b>이 다릅니다"
+              : (!sameMean && sameSd)
+                ? "두 벌을 같은 자리에 겹쳤습니다 · 평균은 달라도 <b>폭</b>은 같습니다"
+                : "두 벌을 같은 자리에 겹쳤습니다 · 평균과 폭을 함께 봅니다";
+          }
           lockOpts(false);
         });
       } else {

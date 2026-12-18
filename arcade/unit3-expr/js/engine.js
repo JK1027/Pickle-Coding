@@ -596,9 +596,14 @@
       el.shop_box.setAttribute('data-level', String(info.lv));
     }
     if (el.shop_box) el.shop_box.classList.toggle('filling', filling);
-    var lvTxt = info.icon + ' Lv.' + info.lv + ' ' + info.name;
+    /* 360·390처럼 좁은 화면에서는 공방 박스가 90px 남짓이라 이름까지 넣으면
+       'Lv.1 작은 공방'이 세 줄로 쪼개지고 다음 성장 문구는 잘린다.
+       좁을 때는 아이콘+레벨만, 다음 성장은 '아이콘 남은주문'으로 줄인다. */
+    var narrowShop = fin(view.w, 0) > 0 && view.w <= 440;
+    var lvTxt = narrowShop ? (info.icon + ' Lv.' + info.lv)
+      : (info.icon + ' Lv.' + info.lv + ' ' + info.name);
     if (el.shop_lv && el.shop_lv.textContent !== lvTxt) el.shop_lv.textContent = lvTxt;
-    var coinTxt = '🪙 ' + Math.floor(fin(shop.shown, 0));
+    var coinTxt = (narrowShop ? '🪙' : '🪙 ') + Math.floor(fin(shop.shown, 0));
     if (el.shop_coins && el.shop_coins.textContent !== coinTxt) el.shop_coins.textContent = coinTxt;
     var progFrac = next ? clamp((shop.shown - info.need) / (next.need - info.need), 0, 1) : 1;
     if (el.shop_prog_fill) {
@@ -635,10 +640,12 @@
       var avgGain = shop.served > 0 ? clamp(shop.coins / shop.served, 16, 34) : 24;
       var ordersLeft = next ? Math.max(1, Math.ceil(remain / avgGain)) : 0;
       var nextTxt = !next
-        ? '👑 최고 등급 · 왕관 공방 완성!'
-        : (progFrac >= 0.8
-          ? ('✨ 🪙' + remain + '만 더! ' + next.icon + ' ' + next.unlock + '이 생겨요')
-          : ('Lv.' + next.lv + ' ' + next.icon + ' ' + next.unlock + '까지 🪙' + remain + '·약' + ordersLeft + '주문'));
+        ? (narrowShop ? '👑 완성!' : '👑 최고 등급 · 왕관 공방 완성!')
+        : (narrowShop
+          ? (progFrac >= 0.8 ? ('✨ 🪙' + remain + '만 더!') : (next.icon + ' ' + ordersLeft + '주문'))
+          : (progFrac >= 0.8
+            ? ('✨ 🪙' + remain + '만 더! ' + next.icon + ' ' + next.unlock + '이 생겨요')
+            : ('Lv.' + next.lv + ' ' + next.icon + ' ' + next.unlock + '까지 🪙' + remain + '·약' + ordersLeft + '주문')));
       if (el.shop_next.textContent !== nextTxt) el.shop_next.textContent = nextTxt;
     }
     var flash = (shop.flash && R && shop.flash.round === R) ? shop.flash : null;
@@ -7455,7 +7462,7 @@
       setHtml(el.side_progress, progTop);
     }
     if (el.side_run) {
-      var acc = run && run.total ? Math.round((run.firstTry / run.total) * 100) : 0;
+      var acc = run && run.total ? pctOf(run.firstTry / run.total) : 0;
       setHtml(el.side_run,
         '<div class="pk-stat"><span>서빙</span><b>' + (run ? run.correct : 0) + '</b></div>' +
         '<div class="pk-stat"><span>첫 시도 정답</span><b>' + acc + '<small>%</small></b></div>' +
@@ -7573,6 +7580,13 @@
   }
   /* 첫 시도 정확도 → 별 1~3개 (등급 기준과 같은 문턱, 최소 1개는 보장) */
   function starsFor(acc) { return acc >= 0.92 ? 3 : (acc >= 0.78 ? 2 : 1); }
+  /* 표시 %와 별·등급 문턱을 같은 자로 잰다 — 11/12(91.67%)를 92%로 반올림해
+     보여 주면서 별 2개를 주면 '92%인데 왜 2개지?'가 된다. 내림으로 통일해
+     화면에 적힌 %가 문턱에 닿았을 때만 그 등급·별이 나오게 한다. */
+  function pctOf(acc) {
+    var v = (isFinite(acc) ? acc : 0) * 100;
+    return Math.max(0, Math.min(100, Math.floor(v + 1e-9)));
+  }
   function starsHtml(acc) {
     var n = starsFor(acc), out = '';
     for (var i = 0; i < 3; i++) out += i < n ? '★' : '<span class="off">★</span>';
@@ -7704,7 +7718,7 @@
     el.clear_title.textContent = st.badge + ' ' + st.short + ' 클리어!' + (last ? ' 모든 주문 완료' : '');
     if (el.clear_stars) {
       el.clear_stars.innerHTML = starsHtml(acc);
-      el.clear_stars.setAttribute('aria-label', '별 ' + starsFor(acc) + '개 (첫 시도 정답률 ' + Math.round(acc * 100) + '%)');
+      el.clear_stars.setAttribute('aria-label', '별 ' + starsFor(acc) + '개 (첫 시도 정답률 ' + pctOf(acc) + '%)');
     }
     if (el.clear_goal) {
       el.clear_goal.innerHTML = (acc >= 0.92 ? '🏆 완벽에 가까워요! ' : (acc >= 0.78 ? '🎉 목표 달성! ' : '✓ 클리어했어요. '))
@@ -7718,7 +7732,7 @@
     el.clear_rows.innerHTML =
       '<div><span>이번 스테이지 점수</span><b>' + (stageScore > 0 ? '+' : '') + fmtNum(stageScore) + '<em>점</em></b></div>' +
       '<div><span>누적 점수</span><b>' + fmtNum(S.score) + '<em>점</em></b></div>' +
-      '<div><span>첫 시도 정답</span><b>' + ss.firstTry + '/' + ss.total + '<em>' + Math.round(acc * 100) + '%</em></b></div>' +
+      '<div><span>첫 시도 정답</span><b>' + ss.firstTry + '/' + ss.total + '<em>' + pctOf(acc) + '%</em></b></div>' +
       '<div><span>서빙 완료</span><b>' + ss.correct + '/' + ss.total + '</b></div>' +
       '<div><span>최대 콤보</span><b>' + S.maxCombo + '<em>연속</em></b></div>' +
       '<div><span>공방 성장 (누적)</span><b>Lv.' + (S.shop ? S.shop.level : 1) + '<em>🪙' + fmtNum(S.shop ? S.shop.coins : 0) + '</em></b></div>';
@@ -7934,7 +7948,7 @@
       el.report_head.innerHTML = esc(mode === 'campaign' ? '수업 마무리 리포트'
         : (mode === 'timeattack' ? '60초 타임어택 리포트' : '무한 웨이브 리포트')) +
         '<small>' + esc(D.unitLabel) + ' · ' + modeSummary +
-        ' · 첫 시도 ' + run.firstTry + '/' + denom + ' (' + Math.round(acc * 100) + '%)</small>';
+        ' · 첫 시도 ' + run.firstTry + '/' + denom + ' (' + pctOf(acc) + '%)</small>';
     }
     /* 다음 목표 — 실제 발생 스테이지로 연결하고, 잴 수 있는 단위(주문 수)로 적는다.
        예전에는 데이터 빈도로 추정한 스테이지로 보냈고(보스에서 틀려도 ①로),
@@ -8073,7 +8087,7 @@
         '<div class="cert-grade" data-grade="' + grade + '">' + grade + '</div>' +
         '<div class="cert-score">' + fmtNum(S.score) + '<span>점</span></div>' +
         '<div class="cert-rows">' +
-          '<div><span>첫 시도 정답 ' + run.firstTry + '/' + denom + '</span><b>' + Math.round(acc * 100) + '%</b></div>' +
+          '<div><span>첫 시도 정답 ' + run.firstTry + '/' + denom + '</span><b>' + pctOf(acc) + '%</b></div>' +
           (mode === 'timeattack'
             ? '<div><span>60초 서빙</span><b>' + run.correct + '<em style="font-style:normal;font-size:11.5px;color:var(--pk-soft);margin-left:2px">개</em></b></div>'
             : '<div><span>서빙 완료</span><b>' + run.correct + '/' + denom + '</b></div>') +
@@ -8092,7 +8106,7 @@
     el.report_best.textContent = (best.score
       ? modeLabel + ' 개인 최고 ' + fmtNum(best.score) + '점' +
         (best.grade ? ' · ' + best.grade + '등급' : '') +
-        (typeof best.accuracy === 'number' ? ' · 첫 시도 ' + Math.round(best.accuracy * 100) + '%' : '') + ' — '
+        (typeof best.accuracy === 'number' ? ' · 첫 시도 ' + pctOf(best.accuracy) + '%' : '') + ' — '
       : '') + '기록은 이 기기에만 저장돼요. 점수는 나 자신의 최고 기록과만 비교해요.';
   }
 
@@ -8153,7 +8167,7 @@
           (taTierReached(slot.served) ? ' · ' + taTierReached(slot.served).label : '')
         : (kind === 'endless' && slot.wave
           ? '최고 웨이브 ' + slot.wave + (slot.survive ? ' · 생존 ' + fmtClock(slot.survive) : '')
-          : (typeof slot.accuracy === 'number' ? '첫 시도 ' + Math.round(slot.accuracy * 100) + '%' : '기록 있음'));
+          : (typeof slot.accuracy === 'number' ? '첫 시도 ' + pctOf(slot.accuracy) + '%' : '기록 있음'));
       return '<div><span>' + label + ' 최고</span><b>' + fmtNum(slot.score) + '점' +
         (slot.grade ? '<em>' + esc(slot.grade) + '등급</em>' : '') + '</b><small>' + small + '</small></div>';
     }

@@ -1884,6 +1884,7 @@
   }
 
   /* ------------------------------------------------------------------ 루프 */
+  var lastTitleTs = 0;
   function frame(ts) {
     requestAnimationFrame(frame);
     if (!lastTs) lastTs = ts;
@@ -1893,6 +1894,9 @@
       if (S.phase === 'run' && !paused) update(dt);
       render();
     } else if (screen === 'title' && tctx && el.cv_title) {
+      /* 타이틀 미리보기는 장식 — 40fps면 충분하고, 앱을 열어 둔 동안의 발열을 줄인다 */
+      if (ts - lastTitleTs < 25) return;
+      lastTitleTs = ts;
       var w = el.cv_title._w || 320, h = el.cv_title._h || 320;
       A.drawTitle(tctx, w, h, ts / 1000);
     }

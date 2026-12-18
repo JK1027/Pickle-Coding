@@ -156,12 +156,17 @@
     c.clip();
     if (ok) {
       var iw = im.naturalWidth, ih = im.naturalHeight;
-      var s = Math.max(pw / iw, ph / ih) * 1.10;
-      var dw = iw * s, dh = ih * s;
-      c.save();
-      try { c.filter = 'blur(' + Math.max(3, Math.round(Math.min(pw, ph) * 0.012)) + 'px) saturate(1.12) brightness(1.04)'; } catch (e) {}
-      c.drawImage(im, G2.px + (pw - dw) / 2, G2.py + (ph - dh) / 2, dw, dh);
-      c.restore();
+      /* 흐린 배경은 반해상도에서 굽고 확대한다 — 어차피 블러라 차이가 없고,
+         첫 베젤 굽기(70ms대 long task)가 1/4로 줄어든다. */
+      var k = 0.5;
+      var bw = Math.max(32, Math.round(pw * k)), bh = Math.max(32, Math.round(ph * k));
+      var tmp = document.createElement('canvas');
+      tmp.width = bw; tmp.height = bh;
+      var tc = tmp.getContext('2d');
+      try { tc.filter = 'blur(' + Math.max(2, Math.round(Math.min(pw, ph) * 0.012 * k)) + 'px) saturate(1.12) brightness(1.04)'; } catch (e) {}
+      var s2 = Math.max(bw / iw, bh / ih) * 1.10;
+      tc.drawImage(im, (bw - iw * s2) / 2, (bh - ih * s2) / 2, iw * s2, ih * s2);
+      c.drawImage(tmp, G2.px, G2.py, pw, ph);
     } else {
       var g = c.createLinearGradient(0, G2.py, 0, G2.py + ph);
       g.addColorStop(0, '#d8f2ff');

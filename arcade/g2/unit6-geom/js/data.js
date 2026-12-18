@@ -3,7 +3,9 @@
    중2 수학 Ⅵ단원 · 삼각형과 사각형의 성질
    --------------------------------------------------------------------------
    설계 원본: arcade/docs/grade2-plan.md §1장(공통 기준) · §3.6(Ⅵ단원)
-   · 5스테이지 17문항 — §3.6 문제표의 수치·정답·대표 오답·오개념·피드백을 그대로 쓴다.
+   · 5스테이지 17문항 — §3.6 문제표의 수치·정답·대표 오답·오개념·피드백을 그대로 쓴다(2단계 도전).
+   · 1단계(쉬움)는 EASY 사본 16문항(⑤ 보스 4문항) — 이등변삼각형 성질·RHA/RHS·외심·내심·
+     사각형 조건을 한 번씩만 확인하는 기본 개념 문항.
    · 스테이지 배분: ① 1~3 · ② 4~6 · ③ 7~9 · ④ 10~12 · ⑤ 13~17
    · 한 라운드 = 1개의 '스텝'. 스텝 여섯 가지:
        fold    — 이등변삼각형 조각을 접어 밑각을 확인하고 각도를 고른다   (①)
@@ -388,8 +390,266 @@
     }
   ];
 
+  /* ================================================== 1단계(쉬움) — 개념 확인
+     P2님 기준 "어려운 문제보다 쉽게 개념 확인하는 정도"에 맞춘 사본.
+     · ① 이등변삼각형: 80°·70° 같은 한 번에 나눠떨어지는 각 + "두 밑각은 같다" 판정
+     · ② 합동: RHA·RHS 이름 붙이기만 (SSA 함정은 2단계에 남긴다)
+     · ③ 외심: 직각삼각형 빗변의 중점 · OA=OB=OC · 예각삼각형은 안쪽(둔각은 2단계)
+     · ④ 내심: 각의 이등분선 교점 · 세 변까지 같은 거리 · 항상 안쪽
+     · ⑤ 보스: 이웃각 180° · 대각선 이등분 · 이웃한 두 변 · 한 각 90° (대각선 수직은 2단계) */
+  var EASY = [
+    /* ================================================================ ① */
+    {
+      minutes: '3분',
+      rounds: [
+        {
+          q: '이등변삼각형의 꼭지각이 80°일 때 한 밑각',
+          tri: { apex: 80, base: 50 },
+          steps: [{
+            type: 'fold', ask: '꼭지각이 80° — 한 밑각은 몇 도일까요?',
+            given: 'apex', tri: { apex: 80, base: 50 },
+            cards: [C(50), C(80, 'isosceles-sum'), C(100, 'isosceles-sum')],
+            code: 'isosceles-sum',
+            note: '(180° − 80°) ÷ 2 = 50°. 두 밑각은 늘 같아요.',
+            steps: '180° − 80° = 100°  →  100° ÷ 2 = 50°'
+          }]
+        },
+        {
+          q: '이등변삼각형의 한 밑각이 70°일 때 꼭지각',
+          tri: { apex: 40, base: 70 },
+          steps: [{
+            type: 'fold', ask: '한 밑각이 70° — 꼭지각은 몇 도일까요?',
+            given: 'base', tri: { apex: 40, base: 70 },
+            cards: [C(40), C(70, 'isosceles-sum'), C(110, 'isosceles-sum')],
+            code: 'isosceles-sum',
+            note: '밑각 두 개가 140°, 남은 것이 꼭지각이에요.',
+            steps: '70° × 2 = 140°  →  180° − 140° = 40°'
+          }]
+        },
+        {
+          q: '이등변삼각형의 두 밑각의 크기는 같다',
+          steps: [{
+            type: 'verdict', ask: '이등변삼각형의 두 밑각의 크기는 같다 — 참일까요?',
+            visual: 'iso-bisector', tri: { apex: 40, base: 70 },
+            opts: [O('참 — 접으면 두 밑각이 겹쳐요'), O('거짓 — 꼭지각만 커요', 'isosceles-sum')],
+            code: 'isosceles-sum',
+            note: '이등변삼각형은 두 밑각이 늘 같아요.',
+            steps: '이등변삼각형  →  두 밑각이 같음'
+          }]
+        }
+      ]
+    },
+    /* ================================================================ ② */
+    {
+      rounds: [
+        {
+          q: '직각과 빗변, 한 예각이 같으면 두 직각삼각형은',
+          steps: [{
+            type: 'piece', ask: '직각 · 빗변 · 한 예각이 같은 조각 — 다리에 끼울까요?',
+            parts: 'hyp-angle',
+            opts: [O('합동 — RHA'), O('합동이 아님', 'right-congruence-miss'), O('합동 — RHS', 'right-congruence-miss')],
+            code: 'right-congruence-miss',
+            note: '직각 + 빗변 + 예각이면 RHA 합동이에요.',
+            steps: '직각 · 빗변 · 예각 같음  →  RHA'
+          }]
+        },
+        {
+          q: '직각과 빗변, 한 변이 같으면 두 직각삼각형은',
+          steps: [{
+            type: 'piece', ask: '직각 · 빗변 · 한 변이 같은 조각 — 다리에 끼울까요?',
+            parts: 'hyp-side',
+            opts: [O('합동 — RHS'), O('합동이 아님', 'right-congruence-miss'), O('합동 — RHA', 'right-congruence-miss')],
+            code: 'right-congruence-miss',
+            note: '직각 + 빗변 + 한 변이면 RHS 합동이에요.',
+            steps: '직각 · 빗변 · 한 변 같음  →  RHS'
+          }]
+        },
+        {
+          q: '빗변과 예각이 같을 때의 합동 이름',
+          steps: [{
+            type: 'piece', ask: '직각 · 빗변 · 예각 — 이 합동의 이름은?',
+            parts: 'hyp-angle', hideCap: true,
+            opts: [O('RHA'), O('RHS', 'right-congruence-miss'), O('SAS', 'right-congruence-miss')],
+            code: 'right-congruence-miss',
+            note: 'R은 직각, H는 빗변, A는 각이에요.',
+            steps: 'Right angle · Hypotenuse · Angle  →  RHA'
+          }]
+        }
+      ]
+    },
+    /* ================================================================ ③ */
+    {
+      rounds: [
+        {
+          q: '직각삼각형의 외심의 위치',
+          steps: [{
+            type: 'compass', ask: '직각삼각형의 외심 — 어느 못에 컴퍼스를 대야 할까요?',
+            tri: 'right', center: 'circum',
+            spots: [
+              { key: 'mid-hyp', label: '빗변의 중점', ok: true },
+              { key: 'vertex-right', label: '직각 꼭짓점' },
+              { key: 'inside', label: '삼각형 안쪽 점' }
+            ],
+            code: 'circumcenter-position',
+            note: '직각삼각형의 외심은 늘 빗변의 중점이에요.',
+            steps: '빗변의 중점  →  외심'
+          }]
+        },
+        {
+          q: '외심 O에서 OA = 5일 때 OB, OC',
+          steps: [{
+            type: 'value', ask: 'OA = 5일 때, OB와 OC는 얼마일까요?',
+            visual: 'circum-dist',
+            cards: [C('5', '', '둘 다 5'), C('2.5', 'circumcenter-distance', '둘 다 2.5'), C('10', 'circumcenter-distance', '둘 다 10')],
+            code: 'circumcenter-distance',
+            note: '외심은 세 꼭짓점에서 거리가 같아요.',
+            steps: 'OA = OB = OC = 5'
+          }]
+        },
+        {
+          q: '예각삼각형의 외심의 위치',
+          steps: [{
+            type: 'compass', ask: '예각삼각형의 외심 — 어느 못에 컴퍼스를 대야 할까요?',
+            tri: 'acute', center: 'circum',
+            spots: [
+              { key: 'circum', label: '삼각형 안쪽 중심', ok: true },
+              { key: 'outside', label: '삼각형 바깥 아래' },
+              { key: 'vertex-left', label: '한 꼭짓점' }
+            ],
+            code: 'circumcenter-position',
+            note: '예각삼각형의 외심은 삼각형 안에 있어요.',
+            steps: '예각삼각형  →  외심은 안쪽'
+          }]
+        }
+      ]
+    },
+    /* ================================================================ ④ */
+    {
+      rounds: [
+        {
+          q: '내심은 세 각의 이등분선의 교점인가',
+          steps: [{
+            type: 'verdict', ask: '내심은 세 각의 이등분선이 만나는 점일까요?',
+            visual: 'incent-bisectors',
+            opts: [O('그렇다 — 세 각을 반으로 나눈 선의 교점'), O('아니다 — 세 변의 수직이등분선 교점', 'incenter-prop')],
+            code: 'incenter-prop',
+            note: '내심은 세 각을 반으로 나누는 선의 교점이에요.',
+            steps: '내심 = 세 각의 이등분선 교점'
+          }]
+        },
+        {
+          q: '내심에서 한 변까지 거리가 2일 때 다른 두 변까지 거리',
+          steps: [{
+            type: 'value', ask: '한 변까지 거리가 2 — 다른 두 변까지는 얼마일까요?',
+            visual: 'incent-dist',
+            cards: [C('2', '', '둘 다 2'), C('4', 'incenter-distance', '둘 다 4'), C('1', 'incenter-distance', '둘 다 1')],
+            code: 'incenter-distance',
+            note: '내심은 세 변에서 거리가 같아요.',
+            steps: '세 변까지 거리 = 2, 2, 2'
+          }]
+        },
+        {
+          q: '내심의 위치',
+          steps: [{
+            type: 'verdict', ask: '내심은 어디에 있을까요?',
+            visual: 'incent-inside',
+            opts: [O('항상 삼각형 안쪽'), O('삼각형 바깥일 수 있다', 'center-confuse')],
+            code: 'center-confuse',
+            note: '내심은 늘 삼각형 안에 있어요.',
+            steps: '내심  →  언제나 삼각형 내부'
+          }]
+        }
+      ]
+    },
+    /* ================================================================ ⑤ 보스 */
+    {
+      minutes: '4분',
+      rounds: [
+        {
+          q: '평행사변형에서 ∠A = 60°일 때 ∠B',
+          steps: [{
+            type: 'value', ask: '∠A = 60° — 이웃한 ∠B는 몇 도일까요?',
+            visual: 'quad-angle', a: 60,
+            cards: [C(120), C(60, 'adjacent-angle'), C(140, 'adjacent-angle')],
+            code: 'adjacent-angle',
+            note: '이웃한 두 각의 합은 180°예요.',
+            steps: '180° − 60° = 120°'
+          }]
+        },
+        {
+          q: '두 대각선이 서로 다른 것을 이등분하는 사각형',
+          steps: [{
+            type: 'stamp', ask: '대각선이 서로를 이등분하는 사각형은?',
+            from: '사각형', condition: '두 대각선이 서로 다른 것을 이등분한다',
+            morph: 'para',
+            cards: [O('평행사변형'), O('사다리꼴', 'quad-condition-miss'), O('마름모만 된다', 'quad-condition-miss')],
+            code: 'quad-condition-miss',
+            note: '그 성질이 바로 평행사변형의 조건이에요.',
+            steps: '대각선이 서로를 이등분  →  평행사변형'
+          }]
+        },
+        {
+          q: '평행사변형에서 이웃한 두 변의 길이가 같으면',
+          steps: [{
+            type: 'stamp', ask: '이웃한 두 변이 같아지면 어떤 도형이 될까요?',
+            from: '평행사변형', condition: '이웃한 두 변의 길이가 같다',
+            morph: 'rhombus',
+            cards: [
+              O('마름모 — 네 변이 모두 같다'),
+              O('직사각형 — 네 각이 직각이다', 'rhombus-condition'),
+              O('사다리꼴 — 한 쌍만 평행', 'quad-condition-miss')
+            ],
+            code: 'rhombus-condition',
+            note: '네 변이 모두 같아지는 순간 마름모예요.',
+            steps: '평행사변형 + 이웃한 두 변 같음  →  마름모'
+          }]
+        },
+        {
+          q: '평행사변형에서 한 각이 90°이면',
+          steps: [{
+            type: 'stamp', ask: '한 각이 90°가 되면 어떤 도형이 될까요?',
+            from: '평행사변형', condition: '한 각이 90°이다',
+            morph: 'rect',
+            cards: [
+              O('직사각형 — 네 각이 모두 직각'),
+              O('마름모 — 네 변이 모두 같다', 'rect-condition'),
+              O('정사각형 — 네 변도 같아진다', 'rect-condition')
+            ],
+            code: 'rect-condition',
+            note: '직각이 하나 생기면 나머지도 모두 직각이 돼요.',
+            steps: '평행사변형 + 한 각 90°  →  직사각형'
+          }]
+        }
+      ]
+    }
+  ];
+
+  var LEVELS = [
+    { id: 1, name: '1단계', tag: '쉬움', note: '개념 확인 문항 · 제한 시간 1.4배 · 목재 한 칸 더 · 보스 4문항' },
+    { id: 2, name: '2단계', tag: '도전', note: '기존 문항 · 원래 제한 시간 · 목재 4칸 · 보스 5문항' }
+  ];
+
+  function makeEasy(st, i) {
+    var e = EASY[i];
+    if (!e) return st;
+    var out = {};
+    Object.keys(st).forEach(function (k) { out[k] = st[k]; });
+    if (e.rounds) out.rounds = e.rounds;
+    if (e.minutes) out.minutes = e.minutes;
+    if (e.tip) out.tip = e.tip;
+    out.easyOf = i;
+    return out;
+  }
+
+  var STAGES_EASY = STAGES.map(makeEasy);
+  function stagesFor(lv) { return lv === 1 ? STAGES_EASY : STAGES; }
+  function levelInfo(lv) { return LEVELS[lv === 1 ? 0 : 1]; }
+
   var TOTAL = 0;
   STAGES.forEach(function (st) { TOTAL += st.rounds.length; });
+  var TOTAL_EASY = 0;
+  STAGES_EASY.forEach(function (st) { TOTAL_EASY += st.rounds.length; });
+  function totalFor(lv) { return lv === 1 ? TOTAL_EASY : TOTAL; }
 
   /* ==================================================== 무한·타임어택 생성 */
   function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
@@ -429,9 +689,9 @@
     };
   }
 
-  /* ② 직각삼각형 합동 */
-  function genPiece() {
-    var kind = pick(['hyp-angle', 'hyp-side', 'hyp-noninc']);
+  /* ② 직각삼각형 합동 — only 를 주면 그 종류만 (1단계(쉬움) 생성 풀용) */
+  function genPiece(only) {
+    var kind = only || pick(['hyp-angle', 'hyp-side', 'hyp-noninc']);
     if (kind === 'hyp-angle') {
       return {
         q: '빗변과 한 예각이 같으면 두 직각삼각형은',
@@ -468,9 +728,9 @@
     };
   }
 
-  /* ③④ 외심·내심 */
-  function genCompass() {
-    var which = pick(['circum-right', 'circum-obtuse', 'circum-acute', 'incent']);
+  /* ③④ 외심·내심 — only 를 주면 그 종류만 (1단계(쉬움) 생성 풀용) */
+  function genCompass(only) {
+    var which = only || pick(['circum-right', 'circum-obtuse', 'circum-acute', 'incent']);
     if (which === 'incent') {
       return {
         q: '내심의 위치 — 세 변에서 같은 거리인 점',
@@ -608,7 +868,21 @@
     };
   }
 
-  function genRound(level) {
+  /* 1단계(쉬움) 생성 풀 — 둔각삼각형 외심·SSA 함정처럼 헷갈리는 종류는 2단계에 남긴다 */
+  function genEasyRound() {
+    var bag = [
+      genFold,
+      genFold,
+      function () { return genCompass(pick(['circum-right', 'incent'])); },
+      function () { return genPiece(pick(['hyp-angle', 'hyp-side'])); },
+      genStamp
+    ];
+    return pick(bag)();
+  }
+
+  /* level 0~2 — easy=true 이면 1단계(쉬움) 생성 풀(개념 확인 종류만) */
+  function genRound(level, easy) {
+    if (easy) return genEasyRound();
     var bag;
     if (level <= 0) bag = [genFold, genFold, genPiece];
     else if (level === 1) bag = [genPiece, genCompass, genFold, genStamp];
@@ -617,7 +891,8 @@
   }
 
   global.GEOM = {
-    GAME: GAME, CODES: CODES, STAGES: STAGES, TOTAL: TOTAL,
+    GAME: GAME, CODES: CODES, STAGES: STAGES, STAGES_EASY: STAGES_EASY, TOTAL: TOTAL, TOTAL_EASY: TOTAL_EASY,
+    stagesFor: stagesFor, levelInfo: levelInfo, totalFor: totalFor, levels: LEVELS,
     genRound: genRound
   };
 })(window);

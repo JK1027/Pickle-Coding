@@ -818,15 +818,17 @@
       ctx.restore();
     }
 
-    /* 부품 설명 */
+    /* 부품 설명 — st.hideCap 이면 숨긴다(정답을 직접 묻는 문항용) */
     var cap = parts === 'hyp-angle' ? '빗변 + 한 예각 (RHA)' : (parts === 'hyp-side' ? '빗변 + 한 변 (RHS)' : '빗변 + 한 변 + 그 변이 아닌 각');
     var rule = parts === 'hyp-angle' ? '직각 · 빗변 · 예각 → RHA 합동'
       : (parts === 'hyp-side' ? '직각 · 빗변 · 한 변 → RHS 합동' : '끼인각이 아니면 두 가지로 갈라져 합동이 아님');
     var capY = corner.y + beamW + Math.max(12, r.h * 0.06);
-    mtx(ctx, cap, bx + bw * 0.5, capY, clamp(r.h * 0.055, 8.5, 12),
-      parts === 'hyp-noninc' ? '#c23a55' : '#3a6a86', 800, 'center', bw * 1.3, 7);
-    mtx(ctx, rule, bx + bw * 0.5, capY + clamp(r.h * 0.075, 11, 17), clamp(r.h * 0.048, 8, 11),
-      '#7d8da6', 700, 'center', bw * 1.3, 6.5);
+    if (!st.hideCap) {
+      mtx(ctx, cap, bx + bw * 0.5, capY, clamp(r.h * 0.055, 8.5, 12),
+        parts === 'hyp-noninc' ? '#c23a55' : '#3a6a86', 800, 'center', bw * 1.3, 7);
+      mtx(ctx, rule, bx + bw * 0.5, capY + clamp(r.h * 0.075, 11, 17), clamp(r.h * 0.048, 8, 11),
+        '#7d8da6', 700, 'center', bw * 1.3, 6.5);
+    }
 
     /* SSA — 두 가지 삼각형이 생긴다 */
     if (parts === 'hyp-noninc' && phase === 'ok') {

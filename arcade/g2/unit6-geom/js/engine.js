@@ -6,7 +6,8 @@
    · compass : 컴퍼스로 외심·내심을 찾아 원을 그린다
    · stamp   : 성질 카드를 찍어 평행사변형을 진화시킨다
    · 성질을 맞힐 때마다 다리 버팀대가 박히고 건물이 자란다 (쉘터)
-   · 모드: 수업(캠페인 5스테이지 17문항) · 60초 타임어택 · 무한 · 챌린지 · 기록실
+   · 모드: 수업(캠페인 5스테이지 17문항, 1단계 쉬움 16문항) · 60초 타임어택 · 무한 · 챌린지 · 기록실
+   · 난이도: 타이틀에서 1단계(쉬움, 기본) / 2단계(도전, 기존) 잠금 없이 선택(중2 다른 단원과 같은 .dp-chip)
    ========================================================================== */
 (function () {
   'use strict';
@@ -29,13 +30,14 @@
     'btn-resume', 'btn-pause-restart', 'btn-pause-sound', 'btn-pause-exit',
     'report-mount', 'report-cert', 'report-best', 'record-ribbon', 'btn-report-again', 'btn-report-stage',
     'btn-report-home', 'records-mount', 'btn-records-back', 'btn-records-campaign', 'btn-records-ta',
-    'btn-records-clear'].forEach(function (k) { el[k.replace(/-/g, '_')] = $(k); });
+    'btn-records-clear', 'diff-pick', 'diff-note', 'hud-lv', 'help-level'].forEach(function (k) { el[k.replace(/-/g, '_')] = $(k); });
 
   var ctx = el.cv.getContext('2d');
   var tctx = el.cv_title ? el.cv_title.getContext('2d') : null;
 
   var screen = 'title';
   var mode = 'campaign';
+  var level = 1;   /* 지금 고른 난이도 — 1단계(쉬움, 기본) / 2단계(도전, 기존) */
   var S = null, run = null;
   var save = null;
   var view = { w: 360, h: 620, dpr: 1, tall: true };
@@ -45,7 +47,7 @@
   /* ------------------------------------------------------------------ save */
   function defaultSave() {
     return {
-      version: SAVE_VERSION, stage: 0, cleared: false, plays: 0,
+      version: SAVE_VERSION, level: 1, levelPicked: false, stage: 0, cleared: false, plays: 0,
       best: {}, ta: {}, endless: {}, challenge: {}, stageBest: {}, misses: {}, updatedAt: ''
     };
   }
@@ -54,6 +56,8 @@
     save = defaultSave();
     if (raw && typeof raw === 'object') {
       save.version = SAVE_VERSION;
+      save.level = raw.level === 2 ? 2 : 1;
+      save.levelPicked = !!raw.levelPicked;
       save.stage = Math.max(0, Math.min(D.STAGES.length, parseInt(raw.stage, 10) || 0));
       save.cleared = !!raw.cleared;
       save.plays = parseInt(raw.plays, 10) || 0;
@@ -65,12 +69,22 @@
       save.misses = raw.misses || {};
       save.updatedAt = raw.updatedAt || '';
     }
+    /* 기본은 1단계(쉬움) — 타이틀에서 2단계를 직접 고른 기록(levelPicked)이 있을 때만 2단계로 기억한다. */
+    level = (save.levelPicked && save.level === 2) ? 2 : 1;
   }
   function writeSave() {
     save.version = SAVE_VERSION;
     save.updatedAt = window.ArcadeSave.nowIso();
     window.ArcadeSave.write(KEY, save);
   }
+
+  /* --------------------------------------------------- 난이도 1단계 / 2단계
+     1단계(쉬움)는 data.js의 사본(STAGES_EASY)과 개념 확인 생성 풀을 쓰고,
+     제한 시간은 1.4배, 목재는 한 칸 더, 보스는 4문항이다.
+     2단계(도전)는 원본 STAGES·생성 풀·제한 시간·목재 4칸·보스 5문항 그대로(기존 난이도). */
+  function levelInfo() { return D.levelInfo(level); }
+  function stageList() { return D.stagesFor ? D.stagesFor(level) : D.STAGES; }
+  function stageTotal() { return D.totalFor ? D.totalFor(level) : D.TOTAL; }
 
   /* ------------------------------------------------------------------ util */
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
@@ -177,16 +191,17 @@
   }
 
   function startStage(idx) {
-    var st = D.STAGES[clamp(idx, 0, D.STAGES.length - 1)];
-    var energy = 4;
+    var list = stageList();
+    var st = list[clamp(idx, 0, list.length - 1)];
+    var energy = level === 1 ? 5 : 4;
     if (mode === 'endless') energy = 3;
     else if (mode === 'challenge') energy = 1;
     else if (mode === 'timeattack') energy = 0;
-    if (mode === 'campaign' && st.boss) energy = 5;
+    if (mode === 'campaign' && st.boss) energy = level === 1 ? 6 : 5;
 
     S = {
       mode: mode,
-      stageIdx: mode === 'campaign' ? clamp(idx, 0, D.STAGES.length - 1) : 0,
+      stageIdx: mode === 'campaign' ? clamp(idx, 0, list.length - 1) : 0,
       phase: 'run',
       paused: false,
       t: 0,
@@ -206,7 +221,7 @@
       sel: { pick: -1, phase: 'idle', animT: 0, anim: 0, foldT: 0, morphT: 0 },
       pickPin: '', keyIdx: 0,
       braces: (mode === 'campaign' && run ? run.solvedBefore : 0),
-      bracesTotal: D.TOTAL,
+      bracesTotal: stageTotal(),
       nailT: 0, sag: 0,
       boss: mode === 'campaign' && st.boss ? { hp: st.rounds.length, max: st.rounds.length, hit: 0, line: energy, maxLine: Math.max(energy, 1) } : null,
       chipsSig: ''
@@ -220,7 +235,7 @@
     SFX.play(S.boss ? 'bossSpawn' : 'start');
   }
 
-  function curStage() { return D.STAGES[S ? S.stageIdx : 0] || D.STAGES[0]; }
+  function curStage() { var list = stageList(); return list[S ? S.stageIdx : 0] || list[0]; }
   function stageName() {
     if (mode === 'campaign') return curStage().name;
     if (mode === 'timeattack') return '60초 타임어택';
@@ -257,15 +272,18 @@
   }
 
   function clockFor(step) {
-    var t = step.type;
+    var t = step.type, base;
     if (mode === 'timeattack' || mode === 'challenge') {
-      return t === 'fold' ? 9 : t === 'verdict' ? 8.4 : t === 'piece' ? 9 : t === 'compass' ? 11 : t === 'stamp' ? 9 : 9;
-    }
-    if (mode === 'endless') {
+      base = t === 'fold' ? 9 : t === 'verdict' ? 8.4 : t === 'piece' ? 9 : t === 'compass' ? 11 : t === 'stamp' ? 9 : 9;
+    } else if (mode === 'endless') {
       var d = Math.floor(S.solved / 3) * 0.4;
-      return Math.max(5, (t === 'fold' ? 11 : t === 'verdict' ? 10 : t === 'piece' ? 11 : t === 'compass' ? 13.5 : t === 'stamp' ? 11 : 11) - d);
+      base = Math.max(5, (t === 'fold' ? 11 : t === 'verdict' ? 10 : t === 'piece' ? 11 : t === 'compass' ? 13.5 : t === 'stamp' ? 11 : 11) - d);
+    } else {
+      base = t === 'fold' ? 16 : t === 'verdict' ? 15 : t === 'piece' ? 16 : t === 'compass' ? 22 : t === 'stamp' ? 16 : 16;
     }
-    return t === 'fold' ? 16 : t === 'verdict' ? 15 : t === 'piece' ? 16 : t === 'compass' ? 22 : t === 'stamp' ? 16 : 16;
+    /* 1단계(쉬움)는 제한 시간을 1.4배로 넉넉하게 — 2단계는 기존 그대로 */
+    if (level === 1) base = Math.round(base * 1.4 * 10) / 10;
+    return base;
   }
 
   function beginStep() {
@@ -295,7 +313,7 @@
 
   function nextGenerated() {
     var lv = Math.min(2, Math.floor(S.solved / 3));
-    var r = D.genRound(lv);
+    var r = D.genRound(lv, level === 1);
     S.rounds.push(r);
     S.roundIdx = S.rounds.length - 1;
     S.round = r;
@@ -588,8 +606,9 @@
   function qIndex() {
     if (!S) return 1;
     if (mode !== 'campaign') return S.solved + 1;
+    var list = stageList();
     var n = 0;
-    for (var i = 0; i < S.stageIdx; i++) n += D.STAGES[i].rounds.length;
+    for (var i = 0; i < S.stageIdx; i++) n += list[i].rounds.length;
     return n + S.roundIdx + 1;
   }
 
@@ -613,7 +632,7 @@
     });
 
     if (!S.round || !S.step) { ctx.restore(); return; }
-    A.drawProblemCard(ctx, L.prob, S.round.q, { tag: 'Q' + qIndex() + (mode === 'campaign' ? '/' + D.TOTAL : '') });
+    A.drawProblemCard(ctx, L.prob, S.round.q, { tag: 'Q' + qIndex() + (mode === 'campaign' ? '/' + stageTotal() : '') });
 
     A.drawBlueprint(ctx, L.fig, t);
     var st = S.step;
@@ -682,7 +701,7 @@
     el.hud_badge.textContent = stageBadge();
     el.hud_name.textContent = stageName();
     if (el.hud_time) el.hud_time.classList.add('on');
-    el.hud_dots.innerHTML = D.STAGES.map(function (s, i) {
+    el.hud_dots.innerHTML = stageList().map(function (s, i) {
       var on = mode === 'campaign' && i <= S.stageIdx;
       return '<i class="' + (on ? 'on' : '') + '"></i>';
     }).join('');
@@ -724,7 +743,7 @@
       '<div class="pk-kv"><span>조각</span><b>' + (S.stepIdx + 1) + '/' + (round ? round.steps.length : 1) + '</b></div>';
     var acc0 = S.stageStats.attempts ? Math.round(S.stageStats.correct / S.stageStats.attempts * 100) : 100;
     var prog = '';
-    D.STAGES.forEach(function (s, i) {
+    stageList().forEach(function (s, i) {
       var cls = '';
       if (mode === 'campaign') cls = i < S.stageIdx ? 'done' : (i === S.stageIdx ? 'on' : '');
       else cls = (S.solved / 3 > i) ? 'done' : '';
@@ -816,7 +835,7 @@
       firstTry: S.stageStats.firstTry, total: S.stageStats.total,
       attempts: S.stageStats.attempts, correct: S.stageStats.correct
     });
-    run.solvedBefore = Math.min(D.TOTAL, S.braces);
+    run.solvedBefore = Math.min(stageTotal(), S.braces);
     save.stage = Math.max(save.stage, S.stageIdx + 1);
     if (S.stageIdx + 1 >= D.STAGES.length) { save.cleared = true; run.cleared = true; writeFinalBest(); }
     var prev = save.stageBest[S.stageIdx];
@@ -937,7 +956,8 @@
       title: run.mode === 'campaign' ? '수업 마무리 리포트'
         : (run.mode === 'timeattack' ? '60초 타임어택 리포트' : (run.mode === 'endless' ? '무한 공방 리포트' : '챌린지 리포트')),
       unitLabel: '중2 6단원 · 삼각형과 사각형의 성질',
-      modeLabel: run.mode === 'campaign' ? '수업 모드' : (run.mode === 'timeattack' ? '타임어택' : (run.mode === 'endless' ? '무한 공방' : '챌린지')),
+      modeLabel: (run.mode === 'campaign' ? '수업 모드' : (run.mode === 'timeattack' ? '타임어택' : (run.mode === 'endless' ? '무한 공방' : '챌린지')))
+        + ' · ' + levelInfo().name + '(' + levelInfo().tag + ')',
       grade: grade,
       accuracy: acc,
       clearedLabel: clearedLabel,
@@ -948,6 +968,7 @@
       misses: misses,
       teacherLine: teacher,
       extra: [
+        { label: '난이도', value: levelInfo().name + ' ' + levelInfo().tag },
         { label: '박은 버팀대', value: (S ? S.braces : 0) + '개' },
         { label: '최고 콤보', value: (S ? S.maxCombo : 0) + '연속' },
         { label: '남은 목재', value: (S && mode !== 'timeattack' ? S.energy + '/' + S.maxEnergy : '—') }
@@ -974,6 +995,37 @@
     el.report_best.textContent = '이 모드 최고 ' + Math.max(modeBest, score) + '점 · 진행 ' + save.stage + '/' + D.STAGES.length + ' · 수업 모드 최고 ' + (save.best.score || 0) + '점';
   }
 
+  /* ---------------------------------------------------------------- 난이도 선택
+     타이틀의 1단계(쉬움)/2단계(도전) — 잠금 없이 둘 다 바로 고른다(중2 다른 단원과 같은 UX).
+     기본값은 1단계이고, 사용자가 직접 고른 단계만 세이브(level·levelPicked)에 남는다. */
+  function refreshDiffUI() {
+    if (el.diff_pick) el.diff_pick.setAttribute('data-level', String(level));
+    if (el.diff_btns) {
+      el.diff_btns.forEach(function (b) {
+        var on = +b.getAttribute('data-level') === level;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+        b.setAttribute('tabindex', on ? '0' : '-1');
+      });
+    }
+    if (el.diff_note) el.diff_note.textContent = levelInfo().note;
+    if (el.hud_lv) {
+      el.hud_lv.textContent = levelInfo().name;
+      el.hud_lv.title = levelInfo().name + ' · ' + levelInfo().tag + ' — ' + levelInfo().note;
+      el.hud_lv.className = 'hud-lv lv' + level;
+    }
+    if (el.help_level) el.help_level.textContent = levelInfo().name + '(' + levelInfo().tag + ')';
+  }
+  function setLevel(next, quiet) {
+    next = next === 2 ? 2 : 1;
+    if (!quiet) { save.level = next; save.levelPicked = true; writeSave(); }
+    if (next === level) { refreshDiffUI(); return; }
+    level = next;
+    refreshDiffUI();
+    paintTitle();
+    if (!quiet) toast(levelInfo().name + '(' + levelInfo().tag + ') 선택');
+  }
+
   /* ---------------------------------------------------------------- 타이틀 */
   function paintTitle() {
     var parts = [];
@@ -988,10 +1040,11 @@
 
   /* ------------------------------------------------------------------ 인트로 */
   function openIntro(idx) {
-    idx = clamp(idx || 0, 0, D.STAGES.length - 1);
-    var st = D.STAGES[idx];
-    el.intro_step.textContent = (idx + 1) + ' / ' + D.STAGES.length;
-    el.intro_dots.innerHTML = D.STAGES.map(function (s, i) {
+    var list = stageList();
+    idx = clamp(idx || 0, 0, list.length - 1);
+    var st = list[idx];
+    el.intro_step.textContent = (idx + 1) + ' / ' + list.length;
+    el.intro_dots.innerHTML = list.map(function (s, i) {
       return '<span class="idot' + (i < idx ? ' done' : (i === idx ? ' on' : '')) + '"></span>';
     }).join('');
     el.intro_badge.textContent = st.badge;
@@ -999,7 +1052,7 @@
     el.intro_concept.innerHTML = st.concept;
     el.intro_text.innerHTML = st.text;
     el.intro_tip.innerHTML = st.tip;
-    el.intro_rounds.textContent = '문항 ' + st.rounds.length + ' · 약 ' + st.minutes;
+    el.intro_rounds.textContent = levelInfo().name + '(' + levelInfo().tag + ') · 문항 ' + st.rounds.length + ' · 약 ' + st.minutes;
     el.btn_intro_go.dataset.idx = String(idx);
     show('intro');
   }
@@ -1008,7 +1061,7 @@
   function openRecords() {
     var m = save.misses || {};
     var top = Object.keys(m).sort(function (a, b) { return m[b] - m[a]; }).slice(0, 3);
-    var stageBars = D.STAGES.map(function (st, i) {
+    var stageBars = stageList().map(function (st, i) {
       var b = save.stageBest[i];
       var r = b ? clamp((b.score || 0) / 2600, 0, 1) : 0;
       var cls = r >= 0.8 ? 'fill' : (r >= 0.55 ? 'fill mid' : 'fill low');
@@ -1178,6 +1231,8 @@
         return;
       }
       if (screen === 'title' && k === 'Enter') {
+        var aeT = document.activeElement;
+        if (aeT && aeT.closest && aeT.closest('#diff-pick')) return; /* 칩에 포커스가 있으면 기본 클릭으로 단계 변경 */
         e.preventDefault(); SFX.unlock();
         openIntro(save.stage >= D.STAGES.length ? 0 : save.stage);
         return;
@@ -1251,6 +1306,24 @@
   /* ------------------------------------------------------------------ 부트 */
   function boot() {
     loadSave();
+    /* 난이도 칩 — 클릭·키보드(←→ / Home / End) 둘 다 지원 */
+    el.diff_btns = [].slice.call(document.querySelectorAll('#diff-pick .dp-chip'));
+    el.diff_btns.forEach(function (b, i) {
+      b.addEventListener('click', function () { SFX.unlock(); setLevel(+b.getAttribute('data-level')); });
+      b.addEventListener('keydown', function (e) {
+        var j = -1;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % el.diff_btns.length;
+        else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i + el.diff_btns.length - 1) % el.diff_btns.length;
+        else if (e.key === 'Home') j = 0;
+        else if (e.key === 'End') j = el.diff_btns.length - 1;
+        if (j >= 0) {
+          e.preventDefault();
+          setLevel(+el.diff_btns[j].getAttribute('data-level'));
+          el.diff_btns[j].focus();
+        }
+      });
+    });
+    refreshDiffUI();
     paintTitle();
     bindInput();
     A.load(function () { });
@@ -1272,12 +1345,12 @@
     el.btn_records_ta.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
     el.btn_records_clear.addEventListener('click', function () {
       window.ArcadeSave.reset(KEY);
-      loadSave(); paintTitle(); openRecords();
+      loadSave(); refreshDiffUI(); paintTitle(); openRecords();
       toast('이 기기의 기록을 지웠어요');
     });
     el.btn_reset.addEventListener('click', function () {
       window.ArcadeSave.reset(KEY);
-      loadSave(); paintTitle();
+      loadSave(); refreshDiffUI(); paintTitle();
       toast('이 기기의 기록을 지웠어요');
     });
     el.btn_intro_back.addEventListener('click', function () { show('title'); });
@@ -1330,9 +1403,9 @@
   /* 테스트·검수용 최소 상태 훅 (게임 진행에 영향 없음) */
   window.__arcade6 = {
     snap: function () {
-      if (!S) return { screen: screen, save: save };
+      if (!S) return { screen: screen, level: level, save: save };
       return {
-        screen: screen, mode: mode, stage: S.stageIdx, round: S.roundIdx, stepIdx: S.stepIdx,
+        screen: screen, mode: mode, level: level, stage: S.stageIdx, round: S.roundIdx, stepIdx: S.stepIdx,
         kind: S.step ? S.step.type : '', q: S.round ? S.round.q : '',
         solved: S.solved, total: S.totalRounds, braces: S.braces, bracesTotal: S.bracesTotal,
         energy: S.energy, maxEnergy: S.maxEnergy, score: S.score, combo: S.combo,

@@ -199,6 +199,11 @@ const GAME = {
           puzzle: {
             type: "primeDial",
             title: "사물함 다이얼", sub: "THE PRIME CARD DIAL", icon: "▣",
+            combine: {
+              pair: ["board", "notebook"],
+              title: "다이얼의 두 부분",
+              text: "① 첫 칸 — 1부터 20까지 소수만 거름망에 남은 개수. ② 소수 카드 — 곱해서 12가 되는 소수만의 곱(12 = □×□×□). 두 단서가 모두 있어야 사물함 다이얼이 돌아간다.",
+            },
             reward: "memberCard",
             rewardLine: "사물함 안쪽에서 소수회 회원증이 나온다. 2·3·5·7이 새겨져 있다.",
             requireBefore: {
@@ -366,6 +371,11 @@ const GAME = {
           puzzle: {
             type: "levers",
             title: "별관 배전함", sub: "PRIME CIRCUIT BREAKER", icon: "⚡",
+            combine: {
+              pair: ["lockers", "board2"],
+              title: "전원을 넣는 순서",
+              text: "07번 사물함의 놋쇠 태엽 열쇠 → 배전함 잠금쇠. 게시판의 규칙 — 1번은 예비, 9번은 폐쇄, 소수 번호 회로만 올린다.",
+            },
             need: "brassKey",
             lead: "1번부터 12번까지 회로 스위치가 있습니다. 게시판 규칙대로 소수 번호 회로만 올려 전원을 넣으세요. 1번은 예비, 9번은 폐쇄입니다. 하나라도 틀리면 차단기가 내려가고, 4시까지 복도 불도 카드 리더도 다시 안 들어옵니다.",
             note: "게시판 — '별관 회로는 소수 번호에만 물려 있다. 1번은 예비, 9번은 폐쇄.'",
@@ -489,7 +499,7 @@ const GAME = {
               found: "약수는 '나누는 수'. 몫이 아니다.",
             },
             {
-              id: "radio", x: 33, y: 57, label: "라디오 · 88.5", icon: "◉",
+              id: "radio", x: 33, y: 57, label: "라디오 · 88.5", icon: "◉", voice: "radio",
               lines: [
                 { who: "narr", text: "게시판 구석에 3년 전 방송부 명단이 붙어 있다. 맨 아래 '주파수 88.5 — 강태오'." },
                 { who: "soyul", text: "88.5. 지금도 잡히나?" },
@@ -518,6 +528,11 @@ const GAME = {
           puzzle: {
             type: "divisorBlocks",
             title: "약수 블록", sub: "DIVISOR BLOCKS", icon: "▩",
+            combine: {
+              pair: ["notice", "papers"],
+              title: "약수를 떼는 규칙",
+              text: "암호는 24의 약수의 개수. 약수는 24를 나머지 없이 나누는 수(몫이 아니다) — 1과 24도 빠짐없이 블록으로 떼어 낸다.",
+            },
             reward: "broadcastCard",
             lead: "타일의 수 24를 나머지 없이 나누는 수(약수)의 블록만 떼어 내세요. 하나도 남기지 말고 전부 떼면, 24의 약수의 개수를 입력하는 칸이 열립니다. 컴퓨터에 남은 3년 전 답은 여섯 개입니다 — 그 기록을 고치지 못하면 04:00에 방송실 카드도 함께 지워집니다.",
             target: 24,
@@ -671,6 +686,11 @@ const GAME = {
           puzzle: {
             type: "fields",
             title: "콘솔 자물쇠", sub: "THE CONSOLE LOCK", icon: "▤",
+            combine: {
+              pair: ["doc", "mic"],
+              title: "나눔의 계산",
+              text: "6과 8을 남김없이 똑같이 나누는 '최대한 많은 학생' = 6과 8의 최대공약수. 학생 수가 정해지면 1인당 사탕은 6÷학생 수, 초콜릿은 8÷학생 수.",
+            },
             lead: "사탕 6개와 초콜릿 8개를 최대한 많은 학생에게 남김없이 똑같이 나누어 주려고 합니다. 학생 수와, 한 명이 받는 사탕·초콜릿의 개수를 구하세요. 콘솔이 04:00까지 잠겨 있으면 이 방의 3년치 테이프가 첫해로 되감깁니다.",
             fields: [
               { key: "n", label: "① 최대 학생 수 (명)", answer: 2, width: 2, traps: {
@@ -814,9 +834,14 @@ const GAME = {
           puzzle: {
             type: "final",
             title: "비상구 금고", sub: "THE LAST LOCK", icon: "✦",
+            combine: {
+              pair: ["papers4", "notice4"],
+              title: "두 종이 다시 만나는 때",
+              text: "종 A는 4초마다, 종 B는 6초마다 울린다. 처음으로 다시 함께 울리는 때 = 4와 6의 최소공배수. 그때까지 종 A가 울린 횟수는 그 시간을 4로 나눈 몫.",
+            },
             lead: "종 A는 4초마다, 종 B는 6초마다 울립니다. 두 종이 처음으로 다시 함께 울리는 것은 몇 초 뒤인지, 그때까지 종 A가 몇 번 울렸는지 구하세요. 금고는 04:00에 다시 잠기고, 그때까지 열지 못하면 비상구도 함께 잠깁니다.",
             fields: [
-              { key: "lcm", label: "① 처음 함께 울리는 때 (초)", answer: 12, width: 3, traps: {
+              { key: "lcm", label: "① 처음 함께 울리는 때 (초)", answer: 12, width: 3, drum: { min: 0, max: 24 }, traps: {
                 24: { who: "soyul", text: "24는 4×6이야. 공배수긴 한데, '처음'은 아니야. 더 작은 게 있어." },
                 10: { who: "harin", text: "10은 4의 배수도, 6의 배수도 아니에요. 둘 다 나누어떨어져야 함께 울리죠." },
                 6: { who: "harin", text: "6은 종 B만 울리는 때예요. 종 A는 4초마다 울리죠." },
@@ -1278,9 +1303,14 @@ const GAME = {
           puzzle: {
             type: "clockFinal",
             title: "1초를 빼면", sub: "SUBTRACT ONE SECOND", icon: "◷",
+            combine: {
+              pair: ["pendulum", "face3"],
+              title: "초침을 되돌리는 법",
+              text: "두 주기(4초·6초)가 처음 다시 겹치는 순간에 초침을 세운다. 1초에 걸린 초침은 더하는 것이 아니라, 1초를 빼서 제자리로 — 0초로.",
+            },
             lead: "종 A는 4초마다, 종 B는 6초마다 울립니다. 두 종이 처음 다시 함께 울리는 때를 초로 구하고, 초침을 1초에서 몇 초로 당길지 정한 뒤, 수리 일지의 마지막 줄을 고르세요.",
             fields: [
-              { key: "lcm", label: "① 처음 함께 울리는 때 (초)", answer: 12, width: 3, traps: {
+              { key: "lcm", label: "① 처음 함께 울리는 때 (초)", answer: 12, width: 3, drum: { min: 0, max: 24 }, traps: {
                 24: { who: "soyul", text: "4×6은 24야. 그런데 '처음' 만나는 시간은 더 작아. 4와 6의 공배수를 봐." },
                 10: { who: "harin", text: "10은 4의 배수도, 6의 배수도 아니에요." },
                 6: { who: "harin", text: "6은 종 B의 주기예요. 함께 울리려면 둘의 공배수여야 하죠." },

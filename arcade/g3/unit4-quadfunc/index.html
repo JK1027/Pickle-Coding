@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fff8e6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff8e6'/%3E%3Cpath d='M5 23 Q15 -9 27 23' fill='none' stroke='%2322314a' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='10.5' r='2.6' fill='%23ffc53d' stroke='%23b38600' stroke-width='1.2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../css/arcade.css?v=3">
-<link rel="stylesheet" href="./park.css?v=1">
+<link rel="stylesheet" href="./park.css?v=2">
 </head>
 <body>
 
@@ -29,10 +29,16 @@
         <h1>포물선 레이저<span class="sub">이동 콘솔</span></h1>
         <p class="lead">구름 위 하늘 공원의 <b>곡예 사격장</b>. 콘솔의 <b>a · p · q 세 손잡이</b>를 밀면 유리 레이더 위 포물선이 실시간으로 휘고 평행이동해요. 떠 있는 <b>표적</b>을 모두 꿰뚫으면 발사 — 레이더가 금빛으로 열립니다. 오답이면 <b>정답 포물선이 나란히 남아</b> 무엇이 달랐는지 바로 보여요.</p>
         <div class="facts">
-          <span>5스테이지 · 16문항</span>
+          <span id="fact-count">5스테이지 · 14문항</span>
           <span>a · p · q 삼중 손잡이</span>
           <span>이동 콘솔 · 변환 레버</span>
           <span>약 18~20분</span>
+        </div>
+        <div class="diff-pick" id="diff-pick" data-level="1" role="radiogroup" aria-label="난이도 선택" aria-describedby="diff-note">
+          <span class="dp-k">난이도</span>
+          <button class="dp-chip on" type="button" data-level="1" role="radio" aria-checked="true" tabindex="0" aria-label="1단계 쉬움 — 개념 확인 14문항, 제한 시간 1.5배, 코어 한 칸 더, 실수 3번까지, 보스 2문항"><b>1단계</b><em>쉬움</em></button>
+          <button class="dp-chip" type="button" data-level="2" role="radio" aria-checked="false" tabindex="-1" aria-label="2단계 도전 — 기존 16문항과 원래 제한 시간, 보스 4문항"><b>2단계</b><em>도전</em></button>
+          <span class="dp-note" id="diff-note">개념 확인 14문항 · 제한 시간 1.5배 · 코어 한 칸 더 · 실수 3번까지 · 보스 2문항</span>
         </div>
         <div class="t-cta">
           <button class="btn lime xl" id="btn-start" type="button">조준 시작 <span class="k">Enter</span></button>
@@ -95,6 +101,7 @@
         <div class="hud">
           <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">이차함수란</span></div>
+          <span class="hud-lv lv1" id="hud-lv" title="1단계 · 쉬움">1단계</span>
           <div class="dots" id="hud-dots"></div>
           <span class="hud-time" id="hud-time">22</span>
           <div class="hud-res">
@@ -229,6 +236,7 @@
     <h3>조작 한눈에</h3>
     <p class="sub">터치·마우스·키보드 어느 쪽으로도 끝까지 플레이할 수 있어요.</p>
     <div class="help-body">
+      <div class="help-row"><span>지금 난이도</span><kbd id="help-level">1단계(쉬움)</kbd></div>
       <div class="help-row"><span>폭·방향 a 손잡이</span><kbd>왼쪽 손잡이를 위아래로 · ← →</kbd></div>
       <div class="help-row"><span>좌우 p 손잡이</span><kbd>가운데 손잡이를 위아래로 · Shift + ← →</kbd></div>
       <div class="help-row"><span>위아래 q 손잡이</span><kbd>오른쪽 손잡이를 위아래로 · Shift + ↑ ↓</kbd></div>
@@ -236,7 +244,7 @@
       <div class="help-row"><span>표준형 변환 레버</span><kbd>레버를 탭 · T</kbd></div>
       <div class="help-row"><span>발사 / 카드 고르기</span><kbd>발사 버튼 · Enter / 카드 탭 · 1 2 3</kbd></div>
       <div class="help-row"><span>일시정지 / 소리</span><kbd>Esc · M</kbd></div>
-      <p class="help-note">포물선은 <b>y = a(x − p)² + q</b>. <b>a</b>는 폭과 방향(음수면 위로 볼록), <b>p</b>는 좌우(오른쪽이면 괄호 안이 −p), <b>q</b>는 위아래 이동이에요. 표적이 <b>모두 궤적 위에</b> 오면 발사하면 꿰뚫리고, 아니면 빔이 옆으로 흘러요. 틀리면 <b>정답 포물선</b>이 함께 남아 비교됩니다. a = 0이 되면 이차함수가 아니라 일차함수로 무너져요.</p>
+      <p class="help-note">포물선은 <b>y = a(x − p)² + q</b>. <b>a</b>는 폭과 방향(음수면 위로 볼록), <b>p</b>는 좌우(오른쪽이면 괄호 안이 −p), <b>q</b>는 위아래 이동이에요. 표적이 <b>모두 궤적 위에</b> 오면 발사하면 꿰뚫리고, 아니면 빔이 옆으로 흘러요. 틀리면 <b>정답 포물선</b>이 함께 남아 비교됩니다. a = 0이 되면 이차함수가 아니라 일차함수로 무너져요.<br><b>1단계(쉬움)</b>은 개념 확인 14문항·제한 시간 1.5배·코어 한 칸 더·실수 3번까지·보스 2문항, <b>2단계(도전)</b>은 기존 16문항 그대로예요. 단계는 타이틀 화면에서 바꿉니다.</p>
     </div>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
   </div>
@@ -247,9 +255,9 @@
 
 <script src="../../js/save.js?v=2"></script>
 <script src="../../js/report.js?v=6"></script>
-<script src="./js/data.js?v=1"></script>
+<script src="./js/data.js?v=2"></script>
 <script src="./js/art.js?v=1"></script>
 <script src="./js/audio.js?v=1"></script>
-<script src="./js/engine.js?v=1"></script>
+<script src="./js/engine.js?v=2"></script>
 </body>
 </html>

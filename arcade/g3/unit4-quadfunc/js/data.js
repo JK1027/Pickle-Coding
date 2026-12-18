@@ -5,6 +5,7 @@
    설계 원본: arcade/docs/grade3-plan.md §1장(공통 기준) · §3.4(Ⅳ단원)
    · 5스테이지 16문항(① 1~3 · ② 4~6 · ③ 7~9 · ④ 10~12 · ⑤ 13~16),
      §3.4 문제표의 수치·정답·대표 오답·오개념·피드백을 그대로 옮겼다.
+   · 난이도: 2단계(도전)=아래 STAGES 원본 16문항 / 1단계(쉬움)=STAGES_EASY 14문항(개념 확인, 보스 2문항)
    · 한 라운드 = 한 문항. 스텝 종류
        { type:'aim', a, p, q, aLock, pLock, qLock, aRange, pRange, qRange,
          targets:[{x,y,hide}], ghost, gx, gy, dragMove, lever, showAxis, ... }
@@ -417,9 +418,273 @@
     }
   ];
 
+  /* ==================================================== 1단계(쉬움) · 2단계(도전)
+     2단계(도전)는 위 STAGES 원본 그대로 — 16문항 · 원래 제한 시간 · 보스 4문항.
+     1단계(쉬움)는 P2님 기준("어려운 문제 보다는 쉽게 개념 확인하는 정도의 문제")대로
+       · 이차함수 구별과 함수값(작은 수, x를 먼저 제곱)
+       · y = ax²의 위로/아래로 볼록과 폭 비교(|a|가 클수록 좁다)
+       · y = a(x − p)² + q의 꼭짓점·축·최솟값·최댓값 읽기
+       · 간단한 위아래·좌우 평행이동(이동 콘솔 포함)
+     만 14문항(①~④ 각 3문항, ⑤ 보스 2문항)으로 묶는다.
+     계수가 1/2·−2인 꼭짓점/최대·최소 판별과 일반형 완전제곱 변환(5문항)은 2단계에 그대로 남긴다.
+     보스는 4문항 → 2문항(HP 2)이고, 완전제곱식 (x − p)² 꼴과 표준형 최댓값 확인만 다룬다. */
+  var LEVELS = [
+    { id: 1, name: '1단계', tag: '쉬움', note: '개념 확인 14문항 · 제한 시간 1.5배 · 코어 한 칸 더 · 실수 3번까지 · 보스 2문항' },
+    { id: 2, name: '2단계', tag: '도전', note: '기존 16문항 · 원래 제한 시간 · 코어 4칸 · 보스 4문항' }
+  ];
+
+  var EASY = [
+    /* ============================================================ ① 쉬움 */
+    {
+      minutes: '3분',
+      rounds: [
+        {
+          id: 1, q: 'y = 2x²에서 x = 2일 때 y는?',
+          step: {
+            type: 'aim', code: 'square-value-miss',
+            ask: 'a = 2 고정 · <b>q 손잡이</b>를 밀어 포물선이 <b>(2, ?)</b>를 지나게 하세요',
+            a: 2, p: 0, q: 0, aLock: true, pLock: true, qLock: false,
+            aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
+            targets: [{ x: 2, y: 8, hide: '(2, ?)' }],
+            gx: [-4, 4], gy: [0, 10],
+            note: '2² = 4, 2×4 = 8 — x를 먼저 제곱한 뒤 2를 곱해요.',
+            steps: 'x = 2  →  y = 2×2² = 2×4 = 8'
+          }
+        },
+        {
+          id: 2, q: '다음 중 이차함수인 것은?',
+          step: {
+            type: 'pick', code: 'quadratic-vs-linear',
+            ask: '이차함수인 카드를 고르세요',
+            opts: [
+              { label: 'y = x² + 1', ok: true, plot: { kind: 'parab', a: 1, p: 0, q: 1 } },
+              { label: 'y = 2x + 1', code: 'quadratic-vs-linear', plot: { kind: 'line', a: 2, b: 1 } },
+              { label: 'y = x − 3', code: 'quadratic-vs-linear', plot: { kind: 'line', a: 1, b: -3 } }
+            ],
+            note: 'x²항이 있어야 이차함수예요. y = 2x + 1과 y = x − 3은 일차함수예요.',
+            steps: 'y = x² + 1  →  x²항 있음 ✓  →  이차함수'
+          }
+        },
+        {
+          id: 3, q: 'y = −x² 그래프가 지나는 점은?',
+          step: {
+            type: 'tapdot', code: 'sign-a',
+            ask: '포물선이 <b>지나는 점</b>을 레이더에서 탭하세요',
+            parab: { a: -1, p: 0, q: 0 },
+            dots: [{ x: 1, y: -1 }, { x: 1, y: 1 }],
+            ok: 0,
+            gx: [-3, 3], gy: [-4, 3],
+            note: 'a가 음수면 x를 넣은 값에 −가 붙어요. x = 1 → y = −1×1² = −1.',
+            steps: 'x = 1  →  y = −1×1² = −1  →  (1, −1)'
+          }
+        }
+      ]
+    },
+    /* ============================================================ ② 쉬움 */
+    {
+      minutes: '3분',
+      tip: 'a가 양수면 아래로 볼록, 음수면 위로 볼록해요. <b>|a|가 클수록</b> 폭이 좁아져요.',
+      rounds: [
+        {
+          id: 4, q: 'y = 2x²의 그래프 모양은?',
+          step: {
+            type: 'pick', code: 'sign-a',
+            ask: 'y = 2x²의 그래프 모양을 고르세요',
+            opts: [
+              { label: '아래로 볼록', ok: true, plot: { kind: 'parab', a: 2, p: 0, q: 0 } },
+              { label: '위로 볼록', code: 'sign-a', plot: { kind: 'parab', a: -2, p: 0, q: 0 } }
+            ],
+            note: 'a = 2 > 0이면 꼭짓점이 아래에 있고 아래로 볼록해요.',
+            steps: 'a = 2 > 0  →  아래로 볼록'
+          }
+        },
+        {
+          id: 5, q: 'y = x²과 y = 3x² 중 폭이 좁은 것은?',
+          step: {
+            type: 'aim', code: 'width-a',
+            ask: '<b>a 손잡이</b>를 밀어 폭이 좁은 포물선으로 <b>(1, 3)</b>과 <b>(−1, 3)</b>을 꿰뚫으세요',
+            a: 3, p: 0, q: 0, aLock: false, pLock: true, qLock: true,
+            aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
+            ghost: { a: 1, p: 0, q: 0 },
+            targets: [{ x: 1, y: 3 }, { x: -1, y: 3 }],
+            gx: [-3, 3], gy: [-1, 10],
+            note: 'a의 절댓값이 클수록 폭이 좁아요. |3| > |1|이니 y = 3x²이 좁아요.',
+            steps: '|a| = 3  >  |1|  →  y = 3x²이 좁다'
+          }
+        },
+        {
+          id: 6, q: 'y = x²을 y축 방향으로 2만큼 위로 평행이동한 그래프는?',
+          step: {
+            type: 'aim', code: 'shift-vertical-sign',
+            ask: 'a = 1, p = 0 고정 · <b>q 손잡이</b>로 두 표적 <b>(0, 2)</b>·<b>(1, 3)</b>을 꿰뚫으세요',
+            a: 1, p: 0, q: 2, aLock: true, pLock: true, qLock: false,
+            aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
+            targets: [{ x: 0, y: 2 }, { x: 1, y: 3 }, { x: -1, y: 3 }],
+            gx: [-4, 4], gy: [-1, 6],
+            note: '위로 2이면 +2를 붙여요. y = x² + 2.',
+            steps: 'y = x²  →  위로 2  →  y = x² + 2'
+          }
+        }
+      ]
+    },
+    /* ============================================================ ③ 쉬움 */
+    {
+      minutes: '3분',
+      tip: '오른쪽으로 p만큼 옮기면 식은 <b>(x − p)²</b> — 부호가 반대예요. 꼭짓점의 좌표가 그대로 (p, q)가 돼요.',
+      rounds: [
+        {
+          id: 7, q: 'y = x²을 x축 방향으로 2만큼 오른쪽으로 평행이동한 그래프는?',
+          step: {
+            type: 'aim', code: 'shift-horizontal-sign',
+            ask: '<b>포물선을 잡아 끌거나 p 손잡이</b>로 오른쪽으로 2칸 옮겨 표적을 꿰뚫으세요',
+            a: 1, p: 2, q: 0, aLock: true, pLock: false, qLock: true,
+            aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
+            dragMove: true,
+            targets: [{ x: 2, y: 0 }, { x: 3, y: 1 }],
+            gx: [-3, 5], gy: [-3, 4],
+            note: '오른쪽으로 2면 괄호 안이 (x − 2)예요. 부호가 반대예요.',
+            steps: '오른쪽 2  →  p = 2  →  y = (x − 2)²'
+          }
+        },
+        {
+          id: 8, q: 'y = (x + 1)²의 꼭짓점은?',
+          step: {
+            type: 'aim', code: 'vertex-sign',
+            ask: '포물선을 <b>잡아 끌어</b> 꼭짓점을 알맞은 곳에 놓으세요',
+            a: 1, p: -1, q: 0, aLock: true, pLock: false, qLock: false,
+            aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
+            dragMove: true, showAxis: true,
+            targets: [{ x: -1, y: 0, hide: '꼭짓점 ?' }],
+            gx: [-4, 3], gy: [-3, 4],
+            note: '괄호가 0이 되는 x가 −1이에요. 꼭짓점은 (−1, 0).',
+            steps: '(x + 1)² = 0  →  x = −1  →  꼭짓점 (−1, 0)'
+          }
+        },
+        {
+          id: 9, q: 'y = (x − 2)² + 1의 꼭짓점은?',
+          step: {
+            type: 'aim', code: 'vertex-read',
+            ask: '<b>p · q 손잡이</b>를 맞춰 꼭짓점 표적과 (3, 2)를 꿰뚫으세요',
+            a: 1, p: 2, q: 1, aLock: true, pLock: false, qLock: false,
+            aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
+            targets: [{ x: 2, y: 1, hide: '꼭짓점 ?' }, { x: 3, y: 2 }],
+            gx: [-1, 5], gy: [-2, 4],
+            note: '식에서 p와 q를 그대로 읽어요 — p = 2, q = 1. 꼭짓점은 (2, 1).',
+            steps: 'y = (x − 2)² + 1  →  꼭짓점 (2, 1)'
+          }
+        }
+      ]
+    },
+    /* ============================================================ ④ 쉬움 */
+    {
+      minutes: '3분',
+      text: '이번 스테이지는 <b>p · q 손잡이</b>만 움직입니다. 식을 보고 <b>꼭짓점 (p, q)</b>와 <b>축 x = p</b>를 읽어 손잡이로 옮기세요. 포물선이 표적에 꿰뚫리면 레이더에 <b>축</b>이 점선으로 남아 꼭짓점과의 관계를 보여 줍니다.',
+      tip: '축은 꼭짓점의 x좌표 <b>x = p</b>. a > 0이면 꼭짓점의 y인 q가 <b>최솟값</b>, a < 0이면 <b>최댓값</b>이에요.',
+      rounds: [
+        {
+          id: 10, q: 'y = (x − 1)² + 2의 축은?',
+          step: {
+            type: 'aim', code: 'axis-sign',
+            ask: 'a = 1 고정 · <b>p · q 손잡이</b>로 꼭짓점 표적과 (2, 3)을 꿰뚫으세요',
+            a: 1, p: 1, q: 2, aLock: true, pLock: false, qLock: false,
+            aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
+            showAxis: true,
+            targets: [{ x: 1, y: 2, hide: '꼭짓점 ?' }, { x: 2, y: 3 }],
+            gx: [-3, 4], gy: [-1, 5],
+            note: '축은 꼭짓점의 x좌표예요. 꼭짓점 (1, 2) → 축 x = 1.',
+            steps: '(x − 1)² = 0  →  x = 1  →  축 x = 1'
+          }
+        },
+        {
+          id: 11, q: 'y = (x − 2)² − 1의 최솟값은?',
+          step: {
+            type: 'aim', code: 'minmax-miss',
+            ask: '<b>p · q 손잡이</b>로 포물선을 맞춰 꼭짓점의 y를 읽으세요 — (2, ?)와 (3, 0)',
+            a: 1, p: 2, q: -1, aLock: true, pLock: false, qLock: false,
+            aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
+            targets: [{ x: 2, y: -1, hide: '꼭짓점 ?' }, { x: 3, y: 0 }],
+            gx: [-1, 5], gy: [-3, 3],
+            note: 'a > 0이면 꼭짓점의 y가 최솟값이에요. 최솟값은 −1.',
+            steps: 'a = 1 > 0  →  꼭짓점 (2, −1)의 y  →  최솟값 −1'
+          }
+        },
+        {
+          id: 12, q: 'y = −(x + 2)² + 3의 최댓값은?',
+          step: {
+            type: 'aim', code: 'max-value-miss',
+            ask: '<b>p · q 손잡이</b>로 포물선을 맞춰 꼭짓점의 y를 읽으세요 — (−2, ?)와 (−1, 2)',
+            a: -1, p: -2, q: 3, aLock: true, pLock: false, qLock: false,
+            aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 6],
+            targets: [{ x: -2, y: 3, hide: '꼭짓점 ?' }, { x: -1, y: 2 }, { x: -3, y: 2 }],
+            gx: [-4, 2], gy: [-1, 5],
+            note: 'a < 0이면 위로 볼록 — 꼭짓점의 y가 최댓값이에요. 최댓값은 3.',
+            steps: 'a = −1 < 0  →  꼭짓점 (−2, 3)의 y  →  최댓값 3'
+          }
+        }
+      ]
+    },
+    /* ============================================================ ⑤ 쉬움 · 보스 */
+    {
+      name: '보스 · 표준형 점검', short: '보스 점검',
+      concept: '<b>y = a(x − p)² + q</b>에서 꼭짓점 <b>(p, q)</b>, 축 <b>x = p</b>, 최댓값·최솟값은 <b>q</b>. (x − p)² 꼴은 완전제곱식.',
+      text: '하늘 표적 지기가 마지막 관문을 잠갔습니다. 이번 관문은 <b>표준형 점검</b> — 완전제곱식 카드를 변환 레버로 접고, 표준형 포물선에서 꼭짓점과 최댓값을 손잡이로 확인하세요.',
+      tip: '괄호가 0이 되는 x가 꼭짓점의 x예요. a가 음수면 위로 볼록해서 꼭짓점의 y가 최댓값.',
+      recap: '표준형 y = a(x − p)² + q에서 꼭짓점 (p, q), 축 x = p, 최댓값·최솟값은 q.',
+      minutes: '3분',
+      rounds: [
+        {
+          id: 13, q: 'y = x² − 4x + 4를 y = (x − p)² 꼴로 고치면?',
+          step: {
+            type: 'aim', code: 'complete-square-para',
+            lever: { general: 'y = x² − 4x + 4', std: 'y = (x − 2)²' },
+            ask: 'a = 1 고정 · <b>p · q 손잡이</b>로 표준형 포물선을 표적에 맞추세요',
+            a: 1, p: 2, q: 0, aLock: true, pLock: false, qLock: false,
+            aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
+            targets: [{ x: 2, y: 0, hide: '꼭짓점 ?' }, { x: 3, y: 1 }],
+            gx: [-2, 5], gy: [-2, 4],
+            note: '완전제곱식 (x − 2)² = x² − 4x + 4 그대로예요. 꼭짓점은 (2, 0).',
+            steps: 'x² − 4x + 4 = (x − 2)²  →  꼭짓점 (2, 0)'
+          }
+        },
+        {
+          id: 14, q: 'y = −(x + 1)² + 4의 최댓값은?',
+          step: {
+            type: 'aim', code: 'max-value-miss',
+            ask: '<b>p · q 손잡이</b>로 표준형 포물선을 표적에 맞춰 꼭짓점의 y를 읽으세요',
+            a: -1, p: -1, q: 4, aLock: true, pLock: false, qLock: false,
+            aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
+            targets: [{ x: -1, y: 4, hide: '꼭짓점 ?' }, { x: 0, y: 3 }],
+            gx: [-4, 2], gy: [-1, 6],
+            note: 'a < 0이면 위로 볼록 — 꼭짓점의 y인 4가 최댓값이에요.',
+            steps: 'y = −(x + 1)² + 4  →  꼭짓점 (−1, 4)  →  최댓값 4'
+          }
+        }
+      ]
+    }
+  ];
+
+  function makeEasy(st, i) {
+    var e = EASY[i];
+    var out = {};
+    Object.keys(st).forEach(function (k) { out[k] = st[k]; });
+    if (e) {
+      ['rounds', 'minutes', 'tip', 'text', 'concept', 'recap', 'name', 'short'].forEach(function (k) {
+        if (e[k] !== undefined) out[k] = e[k];
+      });
+    }
+    out.easyOf = i;
+    return out;
+  }
+
+  var STAGES_EASY = STAGES.map(makeEasy);
+  function stagesFor(lv) { return lv === 1 ? STAGES_EASY : STAGES; }
+  function tierInfo(lv) { return LEVELS[lv === 1 ? 0 : 1]; }
+
   /* 문항 수 세기 */
   var TOTAL = 0;
   STAGES.forEach(function (st) { TOTAL += st.rounds.length; });
+  var TOTAL_EASY = 0;
+  STAGES_EASY.forEach(function (st) { TOTAL_EASY += st.rounds.length; });
 
   /* ==================================================== 무한·타임어택 생성 */
   function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
@@ -503,14 +768,113 @@
     };
   }
 
-  function genRound(level) {
+  /* ---- 1단계(쉬움) 생성 풀 — y = x², y = a(x − p)² + q 개념 확인만 ---- */
+  function easyVertShift() {
+    var q = pick([-3, -2, -1, 1, 2, 3]);
+    return {
+      q: 'y = x²을 y축 방향으로 ' + Math.abs(q) + '만큼 ' + (q > 0 ? '위' : '아래') + '로 평행이동한 그래프는?',
+      step: {
+        type: 'aim', code: 'shift-vertical-sign',
+        ask: 'a·p 고정 · <b>q 손잡이</b>로 두 표적을 꿰뚫으세요',
+        a: 1, p: 0, q: q, aLock: true, pLock: true, qLock: false,
+        aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
+        targets: [{ x: 0, y: q }, { x: 1, y: 1 + q }],
+        gx: [-4, 4], gy: [Math.min(-1, q - 3), Math.max(4, q + 3)],
+        note: (q > 0 ? '위로 ' : '아래로 ') + Math.abs(q) + '이면 ' + (q > 0 ? '+' : '−') + Math.abs(q) + '을 붙여요. ' + fmtQuad(1, 0, q) + '.',
+        steps: 'y = x²  →  ' + fmtQuad(1, 0, q)
+      }
+    };
+  }
+
+  function easyHorizShift() {
+    var p = pick([-3, -2, -1, 1, 2, 3]);
+    return {
+      q: 'y = x²을 x축 방향으로 ' + Math.abs(p) + '만큼 ' + (p > 0 ? '오른쪽' : '왼쪽') + '으로 평행이동한 그래프는?',
+      step: {
+        type: 'aim', code: 'shift-horizontal-sign',
+        ask: '<b>포물선을 끌거나 p 손잡이</b>로 표적을 꿰뚫으세요',
+        a: 1, p: p, q: 0, aLock: true, pLock: false, qLock: true,
+        aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4], dragMove: true,
+        targets: [{ x: p, y: 0 }, { x: p + 1, y: 1 }],
+        gx: [Math.min(-2, p - 2), Math.max(3, p + 2)], gy: [-2, 4],
+        note: (p > 0 ? '오른쪽' : '왼쪽') + '으로 ' + Math.abs(p) + '이면 괄호 안이 ' + (p > 0 ? '(x − ' + p + ')' : '(x + ' + Math.abs(p) + ')') + '예요.',
+        steps: 'y = x²  →  ' + fmtQuad(1, p, 0)
+      }
+    };
+  }
+
+  function easyVertex() {
+    var a = pick([1, 1, -1]);
+    var p = ri(-3, 3), q = ri(-3, 3);
+    var qq = a < 0 ? pick([2, 3, 4]) : q;
+    return {
+      q: fmtQuad(a, p, qq) + '의 꼭짓점은?',
+      step: {
+        type: 'aim', code: 'vertex-read',
+        ask: '<b>p · q 손잡이</b>로 꼭짓점 표적과 옆 표적을 꿰뚫으세요',
+        a: a, p: p, q: qq, aLock: true, pLock: false, qLock: false,
+        aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
+        targets: [{ x: p, y: qq, hide: '꼭짓점 ?' }, { x: p + 1, y: a + qq }],
+        gx: [Math.min(-3, p - 2), Math.max(3, p + 3)],
+        gy: [Math.min(-3, Math.min(qq, a + qq) - 2), Math.max(4, Math.max(qq, a + qq) + 3)],
+        note: 'p는 괄호 안, q는 괄호 밖 — 꼭짓점은 (' + neg(p) + ', ' + neg(qq) + ')예요.',
+        steps: fmtQuad(a, p, qq) + '  →  꼭짓점 (' + neg(p) + ', ' + neg(qq) + ')'
+      }
+    };
+  }
+
+  function easyWidth() {
+    var a = pick([2, 3]);
+    return {
+      q: 'y = x²보다 폭이 좁은 포물선은?',
+      step: {
+        type: 'aim', code: 'width-a',
+        ask: '<b>a 손잡이</b>로 폭이 좁은 포물선을 만들어 <b>(1, ' + a + ')</b>을 꿰뚫으세요',
+        a: a, p: 0, q: 0, aLock: false, pLock: true, qLock: true,
+        aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
+        ghost: { a: 1, p: 0, q: 0 },
+        targets: [{ x: 1, y: a }, { x: -1, y: a }],
+        gx: [-3, 3], gy: [-1, 10],
+        note: 'a의 절댓값이 클수록 폭이 좁아요. |' + a + '| > |1|.',
+        steps: '|a| = ' + a + '  >  |1|  →  폭이 좁다'
+      }
+    };
+  }
+
+  function easyShape() {
+    var s = pick([-1, 1]);
+    return {
+      q: 'y = ' + (s < 0 ? '−' : '') + 'x²의 그래프 모양은?',
+      step: {
+        type: 'pick', code: 'sign-a',
+        ask: 'y = ' + (s < 0 ? '−' : '') + 'x²의 그래프 모양을 고르세요',
+        opts: s < 0 ? [
+          { label: '위로 볼록', ok: true, plot: { kind: 'parab', a: -1, p: 0, q: 0 } },
+          { label: '아래로 볼록', code: 'sign-a', plot: { kind: 'parab', a: 1, p: 0, q: 0 } }
+        ] : [
+          { label: '아래로 볼록', ok: true, plot: { kind: 'parab', a: 1, p: 0, q: 0 } },
+          { label: '위로 볼록', code: 'sign-a', plot: { kind: 'parab', a: -1, p: 0, q: 0 } }
+        ],
+        note: s < 0 ? 'a가 음수면 꼭짓점이 위에 있고 위로 볼록해요.' : 'a가 양수면 꼭짓점이 아래에 있고 아래로 볼록해요.',
+        steps: 'a = ' + (s < 0 ? '−1 < 0' : '1 > 0') + '  →  ' + (s < 0 ? '위로 볼록' : '아래로 볼록')
+      }
+    };
+  }
+
+  /* level 0~2, easy=true 이면 1단계(쉬움) 생성 풀 — 계수 1 위주·개념 확인만 */
+  function genRound(level, easy) {
     var t = Math.random();
+    if (easy) {
+      if (level <= 0) return t < 0.5 ? easyVertShift() : easyHorizShift();
+      if (level === 1) return t < 0.34 ? easyVertShift() : (t < 0.66 ? easyHorizShift() : (t < 0.86 ? easyVertex() : easyShape()));
+      return t < 0.24 ? easyVertShift() : (t < 0.48 ? easyHorizShift() : (t < 0.70 ? easyVertex() : (t < 0.88 ? easyWidth() : easyShape())));
+    }
     if (level <= 0) return t < 0.5 ? genVertShift() : genHorizShift();
     if (level === 1) return t < 0.4 ? genVertShift() : (t < 0.78 ? genHorizShift() : genVertexForm());
     return t < 0.34 ? genVertexForm() : (t < 0.62 ? genWidth() : (t < 0.82 ? genVertShift() : genHorizShift()));
   }
 
-  /* 60초 타임어택 — ①~④(보스 제외 12문항)를 무작위 순서로 */
+  /* 60초 타임어택 — ①~④(보스 제외 12문항)를 무작위 순서로 · 1단계는 쉬운 12문항 */
   function shuffle(arr) {
     var a = arr.slice();
     for (var i = a.length - 1; i > 0; i--) {
@@ -519,10 +883,11 @@
     }
     return a;
   }
-  function timeAttackPool() {
+  function timeAttackPool(easy) {
+    var list = stagesFor(easy ? 1 : 2);
     var pool = [];
     for (var i = 0; i < 4; i++) {
-      STAGES[i].rounds.forEach(function (r) { pool.push(r); });
+      list[i].rounds.forEach(function (r) { pool.push(r); });
     }
     return shuffle(pool);
   }
@@ -608,12 +973,94 @@
       };
     }
   ];
-  function genTrap(i) {
+  /* ---- 1단계(쉬움) 챌린지 함정 5종 — 같은 오개념을 쉬운 수치로 ---- */
+  var TRAP_POOL_EASY = [
+    function () { /* sign-a */
+      return {
+        q: 'y = −x²의 그래프가 지나는 점은?',
+        step: {
+          type: 'aim', code: 'sign-a',
+          ask: '<b>a 손잡이</b>를 밀어 포물선이 <b>(1, −1)</b>과 <b>(−1, −1)</b>을 지나게 하세요',
+          a: -1, p: 0, q: 0, aLock: false, pLock: true, qLock: true,
+          aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
+          targets: [{ x: 1, y: -1 }, { x: -1, y: -1 }],
+          gx: [-3, 3], gy: [-4, 3],
+          note: 'a가 음수면 위로 볼록하고 x를 넣은 값에 −가 붙어요.',
+          steps: 'a = −1 < 0  →  위로 볼록  →  (1, −1)'
+        }
+      };
+    },
+    function () { /* shift-horizontal-sign */
+      return {
+        q: 'y = x²을 오른쪽으로 2만큼 평행이동한 그래프는?',
+        step: {
+          type: 'aim', code: 'shift-horizontal-sign',
+          ask: '<b>포물선을 끌거나 p 손잡이</b>로 오른쪽 2칸 — 표적을 꿰뚫으세요',
+          a: 1, p: 2, q: 0, aLock: true, pLock: false, qLock: true,
+          aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4], dragMove: true,
+          targets: [{ x: 2, y: 0 }, { x: 3, y: 1 }],
+          gx: [-3, 5], gy: [-3, 4],
+          note: '오른쪽으로 2면 괄호 안이 (x − 2)예요. 부호가 반대예요.',
+          steps: '오른쪽 2  →  p = 2  →  y = (x − 2)²'
+        }
+      };
+    },
+    function () { /* width-a */
+      return {
+        q: 'y = x²과 y = 2x² 중 폭이 좁은 것은?',
+        step: {
+          type: 'aim', code: 'width-a',
+          ask: '<b>a 손잡이</b>로 폭이 좁은 포물선을 만들어 <b>(1, 2)</b>를 꿰뚫으세요',
+          a: 2, p: 0, q: 0, aLock: false, pLock: true, qLock: true,
+          aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
+          ghost: { a: 1, p: 0, q: 0 },
+          targets: [{ x: 1, y: 2 }, { x: -1, y: 2 }],
+          gx: [-3, 3], gy: [-1, 7],
+          note: 'a의 절댓값이 클수록 폭이 좁아요. |2| > |1|이니 y = 2x²이 좁아요.',
+          steps: '|a| = 2  >  |1|  →  y = 2x²이 좁다'
+        }
+      };
+    },
+    function () { /* vertex-sign */
+      return {
+        q: 'y = (x + 2)²의 꼭짓점은?',
+        step: {
+          type: 'aim', code: 'vertex-sign',
+          ask: '포물선을 <b>잡아 끌어</b> 꼭짓점을 알맞은 곳에 놓으세요',
+          a: 1, p: -2, q: 0, aLock: true, pLock: false, qLock: false,
+          aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
+          dragMove: true, showAxis: true,
+          targets: [{ x: -2, y: 0, hide: '꼭짓점 ?' }],
+          gx: [-4, 3], gy: [-3, 4],
+          note: '괄호가 0이 되는 x가 −2예요. 꼭짓점은 (−2, 0).',
+          steps: '(x + 2)² = 0  →  x = −2  →  꼭짓점 (−2, 0)'
+        }
+      };
+    },
+    function () { /* shift-vertical-sign */
+      return {
+        q: 'y = x²을 아래로 2만큼 평행이동한 그래프는?',
+        step: {
+          type: 'aim', code: 'shift-vertical-sign',
+          ask: 'a·p 고정 · <b>q 손잡이</b>로 두 표적을 꿰뚫으세요',
+          a: 1, p: 0, q: -2, aLock: true, pLock: true, qLock: false,
+          aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
+          targets: [{ x: 0, y: -2 }, { x: 1, y: -1 }],
+          gx: [-4, 4], gy: [-4, 3],
+          note: '아래로 2면 −2를 붙여요. y = x² − 2.',
+          steps: 'y = x²  →  아래로 2  →  y = x² − 2'
+        }
+      };
+    }
+  ];
+  function genTrap(i, easy) {
+    if (easy) return TRAP_POOL_EASY[i % TRAP_POOL_EASY.length]();
     return TRAP_POOL[i % TRAP_POOL.length]();
   }
 
   global.QuadData = {
     GAME: GAME, CODES: CODES, STAGES: STAGES, TOTAL: TOTAL,
+    STAGES_EASY: STAGES_EASY, TOTAL_EASY: TOTAL_EASY, stagesFor: stagesFor, tierInfo: tierInfo, tiers: LEVELS,
     fmtQuad: fmtQuad, neg: neg, halfStr: halfStr, fmtPt: fmtPt,
     genRound: genRound, genTrap: genTrap, timeAttackPool: timeAttackPool
   };

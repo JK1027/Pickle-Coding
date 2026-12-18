@@ -293,13 +293,18 @@
     el.wrap.style.maxWidth = '100%';
 
     var dpr = Math.min(2, window.devicePixelRatio || 1);
+    /* 고해상도 기기에서 캔버스 픽셀 수가 지나치게 커지지 않게 상한(약 1.3M px) —
+       소프트웨어 래스터화 환경(교실 태블릿·웹뷰)에서도 프레임을 지킨다 */
+    var PX_CAP = 1300000;
+    if (w * h * dpr * dpr > PX_CAP) dpr = Math.sqrt(PX_CAP / (w * h));
     el.cv.width = Math.round(w * dpr);
     el.cv.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     view.w = w; view.h = h; view.dpr = dpr; view.tall = asp < 0.95;
 
     G = computeG(w, h);
-    if (A.buildPanelBg) A.buildPanelBg(G, view.tall);
+    if (A.buildStatic) A.buildStatic(G, view);
+    else if (A.buildPanelBg) A.buildPanelBg(G, view.tall);
     if (tctx) sizeTitle();
   }
 
@@ -589,9 +594,7 @@
       return;
     }
     S.energy--;
-    S.hpFx = 1;
-    var hs = el.hud_energy.querySelectorAll('.h');
-    if (hs.length && S.energy >= 0) hs[Math.min(hs.length - 1, S.energy)].classList.add('lost');
+    S.hpFx = 1;          /* syncHud 가 방금 잃은 하트에 lost 애니메이션을 붙인다 */
     if (S.energy <= 0) {
       if (mode === 'endless') { endRun(); return; }
       S.energy = 3;
@@ -636,6 +639,20 @@
       var o = null;
       for (var i = 0; i < mis.opts.length; i++) if (mis.opts[i].ok) o = mis.opts[i];
       return '정답 — ' + (o ? o.t : '');
+    }
+    /* 각 관계 문제는 조준한 '방향 각도' 숫자 대신 그 자리의 이름을 알려 준다 —
+       각도 값(예: 50°의 엇각)과 조준 방향(155°)이 섞여 보이지 않도록 */
+    var sc = mis.m.scene;
+    if (sc && sc.t === 'cross') return '정답 — 맞꼭지각 자리';
+    if (sc && sc.t === 'parallel' && typeof sc.phi === 'number' && sc.dirs) {
+      var best = null, bd = 1e9;
+      [['corresponding', '동위각 자리'], ['altInterior', '엇각 자리'], ['interiorRight', '동측내각 자리']].forEach(function (pair) {
+        var dv = sc.dirs[pair[0]];
+        if (typeof dv !== 'number') return;
+        var dd = angDiff(crystal.a, dv);
+        if (dd < bd) { bd = dd; best = pair[1]; }
+      });
+      if (best) return '정답 — ' + best;
     }
     return '정답 — ' + Math.round(crystal.a) + '° 방향';
   }
@@ -690,7 +707,13 @@
     if (sc && sc.t === 'cross') return mis.m.code === 'adjacent-sum'
       ? '직선 위에서 한 변을 함께 쓰는 이웃한 두 각의 합은 180°예요 — 180° − 60° = 120°.'
       : '맞꼭지각은 마주 보는 각 — 크기가 같습니다.';
-    if (sc && sc.t === 'parallel') return '평행한 두 직선에서는 동위각과 엇각이 같습니다.';
+    if (sc && sc.t === 'parallel') {
+      /* 동측내각을 조준한 경우(0~phi 구역)는 180° 보각 관계를 짚어 준다 */
+      if (crystal && typeof sc.phi === 'number' && crystal.a > 0 && crystal.a < sc.phi) {
+        return '동측내각은 같은 쪽 안쪽의 두 각 — 합이 180°예요. 180° − ' + sc.given + '° = ' + (180 - sc.given) + '°.';
+      }
+      return '평행한 두 직선에서는 동위각과 엇각이 같습니다.';
+    }
     return '반직선의 방향은 시작점이 정합니다.';
   }
 
@@ -757,7 +780,9 @@
     } else {
       el.hud_energy.style.display = '';
       var hs = '';
-      for (var i = 0; i < S.maxEnergy; i++) hs += '<span class="h' + (i < S.energy ? '' : ' off') + '">♥</span>';
+      for (var i = 0; i < S.maxEnergy; i++) {
+        hs += '<span class="h' + (i < S.energy ? '' : ' off') + (i === S.energy && S.hpFx > 0 ? ' lost' : '') + '">♥</span>';
+      }
       el.hud_energy.innerHTML = hs;
     }
     var dots = '';
@@ -973,11 +998,16 @@
     ctx.save();
     if (S && S.shake > 0.2) ctx.translate(rnd(-S.shake, S.shake) * 0.5, rnd(-S.shake, S.shake) * 0.5);
 
-    A.drawBackground(ctx, w, h, view.tall);
-    if (!S || !G) { ctx.restore(); return; }
+    /* 배경 + 작도대 패널은 layout 에서 캐시한 정적 레이어 한 장으로 그린다 */
+    if (A.drawStatic && A.drawStatic(ctx, w, h)) {
+      if (!S || !G) { ctx.restore(); return; }
+    } else {
+      A.drawBackground(ctx, w, h, view.tall);
+      if (!S || !G) { ctx.restore(); return; }
+      A.drawPanel(ctx, G, {});
+    }
 
     var mis = S.mis;
-    A.drawPanel(ctx, G, {});
     if (S.boss) drawBoss();
     if (mis && mis.scene) A.drawScene(ctx, G, mis.scene, S, S.demo);
 
@@ -1780,7 +1810,7 @@
       setTimeout(function () { if (screen === 'play') layout(); }, 260);
     });
 
-    A.onReady = function () { if (S && G) A.buildPanelBg(G, view.tall); };
+    A.onReady = function () { if (S && G && A.buildStatic) A.buildStatic(G, view); };
     A.onSprite = function () { if (S && S.boss) layout(); };
 
     sizeTitle();

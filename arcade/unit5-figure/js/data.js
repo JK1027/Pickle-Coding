@@ -222,7 +222,7 @@
 
         pick('선분 AB를 <b>양쪽으로 끝없이</b> 늘인 것은?',
           { t: 'beam', type: 'seg', ang: 55 },
-          [P('직선 AB'), O('반직선 AB', 'segment-ray'), O('반직선 BA', 'ray-direction'), O('선분 AB', 'segment-ray')], 'segment-ray'),
+          [P('직선 AB'), O('반직선 AB', 'segment-ray'), O('반직선 BA', 'ray-direction'), O('선분 AB', 'line-name')], 'segment-ray'),
 
         pick('점이 움직인 자취는 무엇인가?',
           { t: 'points', ang: 55, len: 0.40, nameA: 'A', nameB: 'B', quiet: true },
@@ -432,11 +432,11 @@
           [P('합동이라 말할 수 없다'), O('ASA이므로 합동', 'aaa-congruent'), O('SSS이므로 합동', 'congruence-condition'), O('SAS이므로 합동', 'congruence-condition')], 'aaa-congruent'),
 
         pick('<b>△ABC ≡ △DEF</b>일 때, 변 <b>AB</b>에 대응하는 변은?',
-          { t: 'congruence', parts: 'SSS', lens: [3, 4, 5] },
+          { t: 'congruence', parts: 'SSS' },
           [P('변 DE'), O('변 EF', 'congruence-parts'), O('변 DF', 'congruence-parts')], 'congruence-parts'),
 
         pick('<b>△ABC ≡ △DEF</b>일 때, <b>∠B</b>에 대응하는 각은?',
-          { t: 'congruence', parts: 'SAS', lens: [4, 5] },
+          { t: 'congruence', parts: 'SAS' },
           [P('∠E'), O('∠D', 'congruence-parts'), O('∠F', 'congruence-parts')], 'congruence-parts'),
 
         pick('한 변 <b>6</b>과 그 양 끝각 <b>40°, 60°</b>가 같다 — 어느 조건인가?',
@@ -494,7 +494,7 @@
 
         pick('선분 AB를 <b>양쪽으로 끝없이</b> 늘인 것은?',
           { t: 'beam', type: 'seg', ang: 55 },
-          [P('직선 AB'), O('반직선 AB', 'segment-ray'), O('선분 AB', 'segment-ray')], 'segment-ray')
+          [P('직선 AB'), O('반직선 AB', 'segment-ray'), O('선분 AB', 'line-name')], 'segment-ray')
       ]
     },
 
@@ -645,11 +645,11 @@
           [P('합동이라 말할 수 없다'), O('ASA이므로 합동', 'aaa-congruent'), O('SSS이므로 합동', 'congruence-condition')], 'aaa-congruent'),
 
         pick('<b>△ABC ≡ △DEF</b>일 때, 변 <b>AB</b>에 대응하는 변은?',
-          { t: 'congruence', parts: 'SSS', lens: [3, 4, 5] },
+          { t: 'congruence', parts: 'SSS' },
           [P('변 DE'), O('변 EF', 'congruence-parts'), O('변 DF', 'congruence-parts')], 'congruence-parts'),
 
         pick('<b>△ABC ≡ △DEF</b>일 때, <b>∠B</b>에 대응하는 각은?',
-          { t: 'congruence', parts: 'SAS', lens: [4, 5] },
+          { t: 'congruence', parts: 'SAS' },
           [P('∠E'), O('∠D', 'congruence-parts'), O('∠F', 'congruence-parts')], 'congruence-parts'),
 
         pick('합동인 두 삼각형에 대한 설명으로 알맞은 것은?',

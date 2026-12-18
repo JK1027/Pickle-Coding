@@ -120,6 +120,29 @@
     A._bgOff = { x: G.px - pad, y: G.py - pad, pad: pad };
   };
 
+  /* 정적 배경(배경 일러스트 + 작도대 패널)을 기기 해상도로 한 번만 그려 둔다.
+     매 프레임 panel 의 shadowBlur·큰 그라데이션·각도기 눈금을 다시 래스터화하면
+     고해상도 기기(dpr 2)에서 프레임이 10fps 근처로 떨어진다 → 한 장만 blit. */
+  A.buildStatic = function (G, view) {
+    var w = Math.max(1, Math.round(view.w)), h = Math.max(1, Math.round(view.h));
+    var dpr = view.dpr || 1;
+    var cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(w * dpr));
+    cv.height = Math.max(1, Math.round(h * dpr));
+    var c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (A.buildPanelBg) A.buildPanelBg(G, view.tall);
+    A.drawBackground(c, w, h, view.tall);
+    A.drawPanel(c, G, {});
+    A._static = cv;
+    A._staticView = { w: w, h: h, dpr: dpr };
+  };
+  A.drawStatic = function (ctx, w, h) {
+    if (!A._static || !A._staticView || A._staticView.w !== w || A._staticView.h !== h) return false;
+    ctx.drawImage(A._static, 0, 0, w, h);
+    return true;
+  };
+
   /* ------------------------------------------------------------ 작도대 패널
      청록 유리 작업대 + 놋쇠 테두리 + 각도기 눈금 */
   A.drawPanel = function (ctx, G, opts) {

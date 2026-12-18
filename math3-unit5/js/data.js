@@ -84,7 +84,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "황동 반원 각도기. 5도 눈금이고 30·45·60에 홈이 파여 있다." },
                 { who: "yerin", text: "30, 45, 60만 홈이 깊어요. 많이 쓴 각이에요." },
-                { who: "dogyeong", text: "그 셋은 30·45·60의 삼각비로 값이 정해져. 외우지 않아도 나와." },
+                { who: "dogyeong", text: "그 셋은 특수각이야. 값이 딱 정해져. 외우지 않아도 나와." },
               ],
               found: "반원 각도기 — 5도 눈금. 30·45·60에 홈이 파여 있다.",
             },
@@ -128,7 +128,7 @@ const GAME = {
           topic: "삼각비의 뜻 · 변의 이름", clock: "00:20", bg: "./assets/img/room-ratio.jpg",
           enter: [
             { who: "narr", text: "(비의 방. 바닥에 직각삼각형이 박혀 있다. 세 변에 이름표 홈이 있다.)" },
-            { who: "yerin", text: "삼각비가 각이에요?" },
+            { who: "yerin", text: "삼각비는 각이에요?" },
             { who: "dogyeong", text: "비야. 각이 변의 비로 바뀌는 거지." },
             { who: "yerin", text: "각 하나가 비가 된다고요?" },
             { who: "dogyeong", text: "응. 빗변, 높이, 밑변. 셋 중 둘의 비. 각이 정해지면 그 비도 정해져." },
@@ -143,7 +143,7 @@ const GAME = {
                 { who: "narr", text: "세 장의 황동 이름표. 빗변, 높이, 밑변." },
                 { who: "dogyeong", text: "직각의 맞은편이 빗변이야. 가장 길어." },
                 { who: "yerin", text: "각 A의 맞은편은요?" },
-                { who: "dogyeong", text: "높이. A에서 빗변으로 올라가는 쪽이 높이, 바닥이 밑변이야." },
+                { who: "dogyeong", text: "높이. A의 맞은편이 높이, 남은 변이 밑변이야." },
               ],
               found: "변의 이름표 — 빗변은 직각의 맞은편. A의 맞은편이 높이.",
             },
@@ -151,7 +151,7 @@ const GAME = {
               id: "scale", x: 68, y: 52, label: "비 저울 세 칸", icon: "⚖",
               lines: [
                 { who: "narr", text: "저울에 세 칸이 있다. 높이/빗변, 밑변/빗변, 높이/밑변." },
-                { who: "dogyeong", text: "sin은 높이, cos은 밑변, 둘 다 빗변으로. tan만 밑변으로." },
+                { who: "dogyeong", text: "sin은 높이, cos은 밑변, 둘 다 빗변으로 나눠. tan만 밑변으로." },
                 { who: "yerin", text: "tan만 빗변을 안 써요." },
                 { who: "dogyeong", text: "그래. 그래서 tan만 1보다 클 수 있어." },
               ],
@@ -247,7 +247,7 @@ const GAME = {
               <p class="answer-line">정답 — 3/5 · 4/5 · 3/4 · 4/5</p>`,
           },
           hints: [
-            "직각 삼각대의 변 세 개에 이름표를 다시 달아 봐. 빗변이 어디지?",
+            "바닥의 직각삼각형, 세 변에 이름표를 다시 달아 봐. 빗변이 어디지?",
             "sin은 높이, cos은 밑변, 둘 다 빗변으로 나눠. tan만 빗변을 안 써.",
             "저울의 세 칸이 비를 보여 줘. 어느 두 변이 짝인지 봐.",
           ],
@@ -275,7 +275,7 @@ const GAME = {
               id: "marks", x: 30, y: 30, label: "삼각자의 각인", icon: "△",
               lines: [
                 { who: "narr", text: "세 삼각자에 각이 새겨져 있다. 30, 45, 60." },
-                { who: "yerin", text: "30도는 제일 짧은 변이 반이에요." },
+                { who: "yerin", text: "30도는 제일 짧은 변이 빗변의 반이에요." },
                 { who: "dogyeong", text: "정삼각형을 반으로 자르면 30·60·90이야. 변의 비는 1 : √3 : 2." },
               ],
               found: "삼각자의 각인 — 30은 1 : √3 : 2, 45는 1 : 1 : √2.",
@@ -283,11 +283,11 @@ const GAME = {
             {
               id: "tableGap", x: 62, y: 46, label: "표의 빈칸", icon: "▦",
               lines: [
-                { who: "narr", text: "값 표. 30도와 60도 줄에 손때가 묻어 있다. 45도 줄은 비어 있다." },
-                { who: "yerin", text: "45도 줄만 비었어요." },
+                { who: "narr", text: "값 표. 30도, 45도, 60도 세 줄이 나란하다. 세 줄 다 비어 있다." },
+                { who: "yerin", text: "45도 줄은 어떻게 채워요?" },
                 { who: "dogyeong", text: "45도는 두 변이 같아. 비가 1 : 1 : √2야." },
               ],
-              found: "표의 빈칸 — 45도 줄이 비어 있다. 1 : 1 : √2.",
+              found: "표의 빈칸 — 세 줄이 다 비어 있다. 45도 줄은 1 : 1 : √2.",
             },
             {
               id: "wornSquare", x: 76, y: 62, label: "손때 묻은 45° 삼각자", icon: "△",
@@ -303,9 +303,9 @@ const GAME = {
               lines: [
                 { who: "narr", text: "연필 끝이 뾰족하다. 표 옆 여백에 √3/2이라고 작게 적혀 있다." },
                 { who: "yerin", text: "60도 줄에 적어 둔 거예요. 30도랑 헷갈려서요." },
-                { who: "dogyeong", text: "√3/2는 60도 쪽이야. 30도의 sin은 1/2." },
+                { who: "dogyeong", text: "√3/2는 60도의 sin이야. 30도의 sin은 1/2." },
               ],
-              found: "예린의 연필 — 여백에 √3/2. 60도 값이다.",
+              found: "예린의 연필 — 여백에 √3/2. 60도의 sin 값이다.",
             },
             {
               id: "window", x: 50, y: 16, label: "새벽 창", icon: "◫",
@@ -326,7 +326,7 @@ const GAME = {
           puzzle: {
             type: "gadget",
             title: "삼각자 잠금", sub: "THE SET SQUARE LOCK", icon: "△",
-            lead: "특수각의 삼각비는 삼각형의 변의 비에서 나옵니다. √는 ‘√3’이나 ‘루트3’으로 적어도 됩니다. 표를 잘못 채우면 그림자 마당의 계산이 통째로 틀립니다.",
+            lead: "특수각의 삼각비는 삼각형의 변의 비에서 나옵니다. 근호는 ‘√3’이나 ‘루트3’으로 적어도 됩니다. 표를 잘못 채우면 그림자 마당의 계산이 통째로 틀립니다.",
             steps: [
               {
                 type: "trig", formula: "30° · 60° · 90° 삼각형 (1 : √3 : 2)",
@@ -398,7 +398,7 @@ const GAME = {
             { who: "yerin", text: "예각이면 sin이 0보다 클 수도 있고 1일 수도 있죠?" },
             { who: "dogyeong", text: "…그건 아니야. 예각은 0과 90 사이야. 0도 아니고 90도 아니야." },
             { who: "yerin", text: "여각을 반으로 나누면요?" },
-            { who: "dogyeong", text: "각이 틀려. 계기판은 안 열리고, 오늘도 빈칸이야." },
+            { who: "dogyeong", text: "각이 틀려. 다이얼은 안 열리고, 오늘도 빈칸이야." },
           ],
           hotspots: [
             {
@@ -459,7 +459,7 @@ const GAME = {
           puzzle: {
             type: "gadget",
             title: "여각 잠금", sub: "THE COMPLEMENT LOCK", icon: "◑",
-            lead: "여각의 합은 90°입니다. 각도는 숫자만 적어도 되고(30, 30°, 30도), 범위는 보기에서 고릅니다. 여각을 반으로 나누면 계기판이 열리지 않습니다.",
+            lead: "여각의 합은 90°입니다. 각도는 숫자만 적어도 되고(30, 30°, 30도), 범위는 보기에서 고릅니다. 여각을 반으로 나누면 다이얼이 열리지 않습니다.",
             steps: [
               {
                 type: "angle", formula: "sin A = cos 60°",
@@ -487,7 +487,7 @@ const GAME = {
                 prompt: "예각 A에서 sin A의 값의 범위는?",
                 options: [
                   { text: "0 < sin A < 1", ok: true },
-                  { text: "0 ≤ sin A ≤ 1", who: "yerin", feedback: "예각이면 빗변보다 짧아서 1보다 작고, 길이가 있어서 0보다 커. 0과 1은 안 돼." },
+                  { text: "0 ≤ sin A ≤ 1", who: "yerin", feedback: "예각이면 높이가 빗변보다 짧아서 1보다 작고, 0보다는 커요. 0과 1은 안 돼요." },
                   { text: "sin A ≥ 1", who: "dogyeong", feedback: "빗변이 가장 긴 변이야. 높이가 빗변보다 길 수 없어." },
                   { text: "0 < sin A ≤ 1", who: "dogyeong", feedback: "1이 되려면 높이와 빗변이 같아야 해. 그건 90도야. 예각은 90도가 아니야." },
                 ],
@@ -553,7 +553,7 @@ const GAME = {
               id: "shadowEnd", x: 70, y: 78, label: "탑 그림자 끝의 표시", icon: "⌖",
               lines: [
                 { who: "narr", text: "탑 그림자 끝에 분필 표시가 있다. 여기까지 20미터." },
-                { who: "dogyeong", text: "이 20미터가 탑의 밑변 대신이야. 닿지 않고 잰 거리." },
+                { who: "dogyeong", text: "이 20미터가 삼각형의 밑변이야. 닿지 않고 잰 거리." },
                 { who: "yerin", text: "거리는 잴 수 있네요." },
               ],
               found: "탑 그림자 끝의 표시 — 탑 밑동에서 20m.",
@@ -571,7 +571,7 @@ const GAME = {
               id: "stake", x: 44, y: 70, label: "말뚝", icon: "⌇",
               lines: [
                 { who: "narr", text: "탑 밑동에 말뚝이 박혀 있다. 줄자를 걸 자리." },
-                { who: "dogyeong", text: "거리는 여기서부터 재. 탑 중심까지." },
+                { who: "dogyeong", text: "거리는 여기서부터 재. 그림자 끝까지." },
               ],
               found: "말뚝 — 거리를 재는 기준점.",
             },
@@ -638,7 +638,7 @@ const GAME = {
                 <li>거리 20m, 올려본 각 45° → 높이 = 20 × tan 45° = 20 × 1 = 20m</li>
                 <li>사다리 10m, 지면과의 각 60° → 높이 = 10 × sin 60° = 10 × √3/2 = 5√3m</li>
               </ul>
-              <p>높이를 구할 때는 <b>높이가 빗변의 일부인지, 밑변과 짝인지</b>를 봅니다.
+              <p>높이를 구할 때는 <b>주어진 변이 빗변인지, 밑변인지</b>를 봅니다.
               빗변과 각을 알면 높이는 sin, 밑변과 각을 알면 높이는 tan를 씁니다.</p>
               <p class="answer-line">정답 — 20m · 5√3m · 20m</p>`,
           },
@@ -671,7 +671,7 @@ const GAME = {
               id: "ladderMark", x: 30, y: 40, label: "사다리 길이 각인", icon: "⌇",
               lines: [
                 { who: "narr", text: "사다리 한 칸마다 눈금이 있다. 끝에 10m가 새겨져 있다." },
-                { who: "dogyeong", text: "빗변이 10미터야. 사다리는 벽까지의 빗변." },
+                { who: "dogyeong", text: "빗변이 10미터야. 사다리가 그 빗변이지." },
                 { who: "yerin", text: "빗변이 사다리예요?" },
                 { who: "dogyeong", text: "그래. 벽은 높이, 바닥은 밑변. 사다리가 빗변." },
               ],
@@ -690,7 +690,7 @@ const GAME = {
               id: "gauge", x: 76, y: 66, label: "계기판", icon: "◉",
               lines: [
                 { who: "narr", text: "황동 계기판. 가운데 수가 긁혀 있다. 계산이 맞기 전에는 읽히지 않는다." },
-                { who: "dogyeong", text: "유담이 미리 새겨 둔 수야. 왜 거기 있는지는 묻지 마." },
+                { who: "dogyeong", text: "유담이 미리 새겨 둔 수야. 교정지 줄을 찍는 사람이지. 왜 거기 있는지는 묻지 마." },
                 { who: "yerin", text: "계산이 맞으면 보여요?" },
                 { who: "dogyeong", text: "그때 검산용으로 읽어." },
               ],
@@ -741,7 +741,7 @@ const GAME = {
               },
               {
                 type: "length", formula: "사다리 10m · 지면과의 각 30°",
-                prompt: "같은 사다리에서 벽에서 바닥까지의 거리는?", label: "밑변",
+                prompt: "같은 사다리에서 벽 밑동과 사다리 발 사이의 거리는?", label: "밑변",
                 answer: 5 * Math.sqrt(3), answerText: "5√3m",
                 diagram: { hyp: "10m", base: "?", height: "5m", angle: "30°" },
                 traps: [{ v: 5, who: "yerin", text: "밑변은 빗변 × cos 30° = 10 × √3/2예요. 높이와 바꾸지 마세요." }],
@@ -763,12 +763,12 @@ const GAME = {
               { who: "dogyeong", text: "5미터, 5√3미터, 그리고 계기판은 5." },
               { who: "yerin", text: "근호가 붙는 건 밑변이고, 높이는 5네요." },
               { who: "dogyeong", text: "그래. 계기판이 5를 받아." },
-              { who: "narr", text: "(계기판의 긁힌 자리가 지워지고 5가 드러난다. 사다리 잠금이 풀린다.)" },
+              { who: "narr", text: "(계기판의 긁힌 자리가 지워지고 5가 드러난다. 계기판 잠금이 풀린다.)" },
             ],
             explanation: `
               <h4>빗변과 각으로 높이·밑변 구하기</h4>
               <p>사다리 10m가 지면과 30°를 이룰 때, 사다리는 <b>빗변</b>, 벽까지의 높이는 <b>높이</b>,
-              벽에서 바닥까지의 거리는 <b>밑변</b>입니다.</p>
+              벽 밑동에서 사다리 발까지의 거리는 <b>밑변</b>입니다.</p>
               <ul>
                 <li>높이 = 빗변 × sin 30° = 10 × 1/2 = 5m</li>
                 <li>밑변 = 빗변 × cos 30° = 10 × √3/2 = 5√3m</li>
@@ -778,9 +778,9 @@ const GAME = {
               <p class="answer-line">정답 — 5m · 5√3m · 계기판 5</p>`,
           },
           hints: [
-            "각도기와 수직추로 올려본 각을 재 봐. 30°가 나오지?",
+            "각도기와 수직추로 사다리와 지면이 이루는 각을 재 봐. 30°가 나오지?",
             "빗변과 각을 알면 높이는 sin, 밑변은 cos이야.",
-            "계기판에 새겨진 수와 사다리 각인 10m를 나란히 놓고 봐. 이 사다리로 벽 높이를 식으로 만들어 봐.",
+            "사다리 각인 10m와 수직추가 가리키는 30°로 벽 높이를 식으로 만들어 봐. 계기판은 그 답을 받을 뿐이야.",
           ],
           next: null,
         },
@@ -893,7 +893,7 @@ const GAME = {
           puzzle: {
             type: "gadget",
             title: "바뀐 이름", sub: "THE SWAPPED NAMES", icon: "▭",
-            lead: "빗변 13, 높이 5, 밑변 12인 직각삼각형입니다. 이름표를 바로잡으세요. sin과 cos을 바꾼 채로 두면 유담의 첫 줄이 그대로 남습니다.",
+            lead: "빗변 13, 높이 5, 밑변 12인 직각삼각형입니다. 이름표를 바로잡으세요. sin과 cos을 바꾼 채로 두면 유담의 계산이 그대로 남습니다.",
             steps: [
               {
                 type: "trig", formula: "빗변 13 · 높이 5 · 밑변 12",
@@ -914,7 +914,7 @@ const GAME = {
             solveLines: [
               { who: "dogyeong", text: "5/13, 12/13." },
               { who: "yerin", text: "이름표를 바꾸니까 값이 제자리로 왔어요." },
-              { who: "dogyeong", text: "유담은 여기서 이름을 바꿨어. 그래서 첫 줄부터 틀린 거야." },
+              { who: "dogyeong", text: "유담은 여기서 이름을 바꿨어. 틀린 계산의 출발점이야." },
               { who: "narr", text: "(이름표 두 장이 제자리에 꽂힌다. 돌판의 빨간 동그라미가 지워진다.)" },
             ],
             explanation: `
@@ -961,7 +961,7 @@ const GAME = {
             {
               id: "slate", x: 26, y: 40, label: "삼각형 슬레이트", icon: "△",
               lines: [
-                { who: "narr", text: "슬레이트에 5-12-13 삼각형. 각 A가 밑변 쪽에 표시되어 있다." },
+                { who: "narr", text: "슬레이트에 5-12-13 삼각형. 각 A가 밑변과 빗변 사이에 표시되어 있다." },
                 { who: "dogyeong", text: "A의 맞은편이 높이 5, 옆이 밑변 12야." },
               ],
               found: "삼각형 슬레이트 — 높이 5, 밑변 12, 빗변 13.",
@@ -1024,7 +1024,7 @@ const GAME = {
               { who: "dogyeong", text: "5/12, 그리고 12/5." },
               { who: "yerin", text: "뒤집으면 12/5가 됐던 거네요. 여각이면 그렇게 되는군요." },
               { who: "dogyeong", text: "그래. 유담은 여기서 위아래를 바꿨어." },
-              { who: "narr", text: "(비 레버가 제자리로 돌아간다. 짧은 팔이 아래로.)" },
+              { who: "narr", text: "(비 레버가 제자리로 돌아간다. 짧은 팔이 위로.)" },
             ],
             explanation: `
               <h4>tan의 위아래</h4>
@@ -1081,7 +1081,7 @@ const GAME = {
               id: "erased", x: 70, y: 34, label: "표의 지운 자국", icon: "▦",
               lines: [
                 { who: "narr", text: "sin 30도 칸에 √3/2이 지워진 자국. 그 옆에 1/2이 희미하게." },
-                { who: "yerin", text: "지운 사람이 두 번 틀렸네요." },
+                { who: "yerin", text: "√3/2을 적었다가 지우고, 1/2을 다시 적었어요." },
                 { who: "dogyeong", text: "표를 외우면 그렇게 돼. 변의 비로 다시 그려." },
               ],
               found: "표의 지운 자국 — sin 30도에 √3/2을 적었다가 지웠다.",
@@ -1114,7 +1114,7 @@ const GAME = {
           puzzle: {
             type: "gadget",
             title: "특수각 표", sub: "THE SPECIAL ANGLE TABLE", icon: "▦",
-            lead: "표를 변의 비로 다시 그립니다. √는 ‘√3’이나 ‘루트3’으로 적어도 됩니다. 외운 값으로 채우면 30°와 60°가 다시 뒤바뀝니다.",
+            lead: "표를 변의 비로 다시 그립니다. 근호는 ‘√3’이나 ‘루트3’으로 적어도 됩니다. 외운 값으로 채우면 30°와 60°가 다시 뒤바뀝니다.",
             steps: [
               {
                 type: "trig", formula: "30° · 60° · 90° 삼각형 (1 : √3 : 2)",
@@ -1170,7 +1170,7 @@ const GAME = {
           topic: "거리 12m · 45°와 30°", clock: "04:25", bg: "./assets/img/room-tripod.jpg",
           enter: [
             { who: "narr", text: "(마당. 삼각대 각도기가 탑을 향한다. 바닥에 12미터 줄자가 펼쳐져 있다.)" },
-            { who: "dogyeong", text: "같은 기믹, 다른 수. 이번엔 12미터야." },
+            { who: "dogyeong", text: "같은 도구, 다른 수. 이번엔 12미터야." },
             { who: "yerin", text: "45도면 높이와 거리가 같아지는 거죠?" },
             { who: "dogyeong", text: "그래서 45도와 30도는 답이 달라져. 식을 세워." },
             { who: "yerin", text: "30도는 tan가 1/√3이니까… 12를 √3으로 나누는 거네요." },
@@ -1198,7 +1198,7 @@ const GAME = {
             {
               id: "angle30", x: 66, y: 52, label: "30° 표시", icon: "◠",
               lines: [
-                { who: "narr", text: "각도기를 30도로 내리면 눈금이 12와 만난다." },
+                { who: "narr", text: "각도기를 30도로 내리면 눈금이 지면의 12미터와 만난다." },
                 { who: "yerin", text: "12 × tan 30°… 12/√3이네요." },
                 { who: "dogyeong", text: "분모에 근호를 두지 마. 유리화해서 적어." },
               ],
@@ -1284,7 +1284,7 @@ const GAME = {
           enter: [
             { who: "narr", text: "(도면. 제5탑의 높이 칸이 비어 있다. 옆에 예린의 연필이 놓여 있다.)" },
             { who: "dogyeong", text: "유담의 계산이 틀린 자리를 찾았어. 이제 마지막 줄만 남았어." },
-            { who: "yerin", text: "제 눈에는 19로 보여요." },
+            { who: "yerin", text: "높이 칸… 제 눈에는 19로 보여요." },
             { who: "dogyeong", text: "내 계산은 20이야." },
             { who: "yerin", text: "하나는 틀린 거죠." },
             { who: "dogyeong", text: "아니. 계산과 눈은 다른 도구야. 둘 다 적어." },
@@ -1321,7 +1321,7 @@ const GAME = {
             {
               id: "towerDrawing", x: 58, y: 30, label: "탑 도면", icon: "▤",
               lines: [
-                { who: "narr", text: "탑 도면. 밑변 20미터, 꼭대기 각 45도가 적혀 있다." },
+                { who: "narr", text: "탑 도면. 밑변 20미터, 올려본 각 45도가 적혀 있다." },
                 { who: "dogyeong", text: "20 × tan 45°. tan 45°는 1이야." },
               ],
               found: "탑 도면 — 거리 20m, 올려본 각 45°.",
@@ -1353,7 +1353,7 @@ const GAME = {
                 label: "탑의 높이",
                 answer: 20, answerText: "20m",
                 diagram: { base: "20m", height: "?", angle: "45°" },
-                traps: [{ v: 20 * Math.sqrt(3), who: "yerin", text: "tan 45°=1이야. 높이와 거리가 같아지는 각이야." }],
+                traps: [{ v: 20 * Math.sqrt(3), who: "yerin", text: "tan 45°=1이에요. 높이와 거리가 같아지는 각이에요." }],
                 wrong: { who: "dogyeong", text: "높이 = 거리 × tan(올려본 각). tan 45°가 얼마인지 봐." },
               },
               {

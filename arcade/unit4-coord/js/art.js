@@ -357,12 +357,12 @@
       ctx.arc(cx, cy, G.u * k * 2.2, 0, Math.PI * 2);
       ctx.stroke();
     }
-    /* 빛줄기 끝 선 */
+    /* 빛줄기 끝 선 — 너무 진하면 화면을 가로지르는 흰 긁힘처럼 보였다 */
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(cx + Math.cos(a0) * R, cy + Math.sin(a0) * R);
-    ctx.strokeStyle = 'rgba(30,150,190,0.42)';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = 'rgba(30,150,190,0.20)';
+    ctx.lineWidth = 1.1;
     ctx.stroke();
     ctx.restore();
   };

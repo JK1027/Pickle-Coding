@@ -292,6 +292,7 @@
       S.aimY = clamp(S.aimY, Math.ceil(G.yMin), Math.floor(G.yMax));
     }
     if (tctx) sizeTitle();
+    if (el.boss_tag) placeBossTag();
   }
 
   /* ------------------------------------------------------------------ 시작 */
@@ -852,6 +853,16 @@
     p.classList.add('bump');
   }
 
+  /* 보스 표식은 캔버스 위 하늘에 떠 있으면 패널과 따로 노는 것처럼 보인다 —
+     레이더 패널 안쪽 오른쪽 위 모서리에 붙인다(문제 카드는 왼쪽 위). */
+  function placeBossTag() {
+    if (!el.boss_tag || !G || !S || !S.boss) return;
+    var w = el.boss_tag.offsetWidth || 118;
+    el.boss_tag.style.right = 'auto';
+    el.boss_tag.style.left = Math.max(6, Math.round(G.px + G.pw - w - 10)) + 'px';
+    el.boss_tag.style.top = Math.round(G.py + 10) + 'px';
+  }
+
   function syncHud() {
     if (!S) return;
     var st = curStage();
@@ -893,13 +904,13 @@
       var h = '';
       for (var b = 0; b < S.boss.maxCores; b++) h += (b < S.boss.cores ? '◆' : '◇');
       el.boss_hp.textContent = h + ' 방어 ' + S.boss.shield + '/3';
+      placeBossTag();
     } else {
       el.boss_tag.classList.remove('on');
     }
   }
 
-  function syncSide() {
-    if (!S) return;
+  function syncSide() {    if (!S) return;
     var st = curStage();
     el.side_guide_stage.textContent = (mode === 'campaign' ? st.badge + ' ' + st.name : (mode === 'timeattack' ? '⏱ 60초 타임어택' : '∞ 무한 관제'));
     var rows = (mode === 'campaign' ? st.guide : [
@@ -1069,14 +1080,19 @@
     var isGraph = !!(gObj && G.graph);
 
     A.drawPanel(ctx, G, { graph: isGraph });
-    if (S.boss) drawBoss();
     A.drawSweep(ctx, G, S.t);
+    var quadHint = !!(mis && mis.m && mis.m.rule && mis.m.rule.type === 'quad')
+      || (mode === 'campaign' && !!stage.showQuads);
     if (isGraph) {
       A.drawGrid(ctx, G, { graph: true, yLabel: gObj.yLabel });
       A.drawGraph(ctx, G, gObj, {});
     } else {
-      A.drawGrid(ctx, G, { quads: mode !== 'campaign' ? false : !!stage.showQuads });
+      A.drawGrid(ctx, G, { quads: quadHint });
     }
+
+    /* 보스는 격자·축보다 위에 — 예전에는 격자와 축이 코어를 뚫고 지나가
+       반투명 유령처럼 보였다 */
+    if (S.boss) drawBoss();
 
     drawReveals();
     if (mis && mis.m.ghost) drawGhost(mis.m.ghost);
@@ -1378,8 +1394,14 @@
       ctx.restore();
     }
 
-    /* 좌표 칩 — 오답 힌트가 떠 있을 때는 겹치지 않게 숨긴다 */
-    if (!S.hint) chip(ctx, px + G.u * 0.34, py + G.u * 0.40, ptTxt(ax, ay), 'rgba(255,255,255,0.96)', '#0e5f83', true);
+    /* 좌표 층 — 포인터로 끌고 있는 동안은 좌표 칩을 위쪽으로 빼서
+       손끝에 가리지 않게 한다 */
+    if (!S.hint) {
+      var chipX = px + G.u * 0.34;
+      var chipY = py + G.u * 0.40;
+      if (S.drag) { chipX = px + G.u * 0.40; chipY = py - G.u * 0.60; }
+      chip(ctx, chipX, chipY, ptTxt(ax, ay), 'rgba(255,255,255,0.96)', '#0e5f83', true);
+    }
   }
 
   var MONO = 'ui-monospace,SFMono-Regular,Menlo,monospace';
@@ -1417,8 +1439,19 @@
     var cx = G.ox, cy = G.oy;
     var scale = 0.72 + 0.28 * (b.cores / b.maxCores);
     var size = Math.min(G.pw, G.ph) * 0.32 * scale;
+    /* 코어 뒤 어두운 원반 — 유리·격자가 비쳐 코어가 허옇게 뜨던 것을 잡는다 */
     ctx.save();
-    ctx.globalAlpha = 0.55;
+    var halo = ctx.createRadialGradient(cx, cy, size * 0.12, cx, cy, size * 0.92);
+    halo.addColorStop(0, 'rgba(10,34,52,0.62)');
+    halo.addColorStop(0.62, 'rgba(10,34,52,0.42)');
+    halo.addColorStop(1, 'rgba(10,34,52,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(cx, cy, size * 0.92, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.globalAlpha = 0.97;
     A.drawDrone(ctx, 'core', cx, cy, size, { shadow: false });
     ctx.restore();
     /* 방어막 링 */
@@ -1753,7 +1786,16 @@
     var ny = clamp(y, Math.ceil(G.yMin), Math.floor(G.yMax));
     if (nx === S.aimX && ny === S.aimY) return;
     S.aimX = nx; S.aimY = ny;
-    if (!quiet) SFX.play('move');
+    if (!quiet) moveSfx();
+  }
+
+  /* 끌기 중에는 칸이 1초에 수십 번 바뀌어 이동음이 깨져 들린다 — 55ms 간격 */
+  var lastMoveSfx = 0;
+  function moveSfx() {
+    var now = Date.now();
+    if (now - lastMoveSfx < 55) return;
+    lastMoveSfx = now;
+    SFX.play('move');
   }
 
   function fireAim() {

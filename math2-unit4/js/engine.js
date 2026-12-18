@@ -1325,7 +1325,7 @@
     const frac = (fields || []).some((f) => f.kind === "pair"
       || /[\/.]/.test(String(f.answer == null ? "" : f.answer)));
     el.textContent = frac
-      ? "숫자만 적으세요 · 순서쌍은 (4, 2)처럼 · 분수는 5/2, 소수는 2.5로 적어도 같은 값입니다"
+      ? "숫자만 적으세요 · 순서쌍은 (2, 1)처럼 · 분수는 3/4, 소수는 0.75로 적어도 같은 값입니다"
       : "숫자만 적으세요 · 띄어쓰기와 전각 숫자도 그대로 읽습니다";
     return el;
   }
@@ -2496,7 +2496,7 @@
       btn.addEventListener("click", () => {
         const vals = readFields(stepWrap);
         if (step.fields.some((f) => vals[f.key] === "")) {
-          setFeedback(body, "soyul", "빈칸이 있다. 모든 칸을 채워야 검산한다.");
+          setFeedback(body, "soyul", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
           Sound.sfx.wrong();
           return;
         }
@@ -3188,7 +3188,7 @@
         if (A !== 0 && B !== 0) {
           const msg = document.createElement('div');
           msg.className = 'el-msg';
-          msg.textContent = 'x도 y도 남았다. 하나가 사라져야 풀 수 있다. 카드 하나의 부호를 바꿔 보자.';
+          msg.textContent = 'x도 y도 남았다. 하나가 사라져야 풀 수 있다.';
           out.appendChild(msg);
           Sound.sfx.wrong();
           if (step.combineWrong) setFeedback(body, step.combineWrong.who || 'soyul', step.combineWrong.text);
@@ -3222,7 +3222,7 @@
           const vals = readFields(fwrap);
           const val = vals[fields[0].key];
           if (val === '' || parsePair(val) == null) {
-            setFeedback(body, 'soyul', '순서쌍으로 적어라. 예: (4, 2).');
+            setFeedback(body, 'soyul', '순서쌍으로 적어. 예: (2, 1).');
             Sound.sfx.wrong();
             return;
           }

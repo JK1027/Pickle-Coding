@@ -1662,9 +1662,12 @@
     renderControls();
     setFeedback('');
     $('cup-meter').classList.toggle('on', r.mode === 'pour');
+    /* 스핀은 게이지(돌려!), 전개도는 캔버스 안 안내판이 같은 말을 이미 띄우므로
+       겹치지 않게 DOM 힌트는 단면·붓기에서만 띄운다. */
     var hint = $('swipe-hint');
     var hintTxt = hint.querySelector('em');
-    hint.classList.toggle('hide', !!sc.hintDone || r.mode === 'pour');
+    var hintMode = (r.mode === 'slice' || r.mode === 'pour');
+    hint.classList.toggle('hide', !!sc.hintDone || !hintMode);
     if (hintTxt) hintTxt.textContent = r.mode === 'spin' ? '도형을 좌우로 문질러 돌려라'
       : (r.mode === 'slice' ? '도형 위를 쓸어 베세요' : (r.mode === 'pour' ? '꾹 누르면 물이 나와요' : '조각을 맞춰 접으세요'));
     $('timerbar').classList.toggle('on', ST.gMax > 0 || ST.mode === 'timeattack');
@@ -1677,7 +1680,6 @@
     renderDots();
     updateHud(); renderTarget(); updateMeter(); renderSide();
     document.body.classList.remove('is-result');
-    if (r.mode === 'pour' && !sc.hintDone) hint.classList.remove('hide');
   }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function pickPlaneIndex(r) { return 0; }
@@ -2158,6 +2160,13 @@
     if (ST.gMax > 0) ST.g = Math.max(0, ST.g - ST.gMax * (level === 1 ? 0.14 : 0.28));
     updateHud();
     var retryBtn = '<button class="btn nx" data-act="retry" type="button">다시 처리 <span class="k">R</span></button>';
+    /* 함정 러시는 '실수 1회면 종료' — 오답이면 다시 시도하지 않고 바로 결과로 간다 */
+    if (ST.mode === 'challenge') {
+      setFeedback('<b>' + (opt.title || '다시 확인해요') + '</b><p>' + (opt.note || '') + '</p><p class="cr">실수 1회 — 함정 러시를 마칩니다.</p>',
+        'bad', opt.diag || null);
+      later(function () { challengeEnd(false); }, 1900);
+      return;
+    }
     setFeedback('<b>' + (opt.title || '다시 확인해요') + '</b><p>' + (opt.note || '') + '</p>' + retryBtn,
       'bad', opt.diag || null);
     if (ST.mode !== 'lesson') later(retryOrder, 1900);
@@ -2306,18 +2315,20 @@
     ST.stats.attempts++;
     stopPour();
     var cap = capOf(), targetFrac = r.answer / cap;
-    var level = clamp(sc.level, 0, 1.2);
-    var diff = level - targetFrac;
+    /* 주의: 바깥의 level(난이도 1/2)과 이름이 겹치지 않게 lvl로 둔다.
+       예전에는 이 지역 변수가 난이도를 가려서 1단계 ±16% 허용이 늘 ±10%로 동작했다. */
+    var lvl = clamp(sc.level, 0, 1.2);
+    var diff = lvl - targetFrac;
     /* 1단계는 물 높이 허용 폭을 넓게 본다(±16%) */
     var tol = level === 1 ? 0.16 : 0.10;
-    var ok = level <= 1.004 && Math.abs(diff) <= tol;
-    var shownCups = Math.round(level * cap * 10) / 10;
+    var ok = lvl <= 1.004 && Math.abs(diff) <= tol;
+    var shownCups = Math.round(lvl * cap * 10) / 10;
     if (ok) {
-      var pp = R.proj(R.v3(0, R.waterLevelY(Math.min(1, level), sc.kind), 0));
+      var pp = R.proj(R.v3(0, R.waterLevelY(Math.min(1, lvl), sc.kind), 0));
       spawnParts(24, pp.x, pp.y, 'star', 200);
       onSuccess({ ok: shownCups + '컵 정확' });
     } else {
-      var over = level > targetFrac + tol || level > 1.004;
+      var over = lvl > targetFrac + tol || lvl > 1.004;
       if (over) spill(); else A.wrong();
       onWrong({
         title: (over ? '넘쳤어요' : '아직 덜 찼어요') + ' — ' + shownCups + '컵',
@@ -3071,9 +3082,17 @@
     });
 
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' && ST.screen === 'title') { A.unlock(); startLesson(false); return; }
+      /* 포커스된 버튼·링크는 Enter/Space 기본 클릭에 맡긴다 —
+         예전에는 난이도 칩에서 Enter를 누르면 칩 선택과 함께 입장까지 돼 버렸다. */
+      var te = e.target;
+      var onCtl = te && te.closest ? te.closest('button, a, input, select, textarea') : null;
+      if (e.key === 'Enter' && ST.screen === 'title') {
+        if (onCtl) return;
+        A.unlock(); startLesson(false); return;
+      }
       if (e.key === 'Escape' && $('help').classList.contains('on')) { $('help').classList.remove('on'); return; }
       if (ST.screen !== 'play' || !ST.round) return;
+      if (onCtl && (e.key === 'Enter' || e.key === ' ')) return;
       var k = e.key;
       if (k === 'Escape') {
         e.preventDefault();

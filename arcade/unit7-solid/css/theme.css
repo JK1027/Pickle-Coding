@@ -95,7 +95,7 @@
 .hud.score-bump .score{animation:scoreBump .3s ease}
 @keyframes scoreBump{0%{transform:scale(1)}45%{transform:scale(1.28);color:#e08c00}100%{transform:scale(1)}}
 .hud.narrow .hud-stage span{display:none}
-.hud.narrow .hud-prog{display:none}
+.hud.narrow .hud-prog{font-size:9px}
 .hud.narrow .combo-chip{font-size:0;padding:1px 5px}
 .hud.narrow .combo-chip b{font-size:11px}
 
@@ -541,7 +541,6 @@ body.paused .combo-pop{display:none}
 @media (max-width:400px){
   .spin-card{font-size:9.5px;padding:0 2px;gap:2px}
   .spin-card .sc-ic{display:none}
-  .combo-chip{display:none}
 }
 @media (max-width:340px){
   .workbar .wb-lb{display:none}

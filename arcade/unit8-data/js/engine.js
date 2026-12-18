@@ -34,6 +34,9 @@
   var S = null, run = null, B = null;
   var paused = false;
   var save = { version: SAVE_VERSION, stage: 0, cleared: false, best: {}, timeattack: {}, endless: {}, misses: {}, level: 1, levelPicked: false, prog: null, updatedAt: '' };
+  function defaultSave() {
+    return { version: SAVE_VERSION, stage: 0, cleared: false, best: {}, timeattack: {}, endless: {}, misses: {}, level: 1, levelPicked: false, prog: null, updatedAt: '' };
+  }
   var level = 1;   /* 지금 판의 난이도 — 1단계(쉬움, 기본) / 2단계(도전, 기존) */
   var view = { w: 360, h: 640, dpr: 1, tall: true };
   var lastTs = 0, artReady = false;
@@ -62,6 +65,8 @@
   }
   function loadSave() {
     var raw = window.ArcadeSave.read(KEY, null);
+    /* 기본값으로 시작한다 — '기록 지우기' 뒤에는 저장값이 없어도 메모리의 옛 기록까지 비운다 */
+    save = defaultSave();
     if (raw && typeof raw === 'object') {
       save = {
         version: SAVE_VERSION,
@@ -1347,7 +1352,8 @@
         return '<div class="hg"><span>' + esc(g) + '</span></div>';
       }).join('');
     }
-    if (el.help_level) el.help_level.textContent = levelInfo().name + '(' + levelInfo().tag + ') — ' + levelInfo().note;
+    /* 지금 단계는 짧게 — 긴 설명은 아래 도움말 문장이 이미 두 단계를 안내한다 (좀은 화면에서 칸이 잘리지 않게) */
+    if (el.help_level) el.help_level.textContent = levelInfo().name + '(' + levelInfo().tag + ')';
     if (el.help) el.help.classList.add('on');
     if (SFX.play) SFX.play('click');
   }

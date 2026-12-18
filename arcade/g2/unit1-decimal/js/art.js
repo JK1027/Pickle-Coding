@@ -1047,10 +1047,11 @@
     var padX = Math.max(10, w * 0.03);
     txt(ctx, '순환마디 포탑', rect.x + padX, rect.y + h * 0.38, fs, '#6b4fc4', 900);
 
-    /* 실드 3겹 */
+    /* 실드 — 1단계(쉬움)는 2겹, 2단계(도전)는 3겹 */
+    var pipN = Math.max(1, boss.max || 3);
     var s = Math.max(6, Math.min(h * 0.17, 10));
     var pipY = rect.y + h * 0.68;
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < pipN; i++) {
       var alive = boss.hp > i;
       ctx.save();
       ctx.fillStyle = alive ? '#8b7cf0' : '#e3ddfb';
@@ -1063,7 +1064,7 @@
       ctx.fill();
       ctx.restore();
     }
-    mtx(ctx, '실드 ' + boss.hp + '/3', rect.x + padX + s * 0.6 + 3 * s * 1.7 + s * 0.5, pipY + s * 0.36,
+    mtx(ctx, '실드 ' + boss.hp + '/' + pipN, rect.x + padX + s * 0.6 + pipN * s * 1.7 + s * 0.5, pipY + s * 0.36,
       Math.max(8, Math.min(11, h * 0.22)), '#8b7cf0', 800);
 
     /* 보스 스프라이트 (넓은 화면만) */

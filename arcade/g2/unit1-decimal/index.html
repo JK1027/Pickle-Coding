@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fff8e6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff8e6'/%3E%3Ctext x='16' y='13' font-size='10' font-family='sans-serif' font-weight='700' fill='%2322314a' text-anchor='middle'%3E3%3C/text%3E%3Cpath d='M8 16h16' stroke='%23c48d00' stroke-width='1.6'/%3E%3Ctext x='16' y='27' font-size='10' font-family='sans-serif' font-weight='700' fill='%2322314a' text-anchor='middle'%3E8%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../css/arcade.css?v=19">
-<link rel="stylesheet" href="./park.css?v=19">
+<link rel="stylesheet" href="./park.css?v=20">
 </head>
 <body>
 
@@ -33,6 +33,12 @@
           <span>유한 · 순환 판정</span>
           <span>순환마디 · 분수 조립</span>
           <span>약 15~20분</span>
+        </div>
+        <div class="diff-pick" id="diff-pick" data-level="1" role="radiogroup" aria-label="난이도 선택" aria-describedby="diff-note">
+          <span class="dp-k">난이도</span>
+          <button class="dp-chip on" type="button" data-level="1" role="radio" aria-checked="true" tabindex="0" aria-label="1단계 쉬움 — 개념 확인 문항, 카드가 천천히 지나가고 제한 시간이 넉넉함, 보스 실드 2겹"><b>1단계</b><em>쉬움</em></button>
+          <button class="dp-chip" type="button" data-level="2" role="radio" aria-checked="false" tabindex="-1" aria-label="2단계 도전 — 기존 문항과 원래 속도·제한 시간, 보스 실드 3겹"><b>2단계</b><em>도전</em></button>
+          <span class="dp-note" id="diff-note">개념 확인 문항 · 카드가 천천히 · 제한 시간 여유 · 보스 실드 2겹</span>
         </div>
         <div class="t-cta">
           <button class="btn lime xl" id="btn-start" type="button">검수 시작 <span class="k">Enter</span></button>
@@ -96,6 +102,7 @@
         <div class="hud">
           <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">검수 입문</span></div>
+          <span class="hud-lv" id="hud-lv" title="1단계 · 쉬움">1단계</span>
           <div class="dots" id="hud-dots"></div>
           <span class="hud-time" id="hud-time">60</span>
           <div class="hud-res">
@@ -238,7 +245,8 @@
     <div class="help-row"><span>분수 조립</span><kbd>숫자 키 · 분모 카드 9·90·99</kbd></div>
     <div class="help-row"><span>일시정지</span><kbd>Esc · ⏸</kbd></div>
     <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
-    <p class="help-note">카드는 <b>벨트를 따라 게이트로</b> 흘러갑니다. 스캔하면 분모가 <b>소인수로 쪼개지고</b>, 2와 5만 남으면 초록 램프가 켜져요. 판정은 <b>카드를 칸으로 밀거나 칸을 탭</b>하면 됩니다.</p>
+    <div class="help-row"><span>지금 난이도</span><kbd id="help-level">1단계(쉬움)</kbd></div>
+    <p class="help-note">카드는 <b>벨트를 따라 게이트로</b> 흘러갑니다. 스캔하면 분모가 <b>소인수로 쪼개지고</b>, 2와 5만 남으면 초록 램프가 켜져요. 판정은 <b>카드를 칸으로 밀거나 칸을 탭</b>하면 됩니다.<br><b>1단계(쉬움)</b>은 개념을 확인하는 문항에 카드가 천천히 흘러가고 제한 시간이 넉넉하며 보스 실드가 2겹, <b>2단계(도전)</b>은 기존 문항·속도·실드 3겹 그대로예요. 단계는 타이틀 화면에서 바꿉니다.</p>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
   </div>
 </div>
@@ -248,9 +256,9 @@
 
 <script src="../../js/save.js?v=2"></script>
 <script src="../../js/report.js?v=19"></script>
-<script src="./js/data.js?v=19"></script>
-<script src="./js/art.js?v=19"></script>
+<script src="./js/data.js?v=20"></script>
+<script src="./js/art.js?v=20"></script>
 <script src="./js/audio.js?v=19"></script>
-<script src="./js/engine.js?v=20"></script>
+<script src="./js/engine.js?v=21"></script>
 </body>
 </html>

@@ -1981,6 +1981,7 @@
       if (near && near.gauge > 0.02) t = '건설 중… 손을 떼지 말고 서 있으세요';
       else if (near && near.built) t = near.kind === 'tower' ? '감시탑 가동 중 — 탐조등이 슬라임을 막아요'
         : (near.level >= 3 ? '방 Lv.3 — 최고 등급이에요' : '한 번 더 서면 업그레이드');
+      else if (near && !near.armed && near.kind === 'room') t = '한 발 물러났다가 다시 서면 재도전!';
       else if (near && near.kind === 'tower' && !towersOpen()) t = '감시탑은 4단계에서 열려요';
       else t = '<span class="pl">목표</span> 방 ' + builtRooms() + '/' + g.rooms + (g.towers ? ' · 감시탑 ' + builtTowers() + '/' + g.towers : '') + (g.boss ? ' · 보스' : '') + ' — 빈 터에 서기';
     } else if (mode === 'timeattack') {
@@ -2187,7 +2188,7 @@
       : (run.mode === 'campaign'
         ? '최고 기록 ' + bb.score + '점 · ' + (bb.grade || '-') + '등급 · 진행 ' + save.stage + '/' + stageCount()
         : (run.mode === 'timeattack' ? '타임어택 최고 ' : '무한 확장 최고 ') + bb.score + '점');
-    if (el.btn_report_stage) el.btn_report_stage.textContent = run.mode === 'campaign' ? '이어서 짓기' : '모드 선택';
+    if (el.btn_report_stage) el.btn_report_stage.textContent = run.mode === 'campaign' ? (run.cleared ? '처음부터 다시 도전' : '이어서 짓기') : '모드 선택';
   }
 
   /* ---------------------------------------------------------------- 난이도 선택
@@ -2511,7 +2512,7 @@
     });
     el.btn_report_stage.addEventListener('click', function () {
       pendingNext = false;
-      if (mode === 'campaign') openIntro(Math.min(save.stage, stageCount() - 1), 0);
+      if (mode === 'campaign') openIntro((run && run.cleared) ? 0 : Math.min(save.stage, stageCount() - 1), 0);
       else { paintTitle(); show('title'); }
     });
     el.btn_report_home.addEventListener('click', function () { window.location.href = '../'; });

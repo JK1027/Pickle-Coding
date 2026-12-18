@@ -1700,6 +1700,7 @@
   function nextOrder() {
     if (ST.screen !== 'play') return;
     ST.timer = null;
+    ST.lastAdvAt = now();   /* 이 직후의 Enter·Space 연타로 다음 주문이 바로 제출되지 않게 */
     if (ST.mode === 'timeattack' && ST.taDone) return;
     if (ST.mode === 'lesson') {
       if (ST.roundIdx >= ST.rounds.length - 1) { stageClear(); return; }
@@ -3154,6 +3155,8 @@
         if (ST.phase === 'judge' || ST.phase === 'fail') { nextOrder(); return; }
         if (ST.phase === 'miss') { retryOrder(); return; }
         if (ST.phase === 'work') {
+          /* 방금 다음 주문으로 넘어온 직후의 연타(Enter 두 번)는 무시 — 다음 주문을 실수로 제출하지 않게 */
+          if (now() - (ST.lastAdvAt || -1e9) < 250) return;
           if (ST.round.mode === 'slice') commitSlice();
           else if (ST.round.mode === 'pour') commitPour();
           else if (ST.round.mode === 'net') commitFold();
@@ -3161,7 +3164,7 @@
         } else if (ST.phase === 'folded') commitArea();
         return;
       }
-      if ((k === 'r' || k === 'R') && (ST.phase === 'miss' || ST.phase === 'fail' || ST.phase === 'judge')) { retryOrder(); return; }
+      if ((k === 'r' || k === 'R') && (ST.phase === 'miss' || ST.phase === 'fail')) { retryOrder(); return; }
     });
     document.addEventListener('keyup', function (e) {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === ' ') KEYS[e.key] = false;

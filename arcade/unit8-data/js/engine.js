@@ -214,7 +214,8 @@
   }
 
   function boardRect(w, h) {
-    if (w / h > 1.12) return { x: w * 0.135, y: h * 0.075, w: w * 0.73, h: h * 0.85 };
+    /* 아주 낮은 가로 화면(누운 휴대폰)은 여백을 두면 보드가 너무 작아진다 → 꽉 채운다 */
+    if (w / h > 1.12 && h > 430) return { x: w * 0.135, y: h * 0.075, w: w * 0.73, h: h * 0.85 };
     return { x: w * 0.045, y: h * 0.035, w: w * 0.91, h: h * 0.93 };
   }
 
@@ -229,14 +230,19 @@
     var used = (hudEl ? hudEl.offsetHeight : 44) + (headEl ? headEl.offsetHeight : 46) +
       (ctlEl ? ctlEl.offsetHeight : 18) + 26;
     var ch = Math.max(220, shellH - used);
-    var vw = window.innerWidth;
+    var vw = window.innerWidth, vh = window.innerHeight;
     var asp;
     if (vw >= 1024) asp = clamp(cw / ch, 1.28, 1.74);
     else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.42 : 0.80;
     else asp = 0.5625;
+    /* 가로로 눕힌 휴대폰(높이 520 이하)은 세로가 모자라 세로 틀·태블릿 비율이 넘친다 → 와이드 틀 */
+    if (vw > vh && vh <= 520) asp = clamp(cw / ch, 1.6, 2.3);
     var w = Math.min(cw, vw - 8), h = w / asp;
     if (h > ch) { h = ch; w = h * asp; }
-    w = Math.max(240, Math.round(w)); h = Math.max(300, Math.round(h));
+    w = Math.max(240, Math.round(w));
+    h = Math.round(h);
+    /* 높이가 모자란 화면에서 300px을 억지로 채우면 프롬프트·조작 안내를 덮는다 → 남은 높이 안에서만 */
+    if (h < 300) h = Math.max(h, Math.min(300, Math.floor(ch)));
     el.wrap.style.width = w + 'px';
     el.wrap.style.height = h + 'px';
     el.wrap.style.maxWidth = '100%';
@@ -1281,8 +1287,9 @@
         if (S.task.kind === 'file') {
           var L = binLayout();
           if (L.rects[n]) tryFile(n, L);
-        } else if (S.cardL && S.cardL.spots[n]) {
-          tryCard(n, S.cardL.spots[n]);
+        } else if (S.cardL && S.cardL.spots.length) {
+          var pick = cardKeySpot(n);
+          if (pick) tryCard(pick.i, pick.sp);
         }
       }
     });
@@ -1291,6 +1298,33 @@
     el.help && el.help.addEventListener('click', function (e) { if (e.target === el.help) el.help.classList.remove('on'); });
     el.btn_how && el.btn_how.addEventListener('click', function () { openHelp(); });
     el.btn_sound && el.btn_sound.addEventListener('click', toggleSound);
+  }
+
+  /* 숫자 카 1~5 → 화면에 보이는 순서의 n번째 탭 대상.
+     카드 spots 는 정답을 앞에 두는 등 내부 순서가 화면 순서와 다르다.
+     막대 그래프는 왼쪽부터 막대 번호, 그 밖(보기·표·잎)은 위→아래·왼→오른 순. */
+  function cardKeySpot(n) {
+    if (!S || !S.cardL) return null;
+    var spots = S.cardL.spots, descs = (S.task && S.task.spots) || [];
+    var list = [];
+    for (var i = 0; i < spots.length; i++) {
+      var sp = spots[i];
+      if (!sp || !(sp.w > 0) || !(sp.h > 0)) continue;
+      list.push({ i: i, sp: sp, d: descs[i] || {} });
+    }
+    var card = (S.task && S.task.card) || {};
+    if (card.type === 'bars') {
+      var bar = list.filter(function (o) { return o.d.i === n; })[0];
+      if (bar) return bar;
+      var extra = list.filter(function (o) { return o.d.i === undefined; });
+      return extra[n - (card.values || []).length] || null;
+    }
+    list.sort(function (a, b) {
+      var dy = a.sp.y - b.sp.y;
+      if (Math.abs(dy) > Math.max(6, Math.min(a.sp.h, b.sp.h) * 0.25)) return dy;
+      return a.sp.x - b.sp.x;
+    });
+    return list[n] || null;
   }
 
   /* 도움말 시트 — 터치 조작과 이번 단원 공식을 함께 보여준다 */

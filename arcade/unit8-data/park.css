@@ -694,6 +694,30 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 }
 
 /* ==========================================================================
+   누운 휴대폰(아주 낮은 가로 화면) — 캔버스에 높이를 내주고 요소를 좁힌다
+   ========================================================================== */
+@media (max-height:480px) and (orientation:landscape){
+  .screen[data-screen="play"]{padding:2px 6px}
+  .hud{padding:3px 7px;margin-bottom:2px;border-radius:12px;gap:4px}
+  .hud .icon-btn{width:28px;height:28px;font-size:12px}
+  .prompt{font-size:13px;line-height:1.25;min-height:16px;max-height:32px}
+  .timerbar{margin:1px auto 2px}
+  .controls{padding-top:0}
+  .pad-hint{height:12px;font-size:8.5px;gap:4px}
+  .pad-hint kbd{display:none}
+  .stage-banner{padding:7px 14px}
+  .stage-banner b{font-size:16px}
+  .stage-banner span{font-size:12.5px}
+  .feed{padding:5px 9px;font-size:11px;border-radius:12px}
+  .feed .ft{font-size:9.5px}
+}
+@media (max-height:480px) and (orientation:landscape) and (max-width:760px){
+  .hud-lv{font-size:8.5px}
+  .hud-res .chip-pill{padding:1px 5px;font-size:10px}
+  .score{font-size:11px}
+}
+
+/* ==========================================================================
    짧은 세로 화면(360×740 등) — 제목 화면이 스크롤 없이 한 화면에 들어오게
    · 390×844 이상에서는 적용하지 않는다(max-height:780px).
    ========================================================================== */

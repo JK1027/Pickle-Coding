@@ -456,9 +456,11 @@
       L.labelY = L.baseY + labelH * 0.72;
     } else if (card.type === 'leaf') {
       var rows = card.rows;
-      var rowH2 = bh / rows.length;
+      /* '줄기' 머리글 자리를 비워 둔다 — 아주 낮은 카드(누운 휴대폰)에서 첫 줄기 숫자와 겹치지 않게 */
+      var leafHead = Math.min(18, bh * 0.065);
+      var rowH2 = (bh - leafHead) / rows.length;
       var stemW = Math.max(40, w * 0.19);
-      L.rowH = rowH2; L.stemW = stemW; L.rowYs = [];
+      L.rowH = rowH2; L.stemW = stemW; L.rowYs = []; L.leafHead = leafHead;
       L.leafCells = [];
       var maxLv = 1;
       rows.forEach(function (o) { maxLv = Math.max(maxLv, o.leaves.length); });
@@ -466,7 +468,7 @@
       L.leafSize = sz;
       var slotW = Math.min(sz * 1.2, (w - stemW - 20) / Math.max(3, maxLv));
       rows.forEach(function (o, ri) {
-        var ry = by + ri * rowH2;
+        var ry = by + leafHead + ri * rowH2;
         L.rowYs.push(ry);
         var cells = [];
         o.leaves.forEach(function (d, k) {
@@ -736,7 +738,7 @@
     ctx.fillStyle = 'rgba(255,244,217,.9)';
     rr(ctx, L.x, L.bodyY, L.stemW - 6, L.bodyH, 10); ctx.fill();
     ctx.restore();
-    txt(ctx, '줄기', L.x + (L.stemW - 6) / 2, L.bodyY + Math.min(14, L.bodyH * 0.07), Math.min(10, L.rowH * 0.28), '#a97a1a', 800, 'center');
+    txt(ctx, '줄기', L.x + (L.stemW - 6) / 2, L.bodyY + (L.leafHead || Math.min(14, L.bodyH * 0.07)) * 0.78, Math.min(10, L.rowH * 0.28), '#a97a1a', 800, 'center');
     var fs = Math.min(L.rowH * 0.5, L.stemW * 0.4);
     card.rows.forEach(function (o, i) {
       var cy = L.rowYs[i] + L.rowH / 2;

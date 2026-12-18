@@ -126,6 +126,36 @@ a.back:hover{color:var(--pk-ink) !important;border-color:#bcd6ef !important}
 .mode-card span{color:var(--pk-dim) !important}
 .t-modes{gap:10px}
 
+/* ---------------------------------------------------------------- 난이도 선택
+   1단계(쉬움) / 2단계(도전) — 중1 단원과 같은 .dp-chip 패턴, 잠금 없이 둘 다 바로 고른다. */
+.diff-pick{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:8px;max-width:560px}
+.dp-k{font-size:11px;font-weight:900;letter-spacing:.04em;color:var(--pk-dim);margin-right:1px}
+.dp-chip{
+  display:inline-flex;align-items:baseline;gap:5px;padding:7px 13px;border-radius:999px;
+  border:1.5px solid var(--pk-line);background:#fff;color:var(--pk-ink);cursor:pointer;
+  box-shadow:0 3px 0 #e6eef7;transition:transform .14s,box-shadow .14s,border-color .18s,background .18s;
+}
+.dp-chip b{font-size:13px;font-weight:900;letter-spacing:-.01em;color:var(--pk-ink)}
+.dp-chip em{font-style:normal;font-size:10.5px;font-weight:800;color:var(--pk-dim)}
+.dp-chip:hover{border-color:var(--pk-gold) !important;background:#fffdf4;transform:translateY(-1px)}
+.dp-chip:active{transform:translateY(1px);box-shadow:0 1px 0 #e6eef7}
+.dp-chip:focus-visible{outline:3px solid #146aa8;outline-offset:2px}
+.dp-chip.on{
+  background:linear-gradient(180deg,#ffe27a,#ffc53d) !important;border-color:#f2b52c !important;
+  box-shadow:0 4px 0 #d99a00,0 8px 16px rgba(224,163,0,.22);
+}
+.dp-chip.on b{color:#3a2500}
+.dp-chip.on em{color:#7a5300}
+.dp-chip.on::after{content:"✓";font-size:11px;font-weight:900;color:#7a5300}
+.dp-note{flex:0 1 auto;margin-left:4px;font-size:10.5px;font-weight:700;line-height:1.45;color:var(--pk-dim)}
+@media (max-width:767px){.dp-note{flex:1 1 100%}}
+
+/* ---------------------------------------------------------------- HUD 난이도 칩 */
+.hud-lv{flex:0 0 auto;font-size:9.5px;font-weight:900;letter-spacing:.01em;line-height:1.4;
+  color:#7a5300;background:linear-gradient(180deg,#fff6d6,#ffe28c);
+  border:1.5px solid #ffd166;border-radius:8px;padding:2px 6px;white-space:nowrap}
+.hud-lv.lv2{color:#3f5473;background:linear-gradient(180deg,#eef5ff,#dbe9fb);border-color:#bcd6ef}
+
 /* ---------------------------------------------------------------- HUD */
 .hud{
   background:rgba(255,255,255,.9) !important;
@@ -514,6 +544,15 @@ body.fever .canvas-wrap{
   .screen[data-screen="title"] .t-best{margin-top:8px;font-size:10.5px}
   .screen[data-screen="title"] .t-reset{margin-top:2px;font-size:10px}
   .screen[data-screen="title"] .t-art{max-height:150px;min-height:0}
+}
+
+/* 난이도 칩이 들어간 제목 화면 — 짧은 세로 화면에서도 한 화면에 */
+@media (max-width:560px) and (max-height:780px){
+  .screen[data-screen="title"] .diff-pick{margin-top:9px;gap:6px}
+  .screen[data-screen="title"] .dp-chip{padding:5px 10px}
+  .screen[data-screen="title"] .dp-chip b{font-size:11.5px}
+  .screen[data-screen="title"] .dp-chip em{font-size:9.5px}
+  .screen[data-screen="title"] .dp-note{font-size:9.5px;line-height:1.35}
 }
 
 /* ==========================================================================

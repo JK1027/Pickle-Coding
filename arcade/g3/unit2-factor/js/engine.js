@@ -1831,7 +1831,7 @@
   function syncSide() {
     if (!S) return;
     var stg = stageForSide();
-    if (el.side_guidestage) el.side_guidestage.textContent = (mode === 'campaign' ? stageBadge() : stageBadge()) + ' ' + stageName();
+    if (el.side_guide_stage) el.side_guide_stage.textContent = stageBadge() + ' ' + stageName();
     if (el.side_guide) {
       var si = mode === 'campaign' ? S.stageIdx : (S.task && S.task._si !== undefined ? S.task._si : 0);
       var guides = tier === 1 ? STAGE_GUIDE_EASY : STAGE_GUIDE;

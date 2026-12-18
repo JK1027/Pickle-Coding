@@ -2092,3 +2092,65 @@ button,a,.dp-chip,.mode-card,.lane-tap,.boss-row button,.icon-btn{
   .screen[data-screen="play"] .prompt.boss-on .boss-sec{font-size:12px;padding:3px 9px}
   .screen[data-screen="play"] .boss-row button{font-size:clamp(20px,5.6vw,24px) !important}
 }
+
+/* ==========================================================================
+   R1 — 3차례 개선 1라운드 (2026-12-18)
+   1) 아이템 효과 칩: 캔버스 위 오버레이 → 프롬프트 아래 '예약 띠'
+      종전에는 .fx-row 가 캔버스 위 10px 지점에 absolute 로 떠 있어서,
+      (a) 정답·오답 안내 배너(#feed, 캔버스 6~40px)의 제목과 글자가 겹쳤고
+      (b) 보스전 우상단 리본(#boss-tag, 캔버스 10~36px)을 칩이 덮었다.
+      36~44px 를 상시 예약해 칩을 거기 한 줄로 두면 겹칠 대상이 없고,
+      띠 높이가 고정이라 칩이 뜨고 질 때 캔버스가 리사이즈되지도 않는다
+      (종전 absolute 처리의 목적이던 '게이트 흔들림' 방지도 그대로 유지).
+   2) 좁은 화면(≤560px)에서 칩은 아이콘+값만 — 한 줄에 들어가게 한다.
+   3) 배너가 떠 있는 동안 보스 리본은 숨긴다(같은 띠를 두 요소가 나눠 쓰지 않게).
+   4) 인트로: 4장 미리보기 카드를 2열로, 여백 축소, 출격 버튼은 하단 고정.
+   ========================================================================== */
+.play-head{padding-bottom:24px}
+.screen[data-screen="play"] .fx-row{
+  position:absolute;left:2px;right:2px;bottom:2px;top:auto;
+  max-width:none;height:20px;align-items:center;flex-wrap:nowrap;overflow:hidden;
+}
+.screen[data-screen="play"] .fx-row.on{display:flex}
+/* 캔버스를 더는 덮지 않으므로 게이트 접근 시 비울 이유가 없다 */
+.screen[data-screen="play"] .fx-row.quiet{opacity:1}
+.screen[data-screen="play"] .fx-chip{flex:0 0 auto}
+/* 배너가 뜨면 보스 리본은 잠시 숨긴다 — 반투명 배너 뒤로 글자가 비쳐 보이던 문제 */
+.canvas-wrap .boss-tag{transition:opacity .16s ease}
+.canvas-wrap:has(.feed.on) .boss-tag.on{opacity:0}
+/* 종전 해크(좋은 배너가 뜨면 리본을 44px 아래로)는 위 규칙으로 대체 */
+.canvas-wrap:has(.feed.good.on) .boss-tag.on{top:10px}
+
+@media (max-width:560px){
+  .play-head{padding-bottom:22px}
+  .screen[data-screen="play"] .fx-row{height:18px;gap:3px;bottom:2px}
+  .screen[data-screen="play"] .fx-chip{font-size:8.5px;padding:1px 4px;gap:2px;border-width:1px}
+  .screen[data-screen="play"] .fx-chip i{font-size:9px}
+  .screen[data-screen="play"] .fx-chip b{font-size:8.5px}
+  .screen[data-screen="play"] .fx-chip .fx-lb,
+  .screen[data-screen="play"] .fx-chip .fx-note{display:none}
+}
+
+/* 인트로 — 출격 버튼이 화면 밖으로 밀리던 문제(390×844 77px, 360×740 250px) */
+@media (max-width:560px){
+  .intro-wrap{padding:6px 0 10px}
+  .intro-badge{font-size:28px;margin-bottom:2px}
+  .intro-wrap h2{font-size:21px;margin-bottom:8px}
+  .intro-concept{font-size:13.5px;margin-bottom:8px;padding-left:10px;line-height:1.55}
+  .intro-text{font-size:12.5px !important;line-height:1.6;margin-bottom:9px}
+  .intro-dots{margin-bottom:9px}
+  .intro-feature{padding:8px 10px;gap:8px;margin-bottom:8px}
+  .intro-feature .if-ico{font-size:18px}
+  .intro-feature b{font-size:12.5px}
+  .intro-feature p{font-size:11.5px;line-height:1.5}
+  .intro-preview{grid-template-columns:1fr 1fr;gap:6px;margin-bottom:9px}
+  .intro-preview div{padding:6px 9px;border-radius:11px}
+  .intro-preview span{font-size:9px}
+  .intro-preview b{font-size:12px}
+  .intro-tip{font-size:11.5px;padding:8px 10px;margin-bottom:9px;gap:7px}
+  .intro-foot{
+    position:sticky;bottom:0;z-index:4;margin:0 -2px;padding:8px 2px max(6px,env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.9) 46%,rgba(255,255,255,.98));
+  }
+  .intro-top{margin-bottom:10px}
+}

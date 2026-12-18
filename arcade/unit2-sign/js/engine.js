@@ -3009,16 +3009,16 @@
       if (acc >= 0.68) return 'B';
       return 'C';
     }
-    if (mode === 'timeattack') {
-      if (score >= 4200) return 'S';
-      if (score >= 3100) return 'A';
-      if (score >= 2000) return 'B';
-      return 'C';
-    }
-    if (score >= 6200) return 'S';
-    if (score >= 4400) return 'A';
-    if (score >= 2800) return 'B';
-    return 'C';
+    /* R1(3차개선): 타임어택·무한은 점수만으로 등급을 냈다 — 정답률 5%인 판이
+       A를 받아 같은 리포트의 '시도 정답 1/19'·교사용 한 줄과 모순됐다.
+       점수는 등급의 상한을 정하고, 정답률이 그 등급을 넘지 못하면 한 단계씩
+       내린다(캠페인 기준 92/82/68%와 같은 감각). */
+    var byScore = mode === 'timeattack'
+      ? (score >= 4200 ? 'S' : score >= 3100 ? 'A' : score >= 2000 ? 'B' : 'C')
+      : (score >= 6200 ? 'S' : score >= 4400 ? 'A' : score >= 2800 ? 'B' : 'C');
+    var byAcc = acc >= 0.82 ? 'S' : acc >= 0.68 ? 'A' : acc >= 0.5 ? 'B' : 'C';
+    var rank = { S: 0, A: 1, B: 2, C: 3 };
+    return rank[byScore] >= rank[byAcc] ? byScore : byAcc;
   }
 
   /* --------------------------------------------------------------- report */
@@ -3108,7 +3108,13 @@
       /* D(심층3): 종전 top은 window.top이라 항상 참이 되어 'undefined' 목표가 떴다 */
       var topMiss = misses[0];
       if (topMiss) goalBits.push('다음 목표 · <b>' + topMiss.label + '</b> — ' + topMiss.note);
-      else goalBits.push('오개념 없이 완주했어요. 다음엔 <b>' + (level === 1 ? '2단계(도전)' : '콤보를 끊지 않기') + '</b>에 도전해 보세요.');
+      /* R1(3차개선): 오개념 목록이 비었다고 '오개념 없이 완주'를 띄우면,
+         첫 시도에 못 넘긴 게이트(장벽 충돌·시간 초과)로 정답률이 낮은 판에서
+         같은 리포트의 '정답률 n%'·교사용 한 줄과 정면으로 어긋났다.
+         실제 정답률을 함께 보여 준다. */
+      else if (!S.stat.total) goalBits.push('이번 판은 문항을 만나지 못했어요. 게이트가 오기 전에 레인을 먼저 잡아 두세요.');
+      else if (acc >= 0.9) goalBits.push('오개념 없이 완주했어요. 다음엔 <b>' + (level === 1 ? '2단계(도전)' : '콤보를 끊지 않기') + '</b>에 도전해 보세요.');
+      else goalBits.push('정답률 <b>' + Math.round(acc * 100) + '%</b> — 오개념 기록은 없지만 첫 시도에 못 넘긴 게이트가 있어요. 다음엔 <b>레인을 먼저 잡고</b> 쏴 보세요.');
       el.reportGoal.innerHTML = goalBits.join('<br>');
     }
     if (mode === 'campaign' && !S.done) {
@@ -5150,14 +5156,14 @@
          칩은 배지에 없는 정보(연속 수·다음 정답 예고)만 남긴다 */
       var comboNote = S.feverOn ? ''
         : S.combo === 2 ? '다음 정답 FEVER' : '다음 정답 FEVER 재점화';
-      parts.push('<span class="fx-chip combo"><i>🔥</i>' + S.combo + '연속' +
-        (comboNote ? '<b>' + comboNote + '</b>' : '') + '</span>');
+      parts.push('<span class="fx-chip combo"><i>🔥</i>' + S.combo + '<span class="fx-lb">연속</span>' +
+        (comboNote ? '<b class="fx-note">' + comboNote + '</b>' : '') + '</span>');
     }
-    if (S.rapidT > 0) parts.push('<span class="fx-chip rapid' + soon(S.rapidT) + '"' + bar(S.rapidT, 5, PICKUP_META.rapid.rgb) + '><i>⚡</i>연사<b>' + S.rapidT.toFixed(1) + 's</b></span>');
-    if (S.spreadT > 0) parts.push('<span class="fx-chip spread' + soon(S.spreadT) + '"' + bar(S.spreadT, 5, PICKUP_META.spread.rgb) + '><i>🔫</i>확산<b>' + S.spreadT.toFixed(1) + 's</b></span>');
-    if (S.shield) parts.push('<span class="fx-chip shield"><i>🛡️</i>실드<b>1회 방어</b></span>');
-    if (S.droneT > 0) parts.push('<span class="fx-chip drone' + soon(S.droneT) + '"' + bar(S.droneT, DRONE_T, PICKUP_META.drone.rgb) + '><i>🛸</i>드론<b>' + S.droneT.toFixed(1) + 's</b></span>');
-    if (S.rocketT > 0) parts.push('<span class="fx-chip rocket' + soon(S.rocketT) + '"' + bar(S.rocketT, ROCKET_T, PICKUP_META.rocket.rgb) + '><i>🚀</i>바주카<b>' + S.rocketT.toFixed(1) + 's</b></span>');
+    if (S.rapidT > 0) parts.push('<span class="fx-chip rapid' + soon(S.rapidT) + '"' + bar(S.rapidT, 5, PICKUP_META.rapid.rgb) + '><i>⚡</i><span class="fx-lb">연사</span><b>' + S.rapidT.toFixed(1) + 's</b></span>');
+    if (S.spreadT > 0) parts.push('<span class="fx-chip spread' + soon(S.spreadT) + '"' + bar(S.spreadT, 5, PICKUP_META.spread.rgb) + '><i>🔫</i><span class="fx-lb">확산</span><b>' + S.spreadT.toFixed(1) + 's</b></span>');
+    if (S.shield) parts.push('<span class="fx-chip shield"><i>🛡️</i><span class="fx-lb">실드</span><b>1회 방어</b></span>');
+    if (S.droneT > 0) parts.push('<span class="fx-chip drone' + soon(S.droneT) + '"' + bar(S.droneT, DRONE_T, PICKUP_META.drone.rgb) + '><i>🛸</i><span class="fx-lb">드론</span><b>' + S.droneT.toFixed(1) + 's</b></span>');
+    if (S.rocketT > 0) parts.push('<span class="fx-chip rocket' + soon(S.rocketT) + '"' + bar(S.rocketT, ROCKET_T, PICKUP_META.rocket.rgb) + '><i>🚀</i><span class="fx-lb">바주카</span><b>' + S.rocketT.toFixed(1) + 's</b></span>');
     /* C: ④ 광역 펄스 쿨타임 칩 — 기존 rocket 칩 스타일 재활용(CSS 무수정) */
     if (S.mode === 'campaign' && S.stageIdx >= 3 && (S.phase === 'gate' || S.phase === 'resolve')) {
       /* C(6차): 적 없음/게이트 근접으로 발사가 미뤄지는 동안 0.3s가 고착돼
@@ -5172,7 +5178,7 @@
         : !pReady ? pcd.toFixed(1) + 's'
         : (S.gateZ - S.speed * Math.max(0, pcd)) <= G.zPass + 560 ? '게이트 뒤 발사'
         : pN ? '준비됨 · ' + pN + '기' : '적 대기';  /* D(10x-4): 대상 수+발사 시점 예측 */
-      parts.push('<span class="fx-chip rocket' + (pReady || S.pulseWarned ? '' : soon(pcd)) + '"><i>💥</i>펄스<b>' +
+      parts.push('<span class="fx-chip rocket' + (pReady || S.pulseWarned ? '' : soon(pcd)) + '"><i>💥</i><span class="fx-lb">펄스</span><b>' +
         pTxt + '</b></span>');
     }
     var html = parts.join('');
@@ -12644,24 +12650,35 @@
       var nmFs = Math.max(10, bossW * 0.032);
       /* H: 카메라 줌(1.026, 피벗 0.62H)이 화면 위쪽을 ~10px 밀어 올려
          이름판 상단이 캔버스 위로 잘렸다. 판을 8→18로 내려 온전히 보이게 한다 */
-      var nmY = 18;
-      ctx.font = '800 ' + nmFs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
-      ctx.textAlign = 'center';
-      var nmW = measureW(b.name) + nmFs * 1.6;
-      ctx.fillStyle = 'rgba(8,10,22,.6)';
-      rr(ctx, cx - nmW / 2, nmY, nmW, nmFs * 1.9, nmFs);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(150,240,255,.35)';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-      ctx.fillStyle = '#eaf8ff';
-      ctx.fillText(b.name, cx, nmY + nmFs * 0.98);
+      /* R1(3차개선): 좁은 화면(캔버스 폭 430px 미만)에서는 이름판을 그리지 않는다.
+         같은 이름·실드 수를 캔버스 위 DOM 리본(#boss-tag, 우상단)이 이미 읽히게
+         보여 주는데, 폭이 좁으면 가운데 이름판과 그 리본이 겹쳤다(360·390에서
+         글자 위에 글자). 넓은 화면에서만 장면 속 이름판을 남긴다. */
+      var plateOn = W >= 430;
+      var nmY = plateOn ? 18 : 10;
+      if (plateOn) {
+        ctx.font = '800 ' + nmFs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
+        ctx.textAlign = 'center';
+        var nmW = measureW(b.name) + nmFs * 1.6;
+        ctx.fillStyle = 'rgba(8,10,22,.6)';
+        rr(ctx, cx - nmW / 2, nmY, nmW, nmFs * 1.9, nmFs);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(150,240,255,.35)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        ctx.fillStyle = '#eaf8ff';
+        ctx.fillText(b.name, cx, nmY + nmFs * 0.98);
+      }
 
       /* ── 보스 전체 실드 체력 바 — 직접 사격으로도 이 바가 즉시 줄어든다 ── */
       var bwid = Math.min(W * 0.70, 520);
-      var barY = nmY + nmFs * 1.9 + 5;
+      var barY = plateOn ? nmY + nmFs * 1.9 + 5 : 12;
       var barH2 = Math.max(6, nmFs * 0.38);
-      var bx0 = cx - bwid / 2;
+      /* R1: 이름판을 안 그리는 좁은 화면에서는 우상단 리본(#boss-tag)이 그 자리를
+         쓰므로, 실드 바는 리본을 피해 왼쪽에 짧게 놀인다(겹치면 바 오른쪽 끝이
+         리본 뒤로 가려져 남은 실드를 잘못 읽는다) */
+      if (!plateOn) bwid = Math.min(W * 0.44, 210);
+      var bx0 = plateOn ? cx - bwid / 2 : 8;
       var fracAll = clamp(dispHp / b.maxHp, 0, 1);
       var fracLive = clamp((dispHp - (b.wear || 0)) / b.maxHp, 0, 1);
       ctx.fillStyle = 'rgba(6,10,20,.72)';

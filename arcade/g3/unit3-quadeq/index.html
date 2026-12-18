@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fff8e6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff8e6'/%3E%3Ctext x='16' y='15' font-size='11' font-family='sans-serif' font-weight='700' fill='%2322314a' text-anchor='middle'%3E%E2%85%A2%3C/text%3E%3Ctext x='16' y='27' font-size='12' font-family='sans-serif' font-weight='700' fill='%23c48d00' text-anchor='middle'%3Ex%C2%B2%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../css/arcade.css?v=3">
-<link rel="stylesheet" href="./park.css?v=4">
+<link rel="stylesheet" href="./park.css?v=5">
 </head>
 <body>
 
@@ -29,10 +29,16 @@
         <h1>근의 게이트<span class="sub">러너</span></h1>
         <p class="lead">크림 고가도로 위, 게이트마다 이차방정식이 적혀 있습니다. 달려오는 러너 중 <b>해가 되는 값만</b> 게이트로 보내세요. 게이트 위 <b>판별식 신호등</b>이 초록이면 문 두 개, 노랑이면 문 하나, 빨강이면 문이 닫힙니다. 마지막 문은 아래 <b>근의 공식 레버</b>로만 열립니다.</p>
         <div class="facts">
-          <span>5스테이지 · 16문항</span>
+          <span id="fact-count">5스테이지 · 15문항</span>
           <span>해 러너 판정 · 판별 신호등</span>
           <span>근의 공식 레버</span>
           <span>약 15~20분</span>
+        </div>
+        <div class="diff-pick" id="diff-pick" data-level="1" role="radiogroup" aria-label="난이도 선택" aria-describedby="diff-note">
+          <span class="dp-k">난이도</span>
+          <button class="dp-chip on" type="button" data-level="1" role="radio" aria-checked="true" tabindex="0" aria-label="1단계 쉬움 — 개념 확인 15문항, 제한 시간 1.5배, 도로 한 칸 더, 보스 3문항"><b>1단계</b><em>쉬움</em></button>
+          <button class="dp-chip" type="button" data-level="2" role="radio" aria-checked="false" tabindex="-1" aria-label="2단계 도전 — 기존 16문항과 원래 제한 시간, 보스 4문항"><b>2단계</b><em>도전</em></button>
+          <span class="dp-note" id="diff-note">개념 확인 15문항 · 제한 시간 1.5배 · 도로 한 칸 더 · 보스 3문항</span>
         </div>
         <div class="t-cta">
           <button class="btn lime xl" id="btn-start" type="button">출발 <span class="k">Enter</span></button>
@@ -96,6 +102,7 @@
         <div class="hud">
           <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">이차방정식과 그 해</span></div>
+          <span class="hud-lv lv1" id="hud-lv" title="1단계 · 쉬움">1단계</span>
           <div class="dots" id="hud-dots"></div>
           <span class="hud-time" id="hud-time">12</span>
           <div class="hud-res">
@@ -234,12 +241,13 @@
   <div class="help-card">
     <h3>조작 한눈에</h3>
     <p class="sub">터치·마우스·키보드 어느 쪽으로도 끝까지 플레이할 수 있어요.</p>
+    <div class="help-row"><span>지금 난이도</span><kbd id="help-level">1단계(쉬움)</kbd></div>
     <div class="help-row"><span>러너를 게이트로 보내기</span><kbd>러너 카드 탭 · 1 2 3</kbd></div>
     <div class="help-row"><span>게이트 확정(문 잠금)</span><kbd>확정 버튼 · Enter</kbd></div>
     <div class="help-row"><span>문 개수 고르기(신호등)</span><kbd>문 카드 탭 · 0 1 2</kbd></div>
     <div class="help-row"><span>근의 공식 레버</span><kbd>레버 탭·아래로 스와이프 · F</kbd></div>
     <div class="help-row"><span>일시정지 / 소리</span><kbd>Esc · M</kbd></div>
-    <p class="help-note">게이트의 식에 러너의 값을 <b>대입해 0이 되는지</b> 확인하세요. 해가 되는 값만 문을 열 수 있고, <b>문 개수만큼</b> 열어야 확정됩니다. 게이트 위 신호등은 <b>판별식 b²−4ac</b>의 색 — 초록은 서로 다른 두 해, 노랑은 중근 하나, 빨강은 실수 해가 없어 문이 닫힙니다.</p>
+    <p class="help-note">게이트의 식에 러너의 값을 <b>대입해 0이 되는지</b> 확인하세요. 해가 되는 값만 문을 열 수 있고, <b>문 개수만큼</b> 열어야 확정됩니다. 게이트 위 신호등은 <b>판별식 b²−4ac</b>의 색 — 초록은 서로 다른 두 해, 노랑은 중근 하나, 빨강은 실수 해가 없어 문이 닫힙니다.<br><b>1단계(쉬움)</b>은 개념 확인 15문항·제한 시간 1.5배·도로 한 칸 더·보스 3문항, <b>2단계(도전)</b>은 기존 16문항 그대로예요. 단계는 타이틀 화면에서 바꿉니다.</p>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
   </div>
 </div>
@@ -249,9 +257,9 @@
 
 <script src="../../js/save.js?v=2"></script>
 <script src="../../js/report.js?v=6"></script>
-<script src="./js/data.js?v=4"></script>
+<script src="./js/data.js?v=5"></script>
 <script src="./js/art.js?v=12"></script>
 <script src="./js/audio.js?v=2"></script>
-<script src="./js/engine.js?v=11"></script>
+<script src="./js/engine.js?v=12"></script>
 </body>
 </html>

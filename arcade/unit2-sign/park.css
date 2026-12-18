@@ -2173,3 +2173,10 @@ body.rot-hint .rotate-hint{
 body.rot-hint .rotate-hint b{font-size:17px;letter-spacing:-.01em}
 body.rot-hint .rotate-hint span{font-size:12px;font-weight:600;color:#a9c8e8;max-width:26em;line-height:1.6}
 body.rot-hint .rotate-hint .rh-ico{font-size:34px;line-height:1;transform:rotate(90deg)}
+
+/* R3(3차개선): 넓은 화면(≥1024)에서 수료증 카드가 1080px로 늘어나
+   배지·점수가 가로로 흩어지고 빈 공간만 커졌다 — 인증서는 780px로 묶어
+   가운데 두고, 바로 아래 목표 상자도 같은 폭으로 맞춘다. */
+@media (min-width:1024px) and (min-aspect-ratio:4/3){
+  #report-cert,.report-goal{max-width:780px;margin-left:auto;margin-right:auto}
+}

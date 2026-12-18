@@ -1343,7 +1343,7 @@
     el.className = "input-guide";
     const list = fields || [];
     if (list.some((f) => f.kind === "ratio")) {
-      el.textContent = "비는 4:9처럼 적으세요 (4：9 · 4대9 · 4 : 9도 같은 비) · 숫자만, 단위는 빼고 적습니다";
+      el.textContent = "비는 1:2처럼 적으세요 (1：2 · 1대2 · 1 : 2도 같은 비) · 숫자만, 단위는 빼고 적습니다";
     } else {
       el.textContent = "숫자만 적으세요 (cm 같은 단위는 빼고) · 분수 5/2, 소수 2.5, 띄어쓰기·전각 숫자도 그대로 읽습니다";
     }
@@ -3553,10 +3553,10 @@
           return;
         }
         if (c * c < sum) {
-          fail({ who: "minjun", text: `c² = ${c * c}은 ${a * a} + ${b * b} = ${sum}보다 작다. 오른쪽이 가볍다.` });
+          fail({ who: "minjun", text: `c² = ${c * c}. ${a * a} + ${b * b} = ${sum}보다 작다. 오른쪽이 가볍다.` });
           return;
         }
-        fail(step.wrong || { who: "minjun", text: `c² = ${c * c}은 ${sum}보다 크다. 오른쪽이 무겁다.` });
+        fail(step.wrong || { who: "minjun", text: `c² = ${c * c}. ${sum}보다 크다. 오른쪽이 무겁다.` });
       });
       paint();
     }

@@ -3023,6 +3023,10 @@
       let stakeMode = false;
       let finished = false;
       const center = circumcenter(tri[0], tri[1], tri[2]);
+      /* 거리 표시 눈금 — step.span이 있으면 교점에서 꼭짓점까지의 거리가 그 값으로 읽히게 환산한다.
+         (종이 그림은 축척이 따로 없으므로, 문제에 적힌 수와 화면 수치가 어긋나지 않게 맞춘다) */
+      const R0 = d2(center, tri[0]) || 1;
+      const sc = step.span ? step.span / R0 : 0.1;
       /* 못 박는 자리의 판정 반경 — 좁은 화면에서 4(0~100 좌표)는 손끝보다 작다.
          화면에서 반지름 24px 이상이 되게 단위를 환산한다. */
       const tol = () => {
@@ -3089,13 +3093,13 @@
           tri.forEach((p) => g.appendChild(svgNode("line", {
             x1: center[0], y1: center[1], x2: p[0], y2: p[1], class: "pg-radius" })));
           svg.appendChild(g);
-          const dd = (d2(center, tri[0]) * 0.1).toFixed(1);
+          const dd = (d2(center, tri[0]) * sc).toFixed(1);
           read.textContent = "세 꼭짓점까지 " + dd + " · " + dd + " · " + dd + " — 같다. 못을 박았다.";
           Sound.sfx.unlock();
           pzLater(() => next(700), 700);
           return;
         }
-        const dn = tri.map((p, i) => labels[i] + "까지 " + (d2(pt, p) * 0.1).toFixed(1)).join(" · ");
+        const dn = tri.map((p, i) => labels[i] + "까지 " + (d2(pt, p) * sc).toFixed(1)).join(" · ");
         const x = svgNode("g", { class: "pg-miss" });
         x.appendChild(svgNode("circle", { cx: pt[0], cy: pt[1], r: 2.2, class: "pg-missdot" }));
         svg.appendChild(x);
@@ -3195,6 +3199,8 @@
       const { tri, labels, read, svg, gCrease, wrap } = base;
       const I = incenter(tri[0], tri[1], tri[2]);
       const inr = lineDist(I, tri[0], tri[1]);
+      /* 거리 표시 눈금 — step.span이 있으면 내심에서 변까지의 거리가 그 값으로 읽히게 환산한다 */
+      const sc = step.span ? step.span / (inr || 1) : 0.1;
       /* 쟁반 확정 판정 — 화면에서 반지름 20px 이상 */
       const tol = () => {
         const px = svg.getBoundingClientRect().width || 340;
@@ -3239,7 +3245,7 @@
         const ds = SIDES.map(([a, b]) => lineDist(p, tri[a], tri[b]));
         const near = ds.every((d) => Math.abs(d - inr) <= 2.4);
         circ.classList.toggle("touch", near);
-        readDist.innerHTML = `세 변까지 <span class="${near ? "ok" : ""}">${ds.map((d) => (d * 0.1).toFixed(1)).join(" · ")}</span>`;
+        readDist.innerHTML = `세 변까지 <span class="${near ? "ok" : ""}">${ds.map((d) => (d * sc).toFixed(1)).join(" · ")}</span>`;
         SIDES.forEach(([a, b], k) => {
           /* 변에 내린 수선의 발 */
           const A = tri[a], B = tri[b];
@@ -3267,14 +3273,14 @@
         if (finished) return;
         if (d2(pos, I) <= tol()) {
           finished = true;
-          const xs = SIDES.map(([a, b]) => (lineDist(I, tri[a], tri[b]) * 0.1).toFixed(1));
+          const xs = SIDES.map(([a, b]) => (lineDist(I, tri[a], tri[b]) * sc).toFixed(1));
           read.textContent = "세 변까지 " + xs.join(" · ") + " — 같다. 쟁반이 세 변에 다 닿았다.";
           readDist.innerHTML = `세 변까지 <span class="ok">${xs.join(" · ")}</span>`;
           Sound.sfx.unlock();
           pzLater(() => next(700), 700);
           return;
         }
-        const ds = SIDES.map(([a, b]) => (lineDist(pos, tri[a], tri[b]) * 0.1).toFixed(1));
+        const ds = SIDES.map(([a, b]) => (lineDist(pos, tri[a], tri[b]) * sc).toFixed(1));
         const w = step.miss || step.wrong || { who: "dogyeong", text: "세 변까지의 거리가 같지 않다." };
         fail({ who: w.who, text: (w.text || w.feedback || "") + " 지금 " + ds.join(" · ") + "이다." });
       });

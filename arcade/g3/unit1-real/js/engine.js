@@ -1283,9 +1283,13 @@
   /* ---------------------------------------------------------------- 키보드 */
   function onKey(e) {
     var k = e.key;
+    if (el.help.classList.contains('on')) {
+      /* 도움말이 열려 있으면 Esc로만 닫고, 게임 키는 먹지 않는다 */
+      if (k === 'Escape') { closeHelp(); e.preventDefault(); }
+      return;
+    }
     if (k === 'Escape') {
-      if (!el.help.classList.contains('on')) { togglePause(); }
-      else closeHelp();
+      togglePause();
       e.preventDefault();
       return;
     }
@@ -1522,6 +1526,8 @@
       }
       if (el.res_combo) el.res_combo.textContent = String(S.combo);
       if (el.hud_score) el.hud_score.textContent = String(S.score);
+      var spTime = document.getElementById('sp-time');
+      if (spTime) spTime.innerHTML = (mode === 'timeattack' ? Math.ceil(S.clock / 1000) : Math.floor(S.t)) + '<small>초</small>';
       syncSideRun();
     }
   }
@@ -1913,7 +1919,9 @@
         ctx.restore();
       }
       A.card(ctx, cardX(c), c.y, c.w, c.h,
-        S.phase === 'reveal' ? (i === 0 ? (task.answer || '') : '') : (c.label || c.expr),
+        S.phase === 'reveal'
+          ? (i === 0 ? (task.answer || '') : D.radLabel(D.simplify(c.n).coef, D.simplify(c.n).rad))
+          : (c.label || c.expr),
         { tag: c.mined ? '채굴 완료' : '드릴로 채굴', stamp: c.state === 'ok' ? 'ok' : null, glow: c.state === 'ok' && !c.mined });
     });
     /* 광차 두 대 */
@@ -1987,8 +1995,8 @@
     A.card(ctx, cardX(card), card.y, card.w, card.h, card.showExpr,
       { tag: card.sprayed ? (card.reduced ? '정리 완료' : '분모가 정수') : '분모에 √ 있음', stamp: card.state === 'ok' ? 'ok' : null });
     A.valve(ctx, V.x, V.y, V.s, V.turn, !card.sprayed || (task.reduce && !card.reduced));
-    /* 물방울 */
-    if (!card.sprayed || card.reduced === false) {
+    /* 물방울은 분모에 √가 남아 있는 동안만 샌다 — √를 뿌린 뒤에는 멈춘다 */
+    if (!card.sprayed) {
       ctx.save();
       ctx.fillStyle = 'rgba(120,200,255,.8)';
       for (var i = 0; i < 3; i++) {
@@ -2094,13 +2102,23 @@
     if (el.side_progress) {
       var total = stageList().length;
       var cur = mode === 'campaign' ? S.stageIdx : 0;
-      el.side_progress.innerHTML =
-        '<div class="pk-prog-top"><b>' + stageBadge() + '</b><span>' + esc(curStage().name) + '</span></div>' +
-        '<div class="pk-dots">' + stageList().map(function (s, i) {
-          return '<i class="' + (i < cur ? 'done' : (i === cur ? 'on' : '')) + '"></i>';
-        }).join('') + '</div>' +
-        '<div class="pk-stat"><span>스테이지</span><b>' + (mode === 'campaign' ? (cur + 1) : '—') + '<small>/' + total + '</small></b></div>' +
-        '<div class="pk-stat"><span>출하한 광차</span><b>' + S.solved + '</b></div>';
+      if (mode === 'campaign') {
+        el.side_progress.innerHTML =
+          '<div class="pk-prog-top"><b>' + stageBadge() + '</b><span>' + esc(curStage().name) + '</span></div>' +
+          '<div class="pk-dots">' + stageList().map(function (s, i) {
+            return '<i class="' + (i < cur ? 'done' : (i === cur ? 'on' : '')) + '"></i>';
+          }).join('') + '</div>' +
+          '<div class="pk-stat"><span>스테이지</span><b>' + (cur + 1) + '<small>/' + total + '</small></b></div>' +
+          '<div class="pk-stat"><span>출하한 광차</span><b>' + S.solved + '</b></div>';
+      } else {
+        /* 타임어택·무한·챌린지에서는 수업 모드의 스테이지 진행 바를 보여 주지 않는다 */
+        el.side_progress.innerHTML =
+          '<div class="pk-prog-top"><b>' + stageBadge() + '</b><span>' + esc(stageName()) + '</span></div>' +
+          (mode === 'timeattack' ? '<div class="pk-stat"><span>남은 시간</span><b id="sp-time">' + Math.ceil(S.clock / 1000) + '<small>초</small></b></div>' : '') +
+          (mode === 'endless' ? '<div class="pk-stat"><span>버틴 시간</span><b id="sp-time">' + Math.floor(S.t) + '<small>초</small></b></div>' : '') +
+          (mode === 'challenge' ? '<div class="pk-stat"><span>도전 문항</span><b>' + Math.min(S.rounds.length, 5) + '<small>/5</small></b></div>' : '') +
+          '<div class="pk-stat"><span>출하한 광차</span><b>' + S.solved + '</b></div>';
+      }
     }
     if (el.side_concept) {
       el.side_concept.innerHTML =
@@ -2304,6 +2322,7 @@
     el.pause.classList.add('on');
     el.pause_stage.textContent = tierInfo().name + ' · ' + stageBadge() + ' ' + stageName();
     el.pause_score.textContent = S.score + '점';
+    if (el.btn_pause_restart) el.btn_pause_restart.textContent = mode === 'campaign' ? '이 스테이지 다시' : '이 판 다시';
     var acc = S.stageStats.attempts ? S.stageStats.correct / S.stageStats.attempts : 1;
     el.pause_rows.innerHTML =
       '<div><span>출하</span><b>' + S.solved + '</b></div>' +
@@ -2495,14 +2514,14 @@
       startStage(next);
     });
     el.btn_clear_report.addEventListener('click', function () { if (screen !== 'clear') return; SFX.play('click'); endRun('report'); });
-    el.btn_clear_home.addEventListener('click', function () { SFX.play('click'); paintTitle(); show('title'); });
+    el.btn_clear_home.addEventListener('click', function () { SFX.play('click'); window.location.href = '../'; });
 
     el.btn_report_again.addEventListener('click', function () {
       var mm = (run && run.mode) || 'campaign';
       if (mm === 'campaign') openIntro(0); else newRun(mm);
     });
     el.btn_report_stage.addEventListener('click', function () { paintTitle(); show('title'); });
-    el.btn_report_home.addEventListener('click', function () { paintTitle(); show('title'); });
+    el.btn_report_home.addEventListener('click', function () { SFX.play('click'); window.location.href = '../'; });
 
     /* 캔버스 입력 */
     var down = false;

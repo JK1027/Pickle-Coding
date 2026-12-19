@@ -245,6 +245,7 @@
       badge: '⑤',
       name: '보스 · 유리화',
       short: '유리화',
+      boss: true,
       concept: '분모의 √를 지우고, 같은 근호끼리만 합친다',
       text: '갱도 마지막 <b>유리화 밸브</b>입니다. 분모에 √가 남으면 물이 새어 컨베이어가 멈춰요. <b>밸브를 돌려</b> 분모·분자에 같은 √를 뿌리고, <b>정리 레버</b>로 약분한 뒤 출하하세요.',
       tip: '분모가 √2일 때 <b>√2를 위아래에 곱해요</b>. 4/√2 = 4√2/2 = 2√2 — <b>약분까지</b> 해야 끝이에요.',
@@ -630,6 +631,9 @@
     var div = level >= 3 && rnd(2) === 0;
     if (!div) {
       var a = pick([2, 3, 5, 6, 8, 12, 18]), b = pick([2, 3, 5, 6, 8, 12, 18]);
+      if (a === 2 && b === 2) a = 8;   /* 2×2일 때 √(a+b)와 √prod가 같은 √4로 겹치지 않게 */
+      /* 정답이 √prod 그대로(제곱수 없음)면 '√prod 그대로' 함정과 겹치므로, 제곱수가 남는 곱으로 */
+      if (simplify(a * b).coef === 1) b = 8;
       var prod = a * b;
       if (prod > 150) return genShoot(level);
       var s = simplify(prod);
@@ -688,18 +692,27 @@
     var pairs = [
       { a: 2, dec: 1.4 }, { a: 3, dec: 1.7 }, { a: 5, dec: 2.2 }, { a: 6, dec: 2.4 }
     ];
-    var p = pick(pairs);
+    return lineTask(pick(pairs));
+  }
+
+  function lineTask(p) {
+    var sq = Math.round(p.dec * p.dec * 100) / 100;
     return {
       kind: 'line', expr: '√' + p.a,
       prompt: '<span class="pl">수직선</span> <b>√' + p.a + '</b>를 제자리에 놓기 — ' + p.dec + '보다 클까?',
       lo: Math.floor(p.dec), hi: Math.floor(p.dec) + 1, pin: p.dec,
       answer: '√' + p.a + ' > ' + p.dec,
+      miss: p.dec + '²=' + sq + ' < ' + p.a + '예요. √' + p.a + '는 ' + p.dec + '의 오른쪽에 놓아야 해요.',
       code: 'radical-compare',
-      good: '√' + p.a + '는 ' + p.dec + '보다 오른쪽에 있어요'
+      good: '√' + p.a + '는 ' + p.dec + '보다 오른쪽에 있어요 (' + p.dec + '²=' + sq + ' < ' + p.a + ')'
     };
   }
 
-  var POOL = [genRoot, genRoot, genMine, genShoot, genValve];
+  function genLineEasy() {
+    return lineTask(pick([{ a: 2, dec: 1.4 }, { a: 5, dec: 2.2 }]));
+  }
+
+  var POOL = [genRoot, genRoot, genMine, genShoot, genValve, genLine];
 
   /* ---- 1단계(쉬움) 생성 풀 — 작은 제곱수만, 답은 한 자리 또는 한 자리 계수 ---- */
   function genRootEasy() {
@@ -751,13 +764,15 @@
     if (t === 0) {
       /* 같은 근호끼리 곱하기 — √k × √k = k */
       var k = pick([2, 3, 4, 5, 6, 7]);
+      var dupk = (k + k === k * k);   /* k=2 → 4가 두 번 나오지 않게 */
       return {
         kind: 'shoot', expr: '√' + k + ' × √' + k, op: '×',
         prompt: '<span class="pl">탄도</span> <b>√' + k + ' × √' + k + '</b> — 맞는 결과 캡슐을 쏘세요',
         targets: shuffle([
           { label: String(k), ok: true },
           { label: String(k + k), code: 'radical-mul-add', note: '√' + k + '+√' + k + '이 아니라 √' + k + '×√' + k + '이에요. 근호 안 ' + k + '×' + k + '=' + (k * k) + '.' },
-          { label: String(k * k), note: k + '×' + k + '=' + (k * k) + '는 근호 안 수예요. √' + (k * k) + '=' + k + '으로 정리해요.' },
+          dupk ? { label: '±' + k, code: 'sqrt-square-abs', note: '√' + k + '×√' + k + '은 제곱해서 ' + (k * k) + '이 되는 양수 하나예요. ±가 아니에요.' }
+            : { label: String(k * k), note: k + '×' + k + '=' + (k * k) + '는 근호 안 수예요. √' + (k * k) + '=' + k + '으로 정리해요.' },
           { label: '√' + (k * k), code: 'radical-not-simplified', note: '√' + (k * k) + '는 아직 근호가 남았어요. ' + k + '으로 정리해요.' }
         ]),
         answer: String(k),
@@ -786,6 +801,7 @@
     /* 나눗셈 — √(k²r) ÷ √r = k */
     var k2 = pick([2, 3, 4]), r2 = pick([2, 3, 5]);
     var big = k2 * k2 * r2;
+    var off2 = (k2 + 2 === big / r2) ? 3 : 2;   /* k=2일 때 k²과 k+2가 같은 4가 되지 않게 */
     return {
       kind: 'shoot', expr: '√' + big + ' ÷ √' + r2, op: '÷',
       prompt: '<span class="pl">탄도</span> <b>√' + big + ' ÷ √' + r2 + '</b> — 역방향 탄',
@@ -793,7 +809,7 @@
         { label: String(k2), ok: true },
         { label: String(big / r2), code: 'radical-div-raw', note: big + '÷' + r2 + '=' + (big / r2) + '를 그대로 쓰면 안 돼요. √' + (big / r2) + '=' + k2 + '예요.' },
         { label: '√' + (big / r2), code: 'radical-not-simplified', note: '√' + (big / r2) + '는 아직 근호가 남았어요. ' + k2 + '로 정리해요.' },
-        { label: String(k2 + 2), note: '근호 안에서 ' + big + '÷' + r2 + '=' + (big / r2) + '을 먼저 해요.' }
+        { label: String(k2 + off2), note: '근호 안에서 ' + big + '÷' + r2 + '=' + (big / r2) + '을 먼저 해요.' }
       ]),
       answer: String(k2),
       good: '√' + big + ' ÷ √' + r2 + ' = √' + (big / r2) + ' = ' + k2
@@ -838,8 +854,8 @@
   function genTask(level, easy) {
     if (easy) {
       var bagE = level <= 1
-        ? [genRootEasy, genRootEasy, genMineEasy, genShootEasy]
-        : [genRootEasy, genShootEasy, genMineEasy, genValveEasy];
+        ? [genRootEasy, genRootEasy, genMineEasy, genShootEasy, genLineEasy]
+        : [genRootEasy, genShootEasy, genMineEasy, genValveEasy, genLineEasy];
       return pick(bagE)(level);
     }
     var f = (level <= 1) ? (rnd(3) === 0 ? genMine : genRoot) : pick(POOL);

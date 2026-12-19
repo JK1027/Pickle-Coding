@@ -63,7 +63,7 @@
 
   /* --------------------------------------------------------- 효과음 한 음 */
   function tone(o) {
-    if (!enabled) return;
+    if (!enabled || !armed) return;
     var c = ensure(); if (!c || vS >= MAXS) return;
     var t0 = o.at !== undefined ? o.at : c.currentTime + (o.delay || 0);
     var dur = o.dur || 0.12;
@@ -82,7 +82,7 @@
   }
 
   function noise(o) {
-    if (!enabled) return;
+    if (!enabled || !armed) return;
     var c = ensure(); if (!c || vS >= MAXS) return;
     var t0 = o.at !== undefined ? o.at : c.currentTime + (o.delay || 0);
     var dur = o.dur || 0.18;
@@ -282,14 +282,16 @@
     fadeMus(0.0001, fast ? 0.1 : 0.45);
   }
 
-  /* 화면 이름(title/intro · play · clear · report)을 그대로 받아 음악을 고른다 */
+  /* 화면 이름(title/intro · play · clear · report)을 그대로 받아 음악을 고른다.
+     첫 사용자 제스처 전에는 AudioContext를 만들지 않는다 — 딥링크(?mode=ta 등)로
+     바로 들어와도 브라우저 자동재생 경고가 콘솔에 찍히지 않고, 첫 터치/키에서 시작한다. */
   function music(name) {
     var key = (name === 'play') ? 'play' : (name === 'clear' ? 'clear'
       : ((name === 'title' || name === 'intro') ? 'title' : 'off'));
     if (key === 'off') { stopMusic(); return; }
     if (!enabled) { bg.pendingKey = key; return; }
-    var c = ensure();
-    if (!c || c.state !== 'running') { bg.pendingKey = key; return; }
+    if (!armed || !ac) { bg.pendingKey = key; return; }
+    if (ac.state !== 'running') { bg.pendingKey = key; return; }
     if (bg.key === key && bg.on) { if (bg.paused) pauseMusic(false); return; }
     startScene(key);
   }
@@ -354,7 +356,9 @@
   function toggleEnabled() { return setEnabled(!enabled); }
 
   /* 첫 터치·클릭·키 입력에서 AudioContext를 깨우고, 그때 시작하려던 음악을 시작한다 */
+  var armed = false;
   function arm() {
+    armed = true;
     var c = ensure();
     if (!c || !enabled) return;
     var k = bg.pendingKey;
@@ -362,7 +366,7 @@
     startScene(k);
   }
 
-  function unlock() { ensure(); arm(); }
+  function unlock() { armed = true; ensure(); arm(); }
 
   /* 상태 점검용 — 소리 크기나 화면에는 영향이 없다 */
   function debugState() {

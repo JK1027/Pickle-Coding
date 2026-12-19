@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fff3c9'/%3E%3Cpath d='M7 11.5 L16 7 L25 11.5 V20.5 L16 25 L7 20.5 Z' fill='none' stroke='%230f9c86' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M7 11.5 L16 16 L25 11.5 M16 16 V25' fill='none' stroke='%230f9c86' stroke-width='1.4' opacity='.55'/%3E%3Ccircle cx='16' cy='16' r='2.2' fill='%23e0961a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../css/arcade.css?v=3">
 <link rel="stylesheet" href="./park.css?v=11">
-<link rel="stylesheet" href="./css/theme.css?v=27">
+<link rel="stylesheet" href="./css/theme.css?v=28">
 <style>
   /* ================= 세로 아케이드 캐비닛 셸 ================= */
   :root{--zgreen:#2f9fe0;--zpurple:#8f7be8;--zred:#e2576f}
@@ -84,6 +84,12 @@
     .side{display:flex;flex-direction:column;justify-content:center;gap:9px;height:100%;min-height:0;width:100%;justify-self:stretch;overflow:hidden}
     .side-l{grid-area:1/1/4/2}
     .side-r{grid-area:1/3/4/4}
+  }
+  /* 와이드 PC — 사이드 카드를 244px로 넓혀 글자를 키워도 캔버스(≤1120)는 그대로 */
+  @media (min-width:1500px){
+    .screen[data-screen="play"] .stage{
+      grid-template-columns:minmax(200px,244px) minmax(0,1fr) minmax(200px,244px);
+    }
   }
 
   /* 가로로 눕힌 휴대폰 — 높이가 짧은 가로 화면(844×390·740×360·667×375 등).
@@ -389,7 +395,7 @@
 <script src="../../js/report.js?v=6"></script>
 <script src="./js/data.js?v=7"></script>
 <script src="./js/render3d.js?v=4"></script>
-<script src="./js/audio.js?v=7"></script>
-<script src="./js/engine.js?v=95"></script>
+<script src="./js/audio.js?v=8"></script>
+<script src="./js/engine.js?v=96"></script>
 </body>
 </html>

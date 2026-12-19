@@ -647,11 +647,17 @@
     var last = sc.trail[sc.trail.length - 1];
     var age2 = (now() - last.t) / 320;
     if (age2 < 1) {
-      var g = ctx.createRadialGradient(last.x, last.y, 0, last.x, last.y, 16);
-      g.addColorStop(0, 'rgba(255,255,255,' + (0.9 * (1 - age2)) + ')');
-      g.addColorStop(1, 'rgba(180,245,255,0)');
+      var g = gradCache(ctx, 'tr|' + (last.x | 0) + '|' + (last.y | 0), function () {
+        var g0 = ctx.createRadialGradient(last.x, last.y, 0, last.x, last.y, 16);
+        g0.addColorStop(0, 'rgba(255,255,255,1)');
+        g0.addColorStop(1, 'rgba(180,245,255,0)');
+        return g0;
+      });
+      ctx.save();
+      ctx.globalAlpha = 0.9 * (1 - age2);
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(last.x, last.y, 16, 0, 6.3); ctx.fill();
+      ctx.restore();
     }
     ctx.restore();
   }
@@ -1611,15 +1617,15 @@
       ctx.fillText('주문', w * 0.70, h * 0.88);
       ctx.font = '800 9px Pretendard,sans-serif'; ctx.fillStyle = '#c8d4e0'; ctx.fillText('→', w * 0.48, h * 0.5);
     } else if (d.kind === 'spin') {
-      var s2 = Math.min(w * 0.2, h * 0.32);
+      var s2 = Math.min(w * 0.2, h * 0.32), narrow = w < 86;
       ctx.strokeStyle = '#e2576f'; ctx.fillStyle = 'rgba(255,190,200,.35)'; ctx.lineWidth = 1.3;
       R.shapePath(ctx, d.got, w * 0.24, h * 0.44, s2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#b33049'; ctx.font = '700 7px Pretendard,sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('돌린 도형', w * 0.24, h * 0.9);
+      ctx.fillStyle = '#b33049'; ctx.font = '700 ' + (narrow ? 6.2 : 7) + 'px Pretendard,sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('돌린 도형', w * (narrow ? 0.22 : 0.24), h * 0.9);
       ctx.strokeStyle = '#0b9d7a'; ctx.fillStyle = 'rgba(150,235,205,.35)'; ctx.lineWidth = 1.3;
       R.shapePath(ctx, d.want, w * 0.72, h * 0.44, s2); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#0b7d63';
-      ctx.fillText('필요한 도형', w * 0.72, h * 0.9);
+      ctx.fillText(narrow ? '필요 도형' : '필요한 도형', w * (narrow ? 0.76 : 0.72), h * 0.9);
       ctx.font = '800 9px Pretendard,sans-serif'; ctx.fillStyle = '#c8d4e0'; ctx.fillText('→', w * 0.48, h * 0.48);
     } else if (d.kind === 'ratio') {
       var vals = [1, 2, 3], names = ['뿔', '구', '기둥'];
@@ -2918,13 +2924,19 @@
     else if (m === 'slice') drawSliceScene(ts);
     else if (m === 'pour') drawPourScene(ts);
     else drawNetScene(ts);
-    /* 피버 비네트 */
+    /* 피버 비네트 — 그라데이션은 한 번만 만들고 투명도만 바꾼다 */
     if (ST.fever) {
-      var g = ctx.createRadialGradient(sc.W / 2, sc.H * 0.45, Math.min(sc.W, sc.H) * 0.34, sc.W / 2, sc.H * 0.45, Math.max(sc.W, sc.H) * 0.72);
-      g.addColorStop(0, 'rgba(255,197,61,0)');
-      g.addColorStop(1, 'rgba(255,150,40,' + (0.10 + 0.05 * Math.sin(ts * 0.006)) + ')');
+      var g = gradCache(ctx, 'fev|' + sc.W + '|' + sc.H, function () {
+        var g0 = ctx.createRadialGradient(sc.W / 2, sc.H * 0.45, Math.min(sc.W, sc.H) * 0.34, sc.W / 2, sc.H * 0.45, Math.max(sc.W, sc.H) * 0.72);
+        g0.addColorStop(0, 'rgba(255,197,61,0)');
+        g0.addColorStop(1, 'rgba(255,150,40,1)');
+        return g0;
+      });
+      ctx.save();
+      ctx.globalAlpha = 0.10 + 0.05 * Math.sin(ts * 0.006);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, sc.W, sc.H);
+      ctx.restore();
     }
     ctx.restore();
   }

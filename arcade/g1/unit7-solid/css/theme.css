@@ -545,3 +545,41 @@ body.paused .combo-pop{display:none}
 @media (max-width:340px){
   .workbar .wb-lb{display:none}
 }
+
+/* ==========================================================================
+   와이드 PC(1500px+) — 사이드 카드 글자 · 타이틀을 키워 큰 모니터에서도 읽기 편하게
+   (사이드 카드 폭은 index.html의 1500px 규칙에서 244px로 넓힌다)
+   ========================================================================== */
+@media (min-width:1500px){
+  .t-main{max-width:1080px}
+  .t-copy h1{font-size:clamp(54px,4.6vw,66px)}
+  .t-copy .lead{font-size:15.5px;line-height:1.66}
+  .t-copy .facts span{font-size:12px;padding:4px 10px}
+  .mode-card b{font-size:13.5px}
+  .mode-card span{font-size:11px}
+  .t-best{font-size:12px}
+  .scard{padding:14px 15px;border-radius:20px}
+  .scard h4{font-size:13.5px;margin-bottom:10px}
+  .scard h4 .scs{font-size:9.5px;padding:2px 8px}
+  .srule{margin-bottom:11px}
+  .srule-lb{font-size:9.5px;margin-bottom:5px}
+  .srule li{font-size:12.5px;gap:6px;line-height:1.45}
+  .sform li{padding:3px 0}
+  .sform li span{font-size:11.5px}
+  .sform code{font-size:11.5px}
+  .svol{padding:8px 10px}
+  .svol-lb{font-size:8.5px}
+  .svol b{font-size:11.5px}
+  .sstage .srow b{font-size:16px}
+  .sstage .srow span{font-size:13px}
+  .sstage .ssub{font-size:10px}
+  .sbest{gap:6px;margin-top:10px}
+  .sbestrow{padding:6px 7px}
+  .sbestrow span{font-size:9px}
+  .sbestrow b{font-size:16px}
+  .snote{font-size:9.5px}
+  .skey li{font-size:12px;padding:5px 0}
+  .skey kbd{font-size:10px;padding:1.5px 6px}
+  .scard.now .smode{font-size:11.5px}
+  .scard.now .stip{font-size:10.5px;padding:7px 9px}
+}

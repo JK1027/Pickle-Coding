@@ -26,6 +26,17 @@
   function mix(c1, c2, t) { return [lerp(c1[0], c2[0], t), lerp(c1[1], c2[1], t), lerp(c1[2], c2[2], t)]; }
   function shade(c, f) { return [c[0] * f, c[1] * f, c[2] * f]; }
 
+  /* 그라데이션 캐시 — 같은 색·세로 범위의 면 그라데이션을 매 프레임 새로 만들지 않는다 */
+  var _gc = (typeof WeakMap !== 'undefined') ? new WeakMap() : null;
+  function faceGrad(ctx, key, make) {
+    if (!_gc) return make();
+    var m = _gc.get(ctx);
+    if (!m) { m = new Map(); _gc.set(ctx, m); }
+    var g = m.get(key);
+    if (!g) { if (m.size > 900) m.clear(); g = make(); m.set(key, g); }
+    return g;
+  }
+
   /* ------------------------------------------------------------------- vec */
   function v3(x, y, z) { return { x: x, y: y, z: z }; }
   function add(a, b) { return v3(a.x + b.x, a.y + b.y, a.z + b.z); }
@@ -425,12 +436,18 @@
       var spec = Math.pow(Math.max(0, dot(n, unit(add(LIGHT, VIEW)))), 8);
       var g = null;
       if (f.mat !== 'paper') {
-        try { g = ctx.createLinearGradient(0, minY, 0, Math.max(minY + 1, maxY)); } catch (e) { g = null; }
+        var gk = 'f|' + (col[0] | 0) + ',' + (col[1] | 0) + ',' + (col[2] | 0) + '|' + (alpha * 50 | 0) + '|' + (minY | 0) + '|' + (maxY | 0) + '|' + (spec * 16 | 0);
+        try {
+          g = faceGrad(ctx, gk, function () {
+            var g0 = ctx.createLinearGradient(0, minY, 0, Math.max(minY + 1, maxY));
+            g0.addColorStop(0, rgba(mix(col, [255, 255, 255], 0.18 + spec * 0.42), alpha));
+            g0.addColorStop(0.55, rgba(col, alpha * 0.94));
+            g0.addColorStop(1, rgba(shade(col, 0.84), alpha * 0.88));
+            return g0;
+          });
+        } catch (e) { g = null; }
       }
       if (g) {
-        g.addColorStop(0, rgba(mix(col, [255, 255, 255], 0.18 + spec * 0.42), alpha));
-        g.addColorStop(0.55, rgba(col, alpha * 0.94));
-        g.addColorStop(1, rgba(shade(col, 0.84), alpha * 0.88));
         ctx.fillStyle = g;
       } else {
         ctx.fillStyle = rgba(col, alpha);
@@ -741,10 +758,13 @@
     if (!pathPoly(ctx, h)) return;
     var minY = 1e9, maxY = -1e9;
     h.forEach(function (p) { if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1]; });
-    var g = ctx.createLinearGradient(0, minY, 0, maxY);
-    g.addColorStop(0, 'rgba(126,208,246,.92)');
-    g.addColorStop(0.5, 'rgba(74,170,228,.92)');
-    g.addColorStop(1, 'rgba(40,130,196,.94)');
+    var g = faceGrad(ctx, 'wb|' + Math.round(minY / 3) + '|' + Math.round(maxY / 3), function () {
+      var g0 = ctx.createLinearGradient(0, minY, 0, maxY);
+      g0.addColorStop(0, 'rgba(126,208,246,.92)');
+      g0.addColorStop(0.5, 'rgba(74,170,228,.92)');
+      g0.addColorStop(1, 'rgba(40,130,196,.94)');
+      return g0;
+    });
     ctx.fillStyle = g;
     ctx.fill();
     var y = waterLevelY(frac, kind), rad = levelRadius(frac, kind);
@@ -768,11 +788,14 @@
     if (!pathPoly(ctx, h)) return;
     var minY = 1e9, maxY = -1e9;
     h.forEach(function (p) { if (p[1] < minY) minY = p[1]; if (p[1] > maxY) maxY = p[1]; });
-    var g = ctx.createLinearGradient(0, minY, 0, maxY);
-    g.addColorStop(0, 'rgba(222,244,255,.62)');
-    g.addColorStop(0.35, 'rgba(180,222,246,.34)');
-    g.addColorStop(0.75, 'rgba(152,204,232,.40)');
-    g.addColorStop(1, 'rgba(230,247,255,.54)');
+    var g = faceGrad(ctx, 'gs|' + Math.round(minY / 3) + '|' + Math.round(maxY / 3), function () {
+      var g0 = ctx.createLinearGradient(0, minY, 0, maxY);
+      g0.addColorStop(0, 'rgba(222,244,255,.62)');
+      g0.addColorStop(0.35, 'rgba(180,222,246,.34)');
+      g0.addColorStop(0.75, 'rgba(152,204,232,.40)');
+      g0.addColorStop(1, 'rgba(230,247,255,.54)');
+      return g0;
+    });
     ctx.fillStyle = g;
     ctx.fill();
     ctx.strokeStyle = rimColor || 'rgba(120,170,200,.55)';
@@ -790,11 +813,14 @@
       ctx.stroke();
     }
     var lx = h[0][0], ly0 = minY, ly1 = maxY;
-    var lg = ctx.createLinearGradient(0, ly0, 0, ly1);
-    lg.addColorStop(0, 'rgba(255,255,255,0)');
-    lg.addColorStop(0.3, 'rgba(255,255,255,.55)');
-    lg.addColorStop(0.7, 'rgba(255,255,255,.2)');
-    lg.addColorStop(1, 'rgba(255,255,255,0)');
+    var lg = faceGrad(ctx, 'gl|' + Math.round(minY / 3) + '|' + Math.round(maxY / 3), function () {
+      var l0 = ctx.createLinearGradient(0, ly0, 0, ly1);
+      l0.addColorStop(0, 'rgba(255,255,255,0)');
+      l0.addColorStop(0.3, 'rgba(255,255,255,.55)');
+      l0.addColorStop(0.7, 'rgba(255,255,255,.2)');
+      l0.addColorStop(1, 'rgba(255,255,255,0)');
+      return l0;
+    });
     ctx.strokeStyle = lg;
     ctx.lineWidth = Math.max(2, (maxY - minY) * 0.02);
     ctx.beginPath();

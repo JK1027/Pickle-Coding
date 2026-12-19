@@ -815,6 +815,7 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .rec-card .grade{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;font-family:var(--mono);
   font-size:15px;font-weight:900;background:linear-gradient(160deg,#ffe681,#ffc53d);color:#3a2500;margin-left:auto}
 .rec-card p{margin:6px 0 0;font-size:11.5px;color:var(--pk-soft);line-height:1.5}
+.rec-card p.rec-other{color:#8a6100;font-weight:700;margin-top:3px}
 .rec-wide{grid-column:1 / -1}
 .rec-bars{display:flex;flex-direction:column;gap:7px;margin-top:4px}
 .rec-bar{display:flex;align-items:center;gap:9px;font-size:11.5px;color:var(--pk-soft)}

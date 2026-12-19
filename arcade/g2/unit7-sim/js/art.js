@@ -475,23 +475,37 @@
     for (var s2 = 0; s2 < 4; s2++) dot(ctx, x0 + span * (0.12 + s2 * 0.25), deckY, 1.6, 'rgba(120,84,44,.5)');
 
     /* 왼쪽 — 작업장 주인 */
-    sprite(ctx, A.spr.keeper, r.x + cw * 0.34, gy + r.h * 0.03, r.h * 0.58, 0.99, false);
+    var kh2 = r.h * 0.58, kw2 = kh2 * ((A.spr.keeper && A.spr.keeper.ratio) || 0.67);
+    sprite(ctx, A.spr.keeper, r.x + Math.max(cw * 0.34, kw2 / 2 + 3), gy + r.h * 0.03, kh2, 0.99, false);
     /* 오른쪽 — 보스 또는 도착 깃발 */
     if (st.boss) {
+      var bh2 = r.h * 0.50, bw2 = bh2 * ((A.spr.colossus && A.spr.colossus.ratio) || 1.2);
+      /* 넓은 콜로서스 스프라이트가 오른쪽 벽에 걸리지 않게 안쪽으로 */
+      var bcx = r.x + r.w - Math.max(cw * 0.36, bw2 / 2 + 5);
       ctx.save();
       if (st.boss.hit > 0) ctx.translate(Math.sin(t * 60) * st.boss.hit * 4, 0);
-      sprite(ctx, A.spr.colossus, r.x + r.w - cw * 0.36, gy + r.h * 0.02, r.h * 0.50, 1, true);
+      sprite(ctx, A.spr.colossus, bcx, gy + r.h * 0.02, bh2, 1, true);
+      ctx.restore();
+      /* 보스 체력 — 콜로서스 왼쪽 하늘에 흰 알약으로 얹어 잘리지 않게 */
       var hp = st.boss.hp, max = st.boss.max;
       var pipW = Math.max(3.4, Math.min(8, r.w * 0.012)), pipGap = 2.2;
       var tw = max * pipW + (max - 1) * pipGap;
-      var bx0 = Math.min(r.x + r.w - tw - 6, r.x + r.w - cw * 0.36 + 4);
-      var nameY = r.y + r.h * 0.16;
+      var pipH = Math.max(3, r.h * 0.020);
+      var fsB = clamp(r.h * 0.085, 6, 8.5);
+      var bw3 = tw + fsB * 2.6 + 18;
+      var bh3 = clamp(r.h * 0.145, 12, 18);
+      var bx1 = bcx - bw2 / 2 - 8, by1 = r.y + 5;
+      ctx.save();
+      rr(ctx, bx1 - bw3, by1, bw3, bh3, bh3 / 2);
+      ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,224,168,.95)'; ctx.lineWidth = 1; ctx.stroke();
+      mono(ctx, 'BOSS', bx1 - bw3 + 7, by1 + bh3 / 2, fsB, '#c23a55', 900, 'left');
+      var px0 = bx1 - 7 - tw;
       for (var hI = 0; hI < max; hI++) {
-        rr(ctx, bx0 + hI * (pipW + pipGap), nameY, pipW, Math.max(3, r.h * 0.020), 1.4);
-        ctx.fillStyle = hI < hp ? ROSE : 'rgba(226,87,111,.18)';
+        rr(ctx, px0 + hI * (pipW + pipGap), by1 + bh3 / 2 - pipH / 2, pipW, pipH, pipH / 2);
+        ctx.fillStyle = hI < hp ? ROSE : 'rgba(226,87,111,.20)';
         ctx.fill();
       }
-      mono(ctx, 'BOSS', bx0 + tw + 5, nameY, clamp(r.h * 0.085, 6, 8.5), '#c23a55', 900, 'left');
       ctx.restore();
     } else {
       var fx = r.x + r.w - cw * 0.36, fy = gy + r.h * 0.02;
@@ -1189,8 +1203,17 @@
         a: phase === 'ok' ? '#fff6d6' : '#f4feff', b: phase === 'ok' ? '#ffe9a8' : '#dcf4f8',
         stroke: phase === 'ok' ? '#d8a53c' : 'rgba(47,159,224,.85)', gem: phase === 'ok' ? 'rgba(255,255,255,.8)' : undefined
       });
-      mtx(ctx, '둘레 ' + (st.smallP || 12), fb.x + fb.w * 0.24, cy + s * 0.80, fs, '#3a6a86', 900, 'center');
-      mtx(ctx, '둘레 ?', fb.x + fb.w * 0.62, cy + s2 * 0.80 + 2, fs, phase === 'ok' ? '#a97500' : '#7d8da6', 900, 'center');
+      function vbadge(text, x, y, color) {
+        var w = fs * (String(text).length * 0.92) + 12;
+        ctx.save();
+        rr(ctx, x - w / 2, y - fs * 0.88, w, fs * 1.76, 7);
+        ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(190,216,232,.9)'; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.restore();
+        mtx(ctx, text, x, y, fs, color, 900, 'center');
+      }
+      vbadge('둘레 ' + (st.smallP || 12), fb.x + fb.w * 0.24, cy + s * 0.86 + 2, '#3a6a86');
+      vbadge('둘레 ?', fb.x + fb.w * 0.62, cy + s2 * 0.80 + 2, phase === 'ok' ? '#a97500' : '#607690');
       mtx(ctx, '닮음비 ' + (st.ratio || '3:5'), fb.x + fb.w * 0.45, fb.y + r.h * 0.10, clamp(r.h * 0.056, 9, 13), '#4f6484', 900, 'center');
       if (phase === 'ok') {
         var c = null; (st.cards || []).forEach(function (x) { if (x.ok) c = x; });
@@ -1287,8 +1310,12 @@
     var label = String(o.label);
     var lines = label.split(' — ');
     if (lines.length > 1) {
-      mtx(ctx, lines[0], tx + tw / 2, c.y + c.h * 0.36, clamp(c.h * 0.30, 9, 15), state === 'ok' ? '#0f7f6a' : (state === 'bad' ? '#c23a55' : INK), 900, 'center', tw - 4, 7);
-      mtx(ctx, lines[1], tx + tw / 2, c.y + c.h * 0.70, clamp(c.h * 0.23, 7.5, 11.5), state === 'ok' ? '#2f8a72' : (state === 'bad' ? '#c86a7c' : SOFT), 700, 'center', tw - 4, 6.5);
+      var head = lines[0], sub = lines[1];
+      /* '닮음 — SSS (세 변의 비)' → 큰 글씨 '닮음 — SSS', 작은 글씨 '(세 변의 비)' — 조건 이름이 먼저 눈에 들어오게 */
+      var pm = sub.match(/^(.*?)\s*(\(.*\))\s*$/);
+      if (pm) { head = head + ' — ' + pm[1]; sub = pm[2]; }
+      mtx(ctx, head, tx + tw / 2, c.y + c.h * 0.36, clamp(c.h * 0.30, 9, 15), state === 'ok' ? '#0f7f6a' : (state === 'bad' ? '#c23a55' : INK), 900, 'center', tw - 4, 7);
+      mtx(ctx, sub, tx + tw / 2, c.y + c.h * 0.70, clamp(c.h * 0.23, 7.5, 11.5), state === 'ok' ? '#2f8a72' : (state === 'bad' ? '#c86a7c' : SOFT), 700, 'center', tw - 4, 6.5);
     } else {
       mtx(ctx, label, tx + tw / 2, c.y + c.h / 2, clamp(c.h * 0.32, 9.5, 16), state === 'ok' ? '#0f7f6a' : (state === 'bad' ? '#c23a55' : INK), 900, 'center', tw - 4, 7);
     }

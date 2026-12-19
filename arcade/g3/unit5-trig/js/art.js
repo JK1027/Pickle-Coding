@@ -1384,9 +1384,10 @@
     /* 드론 */
     drawDrone(ctx, w * 0.82, h * 0.24 + Math.sin(t * 1.4) * 6, { t: t, scale: Math.max(0.7, w / 300), glow: true });
 
-    /* 레버 조그 */
+    /* 레버 조그 — 좁은 미리보기 캔버스에서도 오른쪽으로 잘리지 않게 폭을 캔버스 안에 맞춘다 */
     ctx.save();
-    var lr = { x: w * 0.74, y: h * 0.52, w: Math.max(46, w * 0.18), h: Math.max(72, h * 0.24) };
+    var lw = Math.max(34, Math.min(56, w * 0.20));
+    var lr = { x: w - lw - Math.max(6, w * 0.05), y: h * 0.52, w: lw, h: Math.max(66, Math.min(h * 0.24, 96)) };
     drawLever(ctx, lr, { labels: ['sin', 'cos', 'tan'], pos: 1 + Math.sin(t * 0.7) * 1, alpha: 0.95 });
     ctx.restore();
     ctx.restore();

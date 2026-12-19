@@ -1629,6 +1629,7 @@
     S.paused = true;
     run.pauseStart = now();
     el.pause.classList.add('on');
+    try { el.btn_resume.focus({ preventScroll: true }); } catch (e) {}
     el.pause_stage.textContent = tierInfo().name + ' · ' + stageBadge() + ' ' + stageName();
     el.pause_score.textContent = S.score + '점';
     el.pause_rows.innerHTML =
@@ -1644,6 +1645,7 @@
     S.paused = false;
     if (run.pauseStart) { run.pauseMs += now() - run.pauseStart; run.pauseStart = 0; }
     el.pause.classList.remove('on');
+    try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
     lastTs = 0;
   }
 
@@ -1758,6 +1760,16 @@
     else if (S.step.type === 'drone') confirmDrone();
   }
 
+  /* 지금 포커스가 '보이는' 버튼·링크에 있으면 Enter는 그 버튼의 기본 클릭에 맡긴다 */
+  function focusIsControl() {
+    var ae = document.activeElement;
+    if (!ae || ae === document.body) return false;
+    var tag = ae.tagName;
+    if (!(tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA')) return false;
+    var r = ae.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && ae.offsetParent !== null;
+  }
+
   function bindInput() {
     var wrap = el.wrap;
     wrap.addEventListener('pointerdown', function (e) { e.preventDefault(); pointerDown(e); });
@@ -1770,6 +1782,13 @@
         if (b) { SFX.unlock(); }
       });
     }
+    /* HTML 버튼 클릭 효과음 — 게임 발사(btn-confirm)는 제 발사음을 내므로 제외 */
+    document.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('button.btn, .mode-card, .dp-chip, .icon-btn, .t-reset') : null;
+      if (!b || b.disabled || b.id === 'btn-confirm') return;
+      SFX.unlock();
+      SFX.play('click');
+    });
     document.addEventListener('keydown', function (e) {
       var k = e.key, lk = k.toLowerCase();
       /* Enter·Space 연타 가드 — 키를 누르고 있어서 생기는 반복(repeat)은 확정·발사로 세지 않는다 */
@@ -1781,20 +1800,26 @@
         if (el.help.classList.contains('on')) { el.help.classList.remove('on'); return; }
         return;
       }
-      if (el.help.classList.contains('on') && k === 'Enter') { el.help.classList.remove('on'); return; }
+      if (el.help.classList.contains('on') && k === 'Enter') {
+        if (focusIsControl()) return;   /* 포커스가 '알겠어요' 버튼에 있으면 기본 클릭이 닫는다 */
+        el.help.classList.remove('on'); return;
+      }
       if (el.pause.classList.contains('on')) {
-        if (k === 'Enter') { e.preventDefault(); if (guardNav(220)) closePause(); }
+        if (k === 'Enter') {
+          if (focusIsControl()) return;
+          e.preventDefault(); if (guardNav(220)) closePause();
+        }
         return;
       }
       if (screen === 'title' && k === 'Enter') {
-        var aeT = document.activeElement;
-        if (aeT && aeT.closest && aeT.closest('#diff-pick')) return; /* 칩에 포커스가 있으면 기본 클릭으로 단계 변경 */
+        if (focusIsControl()) return;   /* 단계 칩·모드 카드·도움말 버튼에 포커스가 있으면 기본 클릭에 맡긴다 */
         e.preventDefault(); SFX.unlock();
         if (!guardNav(320)) return;
         openIntro(progStage() >= stageList().length ? 0 : progStage());
         return;
       }
       if (screen === 'intro' && k === 'Enter') {
+        if (focusIsControl()) return;
         e.preventDefault();
         if (!guardNav(320)) return;
         newRun('campaign', parseInt(el.btn_intro_go.dataset.idx, 10) || 0);
@@ -1824,8 +1849,15 @@
         if (k >= '1' && k <= '3') { e.preventDefault(); fireAt(parseInt(k, 10) - 1); return; }
       }
     });
-    el.btn_help_close && el.btn_help_close.addEventListener('click', function () { el.help.classList.remove('on'); });
-    el.btn_how && el.btn_how.addEventListener('click', function () { el.help.classList.add('on'); });
+    el.btn_help_close && el.btn_help_close.addEventListener('click', function () {
+      el.help.classList.remove('on');
+      try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
+    });
+    el.btn_how && el.btn_how.addEventListener('click', function () {
+      el.help.classList.add('on');
+      /* 포커스를 '알겠어요'로 옮겨 Enter·Space로 바로 닫게 한다 */
+      try { el.btn_help_close.focus({ preventScroll: true }); } catch (e) {}
+    });
     el.btn_sound && el.btn_sound.addEventListener('click', toggleSound);
   }
 

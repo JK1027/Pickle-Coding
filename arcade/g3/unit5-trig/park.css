@@ -764,9 +764,8 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .rec-bar .fill.mid{background:linear-gradient(90deg,#c9a13a,#ffd76a)}
 .rec-bar .fill.low{background:linear-gradient(90deg,#e0704e,#ffb08a)}
 .rec-bar .v{flex:0 0 auto;font-family:var(--mono);font-size:11px;color:var(--pk-dim)}
-.rec-miss{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.rec-miss{display:grid;grid-template-columns:1fr;gap:7px}
 .rec-miss div{display:flex;align-items:baseline;gap:8px;background:#fff8f9;border:1.5px solid #ffe3e8;border-radius:12px;padding:7px 10px;font-size:11.5px;color:var(--pk-soft);min-width:0}
-.rec-miss span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rec-miss b{color:#c23a55;font-family:var(--mono);font-size:11px}
 .rec-miss em{font-style:normal;margin-left:auto;color:var(--pk-dim);font-size:11px}
 .records-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
@@ -998,4 +997,40 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .rec-bar{font-size:10px}
   .rec-miss div{padding:3px 8px;font-size:10px}
   .records-actions .btn{padding:7px 9px;font-size:11.5px}
+}
+
+
+/* ==========================================================================
+   1500px 이상 와이드 PC — 사이드 패널을 키워 글자 가독성 확보 (중3 다른 단원과 같은 기준)
+   ========================================================================== */
+@media (min-width:1500px){
+  body.playing .app{max-width:min(1780px,100%)}
+  .play-shell{grid-template-columns:minmax(190px,254px) minmax(0,1160px) minmax(190px,254px);gap:18px}
+  .side-panel{max-width:254px;gap:11px}
+  .pk-card{padding:12px 13px 11px;border-radius:17px}
+  .pk-h{font-size:13px;gap:7px;margin-bottom:8px}
+  .pk-ico{font-size:15px;width:18px}
+  .pk-sub{font-size:11px;margin-bottom:8px}
+  .pk-rows{gap:5px}
+  .pk-f{padding:5px 8px;font-size:11px;gap:5px;border-radius:11px}
+  .side-panel .pk-f{padding:6px 9px;font-size:11.5px;line-height:1.42}
+  .pk-f b{font-size:11.5px}
+  .side-panel .pk-f b{font-size:12px}
+  .pk-f em{display:inline;font-size:10px}
+  .side-panel .pk-f em{font-size:10.5px}
+  .pk-prog-top b{font-size:19px}
+  .pk-prog-top span{font-size:12px}
+  .pk-dots{margin-bottom:9px;gap:4px}
+  .pk-dots i{height:5px}
+  .pk-stat{padding:4px 0;font-size:11.5px}
+  .pk-stat b{font-size:13px}
+  .pk-kv{padding:4px 0;font-size:11.5px}
+  .pk-kv b{font-size:13px}
+  .pk-key{min-height:20px;font-size:11.5px;gap:5px}
+  .pk-key span{font-size:11px}
+  .pk-key kbd{min-width:26px;font-size:10.5px;padding:2px 6px}
+  .pk-note{display:block;font-size:10.5px;margin-top:9px}
+  .prompt{font-size:16px}
+  .stage-banner b{font-size:22px}
+  .stage-banner span{font-size:16.5px}
 }

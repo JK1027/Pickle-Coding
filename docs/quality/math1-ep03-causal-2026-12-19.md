@@ -3,6 +3,7 @@ title: EP03 「이름의 서고」 인과 구멍 전수 점검·보강 기록
 date: 2026-12-19
 target: math1-unit3/
 live: https://jk1027.github.io/Pickle-Coding/math1-unit3/
+commit: 518b680 (data v20 · engine v20)
 ---
 
 # EP03 「이름의 서고」 — 스토리 뼈대 인과 구멍 점검·보강
@@ -48,7 +49,8 @@ live: https://jk1027.github.io/Pickle-Coding/math1-unit3/
 - **수학·기믹 불변**: 수정 전/후 `answer` 22개, 함정 키 50개, 정답 선택지 10개가 완전히 동일(스크립트 대조).
 - **모바일 대사 폭**: 390×844·844×390에서 대사 444줄 **전부 2줄 이내**(초과 0). 수정 전 413줄 → 보강으로 31줄 증가.
 - **로컬 완주**: 1280×800·390×844에서 1단계 6방 → 일반 엔딩 → 2단계 4방 → 진엔딩 실제 클릭 완주, 게이트 핫스팟·퍼즐·해설·전환 전부 정상, 콘솔 오류 0, pageerror 0, 요청 실패 0.
-- **라이브**: `https://jk1027.github.io/Pickle-Coding/math1-unit3/` 1280×800·390×844 완주·콘솔 0 (아래 표).
+- **라이브**: `https://jk1027.github.io/Pickle-Coding/math1-unit3/` 1280×800·390×844 완주·콘솔 0 (아래 표). 배포 커밋 `518b680`.
+- **화면 확인**: 수정 구간 스크린샷 — `qa-m1u3-10r/out/sec-m390/`(S1R1 긴 나레이션 2줄, S2R4 서연 회수·서준·필주 결말), `qa-m1u3-10r/out/sec-d1280/`, `qa-m1u3-10r/out/sec-final/`(도입 서고 규칙, 390×844).
 
 | 해상도 | 완주 | console error | pageerror | 요청 실패 | 가로 넘침 |
 | --- | --- | --- | --- | --- | --- |

@@ -81,7 +81,9 @@ live: https://jk1027.github.io/Pickle-Coding/math1-unit7/
 | 1280×800 | 1단계 5방 → 일반 → 2단계 5방 → 진엔딩 | 0 | 0 | 0 | 0 |
 | 390×844 (touch) | 완주 | 0 | 0 | 0 | 0 |
 
-검증 산출물: `qa-m1u7-causal/out/{local-1280,local-390,live-1280,live-390}/result.json`·`shots/`, `qa-m1u7-causal/script-before.txt`·`script-after.txt`·`answers-before.json`·`answers-after.json`.
+검증 산출물: `qa-m1u7-causal/out/{local-1280,local-390,live-1280,live-390}/result.json`·`shots/`, 수정 구간 대사 화면 `qa-m1u7-causal/out/live-mod-390/`(390×844, 17장), `qa-m1u7-causal/script-before.txt`·`script-after.txt`·`answers-before.json`·`answers-after.json`.
+
+- **수정 구간 화면 확인**: 라이브 390×844에서 바뀐 대사·단서가 그대로 표시됨을 확인했다 — S1R1 「이 지하를 봉인한 사람…」, S1R2 「긴 그림자가 이 뿔이었다」「직각으로 맞대면 5가 되는 자네요」, S1R4 「같은 뿔을 세 번 부으면…」, S1R5 「반지름 5, 밑면 반지름 2로 새겨져 있어요」「놓일 자리다」, S2R1 「7시가 지났는데…」「이 틈의 시계는 지하가 아니라 봉인을…」, S2R2 「이름 모를 두 사람」「아래에서 났어요」, S2R3 「도면은 지름으로 적는 거니까요」「일부러 틀리게 적은 값」, S2R4 「하린 씨가 밖에서 잡았어요」「복사해 둔 사본」「같은 무늬의 반쪽」, S2R5 「두 손이 서로 반대쪽에 있었으니까요」「세 번째 신발 소리도, 제 발소리였어요」.
 
 ## 3. 남은 판단거리
 

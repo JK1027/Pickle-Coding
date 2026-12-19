@@ -1065,7 +1065,7 @@
       '<div class="pk-stat"><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
       '<div class="pk-stat"><span>코어</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.side_concept.innerHTML =
-      '<div class="pk-f"><b>' + (stg.concept || '') + '</b></div>' +
+      '<div class="pk-f pk-conc-row">' + (stg.concept || '') + '</div>' +
       '<div class="pk-f"><b>이번 문제</b><em>' + esc(S.round ? S.round.q : '') + '</em></div>';
     var codes = Object.keys(S.stageStats.misses).map(function (k) { return { k: k, c: S.stageStats.misses[k] }; })
       .sort(function (a, b) { return b.c - a.c; }).slice(0, 3);

@@ -660,7 +660,7 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 
 /* 사이드 패널 긴 문장 줄바꿈 */
 .side-panel .pk-f{display:block;overflow-wrap:anywhere;line-height:1.42}
-.side-panel .pk-f b{display:block;font-size:10.5px;white-space:normal}
+.side-panel .pk-f > b{display:block;font-size:10.5px;white-space:normal}
 .side-panel .pk-f em{margin-left:0}
 .side-panel .pk-rows{min-width:0}
 .pk-card{min-width:0;overflow:hidden}
@@ -996,3 +996,8 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .stage-banner b{font-size:24px}
   .stage-banner span{font-size:17px}
 }
+
+/* 개념 카드 본문 — 개념 HTML 안의 <b> 강조가 줄을 가르지 않게(사이드 패널 전용) */
+.side-panel .pk-f.pk-conc-row{display:block;font-size:10.5px;line-height:1.5;font-weight:800;color:var(--pk-ink);white-space:normal;overflow-wrap:anywhere}
+.side-panel .pk-f.pk-conc-row b{display:inline;font-family:inherit;font-size:inherit;font-weight:900;color:#1668a8;white-space:normal;letter-spacing:0}
+@media (min-width:1500px){ .side-panel .pk-f.pk-conc-row{font-size:12px;line-height:1.5} }

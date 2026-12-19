@@ -616,6 +616,9 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .cert-rows div:last-child:nth-child(odd){grid-column:1/-1}
   .clear-actions{width:100%;flex-direction:column}
   .clear-actions .btn{width:100%}
+  /* 클리어 통계 4칸을 2지 2열로 — 3+1 어색한 배치 해소 */
+  .clear-rows{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:300px;gap:8px}
+  .clear-rows div{min-width:0;padding:8px 10px}
   .pad-hint{font-size:9px;height:14px;gap:4px}
   .pad-hint kbd{font-size:8px}
   .chips{gap:5px;padding:4px 0 2px}

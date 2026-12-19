@@ -2377,7 +2377,7 @@
     if (state.stage === 1 && stageComplete(1) && !endingShown) {
       endingShown = true;
       playTransition(
-        { kicker: "FINALE · 07:00", name: "여덟 번째 새벽", topic: "문을 닫는다 · 책이 남는다" },
+        { kicker: "FINALE · 07:20", name: "여덟 번째 새벽", topic: "문을 닫는다 · 책이 남는다" },
         "여덟째 열쇠",
         null,
         () => showEnding("normal")

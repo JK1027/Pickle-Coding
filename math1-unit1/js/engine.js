@@ -139,7 +139,7 @@
     intro: "./assets/audio/voice-intro.mp3",
     radio: "./assets/audio/voice-radio.mp3",
     "ending-normal": "./assets/audio/voice-ending-normal.mp3",
-    "ending-true": "./assets/audio/voice-ending-true.mp3",
+    "ending-true": "./assets/audio/voice-ending-true.mp3?v=2",
   };
   function voiceAllowed() { return state.voice !== false && Number(state.vol) > 0.001; }
   function playVoiceKey(key, opts) {
@@ -4078,7 +4078,7 @@
     $("passwordCode").textContent = GAME.meta.password;
     const tnote = $("trueNote");
     tnote.hidden = kind !== "true";
-    tnote.innerHTML = `<div class="tn-kicker">이면 · 1초가 빠진 이유</div><p>${esc(end.note)}</p>${
+    tnote.innerHTML = `<div class="tn-kicker">이면 · 1초가 넘친 이유</div><p>${esc(end.note)}</p>${
       state.traps.length
         ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
         : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">기록은 언제나 검산에서 이깁니다.</span></div>`

@@ -70,6 +70,19 @@
     ctx.shadowOffsetY = offY === undefined ? 5 : offY;
   }
   function noShadow(ctx) { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; }
+  /* 매 프레임 같은 자리·같은 색으로 다시 만드는 그라데이션은 캔버스별로 한 번만 만들어 둔다 */
+  function cachedGrad(ctx, key, make) {
+    var c = ctx.__gc || (ctx.__gc = {});
+    var g = c[key];
+    if (!g) {
+      if (Object.keys(c).length > 64) { ctx.__gc = {}; c = ctx.__gc; }
+      g = c[key] = make(ctx);
+    }
+    return g;
+  }
+  function rectKey(prefix, r) {
+    return prefix + '|' + Math.round(r.x) + ',' + Math.round(r.y) + ',' + Math.round(r.w) + ',' + Math.round(r.h);
+  }
   function cover(ctx, img, w, h) {
     if (!img || !img.width || !img.complete) return false;
     var r = Math.max(w / img.width, h / img.height);
@@ -103,10 +116,13 @@
       g0.addColorStop(0, '#eaf7ff'); g0.addColorStop(1, '#fff8e6');
       ctx.fillStyle = g0; ctx.fillRect(0, 0, w, h);
     }
-    var veil = ctx.createLinearGradient(0, 0, 0, h);
-    veil.addColorStop(0, 'rgba(255,255,255,.42)');
-    veil.addColorStop(0.42, 'rgba(255,255,255,.18)');
-    veil.addColorStop(1, 'rgba(255,250,235,.32)');
+    var veil = cachedGrad(ctx, 'veil|' + Math.round(h), function (c2) {
+      var v = c2.createLinearGradient(0, 0, 0, h);
+      v.addColorStop(0, 'rgba(255,255,255,.42)');
+      v.addColorStop(0.42, 'rgba(255,255,255,.18)');
+      v.addColorStop(1, 'rgba(255,250,235,.32)');
+      return v;
+    });
     ctx.fillStyle = veil; ctx.fillRect(0, 0, w, h);
     if (opts.dim) { ctx.fillStyle = 'rgba(24,42,66,.28)'; ctx.fillRect(0, 0, w, h); }
 
@@ -130,10 +146,13 @@
     opts = opts || {};
     ctx.save();
     shadow(ctx, 'rgba(31,71,110,.16)', 22, 10);
-    var g = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
-    g.addColorStop(0, 'rgba(255,255,255,.90)');
-    g.addColorStop(0.55, 'rgba(255,255,255,.80)');
-    g.addColorStop(1, 'rgba(255,252,244,.84)');
+    var g = cachedGrad(ctx, rectKey('board', b), function (c2) {
+      var g1 = c2.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+      g1.addColorStop(0, 'rgba(255,255,255,.90)');
+      g1.addColorStop(0.55, 'rgba(255,255,255,.80)');
+      g1.addColorStop(1, 'rgba(255,252,244,.84)');
+      return g1;
+    });
     ctx.fillStyle = g;
     rr(ctx, b.x, b.y, b.w, b.h, Math.min(24, b.w * 0.042));
     ctx.fill();
@@ -191,7 +210,7 @@
     if (kind === 'tap') {
       var hintH = 14;
       var rh2 = Math.max(120, rest.h - hintH - 2);
-      var rw2 = Math.min(rest.w, rh2 * 1.32);
+      var rw2 = Math.min(rest.w, rh2 * 1.12);
       var rx2 = rest.x + (rest.w - rw2) / 2;
       out.radar = { x: rx2, y: rest.y, w: rw2, h: rh2 };
       out.hint = { x: rx2, y: rest.y + rest.h - hintH, w: rw2, h: hintH };
@@ -284,10 +303,13 @@
     /* 유리 레이더 판 */
     ctx.save();
     shadow(ctx, 'rgba(31,71,110,.16)', 16, 6);
-    var gd = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
-    gd.addColorStop(0, 'rgba(250,254,255,.99)');
-    gd.addColorStop(0.55, 'rgba(240,251,255,.97)');
-    gd.addColorStop(1, 'rgba(255,252,244,.99)');
+    var gd = cachedGrad(ctx, rectKey('radar', r), function (c2) {
+      var g1 = c2.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
+      g1.addColorStop(0, 'rgba(250,254,255,.99)');
+      g1.addColorStop(0.55, 'rgba(240,251,255,.97)');
+      g1.addColorStop(1, 'rgba(255,252,244,.99)');
+      return g1;
+    });
     ctx.fillStyle = gd;
     rr(ctx, r.x, r.y, r.w, r.h, Math.min(20, r.w * 0.05));
     ctx.fill();
@@ -299,9 +321,12 @@
     ctx.save();
     rr(ctx, r.x, r.y, r.w, r.h, Math.min(20, r.w * 0.05));
     ctx.clip();
-    var sh = ctx.createLinearGradient(r.x, r.y, r.x + r.w * 0.5, r.y + r.h * 0.6);
-    sh.addColorStop(0, 'rgba(255,255,255,.55)');
-    sh.addColorStop(1, 'rgba(255,255,255,0)');
+    var sh = cachedGrad(ctx, rectKey('shine', r), function (c2) {
+      var g1 = c2.createLinearGradient(r.x, r.y, r.x + r.w * 0.5, r.y + r.h * 0.6);
+      g1.addColorStop(0, 'rgba(255,255,255,.55)');
+      g1.addColorStop(1, 'rgba(255,255,255,0)');
+      return g1;
+    });
     ctx.fillStyle = sh;
     ctx.beginPath();
     ctx.moveTo(r.x, r.y);
@@ -637,9 +662,12 @@
       }
       /* 채워진 부분 */
       var hy = midY + usable - valK * usable;
-      var fg = ctx.createLinearGradient(cx, midY + usable, cx, midY);
-      fg.addColorStop(0, 'rgba(255,197,61,.35)');
-      fg.addColorStop(1, 'rgba(255,197,61,.95)');
+      var fg = cachedGrad(ctx, 'kfg|' + Math.round(cx) + ',' + Math.round(hy) + ',' + Math.round(trackW) + ',' + Math.round(midY) + ',' + Math.round(usable), function (c2) {
+        var g1 = c2.createLinearGradient(cx, midY + usable, cx, midY);
+        g1.addColorStop(0, 'rgba(255,197,61,.35)');
+        g1.addColorStop(1, 'rgba(255,197,61,.95)');
+        return g1;
+      });
       ctx.fillStyle = k.lock ? 'rgba(160,180,200,.45)' : fg;
       rr(ctx, tx + 0.5, hy, trackW - 1, midY + usable - hy, (trackW - 1) / 2);
       ctx.fill();
@@ -649,9 +677,12 @@
       var hr = Math.max(8, Math.min(12, colW * 0.11));
       ctx.save();
       shadow(ctx, 'rgba(31,71,110,.25)', 8, 3);
-      var hg = ctx.createRadialGradient(cx - hr * 0.3, hy - hr * 0.4, 1, cx, hy, hr);
-      if (k.lock) { hg.addColorStop(0, '#e8eef5'); hg.addColorStop(1, '#aebccd'); }
-      else { hg.addColorStop(0, '#fff6d8'); hg.addColorStop(1, '#e0a300'); }
+      var hg = cachedGrad(ctx, 'khg|' + (k.lock ? 'L' : 'G') + Math.round(cx) + ',' + Math.round(hy) + ',' + Math.round(hr), function (c2) {
+        var h1 = c2.createRadialGradient(cx - hr * 0.3, hy - hr * 0.4, 1, cx, hy, hr);
+        if (k.lock) { h1.addColorStop(0, '#e8eef5'); h1.addColorStop(1, '#aebccd'); }
+        else { h1.addColorStop(0, '#fff6d8'); h1.addColorStop(1, '#e0a300'); }
+        return h1;
+      });
       ctx.fillStyle = hg;
       ctx.strokeStyle = k.lock ? 'rgba(150,170,190,.9)' : '#8a6100';
       ctx.lineWidth = 1.5;
@@ -724,11 +755,14 @@
     var state = o.state || 'idle';
     ctx.save();
     shadow(ctx, state === 'bad' ? 'rgba(226,87,111,.26)' : 'rgba(31,71,110,.15)', 12, 5);
-    var g = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
-    if (state === 'ok') { g.addColorStop(0, '#f2fff8'); g.addColorStop(1, '#dcfaee'); }
-    else if (state === 'bad') { g.addColorStop(0, '#fff6f8'); g.addColorStop(1, '#ffe7ed'); }
-    else if (o.sel) { g.addColorStop(0, '#fffdf2'); g.addColorStop(1, '#fff4d6'); }
-    else { g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#fff9ea'); }
+    var g = cachedGrad(ctx, rectKey('plate|' + state + (o.sel ? 's' : ''), r), function (c2) {
+      var g1 = c2.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
+      if (state === 'ok') { g1.addColorStop(0, '#f2fff8'); g1.addColorStop(1, '#dcfaee'); }
+      else if (state === 'bad') { g1.addColorStop(0, '#fff6f8'); g1.addColorStop(1, '#ffe7ed'); }
+      else if (o.sel) { g1.addColorStop(0, '#fffdf2'); g1.addColorStop(1, '#fff4d6'); }
+      else { g1.addColorStop(0, '#ffffff'); g1.addColorStop(1, '#fff9ea'); }
+      return g1;
+    });
     ctx.fillStyle = g;
     rr(ctx, r.x, r.y, r.w, r.h, Math.min(16, r.h * 0.20));
     ctx.fill(); noShadow(ctx);
@@ -747,7 +781,10 @@
     var boxW = 0;
     if (o.plot || o.line) {
       boxW = Math.min(r.h * 1.10, r.w * 0.36);
-      var box = { x: r.x + 10, y: r.y + r.h * 0.16, w: boxW - 14, h: r.h * 0.68 };
+      /* 미니 그래프가 세로로 길게 느려지지 않게 거의 정사각형으로 */
+      var bw = boxW - 14;
+      var bh = Math.min(r.h * 0.68, Math.max(40, bw * 1.05));
+      var box = { x: r.x + 10, y: r.y + (r.h - bh) / 2, w: bw, h: bh };
       if (o.plot) drawMiniPlot(ctx, box, o.plot, state);
       else drawMiniLine(ctx, box, o.line, state);
     }
@@ -855,6 +892,55 @@
   }
 
   /* --------------------------------------------------------------- 흔적 */
+  function drawFloats(ctx, parts) {
+    if (!parts) return;
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i];
+      if (p.t > p.dur) continue;
+      var k = p.t / p.dur;
+      var y = p.y - 26 * k;
+      var a = k < 0.15 ? k / 0.15 : (1 - Math.max(0, (k - 0.55) / 0.45));
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, a));
+      ctx.font = '900 ' + (Math.round(21 + 4 * Math.min(1, k / 0.25))) + 'px ' + MONO;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.95)';
+      ctx.strokeText(p.s, p.x, y);
+      ctx.fillStyle = '#1f8a72';
+      ctx.fillText(p.s, p.x, y);
+      ctx.restore();
+    }
+  }
+
+  /* 스텝 아래 빈 자리를 채우는 개념 한 줄 카드 (판정·분류처럼 그래프가 없는 스텝) */
+  function drawConceptNote(ctx, r, text, label) {
+    if (!r || r.h < 34 || !text) return;
+    ctx.save();
+    var g = cachedGrad(ctx, rectKey('note', r), function (c2) {
+      var g1 = c2.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
+      g1.addColorStop(0, 'rgba(255,253,244,.96)');
+      g1.addColorStop(1, 'rgba(255,248,230,.96)');
+      return g1;
+    });
+    ctx.fillStyle = g;
+    ctx.strokeStyle = 'rgba(255,214,120,.9)';
+    ctx.lineWidth = 1.4;
+    rr(ctx, r.x, r.y, r.w, r.h, Math.min(14, r.h * 0.30));
+    ctx.fill(); ctx.stroke();
+    var fs = Math.max(10.5, Math.min(13.5, r.h * 0.235));
+    var lfs = Math.max(8, fs * 0.8);
+    mtx(ctx, label || '개념', r.x + 12, r.y + r.h / 2 + 1, lfs, '#a97500', 900, 'left', 'middle');
+    var tx = r.x + 12 + measure(ctx, label || '개념', lfs, 900, true) + 9;
+    var maxW = r.w - (tx - r.x) - 12;
+    var lines = wrap(ctx, text, maxW, fs, 800);
+    if (lines.length > 2) { fs *= 0.88; lines = wrap(ctx, text, maxW, fs, 800); }
+    lines = lines.slice(0, 2);
+    var lh = fs * 1.3;
+    var y0 = r.y + r.h / 2 - (lines.length - 1) * lh / 2 + 1;
+    lines.forEach(function (ln, i) { txt(ctx, ln, tx, y0 + i * lh, fs, '#6b5320', 800, 'left', 'middle'); });
+    ctx.restore();
+  }
+
   function drawSparks(ctx, parts) {
     if (!parts) return;
     for (var i = 0; i < parts.length; i++) {
@@ -972,7 +1058,7 @@
     shadow: shadow, noShadow: noShadow, wrap: wrap, fit: fit,
     drawBackdrop: drawBackdrop, drawBoard: drawBoard, deckHeader: deckHeader, layout: layout,
     drawProblemCard: drawProblemCard, drawRadar: drawRadar, drawKnobs: drawKnobs,
-    drawPlate: drawPlate, drawMiniPlot: drawMiniPlot, drawSparks: drawSparks, drawBossStrip: drawBossStrip,
+    drawPlate: drawPlate, drawMiniPlot: drawMiniPlot, drawSparks: drawSparks, drawFloats: drawFloats, drawConceptNote: drawConceptNote, drawBossStrip: drawBossStrip,
     drawTitle: drawTitle, drawOperator: drawOperator, eqTerm: eqTerm, eqTail: eqTail, eqString: eqString, fmtVal: fmtVal,
     IMG: IMG
   };

@@ -238,7 +238,7 @@
       sub: { phase: 'run', wrongs: 0, doneT: 0 },
       stageStats: { attempts: 0, correct: 0, firstTry: 0, total: 0, misses: {} },
       timeLeft: 0, clock: 0, limitT: 0, readyT: 0.4,
-      hits: [], sparks: [], beam: null,
+      hits: [], sparks: [], beam: null, texts: [],
       aim: null, multi: null, pick: null, tap: null,
       boss: mode === 'campaign' && st.boss ? { hp: st.rounds.length, max: st.rounds.length, hit: 0, sub: level === 1 ? '1단계 · 종합 확인' : '2단계 · 교점 찾기' } : null,
       chipsSig: '', allOn: false
@@ -316,7 +316,7 @@
     S.readyT = 0.35;
     S.sub = { phase: 'run', wrongs: 0, doneT: 0, settled: false };
     S.baseAsk = st.ask || '';
-    S.sparks = []; S.beam = null; S.allOn = false;
+    S.sparks = []; S.beam = null; S.allOn = false; S.gain = 0; S.texts = [];
     S.aim = null; S.multi = null; S.pick = null; S.tap = null;
 
     if (st.type === 'aim') {
@@ -462,7 +462,9 @@
       S.aim.done = true;
       S.allOn = true;
       st.targets.forEach(function (tp) { burst(tp); });
+      var gAim = S.score;
       addScore(110 + 25 * st.targets.length);
+      S.gain = S.score - gAim;
       S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
       if (S.combo >= 3 && S.feverT <= 0) triggerFever();
       bumpPill();
@@ -482,13 +484,15 @@
       if (st.aLock) {
         var needB = near.y - S.aim.a * near.x;
         var dB = Math.round(needB - S.aim.b);
-        advice = (Math.abs(needB - S.aim.b) > 1e-9 && Math.abs(dB) <= 5)
+        var spanB = (st.bRange ? st.bRange[1] - st.bRange[0] : 10);
+        advice = (Math.abs(needB - S.aim.b) > 1e-9 && Math.abs(dB) <= spanB)
           ? 'b 손잡이를 ' + Math.abs(dB) + '칸 ' + (dB > 0 ? '올려' : '내려') + ' 보세요.'
           : 'b 손잡이를 1칸씩 움직여 보세요.';
       } else if (st.bLock && Math.abs(near.x) > 1e-9) {
         var needA = (near.y - S.aim.b) / near.x;
         var dA = needA - S.aim.a;
-        advice = (Math.abs(dA * 2 - Math.round(dA * 2)) < 1e-9 && Math.abs(dA) <= 3)
+        var spanA = (st.aRange ? st.aRange[1] - st.aRange[0] : 6);
+        advice = (Math.abs(dA * 2 - Math.round(dA * 2)) < 1e-9 && Math.abs(dA) <= spanA)
           ? 'a 손잡이를 ' + Math.abs(dA) + '만큼 ' + (dA > 0 ? '올려' : '내려') + ' 보세요.'
           : 'a 손잡이를 0.5씩 움직여 보세요.';
       }
@@ -512,7 +516,9 @@
     }
     if (bad < 0 && !missing) {
       S.multi.phase = 'ok';
+      var gMul = S.score;
       addScore(140 + comboBonus(9));
+      S.gain = S.score - gMul;
       S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
       if (S.combo >= 3 && S.feverT <= 0) triggerFever();
       SFX.play('pierce');
@@ -542,7 +548,9 @@
     var opt = st.opts[i];
     if (opt.ok) {
       S.pick.phase = 'ok';
+      var gPick = S.score;
       addScore(100 + comboBonus(9));
+      S.gain = S.score - gPick;
       S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
       if (S.combo >= 3 && S.feverT <= 0) triggerFever();
       SFX.play('pierce');
@@ -573,7 +581,9 @@
     if (ok) {
       S.tap.phase = 'ok';
       S.tap.cursor = { x: ans.x, y: ans.y };
+      var gTap = S.score;
       addScore(130 + comboBonus(9));
+      S.gain = S.score - gTap;
       S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
       if (S.combo >= 3 && S.feverT <= 0) triggerFever();
       SFX.play('seal');
@@ -606,7 +616,9 @@
     var i = S.tap.pick;
     if (i === st.ok) {
       S.tap.phase = 'ok';
+      var gDot = S.score;
       addScore(130 + comboBonus(9));
+      S.gain = S.score - gDot;
       S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
       if (S.combo >= 3 && S.feverT <= 0) triggerFever();
       SFX.play('pierce');
@@ -626,6 +638,13 @@
         else { S.tap.phase = 'idle'; S.tap.pick = -1; S.timeLeft = Math.max(6, S.clock * 0.62); }
       }, 950);
     }
+  }
+
+  /* 통과 순간 캔버스 위로 잠깐 떠오르는 점수 글자 (+135 등) */
+  function addFloat(text, x, y) {
+    if (!S) return;
+    S.texts.push({ s: text, x: x, y: y, t: 0, dur: 0.95 });
+    if (S.texts.length > 4) S.texts.shift();
   }
 
   function burst(tp) {
@@ -658,6 +677,7 @@
     }
     if (ok) {
       S.solved++;
+      addFloat('+' + (S.gain || 0), view.w / 2, B.y + Math.min(B.h * 0.28, 220));
       if (S.boss) {
         S.boss.hp = Math.max(0, S.boss.hp - 1);
         S.boss.hit = 0.35;
@@ -713,6 +733,8 @@
     if (S.beam) { S.beam.t += dt; if (S.beam.t > 0.7) S.beam = null; }
     S.sparks.forEach(function (p) { p.t += dt; });
     S.sparks = S.sparks.filter(function (p) { return p.t < p.dur; });
+    S.texts.forEach(function (p) { p.t += dt; });
+    S.texts = S.texts.filter(function (p) { return p.t < p.dur; });
 
     /* 60초 타임어택 — 판이 시작된 뒤 실제로 흐른 시간으로 센다 */
     if (mode === 'timeattack') {
@@ -793,6 +815,7 @@
     else renderPlates(L, st);
 
     A.drawSparks(ctx, S.sparks);
+    A.drawFloats(ctx, S.texts);
     ctx.restore();
 
     if (S.flash > 0) {
@@ -872,6 +895,16 @@
         A.drawPlate(ctx, L.plates[i], st.opts[i].label, {
           state: stt2, i: i, sel: sel, key: String(i + 1), hits: S.hits, plot: st.opts[i].plot
         });
+      }
+    }
+    /* 카드 아래 빈 자리가 남으면 이번 스테이지 개념을 한 줄 카드로 보여 준다 */
+    if (L.plates && L.plates.length) {
+      var lastP = L.plates[L.plates.length - 1];
+      var botP = lastP.y + lastP.h;
+      var spaceP = L.rest.y + L.rest.h - botP;
+      if (spaceP >= 56) {
+        A.drawConceptNote(ctx, { x: L.rest.x, y: botP + L.gap, w: L.rest.w, h: Math.min(spaceP - L.gap, 78) },
+          stripTags(curStage().concept), '개념');
       }
     }
   }

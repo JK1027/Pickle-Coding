@@ -129,6 +129,7 @@
   }
 
   /* --------------------------------------------------------------- 배경 */
+  var _bgGrad = null, _bgGradKey = '';
   function drawBackdrop(ctx, w, h, tall, t) {
     var img = tall ? IMG.tall : IMG.wide;
     ctx.save();
@@ -141,9 +142,13 @@
       ctx.fillRect(0, 0, w, h);
       ctx.globalAlpha = 1;
     } else {
-      var g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, '#e6f7ff'); g.addColorStop(0.55, '#f4fffb'); g.addColorStop(1, '#fff8e6');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+      var bkey = w + 'x' + h;
+      if (!_bgGrad || _bgGradKey !== bkey) {
+        var g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#e6f7ff'); g.addColorStop(0.55, '#f4fffb'); g.addColorStop(1, '#fff8e6');
+        _bgGrad = g; _bgGradKey = bkey;
+      }
+      ctx.fillStyle = _bgGrad; ctx.fillRect(0, 0, w, h);
     }
     ctx.restore();
   }
@@ -219,11 +224,16 @@
   }
 
   /* ------------------------------------------------------------- 제목 미리보기 */
+  var _titleGrad = null, _titleGradKey = '';
   function drawTitle(ctx, w, h, t) {
     ctx.clearRect(0, 0, w, h);
-    var g = ctx.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, '#eefaf4'); g.addColorStop(0.5, '#f7fffb'); g.addColorStop(1, '#fff8e6');
-    ctx.fillStyle = g;
+    var gkey = w + 'x' + h;
+    if (!_titleGrad || _titleGradKey !== gkey) {
+      var g0 = ctx.createLinearGradient(0, 0, w, h);
+      g0.addColorStop(0, '#eefaf4'); g0.addColorStop(0.5, '#f7fffb'); g0.addColorStop(1, '#fff8e6');
+      _titleGrad = g0; _titleGradKey = gkey;
+    }
+    ctx.fillStyle = _titleGrad;
     rr(ctx, 0, 0, w, h, 18);
     ctx.fill();
 
@@ -647,7 +657,7 @@
       mtx(ctx, '끊김', mjx, mjy + symR + 13, 10, ROSE_D, 900, 'center');
     }
 
-    /* 조작 — 두 개의 잇기 노드 */
+    /* 조작 — 두 개의 잇기 노드 (좌우 자리 order 는 스텝마다 한 번 섞인다) */
     var ty = y0 + h - toolH;
     var gap2 = 8;
     var bw2 = (w - gap2) / 2;
@@ -655,13 +665,15 @@
       { t: '이어 붙이기', s: '또는 → +', sym2: '+' },
       { t: '직렬 연결', s: '그리고 → ×', sym2: '×' }
     ];
-    opts.forEach(function (op, i) {
-      var r = { x: x0 + i * (bw2 + gap2), y: ty, w: bw2, h: toolH - 2 };
-      var sel = d.pick === i;
+    var order = d.order || [0, 1];
+    order.forEach(function (act, pos) {
+      var op = opts[act];
+      var r = { x: x0 + pos * (bw2 + gap2), y: ty, w: bw2, h: toolH - 2 };
+      var sel = d.pick === act;
       var good = sel && okNow, bad2 = sel && badNow;
       ctx.save();
       ctx.fillStyle = good ? MINT : (bad2 ? ROSE_L : (sel ? MINT_L : '#ffffff'));
-      ctx.strokeStyle = good ? MINT_D : (bad2 ? ROSE : (i === 0 ? 'rgba(47,191,160,.6)' : 'rgba(179,134,0,.55)'));
+      ctx.strokeStyle = good ? MINT_D : (bad2 ? ROSE : (act === 0 ? 'rgba(47,191,160,.6)' : 'rgba(179,134,0,.55)'));
       ctx.lineWidth = 2;
       shadow(ctx, 'rgba(30,80,66,.12)', 8, 3);
       rr(ctx, r.x, r.y, r.w, r.h, 14);
@@ -669,10 +681,10 @@
       noShadow(ctx);
       ctx.restore();
       var cx2 = r.x + r.w / 2;
-      mtx(ctx, op.sym2, cx2, r.y + r.h * 0.42, Math.min(r.h * 0.40, 26), good ? '#fff' : (i === 0 ? MINT_D : GOLD_D), 900, 'center');
+      mtx(ctx, op.sym2, cx2, r.y + r.h * 0.42, Math.min(r.h * 0.40, 26), good ? '#fff' : (act === 0 ? MINT_D : GOLD_D), 900, 'center');
       txt(ctx, op.t, cx2, r.y + r.h * 0.68, Math.min(r.h * 0.19, 13), good ? '#fff' : INK, 900, 'center');
       txt(ctx, op.s, cx2, r.y + r.h * 0.87, Math.min(r.h * 0.15, 10), good ? '#dcfff4' : DIM, 700, 'center');
-      hit(hits, 'link', i, 'l' + i, r.x, r.y, r.w, r.h);
+      hit(hits, 'link', act, 'l' + act, r.x, r.y, r.w, r.h);
     });
   }
 

@@ -798,6 +798,15 @@
   /* ==================================================== 무한·타임어택 생성 */
   function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  /* 숫자 카드 네 장 — 겹치지 않는 양수로 채운다(예: 8장 중 4장에서 4가 두 번 들어가던 문제) */
+  function pad4(base, extras) {
+    var out = [], i;
+    for (i = 0; i < base.length; i++) if (base[i] > 0 && out.indexOf(base[i]) < 0) out.push(base[i]);
+    for (i = 0; i < extras.length && out.length < 4; i++) if (extras[i] > 0 && out.indexOf(extras[i]) < 0) out.push(extras[i]);
+    var k = 1;
+    while (out.length < 4) { if (out.indexOf(k) < 0) out.push(k); k++; }
+    return out;
+  }
   function shuffle(arr) {
     var a = arr.slice();
     for (var i = a.length - 1; i > 0; i--) {
@@ -932,8 +941,8 @@
         q: '상의 ' + a + '벌, 하의 ' + b + '벌',
         steps: [{
           type: 'link', ask: '상의 ' + a + '벌 <b>그리고</b> 하의 ' + b + '벌로 만드는 옷차림 — 두 통로를 어떻게 지나나요?',
-          a: { n: a, label: '상의 ' + a + '벌', items: '티 · 셔츠 · 맨투맨' },
-          b: { n: b, label: '하의 ' + b + '벌', items: '청바지 · 반바지' },
+          a: { n: a, label: '상의 ' + a + '벌', items: ['티', '셔츠', '맨투맨', '가디건'].slice(0, a).join(' · ') },
+          b: { n: b, label: '하의 ' + b + '벌', items: ['청바지', '반바지', '치마'].slice(0, b).join(' · ') },
           op: '×', result: (a * b) + '가지', code: 'or-and-mix',
           note: "'그리고'는 곱해요. " + a + '×' + b + '=' + (a * b) + '.',
           steps: a + ' × ' + b + ' = ' + (a * b) + '가지'
@@ -960,8 +969,8 @@
       q: 'A→B ' + x + '길, B→C ' + y + '길',
       steps: [{
         type: 'link', ask: 'A에서 B까지 ' + x + '길, B에서 C까지 ' + y + '길 — A에서 C까지 가는 방법은?',
-        a: { n: x, label: 'A→B ' + x + '길', items: '숲길 · 다리 · 터널' },
-        b: { n: y, label: 'B→C ' + y + '길', items: '계단 · 골목' },
+        a: { n: x, label: 'A→B ' + x + '길', items: ['숲길', '다리', '터널', '강변길'].slice(0, x).join(' · ') },
+        b: { n: y, label: 'B→C ' + y + '길', items: ['계단', '골목', '엘리베이터'].slice(0, y).join(' · ') },
         op: '×', result: (x * y) + '가지', code: 'or-and-mix',
         note: '연속해서 지나면 곱해요. ' + x + '×' + y + '=' + (x * y) + '.',
         steps: x + ' × ' + y + ' = ' + (x * y) + '가지'
@@ -1022,7 +1031,7 @@
         steps: [{
           type: 'ratio', ask: '주사위에서 ' + k + ' 이상이 나올 확률 — 사건 칸을 분자에 올리세요',
           total: 6, hit: ok.length, cols: 6, lanes: lanesOf(6, ok),
-          answer: [ok.length, 6], pad: [ok.length, 6, Math.max(1, ok.length - 1), 12],
+          answer: [ok.length, 6], pad: pad4([ok.length, 6], [ok.length - 1, 12, ok.length + 1, 18]),
           code: 'prob-num-denom',
           note: k + ' 이상은 ' + ok.join('·') + ' 로 ' + ok.length + '가지, 전체 6가지예요.',
           steps: ok.length + ' ÷ 6'
@@ -1052,7 +1061,7 @@
         type: 'ratio', ask: '카드 ' + N + '장 중 ' + hit + '장이 당첨 — 당첨될 확률을 카드로 만드세요',
         total: N, hit: hit, cols: N > 6 ? 5 : N,
         lanes: lanesOf(N, (function () { var o = []; for (var j = 1; j <= hit; j++) o.push(j); return o; })()),
-        answer: [hit, N], pad: [hit, N, N - hit, N + hit],
+        answer: [hit, N], pad: pad4([hit, N], [N - hit, N + hit, hit + 1, N - 1, hit * 2, N + 2]),
         code: 'count-vs-rate',
         note: '전체 ' + N + '장 중 ' + hit + '장이에요. ' + hit + '/' + N + '.',
         steps: hit + ' ÷ ' + N + ' = ' + hit + '/' + N

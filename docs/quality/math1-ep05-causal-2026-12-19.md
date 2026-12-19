@@ -3,6 +3,7 @@ title: EP05 「0.5도의 탑」 인과 구멍 전수 점검·보강 기록
 date: 2026-12-19
 target: math1-unit5/
 live: https://jk1027.github.io/Pickle-Coding/math1-unit5/
+commit: cd913c7 (data v20)
 ---
 
 # EP05 「0.5도의 탑」 — 스토리 뼈대 인과 구멍 점검·보강
@@ -38,7 +39,8 @@ live: https://jk1027.github.io/Pickle-Coding/math1-unit5/
 - **수학·기믹 불변**: 수정 전/후 `answer`·`ok`·`traps`·함정 피드백 42개 항목이 완전히 동일(스크립트 대조 `answers-before.json` = `answers-after.json`). 힌트·해설·퍼즐 유형·다이얼/작도/합동 조작·게이트 단서·핫스팟 배치는 손대지 않았다.
 - **모바일 대사 폭**: 390×844에서 대사 332줄 **전부 2줄 이내**(초과 0). 수정 전 327줄 → 보강으로 5줄 증가.
 - **로컬 완주**: 1280×800·390×844(touch)에서 1단계 7방 → 일반 엔딩 → 2단계 4방 → 진엔딩 실제 클릭 완주, 핫스팟·퍼즐·해설·전환 전부 정상, 콘솔 오류 0, pageerror 0, 요청 실패 0, 가로 넘침 0.
-- **라이브**: `https://jk1027.github.io/Pickle-Coding/math1-unit5/` 1280×800·390×844 완주·콘솔 0 (아래 표).
+- **라이브**: `https://jk1027.github.io/Pickle-Coding/math1-unit5/` 1280×800·390×844 완주·콘솔 0 (아래 표). 배포 커밋 `cd913c7`.
+- **화면 확인**: 수정 구간 스크린샷 — `/workspace/qa-m1u5-causal/out/live-mod-390/`(S1R2 예린 합류·서명, S2R1 진입 4줄·145° 철골, S2R3 50년 전, S2R4 이면 쐐기), `/workspace/qa-m1u5-causal/out/live-390/shots/`(전 구간 390×844 완주·두 엔딩), `/workspace/qa-m1u5-causal/out/local-390/shots/`(로컬 완주).
 
 | 해상도 | 완주 | console error | pageerror | 요청 실패 | 가로 넘침 |
 | --- | --- | --- | --- | --- | --- |

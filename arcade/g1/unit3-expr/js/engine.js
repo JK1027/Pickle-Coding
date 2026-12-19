@@ -8213,6 +8213,9 @@
     /* 여정 지도 — 어디까지 왔고 지금 어디인지 한눈에 */
     if (el.title_journey) {
       var jStage = progStage(), jCleared = progCleared();
+      /* 여정은 지금 고른 난이도의 진행이다 — 제목에 단계를 붙여 오해를 막는다 */
+      if (el.title_journey.previousElementSibling) el.title_journey.previousElementSibling.textContent =
+        '공방 여정 · 5스테이지 · ' + levelInfo().name + '(' + levelInfo().tag + ')';
       el.title_journey.innerHTML = STG().map(function (st, i) {
         var cls = jCleared || i < jStage ? 'done'
           : (i === jStage ? 'now' : '');
@@ -8350,6 +8353,7 @@
     el.btn_endless.onclick = function () { SFX.play('click'); newRun('endless', 0); };
     el.btn_reset.onclick = function () {
       if (!window.confirm('이 기기의 기록(최고 점수·오개념)을 지울까요?')) return;
+      try { SFX.play('click'); } catch (e3) {}
       try { SaveApi.reset(KEY); SaveApi.reset(LEGACY_KEY); } catch (e) {} /* 고아 저장까지 지워야 초기화 뒤 되살아나지 않는다 */
       save = freshSave();
       level = 1; /* 기록을 지우면 난이도도 기본값(1단계 쉬움)으로 돌아간다 */
@@ -8362,9 +8366,9 @@
     };
     el.btn_sound.onclick = function () { toggleSound(); };
     el.btn_how.onclick = function () { openHelp(); };
-    el.btn_help_close.onclick = function () { closeHelp(); };
-    el.help.onclick = function (e) { if (e.target === el.help) closeHelp(); };
-    el.btn_intro_back.onclick = function () { show('title'); paintTitleBest(); };
+    el.btn_help_close.onclick = function () { SFX.play('click'); closeHelp(); };
+    el.help.onclick = function (e) { if (e.target === el.help) { SFX.play('click'); closeHelp(); } };
+    el.btn_intro_back.onclick = function () { SFX.play('click'); show('title'); paintTitleBest(); };
     /* ✕ 는 바로 나가지 않고 일시정지 — 교실에서 판을 날리지 않게 */
     el.btn_home.onclick = function () { setPaused(true); };
     if (el.coach_skip) el.coach_skip.onclick = function () { SFX.play('click'); coachSkip(); };
@@ -8397,8 +8401,8 @@
       if (S.stageIdx >= STG().length - 1) { endRun(); }
       else { openIntro(S.stageIdx + 1, true); }
     };
-    el.btn_clear_report.onclick = function () { endRun(); };
-    el.btn_clear_home.onclick = function () { show('title'); paintTitleBest(); };
+    el.btn_clear_report.onclick = function () { SFX.play('click'); endRun(); };
+    el.btn_clear_home.onclick = function () { SFX.play('click'); show('title'); paintTitleBest(); };
     el.btn_report_again.onclick = function () { SFX.play('click'); if (mode === 'campaign') openIntro(0); else newRun(mode, 0); };
     if (el.btn_report_focus) el.btn_report_focus.onclick = function () {
       SFX.play('click');
@@ -8406,8 +8410,8 @@
       else openIntro(reportFocus && typeof reportFocus.stage === 'number' ? reportFocus.stage : 0,
         !!(reportFocus && reportFocus.cont)); /* 캠페인 이어 가기는 같은 판 기록을 유지한다 */
     };
-    el.btn_report_stage.onclick = function () { show('title'); paintTitleBest(); };
-    el.btn_report_home.onclick = function () { location.href = '../'; };
+    el.btn_report_stage.onclick = function () { SFX.play('click'); show('title'); paintTitleBest(); };
+    el.btn_report_home.onclick = function () { SFX.play('click'); location.href = '../'; };
 
     /* 캔버스 입력 */
     el.cv.addEventListener('pointerdown', safeInput(onDown));

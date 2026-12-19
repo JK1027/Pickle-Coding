@@ -2437,3 +2437,88 @@ body.coach-hide-prompt .prompt{display:none}
   .screen[data-screen="title"] .t-next-goal{padding:5px 9px}
   .screen[data-screen="title"] .t-records div{padding:3px 8px}
 }
+
+/* ==========================================================================
+   2회 개선 · 2차 — 저장 상태(이어하기 버튼·실제 기록·긴 다음 목표)에서도
+   타이틀 5해상도 한 화면 유지. 이어하기가 생기면 CTA가 두 버튼이 되어
+   줄바꿈(1280 62px·390 96px)으로 커지던 것을 한 줄로 나란히 앉힌다.
+   ========================================================================== */
+@media (min-width:821px){
+  .t-cta,.t-modes{max-width:560px}
+  .t-cta .btn.xl{font-size:14px;padding:12px 16px;white-space:nowrap}
+  .t-cta .btn{flex:1 1 auto;min-width:0}
+  .t-cta .btn:first-child{flex-grow:1.15}
+}
+@media (min-width:821px) and (max-height:800px){
+  .t-next-goal{font-size:11.5px;line-height:1.45;padding:6px 10px}
+}
+@media (max-width:560px){
+  .t-copy .t-cta{flex-direction:row;flex-wrap:nowrap;gap:6px;margin-top:7px}
+  .t-copy .t-cta .btn{flex:1 1 0;min-width:0;min-height:42px;padding:8px 4px;font-size:12.5px;white-space:nowrap;border-radius:12px}
+  .t-copy .t-cta .btn:first-child{flex-grow:.8}
+  .t-copy .t-cta .btn .k{display:none}
+  .t-copy .t-next-goal{font-size:10.5px;line-height:1.4;padding:5px 8px}
+}
+@media (max-width:380px){
+  .t-copy .t-cta .btn{font-size:11.5px;padding:8px 3px}
+  .t-copy .t-next-goal{font-size:10px}
+}
+
+/* 2차 재조정: 768 저장 상태 CTA 줄바꿈 해소 + 짧은 PC·모바일 몇 px 여유 */
+@media (min-width:561px) and (max-width:820px){
+  .t-cta{max-width:560px}
+  .t-cta .btn.xl{font-size:14px;padding:11px 16px;white-space:nowrap}
+  .t-cta .btn{flex:1 1 auto;min-width:0}
+  .t-cta .btn:first-child{flex-grow:1.15}
+}
+@media (min-width:821px) and (max-height:800px){
+  .t-cta{margin-top:8px}
+  .t-journey{margin-top:6px}
+  .t-modes{margin-top:4px}
+  .t-records{margin-top:4px}
+}
+@media (max-width:560px){
+  .t-copy .t-next-goal{line-height:1.36}
+  .t-copy .t-records div{padding:2px 8px}
+}
+
+/* 1280×720 저장 상태 1px 초과분 + 여유 */
+@media (min-width:821px) and (max-height:800px){
+  .t-copy .lead{margin-top:5px}
+  .t-steps div{padding:4px 9px}
+  .t-copy .facts span{padding:2px 9px}
+  .t-journey li{padding:3px 2px}
+  .mode-card{padding:5px 10px}
+  .t-records div{padding:3px 9px}
+  .t-next-goal{padding:5px 10px}
+}
+
+/* ==========================================================================
+   2회 개선 · 2차 — 1500px+ 와이드 PC 가독성: 사이드 패널 폭·글자 확대
+   (가운데 캔버스 폭은 1160px 그대로 두고 좌우 패널만 212→244px,
+    설명 글자는 10~11px→11.5~13px. 패널이 스크롤 없이 화면에 들어오는 범위)
+   ========================================================================== */
+@media (min-width:1500px){
+  .play-shell{grid-template-columns:minmax(170px,244px) minmax(0,1160px) minmax(170px,244px);gap:16px}
+  .side-panel{max-width:244px;gap:10px}
+  .pk-card{padding:12px 12px 10px}
+  .pk-h{font-size:13px;margin-bottom:7px}
+  .pk-ico{font-size:15px}
+  .pk-sub{font-size:11px;margin-bottom:7px}
+  .pk-rows{gap:5px}
+  .pk-f{padding:5px 8px;font-size:11.5px;line-height:1.4}
+  .pk-f b{font-size:12.5px}
+  .pk-prog-top b{font-size:18px}
+  .pk-prog-top span{font-size:12px}
+  .pk-stat{padding:4px 0;font-size:11.5px}
+  .pk-stat b{font-size:13px}
+  .pk-key{min-height:20px;font-size:11.5px;gap:4px}
+  .pk-key span{font-size:11px}
+  .pk-key kbd{min-width:26px;font-size:10.5px;padding:2px 6px}
+  .pk-keys{gap:4px}
+  .pk-note{display:block;font-size:11px;line-height:1.5;margin-top:6px}
+  .pk-item{padding:6px 8px;gap:8px;border-radius:11px}
+  .pk-item i{width:22px;height:22px;font-size:13px;border-radius:7px}
+  .pk-item b{font-size:11.5px}
+  .pk-item span{font-size:10.5px}
+}

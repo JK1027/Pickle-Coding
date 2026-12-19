@@ -427,7 +427,7 @@
   }
 
   /* ------------------------------------------------------------------ 판정 */
-  function addMiss(code, title, note) {
+  function addMiss(code, title, note, snd) {
     if (!S) return;
     S.sub.wrongs++;
     S.stageStats.attempts++;
@@ -438,7 +438,7 @@
     S.shake = 0.42;
     S.flash = 0.5; S.flashColor = '#ffb3c1';
     renderFeed('bad', title, note, D.CODES[code] ? D.CODES[code].label : '');
-    SFX.play('wrong');
+    SFX.play(snd || 'wrong');
     syncHud(); syncSide();
   }
   function addScore(base) {
@@ -528,7 +528,7 @@
   function clearGrid() {
     if (!S || !S.step || S.step.type !== 'grid' || S.in.state !== 'idle') return;
     S.in.marks = S.step.cells.map(function () { return false; });
-    SFX.play('tick');
+    SFX.play('erase');
     syncSide();
   }
   function confirmGrid() {
@@ -818,7 +818,7 @@
   function timeOut() {
     var step = S.step;
     if (!S || S.phase !== 'run' || S.sub.phase !== 'run') return;
-    addMiss('time-out', '시간 초과 — 터널이 닫혔어요', hintOf(step));
+    addMiss('time-out', '시간 초과 — 터널이 닫혔어요', hintOf(step), 'timeout');
     S.in.state = 'bad';
     later(function () { revealAndAdvance(step); }, 850);
   }
@@ -1473,6 +1473,7 @@
     }
     document.addEventListener('keydown', function (e) {
       var k = e.key, lk = k.toLowerCase();
+      if (e.repeat && (k === 'Enter' || k === ' ')) { e.preventDefault(); return; }   /* Enter·Space 꾱 누름 무시 */
       if (lk === 'm') { toggleSound(); return; }
       if (k === 'Escape') {
         if (screen === 'play') { if (S && S.paused) closePause(); else openPause(); return; }

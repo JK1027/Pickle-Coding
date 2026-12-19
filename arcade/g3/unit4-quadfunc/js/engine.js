@@ -364,6 +364,23 @@
   }
 
   var stepAt = 0;
+  /* 아래 조작 안내 문장 — 문항 종류에 맞는 키만 보여준다 */
+  function setPadhint() {
+    if (!el.padhint || !S || !S.step) return;
+    var st = S.step, ph;
+    if (st.type === 'aim') {
+      ph = (st.lever && S.aim && !S.aim.leverOn)
+        ? '<b>변환 레버를 먼저 당기세요</b><i>·</i><kbd>T</kbd> 또는 레버 탭'
+        : '<b>손잡이를 밀어 조준</b><i>·</i><kbd>← →</kbd> a <i>·</i><kbd>Shift+← →</kbd> p <i>·</i><kbd>↑ ↓</kbd> q <i>·</i><kbd>Enter</kbd> 발사';
+    } else if (st.type === 'pick') {
+      ph = '<b>카드를 고르세요</b><i>·</i><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 또는 카드 탭';
+    } else if (st.type === 'multi') {
+      ph = '<b>해당하는 카드를 모두 고른 뒤 발사</b><i>·</i><kbd>1</kbd>~<kbd>4</kbd> <i>·</i><kbd>Enter</kbd> 발사';
+    } else {
+      ph = '<b>점 A · B 중 포물선 위의 점을 탭</b><i>·</i><kbd>1</kbd> <kbd>2</kbd>';
+    }
+    if (el.padhint._h !== ph) { el.padhint._h = ph; el.padhint.innerHTML = ph; }
+  }
   function beginStep(st) {
     st = freshStep(st);
     stepAt = now();
@@ -401,7 +418,7 @@
       S.tap = { pick: -1, phase: 'idle' };
       setPrompt(st.ask || '포물선이 지나는 점을 레이더에서 탭하세요');
     }
-    syncHud(); syncSide(); syncChips();
+    syncHud(); syncSide(); syncChips(); setPadhint();
     if (screen === 'play') requestAnimationFrame(layout);
   }
 
@@ -530,12 +547,17 @@
   /* --- 발사 ------------------------------------------------------------ */
   function fire() {
     if (!S || S.paused || S.sub.phase !== 'run' || !S.step) return;
+    if (S.sub.lockT > 0 || S.sub.revealT > 0) return;
     SFX.unlock();
     var st = S.step;
     if (st.type === 'aim') fireAim(st);
     else if (st.type === 'multi') fireMulti(st);
     else if (st.type === 'pick') { if (S.pick.pick >= 0) judgePick(S.pick.pick); else toast('카드를 먼저 고르세요'); }
-    else fireTapDot(st);
+    else if (st.type === 'tapdot') {
+      /* 점은 레이다에서 바로 탭해 판정한다 — 발사 키는 고른 점이 있을 때만 */
+      if (S.tap && S.tap.pick >= 0) judgeTapDot(S.tap.pick);
+      else toast('레이더의 점 A · B 중 하나를 탭하세요');
+    }
   }
 
   function fireAim(st) {
@@ -685,8 +707,11 @@
     }
     if (ok) {
       S.solved++;
-      if (S.boss) {
-        S.boss.hp = Math.max(0, S.boss.hp - 1);
+    }
+    if (S.boss) {
+      /* 보스 띠는 문항을 하나 끝낼 때마다 한 칸씩 준다(정답 공개로 넘어간 문항도 포함) */
+      S.boss.hp = Math.max(0, S.boss.hp - 1);
+      if (ok) {
         S.boss.hit = 0.35;
         SFX.play('bossHit');
         if (S.boss.hp === 0) setTimeout(function () { if (S && S.boss) SFX.play('bossDown'); }, 220);
@@ -767,7 +792,7 @@
         SFX.play('formula');
         setPrompt(S.baseAsk);
         toast('표준형으로 접혔어요 — 이제 손잡이로 맞추세요');
-        syncChips();
+        syncChips(); setPadhint();
         requestAnimationFrame(layout);
       }
     }
@@ -1077,7 +1102,7 @@
       }).join('');
     } else {
       cls = 'chips on one';
-      html = '<button class="chip scan" id="chip-fire" data-act="fire" type="button"><b>◉</b><span>고른 점으로 발사</span></button>';
+      html = '<button class="chip scan" id="chip-fire" data-act="tap" type="button"><b>◉</b><span>점 A · B 중 하나를 탭</span></button>';
     }
     var sig = st ? st.type + '|' + (st.opts ? st.opts.length : '') + '|' + (st.targets ? st.targets.length : '') +
       '|' + (st.lever ? (S.aim && S.aim.leverOn ? 'on' : 'off') : '') : '';
@@ -1100,7 +1125,8 @@
     if (!st) return;
     if (act === 'lever') { pullLever(); return; }
     if (act === 'fire') { fire(); return; }
-    if (act === 'clear') { if (st.type === 'multi') { S.multi.sel = S.multi.sel.map(function () { return false; }); S.multi.phase = 'idle'; SFX.play('click'); } return; }
+    if (act === 'tap') { toast('레이더의 점 A · B 중 하나를 탭하세요'); return; }
+    if (act === 'clear') { if (st.type === 'multi') { S.multi.sel = S.multi.sel.map(function () { return false; }); S.multi.phase = 'idle'; } return; }
     if (act === 'aMinus') { nudge('a', -0.5); return; }
     if (act === 'aPlus') { nudge('a', 0.5); return; }
     if (act === 'pMinus') { nudge('p', -1); return; }
@@ -1719,6 +1745,13 @@
     el.btn_help_close && el.btn_help_close.addEventListener('click', function () { el.help.classList.remove('on'); });
     el.btn_how && el.btn_how.addEventListener('click', function () { el.help.classList.add('on'); });
     el.btn_sound && el.btn_sound.addEventListener('click', toggleSound);
+    /* HTML 버튼 클릭 효과음 — 칩·카드·단계 칩까지 한 곳에서 울린다(소리 토글 버튼은 자체 처리) */
+    document.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest ? e.target.closest('.btn, .mode-card, .dp-chip, .chip, .icon-btn') : null;
+      if (!t || t.id === 'btn-sound' || t.id === 'btn-pause-sound') return;
+      SFX.unlock();
+      SFX.play('click');
+    });
   }
 
   function toggleSound() {

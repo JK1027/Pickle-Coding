@@ -465,23 +465,27 @@
       ctx.save();
       if (st.golem.hit > 0) ctx.translate(Math.sin(t * 60) * st.golem.hit * 4, 0);
       sprite(ctx, A.spr.golem, rightX + iw * 0.02, baseY + r.h * 0.04, r.h * 0.66, 1, false);
-      /* 체력 핍 + 이름 */
+      /* 이름표 + 체력 핍 — 이름표 왼쪽에 핍을 나란히 두어 골렘 얼굴을 가리지 않게 */
       var hp = st.golem.hp, max = st.golem.max;
-      var pipW = Math.max(4, Math.min(9, r.w * 0.014)), pipGap = 2.5;
-      var tw = max * pipW + (max - 1) * pipGap;
-      var nameY = r.y + r.h * 0.17;
-      for (var hI = 0; hI < max; hI++) {
-        var px2 = rightX - tw / 2 + hI * (pipW + pipGap);
-        rr(ctx, px2, nameY + Math.max(9, r.h * 0.075), pipW, Math.max(3.5, r.h * 0.022), 1.5);
-        ctx.fillStyle = hI < hp ? ROSE : 'rgba(226,87,111,.16)';
-        ctx.fill();
-      }
       var nmW = clamp(r.w * 0.14, 58, 96), nmH = clamp(r.h * 0.115, 12, 18);
       var nmX = Math.min(rightX, r.x + r.w - nmW / 2 - 6);
+      var nameY = r.y + r.h * 0.165;
       rr(ctx, nmX - nmW / 2, nameY - nmH / 2, nmW, nmH, nmH / 2);
-      ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.94)'; ctx.fill();
       ctx.strokeStyle = 'rgba(255,194,205,.95)'; ctx.lineWidth = 1; ctx.stroke();
-      mtx(ctx, '사각형 골렘', nmX, nameY + 0.5, clamp(nmH * 0.52, 6.5, 9.5), '#a3344a', 900, 'center', nmW - 8, 6);
+      mtx(ctx, '사각형 골렘', nmX, nameY + 0.5, clamp(nmH * 0.54, 6.5, 10), '#a3344a', 900, 'center', nmW - 8, 6);
+      var pipW = clamp(r.w * 0.0085, 4.5, 8), pipH = clamp(r.h * 0.048, 4.5, 7.5), pipGap = 2.5;
+      var tw = max * pipW + (max - 1) * pipGap;
+      var hpPad = 5, hpH = Math.max(pipH + 4.4, nmH * 0.66);
+      var px0 = nmX - nmW / 2 - 6 - tw;
+      rr(ctx, px0 - hpPad, nameY - hpH / 2, tw + hpPad * 2, hpH, hpH / 2);
+      ctx.fillStyle = 'rgba(255,255,255,.94)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,194,205,.95)'; ctx.lineWidth = 1; ctx.stroke();
+      for (var hI = 0; hI < max; hI++) {
+        rr(ctx, px0 + hI * (pipW + pipGap), nameY - pipH / 2, pipW, pipH, pipH / 2);
+        ctx.fillStyle = hI < hp ? ROSE : 'rgba(226,87,111,.18)';
+        ctx.fill();
+      }
       ctx.restore();
     } else {
       /* 파빌리온 — 다리가 닿을 목적지 */
@@ -548,7 +552,13 @@
       return { A: { x: r.x + w * 0.20, y: r.y + h * 0.20 }, B: { x: r.x + w * 0.20, y: r.y + h * 0.84 }, C: { x: r.x + w * 0.86, y: r.y + h * 0.84 } };
     }
     if (kind === 'obtuse') {
-      return { A: { x: r.x + w * 0.50, y: r.y + h * 0.42 }, B: { x: r.x + w * 0.08, y: r.y + h * 0.84 }, C: { x: r.x + w * 0.92, y: r.y + h * 0.84 } };
+      /* 둔각(약 114°)이 또렷하고 외심이 그림 상자 안에 들어오는 크기 — 가로로 넓은 상자에서도 도형이 퍼지지 않는다 */
+      var hb = Math.min(w * 0.42, h * 0.56), ht = h * 0.36;
+      return {
+        A: { x: r.x + w * 0.50, y: r.y + h * 0.84 - ht },
+        B: { x: r.x + w * 0.50 - hb, y: r.y + h * 0.84 },
+        C: { x: r.x + w * 0.50 + hb, y: r.y + h * 0.84 }
+      };
     }
     if (kind === 'iso') {
       return { A: { x: r.x + w * 0.50, y: r.y + h * 0.14 }, B: { x: r.x + w * 0.18, y: r.y + h * 0.86 }, C: { x: r.x + w * 0.82, y: r.y + h * 0.86 } };
@@ -822,11 +832,17 @@
     var cap = parts === 'hyp-angle' ? '빗변 + 한 예각 (RHA)' : (parts === 'hyp-side' ? '빗변 + 한 변 (RHS)' : '빗변 + 한 변 + 그 변이 아닌 각');
     var rule = parts === 'hyp-angle' ? '직각 · 빗변 · 예각 → RHA 합동'
       : (parts === 'hyp-side' ? '직각 · 빗변 · 한 변 → RHS 합동' : '끼인각이 아니면 두 가지로 갈라져 합동이 아님');
-    var capY = corner.y + beamW + Math.max(12, r.h * 0.06);
+    /* 캡션 두 줄 — 그림 영역 밖으로 넘치지 않게 위로 끌어올린다 */
+    var capH = clamp(r.h * 0.055, 8.5, 12), ruleH = clamp(r.h * 0.048, 8, 11);
+    var capGap = Math.max(capH * 0.95, r.h * 0.075);
+    var capY = corner.y + beamW + Math.max(11, r.h * 0.055);
+    var ruleY = capY + capGap;
+    var capOver = (ruleY + ruleH * 0.55) - (r.y + r.h - 1);
+    if (capOver > 0) { capY -= capOver; ruleY -= capOver; }
     if (!st.hideCap) {
-      mtx(ctx, cap, bx + bw * 0.5, capY, clamp(r.h * 0.055, 8.5, 12),
+      mtx(ctx, cap, bx + bw * 0.5, capY, capH,
         parts === 'hyp-noninc' ? '#c23a55' : '#3a6a86', 800, 'center', bw * 1.3, 7);
-      mtx(ctx, rule, bx + bw * 0.5, capY + clamp(r.h * 0.075, 11, 17), clamp(r.h * 0.048, 8, 11),
+      mtx(ctx, rule, bx + bw * 0.5, ruleY, ruleH,
         '#7d8da6', 700, 'center', bw * 1.3, 6.5);
     }
 
@@ -943,19 +959,26 @@
 
     drawTri(ctx, P, { glow: phase === 'ok' });
     vertexDots(ctx, P, Math.max(2.4, r.h * 0.015), true);
-    /* 각의 이등분선 (내심 문제) */
+    /* 각의 이등분선 (내심 문제) — 반대쪽 변과 만나는 곳까지만 긋는다(넓은 화면에서 그림 밖으로 튀지 않게) */
     if (centerKind === 'incent') {
       ctx.save();
       ctx.setLineDash([4, 4]);
       ctx.strokeStyle = 'rgba(122,92,240,.55)'; ctx.lineWidth = 1.3;
+      var rayMax = Math.max(fb.w, fb.h) * 2;
       [[P.A, P.B, P.C], [P.B, P.A, P.C], [P.C, P.A, P.B]].forEach(function (q) {
         var v = q[0], p1 = q[1], p2 = q[2];
         var u1 = { x: p1.x - v.x, y: p1.y - v.y }, u2 = { x: p2.x - v.x, y: p2.y - v.y };
         var l1 = Math.hypot(u1.x, u1.y) || 1, l2 = Math.hypot(u2.x, u2.y) || 1;
-        var bx2 = v.x + u1.x / l1 + u2.x / l2, by2 = v.y + u1.y / l1 + u2.y / l2;
-        var L = Math.hypot(bx2 - v.x, by2 - v.y) || 1;
-        ctx.beginPath(); ctx.moveTo(v.x, v.y);
-        ctx.lineTo(v.x + (bx2 - v.x) / L * r.w * 0.5, v.y + (by2 - v.y) / L * r.w * 0.5);
+        var dx = u1.x / l1 + u2.x / l2, dy = u1.y / l1 + u2.y / l2;
+        var dl = Math.hypot(dx, dy) || 1; dx /= dl; dy /= dl;
+        var sx = p2.x - p1.x, sy = p2.y - p1.y;
+        var den = dx * sy - dy * sx;
+        var end = { x: v.x + dx * rayMax, y: v.y + dy * rayMax };
+        if (Math.abs(den) > 1e-6) {
+          var tt = ((p1.x - v.x) * sy - (p1.y - v.y) * sx) / den;
+          if (tt > 0 && tt < rayMax) end = { x: v.x + dx * tt, y: v.y + dy * tt };
+        }
+        ctx.beginPath(); ctx.moveTo(v.x, v.y); ctx.lineTo(end.x, end.y);
         ctx.stroke();
       });
       ctx.restore();
@@ -1030,8 +1053,8 @@
       case 'vertex-right': return P.B;
       case 'vertex-left': return P.B;
       case 'vertex-a': return P.A;
-      case 'inside': return centroid(P);
-      case 'outside': return { x: (P.B.x + P.C.x) / 2, y: P.B.y + pad.h * 0.30 };
+      case 'inside': var cen0 = centroid(P); return { x: cen0.x, y: cen0.y - pad.h * 0.10 };
+      case 'outside': return { x: CC.x, y: CC.y }; /* 둔각삼각형의 외심 — 세 꼭짓점에서 같은 거리인 실제 외심 */
       case 'edge': return mid(P.B, P.C);
       case 'circum': return CC;
       case 'incent': return IC;
@@ -1077,6 +1100,54 @@
     var t = state.t || 0;
     var fb0 = figBox(r);
     var pad = { x: fb0.x + fb0.w * 0.08, y: fb0.y + fb0.h * 0.06, w: fb0.w * 0.84, h: fb0.h * 0.84 };
+
+    if (v === 'ssa-ambig') {
+      /* SSA 함정 — 같은 두 변·한 각인데 두 가지 삼각형이 생긴다 */
+      var Lb = Math.min(pad.w * 0.52, pad.h * 0.86);
+      var th = 0.64;                                         /* 주어진 각 (약 37°) */
+      var Ab = { x: pad.x + pad.w * 0.20, y: pad.y + pad.h * 0.82 };
+      var Bb = { x: Ab.x + Lb, y: Ab.y };
+      var cosT = Math.cos(th), sinT = Math.sin(th);
+      var sa = Lb * 0.74;                                    /* 주어진 다른 변의 길이 */
+      var disc = Math.sqrt(Math.max(0, sa * sa - Lb * Lb * sinT * sinT));
+      var tt1 = Lb * cosT - disc, tt2 = Lb * cosT + disc;
+      var X1 = { x: Ab.x + cosT * tt1, y: Ab.y - sinT * tt1 };
+      var X2 = { x: Ab.x + cosT * tt2, y: Ab.y - sinT * tt2 };
+      /* A에서 주어진 각만큼 뻗은 반직선 */
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(122,92,240,.65)'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(Ab.x, Ab.y); ctx.lineTo(Ab.x + cosT * Lb * 1.55, Ab.y - sinT * Lb * 1.55); ctx.stroke();
+      ctx.restore();
+      /* B를 중심으로 반지름 sa인 원 호 — 두 교점 X1·X2 */
+      ctx.save();
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = 'rgba(47,127,160,.45)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(Bb.x, Bb.y, sa, Math.PI + 0.30, Math.PI * 1.5 + 0.06, false); ctx.stroke();
+      ctx.restore();
+      /* 삼각형 2(먼 쪽) — 점선, 삼각형 1(가까운 쪽) — 실선 */
+      poly(ctx, [Ab, Bb, X2]);
+      ctx.fillStyle = 'rgba(255,238,200,.32)'; ctx.fill();
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = 'rgba(224,112,78,.85)'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.restore();
+      poly(ctx, [Ab, Bb, X1]);
+      ctx.fillStyle = 'rgba(196,244,232,.9)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(31,138,114,.95)'; ctx.lineWidth = 1.8; ctx.stroke();
+      /* 주어진 변 AB · 같은 길이의 변 B-X1, B-X2 */
+      tick(ctx, Ab, Bb, 2, '#8a5a12', 5);
+      tick(ctx, Bb, X1, 1, '#1f8a72', 5);
+      tick(ctx, Bb, X2, 1, '#c0563a', 5);
+      /* 주어진 각 A */
+      angleArc(ctx, Ab, { x: Ab.x + Lb * 0.5, y: Ab.y }, X2, Math.min(Lb, pad.h) * 0.34, '#c48d00', 'θ', clamp(r.h * 0.062, 9, 13));
+      dot(ctx, Ab.x, Ab.y, Math.max(2.2, r.h * 0.014), '#22314a');
+      dot(ctx, Bb.x, Bb.y, Math.max(2.2, r.h * 0.014), '#22314a');
+      dot(ctx, X1.x, X1.y, Math.max(2.4, r.h * 0.016), '#1f8a72');
+      dot(ctx, X2.x, X2.y, Math.max(2.4, r.h * 0.016), '#e0704e');
+      mtx(ctx, '같은 두 변 · 한 각 — 두 가지 삼각형', pad.x + pad.w * 0.5, r.y + r.h * 0.08, clamp(r.h * 0.052, 8, 11.5), '#7d8da6', 800, 'center', pad.w * 0.96, 6.5);
+      return;
+    }
 
     if (v === 'quad-angle') {
       var a = st.a || 70;

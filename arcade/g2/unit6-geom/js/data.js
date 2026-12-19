@@ -165,10 +165,10 @@
     /* ================================================================ ② */
     {
       id: 's2', badge: '②', name: '직각삼각형 합동', short: '합동',
-      concept: '직각삼각형은 <b>빗변 + 예각(RHA)</b> 또는 <b>빗변 + 한 변(RHS)</b>만 같아도 합동입니다. 끼인각이 아니면 합동이 아니에요.',
+      concept: '직각삼각형은 <b>빗변 + 한 예각(RHA)</b> 또는 <b>빗변 + 한 변(RHS)</b>만 같아도 합동입니다. 일반 삼각형은 끼인각이 아닌 두 변·한 각(SSA)만으로는 합동이라고 할 수 없어요.',
       text: '다리 조인트에 직각삼각형 조각을 끼웁니다. 조각에 표시된 부품(빗변·변·각)을 보고 <b>어떤 조건이면 들어가는지</b> 판정하세요. 조건이 맞지 않는 조각은 <b>구멍에서 흔들리기만</b> 합니다.',
       tip: '빗변에는 이중선, 같은 변에는 눈금, 같은 각에는 호가 표시됩니다. 1 2 3 키로 판정 카드를 고르세요.',
-      recap: '직각 + 빗변 + 예각(RHA), 직각 + 빗변 + 한 변(RHS). 끼인각이 아니면 두 가지로 갈라져요.',
+      recap: '직각 + 빗변 + 예각(RHA), 직각 + 빗변 + 한 변(RHS). SSA는 끼인각이 아니면 합동 조건이 아니에요.',
       minutes: '4분',
       rounds: [
         {
@@ -194,14 +194,14 @@
           }]
         },
         {
-          q: '빗변과 한 변, 그리고 그 변이 아닌 각이 같으면',
+          q: '두 변과 그 끼인각이 아닌 한 각이 같으면 합동인가',
           steps: [{
-            type: 'piece', ask: '빗변·한 변·그 변이 아닌 각 — 이 조각은 끼워질까요?',
-            parts: 'hyp-noninc',
-            opts: [O('합동이 아님'), O('합동 — RHA', 'ssa-congruent'), O('합동 — RHS', 'ssa-congruent')],
+            type: 'verdict', ask: '두 변과 그 끼인각이 아닌 한 각이 같으면 합동일까요?',
+            visual: 'ssa-ambig',
+            opts: [O('아니다 — 같은 조건으로도 두 가지 삼각형이 생길 수 있어요'), O('그렇다 — 두 변과 한 각이 같으면 합동이에요', 'ssa-congruent')],
             code: 'ssa-congruent',
-            note: '끼인각이 아니면 삼각형이 두 가지로 만들어져요.',
-            steps: '빗변 · 변 · (그 변이 아닌) 각  →  SSA  →  합동이 아님'
+            note: '끼인각이 아니면 같은 두 변·한 각으로도 두 가지 삼각형이 만들어져요.',
+            steps: 'SSA는 합동 조건이 아님  →  끼인각이어야 SAS'
           }]
         }
       ]
@@ -285,7 +285,7 @@
           steps: [{
             type: 'value', ask: '한 변까지 거리가 2 — 다른 두 변까지는 얼마일까요?',
             visual: 'incent-dist',
-            cards: [C('2', '', '둘 다 2'), C('둘 다 4', 'incenter-distance'), C('둘 다 1', 'incenter-distance')],
+            cards: [C('2', '', '둘 다 2'), C('4', 'incenter-distance', '둘 다 4'), C('1', 'incenter-distance', '둘 다 1')],
             code: 'incenter-distance',
             note: '내심은 세 변에서 거리가 같아요.',
             steps: '세 변까지 거리 = 2, 2, 2'
@@ -655,10 +655,11 @@
   function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
-  /* ① 이등변삼각형 — 꼭지각/밑각 계산 */
+  /* ① 이등변삼각형 — 꼭지각/밑각 계산
+     꼭지각·밑각이 60°이면 정삼각형이라 정답과 오답 카드가 같은 수(60°)가 되어 겹친다 — 목록에서 뺀다. */
   function genFold() {
     if (Math.random() < 0.5) {
-      var apex = pick([30, 40, 50, 60, 70, 80]);
+      var apex = pick([20, 30, 40, 50, 70, 80]);
       var base = (180 - apex) / 2;
       return {
         q: '이등변삼각형의 꼭지각이 ' + apex + '°일 때 한 밑각',
@@ -673,7 +674,7 @@
         }]
       };
     }
-    var b2 = pick([50, 55, 60, 65, 70, 75]);
+    var b2 = pick([50, 55, 65, 70, 75]);
     var ap2 = 180 - 2 * b2;
     return {
       q: '이등변삼각형의 한 밑각이 ' + b2 + '°일 때 꼭지각',
@@ -689,9 +690,10 @@
     };
   }
 
-  /* ② 직각삼각형 합동 — only 를 주면 그 종류만 (1단계(쉬움) 생성 풀용) */
+  /* ② 직각삼각형 합동 — only 를 주면 그 종류만 (1단계(쉬움) 생성 풀용)
+     직각삼각형은 빗변과 한 변(+끼인각이 아닌 각)이 같아도 RHS로 합동이므로 SSA 함정은 일반 삼각형 판정(genSsa)으로 낸다. */
   function genPiece(only) {
-    var kind = only || pick(['hyp-angle', 'hyp-side', 'hyp-noninc']);
+    var kind = only ? (only === 'hyp-angle' ? 'hyp-angle' : 'hyp-side') : (Math.random() < 0.5 ? 'hyp-angle' : 'hyp-side');
     if (kind === 'hyp-angle') {
       return {
         q: '빗변과 한 예각이 같으면 두 직각삼각형은',
@@ -704,26 +706,29 @@
         }]
       };
     }
-    if (kind === 'hyp-side') {
-      return {
-        q: '빗변과 다른 한 변이 같으면',
-        steps: [{
-          type: 'piece', ask: '빗변과 다른 한 변이 같은 조각 — 다리에 끼울 수 있을까요?', parts: kind,
-          opts: [O('합동 — RHS'), O('합동 — RHA', 'right-congruence-miss'), O('합동이 아님', 'right-congruence-miss')],
-          code: 'right-congruence-miss',
-          note: '직각 + 빗변 + 한 변은 RHS예요.',
-          steps: '직각 · 빗변 · 한 변  →  RHS 합동'
-        }]
-      };
-    }
     return {
-      q: '빗변과 한 변, 그리고 그 변이 아닌 각이 같으면',
+      q: '빗변과 다른 한 변이 같으면',
       steps: [{
-        type: 'piece', ask: '빗변·한 변·그 변이 아닌 각 — 이 조각은 끼워질까요?', parts: kind,
-        opts: [O('합동이 아님'), O('합동 — RHA', 'ssa-congruent'), O('합동 — RHS', 'ssa-congruent')],
+        type: 'piece', ask: '빗변과 다른 한 변이 같은 조각 — 다리에 끼울 수 있을까요?', parts: 'hyp-side',
+        opts: [O('합동 — RHS'), O('합동 — RHA', 'right-congruence-miss'), O('합동이 아님', 'right-congruence-miss')],
+        code: 'right-congruence-miss',
+        note: '직각 + 빗변 + 한 변은 RHS예요.',
+        steps: '직각 · 빗변 · 한 변  →  RHS 합동'
+      }]
+    };
+  }
+
+  /* ② SSA 함정 — 일반 삼각형에서 두 변과 끼인각이 아닌 한 각이 같으면 두 가지로 갈라진다 */
+  function genSsa() {
+    return {
+      q: '두 변과 그 끼인각이 아닌 한 각이 같으면 합동인가',
+      steps: [{
+        type: 'verdict', ask: '두 변과 그 끼인각이 아닌 한 각이 같으면 합동일까요?',
+        visual: 'ssa-ambig',
+        opts: [O('아니다 — 같은 조건으로도 두 가지 삼각형이 생길 수 있어요'), O('그렇다 — 두 변과 한 각이 같으면 합동이에요', 'ssa-congruent')],
         code: 'ssa-congruent',
-        note: '끼인각이 아니면 삼각형이 두 가지로 만들어져요.',
-        steps: '빗변 · 변 · (변이 아닌) 각  →  합동이 아님'
+        note: '끼인각이 아니면 같은 두 변·한 각으로도 두 가지 삼각형이 만들어져요.',
+        steps: 'SSA는 합동 조건이 아님  →  끼인각이어야 SAS'
       }]
     };
   }
@@ -809,7 +814,7 @@
         steps: [{
           type: 'value', ask: '∠A = ' + a + '° — 이웃한 ∠B는 몇 도일까요?',
           visual: 'quad-angle', a: a,
-          cards: [C(180 - a), C(a, 'adjacent-angle'), C(180 - a === a ? a + 10 : a, 'adjacent-angle')],
+          cards: [C(180 - a), C(a, 'adjacent-angle'), C(90, 'adjacent-angle')],
           code: 'adjacent-angle',
           note: '이웃한 두 각의 합은 180°예요.',
           steps: '180° − ' + a + '° = ' + (180 - a) + '°'
@@ -885,8 +890,8 @@
     if (easy) return genEasyRound();
     var bag;
     if (level <= 0) bag = [genFold, genFold, genPiece];
-    else if (level === 1) bag = [genPiece, genCompass, genFold, genStamp];
-    else bag = [genCompass, genStamp, genStamp, genPiece];
+    else if (level === 1) bag = [genPiece, genCompass, genFold, genStamp, genSsa];
+    else bag = [genCompass, genStamp, genStamp, genPiece, genSsa];
     return pick(bag)();
   }
 

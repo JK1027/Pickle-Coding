@@ -862,3 +862,24 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .clear-rows{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%;max-width:330px}
   .clear-rows div{min-width:0}
 }
+
+/* ==========================================================================
+   unit6 2회 개선 — 모바일 HUD 순서 · 기록실 다른 단계 최고 · SSA 그림 여유
+   ========================================================================== */
+@media (max-width:560px){
+  /* 좁은 HUD에서도 일시정지 버튼이 맨 오른쪽 끝에 오게 */
+  .hud #btn-pause{order:11;margin-left:auto}
+}
+.rec-card .rec-other{margin:4px 0 0;font-size:10.5px;color:#a97500;font-weight:700}
+/* 390×844 등 중간 높이 모바일 — 기록이 쌓여 t-best가 두 줄이 되어도 타이틀 세로 스크롤 0 */
+@media (max-width:560px) and (min-height:781px){
+  .screen[data-screen="title"] .t-cta{margin-top:14px}
+  .screen[data-screen="title"] .t-best{margin-top:8px;font-size:11px;line-height:1.45}
+  .screen[data-screen="title"] .t-reset{margin-top:2px;padding:2px 0}
+}
+/* 360×740 도움말 카드 — 내용이 6px 넘치지 않게 살짝 조밀하게 */
+@media (max-width:400px){
+  .help-card{padding:16px}
+  .help-row{padding:7px 0;font-size:12px}
+  .help-note{font-size:11px}
+}

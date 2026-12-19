@@ -18,6 +18,16 @@
   var labelBoxes = [];
   var _vw = 360, _vh = 520;
 
+  /* ---------------------------------------------------------------- 정적 레이어 캐시
+     매 프레임 그라데이션·shadowBlur·고정 그림을 다시 그리지 않도록 오프스크린 캔버스에 한 번 그려 둔다.
+     크기·dpr·도형이 바뀌면 그때만 다시 만든다. */
+  var _cache = { bg: null, bgKey: '', circ: [], strip: null, stripKey: '', title: null, titleKey: '' };
+  function mkCanvas(pxW, pxH) {
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.ceil(pxW)); c.height = Math.max(1, Math.ceil(pxH));
+    return c;
+  }
+
   function load(cb) {
     if (IMG.loaded >= IMG.total) { if (cb) cb(); return; }
     [['wide', 'bg-wide.jpg'], ['tall', 'bg-tall.jpg']].forEach(function (it) {
@@ -278,8 +288,8 @@
   /* ====================================================================== */
   /*  그리기 기본                                                             */
   /* ====================================================================== */
-  function drawBackdrop(ctx, w, h, tall, t) {
-    ctx.save();
+  /* --------------------------------------------------------- 배경·보드 (캐시) */
+  function paintBackdropRaw(ctx, w, h, tall) {
     ctx.clearRect(0, 0, w, h);
     var drew = cover(ctx, tall ? IMG.tall : IMG.wide, w, h) || cover(ctx, IMG.wide, w, h) || cover(ctx, IMG.tall, w, h);
     if (!drew) {
@@ -293,10 +303,9 @@
     veil.addColorStop(0.5, 'rgba(255,250,236,.62)');
     veil.addColorStop(1, 'rgba(255,247,228,.74)');
     ctx.fillStyle = veil; ctx.fillRect(0, 0, w, h);
-    ctx.restore();
   }
 
-  function drawBoard(ctx, w, h, strip) {
+  function paintBoardRaw(ctx, w, h) {
     var bx = 6, by = 6, bw = w - 12, bh = h - 12;
     ctx.save();
     ctx.shadowColor = 'rgba(31,71,110,.18)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
@@ -312,7 +321,21 @@
     ctx.restore();
   }
 
-  function drawCircleBase(ctx, g) {
+  function drawBackdrop(ctx, w, h, tall, t, dpr) {
+    dpr = dpr || 1;
+    var key = w + 'x' + h + '|' + (tall ? 't' : 'w') + '|' + dpr + '|' + IMG.loaded;
+    if (_cache.bgKey !== key) {
+      var cv = mkCanvas(w * dpr, h * dpr);
+      var c2 = cv.getContext('2d');
+      c2.setTransform(dpr, 0, 0, dpr, 0, 0);
+      paintBackdropRaw(c2, w, h, tall);
+      paintBoardRaw(c2, w, h);
+      _cache.bg = cv; _cache.bgKey = key;
+    }
+    ctx.drawImage(_cache.bg, 0, 0, w, h);
+  }
+
+  function paintCircleBaseRaw(ctx, g) {
     var cx = g.cx, cy = g.cy, R = g.R;
     /* 바깥 골드 헤일로 */
     ctx.save();
@@ -351,6 +374,25 @@
     ctx.restore();
   }
 
+  function drawCircleBase(ctx, g, dpr) {
+    dpr = dpr || 1;
+    var pad = 26, S = Math.ceil((g.R + pad) * 2);
+    var key = g.kind + '|' + g.cx.toFixed(2) + '|' + g.cy.toFixed(2) + '|' + g.R.toFixed(2) + '|' + dpr;
+    var hit = null;
+    for (var i = 0; i < _cache.circ.length; i++) if (_cache.circ[i].key === key) { hit = _cache.circ[i]; break; }
+    if (!hit) {
+      var cv = mkCanvas(S * dpr, S * dpr);
+      var c2 = cv.getContext('2d');
+      c2.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c2.translate(-(g.cx - S / 2), -(g.cy - S / 2));
+      paintCircleBaseRaw(c2, g);
+      hit = { key: key, cv: cv, S: S };
+      _cache.circ.push(hit);
+      if (_cache.circ.length > 6) _cache.circ.shift();
+    }
+    ctx.drawImage(hit.cv, g.cx - hit.S / 2, g.cy - hit.S / 2, hit.S, hit.S);
+  }
+
   function seg(ctx, a, b, o) {
     o = o || {};
     ctx.save();
@@ -358,8 +400,16 @@
     ctx.strokeStyle = o.color || NAVY;
     ctx.lineWidth = o.lw || 2.8; ctx.lineCap = o.cap || 'round';
     if (o.dash) ctx.setLineDash(o.dash);
-    if (o.glow) { ctx.shadowColor = o.glowColor || o.color || GOLD; ctx.shadowBlur = o.glow; }
     if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
+    if (o.glow) {
+      /* shadowBlur 대신 넓고 옅은 밑줄을 겹쳐 매 프레임 그림자 비용 없이 발광 */
+      var ga = o.alpha === undefined ? 1 : o.alpha;
+      ctx.save(); ctx.strokeStyle = o.glowColor || o.color || GOLD;
+      ctx.globalAlpha = ga * 0.18; ctx.lineWidth = (o.lw || 2.8) + o.glow; ctx.stroke();
+      ctx.globalAlpha = ga * 0.26; ctx.lineWidth = (o.lw || 2.8) + o.glow * 0.5; ctx.stroke();
+      ctx.restore();
+      ctx.strokeStyle = o.color || NAVY; ctx.lineWidth = o.lw || 2.8; ctx.globalAlpha = ga;
+    }
     ctx.stroke();
     ctx.restore();
   }
@@ -402,8 +452,16 @@
     ctx.beginPath(); ctx.arc(v.x, v.y, r, a1, a2, ccw);
     ctx.strokeStyle = o.stroke || GOLD_D; ctx.lineWidth = o.lw || 2.6; ctx.lineCap = 'round';
     if (o.dash) ctx.setLineDash(o.dash);
-    if (o.glow) { ctx.shadowColor = o.stroke || GOLD; ctx.shadowBlur = o.glow; }
     if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
+    if (o.glow) {
+      /* shadowBlur 대신 넓고 옅은 호를 밑에 겹쳐 발광 */
+      var ga = o.alpha === undefined ? 1 : o.alpha;
+      ctx.save(); ctx.strokeStyle = o.stroke || GOLD; ctx.lineWidth = (o.lw || 2.6) + o.glow;
+      ctx.globalAlpha = ga * 0.20; ctx.stroke();
+      ctx.globalAlpha = ga * 0.26; ctx.lineWidth = (o.lw || 2.6) + o.glow * 0.5; ctx.stroke();
+      ctx.restore();
+      ctx.strokeStyle = o.stroke || GOLD_D; ctx.lineWidth = o.lw || 2.6; ctx.globalAlpha = ga;
+    }
     ctx.stroke();
     ctx.restore();
   }
@@ -445,18 +503,27 @@
     o = o || {};
     var col = o.color || LASER;
     var end = add({ x: x, y: y }, deg, len);
+    var alpha = o.alpha === undefined ? 1 : o.alpha;
+    var lw = o.lw || 3.6;
+    var glow = o.glow === undefined ? 12 : o.glow;
     ctx.save();
-    var grad = ctx.createLinearGradient(x, y, end.x, end.y);
-    grad.addColorStop(0, o.dim ? 'rgba(25,182,232,.35)' : col);
-    grad.addColorStop(1, col);
-    ctx.strokeStyle = grad; ctx.lineWidth = o.lw || 3.6; ctx.lineCap = 'round';
-    ctx.shadowColor = col; ctx.shadowBlur = o.glow === undefined ? 12 : o.glow;
-    ctx.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
-    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(end.x, end.y); ctx.stroke();
+    ctx.lineCap = 'round';
+    if (glow > 0) {
+      /* 매 프레임 그라데이션·shadowBlur를 만들지 않고, 넓고 옅은 선을 밑에 겹쳐 발광을 만든다 */
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(end.x, end.y);
+      ctx.strokeStyle = col;
+      ctx.globalAlpha = alpha * 0.14; ctx.lineWidth = lw + Math.min(16, glow * 1.3); ctx.stroke();
+      ctx.globalAlpha = alpha * 0.22; ctx.lineWidth = lw + Math.min(8, glow * 0.6); ctx.stroke();
+    }
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(end.x, end.y);
+    ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.globalAlpha = alpha;
+    ctx.stroke();
     ctx.restore();
     if (o.knob !== false) {
       ctx.save();
-      ctx.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
+      ctx.globalAlpha = alpha;
+      ctx.beginPath(); ctx.arc(end.x, end.y, 11, 0, PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fill();
       ctx.beginPath(); ctx.arc(end.x, end.y, 8.5, 0, PI * 2);
       ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fill();
       ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke();
@@ -471,16 +538,17 @@
     o = o || {};
     ctx.save();
     ctx.translate(x, y);
-    ctx.shadowColor = 'rgba(31,71,110,.25)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+    /* 그림자 없이 — 밑판을 살짝 깁는다 */
+    ctx.beginPath(); ctx.ellipse(0, s * 0.84, s * 0.34, s * 0.12, 0, 0, PI * 2);
+    ctx.fillStyle = 'rgba(31,71,110,.18)'; ctx.fill();
     /* 머리 */
     ctx.beginPath(); ctx.ellipse(0, -s * 0.45, s * 0.52, s * 0.26, 0, 0, PI * 2);
     ctx.fillStyle = o.head || GOLD; ctx.fill();
     ctx.strokeStyle = GOLD_DD; ctx.lineWidth = 1.4; ctx.stroke();
-    ctx.shadowColor = 'transparent';
     /* 몸통 */
     ctx.beginPath();
     ctx.moveTo(-s * 0.18, -s * 0.28); ctx.lineTo(s * 0.18, -s * 0.28);
-    ctx.lineTo(s * 0.06, s * 0.62); ctx.lineTo(0, s * 0.86); ctx.lineTo(-s * 0.06, s * 0.62);
+    ctx.lineTo(s * 0.12, s * 0.62); ctx.lineTo(0, s * 0.86); ctx.lineTo(-s * 0.12, s * 0.62);
     ctx.closePath();
     ctx.fillStyle = o.body || '#dfe7f1'; ctx.fill();
     ctx.strokeStyle = '#8fa3ba'; ctx.lineWidth = 1.3; ctx.stroke();
@@ -1062,8 +1130,10 @@
       ctx.save();
       ctx.beginPath(); ctx.arc(g.cx, g.cy, g.R, -rad(230), -rad(310), false);
       ctx.strokeStyle = 'rgba(255,197,61,.85)'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 13, 0, PI * 2);
+      ctx.fillStyle = 'rgba(255,197,61,.25)'; ctx.fill();
       ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, PI * 2);
-      ctx.fillStyle = '#fff'; ctx.shadowColor = GOLD; ctx.shadowBlur = 14; ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.fill();
       ctx.restore();
     } else if (g.kind === 'tangentChord' || g.kind === 'cyclic' || g.kind === 'tangentQuad' || g.kind === 'tangentNail') {
       /* 관계 강조: 금빛 펄스 링 */
@@ -1076,17 +1146,27 @@
     }
   }
 
-  function drawStrip(ctx, g, S) {
+  function drawStrip(ctx, g, S, dpr) {
     var st = g.V.strip, r = S.round, sub = S.sub;
-    ctx.save();
-    ctx.shadowColor = 'rgba(31,71,110,.14)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 4;
-    ctx.fillStyle = 'rgba(255,255,255,.96)';
-    rr(ctx, st.x, st.y, st.w, st.h, 14); ctx.fill();
-    ctx.restore();
-    ctx.save();
-    ctx.strokeStyle = 'rgba(255,224,160,.95)'; ctx.lineWidth = 1.6;
-    rr(ctx, st.x, st.y, st.w, st.h, 14); ctx.stroke();
-    ctx.restore();
+    dpr = dpr || 1;
+    var sk = st.x + ',' + st.y + ',' + st.w + ',' + st.h + '|' + dpr;
+    if (_cache.stripKey !== sk) {
+      var scv = mkCanvas(st.w * dpr, st.h * dpr);
+      var s2 = scv.getContext('2d');
+      s2.setTransform(dpr, 0, 0, dpr, 0, 0);
+      s2.translate(-st.x, -st.y);
+      s2.save();
+      s2.shadowColor = 'rgba(31,71,110,.14)'; s2.shadowBlur = 12; s2.shadowOffsetY = 4;
+      s2.fillStyle = 'rgba(255,255,255,.96)';
+      rr(s2, st.x, st.y, st.w, st.h, 14); s2.fill();
+      s2.restore();
+      s2.save();
+      s2.strokeStyle = 'rgba(255,224,160,.95)'; s2.lineWidth = 1.6;
+      rr(s2, st.x, st.y, st.w, st.h, 14); s2.stroke();
+      s2.restore();
+      _cache.strip = scv; _cache.stripKey = sk;
+    }
+    ctx.drawImage(_cache.strip, st.x, st.y, st.w, st.h);
 
     var label = '', value = '', hint = '', vcol = INK;
     if (r.type === 'reflect') {
@@ -1160,10 +1240,10 @@
     var w = view.w, h = view.h;
     _vw = w; _vh = h;
     labelBoxes = [];
-    if (!S || !S.round) { drawBackdrop(ctx, w, h, view.tall, 0); return; }
+    var dpr = view.dpr || 1;
+    if (!S || !S.round) { drawBackdrop(ctx, w, h, view.tall, 0, dpr); return; }
     var g = geomOf(view, S.round.scene);
-    drawBackdrop(ctx, w, h, view.tall, S.t);
-    drawBoard(ctx, w, h, g.V.strip);
+    drawBackdrop(ctx, w, h, view.tall, S.t, dpr);
 
     /* 캔버스 안 작은 제목 */
     ctx.save();
@@ -1173,7 +1253,7 @@
     ctx.fillText((S.mode === 'campaign' ? (S.stageBadge || '') + ' ' + (S.stageLabel || '') : S.stageLabel || ''), w - 20, 20);
     ctx.restore();
 
-    drawCircleBase(ctx, g);
+    drawCircleBase(ctx, g, dpr);
 
     switch (g.kind) {
       case 'chord': sceneChord(ctx, g, S); break;
@@ -1191,16 +1271,18 @@
     }
 
     drawFold(ctx, g, S);
-    drawStrip(ctx, g, S);
+    drawStrip(ctx, g, S, dpr);
 
     /* 떠오르는 점수·파편 */
     (S.texts || []).forEach(function (x) {
       ctx.save();
       ctx.globalAlpha = Math.max(0, 1 - x.t / 1.0);
       ctx.font = mfont(x.size || 17, 900);
-      ctx.fillStyle = x.color || GREEN_D;
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.shadowColor = '#fff'; ctx.shadowBlur = 6;
+      /* shadowBlur 대신 흰 테두리 글씨를 먼저 깔아 읽히게 */
+      ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineJoin = 'round';
+      ctx.strokeText(x.s, x.x, x.y);
+      ctx.fillStyle = x.color || GREEN_D;
       ctx.fillText(x.s, x.x, x.y);
       ctx.restore();
     });
@@ -1225,11 +1307,9 @@
   /* ====================================================================== */
   /*  타이틀 미리보기                                                         */
   /* ====================================================================== */
-  function drawTitle(ctx, w, h, t) {
-    _vw = w; _vh = h;
+  /* 타이틀 배경·원판(정적) — 한 번만 그려 두고 매 프레임 복사한다 */
+  function paintTitleBg(ctx, w, h) {
     ctx.save();
-    ctx.clearRect(0, 0, w, h);
-    var round = Math.min(w, h);
     rr(ctx, 0, 0, w, h, 26); ctx.clip();
     if (!cover(ctx, IMG.wide, w, h) && !cover(ctx, IMG.tall, w, h)) {
       var bg = ctx.createLinearGradient(0, 0, 0, h);
@@ -1237,7 +1317,6 @@
       ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
     }
     ctx.fillStyle = 'rgba(255,251,240,.38)'; ctx.fillRect(0, 0, w, h);
-
     var cx = w / 2, cy = h * 0.52, R = Math.min(w * 0.29, h * 0.30);
     ctx.save();
     ctx.beginPath(); ctx.arc(cx, cy, R + 5, 0, PI * 2);
@@ -1251,6 +1330,26 @@
     ctx.beginPath(); ctx.arc(cx, cy, R, 0, PI * 2);
     ctx.strokeStyle = NAVY; ctx.lineWidth = Math.max(2.4, R * 0.035); ctx.stroke();
     ctx.restore();
+    ctx.restore();
+  }
+
+  function drawTitle(ctx, w, h, t) {
+    _vw = w; _vh = h;
+    var dpr = 1;
+    try { var m = ctx.getTransform(); if (m && m.a) dpr = m.a; } catch (e) {}
+    var key = w + 'x' + h + '|' + dpr.toFixed(2) + '|' + IMG.loaded;
+    ctx.save();
+    ctx.clearRect(0, 0, w, h);
+    if (_cache.titleKey !== key) {
+      var tcv = mkCanvas(w * dpr, h * dpr);
+      var tc2 = tcv.getContext('2d');
+      tc2.setTransform(dpr, 0, 0, dpr, 0, 0);
+      paintTitleBg(tc2, w, h);
+      _cache.title = tcv; _cache.titleKey = key;
+    }
+    ctx.drawImage(_cache.title, 0, 0, w, h);
+    rr(ctx, 0, 0, w, h, 26); ctx.clip();
+    var cx = w / 2, cy = h * 0.52, R = Math.min(w * 0.29, h * 0.30);
 
     var A = pt(cx, cy, R, 130), B = pt(cx, cy, R, 50), C = pt(cx, cy, R, 270), O = { x: cx, y: cy };
     seg(ctx, O, A, { color: GOLD_D, lw: 2.6, glow: 5, glowColor: GOLD });

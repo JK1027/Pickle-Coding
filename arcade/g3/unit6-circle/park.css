@@ -1,5 +1,5 @@
 /* ==========================================================================
-   arcade/g2/unit3-ineq/park.css — 부등호 게이트 러너 (중2 Ⅲ단원 전용)
+   arcade/g3/unit6-circle/park.css — 원의 성질 레이저 공방 (중3 Ⅵ단원 전용)
    어드벤처 파크 UI 프레임: 맑은 하늘·크림·화이트 카드, 짙은 남색 글자(#22314a),
    골드(#ffc53d) 포인트. 공용 arcade.css 는 그대로 두고 이 파일에서만 덮어쓴다.
    ========================================================================== */
@@ -854,9 +854,9 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .chips.short .chip span{font-size:11px}
 }
 
-/* 피드백 카드는 캔버스 하단 게이지(수선·리플렉터) 위에 띄운다 */
-.feed{left:50%!important;right:auto!important;margin:0!important;transform:translateX(-50%)!important;bottom:60px!important;width:calc(100% - 24px)!important;max-width:640px}
-@media (max-width:560px){ .feed{bottom:56px!important;font-size:11px;padding:6px 9px} }
+/* 피드백 카드는 캔버스 위쪽 여백(원 바깥)에 띄운다 — 아래쪽에 두면 원의 꼭짓점·각도 라벨·하단 게이지를 가렸다 */
+.feed{left:50%!important;right:auto!important;top:5px!important;bottom:auto!important;margin:0!important;transform:translateX(-50%)!important;width:calc(100% - 24px)!important;max-width:640px;z-index:10!important}
+@media (max-width:560px){ .feed{top:3px!important;font-size:11px;padding:6px 9px} }
 
 /* 리포트 — 이번 판에 그린 각도 */
 .drawn-sec{margin-top:14px}
@@ -958,4 +958,17 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .screen[data-screen="title"] .mode-card span{font-size:9.5px}
   .screen[data-screen="title"] .t-best{margin-top:7px;font-size:10.5px}
   .screen[data-screen="title"] .t-reset{margin-top:2px;font-size:10px}
+}
+
+/* ==========================================================================
+   PC 사이드 패널 — 위 공통 블록의 `.pk-f em{display:none}`가 '이번 문제' 문항과
+   오개념 횟수를 통째로 숨기던 문제를 덮어써 보이게 한다.
+   ========================================================================== */
+@media (min-width:1024px){
+  .side-panel .pk-f em{display:block;margin-left:0;font-size:9.5px;line-height:1.34;color:var(--pk-soft);white-space:normal}
+  .side-panel .pk-f b{font-size:10.5px;line-height:1.3}
+}
+@media (min-width:1024px) and (max-width:1439px){
+  .side-panel .pk-f em{font-size:9px}
+  .side-panel .pk-f b{font-size:10px}
 }

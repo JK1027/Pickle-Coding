@@ -84,6 +84,14 @@
       tag: '동측내각·엇각', label: '동측내각과 엇각·동위각 혼동',
       note: '동측내각은 두 교차점에서 같은 쪽 안쪽에 나란히 있는 두 각이에요. 반대쪽 안쪽(엇각)이나 바깥쪽(동위각) 자리와 헷갈리지 마세요.'
     },
+    'vertical-instead': {
+      tag: '맞꼭지각 자리', label: '맞꼭지각 자리를 잘못 고름',
+      note: '빛나는 각의 맞꼭지각(반대쪽)이 아니라, 아래 교차점에서 질문한 관계(동측내각·엇각·동위각)의 자리를 찾으세요.'
+    },
+    'parallel-corresponding': {
+      tag: '평행선의 동위각', label: '평행한데 동위각이 다르다고 봄',
+      note: '두 직선이 평행하면 동위각과 엇각의 크기는 서로 같아요. 두 직선이 벌어질 때만 동위각이 달라집니다.'
+    },
     'parallel-assumed': {
       tag: '평행 조건', label: '평행하지 않은데 동위각이 같다고 봄',
       note: '동위각이 같으려면 두 직선이 평행해야 해요. 두 직선이 벌어지면 동위각도 달라집니다.'
@@ -306,11 +314,11 @@
 
         aim('빛나는 <b>50°</b>의 <b>엇각</b>을 조준하라',
           parallel(130),
-          [OK(155, 0.55), A(335, 0.55, 'corresponding-alternate'), A(65, 0.52, 'same-side-interior'), A(245, 0.52, 'corresponding-alternate')]),
+          [OK(155, 0.55), A(335, 0.55, 'corresponding-alternate'), A(65, 0.52, 'same-side-vs-alternate'), A(245, 0.52, 'vertical-instead')]),
 
         pick('평행한 두 직선에서 <b>동위각</b>의 크기는?',
           parallel(130),
-          [P('서로 같다'), O('서로 다르다', 'parallel-assumed'), O('합이 180°다', 'same-side-interior'), O('항상 90°다', 'parallel-condition')], 'parallel-condition'),
+          [P('서로 같다'), O('서로 다르다', 'parallel-corresponding'), O('합이 180°다', 'same-side-interior'), O('항상 90°다', 'parallel-condition')], 'parallel-condition'),
 
         aim('빛나는 <b>60°</b>의 <b>동위각</b>을 조준하라',
           parallel(120),
@@ -318,7 +326,7 @@
 
         aim('빛나는 <b>50°</b>와 <b>같은 쪽</b>에 있는 동측내각을 조준하라',
           parallel(130),
-          [OK(65, 0.54), A(335, 0.55, 'same-side-vs-alternate'), A(155, 0.55, 'same-side-vs-alternate'), A(245, 0.52, 'same-side-interior')]),
+          [OK(65, 0.54), A(335, 0.55, 'same-side-vs-alternate'), A(155, 0.55, 'same-side-vs-alternate'), A(245, 0.52, 'vertical-instead')]),
 
         pick('두 직선이 <b>평행하지 않을 때</b> 동위각의 크기는?',
           { t: 'parallel', phi: 124, givenLabel: '56°', given: 56, y: { m: P_Y, n: N_Y }, dirs: parallel(124).dirs, notParallel: true },
@@ -334,7 +342,7 @@
 
         aim('빛나는 <b>40°</b>의 <b>엇각</b>을 조준하라',
           parallel(140),
-          [OK(160, 0.55), A(340, 0.55, 'corresponding-alternate'), A(70, 0.52, 'same-side-interior'), A(250, 0.52, 'corresponding-alternate')])
+          [OK(160, 0.55), A(340, 0.55, 'corresponding-alternate'), A(70, 0.52, 'same-side-vs-alternate'), A(250, 0.52, 'vertical-instead')])
       ]
     },
 
@@ -544,7 +552,7 @@
       missions: [
         pick('평행한 두 직선에서 <b>동위각</b>의 크기는?',
           parallel(130),
-          [P('서로 같다'), O('서로 다르다', 'parallel-assumed'), O('합이 180°다', 'same-side-interior')], 'parallel-condition'),
+          [P('서로 같다'), O('서로 다르다', 'parallel-corresponding'), O('합이 180°다', 'same-side-interior')], 'parallel-condition'),
 
         aim('빛나는 <b>50°</b>의 <b>동위각</b>을 조준하라',
           parallel(130),
@@ -552,7 +560,7 @@
 
         aim('빛나는 <b>50°</b>의 <b>엇각</b>을 조준하라',
           parallel(130),
-          [OK(155, 0.55), A(335, 0.55, 'corresponding-alternate'), A(245, 0.52, 'corresponding-alternate')]),
+          [OK(155, 0.55), A(335, 0.55, 'corresponding-alternate'), A(245, 0.52, 'vertical-instead')]),
 
         pick('동위각의 크기가 서로 같으면 두 직선은?',
           parallel(130),
@@ -572,7 +580,7 @@
 
         aim('빛나는 <b>40°</b>의 <b>엇각</b>을 조준하라',
           parallel(140),
-          [OK(160, 0.55), A(340, 0.55, 'corresponding-alternate'), A(250, 0.52, 'corresponding-alternate')]),
+          [OK(160, 0.55), A(340, 0.55, 'corresponding-alternate'), A(250, 0.52, 'vertical-instead')]),
 
         pick('두 직선이 <b>평행하지 않을 때</b> 동위각의 크기는?',
           { t: 'parallel', phi: 124, givenLabel: '56°', given: 56, y: { m: P_Y, n: N_Y }, dirs: parallel(124).dirs, notParallel: true },

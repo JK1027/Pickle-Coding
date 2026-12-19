@@ -425,10 +425,6 @@
     var pulse = 0.55 + 0.45 * Math.sin(t * 4);
     ctx.save();
     ctx.lineCap = 'round';
-    ctx.shadowColor = 'rgba(64,220,206,0.9)';
-    ctx.shadowBlur = 16;
-    ctx.strokeStyle = 'rgba(120,245,225,0.85)';
-    ctx.lineWidth = Math.max(4, G.R * 0.026);
     ctx.beginPath();
     if (sc.type === 'line') {
       ctx.moveTo(A.wx(G, -dx * 1.3), A.wy(G, -dy * 1.3));
@@ -445,6 +441,17 @@
       ctx.moveTo(A.wx(G, -0.3 * dx), A.wy(G, -0.3 * dy));
       ctx.lineTo(A.wx(G, 0.3 * dx), A.wy(G, 0.3 * dy));
     }
+    /* shadowBlur 대신 넓은 번짐 → 본선 → 하얀 심을 겹쳐 그린다
+       (고해상도에서 shadowBlur 16이 매 프레임 50ms를 먹어 24fps로 떨어지던 부하 제거) */
+    var blw = Math.max(4, G.R * 0.026);
+    ctx.strokeStyle = 'rgba(64,220,206,0.20)';
+    ctx.lineWidth = blw * 3.2;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(120,245,225,0.55)';
+    ctx.lineWidth = blw * 1.9;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(140,248,230,0.92)';
+    ctx.lineWidth = blw;
     ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,' + (0.75 * pulse) + ')';
     ctx.lineWidth = Math.max(1.5, G.R * 0.010);
@@ -926,21 +933,65 @@
   }
 
   /* ------------------------------------------------------------- 크리스탈 */
+  /* 크리스탈·빛알 발광 스프라이트 — 매 프레임 방사형 그라데이션을 만드는 대신
+     한 번 구운 작은 스프라이트를 drawImage로 찍는다 */
+  A._glow = {};
+  function glowSprite(kind) {
+    var key = kind === 'rose' ? 'rose' : 'teal';
+    if (A._glow[key]) return A._glow[key];
+    var c = document.createElement('canvas'); c.width = 64; c.height = 64;
+    var g = c.getContext('2d');
+    var rg = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    if (key === 'rose') {
+      rg.addColorStop(0, 'rgba(255,170,200,0.50)');
+      rg.addColorStop(1, 'rgba(255,170,200,0)');
+    } else {
+      rg.addColorStop(0, 'rgba(120,245,220,0.52)');
+      rg.addColorStop(1, 'rgba(120,245,220,0)');
+    }
+    g.fillStyle = rg; g.fillRect(0, 0, 64, 64);
+    A._glow[key] = c;
+    return c;
+  }
+  A.glowSprite = glowSprite;
+  A.particleSprite = function () {
+    if (A._part) return A._part;
+    var c = document.createElement('canvas'); c.width = 32; c.height = 32;
+    var g = c.getContext('2d');
+    var rg = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    rg.addColorStop(0, 'rgba(255,255,255,1)');
+    rg.addColorStop(0.45, 'rgba(150,255,235,0.6)');
+    rg.addColorStop(1, 'rgba(150,255,235,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, 32, 32);
+    A._part = c;
+    return c;
+  };
+  /* 조준 빔 번짐 — 길이·두께가 정해지면 한 장 구워 두고 회전해 찍는다 */
+  A.beamSprite = function (G) {
+    var len = Math.max(8, Math.ceil(G.R * 1.45)), lw = Math.max(10, G.R * 0.075);
+    var key = len + 'x' + Math.round(lw);
+    if (A._beam && A._beam.key === key) return A._beam;
+    var H = Math.ceil(lw * 2);
+    var c = document.createElement('canvas'); c.width = len; c.height = H;
+    var g = c.getContext('2d');
+    var lg = g.createLinearGradient(0, 0, len, 0);
+    lg.addColorStop(0, 'rgba(160,255,238,0.55)');
+    lg.addColorStop(0.45, 'rgba(110,240,220,0.26)');
+    lg.addColorStop(1, 'rgba(110,240,220,0.03)');
+    g.strokeStyle = lg; g.lineWidth = lw; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(0, H / 2); g.lineTo(len, H / 2); g.stroke();
+    A._beam = { key: key, cv: c, h: H };
+    return A._beam;
+  };
   A.drawCrystal = function (ctx, G, ux, uy, size, opts) {
     opts = opts || {};
     var s = opts.rose ? A.spr.crystal2 : A.spr.crystal;
     var px = A.wx(G, ux), py = A.wy(G, uy);
     var w = size, h = size * (s.ok ? (s.h / s.w) : 1.25);
     if (opts.glow !== false) {
-      ctx.save();
-      var gr = ctx.createRadialGradient(px, py, 0, px, py, w * 0.95);
-      gr.addColorStop(0, opts.rose ? 'rgba(255,170,200,0.50)' : 'rgba(120,245,220,0.52)');
-      gr.addColorStop(1, opts.rose ? 'rgba(255,170,200,0)' : 'rgba(120,245,220,0)');
-      ctx.fillStyle = gr;
-      ctx.beginPath();
-      ctx.arc(px, py, w * 0.95, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      var gs = glowSprite(opts.rose ? 'rose' : 'teal');
+      var gr = w * 0.95;
+      ctx.drawImage(gs, px - gr, py - gr, gr * 2, gr * 2);
     }
     ctx.save();
     ctx.translate(px, py);
@@ -975,54 +1026,66 @@
   };
 
   /* ------------------------------------------------------------- 발광기 */
-  A.drawEmitter = function (ctx, G, aimDeg, S) {
-    var cx = G.cx, cy = G.cy;
+  /* 발광기를 한 장으로 구워 두고 조준 방향으로 회전해 찍는다 —
+     매 프레임 그라데이션 두 개와 링·보석을 다시 그리지 않게 */
+  function emitterSprite(G) {
     var r = Math.max(13, G.R * 0.085);
-    ctx.save();
+    var size = Math.ceil(r * 3.6) + 4;
+    var key = Math.round(r * 10);
+    if (A._emit && A._emit.key === key) return A._emit;
+    var c = document.createElement('canvas'); c.width = size; c.height = size;
+    var g = c.getContext('2d');
+    g.translate(size / 2, size / 2);
     /* 바닥 링 */
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 1.55, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(12,90,90,0.10)';
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 1.28, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(198,150,46,0.85)';
-    ctx.lineWidth = Math.max(3, r * 0.26);
-    ctx.stroke();
-    /* 회전 노즐 */
-    ctx.translate(cx, cy);
-    ctx.rotate(-A.rad(aimDeg));
-    var ng = ctx.createLinearGradient(0, -r * 0.4, 0, r * 0.4);
+    g.beginPath();
+    g.arc(0, 0, r * 1.55, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(12,90,90,0.10)';
+    g.fill();
+    g.beginPath();
+    g.arc(0, 0, r * 1.28, 0, Math.PI * 2);
+    g.strokeStyle = 'rgba(198,150,46,0.85)';
+    g.lineWidth = Math.max(3, r * 0.26);
+    g.stroke();
+    /* 노즐 (+x 방향) */
+    var ng = g.createLinearGradient(0, -r * 0.4, 0, r * 0.4);
     ng.addColorStop(0, '#fff6d8');
     ng.addColorStop(0.45, '#ffd166');
     ng.addColorStop(1, '#d99a00');
-    A.roundRect(ctx, -r * 0.22, -r * 0.34, r * 1.5, r * 0.68, r * 0.30);
-    ctx.fillStyle = ng;
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(140,96,0,0.55)';
-    ctx.lineWidth = 1.2;
-    ctx.stroke();
+    A.roundRect(g, -r * 0.22, -r * 0.34, r * 1.5, r * 0.68, r * 0.30);
+    g.fillStyle = ng;
+    g.fill();
+    g.strokeStyle = 'rgba(140,96,0,0.55)';
+    g.lineWidth = 1.2;
+    g.stroke();
+    /* 축 중심 보석 */
+    g.beginPath();
+    g.arc(0, 0, r * 0.62, 0, Math.PI * 2);
+    var cg = g.createRadialGradient(-r * 0.2, -r * 0.25, r * 0.1, 0, 0, r * 0.66);
+    cg.addColorStop(0, '#ffffff');
+    cg.addColorStop(0.5, '#9ef3e0');
+    cg.addColorStop(1, '#12a08f');
+    g.fillStyle = cg;
+    g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.9)';
+    g.lineWidth = 1.6;
+    g.stroke();
+    A._emit = { key: key, cv: c, size: size, r: r };
+    return A._emit;
+  }
+  A.drawEmitter = function (ctx, G, aimDeg, S) {
+    var cx = G.cx, cy = G.cy;
+    var em = emitterSprite(G);
+    var r = em.r;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(-A.rad(aimDeg));
+    ctx.drawImage(em.cv, -em.size / 2, -em.size / 2);
     /* 노즐 발광 */
     var pulse = 0.7 + 0.3 * Math.sin(((S && S.t) || 0) * 7);
     ctx.beginPath();
     ctx.arc(r * 1.34, 0, r * 0.26 * pulse, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(180,255,235,0.95)';
     ctx.fill();
-    ctx.restore();
-
-    /* 축 중심 보석 */
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, r * 0.62, 0, Math.PI * 2);
-    var cg = ctx.createRadialGradient(cx - r * 0.2, cy - r * 0.25, r * 0.1, cx, cy, r * 0.66);
-    cg.addColorStop(0, '#ffffff');
-    cg.addColorStop(0.5, '#9ef3e0');
-    cg.addColorStop(1, '#12a08f');
-    ctx.fillStyle = cg;
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
     ctx.restore();
   };
 
@@ -1093,18 +1156,20 @@
     ctx.lineWidth = 2.4;
     ctx.stroke();
 
-    /* 회전하는 빔 */
+    /* 회전하는 빔 — shadowBlur 대신 겹침 획 */
     var aim = (t * 26) % 360;
     var aa = A.rad(aim);
     var pulse = 0.6 + 0.4 * Math.sin(t * 6);
     ctx.save();
-    ctx.shadowColor = 'rgba(70,235,215,0.95)';
-    ctx.shadowBlur = 18;
-    ctx.strokeStyle = 'rgba(140,255,236,0.92)';
-    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(cx + Math.cos(aa) * R * 1.16, cy - Math.sin(aa) * R * 1.16);
+    ctx.strokeStyle = 'rgba(70,235,215,0.22)';
+    ctx.lineWidth = 12;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(140,255,236,0.92)';
+    ctx.lineWidth = 4;
     ctx.stroke();
     ctx.strokeStyle = 'rgba(255,255,255,' + (0.85 * pulse) + ')';
     ctx.lineWidth = 1.6;

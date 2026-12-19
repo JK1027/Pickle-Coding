@@ -1011,10 +1011,16 @@
     var pct;
     if (mode === 'timeattack') pct = clamp(1 - S.limitT / 60, 0, 1);
     else pct = clamp(S.timeLeft / (S.clock || 1), 0, 1);
-    el.timerfill.style.width = Math.round(pct * 100) + '%';
-    el.timerfill.style.background = pct < 0.3
-      ? 'linear-gradient(90deg,#e0704e,#ffb08a)'
-      : 'linear-gradient(90deg,#ffe08a,#e0a300)';
+    /* 매 프레임 같은 값을 다시 쓰지 않게 — 바뀔 때만 스타일을 건드린다 */
+    var w = Math.round(pct * 100);
+    if (el.timerfill._w !== w) { el.timerfill._w = w; el.timerfill.style.width = w + '%'; }
+    var low = pct < 0.3;
+    if (el.timerfill._low !== low) {
+      el.timerfill._low = low;
+      el.timerfill.style.background = low
+        ? 'linear-gradient(90deg,#e0704e,#ffb08a)'
+        : 'linear-gradient(90deg,#ffe08a,#e0a300)';
+    }
   }
   function renderHearts(lost) {
     if (!el.hud_energy) return;

@@ -46,9 +46,16 @@ live: https://jk1027.github.io/Pickle-Coding/math2-unit1/
 
 - **모바일 대사 폭**: 390×844·360×780에서 대사·단서·해제·힌트·함정 308줄 전부 **2줄 이내**(초과 0). 수정 전 299줄 → 보강 후 308줄.
 - **로컬 완주**: 1280×800·390×844(touch)에서 1단계 5방 → 일반 엔딩(`S2-DOOR1-33`) → 2단계 3방 → 진엔딩 실제 클릭 완주, 8방 solved·해설 확인, 콘솔 오류 0·pageerror 0·요청 실패 0·4xx 0.
-- **라이브**: `https://jk1027.github.io/Pickle-Coding/math2-unit1/` — 배포 커밋·라이브 결과는 아래 "라이브 검증" 절(후속 기록).
+- **라이브**: `https://jk1027.github.io/Pickle-Coding/math2-unit1/` — 배포 커밋 `9a0b951`(데이터 본편) → 라이브 `index.html`이 `data.js?v=11`·타이틀 문구 "순환소수 하나"를 참조함을 확인(2026-12-19 13:45 KST). 아래 표.
 
-증빙: `/workspace/qa-m2u1-causal/out/`(`script.before.txt`, `game.before.json`·`game.after.json`, `walk-local-1280x800.json`, `walk-local-390x844.json`, `lines.json`), `compare_math.py`, `edit_data.py`, `dump.py`.
+| 해상도 | 완주 | console error | pageerror | 요청 실패 | 4xx | 비고 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1280×800 | 1단계 5방 → 일반 → 2단계 3방 → 진엔딩 | 0 | 0 | 0 | 0 | 전 방 solved·해설 OK, 암호 `S2-DOOR1-33` |
+| 390×844 (touch) | 완주 | 0 | 0 | 0 | 0 | 전 방 solved·해설 OK, 암호 `S2-DOOR1-33` |
+
+- **수정 구간 라이브 화면 확인(390×844)**: 라이브 페이지에서 수정 문구 24곳이 `window.GAME`에 반영됨을 확인(`live-probe.json`). 실제 대화로 S1R0 "…원판에 순환소수 하나가 걸려 있어."(`live-shots/390-s1r0-enter-vault-line.png`), S2R1 "하린 — 1년 전 이 책을 쓴 사람이다."(`live-shots/390-s2r1-enter-harin-line.png`)가 대사창에 2줄로 표시됨을 DOM 텍스트·스크린샷으로 확인. 라이브 390에서 대사 308줄 전부 2줄 이내(초과 0).
+
+증빙: `/workspace/qa-m2u1-causal/out/`(`script.before.txt`·`script.after.txt`, `game.before.json`·`game.after.json`, `walk-local-1280x800.json`, `walk-local-390x844.json`, `walk-live-1280x800.json`, `walk-live-390x844.json`, `lines.json`, `live-probe.json`, `live-shots/`), `compare_math.py`, `edit_data.py`, `dump.py`, `live_probe.py`.
 
 ## 4. 남은 판단거리
 

@@ -2269,8 +2269,8 @@
     if (state.stage === 1 && stageComplete(1) && !endingShown) {
       endingShown = true;
       playTransition(
-        { kicker: "FINALE · 05:40", name: "이름을 부르면, 남는다", topic: "일반 엔딩 · 열쇠 조각 2" },
-        "조각 2",
+        { kicker: "FINALE · 05:40", name: "이름을 부르면, 남는다", topic: "일반 엔딩 · 열쇠 조각 3" },
+        "조각 3",
         null,
         () => showEnding("normal")
       );

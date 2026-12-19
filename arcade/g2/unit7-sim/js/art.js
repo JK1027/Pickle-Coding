@@ -723,8 +723,18 @@
       ? (Math.round(st.from * showM * 100) / 100) + (st.unit || '')
       : (Math.round((st.smallArea || 8) * showM * showM * 100) / 100);
     var ly = floorY + fs * 1.05;
-    mtx(ctx, labelL, leftCx, ly, fs, '#3a6a86', 900, 'center');
-    mtx(ctx, done ? String(bigVal) : '?', bigCx, ly, fs * 1.15, done ? '#a97500' : '#98aabf', 900, 'center');
+    function scaleBadge(text, x, color, size2, bg, stroke) {
+      var w = size2 * (String(text).length * 0.92) + 12;
+      ctx.save();
+      rr(ctx, x - w / 2, ly - size2 * 0.88, w, size2 * 1.76, 7);
+      ctx.fillStyle = bg; ctx.fill();
+      ctx.strokeStyle = stroke; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.restore();
+      mtx(ctx, text, x, ly, size2, color, 900, 'center');
+    }
+    scaleBadge(labelL, leftCx, '#3a6a86', fs, 'rgba(255,255,255,.9)', 'rgba(190,216,232,.9)');
+    scaleBadge(done ? String(bigVal) : '?', bigCx, done ? '#a97500' : '#607690', fs * 1.15,
+      done ? 'rgba(255,250,232,.96)' : 'rgba(255,255,255,.9)', done ? '#ffd98a' : 'rgba(190,216,232,.9)');
 
     /* 계기판 내용 — 넓이 · 부피 막대 */
     ctx.save();

@@ -34,7 +34,7 @@
     'btn-resume', 'btn-pause-restart', 'btn-pause-sound', 'btn-pause-exit',
     'report-mount', 'report-cert', 'report-best', 'record-ribbon', 'btn-report-again', 'btn-report-stage',
     'btn-report-home', 'records-mount', 'btn-records-back', 'btn-records-campaign', 'btn-records-ta',
-    'btn-records-clear', 'diff-pick', 'diff-note', 'hud-lv', 'help-level', 'fact-count'].forEach(function (k) { el[k.replace(/-/g, '_')] = $(k); });
+    'btn-records-clear', 'diff-pick', 'diff-note', 'hud-lv', 'help-level', 'fact-count', 'fact-min'].forEach(function (k) { el[k.replace(/-/g, '_')] = $(k); });
 
   var ctx = el.cv.getContext('2d');
   var tctx = el.cv_title ? el.cv_title.getContext('2d') : null;
@@ -751,12 +751,20 @@
     if (el.hud_time) {
       el.hud_time.classList.add('on');
       /* 문제가 바뀌는 순간에도 이전 문제의 숫자가 남지 않게 — 1단계(쉬움)는 첫 문제부터 1.5배 시간이 보인다 */
-      if (mode !== 'timeattack') el.hud_time.textContent = Math.ceil(Math.max(0, S.timeLeft)) + '초';
+      if (mode === 'timeattack') {
+        var leftT = Math.max(0, 60 - S.limitT);
+        el.hud_time.textContent = Math.ceil(leftT) + '초';
+        el.hud_time.classList.toggle('hot', leftT < 11);
+      } else {
+        el.hud_time.textContent = Math.ceil(Math.max(0, S.timeLeft)) + '초';
+        el.hud_time.classList.toggle('hot', S.timeLeft < 3.2);
+      }
     }
-    el.hud_dots.innerHTML = stageList().map(function (s, i) {
+    var dotsHtml = stageList().map(function (s, i) {
       var on = mode === 'campaign' && i <= S.stageIdx;
       return '<i class="' + (on ? 'on' : '') + '"></i>';
     }).join('');
+    if (el.hud_dots._h !== dotsHtml) { el.hud_dots._h = dotsHtml; el.hud_dots.innerHTML = dotsHtml; }
     if (el.res_kills) el.res_kills.textContent = S.solved + (mode === 'campaign' ? '/' + S.totalRounds : '');
     if (el.res_combo) el.res_combo.textContent = S.combo;
     if (el.hud_score) el.hud_score.textContent = S.score;
@@ -769,9 +777,8 @@
     if (mode === 'timeattack') pct = clamp(1 - S.limitT / 60, 0, 1);
     else pct = clamp(S.timeLeft / (S.clock || 1), 0, 1);
     el.timerfill.style.width = Math.round(pct * 100) + '%';
-    el.timerfill.style.background = pct < 0.3
-      ? 'linear-gradient(90deg,#e0704e,#ffb08a)'
-      : 'linear-gradient(90deg,#8ff0dd,#2fbfa0)';
+    var low = pct < 0.3;
+    if (S._timerLow !== low) { S._timerLow = low; el.timerfill.classList.toggle('low', low); }
   }
   function renderHearts(lost) {
     if (!el.hud_energy) return;
@@ -782,6 +789,8 @@
       var cls = 'h' + (on ? '' : ' off') + (lost && i === S.energy ? ' lost' : '');
       out += '<span class="' + cls + '">▮</span>';
     }
+    if (!lost && el.hud_energy._h === out) return;
+    el.hud_energy._h = out;
     el.hud_energy.innerHTML = out;
   }
 
@@ -1084,6 +1093,7 @@
     }
     if (el.help_level) el.help_level.textContent = levelInfo().name + '(' + levelInfo().tag + ')';
     if (el.fact_count) el.fact_count.textContent = '5스테이지 · ' + levelTotal() + '문항';
+    if (el.fact_min) el.fact_min.textContent = level === 1 ? '약 13~16분' : '약 17~21분';
   }
   function setLevel(next, quiet) {
     next = next === 2 ? 2 : 1;

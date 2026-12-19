@@ -84,11 +84,11 @@ live: https://jk1027.github.io/Pickle-Coding/math3-unit4/
 - **대사 폭**: 390×844에서 459개 항목 중 **2줄 초과 0 · 가로 넘침 0**(360×780에서도 2줄 초과 0). 이번에 추가·수정한 39개 문구는 전부 2줄 이내.
 - **로컬 완주**(`walk.py`): 1280×800·390×844(touch) — 1단계 5방 → 일반 엔딩(암호 `S3-CH4-4`, 등급 S) → 2단계 5방 → 진엔딩. console error 0 · pageerror 0 · 4xx 0 · 요청 실패 0 · 겹침/탭 오인 0.
 - **수정 문구 표시 확인**: 완주 중 대사창 `#dlgText`를 수집해 새 문구 39개가 모두 실제 표시됨을 확인(`verify.py`, MISS 0). 비핵심 핫스팟 3곳(`proof`·`typeCase`·`erased`, `redPen`)은 따로 열어 표시 확인.
-- **라이브**: `https://jk1027.github.io/Pickle-Coding/math3-unit4/` — 배포 커밋과 라이브 `data.js?v=7` 참조, 라이브 완주 결과는 아래 표.
+- **라이브**: `https://jk1027.github.io/Pickle-Coding/math3-unit4/` — 배포 커밋 **`df82ed2`**. 라이브 `index.html`이 `data.js?v=7`을 참조하고, 라이브 `data.js`(106,742 bytes)에 수정 문구가 모두 있음을 확인. 라이브 완주 결과는 아래 표.
 
 | 해상도 | 완주 | console error | pageerror | 4xx | 요청 실패 | 비고 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1280×800 | 1단계 5방 → 일반 → 2단계 5방 → 진엔딩 | 0 | 0 | 0 | 0 | 암호 `S3-CH4-4`, 단서 15/15 · 30/30 |
+| 1280×800 | 1단계 5방 → 일반 → 2단계 5방 → 진엔딩 | 0 | 0 | 0 | 0 | 암호 `S3-CH4-4`, 단서 15/15 · 30/30, data.js v7 |
 | 390×844 (touch) | 1단계 5방 → 일반 → 2단계 5방 → 진엔딩 | 0 | 0 | 0 | 0 | 같은 결과 |
 
 증빙: `/workspace/qa-m3u4-causal/`(`data.before.js`·`data.after.js`, `game-before.json`·`game-after.json`, `script-before.txt`·`script-after.txt`, `lines-390x844.json`·`lines-360x780.json`, `walk-1280x800.json`·`walk-390x844.json`, `walk-1280x800-live.json`·`walk-390x844-live.json`, `seen.json`, `edit_data.py`, `lines.py`, `walk.py`, `verify.py`, `hotspots.py`, `spot.py`, `shots/`).

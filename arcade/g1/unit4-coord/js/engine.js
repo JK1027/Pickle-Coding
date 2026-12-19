@@ -1107,7 +1107,7 @@
       el.feed.innerHTML = '';
       return;
     }
-    el.feed.className = 'feed on' + (kind === 'good' ? ' good' : '');
+    el.feed.className = 'feed on' + (kind === 'good' ? ' good' : (kind === 'warn' ? ' warn' : ''));
     el.feed.innerHTML = '<span class="ft">' + esc(title) + '</span><span class="fb">' + esc(note || '') + '</span>';
   }
 
@@ -1707,7 +1707,9 @@
     el.clear_title.textContent = last ? '관제 완료!' : '스테이지 클리어';
     el.clear_conc.innerHTML = last
       ? '다섯 스테이지를 모두 통과했어요. <b>순서쌍·사분면·상황 그래프</b>와 <b>정비례·반비례</b>를 손으로 확인했습니다.'
-      : '표적 <b>' + S.kills + '기</b>를 격추하고 다음 구역이 열렸어요.<br><span style="font-size:12.5px;color:#7d8da6">방금 확인한 개념 — ' + esc(curStage().concept) + '</span>';
+      : (curStage().boss
+        ? '감시 코어 <b>' + curStage().boss + '개</b>를 모두 파괴하고 다음 구역이 열렸어요.<br><span style="font-size:12.5px;color:#7d8da6">방금 확인한 개념 — ' + esc(curStage().concept) + '</span>'
+        : '표적 <b>' + S.kills + '기</b>를 격추하고 다음 구역이 열렸어요.<br><span style="font-size:12.5px;color:#7d8da6">방금 확인한 개념 — ' + esc(curStage().concept) + '</span>');
     el.clear_rows.innerHTML =
       '<div><span>점수</span><b>' + S.score + '</b></div>' +
       '<div><span>정답률</span><b>' + Math.round(acc * 100) + '<em>%</em></b></div>' +
@@ -1874,7 +1876,7 @@
   }
   function setLevel(next, quiet) {
     next = next === 2 ? 2 : 1;
-    if (!quiet) { save.level = next; save.levelPicked = true; writeSave(); }
+    if (!quiet) { save.level = next; save.levelPicked = true; writeSave(); SFX.play('click'); }
     if (next === level) { refreshDiffUI(); return; }
     level = next;
     refreshDiffUI();
@@ -2098,14 +2100,15 @@
     bindInput();
     try { if (SFX.bgm) SFX.bgm('title'); } catch (e) {}
 
-    el.btn_start.addEventListener('click', function () { SFX.unlock(); openIntro(progStage() >= stageList().length ? 0 : progStage()); });
-    el.btn_continue.addEventListener('click', function () { SFX.unlock(); openIntro(progStage() >= stageList().length ? 0 : progStage()); });
-    el.btn_timeattack.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
-    el.btn_endless.addEventListener('click', function () { SFX.unlock(); newRun('endless', 0); });
+    el.btn_start.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); openIntro(progStage() >= stageList().length ? 0 : progStage()); });
+    el.btn_continue.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); openIntro(progStage() >= stageList().length ? 0 : progStage()); });
+    el.btn_timeattack.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); newRun('timeattack', 0); });
+    el.btn_endless.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); newRun('endless', 0); });
     el.btn_reset.addEventListener('click', function () {
       if (!window.confirm('이 기기의 기록(최고 점수·진행 단계·오개념)을 모두 지울까요? 되돌릴 수 없어요.')) return;
       window.ArcadeSave.reset(KEY);
       loadSave(); paintTitle();
+      SFX.play('click');
       toast('이 기기의 기록을 지웠어요');
     });
     /* 난이도 칩 — 클릭·키보드(←→/Home/End) 둘 다 지원 */
@@ -2126,7 +2129,7 @@
       });
     });
     refreshDiffUI();
-    el.btn_intro_back.addEventListener('click', function () { show('title'); });
+    el.btn_intro_back.addEventListener('click', function () { SFX.play('click'); show('title'); });
     el.btn_intro_go.addEventListener('click', function () {
       var i = parseInt(el.btn_intro_go.dataset.idx, 10) || 0;
       newRun('campaign', i);
@@ -2136,6 +2139,7 @@
       /* 클리어 화면에서만 동작 — '다음' 연타로 스테이지를 건너뛰지 않게 */
       var on = document.querySelector('.screen.on');
       if (on && on.dataset.screen !== 'clear') return;
+      SFX.play('click');
       if (el.btn_clear_next.dataset.last === '1') {
         writeFinalBest(); renderReport(); show('report');
       } else {
@@ -2144,18 +2148,20 @@
       }
     });
     el.btn_clear_report.addEventListener('click', function () {
-      writeFinalBest(); renderReport(); show('report');
+      SFX.play('click'); writeFinalBest(); renderReport(); show('report');
     });
-    el.btn_clear_home.addEventListener('click', function () { window.location.href = '../'; });
-    el.btn_report_again.addEventListener('click', function () { var m = run ? run.mode : 'campaign'; newRun(m, 0); });
+    el.btn_clear_home.addEventListener('click', function () { SFX.play('click'); window.location.href = '../'; });
+    el.btn_report_again.addEventListener('click', function () { SFX.play('click'); var m = run ? run.mode : 'campaign'; newRun(m, 0); });
     el.btn_report_stage.addEventListener('click', function () {
+      SFX.play('click');
       if (mode === 'campaign') openIntro(Math.min(progStage(), stageList().length - 1));
       else { paintTitle(); show('title'); }
     });
     el.btn_report_home.addEventListener('click', function () { window.location.href = '../'; });
-    el.btn_pause_resume.addEventListener('click', closePause);
+    el.btn_pause_resume.addEventListener('click', function () { SFX.play('click'); closePause(); });
     el.btn_pause_guide.addEventListener('click', openHelp);
     el.btn_pause_restart.addEventListener('click', function () {
+      SFX.play('click');
       closePause();
       if (!S) return;
       if (mode === 'campaign') {
@@ -2164,13 +2170,13 @@
         startStage(S.stageIdx);
       } else newRun(mode, 0);
     });
-    el.btn_pause_quit.addEventListener('click', function () { closePause(); exitToTitle(); });
+    el.btn_pause_quit.addEventListener('click', function () { SFX.play('click'); closePause(); exitToTitle(); });
     if (el.btn_pause_sound) el.btn_pause_sound.addEventListener('click', toggleSound);
     el.pause.addEventListener('click', function (e) { if (e.target === el.pause) closePause(); });
     el.btn_sound.addEventListener('click', toggleSound);
     el.btn_how.addEventListener('click', openHelp);
     el.btn_guide.addEventListener('click', openHelp);
-    el.btn_help_close.addEventListener('click', function () { closeHelp(); });
+    el.btn_help_close.addEventListener('click', function () { SFX.play('click'); closeHelp(); });
     el.help.addEventListener('click', function (e) { if (e.target === el.help) closeHelp(); });
     syncSoundBtn();
 

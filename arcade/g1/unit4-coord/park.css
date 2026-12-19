@@ -232,6 +232,10 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 .feed.good{border-color:#bfe9cf;background:linear-gradient(180deg,#f8fffb,#eefcf6);color:#1f7a3d}
 .feed.good .ft{color:#1f8a72}
 .feed.good .fb{color:#2f6f5c}
+/* 원점 경고 — 오답이 아니라 안내라서 노란 계열 */
+.feed.warn{border-color:#ffe0a0;background:linear-gradient(180deg,#fffdf4,#fff8e6);color:#8a6100}
+.feed.warn .ft{color:#a97500}
+.feed.warn .fb{color:#6b5320}
 .feed b{color:#8a2b40}
 .feed.good b{color:#1f7a3d}
 
@@ -513,8 +517,12 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .t-copy h1{font-size:clamp(29px,8.4vw,44px)}
   .t-copy .lead{font-size:13px;margin-top:12px}
   .t-copy .facts{margin-top:12px}
-  .t-cta{margin-top:16px}
+  .t-cta{margin-top:14px}
   .diff-pick{margin-top:8px;gap:6px}
+  .t-modes{margin-top:10px}
+  /* 기록이 길어 두 줄이 되어도 390×844에서 세로 스크롤이 생기지 않게 */
+  .t-best{margin-top:8px}
+  .t-reset{margin-top:2px;padding:2px 0}
   .dp-k{display:none}
   .dp-chip{padding:6px 11px}
   .dp-chip b{font-size:12.5px}
@@ -646,4 +654,30 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .screen[data-screen="title"] .t-reset{font-size:9.5px;margin-top:0}
   .screen[data-screen="title"] .t-top{padding:6px 0 0}
   .screen[data-screen="title"] .t-top .icon-btn{width:32px;height:32px}
+}
+
+/* ==========================================================================
+   와이드 PC(1500px+) — 사이드 카드를 넓히고 글자를 키워 멀리서도 읽히게
+   ========================================================================== */
+@media (min-width:1500px){
+  .play-shell{grid-template-columns:minmax(170px,254px) minmax(0,1160px) minmax(170px,254px)}
+  .side-panel{max-width:254px}
+  .pk-card{padding:13px 13px 11px;border-radius:17px}
+  .pk-h{font-size:13px;gap:6px;margin-bottom:7px}
+  .pk-ico{font-size:14px}
+  .pk-sub{font-size:10.5px;margin-bottom:7px}
+  .pk-rows{gap:5px}
+  .pk-f{padding:5px 8px;font-size:11px;border-radius:10px}
+  .pk-f b{font-size:11.5px}
+  .pk-prog-top b{font-size:18px}
+  .pk-prog-top span{font-size:12px}
+  .pk-stat{padding:4px 0;font-size:11px}
+  .pk-stat b{font-size:12.5px}
+  .pk-kv{padding:4px 0;font-size:11px}
+  .pk-kv b{font-size:12.5px}
+  .pk-key{min-height:20px;font-size:11px;gap:4px}
+  .pk-key span{font-size:10.5px}
+  .pk-key kbd{min-width:24px;font-size:10px;padding:1px 5px}
+  .prompt{font-size:16.5px;max-height:46px}
+  .pad-hint{font-size:11px;height:18px}
 }

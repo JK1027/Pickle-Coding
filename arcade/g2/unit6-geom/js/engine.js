@@ -857,7 +857,19 @@
       : '<div class="pk-f"><b>아직 없음</b><em>다리가 곧아요</em></div>';
   }
 
-  /* ------------------------------------------------------------------ 칩 */
+  /* ------------------------------------------------------------------ 칩
+     아래 칩은 캔버스 카드의 보조 탭 대상 — 모바일에서 한 줄에 들어가도록
+     '마름모 — 네 변이 모두 같다' 같은 설명 꼬리는 빼고 이름만 보인다.
+     ('합동 — RHA'·'합동 — RHS'처럼 앞머리가 겹치는 보기는 줄이지 않는다.) */
+  function chipShort(label) {
+    return String(label || '')
+      .replace('세 각의 이등분선 교점', '이등분선 교점')
+      .replace('삼각형 안쪽 중심', '안쪽 중심')
+      .replace('삼각형 안쪽 점', '안쪽 점')
+      .replace('삼각형 바깥 아래', '바깥 아래')
+      .replace('가장 긴 변 위', '긴 변 위')
+      .replace('빗변의 중점', '빗변 중점');
+  }
   function syncChips() {
     if (!el.chips || !S) return;
     var st = S.step;
@@ -867,13 +879,18 @@
       var spots = st.spots || [];
       cls = 'chips on' + (spots.length >= 3 ? ' three' : '');
       html = spots.map(function (p, i) {
-        return '<button class="chip" data-act="pin:' + esc(p.key) + '" type="button"><b>' + (i + 1) + '</b><span>' + esc(p.label) + '</span></button>';
+        return '<button class="chip" data-act="pin:' + esc(p.key) + '" type="button"><b>' + (i + 1) + '</b><span>' + esc(chipShort(p.label)) + '</span></button>';
       }).join('');
     } else {
       var list = optsOf(st);
       cls = 'chips on' + (list.length >= 3 ? ' three' : '');
+      var full = list.map(function (o) { return stripTags(o.label); });
+      var heads = full.map(function (s) { var k = s.indexOf(' — '); return k > -1 ? s.slice(0, k) : s; });
+      var headN = {};
+      heads.forEach(function (h) { headN[h] = (headN[h] || 0) + 1; });
       html = list.map(function (o, i) {
-        return '<button class="chip" data-act="opt:' + i + '" type="button"><b>' + (i + 1) + '</b><span>' + esc(stripTags(o.label)) + '</span></button>';
+        var lab = (full[i].indexOf(' — ') > -1 && headN[heads[i]] === 1) ? heads[i] : full[i];
+        return '<button class="chip" data-act="opt:' + i + '" type="button"><b>' + (i + 1) + '</b><span>' + esc(lab) + '</span></button>';
       }).join('');
     }
     var sig = st ? st.type + '|' + (st.opts ? st.opts.length : '') + '|' + (st.cards ? st.cards.length : '') + '|' + (st.spots ? st.spots.length : '') : '';
@@ -1492,7 +1509,12 @@
       writeFinalBest(); renderReport(); show('report');
     });
     el.btn_clear_home.addEventListener('click', function () { window.location.href = '../'; });
-    el.btn_report_again.addEventListener('click', function () { newRun('campaign', 0); });
+    el.btn_report_again.addEventListener('click', function () {
+      SFX.unlock();
+      /* 타임어택·무한·챌린지 리포트에서도 같은 모드로 다시 시작 — 수업 모드만 캠페인 첫 스테이지로 */
+      var m0 = (run && run.mode) ? run.mode : 'campaign';
+      newRun(m0, 0);
+    });
     el.btn_report_stage.addEventListener('click', function () { paintTitle(); show('title'); });
     el.btn_report_home.addEventListener('click', function () { window.location.href = '../'; });
     if (el.btn_sound) el.btn_sound.textContent = SFX.enabled() ? '🔊' : '🔇';

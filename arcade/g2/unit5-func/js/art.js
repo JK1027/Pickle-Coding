@@ -145,7 +145,6 @@
   function drawBoard(ctx, b, opts) {
     opts = opts || {};
     ctx.save();
-    shadow(ctx, 'rgba(31,71,110,.16)', 22, 10);
     var g = cachedGrad(ctx, rectKey('board', b), function (c2) {
       var g1 = c2.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
       g1.addColorStop(0, 'rgba(255,255,255,.90)');
@@ -153,10 +152,15 @@
       g1.addColorStop(1, 'rgba(255,252,244,.84)');
       return g1;
     });
+    /* 큰 사각형에 흐린 그림자(shadowBlur)를 쒸우는 대신 겹치지 않는 얇은 판 두 장으로 부드러운 그림자를 만든다 */
+    var rd = Math.min(24, b.w * 0.042);
+    ctx.fillStyle = 'rgba(31,71,110,.05)';
+    rr(ctx, b.x, b.y + 10, b.w, b.h, rd); ctx.fill();
+    ctx.fillStyle = 'rgba(31,71,110,.07)';
+    rr(ctx, b.x, b.y + 5, b.w, b.h, rd); ctx.fill();
     ctx.fillStyle = g;
-    rr(ctx, b.x, b.y, b.w, b.h, Math.min(24, b.w * 0.042));
+    rr(ctx, b.x, b.y, b.w, b.h, rd);
     ctx.fill();
-    noShadow(ctx);
     ctx.strokeStyle = 'rgba(255,255,255,.95)';
     ctx.lineWidth = 2.4; ctx.stroke();
     ctx.strokeStyle = 'rgba(210,224,238,.7)';
@@ -246,12 +250,13 @@
   /* --------------------------------------------------------- problem card */
   function drawProblemCard(ctx, r, label, opts) {
     opts = opts || {};
+    var prd = Math.min(15, r.h * 0.30);
     ctx.save();
-    shadow(ctx, 'rgba(31,71,110,.12)', 12, 4);
+    ctx.fillStyle = 'rgba(31,71,110,.05)';
+    rr(ctx, r.x, r.y + 4, r.w, r.h, prd); ctx.fill();
     ctx.fillStyle = opts.fill || 'rgba(255,253,247,.96)';
-    rr(ctx, r.x, r.y, r.w, r.h, Math.min(15, r.h * 0.30));
+    rr(ctx, r.x, r.y, r.w, r.h, prd);
     ctx.fill();
-    noShadow(ctx);
     ctx.strokeStyle = opts.stroke || '#ffe0a8';
     ctx.lineWidth = 1.6; ctx.stroke();
     ctx.restore();
@@ -302,7 +307,6 @@
 
     /* 유리 레이더 판 */
     ctx.save();
-    shadow(ctx, 'rgba(31,71,110,.16)', 16, 6);
     var gd = cachedGrad(ctx, rectKey('radar', r), function (c2) {
       var g1 = c2.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
       g1.addColorStop(0, 'rgba(250,254,255,.99)');
@@ -310,10 +314,14 @@
       g1.addColorStop(1, 'rgba(255,252,244,.99)');
       return g1;
     });
+    var rdr = Math.min(20, r.w * 0.05);
+    ctx.fillStyle = 'rgba(31,71,110,.05)';
+    rr(ctx, r.x, r.y + 6, r.w, r.h, rdr); ctx.fill();
+    ctx.fillStyle = 'rgba(31,71,110,.07)';
+    rr(ctx, r.x, r.y + 3, r.w, r.h, rdr); ctx.fill();
     ctx.fillStyle = gd;
-    rr(ctx, r.x, r.y, r.w, r.h, Math.min(20, r.w * 0.05));
+    rr(ctx, r.x, r.y, r.w, r.h, rdr);
     ctx.fill();
-    noShadow(ctx);
     ctx.strokeStyle = o.glow ? 'rgba(255,197,61,.95)' : 'rgba(255,214,120,.8)';
     ctx.lineWidth = o.glow ? 2.6 : 1.8;
     ctx.stroke();
@@ -601,12 +609,14 @@
 
     /* 식 표시 */
     var eqH = clamp(r.h * 0.34, 22, 36);
-    shadow(ctx, 'rgba(31,71,110,.12)', 10, 3);
+    var eqR = Math.min(11, eqH * 0.36);
+    ctx.fillStyle = 'rgba(31,71,110,.05)';
+    rr(ctx, r.x, r.y + 3, r.w, eqH, eqR); ctx.fill();
     ctx.fillStyle = 'rgba(255,253,244,.97)';
     ctx.strokeStyle = o.hitAll ? 'rgba(78,203,113,.95)' : 'rgba(255,214,120,.95)';
     ctx.lineWidth = o.hitAll ? 2.2 : 1.6;
-    rr(ctx, r.x, r.y, r.w, eqH, Math.min(11, eqH * 0.36));
-    ctx.fill(); noShadow(ctx); ctx.stroke();
+    rr(ctx, r.x, r.y, r.w, eqH, eqR);
+    ctx.fill(); ctx.stroke();
     mtx(ctx, 'LIVE', r.x + 7, r.y + eqH / 2 + 0.5, Math.max(7, Math.min(9, eqH * 0.30)), '#c3cfdc', 800, 'left', 'middle');
     var eq = eqString(o.a, o.b);
     var efs = Math.min(eqH * 0.62, 22);
@@ -993,10 +1003,12 @@
 
   function drawBossStrip(ctx, r, boss, t) {
     ctx.save();
-    shadow(ctx, 'rgba(31,71,110,.14)', 12, 4);
+    var brd = Math.min(13, r.h * 0.4);
+    ctx.fillStyle = 'rgba(31,71,110,.05)';
+    rr(ctx, r.x, r.y + 4, r.w, r.h, brd); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.95)';
-    rr(ctx, r.x, r.y, r.w, r.h, Math.min(13, r.h * 0.4));
-    ctx.fill(); noShadow(ctx);
+    rr(ctx, r.x, r.y, r.w, r.h, brd);
+    ctx.fill();
     ctx.strokeStyle = 'rgba(255,214,120,.95)';
     ctx.lineWidth = 1.4; ctx.stroke();
 

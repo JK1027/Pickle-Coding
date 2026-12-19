@@ -444,11 +444,18 @@
     };
   }
 
+  /* 점 표기(0.12̇) — 조합 문자(U+0307)를 되풀이되는 자리 뒤에 붙인다 */
+  function dotted(digits, dots) {
+    return '0.' + digits.map(function (d, i) {
+      return d + ((dots || []).indexOf(i) >= 0 ? '\u0307' : '');
+    }).join('');
+  }
+
   function genFrac(easy) {
     var t = pick(easy ? FRAC_TPL_EASY : FRAC_TPL);
     return {
       kind: 'frac', digits: t.digits.slice(), dots: t.dots.slice(), value: t.value.slice(),
-      prompt: '<span class="pl">0.' + t.digits.join('') + (t.dots.length ? '…' : '') + '</span> 분수로 조립하세요',
+      prompt: '<span class="pl">' + dotted(t.digits, t.dots) + '</span> 분수로 조립하세요',
       code: 'cycle-to-frac-denom'
     };
   }

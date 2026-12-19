@@ -117,6 +117,14 @@
     ctx.shadowOffsetY = offY === undefined ? 8 : offY;
   }
   function noShadow(ctx) { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; }
+  /* blur 없는 딱 떨어지는 아래 그림자 — 매 프레임 shadowBlur 를 쓰는 대신 납작한 판을 하나 더 그린다 */
+  function plateShadow(ctx, x, y, w, h, r, off, color) {
+    ctx.save();
+    ctx.fillStyle = color || 'rgba(31,71,110,.10)';
+    rr(ctx, x, y + off, w, h, r);
+    ctx.fill();
+    ctx.restore();
+  }
 
   /* -------------------------------------------------------------- backdrop */
   function drawBackdrop(ctx, w, h, tall, t, opts) {
@@ -458,15 +466,15 @@
       var r = rects[i];
       var active = opts.hl === i;
       var bad = opts.bad === i;
+      var brad = Math.min(20, r.w * 0.1);
+      plateShadow(ctx, r.x, r.y, r.w, r.h, brad, active ? 8 : 6, bad ? 'rgba(226,87,111,.20)' : 'rgba(31,71,110,.11)');
       ctx.save();
-      shadow(ctx, bad ? 'rgba(226,87,111,.28)' : 'rgba(31,71,110,.16)', active ? 22 : 14, active ? 10 : 6);
       var g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
       g.addColorStop(0, '#ffffff');
       g.addColorStop(1, bad ? '#fff0f3' : (i === 0 ? '#eefcf6' : '#fff8e8'));
       ctx.fillStyle = g;
-      rr(ctx, r.x, r.y, r.w, r.h, Math.min(20, r.w * 0.1));
+      rr(ctx, r.x, r.y, r.w, r.h, brad);
       ctx.fill();
-      noShadow(ctx);
       ctx.strokeStyle = bad ? '#ffb3c1' : (active ? cols[i] : (i === 0 ? '#bfe9cf' : '#ffe0a8'));
       ctx.lineWidth = active ? 3 : 2;
       ctx.stroke();
@@ -601,11 +609,11 @@
       var marked = !!state.dots[i];
       var r = { x: px, y: top, w: plateW, h: plateH };
       hit.push({ id: 'digit', i: i, x: r.x, y: r.y, w: r.w, h: r.h });
+      var pr = Math.min(14, plateW * 0.22);
+      plateShadow(ctx, r.x, r.y, r.w, r.h, pr, Math.max(3, plateW * 0.07), marked ? 'rgba(226,87,111,.22)' : 'rgba(31,71,110,.10)');
       ctx.save();
-      shadow(ctx, marked ? 'rgba(226,87,111,.28)' : 'rgba(31,71,110,.16)', 12, 5);
       ctx.fillStyle = marked ? '#fff4f7' : '#ffffff';
-      rr(ctx, r.x, r.y, r.w, r.h, Math.min(14, plateW * 0.22)); ctx.fill();
-      noShadow(ctx);
+      rr(ctx, r.x, r.y, r.w, r.h, pr); ctx.fill();
       ctx.strokeStyle = marked ? '#ff9db0' : '#dfe8f2';
       ctx.lineWidth = marked ? 2.4 : 1.6; ctx.stroke();
       ctx.restore();
@@ -640,7 +648,7 @@
     /* 확인 버튼 */
     var btnW = Math.min(tray.w * 0.62, 260), btnH = Math.max(40, Math.min(50, tray.h * 0.22));
     var btn = { x: tray.x + (tray.w - btnW) / 2, y: tray.y + tray.h + Math.max(16, tray.h * 0.09), w: btnW, h: btnH };
-    hit.push({ id: 'confirm', rect: btn });
+    hit.push({ id: 'confirm', x: btn.x, y: btn.y, w: btn.w, h: btn.h });
     drawBtn(ctx, btn, '확인', 'check', state.nudge ? 1 : 0);
     return { hit: hit, confirm: btn };
   }
@@ -662,14 +670,16 @@
 
   function drawPlainBtn(ctx, r, label, kind, active) {
     ctx.save();
-    shadow(ctx, 'rgba(31,71,110,.12)', 10, 4);
+    var rad = Math.min(12, r.h * 0.28);
+    var off = Math.max(2, Math.min(4, r.h * 0.09));
+    ctx.fillStyle = kind === 'key' ? '#dfe8f2' : '#ffe6b0';
+    rr(ctx, r.x, r.y + off, r.w, r.h, rad); ctx.fill();
     ctx.fillStyle = kind === 'key' ? '#ffffff' : (active ? '#fff8e6' : '#ffffff');
-    rr(ctx, r.x, r.y, r.w, r.h, Math.min(12, r.h * 0.28)); ctx.fill();
-    noShadow(ctx);
+    rr(ctx, r.x, r.y, r.w, r.h - off, rad); ctx.fill();
     ctx.strokeStyle = kind === 'key' ? '#dfe8f2' : '#ffe0a8';
     ctx.lineWidth = 1.6; ctx.stroke();
     var fs = Math.min(r.h * 0.44, r.w * 0.4);
-    mtx(ctx, label, r.x + r.w / 2, r.y + r.h / 2 + 1, fs, '#22314a', 900, 'center', 'middle');
+    mtx(ctx, label, r.x + r.w / 2, r.y + (r.h - off) / 2 + 1, fs, '#22314a', 900, 'center', 'middle');
     ctx.restore();
   }
 
@@ -779,14 +789,14 @@
       var r = L.cards[i];
       var sel = String(state.den) === ['9', '90', '99'][i];
       hit.push({ id: 'den', v: [9, 90, 99][i], x: r.x, y: r.y, w: r.w, h: r.h });
+      var crad = Math.min(12, r.h * 0.3);
+      plateShadow(ctx, r.x, r.y, r.w, r.h, crad, Math.max(2, Math.min(5, r.h * 0.12)), sel ? 'rgba(224,163,0,.28)' : 'rgba(31,71,110,.10)');
       ctx.save();
-      shadow(ctx, sel ? 'rgba(224,163,0,.35)' : 'rgba(31,71,110,.14)', sel ? 16 : 10, sel ? 6 : 4);
       var gg = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
       if (sel) { gg.addColorStop(0, '#ffe27a'); gg.addColorStop(1, '#ffc53d'); }
       else { gg.addColorStop(0, '#fffef8'); gg.addColorStop(1, '#fff3d6'); }
       ctx.fillStyle = gg;
-      rr(ctx, r.x, r.y, r.w, r.h, Math.min(12, r.h * 0.3)); ctx.fill();
-      noShadow(ctx);
+      rr(ctx, r.x, r.y, r.w, r.h, crad); ctx.fill();
       ctx.strokeStyle = sel ? '#e0a300' : '#ffe0a8';
       ctx.lineWidth = sel ? 2.4 : 1.6; ctx.stroke();
       ctx.restore();
@@ -907,15 +917,16 @@
       var r = L.rects[i];
       var ok = state.ok === i, bad = state.bad === i, sel = state.sel === i;
       hit.push({ id: 'choice', i: i, x: r.x, y: r.y, w: r.w, h: r.h });
+      var cdr = Math.min(16, r.h * 0.28);
+      plateShadow(ctx, r.x, r.y, r.w, r.h, cdr, Math.max(3, Math.min(6, r.h * 0.05)),
+        bad ? 'rgba(226,87,111,.20)' : (ok ? 'rgba(47,191,160,.22)' : 'rgba(31,71,110,.10)'));
       ctx.save();
-      shadow(ctx, bad ? 'rgba(226,87,111,.28)' : (ok ? 'rgba(47,191,160,.3)' : 'rgba(31,71,110,.13)'), 14, 6);
       var g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
       if (ok) { g.addColorStop(0, '#f4fffb'); g.addColorStop(1, '#ddf8ee'); }
       else if (bad) { g.addColorStop(0, '#fff6f8'); g.addColorStop(1, '#ffe3e9'); }
       else { g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#fbfdff'); }
       ctx.fillStyle = g;
-      rr(ctx, r.x, r.y, r.w, r.h, Math.min(16, r.h * 0.28)); ctx.fill();
-      noShadow(ctx);
+      rr(ctx, r.x, r.y, r.w, r.h, cdr); ctx.fill();
       ctx.strokeStyle = ok ? '#7fd9c2' : (bad ? '#ffb3c1' : (sel ? '#ffc53d' : '#e3ecf5'));
       ctx.lineWidth = sel || ok || bad ? 2.4 : 1.6; ctx.stroke();
       ctx.restore();
@@ -1012,9 +1023,9 @@
       ctx.restore();
     }
 
-    /* 램프 배지 */
+    /* 램프 배지 — 짧은 그림 높이에서도 아래가 잘리지 않게 안쪽에 붙인다 */
     var bw = Math.min(w * 0.3, 132), bh = Math.max(24, s * 0.062);
-    var bx = w * 0.5 - bw / 2, by = h * 0.90;
+    var bx = w * 0.5 - bw / 2, by = Math.min(h * 0.90, h - bh - Math.max(5, h * 0.03));
     ctx.save();
     shadow(ctx, 'rgba(31,71,110,.16)', 14, 6);
     ctx.fillStyle = 'rgba(255,255,255,.95)';

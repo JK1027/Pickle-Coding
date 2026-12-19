@@ -280,26 +280,27 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 
 
 /* --------------------------------------------------------- 스테이지 배너 */
+/* 무대 배너 — 스캔 패널·소수판·트레이를 가리지 않게 캔버스 맨 위 가장자리에 작게 띄운다 */
 .stage-banner{
-  position:absolute;left:50%;top:11%;transform:translate(-50%,-46%) scale(.92);z-index:9;
-  display:flex;align-items:center;gap:10px;padding:12px 22px;border-radius:999px;pointer-events:none;
+  position:absolute;left:50%;top:1%;transform:translate(-50%,0) scale(.92);z-index:9;
+  display:flex;align-items:center;gap:8px;padding:6px 16px;border-radius:999px;pointer-events:none;
   background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(255,250,236,.97));
-  border:2.5px solid #ffe0a0;box-shadow:0 10px 26px rgba(120,90,20,.22),0 4px 0 #ffe6b0;
-  opacity:0;transition:none;
+  border:2px solid #ffe0a0;box-shadow:0 8px 20px rgba(120,90,20,.20),0 3px 0 #ffe6b0;
+  opacity:0;transition:none;max-width:calc(100% - 16px);
 }
-.stage-banner b{font-size:22px;color:#c48d00;font-weight:900;line-height:1}
-.stage-banner span{font-size:16px;font-weight:900;color:var(--pk-ink);letter-spacing:-.02em;white-space:nowrap}
-.stage-banner.on{animation:bannerIn 1.9s cubic-bezier(.2,.9,.3,1) both}
+.stage-banner b{font-size:16px;color:#c48d00;font-weight:900;line-height:1}
+.stage-banner span{font-size:13px;font-weight:900;color:var(--pk-ink);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.stage-banner.on{animation:bannerIn 1.5s cubic-bezier(.2,.9,.3,1) both}
 @keyframes bannerIn{
-  0%{opacity:0;transform:translate(-50%,-30%) scale(.86)}
-  14%{opacity:1;transform:translate(-50%,-50%) scale(1)}
-  74%{opacity:1;transform:translate(-50%,-50%) scale(1)}
-  100%{opacity:0;transform:translate(-50%,-64%) scale(.98)}
+  0%{opacity:0;transform:translate(-50%,-8px) scale(.86)}
+  14%{opacity:1;transform:translate(-50%,0) scale(1)}
+  74%{opacity:1;transform:translate(-50%,0) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-8px) scale(.98)}
 }
 @media (max-width:560px){
-  .stage-banner{padding:9px 16px;gap:8px}
-  .stage-banner b{font-size:18px}
-  .stage-banner span{font-size:13.5px}
+  .stage-banner{padding:4px 12px;gap:6px}
+  .stage-banner b{font-size:14px}
+  .stage-banner span{font-size:12px}
 }
 
 /* --------------------------------------------------------- 클리어 축하 */

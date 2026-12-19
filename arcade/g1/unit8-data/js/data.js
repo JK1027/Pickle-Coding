@@ -173,10 +173,10 @@
           card: {
             type: 'claim',
             lead: '계급 10 이상 20 미만 · 20 이상 30 미만',
-            claims: ['20은 10 이상 20 미만 칸에 들어간다', '20은 20 이상 30 미만 칸에 들어간다'],
+            claims: ['20은 20 이상 30 미만 칸에 들어간다', '20은 10 이상 20 미만 칸에 들어간다'],
             groups: []
           },
-          spots: [{ c: 0 }, { c: 1 }],
+          spots: [{ c: 1 }, { c: 0 }],
           answer: 0,
           code: 'boundary-eq'
         }
@@ -367,13 +367,13 @@
           card: {
             type: 'claim',
             lead: 'A반 40명 중 12명 · B반 20명 중 8명이 만족',
-            claims: ['A반이 만족 비율이 더 높다', 'B반이 만족 비율이 더 높다'],
+            claims: ['B반이 만족 비율이 더 높다', 'A반이 만족 비율이 더 높다'],
             groups: [
               { name: 'A반', n: 40, hit: 12, color: 'sky' },
               { name: 'B반', n: 20, hit: 8, color: 'violet' }
             ]
           },
-          spots: [{ c: 0 }, { c: 1 }],
+          spots: [{ c: 1 }, { c: 0 }],
           answer: 0,
           code: 'count-vs-rate'
         },
@@ -506,10 +506,10 @@
               { stem: '1', leaves: [2, 5, 8] },
               { stem: '2', leaves: [1, 4] }
             ],
-            claims: ['15', '51', '105'],
+            claims: ['51', '15', '105'],
             groups: []
           },
-          spots: [{ c: 0 }, { c: 1 }, { c: 2 }],
+          spots: [{ c: 1 }, { c: 0 }, { c: 2 }],
           answer: 0,
           code: 'stem-leaf-swap'
         },
@@ -524,10 +524,10 @@
               { stem: '1', leaves: [2, 5] },
               { stem: '2', leaves: [1, 4] }
             ],
-            claims: ['7개', '8개', '9개'],
+            claims: ['8개', '7개', '9개'],
             groups: []
           },
-          spots: [{ c: 0 }, { c: 1 }, { c: 2 }],
+          spots: [{ c: 1 }, { c: 0 }, { c: 2 }],
           answer: 0,
           code: 'stem-count'
         }
@@ -562,10 +562,10 @@
           card: {
             type: 'claim',
             lead: '계급 20 ~ 30, 30 ~ 40, 40 ~ 50',
-            claims: ['10', '20', '30'],
+            claims: ['20', '10', '30'],
             groups: []
           },
-          spots: [{ c: 0 }, { c: 1 }, { c: 2 }],
+          spots: [{ c: 1 }, { c: 0 }, { c: 2 }],
           answer: 0,
           code: 'class-size'
         },
@@ -646,10 +646,10 @@
           card: {
             type: 'claim',
             lead: '다각형의 양 끝을 닫는 값',
-            claims: ['0', '전체 도수', '가장 큰 도수'],
+            claims: ['전체 도수', '0', '가장 큰 도수'],
             groups: []
           },
-          spots: [{ c: 0 }, { c: 1 }, { c: 2 }],
+          spots: [{ c: 1 }, { c: 0 }, { c: 2 }],
           answer: 0,
           code: 'polygon-close'
         }
@@ -666,10 +666,10 @@
           card: {
             type: 'claim',
             lead: '상대도수 = 도수 ÷ 총도수',
-            claims: ['0.3', '0.6', '3'],
+            claims: ['0.6', '0.3', '3'],
             groups: []
           },
-          spots: [{ c: 0 }, { c: 1 }, { c: 2 }],
+          spots: [{ c: 1 }, { c: 0 }, { c: 2 }],
           answer: 0,
           code: 'rel-wrong'
         },
@@ -739,13 +739,13 @@
           card: {
             type: 'claim',
             lead: 'A반 50명 중 10명 · B반 20명 중 8명이 만족',
-            claims: ['A반이 만족 비율이 더 높다', 'B반이 만족 비율이 더 높다'],
+            claims: ['B반이 만족 비율이 더 높다', 'A반이 만족 비율이 더 높다'],
             groups: [
               { name: 'A반', n: 50, hit: 10, color: 'sky' },
               { name: 'B반', n: 20, hit: 8, color: 'violet' }
             ]
           },
-          spots: [{ c: 0 }, { c: 1 }],
+          spots: [{ c: 1 }, { c: 0 }],
           answer: 0,
           code: 'count-vs-rate'
         },
@@ -821,16 +821,19 @@
 
   /* 계급값 오류 */
   function genClassValue(lv) {
-    var n = 4, rows = [], start = 10, width = lv === 1 ? 10 : 10, bad = rnd(1, 3);
+    var n = 4, rows = [], start = 10, width = 10, bad = rnd(0, 3);
     for (var i = 0; i < n; i++) {
       var f = start + i * width, t = f + width;
       rows.push([f + ' ~ ' + t, String(rnd(2, 7)), i === bad ? String(t) : String((f + t) / 2)]);
     }
+    /* 계급값 칸 네 곳 모두 탭 대상 — 정답을 앞에 두고 나머지는 화면 순서대로 */
+    var spots = [{ r: bad, c: 2 }];
+    for (var k = 0; k < n; k++) if (k !== bad) spots.push({ r: k, c: 2 });
     return {
       kind: 'card', ask: 'wrong',
       prompt: '<b>계급값</b>이 틀린 칸 하나를 찾아 도장을 찍으세요',
       card: { type: 'table', head: ['계급', '도수', '계급값'], rows: rows, foot: '계급값 = 양 끝값의 평균' },
-      spots: [{ r: bad, c: 2 }], answer: 0, code: 'class-value'
+      spots: spots, answer: 0, code: 'class-value'
     };
   }
 
@@ -857,7 +860,7 @@
       kind: 'card', ask: 'wrong',
       prompt: '<b>상대도수</b>가 틀린 칸 하나를 찾아 도장을 찍으세요',
       card: { type: 'table', head: ['계급', '도수', '상대도수'], rows: rows, foot: '총도수 ' + total },
-      spots: [{ r: bad, c: 2 }, { r: (bad + 1) % 4, c: 2 }, { r: (bad + 2) % 4, c: 2 }],
+      spots: [{ r: bad, c: 2 }].concat([0, 1, 2, 3].filter(function (kk) { return kk !== bad; }).map(function (kk) { return { r: kk, c: 2 }; })),
       answer: 0, code: 'rel-wrong'
     };
   }
@@ -875,7 +878,8 @@
       kind: 'card', ask: 'wrong',
       prompt: '표의 <b>합계 칸</b>을 검사하세요 — 위조된 곳에 도장!',
       card: { type: 'table', head: ['계급', '도수', '상대도수'], rows: rows, foot: '합계 ' + total + '  |  ' + (lv === 1 ? '100' : (Math.random() < 0.5 ? '1.2' : '100')) },
-      spots: [{ foot: true }], answer: 0, code: 'relative-sum-100'
+      spots: [{ foot: true }].concat([0, 1, 2, 3].map(function (kk) { return { r: kk, c: 2 }; })),
+      answer: 0, code: 'relative-sum-100'
     };
   }
 
@@ -888,7 +892,7 @@
       kind: 'card', ask: 'wrong',
       prompt: '세로축이 수상한 그래프 — <b>위조된 곳</b>에 도장!',
       card: { type: 'bars', labels: labels, values: vals, clipped: true, line: false, foot: '세로축 ' + rnd(1, 3) + '에서 시작' },
-      spots: [{ axis: true }, { i: bad }, { i: (bad + 1) % 4 }],
+      spots: [{ axis: true }].concat([0, 1, 2, 3].map(function (kk) { return { i: kk }; })),
       answer: 0, code: 'axis-clip'
     };
   }
@@ -959,7 +963,7 @@
       kind: 'card', ask: 'wrong',
       prompt: '도수분포다각형 보고서 — 위조된 곳에 도장!',
       card: { type: 'bars', labels: ['0~10', '10~20', '20~30', '30~40', '40~50'], values: vals, line: true, clipped: false, foot: '양 끝 계급의 도수는 0' },
-      spots: [{ end: true }, { i: 1 }, { i: 3 }],
+      spots: [{ end: true }].concat([0, 1, 2, 3, 4].map(function (kk) { return { i: kk }; }), [{ axis: true }]),
       answer: 0, code: 'polygon-close'
     };
   }
@@ -976,15 +980,22 @@
     var target = rnd(1, 2);
     var row = rows[target];
     var last = row.leaves[row.leaves.length - 1];
-    var wrongLeaf = Math.max(0, Math.min(last - 1, rnd(0, lv === 1 ? 1 : 2)));
+    /* 1단계는 맨 앞(0·1)이라 한눈에 보이고, 2단계는 두 잎 사이 값이라 순서를 따져야 찾는다 */
+    var wrongLeaf;
+    if (lv === 1) wrongLeaf = Math.max(0, Math.min(last - 1, rnd(0, 1)));
+    else wrongLeaf = Math.max(row.leaves[0] || 0, Math.min(last - 1, rnd(row.leaves[0] || 0, last - 1)));
     if (wrongLeaf >= last) wrongLeaf = Math.max(0, last - 1);
     row.leaves.push(wrongLeaf);
+    /* 모든 잎이 탭 대상 — 순서가 흐트러진 마지막 잎이 정답, 나머지는 오답 피드백용 */
+    var spots = [{ r: target, k: row.leaves.length - 1 }];
+    rows.forEach(function (o, ri) {
+      o.leaves.forEach(function (_, k) { if (!(ri === target && k === o.leaves.length - 1)) spots.push({ r: ri, k: k }); });
+    });
     return {
       kind: 'card', ask: 'wrong',
       prompt: '위조된 줄기와 잎 그림 — <b>순서가 흐트러진 잎</b> 하나에 도장을 찍으세요',
       card: { type: 'leaf', rows: rows },
-      /* 방금 뒤에 붙인 잎 = 마지막 칸 */
-      spots: [{ r: target, k: rows[target].leaves.length - 1 }],
+      spots: spots,
       answer: 0, code: 'stem-leaf-swap'
     };
   }

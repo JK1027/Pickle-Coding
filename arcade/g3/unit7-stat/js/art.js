@@ -212,7 +212,8 @@
     var inner = { x: b.x + pad, y: b.y + pad, w: b.w - pad * 2, h: b.h - pad * 2 };
     var headH = 11;
     inner.y += headH; inner.h -= headH;
-    var feedH = clamp(b.h * 0.058, 24, 38);
+    /* 피드백 카드 자리 — 좁은(세로) 화면에서는 카드 글이 두세 줄이라 높이가 커서, 그만큼 넉넉히 비워 둔다 */
+    var feedH = tall ? clamp(b.h * 0.105, 44, 66) : clamp(b.h * 0.062, 24, 44);
     inner.h -= feedH;
     var gap = clamp(inner.h * 0.018, 4, 9);
     var plates = (kind === 'plates');
@@ -517,14 +518,16 @@
       if (sum === 0) ltxt(ctx, labels, '균형! 편차의 합 = 0', c.x + c.w / 2, c.y + c.h - 14, 11, GREEN_D, 900, 'center');
       else ltxt(ctx, labels, '위아래 막대의 합을 0으로', c.x + c.w / 2, c.y + c.h - 14, 10, DIM, 700, 'center');
     } else {
+      /* 좁은 콘솔 — 작은 제목(CONSOLE · 평균선)과 겹치지 않게 이름표를 값 왼쪽에 나란히 둔다 */
       var topY = c.y + c.h * 0.30;
-      blockLabel(ctx, labels, '평균선', c.x + 14, topY - 16, 9.5, DIM);
-      ltxt(ctx, labels, D.fmtNum(mean), c.x + 14, topY + 10, 21, GOLD_D, 900);
+      var valY = topY + 10;
+      var wMeanLbl = ltxt(ctx, labels, '평균선', c.x + 14, valY, 9.5, DIM, 800);
+      ltxt(ctx, labels, D.fmtNum(mean), c.x + 14 + wMeanLbl + 6, valY, 21, GOLD_D, 900);
       var sx = c.x + c.w * 0.52;
-      blockLabel(ctx, labels, '편차의 합', sx, topY - 16, 9.5, DIM);
-      ltxt(ctx, labels, sumTxt(sum), sx, topY + 10, 21, sum === 0 ? GREEN_D : (sum > 0 ? TEAL_D : ROSE_D), 900);
+      var wSumLbl = ltxt(ctx, labels, '편차의 합', sx, valY, 9.5, DIM, 800);
+      ltxt(ctx, labels, sumTxt(sum), sx + wSumLbl + 6, valY, 21, sum === 0 ? GREEN_D : (sum > 0 ? TEAL_D : ROSE_D), 900);
       drawBeam(ctx, c.x + c.w * 0.5, c.y + c.h - 28, Math.min(c.w * 0.62, 190), sum);
-      if (sum === 0) ltxt(ctx, labels, '균형! 편차의 합 = 0', c.x + c.w - 12, c.y + 18, 10, GREEN_D, 900, 'right');
+      if (sum === 0) ltxt(ctx, labels, '균형! 편차의 합 = 0', c.x + c.w - 12, c.y + 16, 10, GREEN_D, 900, 'right');
     }
   }
   function sumTxt(sum) {
@@ -1649,6 +1652,22 @@
     });
     /* 평균선 */
     var mx = X(grp.mean);
+    /* 흩어짐 띠 — 평균 ± 표준편차 구간을 옅게 칠해 두 반의 폭을 눈으로 보여 준다 */
+    var bandTop = pr.y + clamp(pr.h * 0.24, 30, 70);
+    var bx0 = Math.max(pr.x + 8, X(grp.mean - grp.sd)), bx1 = Math.min(pr.x + pr.w - 8, X(grp.mean + grp.sd));
+    if (bx1 > bx0 + 4) {
+      ctx.save();
+      ctx.fillStyle = state === 'ok' ? 'rgba(47,159,160,.14)' : (state === 'bad' ? 'rgba(226,87,111,.09)' : 'rgba(47,159,160,.09)');
+      rr(ctx, bx0, bandTop, bx1 - bx0, Math.max(8, ay - bandTop), Math.min(10, (bx1 - bx0) * 0.08));
+      ctx.fill();
+      ctx.setLineDash([3, 3]);
+      ctx.strokeStyle = state === 'ok' ? 'rgba(31,149,128,.55)' : (state === 'bad' ? 'rgba(226,87,111,.5)' : 'rgba(47,159,160,.42)');
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(bx0, bandTop); ctx.lineTo(bx0, ay); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx1, bandTop); ctx.lineTo(bx1, ay); ctx.stroke();
+      ctx.restore();
+      ltxt(ctx, labels, '평균 ± 표준편차', clamp((bx0 + bx1) / 2, pr.x + 56, pr.x + pr.w - 56), bandTop + 11, clamp(headFs * 0.66, 8, 9.5), state === 'ok' ? GREEN_D : '#2f7f80', 700, 'center');
+    }
     ctx.save(); ctx.setLineDash([4, 3]);
     ctx.beginPath(); ctx.moveTo(mx, ay - clamp(pr.h * 0.40, 26, 46)); ctx.lineTo(mx, ay + 3);
     ctx.strokeStyle = '#d99a00'; ctx.lineWidth = 1.8; ctx.stroke(); ctx.restore();
@@ -1657,8 +1676,8 @@
     for (var di = 0; di < grp.data.length; di++) {
       var v = grp.data[di];
       var lay = used[v] || 0; used[v] = lay + 1;
-      var px = X(v), py = ay - 9 - lay * 8.5;
-      ctx.beginPath(); ctx.arc(px, py, Math.max(3.2, pr.h * 0.032), 0, Math.PI * 2);
+      var px = X(v), py = ay - 9 - lay * clamp(pr.h * 0.034, 8.5, 10.5);
+      ctx.beginPath(); ctx.arc(px, py, Math.max(3.2, pr.h * 0.034), 0, Math.PI * 2);
       ctx.fillStyle = state === 'ok' ? TEAL_D : (state === 'bad' ? ROSE : '#2f9fa0'); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
     }

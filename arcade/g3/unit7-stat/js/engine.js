@@ -1549,6 +1549,7 @@
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + save.challenge.solved + '문항</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 관측 보드를 켜 보세요.';
     el.btn_continue.style.display = ps > 0 ? '' : 'none';
+    el.btn_continue.textContent = ps >= stageList().length ? '처음부터 다시' : '이어하기';
     sizeTitle();
   }
 
@@ -1633,8 +1634,11 @@
       '<div><span>콤보</span><b>' + S.combo + '</b></div>' +
       '<div><span>전원</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.btn_pause_sound.textContent = SFX.enabled() ? '소리 끄기' : '소리 켜기';
+    el.btn_pause_restart.textContent = mode === 'campaign' ? '이 스테이지 다시' : '처음부터 다시';
     if (SFX.bgmStop) SFX.bgmStop();
     SFX.play('pause');
+    /* 키보드 사용자 — Enter·Space가 바로 '계속하기'로 가도록 포커스를 옮긴다 */
+    if (el.btn_resume && el.btn_resume.focus) { try { el.btn_resume.focus({ preventScroll: true }); } catch (e) { el.btn_resume.focus(); } }
   }
 
   function closePause() {
@@ -1643,6 +1647,7 @@
     if (run.pauseStart) { run.pauseMs += now() - run.pauseStart; run.pauseStart = 0; }
     S.lastWall = now();   /* 60초 타임어택 벽시계 — 멈춰 있던 시간을 빼고 지금부터 다시 센다 */
     el.pause.classList.remove('on');
+    if (el.btn_resume && document.activeElement === el.btn_resume) { try { el.btn_resume.blur(); } catch (e) {} }
     lastTs = 0;
     if (screen === 'play' && SFX.bgmStart) SFX.bgmStart();
   }
@@ -1784,7 +1789,7 @@
       if (e.repeat && (k === 'Enter' || k === ' ')) { e.preventDefault(); return; }
       if (lk === 'm') { if (!e.repeat) toggleSound(); return; }
       if (k === 'Escape') {
-        if (el.help.classList.contains('on')) { el.help.classList.remove('on'); return; }
+        if (el.help.classList.contains('on')) { closeHelp(); return; }
         if (screen === 'play') { if (S && S.paused) closePause(); else openPause(); return; }
         if (screen === 'intro') { show('title'); return; }
         if (screen === 'records') { paintTitle(); show('title'); return; }
@@ -1792,7 +1797,7 @@
       }
       /* 도움말이 열려 있으면 Enter는 도움말만 닫는다(뒤의 타이틀·인트로로 새지 않게) */
       if (el.help.classList.contains('on')) {
-        if (k === 'Enter') { e.preventDefault(); el.help.classList.remove('on'); }
+        if (k === 'Enter') { e.preventDefault(); closeHelp(); }
         return;
       }
       if (el.pause.classList.contains('on')) {
@@ -1850,8 +1855,8 @@
         if (k === 'Enter' || k === ' ') { e.preventDefault(); /* 판단 카드는 번호로 고른다 */ }
       }
     });
-    el.btn_help_close && el.btn_help_close.addEventListener('click', function () { el.help.classList.remove('on'); });
-    el.btn_how && el.btn_how.addEventListener('click', function () { el.help.classList.add('on'); });
+    el.btn_help_close && el.btn_help_close.addEventListener('click', closeHelp);
+    el.btn_how && el.btn_how.addEventListener('click', openHelp);
     el.btn_sound && el.btn_sound.addEventListener('click', toggleSound);
     /* HTML 버튼·모드 카드·단계 칩·뒤로 가기 클릭 효과음 (조작 칩은 각 동작이 자기 소리를 낸다) */
     document.addEventListener('click', function (e) {
@@ -1863,6 +1868,17 @@
       SFX.unlock();
       SFX.play('click');
     }, true);
+  }
+
+  function openHelp() {
+    if (!el.help) return;
+    el.help.classList.add('on');
+    if (el.btn_help_close && el.btn_help_close.focus) { try { el.btn_help_close.focus({ preventScroll: true }); } catch (e) { el.btn_help_close.focus(); } }
+  }
+  function closeHelp() {
+    if (!el.help) return;
+    el.help.classList.remove('on');
+    if (el.btn_help_close && document.activeElement === el.btn_help_close) { try { el.btn_help_close.blur(); } catch (e) {} }
   }
 
   function toggleSound() {

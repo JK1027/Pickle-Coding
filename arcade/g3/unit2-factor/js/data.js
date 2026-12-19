@@ -373,6 +373,15 @@
     2: ['(x + 3)^2', '(2x + 1)^2', '(√3 + √2)(√3 − √2)', 'x^2 + 6x + 9', 'x^2 − x − 6']
   };
 
+  /* 선택지·조각 순서 섞기 — 고정 문항의 정답이 늘 첫 번째 자리에 오지 않게 엔진이 쓴다 */
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
   /* ------------------------------------------------------------- 게임 메타 */
   var DATA = {
     unit: 'g3.2',
@@ -385,7 +394,7 @@
     stages: STAGES,
     STAGES_EASY: STAGES_EASY, TOTAL_EASY: TOTAL_EASY,
     stagesFor: stagesFor, tierInfo: tierInfo, tiers: LEVELS,
-    easyPool: EASY_POOL, challengeKeys: CHALLENGE_KEYS,
+    easyPool: EASY_POOL, challengeKeys: CHALLENGE_KEYS, shuffle: shuffle,
     codes: CODES
   };
 

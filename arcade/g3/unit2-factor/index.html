@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fff6e2">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff6e2'/%3E%3Ctext x='16' y='21' font-size='15' font-family='sans-serif' font-weight='700' fill='%2322314a' text-anchor='middle'%3Ex%C2%B2%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../css/arcade.css?v=20">
-<link rel="stylesheet" href="./park.css?v=4">
+<link rel="stylesheet" href="./park.css?v=5">
 </head>
 <body>
 
@@ -114,15 +114,15 @@
           <button class="icon-btn" id="btn-pause" aria-label="일시정지">⏸</button>
         </div>
 
-        <div class="play-head">
+        <div class="play-head" id="play-head">
           <p class="prompt" id="prompt" aria-live="polite"></p>
           <div class="timerbar" id="timerbar"><i id="timerfill"></i></div>
+          <div class="stage-banner" id="stage-banner" aria-hidden="true"><b>①</b><span>다항식의 곱셈</span></div>
         </div>
 
         <div class="cabinet" id="cabinet">
           <div class="canvas-wrap" id="wrap">
             <canvas id="cv" role="img" aria-label="전개 크러셔 · 인수분해 머지 게임 화면: 수정 광산 성형 공방의 조리대, 빔 크러셔, 식 카드, 조각 격자, 결과 접시, 괄호 조각 홈, 성문 타워"></canvas>
-            <div class="stage-banner" id="stage-banner" aria-hidden="true"><b>①</b><span>다항식의 곱셈</span></div>
             <div class="feed" id="feed"></div>
           </div>
         </div>
@@ -262,9 +262,9 @@
 
 <script src="../../js/save.js?v=2"></script>
 <script src="../../js/report.js?v=19"></script>
-<script src="./js/data.js?v=2"></script>
-<script src="./js/art.js?v=2"></script>
+<script src="./js/data.js?v=3"></script>
+<script src="./js/art.js?v=3"></script>
 <script src="./js/audio.js?v=1"></script>
-<script src="./js/engine.js?v=6"></script>
+<script src="./js/engine.js?v=7"></script>
 </body>
 </html>

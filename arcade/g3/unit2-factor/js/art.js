@@ -14,8 +14,9 @@
 
   /* --------------------------------------------------------------- 배경 */
   A.bg = { wide: img(BASE + 'bg-wide.jpg'), tall: img(BASE + 'bg-tall.jpg'), okW: false, okT: false, tried: 0 };
-  A.bg.wide.onload = function () { A.bg.okW = true; };
-  A.bg.tall.onload = function () { A.bg.okT = true; };
+  A.bg.wide.onload = function () { A.bg.okW = true; A.bgCache = null; };
+  A.bg.tall.onload = function () { A.bg.okT = true; A.bgCache = null; };
+  A.bgCache = null;
 
   /* 이미지 공간 앵커 — 배경 그림에서의 작업대 높이(0~1) */
   A.ANCH = {
@@ -151,13 +152,17 @@
       ctx.translate(-o.x, -o.y);
     }
     if (o.glow) {
+      /* shadowBlur 대신 겹친 반투명 테를 3장 — 같은 발광을 blur 부하 없이 */
       ctx.save();
-      ctx.shadowColor = t.glow;
-      ctx.shadowBlur = 14 + 12 * o.glow;
-      ctx.globalAlpha = (o.alpha === undefined ? 1 : o.alpha) * Math.min(0.9, 0.32 + o.glow * 0.28);
-      A.roundRect(ctx, x, y, w, h, r);
-      ctx.fillStyle = t.b;
-      ctx.fill();
+      var ga = (o.alpha === undefined ? 1 : o.alpha) * Math.min(0.85, 0.30 + o.glow * 0.30);
+      var gpad = Math.max(2.5, Math.min(w, h) * 0.075);
+      for (var gk = 3; gk >= 1; gk--) {
+        var gex = gpad * gk * (0.7 + 0.3 * o.glow);
+        A.roundRect(ctx, x - gex, y - gex, w + gex * 2, h + gex * 2, r + gex);
+        ctx.globalAlpha = ga * (0.42 / gk);
+        ctx.fillStyle = t.glow;
+        ctx.fill();
+      }
       ctx.restore();
     }
     /* 받침 그림자 */
@@ -236,11 +241,18 @@
     if (o.glow) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = Math.min(0.7, o.glow * 0.55);
-      ctx.shadowColor = 'rgba(255,197,61,0.9)';
-      ctx.shadowBlur = 24 * o.glow;
+      var cga = Math.min(0.62, o.glow * 0.5);
+      var cpad = Math.max(4, h * 0.085);
+      for (var ck = 3; ck >= 1; ck--) {
+        var cex = cpad * ck * (0.65 + 0.35 * o.glow);
+        A.roundRect(ctx, x - cex, y - cex, w + cex * 2, h + cex * 2, h * 0.24 + cex);
+        ctx.globalAlpha = cga * (0.36 / ck);
+        ctx.fillStyle = '#ffe18a';
+        ctx.fill();
+      }
       A.roundRect(ctx, x, y, w, h, h * 0.24);
-      ctx.fillStyle = 'rgba(255,228,150,0.5)';
+      ctx.globalAlpha = cga * 0.3;
+      ctx.fillStyle = '#ffe496';
       ctx.fill();
       ctx.restore();
     }
@@ -594,13 +606,25 @@
     if (ok) {
       var m = A.mapFor(w, h, useTall);
       A.map = m;
-      ctx.drawImage(im, m.dx, m.dy, m.iw * m.s, m.ih * m.s);
-      var vg = ctx.createLinearGradient(0, 0, 0, h);
-      vg.addColorStop(0, 'rgba(255,250,238,0.10)');
-      vg.addColorStop(0.55, 'rgba(255,255,255,0)');
-      vg.addColorStop(1, 'rgba(70,50,24,0.14)');
-      ctx.fillStyle = vg;
-      ctx.fillRect(0, 0, w, h);
+      /* 배경 + 아래쪽 비네트를 한 번만 그려 오프스크린에 캐시 — 매 프레임 큰 그림 확대·그라데이션 재생성 제거 */
+      var sc = 1;
+      try { sc = ctx.getTransform().a || 1; } catch (e) { }
+      var key = Math.round(w) + 'x' + Math.round(h) + '@' + Math.round(sc * 100) + (useTall ? 't' : 'w');
+      if (!A.bgCache || A.bgCache.key !== key) {
+        var oc = document.createElement('canvas');
+        oc.width = Math.max(1, Math.round(w * sc)); oc.height = Math.max(1, Math.round(h * sc));
+        var og = oc.getContext('2d');
+        og.setTransform(sc, 0, 0, sc, 0, 0);
+        og.drawImage(im, m.dx, m.dy, m.iw * m.s, m.ih * m.s);
+        var vg = og.createLinearGradient(0, 0, 0, h);
+        vg.addColorStop(0, 'rgba(255,250,238,0.10)');
+        vg.addColorStop(0.55, 'rgba(255,255,255,0)');
+        vg.addColorStop(1, 'rgba(70,50,24,0.14)');
+        og.fillStyle = vg;
+        og.fillRect(0, 0, w, h);
+        A.bgCache = { key: key, cv: oc };
+      }
+      ctx.drawImage(A.bgCache.cv, 0, 0, w, h);
       return;
     }
     /* 그림을 못 불러오면 — 크림 수정 광산 느낌의 그라디언트 */

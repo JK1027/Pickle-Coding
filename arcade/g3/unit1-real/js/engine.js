@@ -299,7 +299,7 @@
       stageStats: { attempts: 0, correct: 0, firstTry: 0, total: 0 },
       particles: [], texts: [], shots: [],
       geo: null, focus: 0, boss: null,
-      chipsSig: ''
+      chipsSig: null
     };
     if (mode === 'campaign' && st.boss) S.boss = { hp: st.rounds.length, max: st.rounds.length, hit: 0 };
     if (mode === 'campaign' && run) run.stageSnap = { attempts: run.attempts, correct: run.correct, firstTry: run.firstTry, total: run.total };
@@ -378,7 +378,7 @@
     S.limitMs = S.leftMs;
     S.focus = 0;
     S.line = null; S.valve = null; S.drill = { spin: 0, active: false, len: 0.36, t: 0 };
-    S.chipsSig = '';
+    S.chipsSig = null;   /* null이면 빈 칩(값 카드)도 반드시 다시 그린다 */
     buildTask(task);
     /* 도구 칩·안내 줄이 먼저 자리를 잡아야 캔버스 높이가 그만큼을 빼고 맞춰진다 */
     syncChips(); syncPadHint();
@@ -2092,7 +2092,7 @@
   function syncSide() {
     if (!S) return;
     var st = curStage();
-    if (el.side_guidestage) el.side_guidestage.textContent = stageBadge() + ' ' + stageName();
+    if (el.side_guide_stage) el.side_guide_stage.textContent = stageBadge() + ' ' + stageName();
     if (el.side_guide) {
       var g = (mode === 'campaign' && st.guide) ? st.guide : ['카드를 읽고', '도구를 움직이고', '광차를 출하'];
       el.side_guide.innerHTML = g.map(function (t, i) {
@@ -2121,8 +2121,18 @@
       }
     }
     if (el.side_concept) {
+      var kindCpt = {
+        root: '√a는 양의 제곱근 하나, a의 제곱근은 ± 두 개',
+        line: '근호는 제곱해서 비교한다 — 제곱이 크면 그 수가 크다',
+        bin: '유리수·무리수를 가르고, 근호를 벗기면 정수인지 본다',
+        shoot: '√a×√b=√(ab), 나눗셈도 근호 안에서',
+        mine: '근호 안 가장 큰 제곱수를 꺼내 a√b로 정리한다',
+        mine2: '근호 안 가장 큰 제곱수를 꺼내고, 같은 근호끼리 계수를 더한다',
+        valve: '분모의 √를 지우고, 같은 근호끼리만 합친다'
+      }[S.task ? S.task.kind : 'root'];
+      var cpt = mode === 'campaign' ? curStage().concept : (kindCpt || curStage().concept);
       el.side_concept.innerHTML =
-        '<div class="pk-f cur"><b>' + esc(curStage().concept) + '</b></div>' +
+        '<div class="pk-f cur"><b>' + esc(cpt) + '</b></div>' +
         '<div class="pk-f"><b>' + esc((S.task && S.task.good) || curStage().guide[0]) + '</b></div>';
     }
     if (el.side_codes) {

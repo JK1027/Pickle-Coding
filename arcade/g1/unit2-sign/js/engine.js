@@ -676,6 +676,11 @@
     if (!S) return show('title');
     if (S.mode === 'campaign') {
       resetStageStat(S.stageIdx);
+      /* 버린 시도의 점수·콤보도 스테이지 시작 시점으로 되돌린다 — 재시작으로 점수를 불리거나
+         버린 판의 콤보가 누적 최대 콤보에 남지 않게(g3u6 재시작과 같은 규칙) */
+      S.score = S.scoreBase || 0;
+      S.maxCombo = S.maxComboBase || 0;
+      S.combo = 0;
       enterStage(S.stageIdx, true); show('play'); startRound();
     } else { startMode(S.mode); }
   }
@@ -1260,7 +1265,7 @@
     return {
       mode: 'campaign', stageIdx: 0, stage: stagesOf()[0],
       ri: -1, round: null, squad: stagesOf()[0].start, px: 0, viewX: 0, steerTo: null, lane: 0,
-      score: 0, combo: 0, maxCombo: 0, feverOn: false, feverT: 0,
+      score: 0, combo: 0, maxCombo: 0, scoreBase: 0, maxComboBase: 0, feverOn: false, feverT: 0,
       hearts: 0, taLeft: 0, elapsed: 0, dist: 0, speed: baseSpeed('campaign'),
       phase: 'gate', flowT: 0, gateZ: 2600, fireT: 0, barT: 2.2,  /* G7: 배럴 원거리 스폰 접근 시간만큼 첫 등장 앞당김 */
       waveN: 0, waveCd: 0.5, waveLast: 0,
@@ -1299,6 +1304,8 @@
   function enterStage(idx, doCheckpoint) {
     S.stageIdx = idx;
     S.stage = stagesOf()[idx];
+    S.scoreBase = S.score || 0;          /* 재시작(이 스테이지 처음부터) 시 되돌릴 기준 */
+    S.maxComboBase = S.maxCombo || 0;
     S.ri = -1;
     S.squad = S.stage.start;
     S.px = 0; S.viewX = 0; S.steerTo = null; steerVel = 0; steerKey = false;
@@ -13682,6 +13689,7 @@
     if (el.btnHow2) el.btnHow2.addEventListener('click', openHelp);
     el.helpClose.addEventListener('click', closeHelp);
     if (el.coachX) el.coachX.addEventListener('click', function () {  /* C(심층3) */
+      SFX.play('click');
       coachDismissed = true; coachSig = ''; if (el.coach) el.coach.hidden = true;
     });
     el.help.addEventListener('click', function (e) { if (e.target === el.help) closeHelp(); });
@@ -13710,7 +13718,7 @@
     }, true);
     if (el.pauseHelp) el.pauseHelp.addEventListener('click', openHelp);
     if (el.pauseRestart) el.pauseRestart.addEventListener('click', armOrRestart);  /* G(6차): 2단계 확인 */
-    if (el.pauseQuit) el.pauseQuit.addEventListener('click', function () { setPaused(false); exitPlay(); });
+    if (el.pauseQuit) el.pauseQuit.addEventListener('click', function () { SFX.play('click'); setPaused(false); exitPlay(); });
     if (el.pause) el.pause.addEventListener('click', function (e) { if (e.target === el.pause) setPaused(false); });
     /* 앱을 벗어나면 자동으로 멈춤 — 교실에서 화면이 흘러가며 판이 끝나지 않게 */
     document.addEventListener('visibilitychange', function () {
@@ -13796,6 +13804,7 @@
       level = levelFromSave(save);
       refreshDiffUI();
       refreshTitleBest();
+      SFX.unlock(); SFX.play('click');
       toast('기록을 지웠어요');
     });
     if (el.diffBtns && el.diffBtns.length) {
@@ -13819,16 +13828,17 @@
     }
 
     el.introGo.addEventListener('click', startFromIntro);
-    el.introBack.addEventListener('click', function () { if (screen === 'intro') show('title'); });
+    el.introBack.addEventListener('click', function () { if (screen === 'intro') { SFX.unlock(); SFX.play('click'); show('title'); } });
     el.home.addEventListener('click', function () { setPaused(true); });
-    el.clearNext.addEventListener('click', nextStage);
+    el.clearNext.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); nextStage(); });
     el.clearReport.addEventListener('click', function () {
       if (S) {
+        SFX.unlock(); SFX.play('click');
         renderReport('campaign', S.stat.total ? S.stat.firstTry / S.stat.total : 0, gradeFor('campaign', S.stat.total ? S.stat.firstTry / S.stat.total : 0, S.score, false), false);
         show('report');
       }
     });
-    el.clearHome.addEventListener('click', function () { show('title'); });
+    el.clearHome.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); show('title'); });
     if (el.clearRetry) el.clearRetry.addEventListener('click', function () {
       if (!S) return show('title');
       SFX.unlock(); SFX.play('click');
@@ -13836,19 +13846,21 @@
     });
     el.reportAgain.addEventListener('click', function () {
       if (!S) return show('title');
-      SFX.unlock();
+      SFX.unlock(); SFX.play('click');
       if (reportAgainAction === 'back-clear') { show('clear'); return; }
       if (reportAgainAction === 'retry-stage' && S.mode === 'campaign') { startCampaign(S.stageIdx, true); return; }
       if (S.mode === 'campaign') startCampaign(0, true); else startMode(S.mode);
     });
     el.reportStage.addEventListener('click', function () {
+      SFX.unlock(); SFX.play('click');
       show('title');
       /* A(10x r5): '스테이지 선택'으로 왔으면 주 버튼이 아니라 레일의 다음 스테이지로 포커스 */
       var railBtn = el.stageRail && el.stageRail.querySelector('.sr-btn.next, .sr-btn.open, .sr-btn.done');
       if (railBtn) focusSoon(railBtn);
     });
-    el.reportHome.addEventListener('click', function () { global.location.href = '../'; });
+    el.reportHome.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); global.location.href = '../'; });
     el.teacher.addEventListener('click', function () {
+      SFX.unlock(); SFX.play('click');
       document.body.classList.toggle('teacher');
       el.teacher.textContent = document.body.classList.contains('teacher') ? '교사용 끄기' : '교사용 크게 보기';
     });

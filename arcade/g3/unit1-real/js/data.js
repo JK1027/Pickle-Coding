@@ -806,6 +806,9 @@
     var best = s.coef * s.coef;
     var shards = [4, 9, 16, 25].filter(function (x) { return x <= n; });
     if (shards.indexOf(best) < 0) shards.push(best);
+    /* 파편이 너무 적으면(√8 → 4 하나) 나머지 제곱수를 빈틈으로 채워 고르는 맛을 남긴다 */
+    var extra = shuffle([4, 9, 16, 25].filter(function (x) { return shards.indexOf(x) < 0; }));
+    while (shards.length < 4 && extra.length) shards.push(extra.shift());
     return {
       kind: 'mine', expr: '√' + n, n: n,
       prompt: '<span class="pl">드릴대</span> <b>√' + n + '</b> — 가장 큰 제곱수를 꺼내세요',

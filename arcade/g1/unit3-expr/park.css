@@ -2146,3 +2146,294 @@ body.coach-hide-prompt .prompt{display:none}
   padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.94);
   box-shadow:0 2px 7px rgba(31,71,110,.14)}
 @media (max-width:560px){.shop-gain{left:6px;font-size:11px;padding:1px 7px}}
+
+/* ==========================================================================
+   2회 개선 · 1차 — 타이틀·인트로·클리어 «한 화면» 수정
+   ① 타이틀: 5해상도 모두 세로 스크롤 0 (기존 1920 948·1280 862·768 1093·
+      390 1237·360 1173). 여백·패딩을 줄이고, 모바일은 모드 카드 2열·기록
+      카드 가로 한 줄·사실 칩 2개로 압축한다(내용은 그대로, 숨김 최소).
+   ② 인트로: 1280×720(807)·360×740(749)에서 720·740 안으로.
+   ③ 클리어: 1280×720(797)·390(991)·360(1011)에서 버튼까지 첫 화면에.
+   ========================================================================== */
+
+/* ---- ① 타이틀: 넓은 화면(PC·가로 태블릿) ---- */
+@media (min-width:821px){
+  .screen[data-screen="title"]{padding-bottom:8px}
+  .screen[data-screen="title"] .t-top{padding:8px 0 2px}
+  .screen[data-screen="title"] .t-main{padding:clamp(4px,1.2vw,12px) 0 2px}
+  .t-copy .kicker{margin-bottom:6px}
+  .t-copy h1{font-size:clamp(28px,3.2vw,48px)}
+  .t-copy .lead{margin-top:9px;line-height:1.56}
+  .t-steps{margin-top:9px}
+  .t-steps div{padding:6px 10px}
+  .t-copy .facts{margin-top:9px}
+  .t-copy .facts span{padding:3px 9px;line-height:1.35}
+  .t-copy .diff-pick{margin-top:9px}
+  .t-cta{margin-top:10px}
+  .t-cta .btn.xl{padding:12px 22px;font-size:15px}
+  .t-journey{margin-top:9px}
+  .t-journey h3{margin-bottom:4px}
+  .t-journey li{padding:5px 2px}
+  .t-next-goal{margin-top:8px;font-size:12px;padding:7px 11px;line-height:1.5}
+  .t-modes{margin-top:8px}
+  .mode-card{padding:8px 11px}
+  .t-records{margin-top:8px}
+  .t-records div{padding:6px 9px}
+  .t-reset{margin-top:2px}
+}
+/* 짧은 PC 화면(1280×720 등): 단계 설명 한 줄을 접고 여백을 더 조인다 */
+@media (min-width:821px) and (max-height:800px){
+  .t-steps span{display:none}
+  .t-steps div{padding:5px 9px}
+  .t-copy .lead{font-size:13px;margin-top:7px}
+  .t-copy .facts{margin-top:7px}
+  .t-journey{margin-top:7px}
+  .t-next-goal{margin-top:6px}
+  .t-modes{margin-top:6px}
+  .mode-card{padding:7px 10px}
+  .t-records{margin-top:6px}
+  .t-copy h1{font-size:clamp(28px,2.9vw,42px)}
+}
+/* 세로 태블릿(561~820): 일러스트·여백 압축 */
+@media (min-width:561px) and (max-width:820px){
+  .screen[data-screen="title"]{padding-bottom:8px}
+  .screen[data-screen="title"] .t-top{padding:8px 0 2px}
+  .t-art{max-height:132px;min-height:0;margin:4px auto 2px}
+  .screen[data-screen="title"] .t-main{padding:2px 0 2px;gap:8px}
+  .t-copy .kicker{margin-bottom:4px}
+  .t-copy h1{font-size:clamp(26px,5.4vw,36px)}
+  .t-copy .lead{margin-top:7px;font-size:12.5px;line-height:1.5}
+  .t-steps{margin-top:8px}
+  .t-steps div{padding:5px 9px}
+  .t-copy .facts{margin-top:8px}
+  .t-copy .facts span{padding:3px 9px}
+  .t-copy .diff-pick{margin-top:8px}
+  .t-cta{margin-top:8px}
+  .t-cta .btn.xl{padding:11px 22px;font-size:15px}
+  .t-journey{margin-top:8px}
+  .t-journey h3{margin-bottom:3px}
+  .t-journey li{padding:4px 2px}
+  .t-next-goal{margin-top:7px;font-size:11.5px;padding:6px 10px;line-height:1.45}
+  .t-modes{margin-top:7px}
+  .mode-card{padding:7px 10px}
+  .t-records{margin-top:7px}
+  .t-records div{padding:5px 9px}
+  .t-reset{margin-top:0}
+}
+
+/* ---- ① 타이틀: 모바일(≤560) — 모드 2열·기록 가로 한 줄·사실 2칩 ---- */
+@media (max-width:560px){
+  .screen[data-screen="title"]{padding:0 11px 6px}
+  .screen[data-screen="title"] .t-top{padding:6px 0 2px}
+  .screen[data-screen="title"] .t-main{padding:2px 0 1px;gap:4px}
+  .t-art{max-height:112px;margin:0 auto 2px}
+  .t-copy .kicker{margin-bottom:2px;font-size:10px}
+  .t-copy h1{font-size:26px}
+  .t-copy .lead{margin-top:6px;font-size:12px;line-height:1.5}
+  .t-copy .diff-pick{margin-top:7px}
+  .diff-pick{margin-top:7px;gap:5px}
+  .t-copy .t-cta{order:4;margin-top:8px}
+  .t-copy .t-cta .btn{min-height:46px;padding:10px 12px;font-size:14.5px}
+  .t-modes{grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}
+  .mode-card{padding:7px 9px;min-height:0;border-radius:13px}
+  .mode-card b{font-size:12px;line-height:1.25}
+  .mode-card span{font-size:9px;line-height:1.32;margin-top:1px}
+  .mode-card em{font-size:9px;margin-top:1px}
+  .t-copy .t-steps{order:6;margin-top:8px}
+  .t-steps div{padding:4px 6px;border-radius:11px}
+  .t-steps b{font-size:11px}
+  .t-copy .facts{margin-top:7px;gap:4px}
+  .t-copy .facts span:nth-child(2),.t-copy .facts span:nth-child(4){display:none}
+  .t-copy .t-journey{order:8;margin-top:8px}
+  .t-journey h3{margin-bottom:3px}
+  .t-journey li{padding:4px 1px 3px;border-radius:11px}
+  .t-journey li b{font-size:14px}
+  .t-journey li span{font-size:9px}
+  .t-copy .t-next-goal{order:9;margin-top:7px;font-size:11px;padding:6px 9px;line-height:1.42}
+  .t-copy .t-records{order:10;margin-top:7px;grid-template-columns:1fr 1fr;gap:4px 6px}
+  .t-records div{display:flex;align-items:baseline;justify-content:space-between;gap:4px;padding:4px 8px;border-radius:10px;box-shadow:none}
+  .t-records span{margin:0;font-size:9.5px}
+  .t-records b{font-size:11.5px}
+  .t-records small{display:none}
+  .t-copy .t-reset{order:11;margin-top:2px;min-height:32px;padding:5px 2px;font-size:10.5px}
+}
+@media (max-width:380px){
+  .t-copy h1{font-size:24px}
+  .t-art{max-height:96px}
+  .t-copy .lead{font-size:11.5px}
+  .mode-card span{font-size:8.5px}
+  .t-copy .t-next-goal{font-size:10.5px}
+}
+
+/* ---- ② 인트로: 가로 PC의 짧은 화면에서 카드 폭을 넓혀 줄바꿈을 줄이고 압축 ---- */
+@media (min-width:561px) and (max-height:800px){
+  .intro-wrap{max-width:660px;padding:12px 22px 10px}
+  .intro-top{margin-bottom:7px}
+  .intro-dots{margin-bottom:7px}
+  .intro-badge{font-size:28px;margin-bottom:0}
+  .intro-wrap h2{font-size:22px;margin-bottom:7px}
+  .intro-concept{font-size:13px;margin-bottom:7px;padding:7px 11px;line-height:1.5}
+  .intro-goal{font-size:12.5px;padding:6px 10px;margin-bottom:7px;line-height:1.5}
+  .intro-text{font-size:12.5px;margin-bottom:7px;line-height:1.52}
+  .intro-plan{margin:-4px 0 7px;gap:5px}
+  .intro-plan i{padding:3px 9px;font-size:10.5px}
+  .intro-trap{padding:7px 11px;margin-bottom:7px}
+  .intro-trap h3{margin-bottom:4px}
+  .intro-trap ul{gap:3px}
+  .intro-trap li{font-size:11.5px;line-height:1.42}
+  .intro-trap .it-mine{margin-top:5px;padding:5px 9px;font-size:11px;line-height:1.42}
+  .intro-tip{margin-bottom:7px;padding:7px 10px;font-size:11.5px;line-height:1.45}
+  .intro-next{margin-bottom:6px;font-size:11.5px;line-height:1.42}
+  .intro-foot{padding-top:0;gap:8px}
+  .intro-foot .btn{min-height:44px;padding:10px 22px;font-size:14.5px}
+  .intro-meta{font-size:11px;line-height:1.35}
+}
+@media (max-width:560px){
+  .intro-wrap{padding:11px 14px 10px}
+  .intro-top{margin-bottom:7px}
+  .intro-dots{margin-bottom:6px}
+  .intro-badge{font-size:26px}
+  .intro-wrap h2{font-size:19px;margin-bottom:6px}
+  .intro-concept{margin-bottom:6px;padding:6px 10px;font-size:13.5px;line-height:1.45}
+  .intro-goal{margin-bottom:6px;padding:5px 9px;line-height:1.45}
+  .intro-text{margin-bottom:6px;line-height:1.46}
+  .intro-plan{margin:-3px 0 6px}
+  .intro-trap{padding:7px 10px;margin-bottom:6px}
+  .intro-trap li{line-height:1.4}
+  .intro-trap .it-mine{margin-top:4px;padding:4px 8px;line-height:1.4}
+  .intro-tip{margin-bottom:6px;padding:7px 9px;line-height:1.42}
+  .intro-next{margin-bottom:5px;line-height:1.4}
+  .intro-foot{padding:6px 0 0;gap:6px}
+  .intro-foot .btn{min-height:46px;font-size:14px}
+  .intro-meta{font-size:10.5px;line-height:1.35}
+}
+@media (max-width:380px),(max-height:760px) and (max-width:560px){
+  .intro-wrap{padding:9px 12px 8px}
+  .intro-badge{font-size:22px}
+  .intro-wrap h2{font-size:18px}
+  .intro-trap .it-mine{font-size:10.5px}
+  .intro-trap li{font-size:11.5px}
+  .intro-foot .btn{min-height:44px}
+}
+
+/* ---- ③ 클리어: PC 짧은 화면·모바일 한 화면 ---- */
+@media (min-width:821px) and (max-height:800px){
+  .clear-wrap{padding:6px 0}
+  .clear-badge{width:60px;height:60px;border-radius:18px;font-size:28px;margin-bottom:6px;box-shadow:0 4px 0 #d99a00,0 12px 24px rgba(224,163,0,.22)}
+  .clear-wrap h2{font-size:23px;margin-bottom:4px}
+  .clear-stars{font-size:22px;margin:-2px 0 6px}
+  .clear-goal{font-size:12px;padding:6px 12px;margin-bottom:7px;line-height:1.45}
+  .clear-conc{font-size:12.5px;margin-bottom:8px;line-height:1.5}
+  .clear-rows{gap:5px;margin-bottom:7px}
+  .clear-rows div{padding:5px 12px}
+  .clear-rows span{margin-bottom:1px}
+  .clear-rows b{font-size:15.5px}
+  .clear-miss{padding:7px 12px;margin-bottom:7px}
+  .clear-miss h3{margin-bottom:3px}
+  .clear-miss p{font-size:11.5px;line-height:1.45}
+  .clear-miss .miss-bars{margin:5px 0 1px;gap:4px}
+  .clear-next{padding:7px 12px;margin-bottom:8px;font-size:11.5px;line-height:1.45}
+  .clear-actions .btn.xl{padding:10px 22px;font-size:14.5px;min-height:0}
+  .clear-actions .btn{padding:9px 18px;font-size:13px;min-height:0}
+}
+@media (max-width:560px){
+  .clear-wrap{padding:4px 0 2px}
+  .clear-badge{width:54px;height:54px;border-radius:16px;font-size:25px;margin-bottom:5px;box-shadow:0 4px 0 #d99a00,0 10px 20px rgba(224,163,0,.2)}
+  .clear-wrap h2{font-size:19px;margin-bottom:3px}
+  .clear-stars{font-size:19px;margin:-2px 0 5px}
+  .clear-goal{font-size:11px;padding:5px 9px;margin-bottom:6px;line-height:1.42}
+  .clear-conc{font-size:11.5px;margin-bottom:7px;line-height:1.45}
+  .clear-rows{gap:4px;margin-bottom:6px}
+  .clear-rows div{padding:4px 9px;border-radius:11px}
+  .clear-rows span{font-size:9.5px;margin-bottom:0}
+  .clear-rows b{font-size:14.5px}
+  .clear-miss{padding:6px 9px;margin-bottom:6px;border-radius:13px}
+  .clear-miss h3{margin-bottom:2px;font-size:10px}
+  .clear-miss p{font-size:11px;line-height:1.42}
+  .clear-next{padding:6px 9px;margin-bottom:6px;font-size:11px;line-height:1.42;border-radius:13px}
+  .clear-actions{flex-direction:row;flex-wrap:wrap;gap:5px}
+  .clear-actions .btn{width:auto;flex:1 1 0;min-height:42px;padding:8px 6px;font-size:12px;border-radius:12px}
+  .clear-actions .btn.xl{flex:1 1 100%;min-height:46px;padding:10px 12px;font-size:14.5px}
+}
+@media (max-width:380px),(max-height:760px) and (max-width:560px){
+  .clear-badge{width:46px;height:46px;font-size:21px;border-radius:14px;margin-bottom:3px}
+  .clear-wrap h2{font-size:17px}
+  .clear-stars{font-size:17px;margin:-2px 0 4px}
+  .clear-goal{font-size:10.5px;padding:4px 8px;margin-bottom:5px}
+  .clear-conc{font-size:11px;margin-bottom:5px}
+  .clear-rows b{font-size:13.5px}
+  .clear-miss{padding:5px 8px;margin-bottom:5px}
+  .clear-miss p{font-size:10.5px;line-height:1.38}
+  .clear-next{padding:5px 8px;margin-bottom:5px;font-size:10.5px;line-height:1.38}
+  .clear-actions .btn{min-height:38px;font-size:11.5px}
+  .clear-actions .btn.xl{min-height:42px;font-size:13.5px}
+}
+
+/* ---- 1차 재조정: 360×740·1280×720 남은 초과분 ---- */
+@media (max-width:560px){
+  .t-art{max-height:112px;min-height:0}
+}
+@media (max-width:380px){
+  .t-art{max-height:84px}
+  .screen[data-screen="title"] .t-top{padding:4px 0 1px}
+  .t-copy h1{font-size:22px}
+  .t-copy .lead{font-size:11px;line-height:1.42;margin-top:5px}
+  .diff-pick .dp-chip{padding:4px 9px}
+  .diff-pick .dp-note{font-size:9px}
+  .mode-card{padding:6px 8px}
+  .mode-card span{font-size:8.5px;line-height:1.25}
+  .t-copy .t-steps{margin-top:6px}
+  .t-steps b{font-size:10.5px}
+  .t-copy .facts{margin-top:5px}
+  .t-copy .t-journey{margin-top:6px}
+  .t-journey li{padding:3px 1px 2px}
+  .t-copy .t-next-goal{margin-top:5px;font-size:10px;padding:5px 8px}
+  .t-copy .t-records{margin-top:5px}
+  .t-records div{padding:3px 7px}
+  .t-copy .t-reset{margin-top:0;min-height:26px;padding:3px 2px}
+}
+@media (min-width:821px) and (max-height:760px){
+  .screen[data-screen="title"] .t-main{padding:2px 0 0}
+  .t-journey li{padding:4px 2px}
+  .t-next-goal{padding:5px 10px}
+  .mode-card{padding:6px 10px}
+  .t-records div{padding:4px 9px}
+}
+
+/* 360×740 등 짧은 폰: 위 '짧은 세로 화면' 구획(높은 우선순위)보다 뒤에서 다시 잡는다 */
+@media (max-width:560px) and (max-height:780px){
+  .screen[data-screen="title"] .t-top{padding:4px 0 1px}
+  .screen[data-screen="title"] .t-main{padding:2px 0 1px;gap:3px}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 2px}
+  .screen[data-screen="title"] .t-copy h1{font-size:22px}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:5px;font-size:11px;line-height:1.42}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:5px}
+  .screen[data-screen="title"] .t-cta{margin-top:7px}
+  .screen[data-screen="title"] .t-copy .t-cta .btn{min-height:44px}
+  .screen[data-screen="title"] .t-modes{margin-top:6px}
+  .screen[data-screen="title"] .mode-card{padding:6px 8px}
+  .screen[data-screen="title"] .mode-card b{font-size:11.5px}
+  .screen[data-screen="title"] .mode-card span{font-size:8.5px;line-height:1.25}
+  .screen[data-screen="title"] .t-art{max-height:84px}
+  .screen[data-screen="title"] .t-steps{margin-top:6px}
+  .screen[data-screen="title"] .t-journey{margin-top:6px}
+  .screen[data-screen="title"] .t-next-goal{margin-top:5px;font-size:10px;padding:5px 8px}
+  .screen[data-screen="title"] .t-records{margin-top:5px}
+  .screen[data-screen="title"] .t-reset{margin-top:0;min-height:26px;padding:3px 2px;font-size:10px}
+  .screen[data-screen="title"] .t-copy .facts span{font-size:9.5px;padding:2px 8px}
+}
+@media (max-width:560px){
+  .screen[data-screen="title"] .t-cta{margin-top:7px}
+  .screen[data-screen="title"] .t-journey{margin-top:6px}
+  .screen[data-screen="title"] .t-records{margin-top:6px}
+}
+
+/* 한 화면에 닿은 뒤에도 몇 px 여유를 남긴다(글꼴 도입 환경 차이) */
+@media (max-width:560px){
+  .screen[data-screen="title"] .t-cta .btn{min-height:44px}
+  .screen[data-screen="title"] .mode-card{padding:6px 9px}
+  .screen[data-screen="title"] .t-steps div{padding:3px 6px}
+  .screen[data-screen="title"] .t-journey li{padding:3px 1px 2px}
+  .screen[data-screen="title"] .t-next-goal{padding:5px 9px}
+  .screen[data-screen="title"] .t-records div{padding:3px 8px}
+}

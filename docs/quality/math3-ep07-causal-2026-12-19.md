@@ -80,10 +80,10 @@ live: https://jk1027.github.io/Pickle-Coding/math3-unit7/
 
 ### 라이브 검증
 
-- Pages 배포 후 라이브 `index.html` = `data.js?v=5`, 라이브 데이터 md5 로컬과 일치.
-- `walk.py` LIVE=1: 1280×800 · 390×844(touch) 1단계 6방 → 일반 엔딩 → 2단계 5방 → 진엔딩, console error 0 · pageerror 0 · 요청 실패 0 · http 4xx 0.
-- `modcheck.py` LIVE=1: 1280×800 · 390×844(touch) 수정 구간 9종 표시 확인, 콘솔 오류 0.
-- 증빙: `/workspace/qa-m3u7-causal/` — `game-before.json`·`game-after.json`, `data.before.js`, `lines-before-390.json`·`lines-after-390.json`, `walk-1280x800.json`·`walk-390x844-touch.json`(+`-live`), `mod-1280x800.json`·`mod-390x844-touch.json`(+`-live`), `shots/`, 스크립트 `dump.py`·`harness.py`·`lines.py`·`walk.py`·`modcheck.py`·`invariance.py`·`edit_data.py`.
+- **Pages** — 배포 커밋 `db22ccb`(fix `18934c7`), Pages build `50464898122` `built` 후 라이브 `https://jk1027.github.io/Pickle-Coding/math3-unit7/index.html`이 `js/data.js?v=5`를 참조. 라이브 `data.js?v=5`(102,778 → 104,563 bytes) md5 `cdf0e0ab0d61b13143261bd152831d51` = 로컬과 일치, 수정·추가한 서술 33개 모두 라이브 데이터에 존재(missing 0).
+- **라이브 완주(`walk.py` LIVE=1)** — 1280×800(421줄 수집)·390×844 touch(377줄 수집) 모두 1단계 6방 → 일반 엔딩(`취소선이 그어진 줄`, `S3-CH7-2`) → 2단계 5방 → 진엔딩(`내가 쓴 마지막 줄`). 두 해상도 모두 console error 0 · pageerror 0 · 요청 실패 0 · http 4xx 0.
+- **라이브 수정 구간(`modcheck.py` LIVE=1)** — 1280×800·390×844 touch 모두 G1~G9(새 입장 대사·이동 줄·되감김·`zeroCase`·Q3 함정 피드백 "7은 일곱째 값"·`clockFive` "십 분 남았어"·`sevenHands`·펜 건네기·일반/진엔딩 `note`·`outro`) 표시 확인, 9개 세션 모두 콘솔·페이지 오류 0. 스크린샷 `qa-m3u7-causal/shots/mod-*-live-*.jpg`.
+- 증빙: `/workspace/qa-m3u7-causal/` — `game-before.json`·`game-after.json`, `data.before.js`, `lines-before-390.json`·`lines-after-390.json`, `walk-1280x800.json`·`walk-390x844-touch.json`·`walk-1280x800-live.json`·`walk-390x844-live-touch.json`, `mod-1280x800.json`·`mod-390x844-touch.json`·`mod-1280x800-live.json`·`mod-390x844-live-touch-live-touch.json`, `live-index.html`·`live-data.js`, `shots/`, 스크립트 `dump.py`·`harness.py`·`lines.py`·`walk.py`·`modcheck.py`·`invariance.py`·`edit_data.py`.
 
 ## 4. 남은 판단거리
 

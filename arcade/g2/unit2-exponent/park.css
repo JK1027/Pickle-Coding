@@ -583,3 +583,10 @@ sup{font-size:.68em;vertical-align:super;line-height:0;font-weight:inherit}
   .screen[data-screen="title"] .mode-card b{font-size:11.5px}
   .screen[data-screen="title"] .mode-card span{font-size:9px}
 }
+
+/* 모바일 리포트 — 통계 카드가 3열로 좁아져 글자가 꽉 끼던 것을 2열로 */
+@media (max-width:560px){
+  .report .rep-grid{grid-template-columns:repeat(2,1fr)}
+  .report .rep-stat{padding:10px 12px}
+  .report .rep-stat b{font-size:18px}
+}

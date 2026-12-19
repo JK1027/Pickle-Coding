@@ -164,8 +164,8 @@
         out: 'y^5', tickets: ['5', '4', '8'], ok: '5', code: 'invisible-exponent' }
     ] },
 
-    /* ② 지수 나눗셈 · 거듭제곱 — 빼기와 곱하기 구분 */
-    s2: { rounds: [
+    /* ② 지수 나눗셈 · 거듭제곱 — 빼기와 곱하기 구분 (팁 예시도 1단계 문항 수로) */
+    s2: { tip: '<b>a<sup>5</sup> ÷ a<sup>2</sup></b> → 지수 5−2=<b>3</b>. <b>(a<sup>3</sup>)<sup>2</sup></b> → 3×2=<b>6</b>. <b>(2a)<sup>2</sup></b>은 계수 2도 두 번 곱해 <b>4a<sup>2</sup></b>.', rounds: [
       { k: 'fuse', ex: 'a^5 ÷ a^2', ask: '나눗셈 접시에 나누는 카드를 올려요', tool: 'div',
         pieces: ['a^5', 'a^2'], seat: 0,
         wrong: { mul: { res: 'a^7', code: 'pow-div-sub', note: '나눗셈인데 지수를 더했어요.' } },
@@ -179,7 +179,7 @@
     ] },
 
     /* ③ 단항식 곱 · 나눗셈 — 계수 줄·문자 줄, 다항식은 한 자리 수로 나누기 */
-    s3: { rounds: [
+    s3: { tip: '<b>2x × 3x</b> → 계수 줄 2×3=6, 문자 줄 x·x=x<sup>2</sup> → <b>6x<sup>2</sup></b>. 나눗셈은 같은 줄에서 빼기: 8x<sup>2</sup> ÷ 2x → 8÷2=4, x<sup>2</sup>÷x=x → <b>4x</b>.', rounds: [
       { k: 'lane', ex: '2x × 3x', ask: '계수 줄과 문자 줄에 카드를 나눠 넣어요', op: 'mul',
         pieces: ['2', 'x', '3', 'x'],
         coef: { ok: '6', tickets: ['6', '5', '8'], code: 'coef-only' },
@@ -212,7 +212,7 @@
     ] },
 
     /* ⑤ 오븐 보스 — 괄호 하나에 한 자리 계수, −는 한 번만 */
-    s5: { boss: true, rounds: [
+    s5: { boss: true, tip: '<b>2(x+3)</b> → 2를 x와 3 <b>둘 다</b>에. <b>−(x−2)</b> → −×x=−x, −×(−2)=+2. 남은 항은 접시에서 합쳐요.', rounds: [
       { k: 'laser', ex: '2(x + 3)', ask: '괄호 앞 2를 안쪽 모든 항에 조사해요',
         head: '', groups: [{ coef: '2', op: 'mul', terms: ['x', '3'] }],
         out: '2x + 6', cards: ['2x + 6', '2x + 3', '2x − 6'], ok: '2x + 6', code: 'dist-miss' },
@@ -239,6 +239,7 @@
     var out = {};
     Object.keys(st).forEach(function (k) { out[k] = st[k]; });
     out.rounds = e.rounds || st.rounds;
+    if (e.tip) out.tip = e.tip;
     out.easyOf = st.id;
     return out;
   }

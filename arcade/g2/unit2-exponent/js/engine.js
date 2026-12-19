@@ -545,7 +545,7 @@
         p.h = ph;
         p.size = Math.min(ph * 0.46, ph * 0.46);
         p.hx = G.W * (0.135 + ix * 0.195);
-        p.hy = G.benchY + chh * 0.78;
+        p.hy = G.benchY + chh * 0.84;
         if (p.state === 'bench') { p.x = p.hx; p.y = p.hy; }
       });
     }
@@ -678,9 +678,12 @@
     el.o_ex.className = 'o-ex' + (String(rd.ex || '').length > 12 ? ' small' : '');
     el.o_aim.classList.toggle('on', !!R.done);
     if (R.done) el.o_aim.innerHTML = '<i>→</i><b>' + htmlExpr(ansLabel(rd)) + '</b>';
-    el.prompt.textContent = promptFor(rd);
+    el.prompt.textContent = setPrompt();
   }
   function promptFor(rd) {
+    if (R && R.phase === 'answer' && !R.done) {
+      return rd.k === 'lane' ? '줄마다 답을 골라요 (1·2·3 키)' : '답 카드를 골라요 (1·2·3 키)';
+    }
     if (rd.k === 'fuse') {
       if (rd.tool === 'mul') return '두 카드를 끌어 겹쳐 합체해요';
       if (rd.tool === 'div') return '나누는 카드를 왼쪽 카드 위로 끌어 놓아요';
@@ -689,6 +692,15 @@
     if (rd.k === 'lane') return '카드를 계수 줄·문자 줄로 나눠 넣어요';
     if (rd.k === 'plate') return '같은 항끼리 끌어 겹쳐 한 접시에 담아요';
     return '계수 카드를 잡고 괄호 안 모든 항을 지나가요';
+  }
+  /* 하단 안내문 — 조작 단계에 따라 바뀐다 (끌기 → 답 고르기 → 완료) */
+  function setPrompt() {
+    if (!el.prompt || !R) return '';
+    var msg = R.done
+      ? (R.timeout ? '시간 초과 — 정답을 확인하고 다음 주문으로' : '조리 완료! 다음 주문으로 넘어가요')
+      : promptFor(R.d);
+    el.prompt.textContent = msg;
+    return msg;
   }
 
   /* =====================================================================
@@ -981,6 +993,7 @@
     });
     layoutAnswers();
     syncSide();
+    setPrompt();
   }
 
   /* ------------------------------------------------------------------ lane 판정 */
@@ -1014,11 +1027,14 @@
     var box = R.laneBox[key], lane = R.lanes[key];
     var n = lane.items.length;
     if (!n) return;
-    var gap = n > 1 ? 0.26 : 0;
+    var iw = Math.min(box.w * 0.34, R.G.cardH * 1.7);
+    /* 두 카드가 겹치지 않고 사이에 × · ÷ 연산 기호가 들어갈 간격 */
+    var gap = n > 1 ? Math.min((1 - iw / box.w) / (n - 1), Math.max(0.26, ((iw + 14) / box.w) * 1.15)) : 0;
+    var ih = R.G.cardH * 0.68;
     lane.items.forEach(function (it, i) {
-      it.w = Math.min(box.w * 0.34, R.G.cardH * 1.7);
-      it.h = R.G.cardH * 0.68;
-      it.size = it.h * 0.52;
+      it.w = iw;
+      it.h = ih;
+      it.size = ih * 0.52;
       it.tx = box.x + box.w * (0.5 + (i - (n - 1) / 2) * gap);
       it.ty = box.y + box.h * 0.56;
       it.state = 'inlane';
@@ -1037,6 +1053,7 @@
     SFX.play('correct');
     toast('두 줄 다 채웠어요 — 줄마다 답을 골라요');
     syncSide();
+    setPrompt();
   }
 
   /* ----------------------------------------------------------------- plate 판정 */
@@ -1107,6 +1124,7 @@
       R.ansKind = 'card';
       layoutAnswers();
       SFX.play('correct');
+      setPrompt();
     }
   }
 
@@ -1122,6 +1140,7 @@
     R.ansKind = 'card';
     layoutAnswers();
     SFX.play('correct');
+    setPrompt();
   }
 
   /* =====================================================================
@@ -1578,6 +1597,25 @@
     }
   }
 
+  /* 이름표 알약 — 보드·틀 위에 작은 흰 라벨을 띄운다 */
+  function labelPill(cx, cy, txt, color, fsz) {
+    ctx.save();
+    ctx.font = A.fontStr(fsz, 900);
+    var tw = ctx.measureText(txt).width + 16;
+    var h = fsz * 1.5;
+    A.roundRect(ctx, cx - tw / 2, cy - h / 2, tw, h, h / 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.96)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(224,163,0,0.5)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(txt, cx, cy + fsz * 0.05);
+    ctx.restore();
+  }
+
   /* 나무 조리 보드 — 합체/나눗셈 접시 */
   function drawBoard(b, label) {
     ctx.save();
@@ -1722,7 +1760,7 @@
       var b = R.laneBox[key], lane = R.lanes[key];
       if (lane.items.length > 1) {
         ctx.save();
-        A.text(ctx, R.d.op === 'div' ? '÷' : '×', b.x + b.w / 2, b.y + b.h * 0.56, ch * 0.42, 'rgba(70,95,130,0.75)', 900);
+        A.text(ctx, R.d.op === 'div' ? '÷' : '×', b.x + b.w / 2, b.y + b.h * 0.56, ch * 0.40, 'rgba(70,95,130,0.78)', 900);
         ctx.restore();
       }
     });
@@ -1755,8 +1793,9 @@
 
     /* 아래 재료 트레이 (재료를 나누는 동안에만) */
     if (R.phase === 'manip') {
-      var tray = { x: G.W * 0.045, y: G.benchY + G.cardH * 0.42, w: G.W * 0.70, h: G.cardH * 0.80 };
-      drawBoard(tray, '재료 트레이');
+      var tray = { x: G.W * 0.022, y: G.benchY + G.cardH * 0.20, w: G.W * 0.81, h: G.cardH * 1.12 };
+      drawBoard(tray, '');
+      labelPill(tray.x + tray.w / 2, tray.y - G.cardH * 0.16, '재료 트레이', '#a97500', Math.max(9, G.cardH * 0.20));
     }
 
     /* 아래 조리대 위 카드 */
@@ -1902,23 +1941,36 @@
       ctx.quadraticCurveTo(bb.x + bb.w * 1.06, mid, bb.x + bb.w * 0.97, bb.y + bb.h);
       ctx.stroke();
       ctx.restore();
-      /* 항 */
-      g.terms.forEach(function (t) {
+      /* 항 — 첫 항 뒤의 양수 항에는 '+'를 붙여 'x +3'처럼 읽히게 */
+      g.terms.forEach(function (t, ti) {
         var lit = t.lit || g.done;
+        var body = lit ? mulLabel(g.coef, t.label, g.op) : t.label;
+        var disp = (ti > 0 && !negOf(body) && !/^[+]/.test(body)) ? '+' + body : body;
         A.chip(ctx, {
           x: t.x, y: R.laserY, w: t.w, h: g.h * 0.84,
-          label: lit ? mulLabel(g.coef, t.label, g.op) : t.label,
+          label: disp,
           size: g.h * 0.46, alpha: lit ? 1 : 0.82,
           tone: lit ? A.TONE.hot : DIM, glow: lit ? 1.0 : 0
         });
       });
       if (g.done) {
+        /* 통과 표시 — 보스 몸통 위에서도 읽히게 흰 알약 배경 */
         ctx.save();
-        ctx.font = A.fontStr(Math.max(10, ch * 0.26), 900);
+        var okFs = Math.max(10, ch * 0.26);
+        ctx.font = A.fontStr(okFs, 900);
+        var okT = '통과 ✓';
+        var okW = ctx.measureText(okT).width + 16, okH = okFs * 1.55;
+        var okCx = g.x, okCy = g.bbox.y - okH * 0.55;
+        A.roundRect(ctx, okCx - okW / 2, okCy - okH / 2, okW, okH, okH / 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.94)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(110,190,160,0.9)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
         ctx.fillStyle = '#1f8a72';
         ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        ctx.fillText('통과 ✓', g.x, g.bbox.y - 4);
+        ctx.textBaseline = 'middle';
+        ctx.fillText(okT, okCx, okCy + 1);
         ctx.restore();
       }
     });

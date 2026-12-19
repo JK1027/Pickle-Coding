@@ -1468,13 +1468,16 @@
     if (document.activeElement && el.help.contains(document.activeElement)) { try { document.activeElement.blur(); } catch (e0) {} }
   }
   function openHelp() {
+    /* 캠페인에서는 그 스테이지 공식, 타임어택·무한은 여러 단원이 섞이므로 8단원 핵심 6줄 */
+    var inCamp = !!(S && screen === 'play' && mode === 'campaign');
     if (el.help_guide_name) {
-      el.help_guide_name.textContent = (S && screen === 'play')
+      el.help_guide_name.textContent = inCamp
         ? (curStage().badge + ' ' + curStage().name + ' — ' + curStage().concept)
-        : ((S && mode === 'timeattack') ? '⏱ 60초 타임어택 · 8단원 핵심' : ((S && mode === 'endless') ? '∞ 무한 감찰 · 8단원 핵심' : '8단원 핵심 정리'));
+        : ((S && screen === 'play' && mode === 'timeattack') ? '⏱ 60초 타임어택 · 8단원 핵심'
+          : ((S && screen === 'play' && mode === 'endless') ? '∞ 무한 감찰 · 8단원 핵심' : '8단원 핵심 정리'));
     }
     if (el.help_guide) {
-      var guide = (S && screen === 'play') ? (curStage().guide || []) : [
+      var guide = inCamp ? (curStage().guide || []) : [
         '줄기 = 앞자리, 잎 = 일의 자리',
         '계급은 시작 이상 ~ 끝 미만',
         '계급값 = 양 끝값의 평균',
@@ -1641,6 +1644,7 @@
         runMaxCombo: run ? (run.maxCombo || 0) : 0,
         attempts: run ? run.attempts : 0, correct: run ? run.correct : 0,
         mode: mode, level: level,
+        taskCode: (S.task && S.task.code) || '', taskType: (S.task && S.task.card && S.task.card.type) || '',
         timeLeftHud: el.hud_time ? el.hud_time.textContent : '',
         phase: S.sub ? S.sub.phase : '', guide: S.guideSpot,
         chip: S.chip ? S.chip.v : null,

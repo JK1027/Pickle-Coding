@@ -24,6 +24,9 @@
   /* ------------------------------------------------------------- 장치 준비 */
   var ac = null, master = null, limiter = null, sfxBus = null, musBus = null, drvBus = null;
   var resumeT = 0, vS = 0, vM = 0, MAXS = 22, MAXM = 16;
+  /* 첫 사용자 제스처 전에는 AudioContext를 만들지 않는다 — 허브의 '바로 도전'(?mode=ta 등)으로
+     딥링크 진입해도 브라우저 자동재생 경고가 콘솔에 찍히지 않고, 첫 터치·키 입력에서 시작한다. */
+  var armed = false;
 
   function ensure() {
     if (ac) {
@@ -63,7 +66,7 @@
 
   /* --------------------------------------------------------- 효과음 한 음 */
   function tone(o) {
-    if (!enabled) return;
+    if (!enabled || !armed) return;
     var c = ensure(); if (!c || vS >= MAXS) return;
     var t0 = o.at !== undefined ? o.at : c.currentTime + (o.delay || 0);
     var dur = o.dur || 0.12;
@@ -82,7 +85,7 @@
   }
 
   function noise(o) {
-    if (!enabled) return;
+    if (!enabled || !armed) return;
     var c = ensure(); if (!c || vS >= MAXS) return;
     var t0 = o.at !== undefined ? o.at : c.currentTime + (o.delay || 0);
     var dur = o.dur || 0.18;
@@ -260,7 +263,7 @@
   function startScene(key) {
     var conf = CONF.music[key];
     if (!conf) return;
-    if (!enabled) { bg.pendingKey = key; return; }
+    if (!enabled || !armed) { bg.pendingKey = key; return; }
     var c = ensure();
     if (!c) return;
     bg.key = key; bg.last = key; bg.conf = conf; bg.masks = masksOf(conf); bg.pendingKey = null;
@@ -287,7 +290,7 @@
     var key = (name === 'play') ? 'play' : (name === 'clear' ? 'clear'
       : ((name === 'title' || name === 'intro') ? 'title' : 'off'));
     if (key === 'off') { stopMusic(); return; }
-    if (!enabled) { bg.pendingKey = key; return; }
+    if (!enabled || !armed) { bg.pendingKey = key; return; }
     var c = ensure();
     if (!c || c.state !== 'running') { bg.pendingKey = key; return; }
     if (bg.key === key && bg.on) { if (bg.paused) pauseMusic(false); return; }
@@ -355,6 +358,7 @@
 
   /* 첫 터치·클릭·키 입력에서 AudioContext를 깨우고, 그때 시작하려던 음악을 시작한다 */
   function arm() {
+    armed = true;
     var c = ensure();
     if (!c || !enabled) return;
     var k = bg.pendingKey;
@@ -362,7 +366,7 @@
     startScene(k);
   }
 
-  function unlock() { ensure(); arm(); }
+  function unlock() { armed = true; ensure(); arm(); }
 
   /* 상태 점검용 — 소리 크기나 화면에는 영향이 없다 */
   function debugState() {

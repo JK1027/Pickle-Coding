@@ -190,16 +190,34 @@
     return { head: head, shelter: shelter, prob: prob, fig: fig, tool: tool, notes: notes, pad: pad };
   };
 
-  /* --------------------------------------------------------------- 배경 */
+  /* --------------------------------------------------------------- 배경
+     배경 사진 + 위쪽 햇빛·아래쪽 그늘은 크기별로 한 번만 그려 캐시하고 매 프레임 1:1로 붙인다. */
+  var bgCache = null;
   A.drawBackdrop = function (ctx, w, h, tall, t, opt) {
     opt = opt || {};
     var im = tall ? A.bg.tall : A.bg.wide;
     var ok = tall ? A.bg.okT : A.bg.okW;
-    if (ok) {
-      var iw = im.naturalWidth, ih = im.naturalHeight;
-      var s = Math.max(w / iw, h / ih) * (1 + 0.012 * Math.sin(t * 0.35));
-      var dw = iw * s, dh = ih * s;
-      ctx.drawImage(im, (w - dw) / 2, (h - dh) / 2 - dh * 0.02, dw, dh);
+    var dpr = 1;
+    try { var tf = ctx.getTransform ? ctx.getTransform() : null; dpr = tf && tf.a ? Math.min(2, Math.max(1, tf.a)) : 1; } catch (e) { dpr = 1; }
+    if (ok && im.naturalWidth) {
+      var key = w + 'x' + h + (tall ? 't' : 'w') + '@' + dpr.toFixed(2);
+      if (!bgCache || bgCache.key !== key) {
+        var cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(w * dpr)); cv.height = Math.max(1, Math.round(h * dpr));
+        var c2 = cv.getContext('2d');
+        c2.scale(dpr, dpr);
+        var iw = im.naturalWidth, ih = im.naturalHeight;
+        var s = Math.max(w / iw, h / ih);
+        var dw = iw * s, dh = ih * s;
+        c2.drawImage(im, (w - dw) / 2, (h - dh) / 2 - dh * 0.02, dw, dh);
+        var vg0 = c2.createLinearGradient(0, 0, 0, h);
+        vg0.addColorStop(0, 'rgba(255,252,235,.28)');
+        vg0.addColorStop(0.42, 'rgba(255,255,255,0)');
+        vg0.addColorStop(1, 'rgba(40,70,60,.16)');
+        c2.fillStyle = vg0; c2.fillRect(0, 0, w, h);
+        bgCache = { key: key, cv: cv };
+      }
+      ctx.drawImage(bgCache.cv, 0, 0, w, h);
     } else {
       var g = ctx.createLinearGradient(0, 0, 0, h);
       g.addColorStop(0, '#bfe9ff'); g.addColorStop(0.5, '#e8f7ff'); g.addColorStop(1, '#dff6e6');
@@ -211,13 +229,13 @@
         ctx.beginPath(); ctx.ellipse(cx + w * 0.1, cy - h * 0.03, w * 0.1, h * 0.04, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
+      /* 위쪽 햇빛 · 아래쪽 그늘 */
+      var vg = ctx.createLinearGradient(0, 0, 0, h);
+      vg.addColorStop(0, 'rgba(255,252,235,.28)');
+      vg.addColorStop(0.42, 'rgba(255,255,255,0)');
+      vg.addColorStop(1, 'rgba(40,70,60,.16)');
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
     }
-    /* 위쪽 햇빛 · 아래쪽 그늘 */
-    var vg = ctx.createLinearGradient(0, 0, 0, h);
-    vg.addColorStop(0, 'rgba(255,252,235,.28)');
-    vg.addColorStop(0.42, 'rgba(255,255,255,0)');
-    vg.addColorStop(1, 'rgba(40,70,60,.16)');
-    ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
     if (opt.fever) {
       ctx.save();
       ctx.globalAlpha = 0.12 + 0.06 * Math.sin(t * 3);
@@ -228,8 +246,29 @@
     }
   };
 
-  /* --------------------------------------------------------------- 작업대 */
+  /* --------------------------------------------------------------- 작업대
+     나무 틀·유리 상판·모눈·반사·나사는 정적인 그림이라 크기별로 한 번만 그려
+     캔버스에 캐시해 둔다(매 프레임 그라데이션·그리드 선을 다시 긋지 않게). */
+  var boardCache = null;
   A.drawBoard = function (ctx, B, opt) {
+    var dpr = 1;
+    try { var tf = ctx.getTransform ? ctx.getTransform() : null; dpr = tf && tf.a ? Math.min(2, Math.max(1, tf.a)) : 1; } catch (e) { dpr = 1; }
+    var key = Math.round(B.x) + ',' + Math.round(B.y) + ',' + Math.round(B.w) + ',' + Math.round(B.h) + ',' + dpr.toFixed(2);
+    if (!boardCache || boardCache.key !== key) {
+      var m = 3;
+      var cv = document.createElement('canvas');
+      cv.width = Math.ceil((B.w + m * 2) * dpr);
+      cv.height = Math.ceil((B.h * 1.08 + m * 2) * dpr);
+      var c2 = cv.getContext('2d');
+      c2.scale(dpr, dpr);
+      c2.translate(m - B.x, m - B.y);
+      drawBoardNow(c2, B, opt);
+      boardCache = { key: key, cv: cv, ox: B.x - m, oy: B.y - m, w: cv.width / dpr, h: cv.height / dpr };
+    }
+    ctx.drawImage(boardCache.cv, boardCache.ox, boardCache.oy, boardCache.w, boardCache.h);
+  };
+
+  function drawBoardNow(ctx, B, opt) {
     opt = opt || {};
     shadow(ctx, B.x + B.w / 2, B.y + B.h * 0.99, B.w * 0.5, B.h * 0.045, 0.30);
     /* 나무 테두리 */
@@ -273,7 +312,7 @@
       ctx.beginPath(); ctx.moveTo(p[0] - s * 0.5, p[1]); ctx.lineTo(p[0] + s * 0.5, p[1]); ctx.stroke();
     });
     ctx.restore();
-  };
+  }
 
   A.deckHeader = function (ctx, B, left, right, t) {
     var y = B.y + Math.max(10, B.h * 0.022);

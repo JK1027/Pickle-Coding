@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>여덟 번째 문 · EP02 부호의 시장 — 중1 수학 2단원 방탈출</title>
+<meta name="description" content="중학교 1학년 수학 2단원(정수와 유리수)을 부호의 시장 미스터리 방탈출로 익히는 웹 게임. 조수 타일, 부호 잉크 믹서, 큰 저울, 그리고 두 개의 엔딩.">
+<meta name="theme-color" content="#050b0d">
+<meta property="og:title" content="여덟 번째 문 — EP02 부호의 시장">
+<meta property="og:description" content="빚이 무게가 되는 시장. 180이 +180으로 뒤집힌 장부. 부호로 시장을 세워라.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="./assets/img/title.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
+<link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./css/style.css?v=19">
+<script>
+  /* 진단용: 로드 중 오류를 읽을 수 있게 남긴다 (사용자 화면에는 영향 없음) */
+  window.__errors = [];
+  window.addEventListener("error", function (e) {
+    window.__errors.push({ type: "error", message: e.message, source: e.filename, line: e.lineno });
+  });
+  window.addEventListener("unhandledrejection", function (e) {
+    window.__errors.push({ type: "rejection", message: String(e.reason) });
+  });
+</script>
+</head>
+<body>
+<div id="app">
+
+  <!-- ══════════════════════════ 인트로 시네마 ══════════════════════════ -->
+  <div class="intro-layer" id="introLayer" aria-label="인트로">
+    <div class="intro-bg"></div>
+    <div class="intro-vignette"></div>
+    <div class="intro-grain"></div>
+    <div class="intro-flicker"></div>
+    <div class="intro-copy">
+      <div class="intro-kicker" id="introKicker">04:04 · 새벽중학교 2층 계단참</div>
+      <div class="intro-line" id="introLine">동전 하나가 굴러간 자리에, 문이 서 있었다.</div>
+    </div>
+    <div class="intro-controls">
+      <button type="button" class="intro-btn" id="introSound"><span class="ico">🔇</span><span>소리 켜기</span></button>
+      <button type="button" class="intro-btn skip" id="introSkip">건너뛰기 <span class="ff">▶▶</span></button>
+    </div>
+    <div class="intro-progress"><span id="introProgress"></span></div>
+  </div>
+
+  <!-- ══════════════════════════ 타이틀 ══════════════════════════ -->
+  <section id="screen-title" class="screen active">
+    <div class="title-bg"></div>
+    <div class="title-shade"></div>
+    <div class="ledger-lines"></div>
+    <div class="motes" id="motes"></div>
+    <div class="grain"></div>
+
+    <div class="title-inner">
+      <div class="kicker">새벽중학교 별관 · 이틀째 새벽</div>
+      <h1 class="game-title">부호의 <span class="accent">시장</span></h1>
+      <div class="title-en">THE EIGHTH DOOR · EP02 · 정수와 유리수</div>
+      <p class="title-lead">2층 계단참의 문 너머, 빚이 무게가 되는 시장.<br>장부의 180은 +180으로 뒤집혀 있고, 동생 유나의 나이 칸은 0이다.<br>부호를 이해한 사람만, 큰 저울을 세울 수 있다.</p>
+      <p class="title-sub">중1 수학 2단원 · <b>정수와 유리수</b></p>
+
+      <div class="title-card">
+        <div class="field-row">
+          <label for="playerName">장부 수선공 이름 (또는 번호)</label>
+          <input id="playerName" class="name-input" maxlength="14" placeholder="예: 1학년 3반 12번" autocomplete="off" spellcheck="false">
+        </div>
+
+        <div class="toggles">
+          <button type="button" class="toggle on" id="tgBgm">♪ 배경 음악</button>
+          <button type="button" class="toggle on" id="tgSfx">◈ 효과음</button>
+          <button type="button" class="toggle" id="introReplay">▷ 인트로</button>
+        </div>
+
+        <div class="title-actions">
+          <button type="button" class="btn-primary" id="startBtn">1단계 · 부호의 시장</button>
+          <button type="button" class="btn-ghost wide" id="continueBtn" hidden>이어하기</button>
+          <button type="button" class="btn-ghost wide" id="endingBtn" hidden>엔딩 다시 보기</button>
+          <button type="button" class="btn-ghost wide stage2-btn" id="stage2Btn"><span class="lock-mini">▸</span> 2단계 입장 · 암호</button>
+        </div>
+        <div class="continue-note" id="continueNote" hidden></div>
+        <p class="title-hint">1단계를 마치면 <b>일반 엔딩</b>과 <b>2단계 입장 암호</b>가 열립니다. 다른 기기에서도 암호로 바로 들어갈 수 있어요.</p>
+      </div>
+    </div>
+
+    <div class="title-foot">
+      <span>여덟 번째 문 · EP02</span>
+      <a href="../../#grade1">← 중1 방탈출 목록</a>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════ 게임 ══════════════════════════ -->
+  <section id="screen-game" class="screen">
+    <div class="stage" id="stage">
+      <div class="bg-ambient" id="bgAmbient" aria-hidden="true"></div>
+      <div class="bg-frame" id="bgFrame">
+        <div class="bg-layer" id="bgA"></div>
+        <div class="bg-layer" id="bgB"></div>
+      </div>
+      <div class="ambient" id="ambient"></div>
+      <div class="vignette"></div>
+      <div class="flicker" id="flicker"></div>
+      <div class="grain"></div>
+
+      <div class="hotspots" id="hotspots"></div>
+
+      <aside class="inventory" id="inventory" hidden aria-label="소지품">
+        <div class="inv-head"><span class="inv-kicker">소지품</span><span class="inv-count" id="invCount">0</span></div>
+        <div class="inv-slots" id="invSlots"></div>
+        <div class="inv-desc" id="invDesc"></div>
+      </aside>
+
+      <div class="standing" id="standing" aria-hidden="true">
+        <div class="st-glow"></div>
+        <img class="st-img" id="standingImg" alt="" decoding="async">
+        <div class="st-floor"></div>
+      </div>
+
+      <button type="button" class="nav-arrow left" id="navPrev" aria-label="이전 구역">‹</button>
+      <button type="button" class="nav-arrow right" id="navNext" aria-label="다음 구역">›</button>
+      <div class="nav-tip" id="navTip">다음 구역이 열렸다 →</div>
+
+      <header class="hud">
+        <div class="hud-left">
+          <div class="room-kicker"><span class="dot"></span><span id="stageChip">STAGE 1</span><span class="sep">/</span><span id="roomKicker">ROOM 01 / 06</span></div>
+          <h2 class="room-title" id="roomTitle">0의 다리</h2>
+          <div class="room-topic" id="roomTopic">정수 · 부호 · 수직선</div>
+        </div>
+        <div class="hud-center">
+          <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="hud-meta">
+            <span id="progressLabel">진행 0 / 6</span>
+            <span class="frag" id="fragChip" aria-label="열쇠 조각"><span class="frag-dots" id="fragDots"></span><span id="fragLabel">0/2</span></span>
+            <span class="clock-chip" id="clockChip">04:04</span>
+          </div>
+        </div>
+        <div class="hud-right">
+          <button type="button" class="icon-btn" id="hintBtn"><span class="ico">💡</span><span class="txt">단서</span></button>
+          <button type="button" class="icon-btn" id="menuBtn" aria-label="설정"><span class="ico">⚙</span></button>
+        </div>
+      </header>
+
+      <button type="button" class="puzzle-fab" id="puzzleFab"><span class="ico">▣</span><span id="puzzleFabText">장치 열기</span></button>
+
+      <div class="dialogue hidden" id="dialogue" tabindex="0" role="button" aria-label="대화 계속">
+        <div class="dlg-body">
+          <div class="dlg-name"><span id="dlgName">윤채원</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
+          <div class="dlg-text" id="dlgText"></div>
+          <div class="dlg-cue" id="dlgCue">클릭하여 계속</div>
+        </div>
+      </div>
+      <button type="button" class="guide-fab" id="guideFab" aria-label="대화 다시 보기"></button>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════ 엔딩 ══════════════════════════ -->
+  <section id="screen-ending" class="screen">
+    <div class="end-bg" id="endBg"></div>
+    <div class="end-shade"></div>
+    <div class="end-cinema" id="endCinema" hidden>
+      <video id="endVideo" class="end-video" playsinline preload="auto" muted></video>
+      <div class="end-cinema-fade"></div>
+      <button type="button" class="end-skip" id="endSkip">건너뛰기 <span>▶▶</span></button>
+    </div>
+    <div class="end-scroll">
+      <div class="end-inner">
+        <div class="end-label" id="endLabel">NORMAL ENDING</div>
+        <h1 class="end-title" id="endTitle">장부가 0이 되다</h1>
+        <div class="end-name" id="endName"></div>
+        <div class="stats" id="endStats"></div>
+
+        <div class="letter">
+          <h4 id="letterTitle">채원의 장부</h4>
+          <p id="letterBody"></p>
+        </div>
+
+        <div class="ending-note" id="endingNote" hidden></div>
+
+        <div class="password-card" id="passwordCard" hidden>
+          <div class="pc-kicker">STAGE 2 · ENTRY CODE</div>
+          <div class="pc-title">2단계 입장 암호</div>
+          <div class="pc-code" id="passwordCode">DOOR2-0000</div>
+          <p class="pc-desc">다른 기기(학교 컴퓨터·태블릿)에서 이 암호를 입력하면 1단계를 건너뛰고 <b>0번 창고</b>로 바로 들어갑니다.</p>
+          <div class="pc-actions">
+            <button type="button" class="btn-ghost" id="copyCode">암호 복사</button>
+            <button type="button" class="btn-primary small" id="toStage2Btn">2단계로 들어가기</button>
+          </div>
+        </div>
+
+        <div class="true-note" id="trueNote" hidden></div>
+
+        <p class="end-outro" id="endOutro"></p>
+
+        <details class="recap" id="recapBox">
+          <summary>오늘의 수학 정리</summary>
+          <div class="recap-grid" id="recapGrid"></div>
+        </details>
+
+        <div class="end-actions">
+          <button type="button" class="btn-primary" id="againBtn">다시 하기</button>
+          <button type="button" class="btn-ghost" id="endTitleBtn">타이틀로</button>
+        </div>
+        <p class="end-foot">여덟 번째 문 · EP02</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════════════════════ 퍼즐 모달 ══════════════════════════ -->
+  <div class="modal" id="puzzleModal" role="dialog" aria-modal="true" aria-labelledby="puzzleTitle">
+    <div class="modal-card puzzle-card">
+      <button type="button" class="close-x" data-close aria-label="닫기">×</button>
+      <div class="modal-head">
+        <div class="modal-icon" id="puzzleIcon">◈</div>
+        <div>
+          <h3 id="puzzleTitle">장치</h3>
+          <div class="sub" id="puzzleSub">SIGN DEVICE</div>
+        </div>
+      </div>
+      <div class="puzzle-body" id="puzzleBody"></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════ 단서 모달 ══════════════════════════ -->
+  <div class="modal" id="hintModal" role="dialog" aria-modal="true" aria-labelledby="hintTitle">
+    <div class="modal-card">
+      <button type="button" class="close-x" data-close aria-label="닫기">×</button>
+      <div class="modal-head">
+        <div class="modal-icon amber">💡</div>
+        <div>
+          <h3 id="hintTitle">단서</h3>
+          <div class="sub">HINTS</div>
+        </div>
+      </div>
+      <p class="modal-lead" id="hintLead">필요할 때 하나씩 열어 보세요. 단서를 많이 쓸수록 마지막 등급이 낮아집니다.</p>
+      <div class="clue-block">
+        <div class="clue-head" id="clueHead">현장에서 기록한 단서</div>
+        <div class="clue-list" id="clueList"></div>
+      </div>
+      <div class="hint-list" id="hintList"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" data-close>닫기</button>
+        <button type="button" class="btn-primary" id="hintNext">단서 열기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════ 해설 모달 ══════════════════════════ -->
+  <div class="modal" id="explainModal" role="dialog" aria-modal="true" aria-labelledby="explainTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-icon teal">✓</div>
+        <div>
+          <h3 id="explainTitle">해설</h3>
+          <div class="sub">SOLUTION</div>
+        </div>
+      </div>
+      <div class="explain" id="explainBody"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-primary" id="explainClose">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════ 설정 모달 ══════════════════════════ -->
+  <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="modal-card">
+      <button type="button" class="close-x" data-close aria-label="닫기">×</button>
+      <div class="modal-head">
+        <div class="modal-icon">⚙</div>
+        <div>
+          <h3 id="settingsTitle">설정</h3>
+          <div class="sub">SETTINGS</div>
+        </div>
+      </div>
+
+      <div class="settings-block">
+        <div class="field-label">화면 밝기</div>
+        <div class="seg small" id="setBrightSeg">
+          <button type="button" data-bright="0.68">어둡게</button>
+          <button type="button" data-bright="0.92">밝게</button>
+          <button type="button" data-bright="1.08">아주 밝게</button>
+        </div>
+      </div>
+
+      <div class="settings-block">
+        <div class="field-label">소리</div>
+        <div class="settings-row">
+          <span>배경 음악</span>
+          <button type="button" class="toggle" id="setBgm">꺼짐</button>
+        </div>
+        <div class="settings-row">
+          <span>효과음</span>
+          <button type="button" class="toggle" id="setSfx">꺼짐</button>
+        </div>
+        <div class="settings-row">
+          <span>전체 음량</span>
+          <input type="range" id="setVol" min="0" max="100" value="42" aria-label="전체 음량">
+        </div>
+      </div>
+
+      <div class="settings-block">
+        <div class="field-label">진행</div>
+        <div class="settings-row"><span id="saveStateNote">진행 상황은 자동 저장됩니다.</span></div>
+        <div class="settings-row" id="stage2CodeRow" hidden>
+          <span>2단계 암호</span>
+          <button type="button" class="mini-code" id="showCodeBtn">DOOR2-0000</button>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="toTitleBtn">타이틀로</button>
+        <button type="button" class="btn-primary" data-close>계속하기</button>
+      </div>
+      <div class="modal-actions" style="margin-top:8px">
+        <button type="button" class="btn-ghost wide" id="resetBtn">진행 기록 지우기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════ 2단계 암호 모달 ══════════════════════════ -->
+  <div class="modal" id="passwordModal" role="dialog" aria-modal="true" aria-labelledby="passwordTitle">
+    <div class="modal-card">
+      <button type="button" class="close-x" data-close aria-label="닫기">×</button>
+      <div class="modal-head">
+        <div class="modal-icon amber">✦</div>
+        <div>
+          <h3 id="passwordTitle">2단계 입장</h3>
+          <div class="sub">STAGE 2 · ENTRY CODE</div>
+        </div>
+      </div>
+      <p class="modal-lead">일반 엔딩에서 받은 암호 한 줄을 입력하세요. 다른 기기에서도 그대로 쓸 수 있습니다.</p>
+      <form id="passwordForm" autocomplete="off" novalidate>
+        <label class="field big-field">
+          <span>입장 암호</span>
+          <input id="passwordInput" type="text" inputmode="text" placeholder="DOOR2-0000" autocomplete="off" spellcheck="false" maxlength="20">
+        </label>
+      </form>
+      <div class="lock-msg" id="passwordMsg" role="status" aria-live="polite"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" data-close>닫기</button>
+        <button type="button" class="btn-primary" id="passwordSubmit">문 두드리기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════ 방 전환 연출 ══════════════════════════ -->
+  <div class="tr-overlay" id="trOverlay" aria-hidden="true">
+    <div class="tr-sheet tr-sheet-a"></div>
+    <div class="tr-sheet tr-sheet-b"></div>
+    <div class="tr-papers" id="trPapers"></div>
+    <div class="tr-vignette"></div>
+    <div class="tr-flash" id="trFlash"></div>
+    <div class="tr-caption">
+      <div class="tr-kicker" id="trKicker"></div>
+      <div class="tr-title" id="trTitle"></div>
+      <div class="tr-sub" id="trSub"></div>
+    </div>
+    <div class="tr-steps" id="trSteps"></div>
+  </div>
+
+  <div class="toasts" id="toasts"></div>
+  <noscript><p style="position:fixed;inset:auto 0 0 0;padding:16px;background:#111;color:#eee;font-family:sans-serif">이 게임은 자바스크립트가 필요합니다.</p></noscript>
+</div>
+
+<script src="./js/data.js?v=23"></script>
+<script src="./js/audio.js?v=7"></script>
+<script src="./js/engine.js?v=26"></script>
+</body>
+</html>

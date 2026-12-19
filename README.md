@@ -8,38 +8,100 @@
 
 | 프로젝트 | 경로 | 설명 |
 | --- | --- | --- |
-| 🚪 『여덟 번째 문』 EP01~EP08 | [`math1-unit1/`](./math1-unit1/) ~ [`math1-unit8/`](./math1-unit8/) | 중1 수학 8단원 방탈출 시리즈. 단원 번호와 화 번호가 1:1로 맞습니다. 화마다 5~6개 구역, 2단계(오개념 함정)와 일반·진엔딩, 2단계 입장 암호, 자동 저장, 반신 스탠딩과 엔딩 컷신 |
-| 🎮 수학 아케이드 | [`arcade/`](./arcade/) | 단원별 아케이드 게임 8종 — `arcade/unit1-prime/` ~ `arcade/unit8-data/` |
-| 📖 설정집 | [`docs/`](./docs/) | 세계관·캐릭터·스토리·사운드 설정집(정본 `docs/world-bible.md`). 여덟 개의 문, 다섯 문지기, 에피소드 8화 청사진, 테마 BGM |
+| 🚪 수학 방탈출 3시즌 23편 | [`escape/`](./escape/) | 중1 『여덟 번째 문』 8편 · 중2 『빈 페이지』 8편 · 중3 『아직 쓰이지 않은』 7편. 원본은 [`escape/g1/`](./escape/g1/) ~ [`escape/g3/`](./escape/g3/) 아래 `unit*` 폴더 |
+| 🎮 수학 아케이드 23게임 | [`arcade/`](./arcade/) | 중1 어드벤처 파크 8게임 [`arcade/g1/`](./arcade/g1/) · 중2 2학년 파크 8게임 [`arcade/g2/`](./arcade/g2/) · 중3 3학년 파크 7게임 [`arcade/g3/`](./arcade/g3/) (피클2 담당) |
+| 📖 설정집 | [`docs/`](./docs/) | 세계관·인물·핵심 규칙·수학 의도. 중1은 [`docs/episodes/`](./docs/episodes/), 중2는 [`docs/math2/`](./docs/math2/), 중3은 [`docs/math3/`](./docs/math3/) |
+| 📜 자동 대사집 | [`docs/scripts/`](./docs/scripts/) | 23개 단원의 `js/data.js`를 플레이 순서대로 펼친 읽기 전용 대사집(자동 생성, 직접 수정 금지) |
+| 🛠️ 스크립트 | [`scripts/`](./scripts/) | `extract_scripts.py`(대사집 생성·`--check` 싱크 검사) · `invariants.json`(암호·SAVE_KEY 등 불변값) |
 | 프로젝트 허브 | [`index.html`](./index.html) | 방탈출·아케이드 두 트랙으로 들어가는 포털 |
 
-### 방탈출 8화
+### 방탈출 — 중1 『여덟 번째 문』 (8편)
+
+| 화 | 단원 | 제목 | 새 경로 | 구경로(자동 이동) |
+| --- | --- | --- | --- | --- |
+| EP01 | 소인수분해 | 1시의 교실 | [`escape/g1/unit1/`](./escape/g1/unit1/) | `math1-unit1/` |
+| EP02 | 정수와 유리수 | 부호의 시장 | [`escape/g1/unit2/`](./escape/g1/unit2/) | `math1-unit2/` |
+| EP03 | 문자와 식 | 이름의 서고 | [`escape/g1/unit3/`](./escape/g1/unit3/) | `math1-unit3/` |
+| EP04 | 좌표평면과 그래프 | 빈 좌표 | [`escape/g1/unit4/`](./escape/g1/unit4/) | `math1-unit4/` |
+| EP05 | 기본 도형과 작도 | 0.5도의 탑 | [`escape/g1/unit5/`](./escape/g1/unit5/) | `math1-unit5/` |
+| EP06 | 평면도형의 성질 | 1초의 방 | [`escape/g1/unit6/`](./escape/g1/unit6/) | `math1-unit6/` |
+| EP07 | 입체도형의 성질 | 뿔의 방 | [`escape/g1/unit7/`](./escape/g1/unit7/) | `math1-unit7/` |
+| EP08 | 자료의 정리와 해석 | 기록의 문 | [`escape/g1/unit8/`](./escape/g1/unit8/) | `math1-unit8/` |
+
+### 방탈출 — 중2 『빈 페이지』 (8편)
 
 | 화 | 단원 | 제목 | 경로 |
 | --- | --- | --- | --- |
-| EP01 | 소인수분해 | 1시의 교실 | `math1-unit1/` |
-| EP02 | 정수와 유리수 | 부호의 시장 | `math1-unit2/` |
-| EP03 | 문자와 식 | 이름의 서고 | `math1-unit3/` |
-| EP04 | 좌표평면과 그래프 | 빈 좌표 | `math1-unit4/` |
-| EP05 | 기본 도형과 작도 | 0.5도의 탑 | `math1-unit5/` |
-| EP06 | 평면도형의 성질 | 1초의 방 | `math1-unit6/` |
-| EP07 | 입체도형의 성질 | 뿔의 방 | `math1-unit7/` |
-| EP08 | 자료의 정리와 해석 | 기록의 문 | `math1-unit8/` |
+| S2-EP01 | 유리수와 순환소수 | 끝나지 않는 영수증 | [`escape/g2/unit1/`](./escape/g2/unit1/) |
+| S2-EP02 | Ⅱ. 식의 계산 | 이름을 세는 법 | [`escape/g2/unit2/`](./escape/g2/unit2/) |
+| S2-EP03 | 일차부등식 | 얼마까지 버티는가 | [`escape/g2/unit3/`](./escape/g2/unit3/) |
+| S2-EP04 | 연립일차방정식 | 두 사람의 해 | [`escape/g2/unit4/`](./escape/g2/unit4/) |
+| S2-EP05 | 일차함수 | 기울어진 항로 | [`escape/g2/unit5/`](./escape/g2/unit5/) |
+| S2-EP06 | 삼각형과 사각형의 성질 | 세 집에 똑같이 가까운 자리 | [`escape/g2/unit6/`](./escape/g2/unit6/) |
+| S2-EP07 | 도형의 닮음과 피타고라스 정리 | 같은 이름의 두 사람 | [`escape/g2/unit7/`](./escape/g2/unit7/) |
+| S2-EP08 | 경우의 수와 확률 | 마지막 문장 | [`escape/g2/unit8/`](./escape/g2/unit8/) |
+
+### 방탈출 — 중3 『아직 쓰이지 않은』 (7편)
+
+| 화 | 단원 | 제목 | 경로 |
+| --- | --- | --- | --- |
+| S3-EP01 | Ⅰ. 실수와 그 계산 | 값을 매길 수 없는 손님 | [`escape/g3/unit1/`](./escape/g3/unit1/) |
+| S3-EP02 | 다항식의 곱셈과 인수분해 | 1초의 부품 | [`escape/g3/unit2/`](./escape/g3/unit2/) |
+| S3-EP03 | 이차방정식 | 해가 없는 이름 | [`escape/g3/unit3/`](./escape/g3/unit3/) |
+| S3-EP04 | 이차함수 | 꼭짓점 항로 | [`escape/g3/unit4/`](./escape/g3/unit4/) |
+| S3-EP05 | 삼각비 | 닿을 수 없는 높이 | [`escape/g3/unit5/`](./escape/g3/unit5/) |
+| S3-EP06 | 원의 성질 | 중심을 잃은 도시 | [`escape/g3/unit6/`](./escape/g3/unit6/) |
+| S3-EP07 | 통계 | 표본에 없는 사람 | [`escape/g3/unit7/`](./escape/g3/unit7/) |
+
+> 기존 URL(`math1-unit1/` ~ `math3-unit7/`)은 각 폴더의 경량 `index.html` 리다이렉트(`<meta http-equiv="refresh">` + `location.replace`)로 새 경로(`escape/g1~g3/unit*`)로 자동 이동합니다. 북마크·외부 링크는 그대로 동작하고, `SAVE_KEY`도 바꾸지 않아 기존 플레이 세이브가 유지됩니다.
+
+### 수학 아케이드 (23게임)
+
+| 학년 | 허브 | 단원 |
+| --- | --- | --- |
+| 중1 | [`arcade/g1/`](./arcade/g1/) | `unit1-prime` ~ `unit8-data` 8게임 |
+| 중2 | [`arcade/g2/`](./arcade/g2/) | `unit1-decimal` ~ `unit8-prob` 8게임 |
+| 중3 | [`arcade/g3/`](./arcade/g3/) | `unit1-real` ~ `unit7-stat` 7게임 |
+
+`arcade/index.html`은 `arcade/g1/`로 이동하는 입구입니다. 아케이드 폴더(`arcade/`)는 피클2(@p27) 담당이며, 기존 `arcade/unit*` 경로도 리다이렉트로 남아 있습니다.
+
+### 설정집과 자동 대사집
+
+- **설정집**(`docs/episodes/*.md`, `docs/math2/episodes/*.md`, `docs/math3/ep*.md` + `world-bible.md`·`characters/`)은 세계관·인물·핵심 규칙·수학 의도를 담은 사람이 쓰는 문서입니다.
+- **자동 대사집**(`docs/scripts/g1-unit1.md` ~ `g3-unit7.md`)은 각 단원 `js/data.js`만을 원본으로 `scripts/extract_scripts.py`가 플레이 순서(인트로 → 1단계 방 → 일반 엔딩 → 2단계 방 → 진엔딩)대로 펼친 읽기 전용 문서입니다. **직접 수정하지 않습니다.**
+- 바꾸는 방법과 역할 분리·같은 커밋 동시 수정 규칙은 [`docs/scripts/README.md`](./docs/scripts/README.md)에 있습니다.
+
+```bash
+python3 scripts/extract_scripts.py            # 23개 대사집 + 인덱스 재생성 (quickjs 필요)
+python3 scripts/extract_scripts.py --check    # data.js ↔ docs/scripts ↔ 설정집 핵심 사실 + 불변값 검사
+```
 
 ## 저장소 구조
 
 ```
 /
-├── index.html              # 프로젝트 허브(방탈출·아케이드 두 트랙)
-├── math1-unit1/ ~ math1-unit8/   # 방탈출 EP01~EP08
-│   ├── index.html
-│   ├── css/style.css
-│   ├── js/data.js          # 스토리·방·퍼즐·단서·해설 데이터 (방 추가는 여기)
-│   ├── js/audio.js         # Web Audio 효과음 + BGM
-│   ├── js/engine.js        # 진행 엔진 (화면·퍼즐·대화·2단계·엔딩·저장)
-│   └── assets/             # 배경 이미지·캐릭터 초상·반신 컷아웃·BGM·컷신
-├── arcade/                 # 단원별 아케이드 게임 8종
-├── docs/                   # 세계관·캐릭터·사운드 설정집
+├── index.html                  # 프로젝트 허브(방탈출·아케이드 두 트랙)
+├── escape/
+│   ├── index.html              # 방탈출 허브(중1·중2·중3 학년 탭)
+│   ├── g1/unit1/ ~ unit8/      # 중1 『여덟 번째 문』 EP01~EP08
+│   ├── g2/unit1/ ~ unit8/      # 중2 『빈 페이지』 S2-EP01~EP08
+│   └── g3/unit1/ ~ unit7/      # 중3 『아직 쓰이지 않은』 S3-EP01~EP07
+│       ├── index.html
+│       ├── css/style.css
+│       ├── js/data.js          # 스토리·방·퍼즐·단서·해설 데이터 (단일 원본)
+│       ├── js/audio.js         # Web Audio 효과음 + BGM
+│       ├── js/engine.js        # 진행 엔진 (화면·퍼즐·대화·2단계·엔딩·저장)
+│       └── assets/             # 배경 이미지·캐릭터 초상·반신 컷아웃·BGM·컷신
+├── math1-unit1/ ~ math3-unit7/ # 구경로 리다이렉트 전용(각 index.html 하나)
+├── arcade/                     # 수학 아케이드 23게임 (g1~g3, 피클2 담당)
+├── docs/
+│   ├── world-bible.md · characters/ · episodes/   # 중1 설정집
+│   ├── math2/ · math3/                             # 중2·중3 설정집
+│   ├── scripts/                # 자동 추출 대사집 23편 + README
+│   └── quality/                # 완성도·인과 보강 기록
+├── scripts/
+│   ├── extract_scripts.py      # 대사집 추출 + --check 싱크 검사
+│   └── invariants.json         # 불변값(2단계 암호·SAVE_KEY·단원 수·구경로)
 └── README.md
 ```
 
@@ -49,7 +111,9 @@
 ## 작업 방식
 
 - `Pickle-Coding` 저장소는 `main` 브랜치에 **직접 커밋·푸시**합니다. (이 저장소 한정 규칙 — PR을 열지 않습니다)
-- 프로젝트는 폴더 단위로 추가하고, 루트 `index.html` 허브에 카드를 하나 더 겁니다.
+- 푸시 전 `git pull --rebase origin main`, `--force` 푸시 금지, `arcade/`는 피클2 담당이므로 건드리지 않습니다.
+- 각 단원의 `SAVE_KEY`(플레이어 세이브 키)와 2단계 입장 암호는 불변값입니다. `--check`가 검사합니다.
+- 게임의 대사·방·엔딩·설정을 바꾸면 `data.js` → 설정집 → `docs/scripts/`를 **같은 커밋에서** 함께 갱신하고 `--check` PASS를 확인합니다.
 
 ## 로컬에서 열기
 

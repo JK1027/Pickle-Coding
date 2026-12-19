@@ -745,7 +745,7 @@ date: 2026-12-15
 
 | 항목 | 규칙 |
 | --- | --- |
-| 게임 폴더 | `math3-unit1/` ~ `math3-unit7/` (단원 번호 = 장 번호) |
+| 게임 폴더 | `escape/g3/unit1/` ~ `escape/g3/unit7/` (단원 번호 = 장 번호) |
 | 라이브 | `https://jk1027.github.io/Pickle-Coding/math3-unit{N}/` |
 | 설정집 | `docs/math3/world-bible.md` + `docs/math3/ep01.md`~`ep07.md` (이 문서들) |
 | 공개 여부 | 루트 `index.html` 허브에는 **시즌 3 탭을 단원 제작 완료 후** 연결한다. 설정집은 직접 주소로만 연다(시즌 1·2와 같은 정책) |
@@ -801,7 +801,7 @@ docs/math3/
 └── ep07.md                 # Ⅶ 통계 — 표본에 없는 사람
 ```
 
-**게임 쪽 (제작 단계)** — `math3-unit1/`~`math3-unit7/`, 각 폴더에 `index.html`·`css/`·`js/`·`assets/`. 공용 에셋(키비주얼·초상·배경)은 `docs/math3/assets/`에 두고 각 게임이 상대 경로로 참조한다.
+**게임 쪽 (제작 단계)** — `escape/g3/unit1/`~`escape/g3/unit7/`, 각 폴더에 `index.html`·`css/`·`js/`·`assets/`. 공용 에셋(키비주얼·초상·배경)은 `docs/math3/assets/`에 두고 각 게임이 상대 경로로 참조한다.
 
 **시즌 1·2와의 관계** — 시즌 1 설정집은 `docs/world-bible.md`와 `docs/episodes/`, 시즌 2는 `docs/math2/`에 있다. 시즌 3는 `docs/math3/`에 독립해 있고, 공개 메인 화면에서는 **링크하지 않는다.**
 

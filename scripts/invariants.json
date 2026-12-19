@@ -1,0 +1,264 @@
+{
+  "note": "핵심 불변값 — 2단계 입장 암호 · SAVE_KEY · 단원 수 · 구경로 리다이렉트. scripts/extract_scripts.py --check가 검사한다.",
+  "grade_counts": {
+    "g1": 8,
+    "g2": 8,
+    "g3": 7
+  },
+  "unit_count": 23,
+  "units": {
+    "g1-unit1": {
+      "path": "escape/g1/unit1",
+      "legacy_path": "math1-unit1",
+      "episode": "EP01",
+      "password": "DOOR1-12",
+      "save_key": "seventhDoor.ep01.v2",
+      "rooms": [
+        5,
+        3
+      ]
+    },
+    "g1-unit2": {
+      "path": "escape/g1/unit2",
+      "legacy_path": "math1-unit2",
+      "episode": "EP02",
+      "password": "DOOR2-0",
+      "save_key": "seventhDoor.ep02.v1",
+      "rooms": [
+        6,
+        4
+      ]
+    },
+    "g1-unit3": {
+      "path": "escape/g1/unit3",
+      "legacy_path": "math1-unit3",
+      "episode": "EP03",
+      "password": "DOOR3-4",
+      "save_key": "eighthDoor.ep03.v1",
+      "rooms": [
+        6,
+        4
+      ]
+    },
+    "g1-unit4": {
+      "path": "escape/g1/unit4",
+      "legacy_path": "math1-unit4",
+      "episode": "EP04",
+      "password": "DOOR4-12",
+      "save_key": "eighthDoor.ep04.v1",
+      "rooms": [
+        7,
+        4
+      ]
+    },
+    "g1-unit5": {
+      "path": "escape/g1/unit5",
+      "legacy_path": "math1-unit5",
+      "episode": "EP05",
+      "password": "DOOR5-70",
+      "save_key": "eighthDoor.ep05.v1",
+      "rooms": [
+        7,
+        4
+      ]
+    },
+    "g1-unit6": {
+      "path": "escape/g1/unit6",
+      "legacy_path": "math1-unit6",
+      "episode": "EP06",
+      "password": "DOOR6-108",
+      "save_key": "eighthDoor.ep06.v1",
+      "rooms": [
+        5,
+        4
+      ]
+    },
+    "g1-unit7": {
+      "path": "escape/g1/unit7",
+      "legacy_path": "math1-unit7",
+      "episode": "EP07",
+      "password": "DOOR7-20",
+      "save_key": "eighthDoor.ep07.v1",
+      "rooms": [
+        5,
+        5
+      ]
+    },
+    "g1-unit8": {
+      "path": "escape/g1/unit8",
+      "legacy_path": "math1-unit8",
+      "episode": "EP08",
+      "password": "DOOR8-05",
+      "save_key": "eighthDoor.ep08.v1",
+      "rooms": [
+        6,
+        4
+      ]
+    },
+    "g2-unit1": {
+      "path": "escape/g2/unit1",
+      "legacy_path": "math2-unit1",
+      "episode": "EP01",
+      "password": "S2-DOOR1-33",
+      "save_key": "blankPage.ep01.v1",
+      "rooms": [
+        5,
+        3
+      ]
+    },
+    "g2-unit2": {
+      "path": "escape/g2/unit2",
+      "legacy_path": "math2-unit2",
+      "episode": "EP02",
+      "password": "S2-DOOR2-1",
+      "save_key": "blankPage.ep02.v1",
+      "rooms": [
+        5,
+        3
+      ]
+    },
+    "g2-unit3": {
+      "path": "escape/g2/unit3",
+      "legacy_path": "math2-unit3",
+      "episode": "S2-EP03",
+      "password": "S2-DOOR3-4",
+      "save_key": "blankPage.ep03.v1",
+      "rooms": [
+        5,
+        4
+      ]
+    },
+    "g2-unit4": {
+      "path": "escape/g2/unit4",
+      "legacy_path": "math2-unit4",
+      "episode": "S2-EP04",
+      "password": "S2-DOOR4-6",
+      "save_key": "blankPage.ep04.v1",
+      "rooms": [
+        5,
+        4
+      ]
+    },
+    "g2-unit5": {
+      "path": "escape/g2/unit5",
+      "legacy_path": "math2-unit5",
+      "episode": "EP05",
+      "password": "S2-DOOR5-2",
+      "save_key": "blankPage.ep05.v1",
+      "rooms": [
+        5,
+        3
+      ]
+    },
+    "g2-unit6": {
+      "path": "escape/g2/unit6",
+      "legacy_path": "math2-unit6",
+      "episode": "S2-EP06",
+      "password": "S2-DOOR6-65",
+      "save_key": "blankPage.ep06.v1",
+      "rooms": [
+        5,
+        4
+      ]
+    },
+    "g2-unit7": {
+      "path": "escape/g2/unit7",
+      "legacy_path": "math2-unit7",
+      "episode": "S2-EP07",
+      "password": "S2-DOOR7-13",
+      "save_key": "blankPage.ep07.v1",
+      "rooms": [
+        6,
+        5
+      ]
+    },
+    "g2-unit8": {
+      "path": "escape/g2/unit8",
+      "legacy_path": "math2-unit8",
+      "episode": "S2-EP08",
+      "password": "S2-DOOR8-6",
+      "save_key": "blankPage.ep08.v1",
+      "rooms": [
+        5,
+        4
+      ]
+    },
+    "g3-unit1": {
+      "path": "escape/g3/unit1",
+      "legacy_path": "math3-unit1",
+      "episode": "S3-EP01",
+      "password": "S3-CH1-6",
+      "save_key": "ninthChapter.ep01.v1",
+      "rooms": [
+        6,
+        5
+      ]
+    },
+    "g3-unit2": {
+      "path": "escape/g3/unit2",
+      "legacy_path": "math3-unit2",
+      "episode": "S3-EP02",
+      "password": "S3-CH2-5",
+      "save_key": "ninthChapter.ep02.v1",
+      "rooms": [
+        6,
+        5
+      ]
+    },
+    "g3-unit3": {
+      "path": "escape/g3/unit3",
+      "legacy_path": "math3-unit3",
+      "episode": "S3-EP03",
+      "password": "S3-CH3-1",
+      "save_key": "ninthChapter.ep03.v1",
+      "rooms": [
+        6,
+        5
+      ]
+    },
+    "g3-unit4": {
+      "path": "escape/g3/unit4",
+      "legacy_path": "math3-unit4",
+      "episode": "S3-EP04",
+      "password": "S3-CH4-4",
+      "save_key": "ninthChapter.ep04.v1",
+      "rooms": [
+        6,
+        5
+      ]
+    },
+    "g3-unit5": {
+      "path": "escape/g3/unit5",
+      "legacy_path": "math3-unit5",
+      "episode": "S3-EP05",
+      "password": "S3-CH5-5",
+      "save_key": "ninthChapter.ep05.v1",
+      "rooms": [
+        6,
+        5
+      ]
+    },
+    "g3-unit6": {
+      "path": "escape/g3/unit6",
+      "legacy_path": "math3-unit6",
+      "episode": "S3-EP06",
+      "password": "S3-CH6-40",
+      "save_key": "ninthChapter.ep06.v1",
+      "rooms": [
+        6,
+        5
+      ]
+    },
+    "g3-unit7": {
+      "path": "escape/g3/unit7",
+      "legacy_path": "math3-unit7",
+      "episode": "S3-EP07",
+      "password": "S3-CH7-2",
+      "save_key": "ninthChapter.ep07.v1",
+      "rooms": [
+        6,
+        5
+      ]
+    }
+  }
+}

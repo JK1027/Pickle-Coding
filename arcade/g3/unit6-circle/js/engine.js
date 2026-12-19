@@ -28,7 +28,7 @@
     'pause-rows', 'btn-resume', 'btn-pause-restart', 'btn-pause-sound', 'btn-pause-exit',
     'report-mount', 'report-cert', 'report-best', 'record-ribbon', 'btn-report-again', 'btn-report-stage',
     'btn-report-home', 'records-mount', 'btn-records-back', 'btn-records-campaign', 'btn-records-ta',
-    'btn-records-clear', 'diff-pick', 'diff-note', 'hud-lv', 'help-level', 'fact-count', 'boss-name'].forEach(function (k) { el[k.replace(/-/g, '_')] = $(k); });
+    'btn-records-clear', 'diff-pick', 'diff-note', 'hud-lv', 'help-level', 'fact-count', 'fact-min', 'boss-name'].forEach(function (k) { el[k.replace(/-/g, '_')] = $(k); });
 
   var cv = el.cv;
   var ctx = cv ? cv.getContext('2d') : null;
@@ -256,6 +256,8 @@
       mode: m, startAt: now(), pauseMs: 0, pauseStart: 0, stages: [], misses: {}, drawn: [],
       attempts: 0, correct: 0, firstTry: 0, total: 0, cleared: false, carry: 0, elapsedMs: 0, newBest: false
     };
+    /* 타임어택은 시작 배너가 걷힐 때까지가 유예 — 60초 벽시계를 그 뒤에 시작한다 */
+    if (m === 'timeattack') run.startAt += 1900;
     save.plays = (save.plays || 0) + 1;
     writeSave();
     startStage(stageIdx || 0);
@@ -384,7 +386,7 @@
     S.geom = A.geomOf(view, r.scene);
     S.chipsSig = '';
     if (el.toast) el.toast.classList.remove('show');
-    if (el.feed) el.feed.className = 'feed';
+    if (el.feed) { el.feed.className = 'feed'; el.feed._sig = ''; }
     if (r.type === 'reflect') {
       var h = A.hingeAt(r.scene, view);
       S.hinge = h;
@@ -477,7 +479,10 @@
   function renderFeed(kind, title, note, code) {
     var f = el.feed;
     if (!f) return;
+    /* 피드백이 뜨면 같은 자리(캔버스 위)의 스테이지 배너는 걷어 겹치지 않게 */
+    if (el.stage_banner) el.stage_banner.classList.remove('on');
     f.className = 'feed on' + (kind === 'good' ? ' good' : '');
+    f._sig = '';
     f.innerHTML = '<span class="ft">' + title + '</span><span class="fb">' + note + '</span>';
     clearTimeout(renderFeed._t);
     renderFeed._t = setTimeout(function () { f.className = 'feed'; }, 3600);
@@ -713,7 +718,9 @@
     if (S.round.type === 'perp' || S.round.type === 'nail') S.sub.locked = true;
     if (S.round.type === 'reflect') S.ang = S.target;
     loseEnergy();
-    SFX.play('reveal');
+    var token = S.token;
+    SFX.play('wrong');
+    setTimeout(function () { if (S && S.token === token) SFX.play('reveal'); }, 170);
     renderFeed('bad', '시간 초과 — 정답을 보여 드려요', (S.round.hint || S.round.note || ''), '');
     finishRound(false, 2.0);
     syncHud(); syncSide(); syncChips(); syncConfirm();
@@ -831,6 +838,38 @@
     if (S) { S.stageBadge = stageBadge(); S.stageLabel = stageName(); }
     A.drawGame(ctx, view, S);
     ctx.restore();
+    syncFeedSpot();
+  }
+
+  /* 피드백 카드는 기본 캔버스 위쪽 — 그 자리가 꼭짓점·각도 라벨이나 원을 가리면
+     아래쪽(하단 게이지 자리)으로 내린다. 그린 직후의 라벨 상자(A.labels)로 한 번만 따진다. */
+  function syncFeedSpot() {
+    var f = el.feed;
+    if (!f || !S || !S.round || !f.classList.contains('on')) return;
+    var sig = S.token + '|' + (S.sub.reveal ? 1 : 0) + '|' + (S.sub.solved ? 1 : 0) + '|' + S.sub.phase;
+    if (f._sig === sig) return;
+    f._sig = sig;
+    var wrapR = el.wrap.getBoundingClientRect();
+    if (!wrapR.width) return;
+    var sc = wrapR.width / view.w;
+    f.classList.remove('bot');
+    var fr = f.getBoundingClientRect();
+    var hC = fr.height / sc;
+    var l = (fr.left - wrapR.left) / sc, r = (fr.right - wrapR.left) / sc;
+    var topR = { l: l, r: r, t: (fr.top - wrapR.top) / sc, b: (fr.bottom - wrapR.top) / sc };
+    var botR = { l: l, r: r, t: view.h - 6 - hC, b: view.h - 6 };
+    var g = S.geom;
+    var cb = g ? { l: g.cx - g.R, r: g.cx + g.R, t: g.cy - g.R, b: g.cy + g.R } : null;
+    var labs = A.labels ? A.labels() : [];
+    function hits(rc) {
+      if (cb && Math.min(rc.r, cb.r) - Math.max(rc.l, cb.l) > 0.5 && Math.min(rc.b, cb.b) - Math.max(rc.t, cb.t) > 0.5) return true;
+      for (var i = 0; i < labs.length; i++) {
+        var L = labs[i];
+        if (Math.min(rc.r, L.x + L.w) - Math.max(rc.l, L.x) > 0.5 && Math.min(rc.b, L.y + L.h) - Math.max(rc.t, L.y) > 0.5) return true;
+      }
+      return false;
+    }
+    if (hits(topR) && !hits(botR)) f.classList.add('bot');
   }
 
   /* ------------------------------------------------------------------ HUD */
@@ -1211,6 +1250,7 @@
     }
     if (el.help_level) el.help_level.textContent = tierInfo().name + '(' + tierInfo().tag + ')';
     if (el.fact_count) el.fact_count.textContent = '5스테이지 · ' + tierTotal() + '문항';
+    if (el.fact_min) el.fact_min.textContent = tier === 1 ? '약 14분' : '약 20분';
   }
   function setTier(next, quiet) {
     next = next === 2 ? 2 : 1;
@@ -1535,7 +1575,10 @@
     /* 난이도 칩 — 클릭·키보드(←→ / Home / End) 둘 다 지원 */
     el.diff_btns = [].slice.call(document.querySelectorAll('#diff-pick .dp-chip'));
     el.diff_btns.forEach(function (b, i) {
-      b.addEventListener('click', function () { SFX.unlock(); setTier(+b.getAttribute('data-level')); });
+      b.addEventListener('click', function () {
+        SFX.unlock(); setTier(+b.getAttribute('data-level'));
+        b.blur();   /* 마우스로 고른 뒤에도 Enter로 바로 출발할 수 있게 포커스를 돌려준다 */
+      });
       b.addEventListener('keydown', function (e) {
         var j = -1;
         if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % el.diff_btns.length;

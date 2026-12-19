@@ -972,3 +972,86 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .side-panel .pk-f em{font-size:9px}
   .side-panel .pk-f b{font-size:10px}
 }
+
+/* ==========================================================================
+   2차 재점검 보완 — 와이드 PC 가독성 · 보스 배지 자리 · 모바일 기록실 한 화면
+   ========================================================================== */
+
+/* 1500px+ 와이드 PC — 사이드 패널을 넓히고 글자를 키워 읽기 쉽게 */
+@media (min-width:1500px){
+  .play-shell{grid-template-columns:minmax(200px,254px) minmax(0,1160px) minmax(200px,254px);gap:16px}
+  .side-panel{max-width:254px}
+  .pk-card{padding:13px 14px 12px;border-radius:17px}
+  .pk-h{font-size:13.5px;gap:7px;margin-bottom:8px}
+  .pk-ico{font-size:15px}
+  .pk-sub{font-size:11px;margin-bottom:8px}
+  .pk-rows{gap:6px}
+  .pk-f{padding:6px 8px;font-size:11.5px;gap:6px;border-radius:10px}
+  .pk-f b{font-size:12px}
+  .side-panel .pk-f em{font-size:11px}
+  .pk-prog-top b{font-size:20px}
+  .pk-prog-top span{font-size:12px}
+  .pk-stat,.pk-kv{font-size:11px;padding:4px 0}
+  .pk-stat b,.pk-kv b{font-size:13px}
+  .pk-key{font-size:11px;min-height:20px}
+  .pk-key span{font-size:10.5px}
+  .pk-key kbd{font-size:10px;min-width:26px;padding:2px 6px}
+  .prompt{font-size:17px;max-height:46px}
+  .chip span{font-size:13.5px}
+}
+
+/* 보스 배지 — 피드백 카드(캔버스 위쪽)와 겹치지 않게 하단 게이지 바로 위 왼쪽에 */
+.boss-tag{top:auto;bottom:58px;left:10px}
+@media (max-width:560px){
+  .boss-tag{bottom:56px;left:8px;font-size:10px;padding:3px 9px}
+}
+
+/* 모바일 기록실 — 모드 카드를 2열로 묶어 390×844·360×740에서도 스크롤 없이 한 화면에 */
+@media (max-width:560px){
+  .records-wrap{padding:10px 0 20px;gap:9px}
+  .records-wrap h2{font-size:22px}
+  .records-sub{font-size:11.5px}
+  .rec-grid{grid-template-columns:1fr 1fr;gap:8px}
+  .rec-card{padding:10px 11px;border-radius:15px}
+  .rec-card h4{font-size:11px;margin-bottom:4px;gap:4px}
+  .rec-card .big b{font-size:19px}
+  .rec-card .big span{font-size:10.5px}
+  .rec-card .grade{width:24px;height:24px;font-size:12.5px;border-radius:8px}
+  .rec-card p{margin-top:4px;font-size:10.5px;line-height:1.4}
+  .rec-bars{gap:4px;margin-top:2px}
+  .rec-bar{font-size:10.5px;margin-bottom:4px;gap:7px}
+  .rec-bar .nm{min-width:56px}
+  .rec-bar .v{font-size:10px}
+  .rec-miss{gap:5px}
+  .rec-miss div{padding:5px 8px;font-size:10.5px}
+  .records-actions{margin-top:2px;gap:6px}
+  .records-actions .btn{padding:9px 12px;font-size:12.5px;border-radius:12px}
+}
+/* 360×740 등 짧은 모바일 — 기록실도 스크롤 없이 한 화면에 */
+@media (max-width:560px) and (max-height:780px){
+  .records-wrap{padding:5px 0 8px;gap:6px}
+  .records-wrap h2{font-size:20px}
+  .records-sub{font-size:10.5px}
+  .records-top .btn.small{padding:5px 9px;font-size:11px}
+  .rec-grid{gap:6px}
+  .rec-card{padding:8px 9px;border-radius:13px}
+  .rec-card h4{font-size:10px;margin-bottom:2px;gap:3px}
+  .rec-card .big b{font-size:17px}
+  .rec-card .big span{font-size:9.5px}
+  .rec-card .grade{width:20px;height:20px;font-size:11px;border-radius:7px}
+  .rec-card p{margin-top:3px;font-size:9.5px;line-height:1.35}
+  .rec-bars{gap:1px;margin-top:0}
+  .rec-bar{font-size:9.5px;margin-bottom:2px;gap:6px}
+  .rec-bar .nm{min-width:50px}
+  .rec-bar .track{height:6px}
+  .rec-bar .v{font-size:9px}
+  .rec-miss{gap:3px}
+  .rec-miss div{padding:4px 7px;font-size:9.5px;border-radius:10px}
+  .records-actions{margin-top:0;gap:5px}
+  .records-actions .btn{padding:8px 10px;font-size:11.5px;border-radius:11px}
+}
+
+/* 피드백 카드 자리 — 기본은 캔버스 위쪽. 그 자리가 꼭짓점·각도 라벨이나 원을 가리면
+   engine의 syncFeedSpot이 .bot을 붙여 아래쪽(게이지 자리)으로 내린다 */
+.feed.bot{top:auto!important;bottom:6px!important;width:calc(100% - 16px)!important;max-width:none!important}
+@media (max-width:560px){ .feed.bot{bottom:5px!important;width:calc(100% - 14px)!important} }

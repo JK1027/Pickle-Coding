@@ -84,7 +84,17 @@
   }
 
   /* --------------------------------------------------------- 라벨 (겹침 검수) */
-  function textW(ctx, s, f) { ctx.save(); ctx.font = f; var w = ctx.measureText(s).width; ctx.restore(); return w; }
+  var _twCache = {};
+  function textW(ctx, s, f) {
+    var key = f + '|' + s;
+    var v = _twCache[key];
+    if (v === undefined) {
+      ctx.save(); ctx.font = f; v = ctx.measureText(s).width; ctx.restore();
+      if (Object.keys(_twCache).length > 500) _twCache = {};
+      _twCache[key] = v;
+    }
+    return v;
+  }
 
   function pillLabel(ctx, text, x, y, opt) {
     opt = opt || {};
@@ -1242,7 +1252,7 @@
     labelBoxes = [];
     var dpr = view.dpr || 1;
     if (!S || !S.round) { drawBackdrop(ctx, w, h, view.tall, 0, dpr); return; }
-    var g = geomOf(view, S.round.scene);
+    var g = (S.geom && S.geom.scene === S.round.scene) ? S.geom : geomOf(view, S.round.scene);
     drawBackdrop(ctx, w, h, view.tall, S.t, dpr);
 
     /* 캔버스 안 작은 제목 */

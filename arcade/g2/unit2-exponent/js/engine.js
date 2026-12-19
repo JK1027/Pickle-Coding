@@ -38,20 +38,35 @@
 
   /* ---------------------------------------------------------------- 저장 */
   var DEFAULT_SAVE = {
-    version: VER, stage: 0, cleared: false,
+    version: VER, stage: 0, cleared: false, stageBy: {}, clearedBy: {},
     level: 1, levelPicked: false,
     best: {}, timeattack: {}, endless: {}, challenge: {},
     misses: {}, updatedAt: ''
   };
   var save = JSON.parse(JSON.stringify(DEFAULT_SAVE));
+  /* 단계별 진행 — 1단계에서 3스테이지까지 깼어도 2단계는 1스테이지부터 이어하기 */
+  function savedStageFor(lv) {
+    var n = parseInt(save.stageBy && save.stageBy[lv], 10) || 0;
+    var len = (D.stagesFor ? D.stagesFor(lv) : D.stages).length;
+    return Math.max(0, Math.min(len, n));
+  }
+  function savedClearedFor(lv) { return !!(save.clearedBy && save.clearedBy[lv]); }
   function loadSave() {
     var raw = window.ArcadeSave.read(KEY, null);
     if (raw && typeof raw === 'object') {
+      var lvRaw = (parseInt(raw.level, 10) === 2 ? 2 : 1);
+      var stageBy = (raw.stageBy && typeof raw.stageBy === 'object') ? raw.stageBy : {};
+      var clearedBy = (raw.clearedBy && typeof raw.clearedBy === 'object') ? raw.clearedBy : {};
+      /* 옛 저장(단계 구분 없음)은 마지막으로 고른 단계의 진행으로 옮긴다 */
+      if (!raw.stageBy && (parseInt(raw.stage, 10) || 0) > 0) stageBy[lvRaw] = parseInt(raw.stage, 10) || 0;
+      if (!raw.clearedBy && raw.cleared) clearedBy[lvRaw] = true;
       save = {
         version: VER,
-        stage: Math.max(0, Math.min(stagesNow().length - 1, parseInt(raw.stage, 10) || 0)),
+        stage: parseInt(raw.stage, 10) || 0,
         cleared: !!raw.cleared,
-        level: (parseInt(raw.level, 10) === 2 ? 2 : 1),
+        stageBy: stageBy,
+        clearedBy: clearedBy,
+        level: lvRaw,
         levelPicked: !!raw.levelPicked,
         best: raw.best || {},
         timeattack: raw.timeattack || {},
@@ -84,8 +99,8 @@
     return b;
   }
   function codeInfo(c) { return D.codes[c] || { label: c || '오답', note: '' }; }
-  /* 라운드 정답 표기 — lane 은 card, 나머지는 out */
-  function ansLabel(rd) { return (rd && (rd.out || rd.card)) || ''; }
+  /* 라운드 정답 표기 — lane·fuse·laser 는 out/card, plate(동류항)는 ok 에만 있다 */
+  function ansLabel(rd) { return (rd && (rd.out || rd.card || rd.ok)) || ''; }
 
   /* ------------------------------------------------------------ 식 문자열 */
   /* 항의 문자 부분 — '5x'→'x', '−7a'→'a', '−2'→'' */
@@ -217,7 +232,7 @@
   }
   function helpStageIdx() {
     if (S && S.stageIdx >= 0) return S.stageIdx;
-    return Math.min(Math.max(0, save.stage || 0), stagesNow().length - 1);
+    return Math.min(Math.max(0, savedStageFor(level)), stagesNow().length - 1);
   }
   function fillHelp() {
     if (!el.help_formula) return;
@@ -317,6 +332,8 @@
       cardH: cardH
     };
     g.answerH = clamp(g.cardH * 0.86, 34, 62);
+    /* 답 카드 벨트가 캔버스 밖으로 잘리지 않게 — 768×1024처럼 4:5에 가까운 틀 보정 */
+    g.beltY = Math.max(counter.y + g.answerH, Math.min(g.beltY, H - g.answerH * 1.14));
     return g;
   }
 
@@ -400,6 +417,12 @@
     S.roundLimit = QA_FREEZE ? 0
       : Math.round(((LIMIT[rd.k] || 36) + (rd.groups && rd.groups.length > 1 ? 12 : 0)) * (level === 1 ? EASY_LIMIT_MUL : 1));
     if (mode === 'challenge') S.roundLimit = (level === 1) ? 26 : 20;
+    if (mode === 'timeattack') S.roundLimit = 0;      /* 타임어택은 전체 60초 하나 — 문제별 숨은 제한 시간 없음 */
+    if (mode === 'endless') {
+      /* 30초마다 16%씩 빨라진다 — 다음 주문의 제한 시간이 그만큼 짧아진다 */
+      S.speed = 1 + Math.floor(S.t / 30) * 0.16;
+      S.roundLimit = Math.max(8, Math.round(S.roundLimit / S.speed));
+    }
     if (rd.k === 'fuse') setupFuse();
     else if (rd.k === 'lane') setupLane();
     else if (rd.k === 'plate') setupPlate();
@@ -803,6 +826,8 @@
 
   function onUp(e) {
     if (!R) return;
+    /* 시간 초과 등으로 라운드가 이미 닫혔으면 놓는 동작을 무시한다 */
+    if (R.done) { R.drag = null; R.laser = null; R.beamA = 0; return; }
     var p = canvasPoint(e);
 
     if (R.laser) {
@@ -1151,8 +1176,8 @@
       S.boss.lock = Math.min(lockMax, S.boss.lock + 1);
       SFX.play('lock');
       if (S.boss.lock >= lockMax) {
-        later(420, function () {
-          if (!S || !S.boss) return;
+        laterSession(420, function () {
+          if (!S || !S.boss || S.boss.dead) return;
           S.boss.lock = lockMax - 1;
           SFX.play('relight');
           toast('오븐 재점화 — 아래 한 단을 다시 열었어요');
@@ -1299,7 +1324,14 @@
       S.timeLeft -= dt;
       if (S.timeLeft <= 0) { S.timeLeft = 0; endRun(); return; }
     }
-    if (mode === 'endless') S.speed = 1 + Math.floor(S.t / 30) * 0.16;
+    if (mode === 'endless') {
+      var sp = 1 + Math.floor(S.t / 30) * 0.16;
+      if (S.speed && sp > S.speed + 1e-6) {
+        toast('주문이 빨라졌어요! 제한 시간 −' + Math.round((1 - 1 / sp) * 100) + '%');
+        comboPop('SPEED UP!');
+      }
+      S.speed = sp;
+    }
 
     if (!R) return;
     R.t += dt;
@@ -1363,6 +1395,16 @@
     var rid = R;
     function step() {
       if (screen !== 'play' || R !== rid) return;
+      if (paused) { setTimeout(step, 120); return; }
+      fn();
+    }
+    return setTimeout(step, ms);
+  }
+  /* 판 단위 예약 — 같은 판이면 라운드가 넘어가도 취소하지 않는다 (보스 재점화 등) */
+  function laterSession(ms, fn) {
+    var sess = S;
+    function step() {
+      if (screen !== 'play' || S !== sess) return;
       if (paused) { setTimeout(step, 120); return; }
       fn();
     }
@@ -1456,7 +1498,8 @@
     A.softShadow(ctx, p.x, p.y + bh * 0.02, bw * 0.3, bh * 0.04, 0.22);
     ctx.drawImage(A.spr.boss.im, p.x - bw / 2 + dx, p.y - bh, bw, bh);
     /* 보스 표찰 — 캔버스 왼쪽 위에 붙인다 */
-    var tagTxt = '오븐 3단 · 남은 주문 ' + Math.max(0, S.rounds.length - S.roundIdx);
+    var lampN = S.boss.max || 3;
+    var tagTxt = '오븐 ' + lampN + '단 · 남은 주문 ' + Math.max(0, S.rounds.length - S.roundIdx);
     ctx.save();
     ctx.font = A.fontStr(Math.max(10, G.H * 0.021), 900);
     var tw2 = ctx.measureText(tagTxt).width + 26;
@@ -1471,7 +1514,7 @@
     ctx.textBaseline = 'middle';
     ctx.fillText(tagTxt, 24, 12 + Math.max(22, G.H * 0.045) / 2);
     /* 잠긴 단 표시 */
-    for (var li = 0; li < 3; li++) {
+    for (var li = 0; li < lampN; li++) {
       var lx = 12 + tw2 + 12 + li * 15;
       ctx.beginPath();
       ctx.arc(lx, 12 + Math.max(22, G.H * 0.045) / 2, 5, 0, Math.PI * 2);
@@ -2127,8 +2170,14 @@
     var b = save[slot] || {};
     if (!b.score || score > b.score) save[slot] = { score: score, grade: grade, accuracy: acc };
     if (run) run.savedMisses = run.savedMisses || {};
-    if (S && S.stageIdx >= 0) save.stage = Math.max(save.stage, Math.min(stagesNow().length, S.stageIdx + 1));
-    if (S && S.stageIdx === stagesNow().length - 1) save.cleared = true;
+    if (S && S.stageIdx >= 0) {
+      save.stageBy = save.stageBy || {}; save.clearedBy = save.clearedBy || {};
+      var nextSt = Math.max(savedStageFor(level), Math.min(stagesNow().length, S.stageIdx + 1));
+      save.stageBy[level] = nextSt;
+      if (S.stageIdx === stagesNow().length - 1) save.clearedBy[level] = true;
+      save.stage = nextSt;                         /* 옛 버전 호환용 요약값 */
+      save.cleared = !!save.clearedBy[level];
+    }
     if (run) run.carry = S.score;
     if (run) Object.keys(run.misses).forEach(function (c) {
       var delta = run.misses[c] - (run.savedMisses[c] || 0);
@@ -2261,8 +2310,9 @@
     if (save.endless && save.endless.score) parts.push('무한 <b>' + save.endless.score + '</b>');
     if (save.challenge && save.challenge.score) parts.push('챌린지 <b>' + save.challenge.score + '</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요';
-    el.btn_continue.textContent = save.stage > 0 && save.stage < stagesNow().length && !save.cleared
-      ? (save.stage + 1) + '스테이지 이어하기' : '이어하기';
+    var cs = savedStageFor(level), cc = savedClearedFor(level);
+    el.btn_continue.textContent = cs > 0 && cs < stagesNow().length && !cc
+      ? (cs + 1) + '스테이지 이어하기' : '이어하기';
   }
 
   /* =====================================================================
@@ -2309,7 +2359,8 @@
     el.btn_start.onclick = function () { SFX.play('click'); openIntro(0); };
     el.btn_continue.onclick = function () {
       SFX.play('click');
-      openIntro(save.cleared ? 0 : Math.min(save.stage, stagesNow().length - 1));
+      var cs = savedStageFor(level);
+      openIntro(savedClearedFor(level) ? 0 : Math.min(cs, stagesNow().length - 1));
     };
     el.btn_timeattack.onclick = function () { SFX.play('click'); newRun('timeattack', 0); };
     el.btn_endless.onclick = function () { SFX.play('click'); newRun('endless', 0); };
@@ -2377,7 +2428,23 @@
           return;
         }
       }
-      if (screen === 'title' && (e.key === 'Enter' || e.key === ' ')) { openIntro(0); return; }
+      /* 타이틀 Enter/Space — 버튼·난이도 칩·도움말에 포커스가 있으면 그쪽이 먼저 받는다 */
+      if (screen === 'title' && (e.key === 'Enter' || e.key === ' ')) {
+        if (el.help.classList.contains('on')) { e.preventDefault(); closeHelp(); return; }
+        if (e.repeat) return;
+        var tae = document.activeElement;
+        var tCtrl = tae && tae !== document.body && tae.closest && tae.closest('.screen.on') &&
+          (tae.tagName === 'BUTTON' || tae.tagName === 'A' || tae.tagName === 'INPUT');
+        if (tCtrl) return;
+        e.preventDefault(); openIntro(0); return;
+      }
+      /* 인트로 Enter — 버튼에 포커스가 없을 때 출격과 같은 동작 */
+      if (screen === 'intro' && e.key === 'Enter' && !e.repeat) {
+        var iae = document.activeElement;
+        var iCtrl = iae && iae !== document.body && iae.closest && iae.closest('.screen.on') &&
+          (iae.tagName === 'BUTTON' || iae.tagName === 'A');
+        if (!iCtrl) { e.preventDefault(); el.btn_intro_go.click(); return; }
+      }
       if (e.key === 'Escape') {
         if (el.help.classList.contains('on')) { closeHelp(); return; }
         if (screen === 'play') { if (paused) { SFX.play('click'); setPaused(false); } else setPaused(true); }
@@ -2389,7 +2456,9 @@
       if (n >= 1 && n <= 3 && R.phase === 'answer') {
         var idx = n - 1;
         if (R.d.k === 'lane') {
-          var tk = (R.lanes.coef.tickets || []).concat(R.lanes.letter.tickets || [])[idx];
+          /* 두 줄 탁자 — 계수 줄부터 차례로: 계수 줄을 풀면 1·2·3 이 문자 줄로 간다 */
+          var laneSel = R.lanes.coef.solved ? R.lanes.letter : R.lanes.coef;
+          var tk = (laneSel.tickets || [])[idx];
           if (tk) actLaneTicket(tk);
         } else if (R.answers[idx]) actAnswer(R.answers[idx]);
         e.preventDefault();

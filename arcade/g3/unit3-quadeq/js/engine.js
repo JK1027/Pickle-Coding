@@ -29,7 +29,7 @@
     'btn-resume', 'btn-pause-restart', 'btn-pause-sound', 'btn-pause-exit',
     'report-mount', 'report-cert', 'report-best', 'record-ribbon', 'btn-report-again', 'btn-report-stage',
     'btn-report-home', 'records-mount', 'btn-records-back', 'btn-records-campaign', 'btn-records-ta',
-    'btn-records-clear', 'diff-pick', 'diff-note', 'hud-lv', 'help-level', 'fact-count'].forEach(function (k) { el[k.replace(/-/g, '_')] = $(k); });
+    'btn-records-clear', 'diff-pick', 'diff-note', 'hud-lv', 'help-level', 'fact-count', 'play-head'].forEach(function (k) { el[k.replace(/-/g, '_')] = $(k); });
 
   var cv = el.cv;
   var ctx = cv ? cv.getContext('2d') : null;
@@ -280,7 +280,7 @@
       shake: 0, flash: 0, flashColor: '#ffd166',
       sub: { phase: 'run', wrongs: 0, doneT: 0, closed: false },
       stageStats: { attempts: 0, correct: 0, firstTry: 0, total: 0, misses: {} },
-      timeLeft: 0, clock: 0, limitT: 0, readyT: 0, pendingAdvance: 0,
+      timeLeft: 0, clock: 0, limitT: 0, readyT: 0, bannerT: 0, pendingAdvance: 0,
       hit: [], texts: [], sparks: [],
       runners: [], doorsNeeded: 0, doorsOpen: 0, doorAnim: [0, 0], doorFlash: 0,
       signalLit: null, signalPending: false, signalChosen: false,
@@ -295,6 +295,8 @@
     if (mode === 'campaign') startRound(0);
     else nextGenerated();
     showBanner();
+    /* 배너가 떠 있는 동안에는 시계가 흐르지 않게 — 식을 볼 수 있기 전에 시간을 뺏기지 않도록 */
+    S.bannerT = 1.7;
     SFX.play(S.boss ? 'bossSpawn' : 'start');
   }
 
@@ -317,8 +319,12 @@
     el.stage_banner.classList.remove('on');
     void el.stage_banner.offsetWidth;
     el.stage_banner.classList.add('on');
+    if (el.play_head) el.play_head.classList.add('banner-on');
     clearTimeout(showBanner._t);
-    showBanner._t = setTimeout(function () { el.stage_banner.classList.remove('on'); }, 2000);
+    showBanner._t = setTimeout(function () {
+      if (el.stage_banner) el.stage_banner.classList.remove('on');
+      if (el.play_head) el.play_head.classList.remove('banner-on');
+    }, 1900);
   }
 
   /* -------------------------------------------------------------- 라운드/스텝 */
@@ -524,6 +530,8 @@
 
   function resolveRunner(r) {
     if (!r) return;
+    /* 라운드가 이미 끝난 뒤(시간 초과·정답 공개·게이트 확정)에 도착한 러너는 판정하지 않는다 */
+    if (!S || S.sub.phase !== 'run') { r.state = r.ok ? 'pass' : 'gone'; return; }
     if (r.ok) {
       var before = S.doorsOpen;
       r.state = 'pass';
@@ -560,9 +568,12 @@
       if (S.sub.wrongs >= 2) { var rdR = S.round; setTimeout(function () { if (S && S.round === rdR) revealRun(); }, 750); }
     }
     syncHud(); syncSide(); syncChips();
+    /* 달려가던 러너가 도착했을 때 문이 다 열렸을 때만 대기 중인 확정을 실행한다 — 오답·미완성 러너라면 확정을 버린다(이중 감점 방지) */
     if (S.confirmQueued) {
       S.confirmQueued = false;
-      setTimeout(function () { if (S && S.sub.phase === 'run') confirmGate(); }, 150);
+      if (S.doorsOpen >= S.doorsNeeded && S.doorsNeeded > 0) {
+        setTimeout(function () { if (S && S.sub.phase === 'run') confirmGate(); }, 150);
+      }
     }
   }
 
@@ -746,8 +757,11 @@
   /* ------------------------------------------------------------------ 업데이트 */
   function update(dt) {
     if (!S || S.paused) return;
-    /* 60초 타임어택의 60초는 벽시계 그대로 — 라운드 전환·연출 중에도 흐른다(일시정지만 멈춤) */
-    if (mode === 'timeattack' && S.phase === 'run') {
+    /* 스테이지 배너가 떠 있는 동안에는 시계를 흘리지 않는다 */
+    if (S.bannerT > 0) {
+      S.bannerT = Math.max(0, S.bannerT - dt);
+    } else if (mode === 'timeattack' && S.phase === 'run') {
+      /* 60초 타임어택의 60초는 벽시계 그대로 — 라운드 전환·연출 중에도 흐른다(일시정지만 멈춤) */
       S.limitT += dt;
       if (S.limitT >= 60) { endRun('time'); return; }
     }
@@ -803,6 +817,7 @@
     }
 
     if (S.readyT > 0) { S.readyT -= dt; return; }
+    if (S.bannerT > 0) return;
 
     S.timeLeft -= dt;
     if (S.timeLeft <= 0) {
@@ -1638,8 +1653,8 @@
         if (lk === 'f' || k === 'Enter' || k === ' ') { e.preventDefault(); pullLever(); return; }
       }
     });
-    el.btn_help_close && el.btn_help_close.addEventListener('click', function () { el.help.classList.remove('on'); });
-    el.btn_how && el.btn_how.addEventListener('click', function () { el.help.classList.add('on'); });
+    el.btn_help_close && el.btn_help_close.addEventListener('click', function () { SFX.play('click'); el.help.classList.remove('on'); });
+    el.btn_how && el.btn_how.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); el.help.classList.add('on'); });
     el.btn_sound && el.btn_sound.addEventListener('click', toggleSound);
   }
 
@@ -1712,20 +1727,20 @@
     A.load(function () {});
 
     el.btn_start.addEventListener('click', function () {
-      SFX.unlock();
+      SFX.unlock(); SFX.play('click');
       openIntro(startIdx());
     });
     el.btn_continue.addEventListener('click', function () {
-      SFX.unlock();
+      SFX.unlock(); SFX.play('click');
       openIntro(startIdx());
     });
-    el.btn_timeattack.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
-    el.btn_endless.addEventListener('click', function () { SFX.unlock(); newRun('endless', 0); });
-    el.btn_challenge.addEventListener('click', function () { SFX.unlock(); newRun('challenge', 0); });
-    el.btn_records.addEventListener('click', function () { SFX.unlock(); openRecords(); });
-    el.btn_records_back.addEventListener('click', function () { show('title'); });
-    el.btn_records_campaign.addEventListener('click', function () { SFX.unlock(); openIntro(startIdx()); });
-    el.btn_records_ta.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
+    el.btn_timeattack.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); newRun('timeattack', 0); });
+    el.btn_endless.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); newRun('endless', 0); });
+    el.btn_challenge.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); newRun('challenge', 0); });
+    el.btn_records.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); openRecords(); });
+    el.btn_records_back.addEventListener('click', function () { SFX.play('click'); show('title'); });
+    el.btn_records_campaign.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); openIntro(startIdx()); });
+    el.btn_records_ta.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); newRun('timeattack', 0); });
     el.btn_records_clear.addEventListener('click', function () {
       window.ArcadeSave.reset(KEY);
       loadSave(); refreshTierUI(); paintTitle(); openRecords();
@@ -1736,23 +1751,25 @@
       loadSave(); refreshTierUI(); paintTitle();
       toast('이 기기의 기록을 지웠어요');
     });
-    el.btn_intro_back.addEventListener('click', function () { show('title'); });
+    el.btn_intro_back.addEventListener('click', function () { SFX.play('click'); show('title'); });
     el.btn_intro_go.addEventListener('click', function () {
       var i = parseInt(el.btn_intro_go.dataset.idx, 10) || 0;
+      SFX.unlock(); SFX.play('click');
       newRun('campaign', i);
     });
     el.btn_home.addEventListener('click', openPause);
     el.btn_pause.addEventListener('click', openPause);
     if (el.btn_confirm) el.btn_confirm.addEventListener('click', function () { SFX.unlock(); confirmGate(); });
-    el.btn_resume.addEventListener('click', closePause);
-    el.btn_pause_restart.addEventListener('click', restartStage);
+    el.btn_resume.addEventListener('click', function () { SFX.play('click'); closePause(); });
+    el.btn_pause_restart.addEventListener('click', function () { SFX.play('click'); restartStage(); });
     el.btn_pause_sound.addEventListener('click', toggleSound);
-    el.btn_pause_exit.addEventListener('click', exitToTitle);
+    el.btn_pause_exit.addEventListener('click', function () { SFX.play('click'); exitToTitle(); });
     el.pause.addEventListener('click', function (e) { if (e.target === el.pause) closePause(); });
 
     el.btn_clear_next.addEventListener('click', function () {
       var on = document.querySelector('.screen.on');
       if (on && on.dataset.screen !== 'clear') return;
+      SFX.unlock(); SFX.play('click');
       if (el.btn_clear_next.dataset.last === '1') {
         run.elapsedMs = elapsed();
         writeFinalBest(); renderReport(); show('report');
@@ -1762,6 +1779,7 @@
       }
     });
     el.btn_clear_report.addEventListener('click', function () {
+      SFX.unlock(); SFX.play('click');
       run.elapsedMs = elapsed();
       writeFinalBest(); renderReport(); show('report');
     });
@@ -1769,10 +1787,10 @@
     /* 다시 플레이 — 방금 끝난 모드를 그대로 다시 시작한다(타임어택 리포트 뒤에 수업 모드가 열리지 않게) */
     el.btn_report_again.addEventListener('click', function () {
       var mm = (run && run.mode) || 'campaign';
-      SFX.unlock();
+      SFX.unlock(); SFX.play('click');
       if (mm === 'campaign') openIntro(startIdx()); else newRun(mm, 0);
     });
-    el.btn_report_stage.addEventListener('click', function () { paintTitle(); show('title'); });
+    el.btn_report_stage.addEventListener('click', function () { SFX.play('click'); paintTitle(); show('title'); });
     el.btn_report_home.addEventListener('click', function () { window.location.href = '../'; });
     if (el.btn_sound) el.btn_sound.textContent = SFX.enabled() ? '🔊' : '🔇';
 

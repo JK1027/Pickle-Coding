@@ -658,9 +658,12 @@
     if (cn <= 3) rowDef = [cn];
     else if (cn === 4) rowDef = [2, 2];
     else rowDef = [3, 2];
-    var ys = rowDef.length === 1
-      ? [W ? h * 0.82 : h * 0.82]
-      : (W ? [h * 0.76, h * 0.88] : [h * 0.775, h * 0.895]);
+    /* 괄호 조각 줄은 캔버스 아래쪽에 두되, 피드백 카드가 내려앉을 자리(아래 70px 안팎)를 비워 둔다 —
+       피드백 카드가 조각을 가리지 않게. */
+    var reserve = Math.min(h * 0.13, 70);
+    var row2Y = h - reserve - chh * 0.5 - 4;
+    var row1Y = row2Y - chh - 14 * u;
+    var ys = rowDef.length === 1 ? [row2Y] : [row1Y, row2Y];
     var ccx = W ? w * 0.43 : w * 0.45;
     var cgap = 7 * u;
     st.chips = [];
@@ -1467,6 +1470,11 @@
       }
       return;
     }
+    if (screen === 'intro') {
+      /* 타이틀에서 이어지는 Enter 연타로 인트로를 건너뛰지 않게 repeat 는 무시한다 */
+      if (k === 'Enter' && !e.repeat) { e.preventDefault(); el.btn_intro_go.click(); }
+      return;
+    }
     if (screen !== 'play' || !S) return;
     if (S.paused) return;
     var task = S.task, st = S.st;
@@ -1809,7 +1817,7 @@
     });
     if (st.revealLabel) {
       A.tray(ctx, {
-        x: st.card.x, y: view.wide ? h * 0.70 : h * 0.665,
+        x: st.card.x, y: view.wide ? h * 0.635 : h * 0.638,
         w: Math.min(w * 0.66, 320 * u), h: Math.min(54 * u, h * 0.085),
         label: st.revealLabel, size: 21 * u, active: true
       });
@@ -2106,8 +2114,8 @@
         '<div class="rec-card"><h4>수업 모드 최고 · ' + tierInfo().name + '</h4><div class="big"><b>' + (b.score || 0) + '</b><span>점</span>' +
           (b.grade ? '<span class="grade">' + esc(b.grade) + '</span>' : '') + '</div>' +
           '<p>' + tierInfo().name + '(' + tierInfo().tag + ') · 진행 ' + progStage() + '/' + stageList().length + (progCleared() ? ' · 완주' : '') +
-          '<br>1단계 진행 ' + (save.stageLv['1'] || 0) + '/' + stageList().length + (save.clearedLv['1'] ? ' (완주)' : '') +
-          ' · 2단계 진행 ' + (save.stageLv['2'] || 0) + '/' + stageList().length + (save.clearedLv['2'] ? ' (완주)' : '') + '</p></div>' +
+          '<br>1단계 ' + (save.stageLv['1'] || 0) + '/' + stageList().length + (save.clearedLv['1'] ? '(완주)' : '') +
+          ' · 2단계 ' + (save.stageLv['2'] || 0) + '/' + stageList().length + (save.clearedLv['2'] ? '(완주)' : '') + '</p></div>' +
         '<div class="rec-card"><h4>60초 타임어택</h4><div class="big"><b>' + (ta.score || 0) + '</b><span>점</span>' +
           (ta.grade ? '<span class="grade">' + esc(ta.grade) + '</span>' : '') + '</div>' +
           '<p>정답률 ' + (ta.accuracy ? Math.round(ta.accuracy * 100) + '%' : '—') +
@@ -2120,7 +2128,8 @@
         '<div class="rec-card rec-wide"><h4>스테이지별 최고 · ' + tierInfo().name + '</h4><div class="rec-bars">' +
           stageList().map(function (s, i) {
             var sb = curStageBest()[i] || {};
-            var pctv = Math.min(100, Math.round((sb.score || 0) / 20));
+            /* 점수는 스테이지를 지날수록 누적되므로 기대 최고(단계 수 × 1000점)에 비례시킨다 */
+            var pctv = Math.min(100, Math.round((sb.score || 0) / ((i + 1) * 10)));
             return '<div class="rec-bar"><span class="nm">' + esc(s.badge) + '</span>' +
               '<span class="track"><span class="fill' + (pctv < 55 ? ' low' : (pctv < 80 ? ' mid' : '')) + '" style="width:' + pctv + '%"></span></span>' +
               '<span class="v">' + (sb.score || 0) + '점</span></div>';

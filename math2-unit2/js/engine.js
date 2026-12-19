@@ -1461,7 +1461,7 @@
     const board = document.createElement("div");
     board.className = "stamp-board modes";
     board.innerHTML = `
-      <div class="stamp-head"><span class="stamp-formula">겹침틀 · ${supHTML(cfg.base)}</span><span class="stamp-count">찍은 겹 <b>0</b></span></div>
+      <div class="stamp-head"><span class="stamp-formula">겹침틀 · ${supHTML(cfg.base)}</span><span class="stamp-count">찍은 횟수 <b>0</b></span></div>
       <div class="stamp-paper"><div class="stamp-row"></div></div>
       <div class="stamp-mode-actions"></div>
       <div class="stamp-note"></div>`;
@@ -1482,11 +1482,11 @@
         row.appendChild(c);
       });
       const totalRepeats = chips.length - 1;
-      counter.textContent = `${totalRepeats}겹`;
+      counter.textContent = `${totalRepeats}번`;
       sub.textContent = `이름 안에 찍기 ${press.into}번 · 카드째 찍기 ${press.whole}번`;
       memo.modes = { chips: chips.slice(), press: Object.assign({}, press) };
       /* 겹이 다 차면 더 찍을 수 없다는 것을 버튼으로도 보여 준다 */
-      const full = chips.length > cfg.repeat + 1;
+      const full = chips.length > cfg.repeat;
       board.querySelectorAll(".stamp-mode-btn").forEach((b) => { b.disabled = full; });
     };
     cfg.modes.forEach((m) => {
@@ -1495,7 +1495,7 @@
       b.className = "stamp-mode-btn";
       b.innerHTML = `<span class="sm-label">${esc(m.label)}</span><span class="sm-chip">${supHTML(m.chip)}</span>`;
       b.addEventListener("click", () => {
-        if (chips.length > cfg.repeat + 1) return;
+        if (chips.length > cfg.repeat) return;
         Sound.sfx.stamp();
         chips.push(m.chip);
         press[m.id] = (press[m.id] || 0) + 1;

@@ -95,9 +95,17 @@ live: https://jk1027.github.io/Pickle-Coding/math3-unit5/
 
 ## 4. 라이브 검증
 
-- 커밋: `math3-unit5/js/data.js`·`index.html`(`?v=6`)·`README.md` + 이 문서. (`git fetch origin && git rebase origin/main` 뒤 push.)
-- 라이브 `https://jk1027.github.io/Pickle-Coding/math3-unit5/` — `index.html`이 `data.js?v=6`을 참조하고, 라이브 `data.js`에 새 문장(자국 서술·예린 교정지·계기판 규칙·2단계 03:15 되감김·도면 여백)이 실려 있음을 확인.
-- 라이브 완주(1280×800·390×844): 1단계 6방 → 일반 엔딩 → 2단계 5방 → 진엔딩, `console 0 · pageerror 0 · 4xx 0`.
+- 커밋: **`5242307`** — `math3-unit5/js/data.js`·`index.html`(`?v=6`)·`README.md` + 이 문서. (`git fetch origin && git rebase origin/main` 뒤 push. 그 뒤 다른 단원 커밋이 앞에 쌓였고 이 커밋은 그대로 main에 있다.)
+- 라이브 `https://jk1027.github.io/Pickle-Coding/math3-unit5/` — `index.html`이 `data.js?v=6`을 참조하고, 라이브 `data.js`(97,071 bytes)에 새 문장(자국 서술·예린 교정지·계기판 규칙·2단계 03:15 되감김·도면 여백)이 모두 실려 있음을 curl로 확인.
+- **라이브 완주**(`walk.py --live`):
+
+| 해상도 | 1단계 | 2단계 | 검산 | 겹침/넘침 | console | pageerror | 4xx |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1280×800 | 6방 → 일반 엔딩 | 5방 → 진엔딩 | 29 | 0 | 0 | 0 | 0 |
+| 390×844 (touch) | 6방 → 일반 엔딩 | 5방 → 진엔딩 | 29 | 0 | 0 | 0 | 0 |
+
+- **라이브 수정 대사 표시**(`walkmod.py --live`, 전 핫스팟 클릭 + `#dlgText` MutationObserver): 대화 1,204줄 수집, 새 문장 20개 **missing 0**, 암호 `S3-CH5-5` 정상.
+- 증빙: `/workspace/qa-m3u5-causal/` — `game-before.json`·`game-after.json`, `script-before.txt`·`script-after.txt`, `lines-u5-390x844.json`, `walk-local-*.log`·`walk-live-*.log`, `walkmod` 결과, `modcheck-local-390x844.json`, `shots/local-*`·`shots/live-*`·`shots/mod-*`(방별 화면). 스크립트: `dump_game.py`·`dump_script.py`·`edit_data.py`·`edit2.py`·`lines.py`·`walk.py`·`walkmod.py`·`serve.py`.
 
 ## 5. 남은 판단거리
 

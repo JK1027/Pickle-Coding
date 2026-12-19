@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fff8e6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff8e6'/%3E%3Crect x='6' y='13' width='20' height='8' rx='2' fill='%23ffc53d' stroke='%23b38600' stroke-width='1.4'/%3E%3Cline x1='16' y1='11' x2='16' y2='23' stroke='%238a4a00' stroke-width='2'/%3E%3Cline x1='6' y1='17' x2='3' y2='17' stroke='%23b38600' stroke-width='1.4'/%3E%3Cline x1='26' y1='17' x2='29' y2='17' stroke='%23b38600' stroke-width='1.4'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../css/arcade.css?v=3">
-<link rel="stylesheet" href="./park.css?v=3">
+<link rel="stylesheet" href="./park.css?v=4">
 </head>
 <body>
 
@@ -113,15 +113,15 @@
           <button class="icon-btn" id="btn-pause" aria-label="일시정지">⏸</button>
         </div>
 
-        <div class="play-head">
+        <div class="play-head" id="play-head">
           <p class="prompt" id="prompt" aria-live="polite"></p>
           <div class="timerbar" id="timerbar"><i id="timerfill"></i></div>
+          <div class="stage-banner" id="stage-banner" aria-hidden="true"><b>①</b><span>평균과 편차</span></div>
         </div>
 
         <div class="cabinet" id="cabinet">
           <div class="canvas-wrap" id="wrap">
             <canvas id="cv" role="img" aria-label="통계 관제소 Ⅲ 게임 화면: 평균선과 편차 막대, 제곱 탑, 상자그림 작업대, 점 구름 레이더, 판정 도장"></canvas>
-            <div class="stage-banner" id="stage-banner" aria-hidden="true"><b>①</b><span>평균과 편차</span></div>
             <div class="boss-tag" id="boss-tag"><i>◆</i> 팩트체크 심사관 <b id="boss-hp">◆◆◆</b></div>
             <div class="feed" id="feed"></div>
           </div>
@@ -219,7 +219,7 @@
         <span class="istep">RECORD ROOM</span>
       </div>
       <h2>기록실</h2>
-      <p class="records-sub">이 기기에만 저장됩니다. 친구와 비교하지 않아요.</p>
+      <p class="records-sub" id="records-sub">이 기기에만 저장됩니다. 친구와 비교하지 않아요.</p>
       <div id="records-mount"></div>
       <div class="records-actions">
         <button class="btn lime" id="btn-records-campaign" type="button">수업 모드 시작</button>
@@ -258,9 +258,9 @@
 
 <script src="../../js/save.js?v=2"></script>
 <script src="../../js/report.js?v=6"></script>
-<script src="./js/data.js?v=3"></script>
-<script src="./js/art.js?v=3"></script>
+<script src="./js/data.js?v=4"></script>
+<script src="./js/art.js?v=4"></script>
 <script src="./js/audio.js?v=2"></script>
-<script src="./js/engine.js?v=4"></script>
+<script src="./js/engine.js?v=5"></script>
 </body>
 </html>

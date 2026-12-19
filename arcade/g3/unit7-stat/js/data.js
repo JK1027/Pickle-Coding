@@ -328,8 +328,8 @@
             type: 'compare', code: 'sd-compare-miss',
             ask: '두 반의 점 구름을 보고 <b>더 흩어진 반</b>을 고르세요',
             groups: [
-              { name: 'A반', mean: 70, sd: 3, data: [64, 67, 68, 70, 70, 72, 73, 76] },
-              { name: 'B반', mean: 70, sd: 8, data: [59, 62, 66, 68, 72, 74, 78, 81] }
+              { name: 'A반', mean: 70, sd: 3, data: [65, 67, 69, 70, 70, 71, 73, 75] },
+              { name: 'B반', mean: 70, sd: 8, data: [59, 61, 64, 66, 74, 76, 79, 81] }
             ],
             axis: [55, 85], answer: 1,
             note: '표준편차가 클수록 자료가 흩어져 있어요.',
@@ -589,8 +589,8 @@
             type: 'compare', code: 'sd-compare-miss',
             ask: '두 반의 점 구름을 보고 <b>더 흩어진 반</b>을 고르세요',
             groups: [
-              { name: 'A반', mean: 70, sd: 2, data: [66, 68, 69, 70, 70, 71, 72, 74] },
-              { name: 'B반', mean: 70, sd: 8, data: [59, 62, 66, 68, 72, 74, 78, 81] }
+              { name: 'A반', mean: 70, sd: 2, data: [67, 68, 69, 69, 71, 71, 72, 73] },
+              { name: 'B반', mean: 70, sd: 8, data: [59, 61, 64, 66, 74, 76, 79, 81] }
             ],
             axis: [55, 85], answer: 1,
             note: '표준편차가 클수록 자료가 흩어져 있어요.',
@@ -685,22 +685,34 @@
     };
   }
 
+  /* 편차의 합이 0이 되는 다섯 수 — 서로 다른 값(중복 없음)으로만 만든다.
+     예전처럼 무작위로 배수를 키우면 같은 값이 겹치거나 범위를 벗어나 평균 문항으로 되돌아가는 일이 잦았다. */
+  var DEVSUM_PATTERNS = [
+    [-2, -1, 0, 1, 2],
+    [-3, -1, 0, 1, 3],
+    [-3, -2, 0, 2, 3],
+    [-4, -1, 0, 2, 3],
+    [-4, -2, 0, 1, 5]
+  ];
   function genDevsum() {
-    var m = rint(4, 9);
-    var ds = shuffle([-2, -1, 1, 2]).map(function (x) { return x * (Math.random() < 0.3 ? 2 : 1); });
-    var sum = ds.reduce(function (a, b) { return a + b; }, 0);
-    var data = ds.concat([-sum]).map(function (d) { return m + d; }).sort(function (a, b) { return a - b; });
-    if (data[0] < 1 || data[data.length - 1] > 12) return genBalance();
-    var start = Math.random() < 0.5 ? data[1] : data[data.length - 1];
-    if (start === 0) start = 4;
+    var pat = DEVSUM_PATTERNS[rint(0, DEVSUM_PATTERNS.length - 1)];
+    var span = Math.max.apply(null, pat.map(function (d) { return Math.abs(d); }));
+    var m = rint(1 + span, 12 - span);
+    var data = pat.map(function (d) { return m + d; }).sort(function (a, b) { return a - b; });
+    var start = (Math.random() < 0.5 ? -1 : 1) * rint(2, 6);
+    var stepTxt = data.map(function (v) {
+      var d = v - m;
+      if (d === 0) return '0';
+      return (d < 0 ? '− ' + Math.abs(d) : '+ ' + d);
+    }).join(' ');
     return {
       q: '위 자료에서 편차의 합은?', draw: null,
       step: {
         type: 'devsum', code: 'deviation-sum-miss',
         ask: '자료 점을 탭해 <b>편차 막대</b>를 모두 만들고, <b>편차의 합</b>을 맞히세요',
-        data: data, mean: m, answer: 0, gauge: [-10, 10], start: Math.max(-8, Math.min(10, start)), unit: 1,
+        data: data, mean: m, answer: 0, gauge: [-10, 10], start: start, unit: 1,
         note: '평균보다 큰 만큼과 작은 만큼이 서로 상쇄돼요.',
-        steps: '편차의 합 = 0'
+        steps: '편차의 합 = ' + stepTxt + ' = 0'
       }
     };
   }
@@ -823,22 +835,24 @@
     };
   }
 
+  /* 보고서 문장 — trend는 문제 그림에 띄우는 점 구름. 문장이 말하는 산점도와 같은 방향이어야 한다
+     (예: '오른쪽 아래로 향하면 음의 상관관계다'라는 참 문장에는 아래로 향하는 점 구름). */
   var CLAIMS = [
-    { claim: '상관관계가 있으면 원인과 결과도 있다', ans: 'false', note: '상관관계는 함께 변한다는 것뿐, 인과관계는 아니에요.' },
-    { claim: '상관관계가 있으면 한쪽이 다른 쪽의 원인이다', ans: 'false', note: '함께 변한다고 원인이 되는 것은 아니에요.' },
-    { claim: '키가 클수록 몸무게가 크게 나타나는 것은 양의 상관관계다', ans: 'true', note: '두 변수가 함께 커지면 양의 상관관계예요.' },
-    { claim: '산점도에서 점들이 오른쪽 아래로 향하면 음의 상관관계다', ans: 'true', note: 'x가 커질수록 y가 작아지면 음의 상관관계예요.' }
+    { claim: '상관관계가 있으면 원인과 결과도 있다', ans: 'false', trend: 'up', note: '상관관계는 함께 변한다는 것뿐, 인과관계는 아니에요.' },
+    { claim: '상관관계가 있으면 한쪽이 다른 쪽의 원인이다', ans: 'false', trend: 'up', note: '함께 변한다고 원인이 되는 것은 아니에요.' },
+    { claim: '키가 클수록 몸무게가 크게 나타나는 것은 양의 상관관계다', ans: 'true', trend: 'up', note: '두 변수가 함께 커지면 양의 상관관계예요.' },
+    { claim: '산점도에서 점들이 오른쪽 아래로 향하면 음의 상관관계다', ans: 'true', trend: 'down', note: 'x가 커질수록 y가 작아지면 음의 상관관계예요.' }
   ];
   function genVerdict() {
     var c = CLAIMS[rint(0, CLAIMS.length - 1)];
     var ans = c.ans;
     return {
       q: '\"' + c.claim + '\" — 참일까, 거짓일까?',
-      draw: { kind: 'scatter', trend: ans === 'true' ? 'up' : 'down', label: ans === 'true' ? '참 보고서' : '위조 적발' },
+      draw: { kind: 'scatter', trend: c.trend, label: ans === 'true' ? '참 보고서' : '위조 적발' },
       step: {
         type: 'verdict', code: 'causation-miss',
         ask: '보고서 문장이 사실인지 위조인지 <b>도장</b>을 찍으세요',
-        claim: '\"' + c.claim + '\"', scatter: 'up', answer: ans,
+        claim: '\"' + c.claim + '\"', scatter: c.trend, answer: ans,
         opts: [
           { id: 'true', label: '참 · 승인', ok: ans === 'true' },
           { id: 'false', label: '거짓 · 적발', ok: ans === 'false' }
@@ -849,20 +863,27 @@
     };
   }
 
-  var SPREAD_SMALL = [-6, -3, -2, 0, 0, 2, 3, 6];
-  var SPREAD_BIG = [-12, -7, -4, 0, 0, 4, 7, 12];
+  /* 점 띠에 그리는 편차 패턴 — 문제에 적은 표준편차와 실제로 맞도록(반올림 오차 0.1 이내)
+     편차가 대칭(±a±b±c±d)이라 합 0, 제곱합 ÷ 8 = sd². */
+  var SPREAD_BY_SD = {
+    2: [-3, -2, -1, -1, 1, 1, 2, 3],          /* 제곱합 30 ÷ 8 = 3.75 → 1.94 */
+    3: [-5, -3, -1, 0, 0, 1, 3, 5],            /* 70 ÷ 8 = 8.75 → 2.96 */
+    4: [-6, -4, -3, -1, 1, 3, 4, 6],           /* 124 ÷ 8 = 15.5 → 3.94 */
+    8: [-11, -9, -6, -4, 4, 6, 9, 11],         /* 508 ÷ 8 = 63.5 → 7.97 */
+    9: [-12, -10, -8, -4, 4, 8, 10, 12]        /* 648 ÷ 8 = 81 → 9 */
+  };
+  var SMALL_SDS = [2, 3, 4], BIG_SDS = [8, 9];
   function genCompare() {
-    var m = rint(60, 80);
-    var sdS = rint(2, 4), sdB = rint(7, 10);
+    var m = rint(60, 76);
+    var sdS = SMALL_SDS[rint(0, SMALL_SDS.length - 1)], sdB = BIG_SDS[rint(0, BIG_SDS.length - 1)];
     var bigFirst = Math.random() < 0.5;
     var names = ['A반', 'B반'];
-    var dims = [3, 8];
     var groups = [0, 1].map(function (i) {
-      var spread = (i === 0) !== bigFirst ? SPREAD_SMALL : SPREAD_BIG;
-      var sd = (i === 0) !== bigFirst ? sdS : sdB;
+      var big = (i === 0) === bigFirst;
+      var sd = big ? sdB : sdS;
       return {
         name: names[i], mean: m, sd: sd,
-        data: spread.map(function (d) { return m + d; })
+        data: SPREAD_BY_SD[sd].map(function (d) { return m + d; })
       };
     });
     var answer = bigFirst ? 0 : 1;

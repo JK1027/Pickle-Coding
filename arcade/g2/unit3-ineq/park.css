@@ -280,9 +280,11 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 .chips.done .chip:not(.ok):not(.bad){opacity:.55}
 
 
-/* --------------------------------------------------------- 스테이지 배너 */
+/* --------------------------------------------------------- 스테이지 배너
+   문제 카드(위)와 게이트 선택지·레버·착지 버튼은 가리지 않도록 가운데
+   게이트 아치 구역에 띄운다. 보스 스테이지는 보스 띠만큼 아래(54%). */
 .stage-banner{
-  position:absolute;left:50%;top:11%;transform:translate(-50%,-46%) scale(.92);z-index:9;
+  position:absolute;left:50%;top:45%;transform:translate(-50%,-46%) scale(.92);z-index:9;
   display:flex;align-items:center;gap:10px;padding:12px 22px;border-radius:999px;pointer-events:none;
   background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(255,250,236,.97));
   border:2.5px solid #ffe0a0;box-shadow:0 10px 26px rgba(120,90,20,.22),0 4px 0 #ffe6b0;
@@ -591,9 +593,10 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .hud-stage span{display:none}
   .hud-stage b{font-size:13px}
   .hud-lv{font-size:8.5px;padding:1px 4px;border-radius:7px}
-  .hud-res{order:8;margin-left:0;gap:4px}
+  .hud-res{order:8;margin-left:auto;gap:4px}
   .hearts{order:9}
   .score{order:10}
+  .hud #btn-pause{order:11}
   .hearts{font-size:10.5px}
   .score{font-size:11.5px}
   .chip-pill{padding:1px 5px;font-size:10.5px}
@@ -820,3 +823,5 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 /* 피드백 배너 자리 — 캔버스 맨 아래에 고정 (translateX(-50%)는 지운다: left/right 고정과 같이 쓰면 반만큼 왼쪽으로 밀린다) */
 .feed{left:5px;right:5px;margin:0 auto;width:calc(100% - 10px);transform:none}
 @media (max-width:560px){ .intro-art{width:52px;right:6px;top:6px} }
+/* 보스 스테이지 — 캔버스 맨 위 보스 띠 아래로 배너를 내린다 */
+.canvas-wrap.boss .stage-banner{top:54%}

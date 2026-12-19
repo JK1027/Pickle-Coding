@@ -553,6 +553,13 @@
   function neg(n) { return n < 0 ? '−' + Math.abs(n) : String(n); }
   /* 받침에 맞는 조사 — 2로 / 3으로 */
   function ro(n) { return [1, 2, 4, 5, 7, 8].indexOf(Math.abs(n) % 10) >= 0 ? '로' : '으로'; }
+  /* 숫자 읽기에 받침이 있으면(1 일·3 삼·6 육·7 칠·8 팔·0 영) 첫째, 없으면 둘째 조사.
+     10(십)·20(이십)처럼 10 단위는 받침이 있다. */
+  function josa(n, withB, withoutB) {
+    var m = Math.abs(Math.round(n));
+    if (m === 10 || m % 100 === 10) return withB;
+    return [0, 1, 3, 6, 7, 8].indexOf(m % 10) >= 0 ? withB : withoutB;
+  }
   function coeff(a) { return a === 1 ? 'x' : a === -1 ? '−x' : neg(a) + 'x'; }
 
   function mkLever(op, sign0, sign1, rhs, code, note, steps, slow) {
@@ -570,7 +577,7 @@
       ans = c - b;
       q = 'x ' + (b < 0 ? '− ' + Math.abs(b) : '+ ' + b) + ' ' + sg + ' ' + neg(c);
       bad = c + b; code = 'move-no-inverse';
-      note = '옮기면 부호가 바뀌어요. ' + neg(b) + '을 옮기면 ' + neg(-b) + '.';
+      note = '옮기면 부호가 바뀌어요. ' + neg(b) + josa(b, '을', '를') + ' 옮기면 ' + neg(-b) + josa(-b, '이', '가') + ' 돼요.';
       steps = q + '  →  x ' + sg + ' ' + neg(ans);
       return { q: q, steps: [G('이 부등식의 해는?', { ok: 'x ' + sg + ' ' + neg(ans), bad: 'x ' + sg + ' ' + neg(bad), code: code, note: note, steps: steps })] };
     } else if (kind === 1) {
@@ -610,7 +617,7 @@
       steps: [
         G('괄호를 풀면?', {
           ok: okL, bad: badL, code: minus ? 'minus-paren' : 'dist-miss',
-          note: minus ? ('−' + a + '×(−' + d + ') = +' + (a * d) + '. 부호가 두 번 바뀌어요.') : ('괄호 안 모든 항에 ' + a + '을 곱해요.'),
+          note: minus ? ('−' + a + '×(−' + d + ') = +' + (a * d) + '. 부호가 두 번 바뀌어요.') : ('괄호 안 모든 항에 ' + a + josa(a, '을', '를') + ' 곱해요.'),
           steps: q + '  →  ' + okL
         }),
         mkLever(minus ? '÷(−' + a + ')' : '÷' + a, sg, sg1, neg(s),
@@ -651,7 +658,7 @@
         boundary: bd, include: inc, dir: dir,
         range: [bd - 5, bd + 5],
         code: inc ? 'boundary-include' : 'boundary-include',
-        note: inc ? (bd + '를 포함하니 검은 점(●)이에요.') : (bd + '는 제외라 빈 점(○)이에요.')
+        note: inc ? (neg(bd) + josa(bd, '을', '를') + ' 포함하니 검은 점(●)이에요.') : (neg(bd) + josa(bd, '은', '는') + ' 제외라 빈 점(○)이에요.')
       })]
     };
   }
@@ -689,6 +696,7 @@
     genLever: genLever,
     genLand: genLand,
     genSeq: genSeq,
-    neg: neg
+    neg: neg,
+    josa: josa
   };
 })(window);

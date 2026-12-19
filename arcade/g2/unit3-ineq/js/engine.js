@@ -131,7 +131,7 @@
     el.cv_title.width = Math.round(w * dpr);
     el.cv_title.height = Math.round(h * dpr);
     tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    el.cv_title._w = w; el.cv_title._h = h;
+    el.cv_title._w = w; el.cv_title._h = h; el.cv_title._dpr = dpr;
   }
 
   function boardRect(w, h) {
@@ -176,11 +176,25 @@
     mode = m;
     run = {
       mode: m, startAt: now(), pauseMs: 0, pauseStart: 0, stages: [], misses: {},
-      attempts: 0, correct: 0, firstTry: 0, total: 0, cleared: false, carry: 0, elapsedMs: 0
+      attempts: 0, correct: 0, firstTry: 0, total: 0, cleared: false, carry: 0, elapsedMs: 0, maxCombo: 0
     };
     save.plays = (save.plays || 0) + 1;
     writeSave();
     startStage(stageIdx || 0);
+  }
+
+  /* 게이트 선택지 두 개를 문제마다 무작위로 바꾼다 — 정답이 늘 왼쪽(1번)에
+     있으면 위치만 보고 고를 수 있으므로, 실행 중에만 사본을 뒤집는다.
+     원본 STAGES·EASY 데이터는 그대로 둔다. */
+  function mixStep(st) {
+    if (!st || st.type !== 'gate' || !st.opts || st.opts.length < 2) return st;
+    var ok = st.opts[0].ok ? st.opts[0] : st.opts[1];
+    var bad = st.opts[0].ok ? st.opts[1] : st.opts[0];
+    var o = Math.random() < 0.5 ? [ok, bad] : [bad, ok];
+    return { type: st.type, ask: st.ask, opts: o, note: st.note, steps: st.steps };
+  }
+  function mixRound(r) {
+    return { q: r.q, steps: r.steps.map(mixStep) };
   }
 
   function startStage(idx) {
@@ -202,12 +216,16 @@
       paused: false,
       t: 0,
       roundIdx: 0,
-      rounds: mode === 'campaign' ? st.rounds.map(function (r) { return r; }) : [],
+      rounds: mode === 'campaign' ? st.rounds.map(mixRound) : [],
       round: null, step: null, stepIdx: 0,
       energy: energy, maxEnergy: Math.max(energy, 1),
       score: (mode === 'campaign' && run && run.carry) ? run.carry : 0,
       scoreBase: (mode === 'campaign' && run && run.carry) ? run.carry : 0,
-      combo: 0, maxCombo: 0, feverT: 0,
+      /* 연속 정답(콤보)은 스테이지가 열릴 때 이어진다 — 한 스테이지가 3~5스텝뿐이라
+         끊기면 콤보·피버가 제값을 못 한다. */
+      combo: (mode === 'campaign' && run && run.carryCombo) ? run.carryCombo : 0,
+      maxCombo: (mode === 'campaign' && run && run.carryCombo) ? run.carryCombo : 0,
+      feverT: 0,
       solved: 0, totalRounds: mode === 'campaign' ? st.rounds.length : 0,
       shake: 0, flash: 0, flashColor: '#ffd166',
       sub: { phase: 'run', wrongs: 0, doneT: 0 },
@@ -219,6 +237,7 @@
       chipsSig: ''
     };
     layout();
+    if (el.wrap) el.wrap.classList.toggle('boss', !!S.boss);
     show('play');
     syncHud(); syncSide(); syncChips();
     if (mode === 'campaign') startRound(0);
@@ -264,6 +283,13 @@
   }
 
   function stepKind() { return S.step ? S.step.type : 'gate'; }
+  /* 레버 게이트가 음수 나눗셈(뒤집어야 함)인지 — op 에 음수 부호가 있으면 참 */
+  function stepNeg(step) { return !!(step && String(step.op || '').indexOf('−') >= 0); }
+  function hideFeed() {
+    if (!el.feed) return;
+    clearTimeout(renderFeed._t);
+    el.feed.className = 'feed';
+  }
 
   function clockFor(step) {
     var cl = mode === 'campaign' ? curStage().clocks : null;
@@ -307,8 +333,10 @@
     S.clock = clockFor(S.step);
     S.timeLeft = S.clock;
     S.readyT = 0.45;
+    S.stepAt = now();
     S.sub.phase = 'run';
     S.hit = [];
+    hideFeed();
 
     if (S.step.type === 'gate') {
       S.gate = { side: -1, phase: 'idle', t: 0, badSide: -1, okSide: -1, p: 0 };
@@ -319,7 +347,8 @@
       S.lever = { sign: S.step.sign0, flipped: false, k: 0, anim: 0, swipe: 0 };
       S.land = null;
       S.travel = leverTravel(S.step);
-      setPrompt('음수 게이트 — 레버를 <b>아래로</b> 뒤집어 방향을 바꾸세요');
+      if (stepNeg(S.step)) setPrompt('음수 게이트 — 레버를 <b>아래로</b> 뒤집어 방향을 바꾸세요');
+      else setPrompt('양수 게이트 — 방향은 그대로! 레버를 뒤집지 말고 통과하세요');
     } else {
       S.gate = null; S.lever = null;
       var rng = S.step.range || [-5, 5];
@@ -338,8 +367,11 @@
     var r = D.genRound(lv);
     if (!r || !r.steps || !r.steps.length) {
       /* 생성 실패 시에도 판이 끊기지 않게 */
-      r = { q: 'x + 3 > 7', steps: [G('이 부등식의 해는?', { ok: 'x > 4', bad: 'x < 4', code: 'ineq-flip-miss', note: '3을 빼면 x > 4예요. 방향은 그대로입니다.', steps: 'x > 4' })] };
+      r = { q: 'x + 3 > 7', steps: [{ type: 'gate', ask: '이 부등식의 해는?',
+        opts: [{ label: 'x > 4', plain: 'x > 4', ok: true }, { label: 'x < 4', plain: 'x < 4', code: 'ineq-flip-miss' }],
+        note: '3을 빼면 x > 4예요. 방향은 그대로입니다.', steps: 'x + 3 > 7  →  x > 7 − 3  →  x > 4' }] };
     }
+    r = mixRound(r);
     S.rounds.push(r);
     S.roundIdx = S.rounds.length - 1;
     S.round = r;
@@ -350,6 +382,7 @@
   }
 
   function nextStep() {
+    if (!S || S.phase !== 'run') return;
     if (S.stepIdx + 1 < S.round.steps.length) {
       S.stepIdx++;
       beginStep();
@@ -382,6 +415,7 @@
   }
 
   function nextRound() {
+    if (!S || S.phase !== 'run') return;
     if (mode !== 'campaign') {
       if (mode === 'endless' || mode === 'challenge') S.stageIdx = Math.min(4, Math.floor(S.solved / 3));
       if (mode === 'challenge' && S.solved >= 15) { endRun(); return; }
@@ -447,10 +481,18 @@
   function renderFeed(kind, title, note, code) {
     var f = el.feed;
     if (!f) return;
+    /* 학생에게는 내부 코드 대신 오개념 이름을 보여 준다. 시간 초과·경계 위치는
+       제목에 이미 담겨 있어 코드를 붙이지 않는다. */
+    var tag = '';
+    if (code && code !== 'time-out' && code !== 'boundary-pos' && D.CODES[code]) tag = ' · ' + D.CODES[code].label;
     f.className = 'feed on' + (kind === 'good' ? ' good' : '');
-    f.innerHTML = '<span class="ft">' + title + (code ? ' · ' + code : '') + '</span><span class="fb">' + note + '</span>';
+    f.innerHTML = '<span class="ft">' + title + tag + '</span><span class="fb">' + note + '</span>';
     clearTimeout(renderFeed._t);
     renderFeed._t = setTimeout(function () { f.className = 'feed'; }, 3400);
+  }
+  function bumpCombo() {
+    S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
+    if (run) run.maxCombo = Math.max(run.maxCombo || 0, S.maxCombo);
   }
 
   /* ------------------------------------------------------------ 게이트 판정 */
@@ -479,7 +521,7 @@
       S.gate.phase = 'pass';
       S.gate.okSide = side;
       addScore(100 + comboBonus(9));
-      S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
+      bumpCombo();
       if (S.combo >= 3 && S.feverT <= 0) triggerFever();
       S.flash = 0.30; S.flashColor = '#c9f7ff';
       SFX.play('gate');
@@ -530,7 +572,7 @@
     if (S.lever.sign === st.sign1) {
       S.gate.phase = 'pass';
       addScore(120 + comboBonus(10));
-      S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
+      bumpCombo();
       if (S.combo >= 3 && S.feverT <= 0) triggerFever();
       S.flash = 0.30; S.flashColor = '#c9f7ff';
       SFX.play('gate');
@@ -579,20 +621,20 @@
       S.land.state = 'ok';
       S.gate = { side: 0, phase: 'pass', t: 0, p: 0, okSide: 0, badSide: -1 };
       addScore(130 + comboBonus(10));
-      S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
+      bumpCombo();
       if (S.combo >= 3 && S.feverT <= 0) triggerFever();
       S.flash = 0.30; S.flashColor = '#c9f7ff';
       SFX.play('nail');
       setTimeout(function () { SFX.play('land'); }, 120);
       bumpPill();
-      renderFeed('good', '착지 성공 — ' + (include ? '●' : '○') + ' ' + st.boundary,
+      renderFeed('good', '착지 성공 — ' + (include ? '●' : '○') + ' ' + D.neg(st.boundary),
         st.note || '', '');
       setTimeout(function () { if (S && S.sub.phase === 'run') nextStep(); }, 520);
     } else {
       S.land.state = 'bad';
       var code = okPos ? 'boundary-include' : 'boundary-pos';
       addMiss(code, okPos ? '못의 모양이 틀렸어요' : '경계 위치가 틀렸어요',
-        okPos ? (st.note || '') : ('이 부등식의 경계는 ' + st.boundary + '예요. ' + (st.include ? '포함이니 ●' : '제외라 ○') + '.'));
+        okPos ? (st.note || '') : ('이 부등식의 경계는 ' + D.neg(st.boundary) + D.josa(st.boundary, '이에요', '예요') + '. ' + (st.include ? '포함이니 ●' : '제외라 ○') + '.'));
       setTimeout(function () {
         if (!S || S.sub.phase !== 'run') return;
         if (S.sub.wrongs >= 2) revealAndAdvance(st);
@@ -608,13 +650,18 @@
       return (ok ? '정답은 ' + stripTags(ok.label) + '. ' : '') + (step.steps || '');
     }
     if (step.type === 'lever') return 'x ' + step.sign1 + ' ' + step.rhs + '  —  ' + (step.steps || '');
-    return '경계 ' + step.boundary + ' 에 ' + (step.include ? '●(포함)' : '○(제외)') + ', ' + (step.dir === 'left' ? '왼쪽' : '오른쪽') + '으로';
+    return '경계 ' + D.neg(step.boundary) + '에 ' + (step.include ? '●(포함)' : '○(제외)') + ', ' + (step.dir === 'left' ? '왼쪽' : '오른쪽') + '으로';
   }
 
   /* ------------------------------------------------------------------ 업데이트 */
   function update(dt) {
     if (!S || S.paused) return;
     S.t += dt;
+    /* 타임어택 60초는 실제 시계 그대로 — 피드백·준비 시간에도 멈추지 않는다 */
+    if (mode === 'timeattack') {
+      S.limitT += dt;
+      if (S.limitT >= 60) { S.limitT = 60; endRun('time'); return; }
+    }
     if (S.feverT > 0) { S.feverT -= dt; if (S.feverT <= 0) document.body.classList.remove('fever'); }
     if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 1.7);
     if (S.flash > 0) S.flash = Math.max(0, S.flash - dt * 1.9);
@@ -641,11 +688,6 @@
     }
     if (!S.step) return;
     if (S.readyT > 0) { S.readyT -= dt; return; }
-
-    if (mode === 'timeattack') {
-      S.limitT += dt;
-      if (S.limitT >= 60) { endRun('time'); return; }
-    }
 
     if (S.step.type === 'gate') {
       if (S.gate.phase === 'idle') {
@@ -679,7 +721,7 @@
   /* ------------------------------------------------------------------ 렌더 */
   function render() {
     var w = view.w, h = view.h;
-    A.drawBackdrop(ctx, w, h, view.tall, S ? S.t : 0, {});
+    A.drawBackdrop(ctx, w, h, view.tall, S ? S.t : 0, { dpr: view.dpr });
     if (!S) return;
     ctx.save();
     var shake = S.shake;
@@ -818,6 +860,7 @@
 
   function renderLeverStep(L) {
     var t = S.t, st = S.step;
+    var needFlip = stepNeg(st);
     var g = L.gates[0];
     var cx = g.x + g.w / 2;
     A.drawTrack(ctx, L.field, { t: t });
@@ -825,7 +868,7 @@
     var state = 'idle';
     if (S.gate.phase === 'pass') state = 'ok';
     if (S.gate.phase === 'miss') state = 'bad';
-    A.drawGate(ctx, g, { side: 1, label: st.op, t: t, state: state, key: '⌄', hint: '' });
+    A.drawGate(ctx, g, { side: needFlip ? 1 : 0, label: st.op, t: t, state: state, key: '⌄', hint: '' });
     S.hit.push({ id: 'gate', i: 0, x: g.x, y: g.y, w: g.w, h: g.h });
 
     var rh = Math.min(L.field.h * 0.34, L.field.w * 0.30, 140);
@@ -836,11 +879,14 @@
     A.drawRunner(ctx, cx, ryp, rsz, { t: t, glow: true });
 
     /* 레버 */
+    var hintTxt = S.lever.flipped
+      ? (needFlip ? '뒤집힘 — 이대로 통과하세요' : '뒤집힘 — 다시 뒤집어 되돌리세요')
+      : (needFlip ? '아래로 스와이프 · Space' : '양수 게이트 — 방향은 그대로');
     A.drawLever(ctx, L.lever, {
       sign: S.lever.sign, flipped: S.lever.flipped, k: 0.10 + S.lever.k * 0.80,
-      op: st.op, rhs: st.rhs, t: t,
+      op: st.op, rhs: st.rhs, t: t, neg: needFlip,
       state: S.lever.anim > 0 ? 'flipping' : (S.gate.phase === 'miss' ? 'bad' : 'idle'),
-      hint: S.lever.flipped ? '뒤집힘 — 위로 스와이프하면 되돌립니다' : '아래로 스와이프 · Space'
+      hint: hintTxt
     });
     S.hit.push({ id: 'lever', x: L.lever.x, y: L.lever.y, w: L.lever.w, h: L.lever.h });
   }
@@ -936,7 +982,7 @@
     el.side_run.innerHTML =
       '<div class="pk-stat"><span>점수</span><b>' + S.score + '</b></div>' +
       '<div class="pk-stat"><span>정답률</span><b>' + acc0 + '%</b></div>' +
-      '<div class="pk-stat"><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
+      '<div class="pk-stat"><span>최고 콤보</span><b>' + comboBest() + '</b></div>' +
       '<div class="pk-stat"><span>트랙</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.side_concept.innerHTML =
       '<div class="pk-f"><b>' + (st.concept || '') + '</b></div>' +
@@ -1003,6 +1049,8 @@
   function accNow() {
     return S && S.stageStats.attempts ? S.stageStats.correct / S.stageStats.attempts : 1;
   }
+  /* 이번 판 전체의 최고 콤보 — 스테이지가 바뀌어도 이어진다 */
+  function comboBest() { return Math.max((run && run.maxCombo) || 0, (S && S.maxCombo) || 0); }
 
   function stageClear() {
     if (!S || S.phase === 'clear') return;
@@ -1021,6 +1069,7 @@
     writeSave();
     var last = S.stageIdx + 1 >= stages().length;
     run.carry = S.score;
+    run.carryCombo = S.combo;
     var acc = accNow();
     el.clear_badge.textContent = last ? '★' : curStage().badge;
     el.clear_title.textContent = last ? '3단원 클리어 — 게이트 러너 완주!' : '스테이지 클리어';
@@ -1030,7 +1079,7 @@
     el.clear_rows.innerHTML =
       '<div><span>점수</span><b>' + S.score + '</b></div>' +
       '<div><span>정답률</span><b>' + Math.round(acc * 100) + '<em>%</em></b></div>' +
-      '<div><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
+      '<div><span>최고 콤보</span><b>' + comboBest() + '</b></div>' +
       '<div><span>게이트</span><b>' + S.solved + '<em>개</em></b></div>';
     el.btn_clear_next.textContent = last ? '수업 리포트 →' : '다음 스테이지 →';
     el.btn_clear_next.dataset.last = last ? '1' : '0';
@@ -1145,8 +1194,8 @@
       teacherLine: teacher,
       extra: [
         { label: '통과한 게이트', value: run.total + '개' },
-        { label: '최고 콤보', value: (S ? S.maxCombo : 0) + '연속' },
-        { label: '남은 트랙', value: (S && mode !== 'timeattack' ? S.energy + '/' + S.maxEnergy : '—') }
+        { label: '최고 콤보', value: comboBest() + '연속' },
+        { label: '남은 트랙', value: (S && run.mode !== 'timeattack' ? S.energy + '/' + S.maxEnergy : '—') }
       ]
     });
     var score = S ? S.score : 0;
@@ -1161,7 +1210,7 @@
         '<div class="cert-rows">' +
           '<div><span>정답률</span><b>' + Math.round(acc * 100) + '%</b></div>' +
           '<div><span>첫 시도 정답</span><b>' + run.firstTry + '/' + run.total + '</b></div>' +
-          '<div><span>최고 콤보</span><b>' + (S ? S.maxCombo : 0) + '</b></div>' +
+          '<div><span>최고 콤보</span><b>' + comboBest() + '</b></div>' +
         '</div>' +
         '<div class="cert-foot">' + new Date().toLocaleDateString('ko-KR') + ' · ' + levelInfo().name + '(' + levelInfo().tag + ') · 이 기기에만 저장됨</div>' +
         '<div class="cert-best">이 모드 최고 ' + Math.max(modeBest, score) + '점</div>' +
@@ -1325,6 +1374,7 @@
     S = null;
     el.feed.className = 'feed';
     el.chips.innerHTML = '';
+    if (el.wrap) el.wrap.classList.remove('boss');
     document.body.classList.remove('fever');
     if (el.boss_tag) el.boss_tag.classList.remove('on');
     paintTitle();
@@ -1437,6 +1487,9 @@
     document.addEventListener('keydown', function (e) {
       var k = e.key, lk = k.toLowerCase();
       if (lk === 'm') { toggleSound(); return; }
+      /* 키를 누르고 있으면 생기는 반복 입력은 무시 — 인트로에서 누른 Enter가
+         플레이 첫 게이트를 그대로 통과시키는 일을 막는다 */
+      if (e.repeat) return;
       if (k === 'Escape') {
         if (screen === 'play') { if (S && S.paused) closePause(); else openPause(); return; }
         if (screen === 'intro') { show('title'); return; }
@@ -1459,6 +1512,8 @@
         return;
       }
       if (screen !== 'play' || !S || S.paused || !S.step || S.sub.phase !== 'run') return;
+      /* 단계가 막 바뀐 순간의 Enter·Space는 앞 화면에서 눌린 것일 수 있어 한 박자 쉰다 */
+      if ((k === 'Enter' || k === ' ') && S.stepAt && now() - S.stepAt < 260) return;
       var st = S.step;
 
       if (st.type === 'gate') {
@@ -1507,7 +1562,7 @@
     } else if (screen === 'title' && tctx && el.cv_title) {
       if (!el.cv_title._w) sizeTitle();
       var w = el.cv_title._w || 320, h = el.cv_title._h || 320;
-      A.drawTitle(tctx, w, h, ts / 1000);
+      A.drawTitle(tctx, w, h, ts / 1000, el.cv_title._dpr || 1);
     }
   }
 
@@ -1608,7 +1663,10 @@
       writeFinalBest(); renderReport(); show('report');
     });
     el.btn_clear_home.addEventListener('click', function () { window.location.href = '../'; });
-    el.btn_report_again.addEventListener('click', function () { newRun('campaign', 0); });
+    el.btn_report_again.addEventListener('click', function () {
+      SFX.unlock();
+      newRun(run && run.mode ? run.mode : 'campaign', 0);
+    });
     el.btn_report_stage.addEventListener('click', function () { paintTitle(); show('title'); });
     el.btn_report_home.addEventListener('click', function () { window.location.href = '../'; });
     if (el.btn_sound) el.btn_sound.textContent = SFX.enabled() ? '🔊' : '🔇';
@@ -1634,7 +1692,7 @@
         screen: screen, mode: mode, level: level, stage: S.stageIdx, round: S.roundIdx, stepIdx: S.stepIdx,
         kind: S.step ? S.step.type : '', q: S.round ? S.round.q : '',
         solved: S.solved, total: S.totalRounds, energy: S.energy, maxEnergy: S.maxEnergy,
-        score: S.score, combo: S.combo, timeLeft: +S.timeLeft.toFixed(2), clock: S.clock,
+        score: S.score, combo: S.combo, maxCombo: S.maxCombo, runMaxCombo: run ? (run.maxCombo || 0) : 0, timeLeft: +S.timeLeft.toFixed(2), clock: S.clock,
         phase: S.sub ? S.sub.phase : '', paused: S.paused, wrongs: S.sub ? S.sub.wrongs : 0,
         gatePhase: S.gate ? S.gate.phase : '', sign: S.lever ? S.lever.sign : null,
         pos: S.land ? S.land.pos : null, landState: S.land ? S.land.state : null,

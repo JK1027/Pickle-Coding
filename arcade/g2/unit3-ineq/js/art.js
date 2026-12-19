@@ -17,6 +17,7 @@
   var MINT = '#2fbfa0', MINT_D = '#1f8f78', ROSE = '#e2576f', VIOLET = '#8b7cf0';
 
   var IMG = { wide: null, tall: null, runner: null, boss: null, loaded: 0, total: 4 };
+  var _bgLayer = {};
 
   function load(cb) {
     var list = [
@@ -25,7 +26,7 @@
     ];
     list.forEach(function (it) {
       var im = new Image();
-      im.onload = function () { IMG.loaded++; if (IMG.loaded >= IMG.total && cb) cb(); };
+      im.onload = function () { _bgLayer = {}; IMG.loaded++; if (IMG.loaded >= IMG.total && cb) cb(); };
       im.onerror = function () { IMG.loaded++; if (IMG.loaded >= IMG.total && cb) cb(); };
       im.src = './assets/' + it[1];
       IMG[it[0]] = im;
@@ -82,6 +83,52 @@
   }
   function noShadow(ctx) { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; }
 
+  /* ---------------------------------------------------------------- 캐시
+     매 프레임 shadowBlur·그라데이션·배경 이미지 변환을 새로 만들지 않는다.
+     · 그림자: 둥근 사각형의 번진 그림자를 한 번만 그려 스프라이트로 두고 재사용
+     · 그라데이션: 크기·좌표가 같은 것은 ctx 마다 한 번만 만들어 재사용
+     · 배경: 배경 이미지+베일을 화면 크기별 레이어로 한 번만 그려 둔다 */
+  var _shSpr = {}, _shN = 0;
+  function ctxScale(ctx) {
+    try { var t = ctx.getTransform(); return t && t.a ? t.a : 1; } catch (e) { return 1; }
+  }
+  function shadowSprite(w, h, r, blur, color, offY, sc) {
+    var bw = Math.max(1, Math.round(w)), bh = Math.max(1, Math.round(h)), br = Math.round(r * 10) / 10;
+    var key = bw + '|' + bh + '|' + br + '|' + blur + '|' + color + '|' + offY + '|' + sc;
+    var s = _shSpr[key];
+    if (s) return s;
+    var m = Math.ceil(blur * 1.6 + 8);
+    var padY = Math.max(0, offY);
+    var c = document.createElement('canvas');
+    c.width = Math.max(4, Math.ceil((bw + m * 2) * sc));
+    c.height = Math.max(4, Math.ceil((bh + m * 2 + padY) * sc));
+    var x = c.getContext('2d');
+    x.setTransform(sc, 0, 0, sc, 0, 0);
+    x.shadowColor = color; x.shadowBlur = blur; x.shadowOffsetY = 0;
+    x.fillStyle = '#000';
+    rr(x, m, m + padY, bw, bh, br); x.fill();
+    /* 안쪽은 지워 번진 그림자 테두리만 남긴다 */
+    x.shadowColor = 'transparent'; x.shadowBlur = 0;
+    x.globalCompositeOperation = 'destination-out';
+    rr(x, m, m + padY, bw, bh, br); x.fill();
+    x.globalCompositeOperation = 'source-over';
+    s = { c: c, m: m, sc: sc };
+    if (++_shN > 80) { _shSpr = {}; _shN = 0; }
+    _shSpr[key] = s;
+    return s;
+  }
+  /* rr 도형 뒤에 번진 그림자를 깐다 (shadow() 대신 — 캐시된 스프라이트 한 장) */
+  function softShadow(ctx, x, y, w, h, r, color, blur, offY) {
+    var sc = Math.round(ctxScale(ctx) * 100) / 100 || 1;
+    var s = shadowSprite(w, h, r, blur, color, offY, sc);
+    ctx.drawImage(s.c, x - s.m, y - s.m, s.c.width / s.sc, s.c.height / s.sc);
+  }
+  function grad(ctx, key, make) {
+    var store = ctx.__arcadeGrad || (ctx.__arcadeGrad = {});
+    if (!store[key]) store[key] = make();
+    return store[key];
+  }
+
   /* 부등호가 든 식 — 연산자만 금색으로 */
   var OPS = /([<>]=?|[≤≥]|−)/;
   function drawIneq(ctx, s, cx, cy, size, opts) {
@@ -118,19 +165,39 @@
   }
 
   /* -------------------------------------------------------------- backdrop */
-  function drawBackdrop(ctx, w, h, tall, t, opts) {
-    opts = opts || {};
+  function backdropLayer(w, h, tall, dpr) {
+    var sc = Math.round((dpr || 1) * 100) / 100 || 1;
+    var key = Math.round(w) + 'x' + Math.round(h) + (tall ? 't' : 'w') + '@' + sc;
+    if (_bgLayer[key]) return _bgLayer[key];
     var img = tall ? IMG.tall : IMG.wide;
-    if (!cover(ctx, img, w, h)) {
-      var g0 = ctx.createLinearGradient(0, 0, 0, h);
-      g0.addColorStop(0, '#eaf7ff'); g0.addColorStop(1, '#fff8e6');
-      ctx.fillStyle = g0; ctx.fillRect(0, 0, w, h);
-    }
-    var veil = ctx.createLinearGradient(0, 0, 0, h);
+    if (!(img && img.width && img.complete)) return null;
+    var c = document.createElement('canvas');
+    c.width = Math.max(4, Math.round(w * sc)); c.height = Math.max(4, Math.round(h * sc));
+    var x = c.getContext('2d');
+    x.setTransform(sc, 0, 0, sc, 0, 0);
+    cover(x, img, w, h);
+    var veil = x.createLinearGradient(0, 0, 0, h);
     veil.addColorStop(0, 'rgba(255,255,255,.30)');
     veil.addColorStop(0.40, 'rgba(255,255,255,.08)');
     veil.addColorStop(1, 'rgba(255,250,235,.26)');
-    ctx.fillStyle = veil; ctx.fillRect(0, 0, w, h);
+    x.fillStyle = veil; x.fillRect(0, 0, w, h);
+    _bgLayer[key] = c;
+    return c;
+  }
+
+  function drawBackdrop(ctx, w, h, tall, t, opts) {
+    opts = opts || {};
+    var layer = backdropLayer(w, h, tall, opts.dpr);
+    if (layer) {
+      ctx.drawImage(layer, 0, 0, w, h);
+    } else {
+      var g0 = grad(ctx, 'bgfall|' + Math.round(h), function () {
+        var g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#eaf7ff'); g.addColorStop(1, '#fff8e6');
+        return g;
+      });
+      ctx.fillStyle = g0; ctx.fillRect(0, 0, w, h);
+    }
     if (opts.dim) { ctx.fillStyle = 'rgba(24,42,66,.30)'; ctx.fillRect(0, 0, w, h); }
 
     var n = tall ? 14 : 20;
@@ -151,13 +218,17 @@
   function drawBoard(ctx, b, opts) {
     opts = opts || {};
     ctx.save();
-    shadow(ctx, 'rgba(31,71,110,.18)', 26, 12);
-    var g = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
-    g.addColorStop(0, 'rgba(255,255,255,.72)');
-    g.addColorStop(0.55, 'rgba(255,255,255,.52)');
-    g.addColorStop(1, 'rgba(255,252,244,.62)');
+    var rad = Math.min(26, b.w * 0.045);
+    softShadow(ctx, b.x, b.y, b.w, b.h, rad, 'rgba(31,71,110,.18)', 26, 12);
+    var g = grad(ctx, 'board|' + Math.round(b.x) + ',' + Math.round(b.y) + ',' + Math.round(b.w) + ',' + Math.round(b.h), function () {
+      var gg = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+      gg.addColorStop(0, 'rgba(255,255,255,.72)');
+      gg.addColorStop(0.55, 'rgba(255,255,255,.52)');
+      gg.addColorStop(1, 'rgba(255,252,244,.62)');
+      return gg;
+    });
     ctx.fillStyle = g;
-    rr(ctx, b.x, b.y, b.w, b.h, Math.min(26, b.w * 0.045));
+    rr(ctx, b.x, b.y, b.w, b.h, rad);
     ctx.fill();
     noShadow(ctx);
     ctx.strokeStyle = 'rgba(255,255,255,.96)';
@@ -182,10 +253,13 @@
     var topW = field.w * 0.30, botW = field.w * 0.86;
     var ty = field.y + field.h * 0.34, by = field.y + field.h;
     ctx.save();
-    var g = ctx.createLinearGradient(0, ty, 0, by);
-    g.addColorStop(0, 'rgba(255,255,255,.06)');
-    g.addColorStop(0.45, 'rgba(255,249,235,.30)');
-    g.addColorStop(1, 'rgba(255,244,222,.62)');
+    var g = grad(ctx, 'track|' + Math.round(ty) + ',' + Math.round(by), function () {
+      var gg = ctx.createLinearGradient(0, ty, 0, by);
+      gg.addColorStop(0, 'rgba(255,255,255,.06)');
+      gg.addColorStop(0.45, 'rgba(255,249,235,.30)');
+      gg.addColorStop(1, 'rgba(255,244,222,.62)');
+      return gg;
+    });
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.moveTo(cx - topW / 2, ty);
@@ -268,7 +342,7 @@
   function drawProblemCard(ctx, r, text, opts) {
     opts = opts || {};
     ctx.save();
-    shadow(ctx, 'rgba(31,71,110,.13)', 14, 5);
+    softShadow(ctx, r.x, r.y, r.w, r.h, Math.min(18, r.h * 0.35), 'rgba(31,71,110,.13)', 14, 5);
     ctx.fillStyle = opts.fill || '#fffdf7';
     rr(ctx, r.x, r.y, r.w, r.h, Math.min(18, r.h * 0.35));
     ctx.fill();
@@ -310,7 +384,8 @@
     var plateH = clamp(r.h * 0.235, 30, 86);
     var plateY = r.y;
     ctx.save();
-    shadow(ctx, state === 'bad' ? 'rgba(226,87,111,.35)' : 'rgba(31,71,110,.18)', 14, 5);
+    softShadow(ctx, cx - plateW / 2, plateY, plateW, plateH, Math.min(14, plateH * 0.38),
+      state === 'bad' ? 'rgba(226,87,111,.35)' : 'rgba(31,71,110,.18)', 14, 5);
     ctx.fillStyle = state === 'ok' ? 'rgba(235,255,244,.98)' : state === 'bad' ? 'rgba(255,240,244,.98)' : 'rgba(255,255,255,.97)';
     rr(ctx, cx - plateW / 2, plateY, plateW, plateH, Math.min(14, plateH * 0.38));
     ctx.fill();
@@ -340,9 +415,13 @@
 
     ctx.save();
     /* 바닥 발광 */
-    var fg = ctx.createRadialGradient(cx, baseY, 2, cx, baseY, r.w * 0.66);
-    fg.addColorStop(0, hueA + '.40)');
-    fg.addColorStop(1, hueA + '0)');
+    var fgk = 'fg|' + side + '|' + Math.round(cx) + '|' + Math.round(baseY) + '|' + Math.round(r.w);
+    var fg = grad(ctx, fgk, function () {
+      var gg = ctx.createRadialGradient(cx, baseY, 2, cx, baseY, r.w * 0.66);
+      gg.addColorStop(0, hueA + '.40)');
+      gg.addColorStop(1, hueA + '0)');
+      return gg;
+    });
     ctx.fillStyle = fg;
     ctx.beginPath();
     ctx.ellipse(cx, baseY, r.w * 0.5, Math.max(6, ah * 0.075), 0, 0, Math.PI * 2);
@@ -351,9 +430,12 @@
     /* 홀로그램 막 */
     var active = state === 'commit' || state === 'hover';
     ctx.globalAlpha = active ? 0.55 : 0.30;
-    var vg = ctx.createLinearGradient(0, postTop, 0, baseY);
-    vg.addColorStop(0, hueA + '.55)');
-    vg.addColorStop(1, hueA + '.04)');
+    var vg = grad(ctx, 'vg|' + side + '|' + Math.round(postTop) + '|' + Math.round(baseY), function () {
+      var gg = ctx.createLinearGradient(0, postTop, 0, baseY);
+      gg.addColorStop(0, hueA + '.55)');
+      gg.addColorStop(1, hueA + '.04)');
+      return gg;
+    });
     ctx.fillStyle = vg;
     ctx.beginPath();
     ctx.moveTo(leftX + postW * 0.4, baseY);
@@ -376,10 +458,14 @@
 
     /* 기둥 */
     ctx.lineCap = 'round';
-    var lg = ctx.createLinearGradient(0, postTop, 0, baseY);
-    if (state === 'ok') { lg.addColorStop(0, 'rgba(78,203,113,.95)'); lg.addColorStop(1, 'rgba(47,191,160,.35)'); }
-    else if (state === 'bad') { lg.addColorStop(0, 'rgba(226,87,111,.95)'); lg.addColorStop(1, 'rgba(226,87,111,.30)'); }
-    else { lg.addColorStop(0, hueB + '.92)'); lg.addColorStop(1, hueB + '.28)'); }
+    var stKey = state === 'ok' ? 'ok' : state === 'bad' ? 'bad' : 'idle';
+    var lg = grad(ctx, 'lg|' + stKey + '|' + side + '|' + Math.round(postTop) + '|' + Math.round(baseY), function () {
+      var gg = ctx.createLinearGradient(0, postTop, 0, baseY);
+      if (state === 'ok') { gg.addColorStop(0, 'rgba(78,203,113,.95)'); gg.addColorStop(1, 'rgba(47,191,160,.35)'); }
+      else if (state === 'bad') { gg.addColorStop(0, 'rgba(226,87,111,.95)'); gg.addColorStop(1, 'rgba(226,87,111,.30)'); }
+      else { gg.addColorStop(0, hueB + '.92)'); gg.addColorStop(1, hueB + '.28)'); }
+      return gg;
+    });
     ctx.strokeStyle = lg;
     ctx.lineWidth = postW;
     ctx.beginPath();
@@ -435,7 +521,7 @@
 
     /* 식 판독 — x ⟨ 부등호 ⟩ 값 */
     var opText = o.op || '';
-    mtx(ctx, opText, r.x + r.w * 0.045, r.y + 12, Math.max(8, r.h * 0.14), GOLD_D, 800);
+    mtx(ctx, opText, r.x + r.w * 0.045, r.y + 12, Math.max(8, r.h * 0.14), o.neg === false ? '#1f7fb8' : GOLD_D, 800);
     mtx(ctx, o.tag || 'SIGN LEVER', r.x + r.w - 10, r.y + 12, Math.max(8, r.h * 0.14), '#cbb98a', 800, 'right');
 
     var segX = cx;
@@ -451,9 +537,12 @@
     /* 부등호 동전 */
     var coin = { x: sx + preW + signW / 2, y: readY, rx: signW * 0.52, ry: fs * 0.62 };
     ctx.save();
-    var cg = ctx.createLinearGradient(coin.x, coin.y - coin.ry, coin.x, coin.y + coin.ry);
-    if (state === 'flipping') { cg.addColorStop(0, '#ffe9a8'); cg.addColorStop(1, '#ffb703'); }
-    else { cg.addColorStop(0, '#fff4cf'); cg.addColorStop(1, '#ffe08a'); }
+    var cg = grad(ctx, 'coin|' + (state === 'flipping' ? 'f' : 'i'), function () {
+      var gg = ctx.createLinearGradient(coin.x, coin.y - coin.ry, coin.x, coin.y + coin.ry);
+      if (state === 'flipping') { gg.addColorStop(0, '#ffe9a8'); gg.addColorStop(1, '#ffb703'); }
+      else { gg.addColorStop(0, '#fff4cf'); gg.addColorStop(1, '#ffe08a'); }
+      return gg;
+    });
     ctx.fillStyle = cg;
     ctx.strokeStyle = state === 'flipping' ? '#c48d00' : 'rgba(255,197,61,.9)';
     ctx.lineWidth = 2;
@@ -504,9 +593,12 @@
 
     ctx.save();
     /* 착지대 배경 */
-    var bgG = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
-    bgG.addColorStop(0, 'rgba(255,255,255,.90)');
-    bgG.addColorStop(1, 'rgba(255,249,235,.88)');
+    var bgG = grad(ctx, 'nlbg|' + Math.round(r.y) + '|' + Math.round(r.h), function () {
+      var gg = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+      gg.addColorStop(0, 'rgba(255,255,255,.90)');
+      gg.addColorStop(1, 'rgba(255,249,235,.88)');
+      return gg;
+    });
     ctx.fillStyle = bgG;
     rr(ctx, r.x, r.y, r.w, r.h, 16); ctx.fill();
     ctx.strokeStyle = 'rgba(255,214,120,.95)';
@@ -590,11 +682,18 @@
     ctx.save();
     ctx.globalAlpha = opts.alpha === undefined ? 1 : opts.alpha;
     if (opts.glow) {
-      var g = ctx.createRadialGradient(x, y - h * 0.45, 2, x, y - h * 0.45, h * 0.7);
-      g.addColorStop(0, 'rgba(120,220,255,.28)');
-      g.addColorStop(1, 'rgba(120,220,255,0)');
+      var gh = Math.round(h / 8) * 8;
+      var g = grad(ctx, 'rglow|' + gh, function () {
+        var gg = ctx.createRadialGradient(0, 0, 2, 0, 0, gh * 0.7);
+        gg.addColorStop(0, 'rgba(120,220,255,.28)');
+        gg.addColorStop(1, 'rgba(120,220,255,0)');
+        return gg;
+      });
+      ctx.save();
+      ctx.translate(x, y - h * 0.45);
       ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(x, y - h * 0.45, h * 0.7, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 0, gh * 0.7, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     }
     if (im && im.complete && im.width) {
       var ratio = im.height / im.width;
@@ -644,7 +743,7 @@
   /* ----------------------------------------------------------- boss strip */
   function drawBossStrip(ctx, r, boss, t) {
     ctx.save();
-    shadow(ctx, 'rgba(31,71,110,.14)', 12, 4);
+    softShadow(ctx, r.x, r.y, r.w, r.h, Math.min(14, r.h * 0.4), 'rgba(31,71,110,.14)', 12, 4);
     ctx.fillStyle = 'rgba(255,255,255,.95)';
     rr(ctx, r.x, r.y, r.w, r.h, Math.min(14, r.h * 0.4));
     ctx.fill();
@@ -674,10 +773,13 @@
     opts = opts || {};
     var press = opts.pressed ? 2 : 0;
     ctx.save();
-    shadow(ctx, opts.shadow || 'rgba(196,141,0,.22)', 10, opts.pressed ? 1 : 4);
-    var g = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
-    if (opts.kind === 'plain') { g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#f4f8ff'); }
-    else { g.addColorStop(0, '#ffe681'); g.addColorStop(1, '#ffc53d'); }
+    softShadow(ctx, r.x, r.y + press, r.w, r.h, Math.min(16, r.h * 0.4), opts.shadow || 'rgba(196,141,0,.22)', 10, opts.pressed ? 1 : 4);
+    var g = grad(ctx, 'btn|' + Math.round(r.y) + '|' + Math.round(r.h) + '|' + (opts.kind || 'gold'), function () {
+      var gg = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
+      if (opts.kind === 'plain') { gg.addColorStop(0, '#ffffff'); gg.addColorStop(1, '#f4f8ff'); }
+      else { gg.addColorStop(0, '#ffe681'); gg.addColorStop(1, '#ffc53d'); }
+      return gg;
+    });
     ctx.fillStyle = g;
     rr(ctx, r.x, r.y + press, r.w, r.h, Math.min(16, r.h * 0.4));
     ctx.fill();
@@ -696,9 +798,12 @@
     o = o || {};
     var hold = o.hold || 0;
     ctx.save();
-    shadow(ctx, 'rgba(196,141,0,.24)', 12, 5);
-    var g = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
-    g.addColorStop(0, '#ffe681'); g.addColorStop(1, '#ffc53d');
+    softShadow(ctx, r.x, r.y, r.w, r.h, Math.min(18, r.h * 0.36), 'rgba(196,141,0,.24)', 12, 5);
+    var g = grad(ctx, 'drop|' + Math.round(r.y) + '|' + Math.round(r.h), function () {
+      var gg = ctx.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
+      gg.addColorStop(0, '#ffe681'); gg.addColorStop(1, '#ffc53d');
+      return gg;
+    });
     ctx.fillStyle = g;
     rr(ctx, r.x, r.y, r.w, r.h, Math.min(18, r.h * 0.36));
     ctx.fill();
@@ -735,12 +840,18 @@
   }
 
   /* ---------------------------------------------------------------- title */
-  function drawTitle(ctx, w, h, t) {
+  function drawTitle(ctx, w, h, t, dpr) {
     ctx.clearRect(0, 0, w, h);
     var tall = h > w * 1.05;
-    if (!cover(ctx, tall ? IMG.tall : IMG.wide, w, h)) {
-      var bg0 = ctx.createLinearGradient(0, 0, 0, h);
-      bg0.addColorStop(0, '#eaf7ff'); bg0.addColorStop(1, '#fff8e6');
+    var layer = backdropLayer(w, h, tall, dpr || 1);
+    if (layer) {
+      ctx.drawImage(layer, 0, 0, w, h);
+    } else {
+      var bg0 = grad(ctx, 'titlefall|' + Math.round(h), function () {
+        var gg = ctx.createLinearGradient(0, 0, 0, h);
+        gg.addColorStop(0, '#eaf7ff'); gg.addColorStop(1, '#fff8e6');
+        return gg;
+      });
       ctx.fillStyle = bg0; ctx.fillRect(0, 0, w, h);
     }
     ctx.fillStyle = 'rgba(255,255,255,.22)';

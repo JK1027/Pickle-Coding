@@ -224,6 +224,8 @@
     syncPauseSound();
     /* 멈춤 버튼 이름은 모드에 맞게 — 타임어택·무한은 '스테이지'가 없다 */
     if (el.btn_pause_restart) el.btn_pause_restart.textContent = mode === 'campaign' ? '이 스테이지 처음부터' : '처음부터 다시';
+    /* 키보드 사용자가 Enter로 바로 계속하기 — 포커스를 멈춤 카드로 옮긴다 */
+    if (el.btn_pause_resume) { try { el.btn_pause_resume.focus(); } catch (eF) {} }
     SFX.play('click');
   }
   function restartStage() {
@@ -245,7 +247,7 @@
     } else {
       newRun(mode, 0);
     }
-    toast('이 스테이지를 처음부터 시작해요');
+    toast(mode === 'campaign' ? '이 스테이지를 처음부터 시작해요' : '처음부터 다시 시작해요');
   }
 
   /* ---------------------------------------------------------------- 레이아웃 */
@@ -2330,10 +2332,12 @@
       }).join('');
     }
     el.help.classList.add('on');
+    if (el.btn_help_close) { try { el.btn_help_close.focus(); } catch (eF) {} }
     SFX.play('click');
   }
   function closeHelp() {
     el.help.classList.remove('on');
+    try { if (el.btn_help_close) el.btn_help_close.blur(); } catch (eF) {}
   }
 
   /* ------------------------------------------------------------------ 입력 */

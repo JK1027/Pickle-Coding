@@ -126,8 +126,11 @@
     var list = document.querySelectorAll('.screen');
     for (var i = 0; i < list.length; i++) list[i].classList.toggle('on', list[i].getAttribute('data-screen') === name);
     document.body.classList.toggle('playing', name === 'play');
-    if (name === 'play') layout();
-    else document.body.classList.remove('fever');
+    if (name === 'play') {
+      layout();
+      /* 타이틀에서 띄운 안내 토스트(난이도 설명 등)는 플레이에 들어가면 치운다 */
+      if (el.toast) { el.toast.classList.remove('show'); clearTimeout(toast._t); }
+    } else document.body.classList.remove('fever');
     window.scrollTo(0, 0);
   }
   function toast(msg) {

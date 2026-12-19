@@ -44,14 +44,16 @@ live: https://jk1027.github.io/Pickle-Coding/math1-unit6/
 - **수학·기믹 불변**: 수정 전/후 `answer`·`ok`·`traps.keys`·`fields`·`gate.clues`·`next`·`type` 등 153개 항목 완전 동일(스크립트 대조, `qa-m1u6-causal/compare_math.py`). 퍼즐 유형·해설 수치·힌트 방향·함정 피드백은 손대지 않았다(해설은 G18의 쐐기 연결 한 문장만 추가, S2R4 힌트 3은 G19 문구만 정정).
 - **모바일 대사 폭**: 390×844·360×780에서 대사·단서·해제·힌트·함정 319개 + 퍼즐 함정 72개 전부 **2줄 이내**(초과 0). 수정 전 대사 296줄 → 보강 후 319줄.
 - **로컬 완주**: 1280×800·390×844(touch)에서 1단계 5방 → 일반 엔딩(`DOOR6-108`) → 2단계 4방 → 진엔딩 실제 클릭 완주, 9방 solved·해설 확인, 콘솔 오류 0·pageerror 0·요청 실패 0·4xx 0.
-- **라이브**: `https://jk1027.github.io/Pickle-Coding/math1-unit6/` 1280×800·390×844 완주·콘솔 0 (아래 표).
+- **라이브**: `https://jk1027.github.io/Pickle-Coding/math1-unit6/` — 배포 커밋 `a5daa20`(데이터 본편) → `data.js?v=16` 반영 확인 후 1280×800·390×844 완주·콘솔 0 (아래 표).
 
 | 해상도 | 완주 | console error | pageerror | 요청 실패 | 비고 |
 | --- | --- | --- | --- | --- | --- |
-| 1280×800 | 1단계 5방 → 일반 → 2단계 4방 → 진엔딩 | 0 | 0 | 0 | 전 방 solved·해설 OK |
-| 390×844 (touch) | 완주 | 0 | 0 | 0 | 전 방 solved·해설 OK |
+| 1280×800 | 1단계 5방 → 일반 → 2단계 4방 → 진엔딩 | 0 | 0 | 0 | 전 방 solved·해설 OK, 암호 `DOOR6-108` |
+| 390×844 (touch) | 완주 | 0 | 0 | 0 | 전 방 solved·해설 OK, 암호 `DOOR6-108` |
 
-증빙: `/workspace/qa-m1u6-causal/out/`(`walk-1280x800.json`, `walk-390x844.json`, `live-walk-*.json`, `shots/`), `/workspace/qa-m1u6-causal/lines-{390,360}.json`, `script-before.txt`·`script-after.txt`.
+- **수정 구간 라이브 화면 확인(390×844)**: S1R1 “계단 문의 0.5도 홈에 맞췄다” · “‘1초의 방’이라고 부릅니다” · S2R1 “지하가 6시 40분에 접혔고, 한 겹 안쪽인 이 도시는 7시에 접힙니다”가 실제 대사창에 2줄로 표시됨을 DOM 텍스트·스크린샷으로 확인(`out/live-shots/390-s1r1-wedge-slot.png`, `390-s1r1-one-second-room.png`, `390-s2r1-time-rule.png`).
+
+증빙: `/workspace/qa-m1u6-causal/out/`(`walk-1280x800.json`, `walk-390x844.json`, `live-walk-1280x800.json`, `live-walk-390x844.json`, `shots/`, `live-shots/`), `/workspace/qa-m1u6-causal/lines-{390,360}.json`, `script-before.txt`·`script-after.txt`, `compare_math.py`.
 
 ## 3. 남은 판단거리
 

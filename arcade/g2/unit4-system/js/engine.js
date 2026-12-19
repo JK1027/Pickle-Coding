@@ -347,7 +347,7 @@
       setPrompt('두 레일을 겹칠 마디를 고르세요 — <b>+ 더하기</b> 또는 <b>− 빼기</b>');
     } else if (st.type === 'sub') {
       S.slotPick = { v: '', phase: 'idle' };
-      setPrompt('<b>' + st.card + '</b> 카드를 ' + (st.slots ? '②' : '') + '식의 어느 자리에 넣을까요?');
+      setPrompt('<b>' + st.card + '</b> 카드를 ' + (st.slots ? '② ' : '') + '식의 어느 자리에 넣을까요?');
     } else if (st.type === 'point') {
       var rng = st.range || [0, 6];
       var mid = Math.round((rng[0] + rng[1]) / 2);
@@ -1804,7 +1804,7 @@
       writeFinalBest(); renderReport(); show('report');
     });
     el.btn_clear_home.addEventListener('click', function () { window.location.href = '../'; });
-    el.btn_report_again.addEventListener('click', function () { newRun('campaign', 0); });
+    el.btn_report_again.addEventListener('click', function () { SFX.unlock(); newRun(run && run.mode ? run.mode : 'campaign', 0); });
     el.btn_report_stage.addEventListener('click', function () { paintTitle(); show('title'); });
     el.btn_report_home.addEventListener('click', function () { window.location.href = '../'; });
     if (el.btn_sound) el.btn_sound.textContent = SFX.enabled() ? '🔊' : '🔇';

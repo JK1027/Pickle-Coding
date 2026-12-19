@@ -38,9 +38,20 @@
   var level = 1;   /* 지금 고른 난이도 — 1단계(쉬움, 기본) / 2단계(도전, 기존) */
   function defaultSave() {
     return {
-      version: SAVE_VERSION, level: 1, levelPicked: false, stage: 0, cleared: false, plays: 0,
+      version: SAVE_VERSION, level: 1, levelPicked: false, stage: 0, cleared: false,
+      stageBy: {}, clearedBy: {}, plays: 0,
       best: {}, ta: {}, endless: {}, challenge: {}, stageBest: {}, misses: {}, updatedAt: ''
     };
+  }
+  /* 단계별 진행 — 1단계에서 3스테이지까지 깼어도 2단계는 자기 위치부터 이어서 시작한다 */
+  function savedStageFor(lv) {
+    var n = parseInt(save.stageBy && save.stageBy[lv], 10) || 0;
+    return Math.max(0, Math.min(D.stages.length, n));
+  }
+  function savedClearedFor(lv) { return !!(save.clearedBy && save.clearedBy[lv]); }
+  function resumeIdx() {
+    var n = savedStageFor(level);
+    return n >= D.stages.length ? 0 : n;
   }
   var save = defaultSave();
   var view = { w: 360, h: 620, dpr: 1, tall: true };
@@ -51,12 +62,21 @@
     var raw = window.ArcadeSave.read(KEY, null);
     save = defaultSave();
     if (raw && typeof raw === 'object') {
+      var lvRaw = raw.level === 2 ? 2 : 1;
+      var stageBy = (raw.stageBy && typeof raw.stageBy === 'object') ? raw.stageBy : {};
+      var clearedBy = (raw.clearedBy && typeof raw.clearedBy === 'object') ? raw.clearedBy : {};
+      /* 옛 저장(단계 구분 없음)은 그 단계의 진행으로 옮긴다 */
+      var rawStage = Math.max(0, Math.min(D.stages.length, parseInt(raw.stage, 10) || 0));
+      if (!raw.stageBy && rawStage > 0) stageBy[lvRaw] = rawStage;
+      if (!raw.clearedBy && raw.cleared) clearedBy[lvRaw] = true;
       save = {
         version: SAVE_VERSION,
-        level: raw.level === 2 ? 2 : 1,
+        level: lvRaw,
         levelPicked: !!raw.levelPicked,
-        stage: Math.max(0, Math.min(D.stages.length, parseInt(raw.stage, 10) || 0)),
+        stage: rawStage,
         cleared: !!raw.cleared,
+        stageBy: stageBy,
+        clearedBy: clearedBy,
         plays: parseInt(raw.plays, 10) || 0,
         best: raw.best || {},
         ta: raw.ta || raw.timeattack || {},
@@ -217,7 +237,7 @@
       shake: 0, flash: 0, flashColor: '#ffd166',
       sub: { phase: 'run', wrongs: 0, doneT: 0 },
       stageStats: { attempts: 0, correct: 0, firstTry: 0, total: 0, misses: {} },
-      timeLeft: 0, clock: 0, limitT: 0,
+      timeLeft: 0, clock: 0, limitT: 0, _qTick: -1, _taTick: -1, _qTickOff: false,
       hit: [], flies: [], texts: [], stampT: 0,
       card: null, bins: [0, 0], scan: null, hl: -1, drag: null,
       dots: {}, pop: {}, nudge: 0,
@@ -318,6 +338,7 @@
       S.clock = (mode === 'timeattack' ? 16 : (mode === 'challenge' ? 18 : 26)) * tierMult;
     }
     S.timeLeft = S.clock;
+    S._qTick = -1; S._qTickOff = false;
     S.readyT = task.kind === 'classify' ? 0.9 : 0.5;
     setPrompt(task.prompt);
     syncHud(); syncSide(); syncChips();
@@ -393,7 +414,7 @@
     S.shake = 0.42;
     S.flash = 0.5; S.flashColor = '#ff8fa3';
     renderFeed('bad', title, note, code);
-    SFX.play('wrong');
+    SFX.play(code === 'timeout' ? 'timeout' : 'wrong');
     syncHud(); syncSide();
   }
 
@@ -657,6 +678,8 @@
     if (mode === 'timeattack') {
       S.limitT += dt;
       if (S.limitT >= 60) { endRun('time'); return; }
+      var taSec = Math.ceil(60 - S.limitT);
+      if (taSec <= 10 && taSec > 0 && S._taTick !== taSec) { S._taTick = taSec; SFX.play('tick'); }
     }
     if (S.feverT > 0) { S.feverT -= dt; if (S.feverT <= 0) document.body.classList.remove('fever'); }
     if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 1.7);
@@ -710,11 +733,16 @@
       }
     } else {
       S.timeLeft -= dt;
+      if (mode !== 'timeattack' && !S._qTickOff && S.timeLeft <= 3.0 && S.timeLeft > 0) {
+        var qSec = Math.ceil(S.timeLeft);
+        if (S._qTick !== qSec) { S._qTick = qSec; SFX.play('tick'); }
+      }
       if (S.timeLeft <= 0) {
         var code = S.task.kind === 'cycle' ? 'cycle-digit'
           : (S.task.kind === 'frac' ? (S.task.code || 'cycle-to-frac-denom')
             : (S.task.code || 'cycle-add-decimal'));
         addMiss('timeout', '시간 초과 — 정답을 확인하세요', revealHint());
+        S._qTickOff = true;                 /* 정답을 보여 준 유예 시간에는 초읽기 소리를 끈다 */
         S.timeLeft = S.clock * 0.55;
         S.ok = S.task.kind === 'choice' ? S.task.answer : 1;
         if (S.task.kind === 'cycle') { S.task.dots.forEach(function (i) { S.dots[i] = 1; }); }
@@ -1224,8 +1252,12 @@
       firstTry: S.stageStats.firstTry, total: S.stageStats.total,
       attempts: S.stageStats.attempts, correct: S.stageStats.correct
     });
-    save.stage = Math.max(save.stage, S.stageIdx + 1);
-    if (S.stageIdx + 1 >= D.stages.length) { save.cleared = true; run.cleared = true; }
+    save.stageBy = save.stageBy || {}; save.clearedBy = save.clearedBy || {};
+    var nextSt = Math.max(savedStageFor(level), S.stageIdx + 1);
+    save.stageBy[level] = nextSt;
+    if (S.stageIdx + 1 >= D.stages.length) { save.clearedBy[level] = true; run.cleared = true; }
+    save.stage = nextSt;                        /* 옛 기록 호환용 요약값 */
+    save.cleared = savedClearedFor(level);
     var prev = save.stageBest[S.stageIdx];
     if (!prev || S.score > prev.score) save.stageBest[S.stageIdx] = { score: S.score, grade: gradeOf(accNow(), S.score) };
     writeSave();
@@ -1372,7 +1404,7 @@
       '</div>';
     el.record_ribbon.classList.toggle('on', !!isNew);
     if (run.mode === 'campaign') {
-      el.report_best.textContent = '최고 기록 ' + (save.best.score || 0) + '점 · ' + (save.best.grade || '-') + '등급 · 진행 ' + save.stage + '/' + D.stages.length;
+      el.report_best.textContent = '최고 기록 ' + (save.best.score || 0) + '점 · ' + (save.best.grade || '-') + '등급 · 진행 ' + savedStageFor(level) + '/' + D.stages.length;
     } else if (run.mode === 'timeattack') {
       el.report_best.textContent = '타임어택 최고 ' + (save.ta.score || 0) + '점 · ' + (save.ta.grade || '-') + '등급 · 문제 ' + (save.ta.solved || 0) + '개 검수';
     } else if (run.mode === 'endless') {
@@ -1405,7 +1437,11 @@
   }
   function setLevel(next, quiet) {
     next = next === 2 ? 2 : 1;
-    if (!quiet) { save.level = next; save.levelPicked = true; writeSave(); }
+    if (!quiet) {
+      save.level = next; save.levelPicked = true;
+      save.stage = savedStageFor(next); save.cleared = savedClearedFor(next);
+      writeSave();
+    }
     if (next === level) { refreshDiffUI(); return; }
     level = next;
     refreshDiffUI();
@@ -1417,11 +1453,12 @@
   function paintTitle() {
     var parts = [];
     if (save.best && save.best.score) parts.push('최고 <b>' + save.best.score + '점</b> · ' + (save.best.grade || '-') + '등급');
-    if (save.stage > 0) parts.push('진행 <b>' + save.stage + '/' + D.stages.length + '</b>' + (save.cleared ? ' (완주)' : ''));
+    var cst = savedStageFor(level);
+    if (cst > 0) parts.push('진행 <b>' + cst + '/' + D.stages.length + '</b>' + (savedClearedFor(level) ? ' (완주)' : ''));
     if (save.ta && save.ta.score) parts.push('타임어택 <b>' + save.ta.score + '점</b>');
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + save.challenge.solved + '문항</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 카드를 검수해 보세요.';
-    el.btn_continue.style.display = save.stage > 0 ? '' : 'none';
+    el.btn_continue.style.display = cst > 0 ? '' : 'none';
     sizeTitle();
   }
 
@@ -1459,7 +1496,8 @@
       '<div class="rec-grid">' +
         '<div class="rec-card"><h4>🎓 수업 모드 최고</h4><div class="big"><b>' + (save.best.score || 0) + '</b><span>점</span>' +
           '<span class="grade">' + (save.best.grade || '-') + '</span></div>' +
-          '<p>정답률 ' + (save.best.accuracy ? Math.round(save.best.accuracy * 100) : 0) + '% · 진행 ' + save.stage + '/5' + (save.cleared ? ' (완주)' : '') + '</p></div>' +
+          '<p>정답률 ' + (save.best.accuracy ? Math.round(save.best.accuracy * 100) : 0) + '% · 1단계 ' + savedStageFor(1) + '/5' + (savedClearedFor(1) ? '(완주)' : '') +
+          ' · 2단계 ' + savedStageFor(2) + '/5' + (savedClearedFor(2) ? '(완주)' : '') + '</p></div>' +
         '<div class="rec-card"><h4>⏱ 60초 타임어택</h4><div class="big"><b>' + (save.ta.score || 0) + '</b><span>점</span>' +
           '<span class="grade">' + (save.ta.grade || '-') + '</span></div>' +
           '<p>문제 ' + (save.ta.solved || 0) + '개 검수</p></div>' +
@@ -1674,7 +1712,7 @@
         }
         e.preventDefault();
         SFX.unlock();
-        openIntro(save.stage >= D.stages.length ? 0 : save.stage);
+        openIntro(resumeIdx());
         return;
       }
       if (screen === 'intro' && k === 'Enter') {
@@ -1780,14 +1818,14 @@
     bindInput();
     A.load(function () {});
 
-    el.btn_start.addEventListener('click', function () { SFX.unlock(); openIntro(save.stage >= D.stages.length ? 0 : save.stage); });
-    el.btn_continue.addEventListener('click', function () { SFX.unlock(); openIntro(save.stage >= D.stages.length ? 0 : save.stage); });
+    el.btn_start.addEventListener('click', function () { SFX.unlock(); openIntro(resumeIdx()); });
+    el.btn_continue.addEventListener('click', function () { SFX.unlock(); openIntro(resumeIdx()); });
     el.btn_timeattack.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
     el.btn_endless.addEventListener('click', function () { SFX.unlock(); newRun('endless', 0); });
     el.btn_challenge.addEventListener('click', function () { SFX.unlock(); newRun('challenge', 0); });
     el.btn_records.addEventListener('click', function () { SFX.unlock(); openRecords(); });
     el.btn_records_back.addEventListener('click', function () { show('title'); });
-    el.btn_records_campaign.addEventListener('click', function () { SFX.unlock(); openIntro(save.stage >= D.stages.length ? 0 : save.stage); });
+    el.btn_records_campaign.addEventListener('click', function () { SFX.unlock(); openIntro(resumeIdx()); });
     el.btn_records_ta.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
     el.btn_records_clear.addEventListener('click', function () {
       window.ArcadeSave.reset(KEY);

@@ -161,6 +161,11 @@
             tone({ type: 'triangle', freq: f, dur: 0.32, gain: 0.05, delay: i * 0.095 });
           });
           break;
+        case 'paper':
+          /* 새 문제판이 넘어오는 종이 소리 */
+          noise({ dur: 0.14, gain: 0.05, freq: 1700, q: 0.9, pow: 2.0 });
+          tone({ type: 'triangle', freq: 520, slide: 640, dur: 0.07, gain: 0.016 });
+          break;
         case 'tick':
           tone({ type: 'square', freq: 1250, dur: 0.028, gain: 0.016 });
           break;

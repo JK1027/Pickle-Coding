@@ -289,6 +289,7 @@
     },
     4: {
       bossHp: 2,
+      guide: ['① 섞인 3문제', '② 실수 1회당 라인 1칸', '③ 포탑 실드 2겹'],
       tip: '0.5̇은 <b>5/9</b>. 유한소수로 나타낼 수 있는 분수는 분모에 <b>2와 5만</b> 남아요.',
       rounds: [
         {
@@ -324,6 +325,7 @@
     Object.keys(st).forEach(function (k) { out[k] = st[k]; });
     if (e.rounds) out.rounds = e.rounds;
     if (e.tip) out.tip = e.tip;
+    if (e.guide) out.guide = e.guide;
     if (e.bossHp) out.bossHp = e.bossHp;
     out.easyOf = i;
     return out;

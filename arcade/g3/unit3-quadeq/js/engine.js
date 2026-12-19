@@ -12,7 +12,7 @@
 
   var D = window.QUAD, A = window.ArtQ, SFX = window.SFXQ;
   var KEY = 'arcade.g3.3.quad-gate.save';
-  var SAVE_VERSION = 1;
+  var SAVE_VERSION = 2;
 
   function $(id) { return document.getElementById(id); }
   var el = {};
@@ -44,30 +44,52 @@
   var B = { x: 0, y: 0, w: 360, h: 620 };
   var lastTs = 0;
 
-  /* ------------------------------------------------------------------ save */
+  /* ------------------------------------------------------------------ save
+     1단계(쉬움)와 2단계(도전)는 진행·최고 기록을 따로 쌓는다 — 1단계에서
+     깬 스테이지가 2단계 이어하기로 넘어오지 않게. 오개념·타임어택 등 공통 기록은 하나.
+     예전 세이브(v1: stage·cleared·best·stageBest)는 골라 둔 단계의 기록으로 옮긴다. */
   function defaultSave() {
     return {
-      version: SAVE_VERSION, stage: 0, tier: 1, tierPicked: false, cleared: false, plays: 0,
-      best: {}, ta: {}, endless: {}, challenge: {}, stageBest: {}, misses: {}, updatedAt: ''
+      version: SAVE_VERSION, tier: 1, tierPicked: false,
+      stageLv: { 1: 0, 2: 0 }, clearedLv: { 1: false, 2: false },
+      bestLv: { 1: {}, 2: {} }, stageBestLv: { 1: {}, 2: {} },
+      plays: 0, ta: {}, endless: {}, challenge: {}, misses: {}, updatedAt: ''
     };
   }
+  function lvKey() { return tier === 2 ? '2' : '1'; }
+  function progStage() { return Math.max(0, Math.min(D.STAGES.length, parseInt(save.stageLv[lvKey()], 10) || 0)); }
+  function progCleared() { return !!save.clearedLv[lvKey()]; }
+  function curBest() { return save.bestLv[lvKey()] || {}; }
+  function curStageBest() { return save.stageBestLv[lvKey()] || {}; }
+  /* 이어서 시작할 스테이지 — 다 돌았으면 첫 스테이지 */
+  function startIdx() { var p = progStage(); return p >= stageList().length ? 0 : p; }
   function loadSave() {
     var raw = window.ArcadeSave.read(KEY, null);
     save = defaultSave();
     if (raw && typeof raw === 'object') {
       save.version = SAVE_VERSION;
-      save.stage = Math.max(0, Math.min(D.STAGES.length, parseInt(raw.stage, 10) || 0));
       save.tier = raw.tier === 2 ? 2 : 1;
       save.tierPicked = !!raw.tierPicked;
-      save.cleared = !!raw.cleared;
       save.plays = parseInt(raw.plays, 10) || 0;
-      save.best = raw.best || {};
       save.ta = raw.ta || raw.timeattack || {};
       save.endless = raw.endless || {};
       save.challenge = raw.challenge || {};
-      save.stageBest = raw.stageBest || {};
       save.misses = raw.misses || {};
       save.updatedAt = raw.updatedAt || '';
+      if (raw.stageLv && typeof raw.stageLv === 'object') {
+        ['1', '2'].forEach(function (k) {
+          save.stageLv[k] = Math.max(0, Math.min(D.STAGES.length, parseInt(raw.stageLv[k], 10) || 0));
+          save.clearedLv[k] = !!(raw.clearedLv && raw.clearedLv[k]);
+          save.bestLv[k] = (raw.bestLv && raw.bestLv[k]) || {};
+          save.stageBestLv[k] = (raw.stageBestLv && raw.stageBestLv[k]) || {};
+        });
+      } else {
+        var k0 = (raw.tierPicked && raw.tier === 2) ? '2' : '1';
+        save.stageLv[k0] = Math.max(0, Math.min(D.STAGES.length, parseInt(raw.stage, 10) || 0));
+        save.clearedLv[k0] = !!raw.cleared;
+        save.bestLv[k0] = raw.best || {};
+        save.stageBestLv[k0] = raw.stageBest || {};
+      }
     }
     /* 기본은 1단계(쉬움) — 타이틀에서 2단계를 직접 고른 기록(tierPicked)이 있을 때만 2단계로 기억한다. */
     tier = (save.tierPicked && save.tier === 2) ? 2 : 1;
@@ -116,8 +138,10 @@
   function colorOfDoors(n) { return n >= 2 ? 'green' : (n === 1 ? 'amber' : 'red'); }
 
   /* --------------------------------------------------------------- 화면 전환 */
+  var navAt = 0;
   function show(name) {
     screen = name;
+    navAt = now();
     var list = document.querySelectorAll('.screen');
     for (var i = 0; i < list.length; i++) {
       list[i].classList.toggle('on', list[i].getAttribute('data-screen') === name);
@@ -125,6 +149,8 @@
     document.body.classList.toggle('playing', name === 'play');
     if (name === 'play') layout();
     else document.body.classList.remove('fever');
+    /* 화면을 옮기면 이전 화면의 토스트가 남지 않게 */
+    if (el.toast) { clearTimeout(toast._t); el.toast.classList.remove('show'); }
     window.scrollTo(0, 0);
   }
   function toast(msg) {
@@ -149,6 +175,7 @@
     var w = Math.round(box.width || 320), h = Math.round(box.height || 320);
     if (!w || !h) return;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (A.setDpr) A.setDpr(dpr);
     el.cv_title.width = Math.round(w * dpr);
     el.cv_title.height = Math.round(h * dpr);
     tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -185,6 +212,7 @@
     el.wrap.style.maxWidth = '100%';
 
     var dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (A.setDpr) A.setDpr(dpr);
     cv.width = Math.round(w * dpr);
     cv.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -296,6 +324,11 @@
   /* -------------------------------------------------------------- 라운드/스텝 */
   function setPrompt(html) { if (el.prompt) el.prompt.innerHTML = html || ''; }
 
+  function hideFeed() {
+    if (!el.feed) return;
+    clearTimeout(renderFeed._t);
+    el.feed.className = 'feed';
+  }
   function startRound(i) {
     S.roundIdx = i;
     S.round = S.rounds[i];
@@ -303,6 +336,7 @@
     S.stepIdx = 0;
     S.sub = { phase: 'run', wrongs: 0, doneT: 0, closed: false };
     S.texts = []; S.sparks = []; S.ghost = null;
+    hideFeed();
     if (el.toast) el.toast.classList.remove('show');
     beginStep();
   }
@@ -323,7 +357,9 @@
     return tier === 1 ? Math.round(base * 1.5 * 10) / 10 : base;
   }
 
+  var stepAt = 0;
   function beginStep(carry) {
+    stepAt = now();
     S.step = S.round.steps[S.stepIdx] || S.round.steps[0];
     S.clock = clockFor(S.step);
     S.timeLeft = S.clock;
@@ -392,7 +428,7 @@
     S.stepIdx = 0;
     S.sub = { phase: 'run', wrongs: 0, doneT: 0, closed: false };
     S.texts = []; S.sparks = []; S.ghost = null;
-    if (el.toast) el.toast.classList.remove('show');
+    hideFeed();
     beginStep();
   }
 
@@ -443,7 +479,8 @@
         toast('도로 재가동 — 칸 2');
         renderHearts();
       } else if (mode === 'endless' || mode === 'challenge') {
-        setTimeout(function () { if (S && S.phase === 'run') endRun('line'); }, 700);
+        var curS = S;
+        setTimeout(function () { if (S === curS && S.phase === 'run') endRun('line'); }, 700);
       }
     }
   }
@@ -502,8 +539,11 @@
       SFX.play('gate');
       bumpPill();
       popText('+' + (90 + comboBonus(8)), '#1f8f78');
-      renderFeed('good', '문이 열렸어요 — ' + stripTags(r.v), S.step.note || '', '');
-      if (S.doorsOpen >= S.doorsNeeded && S.doorsNeeded > 0) {
+      var allOpen = S.doorsOpen >= S.doorsNeeded && S.doorsNeeded > 0;
+      /* 문이 아직 남았으면 풀이를 다 공개하지 않는다 — 나머지 해를 스스로 찾게 */
+      renderFeed('good', '문이 열렸어요 — ' + stripTags(r.v),
+        allOpen ? (S.step.note || '') : ('남은 문 ' + Math.max(0, S.doorsNeeded - S.doorsOpen) + '개 — 해가 되는 나머지 러너를 보내세요.'), '');
+      if (allOpen) {
         toast('문이 다 열렸어요 — 게이트 확정!');
         SFX.play('confirm');
       }
@@ -517,7 +557,7 @@
       }
       var c = D.CODES[r.code] || { note: '' };
       addMiss(r.code || 'solution-check', '러너가 튕겨 나갔어요 — ' + stripTags(r.v), r.note || c.note || '');
-      if (S.sub.wrongs >= 2) setTimeout(revealRun, 750);
+      if (S.sub.wrongs >= 2) { var rdR = S.round; setTimeout(function () { if (S && S.round === rdR) revealRun(); }, 750); }
     }
     syncHud(); syncSide(); syncChips();
     if (S.confirmQueued) {
@@ -559,7 +599,7 @@
     } else {
       S.ghost = { v: '해 하나', t: 0, ok: true };
     }
-    if (S.sub.wrongs >= 2) setTimeout(revealRun, 900);
+    if (S.sub.wrongs >= 2) { var rdE = S.round; setTimeout(function () { if (S && S.round === rdE) revealRun(); }, 900); }
   }
 
   /* 판별 신호등 — 문 개수 고르기 */
@@ -595,7 +635,7 @@
       addMiss(S.step.code || 'discriminant-negative', '신호등이 ' + (ans === 0 ? '빨강' : (ans === 1 ? '노랑' : '초록')) + '이 아니에요', c.note || '');
       SFX.play('signalBad');
       S.shake = 0.5;
-      if (S.sub.wrongs >= 2) setTimeout(revealSignal, 700);
+      if (S.sub.wrongs >= 2) { var rdS = S.round; setTimeout(function () { if (S && S.round === rdS) revealSignal(); }, 700); }
     }
     syncHud(); syncSide(); syncChips();
   }
@@ -633,6 +673,8 @@
       lever: S.leverTarget, formula: S.formulaOn
     };
     S.stepIdx++;
+    /* 마지막 스텝이었으면(한 스텝짜리 신호등 문항 등) 같은 스텝을 다시 열지 않고 라운드를 마친다 */
+    if (S.stepIdx >= S.round.steps.length) { finishStep(true, 0.85); return; }
     beginStep(carry);
   }
 
@@ -642,14 +684,18 @@
     S.solved++;
     var st = S.stageStats;
     st.total++;
-    st.attempts += Math.max(1, S.sub.wrongs + (ok ? 1 : 0));
-    if (ok) st.correct++;
-    if (ok && S.sub.wrongs === 0) st.firstTry++;
-    if (run) {
-      run.total++;
-      run.attempts += Math.max(1, S.sub.wrongs + (ok ? 1 : 0));
-      if (ok) run.correct++;
-      if (ok && S.sub.wrongs === 0) run.firstTry++;
+    if (run) run.total++;
+    /* 시도 횟수는 이미 addMiss가 오답마다 하나씩 쌓았다 — 맞힌 풀이 | 실패한 라운드는 그 횟수만큼만 더한다(이중 집계 방지) */
+    if (ok) {
+      st.attempts++; st.correct++;
+      if (run) { run.attempts++; run.correct++; }
+      if (S.sub.wrongs === 0) {
+        st.firstTry++;
+        if (run) run.firstTry++;
+      }
+    } else if (S.sub.wrongs === 0) {
+      st.attempts++;
+      if (run) run.attempts++;
     }
     if (S.boss) {
       S.boss.hp = Math.max(0, S.boss.hp - 1);
@@ -700,6 +746,11 @@
   /* ------------------------------------------------------------------ 업데이트 */
   function update(dt) {
     if (!S || S.paused) return;
+    /* 60초 타임어택의 60초는 벽시계 그대로 — 라운드 전환·연출 중에도 흐른다(일시정지만 멈춤) */
+    if (mode === 'timeattack' && S.phase === 'run') {
+      S.limitT += dt;
+      if (S.limitT >= 60) { endRun('time'); return; }
+    }
     S.t += dt;
     if (S.feverT > 0) { S.feverT -= dt; if (S.feverT <= 0) document.body.classList.remove('fever'); }
     if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 1.7);
@@ -752,11 +803,6 @@
     }
 
     if (S.readyT > 0) { S.readyT -= dt; return; }
-
-    if (mode === 'timeattack') {
-      S.limitT += dt;
-      if (S.limitT >= 60) { endRun('time'); return; }
-    }
 
     S.timeLeft -= dt;
     if (S.timeLeft <= 0) {
@@ -1036,7 +1082,7 @@
       var label = ready ? '게이트 확정 — 문이 다 열렸어요 <span class="k">Enter</span>'
         : (type === 'signal' ? '먼저 문 개수를 고르세요'
           : (type === 'lever' ? '먼저 근의 공식 레버를 당기세요' : '게이트 확정 <span class="k">Enter</span>'));
-      el.btn_confirm.innerHTML = label;
+      if (el.btn_confirm._label !== label) { el.btn_confirm._label = label; el.btn_confirm.innerHTML = label; }
     }
   }
 
@@ -1050,6 +1096,9 @@
       el.hud_lv.className = 'hud-lv lv' + tier;
     }
     if (el.hud_time) el.hud_time.classList.add('on');
+    if (el.hud_time) {
+      el.hud_time.textContent = mode === 'timeattack' ? Math.ceil(Math.max(0, 60 - (S.limitT || 0))) + '초' : Math.ceil(Math.max(0, S.timeLeft || 0)) + '초';
+    }
     el.hud_dots.innerHTML = stageList().map(function (s, i) {
       var on = mode === 'campaign' && i <= S.stageIdx;
       return '<i class="' + (on ? 'on' : '') + '"></i>';
@@ -1157,10 +1206,11 @@
       firstTry: S.stageStats.firstTry, total: S.stageStats.total,
       attempts: S.stageStats.attempts, correct: S.stageStats.correct
     });
-    save.stage = Math.max(save.stage, S.stageIdx + 1);
-    if (S.stageIdx + 1 >= stageList().length) { save.cleared = true; run.cleared = true; writeFinalBest(); }
-    var prev = save.stageBest[S.stageIdx];
-    if (!prev || S.score > prev.score) save.stageBest[S.stageIdx] = { score: S.score, grade: gradeOf(accNow(), S.score) };
+    var lv = lvKey();
+    save.stageLv[lv] = Math.max(progStage(), S.stageIdx + 1);
+    if (S.stageIdx + 1 >= stageList().length) { save.clearedLv[lv] = true; run.cleared = true; writeFinalBest(); }
+    var prev = save.stageBestLv[lv][S.stageIdx];
+    if (!prev || S.score > prev.score) save.stageBestLv[lv][S.stageIdx] = { score: S.score, grade: gradeOf(accNow(), S.score) };
     writeSave();
     var last = S.stageIdx + 1 >= stageList().length;
     run.carry = S.score;
@@ -1194,11 +1244,12 @@
     var acc = run.attempts ? run.correct / run.attempts : 0;
     var grade = gradeOf(acc, S.score);
     if (mode === 'timeattack') {
-      if (S.score > (save.ta.score || 0)) save.ta = { score: S.score, grade: grade, accuracy: acc, solved: S.solved };
+      if (S.score > (save.ta.score || 0)) { save.ta = { score: S.score, grade: grade, accuracy: acc, solved: S.solved }; run.newBest = true; }
     } else if (mode === 'endless') {
-      if (S.score > (save.endless.score || 0)) save.endless = { score: S.score, solved: S.solved };
+      if (S.score > (save.endless.score || 0)) { save.endless = { score: S.score, solved: S.solved }; run.newBest = true; }
     } else if (mode === 'challenge') {
       if (S.solved > (save.challenge.solved || 0) || S.score > (save.challenge.score || 0)) {
+        if (S.score > (save.challenge.score || 0) || S.solved > (save.challenge.solved || 0)) run.newBest = true;
         save.challenge = {
           score: Math.max(S.score, save.challenge.score || 0),
           solved: Math.max(S.solved, save.challenge.solved || 0)
@@ -1227,8 +1278,9 @@
     var acc = run.attempts ? run.correct / run.attempts : 0;
     var score = S ? S.score : 0;
     if (!run.bestSaved && (run.mode !== 'campaign' || run.cleared)) {
-      if (run.mode === 'campaign' && score > (save.best.score || 0)) {
-        save.best = { score: score, grade: gradeOf(acc, score), accuracy: acc, tier: tier };
+      if (run.mode === 'campaign' && score > (curBest().score || 0)) {
+        save.bestLv[lvKey()] = { score: score, grade: gradeOf(acc, score), accuracy: acc, tier: tier };
+        run.newBest = true;
       }
       run.bestSaved = true;
     }
@@ -1244,7 +1296,7 @@
     if (m === 'timeattack') return save.ta.score || 0;
     if (m === 'endless') return save.endless.score || 0;
     if (m === 'challenge') return save.challenge.score || 0;
-    return save.best.score || 0;
+    return curBest().score || 0;
   }
 
   /* ------------------------------------------------------------------ 리포트 */
@@ -1302,7 +1354,7 @@
           : '이번 판에는 게이트를 통과하지 못했어요. 해를 대입해 확인하는 것부터 다시 시작해요.') + '</p>';
       }
     }
-    var isNew = modeBest === score && score > 0;
+    var isNew = !!run.newBest;
     el.report_cert.innerHTML =
       '<div class="cert">' +
         (isNew ? '<span class="cert-new">NEW BEST</span>' : '') +
@@ -1318,7 +1370,8 @@
         '<div class="cert-best">이 모드 최고 ' + Math.max(modeBest, score) + '점</div>' +
       '</div>';
     el.record_ribbon.classList.toggle('on', !!isNew);
-    el.report_best.textContent = '이 모드 최고 ' + Math.max(modeBest, score) + '점 · 진행 ' + save.stage + '/' + stageList().length + ' · 수업 모드 최고 ' + (save.best.score || 0) + '점 · ' + tierInfo().name + '(' + tierInfo().tag + ')';
+    if (el.btn_report_stage) el.btn_report_stage.textContent = run.mode === 'campaign' ? '스테이지 선택' : '타이틀로';
+    el.report_best.textContent = '이 모드 최고 ' + Math.max(modeBest, score) + '점 · 진행 ' + progStage() + '/' + stageList().length + ' · 수업 모드 최고 ' + (curBest().score || 0) + '점 · ' + tierInfo().name + '(' + tierInfo().tag + ')';
   }
 
   /* ---------------------------------------------------------------- 난이도 선택
@@ -1358,13 +1411,14 @@
   /* ---------------------------------------------------------------- 타이틀 */
   function paintTitle() {
     var parts = [];
-    if (save.best && save.best.score) parts.push('최고 <b>' + save.best.score + '점</b> · ' + (save.best.grade || '-') + '등급');
-    if (save.stage > 0) parts.push('진행 <b>' + save.stage + '/' + stageList().length + '</b>' + (save.cleared ? ' (완주)' : ''));
+    var b = curBest();
+    if (b && b.score) parts.push('최고 <b>' + b.score + '점</b> · ' + (b.grade || '-') + '등급');
+    if (progStage() > 0) parts.push('진행 <b>' + progStage() + '/' + stageList().length + '</b>' + (progCleared() ? ' (완주)' : ''));
     if (save.ta && save.ta.score) parts.push('타임어택 <b>' + save.ta.score + '점</b>');
     if (save.endless && save.endless.score) parts.push('무한 <b>' + save.endless.score + '점</b>');
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + save.challenge.solved + '문항</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 게이트로 달려 보세요.';
-    el.btn_continue.style.display = save.stage > 0 ? '' : 'none';
+    el.btn_continue.style.display = progStage() > 0 ? '' : 'none';
     sizeTitle();
   }
 
@@ -1392,18 +1446,19 @@
     var m = save.misses || {};
     var top = Object.keys(m).sort(function (a, b) { return m[b] - m[a]; }).slice(0, 3);
     var stageBars = stageList().map(function (st, i) {
-      var b = save.stageBest[i];
+      var b = curStageBest()[i];
       var r = b ? clamp((b.score || 0) / 2400, 0, 1) : 0;
       var cls = r >= 0.8 ? 'fill' : (r >= 0.55 ? 'fill mid' : 'fill low');
       return '<div class="rec-bar"><span class="nm">' + st.badge + ' ' + esc(st.short || st.name) + '</span>' +
         '<span class="track"><span class="' + cls + '" style="width:' + Math.round(r * 100) + '%"></span></span>' +
         '<span class="v">' + (b ? b.score + '점' : '—') + '</span></div>';
     }).join('');
+    var cb = curBest();
     el.records_mount.innerHTML =
       '<div class="rec-grid">' +
-        '<div class="rec-card"><h4>🎓 수업 모드 최고</h4><div class="big"><b>' + (save.best.score || 0) + '</b><span>점</span>' +
-          '<span class="grade">' + (save.best.grade || '-') + '</span></div>' +
-          '<p>' + tierInfo().name + '(' + tierInfo().tag + ')' + (save.best.tier ? ' · 최고 ' + D.tierInfo(save.best.tier).name : '') + ' · 정답률 ' + (save.best.accuracy ? Math.round(save.best.accuracy * 100) : 0) + '% · 진행 ' + save.stage + '/' + stageList().length + (save.cleared ? ' (완주)' : '') + '</p></div>' +
+        '<div class="rec-card"><h4>🎓 수업 모드 최고</h4><div class="big"><b>' + (cb.score || 0) + '</b><span>점</span>' +
+          '<span class="grade">' + (cb.grade || '-') + '</span></div>' +
+          '<p>' + tierInfo().name + '(' + tierInfo().tag + ') · 정답률 ' + (cb.accuracy ? Math.round(cb.accuracy * 100) : 0) + '% · 진행 ' + progStage() + '/' + stageList().length + (progCleared() ? ' (완주)' : '') + '</p></div>' +
         '<div class="rec-card"><h4>⏱ 60초 타임어택</h4><div class="big"><b>' + (save.ta.score || 0) + '</b><span>점</span>' +
           '<span class="grade">' + (save.ta.grade || '-') + '</span></div>' +
           '<p>게이트 ' + (save.ta.solved || 0) + '개 통과</p></div>' +
@@ -1542,11 +1597,20 @@
       if (lk === 'm') { toggleSound(); return; }
       if (k === 'Escape') {
         if (screen === 'play') { if (S && S.paused) closePause(); else openPause(); return; }
-        if (screen === 'intro' || screen === 'records') { show('title'); return; }
         if (el.help.classList.contains('on')) { el.help.classList.remove('on'); return; }
+        if (screen === 'intro' || screen === 'records') { show('title'); return; }
         return;
       }
-      if (el.help.classList.contains('on') && k === 'Enter') { el.help.classList.remove('on'); return; }
+      /* 도움말이 열려 있으면 Enter·Space로만 닫고, 게임 키는 먹지 않는다 */
+      if (el.help.classList.contains('on')) {
+        if (k === 'Enter' || k === ' ' || k === 'Spacebar') { e.preventDefault(); el.help.classList.remove('on'); }
+        return;
+      }
+      /* Enter·Space 연타 가드 — 화면이 바뀌거나 새 문항·새 스텝이 빈 직후의 연타는
+         다음 화면의 버튼이나 안 연 게이트를 그냥 넘지 못하게 */
+      if (k === 'Enter' || k === ' ' || k === 'Spacebar') {
+        if (e.repeat || now() - navAt < 420 || (screen === 'play' && now() - stepAt < 300)) { e.preventDefault(); return; }
+      }
       if (el.pause.classList.contains('on')) {
         if (k === 'Enter') { e.preventDefault(); closePause(); }
         return;
@@ -1555,11 +1619,11 @@
         var aeT = document.activeElement;
         if (aeT && aeT.closest && aeT.closest('#diff-pick')) return; /* 칩에 포커스가 있으면 기본 클릭으로 단계 변경 */
         e.preventDefault(); SFX.unlock();
-        openIntro(save.stage >= stageList().length ? 0 : save.stage);
+        openIntro(startIdx());
         return;
       }
       if (screen === 'intro' && k === 'Enter') {
-        e.preventDefault();
+        e.preventDefault(); SFX.unlock();
         newRun('campaign', parseInt(el.btn_intro_go.dataset.idx, 10) || 0);
         return;
       }
@@ -1649,18 +1713,18 @@
 
     el.btn_start.addEventListener('click', function () {
       SFX.unlock();
-      openIntro(save.stage >= stageList().length ? 0 : save.stage);
+      openIntro(startIdx());
     });
     el.btn_continue.addEventListener('click', function () {
       SFX.unlock();
-      openIntro(save.stage >= stageList().length ? 0 : save.stage);
+      openIntro(startIdx());
     });
     el.btn_timeattack.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
     el.btn_endless.addEventListener('click', function () { SFX.unlock(); newRun('endless', 0); });
     el.btn_challenge.addEventListener('click', function () { SFX.unlock(); newRun('challenge', 0); });
     el.btn_records.addEventListener('click', function () { SFX.unlock(); openRecords(); });
     el.btn_records_back.addEventListener('click', function () { show('title'); });
-    el.btn_records_campaign.addEventListener('click', function () { SFX.unlock(); openIntro(save.stage >= stageList().length ? 0 : save.stage); });
+    el.btn_records_campaign.addEventListener('click', function () { SFX.unlock(); openIntro(startIdx()); });
     el.btn_records_ta.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
     el.btn_records_clear.addEventListener('click', function () {
       window.ArcadeSave.reset(KEY);
@@ -1702,7 +1766,12 @@
       writeFinalBest(); renderReport(); show('report');
     });
     el.btn_clear_home.addEventListener('click', function () { window.location.href = '../'; });
-    el.btn_report_again.addEventListener('click', function () { newRun('campaign', 0); });
+    /* 다시 플레이 — 방금 끝난 모드를 그대로 다시 시작한다(타임어택 리포트 뒤에 수업 모드가 열리지 않게) */
+    el.btn_report_again.addEventListener('click', function () {
+      var mm = (run && run.mode) || 'campaign';
+      SFX.unlock();
+      if (mm === 'campaign') openIntro(startIdx()); else newRun(mm, 0);
+    });
     el.btn_report_stage.addEventListener('click', function () { paintTitle(); show('title'); });
     el.btn_report_home.addEventListener('click', function () { window.location.href = '../'; });
     if (el.btn_sound) el.btn_sound.textContent = SFX.enabled() ? '🔊' : '🔇';

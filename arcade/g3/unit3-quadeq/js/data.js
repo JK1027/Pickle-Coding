@@ -83,6 +83,11 @@
       note: 'D가 음수면 실수 해가 없어요. 문이 닫혀요.',
       line: '오늘은 <b>D가 음수면 실수 해가 없다</b>만 짚어 주세요.'
     },
+    'discriminant-positive': {
+      label: 'D>0을 중근이나 해 없음으로 봄',
+      note: 'D = b²−4ac가 0보다 크면 서로 다른 두 해, 문 두 개예요.',
+      line: '오늘은 <b>D>0이면 서로 다른 두 해</b>라는 것만 신호등으로 확인해 주세요.'
+    },
     'discriminant-param': {
       label: '중근 조건식을 못 세움',
       note: 'D=0으로 놓고 미지수를 풀어요. 4−4k=0 → k=1.',
@@ -729,7 +734,7 @@
 
   function genEasyRound(level, rnd) {
     var pool = ['product', 'paren', 'sqrt', 'square', 'double'];
-    if (level >= 1) pool.push('double', 'nodisc');
+    if (level >= 1) pool.push('double', 'nodisc', 'positive');
     if (level >= 2) pool.push('param', 'square');
     var kind = pick(pool, rnd);
 
@@ -823,6 +828,20 @@
       };
     }
 
+    if (kind === 'positive') {
+      /* D = (p−q)² > 0 — 서로 다른 두 해, 문 두 개(초록) */
+      var pr3 = pick(ESUM, rnd), A3 = pr3[0], B3 = pr3[1];
+      var D3 = (A3 - B3) * (A3 - B3);
+      return {
+        q: 'x² − ' + (A3 + B3) + 'x + ' + (A3 * B3) + ' = 0',
+        ask: '판별식을 보고 문 개수를 정하세요',
+        steps: [sig({
+          answer: 2, code: 'discriminant-positive',
+          note: 'D = ' + (A3 + B3) + '² − 4×' + (A3 * B3) + ' = ' + D3 + ' > 0. 서로 다른 두 해, 문 두 개예요.'
+        })]
+      };
+    }
+
     var pp = pick(EPARAM, rnd), EA = pp[0], EB = pp[1];
     return {
       q: 'x² − ' + (EA + EB) + 'x + k = 0 이 중근',
@@ -849,7 +868,7 @@
     level = Math.max(0, Math.min(2, level | 0));
     if (easy) return genEasyRound(level, rnd);
     var pool = ['product', 'paren', 'sqrt', 'square', 'double'];
-    if (level >= 1) pool.push('square', 'sqrt');
+    if (level >= 1) pool.push('square', 'sqrt', 'positive');
     if (level >= 2) pool.push('nodisc', 'param');
     var kind = pick(pool, rnd);
 
@@ -939,6 +958,20 @@
         steps: [sig({
           answer: 0, code: 'discriminant-negative',
           note: 'D = 4 − ' + (4 * c) + ' < 0. 실수 해가 없어요.'
+        })]
+      };
+    }
+
+    if (kind === 'positive') {
+      /* D = (p−q)² > 0 — 서로 다른 두 해, 문 두 개(초록) */
+      var pr4 = pick(SUM, rnd), A4 = pr4[0], B4 = pr4[1];
+      var D4 = (A4 - B4) * (A4 - B4);
+      return {
+        q: 'x² − ' + (A4 + B4) + 'x + ' + (A4 * B4) + ' = 0',
+        ask: '판별식을 보고 문 개수를 정하세요',
+        steps: [sig({
+          answer: 2, code: 'discriminant-positive',
+          note: 'D = ' + (A4 + B4) + '² − 4×' + (A4 * B4) + ' = ' + D4 + ' > 0. 서로 다른 두 해, 문 두 개예요.'
         })]
       };
     }

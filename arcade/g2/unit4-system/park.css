@@ -656,6 +656,9 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .side-panel .pk-f{display:block;overflow-wrap:anywhere;line-height:1.42}
 .side-panel .pk-f b{display:block;font-size:10.5px;white-space:normal}
 .side-panel .pk-f em{margin-left:0}
+/* 이번 시스템 — 데스크톱에서도 식이 보이게(공통 규칙의 em 숨김을 덮어쓴다) */
+.side-panel .pk-f.sys em{display:block;font-style:normal;font-family:var(--mono);font-size:9.5px;font-weight:800;
+  color:var(--pk-ink);margin-top:2px;letter-spacing:-.01em;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
 .side-panel .pk-rows{min-width:0}
 .pk-card{min-width:0;overflow:hidden}
 

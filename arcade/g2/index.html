@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>2학년 파크 — 중2 수학 아케이드 8단원 | 피클 아케이드</title>
-<meta name="description" content="중2 수학 8개 단원을 테마파크 부스로. Ⅰ 유리수와 순환소수(소수 검수 컨베이어), Ⅱ 식의 계산(지수 합체·다항식 레시피), Ⅲ 일차부등식(부등호 게이트 러너), Ⅳ 연립일차방정식(가감법 해독 관제소), Ⅴ 일차함수(기울기 레이저 조준), Ⅵ 삼각형과 사각형의 성질(기하 성질 쉘터), Ⅶ 도형의 닮음과 피타고라스(닮음 스케일·직각 브리지), Ⅷ 경우의 수와 확률(사건 분기 터널)을 파크 지도에서 골라 바로 플레이하고, 60초 타임어택으로 확인합니다.">
+<title>수학 아케이드 어드벤처 파크 — 중2 수학 8단원 | 피클 아케이드</title>
+<meta name="description" content="중2 수학 8개 단원을 테마파크 보드게임 지도로. 1단원 유리수와 순환소수(소수 검수 컨베이어), 2단원 식의 계산(지수 합체 · 다항식 레시피), 3단원 일차부등식(부등호 게이트 러너), 4단원 연립일차방정식(가감법 해독 관제소), 5단원 일차함수(기울기 레이저 조준), 6단원 삼각형과 사각형의 성질(기하 성질 쉘터 · 작도 공방), 7단원 도형의 닮음과 피타고라스(닮음 스케일 · 직각 브리지), 8단원 경우의 수와 확률(사건 분기 터널 · 확률 팩트체크)을 바로 플레이하고 60초 타임어택으로 확인합니다.">
 <meta name="theme-color" content="#cfeaff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23cfeaff'/%3E%3Ccircle cx='16' cy='12' r='5.4' fill='%23ffe681'/%3E%3Cpath d='M4 23c3.4-3 5.6-3 9 0s5.6 3 9 0 5.6-3 9 0' fill='none' stroke='%237fd05a' stroke-width='2.8' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="preload" as="image" href="./assets/park-hero.jpg">
-<link rel="preload" as="image" href="./assets/park-map-bg.webp" type="image/webp" media="(min-width:560px)">
-<link rel="stylesheet" href="./hub.css?v=4">
-<script src="./hub.js?v=4" defer></script>
+<link rel="preload" as="image" href="./assets/park-map-bg.webp?v=1" type="image/webp" media="(min-width:1024px)">
+<link rel="stylesheet" href="../css/hub.css?v=14">
+<link rel="stylesheet" href="./hub.css?v=5">
+<script src="./hub.js?v=5" defer></script>
 </head>
 <body>
-<a class="skip" href="#park">파크 지도로 바로 가기</a>
-<h1 class="sr-only">수학 아케이드 2학년 파크 — 중2 수학 8단원 부스</h1>
+<a class="skip" href="#park">공원 지도로 바로 가기</a>
+<h1 class="sr-only">수학 아케이드 어드벤처 파크 — 중2 수학 8단원 보드게임 지도</h1>
 
 <div class="page">
 
@@ -36,14 +36,30 @@
     </a>
 
     <nav class="grade" aria-label="학년 전환">
-      <a href="../g1/" aria-label="중1 아케이드로 이동">중1</a>
+      <a href="../g1/" aria-label="중1 아케이드(어드벤처 파크)로 이동">중1</a>
       <b aria-current="page">중2</b>
       <a href="../g3/" aria-label="중3 아케이드(3학년 파크)로 이동">중3</a>
     </nav>
 
     <nav class="topnav" aria-label="빠른 메뉴">
       <a class="nav-btn" href="#park">지도</a>
-      <a class="nav-btn" href="#timeattack">타임어택</a>
+
+      <details class="quick">
+        <summary class="nav-btn">빠른 이동 <span class="caret" aria-hidden="true">▾</span></summary>
+        <ul class="quick-list">
+          <li class="quick-head">단원 바로가기</li>
+          <li><a href="./unit1-decimal/"><span class="qno" style="--accent:#ff6b6b">1</span><span class="qname">소수 검수 컨베이어</span><span class="qtag">PLAY</span></a></li>
+          <li><a href="./unit2-exponent/"><span class="qno" style="--accent:#ff9f43">2</span><span class="qname">지수 합체 · 다항식 레시피</span><span class="qtag">PLAY</span></a></li>
+          <li><a href="./unit3-ineq/"><span class="qno" style="--accent:#ffd23f">3</span><span class="qname">부등호 게이트 러너</span><span class="qtag">PLAY</span></a></li>
+          <li><a href="./unit4-system/"><span class="qno" style="--accent:#4ecb71">4</span><span class="qname">가감법 해독 관제소</span><span class="qtag">PLAY</span></a></li>
+          <li><a href="./unit5-func/"><span class="qno" style="--accent:#5ac8dd">5</span><span class="qname">기울기 레이저 조준</span><span class="qtag">PLAY</span></a></li>
+          <li><a href="./unit6-geom/"><span class="qno" style="--accent:#33d1bb">6</span><span class="qname">기하 성질 쉘터 · 작도 공방</span><span class="qtag">PLAY</span></a></li>
+          <li><a href="./unit7-sim/"><span class="qno" style="--accent:#4dabf7">7</span><span class="qname">닮음 스케일 · 직각 브리지</span><span class="qtag">PLAY</span></a></li>
+          <li><a href="./unit8-prob/"><span class="qno" style="--accent:#a58cf5">8</span><span class="qname">사건 분기 터널 · 확률 팩트체크</span><span class="qtag">PLAY</span></a></li>
+        </ul>
+      </details>
+
+      <button class="nav-btn" type="button" id="btn-records" aria-haspopup="dialog">내 기록</button>
     </nav>
 
     <p class="stamp">
@@ -54,518 +70,314 @@
     </p>
   </header>
 
-  <!-- ======================================================== 퀵 내비게이션 -->
-  <nav class="quickbar" aria-label="단원 빠른 이동">
-    <span class="qb-label">빠른 이동</span>
-
-    <a class="qb" data-qn="1" href="./unit1-decimal/" style="--accent:#ff6b6b">
-      <span class="n">Ⅰ</span><i>순환소수</i>
-    </a>
-    <a class="qb" data-qn="2" href="./unit2-exponent/" style="--accent:#ff9f43">
-      <span class="n">Ⅱ</span><i>식의 계산</i>
-    </a>
-    <a class="qb" data-qn="3" href="./unit3-ineq/" style="--accent:#ffd23f;--fg:#6b4d00">
-      <span class="n">Ⅲ</span><i>일차부등식</i>
-    </a>
-    <a class="qb" data-qn="4" href="./unit4-system/" style="--accent:#4ecb71">
-      <span class="n">Ⅳ</span><i>연립방정식</i>
-    </a>
-    <a class="qb" data-qn="5" href="./unit5-func/" style="--accent:#5ac8dd">
-      <span class="n">Ⅴ</span><i>일차함수</i>
-    </a>
-    <a class="qb" data-qn="6" href="./unit6-geom/" style="--accent:#33d1bb">
-      <span class="n">Ⅵ</span><i>삼각형·사각형</i>
-    </a>
-    <a class="qb" data-qn="7" href="./unit7-sim/" style="--accent:#4dabf7">
-      <span class="n">Ⅶ</span><i>닮음·피타고라스</i>
-    </a>
-    <a class="qb" data-qn="8" href="./unit8-prob/" style="--accent:#a58cf5">
-      <span class="n">Ⅷ</span><i>경우의 수·확률</i>
-    </a>
-
-    <a class="qb ta" href="#timeattack"><span class="ico" aria-hidden="true">⏱</span>60초 타임어택</a>
-    <button class="qb rec" type="button" data-open-records aria-haspopup="dialog">내 기록</button>
-  </nav>
-
-  <!-- ============================================================== 히어로 -->
-  <section class="hero" aria-labelledby="hero-title">
-    <div class="hero-copy">
-      <p class="eyebrow"><span class="dot" aria-hidden="true"></span>GRADE 2 · 중2 수학 · 2022 개정 8단원</p>
-      <h2 id="hero-title">관계의 <em>언덕</em><br>2학년 파크</h2>
-      <p class="hero-desc">
-        값을 구하는 학년에서 <b>관계와 근거</b>를 다루는 학년으로.
-        여덟 부스에서 식 하나, 그래프 하나, 도형 하나가 손에 남아요.
-      </p>
-      <ul class="chips">
-        <li><b>8</b>단원</li>
-        <li><b>5</b>스테이지</li>
-        <li>단원당 <b>15~18</b>문항</li>
-        <li><b>20~35</b>분 한 차시</li>
-        <li>설치·로그인 없음</li>
-      </ul>
-      <div class="hero-actions">
-        <a class="cta" id="btn-resume" href="./unit1-decimal/">
-          <span id="resume-label">첫 부스 입장</span>
-        </a>
-        <a class="cta-ghost" href="#park">지도 펼쳐 보기</a>
-      </div>
-      <div class="hero-progress">
-        <div class="hp-head">
-          <b>내 모험 진도</b>
-          <span id="progress-line">여덟 부스, 별 24개를 모아요</span>
-        </div>
-        <div class="hp-bar" role="img" aria-label="별 24개 중 진행도"><i id="progress-fill"></i></div>
-      </div>
+  <!-- ========================================================== 진도 카드 -->
+  <section class="progress-card" aria-labelledby="pc-title">
+    <div class="pc-head">
+      <h2 id="pc-title"><span class="spark" aria-hidden="true">★</span> 내 모험 진도</h2>
+      <p id="progress-line">여덟 단원, 별 24개를 모아요</p>
     </div>
-
-    <figure class="hero-art">
-      <img src="./assets/park-hero.jpg" alt="파스텔빛 2학년 파크 전경 — 여덟 개의 부스와 회전목마, 관람차" width="1915" height="821" fetchpriority="high" decoding="async">
-      <figcaption class="hero-tag"><i aria-hidden="true">●</i><b>여덟 부스 · 별 24개</b></figcaption>
-    </figure>
+    <ol class="stars">
+      <li class="unit-chip live" data-chip="1" style="--accent:#ff6b6b;--accent-d:#e04848">
+        <span class="u">1</span><span class="s" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span><span class="nm">유리수·순환소수</span>
+      </li>
+      <li class="unit-chip live" data-chip="2" style="--accent:#ff9f43;--accent-d:#e07c1a">
+        <span class="u">2</span><span class="s" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span><span class="nm">식의 계산</span>
+      </li>
+      <li class="unit-chip live" data-chip="3" style="--accent:#ffd23f;--accent-d:#e0a800">
+        <span class="u">3</span><span class="s" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span><span class="nm">일차부등식</span>
+      </li>
+      <li class="unit-chip live" data-chip="4" style="--accent:#4ecb71;--accent-d:#2ea356">
+        <span class="u">4</span><span class="s" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span><span class="nm">연립방정식</span>
+      </li>
+      <li class="unit-chip live" data-chip="5" style="--accent:#5ac8dd;--accent-d:#2596b0">
+        <span class="u">5</span><span class="s" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span><span class="nm">일차함수</span>
+      </li>
+      <li class="unit-chip live" data-chip="6" style="--accent:#33d1bb;--accent-d:#17a893">
+        <span class="u">6</span><span class="s" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span><span class="nm">삼각형·사각형</span>
+      </li>
+      <li class="unit-chip live" data-chip="7" style="--accent:#4dabf7;--accent-d:#2a86d6">
+        <span class="u">7</span><span class="s" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span><span class="nm">닮음·피타고라스</span>
+      </li>
+      <li class="unit-chip live" data-chip="8" style="--accent:#a58cf5;--accent-d:#7d5fe0">
+        <span class="u">8</span><span class="s" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span><span class="nm">경우의 수·확률</span>
+      </li>
+    </ol>
   </section>
 
-  <!-- ========================================================= 파크 지도 -->
-  <section class="map-sec" id="park" aria-labelledby="park-title">
-    <div class="sec-head">
-      <h2 id="park-title">2학년 파크 지도</h2>
-      <p>Ⅰ~Ⅷ 핀을 누르면 그 부스로 바로 입장해요</p>
-      <div class="map-legend" aria-label="핀 상태 표시">
-        <i class="lg-live"><b>▶</b> 입장</i>
-        <i class="lg-star"><b>★</b> 진행 중</i>
-        <i class="lg-ok"><b>✓</b> 클리어</i>
-      </div>
-    </div>
-
-    <div class="park">
-      <div class="park-scene" aria-hidden="true"></div>
-
-      <div class="park-pins">
-        <!-- Ⅰ -->
-        <a class="pin" data-pin="1" href="./unit1-decimal/"
-           style="--x:18.5%;--y:21.5%;--accent:#ff6b6b;--accent-d:#e04848"
-           aria-label="Ⅰ단원 유리수와 순환소수 — 소수 검수 컨베이어, 시작 전">
-          <span class="dot" aria-hidden="true"><span class="num">Ⅰ</span><span class="mark"></span></span>
-          <span class="tag" aria-hidden="true"><b>Ⅰ</b>유리수와 순환소수<i data-pin-state="1">시작 전</i></span>
-        </a>
-        <!-- Ⅱ -->
-        <a class="pin" data-pin="2" href="./unit2-exponent/"
-           style="--x:38.5%;--y:20%;--accent:#ff9f43;--accent-d:#e07c1a"
-           aria-label="Ⅱ단원 식의 계산 — 지수 합체 · 다항식 레시피, 시작 전">
-          <span class="dot" aria-hidden="true"><span class="num">Ⅱ</span><span class="mark"></span></span>
-          <span class="tag" aria-hidden="true"><b>Ⅱ</b>식의 계산<i data-pin-state="2">시작 전</i></span>
-        </a>
-        <!-- Ⅲ -->
-        <a class="pin" data-pin="3" href="./unit3-ineq/"
-           style="--x:57.8%;--y:19%;--accent:#ffd23f;--accent-d:#e0a800;--fg:#6b4d00"
-           aria-label="Ⅲ단원 일차부등식 — 부등호 게이트 러너, 시작 전">
-          <span class="dot" aria-hidden="true"><span class="num">Ⅲ</span><span class="mark"></span></span>
-          <span class="tag" aria-hidden="true"><b>Ⅲ</b>일차부등식<i data-pin-state="3">시작 전</i></span>
-        </a>
-        <!-- Ⅳ -->
-        <a class="pin" data-pin="4" href="./unit4-system/"
-           style="--x:82.8%;--y:23%;--accent:#4ecb71;--accent-d:#2ea356"
-           aria-label="Ⅳ단원 연립일차방정식 — 가감법 해독 관제소, 시작 전">
-          <span class="dot" aria-hidden="true"><span class="num">Ⅳ</span><span class="mark"></span></span>
-          <span class="tag" aria-hidden="true"><b>Ⅳ</b>연립일차방정식<i data-pin-state="4">시작 전</i></span>
-        </a>
-        <!-- Ⅴ -->
-        <a class="pin" data-pin="5" href="./unit5-func/"
-           style="--x:82.3%;--y:53.5%;--accent:#5ac8dd;--accent-d:#2596b0"
-           aria-label="Ⅴ단원 일차함수 — 기울기 레이저 조준, 시작 전">
-          <span class="dot" aria-hidden="true"><span class="num">Ⅴ</span><span class="mark"></span></span>
-          <span class="tag" aria-hidden="true"><b>Ⅴ</b>일차함수<i data-pin-state="5">시작 전</i></span>
-        </a>
-        <!-- Ⅵ -->
-        <a class="pin" data-pin="6" href="./unit6-geom/"
-           style="--x:69.5%;--y:82%;--accent:#33d1bb;--accent-d:#17a893"
-           aria-label="Ⅵ단원 삼각형과 사각형의 성질 — 기하 성질 쉘터 · 작도 공방, 시작 전">
-          <span class="dot" aria-hidden="true"><span class="num">Ⅵ</span><span class="mark"></span></span>
-          <span class="tag" aria-hidden="true"><b>Ⅵ</b>삼각형과 사각형의 성질<i data-pin-state="6">시작 전</i></span>
-        </a>
-        <!-- Ⅶ -->
-        <a class="pin" data-pin="7" href="./unit7-sim/"
-           style="--x:36%;--y:80%;--accent:#4dabf7;--accent-d:#2a86d6"
-           aria-label="Ⅶ단원 도형의 닮음과 피타고라스 — 닮음 스케일 · 직각 브리지, 시작 전">
-          <span class="dot" aria-hidden="true"><span class="num">Ⅶ</span><span class="mark"></span></span>
-          <span class="tag" aria-hidden="true"><b>Ⅶ</b>도형의 닮음과 피타고라스<i data-pin-state="7">시작 전</i></span>
-        </a>
-        <!-- Ⅷ -->
-        <a class="pin" data-pin="8" href="./unit8-prob/"
-           style="--x:14%;--y:57.5%;--accent:#a58cf5;--accent-d:#7d5fe0"
-           aria-label="Ⅷ단원 경우의 수와 확률 — 사건 분기 터널 · 확률 팩트체크, 시작 전">
-          <span class="dot" aria-hidden="true"><span class="num">Ⅷ</span><span class="mark"></span></span>
-          <span class="tag" aria-hidden="true"><b>Ⅷ</b>경우의 수와 확률<i data-pin-state="8">시작 전</i></span>
-        </a>
-      </div>
-    </div>
-  </section>
-
-  <!-- ================================================================ 무대 -->
+  <!-- ============================================================== 무대 -->
   <div class="stage">
 
-    <section id="booths" aria-labelledby="booths-title">
-      <div class="sec-head">
-        <h2 id="booths-title">여덟 개의 부스</h2>
-        <p>단원을 골라 입장하거나, ⏱ 60초로 바로 확인해요</p>
-        <div class="star-rules" aria-label="별 규칙">
-          <i>★ 첫 판</i><i>★★ 세 번째 스테이지</i><i>★★★ 보스 클리어</i>
-        </div>
-      </div>
+    <section class="park" id="park" aria-label="테마파크 보드게임 지도 — 단원 부스 여덟 곳">
 
-      <div class="booths">
+      <!-- 생성형 3D 일러스트 배경 (데스크톱: 지도 전체 / 모바일: 상단 히어로) -->
+      <div class="park-scene" aria-hidden="true"></div>
 
-        <!-- Ⅰ -->
-        <article class="booth" data-unit="1" style="--accent:#ff6b6b;--accent-d:#e04848;--soft:#fff1f0">
-          <a class="thumb" href="./unit1-decimal/" tabindex="-1" aria-hidden="true">
-            <img src="./assets/booth-1.jpg" alt="" width="560" height="560" loading="lazy" decoding="async">
-            <span class="u-no">Ⅰ</span>
-            <span class="play">▶</span>
-          </a>
-          <div class="booth-body">
-            <div class="booth-head">
-              <span class="u-no">Ⅰ</span>
-              <h3>유리수와 순환소수</h3>
-              <span class="badge live" data-badge="1">바로 플레이</span>
-            </div>
-            <p class="game">소수 검수 컨베이어</p>
-            <p class="desc">분모를 소인수 스캐너로 훑어 유한·순환 두 칸에 던져요</p>
-            <div class="stat">
-              <span class="stars" data-stars="1" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span>
-              <span class="prog" data-stage="1">시작 전</span>
-              <span class="best" data-best="1">—</span>
-              <span class="grade" data-grade="1"></span>
-            </div>
-            <div class="acts">
-              <a class="go" href="./unit1-decimal/">입장</a>
-              <a class="ta" href="./unit1-decimal/?mode=ta"><span aria-hidden="true">⏱</span> 60초</a>
-            </div>
-          </div>
-        </article>
+      <!-- 부스 지도 (데스크톱: 일러스트 위 절대 배치 / 모바일: 세로 보드게임 코스) -->
+      <div class="park-map">
 
-        <!-- Ⅱ -->
-        <article class="booth" data-unit="2" style="--accent:#ff9f43;--accent-d:#e07c1a;--soft:#fff4e6">
-          <a class="thumb" href="./unit2-exponent/" tabindex="-1" aria-hidden="true">
-            <img src="./assets/booth-2.jpg" alt="" width="560" height="560" loading="lazy" decoding="async">
-            <span class="u-no">Ⅱ</span>
-            <span class="play">▶</span>
-          </a>
-          <div class="booth-body">
-            <div class="booth-head">
-              <span class="u-no">Ⅱ</span>
-              <h3>식의 계산</h3>
-              <span class="badge live" data-badge="2">바로 플레이</span>
-            </div>
-            <p class="game">지수 합체 · 다항식 레시피</p>
-            <p class="desc">같은 밑 카드를 겹쳐 지수 합체, 계수는 레이저로 모든 항에 조사해요</p>
-            <div class="stat">
-              <span class="stars" data-stars="2" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span>
-              <span class="prog" data-stage="2">시작 전</span>
-              <span class="best" data-best="2">—</span>
-              <span class="grade" data-grade="2"></span>
-            </div>
-            <div class="acts">
-              <a class="go" href="./unit2-exponent/">입장</a>
-              <a class="ta" href="./unit2-exponent/?mode=ta"><span aria-hidden="true">⏱</span> 60초</a>
-            </div>
-          </div>
-        </article>
+        <!-- UNIT 1 · 플레이 가능 -->
+        <a class="booth live" href="./unit1-decimal/" data-tail="bottom"
+           aria-label="UNIT 1 유리수와 순환소수 — 소수 검수 컨베이어, 바로 플레이"
+           style="--x:17.5%;--y:39.5%;--w:19;--h:27;--bx:0;--bb:8.9;--z:6;--accent:#ff6b6b;--accent-d:#e04848">
+          <span class="hit" aria-hidden="true"></span>
+          <span class="bubble">
+            <b>UNIT 1</b>
+            <span class="line"><span class="nm">유리수와 순환소수</span><span class="tick" aria-hidden="true">✓</span></span>
+            <span class="badge live" aria-hidden="true"></span>
+          </span>
+          <span class="pin live" aria-hidden="true">바로 플레이</span>
+          <span class="art-wrap" aria-hidden="true"><img src="./assets/booth-1.jpg" alt="" width="220" height="220" loading="lazy" decoding="async"></span>
+          <span class="meta">
+            <span class="mt">소수 검수 컨베이어</span>
+            <span class="mu">분모를 소인수 스캐너로 훑어 유한·순환에 담아요</span>
+            <span class="cta">바로 플레이</span>
+          </span>
+        </a>
 
-        <!-- Ⅲ -->
-        <article class="booth" data-unit="3" style="--accent:#ffd23f;--accent-d:#e0a800;--soft:#fffbe6">
-          <a class="thumb" href="./unit3-ineq/" tabindex="-1" aria-hidden="true">
-            <img src="./assets/booth-3.jpg" alt="" width="560" height="560" loading="lazy" decoding="async">
-            <span class="u-no" style="--fg:#6b4d00">Ⅲ</span>
-            <span class="play">▶</span>
-          </a>
-          <div class="booth-body">
-            <div class="booth-head">
-              <span class="u-no" style="--fg:#6b4d00">Ⅲ</span>
-              <h3>일차부등식</h3>
-              <span class="badge live" data-badge="3">바로 플레이</span>
-            </div>
-            <p class="game">부등호 게이트 러너</p>
-            <p class="desc">음수 게이트 앞에서 부등호 레버를 손으로 뒤집고 수직선에 착지해요</p>
-            <div class="stat">
-              <span class="stars" data-stars="3" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span>
-              <span class="prog" data-stage="3">시작 전</span>
-              <span class="best" data-best="3">—</span>
-              <span class="grade" data-grade="3"></span>
-            </div>
-            <div class="acts">
-              <a class="go" href="./unit3-ineq/">입장</a>
-              <a class="ta" href="./unit3-ineq/?mode=ta"><span aria-hidden="true">⏱</span> 60초</a>
-            </div>
-          </div>
-        </article>
+        <!-- UNIT 2 · 플레이 가능 -->
+        <a class="booth live" href="./unit2-exponent/" data-tail="bottom"
+           aria-label="UNIT 2 식의 계산 — 지수 합체 · 다항식 레시피, 바로 플레이"
+           style="--x:39.8%;--y:29.5%;--w:18.5;--h:25;--bx:0;--bb:7.5;--z:5;--accent:#ff9f43;--accent-d:#e07c1a">
+          <span class="hit" aria-hidden="true"></span>
+          <span class="bubble">
+            <b>UNIT 2</b>
+            <span class="line"><span class="nm">식의 계산</span><span class="tick" aria-hidden="true">✓</span></span>
+            <span class="badge live" aria-hidden="true"></span>
+          </span>
+          <span class="pin live" aria-hidden="true">바로 플레이</span>
+          <span class="art-wrap" aria-hidden="true"><img src="./assets/booth-2.jpg" alt="" width="220" height="220" loading="lazy" decoding="async"></span>
+          <span class="meta">
+            <span class="mt">지수 합체 · 다항식 레시피</span>
+            <span class="mu">겹친 밑은 지수 합체, 계수는 모든 항에 조사해요</span>
+            <span class="cta">바로 플레이</span>
+          </span>
+        </a>
 
-        <!-- Ⅳ -->
-        <article class="booth" data-unit="4" style="--accent:#4ecb71;--accent-d:#2ea356;--soft:#eefaf1">
-          <a class="thumb" href="./unit4-system/" tabindex="-1" aria-hidden="true">
-            <img src="./assets/booth-4.jpg" alt="" width="560" height="560" loading="lazy" decoding="async">
-            <span class="u-no">Ⅳ</span>
-            <span class="play">▶</span>
-          </a>
-          <div class="booth-body">
-            <div class="booth-head">
-              <span class="u-no">Ⅳ</span>
-              <h3>연립일차방정식</h3>
-              <span class="badge live" data-badge="4">바로 플레이</span>
-            </div>
-            <p class="game">가감법 해독 관제소</p>
-            <p class="desc">두 식의 계수를 맞춰 겹쳐 소거하고, 남은 해를 교점에 찍어요</p>
-            <div class="stat">
-              <span class="stars" data-stars="4" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span>
-              <span class="prog" data-stage="4">시작 전</span>
-              <span class="best" data-best="4">—</span>
-              <span class="grade" data-grade="4"></span>
-            </div>
-            <div class="acts">
-              <a class="go" href="./unit4-system/">입장</a>
-              <a class="ta" href="./unit4-system/?mode=ta"><span aria-hidden="true">⏱</span> 60초</a>
-            </div>
-          </div>
-        </article>
+        <!-- UNIT 3 · 플레이 가능 -->
+        <a class="booth live" href="./unit3-ineq/" data-tail="bottom"
+           aria-label="UNIT 3 일차부등식 — 부등호 게이트 러너, 바로 플레이"
+           style="--x:61.5%;--y:29.5%;--w:16.5;--h:25;--bx:0;--bb:7.5;--z:4;--accent:#ffd23f;--accent-d:#e0a800;--fg:#6b4d00">
+          <span class="hit" aria-hidden="true"></span>
+          <span class="bubble">
+            <b>UNIT 3</b>
+            <span class="line"><span class="nm">일차부등식</span><span class="tick" aria-hidden="true">✓</span></span>
+            <span class="badge live" aria-hidden="true"></span>
+          </span>
+          <span class="pin live" aria-hidden="true">바로 플레이</span>
+          <span class="art-wrap" aria-hidden="true"><img src="./assets/booth-3.jpg" alt="" width="220" height="220" loading="lazy" decoding="async"></span>
+          <span class="meta">
+            <span class="mt">부등호 게이트 러너</span>
+            <span class="mu">음수 게이트 앞에서 부등호를 뒤집어 착지해요</span>
+            <span class="cta">바로 플레이</span>
+          </span>
+        </a>
 
-        <!-- Ⅴ -->
-        <article class="booth" data-unit="5" style="--accent:#5ac8dd;--accent-d:#2596b0;--soft:#eefbfe">
-          <a class="thumb" href="./unit5-func/" tabindex="-1" aria-hidden="true">
-            <img src="./assets/booth-5.jpg" alt="" width="560" height="560" loading="lazy" decoding="async">
-            <span class="u-no">Ⅴ</span>
-            <span class="play">▶</span>
-          </a>
-          <div class="booth-body">
-            <div class="booth-head">
-              <span class="u-no">Ⅴ</span>
-              <h3>일차함수</h3>
-              <span class="badge live" data-badge="5">바로 플레이</span>
-            </div>
-            <p class="game">기울기 레이저 조준</p>
-            <p class="desc">기울기·절편 두 손잡이로 표적 점들을 한 직선에 꿰뚫어요</p>
-            <div class="stat">
-              <span class="stars" data-stars="5" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span>
-              <span class="prog" data-stage="5">시작 전</span>
-              <span class="best" data-best="5">—</span>
-              <span class="grade" data-grade="5"></span>
-            </div>
-            <div class="acts">
-              <a class="go" href="./unit5-func/">입장</a>
-              <a class="ta" href="./unit5-func/?mode=ta"><span aria-hidden="true">⏱</span> 60초</a>
-            </div>
-          </div>
-        </article>
+        <!-- UNIT 4 · 플레이 가능 -->
+        <a class="booth live" href="./unit4-system/" data-tail="bottom"
+           aria-label="UNIT 4 연립일차방정식 — 가감법 해독 관제소, 바로 플레이"
+           style="--x:85.2%;--y:41%;--w:17.5;--h:28;--bx:0;--bb:10.3;--z:3;--accent:#4ecb71;--accent-d:#2ea356">
+          <span class="hit" aria-hidden="true"></span>
+          <span class="bubble">
+            <b>UNIT 4</b>
+            <span class="line"><span class="nm">연립일차방정식</span><span class="tick" aria-hidden="true">✓</span></span>
+            <span class="badge live" aria-hidden="true"></span>
+          </span>
+          <span class="pin live" aria-hidden="true">바로 플레이</span>
+          <span class="art-wrap" aria-hidden="true"><img src="./assets/booth-4.jpg" alt="" width="220" height="220" loading="lazy" decoding="async"></span>
+          <span class="meta">
+            <span class="mt">가감법 해독 관제소</span>
+            <span class="mu">두 식을 겹쳐 소거하고 남은 해를 교점에 찍어요</span>
+            <span class="cta">바로 플레이</span>
+          </span>
+        </a>
 
-        <!-- Ⅵ -->
-        <article class="booth" data-unit="6" style="--accent:#33d1bb;--accent-d:#17a893;--soft:#eefbf8">
-          <a class="thumb" href="./unit6-geom/" tabindex="-1" aria-hidden="true">
-            <img src="./assets/booth-6.jpg" alt="" width="560" height="560" loading="lazy" decoding="async">
-            <span class="u-no">Ⅵ</span>
-            <span class="play">▶</span>
-          </a>
-          <div class="booth-body">
-            <div class="booth-head">
-              <span class="u-no">Ⅵ</span>
-              <h3>삼각형과 사각형의 성질</h3>
-              <span class="badge live" data-badge="6">바로 플레이</span>
-            </div>
-            <p class="game">기하 성질 쉘터 · 작도 공방</p>
-            <p class="desc">컴퍼스로 외심·내심을 그리고 성질 카드로 다리를 세워요</p>
-            <div class="stat">
-              <span class="stars" data-stars="6" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span>
-              <span class="prog" data-stage="6">시작 전</span>
-              <span class="best" data-best="6">—</span>
-              <span class="grade" data-grade="6"></span>
-            </div>
-            <div class="acts">
-              <a class="go" href="./unit6-geom/">입장</a>
-              <a class="ta" href="./unit6-geom/?mode=ta"><span aria-hidden="true">⏱</span> 60초</a>
-            </div>
-          </div>
-        </article>
+        <!-- UNIT 5 · 플레이 가능 -->
+        <a class="booth live" href="./unit5-func/" data-tail="bottom"
+           aria-label="UNIT 5 일차함수 — 기울기 레이저 조준, 바로 플레이"
+           style="--x:85%;--y:69%;--w:21;--h:26;--bx:0;--bb:8.4;--z:2;--accent:#5ac8dd;--accent-d:#2596b0">
+          <span class="hit" aria-hidden="true"></span>
+          <span class="bubble">
+            <b>UNIT 5</b>
+            <span class="line"><span class="nm">일차함수</span><span class="tick" aria-hidden="true">✓</span></span>
+            <span class="badge live" aria-hidden="true"></span>
+          </span>
+          <span class="pin live" aria-hidden="true">바로 플레이</span>
+          <span class="art-wrap" aria-hidden="true"><img src="./assets/booth-5.jpg" alt="" width="220" height="220" loading="lazy" decoding="async"></span>
+          <span class="meta">
+            <span class="mt">기울기 레이저 조준</span>
+            <span class="mu">기울기·절편 손잡이로 표적을 한 직선에 꿰뚫어요</span>
+            <span class="cta">바로 플레이</span>
+          </span>
+        </a>
 
-        <!-- Ⅶ -->
-        <article class="booth" data-unit="7" style="--accent:#4dabf7;--accent-d:#2a86d6;--soft:#eaf5ff">
-          <a class="thumb" href="./unit7-sim/" tabindex="-1" aria-hidden="true">
-            <img src="./assets/booth-7.jpg" alt="" width="560" height="560" loading="lazy" decoding="async">
-            <span class="u-no">Ⅶ</span>
-            <span class="play">▶</span>
-          </a>
-          <div class="booth-body">
-            <div class="booth-head">
-              <span class="u-no">Ⅶ</span>
-              <h3>도형의 닮음과 피타고라스</h3>
-              <span class="badge live" data-badge="7">바로 플레이</span>
-            </div>
-            <p class="game">닮음 스케일 · 직각 브리지</p>
-            <p class="desc">닮음비로 판을 키우고 세 변 카드로 직각 다리를 놓아요</p>
-            <div class="stat">
-              <span class="stars" data-stars="7" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span>
-              <span class="prog" data-stage="7">시작 전</span>
-              <span class="best" data-best="7">—</span>
-              <span class="grade" data-grade="7"></span>
-            </div>
-            <div class="acts">
-              <a class="go" href="./unit7-sim/">입장</a>
-              <a class="ta" href="./unit7-sim/?mode=ta"><span aria-hidden="true">⏱</span> 60초</a>
-            </div>
-          </div>
-        </article>
+        <!-- UNIT 6 · 플레이 가능 -->
+        <a class="booth live" href="./unit6-geom/" data-tail="bottom"
+           aria-label="UNIT 6 삼각형과 사각형의 성질 — 기하 성질 쉘터 · 작도 공방, 바로 플레이"
+           style="--x:69.5%;--y:89.5%;--w:20;--h:24;--bx:0;--bb:7.2;--z:5;--accent:#33d1bb;--accent-d:#17a893">
+          <span class="hit" aria-hidden="true"></span>
+          <span class="bubble">
+            <b>UNIT 6</b>
+            <span class="line"><span class="nm">삼각형과 사각형</span><span class="tick" aria-hidden="true">✓</span></span>
+            <span class="badge live" aria-hidden="true"></span>
+          </span>
+          <span class="pin live" aria-hidden="true">바로 플레이</span>
+          <span class="art-wrap" aria-hidden="true"><img src="./assets/booth-6.jpg" alt="" width="220" height="220" loading="lazy" decoding="async"></span>
+          <span class="meta">
+            <span class="mt">기하 성질 쉘터 · 작도 공방</span>
+            <span class="mu">컴퍼스로 외심·내심을 그려 성질 다리를 세워요</span>
+            <span class="cta">바로 플레이</span>
+          </span>
+        </a>
 
-        <!-- Ⅷ -->
-        <article class="booth" data-unit="8" style="--accent:#a58cf5;--accent-d:#7d5fe0;--soft:#f4f1ff">
-          <a class="thumb" href="./unit8-prob/" tabindex="-1" aria-hidden="true">
-            <img src="./assets/booth-8.jpg" alt="" width="560" height="560" loading="lazy" decoding="async">
-            <span class="u-no">Ⅷ</span>
-            <span class="play">▶</span>
-          </a>
-          <div class="booth-body">
-            <div class="booth-head">
-              <span class="u-no">Ⅷ</span>
-              <h3>경우의 수와 확률</h3>
-              <span class="badge live" data-badge="8">바로 플레이</span>
-            </div>
-            <p class="game">사건 분기 터널 · 확률 팩트체크</p>
-            <p class="desc">갈림길을 이으면 합, 이어 붙이면 곱 — 위조 확률 카드를 적발해요</p>
-            <div class="stat">
-              <span class="stars" data-stars="8" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span>
-              <span class="prog" data-stage="8">시작 전</span>
-              <span class="best" data-best="8">—</span>
-              <span class="grade" data-grade="8"></span>
-            </div>
-            <div class="acts">
-              <a class="go" href="./unit8-prob/">입장</a>
-              <a class="ta" href="./unit8-prob/?mode=ta"><span aria-hidden="true">⏱</span> 60초</a>
-            </div>
-          </div>
-        </article>
+        <!-- UNIT 7 · 플레이 가능 -->
+        <a class="booth live" href="./unit7-sim/" data-tail="bottom"
+           aria-label="UNIT 7 도형의 닮음과 피타고라스 — 닮음 스케일 · 직각 브리지, 바로 플레이"
+           style="--x:36%;--y:89.5%;--w:22;--h:19;--bx:0;--bb:8;--z:4;--accent:#4dabf7;--accent-d:#2a86d6">
+          <span class="hit" aria-hidden="true"></span>
+          <span class="bubble">
+            <b>UNIT 7</b>
+            <span class="line"><span class="nm">닮음과 피타고라스</span><span class="tick" aria-hidden="true">✓</span></span>
+            <span class="badge live" aria-hidden="true"></span>
+          </span>
+          <span class="pin live" aria-hidden="true">바로 플레이</span>
+          <span class="art-wrap" aria-hidden="true"><img src="./assets/booth-7.jpg" alt="" width="220" height="220" loading="lazy" decoding="async"></span>
+          <span class="meta">
+            <span class="mt">닮음 스케일 · 직각 브리지</span>
+            <span class="mu">닮음비로 판을 키우고 세 변으로 직각 다리를 놔요</span>
+            <span class="cta">바로 플레이</span>
+          </span>
+        </a>
+
+        <!-- UNIT 8 · 플레이 가능 -->
+        <a class="booth live" href="./unit8-prob/" data-tail="bottom"
+           aria-label="UNIT 8 경우의 수와 확률 — 사건 분기 터널 · 확률 팩트체크, 바로 플레이"
+           style="--x:14%;--y:68%;--w:21.5;--h:18;--bx:0;--bb:5.1;--z:6;--accent:#a58cf5;--accent-d:#7d5fe0">
+          <span class="hit" aria-hidden="true"></span>
+          <span class="bubble">
+            <b>UNIT 8</b>
+            <span class="line"><span class="nm">경우의 수와 확률</span><span class="tick" aria-hidden="true">✓</span></span>
+            <span class="badge live" aria-hidden="true"></span>
+          </span>
+          <span class="pin live" aria-hidden="true">바로 플레이</span>
+          <span class="art-wrap" aria-hidden="true"><img src="./assets/booth-8.jpg" alt="" width="220" height="220" loading="lazy" decoding="async"></span>
+          <span class="meta">
+            <span class="mt">사건 분기 터널 · 확률 팩트체크</span>
+            <span class="mu">이으면 합, 이어 붙이면 곱 — 위조 확률을 잡아요</span>
+            <span class="cta">바로 플레이</span>
+          </span>
+        </a>
 
       </div>
     </section>
 
-    <!-- ============================================================= 사이드 -->
+
+    <!-- ==================================================== 바로 도전 패널 -->
     <aside class="dock" aria-labelledby="dock-title">
       <div class="dock-head">
-        <h2 id="dock-title"><span class="bolt" aria-hidden="true">📋</span> 내 기록</h2>
-        <button type="button" data-open-records>전체 보기</button>
+        <h2 id="dock-title"><span class="bolt" aria-hidden="true">⚡</span> 바로 도전!</h2>
+        <p>한 판 60초</p>
       </div>
 
-      <div class="dock-rows">
-        <div class="dock-row" style="--accent:#ff6b6b" data-row="1">
-          <span class="l"><i class="dot" aria-hidden="true"></i><span class="nm">Ⅰ 유리수와 순환소수</span></span>
-          <span class="st" data-stars="1" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span>
-          <span class="v none">—</span>
+      <a class="challenge" href="./unit1-decimal/?mode=ta" aria-label="UNIT 1 60초 타임어택 하러 가기 — 소수 검수 컨베이어">
+        <span class="ico" aria-hidden="true">⏱</span>
+        <span class="txt"><b>UNIT 1 · 60초 타임어택</b><i>소수 검수 컨베이어</i></span>
+        <span class="rec none" data-rec="1">기록 없음</span>
+      </a>
+
+      <a class="challenge" href="./unit2-exponent/?mode=ta" aria-label="UNIT 2 60초 타임어택 하러 가기 — 지수 합체 · 다항식 레시피">
+        <span class="ico" aria-hidden="true">⏱</span>
+        <span class="txt"><b>UNIT 2 · 60초 타임어택</b><i>지수 합체 · 다항식 레시피</i></span>
+        <span class="rec none" data-rec="2">기록 없음</span>
+      </a>
+
+      <a class="challenge" href="./unit3-ineq/?mode=ta" aria-label="UNIT 3 60초 타임어택 하러 가기 — 부등호 게이트 러너">
+        <span class="ico" aria-hidden="true">⏱</span>
+        <span class="txt"><b>UNIT 3 · 60초 타임어택</b><i>부등호 게이트 러너</i></span>
+        <span class="rec none" data-rec="3">기록 없음</span>
+      </a>
+
+      <a class="challenge" href="./unit4-system/?mode=ta" aria-label="UNIT 4 60초 타임어택 하러 가기 — 가감법 해독 관제소">
+        <span class="ico" aria-hidden="true">⏱</span>
+        <span class="txt"><b>UNIT 4 · 60초 타임어택</b><i>가감법 해독 관제소</i></span>
+        <span class="rec none" data-rec="4">기록 없음</span>
+      </a>
+
+      <a class="challenge" href="./unit5-func/?mode=ta" aria-label="UNIT 5 60초 타임어택 하러 가기 — 기울기 레이저 조준">
+        <span class="ico" aria-hidden="true">⏱</span>
+        <span class="txt"><b>UNIT 5 · 60초 타임어택</b><i>기울기 레이저 조준</i></span>
+        <span class="rec none" data-rec="5">기록 없음</span>
+      </a>
+
+      <a class="challenge" href="./unit6-geom/?mode=ta" aria-label="UNIT 6 60초 타임어택 하러 가기 — 기하 성질 쉘터 · 작도 공방">
+        <span class="ico" aria-hidden="true">⏱</span>
+        <span class="txt"><b>UNIT 6 · 60초 타임어택</b><i>기하 성질 쉘터 · 작도 공방</i></span>
+        <span class="rec none" data-rec="6">기록 없음</span>
+      </a>
+
+      <a class="challenge" href="./unit7-sim/?mode=ta" aria-label="UNIT 7 60초 타임어택 하러 가기 — 닮음 스케일 · 직각 브리지">
+        <span class="ico" aria-hidden="true">⏱</span>
+        <span class="txt"><b>UNIT 7 · 60초 타임어택</b><i>닮음 스케일 · 직각 브리지</i></span>
+        <span class="rec none" data-rec="7">기록 없음</span>
+      </a>
+
+      <a class="challenge" href="./unit8-prob/?mode=ta" aria-label="UNIT 8 60초 타임어택 하러 가기 — 사건 분기 터널 · 확률 팩트체크">
+        <span class="ico" aria-hidden="true">⏱</span>
+        <span class="txt"><b>UNIT 8 · 60초 타임어택</b><i>사건 분기 터널 · 확률 팩트체크</i></span>
+        <span class="rec none" data-rec="8">기록 없음</span>
+      </a>
+
+      <div class="dock-card">
+        <h3>내 최고 기록</h3>
+        <div class="best-row" style="--accent:#ff6b6b">
+          <span class="l"><i class="dot"></i><b>UNIT 1</b><span data-stage="1">시작 전</span></span>
+          <span class="v" data-best="1">—</span>
         </div>
-        <div class="dock-row" style="--accent:#ff9f43" data-row="2">
-          <span class="l"><i class="dot" aria-hidden="true"></i><span class="nm">Ⅱ 식의 계산</span></span>
-          <span class="st" data-stars="2" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span>
-          <span class="v none">—</span>
+        <div class="best-row" style="--accent:#ff9f43">
+          <span class="l"><i class="dot"></i><b>UNIT 2</b><span data-stage="2">시작 전</span></span>
+          <span class="v" data-best="2">—</span>
         </div>
-        <div class="dock-row" style="--accent:#ffd23f" data-row="3">
-          <span class="l"><i class="dot" aria-hidden="true"></i><span class="nm">Ⅲ 일차부등식</span></span>
-          <span class="st" data-stars="3" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span>
-          <span class="v none">—</span>
+        <div class="best-row" style="--accent:#ffd23f">
+          <span class="l"><i class="dot"></i><b>UNIT 3</b><span data-stage="3">시작 전</span></span>
+          <span class="v" data-best="3">—</span>
         </div>
-        <div class="dock-row" style="--accent:#4ecb71" data-row="4">
-          <span class="l"><i class="dot" aria-hidden="true"></i><span class="nm">Ⅳ 연립일차방정식</span></span>
-          <span class="st" data-stars="4" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span>
-          <span class="v none">—</span>
+        <div class="best-row" style="--accent:#4ecb71">
+          <span class="l"><i class="dot"></i><b>UNIT 4</b><span data-stage="4">시작 전</span></span>
+          <span class="v" data-best="4">—</span>
         </div>
-        <div class="dock-row" style="--accent:#5ac8dd" data-row="5">
-          <span class="l"><i class="dot" aria-hidden="true"></i><span class="nm">Ⅴ 일차함수</span></span>
-          <span class="st" data-stars="5" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span>
-          <span class="v none">—</span>
+        <div class="best-row" style="--accent:#5ac8dd">
+          <span class="l"><i class="dot"></i><b>UNIT 5</b><span data-stage="5">시작 전</span></span>
+          <span class="v" data-best="5">—</span>
         </div>
-        <div class="dock-row" style="--accent:#33d1bb" data-row="6">
-          <span class="l"><i class="dot" aria-hidden="true"></i><span class="nm">Ⅵ 삼각형과 사각형</span></span>
-          <span class="st" data-stars="6" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span>
-          <span class="v none">—</span>
+        <div class="best-row" style="--accent:#33d1bb">
+          <span class="l"><i class="dot"></i><b>UNIT 6</b><span data-stage="6">시작 전</span></span>
+          <span class="v" data-best="6">—</span>
         </div>
-        <div class="dock-row" style="--accent:#4dabf7" data-row="7">
-          <span class="l"><i class="dot" aria-hidden="true"></i><span class="nm">Ⅶ 닮음과 피타고라스</span></span>
-          <span class="st" data-stars="7" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span>
-          <span class="v none">—</span>
+        <div class="best-row" style="--accent:#4dabf7">
+          <span class="l"><i class="dot"></i><b>UNIT 7</b><span data-stage="7">시작 전</span></span>
+          <span class="v" data-best="7">—</span>
         </div>
-        <div class="dock-row" style="--accent:#a58cf5" data-row="8">
-          <span class="l"><i class="dot" aria-hidden="true"></i><span class="nm">Ⅷ 경우의 수와 확률</span></span>
-          <span class="st" data-stars="8" aria-hidden="true"><i>★</i><i>★</i><i>★</i></span>
-          <span class="v none">—</span>
+        <div class="best-row" style="--accent:#a58cf5">
+          <span class="l"><i class="dot"></i><b>UNIT 8</b><span data-stage="8">시작 전</span></span>
+          <span class="v" data-best="8">—</span>
         </div>
       </div>
 
       <p class="dock-note">
-        별은 게임 진행에서 자동으로 쌓여요 — <span class="k">첫 판 1</span>
-        <span class="k">세 번째 스테이지 2</span> <span class="k">보스 클리어 3</span>.
-        기록은 서버로 보내지 않고 <b>이 브라우저에만</b> 남습니다.
+        게임 화면에서 <span class="k">⏱ 60초 타임어택</span>을 고르면 바로 시작해요. 기록은 이 브라우저에만 저장됩니다.
       </p>
     </aside>
   </div>
-
-  <!-- ================================================ 60초 타임어택 아레나 -->
-  <section class="ta-arena" id="timeattack" aria-labelledby="ta-title">
-    <div class="ta-head">
-      <p class="ta-eyebrow"><span aria-hidden="true">⏱</span> TIME ATTACK · 60 SEC</p>
-      <h2 id="ta-title">60초 타임어택 바로 도전</h2>
-      <p class="ta-sub">한 판 60초 — 단원을 골라 지금 바로 뛰어요. 점수는 이 브라우저에만 쌓입니다.</p>
-    </div>
-
-    <div class="ta-grid">
-      <a class="ta-card" href="./unit1-decimal/?mode=ta" data-ta="1" style="--accent:#ff6b6b;--accent-d:#e04848">
-        <span class="ta-top"><span class="ta-no">Ⅰ</span><span class="ta-unit">유리수와 순환소수</span></span>
-        <span class="ta-game">소수 검수 컨베이어</span>
-        <span class="ta-rec none" data-rec="1">기록 없음</span>
-        <span class="ta-go">60초 바로 뛰기 <b aria-hidden="true">→</b></span>
-      </a>
-      <a class="ta-card" href="./unit2-exponent/?mode=ta" data-ta="2" style="--accent:#ff9f43;--accent-d:#e07c1a">
-        <span class="ta-top"><span class="ta-no">Ⅱ</span><span class="ta-unit">식의 계산</span></span>
-        <span class="ta-game">지수 합체 · 다항식 레시피</span>
-        <span class="ta-rec none" data-rec="2">기록 없음</span>
-        <span class="ta-go">60초 바로 뛰기 <b aria-hidden="true">→</b></span>
-      </a>
-      <a class="ta-card" href="./unit3-ineq/?mode=ta" data-ta="3" style="--accent:#ffd23f;--accent-d:#e0a800">
-        <span class="ta-top"><span class="ta-no" style="--fg:#6b4d00">Ⅲ</span><span class="ta-unit">일차부등식</span></span>
-        <span class="ta-game">부등호 게이트 러너</span>
-        <span class="ta-rec none" data-rec="3">기록 없음</span>
-        <span class="ta-go">60초 바로 뛰기 <b aria-hidden="true">→</b></span>
-      </a>
-      <a class="ta-card" href="./unit4-system/?mode=ta" data-ta="4" style="--accent:#4ecb71;--accent-d:#2ea356">
-        <span class="ta-top"><span class="ta-no">Ⅳ</span><span class="ta-unit">연립일차방정식</span></span>
-        <span class="ta-game">가감법 해독 관제소</span>
-        <span class="ta-rec none" data-rec="4">기록 없음</span>
-        <span class="ta-go">60초 바로 뛰기 <b aria-hidden="true">→</b></span>
-      </a>
-      <a class="ta-card" href="./unit5-func/?mode=ta" data-ta="5" style="--accent:#5ac8dd;--accent-d:#2596b0">
-        <span class="ta-top"><span class="ta-no">Ⅴ</span><span class="ta-unit">일차함수</span></span>
-        <span class="ta-game">기울기 레이저 조준</span>
-        <span class="ta-rec none" data-rec="5">기록 없음</span>
-        <span class="ta-go">60초 바로 뛰기 <b aria-hidden="true">→</b></span>
-      </a>
-      <a class="ta-card" href="./unit6-geom/?mode=ta" data-ta="6" style="--accent:#33d1bb;--accent-d:#17a893">
-        <span class="ta-top"><span class="ta-no">Ⅵ</span><span class="ta-unit">삼각형과 사각형</span></span>
-        <span class="ta-game">기하 성질 쉘터 · 작도 공방</span>
-        <span class="ta-rec none" data-rec="6">기록 없음</span>
-        <span class="ta-go">60초 바로 뛰기 <b aria-hidden="true">→</b></span>
-      </a>
-      <a class="ta-card" href="./unit7-sim/?mode=ta" data-ta="7" style="--accent:#4dabf7;--accent-d:#2a86d6">
-        <span class="ta-top"><span class="ta-no">Ⅶ</span><span class="ta-unit">닮음·피타고라스</span></span>
-        <span class="ta-game">닮음 스케일 · 직각 브리지</span>
-        <span class="ta-rec none" data-rec="7">기록 없음</span>
-        <span class="ta-go">60초 바로 뛰기 <b aria-hidden="true">→</b></span>
-      </a>
-      <a class="ta-card" href="./unit8-prob/?mode=ta" data-ta="8" style="--accent:#a58cf5;--accent-d:#7d5fe0">
-        <span class="ta-top"><span class="ta-no">Ⅷ</span><span class="ta-unit">경우의 수·확률</span></span>
-        <span class="ta-game">사건 분기 터널 · 확률 팩트체크</span>
-        <span class="ta-rec none" data-rec="8">기록 없음</span>
-        <span class="ta-go">60초 바로 뛰기 <b aria-hidden="true">→</b></span>
-      </a>
-    </div>
-  </section>
 
   <footer class="foot">
     <span>JK1027 · Pickle-Coding</span>
     <span>MATH ARCADE · GRADE 2 PARK</span>
     <span>여덟 부스 · 별 24개</span>
-    <span><a href="../g1/">← 중1 어드벤처 파크</a> · <a href="../g3/">중3 3학년 파크 →</a></span>
+    <span>made with Pickle</span>
   </footer>
 </div>
+
+<!-- 토스트 -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- 내 기록 모달 -->
 <dialog class="modal" id="records" aria-labelledby="records-title">
@@ -578,11 +390,20 @@
       <button class="modal-x" type="button" id="btn-close-records" aria-label="닫기">✕</button>
     </div>
     <div class="modal-body" id="records-body"></div>
-    <div class="modal-foot-wrap">
+    <div class="modal-body" style="padding-top:0">
       <p class="modal-note">
-        최고 점수·등급·정확도는 수업 모드 기록이에요. 60초 타임어택과 무한 모드는 따로 쌓입니다.
-        기록은 서버로 보내지 않고 이 기기의 브라우저에만 남아요.
+        별은 게임 진행에서 자동으로 쌓여요 — <b>첫 판 1개 · 세 번째 스테이지 2개 · 보스 클리어 3개</b>. 기록은 서버로 보내지 않고 이 기기의 브라우저에만 남습니다.
       </p>
+      <div class="modal-foot">
+        <a href="./unit1-decimal/">UNIT 1 플레이</a>
+        <a href="./unit2-exponent/">UNIT 2 플레이</a>
+        <a href="./unit3-ineq/">UNIT 3 플레이</a>
+        <a href="./unit4-system/">UNIT 4 플레이</a>
+        <a href="./unit5-func/">UNIT 5 플레이</a>
+        <a href="./unit6-geom/">UNIT 6 플레이</a>
+        <a href="./unit7-sim/">UNIT 7 플레이</a>
+        <a href="./unit8-prob/" class="ghost">UNIT 8 플레이</a>
+      </div>
     </div>
   </div>
 </dialog>

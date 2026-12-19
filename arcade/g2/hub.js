@@ -1,7 +1,8 @@
 /* ==========================================================================
    중2 수학 아케이드 — 「2학년 파크」 허브 스크립트 (arcade/g2/index.html)
-   · 각 단원 게임이 저장한 localStorage 값(arcade.g2.{단원}.{게임id}.save)만 읽어
-     파크 지도 핀 · 부스 카드 · 60초 타임어택 카드 · 퀵 내비 · 기록 모달을 채운다.
+   · 중1 허브(arcade/js/hub.js)와 같은 어드벤처 파크 허브 구조(진도 칩 · 최고 기록 ·
+     60초 타임어택 · 내 기록 모달)를 중2 저장값에 맞춰 읽는다.
+   · 각 단원 게임이 저장한 localStorage 값(arcade.g2.{단원}.{게임id}.save)만 읽는다.
      (서버 전송 없음)
    ========================================================================== */
 (function () {
@@ -10,14 +11,14 @@
   var STAGES = 5;
 
   var META = {
-    1: { num: 'Ⅰ', name: '유리수와 순환소수', game: '소수 검수 컨베이어', key: 'arcade.g2.1.decimal-conveyor.save', href: './unit1-decimal/', accent: '#ff6b6b', soft: '#fff1f0' },
-    2: { num: 'Ⅱ', name: '식의 계산', game: '지수 합체 · 다항식 레시피', key: 'arcade.g2.2.exponent-recipe.save', href: './unit2-exponent/', accent: '#ff9f43', soft: '#fff4e6' },
-    3: { num: 'Ⅲ', name: '일차부등식', game: '부등호 게이트 러너', key: 'arcade.g2.3.ineq-gate.save', href: './unit3-ineq/', accent: '#ffd23f', soft: '#fffbe6' },
-    4: { num: 'Ⅳ', name: '연립일차방정식', game: '가감법 해독 관제소', key: 'arcade.g2.4.system-solver.save', href: './unit4-system/', accent: '#4ecb71', soft: '#eefaf1' },
-    5: { num: 'Ⅴ', name: '일차함수', game: '기울기 레이저 조준', key: 'arcade.g2.5.func-radar.save', href: './unit5-func/', accent: '#5ac8dd', soft: '#eefbfe' },
-    6: { num: 'Ⅵ', name: '삼각형과 사각형의 성질', game: '기하 성질 쉘터 · 작도 공방', key: 'arcade.g2.6.geom-shelter.save', href: './unit6-geom/', accent: '#33d1bb', soft: '#eefbf8' },
-    7: { num: 'Ⅶ', name: '도형의 닮음과 피타고라스', game: '닮음 스케일 · 직각 브리지', key: 'arcade.g2.7.sim-bridge.save', href: './unit7-sim/', accent: '#4dabf7', soft: '#eaf5ff' },
-    8: { num: 'Ⅷ', name: '경우의 수와 확률', game: '사건 분기 터널 · 확률 팩트체크', key: 'arcade.g2.8.prob-tunnel.save', href: './unit8-prob/', accent: '#a58cf5', soft: '#f4f1ff' }
+    1: { name: '유리수와 순환소수', game: '소수 검수 컨베이어', key: 'arcade.g2.1.decimal-conveyor.save', href: './unit1-decimal/', accent: '#ff6b6b', soft: '#fff1f0' },
+    2: { name: '식의 계산', game: '지수 합체 · 다항식 레시피', key: 'arcade.g2.2.exponent-recipe.save', href: './unit2-exponent/', accent: '#ff9f43', soft: '#fff4e6' },
+    3: { name: '일차부등식', game: '부등호 게이트 러너', key: 'arcade.g2.3.ineq-gate.save', href: './unit3-ineq/', accent: '#ffd23f', soft: '#fffbe6' },
+    4: { name: '연립일차방정식', game: '가감법 해독 관제소', key: 'arcade.g2.4.system-solver.save', href: './unit4-system/', accent: '#4ecb71', soft: '#eefaf1' },
+    5: { name: '일차함수', game: '기울기 레이저 조준', key: 'arcade.g2.5.func-radar.save', href: './unit5-func/', accent: '#5ac8dd', soft: '#eefbfe' },
+    6: { name: '삼각형과 사각형의 성질', game: '기하 성질 쉘터 · 작도 공방', key: 'arcade.g2.6.geom-shelter.save', href: './unit6-geom/', accent: '#33d1bb', soft: '#eefbf8' },
+    7: { name: '도형의 닮음과 피타고라스', game: '닮음 스케일 · 직각 브리지', key: 'arcade.g2.7.sim-bridge.save', href: './unit7-sim/', accent: '#4dabf7', soft: '#eaf5ff' },
+    8: { name: '경우의 수와 확률', game: '사건 분기 터널 · 확률 팩트체크', key: 'arcade.g2.8.prob-tunnel.save', href: './unit8-prob/', accent: '#a58cf5', soft: '#f4f1ff' }
   };
   var ORDER = [1, 2, 3, 4, 5, 6, 7, 8];
 
@@ -26,17 +27,11 @@
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
   function num(v) { v = parseInt(v, 10); return isFinite(v) && v > 0 ? v : 0; }
   function obj(v) { return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; }
+  /* 정확도는 게임이 0~1 소수로 저장한다 → % 로 표시 */
   function pct(v) {
     var n = Number(v);
     if (!isFinite(n) || n <= 0) return 0;
     return Math.round(n <= 1 ? n * 100 : n);
-  }
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
-  function fmtDate(iso) {
-    if (!iso) return '—';
-    var d = new Date(iso);
-    if (isNaN(d.getTime())) return '—';
-    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   }
   function readSave(key) {
     try {
@@ -46,9 +41,16 @@
       return (o && typeof o === 'object') ? o : null;
     } catch (e) { return null; }
   }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
 
   /* ---------------------------------------------------------------- 상태 */
-  /* 2학년 공통 저장값:
+  /* 중2 공통 저장값:
      { version, stage(0-based · 다음에 할 스테이지), cleared, plays,
        best:{score,grade,accuracy}, ta:{score,grade,accuracy,solved},
        endless:{}, challenge:{}, stageBest:{}, misses:{}, updatedAt } */
@@ -79,13 +81,7 @@
     return out;
   }
 
-  function starsText(stars) {
-    var s = '';
-    for (var i = 0; i < 3; i++) s += i < stars ? '★' : '☆';
-    return s;
-  }
-
-  /* ------------------------------------------------------------- 화면 갱신 */
+  /* --------------------------------------------------------------- 화면 갱신 */
   function paint() {
     var st = readStates();
     var total = 0;
@@ -94,146 +90,75 @@
     var totalEl = $('#star-total');
     if (totalEl) totalEl.textContent = String(total);
 
-    /* 히어로 진도 막대 */
-    var fill = $('#progress-fill');
-    if (fill) fill.style.width = Math.round((total / (ORDER.length * 3)) * 100) + '%';
-
-    /* 다음에 갈 부스 */
-    var nextUnit = 0;
-    for (var i = 0; i < ORDER.length; i++) {
-      var k = ORDER[i];
-      if (st[k].stars < 3) { nextUnit = k; break; }
-    }
+    $$('[data-chip]').forEach(function (li) {
+      var n = num(li.getAttribute('data-chip'));
+      var stars = st[n] ? st[n].stars : 0;
+      li.classList.toggle('on', stars > 0);
+      $$('.s i', li).forEach(function (it, i) { it.classList.toggle('on', i < stars); });
+      var label = 'UNIT ' + n + ' ' + (META[n] ? META[n].name : '') + ' · 별 ' + stars + '개';
+      li.setAttribute('aria-label', label);
+    });
 
     var line = $('#progress-line');
     if (line) {
-      if (total === 0) line.textContent = '아직 기록이 없어요 · Ⅰ단원부터 출발!';
-      else if (!nextUnit) line.textContent = '별 ' + total + '개 · 여덟 부스 모두 클리어!';
-      else {
-        var s = st[nextUnit];
-        line.textContent = '별 ' + total + '개 · 다음은 ' + META[nextUnit].num + '단원 ' +
-          (s.played ? s.next + '스테이지' : '첫 판');
+      if (total === 0) {
+        line.textContent = '아직 기록이 없어요 · UNIT 1부터 출발!';
+      } else {
+        var next = '';
+        for (var i = 0; i < ORDER.length; i++) {
+          var n = ORDER[i], s = st[n];
+          if (s.stars < 3) { next = 'UNIT ' + n + ' ' + (s.stars === 0 ? '첫 판' : s.next + '스테이지') + ' 도전!'; break; }
+        }
+        line.textContent = '별 ' + total + '개 획득 · ' + (next || '모든 단원 클리어!');
       }
     }
 
-    var resume = $('#btn-resume');
-    var resumeLabel = $('#resume-label');
-    if (resume && resumeLabel) {
-      if (!nextUnit) {
-        resume.href = './unit1-decimal/';
-        resumeLabel.textContent = '다시 Ⅰ단원';
-      } else {
-        resume.href = META[nextUnit].href;
-        resumeLabel.textContent = (st[nextUnit].played ? '이어서 ' : '') + META[nextUnit].num + '단원 입장';
-      }
-    }
+    $$('[data-rec]').forEach(function (el) {
+      var n = num(el.getAttribute('data-rec'));
+      var v = st[n] ? num(st[n].taScore) : 0;
+      if (v > 0) { el.textContent = '최고 ' + v + '점'; el.classList.remove('none'); }
+      else { el.textContent = '기록 없음'; el.classList.add('none'); }
+    });
 
-    /* 파크 지도 핀 */
-    ORDER.forEach(function (n) {
+    $$('[data-best]').forEach(function (el) {
+      var n = num(el.getAttribute('data-best'));
       var s = st[n];
-      var pin = $('[data-pin="' + n + '"]');
-      if (!pin) return;
-      pin.classList.toggle('cleared', s.cleared);
-      pin.classList.toggle('played', s.played);
-      pin.classList.toggle('next', nextUnit > 0 && n === nextUnit);
-      var stateTxt = s.cleared ? '클리어 · 별 3개'
-        : s.played ? (s.progress + ' 진행 · 별 ' + s.stars + '개')
-        : '시작 전';
-      var lbl = $('[data-pin-state="' + n + '"]', pin);
-      if (lbl) {
-        lbl.textContent = s.cleared ? '클리어' : (s.played ? s.progress + ' · ' + starsText(s.stars) : '시작 전');
-        lbl.classList.toggle('ok', s.cleared);
-      }
-      pin.setAttribute('aria-label',
-        META[n].num + '단원 ' + META[n].name + ' — ' + META[n].game + ', ' + stateTxt + ', 입장');
+      var score = s ? num(s.best.score) : 0;
+      var grade = s && s.best ? String(s.best.grade || '') : '';
+      if (score > 0) {
+        el.innerHTML = score + '<em>점</em>' + (grade && grade !== '-' ? ' <em>' + grade + '</em>' : '');
+      } else { el.textContent = '—'; }
     });
 
-    /* 퀵 내비 — 클리어 표시 */
-    ORDER.forEach(function (n) {
-      var chip = $('[data-qn="' + n + '"]');
-      if (chip) chip.classList.toggle('ok', st[n].cleared);
-    });
-
-    /* 부스 카드 */
-    ORDER.forEach(function (n) {
+    $$('[data-stage]').forEach(function (el) {
+      var n = num(el.getAttribute('data-stage'));
       var s = st[n];
-
-      $$('[data-stars="' + n + '"] i').forEach(function (it, i) { it.classList.toggle('on', i < s.stars); });
-
-      var prog = $('[data-stage="' + n + '"]');
-      if (prog) {
-        prog.textContent = s.progress;
-        prog.classList.toggle('done', s.cleared);
-      }
-
-      var best = $('[data-best="' + n + '"]');
-      if (best) {
-        var score = num(s.best.score);
-        if (score) best.innerHTML = score + '<em>점</em>';
-        else if (num(s.taScore)) best.innerHTML = s.taScore + '<em>점</em>';
-        else best.textContent = '—';
-      }
-
-      var grade = $('[data-grade="' + n + '"]');
-      if (grade) {
-        var g = (s.best && s.best.grade) ? String(s.best.grade) : '';
-        grade.textContent = (g && g !== '-') ? g : '';
-        grade.setAttribute('aria-label', g && g !== '-' ? g + '등급' : '');
-      }
+      el.textContent = s && s.played ? s.progress : '시작 전';
     });
-
-    /* 60초 타임어택 카드 */
-    ORDER.forEach(function (n) {
-      var rec = $('#timeattack [data-rec="' + n + '"]');
-      if (!rec) return;
-      if (num(st[n].taScore)) {
-        rec.textContent = '최고 ' + st[n].taScore + '점';
-        rec.classList.remove('none');
-      } else {
-        rec.textContent = '기록 없음';
-        rec.classList.add('none');
-      }
-    });
-
-    /* 사이드 기록 rows */
-    $$('.dock-row').forEach(function (row) {
-      var n = num(row.getAttribute('data-row'));
-      var s = st[n];
-      if (!s) return;
-      $$('.st i', row).forEach(function (it, i) { it.classList.toggle('on', i < s.stars); });
-      var v = $('.v', row);
-      if (!v) return;
-      var score = num(s.best.score);
-      if (score) { v.innerHTML = score + '<em>점</em>'; v.classList.remove('none'); }
-      else if (s.played) { v.textContent = s.progress; v.classList.remove('none'); }
-      else { v.textContent = '—'; v.classList.add('none'); }
-    });
-
-    return st;
   }
 
   /* --------------------------------------------------------------- 기록 모달 */
   function cell(label, value, unitTxt, wide) {
-    return '<div' + (wide ? ' class="wide"' : '') + '><span>' + label + '</span><b>' + value +
-      (unitTxt ? '<em>' + unitTxt + '</em>' : '') + '</b></div>';
+    return '<div' + (wide ? ' class="wide"' : '') + '><span>' + label + '</span><b>' + value + (unitTxt ? '<em>' + unitTxt + '</em>' : '') + '</b></div>';
   }
 
-  function recCard(n, s) {
+  function recCard(n, st) {
     var m = META[n];
-    var head = '<header><span class="u-no">' + m.num + '단원</span><b>' + m.game + '</b><span>' + m.name + '</span></header>';
-    if (!s.played) {
+    var head = '<header><span class="u-no">UNIT ' + n + '</span><b>' + m.game + '</b><span>' + m.name + '</span></header>';
+    if (!st.played) {
       return '<div class="rec-unit" style="--accent:' + m.accent + ';--accent-soft:' + m.soft + '">' + head +
-        '<p class="rec-empty">아직 기록이 없어요 — 「입장」을 눌러 첫 판을 시작해 보세요.</p></div>';
+        '<p class="rec-empty">아직 기록이 없어요 — 첫 판을 시작해 보세요.</p></div>';
     }
-    var b = s.best, acc = pct(b.accuracy);
+    var b = st.best;
+    var acc = pct(b.accuracy);
     var rows = '';
-    rows += cell('최고 점수', num(b.score) || '—', num(b.score) ? '점' : '');
+    rows += cell('최고 점수', num(b.score) ? num(b.score) : '—', num(b.score) ? '점' : '');
     rows += cell('등급', (b.grade && b.grade !== '-') ? b.grade : '—');
-    rows += cell('정확도', acc || '—', acc ? '%' : '');
-    rows += cell('진행', s.progress);
-    rows += cell('60초 타임어택', num(s.taScore) || '—', num(s.taScore) ? '점' : '');
-    rows += cell('무한 모드', num(s.enScore) || '—', num(s.enScore) ? '점' : '');
-    rows += cell('마지막 플레이', fmtDate(s.save && s.save.updatedAt), '', true);
+    rows += cell('정확도', acc ? acc : '—', acc ? '%' : '');
+    rows += cell('진행', st.progress);
+    rows += cell('60초 타임어택', num(st.taScore) || '—', num(st.taScore) ? '점' : '');
+    rows += cell('무한 모드', num(st.enScore) || '—', num(st.enScore) ? '점' : '');
+    rows += cell('마지막 플레이', fmtDate(st.save && st.save.updatedAt), '', true);
     return '<div class="rec-unit" style="--accent:' + m.accent + ';--accent-soft:' + m.soft + '">' + head +
       '<div class="rec-grid">' + rows + '</div></div>';
   }
@@ -245,16 +170,38 @@
     body.innerHTML = ORDER.map(function (n) { return recCard(n, st[n]); }).join('');
   }
 
-  /* ------------------------------------------------------------------ 모달 */
-  var dlg = $('#records');
-  var openBtns = $$('[data-open-records]');
-  openBtns.forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      renderRecords();
-      if (dlg && typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); }
-      else if (dlg) dlg.setAttribute('open', '');
-    });
+  /* ------------------------------------------------------------------ 토스트 */
+  var toastEl = $('#toast'), toastTimer = null;
+  function toast(msg) {
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2600);
+  }
+
+  /* ------------------------------------------------------------------ 이벤트 */
+  document.addEventListener('click', function (e) {
+    var q = $('.quick');
+    if (q && q.open && !q.contains(e.target)) q.open = false;
   });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      var q = $('.quick');
+      if (q) q.open = false;
+    }
+  });
+
+  var dlg = $('#records');
+  var openBtn = $('#btn-records');
+  if (openBtn && dlg) {
+    openBtn.addEventListener('click', function () {
+      renderRecords();
+      if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); }
+      else dlg.setAttribute('open', '');
+    });
+  }
   var closeBtn = $('#btn-close-records');
   if (closeBtn && dlg) {
     closeBtn.addEventListener('click', function () {
@@ -272,11 +219,9 @@
 
   /* 게임에서 돌아왔을 때(뒤로 가기 · bfcache) 기록을 다시 읽는다 */
   window.addEventListener('pageshow', paint);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) paint(); });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) paint();
+  });
 
-  var st0 = paint();
-  var anyPlayed = ORDER.some(function (n) { return st0[n].played; });
-  if (anyPlayed) {
-    $$('.hero-tag b').forEach(function (b) { b.textContent = '내 기록 불러옴'; });
-  }
+  paint();
 })();

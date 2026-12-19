@@ -456,10 +456,10 @@
         { L: { expr: '{n} + (−2)²', miss: 'pow-sign' }, R: { expr: '{n} + (−2²)', miss: 'pow-sign' } },
         { L: { expr: '{n} − (−3)×(−2)', miss: 'neg-neg-product' }, R: { expr: '{n} + (−3)×(−2)', miss: 'neg-neg-product' } },
         { L: { expr: '{n} × (−1/2)', miss: 'rational-mul' }, R: { expr: '{n} × (1/2)', miss: 'rational-mul' } },
-        { L: { expr: '{n} ÷ (−2) × (−3)', miss: 'order-mixed' }, R: { expr: '{n} ÷ 2 + 3', miss: 'order-mixed' } },
+        { L: { expr: '{n} ÷ (−2) × (−3)', miss: 'order-mixed' }, R: { expr: '{n} ÷ 2 − 3', miss: 'order-mixed' } },
         { L: { expr: '{n} − 4 × (−2)', miss: 'order-mixed' }, R: { expr: '{n} + 4 × (−2)', miss: 'order-mixed' } },
         { L: { expr: '{n} ÷ 2', miss: 'neg-div-sign' }, R: { expr: '{n} ÷ (−2)', miss: 'neg-div-sign' } },
-        { L: { expr: '{n} × (−1/2)', miss: 'rational-mul' }, R: { expr: '{n} + (−1/2)×6', miss: 'minus-minus' } },
+        { L: { expr: '{n} × (−1/2)', miss: 'rational-mul' }, R: { expr: '{n} − (−1/2)×6', miss: 'minus-minus' } },
         { L: { expr: '{n} + (−1/2)×6', miss: 'minus-minus' }, R: { expr: '{n} − (−1/2)×6', miss: 'minus-minus' } },
         { L: { expr: '{n} × 2 − 5', miss: 'order-mixed' }, R: { expr: '{n} − 2×5', miss: 'order-mixed' } }
       ],

@@ -14,7 +14,7 @@
   html,body{height:100%}
   body{overflow-x:hidden}
   .app{max-width:1120px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column}
-  .screen{display:none;flex:1;flex-direction:column;padding:0 clamp(12px,3vw,26px) 22px;animation:fadeIn .32s ease both}
+  .screen{display:none;flex:1;flex-direction:column;padding:0 clamp(12px,3vw,26px) 22px;animation:fadeIn .32s ease backwards}
   .screen.on{display:flex}
   /* 플레이 화면은 세로 스크롤 없이 한 화면에 고정 */
   body.playing{overflow:hidden;overscroll-behavior:none}
@@ -27,7 +27,7 @@
      구간이 '검은 화면이 지나가는' 것으로 보였다. 장면은 첫 페인트 전에
      그려지므로(engine show/resizePlay), 여기서는 살짝 확대됐다 안착하는
      움직임만으로 전환을 잇는다. */
-  .screen[data-screen="play"]{animation:playIn .34s cubic-bezier(.2,.8,.25,1) both}
+  .screen[data-screen="play"]{animation:playIn .34s cubic-bezier(.2,.8,.25,1) backwards}
   @keyframes playIn{from{transform:scale(1.012)}to{transform:none}}
 
   /* ---------------------------------------------------------------- title */
@@ -451,7 +451,7 @@
     .screen,.feed,.clear-badge,.record-ribbon,.cert-new{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=35">
+<link rel="stylesheet" href="./park.css?v=36">
 </head>
 <body>
 
@@ -470,7 +470,7 @@
       <div class="t-copy">
         <p class="kicker">중1 수학 · 2단원 · 정수와 유리수</p>
         <h1>외계인 침공<span class="sub">부호 게이트</span></h1>
-        <p class="lead">우주 정거장 교량 위 두 개의 에너지 장벽 — <b>분대 숫자가 더 커지는 쪽</b>으로 붙어 <b>사격으로 깨부수고</b> 돌파하세요.<br>장벽은 그냥 지나갈 수 없습니다. 총은 멈추지 않으니, 쏘고 싶은 레인 앞으로 직접 움직이세요. <b>장벽을 쏘면 보너스 칩이 최대 +2까지 붙지만, 더 큰 쪽이 뒤집히지는 않습니다.</b></p>
+        <p class="lead"><span class="ld-full">우주 정거장 교량 위 두 개의 에너지 장벽 — <b>분대 숫자가 더 커지는 쪽</b>으로 붙어 <b>사격으로 깨부수고</b> 돌파하세요.<br>장벽은 그냥 지나갈 수 없습니다. 총은 멈추지 않으니, 쏘고 싶은 레인 앞으로 직접 움직이세요. <b>장벽을 쏘면 보너스 칩이 최대 +2까지 붙지만, 더 큰 쪽이 뒤집히지는 않습니다.</b></span><span class="ld-mini">두 장벽 중 <b>분대 숫자가 더 커지는 쪽</b>에 붙어 <b>사격으로 깨부수고</b> 돌파하세요. <b>장벽을 쏘면 보너스가 최대 +2</b>까지 붙어요.</span></p>
         <div class="facts">
           <span>5스테이지 · 41게이트</span>
           <span>보스 31문제</span>
@@ -751,9 +751,9 @@
 
 <script src="../../js/save.js?v=2"></script>
 <script src="../../js/report.js?v=5"></script>
-<script src="./js/data.js?v=16"></script>
+<script src="./js/data.js?v=17"></script>
 <script src="./js/art.js?v=10"></script>
 <script src="./js/audio.js?v=12"></script>
-<script src="./js/engine.js?v=131"></script>
+<script src="./js/engine.js?v=132"></script>
 </body>
 </html>

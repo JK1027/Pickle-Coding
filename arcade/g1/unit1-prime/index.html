@@ -599,7 +599,7 @@
     .clear-badge::before,.screen.on .clear-rows div,.screen.on .intro-wrap>*{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=17">
+<link rel="stylesheet" href="./park.css?v=18">
 </head>
 <body>
 
@@ -754,10 +754,10 @@
             <div class="pk-key"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><span>×2 · ×3 · ×5 칼날</span></div>
             <div class="pk-key"><kbd>4</kbd><kbd>5</kbd><span>×7 · ×11 칼날</span></div>
             <div class="pk-key"><kbd>Q</kbd><kbd>E</kbd><span>칼날 순환 교체</span></div>
-            <div class="pk-key"><kbd>← → ↑ ↓</kbd><span>키보드 조준 이동 (A·D·W·S도 가능)</span></div>
-            <div class="pk-key"><kbd>Enter</kbd><span>조준한 수정 베기 (Space도 가능)</span></div>
+            <div class="pk-key"><kbd>← → ↑ ↓</kbd><span>조준 이동 (A·D·W·S)</span></div>
+            <div class="pk-key"><kbd>Enter</kbd><span>조준 수정 베기 (Space)</span></div>
             <div class="pk-key"><kbd>M</kbd><span>소리 켜고 끄기</span></div>
-            <div class="pk-key"><kbd>H</kbd><span>도움말 열기 (Tab으로 버튼 이동)</span></div>
+            <div class="pk-key"><kbd>H</kbd><span>도움말 · 버튼은 Tab</span></div>
             <div class="pk-key"><kbd>Esc</kbd><span>일시정지</span></div>
           </div>
           <p class="pk-note">한 번의 스와이프로 여러 수정을 베면 <b>연속 베기 보너스</b>(중간에 함정을 베면 절반). 톡은 짧게 찍어야 베어지고, 오래 누르고 있으면 베어지지 않아요. 수정 아래 점 <b>개수</b>가 남은 소인수 개수예요. 점 색·모양 힌트는 <b>①에서만</b> 나옵니다. 위쪽 <b>소인수 사슬</b> 칩은 베어 낸 소인수, <b>?</b>는 남은 개수 — 아래 줄의 나눗셈 사슬(24→12→6→3→1)과 펼친 곱→거듭제곱(2×2×2×3=2³×3)을 함께 읽으세요.</p>
@@ -769,11 +769,11 @@
         <section class="pk-card">
           <h3 class="pk-h"><span class="pk-ico">🎯</span>점수 규칙</h3>
           <div class="pk-rows pk-rules">
-            <div class="pk-stat"><span>칼날 적중</span><b>48~108<small>점 · 피버·각성 시 최대 285점</small></b></div>
-            <div class="pk-stat"><span>완전 분해 보너스</span><b>160<small>+소인수×40 · 각성 보너스 추가</small></b></div>
-            <div class="pk-stat"><span>연속 베기</span><b>최대 420<small>점 · 피버·각성 시 약 1,110점</small></b></div>
+            <div class="pk-stat" title="피버·각성 시 최대 285점"><span>칼날 적중</span><b>48~108<small>점 · 최대 285</small></b></div>
+            <div class="pk-stat" title="각성 보너스 추가"><span>완전 분해</span><b>160<small>+소인수×40</small></b></div>
+            <div class="pk-stat" title="피버·각성 시 약 1,110점"><span>연속 베기</span><b>최대 420<small>· 피버 1,110</small></b></div>
             <div class="pk-stat"><span>피버 (8·16콤보)</span><b>×1.5 · ×2.0<small>베기</small></b></div>
-            <div class="pk-stat"><span>소수 통과</span><b>45<small>점 · 각성 시 최대 59점</small></b></div>
+            <div class="pk-stat" title="칼날 각성 시 최대 59점"><span>소수 통과</span><b>45<small>점 · 각성 59</small></b></div>
             <div class="pk-stat"><span>보스 방패 1층</span><b>700~1,100<small>점</small></b></div>
             <div class="pk-stat"><span>칼날 각성 보너스</span><b>+8<small>%/단계</small></b></div>
           </div>
@@ -934,13 +934,13 @@
 </div>
 
 <div class="wipe" id="wipe" aria-hidden="true"><div class="wipe-panel"></div><div class="wipe-label" id="wipe-label"></div></div>
-<div class="qa-version" id="qa-version" aria-hidden="true">engine v50</div>
+<div class="qa-version" id="qa-version" aria-hidden="true">engine v51</div>
 
 <script src="../../js/save.js?v=2"></script>
 <script src="../../js/report.js?v=6"></script>
 <script src="./js/data.js?v=13"></script>
 <script src="./js/art.js?v=5"></script>
 <script src="./js/audio.js?v=7"></script>
-<script src="./js/engine.js?v=50"></script>
+<script src="./js/engine.js?v=51"></script>
 </body>
 </html>

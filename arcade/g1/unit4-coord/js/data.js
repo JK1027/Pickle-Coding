@@ -136,12 +136,12 @@
       tip: '먼저 <b>(2, 3)</b>부터. 오른쪽으로 2칸, 위로 3칸 — 순서를 바꾸면 (3, 2)로 전혀 다른 자리예요.',
       guide: [
         ['순서쌍', '(x, y) — 가로 x, 세로 y'],
-        ['x축 위의 점', '(a, 0)'],
-        ['y축 위의 점', '(0, b)'],
-        ['원점', '(0, 0)'],
         ['x축 대칭', '(a, b) → (a, −b)'],
         ['y축 대칭', '(a, b) → (−a, b)'],
-        ['원점 대칭', '(a, b) → (−a, −b)']
+        ['원점 대칭', '(a, b) → (−a, −b)'],
+        ['x축 위의 점', '(a, 0)'],
+        ['y축 위의 점', '(0, b)'],
+        ['원점', '(0, 0)']
       ],
       goal: { kills: 9 }, clock: 9.0,
       missions: [
@@ -302,14 +302,15 @@
     /* ① 순서쌍 — 대칭점 없이 "오른쪽·왼쪽·위·아래 몇 칸"만 확인한다 */
     s1: {
       clock: 13.5,
-      /* 1단계 안내판 — 정답 대칭을 묻지 않으므로 대칭 행을 빼고 부호 규칙을 넣는다 */
+      /* 1단계 안내판 — 정답 대칭을 묻지 않으므로 대칭 행을 빼고 부호 규칙을 넣는다.
+         안내 카드는 앞 5행만 보여 주므로 두 부호 행을 앞에 둔다 */
       guide: [
         ['순서쌍', '(x, y) — 가로 x, 세로 y'],
+        ['x의 부호', '오른쪽 +, 왼쪽 −'],
+        ['y의 부호', '위 +, 아래 −'],
         ['x축 위의 점', '(a, 0)'],
         ['y축 위의 점', '(0, b)'],
-        ['원점', '(0, 0)'],
-        ['x의 부호', '오른쪽 +, 왼쪽 −'],
-        ['y의 부호', '위 +, 아래 −']
+        ['원점', '(0, 0)']
       ],
       missions: [
         lock('좌표 (2, 3)에 드론을 착륙시켜라', { type: 'point', p: P(2, 3) }, 'swap-xy'),
@@ -345,7 +346,8 @@
           [{ p: P(0, 2), ok: true }, { p: P(2, 0), ok: false }, { p: P(-3, -3), ok: false }, { p: P(3, 3), ok: false }], 'axis-quadrant'),
         pick('제1사분면에 있는 드론을 격추하라',
           [{ p: P(2, 1), ok: true }, { p: P(-2, 1), ok: false }, { p: P(1, -2), ok: false }, { p: P(0, 0), ok: false }], 'quadrant-swap'),
-        lock('<b>제2사분면</b>에 있는 점을 하나 짚어라', { type: 'quad', q: 2 }, 'quadrant-swap')
+        pick('제3사분면에 있는 드론을 격추하라',
+          [{ p: P(-2, -1), ok: true }, { p: P(2, -1), ok: false }, { p: P(-2, 1), ok: false }, { p: P(1, 2), ok: false }], 'quadrant-swap')
       ]
     },
 
@@ -378,9 +380,9 @@
         pick('다음 중 <b>y = 3x</b> 위에 있는 드론은?',
           [{ p: P(1, 3), ok: true }, { p: P(3, 1), ok: false }, { p: P(1, -3), ok: false }, { p: P(3, 2), ok: false }], 'off-line'),
         lock('<b>y = x</b>에서 x = 3일 때의 점에 착륙시켜라', { type: 'point', p: P(3, 3) }, 'off-line'),
-        pick('다음 중 <b>y = 2x</b> 위에 있는 드론은?',
-          [{ p: P(-1, -2), ok: true }, { p: P(-2, -1), ok: false }, { p: P(-1, 2), ok: false }, { p: P(2, 1), ok: false }], 'off-line'),
-        lock('정비례 <b>y = 2x</b> 그래프 위의 점을 짚어 발사하라', { type: 'line', a: 2 }, 'off-line', { line: { a: 2 } })
+        lock('<b>y = 2x</b>에서 x = −1일 때의 점에 착륙시켜라', { type: 'point', p: P(-1, -2) }, 'off-line'),
+        pick('다음 중 <b>y = x</b> 위에 있는 드론은?',
+          [{ p: P(2, 2), ok: true }, { p: P(2, 4), ok: false }, { p: P(4, 2), ok: false }, { p: P(1, 3), ok: false }], 'off-line')
       ]
     },
 
@@ -402,7 +404,8 @@
           [{ p: P(2, 4), ok: true }, { p: P(4, 2), ok: false }, { p: P(3, 4), ok: false }, { p: P(1, 3), ok: false }], 'prop-vs-inverse'),
         pick('다음 중 <b>xy = 6</b> 위에 있는 드론은?',
           [{ p: P(3, 2), ok: true }, { p: P(2, 2), ok: false }, { p: P(1, 4), ok: false }, { p: P(3, 3), ok: false }], 'sum-instead-product'),
-        lock('반비례 <b>xy = 8</b> 그래프 위의 점을 짚어 발사하라', { type: 'inverse', a: 8 }, 'off-curve', { curve: { a: 8 } })
+        pick('다음 중 <b>xy = 8</b> 위에 있는 드론은?',
+          [{ p: P(2, 4), ok: true }, { p: P(4, 4), ok: false }, { p: P(2, 2), ok: false }, { p: P(1, 4), ok: false }], 'sum-instead-product')
       ]
     }
   };

@@ -75,18 +75,28 @@
       var dy = h * 0.5 - uy * dh;
       dy = Math.min(0, Math.max(h - dh, dy));
       ctx.drawImage(im, dx, dy, dw, dh);
-      var vg = ctx.createLinearGradient(0, 0, 0, h);
-      vg.addColorStop(0, 'rgba(255,255,255,0.06)');
-      vg.addColorStop(0.55, 'rgba(255,255,255,0)');
-      vg.addColorStop(1, 'rgba(12,52,78,0.16)');
+      /* 비네트 그라디언트는 크기가 바뀔 때만 만든다(매 프레임 새로 만들지 않는다) */
+      var vk = w + 'x' + h;
+      var vg = A._vg;
+      if (!vg || A._vgKey !== vk) {
+        vg = A._vg = ctx.createLinearGradient(0, 0, 0, h);
+        vg.addColorStop(0, 'rgba(255,255,255,0.06)');
+        vg.addColorStop(0.55, 'rgba(255,255,255,0)');
+        vg.addColorStop(1, 'rgba(12,52,78,0.16)');
+        A._vgKey = vk;
+      }
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, w, h);
       return;
     }
-    var g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#bfe9ff');
-    g.addColorStop(1, '#e8fbff');
-    ctx.fillStyle = g;
+    var gk = 'f' + w + 'x' + h;
+    if (!A._fg || A._fgKey !== gk) {
+      var g = A._fg = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#bfe9ff');
+      g.addColorStop(1, '#e8fbff');
+      A._fgKey = gk;
+    }
+    ctx.fillStyle = A._fg;
     ctx.fillRect(0, 0, w, h);
   };
 
@@ -344,15 +354,20 @@
     A.roundRect(ctx, G.px, G.py, G.pw, G.ph, Math.min(26, G.pw * 0.06));
     ctx.clip();
     var spread = 0.34;
-    var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
-    g.addColorStop(0, 'rgba(90,215,255,0.16)');
-    g.addColorStop(0.65, 'rgba(90,215,255,0.07)');
-    g.addColorStop(1, 'rgba(120,235,255,0)');
+    /* 반지름·중심이 그대로면 그라디언트도 그대로다 — 레이아웃이 바뀔 때만 만든다 */
+    var sk = Math.round(cx) + ',' + Math.round(cy) + ',' + Math.round(R);
+    if (!A._sweepG || A._sweepKey !== sk) {
+      var g = A._sweepG = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+      g.addColorStop(0, 'rgba(90,215,255,0.16)');
+      g.addColorStop(0.65, 'rgba(90,215,255,0.07)');
+      g.addColorStop(1, 'rgba(120,235,255,0)');
+      A._sweepKey = sk;
+    }
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.arc(cx, cy, R, a0 - spread, a0);
     ctx.closePath();
-    ctx.fillStyle = g;
+    ctx.fillStyle = A._sweepG;
     ctx.fill();
     /* 동심원 */
     ctx.strokeStyle = 'rgba(40,150,190,0.11)';
@@ -480,12 +495,14 @@
     ctx.textBaseline = 'bottom';
     if (opts.graph) {
       ctx.textAlign = 'right';
-      ctx.fillText('시간(분)', G.px + G.pw - 16, ya - 9);
+      ctx.fillText('시간(분)', G.px + G.pw - 16, ya - 11);
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
       ctx.font = '900 ' + (afs - 1).toFixed(1) + 'px "Pretendard","Noto Sans KR",sans-serif';
       ctx.fillStyle = 'rgba(14,127,134,0.92)';
-      ctx.fillText(opts.yLabel || '값', xa + 18, G.py + 30);
+      /* 세로축 이름은 맨 위 눈금(8) 옆이 아니라 눈금 위 빈 자리에 — 좁은 화면에서
+         눈금 숫자와 겹치던 문제 */
+      ctx.fillText(opts.yLabel || '값', xa + 11, G.py + 5);
     } else {
       ctx.fillText('x', G.px + G.pw - 16, ya - 7);
       ctx.textAlign = 'left';
@@ -569,6 +586,33 @@
     ctx.fillText(g.title || '', G.px + G.pw / 2, G.py + 9 + Math.max(11, Math.min(15, G.u * 0.22)) * 0.8);
     ctx.restore();
     ctx.restore();
+  };
+
+  /* ------------------------------------------------------------ 격자 정적 캐시
+     격자·축·눈금 숫자·사분면 이름·상황 그래프는 판이 도는 동안 전혀 변하지 않는데
+     예전에는 매 프레임 축 shadowBlur·fillText 20여 회·스트로크 수십 회를 반복했다.
+     (팅·레이더 스윕만 동적으로 남긴다.) 레이아웃과 화면 종류(격자/사분면/그래프)마다
+     한 번 오프스크린에 구워 두고 프레임마다 drawImage 한 번으로 그린다. */
+  A._boards2 = {};
+  A.drawBoard = function (ctx, G, opts, w, h, dpr) {
+    opts = opts || {};
+    dpr = dpr || 1;
+    var kind = opts.graph ? ('g:' + (opts.gname || opts.yLabel || 'g')) : (opts.quads ? 'q' : 'n');
+    var key = Math.round(w) + 'x' + Math.round(h) + '@' + dpr + '|' + kind;
+    var cv = A._boards2[key];
+    if (!cv) {
+      cv = document.createElement('canvas');
+      cv.width = Math.max(1, Math.round(w * dpr));
+      cv.height = Math.max(1, Math.round(h * dpr));
+      var c = cv.getContext('2d');
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      A.drawGrid(c, G, opts.graph ? { graph: true, yLabel: opts.yLabel } : { quads: !!opts.quads });
+      if (opts.graph && opts.graphObj) A.drawGraph(c, G, opts.graphObj, {});
+      A._boards2[key] = cv;
+      var keys = Object.keys(A._boards2);
+      if (keys.length > 3) delete A._boards2[keys[0]];
+    }
+    ctx.drawImage(cv, 0, 0, w, h);
   };
 
   /* --------------------------------------------------------------- 드론 그리기 */

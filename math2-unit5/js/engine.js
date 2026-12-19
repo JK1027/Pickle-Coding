@@ -441,7 +441,7 @@
       /* 2단계는 같은 밤을 다시 읽는 것 — 1단계에서 챙긴 도구를 그대로 이어 쓴다.
          암호로 바로 들어온 경우에도 기본 도구 셋은 주머니에 있다. */
       if (n === 2) {
-        prog(2).items = Object.assign({ pencil: true, eraser: true, loupe: true }, prog(1).items || {}, prog(2).items || {});
+        prog(2).items = Object.assign({ pencil: true, loupe: true, ruler: true }, prog(1).items || {}, prog(2).items || {});
       }
     }
     /* 이어하기·새 단계 모두 지금부터 새 구간을 센다 (비운 시간 제외) */
@@ -1359,6 +1359,8 @@
     prog().solvedAt = prog().solvedAt || {};
     prog().solvedAt[room.id] = Date.now();
     save();
+    /* 장치가 건네는 도구 — 대사에서 받은 것처럼 소지품에 올린다 */
+    if (room.puzzle && room.puzzle.reward) giveItem(room.puzzle.reward);
     Sound.sfx.unlock();
     Sound.sfx.lockClick();
     /* 해제음·파티클·flash가 한꺼번에 터지는 순간 — BGM을 눌러 '열렸다' 소리를 살린다 */
@@ -3565,7 +3567,7 @@
     if (state.stage === 2 && stageComplete(2) && !endingShown) {
       endingShown = true;
       playTransition(
-        { kicker: "TRUE · 00:12", name: "마지막 자물쇠", topic: "물 위에 문장이 떠오른다", trueStage: true },
+        { kicker: "TRUE · 00:00", name: "마지막 자물쇠", topic: "물 위에 문장이 떠오른다", trueStage: true },
         "진엔딩",
         null,
         () => showEnding("true")

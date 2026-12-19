@@ -152,13 +152,14 @@
   }
 
   /* --------------------------------------------------------------- layout */
-  function layout(b, tall, kind) {
+  function layout(b, tall, kind, st) {
     var pad = clamp(b.w * 0.030, 7, 16);
     var inner = { x: b.x + pad, y: b.y + pad, w: b.w - pad * 2, h: b.h - pad * 2 };
     var headH = 11;
     inner.y += headH; inner.h -= headH;
 
-    var feedH = clamp(b.h * 0.058, 24, 38);
+    /* 피드백 카드 자리 — 피드백 카드는 캔버스 맨 아래에 겹쳐 뜨므로 그 높이를 비워 둔다 */
+    var feedH = clamp(b.h * 0.125, 46, 80);
     inner.h -= feedH;
 
     var gap = clamp(inner.h * 0.018, 4, 9);
@@ -201,11 +202,14 @@
     /* pick — 두 장 세로 / multi — 네 장 2×2 */
     out.radar = null; out.console = null;
     var n = kind === 'multi' ? 4 : 2;
-    var cols = kind === 'multi' ? 2 : 1;
+    /* 글자만 있는 판정 카드(pick) — PC 와이드에서는 두 장을 나란히, 높이는 내용에 맞게 줄인다 */
+    var textOnly = kind === 'pick' && st && st.opts && !st.opts.some(function (o) { return o.line || o.plot; });
+    var cols = kind === 'multi' ? 2 : (textOnly && rest.w >= 660 ? 2 : 1);
     var rows = n / cols;
     var g2 = Math.max(5, gap);
     var cw = (rest.w - g2 * (cols - 1)) / cols;
     var chh = Math.min((rest.h - g2 * (rows - 1)) / rows, clamp(rest.h * 0.42, 108, 200));
+    if (textOnly) chh = Math.min(chh, cols === 2 ? 150 : (rest.w < 560 ? 116 : 148));
     var blockH = chh * rows + g2 * (rows - 1);
     var top0 = rest.y + Math.max(0, (rest.h - blockH) / 2);
     out.plates = [];
@@ -367,7 +371,7 @@
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.restore();
-      var vgy = (hasX ? g.py(0) : g.plot.y + g.plot.h) + fs + 1;
+      var vgy = (hasX ? g.py(0) : g.plot.y + g.plot.h) + fs * 2 + 4;
       mtx(ctx, 'x=' + o.vguide, g.px(o.vguide), clamp(vgy, r.y + 8, r.y + r.h - 4), fs, 'rgba(120,90,200,.9)', 800, 'center');
     }
 
@@ -406,10 +410,21 @@
         ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         if (sel) {
           ctx.strokeStyle = 'rgba(30,111,208,.95)';
-          ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2); ctx.stroke();
+          ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.arc(cx, cy, Math.max(11, g.cell * 0.34), 0, Math.PI * 2); ctx.stroke();
         }
-        mtx(ctx, i === 0 ? 'A' : 'B', cx, cy - 12, Math.max(8, g.cell * 0.3), '#3d5d86', 900, 'center');
+        /* 후보 점 이름과 좌표 — A(1, 3) 처럼 한 덩어리로 읽히게 */
+        var dl = (i === 0 ? 'A' : 'B') + ' (' + d.x + ', ' + d.y + ')';
+        var dfs = Math.max(8, Math.min(11.5, g.cell * 0.30));
+        var dlw = measure(ctx, dl, dfs, 800, true) + 10;
+        var dlx = clamp(cx - dlw / 2, r.x + 2, r.x + r.w - dlw - 2);
+        var dly = clamp(cy - dfs - 15, r.y + 2, r.y + r.h - 16);
+        ctx.fillStyle = sel ? 'rgba(232,244,255,.98)' : 'rgba(255,255,255,.95)';
+        ctx.strokeStyle = sel ? 'rgba(30,111,208,.9)' : 'rgba(170,190,215,.95)';
+        ctx.lineWidth = 1.2;
+        rr(ctx, dlx, dly, dlw, dfs + 8, 5);
+        ctx.fill(); ctx.stroke();
+        mtx(ctx, dl, dlx + dlw / 2, dly + (dfs + 8) / 2, dfs, sel ? '#1e6fd0' : '#3d5d86', 900, 'center', 'middle');
         ctx.restore();
       });
     }
@@ -744,7 +759,7 @@
       ctx.fill(); ctx.stroke();
       mtx(ctx, o.key, r.x + 15.5, r.y + 18, 10, DIM, 900, 'center', 'middle');
     }
-    var fs = Math.min(r.h * 0.28, r.w * ((o.line || o.plot) ? 0.095 : 0.085), 20);
+    var fs = Math.min(r.h * 0.28, r.w * ((o.line || o.plot) ? 0.095 : 0.085), (o.line || o.plot) ? 20 : 23);
     var maxW = r.w - boxW - (o.key ? 46 : 22);
     while (fs > 9 && measure(ctx, label, fs, 900) > maxW) fs -= 0.5;
     var lines = wrap(ctx, label, maxW, fs, 900);
@@ -903,7 +918,7 @@
     var bob = Math.sin(t * 2.0) * r.h * 0.02;
     drawBossImg(ctx, r.x + imgH * 0.40, r.y + r.h * 0.99 + bob, imgH, { alpha: 1 });
     txt(ctx, '레이더 파수꾼', r.x + imgH * 1.02, r.y + r.h * 0.44, Math.max(9, r.h * 0.25), INK, 900);
-    txt(ctx, '지금 조준 ' + boss.hp + ' / ' + boss.max, r.x + imgH * 1.02, r.y + r.h * 0.80, Math.max(8, r.h * 0.19), DIM, 800);
+    txt(ctx, boss.sub || ('지금 조준 ' + boss.hp + ' / ' + boss.max), r.x + imgH * 1.02, r.y + r.h * 0.80, Math.max(8, r.h * 0.19), DIM, 800);
 
     var segW = Math.min(17, (r.w * 0.28) / Math.max(1, boss.max));
     var bx = r.x + r.w - 10 - segW * boss.max;

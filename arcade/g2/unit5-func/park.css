@@ -452,9 +452,11 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   font-family:var(--mono);font-weight:900;font-size:26px;color:#c48d00;text-shadow:0 2px 0 #fff,0 0 18px rgba(255,197,61,.7)}
 .combo-pop.show{animation:comboPop .9s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes comboPop{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}18%{opacity:1;transform:translate(-50%,0) scale(1.1)}70%{opacity:1;transform:translate(-50%,-8px) scale(1)}100%{opacity:0;transform:translate(-50%,-26px) scale(.96)}}
+/* 토스트 — 긴 안내(난이도 설명 등)도 잘리지 않게 두 줄까지 줄바꿈 */
 .toast{position:fixed;z-index:60;left:50%;bottom:16%;transform:translateX(-50%);background:#fff;border:1.5px solid var(--pk-line2);
-  color:var(--pk-ink);font-size:12.5px;font-weight:800;padding:9px 16px;border-radius:999px;
-  box-shadow:0 10px 24px rgba(31,71,110,.18);opacity:0;pointer-events:none;transition:.25s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+  color:var(--pk-ink);font-size:12.5px;font-weight:800;padding:9px 16px;border-radius:18px;
+  box-shadow:0 10px 24px rgba(31,71,110,.18);opacity:0;pointer-events:none;transition:.25s;
+  white-space:normal;text-align:center;line-height:1.45;width:max-content;max-width:min(92vw,440px);overflow-wrap:anywhere}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px)}
 
 /* ------------------------------------------------------- 사이드 카드 (PC) */
@@ -598,8 +600,8 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .chip-pill b{font-size:11px}
   .chip-pill i{font-size:9.5px}
   .prompt{font-size:12.5px;min-height:18px;max-height:36px}
-  .feed{bottom:6px;width:calc(100% - 10px);padding:6px 9px;border-radius:13px;font-size:11.5px}
-  .feed .ft{font-size:10px}
+  .feed{bottom:6px;width:calc(100% - 10px);padding:5px 8px;border-radius:13px;font-size:11px;line-height:1.4}
+  .feed .ft{font-size:9.5px}
   .intro-wrap{padding:16px 15px 15px;border-radius:22px}
   .intro-foot{flex-direction:column;align-items:stretch;gap:10px}
   .intro-foot .btn{width:100%}
@@ -658,6 +660,15 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .side-panel .pk-f em{margin-left:0}
 .side-panel .pk-rows{min-width:0}
 .pk-card{min-width:0;overflow:hidden}
+/* 개념 카드 — 굵은 고정폭 라벨과 본문을 분리하고, 데스크톱에서도 문항·횟수가 보이게 */
+.pk-concept{font-size:10.5px;font-weight:700;color:var(--pk-ink);line-height:1.5;background:#f7fbff;border:1px solid var(--pk-line);
+  border-radius:11px;padding:5px 7px;margin-bottom:5px;overflow-wrap:anywhere}
+.side-panel #side-concept .pk-f b{display:block;font-family:var(--mono);font-size:9px;color:var(--pk-dim);letter-spacing:.02em}
+.side-panel #side-concept .pk-f em{display:block;margin:2px 0 0;white-space:normal;text-align:left;font-size:10.5px;font-weight:800;color:var(--pk-ink);line-height:1.42}
+.side-panel #side-codes .pk-f{display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.side-panel #side-codes .pk-f b{display:inline;white-space:normal}
+.side-panel #side-codes .pk-f em{display:inline-block;margin-left:0;font-size:10px;font-weight:800;color:#c23a55;white-space:nowrap}
+.rec-card p.rec-other{color:#8a6100;font-weight:700;margin-top:3px}
 
 /* ---------------------------------------------- 인트로 · 클리어 배경(관제소) */
 .screen[data-screen="intro"],.screen[data-screen="clear"]{
@@ -822,4 +833,35 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .chips.five .chip{flex:1 1 18%;padding:6px 4px}
   .chips.five .chip span{font-size:10.5px}
   .chips.on two .chip span{font-size:11px}
+}
+
+/* ==========================================================================
+   와이드 PC (1500px 이상) — 사이드 패널을 넓히고 글자를 조금 키워 읽기 쉽게
+   ========================================================================== */
+@media (min-width:1500px){
+  .play-shell{grid-template-columns:minmax(190px,250px) minmax(0,1160px) minmax(190px,250px);gap:16px}
+  .side-panel{max-width:250px;gap:11px}
+  .pk-card{padding:12px 13px 11px;border-radius:17px}
+  .pk-h{font-size:13px;gap:7px;margin-bottom:8px}
+  .pk-ico{font-size:15px;width:18px}
+  .pk-sub{font-size:11px;margin-bottom:8px}
+  .pk-rows{gap:5px}
+  .pk-f{padding:5px 8px;font-size:11px;gap:5px;border-radius:11px}
+  .side-panel .pk-f b{font-size:11.5px}
+  .pk-concept{font-size:12px;padding:6px 9px;line-height:1.55}
+  .side-panel #side-concept .pk-f b{font-size:10px}
+  .side-panel #side-concept .pk-f em{font-size:12px}
+  .side-panel #side-codes .pk-f em{font-size:11px}
+  .pk-prog-top b{font-size:19px}
+  .pk-prog-top span{font-size:12px}
+  .pk-dots{margin-bottom:9px;gap:4px}
+  .pk-dots i{height:5px}
+  .pk-stat{padding:4px 0;font-size:11.5px}
+  .pk-stat b{font-size:13px}
+  .pk-kv{padding:4px 0;font-size:11.5px}
+  .pk-kv b{font-size:13px}
+  .pk-key{min-height:20px;font-size:11.5px;gap:5px}
+  .pk-key span{font-size:11px}
+  .pk-key kbd{min-width:26px;font-size:10.5px;padding:2px 6px}
+  .prompt{font-size:16px}
 }

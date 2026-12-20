@@ -3885,7 +3885,7 @@
     tnote.hidden = kind !== "true";
     tnote.innerHTML = `<div class="tn-kicker">이면 · 접힌 도시</div><p>${esc(end.note)}</p>${
       state.traps.length
-        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(speakerName(t.who))} — ${esc(t.text)}`).join("<br>")}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
+        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(speakerName(t.who))} — ${esc(t.text)}`).join("<br>")}${state.traps.length > 4 ? `<br><span class="dim">… 그 밖에 밟은 함정 ${state.traps.length - 4}개</span>` : ""}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
         : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">각도는 언제나 검산에서 이깁니다.</span></div>`
     }`;
 
@@ -3914,6 +3914,7 @@
     $("toStage2Btn").onclick = () => {
       stopEndingFilm();
       closeAllModals();
+      if (askStage2Restart()) return;
       startStage(2, { label: "2단계 · 접힌 도시" });
     };
 
@@ -3946,8 +3947,29 @@
   function stage2HasProgress() {
     return hasProgress(2);
   }
+  /* 기록이 남은 단계를 처음부터 다시 시작할 때는 한 번 더 확인한다 — 잘못 눌러 지워지지 않게 */
+  let restartHandlers = null;
+  function askRestart({ lead, safeLabel, okLabel, onSafe, onOk }) {
+    $("restartLead").textContent = lead;
+    $("restartSafeBtn").textContent = safeLabel;
+    $("restartOkBtn").textContent = okLabel;
+    restartHandlers = { onSafe: onSafe || null, onOk: onOk || null };
+    openModal("restartModal");
+  }
+  /* 2단계를 끝까지 마친 기록이 있으면 재시작 전에 확인 — 확인 창을 띄웠으면 true */
+  function askStage2Restart() {
+    if (!(stage2HasProgress() && (stageComplete(2) || state.trueSeen))) return false;
+    askRestart({
+      lead: "2단계를 끝까지 마친 기록이 있습니다. '2단계 · 접힌 도시'를 다시 시작하면 2단계의 자물쇠·단서 기록이 지워지고 첫 구역(접힌 도시)부터 다시 시작합니다.",
+      safeLabel: "취소",
+      okLabel: "2단계 다시 시작",
+      onOk: () => startStage(2, { label: "2단계 · 접힌 도시" }),
+    });
+    return true;
+  }
   function openStage2() {
     if (state.unlocked) {
+      if (askStage2Restart()) return;
       startStage(2, { resume: stage2HasProgress() && !state.trueSeen, label: "2단계 · 접힌 도시" });
     } else {
       openPassword();
@@ -4004,12 +4026,46 @@
       if (state.sfx) Sound.sfx.click();
       save();
     });
-    $("startBtn").addEventListener("click", () => {
+    const beginNewStage1 = () => {
       const name = ($("playerName").value || "").trim();
       state.name = name || "최도경";
       Sound.unlockAudio();
       applySound();
       startStage(1);
+    };
+    $("startBtn").addEventListener("click", () => {
+      /* 1단계 기록이 남아 있으면 한 번 더 확인 — 큰 버튼을 잘못 눌러 이어하기 기록이 지워지지 않게 */
+      const p1 = prog(1);
+      const hasStage1 = Object.keys(p1.solved).length > 0 || p1.room > 0 || Object.keys(p1.found).length > 0;
+      if (!hasStage1) { beginNewStage1(); return; }
+      const sd1 = GAME.stages[1];
+      const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
+      if (!stageComplete(1)) {
+        askRestart({
+          lead: `이어서 할 1단계 기록이 있습니다 · ${state.name || "최도경"} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`,
+          safeLabel: "이어하기",
+          okLabel: "새로 시작",
+          onSafe: () => continueGame(),
+          onOk: () => beginNewStage1(),
+        });
+        return;
+      }
+      askRestart({
+        lead: "1단계를 끝까지 마친 기록이 있습니다. 처음부터 다시 하면 1단계의 자물쇠·단서 기록이 지워집니다(2단계 입장 암호와 2단계 기록은 그대로).",
+        safeLabel: "취소",
+        okLabel: "1단계 처음부터",
+        onOk: () => beginNewStage1(),
+      });
+    });
+    $("restartSafeBtn").addEventListener("click", () => {
+      const h = restartHandlers; restartHandlers = null;
+      closeModal("restartModal");
+      if (h && h.onSafe) h.onSafe();
+    });
+    $("restartOkBtn").addEventListener("click", () => {
+      const h = restartHandlers; restartHandlers = null;
+      closeModal("restartModal");
+      if (h && h.onOk) h.onOk();
     });
     $("continueBtn").addEventListener("click", continueGame);
     $("endingBtn").addEventListener("click", () => {
@@ -4185,16 +4241,19 @@
       }
       if (anyModalOpen()) return;
       if ($("screen-game").classList.contains("active")) {
-        if (e.key === "ArrowRight") goRoom(1);
-        if (e.key === "ArrowLeft") goRoom(-1);
-      }
-      if ((e.key === " " || e.key === "Enter") && $("screen-game").classList.contains("active")) {
-        const tag = document.activeElement.tagName;
-        /* 대사창이 열려 있으면 핫스팟에 초점이 남아 있어도 대사를 넘긴다 */
         const dlgOpen = !$("dialogue").classList.contains("hidden");
-        if (dlgOpen && tag !== "INPUT" && tag !== "TEXTAREA") {
-          e.preventDefault();
-          advanceDialogue();
+        /* 대사가 떠 있는 동안에는 좌우 화살표로 구역을 옮기지 않는다 — 해제 대사 중 건너뛰면 해설이 빠진다 */
+        if (!dlgOpen) {
+          if (e.key === "ArrowRight") goRoom(1);
+          if (e.key === "ArrowLeft") goRoom(-1);
+        }
+        if ((e.key === " " || e.key === "Enter") && dlgOpen) {
+          const tag = document.activeElement.tagName;
+          /* 대사창이 열려 있으면 핫스팟에 초점이 남아 있어도 대사를 넘긴다 */
+          if (tag !== "INPUT" && tag !== "TEXTAREA") {
+            e.preventDefault();
+            advanceDialogue();
+          }
         }
       }
     });

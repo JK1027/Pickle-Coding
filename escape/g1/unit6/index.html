@@ -345,6 +345,25 @@
     </div>
   </div>
 
+  <!-- ══════════════════════════ 다시 시작 확인 모달 ══════════════════════════ -->
+  <div class="modal" id="restartModal" role="dialog" aria-modal="true" aria-labelledby="restartTitle">
+    <div class="modal-card">
+      <button type="button" class="close-x" data-close aria-label="닫기">×</button>
+      <div class="modal-head">
+        <div class="modal-icon amber">↻</div>
+        <div>
+          <h3 id="restartTitle">다시 시작할까요?</h3>
+          <div class="sub">START OVER</div>
+        </div>
+      </div>
+      <p class="modal-lead" id="restartLead"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="restartSafeBtn" data-autofocus>취소</button>
+        <button type="button" class="btn-primary" id="restartOkBtn">새로 시작</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ══════════════════════════ 방 전환 연출 ══════════════════════════ -->
   <div class="tr-overlay" id="trOverlay" aria-hidden="true">
     <div class="tr-sheet tr-sheet-a"></div>
@@ -366,6 +385,6 @@
 
 <script src="./js/data.js?v=16"></script>
 <script src="./js/audio.js?v=3"></script>
-<script src="./js/engine.js?v=17"></script>
+<script src="./js/engine.js?v=18"></script>
 </body>
 </html>

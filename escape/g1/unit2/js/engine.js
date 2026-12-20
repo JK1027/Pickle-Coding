@@ -1248,11 +1248,30 @@
     Sound.sfx.pickup();
   }
 
-  /* 3연속 오답 뒤의 짧은 대기 — 퍼즐 조작 버튼만 잠기고 화면·대사는 그대로 둔다 */
+  /* 3연속 오답 뒤의 짧은 대기 — 퍼즐 조작 버튼만 잠기고 화면·대사는 그대로 둔다.
+     퍼즐을 닫았다가 다시 열어도 남은 시간만큼 잠금이 이어지도록 끝나는 시각을 따로 기억한다. */
   let wrongStreak = 0;
+  let cooldownUntil = 0;
+  let cooldownTimer = null;
+  function endCooldownUi() {
+    const body = $("puzzleBody");
+    if (!body) return;
+    const note = body.querySelector(":scope > .cd-note");
+    if (note) {
+      note.textContent = "이제 다시 검산할 수 있습니다.";
+      setTimeout(() => note.remove(), 1600);
+    }
+    body.querySelectorAll("button[data-cd-off]").forEach((b) => {
+      delete b.dataset.cdOff;
+      b.disabled = false;
+    });
+    delete body.dataset.cd;
+  }
   function startCooldown(sec) {
     const body = $("puzzleBody");
-    if (!body || body.dataset.cd === "1") return;
+    if (!body) return;
+    cooldownUntil = Math.max(cooldownUntil, Date.now() + sec * 1000);
+    if (body.dataset.cd === "1") return;
     body.dataset.cd = "1";
     const btns = Array.prototype.slice.call(body.querySelectorAll("button")).filter((b) => !b.disabled);
     btns.forEach((b) => { b.dataset.cdOff = "1"; b.disabled = true; });
@@ -1261,22 +1280,20 @@
     note.setAttribute("role", "status");
     note.setAttribute("aria-live", "polite");
     body.appendChild(note);
-    let left = sec;
-    const paint = () => { note.textContent = `연속으로 세 번 틀렸어요. ${left}초 뒤에 다시 검산할 수 있습니다.`; };
+    const paint = () => {
+      const left = Math.max(1, Math.ceil((cooldownUntil - Date.now()) / 1000));
+      note.textContent = `연속으로 세 번 틀렸어요. ${left}초 뒤에 다시 검산할 수 있습니다.`;
+    };
     paint();
     note.scrollIntoView({ block: "nearest" });
-    const tick = setInterval(() => {
-      left -= 1;
-      if (left <= 0) {
-        clearInterval(tick);
-        note.textContent = "이제 다시 검산할 수 있습니다.";
-        btns.forEach((b) => { if (b.dataset.cdOff) { delete b.dataset.cdOff; b.disabled = false; } });
-        delete body.dataset.cd;
-        setTimeout(() => note.remove(), 1600);
-        return;
-      }
-      paint();
-    }, 1000);
+    clearInterval(cooldownTimer);
+    cooldownTimer = setInterval(() => {
+      if (Date.now() < cooldownUntil) { paint(); return; }
+      clearInterval(cooldownTimer);
+      cooldownTimer = null;
+      cooldownUntil = 0;
+      endCooldownUi();
+    }, 250);
   }
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
@@ -1304,6 +1321,7 @@
     $("puzzleIcon").textContent = pz.icon || "◈";
     const body = $("puzzleBody");
     body.innerHTML = "";
+    delete body.dataset.cd;
     const lead = document.createElement("p");
     lead.className = "puzzle-lead";
     lead.innerHTML = `<b>${esc(room.name)}</b> · ${esc(pz.lead || "")}`;
@@ -1333,6 +1351,8 @@
     if (!render) { body.insertAdjacentHTML("beforeend", "<p>이 장치는 아직 준비 중입니다.</p>"); openModal("puzzleModal"); return; }
     render(body, pz, room, () => completePuzzle(room));
     openModal("puzzleModal");
+    /* 닫았다 다시 연 경우 — 남은 3연속 오답 잠금은 새로 그린 버튼에도 그대로 이어서 건다 */
+    if (cooldownUntil > Date.now()) startCooldown(0);
   }
 
   function completePuzzle(room) {
@@ -2165,7 +2185,11 @@
         result.appendChild(row);
         const input = row.querySelector("input");
         input.addEventListener("input", () => {
-          input.value = input.value.replace(/[^0-9]/g, "");
+          /* 크기 칸이지만 맨 앞의 −는 받아 둔다 — 부호를 함께 적은 학생에게는
+             왜 틀렸는지(magTraps "-6" 같은 안내)를 돌려주고, 아니면 수만 남긴다 */
+          let v = input.value.replace(/[−–—]/g, "-").replace(/[^0-9-]/g, "");
+          v = v.replace(/(?!^)-/g, "");
+          if (v !== input.value) input.value = v;
           clearFeedback();
         });
         input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); check(); } });
@@ -2183,13 +2207,14 @@
             setFeedback(fbBox, "chaewon", "색을 먼저 골라. 부호가 정해져야 수를 셀 수 있어.");
             return;
           }
-          if (input.value === "") {
+          const typed = normNum(input.value);
+          const mag = numVal(typed);
+          if (typed === "" || typed === "-" || !isFinite(mag)) {
             Sound.sfx.wrong();
             setFeedback(fbBox, "chaewon", "수도 적어. 크기가 있어야 값이 돼.");
             try { input.focus(); } catch (e) {}
             return;
           }
-          const mag = Number(input.value);
           if (picked !== order.sign) {
             basin.classList.remove("cleared");
             basin.classList.add("fogged");
@@ -2219,6 +2244,8 @@
           }, 760);
         }
         btn.addEventListener("click", check);
+        /* 병을 다 부으면 결과 고르는 칸이 시트 아래로 밀려 보이지 않는다 — 보이는 자리로 올린다 */
+        requestAnimationFrame(() => result.scrollIntoView({ block: "nearest", behavior: "smooth" }));
       }
     }
     renderOrder();
@@ -3136,6 +3163,8 @@
       const el = $(id);
       if (el) el.textContent = GAME.meta.password;
     });
+    /* 암호 입력칸의 안내 문구도 실제 암호와 같은 값으로 — 옛 형식(DOOR2-0000)을 따라 적으면 안 열린다 */
+    if ($("passwordInput")) $("passwordInput").placeholder = GAME.meta.password;
     $("playerName").value = state.name && state.name !== "장부 수선공" ? state.name : "";
     applyBright();
     Sound.setSfx(state.sfx);

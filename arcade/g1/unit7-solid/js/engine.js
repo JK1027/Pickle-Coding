@@ -976,6 +976,9 @@
           return;
         }
         idx++;
+        /* 접힘이 끝나면(전개도 k=1) 모든 종이 조각이 회전체 표면 위로 들어가 덮개 메시 아래에 완전히 가려진다.
+           종이 면 150여 개를 매 프레임 더 그리지 않고 덮개·윤곽만 그린다(모바일 프레임 부하 절반). */
+        if (k >= 1) return;
         var delay = 0.10 * (idx - 1);
         var e = k <= 0 ? 0 : easeInOut(clamp((k - delay) / (1 - delay || 1), 0, 1));
         if (pc.mode === 'grid') {
@@ -1011,19 +1014,31 @@
         var cover = clamp((sc.foldK - 0.86) / 0.14, 0, 1);
         var mv = [];
         pushMeshFaces(mv, sc.mesh.faces, null, [246, 232, 200], 0.95 * cover);
-        R.drawFaces(ctx, mv, { tiny: false });
+        R.drawFaces(ctx, mv, { tiny: false, noStroke: k >= 1 });
         R.hullOutline(ctx, sc.mesh.points, 'rgba(150,120,70,' + (0.5 * cover) + ')', 1.4 * inkK(), true);
       }
-      if (sc.folded && k > 0.7) {
-        ctx.save();
-        ctx.globalCompositeOperation = 'lighter';
-        var gl = (k - 0.7) / 0.3;
-        var g2 = ctx.createRadialGradient(sc.ctr.x, sc.ctr.y, 2, sc.ctr.x, sc.ctr.y, sc.rpx * 1.4);
-        g2.addColorStop(0, 'rgba(255,250,220,' + (0.35 * gl * (1 - gl * 0.4)) + ')');
-        g2.addColorStop(1, 'rgba(255,250,220,0)');
-        ctx.fillStyle = g2;
-        ctx.fillRect(0, 0, sc.W, sc.H);
-        ctx.restore();
+      /* 접힘 완료 섬광 — 그라데이션은 캐시하고, 접힘이 끝나고 0.6초 뒤에는 끈다.
+         (예전에는 겉넓이를 고르는 내내 매 프레임 전체 화면 'lighter' 그라데이션을 새로 만들어
+          모바일에서 44fps까지 떨어졌다.) */
+      var fAge = now() - (sc.foldAt || 0);
+      if (sc.folded && k > 0.7 && fAge < 1500) {
+        var gl = Math.min(1, (k - 0.7) / 0.3);
+        var fade = fAge <= 900 ? 1 : Math.max(0, 1 - (fAge - 900) / 600);
+        var gAlpha = 0.35 * gl * (1 - gl * 0.4) * fade;
+        if (gAlpha > 0.004) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          ctx.globalAlpha *= gAlpha;
+          var g2 = gradCache(ctx, 'foldglow|' + (sc.ctr.x | 0) + '|' + (sc.ctr.y | 0) + '|' + (sc.rpx | 0), function () {
+            var g0 = ctx.createRadialGradient(sc.ctr.x, sc.ctr.y, 2, sc.ctr.x, sc.ctr.y, sc.rpx * 1.4);
+            g0.addColorStop(0, 'rgba(255,250,220,1)');
+            g0.addColorStop(1, 'rgba(255,250,220,0)');
+            return g0;
+          });
+          ctx.fillStyle = g2;
+          ctx.fillRect(0, 0, sc.W, sc.H);
+          ctx.restore();
+        }
       }
     });
     if (!sc.folded) {
@@ -1628,27 +1643,38 @@
       ctx.fillText(narrow ? '필요 도형' : '필요한 도형', w * (narrow ? 0.76 : 0.72), h * 0.9);
       ctx.font = '800 9px Pretendard,sans-serif'; ctx.fillStyle = '#c8d4e0'; ctx.fillText('→', w * 0.48, h * 0.48);
     } else if (d.kind === 'ratio') {
+      /* 좁은 다이어그램(60~74px)에서도 '뿔 1 구 2 기둥 3'이 겹치지 않게 이름은 위, 숫자는 아래로 나눠 적는다 */
       var vals = [1, 2, 3], names = ['뿔', '구', '기둥'];
+      var fszR = w < 66 ? 6.4 : 7;
+      ctx.font = '700 ' + fszR + 'px Pretendard,sans-serif'; ctx.textAlign = 'center';
+      var topR = fszR + 2, botR = fszR + 3;
       for (var i = 0; i < 3; i++) {
-        var bh = (h - 16) * vals[i] / 3;
-        var bx = w * 0.12 + i * w * 0.28;
+        var bh = Math.max(3, (h - topR - botR) * vals[i] / 3);
+        var bx = w * (0.07 + i * 0.31), bw = w * 0.18;
         ctx.fillStyle = ['#ffb080', '#6edcba', '#8cd0f0'][i];
         ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(bx, h - 10 - bh, w * 0.16, bh, 3); else ctx.rect(bx, h - 10 - bh, w * 0.16, bh);
+        if (ctx.roundRect) ctx.roundRect(bx, h - botR - bh, bw, bh, 3); else ctx.rect(bx, h - botR - bh, bw, bh);
         ctx.fill();
-        ctx.fillStyle = '#6b7d92'; ctx.font = '700 7px Pretendard,sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(names[i] + ' ' + vals[i], bx + w * 0.08, h - 2);
+        ctx.fillStyle = '#6b7d92';
+        ctx.fillText(names[i], bx + bw / 2, fszR + 1);
+        ctx.fillText(String(vals[i]), bx + bw / 2, h - 1);
       }
     } else if (d.kind === 'base') {
-      var s3 = Math.min(w * 0.16, h * 0.26);
+      /* 이름(위·아래)과 '밑면 N개'를 위아래 두 줄로 나눠 겹침을 없앤다 */
+      var narrowB = w < 66;
+      var fszB = narrowB ? 6.6 : 7.2;
+      var s3 = Math.min(w * 0.15, h * 0.24);
+      var lxb = w * (narrowB ? 0.25 : 0.26), rxb = w * (narrowB ? 0.75 : 0.72);
+      ctx.font = '700 ' + fszB + 'px Pretendard,sans-serif'; ctx.textAlign = 'center';
       ctx.strokeStyle = '#59b6e8'; ctx.fillStyle = 'rgba(150,215,245,.4)'; ctx.lineWidth = 1.2;
-      R.shapePath(ctx, 'circle', w * 0.24, h * 0.40, s3); ctx.fill(); ctx.stroke();
-      R.shapePath(ctx, 'circle', w * 0.24, h * 0.72, s3 * 0.7); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#2b6f96'; ctx.font = '700 7px Pretendard,sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('원기둥 밑면 2', w * 0.26, h - 2);
+      R.shapePath(ctx, 'circle', lxb, h * 0.38, s3); ctx.fill(); ctx.stroke();
+      R.shapePath(ctx, 'circle', lxb, h * 0.68, s3 * 0.7); ctx.fill(); ctx.stroke();
       ctx.strokeStyle = '#e0a300'; ctx.fillStyle = 'rgba(255,225,150,.45)';
-      R.shapePath(ctx, 'circle', w * 0.72, h * 0.55, s3 * 0.9); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#a06f00'; ctx.fillText('원뿔 밑면 1', w * 0.72, h - 2);
+      R.shapePath(ctx, 'circle', rxb, h * 0.53, s3 * 0.9); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#2b6f96';
+      ctx.fillText('원기둥', lxb, fszB + 1); ctx.fillText('밑면 2개', lxb, h - 1);
+      ctx.fillStyle = '#a06f00';
+      ctx.fillText('원뿔', rxb, fszB + 1); ctx.fillText('밑면 1개', rxb, h - 1);
     } else if (d.kind === 'diam') {
       ctx.strokeStyle = '#8f7be8'; ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.arc(w * 0.34, h * 0.46, Math.min(w * 0.2, h * 0.32), 0, 6.3); ctx.stroke();
@@ -2036,7 +2062,7 @@
       ctx.setLineDash([]);
     } else if (r.mode === 'slice') {
       $('tc-cap').textContent = '납품할 단면';
-      $('tc-name').textContent = SHAPES[r.target].name;
+      $('tc-name').textContent = sliceShapeName(r, r.target);
       ctx.strokeStyle = '#e0a300'; ctx.fillStyle = 'rgba(255,214,120,.28)'; ctx.lineWidth = 1.6;
       R.shapePath(ctx, r.target, w / 2, h / 2, Math.min(w, h) * 0.40);
       ctx.fill(); ctx.stroke();
@@ -2051,7 +2077,8 @@
       else { ctx.fillRect(w * 0.24, h * 0.52, w * 0.52, h * 0.28); }
     } else {
       $('tc-cap').textContent = '납품할 전개도';
-      $('tc-name').textContent = goalSolidName(r.solid) + (r.area ? ' ' + r.area.answer + 'π' : '');
+      /* 겉넓이 정답(계수)은 접은 뒤 골라야 하므로 주문 카드에 미리 적지 않는다 */
+      $('tc-name').textContent = goalSolidName(r.solid);
       ctx.strokeStyle = '#0b9d7a'; ctx.lineWidth = 1.3; ctx.fillStyle = 'rgba(150,235,205,.3)';
       if (r.solid === 'cylinder') {
         ctx.fillRect(w * 0.24, h * 0.3, w * 0.52, h * 0.2); ctx.strokeRect(w * 0.24, h * 0.3, w * 0.52, h * 0.2);
@@ -2215,7 +2242,7 @@
     $('side-mode-tag').textContent = info.tag;
     var goal = '';
     if (r && r.mode === 'spin') goal = '주문은 <b>' + esc(SOLID_NAME[r.solid] || '') + '</b> — 맞는 평면도형을 돌리세요.';
-    else if (r && r.mode === 'slice') goal = '목표 단면 <b>' + esc(SHAPES[r.target].name) + '</b>을 베어 내세요.';
+    else if (r && r.mode === 'slice') goal = '목표 단면 <b>' + esc(sliceShapeName(r, r.target)) + '</b>을 베어 내세요.';
     else if (r && r.mode === 'pour') goal = '목표는 <b>' + esc(pourGoalName(r)) + '</b>.';
     else if (r && r.mode === 'net') goal = '이번엔 <b>' + esc(goalSolidName(r.solid)) + ' 전개도</b>를 접습니다.';
     $('side-mode').innerHTML = info.desc + (goal ? '<br>' + goal : '');
@@ -2360,7 +2387,9 @@
     var r = ST.round;
     if (!r || ST.phase !== 'work' || ST.ending) return;
     ST.phase = 'fail';
-    registerMiss(r.miss || 'slow');
+    /* 시간 초과는 개념 오해가 아니라 속도 문제 — MISS의 'slow'(작업 시간 초과)로 남긴다.
+       예전에는 r.miss가 늘 있어서 시간 초과도 '뿔 부피 1/3 누락' 같은 오개념으로 집계됐다. */
+    registerMiss('slow');
     ST.combo = 0; setFever(false);
     A.reject();
     sc.shake = 1.2;
@@ -2411,6 +2440,19 @@
     later(judgeSpin, 260);
   }
 
+  /* 받침 유무로 조사를 고른다 — '구'는 구가, '원뿔대'는 원뿔대가, '원기둥'은 원기둥이 */
+  function hasBatchim(word) {
+    var w = String(word || ''); if (!w) return false;
+    var c = w.charCodeAt(w.length - 1);
+    return (c >= 0xAC00 && c <= 0xD7A3) ? ((c - 0xAC00) % 28) !== 0 : false;
+  }
+  function josa(word, withB, withoutB) { return String(word || '') + (hasBatchim(word) ? withB : withoutB); }
+  /* 삼각기둥의 밑면과 합동인 단면은 정삼각형이라 단정하지 않고 '삼각형'으로 부른다 */
+  function sliceShapeName(r, shape) {
+    if (r && r.solid === 'prism' && shape === 'triangle') return '삼각형';
+    return (SHAPES[shape] || {}).name || '';
+  }
+
   function judgeSpin() {
     if (!ST.round || ST.round.mode !== 'spin') return;
     var used = spinPlaneId();
@@ -2421,10 +2463,10 @@
       var wantPlane = null;
       Object.keys(PLANES).forEach(function (k) { if (PLANES[k].solid === ST.round.solid) wantPlane = k; });
       var note = (ST.round.notes && ST.round.notes[produced]) ||
-        ((PLANES[used].name || '') + '을 돌리면 ' + (SOLID_NAME[produced] || '') + '이 나옵니다. ' +
-          (SOLID_NAME[ST.round.solid] || '') + '은 ' + (wantPlane ? PLANES[wantPlane].name : '다른 도형') + '을 돌려야 합니다.');
+        ((PLANES[used].name || '') + '을 돌리면 ' + josa(SOLID_NAME[produced] || '', '이', '가') + ' 나옵니다. ' +
+          josa(SOLID_NAME[ST.round.solid] || '', '은', '는') + ' ' + (wantPlane ? PLANES[wantPlane].name : '다른 도형') + '을 돌려야 합니다.');
       onWrong({
-        title: (PLANES[used].name || '') + ' → ' + (SOLID_NAME[produced] || '') + '이 나왔어요',
+        title: (PLANES[used].name || '') + ' → ' + josa(SOLID_NAME[produced] || '', '이', '가') + ' 나왔어요',
         note: note,
         miss: ST.round.miss || 'spin-plane',
         diag: { kind: 'spin', got: PLANES[used] ? PLANES[used].icon : 'rect', want: wantPlane ? PLANES[wantPlane].icon : 'rect' }
@@ -2460,11 +2502,11 @@
     ST.phase = 'work';
     var r = ST.round;
     if (shape === r.target) {
-      onSuccess({ ok: (SHAPES[shape] || {}).name + ' 단면' });
+      onSuccess({ ok: sliceShapeName(r, shape) + ' 단면' });
     } else {
       var note = (r.notes && r.notes[shape]) || '칼날 방향을 바꿔 다시 세워 보세요.';
       onWrong({
-        title: '단면이 ' + ((SHAPES[shape] || {}).name || '') + '이 나왔어요',
+        title: '단면이 ' + josa(sliceShapeName(r, shape), '이', '가') + ' 나왔어요',
         note: note,
         miss: r.miss,
         diag: { kind: 'cut', solid: r.solid, target: r.target, got: shape }
@@ -2524,7 +2566,11 @@
       var msg;
       if (r.solid === 'cone' && cNeed === 1 && cGot >= 2) msg = '원뿔의 밑면은 <b>1개</b>예요. 밑면 2개는 원기둥입니다.';
       else if (r.solid === 'cylinder' && cNeed === 2 && cGot === 1) msg = '원기둥은 위아래 <b>밑면이 2개</b>. 원 하나가 모자랍니다.';
+      else if (r.solid === 'cylinder' && cGot > cNeed) msg = '원기둥의 밑면은 <b>2개</b>예요. 원이 너무 많습니다.';
+      else if (r.solid === 'cylinder') msg = '원기둥은 밑면 원 2개 + 옆면 직사각형 <b>1장</b>입니다.';
+      else if (r.solid === 'cone') msg = '원뿔은 밑면 원 1개 + 옆면 부채꼴 <b>1장</b>입니다.';
       else if (r.solid === 'prism') msg = '삼각기둥은 삼각형 2장(밑면) + 직사각형 3장(옆면)입니다.';
+      else if (r.solid === 'tetra') msg = '정사면체는 정삼각형 <b>4장</b>입니다.';
       else msg = '조각의 모양과 개수를 다시 세어 보세요.';
       A.wrong();
       onWrong({
@@ -2562,7 +2608,7 @@
         ? (r.diameter ? '지름 ' + r.diameter + '의 반지름은 <b>' + (r.diameter / 2) + '</b>. πr²에는 반지름을 넣어요.' : '반지름을 다시 확인하세요.')
         : '밑면의 개수를 다시 세어 보고, 밑면 + 옆면을 더해 보세요.';
       onWrong({
-        title: pick + 'π 는 아니에요',
+        title: pick + 'π는 아니에요',
         note: msg,
         miss: r.miss,
         diag: { kind: r.miss === 'radius-diameter' ? 'diam' : 'base' }
@@ -2717,7 +2763,7 @@
   function mountCertOf(grade, isNew, tag, bestScore) {
     mountCert({
       tag: tag, grade: grade, score: ST.score,
-      combo: Math.max(1, ST.bestCombo), correct: ST.stats.correct || 0,
+      combo: Math.max(0, ST.bestCombo || 0), correct: ST.stats.correct || 0,
       acc: ST.stats.attempts ? (ST.stats.correct || 0) / ST.stats.attempts : 0,
       best: bestScore == null ? (ST.score || 0) : bestScore, isNew: !!isNew
     });
@@ -2770,15 +2816,18 @@
     var best = ST.save.best;
     var isNew = ST.score > (best.endless || 0);
     if (isNew) { best.endless = ST.score; writeSave(); A.record(); } else A.clear();
-    var rounds = ST.roundIdx;
+    /* 출고한 주문 수로 센다 — roundIdx는 시간 초과로 반송된 주문까지 올라가므로 쓰지 않는다 */
+    var attempts = ST.stats.attempts || 0;
+    var correct = ST.stats.correct || 0;
+    var totalR = Math.max(1, attempts);
     var data = {
-      grade: gradeFor(Math.max(0, rounds), Math.max(1, rounds + 1), ST.stats.misses),
-      accuracy: Math.min(1, rounds / Math.max(1, rounds + 1)),
-      firstTry: rounds, totalRounds: rounds + 1,
-      clearedLabel: '무한 벨트 ' + rounds + '주문',
+      grade: gradeFor(correct, totalR, ST.stats.misses),
+      accuracy: attempts ? correct / attempts : 0,
+      firstTry: correct, totalRounds: totalR,
+      clearedLabel: '무한 벨트 ' + correct + '주문 출고',
       elapsedMs: now() - (ST.stats.startedAt || now()),
       stages: [], misses: missArr(),
-      teacherLine: '무한 벨트 ' + ST.score + '점' + (isNew ? ' — 개인 최고 기록 갱신!' : '') + '. 최고 콤보 ×' + ST.bestCombo + '. 같은 개념을 더 빠르게 다시 쓰는 연습입니다.',
+      teacherLine: '무한 벨트 ' + ST.score + '점' + (isNew ? ' — 개인 최고 기록 갱신!' : '') + '. ' + correct + '주문 출고 · 최고 콤보 ×' + ST.bestCombo + '. 같은 개념을 더 빠르게 다시 쓰는 연습입니다.',
       modeLabel: '무한 벨트 · 콤보 ×' + ST.bestCombo,
       unitLabel: '7단원 · 입체도형의 성질',
       title: '무한 벨트 결과'

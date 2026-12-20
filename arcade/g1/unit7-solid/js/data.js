@@ -128,7 +128,7 @@
           spinNeed: 0.85, miss: 'spin-plane',
           win: '직각삼각형을 세운 쪽(축)에 붙여 돌리면 원뿔이 됩니다. 꼭짓점이 위로.',
           notes: {
-            cylinder: '직사각형을 돌리면 원기둥이에요. 원뿔은 <b>직각삼각형</b>.',
+            cylinder: '직사각형을 돌리면 원기둥이에요. 원뿔은 <b>직각삼각형</b>을 돌립니다.',
             sphere: '반원을 돌리면 구. 원뿔은 <b>직각삼각형</b>을 돌립니다.'
           }
         },
@@ -417,8 +417,8 @@
           spinNeed: 0.95, miss: 'spin-plane',
           win: '직각사다리꼴을 수직인 변(축)에 붙여 돌리면 원뿔대가 됩니다.',
           notes: {
-            cylinder: '직사각형을 돌리면 원기둥. 위가 좁아지려면 <b>직각사다리꼴</b>.',
-            cone: '직각삼각형을 돌리면 꼭짓점이 있는 원뿔. 원뿔대는 위가 잘린 <b>직각사다리꼴</b>.',
+            cylinder: '직사각형을 돌리면 원기둥. 위가 좁은 원뿔대는 <b>직각사다리꼴</b>을 돌립니다.',
+            cone: '직각삼각형을 돌리면 꼭짓점이 있는 원뿔. 원뿔대는 위가 잘린 <b>직각사다리꼴</b>을 돌립니다.',
             sphere: '반원을 돌리면 구. 원뿔대는 <b>직각사다리꼴</b>을 돌립니다.'
           }
         },
@@ -437,7 +437,7 @@
           prompt: '원뿔 컵으로 <b>원기둥에 뿔 하나 분량</b>만 채워 납품하라',
           fillNote: '뿔 하나 = 원기둥의 1/3',
           win: '뿔 하나는 원기둥의 1/3. 세 번 부어야 가득 찹니다.',
-          under: '아직 덜 찼어요. 뿔 하나는 원뿔 컵 1컵입니다.',
+          under: '뿔 하나는 원뿔 <b>1컵</b> — 원기둥의 1/3입니다.',
           over: '넘쳤어요! 뿔 하나는 원기둥의 1/3, 1컵이면 충분합니다.',
           miss: 'cone-third'
         },
@@ -492,10 +492,14 @@
   /* 무한·타임어택 — 이미 배운 개념만, 새 개념 없음 (§2.3)
      hard: true 는 1단계(쉬움) 무한·타임어택에서 빠지는 주문(원뿔대·정육면체 육각형/삼각형). */
   var ENDLESS_POOL = [
-    { mode: 'spin', solid: 'cylinder', planes: SPIN3, miss: 'spin-plane', win: '직사각형 → 원기둥' },
-    { mode: 'spin', solid: 'cone', planes: SPIN3, miss: 'spin-plane', win: '직각삼각형 → 원뿔' },
-    { mode: 'spin', solid: 'sphere', planes: SPIN3, miss: 'spin-plane', win: '반원 → 구' },
-    { mode: 'spin', solid: 'frustum', planes: SPIN4, miss: 'spin-plane', win: '직각사다리꼴 → 원뿔대', hard: true },
+    { mode: 'spin', solid: 'cylinder', planes: SPIN3, miss: 'spin-plane', win: '직사각형 → 원기둥',
+      notes: { cone: '직각삼각형을 돌리면 원뿔이에요. 원기둥은 <b>직사각형</b>을 돌립니다.', sphere: '반원을 돌리면 구가 돼요. 원기둥은 <b>직사각형</b>을 돌립니다.' } },
+    { mode: 'spin', solid: 'cone', planes: SPIN3, miss: 'spin-plane', win: '직각삼각형 → 원뿔',
+      notes: { cylinder: '직사각형을 돌리면 원기둥이에요. 원뿔은 <b>직각삼각형</b>을 돌립니다.', sphere: '반원을 돌리면 구. 원뿔은 <b>직각삼각형</b>을 돌립니다.' } },
+    { mode: 'spin', solid: 'sphere', planes: SPIN3, miss: 'spin-plane', win: '반원 → 구',
+      notes: { cylinder: '직사각형을 돌리면 원기둥이에요. 구는 <b>반원</b>을 돌립니다.', cone: '직각삼각형을 돌리면 원뿔. 구는 <b>반원</b>을 돌립니다.' } },
+    { mode: 'spin', solid: 'frustum', planes: SPIN4, miss: 'spin-plane', win: '직각사다리꼴 → 원뿔대', hard: true,
+      notes: { cylinder: '직사각형을 돌리면 원기둥. 위가 좁은 원뿔대는 <b>직각사다리꼴</b>을 돌립니다.', cone: '직각삼각형을 돌리면 원뿔. 원뿔대는 위가 잘린 <b>직각사다리꼴</b>을 돌립니다.', sphere: '반원을 돌리면 구. 원뿔대는 <b>직각사다리꼴</b>을 돌립니다.' } },
     { mode: 'slice', solid: 'cylinder', target: 'circle', cuts: ROUND_CUTS, miss: 'cut-direction', win: '축에 수직 = 원', notes: {} },
     { mode: 'slice', solid: 'cylinder', target: 'rect', cuts: ROUND_CUTS, miss: 'cut-direction', win: '축을 포함 = 직사각형', notes: {} },
     { mode: 'slice', solid: 'cylinder', target: 'ellipse', cuts: ROUND_CUTS, miss: 'cut-direction', win: '비스듬히 = 타원', notes: {} },
@@ -600,7 +604,7 @@
           notes: {
             rect: '두 모서리를 지나 세로로 자르면 가로가 √2배인 직사각형이에요.',
             triangle: '세 꼭짓점을 지나면 정삼각형. 정사각형은 윗면과 나란히!',
-            hexagon: '여섯 중점을 지나면 정육각형이에요. 그건 2단계 주문입니다.'
+            hexagon: '여섯 중점을 지나면 정육각형이에요. 윗면과 나란히 자르면 정사각형.'
           }
         },
         {

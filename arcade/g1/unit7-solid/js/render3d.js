@@ -466,7 +466,7 @@
         ctx.lineWidth = 1.2;
         ctx.lineJoin = 'round';
         ctx.stroke();
-      } else if (!tiny) {
+      } else if (!tiny && !opts.noStroke) {
         ctx.strokeStyle = rgba(shade(base, 0.55), 0.42 * Math.min(1, alpha + 0.3));
         ctx.lineWidth = 0.8;
         ctx.lineJoin = 'round';
@@ -685,15 +685,24 @@
       ctx.clip();
       var bw = maxX - minX, bh = maxY - minY;
       var gx = minX + bw * 0.32, gy = minY + bh * 0.22, gr = Math.max(8, Math.min(bw, bh) * 0.62);
-      var rg = ctx.createRadialGradient(gx, gy, 1, gx, gy, gr);
-      rg.addColorStop(0, 'rgba(255,255,255,.5)');
-      rg.addColorStop(0.45, 'rgba(255,255,255,.15)');
-      rg.addColorStop(1, 'rgba(255,255,255,0)');
+      /* 광택 그라데이션은 모양이 그대로면 재사용한다 — 전개도 접힘 뒤처럼 매 프레임 그리는 장면에서
+         그라데이션을 새로 만들던 부하를 없앤다 */
+      var rg = faceGrad(ctx, 'hl|' + (gx | 0) + '|' + (gy | 0) + '|' + (gr | 0), function () {
+        var g = ctx.createRadialGradient(gx, gy, 1, gx, gy, gr);
+        g.addColorStop(0, 'rgba(255,255,255,.5)');
+        g.addColorStop(0.45, 'rgba(255,255,255,.15)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        return g;
+      });
       ctx.fillStyle = rg;
       ctx.fillRect(minX, minY, bw, bh);
-      var rg2 = ctx.createRadialGradient(minX + bw * 0.82, minY + bh * 0.86, 1, minX + bw * 0.82, minY + bh * 0.86, gr * 0.7);
-      rg2.addColorStop(0, 'rgba(255,255,255,.28)');
-      rg2.addColorStop(1, 'rgba(255,255,255,0)');
+      var hx2 = minX + bw * 0.82, hy2 = minY + bh * 0.86;
+      var rg2 = faceGrad(ctx, 'hl2|' + (hx2 | 0) + '|' + (hy2 | 0) + '|' + (gr | 0), function () {
+        var g = ctx.createRadialGradient(hx2, hy2, 1, hx2, hy2, gr * 0.7);
+        g.addColorStop(0, 'rgba(255,255,255,.28)');
+        g.addColorStop(1, 'rgba(255,255,255,0)');
+        return g;
+      });
       ctx.fillStyle = rg2;
       ctx.fillRect(minX, minY, bw, bh);
       ctx.restore();

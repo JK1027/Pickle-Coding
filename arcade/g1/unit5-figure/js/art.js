@@ -581,7 +581,7 @@
     if (sc.notParallel) {
       /* B(횡단선과 n의 교점)를 중심으로 살짝 기울인다 — 점 B가 직선 위에 정확히 놓이도록 */
       line(ctx, G, -1.28, ym, 1.28, ym, { color: 'rgba(14,94,102,0.82)', lw: 2.6 });
-      var tilt = 0.055;
+      var tilt = 0.10;      /* 평행하지 않음이 눈에 보이도록 약 4.5° 기울인다 */
       line(ctx, G, -1.28, yn + tilt, 1.28, yn - tilt, { color: 'rgba(14,94,102,0.82)', lw: 2.6 });
     } else {
       line(ctx, G, -1.28, ym, 1.28, ym, { color: 'rgba(14,94,102,0.82)', lw: 2.6 });
@@ -608,7 +608,7 @@
     }
     /* 직선 이름 */
     label(ctx, G, -1.03, ym + 0.085, 'm', '#0d5f66');
-    label(ctx, G, -1.03, yn - 0.095, 'n', '#0d5f66');
+    label(ctx, G, -1.03, yn - (sc.notParallel ? 0.065 : 0.095), 'n', '#0d5f66');
     /* A(위 교차점)의 빛나는 각 — +x 방향과 횡단선 아래쪽 사이 */
     ctx.save();
     var rA = G.R * 0.34;

@@ -453,11 +453,15 @@
     var badge = mode === 'campaign' ? st.badge : (mode === 'timeattack' ? '⏱' : '∞');
     var name = mode === 'campaign' ? st.name : (mode === 'timeattack' ? '60초 타임어택' : '무한 작도');
     el.stage_banner.innerHTML = '<b>' + esc(badge) + '</b><span>' + esc(name) + '</span>';
+    /* 배너는 시작 유예(grace)와 함께 걷힌다 — 예전에는 1.9~2.0초 남아 제한 시간이
+       흐르기 시작한 첫 결정 위를 0.4초 더 덮고 있었다(감소된 동작에서는 1초). */
+    var ms = RM ? 950 : 1600;
+    el.stage_banner.style.animationDuration = Math.max(0.4, ms / 1000 - 0.06) + 's';
     el.stage_banner.classList.remove('on');
     void el.stage_banner.offsetWidth;
     el.stage_banner.classList.add('on');
     clearTimeout(showBanner._t);
-    showBanner._t = setTimeout(function () { el.stage_banner.classList.remove('on'); }, 2000);
+    showBanner._t = setTimeout(function () { el.stage_banner.classList.remove('on'); }, ms);
   }
 
   /* ---------------------------------------------------------------- 미션 */
@@ -1198,8 +1202,20 @@
     var dx = Math.cos(a), dy = Math.sin(a);
     var t = S.t;
     var pulse = 0.62 + 0.38 * Math.sin(t * 7);
-    var ex = G.cx + dx * G.R * 1.45;
-    var ey = G.cy - dy * G.R * 1.45;
+    /* 조준점 자리 — 빔 끝(1.45R)이 패널 밖으로 잘려 조준 고리·십자가 사실상 보이지 않던 것을
+       패널 안쪽 가장자리까지만 뻗게 제한해 어떤 각도에서도 보이게 한다(폰에서는 1.45R가 늘 밖). */
+    var tipR = Math.max(6, G.R * 0.042);
+    var reach = G.R * 1.45;
+    if (dx > 0.0001) reach = Math.min(reach, (G.px + G.pw - G.cx - tipR * 2.0) / dx);
+    else if (dx < -0.0001) reach = Math.min(reach, (G.cx - G.px - tipR * 2.0) / -dx);
+    if (dy > 0.0001) reach = Math.min(reach, (G.cy - G.py - tipR * 2.0) / dy);
+    else if (dy < -0.0001) reach = Math.min(reach, (G.py + G.ph - G.cy - tipR * 2.0) / -dy);
+    reach = Math.max(G.R * 0.5, reach);
+    var ex = G.cx + dx * reach;
+    var ey = G.cy - dy * reach;
+    /* 지금 크리스탈에 딱 붙어 있는지 — 붙으면 조준 고리를 금색으로 바꿔 알려 준다 */
+    var snapC = crystalUnder(S.aim);
+    var locked = !!snapC && !snapC.hit;
 
     ctx.save();
     A.roundRect(ctx, G.px, G.py, G.pw, G.ph, Math.min(G.pw, G.ph) * 0.09);
@@ -1248,19 +1264,26 @@
       }
     }
 
-    /* 4) 조준점 — 고리 + 십자 */
-    var tipR = Math.max(6, G.R * 0.042);
+    /* 4) 조준점 — 고리 + 십자 (크리스탈에 딱 붙으면 금색으로 커진다) */
+    var ring = locked ? tipR * 1.16 : tipR;
     ctx.beginPath();
-    ctx.arc(ex, ey, tipR, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(226,87,111,0.92)';
-    ctx.lineWidth = Math.max(1.8, G.R * 0.010);
+    ctx.arc(ex, ey, ring, 0, Math.PI * 2);
+    ctx.strokeStyle = locked ? 'rgba(214,140,0,0.96)' : 'rgba(226,87,111,0.92)';
+    ctx.lineWidth = Math.max(1.8, G.R * 0.010) * (locked ? 1.35 : 1);
     ctx.stroke();
+    if (locked) {
+      ctx.beginPath();
+      ctx.arc(ex, ey, ring * 1.42, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255,197,61,0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
     ctx.beginPath();
-    ctx.moveTo(ex - tipR * 1.6, ey); ctx.lineTo(ex - tipR * 0.55, ey);
-    ctx.moveTo(ex + tipR * 0.55, ey); ctx.lineTo(ex + tipR * 1.6, ey);
-    ctx.moveTo(ex, ey - tipR * 1.6); ctx.lineTo(ex, ey - tipR * 0.55);
-    ctx.moveTo(ex, ey + tipR * 0.55); ctx.lineTo(ex, ey + tipR * 1.6);
-    ctx.strokeStyle = 'rgba(226,87,111,0.55)';
+    ctx.moveTo(ex - ring * 1.6, ey); ctx.lineTo(ex - ring * 0.55, ey);
+    ctx.moveTo(ex + ring * 0.55, ey); ctx.lineTo(ex + ring * 1.6, ey);
+    ctx.moveTo(ex, ey - ring * 1.6); ctx.lineTo(ex, ey - ring * 0.55);
+    ctx.moveTo(ex, ey + ring * 0.55); ctx.lineTo(ex, ey + ring * 1.6);
+    ctx.strokeStyle = locked ? 'rgba(196,141,0,0.75)' : 'rgba(226,87,111,0.55)';
     ctx.lineWidth = 1.4;
     ctx.stroke();
 
@@ -1738,6 +1761,8 @@
     }
     wrap.addEventListener('pointerup', endPointer);
     wrap.addEventListener('pointercancel', function () { if (S) { S.drag = false; S.dragId = null; } });
+    /* 폰에서 캔버스를 길게 눌러도 컨텍스트 메뉴·선택이 끼어들지 않게 */
+    wrap.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
     el.chips.addEventListener('click', function (e) {
       var b = e.target.closest ? e.target.closest('.chip') : null;

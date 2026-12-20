@@ -280,7 +280,8 @@
 
         aim('빛나는 <b>120°</b>의 맞꼭지각을 조준하라',
           cross(60, 60, 180, '120°'),
-          [OK(270, 0.68), A(120, 0.68, 'vertical-misid'), A(30, 0.66, 'adjacent-as-vertical'), A(210, 0.66, 'adjacent-as-vertical')]),
+          /* 맞꼭지각 자리는 [240°, 360°] — 정답 크리스탈을 그 한가운데(300°)에 둔다 */
+          [OK(300, 0.68), A(120, 0.68, 'vertical-misid'), A(30, 0.66, 'adjacent-as-vertical'), A(210, 0.66, 'adjacent-as-vertical')]),
 
         pick('각이 <b>90°</b>일 때 두 직선의 관계는?',
           { t: 'lines', a1: 0, a2: 90 },

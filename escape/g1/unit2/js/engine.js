@@ -453,6 +453,12 @@
       forceIntro: !opts.resume,
     });
   }
+  function beginJourney(name) {
+    state.name = name || "장부 수선공";
+    Sound.unlockAudio();
+    applySound();
+    startStage(1);
+  }
   function continueGame() {
     const saved = loadSave();
     if (saved) applySaved(saved);
@@ -883,6 +889,8 @@
     if (!box || !slots) return;
     const ids = Object.keys(prog().items || {}).filter((k) => prog().items[k]);
     box.hidden = ids.length === 0;
+    /* 모바일에서 소지품이 보이는 동안에는 토스트를 그 아래로 내린다 */
+    document.body.classList.toggle("has-inv", ids.length > 0);
     slots.innerHTML = "";
     ids.forEach((id) => {
       const d = itemDef(id);
@@ -2932,10 +2940,26 @@
     });
     $("startBtn").addEventListener("click", () => {
       const name = ($("playerName").value || "").trim();
-      state.name = name || "장부 수선공";
-      Sound.unlockAudio();
-      applySound();
-      startStage(1);
+      /* 이어서 할 1단계 기록이 있는데 확인 없이 덮어쓰지 않는다 */
+      if (hasProgress(1) && !stageComplete(1)) {
+        const p1 = prog(1);
+        const room = GAME.stages[1].rooms[Math.min(p1.room || 0, GAME.stages[1].rooms.length - 1)];
+        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "장부 수선공"} · 자물쇠 ${solvedCount(1)}/${GAME.stages[1].rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        Sound.sfx.click();
+        openModal("restartModal");
+        return;
+      }
+      beginJourney(name);
+    });
+    $("restartContinueBtn").addEventListener("click", () => {
+      Sound.sfx.click();
+      closeModal("restartModal");
+      continueGame();
+    });
+    $("restartNewBtn").addEventListener("click", () => {
+      Sound.sfx.click();
+      closeModal("restartModal");
+      beginJourney(($("playerName").value || "").trim());
     });
     $("continueBtn").addEventListener("click", continueGame);
     $("endingBtn").addEventListener("click", () => {

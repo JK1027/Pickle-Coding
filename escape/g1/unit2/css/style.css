@@ -1385,7 +1385,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .title-lead .br-narrow { display: inline; }
 
   .hud { align-items: flex-start; flex-wrap: nowrap; }
-  .hud-left { max-width: 48%; }
+  .hud-left { max-width: 56%; }
   .room-title { font-size: 17px; }
   .room-topic { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .room-kicker { font-size: 8.5px; letter-spacing: .18em; gap: 5px; }
@@ -1468,6 +1468,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
     width: auto; max-width: calc(100% - 164px); align-items: flex-start;
   }
   .toast { max-width: 100%; }
+  /* 소지품이 보일 때는 긴 단서 토스트가 소지품 칸·장치 버튼을 덮지 않게 그 아래로 내린다 */
+  body.has-inv .toasts { top: calc(var(--hud-h, 87px) + 66px); }
 }
 
 @media (max-width: 420px) {
@@ -1478,7 +1480,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 }
 
 @media (max-width: 400px) {
-  .hud-left { max-width: 44%; }
+  .hud-left { max-width: 56%; }
   .progress { width: 74px; }
   .frag-dots { display: none; }
   .field-grid { grid-template-columns: 1fr; }

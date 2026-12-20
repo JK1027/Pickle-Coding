@@ -567,6 +567,10 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .hud .icon-btn{width:28px;height:28px}
   .score{font-size:10.5px}
   .pad-hint{font-size:8.5px}
+  /* 360px에서 첫 신기록(NEW BEST 리본)이 뜨면 인증서 머리글 두 칸이 좁아져
+     'PICKLE ARCADE · UNIT 4'와 '좌표 레이더'가 두 줄씩으로 접히던 것 — 글자를 조금 줄여 한 줄로 */
+  .cert-top{font-size:9px;letter-spacing:.06em}
+  .cert[data-new="1"] .cert-top{padding-right:88px}
 }
 @media (max-height:700px) and (min-width:561px){
   .screen[data-screen="play"] .hud{padding:4px 8px;margin-bottom:3px}

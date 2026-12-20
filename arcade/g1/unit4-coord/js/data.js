@@ -55,6 +55,10 @@
       label: '정비례 그래프를 벗어남',
       note: 'y = ax 위의 점은 y ÷ x = a가 됩니다. y = 3x면 (1, 3), (2, 6)처럼 y가 x의 3배예요.'
     },
+    'on-line': {
+      label: '정비례 그래프 위의 점을 골랐음',
+      note: 'y = ax 위의 점은 y ÷ x = a를 만족해요. "위에 없는 점"을 고를 때도 고른 점의 y ÷ x를 먼저 계산해 보세요.'
+    },
     'off-curve': {
       label: '반비례 그래프를 벗어남',
       note: 'y = a/x 위의 점은 x × y = a가 됩니다. y = 12/x면 (3, 4), (4, 3)처럼 곱이 12예요.'
@@ -249,7 +253,7 @@
         lock('그래프가 <b>원점과 (2, 4)</b>를 지나는 정비례 — 그 직선 위의 점을 짚어라', { type: 'line', a: 2 }, 'off-line', { line: { a: 2 } }),
         lock('정비례 <b>y = −x</b> 그래프 위의 점을 짚어 발사하라', { type: 'line', a: -1 }, 'off-line', { line: { a: -1 } }),
         pick('다음 중 <b>y = 2x</b> 위에 <b>없는</b> 드론은?',
-          [{ p: P(2, 3), ok: true }, { p: P(1, 2), ok: false }, { p: P(2, 4), ok: false }, { p: P(-1, -2), ok: false }], 'off-line'),
+          [{ p: P(2, 3), ok: true }, { p: P(1, 2), ok: false }, { p: P(2, 4), ok: false }, { p: P(-1, -2), ok: false }], 'on-line'),
         lock('<b>y = 3x</b>에서 x = 1일 때의 점에 착륙시켜라', { type: 'point', p: P(1, 3) }, 'off-line')
       ]
     },

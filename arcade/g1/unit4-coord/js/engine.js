@@ -196,6 +196,10 @@
       }
     } catch (e) {}
 
+    /* 타이틀로 돌아오는 길은 여럿이다(인트로 '← 나가기', 인트로에서 Esc, 일시정지 나가기).
+       기록·이어하기 버튼은 paintTitle이 칠하므로, 화면을 바꾸는 이 한곳에서 다시 칠해
+       어떤 길로 돌아와도 방금 깬 기록과 '이어하기'가 바로 보이게 한다. */
+    if (name === 'title') paintTitle();
     window.scrollTo(0, 0);
   }
   function toast(msg) {
@@ -652,8 +656,14 @@
       if (x === gy && y === gx) return 'swap-xy';
       if (x === gx && y === -gy) return 'sign-flip';
       if (x === -gx && y === gy) return 'sign-flip';
-      if ((x === 0 || y === 0) && gx !== 0 && gy !== 0) return 'axis-quadrant';
-      if (gx * gy !== 0 && ((x > 0) !== (gx > 0) || (y > 0) !== (gy > 0))) return 'quadrant-swap';
+      /* 사분면 부호 비교는 사분면·축을 묻는 문항에서만 쓴다 — 정비례·반비례 문항에서
+         '정답과 부호가 다르다'는 이유만으로 '사분면 번호 혼동'을 띄우면 엉뚱한 개념을
+         짚어 준다(예: y = −8/x 문항에서 (4, 2)를 고르면 곡선 밖이라는 말 대신 사분면 설명).
+         그런 문항은 데이터가 정한 오개념 코드(m.code)를 그대로 쓴다. */
+      if (m.code === 'quadrant-swap' || m.code === 'axis-quadrant') {
+        if ((x === 0 || y === 0) && gx !== 0 && gy !== 0) return 'axis-quadrant';
+        if (gx * gy !== 0 && ((x > 0) !== (gx > 0) || (y > 0) !== (gy > 0))) return 'quadrant-swap';
+      }
     }
     return m.code;
   }

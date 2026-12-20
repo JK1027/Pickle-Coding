@@ -230,7 +230,7 @@
       <div class="hint-list" id="hintList"></div>
       <div class="modal-actions">
         <button type="button" class="btn-ghost" data-close>닫기</button>
-        <button type="button" class="btn-primary" id="hintNext">단서 열기</button>
+        <button type="button" class="btn-primary" id="hintNext" data-autofocus>단서 열기</button>
       </div>
     </div>
   </div>
@@ -308,6 +308,25 @@
     </div>
   </div>
 
+  <!-- ══════════════════════════ 처음부터 시작 확인 ══════════════════════════ -->
+  <div class="modal" id="restartModal" role="dialog" aria-modal="true" aria-labelledby="restartTitle">
+    <div class="modal-card">
+      <button type="button" class="close-x" data-close aria-label="닫기">×</button>
+      <div class="modal-head">
+        <div class="modal-icon amber">↺</div>
+        <div>
+          <h3 id="restartTitle">처음부터 시작할까요?</h3>
+          <div class="sub">NEW GAME</div>
+        </div>
+      </div>
+      <p class="modal-lead" id="restartLead">이어서 할 기록이 남아 있습니다. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="restartNewBtn">새로 시작</button>
+        <button type="button" class="btn-primary" id="restartContinueBtn">이어하기</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ══════════════════════════ 2단계 암호 모달 ══════════════════════════ -->
   <div class="modal" id="passwordModal" role="dialog" aria-modal="true" aria-labelledby="passwordTitle">
     <div class="modal-card">
@@ -354,6 +373,6 @@
 
 <script src="./js/data.js?v=25"></script>
 <script src="./js/audio.js?v=10"></script>
-<script src="./js/engine.js?v=24"></script>
+<script src="./js/engine.js?v=25"></script>
 </body>
 </html>

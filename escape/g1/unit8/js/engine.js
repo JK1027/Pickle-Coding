@@ -44,6 +44,14 @@
   let resetTimer = null;
   let resetTick = null;
   let pendingLockTimer = null; /* 세 번 연속 오답 뒤 잠깐 뒤에 뜨는 잠금 — 퍼즐을 닫으면 취소한다 */
+  /* '한 번 더 누르면 지워짐' 예약 상태를 풀어 둔다 (설정 창을 닫으면) */
+  function disarmReset() {
+    clearInterval(resetTick);
+    clearTimeout(resetTimer);
+    resetArmed = false;
+    const b = $("resetBtn");
+    if (b) b.textContent = "진행 기록 지우기";
+  }
   const tr = { timers: [], busy: false };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
@@ -116,7 +124,12 @@
     if (card) card.scrollTop = 0;
     m.classList.add("open");
     Sound.sfx.open();
-    const focusable = m.querySelector("input, button:not(.close-x)");
+    /* 초점은 주 동작부터 — 표시된 버튼(data-autofocus)이 없거나 눌 수 없으면 첫 입력·버튼으로.
+       단서 창에서 초점이 '닫기'에 잡혀 Enter로 창이 닫히던 문제를 막는다. */
+    const pref = m.querySelector("[data-autofocus]");
+    const focusable = (pref && !pref.disabled)
+      ? pref
+      : m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
     if (focusable) setTimeout(() => focusable.focus(), 90);
   }
   function closeModal(m) {
@@ -126,6 +139,8 @@
     Sound.sfx.close();
     /* 퍼즐을 닫았으면 예약된 연속 오답 잠금도 취소한다 — 방 화면 위에 잠금 덮개가 뒤늦게 뜨지 않게 */
     if (el.id === "puzzleModal") { clearTimeout(pendingLockTimer); pendingLockTimer = null; }
+    /* 설정을 닫으면 '한 번 더 누르면 지워짐' 예약도 풀어 둔다 — 다시 열었을 때 예약 상태로 남지 않게 */
+    if (el.id === "settingsModal" && resetArmed) disarmReset();
     /* 닫는 순간 잠금 표시가 남아 화면을 덮지 않게 — 덮개와 pointer-events 잠금을 함께 푼다 */
     const lock = document.querySelector(".pz-lock");
     if (lock) lock.remove();
@@ -2341,7 +2356,10 @@
         actions.className = "puzzle-actions";
         const btn = submitButton("검산하기");
         actions.appendChild(btn); stepWrap.appendChild(actions);
+        /* 정답 뒤 380ms 사이에 두 번 누르면 같은 단계를 두 번 통과해 다음 검산을 건너뛴다 — 한 번만 받는다 */
+        let advancing = false;
         btn.addEventListener("click", () => {
+          if (advancing) return;
           const vals = readFields(stepWrap);
           if (step.fields.some((f) => vals[f.key] === "")) {
             setFeedback(body, "soyul", "빈칸을 채워."); Sound.sfx.wrong(); focusEmptyField(document); return;
@@ -2355,8 +2373,10 @@
           if (!step.fields.every((f) => numEq(vals[f.key], f.answer))) {
             markWrong(room);
             const w = step.wrong || pz.wrong;
-            recordTrap(room, w.who, w.text); Sound.sfx.wrong(); shakeCard(); setFeedback(body, w.who, w.text); focusWrongField(document, pz.fields, vals); return;
+            recordTrap(room, w.who, w.text); Sound.sfx.wrong(); shakeCard(); setFeedback(body, w.who, w.text); focusWrongField(document, step.fields, vals); return;
           }
+          advancing = true;
+          btn.disabled = true;
           Sound.sfx.pickup(); markStep(idx, true); resetStreak(room); idx++; prog().pzStep[room.id] = idx; save(); setTimeout(renderStep, 380);
         });
       } else {
@@ -2448,6 +2468,10 @@
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
     if (used >= room.hints.length) return;
+    /* 빠른 두 번 누르기로 단서가 한 번에 두 개 열리지 않게 — 0.45초 안의 겹침은 무시한다 */
+    const now = Date.now();
+    if (now - revealHint.lastAt < 450) return;
+    revealHint.lastAt = now;
     prog().hints[room.id] = used + 1;
     save();
     Sound.sfx.paper();
@@ -2689,13 +2713,30 @@
       Sound.setSfx(state.sfx);
       syncTitleControls(); Sound.sfx.click(); save();
     });
-    $("startBtn").addEventListener("click", () => {
+    const beginNewStage1 = () => {
       const name = ($("playerName").value || "").trim();
       state.name = name || "이름 없는 기록자";
       Sound.unlockAudio();
       applySound();
       startStage(1);
+    };
+    $("startBtn").addEventListener("click", () => {
+      /* 1단계 기록이 남아 있으면 한 번 더 확인 — 큰 버튼을 잘못 눌러 이어하기 기록이 지워지지 않게 */
+      const p1 = prog(1);
+      const hasStage1 = Object.keys(p1.solved).length > 0 || p1.room > 0 || Object.keys(p1.found).length > 0;
+      if (hasStage1 && !stageComplete(1)) {
+        const sd1 = GAME.stages[1];
+        const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
+        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "이름 없는 기록자"} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        openModal("restartModal");
+        /* 첫 초점은 '새로 시작'보다 '이어하기'에 둔다 */
+        setTimeout(() => { try { $("restartContinueBtn").focus({ preventScroll: true }); } catch (e) {} }, 140);
+        return;
+      }
+      beginNewStage1();
     });
+    $("restartContinueBtn").addEventListener("click", () => { closeModal("restartModal"); continueGame(); });
+    $("restartNewBtn").addEventListener("click", () => { closeModal("restartModal"); beginNewStage1(); });
     $("continueBtn").addEventListener("click", continueGame);
     $("stage2Btn").addEventListener("click", openStage2);
     $("playerName").addEventListener("keydown", (e) => {
@@ -2844,7 +2885,16 @@
         if (intro.active) { endIntro(true); return; }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
-        if (!$("dialogue").classList.contains("hidden")) hideDialogue();
+        if (!$("dialogue").classList.contains("hidden")) {
+          /* Esc = 대사 건너뛰기. 뒤에 이어질 동작(해설·엔딩 전환)이 있으면
+             클릭으로 끝까지 넘긴 것과 같게 그 동작을 이어 준다 */
+          clearInterval(dialogueState.timer);
+          dialogueState.typing = false;
+          if (dialogueState.onDone) {
+            dialogueState.queue = [];
+            finishDialogue();
+          } else hideDialogue();
+        }
         return;
       }
       if (anyModalOpen()) return;

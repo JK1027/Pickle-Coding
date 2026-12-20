@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일차부등식 저울 · 수직선 실험기 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="ax + b □ cx + d에서 양변에 같은 수를 더하기·빼기, 양수·음수 곱하기·나누기를 하며 일차부등식을 단계별로 풀고, 음수를 곱하거나 나누면 부등호가 뒤집히는 이유와 해 구간(열린 원 ○·닫힌 원 ●)을 수직선에서 확인하는 중2 수학도구.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  /* ── 부등식 보드 ─────────────────────────────────────── */
+  .stage-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+  .pill-note.flip{background:#fff4e3;border-color:#f6c37c;color:#b45309}
+  .ineq-board{
+    display:flex;align-items:center;justify-content:center;gap:clamp(8px,2vw,16px);flex-wrap:wrap;
+    background:linear-gradient(160deg,#f4f9ff,#f8fffd);border:1.5px dashed #b7d6f3;border-radius:18px;
+    padding:12px clamp(10px,2.2vw,18px);min-height:72px;
+  }
+  .ineq-board .side{
+    font-family:var(--display);font-size:clamp(24px,3.6vw,34px);line-height:1.25;color:#14345c;
+    letter-spacing:.01em;overflow-wrap:anywhere;min-width:0;
+  }
+  .ineq-sym{
+    display:inline-grid;place-items:center;min-width:1.55em;height:1.55em;padding:0 .16em;border-radius:14px;
+    font-family:var(--sans);font-size:clamp(22px,3.4vw,32px);font-weight:900;color:#fff;line-height:1;
+    background:linear-gradient(160deg,#4d95ec,#1c63bd);box-shadow:0 8px 16px rgba(28,99,189,.28);
+    transform-origin:center;flex:0 0 auto;
+  }
+  .ineq-sym.flipping{animation:symPop .78s cubic-bezier(.2,.8,.2,1)}
+  @keyframes symPop{
+    0%{transform:rotate(-180deg) scale(1.45);background:linear-gradient(160deg,#ffa94d,#e05a12);box-shadow:0 0 0 9px rgba(255,159,67,.22)}
+    55%{transform:rotate(0deg) scale(1.16);background:linear-gradient(160deg,#ffa94d,#e05a12)}
+    100%{transform:rotate(0deg) scale(1)}
+  }
+  .flip-badge{
+    display:flex;gap:8px;align-items:flex-start;margin-top:10px;padding:10px 13px;border-radius:14px;
+    background:linear-gradient(140deg,#fff4e3,#fffaf1);border:1.5px solid #f3bf74;
+    color:#8a4a08;font-size:12.5px;font-weight:800;line-height:1.6;
+  }
+  .flip-badge .fb-ico{font-size:16px;line-height:1.3;flex:0 0 auto}
+  .flip-badge b{color:#c2410c}
+  .flip-badge.pop{animation:badgePop .6s ease}
+  @keyframes badgePop{0%{transform:scale(.94);opacity:.35}55%{transform:scale(1.025)}100%{transform:scale(1);opacity:1}}
+
+  /* ── 연산 버튼 ───────────────────────────────────────── */
+  .op-k-row{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px;align-items:center}
+  .op-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .op-btn{
+    padding:8px 6px;border-radius:11px;border:1px solid #cfe1f8;background:#eef5fe;color:#1a56a3;
+    font-size:12.5px;font-weight:800;line-height:1.25;cursor:pointer;font-family:inherit;
+    transition:transform .18s,background .18s,box-shadow .18s;
+  }
+  .op-btn:hover{background:#e2efff;transform:translateY(-1px)}
+  .op-btn:active{transform:translateY(0)}
+  .op-btn.neg{background:#fff4e6;border-color:#f3cc98;color:#9a4d07}
+  .op-btn.neg:hover{background:#ffedd6}
+  #opK.bad{border-color:#e07b0c;background:#fff7e8}
+  .op-msg{color:#c2410c!important;font-weight:800;margin-top:5px}
+  .op-msg:empty{display:none}
+
+  /* ── 풀이 과정 ───────────────────────────────────────── */
+  .steps-title{
+    font-family:var(--display);font-weight:400;font-size:15.5px;margin:16px 0 7px;color:#162b3a;
+    display:flex;align-items:center;gap:6px;
+  }
+  .steps{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+  .steps li{
+    font-size:12.5px;color:#33576a;background:#f7fbfc;border:1px solid #e3eff4;border-radius:11px;
+    padding:8px 11px;line-height:1.55;display:flex;gap:7px;align-items:baseline;flex-wrap:wrap;
+  }
+  .steps li .no{
+    flex:0 0 auto;width:19px;height:19px;border-radius:50%;display:inline-grid;place-items:center;
+    font-size:10.5px;font-weight:900;color:#fff;background:#1c63bd;transform:translateY(1px);
+  }
+  .steps li .op{font-weight:700;color:#33576a;min-width:0;overflow-wrap:anywhere}
+  .steps li .res{margin-left:auto;font-weight:900;color:#0d3f7a;font-size:13px;min-width:0;overflow-wrap:anywhere}
+  .steps li.is-flip{background:#fff7ec;border-color:#f3d29e}
+  .steps li.is-flip .no{background:#e07b0c}
+  .steps li.is-flip .res{color:#b45309}
+  .flip-tag{
+    flex:0 0 auto;display:inline-flex;align-items:center;font-size:10.5px;font-weight:900;color:#fff;
+    background:#e07b0c;border-radius:999px;padding:1px 7px;line-height:1.5;
+  }
+
+  /* ── 부등호 반전 실험 ────────────────────────────────── */
+  .flip-eq{
+    display:flex;align-items:center;justify-content:center;gap:clamp(8px,1.6vw,14px);flex-wrap:wrap;
+    margin-top:12px;background:#f4f9ff;border:1px dashed #b7d6f3;border-radius:16px;
+    padding:10px 12px;font-family:var(--display);font-size:clamp(21px,3.2vw,28px);color:#14345c;line-height:1.3;
+  }
+  .fq-box{overflow-wrap:anywhere;text-align:center;min-width:0}
+  .fq-op{
+    font-family:var(--sans);font-size:13px;font-weight:900;color:#1c63bd;background:#fff;
+    border:1px solid #cfe1f8;border-radius:999px;padding:4px 11px;white-space:nowrap;
+  }
+  .fq-after{color:#8ea3b5}
+  .fq-after.done{color:#14345c}
+  .fq-after .fsym{display:inline-block;color:#1c63bd;transform-origin:center}
+  .fq-after .fsym.flipping{animation:symSpin .78s cubic-bezier(.2,.8,.2,1)}
+  @keyframes symSpin{
+    0%{transform:rotate(-180deg) scale(1.5);color:#e05a12}
+    55%{transform:rotate(0deg) scale(1.16);color:#e05a12}
+    100%{transform:rotate(0deg) scale(1);color:#e05a12}
+  }
+  .fq-after.flipped{color:#b45309}
+  .fq-after.flipped .fsym{color:#e05a12}
+  .flip-note{
+    margin-top:9px;font-size:12.5px;font-weight:800;color:#33576a;background:#f7fbfc;
+    border:1px solid #e3eff4;border-radius:12px;padding:8px 12px;line-height:1.6;
+  }
+  .flip-note.warn{background:#fff7ec;border-color:#f3d29e;color:#9a4d07}
+  .flip-note.good{background:#eefaf3;border-color:#cdebd9;color:#1a6d47}
+
+  /* ── 수업용 가리기 ───────────────────────────────────── */
+  .masked .answer{color:transparent!important;text-shadow:none!important;background:linear-gradient(#dfeaf0,#dfeaf0);border-radius:7px;user-select:none}
+  .masked .answer *{color:transparent!important}
+
+  @media (max-width:420px){
+    .ineq-board{gap:8px;padding:11px 10px}
+    .ineq-board .side{font-size:22px}
+    .ineq-sym{font-size:21px;border-radius:12px}
+    .op-k-row{grid-template-columns:70px minmax(0,1fr);gap:6px}
+    .op-grid{gap:5px}
+    .op-btn{font-size:12px;padding:8px 4px}
+    .steps li{padding:7px 9px}
+    .steps li .res{margin-left:0;flex-basis:100%;padding-left:26px}
+  }
+</style>
+</head>
+<body data-tool="ineq-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>중2</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#g2" data-crumb-cat data-hub-link>중2</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>일차부등식 저울 · 수직선 실험기</b>
+  </nav>
+
+  <section class="tool-head" data-cat="g2">
+    <span class="tool-head-ico" aria-hidden="true">⚖️</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">중2 · 3단원 · 일차부등식 · 부등식의 성질</span>
+      <h1>일차부등식 저울 · 수직선 실험기</h1>
+      <p>ax + b □ cx + d의 계수와 부등호를 바꾸고, 양변에 같은 수를 더하기·빼기·곱하기·나누기 하며 단계별로 풀어 보세요. 음수를 곱하거나 나누면 부등호가 왜 뒤집히는지, 해가 수직선 위 어느 구간인지 바로 확인할 수 있습니다.</p>
+    </div>
+  </section>
+
+  <main>
+    <!-- ── 1. 단계별 풀이 ─────────────────────────────── -->
+    <section class="lab" aria-label="일차부등식 단계별 풀이 실험">
+      <h2 class="lab-title"><span class="num">1</span> 부등식의 성질로 단계별로 풀기</h2>
+      <p class="lab-sub">부등식을 고르고, 양변에 똑같이 적용할 연산을 눌러 x만 남겨 보세요. 수직선 위 해 구간이 실시간으로 바뀝니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><label for="ineqPreset">부등식 고르기</label></div>
+            <select id="ineqPreset">
+              <option value="0" selected>−2x + 3 &gt; 7</option>
+              <option value="1">3x − 4 ≤ x + 2</option>
+              <option value="2">2x + 5 ≥ 11</option>
+              <option value="3">−3x + 1 &lt; −5</option>
+              <option value="4">5 − x &gt; 2x − 4</option>
+              <option value="5">4x − 7 &lt; 2x + 3</option>
+              <option value="6">−x + 6 ≥ 2</option>
+              <option value="7">3x + 1 &gt; 8</option>
+              <option value="8">6 − 2x ≤ 2x − 2</option>
+              <option value="custom">직접 만들기 — 슬라이더로 계수 조정</option>
+            </select>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">부등호 방향</span></div>
+            <div class="seg" id="symSeg" role="group" aria-label="부등호 방향 선택">
+              <button type="button" data-sym="0" aria-pressed="false">&lt;</button>
+              <button type="button" data-sym="1" aria-pressed="false">≤</button>
+              <button type="button" data-sym="2" aria-pressed="true">&gt;</button>
+              <button type="button" data-sym="3" aria-pressed="false">≥</button>
+            </div>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><label for="aRange">x의 계수 a (왼쪽)</label><span class="val" id="aOut">−2</span></div>
+            <input type="range" id="aRange" min="-5" max="5" step="1" value="-2" aria-label="왼쪽 x의 계수 a">
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="bRange">상수 b (왼쪽)</label><span class="val" id="bOut">3</span></div>
+            <input type="range" id="bRange" min="-12" max="12" step="1" value="3" aria-label="왼쪽 상수 b">
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="cRange">x의 계수 c (오른쪽)</label><span class="val" id="cOut">0</span></div>
+            <input type="range" id="cRange" min="-5" max="5" step="1" value="0" aria-label="오른쪽 x의 계수 c">
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="dRange">상수 d (오른쪽)</label><span class="val" id="dOut">7</span></div>
+            <input type="range" id="dRange" min="-12" max="12" step="1" value="7" aria-label="오른쪽 상수 d">
+          </div>
+
+          <div class="control">
+            <div class="control-head"><label for="opK">양변에 적용할 수 k <span style="font-weight:700;color:var(--muted)">(음수도 됩니다)</span></label></div>
+            <div class="op-k-row">
+              <input type="number" id="opK" min="-10" max="10" step="1" value="3" inputmode="numeric" aria-label="양변에 적용할 수 k">
+              <div class="op-grid">
+                <button type="button" class="op-btn" id="opAdd">＋k 더하기</button>
+                <button type="button" class="op-btn" id="opSub">−k 빼기</button>
+                <button type="button" class="op-btn neg" id="opMul">×k 곱하기</button>
+                <button type="button" class="op-btn neg" id="opDiv">÷k 나누기</button>
+              </div>
+            </div>
+            <p class="hint">k에 <b>−2</b>처럼 음수를 넣고 <b>×k 곱하기</b>·<b>÷k 나누기</b>를 누르면 <b>부등호가 뒤집힙니다</b>.</p>
+            <p class="hint op-msg" id="opMsg" aria-live="polite"></p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">이항해서 정리</span></div>
+            <button type="button" class="btn btn-primary btn-sm" id="moveBtn" style="width:100%">⇄ x항은 왼쪽, 상수는 오른쪽으로</button>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost btn-sm" id="undoBtn">↩ 되돌리기</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="resetBtn">↺ 처음부터</button>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage-tools">
+            <span class="pill-note" id="statePill">시작 상태</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="maskBtn" aria-pressed="false">🙈 해·부등호 가리기</button>
+          </div>
+
+          <div class="ineq-board">
+            <span class="side" id="leftExpr">−2x + 3</span>
+            <span class="ineq-sym" id="ineqSym" aria-label="부등호 크다">&gt;</span>
+            <span class="side" id="rightExpr">7</span>
+          </div>
+
+          <div class="flip-badge" id="flipBadge" role="status" hidden>
+            <span class="fb-ico" aria-hidden="true">⚠️</span>
+            <span id="flipBadgeTxt"></span>
+          </div>
+
+          <div class="stage" style="margin-top:10px">
+            <canvas id="lineCanvas" width="640" height="250" role="img" aria-label="현재 부등식의 해 구간을 나타낸 수직선"></canvas>
+          </div>
+          <p class="stage-note" id="stageNote"></p>
+
+          <div class="readout">
+            <div class="stat accent"><small>현재 해</small><b id="solOut" class="answer">x &lt; −2</b></div>
+            <div class="stat"><small>이항해 정리한 꼴</small><b id="stdOut" class="answer">−2x &gt; 4</b></div>
+            <div class="stat"><small>경계값 (원의 자리)</small><b id="boundOut" class="answer">−2</b></div>
+            <div class="stat"><small>부등호 방향</small><b id="flipOut" style="font-size:13.5px;font-weight:800">그대로</b></div>
+          </div>
+
+          <h3 class="steps-title">📝 풀이 과정</h3>
+          <ol class="steps" id="stepsList"></ol>
+          <div class="formula mini" id="stepsEmpty">아직 조작한 단계가 없습니다. 왼쪽의 연산 버튼을 눌러 부등식의 성질을 한 단계씩 적용해 보세요.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 2. 부등호 반전 실험 ────────────────────────── -->
+    <section class="lab" aria-label="부등호 반전 대칭 실험">
+      <h2 class="lab-title"><span class="num">2</span> 부등호는 왜 뒤집힐까?</h2>
+      <p class="lab-sub">p &lt; q인 두 수에 같은 음수를 곱하면 수직선에서 0을 기준으로 대칭 이동합니다. 큰 쪽이 왼쪽으로 가서 대소가 뒤집히는 것을 애니메이션으로 확인하세요.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><label for="pRange">왼쪽 수 p (작은 수)</label><span class="val" id="pOut">2</span></div>
+            <input type="range" id="pRange" min="-6" max="5" step="1" value="2" aria-label="왼쪽 수 p">
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="qRange">오른쪽 수 q (큰 수)</label><span class="val" id="qOut">5</span></div>
+            <input type="range" id="qRange" min="-5" max="6" step="1" value="5" aria-label="오른쪽 수 q">
+          </div>
+          <div class="control">
+            <div class="control-head"><span class="clabel">양변에 곱할 수 m</span></div>
+            <div class="seg" id="mSeg" role="group" aria-label="양변에 곱할 수 m">
+              <button type="button" data-m="-3" aria-pressed="false">−3</button>
+              <button type="button" data-m="-2" aria-pressed="false">−2</button>
+              <button type="button" data-m="-1" aria-pressed="true">−1</button>
+              <button type="button" data-m="2" aria-pressed="false">2</button>
+              <button type="button" data-m="3" aria-pressed="false">3</button>
+            </div>
+            <p class="hint">음수를 고르면 부등호가 뒤집히고, 양수를 고르면 방향이 그대로예요.</p>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary btn-sm" id="flipRunBtn">🔁 양변에 ×(−1) 하기</button>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost btn-sm" id="flipResetBtn">↺ 예시(2 &lt; 5)로 되돌리기</button>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage">
+            <canvas id="flipCanvas" width="640" height="230" role="img" aria-label="p와 q에 m을 곱했을 때 수직선에서 0을 기준으로 대칭 이동하는 모습"></canvas>
+          </div>
+          <p class="stage-note">회색 빛 점이 원래 자리, 색 점이 옮겨 간 자리입니다. 0을 기준으로 거울처럼 대칭 이동합니다.</p>
+          <div class="flip-eq" aria-live="polite">
+            <span class="fq-box" id="flipBefore">2 &lt; 5</span>
+            <span class="fq-op" id="flipOp">×(−1) →</span>
+            <span class="fq-box fq-after" id="flipAfter">?</span>
+          </div>
+          <div class="flip-note" id="flipNote">아래 버튼을 눌러 대칭 이동을 시작하세요.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li><b>부등식의 성질 ①</b> 양변에 같은 수를 더하거나 빼어도 부등호의 방향은 바뀌지 않습니다. a &lt; b이면 a + c &lt; b + c, a − c &lt; b − c.</li>
+        <li><b>부등식의 성질 ②</b> 양변에 같은 양수를 곱하거나 양수로 나누어도 방향은 그대로입니다. 2 &lt; 5에 ×3을 하면 6 &lt; 15.</li>
+        <li><b>부등식의 성질 ③</b> 양변에 같은 음수를 곱하거나 음수로 나누면 부등호의 방향이 반드시 뒤집힙니다. 2 &lt; 5에 ×(−1)을 하면 −2 &gt; −5 — 수직선에서 0을 기준으로 대칭 이동하면 큰 수가 더 작아지기 때문입니다.</li>
+        <li><b>해의 표시</b> x &gt; k, x ≥ k는 k보다 큰 쪽(오른쪽)으로 색 화살표를 그립니다. k를 포함하지 않는 &gt;·&lt;는 열린 원 ○, 포함하는 ≥·≤는 닫힌 원 ●로 나타냅니다.</li>
+        <li><b>일차부등식 풀이</b> ⑴ x항은 왼쪽, 상수항은 오른쪽으로 이항해 ax &gt; b 꼴로 정리합니다. ⑵ 양변을 x의 계수 a로 나눕니다. 이때 a가 음수면 나누면서 부등호 방향이 뒤집힙니다.</li>
+        <li><b>해·부등호 가리기</b>를 켜면 부등호와 해·경계값이 가려지고 수직선의 해 표시도 숨겨져, 학생에게 먼저 답을 물어볼 수 있습니다.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/g2/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g2/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1130,11 +1130,21 @@
   }
 
   /* ───────────────────────── 공통 피드백 ───────────────────────── */
-  function feedbackBlock(who, text) {
+  /* 대사와 같은 기준으로 화자를 이름 붙인다 — 플레이어(you)의 함정 오답이 "작도의 성"이나 빈칸으로 보이지 않게 */
+  function speakerInfo(who) {
+    if (who === "you") {
+      const hero = GAME.characters[GAME.meta.hero || "dogyeong"] || {};
+      return { name: state.name || GAME.meta.heroName || hero.name || "나", img: hero.img || null };
+    }
     const ch = GAME.characters[who];
-    const name = ch ? ch.name : "작도의 성";
-    const img = ch && ch.img
-      ? `<span class="fb-portrait" style="background-image:url('${ch.img}')"></span>`
+    return { name: ch ? ch.name : "작도의 성", img: ch && ch.img ? ch.img : null };
+  }
+  function speakerName(who) { return speakerInfo(who).name; }
+  function feedbackBlock(who, text) {
+    const sp = speakerInfo(who);
+    const name = sp.name;
+    const img = sp.img
+      ? `<span class="fb-portrait" style="background-image:url('${sp.img}')"></span>`
       : `<span class="fb-mono" aria-hidden="true">${esc((name || "?").slice(0, 1))}</span>`;
     return `<div class="fb" role="status" aria-live="polite">${img}<div class="fb-body"><div class="fb-name">${esc(name)}</div><div class="fb-text">${esc(text)}</div></div></div>`;
   }
@@ -3717,6 +3727,12 @@
     save();
     Sound.sfx.paper();
     openHints();
+    /* 방금 연 단서가 모바일에서 붙박이 버튼 그늘에 가려지지 않게 그 칸까지 올려 준다 */
+    const listEl = $("hintList");
+    const fresh = listEl ? listEl.querySelectorAll(".hint-item")[used] : null;
+    if (fresh) setTimeout(() => {
+      try { fresh.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) { /* 구형 브라우저 */ }
+    }, 140);
   }
 
   /* ───────────────────────── 엔딩 ───────────────────────── */
@@ -3837,7 +3853,7 @@
     tnote.hidden = kind !== "true";
     tnote.innerHTML = `<div class="tn-kicker">이면 · 접힌 도시</div><p>${esc(end.note)}</p>${
       state.traps.length
-        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
+        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(speakerName(t.who))} — ${esc(t.text)}`).join("<br>")}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
         : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">각도는 언제나 검산에서 이깁니다.</span></div>`
     }`;
 

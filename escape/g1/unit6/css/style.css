@@ -712,9 +712,20 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .field.inline-field input { width: 90px; }
 .puzzle-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 4px; }
 .puzzle-actions .btn-primary { width: auto; min-width: 140px; }
+/* 데스크톱에서도 퍼즐 시트가 길면 검산 줄이 카드 아래로 밀려 잘리던 문제 — 모바일과 같이 화면 안에 붙여 둔다 */
+@media (min-width: 721px) {
+  #puzzleModal .puzzle-actions {
+    position: sticky; bottom: -20px; z-index: 4;
+    margin-top: 2px; padding: 10px 0 4px;
+    background: linear-gradient(0deg, #081116 72%, rgba(8,17,22,0));
+  }
+}
 .puzzle-controls { display: flex; gap: 8px; justify-content: space-between; align-items: center; margin-top: 2px; }
 .puzzle-controls .btn-primary { width: auto; min-width: 140px; }
-.fb-host { display: flex; flex-direction: column; gap: 8px; }
+/* 오답 피드백이 나타났다 지워질 때마다 시트 높이가 바뀌면, 모바일 아래 붙이 시트에서 도형·꼭짓점이
+   누르는 순간(pointerdown의 피드백 제거)에 튀어 탭이 빠지거나 다른 꼭짓점이 잡힌다.
+   피드백 자리를 항상 비워 두어 시트 높이를 고정한다. */
+.fb-host { display: flex; flex-direction: column; gap: 8px; min-height: 78px; }
 
 .opt-list { display: flex; flex-direction: column; gap: 8px; }
 .opt {
@@ -1208,6 +1219,9 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .modal-head h3 { font-size: 17px; }
   .modal-icon { width: 36px; height: 36px; font-size: 16px; }
   .modal-actions { position: sticky; bottom: 0; background: linear-gradient(0deg, #081116 70%, transparent); padding-top: 8px; }
+  .puzzle-body .fb-host { min-height: 88px; }
+  /* 단서를 새로 열면 붙박이 버튼에 가리지 않는 자리까지 자동으로 올려 준다 */
+  .hint-item { scroll-margin-bottom: 78px; }
   .puzzle-actions, .puzzle-controls { position: sticky; bottom: 0; background: linear-gradient(0deg, #081116 70%, transparent); padding: 10px 0 2px; }
   /* 붙박이 검산 줄에 마지막 안내문이 가리지 않도록 본문 아래를 비워 둔다 */
   .puzzle-body { padding-bottom: 58px; }

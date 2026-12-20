@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>유리수와 순환소수 실험기 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="분수를 넣으면 약분·분모 소인수분해·세로 나눗셈 나머지 반복으로 유한소수와 순환소수를 판정하고, 순환소수를 방정식 3단계로 분수로 되돌리는 중2 1단원 수업용 수학도구. 판정·분수 결과 가리기 토글 포함.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  /* ── 공통: 점 표기 · 분수 · 가리개 ───────────────────── */
+  .dot-above{position:relative;display:inline-block}
+  .dot-above::after{
+    content:"";position:absolute;left:50%;top:-.04em;width:.16em;height:.16em;border-radius:50%;
+    background:currentColor;transform:translateX(-50%);
+  }
+  .frac{
+    display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;
+    line-height:1.05;margin:0 2px;font-weight:900;font-variant-numeric:tabular-nums;
+  }
+  .frac .num{border-bottom:1.8px solid currentColor;padding:0 4px 1px}
+  .frac .den{padding:1px 4px 0}
+
+  .masked .answer{
+    color:transparent!important;text-shadow:none!important;
+    background:#dfeaf0!important;border-color:#dfeaf0!important;
+    box-shadow:none!important;border-radius:10px;user-select:none;
+  }
+  .masked .answer *,.masked .answer *::after,.masked .answer *::before{
+    color:transparent!important;text-shadow:none!important;
+    background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+  }
+
+  /* ── 가리기 안내 바 ─────────────────────────────────── */
+  .mask-bar{
+    display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;
+    background:#fff;border:1px solid var(--line);border-radius:16px;
+    padding:9px 12px;margin-bottom:14px;box-shadow:0 4px 14px rgba(24,58,99,.05);
+  }
+  .mask-bar.on{background:#f4f9ff;border-color:#b9d7f7}
+  .mask-bar p{margin:0;flex:1 1 220px;min-width:0;font-size:12px;color:var(--ink-2);line-height:1.5}
+  .mask-bar p b{color:#17243a}
+  #maskBtn[aria-pressed="true"],#maskBtn2[aria-pressed="true"]{
+    background:#eef6ff;border-color:#b9d7f7;color:#1c63bd;
+  }
+
+  /* ── 입력 칸 ────────────────────────────────────────── */
+  .frac-inputs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:end}
+  .rec-inputs{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end}
+  .fi{min-width:0}
+  .fi label{display:block;font-size:11.5px;font-weight:800;color:#33495e;margin-bottom:4px;line-height:1.3}
+  .fi input{width:100%}
+  .fi-slash{align-self:end;padding:0 0 7px;font-size:22px;font-weight:900;line-height:1;color:#8aa0b4}
+  .control .hint b{color:#17243a}
+  .control .hint.warn{color:#b35a05}
+  .control .hint u{text-underline-offset:2px}
+
+  /* ── 판정 카드 ──────────────────────────────────────── */
+  .verdict{
+    display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;
+    padding:10px 12px;border-radius:16px;border:1px solid #cfe1f8;
+    background:radial-gradient(120% 160% at 100% 0%,#e4f0ff 0%,rgba(255,255,255,0) 60%),linear-gradient(135deg,#f3f8ff,#ffffff);
+  }
+  .verdict.rec{border-color:#f6deb5;background:radial-gradient(120% 160% at 100% 0%,#fff1d9 0%,rgba(255,255,255,0) 60%),linear-gradient(135deg,#fffaf2,#ffffff)}
+  .v-frac{flex:0 0 auto;min-width:0}
+  .v-frac small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.04em;color:var(--muted);line-height:1.3}
+  .v-frac b{display:block;font-family:var(--display);font-weight:400;font-size:clamp(22px,2.8vw,28px);line-height:1.15;color:#12232f}
+  .v-frac b .frac{font-size:.95em;margin:0 1px;line-height:1.02}
+  .v-arrow{flex:0 0 auto;font-size:20px;font-weight:900;color:#8aa0b4;line-height:1}
+  .v-result{
+    flex:1 1 190px;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 9px;
+    padding:7px 11px;border-radius:13px;background:#fff;border:1px solid #e0edf4;
+  }
+  .v-badge{
+    flex:0 0 auto;display:inline-flex;align-items:center;font-size:11.5px;font-weight:900;
+    letter-spacing:.02em;padding:3px 10px;border-radius:999px;line-height:1.35;white-space:nowrap;
+  }
+  .v-badge.finite{background:#e6f8ef;color:#1a6d47;border:1px solid #bfe6cf}
+  .v-badge.recur{background:#fff1e2;color:#b35a05;border:1px solid #f6d3ad}
+  .v-badge.int{background:#e8f4ff;color:#1c63bd;border:1px solid #cfe1f8}
+  .v-badge.frac{background:#fff1e2;color:#b35a05;border:1px solid #f6d3ad}
+  .v-dec{
+    font-family:var(--display);font-weight:400;font-size:clamp(22px,3vw,29px);line-height:1.25;
+    color:#12232f;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;padding-top:2px;
+  }
+  .v-dec .frac{font-size:.92em;margin:0 1px}
+  .v-sub{
+    flex:1 1 100%;min-width:0;font-size:11.5px;font-weight:700;color:var(--muted);
+    line-height:1.5;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;
+  }
+  .v-sub b{color:#33495e}
+
+  /* ── 풀이 단계 카드 ─────────────────────────────────── */
+  .steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+  .step-card{background:#fff;border:1px solid #e0edf4;border-radius:16px;padding:11px 13px;min-width:0}
+  .step-card.wide{grid-column:1/-1}
+  .step-head{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px}
+  .step-no{
+    width:22px;height:22px;border-radius:8px;display:inline-grid;place-items:center;flex:0 0 auto;
+    font-size:11.5px;font-weight:900;color:#fff;line-height:1;margin-top:1px;
+    background:linear-gradient(150deg,#5aa2f0,#1c63bd);
+  }
+  .step-head h3{font-family:var(--display);font-weight:400;font-size:15px;line-height:1.32;margin:0;color:#17243a;min-width:0}
+  .step-body{font-size:13px;color:var(--ink-2);min-width:0;line-height:1.6}
+  .step-note{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.55}
+  .step-note b{color:#33495e}
+  .step-note.warn{color:#b35a05;font-weight:700}
+  .step-body .frac{font-size:1.25em}
+  .step-text{margin:0;font-size:13px;line-height:1.6}
+
+  .lab.rec .lab-title .num{background:linear-gradient(150deg,#ffb84d,#e07b0c)}
+  .lab.rec .step-no{background:linear-gradient(150deg,#ffb84d,#e07b0c)}
+
+  /* ① 약분 */
+  .eq-line{
+    display:flex;align-items:center;flex-wrap:wrap;gap:3px 8px;
+    font-size:15px;font-weight:800;color:#1e293b;line-height:1.7;font-variant-numeric:tabular-nums;
+  }
+  .eq-line.big{font-family:var(--display);font-weight:400;font-size:clamp(17px,2.2vw,20px);line-height:1.5}
+  .eq-line .eq-paren{font-size:.9em;color:#33495e}
+  .eq-frac{display:inline-flex;align-items:center}
+
+  /* ② 소인수분해 */
+  .pf-eq{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:15px;font-weight:900;color:#1e293b;line-height:1.4;margin-bottom:7px}
+  .pf{display:inline-flex;align-items:flex-start;padding:2px 9px;border-radius:10px;font-size:15px;font-weight:900;line-height:1.35;font-variant-numeric:tabular-nums}
+  .pf sup{font-size:.68em;line-height:1;margin-left:1px}
+  .pf.p25{background:#e8f4ff;border:1.5px solid #b9d7f7;color:#1c63bd}
+  .pf.pother{background:#fff0ec;border:1.5px solid #f2b3a4;color:#b23c2a}
+  .pf-times{color:#8aa0b4;font-weight:900}
+  .pf-legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:11px;font-weight:700;color:var(--muted);margin-top:8px;line-height:1.45}
+  .pf-legend span{display:inline-flex;align-items:center;gap:5px}
+  .pf-legend i{width:10px;height:10px;border-radius:3px;display:inline-block;flex:0 0 auto}
+  .pf-legend i.p25{background:#b9d7f7;border:1px solid #5f9ee8}
+  .pf-legend i.pother{background:#f2b3a4;border:1px solid #d97a66}
+  .factor-verdict{
+    margin-top:8px;padding:7px 10px;border-radius:11px;font-size:13px;font-weight:800;line-height:1.5;
+    background:#f4fbfa;border:1px dashed #bfe4dc;color:#0d5d54;
+  }
+  .factor-verdict.recur{background:#fff7e8;border-color:#f0d09a;color:#a4610a}
+  .factor-verdict.integer{background:#eef6ff;border-color:#cfe1f8;color:#1c63bd}
+
+  /* ③ 세로 나눗셈 */
+  .stage.div-stage{
+    padding:8px 6px 6px;border-radius:14px;border:1px solid #e0edf4;
+    background:linear-gradient(180deg,#fbfdff,#f4f9ff);
+  }
+  .stage.div-stage svg.div-svg{display:block;width:auto;max-width:100%;height:auto;margin:0 auto}
+  .div-svg text{font-family:"Noto Sans KR",system-ui,sans-serif;font-weight:800;font-size:21px;font-variant-numeric:tabular-nums;user-select:none}
+  .div-svg .dv-q{fill:#1c63bd;font-weight:900}
+  .div-svg .dv-dividend{fill:#1e293b;font-weight:900}
+  .div-svg .dv-zero{fill:#64748b}
+  .div-svg .dv-point{fill:#1e293b;font-weight:900}
+  .div-svg .dv-divisor{fill:#0b7a6f;font-weight:900}
+  .div-svg .dv-pd{fill:#1e293b;font-weight:900}
+  .div-svg .dv-prod{fill:#475569}
+  .div-svg .dv-rem{fill:#1e293b;font-weight:900}
+  .div-svg .dv-rem-zero{fill:#1a6d47;font-weight:900}
+  .div-svg .dv-rem-loop{fill:#b35a05;font-weight:900}
+  .div-svg .dv-bracket{stroke:#334155;stroke-width:2.4;stroke-linecap:round}
+  .div-svg .dv-line{stroke:#334155;stroke-width:2;stroke-linecap:round}
+  .div-svg .dv-dotmark{fill:#1c63bd}
+  .div-svg .dv-hl-loop{fill:#fff1e2;stroke:#f0b473;stroke-width:1.6}
+  .div-svg .dv-arc{fill:none;stroke:#e07b0c;stroke-width:2.2;stroke-dasharray:5 4;stroke-linecap:round}
+  .div-svg .dv-arc-label{fill:#b35a05;font-size:12.5px;font-weight:900}
+  .div-svg .dv-more{fill:#64748b;font-weight:900;font-size:19px}
+
+  .rem-chain-wrap{margin-top:9px;background:#f7fbfc;border:1px solid #e3eff4;border-radius:14px;padding:8px 11px 10px}
+  .rc-head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:2px 10px;margin-bottom:6px}
+  .rc-head b{font-family:var(--display);font-weight:400;font-size:14px;color:#17243a;line-height:1.3}
+  .rc-head small{font-size:11px;font-weight:700;color:var(--muted);line-height:1.4}
+  .rem-chain{display:flex;align-items:center;flex-wrap:wrap;gap:4px 1px;font-variant-numeric:tabular-nums}
+  .rc-chip{
+    display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:28px;
+    padding:0 7px;border-radius:10px;background:#fff;border:1.5px solid #cfdfe9;
+    font-size:14px;font-weight:900;color:#1e293b;line-height:1;
+  }
+  .rc-chip.start{background:#eef6ff;border-color:#b9d7f7;color:#1c63bd}
+  .rc-chip.zero{background:#eafaf3;border-color:#93dbba;color:#1a6d47}
+  .rc-chip.loop{background:#fff1e2;border-color:#f0b473;color:#b35a05}
+  .rc-arrow{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:24px;padding:0 1px;line-height:1}
+  .rc-arrow small{font-size:10.5px;font-weight:900;color:#1c63bd;line-height:1}
+  .rc-arrow .arr{font-size:12.5px;font-weight:900;color:#7b93a8;line-height:1;margin-top:-1px}
+  .rc-more{font-size:15px;font-weight:900;color:#7b93a8;padding:0 4px}
+  .rc-loop-tag{flex:1 1 100%;font-size:11.5px;font-weight:900;color:#b35a05;line-height:1.45;margin-top:2px}
+
+  /* ④ 순환소수 → 분수 식 카드 */
+  .eq-steps{display:grid;gap:10px;margin-top:10px}
+  .eq-lines{display:grid;gap:5px}
+  .eq-tag{
+    display:inline-flex;align-items:center;font-size:11px;font-weight:900;letter-spacing:.01em;
+    padding:2px 8px;border-radius:999px;background:#eef6ff;border:1px solid #cfe1f8;color:#1c63bd;line-height:1.4;
+  }
+  .eq-tag.warm{background:#fff5e6;border-color:#f6d3ad;color:#a4610a}
+  .eq-tag.plain{background:#f2f7fb;border-color:#dbe7f1;color:#465a70}
+  .eq-result{
+    display:grid;gap:4px;margin-top:3px;padding:8px 11px;border-radius:12px;
+    background:#f8fbff;border:1px solid #e0edf4;
+  }
+  .eq-note{font-size:12px;color:var(--muted);margin:4px 0 0;line-height:1.55}
+  .eq-note b{color:#33495e}
+  .formula.mini b{color:#0d5d54}
+
+  @media (max-width:860px){
+    .verdict .v-result{flex-basis:170px}
+  }
+  @media (max-width:620px){
+    .steps{grid-template-columns:1fr}
+    .mask-bar{padding:8px 10px}
+    .mask-bar .btn{flex:1 1 auto}
+    .verdict{padding:9px 10px}
+    .v-frac b{font-size:23px}
+    .v-dec{font-size:24px}
+    .step-card{padding:10px 11px}
+  }
+  @media (max-width:400px){
+    .rec-inputs{gap:6px}
+    .frac-inputs{gap:6px}
+    .fi label{font-size:11px}
+    .v-dec{font-size:22px}
+  }
+</style>
+</head>
+<body data-tool="decimal-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>중2</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#g2" data-crumb-cat data-hub-link>중2</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>유리수와 순환소수 실험기</b>
+  </nav>
+
+  <section class="tool-head" data-cat="g2">
+    <span class="tool-head-ico" aria-hidden="true">♾️</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">중2 · 1단원 · 유리수와 순환소수</span>
+      <h1>유리수와 순환소수 실험기</h1>
+      <p>분수 <b>p/q</b>를 넣으면 ① 약분 → ② 분모의 소인수분해 → ③ 세로 나눗셈의 나머지 반복까지 추적해 유한소수·순환소수를 판정하고, 순환소수는 방정식 3단계로 분수에 되돌립니다. <b>판정·분수 결과 가리기</b>로 학생에게 먼저 질문할 수 있습니다.</p>
+    </div>
+  </section>
+
+  <main>
+    <div class="mask-bar" id="maskBar">
+      <button type="button" class="btn btn-ghost btn-sm" id="maskBtn" aria-pressed="false">🙈 판정·분수 결과 가리기</button>
+      <p>칠판에 띄우고 학생에게 먼저 물어볼 때 켜세요. <b>판정·소수 표기·변환 분수 결과</b>가 회색으로 가려지고, 약분·소인수분해·세로 나눗셈 과정은 그대로 보입니다.</p>
+    </div>
+
+    <!-- ══════════ 1. 분수 → 소수 판정 & 세로 나눗셈 ══════════ -->
+    <section class="lab" aria-label="분수에서 소수로 판정 실험">
+      <h2 class="lab-title"><span class="num">1</span> 분수 → 소수: 유한소수일까, 순환소수일까?</h2>
+      <p class="lab-sub">분자와 분모를 직접 넣거나 예시 분수를 고르세요. ① 약분 → ② 분모의 소인수분해 → ③ 세로 나눗셈의 나머지 반복 순서로 판정합니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><span class="clabel">분수 직접 입력</span><span class="val" id="fracOut">3 / 8</span></div>
+            <div class="frac-inputs">
+              <div class="fi">
+                <label for="pInput">분자 p</label>
+                <input type="number" id="pInput" min="0" max="99" step="1" value="3" inputmode="numeric" aria-label="분자 p">
+              </div>
+              <span class="fi-slash" aria-hidden="true">/</span>
+              <div class="fi">
+                <label for="qInput">분모 q</label>
+                <input type="number" id="qInput" min="2" max="60" step="1" value="8" inputmode="numeric" aria-label="분모 q">
+              </div>
+            </div>
+            <p class="hint">분자 0~99, 분모 2~60 사이의 정수요. 범위를 벗어나면 가까운 값으로 맞춰 줍니다.</p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">예시 분수</span></div>
+            <div class="seg" id="fracPresets">
+              <button type="button" data-p="3" data-q="8" aria-pressed="true">3/8</button>
+              <button type="button" data-p="1" data-q="3" aria-pressed="false">1/3</button>
+              <button type="button" data-p="5" data-q="12" aria-pressed="false">5/12</button>
+              <button type="button" data-p="7" data-q="22" aria-pressed="false">7/22</button>
+              <button type="button" data-p="1" data-q="7" aria-pressed="false">1/7</button>
+              <button type="button" data-p="6" data-q="15" aria-pressed="false">6/15</button>
+            </div>
+            <p class="hint">6/15처럼 약분되는 분수는 <b>약분한 분모</b>로 판정해야 해요. 원래 분모에 있는 소인수에 속지 마세요!</p>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="verdict" id="fVerdict">
+            <div class="v-frac"><small>주어진 분수</small><b id="vFrac"></b></div>
+            <span class="v-arrow" aria-hidden="true">→</span>
+            <div class="v-result answer" id="vResult" aria-live="polite"></div>
+          </div>
+
+          <div class="steps">
+            <div class="step-card" id="stepReduce">
+              <div class="step-head"><span class="step-no">1</span><h3>약분 · 기약분수</h3></div>
+              <div class="step-body" id="reduceBody"></div>
+            </div>
+            <div class="step-card" id="stepFactor">
+              <div class="step-head"><span class="step-no">2</span><h3>분모 소인수분해</h3></div>
+              <div class="step-body" id="factorBody"></div>
+            </div>
+            <div class="step-card wide" id="stepDivide">
+              <div class="step-head"><span class="step-no">3</span><h3>세로 나눗셈 · 나머지 반복 추적</h3></div>
+              <div class="step-body">
+                <div class="stage div-stage">
+                  <svg id="divSvg" class="div-svg" viewBox="0 0 320 300" role="img" aria-label="세로 나눗셈"></svg>
+                </div>
+                <p class="stage-note" id="divNote"></p>
+                <div class="rem-chain-wrap">
+                  <div class="rc-head"><b>나머지의 흐름</b><small id="rcNote"></small></div>
+                  <div class="rem-chain" id="remChain" aria-label="나머지 반복 추적"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════ 2. 순환소수 → 분수 변환 ══════════ -->
+    <section class="lab rec" aria-label="순환소수에서 분수로 변환 실험">
+      <h2 class="lab-title"><span class="num">2</span> 순환소수 → 분수: 방정식으로 되돌리기</h2>
+      <p class="lab-sub">정수부·비순환부·순환마디를 넣거나 예시를 고르세요. 10의 거듭제곱을 곱해 소수 부분을 똑같이 만든 뒤 빼서 없앱니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><span class="clabel">순환소수 직접 입력</span><span class="val" id="recOut"></span></div>
+            <div class="rec-inputs">
+              <div class="fi">
+                <label for="intInput">정수부</label>
+                <input type="number" id="intInput" min="0" max="99" step="1" value="0" inputmode="numeric" aria-label="정수부">
+              </div>
+              <div class="fi">
+                <label for="nrInput">비순환부</label>
+                <input type="text" id="nrInput" inputmode="numeric" maxlength="4" value="41" placeholder="없으면 비움" aria-label="비순환부 (소수점 아래, 반복 전)">
+              </div>
+              <div class="fi">
+                <label for="cycInput">순환마디</label>
+                <input type="text" id="cycInput" inputmode="numeric" maxlength="6" value="6" placeholder="예: 6" aria-label="순환마디">
+              </div>
+            </div>
+            <p class="hint" id="recHint">숫자만 입력하세요. 예: 0.41<u>6</u> → 정수부 0 · 비순환부 41 · 순환마디 6. 비순환부는 비워도 됩니다.</p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">예시 순환소수</span></div>
+            <div class="seg" id="recPresets">
+              <button type="button" data-int="0" data-nr="" data-cyc="3" aria-pressed="false">0.<span class="dot-above">3</span></button>
+              <button type="button" data-int="0" data-nr="1" data-cyc="6" aria-pressed="false">0.1<span class="dot-above">6</span></button>
+              <button type="button" data-int="0" data-nr="41" data-cyc="6" aria-pressed="true">0.41<span class="dot-above">6</span></button>
+              <button type="button" data-int="0" data-nr="3" data-cyc="18" aria-pressed="false">0.3<span class="dot-above">1</span><span class="dot-above">8</span></button>
+              <button type="button" data-int="0" data-nr="" data-cyc="142857" aria-pressed="false">0.<span class="dot-above">1</span>4285<span class="dot-above">7</span></button>
+              <button type="button" data-int="2" data-nr="4" data-cyc="5" aria-pressed="false">2.4<span class="dot-above">5</span></button>
+            </div>
+            <p class="hint">점이 찍힌 첫 자리와 끝 자리 사이가 <b>순환마디</b>예요. 0.41<span class="dot-above">6</span>은 0.41666…, 0.3<span class="dot-above">1</span><span class="dot-above">8</span>은 0.31818…입니다.</p>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost btn-sm" id="maskBtn2" aria-pressed="false">🙈 판정·분수 결과 가리기</button>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="verdict rec" id="rVerdict">
+            <div class="v-frac"><small>주어진 순환소수</small><b id="rInput"></b></div>
+            <span class="v-arrow" aria-hidden="true">→</span>
+            <div class="v-result answer" id="rResult" aria-live="polite"></div>
+          </div>
+
+          <div class="eq-steps">
+            <div class="step-card">
+              <div class="step-head"><span class="step-no">1</span><h3>x로 놓기</h3></div>
+              <div class="step-body">
+                <div class="eq-lines" id="eq1"></div>
+                <p class="eq-note">순환마디가 끝없이 이어지는 수를 <b>x</b>라고 놓습니다.</p>
+              </div>
+            </div>
+            <div class="step-card">
+              <div class="step-head"><span class="step-no">2</span><h3>10의 거듭제곱을 곱해 소수 부분 맞추기</h3></div>
+              <div class="step-body">
+                <div class="eq-lines" id="eq2"></div>
+                <p class="eq-note" id="eq2Note"></p>
+              </div>
+            </div>
+            <div class="step-card">
+              <div class="step-head"><span class="step-no">3</span><h3>두 식을 빼서 소수 부분 없애기</h3></div>
+              <div class="step-body">
+                <div class="eq-lines" id="eq3"></div>
+                <p class="eq-note" id="eq3Note"></p>
+              </div>
+            </div>
+          </div>
+          <div class="formula mini" id="denomNote"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li>분수 <b>a/b</b>(b ≠ 0)는 유리수이고, 소수로 나타내면 반드시 <b>유한소수</b> 또는 <b>순환소수</b>가 됩니다.</li>
+        <li><b>판정은 약분한 뒤의 분모</b>로 합니다. 기약분수의 분모를 소인수분해했을 때 <b>소인수가 2와 5뿐</b>이면 유한소수로 나타낼 수 있고, <b>2와 5 이외의 소인수</b>가 있으면 순환소수로 나타낼 수 있습니다.</li>
+        <li>분모가 2<sup>a</sup> × 5<sup>b</sup> 꼴이면 소수점 아래 <b>max(a, b)자리</b>에서 끝납니다. 예) 9/40은 40 = 2³ × 5 → 3자리, 0.225.</li>
+        <li>세로 나눗셈에서 <b>같은 나머지가 다시 나타나면</b> 그 다음 자리부터 몫이 반복됩니다. 나머지는 분모보다 작은 수뿐이므로 언제까지나 반복이 생기지 않을 수는 없습니다.</li>
+        <li>순환소수의 반복되는 숫자 배열을 <b>순환마디</b>라 하고, 첫 자리와 끝 자리 위에 점을 찍어 <b>0.1<span class="dot-above">6</span></b>처럼 나타냅니다. 예) 2/11 = 0.1818… = 0.<span class="dot-above">1</span><span class="dot-above">8</span>.</li>
+        <li>순환소수를 분수로: <b>x</b>를 놓고 양변에 10<sup>n</sup>을 곱한 식과 10<sup>m</sup>을 곱한 식을 만들어 빼면 소수 부분이 사라집니다. 이때 분모는 <b>10<sup>n</sup> − 10<sup>m</sup> = (10<sup>k</sup> − 1) × 10<sup>m</sup></b>(k는 순환마디 자릿수, m은 비순환부 자릿수)입니다.</li>
+        <li>모든 자리가 9인 순환소수는 소수점 아래 자리가 하나 더 많은 유한소수와 같습니다. 예) 0.<span class="dot-above">9</span> = 1, 0.4<span class="dot-above">9</span> = 0.5.</li>
+        <li><b>판정·분수 결과 가리기</b>를 켜면 판정 배지, 소수 표기, 변환된 기약분수가 회색으로 가려집니다. 분수나 순환소수만 보여 주고 학생에게 먼저 답을 묻는 데 씁니다.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/g2/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g2/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

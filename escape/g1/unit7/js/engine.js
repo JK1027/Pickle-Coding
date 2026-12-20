@@ -55,6 +55,18 @@
   }
   const tr = { timers: [], busy: false }; /* 전환 중에는 이동·장치 열기를 무시한다 */
   let pwBusy = false; /* 2단계 암호 연타 방지 */
+  /* 세 번 연속 오답 뒤 예약되는 잠금 — 퍼즐을 닫거나 맞히면 반드시 취소한다 */
+  const briefLock = { armed: 0, tick: 0 };
+  function cancelBriefLock() {
+    clearTimeout(briefLock.armed);
+    clearInterval(briefLock.tick);
+    briefLock.armed = 0; briefLock.tick = 0;
+    const bodyEl = $("puzzleBody");
+    if (!bodyEl) return;
+    const w = bodyEl.querySelector(".pz-lock");
+    if (w) w.remove();
+    bodyEl.classList.remove("locked");
+  }
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
@@ -120,6 +132,8 @@
     Sound.sfx.close();
     /* 설정을 닫으면 '한 번 더 누르면 지워짐' 상태도 풀어 둔다 — 다시 열었을 때 예약 상태로 남지 않게 */
     if (el.id === "settingsModal" && resetArmed) disarmReset();
+    /* 닫은 퍼즐에 남은 연속 오답 잠금 예약·상태는 버린다 — 다시 열었을 때 보이지 않는 잠금에 막히지 않게 */
+    if (el.id === "puzzleModal") cancelBriefLock();
     if (el.id === "explainModal") afterExplanationClosed();
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
@@ -409,9 +423,12 @@
     nudgeRoomId = null;
     state.heldItem = null;
     if (!opts.resume) {
+      const replayDone2 = n === 2 && stageComplete(2);
       state.progress[n] = blankProgress();
       state.elapsed = 0;
-      if (n === 1) state.traps = []; /* 함정 회고는 이번 여정 기준 */
+      /* 함정 회고는 이번 여정 기준 — 1단계를 새로 시작하거나, 끝낸 2단계를 타이틀에서 다시 시작할 때 비운다.
+         1단계 일반 엔딩에서 2단계로 이어 갈 때는 1단계의 함정을 그대로 둔다 */
+      if (n === 1 || replayDone2) state.traps = [];
     }
     /* 이어하기·새 단계 모두 지금부터 새 구간을 센다 (비운 시간 제외) */
     startClock();
@@ -1250,7 +1267,10 @@
     const hot = p.wrongStreak[room.id] >= 3;
     if (hot) p.wrongStreak[room.id] = 0;
     save();
-    if (hot) setTimeout(() => lockBriefly($("puzzleBody")), 1400);
+    if (hot) {
+      clearTimeout(briefLock.armed);
+      briefLock.armed = setTimeout(() => { briefLock.armed = 0; lockBriefly($("puzzleBody")); }, 1400);
+    }
   }
   function resetStreak(room) {
     if (!room) return;
@@ -1273,8 +1293,9 @@
     const t = setInterval(() => {
       left -= 1;
       if (em) em.textContent = String(Math.max(0, left));
-      if (left <= 0) { clearInterval(t); wrap.remove(); bodyEl.classList.remove("locked"); }
+      if (left <= 0) { clearInterval(t); briefLock.tick = 0; wrap.remove(); bodyEl.classList.remove("locked"); }
     }, 1000);
+    briefLock.tick = t;
   }
   function bad(room, who, text, body) {
     markWrong(room);
@@ -1284,6 +1305,7 @@
     if (body) setFeedback(body, who, text);
   }
   function good() {
+    cancelBriefLock(); /* 맞히면 예약된 연속 오답 잠금도 버린다 — 다음 단계가 갑자기 잠기지 않게 */
     resetStreak(currentRoom());
     Sound.sfx.pickup();
   }
@@ -4535,7 +4557,8 @@
 
     document.querySelectorAll(".modal").forEach((m) => {
       m.addEventListener("click", (e) => {
-        if (e.target === m) closeModal(m);
+        /* 퍼즐 시트는 바깥(어두운 배경)을 잘못 눌러도 닫지 않는다 — 적은 값·풀던 단계가 사라지지 않게. 닫기는 X 버튼·Esc로만 */
+        if (e.target === m) { if (m.id !== "puzzleModal") closeModal(m); return; }
         if (e.target.closest("[data-close]")) closeModal(m);
       });
     });

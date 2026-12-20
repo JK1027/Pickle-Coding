@@ -3744,9 +3744,22 @@
   function closeAllModals() {
     document.querySelectorAll(".modal.open").forEach((m) => m.classList.remove("open"));
   }
-  function copyPassword() {
+  function copyPassword(btn) {
     const text = GAME.meta.password;
-    const done = () => toast("암호를 복사했습니다 · " + text);
+    const done = () => {
+      toast("암호를 복사했습니다 · " + text);
+      /* 설정 모달 안에서는 토스트가 모달(z60) 아래(z55)에 가려 보이지 않는다 — 누른 버튼 자체에 표시 */
+      if (btn && btn.tagName === "BUTTON") {
+        if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+        btn.textContent = "복사됨 ✓";
+        btn.classList.add("copied");
+        clearTimeout(btn._copyTimer);
+        btn._copyTimer = setTimeout(() => {
+          btn.textContent = btn.dataset.label;
+          btn.classList.remove("copied");
+        }, 1600);
+      }
+    };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done).catch(fallback);
     } else fallback();
@@ -3890,7 +3903,7 @@
       if ($("setVolVal")) $("setVolVal").textContent = Math.round(state.vol * 100) + "%";
       save();
     });
-    $("showCodeBtn").addEventListener("click", copyPassword);
+    $("showCodeBtn").addEventListener("click", () => copyPassword($("showCodeBtn")));
     $("toTitleBtn").addEventListener("click", () => {
       closeModal("settingsModal");
       save();
@@ -4003,7 +4016,7 @@
     });
     $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
 
-    $("copyCode").addEventListener("click", copyPassword);
+    $("copyCode").addEventListener("click", () => copyPassword($("copyCode")));
     $("passwordSubmit").addEventListener("click", submitPassword);
     $("passwordInput").addEventListener("input", () => {
       $("passwordMsg").textContent = "";

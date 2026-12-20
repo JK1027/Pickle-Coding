@@ -155,7 +155,7 @@
     m.classList.add("open");
     Sound.sfx.open();
     const focusable = m.querySelector("input, button:not(.close-x)");
-    if (focusable) setTimeout(() => focusable.focus(), 90);
+    if (focusable) setTimeout(() => { try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); } }, 90);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
@@ -2043,6 +2043,10 @@
     fallback.innerHTML = '<label class="inline-num">양변 조작 <input type="text" inputmode="text" maxlength="16" placeholder="예: -3, ÷2" aria-label="양변에 할 조작"></label>';
     const fbBtn = ghostButton("양변에 그대로");
     fallback.appendChild(fbBtn);
+    const fbInput = fallback.querySelector("input");
+    if (fbInput) fbInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); fbBtn.click(); }
+    });
     body.insertBefore(fallback, fbBox);
 
     const answerBox = document.createElement("div");

@@ -1189,6 +1189,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   }
   .intro-btn, .toggle, .btn-ghost.small, .seg.small button { min-height: 44px; }
   .inline-num input { min-height: 44px; }
+  .recap summary { min-height: 44px; padding: 12px 0; }
   .settings-row input[type="range"] { height: 44px; }
   .title-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
 
@@ -1400,6 +1401,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 }
 .end-skip:hover { border-color: rgba(224,168,106,.6); color: #ffe0c2; background: rgba(224,168,106,.14); }
 .end-skip span { color: var(--amber); font-size: 10px; }
+@media (max-width: 720px) { .end-skip { min-height: 44px; } }
 /* ═══════════════════════ 장면 프레임 (모바일 세로 · 핫스팟 정합) ═══════════════════════ */
 /* 배경 그림이 실제로 그려지는 사각형.
    넓은 화면에서는 화면 전체, 세로로 긴 화면에서는 잘라내지 않은 한 장면이 들어간다.

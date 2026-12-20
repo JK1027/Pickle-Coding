@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>경우의 수 · 확률 실험기 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="두 주사위·동전·주머니 공 뽑기의 모든 경우를 표로 펼쳐 보고, 사건에 해당하는 칸을 강조해 경우의 수와 확률(기약분수·소수·백분율)을 확인하는 중2 8단원 수학도구. 시행 1·10·100·1,000회 버튼으로 상대도수가 수학적 확률에 수렴하는 대수의 법칙을 실시간 그래프로 실험합니다.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  /* ── 실험실 1 · 경우의 수 표 ─────────────────────────── */
+  .stage-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+  .pill-note.wrap{flex-wrap:wrap;white-space:normal;height:auto;text-align:left;line-height:1.45;max-width:100%;overflow-wrap:anywhere}
+  .seg.five button{flex:1 1 0;min-width:0;padding:8px 4px;font-size:12.5px}
+  .seg.three button{flex:1 1 0;min-width:0;padding:8px 4px;font-size:12.5px}
+  @media (min-width:621px){
+    .readout.six{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+    .readout.six .stat{padding:8px 9px}
+    .readout.six .stat small{font-size:10px;letter-spacing:0}
+    .readout.six .stat b{font-size:15.5px}
+  }
+  #diceBox,#coinBox,#bagBox{display:grid;gap:12px;min-width:0}
+  .grid-caption{display:flex;justify-content:space-between;gap:4px 12px;flex-wrap:wrap;font-size:11.5px;font-weight:800;color:var(--muted);margin:0 2px 6px;line-height:1.45}
+  .grid-caption b{color:#33576a}
+  .outcome-grid{
+    display:grid;gap:4px;background:linear-gradient(170deg,#f3f9ff,#f6fbfa);
+    border:1px solid #dbeaf3;border-radius:16px;padding:8px;align-items:stretch;min-width:0;
+  }
+  .og-corner{min-height:26px}
+  .og-head{
+    display:flex;align-items:center;justify-content:center;gap:2px;min-height:30px;min-width:0;padding:2px;
+    border-radius:9px;background:#e4eff9;color:#2c4a66;font-size:11.5px;font-weight:900;line-height:1.15;
+    text-align:center;font-variant-numeric:tabular-nums;overflow:hidden;
+  }
+  .og-cell{
+    display:flex;align-items:center;justify-content:center;gap:2px;min-height:34px;min-width:0;padding:0 2px;
+    border-radius:9px;background:#fff;border:1.5px solid #e1ecf4;color:#3d566b;
+    font-size:12px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums;overflow:hidden;
+    transition:background .2s,border-color .2s,color .2s,box-shadow .2s;
+  }
+  .og-cell.hit{background:linear-gradient(160deg,#4d95ec,#1c63bd);border-color:#1c63bd;color:#fff;box-shadow:0 4px 10px rgba(28,99,189,.22)}
+  .og-cell.void{background:repeating-linear-gradient(135deg,#f3f6f9 0 5px,#e9eff5 5px 10px);border-style:dashed;border-color:#dbe4ec;color:#9fb0bf;font-weight:900}
+  .og-cell .cf.front{color:#b45309}
+  .og-cell .cf.back{color:#4b6580}
+  .og-cell.hit .cf.front,.og-cell.hit .cf.back{color:#fff}
+  .masked .og-cell.hit{background:#fff;border-color:#e1ecf4;color:#3d566b;box-shadow:none}
+  .masked .og-cell.hit .cf.front{color:#b45309}
+  .masked .og-cell.hit .cf.back{color:#4b6580}
+  .dot{display:inline-block;width:11px;height:11px;border-radius:50%;flex:0 0 auto;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55);vertical-align:-1px}
+  .dot.r{background:#ef5350}
+  .dot.b{background:#3f83e0}
+  .dot.y{background:#f5b301}
+  .og-head .dot,.og-cell .dot{width:10px;height:10px}
+  .og-cell.hit .dot{box-shadow:0 0 0 1.5px rgba(255,255,255,.9)}
+  .ball-pair{display:inline-flex;align-items:center;gap:1px}
+
+  /* 주머니 공 스테퍼 */
+  .stepper{display:grid;grid-template-columns:minmax(0,1fr) 30px 24px 30px;gap:5px;align-items:center}
+  .stepper + .stepper{margin-top:6px}
+  .bag-lab{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;color:#33495e;min-width:0}
+  .step-btn{
+    height:30px;border-radius:9px;border:1px solid #d6e5ee;background:#fff;color:#1c63bd;
+    font-size:15px;font-weight:900;line-height:1;cursor:pointer;font-family:inherit;padding:0;
+    transition:background .15s,border-color .15s;
+  }
+  .step-btn:hover{background:#eef5fe;border-color:#bcd4f2}
+  .step-btn[disabled]{opacity:.35;cursor:not-allowed;background:#fff}
+  .step-val{text-align:center;font-size:14.5px;font-weight:900;color:#14345c;font-variant-numeric:tabular-nums}
+
+  /* 가리기 */
+  .masked .answer{color:transparent!important;text-shadow:none!important;background:linear-gradient(#dfeaf0,#dfeaf0);border-radius:7px;user-select:none}
+  .masked .answer *{color:transparent!important}
+
+  /* ── 실험실 2 · 상대도수 시뮬레이터 ─────────────────── */
+  .sim-event{
+    font-family:var(--display);font-size:16px;line-height:1.35;color:#14345c;
+    background:#fff;border:1.5px dashed #b7d6f3;border-radius:12px;padding:8px 11px;overflow-wrap:anywhere;
+  }
+  .run-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .run-grid .btn{padding:10px 6px;font-size:13px}
+  .recent{display:flex;flex-wrap:wrap;gap:5px;min-height:26px;align-items:center}
+  .recent .empty{font-size:11.5px;color:var(--muted)}
+  .chip{
+    display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:999px;
+    font-size:11.5px;font-weight:800;line-height:1.3;border:1px solid #e0edf4;background:#f7fbfc;color:#52657a;
+    font-variant-numeric:tabular-nums;
+  }
+  .chip.hit{background:#e8f2ff;border-color:#b9d5f7;color:#1a56a3}
+  .chip .mk{font-weight:900}
+  .sim-stage canvas{cursor:default}
+  .stage-tools .pill-note{min-width:0}
+  @media (max-width:420px){
+    .og-cell{min-height:31px;font-size:11.5px;border-radius:8px;padding:0 1px}
+    .og-head{min-height:27px;font-size:10.5px;border-radius:8px;padding:1px}
+    .outcome-grid{gap:3px;padding:6px;border-radius:13px}
+    .seg.five button{font-size:11.5px;padding:8px 2px}
+    .stepper{grid-template-columns:minmax(0,1fr) 28px 22px 28px;gap:4px}
+    .step-btn{height:28px}
+  }
+</style>
+</head>
+<body data-tool="prob-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>중2</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#g2" data-crumb-cat data-hub-link>중2</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>경우의 수 · 확률 실험기</b>
+  </nav>
+
+  <section class="tool-head" data-cat="g2">
+    <span class="tool-head-ico" aria-hidden="true">🎲</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">중2 · 8단원 · 경우의 수와 확률</span>
+      <h1>경우의 수 · 확률 실험기</h1>
+      <p>두 주사위·동전·주머니 공 뽑기에서 일어나는 모든 경우를 표로 펼쳐 보고, 사건에 해당하는 칸을 세어 <b>확률 = (사건의 경우의 수) ÷ (전체 경우의 수)</b>를 기약분수·소수·백분율로 확인하세요. 시행 버튼으로 실제 실험을 누적하면 상대도수가 수학적 확률에 다가가는 모습을 그래프로 볼 수 있습니다.</p>
+    </div>
+  </section>
+
+  <main>
+    <!-- ── 실험실 1 ─────────────────────────────────────── -->
+    <section class="lab" aria-label="경우의 수 표와 사건의 확률">
+      <h2 class="lab-title"><span class="num">1</span> 경우의 수 표 &amp; 사건의 확률</h2>
+      <p class="lab-sub">실험과 사건을 고르면 모든 경우를 표로 펼칩니다. 사건에 해당하는 칸이 파랗게 강조되고, 경우의 수와 확률이 바로 계산됩니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><span class="clabel">실험 고르기</span></div>
+            <div class="seg" id="expSeg" role="group" aria-label="경우의 수 실험 고르기">
+              <button type="button" data-exp="dice" aria-pressed="true">🎲 두 주사위</button>
+              <button type="button" data-exp="coin" aria-pressed="false">🪙 동전</button>
+              <button type="button" data-exp="bag" aria-pressed="false">🔴 주머니 공</button>
+            </div>
+          </div>
+
+          <!-- 두 주사위 -->
+          <div id="diceBox">
+            <div class="control">
+              <div class="control-head"><span class="clabel">사건 종류</span></div>
+              <div class="seg five" id="diceCatSeg" role="group" aria-label="두 주사위 사건 종류">
+                <button type="button" data-cat="sum" aria-pressed="true">합</button>
+                <button type="button" data-cat="diff" aria-pressed="false">차</button>
+                <button type="button" data-cat="prod" aria-pressed="false">곱</button>
+                <button type="button" data-cat="prime" aria-pressed="false">소수</button>
+                <button type="button" data-cat="mult" aria-pressed="false">배수</button>
+              </div>
+            </div>
+
+            <div class="control" id="diceSumCtrl">
+              <div class="control-head"><span class="clabel">합의 조건</span></div>
+              <div class="seg three" id="diceRelSeg" role="group" aria-label="합의 조건">
+                <button type="button" data-rel="=" aria-pressed="true">= 같다</button>
+                <button type="button" data-rel="<=" aria-pressed="false">≤ 이하</button>
+                <button type="button" data-rel=">=" aria-pressed="false">≥ 이상</button>
+              </div>
+              <div class="control-head" style="margin:8px 0 2px"><label for="diceSumRange">기준이 되는 합</label><span class="val" id="diceSumOut">7</span></div>
+              <input type="range" id="diceSumRange" min="2" max="12" step="1" value="7" aria-label="기준이 되는 합">
+            </div>
+
+            <div class="control" id="diceDiffCtrl" hidden>
+              <div class="control-head"><label for="diceDiffRange">두 눈의 차 (큰 수 − 작은 수)</label><span class="val" id="diceDiffOut">2</span></div>
+              <input type="range" id="diceDiffRange" min="0" max="5" step="1" value="2" aria-label="두 눈의 차">
+              <p class="hint">차가 <b>0</b>이면 두 눈이 같은 경우(더블)입니다.</p>
+            </div>
+
+            <div class="control" id="diceProdCtrl" hidden>
+              <div class="control-head"><label for="diceProdRange">두 눈의 곱</label><span class="val" id="diceProdOut">12</span></div>
+              <input type="range" id="diceProdRange" min="1" max="36" step="1" value="12" aria-label="두 눈의 곱">
+              <p class="hint">7처럼 두 주사위 눈의 곱으로 나오지 않는 수도 넣어 볼 수 있습니다.</p>
+            </div>
+
+            <div class="control" id="dicePrimeCtrl" hidden>
+              <div class="control-head"><span class="clabel">사건: 두 눈의 합이 소수</span></div>
+              <p class="hint" style="margin-top:0">두 주사위 눈의 합은 2부터 12까지입니다. 그중 소수는 <b>2, 3, 5, 7, 11</b>입니다. (1은 소수가 아닙니다.)</p>
+            </div>
+
+            <div class="control" id="diceMultCtrl" hidden>
+              <div class="control-head"><span class="clabel">두 눈의 합이 몇의 배수인가요?</span></div>
+              <div class="seg five" id="diceMultSeg" role="group" aria-label="두 눈의 합의 배수">
+                <button type="button" data-mult="2" aria-pressed="false">2의 배수</button>
+                <button type="button" data-mult="3" aria-pressed="true">3의 배수</button>
+                <button type="button" data-mult="4" aria-pressed="false">4의 배수</button>
+                <button type="button" data-mult="5" aria-pressed="false">5의 배수</button>
+                <button type="button" data-mult="6" aria-pressed="false">6의 배수</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 동전 -->
+          <div id="coinBox" hidden>
+            <div class="control">
+              <div class="control-head"><span class="clabel">동전 개수</span></div>
+              <div class="seg" id="coinCountSeg" role="group" aria-label="동전 개수">
+                <button type="button" data-count="2" aria-pressed="true">동전 2개</button>
+                <button type="button" data-count="3" aria-pressed="false">동전 3개</button>
+              </div>
+            </div>
+            <div class="control">
+              <div class="control-head"><span class="clabel">앞면 개수의 조건</span></div>
+              <div class="seg three" id="coinRelSeg" role="group" aria-label="앞면 개수의 조건">
+                <button type="button" data-rel="=" aria-pressed="true">= 같다</button>
+                <button type="button" data-rel=">=" aria-pressed="false">≥ 이상</button>
+                <button type="button" data-rel="<=" aria-pressed="false">≤ 이하</button>
+              </div>
+              <div class="control-head" style="margin:8px 0 2px"><label for="coinKRange">앞면 개수</label><span class="val" id="coinKOut">2개</span></div>
+              <input type="range" id="coinKRange" min="0" max="2" step="1" value="2" aria-label="앞면 개수">
+              <p class="hint">동전마다 앞면·뒷면 2가지씩! 모양이 아니라 <b>앞·뒤의 순서</b>까지 구별해 셉니다.</p>
+            </div>
+          </div>
+
+          <!-- 주머니 공 -->
+          <div id="bagBox" hidden>
+            <div class="control">
+              <div class="control-head"><span class="clabel">주머니 속 공의 개수</span><span class="val">전체 <span id="bagTotalOut">4</span>개</span></div>
+              <div class="stepper">
+                <span class="bag-lab"><i class="dot r" aria-hidden="true"></i>빨간 공</span>
+                <button type="button" class="step-btn" data-color="r" data-d="-1" aria-label="빨간 공 1개 줄이기">−</button>
+                <b class="step-val" id="bagROut">2</b>
+                <button type="button" class="step-btn" data-color="r" data-d="1" aria-label="빨간 공 1개 늘리기">＋</button>
+              </div>
+              <div class="stepper">
+                <span class="bag-lab"><i class="dot b" aria-hidden="true"></i>파란 공</span>
+                <button type="button" class="step-btn" data-color="b" data-d="-1" aria-label="파란 공 1개 줄이기">−</button>
+                <b class="step-val" id="bagBOut">1</b>
+                <button type="button" class="step-btn" data-color="b" data-d="1" aria-label="파란 공 1개 늘리기">＋</button>
+              </div>
+              <div class="stepper">
+                <span class="bag-lab"><i class="dot y" aria-hidden="true"></i>노란 공</span>
+                <button type="button" class="step-btn" data-color="y" data-d="-1" aria-label="노란 공 1개 줄이기">−</button>
+                <b class="step-val" id="bagYOut">1</b>
+                <button type="button" class="step-btn" data-color="y" data-d="1" aria-label="노란 공 1개 늘리기">＋</button>
+              </div>
+              <p class="hint">전체 공은 <b>2개 이상 6개 이하</b>가 되게 맞춥니다. 색마다 공에 번호를 붙여 서로 다른 공으로 셉니다.</p>
+            </div>
+            <div class="control">
+              <div class="control-head"><span class="clabel">뽑는 방법 (2번 뽑기)</span></div>
+              <div class="seg" id="bagModeSeg" role="group" aria-label="복원 여부">
+                <button type="button" data-repl="1" aria-pressed="true">복원</button>
+                <button type="button" data-repl="0" aria-pressed="false">비복원</button>
+              </div>
+              <p class="hint"><b>복원</b>: 꺼낸 공을 다시 넣고 2번째 공을 뽑습니다. <b>비복원</b>: 다시 넣지 않고 2번째 공을 뽑습니다.</p>
+            </div>
+            <div class="control">
+              <div class="control-head"><label for="bagEventSel">사건 고르기</label></div>
+              <select id="bagEventSel">
+                <option value="same">두 공의 색이 같다</option>
+                <option value="diff">두 공의 색이 다르다</option>
+                <option value="red" selected>빨간 공이 나온다 (적어도 1개)</option>
+                <option value="blue">파란 공이 나온다 (적어도 1개)</option>
+                <option value="yellow">노란 공이 나온다 (적어도 1개)</option>
+                <option value="notRed">빨간 공이 나오지 않는다</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage-tools">
+            <span class="pill-note wrap" id="expPill">🎲 두 주사위 · 합 = 7</span>
+            <button type="button" class="btn btn-ghost btn-sm" id="maskBtn" aria-pressed="false">🙈 확률·경우의 수 가리기</button>
+          </div>
+
+          <div class="grid-caption">
+            <span id="gridCaption">행: 첫째 주사위 · 열: 둘째 주사위 · 칸: 두 눈의 합</span>
+            <span>칸 하나 = 경우 한 가지</span>
+          </div>
+          <div class="outcome-grid" id="outcomeGrid" role="group" aria-label="경우의 수 표"></div>
+          <p class="stage-note" id="stageNote"></p>
+
+          <div class="readout six">
+            <div class="stat accent"><small>사건의 경우의 수</small><b id="stHit" class="answer">6가지</b></div>
+            <div class="stat"><small>전체 경우의 수</small><b id="stTotal" class="answer">36가지</b></div>
+            <div class="stat good"><small>확률 (기약분수)</small><b id="stFrac" class="answer">1/6</b></div>
+            <div class="stat"><small>소수</small><b id="stDec" class="answer">≈ 0.1667</b></div>
+            <div class="stat"><small>백분율</small><b id="stPct" class="answer">≈ 16.67%</b></div>
+            <div class="stat"><small>여사건 (1 − P)</small><b id="stComp" class="answer">5/6</b></div>
+          </div>
+
+          <div class="formula" id="formula" aria-live="polite">P(두 눈의 합이 7) = <span class="answer">6 ÷ 36 = 1/6 ≈ 0.1667 (16.67%)</span></div>
+          <div class="formula mini answer" id="outcomeList">사건에 해당하는 경우 (6가지): (1, 6), (2, 5), (3, 4), (4, 3), (5, 2), (6, 1)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── 실험실 2 ─────────────────────────────────────── -->
+    <section class="lab" aria-label="시행 횟수와 상대도수 수렴 시뮬레이터">
+      <h2 class="lab-title"><span class="num">2</span> 시행 횟수와 상대도수 — 대수의 법칙</h2>
+      <p class="lab-sub">위 실험실 1에서 고른 실험과 사건을 실제로 무작위 시행합니다. 버튼을 누를 때마다 시행이 누적되고, 상대도수(실험값)가 수학적 확률(이론값 점선)에 가까워지는지 그래프로 확인하세요.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><span class="clabel">지금 시행하는 실험·사건</span></div>
+            <div class="sim-event" id="simEvent">🎲 두 주사위 · 합 = 7</div>
+            <p class="hint">실험이나 사건을 바꾸면 시행 기록이 초기화됩니다.</p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">시행하기 (누를 때마다 누적)</span></div>
+            <div class="run-grid" id="runGrid" role="group" aria-label="시행 횟수">
+              <button type="button" class="btn btn-primary btn-sm run-btn" data-n="1">＋1회</button>
+              <button type="button" class="btn btn-primary btn-sm run-btn" data-n="10">＋10회</button>
+              <button type="button" class="btn btn-primary btn-sm run-btn" data-n="100">＋100회</button>
+              <button type="button" class="btn btn-primary btn-sm run-btn" data-n="1000">＋1,000회</button>
+            </div>
+            <p class="hint">실제 주사위·동전·공 뽑기를 무작위로 시행합니다. 최대 100,000회까지 누적할 수 있습니다.</p>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost btn-sm" id="simReset">↺ 시행 초기화</button>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">마지막 10회 시행 결과</span></div>
+            <div class="recent" id="recentOut"><span class="empty">아직 시행 결과가 없습니다.</span></div>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage-tools">
+            <span class="pill-note wrap" id="simPill">시행 0회</span>
+            <span class="pill-note wrap" id="theoryPill">수학적 확률 1/6 (≈ 16.67%)</span>
+          </div>
+          <div class="stage sim-stage">
+            <canvas id="simCanvas" width="700" height="340" role="img" aria-label="시행 횟수에 따른 상대도수 꺾은선 그래프"></canvas>
+          </div>
+          <p class="stage-note">가로축은 시행 횟수(로그 눈금), 세로축은 상대도수입니다. 주황 점선이 수학적 확률, 파란 선이 실제 시행의 상대도수입니다.</p>
+
+          <div class="readout">
+            <div class="stat accent"><small>전체 시행 횟수</small><b id="simN">0회</b></div>
+            <div class="stat"><small>사건이 일어난 횟수</small><b id="simHit">0회</b></div>
+            <div class="stat good"><small>상대도수 (실험값)</small><b id="simRel">—</b></div>
+            <div class="stat"><small>수학적 확률 (이론)</small><b id="simTheory">1/6</b></div>
+            <div class="stat warn"><small>차이 |실험 − 이론|</small><b id="simDiff">—</b></div>
+          </div>
+          <div class="formula mini" id="simNote" aria-live="polite">아직 시행하지 않았습니다. ＋1회·＋10회·＋100회·＋1,000회 버튼으로 실제 무작위 시행을 시작하세요.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li><b>경우의 수</b>는 어떤 사건이 일어나는 모든 경우를 <b>빠짐없이, 겹치지 않게</b> 세는 것입니다. 표로 펼치면 칸 하나하나가 경우 한 가지가 됩니다.</li>
+        <li><b>확률의 뜻</b>: 모든 경우가 똑같이 일어날 가능성이 있을 때 P(A) = (사건 A의 경우의 수) ÷ (전체 경우의 수)입니다. 주사위 두 개는 6×6=36가지, 동전 3개는 2×2×2=8가지입니다.</li>
+        <li><b>확률의 성질</b>: 확률은 항상 0 이상 1 이하입니다. 반드시 일어나는 사건의 확률은 1, 절대 일어나지 않는 사건(경우의 수가 0)의 확률은 0입니다.</li>
+        <li><b>여사건</b>: 사건 A가 일어나지 않는 사건을 여사건이라 하고 P(A<sup>c</sup>) = 1 − P(A)입니다. 합이 7일 확률이 1/6이면 합이 7이 아닐 확률은 5/6입니다.</li>
+        <li><b>주머니 공 뽑기</b>: 복원은 꺼낸 공을 다시 넣으므로 N×N가지, 비복원은 다시 넣지 않으므로 N×(N−1)가지입니다. 같은 색 공이라도 공마다 번호를 붙여 세면 모든 칸의 가능성이 같아집니다.</li>
+        <li><b>대수의 법칙</b>: 시행 횟수가 적을 때 상대도수는 들쭉날쭉하지만, 횟수를 늘릴수록 수학적 확률에 가까워집니다. 그래프에서 파란 선이 주황 점선에 다가가는지 확인해 보세요.</li>
+        <li><b>가리기</b>를 켜면 사건 칸 강조와 경우의 수·확률 답이 가려지고 표의 칸만 남습니다. 칠판에 표만 띄우고 학생에게 먼저 물어볼 수 있습니다.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/g2/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g2/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

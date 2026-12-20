@@ -1083,6 +1083,9 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .rack-weight .w-val { font-size: 14px; }
 .rack-weight.neg { border-color: rgba(91,142,224,.4); background: linear-gradient(180deg, #1c2a42, #101827); color: #d7e4ff; }
 .rack-weight.used { opacity: .25; filter: saturate(.3); transform: translateY(3px); }
+/* 저울이 수평이 된 뒤에는 남은 추도 눌러지지 않는다 — 흐리게 보여 잠김을 알린다 */
+.rack-weight:disabled:not(.used) { opacity: .45; cursor: default; }
+.weight-chip:disabled { cursor: default; }
 .scale-stage.level .pan-bowl { box-shadow: 0 0 26px rgba(127,214,196,.45), inset 0 2px 4px rgba(255,255,255,.18); }
 .scale-stage.level .beam::before { box-shadow: 0 0 22px rgba(127,214,196,.4); }
 

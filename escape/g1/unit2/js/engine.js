@@ -2388,6 +2388,7 @@
 
     let plus = [];
     let angle = 0;
+    let locked = false; /* 수평이 되면 추를 더 못 옮긴다 — 접시가 다시 기우는데 ‘수평’이라는 문구가 남지 않게 */
 
     function sumPlus() { return plus.reduce((s, w) => s + w.value, 0); }
     function paint() {
@@ -2415,7 +2416,9 @@
         chip.className = "weight-chip on" + (w.value < 0 ? " neg" : "");
         chip.innerHTML = `${esc(w.id)} <b>${signed(w.value)}</b>`;
         chip.setAttribute("aria-label", `${w.id} 추를 +쪽에서 내리기`);
+        chip.disabled = locked;
         chip.addEventListener("click", () => {
+          if (locked) return;
           Sound.sfx.metal();
           plus = plus.filter((x) => x.id !== w.id);
           paint();
@@ -2433,7 +2436,7 @@
         b.className = "rack-weight" + (w.value < 0 ? " neg" : "");
         const on = plus.some((x) => x.id === w.id);
         b.classList.toggle("used", on);
-        b.disabled = on;
+        b.disabled = on || locked;
         b.innerHTML = `<span class="w-id">${esc(w.id)}</span><span class="w-val">${signed(w.value)}</span>`;
         b.setAttribute("aria-label", `${w.id} 추 ${signed(w.value)}를 +쪽에 올리기`);
         b.addEventListener("click", () => {
@@ -2475,6 +2478,9 @@
     });
 
     function showAfter(s) {
+      locked = true;
+      paint();
+      paintRack();
       afterBox.innerHTML = "";
       const q = document.createElement("div");
       q.className = "puzzle-question small";
@@ -2947,6 +2953,8 @@
         $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "장부 수선공"} · 자물쇠 ${solvedCount(1)}/${GAME.stages[1].rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
         Sound.sfx.click();
         openModal("restartModal");
+        /* Enter를 잘못 눌러 기록이 지워지지 않게, 기본 초점은 안전한 ‘이어하기’에 둔다 */
+        setTimeout(() => { try { $("restartContinueBtn").focus(); } catch (e) {} }, 100);
         return;
       }
       beginJourney(name);

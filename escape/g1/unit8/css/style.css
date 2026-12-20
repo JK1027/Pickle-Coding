@@ -1445,3 +1445,33 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .title-hint { display: none; }
   .title-foot { padding: 6px 18px; font-size: 9.5px; }
 }
+
+/* ═══════════════════════ hidden 속성이 CSS display에 덮이지 않게 ═══════════════════════
+   .settings-row{display:flex}가 [hidden]을 무시해, 2단계를 열기 전에도 설정에 '2단계 암호' 행과
+   자리표시자(DOOR8-000)가 보이던 문제. */
+[hidden] { display: none !important; }
+
+/* ═══════════════════════ 터치 영역 44px 하한 (손가락 입력 환경) ═══════════════════════
+   핫스팟·HUD 버튼과 같은 기준으로 인트로·타이틀 토글·시트 닫기·표 칸·축 버튼·엔딩 버튼도
+   손가락에 맞춘다. */
+@media (max-width: 720px), (pointer: coarse) {
+  .intro-btn, .toggle, .seg.small button { min-height: 44px; }
+  .icon-btn { min-width: 44px; min-height: 44px; justify-content: center; }
+  .close-x { width: 44px; height: 44px; }
+  .modal-head { padding-right: 42px; }
+  .guide-fab, .stage.scene-fit .guide-fab { width: 44px; height: 44px; }
+  .puzzle-fab { min-height: 44px; }
+  .nav-arrow { width: 44px; }
+  .field input, .name-input, .big-field input, .door input, .axis-num input, .inline-num input { min-height: 44px; }
+  .btn-ghost.small, .btn-primary.small { min-height: 44px; }
+  .mini-code { min-height: 44px; padding: 10px 12px; }
+  .cell-btn { min-height: 44px; padding: 8px 8px; }
+  .opt-list.compact .opt { min-height: 44px; }
+  .tape-chip { min-height: 44px; }
+  .ax-btn { min-width: 44px; min-height: 44px; padding: 8px 10px; }
+  .axis-controls input[type="range"] { height: 44px; }
+  .settings-row input[type="range"] { height: 44px; }
+  .end-skip { min-height: 44px; padding: 10px 18px; }
+  .recap summary { min-height: 44px; display: flex; align-items: center; }
+  .title-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; margin: -10px 0; }
+}

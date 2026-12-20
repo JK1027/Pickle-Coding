@@ -2015,14 +2015,16 @@
       fallback.appendChild(fb);
       tapeWrap.appendChild(fallback);
       const inp = fallback.querySelector("input");
-      fb.addEventListener("click", () => {
+      const findByNumber = () => {
         const n = Number(inp.value.trim());
         if (!n) return;
         const t = pz.tapes.find((x) => x.no === n);
         if (!t) { setFeedback(body, "taeo", "1번부터 10번까지야."); return; }
         const chip = grid.querySelectorAll(".tape-chip")[n - 1];
         if (chip) chip.click();
-      });
+      };
+      fb.addEventListener("click", findByNumber);
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); findByNumber(); } });
       if (prog().tapeFound) {
         const odd = pz.tapes.find((t) => t.odd);
         grid.querySelectorAll(".tape-chip").forEach((c) => {

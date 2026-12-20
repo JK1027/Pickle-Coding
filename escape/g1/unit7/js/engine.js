@@ -870,6 +870,11 @@
     state.heldItem = state.heldItem === id ? null : id;
     renderInventory();
     Sound.sfx.click();
+    /* 좁은 화면에서는 소지품 이름·설명 칸이 숨겨져 있어 — 손에 들 때 무슨 도구인지 알림으로도 보여 준다 */
+    if (state.heldItem === id && window.matchMedia && window.matchMedia("(max-width: 720px)").matches) {
+      const d = itemDef(id);
+      toast(`${d.name} — ${d.desc} 방 안의 물건을 눌러 쓰세요`, "");
+    }
   }
   function renderInventory(pulseId) {
     const box = $("inventory");
@@ -905,7 +910,8 @@
     if (!room || !room.hotspots) return;
     document.querySelectorAll(".hotspot").forEach((el) => {
       const h = room.hotspots.find((x) => x.id === el.dataset.id);
-      if (h && h.need === state.heldItem) el.classList.add("usable");
+      /* 이미 써서 살펴본 곳은 다시 쓸 곳으로 맥박 치지 않는다 */
+      if (h && h.need === state.heldItem && !progressFound(h.id)) el.classList.add("usable");
     });
     /* 회원증을 손에 들면 남은 단서 자리를 표시한다 */
     if (state.heldItem === "card") {
@@ -955,6 +961,8 @@
     prog().found[h.id] = true;
     save();
     if (btn) btn.classList.add("done");
+    /* 방금 찾은 곳은 회원증 빛·도구 쓸 곳 표시에서 빠져야 한다 */
+    if (fresh) updateHeldTargets();
     if (fresh && h.found) {
       const key = clueIds(room).includes(h.id);
       toast((key ? "핵심 단서 기록 · " : "단서 기록 · ") + h.found, key ? "clue" : "");
@@ -4255,7 +4263,8 @@
     $("toStage2Btn").onclick = () => {
       stopEndingFilm();
       closeAllModals();
-      startStage(2, { label: "2단계 · " + (GAME.meta.stage2Name || "이면") });
+      /* 2단계를 이미 진행 중이면 그 기록을 이어서 — 일반 엔딩에서 다시 들어가도 2단계 기록을 덮지 않는다 */
+      startStage(2, { resume: hasProgress(2) && !stageComplete(2), label: "2단계 · " + (GAME.meta.stage2Name || "이면") });
     };
 
     showScreen("screen-ending");

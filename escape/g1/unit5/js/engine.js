@@ -919,6 +919,11 @@
     state.heldItem = state.heldItem === id ? null : id;
     renderInventory();
     Sound.sfx.click();
+    /* 좁은 화면에서는 소지품 설명 칸(inv-desc)이 숨겨져 있어 — 손에 들 때 설명을 알림으로도 보여 준다 */
+    if (state.heldItem === id && window.matchMedia && window.matchMedia("(max-width: 720px)").matches) {
+      const d = itemDef(id);
+      toast(`${d.name} — ${d.desc || ""} 방 안의 물건을 눌러 쓰세요`, "");
+    }
   }
   function renderInventory(pulseId) {
     const box = $("inventory");
@@ -3824,13 +3829,27 @@
       Sound.sfx.click();
       save();
     });
-    $("startBtn").addEventListener("click", () => {
+    const beginStage1 = () => {
       const name = ($("playerName").value || "").trim();
       state.name = name || "최도경";
       Sound.unlockAudio();
       applySound();
       startStage(1);
+    };
+    $("startBtn").addEventListener("click", () => {
+      /* 이어서 할 1단계 기록이 남아 있는데 확인 없이 덮어쓰지 않는다 */
+      if (hasProgress(1) && !stageComplete(1)) {
+        const p1 = prog(1);
+        const room = GAME.stages[1].rooms[Math.min(p1.room || 0, GAME.stages[1].rooms.length - 1)];
+        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "최도경"} · 자물쇠 ${solvedCount(1)}/${GAME.stages[1].rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        openModal("restartModal");
+        setTimeout(() => { try { $("restartContinueBtn").focus({ preventScroll: true }); } catch (e) {} }, 140);
+        return;
+      }
+      beginStage1();
     });
+    $("restartContinueBtn").addEventListener("click", () => { closeModal("restartModal"); continueGame(); });
+    $("restartNewBtn").addEventListener("click", () => { closeModal("restartModal"); beginStage1(); });
     $("continueBtn").addEventListener("click", continueGame);
     $("endingBtn").addEventListener("click", () => {
       Sound.sfx.click();

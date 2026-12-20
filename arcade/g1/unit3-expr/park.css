@@ -1716,8 +1716,12 @@ body.fever-out .canvas-wrap{animation:feverOutWrap .65s ease both}
   .hud-chip-time .hud-time{font-size:11.5px;min-width:2.3em}
   .hud-lab{font-size:8.5px}
   .hud-prog{font-size:10.5px;padding:1px 6px}
-  .hud:has(.combo-pill.on) .hud-prog,
-  .hud:has(.fever-badge.on) .hud-prog{display:none}
+  /* 콤보만 켜졌을 때는 모드 목표(🎯 3/6 · ∞ 2 · 3/5 · 주문 7/12)를 그대로 보여 준다 —
+     예전에는 콤보·피버 둘 다에서 진행 칩을 접어, 폰으로 타임어택을 하면
+     첫 서빙 뒤부터 목표 서빙 수를 볼 수 없었다. 피버(12초)일 때만 진행 칩을
+     접고, 대신 난이도 칩을 함께 접어 한 줄을 지킨다. */
+  .hud:has(.fever-badge.on) .hud-prog,
+  .hud:has(.fever-badge.on) .hud-lv,
   .hud:has(.fever-badge.on) .hud-stage{display:none}
 }
 @media (max-width:400px){
@@ -2521,4 +2525,18 @@ body.coach-hide-prompt .prompt{display:none}
   .pk-item i{width:22px;height:22px;font-size:13px;border-radius:7px}
   .pk-item b{font-size:11.5px}
   .pk-item span{font-size:10.5px}
+}
+
+/* ==========================================================================
+   4차례 개선 · 실플레이 — 넓은 화면 공방 이름 잘림
+   768px 이상에서는 공방 박스가 168px 고정이라, 코인이 세 자리를 넘으면
+   '💡 Lv.2 전구 장식 공방'·'✨ Lv.4 황금 오븐 공방'·'👑 Lv.5 전설의 수식 공방'
+   같은 현재 공방 이름이 말줄임으로 잘렸다(4자리 코인이면 '작은 공방'까지).
+   박스를 200px로 조금 넓히고 이름 글자를 11px로 다듬어 코인이 4~5자리여도
+   이름 전체가 한 줄에 남게 한다(이름 대신 레벨만 적는 좁은 화면 규칙은 그대로).
+   ========================================================================== */
+@media (min-width:768px){
+  .shop-box{flex-basis:204px}
+  #shop-lv{font-size:11px;letter-spacing:-.01em}
+  .shop-coins{font-size:12px;letter-spacing:-.01em}
 }

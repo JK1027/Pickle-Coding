@@ -241,6 +241,46 @@
     return String(s === null || s === undefined ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
+  /* 조사 맞춤 — 수·문자·수식 라벨 끝소리에 따라 은/는·을/를·과/와·이/가를 고른다.
+     예전에는 '은(는)'을 그대로 찍어 학생이 읽기 어려웠다(예: '내 칩 +2은(는)').
+     받침을 알 수 없는 기호로 끝나면 기존처럼 '은(는)' 꼴로 둔다. */
+  function josaBatchim(word) {
+    var s = String(word === null || word === undefined ? '' : word).trim();
+    /* 괄호·따옴표로 끝나면 안쪽 마지막 글자로 판정한다: '(x+2)' → 2, "'3 × a'" → a */
+    while (s.length && /[)）\]」』”’"']/.test(s.charAt(s.length - 1))) s = s.slice(0, -1);
+    if (!s.length) return null;
+    var ch = s.charAt(s.length - 1), code = ch.charCodeAt(0);
+    if (code >= 0xAC00 && code <= 0xD7A3) return ((code - 0xAC00) % 28) !== 0;
+    /* 숫자 읽기: 0 영·1 일·3 삼·6 육·7 칠·8 팔은 받침 있음, 2 이·4 사·5 오·9 구는 없음 */
+    if (ch >= '0' && ch <= '9') return '013678'.indexOf(ch) >= 0;
+    /* 영문자 이름: 엘(l)·엠(m)·엔(n)·알(r)만 받침 있음 */
+    var lat = ch.toLowerCase();
+    if (lat >= 'a' && lat <= 'z') return 'lmnr'.indexOf(lat) >= 0;
+    if (ch === '²' || ch === '³') return true; /* 제곱·세제곱 */
+    return null;
+  }
+  function josa(word, kind) {
+    var b = josaBatchim(word);
+    var yes = kind === 'eul' ? '을' : (kind === 'gwa' ? '과' : (kind === 'i' ? '이' : '은'));
+    var no = kind === 'eul' ? '를' : (kind === 'gwa' ? '와' : (kind === 'i' ? '가' : '는'));
+    if (b === null) return yes + '(' + no + ')';
+    return b ? yes : no;
+  }
+  /* '로/으로' — 받침이 없거나 ㄹ 받침이면 '로', 그 밖의 받침이면 '으로'
+     (등식의 성질→로, 식의 값→으로). */
+  function josaRo(word) {
+    var s = String(word === null || word === undefined ? '' : word).trim();
+    while (s.length && /[)）\]」』”’"']/.test(s.charAt(s.length - 1))) s = s.slice(0, -1);
+    if (!s.length) return '로(으로)';
+    var code = s.charCodeAt(s.length - 1);
+    if (code >= 0xAC00 && code <= 0xD7A3) {
+      var jong = (code - 0xAC00) % 28;
+      return (jong === 0 || jong === 8) ? '로' : '으로';
+    }
+    var b = josaBatchim(s);
+    if (b === null) return '로(으로)';
+    return b ? '으로' : '로';
+  }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function shuffle(a) {
     var b = a.slice();
@@ -637,6 +677,10 @@
     var lvTxt = narrowShop ? (info.icon + ' Lv.' + info.lv)
       : (info.icon + ' Lv.' + info.lv + ' ' + info.name);
     if (el.shop_lv && el.shop_lv.textContent !== lvTxt) el.shop_lv.textContent = lvTxt;
+    if (el.shop_lv) {
+      var lvTitle = info.icon + ' Lv.' + info.lv + ' ' + info.name;
+      if (el.shop_lv.title !== lvTitle) el.shop_lv.title = lvTitle;
+    }
     var coinTxt = (narrowShop ? '🪙' : '🪙 ') + Math.floor(fin(shop.shown, 0));
     if (el.shop_coins && el.shop_coins.textContent !== coinTxt) el.shop_coins.textContent = coinTxt;
     var progFrac = next ? clamp((shop.shown - info.need) / (next.need - info.need), 0, 1) : 1;
@@ -678,7 +722,7 @@
         : (narrowShop
           ? (progFrac >= 0.8 ? ('✨ 🪙' + remain + '만 더!') : (next.icon + ' ' + ordersLeft + '주문'))
           : (progFrac >= 0.8
-            ? ('✨ 🪙' + remain + '만 더! ' + next.icon + ' ' + next.unlock + '이 생겨요')
+            ? ('✨ 🪙' + remain + '만 더! ' + next.icon + ' ' + next.unlock + josa(next.unlock, 'i') + ' 생겨요')
             : ('Lv.' + next.lv + ' ' + next.icon + ' ' + next.unlock + '까지 🪙' + remain + '·약' + ordersLeft + '주문')));
       if (el.shop_next.textContent !== nextTxt) el.shop_next.textContent = nextTxt;
     }
@@ -1275,7 +1319,7 @@
       clearTimeout(el.shop_box._upT);
       el.shop_box._upT = setTimeout(function () { el.shop_box.classList.remove('upgraded'); }, 1900);
     }
-    toast('🎉 Lv.' + up.lv + ' ' + up.name + ' · ' + up.icon + ' ' + up.unlock + '이 생겼어요!');
+    toast('🎉 Lv.' + up.lv + ' ' + up.name + ' · ' + up.icon + ' ' + up.unlock + josa(up.unlock, 'i') + ' 생겼어요!');
     SFX.play('upgrade');
     rememberShopBest();
     syncShop();
@@ -1444,7 +1488,7 @@
   }
   function wrongWhy(code, chosen, correct) {
     var rd = R && R.d ? R.d : null;
-    if (!rd) return '내 답 ' + chosen + '와 정답 ' + correct + '를 비교해 보세요.';
+    if (!rd) return '내 답 ' + chosen + josa(chosen, 'gwa') + ' 정답 ' + correct + josa(correct, 'eul') + ' 비교해 보세요.';
     var ex = wrongShortEx(rd), exRef = ex ? "'" + ex + "'" : '이번 주문';
     if (/^시간 초과/.test(chosen || '')) {
       return '시간 안에 고르지 못했어요. ' + exRef + '의 정답은 ' + correct + '예요.';
@@ -1454,22 +1498,22 @@
       var step = rd.steps && rd.steps[R.step];
       var next = step ? ' → ' + step.l + ' = ' + step.r : '';
       if (code === 'sign-flip') {
-        return '지금 저울 ' + eq + '에서 내 칩 ' + chosen + '은(는) 부호가 달라 붙은 수를 없애지 못해요. '
-          + correct + '를 양변에 해야 해요' + next + '.';
+        return '지금 저울 ' + eq + '에서 내 칩 ' + chosen + josa(chosen, 'un') + ' 부호가 달라 붙은 수를 없애지 못해요. '
+          + correct + josa(correct, 'eul') + ' 양변에 해야 해요' + next + '.';
       }
       if (code === 'wrong-inverse') {
-        return '지금 저울 ' + eq + '에서 내 칩 ' + chosen + '은(는) 거꾸로예요. '
-          + correct + '를 양변에 해야 x만 남아요' + next + '.';
+        return '지금 저울 ' + eq + '에서 내 칩 ' + chosen + josa(chosen, 'un') + ' 거꾸로예요. '
+          + correct + josa(correct, 'eul') + ' 양변에 해야 x만 남아요' + next + '.';
       }
       return '지금 저울 ' + eq + '에서는 ' + chosen + ' 차례가 아니에요. 먼저 '
-        + correct + '를 양변에 해요' + next + '.';
+        + correct + josa(correct, 'eul') + ' 양변에 해요' + next + '.';
     }
     if (rd.k === 'merge') {
       var alt = String(correct || '').replace(/^예: /, '');
       /* correct는 붙일 짝 예시(↔ 포함)일 수도, 최종 정리 결과일 수도 있다 */
       return /↔/.test(alt)
-        ? '내가 붙인 ' + chosen + '은(는) 합쳐지지 않아요. 대신 ' + alt + ' 쪽을 붙여 보세요.'
-        : "'" + rd.ex + "'에서 내가 붙인 " + chosen + '은(는) 합쳐지지 않아요. 최종 정리는 ' + alt + '예요.';
+        ? '내가 붙인 ' + chosen + josa(chosen, 'un') + ' 합쳐지지 않아요. 대신 ' + alt + ' 쪽을 붙여 보세요.'
+        : "'" + rd.ex + "'에서 내가 붙인 " + chosen + josa(chosen, 'un') + ' 합쳐지지 않아요. 최종 정리는 ' + alt + '예요.';
     }
     /* pick */
     var assign = wrongAssign(rd);
@@ -1482,41 +1526,41 @@
         'div-sign': '나눗셈 결과의 부호를 챙겨요',
         'pow-confuse': '제곱은 같은 수를 두 번 곱하는 거예요'
       }[code] || '대입한 식을 순서대로 계산해요';
-      return exRef + '에 ' + assign + '를 넣은 값은 ' + correct + '예요. 내 답 ' + chosen
-        + '와 비교해 보세요 — ' + hint + '.';
+      return exRef + '에 ' + assign + josa(assign, 'eul') + ' 넣은 값은 ' + correct + '예요. 내 답 ' + chosen
+        + josa(chosen, 'gwa') + ' 비교해 보세요 — ' + hint + '.';
     }
     switch (code) {
       case 'add-confuse':
-        return exRef + '는 곱셈이에요. 내 답 ' + chosen + '처럼 더하면 안 되고, ×를 생략한 ' + correct + '가 돼요.';
+        return exRef + josa(exRef, 'un') + ' 곱셈이에요. 내 답 ' + chosen + '처럼 더하면 안 되고, ×를 생략한 ' + correct + josa(correct, 'i') + ' 돼요.';
       case 'coef-order':
-        return exRef + '에서 수는 문자 앞에 써요. 내 답 ' + chosen + '가 아니라 ' + correct + '예요.';
+        return exRef + '에서 수는 문자 앞에 써요. 내 답 ' + chosen + josa(chosen, 'i') + ' 아니라 ' + correct + '예요.';
       case 'sym-keep':
-        return exRef + '를 기호 없이 쓰면 ' + correct + '예요. 내 답 ' + chosen + '와 달라요.';
+        return exRef + josa(exRef, 'eul') + ' 기호 없이 쓰면 ' + correct + '예요. 내 답 ' + chosen + josa(chosen, 'gwa') + ' 달라요.';
       case 'div-order':
         return ex
-          ? exRef + '에서 나누는 수가 분모(아래)로 내려가요. 내 답 ' + chosen + '가 아니라 ' + correct + '예요.'
-          : '문장을 그대로 옮기면 ' + correct + '예요. 내 답 ' + chosen + '은(는) 나누는 쪽이 뒤집혔어요.';
+          ? exRef + '에서 나누는 수가 분모(아래)로 내려가요. 내 답 ' + chosen + josa(chosen, 'i') + ' 아니라 ' + correct + '예요.'
+          : '문장을 그대로 옮기면 ' + correct + '예요. 내 답 ' + chosen + josa(chosen, 'un') + ' 나누는 쪽이 뒤집혔어요.';
       case 'one-omit':
-        return exRef + '에서 계수 1은 쓰지 않아요(부호는 남아요). 내 답 ' + chosen + '가 아니라 ' + correct + '예요.';
+        return exRef + '에서 계수 1은 쓰지 않아요(부호는 남아요). 내 답 ' + chosen + josa(chosen, 'i') + ' 아니라 ' + correct + '예요.';
       case 'pow-confuse':
         return ex
-          ? exRef + '는 같은 문자를 곱한 거예요. 내 답 ' + chosen + '가 아니라 ' + correct + '예요.'
-          : '문장을 그대로 옮기면 ' + correct + '예요. 내 답 ' + chosen + '와 달라요.';
+          ? exRef + josa(exRef, 'un') + ' 같은 문자를 곱한 거예요. 내 답 ' + chosen + josa(chosen, 'i') + ' 아니라 ' + correct + '예요.'
+          : '문장을 그대로 옮기면 ' + correct + '예요. 내 답 ' + chosen + josa(chosen, 'gwa') + ' 달라요.';
       case 'paren-miss':
         return exRef + '에서 나누는 대상은 괄호 전체예요. 내 답 ' + chosen + '처럼 한 항만 나누면 안 돼요. 정답은 ' + correct + '예요.';
       case 'story-sign':
-        return '문장의 부호를 그대로 옮기면 ' + correct + '예요. 내 답 ' + chosen + '은(는) 부호가 반대예요.';
+        return '문장의 부호를 그대로 옮기면 ' + correct + '예요. 내 답 ' + chosen + josa(chosen, 'un') + ' 부호가 반대예요.';
       case 'story-order':
-        return '문장의 순서를 그대로 옮기면 ' + correct + '예요. 내 답 ' + chosen + '은(는) 순서가 달라요.';
+        return '문장의 순서를 그대로 옮기면 ' + correct + '예요. 내 답 ' + chosen + josa(chosen, 'un') + ' 순서가 달라요.';
       default:
-        return exRef + '의 정답은 ' + correct + '예요. 내 답 ' + chosen + '와 어디가 다른지 비교해 보세요.';
+        return exRef + '의 정답은 ' + correct + '예요. 내 답 ' + chosen + josa(chosen, 'gwa') + ' 어디가 다른지 비교해 보세요.';
     }
   }
   /* 설명을 층으로 나눈다 — 지금 주문의 이유 / 맥락 보충 / 일반 원칙 / 벌점.
      예전에는 한 문단에 이어 붙여 벌점 문구가 학습 설명과 같은 무게로 읽혔다. */
   function wrongSplitNote(noteOverride) {
     var extra = String(noteOverride || ''), penalty = '';
-    var m = /(점수가 0점이라 깎인 점수는 없어요 \(−0점\)\.?|−\d+점(?:만)? 깎였어요(?: \([^)]*\))?\.?)/.exec(extra);
+    var m = /(점수가 0점이라 깎인 점수는 없어요(?: \(−0점\))?\.?|−\d+점(?:만)? 깎였어요(?: \([^)]*\))?\.?)/.exec(extra);
     if (m) { penalty = m[1]; extra = extra.replace(m[1], ' '); }
     extra = extra.replace(/어요\s+—\s+/g, '어요. ').replace(/\s+—\s*\./g, '.').replace(/\s{2,}/g, ' ')
       .replace(/^\s*[.—]\s*/, '').replace(/\s+\./g, '.').trim();
@@ -1564,7 +1608,7 @@
       var seg = alt.split(' → ');
       return { chosen: chosen, correct: seg[0], chosenLab: '내가 붙인 짝',
         chosenSub: '합쳐지지 않아요',
-        correctSub: seg[1] ? '붙이면 ' + seg.slice(1).join(' → ') + '가 돼요' : '' };
+        correctSub: seg[1] ? '붙이면 ' + seg.slice(1).join(' → ') + josa(seg.slice(1).join(' → '), 'i') + ' 돼요' : '' };
     }
     return { chosen: chosen, correct: correct, chosenLab: '내가 고른 답', chosenSub: '', correctSub: '' };
   }
@@ -1631,15 +1675,25 @@
       el.wrong_q.textContent = q;
     }
     if (el.wrong_chosen_lab) el.wrong_chosen_lab.textContent = vals.chosenLab;
-    el.wrong_chosen.innerHTML = diff.aHtml || '—';
+    /* 합치기 오답은 '틀린 짝'과 '최종 정리 식'을 글자 단위로 비교하는 것이 아니라
+       짝 자체가 틀린 것 — 글자 색칠(달라진 부분)은 빼고 값만 보여 준다 */
+    var mergeWrong = !!(timedOut === false && R && R.d && R.d.k === 'merge');
+    el.wrong_chosen.innerHTML = (mergeWrong ? esc(vals.chosen) : diff.aHtml) || '—';
     el.wrong_chosen.className = wrongValClass(vals.chosen);
-    el.wrong_correct.innerHTML = diff.bHtml || '—';
+    el.wrong_correct.innerHTML = (mergeWrong ? esc(vals.correct) : diff.bHtml) || '—';
     el.wrong_correct.className = wrongValClass(vals.correct);
     if (el.wrong_chosen_sub) el.wrong_chosen_sub.textContent = vals.chosenSub || '';
     if (el.wrong_correct_sub) el.wrong_correct_sub.textContent = vals.correctSub || '';
     if (el.wrong_row_bad) el.wrong_row_bad.setAttribute('aria-label', vals.chosenLab + ': ' + vals.chosen);
     if (el.wrong_row_good) el.wrong_row_good.setAttribute('aria-label', '정답: ' + vals.correct);
-    if (el.wrong_diff_hint) el.wrong_diff_hint.hidden = !diff.partial;
+    if (el.wrong_diff_hint) {
+      /* 합치기 오답은 '정답 식'과 글자 차이를 비교하는 문제가 아니라 짝이 틀린 것이라
+         '그 부분만 바꿔 보세요'가 맞지 않는다 — 붙일 짝을 다시 고르라고 안내한다 */
+      el.wrong_diff_hint.hidden = mergeWrong ? false : !diff.partial;
+      el.wrong_diff_hint.textContent = mergeWrong
+        ? '붙인 짝이 정답과 달라요 — 같은 문자 부분끼리 다시 붙여 보세요.'
+        : '색칠한 부분이 정답과 달라요 — 그 부분만 바꿔 보세요.';
+    }
     /* 시간 초과 카드에 대표 오개념 이름을 붙이면 '그 개념을 틀렸다'로 읽힌다 */
     el.wrong_code.textContent = timedOut ? '시간 안에 못 골랐어요' : ci.label;
     var pt = wrongParts(code, chosen, correct, noteOverride);
@@ -2506,7 +2560,9 @@
     hurt();
     syncOrder();
     syncHud();
-    later(1400, function () { nextRound(); });
+    /* 놓침 안내(정답·한 줄 정리 두 줄)를 읽을 시간 — 1.4초는 문장이 길어
+       3줄 피드백을 다 읽기 전에 다음 주문이 시작됐다 */
+    later(1900, function () { nextRound(); });
   }
 
   /* ----------------------------------------------------------------- merge */
@@ -3241,26 +3297,41 @@
   }
 
   function scaleCode(chip, need) {
+    /* 칩과 필요한 연산을 비교해 오개념 코드를 고른다.
+       예전에는 앞에 붙은 '−'를 rest에서만 찾아(−2가 neg=false로 읽힘)
+       x+2=7에 +2를 고른 '부호 실수'가 늘 '역연산이 아닌 연산'으로,
+       ×·÷ 대신 +·−를 고른 경우까지 '역연산'으로 묶였다. 이제는
+         · 같은 수의 부호만 반대(+2 ↔ −2, ÷2 ↔ ÷(−2)) → sign-flip(이항할 때 부호)
+         · 같은 계산의 방향이 반대(×2 ↔ ÷2)            → wrong-inverse(역연산)
+         · 더하기·빼기와 곱하기·나누기를 섞어 고른 경우 → wrong-op(x를 남기는 연산이 아님)
+       로 나눈다. */
     function info(s) {
       s = String(s);
       var sym = s.charAt(0);
       var rest = s.slice(1);
-      var neg = /[−-]/.test(rest);
+      var neg = /[−-]/.test(s); /* 앞 부호까지 포함해 −를 찾는다 */
       var num = (rest.match(/\d+/) || [null])[0];
       var hasX = /x/.test(rest);
-      return { sym: sym, neg: neg, num: num, hasX: hasX };
+      var addsub = /^[+−-]/.test(s);
+      var muldiv = /^[×÷*\/]/.test(s);
+      return { sym: sym, neg: neg, num: num, hasX: hasX, addsub: addsub, muldiv: muldiv };
     }
     var a = info(chip), b = info(need);
     if (a.hasX || b.hasX) {
       /* 문자항에 +x 대신 −x 를 쓴 경우는 '이항할 때 부호를 바꾸지 않음'으로 읽는다
          (예: 4x+1=x+10 에서 −x 대신 +x) */
-      var addsub = /[+−\-]/.test(a.sym) && /[+−\-]/.test(b.sym);
-      if (a.hasX && b.hasX && addsub && a.sym !== b.sym) return 'sign-flip';
+      if (a.hasX && b.hasX && a.addsub && b.addsub && a.sym !== b.sym) return 'sign-flip';
       return 'wrong-op';
     }
-    if (a.num && b.num && a.num === b.num && a.neg !== b.neg) return 'sign-flip';
-    if (a.num && b.num && a.num === b.num) return 'wrong-inverse';
-    if (a.sym === b.sym) return 'wrong-inverse';
+    if (a.addsub && b.addsub) {
+      if (a.num && b.num && a.num === b.num) return a.neg !== b.neg ? 'sign-flip' : 'wrong-op';
+      return 'wrong-op';
+    }
+    if (a.muldiv && b.muldiv) {
+      if (a.sym !== b.sym) return 'wrong-inverse';
+      if (a.num && b.num && a.num === b.num && a.neg !== b.neg) return 'sign-flip';
+      return 'wrong-op';
+    }
     return 'wrong-op';
   }
 
@@ -3339,7 +3410,7 @@
         return { ok: false, code: 'minus-paren', note: '괄호 앞 −는 괄호 전체의 부호를 뒤집는 수예요. 괄호에 붙여 풀어 보세요.' };
       }
       if (fac && !par) {
-        return { ok: false, code: 'dist-miss', note: fac.label + '은(는) 더하는 항이 아니라 괄호 전체에 곱하는 수예요. 먼저 괄호에 붙여 풀어요.' };
+        return { ok: false, code: 'dist-miss', note: fac.label + josa(fac.label, 'un') + ' 더하는 항이 아니라 괄호 전체에 곱하는 수예요. 먼저 괄호에 붙여 풀어요.' };
       }
       return { ok: false, code: 'dist-miss', note: '괄호는 앞의 수와 먼저 풀어야 해요. 괄호 안 항을 바로 합칠 수는 없어요.' };
     }
@@ -3352,9 +3423,9 @@
     /* 동류항인가 */
     if (pa.v !== pb.v) {
       if (!pa.v || !pb.v) {
-        return { ok: false, code: 'diff-term', note: a.label + '와(과) ' + b.label + '은(는) 종류가 달라서 합쳐지지 않아요. 문자항은 문자항끼리, 상수항은 상수항끼리예요.' };
+        return { ok: false, code: 'diff-term', note: a.label + josa(a.label, 'gwa') + ' ' + b.label + josa(b.label, 'un') + ' 종류가 달라서 합쳐지지 않아요. 문자항은 문자항끼리, 상수항은 상수항끼리예요.' };
       }
-      return { ok: false, code: 'diff-term', note: a.label + '와(과) ' + b.label + '은(는) 문자 부분이 달라요. 같은 문자끼리만 계수를 더해요.' };
+      return { ok: false, code: 'diff-term', note: a.label + josa(a.label, 'gwa') + ' ' + b.label + josa(b.label, 'un') + ' 문자 부분이 달라요. 같은 문자끼리만 계수를 더해요.' };
     }
 
     var sum = ratAdd(pa.coef, pb.coef);
@@ -3676,12 +3747,12 @@
     var cut = before - S.score;
     addText(x, y, cut > 0
       ? ('−' + cut + '점' + (cut < pts ? ' · 0점까지만' : ''))
-      : '−0점 · 0점이라 안 깎여요', '#e2576f', 20);
+      : '0점이라 안 깎여요', '#e2576f', 20);
     return cut;
   }
   /* 오답 카드용 차감 문구 — scorePenalty가 돌려준 실제 차감액 전용 */
   function penaltyClause(cut, pts) {
-    if (cut <= 0) return '점수가 0점이라 깎인 점수는 없어요 (−0점)';
+    if (cut <= 0) return '점수가 0점이라 깎인 점수는 없어요';
     if (cut < pts) return '−' + cut + '점만 깎였어요 (점수는 0점 아래로 안 내려가요)';
     return '−' + cut + '점 깎였어요';
   }
@@ -4040,7 +4111,7 @@
     if (recoveredNow) {
       recap = '전에 걸렸던 「' + codeInfo(recoveredNow).label + '」 함정을 첫 시도에 넘겼어요. ' + recap;
     } else if (R.mistakes > 0 && R.missFirstCode) {
-      recap = '「' + codeInfo(R.missFirstCode).label + '」을(를) 바로잡았어요. ' + recap;
+      recap = '「' + codeInfo(R.missFirstCode).label + '」' + josa(codeInfo(R.missFirstCode).label, 'eul') + ' 바로잡았어요. ' + recap;
     }
     fbCard(true, serveTitle,
       '🪙 주문값 ' + price + ' + 팁 ' + tip + ' = ' + gain + '코인' +
@@ -7847,7 +7918,7 @@
       el.clear_miss.innerHTML = clearHtml;
     }
     if (el.clear_next) el.clear_next.innerHTML = nextPreviewHtml(S.stageIdx);
-    el.btn_clear_next.textContent = last ? '수업 리포트 보기' : STG()[S.stageIdx + 1].badge + ' ' + STG()[S.stageIdx + 1].short + '으로 →';
+    el.btn_clear_next.textContent = last ? '수업 리포트 보기' : STG()[S.stageIdx + 1].badge + ' ' + STG()[S.stageIdx + 1].short + josaRo(STG()[S.stageIdx + 1].short) + ' →';
     if (el.btn_clear_report) el.btn_clear_report.style.display = last ? 'none' : '';
     show('clear');
   }
@@ -8062,7 +8133,7 @@
         /* 가벼운 실수 한 번이면 복습으로 되돌리기보다 진행을 잇고, 조심할 함정만 지목한다 */
         var nIdx = S.stageIdx + 1, nSt = STG()[nIdx];
         reportFocus = { stage: nIdx, cont: true };
-        el.report_next_text.innerHTML = '<b>' + esc(nSt.badge + ' ' + nSt.short) + '</b>로 이어 가기. '
+        el.report_next_text.innerHTML = '<b>' + esc(nSt.badge + ' ' + nSt.short) + '</b>' + josaRo(nSt.short) + ' 이어 가기. '
           + '가는 길에 <b>' + esc(top.label) + '</b> 함정만 조심해요 — ' + esc(top.note);
         el.btn_report_focus.textContent = nSt.badge + ' ' + nSt.short + ' 이어서 →';
         el.btn_report_focus.style.display = '';
@@ -8090,7 +8161,15 @@
         el.btn_report_focus.textContent = lSt.badge + ' ' + lSt.short + ' 마무리 연습 →';
         el.btn_report_focus.style.display = '';
       } else if (denom) {
-        if (mode === 'timeattack') {
+        if (mode === 'campaign' && campaignMid) {
+          /* 캠페인 도중에 '수업 리포트'를 연 경우 — 실수가 없었어도 다음 목표는
+             타임어택이 아니라 다음 스테이지다(예전에는 60초 타임어택으로 보냈다) */
+          var cIdx = S.stageIdx + 1, cSt = STG()[cIdx];
+          reportFocus = { stage: cIdx, cont: true };
+          el.report_next_text.innerHTML = '함정 없이 서빙했어요. 🎉 다음 목표는 <b>' + esc(cSt.badge + ' ' + cSt.short)
+            + '</b>' + josaRo(cSt.short) + ' 이어 가는 거예요.';
+          el.btn_report_focus.textContent = cSt.badge + ' ' + cSt.short + ' 이어서 →';
+        } else if (mode === 'timeattack') {
           reportFocus = { mode: 'endless' };
           el.report_next_text.innerHTML = '함정 없이 서빙했어요. 🎉 다음 목표는 <b>무한 웨이브</b>에서 벨트가 빨라져도 같은 정확도를 유지하는 거예요.';
           el.btn_report_focus.textContent = '∞ 무한 웨이브 도전 →';

@@ -15,7 +15,21 @@
 
   try { if (localStorage.getItem(STORE) === '0') enabled = false; } catch (e) {}
 
+  /* 첫 사용자 제스처 전에는 AudioContext를 만들지 않는다 — 첫 로드·허브 '바로 도전'
+     (?mode=ta 등)에서 BGM을 바로 켜려다 브라우저 자동재생 경고가 콘솔에 찍히던 것을 막는다.
+     첫 터치·키 입력·unlock()·소리 토글에서 armed가 켜지고, 그때 실제 오디오가 준비된다. */
+  var armed = false;
+
   function ensure() {
+    /* armed만으로는 부족하다 — 터치 기기에서는 pointerdown·touchstart 시점에
+       아직 사용자 활성화가 잡히지 않아(활성화는 touchend·pointerup에서)
+       그 자리에서 AudioContext를 만들면 자동재생 경고가 찍힌다.
+       브라우저가 userActivation을 알려 주면 실제 활성화 뒤에만 만들고,
+       모르는 브라우저(Safari 구버전)는 armed만으로 진행한다. */
+    if (!armed) return null;
+    try {
+      if (global.navigator && navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
+    } catch (e0) {}
     if (ac && ac.state === 'closed') {
       /* 닫힌 컨텍스트는 되살릴 수 없다 — 붙잡고 있으면 BGM 인터벌만 영원히 돈다 */
       ac = null; master = null; limiter = null; bgmGain = null; voices = 0;
@@ -297,10 +311,13 @@
     bgmStart(scene);
   }
 
-  /* 첫 터치·클릭·키 입력에서 오디오 잠금을 확실히 푼다 */
+  /* 첫 터치·클릭·키 입력에서 오디오 잠금을 확실히 푼다 — 터치 기기에서는
+     touchstart·pointerdown만으로는 사용자 활성화가 안 잡히는 경우가 있어
+     touchend·pointerup·click도 함께 듣는다. */
   try {
-    ['pointerdown', 'keydown', 'touchstart'].forEach(function (evt) {
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach(function (evt) {
       document.addEventListener(evt, function () {
+        armed = true;
         ensure();
         if (BGM.want !== 'off' && !BGM.hold && !BGM.timer) bgmStart(BGM.want);
       }, { passive: true });
@@ -372,6 +389,7 @@
 
   var SFX = {
     unlock: function () {
+      armed = true;
       ensure();
       if (BGM.want !== 'off' && !BGM.hold && !BGM.timer) bgmStart(BGM.want);
     },
@@ -390,7 +408,7 @@
     toggle: function () {
       var on = !enabled;
       this.setEnabled(on);
-      if (on) { ensure(); this.play('click'); }
+      if (on) { armed = true; ensure(); this.play('click'); }
       return on;
     },
     play: function (name, opt) {

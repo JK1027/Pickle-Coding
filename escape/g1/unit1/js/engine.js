@@ -965,7 +965,7 @@
       /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 라벨에 가리지 않는 자리 */
       if (tagW && tagH) {
         const marks = ["tag-up", "tag-right", "tag-left"];
-        const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
+        const inView = (r) => r.x >= 0 && r.x + r.w <= W && r.y >= 0 && r.y + r.h <= H;
         const area = (r) => {
           let sum = 0;
           for (let i = 0; i < tagObs.length; i++) {
@@ -989,7 +989,7 @@
           cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
         }
         marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
-        if (pick && pick.a === 0) tagObs.push(pick.r);
+        if (pick) tagObs.push(pick.r);
       } else {
         btn.classList.remove("tag-up", "tag-right", "tag-left");
       }
@@ -3374,6 +3374,17 @@
       const b = submitButton("수리 일지 채우기");
       actions.appendChild(b);
       afterWrap.appendChild(actions);
+      /* 새로 열린 칸을 모달 아래 sticky 버튼 뒤에 묻히지 않게 보이는 자리로 */
+      setTimeout(() => {
+        const inp = afterWrap.querySelector("input");
+        if (!inp) return;
+        const card = afterWrap.closest(".modal-card");
+        if (!card) { inp.scrollIntoView({ block: "nearest", behavior: "smooth" }); return; }
+        const ir = inp.getBoundingClientRect(), cr = card.getBoundingClientRect();
+        if (ir.bottom > cr.bottom - 72 || ir.top < cr.top + 12) {
+          card.scrollTo({ top: card.scrollTop + (ir.top - cr.top) - 24, behavior: "smooth" });
+        }
+      }, 140);
       b.addEventListener("click", () => {
         const vals = readFields(afterWrap);
         if (pz.after.fields.some((f) => vals[f.key] === "")) { setFeedback(body, "soyul", "빈칸을 채워."); Sound.sfx.wrong(); focusWrongField(afterWrap, pz.after.fields, vals); return; }
@@ -4260,7 +4271,8 @@
         return;
       }
       if (Number(state.vol) <= 0.001) { toast("음량이 0이에요 · 설정(⚙)에서 음량을 올려 주세요", "warn"); return; }
-      if (state.voice === false) {
+      const wasOff = state.voice === false;
+      if (wasOff) {
         /* 엔딩 화면에는 설정 버튼이 없으니, 버튼을 누르면 보이스를 켜고 바로 읽어 준다 */
         state.voice = true;
         Sound.setVoice(true);
@@ -4268,7 +4280,7 @@
         save();
       }
       clearTimeout(endVoiceTimer.id);
-      if (startEndingVoice(kind)) toast("보이스를 켜고 목소리로 읽습니다", "");
+      if (startEndingVoice(kind)) toast(wasOff ? "보이스를 켜고 목소리로 읽습니다" : "목소리로 읽습니다", "");
       updateEndVoiceBtn();
     });
     if ($("soundTest")) $("soundTest").addEventListener("click", () => {

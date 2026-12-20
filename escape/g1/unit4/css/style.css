@@ -1174,7 +1174,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .title-card { padding: 16px; }
   .title-foot { font-size: 9.5px; padding: 10px 16px; }
 
-  .hud { align-items: flex-start; flex-wrap: nowrap; }
+  .hud { align-items: flex-start; flex-wrap: nowrap; padding: 8px 12px; }
   .hud-left { max-width: 48%; }
   .room-title { font-size: 17px; }
   .room-topic { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1182,8 +1182,17 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .hud-center { align-items: flex-end; padding-top: 2px; }
   .progress { width: 92px; }
   .hud-meta { gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-  .hud-right { flex-direction: column; gap: 5px; }
-  .icon-btn { padding: 7px 9px; font-size: 11px; }
+  .hud-right { flex-direction: column; gap: 4px; }
+  /* 터치 영역 44px — 단서·설정 단추를 손가락으로 정확히 누를 수 있게 */
+  .icon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 44px; min-height: 44px; padding: 8px 10px; font-size: 11px;
+  }
+  .intro-btn, .toggle, .seg.small button, .gm-story { min-height: 44px; }
+  .recap summary { min-height: 44px; padding: 12px 0; }
+  .settings-row input[type="range"] { height: 44px; }
+  .title-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; }
+  .cg-fallback input { min-height: 44px; }
 
   .hotspot { width: 44px; height: 44px; } /* 손가락 터치 최소 44px */
   .hotspot .ico { font-size: 14px; }
@@ -1192,8 +1201,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .nav-tip { display: none; }
 
   .puzzle-fab {
-    left: auto; right: 12px; top: 92px; bottom: auto; transform: none;
-    padding: 9px 14px; font-size: 11.5px;
+    left: auto; right: 12px; top: calc(var(--hud-h, 87px) + 8px); bottom: auto; transform: none;
+    min-height: 44px; padding: 9px 14px; font-size: 11.5px;
   }
   .puzzle-fab:hover { transform: translateY(-2px); }
 
@@ -1225,10 +1234,9 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .opt { font-size: 12.5px; padding: 12px 12px; min-height: 44px; }
   .opt-list.compact .opt { min-height: 44px; }
   .close-x { width: 44px; height: 44px; font-size: 26px; right: 6px; top: 4px; }
-  .toggle { min-height: 40px; }
-  .guide-fab { width: 40px; height: 40px; }
-  .end-skip { min-height: 40px; padding: 10px 16px; }
-  .seg button { min-height: 40px; }
+  .guide-fab { width: 44px; height: 44px; }
+  .end-skip { min-height: 44px; padding: 10px 16px; }
+  .seg button { min-height: 44px; }
   .wc-slot, .wc-tile { height: 44px; min-width: 44px; }
 
   .clue-board .cb-item { grid-template-columns: 76px 1fr; font-size: 12px; }
@@ -1255,7 +1263,6 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   #progressLabel { display: none; }
   .hud-meta { gap: 5px; font-size: 10px; }
   .room-title { font-size: 16px; }
-  .puzzle-fab { top: 86px; }
 }
 
 @media (max-width: 400px) {
@@ -1426,9 +1433,14 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 @keyframes boatSpin { from { transform: rotate(0deg); } to { transform: rotate(720deg); } }
 .cg-placed { fill: var(--amber); stroke: #1a1208; stroke-width: 1; }
 .cg-placed-label { fill: var(--amber-bright); font-size: 10px; font-family: var(--sans); }
+/* 좌표 읽기 줄은 시트 바닥에 붙여 둔다 — 스크롤을 내려도 읽힌 (x, y)가 늘 보이고,
+   퍼즐을 열 때 지문·단서판을 자동 스크롤로 가르지 않는다 */
 .cg-read {
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
   font-size: 13px; color: var(--ink); min-height: 22px;
+  position: sticky; bottom: 6px; z-index: 3;
+  padding: 8px 0 4px;
+  background: linear-gradient(0deg, #081116 82%, rgba(8,17,22,0));
 }
 .cg-read b { font-family: var(--mono); color: var(--amber-bright); }
 .cg-controls {
@@ -1488,8 +1500,15 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .gr-dot { fill: var(--amber-bright); stroke: #20160a; stroke-width: 1.2; }
 .gr-guide { stroke: rgba(255,201,143,.5); stroke-dasharray: 3 3; stroke-width: 1; }
 .gr-axis-label { fill: var(--dim); font-size: 11px; font-family: var(--sans); }
-.gr-ctrl { margin-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.gr-ctrl {
+  margin-top: 8px; display: flex; flex-direction: column; gap: 6px;
+  /* 그래프 손잡이와 읽기 줄도 시트 바닥에 붙여 둔다 */
+  position: sticky; bottom: 6px; z-index: 3;
+  padding: 8px 0 4px;
+  background: linear-gradient(0deg, #081116 82%, rgba(8,17,22,0));
+}
 .gr-ctrl input[type="range"] { width: 100%; accent-color: #e0a86a; height: 24px; }
+@media (max-width: 720px) { .gr-ctrl input[type="range"] { height: 44px; } }
 .gr-read {
   display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
   font-family: var(--mono); font-size: 13.5px; color: var(--ink);
@@ -1646,5 +1665,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .opt, .opt-list.compact .opt { min-height: 44px; }
   .field input { min-height: 44px; }
   .inv-slot { min-width: 44px; min-height: 44px; }
-  .toggle { min-height: 40px; }
+  .toggle { min-height: 44px; }
+  .icon-btn, .puzzle-fab, .intro-btn, .seg button, .gm-story, .guide-fab, .end-skip, .recap summary, .cg-fallback input, .mini-code { min-height: 44px; }
+  .icon-btn, .mini-code { min-width: 44px; }
 }

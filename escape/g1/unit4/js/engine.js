@@ -89,6 +89,14 @@
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
+  /* '한 번 더 누르면 지워짐' 예약 상태를 풀어 둔다 (창을 닫거나 9초가 지나면) */
+  function disarmReset() {
+    clearInterval(resetTick);
+    clearTimeout(resetTimer);
+    resetArmed = false;
+    const b = $("resetBtn");
+    if (b) b.textContent = "진행 기록 지우기";
+  }
   const tr = { timers: [] };
   /* 세 번 연속 오답 뒤 예약되는 잠금 — 퍼즐을 닫거나 맞히면 반드시 취소한다 */
   const briefLock = { timer: 0 };
@@ -181,6 +189,8 @@
     el.classList.remove("open");
     Sound.sfx.close();
     if (el.id === "puzzleModal") { cancelBriefLock(); clearActions(); } /* 닫은 퍼즐에 예약된 잠금·조작 줄은 버린다 */
+    /* 설정을 닫으면 '한 번 더 누르면 지워짐' 상태도 풀어 둔다 — 다시 열었을 때 예약 상태로 남지 않게 */
+    if (el.id === "settingsModal" && resetArmed) disarmReset();
     if (el.id === "explainModal") afterExplanationClosed();
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
@@ -898,7 +908,9 @@
   /* 받침에 따라 조사를 고른다 — "등잔을" / "카드를" / "책갈피가" */
   function josa(word, withBatchim, without) {
     const s = String(word || "");
-    const c = s.charCodeAt(s.length - 1);
+    /* 『항로도』처럼 닫는 괄호가 붙어 있으면 괄호 앞 글자로 받침을 본다 — "『젖은 항로도』가" */
+    const t = s.replace(/[\s』」\])]+$/, "");
+    const c = t.charCodeAt(t.length - 1);
     if (c < 0xac00 || c > 0xd7a3) return s + withBatchim;
     return s + ((c - 0xac00) % 28 ? withBatchim : without);
   }
@@ -1430,16 +1442,9 @@
     render(body, pz, room, () => completePuzzle(room));
     mountActions();
     openModal("puzzleModal");
-    /* 격자·그래프가 시트 아래로 잘리면, 조작할 그림이 온전히 보이도록 그만큼만 스크롤한다.
-       좌표 읽기 줄(.cg-read/.gr-read)까지 함께 보이게 내린다 — 격자 아래에 잘려 있으면
-       점을 눌러도 읽힌 값이 보이지 않는다 */
-    setTimeout(() => {
-      const svg = body.querySelector(".cg-svg, .gr-svg");
-      if (!svg || body.scrollHeight <= body.clientHeight + 4) return;
-      const tail = body.querySelector(".cg-read") || body.querySelector(".gr-read") || svg;
-      const br = body.getBoundingClientRect(), tr = tail.getBoundingClientRect();
-      if (tr.bottom > br.bottom - 12) body.scrollTo({ top: body.scrollTop + (tr.bottom - br.bottom) + 20, behavior: "smooth" });
-    }, 280);
+    /* 좌표 읽기 줄(.cg-read/.gr-read)은 CSS로 시트 바닥에 붙여 두었다(sticky) — 스크롤을
+       어디에 두든 읽힌 좌표가 늘 보인다. 그래서 열 때 자동으로 스크롤하지 않고 지문·단서판이
+       있는 맨 위부터 차례로 읽게 한다(자동 스크롤이 지문·단서판의 첫 줄을 반토막 내던 문제). */
   }
 
   function completePuzzle(room) {

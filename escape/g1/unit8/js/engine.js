@@ -2468,9 +2468,10 @@
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
     if (used >= room.hints.length) return;
-    /* 빠른 두 번 누르기로 단서가 한 번에 두 개 열리지 않게 — 0.45초 안의 겹침은 무시한다 */
+    /* 빠른 두 번 누르기로 단서가 한 번에 두 개 열리지 않게 — 0.2초 안의 겹침은 무시한다
+       (일부러 '단서 열기'를 잇달아 누르는 속도는 막지 않도록 짧게 둔다) */
     const now = Date.now();
-    if (now - revealHint.lastAt < 450) return;
+    if (now - revealHint.lastAt < 200) return;
     revealHint.lastAt = now;
     prog().hints[room.id] = used + 1;
     save();

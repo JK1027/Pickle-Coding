@@ -727,8 +727,8 @@
       if (h.ifSolved && !roomSolved(room)) return;
       const btn = document.createElement("button");
       btn.type = "button";
-      const locked = !!(h.need && !hasItem(h.need));
-      const usable = !!(h.need && state.heldItem === h.need && hasItem(h.need));
+      const locked = hotspotLocked(h);
+      const usable = hotspotUsable(h);
       btn.className = "hotspot" + (progressFound(h.id) ? " done" : "") + (need.includes(h.id) ? " need" : "")
         + (locked ? " locked" : "") + (usable ? " usable" : "");
       btn.style.left = (ir ? ir.x + h.x / 100 * ir.w : h.x / 100 * box.clientWidth) + "px";
@@ -1002,16 +1002,25 @@
     const it = (GAME.items && GAME.items[id]) || null;
     return it || { name: id, short: id, icon: "◆", desc: "" };
   }
-  /* 받침에 따라 조사를 고른다 — "열쇠를" / "거름망을" / "회원증이" */
+  /* 받침에 따라 조사를 고른다 — "열쇠를" / "거름망을" / "회원증이"
+     『 』 같은 닫는 괄호가 붙어 있으면 괄호 앞 글자로 받침을 본다 — "『작은 열쇠』가" */
   function josa(word, withBatchim, without) {
     const s = String(word || "");
-    const c = s.charCodeAt(s.length - 1);
+    const t = s.replace(/[\s』」\]\)]+$/, "");
+    const c = t.charCodeAt(t.length - 1);
     if (c < 0xac00 || c > 0xd7a3) return s + withBatchim;
     return s + ((c - 0xac00) % 28 ? withBatchim : without);
   }
   function objParticle(word) { return josa(word, "을", "를"); }
   function subjParticle(word) { return josa(word, "이", "가"); }
   function hasItem(id) { return !!(id && prog().items[id]); }
+  /* 잠김·사용 가능 표시는 이미 쓴 곳(done)에는 다시 붙이지 않는다 —
+     열쇠로 연 서랍이 손에 열쇠를 쥐고 있는 동안 계속 "사용 가능"으로 빛나던 문제 방지 */
+  function hotspotLocked(h) { return !!(h.need && !hasItem(h.need) && !progressFound(h.id)); }
+  function hotspotUsable(h) {
+    return !!(state.heldItem && hasItem(state.heldItem) && !progressFound(h.id)
+      && (h.need === state.heldItem || h.openTool === state.heldItem));
+  }
   function giveItem(id) {
     if (!id || hasItem(id)) return false;
     prog().items[id] = true;
@@ -1124,14 +1133,15 @@
     relayout();
   }
   function updateHeldTargets(ids) {
-    document.querySelectorAll(".hotspot.usable").forEach((el) => el.classList.remove("usable"));
-    if (!state.heldItem) return;
     const list = ids || Object.keys(prog().items);
-    if (!list.includes(state.heldItem)) { state.heldItem = null; return; }
+    if (state.heldItem && !list.includes(state.heldItem)) state.heldItem = null;
+    const room = currentRoom();
     document.querySelectorAll(".hotspot").forEach((el) => {
-      const room = currentRoom();
       const h = room && room.hotspots.find((x) => x.id === el.dataset.id);
-      if (h && (h.need === state.heldItem || h.openTool === state.heldItem)) el.classList.add("usable");
+      if (!h) return;
+      /* 물건을 얻은 직후에도 잠김 표시를 바로 푼다 */
+      el.classList.toggle("locked", hotspotLocked(h));
+      el.classList.toggle("usable", hotspotUsable(h));
     });
   }
   function useItemFx(itemId) {
@@ -1189,7 +1199,12 @@
       openToolView(room, h);
       return;
     }
-    if (h.need) useItemFx(h.need);
+    if (h.need) {
+      /* 쓴 도구는 손에서 내려놓는다 — 손에 쥔 채 남아 이미 연 곳이 계속 빛나지 않게 */
+      const used = h.need;
+      useItemFx(used);
+      if (state.heldItem === used) { state.heldItem = null; renderInventory(used); save(); }
+    }
 
     /* 문 — 장면을 밀고 나간다 (빛 번짐 + 줌인 연출 뒤에) */
     if (h.goto) {
@@ -4419,7 +4434,16 @@
       if (e.key === "Escape") {        if (intro.active) { endIntro(true); return; }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
-        if (!$("dialogue").classList.contains("hidden")) hideDialogue();
+        if (!$("dialogue").classList.contains("hidden")) {
+          /* Esc = 대사 건너뛰기. 뒤에 이어질 동작(자물쇠 열기·문 열기·해설)이 있으면
+             클릭으로 끝까지 넘긴 것과 같게 그 동작을 이어 준다 — 해설·엔딩이 빠지지 않게 */
+          if (dialogueState.onDone) {
+            clearInterval(dialogueState.timer);
+            dialogueState.typing = false;
+            dialogueState.queue = [];
+            finishDialogue();
+          } else hideDialogue();
+        }
         return;
       }
       if (anyModalOpen()) return;

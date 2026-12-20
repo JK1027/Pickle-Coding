@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>에라토스테네스의 체 · 소인수분해 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="1~100 판에서 소수를 찾는 에라토스테네스의 체, 소인수분해 나눗셈과 약수 개수, 두 수의 최대공약수·최소공배수를 직접 실험하는 중1 수학도구.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  .sieve{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+  .sieve button{
+    aspect-ratio:1;border:1px solid #dbe9f2;border-radius:9px;background:#fff;cursor:pointer;
+    font-family:var(--sans);font-size:clamp(11px,1.5vw,15px);font-weight:800;color:#33495e;padding:0;line-height:1;
+    display:grid;place-items:center;transition:background .18s,color .18s,border-color .18s,transform .15s;min-width:0;
+  }
+  .sieve button:hover{border-color:#8fd8cd;background:#f2fbf9;transform:translateY(-1px)}
+  .sieve button.sel{outline:3px solid #47b7e8;outline-offset:1px;z-index:1}
+  .sieve button.elim{background:#f2f5f8;border-color:#e3eaf1;color:#b3c0cc;text-decoration:line-through;font-weight:600}
+  .sieve button.neither{background:#fff7e8;border-color:#f6e0b5;color:#a4610a}
+  .sieve button.prime{background:linear-gradient(160deg,#4fd3c1,#0e9f8e);border-color:transparent;color:#fff;box-shadow:0 4px 10px rgba(14,159,142,.24)}
+  .sieve button.newhit{background:#ffe9e0;border-color:#ffc7ac;color:#b34a1c;text-decoration:line-through}
+  .ladder{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .ladder span{font-size:12.5px;font-weight:800;color:#33576a;background:#f4fbfa;border:1px solid #d4ebe4;border-radius:10px;padding:4px 9px;font-variant-numeric:tabular-nums}
+  .ladder span b{color:#c96a06}
+  .msg-line{font-size:12.5px;font-weight:700;color:var(--teal-d);margin-top:8px;line-height:1.55}
+  .msg-line.err{color:#b42318}
+  .cell-info{font-size:12.5px;color:#33576a;margin-top:9px;padding:8px 11px;background:#f4fbfa;border:1px dashed #bfe4dc;border-radius:12px;min-height:38px;line-height:1.55}
+  .cell-info b{color:#0b6b60}
+  .num-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media (max-width:620px){
+    .sieve{gap:3px}
+    .sieve button{border-radius:7px}
+  }
+</style>
+</head>
+<body data-tool="sieve-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>중1</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#g1" data-crumb-cat data-hub-link>중1</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>에라토스테네스의 체 · 소인수분해</b>
+  </nav>
+
+  <section class="tool-head" data-cat="g1">
+    <span class="tool-head-ico" aria-hidden="true">🧮</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">중1 · 소인수분해 · 최대공약수·최소공배수</span>
+      <h1>에라토스테네스의 체 · 소인수분해</h1>
+      <p>1~100 판에서 소수를 체로 걸러 찾고, 소인수분해 나눗셈과 약수 개수, 두 수의 최대공약수·최소공배수까지 한 번에 실험합니다.</p>
+    </div>
+  </section>
+
+  <main>
+    <!-- ① 체 -->
+    <section class="lab" aria-labelledby="sieve-title">
+      <h2 class="lab-title" id="sieve-title"><span class="num">1</span> 에라토스테네스의 체 — 소수 찾기</h2>
+      <p class="lab-sub">2, 3, 5, 7의 배수를 차례로 지웁니다. 2는 소수이므로 2 자체는 남기고 2의 배수(4, 6, 8, …)만 지워요. 판의 숫자를 누르면 그 수가 소수인지 합성수인지 알려 줍니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><span class="clabel">단계별로 지우기</span></div>
+            <button type="button" class="btn btn-primary" id="stepBtn" style="width:100%">2의 배수 지우기</button>
+            <div class="btn-row" style="margin-top:8px">
+              <button type="button" class="btn btn-ghost btn-sm" id="resetSieve">처음부터</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="allSieve">한 번에 끝까지</button>
+            </div>
+          </div>
+          <div class="readout" style="grid-template-columns:1fr 1fr;margin-top:0">
+            <div class="stat accent"><small>남은 소수 후보</small><b id="candCount">100</b></div>
+            <div class="stat good"><small>찾은 소수</small><b id="primeCount">0</b></div>
+          </div>
+          <div class="control">
+            <div class="control-head"><span class="clabel">안내</span></div>
+            <div class="msg-line" id="sieveMsg" aria-live="polite">먼저 2의 배수를 지워 보세요.</div>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage" style="padding:10px;background:#fbfdff;border:1px solid #dbeaf3">
+            <div class="sieve" id="sieveGrid" role="group" aria-label="1부터 100까지의 수 판"></div>
+          </div>
+          <div class="cell-info" id="cellInfo">숫자를 누르면 소수인지, 합성수라면 어떻게 소인수분해되는지 알려 줍니다.</div>
+          <div class="formula mini" id="primeList" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ② 소인수분해 -->
+    <section class="lab" aria-labelledby="pf-title">
+      <h2 class="lab-title" id="pf-title"><span class="num">2</span> 소인수분해 나눗셈</h2>
+      <p class="lab-sub">2 이상 9999 이하의 수를 넣으면, 작은 소수부터 나누어 가며 소인수분해합니다.</p>
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><label for="pfInput">소인수분해할 수</label></div>
+            <input type="number" id="pfInput" min="2" max="9999" step="1" value="360" inputmode="numeric">
+            <div class="hint">예: 60, 128, 360, 1001</div>
+          </div>
+          <div class="control">
+            <div class="control-head"><span class="clabel">빠른 예시</span></div>
+            <div class="seg" id="pfPresets">
+              <button type="button" data-v="60" aria-pressed="false">60</button>
+              <button type="button" data-v="128" aria-pressed="false">128</button>
+              <button type="button" data-v="360" aria-pressed="true">360</button>
+              <button type="button" data-v="1001" aria-pressed="false">1001</button>
+            </div>
+          </div>
+        </div>
+        <div class="stage-box">
+          <div class="ladder" id="pfLadder" aria-label="소인수분해 나눗셈 과정"></div>
+          <div class="formula" id="pfResult" aria-live="polite">360 = 2³ × 3² × 5</div>
+          <div class="formula mini" id="pfDivisors">약수의 개수: (3+1) × (2+1) × (1+1) = 24개</div>
+          <div class="msg-line" id="pfMsg" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ③ 최대공약수·최소공배수 -->
+    <section class="lab" aria-labelledby="gl-title">
+      <h2 class="lab-title" id="gl-title"><span class="num">3</span> 최대공약수 · 최소공배수</h2>
+      <p class="lab-sub">두 수를 소인수분해한 뒤, 공통인 소인수는 지수가 작은 쪽(최대공약수), 모든 소인수는 지수가 큰 쪽(최소공배수)을 가져옵니다.</p>
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><span class="clabel">두 수</span></div>
+            <div class="num-pair">
+              <div>
+                <label for="numA" class="clabel" style="font-size:11.5px;color:#6b7c90;font-weight:700">A</label>
+                <input type="number" id="numA" min="2" max="9999" step="1" value="24" inputmode="numeric" aria-label="첫 번째 수 A">
+              </div>
+              <div>
+                <label for="numB" class="clabel" style="font-size:11.5px;color:#6b7c90;font-weight:700">B</label>
+                <input type="number" id="numB" min="2" max="9999" step="1" value="36" inputmode="numeric" aria-label="두 번째 수 B">
+              </div>
+            </div>
+            <div class="hint">예: 24와 36, 12와 18, 42와 70</div>
+          </div>
+          <div class="control">
+            <div class="control-head"><span class="clabel">빠른 예시</span></div>
+            <div class="seg" id="glPresets">
+              <button type="button" data-a="24" data-b="36" aria-pressed="true">24·36</button>
+              <button type="button" data-a="12" data-b="18" aria-pressed="false">12·18</button>
+              <button type="button" data-a="42" data-b="70" aria-pressed="false">42·70</button>
+            </div>
+          </div>
+        </div>
+        <div class="stage-box">
+          <div class="readout" style="margin-top:0">
+            <div class="stat"><small>A</small><b id="glA">24 = 2³ × 3</b></div>
+            <div class="stat"><small>B</small><b id="glB">36 = 2² × 3²</b></div>
+            <div class="stat accent"><small>최대공약수 GCD</small><b id="glGcd">12</b></div>
+            <div class="stat good"><small>최소공배수 LCM</small><b id="glLcm">72</b></div>
+          </div>
+          <div class="formula" id="glFormula" aria-live="polite"></div>
+          <div class="msg-line" id="glMsg" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li><b>소수</b>는 1과 자기 자신만을 약수로 가지는 1보다 큰 자연수입니다. 1은 소수도 합성수도 아니에요.</li>
+        <li>체로 거를 때 <b>p보다 작은 소수의 배수</b>는 이미 지워졌으므로, p의 배수는 p × p부터 생각해도 됩니다. 100까지는 2, 3, 5, 7만 거르면 충분합니다.</li>
+        <li>소인수분해는 <b>작은 소수부터</b> 나누는 것이 빠릅니다. 지수가 1이면 보통 생략해서 360 = 2³ × 3² × 5처럼 씁니다.</li>
+        <li><b>약수의 개수</b>는 (각 지수 + 1)의 곱입니다. 360 = 2³ × 3² × 5 → (3+1)(2+1)(1+1) = 24개.</li>
+        <li>두 수 A, B에 대해 <b>최대공약수 × 최소공배수 = A × B</b>가 항상 성립합니다. 12 × 72 = 24 × 36 = 864.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/g1/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g1/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

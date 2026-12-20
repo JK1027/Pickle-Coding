@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>진법 변환 실험기 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="2진법 비트를 눌러 10진법·8진법·16진법으로 바뀌는 과정을 보고, 자릿값의 합과 2로 나누는 과정까지 확인하는 진법 변환 수학도구.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  .base-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .base-card{border:1px solid #dbeaf3;border-radius:16px;padding:10px 13px;background:#fff;min-width:0}
+  .base-card small{display:block;font-size:11px;font-weight:800;color:var(--muted);letter-spacing:.03em;line-height:1.4}
+  .base-card b{display:block;font-size:clamp(17px,2.4vw,23px);font-weight:900;line-height:1.35;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;letter-spacing:.01em}
+  .base-card .sub{font-size:.6em;font-weight:800;margin-left:2px}
+  .base-card.base10{background:#f4fbfa;border-color:#cdeee7}
+  .base-card.base10 b{color:#0b6b60}
+  .base-card.base2 b{color:#0b8a7a}
+  .base-card.base8 b{color:#1c63bd}
+  .base-card.base16 b{color:#5b3fd0}
+  .bits-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:14px 0 0}
+  .bits-head b{font-size:12.5px;color:#33495e}
+  .bits-head span{font-size:11px;color:var(--muted)}
+  .bits{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin-top:7px}
+  .bit{
+    border:1px solid #d6e5ee;background:#fff;border-radius:13px;padding:7px 3px;cursor:pointer;
+    text-align:center;transition:background .16s,border-color .16s,box-shadow .16s,transform .12s;min-width:0;
+  }
+  .bit:hover{border-color:#9fd9cf;background:#f4fbfa}
+  .bit:active{transform:scale(.97)}
+  .bit small{display:block;font-size:10px;line-height:1.35;color:#6b7c90;font-weight:700;white-space:nowrap}
+  .bit b{display:block;font-size:19px;line-height:1.25;font-weight:900;color:#8ea3b5}
+  .bit[aria-pressed="true"]{background:linear-gradient(160deg,#2cc5b2,#0b8a7a);border-color:transparent;box-shadow:0 6px 14px rgba(14,159,142,.25)}
+  .bit[aria-pressed="true"] small{color:rgba(255,255,255,.86)}
+  .bit[aria-pressed="true"] b{color:#fff}
+  .divides{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+  .divided{font-size:12.5px;font-weight:800;color:#33576a;background:#f4fbfa;border:1px solid #d4ebe4;border-radius:10px;padding:4px 9px;font-variant-numeric:tabular-nums;line-height:1.4}
+  .divided b{color:#c96a06}
+  .hand-note{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .hand-note.err{color:#b42318;font-weight:700}
+  @media (max-width:400px){
+    .bits{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+    .bit small{font-size:9px}
+  }
+</style>
+</head>
+<body data-tool="base-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>공통</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#common" data-crumb-cat data-hub-link>공통</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>진법 변환 실험기</b>
+  </nav>
+
+  <section class="tool-head" data-cat="common">
+    <span class="tool-head-ico" aria-hidden="true">🔢</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">공통 · 진법 · 자릿값</span>
+      <h1>진법 변환 실험기</h1>
+      <p>0~1023 사이의 수를 넣고 2·8·10·16진법으로 바꿔 보세요. 2진법 비트를 하나씩 눌러 자릿값이 어떻게 더해지는지 직접 확인할 수 있습니다.</p>
+    </div>
+  </section>
+
+  <main>
+    <section class="lab" aria-label="진법 변환 실험">
+      <h2 class="lab-title"><span class="num">1</span> 수를 넣고 비트를 눌러 보기</h2>
+      <p class="lab-sub">10진법 수를 입력하거나, 아래 2진법 비트(512 ~ 1)를 눌러 켜고 꺼 보세요. 다른 진법으로 직접 입력할 수도 있습니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><label for="decInput">10진법 수 (0 ~ 1023)</label><span class="val" id="decOut">182</span></div>
+            <input type="number" id="decInput" min="0" max="1023" step="1" value="182" inputmode="numeric" aria-label="10진법 수">
+            <input type="range" id="decRange" min="0" max="1023" step="1" value="182" style="margin-top:8px" aria-label="10진법 수 슬라이더">
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="baseInput">다른 진법으로 직접 입력</label></div>
+            <div style="display:flex;gap:6px">
+              <select id="baseSelect" style="width:auto;flex:0 0 auto" aria-label="입력할 진법">
+                <option value="2">2진법</option>
+                <option value="8">8진법</option>
+                <option value="10" selected>10진법</option>
+                <option value="16">16진법</option>
+              </select>
+              <input type="text" id="baseInput" value="182" inputmode="text" autocomplete="off" spellcheck="false" aria-label="선택한 진법의 수" placeholder="수를 입력">
+            </div>
+            <div class="hand-note" id="inputMsg">입력한 진법에 맞는 수를 넣으면 바로 바뀝니다. (16진법은 A~F 사용)</div>
+          </div>
+          <div class="control">
+            <div class="control-head"><span class="clabel">예시</span></div>
+            <div class="seg" id="presets">
+              <button type="button" data-v="10" aria-pressed="false">10</button>
+              <button type="button" data-v="100" aria-pressed="false">100</button>
+              <button type="button" data-v="182" aria-pressed="true">182</button>
+              <button type="button" data-v="255" aria-pressed="false">255</button>
+              <button type="button" data-v="1023" aria-pressed="false">1023</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="base-cards">
+            <div class="base-card base10"><small>10진법 (십진수)</small><b id="out10">182</b></div>
+            <div class="base-card base2"><small>2진법 (이진수)</small><b id="out2">10110110<span class="sub">₂</span></b></div>
+            <div class="base-card base8"><small>8진법 (팔진수)</small><b id="out8">266<span class="sub">₈</span></b></div>
+            <div class="base-card base16"><small>16진법 (십육진수)</small><b id="out16">B6<span class="sub">₁₆</span></b></div>
+          </div>
+
+          <div class="bits-head">
+            <b>2진법 비트 — 눌러서 켜고 끄기</b>
+            <span>켜진 비트의 자릿값을 모두 더하면 10진법 수</span>
+          </div>
+          <div class="bits" id="bits" role="group" aria-label="2진법 비트 10자리"></div>
+          <div class="formula" id="placeFormula" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lab" aria-label="2로 나누며 2진법 만들기">
+      <h2 class="lab-title"><span class="num">2</span> 2로 나누며 2진법 만들기</h2>
+      <p class="lab-sub">10진법 수를 2로 계속 나누어 몫과 나머지를 적습니다. 마지막 몫부터 거꾸로 올라가며 나머지를 읽으면 2진법 수가 됩니다.</p>
+      <div class="divides" id="divisions"></div>
+      <div class="formula" id="divResult" aria-live="polite"></div>
+      <div class="hand-note">8진법은 2진수를 오른쪽부터 3자리씩, 16진법은 4자리씩 묶어 바꿀 수 있습니다. 예: 1011 0110₂ → 101·101·10₂ → 266₈, 1011·0110₂ → B6₁₆</div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li><b>자릿값</b>: 2진법의 자리는 오른쪽부터 1, 2, 4, 8, 16, 32, 64, 128, 256, 512입니다. 182 = 128 + 32 + 16 + 4 + 2라서 10110110₂예요.</li>
+        <li>16진법에서는 10~15를 한 글자로 <b>A=10, B=11, C=12, D=13, E=14, F=15</b>라고 씁니다.</li>
+        <li>비트를 모두 끄면 0, 모두 켜면 512+256+…+1 = 1023(10진법) = 1111111111₂이 됩니다.</li>
+        <li>같은 수라도 8진법·16진법은 자릿수가 적어져 훨씬 짧게 나타납니다. 그 이유를 생각해 보세요.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g1/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

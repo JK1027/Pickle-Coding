@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수직선 실험기 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="수직선 위 두 점 A, B를 끌어 옮기며 대소 비교, 절댓값, 두 점 사이 거리, 중점, 반대수를 직접 확인하는 수학도구.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  .nl-svg{background:linear-gradient(180deg,#f7fffd,#eef8ff);cursor:pointer}
+  .nl-svg text{font-family:"Noto Sans KR",system-ui,sans-serif;font-weight:800;user-select:none}
+  .nl-svg .tick-label{font-size:26px;fill:#6b7c90;font-weight:600}
+  .nl-svg .val-label{font-size:29px;font-weight:900;paint-order:stroke;stroke:#f8fffd;stroke-width:8px;stroke-linejoin:round}
+  .nl-svg .hdot{r:21px}
+  .nl-svg .hlabel{font-size:23px;font-weight:900;fill:#fff}
+  .nl-svg.narrow .tick-label{font-size:38px}
+  .nl-svg.narrow .val-label{font-size:46px;stroke-width:12px}
+  .nl-svg.narrow .hdot{r:31px}
+  .nl-svg.narrow .hlabel{font-size:36px}
+  .nl-svg .handle{cursor:grab;filter:drop-shadow(0 5px 7px rgba(20,60,70,.22))}
+  .nl-svg .handle:active{cursor:grabbing}
+</style>
+</head>
+<body data-tool="number-line">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>공통</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#common" data-crumb-cat data-hub-link>공통</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>수직선 실험기</b>
+  </nav>
+
+  <section class="tool-head" data-cat="common">
+    <span class="tool-head-ico" aria-hidden="true">📏</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">공통 · 수직선 · 절댓값</span>
+      <h1>수직선 실험기</h1>
+      <p>수직선 위 A, B 마커를 끌거나 슬라이더를 움직여 보세요. 두 수의 대소, 절댓값, 거리, 중점, 반대수가 한눈에 함께 바뀝니다. 반 칸(0.5) 단위로 착 붙습니다.</p>
+    </div>
+  </section>
+
+  <main>
+    <section class="lab" aria-label="수직선 실험">
+      <h2 class="lab-title"><span class="num">1</span> 두 점 A, B를 수직선 위에서 옮기기</h2>
+      <p class="lab-sub">A(청록)는 수직선 위, B(주황)는 아래에 붙어 있습니다. 마커를 끌거나 슬라이더를 움직여 보세요.</p>
+
+      <div class="lab-grid">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><label for="aRange">점 A</label><span class="val" id="aOut">-3</span></div>
+            <input type="range" id="aRange" min="-10" max="10" step="0.5" value="-3" aria-label="점 A의 값">
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="bRange">점 B</label><span class="val" id="bOut">5</span></div>
+            <input type="range" id="bRange" min="-10" max="10" step="0.5" value="5" aria-label="점 B의 값">
+          </div>
+          <div class="control">
+            <div class="control-head"><span class="clabel">예시 놓아 보기</span></div>
+            <div class="seg" id="presets">
+              <button type="button" data-a="-3" data-b="5" aria-pressed="true">기본</button>
+              <button type="button" data-a="-6" data-b="4" aria-pressed="false">절댓값</button>
+              <button type="button" data-a="-2.5" data-b="3.5" aria-pressed="false">거리</button>
+              <button type="button" data-a="-4" data-b="4" aria-pressed="false">반대수</button>
+            </div>
+            <div class="hint">같은 값으로 맞춰 보거나, 0을 사이에 두고 대칭인 두 점도 만들어 보세요.</div>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage">
+            <svg id="lineSvg" class="nl-svg" viewBox="0 0 1000 330" role="img" aria-label="수직선 위의 두 점 A와 B"></svg>
+          </div>
+          <p class="stage-note">화면의 A·B 마커를 끌어도 되고, 왼쪽 슬라이더로 정확히 0.5씩 옮겨도 됩니다.</p>
+        </div>
+      </div>
+
+      <div class="readout" style="grid-template-columns:repeat(auto-fit,minmax(132px,1fr))">
+        <div class="stat"><small>점 A</small><b id="stA">-3</b></div>
+        <div class="stat"><small>점 B</small><b id="stB">5</b></div>
+        <div class="stat accent"><small>대소 관계</small><b id="stRel">-3 &lt; 5</b></div>
+        <div class="stat"><small>|A|, |B|</small><b id="stAbs">3, 5</b></div>
+        <div class="stat good"><small>두 점 사이 거리 |B − A|</small><b id="stDist">8</b></div>
+        <div class="stat"><small>중점 (A + B) ÷ 2</small><b id="stMid">1</b></div>
+        <div class="stat"><small>A의 반대수 −A</small><b id="stOpp">3</b></div>
+      </div>
+      <div class="formula" id="nlFormula" aria-live="polite">거리 = |5 − (−3)| = 8, 중점 = (−3 + 5) ÷ 2 = 1</div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li>수직선은 <b>오른쪽으로 갈수록 큰 수</b>입니다. A가 B보다 오른쪽에 있으면 A &gt; B예요.</li>
+        <li><b>절댓값 |A|</b>는 원점 0에서 A까지의 거리입니다. A = −3과 A = 3은 원점에서 같은 거리(3)에 있습니다.</li>
+        <li><b>반대수 −A</b>는 원점을 기준으로 A와 대칭인 수입니다. A와 B를 −4, 4로 맞춰 보세요.</li>
+        <li><b>두 점 사이 거리</b>는 큰 수에서 작은 수를 뺀 값, 곧 |B − A|입니다. <b>중점</b>은 두 수의 평균 (A + B) ÷ 2예요.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g1/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>단위 변환 실험기 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="길이·질량·넓이·부피·속력의 단위를 골라 값을 넣으면 모든 단위로 한 번에 바꿔 주는 단위 변환 수학도구. 변환 방법(×·÷)과 기준 관계도 함께 봅니다.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  .unit-input-row{display:flex;gap:8px;align-items:stretch}
+  .unit-input-row input{flex:1 1 110px;min-width:0}
+  .unit-input-row select{flex:0 0 auto;width:auto;max-width:130px}
+  table.data td.from-row,table.data th.from-row{background:#eafaf6}
+  table.data td.num{text-align:right;padding-right:14px;font-weight:800;color:#12324a;white-space:normal;overflow-wrap:anywhere}
+  table.data td.how{font-weight:800;color:#0b8a7a;font-size:12px}
+  table.data td.unitcell{font-weight:800;color:#33495e}
+  .unit-sym{font-size:11px;color:var(--muted);display:block;font-weight:600}
+</style>
+</head>
+<body data-tool="unit-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>공통</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#common" data-crumb-cat data-hub-link>공통</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>단위 변환 실험기</b>
+  </nav>
+
+  <section class="tool-head" data-cat="common">
+    <span class="tool-head-ico" aria-hidden="true">⚖️</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">공통 · 단위 · 변환</span>
+      <h1>단위 변환 실험기</h1>
+      <p>길이·질량·넓이·부피·속력 중 하나를 고르고 값과 단위를 넣으면, 같은 양을 모든 단위로 한 번에 바꿔 보여 줍니다.</p>
+    </div>
+  </section>
+
+  <main>
+    <section class="lab" aria-label="단위 변환 실험">
+      <h2 class="lab-title"><span class="num">1</span> 양을 넣고 단위 바꾸기</h2>
+      <p class="lab-sub">분류를 고른 뒤 값을 입력하고 기준 단위를 선택하세요. 오른쪽 표의 모든 단위로 결과가 바로 바뀝니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><span class="clabel">분류</span></div>
+            <div class="seg" id="catSeg" role="group" aria-label="단위 분류">
+              <button type="button" data-cat="length" aria-pressed="true">길이</button>
+              <button type="button" data-cat="mass" aria-pressed="false">질량</button>
+              <button type="button" data-cat="area" aria-pressed="false">넓이</button>
+              <button type="button" data-cat="volume" aria-pressed="false">부피</button>
+              <button type="button" data-cat="speed" aria-pressed="false">속력</button>
+            </div>
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="unitValue">바꿀 값</label></div>
+            <div class="unit-input-row">
+              <input type="number" id="unitValue" value="3.5" step="any" inputmode="decimal" aria-label="바꿀 값">
+              <select id="unitFrom" aria-label="기준 단위"></select>
+            </div>
+            <div class="hint" id="unitHint">값을 고치면 표가 바로 바뀝니다.</div>
+          </div>
+          <div class="control">
+            <div class="control-head"><span class="clabel">예시</span></div>
+            <div class="seg" id="presets"></div>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="formula" id="mainFormula" aria-live="polite">3.5 km = 3,500 m</div>
+          <div class="table-wrap" style="margin-top:12px">
+            <table class="data" id="unitTable">
+              <thead><tr><th class="left">단위</th><th class="num" style="text-align:right">같은 양</th><th>바꾸는 방법</th></tr></thead>
+              <tbody id="unitRows"></tbody>
+            </table>
+          </div>
+          <p class="stage-note" id="catNote"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li><b>큰 단위 → 작은 단위</b>로 바꿀 때는 곱합니다. 1 m = 100 cm이므로 3 m = 3 × 100 = 300 cm예요.</li>
+        <li><b>작은 단위 → 큰 단위</b>로 바꿀 때는 나눕니다. 300 cm ÷ 100 = 3 m.</li>
+        <li><b>넓이 단위</b>는 길이 단위를 제곱한 것이라 100이 아니라 100² = 10,000배 차이가 납니다. 1 m² = 10,000 cm².</li>
+        <li><b>속력</b> 1 m/s = 3.6 km/h입니다. 1시간은 3600초이고 1 km는 1000 m이기 때문이에요.</li>
+        <li>1 a(아르)는 한 변이 10 m인 정사각형의 넓이(100 m²), 1 ha(헥타르)는 한 변이 100 m인 정사각형의 넓이(10,000 m²)입니다.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g1/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

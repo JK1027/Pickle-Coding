@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>함수 그래프 실험기 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="y = ax + b, y = ax² + bx + c, y = ax, y = a/x, y = a√x의 계수를 슬라이더로 바꾸며 그래프의 모양과 함수값을 직접 실험하는 수학도구.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+</head>
+<body data-tool="graph-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>공통</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#common" data-crumb-cat data-hub-link>공통</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>함수 그래프 실험기</b>
+  </nav>
+
+  <section class="tool-head" data-cat="common">
+    <span class="tool-head-ico" aria-hidden="true">📈</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">공통 · 함수 · 좌표평면</span>
+      <h1>함수 그래프 실험기</h1>
+      <p>함수 종류를 고르고 계수 a, b, c를 움직여 보세요. 격자 위를 누르면 그 x에서의 함수값 f(x)를 읽어 줍니다.</p>
+    </div>
+  </section>
+
+  <main>
+    <section class="lab" aria-label="함수 그래프 실험">
+      <h2 class="lab-title"><span class="num">1</span> 계수를 움직여 그래프 그리기</h2>
+      <p class="lab-sub">슬라이더를 움직이면 오른쪽 좌표평면의 그래프와 값 표가 바로 바뀝니다.</p>
+
+      <div class="lab-grid">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><label for="family">함수 종류</label></div>
+            <select id="family" aria-label="함수 종류 선택">
+              <option value="linear">일차함수 · y = ax + b</option>
+              <option value="quad">이차함수 · y = ax² + bx + c</option>
+              <option value="direct">정비례 · y = ax</option>
+              <option value="inverse">반비례 · y = a/x</option>
+              <option value="sqrt">제곱근 · y = a√x</option>
+            </select>
+          </div>
+          <div id="paramControls" class="controls" style="gap:10px"></div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost btn-sm" id="resetBtn">기본값으로</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="traceReset">x = 2 지점 보기</button>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage">
+            <canvas id="graphCanvas" width="640" height="440" role="img" aria-label="함수 y = ax + b의 그래프가 그려진 좌표평면. 선을 누르면 함수값을 읽습니다."></canvas>
+          </div>
+          <p class="stage-note">격자나 곡선 위를 누르거나 끌면 세로 안내선과 함께 x, f(x) 값을 읽어 줍니다.</p>
+          <div class="formula" id="formula" aria-live="polite">y = x + 2</div>
+          <div class="readout">
+            <div class="stat accent"><small>읽고 있는 x</small><b id="traceX">2</b></div>
+            <div class="stat accent"><small>함수값 f(x)</small><b id="traceY">4</b></div>
+            <div class="stat"><small>정의역</small><b id="domainText">모든 실수</b></div>
+          </div>
+          <div class="formula mini" id="familyNote" hidden></div>
+        </div>
+      </div>
+
+      <h3 class="lab-title" style="font-size:16px;margin-top:18px"><span class="num">2</span> 값 표</h3>
+      <div class="table-wrap" id="tableWrap"></div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li><b>일차함수 y = ax + b</b>에서 a는 <b>기울기</b>, b는 <b>y절편</b>입니다. a의 부호를 바꾸면 직선이 어떻게 변할까요? a = 0이면?</li>
+        <li><b>이차함수 y = ax² + bx + c</b>에서 a &gt; 0이면 아래로 볼록, a &lt; 0이면 위로 볼록입니다. b를 움직이면 꼭짓점이 어느 방향으로 움직이나요?</li>
+        <li><b>반비례 y = a/x</b>는 x = 0에서 정의되지 않아, 0을 사이에 두고 두 갈래 곡선으로 나뉩니다.</li>
+        <li><b>제곱근 y = a√x</b>는 √ 안이 0 이상이라야 해서 x ≥ 0에서만 그려집니다.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g1/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

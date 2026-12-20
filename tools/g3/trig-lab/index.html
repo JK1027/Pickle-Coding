@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>삼각비 단위원 실험기 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="반지름 1인 원 위의 점을 돌리며 sin은 높이, cos은 가로, tan는 접선 위 길이가 되는 것을 실험하는 중3 삼각비 수학도구. 특수각의 값과 사분면 부호를 함께 봅니다.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+</head>
+<body data-tool="trig-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>중3</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#g3" data-crumb-cat data-hub-link>중3</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>삼각비 단위원 실험기</b>
+  </nav>
+
+  <section class="tool-head" data-cat="g3">
+    <span class="tool-head-ico" aria-hidden="true">🧭</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">중3 · 삼각비 · 단위원과 특수각</span>
+      <h1>삼각비 단위원 실험기</h1>
+      <p>반지름 1인 원 위의 점 P를 돌려 보세요. sin θ는 P의 높이, cos θ는 P의 가로 위치, tan θ는 x = 1 접선 위의 길이가 됩니다. 30°·45°·60° 특수각의 정확한 값도 함께 확인할 수 있습니다.</p>
+    </div>
+  </section>
+
+  <main>
+    <section class="lab" aria-label="삼각비 단위원 실험">
+      <h2 class="lab-title"><span class="num">1</span> 점 P를 원 위에서 돌리기</h2>
+      <p class="lab-sub">그림을 끌거나 슬라이더로 각 θ를 1°씩 바꿔 보세요. 원점 O에서 P까지의 거리는 언제나 1입니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><label for="thetaRange">각 θ</label><span class="val" id="thetaOut">30°</span></div>
+            <input type="range" id="thetaRange" min="0" max="360" step="1" value="30" aria-label="각 θ">
+          </div>
+          <div class="control">
+            <div class="control-head"><span class="clabel">특수각 빠르게 놓기</span></div>
+            <div class="seg" id="snapSeg">
+              <button type="button" data-deg="0">0°</button>
+              <button type="button" data-deg="30">30°</button>
+              <button type="button" data-deg="45">45°</button>
+              <button type="button" data-deg="60">60°</button>
+              <button type="button" data-deg="90">90°</button>
+              <button type="button" data-deg="120">120°</button>
+              <button type="button" data-deg="135">135°</button>
+              <button type="button" data-deg="150">150°</button>
+              <button type="button" data-deg="180">180°</button>
+              <button type="button" data-deg="270">270°</button>
+            </div>
+          </div>
+          <div class="control">
+            <div class="control-head"><span class="clabel">범례</span></div>
+            <div class="hint" style="margin-top:0;line-height:1.7">
+              <span style="color:#1c63bd;font-weight:900">■ cos θ</span> 가로(파랑) ·
+              <span style="color:#c96a06;font-weight:900">■ sin θ</span> 세로(주황) ·
+              <span style="color:#5b3fd0;font-weight:900">■ tan θ</span> 접선 위(보라)
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage">
+            <canvas id="trigCanvas" width="640" height="400" role="img" aria-label="단위원 위의 점 P와 sin, cos, tan 선분"></canvas>
+          </div>
+          <p class="stage-note">초록 점 P의 좌표가 (cos θ, sin θ)입니다. P를 끌면 각이 바뀝니다.</p>
+          <div class="readout">
+            <div class="stat accent"><small>각 θ</small><b id="stTheta">30°</b></div>
+            <div class="stat"><small>sin θ (높이)</small><b id="stSin">1/2 ≈ 0.5</b></div>
+            <div class="stat"><small>cos θ (가로)</small><b id="stCos">√3/2 ≈ 0.866</b></div>
+            <div class="stat"><small>tan θ = sin θ ÷ cos θ</small><b id="stTan">√3/3 ≈ 0.577</b></div>
+          </div>
+          <div class="formula" id="trigFormula" aria-live="polite"></div>
+          <div class="formula mini" id="trigNote" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li>단위원(반지름 1) 위의 점 P의 좌표는 (cos θ, sin θ)입니다. 그래서 <b>cos θ는 가로, sin θ는 세로</b>의 길이가 됩니다.</li>
+        <li><b>tan θ</b>는 x = 1인 접선 위에서 각의 변(OP의 연장선)이 만나는 점의 y좌표, 곧 tan θ = sin θ ÷ cos θ입니다.</li>
+        <li><b>특수각의 값</b>: sin 30° = 1/2, sin 45° = √2/2, sin 60° = √3/2, cos 30° = √3/2, cos 45° = √2/2, cos 60° = 1/2, tan 30° = √3/3, tan 45° = 1, tan 60° = √3.</li>
+        <li>cos θ = 0이 되는 θ = 90°, 270°에서는 tan θ를 정의할 수 없습니다. (0으로 나눌 수 없음)</li>
+        <li><b>사분면의 부호</b>: 제1사분면은 모두 +, 제2사분면은 sin만 +, 제3사분면은 tan만 +, 제4사분면은 cos만 +입니다.</li>
+        <li>어떤 θ에서도 sin²θ + cos²θ = 1이 성립합니다. 피타고라스 정리 a² + b² = c²에서 c = 1인 경우예요.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/g3/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g3/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

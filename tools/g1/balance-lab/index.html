@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>일차방정식 저울 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="양변에서 x 상자와 1짜리 추를 똑같이 덜어내고 양변을 같은 수로 나누며 일차방정식을 푸는 중1 수학도구. 등식의 성질을 저울로 직접 확인합니다.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  .beam{position:relative;height:18px;margin:0 6px}
+  .beam::before{content:"";position:absolute;left:0;right:0;top:6px;height:7px;border-radius:8px;background:linear-gradient(90deg,#2cc5b2,#bfeee4,#f7c66b)}
+  .beam::after{content:"";position:absolute;left:50%;top:0;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#fff;border:3px solid #7b90a2}
+  .pans{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:2px}
+  .pan{background:#fff;border:1px solid #dbeaf3;border-radius:18px;padding:10px 11px 12px;min-width:0;box-shadow:0 6px 16px rgba(24,58,99,.05)}
+  .pan-head{font-size:12px;font-weight:900;color:#5b7182;display:flex;justify-content:space-between;gap:6px;margin-bottom:7px}
+  .pan-head span{font-weight:700;color:#8ea3b5;font-size:11px}
+  .chips{display:flex;flex-wrap:wrap;gap:5px;min-height:36px;align-content:flex-start}
+  .chips .empty{font-size:12px;color:#9fb0bf;font-weight:700;align-self:center}
+  .xbox{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;font-weight:900;font-size:15px;color:#fff;background:linear-gradient(160deg,#38c9b7,#0b8a7a);box-shadow:0 4px 9px rgba(14,159,142,.25);font-style:italic}
+  .unitwt{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:11px;color:#a4610a;background:#fff3d6;border:1px solid #f3d9a0}
+  .eq-big{font-family:var(--display);font-size:clamp(22px,3.4vw,30px);text-align:center;color:#0d5d54;background:#f4fbfa;border:1px dashed #bfe4dc;border-radius:16px;padding:12px 10px;margin-top:12px;letter-spacing:.01em;overflow-wrap:anywhere}
+  .steps{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:6px}
+  .steps li{font-size:12.5px;color:#33576a;background:#f7fbfc;border:1px solid #e3eff4;border-radius:11px;padding:7px 11px;line-height:1.5;display:flex;gap:8px;align-items:baseline}
+  .steps li .no{flex:0 0 auto;width:19px;height:19px;border-radius:50%;display:inline-grid;place-items:center;font-size:10.5px;font-weight:900;color:#fff;background:#0b8a7a;transform:translateY(1px)}
+  .steps li b{color:#0d5d54}
+  .hint-ok{color:#1a6d47 !important;font-weight:800}
+  @media (max-width:400px){
+    .xbox{width:28px;height:28px;font-size:13px}
+    .unitwt{width:23px;height:23px;font-size:10px}
+  }
+</style>
+</head>
+<body data-tool="balance-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>중1</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#g1" data-crumb-cat data-hub-link>중1</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>일차방정식 저울</b>
+  </nav>
+
+  <section class="tool-head" data-cat="g1">
+    <span class="tool-head-ico" aria-hidden="true">🪜</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">중1 · 일차방정식 · 등식의 성질</span>
+      <h1>일차방정식 저울</h1>
+      <p>등식은 양변에 같은 수를 더하거나 빼고, 같은 수로 나누어도 그대로 성립합니다. 양쪽 접시에서 x 상자와 추를 똑같이 덜어내며 x 하나만 남겨 보세요.</p>
+    </div>
+  </section>
+
+  <main>
+    <section class="lab" aria-label="일차방정식 저울 실험">
+      <h2 class="lab-title"><span class="num">1</span> 저울을 평형으로 유지하며 풀기</h2>
+      <p class="lab-sub">방정식을 고르고, 양변에 똑같이 적용할 수 있는 조작 버튼을 눌러 x를 하나만 남겨 보세요.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><label for="eqPreset">방정식 고르기</label></div>
+            <select id="eqPreset">
+              <option value="0">3x + 2 = x + 8</option>
+              <option value="1">2x + 5 = 13</option>
+              <option value="2">4x + 1 = x + 10</option>
+              <option value="3">5x + 4 = 2x + 19</option>
+              <option value="4">6x = 2x + 16</option>
+              <option value="5">7x + 2 = 3x + 14</option>
+            </select>
+          </div>
+          <div class="control">
+            <div class="control-head"><span class="clabel">등식의 성질 — 양변에 똑같이</span></div>
+            <div class="controls" style="gap:7px">
+              <button type="button" class="btn btn-primary btn-sm" id="opRemoveX" style="width:100%">x 상자 양변에서 1개씩 덜어내기</button>
+              <button type="button" class="btn btn-primary btn-sm" id="opRemoveU" style="width:100%">1짜리 추 양변에서 덜어내기</button>
+              <button type="button" class="btn btn-primary btn-sm" id="opDivide" style="width:100%">양변을 나누기</button>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost btn-sm" id="undoBtn">↩ 되돌리기</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="resetBtn">처음부터</button>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="beam" aria-hidden="true"></div>
+          <div class="pans">
+            <div class="pan">
+              <div class="pan-head">왼쪽 접시 <span id="leftCount"></span></div>
+              <div class="chips" id="leftChips"></div>
+            </div>
+            <div class="pan">
+              <div class="pan-head">오른쪽 접시 <span id="rightCount"></span></div>
+              <div class="chips" id="rightChips"></div>
+            </div>
+          </div>
+          <div class="eq-big" id="eqBig" aria-live="polite">3x + 2 = x + 8</div>
+          <div class="msg-line" id="solveMsg" aria-live="polite" style="font-size:13px;font-weight:800;color:var(--teal-d);margin-top:10px;line-height:1.6"></div>
+        </div>
+      </div>
+
+      <h3 class="lab-title" style="font-size:16px;margin-top:18px"><span class="num">2</span> 풀이 과정</h3>
+      <ol class="steps" id="stepsList"></ol>
+      <div class="formula mini" id="stepsEmpty">아직 조작한 단계가 없습니다. 왼쪽 버튼을 눌러 첫 번째 등식의 성질을 적용해 보세요.</div>
+    </section>
+
+    <section class="lab" aria-label="x 값 넣어 확인하기">
+      <h2 class="lab-title"><span class="num">3</span> x에 값을 넣어 등식 확인하기</h2>
+      <p class="lab-sub">지금 고른 방정식에 x 값을 넣어 왼쪽과 오른쪽의 값이 같아지는지 확인해 보세요. 같아지는 x가 바로 그 방정식의 해입니다.</p>
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><label for="checkRange">x에 넣어 볼 값</label><span class="val" id="checkOut">2</span></div>
+            <input type="range" id="checkRange" min="-5" max="10" step="0.5" value="2" aria-label="x에 넣어 볼 값">
+            <div class="hint">x를 움직여 왼쪽 값과 오른쪽 값이 같아지는 순간을 찾아보세요.</div>
+          </div>
+        </div>
+        <div class="stage-box">
+          <div class="readout" style="margin-top:0">
+            <div class="stat"><small>왼쪽 값</small><b id="chkL">—</b></div>
+            <div class="stat"><small>오른쪽 값</small><b id="chkR">—</b></div>
+            <div class="stat accent"><small>판정</small><b id="chkVerdict">—</b></div>
+          </div>
+          <div class="formula" id="chkFormula" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li><b>등식의 성질 ①</b> 양변에 같은 수를 더하거나 빼도 등식은 성립합니다. 저울 양쪽에서 같은 무게를 덜어내는 것과 같아요.</li>
+        <li><b>등식의 성질 ②</b> 양변을 0이 아닌 같은 수로 나누어도(곱해도) 등식은 성립합니다.</li>
+        <li>양변에 함께 있는 x 상자를 먼저 덜어내면 x가 한쪽에만 남아 풀기 쉬워집니다.</li>
+        <li>양변을 <b>자기 자신과 똑같은 수</b>로 나누어야 해요. 2x = 6에서 왼쪽만 2로 나누면 등식이 깨집니다.</li>
+        <li>다 풀었을 때 <b>x = (수)</b> 꼴이 되면 그 수가 방정식의 해입니다. 3번 상자에서 확인해 보세요.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/g1/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g1/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

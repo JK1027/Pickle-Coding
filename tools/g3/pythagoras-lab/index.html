@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>피타고라스 정리 실험기 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="직각삼각형의 두 직각변 a, b를 바꾸며 각 변 위의 정사각형 넓이를 비교하고 a² + b² = c²를 숫자로 확인하는 중3 수학도구.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+</head>
+<body data-tool="pythagoras-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>중3</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#g3" data-crumb-cat data-hub-link>중3</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>피타고라스 정리 실험기</b>
+  </nav>
+
+  <section class="tool-head" data-cat="g3">
+    <span class="tool-head-ico" aria-hidden="true">🔺</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">중3 · 피타고라스 정리 · 도형의 넓이</span>
+      <h1>피타고라스 정리 실험기</h1>
+      <p>직각삼각형의 두 직각변 a, b를 바꾸며 각 변 위에 세운 정사각형의 넓이를 비교합니다. a² + b² = c²가 언제나 성립하는 것을 눈과 숫자로 함께 확인하세요.</p>
+    </div>
+  </section>
+
+  <main>
+    <section class="lab" aria-label="피타고라스 정리 실험">
+      <h2 class="lab-title"><span class="num">1</span> 두 직각변 a, b 바꾸기</h2>
+      <p class="lab-sub">a²(초록 정사각형)과 b²(파랑 정사각형)의 넓이를 합하면 c²(주황 정사각형)의 넓이와 같아집니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><label for="legA">직각변 a</label><span class="val" id="aOut">3</span></div>
+            <input type="range" id="legA" min="1" max="15" step="0.5" value="3" aria-label="직각변 a">
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="legB">직각변 b</label><span class="val" id="bOut">4</span></div>
+            <input type="range" id="legB" min="1" max="15" step="0.5" value="4" aria-label="직각변 b">
+          </div>
+          <div class="control">
+            <div class="control-head"><span class="clabel">피타고라스 수 예시</span></div>
+            <div class="seg" id="presets">
+              <button type="button" data-a="3" data-b="4" aria-pressed="true">3 · 4 · 5</button>
+              <button type="button" data-a="6" data-b="8" aria-pressed="false">6 · 8 · 10</button>
+              <button type="button" data-a="5" data-b="12" aria-pressed="false">5 · 12 · 13</button>
+              <button type="button" data-a="1" data-b="1" aria-pressed="false">1 · 1 · √2</button>
+            </div>
+            <div class="hint">a와 b를 같은 값으로 맞춰 보거나, 8과 15 같은 다른 피타고라스 수도 찾아보세요. (8·15·17)</div>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage">
+            <canvas id="pythCanvas" width="640" height="460" role="img" aria-label="직각삼각형과 각 변 위의 정사각형"></canvas>
+          </div>
+          <p class="stage-note">초록 정사각형 = a², 파랑 정사각형 = b², 주황 정사각형 = c². 빗변 c는 직각과 마주 보는 변입니다.</p>
+          <div class="formula" id="pythFormula" aria-live="polite"></div>
+          <div class="readout">
+            <div class="stat"><small>a²</small><b id="stA2">9</b></div>
+            <div class="stat"><small>b²</small><b id="stB2">16</b></div>
+            <div class="stat accent"><small>a² + b²</small><b id="stSum">25</b></div>
+            <div class="stat good"><small>c²</small><b id="stC2">25</b></div>
+            <div class="stat"><small>빗변 c</small><b id="stC">5</b></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li><b>피타고라스 정리</b>: 직각삼각형에서 직각을 낀 두 변의 길이를 a, b, 빗변의 길이를 c라 하면 <b>a² + b² = c²</b>입니다.</li>
+        <li>이 그림은 각 변 위에 정사각형을 세워 <b>넓이의 관계</b>로 정리를 보여 줍니다. a² + b²와 c²의 값이 늘 같은지 확인해 보세요.</li>
+        <li><b>빗변</b>은 항상 직각과 마주 보는 가장 긴 변입니다. c = √(a² + b²)로 계산합니다.</li>
+        <li>세 변이 모두 자연수인 (a, b, c)를 <b>피타고라스 수</b>라고 합니다. (3, 4, 5), (5, 12, 13), (6, 8, 10), (8, 15, 17) …</li>
+        <li>a = b이면 직각이등변삼각형이 되어 c = a√2가 됩니다. a = 1, b = 1을 넣어 √2 ≈ 1.414를 확인해 보세요.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/g3/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g3/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

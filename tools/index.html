@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수학도구 · 직접 만지는 수학 실험실 | 수학의 모험</title>
+<meta name="description" content="중학 수학을 직접 조작하며 실험하는 수학도구 허브. 공통 도구 4종(함수 그래프·수직선·진법·단위 변환)과 중1·중2·중3 학년별 도구 3종씩, 모두 13종의 작동하는 수학 실험 도구를 분류 탭에서 골라 들어갑니다.">
+<meta name="theme-color" content="#d9fbf2">
+<meta property="og:title" content="수학도구 · 직접 만지는 수학 실험실 | 수학의 모험">
+<meta property="og:description" content="함수 그래프 실험기부터 에라토스테네스의 체, 일차방정식 저울, 삼각비 단위원까지 — 공통·중1·중2·중3 13종의 인터랙티브 수학 도구.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="../assets/hub-park-banner.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./css/tools.css">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="./" aria-label="수학도구 허브 처음으로">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span>
+        <b>수학도구</b>
+        <small>Math Tools Lab · 중1·중2·중3</small>
+      </span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../">🏠 수학의 모험</a>
+      <a class="ghost" href="../escape/">🔑 방탈출</a>
+      <a class="ghost" href="../arcade/g1/">🕹️ 수학 아케이드</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap" id="top">
+
+  <!-- ══════════════════ 히어로 ══════════════════ -->
+  <section class="tool-hero" aria-labelledby="tools-title">
+    <div class="tool-hero-copy">
+      <span class="hero-eyebrow">Math Tools Lab · 직접 만지는 수학</span>
+      <h1 id="tools-title">수학도구 · <span class="hl">손으로 만지는</span> 실험실</h1>
+      <p>공식을 외우기 전에, 슬라이더를 끌고 점을 옮기고 비트를 눌러 보세요. <b>공통 도구</b>와 <b>중1·중2·중3 학년별 도구</b> <span data-total>13종</span>이 모두 브라우저에서 바로 작동합니다. 설치도 로그인도 필요 없습니다.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#tools">🧰 도구 둘러보기 <span class="arw" aria-hidden="true">↓</span></a>
+        <a class="btn btn-ghost" href="../">🎡 수학의 모험 홈으로</a>
+      </div>
+    </div>
+    <div class="tool-hero-art">
+      <img src="./assets/cover.svg" width="1200" height="675" alt="좌표평면의 포물선, 단위원의 삼각비, 직각삼각형 위의 정사각형, 원주율 기호가 놓인 수학도구 실험실 일러스트" fetchpriority="high">
+    </div>
+  </section>
+
+  <main>
+    <!-- ══════════════════ 도구 분류 ══════════════════ -->
+    <section class="zone" id="tools" aria-labelledby="tools-zone-title">
+      <div class="zone-head">
+        <span class="zone-badge">🧰 Math Tools · 실험 13종</span>
+        <h2 id="tools-zone-title">분류해서 골라 들어가요</h2>
+        <p>학년 구분 없이 쓰는 <b>공통 도구</b>와, 학년별 단원에 맞춘 <b>중1 · 중2 · 중3 도구</b>로 나뉘어 있습니다. 탭을 눌러 골라 보세요.</p>
+      </div>
+
+      <div class="cat-switch" role="tablist" aria-label="도구 분류 선택">
+        <button type="button" class="cat-tab" id="tab-common" role="tab" aria-selected="true" aria-controls="panel-common" data-cat="common"><b>공통</b><span class="tab-sub">모든 학년 · 4종</span></button>
+        <button type="button" class="cat-tab" id="tab-g1" role="tab" aria-selected="false" aria-controls="panel-g1" data-cat="g1" tabindex="-1"><b>중1</b><span class="tab-sub">수와 연산 · 3종</span></button>
+        <button type="button" class="cat-tab" id="tab-g2" role="tab" aria-selected="false" aria-controls="panel-g2" data-cat="g2" tabindex="-1"><b>중2</b><span class="tab-sub">식·함수·도형 · 3종</span></button>
+        <button type="button" class="cat-tab" id="tab-g3" role="tab" aria-selected="false" aria-controls="panel-g3" data-cat="g3" tabindex="-1"><b>중3</b><span class="tab-sub">함수·도형 · 3종</span></button>
+      </div>
+
+      <div class="cat-panel" id="panel-common" role="tabpanel" aria-labelledby="tab-common" data-panel="common">
+        <p class="cat-lead"><b>공통 도구</b> 학년 구분 없이 언제든 꺼내 쓰는 수학 실험의 기본기 — 함수 그래프, 수직선, 진법, 단위 변환. <span class="count" data-count="common">4종</span></p>
+        <div class="tool-grid" data-grid="common"></div>
+      </div>
+
+      <div class="cat-panel" id="panel-g1" role="tabpanel" aria-labelledby="tab-g1" data-panel="g1" hidden>
+        <p class="cat-lead"><b>중1 도구</b> 소인수분해와 최대공약수·최소공배수, 일차방정식의 균형, 각의 성질을 직접 조작하며 익힙니다. <span class="count" data-count="g1">3종</span></p>
+        <div class="tool-grid" data-grid="g1"></div>
+      </div>
+
+      <div class="cat-panel" id="panel-g2" role="tabpanel" aria-labelledby="tab-g2" data-panel="g2" hidden>
+        <p class="cat-lead"><b>중2 도구</b> 일차함수의 기울기·절편, 연립일차방정식의 교점, 삼각형의 닮음과 합동을 눈으로 확인합니다. <span class="count" data-count="g2">3종</span></p>
+        <div class="tool-grid" data-grid="g2"></div>
+      </div>
+
+      <div class="cat-panel" id="panel-g3" role="tabpanel" aria-labelledby="tab-g3" data-panel="g3" hidden>
+        <p class="cat-lead"><b>중3 도구</b> 이차함수 포물선의 꼭짓점, 피타고라스 정리의 넓이, 단위원 위의 삼각비를 실험합니다. <span class="count" data-count="g3">3종</span></p>
+        <div class="tool-grid" data-grid="g3"></div>
+      </div>
+
+      <noscript>
+        <div class="cat-lead" style="margin-top:14px">
+          <b>바로 가기</b>
+          <a href="./common/graph-lab/">함수 그래프 실험기</a> · <a href="./common/number-line/">수직선 실험기</a> · <a href="./common/base-lab/">진법 변환 실험기</a> · <a href="./common/unit-lab/">단위 변환 실험기</a> ·
+          <a href="./g1/sieve-lab/">에라토스테네스의 체</a> · <a href="./g1/balance-lab/">일차방정식 저울</a> · <a href="./g1/angle-lab/">각도 탐험대</a> ·
+          <a href="./g2/linear-lab/">일차함수 기울기·절편</a> · <a href="./g2/system-lab/">연립방정식 교점</a> · <a href="./g2/similarity-lab/">닮음·합동 탐험실</a> ·
+          <a href="./g3/parabola-lab/">이차함수 포물선</a> · <a href="./g3/pythagoras-lab/">피타고라스 정리</a> · <a href="./g3/trig-lab/">삼각비 단위원</a>
+        </div>
+      </noscript>
+    </section>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../">🏠 수학의 모험 홈</a>
+    <a href="../escape/">🔑 방탈출 허브</a>
+    <a href="../arcade/g1/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험 · 중학생을 위한 수학 탐험 포털</span>
+</footer>
+
+<script src="./js/registry.js"></script>
+<script src="./js/hub.js"></script>
+</body>
+</html>

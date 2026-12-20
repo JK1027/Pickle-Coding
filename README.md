@@ -10,10 +10,11 @@
 | --- | --- | --- |
 | 🚪 수학 방탈출 3시즌 23편 | [`escape/`](./escape/) | 중1 『여덟 번째 문』 8편 · 중2 『빈 페이지』 8편 · 중3 『아직 쓰이지 않은』 7편. 원본은 [`escape/g1/`](./escape/g1/) ~ [`escape/g3/`](./escape/g3/) 아래 `unit*` 폴더 |
 | 🎮 수학 아케이드 23게임 | [`arcade/`](./arcade/) | 중1 어드벤처 파크 8게임 [`arcade/g1/`](./arcade/g1/) · 중2 2학년 파크 8게임 [`arcade/g2/`](./arcade/g2/) · 중3 3학년 파크 7게임 [`arcade/g3/`](./arcade/g3/) (피클2 담당) |
+| 🧰 수학도구 13종 | [`tools/`](./tools/) | 직접 만지며 실험하는 인터랙티브 수학 도구. 공통 4종(함수 그래프·수직선·진법·단위 변환) + 중1·중2·중3 학년별 3종씩. 도구 추가 방법은 [`tools/README.md`](./tools/README.md) |
 | 📖 설정집 | [`docs/`](./docs/) | 세계관·인물·핵심 규칙·수학 의도. 중1은 [`docs/episodes/`](./docs/episodes/), 중2는 [`docs/math2/`](./docs/math2/), 중3은 [`docs/math3/`](./docs/math3/) |
 | 📜 자동 대사집 | [`docs/scripts/`](./docs/scripts/) | 23개 단원의 `js/data.js`를 플레이 순서대로 펼친 읽기 전용 대사집(자동 생성, 직접 수정 금지) |
 | 🛠️ 스크립트 | [`scripts/`](./scripts/) | `extract_scripts.py`(대사집 생성·`--check` 싱크 검사) · `invariants.json`(암호·SAVE_KEY 등 불변값) |
-| 프로젝트 허브 | [`index.html`](./index.html) | 방탈출·아케이드 두 트랙으로 들어가는 포털 |
+| 프로젝트 허브 | [`index.html`](./index.html) | 방탈출·아케이드·수학도구 세 트랙으로 들어가는 포털 |
 
 ### 방탈출 — 중1 『여덟 번째 문』 (8편)
 
@@ -65,6 +66,28 @@
 
 `arcade/index.html`은 `arcade/g1/`로 이동하는 입구입니다. 아케이드 폴더(`arcade/`)는 피클2(@p27) 담당이며, 기존 `arcade/unit*` 경로도 리다이렉트로 남아 있습니다.
 
+### 수학도구 (13종)
+
+허브: [`tools/`](./tools/) — **공통**과 **중1·중2·중3** 분류 탭으로 나뉘어 있고, 모든 도구가 즉시 작동하는 인터랙티브 실험입니다.
+
+| 분류 | 도구 | 단원·내용 |
+| --- | --- | --- |
+| 공통 | [`tools/common/graph-lab/`](./tools/common/graph-lab/) | 함수 그래프 실험기 — 일차·이차·정비례·반비례·제곱근 함수의 계수와 값 표 |
+| 공통 | [`tools/common/number-line/`](./tools/common/number-line/) | 수직선 실험기 — 대소, 절댓값, 거리, 중점, 반대수 |
+| 공통 | [`tools/common/base-lab/`](./tools/common/base-lab/) | 진법 변환 실험기 — 2·8·10·16진법, 비트 토글, 자릿값과 2로 나누기 |
+| 공통 | [`tools/common/unit-lab/`](./tools/common/unit-lab/) | 단위 변환 실험기 — 길이·질량·넓이·부피·속력 |
+| 중1 | [`tools/g1/sieve-lab/`](./tools/g1/sieve-lab/) | 에라토스테네스의 체 · 소인수분해 · 최대공약수·최소공배수 |
+| 중1 | [`tools/g1/balance-lab/`](./tools/g1/balance-lab/) | 일차방정식 저울 — 등식의 성질로 푸는 단계별 풀이 |
+| 중1 | [`tools/g1/angle-lab/`](./tools/g1/angle-lab/) | 각도 탐험대 — 예각·직각·둔각·평각, 여각·보각, 맞꼭지각 |
+| 중2 | [`tools/g2/linear-lab/`](./tools/g2/linear-lab/) | 일차함수 기울기·절편 실험기 — 기울기 삼각형, x절편·y절편, 평행·수직 |
+| 중2 | [`tools/g2/system-lab/`](./tools/g2/system-lab/) | 연립방정식 교점 실험기 — 교점 = 해, 평행·일치 판별 |
+| 중2 | [`tools/g2/similarity-lab/`](./tools/g2/similarity-lab/) | 닮음·합동 탐험실 — 닮음비, 둘레·넓이의 비, SSS·SAS·AA와 합동 조건 |
+| 중3 | [`tools/g3/parabola-lab/`](./tools/g3/parabola-lab/) | 이차함수 포물선 실험기 — 꼭짓점·축·볼록 방향, 표준형↔일반형, 판별식 |
+| 중3 | [`tools/g3/pythagoras-lab/`](./tools/g3/pythagoras-lab/) | 피타고라스 정리 실험기 — 세 정사각형의 넓이 비교 |
+| 중3 | [`tools/g3/trig-lab/`](./tools/g3/trig-lab/) | 삼각비 단위원 실험기 — sin·cos·tan, 특수각, 사분면 부호 |
+
+도구 목록·카드·개수는 [`tools/js/registry.js`](./tools/js/registry.js) 한 곳에서 관리합니다. 새 도구는 `tools/<분류>/<slug>/`에 `index.html`·`app.js`를 만들고 `registry.js`의 `tools` 배열에 항목 하나를 추가하면 허브에 자동으로 나타납니다.
+
 ### 설정집과 자동 대사집
 
 - **설정집**(`docs/episodes/*.md`, `docs/math2/episodes/*.md`, `docs/math3/ep*.md` + `world-bible.md`·`characters/`)은 세계관·인물·핵심 규칙·수학 의도를 담은 사람이 쓰는 문서입니다.
@@ -80,7 +103,7 @@ python3 scripts/extract_scripts.py --check    # data.js ↔ docs/scripts ↔ 설
 
 ```
 /
-├── index.html                  # 프로젝트 허브(방탈출·아케이드 두 트랙)
+├── index.html                  # 프로젝트 허브(방탈출·아케이드·수학도구 세 트랙)
 ├── escape/
 │   ├── index.html              # 방탈출 허브(중1·중2·중3 학년 탭)
 │   ├── g1/unit1/ ~ unit8/      # 중1 『여덟 번째 문』 EP01~EP08
@@ -94,6 +117,13 @@ python3 scripts/extract_scripts.py --check    # data.js ↔ docs/scripts ↔ 설
 │       └── assets/             # 배경 이미지·캐릭터 초상·반신 컷아웃·BGM·컷신
 ├── math1-unit1/ ~ math3-unit7/ # 구경로 리다이렉트 전용(각 index.html 하나)
 ├── arcade/                     # 수학 아케이드 23게임 (g1~g3, 피클2 담당)
+├── tools/
+│   ├── index.html              # 수학도구 허브(공통·중1·중2·중3 분류 탭)
+│   ├── css/tools.css · js/registry.js · js/hub.js · js/shell.js
+│   ├── common/<도구>/          # 공통 도구 4종 (graph-lab, number-line, base-lab, unit-lab)
+│   ├── g1/<도구>/              # 중1 도구 3종 (sieve-lab, balance-lab, angle-lab)
+│   ├── g2/<도구>/              # 중2 도구 3종 (linear-lab, system-lab, similarity-lab)
+│   └── g3/<도구>/              # 중3 도구 3종 (parabola-lab, pythagoras-lab, trig-lab)
 ├── docs/
 │   ├── world-bible.md · characters/ · episodes/   # 중1 설정집
 │   ├── math2/ · math3/                             # 중2·중3 설정집

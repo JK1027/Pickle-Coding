@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>수학의 모험 · 중학 수학 방탈출 &amp; 수학 아케이드</title>
-<meta name="description" content="중학생을 위한 수학 탐험 포털. 방탈출 세 시즌 스물세 편 — 중1 『여덟 번째 문』 8편, 중2 『빈 페이지』 8편, 중3 『아직 쓰이지 않은』 7편 완결 — 과 중1·중2·중3 수학 아케이드 스물세 게임을 학년별 허브에서 골라 들어갑니다.">
+<title>수학의 모험 · 중학 수학 방탈출 &amp; 수학 아케이드 &amp; 수학도구</title>
+<meta name="description" content="중학생을 위한 수학 탐험 포털. 방탈출 세 시즌 스물세 편 — 중1 『여덟 번째 문』 8편, 중2 『빈 페이지』 8편, 중3 『아직 쓰이지 않은』 7편 완결 — 과 중1·중2·중3 수학 아케이드 스물세 게임, 그리고 직접 만지며 실험하는 수학도구 13종을 골라 들어갑니다.">
 <meta name="theme-color" content="#dff2ff">
 <meta property="og:title" content="수학의 모험 · 중학 수학 어드벤처 파크">
-<meta property="og:description" content="방탈출 세 시즌 스물세 편과 수학 아케이드 스물세 게임. 중1·중2·중3 수학을 모험으로 익히는 공원의 두 입구 — 방탈출 허브와 아케이드 파크.">
+<meta property="og:description" content="방탈출 세 시즌 스물세 편과 수학 아케이드 스물세 게임, 그리고 직접 만지며 실험하는 수학도구 13종. 중1·중2·중3 수학을 모험으로 익히는 공원의 세 입구 — 방탈출 허브, 아케이드 파크, 수학도구.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="./assets/hub-park-banner.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -83,7 +83,7 @@
     position:absolute;inset:0;z-index:1;
     background:linear-gradient(180deg,rgba(255,255,255,0) 16%,rgba(255,253,248,.22) 34%,rgba(255,253,248,.62) 52%,rgba(255,253,248,.90) 66%,rgba(255,253,248,.98) 80%,#fffdf8 97%);
   }
-  .hero-copy{position:relative;z-index:2;padding:clamp(22px,4.2vw,46px);max-width:720px}
+  .hero-copy{position:relative;z-index:2;padding:clamp(22px,4.2vw,46px);max-width:780px}
   .hero-eyebrow{
     display:inline-flex;align-items:center;gap:8px;font-size:10.5px;font-weight:800;
     letter-spacing:.22em;text-transform:uppercase;color:#0b7a6f;
@@ -96,7 +96,8 @@
   .hero h1 .hl{color:#e07b0c}
   .hero p{font-size:clamp(13.5px,1.6vw,15.5px);color:var(--ink-2);margin:0;max-width:37em}
   .hero p b{color:#17243a}
-  .hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:clamp(18px,2.6vw,26px)}
+  .hero-cta{display:flex;gap:9px;flex-wrap:wrap;margin-top:clamp(18px,2.6vw,26px)}
+  .hero-cta .btn{padding:13px 16px;font-size:13.5px}
   .btn{
     display:inline-flex;align-items:center;gap:9px;padding:14px 22px;border-radius:16px;
     font-family:var(--sans);font-size:14.5px;font-weight:700;line-height:1.15;letter-spacing:.01em;
@@ -108,12 +109,14 @@
   .btn-escape:hover{box-shadow:0 18px 34px rgba(240,128,26,.42)}
   .btn-arcade{background:linear-gradient(160deg,#8f74ff,#6b4be8);color:#fff;box-shadow:0 14px 28px rgba(107,75,232,.34)}
   .btn-arcade:hover{box-shadow:0 18px 34px rgba(107,75,232,.42)}
+  .btn-tools{background:linear-gradient(160deg,#2cc5b2,#0b8a7a);color:#fff;box-shadow:0 14px 28px rgba(14,159,142,.34)}
+  .btn-tools:hover{box-shadow:0 18px 34px rgba(14,159,142,.42)}
   .btn .arw{font-size:16px;line-height:1;transition:transform .22s}
   .btn:hover .arw{transform:translateX(3px)}
 
   /* ── 공원 안내 띠 ─────────────────────────────────────── */
   .perks{
-    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;
     margin:clamp(16px,2.6vw,24px) 0 clamp(30px,5vw,48px);
   }
   .perk{
@@ -142,6 +145,7 @@
   }
   .badge-escape{background:linear-gradient(140deg,#ffa63d,#f07812);box-shadow:0 8px 18px rgba(240,120,18,.28)}
   .badge-arcade{background:linear-gradient(140deg,#9078ff,#6b4be8);box-shadow:0 8px 18px rgba(107,75,232,.28)}
+  .badge-tools{background:linear-gradient(140deg,#2cc5b2,#0b8a7a);box-shadow:0 8px 18px rgba(14,159,142,.28)}
   .zone h2{
     font-family:var(--display);font-weight:400;font-size:clamp(24px,3.3vw,33px);
     line-height:1.2;letter-spacing:-.005em;margin:0 0 8px;
@@ -202,6 +206,19 @@
     background:rgba(12,20,34,.62);border-radius:6px;padding:1px 7px;
   }
   .park-escape .tags .tag{background:#fff7ea;border-color:#f4e2c6;color:#8a6320}
+
+  /* 수학도구 입구 — 청록 톤 */
+  .park-tools{
+    background:linear-gradient(140deg,#e2fbf5 0%,#ffffff 52%,#fff7e4 100%);
+    border-color:#ccebe3;box-shadow:0 10px 26px rgba(14,120,110,.10);
+  }
+  .park-tools:hover{border-color:#a9dfd3;box-shadow:0 26px 56px rgba(14,120,110,.20)}
+  .park-tools .park-art{background:#e6faf5}
+  .park-tools .pill{color:#0b6b60}
+  .park-tools .park-body .kicker{color:#0b8a7a}
+  .park-tools .park-cta{background:linear-gradient(160deg,#2cc5b2,#0b8a7a);box-shadow:0 10px 22px rgba(14,159,142,.28)}
+  .park-tools:hover .park-cta{box-shadow:0 14px 28px rgba(14,159,142,.38)}
+  .park-tools .tags .tag{background:#eefbf8;border-color:#cdeee7;color:#0b6b60}
   .park.rev .park-art{order:2}
   .park.rev .park-body{order:1}
 
@@ -275,6 +292,7 @@
     <nav class="top-nav" aria-label="주요 섹션">
       <a href="./escape/">🔑 방탈출</a>
       <a href="./arcade/g1/">🕹️ 수학 아케이드</a>
+      <a href="./tools/">🧰 수학도구</a>
       <a class="ghost" href="./arcade/g1/">🎢 1학년 파크</a>
       <a class="ghost" href="./arcade/g2/">🎢 2학년 파크</a>
       <a class="ghost" href="./arcade/g3/">🎢 3학년 파크</a>
@@ -294,10 +312,11 @@
     <div class="hero-copy">
       <span class="hero-eyebrow">Adventure Park · 중1·중2·중3 수학 · 2026</span>
       <h1 id="hero-title">수학으로 떠나는 <span class="hl">모험</span></h1>
-      <p>중학 수학을 모험으로 익히는 공원입니다. 중1 <b>『여덟 번째 문』</b>, 중2 <b>『빈 페이지』</b>, 그리고 완결된 중3 <b>『아직 쓰이지 않은』</b> — 세 시즌 스물세 편의 방탈출과, 개념이 곧 조작법이 되는 <b>수학 아케이드</b>. 입구는 둘입니다.</p>
+      <p>중학 수학을 모험으로 익히는 공원입니다. 중1 <b>『여덟 번째 문』</b>, 중2 <b>『빈 페이지』</b>, 그리고 완결된 중3 <b>『아직 쓰이지 않은』</b> — 세 시즌 스물세 편의 방탈출과, 개념이 곧 조작법이 되는 <b>수학 아케이드</b>, 직접 만지며 실험하는 <b>수학도구</b>. 입구는 셋입니다.</p>
       <div class="hero-cta">
         <a class="btn btn-escape" href="./escape/">🔑 방탈출 허브 · 23편 <span class="arw" aria-hidden="true">→</span></a>
         <a class="btn btn-arcade" href="./arcade/g1/">🕹️ 수학 아케이드 · 23게임 <span class="arw" aria-hidden="true">→</span></a>
+        <a class="btn btn-tools" href="./tools/">🧰 수학도구 · 13종 <span class="arw" aria-hidden="true">→</span></a>
       </div>
     </div>
   </section>
@@ -315,6 +334,10 @@
     <div class="perk" role="listitem">
       <span class="ico" aria-hidden="true">🗺️</span>
       <span><b>학년별 허브</b><small>방탈출 학년 탭 · 아케이드 파크</small></span>
+    </div>
+    <div class="perk" role="listitem">
+      <span class="ico" aria-hidden="true">🧰</span>
+      <span><b>수학도구 13종</b><small>공통 4 · 중1·2·3 각 3종</small></span>
     </div>
     <div class="perk" role="listitem">
       <span class="ico" aria-hidden="true">⏱️</span>
@@ -397,10 +420,41 @@
       </a>
     </section>
 
+    <!-- ══════════════════ 입구 ③ 수학도구 ══════════════════ -->
+    <section class="zone" id="tools-section" aria-labelledby="tools-title">
+      <div class="zone-head">
+        <span class="zone-badge badge-tools">🧰 Math Tools · 13 Experiments</span>
+        <h2 id="tools-title">수학도구 · 직접 만지는 수학 실험실</h2>
+        <p>슬라이더를 끌고 점을 옮기며 함수·도형·수를 눈으로 실험합니다. 공통 도구 4종과 중1·중2·중3 학년별 도구 3종씩, 모두 13종이 설치 없이 바로 작동합니다.</p>
+      </div>
+
+      <a class="park park-tools" id="tools" href="./tools/">
+        <div class="park-art">
+          <span class="pill">Math Tools Lab</span>
+          <img src="./tools/assets/cover.svg" width="1200" height="675" loading="lazy"
+               alt="좌표평면의 포물선, 단위원의 삼각비, 직각삼각형 위의 정사각형이 놓인 수학도구 실험실 일러스트">
+        </div>
+        <div class="park-body">
+          <span class="kicker">Math Tools · 공통 · 중1 · 중2 · 중3</span>
+          <h3>수학도구 허브</h3>
+          <p>함수 그래프·수직선·진법·단위 변환 같은 공통 도구와, 소인수분해 체·일차방정식 저울·일차함수·연립방정식·닮음·이차함수 포물선·피타고라스·삼각비 단위원까지 — 손으로 조작하며 원리를 확인하는 실험 도구 모음입니다.</p>
+          <ul class="tags">
+            <li class="tag">공통 4종</li>
+            <li class="tag">중1 · 3종</li>
+            <li class="tag">중2 · 3종</li>
+            <li class="tag">중3 · 3종</li>
+            <li class="tag">설치 없이 바로 실행</li>
+          </ul>
+          <span class="park-cta">수학도구 허브 입장 <span class="arw" aria-hidden="true">→</span></span>
+        </div>
+      </a>
+    </section>
+
     <!-- ══════════════════ 최근 업데이트 ══════════════════ -->
     <section class="updates" aria-labelledby="upd-title">
       <h2 id="upd-title">최근 업데이트</h2>
       <ul>
+        <li><time datetime="2026-12-20">12 / 20</time><span>수학도구(tools/) 신설 — 공통 4종 · 중1·중2·중3 각 3종, 직접 만지는 수학 실험 도구 13종</span></li>
         <li><time datetime="2026-12-20">12 / 20</time><span>방탈출 23편 주소를 escape/g1~g3/unit*로 정리 — 옛 주소(math*-unit*)는 새 주소로 자동 이동합니다</span></li>
         <li><time datetime="2026-12-15">12 / 15</time><span>시즌 3 완결 — EP07 「표본에 없는 사람」 공개, 중3 7편 모두 열렸습니다</span></li>
         <li><time datetime="2026-12-15">12 / 15</time><span>홈을 포털로 정리 — 방탈출은 학년 탭 허브(escape/), 아케이드는 파크로 나눴습니다</span></li>
@@ -415,6 +469,7 @@
   <span class="f-links">
     <a href="./escape/">🔑 방탈출 허브</a>
     <a href="./arcade/g1/">🕹️ 수학 아케이드</a>
+    <a href="./tools/">🧰 수학도구</a>
     <a href="./arcade/g2/">🎢 2학년 파크</a>
     <a href="./arcade/g3/">🎢 3학년 파크</a>
   </span>

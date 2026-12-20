@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>닮음 · 합동 탐험실 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="닮음비 k를 바꾸며 대응변의 비가 모두 k로 같고 대응각은 그대로임을 확인하는 중2 수학도구. k=1일 때 SSS·SAS·ASA 합동 조건을 살펴봅니다.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  .tables-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+  .criteria{display:grid;gap:7px;margin-top:12px}
+  .crit{display:flex;gap:9px;align-items:flex-start;background:#f6fcfb;border:1px solid #d6efe9;border-radius:12px;padding:8px 11px;font-size:12.5px;font-weight:700;color:#2c4a5e;line-height:1.55}
+  .crit .ck{flex:0 0 auto;width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;background:#0e9f8e;font-size:11.5px;font-weight:900;margin-top:1px}
+  .crit b{color:#0b6b60}
+  @media (max-width:620px){
+    .tables-two{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body data-tool="similarity-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>중2</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#g2" data-crumb-cat data-hub-link>중2</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>닮음 · 합동 탐험실</b>
+  </nav>
+
+  <section class="tool-head" data-cat="g2">
+    <span class="tool-head-ico" aria-hidden="true">🔺</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">중2 · 도형의 닮음 · 합동 조건</span>
+      <h1>닮음 · 합동 탐험실</h1>
+      <p>닮음비 k를 바꾸면 대응하는 세 변이 모두 k배가 되고, 세 각의 크기는 그대로입니다. k = 1로 맞추면 합동 — SSS·SAS·ASA 합동 조건을 실제 수치로 확인해 보세요.</p>
+    </div>
+  </section>
+
+  <main>
+    <section class="lab" aria-label="닮음 합동 실험">
+      <h2 class="lab-title"><span class="num">1</span> 닮음비 k 바꾸기</h2>
+      <p class="lab-sub">왼쪽 △ABC를 오른쪽으로 k배 확대(축소)한 △A′B′C′를 그립니다. 슬라이더를 움직여 보세요.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><label for="kRange">닮음비 k (1 : k)</label><span class="val" id="kOut">1.5</span></div>
+            <input type="range" id="kRange" min="0.5" max="2.5" step="0.1" value="1.5" aria-label="닮음비 k">
+            <div class="hint">k &gt; 1이면 확대, 0 &lt; k &lt; 1이면 축소, k = 1이면 합동입니다.</div>
+          </div>
+          <div class="control">
+            <div class="control-head"><span class="clabel">빠른 비율</span></div>
+            <div class="seg" id="presets">
+              <button type="button" data-k="0.5" aria-pressed="false">0.5배</button>
+              <button type="button" data-k="1" aria-pressed="false">1배 · 합동</button>
+              <button type="button" data-k="1.5" aria-pressed="true">1.5배</button>
+              <button type="button" data-k="2" aria-pressed="false">2배</button>
+            </div>
+          </div>
+          <div class="readout" style="grid-template-columns:1fr 1fr;margin-top:0">
+            <div class="stat accent"><small>닮음비 (변의 비)</small><b id="stRatio">1 : 1.5</b></div>
+            <div class="stat"><small>둘레의 비</small><b id="stPerim">1 : 1.5</b></div>
+            <div class="stat good"><small>넓이의 비</small><b id="stArea">1 : 2.25</b></div>
+            <div class="stat"><small>대응각</small><b style="font-size:13.5px">세 각 모두 같음</b></div>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage">
+            <canvas id="simCanvas" width="680" height="400" role="img" aria-label="삼각형 ABC와 닮음비 k배인 삼각형 A′B′C′"></canvas>
+          </div>
+          <p class="stage-note">초록색 삼각형이 원래 △ABC, 파란색 삼각형이 닮은 △A′B′C′입니다. 대응점 순서 A↔A′, B↔B′, C↔C′를 잘 보세요.</p>
+          <div class="formula" id="simFormula" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="tables-two">
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th class="left">대응변</th><th>△ABC</th><th>△A′B′C′</th><th>비</th></tr></thead>
+            <tbody id="sideRows"></tbody>
+          </table>
+        </div>
+        <div class="table-wrap">
+          <table class="data">
+            <thead><tr><th class="left">대응각</th><th>△ABC</th><th>△A′B′C′</th><th>비교</th></tr></thead>
+            <tbody id="angleRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="lab" aria-label="닮음과 합동 조건">
+      <h2 class="lab-title"><span class="num">2</span> 닮음 조건과 합동 조건 확인</h2>
+      <p class="lab-sub">지금 도형은 아래 조건을 모두 만족합니다. 수치가 정말 같은지 표와 함께 확인해 보세요.</p>
+      <div class="criteria" id="criteria"></div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li><b>닮음</b>은 한 도형을 일정한 비율로 확대하거나 축소하여 다른 도형과 완전히 포갤 수 있는 관계입니다. 기호는 ∽.</li>
+        <li><b>닮음비</b>가 1 : k이면 대응변의 길이의 비, 둘레의 비도 모두 1 : k이고, <b>넓이의 비</b>는 1 : k²입니다. k = 1.5라면 넓이의 비는 1 : 2.25.</li>
+        <li><b>삼각형의 닮음 조건</b>: SSS 닮음(세 쌍의 대응변의 비가 같음), SAS 닮음(두 쌍의 대응변의 비가 같고 끼인각이 같음), AA 닮음(두 쌍의 대응각의 크기가 같음).</li>
+        <li><b>합동</b>은 닮음비가 1인 닮음입니다. SSS 합동, SAS 합동, ASA 합동 조건이 있습니다.</li>
+        <li>닮음비 k를 바꿔도 각의 크기는 절대 바뀌지 않습니다. 그래서 닮은 도형은 항상 같은 모양이에요.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/g2/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g2/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

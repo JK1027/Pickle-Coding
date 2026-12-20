@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-label="수학도구 실험실 — 좌표평면의 포물선, 단위원의 삼각비, 직각삼각형의 정사각형, 원주율 기호가 놓인 일러스트">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#dff9f2"/>
+      <stop offset="0.5" stop-color="#f7fffd"/>
+      <stop offset="1" stop-color="#eaf4ff"/>
+    </linearGradient>
+    <linearGradient id="cardShine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#f5fbfc"/>
+    </linearGradient>
+    <pattern id="grid" width="34" height="34" patternUnits="userSpaceOnUse">
+      <path d="M34 0H0V34" fill="none" stroke="#c9ece5" stroke-width="1" opacity="0.55"/>
+    </pattern>
+    <linearGradient id="parabola" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#2cc5b2"/>
+      <stop offset="1" stop-color="#0b8a7a"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#1b4d5e" flood-opacity="0.12"/>
+    </filter>
+  </defs>
+
+  <!-- 배경 -->
+  <rect x="0" y="0" width="1200" height="675" rx="32" fill="url(#bg)"/>
+  <rect x="0" y="0" width="1200" height="675" rx="32" fill="url(#grid)" opacity="0.7"/>
+
+  <!-- 장식 원 -->
+  <circle cx="1130" cy="600" r="90" fill="#bfeee4" opacity="0.5"/>
+  <circle cx="80" cy="620" r="54" fill="#ffe9b8" opacity="0.7"/>
+  <circle cx="620" cy="40" r="36" fill="#d9e8ff" opacity="0.8"/>
+
+  <!-- ① 좌표평면 · 포물선 카드 -->
+  <g filter="url(#soft)">
+    <rect x="58" y="66" width="556" height="544" rx="28" fill="url(#cardShine)" stroke="#cdeee7" stroke-width="2"/>
+  </g>
+  <rect x="84" y="96" width="504" height="484" rx="18" fill="#f7fffd" stroke="#d6efe9" stroke-width="1.5"/>
+  <!-- 격자 -->
+  <g stroke="#bfe7df" stroke-width="1.4" opacity="0.9">
+    <path d="M148 96V580M212 96V580M276 96V580M340 96V580M404 96V580M468 96V580M532 96V580"/>
+    <path d="M84 152H588M84 208H588M84 264H588M84 320H588M84 376H588M84 432H588M84 488H588M84 544H588"/>
+  </g>
+  <!-- 축 -->
+  <path d="M84 336H588" fill="none" stroke="#5b7c90" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M574 328L590 336L574 344" fill="none" stroke="#5b7c90" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M336 96V580" fill="none" stroke="#5b7c90" stroke-width="3.4" stroke-linecap="round"/>
+  <path d="M328 110L336 94L344 110" fill="none" stroke="#5b7c90" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 대칭축 -->
+  <path d="M336 130V560" fill="none" stroke="#7a5cf0" stroke-width="2.4" stroke-dasharray="8 9" opacity="0.65"/>
+  <!-- 직선 y = 0.6x + ? -->
+  <path d="M112 470L556 186" fill="none" stroke="#2f7fe0" stroke-width="5" stroke-linecap="round" opacity="0.85"/>
+  <!-- 포물선 -->
+  <path d="M132 150 Q336 828 540 150" fill="none" stroke="url(#parabola)" stroke-width="8" stroke-linecap="round"/>
+  <!-- 교점 -->
+  <circle cx="229" cy="395" r="10" fill="#fff" stroke="#0b8a7a" stroke-width="5"/>
+  <circle cx="522" cy="208" r="10" fill="#fff" stroke="#0b8a7a" stroke-width="5"/>
+  <!-- 꼭짓점 -->
+  <circle cx="336" cy="489" r="11" fill="#f59f00" stroke="#fff" stroke-width="4"/>
+  <!-- 라벨 -->
+  <rect x="88" y="84" width="156" height="38" rx="19" fill="#0b8a7a"/>
+  <text x="166" y="110" text-anchor="middle" font-family="'Noto Sans KR','Apple SD Gothic Neo',sans-serif" font-size="18" font-weight="800" fill="#ffffff">y = ax² + bx + c</text>
+  <text x="352" y="560" font-family="'Noto Sans KR','Apple SD Gothic Neo',sans-serif" font-size="19" font-weight="800" fill="#0b6b60">꼭짓점 (p, q)</text>
+
+  <!-- ② 단위원 카드 -->
+  <g filter="url(#soft)">
+    <rect x="648" y="66" width="284" height="318" rx="28" fill="url(#cardShine)" stroke="#cdeee7" stroke-width="2"/>
+  </g>
+  <rect x="674" y="92" width="232" height="266" rx="18" fill="#f8fbff" stroke="#d6e3f5" stroke-width="1.5"/>
+  <g transform="translate(790 228)">
+    <path d="M-96 0H96" stroke="#5b7c90" stroke-width="3" stroke-linecap="round"/>
+    <path d="M0-96V96" stroke="#5b7c90" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="0" cy="0" r="80" fill="none" stroke="#7a5cf0" stroke-width="5"/>
+    <path d="M80 0A80 80 0 0 0 52.3 -60.5" fill="none" stroke="#f59f00" stroke-width="5" stroke-linecap="round"/>
+    <path d="M0 0L52.3 -60.5" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
+    <path d="M52.3 -60.5V0" stroke="#f0801a" stroke-width="6" stroke-linecap="round"/>
+    <path d="M0 0H52.3" stroke="#2f7fe0" stroke-width="6" stroke-linecap="round"/>
+    <circle cx="52.3" cy="-60.5" r="8" fill="#fff" stroke="#1e293b" stroke-width="4"/>
+    <text x="68" y="-46" font-family="'Noto Sans KR','Apple SD Gothic Neo',sans-serif" font-size="19" font-weight="800" fill="#c96a06">sin</text>
+    <text x="14" y="24" font-family="'Noto Sans KR','Apple SD Gothic Neo',sans-serif" font-size="19" font-weight="800" fill="#1c63bd">cos</text>
+    <text x="24" y="-28" font-family="'Noto Sans KR','Apple SD Gothic Neo',sans-serif" font-size="17" font-weight="800" fill="#5136bd">θ</text>
+  </g>
+
+  <!-- ③ 원주율 · 공식 카드 -->
+  <g filter="url(#soft)">
+    <rect x="952" y="66" width="190" height="148" rx="28" fill="url(#cardShine)" stroke="#cdeee7" stroke-width="2"/>
+  </g>
+  <circle cx="1047" cy="140" r="46" fill="#e8fbf7" stroke="#9fe3d7" stroke-width="2"/>
+  <text x="1047" y="161" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="64" font-weight="700" fill="#0b8a7a">π</text>
+
+  <g filter="url(#soft)">
+    <rect x="952" y="232" width="190" height="152" rx="28" fill="url(#cardShine)" stroke="#cdeee7" stroke-width="2"/>
+  </g>
+  <text x="1047" y="292" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="34" font-weight="700" fill="#1c63bd">a² + b²</text>
+  <text x="1047" y="338" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-size="34" font-weight="700" fill="#0b8a7a">= c²</text>
+
+  <!-- ④ 직각삼각형 · 정사각형 카드 -->
+  <g filter="url(#soft)">
+    <rect x="648" y="402" width="494" height="208" rx="28" fill="url(#cardShine)" stroke="#cdeee7" stroke-width="2"/>
+  </g>
+  <g transform="translate(790 452) scale(0.82)">
+    <!-- 밑변 정사각형 -->
+    <rect x="0" y="72" width="92" height="92" fill="#e8fbf7" stroke="#2cc5b2" stroke-width="3"/>
+    <text x="46" y="130" text-anchor="middle" font-family="Georgia,serif" font-size="30" font-weight="700" fill="#0b8a7a">a²</text>
+    <!-- 높이 정사각형 -->
+    <rect x="-92" y="-20" width="92" height="92" fill="#eef5fe" stroke="#4d95ec" stroke-width="3"/>
+    <text x="-46" y="38" text-anchor="middle" font-family="Georgia,serif" font-size="30" font-weight="700" fill="#1c63bd">b²</text>
+    <!-- 직각삼각형 -->
+    <path d="M0 0H92V72Z" fill="#ffffff" stroke="#17243a" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M0 0m0 0" fill="none"/>
+    <path d="M14 0V14H0" fill="none" stroke="#e07b0c" stroke-width="3.4" stroke-linejoin="round"/>
+    <text x="40" y="22" font-family="Georgia,serif" font-size="22" font-weight="700" fill="#17243a">c</text>
+    <text x="52" y="64" font-family="Georgia,serif" font-size="20" font-weight="700" fill="#c96a06">a</text>
+    <text x="-14" y="44" font-family="Georgia,serif" font-size="20" font-weight="700" fill="#1c63bd">b</text>
+  </g>
+  <!-- 보드 판 -->
+  <text x="900" y="446" font-family="'Noto Sans KR','Apple SD Gothic Neo',sans-serif" font-size="20" font-weight="800" fill="#0b6b60">직각삼각형의 넓이 실험</text>
+  <g transform="translate(880 486)">
+    <rect x="0" y="0" width="220" height="54" rx="14" fill="#f4fbfa" stroke="#cdeee7" stroke-width="2"/>
+    <path d="M20 26H60M20 38H104M132 26H198M132 38H178" stroke="#9fd9cf" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="24" cy="14" r="5" fill="#f59f00"/>
+    <circle cx="42" cy="14" r="5" fill="#2cc5b2"/>
+    <circle cx="60" cy="14" r="5" fill="#7a5cf0"/>
+  </g>
+  <text x="900" y="582" font-family="'Noto Sans KR','Apple SD Gothic Neo',sans-serif" font-size="17" font-weight="700" fill="#5b7488">a, b를 바꾸면 c가 따라 바뀝니다</text>
+</svg>

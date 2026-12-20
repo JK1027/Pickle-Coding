@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>연립방정식 교점 실험기 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="두 일차방정식 ax + by = c의 그래프를 그리고 교점이 곧 연립일차방정식의 해임을 확인하는 중2 수학도구. 해가 하나·없음(평행)·무수히 많음(일치)을 판별식으로 구분합니다.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  .slider-row{display:grid;grid-template-columns:20px minmax(0,1fr) 36px;gap:6px;align-items:center;margin-top:5px}
+  .slider-row .sl{font-size:12.5px;font-weight:800;color:#33495e}
+  .slider-row .val{font-size:12px;font-weight:900;color:var(--teal-d);text-align:right;font-variant-numeric:tabular-nums}
+  .eq-preview{font-size:12.5px;font-weight:800;color:#0d5d54;background:#f4fbfa;border:1px dashed #bfe4dc;border-radius:10px;padding:4px 9px;margin-bottom:4px;overflow-wrap:anywhere}
+  .eq-preview.e2{background:#f1f4ff;border-color:#c9d4fa;color:#2a4bb0}
+  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;font-weight:800;color:#33576a;margin-top:8px}
+  .legend i{display:inline-block;width:18px;height:4px;border-radius:4px;margin-right:5px;vertical-align:middle}
+</style>
+</head>
+<body data-tool="system-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>중2</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#g2" data-crumb-cat data-hub-link>중2</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>연립방정식 교점 실험기</b>
+  </nav>
+
+  <section class="tool-head" data-cat="g2">
+    <span class="tool-head-ico" aria-hidden="true">✖️</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">중2 · 연립일차방정식 · 그래프와 해</span>
+      <h1>연립방정식 교점 실험기</h1>
+      <p>두 직선 ax + by = c의 계수를 바꾸며 그래프의 교점이 곧 연립방정식의 해라는 것을 확인하세요. 해가 하나일 때, 없을 때(평행), 무수히 많을 때(일치)도 바로 구분됩니다.</p>
+    </div>
+  </section>
+
+  <main>
+    <section class="lab" aria-label="연립방정식 실험">
+      <h2 class="lab-title"><span class="num">1</span> 두 직선의 교점 찾기</h2>
+      <p class="lab-sub">방정식 ①, ②의 계수를 움직여 보세요. 교점이 생기면 그 좌표가 두 방정식을 동시에 만족하는 해입니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><label for="sysPreset">예시 고르기</label></div>
+            <select id="sysPreset">
+              <option value="0" selected>x + y = 5 · x − y = 1 → (3, 2)</option>
+              <option value="1">2x + y = 7 · x + y = 4 → (3, 1)</option>
+              <option value="2">x + y = 1 · x − y = 5 → (3, −2)</option>
+              <option value="3">2x + 3y = 12 · x − y = 1 → (3, 2)</option>
+              <option value="4">평행: x − y = −1 · x − y = −3</option>
+              <option value="5">일치: x + y = 3 · 2x + 2y = 6</option>
+              <option value="6">x = 2 · x + y = 5 → (2, 3)</option>
+            </select>
+          </div>
+          <div class="control" style="border-color:#cdeee7;background:#f7fdfc">
+            <div class="control-head"><span class="clabel">방정식 ① (청록 직선)</span></div>
+            <div class="eq-preview" id="eq1Preview">x + y = 5</div>
+            <div class="slider-row"><span class="sl">a</span><input type="range" id="a1Range" min="-5" max="5" step="0.5" value="1" aria-label="방정식 1의 x 계수 a"><span class="val" id="a1Out">1</span></div>
+            <div class="slider-row"><span class="sl">b</span><input type="range" id="b1Range" min="-5" max="5" step="0.5" value="1" aria-label="방정식 1의 y 계수 b"><span class="val" id="b1Out">1</span></div>
+            <div class="slider-row"><span class="sl">c</span><input type="range" id="c1Range" min="-10" max="10" step="0.5" value="5" aria-label="방정식 1의 상수항 c"><span class="val" id="c1Out">5</span></div>
+          </div>
+          <div class="control" style="border-color:#d3daf7;background:#f8f9ff">
+            <div class="control-head"><span class="clabel">방정식 ② (파랑 직선)</span></div>
+            <div class="eq-preview e2" id="eq2Preview">x − y = 1</div>
+            <div class="slider-row"><span class="sl">a</span><input type="range" id="a2Range" min="-5" max="5" step="0.5" value="1" aria-label="방정식 2의 x 계수 a"><span class="val" id="a2Out">1</span></div>
+            <div class="slider-row"><span class="sl">b</span><input type="range" id="b2Range" min="-5" max="5" step="0.5" value="-1" aria-label="방정식 2의 y 계수 b"><span class="val" id="b2Out">-1</span></div>
+            <div class="slider-row"><span class="sl">c</span><input type="range" id="c2Range" min="-10" max="10" step="0.5" value="1" aria-label="방정식 2의 상수항 c"><span class="val" id="c2Out">1</span></div>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage">
+            <canvas id="sysCanvas" width="640" height="440" role="img" aria-label="두 일차방정식의 직선과 교점이 그려진 좌표평면"></canvas>
+          </div>
+          <div class="legend">
+            <span><i style="background:#0b8a7a"></i>①의 직선</span>
+            <span><i style="background:#2f7fe0"></i>②의 직선</span>
+            <span><i style="background:#f59f00;height:8px;width:8px;border-radius:50%"></i>교점 = 해</span>
+          </div>
+          <div class="readout">
+            <div class="stat accent"><small>연립방정식의 해</small><b id="stSol">(3, 2)</b></div>
+            <div class="stat"><small>판별식 D = a₁b₂ − a₂b₁</small><b id="stD">-2</b></div>
+            <div class="stat good"><small>해의 개수</small><b id="stCount" style="font-size:14px">1개</b></div>
+            <div class="stat"><small>두 직선의 관계</small><b id="stRel" style="font-size:14px">한 점에서 교차</b></div>
+          </div>
+          <div class="formula" id="sysFormula" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li>연립일차방정식의 해는 <b>두 직선의 교점의 좌표</b>입니다. 교점은 두 방정식을 동시에 만족하니까요.</li>
+        <li><b>해가 하나</b>일 때 두 직선은 한 점에서 만납니다. (기울기가 다름 → D ≠ 0)</li>
+        <li><b>해가 없을 때</b> 두 직선은 평행합니다. 두 방정식의 x, y의 계수 비가 같고 상수항 비만 다릅니다. (D = 0)</li>
+        <li><b>해가 무수히 많을 때</b> 두 방정식이 같은 직선(일치)입니다. 두 방정식이 서로 배수 관계예요. (D = 0)</li>
+        <li>x = 2처럼 <b>b = 0인 방정식</b>은 x축에 수직인 직선이 됩니다. 이때도 교점이 해가 되는지 확인해 보세요.</li>
+        <li>Cramer 공식: D = a₁b₂ − a₂b₁, x = (c₁b₂ − c₂b₁) ÷ D, y = (a₁c₂ − a₂c₁) ÷ D.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/g2/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g2/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

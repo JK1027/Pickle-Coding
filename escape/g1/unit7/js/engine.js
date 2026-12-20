@@ -45,6 +45,14 @@
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
+  /* '한 번 더 누르면 지워짐' 예약 상태를 풀어 둔다 (설정 창을 닫거나 9초가 지나면) */
+  function disarmReset() {
+    clearInterval(resetTick);
+    clearTimeout(resetTimer);
+    resetArmed = false;
+    const b = $("resetBtn");
+    if (b) b.textContent = "진행 기록 지우기";
+  }
   const tr = { timers: [], busy: false }; /* 전환 중에는 이동·장치 열기를 무시한다 */
   let pwBusy = false; /* 2단계 암호 연타 방지 */
 
@@ -110,6 +118,8 @@
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
     Sound.sfx.close();
+    /* 설정을 닫으면 '한 번 더 누르면 지워짐' 상태도 풀어 둔다 — 다시 열었을 때 예약 상태로 남지 않게 */
+    if (el.id === "settingsModal" && resetArmed) disarmReset();
     if (el.id === "explainModal") afterExplanationClosed();
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
@@ -3792,6 +3802,7 @@
     wrap.appendChild(ctrl);
 
     let folded = 0;
+    const FOLD_BASE_STATUS = status.innerHTML;
     function setFold(v, persist) {
       folded = v;
       range.value = String(v);
@@ -3806,6 +3817,9 @@
       if (v >= 99) {
         setTimeout(() => revealPuzzleInputs(body), 160);
         status.innerHTML = `원뿔이 되었습니다 — 모선 <b>${l} cm</b>, 밑면의 반지름 <b>${r} cm</b>, 부채꼴의 중심각 <b>${Adeg}°</b>. 이제 아래에 값을 적으세요.`;
+      } else {
+        /* 다시 펼치면 완성 문구를 되돌린다 — 반쯤 편 전개도 위에 '원뿔이 되었습니다'가 남지 않게 */
+        status.innerHTML = FOLD_BASE_STATUS;
       }
     }
     range.addEventListener("input", () => {
@@ -4333,13 +4347,30 @@
       syncTitleControls();
       save();
     });
-    $("startBtn").addEventListener("click", () => {
+    const beginNewStage1 = () => {
       const name = ($("playerName").value || "").trim();
       state.name = name || "최도경";
       Sound.unlockAudio();
       applySound();
       startStage(1);
+    };
+    $("startBtn").addEventListener("click", () => {
+      /* 1단계 기록이 남아 있으면 한 번 더 확인 — 큰 버튼을 잘못 눌러 이어하기 기록이 지워지지 않게 */
+      const p1 = prog(1);
+      const hasStage1 = Object.keys(p1.solved).length > 0 || p1.room > 0 || Object.keys(p1.found).length > 0;
+      if (hasStage1 && !stageComplete(1)) {
+        const sd1 = GAME.stages[1];
+        const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
+        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "최도경"} · 장치 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 장치 풀이·단서 기록이 지워집니다.`;
+        openModal("restartModal");
+        /* 첫 초점은 '새로 시작'이 아니라 '이어하기'에 둔다 */
+        setTimeout(() => { try { $("restartContinueBtn").focus({ preventScroll: true }); } catch (e) {} }, 150);
+        return;
+      }
+      beginNewStage1();
     });
+    $("restartContinueBtn").addEventListener("click", () => { closeModal("restartModal"); continueGame(); });
+    $("restartNewBtn").addEventListener("click", () => { closeModal("restartModal"); beginNewStage1(); });
     $("continueBtn").addEventListener("click", continueGame);
     $("endingBtn").addEventListener("click", () => {
       Sound.sfx.click();
@@ -4404,16 +4435,15 @@
         paint();
         resetTick = setInterval(() => {
           left -= 1;
-          if (left <= 0) { clearInterval(resetTick); resetArmed = false; $("resetBtn").textContent = "진행 기록 지우기"; return; }
+          if (left <= 0) { disarmReset(); return; }
           paint();
         }, 1000);
         resetTimer = setTimeout(() => { clearInterval(resetTick); }, wait * 1000);
         return;
       }
-      clearInterval(resetTick);
+      disarmReset();
       saveDisabled = true; /* pagehide 저장이 지운 기록을 되살리지 않게 */
       clearSave();
-      resetArmed = false;
       location.reload();
     });
 
@@ -4504,6 +4534,8 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         if (intro.active) { endIntro(true); return; }
+        const cinema = $("endCinema");
+        if (cinema && !cinema.hidden && endFilm.finish) { endFilm.finish(); return; }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
         if (!$("dialogue").classList.contains("hidden")) hideDialogue();
@@ -4511,8 +4543,11 @@
       }
       if (anyModalOpen()) return;
       if ($("screen-game").classList.contains("active")) {
-        if (e.key === "ArrowRight") goRoom(1);
-        if (e.key === "ArrowLeft") goRoom(-1);
+        /* 대사가 떠 있는 동안에는 화살표로 구역을 넘기지 않는다 — 이야기 도중 방이 바뀌며 대사가 끊기지 않게 */
+        if ($("dialogue").classList.contains("hidden")) {
+          if (e.key === "ArrowRight") goRoom(1);
+          if (e.key === "ArrowLeft") goRoom(-1);
+        }
       }
       if ((e.key === " " || e.key === "Enter") && $("screen-game").classList.contains("active")) {
         const tag = document.activeElement.tagName;

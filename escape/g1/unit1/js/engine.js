@@ -898,102 +898,144 @@
     addObs($("navNext"), 4);
     addObs($("guideFab"), 4);
 
-    const tagObs = obsT.slice();
+    const baseObs = obs.slice();
+    const baseTagObs = obsT.slice();
+    const tagObs = [];
     const placed = [];
+    const labelAreas = []; /* 라벨마다 최종 겹침 넓이 — 0이면 안 겹친다 */
 
-    /* 1단계 — 버튼(원) 자리. 앞서 놓인 핫스팟도 장애물로 두어 포개지지 않게 한다. */
-    Array.prototype.forEach.call(box.children, (btn) => {
-      const h = btn.offsetHeight || 44, w = btn.offsetWidth || 44;
-      const tag = btn.querySelector(".tag");
-      const tagW = tag ? tag.offsetWidth : 0;
-      const tagH = tag ? tag.offsetHeight : 24;
-      const px = parseFloat(btn.dataset.px) || 50;
-      const py = parseFloat(btn.dataset.py) || 50;
-      const limX = (cx) => Math.min(Math.max(cx, w / 2 + 8), W - w / 2 - 8);
-      const limY = (cy) => Math.min(Math.max(cy, h / 2 + 8), H - h / 2 - 8);
-      let cx = limX(ir.x + px / 100 * ir.w);
-      let cy = limY(ir.y + py / 100 * ir.h);
-      if (tagW) { cx = Math.min(Math.max(cx, 10 + tagW / 2), W - 10 - tagW / 2); cx = limX(cx); }
-      const areaAt = (tx, ty) => {
-        const r = { x: tx - w / 2, y: ty - h / 2, w, h };
-        let sum = 0;
-        for (let i = 0; i < obs.length; i++) {
-          const o = obs[i];
-          const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
-          const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
-          if (ox > 0 && oy > 0) sum += ox * oy;
-        }
-        return sum;
-      };
-      /* 지금 위치가 막혔으면, 닿아 있는 장애물 마다 상/하/좌/우 후보를 만들고
-         "가장 빨리 벗어나면서 가장 적게 움직이는" 자리를 고른다. */
-      let best = { x: cx, y: cy, a: areaAt(cx, cy) };
-      for (let step = 0; step < 4 && best.a > 0; step++) {
-        const r = { x: best.x - w / 2, y: best.y - h / 2, w, h };
-        const cands = [];
-        const push = (tx, ty) => {
-          const x = limX(tx), y = limY(ty);
-          cands.push({ x, y, a: areaAt(x, y), d: Math.abs(x - best.x) + Math.abs(y - best.y) * 1.2 });
-        };
-        obs.forEach((o) => {
-          if (!rectsOverlap(r, o)) return;
-          push(best.x, o.y - h / 2 - 2);
-          push(best.x, o.y + o.h + h / 2 + 2);
-          push(o.x - w / 2 - 2, best.y);
-          push(o.x + o.w + w / 2 + 2, best.y);
-          /* 장애물 아래로 내려가되 가로로도 조금 비켜 보는 후보 */
-          push(o.x - w / 2 - 2, o.y + o.h + h / 2 + 2);
-          push(o.x + o.w + w / 2 + 2, o.y + o.h + h / 2 + 2);
-        });
-        if (!cands.length) break;
-        cands.sort((a, b) => (a.a - b.a) || (a.d - b.d));
-        if (cands[0].a >= best.a) break;
-        best = cands[0];
-      }
-      const nx = Math.round(best.x), ny = Math.round(best.y);
-      btn.style.left = nx + "px";
-      btn.style.top = ny + "px";
-      /* 이미 놓인 핫스팟도 장애물로 — 좁은 화면에서 두 버튼이 포개지지 않게 비켜난다 */
-      obs.push({ x: nx - w / 2, y: ny - h / 2, w, h });
-      tagObs.push({ x: nx - w / 2 - 8, y: ny - h / 2 - 8, w: w + 16, h: h + 16 });
-      /* 라벨은 모든 원이 놓인 뒤 2단계에서 */
-      placed.push({ btn, nx, ny, w, h, tagW, tagH });
-    });
+    /* 원(1단계)과 라벨(2단계) 배치를 한 번에 — nudge(핫스팟별 px 이동)로 원의 기본 자리를 조금 옮길 수 있다.
+       844×390 같은 좁은 가로 화면에서는 라벨이 이웃 핫스팟과 살짝 겹치면, 원 자체를 몇 px 옮겨
+       라벨이 들어갈 자리를 만들어 준다. */
+    function placeAll(nudge) {
+      obs.length = 0; baseObs.forEach((o) => obs.push(o));
+      tagObs.length = 0; baseTagObs.forEach((o) => tagObs.push(o));
+      placed.length = 0; labelAreas.length = 0;
 
-    /* 2단계 — 라벨. 원들이 다 자리 잡은 뒤에 놓아, 라벨이 다른 핫스팟을 덮지 않게 한다. */
-    placed.forEach(({ btn, nx, ny, w, h, tagW, tagH }) => {
-      /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 라벨에 가리지 않는 자리 */
-      if (tagW && tagH) {
-        const marks = ["tag-up", "tag-right", "tag-left"];
-        const inView = (r) => r.x >= 0 && r.x + r.w <= W && r.y >= 0 && r.y + r.h <= H;
-        const area = (r) => {
+      /* 1단계 — 버튼(원) 자리. 앞서 놓인 핫스팟도 장애물로 두어 포개지지 않게 한다. */
+      Array.prototype.forEach.call(box.children, (btn) => {
+        const h = btn.offsetHeight || 44, w = btn.offsetWidth || 44;
+        const tag = btn.querySelector(".tag");
+        const tagW = tag ? tag.offsetWidth : 0;
+        const tagH = tag ? tag.offsetHeight : 24;
+        const px = parseFloat(btn.dataset.px) || 50;
+        const py = parseFloat(btn.dataset.py) || 50;
+        const nd = (nudge && nudge[btn.dataset.id]) || null;
+        const mx = nd ? nd.dx : 0, my = nd ? nd.dy : 0;
+        const limX = (cx) => Math.min(Math.max(cx, w / 2 + 8), W - w / 2 - 8);
+        const limY = (cy) => Math.min(Math.max(cy, h / 2 + 8), H - h / 2 - 8);
+        let cx = limX(ir.x + px / 100 * ir.w + mx);
+        let cy = limY(ir.y + py / 100 * ir.h + my);
+        if (tagW) { cx = Math.min(Math.max(cx, 10 + tagW / 2), W - 10 - tagW / 2); cx = limX(cx); }
+        const areaAt = (tx, ty) => {
+          const r = { x: tx - w / 2, y: ty - h / 2, w, h };
           let sum = 0;
-          for (let i = 0; i < tagObs.length; i++) {
-            const o = tagObs[i];
+          for (let i = 0; i < obs.length; i++) {
+            const o = obs[i];
             const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
             const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
             if (ox > 0 && oy > 0) sum += ox * oy;
           }
           return sum;
         };
-        const cands = [
-          { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
-          { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
-          { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
-          { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
-        ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
-        let pick = null;
-        for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
-        if (pick === null) {
-          let bestA = Infinity;
-          cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
+        /* 지금 위치가 막혔으면, 닿아 있는 장애물 마다 상/하/좌/우 후보를 만들고
+           "가장 빨리 벗어나면서 가장 적게 움직이는" 자리를 고른다. */
+        let best = { x: cx, y: cy, a: areaAt(cx, cy) };
+        for (let step = 0; step < 4 && best.a > 0; step++) {
+          const r = { x: best.x - w / 2, y: best.y - h / 2, w, h };
+          const cands = [];
+          const push = (tx, ty) => {
+            const x = limX(tx), y = limY(ty);
+            cands.push({ x, y, a: areaAt(x, y), d: Math.abs(x - best.x) + Math.abs(y - best.y) * 1.2 });
+          };
+          obs.forEach((o) => {
+            if (!rectsOverlap(r, o)) return;
+            push(best.x, o.y - h / 2 - 2);
+            push(best.x, o.y + o.h + h / 2 + 2);
+            push(o.x - w / 2 - 2, best.y);
+            push(o.x + o.w + w / 2 + 2, best.y);
+            /* 장애물 아래로 내려가되 가로로도 조금 비켜 보는 후보 */
+            push(o.x - w / 2 - 2, o.y + o.h + h / 2 + 2);
+            push(o.x + o.w + w / 2 + 2, o.y + o.h + h / 2 + 2);
+          });
+          if (!cands.length) break;
+          cands.sort((a, b) => (a.a - b.a) || (a.d - b.d));
+          if (cands[0].a >= best.a) break;
+          best = cands[0];
         }
-        marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
-        if (pick) tagObs.push(pick.r);
-      } else {
-        btn.classList.remove("tag-up", "tag-right", "tag-left");
+        const nx = Math.round(best.x), ny = Math.round(best.y);
+        btn.style.left = nx + "px";
+        btn.style.top = ny + "px";
+        /* 이미 놓인 핫스팟도 장애물로 — 좁은 화면에서 두 버튼이 포개지지 않게 비켜난다 */
+        obs.push({ x: nx - w / 2, y: ny - h / 2, w, h });
+        tagObs.push({ x: nx - w / 2 - 8, y: ny - h / 2 - 8, w: w + 16, h: h + 16 });
+        /* 라벨은 모든 원이 놓인 뒤 2단계에서 */
+        placed.push({ btn, nx, ny, w, h, tagW, tagH });
+      });
+
+      /* 2단계 — 라벨. 원들이 다 자리 잡은 뒤에 놓아, 라벨이 다른 핫스팟을 덮지 않게 한다. */
+      placed.forEach(({ btn, nx, ny, w, h, tagW, tagH }) => {
+        /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 라벨에 가리지 않는 자리 */
+        if (tagW && tagH) {
+          const marks = ["tag-up", "tag-right", "tag-left"];
+          const inView = (r) => r.x >= 0 && r.x + r.w <= W && r.y >= 0 && r.y + r.h <= H;
+          const area = (r) => {
+            let sum = 0;
+            for (let i = 0; i < tagObs.length; i++) {
+              const o = tagObs[i];
+              const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+              const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+              if (ox > 0 && oy > 0) sum += ox * oy;
+            }
+            return sum;
+          };
+          const cands = [
+            { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
+            { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
+            { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
+            { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
+          ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
+          let pick = null;
+          for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
+          if (pick === null) {
+            let bestA = Infinity;
+            cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
+          }
+          marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
+          if (pick) tagObs.push(pick.r);
+          labelAreas.push({ btn, a: pick ? pick.a : 0 });
+        } else {
+          btn.classList.remove("tag-up", "tag-right", "tag-left");
+        }
+      });
+    }
+    const totalOverlap = () => labelAreas.reduce((s, l) => s + (l.a === Infinity ? 1e9 : l.a), 0);
+
+    placeAll(null);
+    let worst = totalOverlap();
+    if (worst > 0) {
+      /* 라벨이 조금이라도 겹치면, 그 주인 핫스팟의 원을 가까운 거리부터 비켜 놓아 본다.
+         라벨 겹침이 0이 되거나 줄어드는 자리를 찾으면 그 자리를 쓰고, 없으면 원래 자리 그대로. */
+      const steps = [];
+      [12, 20, 28, 36, 44, 52].forEach((d) => steps.push([-d, 0], [d, 0], [0, -d], [0, d]));
+      steps.push([-20, -12], [20, -12], [-20, 12], [20, 12], [-36, -16], [36, -16], [-36, 16], [36, 16]);
+      let nudge = null;
+      const owners = [...new Set(labelAreas.filter((l) => l.a > 0).map((l) => l.btn.dataset.id))];
+      for (const id of owners) {
+        let best = { a: worst, n: nudge };
+        for (const [dx, dy] of steps) {
+          const trial = Object.assign({}, nudge || {});
+          trial[id] = { dx, dy };
+          placeAll(trial);
+          const a = totalOverlap();
+          if (a < best.a) best = { a, n: trial };
+          if (a === 0) break;
+        }
+        if (best.n && best.a < worst) { worst = best.a; nudge = best.n; }
+        if (worst === 0) break;
       }
-    });
+      placeAll(nudge);
+    }
   }
   function progressFound(id) { return !!prog().found[id]; }
 

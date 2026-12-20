@@ -1179,11 +1179,11 @@ body.playing .toast.show{transform:translateX(-50%) translateY(6px)}
    · 예약 슬롯: 자주 토글되는 칩은 visibility로 자리만 예약해 이웃이
      밀리지 않는다. 모드상 절대 안 뜨는 칩(캠페인 시간, 타임어택 하트)은
      engine이 붙이는 .hud[data-mode]로 아예 접어 빈 자리를 남기지 않는다.
-   · 폭 단계(.hud-c760/680/460/400/350, engine sizeCabinet이 HUD 실제
+   · 폭 단계(.hud-c760/860/460/400/350, engine sizeCabinet이 HUD 실제
      폭으로 토글): 좁아지면 숨기지 않고 2행으로 나눈다 —
      1행 나가기·스테이지·하트·점수·버튼 / 2행 남은수정·콤보·칼날·시간.
      학습·상태 정보(칼날 Lv. 등)를 버리지 않는 대신 캔버스 높이를
-     약 34px 양보한다.
+     약 34px 양보한다. 2행 전환은 HUD 폭 860 이하(태블릿 768 포함).
    ========================================================================== */
 .hud{
   width:100%;                      /* engine 인라인 폭(캔버스 폭)이 우선 */
@@ -1248,23 +1248,26 @@ body.playing .toast.show{transform:translateX(-50%) translateY(6px)}
 .hud.hud-c760 .hud-hearts{min-width:84px}
 .hud.hud-c760 .hud-combo{min-width:64px}
 .hud.hud-c760 .score{min-width:64px}
-/* --- 2행 전환(≤680): 정보를 숨기지 않고 상태 칩을 둘째 줄로 내린다 --- */
-.hud.hud-c680{flex-wrap:wrap;row-gap:5px}
-.hud.hud-c680::after{content:"";order:6;flex-basis:100%;height:0}  /* 행 나눔 */
-.hud.hud-c680>#btn-home{order:1}
-.hud.hud-c680 .hud-stage{order:2}
-.hud.hud-c680 .hud-hearts{order:3}
-.hud.hud-c680 .score{order:4}
-.hud.hud-c680 .hud-right{order:5}
-.hud.hud-c680 .hud-left{order:7;margin-left:auto}
-.hud.hud-c680 .hud-combo{order:8}
-.hud.hud-c680 .hud-blade{order:9}
-.hud.hud-c680 .hud-time{order:10;margin-right:auto}
+/* --- 2행 전환(≤860): 정보를 숨기지 않고 상태 칩을 둘째 줄로 내린다 ---
+   [실플레이] 681~860 구간(endless·challenge + 점수 6자리)은 1행 칩 합계가 HUD 폭을
+   넘어 스테이지명이 1~2글자로 접혔다(768×1024에서 ∞ 무…). 2행 전환을 860까지
+   당겨 이름을 줄이지 않고 상태 칩을 둘째 줄로 내린다. */
+.hud.hud-c860{flex-wrap:wrap;row-gap:5px}
+.hud.hud-c860::after{content:"";order:6;flex-basis:100%;height:0}  /* 행 나눔 */
+.hud.hud-c860>#btn-home{order:1}
+.hud.hud-c860 .hud-stage{order:2}
+.hud.hud-c860 .hud-hearts{order:3}
+.hud.hud-c860 .score{order:4}
+.hud.hud-c860 .hud-right{order:5}
+.hud.hud-c860 .hud-left{order:7;margin-left:auto}
+.hud.hud-c860 .hud-combo{order:8}
+.hud.hud-c860 .hud-blade{order:9}
+.hud.hud-c860 .hud-time{order:10;margin-right:auto}
 /* 2행에서는 자리 예약이 곧 줄 높이 고정 — 꺼진 칩도 자리를 지킨다 */
-.hud.hud-c680 .hud-left:not(.on){display:inline-flex}
-.hud.hud-c680 .hud-time:not(.on){display:inline-block}
-.hud.hud-c680[data-mode="campaign"] .hud-time{display:none}
-.hud.hud-c680 .hud-stage span{max-width:18ch}
+.hud.hud-c860 .hud-left:not(.on){display:inline-flex}
+.hud.hud-c860 .hud-time:not(.on){display:inline-block}
+.hud.hud-c860[data-mode="campaign"] .hud-time{display:none}
+.hud.hud-c860 .hud-stage span{max-width:18ch}
 .hud.hud-c460{gap:5px;padding:6px 7px !important}
 .hud.hud-c460 .icon-btn{width:31px;height:31px;font-size:13px}
 .hud.hud-c460 .hud-stage span{max-width:12ch;font-size:11.5px}
@@ -1293,9 +1296,9 @@ body.playing .toast.show{transform:translateX(-50%) translateY(6px)}
 .hud.hud-c350 .hud-time{min-width:48px}
 .hud.hud-c350 .score{min-width:58px;padding:3px 7px}
 /* 모드별 빈 존 보정 — 하트/시간이 없는 모드에서도 존 정렬이 무너지지 않게 */
-.hud:not(.hud-c680)[data-mode="timeattack"] .hud-combo{margin-left:auto}
-.hud.hud-c680[data-mode="timeattack"] .score{margin-left:auto}
-.hud.hud-c680[data-mode="campaign"] .hud-blade{margin-right:auto}
+.hud:not(.hud-c860)[data-mode="timeattack"] .hud-combo{margin-left:auto}
+.hud.hud-c860[data-mode="timeattack"] .score{margin-left:auto}
+.hud.hud-c860[data-mode="campaign"] .hud-blade{margin-right:auto}
 
 /* ==========================================================================
    [R4-E] 스테이지 동굴 테마 — 배경·전환·인트로가 같은 색 언어를 쓴다
@@ -1600,7 +1603,7 @@ a.back{min-height:44px}
    ========================================================================== */
 
 /* --- HUD 2행: 난이도 칩이 order 0이라 맨 앞에 붙던 것 → 스테이지 배지 옆으로 --- */
-.hud.hud-c680 .hud-lv{order:2}
+.hud.hud-c860 .hud-lv{order:2}
 /* --- 프롬프트: 배지 알약(테두리·여백 포함 약 27px)이 고정 24px 높이에서 잘리던 것 --- */
 .prompt{height:auto;min-height:24px;line-height:1.5}
 

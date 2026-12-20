@@ -709,7 +709,7 @@
       el.hud.style.width = w.toFixed(2) + 'px';
       var hudW = el.hud.clientWidth || w;
       el.hud.classList.toggle('narrow', w < 400);
-      [760, 680, 460, 400, 350].forEach(function (t) {
+      [760, 860, 460, 400, 350].forEach(function (t) {
         el.hud.classList.toggle('hud-c' + t, hudW <= t);
       });
     }

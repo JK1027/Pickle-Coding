@@ -12809,10 +12809,10 @@
          '최종 보스 · 외계 모'로 잘려 보였다. 이름판을 접을 때는 실드 바도
          왼쪽 짧은 배치로 돌려(아래 !plateOn 규칙) 바 끝이 리본 뒤로 가지 않게 한다 */
       var nmW = 0;
+      var ribbonW = measureBossTag();
       if (plateOn) {
         ctx.font = '800 ' + nmFs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
         nmW = measureW(b.name) + nmFs * 1.6;
-        var ribbonW = measureBossTag();
         if (ribbonW > 0 && cx + nmW / 2 + 8 > W - ribbonW - 6) plateOn = false;
       }
       /* R2: 설명 배너가 떠 있으면 이름판은 그리지 않는다 — 배너가 반투명이라
@@ -12834,12 +12834,20 @@
 
       /* ── 보스 전체 실드 체력 바 — 직접 사격으로도 이 바가 즉시 줄어든다 ── */
       var bwid = Math.min(W * 0.70, 520);
-      var barY = plateOn ? nmY + nmFs * 1.9 + 5 : 12;
+      /* R3: 이름판을 접은 화면(!plateOn)에서 바를 12에 두면 카메라 줌(≈1.03,
+         위쪽으로 7~10px 밀어 올림)에 윗부분이 잘려 DOM 타이머 바 바로 뒤에
+         반쯤 가렸다 — 17로 내려 타이머 바(0~5px) 밑에 온전히 보이게 한다 */
+      var barY = plateOn ? nmY + nmFs * 1.9 + 5 : 17;
       var barH2 = Math.max(6, nmFs * 0.38);
-      /* R1: 이름판을 안 그리는 좁은 화면에서는 우상단 리본(#boss-tag)이 그 자리를
+      /* R1: 이름판을 안 그리는 좌은 화면에서는 우상단 리본(#boss-tag)이 그 자리를
          쓰므로, 실드 바는 리본을 피해 왼쪽에 짧게 놀인다(겹치면 바 오른쪽 끝이
          리본 뒤로 가려져 남은 실드를 잘못 읽는다) */
-      if (!plateOn) bwid = Math.min(W * 0.44, 210);
+      if (!plateOn) {
+        bwid = Math.min(W * 0.44, 210);
+        /* R3: 0.44·W만으로는 좁은 캔버스(390·360)에서 바 끝이 리본(227px) 뒤로
+           32~55px 들어갔다 — 리본 실측 폭 앞에서 바를 끊어 왼쪽에 완전히 보이게 */
+        if (ribbonW > 0) bwid = Math.min(bwid, Math.max(48, W - 10 - ribbonW - 6 - 8));
+      }
       var bx0 = plateOn ? cx - bwid / 2 : 8;
       var fracAll = clamp(dispHp / b.maxHp, 0, 1);
       var fracLive = clamp((dispHp - (b.wear || 0)) / b.maxHp, 0, 1);

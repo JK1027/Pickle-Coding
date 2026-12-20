@@ -480,9 +480,12 @@
     nudgeRoomId = null;
     state.heldItem = null;
     if (!opts.resume) {
+      const replayDone2 = n === 2 && stageComplete(2);
       state.progress[n] = blankProgress();
       state.elapsed = 0;
-      if (n === 1) state.traps = []; /* 함정 회고는 이번 여정 기준 */
+      /* 함정 회고는 이번 여정 기준 — 1단계를 새로 시작하거나, 끝낸 2단계를 타이틀에서 다시 시작할 때 비운다.
+         1단계 일반 엔딩에서 2단계로 이어 갈 때는 1단계의 함정을 그대로 둔다 */
+      if (n === 1 || replayDone2) state.traps = [];
     }
     /* 이어하기·새 단계 모두 지금부터 새 구간을 센다 (비운 시간 제외) */
     startClock();
@@ -2483,8 +2486,8 @@
 
     const dots = [];
     if (isPick) {
-      /* 손가락 화면에서는 점의 탭 영역을 넓힌다 (지름 26px → 36px) */
-      const hitR = window.innerWidth <= 720 ? 18 : 13;
+      /* 손가락 화면에서는 점의 탭 영역을 넓힌다 — 390 화면 실측 지름 45px(터치 최소 44px) */
+      const hitR = window.innerWidth <= 720 ? 24 : 13;
       pz.dots.forEach((d, i) => {
         const hit = svgEl("circle", { cx: px(d.x), cy: py(d.y), r: hitR, class: "cg-dot-hit", "data-i": i });
         const dot = svgEl("circle", { cx: px(d.x), cy: py(d.y), r: 5, class: "cg-dot" });
@@ -3415,7 +3418,9 @@
 
     document.querySelectorAll(".modal").forEach((m) => {
       m.addEventListener("click", (e) => {
-        if (e.target === m) closeModal(m);
+        /* 퍼즐 시트는 바깥(어두운 배경)을 잘못 눌러도 닫지 않는다 — 다단계·마지막 자물쇠에서
+           적은 값과 넘긴 단계가 통째로 사라지던 문제. 닫기는 X 버튼·Esc로만 */
+        if (e.target === m) { if (m.id !== "puzzleModal") closeModal(m); return; }
         if (e.target.closest("[data-close]")) closeModal(m);
       });
     });

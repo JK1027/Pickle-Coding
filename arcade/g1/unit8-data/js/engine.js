@@ -1070,11 +1070,23 @@
     el.hud_energy.innerHTML = html;
   }
 
+  /* 타임어택·무한 감찰은 스테이지가 없어 문항이 8단원 전체에서 섞인다 — 사이드 패널과 도움말이
+     1스테이지(줄기와 잎) 안내를 그대로 보여 주면 상대도수·왜곡 그래프 문항과 어긋나므로 공통 핵심 6줄을 쓴다 */
+  var MODE_GUIDE = [
+    '줄기 = 앞자리, 잎 = 일의 자리',
+    '계급은 시작 이상 ~ 끝 미만',
+    '계급값 = 양 끝값의 평균',
+    '히스토그램 넓이 합 = 계급의 크기 × 도수 합',
+    '상대도수 = 도수 ÷ 총도수 · 합은 1',
+    '총도수가 다르면 상대도수로 비교'
+  ];
+
   function syncSide() {
     if (!S) return;
     var st = curStage();
-    el.side_guide_stage.textContent = (mode === 'campaign' ? st.badge + ' ' + st.name : (mode === 'timeattack' ? '⏱ 타임어택' : '∞ 무한 감찰'));
-    var guide = st.guide || [];
+    var isCamp = mode === 'campaign';
+    el.side_guide_stage.textContent = isCamp ? (st.badge + ' ' + st.name) : (mode === 'timeattack' ? '⏱ 타임어택 · 8단원 핵심' : '∞ 무한 감찰 · 8단원 핵심');
+    var guide = isCamp ? (st.guide || []) : MODE_GUIDE;
     el.side_guide.innerHTML = guide.map(function (g) { return '<div class="pk-f">' + g + '</div>'; }).join('');
     el.side_progress.innerHTML =
       '<div class="pk-prog-top"><b>' + S.solved + '</b><span>/ ' + (mode === 'campaign' ? S.totalRounds : '∞') + ' 검사</span></div>' +
@@ -1087,8 +1099,8 @@
       '<div class="pk-stat"><span>점수</span><b>' + S.score + '<small>점</small></b></div>' +
       '<div class="pk-stat"><span>에너지</span><b>' + S.energy + '<small>/' + S.maxEnergy + '</small></b></div>';
     el.side_concept.innerHTML =
-      '<div class="pk-f cur"><b>' + curRule() + '</b></div>' +
-      '<div class="pk-f">도수 = 개수 · 상대도수 = 비율</div>';
+      '<div class="pk-f cur"><b>' + (isCamp ? curRule() : '문항마다 개념이 달라요') + '</b></div>' +
+      '<div class="pk-f">' + (isCamp ? '도수 = 개수 · 상대도수 = 비율' : '세로축 0에서 시작 · 다각형 끝은 0') + '</div>';
     var ms = Object.keys(S.stageStats.misses).sort(function (a, b) { return S.stageStats.misses[b] - S.stageStats.misses[a]; }).slice(0, 3);
     el.side_codes.innerHTML = ms.length ? ms.map(function (k) {
       var c = D.codes[k] || { label: k };
@@ -1477,14 +1489,7 @@
           : ((S && screen === 'play' && mode === 'endless') ? '∞ 무한 감찰 · 8단원 핵심' : '8단원 핵심 정리'));
     }
     if (el.help_guide) {
-      var guide = inCamp ? (curStage().guide || []) : [
-        '줄기 = 앞자리, 잎 = 일의 자리',
-        '계급은 시작 이상 ~ 끝 미만',
-        '계급값 = 양 끝값의 평균',
-        '히스토그램 넓이 합 = 계급의 크기 × 도수 합',
-        '상대도수 = 도수 ÷ 총도수 · 합은 1',
-        '총도수가 다르면 상대도수로 비교'
-      ];
+      var guide = inCamp ? (curStage().guide || []) : MODE_GUIDE;
       el.help_guide.innerHTML = guide.map(function (g) {
         return '<div class="hg"><span>' + esc(g) + '</span></div>';
       }).join('');

@@ -492,10 +492,11 @@
       if (card.clipped) {
         step = 2;
         minV = step * Math.floor((rawMin - 0.5) / step);
-        if (minV < 1) minV = 1;
-        if (minV >= rawMin) minV = Math.max(1, rawMin - step);
+        /* 가장 작은 값이 2 이하이면 0을 빼는 2칸 눈금이 2 미만으로 내려간다(예전 1·3·5…·11).
+           그때는 1칸 눈금으로 내려 1부터 시작해도 눈금과 막대가 어긋나지 않는다. */
+        if (minV < 2) { step = 1; minV = Math.max(1, Math.floor(rawMin - 1)); }
         maxV = step * Math.ceil(rawMax * 1.1 / step);
-        if (maxV <= minV) maxV = minV + step * 4;
+        if (maxV <= minV + step) maxV = minV + step * 4;
       } else {
         /* 눈금이 11·22·33·44 같은 어중간한 수가 되지 않게 — 1·2·5·10 배수 중
            다섯 칸 이하로 딱 떨어지는 간격을 고른다 (40% → 0·10·20·30·40·50) */
@@ -517,9 +518,20 @@
         var hh = ((v - minV) / (maxV - minV)) * chartH;
         return { x: chartX + i * slotW + (slotW - bw) / 2, y: L.baseY - hh, w: bw, h: hh, i: i, v: v };
       });
-      L.axis = { x: x - 4, y: chartY - 4, w: axisW + 10, h: chartH + 8 };
+      L.axis = { x: x - 4, y: chartY - 4, w: axisW + 4, h: chartH + 8 };
       var endR = Math.max(18, chartW * 0.09);
-      L.end = { x: chartX + chartW - endR, y: math_clamp(L.baseY - chartH * 0.55, chartY, L.baseY - endR), w: endR, h: Math.max(endR * 2.4, chartH * 0.6) };
+      /* 다각형의 오른쪽 끝 — 꺾은선 끝점(막대 맨 위의 점)은 막대 한가운데에 있다.
+         예전에는 오른쪽 9% 띠만 '끝'이라 끝점을 탭하면 '막대는 정상'이 나왔다.
+         끝점과 그 오른쪽 가장자리를 한 띠로 묶어 '끝'으로 치고, 막대 아래 몸통은 막대 탭으로 남긴다. */
+      var lastB = L.bars[L.bars.length - 1];
+      if (lastB) {
+        var dotPad = Math.max(20, Math.min(30, chartH * 0.09));
+        var endTop = chartY - 4;
+        var endBot = Math.max(chartY + 24, lastB.y + dotPad);
+        L.end = { x: lastB.x, y: endTop, w: (chartX + chartW) - lastB.x, h: endBot - endTop };
+      } else {
+        L.end = { x: chartX + chartW - endR, y: math_clamp(L.baseY - chartH * 0.55, chartY, L.baseY - endR), w: endR, h: Math.max(endR * 2.4, chartH * 0.6) };
+      }
       L.foot = footH2 ? { x: x, y: by + bh - footH2, w: w, h: footH2 } : null;
       L.labelY = L.baseY + labelH * 0.72;
     } else if (card.type === 'leaf') {
@@ -776,7 +788,6 @@
       fillGradRRect(ctx, b.x, b.y, b.w, Math.max(1, b.h), 0, [[0, '#8fdcff'], [1, '#3aa7e8']], 'bar:card');
       ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5;
       ctx.strokeRect(b.x, b.y, b.w, Math.max(1, b.h));
-      txt(ctx, String(b.v) + (card.unit || ''), b.x + b.w / 2, b.y - 5, Math.min(12, L.chartH * 0.12), INK, 900, 'center');
       txt(ctx, card.labels[b.i], b.x + b.w / 2, L.labelY, fitSize(ctx, card.labels[b.i], slotW - 2, Math.min(11, L.labelH * 0.7), 700, 6), SOFT, 700, 'center');
     });
     /* 도수분포다각형 */
@@ -797,6 +808,12 @@
       ctx.beginPath(); ctx.arc(last.x + last.w / 2, last.y, Math.max(3, L.chartH * 0.018), 0, 6.29); ctx.fill();
       ctx.restore();
     }
+    /* 도수 숫자는 꺾은선·끝점 위에 — 다각형 카드에서 선과 점이 막대 위 숫자를 가리지 않도록
+       선을 그린 뒤 막대 위쪽으로 조금 올려 다시 그린다. */
+    var vOff = card.line ? Math.max(11, Math.min(16, L.chartH * 0.05)) : 5;
+    L.bars.forEach(function (b) {
+      txt(ctx, String(b.v) + (card.unit || ''), b.x + b.w / 2, b.y - vOff, Math.min(12, L.chartH * 0.12), INK, 900, 'center');
+    });
     if (L.foot) {
       /* 자른 축의 시작 눈금은 계산된 실제 minV 로 적는다 — 생성 문항의 각주가
          그래프 눈금과 어긋나지 않게 */

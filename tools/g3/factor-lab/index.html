@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>다항식의 곱셈 · 인수분해 대수 타일 실험기 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="곱셈공식 (a+b)²·(a−b)²·(a+b)(a−b)·(x+a)(x+b)를 넓이 모델 직사각형 4조각 타일로 확인하고, x²+bx+c·ax²+bx+c를 대수 타일과 X자(크로스)로 인수분해하는 중3 2단원 수업용 수학도구.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  /* ── 이 도구 전용 작은 요소 ─────────────────────────── */
+  .seg.two button{flex:1 1 calc(50% - 5px);font-variant-numeric:tabular-nums}
+  .seg.four button{flex:1 1 calc(50% - 5px)}
+  .btn.mask-btn[aria-pressed="true"]{background:#fff4e3;border-color:#f3bf74;color:#8a4a08}
+  .stat b.sm{font-size:14px;font-weight:800;line-height:1.45}
+  .stat b.xs{font-size:12.5px;font-weight:800;line-height:1.5}
+  .stat.amber{background:#fff7e8;border-color:#f6e0b5}
+  .stat.amber b{color:#a4610a}
+  .stat.violet{background:#f4f1ff;border-color:#d6ccfb}
+  .stat.violet b{color:#5b3fd0}
+
+  /* ── 범례 ───────────────────────────────────────────── */
+  .legend-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+  .legend-list li{display:flex;align-items:flex-start;gap:7px;font-size:11.5px;font-weight:700;color:#3f5064;line-height:1.5}
+  .legend-list b{color:#17243a}
+  .dot{flex:0 0 auto;width:11px;height:11px;border-radius:50%;margin-top:4px;display:inline-block}
+  .dot.d-a2{background:#7a5cf0}
+  .dot.d-ab{background:#0e9f8e}
+  .dot.d-b2{background:#f59f00}
+  .dot.d-neg{background:#d9534f}
+
+  /* ── 수업용 가리기 ──────────────────────────────────── */
+  .masked .answer{color:transparent!important;text-shadow:none!important;background:linear-gradient(#dfeaf0,#dfeaf0);border-radius:7px;user-select:none}
+  .masked .answer *{color:transparent!important;visibility:hidden}
+
+  /* ── X자(크로스) 카드 ───────────────────────────────── */
+  .xcard{margin-top:12px;background:#fff;border:1px solid #e0edf4;border-radius:16px;padding:12px 14px;transition:border-color .2s,box-shadow .2s}
+  .xcard.focus{border-color:#8f74ff;box-shadow:0 0 0 3px rgba(122,92,240,.16)}
+  .xhead{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap;margin-bottom:4px}
+  .xhead h3{font-family:var(--display);font-weight:400;font-size:15px;margin:0;color:#17243a}
+  .xhead small{font-size:11px;font-weight:700;color:var(--muted);line-height:1.45}
+  .xwrap svg{display:block;width:100%;height:auto}
+  .xwrap svg text{font-family:"Noto Sans KR",system-ui,sans-serif;user-select:none}
+  .xfoot{font-size:12px;font-weight:700;color:#33576a;line-height:1.6;margin-top:2px}
+  .xfoot b{color:#0b6b60}
+
+  /* ── 후보 표 ────────────────────────────────────────── */
+  .cand-wrap{margin-top:12px;background:#fff;border:1px solid #e0edf4;border-radius:16px;padding:12px 14px}
+  .cand-head{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap;margin-bottom:8px}
+  .cand-head h3{font-family:var(--display);font-weight:400;font-size:15px;margin:0;color:#17243a}
+  .cand-head small{font-size:11px;font-weight:700;color:var(--muted);line-height:1.45}
+  #l2CandTable tr.match td{background:#eafaf3;color:#1a6d47;font-weight:900}
+  #l2CandTable tr.match td:first-child{border-radius:9px 0 0 9px}
+  #l2CandTable tr.match td:last-child{border-radius:0 9px 9px 0}
+  .cand-note{font-size:11.5px;color:var(--muted);margin:8px 2px 0;line-height:1.55}
+  .cand-note b{color:#0b6b60}
+
+  @media (max-width:620px){
+    .xhead small,.cand-head small{font-size:10.5px}
+    .cand-wrap,.xcard{padding:10px 10px;border-radius:14px}
+    #l2CandTable th,#l2CandTable td{padding:6px 6px;font-size:11.5px}
+  }
+</style>
+</head>
+<body data-tool="factor-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>중3</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#g3" data-crumb-cat data-hub-link>중3</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>다항식의 곱셈 · 인수분해 대수 타일 실험기</b>
+  </nav>
+
+  <section class="tool-head" data-cat="g3">
+    <span class="tool-head-ico" aria-hidden="true">🧩</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">중3 · 2단원 · 다항식의 곱셈과 인수분해</span>
+      <h1>다항식의 곱셈 · 인수분해 대수 타일 실험기</h1>
+      <p>곱셈공식을 넓이 직사각형 4조각 타일로 확인하고, 대수 타일과 X자(크로스)로 인수분해를 찾아보세요. <b>답 가리기</b>를 켜면 식과 타일 그림만 남겨 학생에게 먼저 물어볼 수 있습니다.</p>
+    </div>
+  </section>
+
+  <main>
+    <!-- ══════════════ 실험실 1. 곱셈공식 · 넓이 모델 ══════════════ -->
+    <section class="lab" id="lab1" aria-label="곱셈공식과 넓이 모델 실험">
+      <h2 class="lab-title"><span class="num">1</span> 곱셈공식 · 넓이 모델 직사각형 전개기</h2>
+      <p class="lab-sub">공식을 고르고 a, b를 바꾸면 가로×세로 직사각형이 네 조각 색 타일로 나뉘고, <b>넓이의 합 = 전개식</b>이 됩니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><span class="clabel">공식 고르기</span></div>
+            <div class="seg two" id="l1Preset" role="group" aria-label="곱셈공식 선택">
+              <button type="button" data-p="0" aria-pressed="true">(a + b)²</button>
+              <button type="button" data-p="1" aria-pressed="false">(a − b)²</button>
+              <button type="button" data-p="2" aria-pressed="false">(a + b)(a − b)</button>
+              <button type="button" data-p="3" aria-pressed="false">(x + a)(x + b)</button>
+            </div>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><label for="l1ARange" id="l1ALabel">a (한 변의 왼쪽 부분)</label><span class="val" id="l1AOut">2</span></div>
+            <input type="range" id="l1ARange" min="1" max="8" step="1" value="2" aria-label="a 길이">
+            <div class="control-head" style="margin-top:8px"><label for="l1BRange" id="l1BLabel">b (한 변의 나머지 부분)</label><span class="val" id="l1BOut">3</span></div>
+            <input type="range" id="l1BRange" min="1" max="8" step="1" value="3" aria-label="b 길이">
+            <p class="hint" id="l1Hint">a, b는 정수 길이(1~8)입니다.</p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">수업용 가리기</span></div>
+            <button type="button" class="btn btn-ghost btn-sm mask-btn" id="l1MaskBtn" aria-pressed="false">🙈 전개식·결과 가리기</button>
+            <p class="hint">켜면 전개식과 계산 결과가 가려지고 주어진 식과 타일 그림만 남습니다.</p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">색 타일 읽는 법</span></div>
+            <ul class="legend-list">
+              <li><i class="dot d-a2"></i><span><b>보라</b> · a² 또는 x² 조각 (한 변이 a 또는 x인 정사각형)</span></li>
+              <li><i class="dot d-ab"></i><span><b>청록 · 주황</b> · ab, ax, bx 조각 (가로와 세로가 다른 직사각형)</span></li>
+              <li><i class="dot d-b2"></i><span><b>노랑</b> · b² 또는 ab 모서리 조각</span></li>
+              <li><i class="dot d-neg"></i><span><b>빨간 빗금 −</b> · 빼는 넓이(뺄셈 타일)</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage-tools">
+            <span class="pill-note" id="l1Pill">(2 + 3)²</span>
+            <span class="drag-hint">슬라이더로 길이를 바꿔 보세요</span>
+          </div>
+          <div class="stage">
+            <canvas id="l1Canvas" width="680" height="440" role="img" aria-label="넓이 모델 직사각형 그림"></canvas>
+          </div>
+          <p class="stage-note" id="l1Note"></p>
+
+          <div class="readout">
+            <div class="stat accent"><small id="l1St1l">주어진 식</small><b id="l1St1" class="sm">(2 + 3)²</b></div>
+            <div class="stat"><small id="l1St2l">전개 공식</small><b id="l1St2" class="answer sm">a² + 2ab + b²</b></div>
+            <div class="stat"><small id="l1St3l">타일 넓이 합</small><b id="l1St3" class="answer sm">4 + 6 + 6 + 9</b></div>
+            <div class="stat good"><small id="l1St4l">계산 결과</small><b id="l1St4" class="answer">25</b></div>
+          </div>
+          <div class="formula" id="l1Formula" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ 실험실 2. 인수분해 대수 타일 · X자 ══════════════ -->
+    <section class="lab" id="lab2" aria-label="인수분해 대수 타일과 X자 크로스 실험">
+      <h2 class="lab-title"><span class="num">2</span> 인수분해 대수 타일 · X자(크로스) 분해기</h2>
+      <p class="lab-sub">x² + bx + c 또는 ax² + bx + c를 고르고 계수를 바꾸면, <b>x²·x·1 타일</b>을 직사각형으로 맞춰 두 일차식의 곱을 찾는 과정과 <b>X자 대각선 곱의 합</b>을 단계별로 보여 줍니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><span class="clabel">예시 고르기</span></div>
+            <div class="seg two" id="l2Preset" role="group" aria-label="인수분해 예시">
+              <button type="button" data-p="0" aria-pressed="true">x² + 5x + 6</button>
+              <button type="button" data-p="1" aria-pressed="false">x² − 5x + 6</button>
+              <button type="button" data-p="2" aria-pressed="false">x² − 9</button>
+              <button type="button" data-p="3" aria-pressed="false">2x² + 7x + 3</button>
+              <button type="button" data-p="4" aria-pressed="false">2x² − 7x + 3</button>
+              <button type="button" data-p="5" aria-pressed="false">4x² + 4x + 1</button>
+            </div>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><label for="l2ARange">a (x²의 계수)</label><span class="val" id="l2AOut">1</span></div>
+            <input type="range" id="l2ARange" min="1" max="4" step="1" value="1" aria-label="x²의 계수 a">
+            <div class="control-head" style="margin-top:8px"><label for="l2BRange">b (x의 계수)</label><span class="val" id="l2BOut">5</span></div>
+            <input type="range" id="l2BRange" min="-10" max="10" step="1" value="5" aria-label="x의 계수 b">
+            <div class="control-head" style="margin-top:8px"><label for="l2CRange">c (상수항)</label><span class="val" id="l2COut">6</span></div>
+            <input type="range" id="l2CRange" min="-12" max="12" step="1" value="6" aria-label="상수항 c">
+            <p class="hint">슬라이더를 움직이면 직접 바꾼 식으로 실험합니다. 정수 범위에서 인수분해되지 않으면 안내가 나옵니다.</p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">단계별로 보기</span></div>
+            <div class="seg four" id="l2Steps" role="group" aria-label="인수분해 단계">
+              <button type="button" data-step="1" aria-pressed="false">① 타일 세기</button>
+              <button type="button" data-step="2" aria-pressed="false">② 직사각형 배열</button>
+              <button type="button" data-step="3" aria-pressed="true">③ 가로·세로 읽기</button>
+              <button type="button" data-step="4" aria-pressed="false">④ X자 확인</button>
+            </div>
+            <p class="hint" id="l2StepHint">① 타일 세기 → ② 직사각형 배열 → ③ 가로·세로 읽기 → ④ X자 확인 순서로 눌러 보세요.</p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">수업용 가리기</span></div>
+            <button type="button" class="btn btn-ghost btn-sm mask-btn" id="l2MaskBtn" aria-pressed="false">🙈 인수분해 결과 가리기</button>
+            <p class="hint">켜면 인수분해 결과·십자 값·가로·세로 이름이 가려지고 식과 타일 그림만 남습니다.</p>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage-tools">
+            <span class="pill-note" id="l2Pill">x² + 5x + 6</span>
+            <span class="drag-hint" id="l2StepBadge">③ 가로·세로 읽기</span>
+          </div>
+          <div class="stage">
+            <canvas id="l2Canvas" width="680" height="430" role="img" aria-label="대수 타일 직사각형 그림"></canvas>
+          </div>
+          <p class="stage-note" id="l2Note"></p>
+
+          <div class="readout">
+            <div class="stat accent"><small>인수분해할 식</small><b id="l2St1" class="sm">x² + 5x + 6</b></div>
+            <div class="stat good"><small>인수분해 결과</small><b id="l2St2" class="answer sm">(x + 2)(x + 3)</b></div>
+            <div class="stat"><small>식의 계수</small><b id="l2St3" class="xs">x² 1 · x 5 · 상수 6</b></div>
+            <div class="stat amber"><small>십자 대각선 곱의 합</small><b id="l2St4" class="answer xs">3 + 2 = 5 ✓</b></div>
+          </div>
+          <div class="formula" id="l2Formula" aria-live="polite"></div>
+
+          <div class="xcard" id="l2XCard">
+            <div class="xhead">
+              <h3>✖️ X자(크로스) 확인</h3>
+              <small>왼쪽은 x의 계수 p, r · 오른쪽은 상수항 q, s · 대각선 곱 p·s + r·q = b</small>
+            </div>
+            <div class="xwrap">
+              <svg id="l2XSvg" viewBox="0 0 560 236" role="img" aria-label="X자 크로스 다이어그램"></svg>
+            </div>
+            <div class="xfoot" id="l2XFoot"></div>
+          </div>
+
+          <div class="cand-wrap" id="l2CandWrap">
+            <div class="cand-head">
+              <h3 id="l2CandTitle">🔎 곱이 c, 합이 b가 되는 두 수 찾기</h3>
+              <small id="l2CandSub">약수 쌍을 모두 나열하고 합을 b와 비교해 보세요.</small>
+            </div>
+            <div class="table-wrap">
+              <table class="data" id="l2CandTable" aria-label="약수 쌍 후보 표"></table>
+            </div>
+            <p class="cand-note" id="l2CandNote"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li><b>곱셈공식은 같은 직사각형의 넓이를 두 방법으로 구한 것</b>입니다. 가로와 세로를 두 부분으로 나눠 네 조각 넓이를 더하면 전개식이 돼요. <b>(a + b)² = a² + 2ab + b²</b></li>
+        <li><b>(a − b)² = a² − 2ab + b²</b>: 큰 정사각형 a²에서 ab 직사각형 두 개를 빼면 모서리 b²이 두 번 빠지므로 한 번 더해 줍니다. 빨간 빗금이 뺄셈 타일이에요.</li>
+        <li><b>(a + b)(a − b) = a² − b²</b>: 한 변이 a인 정사각형에서 모서리 b²을 떼어 낸 L 모양을 잘라 돌려 붙이면 가로 (a + b), 세로 (a − b)인 직사각형이 됩니다.</li>
+        <li><b>(x + a)(x + b) = x² + (a + b)x + ab</b>: x² 타일 1개, x 타일 (a + b)개, 1 타일 ab개가 직사각형을 채웁니다.</li>
+        <li><b>인수분해는 전개의 반대</b>입니다. ax² + bx + c = (px + q)(rx + s)에서 p·r = a, q·s = c, 그리고 대각선 곱의 합 <b>p·s + r·q = b</b>가 성립해야 합니다. 타일을 직사각형으로 맞추는 것과 X자(크로스)로 확인하는 것이 같은 이야기예요.</li>
+        <li>음수 항은 빨간 빗금 타일로 표현합니다. <b>x² − 5x + 6 = (x − 2)(x − 3)</b>처럼 양쪽 상수항이 음수이면 모서리 1 타일은 (−2)(−3) = +6으로 양수가 됩니다.</li>
+        <li><b>수업용 가리기 토글</b>을 켜면 전개식·인수분해 결과·십자 값이 가려지고 주어진 식과 타일 그림만 남아, 학생에게 먼저 답을 물어볼 수 있습니다.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related">
+      <h2>같은 분류의 다른 도구</h2>
+      <div class="related-grid">
+        <a class="mini-card" data-cat="g3" href="../../g3/parabola-lab/"><span class="mi" aria-hidden="true">🌉</span><span><b>이차함수 포물선 실험기</b><small>중3 · 이차함수</small></span></a>
+        <a class="mini-card" data-cat="g3" href="../../g3/pythagoras-lab/"><span class="mi" aria-hidden="true">🔺</span><span><b>피타고라스 정리 실험기</b><small>중3 · 피타고라스 정리</small></span></a>
+        <a class="mini-card" data-cat="g3" href="../../g3/trig-lab/"><span class="mi" aria-hidden="true">🧭</span><span><b>삼각비 단위원 실험기</b><small>중3 · 삼각비</small></span></a>
+      </div>
+    </section>
+    <div class="back-row" id="backRow">
+      <a class="btn btn-ghost" href="../../index.html#g3">← 중3 도구 목록으로</a>
+      <a class="btn btn-ghost" href="../../index.html">🧰 수학도구 허브</a>
+    </div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/g3/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g3/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

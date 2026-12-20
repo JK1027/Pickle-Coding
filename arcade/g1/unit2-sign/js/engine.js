@@ -884,6 +884,7 @@
     layoutScene();
     buildBackdrop();
     feedBottom = -1;  /* F(성능): 배너 폭·높이가 바뀔 수 있어 다음 프레임에 1회 재측정 */
+    bossTagW = -1;  /* R3: 캔버스 폭이 바뀌면 리본 실측 폭을 다시 잰다 */
     /* D(전환): 어두운 채움은 비트맵이 실제로 비었을 때만, 그것도 장면을
        다시 그릴 수 없을 때의 폴백으로만 남긴다. 종전에는 같은 크기 재측정
        (출격 직후 ResizeObserver·onResize)에서도 매번 #070e14로 덮어,
@@ -4472,12 +4473,29 @@
         : '<div class="fq">' + bossExprHtml(q.q) + ' = <b>' + bossExprHtml(fmtOpt(q.a)) + '</b></div>' +
           '<div class="fq">식을 한 단계씩 다시 계산해 보세요</div>') +
       '<p>' + m.note + '</p>' +
+      /* R3(실플레이): 배너용 작은 수직선(viewBox 320×52, 높이 30px 고정)은
+         2열 그리드의 좁은 칸에 들어가며 실효 글자가 4~6px로 줄어 판독 불가였다
+         (1280·1920·390·360 모두). 오답 카드와 같은 big 수직선(344×98)을 쓰고
+         CSS에서 한 줄 전체 폭으로 펼친다 */
       (hasPick && chosenVal !== q.a
-        ? numberlineSvg(chosenVal, q.a, { pick: '내 답', ans: '정답', fmt: fmtOpt }) : '') +
+        ? numberlineSvg(chosenVal, q.a, { pick: '내 답', ans: '정답', fmt: fmtOpt, big: true }) : '') +
       /* B(10x r4): 설명을 다 읽은 학생이 4.8초를 다 기다리지 않게 —
          배너 안 버튼으로 바로 재도전한다(자동 재도전 시간은 그대로) */
       '<button class="boss-retry" type="button">읽었어요 · 바로 다시 도전 ▶</button>';
     feedShow(4800);
+  }
+
+  /* R3(실플레이): '음수를 더할 때의 방향를 확인해 보세요'처럼 동적 라벨 뒤에
+     붙인 목적격 조사가 받침과 어긋났다 — 마지막 글자의 받침으로 을/를을 고른다
+     (한글은 받침 유무, ²·³은 '제곱', 숫자는 읽는 소리 기준). */
+  function josaEulReul(word) {
+    var s = String(word || '');
+    if (!s) return '를';
+    var c = s.charAt(s.length - 1), code = c.charCodeAt(0);
+    if (code >= 0xAC00 && code <= 0xD7A3) return ((code - 0xAC00) % 28) ? '을' : '를';
+    if (c === '²' || c === '³') return '을';
+    if (c >= '0' && c <= '9') return '013678'.indexOf(c) >= 0 ? '을' : '를';
+    return '를';
   }
 
   /* B(10x r4): 시간 초과 피드백 — 종전엔 토스트 한 줄과 함께 타이머가
@@ -4497,7 +4515,7 @@
     el.feed.innerHTML = FEED_X +
       '<div class="ft"><span class="tag">시간 초과</span>보스가 반격했어요</div>' +
       '<div class="fq">' + bossExprHtml(q.q) + ' — 같은 식으로 다시 도전해요</div>' +
-      (m ? '<p>힌트 · <b>' + m.label + '</b>를 확인해 보세요.' +
+      (m ? '<p>힌트 · <b>' + m.label + '</b>' + josaEulReul(m.label) + ' 확인해 보세요.' +
         (bonus ? ' 이번엔 제한시간이 ' + bonus + '초 더 길어요.' : '') + '</p>' : '') +
       '<button class="boss-retry" type="button">바로 다시 도전 ▶</button>';
     feedShow(1800);
@@ -5152,6 +5170,15 @@
   }
   /* 포맷 비용(toLocaleString·repeat·D.disp)은 입력값이 바뀔 때만 치른다 */
   var hudScoreV = NaN, hudScoreTxt = '';  /* C(5차): HUD 분대 칩 제거로 분대 캐시도 제거 */
+  /* R3(실플레이): 우상단 보스 리본(#boss-tag)의 실측 폭(캔버스 논리 px과 1:1).
+     문구가 바뀔 때만 다시 재고, 캔버스 이름판이 리본과 겹치면 이름판을 접는다 */
+  var bossTagW = -1, bossTagSig = '';
+  function measureBossTag() {
+    if (!el.bossTag || !el.bossTag.classList.contains('on')) return 0;
+    var sig = el.bossTag.textContent || '';
+    if (sig !== bossTagSig || bossTagW < 0) { bossTagSig = sig; bossTagW = el.bossTag.offsetWidth || 0; }
+    return bossTagW;
+  }
   var hudHeartsV = NaN, hudHeartsTxt = '', hudDotsStages = null, hudDotsStage = -1, hudProgTxt = null;  /* D: 진행도 캐시 */
   function syncHUD() {
     if (!S) return;
@@ -5260,7 +5287,11 @@
        읽지 않아도 한눈에 얼마나 남았는지 보인다. 레이아웃은 그대로다 */
     var bar = function (t, total, rgb) {
       var pct = Math.round(clamp(t / total, 0, 1) * 100);
-      return ' style="background:linear-gradient(90deg,rgba(' + rgb + ',.34) ' + pct + '%,#fff ' + pct + '%)"';
+      /* R3(실플레이): background 단축 속성이 칩의 흰 배경까지 통째로 덮어,
+         반투명 채움(rgba .34)이 다크 플레이 배경 위에서 어두운 갈색으로 비쳤다
+         (연사 3.3s 같은 남은 시간 숫자가 어두운 바탕에 얹혀 읽기 어려웠다).
+         흰 바탕을 깔고 그 위에 채움을 얹어 채운 부분도 밝은 파스텔로 유지한다 */
+      return ' style="background:linear-gradient(90deg,rgba(' + rgb + ',.34) ' + pct + '%,#fff ' + pct + '%);background-color:#fff"';
     };
     var parts = [];
     /* D: 콤보는 다음 게이트 판단에 쓰이는 상태(2연속이면 다음 정답이 피버)인데
@@ -12772,15 +12803,25 @@
          보여 주는데, 폭이 좁으면 가운데 이름판과 그 리본이 겹쳤다(360·390에서
          글자 위에 글자). 넓은 화면에서만 장면 속 이름판을 남긴다. */
       var plateOn = W >= 430;
+      /* R3(실플레이): 우상단 리본(#boss-tag) 폭을 실측해, 이름판이 리본과 닿으면
+         이름판을 접는다 — 1280×720(캔버스 폭 552)에서 최종 보스 이름판
+         '최종 보스 · 외계 모선' 오른쪽이 '과열까지 N겹' 칩이 붙은 리본 뒤로 가려
+         '최종 보스 · 외계 모'로 잘려 보였다. 이름판을 접을 때는 실드 바도
+         왼쪽 짧은 배치로 돌려(아래 !plateOn 규칙) 바 끝이 리본 뒤로 가지 않게 한다 */
+      var nmW = 0;
+      if (plateOn) {
+        ctx.font = '800 ' + nmFs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
+        nmW = measureW(b.name) + nmFs * 1.6;
+        var ribbonW = measureBossTag();
+        if (ribbonW > 0 && cx + nmW / 2 + 8 > W - ribbonW - 6) plateOn = false;
+      }
       /* R2: 설명 배너가 떠 있으면 이름판은 그리지 않는다 — 배너가 반투명이라
          뒤에 깔린 이름판 글자가 비쳐 보였다(768·1280). 실드 바 자리는 그대로
          두어 배너가 뜰 때 바가 움직이지 않게 한다. */
       var feedOn = !!(el.feed && el.feed.classList.contains('on'));
       var nmY = plateOn ? 18 : 10;
       if (plateOn && !feedOn) {
-        ctx.font = '800 ' + nmFs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
         ctx.textAlign = 'center';
-        var nmW = measureW(b.name) + nmFs * 1.6;
         ctx.fillStyle = 'rgba(8,10,22,.6)';
         rr(ctx, cx - nmW / 2, nmY, nmW, nmFs * 1.9, nmFs);
         ctx.fill();
@@ -14213,6 +14254,26 @@
         bolts: S.bossBolts.length, impacts: S.bossImpacts.length,
         volley: S.volley ? Math.round(S.volley.t * 100) / 100 : null,
         volleyBeams: S.volley ? S.volley.beams.length : 0
+      };
+    },
+    /* R3 검수용 — 보스 이름판(캔버스)과 우상단 리본의 관계 */
+    bossPlate: function () {
+      if (!S || !S.boss || !ctx) return null;
+      var gm = bossGeom();
+      var nmFs = Math.max(10, gm.bossW * 0.032);
+      var savedFont = ctx.font;
+      ctx.font = '800 ' + nmFs.toFixed(0) + 'px ui-monospace, Menlo, monospace';
+      var nmW = measureW(S.boss.name) + nmFs * 1.6;
+      ctx.font = savedFont;
+      var ribbonW = measureBossTag();
+      var cx = W / 2;
+      var fits = ribbonW <= 0 || cx + nmW / 2 + 8 <= W - ribbonW - 6;
+      var plateOn = W >= 430 && fits;
+      return {
+        W: W, nmW: Math.round(nmW), ribbonW: ribbonW, plateOn: plateOn,
+        plateRect: plateOn ? [Math.round(cx - nmW / 2), Math.round(cx + nmW / 2)] : null,
+        ribbonRect: ribbonW ? [Math.round(W - 10 - ribbonW), W - 10] : null,
+        feedOn: !!(el.feed && el.feed.classList.contains('on'))
       };
     },
     fx2: function () {

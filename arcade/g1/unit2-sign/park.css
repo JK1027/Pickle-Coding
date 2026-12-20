@@ -1099,19 +1099,23 @@ body.fever .hud-squad b{color:#8a6100 !important}
 .feed:not(.good) p{font-size:12px !important;line-height:1.45 !important;
   -webkit-line-clamp:2 !important;margin-top:3px !important}
 .feed:not(.good) .nline{height:30px !important;margin-top:1px !important}
-/* 수직선 있는 오답 카드만 2열 — 제목·두 수식은 왼쪽, 설명·수직선은 오른쪽 */
+/* R3(실플레이): 보스 오답 배너의 수직선이 2열 그리드의 좁은 칸(폭 143~247px)에
+   30px 높이로 끼워져 글자가 4~6px로 찌그러졌다. 오답 카드와 같은 big(344×98)
+   수직선을 한 줄 전체 폭(최대 380px)으로 펼쳐 눈금·라벨이 13~18px로 읽히게 한다.
+   배너는 한 줄짜리 세이지로 쌓는다: 제목 → 내 답/정답 → 설명 → 수직선 → 재도전 */
 .feed:not(.good).on:has(> .nline){
-  display:grid !important;
-  grid-template-columns:minmax(0,.95fr) minmax(0,1.1fr);
-  grid-template-areas:"ft note" "fq1 note" "fq2 nline";
-  column-gap:14px;row-gap:1px;align-items:start;
+  display:block !important;
 }
-.feed:not(.good):has(> .nline) > .ft{grid-area:ft}
-.feed:not(.good):has(> .nline) > .fq:nth-child(3){grid-area:fq1}
-.feed:not(.good):has(> .nline) > .fq:nth-child(4){grid-area:fq2}
-.feed:not(.good):has(> .nline) > p{grid-area:note;margin-top:0 !important;
-  -webkit-line-clamp:4 !important}
-.feed:not(.good):has(> .nline) > .nline{grid-area:nline;align-self:end}
+.feed:not(.good):has(> .nline) > p{margin-top:3px !important;
+  -webkit-line-clamp:3 !important}
+.feed:not(.good) .nline.big{
+  display:block !important;width:min(100%,380px) !important;height:auto !important;
+  margin:6px auto 0 !important;overflow:visible !important;
+}
+.feed:not(.good) .nline.big + .boss-retry{margin-top:8px}
+@media (max-width:560px){
+  .feed:not(.good) .nline.big{width:min(100%,320px) !important}
+}
 
 /* ==========================================================================
    D영역(5차): 하단 버튼 강조색 통일 (구 C영역 v117 블록 대체)

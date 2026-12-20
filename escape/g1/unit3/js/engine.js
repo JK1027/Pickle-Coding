@@ -2106,6 +2106,9 @@
     function showAnswer() {
       solved = true;
       paint();
+      /* 수평을 맞춘 뒤에는 저울 조작과 양변 입력을 잠근다 — 정답 칸만 남긴다 */
+      controls.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      fallback.querySelectorAll("button, input").forEach((b) => (b.disabled = true));
       answerBox.hidden = false;
       answerBox.innerHTML = "";
       const q = document.createElement("div");

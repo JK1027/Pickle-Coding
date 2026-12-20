@@ -19,6 +19,10 @@ const Sound = (() => {
     return ctx;
   }
   function resume() {
+    /* 첫 입력이 Esc(인트로 건너뛰기)처럼 브라우저가 '사용자 활성'으로 치지 않는 키일 때는
+       AudioContext를 아직 만들지 않는다 — 자동재생 경고를 남기지 않고, 다음 클릭에서 만든다. */
+    const ua = navigator.userActivation;
+    if (ua && !ua.isActive && !unlocked) return;
     const c = ensureCtx();
     if (c && c.state === "suspended") c.resume();
     unlocked = true;

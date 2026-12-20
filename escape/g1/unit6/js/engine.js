@@ -84,7 +84,7 @@
     const s = total % 60;
     return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
   }
-  function toast(text, kind = "") {
+  function toast(text, kind = "", ms = 2800) {
     const box = $("toasts");
     const el = document.createElement("div");
     el.className = "toast " + kind;
@@ -92,7 +92,7 @@
     box.appendChild(el);
     /* 모바일에서 알림이 화면을 덮지 않게 최근 3개만 남긴다 */
     while (box.children.length > 3) box.removeChild(box.firstChild);
-    setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2800);
+    setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, ms);
   }
   function openModal(id) {
     const m = $(id);
@@ -102,7 +102,11 @@
     if (tbox) tbox.innerHTML = "";
     m.classList.add("open");
     Sound.sfx.open();
-    const focusable = m.querySelector("input, button:not(.close-x)");
+    /* 초점은 주 동작부터 — 표시된 버튼(data-autofocus)이 없거나 눌 수 없으면 첫 입력·버튼으로 */
+    const pref = m.querySelector("[data-autofocus]");
+    const focusable = (pref && !pref.disabled)
+      ? pref
+      : m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
     m.scrollTop = 0;
     if (focusable) setTimeout(() => {
       try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); }
@@ -832,6 +836,11 @@
     state.heldItem = state.heldItem === id ? null : id;
     renderInventory();
     Sound.sfx.click();
+    /* 좁은 화면은 소지품 이름·설명 칸(inv-desc)이 숨겨져 있어 — 손에 들 때 설명을 알림으로 보여 준다 */
+    if (state.heldItem === id && window.matchMedia && window.matchMedia("(max-width: 720px)").matches) {
+      const d = itemDef(id);
+      toast(`${objParticle(d.name)} 손에 들었습니다 · ${d.desc} 방 안의 빛나는 곳을 눌러 쓰세요`, "", 4600);
+    }
   }
   function renderInventory(pulseId) {
     const box = $("inventory");
@@ -1940,6 +1949,7 @@
     /* 창을 닫거나 Esc로 나갔다 와도 검산한 단계는 남는다 — 다단계 진행이 통째로 사라지지 않게 */
     prog().pzStep = prog().pzStep || {};
     let idx = Math.min(prog().pzStep[room.id] || 0, pz.steps.length - 1);
+    let keyboardAdvance = false; /* Enter로 정답을 넘겼으면 다음 단계 첫 칸에 바로 초점을 준다 */
     const saveStep = () => { prog().pzStep[room.id] = idx; save(); };
     function markStep(i, ok) {
       const d = bar.querySelector(`.step-dot[data-i="${i}"]`);
@@ -1965,6 +1975,14 @@
 
       if (step.type === "fields") {
         buildFields(stepWrap, step.fields, true);
+        stepWrap.querySelectorAll("input[data-key]").forEach((inp) => {
+          inp.addEventListener("keydown", (e) => { if (e.key === "Enter") keyboardAdvance = true; });
+        });
+        if (keyboardAdvance) {
+          keyboardAdvance = false;
+          const first = stepWrap.querySelector("input[data-key]");
+          if (first) { try { first.focus({ preventScroll: true }); } catch (e) { /* 구형 브라우저 */ } }
+        }
         const btn = submitButton("검산하기");
         const row = document.createElement("div");
         row.className = "puzzle-actions";
@@ -3733,6 +3751,10 @@
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
     if (used >= room.hints.length) return;
+    /* 빠른 두 번 누르기로 단서가 한 번에 두 개 열리지 않게 — 0.45초 안의 겹침은 무시한다 */
+    const now = Date.now();
+    if (now - revealHint.lastAt < 450) return;
+    revealHint.lastAt = now;
     prog().hints[room.id] = used + 1;
     save();
     Sound.sfx.paper();

@@ -1810,3 +1810,22 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .modal-card .fb { scroll-margin-bottom: 70px; }
   .ok-flash { position: sticky; bottom: 52px; z-index: 4; }
 }
+
+/* ═══════════════════════ 터치 영역 44px 하한 (손가락 입력 환경) ═══════════════════════
+   핫스팟과 같은 기준으로 HUD 버튼·시트 닫기·구역 화살표·소지품·엔딩 버튼도 손가락에 맞춘다. */
+@media (max-width: 720px), (pointer: coarse) {
+  .intro-btn, .toggle, .seg.small button { min-height: 44px; }
+  .icon-btn { min-width: 44px; min-height: 44px; justify-content: center; }
+  .close-x { width: 44px; height: 44px; }
+  .modal-head { padding-right: 42px; }
+  .guide-fab { width: 44px; height: 44px; }
+  .puzzle-fab { min-height: 44px; }
+  .nav-arrow { width: 44px; }
+  .inv-slot { width: 44px; height: 44px; }
+  .stage.scene-fit .inventory .inv-slot { width: 52px; height: 44px; }
+  .field input, .name-input, .big-field input { min-height: 44px; }
+  .settings-row input[type="range"] { height: 44px; }
+  .end-skip { min-height: 44px; padding: 10px 18px; }
+  .recap summary { min-height: 44px; display: flex; align-items: center; }
+  .title-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; margin: -10px 0; }
+}

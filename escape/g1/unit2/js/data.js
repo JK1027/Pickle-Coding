@@ -344,7 +344,7 @@ const GAME = {
           ],
           hotspots: [
             {
-              id: "rope", x: 44, y: 66, label: "여분의 로프", icon: "◉",
+              id: "rope", x: 44, y: 65, label: "여분의 로프", icon: "◉",
               lines: [
                 { who: "narr", text: "난간에 여분의 로프가 코일 채로 걸려 있다. 눈금이 있다. 한 칸이 1씩." },
                 { who: "narr", text: "부호는 없다. 방향이 아니라 길이를 재는 줄이다." },

@@ -1832,6 +1832,10 @@
         setFeedback(fbBox, "chaewon", "판자 이름을 네 개 적어. 예: A C D E");
         return;
       }
+      if (ids.length !== pz.need) {
+        setFeedback(fbBox, "chaewon", "판자 이름을 네 개만 적어. 예: A C D E");
+        return;
+      }
       reset();
       const okAll = ids.every((id) => pz.planks.some((p) => p.id === id));
       if (!okAll || new Set(ids).size !== ids.length) {

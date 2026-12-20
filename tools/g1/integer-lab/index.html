@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>정수와 유리수 수직선 연산기 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="양수(+)·음수(−) 타일과 수직선 화살표 이동으로 정수의 덧셈·뺄셈, 부호 바꾸기(반대수), 절댓값을 시연하는 중1 2단원 수업도구. 식과 결과를 가려 학생 질문에 바로 쓸 수 있습니다.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  .nl-svg{background:linear-gradient(180deg,#f8fffd,#eef7ff);touch-action:none}
+  .nl-svg text{font-family:"Noto Sans KR",system-ui,sans-serif;font-weight:800;user-select:none}
+  .nl-svg .axis{stroke:#334155;stroke-width:3.5;stroke-linecap:round}
+  .nl-svg .tick{stroke:#64748b;stroke-width:2}
+  .nl-svg .tick-label{font-size:13px;fill:#52657a;font-weight:800}
+  .nl-svg .arrow-label{font-size:19px;font-weight:900;paint-order:stroke;stroke:#f8fffd;stroke-width:6px;stroke-linejoin:round}
+  .nl-svg .pt-label{font-size:16px;font-weight:900;paint-order:stroke;stroke:#f8fffd;stroke-width:5px}
+  .tiles-box{margin-top:12px;background:#fff;border:1px solid #e0edf4;border-radius:16px;padding:12px 14px}
+  .tiles-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;margin-bottom:8px}
+  .tiles-head h3{font-family:var(--display);font-weight:400;font-size:15px;margin:0;color:#17243a}
+  .tiles-head small{font-size:11.5px;font-weight:700;color:var(--muted)}
+  .tile-group{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:0 0 8px}
+  .tile-group:last-child{margin-bottom:0}
+  .tile-group .g-label{font-size:11px;font-weight:900;color:#5a6f83;letter-spacing:.02em;flex:0 0 auto;margin-right:2px}
+  .tile{
+    width:26px;height:26px;border-radius:8px;display:inline-grid;place-items:center;
+    font-size:15px;font-weight:900;line-height:1;flex:0 0 auto;
+  }
+  .tile.plus{background:#eafaf3;border:1.5px solid #93dbba;color:#1a6d47}
+  .tile.minus{background:#fff0ec;border:1.5px solid #f2b3a4;color:#b23c2a}
+  .tile-pair{
+    position:relative;display:inline-flex;align-items:center;gap:1px;padding:0 3px;height:26px;border-radius:8px;
+    background:#f4f7fa;border:1.5px dashed #c8d6e2;font-size:13px;font-weight:900;line-height:1;flex:0 0 auto;
+  }
+  .tile-pair .p{color:#1a6d47}
+  .tile-pair .m{color:#b23c2a}
+  .tile-pair::after{content:"";position:absolute;left:3px;right:3px;top:50%;height:1.5px;background:#94a3b3;transform:rotate(-22deg)}
+  .tile-none{font-size:12.5px;color:var(--muted);margin:0}
+  .masked .answer{color:transparent!important;text-shadow:none!important;background:linear-gradient(#dfeaf0,#dfeaf0);border-radius:7px;user-select:none}
+  .masked .answer *{color:transparent!important}
+  .masked .answer.a-inline{display:inline-block;padding:0 4px}
+  .fill-row{display:grid;gap:10px}
+</style>
+</head>
+<body data-tool="integer-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>중1</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#g1" data-crumb-cat data-hub-link>중1</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>정수와 유리수 수직선 연산기</b>
+  </nav>
+
+  <section class="tool-head" data-cat="g1">
+    <span class="tool-head-ico" aria-hidden="true">🔢</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">중1 · 2단원 · 정수와 유리수 · 수직선</span>
+      <h1>정수와 유리수 수직선 연산기</h1>
+      <p>양수(+)·음수(−) 타일과 수직선 화살표로 정수의 덧셈·뺄셈을 눈으로 보여 줍니다. 부호 바꾸기(반대수)와 절댓값도 함께 시연하고, <b>식·결과 가리기</b>로 학생에게 먼저 물어볼 수 있습니다.</p>
+    </div>
+  </section>
+
+  <main>
+    <section class="lab" aria-label="정수와 유리수 수직선 연산 실험">
+      <h2 class="lab-title"><span class="num">1</span> 수직선 위의 정수 연산</h2>
+      <p class="lab-sub">모드를 고르고 슬라이더로 수를 바꿔 보세요. 덧셈·뺄셈 모드에서는 첫 번째 화살표가 <b>처음 수</b>, 두 번째 화살표가 <b>더하거나 빼는 수</b>만큼의 이동입니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><span class="clabel">모드</span></div>
+            <div class="seg" id="modeSeg" role="group" aria-label="연산 모드">
+              <button type="button" data-mode="addsub" aria-pressed="true">＋− 덧셈·뺄셈</button>
+              <button type="button" data-mode="sign" aria-pressed="false">↔ 부호 바꾸기</button>
+              <button type="button" data-mode="abs" aria-pressed="false">📏 절댓값</button>
+            </div>
+          </div>
+
+          <div class="control" id="addSubBox">
+            <div class="control-head"><label for="aRange">처음 수 a</label><span class="val" id="aOut">+3</span></div>
+            <input type="range" id="aRange" min="-10" max="10" step="1" value="3" aria-label="처음 수 a">
+            <div class="control-head" style="margin-top:8px"><span class="clabel">연산</span></div>
+            <div class="seg" id="opSeg" role="group" aria-label="연산 종류">
+              <button type="button" data-op="+" aria-pressed="true">+ 더하기</button>
+              <button type="button" data-op="-" aria-pressed="false">− 빼기</button>
+            </div>
+            <div class="control-head" style="margin-top:8px"><label for="bRange">두 번째 수 b</label><span class="val" id="bOut">+5</span></div>
+            <input type="range" id="bRange" min="-10" max="10" step="1" value="5" aria-label="두 번째 수 b">
+            <p class="hint">b는 −10~10 사이의 정수입니다(0도 됩니다). 뺄셈 a − b 는 b의 부호를 바꾸어 a + (−b)로 고쳐서 생각해요.</p>
+          </div>
+
+          <div class="control" id="singleBox" hidden>
+            <div class="control-head"><label for="aRange2">수 a</label><span class="val" id="aOut2">−7</span></div>
+            <input type="range" id="aRange2" min="-10" max="10" step="1" value="-7" aria-label="수 a">
+            <p class="hint" id="singleHint">부호 바꾸기: 0을 기준으로 반대쪽, 같은 거리에 있는 수가 반대수입니다.</p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">예시 불러오기</span></div>
+            <div class="seg" id="exSeg">
+              <button type="button" data-ex="add">(+3) + (−5)</button>
+              <button type="button" data-ex="sub">(−2) − (−6)</button>
+              <button type="button" data-ex="sign">−(+4)</button>
+              <button type="button" data-ex="abs">|−7|</button>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost btn-sm" id="maskBtn" aria-pressed="false">🙈 식·결과 가리기</button>
+            <button type="button" class="btn btn-sm" id="resetBtn" style="background:#f0faf8;border:1px solid #bfe4dc;color:#0b6b60">↺ 초기화</button>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage">
+            <svg id="nlSvg" class="nl-svg" viewBox="0 0 720 280" role="img" aria-label="정수와 유리수 수직선"></svg>
+          </div>
+          <p class="stage-note" id="stageNote"></p>
+          <div class="readout">
+            <div class="stat accent"><small id="st1l">식</small><b id="st1" class="answer">(+3) + (−5)</b></div>
+            <div class="stat"><small id="st2l">결과</small><b id="st2" class="answer">−2</b></div>
+            <div class="stat"><small id="st3l">절댓값</small><b id="st3" class="answer">|−2| = 2</b></div>
+            <div class="stat"><small id="st4l">수직선 이동</small><b id="st4">→ 3 · ← 5</b></div>
+          </div>
+
+          <div class="tiles-box" id="tilesBox">
+            <div class="tiles-head">
+              <h3>🧱 타일로 보기</h3>
+              <small id="tilesNote">＋ 타일과 − 타일은 짝을 지어 0이 됩니다.</small>
+            </div>
+            <div id="tilesBody"></div>
+          </div>
+
+          <div class="formula" id="formula" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li><b>양수</b>는 0보다 큰 수, <b>음수</b>는 0보다 작은 수입니다. 수직선에서 양수는 0의 오른쪽, 음수는 0의 왼쪽에 있습니다.</li>
+        <li><b>덧셈</b>: 양수를 더하면 오른쪽으로, 음수를 더하면 왼쪽으로 그만큼 이동합니다. 예를 들어 (+3) + (−5)는 3에서 왼쪽으로 5칸 이동해 −2가 됩니다.</li>
+        <li><b>뺄셈</b>: a − b 는 빼는 수 b의 부호를 바꾸어 a + (−b)로 계산합니다. (−2) − (−6) = (−2) + (+6) = +4.</li>
+        <li><b>반대수(부호 바꾸기)</b>: 0을 기준으로 반대쪽에 있고 0까지의 거리가 같은 두 수입니다. −(+4) = −4, −(−4) = +4.</li>
+        <li><b>절댓값</b>: 수직선에서 그 수가 나타내는 점과 0 사이의 거리입니다. 거리이므로 항상 0 이상입니다. |−7| = 7, |+7| = 7.</li>
+        <li><b>식·결과 가리기</b>를 켜면 식과 결과가 가려져, 그림만 보고 학생에게 먼저 답을 물어볼 수 있습니다.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/g1/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g1/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

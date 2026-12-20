@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>발표자 · 모둠 뽑기 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="수업 중 발표자와 모둠을 공정하게 뽑는 도구. 번호 범위나 이름 목록으로 중복 없이 랜덤 뽑기, 뽑은 기록(히스토리), 초기화, 2~6모둠 자동 편성을 지원합니다.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  .picker-stage{
+    position:relative;border-radius:22px;text-align:center;overflow:hidden;
+    background:
+      radial-gradient(120% 150% at 50% 0%, rgba(44,197,178,.2) 0%, rgba(44,197,178,0) 60%),
+      linear-gradient(160deg,#f4fffc,#eef7ff);
+    border:1px solid #cdeee7;padding:clamp(18px,3vw,30px) clamp(12px,2.4vw,24px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+  }
+  .picker-label{font-size:11.5px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#0b7a6f}
+  .picker-result{
+    font-family:var(--display);font-weight:400;color:#0f3d38;line-height:1.1;
+    font-size:clamp(48px,12vw,108px);margin:8px 0 4px;min-height:1.1em;
+    overflow-wrap:anywhere;word-break:keep-all;font-variant-numeric:tabular-nums;
+  }
+  .picker-result.roll{color:#2a8f82;opacity:.8}
+  .picker-result.small{font-size:clamp(30px,7vw,58px)}
+  .picker-result.pop{animation:pickerPop .32s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes pickerPop{0%{transform:scale(.7);opacity:.4}100%{transform:scale(1);opacity:1}}
+  .picker-status{font-size:clamp(12.5px,1.6vw,15px);font-weight:700;color:#33576a;min-height:1.5em}
+  .picker-status.warn{color:#a4610a}
+  .picker-inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .picker-inputs .control{padding:9px 10px}
+  .name-box{width:100%;min-height:132px;resize:vertical;padding:9px 11px;border-radius:11px;border:1px solid #cfdfe9;background:#fff;font-size:13.5px;font-weight:700;line-height:1.55;color:#1e293b;font-family:inherit}
+  .name-box:focus{outline:2px solid #47b7e8;outline-offset:1px;border-color:#7cc8ea}
+  .group-count{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  .group-count button{padding:9px 2px;border-radius:11px;border:1px solid #d6e5ee;background:#fff;font-size:13px;font-weight:900;color:#1e293b;cursor:pointer}
+  .group-count button[aria-pressed="true"]{background:linear-gradient(160deg,#2cc5b2,#0b8a7a);border-color:transparent;color:#fff;box-shadow:0 6px 14px rgba(14,159,142,.24)}
+  .history-box{margin-top:12px;background:#fff;border:1px solid #e0edf4;border-radius:16px;padding:11px 13px}
+  .history-box h3{font-family:var(--display);font-weight:400;font-size:15px;margin:0 0 8px;color:#17243a;display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+  .history-box h3 small{font-family:var(--sans);font-size:11px;color:var(--muted);font-weight:700}
+  .history-list{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none;max-height:150px;overflow:auto}
+  .history-list li{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:800;color:#0d5d54;background:var(--teal-l);border:1px solid var(--teal-line);border-radius:999px;padding:3px 10px}
+  .history-list li b{font-size:10.5px;color:#2a8f82;font-weight:900}
+  .history-empty{font-size:12.5px;color:var(--muted);margin:0}
+  .groups-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+  .group-card{background:#fff;border:1px solid #d9ebe6;border-radius:16px;padding:11px 12px;min-width:0;box-shadow:0 4px 14px rgba(24,58,99,.05)}
+  .group-card h4{margin:0 0 7px;font-family:var(--display);font-weight:400;font-size:16px;color:#0b6b60;display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+  .group-card h4 small{font-family:var(--sans);font-size:10.5px;font-weight:800;color:var(--muted)}
+  .group-members{display:flex;flex-wrap:wrap;gap:5px}
+  .group-members span{font-size:12px;font-weight:800;color:#1e3a4f;background:#f1f8fa;border:1px solid #dcebf2;border-radius:8px;padding:3px 8px;overflow-wrap:anywhere}
+  @media (max-width:380px){
+    .group-count{grid-template-columns:repeat(5,minmax(0,1fr))}
+    .group-count button{font-size:12px;padding:8px 0}
+  }
+</style>
+</head>
+<body data-tool="picker-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>공통</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#common" data-crumb-cat data-hub-link>공통</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>발표자 · 모둠 뽑기</b>
+  </nav>
+
+  <section class="tool-head" data-cat="common">
+    <span class="tool-head-ico" aria-hidden="true">🎲</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">공통 · 수업 진행 도구 · 발표자·모둠</span>
+      <h1>발표자 · 모둠 뽑기</h1>
+      <p>번호 범위(예: 1~30번)나 이름 목록으로 발표자를 공정하게 뽑고, 2~6모둠으로 자동 편성합니다. 이미 뽑은 사람은 빼고 뽑으며, 누가 뽑혔는지 기록이 남습니다.</p>
+    </div>
+  </section>
+
+  <main>
+    <section class="lab" aria-label="발표자와 모둠 뽑기">
+      <h2 class="lab-title"><span class="num">1</span> 공정하게 뽑기 · 모둠 편성</h2>
+      <p class="lab-sub">뽑기 방식을 고르고 <b>뽑기</b>를 누르세요. 같은 사람이 다시 뽑히지 않도록 뽑은 사람은 후보에서 빠집니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><span class="clabel">뽑기 방식</span></div>
+            <div class="seg" id="modeSeg" role="group" aria-label="뽑기 방식">
+              <button type="button" data-mode="number" aria-pressed="true">🎯 번호 뽑기</button>
+              <button type="button" data-mode="name" aria-pressed="false">🏷️ 이름 뽑기</button>
+              <button type="button" data-mode="groups" aria-pressed="false">👥 모둠 편성</button>
+            </div>
+          </div>
+
+          <div class="control" id="rangeBox">
+            <div class="control-head"><span class="clabel">번호 범위</span><span class="val" id="rangeOut">1 ~ 30번</span></div>
+            <div class="picker-inputs">
+              <div>
+                <label class="sr-only" for="minNum">시작 번호</label>
+                <input type="number" id="minNum" min="1" max="999" step="1" value="1">
+              </div>
+              <div>
+                <label class="sr-only" for="maxNum">끝 번호</label>
+                <input type="number" id="maxNum" min="1" max="999" step="1" value="30">
+              </div>
+            </div>
+            <p class="hint">예: 1~30번. 범위를 바꾸면 뽑기 기록이 초기화됩니다.</p>
+          </div>
+
+          <div class="control" id="nameBox" hidden>
+            <div class="control-head"><label for="nameInput">이름 목록 (한 줄에 한 명)</label><span class="val" id="nameOut">0명</span></div>
+            <textarea id="nameInput" class="name-box" placeholder="예)&#10;강민준&#10;고서연&#10;김도윤" aria-label="이름 목록 입력"></textarea>
+            <div class="btn-row" style="margin-top:8px">
+              <button type="button" class="btn btn-ghost btn-sm" id="loadNames">예시 이름 24명 불러오기</button>
+            </div>
+            <p class="hint">쉼표(,)나 새 줄로 구분해도 됩니다. 같은 이름은 한 번만 셉니다.</p>
+          </div>
+
+          <div class="control" id="groupBox" hidden>
+            <div class="control-head"><span class="clabel">모둠 수</span><span class="val" id="groupOut">4모둠</span></div>
+            <div class="group-count" id="groupCount" role="group" aria-label="모둠 수 선택">
+              <button type="button" data-k="2" aria-pressed="false">2</button>
+              <button type="button" data-k="3" aria-pressed="false">3</button>
+              <button type="button" data-k="4" aria-pressed="true">4</button>
+              <button type="button" data-k="5" aria-pressed="false">5</button>
+              <button type="button" data-k="6" aria-pressed="false">6</button>
+            </div>
+            <p class="hint">이름 목록에 이름이 있으면 이름으로, 비어 있으면 <b>1~끝 번호</b>로 모둠을 편성합니다. 인원이 나누어떨어지지 않으면 순서대로 한 명씩 더 들어갑니다.</p>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="drawBtn">🎲 뽑기</button>
+            <button type="button" class="btn btn-danger" id="resetBtn" style="flex:0 0 auto;background:#fff3f0;border:1px solid #f6c9c0;color:#b23c2a">↺ 초기화</button>
+          </div>
+          <p class="hint" id="soundNote" style="margin-top:-4px">뽑을 때는 <b>crypto</b> 난수로 고르므로 번호가 한쪽에 치우치지 않습니다.</p>
+        </div>
+
+        <div class="stage-box">
+          <div class="picker-stage" id="pickerStage">
+            <div class="picker-label" id="pickerLabel">번호 뽑기</div>
+            <div class="picker-result" id="result" aria-live="polite">?</div>
+            <div class="picker-status" id="status" aria-live="polite">뽑기 버튼을 누르면 발표자를 뽑습니다.</div>
+          </div>
+
+          <div class="readout">
+            <div class="stat accent"><small id="statL1">남은 후보</small><b id="statLeft">30명</b></div>
+            <div class="stat"><small id="statL2">뽑은 인원</small><b id="statDrawn">0명</b></div>
+            <div class="stat"><small id="statL3">전체 후보</small><b id="statTotal">30명</b></div>
+            <div class="stat good"><small>진행</small><b id="statMode">번호</b></div>
+          </div>
+
+          <div class="history-box" id="historyBox">
+            <h3>뽑기 기록 <small id="historyCount">아직 없음</small></h3>
+            <ul class="history-list" id="historyList"></ul>
+            <p class="history-empty" id="historyEmpty">아직 뽑은 사람이 없습니다.</p>
+          </div>
+
+          <div class="groups-grid" id="groupsGrid" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 수업 활용 팁</h2>
+      <ul>
+        <li><b>번호 뽑기</b>는 출석 번호 1~30번처럼 범위를 정해 뽑습니다. 한 번 뽑힌 번호는 후보에서 빠져 같은 학생이 연달아 뽑히지 않습니다.</li>
+        <li><b>이름 뽑기</b>는 이름 목록을 붙여 넣으면 이름 그대로 뽑아 줍니다. <b>예시 이름 24명</b> 버튼으로 바로 연습해 볼 수도 있습니다.</li>
+        <li><b>모둠 편성</b>은 2~6모둠 중 하나를 고르고 누르면 인원을 최대한 고르게 나눕니다. 마음에 안 들면 다시 눌러 새로 섞으세요.</li>
+        <li>뽑은 기록은 아래 <b>뽑기 기록</b>에 순서대로 남습니다. 수업이 바뀌면 <b>초기화</b>를 눌러 후보를 처음 상태로 되돌리세요.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/g1/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g1/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

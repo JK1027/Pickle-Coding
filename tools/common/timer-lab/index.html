@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수업 타이머 · 스톱워치 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="수업 중 바로 띄워 쓰는 카운트다운 타이머와 스톱워치. 1·3·5·10분 원클릭 프리셋, 큰 칠판 숫자, 일시정지·리셋, 종료 시각 표시와 소리 알림(음소거 가능)을 제공하는 공통 수업 진행 도구.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  .timer-stage{
+    position:relative;border-radius:22px;overflow:hidden;text-align:center;
+    background:radial-gradient(120% 140% at 50% 0%,#1c4a47 0%,#0f3234 55%,#0a2428 100%);
+    border:1px solid #0b4b46;padding:clamp(16px,3vw,30px) clamp(12px,2.4vw,24px) clamp(14px,2.4vw,22px);
+    box-shadow:inset 0 2px 26px rgba(0,0,0,.3),0 14px 30px rgba(10,60,58,.16);
+    transition:box-shadow .3s;
+  }
+  .timer-stage.done{box-shadow:inset 0 0 0 3px rgba(255,170,70,.65),0 14px 30px rgba(10,60,58,.16);animation:timerPulse 1s ease-in-out 3}
+  @keyframes timerPulse{50%{box-shadow:inset 0 0 0 6px rgba(255,170,70,.85),0 14px 30px rgba(10,60,58,.16)}}
+  .timer-modelabel{font-size:11.5px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#7fd9cc}
+  .timer-digits{
+    font-family:var(--display);font-weight:400;color:#9df3e3;line-height:1.05;
+    font-size:clamp(54px,16vw,132px);letter-spacing:.02em;font-variant-numeric:tabular-nums;
+    text-shadow:0 0 30px rgba(80,225,205,.28);margin:4px 0 2px;white-space:nowrap;
+  }
+  .timer-digits.sw{font-size:clamp(44px,13.5vw,112px)}
+  .timer-status{font-size:clamp(12.5px,1.6vw,15px);font-weight:700;color:#cdeee7;min-height:1.5em}
+  .timer-status.warn{color:#ffd28a}
+  .timer-bar{height:8px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;margin:12px auto 0;max-width:560px}
+  .timer-bar span{display:block;height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#39c7b4,#9df3e3);transition:width .15s linear}
+  .timer-stage.stop .timer-bar span{background:linear-gradient(90deg,#f5b84d,#ffe0a3)}
+  .preset-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .preset-row button{
+    padding:10px 4px;border-radius:12px;border:1px solid #d6e5ee;background:#fff;cursor:pointer;
+    font-size:13px;font-weight:900;color:#1e293b;line-height:1.25;transition:background .18s,border-color .18s,transform .15s;
+  }
+  .preset-row button small{display:block;font-size:10px;font-weight:700;color:var(--muted)}
+  .preset-row button:hover{background:#f0faf8;border-color:#bfe4dc;transform:translateY(-1px)}
+  .preset-row button[aria-pressed="true"]{background:linear-gradient(160deg,#2cc5b2,#0b8a7a);border-color:transparent;color:#fff;box-shadow:0 6px 14px rgba(14,159,142,.24)}
+  .preset-row button[aria-pressed="true"] small{color:rgba(255,255,255,.9)}
+  .custom-row{display:flex;gap:6px;align-items:stretch}
+  .custom-row input{flex:1 1 90px;min-width:0}
+  .custom-row .btn{flex:0 0 auto;white-space:nowrap}
+  .timer-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .timer-actions .btn{flex:1 1 110px}
+  .timer-actions .btn-big{font-size:15px;padding:13px 18px;border-radius:15px}
+  .btn-danger{background:#fff3f0;border:1px solid #f6c9c0;color:#b23c2a}
+  .btn-danger:hover{background:#ffe9e4}
+  .btn-sound{background:#fff;border:1px solid var(--line);color:var(--ink-2)}
+  .btn-sound[aria-pressed="true"]{background:#fff6e5;border-color:#f3d8a8;color:#94600f}
+  .lap-list{margin:10px 0 0;padding:0;list-style:none;display:flex;gap:6px;flex-wrap:wrap;max-height:96px;overflow:auto}
+  .lap-list li{font-size:12px;font-weight:800;color:#0d5d54;background:var(--teal-l);border:1px solid var(--teal-line);border-radius:999px;padding:3px 10px;font-variant-numeric:tabular-nums}
+  .timer-note{font-size:12px;color:var(--muted);margin:8px 2px 0;line-height:1.5}
+  @media (max-width:380px){
+    .preset-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+</style>
+</head>
+<body data-tool="timer-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>공통</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#common" data-crumb-cat data-hub-link>공통</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>수업 타이머 · 스톱워치</b>
+  </nav>
+
+  <section class="tool-head" data-cat="common">
+    <span class="tool-head-ico" aria-hidden="true">⏱️</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">공통 · 수업 진행 도구 · 타이머·스톱워치</span>
+      <h1>수업 타이머 · 스톱워치</h1>
+      <p>모둠 활동, 발표 준비, 쪽지시험 시간을 칠판에 크게 띄워 보여 줍니다. 1·3·5·10분 프리셋을 누르고 시작하면 종료 시각과 남은 시간이 한눈에 보이고, 끝나면 소리로 알려 줍니다.</p>
+    </div>
+  </section>
+
+  <main>
+    <section class="lab" aria-label="수업 타이머와 스톱워치">
+      <h2 class="lab-title"><span class="num">1</span> 카운트다운 · 스톱워치</h2>
+      <p class="lab-sub">모드를 고르고 시간을 정한 뒤 <b>시작</b>을 누르세요. 큰 숫자는 전자칠판에서도 잘 보입니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><span class="clabel">모드</span></div>
+            <div class="seg" id="modeSeg" role="group" aria-label="타이머 모드">
+              <button type="button" data-mode="countdown" aria-pressed="true">⏳ 카운트다운</button>
+              <button type="button" data-mode="stopwatch" aria-pressed="false">⏲️ 스톱워치</button>
+            </div>
+          </div>
+
+          <div class="control" id="presetBox">
+            <div class="control-head"><span class="clabel">빠른 시간 (원클릭)</span></div>
+            <div class="preset-row" id="presetRow">
+              <button type="button" data-min="1" aria-pressed="false">1분<small>정리·준비</small></button>
+              <button type="button" data-min="3" aria-pressed="false">3분<small>발표 준비</small></button>
+              <button type="button" data-min="5" aria-pressed="true">5분<small>모둠 활동</small></button>
+              <button type="button" data-min="10" aria-pressed="false">10분<small>쪽지시험</small></button>
+            </div>
+            <div class="control-head" style="margin-top:10px"><label for="customMin">직접 입력 (분)</label></div>
+            <div class="custom-row">
+              <input type="number" id="customMin" min="0.1" max="180" step="0.5" value="5" inputmode="decimal" aria-label="분 단위 시간 직접 입력">
+              <button type="button" class="btn btn-ghost btn-sm" id="applyCustom">적용</button>
+            </div>
+            <p class="hint">0.1분 = 6초처럼 소수로도 넣을 수 있어요. 진행 중에는 아래 <b>+1분</b>으로 시간을 늘릴 수 있습니다.</p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">알림 · 소리</span></div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-sound btn-sm" id="soundBtn" aria-pressed="false">🔊 소리 켜짐</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="addMin" hidden>+1분</button>
+            </div>
+            <p class="hint">시간이 다 되면 WebAudio 비프음이 세 번 울립니다. 소리는 언제든 음소거할 수 있습니다.</p>
+          </div>
+
+          <div class="timer-actions">
+            <button type="button" class="btn btn-primary btn-big" id="startBtn">▶ 시작</button>
+            <button type="button" class="btn btn-danger btn-big" id="resetBtn">↺ 리셋</button>
+          </div>
+          <div class="btn-row" id="lapRow" hidden>
+            <button type="button" class="btn btn-ghost btn-sm" id="lapBtn">🏁 랩 기록</button>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="timer-stage" id="timerStage">
+            <div class="timer-modelabel" id="modeLabel">카운트다운 · 5분</div>
+            <div class="timer-digits" id="display" role="timer" aria-label="남은 시간">05:00</div>
+            <div class="timer-status" id="statusLine" aria-live="polite">시작 버튼을 누르면 카운트다운이 시작됩니다.</div>
+            <div class="timer-bar" aria-hidden="true"><span id="timerBar"></span></div>
+          </div>
+          <ul class="lap-list" id="lapList" aria-label="스톱워치 랩 기록"></ul>
+          <div class="readout">
+            <div class="stat accent"><small id="st1l">남은 시간</small><b id="st1">5:00</b></div>
+            <div class="stat"><small>종료 예정 시각</small><b id="st2">—</b></div>
+            <div class="stat"><small>전체 시간</small><b id="st3">5분 00초</b></div>
+            <div class="stat"><small>상태</small><b id="st4">대기</b></div>
+          </div>
+          <div class="formula mini" id="timerFormula">카운트다운 5분 = 300초 · 시작하면 지금 시각에 남은 시간을 더한 <b>종료 예정 시각</b>을 보여 줍니다.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 수업 활용 팁</h2>
+      <ul>
+        <li><b>모둠 활동</b> 전에는 5분 프리셋을, <b>발표 준비</b>에는 3분을 눌러 바로 시작하세요. 프리셋을 누르면 타이머가 그 시간으로 리셋됩니다.</li>
+        <li>칠판에 띄울 때 브라우저를 <b>전체 화면(F11)</b>으로 두면 큰 숫자가 멀리서도 잘 보입니다.</li>
+        <li>시간이 모자라면 <b>+1분</b>으로 늘리고, 잠시 멈출 때는 <b>일시정지</b>를 누르세요. 일시정지 중에는 남은 시간이 그대로 유지됩니다.</li>
+        <li><b>스톱워치</b>는 모둠별 발표 시간이나 실험 시간을 잴 때 쓰고, <b>랩 기록</b>으로 구간 시간을 남길 수 있습니다.</li>
+        <li>종료 소리를 끄려면 <b>소리</b> 버튼을 눌러 음소거하세요. 화면 깜빡임과 함께 <b>시간 종료!</b> 안내가 뜹니다.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/g1/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g1/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

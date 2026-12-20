@@ -16,11 +16,12 @@
   }
 
   function cardHTML(t) {
+    var chip = (catLabel[t.cat] || t.cat) + (t.unit ? " · " + t.unit : "");
     return '' +
       '<a class="tool-card" data-cat="' + esc(t.cat) + '" data-tool="' + esc(t.id) + '" href="' + esc(t.path) + '">' +
         '<div class="tool-card-top">' +
           '<span class="tool-ico" aria-hidden="true">' + esc(t.icon) + '</span>' +
-          '<span class="cat-chip">' + esc(catLabel[t.cat] || t.cat) + '</span>' +
+          '<span class="cat-chip">' + esc(chip) + '</span>' +
         '</div>' +
         '<div class="tool-card-body">' +
           '<span class="tool-kicker">' + esc(t.kicker) + '</span>' +
@@ -36,7 +37,28 @@
   cats.forEach(function (c) {
     var list = tools.filter(function (t) { return t.cat === c.id; });
     var grid = document.querySelector('[data-grid="' + c.id + '"]');
-    if (grid) grid.innerHTML = list.map(cardHTML).join("");
+    if (grid) {
+      if (c.groups && c.groups.length) {
+        var defaultGroup = c.groups[0].id;
+        grid.classList.remove("tool-grid");
+        grid.classList.add("tool-groups");
+        grid.innerHTML = c.groups.map(function (g) {
+          var glist = list.filter(function (t) { return (t.group || defaultGroup) === g.id; });
+          if (!glist.length) return "";
+          return '<section class="tool-group" data-group="' + esc(g.id) + '" aria-label="' + esc(g.label) + '">' +
+            '<div class="group-head">' +
+              '<span class="group-ico" aria-hidden="true">' + esc(g.icon || "") + '</span>' +
+              '<h3>' + esc(g.label) + '</h3>' +
+              '<span class="group-count">' + glist.length + '종</span>' +
+              (g.desc ? '<p>' + esc(g.desc) + '</p>' : '') +
+            '</div>' +
+            '<div class="tool-grid">' + glist.map(cardHTML).join("") + '</div>' +
+          '</section>';
+        }).join("");
+      } else {
+        grid.innerHTML = list.map(cardHTML).join("");
+      }
+    }
     document.querySelectorAll('[data-count="' + c.id + '"]').forEach(function (el) {
       el.textContent = list.length + "종";
     });

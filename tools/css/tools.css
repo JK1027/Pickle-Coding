@@ -162,6 +162,23 @@ button,input,select{font-family:inherit}
 
 /* ── 도구 카드 ───────────────────────────────────────── */
 .tool-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,2vw,20px)}
+.tool-groups{display:grid;gap:clamp(18px,2.6vw,26px)}
+.tool-group{min-width:0}
+.group-head{
+  display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;
+  margin:0 0 12px;padding:10px 14px;border-radius:16px;
+  background:linear-gradient(120deg,#f2fbf9,#f7fbff);border:1px solid #d9eee9;
+}
+.group-head .group-ico{
+  width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:18px;flex:0 0 auto;
+  background:#fff;border:1px solid #cdeee7;box-shadow:0 4px 10px rgba(14,159,142,.12);
+}
+.group-head h3{font-family:var(--display);font-weight:400;font-size:19px;line-height:1.25;margin:0;color:#123c3a}
+.group-head .group-count{
+  font-size:11px;font-weight:900;color:var(--teal-d);background:var(--teal-l);
+  border:1px solid var(--teal-line);border-radius:999px;padding:1px 10px;
+}
+.group-head p{flex:1 1 100%;margin:0;font-size:12.5px;color:var(--ink-2);line-height:1.5}
 .tool-card{
   --acc:var(--c-common);--acc-d:var(--c-common-d);
   position:relative;display:flex;flex-direction:column;background:#fff;

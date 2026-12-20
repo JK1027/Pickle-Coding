@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 🚪 수학 방탈출 3시즌 23편 | [`escape/`](./escape/) | 중1 『여덟 번째 문』 8편 · 중2 『빈 페이지』 8편 · 중3 『아직 쓰이지 않은』 7편. 원본은 [`escape/g1/`](./escape/g1/) ~ [`escape/g3/`](./escape/g3/) 아래 `unit*` 폴더 |
 | 🎮 수학 아케이드 23게임 | [`arcade/`](./arcade/) | 중1 어드벤처 파크 8게임 [`arcade/g1/`](./arcade/g1/) · 중2 2학년 파크 8게임 [`arcade/g2/`](./arcade/g2/) · 중3 3학년 파크 7게임 [`arcade/g3/`](./arcade/g3/) (피클2 담당) |
-| 🧰 수학도구 13종 | [`tools/`](./tools/) | 직접 만지며 실험하는 인터랙티브 수학 도구. 공통 4종(함수 그래프·수직선·진법·단위 변환) + 중1·중2·중3 학년별 3종씩. 도구 추가 방법은 [`tools/README.md`](./tools/README.md) |
+| 🧰 수학도구 21종 | [`tools/`](./tools/) | 직접 만지며 실험하는 인터랙티브 수학 도구. 공통 7종(학습·실험 4종 + 수업 진행 3종: 수업 타이머·발표자 뽑기·모둠 점수판·OX 퀴즈판) + 중1 8개 단원별 도구 8종 + 중2·중3 학년별 3종씩. 도구 추가 방법은 [`tools/README.md`](./tools/README.md) |
 | 📖 설정집 | [`docs/`](./docs/) | 세계관·인물·핵심 규칙·수학 의도. 중1은 [`docs/episodes/`](./docs/episodes/), 중2는 [`docs/math2/`](./docs/math2/), 중3은 [`docs/math3/`](./docs/math3/) |
 | 📜 자동 대사집 | [`docs/scripts/`](./docs/scripts/) | 23개 단원의 `js/data.js`를 플레이 순서대로 펼친 읽기 전용 대사집(자동 생성, 직접 수정 금지) |
 | 🛠️ 스크립트 | [`scripts/`](./scripts/) | `extract_scripts.py`(대사집 생성·`--check` 싱크 검사) · `invariants.json`(암호·SAVE_KEY 등 불변값) |
@@ -66,19 +66,27 @@
 
 `arcade/index.html`은 `arcade/g1/`로 이동하는 입구입니다. 아케이드 폴더(`arcade/`)는 피클2(@p27) 담당이며, 기존 `arcade/unit*` 경로도 리다이렉트로 남아 있습니다.
 
-### 수학도구 (13종)
+### 수학도구 (21종)
 
-허브: [`tools/`](./tools/) — **공통**과 **중1·중2·중3** 분류 탭으로 나뉘어 있고, 모든 도구가 즉시 작동하는 인터랙티브 실험입니다.
+허브: [`tools/`](./tools/) — **공통**과 **중1·중2·중3** 분류 탭으로 나뉘어 있고, 모든 도구가 즉시 작동하는 인터랙티브 실험입니다. 공통 탭은 **학습·실험 도구 4종**과 **수업 진행 도구 3종**으로 나뉘어 보이며, 중1 탭은 1~8단원 순서로 단원 표시(`1단원`~`8단원`)가 붙어 있습니다.
 
 | 분류 | 도구 | 단원·내용 |
 | --- | --- | --- |
-| 공통 | [`tools/common/graph-lab/`](./tools/common/graph-lab/) | 함수 그래프 실험기 — 일차·이차·정비례·반비례·제곱근 함수의 계수와 값 표 |
-| 공통 | [`tools/common/number-line/`](./tools/common/number-line/) | 수직선 실험기 — 대소, 절댓값, 거리, 중점, 반대수 |
-| 공통 | [`tools/common/base-lab/`](./tools/common/base-lab/) | 진법 변환 실험기 — 2·8·10·16진법, 비트 토글, 자릿값과 2로 나누기 |
-| 공통 | [`tools/common/unit-lab/`](./tools/common/unit-lab/) | 단위 변환 실험기 — 길이·질량·넓이·부피·속력 |
-| 중1 | [`tools/g1/sieve-lab/`](./tools/g1/sieve-lab/) | 에라토스테네스의 체 · 소인수분해 · 최대공약수·최소공배수 |
-| 중1 | [`tools/g1/balance-lab/`](./tools/g1/balance-lab/) | 일차방정식 저울 — 등식의 성질로 푸는 단계별 풀이 |
-| 중1 | [`tools/g1/angle-lab/`](./tools/g1/angle-lab/) | 각도 탐험대 — 예각·직각·둔각·평각, 여각·보각, 맞꼭지각 |
+| 공통 · 실험 | [`tools/common/graph-lab/`](./tools/common/graph-lab/) | 함수 그래프 실험기 — 일차·이차·정비례·반비례·제곱근 함수의 계수와 값 표 |
+| 공통 · 실험 | [`tools/common/number-line/`](./tools/common/number-line/) | 수직선 실험기 — 대소, 절댓값, 거리, 중점, 반대수 |
+| 공통 · 실험 | [`tools/common/base-lab/`](./tools/common/base-lab/) | 진법 변환 실험기 — 2·8·10·16진법, 비트 토글, 자릿값과 2로 나누기 |
+| 공통 · 실험 | [`tools/common/unit-lab/`](./tools/common/unit-lab/) | 단위 변환 실험기 — 길이·질량·넓이·부피·속력 |
+| 공통 · 수업 | [`tools/common/timer-lab/`](./tools/common/timer-lab/) | 수업 타이머 · 스톱워치 — 카운트다운·스톱워치, 1·3·5·10분 프리셋, 큰 칠판 숫자, 종료 시각·소리 알림 |
+| 공통 · 수업 | [`tools/common/picker-lab/`](./tools/common/picker-lab/) | 발표자 · 모둠 뽑기 — 번호 범위/이름 목록 랜덤 뽑기, 중복 제외·히스토리, 2~6모둠 자동 편성 |
+| 공통 · 수업 | [`tools/common/scoreboard-lab/`](./tools/common/scoreboard-lab/) | 모둠 점수판 · OX 퀴즈판 — 모둠별 +1/−1/+5 점수 관리, OX·선다형 판정·정답 공개 |
+| 중1 · 1단원 | [`tools/g1/sieve-lab/`](./tools/g1/sieve-lab/) | 에라토스테네스의 체 · 소인수분해 · 최대공약수·최소공배수 |
+| 중1 · 2단원 | [`tools/g1/integer-lab/`](./tools/g1/integer-lab/) | 정수와 유리수 수직선 연산기 — +/- 타일, 수직선 화살표, 부호 바꾸기, 절댓값, 식·결과 가리기 |
+| 중1 · 3단원 | [`tools/g1/balance-lab/`](./tools/g1/balance-lab/) | 일차방정식 저울 — 등식의 성질로 푸는 단계별 풀이 |
+| 중1 · 4단원 | [`tools/g1/coord-lab/`](./tools/g1/coord-lab/) | 좌표평면 · 정비례 · 반비례 수업판 — 점 찍기·사분면·대칭점, y=ax·y=a/x 그래프와 대응표 |
+| 중1 · 5단원 | [`tools/g1/angle-lab/`](./tools/g1/angle-lab/) | 각도 탐험대 — 예각·직각·둔각·평각, 여각·보각, 맞꼭지각 |
+| 중1 · 6단원 | [`tools/g1/polygon-lab/`](./tools/g1/polygon-lab/) | 다각형 · 부채꼴 탐험기 — n각형 대각선·내각의 합·외각의 합(360°), 부채꼴 호·넓이 |
+| 중1 · 7단원 | [`tools/g1/solid-lab/`](./tools/g1/solid-lab/) | 입체도형 · 회전체 · 겉넓이/부피 실험기 — 각기둥·원기둥·각뿔·원뿔·구, 회전축 애니메이션, 공식·계산 |
+| 중1 · 8단원 | [`tools/g1/stats-lab/`](./tools/g1/stats-lab/) | 자료의 정리 · 도수분포 · 히스토그램 생성기 — 줄기와 잎 그림, 도수분포표, 히스토그램, 도수분포다각형, 상대도수 |
 | 중2 | [`tools/g2/linear-lab/`](./tools/g2/linear-lab/) | 일차함수 기울기·절편 실험기 — 기울기 삼각형, x절편·y절편, 평행·수직 |
 | 중2 | [`tools/g2/system-lab/`](./tools/g2/system-lab/) | 연립방정식 교점 실험기 — 교점 = 해, 평행·일치 판별 |
 | 중2 | [`tools/g2/similarity-lab/`](./tools/g2/similarity-lab/) | 닮음·합동 탐험실 — 닮음비, 둘레·넓이의 비, SSS·SAS·AA와 합동 조건 |
@@ -120,8 +128,8 @@ python3 scripts/extract_scripts.py --check    # data.js ↔ docs/scripts ↔ 설
 ├── tools/
 │   ├── index.html              # 수학도구 허브(공통·중1·중2·중3 분류 탭)
 │   ├── css/tools.css · js/registry.js · js/hub.js · js/shell.js
-│   ├── common/<도구>/          # 공통 도구 4종 (graph-lab, number-line, base-lab, unit-lab)
-│   ├── g1/<도구>/              # 중1 도구 3종 (sieve-lab, balance-lab, angle-lab)
+│   ├── common/<도구>/          # 공통 도구 7종 — 학습·실험 4종(graph-lab, number-line, base-lab, unit-lab) + 수업 진행 3종(timer-lab, picker-lab, scoreboard-lab)
+│   ├── g1/<도구>/              # 중1 도구 8종 — 1~8단원 순서(sieve-lab, integer-lab, balance-lab, coord-lab, angle-lab, polygon-lab, solid-lab, stats-lab)
 │   ├── g2/<도구>/              # 중2 도구 3종 (linear-lab, system-lab, similarity-lab)
 │   └── g3/<도구>/              # 중3 도구 3종 (parabola-lab, pythagoras-lab, trig-lab)
 ├── docs/

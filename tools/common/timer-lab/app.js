@@ -1,0 +1,379 @@
+/* 수업 타이머 · 스톱워치 — 공통 수업 진행 도구 */
+(function () {
+  "use strict";
+
+  var display = document.getElementById("display");
+  var timerStage = document.getElementById("timerStage");
+  var modeLabel = document.getElementById("modeLabel");
+  var statusLine = document.getElementById("statusLine");
+  var timerBar = document.getElementById("timerBar");
+  var modeSeg = document.getElementById("modeSeg");
+  var presetRow = document.getElementById("presetRow");
+  var presetBox = document.getElementById("presetBox");
+  var customMin = document.getElementById("customMin");
+  var applyCustom = document.getElementById("applyCustom");
+  var soundBtn = document.getElementById("soundBtn");
+  var addMinBtn = document.getElementById("addMin");
+  var startBtn = document.getElementById("startBtn");
+  var resetBtn = document.getElementById("resetBtn");
+  var lapRow = document.getElementById("lapRow");
+  var lapBtn = document.getElementById("lapBtn");
+  var lapList = document.getElementById("lapList");
+  var st1l = document.getElementById("st1l"), st1 = document.getElementById("st1");
+  var st2 = document.getElementById("st2"), st3 = document.getElementById("st3"), st4 = document.getElementById("st4");
+  var timerFormula = document.getElementById("timerFormula");
+
+  var DEFAULT_MIN = 5;
+  var S = {
+    mode: "countdown",
+    running: false,
+    finished: false,
+    muted: false,
+    presetMs: DEFAULT_MIN * 60000,
+    remainingMs: DEFAULT_MIN * 60000,
+    endAt: 0,
+    elapsedMs: 0,
+    swStart: 0,
+    laps: [],
+    presetMin: DEFAULT_MIN
+  };
+
+  var audioCtx = null;
+
+  function now() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+
+  function fmtCountdown(ms) {
+    var total = Math.max(0, Math.ceil(ms / 1000));
+    var h = Math.floor(total / 3600);
+    var m = Math.floor((total % 3600) / 60);
+    var s = total % 60;
+    return h > 0 ? h + ":" + pad2(m) + ":" + pad2(s) : pad2(m) + ":" + pad2(s);
+  }
+
+  function fmtStopwatch(ms) {
+    var totalCs = Math.max(0, Math.floor(ms / 10));
+    var cs = totalCs % 100;
+    var totalS = Math.floor(totalCs / 100);
+    var h = Math.floor(totalS / 3600);
+    var m = Math.floor((totalS % 3600) / 60);
+    var s = totalS % 60;
+    return (h > 0 ? h + ":" + pad2(m) : pad2(m)) + ":" + pad2(s) + "." + pad2(cs);
+  }
+
+  function fmtDur(ms) {
+    var total = Math.round(ms / 1000);
+    var m = Math.floor(total / 60);
+    var s = total % 60;
+    var out = (m > 0 ? m + "분 " : "") + s + "초";
+    return m === 0 && s === 0 ? "0초" : out.replace(/^0분 /, "");
+  }
+
+  function clockAt(date) {
+    return pad2(date.getHours()) + ":" + pad2(date.getMinutes());
+  }
+
+  function clockAtSec(date) {
+    return pad2(date.getHours()) + ":" + pad2(date.getMinutes()) + ":" + pad2(date.getSeconds());
+  }
+
+  function ensureAudio() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+
+  function beep() {
+    if (S.muted) return;
+    var ctx = ensureAudio();
+    if (!ctx) return;
+    try {
+      var t0 = ctx.currentTime + 0.02;
+      for (var i = 0; i < 3; i++) {
+        var o = ctx.createOscillator();
+        var g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.value = i === 2 ? 1046.5 : 880;
+        g.gain.setValueAtTime(0.0001, t0 + i * 0.38);
+        g.gain.exponentialRampToValueAtTime(0.22, t0 + i * 0.38 + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.38 + 0.3);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(t0 + i * 0.38);
+        o.stop(t0 + i * 0.38 + 0.32);
+      }
+    } catch (e) {}
+  }
+
+  function currentRemaining() {
+    if (S.mode === "countdown" && S.running) return Math.max(0, S.endAt - now());
+    return S.remainingMs;
+  }
+
+  function currentElapsed() {
+    if (S.running) return S.elapsedMs + (now() - S.swStart);
+    return S.elapsedMs;
+  }
+
+  function finishCountdown() {
+    S.running = false;
+    S.finished = true;
+    S.remainingMs = 0;
+    timerStage.classList.add("done");
+    beep();
+    update();
+  }
+
+  function tick() {
+    if (!S.running) return;
+    if (S.mode === "countdown") {
+      var rem = S.endAt - now();
+      if (rem <= 0) { finishCountdown(); return; }
+      S.remainingMs = rem;
+    } else {
+      S.elapsedMs = currentElapsed();
+    }
+    paintLive();
+  }
+
+  function paintLive() {
+    if (S.mode === "countdown") {
+      var rem = currentRemaining();
+      display.textContent = fmtCountdown(rem);
+      st1.textContent = fmtDur(rem);
+      timerBar.style.width = Math.max(0, Math.min(100, S.presetMs ? (rem / S.presetMs) * 100 : 0)) + "%";
+      if (S.running) {
+        var end = new Date(Date.now() + rem);
+        statusLine.textContent = "⏳ " + clockAt(end) + " 종료 예정 · 이 화면을 켜 두세요.";
+        statusLine.className = "timer-status";
+        st2.textContent = clockAt(end) + " (" + clockAtSec(end) + ")";
+        st4.textContent = "진행 중";
+      }
+    } else {
+      var el = currentElapsed();
+      display.textContent = fmtStopwatch(el);
+      st1.textContent = fmtStopwatch(el);
+      st2.textContent = "—";
+      if (S.running) {
+        statusLine.textContent = "⏲️ 스톱워치로 시간을 재고 있습니다…";
+        statusLine.className = "timer-status";
+        st4.textContent = "측정 중";
+      }
+      var lapBase = 0;
+      lapList.innerHTML = "";
+      S.laps.forEach(function (ms, i) {
+        var li = document.createElement("li");
+        li.textContent = "랩 " + (i + 1) + " · " + fmtStopwatch(ms - lapBase) + " (누적 " + fmtStopwatch(ms) + ")";
+        lapBase = ms;
+        lapList.appendChild(li);
+      });
+    }
+  }
+
+  function update() {
+    var isCd = S.mode === "countdown";
+    display.className = "timer-digits" + (isCd ? "" : " sw");
+    timerStage.className = "timer-stage" + (isCd ? "" : " stop") + (S.finished && isCd ? " done" : "");
+    Array.prototype.forEach.call(modeSeg.querySelectorAll("button"), function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-mode") === S.mode ? "true" : "false");
+    });
+    presetBox.hidden = !isCd;
+    addMinBtn.hidden = !isCd;
+    lapRow.hidden = isCd;
+
+    if (isCd) {
+      Array.prototype.forEach.call(presetRow.querySelectorAll("button"), function (b) {
+        var on = parseInt(b.getAttribute("data-min"), 10) === S.presetMin && Math.abs(S.presetMs - S.presetMin * 60000) < 1;
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      modeLabel.textContent = "카운트다운 · " + (S.presetMin ? S.presetMin + "분" : fmtDur(S.presetMs));
+      if (S.running) {
+        startBtn.textContent = "⏸ 일시정지";
+        statusLine.textContent = "⏳ " + S.presetMin + "분 카운트다운이 진행 중입니다.";
+        st4.textContent = "진행 중";
+        var end = new Date(Date.now() + currentRemaining());
+        st2.textContent = clockAt(end) + " (" + clockAtSec(end) + ")";
+      } else if (S.finished) {
+        startBtn.textContent = "▶ 다시 시작";
+        statusLine.textContent = "⏰ 시간 종료! 소리와 함께 깜빡였습니다. 다시 시작하거나 리셋하세요.";
+        statusLine.className = "timer-status warn";
+        st4.textContent = "시간 종료";
+        st2.textContent = clockAt(new Date()) + " (종료)";
+      } else if (S.remainingMs < S.presetMs) {
+        startBtn.textContent = "▶ 계속하기";
+        statusLine.textContent = "⏸ 일시정지됨 — 남은 시간 " + fmtDur(S.remainingMs);
+        statusLine.className = "timer-status";
+        st2.textContent = "일시정지 중";
+        st4.textContent = "일시정지";
+      } else {
+        startBtn.textContent = "▶ 시작";
+        statusLine.textContent = "시작 버튼을 누르면 " + fmtDur(S.presetMs) + " 카운트다운이 시작됩니다.";
+        statusLine.className = "timer-status";
+        st2.textContent = "—";
+        st4.textContent = "대기";
+      }
+      st1l.textContent = "남은 시간";
+      st3.textContent = fmtDur(S.presetMs);
+      timerFormula.innerHTML = "카운트다운 " + fmtDur(S.presetMs) + " = " + Math.round(S.presetMs / 1000) + "초 · 시작하면 지금 시각에 남은 시간을 더한 <b>종료 예정 시각</b>을 보여 줍니다.";
+    } else {
+      modeLabel.textContent = "스톱워치";
+      var el = currentElapsed();
+      if (S.running) {
+        startBtn.textContent = "⏸ 일시정지";
+        statusLine.textContent = "⏲️ 스톱워치로 시간을 재고 있습니다…";
+        statusLine.className = "timer-status";
+        st4.textContent = "측정 중";
+      } else if (el > 0) {
+        startBtn.textContent = "▶ 계속하기";
+        statusLine.textContent = "⏸ 일시정지됨 — 경과 " + fmtStopwatch(el);
+        statusLine.className = "timer-status";
+        st4.textContent = "일시정지";
+      } else {
+        startBtn.textContent = "▶ 시작";
+        statusLine.textContent = "스톱워치를 시작하면 0.01초 단위로 시간을 잽니다.";
+        statusLine.className = "timer-status";
+        st4.textContent = "대기";
+      }
+      st1l.textContent = "경과 시간";
+      st3.textContent = S.laps.length ? "랩 " + S.laps.length + "개 기록됨" : "—";
+      timerFormula.innerHTML = "스톱워치는 <b>랩 기록</b> 버튼으로 구간 시간을 남길 수 있습니다. 리셋하면 0부터 다시 잽니다.";
+    }
+    paintLive();
+  }
+
+  function setPreset(min) {
+    S.mode = "countdown";
+    S.running = false;
+    S.finished = false;
+    S.presetMin = min;
+    S.presetMs = Math.round(min * 60000);
+    S.remainingMs = S.presetMs;
+    timerStage.classList.remove("done");
+    customMin.value = min;
+    update();
+  }
+
+  function setCustom() {
+    var v = parseFloat(customMin.value);
+    if (!isFinite(v) || v <= 0) {
+      statusLine.textContent = "0보다 큰 분 단위 숫자를 넣어 주세요.";
+      statusLine.className = "timer-status warn";
+      return;
+    }
+    v = Math.min(180, v);
+    customMin.value = v;
+    if (Math.round(v * 60000) === Math.round(v) * 60000 && v === Math.round(v)) {
+      setPreset(v);
+    } else {
+      S.mode = "countdown";
+      S.running = false;
+      S.finished = false;
+      S.presetMin = 0;
+      S.presetMs = Math.round(v * 60000);
+      S.remainingMs = S.presetMs;
+      timerStage.classList.remove("done");
+      update();
+    }
+  }
+
+  function toggleStart() {
+    if (S.mode === "countdown") {
+      if (S.running) {
+        S.remainingMs = Math.max(0, S.endAt - now());
+        S.running = false;
+      } else {
+        ensureAudio();
+        if (S.finished || S.remainingMs <= 0) { S.remainingMs = S.presetMs; S.finished = false; }
+        S.endAt = now() + S.remainingMs;
+        S.running = true;
+        timerStage.classList.remove("done");
+      }
+    } else {
+      if (S.running) {
+        S.elapsedMs = currentElapsed();
+        S.running = false;
+      } else {
+        S.swStart = now();
+        S.running = true;
+      }
+    }
+    update();
+  }
+
+  function reset() {
+    S.running = false;
+    S.finished = false;
+    timerStage.classList.remove("done");
+    if (S.mode === "countdown") {
+      S.remainingMs = S.presetMs;
+    } else {
+      S.elapsedMs = 0;
+      S.laps = [];
+      paintLive();
+    }
+    update();
+  }
+
+  modeSeg.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-mode]");
+    if (!b) return;
+    var m = b.getAttribute("data-mode");
+    if (m === S.mode) return;
+    S.running = false;
+    S.finished = false;
+    timerStage.classList.remove("done");
+    S.mode = m;
+    if (m === "stopwatch") { S.elapsedMs = 0; S.laps = []; }
+    else if (S.remainingMs <= 0) S.remainingMs = S.presetMs;
+    update();
+  });
+
+  presetRow.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-min]");
+    if (!b) return;
+    ensureAudio();
+    setPreset(parseInt(b.getAttribute("data-min"), 10));
+  });
+
+  applyCustom.addEventListener("click", function () { ensureAudio(); setCustom(); });
+  customMin.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); ensureAudio(); setCustom(); }
+  });
+
+  soundBtn.addEventListener("click", function () {
+    S.muted = !S.muted;
+    soundBtn.setAttribute("aria-pressed", S.muted ? "true" : "false");
+    soundBtn.textContent = S.muted ? "🔇 음소거됨" : "🔊 소리 켜짐";
+    if (!S.muted) { ensureAudio(); beep(); }
+  });
+
+  addMinBtn.addEventListener("click", function () {
+    if (S.mode !== "countdown") return;
+    S.remainingMs = (S.running ? Math.max(0, S.endAt - now()) : S.remainingMs) + 60000;
+    if (S.running) S.endAt += 60000;
+    S.presetMs = Math.max(S.presetMs, S.remainingMs);
+    S.finished = false;
+    timerStage.classList.remove("done");
+    update();
+  });
+
+  startBtn.addEventListener("click", toggleStart);
+  resetBtn.addEventListener("click", reset);
+  lapBtn.addEventListener("click", function () {
+    if (S.mode !== "stopwatch") return;
+    S.laps.push(currentElapsed());
+    paintLive();
+    update();
+  });
+
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && S.running) tick();
+  });
+
+  setInterval(function () { if (S.running) tick(); }, 50);
+  update();
+})();

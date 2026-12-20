@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자료의 정리 · 도수분포 · 히스토그램 생성기 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="교실 데이터를 직접 넣거나 예시 자료로 줄기와 잎 그림, 도수분포표, 히스토그램, 도수분포다각형, 상대도수를 한 화면에서 전환·비교하는 중1 8단원 수업도구. 계급의 크기도 조절합니다.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  .stats-stage{min-height:220px}
+  .stats-stage.pad{padding:clamp(12px,2vw,20px)}
+  .stats-stage.flush{padding:0}
+  .stat-svg{background:linear-gradient(180deg,#fbfeff,#f2f9ff);display:block;width:100%;height:auto}
+  .stat-svg text{font-family:"Noto Sans KR",system-ui,sans-serif;font-weight:800;user-select:none}
+  .stat-svg .ax{stroke:#334155;stroke-width:2.4;stroke-linecap:round}
+  .stat-svg .gl{stroke:#e1ecf4;stroke-width:1.2}
+  .stat-svg .bar{fill:rgba(44,197,178,.72);stroke:#0b8a7a;stroke-width:2}
+  .stat-svg .bar.rel{fill:rgba(122,92,240,.55);stroke:#5b3fd0;stroke-width:2}
+  .stat-svg .bar.hollow{fill:rgba(44,197,178,.16);stroke:#7fcfc2;stroke-width:1.5}
+  .stat-svg .tx{font-size:15px;fill:#52657a}
+  .stat-svg .tx-s{font-size:13px;fill:#5b6f83}
+  .stat-svg .ax-t{font-size:15.5px;fill:#33495e;font-weight:900}
+  .stat-svg .bar-l{font-size:15px;fill:#0b6b60;font-weight:900}
+  .stat-svg .poly-l{fill:none;stroke:#e07b0c;stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+  .stat-svg .poly-f{fill:rgba(245,159,0,.14);stroke:none}
+  .stat-svg .dot{fill:#f59f00;stroke:#fff;stroke-width:2}
+  .stat-svg .pt-l{font-size:15px;fill:#a4610a;font-weight:900}
+  .leaf-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  .leaf-table td{padding:6px 8px;border-bottom:1px dashed #e2edf5;font-size:15px}
+  .leaf-table td.stem{width:64px;text-align:right;font-family:var(--display);font-size:20px;color:#0b6b60;border-right:3px solid #0b8a7a;white-space:nowrap}
+  .leaf-table td.leaf{font-family:"Noto Sans KR",monospace;font-weight:800;color:#1e3a4f;letter-spacing:.12em}
+  .leaf-table td.leaf .lf{display:inline-block;min-width:1.4em;text-align:center}
+  .leaf-legend{display:flex;gap:8px 16px;flex-wrap:wrap;font-size:12px;color:var(--muted);font-weight:700;margin-top:10px}
+  .leaf-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;margin-bottom:8px}
+  .leaf-head h3{font-family:var(--display);font-weight:400;font-size:17px;margin:0;color:#17243a}
+  .st-table{width:100%;border-collapse:collapse;font-size:13.5px}
+  .st-table th,.st-table td{padding:8px 8px;border-bottom:1px solid #edf4f8;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .st-table th{background:#f5fbfa;color:#33576a;font-size:11.5px;font-weight:900;letter-spacing:.02em}
+  .st-table td.answer.hit{color:#0b7a6f;font-weight:900;background:#f3fbf9}
+  .st-table tr.total td{font-weight:900;background:#fbfefd}
+  .st-table tr.total td.answer{background:#eefbf8}
+  .masked .answer{color:transparent!important;text-shadow:none!important;background:linear-gradient(#dfeaf0,#dfeaf0);border-radius:7px;user-select:none}
+  .masked .answer *{color:transparent!important}
+  .int-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:6px}
+  .int-quick button{padding:7px 0;border-radius:10px;border:1px solid #d6e5ee;background:#fff;font-size:12.5px;font-weight:900;color:#1e293b;cursor:pointer}
+  .int-quick button[aria-pressed="true"]{background:linear-gradient(160deg,#43b57e,#1f7d52);border-color:transparent;color:#fff}
+  .data-box{width:100%;min-height:92px;resize:vertical;padding:9px 11px;border-radius:11px;border:1px solid #cfdfe9;background:#fff;font-size:13.5px;font-weight:700;line-height:1.55;color:#1e293b;font-family:inherit}
+  .data-box:focus{outline:2px solid #47b7e8;outline-offset:1px;border-color:#7cc8ea}
+  .view-seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+  .view-seg button{padding:8px 2px;border-radius:10px;border:1px solid #d6e5ee;background:#fff;font-size:11.5px;font-weight:900;color:#1e293b;cursor:pointer;line-height:1.25}
+  .view-seg button[aria-pressed="true"]{background:linear-gradient(160deg,#43b57e,#1f7d52);border-color:transparent;color:#fff}
+  .data-msg{font-size:11.5px;color:#a4610a;font-weight:800;margin-top:5px;min-height:1em}
+  @media (max-width:420px){
+    .view-seg{grid-template-columns:repeat(3,minmax(0,1fr))}
+  }
+</style>
+</head>
+<body data-tool="stats-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>중1</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#g1" data-crumb-cat data-hub-link>중1</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>자료의 정리 · 도수분포 · 히스토그램 생성기</b>
+  </nav>
+
+  <section class="tool-head" data-cat="g1">
+    <span class="tool-head-ico" aria-hidden="true">📊</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">중1 · 8단원 · 통계 · 자료의 정리</span>
+      <h1>자료의 정리 · 도수분포 · 히스토그램 생성기</h1>
+      <p>교실에서 모은 자료를 직접 넣거나 예시 자료를 불러와, <b>줄기와 잎 그림 · 도수분포표 · 히스토그램 · 도수분포다각형 · 상대도수</b>를 한 화면에서 바꿔 보며 비교합니다. 계급의 크기도 바꿀 수 있습니다.</p>
+    </div>
+  </section>
+
+  <main>
+    <section class="lab" aria-label="자료의 정리와 그래프">
+      <h2 class="lab-title"><span class="num">1</span> 자료 넣고 그래프로 정리하기</h2>
+      <p class="lab-sub">자료를 쉼표나 공백으로 구분해 넣으면 바로 그래프가 바뀝니다. 정수 자료(0~999)를 사용하세요.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><label for="dataInput">자료 입력 (교실 데이터)</label><span class="val" id="dataOut">30개</span></div>
+            <textarea id="dataInput" class="data-box" placeholder="예) 62, 75, 81, 90, ..." aria-label="자료 입력"></textarea>
+            <div class="btn-row" style="margin-top:8px">
+              <button type="button" class="btn btn-ghost btn-sm" id="ex1">예시 1 (30명 쪽지시험)</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="ex2">예시 2 (20명 줄넘기 횟수)</button>
+            </div>
+            <p class="data-msg" id="dataMsg" aria-live="polite"></p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><label for="intervalInput">계급의 크기</label><span class="val" id="intOut">10</span></div>
+            <input type="number" id="intervalInput" min="1" max="100" step="1" value="10" inputmode="numeric" aria-label="계급의 크기">
+            <div class="int-quick" id="intQuick" role="group" aria-label="계급의 크기 빠른 선택">
+              <button type="button" data-int="5">5</button>
+              <button type="button" data-int="10" aria-pressed="true">10</button>
+              <button type="button" data-int="20">20</button>
+            </div>
+            <p class="hint">자료를 일정한 크기로 나눈 구간이 <b>계급</b>입니다. 계급의 크기가 작을수록 계급 수가 많아집니다.</p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">보기 전환</span></div>
+            <div class="view-seg" id="viewSeg" role="group" aria-label="자료 정리 보기">
+              <button type="button" data-view="leaf" aria-pressed="false">줄기와 잎</button>
+              <button type="button" data-view="table" aria-pressed="false">도수분포표</button>
+              <button type="button" data-view="hist" aria-pressed="true">히스토그램</button>
+              <button type="button" data-view="poly" aria-pressed="false">도수분포다각형</button>
+              <button type="button" data-view="rel" aria-pressed="false">상대도수</button>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost btn-sm" id="maskBtn" aria-pressed="false">🙈 도수 값 가리기</button>
+            <button type="button" class="btn btn-sm" id="resetBtn" style="background:#f0faf8;border:1px solid #bfe4dc;color:#0b6b60">↺ 초기화</button>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage stats-stage flush" id="statsStage"></div>
+          <p class="stage-note" id="stageNote"></p>
+          <div class="readout">
+            <div class="stat accent"><small>자료 수</small><b id="stN">30개</b></div>
+            <div class="stat"><small>최솟값</small><b id="stMin">52</b></div>
+            <div class="stat"><small>최댓값</small><b id="stMax">98</b></div>
+            <div class="stat good"><small>계급 수</small><b id="stCls">5개</b></div>
+          </div>
+          <div class="formula" id="formula" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li><b>줄기와 잎 그림</b>: 자료를 줄기(십의 자리 이상)와 잎(일의 자리)으로 나누어 세로로 늘어놓은 그림입니다. 잎은 작은 순서대로 늘어놓습니다.</li>
+        <li><b>도수분포표</b>: 자료를 몇 개의 구간(<b>계급</b>)으로 나누어 각 계급에 들어 있는 자료의 개수(<b>도수</b>)를 나타낸 표입니다. 계급의 중앙값이 <b>계급값</b>입니다.</li>
+        <li><b>히스토그램</b>: 가로축에 계급, 세로축에 도수를 잡고 직사각형(막대)으로 나타낸 그래프입니다. 계급의 크기가 같을 때 막대의 넓이는 도수에 비례합니다.</li>
+        <li><b>도수분포다각형</b>: 히스토그램의 각 직사각형의 윗변의 가운데 점(계급값, 도수)을 선분으로 이은 그래프입니다. 양 끝은 도수가 0인 점에 이어 닫습니다.</li>
+        <li><b>상대도수</b>: (그 계급의 도수) ÷ (전체 도수). 전체 도수에 대한 비율이므로 모든 계급의 상대도수의 합은 1(100%)이 됩니다.</li>
+        <li><b>도수 값 가리기</b>를 켜면 표와 막대의 도수 숫자가 가려져, 그래프만 보고 학생에게 먼저 물어볼 수 있습니다.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/g1/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g1/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

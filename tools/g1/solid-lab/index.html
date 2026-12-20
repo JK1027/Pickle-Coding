@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>입체도형 · 회전체 · 겉넓이/부피 실험기 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="각기둥·원기둥·각뿔·원뿔·구를 골라 회전축과 회전체 애니메이션을 보고, 밑넓이·옆넓이·겉넓이·부피 공식과 수치를 함께 계산하는 중1 7단원 수업도구.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  .solid-svg{background:linear-gradient(180deg,#f8fffd,#eef7ff);display:block;width:100%;height:auto}
+  .solid-svg text{font-family:"Noto Sans KR",system-ui,sans-serif;font-weight:800;user-select:none}
+  .solid-svg .face{fill:rgba(14,159,142,.12);stroke:#0e9f8e;stroke-width:2.6;stroke-linejoin:round}
+  .solid-svg .face-top{fill:rgba(14,159,142,.22);stroke:#0e9f8e;stroke-width:2.6;stroke-linejoin:round}
+  .solid-svg .edge{fill:none;stroke:#0e9f8e;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+  .solid-svg .edge-hid{fill:none;stroke:#94a3b8;stroke-width:2;stroke-dasharray:6 5}
+  .solid-svg .axis-l{stroke:#e0483a;stroke-width:2.6;stroke-dasharray:9 6;stroke-linecap:round}
+  .solid-svg .axis-lbl{font-size:13px;font-weight:900;fill:#c0392b;paint-order:stroke;stroke:#f8fffd;stroke-width:4px}
+  .solid-svg .dim{stroke:#52657a;stroke-width:1.8;stroke-linecap:round}
+  .solid-svg .dim-lbl{font-size:14px;font-weight:900;fill:#33495e;paint-order:stroke;stroke:#f8fffd;stroke-width:4px}
+  .solid-svg .cap{font-size:15px;font-weight:900;fill:#0b6b60}
+  .solid-svg .cap2{font-size:13px;font-weight:800;fill:#52657a}
+  .solid-svg .gen-fill{fill:rgba(245,159,0,.32);stroke:#e07b0c;stroke-width:2.6;stroke-linejoin:round}
+  .solid-svg .rot-lbl{font-size:13.5px;font-weight:900;fill:#a4610a;paint-order:stroke;stroke:#f8fffd;stroke-width:4px}
+  .shape-seg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  .shape-seg button{padding:10px 2px;border-radius:11px;border:1px solid #d6e5ee;background:#fff;font-size:12.5px;font-weight:900;color:#1e293b;cursor:pointer;line-height:1.25}
+  .shape-seg button small{display:block;font-size:9.5px;font-weight:700;color:var(--muted)}
+  .shape-seg button:hover{background:#f0faf8;border-color:#bfe4dc}
+  .shape-seg button[aria-pressed="true"]{background:linear-gradient(160deg,#43b57e,#1f7d52);border-color:transparent;color:#fff;box-shadow:0 6px 14px rgba(31,125,82,.24)}
+  .shape-seg button[aria-pressed="true"] small{color:rgba(255,255,255,.9)}
+  .masked .answer{color:transparent!important;text-shadow:none!important;background:linear-gradient(#dfeaf0,#dfeaf0);border-radius:7px;user-select:none}
+  .masked .answer *{color:transparent!important}
+  .f-line{display:block;margin:2px 0}
+  @media (max-width:420px){
+    .shape-seg{grid-template-columns:repeat(3,minmax(0,1fr))}
+  }
+</style>
+</head>
+<body data-tool="solid-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>중1</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#g1" data-crumb-cat data-hub-link>중1</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>입체도형 · 회전체 · 겉넓이/부피 실험기</b>
+  </nav>
+
+  <section class="tool-head" data-cat="g1">
+    <span class="tool-head-ico" aria-hidden="true">🧊</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">중1 · 7단원 · 입체도형 · 겉넓이와 부피</span>
+      <h1>입체도형 · 회전체 · 겉넓이/부피 실험기</h1>
+      <p>각기둥·원기둥·각뿔·원뿔·구를 골라 회전축과 회전체가 만들어지는 모습을 보고, 밑넓이·옆넓이·겉넓이·부피를 공식과 숫자로 함께 확인합니다.</p>
+    </div>
+  </section>
+
+  <main>
+    <section class="lab" aria-label="입체도형과 회전체 실험">
+      <h2 class="lab-title"><span class="num">1</span> 입체도형 고르고 겉넓이 · 부피 구하기</h2>
+      <p class="lab-sub">도형을 고르고 슬라이더로 크기를 바꿔 보세요. 원기둥·원뿔·구에서는 <b>회전 재생</b>을 눌러 평면도형이 회전축을 중심으로 돌며 입체도형이 되는 모습을 볼 수 있습니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><span class="clabel">입체도형</span></div>
+            <div class="shape-seg" id="shapeSeg" role="group" aria-label="입체도형 선택">
+              <button type="button" data-shape="prism" aria-pressed="false">각기둥<small>기둥</small></button>
+              <button type="button" data-shape="cylinder" aria-pressed="true">원기둥<small>기둥</small></button>
+              <button type="button" data-shape="pyramid" aria-pressed="false">각뿔<small>뿔</small></button>
+              <button type="button" data-shape="cone" aria-pressed="false">원뿔<small>뿔</small></button>
+              <button type="button" data-shape="sphere" aria-pressed="false">구<small>구</small></button>
+            </div>
+          </div>
+
+          <div class="control" id="baseNBox" hidden>
+            <div class="control-head"><label for="baseN">밑면의 변의 수 n (정n각형)</label><span class="val" id="baseNOut">4각형</span></div>
+            <input type="range" id="baseN" min="3" max="8" step="1" value="4" aria-label="밑면의 변의 수">
+          </div>
+
+          <div class="control" id="sideBox" hidden>
+            <div class="control-head"><label for="sideA">밑면 한 변 a</label><span class="val" id="sideAOut">4 cm</span></div>
+            <input type="range" id="sideA" min="1" max="10" step="0.5" value="4" aria-label="밑면 한 변">
+          </div>
+
+          <div class="control" id="radiusBox">
+            <div class="control-head"><label for="radiusR">반지름 r</label><span class="val" id="radiusROut">3 cm</span></div>
+            <input type="range" id="radiusR" min="1" max="8" step="0.5" value="3" aria-label="반지름">
+          </div>
+
+          <div class="control" id="heightBox">
+            <div class="control-head"><label for="heightH">높이 h</label><span class="val" id="heightHOut">6 cm</span></div>
+            <input type="range" id="heightH" min="1" max="12" step="0.5" value="6" aria-label="높이">
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">회전체 미리보기</span></div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-ghost btn-sm" id="rotBtn" aria-pressed="false">▶ 회전 재생</button>
+            </div>
+            <p class="hint" id="rotHint">빨간 점선이 회전축입니다. 회전을 누르면 주황색 평면도형(직사각형·직각삼각형·반원)이 회전축을 중심으로 돌며 입체도형이 됩니다.</p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">예시 불러오기</span></div>
+            <div class="seg" id="exSeg">
+              <button type="button" data-ex="cyl">원기둥 r3 h5</button>
+              <button type="button" data-ex="cone">원뿔 r3 h4</button>
+              <button type="button" data-ex="sph">구 r3</button>
+              <button type="button" data-ex="pri">사각기둥 a4 h6</button>
+              <button type="button" data-ex="pyr">삼각뿔 a5 h6</button>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost btn-sm" id="maskBtn" aria-pressed="false">🙈 공식·값 가리기</button>
+            <button type="button" class="btn btn-sm" id="resetBtn" style="background:#f0faf8;border:1px solid #bfe4dc;color:#0b6b60">↺ 초기화</button>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage">
+            <svg id="solidSvg" class="solid-svg" viewBox="0 0 640 460" role="img" aria-label="입체도형 그림"></svg>
+          </div>
+          <p class="stage-note" id="stageNote"></p>
+
+          <div class="readout">
+            <div class="stat accent"><small id="st1l">밑넓이</small><b id="st1" class="answer">9π ≈ 28.27 cm²</b></div>
+            <div class="stat"><small id="st2l">옆넓이</small><b id="st2" class="answer">30π ≈ 94.25 cm²</b></div>
+            <div class="stat good"><small id="st3l">겉넓이</small><b id="st3" class="answer">48π ≈ 150.80 cm²</b></div>
+            <div class="stat warn"><small id="st4l">부피</small><b id="st4" class="answer">45π ≈ 141.37 cm³</b></div>
+          </div>
+
+          <div class="formula" id="formula" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li><b>각기둥</b>: 위아래 밑면이 서로 평행하고 합동인 입체도형. 옆넓이 = (밑면의 둘레) × (높이), 부피 = 밑넓이 × 높이.</li>
+        <li><b>원기둥</b>: 밑넓이 πr², 옆넓이 2πrh, 겉넓이 2πr² + 2πrh = 2πr(r + h), 부피 πr²h.</li>
+        <li><b>각뿔</b>: 밑면과 한 점(꼭짓점)을 이은 입체도형. 부피 = ⅓ × 밑넓이 × 높이 (기둥의 3분의 1). 옆넓이는 (½) × (밑면의 둘레) × (옆면의 높이).</li>
+        <li><b>원뿔</b>: 모선 l = √(r² + h²). 옆넓이 πrl, 겉넓이 πr² + πrl = πr(r + l), 부피 ⅓πr²h.</li>
+        <li><b>구</b>: 겉넓이 4πr², 부피 (4/3)πr³. 원기둥·원뿔·구는 평면도형을 회전축을 중심으로 한 바퀴 돌려 만들 수 있는 <b>회전체</b>입니다.</li>
+        <li><b>회전체</b>: 직사각형 → 원기둥, 직각삼각형 → 원뿔, 반원 → 구. 빨간 점선(회전축)을 중심으로 돌아가는 모습을 회전 재생으로 확인하세요.</li>
+        <li><b>공식·값 가리기</b>를 켜면 공식과 수치가 가려져, 그림만 보고 학생에게 먼저 물어볼 수 있습니다.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/g1/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g1/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

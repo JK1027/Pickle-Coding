@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>다각형 · 부채꼴 탐험기 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="n각형(n=3~12)의 한 꼭짓점 대각선·전체 대각선·내각의 합·외각의 합(360°)을 시각화하고, 부채꼴의 반지름과 중심각으로 호의 길이와 넓이를 계산하는 중1 6단원 수업도구.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  .shape-svg{background:linear-gradient(180deg,#f8fffd,#eef7ff);display:block;width:100%;height:auto}
+  .shape-svg text{font-family:"Noto Sans KR",system-ui,sans-serif;font-weight:800;user-select:none}
+  .shape-svg .poly{fill:rgba(14,159,142,.08);stroke:#0e9f8e;stroke-width:3.5;stroke-linejoin:round}
+  .shape-svg .diag{stroke:#0b7a6f;stroke-width:2.6;stroke-linecap:round;opacity:.9}
+  .shape-svg .diag-all{stroke:#e07b0c;stroke-width:2;stroke-linecap:round;opacity:.82}
+  .shape-svg .v-l{font-size:17px;font-weight:900;fill:#33576a;paint-order:stroke;stroke:#f8fffd;stroke-width:5px}
+  .shape-svg .cap{font-size:15px;font-weight:900;fill:#0b6b60}
+  .shape-svg .cap2{font-size:13.5px;font-weight:800;fill:#52657a}
+  .shape-svg .ext-line{stroke:#94a3b8;stroke-width:2;stroke-dasharray:5 4}
+  .shape-svg .ext-arc{fill:none;stroke:#7a5cf0;stroke-width:3;stroke-linecap:round}
+  .shape-svg .ext-l{font-size:11.5px;font-weight:900;fill:#5b3fd0;paint-order:stroke;stroke:#f8fffd;stroke-width:4px}
+  .shape-svg .sec-fill{fill:rgba(245,159,0,.22)}
+  .shape-svg .sec-edge{stroke:#e07b0c;stroke-width:3;stroke-linejoin:round;fill:none}
+  .shape-svg .sec-arc{fill:none;stroke:#f59f00;stroke-width:7;stroke-linecap:round}
+  .shape-svg .circ-dash{fill:none;stroke:#b8c7d6;stroke-width:2;stroke-dasharray:6 6}
+  .shape-svg .rad{stroke:#e07b0c;stroke-width:2.4;stroke-dasharray:5 4}
+  .shape-svg .lbl{font-size:17px;font-weight:900;paint-order:stroke;stroke:#f8fffd;stroke-width:5px}
+  .shape-svg .lbl-s{font-size:14px;font-weight:800;paint-order:stroke;stroke:#f8fffd;stroke-width:4px}
+  .n-quick{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+  .n-quick button{padding:8px 0;border-radius:10px;border:1px solid #d6e5ee;background:#fff;font-size:12.5px;font-weight:900;color:#1e293b;cursor:pointer}
+  .n-quick button[aria-pressed="true"]{background:linear-gradient(160deg,#43b57e,#1f7d52);border-color:transparent;color:#fff}
+  .masked .answer{color:transparent!important;text-shadow:none!important;background:linear-gradient(#dfeaf0,#dfeaf0);border-radius:7px;user-select:none}
+  .masked .answer *{color:transparent!important}
+  @media (max-width:400px){
+    .n-quick{grid-template-columns:repeat(4,minmax(0,1fr))}
+  }
+</style>
+</head>
+<body data-tool="polygon-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>중1</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#g1" data-crumb-cat data-hub-link>중1</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>다각형 · 부채꼴 탐험기</b>
+  </nav>
+
+  <section class="tool-head" data-cat="g1">
+    <span class="tool-head-ico" aria-hidden="true">⬡</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">중1 · 6단원 · 평면도형 · 다각형과 부채꼴</span>
+      <h1>다각형 · 부채꼴 탐험기</h1>
+      <p>n각형의 꼭짓점·대각선·내각의 합·외각의 합을 그림으로 확인하고, 부채꼴의 반지름과 중심각을 바꾸며 호의 길이와 넓이가 어떻게 달라지는지 실험합니다.</p>
+    </div>
+  </section>
+
+  <main>
+    <section class="lab" aria-label="다각형과 부채꼴 실험">
+      <h2 class="lab-title"><span class="num">1</span> 다각형의 대각선과 내각 · 부채꼴의 호와 넓이</h2>
+      <p class="lab-sub">모드를 고르고 슬라이더와 버튼으로 모양을 바꿔 보세요. <b>식·값 가리기</b>를 켜면 결과가 가려져 학생에게 먼저 물어볼 수 있습니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><span class="clabel">모드</span></div>
+            <div class="seg" id="modeSeg" role="group" aria-label="탐험 모드">
+              <button type="button" data-mode="polygon" aria-pressed="true">⬡ 다각형</button>
+              <button type="button" data-mode="sector" aria-pressed="false">🍕 부채꼴</button>
+            </div>
+          </div>
+
+          <div class="control" id="polyBox">
+            <div class="control-head"><label for="nRange">다각형의 꼭짓점 수 n</label><span class="val" id="nOut">5각형</span></div>
+            <input type="range" id="nRange" min="3" max="12" step="1" value="5" aria-label="n각형의 꼭짓점 수">
+            <div class="n-quick" id="nQuick" role="group" aria-label="꼭짓점 수 빠른 선택" style="margin-top:8px">
+              <button type="button" data-n="3">3</button>
+              <button type="button" data-n="4">4</button>
+              <button type="button" data-n="5">5</button>
+              <button type="button" data-n="6">6</button>
+              <button type="button" data-n="8">8</button>
+              <button type="button" data-n="10">10</button>
+              <button type="button" data-n="12">12</button>
+            </div>
+            <div class="control-head" style="margin-top:10px"><span class="clabel">대각선 표시</span></div>
+            <div class="seg" id="diagSeg" role="group" aria-label="대각선 표시 방법">
+              <button type="button" data-diag="none" aria-pressed="false">없음</button>
+              <button type="button" data-diag="one" aria-pressed="true">한 꼭짓점에서</button>
+              <button type="button" data-diag="all" aria-pressed="false">모두</button>
+            </div>
+            <div class="control-head" style="margin-top:10px"><span class="clabel">예시 불러오기</span></div>
+            <div class="seg" id="polyEx">
+              <button type="button" data-n="3" data-diag="one">삼각형</button>
+              <button type="button" data-n="6" data-diag="one">육각형</button>
+              <button type="button" data-n="8" data-diag="all">팔각형(모두)</button>
+              <button type="button" data-n="12" data-diag="one">십이각형</button>
+            </div>
+          </div>
+
+          <div class="control" id="sectorBox" hidden>
+            <div class="control-head"><label for="rRange">반지름 r</label><span class="val" id="rOut">6 cm</span></div>
+            <input type="range" id="rRange" min="1" max="10" step="0.5" value="6" aria-label="부채꼴의 반지름">
+            <div class="control-head" style="margin-top:8px"><label for="thRange">중심각 θ</label><span class="val" id="thOut">90°</span></div>
+            <input type="range" id="thRange" min="10" max="360" step="5" value="90" aria-label="부채꼴의 중심각">
+            <div class="control-head" style="margin-top:10px"><span class="clabel">예시 불러오기</span></div>
+            <div class="seg" id="sectorEx">
+              <button type="button" data-r="6" data-th="90">1/4원 (6cm, 90°)</button>
+              <button type="button" data-r="5" data-th="180">반원 (5cm, 180°)</button>
+              <button type="button" data-r="8" data-th="60">60° (8cm)</button>
+            </div>
+            <p class="hint">중심각이 360°이면 원 전체가 됩니다. 중심각을 2배로 하면 호의 길이와 넓이도 2배가 됩니다.</p>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost btn-sm" id="maskBtn" aria-pressed="false">🙈 식·값 가리기</button>
+            <button type="button" class="btn btn-sm" id="resetBtn" style="background:#f0faf8;border:1px solid #bfe4dc;color:#0b6b60">↺ 초기화</button>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage">
+            <svg id="shapeSvg" class="shape-svg" viewBox="0 0 640 480" role="img" aria-label="다각형과 부채꼴 그림"></svg>
+          </div>
+          <p class="stage-note" id="stageNote"></p>
+          <div class="readout">
+            <div class="stat accent"><small id="st1l">내각의 합</small><b id="st1" class="answer">(5−2)×180° = 540°</b></div>
+            <div class="stat"><small id="st2l">외각의 합</small><b id="st2">360°</b></div>
+            <div class="stat"><small id="st3l">한 꼭짓점 대각선</small><b id="st3" class="answer">5 − 3 = 2개</b></div>
+            <div class="stat"><small id="st4l">전체 대각선</small><b id="st4" class="answer">5×2÷2 = 5개</b></div>
+          </div>
+          <div class="formula" id="formula" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li><b>대각선</b>: 다각형에서 이웃하지 않은 두 꼭짓점을 이은 선분입니다. 한 꼭짓점에서 그을 수 있는 대각선은 자기 자신과 양옆 두 꼭짓점을 뺀 <b>n − 3개</b>입니다.</li>
+        <li><b>전체 대각선의 수</b>: n개의 꼭짓점에서 n − 3개씩 그으면 n(n − 3)개이지만, 두 번씩 세었으므로 <b>n(n − 3) ÷ 2</b>개입니다.</li>
+        <li><b>내각의 합</b>: 한 꼭짓점에서 대각선을 그으면 n각형이 <b>(n − 2)개의 삼각형</b>으로 나뉩니다. 삼각형의 내각의 합이 180°이므로 내각의 합은 <b>(n − 2) × 180°</b>입니다.</li>
+        <li><b>외각의 합</b>: 다각형의 각 꼭짓점에서 외각을 하나씩 잡으면 그 합은 <b>항상 360°</b>입니다. (n에 관계없이 일정)</li>
+        <li><b>부채꼴</b>: 중심각이 θ이면 원 전체(360°)의 θ/360만큼입니다. 호의 길이 = 2πr × θ/360, 넓이 = πr² × θ/360.</li>
+        <li><b>부채꼴의 성질</b>: 반지름이 같으면 중심각과 호의 길이, 넓이는 정비례합니다. 중심각이 2배이면 호도 2배, 넓이도 2배입니다.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/g1/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g1/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

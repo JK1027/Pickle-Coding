@@ -1566,6 +1566,11 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .clue-board { max-height: 88px; overflow-y: auto; }
   .gm-svg { max-height: min(24vh, 200px); }
 }
+/* 720~800px 높이의 데스크톱 창(1280×800 등)에서는 핵심 단서 3줄이 다 들어가게 둔다 —
+   88px에 가리면 세 번째 단서가 스크롤 상자 안에 숨어 보이지 않는다 */
+@media (min-height: 700px) and (max-height: 800px) {
+  .clue-board { max-height: 136px; }
+}
 .gm-rail { stroke: rgba(127, 200, 169, .55); stroke-width: 1.6; }
 .gm-ground { stroke: rgba(234, 226, 212, .12); stroke-width: 1; }
 .gm-ring { fill: none; stroke: rgba(201, 151, 74, .45); stroke-width: 1.2; }
@@ -1603,7 +1608,12 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 .gm-num input {
   width: 62px; font-family: var(--mono); font-size: 13px; color: var(--ink);
   background: rgba(4, 10, 13, .85); border: 1px solid var(--line-strong); border-radius: 7px; padding: 6px 8px;
+  -moz-appearance: textfield; appearance: textfield;
 }
+/* 숫자 입력의 브라우저 기본 증감 화살표는 어두운 판 위에서 흰 상자로 튀어나온다 —
+   옆에 −5°/+5° 버튼과 슬라이더가 있으니 화살표는 감춘다 */
+.gm-num input::-webkit-outer-spin-button,
+.gm-num input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .gm-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .gm-chip {
   font-family: var(--mono); font-size: 12px; color: var(--dim);
@@ -1643,6 +1653,10 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 .gm-pick { fill: rgba(255, 201, 143, .16); stroke: var(--amber-bright); stroke-width: 1.6; cursor: pointer; }
 .gm-pick:hover { fill: rgba(255, 201, 143, .4); }
 .gm-pick.on { fill: var(--amber-bright); }
+/* 탭·클릭 뒤 남는 브라우저 기본 사각 포커스 테두리가 작도 그림의 일부처럼 보인다 —
+   마우스·터치에는 지우고, 키보드로 옮겨 다닐 때만(:focus-visible) 점 둘레를 밝힌다 */
+.gm-pickgrp:focus { outline: none; }
+.gm-pickgrp:focus-visible .gm-pick { stroke: #fff; stroke-width: 2.4; fill: rgba(255, 201, 143, .45); }
 .gm-bisector { stroke: var(--teal); stroke-width: 2; filter: drop-shadow(0 0 5px rgba(127, 214, 196, .45)); }
 .gm-base { stroke: rgba(234, 226, 212, .78); stroke-width: 2; }
 .gm-measure { stroke: rgba(224, 168, 106, .55); stroke-width: 1.2; stroke-dasharray: 4 3; }

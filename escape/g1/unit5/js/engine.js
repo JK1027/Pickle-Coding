@@ -1376,13 +1376,29 @@
     lead.innerHTML = `<b>${esc(room.name)}</b> · ${esc(pz.lead || "")}`;
     body.appendChild(lead);
 
-    /* 현장에서 확인한 핵심 단서를 장치 앞에서 다시 볼 수 있게 모아 두기 */
+    /* 현장에서 확인한 핵심 단서를 장치 앞에서 다시 볼 수 있게 모아 두기.
+       found 문장은 단서 이름으로 시작하는 경우가 많아(예: “거울 벽 — …”), 이름 칸과
+       같은 말이 두 번 찍히지 않게 이름 부분을 덜어 내고 본문만 보여 준다. */
+    const clueRest = (h) => {
+      const f = String(h.found || "");
+      if (!f) return "";
+      const sep = f.search(/\s+[—–-]\s+/);
+      const lead = sep >= 0 ? f.slice(0, sep) : f;
+      const rest = sep >= 0 ? f.slice(sep).replace(/^\s+[—–-]\s+/, "") : "";
+      const norm = (s) => String(s || "").replace(/°/g, "도").replace(/\s+/g, "");
+      const lab = norm(h.label);
+      const leadN = norm(lead);
+      const tokens = lead.split(/\s+/).filter(Boolean);
+      const dup = !!leadN && (lab.includes(leadN) || leadN.includes(lab)
+        || (tokens.length > 1 && tokens.every((t) => lab.includes(norm(t)))));
+      return dup && rest ? rest : f;
+    };
     const foundClues = clueHotspots(room).filter((h) => progressFound(h.id));
     if (foundClues.length) {
       const board = document.createElement("div");
       board.className = "clue-board";
       board.innerHTML = `<div class="cb-head">현장에서 확인한 단서<span>${foundClues.length}</span></div>`
-        + foundClues.map((h) => `<div class="cb-item"><b>${esc(h.label)}</b><span>${esc(h.found || "")}</span></div>`).join("");
+        + foundClues.map((h) => `<div class="cb-item"><b>${esc(h.label)}</b><span>${esc(clueRest(h))}</span></div>`).join("");
       body.appendChild(board);
     }
 
@@ -3164,6 +3180,8 @@
               lineG.appendChild(svgEl("line", { x1: mid.x, y1: Math.min(A.y - dy, A.y), x2: mid.x, y2: Math.max(A.y + dy, A.y), class: "gm-bisector" }));
               lineG.appendChild(svgEl("line", { x1: mid.x, y1: A.y - 12, x2: mid.x, y2: A.y + 12, class: "gm-squaremark" }));
               offsetRow.classList.remove("hidden");
+              /* 좁은 화면에서는 기둥 높이 줄의 '기둥 세우기' 버튼이 접혀 아래로 밀린다 — 새로 열린 줄을 보이게 끌어 올린다 */
+              try { offsetRow.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {}
               Sound.sfx.pen();
               uiDone = true;
               toast("수직이등분선을 그었다 · 이 선 위의 점은 A, B에서 같은 거리", "good");
@@ -3258,9 +3276,10 @@
               toast("각의 이등분선 · 45° + 45°", "good");
             }
             idx += 1;
-            if (idx < order.length && hint[order[idx]]) {
-              const q = body.querySelector(".construct-stage + .gm-hint");
-              if (q) q.textContent = "다음 · " + hint[order[idx]];
+            if (hintEl) {
+              hintEl.textContent = idx < order.length && hint[order[idx]]
+                ? "다음 · " + hint[order[idx]]
+                : "작도 완료 · 45° 확인을 눌러 한 각을 검산합니다";
             }
           } else {
             Sound.sfx.wrong();

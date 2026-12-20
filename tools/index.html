@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>수학도구 · 직접 만지는 수학 실험실 | 수학의 모험</title>
-<meta name="description" content="중학 수학을 직접 조작하며 실험하는 수학도구 허브. 공통 도구 7종(학습·실험 도구 4종 + 수업 진행 도구 3종: 타이머·발표자 뽑기·모둠 점수판)과 중1 8개 단원 도구 8종, 중2 8종, 중3 8종, 모두 31종의 작동하는 수업용 수학 도구를 분류 탭에서 골라 들어갑니다.">
+<meta name="description" content="중학 수학을 직접 조작하며 실험하는 수학도구 허브. 공통 도구 8종(학습·실험 도구 4종 + 수업 진행 도구 4종: 타이머·발표자 뽑기·모둠 점수판·사다리타기)과 중1 8개 단원 도구 8종, 중2 8종, 중3 8종, 모두 32종의 작동하는 수업용 수학 도구를 분류 탭에서 골라 들어갑니다.">
 <meta name="theme-color" content="#d9fbf2">
 <meta property="og:title" content="수학도구 · 직접 만지는 수학 실험실 | 수학의 모험">
-<meta property="og:description" content="함수 그래프 실험기부터 에라토스테네스의 체, 일차방정식 저울, 삼각비 단위원, 수업 타이머·발표자 뽑기·모둠 점수판까지 — 공통·중1·중2·중3 31종의 인터랙티브 수학 도구.">
+<meta property="og:description" content="함수 그래프 실험기부터 에라토스테네스의 체, 일차방정식 저울, 삼각비 단위원, 수업 타이머·발표자 뽑기·모둠 점수판·사다리타기까지 — 공통·중1·중2·중3 32종의 인터랙티브 수학 도구.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="../assets/hub-park-banner.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -42,7 +42,7 @@
     <div class="tool-hero-copy">
       <span class="hero-eyebrow">Math Tools Lab · 직접 만지는 수학</span>
       <h1 id="tools-title">수학도구 · <span class="hl">손으로 만지는</span> 실험실</h1>
-      <p>공식을 외우기 전에, 슬라이더를 끌고 점을 옮기고 비트를 눌러 보세요. <b>공통 도구</b>와 <b>중1·중2·중3 단원별 도구</b> <span data-total>31종</span>이 모두 브라우저에서 바로 작동합니다. 설치도 로그인도 필요 없습니다.</p>
+      <p>공식을 외우기 전에, 슬라이더를 끌고 점을 옮기고 비트를 눌러 보세요. <b>공통 도구</b>와 <b>중1·중2·중3 단원별 도구</b> <span data-total>32종</span>이 모두 브라우저에서 바로 작동합니다. 설치도 로그인도 필요 없습니다.</p>
       <div class="hero-cta">
         <a class="btn btn-primary" href="#tools">🧰 도구 둘러보기 <span class="arw" aria-hidden="true">↓</span></a>
         <a class="btn btn-ghost" href="../">🎡 수학의 모험 홈으로</a>
@@ -57,20 +57,20 @@
     <!-- ══════════════════ 도구 분류 ══════════════════ -->
     <section class="zone" id="tools" aria-labelledby="tools-zone-title">
       <div class="zone-head">
-        <span class="zone-badge">🧰 Math Tools · 실험 31종</span>
+        <span class="zone-badge">🧰 Math Tools · 실험 32종</span>
         <h2 id="tools-zone-title">분류해서 골라 들어가요</h2>
         <p>학년 구분 없이 쓰는 <b>공통 도구</b>와, 학년별 단원에 맞춘 <b>중1 · 중2 · 중3 도구</b>로 나뉘어 있습니다. 탭을 눌러 골라 보세요.</p>
       </div>
 
       <div class="cat-switch" role="tablist" aria-label="도구 분류 선택">
-        <button type="button" class="cat-tab" id="tab-common" role="tab" aria-selected="true" aria-controls="panel-common" data-cat="common"><b>공통</b><span class="tab-sub">모든 학년 · 7종</span></button>
+        <button type="button" class="cat-tab" id="tab-common" role="tab" aria-selected="true" aria-controls="panel-common" data-cat="common"><b>공통</b><span class="tab-sub">모든 학년 · 8종</span></button>
         <button type="button" class="cat-tab" id="tab-g1" role="tab" aria-selected="false" aria-controls="panel-g1" data-cat="g1" tabindex="-1"><b>중1</b><span class="tab-sub">1~8단원 · 8종</span></button>
         <button type="button" class="cat-tab" id="tab-g2" role="tab" aria-selected="false" aria-controls="panel-g2" data-cat="g2" tabindex="-1"><b>중2</b><span class="tab-sub">1~8단원 · 8종</span></button>
         <button type="button" class="cat-tab" id="tab-g3" role="tab" aria-selected="false" aria-controls="panel-g3" data-cat="g3" tabindex="-1"><b>중3</b><span class="tab-sub">1~7단원 · 8종</span></button>
       </div>
 
       <div class="cat-panel" id="panel-common" role="tabpanel" aria-labelledby="tab-common" data-panel="common">
-        <p class="cat-lead"><b>공통 도구</b> 학년 구분 없이 언제든 꺼내 쓰는 수학 실험의 기본기 — <b>학습·실험 도구</b>(함수 그래프·수직선·진법·단위 변환)와, 단원과 상관없이 수업 중 바로 띄워 쓰는 <b>수업 진행 도구</b>(수업 타이머·발표자 뽑기·모둠 점수판)로 나뉩니다. <span class="count" data-count="common">7종</span></p>
+        <p class="cat-lead"><b>공통 도구</b> 학년 구분 없이 언제든 꺼내 쓰는 수학 실험의 기본기 — <b>학습·실험 도구</b>(함수 그래프·수직선·진법·단위 변환)와, 단원과 상관없이 수업 중 바로 띄워 쓰는 <b>수업 진행 도구</b>(수업 타이머·발표자 뽑기·모둠 점수판·사다리타기)로 나뉩니다. <span class="count" data-count="common">8종</span></p>
         <div class="tool-grid" data-grid="common"></div>
       </div>
 
@@ -93,7 +93,7 @@
         <div class="cat-lead" style="margin-top:14px">
           <b>바로 가기</b>
           <a href="./common/graph-lab/">함수 그래프 실험기</a> · <a href="./common/number-line/">수직선 실험기</a> · <a href="./common/base-lab/">진법 변환 실험기</a> · <a href="./common/unit-lab/">단위 변환 실험기</a> ·
-          <a href="./common/timer-lab/">수업 타이머 · 스톱워치</a> · <a href="./common/picker-lab/">발표자 · 모둠 뽑기</a> · <a href="./common/scoreboard-lab/">모둠 점수판 · OX 퀴즈판</a> ·
+          <a href="./common/timer-lab/">수업 타이머 · 스톱워치</a> · <a href="./common/picker-lab/">발표자 · 모둠 뽑기</a> · <a href="./common/scoreboard-lab/">모둠 점수판 · OX 퀴즈판</a> · <a href="./common/ladder-lab/">사다리타기</a> ·
           <a href="./g1/sieve-lab/">에라토스테네스의 체</a> · <a href="./g1/integer-lab/">정수와 유리수 수직선 연산기</a> · <a href="./g1/balance-lab/">일차방정식 저울</a> · <a href="./g1/coord-lab/">좌표평면 · 정비례 · 반비례 수업판</a> · <a href="./g1/angle-lab/">각도 탐험대</a> · <a href="./g1/polygon-lab/">다각형 · 부채꼴 탐험기</a> · <a href="./g1/solid-lab/">입체도형 · 회전체 · 겉넓이/부피 실험기</a> · <a href="./g1/stats-lab/">자료의 정리 · 히스토그램 생성기</a> ·
           <a href="./g2/decimal-lab/">유리수와 순환소수 실험기</a> · <a href="./g2/exponent-lab/">지수법칙·식의 계산</a> · <a href="./g2/ineq-lab/">일차부등식 저울·수직선</a> · <a href="./g2/system-lab/">연립방정식 교점</a> · <a href="./g2/linear-lab/">일차함수 기울기·절편</a> · <a href="./g2/triangle-quad-lab/">삼각형·사각형의 성질</a> · <a href="./g2/similarity-lab/">닮음·합동 탐험실</a> · <a href="./g2/prob-lab/">경우의 수·확률</a> ·
           <a href="./g3/sqrt-lab/">제곱근·실수 수직선</a> · <a href="./g3/factor-lab/">다항식의 곱셈·인수분해</a> · <a href="./g3/quadeq-lab/">이차방정식 판별식·근의 공식</a> · <a href="./g3/parabola-lab/">이차함수 포물선</a> · <a href="./g3/trig-lab/">삼각비 단위원</a> · <a href="./g3/pythagoras-lab/">피타고라스 정리</a> · <a href="./g3/circle-lab/">원의 성질·원주각</a> · <a href="./g3/stat3-lab/">대푯값·산포도·산점도</a>

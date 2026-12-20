@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사다리타기 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="수업용 사다리타기 공통 도구. 참가자 2~10명과 위 이름·아래 항목을 줄바꿈으로 편집하고, 가로줄 자동 생성·다시 그리기·직접 클릭 편집, 가림막 토글, 위 이름을 누르면 그 경로만 색깔 선으로 추적, 전체 한 번에 보기까지 지원합니다.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  /* ── 사다리타기 전용 스타일 ───────────────────────────── */
+  .ladder-toolbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+  .ladder-toolbar .btn{padding:8px 11px;border-radius:11px;font-size:12.5px;white-space:nowrap;touch-action:manipulation}
+  .ladder-toolbar .btn[aria-pressed="true"]{border-color:transparent;color:#fff}
+  #blindBtn[aria-pressed="true"]{background:linear-gradient(160deg,#2cc5b2,#0b8a7a);box-shadow:0 6px 14px rgba(14,159,142,.24)}
+  #editBtn[aria-pressed="true"]{background:linear-gradient(160deg,#ffb54d,#e07b0c);box-shadow:0 6px 14px rgba(224,123,12,.24)}
+  #redrawBtn{border:0}
+
+  .ladder-stage{
+    border-radius:22px;padding:clamp(10px,1.8vw,16px);
+    background:
+      radial-gradient(120% 150% at 50% 0%, rgba(44,197,178,.16) 0%, rgba(44,197,178,0) 60%),
+      linear-gradient(160deg,#f4fffc,#eef7ff);
+    border:1px solid #cdeee7;box-shadow:inset 0 1px 0 rgba(255,255,255,.9);
+  }
+  .ladder-board{
+    --n:6;
+    background:rgba(255,255,255,.8);border:1px solid #dff0ec;border-radius:16px;
+    padding:clamp(5px,1vw,9px);box-shadow:0 3px 10px rgba(24,58,99,.04);
+  }
+  .ladder-row{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:0;align-items:stretch}
+  .ladder-top{margin-bottom:4px}
+  .ladder-bottom{margin-top:4px}
+
+  .name-chip{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    width:calc(100% - 4px);margin:0 2px;padding:5px 3px;min-height:46px;
+    border-radius:11px;border:1px solid #cfe6ec;background:#fff;color:#163a44;
+    font-family:inherit;font-size:clamp(11px,3.1vw,13.5px);font-weight:800;line-height:1.2;
+    cursor:pointer;overflow-wrap:anywhere;word-break:keep-all;text-align:center;
+    transition:transform .15s,border-color .18s,box-shadow .18s,background .18s;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  }
+  .ladder-board[data-dense="1"] .name-chip{font-size:clamp(10px,2.7vw,12px);margin:0 1px;width:calc(100% - 2px);padding:4px 2px}
+  .name-chip:hover{border-color:#8fd6cd;background:#f4fffd;transform:translateY(-1px);box-shadow:0 5px 12px rgba(14,159,142,.14)}
+  .name-chip:active{transform:translateY(0)}
+  .name-chip .chip-txt{display:block;max-width:100%;overflow-wrap:anywhere}
+  .name-chip.traced{border-color:var(--c);background:color-mix(in srgb,var(--c) 9%,#fff);box-shadow:0 4px 12px color-mix(in srgb,var(--c) 20%,transparent);color:#12303a}
+  .name-chip.pulse{animation:chipPulse .35s cubic-bezier(.2,1.4,.4,1)}
+  @keyframes chipPulse{0%{transform:scale(.92)}100%{transform:scale(1)}}
+
+  .chip-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c,#9db4c4);flex:0 0 auto;opacity:.25;transition:opacity .2s}
+  .ladder-board[data-dense="1"] .chip-dot{width:6px;height:6px}
+  .name-chip.traced .chip-dot{opacity:1}
+
+  .result-chip{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+    width:calc(100% - 4px);margin:0 2px;padding:5px 3px;min-height:46px;border-radius:11px;
+    border:1px dashed #b9dfe4;background:#f6fdfc;color:#17414c;
+    font-size:clamp(11px,3.1vw,13.5px);font-weight:800;line-height:1.2;text-align:center;
+    overflow-wrap:anywhere;word-break:keep-all;
+    transition:border-color .2s,background .2s,box-shadow .2s;
+  }
+  .ladder-board[data-dense="1"] .result-chip{font-size:clamp(10px,2.7vw,12px);margin:0 1px;width:calc(100% - 2px);padding:4px 2px}
+  .result-chip .chip-txt{display:block;max-width:100%;overflow-wrap:anywhere}
+  .result-chip .chip-from{
+    display:none;font-size:.72em;font-weight:900;line-height:1.55;color:#fff;background:var(--c,#0b7a6f);
+    border-radius:999px;padding:0 6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .result-chip.hit{border-style:solid;border-color:var(--c);background:color-mix(in srgb,var(--c) 11%,#fff);box-shadow:0 5px 14px color-mix(in srgb,var(--c) 24%,transparent);animation:resultPop .38s cubic-bezier(.2,1.4,.4,1)}
+  .result-chip.hit .chip-from{display:inline-block}
+  @keyframes resultPop{0%{transform:scale(.86)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+
+  .ladder-mid{position:relative;border-radius:12px}
+  .ladder-svg{display:block;width:100%;height:auto}
+  .ladder-svg.base{background:linear-gradient(180deg,rgba(240,251,249,.6),rgba(244,250,255,.6));border-radius:12px}
+  .ladder-svg.trace{position:absolute;left:0;top:0;z-index:3;width:100%;height:100%;pointer-events:none;overflow:visible}
+  .ladder-svg .rails line{stroke:#89b2bf;stroke-width:9;stroke-linecap:round;opacity:.9}
+  .ladder-svg .rungs .rung-case{stroke:#ffffff;stroke-width:16;stroke-linecap:round}
+  .ladder-svg .rungs .rung{stroke:#0b9a8a;stroke-width:10;stroke-linecap:round}
+  .ladder-svg .rung-hit{fill:transparent;pointer-events:none;cursor:pointer;transition:fill .12s}
+  .ladder-svg.editing .rung-hit{pointer-events:all}
+  .ladder-svg.editing .rung-hit:hover{fill:rgba(14,159,142,.13)}
+  .ladder-svg.editing .rung-hit.on:hover{fill:rgba(229,72,77,.12)}
+  .ladder-svg .trace-case{fill:none;stroke:#ffffff;stroke-width:28;stroke-linecap:round;stroke-linejoin:round;opacity:.94}
+  .ladder-svg .trace-line{fill:none;stroke-width:13;stroke-linecap:round;stroke-linejoin:round}
+  .ladder-svg .trace-head{stroke:#ffffff;stroke-width:5}
+
+  .ladder-blind{
+    position:absolute;inset:0;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;
+    padding:8px;text-align:center;color:#0b5c55;
+    background:
+      repeating-linear-gradient(135deg, rgba(14,159,142,.10) 0 12px, rgba(14,159,142,0) 12px 24px),
+      linear-gradient(160deg,#e9fbf7,#e5f3fb 92%);
+    border:1px solid #bfe9e1;box-shadow:inset 0 2px 14px rgba(11,122,111,.10);
+  }
+  .ladder-blind .blind-card{
+    position:relative;z-index:4;display:flex;flex-direction:column;align-items:center;gap:2px;
+    max-width:100%;padding:7px 14px;border-radius:14px;
+    background:rgba(255,255,255,.8);border:1px solid #bfe9e1;box-shadow:0 4px 14px rgba(14,95,88,.10);
+    -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);
+  }
+  /* 한 명이라도 공개되면 경로가 가리지 않도록 안내 카드는 접는다 */
+  .ladder-blind.revealing .blind-card{display:none}
+  .ladder-blind b{font-family:var(--display);font-weight:400;font-size:clamp(15px,2.2vw,20px);line-height:1.25;display:inline-flex;align-items:center;gap:6px}
+  .ladder-blind .blind-ico{font-size:clamp(20px,2.6vw,28px);line-height:1}
+  .ladder-blind small{font-size:clamp(11px,1.4vw,12.5px);font-weight:700;color:#33576a;line-height:1.45}
+  .ladder-blind small u{text-decoration-color:#2cc5b2;text-underline-offset:2px}
+  .ladder-blind .blind-progress{margin-top:1px;background:#fff;border:1px solid #bfe9e1;border-radius:999px;padding:1px 11px;font-weight:900;color:#0b7a6f;font-size:11.5px;flex:0 0 auto}
+
+  .ladder-status{
+    margin-top:8px;font-size:12.5px;font-weight:800;color:#2a5a6a;background:#fff;
+    border:1px solid #dcecf2;border-radius:12px;padding:8px 12px;min-height:2.6em;line-height:1.45;
+  }
+  .ladder-status.warn{background:#fff7e8;border-color:#f6e0b5;color:#a4610a}
+
+  /* 참가자 수 · 이름 입력 */
+  .preset-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+  .preset-row button{
+    padding:9px 2px;border-radius:11px;border:1px solid #d6e5ee;background:#fff;
+    font-size:13px;font-weight:900;color:#1e293b;cursor:pointer;line-height:1.2;
+    transition:background .18s,border-color .18s;touch-action:manipulation;
+  }
+  .preset-row button:hover{background:#f0faf8;border-color:#bfe4dc}
+  .preset-row button[aria-pressed="true"]{background:linear-gradient(160deg,#2cc5b2,#0b8a7a);border-color:transparent;color:#fff;box-shadow:0 6px 14px rgba(14,159,142,.24)}
+  .count-row{display:flex;align-items:stretch;gap:6px}
+  .count-row input[type="number"]{flex:1 1 auto;min-width:0;text-align:center;font-size:16px;font-weight:900}
+  .step-btn{
+    flex:0 0 42px;min-height:42px;border-radius:11px;border:1px solid #d6e5ee;background:#fff;
+    font-size:19px;font-weight:900;line-height:1;color:#0b7a6f;cursor:pointer;touch-action:manipulation;
+  }
+  .step-btn:hover{background:#f0faf8;border-color:#bfe4dc}
+  .count-unit{display:grid;place-items:center;font-size:12.5px;font-weight:900;color:#33576a;padding:0 2px}
+  .name-box{width:100%;min-height:132px;resize:vertical;padding:9px 11px;border-radius:11px;border:1px solid #cfdfe9;background:#fff;font-size:13.5px;font-weight:700;line-height:1.55;color:#1e293b;font-family:inherit}
+  .name-box:focus{outline:2px solid #47b7e8;outline-offset:1px;border-color:#7cc8ea}
+  .control-head .val.warn{color:#b23c2a}
+  #topPresets .btn,#bottomPresets .btn{flex:1 1 auto}
+
+  /* 매칭 결과 */
+  .match-box{margin-top:12px;background:#fff;border:1px solid #e0edf4;border-radius:16px;padding:11px 13px}
+  .match-box h3{font-family:var(--display);font-weight:400;font-size:15px;margin:0 0 8px;color:#17243a;display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+  .match-box h3 small{font-family:var(--sans);font-size:11px;color:var(--muted);font-weight:800}
+  .match-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .match-row{
+    --c:#0b7a6f;
+    display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1.15fr);align-items:center;gap:8px;
+    padding:4px 8px;border:1px solid #e6f0f4;border-radius:12px;background:#fbfefe;
+    transition:border-color .2s,background .2s;
+  }
+  .match-row.on{border-color:color-mix(in srgb,var(--c) 45%,#ffffff);background:color-mix(in srgb,var(--c) 7%,#ffffff)}
+  .match-top{
+    display:flex;align-items:center;gap:6px;border:0;background:transparent;padding:5px 3px;border-radius:8px;
+    cursor:pointer;font:inherit;font-weight:800;font-size:13px;color:#173a44;text-align:left;min-width:0;
+    overflow-wrap:anywhere;touch-action:manipulation;
+  }
+  .match-top:hover{background:#eefaf8}
+  .match-top .chip-dot{opacity:.3}
+  .match-row.on .match-top .chip-dot{opacity:1}
+  .match-top .mt-name{min-width:0;overflow-wrap:anywhere}
+  .match-arrow{color:#8aa4b5;font-weight:900}
+  .match-res{display:flex;align-items:center;gap:6px;min-width:0;font-size:13px;font-weight:800;color:#173a44;overflow-wrap:anywhere}
+  .match-res .q{color:#9db4c4;font-weight:900}
+  .match-res .pending{color:#9db4c4;font-size:12px;font-weight:700}
+  .match-res.on{color:var(--c)}
+  .match-res .chip-dot{opacity:1}
+
+  @media (max-width:620px){
+    .ladder-toolbar .btn{flex:1 1 auto;padding:9px 10px}
+    .name-box{min-height:104px}
+    .ladder-status{font-size:12px}
+  }
+  @media (max-width:400px){
+    .ladder-board{padding:4px}
+    .ladder-toolbar .btn{font-size:12px;padding:8px 8px}
+  }
+</style>
+</head>
+<body data-tool="ladder-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>공통</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#common" data-crumb-cat data-hub-link>공통</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>사다리타기</b>
+  </nav>
+
+  <section class="tool-head" data-cat="common">
+    <span class="tool-head-ico" aria-hidden="true">🪜</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">공통 · 수업 진행 도구 · 사다리타기·추첨</span>
+      <h1>사다리타기</h1>
+      <p>위 이름과 아래 항목을 줄바꿈으로 붙여넣고 사다리를 그려요. 위 이름을 누르면 그 경로만 색깔 선으로 따라가 도착 항목을 보여 주고, <b>가림막</b>을 켜면 사다리를 가린 채 한 명씩 공개할 수 있습니다.</p>
+    </div>
+  </section>
+
+  <main>
+    <section class="lab" aria-label="사다리타기">
+      <h2 class="lab-title"><span class="num">1</span> 이름과 항목을 정하고 사다리를 그려요</h2>
+      <p class="lab-sub">참가자 수를 고르고 위 이름·아래 항목을 넣은 뒤, 오른쪽 위 이름을 누르면 그 경로만 추적합니다. <b>다시 그리기</b>로 가로줄을 새로 섞을 수 있어요.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><span class="clabel">참가자 수</span><span class="val" id="countOut">6명</span></div>
+            <div class="preset-row" id="countPresets" role="group" aria-label="참가자 수 빠른 선택">
+              <button type="button" data-n="2" aria-pressed="false">2명</button>
+              <button type="button" data-n="4" aria-pressed="false">4명</button>
+              <button type="button" data-n="6" aria-pressed="true">6명</button>
+              <button type="button" data-n="8" aria-pressed="false">8명</button>
+              <button type="button" data-n="10" aria-pressed="false">10명</button>
+            </div>
+            <div class="count-row" style="margin-top:8px">
+              <button type="button" class="step-btn" id="cntMinus" aria-label="참가자 한 명 줄이기">−</button>
+              <input type="number" id="countInput" min="2" max="10" step="1" value="6" inputmode="numeric" aria-label="참가자 수 직접 입력 (2~10명)">
+              <button type="button" class="step-btn" id="cntPlus" aria-label="참가자 한 명 늘리기">+</button>
+              <span class="count-unit" aria-hidden="true">명</span>
+            </div>
+            <p class="hint">2~10명. 참가자 수를 바꾸면 사다리를 새로 그리고 추적 기록을 비웁니다.</p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><label for="topNames">위 이름 (한 줄에 하나)</label><span class="val" id="topCount">6줄</span></div>
+            <textarea id="topNames" class="name-box" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="예)&#10;1번&#10;2번&#10;3번" aria-label="위 이름 목록 입력"></textarea>
+            <div class="btn-row" id="topPresets" style="margin-top:8px">
+              <button type="button" class="btn btn-ghost btn-sm" data-top-preset="turn">번호 1~N</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-top-preset="group">모둠 이름</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-top-preset="example">이름 예시</button>
+            </div>
+            <p class="hint">줄바꿈(또는 쉼표)으로 구분합니다. 여러 명을 한 번에 붙여넣으면 참가자 수가 줄 수에 맞춰 바뀝니다.</p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><label for="bottomNames">아래 항목 (한 줄에 하나)</label><span class="val" id="bottomCount">6줄</span></div>
+            <textarea id="bottomNames" class="name-box" rows="6" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="예)&#10;발표&#10;판서&#10;정리" aria-label="아래 항목 목록 입력"></textarea>
+            <div class="btn-row" id="bottomPresets" style="margin-top:8px">
+              <button type="button" class="btn btn-ghost btn-sm" data-bottom-preset="role">역할</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-bottom-preset="order">발표 순서</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-bottom-preset="prize">상품</button>
+              <button type="button" class="btn btn-ghost btn-sm" data-bottom-preset="penalty">벌칙</button>
+            </div>
+            <p class="hint">위 이름과 아래 항목 수가 같아야 사다리로 하나씩 이어집니다. 예시 버튼으로 바로 채워 볼 수 있어요.</p>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="ladder-toolbar" role="toolbar" aria-label="사다리 조작">
+            <button type="button" class="btn btn-primary btn-sm" id="redrawBtn">🔄 다시 그리기</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="revealAllBtn">⚡ 전체 한 번에 보기</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="blindBtn" aria-pressed="false">🙈 가림막</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="editBtn" aria-pressed="false">✏️ 가로줄 직접 편집</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="clearBtn">🧹 추적 지우기</button>
+          </div>
+
+          <div class="ladder-stage" id="ladderStage">
+            <div class="ladder-board" id="ladderBoard">
+              <div class="ladder-row ladder-top" id="topRow" role="group" aria-label="위 이름 — 누르면 그 경로를 추적합니다"></div>
+              <div class="ladder-mid" id="ladderMid">
+                <svg class="ladder-svg base" id="ladderSvg" width="1000" height="620" viewBox="0 0 1000 620" role="img" aria-label="사다리타기 사다리"></svg>
+                <div class="ladder-blind" id="blindCover" hidden>
+                  <div class="blind-card">
+                    <b><span class="blind-ico" aria-hidden="true">🙈</span> 가림막이 켜져 있어요</b>
+                    <small>위 이름을 누르면 <u>그 경로만</u> 보여요</small>
+                    <small class="blind-progress" id="blindProgress">공개 0 / 6명</small>
+                  </div>
+                </div>
+                <svg class="ladder-svg trace" id="traceSvg" width="1000" height="620" viewBox="0 0 1000 620" aria-hidden="true"></svg>
+              </div>
+              <div class="ladder-row ladder-bottom" id="bottomRow" role="group" aria-label="아래 항목 — 도착한 결과가 표시됩니다"></div>
+            </div>
+            <div class="ladder-status" id="ladderStatus" role="status" aria-live="polite">위 이름을 누르면 그 경로만 색깔 선으로 따라가 도착 항목을 보여 줘요.</div>
+          </div>
+
+          <div class="readout">
+            <div class="stat accent"><small>참가자</small><b id="statPlayers">6명</b></div>
+            <div class="stat"><small>가로줄</small><b id="statRungs">0개</b></div>
+            <div class="stat good"><small>공개</small><b id="statRevealed">0 / 6명</b></div>
+            <div class="stat"><small>가림막</small><b id="statBlind">꺼짐</b></div>
+          </div>
+
+          <div class="match-box">
+            <h3>매칭 결과 <small id="matchCount">0 / 6명 공개</small></h3>
+            <ol class="match-list" id="matchList" aria-label="위 이름과 아래 항목의 매칭 결과"></ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 수업 활용 팁</h2>
+      <ul>
+        <li><b>위 이름</b>을 누르면 그 이름의 경로만 색깔 선으로 따라가 <b>아래 항목</b>에 도착하고, 해당 칸과 <b>매칭 결과</b>가 같은 색으로 표시됩니다. 결과 표의 이름을 눌러도 같은 경로를 추적해요.</li>
+        <li><b>가림막</b>을 켜면 가운데 사다리가 가려져 결과를 미리 볼 수 없습니다. 이때 위 이름을 누르면 <b>그 경로만 가림막 위로</b> 나타나서 한 명씩 스포일러 없이 공개하기 좋습니다.</li>
+        <li><b>다시 그리기</b>는 가로줄을 새로 섞어 그립니다. <b>가로줄 직접 편집</b>을 켜면 칸을 눌러 가로줄을 추가하거나 지울 수 있고, 같은 줄에 이웃한 칸에는 놓을 수 없습니다.</li>
+        <li><b>전체 한 번에 보기</b>는 아직 공개하지 않은 경로를 한 번에 따라가 모든 매칭 결과를 보여 줍니다. <b>추적 지우기</b>는 같은 사다리를 그대로 두고 결과만 숨깁니다.</li>
+        <li>위·아래 목록은 <b>한 줄에 하나씩</b> 붙여넣으면 참가자 수가 줄 수에 자동으로 맞춰집니다(2~10명). <b>역할·발표 순서·상품·벌칙</b> 예시 버튼으로 아래 항목을 바로 채울 수 있어요.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/g1/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g1/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

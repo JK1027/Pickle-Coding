@@ -25,7 +25,21 @@
   var ac = null, master = null, limiter = null, sfxBus = null, musBus = null, drvBus = null;
   var resumeT = 0, vS = 0, vM = 0, MAXS = 22, MAXM = 16;
 
+  /* 첫 사용자 제스처 전에는 AudioContext를 만들지 않는다 — 첫 로드·허브 '바로 도전'
+     (?mode=ta · ?mode=endless)에서 배경음을 바로 켜려다 브라우저 자동재생 경고가
+     콘솔에 찍히던 것을 막는다. 첫 터치·키 입력·unlock()·소리 토글에서 armed가 켜지고,
+     그때 실제 오디오가 준비된다. */
+  var armed = false;
+
   function ensure() {
+    /* armed만으로는 부족하다 — 터치 기기에서는 pointerdown·touchstart 시점에 아직
+       사용자 활성화가 잡히지 않아(활성화는 touchend·pointerup에서) 그 자리에서 만들면
+       경고가 찍힌다. 브라우저가 userActivation을 알려 주면 실제 활성화 뒤에만 만들고,
+       모르는 브라우저는 armed만으로 진행한다. */
+    if (!armed) return null;
+    try {
+      if (global.navigator && global.navigator.userActivation && !global.navigator.userActivation.hasBeenActive) return null;
+    } catch (e0) {}
     if (ac) {
       /* 브라우저가 오디오 장치를 열지 못해도 게임은 그대로 돌아가야 한다 */
       if (ac.state === 'suspended' && Date.now() - resumeT > 800) {
@@ -353,16 +367,19 @@
 
   function toggleEnabled() { return setEnabled(!enabled); }
 
-  /* 첫 터치·클릭·키 입력에서 AudioContext를 깨우고, 그때 시작하려던 음악을 시작한다 */
+  /* 첫 터치·클릭·키 입력에서 AudioContext를 깨우고, 그때 시작하려던 음악을 시작한다.
+     터치 기기는 pointerdown만으로 활성화가 안 잡히는 경우가 있어 pointerup·touchend·click도 듣는다. */
   function arm() {
+    armed = true;
     var c = ensure();
     if (!c || !enabled) return;
     var k = bg.pendingKey;
     if (!k) return;
+    if (c.state !== 'running') return;
     startScene(k);
   }
 
-  function unlock() { ensure(); arm(); }
+  function unlock() { armed = true; ensure(); arm(); }
 
   /* 상태 점검용 — 소리 크기나 화면에는 영향이 없다 */
   function debugState() {
@@ -379,7 +396,7 @@
     };
   }
 
-  ['pointerdown', 'mousedown', 'touchstart', 'keydown'].forEach(function (ev) {
+  ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach(function (ev) {
     try { global.addEventListener(ev, arm, { passive: true }); }
     catch (e) { global.addEventListener(ev, arm, false); }
   });
@@ -412,7 +429,7 @@
     setEnabled: core.setEnabled,
     toggle: function () {
       var on = core.toggle();
-      if (on) SFX.play('click');
+      if (on) { armed = true; SFX.play('click'); }
       return on;
     },
     music: core.music,

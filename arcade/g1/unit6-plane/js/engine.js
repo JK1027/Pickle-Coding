@@ -618,14 +618,43 @@
   }
 
   /* ------------------------------------------------------------------ 건설 */
+  /* 건설·업그레이드 뒤 한 걸음 물러서기 — 방이 가려지지 않게 하되, 옆 터의
+     게이지 반경(0.30u)·안내 반경(0.32u) 안으로 옮겨지지 않게 한다.
+     (예전엔 늘 아래로 밀어서, 넓은 화면에서 윗쪽 방을 지으면 감시탑 터 안에
+      서게 되어 가만히 있어도 감시탑 문제가 저절로 열렸다) */
   function stepBack(plot) {
     if (!S || !plot) return;
     var p = S.player;
-    /* 터 반경(0.30u)·재무장 경계(0.34u) 밖까지 물러서게 — 방을 지은 뒤 바로 발을 떼어
-       '한 번 더 서면 업그레이드' 안내와 실제 게이지가 어긋나지 않게 */
-    var ny = p.y + view.u * 0.36;
-    var maxY = view.cy + view.ry * 0.98;
-    p.y = Math.min(ny, maxY);
+    var D = view.u * 0.36;
+    var safeD = view.u * 0.33;
+    var ox = plot.x - view.cx, oy = plot.y - view.cy;
+    var outA = Math.atan2(oy, ox);          /* 쉘터 바깥쪽 방향 */
+    var cands = [outA];
+    for (var a = 0; a < 72; a++) cands.push(-Math.PI / 2 + a * Math.PI / 36);   /* 5° 간격 */
+    var best = null, bestScore = -9;
+    for (var c = 0; c < cands.length; c++) {
+      var nx = plot.x + Math.cos(cands[c]) * D, ny = plot.y + Math.sin(cands[c]) * D;
+      var ex = (nx - view.cx) / view.rx, ey = (ny - view.cy) / view.ry;
+      if (Math.hypot(ex, ey) > 1.02) continue;                       /* 필드 밖 */
+      if (Math.hypot(nx - view.cx, ny - view.cy) < view.u * 0.62) continue;  /* 쉘터 바닥 위 */
+      var minOther = 1e9;
+      for (var k = 0; k < S.plots.length; k++) {
+        var q = S.plots[k];
+        if (q === plot) continue;
+        var dq = Math.hypot(q.x - nx, q.y - ny);
+        if (dq < minOther) minOther = dq;
+      }
+      if (minOther < safeD) continue;
+      var score = Math.cos(cands[c] - outA);   /* 바깥쪽일수록 좋은 자리 */
+      if (score > bestScore) { bestScore = score; best = { x: nx, y: ny }; }
+    }
+    if (best) {
+      p.x = best.x; p.y = best.y;
+    } else {
+      var limitY = view.cy + view.ry * 0.98;
+      p.y = Math.min(p.y + D, limitY);
+      if (p.y === limitY) p.x = Math.max(view.cx - view.rx * 0.96, Math.min(view.cx + view.rx * 0.96, p.x));
+    }
     p.vx = 0; p.vy = 0; p.target = null;
   }
 
@@ -705,9 +734,7 @@
     } else {
       SFX.play('bossHit');
       el.boss_hp.textContent = hearts(S.boss.hp, '♥');
-      later(1.3, function () {
-        if (S && S.boss && S.boss.on && S.phase === 'run' && !S.mission) openMission(-1, 'boss');
-      });
+      S.boss.askT = 1.3;   /* 다음 질문 예약 — 미션이 열려 있으면 닫힌 뒤 이어서 묻는다 */
     }
     syncHud();
   }
@@ -715,7 +742,10 @@
   function spawnBoss() {
     if (!S || S.boss) return;
     var g = curStage().goal;
-    S.boss = { on: true, hp: g.boss || 3, maxHp: g.boss || 3, x: view.cx, y: view.cy - view.ry * 0.62, flash: 0, atk: 0, t: 0, dying: false };
+    /* 넓은 화면(1280·1920·768)은 보스가 등장 자리에서 바로 공격 반경 안이라, 첫 질문을
+       보기도 전에 하트가 깎였다. 첫 공격까지 한 박자(3.6·2.8초)를 두고, 질문은 askT로
+       예약해 다른 미션이 열려 있으면 닫힌 뒤 반드시 이어서 묻는다. */
+    S.boss = { on: true, hp: g.boss || 3, maxHp: g.boss || 3, x: view.cx, y: view.cy - view.ry * 0.62, flash: 0, atk: level === 1 ? 3.6 : 2.8, askT: 1.1, t: 0, dying: false };
     el.boss_tag.classList.add('on');
     el.boss_hp.textContent = hearts(S.boss.hp, '♥');
     /* 등장 문구는 킹이 멈출 자리 바로 아래에 — 스프라이트 얼굴을 가리지 않게 */
@@ -723,15 +753,12 @@
     addText(view.cx, yEnd + view.u * 0.085, '슬라임 킹 등장!', '#b33049', 16);
     SFX.play('bossSpawn');
     view.shake = 14;
-    later(1.1, function () { if (S && S.boss && S.boss.on && S.phase === 'run' && !S.mission) openMission(-1, 'boss'); });
   }
 
-  /* 보스전 재개 — 틀렸거나 건너뛰어도 몇 초 뒤 다시 물어본다 */
+  /* 보스전 재개 — 틀렸거나 건너뛰어도 몇 초 뒤 다시 물어본다 (update의 askT가 묻는다) */
   function bossRetry(delay) {
-    later((delay || 1500) / 1000, function () {
-      if (!S || !S.boss || !S.boss.on || S.phase !== 'run' || S.mission || screen !== 'play') return;
-      openMission(-1, 'boss');
-    });
+    if (!S || !S.boss || !S.boss.on) return;
+    S.boss.askT = Math.max(0.05, (delay || 1500) / 1000);
   }
 
   function checkGoal() {
@@ -890,6 +917,13 @@
     if (!S || S.phase === 'clear') { if (S) render(dtReal); return; }
     if (run) run.activeMs += dtReal;        /* 일시정지 시간은 플레이 타임에 넣지 않는다 */
     runTimers(dtReal);
+    /* 보스 질문 예약 — 다른 미션(방 업그레이드 등)이 열려 있으면 그동안 멈춰 있다가,
+       미션이 닫히면 반드시 다시 묻는다. 예전엔 예약 타이머가 한 번만 돌아
+       그 사이 다른 미션이 열리면 보스 질문이 영영 오지 않았다(스테이지 5 진행 불가). */
+    if (S.boss && S.boss.on && !S.boss.dying && S.phase === 'run' && !S.mission && S.boss.askT > 0) {
+      S.boss.askT -= dtReal;
+      if (S.boss.askT <= 0) { S.boss.askT = 0; openMission(-1, 'boss'); }
+    }
     var m = S.mission;
     var target = m ? (m.kind === 'boss' ? 0.45 : 0.18) : 1;
     S.timeScale += (target - S.timeScale) * Math.min(1, dtReal * 7);
@@ -1677,12 +1711,17 @@
       g.stroke();
       g.restore();
 
-      // 중심각 라벨
+      // 중심각 라벨 — 풀밭·플레이어 위에서도 읽히게 흰 테두리를 두른다
       g.save();
-      g.font = '800 ' + Math.max(8, view.u * 0.042) + 'px Pretendard, system-ui, sans-serif';
+      g.font = '800 ' + Math.max(9, view.u * 0.045) + 'px Pretendard, system-ui, sans-serif';
       g.textAlign = 'center';
+      g.lineJoin = 'round';
+      g.lineWidth = Math.max(3, view.u * 0.017);
+      g.strokeStyle = 'rgba(255,255,255,0.92)';
+      var degLbl = '중심각 ' + (pl.towerDeg || 120) + '°';
+      g.strokeText(degLbl, bx, by + view.u * 0.075);
       g.fillStyle = '#8a6100';
-      g.fillText('중심각 ' + (pl.towerDeg || 120) + '°', bx, by + view.u * 0.075);
+      g.fillText(degLbl, bx, by + view.u * 0.075);
       g.restore();
     }
   }
@@ -1957,11 +1996,12 @@
     var sides = S.platform.sides;
     el.side_progress.innerHTML =
       '<div class="pk-prog-top"><b>' + sides + '</b><span>각형 쉘터</span></div>' +
-      '<div class="pk-dots">' +
+      /* 스테이지 점은 캠페인에만 — 타임어택·무한에는 단계가 없다 */
+      (mode === 'campaign' ? '<div class="pk-dots">' +
       stageList().map(function (s, i) {
         var cls = i < S.stageIdx ? 'done' : (i === S.stageIdx ? 'on' : '');
         return '<i class="' + cls + '"></i>';
-      }).join('') + '</div>' +
+      }).join('') + '</div>' : '') +
       '<div class="pk-stat"><span>지은 방</span><b>' + builtRooms() + '<small>채</small></b></div>' +
       '<div class="pk-stat"><span>감시탑</span><b>' + builtTowers() + '<small>기</small></b></div>' +
       '<div class="pk-stat"><span>한 내각</span><b>' + Math.round((sides - 2) * 180 / sides) + '<small>°</small></b></div>';
@@ -2015,13 +2055,20 @@
     if (S.mission) t = S.mission.kind === 'boss' ? '슬라임 킹 — 정답을 고르면 타격!'
       : (S.mission.kind === 'tower' ? '정답을 고르면 감시탑 탐조등이 그 각도로 열립니다'
         : (S.mission.kind === 'upgrade' ? '정답을 고르면 방이 업그레이드됩니다' : '정답을 고르면 방이 완성됩니다'));
+    /* 보스전 — 질문 사이에 잠깐 비는 순간에도 '빈 터에 서기' 대신 보스 안내를 보여 준다 */
+    else if (mode === 'campaign' && S.boss && S.boss.on && !S.boss.dying) t = '슬라임 킹 — 정답을 고르면 방어막을 발사!';
     else if (mode === 'campaign') {
       var g = curStage().goal;
       var near = nearestPlot();
       if (near && near.gauge > 0.02) t = '건설 중… 손을 떼지 말고 서 있으세요';
+      else if (near && !near.armed) {
+        /* 방금 지었거나 틀려서 잠긴 터 — 한 발 물러났다가 다시 서야 게이지가 찬다 */
+        if (near.kind === 'tower') t = near.built ? '감시탑 가동 중 — 탐조등이 슬라임을 막아요' : '한 발 물러났다가 다시 서면 재도전!';
+        else if (near.built) t = near.level >= 3 ? '방 Lv.3 — 최고 등급이에요' : '한 발 물러났다가 다시 서면 업그레이드!';
+        else t = '한 발 물러났다가 다시 서면 재도전!';
+      }
       else if (near && near.built) t = near.kind === 'tower' ? '감시탑 가동 중 — 탐조등이 슬라임을 막아요'
         : (near.level >= 3 ? '방 Lv.3 — 최고 등급이에요' : '한 번 더 서면 업그레이드');
-      else if (near && !near.armed && near.kind === 'room') t = '한 발 물러났다가 다시 서면 재도전!';
       else if (near && near.kind === 'tower' && !towersOpen()) t = '감시탑은 4단계에서 열려요';
       else t = '<span class="pl">목표</span> 방 ' + builtRooms() + '/' + g.rooms + (g.towers ? ' · 감시탑 ' + builtTowers() + '/' + g.towers : '') + (g.boss ? ' · 보스' : '') + ' — 빈 터에 서기';
     } else if (mode === 'timeattack') {
@@ -2413,6 +2460,13 @@
         else newRun('campaign', i, pendingCarry);
         return;
       }
+      /* 조작 안내의 'Enter 시작 · 다음' — 클리어 화면에서도 Enter로 다음 스테이지·리포트로 */
+      if (screen === 'clear' && k === 'enter') {
+        e.preventDefault();
+        if (!navGo()) return;
+        if (el.btn_clear_next) el.btn_clear_next.click();
+        return;
+      }
       if (screen !== 'play' || !S || paused) return;
       if (S.mission) {
         var n = parseInt(k, 10);
@@ -2589,6 +2643,11 @@
     el.help.addEventListener('click', function (e) { if (e.target === el.help) closeHelp(); });
 
     el.btn_sound.textContent = SFX.enabled() ? '🔊' : '🔇';
+    /* 첫 로드 타이틀 화면도 배경음을 준비 — 제스처 전이라 소리는 첫 터치·키 입력에서 깨어난다 */
+    if (SFX.music) SFX.music('title');
+
+    /* 창이 비활성화되면(Alt+Tab) keyup을 놓칠 수 있어 눌린 이동 키를 비운다 */
+    window.addEventListener('blur', function () { if (S) S.keys = {}; });
 
     window.addEventListener('resize', function () {
       if (screen === 'play') layout();

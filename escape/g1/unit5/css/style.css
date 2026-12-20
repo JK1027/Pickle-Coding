@@ -1699,6 +1699,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .inv-slot, .stage.scene-fit .inventory .inv-slot { height: 44px; min-width: 44px; }
   .opt, .opt-list.compact .opt { min-height: 44px; padding: 12px 13px; }
   .close-x { width: 44px; height: 44px; display: grid; place-items: center; }
+  .intro-btn { min-height: 44px; }
   .toggle { min-height: 44px; }
   .gm-nudge { min-height: 44px; min-width: 44px; padding: 8px 12px; }
   .gm-chip { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 8px 10px; }

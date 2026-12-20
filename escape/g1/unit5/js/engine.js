@@ -2994,6 +2994,10 @@
     let solvedMirror = false;
     const btn = submitButton("거울 세우기");
     actionsRow(body, btn);
+    /* 각도를 직접 입력하고 Enter — 옆에 있는 '거울 세우기'를 누르지 않아도 제출 */
+    dial.num.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); if (!btn.disabled) btn.click(); }
+    });
 
     let fieldBox = null;
     function showFields() {

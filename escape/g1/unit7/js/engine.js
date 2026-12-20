@@ -718,7 +718,9 @@
     addObs($("guideFab"), 4);
 
     const tagObs = obsT.slice();
+    const placed = [];
 
+    /* 1단계 — 버튼(원) 자리. 앞서 놓인 핫스팟도 장애물로 두어 포개지지 않게 한다. */
     Array.prototype.forEach.call(box.children, (btn) => {
       const h = btn.offsetHeight || 44, w = btn.offsetWidth || 44;
       const tag = btn.querySelector(".tag");
@@ -769,12 +771,19 @@
       const nx = Math.round(best.x), ny = Math.round(best.y);
       btn.style.left = nx + "px";
       btn.style.top = ny + "px";
-      /* 놓은 버튼도 다음 버튼에게는 장애물이다 — 낮은 가로 화면에서 두 물건이 포개지지 않게 */
-      obs.push({ x: nx - w / 2 - 2, y: ny - h / 2 - 2, w: w + 4, h: h + 4 });
-      /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 라벨에 가리지 않는 자리 */
+      /* 이미 놓인 핫스팟도 장애물로 — 좁은 화면에서 두 버튼이 포개지지 않게 비켜난다 */
+      obs.push({ x: nx - w / 2, y: ny - h / 2, w, h });
+      tagObs.push({ x: nx - w / 2 - 8, y: ny - h / 2 - 8, w: w + 16, h: h + 16 });
+      /* 라벨은 모든 원이 놓인 뒤 2단계에서 — 라벨이 다른 핫스팟 원을 덮지 않게 */
+      placed.push({ btn, nx, ny, w, h, tagW, tagH });
+    });
+
+    /* 2단계 — 라벨. 원들이 다 자리 잡은 뒤에 놓아, 라벨이 다른 핫스팟을 덮지 않게 한다. */
+    placed.forEach(({ btn, nx, ny, w, h, tagW, tagH }) => {
+      /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 라벨·다른 원에 가리지 않는 자리 */
       if (tagW && tagH) {
         const marks = ["tag-up", "tag-right", "tag-left"];
-        const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
+        const inView = (r) => r.x >= 0 && r.x + r.w <= W && r.y >= 0 && r.y + r.h <= H;
         const area = (r) => {
           let sum = 0;
           for (let i = 0; i < tagObs.length; i++) {
@@ -785,12 +794,23 @@
           }
           return sum;
         };
+        /* 기본 4방향(아래·위·오른쪽·왼쪽)이 막히면 같은 방향에서 16px 옆으로 비켜 본다.
+           비킨 자리는 CSS 클래스 대신 라벨의 margin으로 옮긴다(호버 연출은 transform이라 따로 논다). */
+        const SH = 16;
         const cands = [
-          { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
-          { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
-          { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
-          { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
-        ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
+          { cls: "", dx: 0, dy: 0, r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
+          { cls: "tag-up", dx: 0, dy: 0, r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
+          { cls: "tag-right", dx: 0, dy: 0, r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
+          { cls: "tag-left", dx: 0, dy: 0, r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } },
+          { cls: "", dx: -SH, dy: 0, r: { x: nx - tagW / 2 - SH, y: ny + h / 2 + 8, w: tagW, h: tagH } },
+          { cls: "", dx: SH, dy: 0, r: { x: nx - tagW / 2 + SH, y: ny + h / 2 + 8, w: tagW, h: tagH } },
+          { cls: "tag-up", dx: -SH, dy: 0, r: { x: nx - tagW / 2 - SH, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
+          { cls: "tag-up", dx: SH, dy: 0, r: { x: nx - tagW / 2 + SH, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
+          { cls: "tag-right", dx: 0, dy: -SH, r: { x: nx + w / 2 + 8, y: ny - tagH / 2 - SH, w: tagW, h: tagH } },
+          { cls: "tag-right", dx: 0, dy: SH, r: { x: nx + w / 2 + 8, y: ny - tagH / 2 + SH, w: tagW, h: tagH } },
+          { cls: "tag-left", dx: 0, dy: -SH, r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2 - SH, w: tagW, h: tagH } },
+          { cls: "tag-left", dx: 0, dy: SH, r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2 + SH, w: tagW, h: tagH } }
+        ].map((c) => ({ cls: c.cls, dx: c.dx, dy: c.dy, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
         let pick = null;
         for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
         if (pick === null) {
@@ -798,7 +818,13 @@
           cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
         }
         marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
-        if (pick && pick.a === 0) tagObs.push(pick.r);
+        const tagEl = btn.querySelector(".tag");
+        if (tagEl) {
+          tagEl.style.marginLeft = pick.dx ? pick.dx + "px" : "";
+          tagEl.style.marginTop = pick.dy ? pick.dy + "px" : "";
+        }
+        /* 라벨은 reveal·호버 때 2px씩 움직인다 — 다음 라벨은 그만큼(2px) 여유를 두고 견준다 */
+        if (pick) tagObs.push({ x: pick.r.x - 2, y: pick.r.y - 2, w: pick.r.w + 4, h: pick.r.h + 4 });
       } else {
         btn.classList.remove("tag-up", "tag-right", "tag-left");
       }
@@ -1275,12 +1301,28 @@
     body.appendChild(lead);
 
     /* 현장에서 확인한 핵심 단서를 장치 앞에서 다시 볼 수 있게 모아 두기 */
+    /* 현장 단서의 found 문장은 이름으로 시작한다("바닥의 평면 그림자 — …").
+       보드에는 이름을 따로 찍으므로, 머리말이 이름과 겹치면 이름 부분을 떼고 본문만 보여 준다. */
+    const clueRest = (h) => {
+      const f = String(h.found || "");
+      if (!f) return "";
+      const sep = f.search(/\s+[—–-]\s+/);
+      const lead = sep >= 0 ? f.slice(0, sep) : f;
+      const rest = sep >= 0 ? f.slice(sep).replace(/^\s+[—–-]\s+/, "") : "";
+      const norm = (t) => String(t || "").replace(/°/g, "도").replace(/\s+/g, "");
+      const lab = norm(h.label);
+      const leadN = norm(lead);
+      const tokens = lead.split(/\s+/).filter(Boolean);
+      const dup = !!leadN && (lab.includes(leadN) || leadN.includes(lab)
+        || (tokens.length > 1 && tokens.every((t) => lab.includes(norm(t)))));
+      return dup && rest ? rest : f;
+    };
     const foundClues = clueHotspots(room).filter((h) => progressFound(h.id));
     if (foundClues.length) {
       const board = document.createElement("div");
       board.className = "clue-board";
       board.innerHTML = `<div class="cb-head">현장에서 확인한 단서<span>${foundClues.length}</span></div>`
-        + foundClues.map((h) => `<div class="cb-item"><b>${esc(h.label)}</b><span>${esc(h.found || "")}</span></div>`).join("");
+        + foundClues.map((h) => `<div class="cb-item"><b>${esc(h.label)}</b><span>${esc(clueRest(h))}</span></div>`).join("");
       body.appendChild(board);
     }
 
@@ -3907,6 +3949,9 @@
       }
     }
     pourBtn.addEventListener("click", () => {
+      /* 붓기 버튼은 .btn-primary라 공통 클릭 처리의 피드백 지우기를 건너뛴다 —
+         "먼저 세 번 부어 봐요" 같은 옛 안내가 물을 붓고 난 뒤에도 남지 않게 여기서 지운다 */
+      clearFeedback();
       if (scoops >= need) {
         Sound.sfx.wrong();
         wrap.classList.add("overflow");
@@ -3933,10 +3978,11 @@
       q.textContent = pz.promptLine;
       body.appendChild(q);
     }
-    const fbHost = feedbackHost(body);
     buildFields(body, pz.fields);
     const btn = submitButton("검산하기");
     actionsRow(body, btn);
+    /* 피드백은 검산 버튼 아래에 — 폰에서 버튼이 하단에 고정돼 있어도 오답 안내가 버튼 뒤에 숨지 않게 */
+    const fbHost = feedbackHost(body);
     btn.addEventListener("click", () => {
       if (scoops < need) {
         Sound.sfx.wrong();

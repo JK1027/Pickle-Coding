@@ -1751,10 +1751,12 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 }
 
 
-/* 퍼즐 모달이 길어져도 검산 버튼이 화면 안에 남도록 — 단서 보드는 접어 둔다 */
-.puzzle-card .clue-board { max-height: 126px; overflow-y: auto; }
+/* 단서 보드 — 단서가 네 곳이라 좁은 스크롤 상자에 가두면 마지막 단서가 숨는다.
+   모달 카드 전체가 스크롤되고(모바일은 검산 버튼이 하단 고정) 보드는 펼쳐 두어 네 줄이 한눈에 들어오게 한다.
+   다만 높이가 아주 낮은 화면(가로로 눕힌 폰 등)에서는 접어 스크롤한다. */
+.puzzle-card .clue-board { max-height: none; overflow-y: visible; }
 @media (max-height: 760px) {
-  .puzzle-card .clue-board { max-height: 88px; }
+  .puzzle-card .clue-board { max-height: 88px; overflow-y: auto; }
   .diag-svg { max-width: 246px; }
   .sector-svg { max-width: 246px; }
   .uv-stage { height: 168px; }

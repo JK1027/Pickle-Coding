@@ -43,6 +43,7 @@
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
+  let pendingLockTimer = null; /* 세 번 연속 오답 뒤 잠깐 뒤에 뜨는 잠금 — 퍼즐을 닫으면 취소한다 */
   const tr = { timers: [], busy: false };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
@@ -109,6 +110,10 @@
   function openModal(id) {
     const m = $(id);
     if (!m) return;
+    /* 모달 카드는 같은 DOM을 다시 쓴다 — 이전에 열었을 때 내려 둔 스크롤이 남으면
+       다음 퍼즐이 제목·지문을 지나친 채로 열린다. 열 때마다 맨 위부터 보여 준다. */
+    const card = m.querySelector(".modal-card");
+    if (card) card.scrollTop = 0;
     m.classList.add("open");
     Sound.sfx.open();
     const focusable = m.querySelector("input, button:not(.close-x)");
@@ -119,6 +124,8 @@
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
     Sound.sfx.close();
+    /* 퍼즐을 닫았으면 예약된 연속 오답 잠금도 취소한다 — 방 화면 위에 잠금 덮개가 뒤늦게 뜨지 않게 */
+    if (el.id === "puzzleModal") { clearTimeout(pendingLockTimer); pendingLockTimer = null; }
     /* 닫는 순간 잠금 표시가 남아 화면을 덮지 않게 — 덮개와 pointer-events 잠금을 함께 푼다 */
     const lock = document.querySelector(".pz-lock");
     if (lock) lock.remove();
@@ -1131,7 +1138,14 @@
     const hot = p.wrongStreak[room.id] >= 3;
     if (hot) p.wrongStreak[room.id] = 0;
     save();
-    if (hot) setTimeout(() => lockBriefly($("puzzleBody")), 1500);
+    if (hot) {
+      clearTimeout(pendingLockTimer);
+      pendingLockTimer = setTimeout(() => {
+        pendingLockTimer = null;
+        if (!$("puzzleModal").classList.contains("open")) return; /* 그사이 퍼즐을 닫았으면 잠그지 않는다 */
+        lockBriefly($("puzzleBody"));
+      }, 1500);
+    }
   }
   function resetStreak(room) {
     const p = prog();
@@ -1142,6 +1156,7 @@
      카드 안에 넣으면 transform 때문에 화면 기준 위치가 어긋나므로 body에 붙인다. */
   function lockBriefly(bodyEl) {
     if (!bodyEl || !bodyEl.isConnected) return;
+    if (!$("puzzleModal").classList.contains("open")) return; /* 퍼즐 밖(방 화면)에서는 잠그지 않는다 */
     if (document.querySelector(".pz-lock")) return;
     const wrap = document.createElement("div");
     wrap.className = "pz-lock";
@@ -2064,7 +2079,8 @@
         bar.style.height = h + "%";
       });
       const factor = origin < maxVal ? (maxVal - origin) / Math.max(1, 250 - origin) : 0;
-      readout.innerHTML = `세로축 ${origin}부터 · 300일 막대와 250일 막대의 높이 차이 <b>×${factor.toFixed(1)}</b>${origin === 0 ? " (원래 차이)" : origin <= 5 ? " (아직 0이 아님)" : " (과장)"}`;
+      /* 배율과 상태 문구를 한 묶음으로 둔다 — 좁은 화면에서 ‘×6.0’과 ‘(과장)’이 줄 사이로 갈라지지 않게 */
+      readout.innerHTML = `세로축 ${origin}부터 · 300일 막대와 250일 막대의 높이 차이 <span class="ax-factor"><b>×${factor.toFixed(1)}</b>${origin === 0 ? " (원래 차이)" : origin <= 5 ? " (아직 0이 아님)" : " (과장)"}</span>`;
       chart.classList.toggle("clear", origin === 0);
       if (range && Number(range.value) !== origin) range.value = origin;
       if (numInput && numInput.value !== String(origin)) numInput.value = String(origin);
@@ -2081,7 +2097,9 @@
         showAfter();
       } else if (pz.nearTrap && origin > 0 && origin <= pz.nearTrap && !nearShown) {
         nearShown = true;
-        setFeedback(body, "dogyeong", "0과 0에 가까운 수는 달라. 1은 0이 아니야.");
+        /* 1이든 2든 함정 범위 안의 실제 값과 어긋나지 않게 퍼즐의 오답 문구를 쓴다 */
+        const w = pz.wrong || { who: "dogyeong", text: "0과 0에 가까운 수는 달라. 축의 시작은 0이어야 해." };
+        setFeedback(body, w.who, w.text);
       }
     }
 

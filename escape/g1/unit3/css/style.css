@@ -217,7 +217,7 @@ a { color: var(--amber); }
 .title-lead {
   font-family: var(--serif);
   font-size: clamp(14.5px, 1.6vw, 17.5px);
-  color: #ddd3c2; max-width: 32em; margin: 0 0 8px;
+  color: #ddd3c2; max-width: 36em; margin: 0 0 8px;
   text-shadow: 0 2px 14px rgba(0,0,0,.85);
   word-break: keep-all;
   overflow-wrap: break-word;
@@ -921,6 +921,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 /* 설정 */
 .settings-block { margin-bottom: 16px; }
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 13px; color: var(--dim); border-bottom: 1px solid rgba(234,226,212,.06); }
+.settings-row[hidden] { display: none; }
 .settings-row:last-child { border-bottom: 0; }
 .settings-row input[type="range"] { width: 150px; accent-color: var(--amber); }
 .settings-row .vol-val { min-width: 38px; text-align: right; font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
@@ -1220,6 +1221,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .modal-actions { position: sticky; bottom: 0; background: linear-gradient(0deg, #081116 70%, transparent); padding-top: 8px; }
   .puzzle-actions, .puzzle-controls { position: sticky; bottom: 0; background: linear-gradient(0deg, #081116 70%, transparent); padding: 10px 0 2px; }
   .puzzle-actions .btn-primary, .puzzle-controls .btn-primary { flex: 1; min-width: 0; }
+  /* 피드백·입력 칸으로 스크롤할 때 아래에 붙은 제출 버튼 자리를 남겨 둔다 */
+  #puzzleModal .modal-card { scroll-padding-bottom: 88px; }
 
   .field-grid { grid-template-columns: repeat(2, 1fr); }
   .field input { font-size: 15px; padding: 9px 10px; }
@@ -1405,6 +1408,8 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 .stage.scene-fit .nav-tip { display: none; }
 .stage.scene-fit .bg-layer { transform: none; }
 .stage.scene-fit .guide-fab { bottom: calc(var(--dlg-h, 132px) + 104px); right: 10px; }
+/* 좁은 세로 화면에서는 방 아래 모서리 라벨(예: S2R4 ‘새벽 계단’)과 ‘대화 다시 보기’ 단추가 맞닿지 않게 조금 내린다 */
+@media (max-width: 720px) { .stage.scene-fit .guide-fab { bottom: calc(var(--dlg-h, 132px) + 96px); } }
 .stage.scene-fit .standing {
   top: auto;
   bottom: calc(var(--dlg-h, 132px) + 2px);
@@ -1450,8 +1455,8 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   /* 낮은 가로 화면 — 소지품을 가로 한 줄로 압축해 장면과 라벨 자리를 비운다 */
   .inventory {
     flex-direction: row; align-items: center; gap: 6px;
-    right: 54px; top: 50%; transform: translateY(-50%);
-    width: auto; max-width: 220px; padding: 5px 7px;
+    right: auto; left: 8px; top: calc(var(--hud-h, 87px) + 6px); bottom: auto; transform: none;
+    width: auto; max-width: calc(100% - 150px); padding: 5px 7px;
   }
   .inventory .inv-head { flex-direction: column; gap: 0; padding: 0 2px; }
   .inventory .inv-kicker { display: none; }
@@ -1475,4 +1480,5 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
     padding: 8px 0 2px; margin-top: 0;
   }
   .modal-actions { margin-top: 10px; }
+  #puzzleModal .modal-card { scroll-padding-bottom: 72px; }
 }

@@ -1937,7 +1937,11 @@
     }
     function tilt() {
       if (isLevel()) return 0;
-      return leftOps.length > rightOps.length ? -7 : 7;
+      /* 추를 덜어 낸 쪽이 가벼워져 위로 뜬다 — 양쪽 값을 x의 참값(target)에서 견주어 무거운 쪽이 내려간다.
+         (rotate(+)는 오른쪽이, rotate(-)는 왼쪽이 내려간다) */
+      const lv = left.x * pz.target + left.num;
+      const rv = right.x * pz.target + right.num;
+      return lv > rv ? -7 : 7;
     }
     function chips(side) {
       let html = "";

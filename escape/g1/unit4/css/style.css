@@ -1247,7 +1247,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .letter, .password-card, .ending-note, .true-note { padding: 16px; }
   .pc-code { font-size: 26px; letter-spacing: .1em; }
   .end-actions .btn-primary, .end-actions .btn-ghost { flex: 1 1 100%; }
-  .toasts { top: 76px; width: 92%; }
+  /* 알림은 HUD 아래 한 줄로 붙은 소지품·장치 버튼 줄을 비켜 장면 위 빈 자리에 띄운다 */
+  .toasts { top: calc(var(--hud-h, 87px) + 66px); width: 92%; }
 }
 
 @media (max-width: 420px) {

@@ -139,13 +139,13 @@
     const s = total % 60;
     return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
   }
-  function toast(text, kind = "") {
+  function toast(text, kind = "", ms = 2800) {
     const box = $("toasts");
     const el = document.createElement("div");
     el.className = "toast " + kind;
     el.textContent = text;
     box.appendChild(el);
-    setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2800);
+    setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, ms);
   }
   function openModal(id) {
     const m = $(id);
@@ -918,6 +918,12 @@
     state.heldItem = state.heldItem === id ? null : id;
     renderInventory();
     Sound.sfx.click();
+    /* 모바일에서는 소지품 설명 칸(inv-desc)이 숨겨져 있다 — 손에 들 때 이름·설명·사용 안내를
+       알림으로 보여 준다 (데스크톱은 inv-desc가 그대로 보인다) */
+    if (state.heldItem === id && window.matchMedia && window.matchMedia("(max-width: 720px)").matches) {
+      const d = itemDef(id);
+      toast(`${d.name} — ${d.desc} 방 안의 물건을 누르면 씁니다.`, "", 4800);
+    }
   }
   function renderInventory(pulseId) {
     const box = $("inventory");
@@ -1547,11 +1553,13 @@
         clearFeedback();
       });
       input.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          const b = container.querySelector(".puzzle-actions .btn-primary");
-          if (b) b.click();
-        }
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        /* 제출 버튼은 mountActions()가 시트 바닥(#puzzle-footer)으로 옮겨 두었다 —
+           container 안에서만 찾으면 Enter가 먹통이 된다 */
+        const card = input.closest(".modal-card");
+        const b = card && card.querySelector(".puzzle-footer .btn-primary, .puzzle-actions .btn-primary");
+        if (b && !b.disabled) b.click();
       });
       wrap.appendChild(input);
       grid.appendChild(wrap);
@@ -2503,6 +2511,13 @@
       fallback.innerHTML = '<span class="dim">직접 입력</span><label>x <input type="text" inputmode="text" maxlength="4" placeholder="숫자만" aria-label="x 좌표"></label><label>y <input type="text" inputmode="text" maxlength="4" placeholder="숫자만" aria-label="y 좌표"></label>';
       fallback.querySelectorAll("input").forEach((i) => {
         i.addEventListener("input", () => { i.value = cleanNumText(i.value, false); });
+        i.addEventListener("keydown", (e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          const card = i.closest(".modal-card");
+          const b = card && card.querySelector(".puzzle-footer .btn-primary, .puzzle-actions .btn-primary");
+          if (b && !b.disabled) b.click();
+        });
       });
     }
     const btn = submitButton(isPick ? "이 점 찍기" : "이 좌표에 찍기");
@@ -3214,13 +3229,30 @@
       Sound.sfx.click();
       save();
     });
-    $("startBtn").addEventListener("click", () => {
+    const beginNewStage1 = () => {
       const name = ($("playerName").value || "").trim();
       state.name = name || "강태오";
       Sound.unlockAudio();
       applySound();
       startStage(1);
+    };
+    $("startBtn").addEventListener("click", () => {
+      /* 1단계 기록이 남아 있으면 한 번 더 확인 — 큰 버튼을 잘못 눌러 이어하기 기록이 지워지지 않게 */
+      const p1 = prog(1);
+      const hasStage1 = Object.keys(p1.solved).length > 0 || p1.room > 0 || Object.keys(p1.found).length > 0;
+      if (hasStage1 && !stageComplete(1)) {
+        const sd1 = GAME.stages[1];
+        const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
+        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "강태오"} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        openModal("restartModal");
+        /* 첫 초점은 '새로 시작'이 아니라 '이어하기'에 둔다 */
+        setTimeout(() => { try { $("restartContinueBtn").focus({ preventScroll: true }); } catch (e) {} }, 140);
+        return;
+      }
+      beginNewStage1();
     });
+    if ($("restartContinueBtn")) $("restartContinueBtn").addEventListener("click", () => { closeModal("restartModal"); continueGame(); });
+    if ($("restartNewBtn")) $("restartNewBtn").addEventListener("click", () => { closeModal("restartModal"); beginNewStage1(); });
     $("continueBtn").addEventListener("click", continueGame);
     $("endingBtn").addEventListener("click", () => {
       Sound.sfx.click();
@@ -3388,7 +3420,16 @@
         if (intro.active) { endIntro(true); return; }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
-        if (!$("dialogue").classList.contains("hidden")) hideDialogue();
+        if (!$("dialogue").classList.contains("hidden")) {
+          /* Esc = 대사 건너뛰기. 뒤에 이어질 동작(해설·마지막 엔딩 전환)이 있으면
+             클릭으로 끝까지 넘긴 것과 같게 그 동작을 이어 준다 — 해설·엔딩이 빠지지 않게 */
+          if (dialogueState.onDone) {
+            clearInterval(dialogueState.timer);
+            dialogueState.typing = false;
+            dialogueState.queue = [];
+            finishDialogue();
+          } else hideDialogue();
+        }
         return;
       }
       if (anyModalOpen()) return;

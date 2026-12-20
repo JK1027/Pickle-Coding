@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>삼각형 · 사각형의 성질 실험기 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="삼각형의 외심·내심을 비교하고 이등변삼각형의 성질, 사각형 5종(사다리꼴·평행사변형·직사각형·마름모·정사각형)의 성질과 포함관계를 눈으로 확인하는 중2 6단원 수업용 수학도구.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  /* ── 공통 작은 요소 ─────────────────────────────────── */
+  .stage-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+  .drag-hint{font-size:11.5px;font-weight:700;color:var(--muted)}
+  .pill-note.neutral{background:#eef5fe;border-color:#cfe1f8;color:#1a56a3}
+  .readout.five{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .stat.amber{background:#fff7e8;border-color:#f6e0b5}
+  .stat.amber b{color:#a4570a}
+  .stat.violet{background:#f4f1ff;border-color:#d6ccfb}
+  .stat.violet b{color:#5b3fd0}
+  .stat b.sm{font-size:13.5px;font-weight:800;line-height:1.45}
+  .stat b.xs{font-size:12.5px;font-weight:800;line-height:1.5}
+  .btn.mask-btn{width:100%}
+  .btn.mask-btn[aria-pressed="true"]{background:#fff4e3;border-color:#f3bf74;color:#8a4a08}
+
+  /* ── 범례 ───────────────────────────────────────────── */
+  .legend-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+  .legend-list li{display:flex;align-items:flex-start;gap:7px;font-size:11.5px;font-weight:700;color:#3f5064;line-height:1.5}
+  .dot{flex:0 0 auto;width:11px;height:11px;border-radius:50%;margin-top:4px;display:inline-block}
+  .dot-o{background:#e8890c}
+  .dot-i{background:#7a5cf0}
+  .dot-l{background:#1c63bd;border-radius:3px}
+  .dot-d{background:#7a5cf0;border-radius:3px;height:4px;margin-top:8px;width:16px}
+
+  /* ── 관계 공식 상자 ─────────────────────────────────── */
+  .rel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+  .rel{border-radius:14px;padding:9px 12px;border:1.5px solid;min-width:0}
+  .rel small{display:block;font-size:10.5px;font-weight:800;letter-spacing:.02em;line-height:1.4;opacity:.9}
+  .rel b{display:block;font-size:15.5px;font-weight:900;line-height:1.45;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .rel span{display:block;font-size:11.5px;font-weight:600;line-height:1.5;margin-top:1px;color:#5a6b7d}
+  .rel-o{background:#fff8ec;border-color:#f6d9a8;color:#8a4a08}
+  .rel-o b{color:#a4570a}
+  .rel-i{background:#f4f1ff;border-color:#d6ccfb;color:#4a35a8}
+  .rel-i b{color:#5b3fd0}
+  .rel-o.off,.rel-i.off{background:#f5f8fa;border-color:#e0e9ef;color:#51677a}
+  .rel.off b{color:#51677a}
+
+  /* ── 성질 체크 칩 ───────────────────────────────────── */
+  .props-title{
+    font-family:var(--display);font-weight:400;font-size:14.5px;margin:13px 0 6px;color:#162b3a;
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  }
+  .props-title small{font-family:var(--sans);font-size:11px;font-weight:700;color:var(--muted)}
+  .props{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .prop{
+    display:flex;align-items:flex-start;gap:7px;padding:7px 10px;border-radius:11px;
+    border:1px solid #e3eff4;background:#f7fbfc;font-size:12px;font-weight:700;color:#33576a;
+    line-height:1.45;min-width:0;
+  }
+  .prop .mk{
+    flex:0 0 auto;width:18px;height:18px;border-radius:50%;display:inline-grid;place-items:center;
+    font-size:11px;font-weight:900;color:#fff;background:#c3d2de;margin-top:1px;
+  }
+  .prop.on{background:#eefaf3;border-color:#cdebd9;color:#1a6d47}
+  .prop.on .mk{background:#2f9e6a}
+  .prop.off .mk{background:#c3d2de;color:#fff}
+  .prop.q{background:#f1f5f8;border-color:#e0e9ef;color:#6b7c90}
+  .prop.q .mk{background:#9db2c2}
+  .prop.wide{grid-column:1/-1}
+
+  /* ── 사각형 포함관계 다이어그램 ─────────────────────── */
+  .incl-wrap{
+    margin-top:clamp(14px,2.2vw,20px);padding-top:clamp(12px,2vw,18px);
+    border-top:1px dashed #d9e6ef;
+  }
+  .incl-head{display:flex;align-items:baseline;gap:8px 12px;flex-wrap:wrap;margin:0 0 10px}
+  .incl-head h3{font-family:var(--display);font-weight:400;font-size:15.5px;margin:0;color:#162b3a}
+  .incl-head p{font-size:11.5px;color:var(--muted);margin:0}
+  .incl{
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);
+    gap:2px 8px;align-items:center;justify-items:center;max-width:700px;margin:0 auto;
+  }
+  .incl .span3{grid-column:1/-1}
+  .incl .c1{grid-column:1}
+  .incl .c3{grid-column:3}
+  .incl .node{
+    display:inline-flex;align-items:center;justify-content:center;text-align:center;
+    padding:6px 14px;border-radius:12px;border:1.5px solid #d6e5ee;background:#fff;
+    font-size:13px;font-weight:800;line-height:1.3;color:#33576a;min-width:0;
+    transition:background .25s,color .25s,border-color .25s,box-shadow .25s,transform .25s;
+  }
+  .incl .node.path{background:#eef5fe;border-color:#a9c8f0;color:#1a56a3}
+  .incl .node.cur{
+    background:linear-gradient(160deg,#4d95ec,#1c63bd);border-color:transparent;color:#fff;
+    box-shadow:0 8px 16px rgba(28,99,189,.28);transform:scale(1.07);
+  }
+  .incl .arw{
+    font-size:10.5px;font-weight:800;color:#70849a;text-align:center;line-height:1.32;
+    padding:2px 4px;min-width:0;
+  }
+  .incl .arw small{display:block;font-size:9.5px;font-weight:700;color:#93a4b5;line-height:1.3}
+  .incl .arw.down::before{content:"↓ ";font-weight:900;color:#93a4b5}
+  .incl-foot{margin:8px 2px 0;font-size:11px;color:var(--muted);text-align:center;line-height:1.55}
+
+  /* ── 사각형 프리셋 버튼 ─────────────────────────────── */
+  .seg.seg5 button{flex:1 1 30%;font-size:12px;padding:8px 4px}
+
+  @media (max-width:720px){
+    .readout.five{grid-template-columns:repeat(3,minmax(0,1fr))}
+  }
+  @media (max-width:620px){
+    .readout.five{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .rel-grid{grid-template-columns:1fr}
+    .props{grid-template-columns:1fr}
+    .incl{gap:2px 4px}
+    .incl .node{font-size:12px;padding:5px 8px;border-radius:10px}
+    .incl .arw{font-size:9.5px;padding:2px 1px}
+    .incl .arw small{font-size:8.5px}
+  }
+</style>
+</head>
+<body data-tool="triangle-quad-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>중2</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#g2" data-crumb-cat data-hub-link>중2</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>삼각형 · 사각형의 성질 실험기</b>
+  </nav>
+
+  <section class="tool-head" data-cat="g2">
+    <span class="tool-head-ico" aria-hidden="true">📐</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">중2 · 6단원 · 삼각형과 사각형의 성질</span>
+      <h1>삼각형 · 사각형의 성질 실험기</h1>
+      <p>꼭짓점 A·B·C를 끌어 옮겨 외심과 내심을 비교하고, 꼭지각을 바꿔 이등변삼각형의 성질을 확인하세요. 사각형 5종은 대각선의 길이·사잇각·밑변의 비를 조절하며 성질과 포함관계를 실시간으로 살펴봅니다.</p>
+    </div>
+  </section>
+
+  <main>
+    <!-- ══════════════ 실험실 1. 외심 vs 내심 ══════════════ -->
+    <section class="lab" aria-label="삼각형의 외심과 내심 비교 실험">
+      <h2 class="lab-title"><span class="num">1</span> 외심 vs 내심 — 한눈에 비교</h2>
+      <p class="lab-sub">꼭짓점 A·B·C를 끌거나 프리셋을 고르면 외접원(외심 O)과 내접원(내심 I)이 실시간으로 따라옵니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><label for="triPreset">삼각형 고르기</label></div>
+            <select id="triPreset">
+              <option value="0" selected>예각삼각형</option>
+              <option value="1">직각삼각형 (∠A = 90°)</option>
+              <option value="2">둔각삼각형 (∠A가 둔각)</option>
+              <option value="3">정삼각형</option>
+              <option value="4">이등변삼각형</option>
+              <option value="5">✋ 직접 옮긴 삼각형</option>
+            </select>
+            <p class="hint">꼭짓점을 끌면 ‘직접 옮긴 삼각형’이 됩니다.</p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">무엇을 볼까요?</span></div>
+            <div class="seg" id="triViewSeg" role="group" aria-label="외심·내심 보기 전환">
+              <button type="button" data-view="circ" aria-pressed="false">외심 O</button>
+              <button type="button" data-view="in" aria-pressed="false">내심 I</button>
+              <button type="button" data-view="both" aria-pressed="true">둘 다 비교</button>
+            </div>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">수업용 가리기</span></div>
+            <button type="button" class="btn btn-ghost btn-sm mask-btn" aria-pressed="false" id="triMaskBtn">🙈 각도·위치 판정 가리기</button>
+            <p class="hint">켜면 각도와 위치 판정이 ‘?’로 가려져 학생에게 먼저 물어볼 수 있습니다. 그림과 원은 그대로 보입니다.</p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">그림 읽는 법</span></div>
+            <ul class="legend-list">
+              <li><i class="dot dot-o"></i><span><b>외심 O</b> · 세 변의 수직이등분선(주황 점선) 교점 · 외접원</span></li>
+              <li><i class="dot dot-i"></i><span><b>내심 I</b> · 세 내각의 이등분선(보라 점선) 교점 · 내접원</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage-tools">
+            <span class="pill-note" id="triPill">예각삼각형</span>
+            <span class="drag-hint">✋ 꼭짓점 A·B·C를 끌어 옮겨 보세요</span>
+          </div>
+          <div class="stage">
+            <canvas id="triCanvas" width="660" height="460" role="img" aria-label="삼각형과 외심·내심 그림"></canvas>
+          </div>
+          <p class="stage-note" id="triNote"></p>
+
+          <div class="readout five">
+            <div class="stat"><small>∠A (꼭짓점 A)</small><b id="stAngA">53°</b></div>
+            <div class="stat"><small>∠B</small><b id="stAngB">57.3°</b></div>
+            <div class="stat"><small>∠C</small><b id="stAngC">69.7°</b></div>
+            <div class="stat amber"><small>외심 O의 위치</small><b id="stOPos" class="sm">삼각형 내부</b></div>
+            <div class="stat violet"><small>외접원 R · 내접원 r</small><b id="stRad">3.9 · 1.9</b></div>
+          </div>
+
+          <div class="rel-grid">
+            <div class="rel rel-o" id="relBOCBox">
+              <small>외심 — 중심각과 원주각</small>
+              <b id="relBOC">∠BOC = 2∠A = 106°</b>
+              <span id="relBOCSub"></span>
+            </div>
+            <div class="rel rel-i" id="relBICBox">
+              <small>내심 — ∠BIC</small>
+              <b id="relBIC">∠BIC = 90° + ∠A/2 = 116.5°</b>
+              <span id="relBICSub"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ 실험실 2. 이등변삼각형 ══════════════ -->
+    <section class="lab" aria-label="이등변삼각형의 성질 실험">
+      <h2 class="lab-title"><span class="num">2</span> 이등변삼각형 — 두 밑각과 수직이등분</h2>
+      <p class="lab-sub">꼭지각의 크기를 바꾸면 두 밑각이 늘 같고, 꼭지각의 이등분선이 밑변을 수직으로 이등분하는 것을 볼 수 있어요.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><label for="isoRange">꼭지각 ∠A의 크기</label><span class="val" id="isoOut">70°</span></div>
+            <input type="range" id="isoRange" min="16" max="140" step="1" value="70" aria-label="꼭지각의 크기">
+            <p class="hint">변 AB와 AC의 길이는 같게 고정되어 있습니다.</p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">꼭지각 빠르게 정하기</span></div>
+            <div class="seg" id="isoQuick" role="group" aria-label="꼭지각 빠른 선택">
+              <button type="button" data-deg="30" aria-pressed="false">30°</button>
+              <button type="button" data-deg="60" aria-pressed="false">60°</button>
+              <button type="button" data-deg="90" aria-pressed="false">90°</button>
+              <button type="button" data-deg="120" aria-pressed="false">120°</button>
+            </div>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">수업용 가리기</span></div>
+            <button type="button" class="btn btn-ghost btn-sm mask-btn" aria-pressed="false" id="isoMaskBtn">🙈 각도·성질 판정 가리기</button>
+            <p class="hint">켜면 각도와 성질 판정이 ‘?’로 가려집니다.</p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">그림 읽는 법</span></div>
+            <ul class="legend-list">
+              <li><i class="dot dot-l"></i><span>짧은 빗금 두 개 = 길이가 같은 두 변 AB, AC</span></li>
+              <li><i class="dot dot-l"></i><span>빗금 한 개 = BD = DC (밑변이 반으로 나뉨)</span></li>
+              <li><i class="dot dot-d"></i><span>보라 점선 AD = 꼭지각의 이등분선 · 밑변에 수직</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage-tools">
+            <span class="pill-note neutral" id="isoPill">AB = AC인 이등변삼각형</span>
+            <span class="drag-hint">슬라이더로 꼭지각을 바꿔 보세요</span>
+          </div>
+          <div class="stage">
+            <canvas id="isoCanvas" width="660" height="460" role="img" aria-label="이등변삼각형 그림"></canvas>
+          </div>
+          <p class="stage-note" id="isoNote"></p>
+
+          <div class="readout">
+            <div class="stat accent"><small>꼭지각 ∠A</small><b id="stIsoApex">70°</b></div>
+            <div class="stat"><small>두 밑각 ∠B = ∠C</small><b id="stIsoBase">55°</b></div>
+            <div class="stat"><small>∠B + ∠C</small><b id="stIsoSum">110°</b></div>
+            <div class="stat"><small>꼭지각의 이등분선 AD</small><b id="stIsoBis" class="xs">밑변 수직이등분 ✓</b></div>
+          </div>
+
+          <h3 class="props-title">📋 이 도형에서 항상 성립하는 성질</h3>
+          <div class="props" id="isoProps"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ 실험실 3. 사각형의 성질 ══════════════ -->
+    <section class="lab" aria-label="사각형의 성질과 포함관계 실험">
+      <h2 class="lab-title"><span class="num">3</span> 사각형의 성질 — 대각선과 포함관계</h2>
+      <p class="lab-sub">도형을 고르거나 두 대각선의 길이·사잇각, 아랫변과 윗변의 비를 조절해 보세요. 대변·대각·대각선의 성질이 실시간으로 바뀝니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><span class="clabel">사각형 고르기</span></div>
+            <div class="seg seg5" id="quadPreset" role="group" aria-label="사각형 종류 선택">
+              <button type="button" data-q="trap" aria-pressed="false">사다리꼴</button>
+              <button type="button" data-q="para" aria-pressed="true">평행사변형</button>
+              <button type="button" data-q="rect" aria-pressed="false">직사각형</button>
+              <button type="button" data-q="rhom" aria-pressed="false">마름모</button>
+              <button type="button" data-q="sq" aria-pressed="false">정사각형</button>
+            </div>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><label for="pRange">대각선 AC의 길이 p</label><span class="val" id="pOut">10</span></div>
+            <input type="range" id="pRange" min="4" max="12" step="0.5" value="10" aria-label="대각선 AC의 길이">
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="qRange">대각선 BD의 길이 q</label><span class="val" id="qOut">7</span></div>
+            <input type="range" id="qRange" min="4" max="12" step="0.5" value="7" aria-label="대각선 BD의 길이">
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="thRange">두 대각선이 이루는 각 θ</label><span class="val" id="thOut">70°</span></div>
+            <input type="range" id="thRange" min="30" max="150" step="5" value="70" aria-label="두 대각선이 이루는 각">
+            <p class="hint">p = q이면 대각선 길이가 같아요. θ = 90°이면 대각선이 수직이에요.</p>
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="tRange">아랫변 : 윗변의 비</label><span class="val" id="tOut">50 : 50</span></div>
+            <input type="range" id="tRange" min="25" max="75" step="5" value="50" aria-label="아랫변과 윗변의 비">
+            <p class="hint"><b>50 : 50</b>(서로 같음)이면 두 쌍의 대변이 평행한 <b>평행사변형</b>, 다르면 <b>사다리꼴</b>이에요.</p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">수업용 가리기</span></div>
+            <button type="button" class="btn btn-ghost btn-sm mask-btn" aria-pressed="false" id="quadMaskBtn">🙈 도형 이름·성질 판정 가리기</button>
+            <p class="hint">켜면 도형 이름·길이·성질 ✓✗가 ‘?’로 가려집니다.</p>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage-tools">
+            <span class="pill-note neutral" id="quadPill">평행사변형</span>
+            <span class="drag-hint">대각선은 파란 점선, 교점은 M</span>
+          </div>
+          <div class="stage">
+            <canvas id="quadCanvas" width="660" height="430" role="img" aria-label="사각형과 두 대각선 그림"></canvas>
+          </div>
+          <p class="stage-note" id="quadNote"></p>
+
+          <div class="readout">
+            <div class="stat accent"><small>지금 도형</small><b id="stQuadName">평행사변형</b></div>
+            <div class="stat"><small>대변의 관계</small><b id="stQuadPar" class="sm">두 쌍 모두 평행</b></div>
+            <div class="stat"><small>두 대각선의 길이</small><b id="stQuadDiag" class="sm">AC 10 · BD 7</b></div>
+            <div class="stat"><small>두 대각선이 이루는 각</small><b id="stQuadAngle" class="sm">70° · 수직 아님</b></div>
+          </div>
+
+          <h3 class="props-title">📋 이 사각형의 성질 <small>✓ 성립 · ✗ 성립 안 함</small></h3>
+          <div class="props" id="quadProps"></div>
+        </div>
+      </div>
+
+      <div class="incl-wrap">
+        <div class="incl-head">
+          <h3>🪜 사각형의 포함관계 — 지금 도형은 어디?</h3>
+          <p>조건을 하나씩 더 만족할수록 아래로 내려가요.</p>
+        </div>
+        <div class="incl" id="inclDiagram" role="img" aria-label="사각형의 포함관계: 사각형 안에 사다리꼴, 그 안에 평행사변형이 있고, 평행사변형이 직사각형과 마름모로 나뉘며 둘 다 만족하면 정사각형">
+          <span class="node span3" data-incl="quad">사각형</span>
+          <span class="arw down span3">한 쌍의 대변이 평행</span>
+          <span class="node span3" data-incl="trap">사다리꼴</span>
+          <span class="arw down span3">두 쌍의 대변이 평행</span>
+          <span class="node span3" data-incl="para">평행사변형</span>
+          <span class="arw c1">↙ 한 내각이 90°<small>두 대각선의 길이가 같음</small></span>
+          <span class="arw c3">↘ 이웃한 두 변의 길이가 같음<small>두 대각선이 수직으로 만남</small></span>
+          <span class="node c1" data-incl="rect">직사각형</span>
+          <span class="node c3" data-incl="rhom">마름모</span>
+          <span class="arw c1">↘ 둘 다 만족</span>
+          <span class="arw c3">↙ 둘 다 만족</span>
+          <span class="node span3" data-incl="sq">정사각형</span>
+        </div>
+        <p class="incl-foot">직사각형은 평행사변형에 ‘한 내각이 90°’(또는 두 대각선의 길이가 같음) 조건을 더한 것, 마름모는 ‘이웃한 두 변의 길이가 같음’(또는 두 대각선이 수직) 조건을 더한 것입니다.</p>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li><b>외심 O</b> 삼각형의 세 변의 수직이등분선은 한 점에서 만나고, 이 점을 외심이라고 합니다. 외심에서 세 꼭짓점까지의 거리가 같아(OA = OB = OC) O를 중심으로 세 꼭짓점을 지나는 <b>외접원</b>을 그릴 수 있습니다.</li>
+        <li><b>외심의 위치</b> 예각삼각형은 삼각형 내부, 직각삼각형은 빗변의 중점, 둔각삼각형은 삼각형 외부에 있습니다.</li>
+        <li><b>중심각과 원주각</b> ∠BOC = 2∠A (∠A가 예각·직각일 때). ∠A가 둔각이면 외심이 삼각형 밖에 있어 ∠BOC = 360° − 2∠A입니다. ∠A = 90°이면 ∠BOC = 180°로 외심이 빗변 BC의 중점에 놓입니다.</li>
+        <li><b>내심 I</b> 삼각형의 세 내각의 이등분선은 한 점(내심)에서 만나고, 내심에서 세 변까지의 거리가 같아 그 거리를 반지름으로 하는 <b>내접원</b>을 그릴 수 있습니다. 내심은 항상 삼각형 내부에 있습니다.</li>
+        <li><b>∠BIC의 성질</b> ∠BIC = 90° + ∠A/2. (∠IBC + ∠ICB = 90° − ∠A/2이므로 ∠BIC = 180° − (90° − ∠A/2))</li>
+        <li><b>이등변삼각형</b> 두 변의 길이가 같으면 두 밑각의 크기가 같고, 꼭지각의 이등분선은 밑변을 수직으로 이등분합니다. 이 직선은 밑변의 중선·높이와 모두 같은 직선입니다.</li>
+        <li><b>평행사변형</b> 두 쌍의 대변이 각각 평행 → 두 쌍의 대변의 길이가 같고, 두 쌍의 대각의 크기가 같으며, 두 대각선이 서로 이등분합니다.</li>
+        <li><b>직사각형 · 마름모 · 정사각형</b> 직사각형은 평행사변형 중 한 내각이 90°인 것(두 대각선의 길이가 같음), 마름모는 이웃한 두 변의 길이가 같은 것(두 대각선이 수직으로 만나고 내각을 이등분함)입니다. 정사각형은 직사각형이면서 마름모인 사각형입니다.</li>
+        <li><b>사다리꼴</b> 한 쌍의 대변만 평행한 사각형입니다. 이등변사다리꼴처럼 두 대각선의 길이가 같은 경우도 있어요.</li>
+        <li><b>가리기</b> 각 실험실의 ‘🙈 가리기’를 켜면 각도·길이·성질 판정이 ‘?’로 가려져 학생에게 먼저 답을 물어볼 수 있습니다.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/g2/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g2/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1403,7 +1403,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .cg-legend i.cg-key { display: inline-block; width: 18px; height: 2px; margin-right: 6px; vertical-align: 3px; background: var(--teal); }
 .cg-legend i.cg-key.hyperbola { background: var(--amber); }
 .cg-svg {
-  display: block; width: 100%; max-width: 480px; height: auto; margin: 0 auto;
+  display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto;
   background: linear-gradient(180deg, rgba(6,14,20,.7), rgba(3,8,12,.6));
   border: 1px solid var(--line); border-radius: 12px;
   touch-action: manipulation; cursor: crosshair;
@@ -1479,7 +1479,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 
 /* ══════════════════════════ EP04 · 그래프 위 점 읽기 ══════════════════════════ */
 .gr-svg {
-  display: block; width: 100%; max-width: 480px; height: auto; margin: 0 auto;
+  display: block; width: 100%; max-width: 410px; height: auto; margin: 0 auto;
   background: linear-gradient(180deg, rgba(6,14,20,.7), rgba(3,8,12,.6));
   border: 1px solid var(--line); border-radius: 12px;
 }

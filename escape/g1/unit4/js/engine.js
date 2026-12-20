@@ -1391,6 +1391,9 @@
     $("puzzleIcon").textContent = pz.icon || "◈";
     const body = $("puzzleBody");
     body.innerHTML = "";
+    /* 앞 퍼즐에서 내려 둔 스크롤이 남지 않게 맨 위부터 연다 — 남아 있으면 지문과 단서판이
+       잘린 채 시작하고, 아래의 자동 스크롤(읽기 줄 맞춤)도 이미 지나쳐 동작하지 않는다 */
+    body.scrollTop = 0;
     const lead = document.createElement("p");
     lead.className = "puzzle-lead";
     lead.innerHTML = `<b>${esc(room.name)}</b> · ${esc(pz.lead || "")}`;
@@ -1421,12 +1424,15 @@
     render(body, pz, room, () => completePuzzle(room));
     mountActions();
     openModal("puzzleModal");
-    /* 격자·그래프가 시트 아래로 잘리면, 조작할 그림이 온전히 보이도록 그만큼만 스크롤한다 */
+    /* 격자·그래프가 시트 아래로 잘리면, 조작할 그림이 온전히 보이도록 그만큼만 스크롤한다.
+       좌표 읽기 줄(.cg-read/.gr-read)까지 함께 보이게 내린다 — 격자 아래에 잘려 있으면
+       점을 눌러도 읽힌 값이 보이지 않는다 */
     setTimeout(() => {
       const svg = body.querySelector(".cg-svg, .gr-svg");
       if (!svg || body.scrollHeight <= body.clientHeight + 4) return;
-      const br = body.getBoundingClientRect(), sr = svg.getBoundingClientRect();
-      if (sr.bottom > br.bottom - 8) body.scrollTo({ top: body.scrollTop + (sr.bottom - br.bottom) + 16, behavior: "smooth" });
+      const tail = body.querySelector(".cg-read") || body.querySelector(".gr-read") || svg;
+      const br = body.getBoundingClientRect(), tr = tail.getBoundingClientRect();
+      if (tr.bottom > br.bottom - 12) body.scrollTo({ top: body.scrollTop + (tr.bottom - br.bottom) + 20, behavior: "smooth" });
     }, 280);
   }
 
@@ -2343,13 +2349,17 @@
   function drawAxes(svg, cfg, W, H, pad) {
     const { px, py } = plotScale(cfg, W, H, pad);
     const spanX = cfg.xmax - cfg.xmin;
+    const spanY = cfg.ymax - cfg.ymin;
     const step = spanX > 14 ? 2 : 1;
+    /* 세로 눈금 간격은 가로 범위와 따로 고른다 — 그래프 읽기(y가 26~32까지)에서
+       1칸마다 숫자를 적으면 글자가 서로 겹쳐 읽을 수 없다 */
+    const stepY = spanY > 24 ? (spanY % 5 === 0 ? 5 : 4) : spanY > 14 ? 2 : 1;
     for (let x = Math.ceil(cfg.xmin); x <= cfg.xmax; x++) {
       if (x % step !== 0 && x !== 0) continue;
       svg.appendChild(svgEl("line", { x1: px(x), y1: py(cfg.ymin), x2: px(x), y2: py(cfg.ymax), class: "cg-grid" + (x === 0 ? " axis" : "") }));
     }
     for (let y = Math.ceil(cfg.ymin); y <= cfg.ymax; y++) {
-      if (y % step !== 0 && y !== 0) continue;
+      if (y % stepY !== 0 && y !== 0) continue;
       svg.appendChild(svgEl("line", { x1: px(cfg.xmin), y1: py(y), x2: px(cfg.xmax), y2: py(y), class: "cg-grid" + (y === 0 ? " axis" : "") }));
     }
     const yBase = cfg.ymin <= 0 && cfg.ymax >= 0 ? py(0) : py(cfg.ymin);
@@ -2361,7 +2371,7 @@
       svg.appendChild(t);
     }
     for (let y = Math.ceil(cfg.ymin); y <= cfg.ymax; y++) {
-      if (y % step !== 0 || y === 0) continue;
+      if (y % stepY !== 0 || y === 0) continue;
       const t = svgEl("text", { x: Math.max(9, xBase - 6), y: py(y) + 3, class: "cg-tick", "text-anchor": "end", "aria-hidden": "true" });
       t.textContent = y;
       svg.appendChild(t);
@@ -3338,7 +3348,15 @@
     (function () {
       const pbody = $("puzzleBody");
       if (!pbody) return;
-      const clearPuzzleFeedback = () => { const fb = pbody.querySelector(".fb"); if (fb) fb.remove(); };
+      const clearPuzzleFeedback = (e) => {
+        /* 격자(svg) 안 탭은 click 처리에서 좌표를 읽는다. pointerup에서 피드백을 지우면
+           그 순간 시트 높이가 줄며 스크롤이 보정되고, 손을 떼는 사이 격자가 밀려
+           탭한 자리와 다른 점이 찍힌다. 격자 피드백은 svg click 처리에서
+           좌표를 읽은 뒤 지운다. */
+        const t = e && e.target;
+        if (t && t.closest && t.closest(".cg-svg")) return;
+        const fb = pbody.querySelector(".fb"); if (fb) fb.remove();
+      };
       pbody.addEventListener("pointerup", clearPuzzleFeedback, true);
       pbody.addEventListener("input", clearPuzzleFeedback, true);
     })();

@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지수법칙 · 식의 계산 실험기 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="같은 밑의 거듭제곱 곱셈·나눗셈, 거듭제곱의 거듭제곱, 단항식의 거듭제곱을 블록 전개와 약분으로 펼쳐 보여 주고, 다항식의 덧셈·뺄셈과 단항식×다항식 전개를 동류항 타일로 정리하는 중2 2단원 수업도구. 식만 남기고 정답을 가리는 토글을 제공합니다.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  /* ── 수업용 정답 가리기 바 ── */
+  .class-bar{
+    display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;
+    margin:0 0 clamp(12px,2vw,18px);padding:11px 16px;border-radius:18px;
+    background:linear-gradient(120deg,#f3fbf9,#f5f9ff);border:1px solid #cfe9e2;
+    box-shadow:0 6px 18px rgba(24,58,99,.05);
+  }
+  .class-bar.on{border-color:#8fdccd;background:linear-gradient(120deg,#e8faf6,#eef6ff)}
+  .cb-txt{min-width:0}
+  .cb-txt b{display:block;font-family:var(--display);font-weight:400;font-size:15.5px;color:#13453f;line-height:1.3}
+  .cb-txt span{display:block;font-size:11.5px;color:var(--muted);line-height:1.45}
+  .class-bar .btn{flex:0 0 auto}
+  .class-bar .btn[aria-pressed="true"]{background:linear-gradient(160deg,#2cc5b2,#0b8a7a);color:#fff;border-color:transparent;box-shadow:0 6px 14px rgba(14,159,142,.24)}
+  .masked .answer{color:transparent!important;text-shadow:none!important;background:linear-gradient(#dfeaf0,#dfeaf0);border-radius:7px;user-select:none}
+  .masked .answer *{color:transparent!important}
+  .masked .answer.a-inline{display:inline-block;padding:0 4px}
+  .masked .answer .xl-dline,.masked .answer .xl-dres{color:transparent!important}
+  .masked .xl-dbody.answer{border-style:solid;border-color:#c9d9e4}
+  .masked .xl-dbody.answer .xl-dline,.masked .xl-dbody.answer .xl-dres{visibility:hidden}
+  .masked .xl-dbody.answer{min-height:72px}
+
+  /* ── 지수법칙·식의 계산 공통 스테이지 ── */
+  .xl-stage{padding:12px 12px 2px;background:linear-gradient(180deg,#fbfeff,#f3faff);min-width:0}
+  .xl-step{padding:8px 2px 10px;border-bottom:1px dashed #d8e8f0;min-width:0}
+  .xl-step:last-child{border-bottom:0}
+  .xl-step-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:8px}
+  .xl-step-no{width:22px;height:22px;border-radius:7px;display:inline-grid;place-items:center;font-size:11px;font-weight:900;color:#fff;background:linear-gradient(150deg,#2cc5b2,#0b8a7a);flex:0 0 auto}
+  .xl-step-cap{font-size:12.5px;font-weight:800;color:#33576a;line-height:1.45;min-width:0}
+  .xl-step-cap sup{font-size:.72em}
+  .xl-eq{font-family:var(--display);font-weight:400;font-size:clamp(19px,2.5vw,25px);line-height:1.4;color:#122a2a;text-align:center;padding:2px 0;overflow-wrap:anywhere}
+  .xl-eq sup{font-size:.62em}
+  .xl-arrow{
+    display:flex;align-items:center;justify-content:center;gap:7px;
+    margin:0 0 8px;padding:0 4px;font-size:11.5px;font-weight:800;color:#0b7a6f;text-align:center;line-height:1.45;
+  }
+  .xl-arrow::before{content:"↓";display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#e4faf5;border:1px solid #9adfd3;font-size:12px;flex:0 0 auto}
+  .xl-groups{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 12px;min-width:0}
+  .xl-group{display:inline-flex;flex-direction:column;align-items:center;gap:5px;min-width:0;max-width:100%}
+  .xl-gcap{font-size:11.5px;font-weight:800;color:#3c5468;text-align:center;line-height:1.35}
+  .xl-gcap small{font-weight:700;color:var(--muted)}
+  .xl-gcap sup{font-size:.72em}
+  .xl-row{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-items:center;max-width:100%}
+  .xl-op{font-family:var(--display);font-size:22px;line-height:1;color:#4b6478;flex:0 0 auto;transform:translateY(7px);padding:0 1px}
+
+  .blk{
+    --s:38px;width:var(--s);height:var(--s);border-radius:11px;display:inline-grid;place-items:center;
+    font-size:17px;font-weight:900;line-height:1;flex:0 0 auto;position:relative;
+    font-variant-numeric:tabular-nums;transition:opacity .2s;
+  }
+  .blk.t1{background:#e4faf5;border:1.5px solid #87dacb;color:#0b7a6f}
+  .blk.t2{background:#e9f3ff;border:1.5px solid #a7c8f4;color:#1c63bd}
+  .blk.den{background:#fff3e0;border:1.5px solid #f3c87a;color:#a4610a}
+  .blk.off{opacity:.4;border-style:dashed}
+  .blk.off::before,.blk.off::after{content:"";position:absolute;left:5px;right:5px;top:50%;height:2px;border-radius:2px;background:#d0574a}
+  .blk.off::before{transform:rotate(-32deg)}
+  .blk.off::after{transform:rotate(32deg)}
+  .xl-one{font-family:var(--display);font-size:30px;line-height:1;color:#33495e;padding:1px 12px}
+  .xl-frac{display:inline-flex;flex-direction:column;align-items:center;gap:5px;padding:8px 14px;border-radius:16px;background:#fff;border:1px solid #dbeaf3;box-shadow:0 4px 12px rgba(24,58,99,.05);max-width:100%}
+  .xl-fbar{width:100%;min-width:56px;height:2.5px;border-radius:2px;background:#33495e}
+  .xl-legend{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;font-size:11px;font-weight:700;color:var(--muted);margin-top:7px;text-align:center;line-height:1.5}
+  .xl-legend .blk{--s:20px;font-size:10.5px;border-radius:6px}
+  .xl-legend .blk.off::before,.xl-legend .blk.off::after{left:3px;right:3px;height:1.5px}
+  .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 3px;line-height:1.15;font-size:.92em}
+  .frac>span:first-child{border-bottom:1.7px solid currentColor;padding:0 5px 1px}
+  .frac>span:last-child{padding:1px 5px 0}
+  .stat sup{font-size:.68em;line-height:0}
+  .seg.seg-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .seg sup{font-size:.75em;line-height:0}
+  .seg button small{font-weight:700;opacity:.85}
+
+  /* ── 다항식 · 동류항 타일 ── */
+  .slider-row{display:grid;grid-template-columns:28px minmax(0,1fr) 36px;gap:6px;align-items:center;margin-top:5px}
+  .slider-row .sl{font-size:12.5px;font-weight:800;color:#33495e;text-align:center}
+  .slider-row .val{font-size:12px;font-weight:900;color:var(--teal-d);text-align:right;font-variant-numeric:tabular-nums}
+  .slider-row input[type="range"]{width:100%;accent-color:var(--teal);margin:0;display:block;height:22px}
+  .eq-preview{font-size:12.5px;font-weight:800;color:#0d5d54;background:#f4fbfa;border:1px dashed #bfe4dc;border-radius:10px;padding:4px 9px;margin-bottom:6px;overflow-wrap:anywhere}
+  .eq-preview.blue{background:#f1f5ff;border-color:#c9d8fa;color:#1c50a8}
+  #addsubControls,#distControls{display:grid;gap:12px}
+  .xl-note{display:flex;justify-content:center;margin:0 0 8px}
+  .xl-note span{font-size:12px;font-weight:800;color:#1c50a8;background:#f1f5ff;border:1px dashed #c9d8fa;border-radius:10px;padding:4px 10px;text-align:center;line-height:1.5;overflow-wrap:anywhere}
+  .xl-board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;min-width:0}
+  .xl-col{background:#fff;border:1px solid #e0edf4;border-radius:14px;padding:9px 8px;min-width:0;display:flex;flex-direction:column;gap:6px}
+  .xl-col-head{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 2px}
+  .xl-col-head b{font-family:var(--display);font-weight:400;font-size:14.5px;color:#17243a;line-height:1.25}
+  .xl-dot{width:12px;height:12px;border-radius:4px;flex:0 0 auto}
+  .xl-dot.d2{background:#0e9f8e}
+  .xl-dot.d1{background:#2f7fe0}
+  .xl-dot.d0{background:#f59f00}
+  .xl-trow{display:flex;align-items:center;gap:4px;flex-wrap:wrap;min-height:24px;padding:4px 5px;border-radius:10px;min-width:0}
+  .xl-trow.inA{background:#f2fbf9;border:1px solid #d7f0eb}
+  .xl-trow.inB{background:#f2f7ff;border:1px solid #d6e5fb}
+  .xl-trow.res{background:#fffaf0;border:1px solid #f6e6c4}
+  .xl-rlab{font-size:9.5px;font-weight:900;letter-spacing:.01em;color:#fff;border-radius:6px;padding:2px 5px;line-height:1.2;flex:0 0 auto;white-space:nowrap}
+  .xl-rlab.a{background:#0e9f8e}
+  .xl-rlab.b{background:#2f7fe0}
+  .xl-rlab.b.flip{background:#4a86d8}
+  .xl-rlab.r{background:#b07a12}
+  .xl-col-div{height:1px;border-top:1px dashed #d4e4ee;margin:0 2px}
+  .xl-tile{
+    width:30px;height:30px;border-radius:8px;display:inline-grid;place-items:center;
+    font-size:11.5px;font-weight:900;line-height:1;flex:0 0 auto;font-variant-numeric:tabular-nums;
+  }
+  .xl-tile.d2{background:#e4faf5;border:1.5px solid #87dacb;color:#0b7a6f}
+  .xl-tile.d1{background:#e9f3ff;border:1.5px solid #a7c8f4;color:#1c63bd}
+  .xl-tile.d0{background:#fff5df;border:1.5px solid #f1cf87;color:#a4610a}
+  .xl-tile.neg{background:#fff0ec;border:1.5px dashed #efb0a0;color:#b23c2a}
+  .xl-none{font-size:11px;color:var(--muted);font-weight:800;line-height:1.3}
+  .xl-zero{font-size:11.5px;font-weight:900;color:#b23c2a;line-height:1.3}
+
+  /* 단항식 × 다항식 분배 카드 */
+  .xl-dist{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;min-width:0}
+  .xl-dcard{background:#fff;border:1px solid #dfeef5;border-radius:14px;padding:10px 12px;min-width:0;box-shadow:0 4px 12px rgba(24,58,99,.05)}
+  .xl-dhead{display:flex;align-items:center;gap:7px;font-weight:900;color:#17243a;font-size:13.5px;margin-bottom:7px;flex-wrap:wrap;line-height:1.35}
+  .xl-dno{width:20px;height:20px;border-radius:7px;display:inline-grid;place-items:center;font-size:11px;color:#fff;background:#0e9f8e;flex:0 0 auto}
+  .xl-dcard.t2c .xl-dno{background:#2f7fe0}
+  .xl-dexpr{font-family:var(--display);font-weight:400;font-size:16px;overflow-wrap:anywhere}
+  .xl-dexpr sup{font-size:.68em}
+  .xl-dbody{background:#f8fbfd;border:1px dashed #d6e6ef;border-radius:10px;padding:7px 9px;display:grid;gap:2px;min-width:0}
+  .xl-dline{font-size:12px;font-weight:700;color:#41576b;line-height:1.5;overflow-wrap:anywhere}
+  .xl-dres{font-size:19px;font-weight:900;color:#0b7a6f;line-height:1.35;margin-top:2px;overflow-wrap:anywhere}
+  .xl-dcard.t2c .xl-dres{color:#1c63bd}
+  .xl-dline sup,.xl-dres sup{font-size:.7em}
+
+  @media (max-width:620px){
+    .blk{--s:32px;border-radius:9px;font-size:15px}
+    .xl-op{font-size:19px}
+    .xl-stage{padding:10px 9px 2px}
+    .xl-tile{width:28px;height:28px;font-size:11px}
+  }
+  @media (max-width:520px){
+    .xl-board{grid-template-columns:1fr}
+  }
+  @media (max-width:400px){
+    .blk{--s:28px;border-radius:8px;font-size:13px}
+    .xl-tile{width:26px;height:26px;border-radius:7px;font-size:10.5px}
+    .xl-frac{padding:7px 9px}
+    .xl-legend{font-size:10.5px}
+  }
+</style>
+</head>
+<body data-tool="exponent-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>중2</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#g2" data-crumb-cat data-hub-link>중2</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>지수법칙 · 식의 계산 실험기</b>
+  </nav>
+
+  <section class="tool-head" data-cat="g2">
+    <span class="tool-head-ico" aria-hidden="true">⚡</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">중2 · 2단원 · 식의 계산 · 지수법칙과 다항식</span>
+      <h1>지수법칙 · 식의 계산 실험기</h1>
+      <p>같은 밑의 곱셈·나눗셈과 거듭제곱을 <b>블록 전개·약분</b>으로 펼쳐 보고, 다항식의 덧셈·뺄셈과 단항식×다항식은 <b>동류항 타일</b>로 묶어 정리합니다. <b>정답 가리기</b>로 학생에게 먼저 물어볼 수 있습니다.</p>
+    </div>
+  </section>
+
+  <main>
+    <div class="class-bar" id="classBar">
+      <div class="cb-txt">
+        <b>🙈 수업용 정답 가리기</b>
+        <span>식과 그림은 그대로 두고, 결과·지수·정리한 식 같은 답만 가립니다. 두 실험실에 함께 적용됩니다.</span>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" id="maskBtn" aria-pressed="false">🙈 정답 가리기</button>
+    </div>
+
+    <section class="lab" aria-label="지수법칙 전개 실험">
+      <h2 class="lab-title"><span class="num">1</span> 지수법칙 전개 시뮬레이터</h2>
+      <p class="lab-sub">모드와 밑, 지수 m·n을 바꾸면 실제 곱셈 전개와 약분 소거 과정이 블록으로 펼쳐집니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><span class="clabel">지수법칙 모드</span></div>
+            <div class="seg seg-2" id="modeSeg" role="group" aria-label="지수법칙 모드">
+              <button type="button" data-mode="mult" aria-pressed="true">a<sup>m</sup> × a<sup>n</sup> 곱셈</button>
+              <button type="button" data-mode="power" aria-pressed="false">(a<sup>m</sup>)<sup>n</sup> 거듭제곱</button>
+              <button type="button" data-mode="div" aria-pressed="false">a<sup>m</sup> ÷ a<sup>n</sup> 나눗셈</button>
+              <button type="button" data-mode="product" aria-pressed="false">(ab)<sup>n</sup> 괄호 풀기</button>
+            </div>
+          </div>
+
+          <div class="control" id="baseBox">
+            <div class="control-head"><span class="clabel">밑 고르기</span></div>
+            <div class="seg" id="baseSeg" role="group" aria-label="밑 고르기">
+              <button type="button" data-base="a" aria-pressed="true">a</button>
+              <button type="button" data-base="x" aria-pressed="false">x</button>
+              <button type="button" data-base="2" aria-pressed="false">2</button>
+              <button type="button" data-base="3" aria-pressed="false">3</button>
+            </div>
+          </div>
+
+          <div class="control" id="prodBaseBox" hidden>
+            <div class="control-head"><span class="clabel">괄호 안 첫째 인수</span></div>
+            <div class="seg" id="b1Seg" role="group" aria-label="괄호 안 첫째 인수">
+              <button type="button" data-b1="a" aria-pressed="true">a</button>
+              <button type="button" data-b1="x" aria-pressed="false">x</button>
+              <button type="button" data-b1="2" aria-pressed="false">2</button>
+              <button type="button" data-b1="3" aria-pressed="false">3</button>
+            </div>
+            <div class="control-head" style="margin-top:8px"><span class="clabel">괄호 안 둘째 인수</span></div>
+            <div class="seg" id="b2Seg" role="group" aria-label="괄호 안 둘째 인수">
+              <button type="button" data-b2="b" aria-pressed="true">b</button>
+              <button type="button" data-b2="y" aria-pressed="false">y</button>
+              <button type="button" data-b2="2" aria-pressed="false">2</button>
+              <button type="button" data-b2="3" aria-pressed="false">3</button>
+            </div>
+          </div>
+
+          <div class="control">
+            <div id="mWrap">
+              <div class="control-head"><label for="mRange" id="mLabel">첫째 지수 m</label><span class="val" id="mOut">3</span></div>
+              <input type="range" id="mRange" min="1" max="8" step="1" value="3" aria-label="지수 m">
+            </div>
+            <div id="nWrap" style="margin-top:8px">
+              <div class="control-head"><label for="nRange" id="nLabel">둘째 지수 n</label><span class="val" id="nOut">2</span></div>
+              <input type="range" id="nRange" min="1" max="8" step="1" value="2" aria-label="지수 n">
+            </div>
+            <p class="hint" id="expHint"></p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">예시 불러오기</span></div>
+            <div class="seg" id="exSeg"></div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm" id="reset1Btn" style="background:#f0faf8;border:1px solid #bfe4dc;color:#0b6b60">↺ 지수법칙 초기화</button>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage">
+            <div class="xl-stage" id="lawStage" aria-live="polite"></div>
+          </div>
+          <p class="stage-note" id="lawNote"></p>
+          <div class="readout">
+            <div class="stat accent"><small>주어진 식</small><b id="lawSt1">a<sup>3</sup> × a<sup>2</sup></b></div>
+            <div class="stat"><small id="lawSt2l">지수의 계산</small><b id="lawSt2" class="answer">3 + 2 = 5</b></div>
+            <div class="stat good"><small id="lawSt3l">계산 결과</small><b id="lawSt3" class="answer">a<sup>5</sup></b></div>
+            <div class="stat"><small id="lawSt4l">지수법칙</small><b id="lawSt4" style="font-size:12.5px;font-weight:800">a<sup>m</sup> × a<sup>n</sup> = a<sup>m+n</sup></b></div>
+          </div>
+          <div class="formula" id="lawFormula" aria-live="polite"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="lab" aria-label="단항식·다항식 계산과 동류항 타일 실험">
+      <h2 class="lab-title"><span class="num">2</span> 단항식·다항식 계산 &amp; 동류항 타일 실험기</h2>
+      <p class="lab-sub">두 다항식의 덧셈·뺄셈과 단항식×다항식 전개를 프리셋·슬라이더로 바꾸면, 같은 차수의 동류항끼리 색깔 타일로 묶여 정리됩니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><span class="clabel">계산 종류</span></div>
+            <div class="seg seg-2" id="polyModeSeg" role="group" aria-label="계산 종류">
+              <button type="button" data-pmode="addsub" aria-pressed="true">➕➖ 두 다항식의 덧셈·뺄셈</button>
+              <button type="button" data-pmode="dist" aria-pressed="false">✖️ 단항식 × 다항식</button>
+            </div>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><label for="polyPreset">예시 고르기</label></div>
+            <select id="polyPreset"></select>
+          </div>
+
+          <div id="addsubControls">
+            <div class="control">
+              <div class="control-head"><span class="clabel">연산</span></div>
+              <div class="seg" id="opSeg" role="group" aria-label="연산">
+                <button type="button" data-op="+" aria-pressed="true">＋ 더하기</button>
+                <button type="button" data-op="−" aria-pressed="false">− 빼기</button>
+              </div>
+            </div>
+            <div class="control" style="border-color:#cdeee7;background:#f8fdfc">
+              <div class="control-head"><span class="clabel" style="color:#0b7a6f">다항식 A (청록)</span></div>
+              <div class="eq-preview" id="previewA">3x<sup>2</sup> + 2x − 1</div>
+              <div class="slider-row"><span class="sl">x<sup>2</sup></span><input type="range" id="a2Range" min="-5" max="5" step="1" value="3" aria-label="다항식 A의 x² 계수"><span class="val" id="a2Out">3</span></div>
+              <div class="slider-row"><span class="sl">x</span><input type="range" id="a1Range" min="-5" max="5" step="1" value="2" aria-label="다항식 A의 x 계수"><span class="val" id="a1Out">2</span></div>
+              <div class="slider-row"><span class="sl">수</span><input type="range" id="a0Range" min="-5" max="5" step="1" value="-1" aria-label="다항식 A의 상수항"><span class="val" id="a0Out">−1</span></div>
+            </div>
+            <div class="control" style="border-color:#d3e2fa;background:#f8faff">
+              <div class="control-head"><span class="clabel" style="color:#1c63bd">다항식 B (파랑)</span></div>
+              <div class="eq-preview blue" id="previewB">x<sup>2</sup> − 4x + 5</div>
+              <div class="slider-row"><span class="sl">x<sup>2</sup></span><input type="range" id="b2Range" min="-5" max="5" step="1" value="1" aria-label="다항식 B의 x² 계수"><span class="val" id="b2Out">1</span></div>
+              <div class="slider-row"><span class="sl">x</span><input type="range" id="b1Range" min="-5" max="5" step="1" value="-4" aria-label="다항식 B의 x 계수"><span class="val" id="b1Out">−4</span></div>
+              <div class="slider-row"><span class="sl">수</span><input type="range" id="b0Range" min="-5" max="5" step="1" value="5" aria-label="다항식 B의 상수항"><span class="val" id="b0Out">5</span></div>
+            </div>
+          </div>
+
+          <div id="distControls" hidden>
+            <div class="control">
+              <div class="eq-preview" id="distPreview">2x(3x − 4y)</div>
+              <div class="slider-row"><span class="sl">k</span><input type="range" id="dkRange" min="-5" max="5" step="1" value="2" aria-label="단항식의 계수 k"><span class="val" id="dkOut">2</span></div>
+              <div class="slider-row"><span class="sl">a</span><input type="range" id="daRange" min="-5" max="5" step="1" value="3" aria-label="첫째 항의 계수 a"><span class="val" id="daOut">3</span></div>
+              <div class="slider-row"><span class="sl">b</span><input type="range" id="dbRange" min="-5" max="5" step="1" value="-4" aria-label="둘째 항의 계수 b"><span class="val" id="dbOut">−4</span></div>
+              <div class="control-head" style="margin-top:9px"><span class="clabel">단항식의 문자 부분</span></div>
+              <div class="seg" id="powSeg" role="group" aria-label="단항식의 지수">
+                <button type="button" data-p="1" aria-pressed="true">x</button>
+                <button type="button" data-p="2" aria-pressed="false">x<sup>2</sup></button>
+              </div>
+              <p class="hint" id="distHint">k는 단항식의 계수, a·b는 괄호 안 두 항의 계수입니다. 괄호 안 문자의 모양은 예시마다 정해져 있어요.</p>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm" id="reset2Btn" style="background:#f0faf8;border:1px solid #bfe4dc;color:#0b6b60">↺ 식의 계산 초기화</button>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage">
+            <div class="xl-stage" id="polyStage" aria-live="polite"></div>
+          </div>
+          <p class="stage-note" id="polyNote"></p>
+          <div class="readout">
+            <div class="stat accent"><small>주어진 식</small><b id="polySt1" style="font-size:13px;font-weight:800"></b></div>
+            <div class="stat"><small id="polySt2l">x² 항</small><b id="polySt2" class="answer"></b></div>
+            <div class="stat"><small id="polySt3l">x 항</small><b id="polySt3" class="answer"></b></div>
+            <div class="stat good"><small id="polySt4l">정리한 식</small><b id="polySt4" class="answer"></b></div>
+          </div>
+          <div class="formula" id="polyFormula" aria-live="polite"></div>
+          <div class="formula mini" id="polySteps" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li><b>지수법칙 (같은 밑의 곱셈)</b>: a<sup>m</sup> × a<sup>n</sup> = a<sup>m+n</sup>. 밑이 같은 거듭제곱을 곱하면 밑은 그대로이고 <b>지수를 더합니다</b>. a를 m개 곱한 것과 n개 곱한 것을 이어 붙이면 모두 m + n개가 되기 때문입니다.</li>
+        <li><b>지수법칙 (거듭제곱의 거듭제곱)</b>: (a<sup>m</sup>)<sup>n</sup> = a<sup>mn</sup>. a<sup>m</sup>을 n번 곱하는 것이므로 a가 m × n개가 됩니다. <b>지수를 곱합니다</b>.</li>
+        <li><b>지수법칙 (같은 밑의 나눗셈)</b>: a<sup>m</sup> ÷ a<sup>n</sup>에서 m &gt; n이면 a<sup>m−n</sup>, m = n이면 1(모두 약분, a<sup>0</sup> = 1), m &lt; n이면 분수 꼴 1 / a<sup>n−m</sup>이 됩니다. 위아래 같은 밑을 짝지어 <b>1로 약분</b>하면 남는 블록이 보입니다.</li>
+        <li><b>단항식의 거듭제곱</b>: (ab)<sup>n</sup> = a<sup>n</sup>b<sup>n</sup>. 괄호 안 각 인수가 n번씩 곱해지므로 지수를 각각 붙입니다. 숫자는 거듭제곱해서 계산합니다. 예) (2x)<sup>2</sup> = 2<sup>2</sup>x<sup>2</sup> = 4x<sup>2</sup>.</li>
+        <li><b>다항식의 덧셈·뺄셈</b>: 차수와 문자가 같은 항(<b>동류항</b>)끼리 모아 계수끼리 계산합니다. 뺄셈은 빼는 식의 <b>각 항의 부호를 바꾸어</b> 덧셈으로 바꾼 뒤 계산합니다. 3x<sup>2</sup> + 2x − 1과 x<sup>2</sup> − 4x + 5처럼 차수가 다른 항은 서로 합쳐지지 않습니다.</li>
+        <li><b>단항식 × 다항식</b>: 분배의 법칙으로 괄호 안 각 항에 단항식을 곱합니다. 계수는 계수끼리, 문자는 지수법칙으로 곱합니다. 2x(3x − 4y) = 6x<sup>2</sup> − 8xy.</li>
+        <li><b>정답 가리기</b>를 켜면 식과 블록 그림은 그대로 두고 계산 결과·지수·정리한 식 같은 답만 가려집니다. 학생에게 먼저 물어본 뒤 다시 눌러 확인하세요.</li>
+      </ul>
+    </section>
+
+    <section class="related" id="related">
+      <h2>같은 분류의 다른 도구</h2>
+      <div class="related-grid">
+        <a class="mini-card" data-cat="g2" href="../../g2/linear-lab/"><span class="mi" aria-hidden="true">📉</span><span><b>일차함수 기울기·절편 실험기</b><small>중2 · 일차함수</small></span></a>
+        <a class="mini-card" data-cat="g2" href="../../g2/system-lab/"><span class="mi" aria-hidden="true">✖️</span><span><b>연립방정식 교점 실험기</b><small>중2 · 연립일차방정식</small></span></a>
+        <a class="mini-card" data-cat="g2" href="../../g2/similarity-lab/"><span class="mi" aria-hidden="true">🔺</span><span><b>닮음 · 합동 탐험실</b><small>중2 · 도형의 닮음</small></span></a>
+      </div>
+    </section>
+    <div class="back-row" id="backRow">
+      <a class="btn btn-ghost" href="../../index.html#g2">← 중2 도구 목록으로</a>
+      <a class="btn btn-ghost" href="../../index.html">🧰 수학도구 허브</a>
+    </div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/g2/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g2/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

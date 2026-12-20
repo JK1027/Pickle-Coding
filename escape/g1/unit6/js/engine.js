@@ -542,7 +542,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       const locked = !!(h.need && !hasItem(h.need));
-      const usable = !!(h.need && state.heldItem === h.need && hasItem(h.need));
+      const usable = !!(h.need && state.heldItem === h.need && hasItem(h.need) && !prog().found[h.id]);
       btn.className = "hotspot" + (prog().found[h.id] ? " done" : "") + (need.includes(h.id) ? " need" : "")
         + (locked ? " locked" : "") + (usable ? " usable" : "");
       btn.style.left = (ir ? ir.x + h.x / 100 * ir.w : h.x / 100 * box.clientWidth) + "px";
@@ -866,7 +866,8 @@
     if (!room || !room.hotspots) return;
     document.querySelectorAll(".hotspot").forEach((el) => {
       const h = room.hotspots.find((x) => x.id === el.dataset.id);
-      if (h && h.need === state.heldItem) el.classList.add("usable");
+      /* 이미 사용해 연 곳은 다시 '사용 가능'으로 빛나지 않는다 */
+      if (h && h.need === state.heldItem && !progressFound(h.id)) el.classList.add("usable");
     });
   }
   function useItemFx(itemId) {
@@ -903,9 +904,12 @@
       toast(`${subjParticle(`『${itemDef(h.need).name}』`)} 필요하다`, "warn");
       return;
     }
-    if (h.need) useItemFx(h.need);
-
     const fresh = !progressFound(h.id);
+    if (h.need) {
+      if (fresh) useItemFx(h.need);
+      /* 쓴 도구는 손에서 내려놓는다 — 이미 연 곳이 계속 빛나거나 사용 알림이 반복되지 않게 */
+      if (state.heldItem === h.need) { state.heldItem = null; renderInventory(); }
+    }
     prog().found[h.id] = true;
     save();
     if (btn) btn.classList.add("done");
@@ -1951,7 +1955,8 @@
         return;
       }
       counter.textContent = `검산 ${idx + 1} / ${pz.steps.length}`;
-      bar.querySelectorAll(".step-dot").forEach((d, i) => d.classList.toggle("now", i === idx));
+      /* 창을 닫았다 다시 열어도 앞서 통과한 단계의 체크 표시가 남는다 */
+      bar.querySelectorAll(".step-dot").forEach((d, i) => { d.classList.toggle("now", i === idx); d.classList.toggle("ok", i < idx); });
       stepWrap.innerHTML = "";
       const lead = document.createElement("p");
       lead.className = "puzzle-lead small";
@@ -1965,7 +1970,10 @@
         row.className = "puzzle-actions";
         row.appendChild(btn);
         stepWrap.appendChild(row);
+        /* 정답 뒤 380ms 사이에 두 번 누르면 같은 단계를 두 번 통과해 다음 단계를 건너뛴다 — 한 번만 받는다 */
+        let advancing = false;
         btn.addEventListener("click", () => {
+          if (advancing) return;
           const vals = readFields(stepWrap);
           if (step.fields.some((f) => vals[f.key] === "")) {
             Sound.sfx.wrong();
@@ -1979,6 +1987,8 @@
             bad(room, w.who, w.text, fbBox);
             focusWrongField(document, step.fields, vals); return;
           }
+          advancing = true;
+          btn.disabled = true;
           good();
           resetStreak(room);
           markStep(idx, true);
@@ -4139,7 +4149,16 @@
         if (intro.active) { endIntro(true); return; }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
-        if (!$("dialogue").classList.contains("hidden")) hideDialogue();
+        if (!$("dialogue").classList.contains("hidden")) {
+          /* Esc = 대사 건너뛰기. 뒤에 이어질 동작(해설·엔딩 전환)이 있으면
+             클릭으로 끝까지 넘긴 것과 같게 그 동작을 이어 준다 */
+          clearInterval(dialogueState.timer);
+          dialogueState.typing = false;
+          if (dialogueState.onDone) {
+            dialogueState.queue = [];
+            finishDialogue();
+          } else hideDialogue();
+        }
         return;
       }
       if (anyModalOpen()) return;

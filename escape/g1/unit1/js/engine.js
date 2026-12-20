@@ -1076,6 +1076,11 @@
     state.heldItem = state.heldItem === id ? null : id;
     renderInventory();
     Sound.sfx.click();
+    /* 좁은 화면에서는 소지품 설명 칸(inv-desc)이 숨겨져 있어 — 손에 들 때 설명을 알림으로도 보여 준다 */
+    if (state.heldItem === id && window.matchMedia && window.matchMedia("(max-width: 720px)").matches) {
+      const d = itemDef(id);
+      toast(`${d.name} — ${d.desc} 방 안의 물건을 눌러 쓰세요`, "");
+    }
   }
   /* 소지품을 방 안 물건으로 직접 끌어다 쓴다 — 손가락·마우스 모두 pointer 이벤트 하나로.
      끌지 않고 누르면 예전처럼 '손에 들기' 토글(대상을 눌러 쓰는 경로도 그대로 남는다). */
@@ -4274,8 +4279,7 @@
       if (next) playVoiceKey("intro") && setTimeout(() => Sound.stopVoice && Sound.stopVoice(), 900);
       syncTitleControls(); save(); Sound.sfx.click();
     });
-    $("startBtn").addEventListener("click", () => {
-      if (tr.active) return;
+    const beginNewStage1 = () => {
       warmAssets();
       const name = ($("playerName").value || "").trim();
       state.name = name || DEFAULT_NAME;
@@ -4284,7 +4288,25 @@
       Sound.unlockAudio();
       applySound();
       startStage(1);
+    };
+    $("startBtn").addEventListener("click", () => {
+      if (tr.active) return;
+      /* 1단계 기록이 남아 있으면 한 번 더 확인 — 큰 버튼을 잘못 눌러 이어하기 기록이 지워지지 않게 */
+      const p1 = prog(1);
+      const hasStage1 = Object.keys(p1.solved).length > 0 || p1.room > 0 || Object.keys(p1.found).length > 0;
+      if (hasStage1 && !stageComplete(1)) {
+        const sd1 = GAME.stages[1];
+        const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
+        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || DEFAULT_NAME} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        openModal("restartModal");
+        /* 첫 초점은 '새로 시작'이 아니라 '이어하기'에 둔다 */
+        setTimeout(() => { try { $("restartContinueBtn").focus({ preventScroll: true }); } catch (e) {} }, 140);
+        return;
+      }
+      beginNewStage1();
     });
+    if ($("restartContinueBtn")) $("restartContinueBtn").addEventListener("click", () => { closeModal("restartModal"); continueGame(); });
+    if ($("restartNewBtn")) $("restartNewBtn").addEventListener("click", () => { closeModal("restartModal"); beginNewStage1(); });
     $("continueBtn").addEventListener("click", continueGame);
     $("stage2Btn").addEventListener("click", openStage2);
     $("playerName").addEventListener("keydown", (e) => {

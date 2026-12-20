@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>이차방정식 판별식 · 근의 공식 실험기 · 수학도구 | 수학의 모험</title>
+<meta name="description" content="ax² + bx + c = 0을 완전제곱식으로 고쳐 근의 공식을 유도하고, 판별식 D = b² − 4ac의 부호에 따라 포물선과 x축의 교점이 2개·1개·0개로 바뀌는 모습을 실험하는 중3 이차방정식 수학도구.">
+<meta name="theme-color" content="#d9fbf2">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../css/tools.css">
+<style>
+  /* ── 수업용 가리기 바 ───────────────────────────────── */
+  .class-bar{
+    display:flex;align-items:center;justify-content:space-between;gap:9px 16px;flex-wrap:wrap;
+    background:linear-gradient(135deg,#ffffff,#f8fffd);border:1px solid var(--line);border-radius:18px;
+    padding:11px 16px;margin-bottom:clamp(12px,2vw,18px);box-shadow:0 6px 18px rgba(24,58,99,.05);
+    transition:background .2s,border-color .2s;
+  }
+  body.masked .class-bar{background:#fff8ec;border-color:#f3cf95}
+  .class-bar-txt{min-width:0;display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap}
+  .class-bar-txt b{font-family:var(--display);font-weight:400;font-size:15px;color:#162b3a}
+  .class-bar-txt span{font-size:12px;color:var(--muted);line-height:1.5}
+  .mask-btn{flex:0 0 auto}
+  .mask-btn[aria-pressed="true"]{background:#fff4e3;border-color:#f3bf74;color:#8a4a08}
+
+  /* ── 공통 작은 요소 ─────────────────────────────────── */
+  .stage-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+  .drag-hint{font-size:11.5px;font-weight:700;color:var(--muted)}
+  .readout.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .stat.violet{background:#f4f1ff;border-color:#d6ccfb}
+  .stat.violet b{color:#5b3fd0}
+  .stat b.sm{font-size:13.5px;font-weight:800;line-height:1.45}
+  .stat b.xs{font-size:12.5px;font-weight:800;line-height:1.5}
+  .pill-note.dpos{background:#e8fbf7;border-color:#bfe9e1;color:#0b7a6f}
+  .pill-note.dzero{background:#fff4e3;border-color:#f3d19c;color:#8a4a08}
+  .pill-note.dneg{background:#f4f1ff;border-color:#d6ccfb;color:#5b3fd0}
+  .pill-note.dmask{background:#eef2f6;border-color:#d5e0ea;color:#51677a}
+
+  /* ── 범례 ───────────────────────────────────────────── */
+  .legend-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+  .legend-list li{display:flex;align-items:flex-start;gap:7px;font-size:11.5px;font-weight:700;color:#3f5064;line-height:1.5}
+  .dot{flex:0 0 auto;width:11px;height:11px;border-radius:50%;margin-top:4px;display:inline-block}
+  .dot-sq{background:#b9ece2;border:1.5px solid #0b8a7a;border-radius:2px}
+  .dot-rect{background:#cfe1f8;border:1.5px solid #5b93e6;border-radius:2px}
+  .dot-small{background:#ffd58a;border:1.5px solid #e8890c;border-radius:2px}
+  .dot-teal{background:#0b8a7a}
+  .dot-amber{background:#e8890c}
+  .dot-violet{background:#7a5cf0}
+  .dot-xaxis{background:#33495e;border-radius:2px;height:4px;margin-top:8px;width:16px}
+
+  /* ── 실험실 1 : 유도 단계 + 정사각형 채우기 ─────────── */
+  .derive-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(200px,.85fr);gap:clamp(10px,1.6vw,14px);align-items:start}
+  .derive{display:grid;gap:8px;min-width:0}
+  .dstep{position:relative;background:#fff;border:1px solid #e0edf4;border-radius:14px;padding:9px 12px 9px 40px;min-width:0}
+  .dstep .dno{
+    position:absolute;left:10px;top:10px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+    font-family:var(--sans);font-size:11.5px;font-weight:900;color:#fff;
+    background:linear-gradient(150deg,#8f74ff,#5b3fd0);
+  }
+  .dstep .dt{font-size:11.5px;font-weight:800;color:#5a6b7d;line-height:1.4;margin:0}
+  .dstep .df{font-size:15.5px;font-weight:900;color:#13283a;line-height:1.55;margin:2px 0 0;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .dstep .ds{font-size:11.5px;color:var(--ink-2);line-height:1.55;margin:3px 0 0;overflow-wrap:anywhere}
+  .dstep.key{background:#faf8ff;border-color:#ddd4fb}
+  .dstep.result{background:#eefaf3;border-color:#cdebd9}
+  .dstep.result .dno{background:linear-gradient(150deg,#2cc5b2,#0b8a7a)}
+  .dstep.result .df{color:#0d5d54}
+  .dstep.warn{background:#fdf3f8;border-color:#f3cfe2}
+  .dstep.warn .dno{background:#cf4a8c}
+  .dstep.warn .df{color:#9d2f66}
+  .square-col{min-width:0}
+  .stage.sq-stage{display:grid;place-items:center;background:#fbfdff}
+  .sq-stage canvas{display:block;width:100%;max-width:300px;height:auto;cursor:default}
+
+  /* ── 실험실 2 : c 강조 ──────────────────────────────── */
+  .control.c-emph{background:#fff8ec;border-color:#f6d9a8}
+  .control.c-emph .control-head .val{color:#a4610a}
+  .control.c-emph input[type="range"]{accent-color:#e8890c}
+  .control.c-emph .hint{color:#8a6a3d}
+
+  /* ── 판별식 요약 표 ─────────────────────────────────── */
+  .guide table.data th,.guide table.data td{white-space:normal;line-height:1.45}
+  .guide table.data td.left{text-align:left}
+  @media (max-width:620px){
+    .guide table.data{font-size:11.5px}
+    .guide table.data th,.guide table.data td{padding:6px 5px}
+  }
+
+  @media (max-width:860px){
+    .derive-grid{grid-template-columns:1fr}
+    .sq-stage canvas{max-width:280px}
+  }
+  @media (max-width:620px){
+    .readout.three{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .readout.three .stat:last-child{grid-column:1/-1}
+    .dstep{padding:8px 10px 8px 36px}
+    .dstep .dno{left:8px;top:8px;width:21px;height:21px}
+    .dstep .df{font-size:14px}
+    .class-bar{padding:10px 13px;border-radius:16px}
+    .mask-btn{width:100%}
+  }
+</style>
+</head>
+<body data-tool="quadeq-lab">
+
+<header class="site-head">
+  <div class="head-in">
+    <a class="brand" href="../../" aria-label="수학도구 허브">
+      <span class="brand-mark" aria-hidden="true">🧰</span>
+      <span><b>수학도구</b><small>Math Tools Lab · <span data-head-cat>중3</span></small></span>
+    </a>
+    <nav class="top-nav" aria-label="주요 섹션">
+      <a href="../../">🏠 수학도구 허브</a>
+      <a class="ghost" href="../../../">🎡 수학의 모험</a>
+    </nav>
+  </div>
+</header>
+
+<div class="tool-wrap">
+  <nav class="crumbs" aria-label="위치">
+    <a href="../../">수학도구</a><span aria-hidden="true">›</span>
+    <a href="../../index.html#g3" data-crumb-cat data-hub-link>중3</a><span aria-hidden="true">›</span>
+    <b data-crumb-title>이차방정식 판별식 · 근의 공식 실험기</b>
+  </nav>
+
+  <section class="tool-head" data-cat="g3">
+    <span class="tool-head-ico" aria-hidden="true">🧮</span>
+    <div class="tool-head-txt">
+      <span class="tool-kicker">중3 · 3단원 · 이차방정식</span>
+      <h1>이차방정식 판별식 · 근의 공식 실험기</h1>
+      <p>ax² + bx + c = 0을 완전제곱식으로 고쳐 근의 공식이 만들어지는 과정을 ①~⑤ 단계로 펼쳐 보고, 판별식 D = b² − 4ac의 부호에 따라 포물선과 x축의 교점이 2개 → 1개 → 0개로 바뀌는 순간을 실험해 보세요.</p>
+    </div>
+  </section>
+
+  <div class="class-bar" id="classBar">
+    <div class="class-bar-txt">
+      <b>🙈 수업용 가리기</b>
+      <span>켜면 판별식·근의 개수·근의 값이 ‘?’로 가려집니다. 식·유도 단계·포물선은 그대로 남아요.</span>
+    </div>
+    <button type="button" class="btn btn-ghost btn-sm mask-btn" id="maskBtn" aria-pressed="false">🙈 판별식 · 근 가리기</button>
+  </div>
+
+  <main>
+    <!-- ══════════════ 실험실 1. 완전제곱식 변형 & 근의 공식 유도기 ══════════════ -->
+    <section class="lab" aria-label="완전제곱식 변형과 근의 공식 유도 실험">
+      <h2 class="lab-title"><span class="num">1</span> 완전제곱식 변형 &amp; 근의 공식 유도기</h2>
+      <p class="lab-sub">a, b, c를 바꾸면 양변을 a로 나누고 → (b/2a)²을 더해 완전제곱식으로 고치고 → 제곱근을 씌워 근의 공식에 이르는 ①~⑤ 과정이 실시간으로 다시 그려집니다.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><label for="q1Preset">예시 방정식 고르기</label></div>
+            <select id="q1Preset">
+              <option value="0" selected>x² − 5x + 6 = 0  (근 2개)</option>
+              <option value="1">x² − 4x + 4 = 0  (중근)</option>
+              <option value="2">x² + 2x + 3 = 0  (근 없음)</option>
+              <option value="3">2x² − 3x − 2 = 0  (a ≠ 1)</option>
+              <option value="4">x² − 6x + 7 = 0  (무리수 근)</option>
+              <option value="5">✋ 직접 바꾼 식</option>
+            </select>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><label for="q1aRange">a (x²의 계수, a ≠ 0)</label><span class="val" id="q1aOut">1</span></div>
+            <input type="range" id="q1aRange" min="0" max="11" step="1" value="7" aria-label="x²의 계수 a">
+            <p class="hint">a = 0이면 이차방정식이 아니므로 0은 건너뜁니다.</p>
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="q1bRange">b (x의 계수)</label><span class="val" id="q1bOut">−5</span></div>
+            <input type="range" id="q1bRange" min="-10" max="10" step="0.5" value="-5" aria-label="x의 계수 b">
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="q1cRange">c (상수항)</label><span class="val" id="q1cOut">6</span></div>
+            <input type="range" id="q1cRange" min="-10" max="10" step="0.25" value="6" aria-label="상수항 c">
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">정사각형 채우기 색</span></div>
+            <ul class="legend-list">
+              <li><i class="dot dot-sq"></i><span><b>x²</b> — 한 변이 x인 정사각형</span></li>
+              <li><i class="dot dot-rect"></i><span><b>x · |b/2a|</b> — 직사각형 2개를 x² 옆에 붙임</span></li>
+              <li><i class="dot dot-small"></i><span><b>(b/2a)²</b> — 빈 모퉁이에 채우는 작은 정사각형</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage-tools">
+            <span class="pill-note" id="q1Pill">x² − 5x + 6 = 0</span>
+            <span class="drag-hint">슬라이더를 바꾸면 ①~⑤ 유도가 바로 갱신됩니다</span>
+          </div>
+
+          <div class="derive-grid">
+            <div class="derive" id="deriveSteps" aria-label="근의 공식 유도 5단계">
+              <div class="dstep" id="dstep1">
+                <span class="dno" aria-hidden="true">1</span>
+                <p class="dt">양변을 a로 나누고, 상수항을 이항</p>
+                <p class="df" id="d1f">x² − 5x = −6</p>
+                <p class="ds" id="d1s"></p>
+              </div>
+              <div class="dstep key" id="dstep2">
+                <span class="dno" aria-hidden="true">2</span>
+                <p class="dt">x의 계수의 절반을 제곱해 양변에 더하기</p>
+                <p class="df" id="d2f"></p>
+                <p class="ds" id="d2s"></p>
+              </div>
+              <div class="dstep key" id="dstep3">
+                <span class="dno" aria-hidden="true">3</span>
+                <p class="dt">좌변을 완전제곱식으로 정리</p>
+                <p class="df" id="d3f"></p>
+                <p class="ds" id="d3s"></p>
+              </div>
+              <div class="dstep" id="dstep4">
+                <span class="dno" aria-hidden="true">4</span>
+                <p class="dt">양변에 제곱근 씌우기</p>
+                <p class="df" id="d4f"></p>
+                <p class="ds" id="d4s"></p>
+              </div>
+              <div class="dstep result" id="dstep5">
+                <span class="dno" aria-hidden="true">5</span>
+                <p class="dt">통분해 근의 공식 완성</p>
+                <p class="df" id="d5f"></p>
+                <p class="ds" id="d5s"></p>
+              </div>
+            </div>
+
+            <div class="square-col">
+              <div class="stage sq-stage">
+                <canvas id="sqCanvas" width="300" height="300" role="img" aria-label="완전제곱식을 만드는 정사각형 채우기 그림"></canvas>
+              </div>
+              <p class="stage-note" id="sqNote"></p>
+            </div>
+          </div>
+
+          <div class="formula" id="q1Result" aria-live="polite"></div>
+          <div class="readout three">
+            <div class="stat"><small>판별식 D = b² − 4ac</small><b id="stQ1D">1</b></div>
+            <div class="stat good" id="stQ1CountBox"><small>D의 부호 · 근의 개수</small><b id="stQ1Count" class="sm">D &gt; 0 · 서로 다른 두 근 (2개)</b></div>
+            <div class="stat accent"><small>근의 값</small><b id="stQ1Roots" class="sm">x = 2, x = 3</b></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══════════════ 실험실 2. 판별식 & 그래프 x축 교점 실험기 ══════════════ -->
+    <section class="lab" aria-label="판별식과 그래프 x축 교점 실험">
+      <h2 class="lab-title"><span class="num">2</span> 판별식 D &amp; 그래프 x축 교점 실험기</h2>
+      <p class="lab-sub">a, b, c를 바꾸면 y = ax² + bx + c의 포물선이 바로 그려지고, 판별식 D = b² − 4ac의 부호와 x축 교점의 개수가 함께 바뀝니다. 특히 c만 위아래로 움직여 보세요.</p>
+
+      <div class="lab-grid wide-left">
+        <div class="controls">
+          <div class="control">
+            <div class="control-head"><label for="q2Preset">예시 방정식 고르기</label></div>
+            <select id="q2Preset">
+              <option value="0" selected>x² − 4x + 3 = 0  (D &gt; 0 · 두 근)</option>
+              <option value="1">x² − 4x + 4 = 0  (D = 0 · 중근)</option>
+              <option value="2">x² − 4x + 6 = 0  (D &lt; 0 · 근 없음)</option>
+              <option value="3">−x² + 2x + 3 = 0  (a &lt; 0 · 위로 볼록)</option>
+              <option value="4">2x² + 3x + 1 = 0  (a ≠ 1)</option>
+              <option value="5">✋ 직접 바꾼 식</option>
+            </select>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><label for="q2aRange">a (x²의 계수, a ≠ 0)</label><span class="val" id="q2aOut">1</span></div>
+            <input type="range" id="q2aRange" min="0" max="9" step="1" value="5" aria-label="x²의 계수 a">
+          </div>
+          <div class="control">
+            <div class="control-head"><label for="q2bRange">b (x의 계수)</label><span class="val" id="q2bOut">−4</span></div>
+            <input type="range" id="q2bRange" min="-5" max="5" step="0.5" value="-4" aria-label="x의 계수 b">
+          </div>
+          <div class="control c-emph">
+            <div class="control-head"><label for="q2cRange">c (상수항) — 위아래로 움직여 보기</label><span class="val" id="q2cOut">3</span></div>
+            <input type="range" id="q2cRange" min="-8" max="8" step="0.25" value="3" aria-label="상수항 c">
+            <p class="hint">c만 바꾸면 포물선이 위아래로 평행이동해요. 교점이 2개 → 1개 → 0개로 바뀌는 순간을 찾아보세요.</p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">c 자동 실험</span></div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-ghost btn-sm" id="cPlay" aria-pressed="false">▶ c 자동으로 움직이기</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="cSnap">🎯 D = 0에 맞추기 (접할 때)</button>
+            </div>
+            <p class="hint">자동으로 움직이면 포물선이 오르내리며 x축에 접하는 순간(D = 0)을 지나갑니다.</p>
+          </div>
+
+          <div class="control">
+            <div class="control-head"><span class="clabel">그래프 읽는 법</span></div>
+            <ul class="legend-list">
+              <li><i class="dot dot-teal"></i><span><b>D &gt; 0</b> — 서로 다른 두 점에서 x축과 만남</span></li>
+              <li><i class="dot dot-amber"></i><span><b>D = 0</b> — x축에 한 점에서 접함 (중근)</span></li>
+              <li><i class="dot dot-violet"></i><span><b>D &lt; 0</b> — x축과 만나지 않음</span></li>
+              <li><i class="dot dot-xaxis"></i><span>굵은 가로선이 x축 y = 0</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="stage-box">
+          <div class="stage-tools">
+            <span class="pill-note dpos" id="q2Pill">D &gt; 0 · 서로 다른 두 근</span>
+            <span class="drag-hint">x축(굵은 선)과 포물선의 교점을 보세요</span>
+          </div>
+          <div class="stage">
+            <canvas id="graphCanvas" width="660" height="430" role="img" aria-label="이차방정식 y = x² − 4x + 3의 포물선 그래프와 x축 교점"></canvas>
+          </div>
+          <p class="stage-note" id="q2Note"></p>
+
+          <div class="readout">
+            <div class="stat"><small>판별식 D = b² − 4ac</small><b id="stQ2D">4</b></div>
+            <div class="stat"><small>D의 부호</small><b id="stQ2Sign">D &gt; 0</b></div>
+            <div class="stat good" id="stQ2CountBox"><small>근의 개수</small><b id="stQ2Count" class="sm">서로 다른 두 근 (2개)</b></div>
+            <div class="stat accent"><small>근의 값 (x축 교점)</small><b id="stQ2Roots" class="sm">x = 1, x = 3</b></div>
+          </div>
+
+          <div class="formula mini" id="q2Formula"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">🧪 탐구 포인트</h2>
+      <ul>
+        <li><b>근의 공식 줄거리</b> ax² + bx + c = 0 (a ≠ 0)의 양변을 a로 나누고 상수항을 옮긴 뒤, x의 계수의 절반 (b/2a)을 제곱해 양변에 더하면 좌변이 완전제곱식 (x + b/2a)²이 됩니다.</li>
+        <li><b>완전제곱식과 판별식</b> (x + b/2a)² = (b² − 4ac)/(4a²). 분모 4a²은 항상 양수이므로, 오른쪽의 부호는 분자 <b>D = b² − 4ac</b>가 정합니다. D가 바로 판별식이에요.</li>
+        <li><b>정사각형 채우기</b> 한 변이 x + b/2a인 정사각형은 x², 직사각형 2개(x · |b/2a|), 작은 정사각형 (b/2a)²으로 나뉩니다. 빈 모퉁이에 (b/2a)²을 채우면 완전제곱식이 완성됩니다.</li>
+        <li><b>D &gt; 0</b> 서로 다른 두 실근 · 포물선이 x축과 <b>두 점</b>에서 만납니다. <b>D = 0</b> 중근(같은 두 근) · 꼭짓점이 x축 위에서 <b>한 점</b>으로 접합니다. <b>D &lt; 0</b> 실근 없음 · 포물선이 x축과 <b>만나지 않습니다</b>.</li>
+        <li><b>c만 바꾸면</b> 꼭짓점의 x좌표 −b/2a는 그대로이고 꼭짓점의 y좌표 c − b²/4a만 바뀌어 포물선이 위아래로 평행이동합니다. 그래서 c를 움직이면 교점 개수가 2 → 1 → 0으로 바뀌는 순간(접하는 순간)을 볼 수 있어요.</li>
+        <li><b>a의 부호와 D &lt; 0</b> a &gt; 0이면 꼭짓점이 x축보다 위에, a &lt; 0이면 꼭짓점이 x축보다 아래에 있을 때 x축과 만나지 않습니다.</li>
+        <li><b>수업용 가리기</b> ‘🙈 판별식 · 근 가리기’를 켜면 판별식 값·부호·근의 개수·근의 값이 ‘?’로 가려집니다. 식과 유도 단계, 포물선만 보고 학생에게 먼저 답을 물어볼 수 있어요.</li>
+      </ul>
+      <div class="table-wrap" style="margin-top:12px">
+        <table class="data" aria-label="판별식 D의 부호에 따른 근의 개수와 그래프의 x축 교점">
+          <thead>
+            <tr><th>판별식 D = b² − 4ac</th><th>근의 개수</th><th>그래프와 x축</th><th class="left">예</th></tr>
+          </thead>
+          <tbody>
+            <tr><td class="hi">D &gt; 0</td><td>서로 다른 두 실근 (2개)</td><td>두 점에서 만남</td><td class="left">x² − 5x + 6 = 0 → x = 2, 3</td></tr>
+            <tr><td class="hi">D = 0</td><td>중근 (1개)</td><td>한 점에서 접함</td><td class="left">x² − 4x + 4 = 0 → x = 2</td></tr>
+            <tr><td class="hi">D &lt; 0</td><td>실근 없음 (0개)</td><td>만나지 않음</td><td class="left">x² + 2x + 3 = 0 → 근 없음</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="related" id="related"></section>
+    <div class="back-row" id="backRow"></div>
+  </main>
+</div>
+
+<footer>
+  <span class="f-brand">🧰 수학도구 · 수학의 모험</span>
+  <span class="f-links">
+    <a href="../../../">🏠 수학의 모험 홈</a>
+    <a href="../../../escape/g3/">🔑 방탈출 허브</a>
+    <a href="../../../arcade/g3/">🕹️ 수학 아케이드</a>
+  </span>
+  <span>© 2026 수학의 모험</span>
+</footer>
+
+<script src="../../js/registry.js"></script>
+<script src="../../js/shell.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

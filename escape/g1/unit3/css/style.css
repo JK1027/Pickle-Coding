@@ -1173,7 +1173,9 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .hud { align-items: flex-start; flex-wrap: nowrap; }
   .hud-left { max-width: 48%; }
   .room-title { font-size: 17px; }
-  .room-topic { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .room-topic { font-size: 11px; line-height: 1.35; }
+  /* 알림은 HUD 아래 띠(장치 버튼·소지품이 놓이는 줄)를 비켜서 장면 위쪽 빈 자리에 띄운다 */
+  body.in-game .toasts { top: calc(var(--hud-h, 87px) + 66px); }
   .room-kicker { font-size: 9.5px; letter-spacing: .18em; gap: 5px; }
   .hud-center { align-items: flex-end; padding-top: 2px; }
   .progress { width: 92px; }
@@ -1204,16 +1206,25 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .guide-fab { bottom: 160px; right: 10px; }
 
   .modal { padding: 0; align-items: flex-end; }
-  /* 시트를 내려 읽어도 닫기 버튼이 화면에 남는다 */
+  /* 시트를 내려 읽어도 제목·닫기 버튼이 화면에 남는다.
+     닫기 버튼이 지문·단서 글자 위를 덮지 않도록, 머리글 띠를 위에 고정하고
+     버튼은 그 띠 안에 세운다(띠 뒤로 내용이 지나간다). */
+  .modal-card {
+    width: 100%; max-height: 92vh; border-radius: 16px 16px 0 0;
+    padding: 0 16px calc(18px + env(safe-area-inset-bottom));
+  }
+  .modal-head {
+    position: sticky; top: 0; z-index: 5;
+    margin: 0 -16px 14px; padding: 14px 54px 10px 16px;
+    background: linear-gradient(180deg, #0c1419 0%, #0c1419 90%, rgba(12, 20, 25, 0) 100%);
+    border-radius: 16px 16px 0 0;
+  }
   .close-x {
-    position: sticky; top: 2px; float: right; margin: -10px -6px 0 6px;
+    position: sticky; top: 6px; float: none; display: block;
+    margin: 0 0 -44px auto;
     width: 44px; height: 44px;
     z-index: 6; background: rgba(8, 17, 22, .92); border: 1px solid var(--line);
     border-radius: 999px; backdrop-filter: blur(6px);
-  }
-  .modal-card {
-    width: 100%; max-height: 92vh; border-radius: 16px 16px 0 0;
-    padding: 20px 16px calc(18px + env(safe-area-inset-bottom));
   }
   .puzzle-card { width: 100%; }
   .modal-head h3 { font-size: 17px; }

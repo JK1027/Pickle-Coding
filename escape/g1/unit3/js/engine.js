@@ -375,6 +375,7 @@
 
   function showScreen(id) {
     document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === id));
+    document.body.classList.toggle("in-game", id === "screen-game");
     /* 기록 시간은 게임 화면을 보고 있는 동안만 간다 */
     clockOnGame(id === "screen-game");
   }
@@ -453,6 +454,10 @@
       state.progress[n] = blankProgress();
       state.stageStartedAt = 0;
       state.elapsed = 0;
+      /* 새 여정 — 1단계를 처음부터 다시 시작하거나('다시 하기'·'1단계' 버튼),
+         진엔딩 뒤 2단계만 다시 고를 때는 지난 판의 함정 기록도 비운다.
+         (1단계를 끝내고 이어서 2단계로 들어올 때는 이번 여정의 함정을 그대로 둔다) */
+      if (n === 1 || opts.newJourney) state.traps = [];
     }
     endingShown = false;
     state.lastEnding = null;
@@ -975,7 +980,9 @@
         ? h.needLines
         : [{ who: "minjun", text: "지금은 열리지 않습니다. 다른 것부터 찾아보죠." }];
       say(lines);
-      toast(`${subjParticle(`『${itemDef(h.need).name}』`)} 필요하다`, "warn");
+      const needName = itemDef(h.need).name;
+      const needPart = subjParticle(needName).slice(needName.length);
+      toast(`『${needName}』${needPart} 필요하다`, "warn");
       return;
     }
     if (h.need) useItemFx(h.need);
@@ -2524,7 +2531,8 @@
   }
   function openStage2() {
     if (state.unlocked) {
-      startStage(2, { resume: stage2HasProgress() && !state.trueSeen, label: "2단계 · 제0서가" });
+      const resuming = stage2HasProgress() && !state.trueSeen;
+      startStage(2, { resume: resuming, newJourney: !resuming && state.trueSeen, label: "2단계 · 제0서가" });
     } else {
       openPassword();
     }

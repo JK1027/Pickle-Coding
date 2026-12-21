@@ -160,7 +160,8 @@ a { color: var(--amber); }
 }
 
 /* ───────────────────────── 타이틀 ───────────────────────── */
-#screen-title { overflow: hidden; }
+/* overflow: clip — 안쪽 장식이 화면보다 커도 스크롤 자체가 생기지 않게(스크롤로 화면이 밀리는 것 방지) */
+#screen-title { overflow: clip; }
 .title-bg {
   position: absolute; inset: -2%;
   background: url("../assets/img/title.jpg") center 44% / cover no-repeat;
@@ -311,7 +312,7 @@ a { color: var(--amber); }
 }
 
 /* ───────────────────────── 게임 ───────────────────────── */
-.stage { position: absolute; inset: 0; overflow: hidden; background: #03080a; }
+.stage { position: absolute; inset: 0; overflow: clip; background: #03080a; }
 .bg-layer {
   position: absolute; inset: 0;
   background-position: center; background-size: cover;

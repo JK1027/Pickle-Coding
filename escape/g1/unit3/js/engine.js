@@ -45,6 +45,16 @@
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
+  /* '한 번 더 누르면 지워짐' 예약 상태를 풀어 둔다 (설정 창을 닫을 때) */
+  function disarmReset() {
+    clearInterval(resetTick);
+    clearTimeout(resetTimer);
+    resetTick = null;
+    resetTimer = null;
+    resetArmed = false;
+    const b = $("resetBtn");
+    if (b) b.textContent = "진행 기록 지우기";
+  }
   let lockPending = 0;
   let lockTicker = 0;
   const tr = { timers: [], running: false };
@@ -152,6 +162,10 @@
     /* 시트를 열 때 남아 있던 알림은 지운다 — 모바일에서 시트 머리를 덮는다 */
     const tbox = $("toasts");
     if (tbox) tbox.innerHTML = "";
+    /* 같은 DOM을 다시 쓰는 모달 — 이전에 열었을 때 내려 둔 스크롤이 남으면
+       다음 퍼즐·단서가 제목과 지문을 지나친 채로 열린다. 열 때마다 맨 위부터 보여 준다 */
+    const card = m.querySelector(".modal-card");
+    if (card) card.scrollTop = 0;
     m.classList.add("open");
     Sound.sfx.open();
     const focusable = m.querySelector("input, button:not(.close-x)");
@@ -163,6 +177,8 @@
     el.classList.remove("open");
     Sound.sfx.close();
     if (el.id === "puzzleModal") cancelBriefLock();
+    /* 설정을 닫으면 '한 번 더 누르면 지워짐' 예약 상태도 풀어 둔다 — 다시 열었을 때 예약 상태로 남지 않게 */
+    if (el.id === "settingsModal" && resetArmed) disarmReset();
     if (el.id === "explainModal") afterExplanationClosed();
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
@@ -593,7 +609,8 @@
       const btn = document.createElement("button");
       btn.type = "button";
       const locked = !!(h.need && !hasItem(h.need));
-      const usable = !!(h.need && state.heldItem === h.need && hasItem(h.need));
+      /* 이미 써서 살펴본 곳은 다시 쓸 곳으로 맥박 치지 않는다 */
+      const usable = !!(h.need && state.heldItem === h.need && hasItem(h.need) && !prog().found[h.id]);
       btn.className = "hotspot" + (prog().found[h.id] ? " done" : "") + (need.includes(h.id) ? " need" : "")
         + (locked ? " locked" : "") + (usable ? " usable" : "");
       btn.style.left = (ir ? ir.x + h.x / 100 * ir.w : h.x / 100 * box.clientWidth) + "px";
@@ -912,6 +929,11 @@
     state.heldItem = state.heldItem === id ? null : id;
     renderInventory();
     Sound.sfx.click();
+    /* 좁은 화면에서는 소지품 설명 칸이 숨겨져 있어 — 손에 들 때 무슨 도구인지 알림으로도 보여 준다 */
+    if (state.heldItem === id && window.matchMedia && window.matchMedia("(max-width: 720px)").matches) {
+      const d = itemDef(id);
+      toast(`${d.name} — ${d.desc} 방 안의 물건을 눌러 쓰세요`, "");
+    }
   }
   function renderInventory(pulseId) {
     const box = $("inventory");
@@ -946,7 +968,8 @@
     if (!room || !room.hotspots) return;
     document.querySelectorAll(".hotspot").forEach((el) => {
       const h = room.hotspots.find((x) => x.id === el.dataset.id);
-      if (h && h.need === state.heldItem) el.classList.add("usable");
+      /* 이미 써서 살펴본 곳은 다시 쓸 곳으로 맥박 치지 않는다 */
+      if (h && h.need === state.heldItem && !progressFound(h.id)) el.classList.add("usable");
     });
   }
   function useItemFx(itemId) {
@@ -1199,6 +1222,9 @@
     nextLine();
   }
   function finishDialogue() {
+    clearInterval(dialogueState.timer);
+    dialogueState.typing = false;
+    dialogueState.queue = [];
     hideDialogue();
     const cb = dialogueState.onDone;
     dialogueState.onDone = null;
@@ -2475,7 +2501,7 @@
     tnote.hidden = kind !== "true";
     tnote.innerHTML = `<div class="tn-kicker">이면 · 제0서가</div><p>${esc(end.note)}</p>${
       state.traps.length
-        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
+        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}${state.traps.length > 4 ? `<br><span class="dim">… 그 밖에 밟은 함정 ${state.traps.length - 4}개</span>` : ""}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
         : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">부호는 언제나 검산에서 이깁니다.</span></div>`
     }`;
 
@@ -2599,12 +2625,38 @@
       Sound.sfx.click();
       save();
     });
-    $("startBtn").addEventListener("click", () => {
-      const name = ($("playerName").value || "").trim();
+    const beginStage1 = (name) => {
       state.name = name || "서기관";
       Sound.unlockAudio();
       applySound();
       startStage(1);
+    };
+    $("startBtn").addEventListener("click", () => {
+      const name = ($("playerName").value || "").trim();
+      /* 1단계 기록이 남아 있으면 한 번 더 확인 — 큰 버튼을 잘못 눌러 이어하기 기록이 지워지지 않게 */
+      const p1 = prog(1);
+      const hasStage1 = Object.keys(p1.solved).length > 0 || p1.room > 0 || Object.keys(p1.found).length > 0;
+      if (hasStage1 && !stageComplete(1)) {
+        const sd1 = GAME.stages[1];
+        const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
+        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "서기관"} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        Sound.sfx.click();
+        openModal("restartModal");
+        /* 첫 초점은 '새로 시작'이 아니라 '이어하기'에 둔다 */
+        setTimeout(() => { try { $("restartContinueBtn").focus({ preventScroll: true }); } catch (e) {} }, 150);
+        return;
+      }
+      beginStage1(name);
+    });
+    $("restartContinueBtn").addEventListener("click", () => {
+      Sound.sfx.click();
+      closeModal("restartModal");
+      continueGame();
+    });
+    $("restartNewBtn").addEventListener("click", () => {
+      Sound.sfx.click();
+      closeModal("restartModal");
+      beginStage1(($("playerName").value || "").trim());
     });
     $("continueBtn").addEventListener("click", continueGame);
     $("endingBtn").addEventListener("click", () => {
@@ -2771,23 +2823,48 @@
 
     document.querySelectorAll(".modal").forEach((m) => {
       m.addEventListener("click", (e) => {
-        if (e.target === m) closeModal(m);
-        if (e.target.closest("[data-close]")) closeModal(m);
+        const c = e.target.closest("[data-close]");
+        if (c) { closeModal(m); return; }
+        /* 퍼즐 시트는 바탕(어두운 배경)을 잘못 누르더라도 닫지 않는다 — 적은 값·고른 카드가
+           통째로 사라지지 않게. 닫기는 X 버튼·Esc로만 */
+        if (e.target === m && m.id !== "puzzleModal") closeModal(m);
       });
     });
 
     document.addEventListener("keydown", (e) => {
+      /* 모달이 열려 있으면 Tab 초점이 뒤 화면으로 새어 나가지 않게 가둔다 */
+      if (e.key === "Tab") {
+        const om = document.querySelector(".modal.open");
+        if (om) {
+          const f = Array.prototype.filter.call(
+            om.querySelectorAll('button, input, textarea, select, [tabindex]:not([tabindex="-1"])'),
+            (el) => !el.disabled && el.offsetParent !== null
+          );
+          if (f.length) {
+            const first = f[0], last = f[f.length - 1];
+            if (!om.contains(document.activeElement)) { e.preventDefault(); first.focus(); return; }
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); return; }
+            if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); return; }
+          }
+        }
+      }
       if (e.key === "Escape") {
         if (intro.active) { endIntro(true); return; }
+        /* 엔딩 컷신은 Esc로도 건너뛴다 */
+        const cine = $("endCinema");
+        if (cine && !cine.hidden && endFilm.finish) { endFilm.finish(); return; }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
-        if (!$("dialogue").classList.contains("hidden")) hideDialogue();
+        /* Esc로 대사창을 닫을 때도 onDone(해설·엔딩으로 잇기)을 그대로 실행한다 */
+        if (!$("dialogue").classList.contains("hidden")) finishDialogue();
         return;
       }
       if (anyModalOpen()) return;
       if ($("screen-game").classList.contains("active")) {
-        if (e.key === "ArrowRight") goRoom(1);
-        if (e.key === "ArrowLeft") goRoom(-1);
+        /* 대사가 떠 있는 동안에는 화살표로 방을 넘기지 않는다 — 대사가 닫힌 뒤에만 이동 */
+        const talkOpen = !$("dialogue").classList.contains("hidden");
+        if (!talkOpen && e.key === "ArrowRight") goRoom(1);
+        if (!talkOpen && e.key === "ArrowLeft") goRoom(-1);
       }
       if ((e.key === " " || e.key === "Enter") && $("screen-game").classList.contains("active")) {
         const tag = document.activeElement.tagName;

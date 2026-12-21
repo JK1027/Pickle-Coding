@@ -1208,6 +1208,10 @@
       return;
     }
     render(body, pz, room, () => completePuzzle(room));
+    /* 3연속 오답 잠금 중에 창을 닫았다 다시 열면 단추가 멀쩡히 보이는데
+       눌러도 조용히 무시되던 것 — 남은 잠금 시간을 새 단추에도 그대로 보여 준다. */
+    const submitBtn = body.querySelector(".puzzle-actions .btn-primary");
+    if (submitBtn && isLocked(room)) paintLock(submitBtn, room, submitBtn.textContent);
     openModal("puzzleModal");
     setTimeout(() => relayout(), 60);
   }
@@ -1546,7 +1550,11 @@
       const countEl = board.querySelector(".erase-count b");
       const memo = memoOf(room);
       const mk = `${sh.base}:${sh.count}:${sh.target}`;
+      /* 시트마다 지울 수 있는 겹은 target까지 — a⁶÷a²에서 두 겹만 지우고 멈춘다.
+         (모두 지워 '남은 겹 0'이 되면 나눗셈과 다른 답을 보여 주게 된다) */
+      const limit = Math.max(0, sh.count - (Number.isFinite(sh.target) ? sh.target : sh.count));
       let left = memo.eraser && memo.eraser[mk] != null ? memo.eraser[mk] : sh.count;
+      left = Math.max(limit, Math.min(sh.count, left));
       const paint = () => {
         memo.eraser[mk] = left;
         sheet.innerHTML = "";
@@ -1557,6 +1565,7 @@
           sheet.appendChild(c);
         }
         countEl.textContent = left;
+        if (one) one.disabled = left <= limit;
         if (left === 0 && cfg.emptyText) {
           const e = document.createElement("div");
           e.className = "erase-empty";
@@ -1565,7 +1574,7 @@
         }
       };
       const eraseOne = () => {
-        if (left <= 0) return;
+        if (left <= limit) return;
         left -= 1;
         Sound.sfx.erase();
         paint();
@@ -1573,14 +1582,15 @@
       /* 끌어서 지우기 + 한 겹 지우기 버튼(폴백) */
       let dragging = false;
       const over = (x, y) => {
+        if (left <= limit) return;
         const el = document.elementFromPoint(x, y);
         if (!el || !el.classList || !el.classList.contains("erase-stamp") || el.classList.contains("gone")) return;
         el.classList.add("gone");
-        left = Math.max(0, left - 1);
+        left = Math.max(limit, left - 1);
         countEl.textContent = left;
         memo.eraser[mk] = left;
         Sound.sfx.erase();
-        if (left === 0) paint();
+        if (left <= limit) paint();
       };
       sheet.addEventListener("pointerdown", (e) => {
         dragging = true;
@@ -1955,7 +1965,10 @@
       const num = $("volNum");
       if (num) num.textContent = Math.round(state.vol * 100) + "%";
     });
-    $("showCodeBtn").addEventListener("click", () => { copyPassword(); });
+    $("showCodeBtn").addEventListener("click", () => {
+      if (!state.unlocked) return;   /* 2단계를 열기 전에는 암호를 내보내지 않는다 */
+      copyPassword();
+    });
     $("toTitleBtn").addEventListener("click", () => {
       closeModal("settingsModal");
       accrueClock(false);
@@ -2051,13 +2064,23 @@
         if (intro.active) { endIntro(true); return; }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
-        if (!$("dialogue").classList.contains("hidden")) hideDialogue();
+        if (!$("dialogue").classList.contains("hidden")) {
+          /* Esc로 대사를 닫을 때도 onDone(해설 열기)을 잃지 않게 finishDialogue로 */
+          clearInterval(dialogueState.timer);
+          dialogueState.typing = false;
+          dialogueState.queue = [];
+          finishDialogue();
+          return;
+        }
         return;
       }
       if (anyModalOpen()) return;
       if ($("screen-game").classList.contains("active")) {
-        if (e.key === "ArrowRight") goRoom(1);
-        if (e.key === "ArrowLeft") goRoom(-1);
+        /* 대사·해설을 읽는 중에 화살표로 방을 건너뛰지 않게 — 대사창이 닫혀 있을 때만 이동 */
+        if ($("dialogue").classList.contains("hidden")) {
+          if (e.key === "ArrowRight") goRoom(1);
+          if (e.key === "ArrowLeft") goRoom(-1);
+        }
       }
       if ((e.key === " " || e.key === "Enter") && $("screen-game").classList.contains("active")) {
         const tag = document.activeElement.tagName;

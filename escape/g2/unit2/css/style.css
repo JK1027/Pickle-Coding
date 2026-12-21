@@ -1648,3 +1648,32 @@ sup { font-size: .66em; vertical-align: .48em; line-height: 0; letter-spacing: 0
 @media (max-height: 560px) and (min-width: 721px) {
   .field-grid.cols-2 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* ═══════════════════════ hidden 속성이 CSS display에 덮이지 않게 ═══════════════════════
+   .settings-row{display:flex}가 [hidden]을 무시해, 2단계를 열기 전에도 설정에
+   '2단계 암호 · 보기' 행이 보이고 누르면 암호가 복사되던 문제. */
+[hidden] { display: none !important; }
+
+/* ═══════════════════════ 터치 영역 44px 하한 (손가락 입력 환경) ═══════════════════════
+   핫스팟과 같은 기준으로 인트로·타이틀 토글·HUD 버튼·시트 닫기·입력칸·기믹 버튼·
+   엔딩 버튼도 손끝으로 누를 수 있는 최소 크기로 맞춘다. */
+@media (max-width: 720px), (pointer: coarse) {
+  .intro-btn, .toggle, .seg.small button { min-height: 44px; }
+  .icon-btn { min-width: 44px; min-height: 44px; justify-content: center; }
+  .close-x { width: 44px; height: 44px; }
+  .modal-head { padding-right: 42px; }
+  .guide-fab, .stage.scene-fit .guide-fab { width: 44px; height: 44px; }
+  .puzzle-fab { min-height: 44px; }
+  .nav-arrow, .stage.scene-fit .nav-arrow { width: 44px; }
+  .name-input, .field input, .big-field input { min-height: 44px; }
+  .btn-ghost.small, .btn-primary.small, .stamp-mode-btn { min-height: 44px; }
+  .erase-stamp { min-width: 44px; height: 44px; }
+  .mini-code { min-height: 44px; padding: 10px 12px; }
+  .settings-row input[type="range"] { height: 44px; }
+  .end-skip { min-height: 44px; padding: 10px 18px; }
+  .recap summary { min-height: 44px; display: flex; align-items: center; }
+  .title-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; margin: -10px 0; }
+}
+
+/* 지우개가 지울 수 있는 겹을 다 지운 뒤의 '한 겹 지우기' — 누를 수 없는 버튼임을 보이게 */
+.btn-ghost[disabled], .btn-ghost:disabled { opacity: .4; cursor: not-allowed; }

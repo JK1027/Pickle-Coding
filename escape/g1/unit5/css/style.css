@@ -161,7 +161,8 @@ a { color: var(--amber); }
 }
 
 /* ───────────────────────── 타이틀 ───────────────────────── */
-#screen-title { overflow: hidden; }
+/* overflow: clip — 안쪽 장식이 화면보다 커도 스크롤 자체가 생기지 않게(스크롤로 화면이 밀리는 것 방지) */
+#screen-title { overflow: clip; }
 .title-bg {
   position: absolute; inset: -2%;
   background: url("../assets/img/title.jpg") center 44% / cover no-repeat;
@@ -311,7 +312,7 @@ a { color: var(--amber); }
 }
 
 /* ───────────────────────── 게임 ───────────────────────── */
-.stage { position: absolute; inset: 0; overflow: hidden; background: #03080a; }
+.stage { position: absolute; inset: 0; overflow: clip; background: #03080a; }
 .bg-layer {
   position: absolute; inset: 0;
   background-position: center; background-size: cover;
@@ -424,8 +425,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .hotspots.reveal .hotspot .tag { background: rgba(3,6,9,.72); }
 .hotspot:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; }
 @media (hover: none) {
-  /* 터치 화면에는 hover가 없어 라벨이 사라지므로, 무슨 물건인지 늘 보이게 한다 */
-  .hotspot .tag { opacity: 1; background: rgba(3,6,9,.7); }
+  /* 터치 화면에는 hover가 없어 라벨이 사라지므로, 무슨 물건인지 늘 보이게 하고 누를 수 있게 한다 */
+  .hotspot .tag { opacity: 1; background: rgba(3,6,9,.66); font-size: 11px; padding: 2px 7px; pointer-events: auto; }
   .hotspot.done .tag { opacity: .55; }
 }
 .hotspot.done { border-color: rgba(255,255,255,.14); background: rgba(6,10,13,.18); }
@@ -1709,6 +1710,11 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .settings-row input[type="range"] { min-height: 44px; }
   .mini-code.copied { border-color: rgba(127,214,196,.7); color: var(--teal); }
   .gm-verdict { min-height: 48px; }
+  /* 타이틀 하단 '중1 방탈출 목록' 링크도 손가락으로 누를 수 있게 44px */
+  .title-foot { padding: 0 16px; align-items: center; }
+  .title-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; margin: 0 -8px; }
+  /* 엔딩 '오늘의 수학 정리' 접기/펴기 줄도 누르기 쉬운 높이로 */
+  .recap summary { padding: 12px 0; }
   .gm-hit { fill: transparent; stroke: none; cursor: pointer; }
   .gm-pickgrp:focus-visible .gm-pick { fill: rgba(255, 201, 143, .55); }
   .field input { min-height: 44px; }

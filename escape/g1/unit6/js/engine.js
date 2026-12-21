@@ -94,12 +94,20 @@
     while (box.children.length > 3) box.removeChild(box.firstChild);
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, ms);
   }
+  let modalOpener = null;
   function openModal(id) {
     const m = $(id);
     if (!m) return;
     /* 시트를 열 때 남아 있던 알림은 지운다 — 모바일에서 시트 머리·지문을 덮는다 */
     const tbox = $("toasts");
     if (tbox) tbox.innerHTML = "";
+    /* 같은 DOM을 다시 쓰는 모달 — 이전에 열었을 때 내려 둔 스크롤이 남지 않게 맨 위부터 */
+    const card = m.querySelector(".modal-card");
+    if (card) card.scrollTop = 0;
+    if (!anyModalOpen()) {
+      const act = document.activeElement;
+      modalOpener = (act && act !== document.body && act !== document.documentElement) ? act : null;
+    }
     m.classList.add("open");
     Sound.sfx.open();
     /* 초점은 주 동작부터 — 표시된 버튼(data-autofocus)이 없거나 눌 수 없으면 첫 입력·버튼으로 */
@@ -111,14 +119,33 @@
     if (focusable) setTimeout(() => {
       try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); }
       m.scrollTop = 0;
+      if (card) card.scrollTop = 0;
     }, 90);
+  }
+  /* ‘한 번 더 누르면 지워짐’ 예약 상태를 풀어 둔다 (설정 창을 닫을 때) */
+  function disarmReset() {
+    if (!resetArmed) return;
+    resetArmed = false;
+    clearInterval(resetTick); resetTick = null;
+    clearTimeout(resetTimer); resetTimer = null;
+    const b = $("resetBtn");
+    if (b) b.textContent = "진행 기록 지우기";
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
     Sound.sfx.close();
+    /* 설정을 닫으면 ‘진행 기록 지우기’ 예약도 함께 푼다 — 다시 열었을 때 한 번에 지워지지 않게 */
+    if (el.id === "settingsModal") disarmReset();
+    if (el.id === "restartModal") restartHandlers = null;
     if (el.id === "explainModal") afterExplanationClosed();
+    /* 모달을 열었던 버튼으로 초점을 돌려준다(보이는 요소일 때만) */
+    const op = modalOpener;
+    modalOpener = null;
+    if (op && document.contains(op) && getComputedStyle(op).visibility !== "hidden") {
+      try { op.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+    }
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
   function stageData(n = state.stage) { return GAME.stages[n]; }
@@ -262,6 +289,13 @@
     syncTitleControls();
     refreshContinue();
     if (fromClick) Sound.sfx.water();
+    /* 인트로 버튼은 숨었으므로 초점을 타이틀 첫 동작으로 옮긴다 */
+    setTimeout(() => {
+      const sb = $("startBtn");
+      if (sb && $("screen-title").classList.contains("active")) {
+        try { sb.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+      }
+    }, 120);
   }
 
   /* ───────────────────────── 방 전환 ───────────────────────── */
@@ -406,9 +440,12 @@
     nudgeRoomId = null;
     state.heldItem = null;
     if (!opts.resume) {
+      const replayDone2 = n === 2 && stageComplete(2); /* 끝낸 2단계를 타이틀에서 다시 시작하는지 */
       state.progress[n] = blankProgress();
       state.elapsed = 0;
-      if (n === 1) state.traps = []; /* 함정 회고는 이번 여정 기준 */
+      /* 함정 회고는 이번 여정 기준 — 1단계 새로 시작과 끝낸 2단계 재시작 때 비운다.
+         1단계 일반 엔딩에서 2단계로 이어 갈 때는 1단계의 함정을 그대로 둔다 */
+      if (n === 1 || replayDone2) state.traps = [];
     }
     /* 이어하기·새 단계 모두 지금부터 새 구간을 센다 (비운 시간 제외) */
     startClock();
@@ -1606,7 +1643,7 @@
     const vNodes = [];
     pts.forEach((p, i) => {
       const g = svgEl("g", { class: "diag-v", tabindex: "0", role: "button", "aria-label": `꼭짓점 ${labels[i]}` });
-      g.appendChild(svgEl("circle", { cx: p.x, cy: p.y, r: 26, class: "diag-vhit" }));
+      g.appendChild(svgEl("circle", { cx: p.x, cy: p.y, r: 28, class: "diag-vhit" }));
       g.appendChild(svgEl("circle", { cx: p.x, cy: p.y, r: 6.5, class: "diag-dot" }));
       const t = svgEl("text", { x: p.x, y: p.y - 20, class: "diag-label" });
       t.textContent = labels[i];
@@ -4217,7 +4254,8 @@
 
     document.querySelectorAll(".modal").forEach((m) => {
       m.addEventListener("click", (e) => {
-        if (e.target === m) closeModal(m);
+        /* 퍼즐·해설 시트는 바깥을 잘못 눌러도 닫지 않는다 — 적은 값·단계 진행이 날아가지 않게. 닫기는 ×·Esc·버튼으로만 */
+        if (e.target === m && m.id !== "puzzleModal" && m.id !== "explainModal") closeModal(m);
         if (e.target.closest("[data-close]")) closeModal(m);
       });
     });
@@ -4225,6 +4263,9 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         if (intro.active) { endIntro(true); return; }
+        /* 엔딩 컷신이 떠 있으면 Esc로 건너뛴다 */
+        const cinema = $("endCinema");
+        if (cinema && !cinema.hidden) { if (endFilm.finish) endFilm.finish(); return; }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
         if (!$("dialogue").classList.contains("hidden")) {
@@ -4237,6 +4278,20 @@
             finishDialogue();
           } else hideDialogue();
         }
+        return;
+      }
+      /* 모달 안에서 Tab이 배경(핫스팟·본문)으로 새지 않게 초점을 모달 안에 가둔다 */
+      if (e.key === "Tab" && anyModalOpen()) {
+        const open = document.querySelector(".modal.open");
+        const list = Array.prototype.slice.call(open.querySelectorAll(
+          'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], summary, [tabindex]:not([tabindex="-1"])'
+        )).filter((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden");
+        if (!list.length) return;
+        const first = list[0], last = list[list.length - 1];
+        const act = document.activeElement;
+        if (!open.contains(act)) { e.preventDefault(); first.focus({ preventScroll: true }); return; }
+        if (e.shiftKey && act === first) { e.preventDefault(); last.focus({ preventScroll: true }); return; }
+        if (!e.shiftKey && act === last) { e.preventDefault(); first.focus({ preventScroll: true }); return; }
         return;
       }
       if (anyModalOpen()) return;

@@ -160,7 +160,7 @@ a { color: var(--amber); }
 }
 
 /* ───────────────────────── 타이틀 ───────────────────────── */
-#screen-title { overflow: hidden; }
+#screen-title { overflow: clip; } /* hidden은 스크롤 가능해 초점·포커스로 화면이 밀린다 */
 .title-bg {
   position: absolute; inset: -2%;
   background: url("../assets/img/title.jpg") center 44% / cover no-repeat;
@@ -310,7 +310,7 @@ a { color: var(--amber); }
 }
 
 /* ───────────────────────── 게임 ───────────────────────── */
-.stage { position: absolute; inset: 0; overflow: hidden; background: #03080a; }
+.stage { position: absolute; inset: 0; overflow: clip; background: #03080a; } /* 스테이지 밀림 방지 */
 .bg-layer {
   position: absolute; inset: 0;
   background-position: center; background-size: cover;
@@ -929,6 +929,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .settings-block { margin-bottom: 16px; }
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 13px; color: var(--dim); border-bottom: 1px solid rgba(234,226,212,.06); }
 .settings-row:last-child { border-bottom: 0; }
+/* display:flex가 hidden 속성을 덮지 않게 — 1단계를 끝내기 전에는 2단계 암호 행을 숨긴다 */
+.settings-row[hidden] { display: none; }
 .settings-row input[type="range"] { width: 150px; accent-color: var(--amber); }
 .settings-row .vol-val { min-width: 38px; text-align: right; font-family: var(--mono); font-size: 12px; color: var(--amber-bright); font-weight: 400; }
 .seg { display: grid; grid-auto-flow: column; gap: 5px; background: rgba(0,0,0,.35); border: 1px solid var(--line); border-radius: 10px; padding: 4px; }
@@ -1773,7 +1775,8 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 
 /* 아주 낮은 가로 화면에서는 타이틀 머리말을 줄여 시작 버튼이 첫 화면에 들어오게 한다 */
 @media (max-height: 480px) {
-  .title-inner { padding-top: 10px; padding-bottom: 10px; }
+  .title-inner { justify-content: flex-start; padding-top: 12px; padding-bottom: 50px; scroll-padding-bottom: 50px; }
+  .title-foot { padding: 8px clamp(20px, 6vw, 92px); background: linear-gradient(0deg, rgba(3,6,8,.96) 0%, rgba(3,6,8,.78) 65%, rgba(3,6,8,0) 100%); }
   .title-lead { display: none; }
   .game-title { font-size: clamp(30px, 6vw, 42px); margin: 4px 0 2px; }
   .title-en { margin-top: 2px; margin-bottom: 8px; }
@@ -1784,6 +1787,9 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 /* 휴대폰 가로(844×390 등) — 시트가 길어도 검산 줄이 화면 아래로 밀리지 않게 붙여 둔다.
    피드백은 검산 줄 위(.fb-host 또는 setFeedback이 옮긴 .fb)에 오므로 가리지 않는다. */
 @media (max-height: 560px) and (min-width: 721px) {
+  /* 낮은 가로 화면: 가운데 정렬이면 머리말이 위로 잘리고 하단 푸터가 버튼을 덮는다 — 위에서부터 두고 푸터 자리를 비운다 */
+  .title-inner { justify-content: flex-start; padding-top: 14px; padding-bottom: 56px; scroll-padding-bottom: 56px; }
+  .title-foot { padding: 8px clamp(20px, 6vw, 92px); background: linear-gradient(0deg, rgba(3,6,8,.96) 0%, rgba(3,6,8,.78) 65%, rgba(3,6,8,0) 100%); }
   .modal { padding: 6px; }
   .modal-card { max-height: calc(100vh - 12px); padding: 12px 16px 10px; border-radius: 12px; }
   .modal-head { margin-bottom: 6px; }
@@ -1824,8 +1830,9 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .inv-slot { width: 44px; height: 44px; }
   .stage.scene-fit .inventory .inv-slot { width: 52px; height: 44px; }
   .field input, .name-input, .big-field input { min-height: 44px; }
-  .settings-row input[type="range"] { height: 44px; }
+  .settings-row input[type="range"], .sector-row input[type="range"] { height: 44px; }
   .end-skip { min-height: 44px; padding: 10px 18px; }
   .recap summary { min-height: 44px; display: flex; align-items: center; }
+  .clue-board summary.cb-head { min-height: 44px; }
   .title-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; margin: -10px 0; }
 }

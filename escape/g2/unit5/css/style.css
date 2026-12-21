@@ -1894,6 +1894,7 @@ body {
 
 /* ── 두 점 자 ── */
 .ruler-wrap { display: flex; flex-direction: column; gap: 9px; }
+.ruler-wrap > .off { display: none; }   /* 두 점을 짚기 전에는 빈 식 입력 영역을 접어 둔다 */
 .ruler-plot {
   border: 1px solid rgba(131,216,199,.18); border-radius: 12px; padding: 4px;
   background:
@@ -1986,4 +1987,37 @@ body {
   .puzzle-question.small { margin: 2px 0; }
   /* 붙어 있는 제출 버튼 아래로 마지막 보기까지 스크롤해 올릴 수 있게 */
   .puzzle-body { padding-bottom: 64px; }
+}
+
+/* ═══════════════════════ 터치 영역 44px 하한 (손가락 입력 환경) ═══════════════════════ */
+@media (max-width: 720px), (pointer: coarse) {
+  .icon-btn { min-width: 44px; min-height: 44px; padding: 0 9px; justify-content: center; }
+  .puzzle-fab, .stage.scene-fit .puzzle-fab { min-height: 44px; padding: 11px 16px; align-items: center; }
+  .guide-fab { width: 44px; height: 44px; }
+  .nav-arrow { width: 44px; }
+  .close-x { width: 46px; height: 46px; right: 5px; top: 3px; font-size: 26px; }
+  .toggle { min-height: 44px; padding: 10px 14px; display: inline-flex; align-items: center; justify-content: center; }
+  .intro-btn { min-height: 44px; padding: 11px 16px; }
+  .title-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; margin: -14px -8px; }
+  .opt, .opt-list.compact .opt { min-height: 44px; }
+  .seg button, .seg.small button { min-height: 44px; padding: 10px 6px; }
+  .mini-code { min-height: 44px; padding: 8px 12px; display: inline-flex; align-items: center; }
+  .settings-row input[type="range"], #setVol { height: 44px; }
+  .btn-primary, .btn-ghost, .btn-ghost.small, #startBtn, #continueBtn, #stage2Btn { min-height: 44px; }
+  .field input { min-height: 44px; }
+  .recap summary { min-height: 44px; display: flex; align-items: center; }
+  .end-skip { min-height: 44px; }
+  .inv-slot, .stage.scene-fit .inventory .inv-slot { min-height: 44px; }
+
+  /* 기울기 레일 — 손잡이 양옆 단추·슬라이더·눈금을 손가락 크기로 */
+  .ax-btn { min-width: 44px; min-height: 44px; padding: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
+  .rail-handle input[type="range"] { height: 44px; }
+  .rail-marks { flex-wrap: wrap; row-gap: 2px; font-size: 11px; }
+  .rail-marks span {
+    flex: 1 1 18%; min-height: 44px; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; padding: 0 2px;
+  }
+  /* 두 점 자 — 점 고르는 원을 44px 터치 영역으로(좌표 눈금 단위 r=27) */
+  .ruler-points .hit { r: 27; }
+  .rr-chip { min-height: 44px; padding: 8px 10px; font-size: 11px; display: inline-flex; align-items: center; }
 }

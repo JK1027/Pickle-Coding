@@ -297,7 +297,14 @@ const Sound = (() => {
     setVolume(v) {
       bgmVolume = Math.max(0, Math.min(1, v));
       sfxVol = bgmVolume;
-      if (master) master.gain.setTargetAtTime(Math.max(0, Math.min(1, sfxVol / SFX_BASE)), ctx.currentTime, 0.02);
+      if (master) {
+        /* 오디오가 아직 잠들어 있으면(currentTime이 멈춰 있으면) 예약 램프가 적용되지 않으므로 값을 바로 넣는다 */
+        const g = Math.max(0, Math.min(1, sfxVol / SFX_BASE));
+        try {
+          if (ctx.state === "running") master.gain.setTargetAtTime(g, ctx.currentTime, 0.02);
+          else master.gain.value = g;
+        } catch (e) { master.gain.value = g; }
+      }
       if (!bgm || !bgmOn) return;
       if (bgmVolume <= 0.001) { fadeBgm(0, 300); return; }
       if (bgm.paused) playBgm();          /* 음량 0에서 멈춘 BGM을 올릴 때 되살린다 */

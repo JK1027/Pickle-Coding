@@ -680,10 +680,13 @@
     if (!box || !box.children.length) { uiMetrics(); layoutScene(); return; }
     uiMetrics();
     layoutScene();
-    const ir = sceneImageRect();
+    const irV = sceneImageRect();
     const W = box.clientWidth, H = box.clientHeight;
     if (!W || !H) return;
     const base = box.getBoundingClientRect();
+    /* 장면 그림 사각형을 상자 기준 좌표로 바꾼다 — 방 전환·모달 닫힘 직후처럼
+       .stage 가 잠깐 밀려 있는 순간(스크롤·변형)에 놓아도 핫스팟이 어긋나지 않게 */
+    const ir = irV ? { x: irV.x - base.left, y: irV.y - base.top, w: irV.w, h: irV.h } : null;
     const root = getComputedStyle(document.documentElement);
     const dlgH = parseFloat(root.getPropertyValue("--dlg-h")) || 160;
     const obs = [];
@@ -838,7 +841,10 @@
     const need = nudgeRoomId === room.id ? missingClues(room) : [];
     uiMetrics();
     layoutScene();
-    const ir = sceneImageRect();
+    const irV = sceneImageRect();
+    const boxRect = box.getBoundingClientRect();
+    /* layoutHotspots 와 같은 상자 기준 좌표 — 잠깐 밀린 순간에 놓아도 어긋나지 않게 */
+    const ir = irV ? { x: irV.x - boxRect.left, y: irV.y - boxRect.top, w: irV.w, h: irV.h } : null;
     room.hotspots.forEach((h) => {
       const btn = document.createElement("button");
       btn.type = "button";

@@ -55,6 +55,7 @@
   }
   const tr = { timers: [], busy: false }; /* 전환 중에는 이동·장치 열기를 무시한다 */
   let pwBusy = false; /* 2단계 암호 연타 방지 */
+  let modalReturnFocus = null; /* 모달을 닫으면 열기 전 초점으로 돌려 놓는다 */
   /* 세 번 연속 오답 뒤 예약되는 잠금 — 퍼즐을 닫거나 맞히면 반드시 취소한다 */
   const briefLock = { armed: 0, tick: 0 };
   function cancelBriefLock() {
@@ -116,6 +117,12 @@
   function openModal(id) {
     const m = $(id);
     if (!m) return;
+    /* 같은 DOM을 다시 쓰는 모달 — 지난번에 내려 둔 스크롤 위치가 남으면
+       제목·지문이 잘린 채 열린다. 열 때마다 카드 맨 위부터 보여 준다 */
+    const card = m.querySelector(".modal-card");
+    if (card) card.scrollTop = 0;
+    const ae = document.activeElement;
+    if (ae && ae !== document.body && !m.contains(ae)) modalReturnFocus = ae;
     m.classList.add("open");
     Sound.sfx.open();
     const focusable = m.querySelector("input, button:not(.close-x)");
@@ -123,6 +130,7 @@
     if (focusable) setTimeout(() => {
       try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); }
       m.scrollTop = 0;
+      if (card) card.scrollTop = 0;
     }, 90);
   }
   function closeModal(m) {
@@ -130,6 +138,11 @@
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
     Sound.sfx.close();
+    /* 모달을 닫으면 열기 전에 보고 있던 곳(단서·설정 버튼 등)으로 초점을 돌려 놓는다 */
+    if (modalReturnFocus && document.contains(modalReturnFocus) && !anyModalOpen()) {
+      try { modalReturnFocus.focus({ preventScroll: true }); } catch (e) {}
+    }
+    modalReturnFocus = null;
     /* 설정을 닫으면 '한 번 더 누르면 지워짐' 상태도 풀어 둔다 — 다시 열었을 때 예약 상태로 남지 않게 */
     if (el.id === "settingsModal" && resetArmed) disarmReset();
     /* 닫은 퍼즐에 남은 연속 오답 잠금 예약·상태는 버린다 — 다시 열었을 때 보이지 않는 잠금에 막히지 않게 */
@@ -4255,7 +4268,7 @@
     tnote.hidden = kind !== "true";
     tnote.innerHTML = `<div class="tn-kicker">이면 · ${esc(GAME.meta.stage2Name || "이면")}</div><p>${esc(end.note)}</p>${
       state.traps.length
-        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(speakerName(t.who))} — ${esc(t.text)}`).join("<br>")}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
+        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(speakerName(t.who))} — ${esc(t.text)}`).join("<br>")}${state.traps.length > 4 ? `<br><span class="dim">… 그 밖에 밟은 함정 ${state.traps.length - 4}개</span>` : ""}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
         : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">각도는 언제나 검산에서 이깁니다.</span></div>`
     }`;
 
@@ -4527,6 +4540,11 @@
       const pbody = $("puzzleBody");
       if (!pbody) return;
       const clearPuzzleFeedback = () => { const fb = pbody.querySelector(".fb"); if (fb) fb.remove(); };
+      /* 3연속 오답 잠금(4초) 동안에는 어떤 클릭도 받지 않는다 — Enter로 제출 버튼을
+         프로그램으로 누르는 경로(b.click())까지 막도록 캡처 단계에서 멈춘다 */
+      pbody.addEventListener("click", (e) => {
+        if (pbody.classList.contains("locked")) { e.preventDefault(); e.stopPropagation(); }
+      }, true);
       /* pointerdown에서 지우면 피드백이 사라지며 아래 버튼이 위로 밀려 그 탭이 씹힌다 —
          누른 동작이 끝난 뒤(click)에 지운다. */
       pbody.addEventListener("click", (e) => {
@@ -4564,13 +4582,33 @@
     });
 
     document.addEventListener("keydown", (e) => {
+      /* 모달이 열려 있으면 Tab 초점이 뒤 화면으로 새어 나가지 않게 가둔다 */
+      if (e.key === "Tab") {
+        const om = document.querySelector(".modal.open");
+        if (om) {
+          const f = Array.prototype.filter.call(
+            om.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+            (el) => el.offsetParent !== null || el.getClientRects().length > 0
+          );
+          if (f.length) {
+            const first = f[0], last = f[f.length - 1];
+            if (!om.contains(document.activeElement)) { e.preventDefault(); first.focus(); return; }
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); return; }
+            if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); return; }
+          }
+        }
+      }
       if (e.key === "Escape") {
         if (intro.active) { endIntro(true); return; }
         const cinema = $("endCinema");
         if (cinema && !cinema.hidden && endFilm.finish) { endFilm.finish(); return; }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
-        if (!$("dialogue").classList.contains("hidden")) hideDialogue();
+        /* Esc로 대사창을 닫을 때도 onDone(해설·장치 열기로 잇기)을 그대로 실행한다 */
+        if (!$("dialogue").classList.contains("hidden")) {
+          if (dialogueState.typing) { clearInterval(dialogueState.timer); dialogueState.typing = false; }
+          finishDialogue();
+        }
         return;
       }
       if (anyModalOpen()) return;

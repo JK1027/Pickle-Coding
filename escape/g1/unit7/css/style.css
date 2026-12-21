@@ -160,7 +160,7 @@ a { color: var(--amber); }
 }
 
 /* ───────────────────────── 타이틀 ───────────────────────── */
-#screen-title { overflow: hidden; }
+#screen-title { overflow: clip; }
 .title-bg {
   position: absolute; inset: -2%;
   background: url("../assets/img/title.jpg") center 44% / cover no-repeat;
@@ -310,7 +310,7 @@ a { color: var(--amber); }
 }
 
 /* ───────────────────────── 게임 ───────────────────────── */
-.stage { position: absolute; inset: 0; overflow: hidden; background: #03080a; }
+.stage { position: absolute; inset: 0; overflow: clip; background: #03080a; }
 .bg-layer {
   position: absolute; inset: 0;
   background-position: center; background-size: cover;
@@ -930,6 +930,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 /* 설정 */
 .settings-block { margin-bottom: 16px; }
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 13px; color: var(--dim); border-bottom: 1px solid rgba(234,226,212,.06); }
+.settings-row[hidden] { display: none; }
 .settings-row:last-child { border-bottom: 0; }
 .settings-row input[type="range"] { width: 150px; accent-color: var(--amber); }
 .vol-num { min-width: 38px; text-align: right; font-size: 12px; color: var(--amber); font-variant-numeric: tabular-nums; }
@@ -1168,6 +1169,31 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .icon-btn .txt { display: none; }
   .stat .v { font-size: 16px; }
   .stats { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* 터치 기기 44px 하한 (좁은 화면·태블릿·가로 휴대폰 공통) — 뒤의 720px 블록이 휴대폰 배치를 덮어쓴다 */
+@media (max-width: 860px), (hover: none) {
+  .btn-primary, .btn-ghost, .btn-ghost.small, .btn-primary.small, .name-input { min-height: 44px; }
+  .toggle { min-height: 44px; min-width: 44px; padding: 10px 13px; }
+  .intro-btn { min-height: 44px; }
+  .seg button, .seg.small button { min-height: 44px; }
+  .icon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 44px; min-height: 44px; padding: 0 10px;
+  }
+  .guide-fab { width: 44px; height: 44px; }
+  .puzzle-fab { min-height: 44px; }
+  .close-x { width: 44px; height: 44px; font-size: 26px; right: 6px; top: 4px; }
+  .title-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; }
+  .opt, .opt-list.compact .opt { min-height: 44px; }
+  .field input, .big-field input { min-height: 44px; }
+  .mini-code { min-height: 44px; min-width: 44px; padding: 0 10px; }
+  .inv-slot { min-width: 44px; min-height: 44px; }
+  .fold-range { height: 44px; }
+  .settings-row input[type="range"] { height: 44px; }
+  .recap summary { min-height: 44px; padding: 12px 0; }
+  .end-skip { min-height: 44px; padding: 10px 16px; }
+  .hotspot { width: 44px; height: 44px; }
 }
 
 @media (max-width: 720px) {
@@ -1931,6 +1957,6 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 }
 
 /* 터치 영역 44px — 기본 규칙 뒤에서 확실히 이기게 (전개도 손잡이) */
-@media (max-width: 720px) {
+@media (max-width: 860px), (hover: none) {
   .fold-range { height: 44px; }
 }

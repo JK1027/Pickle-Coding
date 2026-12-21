@@ -415,7 +415,7 @@ const GAME = {
                 lead: "접힌 자리를 식으로 적습니다.",
                 prompt: "이 해도의 접는 선(대칭축)을 x의 값으로 적으세요.",
                 fields: [
-                  { key: "x", label: "축 x =", answer: "2", example: "숫자", width: 3,
+                  { key: "x", label: "축 x =", answer: "2", example: "숫자", width: 3, decimal: true,
                     traps: [
                       { v: "-2", who: "sion", text: "접는 선은 움직인 방향 그대로예요. 식의 부호와 반대인 이유를 생각해 봐요." },
                       { v: "4", who: "taeo", text: "4는 점의 자리야. 두 점의 한가운데를 봐." },

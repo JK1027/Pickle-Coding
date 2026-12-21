@@ -1269,8 +1269,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rotate(6deg); }
 /* 프레임 모드에서 방 이동 화살표는 방 그림의 아래 모서리에 붙인다 */
 .stage.scene-fit .nav-arrow {
-  top: auto;
-  bottom: calc(var(--dlg-h, 132px) + 8px);
+  top: calc(var(--scene-bottom, 100%) - 58px);
+  bottom: auto;
   height: 50px;
 }
 .stage.scene-fit .nav-tip { display: none; }
@@ -1352,6 +1352,8 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 }
 .end-skip {
   position: absolute; right: 18px; bottom: 18px; z-index: 2;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; min-width: 44px;
   border: 1px solid rgba(234,226,212,.28); background: rgba(5,9,13,.6);
   color: #e6dccb; border-radius: 999px; padding: 8px 15px; font-size: 11.5px;
   letter-spacing: .06em; cursor: pointer; backdrop-filter: blur(6px);
@@ -1589,8 +1591,8 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 
 /* 연속 오답 잠금 */
 .pz-lock {
-  position: absolute; inset: 0; z-index: 6; display: grid; place-items: center;
-  background: rgba(4,7,11,.82); backdrop-filter: blur(3px); border-radius: 12px;
+  position: fixed; inset: 0; z-index: 70; display: grid; place-items: center;
+  background: rgba(4,7,11,.72); backdrop-filter: blur(3px);
 }
 .puzzle-body.locked { pointer-events: none; }
 .pz-lock-box {
@@ -1695,4 +1697,52 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .si-btn { min-width: 34px; height: 34px; padding: 0 8px; }
   /* 세로형 휴대폰 — 장면이 작아지므로 반신도 작게 */
   .stage.scene-fit .standing { height: calc(min(26vh, 210px) * var(--bust-scale, 1)); left: 50%; }
+}
+
+/* ═══════════════════════ 터치 영역 44px 하한 (손가락 입력 환경) ═══════════════════════ */
+@media (max-width: 720px), (pointer: coarse) {
+  .icon-btn { min-width: 44px; min-height: 44px; padding: 0 9px; justify-content: center; }
+  .puzzle-fab, .stage.scene-fit .puzzle-fab { min-height: 44px; padding: 11px 16px; align-items: center; }
+  .guide-fab { width: 44px; height: 44px; }
+  /* 장면 프레임이 화면 가운데 놓이면 방 이동 화살표는 장면 아래 모서리에 붙는다 —
+     '대화 다시 보기(…)'가 오른쪽 화살표를 덮지 않게 장면 바로 아래·오른쪽에 비켜 둔다 */
+  .stage.scene-fit .guide-fab { top: calc(var(--scene-bottom, 100%) + 8px); bottom: auto; right: 10px; }
+  .nav-arrow { width: 44px; }
+  .close-x { width: 46px; height: 46px; right: 5px; top: 3px; font-size: 26px; }
+  .toggle { min-height: 44px; padding: 10px 14px; display: inline-flex; align-items: center; justify-content: center; }
+  .intro-btn { min-height: 44px; padding: 11px 16px; }
+  .title-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; margin: -14px -8px; }
+  .opt, .opt-list.compact .opt { padding: 12px 13px; min-height: 44px; }
+  .seg button, .seg.small button { min-height: 44px; padding: 10px 6px; }
+  .mini-code { min-height: 44px; padding: 8px 12px; }
+  .settings-row input[type="range"], #setVol { height: 44px; }
+  .btn-ghost, .btn-ghost.small { min-height: 44px; }
+  #startBtn, #continueBtn, #stage2Btn { min-height: 44px; }
+  .type-row input, .type-row .btn-primary, .field input { min-height: 44px; }
+  .recap summary { min-height: 44px; display: flex; align-items: center; }
+
+  /* 수직선 눈금 — 44px 터치 영역. 한 줄에 다 들어가지 않으면 수직선 안에서 가로로 스크롤한다 */
+  .nline { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: thin; padding-bottom: 2px; }
+  .nl-ticks { width: max-content; min-width: 100%; justify-content: flex-start; }
+  .nl-tick { flex: 0 0 44px; min-width: 44px; height: 44px; padding: 0; gap: 6px; }
+  .nl-ticks::before { left: 22px; right: 22px; top: 9px; }
+  .nl-shade { top: 6px; height: 7px; }
+  .nl-dot { width: 15px; height: 15px; }
+  .nl-lab { font-size: 10.5px; }
+
+  /* 검산 장치 단추·입력칸 */
+  .si-group { padding: 4px 5px; gap: 5px; }
+  .si-btn { min-width: 44px; height: 44px; padding: 0 10px; font-size: 13px; }
+  .si-btn.wide { min-width: 92px; }
+  .sc-ctl { gap: 8px; flex-wrap: wrap; row-gap: 8px; }
+  .sc-num input { width: 56px; height: 44px; padding: 8px; font-size: 15px; }
+  .fl-btn { min-height: 44px; padding: 10px 14px; font-size: 12.5px; }
+  .end-skip { min-height: 44px; }
+}
+/* 낮은 가로 화면(휴대폰 가로) — 오른쪽에는 장치 버튼과 핫스팟 라벨이 몰리므로
+   '대화 다시 보기(…)'는 HUD 바로 아래 왼쪽으로 비켜 둔다 */
+@media (pointer: coarse) and (max-height: 560px) {
+  .guide-fab, .stage.scene-fit .guide-fab {
+    left: 8px; right: auto; top: calc(var(--hud-h, 95px) + 6px); bottom: auto;
+  }
 }

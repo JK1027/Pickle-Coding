@@ -44,6 +44,8 @@
   let pwBusy = false;   /* 2단계 암호 연타 잠금 */
   let resetTimer = null;
   let resetTick = null;
+  let pendingLockTimer = null; /* 세 번 연속 오답 뒤 잠깐 뒤에 뜨는 잠금 — 퍼즐을 닫거나 정답을 내면 취소한다 */
+  let lockTimer = null;
   const tr = { timers: [] };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
@@ -106,6 +108,10 @@
   function openModal(id) {
     const m = $(id);
     if (!m) return;
+    /* 모달 카드는 같은 DOM을 다시 쓴다 — 이전에 열었을 때 내려 둔 스크롤이 남으면
+       다음 퍼즐이 제목·지문을 지나친 채로 열린다. 열 때마다 맨 위부터 보여 준다. */
+    const card = m.querySelector(".modal-card");
+    if (card) card.scrollTop = 0;
     m.classList.add("open");
     Sound.sfx.open();
     const focusable = m.querySelector("input, button:not(.close-x)");
@@ -116,7 +122,17 @@
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
     Sound.sfx.close();
+    /* 퍼즐을 닫았으면 예약된 연속 오답 잠금도 취소한다 — 방 화면 위에 잠금 덮개가 뒤늦게 뜨지 않게 */
+    if (el.id === "puzzleModal") { clearTimeout(pendingLockTimer); pendingLockTimer = null; stopLock(); }
     if (el.id === "explainModal") afterExplanationClosed();
+  }
+  /* 연속 오답 잠금 덮개와 남은 카운트다운을 함께 거둔다 */
+  function stopLock() {
+    if (lockTimer) { clearInterval(lockTimer); lockTimer = null; }
+    const old = document.querySelector(".pz-lock");
+    if (old) old.remove();
+    const pb = $("puzzleBody");
+    if (pb) pb.classList.remove("locked");
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
   function stageData(n = state.stage) { return GAME.stages[n]; }
@@ -395,10 +411,12 @@
     state.stage = n;
     nudgeRoomId = null;
     if (!opts.resume) {
+      const replayDone2 = n === 2 && stageComplete(2);
       resetStageProgress(n);
       state.elapsed = 0;
-      /* 새 여정 — 지난 판에서 밟은 함정을 이번 여정 집계에 이어 쓰지 않는다 */
-      if (n === 1) state.traps = [];
+      /* 함정 회고는 이번 여정 기준 — 1단계를 새로 시작하거나, 끝낸 2단계를 타이틀에서 다시 시작할 때 비운다.
+         1단계 일반 엔딩에서 2단계로 이어 갈 때는 1단계의 함정을 그대로 둔다 */
+      if (n === 1 || replayDone2) state.traps = [];
     }
     /* 이어하기·새 단계 모두 지금부터 새 구간을 센다 (비운 시간 제외) */
     startClock();
@@ -979,6 +997,7 @@
   function showDialogueBox() {
     $("dialogue").classList.remove("hidden");
     $("guideFab").classList.remove("on");
+    relayout();
   }
   function hideDialogue() {
     $("dialogue").classList.add("hidden");
@@ -986,6 +1005,8 @@
     const st = $("standing");
     if (st) st.classList.remove("on");
     if (dialogueState.last.length) $("guideFab").classList.add("on");
+    /* 대사창 높이·'대화 다시 보기' 버튼이 바뀌면 핫스팟과 라벨 자리를 다시 잡는다 */
+    relayout();
   }
   function cancelDialogue() {
     clearInterval(dialogueState.timer);
@@ -1016,6 +1037,8 @@
     box.className = "dialogue " + (line.who === "narr" ? "narr" : "char") + (line.tag ? " taped" : "");
     portraitFor(line.who);
     typeLine(line.text || "");
+    /* 줄 길이에 따라 대사창 높이가 바뀌면 아래 UI와 핫스팟 자리도 함께 맞춘다 */
+    relayout();
   }
   function typeLine(text) {
     clearInterval(dialogueState.timer);
@@ -1115,7 +1138,14 @@
     const hot = p.wrongStreak[room.id] >= 3;
     if (hot) p.wrongStreak[room.id] = 0;
     save();
-    if (hot) setTimeout(() => lockBriefly($("puzzleBody")), 1500);
+    if (hot) {
+      clearTimeout(pendingLockTimer);
+      pendingLockTimer = setTimeout(() => {
+        pendingLockTimer = null;
+        if (!$("puzzleModal").classList.contains("open")) return; /* 그사이 퍼즐을 닫았으면 잠그지 않는다 */
+        lockBriefly($("puzzleBody"));
+      }, 1500);
+    }
   }
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
@@ -2215,23 +2245,28 @@
     const p = prog();
     p.wrongStreak = p.wrongStreak || {};
     p.wrongStreak[room.id] = 0;
+    /* 정답·고친 답을 낸 뒤에는 예약된 연속 오답 잠금을 취소한다 — 풀이를 마친 순간 잠금 덮개가 뜨지 않게 */
+    clearTimeout(pendingLockTimer);
+    pendingLockTimer = null;
   }
+  /* 연속 오답 잠금 — 4초 뒤에 스스로 풀린다.
+     카드 안에 넣으면 스크롤된 카드에서 덮개가 시야 밖으로 밀리므로 화면에 고정해 붙인다. */
   function lockBriefly(bodyEl) {
-    if (!bodyEl) return;
-    const old = bodyEl.querySelector(".pz-lock");
-    if (old) old.remove();
+    if (!bodyEl || !bodyEl.isConnected) return;
+    if (!$("puzzleModal").classList.contains("open")) return; /* 퍼즐 밖(방 화면)에서는 잠그지 않는다 */
+    if (document.querySelector(".pz-lock")) return;
     const wrap = document.createElement("div");
     wrap.className = "pz-lock";
     wrap.innerHTML = `<div class="pz-lock-box"><b>잠깐 멈춘다</b>
       <span>같은 자리에서 세 번 틀렸어. <em>4</em>초 뒤에 다시 열린다.</span></div>`;
-    bodyEl.appendChild(wrap);
+    document.body.appendChild(wrap);
     bodyEl.classList.add("locked");
     const em = wrap.querySelector("em");
     let left = 4;
-    const t = setInterval(() => {
+    lockTimer = setInterval(() => {
       left -= 1;
       if (em) em.textContent = String(Math.max(0, left));
-      if (left <= 0) { clearInterval(t); wrap.remove(); bodyEl.classList.remove("locked"); }
+      if (left <= 0) stopLock();
     }, 1000);
   }
 
@@ -2462,9 +2497,28 @@
       const n = max - min;
       if (n <= 0) return;
       const idx = fromV - min;
+      nl.shade.style.opacity = "1";
+      /* 좁은 화면에서는 눈금을 44px 터치 영역으로 두고 가로로 스크롤한다 —
+         칠한 범위 막대도 비율(%)이 아니라 실제 눈금 중심(px)을 기준으로 그려야 어긋나지 않는다. */
+      const host = nl.shade.parentElement;
+      const cells = nl.cells;
+      if (host && cells && cells.length > 1 && host.scrollWidth > 1) {
+        const cx = (c) => c.offsetLeft + c.offsetWidth / 2;
+        const step = (cx(cells[cells.length - 1]) - cx(cells[0])) / n;
+        const cb = cx(cells[Math.max(0, Math.min(cells.length - 1, idx))]);
+        const total = host.scrollWidth;
+        if (dir === "right") {
+          const left = cb + (filled ? step / 2 : step);
+          nl.shade.style.left = left + "px";
+          nl.shade.style.width = Math.max(0, total - left) + "px";
+        } else {
+          nl.shade.style.left = "0px";
+          nl.shade.style.width = Math.max(0, cb + (filled ? step / 2 : 0)) + "px";
+        }
+        return;
+      }
       const startPct = (idx / n) * 100;
       const wPct = (1 / n) * 100;
-      nl.shade.style.opacity = "1";
       if (dir === "right") {
         nl.shade.style.left = (startPct + (filled ? (wPct / 2) : wPct)) + "%";
         nl.shade.style.width = (100 - (startPct + (filled ? (wPct / 2) : wPct))) + "%";
@@ -2994,7 +3048,7 @@
     tnote.hidden = kind !== "true";
     tnote.innerHTML = `<div class="tn-kicker">${esc(end.noteKicker || "이면")}</div><p>${esc(end.note)}</p>${
       state.traps.length
-        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
+        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}${state.traps.length > 4 ? `<br><span class="dim">… 그 밖에 밟은 함정 ${state.traps.length - 4}개</span>` : ""}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
         : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">기록은 언제나 검산에서 이깁니다.</span></div>`
     }`;
 
@@ -3075,8 +3129,10 @@
   }
   function submitPassword() {
     if (pwBusy) return;   /* 연타로 2단계가 여러 번 시작되지 않게 */
-    const raw = ($("passwordInput").value || "").trim().toUpperCase().replace(/\s+/g, "");
-    const ok = /^S2[-–]?DOOR3[-–]?4$/.test(raw);
+    const raw = ($("passwordInput").value || "").trim().toUpperCase().replace(/\s+/g, "").replace(/[–—]/g, "-");
+    /* 암호는 data.js의 값에서 만든다 — 화면 문구와 검증이 어긋나지 않게 */
+    const code = String(GAME.meta.password || "").toUpperCase().replace(/\s+/g, "").replace(/[–—]/g, "-");
+    const ok = !!code && (raw === code || raw.replace(/-/g, "") === code.replace(/-/g, ""));
     const msg = $("passwordMsg");
     if (!ok) {
       msg.textContent = "그 장은 아직 백지야.";
@@ -3269,7 +3325,9 @@
 
     document.querySelectorAll(".modal").forEach((m) => {
       m.addEventListener("click", (e) => {
-        if (e.target === m) closeModal(m);
+        /* 퍼즐 시트는 바깥(어두운 배경)을 잘못 눌러도 닫지 않는다 — 적은 값·고른 보기·넘긴 단계가
+           통째로 사라지지 않게. 닫기는 X 버튼·Esc로만 */
+        if (e.target === m) { if (m.id !== "puzzleModal") closeModal(m); return; }
         const c = e.target.closest("[data-close]");
         if (c) closeModal(m);
       });
@@ -3280,13 +3338,28 @@
         if (intro.active) { endIntro(true); return; }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
-        if (!$("dialogue").classList.contains("hidden")) hideDialogue();
+        /* 엔딩 컷신 재생 중 Esc = 건너뛰기 */
+        if ($("screen-ending").classList.contains("active") && endFilm.finish) { endFilm.finish(); return; }
+        if (!$("dialogue").classList.contains("hidden")) {
+          /* Esc = 대사 건너뛰기. 뒤에 이어질 동작(해설·엔딩 전환)이 있으면
+             클릭으로 끝까지 넘긴 것과 같게 그 동작을 이어 준다 */
+          clearInterval(dialogueState.timer);
+          dialogueState.typing = false;
+          if (dialogueState.onDone) {
+            dialogueState.queue = [];
+            finishDialogue();
+          } else hideDialogue();
+        }
         return;
       }
       if (anyModalOpen()) return;
       if ($("screen-game").classList.contains("active")) {
-        if (e.key === "ArrowRight") goRoom(1);
-        if (e.key === "ArrowLeft") goRoom(-1);
+        /* 대사 중에는 구역 화살표를 무시한다 — 말이 끝나기 전에 다음 방으로 넘어가 대사가 잘리지 않게 */
+        const dlgOpenNow = !$("dialogue").classList.contains("hidden");
+        if (!dlgOpenNow) {
+          if (e.key === "ArrowRight") goRoom(1);
+          if (e.key === "ArrowLeft") goRoom(-1);
+        }
       }
       if ((e.key === " " || e.key === "Enter") && $("screen-game").classList.contains("active")) {
         const tag = document.activeElement.tagName;
@@ -3308,6 +3381,8 @@
       if (!state.progress[1]) state.progress[1] = blankProgress();
       if (!state.progress[2]) state.progress[2] = blankProgress();
       state.traps = state.traps || [];
+      /* 예전 세이브에는 연속 오답 칸이 없다 */
+      [1, 2].forEach((n) => { if (!state.progress[n].wrongStreak) state.progress[n].wrongStreak = {}; });
       /* 저장된 시작 시각은 지난 구간의 시각이다 — 다시 열었으니 새 구간으로 시작한다.
          (그대로 두면 덮어 둔 시간이 기록 시간에 더해진다) */
       state.stageStartedAt = 0;

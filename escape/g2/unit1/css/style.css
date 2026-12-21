@@ -1561,6 +1561,8 @@ body {
 
 /* ───────── 연필 소묘 · 지우개 ───────── */
 .rub-stage { position: relative; height: 306px; }
+/* 다 드러난 뒤에는 숨은 문지르기 버튼 자리만큼 종이 높이를 줄여 입력칸이 바로 이어지게 */
+.rub-stage.done { height: 238px; }
 .rub-under, .rub-cover {
   position: absolute; left: 0; right: 0; top: 0; height: 196px; border-radius: 10px;
 }
@@ -1602,7 +1604,7 @@ body {
 }
 .rub-cover .rc.gone { opacity: 0; }
 .rub-cover.eraser .rc { background: #4a4032; }
-.rub-tip { position: absolute; left: 0; right: 0; top: 202px; text-align: center; font-size: 11.5px; color: var(--dim); }
+.rub-tip { position: absolute; left: 0; right: 0; top: 202px; text-align: center; font-size: 11.5px; line-height: 1.4; color: var(--dim); }
 .rub-meter { position: absolute; left: 0; right: 0; top: 226px; height: 4px; border-radius: 2px; background: rgba(244, 234, 214, .12); overflow: hidden; }
 .rub-meter span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--amber), var(--amber-bright)); transition: width .2s; }
 .rub-alt {
@@ -1776,13 +1778,15 @@ body {
   .inv-slot .nm { font-size: 8px; }
   .inv-head { display: none; }
   .inv-desc { display: none; }
-  .rub-stage { height: 300px; }
+  /* 지문이 두 줄(지우개 방 '드러난 세 자리…')이어도 계량 막대와 겹치지 않게 간격을 벌린다 */
+  .rub-stage { height: 318px; }
+  .rub-stage.done { height: 244px; }
   .rub-under, .rub-cover { height: 176px; }
   .rub-under { font-size: 24px; gap: 14px; }
   .rub-under .frac { font-size: 28px; }
-  .rub-tip { top: 182px; font-size: 11px; }
-  .rub-meter { top: 210px; }
-  .rub-alt { top: 228px; }
+  .rub-tip { top: 182px; font-size: 11px; line-height: 1.4; padding: 0 4px; }
+  .rub-meter { top: 222px; }
+  .rub-alt { top: 244px; }
   .reel-digit { min-width: 46px; }
   .reel-digit .rd-step { font-size: 7.5px; }
   .reel-digit .rd-num { font-size: 20px; }
@@ -1882,4 +1886,23 @@ body {
   .cup-dec { font-size: 14px; }
   .puzzle-actions { padding: 6px 0 2px; }
   .puzzle-actions .btn-primary { padding: 8px 16px; font-size: 13px; }
+}
+
+/* ═══════════════════════ 터치 하한 44px (좁은 화면) ═══════════════════════
+   손가락으로 누르는 조작(제목 토글·모달 닫기 X·입력칸·설정 버튼·인트로 버튼·
+   엔딩 건너뛰기·소지품 칸·제목 아래 목록 링크)이 44px보다 작지 않게 맞춘다. */
+@media (max-width: 720px) {
+  .intro-btn { min-height: 44px; padding: 11px 16px; }
+  .toggle { min-height: 44px; padding: 10px 14px; display: inline-flex; align-items: center; justify-content: center; }
+  .title-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; margin: 0 -6px; }
+  .close-x { width: 44px; height: 44px; top: 6px; right: 6px; font-size: 26px; }
+  .modal-head { padding-right: 42px; }
+  .field input { min-height: 44px; }
+  .big-field input { min-height: 44px; }
+  .seg.small button { min-height: 44px; }
+  .mini-code { min-height: 44px; padding: 10px 14px; display: inline-flex; align-items: center; }
+  .settings-row input[type="range"] { height: 44px; margin: -14px 0; }
+  .end-skip { min-height: 44px; padding: 11px 16px; }
+  .inv-slot { height: 44px; }
+  .stage.scene-fit .inventory .inv-slot { height: 44px; }
 }

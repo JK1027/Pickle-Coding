@@ -300,7 +300,7 @@ const GAME = {
                 },
               },
               {
-                key: "b", label: "5/12에서 되풀이되는 숫자 (한 자리)", answer: K.k4, width: 2, example: "한 자리",
+                key: "b", label: "5/12에서 되풀이되는 숫자 (한 자리)", answer: K.k4, width: 4, example: "한 자리",
                 traps: {
                   "4": { who: "chaewon", text: "4는 되풀이하지 않아. 0.41 다음에 6이 계속 와." },
                   "41": { who: "eunsol", text: "0.41666…이에요. 되풀이되는 건 6 하나예요." },
@@ -635,7 +635,7 @@ const GAME = {
             title: "금고 원판", sub: "FRACTION DIAL · DENOMINATOR", icon: "▣",
             lead: "원판에 0.121212… 가 새겨져 있습니다. 이것을 기약분수로 나타냈을 때의 분모를 넣으세요. 분모를 틀리면 금고는 다시 잠기고, 유나의 기록은 오늘도 인쇄되지 않습니다.",
             dec: `0.${R("12")}`,
-            field: { key: "den", label: "기약분수의 분모 (숫자만)", answer: K.k8, width: 3, example: "숫자만" },
+            field: { key: "den", label: "기약분수의 분모 (숫자만)", answer: K.k8, width: 4, example: "숫자만" },
             traps: {
               "99": { who: "chaewon", text: "99는 약분하기 전의 분모야. 12와 99는 3으로 나뉘어." },
               "990": { who: "eunsol", text: "990은 되풀이하지 않는 자리가 앞에 있고 마디가 두 자리일 때예요. 이 소수는 첫 자리부터 12가 돌아." },

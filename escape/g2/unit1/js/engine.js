@@ -126,9 +126,15 @@
     if (!m) return;
     modalReturnFocus = document.activeElement;
     m.classList.add("open");
+    /* 창을 다시 열면 늘 맨 위(제목)부터 — 지난 스크롤이 남으면 제목이 잘린 채 열린다.
+       첫 입력칸에 바로 커서를 두되, 그 초점이 스크롤 가능한 카드를 끌어내리지 않게 한다. */
+    const card = m.querySelector(".modal-card");
+    if (card) card.scrollTop = 0;
     Sound.sfx.open();
     const focusable = m.querySelector("input, button:not(.close-x)");
-    if (focusable) setTimeout(() => focusable.focus(), 90);
+    if (focusable) setTimeout(() => {
+      try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); }
+    }, 90);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
@@ -893,8 +899,15 @@
   /* 받침에 따라 조사를 고른다 — "연필을" / "돋보기를" / "접는 자가" */
   function josa(word, withBatchim, without) {
     const s = String(word || "");
-    const c = s.charCodeAt(s.length - 1);
-    if (c < 0xac00 || c > 0xd7a3) return s + withBatchim;
+    /* 『연필』·『돋보기』처럼 괄호로 닫힌 말은 안쪽 마지막 한글 글자로 받침을 본다 */
+    let i = s.length - 1;
+    while (i >= 0) {
+      const code = s.charCodeAt(i);
+      if (code >= 0xac00 && code <= 0xd7a3) break;
+      i -= 1;
+    }
+    if (i < 0) return s + withBatchim;
+    const c = s.charCodeAt(i);
     return s + ((c - 0xac00) % 28 ? withBatchim : without);
   }
   function objParticle(word) { return josa(word, "을", "를"); }
@@ -1567,10 +1580,15 @@
   function inputGuide(fields) {
     const el = document.createElement("div");
     el.className = "input-guide";
-    const frac = (fields || []).some((f) => /[\/.]/.test(String(f.answer)));
-    el.textContent = frac
-      ? "소수 0.625, 분수 5/8 — 어느 꼴로 적어도 같은 값으로 읽습니다 · 단위를 붙여도 됩니다"
-      : "숫자로 적으세요 · 단위를 붙여도 숫자만 읽습니다";
+    const list = fields || [];
+    /* 숫자만 받는 칸(숫자만·한 자리·1 또는 0)은 글자·단위를 칠 수 없다 — 입력칸이 숫자·./만 남기기 때문 */
+    const numericOnly = list.length > 0 && list.every((f) => /숫자만|한 자리|1 또는 0|같으면 1|유한이면 1/.test(String(f.label || "")));
+    const frac = list.some((f) => /[\/.]/.test(String(f.answer)));
+    el.textContent = numericOnly
+      ? "숫자·소수점·분수 기호(/)만 입력됩니다"
+      : frac
+        ? "소수 0.625, 분수 5/8 — 어느 꼴로 적어도 같은 값으로 읽습니다 · 단위를 붙여도 됩니다"
+        : "숫자로 적으세요 · 단위를 붙여도 숫자만 읽습니다";
     return el;
   }
   function readFields(container) {
@@ -1737,6 +1755,7 @@
       if (revealed) return;
       revealed = true;
       cover.classList.add("done");
+      stage.classList.add("done");
       tip.textContent = (pz.reveal && pz.reveal.after) || "드러났다.";
       const altBtn = stage.querySelector(".rub-alt");
       if (altBtn) altBtn.hidden = true;   /* 다 드러난 뒤에는 문지르기 버튼을 남기지 않는다 */

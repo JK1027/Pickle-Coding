@@ -428,7 +428,7 @@ const GAME = {
               found: "여각 거울 — 30도가 60도 자리에 비친다. sin 30° = cos 60°.",
             },
             {
-              id: "memo", x: 26, y: 58, label: "도경의 메모", icon: "▤",
+              id: "dMemo", x: 26, y: 58, label: "도경의 메모", icon: "▤",
               lines: [
                 { who: "narr", text: "「절반이 아니라 나머지」. 도경의 글씨다." },
                 { who: "dogyeong", text: "사람들이 자꾸 반으로 나눠. 여각은 반이 아니야." },
@@ -458,7 +458,7 @@ const GAME = {
             },
           ],
           gate: {
-            clues: ["ninety", "mirror", "memo"],
+            clues: ["ninety", "mirror", "dMemo"],
             nudge: [
               { who: "dogyeong", text: "다이얼의 90도, 거울, 그리고 내 메모. 셋부터 보자." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },

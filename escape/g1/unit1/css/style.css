@@ -1372,10 +1372,10 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .hud-right { flex-direction: column; gap: 5px; }
   .icon-btn { padding: 7px 9px; font-size: 11px; }
 
-  .hotspot { width: 38px; height: 38px; }
-  .hotspot .ico { font-size: 13px; }
+  .hotspot { width: 44px; height: 44px; }
+  .hotspot .ico { font-size: 14px; }
   .hotspot .tag { font-size: 10px; }
-  .nav-arrow { width: 38px; height: 62px; font-size: 21px; }
+  .nav-arrow { width: 44px; height: 62px; font-size: 21px; }
   .nav-tip { display: none; }
 
   .puzzle-fab {
@@ -1435,16 +1435,17 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .toasts { top: auto; bottom: calc(var(--dlg-h, 132px) + 10px); left: 12px; right: 60px; width: auto; transform: none; z-index: 75; }
   body:has(.modal.open) .toasts { top: 76px; bottom: auto; }
 
-  .dial-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-  .dial-cards:has(.pcard:nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .pcard { padding: 8px 4px 6px; }
+  /* 카드 지수 ± 버튼을 44px 터치 영역으로 — 카드 두 장이 한 줄에 서도록 2열 */
+  .dial-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .dial-cards:has(.pcard:nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pcard { padding: 9px 6px 8px; }
   .pcard-prime { font-size: 19px; }
-  .exp-btn { width: 22px; height: 22px; font-size: 13px; }
+  .exp-btn { width: 44px; height: 44px; font-size: 18px; }
   .exp-val { font-size: 14px; min-width: 16px; }  .pcard-note { display: none; }
   .dial { padding: 12px 10px 10px; }
   .dial-target { font-size: 26px; }
   .tile-grid { grid-template-columns: repeat(6, 1fr); gap: 5px; }
-  .tile { font-size: 12.5px; padding: 9px 0; }
+  .tile { font-size: 12.5px; padding: 12px 0; }
   .clock-face { font-size: 32px; }
 }
 
@@ -1667,8 +1668,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   }
   .inv-head { flex-direction: column; gap: 0; padding: 0 2px; }
   .inv-kicker { display: none; }
-  .inv-slots { flex-direction: row; gap: 5px; }
-  .inv-slot { width: 42px; height: 42px; }
+  .inv-slots { flex-direction: row; gap: 3px; }
+  .inv-slot { width: 44px; height: 44px; }
   .inv-slot .ic { font-size: 15px; }
   .inv-slot .nm { display: none; }
   .inv-desc { display: none; }
@@ -2026,4 +2027,40 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   #puzzleModal .puzzle-lead { font-size: 12.5px; line-height: 1.55; }
   #puzzleModal .cb-combine-hint { font-size: 10px; padding-top: 4px; }
   #puzzleModal .clue-combo.on { padding: 8px 10px; }
+}
+
+/* ═══════════════════════ 터치 영역 44px 하한 (손가락 입력 환경) ═══════════════════════ */
+@media (max-width: 720px), (pointer: coarse) {
+  .icon-btn { min-width: 44px; min-height: 44px; padding: 0 9px; justify-content: center; }
+  /* HUD 오른쪽 두 버튼을 가로로 — 세로로 쌓으면 44px 두 개가 HUD를 너무 높인다 */
+  .hud-right { flex-direction: row; gap: 4px; }
+  .hud-left { max-width: 44%; }
+  .hotspot { width: 44px; height: 44px; }
+  .hotspot .ico { font-size: 14px; }
+  .nav-arrow { width: 44px; min-width: 44px; }
+  .puzzle-fab, .stage.scene-fit .puzzle-fab { min-height: 44px; padding: 11px 16px; align-items: center; }
+  .guide-fab { width: 44px; height: 44px; }
+  .inv-slot, .stage .inventory .inv-slot { width: 44px; height: 44px; }
+  .inv-slots, .stage .inventory .inv-slots { gap: 3px; }
+  .inventory, .stage .inventory { padding: 4px 5px; gap: 4px; }
+  .close-x { width: 46px; height: 46px; right: 5px; top: 3px; font-size: 26px; }
+  .modal-head { padding-right: 44px; }
+  .intro-btn { min-height: 44px; padding: 11px 16px; }
+  .toggle { min-height: 44px; padding: 10px 14px; display: inline-flex; align-items: center; justify-content: center; }
+  .title-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; margin: -14px -8px; }
+  .btn-ghost, .btn-ghost.small, .btn-primary.small { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .opt, .opt-list.compact .opt, .line-opt { min-height: 44px; }
+  .field input, .big-field input, .drum-row .drum-input, .dial-fallback input, .axis-num input { min-height: 44px; }
+  .clue-board .cb-item, .cb-item { min-height: 44px; align-items: center; padding-top: 8px; padding-bottom: 8px; }
+  .exp-btn { width: 44px; height: 44px; font-size: 18px; }
+  .pcard-exp { gap: 10px; justify-content: center; }
+  .tile { min-height: 44px; padding: 12px 0; }
+  .ax-btn { min-height: 44px; padding: 10px 12px; }
+  .block-chip { min-height: 44px; min-width: 44px; padding: 8px 10px; }
+  .seg button, .seg.small button { min-height: 44px; padding: 10px 6px; display: inline-flex; align-items: center; justify-content: center; }
+  .mini-code { min-height: 44px; padding: 8px 12px; display: inline-flex; align-items: center; justify-content: center; }
+  .settings-row input[type="range"], #setVol { height: 44px; }
+  .recap summary { min-height: 44px; display: flex; align-items: center; }
+  .voice-btn { min-height: 44px; }
+  .end-skip { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
 }

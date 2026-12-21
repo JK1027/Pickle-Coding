@@ -51,6 +51,16 @@
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
+  /* '한 번 더 누르면 지워짐' 예약 상태를 풀어 둔다 (설정 창을 닫거나 9초가 지나면) */
+  function disarmReset() {
+    clearInterval(resetTick);
+    clearTimeout(resetTimer);
+    resetTick = null;
+    resetTimer = null;
+    resetArmed = false;
+    const b = $("resetBtn");
+    if (b) b.textContent = "진행 기록 지우기";
+  }
   let saveDisabled = false;
   /* 3연속 오답 — 3초 쉬었다가 다시 (P님 검토 기준: 짧은 대기) */
   const COOL_SECONDS = 3;
@@ -130,6 +140,10 @@
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
     Sound.sfx.close();
+    /* 퍼즐을 닫으면 진행 중이던 연속 오답 대기 타이머도 거둔다 */
+    if (el.id === "puzzleModal") endCooldown();
+    /* 설정을 닫으면 '한 번 더 누르면 지워짐' 예약 상태도 풀어 둔다 — 다시 열었을 때 예약 상태로 남지 않게 */
+    if (el.id === "settingsModal" && resetArmed) disarmReset();
     if (el.id === "explainModal") afterExplanationClosed();
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
@@ -591,9 +605,13 @@
     nudgeRoomId = null;
     state.heldItem = null;
     if (!opts.resume) {
+      const replayDone2 = n === 2 && stageComplete(2);
       resetStageProgress(n);
       state.stageStartedAt = Date.now();
       state.elapsed = 0;
+      /* 함정 회고는 이번 여정 기준 — 1단계를 새로 시작하거나, 끝낸 2단계를 타이틀에서 다시 시작할 때 비운다.
+         1단계 일반 엔딩에서 2단계로 이어 갈 때는 1단계의 함정을 그대로 둔다 */
+      if (n === 1 || replayDone2) state.traps = [];
     } else {
       /* 이어하기 — 끊긴 동안의 시간은 세지 않고 지금부터 다시 센다.
          다른 단계로 옴기면 그 단계의 기록 시간을 새로 센다. */
@@ -4153,7 +4171,7 @@
     tnote.hidden = kind !== "true";
     tnote.innerHTML = `<div class="tn-kicker">이면 · 1초가 넘친 이유</div><p>${esc(end.note)}</p>${
       state.traps.length
-        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
+        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}${state.traps.length > 4 ? `<br><span class="dim">… 그 밖에 밟은 함정 ${state.traps.length - 4}개</span>` : ""}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
         : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">기록은 언제나 검산에서 이깁니다.</span></div>`
     }`;
 
@@ -4488,16 +4506,21 @@
 
     document.querySelectorAll(".modal").forEach((m) => {
       m.addEventListener("click", (e) => {
-        if (e.target === m) closeModal(m);
+        /* 퍼즐 시트는 바탕(어두운 배경)을 잘못 누르더라도 닫지 않는다 — 적은 값·고른 카드·카드 지수가
+           통째로 사라지지 않게. 닫기는 X 버튼·Esc로만 */
+        if (e.target === m) { if (m.id !== "puzzleModal") closeModal(m); return; }
         const c = e.target.closest("[data-close]");
         if (c) closeModal(m);
       });
     });
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {        if (intro.active) { endIntro(true); return; }
+      if (e.key === "Escape") {
+        if (intro.active) { endIntro(true); return; }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
+        /* 엔딩 컷신 재생 중 Esc = 건너뛰기 */
+        if ($("screen-ending").classList.contains("active") && endFilm.finish) { Sound.sfx.click(); endFilm.finish(); return; }
         if (!$("dialogue").classList.contains("hidden")) {
           /* Esc = 대사 건너뛰기. 뒤에 이어질 동작(자물쇠 열기·문 열기·해설)이 있으면
              클릭으로 끝까지 넘긴 것과 같게 그 동작을 이어 준다 — 해설·엔딩이 빠지지 않게 */

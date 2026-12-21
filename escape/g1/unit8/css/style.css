@@ -154,7 +154,7 @@ a { color: var(--amber); }
 }
 
 /* ───────────────────────── 타이틀 ───────────────────────── */
-#screen-title { overflow: hidden; }
+#screen-title { overflow: clip; }
 .title-bg {
   position: absolute; inset: -2%;
   background: url("../assets/img/title.jpg") center 44% / cover no-repeat;
@@ -305,7 +305,7 @@ a { color: var(--amber); }
 }
 
 /* ───────────────────────── 게임 ───────────────────────── */
-.stage { position: absolute; inset: 0; overflow: hidden; background: #04060a; }
+.stage { position: absolute; inset: 0; overflow: clip; background: #04060a; }
 .bg-layer {
   position: absolute; inset: 0;
   background-position: center; background-size: cover;
@@ -1456,6 +1456,8 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
    손가락에 맞춘다. */
 @media (max-width: 720px), (pointer: coarse) {
   .intro-btn, .toggle, .seg.small button { min-height: 44px; }
+  .toggle { min-width: 44px; }
+  .btn-primary, .btn-ghost { min-height: 44px; }
   .icon-btn { min-width: 44px; min-height: 44px; justify-content: center; }
   .close-x { width: 44px; height: 44px; }
   .modal-head { padding-right: 42px; }

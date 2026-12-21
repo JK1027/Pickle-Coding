@@ -44,6 +44,7 @@
   let resetTimer = null;
   let resetTick = null;
   let pendingLockTimer = null; /* 세 번 연속 오답 뒤 잠깐 뒤에 뜨는 잠금 — 퍼즐을 닫으면 취소한다 */
+  let modalReturnFocus = null; /* 모달을 닫으면 열기 전 초점으로 돌려 놓는다 */
   /* '한 번 더 누르면 지워짐' 예약 상태를 풀어 둔다 (설정 창을 닫으면) */
   function disarmReset() {
     clearInterval(resetTick);
@@ -122,6 +123,9 @@
        다음 퍼즐이 제목·지문을 지나친 채로 열린다. 열 때마다 맨 위부터 보여 준다. */
     const card = m.querySelector(".modal-card");
     if (card) card.scrollTop = 0;
+    /* 모달을 닫을 때 돌려 놓을 초점 — 모달 밖에서 누른 버튼(단서·설정 등) */
+    const ae = document.activeElement;
+    if (ae && ae !== document.body && !m.contains(ae)) modalReturnFocus = ae;
     m.classList.add("open");
     Sound.sfx.open();
     /* 초점은 주 동작부터 — 표시된 버튼(data-autofocus)이 없거나 눌 수 없으면 첫 입력·버튼으로.
@@ -130,13 +134,21 @@
     const focusable = (pref && !pref.disabled)
       ? pref
       : m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
-    if (focusable) setTimeout(() => focusable.focus(), 90);
+    if (focusable) setTimeout(() => {
+      try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); }
+      if (card) card.scrollTop = 0;   /* 초기 초점이 긴 카드를 내려 놓아도 제목부터 보이게 */
+    }, 90);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
     Sound.sfx.close();
+    /* 모달을 닫으면 열기 전에 보고 있던 곳으로 초점을 돌려 놓는다 */
+    if (modalReturnFocus && document.contains(modalReturnFocus) && !anyModalOpen()) {
+      try { modalReturnFocus.focus({ preventScroll: true }); } catch (e) {}
+    }
+    modalReturnFocus = null;
     /* 퍼즐을 닫았으면 예약된 연속 오답 잠금도 취소한다 — 방 화면 위에 잠금 덮개가 뒤늦게 뜨지 않게 */
     if (el.id === "puzzleModal") { clearTimeout(pendingLockTimer); pendingLockTimer = null; }
     /* 설정을 닫으면 '한 번 더 누르면 지워짐' 예약도 풀어 둔다 — 다시 열었을 때 예약 상태로 남지 않게 */
@@ -1661,7 +1673,7 @@
       inputs.forEach(({ d, inp }) => (vals[d.key] = inp.value.trim()));
       if (inputs.some(({ d }) => vals[d.key] === "")) {
         setFeedback(body, "soyul", "세 문 모두 답을 넣어야 해. 하나씩.");
-        Sound.sfx.wrong(); return;
+        Sound.sfx.wrong(); focusEmptyField(document); return;
       }
       for (const { d } of inputs) {
         if (numEq(vals[d.key], d.answer)) continue;
@@ -1679,7 +1691,7 @@
       if (!allOk) {
         markWrong(room);
         const w = pz.wrong || { who: "soyul", text: "…잠깐. 문마다 묻는 게 달라." };
-        recordTrap(room, w.who, w.text); Sound.sfx.wrong(); shakeCard(); setFeedback(body, w.who, w.text); focusWrongField(document, pz.fields, vals); return;
+        recordTrap(room, w.who, w.text); Sound.sfx.wrong(); shakeCard(); setFeedback(body, w.who, w.text); focusWrongField(document, pz.doors.filter((d) => !d.locked), vals); return;
       }
       if (pz.followUp && !followPicked) {
         btn.disabled = true;
@@ -2854,6 +2866,14 @@
       const pbody = $("puzzleBody");
       if (!pbody) return;
       const clearPuzzleFeedback = () => { const fb = pbody.querySelector(".fb"); if (fb) fb.remove(); };
+      /* 3연속 오답 잠금(4초) 동안에는 클릭·키 활성화를 받지 않는다 — 포커스된 보기에 Enter를 눌러
+         pointer-events를 우회해 답이 제출·잠금 해제되던 경로를 캡처 단계에서 막는다 */
+      pbody.addEventListener("click", (e) => {
+        if (pbody.classList.contains("locked")) { e.preventDefault(); e.stopPropagation(); }
+      }, true);
+      pbody.addEventListener("keydown", (e) => {
+        if (pbody.classList.contains("locked") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); }
+      }, true);
       /* 피드백은 '누른 뒤'에 지운다. pointerdown에서 지우면 그 순간 시트 높이가 줄어
          (가운데·아래 정렬된 카드가 움직여) 손가락을 떼기 전에 보기가 밀리고,
          그 탭이 통째로 먹힌다. */
@@ -2891,6 +2911,22 @@
     });
 
     document.addEventListener("keydown", (e) => {
+      /* 모달이 열려 있으면 Tab 초점이 뒤 화면으로 새어 나가지 않게 가둔다 */
+      if (e.key === "Tab") {
+        const om = document.querySelector(".modal.open");
+        if (om) {
+          const f = Array.prototype.filter.call(
+            om.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+            (el) => el.offsetParent !== null || el.getClientRects().length > 0
+          );
+          if (f.length) {
+            const first = f[0], last = f[f.length - 1];
+            if (!om.contains(document.activeElement)) { e.preventDefault(); first.focus(); return; }
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); return; }
+            if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); return; }
+          }
+        }
+      }
       if (e.key === "Escape") {
         if (intro.active) { endIntro(true); return; }
         const open = document.querySelector(".modal.open");

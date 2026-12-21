@@ -626,7 +626,7 @@ const GAME = {
             {
               id: "proof", x: 77, y: 70, label: "조판 견본", icon: "▤",
               lines: [
-                { who: "narr", text: "견본 한 장. x=(-b±√(b²-4ac))/2a가 찍혀 있다. 분모의 2만 흐리다." },
+                { who: "narr", text: "견본 한 장. x=(−b±√(b²−4ac))/2a가 찍혀 있다. 분모의 2만 흐리다." },
                 { who: "haneul", text: "나머지는 다 맞는데요." },
                 { who: "minjun", text: "2가 빠지면 분모가 a만 남아. 전부 틀린 공식이 돼. 지금 걸린 공식처럼." },
               ],
@@ -746,7 +746,7 @@ const GAME = {
               found: "어머니의 빈 카드 — 이름도 수(해)도 없다. 아직 정해지지 않음.",
             },
             {
-              id: "memo", x: 30, y: 40, label: "하늘의 계산 메모", icon: "▤",
+              id: "calcMemo", x: 30, y: 40, label: "하늘의 계산 메모", icon: "▤",
               lines: [
                 { who: "narr", text: "메모에 「중근이면 해가 없는 거 아닌가」라고 적혀 있다." },
                 { who: "haneul", text: "중근이면 같은 해가 두 번이잖아요." },
@@ -780,7 +780,7 @@ const GAME = {
             },
           ],
           gate: {
-            clues: ["panel", "blankCard", "memo"],
+            clues: ["panel", "blankCard", "calcMemo"],
             nudge: [
               { who: "minjun", text: "판별판, 어머니의 빈 카드, 그리고 하늘의 메모. 셋부터 보자." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
@@ -1196,7 +1196,7 @@ const GAME = {
             {
               id: "proof", x: 77, y: 70, label: "조판 견본", icon: "▤",
               lines: [
-                { who: "narr", text: "견본에 x=(-b±√(b²-4ac))/2a. 이번엔 분모가 또렷하다." },
+                { who: "narr", text: "견본에 x=(−b±√(b²−4ac))/2a. 이번엔 분모가 또렷하다." },
                 { who: "haneul", text: "이제 반쪽이 아니에요." },
                 { who: "minjun", text: "이 방의 식은 다 a=1이야. 분모가 2인 이유가 거기 있어." },
               ],

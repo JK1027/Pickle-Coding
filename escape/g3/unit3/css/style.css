@@ -1299,6 +1299,11 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 /* 장면이 HUD와 대사창 사이에 놓이는 세로 화면에서는 화살표도 그 장면 높이에 맞춘다
    (화면 세로 중앙에 두면 장면 아래 빈 곳에 떠서 어디를 넘기는지 보이지 않는다) */
 .stage.scene-fit .nav-arrow { top: calc((var(--scene-top, 0px) + var(--scene-bottom, 100%)) / 2); }
+/* 실플레이 1회 개선 (2026-12-22): 프레임 모드의 화살표는 장면 높이에 따라 top이 바뀐다.
+   transition: all이면 top 이동이 .22초 애니메이션으로 남아, 방을 옮긴 직후 핫스팟 배치가
+   화살표의 '옛 자리'를 장애물로 보고 비켜 주지 못한다(390 실측: 후보 카드·메모가 화살표에 4px 겹침).
+   위치(top)는 애니메이션하지 않고 색·테두리만 전환한다. */
+.stage.scene-fit .nav-arrow { transition: background .22s, color .22s, border-color .22s, opacity .22s, box-shadow .22s; }
 .stage.scene-fit .bg-layer { transform: none; }
 .stage.scene-fit .guide-fab { bottom: calc(var(--dlg-h, 132px) + 104px); right: 10px; }
 .stage.scene-fit .standing {
@@ -2108,3 +2113,15 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 
 /* S3-EP03 — 종이 결 선이 제목을 가로질러 취소선처럼 보이던 문제 */
 .paper-lines { display: none; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   실플레이 1회 개선 (2026-12-22) — 390 터치 하한 44px
+   · 390×844 실측: 타이틀 '← 중3 방탈출 목록' 링크 92.6×15.4,
+     엔딩 '건너뛰기' 103.8×34, '오늘의 수학 정리' 요약 316×20.3.
+   · 보이는 글자는 그대로 두고 눌리는 상자만 44px로 넓힌다.
+   ═══════════════════════════════════════════════════════════════════ */
+@media (max-width: 720px), (pointer: coarse) {
+  .title-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; margin: 0 -6px; }
+  .end-skip { min-height: 44px; padding: 12px 16px; display: inline-flex; align-items: center; gap: 4px; }
+  .recap summary { padding: 12px 0; margin: -12px 0; }
+}

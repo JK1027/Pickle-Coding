@@ -1582,8 +1582,8 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 
 /* 연속 오답 잠금 */
 .pz-lock {
-  position: absolute; inset: 0; z-index: 6; display: grid; place-items: center;
-  background: rgba(4,7,11,.82); backdrop-filter: blur(3px); border-radius: 12px;
+  position: fixed; inset: 0; z-index: 70; display: grid; place-items: center;
+  background: rgba(4,7,11,.72); backdrop-filter: blur(3px);
 }
 .puzzle-body.locked { pointer-events: none; }
 .pz-lock-box {
@@ -1801,4 +1801,27 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 }
 @media (max-width: 520px) {
   .paper-svg { width: min(100%, 262px); }
+}
+
+
+/* ═══════════════════════ 터치 영역 44px 하한 (손가락 입력 환경) ═══════════════════════ */
+@media (max-width: 720px), (pointer: coarse) {
+  .icon-btn { min-width: 44px; min-height: 44px; padding: 0 9px; justify-content: center; }
+  .puzzle-fab, .stage.scene-fit .puzzle-fab { min-height: 44px; padding: 11px 16px; align-items: center; }
+  .guide-fab { width: 44px; height: 44px; }
+  .nav-arrow { width: 44px; }
+  .close-x { width: 46px; height: 46px; right: 5px; top: 3px; font-size: 26px; }
+  .toggle { min-height: 44px; padding: 10px 14px; display: inline-flex; align-items: center; justify-content: center; }
+  .intro-btn { min-height: 44px; padding: 11px 16px; }
+  .title-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; margin: -14px -8px; }
+  .opt, .opt-list.compact .opt { padding: 12px 13px; min-height: 44px; }
+  .seg button, .seg.small button { min-height: 44px; padding: 10px 6px; }
+  .mini-code { min-height: 44px; padding: 8px 12px; }
+  .settings-row input[type="range"], #setVol { height: 44px; }
+  .btn-ghost, .btn-ghost.small { min-height: 44px; }
+  #startBtn, #continueBtn, #stage2Btn { min-height: 44px; }
+  .field input { min-height: 44px; }
+  .pg-row input[type="range"] { height: 44px; }
+  .recap summary { min-height: 44px; display: flex; align-items: center; }
+  .end-skip { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
 }

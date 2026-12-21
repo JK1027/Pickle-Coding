@@ -624,7 +624,7 @@
       const btn = document.createElement("button");
       btn.type = "button";
       const locked = !!(h.need && !hasItem(h.need));
-      const usable = !!(h.need && state.heldItem === h.need && hasItem(h.need));
+      const usable = !!(h.need && !prog().found[h.id] && state.heldItem === h.need && hasItem(h.need));
       btn.className = "hotspot" + (prog().found[h.id] ? " done" : "") + (need.includes(h.id) ? " need" : "")
         + (locked ? " locked" : "") + (usable ? " usable" : "");
       btn.style.left = (ir ? ir.x + h.x / 100 * ir.w : h.x / 100 * box.clientWidth) + "px";
@@ -973,7 +973,7 @@
     if (!room || !room.hotspots) return;
     document.querySelectorAll(".hotspot").forEach((el) => {
       const h = room.hotspots.find((x) => x.id === el.dataset.id);
-      if (h && h.need === state.heldItem) el.classList.add("usable");
+      if (h && h.need === state.heldItem && !progressFound(h.id)) el.classList.add("usable");
     });
   }
   function useItemFx(itemId) {
@@ -1021,7 +1021,7 @@
     const fresh = !progressFound(h.id);
     prog().found[h.id] = true;
     save();
-    if (btn) btn.classList.add("done");
+    if (btn) { btn.classList.add("done"); btn.classList.remove("usable"); }
     if (fresh && h.found) {
       const key = clueIds(room).includes(h.id);
       toast((key ? "핵심 단서 기록 · " : "단서 기록 · ") + h.found, key ? "clue" : "");
@@ -2578,6 +2578,8 @@
       p.y = e.clientY;
       const loc = p.matrixTransform(ctm.inverse());
       sel = nearest(loc.x, loc.y);
+      /* 격자를 눌러 고른 자리가 직접 입력값보다 나중 선택 — 남아 있는 입력값이 새 탭을 덮지 않게 비운다 */
+      if (!isPick) fallback.querySelectorAll("input").forEach((i) => (i.value = ""));
       Sound.sfx.click();
       clearFeedback();
       moveBoat(sel);
@@ -3110,7 +3112,7 @@
     tnote.hidden = kind !== "true";
     tnote.innerHTML = `<div class="tn-kicker">이면 · 못 다 그린 해도</div><p>${esc(end.note)}</p>${
       state.traps.length
-        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
+        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}${state.traps.length > 4 ? `<br><span class="dim">… 그 밖에 밟은 함정 ${state.traps.length - 4}개</span>` : ""}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
         : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">부호는 언제나 검산에서 이깁니다.</span></div>`
     }`;
 
@@ -3375,11 +3377,22 @@
       const btn = e.target && e.target.closest ? e.target.closest(".hotspot") : null;
       if (!btn) return;
       const near = hotspotNearest($("hotspots"), e.clientX, e.clientY);
-      if (!near || near === btn) return;
+      const onTag = !!(e.target.closest && e.target.closest(".tag"));
+      let pick = near;
+      if (onTag) {
+        /* 라벨을 눌렀어도, 그 자리가 다른 핫스팟의 원 안이면 그 원이 우선이다
+           (원의 한가운데를 라벨이 가로채면 물건을 못 누른다). 그 밖의 자리는 라벨의 물건 */
+        pick = btn;
+        if (near && near !== btn) {
+          const r = near.getBoundingClientRect();
+          if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) pick = near;
+        }
+      }
+      if (!pick || pick === btn) return;
       e.preventDefault(); e.stopPropagation();
       const room = currentRoom();
-      const h = room && room.hotspots.find((x) => x.id === near.dataset.id);
-      if (h) onHotspot(room, h, near);
+      const h = room && room.hotspots.find((x) => x.id === pick.dataset.id);
+      if (h) onHotspot(room, h, pick);
     }, true);
 
     /* 퍼즐을 조작하면 직전 오답 피드백을 지운다.
@@ -3430,6 +3443,8 @@
         if (intro.active) { endIntro(true); return; }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
+        /* 엔딩 컷신 재생 중 Esc = 건너뛰기 */
+        if ($("screen-ending").classList.contains("active") && endFilm.finish) { Sound.sfx.click(); endFilm.finish(); return; }
         if (!$("dialogue").classList.contains("hidden")) {
           /* Esc = 대사 건너뛰기. 뒤에 이어질 동작(해설·마지막 엔딩 전환)이 있으면
              클릭으로 끝까지 넘긴 것과 같게 그 동작을 이어 준다 — 해설·엔딩이 빠지지 않게 */
@@ -3444,8 +3459,11 @@
       }
       if (anyModalOpen()) return;
       if ($("screen-game").classList.contains("active")) {
-        if (e.key === "ArrowRight") goRoom(1);
-        if (e.key === "ArrowLeft") goRoom(-1);
+        /* 대사가 떠 있는 동안에는 화살표로 구역을 넘기지 않는다 — 이야기 도중 방이 바뀌며 대사·해설이 끊기지 않게 */
+        if ($("dialogue").classList.contains("hidden")) {
+          if (e.key === "ArrowRight") goRoom(1);
+          if (e.key === "ArrowLeft") goRoom(-1);
+        }
       }
       if ((e.key === " " || e.key === "Enter") && $("screen-game").classList.contains("active")) {
         const tag = document.activeElement.tagName;

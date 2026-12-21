@@ -10,13 +10,30 @@ const Sound = (() => {
   let bgmVolume = 0.42;
   let bgm = null;
   let unlocked = false;
+  let master = null;          /* 효과음 공통 게인 — 설정 음량이 효과음에도 걸린다 */
+  let sfxVol = 0.42;
+  const SFX_BASE = 0.42;      /* 42%에서 지금 크기가 유지되도록 기준을 잡는다 */
 
   function ensureCtx() {
     if (ctx) return ctx;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
+    if (!master) {
+      master = ctx.createGain();
+      master.gain.value = Math.max(0, Math.min(1, sfxVol / SFX_BASE));
+      master.connect(ctx.destination);
+    }
     return ctx;
+  }
+  function sfxOut() {
+    if (!ctx) return null;
+    if (!master) {
+      master = ctx.createGain();
+      master.gain.value = Math.max(0, Math.min(1, sfxVol / SFX_BASE));
+      master.connect(ctx.destination);
+    }
+    return master;
   }
   function resume() {
     const c = ensureCtx();
@@ -41,7 +58,7 @@ const Sound = (() => {
       node = f;
     }
     node.connect(g);
-    g.connect(ctx.destination);
+    g.connect(sfxOut());
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(gain, t0 + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + dur + release);
@@ -64,7 +81,7 @@ const Sound = (() => {
     g.gain.value = gain;
     src.connect(f);
     f.connect(g);
-    g.connect(ctx.destination);
+    g.connect(sfxOut());
     src.start(ctx.currentTime + start);
   }
   function sweep(start, dur, from, to, gain = 0.05, type = "sine") {
@@ -79,7 +96,7 @@ const Sound = (() => {
     g.gain.exponentialRampToValueAtTime(gain, t0 + Math.min(0.08, dur * 0.2));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     osc.connect(g);
-    g.connect(ctx.destination);
+    g.connect(sfxOut());
     osc.start(t0);
     osc.stop(t0 + dur + 0.05);
   }
@@ -158,7 +175,7 @@ const Sound = (() => {
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.0);
       osc.connect(f);
       f.connect(g);
-      g.connect(ctx.destination);
+      g.connect(sfxOut());
       osc.start(t0);
       lfo.start(t0);
       osc.stop(t0 + 1.05);
@@ -293,8 +310,13 @@ const Sound = (() => {
     setSfx(on) { sfxOn = !!on; },
     setVolume(v) {
       bgmVolume = Math.max(0, Math.min(1, v));
+      sfxVol = bgmVolume;
+      /* 효과음 마스터 게인은 설정 음량을 곧바로 따른다 — 오디오가 잠들어 있어도(스크린샷·복귀 직후) 값이 즉시 맞는다 */
+      if (master) master.gain.value = Math.max(0, Math.min(1, sfxVol / SFX_BASE));
       if (bgm && bgmOn) fadeBgm(bgmVolume, 300);
     },
+    /* 검수용 — 지금 효과음 공통 게인 */
+    get sfxNow() { return master ? master.gain.value : -1; },
     get state() { return { bgmOn, sfxOn, bgmVolume }; },
   };
 })();

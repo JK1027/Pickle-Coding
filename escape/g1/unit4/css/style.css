@@ -421,6 +421,11 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .hotspot.tag-right:hover .tag, .hotspot.tag-right:focus-visible .tag, .hotspots.reveal .hotspot.tag-right .tag { transform: translateY(-50%) translateX(2px); }
 .hotspot.tag-left:hover .tag, .hotspot.tag-left:focus-visible .tag, .hotspots.reveal .hotspot.tag-left .tag { transform: translateY(-50%) translateX(-2px); }
 .hotspots.reveal .hotspot .tag { background: rgba(3,6,9,.72); }
+/* 터치 기기에는 hover가 없다 — 라벨을 상시 표시해 이름을 확인할 수 있게 한다 */
+@media (hover: none) {
+  .hotspot .tag { opacity: 1; background: rgba(3,6,9,.66); font-size: 11px; padding: 2px 7px; pointer-events: auto; }
+  .hotspot.done .tag { opacity: .55; }
+}
 .hotspot:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; }
 .hotspot.done { border-color: rgba(255,255,255,.14); background: rgba(6,10,13,.18); }
 .hotspot.done::before { display: none; }

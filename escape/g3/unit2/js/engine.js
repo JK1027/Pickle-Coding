@@ -43,6 +43,8 @@
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
+  let pendingLockTimer = null;   /* 세 번 연속 오답 뒤 1.5초 뒤에 뜨는 잠금 예약 — 정답·닫기 때 취소한다 */
+  let lockTimer = null;
   const tr = { timers: [] };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
@@ -105,17 +107,35 @@
   function openModal(id) {
     const m = $(id);
     if (!m) return;
+    /* 같은 DOM을 다시 쓰는 모달 — 이전에 열었을 때 내려 둔 스크롤이 남으면
+       다음 퍼즐·해설이 제목과 지문을 지나친 채로 열린다. 열 때마다 맨 위부터 보여 준다. */
+    const card = m.querySelector(".modal-card");
+    if (card) card.scrollTop = 0;
     m.classList.add("open");
     Sound.sfx.open();
     const focusable = m.querySelector("input, button:not(.close-x)");
-    if (focusable) setTimeout(() => focusable.focus(), 90);
+    if (focusable) setTimeout(() => { try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); } }, 90);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
+    if (el.id === "puzzleModal") {
+      /* 퍼즐을 닫았으면 예약된 연속 오답 잠금도 취소하고 덮개를 거둔다 —
+         다시 열자마자 잠금이 뒤늦게 떠 새 퍼즐을 막지 않게 */
+      clearTimeout(pendingLockTimer); pendingLockTimer = null;
+      stopLock();
+    }
     Sound.sfx.close();
     if (el.id === "explainModal") afterExplanationClosed();
+  }
+  /* 연속 오답 잠금 덮개와 남은 카운트다운을 함께 거둔다 */
+  function stopLock() {
+    if (lockTimer) { clearInterval(lockTimer); lockTimer = null; }
+    const old = document.querySelector(".pz-lock");
+    if (old) old.remove();
+    const pb = $("puzzleBody");
+    if (pb) pb.classList.remove("locked");
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
   function stageData(n = state.stage) { return GAME.stages[n]; }
@@ -406,10 +426,12 @@
     state.stage = n;
     nudgeRoomId = null;
     if (!opts.resume) {
+      const replayDone2 = n === 2 && stageComplete(2);   /* 끝낸 2단계를 타이틀에서 다시 읽는지 */
       resetStageProgress(n);
       state.elapsed = 0;
-      /* 새 여정 — 지난 판에서 밟은 함정을 이번 여정 집계에 이어 쓰지 않는다 */
-      if (n === 1) state.traps = [];
+      /* 함정 회고는 이번 여정 기준 — 1단계를 새로 시작하거나, 끝낸 2단계를 다시 읽을 때 비운다.
+         1단계 일반 엔딩에서 2단계로 이어 갈 때는 1단계의 함정을 그대로 둔다 */
+      if (n === 1 || replayDone2) state.traps = [];
     }
     /* 이어하기·새 단계 모두 지금부터 새 구간을 센다 (비운 시간 제외) */
     startClock();
@@ -1166,7 +1188,14 @@
     const hot = p.wrongStreak[room.id] >= 3;
     if (hot) p.wrongStreak[room.id] = 0;
     save();
-    if (hot) setTimeout(() => lockBriefly($("puzzleBody")), 1500);
+    if (hot) {
+      clearTimeout(pendingLockTimer);
+      pendingLockTimer = setTimeout(() => {
+        pendingLockTimer = null;
+        if (!$("puzzleModal").classList.contains("open")) return;   /* 그사이 퍼즐을 닫았으면 잠그지 않는다 */
+        lockBriefly($("puzzleBody"));
+      }, 1500);
+    }
   }
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
@@ -1217,6 +1246,8 @@
   }
 
   function completePuzzle(room) {
+    clearTimeout(pendingLockTimer); pendingLockTimer = null;
+    stopLock();
     const staleFb = document.querySelector("#puzzleBody .fb");
     if (staleFb) staleFb.remove();
     prog().solved[room.id] = true;
@@ -2339,11 +2370,13 @@
     const p = prog();
     p.wrongStreak = p.wrongStreak || {};
     p.wrongStreak[room.id] = 0;
+    /* 정답·고친 답을 낸 뒤에는 예약된 연속 오답 잠금을 취소한다 — 풀이를 마친 순간 잠금 덮개가 뜨지 않게 */
+    clearTimeout(pendingLockTimer); pendingLockTimer = null;
   }
   function lockBriefly(bodyEl) {
-    if (!bodyEl) return;
-    const old = bodyEl.querySelector(".pz-lock");
-    if (old) old.remove();
+    if (!bodyEl || !bodyEl.isConnected) return;
+    if (!$("puzzleModal").classList.contains("open")) return;   /* 닫힌 시트·방 화면에는 잠금판을 남기지 않는다 */
+    if (document.querySelector(".pz-lock")) return;
     const wrap = document.createElement("div");
     wrap.className = "pz-lock";
     wrap.innerHTML = `<div class="pz-lock-box"><b>잠깐 멈춘다</b>
@@ -2352,10 +2385,10 @@
     bodyEl.classList.add("locked");
     const em = wrap.querySelector("em");
     let left = 3;
-    const t = setInterval(() => {
+    lockTimer = setInterval(() => {
       left -= 1;
       if (em) em.textContent = String(Math.max(0, left));
-      if (left <= 0) { clearInterval(t); wrap.remove(); bodyEl.classList.remove("locked"); }
+      if (left <= 0) stopLock();
     }, 1000);
   }
 
@@ -3928,7 +3961,8 @@
         }
         const hit = (step.traps || []).find((t) => t.sig && t.sig === got);
         if (hit) { fail(hit); return; }
-        if (step.notDone && !got.startsWith("1(")) { /* 공통인수 없이 괄호만 쓴 경우도 안내 대상 */ }
+        /* 괄호를 덜 쓰거나 더 쓴 경우 — 괄호 하나로 끝내지 않고 끝까지 인수분해하라는 안내를 따로 보여 준다 */
+        if (step.notDone && ((ans.f2 && !two) || (!ans.f2 && two))) { fail(step.notDone); return; }
         fail(step.wrong);
       });
     }
@@ -4027,7 +4061,7 @@
         cx.innerHTML = step.merged || "";
         grid.insertBefore(cx, cells[2]);
         mergeBtn.hidden = true;
-        read.innerHTML = "겹친 자리가 한 조각이 되었다." + (step.result ? ` <b>${step.result}</b>` : "");
+        read.innerHTML = "겹친 자리가 한 조각이 되었다." + ((step.result || step.merged) ? ` <b>${esc(step.result || step.merged)}</b>` : "");
         Sound.sfx.pickup();
         resetStreak(room);
       });
@@ -4354,7 +4388,7 @@
     tnote.hidden = kind !== "true";
     tnote.innerHTML = `<div class="tn-kicker">${esc(end.noteKicker || "이면")}</div><p>${esc(end.note)}</p>${
       state.traps.length
-        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
+        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}${state.traps.length > 4 ? `<br><span class="dim">… 그 밖에 밟은 함정 ${state.traps.length - 4}개</span>` : ""}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
         : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">기록은 언제나 검산에서 이깁니다.</span></div>`
     }`;
 
@@ -4615,24 +4649,32 @@
 
     document.querySelectorAll(".modal").forEach((m) => {
       m.addEventListener("click", (e) => {
-        if (e.target === m) closeModal(m);
         const c = e.target.closest("[data-close]");
-        if (c) closeModal(m);
+        if (c) { closeModal(m); return; }
+        /* 퍼즐 시트는 바깥(어두운 배경)을 잘못 눌러도 닫지 않는다 — 쓰던 입력이 통째로 사라지지 않게.
+           닫기는 × 버튼·Esc로만 */
+        if (e.target === m && m.id !== "puzzleModal") closeModal(m);
       });
     });
 
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         if (intro.active) { endIntro(true); return; }
+        /* 엔딩 컷신은 Esc로도 건너뛴다 */
+        const cine = $("endCinema");
+        if (cine && !cine.hidden && endFilm.finish) { endFilm.finish(); return; }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
-        if (!$("dialogue").classList.contains("hidden")) hideDialogue();
+        /* Esc로 대사창을 닫을 때도 onDone(해설·엔딩으로 잇기)을 그대로 실행한다 */
+        if (!$("dialogue").classList.contains("hidden")) finishDialogue();
         return;
       }
       if (anyModalOpen()) return;
       if ($("screen-game").classList.contains("active")) {
-        if (e.key === "ArrowRight") goRoom(1);
-        if (e.key === "ArrowLeft") goRoom(-1);
+        /* 대사가 떠 있는 동안에는 화살표로 방을 넘기지 않는다 — 대사가 닫힌 뒤에만 이동 */
+        const talkOpen = !$("dialogue").classList.contains("hidden");
+        if (!talkOpen && e.key === "ArrowRight") goRoom(1);
+        if (!talkOpen && e.key === "ArrowLeft") goRoom(-1);
       }
       if ((e.key === " " || e.key === "Enter") && $("screen-game").classList.contains("active")) {
         const tag = document.activeElement.tagName;
@@ -4705,6 +4747,11 @@
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+    /* 웹 글꼴이 늦게 바뀌면 핫스팟 라벨 너비가 달라진다 — 다시 놓아 라벨이 화면 밖으로 잘리지 않게 */
+    if (document.fonts) {
+      try { document.fonts.addEventListener("loadingdone", () => relayout()); } catch (e) {}
+      if (document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(() => relayout());
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

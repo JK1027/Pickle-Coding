@@ -2213,3 +2213,29 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .tg-term { min-height: 42px; font-size: 17px; }
   .tg-tile { min-height: 38px; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   실플레이 1회 개선 (2026-12-22) — 390 터치 하한 44px
+   · 390×844 실측: 인트로 버튼 37, 타이틀 토글 32, 목록 링크 15,
+     숫자 입력 칸 35, 괄호 계수 칸 36×44, '괄호 하나만 쓰기' 40,
+     설정 밝기 버튼 30·토글 48×32·음량 16·암호 버튼 24,
+     엔딩 '건너뛰기' 34, '오늘의 수학 정리' 요약 20px.
+   · 보이는 글자는 그대로 두고 눌리는 상자만 44px로 넓힌다.
+     (괄호 두 개는 390에서 한 줄에 다 들어가지 않으면 자연스럽게 두 줄로 접힌다)
+   ═══════════════════════════════════════════════════════════════════ */
+@media (max-width: 720px), (pointer: coarse) {
+  .intro-btn { min-height: 44px; padding: 10px 16px; }
+  .toggle { min-height: 44px; padding: 10px 14px; display: inline-flex; align-items: center; justify-content: center; }
+  .title-foot { align-items: center; }
+  .title-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
+  .field input { min-height: 44px; }
+  .big-field input { min-height: 44px; }
+  .fg-in, .fg-sign { min-height: 44px; }
+  .fg-br .c { min-width: 44px; width: 44px; }
+  .fg-tog { min-height: 44px; }
+  .seg.small button { min-height: 44px; }
+  .settings-row input[type="range"] { min-height: 44px; }
+  .mini-code { min-height: 44px; padding: 0 12px; }
+  .end-skip { min-height: 44px; padding: 12px 16px; }
+  .recap summary { min-height: 44px; display: flex; align-items: center; }
+}

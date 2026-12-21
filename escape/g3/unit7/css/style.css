@@ -158,7 +158,7 @@ a { color: var(--amber); }
 }
 
 /* ───────────────────────── 타이틀 ───────────────────────── */
-#screen-title { overflow: hidden; }
+#screen-title { overflow: clip; }
 .title-bg {
   position: absolute; inset: -2%;
   background: url("../assets/img/title.jpg") center 44% / cover no-repeat;
@@ -310,7 +310,7 @@ a { color: var(--amber); }
 }
 
 /* ───────────────────────── 게임 ───────────────────────── */
-.stage { position: absolute; inset: 0; overflow: hidden; background: #04060a; }
+.stage { position: absolute; inset: 0; overflow: clip; background: #04060a; }
 .bg-layer {
   position: absolute; inset: 0;
   background-position: center; background-size: cover;
@@ -2497,3 +2497,19 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .stat-formula { font-size: 12.5px; }
 }
 
+
+/* 실플레이 1회 개선 (2026-12-22) — 390×844 실측에서 44px 미만으로 남은 것들
+   · 모달 닫기 × 34 · 겹쳐 보기 26 · 엔딩 건너뛰기 34 · 수학 정리 요약 20
+   · 설정 밝기 버튼 30 · 음량 슬라이더 16 · 암호 보기 24 · 암호 입력칸 35 */
+@media (max-width: 720px) {
+  .close-x { width: 44px; height: 44px; right: 6px; top: 6px; font-size: 26px; }
+  .scatter-board { padding-bottom: 54px; }   /* 44px '겹쳐 보기' 버튼이 눈금을 가리지 않게 */
+  .overlay-btn { min-height: 44px; padding: 10px 12px; }
+  .end-skip { min-height: 44px; padding: 12px 16px; }
+  .recap summary { min-height: 44px; display: flex; align-items: center; }
+  .seg button { min-height: 44px; }
+  .settings-row .toggle { min-height: 44px; }
+  .settings-row input[type="range"] { height: 44px; }
+  .mini-code { min-height: 44px; }
+  .big-field input { min-height: 44px; }
+}

@@ -1351,6 +1351,8 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 }
 .end-skip {
   position: absolute; right: 18px; bottom: 18px; z-index: 2;
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; min-width: 44px;
   border: 1px solid rgba(234,226,212,.28); background: rgba(5,9,13,.6);
   color: #e6dccb; border-radius: 999px; padding: 8px 15px; font-size: 11.5px;
   letter-spacing: .06em; cursor: pointer; backdrop-filter: blur(6px);
@@ -1584,8 +1586,8 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 
 /* 연속 오답 잠금 */
 .pz-lock {
-  position: absolute; inset: 0; z-index: 6; display: grid; place-items: center;
-  background: rgba(4,7,11,.82); backdrop-filter: blur(3px); border-radius: 12px;
+  position: fixed; inset: 0; z-index: 70; display: grid; place-items: center;
+  background: rgba(4,7,11,.72); backdrop-filter: blur(3px);
 }
 .puzzle-body.locked { pointer-events: none; }
 .pz-lock-box {
@@ -1865,4 +1867,35 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .ix-plot { width: 100%; max-width: 168px; }
   .el-plates { grid-template-columns: 1fr 1fr; }
   .el-eq { font-size: 12.5px; }
+}
+
+/* ═══════════════════════ 터치 영역 44px 하한 (손가락 입력 환경) ═══════════════════════ */
+@media (max-width: 720px), (pointer: coarse) {
+  .icon-btn { min-width: 44px; min-height: 44px; padding: 0 9px; justify-content: center; }
+  .puzzle-fab, .stage.scene-fit .puzzle-fab { min-height: 44px; padding: 11px 16px; align-items: center; }
+  .guide-fab { width: 44px; height: 44px; }
+  .nav-arrow { width: 44px; min-height: 44px; }
+  .close-x { width: 46px; height: 46px; right: 5px; top: 3px; font-size: 26px; }
+  .toggle { min-height: 44px; padding: 10px 14px; display: inline-flex; align-items: center; justify-content: center; }
+  .intro-btn { min-height: 44px; padding: 11px 16px; }
+  .title-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; margin: -14px -8px; }
+  .opt, .opt-list.compact .opt { padding: 12px 13px; min-height: 44px; }
+  .seg button, .seg.small button { min-height: 44px; padding: 10px 6px; }
+  .mini-code { min-height: 44px; padding: 8px 12px; }
+  .settings-row input[type="range"], #setVol { height: 44px; }
+  .btn-ghost, .btn-ghost.small, .btn-primary, .btn-primary.small { min-height: 44px; }
+  #startBtn, #continueBtn, #stage2Btn { min-height: 44px; }
+  .field input, .big-field input, .name-input { min-height: 44px; }
+  .recap summary { min-height: 44px; display: flex; align-items: center; }
+  .end-skip { min-height: 44px; }
+  .si-btn { min-width: 44px; height: 44px; padding: 0 10px; font-size: 13px; }
+  .si-btn.wide { min-width: 92px; }
+  .el-flip { min-height: 44px; padding: 10px 14px; font-size: 12.5px; display: inline-flex; align-items: center; justify-content: center; }
+  .end-actions .btn-primary, .end-actions .btn-ghost { min-height: 44px; }
+}
+/* 좁은 세로 화면의 두 직선 교차판 — 칸을 44px 터치 영역으로 키우고, 판 안에서 좌우로 스크롤한다 */
+@media (max-width: 720px) and (orientation: portrait) {
+  .ix-stage { justify-content: flex-start; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+  .ix-plot { width: 440px; max-width: none; flex: 0 0 440px; }
+  .ix-cell { min-width: 44px; min-height: 44px; }
 }

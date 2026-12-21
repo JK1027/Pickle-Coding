@@ -298,12 +298,8 @@ const Sound = (() => {
       bgmVolume = Math.max(0, Math.min(1, v));
       sfxVol = bgmVolume;
       if (master) {
-        /* 오디오가 아직 잠들어 있으면(currentTime이 멈춰 있으면) 예약 램프가 적용되지 않으므로 값을 바로 넣는다 */
-        const g = Math.max(0, Math.min(1, sfxVol / SFX_BASE));
-        try {
-          if (ctx.state === "running") master.gain.setTargetAtTime(g, ctx.currentTime, 0.02);
-          else master.gain.value = g;
-        } catch (e) { master.gain.value = g; }
+        /* 효과음 마스터 게인은 설정 음량을 곧바로 따른다 — 오디오가 잠들어 있어도(스크린샷·복귀 직후) 값이 즉시 맞는다 */
+        master.gain.value = Math.max(0, Math.min(1, sfxVol / SFX_BASE));
       }
       if (!bgm || !bgmOn) return;
       if (bgmVolume <= 0.001) { fadeBgm(0, 300); return; }

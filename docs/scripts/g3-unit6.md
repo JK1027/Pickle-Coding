@@ -250,7 +250,7 @@
 - 배경: `./assets/img/room-tangent.jpg`
 
 #### 🚪 방 입장 조건 (gate)
-- 필요한 단서: `rightAngle`, `twoTapes`, `memo`
+- 필요한 단서: `rightAngle`, `twoTapes`, `s1r2_memo`
 - 아직 단서가 모자랄 때:
 > **최도경**: 접점의 90도, 두 접선의 눈금, 그리고 봄의 메모. 셋부터 보자.  
 > **나레이션**: (아직 살펴보지 않은 곳이 있다.)  
@@ -375,7 +375,7 @@
 - 배경: `./assets/img/room-angle.jpg`
 
 #### 🚪 방 입장 조건 (gate)
-- 필요한 단서: `ring`, `cross`, `memo`
+- 필요한 단서: `ring`, `cross`, `s1r3_memo`
 - 아직 단서가 모자랄 때:
 > **최도경**: 중심 링의 눈금, 실이 만나는 점, 그리고 메모. 셋부터 보자.  
 > **나레이션**: (아직 살펴보지 않은 곳이 있다.)  
@@ -504,7 +504,7 @@
 - 배경: `./assets/img/room-semicircle.jpg`
 
 #### 🚪 방 입장 조건 (gate)
-- 필요한 단서: `diameter`, `cyclic`, `memo`
+- 필요한 단서: `diameter`, `cyclic`, `s1r4_memo`
 - 아직 단서가 모자랄 때:
 > **최도경**: 지름 표시, 내접사각형 판, 그리고 봄의 메모. 셋부터 보자.  
 > **나레이션**: (아직 살펴보지 않은 곳이 있다.)  

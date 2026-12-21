@@ -102,7 +102,7 @@ const GAME = {
               found: "말뚝 세 개 — 세 점에서 같은 거리를 찾던 도구.",
             },
             {
-              id: "memo", x: 70, y: 60, label: "봄의 메모", icon: "▤",
+              id: "s1r0_memo", x: 70, y: 60, label: "봄의 메모", icon: "▤",
               lines: [
                 { who: "narr", text: "(연필로 눌러 쓴 종이. 「중심이 없으면 똑같이 멀어져요」.)" },
                 { who: "bom", text: "제가 썼어요. 두 해 전에요." },
@@ -190,7 +190,7 @@ const GAME = {
               found: "도경의 옛 청사진 — 구석에 3-4-5. 반지름·거리·반쪽 현.",
             },
             {
-              id: "ruler", x: 20, y: 66, label: "반지름 자", icon: "◷",
+              id: "s1r1_ruler", x: 20, y: 66, label: "반지름 자", icon: "◷",
               lines: [
                 { who: "narr", text: "(황동 자. 한 끝을 원 위에 대면 눈금이 5cm에 걸린다.)" },
                 { who: "dogyeong", text: "반지름 5. 원의 크기는 알아도 중심의 자리는 아직 몰라." },
@@ -312,7 +312,7 @@ const GAME = {
               found: "두 접선의 길이 눈금 — PA 6, PB 6. 같다.",
             },
             {
-              id: "memo", x: 26, y: 64, label: "봄의 메모", icon: "▤",
+              id: "s1r2_memo", x: 26, y: 64, label: "봄의 메모", icon: "▤",
               lines: [
                 { who: "narr", text: "(문에 붙은 메모. 「한 번에 두 개」.)" },
                 { who: "bom", text: "저번에 문이 안 열려서 적어 뒀어요." },
@@ -339,7 +339,7 @@ const GAME = {
             },
           ],
           gate: {
-            clues: ["rightAngle", "twoTapes", "memo"],
+            clues: ["rightAngle", "twoTapes", "s1r2_memo"],
             nudge: [
               { who: "dogyeong", text: "접점의 90도, 두 접선의 눈금, 그리고 봄의 메모. 셋부터 보자." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
@@ -439,7 +439,7 @@ const GAME = {
               found: "실 두 가닥의 교차점 — 원 위의 점에서 만나는 원주각.",
             },
             {
-              id: "memo", x: 76, y: 34, label: "빨간 펜 메모", icon: "▤",
+              id: "s1r3_memo", x: 76, y: 34, label: "빨간 펜 메모", icon: "▤",
               lines: [
                 { who: "narr", text: "(원판 옆 돌. 빨간 펜으로 「절반」. 그 아래 수는 긁혀서 읽히지 않는다.)" },
                 { who: "bom", text: "빨간 펜 글씨예요." },
@@ -458,7 +458,7 @@ const GAME = {
               found: "원판의 호 — 같은 호를 마주 보는 각이 둘.",
             },
             {
-              id: "chalk", x: 20, y: 58, label: "바닥의 분필 각", icon: "✎",
+              id: "s1r3_chalk", x: 20, y: 58, label: "바닥의 분필 각", icon: "✎",
               lines: [
                 { who: "narr", text: "(바닥에 분필로 각 두 개. 하나는 중심에서, 하나는 둘레에서 그어져 있다.)" },
                 { who: "dogyeong", text: "같은 호를 봐도 중심에서 잰 각이 둘레에서 잰 각의 두 배야." },
@@ -467,7 +467,7 @@ const GAME = {
             },
           ],
           gate: {
-            clues: ["ring", "cross", "memo"],
+            clues: ["ring", "cross", "s1r3_memo"],
             nudge: [
               { who: "dogyeong", text: "중심 링의 눈금, 실이 만나는 점, 그리고 메모. 셋부터 보자." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
@@ -569,7 +569,7 @@ const GAME = {
               found: "내접사각형 판 — 마주 보는 두 각의 합은 180°.",
             },
             {
-              id: "memo", x: 78, y: 30, label: "봄의 메모", icon: "▤",
+              id: "s1r4_memo", x: 78, y: 30, label: "봄의 메모", icon: "▤",
               lines: [
                 { who: "narr", text: "(벽에 붙은 메모. 「반은 반이에요」.)" },
                 { who: "bom", text: "저번엔 180도라고 적었다가 문이 안 열렸어요. 반으로 고쳐 적어 뒀어요." },
@@ -586,7 +586,7 @@ const GAME = {
               found: "반원 스크린 — 반원 위 어디서 재도 원주각은 같다.",
             },
             {
-              id: "ruler", x: 22, y: 74, label: "지름 자", icon: "◷",
+              id: "s1r4_ruler", x: 22, y: 74, label: "지름 자", icon: "◷",
               lines: [
                 { who: "narr", text: "(지름 자. 원 위의 두 점을 잇는 데 쓴다.)" },
                 { who: "dogyeong", text: "한 각이 90도인 삼각형의 빗변은 지름이야." },
@@ -595,7 +595,7 @@ const GAME = {
             },
           ],
           gate: {
-            clues: ["diameter", "cyclic", "memo"],
+            clues: ["diameter", "cyclic", "s1r4_memo"],
             nudge: [
               { who: "dogyeong", text: "지름 표시, 내접사각형 판, 그리고 봄의 메모. 셋부터 보자." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
@@ -894,7 +894,7 @@ const GAME = {
               found: "빨간 동그라미 — 반쪽을 전체로 쓴 자리.",
             },
             {
-              id: "chalk", x: 22, y: 70, label: "분필 계산", icon: "✎",
+              id: "s2r1_chalk", x: 22, y: 70, label: "분필 계산", icon: "✎",
               lines: [
                 { who: "narr", text: "(바닥에 5 : 12 : 13이 적혀 있다. 12에 동그라미.)" },
                 { who: "dogyeong", text: "5는 거리, 12는 반쪽, 13은 반지름." },
@@ -1016,7 +1016,7 @@ const GAME = {
               found: "반대로 새긴 눈금 — 배수를 반대로 걸어 둔 자리.",
             },
             {
-              id: "penCircle", x: 76, y: 66, label: "빨간 동그라미", icon: "◎",
+              id: "s2r2_penCircle", x: 76, y: 66, label: "빨간 동그라미", icon: "◎",
               lines: [
                 { who: "narr", text: "(교정지에 빨간 동그라미. 12.5에 표시가 되어 있다.)" },
                 { who: "dogyeong", text: "12.5. 반으로 나눈 흔적이야." },
@@ -1024,7 +1024,7 @@ const GAME = {
               found: "빨간 동그라미 — 12.5. 반으로 나눈 흔적.",
             },
             {
-              id: "chalk", x: 20, y: 66, label: "분필 계산", icon: "✎",
+              id: "s2r2_chalk", x: 20, y: 66, label: "분필 계산", icon: "✎",
               lines: [
                 { who: "narr", text: "(바닥에 25 × 2와 130 ÷ 2가 나란히 적혀 있다.)" },
                 { who: "dogyeong", text: "중심각은 곱하고, 원주각은 나눠. 반대로 하지 마." },
@@ -1137,7 +1137,7 @@ const GAME = {
               found: "두 원주각 — 반원 위에서는 둘 다 90°로 같다.",
             },
             {
-              id: "penCircle", x: 76, y: 66, label: "빨간 동그라미", icon: "◎",
+              id: "s2r3_penCircle", x: 76, y: 66, label: "빨간 동그라미", icon: "◎",
               lines: [
                 { who: "narr", text: "(교정지에 빨간 동그라미. 90과 90이 나란히.)" },
                 { who: "dogyeong", text: "유담은 두 자리를 같은 수로 채웠어." },
@@ -1145,7 +1145,7 @@ const GAME = {
               found: "빨간 동그라미 — 마주 보는 각을 같은 수로 채운 자리.",
             },
             {
-              id: "chalk", x: 20, y: 66, label: "분필 계산", icon: "✎",
+              id: "s2r3_chalk", x: 20, y: 66, label: "분필 계산", icon: "✎",
               lines: [
                 { who: "narr", text: "(바닥에 180 ÷ 3이라고 적혀 있다. 나눈 몫은 지워져 있다.)" },
                 { who: "bom", text: "3으로 나누는 게 어디서 나와요?" },
@@ -1377,7 +1377,7 @@ const GAME = {
               found: "빈 표석 자리 — 각이 맞으면 표석이 돌아온다.",
             },
             {
-              id: "chalk", x: 22, y: 70, label: "봄의 분필", icon: "✎",
+              id: "s2r5_chalk", x: 22, y: 70, label: "봄의 분필", icon: "✎",
               lines: [
                 { who: "narr", text: "(바닥에 분필 자국. 세 집 쪽으로 짧은 선이 그어져 있다.)" },
                 { who: "bom", text: "세 집이 다 같은 거리였으면 좋겠어요." },

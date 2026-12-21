@@ -158,7 +158,7 @@ a { color: var(--amber); }
 }
 
 /* ───────────────────────── 타이틀 ───────────────────────── */
-#screen-title { overflow: hidden; }
+#screen-title { overflow: clip; }
 .title-bg {
   position: absolute; inset: -2%;
   background: url("../assets/img/title.jpg") center 44% / cover no-repeat;
@@ -308,7 +308,7 @@ a { color: var(--amber); }
 }
 
 /* ───────────────────────── 게임 ───────────────────────── */
-.stage { position: absolute; inset: 0; overflow: hidden; background: #04060a; }
+.stage { position: absolute; inset: 0; overflow: clip; background: #04060a; }
 .bg-layer {
   position: absolute; inset: 0;
   background-position: center; background-size: cover;
@@ -2368,6 +2368,9 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .dg-key { min-height: 44px; }
   .mini-code { min-height: 44px; }
   .end-skip { min-height: 44px; padding: 10px 16px; }
+  .angle-cell input { min-height: 44px; }
+  .big-field input { min-height: 44px; }
+  .recap summary { min-height: 44px; display: flex; align-items: center; }
 }
 
 /* 낮은 가로 화면 — 토스트가 HUD 를 덮지 않게 HUD 아래에 붙인다 */

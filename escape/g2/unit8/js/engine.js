@@ -40,6 +40,8 @@
   let puzzleCtx = null;
   let gadgetStore = null;   /* 지금 열린 기믹의 저장칸(방별 진행) */
   let lastFocus = null;     /* 모달을 열기 전 초점 — 닫을 때 돌려준다 */
+  let lockTimer = 0;        /* 3연속 오답 뒤 1.5초 뒤에 걸리는 예약 잠금 */
+  let lockInterval = 0;     /* 지금 걸린 잠금의 3초 카운트 */
   let nudgeRoomId = null;
   let endingShown = false;
   let resetArmed = false;
@@ -109,15 +111,20 @@
     if (!m) return;
     m.classList.add("open");
     Sound.sfx.open();
+    /* 퍼즐 시트를 다시 열 때 지난 스크롤이 남아 제목·머리를 가리지 않게 맨 위부터 */
+    const card = m.querySelector(".modal-card");
+    if (card) card.scrollTop = 0;
     /* 닫을 때 초점을 열기 전 자리로 돌려준다 */
     if (document.activeElement && document.activeElement.focus) lastFocus = document.activeElement;
     const focusable = m.querySelector("input, button:not(.close-x)");
-    if (focusable) setTimeout(() => focusable.focus(), 90);
+    if (focusable) setTimeout(() => { try { focusable.focus({ preventScroll: true }); } catch (e) {} }, 90);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
+    /* 퍼즐을 닫으면 예약 잠금·걸린 잠금을 함께 푼다 (다시 열었을 때 남아 있지 않게) */
+    if (el.id === "puzzleModal") stopLockdown();
     Sound.sfx.close();
     if (lastFocus && lastFocus.focus) { try { lastFocus.focus({ preventScroll: true }); } catch (e) {} }
     lastFocus = null;
@@ -399,10 +406,12 @@
     state.stage = n;
     nudgeRoomId = null;
     if (!opts.resume) {
+      const finished = n === 2 && stageComplete(2);
       resetStageProgress(n);
       state.elapsed = 0;
-      /* 새 여정 — 지난 판에서 밟은 함정을 이번 여정 집계에 이어 쓰지 않는다 */
-      if (n === 1) state.traps = [];
+      /* 새 여정 — 지난 판에서 밟은 함정을 이번 여정 집계에 이어 쓰지 않는다.
+         2단계는 끝낸 뒤 처음부터 다시 시작할 때만 비운다(1단계→2단계 이어 가는 집계는 유지) */
+      if (n === 1 || finished) state.traps = [];
     }
     /* 이어하기·새 단계 모두 지금부터 새 구간을 센다 (비운 시간 제외) */
     startClock();
@@ -1152,11 +1161,21 @@
     const hot = p.wrongStreak[room.id] >= 3;
     if (hot) p.wrongStreak[room.id] = 0;
     save();
-    if (hot) setTimeout(() => lockBriefly($("puzzleBody")), 1500);
+    if (hot) {
+      cancelPendingLock();
+      lockTimer = setTimeout(() => {
+        lockTimer = 0;
+        /* 그 사이 정답을 냈거나 퍼즐을 닫았으면 잠그지 않는다 */
+        if (roomSolved(room)) return;
+        if (!($("puzzleModal").classList.contains("open"))) return;
+        lockBriefly($("puzzleBody"));
+      }, 1500);
+    }
   }
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
+    stopLockdown();   /* 앞선 잠금·예약 잠금이 남아 새 퍼즐을 가리지 않게 */
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
@@ -1203,6 +1222,7 @@
   }
 
   function completePuzzle(room) {
+    stopLockdown();   /* 정답을 내면 예약 잠금도 함께 취소 */
     const staleFb = document.querySelector("#puzzleBody .fb");
     if (staleFb) staleFb.remove();
     if (prog().pz) delete prog().pz[room.id];   /* 기믹 진행 저장칸은 열리면 비운다 */
@@ -1257,6 +1277,7 @@
         Sound.sfx.click();
         if (opt.ok) {
           answered = true;
+          cancelPendingLock();
           b.classList.add("correct");
           b.querySelector(".opt-mark").textContent = "◆";
           list.querySelectorAll("button").forEach((x) => (x.disabled = true));
@@ -1487,6 +1508,7 @@
         return;
       }
       btn.disabled = true;
+      cancelPendingLock();
       Sound.sfx.pickup();
       done();
     });
@@ -2391,8 +2413,21 @@
     p.wrongStreak = p.wrongStreak || {};
     p.wrongStreak[room.id] = 0;
   }
+  function cancelPendingLock() {
+    if (lockTimer) { clearTimeout(lockTimer); lockTimer = 0; }
+  }
+  function stopLockdown() {
+    cancelPendingLock();
+    if (lockInterval) { clearInterval(lockInterval); lockInterval = 0; }
+    const body = $("puzzleBody");
+    if (!body) return;
+    const old = body.querySelector(".pz-lock");
+    if (old) old.remove();
+    body.classList.remove("locked");
+  }
   function lockBriefly(bodyEl) {
     if (!bodyEl) return;
+    if (lockInterval) { clearInterval(lockInterval); lockInterval = 0; }
     const old = bodyEl.querySelector(".pz-lock");
     if (old) old.remove();
     const wrap = document.createElement("div");
@@ -2403,10 +2438,10 @@
     bodyEl.classList.add("locked");
     const em = wrap.querySelector("em");
     let left = 3;
-    const t = setInterval(() => {
+    lockInterval = setInterval(() => {
       left -= 1;
       if (em) em.textContent = String(Math.max(0, left));
-      if (left <= 0) { clearInterval(t); wrap.remove(); bodyEl.classList.remove("locked"); }
+      if (left <= 0) { clearInterval(lockInterval); lockInterval = 0; wrap.remove(); bodyEl.classList.remove("locked"); }
     }, 1000);
   }
 
@@ -2454,6 +2489,7 @@
       markWrong(room);
     }
     function next(ms) {
+      cancelPendingLock();
       markStep(idx, true);
       resetStreak(room);
       idx += 1;
@@ -2514,6 +2550,7 @@
         b.addEventListener("click", () => {
           Sound.sfx.click();
           if (opt.ok) {
+            cancelPendingLock();
             b.classList.add("correct");
             b.querySelector(".opt-mark").textContent = "◆";
             list.querySelectorAll("button").forEach((x) => (x.disabled = true));
@@ -2562,6 +2599,7 @@
         if (trap) { fail(trap); focusWrongField(stepWrap); return; }
         if (!step.fields.every((f) => numEq(vals[f.key], f.answer))) { fail(step.wrong); focusWrongField(stepWrap); return; }
         btn.disabled = true;
+        cancelPendingLock();
         Sound.sfx.pickup();
         next(360);
       });
@@ -3346,6 +3384,7 @@
         const n = Number(val);
         if (numEq(n, step.answer)) {
           btn.disabled = true;
+          cancelPendingLock();
           face.classList.add("open");
           Sound.sfx.pickup();
           next(560);
@@ -3797,7 +3836,7 @@
     tnote.hidden = kind !== "true";
     tnote.innerHTML = `<div class="tn-kicker">${esc(end.noteKicker || "이면")}</div><p>${esc(end.note)}</p>${
       state.traps.length
-        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
+        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}${state.traps.length > 4 ? `<br><span class="dim">… 그 밖에 밟은 함정 ${state.traps.length - 4}개</span>` : ""}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
         : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">기록은 언제나 검산에서 이깁니다.</span></div>`
     }`;
 
@@ -4058,7 +4097,8 @@
 
     document.querySelectorAll(".modal").forEach((m) => {
       m.addEventListener("click", (e) => {
-        if (e.target === m) closeModal(m);
+        /* 퍼즐 시트는 바깥(어두운 배경)을 잘못 눌러도 닫지 않는다 — 적은 값·고른 보기를 지킨다 */
+        if (e.target === m && m.id !== "puzzleModal") closeModal(m);
         const c = e.target.closest("[data-close]");
         if (c) closeModal(m);
       });
@@ -4082,11 +4122,12 @@
         if (intro.active) { endIntro(true); return; }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
-        if (!$("dialogue").classList.contains("hidden")) hideDialogue();
+        /* Esc로 대사창을 닫아도 onDone(해설·장치 열기)을 잃지 않게 마무리 경로로 닫는다 */
+        if (!$("dialogue").classList.contains("hidden")) finishDialogue();
         return;
       }
       if (anyModalOpen()) return;
-      if ($("screen-game").classList.contains("active")) {
+      if ($("screen-game").classList.contains("active") && $("dialogue").classList.contains("hidden")) {
         if (e.key === "ArrowRight") goRoom(1);
         if (e.key === "ArrowLeft") goRoom(-1);
       }

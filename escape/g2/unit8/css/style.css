@@ -1222,6 +1222,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .field input { font-size: 15px; padding: 9px 10px; }
   .puzzle-question { font-size: 15px; }
   .opt { font-size: 12.5px; padding: 11px 12px; }
+  /* 터치 영역 44px 하한 — 기믹 선택지(.opt-list.compact .opt)도 포함 */
+  .opt, .opt-list.compact .opt { min-height: 44px; align-items: center; }
   .recap-row { grid-template-columns: 1fr; gap: 2px; }
   .writer-list .opt { width: 100%; }
   .end-inner { padding-top: 54px; }

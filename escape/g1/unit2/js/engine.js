@@ -133,20 +133,47 @@
     box.appendChild(el);
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2800);
   }
+  let modalOpener = null;
   function openModal(id) {
     const m = $(id);
     if (!m) return;
+    /* 같은 DOM을 다시 쓰는 모달 — 이전에 열었을 때 내려 둔 스크롤이 남지 않게 맨 위부터 */
+    const card = m.querySelector(".modal-card");
+    if (card) card.scrollTop = 0;
+    if (!anyModalOpen()) {
+      const act = document.activeElement;
+      modalOpener = (act && act !== document.body && act !== document.documentElement) ? act : null;
+    }
     m.classList.add("open");
     Sound.sfx.open();
     const focusable = m.querySelector("input, button:not(.close-x)");
-    if (focusable) setTimeout(() => focusable.focus(), 90);
+    /* 초점을 옮길 때 시트가 입력 칸까지 따라 내려가 지문을 가리지 않게 */
+    if (focusable) setTimeout(() => {
+      try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); }
+    }, 90);
+  }
+  function disarmReset() {
+    if (!resetArmed) return;
+    resetArmed = false;
+    clearInterval(resetTick); resetTick = null;
+    clearTimeout(resetTimer); resetTimer = null;
+    const b = $("resetBtn");
+    if (b) b.textContent = "진행 기록 지우기";
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
     Sound.sfx.close();
+    /* 설정을 닫으면 ‘진행 기록 지우기’ 무장도 함께 푼다 — 다시 열었을 때 한 번에 지워지지 않게 */
+    if (el.id === "settingsModal") disarmReset();
     if (el.id === "explainModal") afterExplanationClosed();
+    /* 모달을 열었던 버튼으로 초점을 돌려준다(보이는 요소일 때만) */
+    const op = modalOpener;
+    modalOpener = null;
+    if (op && document.contains(op) && getComputedStyle(op).visibility !== "hidden") {
+      try { op.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+    }
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
   function stageData(n = state.stage) { return GAME.stages[n]; }
@@ -427,12 +454,14 @@
     nudgeRoomId = null;
     state.heldItem = null;
     if (!opts.resume) {
+      const replayDone2 = n === 2 && stageComplete(2); /* 끝낸 2단계를 타이틀에서 다시 시작하는지 */
       state.progress[n] = blankProgress();
       state.stageStartedAt = Date.now();
       state.elapsedBase = 0;
       state.elapsed = 0;
-      /* 새 여정 — 지난 판에서 밟은 함정을 이번 여정 집계에 이어 쓰지 않는다 */
-      if (n === 1) state.traps = [];
+      /* 새 여정 — 지난 판에서 밟은 함정을 이번 여정 집계에 이어 쓰지 않는다.
+         1단계 일반 엔딩에서 2단계로 이어 갈 때는 1단계의 함정을 그대로 둔다 */
+      if (n === 1 || replayDone2) state.traps = [];
     } else if (!state.stageStartedAt) {
       state.stageStartedAt = Date.now();
       state.elapsedBase = state.elapsedBase || 0;
@@ -2210,6 +2239,7 @@
 
         function check() {
           if (busy) return; /* 빠른 연타로 다음 주문을 건너뛰지 않게 */
+          if (Date.now() < cooldownUntil) return; /* 3연속 오답 잠금 중에는 Enter로도 제출되지 않게 */
           if (!picked) {
             Sound.sfx.wrong();
             setFeedback(fbBox, "chaewon", "색을 먼저 골라. 부호가 정해져야 수를 셀 수 있어.");
@@ -2825,7 +2855,7 @@
     tnote.hidden = kind !== "true";
     tnote.innerHTML = `<div class="tn-kicker">이면 · 0번 창고</div><p>${esc(end.note)}</p>${
       state.traps.length
-        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
+        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}${state.traps.length > 4 ? `<br><span class="dim">… 그 밖에 밟은 함정 ${state.traps.length - 4}개</span>` : ""}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
         : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">부호는 언제나 검산에서 이깁니다.</span></div>`
     }`;
 
@@ -3036,7 +3066,7 @@
         resetTimer = setTimeout(() => { clearInterval(resetTick); }, wait * 1000);
         return;
       }
-      clearInterval(resetTick);
+      clearInterval(resetTick); clearTimeout(resetTimer);
       clearSave();
       resetArmed = false;
       location.reload();
@@ -3118,7 +3148,8 @@
 
     document.querySelectorAll(".modal").forEach((m) => {
       m.addEventListener("click", (e) => {
-        if (e.target === m) closeModal(m);
+        /* 퍼즐·해설 모달은 바깥을 잘못 눌러 닫히지 않는다 — × 버튼·Esc·확인 버튼으로만 닫는다 */
+        if (e.target === m && m.id !== "puzzleModal" && m.id !== "explainModal") closeModal(m);
         if (e.target.closest("[data-close]")) closeModal(m);
       });
     });
@@ -3128,13 +3159,33 @@
         if (intro.active) { endIntro(true); return; }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
+        /* 엔딩 컷신이 떠 있으면 Esc로 건너뛴다 */
+        const cinema = $("endCinema");
+        if (cinema && !cinema.hidden) { if (endFilm.finish) endFilm.finish(); return; }
         if (!$("dialogue").classList.contains("hidden")) skipDialogue();
+        return;
+      }
+      /* 모달 안에서 Tab이 배경(핫스팟·본문)으로 새지 않게 초점을 모달 안에 가둔다 */
+      if (e.key === "Tab" && anyModalOpen()) {
+        const open = document.querySelector(".modal.open");
+        const list = Array.prototype.slice.call(open.querySelectorAll(
+          'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])'
+        )).filter((el) => el.offsetParent !== null && getComputedStyle(el).visibility !== "hidden");
+        if (!list.length) return;
+        const first = list[0], last = list[list.length - 1];
+        const act = document.activeElement;
+        if (!open.contains(act)) { e.preventDefault(); first.focus({ preventScroll: true }); return; }
+        if (e.shiftKey && act === first) { e.preventDefault(); last.focus({ preventScroll: true }); return; }
+        if (!e.shiftKey && act === last) { e.preventDefault(); first.focus({ preventScroll: true }); return; }
         return;
       }
       if (anyModalOpen()) return;
       if ($("screen-game").classList.contains("active")) {
-        if (e.key === "ArrowRight") goRoom(1);
-        if (e.key === "ArrowLeft") goRoom(-1);
+        /* 대사창이 열려 있는 동안에는 ←/→로 방을 넘기지 않는다 — 대사가 끊기지 않게 */
+        if ($("dialogue").classList.contains("hidden")) {
+          if (e.key === "ArrowRight") goRoom(1);
+          if (e.key === "ArrowLeft") goRoom(-1);
+        }
       }
       if ((e.key === " " || e.key === "Enter") && $("screen-game").classList.contains("active")) {
         const tag = document.activeElement.tagName;

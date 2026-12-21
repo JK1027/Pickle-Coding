@@ -160,7 +160,7 @@ a { color: var(--amber); }
 }
 
 /* ───────────────────────── 타이틀 ───────────────────────── */
-#screen-title { overflow: hidden; }
+#screen-title { overflow: clip; }
 .title-bg {
   position: absolute; inset: -2%;
   background: url("../assets/img/title.jpg") center 44% / cover no-repeat;
@@ -312,7 +312,7 @@ a { color: var(--amber); }
 }
 
 /* ───────────────────────── 게임 ───────────────────────── */
-.stage { position: absolute; inset: 0; overflow: hidden; background: #03080a; }
+.stage { position: absolute; inset: 0; overflow: clip; background: #03080a; }
 .bg-layer {
   position: absolute; inset: 0;
   background-position: center; background-size: cover;
@@ -1140,6 +1140,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .settings-block { margin-bottom: 16px; }
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 13px; color: var(--dim); border-bottom: 1px solid rgba(234,226,212,.06); }
 .settings-row:last-child { border-bottom: 0; }
+/* display:flex 가 hidden 속성을 덮지 않게 — 1단계를 끝내기 전에는 2단계 암호 행을 숨긴다 */
+.settings-row[hidden] { display: none; }
 .settings-row input[type="range"] { width: 150px; accent-color: var(--amber); }
 .seg { display: grid; grid-auto-flow: column; gap: 5px; background: rgba(0,0,0,.35); border: 1px solid var(--line); border-radius: 10px; padding: 4px; }
 .seg button { border: 0; background: transparent; color: var(--dim); padding: 8px 6px; border-radius: 7px; cursor: pointer; font-size: 12.5px; transition: all .2s; white-space: nowrap; }
@@ -1384,7 +1386,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .title-lead { font-size: 13.5px; }
   .title-en { letter-spacing: .3em; }
   .title-card { padding: 16px; }
-  .title-foot { font-size: 9.5px; padding: 10px 16px; }
+  .title-foot { font-size: 9.5px; padding: 0 16px; align-items: center; }
+  .title-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; margin: 0 -8px; }
   .title-lead .br-narrow { display: inline; }
 
   .hud { align-items: flex-start; flex-wrap: nowrap; }
@@ -1396,16 +1399,16 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .progress { width: 92px; }
   .hud-meta { gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .hud-right { flex-direction: column; gap: 5px; }
-  .icon-btn { padding: 7px 9px; font-size: 11px; }
+  .icon-btn { padding: 0 10px; font-size: 11px; justify-content: center; }
 
   .hotspot { width: 44px; height: 44px; }
   .hotspot .ico { font-size: 14px; }
   .hotspot .tag { font-size: 10px; }
   .nav-arrow { width: 44px; height: 62px; font-size: 21px; }
   .nav-tip { display: none; }
-  .icon-btn { min-height: 40px; }
-  .close-x { width: 40px; height: 40px; right: 8px; top: 6px; }
-  .modal-head { padding-right: 40px; }
+  .icon-btn { min-height: 44px; min-width: 44px; }
+  .close-x { width: 44px; height: 44px; right: 6px; top: 4px; }
+  .modal-head { padding-right: 46px; }
 
   .puzzle-fab {
     left: auto; right: 12px; top: 92px; bottom: auto; transform: none;
@@ -1421,7 +1424,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .portrait { width: 58px; min-width: 58px; height: 76px; }
   .dlg-text { font-size: 13.5px; line-height: 1.62; }
   .dlg-cue { font-size: 9.5px; }
-  .guide-fab { bottom: 160px; right: 10px; }
+  .guide-fab { bottom: 160px; right: 10px; width: 44px; height: 44px; }
 
   .modal { padding: 0; align-items: flex-end; }
   .modal-card {
@@ -1438,9 +1441,18 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   #puzzleBody .fb, #puzzleBody .cd-note, #puzzleBody .writer-wrap { scroll-margin-bottom: 86px; }
 
   .field-grid { grid-template-columns: repeat(2, 1fr); }
-  .field input { font-size: 15px; padding: 9px 10px; }
+  .field input { font-size: 15px; padding: 9px 10px; min-height: 44px; }
+  .inline-num input { min-height: 44px; }
+  .sign-toggle { min-height: 44px; }
+  .big-field input { min-height: 44px; }
+  .btn-ghost.small { min-height: 44px; padding: 10px 12px; }
+  .toggle { min-height: 44px; padding: 10px 13px; }
+  .seg button { min-height: 44px; }
+  .mini-code { min-height: 44px; padding: 0 10px; }
+  .settings-row input[type="range"] { height: 44px; }
+  .intro-btn { min-height: 44px; }
   .puzzle-question { font-size: 15px; }
-  .opt { font-size: 12.5px; padding: 11px 12px; }
+  .opt { font-size: 12.5px; padding: 11px 12px; min-height: 44px; }
 
   .sign-meter { padding: 10px 12px 8px; }
   .meter-now { font-size: 25px; }
@@ -1458,6 +1470,10 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .pan-trays { gap: 7px; }
   .tray { min-height: 66px; padding: 8px; }
   .rack-weight { width: 46px; height: 46px; }
+  .ink-bottle { min-width: 44px; }
+  .weight-chip { min-height: 44px; padding: 8px 10px; }
+  .end-skip { min-height: 44px; padding: 10px 16px; }
+  .recap summary { padding: 12px 0; }
   .writer-list .opt { width: 100%; }
   .recap-row { grid-template-columns: 1fr; gap: 2px; }
   .end-inner { padding-top: 54px; }
@@ -1582,7 +1598,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .inv-head { flex-direction: column; gap: 0; padding: 0 2px; }
   .inv-kicker { display: none; }
   .inv-slots { flex-direction: row; gap: 5px; }
-  .inv-slot { width: 42px; height: 42px; }
+  .inv-slot { width: 44px; height: 44px; }
   .inv-slot .ic { font-size: 15px; }
   .inv-slot .nm { display: none; }
   .inv-desc { display: none; }
@@ -1600,7 +1616,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .inv-head { flex-direction: column; gap: 0; padding: 0 2px; }
   .inv-kicker { display: none; }
   .inv-slots { flex-direction: row; gap: 5px; }
-  .inv-slot { width: 42px; height: 42px; }
+  .inv-slot { width: 44px; height: 44px; }
   .inv-slot .ic { font-size: 15px; }
   .inv-slot .nm { display: none; }
   .inv-desc { display: none; }
@@ -1688,7 +1704,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 .stage.scene-fit .inventory .inv-head { flex-direction: column; gap: 0; padding: 0 2px; }
 .stage.scene-fit .inventory .inv-kicker { display: none; }
 .stage.scene-fit .inventory .inv-slots { flex-direction: row; gap: 6px; }
-.stage.scene-fit .inventory .inv-slot { width: 52px; height: 40px; }
+.stage.scene-fit .inventory .inv-slot { width: 52px; height: 44px; }
 .stage.scene-fit .inventory .inv-slot .nm { font-size: 9px; }
 .stage.scene-fit .inventory .inv-desc { display: none; }
 .stage.scene-fit .puzzle-fab {

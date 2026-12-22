@@ -1793,6 +1793,10 @@
     fallback.innerHTML = `<label class="inline-num">판자 이름 <input type="text" inputmode="text" maxlength="12" placeholder="예: A C D E" aria-label="밟을 판자 이름"></label>`;
     const fbBtn = ghostButton("이 순서로 밟기");
     fallback.appendChild(fbBtn);
+    /* 입력 후 Enter로도 밟을 수 있게 — 칸 문제의 Enter 제출과 같은 동작 */
+    fallback.querySelector("input").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); fbBtn.click(); }
+    });
     body.insertBefore(fallback, fbBox);
 
     let value = pz.start;
@@ -1990,6 +1994,10 @@
       fallback.innerHTML = `<label class="inline-num">이동 순서 <input type="text" inputmode="text" maxlength="18" placeholder="예: +4, −2, +6" aria-label="이동 순서"></label>`;
       const fbBtn = ghostButton("이 순서로 밟기");
       fallback.appendChild(fbBtn);
+      /* 입력 후 Enter로도 밟을 수 있게 */
+      fallback.querySelector("input").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); fbBtn.click(); }
+      });
       body.insertBefore(fallback, fbBox);
 
       let value = pz.start;
@@ -2585,7 +2593,9 @@
     const fbBox = feedbackHost(body);
     const btn = submitButton("마지막 줄 쓰기");
     const row = document.createElement("div");
-    row.className = "puzzle-actions";
+    /* 이 퍼즐은 선택지가 길어 모바일에서 sticky 하단 버튼이 정답 선택지를 가린다 —
+       버튼은 흐름 끝에 두어 선택지를 다 본 뒤 누르게 한다 */
+    row.className = "puzzle-actions final-actions";
     row.appendChild(btn);
     body.appendChild(row);
 

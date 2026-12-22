@@ -1458,9 +1458,13 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .modal-icon { width: 36px; height: 36px; font-size: 16px; }
   .modal-actions { position: sticky; bottom: 0; background: linear-gradient(0deg, #081116 70%, transparent); padding-top: 8px; }
   .puzzle-actions, .puzzle-controls { position: sticky; bottom: 0; background: linear-gradient(0deg, #081116 70%, transparent); padding: 10px 0 2px; }
+  /* 최종 퍼즐의 긴 선택지 목록은 sticky 버튼 밑으로 들어가 정답 칸이 가려진다 — 흐름 끝에 그대로 둔다 */
+  .puzzle-actions.final-actions { position: static; background: none; padding: 0; margin-top: 8px; }
   .puzzle-actions .btn-primary, .puzzle-controls .btn-primary { flex: 1; min-width: 0; }
   /* 스크롤로 드러낼 때 sticky 하단 버튼에 가리지 않게 — 오답 피드백·쿨다운 안내·작성자 선택 */
   #puzzleBody .fb, #puzzleBody .cd-note, #puzzleBody .writer-wrap { scroll-margin-bottom: 86px; }
+  /* 키보드 Tab으로 초점이 옮겨 갈 때도 sticky 버튼에 가리지 않게 */
+  #puzzleBody button, #puzzleBody input { scroll-margin-bottom: 86px; }
 
   .field-grid { grid-template-columns: repeat(2, 1fr); }
   .field input { font-size: 15px; padding: 9px 10px; min-height: 44px; }

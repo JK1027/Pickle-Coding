@@ -49,6 +49,24 @@
   let pendingLockTimer = null;   /* 세 번 연속 오답 뒤 잠시 뒤에 뜨는 잠금 예약 — 정답·닫기 때 취소한다 */
   let lockTimer = null;
   let lockFrozen = [];           /* 잠금 덮개가 잠시 꺼 둔 입력 — 풀거나 덮개를 거둘 때 되돌린다 */
+  let modalReturnFocus = null;   /* 모달을 열기 전 초점이 있던 버튼 — 닫을 때 그 자리로 되돌린다 */
+  /* 검산 시트 안에서만 사는 타이머 — 시트를 닫으면(Esc·닫기) 함께 지운다.
+     남겨 두면 닫힌 시트의 setTimeout이 뒤늦게 다음 단계를 그리고 판을 저절로 끝내 버린다. */
+  let pzTimers = [];
+  function pzLater(fn, ms) {
+    const t = setTimeout(fn, ms);
+    pzTimers.push(t);
+    return t;
+  }
+  function pzEvery(fn, ms) {
+    const t = setInterval(fn, ms);
+    pzTimers.push(t);
+    return t;
+  }
+  function clearPzTimers() {
+    pzTimers.forEach((id) => { clearTimeout(id); clearInterval(id); });
+    pzTimers = [];
+  }
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
@@ -107,31 +125,80 @@
     box.appendChild(el);
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2800);
   }
-  function openModal(id) {
+  /* 모달 안에서 Tab으로 이동할 수 있는 보이는 칸들 (초점 잠금·순환에 쓴다) */
+  function modalFocusables(m) {
+    return [...m.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')].filter(
+      (el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden"
+    );
+  }
+  /* ‘진행 기록 지우기’ 한 번 더 누르기 예약 상태를 푼다 */
+  function disarmReset() {
+    if (!resetArmed) return;
+    resetArmed = false;
+    clearInterval(resetTick); resetTick = null;
+    clearTimeout(resetTimer); resetTimer = null;
+    const b = $("resetBtn");
+    if (b) b.textContent = "진행 기록 지우기";
+  }
+  function openModal(id, focusOverride) {
     const m = $(id);
     if (!m) return;
+    /* 모달을 열기 전에 보던 버튼(설정·힌트·장치 열기 등)을 기억한다 — 닫을 때 그 자리로 초점을 돌려준다 */
+    if (!anyModalOpen()) {
+      const ae = document.activeElement;
+      modalReturnFocus = ae && ae !== document.body && !m.contains(ae) && ae.getClientRects().length > 0 ? ae : null;
+    }
     /* 같은 DOM을 다시 쓰는 모달 — 이전에 열었을 때 내려 둔 스크롤이 남지 않게 맨 위부터 보여 준다 */
     const card = m.querySelector(".modal-card");
     if (card) card.scrollTop = 0;
     m.classList.add("open");
     Sound.sfx.open();
-    /* 첫 입력 칸이 있으면 그리로, 없으면 닫기 버튼으로 초점을 둔다.
-       검산 버튼·선택지를 먼저 잡으면 카드가 그쪽으로 스크롤되어
-       문제 그림(점 구름·저울)이 화면 밖으로 밀려난다. */
-    const focusable = m.querySelector("input, textarea") || m.querySelector(".close-x") || m.querySelector("button");
-    if (focusable) setTimeout(() => focusable.focus({ preventScroll: true }), 90);
+    /* 시트마다 첫 초점을 따로 정할 수 있다(힌트 시트는 '힌트 열기').
+       장치(퍼즐) 시트는 보기·선택지에 초점을 두지 않는다 — 열자마자 Enter 한 번에 답이 골라지면 안 된다.
+       입력 칸이 있으면 그 칸, 없으면 카드 자체에 초점을 둔다. */
+    let focusable;
+    if (focusOverride === false) focusable = null;
+    else if (focusOverride && focusOverride.focus) focusable = focusOverride;
+    else if (m.id === "puzzleModal") {
+      focusable = m.querySelector("input:not([disabled])");
+      if (!focusable) {
+        focusable = card;
+        if (card && !card.hasAttribute("tabindex")) card.setAttribute("tabindex", "-1");
+      }
+    } else {
+      focusable = m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
+    }
+    /* 시트가 나타나는 transition 동안에는 focus()가 조용히 실패할 수 있어
+       실제로 보이게 될 때까지 몇 번 다시 시도한다 */
+    const tryFocus = (tries = 0) => {
+      if (!focusable || !focusable.isConnected || !m.classList.contains("open")) return;
+      if (document.activeElement === focusable) return;
+      const ready = focusable.getClientRects().length > 0 && getComputedStyle(focusable).visibility !== "hidden";
+      if (ready) { try { focusable.focus({ preventScroll: true }); } catch (e) { try { focusable.focus(); } catch (e2) {} } }
+      if (document.activeElement !== focusable && tries < 8) setTimeout(() => tryFocus(tries + 1), 60);
+    };
+    if (focusable) setTimeout(() => tryFocus(0), 90);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
     if (el.id === "puzzleModal") {
-      /* 퍼즐을 닫았으면 예약된 연속 오답 잠금도 취소하고 덮개·잠금 상태를 거둔다 —
-         닫은 사이에 잠금이 뒤늦게 떠 다시 연 퍼즐을 막지 않게 */
+      /* 퍼즐을 닫았으면 예약된 연속 오답 잠금·단계 타이머도 취소한다 —
+         닫은 사이에 잠금이 뒤늦게 뜨거나 닫힌 판이 저절로 끝나지 않게 */
       clearTimeout(pendingLockTimer); pendingLockTimer = null;
       stopLock();
+      clearPzTimers();
     }
+    /* 설정을 닫으면 초기화 예약 상태도 함께 푼다 — 다시 열었을 때 한 번에 지워지지 않게 */
+    if (el.id === "settingsModal" && resetArmed) disarmReset();
     Sound.sfx.close();
+    /* 열기 전에 보던 자리로 초점을 돌려준다 — 키보드로 조작하던 사람이 길을 잃지 않게 */
+    const back = modalReturnFocus;
+    modalReturnFocus = null;
+    if (back && back.isConnected && back.getClientRects().length > 0 && !anyModalOpen()) {
+      try { back.focus({ preventScroll: true }); } catch (e) { try { back.focus(); } catch (e2) {} }
+    }
     if (el.id === "explainModal") afterExplanationClosed();
   }
   /* 연속 오답 잠금 덮개·카운트다운·꺼 둔 입력을 함께 되돌린다 */
@@ -375,14 +442,20 @@
   }
   function syncTitleControls() {
     $("tgBgm").classList.toggle("on", state.bgm);
+    $("tgBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
     $("tgSfx").classList.toggle("on", state.sfx);
+    $("tgSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
     document.querySelectorAll("[data-bright]").forEach((b) => {
-      b.classList.toggle("on", Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01);
+      const on = Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     if ($("setBgm")) {
       $("setBgm").classList.toggle("on", state.bgm);
+      $("setBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
       $("setBgm").textContent = state.bgm ? "켜짐" : "꺼짐";
       $("setSfx").classList.toggle("on", state.sfx);
+      $("setSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
     }
@@ -1175,6 +1248,10 @@
   function openPuzzle(room) {
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
+    /* 앞선 퍼즐에서 남은 예약 잠금·단계 타이머를 거둔다 — 새 퍼즐을 막거나 대신 풀지 않게 */
+    clearTimeout(pendingLockTimer); pendingLockTimer = null;
+    stopLock();
+    clearPzTimers();
     if (roomSolved(room)) { showExplanation(room); return; }
     const pz = room.puzzle;
     if (!pz) return;
@@ -2564,7 +2641,7 @@
       markStep(idx, true);
       resetStreak(room);
       idx += 1;
-      setTimeout(renderStep, ms || 420);
+      pzLater(renderStep, ms || 420);
     }
     function renderStep() {
       const step = steps[idx];
@@ -2640,7 +2717,7 @@
             onOk();
           } else {
             b.classList.add("bad");
-            setTimeout(() => { b.classList.remove("bad"); }, 1200);
+            pzLater(() => { b.classList.remove("bad"); }, 1200);
             fail(opt);
           }
         });
@@ -3097,7 +3174,7 @@
           note.textContent = step.note;
           stepWrap.appendChild(note);
           Sound.sfx.chime();
-          setTimeout(() => next(600), 1500);
+          pzLater(() => next(600), 1500);
         } else {
           next(600);
         }
@@ -3235,14 +3312,14 @@
           const dd = (d2(center, tri[0]) * 0.1).toFixed(1);
           read.textContent = "세 꼭짓점까지 " + dd + " · " + dd + " · " + dd + " — 같다. 못을 박았다.";
           Sound.sfx.unlock();
-          setTimeout(() => next(700), 700);
+          pzLater(() => next(700), 700);
           return;
         }
         const dn = tri.map((p, i) => labels[i] + "까지 " + (d2(pt, p) * 0.1).toFixed(1)).join(" · ");
         const x = svgNode("g", { class: "pg-miss" });
         x.appendChild(svgNode("circle", { cx: pt[0], cy: pt[1], r: 2.2, class: "pg-missdot" }));
         svg.appendChild(x);
-        setTimeout(() => x.remove(), 1300);
+        pzLater(() => x.remove(), 1300);
         const w = step.stakeMiss || { who: "harin", text: "세 선이 만나는 자리가 아니다." };
         fail({ who: w.who, text: (w.text || w.feedback || "") + " " + dn + "." });
       }
@@ -3253,8 +3330,8 @@
       });
       if (!step.stake) {
         /* 못 없이 접기만 하는 단계 */
-        const t = setInterval(() => {
-          if (folded.size >= need && !finished) { finished = true; clearInterval(t); setTimeout(() => next(600), 500); }
+        const t = pzEvery(() => {
+          if (folded.size >= need && !finished) { finished = true; clearInterval(t); pzLater(() => next(600), 500); }
         }, 300);
         tr.timers.push(t);
       }
@@ -3325,7 +3402,7 @@
             if (state.every((s) => s.done)) {
               Sound.sfx.chime();
               read.textContent = "세 각이 다 반으로 접혔다. 접힌 선 세 개가 한 점에서 만난다.";
-              setTimeout(() => next(800), 800);
+              pzLater(() => next(800), 800);
             }
           }
         });
@@ -3398,7 +3475,7 @@
           read.textContent = "세 변까지 " + xs.join(" · ") + " — 같다. 쟁반이 세 변에 다 닿았다.";
           readDist.innerHTML = `세 변까지 <span class="ok">${xs.join(" · ")}</span>`;
           Sound.sfx.unlock();
-          setTimeout(() => next(700), 700);
+          pzLater(() => next(700), 700);
           return;
         }
         const ds = SIDES.map(([a, b]) => (lineDist(pos, tri[a], tri[b]) * 0.1).toFixed(1));
@@ -3536,7 +3613,7 @@
                 read.textContent = `합 ${sums.join(" 또는 ")}인 칸 ${target}개를 모두 찾았다.`;
                 if (step.found) setFeedback(body, step.found.who, step.found.text);
                 Sound.sfx.chime();
-                setTimeout(() => next(760), 900);
+                pzLater(() => next(760), 900);
               }
             } else {
               b.classList.add("miss");
@@ -3702,7 +3779,7 @@
             wrap.classList.add("done");
             Sound.sfx.chime();
             resetStreak(room);
-            setTimeout(() => next(700), 1400);
+            pzLater(() => next(700), 1400);
           }
         }, 70);
         tr.timers.push(tick);
@@ -5051,7 +5128,7 @@
               next(520);
             } else {
               b.classList.add("bad");
-              setTimeout(() => b.classList.remove("bad"), 1200);
+              pzLater(() => b.classList.remove("bad"), 1200);
               fail(opt);
             }
           });
@@ -5131,7 +5208,11 @@
     const btn = $("hintNext");
     btn.textContent = canOpen ? `힌트 열기 (${used + 1}/${room.hints.length})` : "힌트를 모두 열었습니다";
     btn.disabled = !canOpen;
-    openModal("hintModal");
+    /* '힌트 열기'가 이 시트의 주 동작 — 열 때도 초점을 여기에 둔다.
+       (예전에는 첫 버튼인 '닫기 ×'로 초점이 가, 힌트 창을 연 채 Enter를 누르면 닫혀 버렸다.)
+       다 열어 버리면 버튼이 잠기므로 닫기로 옮긴다. */
+    const hintClose = $("hintModal").querySelector(".modal-actions [data-close]");
+    openModal("hintModal", canOpen ? btn : hintClose);
   }
   function revealHint() {
     const room = currentRoom();
@@ -5316,6 +5397,8 @@
 
   function closeAllModals() {
     document.querySelectorAll(".modal.open").forEach((m) => m.classList.remove("open"));
+    modalReturnFocus = null;
+    clearPzTimers();
   }
 
   function copyPassword() {
@@ -5420,7 +5503,13 @@
     $("setVol").addEventListener("input", (e) => {
       state.vol = Number(e.target.value) / 100; Sound.setVolume(state.vol); save();
     });
-    $("showCodeBtn").addEventListener("click", () => { copyPassword(); });
+    $("showCodeBtn").addEventListener("click", () => {
+      if (!state.unlocked) {   /* 1단계를 마치기 전에는 암호를 꺼내 주지 않는다 */
+        toast("2단계 암호는 1단계 엔딩에서 받습니다.", "warn");
+        return;
+      }
+      copyPassword();
+    });
     $("toTitleBtn").addEventListener("click", () => {
       closeModal("settingsModal");
       accrueClock(false);   /* 타이틀로 나가면 시계를 멈춘다 — 돌아올 때 새 구간 */
@@ -5510,6 +5599,14 @@
          그 탭이 통째로 먹힌다. */
       pbody.addEventListener("pointerup", clearPuzzleFeedback, true);
       pbody.addEventListener("input", clearPuzzleFeedback, true);
+      /* 3연속 오답 잠금 동안에는 클릭·키 활성화를 받지 않는다 — 포커스된 보기·활자·입력칸에서 Enter를 눌러
+         프로그램 클릭(b.click()·기본 버튼 활성화)으로 pointer-events를 우회해 답이 제출되던 경로를 캡처 단계에서 막는다 */
+      pbody.addEventListener("click", (e) => {
+        if (pbody.classList.contains("locked")) { e.preventDefault(); e.stopPropagation(); }
+      }, true);
+      pbody.addEventListener("keydown", (e) => {
+        if (pbody.classList.contains("locked") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); }
+      }, true);
     })();
     $("dialogue").addEventListener("click", advanceDialogue);
     $("dialogue").addEventListener("keydown", (e) => {
@@ -5545,18 +5642,15 @@
       /* 모달이 열려 있으면 Tab 초점이 뒤 화면으로 새어 나가지 않게 가둔다 */
       if (e.key === "Tab") {
         const om = document.querySelector(".modal.open");
-        if (om) {
-          const f = Array.prototype.filter.call(
-            om.querySelectorAll('button, input, textarea, select, [tabindex]:not([tabindex="-1"])'),
-            (el) => !el.disabled && el.offsetParent !== null
-          );
-          if (f.length) {
-            const first = f[0], last = f[f.length - 1];
-            if (!om.contains(document.activeElement)) { e.preventDefault(); first.focus(); return; }
-            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); return; }
-            if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); return; }
-          }
-        }
+        if (!om) return;
+        const items = modalFocusables(om);
+        if (!items.length) return;
+        const first = items[0], last = items[items.length - 1];
+        const idx = items.indexOf(document.activeElement);
+        if (idx === -1) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
+        if (!e.shiftKey && idx === items.length - 1) { e.preventDefault(); first.focus(); }
+        else if (e.shiftKey && idx === 0) { e.preventDefault(); last.focus(); }
+        return;
       }
       if (e.key === "Escape") {
         if (intro.active) { endIntro(true); return; }

@@ -692,10 +692,15 @@
     var wide = isWide();
     var maxW = r.width, maxH = r.height;
     if (!(maxW > 40) || !(maxH > 40)) return;
+    /* [R9] 모바일 세로(maxW<560) 상한을 0.68 → 1.35로 푼다. 예전에는 주소창·툴바로
+       남은 높이(maxH)가 줄면 maxW/maxH가 0.68을 넘어 캔버스 폭이 maxH*0.68로
+       묶여 화면 폭의 ~83%까지만 차고 좌우에 빈 여백이 생겼다. 이제 그 구간에서는
+       AR = maxW/maxH라 w = maxW(화면 폭 100%), h = maxH(가용 높이 100%)다.
+       상·하한은 비율이 극단인 작은 창(가로 폰 등)만 막는다. */
     var AR;
     if (wide) AR = clamp(maxW / maxH, 1.30, 1.74);
     else if (maxW >= 560) AR = clamp(maxW / maxH, 0.60, 0.84);
-    else AR = clamp(maxW / maxH, 0.50, 0.68);
+    else AR = clamp(maxW / maxH, 0.44, 1.35);
     var w = Math.min(maxW, maxH * AR);
     var h = w / AR;
     if (!(w > 40)) return;
@@ -709,7 +714,11 @@
       el.hud.style.width = w.toFixed(2) + 'px';
       var hudW = el.hud.clientWidth || w;
       el.hud.classList.toggle('narrow', w < 400);
-      [760, 860, 460, 400, 350].forEach(function (t) {
+      /* [R9] 400 → 425: 모바일 풀블리드로 HUD 좌우 패딩 10px·테두리가 없어져
+         같은 뷰포트라도 HUD 실제 폭이 ~13px 넓어졌다. 401~425px 구간에서
+         스테이지명을 켜면 1행이 14px쯤 넘쳐 "? 🔊"만 3번째 줄로 떨어졌으므로
+         (410~424 실측) 스테이지명을 접는 폭을 그만큼 올린다. */
+      [760, 860, 460, 425, 350].forEach(function (t) {
         el.hud.classList.toggle('hud-c' + t, hudW <= t);
       });
     }
@@ -1688,6 +1697,13 @@
     S.blocks = keep.filter(function (x) { return x.state !== 'dead'; });
   }
 
+  /* [R9] 바닥 고정 알약(통과·놓침)의 Y — 보스 구간에는 사슬 패널이 캔버스
+     바닥(H - pillH - 12)을 차지하므로 패널 바로 위 띠로 올려 겹침을 없앤다 */
+  function bottomFloatY() {
+    if (S && S.boss) return Math.max(70, H - chainPillH(S.chainFx || true) - 12 - 24);
+    return H - 54;
+  }
+
   function exitBlock(b) {
     /* [A4+C4] 종료·실패 확정 뒤 통과 보너스·추가 하트 감소·추가 실수 금지 */
     if (b.state !== 'alive' || S.done || S.ending || S.challengeFailed) return;
@@ -1701,7 +1717,7 @@
       adaptGood();   /* [R3-E] 함정 통과도 연속 성공으로 센다 */
       bladeGain(1);
       addScore(30 * bladeBonus());
-      floatText(b.x, H - 54, '1은 소수가 아니에요 +30', '#bfe9ff', 13, { vy: -56 });   /* [R1-D] 수정은 이미 화면 아래 — 바닥 고정 행에서 레인 분리 */
+      floatText(b.x, bottomFloatY(), '1은 소수가 아니에요 +30', '#bfe9ff', 13, { vy: -56 });   /* [R1-D] 수정은 이미 화면 아래 — 바닥 고정 행에서 레인 분리 */
       SFX.play('primePass');
       return;
     }
@@ -1713,7 +1729,7 @@
       if (!b.primeTouched) {
         bladeGain(1);
         addScore(45 * bladeBonus());
-        floatText(b.x, H - 54, '소수 그대로! +45', '#ffd873', 13, { vy: -56 });   /* [R1-D] 위와 같음 */
+        floatText(b.x, bottomFloatY(), '소수 그대로! +45', '#ffd873', 13, { vy: -56 });   /* [R1-D] 위와 같음 */
         SFX.play('primePass');
       }
       return;
@@ -1736,7 +1752,7 @@
     var head = b.kind === 'plain'
       ? (b.chain && b.chain.length ? '놓침 ' + b.orig + '→남은 ' + b.n : '놓침 ' + b.n)
       : relMeta(b.kind).mark + ' ' + b.a + '·' + b.b + ' 놓침';
-    floatText(b.x, H - 54, head + (bladeText ? ' · ' + bladeText : '') + heartText,
+    floatText(b.x, bottomFloatY(), head + (bladeText ? ' · ' + bladeText : '') + heartText,
       b.kind === 'plain' ? '#ff9db5' : relMeta(b.kind).col, 13,
       { vy: -22, drift: -5, life: 2.6 });   /* [R2-D] 읽을 시간 확보, 연쇄는 레인 분리 */
     if (res !== 'protected' && res !== 'shield') bladeDrop();   /* [R3-E] 첫 판 보호 때는 칼날도 그대로 */
@@ -5123,14 +5139,46 @@
       /* 폭 캐시 — 제목은 fs2, 보조 문구는 subFs 기준으로 각각 잰다.
          예전에는 보조 문구 폭을 제목 글자 크기 ×0.62로 어림해, 긴 보스
          소개 문구가 알약 밖·캔버스 밖으로 넘쳤다. */
-      var twKey = title + '|' + (mo.sub || '') + '|' + fs2 + '|' + subFs + '|' +
+      var twKey = title + '|' + (mo.sub || '') + '|' + fs2 + '|' + subFs + '|' + Math.round(W) + '|' + slotSc + '|' +
         (document.fonts ? document.fonts.status : '');
       if (mo._twKey !== twKey) {
         mo._twKey = twKey;
         c.font = '900 ' + fs2 + 'px ' + FONT;
         mo._titleW = c.measureText(title).width;
         c.font = '800 ' + subFs + 'px ' + FONT;
-        mo._subW = mo.sub ? c.measureText(mo.sub).width : 0;
+        /* [R9] 좁은 캔버스에서 긴 보조 문구(보스 소개 등)가 글자 축소 하한(10px)에도
+           한 줄에 안 들어가 좌우로 잘렸다(390×844 실측). 공백 단위로 줄을 접어
+           보조 문구를 2~3줄로 쌓는다 — 들어가는 문구는 예전처럼 한 줄이다. */
+        mo._subLines = [];
+        if (mo.sub) {
+          var maxSubW = Math.max(80, (W - 52) / slotSc);
+          /* 한 줄을 축소 하한(10px)까지 줄여도 안 들어갈 때만 접는다 —
+             들어가는 화면(데스크톱 등)은 예전처럼 한 줄 + 약간 축소 그대로 */
+          if (c.measureText(String(mo.sub)).width * (10 / subFs) > maxSubW) {
+            var swords = String(mo.sub).split(' ');
+            var sline = '', sout = [];
+            for (var wi = 0; wi < swords.length; wi++) {
+              var scnd = sline ? sline + ' ' + swords[wi] : swords[wi];
+              if (sline && c.measureText(scnd).width > maxSubW) { sout.push(sline); sline = swords[wi]; }
+              else sline = scnd;
+            }
+            if (sline) sout.push(sline);
+            /* 줄 끝에 홀로 남은 '·'는 다음 줄 앞으로 옮겨 '· 항목'으로 읽히게 */
+            for (var sj = 0; sj < sout.length - 1; sj++) {
+              if (/(^|\s)·$/.test(sout[sj])) {
+                sout[sj] = sout[sj].replace(/\s*·$/, '');
+                sout[sj + 1] = '· ' + sout[sj + 1];
+              }
+            }
+            mo._subLines = sout.length ? sout : [''];
+          } else {
+            mo._subLines = [String(mo.sub)];
+          }
+        }
+        mo._subW = 0;
+        for (var sli = 0; sli < mo._subLines.length; sli++) {
+          mo._subW = Math.max(mo._subW, c.measureText(mo._subLines[sli]).width);
+        }
       }
       /* 제목·보조 문구를 따로 줄여 둘 다 캔버스 안에 들어오게 한다 */
       var bfs = fs2;
@@ -5140,11 +5188,14 @@
       var boxW = Math.max(mo._titleW * (bfs / fs2), mo._subW * (sfs / subFs)) + 36;
       /* 상자는 제목 중심 기준 위/아래 실제 extent — 보조 문구가 있으면
          아래로 길어지므로 레인 간격 계산에 그대로 반영한다 */
-      var boxTop = -bfs * 0.72 - (mo.sub ? subStep * 0.5 : 0);
-      var boxBot = bfs * 0.72 + (mo.sub ? subStep * 0.5 : 0);
+      var subLines = mo._subLines || [];
+      var subLineH = subStep * 0.74;
+      var subExtra = subLines.length > 1 ? (subLines.length - 1) * subLineH : 0;
+      var boxTop = -bfs * 0.72 - (subLines.length ? subStep * 0.5 : 0);
+      var boxBot = bfs * 0.72 + (subLines.length ? subStep * 0.5 + subExtra : 0);
       var met = {
         o: mo, lane: lane, title: title, bfs: bfs, sfs: sfs, slotSc: slotSc,
-        boxW: boxW, boxTop: boxTop, boxBot: boxBot,
+        boxW: boxW, boxTop: boxTop, boxBot: boxBot, subLines: subLines, subLineH: subLineH,
         boxH: (boxBot - boxTop) * slotSc
       };
       mets.push(met);
@@ -5165,6 +5216,12 @@
       var scIn = REDUCED ? 1 : 0.92 + 0.08 * (1 - (1 - inK) * (1 - inK));
       var sc = scIn * mt.slotSc;
       var cy = baseY;
+      /* [R9] 보스 주 배너가 여러 줄이 되면 사슬 패널(botLimit) 위를 넘칠 수 있어
+         패널을 침범하지 않게 위로 당긴다 */
+      if (mt.lane === 0 && S.boss) {
+        var halfM0 = (mt.boxH) / 2;
+        if (cy + halfM0 > botLimit) cy = Math.max(topLimit + halfM0, botLimit - halfM0);
+      }
       if (mt.lane !== 0) {
         var gap = (mainH + mt.boxH) / 2 + 12;
         cy = baseY + mt.lane * gap;
@@ -5204,9 +5261,13 @@
       if (o.sub) {
         c.font = '800 ' + mt.sfs + 'px ' + FONT;
         c.lineWidth = 4;
-        c.strokeText(o.sub, 0, subStep * 0.5 + mt.bfs * 0.22);
         c.fillStyle = 'rgba(230,248,255,.95)';
-        c.fillText(o.sub, 0, subStep * 0.5 + mt.bfs * 0.22);
+        var sy0 = subStep * 0.5 + mt.bfs * 0.22;
+        for (var slk = 0; slk < mt.subLines.length; slk++) {
+          var syl = sy0 + slk * mt.subLineH;
+          c.strokeText(mt.subLines[slk], 0, syl);
+          c.fillText(mt.subLines[slk], 0, syl);
+        }
       }
       c.restore();
     }

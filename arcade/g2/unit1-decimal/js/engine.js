@@ -170,29 +170,50 @@
     var hudEl = document.querySelector('.hud');
     var headEl = document.querySelector('.play-head');
     var ctlEl = document.querySelector('.controls');
-    var cw = Math.max(300, el.cabinet.clientWidth || 360);
-    var shellH = shell ? shell.clientHeight : 0;
-    if (shellH < 200) shellH = window.innerHeight - 20;
-    var used = (hudEl ? hudEl.offsetHeight : 44) + (headEl ? headEl.offsetHeight : 46) +
-      (ctlEl ? ctlEl.offsetHeight : 18) + 26;
-    var ch = Math.max(220, shellH - used);
-    var vw = window.innerWidth;
-    var asp;
-    if (vw >= 1024) asp = clamp(cw / ch, 1.26, 1.72);
-    else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.40 : 0.82;
-    else asp = 0.575;
-    var w = Math.min(cw, vw - 8), h = w / asp;
-    if (h > ch) { h = ch; w = h * asp; }
-    w = Math.max(240, Math.round(w)); h = Math.max(300, Math.round(h));
+    var vw = window.innerWidth, vh = window.innerHeight;
+    /* 모바일 풀블리드: 600px 이하 세로 화면에서는 캔버스가 좌우 여백·흰 액자
+       없이 화면 폭을 그대로 꽉 채우고, 높이는 cabinet의 남은 세로 공간을 모두
+       쓴다. 종전 0.575 고정 비율은 360×640에서 폭 275px(76.4%)로 줄고
+       390×844에서도 좌우 4px+흰 테두리 8px이 남았다. HUD·프롬프트·하단 버튼만
+       좌우 6px씩 안쪽으로 들여 가장자리 버튼이 화면 끝에 붙지 않게 한다.
+       768 태블릿·PC 와이드 레이아웃은 그대로다(park.css 풀블리드 규칙과 같은 기준). */
+    var fullBleed = vw <= 600 && vh >= vw;
+    var asp, w, h;
+    if (fullBleed) {
+      /* CSS(park.css @media ≤600px 세로)에서 cabinet 패딩·화면 좌우 패딩이 0이므로
+         cabinet의 client 크기가 곧 화면에 꽉 찬 캔버스 크기다 */
+      w = Math.floor(el.cabinet.clientWidth || vw);
+      h = Math.floor(el.cabinet.clientHeight || 520);
+      asp = w / h;
+    } else {
+      var cw = Math.max(300, el.cabinet.clientWidth || 360);
+      var shellH = shell ? shell.clientHeight : 0;
+      if (shellH < 200) shellH = window.innerHeight - 20;
+      var used = (hudEl ? hudEl.offsetHeight : 44) + (headEl ? headEl.offsetHeight : 46) +
+        (ctlEl ? ctlEl.offsetHeight : 18) + 26;
+      var ch = Math.max(220, shellH - used);
+      if (vw >= 1024) asp = clamp(cw / ch, 1.26, 1.72);
+      else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.40 : 0.82;
+      else asp = 0.575;
+      w = Math.min(cw, vw - 8); h = w / asp;
+      if (h > ch) { h = ch; w = h * asp; }
+      w = Math.max(240, Math.round(w)); h = Math.max(300, Math.round(h));
+    }
     el.wrap.style.width = w + 'px';
     el.wrap.style.height = h + 'px';
     el.wrap.style.maxWidth = '100%';
+    /* 풀블리드일 때만 HUD·프롬프트·하단 버튼을 캔버스 폭에서 좌우 6px씩 들인다.
+       그 밖의 화면(태블릿·PC·가로 휴대폰)에서는 종전처럼 100% 폭을 쓴다. */
+    var chromeW = fullBleed ? Math.max(0, w - 12) : '';
+    if (hudEl) hudEl.style.width = chromeW === '' ? '' : chromeW + 'px';
+    if (headEl) headEl.style.width = chromeW === '' ? '' : chromeW + 'px';
+    if (ctlEl) ctlEl.style.width = chromeW === '' ? '' : chromeW + 'px';
 
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     el.cv.width = Math.round(w * dpr);
     el.cv.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    view.w = w; view.h = h; view.dpr = dpr; view.tall = h > w * 1.08;
+    view.w = w; view.h = h; view.dpr = dpr; view.tall = h > w * 1.08; view.full = fullBleed;
     B = boardRect(w, h);
     if (tctx) sizeTitle();
   }
@@ -1875,11 +1896,24 @@
     el.btn_report_home.addEventListener('click', function () { window.location.href = '../'; });
     if (el.btn_sound) el.btn_sound.textContent = SFX.enabled() ? '🔊' : '🔇';
 
+    /* 화면 회전·창 크기 변경 직후에는 미디어쿼리·flex 높이가 몇 프레임에 걸쳐
+       정해져 캔버스가 몇 px 작게 잡힐 수 있다 — 다음 프레임과 잠시 뒤에 한 번 더
+       맞춰 캔버스가 남은 공간을 정확히 채우게 한다. */
+    function relayoutSoon() {
+      if (screen !== 'play') return;
+      layout();
+      requestAnimationFrame(function () { if (screen === 'play') layout(); });
+      [120, 360].forEach(function (ms) {
+        setTimeout(function () { if (screen === 'play') layout(); }, ms);
+      });
+    }
     window.addEventListener('resize', function () {
-      if (screen === 'play') layout();
-      else sizeTitle();
+      if (screen === 'play') relayoutSoon();
+      else { sizeTitle(); requestAnimationFrame(sizeTitle); }
     });
-    window.addEventListener('orientationchange', function () { setTimeout(layout, 220); });
+    window.addEventListener('orientationchange', function () {
+      setTimeout(function () { if (screen === 'play') relayoutSoon(); else sizeTitle(); }, 260);
+    });
     document.addEventListener('visibilitychange', function () {
       lastTs = 0;
       if (document.hidden && screen === 'play' && S && S.phase === 'run' && !S.paused) openPause();
@@ -1898,14 +1932,14 @@
         solved: S.solved, total: S.totalRounds, energy: S.energy, score: S.score, combo: S.combo,
         timeLeft: +S.timeLeft.toFixed(2), phase: S.sub ? S.sub.phase : '', paused: S.paused,
         card: S.card ? { p: +S.card.p.toFixed(3), scan: +S.card.scan.toFixed(2), scanned: S.card.scanned } : null,
-        task: S.task ? { kind: S.task.kind, n: S.task.n, d: S.task.d, dots: S.task.dots, value: S.task.value, answer: S.task.answer } : null,
+        task: S.task ? { kind: S.task.kind, n: S.task.n, d: S.task.d, dots: S.task.dots, digits: S.task.digits, value: S.task.value, answer: S.task.answer } : null,
         num: S.num, den: S.den, dots: Object.keys(S.dots).map(Number),
         boss: S.boss ? { hp: S.boss.hp, line: S.boss.line } : null,
         elapsed: Math.round(elapsed() / 1000),
         attempts: run ? run.attempts : 0, correct: run ? run.correct : 0,
         misses: run ? JSON.parse(JSON.stringify(run.misses)) : {},
         stageStats: S.stageStats ? { attempts: S.stageStats.attempts, total: S.stageStats.total, misses: JSON.parse(JSON.stringify(S.stageStats.misses)) } : null,
-        hit: (S.hit || []).map(function (h) { return { id: h.id, i: h.i, bin: h.bin, x: h.x, y: h.y, w: h.w, h: h.h }; }),
+        hit: (S.hit || []).map(function (h) { return { id: h.id, i: h.i, v: h.v, bin: h.bin, x: h.x, y: h.y, w: h.w, h: h.h }; }),
         view: { w: view.w, h: view.h }
       };
     },

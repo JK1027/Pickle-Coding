@@ -693,11 +693,22 @@
     var L = { inner: inner, wide: wide, keys: [] };
 
     if (!wide) {
-      /* ── 세로: 소수 → 분수 슬롯 + 분모 카드 → 키패드 → 조립 ── */
-      L.pct = { x: inner.x + inner.w * 0.06, y: inner.y + inner.h * 0.025, w: inner.w * 0.88, h: clamp(inner.h * 0.11, 40, 58) };
-      var slotW = clamp(inner.w * 0.2, 44, 70);
+      /* ── 세로: 소수 → 분수 슬롯 + 분모 카드 → 키패드 → 조립 ──
+         풀블리드로 캔버스가 가로로 넓어진 화면(360×640, 보스 띠 포함)에서도
+         소수 패널·'분자' 라벨·분수 슬롯·분모 라벨·키패드가 겹치지 않도록
+         남은 높이로 슬롯 크기와 세로 위치를 계산한다. */
+      var kCols = 6, kGap = 6;
+      var keyW = Math.min((inner.w * 0.9 - kGap * (kCols - 1)) / kCols, 62);
+      var keyH = Math.min(keyW * 0.86, 44);
+      var kx = inner.x + (inner.w - (keyW * kCols + kGap * (kCols - 1))) / 2;
+      var ky = inner.y + inner.h * 0.565;
+      L.pct = { x: inner.x + inner.w * 0.06, y: inner.y + inner.h * 0.02, w: inner.w * 0.88, h: clamp(inner.h * 0.10, 36, 56) };
+      var pctBot = L.pct.y + L.pct.h;
+      var slotTop = pctBot + 22;
+      var slotRoom = Math.max(90, ky - slotTop - 52);
+      var slotW = clamp(Math.min(inner.w * 0.2, slotRoom / 2), 40, 70);
       var cx = inner.x + inner.w * 0.30;
-      var cy = inner.y + inner.h * 0.315;
+      var cy = (slotTop + ky - 2) / 2;
       L.num = { x: cx - slotW / 2, y: cy - slotW - 8, w: slotW, h: slotW };
       L.den = { x: cx - slotW / 2, y: cy + 8, w: slotW, h: slotW };
       L.barY = cy;
@@ -705,11 +716,6 @@
       var cardX = inner.x + inner.w * 0.62;
       var cardY = cy - (cardH * 3 + cgap * 2) / 2;
       L.cards = [0, 1, 2].map(function (i) { return { x: cardX, y: cardY + i * (cardH + cgap), w: cardW, h: cardH }; });
-      var kCols = 6, kGap = 6;
-      var keyW = Math.min((inner.w * 0.9 - kGap * (kCols - 1)) / kCols, 62);
-      var keyH = Math.min(keyW * 0.86, 44);
-      var kx = inner.x + (inner.w - (keyW * kCols + kGap * (kCols - 1))) / 2;
-      var ky = inner.y + inner.h * 0.55;
       for (var i = 0; i < 10; i++) {
         L.keys.push({ id: String(i), x: kx + (i % kCols) * (keyW + kGap), y: ky + Math.floor(i / kCols) * (keyH + kGap), w: keyW, h: keyH });
       }
@@ -904,8 +910,11 @@
     var lines = [], cur = '';
     for (var i = 0; i < words.length; i++) {
       var test = cur ? cur + ' ' + words[i] : words[i];
+      /* 마지막 줄에서는 남은 말을 버리지 않고 모두 이어 붙인다 —
+         종전에는 두 줄 제한에서 '… 있는 분수는?'의 꼬리가 잘려 나갔다. */
+      if (lines.length >= maxLines - 1) { cur = test; continue; }
       if (measure(ctx, test, size, weight) <= maxW || !cur) cur = test;
-      else { lines.push(cur); cur = words[i]; if (lines.length >= maxLines - 1) break; }
+      else { lines.push(cur); cur = words[i]; }
     }
     if (cur) lines.push(cur);
     return lines.slice(0, maxLines);

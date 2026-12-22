@@ -156,20 +156,37 @@
     box.appendChild(el);
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2800);
   }
-  function openModal(id) {
+  let modalReturnFocus = null;
+  function focusModalEl(el) {
+    if (!el) return;
+    setTimeout(() => {
+      if (!el.isConnected || el.disabled) return;
+      try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) {} }
+    }, 90);
+  }
+  function openModal(id, focusSel) {
     const m = $(id);
     if (!m) return;
     /* 시트를 열 때 남아 있던 알림은 지운다 — 모바일에서 시트 머리를 덮는다 */
     const tbox = $("toasts");
     if (tbox) tbox.innerHTML = "";
+    /* 시트를 닫았을 때 초점을 돌려줄 곳 — 시트 밖에서 마지막으로 누른 요소 하나만 기억한다 */
+    const cur = document.activeElement;
+    if (cur && cur !== document.body && !(cur.closest && cur.closest(".modal"))) modalReturnFocus = cur;
     /* 같은 DOM을 다시 쓰는 모달 — 이전에 열었을 때 내려 둔 스크롤이 남으면
        다음 퍼즐·단서가 제목과 지문을 지나친 채로 열린다. 열 때마다 맨 위부터 보여 준다 */
     const card = m.querySelector(".modal-card");
     if (card) card.scrollTop = 0;
     m.classList.add("open");
     Sound.sfx.open();
-    const focusable = m.querySelector("input, button:not(.close-x)");
-    if (focusable) setTimeout(() => { try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); } }, 90);
+    /* 첫 초점: 누를 수 있는 입력·버튼만 고른다(비활성 칸에 focus()를 걸면 초점이 시트 밖에 그대로 남는다).
+       focusSel === false 면 부르는 쪽이 직접 초점을 잡는다. */
+    let focusable;
+    if (focusSel === false) focusable = null;
+    else if (typeof focusSel === "string") focusable = m.querySelector(focusSel);
+    else if (focusSel && focusSel.focus) focusable = focusSel;
+    else focusable = m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
+    focusModalEl(focusable);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
@@ -180,6 +197,20 @@
     /* 설정을 닫으면 '한 번 더 누르면 지워짐' 예약 상태도 풀어 둔다 — 다시 열었을 때 예약 상태로 남지 않게 */
     if (el.id === "settingsModal" && resetArmed) disarmReset();
     if (el.id === "explainModal") afterExplanationClosed();
+    /* 시트를 닫으면 그 시트를 연 요소로 초점을 돌려준다 — 키보드로 놀 때 길을 잃지 않게.
+       닫는 순간 이어지는 화면 전환(시작·타이틀로·엔딩)이 끝난 뒤에 확인한다 */
+    if (!document.querySelector(".modal.open") && modalReturnFocus) {
+      const back = modalReturnFocus;
+      modalReturnFocus = null;
+      setTimeout(() => {
+        if (document.querySelector(".modal.open")) return;
+        const sc = back.closest && back.closest(".screen");
+        if (sc && !sc.classList.contains("active")) return;
+        if (back.isConnected && !back.disabled && back.offsetParent !== null && getComputedStyle(back).visibility !== "hidden") {
+          try { back.focus({ preventScroll: true }); } catch (e) { try { back.focus(); } catch (e2) {} }
+        }
+      }, 0);
+    }
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
   function stageData(n = state.stage) { return GAME.stages[n]; }
@@ -2373,7 +2404,12 @@
     const btn = $("hintNext");
     btn.textContent = canOpen ? `단서 열기 (${used + 1}/${room.hints.length})` : "단서를 모두 열었습니다";
     btn.disabled = !canOpen;
-    openModal("hintModal");
+    openModal("hintModal", false);
+    /* '단서 열기'가 이 시트의 주 동작 — 열 때도, 단서를 더 열 때도 초점을 여기에 둔다.
+       (예전에는 시트를 다시 그리면서 초점이 '닫기'로 옮겨 가, Enter를 누르면 시트가 닫혔다.)
+       다 열어 버리면 버튼이 잠기므로 닫기로 옮긴다. */
+    const fallback = $("hintModal").querySelector(".modal-actions .btn-ghost");
+    focusModalEl(!btn.disabled ? btn : fallback);
   }
   function revealHint() {
     const room = currentRoom();

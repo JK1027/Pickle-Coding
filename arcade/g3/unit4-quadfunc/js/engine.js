@@ -181,32 +181,61 @@
   }
 
   function layout() {
-    var ctlEl = document.querySelector('.controls');
-    var cw = Math.max(300, el.cabinet.clientWidth || 360);
-    var ctlH = ctlEl ? ctlEl.offsetHeight : 40;
-    var cabTop = el.cabinet.getBoundingClientRect().top + (window.scrollY || 0);
-    var avail = Math.max(220, window.innerHeight - cabTop - ctlH - 10);
-    var ch = avail;
-    var vw = window.innerWidth;
-    var asp;
-    if (vw >= 1024) asp = clamp(cw / ch, 1.08, 1.52);
-    else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.38 : 0.82;
-    else asp = 0.60;
-    var w = Math.min(cw, vw - 8), h = w / asp;
-    if (h > ch) { h = ch; w = h * asp; }
-    w = Math.max(240, Math.round(w)); h = Math.max(300, Math.round(h));
+    var vw = window.innerWidth, vh = window.innerHeight;
+    /* 모바일 풀블리드: 600px 이하 세로 화면에서는 캔버스가 좌우 여백·흰 액자
+       없이 화면 폭을 그대로 꽉 채우고, 높이는 cabinet의 남은 세로 공간을 모두
+       쓴다. 종전 0.60 고정 비율은 360×640에서 폭 292px(81.1%)로 줄고
+       390×844·412×915에서도 좌우 4px+흰 테두리가 남았다. park.css 풀블리드
+       규칙과 같은 기준. 768 태블릿·PC 와이드(1280×720·1920×945)와 가로로 눕힌
+       휴대폰 레이아웃은 기존 그대로 둔다. */
+    var fullBleed = vw <= 600 && vh >= vw;
+    var asp, w, h;
+    if (fullBleed) {
+      /* CSS(@media ≤600px 세로)에서 cabinet 패딩·화면 좌우 패딩이 0이고
+         cabinet이 flex:1 1 0이므로, cabinet의 client 크기가 곧 화면에 꽉 찬
+         캔버스 크기다 */
+      w = Math.floor(el.cabinet.clientWidth || vw);
+      h = Math.floor(el.cabinet.clientHeight || 400);
+      asp = w / Math.max(1, h);
+    } else {
+      var ctlEl = document.querySelector('.controls');
+      var cw = Math.max(300, el.cabinet.clientWidth || 360);
+      var ctlH = ctlEl ? ctlEl.offsetHeight : 40;
+      var cabTop = el.cabinet.getBoundingClientRect().top + (window.scrollY || 0);
+      var avail = Math.max(220, window.innerHeight - cabTop - ctlH - 10);
+      var ch = avail;
+      if (vw >= 1024) asp = clamp(cw / ch, 1.08, 1.52);
+      else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.38 : 0.82;
+      else asp = 0.60;
+      w = Math.min(cw, vw - 8); h = w / asp;
+      if (h > ch) { h = ch; w = h * asp; }
+      w = Math.max(240, Math.round(w)); h = Math.max(300, Math.round(h));
+    }
     el.wrap.style.width = w + 'px';
     el.wrap.style.height = h + 'px';
     el.wrap.style.maxWidth = '100%';
 
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     if (A.setDpr) A.setDpr(dpr);
-    el.cv.width = Math.round(w * dpr);
-    el.cv.height = Math.round(h * dpr);
+    var bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+    /* 같은 크기로 다시 부를 때(relayoutSoon·매 문항 layout) bitmap을 새로 잡지 않는다 */
+    if (el.cv.width !== bw || el.cv.height !== bh) { el.cv.width = bw; el.cv.height = bh; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     view.w = w; view.h = h; view.dpr = dpr; view.tall = h > w * 1.08;
     B = boardRect(w, h);
     if (tctx) sizeTitle();
+  }
+
+  /* 화면 회전·창 크기 변경 직후에는 미디어쿼리·flex 높이가 몇 프레임에 걸쳐
+     정해져 캔버스가 몇 px 작게 잡힐 수 있다 — 다음 프레임과 잠시 뒤에 한 번 더
+     맞춰 캔버스가 남은 공간을 정확히 채우게 한다. */
+  function relayoutSoon() {
+    if (screen !== 'play') return;
+    layout();
+    requestAnimationFrame(function () { if (screen === 'play') layout(); });
+    [120, 360].forEach(function (ms) {
+      setTimeout(function () { if (screen === 'play') layout(); }, ms);
+    });
   }
 
   /* ------------------------------------------------------------------ 시작 */
@@ -1619,6 +1648,12 @@
   function pointerDown(e) {
     if (screen !== 'play' || !S || S.paused || S.phase !== 'run' || S.sub.phase !== 'run') return;
     SFX.unlock();
+    /* 마우스로 손잡이·포물선을 끌다 포인터가 캔버스 밖으로 나가도 끌기가 끊기지
+       않게 포인터를 캡처한다(터치는 브라우저가 암묵 캡처하지만 마우스는 아니다 —
+       밖으로 나간 순간부터 손잡이가 멈춰 오탐 발사가 났다). pointerup에서 자동 해제. */
+    try {
+      if (el.wrap.setPointerCapture && e && e.pointerId !== undefined && e.pointerId !== null) el.wrap.setPointerCapture(e.pointerId);
+    } catch (err) {}
     var p = canvasPoint(e);
     var h = hitAt(p.x, p.y);
     if (!h || !S.step) return;
@@ -1900,11 +1935,23 @@
     el.btn_report_home.addEventListener('click', function () { window.location.href = '../'; });
     if (el.btn_sound) el.btn_sound.textContent = SFX.enabled() ? '🔊' : '🔇';
 
+    /* 화면 회전·창 크기 변경 직후 캔버스 크기를 몇 프레임에 걸쳐 다시 맞춘다 */
     window.addEventListener('resize', function () {
-      if (screen === 'play') layout();
-      else sizeTitle();
+      if (screen === 'play') relayoutSoon();
+      else if (screen === 'title') { sizeTitle(); requestAnimationFrame(sizeTitle); }
     });
-    window.addEventListener('orientationchange', function () { setTimeout(layout, 220); });
+    window.addEventListener('orientationchange', function () {
+      setTimeout(function () {
+        if (screen === 'play') relayoutSoon();
+        else if (screen === 'title') sizeTitle();
+      }, 180);
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', function () {
+        if (screen === 'play') relayoutSoon();
+        else if (screen === 'title') sizeTitle();
+      });
+    }
     document.addEventListener('visibilitychange', function () {
       lastTs = 0;
       if (document.hidden && screen === 'play' && S && S.phase === 'run' && !S.paused) openPause();

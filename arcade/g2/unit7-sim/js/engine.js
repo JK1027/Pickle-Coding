@@ -249,9 +249,14 @@
     el.wrap.style.maxWidth = fullBleed ? '' : '100%';
 
     var dpr = Math.min(2, window.devicePixelRatio || 1);
-    el.cv.width = Math.round(w * dpr);
-    el.cv.height = Math.round(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    /* 캔버스 크기가 그대로면 bitmap을 다시 잡지 않는다 — relayoutSoon이 문항 전환마다
+       여러 번 불려 같은 크기로 canvas.width를 되돌리면 그때마다 4MB 안팎을 재할당했다 */
+    var pxW = Math.round(w * dpr), pxH = Math.round(h * dpr);
+    if (el.cv.width !== pxW || el.cv.height !== pxH) {
+      el.cv.width = pxW;
+      el.cv.height = pxH;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
     view.w = w; view.h = h; view.dpr = dpr; view.tall = h > w * 1.08; view.full = fullBleed;
     B = A.boardRect(w, h);
     if (tctx) sizeTitle();

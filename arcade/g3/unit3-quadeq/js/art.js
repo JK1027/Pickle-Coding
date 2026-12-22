@@ -386,6 +386,17 @@
 
     /* 게이트 아치가 실제로 그려지는 사각형 — 보드 안에서 너무 커지지 않게 간다 */
     o.arch = gateRect(gate);
+    /* 모바일 풀블리드(가로세로비 0.76 미만의 짧은 세로 화면)에서는 아치 위에 얹히는
+       판별 신호등(아치 위로 86% 높이)이 식 판 아래로 20px 넘게 파고들어 판 하단 테두리를
+       가린다 — 신호등 윗변이 식 판 아래에서 시작하도록 아치를 내리고 남는 높이만큼 줄인다.
+       768 태블릿(0.79+)·PC 와이드 레이아웃은 건드리지 않는다. */
+    var sigUp = Math.min(o.arch.h * 0.22, 30) * 0.86;
+    var minArchY = sign.y + sign.h + 4 + sigUp;
+    if (b.w / b.h < 0.76 && o.arch.y < minArchY) {
+      var archBottom = gate.y + gate.h;
+      o.arch.y = minArchY;
+      o.arch.h = Math.max(o.arch.h * 0.6, Math.min(o.arch.h, archBottom - minArchY));
+    }
 
     /* 근의 공식 차선 — 게이트 아래에 그려지는 띠 */
     o.formula = { x: o.arch.x + o.arch.w * 0.02, y: o.arch.y + o.arch.h * 0.70, w: o.arch.w * 0.96, h: Math.min(o.arch.h * 0.24, 40) };

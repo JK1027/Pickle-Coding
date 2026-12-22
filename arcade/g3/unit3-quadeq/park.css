@@ -930,3 +930,98 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .stage-banner b{font-size:24px}
   .stage-banner span{font-size:17px}
 }
+
+/* ==========================================================================
+   모바일 세로 풀블리드 (2026-12-22) — P2님 지시
+   "모든 아케이드 게임을 모바일 화면에서 꽉 차도록 수정해줘"
+   · 600px 이하 세로 화면: 플레이 캔버스가 좌우 여백·두꺼운 흰 액자(5~6px)·둥근
+     모서리 없이 화면 폭 100%를 그대로 꽉 채운다(engine.js layout()의 fullBleed
+     분기와 같은 기준). HUD·프롬프트·하단 조작 줄도 같은 좌우선에 맞춘다.
+   · 피버 신호는 레이아웃을 차지하지 않는 캔버스 안쪽 inset 링으로 유지한다.
+   · 768 태블릿·PC 와이드 레이아웃과 가로로 눕힌 휴대폰은 건드리지 않는다.
+   ========================================================================== */
+@media (max-width:600px) and (orientation:portrait){
+  .screen[data-screen="play"]{
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) max(4px,env(safe-area-inset-bottom)) env(safe-area-inset-left) !important;
+  }
+  .screen[data-screen="play"] .stage{gap:3px}
+  .screen[data-screen="play"] .cabinet{padding:0 !important}
+  .screen[data-screen="play"] .canvas-wrap,
+  body.fever .screen[data-screen="play"] .canvas-wrap{
+    border:0 !important;
+    border-radius:0 !important;
+    box-shadow:none !important;
+  }
+  .screen[data-screen="play"] #cv{border-radius:0 !important}
+  .screen[data-screen="play"] .hud{
+    width:100% !important;max-width:none;min-width:0;
+    margin:0 0 2px !important;border-radius:0;
+    border-top:0 !important;border-left:0 !important;border-right:0 !important;
+    padding:5px max(9px,env(safe-area-inset-right)) 5px max(9px,env(safe-area-inset-left)) !important;
+    box-shadow:0 3px 0 #eaf2fb,0 6px 14px rgba(31,71,110,.10) !important;
+  }
+  .screen[data-screen="play"] .play-head{width:100% !important;padding:0}
+  .screen[data-screen="play"] .prompt{padding:0 max(8px,env(safe-area-inset-right)) 2px max(8px,env(safe-area-inset-left))}
+  .screen[data-screen="play"] .timerbar{width:calc(100% - 24px)}
+  .screen[data-screen="play"] .controls{width:100% !important;padding:2px max(6px,env(safe-area-inset-right)) 0 max(6px,env(safe-area-inset-left));box-sizing:border-box}
+  .screen[data-screen="play"] .pad-hint{height:auto;min-height:14px;line-height:1.35}
+  /* 피버 신호는 레이아웃을 차지하지 않는 inset 오버레이로 유지 */
+  .screen[data-screen="play"] .canvas-wrap::after{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
+    box-shadow:inset 0 0 0 2px rgba(255,197,61,0),transition:box-shadow .45s ease;
+  }
+  body.fever .screen[data-screen="play"] .canvas-wrap::after{
+    box-shadow:inset 0 0 0 3px #ffc53d,inset 0 0 22px rgba(255,197,61,.32);
+  }
+}
+
+/* ==========================================================================
+   짧은 세로 화면(360×640 등 ≤680 높이) — 타이틀 36px·클리어·도움말이 화면
+   밖으로 넘쳐 잘리던 것을 압축해 한 화면에.
+   ========================================================================== */
+@media (max-width:560px) and (max-height:680px){
+  .screen[data-screen="title"] .t-top{padding:6px 0 2px}
+  .screen[data-screen="title"] .t-main{padding:2px 0 2px;gap:6px}
+  .screen[data-screen="title"] .t-art{width:100%;height:96px;max-height:none;min-height:0;aspect-ratio:auto}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 4px;font-size:9.5px}
+  .screen[data-screen="title"] .t-copy h1{font-size:25px}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:6px;font-size:11.5px;line-height:1.44}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:6px;gap:4px}
+  .screen[data-screen="title"] .t-copy .facts span{font-size:9.5px;padding:2px 8px}
+  .screen[data-screen="title"] .diff-pick{margin-top:5px;gap:5px}
+  .screen[data-screen="title"] .dp-chip{padding:3px 9px}
+  .screen[data-screen="title"] .dp-chip b{font-size:11px}
+  .screen[data-screen="title"] .dp-chip em{font-size:9px}
+  .screen[data-screen="title"] .dp-note{font-size:9px;line-height:1.35}
+  .screen[data-screen="title"] .t-cta{margin-top:8px;gap:7px}
+  .screen[data-screen="title"] .t-cta .btn.xl{padding:9px 15px;font-size:13.5px;border-radius:11px}
+  .screen[data-screen="title"] .t-modes{margin-top:5px;gap:5px}
+  .screen[data-screen="title"] .mode-card{padding:6px 9px}
+  .screen[data-screen="title"] .mode-card b{font-size:11px}
+  .screen[data-screen="title"] .mode-card span{font-size:8.5px}
+  .screen[data-screen="title"] .t-best{margin-top:5px;font-size:9.5px}
+  .screen[data-screen="title"] .t-reset{margin-top:0;padding:2px 0;font-size:9.5px}
+  /* 클리어 — 아래 '아케이드 홈' 버튼까지 한 화면에 */
+  .screen[data-screen="clear"]{margin:0 0 2px}
+  .screen[data-screen="clear"] .clear-wrap{padding:10px 12px 12px;border-radius:20px}
+  .screen[data-screen="clear"] .clear-gems{align-items:center;gap:8px;margin-bottom:4px}
+  .screen[data-screen="clear"] .clear-gems img:nth-child(1){width:46px}
+  .screen[data-screen="clear"] .clear-gems img:nth-child(2){width:34px}
+  .screen[data-screen="clear"] .clear-badge{width:64px;height:64px;font-size:28px;border-radius:18px;margin-bottom:8px}
+  .screen[data-screen="clear"] .clear-wrap h2{font-size:22px;margin-bottom:6px}
+  .screen[data-screen="clear"] .clear-conc{font-size:12px;line-height:1.5;margin-bottom:10px}
+  .screen[data-screen="clear"] .clear-rows{gap:6px;margin-bottom:10px}
+  .screen[data-screen="clear"] .clear-rows div{padding:5px 10px}
+  .screen[data-screen="clear"] .clear-rows b{font-size:15px}
+  .screen[data-screen="clear"] .clear-actions{gap:6px}
+  .screen[data-screen="clear"] .clear-actions .btn{padding:8px 14px;font-size:12.5px;border-radius:12px}
+  /* 도움말 카드 — 내용이 넘쳐도 '알겠어요' 버튼까지 보이게 스크롤 허용 */
+  .help{padding:10px}
+  .help-card{max-height:94dvh;overflow-y:auto;padding:14px 14px 12px;border-radius:20px}
+  .help-card h3{font-size:16px}
+  .help-card .sub{margin-bottom:8px;font-size:11px}
+  .help-row{padding:5px 0;font-size:11.5px}
+  .help-row kbd{font-size:10px;padding:1px 6px}
+  .help-note{margin-top:7px;font-size:10.5px;line-height:1.45}
+  .help-card .btn{margin-top:9px;padding:9px 14px;font-size:13px}
+}

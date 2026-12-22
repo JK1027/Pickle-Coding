@@ -358,29 +358,50 @@
     var vw = window.innerWidth, vh = window.innerHeight;
     /* 가로 휴대폰(높이 520 이하) — 세로 9:16 틀을 버리고 화면 비율을 따라간다 */
     var land = vw > vh && vh <= 520;
-    var asp;
-    if (vw >= 1024) asp = clamp(cw / ch, 1.30, 1.70);
-    else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.45 : 0.80;
-    else asp = land ? clamp(cw / ch, 1.10, 1.80) : 0.5625;
-    var w = Math.min(cw, vw - 8), h = w / asp;
-    if (h > ch) { h = ch; w = h * asp; }
-    /* 최소 크기는 '지금 들어갈 수 있는 높이'를 넘지 않는 선에서만 — 예전에는 300px을
-       강제해 가로 화면에서 캔버스가 cabinet 밖으로 삐져나와 프롬프트를 덮었다. */
-    w = Math.round(w); h = Math.round(h);
-    if (h > ch) h = Math.max(110, Math.floor(ch));
-    if (w > cw) w = Math.max(160, Math.floor(cw));
-    w = Math.max(160, w);
-    h = Math.max(land ? 110 : 180, h);
-    if (h > ch) h = Math.max(100, Math.floor(ch));
+    /* v36 모바일 풀블리드: 600px 이하 세로 화면에서는 캔버스가 좌우 여백·흰 액자
+       없이 화면 폭을 그대로 꽉 채우고, 높이는 cabinet의 남은 세로 공간을 모두
+       쓴다. 종전 9:16 고정은 360×640에서 폭 300px(83%)로 줄고 390×844에서도
+       좌우 4px+흰 테두리 6px이 남았다. HUD·프롬프트·하단 버튼만 좌우 6px씩
+       안쪽으로 들여 가장자리 버튼이 화면 끝에 붙지 않게 한다.
+       768 태블릿·PC 와이드 레이아웃은 그대로다(park.css 풀블리드 규칙과 같은 기준). */
+    var fullBleed = vw <= 600 && vh >= vw;
+    var asp, w, h;
+    if (fullBleed) {
+      w = Math.floor(cw); h = Math.floor(ch);
+      asp = w / h;
+    } else {
+      if (vw >= 1024) asp = clamp(cw / ch, 1.30, 1.70);
+      else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.45 : 0.80;
+      else asp = land ? clamp(cw / ch, 1.10, 1.80) : 0.5625;
+      w = Math.min(cw, vw - 8); h = w / asp;
+      if (h > ch) { h = ch; w = h * asp; }
+      /* 최소 크기는 '지금 들어갈 수 있는 높이'를 넘지 않는 선에서만 — 예전에는 300px을
+         강제해 가로 화면에서 캔버스가 cabinet 밖으로 삐져나와 프롬프트를 덮었다. */
+      w = Math.round(w); h = Math.round(h);
+      if (h > ch) h = Math.max(110, Math.floor(ch));
+      if (w > cw) w = Math.max(160, Math.floor(cw));
+      w = Math.max(160, w);
+      h = Math.max(land ? 110 : 180, h);
+      if (h > ch) h = Math.max(100, Math.floor(ch));
+    }
     el.wrap.style.width = w + 'px';
     el.wrap.style.height = h + 'px';
     el.wrap.style.maxWidth = '100%';
+    /* 풀블리드일 때만 HUD·프롬프트·하단 안내를 캔버스 폭에서 좌우 6px씩 들인다.
+       그 밖의 화면(태블릿·PC·가로 휴대폰)에서는 종전처럼 100% 폭을 쓴다. */
+    var chromeW = fullBleed ? Math.max(0, w - 12) : '';
+    var hudBox = document.querySelector('.stage .hud');
+    var headBox = document.querySelector('.stage .play-head');
+    var ctrlBox = document.getElementById('controls');
+    if (hudBox) hudBox.style.width = chromeW === '' ? '' : chromeW + 'px';
+    if (headBox) headBox.style.width = chromeW === '' ? '' : chromeW + 'px';
+    if (ctrlBox) ctrlBox.style.width = chromeW === '' ? '' : chromeW + 'px';
 
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     el.cv.width = Math.round(w * dpr);
     el.cv.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    view.w = w; view.h = h; view.dpr = dpr; view.tall = asp < 0.95; view.land = land;
+    view.w = w; view.h = h; view.dpr = dpr; view.tall = asp < 0.95; view.land = land; view.full = fullBleed;
 
     var g = null;
     if (S && S.miss && S.miss.graphObj) g = S.miss.graphObj;

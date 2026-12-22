@@ -685,3 +685,26 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .prompt{font-size:16.5px;max-height:46px}
   .pad-hint{font-size:11px;height:18px}
 }
+
+/* ==========================================================================
+   v17 모바일 풀블리드 — 사용자 지적("화면이 작네. 꽉 차게 하는 게 좋지 않을까?")
+   · 600px 이하 세로 화면: 플레이 캔버스가 좌우 여백·흰 테두리·둥근 액자 없이
+     화면 폭을 그대로 꽉 채운다(engine.js layout의 fullBleed 분기와 같은 기준).
+   · HUD·프롬프트·하단 버튼은 캔버스 폭에서 좌우 6px씩만 안쪽으로 들여
+     가장자리 버튼이 화면 끝에 붙지 않게 한다(폭은 engine.js가 지정).
+   · 768 태블릿·PC 와이드 레이아웃은 건드리지 않는다.
+   ========================================================================== */
+@media (max-width:600px) and (orientation:portrait){
+  .screen[data-screen="play"]{
+    padding:max(4px,env(safe-area-inset-top)) env(safe-area-inset-right) max(4px,env(safe-area-inset-bottom)) env(safe-area-inset-left) !important;
+  }
+  .screen[data-screen="play"] .cabinet{padding:0 !important}
+  .screen[data-screen="play"] .canvas-wrap,
+  body.fever .screen[data-screen="play"] .canvas-wrap{
+    border-radius:0 !important;
+    box-shadow:none !important;
+    border:0 !important;
+  }
+  .screen[data-screen="play"] #cv{border-radius:0 !important}
+  .screen[data-screen="play"] .stage{gap:3px}
+}

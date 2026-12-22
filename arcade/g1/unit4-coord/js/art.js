@@ -466,10 +466,15 @@
     ctx.fillStyle = 'rgba(16,80,112,0.88)';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
+    /* 모서리 브래킷 팔 길이(아래 브래킷 그리기와 같은 식) — 상황 그래프처럼
+       x축이 바닥 가까이 있을 때 오른쪽 끝 눈금 숫자(8)가 브래킷에 걸쳐
+       글자가 동강 나 보이던 것을, 겹치는 자리면 숫자를 건너뛰어 피한다 */
+    var brL = Math.min(30, Math.min(G.pw, G.ph) * 0.05);
     for (x = Math.ceil(G.xMin); x <= G.xMax; x++) {
       if (x === 0) continue;
       var nx = A.wx(G, x);
       if (nx < G.px + 12 || nx > G.px + G.pw - 14) continue;
+      if (nx + fs * 0.45 > G.px + G.pw - 11 - brL && ya + 5 + fs > G.py + G.ph - 16) continue;
       ctx.fillText(String(x), nx, ya + 5);
     }
     ctx.textAlign = 'left';

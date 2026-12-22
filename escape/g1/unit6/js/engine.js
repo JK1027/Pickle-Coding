@@ -45,6 +45,8 @@
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
+  let briefLockTimer = null; /* 세 번 연속 오답 뒤 1.4초 뒤에 뜨는 잠금 예약 — 퍼즐을 닫거나 맞히면 취소한다 */
+  let briefLockTick = null;
   const tr = { timers: [], busy: false };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
@@ -139,6 +141,7 @@
     /* 설정을 닫으면 ‘진행 기록 지우기’ 예약도 함께 푼다 — 다시 열었을 때 한 번에 지워지지 않게 */
     if (el.id === "settingsModal") disarmReset();
     if (el.id === "restartModal") restartHandlers = null;
+    if (el.id === "puzzleModal") cancelBriefLock();
     if (el.id === "explainModal") afterExplanationClosed();
     /* 모달을 열었던 버튼으로 초점을 돌려준다(보이는 요소일 때만) */
     const op = modalOpener;
@@ -373,14 +376,20 @@
   }
   function syncTitleControls() {
     $("tgBgm").classList.toggle("on", state.bgm);
+    $("tgBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
     $("tgSfx").classList.toggle("on", state.sfx);
+    $("tgSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
     document.querySelectorAll("[data-bright]").forEach((b) => {
-      b.classList.toggle("on", Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01);
+      const on = Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     if ($("setBgm")) {
       $("setBgm").classList.toggle("on", state.bgm);
+      $("setBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
       $("setBgm").textContent = state.bgm ? "켜짐" : "꺼짐";
       $("setSfx").classList.toggle("on", state.sfx);
+      $("setSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
       if ($("setVolVal")) $("setVolVal").textContent = Math.round(state.vol * 100) + "%";
@@ -1254,12 +1263,25 @@
     const hot = p.wrongStreak[room.id] >= 3;
     if (hot) p.wrongStreak[room.id] = 0;
     save();
-    if (hot) setTimeout(() => lockBriefly($("puzzleBody")), 1400);
+    if (hot) {
+      clearTimeout(briefLockTimer);
+      briefLockTimer = setTimeout(() => { briefLockTimer = null; lockBriefly($("puzzleBody")); }, 1400);
+    }
   }
   function resetStreak(room) {
     const p = prog();
     p.wrongStreak = p.wrongStreak || {};
     p.wrongStreak[room.id] = 0;
+  }
+  /* 예약·진행 중인 연속 오답 잠금을 버린다 — 퍼즐을 닫거나 맞혔을 때 새로 연 퍼즐이 잠기지 않게 */
+  function cancelBriefLock() {
+    clearTimeout(briefLockTimer); briefLockTimer = null;
+    clearInterval(briefLockTick); briefLockTick = null;
+    const bodyEl = $("puzzleBody");
+    if (!bodyEl) return;
+    const el = bodyEl.querySelector(".pz-lock");
+    if (el) el.remove();
+    bodyEl.classList.remove("locked");
   }
   /* 연속 오답 잠금 — 4초 뒤에 스스로 풀린다 */
   function lockBriefly(bodyEl) {
@@ -1276,8 +1298,9 @@
     const t = setInterval(() => {
       left -= 1;
       if (em) em.textContent = String(Math.max(0, left));
-      if (left <= 0) { clearInterval(t); wrap.remove(); bodyEl.classList.remove("locked"); }
+      if (left <= 0) { clearInterval(t); if (briefLockTick === t) briefLockTick = null; wrap.remove(); bodyEl.classList.remove("locked"); }
     }, 1000);
+    briefLockTick = t;
   }
   function bad(room, who, text, body) {
     markWrong(room);
@@ -1314,8 +1337,8 @@
     $("puzzleSub").textContent = pz.sub || "ARCHIVE DEVICE";
     $("puzzleIcon").textContent = pz.icon || "◈";
     const body = $("puzzleBody");
+    cancelBriefLock(); /* 앞선 방에서 예약된 연속 오답 잠금이 새 퍼즐에 걸리지 않게 */
     body.innerHTML = "";
-    body.classList.remove("locked"); /* 앞선 연속 오답 잠금이 남아 있으면 입력이 막힌다 */
     const lead = document.createElement("p");
     lead.className = "puzzle-lead";
     lead.innerHTML = `<b>${esc(room.name)}</b> · ${esc(pz.lead || "")}`;
@@ -1357,6 +1380,7 @@
 
   function completePuzzle(room) {
     clearFeedback();
+    cancelBriefLock();
     resetStreak(room);
     prog().solved[room.id] = true;
     prog().solvedAt = prog().solvedAt || {};
@@ -4229,6 +4253,14 @@
       const pbody = $("puzzleBody");
       if (!pbody) return;
       const clearPuzzleFeedback = () => { const fb = pbody.querySelector(".fb"); if (fb) fb.remove(); };
+      /* 3연속 오답 잠금(4초) 동안에는 클릭·키 활성화를 받지 않는다 — 포커스된 입력칸에서 Enter를 눌러
+         프로그램 클릭(b.click())으로 pointer-events를 우회해 답이 제출되던 경로를 캡처 단계에서 막는다 */
+      pbody.addEventListener("click", (e) => {
+        if (pbody.classList.contains("locked")) { e.preventDefault(); e.stopPropagation(); }
+      }, true);
+      pbody.addEventListener("keydown", (e) => {
+        if (pbody.classList.contains("locked") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); }
+      }, true);
       pbody.addEventListener("pointerdown", (e) => {
         if (e.target && e.target.closest && e.target.closest(".btn-primary")) return;
         clearPuzzleFeedback();

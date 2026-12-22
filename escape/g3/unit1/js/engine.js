@@ -110,22 +110,51 @@
     while (box.children.length > 2) box.removeChild(box.firstElementChild);
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2800);
   }
+  let modalReturnFocus = null;
+  /* 모달 안에서 Tab으로 이동할 수 있는 보이는 칸들 (초점 잠금·순환에 쓴다) */
+  function modalFocusables(m) {
+    return [...m.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')].filter(
+      (el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden"
+    );
+  }
+  /* ‘진행 기록 지우기’ 한 번 더 누르기 예약 상태를 푼다 */
+  function disarmReset() {
+    if (!resetArmed) return;
+    resetArmed = false;
+    clearInterval(resetTick); resetTick = null;
+    clearTimeout(resetTimer); resetTimer = null;
+    const b = $("resetBtn");
+    if (b) b.textContent = "진행 기록 지우기";
+  }
   function openModal(id) {
     const m = $(id);
     if (!m) return;
+    /* 모달을 열기 전에 보던 버튼을 기억한다 — 닫을 때 그 자리로 초점을 돌려준다 */
+    if (!anyModalOpen() && document.activeElement && document.activeElement !== document.body) modalReturnFocus = document.activeElement;
     /* 같은 DOM을 다시 쓰는 모달 — 이전에 열었을 때 내려 둔 스크롤이 남으면
        다음 퍼즐·해설이 제목과 지문을 지나친 채로 열린다. 열 때마다 맨 위부터 보여 준다. */
     const card = m.querySelector(".modal-card");
     if (card) card.scrollTop = 0;
     m.classList.add("open");
     Sound.sfx.open();
-    const focusable = m.querySelector("input, button:not(.close-x)");
-    if (focusable) setTimeout(() => { try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); } }, 90);
+    const focusable = m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
+    /* 시트가 나타나는 transition(visibility .28s) 동안에는 focus()가 조용히 실패할 수 있어
+       실제로 보이게 될 때까지 몇 번 다시 시도한다 */
+    const tryFocus = (tries = 0) => {
+      if (!focusable || !focusable.isConnected || !m.classList.contains("open")) return;
+      if (document.activeElement === focusable) return;
+      const ready = focusable.getClientRects().length > 0 && getComputedStyle(focusable).visibility !== "hidden";
+      if (ready) { try { focusable.focus({ preventScroll: true }); } catch (e) { try { focusable.focus(); } catch (e2) {} } }
+      if (document.activeElement !== focusable && tries < 8) setTimeout(() => tryFocus(tries + 1), 60);
+    };
+    if (focusable) setTimeout(() => tryFocus(0), 90);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
+    /* 설정을 닫으면 초기화 예약 상태도 함께 푼다 — 다시 열었을 때 한 번에 지워지지 않게 */
+    if (el.id === "settingsModal" && resetArmed) disarmReset();
     if (el.id === "puzzleModal") {
       pzGen += 1;   /* 남은 단계 타이머를 모두 무효로 */
       /* 퍼즐을 닫았으면 예약된 연속 오답 잠금도 취소하고 덮개를 거둔다 —
@@ -134,6 +163,12 @@
       stopLock();
     }
     Sound.sfx.close();
+    /* 열기 전에 보던 자리로 초점을 돌려준다 — 키보드로 조작하던 사람이 길을 잃지 않게 */
+    const back = modalReturnFocus;
+    modalReturnFocus = null;
+    if (back && back.isConnected && back.getClientRects().length > 0 && !anyModalOpen()) {
+      try { back.focus({ preventScroll: true }); } catch (e) {}
+    }
     if (el.id === "explainModal") afterExplanationClosed();
   }
   /* 연속 오답 잠금 덮개와 남은 카운트다운을 함께 거둔다 */
@@ -371,14 +406,20 @@
   function syncTitleControls() {
     $("tgBgm").classList.toggle("on", state.bgm);
     $("tgSfx").classList.toggle("on", state.sfx);
+    $("tgBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
+    $("tgSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
     document.querySelectorAll("[data-bright]").forEach((b) => {
-      b.classList.toggle("on", Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01);
+      const on = Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     if ($("setBgm")) {
       $("setBgm").classList.toggle("on", state.bgm);
       $("setBgm").textContent = state.bgm ? "켜짐" : "꺼짐";
+      $("setBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
       $("setSfx").classList.toggle("on", state.sfx);
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
+      $("setSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
       $("setVol").value = Math.round(state.vol * 100);
     }
     const row = $("stage2CodeRow");
@@ -4471,6 +4512,14 @@
       const pbody = $("puzzleBody");
       if (!pbody) return;
       const clearPuzzleFeedback = () => { const fb = pbody.querySelector(".fb"); if (fb) fb.remove(); };
+      /* 3연속 오답 잠금 동안에는 클릭·키 활성화를 받지 않는다 — 포커스된 보기·입력칸에서 Enter를 눌러
+         프로그램 클릭(b.click())으로 pointer-events를 우회해 답이 제출되던 경로를 캡처 단계에서 막는다 */
+      pbody.addEventListener("click", (e) => {
+        if (pbody.classList.contains("locked")) { e.preventDefault(); e.stopPropagation(); }
+      }, true);
+      pbody.addEventListener("keydown", (e) => {
+        if (pbody.classList.contains("locked") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); }
+      }, true);
       /* 피드백은 '누른 뒤'에 지운다. pointerdown에서 지우면 그 순간 시트 높이가 줄어
          (가운데·아래 정렬된 카드가 움직여) 손가락을 떼기 전에 보기가 밀리고,
          그 탭이 통째로 먹힌다. */
@@ -4505,6 +4554,21 @@
            닫기는 × 버튼·Esc로만 */
         if (e.target === m && m.id !== "puzzleModal") closeModal(m);
       });
+    });
+
+    /* 모달 안에서 Tab이 배경으로 새지 않게 — 초점이 모달 밖에 있으면 안쪽 첫 칸으로 들이고,
+       안에서는 첫 항목과 마지막 항목을 잇는다 */
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Tab") return;
+      const m = document.querySelector(".modal.open");
+      if (!m) return;
+      const items = modalFocusables(m);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      const cur = document.activeElement;
+      if (!m.contains(cur)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
+      if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && cur === first) { e.preventDefault(); last.focus(); }
     });
 
     document.addEventListener("keydown", (e) => {

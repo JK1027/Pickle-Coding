@@ -11,6 +11,21 @@ const Sound = (() => {
   let bgm = null;
   let unlocked = false;
 
+  /* 효과음 버스 — 설정 음량을 그대로 따릅니다(0% = 무음, 45% 기준 예전 크기 유지) */
+  let bus = null;
+  let sfxVol = 0.45;
+  const SFX_BASE = 0.45;
+  const SFX_REF = 0.75 + 0.35 * SFX_BASE;
+  function sfxBusGain() { return SFX_REF * Math.max(0, Math.min(1, sfxVol / SFX_BASE)); }
+  function ensureBus() {
+    if (!ctx) return null;
+    if (bus) return bus;
+    bus = ctx.createGain();
+    bus.gain.value = sfxBusGain();
+    bus.connect(ctx.destination);
+    return bus;
+  }
+
   function ensureCtx() {
     if (ctx) return ctx;
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -52,7 +67,7 @@ const Sound = (() => {
       node = f;
     }
     node.connect(g);
-    g.connect(ctx.destination);
+    g.connect(ensureBus() || ctx.destination);
     const t0 = ctx.currentTime + start;
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(gain, t0 + attack);
@@ -75,7 +90,7 @@ const Sound = (() => {
     f.Q.value = q;
     const g = ctx.createGain();
     g.gain.value = gain;
-    src.connect(f); f.connect(g); g.connect(ctx.destination);
+    src.connect(f); f.connect(g); g.connect(ensureBus() || ctx.destination);
     src.start(ctx.currentTime + start);
   }
 
@@ -90,7 +105,7 @@ const Sound = (() => {
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(gain, t0 + Math.min(0.08, dur * 0.2));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(g); g.connect(ctx.destination);
+    osc.connect(g); g.connect(ensureBus() || ctx.destination);
     osc.start(t0); osc.stop(t0 + dur + 0.05);
   }
 
@@ -158,7 +173,7 @@ const Sound = (() => {
       g.gain.setValueAtTime(0.0001, t0);
       g.gain.exponentialRampToValueAtTime(0.05, t0 + 0.16);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.0);
-      osc.connect(f); f.connect(g); g.connect(ctx.destination);
+      osc.connect(f); f.connect(g); g.connect(ensureBus() || ctx.destination);
       osc.start(t0); lfo.start(t0);
       osc.stop(t0 + 1.05); lfo.stop(t0 + 1.05);
       noise(0.03, 0.45, 0.02, 340);
@@ -195,7 +210,7 @@ const Sound = (() => {
       const g = ctx.createGain();
       osc.type = "sawtooth";
       osc.frequency.value = 62;
-      osc.connect(g); g.connect(ctx.destination);
+      osc.connect(g); g.connect(ensureBus() || ctx.destination);
       g.gain.setValueAtTime(0.0001, t0);
       g.gain.exponentialRampToValueAtTime(0.012, t0 + 0.2);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.4);
@@ -290,8 +305,12 @@ const Sound = (() => {
     setSfx(on) { sfxOn = !!on; },
     setVolume(v) {
       bgmVolume = Math.max(0, Math.min(1, v));
+      sfxVol = bgmVolume;
       if (bgm && bgmOn) fadeBgm(bgmVolume, 300);
+      if (bus) { try { bus.gain.value = sfxBusGain(); } catch (e) {} }
     },
+    /* 검수용 — 지금 효과음 버스 게인(음량 0%＝무음 확인) */
+    get sfxNow() { return bus ? bus.gain.value : -1; },
     get state() { return { bgmOn, sfxOn, bgmVolume }; },
   };
 })();

@@ -817,6 +817,28 @@
        도는 중에도 실제 배치 크기를 잰다(getBoundingClientRect는 1.2% 부푼 값을 준다) */
     var maxW = el.cabinet.clientWidth || r.width;
     var maxH = el.cabinet.clientHeight || r.height;
+    var vw = global.innerWidth || 0;
+    /* v137 모바일 풀블리드: 600px 이하 세로 화면에서는 캔버스가 좌우 여백·액자
+       없이 화면 폭을 그대로 꽉 채우고, 높이는 남은 세로 공간을 모두 쓴다.
+       (종전 0.66 비율은 360×640처럼 짧은 화면에서 좌우로 20px씩 비었다.)
+       HUD·프롬프트·하단 버튼만 좌우 6px씩 안쪽으로 들여 가장자리 버튼이
+       화면 끝에 붙지 않게 한다. 768 태블릿·PC 와이드 레이아웃은 그대로다. */
+    if (vw <= 600 && global.innerWidth && global.innerHeight >= global.innerWidth) {
+      var mw = maxW, mh = maxH;
+      if (!(mw > 40 && mh > 40)) return false;
+      var chromeW = Math.max(0, mw - 12);
+      el.wrap.style.width = mw.toFixed(2) + 'px';
+      el.wrap.style.height = mh.toFixed(2) + 'px';
+      el.cabinet.style.setProperty('--cv-w', mw.toFixed(1) + 'px');
+      if (el.playHead) el.playHead.style.width = chromeW.toFixed(2) + 'px';
+      if (el.hud) {
+        el.hud.style.width = chromeW.toFixed(2) + 'px';
+        el.hud.classList.toggle('narrow', mw < 400);
+      }
+      if (el.controls) el.controls.style.width = chromeW.toFixed(2) + 'px';
+      resizePlay(mw, mh);
+      return true;
+    }
     /* 세로 풀스크린: 높이를 끝까지 쓰고 폭은 높이의 0.66배까지.
        좁은 화면에서는 폭을 끝까지 쓴다. */
     var h = maxH;
@@ -824,7 +846,6 @@
        상한 1.00(정사각)으로 묶어 세로형 게임 비율·가독성을 지키고,
        art.js pickBg의 와이드 배경 전환점(1.05)을 넘지 않아 배경 소실점이 어긋나지 않는다.
        모바일(<900px)은 기존 0.66 그대로. */
-    var vw = global.innerWidth || 0;
     /* E(심층2): 비율·상한을 뷰포트 폭에 연속으로 잇는다 — 종전 단계식은
        1439→1440px에서 캔버스가 한 번에 6% 튀어 리사이즈 중 레이아웃이
        계단처럼 흔들렸다. 높이가 먼저 막히는 짧고 넓은 데스크톱(노트북

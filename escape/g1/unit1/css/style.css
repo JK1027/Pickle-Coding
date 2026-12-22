@@ -1431,9 +1431,9 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .end-actions .btn-primary, .end-actions .btn-ghost { flex: 1 1 100%; }
   /* 모바일에서는 알림을 화면 아래(대사창 바로 위)에서 띄운다 — 위쪽에 두면 HUD 아래 한 줄로 붙은
      '자물쇠 열기' 버튼과 소지품 줄을 덮었다. 모달이 열려 있으면(아래에서 올라오는 시트) 알림이
-     시트의 안내 문구를 덮지 않도록 예전처럼 HUD 아래쪽에 띄운다. */
+     시트의 제목·안내 문구를 덮지 않도록 시트 하단 버튼 바로 위에 띄운다. */
   .toasts { top: auto; bottom: calc(var(--dlg-h, 132px) + 10px); left: 12px; right: 60px; width: auto; transform: none; z-index: 75; }
-  body:has(.modal.open) .toasts { top: 76px; bottom: auto; }
+  body:has(.modal.open) .toasts { top: auto; bottom: calc(88px + env(safe-area-inset-bottom)); left: 12px; right: 12px; }
 
   /* 카드 지수 ± 버튼을 44px 터치 영역으로 — 카드 두 장이 한 줄에 서도록 2열 */
   .dial-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }

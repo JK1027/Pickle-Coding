@@ -274,25 +274,43 @@
 
   /* ---------------------------------------------------------------- 레이아웃 */
   function layout() {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    /* 모바일 풀블리드: 600px 이하 세로 화면에서는 캔버스가 좌우 여백·흰 액자
+       없이 화면 폭을 그대로 꽉 채우고, 높이는 cabinet의 남은 세로 공간을 모두
+       쓴다. 종전 9:16 고정은 360×640에서 폭 282px(78%)로 줄고 390×844·412×915
+       에서도 좌우 여백+흰 테두리 7px이 남았다. park.css 풀블리드 규칙과 같은 기준.
+       768 태블릿·PC 와이드(1280×720·1920×945) 레이아웃은 그대로 두고, 가로로
+       눕힌 휴대폰은 9:16 세로 띠 대신 와이드 틀로 그린다(다른 단원과 같은 기준). */
+    var fullBleed = vw <= 600 && vh >= vw;
     var maxW = Math.max(280, document.documentElement.clientWidth - 12);
     var cw = Math.min(el.cabinet.clientWidth || 360, maxW);
     var ch = Math.max(240, (el.cabinet.clientHeight || 520) - 6);
-    var vw = window.innerWidth;
-    var asp;
-    if (vw >= 1024) asp = clamp(cw / ch, 1.28, 1.72);
-    else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.42 : 0.78;
-    else asp = 0.5625;
-    var w = cw, h = w / asp;
-    if (h > ch) { h = ch; w = h * asp; }
-    w = Math.round(w); h = Math.round(h);
+    var asp, w, h;
+    if (fullBleed) {
+      /* CSS(@media ≤600px 세로)에서 cabinet 패딩·화면 좌우 패딩이 0이므로
+         cabinet의 client 크기가 곧 화면에 꽉 찬 캔버스 크기다 */
+      w = Math.floor(el.cabinet.clientWidth || vw);
+      h = Math.floor(el.cabinet.clientHeight || 520);
+      asp = w / h;
+    } else {
+      if (vw >= 1024) asp = clamp(cw / ch, 1.28, 1.72);
+      else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.42 : 0.78;
+      else if (vw > vh && vh < 500) asp = (cw / ch > 1.15) ? 1.42 : 0.78;
+      else asp = 0.5625;
+      w = cw; h = w / asp;
+      if (h > ch) { h = ch; w = h * asp; }
+      w = Math.round(w); h = Math.round(h);
+    }
     el.wrap.style.width = w + 'px';
     el.wrap.style.height = h + 'px';
+    el.wrap.style.maxWidth = fullBleed ? '100%' : '';
 
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     el.cv.width = Math.round(w * dpr);
     el.cv.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     view.w = w; view.h = h; view.dpr = dpr;
+    view.full = fullBleed;
     view.tall = asp < 0.95;
     A.tallMode = view.tall;
     A.map = A.mapFor(w, h, view.tall);
@@ -1500,6 +1518,9 @@
     var cw = ch * A.spr.chef.w / A.spr.chef.h;
     var bob = Math.sin((S ? S.t : 0) * 2.2) * ch * 0.012;
     var px = G.chef.x, py = G.chef.y;
+    /* 풀블리드로 캔버스가 넓어지면 오른쪽 끝 셰프가 화면 밖으로 잘린다 — 스프라이트가
+       캔버스 안에 들어오도록 살짝 안쪽으로 당긴다 */
+    px = Math.min(G.W - cw / 2 - 2, Math.max(cw / 2 + 2, px));
     ctx.save();
     A.softShadow(ctx, px, py, cw * 0.32, ch * 0.05, 0.20);
     ctx.drawImage(A.spr.chef.im, px - cw / 2, py - ch + bob, cw, ch);
@@ -2541,11 +2562,27 @@
       }
     });
 
+    /* 화면 회전·창 크기 변경 직후에는 미디어쿼리·flex 높이가 몇 프레임에 걸쳐
+       정해져 캔버스가 몇 px 작게 잡힐 수 있다 — 다음 프레임과 잠시 뒤에 한 번 더
+       맞춰 캔버스가 남은 공간을 정확히 채우게 한다. */
+    function relayoutSoon() {
+      if (screen !== 'play') return;
+      layout();
+      requestAnimationFrame(function () { if (screen === 'play') layout(); });
+      [120, 360].forEach(function (ms) {
+        setTimeout(function () { if (screen === 'play') layout(); }, ms);
+      });
+    }
     window.addEventListener('resize', function () {
-      if (screen === 'play') layout();
-      else if (screen === 'title') { sizeTitle(); paintTitle(); }
+      if (screen === 'play') relayoutSoon();
+      else if (screen === 'title') { sizeTitle(); paintTitle(); requestAnimationFrame(sizeTitle); }
     });
-    window.addEventListener('orientationchange', function () { setTimeout(function () { layout(); }, 160); });
+    window.addEventListener('orientationchange', function () {
+      setTimeout(function () {
+        if (screen === 'play') relayoutSoon();
+        else if (screen === 'title') sizeTitle();
+      }, 160);
+    });
   }
 
   /* merge/div 판정에서 쓰는 보조 — lane 답 탁자 */

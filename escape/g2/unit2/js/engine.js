@@ -169,14 +169,36 @@
     box.appendChild(el);
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2800);
   }
+  let modalReturnFocus = null; /* 모달을 열기 전 초점이 있던 자리 — 닫을 때 그 버튼으로 돌려놓는다 */
+  /* 모달 안에서 Tab으로 이동할 수 있는 보이는 칸들 (초점 잠금·순환에 쓴다) */
+  function modalFocusables(m) {
+    return [...m.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')].filter(
+      (el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden"
+    );
+  }
   function openModal(id) {
     const m = $(id);
     if (!m) return;
+    /* 모달을 열기 전에 초점이 있던 버튼(설정·단서·자물쇠 등)을 기억해 둔다 */
+    if (!anyModalOpen()) {
+      const ae = document.activeElement;
+      modalReturnFocus = ae && ae !== document.body && !m.contains(ae) ? ae : null;
+    }
     m.classList.add("open");
     Sound.sfx.open();
-    /* 자동 초점이 시트를 아래로 끌어내려 제목·닫기 버튼을 가리지 않게 */
-    const focusable = m.querySelector("input, button:not(.close-x)");
-    if (focusable) setTimeout(() => { try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); } }, 90);
+    /* 자동 초점이 시트를 아래로 끌어내리지 않게 preventScroll로 옮긴다.
+       비활성 칸에 focus()를 걸면 초점이 시트 밖에 남으므로 누를 수 있는 칸만 고른다.
+       시트가 나타나는 transition(visibility .28s) 동안에는 visibility:hidden이라 focus()가
+       조용히 실패하므로, 실제로 보이게 될 때까지 몇 번 다시 시도한다 */
+    const focusable = m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
+    const tryFocus = (tries = 0) => {
+      if (!focusable || !focusable.isConnected || !m.classList.contains("open")) return;
+      if (document.activeElement === focusable) return;
+      const ready = focusable.getClientRects().length > 0 && getComputedStyle(focusable).visibility !== "hidden";
+      if (ready) { try { focusable.focus({ preventScroll: true }); } catch (e) { try { focusable.focus(); } catch (e2) {} } }
+      if (document.activeElement !== focusable && tries < 8) setTimeout(() => tryFocus(tries + 1), 60);
+    };
+    if (focusable) setTimeout(() => tryFocus(0), 90);
     const card = m.querySelector(".modal-card");
     if (card) setTimeout(() => { card.scrollTop = 0; }, 60);
   }
@@ -186,6 +208,20 @@
     el.classList.remove("open");
     Sound.sfx.close();
     if (el.id === "explainModal") afterExplanationClosed();
+    /* 모달을 닫으면 열기 전 자리(설정·단서·자물쇠 버튼 등)로 초점을 돌려준다.
+       그 자리가 사라졌거나 다른 화면으로 넘어갔으면 초점을 옮기지 않는다 */
+    if (!anyModalOpen() && modalReturnFocus) {
+      const back = modalReturnFocus;
+      modalReturnFocus = null;
+      setTimeout(() => {
+        if (anyModalOpen()) return;
+        const sc = back.closest && back.closest(".screen");
+        if (sc && !sc.classList.contains("active")) return;
+        if (back.isConnected && !back.disabled && back.getClientRects().length && getComputedStyle(back).visibility !== "hidden") {
+          try { back.focus({ preventScroll: true }); } catch (e) { try { back.focus(); } catch (e2) {} }
+        }
+      }, 0);
+    }
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
   function stageData(n = state.stage) { return GAME.stages[n]; }
@@ -398,15 +434,19 @@
     Sound.setVolume(state.vol);
   }
   function syncTitleControls() {
-    if ($("tgBgm")) $("tgBgm").classList.toggle("on", state.bgm);
-    if ($("tgSfx")) $("tgSfx").classList.toggle("on", state.sfx);
+    if ($("tgBgm")) { $("tgBgm").classList.toggle("on", state.bgm); $("tgBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false"); }
+    if ($("tgSfx")) { $("tgSfx").classList.toggle("on", state.sfx); $("tgSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false"); }
     document.querySelectorAll("[data-bright]").forEach((b) => {
-      b.classList.toggle("on", Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01);
+      const on = Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     if ($("setBgm")) {
       $("setBgm").classList.toggle("on", state.bgm);
+      $("setBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
       $("setBgm").textContent = state.bgm ? "켜짐" : "꺼짐";
       $("setSfx").classList.toggle("on", state.sfx);
+      $("setSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
     }
@@ -2060,6 +2100,22 @@
     });
 
     document.addEventListener("keydown", (e) => {
+      /* 모달이 열려 있으면 Tab 초점을 모달 안에서만 돌게 한다 — 가려진 핫스팟·HUD 버튼으로
+         빠져나가 Enter로 눌리던 문제를 막는다. 모달 밖에 초점이 있으면 안쪽 첫 칸으로 들인다 */
+      if (e.key === "Tab") {
+        const open = document.querySelector(".modal.open");
+        if (open) {
+          const list = modalFocusables(open);
+          if (list.length) {
+            const first = list[0], last = list[list.length - 1];
+            const cur = document.activeElement;
+            if (!open.contains(cur)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
+            if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
+            else if (e.shiftKey && cur === first) { e.preventDefault(); last.focus(); }
+          }
+        }
+        return;
+      }
       if (e.key === "Escape") {
         if (intro.active) { endIntro(true); return; }
         const open = document.querySelector(".modal.open");

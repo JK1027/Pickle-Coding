@@ -288,34 +288,58 @@
     var hudEl = document.querySelector('.hud');
     var headEl = document.querySelector('.play-head');
     var ctlEl = document.querySelector('.controls');
-    var cw = Math.max(300, el.cabinet.clientWidth || 360);
+    var vw = window.innerWidth, vh = window.innerHeight;
+    /* v16 모바일 풀블리드: 600px 이하 세로 화면에서는 캔버스가 좌우 여백·흰 액자
+       없이 화면 폭을 그대로 꽉 채우고, 높이는 cabinet의 남은 세로 공간을 모두 쓴다.
+       종전 9:16 고정은 360×640에서 폭 285px(79.2%)로 줄고 390×844에서도 좌우 4px+흰 링
+       6px이 남았다. HUD·프롬프트·하단 안내만 좌우 6px씩 안쪽으로 들인다.
+       768 태블릿·PC 와이드·가로 휴대폰 레이아웃은 그대로다(park.css 풀블리드 규칙과 같은 기준). */
+    var fullBleed = vw <= 600 && vh >= vw;
+    var cabW = el.cabinet ? el.cabinet.clientWidth : 0;
+    var cabH = el.cabinet ? el.cabinet.clientHeight : 0;
+    var cw = Math.max(300, cabW || 360);
     var shellH = shell ? shell.clientHeight : 0;
     if (shellH < 200) shellH = window.innerHeight - 20;
     var used = (hudEl ? hudEl.offsetHeight : 44) + (headEl ? headEl.offsetHeight : 46) +
       (ctlEl ? ctlEl.offsetHeight : 18) + 26;
     var ch = Math.max(220, shellH - used);
-    var vw = window.innerWidth, vh = window.innerHeight;
-    var asp;
-    if (vw >= 1024) asp = clamp(cw / ch, 1.28, 1.74);
-    else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.42 : 0.80;
-    else asp = 0.5625;
-    /* 가로로 눕힌 휴대폰(높이 520 이하)은 세로가 모자라 세로 틀·태블릿 비율이 넘친다 → 와이드 틀 */
-    if (vw > vh && vh <= 520) asp = clamp(cw / ch, 1.6, 2.3);
-    var w = Math.min(cw, vw - 8), h = w / asp;
-    if (h > ch) { h = ch; w = h * asp; }
-    w = Math.max(240, Math.round(w));
-    h = Math.round(h);
-    /* 높이가 모자란 화면에서 300px을 억지로 채우면 프롬프트·조작 안내를 덮는다 → 남은 높이 안에서만 */
-    if (h < 300) h = Math.max(h, Math.min(300, Math.floor(ch)));
+    var asp, w, h;
+    if (fullBleed) {
+      /* CSS(park.css ≤600px 세로)에서 cabinet 패딩·화면 좌우 패딩이 0이므로
+         cabinet의 client 크기가 곧 화면에 꽉 찬 캔버스 크기다. 문항이 바뀌어 프롬프트가
+         2줄이 돼도 캔버스가 하단 안내를 덮지 않게 cabinet 높이로 한 번 더 막는다. */
+      w = Math.max(200, Math.floor(Math.min(cabW || vw, vw)));
+      h = Math.max(180, Math.floor(cabH || ch));
+      if (h > ch + 40) h = Math.floor(ch + 40);
+      asp = w / h;
+    } else {
+      if (vw >= 1024) asp = clamp(cw / ch, 1.28, 1.74);
+      else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.42 : 0.80;
+      else asp = 0.5625;
+      /* 가로로 눕힌 휴대폰(높이 520 이하)은 세로가 모자라 세로 틀·태블릿 비율이 넘친다 → 와이드 틀 */
+      if (vw > vh && vh <= 520) asp = clamp(cw / ch, 1.6, 2.3);
+      w = Math.min(cw, vw - 8); h = w / asp;
+      if (h > ch) { h = ch; w = h * asp; }
+      w = Math.max(240, Math.round(w));
+      h = Math.round(h);
+      /* 높이가 모자란 화면에서 300px을 억지로 채우면 프롬프트·조작 안내를 덮는다 → 남은 높이 안에서만 */
+      if (h < 300) h = Math.max(h, Math.min(300, Math.floor(ch)));
+    }
     el.wrap.style.width = w + 'px';
     el.wrap.style.height = h + 'px';
     el.wrap.style.maxWidth = '100%';
+    /* 풀블리드일 때만 HUD·프롬프트·하단 안내를 캔버스 폭에서 좌우 6px씩 들인다.
+       그 밖의 화면(태블릿·PC·가로 휴대폰)에서는 종전처럼 100% 폭을 쓴다. */
+    var chromeW = fullBleed ? Math.max(0, w - 12) : '';
+    if (hudEl) hudEl.style.width = chromeW === '' ? '' : chromeW + 'px';
+    if (headEl) headEl.style.width = chromeW === '' ? '' : chromeW + 'px';
+    if (ctlEl) ctlEl.style.width = chromeW === '' ? '' : chromeW + 'px';
 
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     el.cv.width = Math.round(w * dpr);
     el.cv.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    view.w = w; view.h = h; view.dpr = dpr; view.tall = h > w * 1.08;
+    view.w = w; view.h = h; view.dpr = dpr; view.tall = h > w * 1.08; view.full = fullBleed;
     B = boardRect(w, h);
     if (A.buildStatic) A.buildStatic(w, h, view.tall, B, dpr);   /* 배경+보드 정적 레이어 */
     if (tctx) sizeTitle();
@@ -1623,11 +1647,27 @@
       if (b2) b2.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); });
     });
 
+    /* 화면 회전·창 크기 변경 직후에는 미디어쿼리·flex 높이가 몇 프레임에 걸쳐
+       정해져 캔버스가 몇 px 작게 잡힐 수 있다 — 다음 프레임과 잠시 뒤에 한 번 더 맞춰
+       캔버스가 남은 공간을 정확히 채우게 한다. */
+    function relayoutSoon() {
+      if (screen !== 'play') return;
+      layout();
+      requestAnimationFrame(function () { if (screen === 'play') layout(); });
+      [120, 360].forEach(function (ms) {
+        setTimeout(function () { if (screen === 'play') layout(); }, ms);
+      });
+    }
     window.addEventListener('resize', function () {
-      if (screen === 'play') layout();
-      else sizeTitle();
+      if (screen === 'play') relayoutSoon();
+      else {
+        sizeTitle();
+        requestAnimationFrame(sizeTitle);
+      }
     });
-    window.addEventListener('orientationchange', function () { setTimeout(layout, 220); });
+    window.addEventListener('orientationchange', function () {
+      setTimeout(function () { if (screen === 'play') relayoutSoon(); }, 220);
+    });
     document.addEventListener('visibilitychange', function () {
       lastTs = 0;
       if (document.hidden && canPause() && !paused && !(el.help && el.help.classList.contains('on'))) setPaused(true);

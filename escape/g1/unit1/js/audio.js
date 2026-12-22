@@ -19,9 +19,14 @@ const Sound = (() => {
   let bgm = null;
   let unlocked = false;
 
-  /* 효과음·환경음 버스 — 컴프레서를 한 번만 거쳐 겹친 소리가 찢어지지 않는다 */
+  /* 효과음·환경음 버스 — 컴프레서를 한 번만 거쳐 겹친 소리가 찢어지지 않는다.
+     버스 게인은 설정 음량을 그대로 따른다(0% = 무음, 45% 기준 예전 크기 유지) */
   let bus = null;
   let master = null;
+  let sfxVol = 0.45;
+  const SFX_BASE = 0.45;                    /* 45%에서 지금 크기가 유지되도록 기준을 잡는다 */
+  const SFX_REF = 0.75 + 0.35 * SFX_BASE;   /* 예전 45% 때의 버스 게인 */
+  function sfxBusGain() { return SFX_REF * Math.max(0, Math.min(1, sfxVol / SFX_BASE)); }
   function ensureBus() {
     if (!ctx) return null;
     if (bus) return bus;
@@ -33,7 +38,7 @@ const Sound = (() => {
     master.release.value = 0.16;
     master.connect(ctx.destination);
     bus = ctx.createGain();
-    bus.gain.value = 0.75 + 0.35 * bgmVolume;
+    bus.gain.value = sfxBusGain();
     bus.connect(master);
     return bus;
   }
@@ -578,11 +583,14 @@ const Sound = (() => {
     },
     setVolume(v) {
       bgmVolume = Math.max(0, Math.min(1, v));
+      sfxVol = bgmVolume;
       if (bgm && bgmOn) fadeBgm(bgmVolume, 300);
-      if (bus && ctx) { try { bus.gain.setTargetAtTime(0.75 + 0.35 * bgmVolume, ctx.currentTime, 0.05); } catch (e) {} }
+      if (bus && ctx) { try { bus.gain.setTargetAtTime(sfxBusGain(), ctx.currentTime, 0.05); } catch (e) {} }
       applyVoiceVolume();
       refreshAmbientGain();
     },
+    /* 검수용 — 지금 효과음·환경음 공통 버스 게인 */
+    get sfxNow() { return bus ? bus.gain.value : -1; },
     get state() { return { bgmOn, sfxOn, voiceOn, bgmVolume }; },
   };
 })();

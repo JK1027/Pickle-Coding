@@ -114,7 +114,7 @@
     box.appendChild(el);
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2800);
   }
-  function openModal(id) {
+  function openModal(id, focusOverride) {
     const m = $(id);
     if (!m) return;
     /* 같은 DOM을 다시 쓰는 모달 — 지난번에 내려 둔 스크롤 위치가 남으면
@@ -125,7 +125,8 @@
     if (ae && ae !== document.body && !m.contains(ae)) modalReturnFocus = ae;
     m.classList.add("open");
     Sound.sfx.open();
-    const focusable = m.querySelector("input, button:not(.close-x)");
+    /* 시트마다 첫 초점을 따로 정할 수 있다(단서 시트는 '단서 열기') — 없으면 첫 입력칸·버튼 */
+    const focusable = focusOverride || m.querySelector("input, button:not(.close-x)");
     m.scrollTop = 0;
     if (focusable) setTimeout(() => {
       try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); }
@@ -375,14 +376,20 @@
   }
   function syncTitleControls() {
     $("tgBgm").classList.toggle("on", state.bgm);
+    $("tgBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
     $("tgSfx").classList.toggle("on", state.sfx);
+    $("tgSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
     document.querySelectorAll("[data-bright]").forEach((b) => {
-      b.classList.toggle("on", Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01);
+      const on = Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     if ($("setBgm")) {
       $("setBgm").classList.toggle("on", state.bgm);
+      $("setBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
       $("setBgm").textContent = state.bgm ? "켜짐" : "꺼짐";
       $("setSfx").classList.toggle("on", state.sfx);
+      $("setSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
       const volNum = $("setVolNum");
@@ -4137,7 +4144,11 @@
     const btn = $("hintNext");
     btn.textContent = canOpen ? `단서 열기 (${used + 1}/${room.hints.length})` : "단서를 모두 열었습니다";
     btn.disabled = !canOpen;
-    openModal("hintModal");
+    /* '단서 열기'가 이 시트의 주 동작 — 열 때도, 단서를 더 열 때도 초점을 여기에 둔다.
+       (예전에는 첫 버튼인 '닫기'로 초점이 가, 단서 창을 연 채 Enter를 누르면 닫혀 버렸다.)
+       다 열어 버리면 버튼이 잠기므로 닫기로 옮긴다. */
+    const hintClose = $("hintModal").querySelector(".modal-actions .btn-ghost");
+    openModal("hintModal", canOpen ? btn : hintClose);
   }
   function revealHint() {
     const room = currentRoom();

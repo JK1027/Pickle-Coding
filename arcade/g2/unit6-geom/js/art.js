@@ -1347,7 +1347,9 @@
       (st.cards || []).forEach(function (c) { if (c.ok) card = c; });
       name = card ? String(card.label).split(' — ')[0] : st.morph;
     }
-    mtx(ctx, name, cx, deckY + Math.max(10, r.h * 0.11), clamp(r.h * 0.062, 9, 13), phase === 'ok' ? '#a97500' : '#3a6a86', 900, 'center', r.w * 0.9, 8);
+    /* 틀린 답(phase==='bad')에서는 아래 '조건이 맞지 않아요' 안내가 같은 자리에
+       오므로 도형 이름을 겹쳐 쓰지 않는다 */
+    if (phase !== 'bad') mtx(ctx, name, cx, deckY + Math.max(10, r.h * 0.11), clamp(r.h * 0.062, 9, 13), phase === 'ok' ? '#a97500' : '#3a6a86', 900, 'center', r.w * 0.9, 8);
 
     /* 도장 */
     var stampY = r.y + r.h * 0.16;

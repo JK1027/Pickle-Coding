@@ -288,9 +288,13 @@
     var oy = r.y + padT + Math.max(0, (gh - spanY * cell) / 2);
     function px(x) { return ox + (x - gx[0]) * cell; }
     function py(y) { return oy + (gy[1] - y) * cell; }
+    /* plot 은 레이더 판 안쪽(클리핑·축선 범위)이고, ox/oy 는 가운데 정렬된
+       모눈의 원점이다. 예전에는 plot.x = ox 로 두어 모눈이 가운데로 밀린
+       만큼 plot 이 판 오른쪽 밖으로 넘쳐 — 축선·눈금·x 라벨이 레이더
+       테두리 밖(모바일 풀블리드에서는 화면 끝)까지 그려졌다. */
     return {
-      px: px, py: py, cell: cell, gx: gx, gy: gy,
-      plot: { x: ox, y: oy, w: gw, h: gh }
+      px: px, py: py, cell: cell, gx: gx, gy: gy, ox: ox, oy: oy,
+      plot: { x: r.x + padL, y: r.y + padT, w: gw, h: gh }
     };
   }
   function clipPlot(ctx, g, extra) {

@@ -45,6 +45,7 @@
   let pendingLockTimer = null;   /* 세 번 연속 오답 뒤 1.5초 뒤에 뜨는 잠금 예약 — 정답·닫기 때 취소한다 */
   let lockTimer = null;
   let lockFrozen = [];           /* 잠금 덮개가 잠시 꺼 둔 입력 — 풀거나 덮개를 거둘 때 되돌린다 */
+  let modalReturnFocus = null;   /* 모달을 열기 전 초점 자리 — 닫을 때 되돌린다 */
   let nudgeRoomId = null;
   let endingShown = false;
   let resetArmed = false;
@@ -109,22 +110,68 @@
     box.appendChild(el);
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2800);
   }
-  function openModal(id) {
+  function openModal(id, focusOverride) {
     const m = $(id);
     if (!m) return;
+    /* 모달을 열기 전에 초점이 있던 버튼을 기억해 둔다 — 닫을 때 그 자리로 되돌린다 */
+    if (!anyModalOpen()) {
+      const ae = document.activeElement;
+      modalReturnFocus = ae && ae !== document.body && !(ae.closest && ae.closest(".modal")) ? ae : null;
+    }
     /* 같은 DOM을 다시 쓰는 모달 — 이전에 열었을 때 내려 둔 스크롤이 남지 않게 맨 위부터 보여 준다 */
     const card = m.querySelector(".modal-card");
     if (card) card.scrollTop = 0;
     m.classList.add("open");
     Sound.sfx.open();
-    const focusable = m.querySelector("input, button:not(.close-x)");
+    let focusable;
+    if (focusOverride === false) focusable = null;
+    else if (focusOverride && focusOverride.focus) focusable = focusOverride;
+    else if (m.id === "puzzleModal") {
+      /* 장치는 입력 칸이 있으면 그 칸, 없으면 카드에 초점을 둔다 — 첫 버튼(실을 옮기는 ◀, 보기)에
+         초점이 가 Enter 한 번에 값·보기가 바뀌지 않게 */
+      focusable = m.querySelector("input:not([disabled])");
+      if (!focusable && card) {
+        if (!card.hasAttribute("tabindex")) card.setAttribute("tabindex", "-1");
+        focusable = card;
+      }
+    } else {
+      focusable = m.querySelector("input, button:not(.close-x):not([disabled])");
+    }
+    focusModalEl(focusable);
+  }
+  /* ‘진행 기록 지우기’ 한 번 더 누르기 예약 상태를 푼다 */
+  function disarmReset() {
+    if (!resetArmed) return;
+    resetArmed = false;
+    clearInterval(resetTick); resetTick = null;
+    clearTimeout(resetTimer); resetTimer = null;
+    const b = $("resetBtn");
+    if (b) b.textContent = "진행 기록 지우기";
+  }
+  /* 모달 안에서 Tab으로 이동할 수 있는 보이는 칸들 */
+  function modalFocusables(m) {
+    return [...m.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')].filter(
+      (el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden"
+    );
+  }
+  function focusModalEl(el) {
+    if (!el) return;
     /* 초점을 옮길 때 카드가 입력 칸까지 따라 내려가지 않게 */
-    if (focusable) setTimeout(() => { try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); } }, 90);
+    const tryFocus = (tries = 0) => {
+      if (!el.isConnected || el.disabled) return;
+      if (document.activeElement === el) return;
+      const ready = el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden";
+      if (ready) { try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) {} } }
+      if (document.activeElement !== el && tries < 8) setTimeout(() => tryFocus(tries + 1), 60);
+    };
+    setTimeout(() => tryFocus(0), 90);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
+    /* 설정을 닫으면 ‘진행 기록 지우기’ 예약 상태도 함께 푼다 — 다시 열었을 때 한 번에 지워지지 않게 */
+    if (el.id === "settingsModal" && resetArmed) disarmReset();
     if (el.id === "puzzleModal") {
       /* 퍼즐을 닫았으면 예약된 연속 오답 잠금도 취소하고 덮개를 거둔다 —
          닫은 사이에 잠금이 뒤늦게 떠 다시 연 퍼즐을 막지 않게 */
@@ -133,6 +180,21 @@
     }
     Sound.sfx.close();
     if (el.id === "explainModal") afterExplanationClosed();
+    /* 모달을 닫으면 열기 전 초점 자리로 되돌린다 — 그 자리가 사라졌거나 다른 화면이면 옮기지 않는다 */
+    if (!anyModalOpen() && modalReturnFocus) {
+      const back = modalReturnFocus;
+      modalReturnFocus = null;
+      setTimeout(() => {
+        if (anyModalOpen()) return;
+        const sc = back.closest && back.closest(".screen");
+        if (sc && !sc.classList.contains("active")) return;
+        if (back.isConnected && !back.disabled && back.getClientRects().length && getComputedStyle(back).visibility !== "hidden") {
+          try { back.focus({ preventScroll: true }); } catch (e) { try { back.focus(); } catch (e2) {} }
+        }
+      }, 0);
+    } else if (!anyModalOpen()) {
+      modalReturnFocus = null;
+    }
   }
   /* 연속 오답 잠금 덮개·카운트다운·꺼 둔 입력을 함께 되돌린다 */
   function stopLock() {
@@ -400,14 +462,20 @@
   }
   function syncTitleControls() {
     $("tgBgm").classList.toggle("on", state.bgm);
+    $("tgBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
     $("tgSfx").classList.toggle("on", state.sfx);
+    $("tgSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
     document.querySelectorAll("[data-bright]").forEach((b) => {
-      b.classList.toggle("on", Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01);
+      const on = Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     if ($("setBgm")) {
       $("setBgm").classList.toggle("on", state.bgm);
+      $("setBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
       $("setBgm").textContent = state.bgm ? "켜짐" : "꺼짐";
       $("setSfx").classList.toggle("on", state.sfx);
+      $("setSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
     }
@@ -4994,7 +5062,11 @@
     const btn = $("hintNext");
     btn.textContent = canOpen ? `힌트 열기 (${used + 1}/${room.hints.length})` : "힌트를 모두 열었습니다";
     btn.disabled = !canOpen;
-    openModal("hintModal");
+    openModal("hintModal", false);
+    /* '힌트 열기'가 이 시트의 주 동작 — 열 때도 초점을 여기에 둔다(다 열었으면 닫기로).
+       예전에는 첫 버튼인 '닫기'로 초점이 가, 힌트 창을 연 채 Enter를 누르면 닫혀 버렸다. */
+    const hintClose = $("hintModal").querySelector(".modal-actions .btn-ghost");
+    focusModalEl(!btn.disabled ? btn : hintClose);
   }
   function revealHint() {
     const room = currentRoom();
@@ -5184,6 +5256,7 @@
 
   function closeAllModals() {
     document.querySelectorAll(".modal.open").forEach((m) => m.classList.remove("open"));
+    modalReturnFocus = null;
   }
 
   function copyPassword() {
@@ -5378,6 +5451,14 @@
          그 탭이 통째로 먹힌다. */
       pbody.addEventListener("pointerup", clearPuzzleFeedback, true);
       pbody.addEventListener("input", clearPuzzleFeedback, true);
+      /* 연속 오답 잠금 중에는 클릭·키 활성화를 받지 않는다 — 포커스된 보기·입력칸에서 Enter를 눌러
+         잠금을 우회해 답이 제출되던 경로를 캡처 단계에서 막는다 */
+      pbody.addEventListener("click", (e) => {
+        if (pbody.classList.contains("locked")) { e.preventDefault(); e.stopPropagation(); }
+      }, true);
+      pbody.addEventListener("keydown", (e) => {
+        if (pbody.classList.contains("locked") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); }
+      }, true);
     })();
     $("dialogue").addEventListener("click", advanceDialogue);
     $("dialogue").addEventListener("keydown", (e) => {
@@ -5403,9 +5484,9 @@
       m.addEventListener("click", (e) => {
         const c = e.target.closest("[data-close]");
         if (c) { closeModal(m); return; }
-        /* 퍼즐 시트는 바깥(어두운 배경)을 잘못 눌러도 닫지 않는다 — 쓰던 입력이 통째로 사라지지 않게.
+        /* 퍼즐·해설 시트는 바깥(어두운 배경)을 잘못 눌러도 닫지 않는다 — 쓰던 입력·읽던 해설이 통째로 사라지지 않게.
            닫기는 × 버튼·Esc로만 */
-        if (e.target === m && m.id !== "puzzleModal") closeModal(m);
+        if (e.target === m && m.id !== "puzzleModal" && m.id !== "explainModal") closeModal(m);
       });
     });
 
@@ -5414,10 +5495,7 @@
       if (e.key === "Tab") {
         const om = document.querySelector(".modal.open");
         if (om) {
-          const f = Array.prototype.filter.call(
-            om.querySelectorAll('button, input, textarea, select, [tabindex]:not([tabindex="-1"])'),
-            (el) => !el.disabled && el.offsetParent !== null
-          );
+          const f = modalFocusables(om);
           if (f.length) {
             const first = f[0], last = f[f.length - 1];
             if (!om.contains(document.activeElement)) { e.preventDefault(); first.focus(); return; }

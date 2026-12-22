@@ -349,8 +349,15 @@ body.paused .combo-pop{display:none}
   .hud{gap:4px}
 }
 @media (max-height:640px){
+  /* [실플레이 개선] 360×640에서도 타이틀 모드 카드(60초 러시·무한 벨트·함정 러시)를
+     숨기지 않는다 — 숨기면 작은 폰에서 두 모드로 들어갈 길이 아예 없었다.
+     아트만 접고 모드 카드는 압축해 한 화면에 넣는다. */
   .t-art{display:none}
-  .t-modes{display:none}
+  .t-main{padding-top:0}
+  .t-modes{margin-top:8px;gap:6px}
+  .mode-card{padding:7px 9px;border-radius:11px}
+  .mode-card b{font-size:12px}
+  .mode-card span{font-size:9.5px}
 }
 
 /* ==========================================================================
@@ -582,4 +589,16 @@ body.paused .combo-pop{display:none}
   .skey kbd{font-size:10px;padding:1.5px 6px}
   .scard.now .smode{font-size:11.5px}
   .scard.now .stip{font-size:10.5px;padding:7px 9px}
+}
+
+/* [실플레이 개선] 좁은 화면에서 도움말 카드가 세로로 넘쳐 위 제목·아래 [알겠어요]가
+   잘리던 것(index.html .help는 overflow:auto가 없다)을 모달 스크롤로 고친다.
+   짧은 화면에서는 맨 위부터 스크롤(block), 카드가 다 들어가는 화면에서는 기존처럼
+   가운데 정렬(flex)을 유지한다. */
+.help.on{display:block !important;overflow-y:auto !important;overscroll-behavior:contain;
+  padding:12px 12px calc(12px + env(safe-area-inset-bottom)) !important}
+.help-card{margin:0 auto !important}
+@media (min-height:700px){
+  .help.on{display:flex !important;align-items:center !important;justify-content:center !important}
+  .help-card{margin:auto !important}
 }

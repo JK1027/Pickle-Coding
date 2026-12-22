@@ -241,11 +241,16 @@
       w = Math.min(maxW, maxH * ar);
       h = w / ar;
     } else {
+      /* [모바일 세로 풀블리드] 예전에는 maxH*9/16에 묶여 360×640에서 폭 65.6%,
+         390×844에서 90.5%만 차고 좌우에 빈 여백·흰 액자가 생겼다. 이제 세로 화면에서는
+         캔버스가 캐비닛 폭(화면 폭 100%)과 캐비닛 높이를 모두 채운다 — 비율은
+         가용 공간에서 나오는 AR(0.44~1.35)을 그대로 쓴다(768 이상·가로 폰은 기존 규칙). */
       maxW = Math.min(maxW, 560);
-      maxH = maxH - 16;
-      w = Math.min(maxW, maxH * 9 / 16);
+      if (!(maxW > 40) || !(maxH > 40)) return;
+      var mar = clamp(maxW / maxH, 0.44, 1.35);
+      w = Math.min(maxW, maxH * mar);
+      h = w / mar;
       if (!(w > 40)) return;
-      h = w * 16 / 9;
     }
     var wr = $('wrap');
     wr.style.width = w.toFixed(1) + 'px';

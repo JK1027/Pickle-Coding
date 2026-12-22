@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#f6e7cf">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fff3c9'/%3E%3Cpath d='M7 11.5 L16 7 L25 11.5 V20.5 L16 25 L7 20.5 Z' fill='none' stroke='%230f9c86' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M7 11.5 L16 16 L25 11.5 M16 16 V25' fill='none' stroke='%230f9c86' stroke-width='1.4' opacity='.55'/%3E%3Ccircle cx='16' cy='16' r='2.2' fill='%23e0961a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../css/arcade.css?v=3">
-<link rel="stylesheet" href="./park.css?v=11">
-<link rel="stylesheet" href="./css/theme.css?v=28">
+<link rel="stylesheet" href="./park.css?v=12">
+<link rel="stylesheet" href="./css/theme.css?v=29">
 <style>
   /* ================= 세로 아케이드 캐비닛 셸 ================= */
   :root{--zgreen:#2f9fe0;--zpurple:#8f7be8;--zred:#e2576f}
@@ -27,6 +27,11 @@
   .screen[data-screen="play"]{padding:0 6px max(6px,env(safe-area-inset-bottom));min-height:0;overflow:hidden;box-sizing:border-box}
   body.playing .screen[data-screen="play"]{height:100%;flex:1 1 auto}
   .screen[data-screen="play"] .stage{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0;width:100%}
+  /* 모바일 세로 풀블리드 — 플레이 화면 좌우 패딩 제거(노치 안전영역만 남김). park.css 풀블리드 블록과 짝 */
+  @media (max-width:560px){
+    body.playing .screen[data-screen="play"]{padding:env(safe-area-inset-top) env(safe-area-inset-right) max(4px,env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+    .screen[data-screen="play"] .stage{gap:0}
+  }
 
   /* 타이틀 · 인트로 · 클리어 · 리포트 */
   .t-top{display:flex;justify-content:space-between;align-items:center;padding:14px 0 2px;gap:10px;width:100%;max-width:1120px;margin:0 auto}
@@ -396,6 +401,6 @@
 <script src="./js/data.js?v=8"></script>
 <script src="./js/render3d.js?v=5"></script>
 <script src="./js/audio.js?v=8"></script>
-<script src="./js/engine.js?v=97"></script>
+<script src="./js/engine.js?v=98"></script>
 </body>
 </html>

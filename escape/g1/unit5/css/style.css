@@ -1754,6 +1754,9 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
    덮어(겹칩 31,328px²) 조각을 돌릴 수 없었다. 흐름대로 놓아 회전 조작을 먼저 누를 수 있게 한다. */
 @media (max-width: 720px) {
   .gm-verdicts { position: static; padding: 4px 0 6px; background: none; }
+  /* 작도(수직이등분선) — sticky '선 긋기' 줄이 바로 위에 열린 기둥 거리 줄의
+     '기둥 세우기' 버튼을 덮어 누를 수 없었다. 흐름대로 놓아 기둥 줄을 먼저 누르게 한다. */
+  #puzzleBody .construct-stage ~ .puzzle-actions { position: static; padding: 8px 0 2px; background: none; }
 }
 .vol-val { font-family: var(--mono); font-size: 12px; color: var(--amber-bright); min-width: 38px; text-align: right; }
 

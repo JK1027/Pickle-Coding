@@ -3145,7 +3145,19 @@
         done();
         return;
       }
-      if (uiDone) { showFields(); return; }
+      if (uiDone) {
+        /* 수직이등분선(perp)은 선을 그은 뒤에도 ③ 중점에서 기둥까지의 거리를 정해
+           '기둥 세우기'를 눌러야 한다. 여기서 바로 칸을 열면 기둥 없이 "기둥이 섰다"로
+           건너뛰게 되므로, 기둥 줄을 보여 주고 안내만 한다. */
+        if (mode === "perp") {
+          Sound.sfx.wrong();
+          setFeedback(fbBox, "jeongsik", "기둥을 아직 세우지 않았어. 중점에서 기둥까지의 거리를 정하고 ‘기둥 세우기’를 눌러.");
+          const row = body.querySelector(".gm-dial");
+          if (row) { try { row.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (err) {} }
+          return;
+        }
+        showFields(); return;
+      }
       Sound.sfx.wrong();
       setFeedback(fbBox, pz.wrong.who, pz.wrong.text);
     });
@@ -3229,7 +3241,7 @@
               lineG.appendChild(svgEl("line", { x1: mid.x, y1: A.y - 12, x2: mid.x, y2: A.y + 12, class: "gm-squaremark" }));
               offsetRow.classList.remove("hidden");
               /* 좁은 화면에서는 기둥 높이 줄의 '기둥 세우기' 버튼이 접혀 아래로 밀린다 — 새로 열린 줄을 보이게 끌어 올린다 */
-              try { offsetRow.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {}
+              try { offsetRow.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
               Sound.sfx.pen();
               uiDone = true;
               toast("수직이등분선을 그었다 · 이 선 위의 점은 A, B에서 같은 거리", "good");

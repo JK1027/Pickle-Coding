@@ -223,30 +223,59 @@
     if (shellH < 200) shellH = window.innerHeight - 20;
     var used = (hudEl ? hudEl.offsetHeight : 44) + (headEl ? headEl.offsetHeight : 46) +
       (ctlEl ? ctlEl.offsetHeight : 18) + 22 + 44;
-    var ch = Math.max(220, shellH - used);
-    var vw = window.innerWidth;
-    var asp;
-    if (vw >= 1024) asp = clamp(cw / ch, 1.26, 1.72);
-    else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.40 : 0.86;
-    else asp = 0.66;
-    var w = Math.min(cw, vw - 8), h = w / asp;
-    if (h > ch) { h = ch; w = h * asp; }
-    w = Math.max(240, Math.round(w)); h = Math.max(300, Math.round(h));
+    var vw = window.innerWidth, vh = window.innerHeight;
+    /* 모바일 풀블리드: 600px 이하 세로 화면에서는 캔버스가 좌우 여백·흰 액자 없이
+       화면 폭을 그대로 꽉 채우고, 높이는 cabinet의 남은 세로 공간을 모두 쓴다.
+       종전 0.66 고정 비율은 360×640에서 폭 287px(79.7%), 390×844에서 좌우 4px+
+       흰 테두리가 남았다. park.css 풀블리드 규칙과 같은 기준. 768 태블릿·PC
+       와이드(1280×720·1920×945)와 가로로 눕힌 휴대폰 레이아웃은 기존 그대로 둔다. */
+    var fullBleed = vw <= 600 && vh >= vw;
+    var asp, w, h;
+    if (fullBleed) {
+      /* CSS(@media ≤600px 세로)에서 screen 좌우 패딩·cabinet 패딩이 0이고
+         cabinet이 flex:1 1 0이므로, cabinet의 client 크기가 곧 화면에 꽉 찬
+         캔버스 크기다 */
+      w = Math.floor(el.cabinet.clientWidth || vw);
+      h = Math.floor(el.cabinet.clientHeight || 400);
+      asp = w / Math.max(1, h);
+    } else {
+      var ch = Math.max(220, shellH - used);
+      if (vw >= 1024) asp = clamp(cw / ch, 1.26, 1.72);
+      else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.40 : 0.86;
+      else asp = 0.66;
+      w = Math.min(cw, vw - 8), h = w / asp;
+      if (h > ch) { h = ch; w = h * asp; }
+      w = Math.max(240, Math.round(w)); h = Math.max(300, Math.round(h));
+    }
     el.wrap.style.width = w + 'px';
     el.wrap.style.height = h + 'px';
     el.wrap.style.maxWidth = '100%';
 
     var dpr = Math.min(2, window.devicePixelRatio || 1);
-    cv.width = Math.round(w * dpr);
-    cv.height = Math.round(h * dpr);
+    var bw = Math.round(w * dpr), bh = Math.round(h * dpr);
+    /* 같은 크기로 다시 부를 때(relayoutSoon·매 문항 layout) bitmap을 새로 잡지 않는다 */
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     view.w = w; view.h = h; view.dpr = dpr; view.tall = h > w * 1.08;
+    view.full = fullBleed;
     if (tctx) sizeTitle();
     if (S && S.round) {
       S.geom = A.geomOf(view, S.round.scene);
       if (S.round.type === 'reflect') S.hinge = A.hingeAt(S.round.scene, view);
       if (S.round.type === 'nail') S.nailHome = { x: S.geom.area.x + 29, y: S.geom.area.y + S.geom.area.h - 25 };
     }
+  }
+
+  /* 화면 회전·창 크기 변경 직후에는 미디어쿼리·flex 높이가 몇 프레임에 걸쳐
+     정해져 캔버스가 몇 px 작게 잡힐 수 있다 — 다음 프레임과 잠시 뒤에 한 번 더
+     맞춰 캔버스가 남은 공간을 정확히 채우게 한다. */
+  function relayoutSoon() {
+    if (screen !== 'play') return;
+    layout();
+    requestAnimationFrame(function () { if (screen === 'play') layout(); });
+    [120, 360].forEach(function (ms) {
+      setTimeout(function () { if (screen === 'play') layout(); }, ms);
+    });
   }
 
   /* ------------------------------------------------------------------ 시작 */
@@ -403,6 +432,10 @@
     setPrompt(r.prompt);
     if (el.padhint) el.padhint.innerHTML = PADHINT[r.type] || PADHINT.reflect;
     syncAll();
+    /* 안내 문장 줄 수가 바뀌면 cabinet 높이도 같이 바뀐다 — 풀블리드에서는 캔버스가
+       cabinet 높이를 그대로 쓰므로 문항 시작 시점에 한 번 맞춰 둔다(다음 프레임에
+       ResizeObserver/rAF로 늦게 맞춰지면 그사이 좌표가 어긋난다). */
+    if (screen === 'play') layout();
   }
 
   function nextGenerated() {
@@ -1675,11 +1708,39 @@
     el.btn_report_home.addEventListener('click', function () { window.location.href = '../'; });
     if (el.btn_sound) el.btn_sound.textContent = SFX.enabled() ? '🔊' : '🔇';
 
+    /* 화면 회전·창 크기 변경 직후 캔버스 크기를 몇 프레임에 걸쳐 다시 맞춘다 */
     window.addEventListener('resize', function () {
-      if (screen === 'play') layout();
+      if (screen === 'play') relayoutSoon();
+      else if (screen === 'title') { sizeTitle(); requestAnimationFrame(sizeTitle); }
       else sizeTitle();
     });
-    window.addEventListener('orientationchange', function () { setTimeout(layout, 220); });
+    window.addEventListener('orientationchange', function () {
+      setTimeout(function () {
+        if (screen === 'play') relayoutSoon();
+        else if (screen === 'title') sizeTitle();
+      }, 180);
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', function () {
+        if (screen === 'play') relayoutSoon();
+        else if (screen === 'title') sizeTitle();
+      });
+    }
+    /* 전체 화면 캔버스는 cabinet의 남은 높이를 그대로 쓰므로, HUD·프롬프트·하단 조작
+       줄의 높이가 바뀌면(안내 문장 줄 수, 보기 칩 등장, 하트 수) 그 즉시 캔버스를 다시
+       맞춘다 — 안 맞추면 캔버스가 칩 줄 위를 덮거나 아래에 빈틈이 생긴다. */
+    if (window.ResizeObserver) {
+      var ro = new ResizeObserver(function () {
+        if (screen !== 'play') return;
+        if (ro._q) return;
+        ro._q = requestAnimationFrame(function () {
+          ro._q = 0;
+          if (screen === 'play') layout();
+        });
+      });
+      [document.querySelector('.hud'), document.querySelector('.play-head'),
+        document.querySelector('.controls'), el.cabinet].forEach(function (n) { if (n) ro.observe(n); });
+    }
     document.addEventListener('visibilitychange', function () {
       lastTs = 0;
       if (document.hidden && screen === 'play' && S && S.phase === 'run' && !S.paused) openPause();
@@ -1704,7 +1765,7 @@
         combo: S.combo, energy: S.energy, maxEnergy: S.maxEnergy, timeLeft: +S.timeLeft.toFixed(2),
         clock: S.clock, paused: S.paused, plumb: S.plumb, chips: S.round && S.round.choices ? S.round.choices.map(function (c) { return c.t; }) : [],
         boss: S.boss ? { hp: S.boss.hp, max: S.boss.max } : null,
-        view: { w: view.w, h: view.h }
+        view: { w: view.w, h: view.h, full: !!view.full }
       };
     },
     state: function () { return S; },

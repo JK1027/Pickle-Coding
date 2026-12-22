@@ -217,15 +217,30 @@
     if (shellH < 200) shellH = window.innerHeight - 20;
     var used = (hudEl ? hudEl.offsetHeight : 44) + (headEl ? headEl.offsetHeight : 46) +
       (ctlEl ? ctlEl.offsetHeight : 18) + 26;
-    var ch = Math.max(220, shellH - used);
-    var vw = window.innerWidth;
-    var asp;
-    if (vw >= 1024) asp = clamp(cw / ch, 1.26, 1.72);
-    else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.40 : 0.82;
-    else asp = 0.575;
-    var w = Math.min(cw, vw - 8), h = w / asp;
-    if (h > ch) { h = ch; w = h * asp; }
-    w = Math.max(240, Math.round(w)); h = Math.max(300, Math.round(h));
+    var vw = window.innerWidth, vh = window.innerHeight;
+    /* 모바일 풀블리드: 600px 이하 세로 화면에서는 캔버스가 좌우 여백·흰 액자 없이
+       화면 폭을 그대로 꽉 채우고, 높이는 cabinet의 남은 세로 공간을 모두 쓴다.
+       종전 0.575 고정 비율은 360×640에서 폭 283px(78.6%), 390×844에서 좌우 4px+
+       흰 테두리가 남았다. park.css 풀블리드 규칙과 같은 기준. 768 태블릿·PC
+       와이드(1280×720·1920×945)와 가로로 눕힌 휴대폰 레이아웃은 기존 그대로 둔다. */
+    var fullBleed = vw <= 600 && vh >= vw;
+    var asp, w, h;
+    if (fullBleed) {
+      /* CSS(@media ≤600px 세로)에서 screen 좌우 패딩·cabinet 패딩이 0이고
+         cabinet이 flex:1 1 0이므로, cabinet의 client 크기가 곧 화면에 꽉 찬
+         캔버스 크기다 */
+      w = Math.floor(el.cabinet.clientWidth || vw);
+      h = Math.floor(el.cabinet.clientHeight || 400);
+      asp = w / Math.max(1, h);
+    } else {
+      var ch = Math.max(220, shellH - used);
+      if (vw >= 1024) asp = clamp(cw / ch, 1.26, 1.72);
+      else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.40 : 0.82;
+      else asp = 0.575;
+      w = Math.min(cw, vw - 8), h = w / asp;
+      if (h > ch) { h = ch; w = h * asp; }
+      w = Math.max(240, Math.round(w)); h = Math.max(300, Math.round(h));
+    }
     el.wrap.style.width = w + 'px';
     el.wrap.style.height = h + 'px';
     el.wrap.style.maxWidth = '100%';
@@ -235,9 +250,22 @@
     cv.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     view.w = w; view.h = h; view.dpr = dpr; view.tall = h > w * 1.08;
+    view.full = fullBleed;
     B = boardRect(w, h);
     if (tctx) sizeTitle();
     if (S) refreshRects();
+  }
+
+  /* 화면 회전·창 크기 변경 직후에는 미디어쿼리·flex 높이가 몇 프레임에 걸쳐
+     정해져 캔버스가 몇 px 작게 잡힐 수 있다 — 다음 프레임과 잠시 뒤에 한 번 더
+     맞춰 캔버스가 남은 공간을 정확히 채우게 한다. */
+  function relayoutSoon() {
+    if (screen !== 'play') return;
+    layout();
+    requestAnimationFrame(function () { if (screen === 'play') layout(); });
+    [120, 360].forEach(function (ms) {
+      setTimeout(function () { if (screen === 'play') layout(); }, ms);
+    });
   }
 
   function curLayout() {
@@ -1168,7 +1196,9 @@
     A.rr(ctx, kx - L.rail.w * 0.24, knobY - 11, L.rail.w * 0.48, 22, 8); ctx.stroke();
     ctx.restore();
     A.txt(ctx, '고도', kx, L.rail.y - 9, clamp(L.rail.w * 0.16, 8.5, 11), A.SOFT, 800, 'center');
-    if (!S.revealed) S.hit.push({ id: 'rail', x: L.rail.x - 2, y: L.rail.y, w: L.rail.w + 4, h: L.rail.h + 6 });
+    /* 레일 꼭대기(최대 고도)를 눌러도 최댓값에 닿도록 위로 12px을 함께 받는다 —
+       1280×720처럼 세로가 빠듯한 화면에서 맨 위를 누르면 20m가 19m로 떨어지던 것 */
+    if (!S.revealed) S.hit.push({ id: 'rail', x: L.rail.x - 2, y: L.rail.y - 12, w: L.rail.w + 4, h: L.rail.h + 18 });
 
     /* ×√3 버튼 */
     A.drawSqrtBtn(ctx, L.sqrtBtn, { on: S.dsqrt });
@@ -1994,11 +2024,24 @@
     el.btn_report_home.addEventListener('click', function () { window.location.href = '../'; });
     if (el.btn_sound) el.btn_sound.textContent = SFX.enabled() ? '🔊' : '🔇';
 
+    /* 화면 회전·창 크기 변경 직후 캔버스 크기를 몇 프레임에 걸쳐 다시 맞춘다 */
     window.addEventListener('resize', function () {
-      if (screen === 'play') layout();
+      if (screen === 'play') relayoutSoon();
+      else if (screen === 'title') { sizeTitle(); requestAnimationFrame(sizeTitle); }
       else sizeTitle();
     });
-    window.addEventListener('orientationchange', function () { setTimeout(layout, 220); });
+    window.addEventListener('orientationchange', function () {
+      setTimeout(function () {
+        if (screen === 'play') relayoutSoon();
+        else if (screen === 'title') sizeTitle();
+      }, 180);
+    });
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', function () {
+        if (screen === 'play') relayoutSoon();
+        else if (screen === 'title') sizeTitle();
+      });
+    }
     document.addEventListener('visibilitychange', function () {
       lastTs = 0;
       if (document.hidden && screen === 'play' && S && S.phase === 'run' && !S.paused) openPause();
@@ -2025,7 +2068,7 @@
         fireAnim: S.fireAnim ? { t: +S.fireAnim.t.toFixed(2), good: S.fireAnim.good, resolved: S.fireAnim.resolved } : null,
         boss: S.boss ? { hp: S.boss.hp, max: S.boss.max } : null,
         hit: (S.hit || []).map(function (h) { return { id: h.id, i: h.i, x: Math.round(h.x), y: Math.round(h.y), w: Math.round(h.w), h: Math.round(h.h) }; }),
-        view: { w: view.w, h: view.h }, board: B, L: S.L || null,
+        view: { w: view.w, h: view.h, full: !!view.full }, board: B, L: S.L || null,
         step: S.step || null, roundObj: S.round
       };
     },

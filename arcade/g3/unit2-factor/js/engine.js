@@ -267,15 +267,31 @@
     if (shellH < 200) shellH = window.innerHeight - 20;
     var used = (hudEl ? hudEl.offsetHeight : 44) + (headEl ? headEl.offsetHeight : 46) +
       (ctlEl ? ctlEl.offsetHeight : 18) + 26;
-    var ch = Math.max(230, shellH - used);
-    var vw = window.innerWidth;
-    var asp;
-    if (vw >= 1024) asp = clamp(cw / ch, 1.45, 1.90);
-    else if (vw >= 768) asp = (cw / ch > 1.12) ? 1.42 : 0.84;
-    else asp = 0.60;
-    var w = Math.min(cw, vw - 6), h = w / asp;
-    if (h > ch) { h = ch; w = h * asp; }
-    w = Math.max(238, Math.round(w)); h = Math.max(300, Math.round(h));
+    var vw = window.innerWidth, vh = window.innerHeight;
+    /* 모바일 풀블리드: 600px 이하 세로 화면에서는 캔버스가 좌우 여백·흰 액자
+       없이 화면 폭을 그대로 꽉 채우고, 높이는 cabinet의 남은 세로 공간을 모두
+       쓴다. 종전 0.60 고정 비율은 360×640에서 폭 278px(77.2%)로 줄고
+       390×844·412×915에서도 좌우 4px+흰 테두리가 남았다. park.css 풀블리드
+       규칙과 같은 기준. 768 태블릿·PC 와이드(1280×720·1920×945)와 가로로 눕힌
+       휴대폰 레이아웃은 기존 그대로 둔다. */
+    var fullBleed = vw <= 600 && vh >= vw;
+    var asp, w, h;
+    if (fullBleed) {
+      /* CSS(@media ≤600px 세로)에서 cabinet 패딩·화면 좌우 패딩이 0이고
+         cabinet이 flex:1 1 0이므로, cabinet의 client 크기가 곧 화면에 꽉 찬
+         캔버스 크기다 */
+      w = Math.floor(el.cabinet.clientWidth || vw);
+      h = Math.floor(el.cabinet.clientHeight || 400);
+      asp = w / Math.max(1, h);
+    } else {
+      var ch = Math.max(230, shellH - used);
+      if (vw >= 1024) asp = clamp(cw / ch, 1.45, 1.90);
+      else if (vw >= 768) asp = (cw / ch > 1.12) ? 1.42 : 0.84;
+      else asp = 0.60;
+      w = Math.min(cw, vw - 6); h = w / asp;
+      if (h > ch) { h = ch; w = h * asp; }
+      w = Math.max(238, Math.round(w)); h = Math.max(300, Math.round(h));
+    }
 
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     var changed = (w !== view.w || h !== view.h || dpr !== view.dpr);
@@ -289,12 +305,25 @@
 
     view.w = w; view.h = h; view.dpr = dpr;
     view.wide = w / h > 1.12;
+    view.full = fullBleed;
     var u = Math.min(w / 360, h / 560);
     if (view.wide) u *= 1.16;
     view.u = clamp(u, 0.72, 2.2);
 
     if (S && S.task) { if (changed) rebuildGeo(); syncChips(); syncPadHint(); syncSideKeys(); }
     if (screen === 'title') sizeTitle();
+  }
+
+  /* 화면 회전·창 크기 변경 직후에는 미디어쿼리·flex 높이가 몇 프레임에 걸쳐
+     정해져 캔버스가 몇 px 작게 잡힐 수 있다 — 다음 프레임과 잠시 뒤에 한 번 더
+     맞춰 캔버스가 남은 공간을 정확히 채우게 한다. */
+  function relayoutSoon() {
+    if (screen !== 'play') return;
+    layout();
+    requestAnimationFrame(function () { if (screen === 'play') layout(); });
+    [120, 360].forEach(function (ms) {
+      setTimeout(function () { if (screen === 'play') layout(); }, ms);
+    });
   }
 
   function sizeTitle() {
@@ -517,7 +546,9 @@
     var cy = W ? h * 0.24 : h * 0.22;
     st.card = { x: cx, y: cy, w: cw, h: ch, expr: task.ex, glow: 1, shake: 0 };
     var n = task.cards.length;
-    var ow = W ? Math.min(210 * u, w * 0.20) : Math.min(100 * u, w * 0.265);
+    /* 풀블리드(360×740·390×844 등)에서 세 선택지가 좌우 끝까지 닿아 맨 앞 카드의
+       금색 테두리가 화면 가장자리에서 잘리지 않도록 좌우 8px 안전 여백을 남긴다. */
+    var ow = W ? Math.min(210 * u, w * 0.20) : Math.min(100 * u, w * 0.252);
     var oh = W ? Math.min(84 * u, h * 0.135) : Math.min(68 * u, h * 0.105);
     var oy = W ? h * 0.54 : h * 0.515;
     var gap = 8 * u;
@@ -575,8 +606,9 @@
     st.tray = { x: W ? w * 0.43 : w * 0.46, y: W ? h * 0.70 : h * 0.675, w: tw, h: th, active: false };
 
     st.chute = {
-      x: W ? w * 0.80 : w * 0.84, y: W ? h * 0.80 : h * 0.83,
-      w: W ? Math.min(150 * u, w * 0.17) : w * 0.30,
+      /* 풀블리드에서도 오른쪽 끝 부스러기 통이 화면 가장자리에 붙지 않게 3% 여백을 둔다 */
+      x: W ? w * 0.80 : w * 0.82, y: W ? h * 0.80 : h * 0.83,
+      w: W ? Math.min(150 * u, w * 0.17) : w * 0.295,
       h: W ? Math.min(46 * u, h * 0.07) : Math.min(42 * u, h * 0.066),
       label: '부스러기'
     };
@@ -619,7 +651,7 @@
       var crx = W ? w * 0.80 : w * 0.86;
       var yTop = h * 0.025;
       var hookY = h * 0.125;
-      var ow = W ? Math.min(160 * u, w * 0.15) : Math.min(82 * u, w * 0.215);
+      var ow = W ? Math.min(160 * u, w * 0.15) : Math.min(82 * u, w * 0.205);
       var oh = W ? Math.min(42 * u, h * 0.064) : Math.min(40 * u, h * 0.058);
       var oy = W ? h * 0.072 : h * 0.062;
       var ox = W ? w * 0.42 : w * 0.35;
@@ -652,7 +684,9 @@
     }
 
     var cn = task.chips.length;
-    var chw = W ? Math.min(170 * u, w * 0.16) : Math.min(106 * u, w * 0.285);
+    /* 풀블리드에서 세 조각 줄이 화면 폭을 다 채워 놓으면(390×844·360×740 등) 양 끝 조각의
+       금색 테두리가 잘리므로 폭 상한을 조금 낮춰 좌우 여백을 둔다. 768 태블릿 이상은 106u가 먼저 걸려 그대로다. */
+    var chw = W ? Math.min(170 * u, w * 0.16) : Math.min(106 * u, w * 0.272);
     var chh = W ? Math.min(54 * u, h * 0.085) : Math.min(50 * u, h * 0.08);
     var rowDef;
     if (cn <= 3) rowDef = [cn];
@@ -2378,12 +2412,21 @@
     el.cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
     window.addEventListener('keydown', onKey);
+    /* 화면 회전·창 크기 변경 직후 캔버스 크기를 몇 프레임에 걸쳐 다시 맞춘다 */
     window.addEventListener('resize', function () {
-      if (screen === 'play') layout(); else sizeTitle();
+      if (screen === 'play') relayoutSoon();
+      else if (screen === 'title') { sizeTitle(); requestAnimationFrame(sizeTitle); }
+    });
+    window.addEventListener('orientationchange', function () {
+      setTimeout(function () {
+        if (screen === 'play') relayoutSoon();
+        else if (screen === 'title') sizeTitle();
+      }, 180);
     });
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', function () {
-        if (screen === 'play') layout(); else sizeTitle();
+        if (screen === 'play') relayoutSoon();
+        else if (screen === 'title') sizeTitle();
       });
     }
     document.addEventListener('visibilitychange', function () {
@@ -2432,7 +2475,7 @@
         revealLabel: st ? st.revealLabel : ''
       };
     },
-    view: function () { return { w: view.w, h: view.h, u: view.u, wide: view.wide }; },
+    view: function () { return { w: view.w, h: view.h, u: view.u, wide: view.wide, full: !!view.full }; },
     start: function (m, i) { newRun(m || 'campaign', i || 0); },
     answer: function () {
       if (!S || S.phase !== 'run' || !S.st) return false;

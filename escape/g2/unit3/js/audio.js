@@ -10,12 +10,27 @@ const Sound = (() => {
   let bgmVolume = 0.45;
   let bgm = null;
   let unlocked = false;
+  /* 효과음 공통 게인 — 설정 '음량'이 효과음에도 걸린다(0% = 무음, 45% 기준 예전 크기 유지) */
+  let sfxMaster = null;
+  let sfxVol = 0.45;
+  const SFX_BASE = 0.45;
+  function sfxGain() { return Math.max(0, Math.min(1, sfxVol / SFX_BASE)); }
+  function sfxOut() {
+    if (!ctx) return null;
+    if (!sfxMaster) {
+      sfxMaster = ctx.createGain();
+      sfxMaster.gain.value = sfxGain();
+      sfxMaster.connect(ctx.destination);
+    }
+    return sfxMaster;
+  }
 
   function ensureCtx() {
     if (ctx) return ctx;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
+    sfxOut();
     return ctx;
   }
 
@@ -42,7 +57,7 @@ const Sound = (() => {
       node = f;
     }
     node.connect(g);
-    g.connect(ctx.destination);
+    g.connect(sfxOut());
     const t0 = ctx.currentTime + start;
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(gain, t0 + attack);
@@ -65,7 +80,7 @@ const Sound = (() => {
     f.Q.value = q;
     const g = ctx.createGain();
     g.gain.value = gain;
-    src.connect(f); f.connect(g); g.connect(ctx.destination);
+    src.connect(f); f.connect(g); g.connect(sfxOut());
     src.start(ctx.currentTime + start);
   }
 
@@ -80,7 +95,7 @@ const Sound = (() => {
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(gain, t0 + Math.min(0.08, dur * 0.2));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(g); g.connect(ctx.destination);
+    osc.connect(g); g.connect(sfxOut());
     osc.start(t0); osc.stop(t0 + dur + 0.05);
   }
 
@@ -148,7 +163,7 @@ const Sound = (() => {
       g.gain.setValueAtTime(0.0001, t0);
       g.gain.exponentialRampToValueAtTime(0.05, t0 + 0.16);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.0);
-      osc.connect(f); f.connect(g); g.connect(ctx.destination);
+      osc.connect(f); f.connect(g); g.connect(sfxOut());
       osc.start(t0); lfo.start(t0);
       osc.stop(t0 + 1.05); lfo.stop(t0 + 1.05);
       noise(0.03, 0.45, 0.02, 340);
@@ -185,7 +200,7 @@ const Sound = (() => {
       const g = ctx.createGain();
       osc.type = "sawtooth";
       osc.frequency.value = 62;
-      osc.connect(g); g.connect(ctx.destination);
+      osc.connect(g); g.connect(sfxOut());
       g.gain.setValueAtTime(0.0001, t0);
       g.gain.exponentialRampToValueAtTime(0.012, t0 + 0.2);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.4);
@@ -281,10 +296,13 @@ const Sound = (() => {
     setBgm(on) { bgmOn = !!on; if (bgmOn) playBgm(); else stopBgm(); },
     setSfx(on) { sfxOn = !!on; },
     setVolume(v) {
-      bgmVolume = Math.max(0, Math.min(1, v));
+      const nv = Math.max(0, Math.min(1, v));
+      bgmVolume = nv;
+      sfxVol = nv;
+      if (sfxMaster) sfxMaster.gain.value = sfxGain();
       if (bgm && bgmOn) fadeBgm(bgmVolume, 300);
     },
-    get state() { return { bgmOn, sfxOn, bgmVolume }; },
+    get state() { return { bgmOn, sfxOn, bgmVolume, sfxVol }; },
   };
 })();
 

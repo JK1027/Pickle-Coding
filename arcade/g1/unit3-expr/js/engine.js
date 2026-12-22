@@ -963,7 +963,7 @@
   var run = null;     /* 세션 기록 */
   var lastTs = 0, rafId = 0;
 
-  var view = { w: 360, h: 640, dpr: 1, tall: true };
+  var view = { w: 360, h: 640, dpr: 1, tall: true, fill: false };
   /* 검수용 — ?qa=freeze 로 벨트와 라운드 타이머를 멈춘다 (학생 화면에서는 영향 없음) */
   var QA_FREEZE = /[?&]qa=freeze/.test(location.search);
   var QA_SLOW = /[?&]qa=slow/.test(location.search);
@@ -1947,17 +1947,27 @@
   }
   function layout() {
     pausedDirty = true; /* 멈춘 화면이라도 크기가 바뀌면 한 번은 다시 그린다 */
-    var maxW = Math.max(280, fin(document.documentElement.clientWidth, 372) - 12);
+    var vw = fin(window.innerWidth, 372);
+    /* 모바일 세로 풀화면 — 767px 이하 세로 화면에서는 9:16 틀을 풀고
+       남은 가로·세로를 그대로 캔버스로 채운다(좌우 여백 0). 내부 배치는
+       view.fill 모드로 캔버스 비율에 맞는 앵커(ANCH.fill)를 쓴다. */
+    var portrait = fin(document.documentElement.clientHeight, 0) >= vw;
+    var fill = vw < 768 && portrait;
+    var maxW = Math.max(280, fin(document.documentElement.clientWidth, 372) - (fill ? 0 : 12));
     var cw = Math.min(fin(el.cabinet.clientWidth, 0) || 360, maxW);
-    var ch = Math.max(240, (fin(el.cabinet.clientHeight, 0) || 520) - 6);
-    var vw = fin(window.innerWidth, cw);
+    var ch = Math.max(240, (fin(el.cabinet.clientHeight, 0) || 520) - (fill ? 0 : 6));
     var asp;
-    if (vw >= 1024) asp = clamp(cw / ch, 1.28, 1.72);
+    if (fill) asp = clamp(cw / ch, 0.45, 1.6);
+    else if (vw >= 1024) asp = clamp(cw / ch, 1.28, 1.72);
     else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.42 : 0.78;
     else asp = 0.5625;
-    var w = cw, h = w / asp;
-    if (h > ch) { h = ch; w = h * asp; }
-    w = Math.round(fin(w, 360)); h = Math.round(fin(h, 520));
+    var w, h;
+    if (fill) { w = Math.round(cw); h = Math.round(ch); }
+    else {
+      var w0 = cw, h0 = w0 / asp;
+      if (h0 > ch) { h0 = ch; w0 = h0 * asp; }
+      w = Math.round(fin(w0, 360)); h = Math.round(fin(h0, 520));
+    }
     /* 같은 크기로 다시 부르면(전환·라운드 시작마다 layout이 겹친다) 캔버스
        재할당·스타일 쓰기를 건너뛴다 — width 대입은 같은 값이어도 캔버스를 지운다 */
     if (el.wrap.style.width !== w + 'px') el.wrap.style.width = w + 'px';
@@ -1973,10 +1983,12 @@
     var oldW = view.w, oldH = view.h;
     view.w = w; view.h = h; view.dpr = dpr;
     rescaleFx(oldW, oldH, w, h);
-    view.tall = asp < 0.95;
+    view.fill = fill;
+    view.tall = fill ? true : (asp < 0.95);
     /* 배경 매핑을 먼저 확정 — geom()이 그리기 전에도 정확한 좌표를 얻도록 */
+    A.fillMode = fill;
     A.tallMode = view.tall;
-    A.map = A.mapFor(w, h, view.tall);
+    A.map = fill ? A.mapFill(w, h) : A.mapFor(w, h, view.tall);
 
     if (R) layoutRound();
   }
@@ -2744,11 +2756,14 @@
     }
 
     if (R.d.k === 'scale') {
-      var scW = Math.min(G.W * (view.tall ? 0.62 : 0.72), G.H * (view.tall ? 0.46 : 0.52));
+      /* fill(모바일 풀화면)에서는 세로가 짧은 캔버스(360×640 등)에서도
+         저울이 작아지지 않게 가용 폭·높이에 맞춰 키운다 */
+      var scW = view.fill ? Math.min(G.W * 0.62, G.H * 0.62)
+        : Math.min(G.W * (view.tall ? 0.62 : 0.72), G.H * (view.tall ? 0.46 : 0.52));
       /* 리사이즈로 기울기·균형 회복 연출이 중간에 끊기지 않게 상태를 이어받는다 */
       var prevSc = R.scale || {};
       R.scale = {
-        x: G.cx + G.W * (view.tall ? 0.005 : 0.01),
+        x: G.cx + G.W * (view.fill ? -0.02 : (view.tall ? 0.005 : 0.01)),
         y: G.benchY + G.H * 0.03 - scW * 0.30,
         w: scW,
         tilt: prevSc.tilt || 0, tiltV: prevSc.tiltV || 0, flash: prevSc.flash || 0,

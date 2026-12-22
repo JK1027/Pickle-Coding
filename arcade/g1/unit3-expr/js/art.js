@@ -33,13 +33,24 @@
   /* 이미지 공간 앵커 — 배경 그림에서의 위치(0~1) */
   A.ANCH = {
     tall: { counter: 0.585, belt: 0.772, oven: [0.075, 0.285], chef: [0.90, 0.565], boss: [0.245, 0.335] },
-    wide: { counter: 0.606, belt: 0.836, oven: [0.072, 0.375], chef: [0.79, 0.663], boss: [0.175, 0.375] }
+    wide: { counter: 0.606, belt: 0.836, oven: [0.072, 0.375], chef: [0.79, 0.663], boss: [0.175, 0.375] },
+    /* 모바일 세로 풀화면 — 캔버스 비율이 화면마다 달라도(0.68~1.1)
+       캔버스 좌표계(0~1)에 고정한다: 배율·오븐·셰프·벨트·보스가
+       어떤 비율에서도 같은 자리에 상대적으로 앉는다 */
+    fill: { counter: 0.585, belt: 0.80, oven: [0.075, 0.27], chef: [0.88, 0.56], boss: [0.245, 0.37] }
   };
   A.tallMode = false;
+  A.fillMode = false;
   A.map = { s: 1, dx: 0, dy: 0, iw: 1, ih: 1 };
 
-  A.anchor = function () { return A.tallMode ? A.ANCH.tall : A.ANCH.wide; };
+  A.anchor = function () { return A.fillMode ? A.ANCH.fill : (A.tallMode ? A.ANCH.tall : A.ANCH.wide); };
   A.iu = function (u, v) { return { x: A.map.dx + u * A.map.iw * A.map.s, y: A.map.dy + v * A.map.ih * A.map.s }; };
+  /* fill 모드의 좌표계 — u·v가 캔버스 비율(0~1) 그대로 */
+  A.mapFill = function (w, h) {
+    var key = 'fill|' + w + '|' + h;
+    if (!mapFillCache.key || mapFillCache.key !== key) mapFillCache = { key: key, map: { s: 1, dx: 0, dy: 0, iw: w, ih: h } };
+    return mapFillCache.map;
+  };
 
   /* ------------------------------------------------------------ 기본 도형 */
   A.roundRect = function (ctx, x, y, w, h, r) {
@@ -446,6 +457,28 @@
 
   /* 배경 매핑 — 그리기 전에도 좌표를 계산할 수 있게 순수 함수로 분리 */
   var mapCache = { key: '', map: null };
+  var mapFillCache = { key: '', map: null };
+  /* fill 모드 배경 — 이미지는 cover로 채우되 높이 방향 초점을 벨트선에
+     맞춘다(이미지의 벨트 v를 캔버스 벨트 위치에). 캔버스가 짧은 폰에서도
+     작업대·벨트 구간이 화면에 들어온다. */
+  A.mapForFillBg = function (w, h) {
+    if (!isFinite(w) || w <= 0) w = 360;
+    if (!isFinite(h) || h <= 0) h = 640;
+    var im = A.bg.tall;
+    var ok = A.bg.okT;
+    var iw = (ok && im.naturalWidth > 0) ? im.naturalWidth : 1080;
+    var ih = (ok && im.naturalHeight > 0) ? im.naturalHeight : 1920;
+    var key = 'fillbg|' + w + '|' + h + '|' + iw + '|' + ih;
+    if (mapCache.key === key && mapCache.map) return mapCache.map;
+    var s = Math.max(w / iw, h / ih);
+    var dw = iw * s, dh = ih * s;
+    var dx = (w - dw) / 2;
+    dx = Math.min(0, Math.max(w - dw, dx));
+    var dy = A.ANCH.fill.belt * h - A.ANCH.tall.belt * dh;
+    dy = Math.min(0, Math.max(h - dh, dy));
+    mapCache = { key: key, map: { s: s, dx: dx, dy: dy, iw: iw, ih: ih } };
+    return mapCache.map;
+  };
   A.mapFor = function (w, h, useTall) {
     if (!isFinite(w) || w <= 0) w = 360;
     if (!isFinite(h) || h <= 0) h = 640;
@@ -1099,9 +1132,10 @@
     var o = opts || {};
     var pal = moodFor(o.stage, !!o.rm);
     if (ok) {
-      var m = A.mapFor(w, h, useTall);
-      A.map = m;
+      var m = A.fillMode ? A.mapForFillBg(w, h) : A.mapFor(w, h, useTall);
       ctx.drawImage(im, m.dx, m.dy, m.iw * m.s, m.ih * m.s);
+      /* fill 모드에서는 앵커가 캔버스 비율 좌표라 A.map은 정체성으로 둔다 */
+      A.map = A.fillMode ? A.mapFill(w, h) : m;
     } else {
       var fbKey = w + '|' + h;
       if (fbMapCache.key !== fbKey) fbMapCache = { key: fbKey, map: { s: 1, dx: 0, dy: 0, iw: w, ih: h } };
@@ -1117,7 +1151,8 @@
   A.drawTitle = function (ctx, w, h, t) {
     if (!isFinite(w) || w <= 0 || !isFinite(h) || h <= 0) return;
     if (!isFinite(t)) t = 0;
-    var keepMap = A.map, keepTall = A.tallMode;
+    var keepMap = A.map, keepTall = A.tallMode, keepFill = A.fillMode;
+    A.fillMode = false; /* 타이틀 미리보기는 자기 좌표를 쓴다 */
     ctx.clearRect(0, 0, w, h);
     var useTall = h > w * 1.02;
     var c = { x: w * 0.5, y: h * 0.855 };
@@ -1186,7 +1221,7 @@
       ctx.fill();
     }
     ctx.restore();
-    A.map = keepMap; A.tallMode = keepTall;
+    A.map = keepMap; A.tallMode = keepTall; A.fillMode = keepFill;
   };
 
   global.Art3 = A;

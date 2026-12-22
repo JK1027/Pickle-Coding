@@ -136,10 +136,21 @@
       try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); }
     }, 90);
   }
+  /* ‘진행 기록 지우기’ 한 번 더 누르기 예약 상태를 푼다 */
+  function disarmReset() {
+    if (!resetArmed) return;
+    resetArmed = false;
+    clearInterval(resetTick); resetTick = null;
+    clearTimeout(resetTimer); resetTimer = null;
+    const b = $("resetBtn");
+    if (b) b.textContent = "진행 기록 지우기";
+  }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
+    /* 설정을 닫으면 초기화 예약 상태도 함께 푼다 — 다시 열었을 때 한 번에 지워지지 않게 */
+    if (el.id === "settingsModal" && resetArmed) disarmReset();
     if (modalReturnFocus && modalReturnFocus.isConnected && !anyModalOpen()) {
       try { modalReturnFocus.focus({ preventScroll: true }); } catch (e) {}
       modalReturnFocus = null;
@@ -385,14 +396,20 @@
   function syncTitleControls() {
     $("tgBgm").classList.toggle("on", state.bgm);
     $("tgSfx").classList.toggle("on", state.sfx);
+    $("tgBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
+    $("tgSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
     document.querySelectorAll("[data-bright]").forEach((b) => {
-      b.classList.toggle("on", Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01);
+      const on = Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     if ($("setBgm")) {
       $("setBgm").classList.toggle("on", state.bgm);
       $("setBgm").textContent = state.bgm ? "켜짐" : "꺼짐";
+      $("setBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
       $("setSfx").classList.toggle("on", state.sfx);
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
+      $("setSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
       $("setVol").value = Math.round(state.vol * 100);
       if ($("volVal")) $("volVal").textContent = Math.round(state.vol * 100) + "%";
     }
@@ -870,7 +887,8 @@
       const btn = document.createElement("button");
       btn.type = "button";
       const locked = !!(h.need && !hasItem(h.need));
-      const usable = !!(h.need && state.heldItem === h.need && hasItem(h.need));
+      /* 이미 찾아 쓴 곳은 다시 쓸 곳으로 맥박 치지 않는다 */
+      const usable = !!(h.need && !progressFound(h.id) && state.heldItem === h.need && hasItem(h.need));
       btn.className = "hotspot" + (progressFound(h.id) ? " done" : "") + (need.includes(h.id) ? " need" : "")
         + (locked ? " locked" : "") + (usable ? " usable" : "");
       btn.style.left = (ir ? ir.x + h.x / 100 * ir.w : h.x / 100 * box.clientWidth) + "px";
@@ -959,7 +977,7 @@
     document.querySelectorAll(".hotspot").forEach((el) => {
       const room = currentRoom();
       const h = room && room.hotspots.find((x) => x.id === el.dataset.id);
-      if (h && h.need === state.heldItem) el.classList.add("usable");
+      if (h && h.need === state.heldItem && !progressFound(h.id)) el.classList.add("usable");
     });
   }
   function useItemFx(itemId) {
@@ -999,7 +1017,7 @@
     const key = clueIds(room).includes(h.id);
     prog().found[h.id] = true;
     save();
-    if (btn) btn.classList.add("done");
+    if (btn) { btn.classList.add("done"); btn.classList.remove("usable"); }
     if (fresh && h.found) {
       toast((key ? "핵심 단서 기록 · " : "단서 기록 · ") + h.found, key ? "clue" : "");
       Sound.sfx.pen();
@@ -3296,7 +3314,7 @@
     tnote.hidden = kind !== "true";
     tnote.innerHTML = `<div class="tn-kicker">이면 · 아직 인쇄되지 않은 것</div><p>${esc(end.note)}</p>${
       state.traps.length
-        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
+        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}${state.traps.length > 4 ? `<br><span class="dim">… 그 밖에 밟은 함정 ${state.traps.length - 4}개</span>` : ""}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
         : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">끝까지 읽으면, 끝이 있다.</span></div>`
     }`;
 
@@ -3590,9 +3608,11 @@
 
     document.querySelectorAll(".modal").forEach((m) => {
       m.addEventListener("click", (e) => {
-        if (e.target === m) closeModal(m);
-        const c = e.target.closest("[data-close]");
-        if (c) closeModal(m);
+        const c = e.target.closest ? e.target.closest("[data-close]") : null;
+        if (c) { closeModal(m); return; }
+        /* 퍼즐·해설 시트는 바탕(어두운 배경)을 잘못 누르더라도 닫지 않는다 — 적은 값·진행이
+           통째로 사라지지 않게. 닫기는 X 버튼·Esc·버튼으로만 */
+        if (e.target === m && m.id !== "puzzleModal" && m.id !== "explainModal") closeModal(m);
       });
     });
 
@@ -3615,6 +3635,11 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         if (intro.active) { endIntro(true); return; }
+        /* 엔딩 컷신은 Esc로도 건너뛴다 — 닫기 버튼·타이머와 같은 경로 */
+        const cine = $("endCinema");
+        if ($("screen-ending").classList.contains("active") && cine && !cine.hidden && endFilm.finish) {
+          Sound.sfx.click(); endFilm.finish(); return;
+        }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
         if (!$("dialogue").classList.contains("hidden")) {
@@ -3626,8 +3651,11 @@
       }
       if (anyModalOpen()) return;
       if ($("screen-game").classList.contains("active")) {
-        if (e.key === "ArrowRight") goRoom(1);
-        if (e.key === "ArrowLeft") goRoom(-1);
+        /* 대사가 떠 있는 동안에는 화살표로 구역을 넘기지 않는다 — 이야기·해설이 끊기지 않게 */
+        if ($("dialogue").classList.contains("hidden")) {
+          if (e.key === "ArrowRight") goRoom(1);
+          if (e.key === "ArrowLeft") goRoom(-1);
+        }
       }
       if ((e.key === " " || e.key === "Enter") && $("screen-game").classList.contains("active")) {
         const tag = document.activeElement.tagName;

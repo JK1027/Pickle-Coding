@@ -69,8 +69,8 @@
         </div>
 
         <div class="toggles">
-          <button type="button" class="toggle on" id="tgBgm">♪ 배경 음악</button>
-          <button type="button" class="toggle on" id="tgSfx">◈ 효과음</button>
+          <button type="button" class="toggle on" id="tgBgm" aria-pressed="true">♪ 배경 음악</button>
+          <button type="button" class="toggle on" id="tgSfx" aria-pressed="true">◈ 효과음</button>
           <button type="button" class="toggle" id="introReplay">▷ 인트로</button>
         </div>
 
@@ -279,10 +279,10 @@
 
       <div class="settings-block">
         <div class="field-label">화면 밝기</div>
-        <div class="seg small" id="setBrightSeg">
-          <button type="button" data-bright="0.66">어둡게</button>
-          <button type="button" data-bright="0.9">밝게</button>
-          <button type="button" data-bright="1.08">아주 밝게</button>
+        <div class="seg small" id="setBrightSeg" role="group" aria-label="화면 밝기">
+          <button type="button" data-bright="0.66" aria-pressed="false">어둡게</button>
+          <button type="button" data-bright="0.9" aria-pressed="true">밝게</button>
+          <button type="button" data-bright="1.08" aria-pressed="false">아주 밝게</button>
         </div>
       </div>
 
@@ -290,11 +290,11 @@
         <div class="field-label">소리</div>
         <div class="settings-row">
           <span>배경 음악</span>
-          <button type="button" class="toggle" id="setBgm">꺼짐</button>
+          <button type="button" class="toggle" id="setBgm" aria-pressed="false">꺼짐</button>
         </div>
         <div class="settings-row">
           <span>효과음</span>
-          <button type="button" class="toggle" id="setSfx">꺼짐</button>
+          <button type="button" class="toggle" id="setSfx" aria-pressed="false">꺼짐</button>
         </div>
         <div class="settings-row">
           <span>음량</span>
@@ -363,11 +363,11 @@
     <div class="tr-steps" id="trSteps"></div>
   </div>
 
-  <div class="toasts" id="toasts"></div>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 </div>
 
 <script src="./js/data.js?v=12"></script>
 <script src="./js/audio.js?v=3"></script>
-<script src="./js/engine.js?v=28"></script>
+<script src="./js/engine.js?v=29"></script>
 </body>
 </html>

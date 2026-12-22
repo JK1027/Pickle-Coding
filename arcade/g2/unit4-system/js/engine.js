@@ -182,27 +182,54 @@
     var hudEl = document.querySelector('.hud');
     var headEl = document.querySelector('.play-head');
     var ctlEl = document.querySelector('.controls');
+    var vw = window.innerWidth, vh = window.innerHeight;
+    /* 모바일 풀블리드: 600px 이하 세로 화면에서는 캔버스가 좌우 여백·흰 액자 없이
+       화면 폭을 그대로 꽉 채우고, 높이는 cabinet의 남은 세로 공간을 모두 쓴다.
+       종전 0.575 고정 비율은 360×640에서 폭 277px(76.9%)로 줄고 360×740·390×844
+       에서도 좌우 여백과 5~6px 흰 테두리가 남았다. park.css 풀블리드 규칙과 같은 기준.
+       768 태블릿·PC 와이드(1280×720·1920×945) 레이아웃은 그대로 두고, 가로로
+       눕힌 휴대폰은 9:16 세로 띠 대신 와이드 틀로 그린다. */
+    var fullBleed = vw <= 600 && vh >= vw;
     var cw = Math.max(300, el.cabinet.clientWidth || 360);
-    var shellH = shell ? shell.clientHeight : 0;
-    if (shellH < 200) shellH = window.innerHeight - 20;
-    var used = (hudEl ? hudEl.offsetHeight : 44) + (headEl ? headEl.offsetHeight : 46) +
-      (ctlEl ? ctlEl.offsetHeight : 18) + 26;
-    var ch = Math.max(220, shellH - used);
-    var vw = window.innerWidth;
-    var asp;
-    if (vw >= 1024) asp = clamp(cw / ch, 1.26, 1.72);
-    else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.40 : 0.82;
-    else asp = 0.575;
-    var w = Math.min(cw, vw - 8), h = w / asp;
-    if (h > ch) { h = ch; w = h * asp; }
-    w = Math.max(240, Math.round(w)); h = Math.max(300, Math.round(h));
+    var w, h, asp;
+    if (fullBleed) {
+      /* CSS(@media ≤600px 세로)에서 cabinet 패딩·화면 좌우 패딩이 0이므로
+         cabinet의 client 크기가 곧 화면에 꽉 찬 캔버스 크기다 */
+      w = Math.floor(el.cabinet.clientWidth || vw);
+      var cabH = el.cabinet.clientHeight;
+      if (!cabH || cabH < 120) {
+        /* 아직 화면이 열리기 전(숨김 상태)이면 남은 높이로 어림한다 */
+        var shFallback = shell ? shell.clientHeight : 0;
+        if (shFallback < 200) shFallback = vh - 20;
+        var usedFb = (hudEl ? hudEl.offsetHeight : 44) + (headEl ? headEl.offsetHeight : 46) +
+          (ctlEl ? ctlEl.offsetHeight : 18) + 26;
+        cabH = Math.max(220, shFallback - usedFb);
+      }
+      h = Math.floor(cabH);
+      asp = w / h;
+    } else {
+      var shellH = shell ? shell.clientHeight : 0;
+      if (shellH < 200) shellH = window.innerHeight - 20;
+      var used = (hudEl ? hudEl.offsetHeight : 44) + (headEl ? headEl.offsetHeight : 46) +
+        (ctlEl ? ctlEl.offsetHeight : 18) + 26;
+      var ch = Math.max(220, shellH - used);
+      if (vw >= 1024) asp = clamp(cw / ch, 1.26, 1.72);
+      else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.40 : 0.82;
+      else if (vw > vh && vh < 500) asp = (cw / ch > 1.15) ? 1.40 : 0.82;
+      else asp = 0.575;
+      w = Math.min(cw, vw - 8); h = w / asp;
+      if (h > ch) { h = ch; w = h * asp; }
+      w = Math.max(240, Math.round(w)); h = Math.max(300, Math.round(h));
+    }
     el.wrap.style.width = w + 'px';
     el.wrap.style.height = h + 'px';
     el.wrap.style.maxWidth = '100%';
 
     var dpr = Math.min(2, window.devicePixelRatio || 1);
-    el.cv.width = Math.round(w * dpr);
-    el.cv.height = Math.round(h * dpr);
+    var pxW = Math.round(w * dpr), pxH = Math.round(h * dpr);
+    /* 크기가 그대로면 캔버스를 다시 잡지 않는다(다시 잡으면 캔버스가 지워져 한 프레임 깜빡임) */
+    if (el.cv.width !== pxW) el.cv.width = pxW;
+    if (el.cv.height !== pxH) el.cv.height = pxH;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     view.w = w; view.h = h; view.dpr = dpr; view.tall = h > w * 1.08;
     B = boardRect(w, h);
@@ -358,7 +385,11 @@
       setPrompt('남은 해를 <b>교점</b>에 찍어 봉인하세요');
     }
     syncHud(); syncSide(); syncChips();
-    if (screen === 'play') requestAnimationFrame(layout);
+    if (screen === 'play') {
+      requestAnimationFrame(layout);
+      /* 상태 칩·하트 수처럼 동기화 직후에 높이가 정해지는 DOM을 반영해 한 번 더 맞춘다 */
+      setTimeout(function () { if (screen === 'play') layout(); }, 160);
+    }
   }
 
   function idxOfOk(opts) {
@@ -1809,11 +1840,42 @@
     el.btn_report_home.addEventListener('click', function () { window.location.href = '../'; });
     if (el.btn_sound) el.btn_sound.textContent = SFX.enabled() ? '🔊' : '🔇';
 
+    /* 화면 회전·창 크기 변경 직후에는 미디어쿼리·flex 높이가 몇 프레임에 걸쳐
+       정해져 캔버스가 몇 px 작게 잡힐 수 있다 — 다음 프레임과 잠시 뒤에 한 번 더
+       맞춰 캔버스가 남은 공간을 정확히 채우게 한다. */
+    function relayoutSoon() {
+      if (screen !== 'play') return;
+      layout();
+      requestAnimationFrame(function () { if (screen === 'play') layout(); });
+      [120, 360].forEach(function (ms) {
+        setTimeout(function () { if (screen === 'play') layout(); }, ms);
+      });
+    }
     window.addEventListener('resize', function () {
-      if (screen === 'play') layout();
+      if (screen === 'play') relayoutSoon();
+      else if (screen === 'title') { sizeTitle(); paintTitle(); requestAnimationFrame(sizeTitle); }
       else sizeTitle();
     });
-    window.addEventListener('orientationchange', function () { setTimeout(layout, 220); });
+    window.addEventListener('orientationchange', function () {
+      setTimeout(function () {
+        if (screen === 'play') relayoutSoon();
+        else if (screen === 'title') sizeTitle();
+      }, 160);
+    });
+    /* 전체 화면 캔버스는 cabinet의 남은 높이를 그대로 쓰므로, HUD·프롬프트·하단 조작
+       줄의 높이가 바뀌면(하트 수, 프롬프트 줄 수, 칩 구성) 그 즉시 캔버스를 다시 맞춘다. */
+    if (window.ResizeObserver) {
+      var ro = new ResizeObserver(function () {
+        if (screen !== 'play') return;
+        if (ro._q) return;
+        ro._q = requestAnimationFrame(function () {
+          ro._q = 0;
+          if (screen === 'play') layout();
+        });
+      });
+      [document.querySelector('.hud'), document.querySelector('.play-head'),
+        document.querySelector('.controls'), el.cabinet].forEach(function (n) { if (n) ro.observe(n); });
+    }
     document.addEventListener('visibilitychange', function () {
       lastTs = 0;
       if (document.hidden && screen === 'play' && S && S.phase === 'run' && !S.paused) openPause();

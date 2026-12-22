@@ -155,24 +155,46 @@
     box.appendChild(el);
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, ms);
   }
-  function openModal(id) {
+  let modalReturnFocus = null; /* 모달을 열기 전 초점이 있던 자리 — 닫을 때 그 버튼으로 돌려놓는다 */
+  /* 모달 안에서 Tab으로 이동할 수 있는 보이는 칸들 (초점 잠금·순환에 쓴다) */
+  function modalFocusables(m) {
+    return [...m.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')].filter(
+      (el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden"
+    );
+  }
+  function focusModalEl(el) {
+    if (!el) return;
+    setTimeout(() => {
+      if (!el.isConnected || el.disabled) return;
+      try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) {} }
+    }, 90);
+  }
+  function openModal(id, focusOverride) {
     const m = $(id);
     if (!m) return;
+    /* 모달을 열기 전에 초점이 있던 버튼(단서·설정·장치 등)을 기억해 둔다 */
+    if (!anyModalOpen()) {
+      const ae = document.activeElement;
+      modalReturnFocus = ae && ae !== document.body && !(ae.closest && ae.closest(".modal")) ? ae : null;
+    }
     m.classList.add("open");
     Sound.sfx.open();
     /* 장치(퍼즐)는 정답 보기에 초점을 두지 않는다 — Enter 한 번에 보기가 골라지면 안 된다.
        입력 칸이 있으면 그 칸, 없으면 카드 자체에 초점을 둔다. 그 밖의 창은 첫 버튼. */
     const card = m.querySelector(".modal-card");
-    let focusable = m.querySelector("input");
+    let focusable;
+    if (focusOverride === false) focusable = null;
+    else if (focusOverride && focusOverride.focus) focusable = focusOverride;
+    else focusable = m.querySelector("input:not([disabled])");
     /* 격자 퍼즐은 점을 눌러 찍는 것이 기본이라, 첫 칸에 초점을 두면 휴대폰 자판이
        올라와 격자를 가린다. 이때는 카드에만 초점을 둔다. */
     if (focusable && m.id === "puzzleModal" && m.querySelector(".cg-stage")) focusable = null;
-    if (!focusable) {
+    if (!focusable && focusOverride !== false) {
       if (m.id === "puzzleModal") {
         focusable = card;
         if (card && !card.hasAttribute("tabindex")) card.setAttribute("tabindex", "-1");
       } else {
-        focusable = m.querySelector("button:not(.close-x)");
+        focusable = m.querySelector("button:not(.close-x):not([disabled])");
       }
     }
     m.scrollTop = 0;
@@ -192,6 +214,20 @@
     /* 설정을 닫으면 '한 번 더 누르면 지워짐' 상태도 풀어 둔다 — 다시 열었을 때 예약 상태로 남지 않게 */
     if (el.id === "settingsModal" && resetArmed) disarmReset();
     if (el.id === "explainModal") afterExplanationClosed();
+    /* 모달을 닫으면 열기 전 초점 자리로 되돌린다 — 키보드로 놀 때 길을 잃지 않게.
+       그 자리가 사라졌거나 다른 화면으로 넘어갔으면 초점을 옮기지 않는다 */
+    if (!document.querySelector(".modal.open") && modalReturnFocus) {
+      const back = modalReturnFocus;
+      modalReturnFocus = null;
+      setTimeout(() => {
+        if (document.querySelector(".modal.open")) return;
+        const sc = back.closest && back.closest(".screen");
+        if (sc && !sc.classList.contains("active")) return;
+        if (back.isConnected && !back.disabled && back.getClientRects().length && getComputedStyle(back).visibility !== "hidden") {
+          try { back.focus({ preventScroll: true }); } catch (e) { try { back.focus(); } catch (e2) {} }
+        }
+      }, 0);
+    }
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
   function stageData(n = state.stage) { return GAME.stages[n]; }
@@ -420,14 +456,20 @@
   }
   function syncTitleControls() {
     $("tgBgm").classList.toggle("on", state.bgm);
+    $("tgBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
     $("tgSfx").classList.toggle("on", state.sfx);
+    $("tgSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
     document.querySelectorAll("[data-bright]").forEach((b) => {
-      b.classList.toggle("on", Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01);
+      const on = Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     if ($("setBgm")) {
       $("setBgm").classList.toggle("on", state.bgm);
+      $("setBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
       $("setBgm").textContent = state.bgm ? "켜짐" : "꺼짐";
       $("setSfx").classList.toggle("on", state.sfx);
+      $("setSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
       if ($("setVolVal")) $("setVolVal").textContent = Math.round(state.vol * 100) + "%";
@@ -2989,7 +3031,12 @@
     const btn = $("hintNext");
     btn.textContent = canOpen ? `단서 열기 (${used + 1}/${room.hints.length})` : "단서를 모두 열었습니다";
     btn.disabled = !canOpen;
-    openModal("hintModal");
+    openModal("hintModal", false);
+    /* '단서 열기'가 이 시트의 주 동작 — 열 때도, 단서를 더 열 때도 초점을 여기에 둔다.
+       (예전에는 첫 버튼인 '닫기'로 초점이 가, 단서 창을 연 채 Enter를 누르면 닫혀 버렸다.)
+       다 열어 버리면 버튼이 잠기므로 닫기로 옮긴다. */
+    const hintClose = $("hintModal").querySelector(".modal-actions .btn-ghost");
+    focusModalEl(!btn.disabled ? btn : hintClose);
   }
   function revealHint() {
     const room = currentRoom();
@@ -3439,6 +3486,22 @@
     });
 
     document.addEventListener("keydown", (e) => {
+      /* 모달이 열려 있으면 Tab 초점을 모달 안에서만 돌게 한다 — 가려진 핫스팟·HUD 버튼으로
+         빠져나가 Enter로 눌리던 문제를 막는다. 모달 밖에 초점이 있으면 안쪽 첫 칸으로 들인다 */
+      if (e.key === "Tab") {
+        const open = document.querySelector(".modal.open");
+        if (open) {
+          const list = modalFocusables(open);
+          if (list.length) {
+            const first = list[0], last = list[list.length - 1];
+            const cur = document.activeElement;
+            if (!open.contains(cur)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
+            if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
+            else if (e.shiftKey && cur === first) { e.preventDefault(); last.focus(); }
+          }
+        }
+        return;
+      }
       if (e.key === "Escape") {
         if (intro.active) { endIntro(true); return; }
         const open = document.querySelector(".modal.open");

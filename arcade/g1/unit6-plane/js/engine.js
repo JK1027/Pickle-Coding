@@ -253,27 +253,51 @@
   /* ---------------------------------------------------------------- 레이아웃 */
   function layout() {
     var oldCx = view.cx, oldCy = view.cy, oldRx = view.rx, oldRy = view.ry, oldU = view.u;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    /* 모바일 풀블리드: 600px 이하 세로 화면에서는 캔버스가 좌우 여백·흰 액자
+       없이 화면 폭을 그대로 꽉 채우고, 높이는 cabinet의 남은 세로 공간을 모두
+       쓴다. 종전 9:16 고정은 360×640에서 폭 297px(82.5%)로 줄고 390×844에서도
+       좌우 6px+흰 테두리 7px이 남았다. HUD·프롬프트·하단 안내만 좌우 6px씩
+       안쪽으로 들여 가장자리 버튼이 화면 끝에 붙지 않게 한다.
+       768 태블릿·PC 와이드 레이아웃은 그대로다(park.css 풀블리드 규칙과 같은 기준). */
+    var fullBleed = vw <= 600 && vh >= vw;
     var maxW = Math.max(280, document.documentElement.clientWidth - 12);
     var cw = Math.min(el.cabinet.clientWidth || 360, maxW);
     var ch = (el.cabinet.clientHeight || 520) - 8;
-    var vw = window.innerWidth;
-    var asp;
-    if (vw >= 1024) {
-      asp = clamp(cw / ch, 1.30, 1.70);
-    } else if (vw >= 768) {
-      asp = cw / ch > 1.15 ? 1.45 : 0.80;
-    } else if (vw > window.innerHeight && window.innerHeight < 500) {
-      /* 휴대폰 가로 — 9:16 세로 띠가 140px로 쪼그라들지 않게 와이드로 */
-      asp = cw / ch > 1.15 ? 1.45 : 0.80;
+    var asp, w, h;
+    if (fullBleed) {
+      /* CSS(park.css @media ≤600px 세로)에서 cabinet 패딩·화면 좌우 패딩이 0이므로
+         cabinet의 client 크기가 곧 화면에 꽉 찬 캔버스 크기다 */
+      w = Math.floor(el.cabinet.clientWidth || vw);
+      h = Math.floor(el.cabinet.clientHeight || 520);
+      asp = w / h;
     } else {
-      asp = 0.5625;
+      if (vw >= 1024) {
+        asp = clamp(cw / ch, 1.30, 1.70);
+      } else if (vw >= 768) {
+        asp = cw / ch > 1.15 ? 1.45 : 0.80;
+      } else if (vw > vh && vh < 500) {
+        /* 휴대폰 가로 — 9:16 세로 띠가 140px로 쪼그라들지 않게 와이드로 */
+        asp = cw / ch > 1.15 ? 1.45 : 0.80;
+      } else {
+        asp = 0.5625;
+      }
+      w = cw; h = w / asp;
+      if (h > ch) { h = ch; w = h * asp; }
+      w = Math.round(w); h = Math.round(h);
     }
-    var w = cw, h = w / asp;
-    if (h > ch) { h = ch; w = h * asp; }
-    w = Math.round(w); h = Math.round(h);
     el.wrap.style.width = w + 'px';
     el.wrap.style.height = h + 'px';
     el.wrap.style.maxWidth = '100%';
+    /* 풀블리드일 때만 HUD·프롬프트·하단 안내를 캔버스 폭에서 좌우 6px씩 들인다.
+       그 밖의 화면(태블릿·PC·가로 휴대폰)에서는 종전처럼 100% 폭을 쓴다. */
+    var chromeW = fullBleed ? Math.max(0, w - 12) : '';
+    var hudBox = document.querySelector('.screen[data-screen="play"] .hud');
+    var headBox = document.querySelector('.screen[data-screen="play"] .play-head');
+    var ctrlBox = el.cabinet ? document.getElementById('controls') : null;
+    if (hudBox) hudBox.style.width = chromeW === '' ? '' : chromeW + 'px';
+    if (headBox) headBox.style.width = chromeW === '' ? '' : chromeW + 'px';
+    if (ctrlBox) ctrlBox.style.width = chromeW === '' ? '' : chromeW + 'px';
 
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     el.cv.width = Math.round(w * dpr);
@@ -281,6 +305,7 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     view.w = w; view.h = h; view.dpr = dpr;
+    view.full = fullBleed;
     view.tall = asp < 0.9;
     view.cx = w / 2;
     view.cy = view.tall ? h * 0.435 : h * 0.525;
@@ -627,6 +652,7 @@
     var p = S.player;
     var D = view.u * 0.36;
     var safeD = view.u * 0.33;
+    var padX = view.u * 0.16, padTop = view.u * 0.36, padBot = view.u * 0.12;
     var ox = plot.x - view.cx, oy = plot.y - view.cy;
     var outA = Math.atan2(oy, ox);          /* 쉘터 바깥쪽 방향 */
     var cands = [outA];
@@ -636,6 +662,9 @@
       var nx = plot.x + Math.cos(cands[c]) * D, ny = plot.y + Math.sin(cands[c]) * D;
       var ex = (nx - view.cx) / view.rx, ey = (ny - view.cy) / view.ry;
       if (Math.hypot(ex, ey) > 1.02) continue;                       /* 필드 밖 */
+      /* 캔버스 가장자리 — 좌우 감시탑 터(±0.74rx)를 지으면 바깥쪽 후보가 캔버스
+         끝(x≈0)에 걸려 캐릭터가 반쯤 잘렸다. 캐릭터 폭·높이만큼 여유를 둔다. */
+      if (nx < padX || nx > view.w - padX || ny < padTop || ny > view.h - padBot) continue;
       if (Math.hypot(nx - view.cx, ny - view.cy) < view.u * 0.62) continue;  /* 쉘터 바닥 위 */
       var minOther = 1e9;
       for (var k = 0; k < S.plots.length; k++) {
@@ -654,6 +683,8 @@
       var limitY = view.cy + view.ry * 0.98;
       p.y = Math.min(p.y + D, limitY);
       if (p.y === limitY) p.x = Math.max(view.cx - view.rx * 0.96, Math.min(view.cx + view.rx * 0.96, p.x));
+      p.x = clamp(p.x, padX, view.w - padX);
+      p.y = clamp(p.y, padTop, view.h - padBot);
     }
     p.vx = 0; p.vy = 0; p.target = null;
   }
@@ -2649,12 +2680,28 @@
     /* 창이 비활성화되면(Alt+Tab) keyup을 놓칠 수 있어 눌린 이동 키를 비운다 */
     window.addEventListener('blur', function () { if (S) S.keys = {}; });
 
+    /* 화면 회전·창 크기 변경 직후에는 미디어쿼리·flex 높이가 몇 프레임에 걸쳐
+       정해져 캔버스가 몇 px 작게 잡힐 수 있다 — 다음 프레임과 잠시 뒤에 한 번 더
+       맞춰 캔버스 높이가 남은 공간을 정확히 채우게 한다. */
+    function relayoutSoon() {
+      if (screen !== 'play') return;
+      layout();
+      requestAnimationFrame(function () { if (screen === 'play') layout(); });
+      [120, 360].forEach(function (ms) {
+        setTimeout(function () { if (screen === 'play') layout(); }, ms);
+      });
+    }
     window.addEventListener('resize', function () {
-      if (screen === 'play') layout();
-      else if (screen === 'title') sizeTitle();
+      if (screen === 'play') relayoutSoon();
+      else if (screen === 'title') {
+        sizeTitle();
+        requestAnimationFrame(sizeTitle);
+      }
     });
     window.addEventListener('orientationchange', function () {
-      setTimeout(function () { if (screen === 'play') layout(); }, 260);
+      setTimeout(function () {
+        if (screen === 'play') relayoutSoon();
+      }, 260);
     });
 
     sizeTitle();

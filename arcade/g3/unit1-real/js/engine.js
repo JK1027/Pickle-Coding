@@ -173,21 +173,37 @@
     var cw = Math.max(300, el.cabinet ? el.cabinet.clientWidth : 360);
     var shellH = shell ? shell.clientHeight : 0;
     if (shellH < 200) shellH = window.innerHeight - 20;
-    var vw = window.innerWidth;
-    /* 도구 칩이 없는 문항(값 카드 등)과 있는 문항 사이에 캔버스 높이가 울퉁풍 날지 않게
-       조작 영역은 칩 한 줄 높이를 늘 비워 둔다 */
-    var ctlMin = vw >= 768 ? 67 : 57;
-    var clH = ctlEl ? ctlEl.offsetHeight : 18;
-    var used = (hudEl ? hudEl.offsetHeight : 44) + (headEl ? headEl.offsetHeight : 46) +
-      Math.max(clH, ctlMin) + 26;
-    var ch = Math.max(230, shellH - used);
-    var asp;
-    if (vw >= 1024) asp = clamp(cw / ch, 1.45, 1.90);
-    else if (vw >= 768) asp = (cw / ch > 1.12) ? 1.42 : 0.84;
-    else asp = 0.60;
-    var w = Math.min(cw, vw - 6), h = w / asp;
-    if (h > ch) { h = ch; w = h * asp; }
-    w = Math.max(238, Math.round(w)); h = Math.max(300, Math.round(h));
+    var vw = window.innerWidth, vh = window.innerHeight;
+    /* 모바일 풀블리드: 600px 이하 세로 화면에서는 캔버스가 좌우 여백·흰 액자
+       없이 화면 폭을 그대로 꽉 채우고, 높이는 cabinet의 남은 세로 공간을 모두
+       쓴다. 종전 0.60 고정 비율은 360×640에서 폭 288px(80.0%)로 줄고
+       390×844·412×915에서도 좌우 4px+흰 테두리가 남았다. park.css 풀블리드
+       규칙과 같은 기준. 768 태블릿·PC 와이드(1280×720·1920×945)와 가로로 눕힌
+       휴대폰 레이아웃은 기존 그대로 둔다. */
+    var fullBleed = vw <= 600 && vh >= vw;
+    var asp, w, h;
+    if (fullBleed) {
+      /* CSS(@media ≤600px 세로)에서 cabinet 패딩·화면 좌우 패딩이 0이고
+         cabinet이 flex:1 1 0이므로, cabinet의 client 크기가 곧 화면에 꽉 찬
+         캔버스 크기다 */
+      w = Math.floor(el.cabinet.clientWidth || vw);
+      h = Math.floor(el.cabinet.clientHeight || 400);
+      asp = w / Math.max(1, h);
+    } else {
+      /* 도구 칩이 없는 문항(값 카드 등)과 있는 문항 사이에 캔버스 높이가 울퉁풍 날지 않게
+         조작 영역은 칩 한 줄 높이를 늘 비워 둔다 */
+      var ctlMin = vw >= 768 ? 67 : 57;
+      var clH = ctlEl ? ctlEl.offsetHeight : 18;
+      var used = (hudEl ? hudEl.offsetHeight : 44) + (headEl ? headEl.offsetHeight : 46) +
+        Math.max(clH, ctlMin) + 26;
+      var ch = Math.max(230, shellH - used);
+      if (vw >= 1024) asp = clamp(cw / ch, 1.45, 1.90);
+      else if (vw >= 768) asp = (cw / ch > 1.12) ? 1.42 : 0.84;
+      else asp = 0.60;
+      w = Math.min(cw, vw - 6); h = w / asp;
+      if (h > ch) { h = ch; w = h * asp; }
+      w = Math.max(238, Math.round(w)); h = Math.max(300, Math.round(h));
+    }
 
     el.wrap.style.width = w + 'px';
     el.wrap.style.height = h + 'px';
@@ -200,6 +216,7 @@
 
     view.w = w; view.h = h; view.dpr = dpr;
     view.wide = w / h > 1.12;
+    view.full = fullBleed;
     var u = Math.min(w / 360, h / 560);
     if (view.wide) u *= 1.16;
     view.u = clamp(u, 0.72, 2.2);
@@ -214,9 +231,25 @@
     B.cardY = B.belt.y - 8 * view.u - B.cardH / 2;
 
     var key = w + 'x' + h;
-    if (bgKey !== key) { bgCanvas = A.paintBackground(w, h); bgKey = key; }
-    if (S && S.phase) rebuildGeo();
+    if (bgKey !== key) {
+      bgCanvas = A.paintBackground(w, h); bgKey = key;
+      /* 크기가 실제로 바뀐 경우에만 지형을 새 크기로 다시 만든다 — 같은 크기로
+         여러 번 불리는 relayoutSoon이 진행 중인 선택·파편 상태를 지우지 않게 */
+      if (S && S.phase) rebuildGeo();
+    }
     if (screen === 'title') sizeTitle();
+  }
+
+  /* 화면 회전·창 크기 변경 직후에는 미디어쿼리·flex 높이가 몇 프레임에 걸쳐
+     정해져 캔버스가 몇 px 작게 잡힐 수 있다 — 다음 프레임과 잠시 뒤에 한 번 더
+     맞춰 캔버스가 남은 공간을 정확히 채우게 한다. */
+  function relayoutSoon() {
+    if (screen !== 'play') return;
+    layout();
+    requestAnimationFrame(function () { if (screen === 'play') layout(); });
+    [120, 360].forEach(function (ms) {
+      setTimeout(function () { if (screen === 'play') layout(); }, ms);
+    });
   }
 
   function sizeTitle() {
@@ -1037,6 +1070,10 @@
     } else {
       it.state = 'sel';
       it.drag = false;
+      /* 잘못 넣은 카드는 제자리로 돌아온다 — 그대로 두면 틀린 칸 위에
+         남아 다음 카드를 넣으려고 칸을 탭할 때 그 카드가 먼저 잡혀
+         같은 오답이 반복된다 */
+      it.x = it.ox; it.y = it.oy;
       var where = it.bin === 'irr' ? '무리수' : '유리수';
       wrongOutcome({ code: 'irrational-misclass', note: '이 카드는 ' + where + ' 칸이에요. ' + (it.note || '') }, it.label);
       SFX.play('cartBack');
@@ -1178,7 +1215,13 @@
       } else {
         toast('다음 카드를 드릴로 채굴하세요');
       }
-      setTimeout(function () { st.shards = []; }, 700);
+      /* 남은 파편은 바로 흐려지게 해 다른 카드를 채굴하는 사이 잔여 파편을
+         잘못 탭하지 않게 하고, 700ms 뒤 정리도 그 사이 새로 뜬 파편 목록을
+         지우지 않도록 목록 참조를 확인한다(빠른 연속 채굴 시 다음 카드의
+         파편이 곧바로 사라지던 문제). */
+      st.shards.forEach(function (o) { if (o !== sh) o.state = 'fade'; });
+      var shardArr = st.shards;
+      setTimeout(function () { if (st.shards === shardArr) st.shards = []; }, 700);
     }
   }
 
@@ -2552,12 +2595,21 @@
     el.cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
     window.addEventListener('keydown', onKey);
+    /* 화면 회전·창 크기 변경 직후 캔버스 크기를 몇 프레임에 걸쳐 다시 맞춘다 */
     window.addEventListener('resize', function () {
-      if (screen === 'play') layout(); else sizeTitle();
+      if (screen === 'play') relayoutSoon();
+      else if (screen === 'title') { sizeTitle(); requestAnimationFrame(sizeTitle); }
+    });
+    window.addEventListener('orientationchange', function () {
+      setTimeout(function () {
+        if (screen === 'play') relayoutSoon();
+        else if (screen === 'title') sizeTitle();
+      }, 180);
     });
     if (window.visualViewport) {
       window.visualViewport.addEventListener('resize', function () {
-        if (screen === 'play') layout(); else sizeTitle();
+        if (screen === 'play') relayoutSoon();
+        else if (screen === 'title') sizeTitle();
       });
     }
     document.addEventListener('visibilitychange', function () {

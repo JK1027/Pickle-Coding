@@ -47,6 +47,7 @@
   let resetTick = null;
   let pendingLockTimer = null;   /* 세 번 연속 오답 뒤 1.5초 뒤에 뜨는 잠금 예약 — 정답·닫기 때 취소한다 */
   let lockTimer = null;
+  let modalReturnFocus = null;   /* 모달을 열기 전에 보던 버튼 — 닫을 때 그 자리로 초점을 돌려준다 */
   const tr = { timers: [] };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
@@ -106,17 +107,44 @@
     box.appendChild(el);
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2800);
   }
+  /* 모달 안에서 Tab으로 이동할 수 있는 보이는 칸들 (초점 잠금·순환에 쓴다) */
+  function modalFocusables(m) {
+    return [...m.querySelectorAll('a[href], button, input, select, textarea, [tabindex]')].filter(
+      (el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden"
+    );
+  }
+  /* ‘진행 기록 지우기’ 한 번 더 누르기 예약 상태를 푼다 */
+  function disarmReset() {
+    if (!resetArmed && !resetTimer && !resetTick) { const b0 = $("resetBtn"); if (b0 && b0.textContent !== "진행 기록 지우기") b0.textContent = "진행 기록 지우기"; return; }
+    resetArmed = false;
+    clearInterval(resetTick); resetTick = null;
+    clearTimeout(resetTimer); resetTimer = null;
+    const b = $("resetBtn");
+    if (b) b.textContent = "진행 기록 지우기";
+  }
   function openModal(id) {
     const m = $(id);
     if (!m) return;
+    /* 모달을 열기 전에 보던 버튼을 기억한다 — 닫을 때 그 자리로 초점을 돌려준다 */
+    if (!anyModalOpen() && document.activeElement && document.activeElement !== document.body) modalReturnFocus = document.activeElement;
     /* 같은 DOM을 다시 쓰는 모달 — 이전에 열었을 때 내려 둔 스크롤이 남으면
        다음 퍼즐·해설이 제목과 지문을 지나친 채로 열린다. 열 때마다 맨 위부터 보여 준다. */
     const card = m.querySelector(".modal-card");
     if (card) card.scrollTop = 0;
     m.classList.add("open");
     Sound.sfx.open();
-    const focusable = m.querySelector("input, button:not(.close-x)");
-    if (focusable) setTimeout(() => { try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); } }, 90);
+    /* 힌트 시트는 ‘힌트 열기’부터, 그 밖에는 첫 입력·버튼. 시트가 나타나는 transition(visibility .28s)
+       동안에는 focus()가 조용히 실패할 수 있어 실제로 보이게 될 때까지 몇 번 다시 시도한다 */
+    const preferred = id === "hintModal" ? m.querySelector("#hintNext:not([disabled])") : null;
+    const focusable = preferred || m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
+    const tryFocus = (tries = 0) => {
+      if (!focusable || !focusable.isConnected || !m.classList.contains("open")) return;
+      if (document.activeElement === focusable) return;
+      const ready = focusable.getClientRects().length > 0 && getComputedStyle(focusable).visibility !== "hidden";
+      if (ready) { try { focusable.focus({ preventScroll: true }); } catch (e) { try { focusable.focus(); } catch (e2) {} } }
+      if (document.activeElement !== focusable && tries < 8) setTimeout(() => tryFocus(tries + 1), 60);
+    };
+    if (focusable) setTimeout(() => tryFocus(0), 90);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
@@ -127,6 +155,14 @@
          다시 열자마자 잠금이 뒤늦게 떠 새 퍼즐을 막지 않게 */
       clearTimeout(pendingLockTimer); pendingLockTimer = null;
       stopLock();
+    }
+    /* 설정을 닫으면 초기화 예약 상태도 함께 푼다 — 다시 열었을 때 한 번에 지워지지 않게 */
+    if (el.id === "settingsModal") disarmReset();
+    /* 열기 전에 보던 자리로 초점을 돌려준다 — 키보드로 조작하던 사람이 길을 잃지 않게 */
+    const back = modalReturnFocus;
+    modalReturnFocus = null;
+    if (back && back.isConnected && back.getClientRects().length > 0 && !anyModalOpen()) {
+      try { back.focus({ preventScroll: true }); } catch (e) {}
     }
     Sound.sfx.close();
     if (el.id === "explainModal") afterExplanationClosed();
@@ -373,15 +409,21 @@
   }
   function syncTitleControls() {
     $("tgBgm").classList.toggle("on", state.bgm);
+    $("tgBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
     $("tgSfx").classList.toggle("on", state.sfx);
+    $("tgSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
     document.querySelectorAll("[data-bright]").forEach((b) => {
-      b.classList.toggle("on", Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01);
+      const on = Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     if ($("setBgm")) {
       $("setBgm").classList.toggle("on", state.bgm);
       $("setBgm").textContent = state.bgm ? "켜짐" : "꺼짐";
+      $("setBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
       $("setSfx").classList.toggle("on", state.sfx);
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
+      $("setSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
       $("setVol").value = Math.round(state.vol * 100);
     }
     const row = $("stage2CodeRow");
@@ -4328,6 +4370,7 @@
 
   function closeAllModals() {
     document.querySelectorAll(".modal.open").forEach((m) => m.classList.remove("open"));
+    disarmReset();
   }
 
   function copyPassword() {
@@ -4523,6 +4566,32 @@
       pbody.addEventListener("pointerup", clearPuzzleFeedback, true);
       pbody.addEventListener("input", clearPuzzleFeedback, true);
     })();
+    /* 연속 오답 잠금 동안에는 클릭·키 활성화를 받지 않는다 — 초점이 남은 보기·입력칸에서 Enter를 눌러
+       프로그램 클릭으로 pointer-events를 우회해 답이 제출되던 경로를 캡처 단계에서 막는다 */
+    (function () {
+      const pbody = $("puzzleBody");
+      if (!pbody) return;
+      pbody.addEventListener("click", (e) => {
+        if (pbody.classList.contains("locked")) { e.preventDefault(); e.stopPropagation(); }
+      }, true);
+      pbody.addEventListener("keydown", (e) => {
+        if (pbody.classList.contains("locked") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); }
+      }, true);
+    })();
+    /* 모달 안에서 Tab이 배경으로 새지 않게 — 초점이 모달 밖에 있으면 안쪽 첫 칸으로 들이고,
+       안에서는 첫 항목과 마지막 항목을 잇는다 */
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Tab") return;
+      const m = document.querySelector(".modal.open");
+      if (!m) return;
+      const items = modalFocusables(m);
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      const cur = document.activeElement;
+      if (!m.contains(cur)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
+      if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && cur === first) { e.preventDefault(); last.focus(); }
+    });
     $("dialogue").addEventListener("click", advanceDialogue);
     $("dialogue").addEventListener("keydown", (e) => {
       if (e.key === " " || e.key === "Enter") {

@@ -514,7 +514,7 @@
     var f = el.feed;
     if (!f) return;
     f.className = 'feed on' + (kind === 'good' ? ' good' : '');
-    f.innerHTML = '<span class="ft">' + title + (code ? ' · ' + code : '') + '</span><span class="fb">' + note + '</span>';
+    f.innerHTML = '<span class="ft">' + title + '</span><span class="fb">' + note + '</span>';   /* 학생 화면에 원시 오개념 코드는 붙이지 않는다 */
     clearTimeout(renderFeed._t);
     renderFeed._t = setTimeout(function () { f.className = 'feed'; }, 3600);
   }
@@ -956,7 +956,10 @@
     var solvedOk = S.sub.phase === 'done' && S.sub.ok;
 
     A.plaque(ctx, L.plaque, {});
-    var pq = (solvedOk || S.revealed) ? S.round.q + ' = ' + st.answer : S.round.q + ' = ?';
+    /* 정답 값은 라운드(answer)에 있다 — 스텝 ratio()에는 answer가 없어 종전에는 정답 공개·명중 순간
+       'sin A = undefined'가 찍혔다. 스텝에 값이 있으면 그것을, 없으면 라운드 정답을 쓴다. */
+    var ratioAns = st.answer || S.round.answer || '';
+    var pq = (solvedOk || S.revealed) ? S.round.q + ' = ' + ratioAns : S.round.q + ' = ?';
     A.drawMath(ctx, pq, L.plaque.x + L.plaque.w / 2, L.plaque.y + L.plaque.h / 2, Math.min(L.plaque.h * 0.52, 24), { maxW: L.plaque.w - 18, color: A.INK });
 
     A.drawTriangle(ctx, L.tri, {
@@ -966,7 +969,7 @@
 
     var hitShown = solvedOk || S.revealed;
     A.drawTarget(ctx, L.target.cx, L.target.cy, L.target.r, {
-      text: hitShown ? st.answer : '?', sub: hitShown ? '' : '표적',
+      text: hitShown ? ratioAns : '?', sub: hitShown ? '' : '표적',
       hit: S.targetHit, shake: S.targetShake, t: S.t
     });
 
@@ -1037,7 +1040,9 @@
       ctx.beginPath(); ctx.fillStyle = '#fff8dc'; ctx.arc(hx, hy, 4.5, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     } else if (fa.kind === 'orb') {
-      var ox = A.lerp(fa.from.x, fa.from.y === undefined ? 0 : fa.from.y, e);
+      /* x는 읽기 판(readout) 가운데에서 표적 가운데로 날아가야 한다 — 종전에는 종점 대신 from.y를 써서
+         값 칩이 왼쪽으로 미끄러졌다 */
+      var ox = A.lerp(fa.from.x, fa.to.x, e);
       var oy = A.lerp(fa.from.y, fa.to.y, e) - Math.sin(k * Math.PI) * 34;
       ctx.save();
       ctx.globalAlpha = 0.96;
@@ -1646,7 +1651,7 @@
         '<div class="rec-card rec-wide"><h4>🚨 누적 오개념</h4>' +
           (top.length ? '<div class="rec-miss">' + top.map(function (k) {
             var c = D.CODES[k] || { label: k };
-            return '<div><b>' + k + '</b><span>' + esc(c.label) + '</span><em>' + m[k] + '회</em></div>';
+            return '<div><b>' + esc(c.label) + '</b><em>' + m[k] + '회</em></div>';   /* 원시 코드 대신 쉬운 이름만 */
           }).join('') + '</div>' : '<p>아직 쌓인 오개념이 없어요. 한 판 끝내면 여기에 기록됩니다.</p>') +
         '</div>' +
       '</div>';
@@ -1842,7 +1847,18 @@
         return;
       }
       if (screen === 'title' && k === 'Enter') {
-        if (focusIsControl()) return;   /* 단계 칩·모드 카드·도움말 버튼에 포커스가 있으면 기본 클릭에 맡긴다 */
+        var aeT = document.activeElement;
+        /* 난이도 칩에 포커스가 있으면(마우스로 칩을 누른 직후 포함): 아직 안 고른 단계면 그 단계를 고르고,
+           이미 고른 단계면 출발한다 — 종전에는 Enter가 칩 기본 클릭에 먹혀 아무 일도 일어나지 않았다 */
+        if (aeT && aeT.closest && aeT.closest('#diff-pick')) {
+          var wantLv = +(aeT.getAttribute('data-level') || tier);
+          e.preventDefault(); SFX.unlock();
+          if (wantLv !== tier) { setTier(wantLv); return; }
+          if (!guardNav(320)) return;
+          el.btn_start.click();
+          return;
+        }
+        if (focusIsControl()) return;   /* 모드 카드·도움말 버튼 등 다른 버튼에 포커스가 있으면 기본 클릭에 맡긴다 */
         e.preventDefault(); SFX.unlock();
         if (!guardNav(320)) return;
         openIntro(progStage() >= stageList().length ? 0 : progStage());
@@ -1853,6 +1869,16 @@
         e.preventDefault();
         if (!guardNav(320)) return;
         newRun('campaign', parseInt(el.btn_intro_go.dataset.idx, 10) || 0);
+        return;
+      }
+      if (screen === 'clear') {
+        /* 클리어 화면에서도 Enter·Space로 주 버튼(다음 스테이지 / 수업 리포트)을 누를 수 있게 한다 */
+        if (k === 'Enter' || k === ' ' || k === 'Spacebar') {
+          var aeC = document.activeElement;
+          if (aeC && aeC.tagName === 'BUTTON' && aeC.id !== 'btn-clear-next') return;   /* 다른 버튼에 포커스면 기본 클릭 */
+          e.preventDefault();
+          if (guardNav(320)) el.btn_clear_next.click();
+        }
         return;
       }
       if (screen !== 'play' || !canAct()) return;

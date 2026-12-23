@@ -606,14 +606,12 @@
   }
 
   /* ================================================================ KNOBS */
-  function drawKnobs(ctx, r, o) {
+  /* 식(LIVE y = ax + b) 기둥 — 손잡이 콘솔과 타이틀 미리보기가 함께 쓴다 */
+  function drawEqBox(ctx, r, o) {
     o = o || {};
-    var t = o.t || 0;
-    ctx.save();
-
-    /* 식 표시 */
     var eqH = clamp(r.h * 0.34, 22, 36);
     var eqR = Math.min(11, eqH * 0.36);
+    ctx.save();
     ctx.fillStyle = 'rgba(31,71,110,.05)';
     rr(ctx, r.x, r.y + 3, r.w, eqH, eqR); ctx.fill();
     ctx.fillStyle = 'rgba(255,253,244,.97)';
@@ -626,6 +624,16 @@
     var efs = Math.min(eqH * 0.62, 22);
     efs = fit(ctx, eq, r.w - 54, efs, 900);
     mtx(ctx, eq, r.x + r.w / 2 + 8, r.y + eqH / 2 + 1, efs, o.hitAll ? '#1f8a72' : INK, 900, 'center', 'middle');
+    ctx.restore();
+    return eqH;
+  }
+  function drawKnobs(ctx, r, o) {
+    o = o || {};
+    var t = o.t || 0;
+    ctx.save();
+
+    /* 식 표시 */
+    var eqH = drawEqBox(ctx, r, o);
 
     /* 손잡이 두 개 */
     var ty0 = r.y + eqH + Math.max(3, r.h * 0.03);
@@ -1065,7 +1073,10 @@
     var conR = { x: pad, y: rr0.y + rh + Math.max(5, h * 0.015), w: rw, h: conH };
     if (conR.y + 20 < h) {
       if (conR.y + conH > h - 2) conR.h = Math.max(38, h - 2 - conR.y);
-      drawKnobs(ctx, conR, { a: a, b: b, t: t, aRange: [-3, 3], bRange: [-5, 5], hits: [] });
+      /* 카드가 낮은 휴대폰 타이틀(320×180·171×96)에서는 손잡이 트랙이 20px도 안 남아
+         값 칩이 카드 아래로 잘렸다 → 손잡이를 그릴 높이가 될 때만 그리고, 아니면 식 기둥만 보여 준다 */
+      if (conR.h >= 88) drawKnobs(ctx, conR, { a: a, b: b, t: t, aRange: [-3, 3], bRange: [-5, 5], hits: [] });
+      else drawEqBox(ctx, { x: conR.x, y: conR.y, w: conR.w, h: conR.h }, { a: a, b: b });
     }
   }
 
@@ -1073,7 +1084,7 @@
     load: load, rr: rr, txt: txt, mtx: mtx, measure: measure, clamp: clamp, lerp: lerp,
     shadow: shadow, noShadow: noShadow, wrap: wrap, fit: fit,
     drawBackdrop: drawBackdrop, drawBoard: drawBoard, deckHeader: deckHeader, layout: layout,
-    drawProblemCard: drawProblemCard, drawRadar: drawRadar, drawKnobs: drawKnobs,
+    drawProblemCard: drawProblemCard, drawRadar: drawRadar, drawKnobs: drawKnobs, drawEqBox: drawEqBox,
     drawPlate: drawPlate, drawMiniPlot: drawMiniPlot, drawSparks: drawSparks, drawFloats: drawFloats, drawConceptNote: drawConceptNote, drawBossStrip: drawBossStrip,
     drawTitle: drawTitle, drawOperator: drawOperator, eqTerm: eqTerm, eqTail: eqTail, eqString: eqString, fmtVal: fmtVal,
     IMG: IMG

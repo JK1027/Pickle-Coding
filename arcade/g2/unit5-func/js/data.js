@@ -693,13 +693,20 @@
   function snapHalf(v) { return Math.round(v * 2) / 2; }
 
   /* level 0 — 함수값: a 고정, b 손잡이로 (x, ?) 꿰뚫기
-easy=true 이면 1단계(쉬움)용 — 작은 정수만 쓴다 */
+     easy=true 이면 1단계(쉬움)용 — 작은 정수만 쓴다.
+     자정 실플레이(2026-12-24): y가 −14~14까지 튀어(3×4−2 등) 모눈이 20~26칸으로 압축되고 표적이
+     판 끝에 붙던 것 → 캠페인과 같은 12칸 판(gy [-4, 8]) 안에서 y∈[-3, 7]이 되는 (a, b, x)만 고른다. */
   function genAimValue(easy) {
-    var a = easy ? pick([-2, -1, 1, 2]) : pick([-3, -2, -1, 1, 2, 3]);
-    var b = easy ? ri(-3, 3) : ri(-4, 4);
-    var x = easy ? ri(1, 3) : ri(1, 4);
-    var y = a * x + b;
-    if (y < -6 || y > 8) { b = ri(-2, 2); y = a * x + b; }
+    var as = easy ? [-2, -1, 1, 2] : [-3, -2, -1, 1, 2, 3];
+    var a, b, x, y, tries = 0;
+    do {
+      a = pick(as);
+      b = easy ? ri(-3, 3) : ri(-4, 4);
+      x = easy ? ri(1, 3) : ri(1, 4);
+      y = a * x + b;
+      tries++;
+    } while ((y < -3 || y > 7) && tries < 40);
+    if (y < -3 || y > 7) { a = pick([-1, 1]); x = 2; b = ri(-1, 2); y = a * x + b; }
     return {
       q: 'y = ' + fmtAB(a, b).slice(4) + ' · x = ' + x + '일 때 y는?',
       step: {
@@ -708,9 +715,9 @@ easy=true 이면 1단계(쉬움)용 — 작은 정수만 쓴다 */
         a: a, b: b, aLock: true, bLock: false,
         aRange: [-3, 3], bRange: [-6, 6],
         targets: [{ x: x, y: y }], vguide: x,
-        gx: [-2, 5], gy: [Math.min(-3, y - 4), Math.max(7, y + 4)],
-        note: a + '×' + x + ' = ' + (a * x) + ', ' + (a * x) + (b < 0 ? ' − ' + Math.abs(b) : ' + ' + b) + ' = ' + y,
-        steps: 'x = ' + x + '  →  y = ' + y
+        gx: [-2, 5], gy: [-4, 8],
+        note: neg(a) + '×' + x + ' = ' + neg(a * x) + ', ' + neg(a * x) + (b < 0 ? ' − ' + Math.abs(b) : ' + ' + b) + ' = ' + neg(y),
+        steps: 'x = ' + x + '  →  y = ' + neg(y)
       }
     };
   }
@@ -727,7 +734,7 @@ easy=true 이면 1단계(쉬움)용 — 작은 정수만 쓴다 */
         a: a, b: b, aLock: false, bLock: false,
         aRange: [-3, 3], bRange: [-6, 6],
         targets: [{ x: 0, y: b }, { x: 1, y: a + b }],
-        gx: [-3, 6], gy: [Math.min(-4, b - 4), Math.max(6, a + b + 3)],
+        gx: [-3, 6], gy: [Math.min(-4, b - 1, a + b - 1), Math.max(5, b + 1, a + b + 1)],
         note: fmtAB(a, b) + ' — 기울기가 x 앞, y절편이 뒤예요.',
         steps: 'y = ' + fmtAB(a, b).slice(4)
       }
@@ -778,9 +785,9 @@ easy=true 이면 1단계(쉬움)용 — 작은 정수만 쓴다 */
           a: a, b: b, aLock: true, bLock: false,
           aRange: [-4, 4], bRange: [-9, 3],
           targets: [{ x: x, y: y }], vguide: x,
-          gx: [-3, 3], gy: [Math.min(-9, y - 2), Math.max(3, y + 3)],
+          gx: [-3, 3], gy: [Math.min(-7, y - 2), Math.max(1, y + 2)],
           note: '식에 적힌 부호 그대로 — ' + fmtAB(a, b) + '.',
-          steps: 'x = ' + x + '  →  y = ' + y
+          steps: 'x = ' + x + '  →  y = ' + neg(y)
         }
       };
     },

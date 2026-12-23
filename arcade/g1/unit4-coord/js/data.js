@@ -105,7 +105,7 @@
       title: '수조의 물 높이'
     },
     walk: {
-      xLabel: '시간(분)', yLabel: '집에서의 거리(km)', xMax: 8, yMax: 8,
+      xLabel: '시간(분)', yLabel: '거리(km)', xMax: 8, yMax: 8,
       pts: [[0, 0], [3, 6], [5, 6], [8, 2]],
       segs: [
         { label: '①', a: 0, b: 1, note: '3분에 6km — 멀어짐' },

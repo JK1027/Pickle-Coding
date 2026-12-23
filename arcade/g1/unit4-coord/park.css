@@ -557,6 +557,9 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .pad-hint kbd{font-size:8px}
   .help-card{max-height:92dvh;padding:15px 14px 11px;border-radius:18px}
   .help-row{font-size:12px;padding:5px 0}
+  /* 좁은 화면에서 긴 도움말 값(1단계 안내 '제한 시간 넉넉 · 개념 확인 문항 · 보스 코어 2')이
+     kbd 밖으로 넘쳐 잘리던 것 — 줄바꿈 허용 */
+  .help-row kbd{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
   .pause-card{padding:18px 15px 14px;border-radius:20px}
   .screen[data-screen="report"] .report-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;
     margin-top:10px;padding:9px 0 max(8px,env(safe-area-inset-bottom));border-radius:16px 16px 0 0}

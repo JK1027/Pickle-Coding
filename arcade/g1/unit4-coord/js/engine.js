@@ -58,6 +58,10 @@
   var keyLockUntil = 0;
   function keyLock(ms) { keyLockUntil = Math.max(keyLockUntil, nowMs() + (ms || 0)); }
   function nowMs() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+  /* 모션 줄이기 설정이면 타임어택 시작 유예를 0.95초로 짧게 (형제 단원과 같은 기준) */
+  var REDUCED = false;
+  try { REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (eRm) {}
+  var TA_GRACE_MS = REDUCED ? 950 : 1550;
 
   function blankBest() { return { score: 0, grade: '', accuracy: 0 }; }
   function defaultSave() {
@@ -242,6 +246,8 @@
   function openPause() {
     if (screen !== 'play' || !S || S.phase !== 'run') return;
     setPaused(true);
+    /* 타임어택·무한은 스테이지가 한 판 전체라 '이 스테이지'가 없다 */
+    if (el.btn_pause_restart) el.btn_pause_restart.textContent = mode === 'campaign' ? '이 스테이지 처음부터' : '이 판 처음부터';
     pauseMeta();
     syncSoundBtn();
     el.pause.classList.add('on');
@@ -432,6 +438,7 @@
     /* 이 판을 시작할 시점의 누적 집계를 적어 둔다 — '이 스테이지 처음부터'로
        버린 판의 시도·오답이 리포트에 남지 않게 되돌릴 기준점 */
     if (run) run.mark = snapshotRun();
+    var grace = mode === 'timeattack' ? TA_GRACE_MS : 0;
     S = {
       mode: mode,
       stageIdx: mode === 'campaign' ? idx : 0,
@@ -440,8 +447,13 @@
       timeLeft: mode === 'timeattack' ? 60 : 0,
       /* 타임어택은 프레임 시간(dt)이 아니라 벽시계로 60초를 잡는다 —
          탭 전환·긴 작업·낮은 fps에서도 실제 60초가 흐르고, 일시정지 중에는
-         setPaused가 taEndAt을 밀어 멈퇀다 */
-      taEndAt: mode === 'timeattack' ? nowMs() + 60000 : 0, taPauseAt: 0, taBeep: 0,
+         setPaused가 taEndAt을 밀어 멈퇀다.
+         시작 안내를 읽는 동안 60초가 깎이던 문제 — 형제 단원처럼 유예(1.55초,
+         모션 줄이기 0.95초)를 두고 그 뒤부터 벽시계가 줄어든다. taEndAt에 유예를
+         더해 두었으므로 일시정지하면 유예와 시계가 함께 멈추고, 유예 동안은
+         taRemain이 60초로 자른다. */
+      taEndAt: mode === 'timeattack' ? nowMs() + grace + 60000 : 0, taPauseAt: 0, taBeep: 0,
+      taGrace: grace / 1000,
       energy: energy, maxEnergy: energy,
       score: (mode === 'campaign' && run && run.carry) ? run.carry : 0, combo: 0, maxCombo: 0, feverT: 0, kills: 0,
       aimX: 0, aimY: 0,
@@ -465,6 +477,7 @@
     syncHud(); syncSide();
     nextMission();
     SFX.play('start');
+    if (mode === 'timeattack') toast('⏱ 60초 타임어택 — 오답 −3초');
     if (S.boss) {
       SFX.play('bossSpawn');
       if (SFX.bgm) SFX.bgm('boss');
@@ -685,6 +698,11 @@
         if ((x === 0 || y === 0) && gx !== 0 && gy !== 0) return 'axis-quadrant';
         if (gx * gy !== 0 && ((x > 0) !== (gx > 0) || (y > 0) !== (gy > 0))) return 'quadrant-swap';
       }
+      /* 'x + y로 계산함'은 고른 점의 합이 실제로 a(=xy)일 때만 맞는 진단이다.
+         합이 a가 아니면 그냥 곡선 밖 — 오개념을 잘못 짚어 주지 않는다 */
+      if (m.code === 'sum-instead-product') {
+        return (x + y === gx * gy) ? 'sum-instead-product' : 'off-curve';
+      }
     }
     return m.code;
   }
@@ -849,7 +867,10 @@
        누른 곳을 표시하면 그 구간이 답인 것처럼 읽힌다. */
     var hintSeg = seg ? seg.i : null;
     if (mis.kind === 'graph') hintSeg = mis.m.seg;
-    S.hint = { x: sol ? sol.x : null, y: sol ? sol.y : null, seg: hintSeg, t: 2.6, max: 2.6 };
+    /* 사분면 문항은 그 영역의 점이면 어디든 정답 — 한 점을 '정답'이라 표시하면
+       유일한 답으로 오해하게 되므로 '예'로 안내한다 */
+    var ex = !!(mis.m && mis.m.rule && mis.m.rule.type === 'quad');
+    S.hint = { x: sol ? sol.x : null, y: sol ? sol.y : null, seg: hintSeg, t: 2.6, max: 2.6, example: ex };
     loseEnergy();
     if (!S || S.phase !== 'run') return;
     S.miss = null;
@@ -867,7 +888,8 @@
 
   function taRemain() {
     if (!S || !S.taEndAt) return 0;
-    return Math.max(0, (S.taEndAt - (S.taPauseAt || nowMs())) / 1000);
+    /* 시작 유예 동안에는 taEndAt이 60초보다 뒤에 있으므로 60초로 자른다 */
+    return clamp((S.taEndAt - (S.taPauseAt || nowMs())) / 1000, 0, 60);
   }
   function loseEnergy() {
     if (!S) return;
@@ -910,8 +932,9 @@
     S.combo = 0; S.feverT = 0;
     document.body.classList.remove('fever');
     S.shake = 8; S.flash = 0.26; S.flashColor = '#ff8fa3';
-    renderFeed('bad', '시간 초과 — 표적이 도주', '조준이 늦었어요. 정답 위치를 잠시 표시합니다.');
-    S.hint = { x: sol ? sol.x : null, y: sol ? sol.y : null, seg: seg ? seg.i : null, t: 2.6, max: 2.6 };
+    var exT = (mis.m && mis.m.rule && mis.m.rule.type === 'quad');
+    renderFeed('bad', '시간 초과 — 표적이 도주', exT ? '조준이 늦었어요. 예시 점을 잠시 표시합니다.' : '조준이 늦었어요. 정답 위치를 잠시 표시합니다.');
+    S.hint = { x: sol ? sol.x : null, y: sol ? sol.y : null, seg: seg ? seg.i : null, t: 2.6, max: 2.6, example: exT };
     loseEnergy();
     if (!S || S.phase !== 'run') return;
     S.miss = null;
@@ -1149,7 +1172,7 @@
     S.t += dt;
     /* 실제로 판이 돈 시간만 센다 — 일시정지·가이드 시트 때문에 늘어난 시간은
        리포트의 '걸린 시간'에 넣지 않는다 */
-    if (run && S.phase === 'run') run.elapsedMs += dtReal * 1000;
+    if (run && S.phase === 'run' && !(mode === 'timeattack' && S.taGrace > 0)) run.elapsedMs += dtReal * 1000;
     if (S.flash > 0) S.flash -= dtReal * 2.8;
     if (S.shake > 0) S.shake = Math.max(0, S.shake - dtReal * 26);
     if (S.hpFx > 0) S.hpFx -= dtReal * 1.6;
@@ -1162,6 +1185,7 @@
       if (S.hint.t <= 0) S.hint = null;
     }
     if (mode === 'timeattack') {
+      if (S.taGrace > 0) S.taGrace = Math.max(0, S.taGrace - dtReal);
       S.timeLeft = taRemain();
       if (S.timeLeft <= 5 && S.timeLeft > 0) {
         var t4sec = Math.ceil(S.timeLeft);
@@ -1423,7 +1447,7 @@
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.globalAlpha = a;
-    chip(ctx, px + G.u * 0.46, py - G.u * 0.62, '정답 ' + ptTxt(h.x, h.y), '#fff1e0', '#b35a00');
+    chip(ctx, px + G.u * 0.46, py - G.u * 0.62, (h.example ? '예: ' : '정답 ') + ptTxt(h.x, h.y), '#fff1e0', '#b35a00');
     ctx.restore();
   }
 

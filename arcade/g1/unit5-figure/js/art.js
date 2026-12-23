@@ -413,7 +413,10 @@
     }
     dot(ctx, G, 0, 0, '#0d5f66');
     dot(ctx, G, bx, by, '#0d5f66');
-    label(ctx, G, bx + Math.cos(a) * 0.085 - Math.sin(a) * 0.02, by + Math.sin(a) * 0.085 + Math.cos(a) * 0.02, sc.nameB || 'B', '#0d5f66');
+    /* B 이름표는 B의 진행 방향 바깥이 아니라 선의 옆(수직 방향)에 붙인다 —
+       반직선 BA 문항처럼 B 쪽 방향에 함정 크리스탈(r 0.62)이 떠 있으면
+       크리스탈이 B 글자 위를 덮었다. M(중점) 이름표와 같은 방식. */
+    label(ctx, G, bx - Math.sin(a) * 0.13, by + Math.cos(a) * 0.13, sc.nameB || 'B', '#0d5f66');
     label(ctx, G, -0.085, -0.145, sc.nameA || 'A', '#0d5f66');
   }
 
@@ -478,7 +481,10 @@
     }
     label(ctx, G, -0.3 * dx - 0.09 * dy, -0.3 * dy + 0.09 * dx, 'A', '#0d5f66');
     label(ctx, G, 0.3 * dx - 0.09 * dy, 0.3 * dy + 0.09 * dx, 'B', '#0d5f66');
-    label(ctx, G, dx * 1.02 - 0.1 * dy, dy * 1.02 + 0.1 * dx, '㉠', '#12a08f');
+    /* ㉠ 표시 — 선분(seg)은 빔이 0.6R에서 끝나므로 1.02R 지점에 두면 그림과 동떨어진
+       빈 곳에 혼자 떠 있었다. 선분은 한가운데 옆에 붙이고, 직선·반직선은 빛 끝에 둔다. */
+    if (sc.type === 'seg') label(ctx, G, dy * 0.17, -dx * 0.17, '㉠', '#12a08f');
+    else label(ctx, G, dx * 1.02 - 0.1 * dy, dy * 1.02 + 0.1 * dx, '㉠', '#12a08f');
   }
 
   /* ② 교차하는 두 직선 + 빛나는 각 */
@@ -1151,7 +1157,8 @@
       ctx.stroke();
     });
     ctx.beginPath();
-    ctx.arc(cx, cy, R * 0.34, 0, A.rad(52), false);
+    /* 호는 두 직선(0°·52°) 사이를 따라야 한다 — 캔버스 각(+)은 아래쪽으로 돌아 뒤집혀 있었음 */
+    ctx.arc(cx, cy, R * 0.34, 0, -A.rad(52), true);
     ctx.strokeStyle = '#e0950f';
     ctx.lineWidth = 2.4;
     ctx.stroke();
@@ -1187,7 +1194,8 @@
       var bob = Math.sin(t * 2 + i) * R * 0.03;
       A.drawCrystal(ctx, G, ux, uy + bob / R, R * 0.42, { rose: c.rose });
     }
-    A.drawEmitter(ctx, G, -aim, { t: t });
+    /* 노즐도 빔과 같은 방향(aim)을 향하게 — -aim을 주면 노즐만 위아래 뒤집혀 돈다 */
+    A.drawEmitter(ctx, G, aim, { t: t });
     ctx.restore();
 
     /* 테두리 */

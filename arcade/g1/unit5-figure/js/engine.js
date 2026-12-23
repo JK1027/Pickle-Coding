@@ -175,6 +175,10 @@
     var list = document.querySelectorAll('.screen');
     for (var i = 0; i < list.length; i++) list[i].classList.toggle('on', list[i].getAttribute('data-screen') === name);
     document.body.classList.toggle('playing', name === 'play');
+    /* 새 판(play)을 열 때도 FEVER 연출을 거둔다 — 피버 중에 '이 스테이지 처음부터'나
+       다음 스테이지로 넘어가면 콤보 0·feverT 0인 새 판 위에 금색 피버 프레임(class fever)만
+       남아, 다음 오답이나 콤보 3까지 피버가 아닌 화면이 계속되던 문제 */
+    document.body.classList.remove('fever');
     /* 화면에 맞춰 배경음악 전환 — 제목·인트로는 잔잔하게, 플레이는 경쾌하게 */
     if (SFX.music) SFX.music(name);
     if (name !== 'play') {
@@ -194,7 +198,7 @@
       if (el.pause) el.pause.classList.remove('on');
       pausedDirty = true;
       layout();
-    } else document.body.classList.remove('fever');
+    }
     try { window.scrollTo(0, 0); } catch (e0) {}
   }
 
@@ -504,7 +508,9 @@
       base = ((9.5 + 9 + 10 + 9 + 9.5) / 5) * (easyK() ? 1.5 : 1);
     }
     if (mode === 'campaign') return Math.max(easyK() ? 9 : 4.8, base - Math.min(easyK() ? 1.4 : 2.4, S.kills * ramp));
-    var elapsed = (Date.now() - run.startAt) / 1000;
+    /* 무한 작도의 속도 상승은 게임 시간(S.t)으로 잰다 — 벽시계(run.startAt)를 쓰면
+       일시정지·탭 숨김으로 멈춰 둔 시간까지 흘러, 돌아왔을 때 제한 시간이 몰래 줄어든다 */
+    var elapsed = (S && typeof S.t === 'number') ? S.t : 0;
     return Math.max(easyK() ? 7 : 4.2, base * (mode === 'endless' ? Math.max(easyK() ? 0.72 : 0.60, 1 - elapsed / 190) : 0.9) - Math.min(1.8, S.kills * (easyK() ? 0.035 : 0.07)));
   }
 
@@ -1316,7 +1322,9 @@
     /* 5) 각도 호 */
     if (S.aim > 0.5 && S.aim < 359.5) {
       ctx.beginPath();
-      ctx.arc(G.cx, G.cy, G.R * 0.20, 0, A.rad(S.aim), false);
+      /* 캔버스 각은 화면 y가 아래로 자라 시계 방향이 + — 수학 각(반시계 +)을 그대로 쓰면
+         호가 빔과 x축을 기준으로 위아래 뒤집혀(90° 조준인데 오른쪽 아래로) 그려졌다. */
+      ctx.arc(G.cx, G.cy, G.R * 0.20, 0, -A.rad(S.aim), true);
       ctx.strokeStyle = 'rgba(20,150,140,0.45)';
       ctx.lineWidth = 2;
       ctx.stroke();

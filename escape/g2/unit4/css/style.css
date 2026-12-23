@@ -1588,9 +1588,10 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   border-left: 2px solid rgba(131,216,199,.6); padding: 6px 0 6px 11px; line-height: 1.6;
 }
 
-/* 연속 오답 잠금 */
+/* 연속 오답 잠금 — 덮개는 보여 주기만 한다. 포인터를 막으면 모달 위에 덮여 닫기(X)를 누를 수 없다.
+   퍼즐 본문(#puzzleBody.locked)과 키 입력만 막는다 */
 .pz-lock {
-  position: fixed; inset: 0; z-index: 70; display: grid; place-items: center;
+  position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; pointer-events: none;
   background: rgba(4,7,11,.72); backdrop-filter: blur(3px);
 }
 .puzzle-body.locked { pointer-events: none; }

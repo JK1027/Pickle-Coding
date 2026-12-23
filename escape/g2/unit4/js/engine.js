@@ -135,12 +135,22 @@
       (el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden"
     );
   }
-  function focusModalEl(el) {
+  /* 모달이 막 열린 순간에는 visibility 전환이 끝나기 전이라 초점을 받지 못한다.
+     보이는 첫 프레임(~1프레임 뒤)에 바로 초점이 들어가도록 다음 프레임에 다시 시도한다 */
+  function putFocus(el, tries = 8) {
     if (!el) return;
-    setTimeout(() => {
+    let n = 0;
+    const attempt = () => {
       if (!el.isConnected || el.disabled) return;
       try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) {} }
-    }, 90);
+      if (document.activeElement !== el && n < tries) { n += 1; requestAnimationFrame(attempt); }
+    };
+    attempt();
+  }
+  function focusModalEl(el) {
+    if (!el) return;
+    putFocus(el);
+    setTimeout(() => putFocus(el), 90);
   }
   function openModal(id, focusOverride) {
     const m = $(id);
@@ -170,10 +180,10 @@
     } else {
       focusable = m.querySelector("input, button:not(.close-x):not([disabled])");
     }
-    if (focusable) setTimeout(() => {
-      if (!focusable.isConnected || focusable.disabled) return;
-      try { focusable.focus({ preventScroll: true }); } catch (e) { try { focusable.focus(); } catch (e2) {} }
-    }, 90);
+    if (focusable) {
+      putFocus(focusable);
+      setTimeout(() => putFocus(focusable), 90);
+    }
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
@@ -3685,13 +3695,33 @@
       Sound.setSfx(state.sfx);
       syncTitleControls(); Sound.sfx.click(); save();
     });
-    $("startBtn").addEventListener("click", () => {
+    const beginNewStage1 = () => {
       const name = ($("playerName").value || "").trim();
       state.name = name || "이름 없는 기록자";
       Sound.unlockAudio();
       applySound();
       startStage(1);
+    };
+    $("startBtn").addEventListener("click", () => {
+      /* 1단계 기록이 남아 있으면 한 번 더 확인 — 큰 버튼을 잘못 눌러 이어하기 기록이 지워지지 않게 */
+      const p1 = prog(1);
+      const hasStage1 = Object.keys(p1.solved).length > 0 || p1.room > 0 || Object.keys(p1.found).length > 0;
+      if (hasStage1 && !stageComplete(1)) {
+        const sd1 = GAME.stages[1];
+        const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
+        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "기록자"} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        /* 첫 초점은 '새로 시작'이 아니라 '이어하기'에 바로 — 열리자마자 Enter·키 반복이 '새로 시작'에 닿지 않게 */
+        openModal("restartModal", $("restartContinueBtn"));
+        /* 전환 중 초점이 '1단계' 버튼에 남아 Enter 반복에 다시 닿지 않게 바로 뗀다 —
+           다음 프레임에 '이어하기'가 초점을 받는다(putFocus) */
+        try { $("startBtn").blur(); } catch (e) {}
+        $("restartContinueBtn").focus({ preventScroll: true });
+        return;
+      }
+      beginNewStage1();
     });
+    $("restartContinueBtn").addEventListener("click", () => { closeModal("restartModal"); continueGame(); });
+    $("restartNewBtn").addEventListener("click", () => { closeModal("restartModal"); beginNewStage1(); });
     $("continueBtn").addEventListener("click", continueGame);
     $("stage2Btn").addEventListener("click", openStage2);
     $("playerName").addEventListener("keydown", (e) => {
@@ -3762,6 +3792,12 @@
       state.traps = [];
       resetArmed = false;
       location.reload();
+    });
+
+    /* 초기화 버튼에 초점을 둔 채 Enter·Space를 누르고 있으면 키 반복으로 확인 클릭까지
+       들어가 기록이 지워질 수 있다 — 반복 키 입력은 막고, 손으로 다시 누를 때만 확인한다 */
+    $("resetBtn").addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && e.repeat) e.preventDefault();
     });
 
     $("explainClose").addEventListener("click", () => closeModal("explainModal"));

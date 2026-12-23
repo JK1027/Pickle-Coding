@@ -1939,10 +1939,15 @@ button,a,.dp-chip,.mode-card,.lane-tap,.boss-row button,.icon-btn{
 .boss-row.q-in button:nth-child(2){animation-delay:.03s}
 .boss-row.q-in button:nth-child(3){animation-delay:.06s}
 .boss-row.q-in button:nth-child(4){animation-delay:.09s}
-/* 설명 배너 조기 재도전 버튼 — 배너 본문과 같은 폭의 큰 터치 타깃 */
+/* 설명 배너 조기 재도전 버튼 — 배너 본문과 같은 폭의 큰 터치 타깃.
+   v139: .feed가 pointer-events:none(배너 뒤로 드래그·탭을 통과시키려고)이라
+   이 버튼도 상속으로 눌림이 통과돼 화면의 「바로 다시 도전」이 아무 반응이
+   없었다(오답 카드 .wrong-ok와 같은 원인). 버튼만 pointer-events:auto로 되살리고
+   터치 더블탭 지연을 없앤다. */
 .feed .boss-retry{
   display:block;width:100%;margin-top:9px;padding:9px 12px;min-height:42px;
   border:2px solid #1f9e8a;border-radius:11px;cursor:pointer;
+  pointer-events:auto;touch-action:manipulation;
   background:linear-gradient(180deg,#f2fffa,#dcf7ec);color:#0b6e5d;
   font-size:13.5px;font-weight:900;letter-spacing:-.01em;
 }
@@ -2391,4 +2396,42 @@ body.rot-hint .rotate-hint .rh-ico{font-size:34px;line-height:1;transform:rotate
   .intro-foot{padding:5px 2px max(4px,env(safe-area-inset-bottom))}
   .intro-foot .btn{padding:10px 14px;font-size:14px}
   .intro-meta{font-size:10.5px}
+}
+
+/* ==========================================================================
+   v139: 아주 짧은 세로 화면(360×640) 타이틀 — 기록 칩이 붙으면 넘침
+   · 360×640에서 1회 이상 플레이한 뒤(최고 기록·진행·이어하기 지점·누적 약점
+     칩 2줄) 타이틀 scrollHeight가 708로 640을 68px 넘어 「이 기기 기록 지우기」와
+     기록 칩 아래쪽이 화면 밖으로 밀렸다(세로 스크롤 필요).
+   · 인트로와 같은 660px 이하에서만 타이틀 아트를 낮은 띠로 줄이고 여백·버튼·
+     스테이지 레일·모드 카드·기록 칩을 한 단계 더 조여, 기록이 있어도 한 화면에
+     들어오게 한다. 360×740·390×844 이상에는 적용되지 않는다.
+   ========================================================================== */
+@media (max-width:560px) and (max-height:680px){
+  .screen[data-screen="title"] .t-top{padding:4px 0 0}
+  .screen[data-screen="title"] .t-top .back{min-height:32px;padding:3px 10px}
+  .screen[data-screen="title"] .t-main{gap:4px}
+  .screen[data-screen="title"] .t-art{height:64px;max-height:64px;border-radius:13px}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 2px}
+  .screen[data-screen="title"] .t-copy h1{font-size:26px}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:4px;font-size:11px;line-height:1.42}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:4px;gap:3px}
+  .screen[data-screen="title"] .t-copy .facts span{font-size:9px;padding:2px 6px}
+  .screen[data-screen="title"] .diff-pick{margin-top:4px}
+  .screen[data-screen="title"] .dp-chip{min-height:32px;padding:3px 10px}
+  .screen[data-screen="title"] .dp-note{font-size:9px;line-height:1.25}
+  .screen[data-screen="title"] .t-cta{margin-top:5px;gap:5px}
+  .screen[data-screen="title"] .t-cta .btn.xl{padding:8px 14px;font-size:13.5px;border-radius:11px}
+  .screen[data-screen="title"] .t-cta-note{margin-top:2px;font-size:9px;line-height:1.3}
+  .screen[data-screen="title"] .stage-rail{margin-top:4px;gap:3px}
+  .screen[data-screen="title"] .stage-rail .sr-k{font-size:9px}
+  .screen[data-screen="title"] .sr-btn{padding:2px 2px;border-radius:9px}
+  .screen[data-screen="title"] .sr-btn b{font-size:12px}
+  .screen[data-screen="title"] .t-modes{margin-top:4px;gap:4px}
+  .screen[data-screen="title"] .mode-card{padding:4px 7px;border-radius:10px}
+  .screen[data-screen="title"] .mode-card b{font-size:11px}
+  .screen[data-screen="title"] .mode-card span{font-size:8.5px;line-height:1.28}
+  .screen[data-screen="title"] .t-best{margin-top:3px;gap:3px}
+  .screen[data-screen="title"] .rec-chip{font-size:9px;padding:1px 6px}
+  .screen[data-screen="title"] .t-reset{min-height:34px;padding:3px 2px;font-size:9.5px}
 }

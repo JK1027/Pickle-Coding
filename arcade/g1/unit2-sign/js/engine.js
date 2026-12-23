@@ -14164,7 +14164,7 @@
             startArmUntil = Date.now() + 3500;
             b.classList.add('armed');
             var sub = b.querySelector('span');
-            if (sub) sub.textContent = '한 번 더 누르면 시작';
+            if (sub) sub.textContent = '한 번 더 누르세요';  /* v137: 360px 레일 폭(58px)에서 '한 번 더 누르면 시작'이 말줄임으로 잘리던 것을 줄임 */
             SFX.unlock(); SFX.play('click');
             toast('스테이지 선택은 점수 새로 시작해요 — 이어하기 누적 ' +
               (pRun() ? pRun().score.toLocaleString() : 0) + '점이 사라져요. 계속하려면 한 번 더 누르세요', 3400);

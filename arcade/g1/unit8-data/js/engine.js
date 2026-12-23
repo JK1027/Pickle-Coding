@@ -53,6 +53,13 @@
   var lastTs = 0, titleAt = 0, artReady = false;
   /* 멈춘 시간은 플레이 타임에서 뺀다 */
   var pausedAcc = 0, pauseAt = 0;   // ms
+  /* 타임어택 시작 유예 — 시작 배너(⏱ 60초 타임어택)를 읽는 동안 60초가 깎이지 않게.
+     형제 단원과 같은 기준(1.55초, 모션 줄이기 0.95초). taStart·taEnd 를 유예만큼 뒤로 밀어 두어
+     일시정지하면 유예와 시계가 함께 멈춘다(setPaused 가 둘 다 민다). */
+  var REDUCED = false;
+  try { REDUCED = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (eRm) {}
+  var TA_GRACE_MS = REDUCED ? 950 : 1550;
+  function taInGrace() { return mode === 'timeattack' && !!S && !!S.taStart && performance.now() < S.taStart; }
 
   function runElapsed() {
     if (!run) return 0;
@@ -371,10 +378,15 @@
       queue: [], spawnDelay: 0,
       card: null, marks: {}, guideSpot: -1,
       timeLeft: 0, clock: 0, limitT: 0, lastSec: 99,
-      /* 60초 타임어택 벽시계 — 실제 경과로 60초를 잰다 (dt 합산은 느린 기기에서 60초가 더 길어졌다) */
-      taStart: mode === 'timeattack' ? performance.now() : 0,
-      taEnd: mode === 'timeattack' ? performance.now() + 60000 : 0,
+      /* 60초 타임어택 벽시계 — 실제 경과로 60초를 잰다 (dt 합산은 느린 기기에서 60초가 더 길어졌다).
+         시작 배너를 읽는 유예(TA_GRACE_MS) 뒤부터 시계가 줄어든다 — 예전에는 배너 2초 동안
+         이미 60초가 깎여 출발부터 손해였다. limitT 는 0에서 잘리므로 유예 동안 HUD 는 60초. */
+      taStart: mode === 'timeattack' ? performance.now() + TA_GRACE_MS : 0,
+      taEnd: mode === 'timeattack' ? performance.now() + TA_GRACE_MS + 60000 : 0,
       taPauseAt: 0,
+      /* 스테이지 시작 배너(2초)가 카드 머리·안내를 덮는 동안에는 카드 제한 시간도 줄지 않는다.
+         예전에는 '다음 스테이지' 직후 첫 카드가 배너에 가린 2초를 그대로 잃었다. */
+      bannerT: 2.0,
       energy: energy, maxEnergy: energy,
       score: (mode === 'campaign' && run && run.carry) ? run.carry : 0,
       combo: 0, maxCombo: (mode === 'campaign' && run) ? (run.maxCombo || 0) : 0, feverT: 0,
@@ -394,6 +406,8 @@
       S.rounds = [S.task = procTask()];
       S.totalRounds = 0;
     }
+    /* 타임어택은 유예 동안의 시간을 리포트 '걸린 시간'에 넣지 않는다 — 실제로 60초를 산다 */
+    if (mode === 'timeattack' && run) run.startAt += TA_GRACE_MS;
     if (S.boss) setTimeout(function () { SFX.play('bossSpawn'); }, 260);
     layout();
     show('play');
@@ -756,6 +770,7 @@
   function update(dt) {
     if (!S) return;
     S.t += dt;
+    if (S.bannerT > 0) S.bannerT = Math.max(0, S.bannerT - dt);
     /* 60초 타임어택은 벽시계 60초 — 게임 dt 는 0.05 에서 잘려 프레임이 느린 기기에서는 60초가 그보다
        길어졌다. 실제 경과(performance.now)로 마감을 재고, 잠깐 멈춤·탭 전환 동안은 setPaused 가 미룬다. */
     if (mode === 'timeattack') {
@@ -825,9 +840,13 @@
         }
       }
     } else if (S.task) {
-      S.timeLeft -= dt;
-      /* 남은 초 표시는 매 초 갱신 — 예전에는 누를 때만 바뀌어 숫자가 멈춰 있었다 */
-      if (el.hud_time && S.guideSpot < 0) {
+      /* 유예·시작 배너 동안은 카드 제한 시간도 흐르지 않는다
+         (타임어택 첫 카드가 배너에 가린 채 줄지 않게) */
+      if (!taInGrace() && !(S.bannerT > 0)) S.timeLeft -= dt;
+      /* 남은 초 표시는 매 초 갱신 — 예전에는 누를 때만 바뀌어 숫자가 멈춰 있었다.
+         타임어택의 HUD 시계는 60초 벽시계 하나뿐이라 카드 남은 초로 덮지 않는다 —
+         예전에는 이 줄이 매 초 한 프레임씩 HUD 를 '14초·12초'로 튀게 했다. */
+      if (el.hud_time && S.guideSpot < 0 && mode !== 'timeattack') {
         var cardSec = Math.ceil(Math.max(0, S.timeLeft));
         if (cardSec !== S.cardSecShown) {
           S.cardSecShown = cardSec;
@@ -1429,6 +1448,15 @@
           if (paused) setPaused(false);
           else if (canPause()) setPaused(true);
         } else if (screen === 'intro') { navAt = performance.now(); show('title'); }
+        return;
+      }
+      if (screen === 'clear' && k === 'enter') {
+        /* 클리어 화면에서도 Enter 로 다음 스테이지·리포트로 — 마우스 없이 키보드만으로 끝까지.
+           포커스가 버튼에 있으면 그 버튼에 양보한다(네이티브 Enter 클릭). */
+        if (focusedButton()) return;
+        e.preventDefault();
+        if (!navGo(220)) return;
+        if (el.btn_clear_next) el.btn_clear_next.click();
         return;
       }
       if (screen === 'title' && k === 'enter') {

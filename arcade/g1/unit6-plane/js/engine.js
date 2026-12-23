@@ -18,6 +18,11 @@
      허브(arcade/g1)가 읽는 평면 stage·cleared·best는 두 단계를 합친 요약이다. */
   var SAVE_VERSION = 2;
   var STAGE_MAX = 5;
+  /* 타임어택 시작 유예 — 시작하자마자 60초가 깎이면 화면 전환·첫 문제를 읽는 동안
+     1.5초 이상을 그냥 잃는다. 형제 단원(중1 1·3·4단원)과 같은 1.55초,
+     모션 줄이기 설정이면 0.95초만 준다. taEnd에 유예를 더해 두었으므로
+     일시정지하면 유예와 시계가 함께 멈춘다. */
+  var TA_GRACE = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 0.95 : 1.55;
 
   /* ------------------------------------------------------------------ DOM */
   function $(id) { return document.getElementById(id); }
@@ -418,7 +423,7 @@
       phase: 'run',
       t: 0, timeScale: 1,
       timeLeft: mode === 'timeattack' ? 60 : 0, lastSec: 99,
-      taEnd: mode === 'timeattack' ? performance.now() + 60000 : 0, taPauseAt: 0,
+      taEnd: mode === 'timeattack' ? performance.now() + Math.round(TA_GRACE * 1000) + 60000 : 0, taPauseAt: 0,
       hp: cfgHp, maxHp: cfgHp,
       score: (mode === 'campaign' && run && run.carry) ? run.carry : 0, combo: 0, maxCombo: 0, feverT: 0,
       res: { star: 0, wood: 0, gem: 0 },
@@ -442,8 +447,9 @@
       hpFx: 0
     };
     if (mode === 'campaign') S.platform.sides = 4 + 0;
-    /* 앞 판의 피버 테두리가 새 판까지 남지 않게 */
+    /* 앞 판의 피버 테두리·긴장 레이어가 새 판까지 남지 않게 (판 도중 나가기·다시 시작 포함) */
     document.body.classList.remove('fever');
+    if (SFX.tension) SFX.tension(false);
     el.boss_tag.classList.remove('on');
     el.timerbar.classList.remove('on');
     el.mission.classList.remove('on');
@@ -472,6 +478,8 @@
     syncHud(); syncSide();
     setPrompt();
     SFX.play('start');
+    /* 타임어택 규칙 안내 — 시작 유예(1.55초) 동안 읽는다. 다시 시작할 때는 restartStage의 안내가 덮어쓴다 */
+    if (mode === 'timeattack') toast('⏱ 60초 타임어택 — 슬라임이 닿으면 −3초');
   }
 
   function placePlots() {
@@ -946,7 +954,8 @@
   /* ------------------------------------------------------------------ 업데이트 */
   function update(dtReal) {
     if (!S || S.phase === 'clear') { if (S) render(dtReal); return; }
-    if (run) run.activeMs += dtReal;        /* 일시정지 시간은 플레이 타임에 넣지 않는다 */
+    /* 일시정지 시간과 타임어택 시작 유예는 플레이 타임에 넣지 않는다 */
+    if (run && !(mode === 'timeattack' && S.taEnd && S.taEnd - performance.now() > 60000)) run.activeMs += dtReal;
     runTimers(dtReal);
     /* 보스 질문 예약 — 다른 미션(방 업그레이드 등)이 열려 있으면 그동안 멈춰 있다가,
        미션이 닫히면 반드시 다시 묻는다. 예전엔 예약 타이머가 한 번만 돌아
@@ -974,7 +983,8 @@
       /* 60초 타임어택은 벽시계 — 게임 dt는 0.05에서 잘려 프레임이 느린 기기에서는
          60초가 그보다 길어졌다. 실제 경과(performance.now)로 마감 시각을 잰다.
          일시정지·탭 전환 동안에는 setPaused가 마감 시각을 그만큼 미룬다. */
-      if (S.taEnd) S.timeLeft = Math.max(0, (S.taEnd - performance.now()) / 1000);
+      /* taEnd에는 시작 유예가 더해져 있어 첫 1.55초 동안은 61초대 → 60초로 잘라 보여 준다 */
+      if (S.taEnd) S.timeLeft = clamp((S.taEnd - performance.now()) / 1000, 0, 60);
       /* 마지막 10초는 배경음에 긴장 레이어, 5초부터 초마다 틱, 3초부터는 더 쨍하게 */
       if (SFX.tension) SFX.tension(S.timeLeft <= 10);
       var sec = Math.ceil(S.timeLeft);
@@ -2522,6 +2532,7 @@
     var on = SFX.toggle();
     el.btn_sound.textContent = on ? '🔊' : '🔇';
     if (el.btn_sound2) el.btn_sound2.textContent = on ? '🔊' : '🔇';
+    syncPauseSound();   /* 멈춤 카드의 효과음 버튼 문구도 M 키와 맞춘다 */
   }
 
   function exitToTitle() {
@@ -2532,6 +2543,8 @@
     el.boss_tag.classList.remove('on');
     el.timerbar.classList.remove('on');
     document.body.classList.remove('fever');
+    /* 피버·보스·타임어택 막판의 긴장 레이어를 끄고 나간다 — 타이틀 음악에 남지 않게 */
+    if (SFX.tension) SFX.tension(false);
     paintTitle();
     show('title');
   }

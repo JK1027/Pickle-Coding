@@ -1420,7 +1420,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 /* 낮은 가로 화면에서는 타이틀이 스크롤 없이 한눈에 들어오게 압축한다.
    (justify-content:center + overflow 조합에서는 위쪽 제목이 잘려 닿을 수 없었다) */
 @media (max-height: 560px) {
-  .title-inner { justify-content: flex-start; padding: 8px 18px 52px; }
+  .title-inner { justify-content: flex-start; padding: 8px 18px 38px; }
   .kicker { font-size: 9.5px; letter-spacing: .22em; }
   .game-title { font-size: 30px; line-height: 1.05; margin: 4px 0 2px; }
   .title-en { display: none; }
@@ -1973,4 +1973,27 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .pr-btn { width: 44px; height: 44px; font-size: 15px; }
   .pr-dot { width: 7px; height: 7px; }
   .pouch-result { padding-top: 6px; gap: 4px; }
+}
+
+/* 터치 화면의 44px 하한 — 세로 휴대폰(≤720px) 밖의 가로 휴대폰(844×390)·태블릿에서도
+   타이틀 입력칸·버튼, HUD·장치 버튼, 모달 닫기·버튼이 44px 이상이 되게 한다.
+   (낮은 가로 화면 압축 규칙보다 뒤에 두어 min-height를 덮어쓰지 않게 한다) */
+@media (hover: none) {
+  .name-input { min-height: 44px; }
+  .title-card .toggle { min-height: 44px; }
+  #startBtn, #continueBtn, #stage2Btn { min-height: 44px; }
+  .title-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; }
+  .icon-btn { min-width: 44px; min-height: 44px; justify-content: center; }
+  .puzzle-fab { min-height: 44px; }
+  .close-x { width: 44px; height: 44px; }
+  .guide-fab { width: 44px; height: 44px; }
+  .seg.small button { min-height: 44px; }
+  .settings-row .toggle { min-height: 44px; padding: 10px 16px; }
+  .mini-code { min-height: 44px; padding: 9px 14px; }
+  .settings-row input[type="range"] { height: 44px; }
+  .modal .btn-primary, .modal .btn-ghost { min-height: 44px; }
+  .puzzle-actions .btn-primary { min-height: 44px; }
+  .field input { min-height: 44px; }
+  .opt, .opt-list.compact .opt { min-height: 44px; }
+  .end-skip { min-height: 44px; }
 }

@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@300;400;500;700&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
 <link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./css/style.css?v=12">
+<link rel="stylesheet" href="./css/style.css?v=13">
 <script>
   /* 진단용: 로드 중 오류를 읽을 수 있게 남긴다 (사용자 화면에는 영향 없음) */
   window.__errors = [];
@@ -313,6 +313,25 @@
     </div>
   </div>
 
+  <!-- ══════════════════════════ 처음부터 시작 확인 ══════════════════════════ -->
+  <div class="modal" id="restartModal" role="dialog" aria-modal="true" aria-labelledby="restartTitle">
+    <div class="modal-card">
+      <button type="button" class="close-x" data-close aria-label="닫기">×</button>
+      <div class="modal-head">
+        <div class="modal-icon amber">↺</div>
+        <div>
+          <h3 id="restartTitle">처음부터 시작할까요?</h3>
+          <div class="sub">NEW GAME</div>
+        </div>
+      </div>
+      <p class="modal-lead" id="restartLead">이어서 할 기록이 남아 있습니다. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.</p>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="restartNewBtn">새로 시작</button>
+        <button type="button" class="btn-primary" id="restartContinueBtn">이어하기</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ══════════════════════════ 2단계 암호 모달 ══════════════════════════ -->
   <div class="modal" id="passwordModal" role="dialog" aria-modal="true" aria-labelledby="passwordTitle">
     <div class="modal-card">
@@ -359,6 +378,6 @@
 
 <script src="./js/data.js?v=7"></script>
 <script src="./js/audio.js?v=5"></script>
-<script src="./js/engine.js?v=12"></script>
+<script src="./js/engine.js?v=13"></script>
 </body>
 </html>

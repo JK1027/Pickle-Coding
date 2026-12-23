@@ -2127,3 +2127,14 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .end-skip { min-height: 44px; padding: 12px 16px; display: inline-flex; align-items: center; gap: 4px; }
   .recap summary { padding: 12px 0; margin: -12px 0; }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   실플레이 2회차 개선 (2026-12-24) — 844×390 터치 검산 버튼 44px 하한
+   · 낮은 가로 규칙(.puzzle-actions .btn-primary 40 · .dg-key 38 · .shelf-book 40)이
+     터치 화면에서도 눌리는 상자를 44px 아래로 줄이던 것을 터치에서만 되돌린다.
+   ═══════════════════════════════════════════════════════════════════ */
+@media (max-height: 560px) and (hover: none) {
+  .puzzle-actions .btn-primary { min-height: 44px; }
+  .dg-key { min-height: 44px; }
+  .shelf-book { min-height: 44px; }
+}

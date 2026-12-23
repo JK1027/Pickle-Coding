@@ -134,7 +134,7 @@
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2800);
   }
   let modalOpener = null;
-  function openModal(id) {
+  function openModal(id, focusTarget) {
     const m = $(id);
     if (!m) return;
     /* 같은 DOM을 다시 쓰는 모달 — 이전에 열었을 때 내려 둔 스크롤이 남지 않게 맨 위부터 */
@@ -146,7 +146,7 @@
     }
     m.classList.add("open");
     Sound.sfx.open();
-    const focusable = m.querySelector("input, button:not(.close-x)");
+    const focusable = (focusTarget && focusTarget.focus) ? focusTarget : m.querySelector("input, button:not(.close-x)");
     /* 초점을 옮길 때 시트가 입력 칸까지 따라 내려가 지문을 가리지 않게 */
     if (focusable) setTimeout(() => {
       try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); }
@@ -395,14 +395,20 @@
   }
   function syncTitleControls() {
     $("tgBgm").classList.toggle("on", state.bgm);
+    $("tgBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
     $("tgSfx").classList.toggle("on", state.sfx);
+    $("tgSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
     document.querySelectorAll("[data-bright]").forEach((b) => {
-      b.classList.toggle("on", Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01);
+      const on = Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     if ($("setBgm")) {
       $("setBgm").classList.toggle("on", state.bgm);
+      $("setBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
       $("setBgm").textContent = state.bgm ? "켜짐" : "꺼짐";
       $("setSfx").classList.toggle("on", state.sfx);
+      $("setSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
     }
@@ -848,6 +854,8 @@
       const marks = ["tag-up", "tag-right", "tag-left"];
       if (!tagW || !tagH) {
         marks.forEach((m) => btn.classList.remove(m));
+        btn.style.removeProperty("--tag-dx");
+        btn.style.removeProperty("--tag-dy");
         return;
       }
       const avoid = tagObs.concat(placed
@@ -864,12 +872,24 @@
         }
         return sum;
       };
-      const cands = [
-        { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
-        { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
-        { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
-        { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
-      ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
+      /* 화면 가장자리 핫스팟의 라벨이 화면 밖으로 나가면 후보가 통째로 버려져
+         소지품 패널 등에 겹치는 자리만 남는다 — 위·아래 라벨은 좌우로,
+         좌·우 라벨은 위아래로 화면 안에 들어오게 밀어(shift) 후보로 살린다. */
+      const clampX = (x) => Math.max(2, Math.min(Math.max(2, W - 2 - tagW), x));
+      const clampY = (y) => Math.max(2, Math.min(Math.max(2, H - 2 - tagH), y));
+      const raw = [
+        { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8 }, axis: "x" },
+        { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH }, axis: "x" },
+        { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2 }, axis: "y" },
+        { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2 }, axis: "y" }
+      ];
+      const cands = raw.map((c) => {
+        let rx = c.r.x, ry = c.r.y, dx = 0, dy = 0;
+        if (c.axis === "x") { rx = clampX(c.r.x); dx = rx - c.r.x; }
+        else { ry = clampY(c.r.y); dy = ry - c.r.y; }
+        const r = { x: rx, y: ry, w: tagW, h: tagH };
+        return { cls: c.cls, r, dx, dy, a: inView(r) ? area(r) : Infinity };
+      });
       let pick = null;
       for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
       if (pick === null) {
@@ -877,6 +897,8 @@
         cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
       }
       marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
+      if (pick && pick.dx) btn.style.setProperty("--tag-dx", pick.dx + "px"); else btn.style.removeProperty("--tag-dx");
+      if (pick && pick.dy) btn.style.setProperty("--tag-dy", pick.dy + "px"); else btn.style.removeProperty("--tag-dy");
       /* 이미 놓은 라벨도 다음 라벨이 피하도록 남긴다 — 라벨끼리 겹치는 자리를 줄인다 */
       if (pick) tagObs.push(pick.r);
     });
@@ -2736,7 +2758,9 @@
     const btn = $("hintNext");
     btn.textContent = canOpen ? `단서 열기 (${used + 1}/${room.hints.length})` : "단서를 모두 열었습니다";
     btn.disabled = !canOpen;
-    openModal("hintModal");
+    /* 첫 초점은 ‘닫기’가 아니라 ‘단서 열기’ — 키보드로 열고 Enter를 눌러도 닫히지 않고 단서가 열린다 */
+    const hintClose = $("hintModal").querySelector(".modal-actions .btn-ghost");
+    openModal("hintModal", !btn.disabled ? btn : hintClose);
   }
   function revealHint() {
     const now = Date.now();

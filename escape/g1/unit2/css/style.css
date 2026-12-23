@@ -407,7 +407,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 }
 .hotspot .ico { font-size: 15px; color: #f4ecdd; text-shadow: 0 1px 4px #000; }
 .hotspot .tag {
-  position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%);
+  position: absolute; left: calc(50% + var(--tag-dx, 0px)); top: calc(100% + 8px); transform: translateX(-50%);
   max-width: min(200px, 56vw); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font-size: 11px; color: #f2eadb;
   background: rgba(3,6,9,.9); border: 1px solid var(--line);
@@ -416,8 +416,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 }
 .hotspot:hover { transform: translate(-50%, -50%) scale(1.12); background: rgba(224,168,106,.18); border-color: rgba(224,168,106,.75); box-shadow: 0 0 26px rgba(224,168,106,.28); }
 .hotspot.tag-up .tag { top: auto; bottom: calc(100% + 8px); }
-.hotspot.tag-right .tag { left: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
-.hotspot.tag-left .tag { left: auto; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
+.hotspot.tag-right .tag { left: calc(100% + 8px); top: calc(50% + var(--tag-dy, 0px)); transform: translateY(-50%); }
+.hotspot.tag-left .tag { left: auto; right: calc(100% + 8px); top: calc(50% + var(--tag-dy, 0px)); transform: translateY(-50%); }
 .hotspot:hover .tag, .hotspot:focus-visible .tag, .hotspots.reveal .hotspot .tag { opacity: 1; transform: translateX(-50%) translateY(2px); }
 .hotspot.tag-up:hover .tag, .hotspot.tag-up:focus-visible .tag, .hotspots.reveal .hotspot.tag-up .tag { transform: translateX(-50%) translateY(-2px); }
 .hotspot.tag-right:hover .tag, .hotspot.tag-right:focus-visible .tag, .hotspots.reveal .hotspot.tag-right .tag { transform: translateY(-50%) translateX(2px); }

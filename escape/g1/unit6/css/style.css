@@ -1795,8 +1795,9 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .modal-head { margin-bottom: 6px; }
   .puzzle-lead { font-size: 12px; line-height: 1.45; }
   .puzzle-body { gap: 8px; }
-  .puzzle-actions, .puzzle-controls {
-    position: sticky; bottom: -12px; z-index: 3;
+  /* 카드 아래 여백이 10px로 줄어든 만큼 검산 줄도 그 안에 머물게 한다(위 기본 규칙의 bottom:-20px가 이기지 않게 id로 지정) */
+  #puzzleModal .puzzle-actions, .puzzle-controls {
+    position: sticky; bottom: -10px; z-index: 4;
     margin-top: 2px; padding: 8px 0 5px;
     background: linear-gradient(0deg, #081116 94%, rgba(8, 17, 22, 0));
   }

@@ -118,11 +118,22 @@
       ? pref
       : m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
     m.scrollTop = 0;
-    if (focusable) setTimeout(() => {
-      try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); }
-      m.scrollTop = 0;
-      if (card) card.scrollTop = 0;
-    }, 90);
+    if (focusable) {
+      /* 시트가 열리는 전환(visibility)이 끝나기 전에는 focus()가 먹지 않을 수 있다 —
+         초점이 실제로 잡힐 때까지 몇 번 더 시도한다. 사용자가 시트 안 다른 곳을 누르면 그대로 둔다. */
+      let tries = 0;
+      const putFocus = () => {
+        if (!m.classList.contains("open")) return; /* 도중에 닫힘 */
+        if (m.contains(document.activeElement) && document.activeElement !== focusable) return;
+        if (document.activeElement !== focusable) {
+          if (!tries) { m.scrollTop = 0; if (card) card.scrollTop = 0; }
+          try { focusable.focus({ preventScroll: true }); } catch (e) { try { focusable.focus(); } catch (e2) { /* noop */ } }
+        }
+        if (document.activeElement === focusable) return;
+        if (tries++ < 8) setTimeout(putFocus, 70);
+      };
+      setTimeout(putFocus, 70);
+    }
   }
   /* ‘한 번 더 누르면 지워짐’ 예약 상태를 풀어 둔다 (설정 창을 닫을 때) */
   function disarmReset() {
@@ -767,6 +778,8 @@
 
     const tagObs = obsT.slice();
 
+    /* 1단계 — 핫스팟 버튼 자리를 먼저 모두 잡는다 (UI·앞선 버튼과 겹치지 않게) */
+    const placed = [];
     Array.prototype.forEach.call(box.children, (btn) => {
       const h = btn.offsetHeight || 44, w = btn.offsetWidth || 44;
       const tag = btn.querySelector(".tag");
@@ -819,37 +832,61 @@
       btn.style.top = ny + "px";
       /* 놓은 버튼도 다음 버튼에게는 장애물이다 — 낮은 가로 화면에서 두 물건이 포개지지 않게 */
       obs.push({ x: nx - w / 2 - 2, y: ny - h / 2 - 2, w: w + 4, h: h + 4 });
-      /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 라벨에 가리지 않는 자리 */
-      if (tagW && tagH) {
-        const marks = ["tag-up", "tag-right", "tag-left"];
-        const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
-        const area = (r) => {
-          let sum = 0;
-          for (let i = 0; i < tagObs.length; i++) {
-            const o = tagObs[i];
-            const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
-            const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
-            if (ox > 0 && oy > 0) sum += ox * oy;
-          }
-          return sum;
-        };
-        const cands = [
-          { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
-          { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
-          { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
-          { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
-        ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
-        let pick = null;
-        for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
-        if (pick === null) {
-          let bestA = Infinity;
-          cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
+      placed.push({ btn, tag, tagW, tagH, nx, ny, w, h });
+    });
+
+    /* 2단계 — 라벨은 버튼을 모두 놓은 뒤에 배치한다. 다른 핫스팟 버튼과 앞서 놓은 라벨도 장애물로 본다
+       (예전에는 자기 차례에만 UI를 보고 라벨을 정해서, 뒤에 놓인 버튼·소지품 패널이 라벨을 덮었다).
+       자리 후보를 아래·위·좌·우의 가운데와 모서리 맞춤까지 12곳으로 넓혀 좁은 화면에서도 겹치지 않게 둔다. */
+    placed.forEach((p) => tagObs.push({ x: p.nx - p.w / 2, y: p.ny - p.h / 2, w: p.w, h: p.h }));
+    placed.forEach((p) => {
+      const { btn, tag, tagW, tagH, nx, ny, w, h } = p;
+      "tag-up tag-right tag-left".split(" ").forEach((c) => btn.classList.remove(c));
+      if (!tag || !(tagW && tagH)) return;
+      const bx = nx - w / 2 + (btn.clientLeft || 0);
+      const by = ny - h / 2 + (btn.clientTop || 0);
+      const iw = btn.clientWidth || Math.max(0, w - 2);
+      const ih = btn.clientHeight || Math.max(0, h - 2);
+      const GAP = 8;
+      const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
+      const area = (r) => {
+        let sum = 0;
+        for (let i = 0; i < tagObs.length; i++) {
+          const o = tagObs[i];
+          const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+          const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+          if (ox > 0 && oy > 0) sum += ox * oy;
         }
-        marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
-        if (pick && pick.a === 0) tagObs.push(pick.r);
-      } else {
-        btn.classList.remove("tag-up", "tag-right", "tag-left");
+        return sum;
+      };
+      const offs = [
+        [iw / 2 - tagW / 2, ih + GAP],            /* 아래 가운데 */
+        [iw / 2 - tagW / 2, -GAP - tagH],         /* 위 가운데 */
+        [iw + GAP, ih / 2 - tagH / 2],            /* 오른쪽 가운데 */
+        [-GAP - tagW, ih / 2 - tagH / 2],         /* 왼쪽 가운데 */
+        [0, ih + GAP],                            /* 아래 왼쪽 맞춤 */
+        [iw - tagW, ih + GAP],                    /* 아래 오른쪽 맞춤 */
+        [0, -GAP - tagH],                         /* 위 왼쪽 맞춤 */
+        [iw - tagW, -GAP - tagH],                 /* 위 오른쪽 맞춤 */
+        [-GAP - tagW, 0],                         /* 왼쪽 위 맞춤 */
+        [-GAP - tagW, ih - tagH],                 /* 왼쪽 아래 맞춤 */
+        [iw + GAP, 0],                            /* 오른쪽 위 맞춤 */
+        [iw + GAP, ih - tagH]                     /* 오른쪽 아래 맞춤 */
+      ];
+      const cands = offs.map(([lx, ly]) => {
+        const r = { x: bx + lx, y: by + ly, w: tagW, h: tagH };
+        return { lx, ly, r, a: inView(r) ? area(r) : Infinity };
+      });
+      let pick = null;
+      for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
+      if (pick === null) {
+        let bestA = Infinity;
+        cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
       }
+      tag.style.left = pick.lx + "px";
+      tag.style.top = pick.ly + "px";
+      tag.style.transform = "none";
+      tagObs.push(pick.r);
     });
   }
   function progressFound(id) { return !!prog().found[id]; }

@@ -189,6 +189,21 @@
   }
 
   /* -------------------------------------------------------------- backdrop */
+  function drawMotes(ctx, w, h, tall, t) {
+    var n = tall ? 12 : 18;
+    for (var i = 0; i < n; i++) {
+      var px = ((i * 977 + 131) % 1000) / 1000 * w;
+      var py = ((i * 613 + 271) % 1000) / 1000 * h;
+      var ph = (t * 0.30 + i * 0.41) % 1;
+      py = (py + Math.sin(t * 0.4 + i) * 8 - ph * 12 + h) % h;
+      var a = 0.08 + 0.13 * (0.5 + 0.5 * Math.sin(t * 1.2 + i));
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(255,232,160,' + a.toFixed(3) + ')';
+      ctx.arc(px, py, 1.3 + (i % 3) * 0.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
   function drawBackdrop(ctx, w, h, tall, t, opts) {
     opts = opts || {};
     var img = tall ? IMG.tall : IMG.wide;
@@ -203,19 +218,8 @@
     veil.addColorStop(1, 'rgba(255,250,235,.28)');
     ctx.fillStyle = veil; ctx.fillRect(0, 0, w, h);
     if (opts.dim) { ctx.fillStyle = 'rgba(24,42,66,.30)'; ctx.fillRect(0, 0, w, h); }
-
-    var n = tall ? 12 : 18;
-    for (var i = 0; i < n; i++) {
-      var px = ((i * 977 + 131) % 1000) / 1000 * w;
-      var py = ((i * 613 + 271) % 1000) / 1000 * h;
-      var ph = (t * 0.30 + i * 0.41) % 1;
-      py = (py + Math.sin(t * 0.4 + i) * 8 - ph * 12 + h) % h;
-      var a = 0.08 + 0.13 * (0.5 + 0.5 * Math.sin(t * 1.2 + i));
-      ctx.beginPath();
-      ctx.fillStyle = 'rgba(255,232,160,' + a.toFixed(3) + ')';
-      ctx.arc(px, py, 1.3 + (i % 3) * 0.8, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    /* opts.motes === false 이면 먼지 입자는 부르는 쪽이 따로 그린다(배경 캐시용) */
+    if (opts.motes !== false) drawMotes(ctx, w, h, tall, t || 0);
   }
 
   /* ------------------------------------------------------------------ board */
@@ -1130,7 +1134,7 @@
   global.Art4 = {
     load: load, rr: rr, txt: txt, mtx: mtx, measure: measure, clamp: clamp, lerp: lerp,
     shadow: shadow, noShadow: noShadow, wrap: wrap, fit: fit,
-    drawBackdrop: drawBackdrop, drawBoard: drawBoard, deckHeader: deckHeader, layout: layout,
+    drawBackdrop: drawBackdrop, drawMotes: drawMotes, drawBoard: drawBoard, deckHeader: deckHeader, layout: layout,
     drawProblemCard: drawProblemCard, drawSystem: drawSystem, drawRail: drawRail,
     drawSlotLine: drawSlotLine, drawJoint: drawJoint, drawDial: drawDial,
     drawSubRail: drawSubRail, drawPairCard: drawPairCard, drawPlate: drawPlate,

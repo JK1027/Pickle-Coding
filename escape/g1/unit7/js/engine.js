@@ -4417,9 +4417,8 @@
         const sd1 = GAME.stages[1];
         const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
         $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "최도경"} · 장치 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 장치 풀이·단서 기록이 지워집니다.`;
-        openModal("restartModal");
-        /* 첫 초점은 '새로 시작'이 아니라 '이어하기'에 둔다 */
-        setTimeout(() => { try { $("restartContinueBtn").focus({ preventScroll: true }); } catch (e) {} }, 150);
+        /* 첫 초점은 '새로 시작'이 아니라 '이어하기'에 바로 — 열자마자 Enter가 '새로 시작'에 닿지 않게 */
+        openModal("restartModal", $("restartContinueBtn"));
         return;
       }
       beginNewStage1();
@@ -4586,8 +4585,9 @@
 
     document.querySelectorAll(".modal").forEach((m) => {
       m.addEventListener("click", (e) => {
-        /* 퍼즐 시트는 바깥(어두운 배경)을 잘못 눌러도 닫지 않는다 — 적은 값·풀던 단계가 사라지지 않게. 닫기는 X 버튼·Esc로만 */
-        if (e.target === m) { if (m.id !== "puzzleModal") closeModal(m); return; }
+        /* 퍼즐 시트는 바깥(어두운 배경)을 잘못 눌러도 닫지 않는다 — 적은 값·풀던 단계가 사라지지 않게. 닫기는 X 버튼·Esc로만.
+           해설 시트도 읽던 글을 잘못 눌러 닫지 않게 바깥 클릭으로는 닫지 않는다(확인·Esc로만) */
+        if (e.target === m) { if (m.id !== "puzzleModal" && m.id !== "explainModal") closeModal(m); return; }
         if (e.target.closest("[data-close]")) closeModal(m);
       });
     });

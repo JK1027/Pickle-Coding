@@ -171,16 +171,20 @@
     const tryFocus = (tries = 0) => {
       if (!focusable || !focusable.isConnected || !m.classList.contains("open")) return;
       if (document.activeElement === focusable) return;
+      if (m.contains(document.activeElement)) return;   /* 이미 모달 안 다른 칸에 있으면 그대로 둔다 */
       const ready = focusable.getClientRects().length > 0 && getComputedStyle(focusable).visibility !== "hidden";
       if (ready) { try { focusable.focus({ preventScroll: true }); } catch (e) { try { focusable.focus(); } catch (e2) {} } }
       if (document.activeElement !== focusable && tries < 8) setTimeout(() => tryFocus(tries + 1), 60);
     };
+    /* 탭을 떠났다 돌아왔을 때 초점이 모달 밖으로 풀리면 다시 들이도록 이 함수를 모달에 남겨 둔다 */
+    m._tryFocus = focusable ? tryFocus : null;
     if (focusable) setTimeout(() => tryFocus(0), 90);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
+    el._tryFocus = null;
     if (el.id === "puzzleModal") {
       /* 퍼즐을 닫았으면 예약된 연속 오답 잠금·단계 타이머도 취소한다 —
          다시 열자마자 잠금이 뒤늦게 뜨거나 닫힌 판이 저절로 끝나지 않게 */
@@ -874,7 +878,11 @@
        라벨을 누를 때(라벨은 클릭을 통과시킨다) 그 아래 물건이 열려 엉뚱한 단서가 나온다. */
     placed.forEach((it) => {
       const { btn, x: nx, y: ny, w, h, tagW, tagH } = it;
-      if (!tagW || !tagH) { btn.classList.remove("tag-up", "tag-right", "tag-left"); return; }
+      if (!tagW || !tagH) {
+        btn.classList.remove("tag-up", "tag-right", "tag-left");
+        btn.style.removeProperty("--tag-dx"); btn.style.removeProperty("--tag-dy");
+        return;
+      }
       const others = [];
       placed.forEach((o) => {
         if (o === it) return;
@@ -882,7 +890,13 @@
       });
       const tagObsAll = tagObs.concat(others);
       const marks = ["tag-up", "tag-right", "tag-left"];
-      const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
+      /* 라벨 좌표는 hotspots 상자 기준이지만 화면 밖 판단은 브라우저 창 기준이어야 한다 —
+         장면 상자가 창보다 큰·치우친 화면(태블릿)에서 가장자리 라벨이 잘리지 않게 상쇄값을 더한다 */
+      const vx0 = -base.left + 2, vx1 = -base.left + (window.innerWidth || W) - 2;
+      const vy0 = -base.top + 2, vy1 = -base.top + (window.innerHeight || H) - 2;
+      const inView = (r) => r.x >= vx0 && r.x + r.w <= vx1 && r.y >= vy0 && r.y + r.h <= vy1;
+      const clampX = (x) => Math.max(vx0, Math.min(Math.max(vx0, vx1 - tagW), x));
+      const clampY = (y) => Math.max(vy0, Math.min(Math.max(vy0, vy1 - tagH), y));
       const area = (r) => {
         let sum = 0;
         for (let i = 0; i < tagObsAll.length; i++) {
@@ -893,21 +907,51 @@
         }
         return sum;
       };
-      const cands = [
-        { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
-        { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
-        { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
-        { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
-      ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
+      /* 화면 가장자리 라벨이 화면 밖으로 나가 잘리지 않게 위·아래 라벨은 좌우로,
+         좌·우 라벨은 위아래로 화면 안에 밀어 두고 견준다(--tag-dx/--tag-dy). */
+      const raw = [
+        { cls: "", base: { x: nx - tagW / 2, y: ny + h / 2 + 8 }, axis: "x" },
+        { cls: "tag-up", base: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH }, axis: "x" },
+        { cls: "tag-right", base: { x: nx + w / 2 + 8, y: ny - tagH / 2 }, axis: "y" },
+        { cls: "tag-left", base: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2 }, axis: "y" }
+      ];
+      const cands = raw.map((c) => {
+        const r = { x: c.base.x, y: c.base.y, w: tagW, h: tagH };
+        if (c.axis === "x") r.x = clampX(r.x); else r.y = clampY(r.y);
+        return { cls: c.cls, axis: c.axis, base: c.base, r, a: inView(r) ? area(r) : Infinity };
+      });
       let pick = null;
       for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
       if (pick === null) {
         let bestA = Infinity;
         cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
       }
+      /* 네 자리 모두 다른 UI(‘다시 보기’·소지품·장치 버튼 등)에 걸리면 그 자리에서 조금씩 밀어
+         겹침이 없는 첫 자리를 찾는다(최대 60px) — 좁은 가로 화면·태블릿 가장자리에서 라벨이
+         다른 버튼을 덮던 것 방지 */
+      if (pick && pick.a > 0) {
+        const shifts = [3, -3, 6, -6, 9, -9, 12, -12, 15, -15, 18, -18, 21, -21, 24, -24, 27, -27, 30, -30, 33, -33, 36, -36, 39, -39, 42, -42, 45, -45, 48, -48, 51, -51, 54, -54, 57, -57, 60, -60];
+        let shifted = null;
+        for (const s of shifts) {
+          for (const i of [0, 1, 2, 3]) {
+            const c = cands[i];
+            const dx = c.axis === "x" ? s : 0, dy = c.axis === "x" ? 0 : s;
+            const r = { x: c.r.x + dx, y: c.r.y + dy, w: tagW, h: tagH };
+            if (!inView(r) || area(r) !== 0) continue;
+            shifted = { cls: c.cls, axis: c.axis, base: c.base, r };
+            break;
+          }
+          if (shifted) break;
+        }
+        if (shifted) pick = shifted;
+      }
       marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
+      const tdx = Math.round(pick.r.x - pick.base.x);
+      const tdy = Math.round(pick.r.y - pick.base.y);
+      if (tdx) btn.style.setProperty("--tag-dx", tdx + "px"); else btn.style.removeProperty("--tag-dx");
+      if (tdy) btn.style.setProperty("--tag-dy", tdy + "px"); else btn.style.removeProperty("--tag-dy");
       /* 놓은 라벨도 다음 라벨의 장애물로 남긴다 — 좁은 가로 화면에서 글자가 겹치지 않게 */
-      if (pick) tagObs.push(pick.r);
+      if (pick && pick.r) tagObs.push(pick.r);
     });
   }
 
@@ -1443,7 +1487,7 @@
       input.inputMode = f.fraction ? "text" : (f.decimal || decimalAllowed ? "decimal" : "numeric");
       input.autocomplete = "off";
       input.spellcheck = false;
-      input.maxLength = f.fraction ? Math.max(7, f.width || 6) : (f.width || 6);
+      input.maxLength = f.fraction ? Math.max(7, f.width || 6) : Math.max(6, f.width || 6);
       input.placeholder = f.example || "?".repeat(Math.min(4, f.width || 3));
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
@@ -4596,13 +4640,32 @@
       Sound.setSfx(state.sfx);
       syncTitleControls(); Sound.sfx.click(); save();
     });
-    $("startBtn").addEventListener("click", () => {
+    const beginNewStage1 = () => {
       const name = ($("playerName").value || "").trim();
       state.name = name || "이름 없는 기록자";
       Sound.unlockAudio();
       applySound();
       startStage(1);
+    };
+    $("startBtn").addEventListener("click", () => {
+      /* 1단계 기록이 남아 있으면 한 번 더 확인 — 큰 버튼을 잘못 눌러 이어하기 기록이 지워지지 않게 */
+      const p1 = prog(1);
+      const hasStage1 = Object.keys(p1.solved).length > 0 || p1.room > 0 || Object.keys(p1.found).length > 0;
+      if (hasStage1 && !stageComplete(1)) {
+        const sd1 = GAME.stages[1];
+        const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
+        const st1 = lockStats(1);
+        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "기록자"} · 자물쇠 ${st1.done}/${st1.total}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        /* 첫 초점은 '새로 시작'이 아니라 '이어하기'에 바로 — 열리자마자 Enter·키 반복이 '새로 시작'에 닿지 않게 */
+        openModal("restartModal", $("restartContinueBtn"));
+        try { $("startBtn").blur(); } catch (e) {}
+        $("restartContinueBtn").focus({ preventScroll: true });
+        return;
+      }
+      beginNewStage1();
     });
+    $("restartContinueBtn").addEventListener("click", () => { closeModal("restartModal"); continueGame(); });
+    $("restartNewBtn").addEventListener("click", () => { closeModal("restartModal"); beginNewStage1(); });
     $("continueBtn").addEventListener("click", continueGame);
     $("stage2Btn").addEventListener("click", openStage2);
     $("playerName").addEventListener("keydown", (e) => {
@@ -4658,7 +4721,9 @@
           if (left <= 0) { clearInterval(resetTick); resetArmed = false; $("resetBtn").textContent = "진행 기록 지우기"; return; }
           paint();
         }, 1000);
-        resetTimer = setTimeout(() => { clearInterval(resetTick); }, wait * 1000);
+        /* 9초가 지나면 예약을 확실히 푼다 — 인터벌만 멈추고 armed·문구가 남아
+           한참 뒤 한 번 누를 때 기록이 지워지는 경합을 막는다 */
+        resetTimer = setTimeout(() => { disarmReset(); }, wait * 1000);
         return;
       }
       clearInterval(resetTick);
@@ -4666,6 +4731,12 @@
       clearSave();
       resetArmed = false;
       location.reload();
+    });
+
+    /* 초기화 버튼에 초점을 둔 채 Enter·Space를 누르고 있으면 키 반복으로 확인 클릭까지
+       들어가 진행 기록이 지워질 수 있다 — 반복 키 입력은 막고, 손으로 다시 누를 때만 확인한다 */
+    $("resetBtn").addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && e.repeat) e.preventDefault();
     });
 
     $("explainClose").addEventListener("click", () => closeModal("explainModal"));
@@ -4755,9 +4826,10 @@
       m.addEventListener("click", (e) => {
         const c = e.target.closest("[data-close]");
         if (c) { closeModal(m); return; }
-        /* 퍼즐 시트는 바깥(어두운 배경)을 잘못 눌러도 닫지 않는다 — 쓰던 입력이 통째로 사라지지 않게.
-           닫기는 × 버튼·Esc로만 */
-        if (e.target === m && m.id !== "puzzleModal") closeModal(m);
+        /* 퍼즐·해설 시트는 바깥(어두운 배경)을 잘못 눌러도 닫지 않는다 — 적던 값·읽던 해설이
+           통째로 사라지지 않게. 해설이 바깥 클릭으로 닫히면 다음 방 안내·엔딩으로 넘어가 버린다.
+           닫기는 × 버튼·Esc·확인으로만 */
+        if (e.target === m && m.id !== "puzzleModal" && m.id !== "explainModal") closeModal(m);
       });
     });
 
@@ -4857,7 +4929,12 @@
     window.addEventListener("pagehide", leave);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") leave();
-      else if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+      else {
+        if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+        /* 탭으로 돌아왔을 때 열려 있는 모달 밖으로 초점이 풀렸으면 모달 안으로 다시 들인다 */
+        const open = document.querySelector(".modal.open");
+        if (open && open._tryFocus && !open.contains(document.activeElement)) setTimeout(() => open._tryFocus(0), 60);
+      }
     });
     let rzTimer = 0;
     const onResize = () => {

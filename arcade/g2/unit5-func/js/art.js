@@ -108,7 +108,7 @@
   }
 
   /* -------------------------------------------------------------- backdrop */
-  function drawBackdrop(ctx, w, h, tall, t, opts) {
+  function paintBackdrop(ctx, w, h, tall, opts) {
     opts = opts || {};
     var img = tall ? IMG.tall : IMG.wide;
     if (!cover(ctx, img, w, h)) {
@@ -125,8 +125,9 @@
     });
     ctx.fillStyle = veil; ctx.fillRect(0, 0, w, h);
     if (opts.dim) { ctx.fillStyle = 'rgba(24,42,66,.28)'; ctx.fillRect(0, 0, w, h); }
-
-    /* 금빛 부유 입자 */
+  }
+  /* 금빛 부유 입자 */
+  function drawParticles(ctx, w, h, tall, t) {
     var n = tall ? 12 : 18;
     for (var i = 0; i < n; i++) {
       var px = ((i * 977 + 131) % 1000) / 1000 * w;
@@ -140,10 +141,55 @@
       ctx.fill();
     }
   }
+  function drawBackdrop(ctx, w, h, tall, t, opts) {
+    paintBackdrop(ctx, w, h, tall, opts);
+    drawParticles(ctx, w, h, tall, t);
+  }
+
+  /* --------------------------------------------------- 정적 레이어 캐시 (배경·판)
+     매 프레임 다시 칠하던 큰 면(배경 사진+베일, 게임 판)을 기기 픽셀 그대로 한 장에 구워 두고
+     1:1로 복사한다 — 소프트웨어 래스터에서도 430×932(dpr 2) 60fps를 지키기 위함.
+     판은 흔들림 translate 안에서 복사하므로 배경과 따로 둔다. */
+  var LAYER = { bg: null, bgKey: '', board: null, boardKey: '', boardPad: null };
+  function newLayer(cw, ch) {
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(cw)); c.height = Math.max(1, Math.round(ch));
+    return c;
+  }
+  function dprOf(ctx) {
+    try { var m = ctx.getTransform(); if (m && m.a > 0) return m.a; } catch (e) {}
+    return 1;
+  }
+  function drawBackdropCached(ctx, w, h, tall, t) {
+    var img = tall ? IMG.tall : IMG.wide;
+    if (!img || !img.complete || !img.width) { drawBackdrop(ctx, w, h, tall, t, {}); return; }
+    var dpr = dprOf(ctx), cw = ctx.canvas.width, ch = ctx.canvas.height;
+    var key = [cw, ch, Math.round(w), Math.round(h), tall ? 1 : 0, dpr].join('|');
+    if (LAYER.bgKey !== key || !LAYER.bg) {
+      var c = newLayer(cw, ch), x = c.getContext('2d');
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      paintBackdrop(x, w, h, tall, {});
+      LAYER.bg = c; LAYER.bgKey = key;
+    }
+    ctx.drawImage(LAYER.bg, 0, 0, cw, ch, 0, 0, w, h);
+    drawParticles(ctx, w, h, tall, t);
+  }
+  function drawBoardCached(ctx, b) {
+    var dpr = dprOf(ctx);
+    var bw = Math.ceil(b.w * dpr) + 4, bh = Math.ceil(b.h * dpr) + 14;
+    var key = [bw, bh, Math.round(b.x * dpr), Math.round(b.y * dpr), Math.round(b.w * dpr), Math.round(b.h * dpr), dpr].join('|');
+    if (LAYER.boardKey !== key || !LAYER.board) {
+      var c = newLayer(bw, bh), x = c.getContext('2d');
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      x.translate(2 / dpr - b.x, -b.y);
+      paintBoard(x, b);
+      LAYER.board = c; LAYER.boardKey = key;
+    }
+    ctx.drawImage(LAYER.board, 0, 0, bw, bh, b.x - 2 / dpr, b.y, bw / dpr, bh / dpr);
+  }
 
   /* ------------------------------------------------------------------ board */
-  function drawBoard(ctx, b, opts) {
-    opts = opts || {};
+  function paintBoard(ctx, b) {
     ctx.save();
     var g = cachedGrad(ctx, rectKey('board', b), function (c2) {
       var g1 = c2.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
@@ -167,6 +213,7 @@
     ctx.lineWidth = 1; ctx.stroke();
     ctx.restore();
   }
+  function drawBoard(ctx, b) { paintBoard(ctx, b); }
 
   function deckHeader(ctx, b, text, right) {
     var fs = Math.max(8, Math.min(11.5, b.w * 0.022));
@@ -1083,7 +1130,7 @@
   global.Art5 = {
     load: load, rr: rr, txt: txt, mtx: mtx, measure: measure, clamp: clamp, lerp: lerp,
     shadow: shadow, noShadow: noShadow, wrap: wrap, fit: fit,
-    drawBackdrop: drawBackdrop, drawBoard: drawBoard, deckHeader: deckHeader, layout: layout,
+    drawBackdrop: drawBackdrop, drawBackdropCached: drawBackdropCached, drawBoard: drawBoard, drawBoardCached: drawBoardCached, deckHeader: deckHeader, layout: layout,
     drawProblemCard: drawProblemCard, drawRadar: drawRadar, drawKnobs: drawKnobs, drawEqBox: drawEqBox,
     drawPlate: drawPlate, drawMiniPlot: drawMiniPlot, drawSparks: drawSparks, drawFloats: drawFloats, drawConceptNote: drawConceptNote, drawBossStrip: drawBossStrip,
     drawTitle: drawTitle, drawOperator: drawOperator, eqTerm: eqTerm, eqTail: eqTail, eqString: eqString, fmtVal: fmtVal,

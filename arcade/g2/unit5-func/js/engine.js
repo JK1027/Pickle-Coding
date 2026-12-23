@@ -844,8 +844,8 @@
   /* ------------------------------------------------------------------ 렌더 */
   function render() {
     var w = view.w, h = view.h;
-    A.drawBackdrop(ctx, w, h, view.tall, S ? S.t : 0, {});
-    if (!S) return;
+    if (!S) { A.drawBackdropCached(ctx, w, h, view.tall, 0); return; }
+    A.drawBackdropCached(ctx, w, h, view.tall, S.t);
     ctx.save();
     if (S.shake > 0 && S.sub.phase !== 'done') {
       var m = S.shake * 7;
@@ -856,7 +856,7 @@
       var sh = clamp(B.h * 0.096, 28, 48);
       bb = { x: B.x, y: B.y + sh + 4, w: B.w, h: B.h - sh - 4 };
     }
-    A.drawBoard(ctx, bb, {});
+    A.drawBoardCached(ctx, bb);
     S.hits = [];
 
     var st = S.step;

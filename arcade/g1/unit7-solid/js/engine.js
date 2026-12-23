@@ -82,6 +82,9 @@
   }
 
   /* -------------------------------------------------------------- 상수 */
+  /* 60초 러시 시작 유예 — 화면 전환·첫 주문을 읽는 동안 벽시계가 깎이지 않게(형제 단원과 같은 값).
+     모션 줄이기 설정이면 0.95초만 준다. taEnd에 유예를 더해 두었으므로 일시정지 중에는 유예와 시계가 함께 멈춘다. */
+  var TA_GRACE = (global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 0.95 : 1.55;
   var BASE_PTS = { spin: 100, slice: 110, pour: 120, net: 130 };
   var BELT_Y0 = 0.735, BELT_Y1 = 1.012;
   var MODE_COL = { spin: '#2f9fe0', slice: '#e0961a', pour: '#2f7fd8', net: '#0b9d7a' };
@@ -1745,9 +1748,17 @@
     if (cb0.grade && cb0.grade !== '-') bits.push('수업 ' + cb0.grade + '등급');
     if ((ST.save.best.ta || 0) > 0) bits.push('60초 ' + ST.save.best.ta + '점');
     if ((ST.save.best.endless || 0) > 0) bits.push('무한 ' + ST.save.best.endless + '점');
-    $('title-best').innerHTML = bits.length
-      ? levelInfo().name + ' 기록 · <b>' + bits.join(' · ') + '</b>'
-      : '아직 기록이 없어요 — 한 판 돌려 볼까요?';
+    /* ①만 깨고 멈춘 기기에도 진행도(이어하기)가 있는데 "아직 기록이 없어요"라고
+       보이던 것 — 점수 기록이 없어도 진행 중인 스테이지를 알려 준다 */
+    var lvNow = levelInfo().name;
+    var bestLine;
+    if (bits.length) bestLine = lvNow + ' 기록 · <b>' + bits.join(' · ') + '</b>';
+    else if (progCleared()) bestLine = lvNow + ' 전 구간 클리어 — <b>다시 플레이로 기록에 도전</b>';
+    else if (st > 1) {
+      var ns = STAGES[Math.min(st - 1, STAGES.length - 1)];
+      bestLine = lvNow + ' 진행 중 — <b>' + ns.badge + ' ' + esc(ns.name.replace(/^[^·]*·\s*/, '')) + '</b>부터 이어서';
+    } else bestLine = '아직 기록이 없어요 — 한 판 돌려 볼까요?';
+    $('title-best').innerHTML = bestLine;
     $('record-ribbon').classList.remove('on');
     refreshDiffUI();
     show('title');
@@ -1910,8 +1921,10 @@
     ST.score = 0; ST.combo = 0; ST.bestCombo = 0; ST.lives = 0; ST.shipped = 0;
     ST.roundIdx = 0; ST.gen = {}; ST.taDone = false;
     ST.tl = 60000; ST.tlMax = 60000;
-    /* 60초는 벽시계(performance.now 기준 마감 시각)로 잰다 — 프레임이 느린 기기에서도 실제 60초 */
-    ST.taEnd = now() + 60000; ST.taPauseAt = 0; ST.lastSec = 99;
+    /* 60초는 벽시계(performance.now 기준 마감 시각)로 잰다 — 프레임이 느린 기기에서도 실제 60초.
+       시작 유예(TA_GRACE)를 taEnd에 더해 두어 화면 전환·첫 주문을 읽는 동안은 시계가 줄지 않고,
+       표시는 60초로 잘라 보여 준다 */
+    ST.taEnd = now() + Math.round(TA_GRACE * 1000) + 60000; ST.taPauseAt = 0; ST.lastSec = 99;
     ST.lastReport = 'ta';
     fillQueue();
     show('play');
@@ -1993,12 +2006,14 @@
     $('fever-badge').classList.toggle('on', ST.fever);
     document.body.classList.toggle('fever', ST.fever);
     var x = $('hud-extra');
+    /* hud-extra는 CSS 기본값이 display:none이라 style.display=''로는 드러나지 않았다 —
+       무한 벨트·함정 러시의 목숨(♥)과 60초 러시의 남은 시간이 HUD에 전혀 보이지 않던 것 수정 */
     if (ST.mode === 'timeattack') {
-      x.style.display = '';
+      x.style.display = 'inline-flex';
       x.innerHTML = '<span class="hl">⏱ ' + (Math.max(0, ST.tl) / 1000).toFixed(1) + 's</span>';
       x.classList.toggle('hot', ST.tl < 12000);
     } else if (ST.mode === 'endless' || ST.mode === 'challenge') {
-      x.style.display = '';
+      x.style.display = 'inline-flex';
       x.innerHTML = '♥'.repeat(Math.max(0, ST.lives));
       x.classList.remove('hot');
     } else {
@@ -2304,6 +2319,7 @@
   function onSuccess(extra) {
     var r = ST.round;
     ST.phase = 'judge';
+    ST.lastAdvAt = now();   /* 결과가 뜬 직후의 Enter 연타로 배너를 건너뛰지 않게 */
     ST.ok = true;
     var feverOn = ST.combo >= 3;
     var mult = (1 + Math.min(4, Math.floor(ST.combo / 2))) * (feverOn ? 2 : 1);
@@ -2347,6 +2363,7 @@
   function onWrong(opt) {
     var r = ST.round;
     ST.phase = 'miss';
+    ST.lastAdvAt = now();   /* 오답 배너의 [다시 처리]가 연타로 바로 지워지지 않게 */
     ST.ok = false;
     ST.tries++;
     registerMiss(opt.miss || (r && r.miss) || 'cut-direction');
@@ -2392,6 +2409,7 @@
     var r = ST.round;
     if (!r || ST.phase !== 'work' || ST.ending) return;
     ST.phase = 'fail';
+    ST.lastAdvAt = now();
     /* 시간 초과는 개념 오해가 아니라 속도 문제 — MISS의 'slow'(작업 시간 초과)로 남긴다.
        예전에는 r.miss가 늘 있어서 시간 초과도 '뿔 부피 1/3 누락' 같은 오개념으로 집계됐다. */
     registerMiss('slow');
@@ -2592,6 +2610,7 @@
     sc.foldAt = now();
     if (r.area) {
       ST.phase = 'folded';
+      ST.lastAdvAt = now();   /* [접기] 버튼 자리에 바로 나타난 겉넓이 칩을 더블탭·Enter 연타로 눌러 버리지 않게 */
       ST.areaOpts = areaCandidates(r);
       setFeedback('<b>전개도 완성</b><p>' + (r.area.given || '') + ' — 겉넓이를 π 단위로 고르세요.</p>', 'good');
       renderControls();
@@ -2603,6 +2622,15 @@
   function commitArea(val) {
     var r = ST.round;
     if (ST.phase !== 'folded') return;
+    /* 접기가 끝나고 칩이 뜬 직후 420ms 안의 입력은 무시 — [접기] 더블탭·Enter 연타가
+       같은 자리에 새로 생긴 엉뚱한 계수(예: 0π·4π)를 골라 오답 처리되던 것 */
+    if (now() - (ST.lastAdvAt || -1e9) < 420) return;
+    /* Enter는 이 화면에서 고르는 값이 없다(ST.coeff는 항상 0) — 그대로 제출하면
+       '0π는 아니에요' 오답이 되므로, 보기 번호 1~4(칩 탭)를 누르게 안내만 한다 */
+    if (val == null && !ST.coeff) {
+      toast('보기 번호 1~' + ((ST.areaOpts && ST.areaOpts.length) || 4) + '를 눌러 고르세요');
+      return;
+    }
     ST.stats.attempts++;
     var pick = (val == null) ? ST.coeff : val;
     if (pick === r.area.answer) {
@@ -2630,7 +2658,7 @@
     /* 타임어택은 벽시계로 재므로 멈춘 시점을 기억해 두고, 계속할 때 그만큼 마감 시각을 미룬다 */
     if (ST.mode === 'timeattack' && !ST.taDone) {
       ST.taPauseAt = now();
-      if (ST.taEnd) ST.tl = Math.max(0, ST.taEnd - now());
+      if (ST.taEnd) ST.tl = clamp(ST.taEnd - now(), 0, 60000);
     }
     if (A.pauseMusic) A.pauseMusic(true);
     if (ST.timer) ST.timer.at += 0;      /* 타이머는 frame에서 paused를 보고 멈춘다 */
@@ -3042,8 +3070,9 @@
       /* 타임어택 전역 시계 — 벽시계(마감 시각)로 잰다. 게임 dt는 64ms에서 잘려
          프레임이 느린 기기에서는 60초가 그보다 길어졌다. 일시정지 동안에는 마감 시각을 미룬다. */
       if (ST.mode === 'timeattack' && !ST.taDone) {
-        ST.tl = Math.max(0, ST.taEnd - now());
-        if (ST.tl <= 0) { ST.tl = 0; timeAttackEnd(); }
+        /* taEnd에는 시작 유예가 더해져 있어 첫 1.55초 동안은 61초대 — 60초로 잘라 보여 준다 */
+        ST.tl = clamp(ST.taEnd - now(), 0, 60000);
+        if (ST.taEnd - now() <= 0) { ST.tl = 0; timeAttackEnd(); }
         /* 막판 12초는 배경음에 긴장 레이어, 5초부터 초읽기, 3초부터는 더 쨍하게 */
         if (A.tension) A.tension(ST.tl < 12000);
         var tsec = Math.ceil(ST.tl / 1000);
@@ -3425,10 +3454,11 @@
       if (k === ' ' && ST.round.mode === 'pour' && ST.phase === 'work') { e.preventDefault(); actPour(); return; }
       if (k === 'Enter' || k === ' ') {
         e.preventDefault();
-        if (ST.phase === 'judge' || ST.phase === 'fail') { nextOrder(); return; }
-        if (ST.phase === 'miss') { retryOrder(); return; }
+        /* 결과가 난 직후·다음 주문으로 넘어온 직후의 Enter 연타는 무시 —
+           성공/실패 배너를 읽기 전에 넘어가거나 [다시 처리]가 바로 지워지지 않게 */
+        if (ST.phase === 'judge' || ST.phase === 'fail') { if (now() - (ST.lastAdvAt || -1e9) < 400) return; nextOrder(); return; }
+        if (ST.phase === 'miss') { if (now() - (ST.lastAdvAt || -1e9) < 400) return; retryOrder(); return; }
         if (ST.phase === 'work') {
-          /* 방금 다음 주문으로 넘어온 직후의 연타(Enter 두 번)는 무시 — 다음 주문을 실수로 제출하지 않게 */
           if (now() - (ST.lastAdvAt || -1e9) < 400) return;
           if (ST.round.mode === 'slice') commitSlice();
           else if (ST.round.mode === 'pour') commitPour();
@@ -3536,8 +3566,13 @@
 
   /* ================================================================ 도움말 */
   function openHelp() {
-    $('help').classList.add('on');
-    try { $('btn-help-close').focus(); } catch (e) { }
+    var h = $('help');
+    h.classList.add('on');
+    /* 짧은 화면(360×640 등)에서는 도움말이 스크롤되는데, 닫기 버튼에 포커스를 주면
+       브라우저가 맨 아래로 스크롤해 제목("조작 한눈에")이 잘려 보인다 — 맨 위부터 보이게 */
+    try { h.scrollTop = 0; } catch (e) { }
+    try { $('btn-help-close').focus({ preventScroll: true }); }
+    catch (e) { try { $('btn-help-close').focus(); } catch (e2) { } }
   }
   function closeHelp() {
     $('help').classList.remove('on');

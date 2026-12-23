@@ -1415,7 +1415,10 @@
     const card = document.querySelector("#puzzleModal .modal-card");
     if (!card) return;
     card.addEventListener("click", (e) => {
-      if (card.classList.contains("locked")) { e.preventDefault(); e.stopPropagation(); }
+      if (!card.classList.contains("locked")) return;
+      /* 닫기(X)는 잠금 중에도 눌리게 둔다 — Esc로는 닫히는데 X만 먹통이면 고장으로 보인다 */
+      if (e.target && e.target.closest && e.target.closest(".close-x")) return;
+      e.preventDefault(); e.stopPropagation();
     }, true);
   }
   function bad(room, who, text, body) {
@@ -1599,7 +1602,8 @@
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
-        input.value = cleanNumText(input.value, !!f.decimal);
+        /* 소수·분수는 어느 칸에서나 받아 둔다 — 안내문의 '분수는 3/4처럼'과 parseNum(12.0·3/4 읽기)에 맞춘다 */
+        input.value = cleanNumText(input.value, true);
         clearFeedback();
       });
       input.addEventListener("keydown", (e) => {
@@ -3301,9 +3305,8 @@
         const sd1 = GAME.stages[1];
         const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
         $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "강태오"} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
-        openModal("restartModal");
-        /* 첫 초점은 '새로 시작'이 아니라 '이어하기'에 둔다 */
-        setTimeout(() => { try { $("restartContinueBtn").focus({ preventScroll: true }); } catch (e) {} }, 140);
+        /* 첫 초점은 '새로 시작'이 아니라 '이어하기'에 바로 — 열자마자 Enter가 '새로 시작'에 닿지 않게 */
+        openModal("restartModal", $("restartContinueBtn"));
         return;
       }
       beginNewStage1();
@@ -3479,8 +3482,9 @@
     document.querySelectorAll(".modal").forEach((m) => {
       m.addEventListener("click", (e) => {
         /* 퍼즐 시트는 바깥(어두운 배경)을 잘못 눌러도 닫지 않는다 — 다단계·마지막 자물쇠에서
-           적은 값과 넘긴 단계가 통째로 사라지던 문제. 닫기는 X 버튼·Esc로만 */
-        if (e.target === m) { if (m.id !== "puzzleModal") closeModal(m); return; }
+           적은 값과 넘긴 단계가 통째로 사라지던 문제. 닫기는 X 버튼·Esc로만.
+           해설 시트도 읽던 글을 잘못 눌러 닫지 않게 바깥 클릭으로는 닫지 않는다(확인·Esc로만) */
+        if (e.target === m) { if (m.id !== "puzzleModal" && m.id !== "explainModal") closeModal(m); return; }
         if (e.target.closest("[data-close]")) closeModal(m);
       });
     });

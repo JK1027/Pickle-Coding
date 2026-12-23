@@ -577,7 +577,11 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .guide-fab::before { content: "…"; }
 
 /* 토스트 */
-.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 55; /* 모달(60)보다 아래 — 시트 지문을 가리지 않게 */ display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+/* 토스트는 평소 모달(60)보다 아래에 둔다 — 시트 지문을 가리지 않게.
+   다만 모달이 열려 있을 때 뜬 알림(설정의 '2단계 암호' 복사 등)은 시트 뒤에 가려지므로,
+   그때만 모달 위 맨 위 여백에 띄운다. */
+.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 55; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+body:has(.modal.open) .toasts { z-index: 76; top: 8px; }
 .toast {
   background: rgba(6,10,13,.95); border: 1px solid rgba(224,168,106,.35);
   color: #ffe6c8; font-size: 12px; padding: 9px 14px; border-radius: 8px;
@@ -1262,6 +1266,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .end-actions .btn-primary, .end-actions .btn-ghost { flex: 1 1 100%; }
   /* 알림은 HUD 아래 한 줄로 붙은 소지품·장치 버튼 줄을 비켜 장면 위 빈 자리에 띄운다 */
   .toasts { top: calc(var(--hud-h, 87px) + 66px); width: 92%; }
+  body:has(.modal.open) .toasts { top: 8px; }
 }
 
 @media (max-width: 420px) {

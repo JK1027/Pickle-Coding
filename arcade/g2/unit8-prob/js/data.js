@@ -107,6 +107,18 @@
   };
 
   /* ------------------------------------------------------------- 표기 도구 */
+  /* 숫자 뒤 '로/으로' — 끝자리 읽기 기준(0·1·3·6·7·8은 받침이 있어 '으로': 10·12·16·18…, 2·4·5·9는 '로') */
+  function euroP(n) {
+    var d = Math.abs(parseInt(n, 10)) % 10;
+    return [0, 1, 3, 6, 7, 8].indexOf(d) >= 0 ? '으로' : '로';
+  }
+  /* 한글 말 뒤 주격 조사 '이/가' — 마지막 글자에 받침이 없으면 '가' */
+  function subj(s) {
+    s = String(s);
+    var code = s.charCodeAt(s.length - 1);
+    if (code < 0xAC00 || code > 0xD7A3) return '이';
+    return ((code - 0xAC00) % 28 === 0) ? '가' : '이';
+  }
   function cell(label, ok) { return { label: label, ok: !!ok }; }
   function lanesOf(n, okSet, labels) {
     var out = [];
@@ -875,7 +887,7 @@
       var k = pick([2, 3, 4]);
       okList = multiples(N, k);
       ask = '1~' + N + ' 카드 중 ' + k + '의 배수가 나오는 경우의 수 — 해당하는 칸만 고르세요';
-      code = 'total-cases-miss'; note = k + '의 배수는 ' + okList.join('·') + ' 로 ' + okList.length + '가지예요.';
+      code = 'total-cases-miss'; note = k + '의 배수는 ' + okList.join('·') + euroP(okList[okList.length - 1]) + ' ' + okList.length + '가지예요.';
       steps = okList.length + '가지';
       cells = lanesOf(N, okList).map(function (l) { return cell(l.label, l.ok); });
       cols = N === 10 ? 5 : 6; rows = 2;
@@ -1033,7 +1045,7 @@
           total: 6, hit: ok.length, cols: 6, lanes: lanesOf(6, ok),
           answer: [ok.length, 6], pad: pad4([ok.length, 6], [ok.length - 1, 12, ok.length + 1, 18]),
           code: 'prob-num-denom',
-          note: k + ' 이상은 ' + ok.join('·') + ' 로 ' + ok.length + '가지, 전체 6가지예요.',
+          note: k + ' 이상은 ' + ok.join('·') + euroP(ok[ok.length - 1]) + ' ' + ok.length + '가지, 전체 6가지예요.',
           steps: ok.length + ' ÷ 6'
         }]
       };
@@ -1042,9 +1054,9 @@
       var c = pick([1, 2, 3]);
       var lab = ['앞앞', '앞뒤', '뒤앞', '뒤뒤'];
       return {
-        q: '동전 두 개 — ' + lab[c - 1] + '이 나올 확률',
+        q: '동전 두 개 — ' + lab[c - 1] + subj(lab[c - 1]) + ' 나올 확률',
         steps: [{
-          type: 'ratio', ask: '동전 두 개를 던져 ' + lab[c - 1] + '이 나올 확률 — 네 칸 중 한 칸이에요',
+          type: 'ratio', ask: '동전 두 개를 던져 ' + lab[c - 1] + subj(lab[c - 1]) + ' 나올 확률 — 네 칸 중 한 칸이에요',
           total: 4, hit: 1, cols: 4, lanes: lanesOf(4, [c], lab),
           answer: [1, 4], pad: [1, 2, 3, 4],
           code: 'independent-add',

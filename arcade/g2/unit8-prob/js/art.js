@@ -69,6 +69,15 @@
     ctx.shadowOffsetY = offY === undefined ? 5 : offY;
   }
   function noShadow(ctx) { ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0; }
+  /* 큰 면의 둥근 카드 아래 — 매 프레임 shadowBlur 를 쓰면 dpr 2 폰에서 프레임이 떨어져(링크 34fps·도장 34fps),
+     이 게임의 다른 UI 처럼 납작한 단색 받침(offset plate)으로 대신한다(시각적으로 같은 '0 4px 0' 계열). */
+  function plate(ctx, color, x, y, w, h, r, offY) {
+    ctx.save();
+    ctx.fillStyle = color;
+    rr(ctx, x, y + (offY === undefined ? 4 : offY), w, h, r);
+    ctx.fill();
+    ctx.restore();
+  }
   function cover(ctx, img, w, h) {
     if (!img || !img.width || !img.complete) return false;
     var r = Math.max(w / img.width, h / img.height);
@@ -128,29 +137,43 @@
     return y + lines.length * lineH;
   }
 
-  /* --------------------------------------------------------------- 배경 */
+  /* --------------------------------------------------------------- 배경
+     배경 사진 + 크림 베일을 매 프레임 풀스크린으로 그리면 dpr 2 폰에서 그 한 장이
+     프레임을 54fps까지 떨어뜨렸다(분리 측정: 배경만 빼면 전 유형 60fps). 크기·dpr·이미지
+     준비 상태가 그대로일 때는 기기 픽셀 그대로 오프스크린에 한 번 구워 두고 1:1로 복사한다. */
   var _bgGrad = null, _bgGradKey = '';
+  var _bdCache = null, _bdKey = '';
   function drawBackdrop(ctx, w, h, tall, t) {
     var img = tall ? IMG.tall : IMG.wide;
-    ctx.save();
-    ctx.fillStyle = '#eaf6f1';
-    ctx.fillRect(0, 0, w, h);
-    if (cover(ctx, img, w, h)) {
-      /* 배경이 살아 있게 아주 옅은 호흡 */
-      ctx.globalAlpha = 0.05 + 0.02 * Math.sin(t * 0.8);
-      ctx.fillStyle = '#fff8e6';
-      ctx.fillRect(0, 0, w, h);
-      ctx.globalAlpha = 1;
-    } else {
-      var bkey = w + 'x' + h;
-      if (!_bgGrad || _bgGradKey !== bkey) {
-        var g = ctx.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0, '#e6f7ff'); g.addColorStop(0.55, '#f4fffb'); g.addColorStop(1, '#fff8e6');
-        _bgGrad = g; _bgGradKey = bkey;
+    var imgReady = !!(img && img.complete && img.width);
+    var tr = ctx.getTransform ? ctx.getTransform() : null;
+    var dpr = Math.min(2, (tr && tr.a) || window.devicePixelRatio || 1);
+    var key = w + 'x' + h + '|' + tall + '|' + dpr + '|' + (imgReady ? 1 : 0);
+    if (!_bdCache || _bdKey !== key) {
+      var c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w * dpr)); c.height = Math.max(1, Math.round(h * dpr));
+      var g = c.getContext('2d');
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.fillStyle = '#eaf6f1';
+      g.fillRect(0, 0, w, h);
+      if (cover(g, img, w, h)) {
+        /* 배경 위 크림 베일(기존 호흡의 가운데 값으로 고정) */
+        g.globalAlpha = 0.06;
+        g.fillStyle = '#fff8e6';
+        g.fillRect(0, 0, w, h);
+        g.globalAlpha = 1;
+      } else {
+        var bkey = w + 'x' + h;
+        if (!_bgGrad || _bgGradKey !== bkey) {
+          var gr = g.createLinearGradient(0, 0, 0, h);
+          gr.addColorStop(0, '#e6f7ff'); gr.addColorStop(0.55, '#f4fffb'); gr.addColorStop(1, '#fff8e6');
+          _bgGrad = gr; _bgGradKey = bkey;
+        }
+        g.fillStyle = _bgGrad; g.fillRect(0, 0, w, h);
       }
-      ctx.fillStyle = _bgGrad; ctx.fillRect(0, 0, w, h);
+      _bdCache = c; _bdKey = key;
     }
-    ctx.restore();
+    ctx.drawImage(_bdCache, 0, 0, w, h);
   }
 
   /* --------------------------------------------------------------- 보드 */
@@ -533,15 +556,15 @@
     var badNow = d.state === 'bad';
 
     function branch(r, data, side) {
+      plate(ctx, okNow ? 'rgba(31,143,120,.22)' : 'rgba(31,120,96,.10)', r.x, r.y, r.w, r.h, 16, 4);
       ctx.save();
       ctx.fillStyle = okNow ? MINT_LL : '#fffdf6';
       ctx.strokeStyle = okNow ? MINT : 'rgba(47,191,160,.42)';
       ctx.lineWidth = okNow ? 2.2 : 1.4;
       if (badNow) { ctx.setLineDash([7, 5]); ctx.strokeStyle = 'rgba(226,87,111,.55)'; }
-      shadow(ctx, 'rgba(31,120,96,.10)', 10, 4);
       rr(ctx, r.x, r.y, r.w, r.h, 16);
       ctx.fill(); ctx.stroke();
-      noShadow(ctx); ctx.setLineDash([]);
+      ctx.setLineDash([]);
       ctx.restore();
 
       /* 갈림길 화살표 */
@@ -671,14 +694,13 @@
       var r = { x: x0 + pos * (bw2 + gap2), y: ty, w: bw2, h: toolH - 2 };
       var sel = d.pick === act;
       var good = sel && okNow, bad2 = sel && badNow;
+      plate(ctx, good ? 'rgba(31,143,120,.30)' : 'rgba(30,80,66,.10)', r.x, r.y, r.w, r.h, 14, 3);
       ctx.save();
       ctx.fillStyle = good ? MINT : (bad2 ? ROSE_L : (sel ? MINT_L : '#ffffff'));
       ctx.strokeStyle = good ? MINT_D : (bad2 ? ROSE : (act === 0 ? 'rgba(47,191,160,.6)' : 'rgba(179,134,0,.55)'));
       ctx.lineWidth = 2;
-      shadow(ctx, 'rgba(30,80,66,.12)', 8, 3);
       rr(ctx, r.x, r.y, r.w, r.h, 14);
       ctx.fill(); ctx.stroke();
-      noShadow(ctx);
       ctx.restore();
       var cx2 = r.x + r.w / 2;
       mtx(ctx, op.sym2, cx2, r.y + r.h * 0.42, Math.min(r.h * 0.40, 26), good ? '#fff' : (act === 0 ? MINT_D : GOLD_D), 900, 'center');
@@ -753,14 +775,13 @@
     var cardX = tall ? (x0 + (w - cardW) / 2) : (x0 + w - cardW);
     var cardY = tall ? (blockTop + bandH + 14) : (blockTop + (contentH - cardH) / 2);
 
+    plate(ctx, d.state === 'ok' ? 'rgba(31,143,120,.20)' : 'rgba(30,80,66,.10)', cardX, cardY, cardW, cardH, 14, 4);
     ctx.save();
     ctx.fillStyle = '#fff';
     ctx.strokeStyle = d.state === 'ok' ? MINT_D : (d.state === 'bad' ? ROSE : 'rgba(47,191,160,.5)');
     ctx.lineWidth = d.state === 'ok' || d.state === 'bad' ? 2.4 : 1.6;
-    shadow(ctx, 'rgba(30,80,66,.12)', 12, 4);
     rr(ctx, cardX, cardY, cardW, cardH, 14);
     ctx.fill(); ctx.stroke();
-    noShadow(ctx);
     ctx.restore();
 
     mtx(ctx, 'PROBABILITY CARD', cardX + cardW * 0.5, cardY + Math.min(14, cardH * 0.11),
@@ -816,10 +837,8 @@
       ctx.fillStyle = used ? '#f2f6f4' : '#ffffff';
       ctx.strokeStyle = used ? LINE2 : 'rgba(47,191,160,.55)';
       ctx.lineWidth = 1.4;
-      shadow(ctx, 'rgba(30,80,66,.10)', 6, 3);
       rr(ctx, px, py, pw, padH - 4, 11);
       ctx.fill(); ctx.stroke();
-      noShadow(ctx);
       ctx.restore();
       mtx(ctx, String(d.pad[k]), px + pw / 2, py + (padH - 4) * 0.62, Math.min((padH - 4) * 0.46, pw * 0.44, 20),
         used ? DIM : INK, 900, 'center');
@@ -828,6 +847,11 @@
   }
 
   /* ================================================================= ④ GAUGE */
+  /* 소수 읽기에 맞는 목적격 조사 — 0.1·0.6·0.7·0.8·0.9는 받침이 있어 '을', 0.2·0.4·0.5는 '를' */
+  function gaugeObj(p) {
+    var d = String(p.toFixed(1)).slice(-1);
+    return (d === '2' || d === '4' || d === '5' || d === '9') ? '를' : '을';
+  }
   function drawGauge(ctx, area, d, o) {
     var hits = o.hits, t = o.t || 0;
     var pad = Math.min(14, area.w * 0.035);
@@ -930,7 +954,7 @@
     ctx.restore();
     var shown = d.state === 'ok'
       ? '1 − ' + d.p.toFixed(1) + ' = ' + val.toFixed(1)
-      : '전체가 1 — ' + d.p.toFixed(1) + ' 을 1에서 빼면?';
+      : '전체가 1 — ' + d.p.toFixed(1) + gaugeObj(d.p) + ' 1에서 빼면?';
     mtx(ctx, shown, barX + barW / 2, fy + Math.min(27, h * 0.085), Math.min(15, w * 0.036),
       d.state === 'ok' ? MINT_D : SOFT, 900, 'center');
 
@@ -949,14 +973,13 @@
     var cardH = h - toolH - 10;
 
     /* 보고서 */
+    plate(ctx, d.state === 'ok' ? 'rgba(31,143,120,.18)' : (d.state === 'bad' ? 'rgba(226,87,111,.18)' : 'rgba(60,50,20,.12)'), x0, y0, w, cardH, 14, 5);
     ctx.save();
     ctx.fillStyle = '#fffef8';
     ctx.strokeStyle = d.state === 'ok' ? MINT_D : (d.state === 'bad' ? ROSE : 'rgba(214,196,150,.9)');
     ctx.lineWidth = d.state === 'ok' || d.state === 'bad' ? 2.6 : 1.6;
-    shadow(ctx, 'rgba(60,50,20,.16)', 14, 6);
     rr(ctx, x0, y0, w, cardH, 14);
     ctx.fill(); ctx.stroke();
-    noShadow(ctx);
     ctx.restore();
 
     /* 머리 */
@@ -1018,14 +1041,13 @@
       var r = { x: x0 + i * (bw + gap), y: ty, w: bw, h: toolH - 2 };
       var sel = d.pick === i;
       var good = sel && d.correct, bad2 = sel && d.state === 'bad';
+      plate(ctx, good ? 'rgba(31,143,120,.24)' : 'rgba(60,40,40,.10)', r.x, r.y, r.w, r.h, 14, 3);
       ctx.save();
       ctx.fillStyle = good ? st.col : (bad2 ? '#fff5f7' : (sel ? st.light : '#ffffff'));
       ctx.strokeStyle = good ? st.colD : st.col;
       ctx.lineWidth = 2.2;
-      shadow(ctx, 'rgba(60,40,40,.14)', 8, 3);
       rr(ctx, r.x, r.y, r.w, r.h, 14);
       ctx.fill(); ctx.stroke();
-      noShadow(ctx);
       ctx.restore();
       /* 손잡이 달린 도장 모양 */
       var cx2 = r.x + r.w / 2;

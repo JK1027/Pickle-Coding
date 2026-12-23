@@ -1390,7 +1390,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
     padding: 8px 0 2px;
   }
   .puzzle-fab {
-    left: auto; right: 12px; top: calc(var(--hud-h, 95px) + 6px);
+    left: 12px; right: auto; top: calc(var(--hud-h, 95px) + 6px);
     bottom: auto; transform: none;
     padding: 9px 14px; font-size: 11.5px;
   }
@@ -2251,6 +2251,15 @@ body.stage2 { --amber: #9fa4c8; --amber-bright: #d6d9f2; --amber-soft: rgba(159,
   .title-foot a { display: inline-block; padding: 15px 2px; }
   .field input, .field .rad-cell input, .field .pm-cell input { min-height: 44px; }
   .hud { padding-top: 9px; padding-bottom: 9px; }
+}
+
+/* 태블릿(768×1024·1024×768)처럼 폭은 넓어도 손가락으로 누는 화면 — 모달 안 조작 칸도 44px 하한을 지킨다 */
+@media (pointer: coarse) {
+  .toggle { min-height: 44px; padding: 10px 14px; }
+  .seg.small button { min-height: 44px; }
+  .mini-code, #showCodeBtn { min-height: 44px; padding: 11px 14px; }
+  .settings-row input[type="range"] { height: 44px; }
+  .field input, .field .rad-cell input, .field .pm-cell input { min-height: 44px; }
 }
 
 /* 낮은 가로 화면(844×390)도 손가락으로 누른다 — 압축 규칙이 44px 밑으로 줄인 것을 되돌린다 */

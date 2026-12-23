@@ -126,7 +126,7 @@
     const b = $("resetBtn");
     if (b) b.textContent = "진행 기록 지우기";
   }
-  function openModal(id) {
+  function openModal(id, focusSel) {
     const m = $(id);
     if (!m) return;
     /* 모달을 열기 전에 보던 버튼을 기억한다 — 닫을 때 그 자리로 초점을 돌려준다 */
@@ -137,22 +137,26 @@
     if (card) card.scrollTop = 0;
     m.classList.add("open");
     Sound.sfx.open();
-    const focusable = m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
+    const focusable = (focusSel && m.querySelector(focusSel)) || m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
     /* 시트가 나타나는 transition(visibility .28s) 동안에는 focus()가 조용히 실패할 수 있어
-       실제로 보이게 될 때까지 몇 번 다시 시도한다 */
+       실제로 보이게 될 때까지 몇 번 다시 시도한다.
+       탭을 떠났다 돌아왔을 때 초점이 모달 밖으로 풀리면 다시 들이도록 이 함수를 모달에 남겨 둔다 */
     const tryFocus = (tries = 0) => {
       if (!focusable || !focusable.isConnected || !m.classList.contains("open")) return;
       if (document.activeElement === focusable) return;
+      if (m.contains(document.activeElement)) return;   /* 이미 모달 안 다른 칸에 있으면 그대로 둔다 */
       const ready = focusable.getClientRects().length > 0 && getComputedStyle(focusable).visibility !== "hidden";
       if (ready) { try { focusable.focus({ preventScroll: true }); } catch (e) { try { focusable.focus(); } catch (e2) {} } }
       if (document.activeElement !== focusable && tries < 8) setTimeout(() => tryFocus(tries + 1), 60);
     };
+    m._tryFocus = focusable ? tryFocus : null;
     if (focusable) setTimeout(() => tryFocus(0), 90);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
+    el._tryFocus = null;
     /* 설정을 닫으면 초기화 예약 상태도 함께 푼다 — 다시 열었을 때 한 번에 지워지지 않게 */
     if (el.id === "settingsModal" && resetArmed) disarmReset();
     if (el.id === "puzzleModal") {
@@ -477,6 +481,18 @@
     showScreen("screen-game");
     const idx = opts.resume ? Math.min(prog(n).room || 0, stageData(n).rooms.length - 1) : 0;
     enterRoom(idx, { transition: true, label: opts.label || `${DIFF_LABEL[n]} · ${stageData(n).start.name}`, forceIntro: !opts.resume });
+  }
+  function beginStage1Start() {
+    const name = ($("playerName").value || "").trim();
+    state.name = name || "기록자";
+    Sound.unlockAudio();
+    applySound();
+    startStage(1);
+  }
+  function stage1Partial() {
+    const p = prog(1);
+    if (stageComplete(1)) return false;
+    return Object.keys(p.solved).length > 0 || (p.room || 0) > 0 || Object.keys(p.found).length > 0;
   }
   function continueGame() {
     const saved = loadSave();
@@ -4151,7 +4167,8 @@
     const btn = $("hintNext");
     btn.textContent = canOpen ? `힌트 열기 (${used + 1}/${room.hints.length})` : "힌트를 모두 열었습니다";
     btn.disabled = !canOpen;
-    openModal("hintModal");
+    /* 단서 시트의 첫 초점은 '닫기'가 아니라 '힌트 열기' — Enter 한 번으로 힌트가 열리게 */
+    openModal("hintModal", canOpen ? "#hintNext" : null);
   }
   function revealHint() {
     const room = currentRoom();
@@ -4398,11 +4415,26 @@
       syncTitleControls(); Sound.sfx.click(); save();
     });
     $("startBtn").addEventListener("click", () => {
-      const name = ($("playerName").value || "").trim();
-      state.name = name || "기록자";
-      Sound.unlockAudio();
-      applySound();
-      startStage(1);
+      /* 1단계를 하다 만 기록이 있으면 확인 창 — 한 번 잘못 눌러도 기록이 사라지지 않게 */
+      if (stage1Partial()) {
+        const p1 = prog(1);
+        const sd1 = GAME.stages[1];
+        const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
+        const typed = ($("playerName").value || "").trim() || state.name || "기록자";
+        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${typed} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        /* 첫 초점은 '새로 시작'이 아니라 '이어하기' — Enter 한 번에 기록이 지워지지 않게 */
+        openModal("restartModal", "#restartContinueBtn");
+        return;
+      }
+      beginStage1Start();
+    });
+    $("restartContinueBtn").addEventListener("click", () => {
+      closeModal("restartModal");
+      continueGame();
+    });
+    $("restartNewBtn").addEventListener("click", () => {
+      closeModal("restartModal");
+      beginStage1Start();
     });
     $("continueBtn").addEventListener("click", continueGame);
     $("stage2Btn").addEventListener("click", openStage2);
@@ -4464,6 +4496,11 @@
     });
 
     $("explainClose").addEventListener("click", () => closeModal("explainModal"));
+    /* 초기화 버튼에서 Enter·Space를 누르고 있어 키가 반복되면 첫 예약과 곧바로 이어지는 두 번째 click이
+       '한 번 더 누름'으로 처리되어 기록이 즉시 지워진다 — 반복 키 입력으로는 click이 생기지 않게 막는다 */
+    $("resetBtn").addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && e.repeat) e.preventDefault();
+    });
     $("hintBtn").addEventListener("click", openHints);
     $("hintNext").addEventListener("click", revealHint);
     $("navPrev").addEventListener("click", () => goRoom(-1));
@@ -4551,8 +4588,8 @@
         const c = e.target.closest("[data-close]");
         if (c) { closeModal(m); return; }
         /* 퍼즐 시트는 바깥(어두운 배경)을 잘못 눌러도 닫지 않는다 — 쓰던 입력이 통째로 사라지지 않게.
-           닫기는 × 버튼·Esc로만 */
-        if (e.target === m && m.id !== "puzzleModal") closeModal(m);
+           해설도 확인을 누르기 전에 여백을 잘못 눌러 닫히지 않게 뺀다. 닫기는 × 버튼·Esc로만 */
+        if (e.target === m && m.id !== "puzzleModal" && m.id !== "explainModal") closeModal(m);
       });
     });
 
@@ -4650,7 +4687,12 @@
     window.addEventListener("pagehide", leave);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") leave();
-      else if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+      else {
+        if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+        /* 탭으로 돌아왔을 때 열려 있는 모달 밖으로 초점이 풀렸으면(휴대폰 앱 전환 등) 모달 안으로 다시 들인다 */
+        const open = document.querySelector(".modal.open");
+        if (open && open._tryFocus && !open.contains(document.activeElement)) setTimeout(() => open._tryFocus(0), 60);
+      }
     });
     let rzTimer = 0;
     const onResize = () => {

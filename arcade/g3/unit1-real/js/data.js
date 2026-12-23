@@ -547,12 +547,23 @@
     if (coef === 1) return '√' + rad;
     return coef + '√' + rad;
   }
+  /* 숫자 뒤 조사 — 우리말로 읽었을 때 마지막 자리에 받침이 있으면(0·1·3·6·7·8)
+     이/은/을/으로, 없으면(2·4·5·9) 가/는/를/로. 생성 문항 안내문의 '4이·9을·16는' 같은
+     조사 오류를 맞추는 데 쓴다. 예: 4가·16이·25가·36이·121이 / 4는·16은·25는. */
+  function hasBachi(v) {
+    var num = Number(v);
+    if (!isFinite(num) || Math.floor(num) !== num) return false;
+    var d = Math.abs(num) % 10;
+    return d === 0 || d === 1 || d === 3 || d === 6 || d === 7 || d === 8;
+  }
+  function josa(v, withB, noB) { return hasBachi(v) ? withB : noB; }
 
   /* ------------------------------------------------------------- 생성기 */
   var SQ = [4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144];
 
   function genRoot() {
-    var t = rnd(4), k = 2 + rnd(10), n = k * k;
+    /* k=2면 k²=4와 두 배 2k=4가 같은 숫자라 보기 카드가 두 장 겹쳤다 — k는 3부터(3²~11²) */
+    var t = rnd(4), k = 3 + rnd(9), n = k * k;
     if (t === 0) {
       return {
         kind: 'root', expr: '√' + n,
@@ -560,8 +571,8 @@
         plates: shuffle([
           { label: String(k), ok: true },
           { label: '±' + k, code: 'sqrt-value-vs-roots' },
-          { label: String(n), note: '√' + n + '은 ' + n + '이 아니라, 제곱해서 ' + n + '이 되는 양수예요.' },
-          { label: String(k + k), note: n + '을 반으로 나눈 값이 아니에요.' }
+          { label: String(n), note: '√' + n + josa(n, '은', '는') + ' ' + n + josa(n, '이', '가') + ' 아니라, 제곱해서 ' + n + josa(n, '이', '가') + ' 되는 양수예요.' },
+          { label: String(k + k), note: '√' + n + josa(n, '은', '는') + ' ' + k + josa(k, '을', '를') + ' 두 배 한 값(' + (k + k) + ')이 아니에요. 제곱해서 ' + n + josa(n, '이', '가') + ' 되는 수를 찾아요.' }
         ]),
         answer: String(k),
         good: '√' + n + ' = ' + k
@@ -574,8 +585,8 @@
         plates: shuffle([
           { label: '±' + k, ok: true },
           { label: String(k), code: 'roots-count' },
-          { label: String(n), note: n + '의 제곱근은 제곱해서 ' + n + '이 되는 수예요.' },
-          { label: '±' + n, note: '±' + n + '을 제곱하면 ' + (n * n) + '이에요.' }
+          { label: String(n), note: n + '의 제곱근은 제곱해서 ' + n + josa(n, '이', '가') + ' 되는 수예요.' },
+          { label: '±' + n, note: '±' + n + josa(n, '을', '를') + ' 제곱하면 ' + (n * n) + josa(n * n, '이에요', '예요') + '.' }
         ]),
         answer: '±' + k,
         good: n + '의 제곱근 = ±' + k
@@ -648,7 +659,7 @@
           { label: ans, ok: true },
           trap,
           { label: '√' + (a + b), code: 'radical-mul-add' },
-          { label: String(prod), code: 'radical-not-simplified', note: a + '×' + b + '=' + prod + '은 근호 안 수예요. √를 다시 씌워요.' }
+          { label: String(prod), code: 'radical-not-simplified', note: a + '×' + b + '=' + prod + josa(prod, '은', '는') + ' 근호 안 수예요. √를 다시 씌워요.' }
         ]),
         answer: ans,
         good: '√' + a + ' × √' + b + ' = √' + prod + ' = ' + ans
@@ -663,9 +674,9 @@
       prompt: '<span class="pl">탄도</span> <b>√' + big + ' ÷ √' + r + '</b> — 역방향 탄',
       targets: shuffle([
         { label: String(k), ok: true },
-        { label: String(big / r), code: 'radical-div-raw', note: big + '÷' + r + '=' + (big / r) + '를 그대로 쓰면 안 돼요. √' + (big / r) + '=' + (big / r === 1 ? 1 : Math.sqrt(big / r)) + '예요.' },
+        { label: String(big / r), code: 'radical-div-raw', note: big + '÷' + r + '=' + (big / r) + josa(big / r, '을', '를') + ' 그대로 쓰면 안 돼요. √' + (big / r) + '=' + (big / r === 1 ? 1 : Math.sqrt(big / r)) + josa(big / r === 1 ? 1 : Math.sqrt(big / r), '이에요', '예요') + '.' },
         { label: '√' + (big / r), code: 'radical-not-simplified' },
-        { label: String(k + 1), note: '근호 안에서 ' + big + '÷' + r + '=' + (big / r) + '을 먼저 해요.' }
+        { label: String(k + 1), note: '근호 안에서 ' + big + '÷' + r + '=' + (big / r) + josa(big / r, '을', '를') + ' 먼저 해요.' }
       ]),
       answer: String(k),
       good: '√' + big + ' ÷ √' + r + ' = √' + (big / r) + ' = ' + k
@@ -699,12 +710,12 @@
     var sq = Math.round(p.dec * p.dec * 100) / 100;
     return {
       kind: 'line', expr: '√' + p.a,
-      prompt: '<span class="pl">수직선</span> <b>√' + p.a + '</b>를 제자리에 놓기 — ' + p.dec + '보다 클까?',
+      prompt: '<span class="pl">수직선</span> <b>√' + p.a + '</b>' + josa(p.a, '을', '를') + ' 제자리에 놓기 — ' + p.dec + '보다 클까?',
       lo: Math.floor(p.dec), hi: Math.floor(p.dec) + 1, pin: p.dec,
       answer: '√' + p.a + ' > ' + p.dec,
-      miss: p.dec + '²=' + sq + ' < ' + p.a + '예요. √' + p.a + '는 ' + p.dec + '의 오른쪽에 놓아야 해요.',
+      miss: p.dec + '²=' + sq + ' < ' + p.a + josa(p.a, '이에요', '예요') + '. √' + p.a + josa(p.a, '은', '는') + ' ' + p.dec + '의 오른쪽에 놓아야 해요.',
       code: 'radical-compare',
-      good: '√' + p.a + '는 ' + p.dec + '보다 오른쪽에 있어요 (' + p.dec + '²=' + sq + ' < ' + p.a + ')'
+      good: '√' + p.a + josa(p.a, '은', '는') + ' ' + p.dec + '보다 오른쪽에 있어요 (' + p.dec + '²=' + sq + ' < ' + p.a + ')'
     };
   }
 
@@ -716,7 +727,8 @@
 
   /* ---- 1단계(쉬움) 생성 풀 — 작은 제곱수만, 답은 한 자리 또는 한 자리 계수 ---- */
   function genRootEasy() {
-    var t = rnd(3), k = 2 + rnd(6), n = k * k;   /* 4 ~ 49 */
+    /* k=2면 4가 두 장 겹치므로 k는 3부터 — 9 ~ 49 */
+    var t = rnd(3), k = 3 + rnd(5), n = k * k;
     if (t === 0) {
       return {
         kind: 'root', expr: '√' + n,
@@ -724,8 +736,8 @@
         plates: shuffle([
           { label: String(k), ok: true },
           { label: '±' + k, code: 'sqrt-value-vs-roots' },
-          { label: String(n), note: '√' + n + '은 ' + n + '이 아니라, 제곱해서 ' + n + '이 되는 양수예요.' },
-          { label: String(k + k), note: n + '을 반으로 나눈 값이 아니에요.' }
+          { label: String(n), note: '√' + n + josa(n, '은', '는') + ' ' + n + josa(n, '이', '가') + ' 아니라, 제곱해서 ' + n + josa(n, '이', '가') + ' 되는 양수예요.' },
+          { label: String(k + k), note: '√' + n + josa(n, '은', '는') + ' ' + k + josa(k, '을', '를') + ' 두 배 한 값(' + (k + k) + ')이 아니에요. 제곱해서 ' + n + josa(n, '이', '가') + ' 되는 수를 찾아요.' }
         ]),
         answer: String(k),
         good: '√' + n + ' = ' + k
@@ -738,8 +750,8 @@
         plates: shuffle([
           { label: '±' + k, ok: true },
           { label: String(k), code: 'roots-count' },
-          { label: String(n), note: n + '의 제곱근은 제곱해서 ' + n + '이 되는 수예요.' },
-          { label: '±' + n, note: '±' + n + '을 제곱하면 ' + (n * n) + '이에요.' }
+          { label: String(n), note: n + '의 제곱근은 제곱해서 ' + n + josa(n, '이', '가') + ' 되는 수예요.' },
+          { label: '±' + n, note: '±' + n + josa(n, '을', '를') + ' 제곱하면 ' + (n * n) + josa(n * n, '이에요', '예요') + '.' }
         ]),
         answer: '±' + k,
         good: n + '의 제곱근 = ±' + k
@@ -770,10 +782,10 @@
         prompt: '<span class="pl">탄도</span> <b>√' + k + ' × √' + k + '</b> — 맞는 결과 캡슐을 쏘세요',
         targets: shuffle([
           { label: String(k), ok: true },
-          { label: String(k + k), code: 'radical-mul-add', note: '√' + k + '+√' + k + '이 아니라 √' + k + '×√' + k + '이에요. 근호 안 ' + k + '×' + k + '=' + (k * k) + '.' },
-          dupk ? { label: '±' + k, code: 'sqrt-square-abs', note: '√' + k + '×√' + k + '은 제곱해서 ' + (k * k) + '이 되는 양수 하나예요. ±가 아니에요.' }
-            : { label: String(k * k), note: k + '×' + k + '=' + (k * k) + '는 근호 안 수예요. √' + (k * k) + '=' + k + '으로 정리해요.' },
-          { label: '√' + (k * k), code: 'radical-not-simplified', note: '√' + (k * k) + '는 아직 근호가 남았어요. ' + k + '으로 정리해요.' }
+          { label: String(k + k), code: 'radical-mul-add', note: '√' + k + '+√' + k + josa(k, '이', '가') + ' 아니라 √' + k + '×√' + k + josa(k, '이에요', '예요') + '. 근호 안 ' + k + '×' + k + '=' + (k * k) + '.' },
+          dupk ? { label: '±' + k, code: 'sqrt-square-abs', note: '√' + k + '×√' + k + josa(k, '은', '는') + ' 제곱해서 ' + (k * k) + josa(k * k, '이', '가') + ' 되는 양수 하나예요. ±가 아니에요.' }
+            : { label: String(k * k), note: k + '×' + k + '=' + (k * k) + josa(k * k, '은', '는') + ' 근호 안 수예요. √' + (k * k) + '=' + k + josa(k, '으로', '로') + ' 정리해요.' },
+          { label: '√' + (k * k), code: 'radical-not-simplified', note: '√' + (k * k) + josa(k * k, '은', '는') + ' 아직 근호가 남았어요. ' + k + josa(k, '으로', '로') + ' 정리해요.' }
         ]),
         answer: String(k),
         good: '√' + k + ' × √' + k + ' = √' + (k * k) + ' = ' + k
@@ -790,9 +802,9 @@
         prompt: '<span class="pl">탄도</span> <b>√' + a + ' × √' + b + '</b> — 맞는 결과 캡슐을 쏘세요',
         targets: shuffle([
           { label: ans, ok: true },
-          { label: '√' + prod, code: 'radical-not-simplified', note: '√' + prod + '는 아직 근호가 남았어요. ' + ans + '로 정리해요.' },
-          { label: '√' + (a + b), code: 'radical-mul-add', note: '근호 안 ' + a + '+' + b + '=' + (a + b) + '이 아니라 ' + a + '×' + b + '=' + prod + '이에요.' },
-          { label: String(prod), note: a + '×' + b + '=' + prod + '은 근호 안 수예요. √' + prod + '=' + ans + '으로 정리해요.' }
+          { label: '√' + prod, code: 'radical-not-simplified', note: '√' + prod + josa(prod, '은', '는') + ' 아직 근호가 남았어요. ' + ans + josa(ans, '으로', '로') + ' 정리해요.' },
+          { label: '√' + (a + b), code: 'radical-mul-add', note: '근호 안 ' + a + '+' + b + '=' + (a + b) + josa(a + b, '이', '가') + ' 아니라 ' + a + '×' + b + '=' + prod + josa(prod, '이에요', '예요') + '.' },
+          { label: String(prod), note: a + '×' + b + '=' + prod + josa(prod, '은', '는') + ' 근호 안 수예요. √' + prod + '=' + ans + josa(ans, '으로', '로') + ' 정리해요.' }
         ]),
         answer: ans,
         good: '√' + a + ' × √' + b + ' = √' + prod + ' = ' + ans
@@ -807,9 +819,9 @@
       prompt: '<span class="pl">탄도</span> <b>√' + big + ' ÷ √' + r2 + '</b> — 역방향 탄',
       targets: shuffle([
         { label: String(k2), ok: true },
-        { label: String(big / r2), code: 'radical-div-raw', note: big + '÷' + r2 + '=' + (big / r2) + '를 그대로 쓰면 안 돼요. √' + (big / r2) + '=' + k2 + '예요.' },
-        { label: '√' + (big / r2), code: 'radical-not-simplified', note: '√' + (big / r2) + '는 아직 근호가 남았어요. ' + k2 + '로 정리해요.' },
-        { label: String(k2 + off2), note: '근호 안에서 ' + big + '÷' + r2 + '=' + (big / r2) + '을 먼저 해요.' }
+        { label: String(big / r2), code: 'radical-div-raw', note: big + '÷' + r2 + '=' + (big / r2) + josa(big / r2, '을', '를') + ' 그대로 쓰면 안 돼요. √' + (big / r2) + '=' + k2 + josa(k2, '이에요', '예요') + '.' },
+        { label: '√' + (big / r2), code: 'radical-not-simplified', note: '√' + (big / r2) + josa(big / r2, '은', '는') + ' 아직 근호가 남았어요. ' + k2 + josa(k2, '으로', '로') + ' 정리해요.' },
+        { label: String(k2 + off2), note: '근호 안에서 ' + big + '÷' + r2 + '=' + (big / r2) + josa(big / r2, '을', '를') + ' 먼저 해요.' }
       ]),
       answer: String(k2),
       good: '√' + big + ' ÷ √' + r2 + ' = √' + (big / r2) + ' = ' + k2
@@ -880,6 +892,8 @@
     genLine: genLine,
     simplify: simplify,
     radLabel: radLabel,
+    hasBachi: hasBachi,
+    josa: josa,
     gcd: gcd,
     shuffle: shuffle
   };

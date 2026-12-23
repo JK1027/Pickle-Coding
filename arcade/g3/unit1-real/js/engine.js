@@ -13,6 +13,15 @@
   var SAVE_VERSION = 2;
   var navAt = 0;    /* 화면 전환 시각 — 전환 직후 Enter 연타가 다음 화면의 답을 제출하지 않게 */
   var taskAt = 0;   /* 새 문항이 뜬 시각 — 문항이 뜨자마자 Enter 연타로 제출되지 않게 */
+  /* 60초 타임어택 시작 유예 — 시작하자마자 60초가 깎이면 배너와 첫 문제를 읽는 동안
+     손해를 본다. 형제 단원과 같은 1.55초(모션 줄이기 0.95초) 동안 60초로 고정해 두고,
+     그 뒤부터 시계가 줄어든다. */
+  var TA_GRACE = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 0.95 : 1.55;
+  /* 식 끝 숫자에 맞춘 조사 — '2√2로', '2√3으로', '√3/3으로'처럼 마지막 수를 읽는다 */
+  function josaEnd(s, withB, noB) {
+    var m = String(s === null || s === undefined ? '' : s).match(/(\d+)\s*$/);
+    return m ? D.josa(Number(m[1]), withB, noB) : noB;
+  }
 
   function $(id) { return document.getElementById(id); }
   var el = {};
@@ -326,6 +335,7 @@
       solved: 0,
       leftMs: 0, limitMs: 1,
       clock: mode === 'timeattack' ? 60000 : 0,
+      graceT: mode === 'timeattack' ? TA_GRACE : 0,
       cardIn: 0, shipT: 0, revealT: 0, shipLabel: '',
       shake: 0, flash: 0, flashCol: '#ffd166',
       sub: { wrongs: 0, first: true },
@@ -342,6 +352,11 @@
     else { S.rounds = []; nextTask(); }
     showBanner();
     SFX.play(mode === 'campaign' && st.boss ? 'bossSpawn' : 'start');
+    if (mode === 'timeattack') {
+      /* 시작 유예(1.55초)는 리포트 '걸린 시간'에도 넣지 않는다 — 1분 00초로 남게 */
+      if (run) run.startAt = now() + Math.round(TA_GRACE * 1000);
+      toast('⏱ 60초 타임어택 — 오답 1회 −30점');
+    }
   }
 
   function curStage() { var list = stageList(); return list[S ? S.stageIdx : 0] || list[0]; }
@@ -417,7 +432,10 @@
     syncChips(); syncPadHint();
     layout();
     syncHud(); syncSide(); syncPrompt();
-    if (el.feed) { el.feed.classList.remove('on'); el.feed.innerHTML = ''; }
+    if (el.feed) {
+      clearTimeout(feed._t);   /* 지난 문항의 3.2초 피드백 타이머가 새 문항 피드백을 일찍 끄지 않게 */
+      el.feed.classList.remove('on'); el.feed.innerHTML = '';
+    }
     SFX.play(task.kind === 'valve' ? 'water' : 'click');
   }
 
@@ -801,12 +819,17 @@
         : (lastRow ? lastRow.badge + ' ' + lastRow.name + '까지' : '기록 없음'));
     var teacher;
     var conceptMiss = misses.filter(function (m) { return m.code !== 'timeout'; })[0];
+    /* 오개념 코드가 없는 오답(값 카드·캡슐의 일반 함정)도 맞은 것으로 세지 않는다 —
+       정답률과 달리 '모든 광차를 한 번에'라고 말하면 안 된다 */
+    var hadWrong = run.attempts > run.correct;
     if (!run.attempts) {
       teacher = '이번 판에는 카드를 통과하지 못했어요. <b>근호 안 제곱수</b>를 먼저 찾는 것부터 다시 해 보게 하세요.';
     } else if (conceptMiss) {
       teacher = '오늘은 <b>' + esc(conceptMiss.label) + '</b> 하나만 다시 짚어 주세요. ' + esc((D.codes[conceptMiss.code] || {}).note || '');
     } else if (misses.length) {
       teacher = '답은 맞았지만 <b>시간에 쫓겼어요</b>. 카드를 보고 손이 먼저 움직이도록 한 판 더 해 보게 하세요.';
+    } else if (hadWrong) {
+      teacher = '정답은 맞혔지만 <b>다시 확인한 답</b>이 있었어요. 어떤 값이 왜 아닌지 말로 설명하게 해 보세요.';
     } else {
       teacher = '모든 광차를 한 번에 내보냈어요. <b>가장 큰 제곱수를 꺼낸다</b>는 규칙을 학생이 직접 설명하게 해 보세요.';
     }
@@ -836,7 +859,9 @@
     /* 오답이 없던 판에는 '아직 걸린 함정이 없어요' 대신 그 판에 한 일을 남긴다 */
     if (!misses.length && run.total > 0) {
       var none = el.report_mount.querySelector('.rep-none');
-      if (none) none.textContent = '이번 판에는 함정에 한 번도 걸리지 않았어요 — 광차 ' + run.total + '대를 모두 갱도 밖으로 내보냈습니다.';
+      if (none) none.textContent = hadWrong
+        ? '이번 판에는 오개념 함정에 걸리지는 않았고, 다시 확인한 답이 있었어요 — 광차 ' + run.total + '대를 갱도 밖으로 내보냈습니다.'
+        : '이번 판에는 함정에 한 번도 걸리지 않았어요 — 광차 ' + run.total + '대를 모두 갱도 밖으로 내보냈습니다.';
     }
 
     /* 그 판에 남은 그림 — 꺼낸 광차 */
@@ -1013,6 +1038,7 @@
   function pickPlate(i) {
     var st = S.st, p = st.plates[i];
     if (!p || S.phase !== 'run') return;
+    if (p.state === 'bad' || p.state === 'flying') return;   /* 틀려 붉게 흔들리는 동안 다시 눌러도 중복 감점·중복 집계 없음 */
     var task = S.task;
     if (p.ok) {
       p.state = 'flying'; p.flyT = 0;
@@ -1165,7 +1191,7 @@
       sh.state = 'crumble';
       sh.t = 0;
       SFX.play('crumble');
-      toast(v + '은 ' + n + '을 나누지 못해요');
+      toast(v + D.josa(v, '은', '는') + ' ' + n + D.josa(n, '을', '를') + ' 나누지 못해요');
       return;
     }
     var q = n / v;
@@ -1181,7 +1207,7 @@
       st.carts[cardIdx].label = label;
       st.carts[cardIdx].state = 'jolt';
       st.carts[cardIdx].t = 0;
-      wrongOutcome({ code: 'pull-out-incomplete', note: '√' + n + ' = √(' + v + '×' + q + ') = ' + label + ' — 근호 안 ' + q + '에 제곱수 ' + (rest.coef * rest.coef) + '이 아직 남아 있어요. 가장 큰 제곱수를 꺼내야 한 번에 끝나요.' }, label);
+      wrongOutcome({ code: 'pull-out-incomplete', note: '√' + n + ' = √(' + v + '×' + q + ') = ' + label + ' — 근호 안 ' + q + '에 제곱수 ' + (rest.coef * rest.coef) + D.josa(rest.coef * rest.coef, '이', '가') + ' 아직 남아 있어요. 가장 큰 제곱수를 꺼내야 한 번에 끝나요.' }, label);
       SFX.play('cartBack');
       setTimeout(function () {
         if (st.carts[cardIdx]) { st.carts[cardIdx].label = ''; st.carts[cardIdx].state = 'idle'; }
@@ -1236,7 +1262,7 @@
       var raw = task.op === '+' ? n1 + n2 : n1 - n2;
       S.shake = 1; S.flash = 0.9; S.flashCol = '#ef6f86';
       SFX.play('clank');
-      wrongOutcome({ code: 'add-radicand', note: '근호 안 수끼리 ' + (task.op === '+' ? '더하면' : '빼면') + ' √' + n1 + ' ' + task.op + ' √' + n2 + ' = √' + raw + '가 되어 버려요. 각각 a√b로 채굴한 뒤 계수만 ' + (task.op === '+' ? '더해요' : '빼요') + '.' }, '√' + raw);
+      wrongOutcome({ code: 'add-radicand', note: '근호 안 수끼리 ' + (task.op === '+' ? '더하면' : '빼면') + ' √' + n1 + ' ' + task.op + ' √' + n2 + ' = √' + raw + D.josa(raw, '이', '가') + ' 되어 버려요. 각각 a√b로 채굴한 뒤 계수만 ' + (task.op === '+' ? '더해요' : '빼요') + '.' }, '√' + raw);
       return;
     }
     if (a.rad !== b.rad) {
@@ -1279,7 +1305,7 @@
     card.sprayed = true;
     card.showExpr = sprayLabel(task);
     SFX.play('reduce');
-    feed('good', '유리화', '분모·분자에 √' + task.rad + '를 곱했어요 — 분모가 ' + task.rad + '로 바뀌었습니다.');
+    feed('good', '유리화', '분모·분자에 √' + task.rad + D.josa(task.rad, '을', '를') + ' 곱했어요 — 분모가 ' + task.rad + D.josa(task.rad, '으로', '로') + ' 바뀌었습니다.');
     if (!task.reduce) {
       card.showExpr = task.answer;
       card.reduced = true;
@@ -1308,12 +1334,12 @@
     var st = S.st, task = S.task, card = st.cards[0];
     if (S.phase !== 'run') return;
     if (!card.sprayed) {
-      wrongOutcome({ code: 'rationalize-miss', note: '분모에 √가 그대로 있어요. 밸브를 돌려 분모·분자에 √' + task.rad + '를 곱하세요.' });
+      wrongOutcome({ code: 'rationalize-miss', note: '분모에 √가 그대로 있어요. 밸브를 돌려 분모·분자에 √' + task.rad + D.josa(task.rad, '을', '를') + ' 곱하세요.' });
       SFX.play('cartBack');
       return;
     }
     if (task.reduce && !card.reduced) {
-      wrongOutcome({ code: 'rationalize-miss', note: task.num + '√' + task.rad + '/' + task.rad + '는 아직 약분할 수 있어요. 정리 레버를 내려 ' + task.answer + '로 만드세요.' });
+      wrongOutcome({ code: 'rationalize-miss', note: task.num + '√' + task.rad + '/' + task.rad + D.josa(task.rad, '은', '는') + ' 아직 약분할 수 있어요. 정리 레버를 내려 ' + task.answer + josaEnd(task.answer, '으로', '로') + ' 만드세요.' });
       SFX.play('cartBack');
       return;
     }
@@ -1326,13 +1352,16 @@
   /* ---------------------------------------------------------------- 키보드 */
   function onKey(e) {
     var k = e.key;
+    /* Enter·Space를 누르고 있으면(e.repeat) 다음 화면·다음 문항에 반복 키가 답으로 들어가지 않게 */
+    if (e.repeat && (k === 'Enter' || k === ' ' || k === 'Spacebar')) { e.preventDefault(); return; }
     if (el.help.classList.contains('on')) {
-      /* 도움말이 열려 있으면 Esc로만 닫고, 게임 키는 먹지 않는다 */
-      if (k === 'Escape') { closeHelp(); e.preventDefault(); }
+      /* 도움말이 열려 있으면 Esc·Enter·Space는 닫기만 하고, 게임 키·뒤 버튼은 먹지 않는다 */
+      if (k === 'Escape' || k === 'Enter' || k === ' ' || k === 'Spacebar') { e.preventDefault(); closeHelp(); }
       return;
     }
     if (k === 'Escape') {
-      togglePause();
+      if (screen === 'play') togglePause();
+      else if (screen === 'intro' || screen === 'records') { paintTitle(); show('title'); }
       e.preventDefault();
       return;
     }
@@ -1340,8 +1369,28 @@
     if (screen === 'title') {
       if (k === 'Enter') {
         var aeT = document.activeElement;
-        if (aeT && aeT.closest && aeT.closest('#diff-pick')) return; /* 칩에 포커스가 있으면 기본 클릭으로 단계 변경 */
+        if (aeT && aeT.closest && aeT.closest('#diff-pick')) {
+          /* 난이도 칩에 포커스가 있을 때: 아직 안 고른 단계면 그 단계만 고르고, 이미 고른 단계면 출발 */
+          var want = +(aeT.getAttribute('data-level') || el.diff_pick.getAttribute('data-level') || tier);
+          if (want !== tier) { e.preventDefault(); setTier(want); return; }
+        }
         e.preventDefault(); el.btn_start.click();
+      }
+      return;
+    }
+    if (screen === 'intro') {
+      /* 페이지 Enter가 인트로에서 멈추지 않게 — 채굴 시작 버튼 */
+      if (k === 'Enter' || k === ' ' || k === 'Spacebar') {
+        e.preventDefault();
+        if (now() - navAt >= 320) el.btn_intro_go.click();
+      }
+      return;
+    }
+    /* 클리어 화면에서 키보드만으로 플레이하면 막혔다 — Enter·Space로 주 버튼(다음 스테이지/수업 리포트) */
+    if (screen === 'clear') {
+      if (k === 'Enter' || k === ' ' || k === 'Spacebar') {
+        e.preventDefault();
+        if (now() - navAt >= 320) el.btn_clear_next.click();
       }
       return;
     }
@@ -1437,8 +1486,8 @@
   /* ---------------------------------------------------------------- 갱신 */
   function update(dt) {
     if (!S) return;
+    if (S.paused) return;   /* 일시정지 중에는 S.t도 멈춘다 — 무한 채굴 버틴 시간·속도 상승이 흐르지 않게 */
     S.t += dt;
-    if (S.paused) return;
 
     if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 2.6);
     if (S.flash > 0) S.flash = Math.max(0, S.flash - dt * 3.2);
@@ -1528,8 +1577,11 @@
 
     /* 타이머 */
     if (mode === 'timeattack') {
-      S.clock = Math.max(0, S.clock - dt * 1000);
-      if (S.clock <= 0) { endRun('time'); return; }
+      if (S.graceT > 0) S.graceT = Math.max(0, S.graceT - dt);   /* 배너·첫 문제를 읽는 동안 60초 고정 */
+      else {
+        S.clock = Math.max(0, S.clock - dt * 1000);
+        if (S.clock <= 0) { endRun('time'); return; }
+      }
     }
     if (S.phase === 'run') {
       if (mode !== 'timeattack') {
@@ -2640,7 +2692,7 @@
         screen: screen, mode: mode, tier: tier, stageIdx: S.stageIdx, roundIdx: S.roundIdx,
         phase: S.phase, kind: S.task ? S.task.kind : null, answer: S.task ? S.task.answer : null,
         score: S.score, combo: S.combo, energy: S.energy, maxEnergy: S.maxEnergy, solved: S.solved,
-        leftMs: S.leftMs, limitMs: S.limitMs, rounds: S.rounds ? S.rounds.length : 0, clock: S.clock, paused: S.paused,
+        leftMs: S.leftMs, limitMs: S.limitMs, rounds: S.rounds ? S.rounds.length : 0, clock: S.clock, grace: S.graceT || 0, paused: S.paused,
         misses: run ? run.misses : {}, answers: run ? run.answers.slice() : [],
         geo: S.st ? {
           shards: (S.st.shards || []).map(function (s) { return { v: s.v, x: s.x, y: s.y, r: s.r, state: s.state }; }),

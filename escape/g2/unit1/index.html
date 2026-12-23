@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Nanum+Gothic+Coding:wght@400;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./css/style.css?v=21">
+<link rel="stylesheet" href="./css/style.css?v=22">
 <script>
   /* 진단용: 로드 중 오류를 읽을 수 있게 남긴다 (사용자 화면에는 영향 없음) */
   window.__errors = [];
@@ -322,6 +322,25 @@
     </div>
   </div>
 
+  <!-- ══════════════════════════ 처음부터 시작 확인 모달 ══════════════════════════ -->
+  <div class="modal" id="restartModal" role="dialog" aria-modal="true" aria-labelledby="restartTitle">
+    <div class="modal-card">
+      <button type="button" class="close-x" data-close aria-label="닫기">×</button>
+      <div class="modal-head">
+        <div class="modal-icon">▸</div>
+        <div>
+          <h3 id="restartTitle">처음부터 시작할까요?</h3>
+          <div class="sub">START OVER</div>
+        </div>
+      </div>
+      <p class="modal-lead" id="restartLead"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost" id="restartContinueBtn">이어하기</button>
+        <button type="button" class="btn-primary" id="restartNewBtn">새로 시작</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ══════════════════════════ 2단계 암호 모달 ══════════════════════════ -->
   <div class="modal" id="passwordModal" role="dialog" aria-modal="true" aria-labelledby="passwordTitle">
     <div class="modal-card">
@@ -368,6 +387,6 @@
 
 <script src="./js/data.js?v=12"></script>
 <script src="./js/audio.js?v=3"></script>
-<script src="./js/engine.js?v=29"></script>
+<script src="./js/engine.js?v=30"></script>
 </body>
 </html>

@@ -121,7 +121,7 @@
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2800);
   }
   let modalReturnFocus = null;
-  function openModal(id) {
+  function openModal(id, focusOverride) {
     const m = $(id);
     if (!m) return;
     modalReturnFocus = document.activeElement;
@@ -131,10 +131,19 @@
     const card = m.querySelector(".modal-card");
     if (card) card.scrollTop = 0;
     Sound.sfx.open();
-    const focusable = m.querySelector("input, button:not(.close-x)");
-    if (focusable) setTimeout(() => {
-      try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); }
-    }, 90);
+    /* 초점은 창마다 지정한 곳(단서 시트는 '단서 열기')에 두고, 없으면 첫 입력칸 */
+    const focusable = focusOverride || m.querySelector("input, button:not(.close-x)");
+    if (!focusable) return;
+    /* 창이 화면에 나타나기 전(visibility:hidden)에는 focus()가 조용히 실패한다 —
+       실제로 초점이 옮겨갈 때까지 몇 번 더 시도한다(느린 첫 프레임·모바일 포함). */
+    let tries = 0;
+    const putFocus = () => {
+      if (!m.classList.contains("open") || !focusable.isConnected || document.activeElement === focusable) return;
+      try { focusable.focus({ preventScroll: true }); } catch (e) { try { focusable.focus(); } catch (e2) {} }
+      if (document.activeElement === focusable) return;
+      if (++tries < 12) setTimeout(putFocus, 70);
+    };
+    setTimeout(putFocus, 90);
   }
   /* ‘진행 기록 지우기’ 한 번 더 누르기 예약 상태를 푼다 */
   function disarmReset() {
@@ -476,6 +485,18 @@
     const idx = opts.resume ? Math.min(prog(n).room || 0, stageData(n).rooms.length - 1) : 0;
     enterRoom(idx, { transition: true, label: opts.label || `${DIFF_LABEL[n]} · ${stageData(n).start.name}`, forceIntro: !opts.resume });
   }
+  function beginStage1Start() {
+    const name = ($("playerName").value || "").trim();
+    state.name = name || DEFAULT_NAME;
+    Sound.unlockAudio();
+    applySound();
+    startStage(1);
+  }
+  function stage1Partial() {
+    const p = prog(1);
+    if (stageComplete(1)) return false;
+    return Object.keys(p.solved).length > 0 || (p.room || 0) > 0 || Object.keys(p.found).length > 0;
+  }
   function continueGame() {
     const saved = loadSave();
     if (saved) Object.assign(state, saved);
@@ -795,7 +816,11 @@
         const cands = [];
         const push = (tx, ty) => {
           const x = limX(tx), y = limY(ty);
-          cands.push({ x, y, a: areaAt(x, y), d: Math.abs(x - best.x) + Math.abs(y - best.y) * 1.2 });
+          /* 가장자리에 눌린 후보에는 큰 벌점 — 오른쪽 소지품 패널 옆으로 밀려나 라벨이
+             가려질 바에는 안쪽의 빈 자리로 (여유 있게 벗어날 수 있을 때만) */
+          const edge = (x <= w / 2 + 8.5 || x >= W - w / 2 - 8.5) ? 200 : 0;
+          const edgeY = (y <= h / 2 + 8.5 || y >= H - h / 2 - 8.5) ? 200 : 0;
+          cands.push({ x, y, a: areaAt(x, y), d: Math.abs(x - best.x) + Math.abs(y - best.y) * 1.2 + edge + edgeY });
         };
         obs.forEach((o) => {
           if (!rectsOverlap(r, o)) return;
@@ -839,7 +864,12 @@
        라벨을 누를 때(라벨은 클릭을 통과시킨다) 그 아래 물건이 열려 엉뚱한 단서가 나온다. */
     placed.forEach((it) => {
       const { btn, x: nx, y: ny, w, h, tagW, tagH } = it;
-      if (!tagW || !tagH) { btn.classList.remove("tag-up", "tag-right", "tag-left"); return; }
+      if (!tagW || !tagH) {
+        btn.classList.remove("tag-up", "tag-right", "tag-left");
+        btn.style.removeProperty("--tag-dx");
+        btn.style.removeProperty("--tag-dy");
+        return;
+      }
       const others = [];
       placed.forEach((o) => {
         if (o === it) return;
@@ -848,6 +878,8 @@
       const tagObsAll = tagObs.concat(others);
       const marks = ["tag-up", "tag-right", "tag-left"];
       const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
+      const clampX = (x) => Math.max(2, Math.min(Math.max(2, W - 2 - tagW), x));
+      const clampY = (y) => Math.max(2, Math.min(Math.max(2, H - 2 - tagH), y));
       const area = (r) => {
         let sum = 0;
         for (let i = 0; i < tagObsAll.length; i++) {
@@ -858,20 +890,50 @@
         }
         return sum;
       };
-      const cands = [
-        { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
-        { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
-        { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
-        { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
-      ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
+      /* 화면 가장자리 라벨이 화면 밖으로 나가 통째로 버려지지 않게 위·아래 라벨은 좌우로,
+         좌·우 라벨은 위아래로 화면 안에 밀어 두고(clamp) 견준다(--tag-dx/--tag-dy). */
+      const raw = [
+        { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH }, axis: "x" },
+        { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH }, axis: "x" },
+        { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH }, axis: "y" },
+        { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH }, axis: "y" }
+      ];
+      const cands = raw.map((c) => {
+        const r = { x: c.r.x, y: c.r.y, w: tagW, h: tagH };
+        if (c.axis === "x") r.x = clampX(c.r.x); else r.y = clampY(c.r.y);
+        return { cls: c.cls, base: c.r, r, a: inView(r) ? area(r) : Infinity };
+      });
       let pick = null;
       for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
       if (pick === null) {
         let bestA = Infinity;
         cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
       }
+      /* 네 자리 모두 다른 UI(소지품 패널 등)에 걸리면 그 자리에서 조금씩 밀어
+         겹침이 없는 첫 자리를 찾는다(최대 240px). */
+      if (pick && pick.a > 0) {
+        let br = null;
+        const tryShift = (dx, dy) => {
+          const rr = { x: pick.r.x + dx, y: pick.r.y + dy, w: tagW, h: tagH };
+          if (!inView(rr) || area(rr) !== 0) return false;
+          br = rr;
+          return true;
+        };
+        /* 축을 따라 가까운 자리를 먼저 본다 — 위아래로만 밀 수 있으면 좌우로 멀리 가지 않는다 */
+        for (let d = 8; d <= 240 && !br; d += 8) {
+          if (tryShift(0, -d) || tryShift(0, d) || tryShift(-d, 0) || tryShift(d, 0)) break;
+        }
+        for (let d = 8; d <= 240 && !br; d += 8) {
+          if (tryShift(-d, -d) || tryShift(d, -d) || tryShift(-d, d) || tryShift(d, d)) break;
+        }
+        if (br) pick.r = br;
+      }
       marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
-      if (pick && pick.a === 0) tagObs.push(pick.r);
+      const tdx = Math.round(pick.r.x - pick.base.x), tdy = Math.round(pick.r.y - pick.base.y);
+      if (tdx) btn.style.setProperty("--tag-dx", tdx + "px"); else btn.style.removeProperty("--tag-dx");
+      if (tdy) btn.style.setProperty("--tag-dy", tdy + "px"); else btn.style.removeProperty("--tag-dy");
+      /* 이미 놓은 라벨도 다음 라벨이 피하도록 남긴다 */
+      if (pick && area(pick.r) === 0) tagObs.push(pick.r);
     });
   }
 
@@ -3186,7 +3248,8 @@
     const btn = $("hintNext");
     btn.textContent = canOpen ? `단서 열기 (${used + 1}/${room.hints.length})` : "단서를 모두 열었습니다";
     btn.disabled = !canOpen;
-    openModal("hintModal");
+    /* 첫 초점은 '닫기'가 아니라 '단서 열기' — 다 열었으면 '닫기'로 */
+    openModal("hintModal", canOpen ? btn : $("hintModal").querySelector(".modal-actions [data-close]"));
   }
   function revealHint() {
     const room = currentRoom();
@@ -3436,11 +3499,26 @@
       syncTitleControls(); Sound.sfx.click(); save();
     });
     $("startBtn").addEventListener("click", () => {
-      const name = ($("playerName").value || "").trim();
-      state.name = name || DEFAULT_NAME;
-      Sound.unlockAudio();
-      applySound();
-      startStage(1);
+      /* 1단계를 하다 만 기록이 있으면 확인 창 — 한 번 잘못 눌러도 기록이 사라지지 않게 */
+      if (stage1Partial()) {
+        const p1 = prog(1);
+        const sd1 = GAME.stages[1];
+        const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
+        const typed = ($("playerName").value || "").trim() || state.name || DEFAULT_NAME;
+        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${typed} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        /* 첫 초점은 '새로 시작'이 아니라 '이어하기' — Enter 한 번에 기록이 지워지지 않게 */
+        openModal("restartModal", $("restartContinueBtn"));
+        return;
+      }
+      beginStage1Start();
+    });
+    $("restartContinueBtn").addEventListener("click", () => {
+      closeModal("restartModal");
+      continueGame();
+    });
+    $("restartNewBtn").addEventListener("click", () => {
+      closeModal("restartModal");
+      beginStage1Start();
     });
     $("continueBtn").addEventListener("click", continueGame);
     $("stage2Btn").addEventListener("click", openStage2);
@@ -3737,6 +3815,12 @@
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+    /* 소지품 칸은 화면 모드(세로·가로)가 바뀔 때 크기가 부드럽게 변한다(transition .18s).
+       변하는 도중의 작은 크기로 핫스팟을 놓으면 다 커진 뒤 소지품에 가리므로,
+       크기 변화가 끝나면 다시 배치해 둔다. */
+    document.addEventListener("transitionend", (e) => {
+      if (e.target && e.target.closest && e.target.closest("#inventory")) relayout();
+    }, true);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

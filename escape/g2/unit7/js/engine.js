@@ -209,15 +209,25 @@
     } else {
       focusable = m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
     }
-    if (focusable) setTimeout(() => {
-      if (!focusable.isConnected) return;
-      try { focusable.focus({ preventScroll: true }); } catch (e) { try { focusable.focus(); } catch (e2) {} }
-    }, 90);
+    /* 시트가 나타나는 transition(visibility .28s) 동안에는 focus()가 조용히 실패할 수 있어
+       실제로 보이게 될 때까지 몇 번 다시 시도한다.
+       탭을 떠났다 돌아왔을 때 초점이 모달 밖으로 풀리면 다시 들이도록 이 함수를 모달에 남겨 둔다 */
+    const tryFocus = (tries = 0) => {
+      if (!focusable || !focusable.isConnected || !m.classList.contains("open")) return;
+      if (document.activeElement === focusable) return;
+      if (m.contains(document.activeElement)) return;   /* 이미 모달 안 다른 칸에 있으면 그대로 둔다 */
+      const ready = focusable.getClientRects().length > 0 && getComputedStyle(focusable).visibility !== "hidden";
+      if (ready) { try { focusable.focus({ preventScroll: true }); } catch (e) { try { focusable.focus(); } catch (e2) {} } }
+      if (document.activeElement !== focusable && tries < 8) setTimeout(() => tryFocus(tries + 1), 60);
+    };
+    m._tryFocus = focusable ? tryFocus : null;
+    if (focusable) setTimeout(() => tryFocus(0), 90);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
+    el._tryFocus = null;
     Sound.sfx.close();
     /* 퍼즐을 닫았으면 예약된 연속 오답 잠금·단계 타이머도 취소한다 — 방 화면이나 해설 위에 잠금 덮개가 뒤늦게 뜨거나 판이 저절로 풀리지 않게 */
     if (el.id === "puzzleModal") { savePuzzleMemo(); clearPzTimers(); cancelLock(); }
@@ -1464,7 +1474,10 @@
       input.inputMode = f.kind === "pair" || f.kind === "ratio" ? "text" : f.decimal || decimalAllowed ? "decimal" : "numeric";
       input.autocomplete = "off";
       input.spellcheck = false;
-      input.maxLength = f.width || (f.kind === "pair" ? 14 : f.kind === "ratio" ? 9 : 6);
+      /* 칸 폭(3)만 막으면 같은 값의 소수·분수 표기(26/2·13.0)가 잘려 들어가므로
+         적어도 6자까지 받는다 — 판정은 numEq가 숫자로 바꿔서 한다 */
+      const baseLen = f.width || (f.kind === "pair" ? 14 : f.kind === "ratio" ? 9 : 6);
+      input.maxLength = Math.max(baseLen, 6);
       input.placeholder = f.example || (f.kind === "pair" ? "예: (2, 1)" : f.kind === "ratio" ? "예: 1:2" : "?".repeat(Math.min(4, f.width || 3)));
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
@@ -3976,13 +3989,33 @@
       Sound.setSfx(state.sfx);
       syncTitleControls(); Sound.sfx.click(); save();
     });
-    $("startBtn").addEventListener("click", () => {
+    const beginNewStage1 = () => {
       const name = ($("playerName").value || "").trim();
       state.name = name || "이름 없는 기록자";
       Sound.unlockAudio();
       applySound();
       startStage(1);
+    };
+    $("startBtn").addEventListener("click", () => {
+      /* 1단계 기록이 남아 있으면 한 번 더 확인 — 큰 버튼을 잘못 눌러 이어하기 기록이 지워지지 않게 */
+      const p1 = prog(1);
+      const hasStage1 = Object.keys(p1.solved).length > 0 || p1.room > 0 || Object.keys(p1.found).length > 0;
+      if (hasStage1 && !stageComplete(1)) {
+        const sd1 = GAME.stages[1];
+        const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
+        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "기록자"} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        /* 첫 초점은 '새로 시작'이 아니라 '이어하기'에 바로 — 열리자마자 Enter·키 반복이 '새로 시작'에 닿지 않게 */
+        openModal("restartModal", $("restartContinueBtn"));
+        /* 전환 중 초점이 '1단계' 버튼에 남아 Enter 반복에 다시 닿지 않게 바로 뗀다 —
+           다음 프레임에 '이어하기'가 초점을 받는다(tryFocus) */
+        try { $("startBtn").blur(); } catch (e) {}
+        $("restartContinueBtn").focus({ preventScroll: true });
+        return;
+      }
+      beginNewStage1();
     });
+    $("restartContinueBtn").addEventListener("click", () => { closeModal("restartModal"); continueGame(); });
+    $("restartNewBtn").addEventListener("click", () => { closeModal("restartModal"); beginNewStage1(); });
     $("continueBtn").addEventListener("click", continueGame);
     $("stage2Btn").addEventListener("click", openStage2);
     $("playerName").addEventListener("keydown", (e) => {
@@ -4051,6 +4084,12 @@
       clearSave();
       resetArmed = false;
       location.reload();
+    });
+
+    /* 초기화 버튼에 초점을 둔 채 Enter·Space를 누르고 있으면 키 반복으로 확인 클릭까지
+       들어가 기록이 지워질 수 있다 — 반복 키 입력은 막고, 손으로 다시 누를 때만 확인한다 */
+    $("resetBtn").addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && e.repeat) e.preventDefault();
     });
 
     $("explainClose").addEventListener("click", () => closeModal("explainModal"));
@@ -4141,8 +4180,10 @@
     document.querySelectorAll(".modal").forEach((m) => {
       m.addEventListener("click", (e) => {
         /* 퍼즐 시트는 바깥(어두운 배경)을 잘못 눌러도 닫지 않는다 — 적은 값·고른 보기·넘긴 단계가
-           통째로 사라지지 않게. 닫기는 X 버튼·Esc로만 */
-        if (e.target === m) { if (m.id !== "puzzleModal") closeModal(m); return; }
+           통째로 사라지지 않게. 닫기는 X 버튼·Esc로만.
+           해설도 바깥 클릭으로 닫지 않는다 — 닫히면 다음 방 안내·엔딩으로 넘어가 읽던 해설이 사라지고,
+           마지막 방에서는 엔딩이 시작되어 버린다. 닫기는 확인 버튼·Esc로 */
+        if (e.target === m) { if (m.id !== "puzzleModal" && m.id !== "explainModal") closeModal(m); return; }
         const c = e.target.closest("[data-close]");
         if (c) closeModal(m);
       });
@@ -4253,7 +4294,12 @@
     window.addEventListener("pagehide", leave);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") leave();
-      else if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+      else {
+        if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+        /* 탭으로 돌아왔을 때 열려 있는 모달 밖으로 초점이 풀렸으면 모달 안으로 다시 들인다 */
+        const open = document.querySelector(".modal.open");
+        if (open && open._tryFocus && !open.contains(document.activeElement)) setTimeout(() => open._tryFocus(0), 60);
+      }
     });
     let rzTimer = 0;
     const onResize = () => {

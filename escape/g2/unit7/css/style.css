@@ -238,7 +238,7 @@ a { color: var(--amber); }
 .name-input {
   width: 100%; background: rgba(0,0,0,.45);
   border: 1px solid var(--line); border-radius: 10px;
-  padding: 12px 14px; color: var(--ink); font-size: 15px;
+  min-height: 44px; padding: 12px 14px; color: var(--ink); font-size: 15px;
   font-family: var(--sans); outline: none;
   transition: border-color .2s, box-shadow .2s;
 }
@@ -1591,6 +1591,9 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 .pz-lock {
   position: fixed; inset: 0; z-index: 70; display: grid; place-items: center;
   background: rgba(4,7,11,.72); backdrop-filter: blur(3px);
+  /* 덮개는 보여 주기만 한다 — 잠금 중에도 닫기 X·Esc는 눌릴 수 있게 포인터를 통과시킨다.
+     퍼즐 본문(.locked)의 클릭·키 차단은 그대로라 잠금 중 답 제출은 막힌다 */
+  pointer-events: none;
 }
 .puzzle-body.locked { pointer-events: none; }
 .pz-lock-box {

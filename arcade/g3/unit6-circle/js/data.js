@@ -627,7 +627,10 @@
     var s = rnd(sets);
     var askDist = Math.random() < 0.5;
     if (!askDist) {
-      var distract = pickOther([s.half, s.r, s.chord + 2], s.chord);
+      /* 오답 보기(반쪽·반지름·현+2)가 정답(현)이나 다른 보기(반쪽)와 겹치지 않게 —
+         종전에는 반쪽을 오답으로 다시 뽑아 보기 두 개가 같은 값(4·4·8)으로 나왔다 */
+      var distractPool = [s.half, s.r, s.chord + 2].filter(function (v) { return v !== s.chord && v !== s.half; });
+      var distract = distractPool[Math.floor(Math.random() * distractPool.length)];
       var chs = shuffleVals([s.chord, s.half, distract]);
       return {
         id: 1000 + Math.floor(Math.random() * 9000), gen: true, q: '반지름 ' + s.r + ' · 거리 ' + s.d + ' → 현',
@@ -641,9 +644,9 @@
         note: '수선이 현을 이등분 — 반쪽 ' + s.half + ', 전체 ' + s.chord + '.'
       };
     }
-    var alternate = pickOther([s.chord, s.r], s.d);
-    var chs2 = shuffleVals([s.d, s.half, alternate]).filter(function (v, i, a) { return a.indexOf(v) === i; });
-    if (chs2.indexOf(s.d) < 0) chs2[0] = s.d;
+    var altPool = [s.chord, s.r].filter(function (v) { return v !== s.d && v !== s.half; });
+    var alternate = altPool[Math.floor(Math.random() * altPool.length)];
+    var chs2 = shuffleVals([s.d, s.half, alternate]);
     return {
       id: 1000 + Math.floor(Math.random() * 9000), gen: true, q: '지름 ' + (s.r * 2) + ' · 현 ' + s.chord + ' → 거리',
       prompt: '<b>지름 ' + (s.r * 2) + '</b>인 원에서 현이 <b>' + s.chord + '</b> — 중심에서 현까지 거리는?',

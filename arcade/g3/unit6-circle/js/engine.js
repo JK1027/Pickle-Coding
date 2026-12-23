@@ -319,7 +319,8 @@
       shake: 0, flash: 0, flashColor: '#ffd166',
       sub: { phase: 'run', locked: false, wrongs: 0, solved: false, reveal: false, doneT: 0, closed: false },
       stageStats: { attempts: 0, correct: 0, firstTry: 0, total: 0, misses: {} },
-      timeLeft: 0, clock: 0, limitT: 0, readyT: 0, bannerT: mode === 'campaign' ? 1.6 : 0, pendingAdvance: 0,
+      timeLeft: 0, clock: 0, limitT: 0, readyT: 0, bannerT: mode === 'campaign' ? 1.6 : 0, pendingAdvance: 0, endT: 0,
+      drawnStart: (run && run.drawn) ? run.drawn.length : 0,
       texts: [], sparks: [], fold: null,
       ang: 0, target: 0, tol: 4, plumb: -38, nail: { x: 0, y: 0, drag: false }, geom: null, hinge: null,
       boss: (mode === 'campaign' && st.boss) ? { hp: st.rounds.length, max: st.rounds.length, hit: 0 } : null,
@@ -502,10 +503,10 @@
         toast('긴급 수리 — 원 ' + S.energy + '개로 계속');
         renderHearts();
       } else if (mode === 'endless' || mode === 'challenge') {
-        var token = S.token;
-        setTimeout(function () {
-          if (S && S.token === token && S.phase === 'run' && S.energy <= 0) endRun('line');
-        }, 900);
+        /* 원이 다 떨어지면 0.75초 뒤 판 종료 — setTimeout은 일시정지 중에도 흩러 일시정지
+           화면이 남은 채 결과로 넘어갔고, 그 사이 다시 맞히면 판정이 겹쳤다.
+           상태 타이머(S.endT)는 update에서만 흘러 일시정지 중 멈추고 종료 중 판정을 막는다. */
+        if (!S.endT) S.endT = 0.75;
       }
     }
   }
@@ -560,7 +561,7 @@
   }
 
   function commitAngle() {
-    if (!S || S.paused || screen !== 'play' || S.phase !== 'run' || S.sub.phase !== 'run') return;
+    if (!S || S.paused || screen !== 'play' || S.phase !== 'run' || S.sub.phase !== 'run' || S.endT > 0) return;
     var r = S.round;
     if (!r || r.type !== 'reflect' || S.sub.solved) return;
     SFX.unlock();
@@ -610,7 +611,7 @@
     SFX.play('move');
   }
   function tryLockPerp() {
-    if (!S || S.round.type !== 'perp' || S.sub.locked || S.sub.phase !== 'run') return false;
+    if (!S || S.round.type !== 'perp' || S.sub.locked || S.sub.phase !== 'run' || S.endT > 0) return false;
     if (Math.abs(S.plumb) <= 7) { lockPerp(); return true; }
     toast('수선이 수직이 아니에요 — 다시 조준하세요');
     SFX.play('tick');
@@ -630,7 +631,7 @@
 
   /* ------------------------------------------------------------ 수직 못 (nail) */
   function tryPlaceNail() {
-    if (!S || S.round.type !== 'nail' || S.sub.locked || S.sub.phase !== 'run') return;
+    if (!S || S.round.type !== 'nail' || S.sub.locked || S.sub.phase !== 'run' || S.endT > 0) return;
     lockNail();
   }
   function lockNail() {
@@ -681,7 +682,7 @@
   }
 
   function chooseChip(i) {
-    if (!S || S.paused || screen !== 'play' || S.phase !== 'run' || S.sub.phase !== 'run') return;
+    if (!S || S.paused || screen !== 'play' || S.phase !== 'run' || S.sub.phase !== 'run' || S.endT > 0) return;
     var r = S.round;
     if (!r || !r.choices) return;
     var ready = r.type === 'pick' || ((r.type === 'perp' || r.type === 'nail') && S.sub.locked);
@@ -786,7 +787,7 @@
     if (S.round.type === 'reflect') {
       var drawn = ok ? (S.committed !== undefined ? S.committed : S.ang) : S.target;
       run.drawn = run.drawn || [];
-      run.drawn.push({ deg: Math.round(drawn * 2) / 2, target: S.target, ok: !!(ok && S.sub.wrongs === 0) });
+      run.drawn.push({ deg: Math.round(drawn * 2) / 2, target: S.target, ok: !!(ok && S.sub.wrongs === 0), timeout: !ok && S.sub.wrongs === 0 });
       if (run.drawn.length > 12) run.drawn = run.drawn.slice(-12);
     }
     if (S.boss) {
@@ -838,6 +839,12 @@
     });
     S.sparks = S.sparks.filter(function (sp) { return sp.t < 0.7; });
 
+    /* 무한·챌린지: 원이 다 떨어져 판을 닫는 0.75초 — 일시정지 중에는 멈추고 그 사이는 판정하지 않는다 */
+    if (S.endT > 0) {
+      S.endT -= dt;
+      if (S.endT <= 0) { S.endT = 0; endRun('line'); }
+      return;
+    }
     if (S.sub.phase === 'done') {
       S.sub.doneT -= dt;
       if (S.sub.doneT <= 0) nextRound();
@@ -910,14 +917,16 @@
     if (!el.confirm_bar) return;
     var live = !!(S && S.round && S.phase === 'run' && S.sub.phase === 'run');
     var r = S ? S.round : null;
-    var isReflect = live && r && r.type === 'reflect' && !S.sub.solved;
+    var ending = !!(S && S.endT > 0);
+    var isReflect = live && r && r.type === 'reflect' && !S.sub.solved && !ending;
     el.confirm_bar.classList.add('on');
     el.confirm_bar.classList.toggle('ready', !!isReflect);
     el.confirm_bar.classList.toggle('dim', !isReflect);
     if (el.btn_confirm) {
       el.btn_confirm.disabled = !isReflect;
       var label;
-      if (!r) label = '레이저 발사 <span class="k">Enter</span>';
+      if (ending) label = '원이 모두 떨어졌어요';
+      else if (!r) label = '레이저 발사 <span class="k">Enter</span>';
       else if (r.type === 'reflect') label = S.sub.solved ? '정답을 맞혔어요' : (S.sub.reveal ? '정답에 맞춰 다시 발사 <span class="k">Enter</span>' : '레이저 발사 <span class="k">Enter</span>');
       else if (r.type === 'perp') label = S.sub.locked ? '아래 보기에서 고르세요' : '화면에서 수선을 내리세요';
       else if (r.type === 'nail') label = S.sub.locked ? '아래 보기에서 고르세요' : '못을 접점 B로 끌어다 놓으세요';
@@ -1164,7 +1173,7 @@
         '<circle cx="34" cy="34" r="2" fill="#22314a"/>' +
       '</svg>' +
       '<span class="dt">' + (deg % 1 === 0 ? deg : deg.toFixed(1)) + '°</span>' +
-      '<span class="tag' + (d.ok ? '' : ' redo') + '">' + (d.ok ? '한 번에' : '고쳐서') + '</span>' +
+      '<span class="tag' + (d.ok ? '' : ' redo') + '">' + (d.timeout ? '시간 초과' : (d.ok ? '한 번에' : '고쳐서')) + '</span>' +
     '</div>';
   }
 
@@ -1204,7 +1213,11 @@
     if (!run.correct) {
       teacher = '이번 판에는 문제를 맞히지 못했어요. <b>원주각이 중심각의 절반</b>이라는 것부터 다시 짚어 주세요.';
     } else if (misses.length) {
-      teacher = '오늘은 <b>' + esc(misses[0].label) + '</b> 하나만 다시 짚어 주세요. ' + esc((D.CODES[misses[0].code] || {}).note || '');
+      var mc = D.CODES[misses[0].code] || {};
+      teacher = mc.line ? mc.line : ('오늘은 <b>' + esc(misses[0].label) + '</b> 하나만 다시 짚어 주세요. ' + esc(mc.note || ''));
+    } else if ((run.total || 0) > (run.firstTry || 0)) {
+      /* 오답 없이 제한 시간만 넘긴 문항이 있는 판 — 시간 초과 원인을 짚어 준다 */
+      teacher = '시간 초과로 놓친 문제가 ' + ((run.total || 0) - (run.firstTry || 0)) + '개 있어요. 오늘은 <b>문항 제한 시간을 함께 보며</b> 원의 성질을 다시 짚어 주세요.';
     } else {
       teacher = '모든 문제를 한 번에 맞혔어요. <b>원주각이 중심각의 절반인 까닭</b>을 학생이 직접 설명하게 해 보세요.';
     }
@@ -1236,8 +1249,11 @@
     if (!misses.length) {
       var mm = el.report_mount.querySelector('.rep-misses');
       if (mm) {
+        var missedN = Math.max(0, (run.total || 0) - (run.firstTry || 0));
         mm.innerHTML = '<p class="rep-none">' + (run.correct
-          ? '이번 판에는 함정에 걸리지 않았어요 — ' + run.total + '문제 중 ' + run.firstTry + '문제를 첫 시도에 맞혔습니다.'
+          ? (missedN > 0
+              ? '시간 초과로 놓친 문제가 ' + missedN + '개 있어요 — ' + run.total + '문제 중 ' + run.firstTry + '문제를 첫 시도에 맞혔습니다.'
+              : '이번 판에는 함정에 걸리지 않았어요 — ' + run.total + '문제 중 ' + run.firstTry + '문제를 첫 시도에 맞혔습니다.')
           : '이번 판에는 맞힌 문제가 없어요 — 원 위의 광선을 돌려 각도를 맞히는 것부터 시작해요.') + '</p>';
       }
     }
@@ -1358,7 +1374,7 @@
         '<div class="rec-card rec-wide"><h4>🚨 누적 오개념</h4>' +
           (top.length ? '<div class="rec-miss">' + top.map(function (k) {
             var c = D.CODES[k] || { label: k };
-            return '<div><b>' + k + '</b><span>' + esc(c.label) + '</span><em>' + m[k] + '회</em></div>';
+            return '<div><span>' + esc(c.label) + '</span><em>' + m[k] + '회</em></div>';
           }).join('') + '</div>' : '<p>아직 쌓인 오개념이 없어요. 한 판 끝내면 여기에 기록됩니다.</p>') +
         '</div>' +
         '<div class="rec-card rec-wide"><h4>🎮 플레이</h4><p>이 기기에서 ' + (save.plays || 0) + '판 플레이 · ' +
@@ -1408,6 +1424,7 @@
     }
     var idx = S.stageIdx;
     var carry = S.scoreBase;
+    if (run && run.drawn) run.drawn.length = Math.min(run.drawn.length, S.drawnStart || 0);   /* 다시 한 스테이지의 각도 기록은 버린다 */
     closePause();
     if (el.feed) el.feed.className = 'feed';
     if (mode === 'campaign') { run.carry = carry; startStage(idx); }
@@ -1434,7 +1451,7 @@
   }
 
   function pointerDown(e) {
-    if (screen !== 'play' || !S || S.paused || S.phase !== 'run' || S.sub.phase !== 'run') return;
+    if (screen !== 'play' || !S || S.paused || S.phase !== 'run' || S.sub.phase !== 'run' || S.endT > 0) return;
     if (!S.round) return;
     SFX.unlock();
     var p = canvasPoint(e);
@@ -1456,7 +1473,7 @@
     }
   }
   function pointerMove(e) {
-    if (!drag || screen !== 'play' || !S || S.paused) return;
+    if (!drag || screen !== 'play' || !S || S.paused || S.sub.phase !== 'run' || S.endT > 0) return;
     var p = canvasPoint(e);
     if (drag.kind === 'reflect') updateReflectFromPoint(p);
     else if (drag.kind === 'perp') updatePlumbFromPoint(p);
@@ -1465,7 +1482,7 @@
   function pointerUp(e) {
     if (!drag) return;
     var d = drag; drag = null;
-    if (!S || screen !== 'play' || S.paused) return;
+    if (!S || screen !== 'play' || S.paused || S.sub.phase !== 'run' || S.endT > 0) return;
     if (d.kind === 'perp' && !S.sub.locked && S.sub.phase === 'run') {
       if (Math.abs(S.plumb) <= 7) lockPerp();
       else { toast('수선이 수직이 아니에요 — 다시 조준하세요'); SFX.play('tick'); }
@@ -1519,14 +1536,23 @@
       }
       if (screen === 'title' && k === 'Enter') {
         var aeT = document.activeElement;
-        if (aeT && aeT.closest && aeT.closest('#diff-pick')) return; /* 칩에 포커스가 있으면 기본 클릭으로 단계 변경(게임 시작 X) */
+        if (aeT && aeT.closest && aeT.closest('#diff-pick')) {
+          /* 이미 고른 칩에 포커스가 있으면 출발, 아직 안 고른 칩이면 기본 클릭으로 단계만 바꾼다 */
+          if (+aeT.getAttribute('data-level') !== tier) return;
+        }
         e.preventDefault(); SFX.unlock();
         openIntro(startIdx());
         return;
       }
-      if (screen === 'intro' && k === 'Enter') {
+      if (screen === 'intro' && (k === 'Enter' || k === ' ' || k === 'Spacebar')) {
         e.preventDefault(); SFX.unlock();
         newRun('campaign', parseInt(el.btn_intro_go.dataset.idx, 10) || 0);
+        return;
+      }
+      if (screen === 'clear' && (k === 'Enter' || k === ' ' || k === 'Spacebar')) {
+        /* 클리어 화면에서도 Enter/Space로 주 버튼(다음 스테이지 · 수업 리포트) */
+        e.preventDefault(); SFX.unlock();
+        if (el.btn_clear_next) el.btn_clear_next.click();
         return;
       }
       if (screen !== 'play' || !S || S.paused || !S.round || S.sub.phase !== 'run') return;

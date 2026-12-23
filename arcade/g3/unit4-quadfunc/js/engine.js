@@ -402,7 +402,12 @@
         ? '<b>변환 레버를 먼저 당기세요</b><i>·</i><kbd>T</kbd> 또는 레버 탭'
         : '<b>손잡이를 밀어 조준</b><i>·</i><kbd>← →</kbd> a <i>·</i><kbd>Shift+← →</kbd> p <i>·</i><kbd>↑ ↓</kbd> q <i>·</i><kbd>Enter</kbd> 발사';
     } else if (st.type === 'pick') {
-      ph = '<b>카드를 고르세요</b><i>·</i><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 또는 카드 탭';
+      var npk = (st.opts && st.opts.length) || 3;
+      ph = '<b>카드를 고르세요</b><i>·</i>' + (function () {
+        var ks = '';
+        for (var pi = 1; pi <= Math.min(3, npk); pi++) ks += '<kbd>' + pi + '</kbd> ';
+        return ks;
+      })() + '또는 카드 탭';
     } else if (st.type === 'multi') {
       ph = '<b>해당하는 카드를 모두 고른 뒤 발사</b><i>·</i><kbd>1</kbd>~<kbd>4</kbd> <i>·</i><kbd>Enter</kbd> 발사';
     } else {
@@ -657,6 +662,8 @@
   function judgePick(i) {
     var st = S.step;
     if (!st || st.type !== 'pick' || !S.pick || S.pick.phase !== 'idle' || S.sub.phase !== 'run') return;
+    /* 시간 초과 뒤 정답 공개(0.8초) 중에 탭한 카드는 받지 않는다 */
+    if (S.sub.revealT > 0) return;
     if (!st.opts[i]) return;
     S.pick.pick = i;
     var opt = st.opts[i];
@@ -681,6 +688,8 @@
   function judgeTapDot(i) {
     var st = S.step;
     if (!st || st.type !== 'tapdot' || !S.tap || S.tap.phase !== 'idle' || S.sub.phase !== 'run') return;
+    /* 시간 초과 뒤 정답 공개(0.8초) 중에 탭한 점은 받지 않는다 */
+    if (S.sub.revealT > 0) return;
     if (!st.dots[i]) return;
     S.tap.pick = i;
     if (i === st.ok) {
@@ -980,7 +989,10 @@
       gx: st.gx, gy: st.gy, t: S.t, hits: S.hits,
       parab: st.parab, targets: [],
       dots: st.dots, dotSel: S.tap.pick,
-      dotState: S.tap.phase === 'idle' ? null : st.dots.map(function (d, i) { return i === st.ok; })
+      /* 첫 오답에서는 고른 점만 붉게 — 아직 남은 기회가 있으니 정답 점은 알려 주지 않는다 */
+      dotState: S.tap.phase === 'idle' ? null : st.dots.map(function (d, i) {
+        return S.tap.phase === 'ok' ? i === st.ok : (i === S.tap.pick ? false : undefined);
+      })
     };
     S._radar = A.drawRadar(ctx, L.radar, o);
     var msg = '점 A · B 중 포물선 위의 점을 탭하세요  ·  1 2';
@@ -1139,7 +1151,9 @@
       cls = 'chips on one';
       html = '<button class="chip scan" id="chip-fire" data-act="tap" type="button"><b>◉</b><span>점 A · B 중 하나를 탭</span></button>';
     }
-    var sig = st ? st.type + '|' + (st.opts ? st.opts.length : '') + '|' + (st.targets ? st.targets.length : '') +
+    /* 카드 문항은 선택지 낱말까지 서명에 넣는다 — 같은 장수 pick 문항이 연달아 와도 칩 라벨이 이전 문항 것으로 남지 않게 */
+    var optSig = (st && st.opts) ? st.opts.map(function (o) { return stripTags(o.label); }).join(',') : '';
+    var sig = st ? st.type + '|' + (st.opts ? st.opts.length : '') + '|' + optSig + '|' + (st.targets ? st.targets.length : '') +
       '|' + (st.lever ? (S.aim && S.aim.leverOn ? 'on' : 'off') : '') : '';
     if (sig !== S.chipsSig) {
       S.chipsSig = sig;
@@ -1512,7 +1526,7 @@
         '<div class="rec-card rec-wide"><h4>🚨 누적 오개념</h4>' +
           (top.length ? '<div class="rec-miss">' + top.map(function (k) {
             var c = D.CODES[k] || { label: k };
-            return '<div><b>' + k + '</b><span>' + esc(c.label) + '</span><em>' + m[k] + '회</em></div>';
+            return '<div><span>' + esc(c.label) + '</span><em>' + m[k] + '회</em></div>';
           }).join('') + '</div>' : '<p>아직 쌓인 오개념이 없어요. 한 판 끝내면 여기에 기록됩니다.</p>') +
         '</div>' +
         '<div class="rec-card rec-wide"><h4>🎮 플레이</h4><p>이 기기에서 ' + (save.plays || 0) + '판 플레이 · ' +
@@ -1742,14 +1756,23 @@
       }
       if (screen === 'title' && k === 'Enter') {
         var aeT = document.activeElement;
-        if (aeT && aeT.closest && aeT.closest('#diff-pick')) return; /* 칩에 포커스가 있으면 기본 클릭으로 단계 변경 */
+        if (aeT && aeT.closest && aeT.closest('#diff-pick')) {
+          /* 이미 고른 칩에 포커스가 있으면 출발, 아직 안 고른 칩이면 기본 클릭으로 단계만 바꾼다 */
+          if (+aeT.getAttribute('data-level') !== tier) return;
+        }
         e.preventDefault(); SFX.unlock();
         openIntro(startIdx());
         return;
       }
-      if (screen === 'intro' && k === 'Enter') {
+      if (screen === 'intro' && (k === 'Enter' || k === ' ' || k === 'Spacebar')) {
         e.preventDefault(); SFX.unlock();
         newRun('campaign', parseInt(el.btn_intro_go.dataset.idx, 10) || 0);
+        return;
+      }
+      if (screen === 'clear' && (k === 'Enter' || k === ' ' || k === 'Spacebar')) {
+        /* 클리어 화면에서도 Enter/Space로 주 버튼(다음 스테이지 · 수업 리포트) */
+        e.preventDefault(); SFX.unlock();
+        if (el.btn_clear_next) el.btn_clear_next.click();
         return;
       }
       if (screen !== 'play' || !S || S.paused || !S.step || S.sub.phase !== 'run') return;

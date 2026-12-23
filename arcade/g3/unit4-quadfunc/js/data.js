@@ -521,7 +521,7 @@
             aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
             targets: [{ x: 0, y: 2 }, { x: 1, y: 3 }, { x: -1, y: 3 }],
             gx: [-4, 4], gy: [-1, 6],
-            note: '위로 2이면 +2를 붙여요. y = x² + 2.',
+            note: '위로 2면 +2를 붙여요. y = x² + 2.',
             steps: 'y = x²  →  위로 2  →  y = x² + 2'
           }
         }
@@ -689,6 +689,9 @@
   /* ==================================================== 무한·타임어택 생성 */
   function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  /* 숫자 뒤 조사 — 1(일)·3(삼) 등 받침 있는 수는 이면/을, 2(이)·4(사) 등은 면/를 */
+  function numImyeon(v) { var n = Math.abs(Math.round(v)) % 10; return (n === 2 || n === 4 || n === 5 || n === 9 || n === 0) ? '면' : '이면'; }
+  function numEul(v) { var n = Math.abs(Math.round(v)) % 10; return (n === 2 || n === 4 || n === 5 || n === 9 || n === 0) ? '를' : '을'; }
 
   /* 위아래 평행이동 — q 손잡이 */
   function genVertShift() {
@@ -704,7 +707,7 @@
         aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
         targets: [{ x: 0, y: q }, { x: 1, y: a + q }],
         gx: [-4, 4], gy: [Math.min(-1, q - 3), Math.max(5, q + 3)],
-        note: (q > 0 ? '위로 ' : '아래로 ') + Math.abs(q) + '이면 ' + (q > 0 ? '+' : '−') + Math.abs(q) + '을 붙여요. ' + fmtQuad(a, 0, q) + '.',
+        note: (q > 0 ? '위로 ' : '아래로 ') + Math.abs(q) + numImyeon(q) + ' ' + (q > 0 ? '+' : '−') + Math.abs(q) + numEul(q) + ' 붙여요. ' + fmtQuad(a, 0, q) + '.',
         steps: 'y = ' + coef + 'x²  →  ' + fmtQuad(a, 0, q)
       }
     };
@@ -722,7 +725,7 @@
         aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4], dragMove: true,
         targets: [{ x: p, y: 0 }, { x: p + 1, y: 1 }],
         gx: [Math.min(-2, p - 2), Math.max(3, p + 2)], gy: [-2, 4],
-        note: (p > 0 ? '오른쪽' : '왼쪽') + '으로 ' + Math.abs(p) + '이면 괄호 안이 ' + (p > 0 ? '(x − ' + p + ')' : '(x + ' + Math.abs(p) + ')') + '예요.',
+        note: (p > 0 ? '오른쪽' : '왼쪽') + '으로 ' + Math.abs(p) + numImyeon(p) + ' 괄호 안이 ' + (p > 0 ? '(x − ' + p + ')' : '(x + ' + Math.abs(p) + ')') + '예요.',
         steps: 'y = x²  →  ' + fmtQuad(1, p, 0)
       }
     };
@@ -743,8 +746,8 @@
         targets: [{ x: p, y: q, hide: '꼭짓점 ?' }, { x: p + 1, y: a + q }],
         gx: [Math.min(-3, p - 2), Math.max(3, p + 3)],
         gy: [Math.min(-3, Math.min(q, a + q) - 2), Math.max(4, Math.max(q, a + q) + 3)],
-        note: 'p는 괄호 안, q는 괄호 밖 — 꼭짓점은 (' + p + ', ' + q + ')예요.',
-        steps: fmtQuad(a, p, q) + '  →  꼭짓점 (' + p + ', ' + q + ')'
+        note: 'p는 괄호 안, q는 괄호 밖 — 꼭짓점은 (' + neg(p) + ', ' + neg(q) + ')예요.',
+        steps: fmtQuad(a, p, q) + '  →  꼭짓점 (' + neg(p) + ', ' + neg(q) + ')'
       }
     };
   }
@@ -780,7 +783,7 @@
         aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
         targets: [{ x: 0, y: q }, { x: 1, y: 1 + q }],
         gx: [-4, 4], gy: [Math.min(-1, q - 3), Math.max(4, q + 3)],
-        note: (q > 0 ? '위로 ' : '아래로 ') + Math.abs(q) + '이면 ' + (q > 0 ? '+' : '−') + Math.abs(q) + '을 붙여요. ' + fmtQuad(1, 0, q) + '.',
+        note: (q > 0 ? '위로 ' : '아래로 ') + Math.abs(q) + numImyeon(q) + ' ' + (q > 0 ? '+' : '−') + Math.abs(q) + numEul(q) + ' 붙여요. ' + fmtQuad(1, 0, q) + '.',
         steps: 'y = x²  →  ' + fmtQuad(1, 0, q)
       }
     };
@@ -797,7 +800,7 @@
         aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4], dragMove: true,
         targets: [{ x: p, y: 0 }, { x: p + 1, y: 1 }],
         gx: [Math.min(-2, p - 2), Math.max(3, p + 2)], gy: [-2, 4],
-        note: (p > 0 ? '오른쪽' : '왼쪽') + '으로 ' + Math.abs(p) + '이면 괄호 안이 ' + (p > 0 ? '(x − ' + p + ')' : '(x + ' + Math.abs(p) + ')') + '예요.',
+        note: (p > 0 ? '오른쪽' : '왼쪽') + '으로 ' + Math.abs(p) + numImyeon(p) + ' 괄호 안이 ' + (p > 0 ? '(x − ' + p + ')' : '(x + ' + Math.abs(p) + ')') + '예요.',
         steps: 'y = x²  →  ' + fmtQuad(1, p, 0)
       }
     };

@@ -157,14 +157,18 @@
     if (card) card.scrollTop = 0;
     const focusable = (focusSel && m.querySelector(focusSel)) || m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
     /* 시트가 나타나는 transition(visibility .28s) 동안에는 focus()가 조용히 실패할 수 있어
-       실제로 보이게 될 때까지 몇 번 다시 시도한다 */
+       실제로 보이게 될 때까지 몇 번 다시 시도한다.
+       탭을 떠났다 돌아왔을 때 초점이 모달 밖으로 풀리면(휴대폰 앱 전환 등) 다시 들이도록
+       이 함수를 모달에 남겨 둔다 */
     const tryFocus = (tries = 0) => {
       if (!focusable || !focusable.isConnected || !m.classList.contains("open")) return;
       if (document.activeElement === focusable) return;
+      if (m.contains(document.activeElement)) return;   /* 이미 모달 안 다른 칸에 있으면 그대로 둔다 */
       const ready = focusable.getClientRects().length > 0 && getComputedStyle(focusable).visibility !== "hidden";
       if (ready) { try { focusable.focus({ preventScroll: true }); } catch (e) { try { focusable.focus(); } catch (e2) {} } }
       if (document.activeElement !== focusable && tries < 8) setTimeout(() => tryFocus(tries + 1), 60);
     };
+    m._tryFocus = focusable ? tryFocus : null;
     if (focusable) setTimeout(() => tryFocus(0), 90);
     placeToasts();
   }
@@ -172,6 +176,7 @@
     const el = typeof m === "string" ? $(m) : m;
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
+    el._tryFocus = null;
     Sound.sfx.close();
     /* 설정을 닫으면 초기화 예약 상태도 함께 푼다 — 다시 열었을 때 한 번에 지워지지 않게 */
     if (el.id === "settingsModal" && resetArmed) disarmReset();
@@ -809,8 +814,7 @@
       let cx = limX(ir ? ir.x + px / 100 * ir.w : px / 100 * W);
       let cy = limY(ir ? ir.y + py / 100 * ir.h : py / 100 * H);
       if (tagW) { cx = Math.min(Math.max(cx, 10 + tagW / 2), W - 10 - tagW / 2); cx = limX(cx); }
-      const areaAt = (tx, ty) => {
-        const r = { x: tx - w / 2, y: ty - h / 2, w, h };
+      const areaOverObs = (r) => {
         let sum = 0;
         for (let i = 0; i < obs.length; i++) {
           const o = obs[i];
@@ -820,15 +824,38 @@
         }
         return sum;
       };
+      const areaAt = (tx, ty) => areaOverObs({ x: tx - w / 2, y: ty - h / 2, w, h });
+      /* 버튼만 보고 자리를 정하면, 가장자리·소지품 사이 같은 좁은 틈에 버튼이 끼어
+         라벨(tagW×tagH)이 소지품 패널·안내 버튼 위에 깔린다(1024×768 등대 창·마지막 자물쇠).
+         놓아 둔 버튼 자리마다 '그 자리에서 라벨을 둘 수 있는 네 방향 중 가장 적게 가려지는 양'을
+         함께 재어, 버튼과 라벨을 합친 발자리가 덜 겹치는 자리를 고른다. */
+      const labelAt = (tx, ty) => {
+        if (!tagW || !tagH) return 0;
+        const bx = tx - w / 2, by = ty - h / 2;
+        const rects = [
+          { x: bx + w / 2 - tagW / 2, y: by + h + 8, w: tagW, h: tagH },
+          { x: bx + w / 2 - tagW / 2, y: by - 8 - tagH, w: tagW, h: tagH },
+          { x: bx + w + 8, y: by + h / 2 - tagH / 2, w: tagW, h: tagH },
+          { x: bx - 8 - tagW, y: by + h / 2 - tagH / 2, w: tagW, h: tagH }
+        ];
+        let least = Infinity;
+        rects.forEach((r) => {
+          const inV = r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
+          const a = inV ? areaOverObs(r) : Infinity;
+          if (a < least) least = a;
+        });
+        return least === Infinity ? 99999 : least;
+      };
+      const footAt = (tx, ty) => areaAt(tx, ty) + labelAt(tx, ty);
       /* 지금 위치가 막혔으면, 닿아 있는 장애물마다 상/하/좌/우 후보를 만들고
          "가장 빨리 벗어나면서 가장 적게 움직이는" 자리를 고른다. */
-      let best = { x: cx, y: cy, a: areaAt(cx, cy) };
+      let best = { x: cx, y: cy, a: footAt(cx, cy) };
       for (let step = 0; step < 4 && best.a > 0; step++) {
         const r = { x: best.x - w / 2, y: best.y - h / 2, w, h };
         const cands = [];
         const push = (tx, ty) => {
           const x = limX(tx), y = limY(ty);
-          cands.push({ x, y, a: areaAt(x, y), d: Math.abs(x - best.x) + Math.abs(y - best.y) * 1.2 });
+          cands.push({ x, y, a: footAt(x, y), d: Math.abs(x - best.x) + Math.abs(y - best.y) * 1.2 });
         };
         obs.forEach((o) => {
           if (!rectsOverlap(r, o)) return;
@@ -853,7 +880,7 @@
         let pick = null;
         for (let ty = Math.max(y0, best.y - 240); ty <= Math.min(y1, best.y + 240); ty += 12) {
           for (let tx = Math.max(x0, best.x - 240); tx <= Math.min(x1, best.x + 240); tx += 12) {
-            const a = areaAt(tx, ty);
+            const a = footAt(tx, ty);
             const d = Math.abs(tx - best.x) + Math.abs(ty - best.y) * 1.2;
             if (!pick || a < pick.a - 1 || (Math.abs(a - pick.a) <= 1 && d < pick.d)) pick = { x: tx, y: ty, a, d };
           }
@@ -1686,7 +1713,9 @@
       input.inputMode = "text";
       input.autocomplete = "off";
       input.spellcheck = false;
-      input.maxLength = f.width || 8;
+      /* 칸 폭(3)만 막으면 같은 값의 소수·분수 표기(7.0·14/2)가 잘려 들어가므로
+         적어도 6자까지 받는다 — 판정은 numEq가 숫자로 바꿔서 한다 */
+      input.maxLength = Math.max(f.width || 0, 6);
       input.placeholder = f.example || "?";
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
@@ -3999,6 +4028,12 @@
       location.reload();
     });
 
+    /* 초기화 버튼에 초점을 둔 채 Enter·Space를 누르고 있으면 키 반복으로 두 번째 클릭까지
+       들어가 진행 기록이 지워질 수 있다 — 반복 키 입력은 막고, 손으로 다시 누를 때만 확인한다 */
+    $("resetBtn").addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && e.repeat) e.preventDefault();
+    });
+
     $("explainClose").addEventListener("click", () => closeModal("explainModal"));
     $("hintBtn").addEventListener("click", openHints);
     $("hintNext").addEventListener("click", revealHint);
@@ -4076,8 +4111,10 @@
 
     document.querySelectorAll(".modal").forEach((m) => {
       m.addEventListener("click", (e) => {
-        /* 퍼즐은 바깥을 잘못 눌렀을 때 닫히지 않는다 — 쓰던 입력이 통째로 사라지지 않게. 닫기는 ×나 Esc로 */
-        if (e.target === m && m.id !== "puzzleModal") closeModal(m);
+        /* 퍼즐은 바깥을 잘못 눌렀을 때 닫히지 않는다 — 쓰던 입력이 통째로 사라지지 않게. 닫기는 ×나 Esc로.
+           해설도 바깥 클릭으로 닫지 않는다 — 닫히면 다음 방 안내·엔딩으로 넘어가 읽던 해설이 사라지고,
+           마지막 방에서는 엔딩이 시작되어 버린다. 닫기는 확인 버튼·Esc로 */
+        if (e.target === m && m.id !== "puzzleModal" && m.id !== "explainModal") closeModal(m);
         const c = e.target.closest("[data-close]");
         if (c) closeModal(m);
       });
@@ -4186,7 +4223,12 @@
     window.addEventListener("pagehide", leave);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") leave();
-      else if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+      else {
+        if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+        /* 탭으로 돌아왔을 때 열려 있는 모달 밖으로 초점이 풀렸으면 모달 안으로 다시 들인다 */
+        const open = document.querySelector(".modal.open");
+        if (open && open._tryFocus && !open.contains(document.activeElement)) setTimeout(() => open._tryFocus(0), 60);
+      }
     });
     let rzTimer = 0;
     const onResize = () => {

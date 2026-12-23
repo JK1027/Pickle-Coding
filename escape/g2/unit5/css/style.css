@@ -2008,6 +2008,7 @@ body {
   .settings-row input[type="range"], #setVol { height: 44px; }
   .btn-primary, .btn-ghost, .btn-ghost.small, #startBtn, #continueBtn, #stage2Btn { min-height: 44px; }
   .field input { min-height: 44px; }
+  .name-input { min-height: 44px; }   /* 844×390(낮은 가로)에서 38px로 줄었던 타이틀 이름칸 */
   .recap summary { min-height: 44px; display: flex; align-items: center; }
   .end-skip { min-height: 44px; }
   .inv-slot, .stage.scene-fit .inventory .inv-slot { min-height: 44px; }

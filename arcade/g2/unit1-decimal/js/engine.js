@@ -12,6 +12,10 @@
   var D = window.ARC1, A = window.Art1, SFX = window.SFX1;
   var KEY = window.ArcadeSave.key(D.unit, D.gameId);
   var SAVE_VERSION = 1;
+  /* 60초 타임어택 시작 유예 — 시작하자마자 60초가 깎이면 화면 전환·스테이지 배너·
+     첫 문제를 읽는 동안 1초 이상을 그냥 잃는다. 형제 단원과 같은 1.55초,
+     모션 줄이기 설정이면 0.95초. 유예 동안에는 60초로 보이고 시계는 멈춰 있다. */
+  var TA_GRACE = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 0.95 : 1.55;
 
   function $(id) { return document.getElementById(id); }
   var el = {};
@@ -261,7 +265,7 @@
       shake: 0, flash: 0, flashColor: '#ffd166',
       sub: { phase: 'run', wrongs: 0, doneT: 0 },
       stageStats: { attempts: 0, correct: 0, firstTry: 0, total: 0, misses: {} },
-      timeLeft: 0, clock: 0, limitT: 0, _qTick: -1, _taTick: -1, _qTickOff: false,
+      timeLeft: 0, clock: 0, limitT: mode === 'timeattack' ? -TA_GRACE : 0, _qTick: -1, _taTick: -1, _qTickOff: false,
       hit: [], flies: [], texts: [], stampT: 0,
       card: null, bins: [0, 0], scan: null, hl: -1, drag: null,
       dots: {}, pop: {}, nudge: 0,
@@ -282,6 +286,11 @@
     else { S.rounds = []; nextGenerated(); }
     showBanner();
     SFX.play(mode === 'campaign' && st.boss ? 'bossSpawn' : 'start');
+    if (mode === 'timeattack') {
+      /* 시작 유예(1.55초)는 플레이 시간에도 넣지 않는다 — 리포트 '걸린 시간'이 60초 안팎으로 남게 */
+      if (run) run.startAt = now() + Math.round(TA_GRACE * 1000);
+      toast('⏱ 60초 타임어택 — 오답 1회 −30점');
+    }
   }
 
   function curStage() { var list = stageList(); return list[S ? S.stageIdx : 0] || list[0]; }
@@ -310,7 +319,13 @@
   }
 
   /* ------------------------------------------------------------------ 라운드 */
-  function setPrompt(html) { el.prompt.innerHTML = html || ''; }
+  /* DOM 글자는 글꼴에 따라 조합 문자(U+0307)를 합성하지 못해 순환점이 사라진다
+     (0.2̇7̇ → '0.27'). 캔버스는 점을 직접 찍지만 DOM 글자는 숫자 위에 점을 얹은
+     span(.cd)으로 바꿔 어느 기기·글꼴에서도 점이 보이게 한다. */
+  function markDots(html) {
+    return String(html === null || html === undefined ? '' : html).replace(/(\d)\u0307/g, '<span class="cd">$1</span>');
+  }
+  function setPrompt(html) { el.prompt.innerHTML = markDots(html); }
 
   /* 선택지 순서 섞기 — 정답이 늘 1번 자리에 오지 않게 매 라운드 새로 섞는다.
      원본 문제(STAGES)를 건드리지 않도록 선택지 배열만 복사한다. */
@@ -411,10 +426,11 @@
     var st = S.stageStats;
     st.total++;
     st.correct++;
-    st.attempts += S.sub.wrongs + 1;
+    /* 정답을 맞힌 이번 시도 1회만 더한다 — 오답으로 난 시도는 addMiss에서 이미 셌다(이중 집계 금지) */
+    st.attempts += 1;
     if (S.sub.wrongs === 0) st.firstTry++;
     if (run) {
-      run.total++; run.correct++; run.attempts += S.sub.wrongs + 1;
+      run.total++; run.correct++; run.attempts += 1;
       if (S.sub.wrongs === 0) run.firstTry++;
     }
     if (S.boss) {
@@ -481,7 +497,7 @@
     f.className = 'feed on' + (kind === 'good' ? ' good' : '');
     /* 학생에게는 코드 문자열 대신 오개념 이름을 보여 준다 (시간 초과는 제목에 이미 뜻이 있음) */
     var tag = (code && code !== 'timeout' && D.codes[code]) ? ' · ' + D.codes[code].label : '';
-    f.innerHTML = '<span class="ft">' + title + tag + '</span><span class="fb">' + note + '</span>';
+    f.innerHTML = markDots('<span class="ft">' + title + tag + '</span><span class="fb">' + note + '</span>');
     clearTimeout(renderFeed._t);
     renderFeed._t = setTimeout(function () { f.className = 'feed'; }, 3200);
   }
@@ -702,7 +718,7 @@
     if (mode === 'timeattack') {
       S.limitT += dt;
       if (S.limitT >= 60) { endRun('time'); return; }
-      var taSec = Math.ceil(60 - S.limitT);
+      var taSec = Math.min(60, Math.ceil(60 - S.limitT));
       if (taSec <= 10 && taSec > 0 && S._taTick !== taSec) { S._taTick = taSec; SFX.play('tick'); }
     }
     if (S.feverT > 0) { S.feverT -= dt; if (S.feverT <= 0) document.body.classList.remove('fever'); }
@@ -770,7 +786,7 @@
         S.timeLeft = S.clock * 0.55;
         S.ok = S.task.kind === 'choice' ? S.task.answer : 1;
         if (S.task.kind === 'cycle') { S.task.dots.forEach(function (i) { S.dots[i] = 1; }); }
-        if (S.task.kind === 'frac') { S.num = String(S.task.value[0]); S.den = S.task.value[1]; }
+        if (S.task.kind === 'frac') { var cf = fracCardForm(S.task.value); S.num = String(cf[0]); S.den = cf[1]; }
         var sTo = S;
         setTimeout(function () {
           if (S === sTo && S.sub.phase === 'run') { S.ok = -1; }
@@ -779,12 +795,32 @@
     }
   }
 
+  /* 순환소수 → 분수 조립의 분모 카드는 9·90·99뿐이다. 정답 분수를 약분한 모양 그대로
+     보여 주면 0.2̇7̇(3/11)처럼 카드에 없는 분모(11)가 나와 정답을 낼 수 없어 보인다.
+     카드로 만들 수 있는 같은 값 분수(27/99)로 바꿔 보여 준다. */
+  function fracCardForm(v) {
+    var dens = [9, 90, 99];
+    for (var i = 0; i < dens.length; i++) {
+      var den = dens[i];
+      if ((v[0] * den) % v[1] === 0) {
+        var n = (v[0] * den) / v[1];
+        if (n >= 1 && n <= 99) return [n, den];
+      }
+    }
+    return [v[0], v[1]];
+  }
+
   function revealHint() {
     var t = S.task;
     if (t.kind === 'cycle') return '되풀이되는 자리: ' + t.digits.map(function (d, i) {
       return t.dots.indexOf(i) >= 0 ? d : '_';
     }).join(' ') + ' → ' + t.notation;
-    if (t.kind === 'frac') return '정답은 ' + t.value[0] + '/' + t.value[1] + ' (분모 ' + t.value[1] + ')';
+    if (t.kind === 'frac') {
+      var cf = fracCardForm(t.value);
+      var rr = D.util.reduce(cf[0], cf[1]);
+      return '정답은 ' + cf[0] + '/' + cf[1] + ((rr[0] === cf[0] && rr[1] === cf[1]) ? '' : ' = ' + rr[0] + '/' + rr[1]) +
+        ' — 분모 카드 ' + cf[1];
+    }
     if (t.kind === 'choice') return t.explain || '';
     return '';
   }
@@ -1104,7 +1140,7 @@
     }
     if (el.hud_time) {
       if (mode === 'timeattack') {
-        var left = Math.max(0, 60 - S.limitT);
+        var left = Math.max(0, Math.min(60, 60 - S.limitT));
         el.hud_time.classList.add('on');
         el.hud_time.textContent = Math.ceil(left) + '초';
         el.hud_time.classList.toggle('hot', left < 11);
@@ -1356,7 +1392,10 @@
     var grade = gradeOf(acc, S ? S.score : 0);
     var score = S ? S.score : 0;
     /* '수업 모드 최고'(save.best)는 캠페인 판만 갱신한다 — 타임어택·무한·챌린지는 점수 기준이 달라 따로 저장한다 */
-    if (run.mode === 'campaign' && score > (save.best.score || 0)) save.best = { score: score, grade: grade, accuracy: acc };
+    if (run.mode === 'campaign' && score > (save.best.score || 0)) {
+      save.best = { score: score, grade: grade, accuracy: acc };
+      run.newRecord = true;               /* 동점은 신기록이 아니다 */
+    }
     Object.keys(run.misses).forEach(function (k) { save.misses[k] = (save.misses[k] || 0) + run.misses[k]; });
     writeSave();
   }
@@ -1408,7 +1447,7 @@
       ]
     });
     var score = S ? S.score : 0;
-    var isNew = run.mode === 'campaign' ? (save.best && save.best.score === score && score > 0) : !!run.newRecord;
+    var isNew = !!run.newRecord && score > 0;
     var modeBest = run.mode === 'campaign' ? (save.best.score || 0)
       : run.mode === 'timeattack' ? (save.ta.score || 0)
         : run.mode === 'endless' ? (save.endless.score || 0) : (save.challenge.score || 0);
@@ -1497,8 +1536,8 @@
     el.intro_badge.textContent = st.badge;
     el.intro_name.textContent = st.name;
     el.intro_concept.innerHTML = esc(st.concept);
-    el.intro_text.innerHTML = st.text;
-    el.intro_tip.innerHTML = st.tip;
+    el.intro_text.innerHTML = markDots(st.text);
+    el.intro_tip.innerHTML = markDots(st.tip);
     el.intro_rounds.textContent = levelInfo().name + '(' + levelInfo().tag + ') · 문제 ' + st.rounds.length + '개 · 약 3~4분';
     el.btn_intro_go.dataset.idx = String(idx);
     show('intro');
@@ -1807,7 +1846,7 @@
     if (hudTick % 12 !== 0) return;
     if (el.hud_time) {
       if (mode === 'timeattack') {
-        var left = Math.max(0, 60 - S.limitT);
+        var left = Math.max(0, Math.min(60, 60 - S.limitT));
         el.hud_time.textContent = Math.ceil(left) + '초';
         el.hud_time.classList.toggle('hot', left < 11);
       } else {
@@ -1891,7 +1930,8 @@
       writeFinalBest(); renderReport(); show('report');
     });
     el.btn_clear_home.addEventListener('click', function () { window.location.href = '../'; });
-    el.btn_report_again.addEventListener('click', function () { newRun('campaign', 0); });
+    /* 다시 플레이 — 방금 한 모드를 그대로 다시 시작한다(타임어택 뒤에 수업 모드가 열리지 않게) */
+    el.btn_report_again.addEventListener('click', function () { newRun(run ? run.mode : 'campaign', 0); });
     el.btn_report_stage.addEventListener('click', function () { paintTitle(); show('title'); });
     el.btn_report_home.addEventListener('click', function () { window.location.href = '../'; });
     if (el.btn_sound) el.btn_sound.textContent = SFX.enabled() ? '🔊' : '🔇';

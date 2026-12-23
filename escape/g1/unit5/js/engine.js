@@ -140,6 +140,15 @@
     }
     state.stageStartedAt = Date.now();
   }
+  /* 지금 구간을 정산하고 시계를 멈춘다(0) — 탭을 떠나 있던 동안의 시간은 세지 않는다.
+     게임 화면으로 돌아오면 그때부터 새 구간을 잰다(visibilitychange·showScreen). */
+  function clockAccrue() {
+    if (!state.stageStartedAt) return;
+    const seg = Date.now() - state.stageStartedAt;
+    if (seg > 0) state.elapsedBase = (state.elapsedBase || 0) + seg;
+    state.stageStartedAt = 0;
+    save();
+  }
   function toast(text, kind = "") {
     const box = $("toasts");
     if (!box) return;
@@ -154,7 +163,7 @@
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2600);
   }
   let modalOpener = null;
-  function openModal(id) {
+  function openModal(id, focusOverride) {
     const m = $(id);
     if (!m) return;
     if (!anyModalOpen()) {
@@ -167,7 +176,9 @@
     if (card) card.scrollTop = 0;
     m.classList.add("open");
     Sound.sfx.open();
-    const focusable = m.querySelector("input, button:not(.close-x)");
+    /* 시트마다 첫 초점을 따로 정할 수 있다(단서 시트는 '단서 열기', 새로 시작 확인은 '이어하기')
+       — 없으면 첫 입력칸·버튼 */
+    const focusable = focusOverride || m.querySelector("input, button:not(.close-x)");
     m.scrollTop = 0;
     if (focusable) setTimeout(() => {
       try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); }
@@ -409,6 +420,12 @@
 
   function showScreen(id) {
     document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === id));
+    /* 기록 시간은 게임 화면에 있는 동안만 흐른다 — 타이틀·엔딩으로 나가면 정산하고 멈춘다 */
+    if (id === "screen-game") {
+      if (!state.stageStartedAt) state.stageStartedAt = Date.now();
+    } else if (state.stageStartedAt) {
+      clockAccrue();
+    }
   }
   /* 2단계 입장 암호가 index.html 정적 표기에 남지 않게 — 화면은 언제나 data.js 값으로 맞춘다 */
   function syncPasswordText() {
@@ -428,14 +445,20 @@
   }
   function syncTitleControls() {
     $("tgBgm").classList.toggle("on", state.bgm);
+    $("tgBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
     $("tgSfx").classList.toggle("on", state.sfx);
+    $("tgSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
     document.querySelectorAll("[data-bright]").forEach((b) => {
-      b.classList.toggle("on", Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01);
+      const on = Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     if ($("setBgm")) {
       $("setBgm").classList.toggle("on", state.bgm);
+      $("setBgm").setAttribute("aria-pressed", state.bgm ? "true" : "false");
       $("setBgm").textContent = state.bgm ? "켜짐" : "꺼짐";
       $("setSfx").classList.toggle("on", state.sfx);
+      $("setSfx").setAttribute("aria-pressed", state.sfx ? "true" : "false");
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
       if ($("setVolVal")) $("setVolVal").textContent = Math.round(state.vol * 100) + "%";
@@ -3625,7 +3648,11 @@
     const btn = $("hintNext");
     btn.textContent = canOpen ? `단서 열기 (${used + 1}/${room.hints.length})` : "단서를 모두 열었습니다";
     btn.disabled = !canOpen;
-    openModal("hintModal");
+    /* '단서 열기'가 이 시트의 주 동작 — 열 때도, 단서를 더 열 때도 초점을 여기에 둔다.
+       (예전에는 첫 버튼인 '닫기'로 초점이 가, 단서 창을 연 채 Enter를 누르면 닫혀 버렸다.)
+       다 열어 버리면 버튼이 잠기므로 닫기로 옮긴다. */
+    const hintClose = $("hintModal").querySelector(".modal-actions .btn-ghost");
+    openModal("hintModal", canOpen ? btn : hintClose);
   }
   function revealHint() {
     const room = currentRoom();
@@ -3910,8 +3937,8 @@
         const p1 = prog(1);
         const room = GAME.stages[1].rooms[Math.min(p1.room || 0, GAME.stages[1].rooms.length - 1)];
         $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "최도경"} · 자물쇠 ${solvedCount(1)}/${GAME.stages[1].rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
-        openModal("restartModal");
-        setTimeout(() => { try { $("restartContinueBtn").focus({ preventScroll: true }); } catch (e) {} }, 140);
+        /* 첫 초점은 '새로 시작'이 아니라 '이어하기'에 바로 — 열자마자 Enter가 '새로 시작'에 닿지 않게 */
+        openModal("restartModal", $("restartContinueBtn"));
         return;
       }
       beginStage1();
@@ -4190,6 +4217,16 @@
     };
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
+    /* 탭을 떠날 때 그때까지의 플레이 시간을 정산하고 시계를 멈추며, 게임 화면으로 돌아오면 그때부터 새로 잰다 */
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        if (state.stageStartedAt) clockAccrue();
+      } else if (!state.stageStartedAt && $("screen-game").classList.contains("active")) {
+        state.stageStartedAt = Date.now();
+        save();
+      }
+    });
+    window.addEventListener("pagehide", () => { if (state.stageStartedAt) clockAccrue(); });
     /* 웹폰트가 늦게 도착해 HUD·대사창 높이가 바뀌면 단서 자리가 낡을 수 있다 — 한 번 더 앉힌다 */
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => relayout());
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);

@@ -123,7 +123,7 @@
       (el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden"
     );
   }
-  function openModal(id) {
+  function openModal(id, opts = {}) {
     const m = $(id);
     if (!m) return;
     /* 모달을 열기 전에 초점이 있던 버튼(설정·단서·장치 열기 등)을 기억해 둔다 */
@@ -137,8 +137,30 @@
        스크롤이 중간으로 밀려 문제 지문과 그림 위쪽이 잘린 채 열린다. */
     const card = m.querySelector(".modal-card");
     if (card) card.scrollTop = 0;
-    const focusable = m.querySelector("input, button:not(.close-x)");
-    if (focusable) setTimeout(() => focusable.focus({ preventScroll: true }), 90);
+    m._focusPref = opts.focus || null;
+    setTimeout(() => putModalFocus(m, m._focusPref, 3), 90);
+  }
+  /* 모달의 첫 초점 자리 — 지정한 칸(예: 단서의 #hintNext)이 보이고 눌릴 수 있으면 그곳,
+     아니면 닫기 X를 뺀 첫 칸(단서를 다 열었거나 설정이면 그 안의 첫 조작 버튼) */
+  function modalEntry(m, preferred) {
+    if (!m || !m.classList.contains("open")) return null;
+    if (preferred) {
+      const p = typeof preferred === "string" ? m.querySelector(preferred) : preferred;
+      if (p && !p.disabled && p.getClientRects().length > 0) return p;
+    }
+    const list = modalFocusables(m).filter((el) => !el.classList.contains("close-x"));
+    return list[0] || modalFocusables(m)[0] || null;
+  }
+  /* 초점을 모달 안으로 들인다. 시트가 나타나는 transition 동안에는 초점이 조용히 실패할 수 있어
+     몇 번 더 시도하고, 사용자가 이미 모달 안의 다른 칸에 초점을 두었으면 건드리지 않는다. */
+  function putModalFocus(m, preferred, tries) {
+    if (!m || !m.classList.contains("open")) return;
+    if (m.contains(document.activeElement)) return;
+    const want = modalEntry(m, preferred);
+    const n = tries == null ? 2 : tries;
+    if (!want) { if (n > 0) setTimeout(() => putModalFocus(m, preferred, n - 1), 140); return; }
+    try { want.focus({ preventScroll: true }); } catch (e) { try { want.focus(); } catch (e2) {} }
+    if (n > 0 && document.activeElement !== want) setTimeout(() => putModalFocus(m, preferred, n - 1), 140);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
@@ -150,6 +172,7 @@
     if (el.id === "explainModal") afterExplanationClosed();
     /* 설정을 닫으면 초기화 예약 상태도 함께 푼다 — 다시 열었을 때 한 번에 지워지지 않게 */
     if (el.id === "settingsModal" && resetArmed) disarmReset();
+    el._focusPref = null;
     /* 닫은 뒤에는 열기 전 초점 자리(설정·단서·장치 버튼 등)로 되돌린다. 그 자리가 사라졌거나
        화면에 없으면(다른 화면으로 넘어갔으면) 초점을 옮기지 않는다 */
     if (modalReturnFocus) {
@@ -845,7 +868,11 @@
        라벨을 누를 때(라벨은 클릭을 통과시킨다) 그 아래 물건이 열려 엉뚱한 단서가 나온다. */
     placed.forEach((it) => {
       const { btn, x: nx, y: ny, w, h, tagW, tagH } = it;
-      if (!tagW || !tagH) { btn.classList.remove("tag-up", "tag-right", "tag-left"); return; }
+      if (!tagW || !tagH) {
+        btn.classList.remove("tag-up", "tag-right", "tag-left");
+        btn.style.setProperty("--tag-dx", "0px"); btn.style.setProperty("--tag-dy", "0px");
+        return;
+      }
       const others = [];
       placed.forEach((o) => {
         if (o === it) return;
@@ -865,11 +892,26 @@
         return sum;
       };
       const cands = [
-        { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
-        { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
-        { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
-        { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
-      ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
+        { cls: "", dx: 0, dy: 0, r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
+        { cls: "tag-up", dx: 0, dy: 0, r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
+        { cls: "tag-right", dx: 0, dy: 0, r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
+        { cls: "tag-left", dx: 0, dy: 0, r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
+      ].map((c) => ({ cls: c.cls, dx: 0, dy: 0, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
+      /* 네 자리 모두 조금이라도 겹치면 그 자리를 옆으로 밀어 겹치지 않는 곳을 찾는다 —
+         844×390 같은 좁은 가로 화면에서 라벨이 '장치 열기' 버튼 모서리에 걸리던 것 방지.
+         민 거리는 --tag-dx/--tag-dy로 CSS에 넘긴다. */
+      if (!cands.some((c) => c.a === 0)) {
+        const shifts = [3, -3, 6, -6, 9, -9, 12, -12, 15, -15, 18, -18, 21, -21, 24, -24, 27, -27, 30, -30, 33, -33, 36, -36, 39, -39, 42, -42, 45, -45, 48, -48, 51, -51, 54, -54, 57, -57, 60, -60];
+        const plan = [
+          { i: 0, vert: true }, { i: 1, vert: true }, { i: 2, vert: false }, { i: 3, vert: false }
+        ];
+        shifts.forEach((s) => plan.forEach(({ i, vert }) => {
+          const c = cands[i];
+          const dx = vert ? s : 0, dy = vert ? 0 : s;
+          const r = { x: c.r.x + dx, y: c.r.y + dy, w: c.r.w, h: c.r.h };
+          cands.push({ cls: c.cls, dx, dy, r, a: inView(r) ? area(r) : Infinity });
+        }));
+      }
       let pick = null;
       for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
       if (pick === null) {
@@ -877,6 +919,8 @@
         cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
       }
       marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
+      btn.style.setProperty("--tag-dx", pick.dx + "px");
+      btn.style.setProperty("--tag-dy", pick.dy + "px");
       if (pick && pick.a === 0) tagObs.push(pick.r);
     });
   }
@@ -3494,7 +3538,9 @@
     const btn = $("hintNext");
     btn.textContent = canOpen ? `단서 열기 (${used + 1}/${room.hints.length})` : "단서를 모두 열었습니다";
     btn.disabled = !canOpen;
-    openModal("hintModal");
+    /* 단서 시트의 첫 초점은 '닫기'가 아니라 다음 단서를 여는 버튼에 둔다 —
+       Enter 연타로 시트가 닫히지 않게. 단서를 모두 열었으면 닫기로 돌아간다 */
+    openModal("hintModal", { focus: canOpen ? "#hintNext" : null });
   }
   function revealHint() {
     const room = currentRoom();
@@ -3812,6 +3858,11 @@
       resetArmed = false;
       location.reload();
     });
+    /* 초기화 버튼에 초점을 둔 채 Enter를 누르고 있으면 키 반복으로 확인 클릭까지 들어가 기록이
+       지워질 수 있다 — 반복 키 입력은 막고, 손으로 다시 누를 때만 확인한다 */
+    $("resetBtn").addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && e.repeat) e.preventDefault();
+    });
 
     $("explainClose").addEventListener("click", () => closeModal("explainModal"));
     $("hintBtn").addEventListener("click", openHints);
@@ -3898,9 +3949,12 @@
 
     document.querySelectorAll(".modal").forEach((m) => {
       m.addEventListener("click", (e) => {
-        /* 퍼즐 시트는 바깥(어두운 배경)을 잘못 눌러도 닫지 않는다 — 적은 값·고른 보기·넘긴 단계가
-           통째로 사라지지 않게. 닫기는 X 버튼·Esc로만 */
-        if (e.target === m) { if (m.id !== "puzzleModal") closeModal(m); return; }
+        /* 퍼즐·해설 시트는 바깥(어두운 배경)을 잘못 눌러도 닫지 않는다 — 적던 값·읽던 해설이
+           통째로 사라지지 않게. 해설을 닫으면 다음 방 안내·엔딩으로 넘어가므로 확인·Esc로만 닫는다 */
+        if (e.target === m) {
+          if (m.id !== "puzzleModal" && m.id !== "explainModal") closeModal(m);
+          return;
+        }
         const c = e.target.closest("[data-close]");
         if (c) closeModal(m);
       });
@@ -4013,7 +4067,12 @@
     window.addEventListener("pagehide", leave);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") leave();
-      else if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+      else {
+        if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+        /* 탭으로 돌아왔을 때 열린 모달 밖에 초점이 있으면 모달 안으로 다시 들인다 */
+        const open = document.querySelector(".modal.open");
+        if (open) putModalFocus(open, open._focusPref, 2);
+      }
     });
     let rzTimer = 0;
     const onResize = () => {

@@ -138,6 +138,8 @@
       focusable = m.querySelector("input, button:not(.close-x):not([disabled])");
     }
     focusModalEl(focusable);
+    /* 탭을 떠났다 돌아왔을 때 초점이 모달 밖으로 풀리면 다시 들일 수 있게 남겨 둔다 */
+    m._tryFocus = focusable ? () => focusModalEl(focusable) : null;
   }
   /* ‘진행 기록 지우기’ 한 번 더 누르기 예약 상태를 푼다 */
   function disarmReset() {
@@ -170,6 +172,7 @@
     const el = typeof m === "string" ? $(m) : m;
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
+    el._tryFocus = null;
     /* 설정을 닫으면 ‘진행 기록 지우기’ 예약 상태도 함께 푼다 — 다시 열었을 때 한 번에 지워지지 않게 */
     if (el.id === "settingsModal" && resetArmed) disarmReset();
     if (el.id === "puzzleModal") {
@@ -886,43 +889,68 @@
     });
 
     /* 라벨은 버튼을 다 놓은 뒤에 정한다. 라벨이 다른 물건의 버튼을 덮으면,
-       라벨을 누를 때(라벨은 클릭을 통과시킨다) 그 아래 물건이 열려 엉뚱한 단서가 나온다. */
-    placed.forEach((it) => {
-      const { btn, x: nx, y: ny, w, h, tagW, tagH } = it;
-      if (!tagW || !tagH) { btn.classList.remove("tag-up", "tag-right", "tag-left"); return; }
-      const others = [];
-      placed.forEach((o) => {
-        if (o === it) return;
-        others.push({ x: o.x - o.w / 2, y: o.y - o.h / 2, w: o.w, h: o.h });
-      });
-      const tagObsAll = tagObs.concat(others);
-      const marks = ["tag-up", "tag-right", "tag-left"];
+       라벨을 누를 때(라벨은 클릭을 통과시킨다) 그 아래 물건이 열려 엉뚱한 단서가 나온다.
+       다른 버튼·앞서 놓은 라벨·UI를 모두 장애물로 보고, 아래·위·좌·우 가운데와
+       모서리 맞춤 12자리 + 한 줄 더 위(좁은 가로 화면) 후보에서 빈 자리를 고른다. */
+    placed.forEach((p) => tagObs.push({ x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h }));
+    placed.forEach((p) => {
+      const { btn, x: nx, y: ny, w, h, tagW, tagH } = p;
+      const tag = btn.querySelector(".tag");
+      ["tag-up", "tag-right", "tag-left"].forEach((c) => btn.classList.remove(c));
+      if (!tag || !(tagW && tagH)) return;
+      const bx = nx - w / 2 + (btn.clientLeft || 0);
+      const by = ny - h / 2 + (btn.clientTop || 0);
+      const iw = btn.clientWidth || Math.max(0, w - 2);
+      const ih = btn.clientHeight || Math.max(0, h - 2);
+      const GAP = 8;
+      const ROW = 24;
       const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
       const area = (r) => {
         let sum = 0;
-        for (let i = 0; i < tagObsAll.length; i++) {
-          const o = tagObsAll[i];
+        for (let i = 0; i < tagObs.length; i++) {
+          const o = tagObs[i];
           const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
           const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
           if (ox > 0 && oy > 0) sum += ox * oy;
         }
         return sum;
       };
-      const cands = [
-        { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
-        { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
-        { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
-        { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
-      ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
+      const offs = [
+        [iw / 2 - tagW / 2, ih + GAP],            /* 아래 가운데 */
+        [iw / 2 - tagW / 2, -GAP - tagH],         /* 위 가운데 */
+        [iw + GAP, ih / 2 - tagH / 2],            /* 오른쪽 가운데 */
+        [-GAP - tagW, ih / 2 - tagH / 2],         /* 왼쪽 가운데 */
+        [0, ih + GAP],                            /* 아래 왼쪽 맞춤 */
+        [iw - tagW, ih + GAP],                    /* 아래 오른쪽 맞춤 */
+        [0, -GAP - tagH],                         /* 위 왼쪽 맞춤 */
+        [iw - tagW, -GAP - tagH],                 /* 위 오른쪽 맞춤 */
+        [-GAP - tagW, 0],                         /* 왼쪽 위 맞춤 */
+        [-GAP - tagW, ih - tagH],                 /* 왼쪽 아래 맞춤 */
+        [iw + GAP, 0],                            /* 오른쪽 위 맞춤 */
+        [iw + GAP, ih - tagH],                    /* 오른쪽 아래 맞춤 */
+        [iw / 2 - tagW / 2 - 26, -GAP - tagH],    /* 위 왼쪽 이웃 */
+        [iw / 2 - tagW / 2 + 26, -GAP - tagH],    /* 위 오른쪽 이웃 */
+        [iw / 2 - tagW / 2 - 26, ih + GAP],       /* 아래 왼쪽 이웃 */
+        [iw / 2 - tagW / 2 + 26, ih + GAP],       /* 아래 오른쪽 이웃 */
+        [iw / 2 - tagW / 2, -GAP - tagH - ROW],   /* 위 가운데 한 줄 더 */
+        [0, -GAP - tagH - ROW],                   /* 위 왼쪽 한 줄 더 */
+        [iw - tagW, -GAP - tagH - ROW],           /* 위 오른쪽 한 줄 더 */
+        [iw / 2 - tagW / 2, ih + GAP + ROW]       /* 아래 가운데 한 줄 더 */
+      ];
+      const cands = offs.map(([lx, ly]) => {
+        const r = { x: bx + lx, y: by + ly, w: tagW, h: tagH };
+        return { lx, ly, r, a: inView(r) ? area(r) : Infinity };
+      });
       let pick = null;
       for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
       if (pick === null) {
         let bestA = Infinity;
         cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
       }
-      marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
-      /* 놓은 라벨도 다음 라벨의 장애물로 남긴다 — 좁은 가로 화면에서 글자가 겹치지 않게 */
-      if (pick) tagObs.push(pick.r);
+      tag.style.left = pick.lx + "px";
+      tag.style.top = pick.ly + "px";
+      tag.style.transform = "none";
+      tagObs.push(pick.r);
     });
   }
 
@@ -5067,6 +5095,7 @@
        예전에는 첫 버튼인 '닫기'로 초점이 가, 힌트 창을 연 채 Enter를 누르면 닫혀 버렸다. */
     const hintClose = $("hintModal").querySelector(".modal-actions .btn-ghost");
     focusModalEl(!btn.disabled ? btn : hintClose);
+    $("hintModal")._tryFocus = () => focusModalEl(!btn.disabled ? btn : hintClose);
   }
   function revealHint() {
     const room = currentRoom();
@@ -5331,13 +5360,30 @@
       Sound.setSfx(state.sfx);
       syncTitleControls(); Sound.sfx.click(); save();
     });
-    $("startBtn").addEventListener("click", () => {
+    const beginNewStage1 = () => {
       const name = ($("playerName").value || "").trim();
       state.name = name || "이름 없는 광장지기";
       Sound.unlockAudio();
       applySound();
       startStage(1);
+    };
+    $("startBtn").addEventListener("click", () => {
+      /* 1단계 기록이 남아 있으면 한 번 더 확인 — 큰 버튼을 잘못 눌러 이어하기 기록이 지워지지 않게.
+         첫 초점은 ‘이어하기’에 바로 두어 Enter 한 번에 새로 시작되지 않게 한다. */
+      const p1 = prog(1);
+      const hasStage1 = Object.keys(p1.solved).length > 0 || p1.room > 0 || Object.keys(p1.found).length > 0;
+      if (hasStage1 && !stageComplete(1)) {
+        const sd1 = GAME.stages[1];
+        const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
+        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "광장지기"} · 자물쇠 ${solvedCount(1)}/${lockRooms(1).length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        openModal("restartModal", $("restartContinueBtn"));
+        try { $("startBtn").blur(); } catch (e) {}
+        return;
+      }
+      beginNewStage1();
     });
+    $("restartContinueBtn").addEventListener("click", () => { closeModal("restartModal"); continueGame(); });
+    $("restartNewBtn").addEventListener("click", () => { closeModal("restartModal"); beginNewStage1(); });
     $("continueBtn").addEventListener("click", continueGame);
     $("stage2Btn").addEventListener("click", openStage2);
     $("playerName").addEventListener("keydown", (e) => {
@@ -5387,7 +5433,7 @@
           if (left <= 0) { clearInterval(resetTick); resetArmed = false; $("resetBtn").textContent = "진행 기록 지우기"; return; }
           paint();
         }, 1000);
-        resetTimer = setTimeout(() => { clearInterval(resetTick); }, wait * 1000);
+        resetTimer = setTimeout(() => { disarmReset(); }, wait * 1000);
         return;
       }
       clearInterval(resetTick);
@@ -5395,6 +5441,12 @@
       clearSave();
       resetArmed = false;
       location.reload();
+    });
+
+    /* ‘진행 기록 지우기’에 초점을 둔 채 Enter를 누르고 있으면 키 반복으로 확인 클릭까지 들어갈 수 있어
+       반복 키 입력은 막는다 — 손으로 다시 누를 때만 확인한다 */
+    $("resetBtn").addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && e.repeat) e.preventDefault();
     });
 
     $("explainClose").addEventListener("click", () => closeModal("explainModal"));
@@ -5584,7 +5636,12 @@
     window.addEventListener("pagehide", leave);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") leave();
-      else if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+      else {
+        if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+        /* 탭으로 돌아왔을 때 열려 있는 모달 밖으로 초점이 풀렸으면(휴대폰 앱 전환 등) 모달 안으로 다시 들인다 */
+        const open = document.querySelector(".modal.open");
+        if (open && open._tryFocus && !open.contains(document.activeElement)) setTimeout(() => open._tryFocus(0), 60);
+      }
     });
     let rzTimer = 0;
     const onResize = () => {
@@ -5594,6 +5651,13 @@
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+    /* 웹폰트가 늦게 바뀌면 라벨 폭이 달라져 방금 고른 자리가 1~2px 어긋날 수 있다 —
+       폰트 준비가 끝나면 한 번 더 배치해 라벨이 서로·UI에 겹치지 않게 한다 */
+    if (document.fonts) {
+      const redo = () => { if ($("screen-game").classList.contains("active")) relayout(); };
+      if (document.fonts.ready) document.fonts.ready.then(redo);
+      if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", redo);
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

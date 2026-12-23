@@ -96,11 +96,13 @@
      탭을 떠나 있던 시간(자리를 비웠거나 다음 날 이어하기)은 빼고, 실제로 플레이한
      시간만 센다. 예전에는 시작 시각만 저장해 두고 엔딩에서 빼서, 하루 뒤에
      이어하기만 해도 '기록 시간 24:00:00'처럼 부풀었다. */
+  /* 지금 구간을 정산하고 시계를 멈춘다(0) — 탭을 떠난 동안의 시간은 세지 않는다.
+     게임 화면으로 돌아오면 그때부터 새 구간을 잰다(visibilitychange·showScreen). */
   function clockAccrue() {
     if (!state.stageStartedAt) return;
     const seg = Date.now() - state.stageStartedAt;
     if (seg > 0) state.elapsed = (Number(state.elapsed) || 0) + seg;
-    state.stageStartedAt = Date.now();
+    state.stageStartedAt = 0;
     save();
   }
   function clockTotal() {
@@ -130,7 +132,7 @@
       (el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden"
     );
   }
-  function openModal(id) {
+  function openModal(id, focusOverride) {
     const m = $(id);
     if (!m) return;
     /* 모달을 열기 전에 초점이 있던 버튼(단서·설정·자물쇠 등)을 기억해 둔다 */
@@ -144,7 +146,8 @@
        예전에는 초점이 본문 아래 칸으로 가면서 모바일에서 모달 제목이 화면 밖으로 밀렸다. */
     const card = m.querySelector(".modal-card");
     if (card) card.scrollTop = 0;
-    const focusable = m.querySelector("input, button:not(.close-x)");
+    /* 시트마다 첫 초점을 따로 정할 수 있다(단서 시트는 '단서 열기', 새로 시작 확인은 '이어하기') — 없으면 첫 입력칸·버튼 */
+    const focusable = focusOverride || m.querySelector("input, button:not(.close-x)");
     if (focusable) setTimeout(() => { try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); } }, 90);
   }
   function closeModal(m) {
@@ -555,6 +558,12 @@
   /* ───────────────────────── 화면 · 설정 ───────────────────────── */
   function showScreen(id) {
     document.querySelectorAll(".screen").forEach((s) => s.classList.toggle("active", s.id === id));
+    /* 기록 시간은 게임 화면에 있는 동안만 흐른다 — 타이틀·엔딩으로 나가면 정산하고 멈춘다 */
+    if (id === "screen-game") {
+      if (!state.stageStartedAt) state.stageStartedAt = Date.now();
+    } else if (state.stageStartedAt) {
+      clockAccrue();
+    }
   }
   function applyBright() {
     document.documentElement.style.setProperty("--bright", state.bright.toFixed(2));
@@ -1809,6 +1818,7 @@
   }
 
   function completePuzzle(room) {
+    if (roomSolved(room)) return; /* 같은 자물쇠를 두 번 처리하지 않는다 — 대사·해설·해제음이 겹치지 않게 */
     const staleFb = document.querySelector("#puzzleBody .fb");
     if (staleFb) staleFb.remove();
     resetWrongStreak();
@@ -3225,6 +3235,13 @@
       try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) { try { inp.focus(); } catch (e2) {} }
     }
     function submit() {
+      /* Enter가 이 함수를 바로 부른다 — 대기 잠금(3연속 오답)과 정답 처리 중 재제출을 여기서도 막는다 */
+      if (btn.disabled) return;
+      if (Date.now() < coolUntil) {
+        const n = $("coolNote");
+        if (n) { n.classList.remove("pulse"); void n.offsetWidth; n.classList.add("pulse"); }
+        return;
+      }
       if (pz.first) {
         const vals = readFields(body);
         if (vals.first === "") { setFeedback(body, "harin", "첫 칸이 비어 있어요. 소수의 개수부터."); Sound.sfx.wrong(); focusFirst(); return; }
@@ -4024,7 +4041,11 @@
     const btn = $("hintNext");
     btn.textContent = canOpen ? `단서 열기 (${used + 1}/${room.hints.length})` : "단서를 모두 열었습니다";
     btn.disabled = !canOpen;
-    openModal("hintModal");
+    /* '단서 열기'가 이 시트의 주 동작 — 열 때도, 단서를 더 열 때도 초점을 여기에 둔다.
+       (예전에는 첫 버튼인 '닫기'로 초점이 가, 단서 창을 연 채 Enter를 누르면 닫혀 버렸다.)
+       다 열어 버리면 버튼이 잠기므로 닫기로 옮긴다. */
+    const hintClose = $("hintModal").querySelector(".modal-actions .btn-ghost");
+    openModal("hintModal", canOpen ? btn : hintClose);
   }
   function revealHint() {
     const room = currentRoom();
@@ -4345,9 +4366,8 @@
         const sd1 = GAME.stages[1];
         const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
         $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || DEFAULT_NAME} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
-        openModal("restartModal");
-        /* 첫 초점은 '새로 시작'이 아니라 '이어하기'에 둔다 */
-        setTimeout(() => { try { $("restartContinueBtn").focus({ preventScroll: true }); } catch (e) {} }, 140);
+        /* 첫 초점은 '새로 시작'이 아니라 '이어하기'에 바로 — 열자마자 Enter가 '새로 시작'에 닿지 않게 */
+        openModal("restartModal", $("restartContinueBtn"));
         return;
       }
       beginNewStage1();
@@ -4516,6 +4536,15 @@
       const n = $("coolNote");
       if (n) { n.classList.remove("pulse"); void n.offsetWidth; n.classList.add("pulse"); }
     }, true);
+    /* 대기 중 입력칸 Enter/Space가 제출 함수를 바로 불러 잠금을 우회하지 못하게 캡처 단계에서 막는다 */
+    pbody.addEventListener("keydown", (e) => {
+      if (Date.now() >= coolUntil) return;
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      e.stopPropagation();
+      const n = $("coolNote");
+      if (n) { n.classList.remove("pulse"); void n.offsetWidth; n.classList.add("pulse"); }
+    }, true);
 
     $("dialogue").addEventListener("click", advanceDialogue);
     $("dialogue").addEventListener("keydown", (e) => {
@@ -4617,8 +4646,9 @@
     /* 저장된 BGM 꺼짐을 첫 화면부터 적용한다 — 예전에는 사운드 엔진 기본값이 켜짐이라
        시작 버튼을 누를 때 잠깐 소리가 났다. (켜짐은 첫 터치 뒤 kick 이 처리한다) */
     if (!state.bgm) Sound.setBgm(false);
-    /* 기록 시간 — 이번 세션은 지금부터 센다(지난 세션 몫은 elapsed 에 쌓여 있다) */
-    state.stageStartedAt = Date.now();
+    /* 기록 시간 — 첫 화면(타이틀)에서는 시계를 멈춰 둔다. 게임 화면에 들어갈 때(시작·이어하기)부터 잰다.
+       지난 세션 몫은 elapsed 에 쌓여 있다 */
+    state.stageStartedAt = 0;
     if (state.bgm) {
       const kick = () => {
         Sound.unlockAudio();
@@ -4640,9 +4670,16 @@
     };
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
-    /* 탭을 떠날 때 그때까지의 플레이 시간을 쌓아 둔다 */
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") clockAccrue(); });
-    window.addEventListener("pagehide", clockAccrue);
+    /* 탭을 떠날 때 그때까지의 플레이 시간을 정산하고 멈추며, 게임 화면으로 돌아오면 그때부터 새로 잰다 */
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        if (state.stageStartedAt) clockAccrue();
+      } else if (!state.stageStartedAt && $("screen-game").classList.contains("active")) {
+        state.stageStartedAt = Date.now();
+        save();
+      }
+    });
+    window.addEventListener("pagehide", () => { if (state.stageStartedAt) clockAccrue(); });
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
   }
 

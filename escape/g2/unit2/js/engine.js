@@ -176,7 +176,7 @@
       (el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden"
     );
   }
-  function openModal(id) {
+  function openModal(id, preferred) {
     const m = $(id);
     if (!m) return;
     /* 모달을 열기 전에 초점이 있던 버튼(설정·단서·자물쇠 등)을 기억해 둔다 */
@@ -190,7 +190,11 @@
        비활성 칸에 focus()를 걸면 초점이 시트 밖에 남으므로 누를 수 있는 칸만 고른다.
        시트가 나타나는 transition(visibility .28s) 동안에는 visibility:hidden이라 focus()가
        조용히 실패하므로, 실제로 보이게 될 때까지 몇 번 다시 시도한다 */
-    const focusable = m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
+    /* 부르는 쪽이 먼저 초점을 둘 칸을 지정하면(단서 열기의 #hintNext) 그 칸으로,
+       아니면 입력칸·첫 버튼(닫기 X 제외)으로 간다 */
+    const focusable = (preferred && preferred.isConnected && !preferred.disabled && m.contains(preferred))
+      ? preferred
+      : m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
     const tryFocus = (tries = 0) => {
       if (!focusable || !focusable.isConnected || !m.classList.contains("open")) return;
       if (document.activeElement === focusable) return;
@@ -202,12 +206,25 @@
     const card = m.querySelector(".modal-card");
     if (card) setTimeout(() => { card.scrollTop = 0; }, 60);
   }
+  /* 초기화 예약(9초 안에 한 번 더 누르기)을 푼다 — 설정 창을 닫으면 예약도 함께 풀려야
+     다음에 다시 열었을 때 한 번만 눌러도 기록이 지워지지 않는다 */
+  function disarmReset() {
+    if (!resetArmed && !resetTimer && !resetTick) return;
+    resetArmed = false;
+    clearTimeout(resetTimer);
+    clearInterval(resetTick);
+    resetTimer = 0;
+    resetTick = 0;
+    const rb = $("resetBtn");
+    if (rb) rb.textContent = "진행 기록 지우기";
+  }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
     Sound.sfx.close();
     if (el.id === "explainModal") afterExplanationClosed();
+    if (el.id === "settingsModal") disarmReset();
     /* 모달을 닫으면 열기 전 자리(설정·단서·자물쇠 버튼 등)로 초점을 돌려준다.
        그 자리가 사라졌거나 다른 화면으로 넘어갔으면 초점을 옮기지 않는다 */
     if (!anyModalOpen() && modalReturnFocus) {
@@ -1324,7 +1341,9 @@
       input.inputMode = "text";
       input.autocomplete = "off";
       input.spellcheck = false;
-      input.maxLength = f.width || 6;
+      /* 칸 폭(3)만 막으면 두 자리 답의 소수·분수 표기(12.0·24/2)가 잘려 들어가므로
+         넉넉히 6자까지 받는다 — 판정은 canon이 숫자로 바꿔서 한다 */
+      input.maxLength = Math.max(f.width || 0, 6);
       input.placeholder = "숫자만";
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label + " · " + (f.format || "숫자만"));
@@ -1723,7 +1742,9 @@
     const btn = $("hintNext");
     btn.textContent = canOpen ? `단서 열기 (${used + 1}/${room.hints.length})` : "단서를 모두 열었습니다";
     btn.disabled = !canOpen;
-    openModal("hintModal");
+    /* 단서 시트의 첫 초점은 닫기가 아니라 다음 단서를 여는 버튼에 둔다.
+       단서를 모두 열어 버튼이 비활성이면 기본(닫기)으로 돌아간다 */
+    openModal("hintModal", btn.disabled ? null : btn);
   }
   function revealHint() {
     const room = currentRoom();
@@ -2044,6 +2065,12 @@
       location.reload();
     });
 
+    /* 초기화 버튼에 초점을 둔 채 Enter·Space를 누르고 있으면 키 반복으로 확인 클릭까지
+       들어가 기록이 지워질 수 있다 — 반복 키 입력은 막고, 손으로 다시 누를 때만 확인한다 */
+    $("resetBtn").addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && e.repeat) e.preventDefault();
+    });
+
     $("explainClose").addEventListener("click", () => closeModal("explainModal"));
     $("hintBtn").addEventListener("click", openHints);
     $("hintNext").addEventListener("click", revealHint);
@@ -2093,7 +2120,12 @@
 
     document.querySelectorAll(".modal").forEach((m) => {
       m.addEventListener("click", (e) => {
-        if (e.target === m) closeModal(m);
+        /* 퍼즐·해설 시트는 바깥(어두운 배경)을 잘못 눌러도 닫지 않는다 — 적던 값·읽던 해설이
+           사라지지 않게. 닫기는 X·Esc·확인 버튼으로만 한다 */
+        if (e.target === m) {
+          if (m.id !== "puzzleModal" && m.id !== "explainModal") closeModal(m);
+          return;
+        }
         const c = e.target.closest("[data-close]");
         if (c) closeModal(m);
       });

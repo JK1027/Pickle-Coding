@@ -1662,6 +1662,8 @@ sup { font-size: .66em; vertical-align: .48em; line-height: 0; letter-spacing: 0
    엔딩 버튼도 손끝으로 누를 수 있는 최소 크기로 맞춘다. */
 @media (max-width: 720px), (pointer: coarse) {
   .intro-btn, .toggle, .seg.small button { min-height: 44px; }
+  /* 짧은 가로 화면(844×390)에서 글자 작아진 설정 토글이 42px 폭이 되던 것 — 최소 44px */
+  .toggle { min-width: 44px; }
   .icon-btn { min-width: 44px; min-height: 44px; justify-content: center; }
   .close-x { width: 44px; height: 44px; }
   .modal-head { padding-right: 42px; }

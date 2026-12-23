@@ -112,7 +112,28 @@
       (el) => !el.disabled && el.tabIndex >= 0 && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== "hidden"
     );
   }
-  function openModal(id) {
+  /* 모달의 첫 초점 자리 — 지정한 칸(예: 단서의 #hintNext)이 보이고 눌릴 수 있으면 그곳, 아니면 닫기 X를 뺀 첫 칸 */
+  function modalEntry(m, preferred) {
+    if (!m || !m.classList.contains("open")) return null;
+    if (preferred) {
+      const p = m.querySelector(preferred);
+      if (p && !p.disabled && p.getClientRects().length) return p;
+    }
+    const list = modalFocusables(m).filter((el) => !el.classList.contains("close-x"));
+    return list[0] || modalFocusables(m)[0] || null;
+  }
+  /* 초점을 모달 안으로 들인다. 탭 전환·전환 애니메이션으로 잠깐 초점이 안 잡히면 몇 번 더 시도하고,
+     사용자가 이미 모달 안의 다른 칸에 초점을 두었으면 건드리지 않는다. */
+  function putModalFocus(m, preferred, tries) {
+    if (!m || !m.classList.contains("open")) return;
+    if (m.contains(document.activeElement)) return;
+    const want = modalEntry(m, preferred);
+    if (!want) return;
+    try { want.focus({ preventScroll: true }); } catch (e) { try { want.focus(); } catch (e2) {} }
+    const n = tries == null ? 2 : tries;
+    if (n > 0 && document.activeElement !== want) setTimeout(() => putModalFocus(m, preferred, n - 1), 140);
+  }
+  function openModal(id, opts = {}) {
     const m = $(id);
     if (!m) return;
     /* 모달을 열기 전에 초점이 있던 버튼(설정·단서·장치 열기 등)을 기억해 둔다 */
@@ -126,8 +147,8 @@
     if (card) card.scrollTop = 0;
     m.classList.add("open");
     Sound.sfx.open();
-    const focusable = m.querySelector("input, button:not(.close-x)");
-    if (focusable) setTimeout(() => focusable.focus(), 90);
+    m._focusPref = opts.focus || null;
+    setTimeout(() => putModalFocus(m, m._focusPref, 3), 90);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
@@ -136,7 +157,9 @@
     Sound.sfx.close();
     /* 퍼즐을 닫았으면 예약된 연속 오답 잠금도 취소한다 — 방 화면 위에 잠금 덮개가 뒤늦게 뜨지 않게 */
     if (el.id === "puzzleModal") cancelLock();
+    if (el.id === "settingsModal") disarmReset();
     if (el.id === "explainModal") afterExplanationClosed();
+    el._focusPref = null;
     /* 닫은 뒤에는 열기 전 초점 자리(설정·단서·장치 버튼 등)로 되돌린다. 그 자리가 사라졌거나
        화면에 없으면(다른 화면으로 넘어갔으면) 초점을 옮기지 않는다 */
     if (modalReturnFocus) {
@@ -159,6 +182,15 @@
     if (old) old.remove();
     const pb = $("puzzleBody");
     if (pb) pb.classList.remove("locked");
+  }
+  /* 설정을 닫으면 '진행 기록 지우기' 예약(한 번 더 누르면 초기화)을 해제한다 —
+     다시 열었을 때 한 번만 눌러도 지워지는 상태가 남지 않게 */
+  function disarmReset() {
+    if (resetTick) { clearInterval(resetTick); resetTick = null; }
+    if (resetTimer) { clearTimeout(resetTimer); resetTimer = null; }
+    resetArmed = false;
+    const b = $("resetBtn");
+    if (b) b.textContent = "진행 기록 지우기";
   }
   function anyModalOpen() { return !!document.querySelector(".modal.open"); }
   function stageData(n = state.stage) { return GAME.stages[n]; }
@@ -2962,7 +2994,8 @@
     const btn = $("hintNext");
     btn.textContent = canOpen ? `단서 열기 (${used + 1}/${room.hints.length})` : "단서를 모두 열었습니다";
     btn.disabled = !canOpen;
-    openModal("hintModal");
+    /* 단서 시트는 '단서 열기'에 바로 초점을 둔다 — 열 때마다 닫기 버튼으로 가면 Enter 연타로 시트가 닫힌다 */
+    openModal("hintModal", { focus: canOpen ? "#hintNext" : null });
   }
   function revealHint() {
     const room = currentRoom();
@@ -3273,6 +3306,7 @@
         return;
       }
       clearInterval(resetTick);
+      clearTimeout(resetTimer);
       saveDisabled = true;   /* 새로고침(pagehide)에서 지운 진행을 다시 쓰지 않게 */
       state.stageStartedAt = 0;
       state.elapsed = 0;
@@ -3368,8 +3402,9 @@
     document.querySelectorAll(".modal").forEach((m) => {
       m.addEventListener("click", (e) => {
         /* 퍼즐 시트는 바깥(어두운 배경)을 잘못 눌러도 닫지 않는다 — 적은 값·고른 보기·넘긴 단계가
-           통째로 사라지지 않게. 닫기는 X 버튼·Esc로만 */
-        if (e.target === m) { if (m.id !== "puzzleModal") closeModal(m); return; }
+           통째로 사라지지 않게. 해설도 바깥을 잘못 눌러 닫지 않는다 — 해설을 닫으면 다음 방 안내·엔딩으로
+           넘어가므로 읽던 화면이 사라지고, 특히 마지막 방에서는 엔딩이 시작되어 버린다. 닫기는 X·확인·Esc로만 */
+        if (e.target === m) { if (m.id !== "puzzleModal" && m.id !== "explainModal") closeModal(m); return; }
         const c = e.target.closest("[data-close]");
         if (c) closeModal(m);
       });
@@ -3482,7 +3517,12 @@
     window.addEventListener("pagehide", leave);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") leave();
-      else if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+      else {
+        if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+        /* 탭으로 돌아왔을 때 열린 모달 밖에 초점이 있으면 모달 안으로 다시 들인다 */
+        const open = document.querySelector(".modal.open");
+        if (open) putModalFocus(open, open._focusPref, 2);
+      }
     });
     let rzTimer = 0;
     const onResize = () => {

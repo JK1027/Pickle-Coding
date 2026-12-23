@@ -1596,6 +1596,8 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 .pz-lock {
   position: fixed; inset: 0; z-index: 70; display: grid; place-items: center;
   background: rgba(4,7,11,.72); backdrop-filter: blur(3px);
+  /* 잠금 중에도 모달의 닫기 X는 누를 수 있게 통과시킨다 (퍼즐 본문은 .locked로 따로 막는다) */
+  pointer-events: none;
 }
 .puzzle-body.locked { pointer-events: none; }
 .pz-lock-box {

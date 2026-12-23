@@ -1353,7 +1353,9 @@
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
-        input.value = cleanNumText(input.value, !!f.decimal);
+        /* 입력 형식 안내('분수는 1/2처럼')와 parseNum(10.0·1/2 읽기)에 맞춰 어느 칸에서나 소수점·슬래시를 남긴다.
+           (예전에는 decimal:true가 없는 칸에서 소수점이 곧바로 지워져 '10.0'이 '100'이 됐다) */
+        input.value = cleanNumText(input.value, decimalAllowed);
         const fb = document.querySelector("#puzzleBody .fb");
         if (fb) fb.remove();
       });
@@ -2754,9 +2756,9 @@
         const sd1 = GAME.stages[1];
         const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
         $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "이름 없는 기록자"} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        /* 첫 초점은 '새로 시작'이 아니라 '이어하기' — 버튼의 data-autofocus로 열 때부터 바로 잡는다
+           (예전에는 첫 버튼인 '새로 시작'에 초점이 갔다가 50ms 뒤에 옮겨가, 그 사이 Enter가 기록을 지울 수 있었다) */
         openModal("restartModal");
-        /* 첫 초점은 '새로 시작'보다 '이어하기'에 둔다 */
-        setTimeout(() => { try { $("restartContinueBtn").focus({ preventScroll: true }); } catch (e) {} }, 140);
         return;
       }
       beginNewStage1();
@@ -2909,8 +2911,9 @@
     document.querySelectorAll(".modal").forEach((m) => {
       m.addEventListener("click", (e) => {
         /* 퍼즐 시트는 바깥(어두운 배경)을 잘못 눌러도 닫지 않는다 — 적은 값·고른 보기·넘긴 단계가
-           통째로 사라지지 않게. 닫기는 X 버튼·Esc로만 */
-        if (e.target === m) { if (m.id !== "puzzleModal") closeModal(m); return; }
+           통째로 사라지지 않게. 닫기는 X 버튼·Esc로만.
+           해설 시트도 읽던 글을 잘못 눌러 닫히지 않게 바깥 클릭으로는 닫지 않는다(확인·Esc로만) */
+        if (e.target === m) { if (m.id !== "puzzleModal" && m.id !== "explainModal") closeModal(m); return; }
         const c = e.target.closest("[data-close]");
         if (c) closeModal(m);
       });

@@ -113,23 +113,19 @@
   function joinTerms(a, b) {
     return String(a) + (negOf(b) ? ' − ' + String(b).replace(/^[−-]/, '') : ' + ' + String(b));
   }
-  /* 계수 레이저가 항을 지나간 결과(아직 계산 전) */
-  function mulLabel(coef, term, op) {
+  /* 계수 레이저가 항을 지나간 결과 — 기호와 수를 실제로 계산해 적는다.
+     '−'×'−2' → '+2', '−3'×'−1' → '+3'(부호는 붙이지 않는다), '2'×'3' → '6',
+     '−3'×'a' → '−3a'. 나눗셈은 '6x^2 ÷ 2x'처럼 나누는 식을 그대로 둔다. */
+  function resLabel(coef, term, op) {
     if (op === 'div') return String(term) + ' ÷ ' + String(coef);
-    var hasLetter = /[a-z]/i.test(String(term));
-    if (hasLetter) {
-      var c = String(coef);
-      var t = String(term);
-      if (c === '−' || c === '-') return '−' + t.replace(/^[−-]/, '');
-      if (c.charAt(0) === '−' || c.charAt(0) === '-') {
-        return '−' + c.replace(/^[−-]/, '') + (negOf(t) ? '' : '') + t.replace(/^[−-]/, '');
-      }
-      return c + t;
-    }
-    var cc = String(coef);
-    if (cc === '−' || cc === '-') return negOf(term) ? '−(' + term + ')' : '−' + term;
-    if (negOf(cc) || negOf(term)) return '(' + cc + ')·(' + term + ')';
-    return cc + '·' + term;
+    var t = String(term);
+    var neg = negOf(coef) !== negOf(t);
+    var cm = String(coef).replace(/^[−-]/, ''), tm = t.replace(/^[−-]/, '');
+    if (/[a-z]/i.test(t)) return (neg ? '−' : '') + cm + letterOf(t);
+    var cv = cm === '' ? 1 : parseFloat(cm), tv = parseFloat(tm);
+    var val = (neg ? -1 : 1) * cv * tv;
+    if (!isFinite(val)) return cm + tm;
+    return String(Math.round(val * 1e6) / 1e6).replace(/-/g, '−');
   }
 
   /* ----------------------------------------------------------------- state */
@@ -148,6 +144,10 @@
   function diffNoteText() { return levelInfo().note; }
   /* 1단계는 문제당 제한 시간을 넉넉히(+55%), 보스 잠금은 2단에서 재점화, 챌린지는 26초 */
   var EASY_LIMIT_MUL = 1.55;
+  /* 60초 타임어택 시작 유예 — 타임어택을 맨 처음부터 시작하면 화면이 자리를 잡고
+     첫 주문을 읽는 동안 시계가 벌써 깎엤다(실측 약 1초 손해). 형제 단원과 같은
+     1.55초를 준다. 모션 줄이기 설정이면 0.95초만. */
+  var TA_GRACE = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 0.95 : 1.55;
 
   var view = { w: 360, h: 640, dpr: 1, tall: true };
   var QA_FREEZE = /[?&]qa=freeze/.test(location.search);
@@ -199,7 +199,7 @@
     else bits.push(modeLabel());
     if (S && S.rounds.length) bits.push('주문 ' + Math.min(S.roundIdx + 1, S.rounds.length) + (mode === 'campaign' ? ' / ' + S.rounds.length : '번째'));
     if (S) bits.push('점수 ' + S.score);
-    if (S && mode === 'timeattack') bits.push('남은 시간 ' + Math.ceil(S.timeLeft) + '초');
+    if (S && mode === 'timeattack') bits.push(S.taGrace > 0 ? '곧 시작 60초' : '남은 시간 ' + Math.ceil(S.timeLeft) + '초');
     else if (S && (mode === 'endless' || mode === 'challenge')) bits.push('하트 ' + Math.max(0, S.hp));
     el.pause_meta.textContent = bits.join(' · ');
   }
@@ -390,7 +390,7 @@
         maxHp: m === 'endless' ? 3 : (m === 'challenge' ? (level === 1 ? 2 : 1) : 3),
         t: 0, score: 0, combo: 0, maxCombo: 0, fever: 0,
         parts: [], texts: [], rings: [], shake: 0, flash: 0,
-        timeLeft: m === 'timeattack' ? 60 : 0,
+        timeLeft: m === 'timeattack' ? 60 : 0, taGrace: m === 'timeattack' ? TA_GRACE : 0,
         boss: null, ovenHot: 0, roundLimit: 0, mult: m === 'challenge' ? 1.5 : 1
       };
       show('play');
@@ -599,12 +599,19 @@
       R.headW = R.head ? Math.max(cl * 1.6, A.measure(ctx, R.head, cl * 0.46).w + cl * 0.8) : 0;
       var total = (R.headW ? R.headW + gapU : 0);
       R.groups.forEach(function (g) {
-        g.coefW = Math.max(cl * 1.18, A.measure(ctx, g.coef, cl * 0.46).w + cl * 0.7);
-        g.termW = g.terms.map(function (t) {
-          return Math.max(cl * 1.8, A.measure(ctx, t.label, cl * 0.42).w + cl * 1.0);
+        var done = !!g.done, div = g.op === 'div';
+        /* 통과한 괄호는 계수 칩·괄호를 걷어내고 조사한 결과 항만 남긴다 */
+        g.labels = g.terms.map(function (t) {
+          return done ? resLabel(g.coef, t.label, g.op) : t.label;
+        });
+        if (!done) g.coefW = Math.max(cl * 1.18, A.measure(ctx, g.coef, cl * 0.46).w + cl * 0.7);
+        g.termW = g.labels.map(function (lab) {
+          return Math.max(cl * 1.8, A.measure(ctx, lab, cl * 0.42).w + cl * 1.0);
         });
         g.innerW = g.termW.reduce(function (a, b) { return a + b; }, 0) + gapT * (g.terms.length - 1) + cl * 0.55;
-        g.wU = g.coefW + g.innerW + cl * 0.2;
+        if (done) g.wU = g.innerW + cl * 0.3;
+        else if (div) g.wU = g.innerW + cl * 0.62 + g.coefW;   /* 나눗셈은 나누는 수를 괄호 오른쪽에 */
+        else g.wU = g.coefW + g.innerW + cl * 0.2;
         total += g.wU + gapU;
       });
       total -= gapU;
@@ -618,18 +625,39 @@
         x += (R.headW + gapU) * sc;
       } else R.headBox = null;
       R.groups.forEach(function (g) {
+        var done = !!g.done, div = g.op === 'div';
         g.h = cl * sc;
         g.y = G.benchY;
-        g.coefBox = { x: x + (g.coefW * sc) / 2, w: g.coefW * sc, h: cl * 0.86 * sc, size: cl * 0.46 * sc };
-        var bx = x + (g.coefW + cl * 0.14) * sc;
-        g.bbox = { x: bx, y: G.benchY - cl * 0.66 * sc, w: (g.innerW + cl * 0.16) * sc, h: cl * 1.34 * sc };
-        var cx0 = bx + cl * 0.30 * sc;
+        g.divX = 0;
+        g.bbox = { x: x, y: G.benchY - cl * 0.66 * sc, w: (g.innerW + cl * 0.16) * sc, h: cl * 1.34 * sc };
+        var cx0;
+        if (done) {
+          /* 통과 결과만 남기므로 괄호·계수 칩이 없다 — 결과 칩을 가운데에 편다 */
+          g.coefBox = null;
+          g.bbox.x = x;
+          g.bbox.w = g.innerW * sc;
+          cx0 = x + cl * 0.20 * sc;
+        } else if (div) {
+          cx0 = x + cl * 0.30 * sc;
+        } else {
+          g.coefBox = { x: x + (g.coefW * sc) / 2, w: g.coefW * sc, h: cl * 0.86 * sc, size: cl * 0.46 * sc };
+          g.bbox.x = x + (g.coefW + cl * 0.14) * sc;
+          cx0 = g.bbox.x + cl * 0.30 * sc;
+        }
         g.terms.forEach(function (t, i) {
           t.w = g.termW[i] * sc;
           t.x = cx0 + t.w / 2;
           cx0 += t.w + gapT * sc;
         });
         g.bbox.w = (cx0 - gapT * sc - g.bbox.x) + cl * 0.30 * sc;
+        if (div && !done) {
+          /* 괄호 오른쪽에 ÷ 기호와 나누는 식 — "(6x² + 4x) ÷ 2x"로 읽히게 */
+          g.divX = g.bbox.x + g.bbox.w * 1.08 + cl * 0.14 * sc;
+          g.coefBox = {
+            x: g.divX + cl * 0.30 * sc + (g.coefW * sc) / 2,
+            w: g.coefW * sc, h: cl * 0.86 * sc, size: cl * 0.46 * sc
+          };
+        }
         g.x = g.bbox.x + g.bbox.w / 2;
         x += (g.wU + gapU) * sc;
       });
@@ -709,7 +737,9 @@
     }
     if (rd.k === 'lane') return '카드를 계수 줄·문자 줄로 나눠 넣어요';
     if (rd.k === 'plate') return '같은 항끼리 끌어 겹쳐 한 접시에 담아요';
-    return '계수 카드를 잡고 괄호 안 모든 항을 지나가요';
+    return (rd.groups && rd.groups[0] && rd.groups[0].op === 'div')
+      ? '나누는 카드를 잡고 괄호 안 모든 항을 지나가요'
+      : '계수 카드를 잡고 괄호 안 모든 항을 지나가요';
   }
   /* 하단 안내문 — 조작 단계에 따라 바뀐다 (끌기 → 답 고르기 → 완료) */
   function setPrompt() {
@@ -843,8 +873,10 @@
     if (R.laser) {
       R.laser.x = p.x; R.laser.y = p.y;
       var g = R.groups[R.laser.gi];
+      /* 나눗셈은 나누는 식이 괄호 오른쪽에 있어서 오른쪽→왼쪽으로 쓸어 당긴다 */
+      var divOp = g.op === 'div';
       g.terms.forEach(function (t) {
-        if (!t.lit && p.x >= t.x - t.w / 2) {
+        if (!t.lit && (divOp ? p.x <= t.x + t.w / 2 : p.x >= t.x - t.w / 2)) {
           t.lit = 1;
           SFX.play('laserHit');
           burst(t.x, g.y, 6, ['#bfe9ff', '#ffffff', '#7ad8ff'], 0.7);
@@ -873,6 +905,7 @@
         return;
       }
       g.done = true;
+      layoutRound();   /* 통과한 괄호는 계수·괄호를 걷어낸 결과 칩으로 다시 배치 */
       SFX.play('laserHit');
       ringFx(g.x, g.y, 8, 60, 'rgba(140,220,255,0.9)');
       burst(g.x, g.y, 10, ['#bfe9ff', '#ffffff'], 0.9);
@@ -1165,7 +1198,7 @@
      판정 · 점수
      ===================================================================== */
   function actAnswer(a) {
-    if (R.done) return;
+    if (R.done || a.cool > 0) return;   /* 오답 직후 식는 시간의 연타는 다시 세지 않는다 */
     run.attempts++;
     R.tries++;
     var rd = R.d;
@@ -1342,7 +1375,8 @@
   function update(dt) {
     if (!S || screen !== 'play') return;
     S.t = (isFinite(S.t) ? S.t : 0) + (isFinite(dt) ? dt : 0);
-    if (run) run.elapsedMs += dt * 1000;   /* 멈춘 시간은 플레이 타임에서 빠진다 */
+    /* 멈춘 시간은 플레이 타임에서 빠진다. 타임어택 시작 유예도 플레이 타임에 넣지 않는다 */
+    if (run && !(mode === 'timeattack' && S.taGrace > 0)) run.elapsedMs += dt * 1000;
     if (S.fever > 0) {
       S.fever -= dt;
       if (S.fever <= 0) {
@@ -1358,8 +1392,12 @@
     if (R && R.beamA > 0 && !R.laser) R.beamA = Math.max(0, R.beamA - dt * 4);
 
     if (mode === 'timeattack') {
-      S.timeLeft -= dt;
-      if (S.timeLeft <= 0) { S.timeLeft = 0; endRun(); return; }
+      /* 시작 유예가 끝난 뒤부터 60초가 흘러간다(일시정지 중에는 유예도 멈춘다) */
+      if (S.taGrace > 0) S.taGrace = Math.max(0, S.taGrace - dt);
+      else {
+        S.timeLeft -= dt;
+        if (S.timeLeft <= 0) { S.timeLeft = 0; endRun(); return; }
+      }
     }
     if (mode === 'endless') {
       var sp = 1 + Math.floor(S.t / 30) * 0.16;
@@ -1915,7 +1953,10 @@
     var x0 = 1e9, x1 = -1e9;
     if (R.headBox) { x0 = Math.min(x0, R.headBox.x - R.headBox.w / 2); x1 = Math.max(x1, R.headBox.x + R.headBox.w / 2); }
     R.groups.forEach(function (g) {
-      x0 = Math.min(x0, g.coefBox.x - g.coefBox.w / 2);
+      if (g.coefBox) {
+        x0 = Math.min(x0, g.coefBox.x - g.coefBox.w / 2);
+        x1 = Math.max(x1, g.coefBox.x + g.coefBox.w / 2);   /* 나눗셈은 나누는 수가 괄호 오른쪽 */
+      }
       x1 = Math.max(x1, g.bbox.x + g.bbox.w);
     });
     if (x1 > x0) {
@@ -1942,30 +1983,36 @@
     }
     var DIM = { a: '#ffffff', b: '#eef3f9', line: '#b9c8da', ink: '#5c6b80', glow: '#dbe6f2' };
     R.groups.forEach(function (g) {
-      var cb = g.coefBox;
-      A.chip(ctx, {
-        x: cb.x, y: R.laserY, w: cb.w, h: cb.h, label: g.coef, size: cb.size,
-        tone: g.done ? A.TONE.num : A.TONE.p, glow: g.done ? 0.6 : 1.3
-      });
-      /* 괄호 */
-      ctx.save();
-      var bb = g.bbox, mid = bb.y + bb.h / 2;
-      ctx.strokeStyle = g.done ? 'rgba(110,190,160,0.95)' : 'rgba(96,96,190,0.9)';
-      ctx.lineWidth = Math.max(2.4, ch * 0.10);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(bb.x + bb.w * 0.03, bb.y);
-      ctx.quadraticCurveTo(bb.x - bb.w * 0.06, mid, bb.x + bb.w * 0.03, bb.y + bb.h);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(bb.x + bb.w * 0.97, bb.y);
-      ctx.quadraticCurveTo(bb.x + bb.w * 1.06, mid, bb.x + bb.w * 0.97, bb.y + bb.h);
-      ctx.stroke();
-      ctx.restore();
+      /* 통과한 괄호는 계수 칩·괄호를 걷어내고 결과 항만 보여 준다 —
+         '3x − (x − 2)' → '3x  −x  +2' 로 읽혀야 2x + 2 가 나온다.
+         통과 전에는 괄호를 그대로 두고 나눗셈은 나누는 식을 괄호 오른쪽에 놓는다. */
+      if (!g.done) {
+        var cb = g.coefBox;
+        A.chip(ctx, {
+          x: cb.x, y: R.laserY, w: cb.w, h: cb.h, label: g.coef, size: cb.size,
+          tone: A.TONE.p, glow: 1.3
+        });
+        if (g.op === 'div') A.text(ctx, '÷', g.divX, R.laserY, ch * 0.44, '#6a4fb0', 900);
+        /* 괄호 */
+        ctx.save();
+        var bb = g.bbox, mid = bb.y + bb.h / 2;
+        ctx.strokeStyle = 'rgba(96,96,190,0.9)';
+        ctx.lineWidth = Math.max(2.4, ch * 0.10);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(bb.x + bb.w * 0.03, bb.y);
+        ctx.quadraticCurveTo(bb.x - bb.w * 0.06, mid, bb.x + bb.w * 0.03, bb.y + bb.h);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(bb.x + bb.w * 0.97, bb.y);
+        ctx.quadraticCurveTo(bb.x + bb.w * 1.06, mid, bb.x + bb.w * 0.97, bb.y + bb.h);
+        ctx.stroke();
+        ctx.restore();
+      }
       /* 항 — 첫 항 뒤의 양수 항에는 '+'를 붙여 'x +3'처럼 읽히게 */
       g.terms.forEach(function (t, ti) {
         var lit = t.lit || g.done;
-        var body = lit ? mulLabel(g.coef, t.label, g.op) : t.label;
+        var body = g.done ? g.labels[ti] : (t.lit ? resLabel(g.coef, t.label, g.op) : t.label);
         var disp = (ti > 0 && !negOf(body) && !/^[+]/.test(body)) ? '+' + body : body;
         A.chip(ctx, {
           x: t.x, y: R.laserY, w: t.w, h: g.h * 0.84,
@@ -1998,7 +2045,7 @@
     /* 조사 중인 빔 */
     if (R.laser) {
       var g2 = R.groups[R.laser.gi];
-      A.beam(ctx, g2.coefBox.x + g2.coefBox.w * 0.35, R.laserY, R.laser.x, R.laserY + Math.sin((S.t || 0) * 20) * 2, 1);
+      A.beam(ctx, g2.coefBox.x + (g2.op === 'div' ? -1 : 1) * g2.coefBox.w * 0.35, R.laserY, R.laser.x, R.laserY + Math.sin((S.t || 0) * 20) * 2, 1);
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       var rg = ctx.createRadialGradient(R.laser.x, R.laserY, 0, R.laser.x, R.laserY, ch * 0.75);
@@ -2115,9 +2162,9 @@
     el.hud_fever.classList.toggle('on', S.fever > 0);
 
     if (mode === 'timeattack') {
-      el.hud_time.textContent = Math.ceil(S.timeLeft) + '초';
+      el.hud_time.textContent = (S.taGrace > 0) ? '준비' : Math.ceil(S.timeLeft) + '초';
       el.hud_time.classList.add('on');
-      el.hud_time.classList.toggle('hot', S.timeLeft <= 10);
+      el.hud_time.classList.toggle('hot', S.timeLeft <= 10 && !(S.taGrace > 0));
       el.timerbar.classList.add('on');
       el.timerfill.style.width = Math.max(0, (S.timeLeft / 60) * 100) + '%';
     } else if (S.roundLimit > 0 && R && !R.done) {
@@ -2239,9 +2286,10 @@
     show('clear');
   }
 
-  function writeBest(slot, score, grade, acc) {
+  function writeBest(slot, score, grade, acc, force) {
     var b = save[slot] || {};
-    if (!b.score || score > b.score) save[slot] = { score: score, grade: grade, accuracy: acc };
+    /* force — 판을 마친 순간에는 같은 점수라도 판 전체 정답률·등급으로 덮어쓴다 */
+    if (!b.score || score > b.score || (force && score >= b.score)) save[slot] = { score: score, grade: grade, accuracy: acc };
     if (run) run.savedMisses = run.savedMisses || {};
     if (S && S.stageIdx >= 0) {
       save.stageBy = save.stageBy || {}; save.clearedBy = save.clearedBy || {};
@@ -2268,6 +2316,10 @@
     if (mode === 'timeattack') writeBest('timeattack', S.score, grade, acc);
     else if (mode === 'endless') writeBest('endless', S.score, grade, acc);
     else if (mode === 'challenge') writeBest('challenge', S.score, grade, acc);
+    /* 수업 모드 기록은 판 전체 기준 정답률·등급으로 다시 잡는다 —
+       스테이지 클리어 때마다 쓰면 기록실에 마지막 스테이지 등급만 남아
+       리포트(94% A)와 기록실(100% S)이 서로 다른 값을 보여 줬다. */
+    else writeBest('best', S.score, grade, acc, true);
     S.fever = 0;
     renderReport(acc, grade);
     show('report');
@@ -2611,8 +2663,8 @@
   function tick() {
     if (!S || !R || !el.hud_time || paused) return;
     if (mode === 'timeattack') {
-      el.hud_time.textContent = Math.ceil(S.timeLeft) + '초';
-      el.hud_time.classList.toggle('hot', S.timeLeft <= 10);
+      el.hud_time.textContent = (S.taGrace > 0) ? '준비' : Math.ceil(S.timeLeft) + '초';
+      el.hud_time.classList.toggle('hot', S.timeLeft <= 10 && !(S.taGrace > 0));
       el.timerfill.style.width = Math.max(0, (S.timeLeft / 60) * 100) + '%';
       return;
     }
@@ -2706,6 +2758,7 @@
       R.laser = { gi: R.groups.indexOf(g), x: last.x + last.w, y: g.y };
       R.groups[R.groups.indexOf(g)]._qa = 1;
       g.done = true;
+      layoutRound();
       checkLaserDone();
     });
     R.laser = null;

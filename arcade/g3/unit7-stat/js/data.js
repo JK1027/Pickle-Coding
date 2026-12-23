@@ -645,6 +645,11 @@
     return String(r);
   }
   function neg(v) { return (v < 0 ? '−' + Math.abs(v) : String(v)); }
+  /* 숫자 뒤 조사 — 마지막 자리 수의 읽기(영·일·삼·육·칠·팔에 받침)로 고른다. 6과 7, 8이에요 처럼 */
+  function numJosa(v, withB, noB) {
+    var s = String(Math.round(v * 100) / 100);
+    return /[013678]/.test(s.charAt(s.length - 1)) ? withB : noB;
+  }
 
   /* --------------------------------------------------------------- 생성기 */
   function rint(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
@@ -781,7 +786,7 @@
         ask: '다섯 수 카드를 자리에 꽂아 <b>상자그림</b>을 완성하세요',
         data: data, five: five, cards: cards, axis: [0, a + 8],
         note: '짝수 개면 가운데 두 수의 <b>평균</b>이 중앙값이에요.',
-        steps: '가운데 두 수 ' + (a + 3) + '와 ' + (a + 4) + '  →  (' + (a + 3) + '+' + (a + 4) + ') ÷ 2 = ' + (a + 3.5)
+        steps: '가운데 두 수 ' + (a + 3) + numJosa(a + 3, '과', '와') + ' ' + (a + 4) + '  →  (' + (a + 3) + '+' + (a + 4) + ') ÷ 2 = ' + (a + 3.5)
       }
     };
   }
@@ -798,7 +803,7 @@
         type: 'iqr', code: 'iqr-miss',
         ask: '<b>사분위범위 자</b>의 양 끝을 옮겨 <b>Q1에서 Q3까지</b>로 맞히세요',
         data: data, five: five, axis: [0, a + 7 * d + 1], answer: 4 * d,
-        note: 'Q3 ' + five.q3 + ' − Q1 ' + five.q1 + ' = ' + (4 * d) + '예요.',
+        note: 'Q3 ' + five.q3 + ' − Q1 ' + five.q1 + ' = ' + (4 * d) + numJosa(4 * d, '이에요', '예요') + '.',
         steps: 'Q3 ' + five.q3 + ' − Q1 ' + five.q1 + ' = ' + (4 * d)
       }
     };
@@ -1016,7 +1021,7 @@
         ask: '다섯 수 카드를 자리에 꽂아 <b>상자그림</b>을 완성하세요',
         data: data, five: five, cards: cards, axis: [0, a + 7],
         note: '짝수 개면 가운데 두 수의 <b>평균</b>이 중앙값이에요.',
-        steps: '가운데 두 수 ' + (a + 2) + '와 ' + (a + 3) + '  →  (' + (a + 2) + '+' + (a + 3) + ') ÷ 2 = ' + (a + 2.5)
+        steps: '가운데 두 수 ' + (a + 2) + numJosa(a + 2, '과', '와') + ' ' + (a + 3) + '  →  (' + (a + 2) + '+' + (a + 3) + ') ÷ 2 = ' + (a + 2.5)
       }
     };
   }

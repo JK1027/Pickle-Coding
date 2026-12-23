@@ -126,6 +126,12 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
   function stripTags(s) { return String(s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(); }
+  /* 숫자 뒤 조사 — 마지막 자리 수의 읽기(영·일·삼·육·칠·팔에 받침)로 고른다.
+     2 예요, 4 예요, 8 이에요, 10 이에요 처럼 숫자마다 달라지는 '이에요/예요', '을/를', '과/와'를 고른다 */
+  function numJosa(v, withB, noB) {
+    var s = String(typeof v === 'number' ? Math.round(v * 100) / 100 : v);
+    return /[013678]/.test(s.charAt(s.length - 1)) ? withB : noB;
+  }
   function now() { return Date.now(); }
   function elapsed() {
     if (!run) return 0;
@@ -682,7 +688,7 @@
       var sum = 0;
       st.data.forEach(function (v) { sum += v - sv.mean; });
       addMiss(st.code, '평균선이 아직 균형이 아니에요',
-        '지금 편차의 합은 ' + (sum > 0 ? '+' : '') + D.fmtNum(sum) + '이에요. ' + (st.note || ''));
+        '지금 편차의 합은 ' + (sum > 0 ? '+' : (sum < 0 ? '−' : '')) + D.fmtNum(Math.abs(sum)) + numJosa(sum, '이에요', '예요') + '. ' + (st.note || ''));
       afterWrong(st, function () { synchronize(); });
     }
   }
@@ -718,7 +724,7 @@
       SFX.play('pierce');
       successRound('편차의 합 = 0');
     } else {
-      addMiss(st.code, '편차의 합이 ' + (sv.dial > 0 ? '+' : '') + D.fmtNum(sv.dial) + '이라는 판정',
+      addMiss(st.code, '편차의 합이 ' + (sv.dial > 0 ? '+' : (sv.dial < 0 ? '−' : '')) + D.fmtNum(Math.abs(sv.dial)) + numJosa(sv.dial, '이라는', '라는') + ' 판정',
         (st.note || '') + '  ' + (st.steps || ''));
       afterWrong(st, null);
     }
@@ -784,13 +790,13 @@
     if (!allSquared()) { toast('편차 막대를 모두 탭해 제곱하세요'); return; }
     if (!sv.divided) {
       if (st.target === 'sd') { toast('먼저 ÷ ' + st.div + ' 로 나누어 분산을 구하세요'); return; }
-      addMiss(st.code, '나누기 전 제곱 합 ' + D.fmtNum(sv.blocksTotal) + '을 답으로 했어요',
+      addMiss(st.code, '나누기 전 제곱 합 ' + D.fmtNum(sv.blocksTotal) + numJosa(sv.blocksTotal, '을', '를') + ' 답으로 했어요',
         (st.note || '') + '  ' + (st.steps || ''));
       afterWrong(st, null);
       return;
     }
     if (st.target === 'sd' && !sv.sqrted) {
-      addMiss(st.code, '분산 ' + D.fmtNum(sv.blocksTotal / st.div) + '을 표준편차로 했어요',
+      addMiss(st.code, '분산 ' + D.fmtNum(sv.blocksTotal / st.div) + numJosa(sv.blocksTotal / st.div, '을', '를') + ' 표준편차로 했어요',
         (st.note || '') + '  ' + (st.steps || ''));
       afterWrong(st, null);
       return;
@@ -904,7 +910,7 @@
     } else {
       var len = Math.round(([st.five.min, st.five.q1, st.five.med, st.five.q3, st.five.max][sv.r] -
         [st.five.min, st.five.q1, st.five.med, st.five.q3, st.five.max][sv.l]) * 100) / 100;
-      addMiss(st.code, '자 길이 ' + D.fmtNum(len) + '을 사분위범위로 했어요',
+      addMiss(st.code, '자 길이 ' + D.fmtNum(len) + numJosa(len, '을', '를') + ' 사분위범위로 했어요',
         (st.note || '') + '  ' + (st.steps || ''));
       afterWrong(st, null);
     }
@@ -1354,7 +1360,8 @@
     run.stages.push({
       badge: curStage().badge, name: curStage().name,
       firstTry: S.stageStats.firstTry, total: S.stageStats.total,
-      attempts: S.stageStats.attempts, correct: S.stageStats.correct
+      attempts: S.stageStats.attempts, correct: S.stageStats.correct,
+      maxCombo: S.maxCombo
     });
     save.stageLv[lvKey()] = Math.max(progStage(), S.stageIdx + 1);
     if (S.stageIdx + 1 >= stageList().length) { save.clearedLv[lvKey()] = true; run.cleared = true; writeFinalBest(); }
@@ -1383,13 +1390,17 @@
 
   function endRun(reason) {
     if (!S || S.phase === 'clear') return;
+    /* 실수로 판이 끝났을 때(무한·챌린지 전원 소진) 그 문항도 기록에 남긴다 — 마지막 오답이 빠져 정답률이 100%로 부풀지 않게.
+       타임어택은 60초가 오답 연출·시간 초과 공개 도중에 끝나면 그 오답 시도도 남긴다. */
+    if (!S.sub.settled && (reason === 'line' || (reason === 'time' && S.sub.wrongs > 0))) settleRound(false);
     S.phase = 'clear';
     if (SFX.bgmStop) SFX.bgmStop();
     SFX.play(reason === 'line' ? 'hurt' : 'clear');
     run.stages.push({
       badge: stageBadge(), name: stageName(),
       firstTry: S.stageStats.firstTry, total: Math.max(1, S.stageStats.total),
-      attempts: S.stageStats.attempts, correct: S.stageStats.correct
+      attempts: S.stageStats.attempts, correct: S.stageStats.correct,
+      maxCombo: S.maxCombo
     });
     run.elapsedMs = mode === 'timeattack' ? S.limitT * 1000 : elapsed();
     var acc = run.attempts ? run.correct / run.attempts : 0;
@@ -1450,6 +1461,13 @@
     return curBest().score || 0;
   }
 
+  /* 이번 판 전체의 최고 콤보 — 스테이지마다 S.maxCombo가 새로 시작하므로 끝난 스테이지들의 값을 함께 본다 */
+  function runMaxCombo() {
+    var mx = S ? (S.maxCombo || 0) : 0;
+    if (run && run.stages) run.stages.forEach(function (st) { mx = Math.max(mx, st.maxCombo || 0); });
+    return mx;
+  }
+
   /* ------------------------------------------------- 이번 판에 만든 상자그림·산점도 */
   function renderCharts() {
     if (!el.report_charts) return;
@@ -1473,6 +1491,7 @@
       return { code: k, count: run.misses[k], label: c.label, note: c.note };
     }).sort(function (a, b) { return b.count - a.count; }).slice(0, 3);
     var lastRow = run.stages.length ? run.stages[run.stages.length - 1] : null;
+    var maxCombo = runMaxCombo();
     var clearedLabel = run.cleared ? '⑤ 보스 · 팩트체크까지'
       : (run.mode !== 'campaign'
         ? (run.mode === 'timeattack' ? '⏱ 60초 타임어택' : (run.mode === 'endless' ? '∞ 무한 관측' : '★ 챌린지'))
@@ -1481,7 +1500,9 @@
     if (!run.attempts) {
       teacher = '이번 판에는 답을 확정하지 못했어요. <b>평균선·편차 막대</b>부터 다시 짚어 주세요.';
     } else if (misses.length) {
-      teacher = '오늘은 <b>' + esc(misses[0].label) + '</b> 하나만 다시 짚어 주세요. ' + esc((D.CODES[misses[0].code] || {}).note || '');
+      /* 코드별로 준비한 교사 한 줄(CODES.line)을 그대로 쓴다 — '못 함 하나만'처럼 조사가 어색해지지 않게 */
+      var c0 = D.CODES[misses[0].code] || {};
+      teacher = c0.line || ('오늘은 <b>' + esc(misses[0].label) + '</b> 하나만 다시 짚어 주세요. ' + esc(c0.note || ''));
     } else {
       teacher = '한 번에 모두 통과했어요. <b>상자는 Q1~Q3, 상자 안 선은 중앙값</b>을 학생이 직접 설명하게 해 보세요.';
     }
@@ -1502,8 +1523,8 @@
       teacherLine: teacher,
       extra: [
         { label: '난이도', value: tierInfo().name + ' ' + tierInfo().tag },
-        { label: '통과 문항', value: run.total + '개' },
-        { label: '최고 콤보', value: (S ? S.maxCombo : 0) + '연속' },
+        { label: '통과 문항', value: (run.correct || 0) + '개' },
+        { label: '최고 콤보', value: maxCombo + '연속' },
         { label: '남은 전원', value: (S && run.mode !== 'timeattack' ? S.energy + '/' + S.maxEnergy : '—') }
       ]
     });
@@ -1520,7 +1541,7 @@
         '<div class="cert-rows">' +
           '<div><span>정답률</span><b>' + Math.round(acc * 100) + '%</b></div>' +
           '<div><span>첫 시도 정답</span><b>' + run.firstTry + '/' + run.total + '</b></div>' +
-          '<div><span>최고 콤보</span><b>' + (S ? S.maxCombo : 0) + '</b></div>' +
+          '<div><span>최고 콤보</span><b>' + maxCombo + '</b></div>' +
         '</div>' +
         '<div class="cert-foot">' + new Date().toLocaleDateString('ko-KR') + ' · ' + tierInfo().name + '(' + tierInfo().tag + ') · 이 기기에만 저장됨</div>' +
         '<div class="cert-best">이 모드 최고 ' + Math.max(modeBest, score) + '점</div>' +
@@ -1632,7 +1653,7 @@
         '<div class="rec-card rec-wide"><h4>🚨 누적 오개념</h4>' +
           (top.length ? '<div class="rec-miss">' + top.map(function (k) {
             var c = D.CODES[k] || { label: k };
-            return '<div><b>' + k + '</b><span>' + esc(c.label) + '</span><em>' + m[k] + '회</em></div>';
+            return '<div><span>' + esc(c.label) + '</span><em>' + m[k] + '회</em></div>';
           }).join('') + '</div>' : '<p>아직 쌓인 오개념이 없어요. 한 판 끝내면 여기에 기록됩니다.</p>') +
         '</div>' +
       '</div>';
@@ -1826,21 +1847,48 @@
         return;
       }
       if (el.pause.classList.contains('on')) {
-        if (k === 'Enter') { e.preventDefault(); if (guardNav(220)) closePause(); }
+        if (k === 'Enter') {
+          /* '나가기'·'이 스테이지 다시' 등 다른 버튼에 포커스가 있으면 그 버튼의 기본 클릭을 살린다 */
+          var aeP = document.activeElement;
+          if (aeP && aeP.id && aeP.id !== 'btn-resume' && el.pause.contains(aeP)) return;
+          e.preventDefault(); if (guardNav(220)) closePause();
+        }
         return;
       }
       if (screen === 'title' && k === 'Enter') {
         var aeT = document.activeElement;
-        if (aeT && aeT.closest && aeT.closest('#diff-pick')) return; /* 칩에 포커스가 있으면 기본 클릭으로 단계 변경 */
+        if (aeT && aeT.closest && aeT.closest('#diff-pick')) {
+          /* 이미 고른 칩에 포커스가 있으면 출발, 아직 안 고른 칩이면 기본 클릭으로 단계만 바꾼다 */
+          if (+aeT.getAttribute('data-level') !== tier) return;
+        } else if (aeT && aeT.closest) {
+          /* 모드 카드·기록실·도움말·관측 시작처럼 포커스된 버튼의 기본 클릭을 가로채지 않는다 */
+          var tb = aeT.closest('button, a');
+          if (tb && tb.offsetParent !== null) return;
+        }
         e.preventDefault(); SFX.unlock();
         if (!guardNav(320)) return;
         openIntro(progStage() >= stageList().length ? 0 : progStage());
         return;
       }
-      if (screen === 'intro' && k === 'Enter') {
-        e.preventDefault();
+      if (screen === 'intro' && (k === 'Enter' || k === ' ' || k === 'Spacebar')) {
+        /* '← 나가기'에 포커스가 있으면 그 버튼의 기본 클릭(나가기)을 살린다 */
+        var aeI = document.activeElement;
+        var ib = aeI && aeI.closest ? aeI.closest('button, a') : null;
+        if (ib && ib.offsetParent !== null && ib.id !== 'btn-intro-go') return;
+        e.preventDefault(); SFX.unlock();
         if (!guardNav(320)) return;
         newRun('campaign', parseInt(el.btn_intro_go.dataset.idx, 10) || 0);
+        return;
+      }
+      if (screen === 'clear' && (k === 'Enter' || k === ' ' || k === 'Spacebar')) {
+        /* 클리어 화면에서도 Enter/Space로 주 버튼(다음 스테이지 · 수업 리포트).
+           다른 버튼('아케이드 홈' 등)에 포커스가 있으면 그 버튼의 기본 클릭을 살린다 */
+        var aeC = document.activeElement;
+        var cb = aeC && aeC.closest ? aeC.closest('button, a') : null;
+        if (cb && cb.offsetParent !== null && cb.id !== 'btn-clear-next') return;
+        e.preventDefault(); SFX.unlock();
+        if (!guardNav(320)) return;
+        if (el.btn_clear_next) el.btn_clear_next.click();
         return;
       }
       if (screen !== 'play' || !canAct()) return;

@@ -298,14 +298,19 @@
       txt(ctx, label, r.x + r.w / 2, r.y + r.h * 0.60, fs, INK, 900, 'center');
       return;
     }
-    var lines;
+    var lines = null, blockTop = r.y;
+    /* 두 줄로 접힐 때는 오른쪽 위 태그(BOSS · FACT CHECK 등) 아래에서 시작하게 — 좁은 화면의 긴 문항이 태그와 겹치지 않게
+       아래로 밀고, 그러고도 카드 밖으로 넘치면 글자를 조금씩 줄인다 */
+    var tagBottom = r.y + Math.max(9, r.h * 0.18) + 1.6;
     for (; fs > 9; fs -= 0.5) {
       lines = wrapLines(ctx, label, maxW, fs, 900);
-      if (lines.length <= 2 && lines.length * fs * 1.16 <= r.h - 12) break;
+      var tot = lines.length * fs * 1.16;
+      blockTop = Math.max(r.y + (r.h - tot) / 2, tagBottom);
+      if (lines.length <= 2 && blockTop + tot <= r.y + r.h - 3) break;
     }
     lines = wrapLines(ctx, label, maxW, fs, 900).slice(0, 2);
     var totH = lines.length * fs * 1.16;
-    var ty = r.y + r.h / 2 - totH / 2 + fs * 0.95;
+    var ty = blockTop + fs * 0.95;
     for (var i = 0; i < lines.length; i++) {
       txt(ctx, lines[i], r.x + r.w / 2, ty + i * fs * 1.16, fs, INK, 900, 'center');
     }
@@ -1262,7 +1267,8 @@
     ctx.beginPath(); ctx.moveTo(g.px(0), g.py(10) - 4); ctx.lineTo(g.px(0), g.py(0)); ctx.lineTo(g.px(10) + 4, g.py(0));
     ctx.strokeStyle = '#a99a76'; ctx.lineWidth = 1.7; ctx.stroke();
     mtx(ctx, 'x', g.px(10) + 6, g.py(0) + 4, 9, '#9a8c66', 800);
-    mtx(ctx, 'y', g.px(0) - 4, g.py(10) - 8, 9, '#9a8c66', 800, 'right');
+    /* y 이름표는 축 꼭대기 바로 안쪽(아래)에 — 위에 두면 좁은 화면에서 'POINT-CLOUD RADAR · 산점도' 제목과 겹친다 */
+    mtx(ctx, 'y', g.px(0) - 4, g.py(10) + 11, 9, '#9a8c66', 800, 'right');
     /* 점 구름 */
     var pts = D.SCATTERS[trend] || D.SCATTERS.up;
     var r = Math.max(2.6, g.cell * 0.034);

@@ -36,7 +36,7 @@
     'sign-root': {
       label: '인수 괄호의 부호를 그대로 씀',
       note: '괄호가 0이 되는 값은 부호를 바꾼 수예요. (x−1)이면 1.',
-      line: '오늘은 <b>괄호가 0이 되는 값은 부호를 바꾼다</b>만 판서해 주세요.'
+      line: '오늘은 <b>괄호가 0이 되는 값은 부호를 바꾼다</b>는 것만 판서해 주세요.'
     },
     'quadratic-form-miss': {
       label: '일차방정식을 이차로 봄',
@@ -51,7 +51,7 @@
     'divide-by-x': {
       label: '양변을 x로 나눠 해를 잃음',
       note: '문자로 나누면 0인 해가 사라져요. x(x−3)=0으로 풀어요.',
-      line: '오늘은 <b>양변을 문자로 나누면 0인 해가 사라진다</b>만 짚어 주세요.'
+      line: '오늘은 <b>양변을 문자로 나누면 0인 해가 사라진다</b>는 것만 짚어 주세요.'
     },
     'double-root-miss': {
       label: '중근을 ±로 씀',
@@ -81,7 +81,7 @@
     'discriminant-negative': {
       label: 'D<0에서도 해가 있다고 봄',
       note: 'D가 음수면 실수 해가 없어요. 문이 닫혀요.',
-      line: '오늘은 <b>D가 음수면 실수 해가 없다</b>만 짚어 주세요.'
+      line: '오늘은 <b>D가 음수면 실수 해가 없다</b>는 것만 짚어 주세요.'
     },
     'discriminant-positive': {
       label: 'D>0을 중근이나 해 없음으로 봄',
@@ -533,7 +533,7 @@
       minutes: '3분',
       concept: 'x² = k (k>0)이면 <b>x = ±√k</b>. (x−p)² = q면 <b>x = p ± √q</b>.',
       text: '게이트의 문이 <b>± 두 갈래</b>로 갈라집니다. 왼쪽 문은 +, 오른쪽 문은 −. 이번에는 √ 안이 <b>제곱수</b>라 정수로 깔끔하게 벗겨집니다.',
-      tip: '± 카드 하나가 두 문을 한 번에 엽니다. √5 하나는 문 하나만 열어요.',
+      tip: '± 카드 하나가 두 문을 한 번에 엽니다. 3 하나는 문 하나만 열어요.',
       recap: '제곱을 벗기면 ±. 두 문이에요.',
       rounds: [
         {
@@ -712,7 +712,10 @@
   /* 캠페인 16문항의 수치 규칙만 바꿔 같은 조작으로 계속 풀 수 있게 한다. */
   var SUM = [[2, 3], [1, 4], [2, 5], [3, 4], [1, 6], [2, 6], [3, 5], [1, 7], [4, 5], [2, 7]];
   var DBL = [1, 2, 3, 4, 5];
-  var NEG = [[3, 2], [5, 4], [4, 1], [5, 2], [6, 5]];
+  /* 중근 조건 k 문제 — 계수 2d를 주고 k = d² (D = (2d)² − 4k = 0).
+     (2026-12-24 정정: 예전에는 (A+B)를 계수, A·B를 k로 지어 D=0이 되지 않았다 —
+      x² − 9x + k에 k=20(실제 20.25), x² − 3x + k에 k=2(실제 2.25).) */
+  var PARAM_D = [4, 5, 6, 7, 8];
 
   function pick(a, rnd) { return a[Math.floor(rnd() * a.length) % a.length]; }
   function rint(n, rnd) { return Math.floor(rnd() * n); }
@@ -730,7 +733,7 @@
   /* ---- 1단계(쉬움) 생성 풀 — 작은 정수 해·제곱수 근·간단한 판별식만 ---- */
   var ESUM = [[2, 3], [1, 4], [2, 4], [3, 4], [1, 5], [2, 5], [1, 6], [3, 5]];
   var ESQ = [[1, 2], [2, 3], [3, 2], [4, 3], [2, 2], [3, 3]];
-  var EPARAM = [[3, 2], [2, 1], [3, 1], [4, 1], [4, 3], [5, 2]];
+  var EPARAM_D = [3, 4, 5];
 
   function genEasyRound(level, rnd) {
     var pool = ['product', 'paren', 'sqrt', 'square', 'double'];
@@ -842,20 +845,21 @@
       };
     }
 
-    var pp = pick(EPARAM, rnd), EA = pp[0], EB = pp[1];
+    /* 중근 조건: x² − 2d x + k = 0 → D = 4d² − 4k = 0 → k = d² */
+    var dE = pick(EPARAM_D, rnd), bE = 2 * dE, kE = dE * dE;
     return {
-      q: 'x² − ' + (EA + EB) + 'x + k = 0 이 중근',
+      q: 'x² − ' + bE + 'x + k = 0 이 중근',
       ask: '중근이면 문이 몇 개? 그다음 k를 찾으세요',
       steps: [
         sig({ answer: 1, code: 'discriminant-zero', note: 'D=0이면 문 하나(중근).' }),
         run({
           doors: 1,
           runners: [
-            { v: 'k = ' + (EA * EB), ok: true, opens: 1 },
-            { v: 'k = ' + (EA + EB), code: 'discriminant-param', note: 'D = ' + (EA + EB) + '² − 4k = 0 → k = ' + (EA * EB) + '이에요.' },
-            { v: 'k = ' + (2 * EA + EB), code: 'discriminant-param', note: 'D = ' + (EA + EB) + '² − 4k = 0 → k = ' + (EA * EB) + '이에요.' }
+            { v: 'k = ' + kE, ok: true, opens: 1 },
+            { v: 'k = ' + bE, code: 'discriminant-param', note: 'D = ' + bE + '² − 4k = 0 → 4k = ' + (bE * bE) + ' → k = ' + kE + '이에요.' },
+            { v: 'k = ' + dE, code: 'discriminant-param', note: 'D = ' + bE + '² − 4k = 0 → k = ' + kE + '이에요. 중근의 값과 k를 헷갈리지 마세요.' }
           ],
-          note: 'D = ' + (EA + EB) + '² − 4k = 0 → k = ' + (EA * EB) + '.',
+          note: 'D = ' + bE + '² − 4k = 0 → k = ' + kE + '.',
           hint: 'D를 0으로 놓고 k를 풀어요.'
         })
       ]
@@ -976,20 +980,21 @@
       };
     }
 
-    var pp = pick(NEG, rnd), A = pp[0], B = pp[1];
+    /* 중근 조건: x² − 2d x + k = 0 → D = 4d² − 4k = 0 → k = d² */
+    var dN = pick(PARAM_D, rnd), bN = 2 * dN, kN = dN * dN;
     return {
-      q: 'x² − ' + (A + B) + 'x + k = 0 이 중근',
+      q: 'x² − ' + bN + 'x + k = 0 이 중근',
       ask: '중근이면 문이 몇 개? 그다음 k를 찾으세요',
       steps: [
         sig({ answer: 1, code: 'discriminant-zero', note: 'D=0이면 문 하나(중근).' }),
         run({
           doors: 1,
           runners: [
-            { v: 'k = ' + (A * B), ok: true, opens: 1 },
-            { v: 'k = ' + (A + B), code: 'discriminant-param' },
-            { v: 'k = ' + (2 * A * B), code: 'discriminant-param' }
+            { v: 'k = ' + kN, ok: true, opens: 1 },
+            { v: 'k = ' + bN, code: 'discriminant-param' },
+            { v: 'k = ' + dN, code: 'discriminant-param' }
           ],
-          note: 'D = ' + (A + B) + '² − 4k = 0 → k = ' + (A * B) + '.',
+          note: 'D = ' + bN + '² − 4k = 0 → k = ' + kN + '.',
           hint: 'D를 0으로 놓고 k를 풀어요.'
         })
       ]

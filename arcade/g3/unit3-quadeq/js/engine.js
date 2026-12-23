@@ -302,7 +302,7 @@
       score: (mode === 'campaign' && run && run.carry) ? run.carry : 0,
       scoreBase: (mode === 'campaign' && run && run.carry) ? run.carry : 0,
       combo: 0, maxCombo: 0, feverT: 0,
-      solved: 0, totalRounds: mode === 'campaign' ? st.rounds.length : 0,
+      solved: 0, asked: 0, totalRounds: mode === 'campaign' ? st.rounds.length : 0,
       shake: 0, flash: 0, flashColor: '#ffd166',
       sub: { phase: 'run', wrongs: 0, doneT: 0, closed: false },
       stageStats: { attempts: 0, correct: 0, firstTry: 0, total: 0, misses: {} },
@@ -405,6 +405,8 @@
     S.sub.ok = false;
     S.hit = [];
     S.texts = []; S.sparks = [];
+    /* 앞 스텝의 피드백 카드(신호등 결과 등)가 새 스텝의 게이트를 덮은 채 남지 않게 */
+    hideFeed();
 
     if (S.step.type === 'run') {
       S.runners = shuffle(S.step.runners).map(function (r, i) {
@@ -720,7 +722,10 @@
   function roundSolved(ok, delay) {
     if (!S || S.sub.closed) return;
     S.sub.closed = true;
-    S.solved++;
+    S.asked++;
+    /* '통과한 게이트'는 맞혀서 넘어간 라운드만 센다 — 두 번 틀려 정답이 공개된 라운드(ok=false)는
+       시도·오답에는 남지만 통과 수에 넣지 않는다(리포트의 run.correct와 같은 수). */
+    if (ok) S.solved++;
     var st = S.stageStats;
     st.total++;
     if (run) run.total++;
@@ -760,7 +765,7 @@
   }
 
   function revealRun() {
-    if (!S || S.sub.phase !== 'run') return;
+    if (!S || S.phase !== 'run' || S.sub.phase !== 'run') return;
     S.runners.forEach(function (r) { if (r.ok && r.state !== 'pass') { r.state = 'pass'; } });
     S.doorsOpen = S.doorsNeeded;
     S.doorAnim = [S.doorsNeeded > 0 ? 1 : 0, S.doorsNeeded > 1 ? 1 : 0];
@@ -769,7 +774,7 @@
   }
 
   function revealSignal() {
-    if (!S || S.sub.phase !== 'run') return;
+    if (!S || S.phase !== 'run' || S.sub.phase !== 'run') return;
     var ans = S.step.answer;
     S.signalChosen = true;
     S.signalPending = false;
@@ -1184,7 +1189,7 @@
     el.side_guide_stage.textContent = (mode === 'campaign' ? st.badge + ' ' + st.name : stageName());
     var round = S.round;
     el.side_guide.innerHTML =
-      '<div class="pk-kv"><span>문항</span><b>' + (mode === 'campaign' ? (S.roundIdx + 1) + '/' + S.totalRounds : S.solved + 1) + '</b></div>' +
+      '<div class="pk-kv"><span>문항</span><b>' + (mode === 'campaign' ? (S.roundIdx + 1) + '/' + S.totalRounds : S.asked + 1) + '</b></div>' +
       '<div class="pk-kv"><span>스텝</span><b>' + (S.stepIdx + 1) + '/' + (round ? round.steps.length : 1) + '</b></div>' +
       '<div class="pk-kv"><span>문</span><b>' + S.doorsOpen + '/' + (S.step && S.step.type === 'signal' && S.signalPending ? 2 : S.doorsNeeded) + '</b></div>';
     var prog = '';
@@ -1360,7 +1365,9 @@
     if (!run.attempts) {
       teacher = '이번 판에는 게이트를 통과하지 못했어요. <b>해를 대입해 0이 되는지</b>부터 다시 짚어 주세요.';
     } else if (misses.length) {
-      teacher = '오늘은 <b>' + esc(misses[0].label) + '</b> 하나만 다시 짚어 주세요. ' + esc((D.CODES[misses[0].code] || {}).note || '');
+      /* 코드별로 준비한 교사 한 줄(CODES.line)을 그대로 쓴다 — '해를 판정 하나만'처럼 조사가 어색해지지 않게 */
+      var c0 = D.CODES[misses[0].code] || {};
+      teacher = c0.line || ('오늘은 <b>' + esc(misses[0].label) + '</b> 하나만 다시 짚어 주세요. ' + esc(c0.note || ''));
     } else {
       teacher = '모든 게이트를 한 번에 통과했어요. <b>판별식이 해의 개수를 정하는 까닭</b>을 학생이 직접 설명하게 해 보세요.';
     }
@@ -1513,7 +1520,7 @@
         '<div class="rec-card rec-wide"><h4>🚨 누적 오개념</h4>' +
           (top.length ? '<div class="rec-miss">' + top.map(function (k) {
             var c = D.CODES[k] || { label: k };
-            return '<div><b>' + k + '</b><span>' + esc(c.label) + '</span><em>' + m[k] + '회</em></div>';
+            return '<div><b>' + esc(c.label) + '</b><em>' + m[k] + '회</em></div>';
           }).join('') + '</div>' : '<p>아직 쌓인 오개념이 없어요. 한 판 끝내면 여기에 기록됩니다.</p>') +
         '</div>' +
         '<div class="rec-card rec-wide"><h4>🎮 플레이</h4><p>이 기기에서 ' + (save.plays || 0) + '판 플레이 · ' +
@@ -1658,16 +1665,28 @@
         if (k === 'Enter') { e.preventDefault(); closePause(); }
         return;
       }
+      /* 화면 안의 버튼·링크에 포커스가 있으면 Enter는 그 버튼의 기본 클릭에 맡긴다
+         (난이도 칩·모드 카드·나가기 버튼을 Enter로 눌렀을 때 다른 화면으로 새지 않게) */
+      var aeT = document.activeElement;
+      var focusedBtn = !!(aeT && aeT !== document.body && aeT.closest && aeT.closest('.screen.on') &&
+        aeT.matches && aeT.matches('button, a[href], input, select, textarea, [role="radio"]'));
       if (screen === 'title' && k === 'Enter') {
-        var aeT = document.activeElement;
-        if (aeT && aeT.closest && aeT.closest('#diff-pick')) return; /* 칩에 포커스가 있으면 기본 클릭으로 단계 변경 */
+        if (focusedBtn) return;
         e.preventDefault(); SFX.unlock();
         openIntro(startIdx());
         return;
       }
       if (screen === 'intro' && k === 'Enter') {
+        if (focusedBtn) return;
         e.preventDefault(); SFX.unlock();
         newRun('campaign', parseInt(el.btn_intro_go.dataset.idx, 10) || 0);
+        return;
+      }
+      /* 클리어 화면에서도 Enter로 다음 스테이지(마지막이면 리포트)로 이어 간다 */
+      if (screen === 'clear' && k === 'Enter') {
+        if (focusedBtn) return;
+        e.preventDefault(); SFX.unlock();
+        if (el.btn_clear_next) el.btn_clear_next.click();
         return;
       }
       if (screen !== 'play' || !S || S.paused || !S.step || S.sub.phase !== 'run') return;
@@ -1878,7 +1897,7 @@
       return {
         screen: screen, mode: mode, tier: tier, stage: S.stageIdx, round: S.roundIdx, stepIdx: S.stepIdx,
         kind: S.step ? S.step.type : '', q: S.round ? S.round.q : '',
-        solved: S.solved, total: S.totalRounds, energy: S.energy, maxEnergy: S.maxEnergy,
+        solved: S.solved, asked: S.asked, total: S.totalRounds, energy: S.energy, maxEnergy: S.maxEnergy,
         misses: run ? run.misses : {},
         score: S.score, combo: S.combo, timeLeft: +S.timeLeft.toFixed(2), clock: S.clock,
         phase: S.sub ? S.sub.phase : '', paused: S.paused, wrongs: S.sub ? S.sub.wrongs : 0,

@@ -781,8 +781,8 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .rec-bar .v{flex:0 0 auto;font-family:var(--mono);font-size:11px;color:var(--pk-dim)}
 .rec-miss{display:grid;grid-template-columns:1fr;gap:7px}
 .rec-miss div{display:flex;align-items:baseline;gap:8px;background:#fff8f9;border:1.5px solid #ffe3e8;border-radius:12px;padding:7px 10px;font-size:11.5px;color:var(--pk-soft)}
-.rec-miss b{color:#c23a55;font-family:var(--mono);font-size:11px}
-.rec-miss em{font-style:normal;margin-left:auto;color:var(--pk-dim);font-size:11px}
+.rec-miss b{color:var(--pk-ink);font-size:12.5px;font-weight:800;letter-spacing:-.01em}
+.rec-miss em{font-style:normal;margin-left:auto;color:#c23a55;font-weight:800;font-size:11px;white-space:nowrap}
 .records-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 
 /* 타이틀 모드 카드 2열 유지 (360×740 무스크롤) --------------------------------- */

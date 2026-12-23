@@ -2503,15 +2503,18 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 
 /* 실플레이 1회 개선 (2026-12-22) — 390×844 실측에서 44px 미만으로 남은 것들
    · 모달 닫기 × 34 · 겹쳐 보기 26 · 엔딩 건너뛰기 34 · 수학 정리 요약 20
-   · 설정 밝기 버튼 30 · 음량 슬라이더 16 · 암호 보기 24 · 암호 입력칸 35 */
-@media (max-width: 720px) {
+   · 설정 밝기 버튼 30 · 음량 슬라이더 16 · 암호 보기 24 · 암호 입력칸 35
+   자정 2회차 (2026-12-24) — 390px 밖 화면도 손가락으로 누르는 기기(hover: none:
+   가로 휴대폰 844×390·태블릿 768×1024·1024×768)까지 같은 44px 하한을 적용하고
+   설정 소리 토글 폭(42)을 44로 넓힌다. */
+@media (max-width: 720px), (hover: none) {
   .close-x { width: 44px; height: 44px; right: 6px; top: 6px; font-size: 26px; }
   .scatter-board { padding-bottom: 54px; }   /* 44px '겹쳐 보기' 버튼이 눈금을 가리지 않게 */
   .overlay-btn { min-height: 44px; padding: 10px 12px; }
   .end-skip { min-height: 44px; padding: 12px 16px; }
   .recap summary { min-height: 44px; display: flex; align-items: center; }
   .seg button { min-height: 44px; }
-  .settings-row .toggle { min-height: 44px; }
+  .settings-row .toggle { min-width: 44px; min-height: 44px; }
   .settings-row input[type="range"] { height: 44px; }
   .mini-code { min-height: 44px; }
   .big-field input { min-height: 44px; }

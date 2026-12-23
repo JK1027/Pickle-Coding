@@ -173,16 +173,21 @@
     const tryFocus = (tries = 0) => {
       if (!focusable || !focusable.isConnected || !m.classList.contains("open")) return;
       if (document.activeElement === focusable) return;
+      /* 이미 모달 안 다른 칸에 있으면 그대로 둔다 */
+      if (m.contains(document.activeElement)) return;
       const ready = focusable.getClientRects().length > 0 && getComputedStyle(focusable).visibility !== "hidden";
       if (ready) { try { focusable.focus({ preventScroll: true }); } catch (e) { try { focusable.focus(); } catch (e2) {} } }
-      if (document.activeElement !== focusable && tries < 8) setTimeout(() => tryFocus(tries + 1), 60);
+      if (!m.contains(document.activeElement) && tries < 8) setTimeout(() => tryFocus(tries + 1), 60);
     };
-    if (focusable) setTimeout(() => tryFocus(0), 90);
+    /* 탭을 떠났다 돌아왔을 때 초점이 모달 밖으로 풀리면 다시 들이도록 이 함수를 모달에 남겨 둔다 */
+    if (focusable) { m._tryFocus = tryFocus; setTimeout(() => tryFocus(0), 90); }
+    else m._tryFocus = null;
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
     if (!el || !el.classList.contains("open")) return;
     el.classList.remove("open");
+    el._tryFocus = null;
     if (el.id === "puzzleModal") {
       /* 퍼즐을 닫았으면 예약된 연속 오답 잠금·단계 타이머도 취소한다 —
          닫은 사이에 잠금이 뒤늦게 뜨거나 닫힌 판이 저절로 끝나지 않게 */
@@ -875,7 +880,12 @@
         if (o === it) return;
         others.push({ x: o.x - o.w / 2, y: o.y - o.h / 2, w: o.w, h: o.h });
       });
-      const tagObsAll = tagObs.concat(others);
+      /* 라벨은 보이는 순간 아래로 2px 내려가 그려지므로(transform translateY(2px))
+         장애물 경계에 정확히 닿는 자리는 실제 화면에서 2px 파고든다 — 네 자리를 견줄 때
+         4px 여유를 두고 재고, 여유까지 겹치면 그 자리를 피한다 */
+      const PAD = 4;
+      const padR = (r) => ({ x: r.x - PAD, y: r.y - PAD, w: r.w + PAD * 2, h: r.h + PAD * 2 });
+      const tagObsAll = tagObs.map(padR).concat(others.map(padR));
       const marks = ["tag-up", "tag-right", "tag-left"];
       const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
       const area = (r) => {
@@ -5473,13 +5483,36 @@
       Sound.setSfx(state.sfx);
       syncTitleControls(); Sound.sfx.click(); save();
     });
-    $("startBtn").addEventListener("click", () => {
+    const beginStage1Start = () => {
       const name = ($("playerName").value || "").trim();
       state.name = name || "이름 없는 기록자";
       Sound.unlockAudio();
       applySound();
       startStage(1);
+    };
+    const stage1Partial = () => {
+      const p1 = prog(1);
+      if (stageComplete(1)) return false;
+      return Object.keys(p1.solved).length > 0 || (p1.room || 0) > 0 || Object.keys(p1.found).length > 0;
+    };
+    $("startBtn").addEventListener("click", () => {
+      /* 1단계를 하다 만 기록이 남아 있으면 한 번 더 확인 — 큰 버튼을 잘못 눌러 이어하기 기록이 지워지지 않게 */
+      if (stage1Partial()) {
+        const p1 = prog(1);
+        const sd1 = GAME.stages[1];
+        const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
+        const typed = ($("playerName").value || "").trim() || state.name || "이름 없는 기록자";
+        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${typed} · 자물쇠 ${solvedCount(1)}/${lockRooms(1).length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        /* 첫 초점은 '새로 시작'이 아니라 '이어하기' — 열리자마자 Enter·키 반복이 '새로 시작'에 닿지 않게 */
+        openModal("restartModal", $("restartContinueBtn"));
+        try { $("startBtn").blur(); } catch (e) {}
+        $("restartContinueBtn").focus({ preventScroll: true });
+        return;
+      }
+      beginStage1Start();
     });
+    $("restartContinueBtn").addEventListener("click", () => { closeModal("restartModal"); continueGame(); });
+    $("restartNewBtn").addEventListener("click", () => { closeModal("restartModal"); beginStage1Start(); });
     $("continueBtn").addEventListener("click", continueGame);
     $("stage2Btn").addEventListener("click", openStage2);
     $("playerName").addEventListener("keydown", (e) => {
@@ -5535,7 +5568,9 @@
           if (left <= 0) { clearInterval(resetTick); resetArmed = false; $("resetBtn").textContent = "진행 기록 지우기"; return; }
           paint();
         }, 1000);
-        resetTimer = setTimeout(() => { clearInterval(resetTick); }, wait * 1000);
+        /* 9초가 지나면 예약을 확실히 푼다 — 인터벌만 멈추고 armed·문구가 남아
+           한참 뒤 한 번 누를 때 기록이 지워지는 경합을 막는다 */
+        resetTimer = setTimeout(() => { disarmReset(); }, wait * 1000);
         return;
       }
       clearInterval(resetTick);
@@ -5543,6 +5578,11 @@
       clearSave();
       resetArmed = false;
       location.reload();
+    });
+    /* 초기화 버튼에 초점을 둔 채 Enter·Space를 누르고 있으면 키 반복으로 확인 클릭까지 들어가
+       진행 기록이 지워질 수 있다 — 반복 키 입력은 막고, 손으로 다시 누를 때만 확인한다 */
+    $("resetBtn").addEventListener("keydown", (e) => {
+      if ((e.key === "Enter" || e.key === " ") && e.repeat) e.preventDefault();
     });
 
     $("explainClose").addEventListener("click", () => closeModal("explainModal"));
@@ -5633,8 +5673,9 @@
         const c = e.target.closest("[data-close]");
         if (c) { closeModal(m); return; }
         /* 퍼즐 시트는 바깥(어두운 배경)을 잘못 눌러도 닫지 않는다 — 쓰던 입력이 통째로 사라지지 않게.
-           닫기는 × 버튼·Esc로만 */
-        if (e.target === m && m.id !== "puzzleModal") closeModal(m);
+           해설 시트도 읽던 글을 잘못 눌러 닫지 않게 바깥 클릭으로는 닫지 않는다(확인·Esc로만).
+           닫기는 ×·확인·Esc로만 */
+        if (e.target === m && m.id !== "puzzleModal" && m.id !== "explainModal") closeModal(m);
       });
     });
 
@@ -5744,7 +5785,12 @@
     window.addEventListener("pagehide", leave);
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") leave();
-      else if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+      else {
+        if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+        /* 탭으로 돌아왔을 때 열려 있는 모달 밖으로 초점이 풀렸으면(휴대폰 앱 전환 등) 모달 안으로 다시 들인다 */
+        const open = document.querySelector(".modal.open");
+        if (open && open._tryFocus && !open.contains(document.activeElement)) setTimeout(() => open._tryFocus(0), 60);
+      }
     });
     let rzTimer = 0;
     const onResize = () => {
@@ -5754,6 +5800,13 @@
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+    /* 웹폰트가 늦게 바뀌면 라벨 폭이 달라져 방금 고른 자리가 어긋날 수 있다 —
+       폰트 준비가 끝나면 한 번 더 배치해 라벨이 서로·UI에 겹치지 않게 한다 */
+    if (document.fonts) {
+      const redo = () => { if ($("screen-game").classList.contains("active")) relayout(); };
+      if (document.fonts.ready) document.fonts.ready.then(redo);
+      if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", redo);
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

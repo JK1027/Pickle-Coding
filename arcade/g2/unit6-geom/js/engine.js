@@ -43,6 +43,11 @@
   var view = { w: 360, h: 620, dpr: 1, tall: true };
   var B = { x: 0, y: 0, w: 360, h: 620 };
   var lastTs = 0;
+  var navAt = 0;   /* 화면이 바뀐 시각 — 전환 직후 Enter 연타로 답이 제출되지 않게 */
+  /* 60초 타임어택 시작 유예 — 스테이지 배너(1.9초)가 캔버스를 덮는 동안 시계가 흘러
+     플레이어가 읽기도 전에 1.5초 남짓을 잃던 문제를 막는다. 형제 단원과 같은 1.55초
+     (모션 줄이기 0.95초). limitT는 -TA_GRACE에서 시작해 0이 될 때부터 60초가 줄어든다. */
+  var TA_GRACE = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 0.95 : 1.55;
 
   /* ------------------------------------------------------------------ save
      1단계(쉬움)와 2단계(도전)의 진행(stage·cleared)·최고 점수·스테이지별 최고는
@@ -189,6 +194,7 @@
   /* --------------------------------------------------------------- 화면 전환 */
   function show(name) {
     screen = name;
+    navAt = now();
     var list = document.querySelectorAll('.screen');
     for (var i = 0; i < list.length; i++) {
       list[i].classList.toggle('on', list[i].getAttribute('data-screen') === name);
@@ -292,7 +298,7 @@
     run = {
       mode: m, startAt: now(), pauseMs: 0, pauseStart: 0, stages: [], misses: {},
       attempts: 0, correct: 0, firstTry: 0, total: 0, cleared: false, carry: 0, elapsedMs: 0,
-      solvedBefore: 0
+      solvedBefore: 0, newRecord: false
     };
     save.plays = (save.plays || 0) + 1;
     writeSave();
@@ -325,7 +331,7 @@
       shake: 0, flash: 0, flashColor: '#ffd166',
       sub: { phase: 'run', wrongs: 0, doneT: 0 },
       stageStats: { attempts: 0, correct: 0, firstTry: 0, total: 0, misses: {} },
-      timeLeft: 0, clock: 0, limitT: 0, readyT: 0,
+      timeLeft: 0, clock: 0, limitT: mode === 'timeattack' ? -TA_GRACE : 0, readyT: 0,
       dust: [], notes: [], hit: [], pins: [], optBoxes: [],
       sel: { pick: -1, phase: 'idle', animT: 0, anim: 0, foldT: 0, morphT: 0 },
       pickPin: '', keyIdx: 0,
@@ -342,6 +348,11 @@
     else nextGenerated();
     showBanner();
     SFX.play(S.boss ? 'bossSpawn' : 'start');
+    if (mode === 'timeattack') {
+      /* 시작 유예(1.55초)는 플레이 시간에도 넣지 않는다 — 리포트 '걸린 시간'이 60초로 남게 */
+      if (run) run.startAt = now() + Math.round(TA_GRACE * 1000);
+      toast('⏱ 60초 타임어택 — 오답 1회 −30점');
+    }
   }
 
   function curStage() { var list = stageList(); return list[S ? S.stageIdx : 0] || list[0]; }
@@ -741,7 +752,7 @@
     A.drawBoard(ctx, B, {});
     var L = A.layout(B, view.tall, S.step ? S.step.type : 'fold');
     A.deckHeader(ctx, B, 'GEOMETRY WORKSHOP · UNIT 6', mode === 'timeattack'
-      ? Math.ceil(Math.max(0, 60 - S.limitT)) + 's' : Math.ceil(Math.max(0, S.timeLeft)) + 's');
+      ? Math.ceil(Math.max(0, Math.min(60, 60 - S.limitT))) + 's' : Math.ceil(Math.max(0, S.timeLeft)) + 's');
 
     A.drawShelter(ctx, L.shelter, {
       braces: S.braces, total: S.bracesTotal, t: t, hit: S.nailT, sag: S.sag,
@@ -818,6 +829,7 @@
     el.hud_badge.textContent = stageBadge();
     el.hud_name.textContent = stageName();
     if (el.hud_time) el.hud_time.classList.add('on');
+    syncClockText();
     el.hud_dots.innerHTML = stageList().map(function (s, i) {
       var on = mode === 'campaign' && i <= S.stageIdx;
       return '<i class="' + (on ? 'on' : '') + '"></i>';
@@ -827,6 +839,19 @@
     if (el.hud_score) el.hud_score.textContent = S.score;
     renderHearts();
     syncTimer();
+  }
+  /* HUD 시계 글자 — 스테이지가 시작될 때 바로 맞춘다(초기 HTML '16'이 잠깐 보이던 깜빡임 방지).
+     타임어택은 시작 유예 동안 60초로 고정하고 60 아래로만 내려가게 한다. */
+  function syncClockText() {
+    if (!S || !el.hud_time) return;
+    if (mode === 'timeattack') {
+      var left = Math.max(0, Math.min(60, 60 - S.limitT));
+      el.hud_time.textContent = Math.ceil(left) + '초';
+      el.hud_time.classList.toggle('hot', left < 11);
+    } else {
+      el.hud_time.textContent = Math.ceil(Math.max(0, S.timeLeft)) + '초';
+      el.hud_time.classList.toggle('hot', S.timeLeft < 3.2);
+    }
   }
   function syncTimer() {
     if (!S || !el.timerfill) return;
@@ -1011,12 +1036,16 @@
     var acc = run.attempts ? run.correct / run.attempts : 0;
     var grade = gradeOf(acc, S.score);
     if (mode === 'timeattack') {
-      if (S.score > (save.ta.score || 0) || S.solved > (save.ta.solved || 0)) {
-        save.ta = { score: Math.max(S.score, save.ta.score || 0), grade: grade, accuracy: acc, solved: Math.max(S.solved, save.ta.solved || 0) };
+      /* 동점은 신기록이 아니다 — 점수가 엄격히 높을 때만 기록을 갈아 끼운다.
+         (종전에는 solved가 높기만 해도 덮어써, 낮은 점수·낮은 등급이 남는 일이 있었다) */
+      if (S.score > (save.ta.score || 0)) {
+        save.ta = { score: S.score, grade: grade, accuracy: acc, solved: Math.max(S.solved, save.ta.solved || 0) };
+        run.newRecord = S.score > 0;
       }
     } else if (mode === 'endless') {
-      if (S.score > (save.endless.score || 0) || S.solved > (save.endless.solved || 0)) {
-        save.endless = { score: Math.max(S.score, save.endless.score || 0), solved: Math.max(S.solved, save.endless.solved || 0) };
+      if (S.score > (save.endless.score || 0)) {
+        save.endless = { score: S.score, solved: Math.max(S.solved, save.endless.solved || 0) };
+        run.newRecord = S.score > 0;
       }
     } else if (mode === 'challenge') {
       if (S.solved > (save.challenge.solved || 0) || S.score > (save.challenge.score || 0)) {
@@ -1024,6 +1053,7 @@
           score: Math.max(S.score, save.challenge.score || 0),
           solved: Math.max(S.solved, save.challenge.solved || 0)
         };
+        run.newRecord = (S.solved > 0 || S.score > 0);
       }
     }
     writeFinalBest();
@@ -1051,6 +1081,7 @@
       var cb = curBest();
       if (run.mode === 'campaign' && score > (cb.score || 0)) {
         save.bestLv[lvKey()] = { score: score, grade: gradeOf(acc, score), accuracy: acc };
+        run.newRecord = true;
       }
       run.bestSaved = true;
     }
@@ -1115,7 +1146,7 @@
     });
     var score = S ? S.score : 0;
     var modeBest = bestOf(run.mode);
-    var isNew = modeBest === score && score > 0;
+    var isNew = !!run.newRecord && score > 0;   /* 동점은 신기록이 아니다 */
     el.report_cert.innerHTML =
       '<div class="cert">' +
       (isNew ? '<span class="cert-new">NEW BEST</span>' : '') +
@@ -1229,7 +1260,7 @@
       '<div class="rec-card rec-wide"><h4>🚨 누적 오개념</h4>' +
       (top.length ? '<div class="rec-miss">' + top.map(function (k) {
         var c = D.CODES[k] || { label: k };
-        return '<div><b>' + k + '</b><span>' + esc(c.label) + '</span><em>' + m[k] + '회</em></div>';
+        return '<div><b>' + esc(c.label) + '</b><em>' + m[k] + '회</em></div>';
       }).join('') + '</div>' : '<p>아직 쌓인 오개념이 없어요. 한 판 끝내면 여기에 기록됩니다.</p>') +
       '</div>' +
       '<div class="rec-card rec-wide"><h4>🎮 플레이</h4><p>이 기기에서 ' + (save.plays || 0) + '판 플레이 · ' +
@@ -1371,37 +1402,49 @@
     }
     document.addEventListener('keydown', function (e) {
       var k = e.key, lk = k.toLowerCase();
+      if (e.repeat && (k === 'Enter' || k === ' ')) { e.preventDefault(); return; }   /* Enter 연타로 답이 제출되지 않게 */
       if (lk === 'm') { toggleSound(); return; }
+      /* 도움말 모달이 열려 있으면 다른 화면 키를 먹지 않는다 — 모달을 닫는 Esc·Enter·Space만 받는다 */
+      if (el.help && el.help.classList.contains('on')) {
+        if (k === 'Escape' || k === 'Enter' || k === ' ') { e.preventDefault(); el.help.classList.remove('on'); }
+        return;
+      }
       if (k === 'Escape') {
         if (screen === 'play') { if (S && S.paused) closePause(); else openPause(); return; }
         if (screen === 'intro') { show('title'); return; }
-        if (el.help.classList.contains('on')) { el.help.classList.remove('on'); return; }
         if (screen === 'records') { show('title'); return; }
         return;
       }
       if (el.pause.classList.contains('on')) {
-        if (k === 'Enter' && !e.repeat) { e.preventDefault(); closePause(); }
+        if (k === 'Enter' || k === ' ') { e.preventDefault(); closePause(); }
         return;
       }
       if (screen === 'title' && k === 'Enter') {
         var aeT = document.activeElement;
         if (aeT && aeT.closest && aeT.closest('#diff-pick')) return; /* 칩에 포커스가 있으면 기본 클릭으로 단계 변경 */
-        e.preventDefault(); if (e.repeat) return; /* Enter를 누르고 있어도 화면이 연달아 넘어가지 않게 */
+        e.preventDefault();
         SFX.unlock();
         openIntro(startIdx());
         return;
       }
       if (screen === 'intro' && k === 'Enter') {
-        e.preventDefault(); if (e.repeat) return;
+        e.preventDefault();
         newRun('campaign', parseInt(el.btn_intro_go.dataset.idx, 10) || 0);
         return;
       }
+      if (screen === 'clear' && (k === 'Enter' || k === ' ') && now() - navAt >= 320) {
+        e.preventDefault();
+        el.btn_clear_next.click();
+        return;
+      }
       if (screen !== 'play' || !S || S.paused || !S.step || S.sub.phase !== 'run') return;
+      if (now() - navAt < 320) { if (k === 'Enter' || k === ' ') e.preventDefault(); return; }   /* 화면 전환 직후의 Enter 연타 무시 */
+      if (S.readyT > 0) return;   /* 문제가 준비되기 전 키 입력은 받지 않는다 */
       if (k === 'ArrowLeft' || k === 'ArrowUp') { e.preventDefault(); moveFocus(-1); return; }
       if (k === 'ArrowRight' || k === 'ArrowDown') { e.preventDefault(); moveFocus(1); return; }
-      if (k === 'Enter' || k === ' ') { e.preventDefault(); if (e.repeat) return; confirmFocus(); return; }
+      if (k === 'Enter' || k === ' ') { e.preventDefault(); confirmFocus(); return; }
       if (k >= '1' && k <= '9') {
-        e.preventDefault(); if (e.repeat) return;
+        e.preventDefault();
         var i = parseInt(k, 10) - 1;
         if (S.step.type === 'compass') {
           var sp = (S.step.spots || [])[i];
@@ -1444,16 +1487,7 @@
   function syncHudLight() {
     hudTick++;
     if (hudTick % 10 !== 0 || !S) return;
-    if (el.hud_time) {
-      if (mode === 'timeattack') {
-        var left = Math.max(0, 60 - S.limitT);
-        el.hud_time.textContent = Math.ceil(left) + '초';
-        el.hud_time.classList.toggle('hot', left < 11);
-      } else {
-        el.hud_time.textContent = Math.ceil(Math.max(0, S.timeLeft)) + '초';
-        el.hud_time.classList.toggle('hot', S.timeLeft < 3.2);
-      }
-    }
+    syncClockText();
     /* 6Hz 갱신은 글자만 바꾼다 — hud-dots·하트 innerHTML은 syncHud(판정 때)가 맡는다 */
     if (el.hud_score) el.hud_score.textContent = S.score;
     if (el.res_combo) el.res_combo.textContent = S.combo;

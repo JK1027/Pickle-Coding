@@ -867,8 +867,13 @@
       ctx.restore();
     }
 
-    /* 부품 설명 — st.hideCap 이면 숨긴다(정답을 직접 묻는 문항용) */
+    /* 부품 설명 — st.hideCap 이면 숨긴다(정답을 직접 묻는 문항용).
+       정답을 맞히기 전에는 주어진 부품만 적고(RHA·RHS 이름과 결론 규칙은 감춘다),
+       맞힌 뒤(ok·정답 확인)에 합동 이름과 규칙 한 줄을 함께 보여 준다.
+       종전에는 첫 스텝부터 '빗변 + 한 예각 (RHA) / … → RHA 합동'이 적혀 있어
+       합동 조건을 고르는 문항의 답이 그림 아래에 그대로 노출됐다. */
     var cap = parts === 'hyp-angle' ? '빗변 + 한 예각 (RHA)' : (parts === 'hyp-side' ? '빗변 + 한 변 (RHS)' : '빗변 + 한 변 + 그 변이 아닌 각');
+    var capIdle = parts === 'hyp-angle' ? '빗변 + 한 예각' : (parts === 'hyp-side' ? '빗변 + 한 변' : '빗변 + 한 변 + 그 변이 아닌 각');
     var rule = parts === 'hyp-angle' ? '직각 · 빗변 · 예각 → RHA 합동'
       : (parts === 'hyp-side' ? '직각 · 빗변 · 한 변 → RHS 합동' : '끼인각이 아니면 두 가지로 갈라져 합동이 아님');
     /* 캡션 두 줄 — 그림 영역 밖으로 넘치지 않게 위로 끌어올린다 */
@@ -879,10 +884,13 @@
     var capOver = (ruleY + ruleH * 0.55) - (r.y + r.h - 1);
     if (capOver > 0) { capY -= capOver; ruleY -= capOver; }
     if (!st.hideCap) {
-      mtx(ctx, cap, bx + bw * 0.5, capY, capH,
+      var solved = phase === 'ok';
+      mtx(ctx, solved ? cap : capIdle, bx + bw * 0.5, capY, capH,
         parts === 'hyp-noninc' ? '#c23a55' : '#3a6a86', 800, 'center', bw * 1.3, 7);
-      mtx(ctx, rule, bx + bw * 0.5, ruleY, ruleH,
-        '#7d8da6', 700, 'center', bw * 1.3, 6.5);
+      if (solved) {
+        mtx(ctx, rule, bx + bw * 0.5, ruleY, ruleH,
+          '#7d8da6', 700, 'center', bw * 1.3, 6.5);
+      }
     }
 
     /* SSA — 두 가지 삼각형이 생긴다 */
@@ -1085,6 +1093,15 @@
     return boxes;
   };
 
+  /* 점 p가 삼각형 P 안(변 포함)에 있는지 — 무게중심 좌표의 부호로 판정 */
+  function inTri(p, P) {
+    var d1 = (p.x - P.B.x) * (P.A.y - P.B.y) - (P.A.x - P.B.x) * (p.y - P.B.y);
+    var d2 = (p.x - P.C.x) * (P.B.y - P.C.y) - (P.B.x - P.C.x) * (p.y - P.C.y);
+    var d3 = (p.x - P.A.x) * (P.C.y - P.A.y) - (P.C.x - P.A.x) * (p.y - P.A.y);
+    var neg = (d1 < 0) || (d2 < 0) || (d3 < 0), pos = (d1 > 0) || (d2 > 0) || (d3 > 0);
+    return !(neg && pos);
+  }
+
   function spotPos(key, P, CC, IC, pad) {
     var long = longestSide(P);
     switch (key) {
@@ -1092,8 +1109,16 @@
       case 'vertex-right': return P.B;
       case 'vertex-left': return P.B;
       case 'vertex-a': return P.A;
-      case 'inside': var cen0 = centroid(P); return { x: cen0.x, y: cen0.y - pad.h * 0.10 };
-      case 'outside': return { x: CC.x, y: CC.y }; /* 둔각삼각형의 외심 — 세 꼭짓점에서 같은 거리인 실제 외심 */
+      /* '안쪽 점' 오답 못 — 무게중심 대신 내심 자리에 둔다. 종전에는 빗변 중점(직각삼각형
+         외심)이나 외심과 몇 십 px 안에 붙어 못 영역이 겹쳐 옆 못을 잘못 누르기 쉬웠다. */
+      case 'inside': return { x: IC.x, y: IC.y };
+      /* '바깥 아래' 못 — 둔각삼각형은 외심(CC)이 이미 삼각형 바깥 아래라 그 점이 정답이다.
+         예각삼각형은 외심(CC)이 안쪽이므로, 오답 못은 밑변 아래 바깥에 따로 찍는다.
+         (종전에는 예각삼각형에서도 CC를 그대로 돌려줘 정답 'circum' 못과 같은 자리에
+          겹쳤다 — 정답 못이 오답 못 밑에 깔려 정답을 누를 수 없었다.) */
+      case 'outside':
+        if (!inTri(CC, P)) return { x: CC.x, y: CC.y };
+        return { x: pad.x + pad.w * 0.5, y: P.B.y + pad.h * 0.13 };
       case 'edge': return mid(P.B, P.C);
       case 'circum': return CC;
       case 'incent': return IC;

@@ -1524,7 +1524,15 @@
         'sign-drop': '음수는 괄호째 넣고 부호를 챙겨요',
         'square-sign': '제곱은 괄호 안 부호까지, 괄호 밖 −는 그대로예요',
         'div-sign': '나눗셈 결과의 부호를 챙겨요',
-        'pow-confuse': '제곱은 같은 수를 두 번 곱하는 거예요'
+        'pow-confuse': '제곱은 같은 수를 두 번 곱하는 거예요',
+        'op-mul': '덧셈·뺄셈은 그대로 계산해요',
+        'sub-add': '빼기는 빼는 수를 더하지 말고 그대로 빼요',
+        'mul-div': '나눗셈은 곱하지 말고 그대로 나눠요',
+        'pow-count': '같은 수를 더한 것과 곱한 것은 달라요',
+        'op-swap': '÷ 기호는 그대로 분수로 옮겨요',
+        'extra-coef': '없는 계수는 붙이지 않아요',
+        'sign-lost': '음수 부호를 그대로 남겨요',
+        'concat': '문자 자리에 수를 이어 붙이지 말고 곱해서 계산해요'
       }[code] || '대입한 식을 순서대로 계산해요';
       return exRef + '에 ' + assign + josa(assign, 'eul') + ' 넣은 값은 ' + correct + '예요. 내 답 ' + chosen
         + josa(chosen, 'gwa') + ' 비교해 보세요 — ' + hint + '.';
@@ -5054,11 +5062,16 @@
     if (S && S.fever > 0) {
       ctx.save();
       var pulse = RM ? 0.5 : 0.5 + 0.5 * Math.sin(S.t * 8);
-      var vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.34, W / 2, H / 2, Math.max(W, H) * 0.72);
-      vg.addColorStop(0, 'rgba(255,170,40,0)');
-      vg.addColorStop(1, 'rgba(255,140,30,' + (0.10 + 0.10 * pulse) + ')');
+      var vg = A.cachedGrad(ctx, 'feverVig|' + W + '|' + H, function () {
+        var g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.34, W / 2, H / 2, Math.max(W, H) * 0.72);
+        g.addColorStop(0, 'rgba(255,170,40,0)');
+        g.addColorStop(1, 'rgba(255,140,30,1)');
+        return g;
+      });
+      ctx.globalAlpha = 0.10 + 0.10 * pulse;
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
       ctx.strokeStyle = 'rgba(255,197,61,' + (0.45 + 0.35 * pulse) + ')';
       ctx.lineWidth = 7;
       ctx.strokeRect(3.5, 3.5, W - 7, H - 7);
@@ -5269,11 +5282,13 @@
     /* 전체 온기 — 레벨+진행률이 오를수록 화면이 은은히 따뜻해진다(상시 체감) */
     var warmth = ((lv - 1) + frac) / 4;
     if (warmth > 0.02) {
-      var wg = ctx.createRadialGradient(W / 2, -H * 0.25, H * 0.1, W / 2, -H * 0.25, H * 1.15);
-      wg.addColorStop(0, 'rgba(255,190,80,' + (0.05 + warmth * 0.11).toFixed(3) + ')');
-      wg.addColorStop(1, 'rgba(255,190,80,0)');
-      ctx.fillStyle = wg;
-      ctx.fillRect(0, 0, W, H);
+      var wg = A.cachedGrad(ctx, 'shopWarm|' + W + '|' + H, function () {
+        var g = ctx.createRadialGradient(W / 2, -H * 0.25, H * 0.1, W / 2, -H * 0.25, H * 1.15);
+        g.addColorStop(0, 'rgba(255,190,80,1)');
+        g.addColorStop(1, 'rgba(255,190,80,0)');
+        return g;
+      });
+      ctx.save(); ctx.globalAlpha = 0.05 + warmth * 0.11; ctx.fillStyle = wg; ctx.fillRect(0, 0, W, H); ctx.restore();
     }
 
     /* --- 재료 선반 (Lv.1부터, 오른쪽 위 벽) — 병이 진행률만큼 찬다 --- */
@@ -5354,9 +5369,12 @@
       ctx.translate(dcx, dcy); ctx.scale(sScale, sScale); ctx.translate(-dcx, -dcy);
       A.softShadow(ctx, sx + sw / 2, sy + sh + 4, sw * 0.46, 5, 0.18);
       A.roundRect(ctx, sx, sy, sw, sh, 9);
-      var sg = ctx.createLinearGradient(0, sy, 0, sy + sh);
-      sg.addColorStop(0, lv >= 5 ? '#ffe9a8' : '#fff6dd');
-      sg.addColorStop(1, lv >= 4 ? '#ffd98a' : '#ffe9bd');
+      var sg = A.cachedGrad(ctx, 'shopSign|' + W + '|' + sy.toFixed(1) + '|' + sh.toFixed(1) + '|' + lv, function () {
+        var g = ctx.createLinearGradient(0, sy, 0, sy + sh);
+        g.addColorStop(0, lv >= 5 ? '#ffe9a8' : '#fff6dd');
+        g.addColorStop(1, lv >= 4 ? '#ffd98a' : '#ffe9bd');
+        return g;
+      });
       ctx.fillStyle = sg; ctx.fill();
       ctx.lineWidth = lv >= 4 ? 2.6 : 1.8;
       ctx.strokeStyle = lv >= 4 ? 'rgba(196,141,0,0.85)' : 'rgba(180,130,50,0.55)';
@@ -5397,11 +5415,17 @@
       ctx.save();
       if (lv >= 4) {
         var pulse = RM ? 0.5 : 0.5 + 0.5 * Math.sin(t * 2.6);
-        var og = ctx.createRadialGradient(ov.x, ov.y, ovR * 0.3, ov.x, ov.y, ovR * 1.5);
-        og.addColorStop(0, 'rgba(255,205,80,' + (0.16 + pulse * 0.08).toFixed(3) + ')');
-        og.addColorStop(1, 'rgba(255,205,80,0)');
+        var og = A.cachedGrad(ctx, 'shopOvenGlow|' + ov.x.toFixed(1) + '|' + ov.y.toFixed(1) + '|' + ovR.toFixed(1), function () {
+          var g = ctx.createRadialGradient(ov.x, ov.y, ovR * 0.3, ov.x, ov.y, ovR * 1.5);
+          g.addColorStop(0, 'rgba(255,205,80,1)');
+          g.addColorStop(1, 'rgba(255,205,80,0)');
+          return g;
+        });
+        ctx.save();
+        ctx.globalAlpha = 0.16 + pulse * 0.08;
         ctx.fillStyle = og;
         ctx.beginPath(); ctx.arc(ov.x, ov.y, ovR * 1.5, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
       }
       ctx.strokeStyle = 'rgba(224,163,0,0.85)';
       ctx.lineWidth = lv >= 4 ? 3.2 : 2.4;
@@ -5584,13 +5608,20 @@
     var py = G.chef.y + ch * 0.10 + sadDroop * ch * 0.03;
     ctx.save();
     if (feverOn) { /* 피버 오라 */
-      var aura = ctx.createRadialGradient(px, py - ch * 0.45, ch * 0.08, px, py - ch * 0.45, ch * 0.78);
-      aura.addColorStop(0, 'rgba(255,220,140,' + (RM ? 0.35 : 0.34 + 0.16 * Math.sin(tNow * 9)) + ')');
-      aura.addColorStop(1, 'rgba(255,170,40,0)');
+      var aura = A.cachedGrad(ctx, 'chefAura|' + ch.toFixed(1), function () {
+        var g = ctx.createRadialGradient(0, 0, ch * 0.08, 0, 0, ch * 0.78);
+        g.addColorStop(0, 'rgba(255,220,140,1)');
+        g.addColorStop(1, 'rgba(255,170,40,0)');
+        return g;
+      });
+      ctx.save();
+      ctx.globalAlpha = RM ? 0.35 : 0.34 + 0.16 * Math.sin(tNow * 9);
+      ctx.translate(px, py - ch * 0.45);
       ctx.fillStyle = aura;
       ctx.beginPath();
-      ctx.arc(px, py - ch * 0.45, ch * 0.78, 0, Math.PI * 2);
+      ctx.arc(0, 0, ch * 0.78, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
     }
     A.softShadow(ctx, px, py, cw * 0.30 * (1 - pop * 0.28), ch * 0.045, 0.20);
     /* 공방이 클수록 셰프 발밑 링이 화려해진다 — 성장의 상시 표시 */
@@ -5698,11 +5729,17 @@
     var warn = (!bo.landed && !RM) ? 0.10 : 0; /* 낙하 중엔 더 어둡게 — 예고 */
     var edge = (bo.enraged && !bo.dead ? 0.20 + 0.10 * pulse : 0.15) + warn;
     ctx.save();
-    var vg = ctx.createRadialGradient(W / 2, H * 0.42, Math.min(W, H) * 0.36, W / 2, H * 0.46, Math.max(W, H) * 0.74);
-    vg.addColorStop(0, 'rgba(60,25,95,0)');
-    vg.addColorStop(1, (bo.enraged && !bo.dead ? 'rgba(120,20,55,' : 'rgba(60,25,95,') + (edge * fade).toFixed(3) + ')');
+    var vcol = (bo.enraged && !bo.dead) ? '120,20,55' : '60,25,95';
+    var vg = A.cachedGrad(ctx, 'bossVig|' + W + '|' + H + '|' + vcol, function () {
+      var g = ctx.createRadialGradient(W / 2, H * 0.42, Math.min(W, H) * 0.36, W / 2, H * 0.46, Math.max(W, H) * 0.74);
+      g.addColorStop(0, 'rgba(' + vcol + ',0)');
+      g.addColorStop(1, 'rgba(' + vcol + ',1)');
+      return g;
+    });
+    ctx.globalAlpha = edge * fade;
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1;
     ctx.restore();
   }
 
@@ -5746,13 +5783,19 @@
       A.softShadow(ctx, p.x, p.y + bh * 0.02, bw * 0.34, bh * 0.05, 0.24);
     }
     if (bo.enraged && !bo.dead) { /* 분노 오라 + 퍼져 나가는 링 */
-      var aura = ctx.createRadialGradient(p.x, p.y - bh * 0.45, bh * 0.10, p.x, p.y - bh * 0.45, bh * 0.88);
-      aura.addColorStop(0, 'rgba(255,110,130,' + (RM ? 0.30 : 0.28 + 0.15 * Math.sin(S.t * 7)) + ')');
-      aura.addColorStop(1, 'rgba(200,60,110,0)');
+      var aura = A.cachedGrad(ctx, 'bossAura|' + p.x.toFixed(1) + '|' + p.y.toFixed(1) + '|' + bh.toFixed(1), function () {
+        var g = ctx.createRadialGradient(p.x, p.y - bh * 0.45, bh * 0.10, p.x, p.y - bh * 0.45, bh * 0.88);
+        g.addColorStop(0, 'rgba(255,110,130,1)');
+        g.addColorStop(1, 'rgba(200,60,110,0)');
+        return g;
+      });
+      ctx.save();
+      ctx.globalAlpha = RM ? 0.30 : 0.28 + 0.15 * Math.sin(S.t * 7);
       ctx.fillStyle = aura;
       ctx.beginPath();
       ctx.arc(p.x, p.y - bh * 0.45, bh * 0.88, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
       if (!RM) {
         for (var ri = 0; ri < 2; ri++) {
           var rk = (S.t * 0.55 + ri * 0.5) % 1;
@@ -5837,10 +5880,14 @@
       ctx.fillStyle = 'rgba(30,16,50,0.35)';
       ctx.fill();
       A.roundRect(ctx, 0, 0, plateW, plateH, 12);
-      var pg = ctx.createLinearGradient(0, 0, 0, plateH);
-      if (bo.dead) { pg.addColorStop(0, 'rgba(90,64,20,0.94)'); pg.addColorStop(1, 'rgba(58,40,12,0.94)'); }
-      else if (bo.enraged) { pg.addColorStop(0, 'rgba(94,24,48,0.94)'); pg.addColorStop(1, 'rgba(56,16,40,0.94)'); }
-      else { pg.addColorStop(0, 'rgba(58,32,92,0.94)'); pg.addColorStop(1, 'rgba(38,22,66,0.94)'); }
+      var pstate = bo.dead ? 'dead' : (bo.enraged ? 'enraged' : 'normal');
+      var pg = A.cachedGrad(ctx, 'bossPlate|' + pstate + '|' + plateH.toFixed(1), function () {
+        var g = ctx.createLinearGradient(0, 0, 0, plateH);
+        if (pstate === 'dead') { g.addColorStop(0, 'rgba(90,64,20,0.94)'); g.addColorStop(1, 'rgba(58,40,12,0.94)'); }
+        else if (pstate === 'enraged') { g.addColorStop(0, 'rgba(94,24,48,0.94)'); g.addColorStop(1, 'rgba(56,16,40,0.94)'); }
+        else { g.addColorStop(0, 'rgba(58,32,92,0.94)'); g.addColorStop(1, 'rgba(38,22,66,0.94)'); }
+        return g;
+      });
       ctx.fillStyle = pg;
       ctx.fill();
       ctx.strokeStyle = bo.dead ? '#ffd166' : (lastOne ? 'rgba(255,197,61,' + (RM ? 0.95 : 0.65 + 0.35 * Math.sin(S.t * 8)) + ')'
@@ -5874,9 +5921,13 @@
         ctx.fill();
         if (si < bo.hp) {
           A.roundRect(ctx, sx, segY, segW, segH, 3.5);
-          var sg = ctx.createLinearGradient(sx, segY, sx, segY + segH);
-          if (bo.enraged || inEnrageZone) { sg.addColorStop(0, '#ff9db1'); sg.addColorStop(1, '#e2576f'); }
-          else { sg.addColorStop(0, '#d99bf0'); sg.addColorStop(1, '#8a3ffc'); }
+          var sgm = (bo.enraged || inEnrageZone) ? 'e' : 'n';
+          var sg = A.cachedGrad(ctx, 'bossSeg|' + sgm + '|' + sx.toFixed(1) + '|' + segY.toFixed(1) + '|' + segW.toFixed(1) + '|' + segH.toFixed(1), function () {
+            var g = ctx.createLinearGradient(sx, segY, sx, segY + segH);
+            if (sgm === 'e') { g.addColorStop(0, '#ff9db1'); g.addColorStop(1, '#e2576f'); }
+            else { g.addColorStop(0, '#d99bf0'); g.addColorStop(1, '#8a3ffc'); }
+            return g;
+          });
           ctx.fillStyle = sg;
           ctx.fill();
           ctx.fillStyle = 'rgba(255,255,255,0.35)';
@@ -5924,17 +5975,22 @@
       /* 위험 구역 — 출구 쪽으로 갈수록 붉은(결정 뒤엔 초록) 그라데이션.
          칩보다 먼저 그려 라벨을 가리지 않는다 */
       var dzW = clamp(G.W * 0.20, 64, 150);
-      var dz = ctx.createLinearGradient(0, 0, dzW, 0);
-      if (pickDecidedD) {
-        dz.addColorStop(0, 'rgba(31,157,99,0.14)');
-        dz.addColorStop(1, 'rgba(31,157,99,0)');
-      } else {
+      var dzA = 0.14, dzKey = 'beltDzOk|', dzCol = '31,157,99';
+      if (!pickDecidedD) {
         var breathe = RM ? 1 : 0.85 + 0.15 * Math.sin((S ? S.t : 0) * (4 + 7 * urg));
-        dz.addColorStop(0, 'rgba(226,87,111,' + ((0.06 + 0.18 * urg) * breathe).toFixed(3) + ')');
-        dz.addColorStop(1, 'rgba(226,87,111,0)');
+        dzA = (0.06 + 0.18 * urg) * breathe; dzKey = 'beltDzWarn|'; dzCol = '226,87,111';
       }
+      var dz = A.cachedGrad(ctx, dzKey + dzW.toFixed(1), function () {
+        var g = ctx.createLinearGradient(0, 0, dzW, 0);
+        g.addColorStop(0, 'rgba(' + dzCol + ',1)');
+        g.addColorStop(1, 'rgba(' + dzCol + ',0)');
+        return g;
+      });
+      ctx.save();
+      ctx.globalAlpha = dzA;
       ctx.fillStyle = dz;
       ctx.fillRect(0, G.beltY - G.chipH * 0.80, dzW, G.chipH * 1.60);
+      ctx.restore();
       /* 속도선 — 임박할수록 빠르고 짙게 왼쪽으로 흘러 벨트 속도가 눈에
          보인다. 칩 뒤에 깔리는 짧은 선이라 라벨 읽기를 방해하지 않는다 */
       if (urg > 0.05 && !RM) {
@@ -6400,10 +6456,13 @@
       ctx.save();
       A.softShadow(ctx, (x0 + x1) / 2, ty + th * 0.94, (x1 - x0) * 0.52, th * 0.20, 0.22);
       A.roundRect(ctx, x0, ty, x1 - x0, th, th * 0.24);
-      var tg = ctx.createLinearGradient(0, ty, 0, ty + th);
-      tg.addColorStop(0, '#f7dfb2');
-      tg.addColorStop(0.55, '#eec98d');
-      tg.addColorStop(1, '#dcae6c');
+      var tg = A.cachedGrad(ctx, 'benchTray|' + ty.toFixed(1) + '|' + th.toFixed(1), function () {
+        var g = ctx.createLinearGradient(0, ty, 0, ty + th);
+        g.addColorStop(0, '#f7dfb2');
+        g.addColorStop(0.55, '#eec98d');
+        g.addColorStop(1, '#dcae6c');
+        return g;
+      });
       ctx.fillStyle = tg;
       ctx.fill();
       /* 마지막 한 번·완성 직후면 쟁반 테두리가 금빛으로 숨 쉰다 */
@@ -7243,14 +7302,20 @@
       var x = sx + (tx - sx) * k, y = sy + (ty - sy) * k - Math.sin(k * Math.PI) * 40;
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      var g = ctx.createRadialGradient(x, y, 0, x, y, 22);
-      g.addColorStop(0, 'rgba(255,240,180,0.95)');
-      g.addColorStop(0.5, 'rgba(255,197,61,0.55)');
-      g.addColorStop(1, 'rgba(255,197,61,0)');
+      var g = A.cachedGrad(ctx, 'bulletGlow', function () {
+        var g2 = ctx.createRadialGradient(0, 0, 0, 0, 0, 22);
+        g2.addColorStop(0, 'rgba(255,240,180,0.95)');
+        g2.addColorStop(0.5, 'rgba(255,197,61,0.55)');
+        g2.addColorStop(1, 'rgba(255,197,61,0)');
+        return g2;
+      });
+      ctx.save();
+      ctx.translate(x, y);
       ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(x, y, 22, 0, Math.PI * 2);
+      ctx.arc(0, 0, 22, 0, Math.PI * 2);
       ctx.fill();
+      ctx.restore();
       ctx.strokeStyle = 'rgba(255,220,140,0.7)';
       ctx.lineWidth = 3;
       ctx.beginPath();
@@ -7348,9 +7413,12 @@
         /* 동전 뒤집힘 — 가로로 눌렸다 펴지며 날아간다 */
         var flip = 0.28 + 0.72 * Math.abs(Math.cos(p.spin));
         ctx.scale(flip, 1);
-        var cg = ctx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.15, 0, 0, r);
-        if (p.tipCoin) { cg.addColorStop(0, '#ffd6e0'); cg.addColorStop(0.55, '#ff8fa3'); cg.addColorStop(1, '#e0539a'); }
-        else { cg.addColorStop(0, '#fff3c4'); cg.addColorStop(0.55, '#ffc53d'); cg.addColorStop(1, '#e09a00'); }
+        var cg = A.cachedGrad(ctx, 'coinGrad|' + (p.tipCoin ? 't' : 'c') + '|' + r.toFixed(1), function () {
+          var g2 = ctx.createRadialGradient(-r * 0.35, -r * 0.35, r * 0.15, 0, 0, r);
+          if (p.tipCoin) { g2.addColorStop(0, '#ffd6e0'); g2.addColorStop(0.55, '#ff8fa3'); g2.addColorStop(1, '#e0539a'); }
+          else { g2.addColorStop(0, '#fff3c4'); g2.addColorStop(0.55, '#ffc53d'); g2.addColorStop(1, '#e09a00'); }
+          return g2;
+        });
         ctx.beginPath();
         ctx.arc(0, 0, r, 0, Math.PI * 2);
         ctx.fillStyle = cg;

@@ -2585,3 +2585,78 @@ body.coach-hide-prompt .prompt{display:none}
   .screen[data-screen="play"] .hud:has(.combo-pill.on) .hud-lv,
   .screen[data-screen="play"] .hud:has(.combo-pill.on) .hud-stage{display:none}
 }
+
+/* ---- 자정 실플레이 R1(2026-12-24): 높이 680px 이하 짧은 폰(360×640 등) ----
+   ① 타이틀·인트로가 640px를 넘어 세로 스크롤이 생기던 것(타이틀 681~695,
+      인트로 665)을 한 화면에 넣는다. 740px 이상 화면 규칙은 건드리지 않는다.
+   ② 오답 카드: 가장 긴 카드(내 답·정답 + 설명 + 원칙)에서 .wrong-why가
+      내부 스크롤로 23px 잘리며 '원칙' 줄이 줄 중간에 끊기던 것을 여백·
+      행간 압축으로 카드 안에 다 들어오게 한다. */
+@media (max-width:560px) and (max-height:680px){
+  /* 타이틀 */
+  .screen[data-screen="title"]{padding-bottom:4px}
+  .screen[data-screen="title"] .t-top{padding:2px 0 0}
+  .screen[data-screen="title"] .t-main{padding:0 0 1px;gap:2px}
+  .screen[data-screen="title"] .t-art{max-height:54px;min-height:0;margin:0 auto}
+  .screen[data-screen="title"] .t-copy .kicker{margin-bottom:0}
+  .screen[data-screen="title"] .t-copy h1{font-size:21px}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:3px;font-size:11px;line-height:1.36}
+  .screen[data-screen="title"] .t-copy .diff-pick{margin-top:4px}
+  .screen[data-screen="title"] .diff-pick{gap:4px}
+  .screen[data-screen="title"] .t-copy .t-cta{margin-top:5px}
+  .screen[data-screen="title"] .t-copy .t-cta .btn{min-height:40px;padding:8px 12px;font-size:14px}
+  .screen[data-screen="title"] .t-modes{margin-top:5px;gap:5px}
+  .screen[data-screen="title"] .mode-card{padding:4px 8px}
+  .screen[data-screen="title"] .mode-card span{line-height:1.25}
+  .screen[data-screen="title"] .mode-card em{margin-top:0}
+  .screen[data-screen="title"] .t-copy .t-steps{order:6;margin-top:3px}
+  .screen[data-screen="title"] .t-steps div{padding:1px 5px}
+  .screen[data-screen="title"] .t-steps b{font-size:10px}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:4px}
+  .screen[data-screen="title"] .t-copy .t-journey{order:8;margin-top:4px}
+  .screen[data-screen="title"] .t-journey h3{margin-bottom:1px;font-size:9.5px}
+  .screen[data-screen="title"] .t-journey li{padding:2px 1px}
+  .screen[data-screen="title"] .t-copy .t-next-goal{order:9;margin-top:3px;padding:3px 7px;font-size:10px;line-height:1.32}
+  .screen[data-screen="title"] .t-copy .t-records{order:10;margin-top:4px;gap:3px 5px}
+  .screen[data-screen="title"] .t-records div{padding:2px 7px}
+  .screen[data-screen="title"] .t-copy .t-reset{order:11;min-height:26px;margin-top:0;padding:2px}
+
+  /* 인트로 */
+  .intro-wrap{padding:7px 12px 6px}
+  .intro-top{margin-bottom:5px}
+  .intro-dots{margin-bottom:4px}
+  .intro-badge{font-size:20px}
+  .intro-wrap h2{font-size:17px;margin-bottom:4px}
+  .intro-concept{margin-bottom:4px;padding:5px 9px;font-size:12.5px;line-height:1.4}
+  .intro-goal{margin-bottom:4px;padding:4px 8px;font-size:12px;line-height:1.4}
+  .intro-text{margin-bottom:4px;font-size:12.5px;line-height:1.42}
+  .intro-plan{margin:0 0 4px}
+  .intro-trap{padding:6px 9px;margin-bottom:4px}
+  .intro-trap h3{margin-bottom:3px}
+  .intro-trap ul{gap:3px}
+  .intro-trap li{font-size:11.5px;line-height:1.38}
+  .intro-trap .it-mine{margin-top:3px;padding:4px 8px;font-size:11px;line-height:1.38}
+  .intro-tip{margin-bottom:4px;padding:6px 9px;font-size:11.5px;line-height:1.4}
+  .intro-next{margin-bottom:3px;font-size:11px;line-height:1.35}
+  .intro-foot{padding-top:4px;gap:5px}
+  .intro-foot .btn{min-height:42px;font-size:14px}
+  .intro-meta{font-size:10px;line-height:1.3}
+
+  /* 오답 카드 */
+  .wrong-pause{padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  .wrong-card{padding:10px 12px 8px;max-height:calc(100dvh - 16px)}
+  .wrong-card h3{font-size:16.5px;margin:4px 0 6px}
+  .wrong-q{margin-bottom:7px;padding:5px 10px;font-size:12px;line-height:1.45}
+  .wrong-rows{gap:6px}
+  .wrong-row{padding:7px 10px 7px 8px}
+  .wrong-row b{font-size:17px}
+  .wrong-row.good b{font-size:19px}
+  .wrong-diff-hint{margin:5px 2px 0}
+  .wrong-why{padding:8px 11px;margin:8px 0}
+  .wrong-why p{font-size:12.5px;line-height:1.55}
+  .wrong-why p+p{margin-top:4px}
+  .wrong-rule{padding-top:5px}
+  .wrong-next{margin-bottom:7px;padding:6px 10px;font-size:12px;line-height:1.5}
+  .wrong-meta{margin-bottom:7px}
+  .wrong-ok{min-height:50px;font-size:15px}
+}

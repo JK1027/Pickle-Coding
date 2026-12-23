@@ -693,6 +693,7 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .rec-card .big b{font-size:23px}
   .rec-card p{margin-top:4px;font-size:11px;line-height:1.45}
   .rec-bars{gap:4px;margin-top:2px}
+  .rec-miss{grid-template-columns:1fr 1fr;gap:6px}
   .rec-miss div{padding:5px 9px;font-size:11px}
   .records-actions{margin-top:0}
   .records-actions .btn{padding:9px 14px;font-size:13px}

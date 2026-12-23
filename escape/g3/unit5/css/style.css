@@ -382,6 +382,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 .hotspots { position: absolute; inset: 0; z-index: 10; }
 .hotspot {
   position: absolute; transform: translate(-50%, -50%);
+  --tag-dx: 0px; --tag-dy: 0px;
   width: 44px; height: 44px; border-radius: 50%;
   border: 1px solid rgba(239,230,210,.34);
   background: rgba(8,11,16,.34);
@@ -402,14 +403,14 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 }
 .hotspot .ico { font-size: 15px; color: #f4ecdd; text-shadow: 0 1px 4px #000; }
 .hotspot .tag {
-  position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%);
+  position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(calc(-50% + var(--tag-dx, 0px)));
   white-space: nowrap; font-size: 11px; color: #f2eadb;
   background: rgba(4,7,11,.9); border: 1px solid var(--line);
   padding: 3px 9px; border-radius: 6px;
   opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none;
 }
 .hotspot:hover { transform: translate(-50%, -50%) scale(1.12); background: rgba(232,160,106,.18); border-color: rgba(232,160,106,.75); box-shadow: 0 0 26px rgba(232,160,106,.28); }
-.hotspot:hover .tag, .hotspot:focus-visible .tag, .hotspots.reveal .hotspot .tag { opacity: 1; transform: translateX(-50%) translateY(2px); }
+.hotspot:hover .tag, .hotspot:focus-visible .tag, .hotspots.reveal .hotspot .tag { opacity: 1; transform: translateX(calc(-50% + var(--tag-dx, 0px))) translateY(2px); }
 .hotspots.reveal .hotspot .tag { background: rgba(4,7,11,.72); }
 .hotspot:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; }
 .hotspot.done { border-color: rgba(255,255,255,.14); background: rgba(8,11,16,.18); }
@@ -1236,9 +1237,9 @@ body:has(.modal.open) .toasts { z-index: 76; top: 8px; bottom: auto; }
 @media (hover: none) {
   /* 터치 화면에는 hover가 없어 라벨이 사라지므로, 무슨 물건인지 늘 보이게 한다 */
   .hotspot .tag { opacity: 1; background: rgba(4,7,11,.74); }
-  .hotspot.tag-up .tag { transform: translateX(-50%); }
-  .hotspot.tag-right .tag { transform: translateY(-50%); }
-  .hotspot.tag-left .tag { transform: translateY(-50%); }
+  .hotspot.tag-up .tag { transform: translateX(calc(-50% + var(--tag-dx, 0px))); }
+  .hotspot.tag-right .tag { transform: translateY(calc(-50% + var(--tag-dy, 0px))); }
+  .hotspot.tag-left .tag { transform: translateY(calc(-50% + var(--tag-dy, 0px))); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1252,11 +1253,11 @@ body:has(.modal.open) .toasts { z-index: 76; top: 8px; bottom: auto; }
 
 /* 라벨 위치 — 버튼 아래·위·오른쪽·왼쪽 중 UI와 겹치지 않는 자리 (JS가 클래스를 고른다) */
 .hotspot.tag-up .tag { top: auto; bottom: calc(100% + 8px); }
-.hotspot.tag-right .tag { left: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
-.hotspot.tag-left .tag { left: auto; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
-.hotspot.tag-up:hover .tag, .hotspot.tag-up:focus-visible .tag, .hotspots.reveal .hotspot.tag-up .tag { transform: translateX(-50%) translateY(-2px); }
-.hotspot.tag-right:hover .tag, .hotspot.tag-right:focus-visible .tag, .hotspots.reveal .hotspot.tag-right .tag { transform: translateY(-50%) translateX(2px); }
-.hotspot.tag-left:hover .tag, .hotspot.tag-left:focus-visible .tag, .hotspots.reveal .hotspot.tag-left .tag { transform: translateY(-50%) translateX(-2px); }
+.hotspot.tag-right .tag { left: calc(100% + 8px); top: 50%; transform: translateY(calc(-50% + var(--tag-dy, 0px))); }
+.hotspot.tag-left .tag { left: auto; right: calc(100% + 8px); top: 50%; transform: translateY(calc(-50% + var(--tag-dy, 0px))); }
+.hotspot.tag-up:hover .tag, .hotspot.tag-up:focus-visible .tag, .hotspots.reveal .hotspot.tag-up .tag { transform: translateX(calc(-50% + var(--tag-dx, 0px))) translateY(-2px); }
+.hotspot.tag-right:hover .tag, .hotspot.tag-right:focus-visible .tag, .hotspots.reveal .hotspot.tag-right .tag { transform: translateY(calc(-50% + var(--tag-dy, 0px))) translateX(2px); }
+.hotspot.tag-left:hover .tag, .hotspot.tag-left:focus-visible .tag, .hotspots.reveal .hotspot.tag-left .tag { transform: translateY(calc(-50% + var(--tag-dy, 0px))) translateX(-2px); }
 .hotspot .tag { max-width: min(200px, 56vw); overflow: hidden; text-overflow: ellipsis; }
 /* ═══════════════════════ 장면 프레임 (모바일 세로 · 핫스팟 정합) ═══════════════════════ */
 /* 배경 그림이 실제로 그려지는 사각형.
@@ -1932,7 +1933,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 /* 낮은 가로 화면(844×390 등)에서는 라벨을 조금 줄여 서로 겹치지 않게 한다 */
 @media (max-height: 560px) {
   .hotspot .tag { font-size: 9.5px; padding: 2px 6px; border-radius: 5px; }
-  .hotspot:hover .tag, .hotspot:focus-visible .tag, .hotspots.reveal .hotspot .tag { transform: translateX(-50%) translateY(1px); }
+  .hotspot:hover .tag, .hotspot:focus-visible .tag, .hotspots.reveal .hotspot .tag { transform: translateX(calc(-50% + var(--tag-dx, 0px))) translateY(1px); }
 }
 
 /* 낮은 가로 화면(844×390)에서 표·주머니가 잘리지 않게 압축한다 */

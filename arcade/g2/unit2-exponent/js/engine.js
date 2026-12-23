@@ -517,13 +517,18 @@
 
     if (R.d.k === 'fuse') {
       var ch = G.cardH, base = ch * 0.5;
+      /* 세로 화면에서 두 카드 자리 간격(0.27W)보다 카드 폭(1.5×cardH)이 커져
+         390×844·412×915에서 두 카드가 서로 붙어(겹쳐) 보였다 → 간격을 조금 넓히고
+         카드 폭을 자리 간격 안으로 제한한다. */
+      var TA = view.tall ? 0.22 : 0.20, TB = view.tall ? 0.49 : 0.36;
+      var seatGap = G.W * (TB - TA);
       R.pieces.forEach(function (p) {
         var m = A.measure(ctx, p.label, base);
         p.size = Math.min(base, base * ((ch * 1.6 - 14) / Math.max(1, m.w)));
         p.w = Math.max(ch * 1.5, Math.min(G.W * 0.34, m.w + ch * 0.75));
+        if (R.tool !== 'pow' && R.pieces.length > 1) p.w = Math.min(p.w, seatGap - Math.max(8, seatGap * 0.10));
         p.h = ch;
       });
-      var TA = view.tall ? 0.24 : 0.20, TB = view.tall ? 0.47 : 0.36;
       var seatA = G.W * TA, seatB = G.W * TB;
       if (R.tool === 'pow') {
         R.pieces[0].hx = G.W * (view.tall ? 0.30 : 0.30); R.pieces[0].hy = G.benchY;

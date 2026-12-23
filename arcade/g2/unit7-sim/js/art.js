@@ -914,28 +914,35 @@
     var done = phase === 'ok';
     var top = fb.y + fb.h * 0.16;
     var floorY = fb.y + fb.h * 0.84;
-    var baseS = Math.min((floorY - top) * 0.72, fb.w * 0.19);
+    /* 작은 판과 큰 판이 서로 가리지 않게 — 두 판이 차지할 폭(0.04~0.55)과 사이
+       간격을 먼저 잡고, 그 안에 들어가는 크기로 판을 줄인다. 종전에는 큰 판이
+       작은 판의 절반을 덮어 '닮음비 → 넓이비' 비교가 그림에서 읽히지 않았다. */
+    var gapW = fb.w * 0.025;
+    var baseS = Math.min((floorY - top) * 0.72, fb.w * 0.19, (fb.w * 0.51 - gapW) / (1.3 * (1 + k)));
+    var s2 = baseS * k;
+    if (1.03 * s2 > floorY - top) { var zf = (floorY - top) / (1.03 * s2); baseS *= zf; s2 *= zf; }
+    var cxS = fb.x + fb.w * 0.04 + baseS * 0.65;
+    var cxB = cxS + baseS * 0.65 + gapW + s2 * 0.65;
     var cy = floorY - baseS * 0.52;
 
-    plate(ctx, fb.x + fb.w * 0.13, cy, baseS, { a: '#eafcff', b: '#cdeef5', stroke: 'rgba(47,127,160,.8)' });
-    mtx(ctx, pr[0], fb.x + fb.w * 0.13, floorY + baseS * 0.18, clamp(r.h * 0.062, 9, 14), '#3a6a86', 900, 'center');
+    plate(ctx, cxS, cy, baseS, { a: '#eafcff', b: '#cdeef5', stroke: 'rgba(47,127,160,.8)' });
+    mtx(ctx, pr[0], cxS, floorY + baseS * 0.18, clamp(r.h * 0.062, 9, 14), '#3a6a86', 900, 'center');
 
-    var s2 = Math.min(baseS * k, (floorY - top) * 1.02);
     var bigCy = floorY - s2 * 0.52;
     if (done) {
       ctx.save();
-      var rg = ctx.createRadialGradient(fb.x + fb.w * 0.37, bigCy, 0, fb.x + fb.w * 0.37, bigCy, s2 * 1.8);
+      var rg = ctx.createRadialGradient(cxB, bigCy, 0, cxB, bigCy, s2 * 1.8);
       rg.addColorStop(0, 'rgba(255,238,170,.85)'); rg.addColorStop(1, 'rgba(255,238,170,0)');
-      ctx.fillStyle = rg; ctx.fillRect(fb.x + fb.w * 0.16, top - 8, fb.w * 0.42, floorY - top + 16);
+      ctx.fillStyle = rg; ctx.fillRect(fb.x, top - 8, fb.w * 0.56, floorY - top + 16);
       ctx.restore();
     }
-    plate(ctx, fb.x + fb.w * 0.37, bigCy, s2, {
+    plate(ctx, cxB, bigCy, s2, {
       a: done ? '#fff6d6' : '#f3feff', b: done ? '#ffe9a8' : '#dcf4f8',
       stroke: done ? '#d8a53c' : (phase === 'bad' ? '#e2576f' : 'rgba(47,159,224,.8)'),
       gem: done ? 'rgba(255,255,255,.8)' : undefined
     });
-    mtx(ctx, pr[1], fb.x + fb.w * 0.37, floorY + baseS * 0.18, clamp(r.h * 0.062, 9, 14), done ? '#a97500' : '#3a6a86', 900, 'center');
-    mtx(ctx, '닮음비 ' + (st.ratio || '2:3'), fb.x + fb.w * 0.25, fb.y + r.h * 0.06, clamp(r.h * 0.05, 8.5, 12), '#7d8da6', 800, 'center');
+    mtx(ctx, pr[1], cxB, floorY + baseS * 0.18, clamp(r.h * 0.062, 9, 14), done ? '#a97500' : '#3a6a86', 900, 'center');
+    mtx(ctx, '닮음비 ' + (st.ratio || '2:3'), (cxS + cxB) / 2, fb.y + r.h * 0.06, clamp(r.h * 0.05, 8.5, 12), '#7d8da6', 800, 'center');
 
     /* 계기 — 넓이 반원 / 부피 탱크 */
     var gx0 = fb.x + fb.w * 0.56, gw0 = fb.w * 0.42;
@@ -988,10 +995,10 @@
       var card = null;
       (st.cards || []).forEach(function (c) { if (c.ok) card = c; });
       var cap = mode === 'volume' ? '부피비 ' : (mode === 'area-rev' ? '닮음비 ' : '넓이비 ');
-      mtx(ctx, cap + (card ? card.label : ''), fb.x + fb.w * 0.25, fb.y + r.h * 0.135,
-        clamp(r.h * 0.065, 9, 14.5), '#a97500', 900, 'center', fb.w * 0.5, 7);
+      mtx(ctx, cap + (card ? card.label : ''), fb.x + fb.w * 0.295, fb.y + r.h * 0.135,
+        clamp(r.h * 0.065, 9, 14.5), '#a97500', 900, 'center', fb.w * 0.55, 7);
     } else if (phase === 'bad') {
-      mtx(ctx, '게이지가 어긋났어요', fb.x + fb.w * 0.25, fb.y + r.h * 0.135,
+      mtx(ctx, '게이지가 어긋났어요', fb.x + fb.w * 0.295, fb.y + r.h * 0.135,
         clamp(r.h * 0.052, 8, 12), ROSE, 900, 'center');
     }
   };

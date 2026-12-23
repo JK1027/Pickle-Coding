@@ -19,6 +19,10 @@
   var SAVE_VERSION = 2;
   var seqCounter = 0;   /* 스텝이 바뀌면 이전 타이머가 새 스텝을 넘기지 못하게 */
   var navAt = 0;        /* 화면 전환 시각 — 전환 직후 Enter 연타로 답이 제출되지 않게 */
+  /* 60초 타임어택 시작 유예 — 시작하자마자 60초가 깎이면 2초 배너와 첫 문제를 읽는
+     동안 손해를 본다. 형제 단원과 같은 1.55초(모션 줄이기 0.95초) 동안 60초로
+     고정해 두고, 그 뒤부터 시계가 줄어든다. */
+  var TA_GRACE = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 0.95 : 1.55;
 
   function $(id) { return document.getElementById(id); }
   var el = {};
@@ -280,7 +284,7 @@
     run = {
       mode: m, startAt: now(), pauseMs: 0, pauseStart: 0, stages: [], misses: {},
       attempts: 0, correct: 0, firstTry: 0, total: 0, cleared: false, carry: 0, elapsedMs: 0,
-      solvedBefore: 0
+      solvedBefore: 0, newRecord: false
     };
     save.plays = (save.plays || 0) + 1;
     writeSave();
@@ -314,7 +318,7 @@
       shake: 0, flash: 0, flashColor: '#ffd166',
       sub: { phase: 'run', wrongs: 0, doneT: 0 },
       stageStats: { attempts: 0, correct: 0, firstTry: 0, total: 0, misses: {} },
-      timeLeft: 0, clock: 0, limitT: 0, readyT: 0,
+      timeLeft: 0, clock: 0, limitT: mode === 'timeattack' ? -TA_GRACE : 0, readyT: 0,
       dust: [], notes: [], hit: [], optBoxes: [],
       sel: { pick: -1, phase: 'idle', animT: 0, anim: 0 },
       curM: 1, drag: false, keyIdx: 0,
@@ -333,6 +337,11 @@
     else nextGenerated();
     showBanner();
     SFX.play(S.boss ? 'bossSpawn' : 'start');
+    if (mode === 'timeattack') {
+      /* 시작 유예(1.55초)는 플레이 시간에도 넣지 않는다 — 리포트 '걸린 시간'이 60초로 남게 */
+      if (run) run.startAt = now() + Math.round(TA_GRACE * 1000);
+      toast('⏱ 60초 타임어택 — 오답 1회 −30점');
+    }
   }
 
   function curStage() { var list = stageList(); return list[S ? S.stageIdx : 0] || list[0]; }
@@ -393,6 +402,10 @@
     S.step = S.round.steps[S.stepIdx] || S.round.steps[0];
     var st = S.step;
     S.seq = ++seqCounter;
+    /* 앞 문제의 피드백 카드가 새 문제 위에 3.6초 동안 남아 지난 정답·해설이
+       지금 문제의 피드백처럼 보이던 것 — 새 스텝이 시작되면 바로 내린다(해설은
+       아래 해설 띠에 마지막 2줄이 그대로 남는다). */
+    if (el.feed) { el.feed.className = 'feed'; clearTimeout(renderFeed._t); }
     shuffleCards(st);
     S.clock = clockFor(st);
     S.timeLeft = S.clock;
@@ -732,7 +745,7 @@
     A.drawBoard(ctx, B, {});
     var L = A.layout(B, view.tall, S.step ? S.step.type : 'scale');
     A.deckHeader(ctx, B, 'SCALE WORKSHOP · UNIT 7', mode === 'timeattack'
-      ? Math.ceil(Math.max(0, 60 - S.limitT)) + 's' : Math.ceil(Math.max(0, S.timeLeft)) + 's');
+      ? Math.ceil(Math.max(0, Math.min(60, 60 - S.limitT))) + 's' : Math.ceil(Math.max(0, S.timeLeft)) + 's');
 
     A.drawCanyon(ctx, L.shel, {
       planks: S.planks, total: S.planksTotal, t: t, hit: S.nailT, sag: S.sag,
@@ -801,7 +814,7 @@
       el.hud_time.classList.add('on');
       /* 문제가 바뀌는 순간에도 이전 문제의 숫자가 남지 않게 — 1단계(쉬움)는 첫 문제부터 1.5배 시간이 보인다 */
       if (mode === 'timeattack') {
-        var leftT = Math.max(0, 60 - S.limitT);
+        var leftT = Math.max(0, Math.min(60, 60 - S.limitT));
         el.hud_time.textContent = Math.ceil(leftT) + '초';
         el.hud_time.classList.toggle('hot', leftT < 11);
       } else {
@@ -998,21 +1011,29 @@
     run.elapsedMs = mode === 'timeattack' ? S.limitT * 1000 : elapsed();
     var acc = run.attempts ? run.correct / run.attempts : 0;
     var grade = gradeOf(acc, S.score);
+    /* 최고 점수를 '실제로 경신했을 때'만 run.newRecord — 같은 점수(동점)로 다시 하면
+       신기록 배지가 뜨지 않는다. */
     if (mode === 'timeattack') {
-      if (S.score > (save.ta.score || 0) || S.solved > (save.ta.solved || 0)) {
-        save.ta = { score: Math.max(S.score, save.ta.score || 0), grade: grade, accuracy: acc, solved: Math.max(S.solved, save.ta.solved || 0) };
+      var prevTa = save.ta.score || 0;
+      if (S.score > prevTa || S.solved > (save.ta.solved || 0)) {
+        save.ta = { score: Math.max(S.score, prevTa), grade: grade, accuracy: acc, solved: Math.max(S.solved, save.ta.solved || 0) };
       }
+      if (S.score > prevTa && S.score > 0) run.newRecord = true;
     } else if (mode === 'endless') {
-      if (S.score > (save.endless.score || 0) || S.solved > (save.endless.solved || 0)) {
-        save.endless = { score: Math.max(S.score, save.endless.score || 0), solved: Math.max(S.solved, save.endless.solved || 0) };
+      var prevEn = save.endless.score || 0;
+      if (S.score > prevEn || S.solved > (save.endless.solved || 0)) {
+        save.endless = { score: Math.max(S.score, prevEn), solved: Math.max(S.solved, save.endless.solved || 0) };
       }
+      if (S.score > prevEn && S.score > 0) run.newRecord = true;
     } else if (mode === 'challenge') {
-      if (S.solved > (save.challenge.solved || 0) || S.score > (save.challenge.score || 0)) {
+      var prevCh = save.challenge.score || 0, prevChS = save.challenge.solved || 0;
+      if (S.solved > prevChS || S.score > prevCh) {
         save.challenge = {
-          score: Math.max(S.score, save.challenge.score || 0),
-          solved: Math.max(S.solved, save.challenge.solved || 0)
+          score: Math.max(S.score, prevCh),
+          solved: Math.max(S.solved, prevChS)
         };
       }
+      if (S.score > prevCh && S.score > 0) run.newRecord = true;
     }
     writeFinalBest();
     renderReport();
@@ -1038,6 +1059,7 @@
     if (!run.bestSaved && (run.mode !== 'campaign' || run.cleared)) {
       if (run.mode === 'campaign' && score > (curBest().score || 0)) {
         save.bestLv[lvKey()] = { score: score, grade: gradeOf(acc, score), accuracy: acc };
+        run.newRecord = true;
       }
       run.bestSaved = true;
     }
@@ -1102,7 +1124,7 @@
     });
     var score = S ? S.score : 0;
     var modeBest = bestOf(run.mode);
-    var isNew = modeBest === score && score > 0;
+    var isNew = !!run.newRecord && score > 0;   /* 동점은 신기록이 아니다 */
     el.report_cert.innerHTML =
       '<div class="cert">' +
       (isNew ? '<span class="cert-new">NEW BEST</span>' : '') +
@@ -1219,8 +1241,9 @@
       '<div class="rec-card rec-wide"><h4>🚩 스테이지별 최고 · ' + levelInfo().name + '</h4><div class="rec-bars">' + stageBars + '</div></div>' +
       '<div class="rec-card rec-wide"><h4>🚨 누적 오개념</h4>' +
       (top.length ? '<div class="rec-miss">' + top.map(function (k) {
-        var c = D.CODES[k] || { label: k };
-        return '<div><b>' + k + '</b><span>' + esc(c.label) + '</span><em>' + m[k] + '회</em></div>';
+        var c = D.CODES[k] || { label: '기타 오답' };
+        /* 내부 코드(area-ratio-linear 등)는 학생 화면에 찍지 않고 한국어 라벨만 보인다 */
+        return '<div><b>' + esc(c.label) + '</b><em>' + m[k] + '회</em></div>';
       }).join('') + '</div>' : '<p>아직 쌓인 오개념이 없어요. 한 판 끝내면 여기에 기록됩니다.</p>') +
       '</div>' +
       '<div class="rec-card rec-wide"><h4>🎮 플레이</h4><p>이 기기에서 ' + (save.plays || 0) + '판 플레이 · ' +
@@ -1377,11 +1400,16 @@
     }
     document.addEventListener('keydown', function (e) {
       var k = e.key, lk = k.toLowerCase();
+      if (e.repeat && (k === 'Enter' || k === ' ')) { e.preventDefault(); return; }   /* Enter 연타로 답이 제출되지 않게 */
       if (lk === 'm') { toggleSound(); return; }
+      /* 도움말 모달이 열려 있으면 다른 화면 키를 먹지 않는다 — 모달을 닫는 Esc·Enter·Space만 받는다 */
+      if (el.help && el.help.classList.contains('on')) {
+        if (k === 'Escape' || k === 'Enter' || k === ' ') { e.preventDefault(); el.help.classList.remove('on'); }
+        return;
+      }
       if (k === 'Escape') {
         if (screen === 'play') { if (S && S.paused) closePause(); else openPause(); return; }
         if (screen === 'intro') { show('title'); return; }
-        if (el.help.classList.contains('on')) { el.help.classList.remove('on'); return; }
         if (screen === 'records') { show('title'); return; }
         return;
       }
@@ -1404,6 +1432,12 @@
         e.preventDefault();
         if (now() - navAt < 320) return;   /* 전환 직후 Enter 연타로 바로 시작하지 않게 */
         newRun('campaign', parseInt(el.btn_intro_go.dataset.idx, 10) || 0);
+        return;
+      }
+      /* 클리어 화면에서 키보드만으로 플레이하면 막혔다 — Enter·Space로 주 버튼(다음 스테이지/수업 리포트) */
+      if (screen === 'clear' && (k === 'Enter' || k === ' ') && now() - navAt >= 320) {
+        e.preventDefault();
+        el.btn_clear_next.click();
         return;
       }
       if (screen !== 'play' || !S || S.paused || !S.step || S.sub.phase !== 'run') return;
@@ -1477,7 +1511,7 @@
     if (hudTick % 10 !== 0 || !S) return;
     if (el.hud_time) {
       if (mode === 'timeattack') {
-        var left = Math.max(0, 60 - S.limitT);
+        var left = Math.max(0, Math.min(60, 60 - S.limitT));
         el.hud_time.textContent = Math.ceil(left) + '초';
         el.hud_time.classList.toggle('hot', left < 11);
       } else {

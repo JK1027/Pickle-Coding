@@ -630,9 +630,9 @@
   function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
-  /* ① 닮음비 — 슬라이더 배수 m 이 0.5 단위가 되는 쌍만 쓴다 */
+  /* ① 닮음비 — 슬라이더 배수 m 이 0.5 단위가 되는 쌍만 쓴다(2:4·3:3 처럼 약분 안 된 비는 쓰지 않는다) */
   function genScale() {
-    var pairs = [[1, 2], [2, 3], [1, 3], [2, 4], [3, 3]];
+    var pairs = [[1, 2], [2, 3], [1, 3]];
     var pr = pick(pairs), a = pr[0], b = pr[1];
     var m = Math.round((b / a) * 2) / 2;
     if (m < 0.5 || m > 3) m = 2;
@@ -706,7 +706,7 @@
 
   /* ③ 넓이비·부피비 */
   function genGauge() {
-    var pr = pick([[1, 2], [2, 3], [1, 3], [3, 4], [2, 4]]);
+    var pr = pick([[1, 2], [2, 3], [1, 3], [3, 4]]);
     var a = pr[0], b = pr[1];
     var m = Math.round((b / a) * 100) / 100;
     if (Math.random() < 0.6) {
@@ -741,11 +741,20 @@
 
   /* ④ 피타고라스 브리지 */
   var TRIPLES = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17], [9, 12, 15], [7, 24, 25]];
+  /* 오답 카드 고르기 — 문제에 이미 보이는 변(a·b·c)과 같은 수는 오답으로도 쓰지 않는다
+     (예: 3·4 빗변 문제의 오답이 3이나 4면 문제를 읽은 학생이 헷갈린다) */
+  function wrongPick(cands, avoid) {
+    for (var i = 0; i < cands.length; i++) {
+      if (cands[i] > 0 && avoid.indexOf(cands[i]) < 0) return cands[i];
+    }
+    return cands[cands.length - 1];
+  }
   function genBridge() {
     var tr = pick(TRIPLES);
     var a = tr[0], b = tr[1], c = tr[2];
     if (Math.random() < 0.7) {
-      var wrong1 = c + 2, wrong2 = c - 2;
+      var wrong1 = wrongPick([c + 2, c + 1, c + 3, c + 4], [a, b, c]);
+      var wrong2 = wrongPick([c - 2, c - 1, c - 3, c - 4], [a, b, c, wrong1]);
       return {
         q: '두 변 ' + a + ', ' + b + '인 직각삼각형의 빗변',
         steps: [{
@@ -758,12 +767,14 @@
         }]
       };
     }
+    var wx1 = wrongPick([b + 2, b + 1, b + 3, b + 4], [a, b, c]);
+    var wx2 = wrongPick([b - 3, b - 2, b - 1, b + 5], [a, b, c, wx1]);
     return {
       q: '빗변 ' + c + ', 한 변 ' + a + '일 때 다른 변',
       steps: [{
         type: 'bridge', ask: '빗변이 ' + c + ', 한 변이 ' + a + ' — 남은 다리 조각은?',
         sides: [a, null, c],
-        cards: [C(b, null, String(b)), C(b + 2, 'pyth-sub', String(b + 2)), C(Math.max(1, b - 3), 'pyth-sub', String(Math.max(1, b - 3)))],
+        cards: [C(b, null, String(b)), C(wx1, 'pyth-sub', String(wx1)), C(wx2, 'pyth-sub', String(wx2))],
         code: 'pyth-sub',
         note: c + '²−' + a + '²=' + (c * c - a * a) + ', 제곱근은 ' + b + '이에요.',
         steps: c + '² − ' + a + '² = ' + (c * c) + ' − ' + (a * a) + ' = ' + (c * c - a * a) + '  →  ' + b
@@ -874,24 +885,28 @@
     var tr = pick(TRIPLES_EASY);
     var a = tr[0], b = tr[1], c = tr[2];
     if (Math.random() < 0.7) {
+      var e1 = wrongPick([c + 2, c + 1, c + 3, c + 4], [a, b, c]);
+      var e2 = wrongPick([c - 2, c - 1, c - 3, c - 4], [a, b, c, e1]);
       return {
         q: '두 변 ' + a + ', ' + b + '인 직각삼각형의 빗변',
         steps: [{
           type: 'bridge', ask: '다리 조각 ' + a + '과 ' + b + ' — 빗변 자리에 들어갈 변은?',
           sides: [a, b, null],
-          cards: [C(c, null, String(c)), C(c + 2, 'pyth-add', String(c + 2)), C(c - 2, 'pyth-add', String(c - 2))],
+          cards: [C(c, null, String(c)), C(e1, 'pyth-add', String(e1)), C(e2, 'pyth-add', String(e2))],
           code: 'pyth-add',
           note: a + '²+' + b + '²=' + (a * a + b * b) + ', 제곱해서 ' + (a * a + b * b) + '인 수는 ' + c + '이에요.',
           steps: a + '² + ' + b + '² = ' + (a * a) + ' + ' + (b * b) + ' = ' + (a * a + b * b) + '  →  빗변 ' + c
         }]
       };
     }
+    var ex1 = wrongPick([c - a, b + 2, b + 1, b + 3], [a, b, c]);
+    var ex2 = wrongPick([b + 4, b + 5, b - 2, b - 3], [a, b, c, ex1]);
     return {
       q: '빗변 ' + c + ', 한 변 ' + a + '일 때 다른 변',
       steps: [{
         type: 'bridge', ask: '빗변이 ' + c + ', 한 변이 ' + a + ' — 남은 다리 조각은?',
         sides: [a, null, c],
-        cards: [C(b, null, String(b)), C(c - a, 'pyth-sub', String(c - a)), C(b + 2, 'pyth-sub', String(b + 2))],
+        cards: [C(b, null, String(b)), C(ex1, 'pyth-sub', String(ex1)), C(ex2, 'pyth-sub', String(ex2))],
         code: 'pyth-sub',
         note: c + '²−' + a + '²=' + (c * c - a * a) + ', 제곱근은 ' + b + '이에요.',
         steps: c + '² − ' + a + '² = ' + (c * c) + ' − ' + (a * a) + ' = ' + (c * c - a * a) + '  →  ' + b

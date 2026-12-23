@@ -435,15 +435,17 @@
     Sound.setVolume(state.vol);
   }
   function syncTitleControls() {
-    $("tgBgm").classList.toggle("on", state.bgm);
-    $("tgSfx").classList.toggle("on", state.sfx);
+    /* 켜짐/꺼짐은 색·클래스만이 아니라 aria-pressed로도 알린다 — 스크린리더가 상태를 읽을 수 있게 */
+    const press = (el, on) => { el.classList.toggle("on", on); el.setAttribute("aria-pressed", on ? "true" : "false"); };
+    press($("tgBgm"), state.bgm);
+    press($("tgSfx"), state.sfx);
     document.querySelectorAll("[data-bright]").forEach((b) => {
-      b.classList.toggle("on", Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01);
+      press(b, Math.abs(parseFloat(b.dataset.bright) - state.bright) < 0.01);
     });
     if ($("setBgm")) {
-      $("setBgm").classList.toggle("on", state.bgm);
+      press($("setBgm"), state.bgm);
       $("setBgm").textContent = state.bgm ? "켜짐" : "꺼짐";
-      $("setSfx").classList.toggle("on", state.sfx);
+      press($("setSfx"), state.sfx);
       $("setSfx").textContent = state.sfx ? "켜짐" : "꺼짐";
       $("setVol").value = Math.round(state.vol * 100);
       if ($("setVolVal")) $("setVolVal").textContent = Math.round(state.vol * 100) + "%";
@@ -2566,7 +2568,9 @@
     $("toStage2Btn").onclick = () => {
       stopEndingFilm();
       closeAllModals();
-      startStage(2, { label: "2단계 · 제0서가" });
+      /* 2단계를 진행하다 1단계를 다시 깨고 일반 엔딩에 온 경우, 진행 기록이 있으면 이어서 가야 한다.
+         (예전에는 늘 새로 시작해서 방·자물쇠·단서 기록이 확인 없이 지워졌다) — 타이틀의 '2단계' 입장과 같은 규칙 */
+      openStage2();
     };
 
     showScreen("screen-ending");
@@ -2677,9 +2681,10 @@
         const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
         $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "서기관"} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
         Sound.sfx.click();
-        openModal("restartModal");
-        /* 첫 초점은 '새로 시작'이 아니라 '이어하기'에 둔다 */
-        setTimeout(() => { try { $("restartContinueBtn").focus({ preventScroll: true }); } catch (e) {} }, 150);
+        /* 첫 초점은 '새로 시작'이 아니라 '이어하기'에 둔다.
+           openModal의 기본 첫 초점(90ms)은 '새로 시작'으로 잡혔다가 150ms에 옮겨졌는데,
+           그 틈에 Enter를 한 번 더 누르면 진행 기록이 지워졌다 → 처음부터 '이어하기'로만 초점을 잡는다 */
+        openModal("restartModal", "#restartContinueBtn");
         return;
       }
       beginStage1(name);

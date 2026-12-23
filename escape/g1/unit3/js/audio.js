@@ -8,14 +8,24 @@ const Sound = (() => {
   let sfxOn = true;
   let bgmOn = true;
   let bgmVolume = 0.42;
+  let sfxVol = 0.42;
   let bgm = null;
   let unlocked = false;
+  /* 효과음 공통 버스 — 설정 '음량'을 그대로 따른다(0% = 무음, 기본 42% 기준으로 예전 크기 유지).
+     (예전에는 효과음이 ctx.destination에 곧바로 붙어 음량 슬라이더가 BGM·엔딩 영상에만 걸렸다) */
+  let bus = null;
+  const SFX_BASE = 0.42;
+  function sfxBusGain() { return Math.max(0, Math.min(1, sfxVol / SFX_BASE)); }
+  function out() { return bus || ctx.destination; }
 
   function ensureCtx() {
     if (ctx) return ctx;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     ctx = new AC();
+    bus = ctx.createGain();
+    bus.gain.value = sfxBusGain();
+    bus.connect(ctx.destination);
     return ctx;
   }
   function resume() {
@@ -45,7 +55,7 @@ const Sound = (() => {
       node = f;
     }
     node.connect(g);
-    g.connect(ctx.destination);
+    g.connect(out());
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(gain, t0 + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + dur + release);
@@ -68,7 +78,7 @@ const Sound = (() => {
     g.gain.value = gain;
     src.connect(f);
     f.connect(g);
-    g.connect(ctx.destination);
+    g.connect(out());
     src.start(ctx.currentTime + start);
   }
   function sweep(start, dur, from, to, gain = 0.05, type = "sine") {
@@ -83,7 +93,7 @@ const Sound = (() => {
     g.gain.exponentialRampToValueAtTime(gain, t0 + Math.min(0.08, dur * 0.2));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     osc.connect(g);
-    g.connect(ctx.destination);
+    g.connect(out());
     osc.start(t0);
     osc.stop(t0 + dur + 0.05);
   }
@@ -162,7 +172,7 @@ const Sound = (() => {
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.0);
       osc.connect(f);
       f.connect(g);
-      g.connect(ctx.destination);
+      g.connect(out());
       osc.start(t0);
       lfo.start(t0);
       osc.stop(t0 + 1.05);
@@ -305,8 +315,12 @@ const Sound = (() => {
     setSfx(on) { sfxOn = !!on; },
     setVolume(v) {
       bgmVolume = Math.max(0, Math.min(1, v));
+      sfxVol = bgmVolume;
       if (bgm && bgmOn) fadeBgm(bgmVolume, 300);
+      if (bus && ctx) { try { bus.gain.setTargetAtTime(sfxBusGain(), ctx.currentTime, 0.03); } catch (e) { try { bus.gain.value = sfxBusGain(); } catch (e2) {} } }
     },
+    /* 검수용 — 지금 효과음 공통 버스 게인(0%면 0) */
+    get sfxNow() { return bus ? bus.gain.value : -1; },
     get state() { return { bgmOn, sfxOn, bgmVolume }; },
   };
 })();

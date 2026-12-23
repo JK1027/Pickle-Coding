@@ -579,8 +579,10 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .guide-fab::before { content: "…"; }
 
 /* 토스트 */
-/* 토스트는 모달(z 60) 아래에 둔다 — 장치를 열자마자 토스트가 제목·지문을 덮지 않게 */
-.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 55; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+/* 모달(z 60) 위에 띄운다 — 설정 모달에서 '암호 복사' 알림이 모달 뒤에 깔려 안 보이던 문제를 고침.
+   대신 모달이 열려 있으면 시트 제목·지문을 덮지 않는 자리로 비켜 둔다(장치를 열 때 남은 알림은 openModal이 지운다). */
+.toasts { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); z-index: 75; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+body:has(.modal.open) .toasts { top: 16px; }
 .toast {
   background: rgba(6,10,13,.95); border: 1px solid rgba(224,168,106,.35);
   color: #ffe6c8; font-size: 12px; padding: 9px 14px; border-radius: 8px;
@@ -1268,6 +1270,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .pc-code { font-size: 26px; letter-spacing: .1em; }
   .end-actions .btn-primary, .end-actions .btn-ghost { flex: 1 1 100%; }
   .toasts { top: 76px; width: 92%; }
+  /* 모바일에서 모달(아래에서 올라오는 시트)이 열려 있으면 알림을 시트 위 빈 자리에 띄운다 */
+  body:has(.modal.open) .toasts { top: 12px; bottom: auto; left: 12px; right: 12px; width: auto; transform: none; }
 }
 
 @media (max-width: 420px) {

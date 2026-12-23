@@ -568,9 +568,10 @@
     .clear-actions{width:100%;flex-direction:column}
     .clear-actions .btn{width:100%}
   }
-  @media (max-width:420px){
-    .hud-left{display:none !important}
-  }
+  /* [R10] 예전 max-width:420px에서 .hud-left를 숨기던 규칙 제거 — 모바일 풀블리드(R9)로
+     HUD 2행 전환 기준이 425px(hud-c425)가 되면서 400~420px(412×915 등)에서만
+     「남은 수정 17/17」 칩이 .narrow(<400) 경계 밖이라 사라졌다. 이제 425 이하 전 구간에서
+     hud-c425가 2행에 넣는다(360·390은 .narrow가 계속 보여 준다). */
   @media (max-width:380px){
     .hud-stage span{display:none}
     .hud .icon-btn{width:30px;height:30px}
@@ -934,13 +935,13 @@
 </div>
 
 <div class="wipe" id="wipe" aria-hidden="true"><div class="wipe-panel"></div><div class="wipe-label" id="wipe-label"></div></div>
-<div class="qa-version" id="qa-version" aria-hidden="true">engine v51</div>
+<div class="qa-version" id="qa-version" aria-hidden="true">engine v54</div>
 
 <script src="../../js/save.js?v=2"></script>
 <script src="../../js/report.js?v=6"></script>
 <script src="./js/data.js?v=13"></script>
 <script src="./js/art.js?v=5"></script>
 <script src="./js/audio.js?v=7"></script>
-<script src="./js/engine.js?v=53"></script>
+<script src="./js/engine.js?v=54"></script>
 </body>
 </html>

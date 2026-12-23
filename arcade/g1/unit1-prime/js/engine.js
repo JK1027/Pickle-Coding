@@ -938,7 +938,7 @@
       hearts: 3, maxHearts: 3, heartsDrawn: -1,
       blocks: [], queue: [], spawned: 0,
       stat: { total: 0, firstTry: 0, rows: [], misses: {}, missDetail: {}, leaks: 0, row: null, attempts: 0, good: 0 },   /* [R2-E] missDetail·leaks는 stat 안에 둬 캠페인 스테이지 이월(startCampaign prev.stat)을 그대로 탄다 */
-      elapsed: 0, taLeft: 60, wave: 1, waveT: 0, gapT: 0, gap: 1.2, flight: 1.9,
+      elapsed: 0, taLeft: 60, taGrace: 0, wave: 1, waveT: 0, gapT: 0, gap: 1.2, flight: 1.9,
       wavePend: 0, wavePlan: [],
       phase: 'fly', boss: null, done: false, finishedAll: false, ending: false,
       campaignStart: 0,   /* [R5-B] 이번 판을 시작한 구간 — S등급은 ①부터 전 구간 완주에만 연다 */ /* [C4] 종료 연출(pending) 중 추가 판정 차단 */
@@ -1099,6 +1099,10 @@
     var spd = MODE_SPEED[easyK() ? 'easy' : 'normal'][mode];
     if (mode === 'timeattack') {
       S.taLeft = 60; S.gap = spd.gap; S.flight = spd.flight; S.hearts = 0; S.maxHearts = 0;
+      /* [R10] 시작 배너 유예 — 모드 시작 안내("60초! 합성수만 베고 소수·1은 통과시키세요")를
+         읽는 동안 60초가 빠지던 문제. 형제 단원(중1 3·5단원)과 같은 1.55초(감소된 동작 0.95초)를
+         유예하고 첫 수정이 올라오는 시점부터 시계를 센다 */
+      S.taGrace = REDUCED ? 0.95 : 1.55;
       resetStageStat(0);
       S.queue = [];
     } else if (mode === 'endless') {
@@ -3048,7 +3052,9 @@
     var w = floatMeasure(text, fs);
     /* [R1-D] 긴 관계 문구가 좁은 캔버스에서 잘리는 대신 글자를 줄여 한 줄에 넣는다 */
     if (w > W - 40 && W > 80) { fs = Math.max(10.5, fs * (W - 40) / w); w = floatMeasure(text, fs); }
-    var half = Math.min(W / 2, w / 2 + 10);   /* 알약 패딩 포함 실측 절반 폭 */
+    /* [R10] 좌우 여유 10→16 — 보스가 화면 오른쪽 끝까지 흔들릴 때 긴 결과 알약
+       (∪ 전부 모으기 ×2 ✓ · 남은 곱 6)이 캔버스 가장자리·상태 링에 닿아 오려 보였다 */
+    var half = Math.min(W / 2, w / 2 + 16);   /* 알약 패딩 포함 실측 절반 폭 */
     x = clamp(x, half, Math.max(half, W - half));
     var h = fs + 11;
     y = clamp(y, h / 2 + 4, Math.max(h / 2 + 4, H - h / 2 - 4));
@@ -3408,7 +3414,7 @@
       /* [R1-D] 가로 이동(수정 드리프트·보스 스웨이)은 앵커를 따라가 중심이 어긋나지 않게 */
       if (o.followX && isFinite(o.followX.x)) {
         o.x += o.followX.x - o.fx0; o.fx0 = o.followX.x;
-        var fh = Math.min(W / 2, o.w / 2 + 10);
+        var fh = Math.min(W / 2, o.w / 2 + 16);
         o.x = clamp(o.x, fh, Math.max(fh, W - fh));
       }
       S.floats[w++] = o;
@@ -3837,6 +3843,12 @@
      이제 프레임의 실제 경과(realDt)만큼만 줄고, 일시정지·도움말처럼
      update를 멈추는 동안에는 흐르지 않는다. */
   function taTick(rd) {
+    /* [R10] 시작 배너 유예 — 배너를 읽는 동안은 60초를 재지 않는다(일시정지처럼 update가 멈춘
+       동안에도 rd가 흐르지 않으므로 자연스럽게 함께 멈춘다) */
+    if (S.taGrace > 0) {
+      S.taGrace = Math.max(0, fin(S.taGrace, 0) - rd);
+      return false;
+    }
     S.taLeft -= rd;
     /* 타임어택 막판 5초 카운트 — 초가 줄수록 높은 틱 */
     var taSec = Math.ceil(S.taLeft);
@@ -3860,7 +3872,7 @@
     /* [D] NaN이 한 번 섞이면 타이머·점수가 영원히 멈추므로 핵심 수치를 매 프레임 되돌린다 */
     S.elapsed = fin(S.elapsed, 0); S.freeze = fin(S.freeze, 0);
     S.shake = fin(S.shake, 0); S.flash = fin(S.flash, 0);
-    S.comboT = fin(S.comboT, 0); S.taLeft = fin(S.taLeft, 0);
+    S.comboT = fin(S.comboT, 0); S.taLeft = fin(S.taLeft, 0); S.taGrace = fin(S.taGrace, 0);
     S.waveT = fin(S.waveT, 0); S.gapT = fin(S.gapT, 0);
     if (S.pending) S.pending.t = fin(S.pending.t, 0);
     /* 타임어택 시계는 히트스톱보다 먼저, 벽시계로 — 종료되면 아래 세계 갱신은 하지 않는다 */

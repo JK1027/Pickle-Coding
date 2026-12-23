@@ -376,7 +376,9 @@
     if (!S.round) return;
     S.stepIdx = 0;
     S.sub = { phase: 'run', wrongs: 0, doneT: 0 };
-    S.dust = []; S.notes = [];
+    /* 해설 띠(S.notes)는 라운드를 넘어 이어진다 — 새 문제가 뜰 때 아래 '해설' 띠에
+       방금 푼 문제의 풀이가 마지막 2줄로 남아 있어야 읽을 시간이 생긴다 */
+    S.dust = [];
     beginStep();
   }
 
@@ -438,7 +440,7 @@
     S.round = r;
     S.stepIdx = 0;
     S.sub = { phase: 'run', wrongs: 0, doneT: 0 };
-    S.dust = []; S.notes = [];
+    S.dust = [];
     beginStep();
   }
 
@@ -778,10 +780,10 @@
     if (st.type === 'scale') {
       var sb = A.sliderBox(L.fig);
       S.optBoxes = [{ id: 'slider', x: sb.x - 18, y: sb.y - sb.h * 0.5, w: sb.w + 36, h: sb.h * 1.9 }];
-      if (!feedUp) A.drawNotes(ctx, L.notes, S.notes.length ? S.notes.slice(-2) : ['슬라이더를 끌거나 1~6 키로 배수를 고르세요'], { t: t });
+      if (!feedUp) A.drawNotes(ctx, L.notes, S.notes.length ? S.notes.slice(-1) : ['슬라이더를 끌거나 1~6 키로 배수를 고르세요'], { t: t });
     } else if (list.length) {
       S.optBoxes = A.drawOptions(ctx, L.tool, list, state) || [];
-      if (!feedUp) A.drawNotes(ctx, L.notes, S.notes.length ? S.notes.slice(-2) : ['카드를 탭하거나 키보드 1~' + list.length], { t: t });
+      if (!feedUp) A.drawNotes(ctx, L.notes, S.notes.length ? S.notes.slice(-1) : ['카드를 탭하거나 키보드 1~' + list.length], { t: t });
     } else if (!feedUp) {
       A.drawNotes(ctx, L.notes, S.notes, { t: t });
     }

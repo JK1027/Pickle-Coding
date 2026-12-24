@@ -506,8 +506,21 @@
     S.wrongSeenCodes = S.wrongSeenCodes || {};
     var hintOnly = !S.wrongSeenCodes[code];
     S.wrongSeenCodes[code] = (S.wrongSeenCodes[code] || 0) + 1;
-    if (hintOnly) S.retryMiss = code;
-    if (S.mode === 'timeattack') S.taLeft = Math.max(0, (S.taLeft || 0) - 3);  /* 오답 카드 시간 비용 */
+    /* 같은 개념 재출제가 실제로 가능한지 먼저 확인한다 — 캠페인은 남은 게이트 중
+       같은 miss 코드가 있을 때만, 타임어택·무한은 풀 전체에서 찾을 수 있으면 된다 */
+    var retryOK = true;
+    if (S.mode === 'campaign') {
+      retryOK = false;
+      if (S.stage && S.campOrder) {
+        for (var rq = S.ri + 1; rq < S.stage.rounds.length; rq++) {
+          var rqr = S.stage.rounds[S.campOrder[rq]];
+          if ((rqr.L && rqr.L.miss === code) || (rqr.R && rqr.R.miss === code)) { retryOK = true; break; }
+        }
+      }
+    }
+    if (hintOnly && retryOK) S.retryMiss = code;
+    var taPenalty = S.mode === 'timeattack';
+    if (taPenalty) S.taLeft = Math.max(0, (S.taLeft || 0) - 3);  /* 오답 카드 시간 비용 */
     /* D: 고른 식(붉음)/정답 식(청록)을 수직선 점 색과 같은 색 띠+칩으로 갈라
        한눈에 비교되게 한다. 식 <b>의 nowrap(.feed .fq b)은 긴 식이 좁은 화면에서
        카드 밖으로 넘치므로 카드 안에서만 줄바꿈을 허용한다. 손해량은 정답 식 뒤에
@@ -531,17 +544,18 @@
     el.wrongBody.innerHTML =
       '<div class="wrong-head">' +
         '<div class="ft"><span class="tag">오답</span>' + m.label + '</div>' +
-        '<div class="wrong-sub">통과 전 분대 ' + D.disp(n) + '에 두 식을 적용한 결과예요</div>' +
+        '<div class="wrong-sub">통과 전 분대 ' + D.disp(n) + '에 두 식을 적용한 결과예요' + (taPenalty ? ' · ⏱ 남은 시간 −3초' : '') + '</div>' +
       '</div>' +
       '<div class="wrong-main">' +
         '<div class="wrong-eqs">' +
           eqRow('고른 식', 'pick', chosenSide, cho) +
-          (hintOnly ? '<div class="fq wrong-eq ans"><span class="wrong-chip">힌트</span><b>다른 쪽 식을 다시 계산해 보세요 — 다음 게이트에서 같은 개념이 다시 나옵니다</b></div>' : eqRow('정답 식', 'ans', otherSide, oth)) +
+          (hintOnly ? '<div class="fq wrong-eq ans"><span class="wrong-chip">힌트</span><b>다른 쪽 식을 다시 계산해 보세요' + (retryOK ? ' — 다음 게이트에서 같은 개념이 다시 나옵니다' : '') + '</b></div>' : eqRow('정답 식', 'ans', otherSide, oth)) +
           (hintOnly ? '' : '<div class="wrong-dmg"><span>고른 식이 정답 식보다 ' + D.disp(Math.abs(dmg)) + ' 작아요</span></div>') +
         '</div>' +
         '<div class="wrong-visual">' +
-          '<div class="wrong-nl-cap">수직선 — 오른쪽에 있을수록 더 큰 수</div>' +
-          (hintOnly ? '<div class="wrong-nl-cap">수직선에서 오른쪽에 있을수록 더 큰 수예요</div>' : numberlineSvg(cho, oth, { big: true })) +
+          (hintOnly
+            ? '<div class="wrong-nl-cap">수직선에서 오른쪽에 있을수록 더 큰 수예요</div>'
+            : '<div class="wrong-nl-cap">수직선 — 오른쪽에 있을수록 더 큰 수</div>' + numberlineSvg(cho, oth, { big: true })) +
         '</div>' +
         '<div class="wrong-notes">' +
           '<p>' + note + '</p>' +
@@ -1337,13 +1351,12 @@
     S.scoreBase = S.score || 0;          /* 재시작(이 스테이지 처음부터) 시 되돌릴 기준 */
     S.maxComboBase = S.maxCombo || 0;
     S.ri = -1;
+    S.campOrder = S.stage.rounds.map(function (_, i) { return i; });  /* 스테이지 게이트 순서(재출제 때 다음 자리와 맞바꿈) */
     S.squad = S.stage.start;
     S.px = 0; S.viewX = 0; S.steerTo = null; steerVel = 0; steerKey = false;
     S.phase = 'gate';
     S.boss = null;
     S.round = null;
-    /* 좌우 위치 암기 방지 — 절반 확률로 L/R 교환 (원본 데이터는 건드리지 않음) */
-    if (S.round && Math.random() < 0.5) S.round = Object.assign({}, S.round, { L: S.round.R, R: S.round.L });
     S.gateZ = 2600;
     S.done = false;
     S.dying = false;
@@ -1477,7 +1490,27 @@
           toast('보급 확인 · 분대 유지 ' + D.disp(S.squad));
         }
       }
-      S.round = st.rounds[S.ri];
+      /* 힌트 오답 재출제: 지금 자리(S.ri)의 게이트가 직전 힌트 오개념과 다르면
+         남은 게이트 중 같은 miss 코드를 앞당겨 이 자리에 놓는다 */
+      if (S.retryMiss && S.campOrder) {
+        var wantCode = S.retryMiss;
+        var hitCode = function (g) { return g && g.miss === wantCode; };
+        var curR = st.rounds[S.campOrder[S.ri]];
+        if (!(hitCode(curR.L) || hitCode(curR.R))) {
+          for (var qj = S.ri + 1; qj < st.rounds.length; qj++) {
+            var qr = st.rounds[S.campOrder[qj]];
+            if (hitCode(qr.L) || hitCode(qr.R)) {
+              var qt = S.campOrder[S.ri]; S.campOrder[S.ri] = S.campOrder[qj]; S.campOrder[qj] = qt;
+              break;
+            }
+          }
+        }
+        S.retryMiss = null;
+      }
+      S.round = st.rounds[S.campOrder ? S.campOrder[S.ri] : S.ri];
+      /* 좌우 위치 암기 방지 — 절반 확률로 L/R 교환 (원본 데이터는 건드리지 않음).
+         enterStage(S.round=null)에서 하던 교환은 항상 빈 값이라 한 번도 실행되지 않았다 */
+      if (Math.random() < 0.5) S.round = { L: S.round.R, R: S.round.L };
     } else {
       S.round = pickPoolRound();
       if (S.ri > 0 && S.ri % 5 === 0 && S.squad < 12) {
@@ -1542,9 +1575,15 @@
     if (survivable.length) cands = survivable;
     /* 직전 오답 오개념 변형 재출제 — 같은 코드 문항이 있으면 우선 */
     if (S.retryMiss) {
-      var retry = cands.filter(function (r) {
-        return (r.L && r.L.miss === S.retryMiss) || (r.R && r.R.miss === S.retryMiss);
-      });
+      var wantMiss = S.retryMiss;
+      var byMiss = function (r) { return (r.L && r.L.miss === wantMiss) || (r.R && r.R.miss === wantMiss); };
+      var retry = cands.filter(byMiss);
+      if (!retry.length) {
+        /* 현재 티어 후보에 없으면 풀 전체에서 같은 개념을 찾아 약속을 지킨다 */
+        var allPool = (level === 1 ? D.POOL_EASY : D.POOL);
+        retry = allPool.filter(function (r) { return byMiss(r) && Math.max(D.gateVal(r.L, S.squad), D.gateVal(r.R, S.squad)) >= 3; });
+        if (!retry.length) retry = allPool.filter(byMiss);
+      }
       if (retry.length) cands = retry;
       S.retryMiss = null;
     }
@@ -2359,11 +2398,19 @@
 
   /* ---------------------------------------------------------------- fever */
   /* E: 피버 점화/소멸 연출 — 지속시간·배율 수치는 그대로, 분대 발밑 금빛 폭발만 추가 */
+  /* 좁은 폭(≤380px) HUD에서는 FEVER 배지가 ' · 7.9s'까지 얹으면 점수·우측 버튼을
+     밀어내 소리 버튼이 화면 밖으로 잘렸다 — 좁은 폭에서는 배지 문구만 남기고
+     남은 시간은 막판 색 전환(low)과 '피버 2초!' 알약이 알린다 */
+  function feverBadgeText(sec) {
+    var tight = global.innerWidth && global.innerWidth <= 380;
+    if (sec == null || tight) return 'FEVER ×1.5';
+    return 'FEVER ×1.5 · ' + sec.toFixed(1) + 's';
+  }
   function startFever() {
     S.feverOn = true; S.feverT = 8;
     document.body.classList.add('fever');
     el.feverBadge.classList.remove('low');   /* E(4차): 지난 피버의 막판 색이 남지 않게 */
-    el.feverBadge.textContent = 'FEVER ×1.5 · 8.0s';
+    el.feverBadge.textContent = feverBadgeText(S.feverT);
     el.feverBadge.classList.add('on');
     SFX.play('fever');
     /* C(10x r4): 피버 토스트는 띄우지 않는다 — HUD 배지(×2·남은 시간),
@@ -2384,7 +2431,7 @@
     S.feverOn = false; S.feverT = 0;
     document.body.classList.remove('fever');
     el.feverBadge.classList.remove('on', 'low');   /* E(4차) */
-    el.feverBadge.textContent = 'FEVER ×1.5';
+    el.feverBadge.textContent = feverBadgeText(null);
     /* E(6차): 자연 만료(금빛 가라앉음)와 오답·충돌 상실(붉은 흩어짐+알약)을 구분한다.
        종전엔 같은 연출이라 피버가 왜 꺼졌는지 — 시간인지 실수인지 — 알 수 없었다 */
     if (wasOn && S.parts) {
@@ -2509,10 +2556,10 @@
       S.phase = 'bossHit'; S.flowT = 0.5;
       /* D(7차): 획득 점수를 한 번만 계산해 float 표시와 일치시킨다
          (종전엔 피버 2배가 float에 반영되지 않았다) */
-      var gained = Math.round((240 + 160 * (cur.t / cur.total)) * (S.feverOn ? 2 : 1));
+      var gained = Math.round((240 + 160 * (cur.t / cur.total)) * (S.feverOn ? 1.5 : 1));
       S.score += gained;
       S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
-      if (S.combo === 5 && !S.feverOn) startFever();
+      if (S.combo >= 5 && !S.feverOn) startFever();
       /* C(심층2): 보스 정답도 게이트와 같은 콤보 팝·소리 — 종전엔 칩 숫자만
          바뀌어 피버가 왜 켜졌는지(3연속) 보스전에서는 연결이 안 보였다.
          2연속은 게이트의 성공 피드('2연속')에 대응하는 예고로 함께 띄운다 */
@@ -2567,7 +2614,7 @@
       cur.locked = true;
       cur.wrongN = (cur.wrongN || 0) + 1;
       var bossReveal = cur.wrongN >= 2;  /* 첫 오답 힌트만, 두 번째부터 공개 */
-      S.phase = 'bossHit'; S.flowT = bossReveal ? 4.8 : 2.4;
+      S.phase = 'bossHit'; S.flowT = bossReveal ? 4.8 : 3.2;
       breakCombo();  /* C(심층2): 보스 오답 상실 */
       var code = o.code || 'order-mixed';
       S.stat.misses[code] = (S.stat.misses[code] || 0) + 1;
@@ -2585,7 +2632,7 @@
       b.pending = 'stay';
       b.hitT = 0;
       S.phase = 'bossHit';
-      S.flowT = bossReveal ? 4.8 : 2.4;
+      S.flowT = bossReveal ? 4.8 : 3.2;
       b.stayTotal = S.flowT;  /* B(10x r4): 조기 재도전 허용 시점 계산용 */
       /* B(심층2-3): 고른 오답은 재도전에서도 제외 상태로 남기고(종전엔 버튼이
          전부 되살아나 같은 오답을 또 눌러 반격을 반복해서 맞을 수 있었다),
@@ -4527,17 +4574,19 @@
           '<div class="fq"><span class="fd-ans">정답</span> ' + bossExprHtml(q.q) + ' = <b>' + bossExprHtml(fmtOpt(q.a)) + '</b></div>'
         : '<div class="fq">' + bossExprHtml(q.q) + ' = <b>' + bossExprHtml(fmtOpt(q.a)) + '</b></div>' +
           '<div class="fq">식을 한 단계씩 다시 계산해 보세요</div>') +
-      (hintOnly ? '<p>힌트 · <b>' + m.label + '</b>을(를) 확인해 보세요.</p>' : '<p>' + m.note + '</p>') +
+      (hintOnly ? '<p>힌트 · <b>' + m.label + '</b>' + josaEulReul(m.label) + ' 확인해 보세요.</p>' : '<p>' + m.note + '</p>') +
       /* R3(실플레이): 배너용 작은 수직선(viewBox 320×52, 높이 30px 고정)은
          2열 그리드의 좁은 칸에 들어가며 실효 글자가 4~6px로 줄어 판독 불가였다
          (1280·1920·390·360 모두). 오답 카드와 같은 big 수직선(344×98)을 쓰고
-         CSS에서 한 줄 전체 폭으로 펼친다 */
-      (hasPick && chosenVal !== q.a
+         CSS에서 한 줄 전체 폭으로 펼친다.
+         힌트만 주는 첫 오답에는 수직선을 그리지 않는다 — 정답 값·차이가 그대로
+         드러나 힌트 취지가 사라졌다(오답 카드와 같은 규칙) */
+      (!hintOnly && hasPick && chosenVal !== q.a
         ? numberlineSvg(chosenVal, q.a, { pick: '내 답', ans: '정답', fmt: fmtOpt, big: true }) : '') +
       /* B(10x r4): 설명을 다 읽은 학생이 4.8초를 다 기다리지 않게 —
          배너 안 버튼으로 바로 재도전한다(자동 재도전 시간은 그대로) */
       '<button class="boss-retry" type="button">읽었어요 · 바로 다시 도전 ▶</button>';
-    feedShow(4800);
+    feedShow(hintOnly ? 3200 : 4800);
   }
 
   /* R3(실플레이): '음수를 더할 때의 방향를 확인해 보세요'처럼 동적 라벨 뒤에
@@ -5244,7 +5293,7 @@
        게이트 숫자를 보는 동안 피버가 언제 꺼지는지 알 수 없었다.
        막판 2초는 low로 색이 바뀌어 만료 예고가 된다(아크의 주황 전환과 동일 구간) */
     if (el.feverBadge && S.feverOn) {
-      setHudText(el.feverBadge, 'FEVER ×1.5 · ' + Math.max(0, S.feverT).toFixed(1) + 's');
+      setHudText(el.feverBadge, feverBadgeText(Math.max(0, S.feverT)));
       el.feverBadge.classList.toggle('low', S.feverT < 2.5);  /* 4회차: 막판 경고 앞당김 */
     }
     if (S.score !== hudScoreV) { hudScoreV = S.score; hudScoreTxt = S.score.toLocaleString(); }
@@ -6929,7 +6978,7 @@
         S.score += S.killCombo;
         S.hitstop = Math.max(S.hitstop, 0.045);
       }
-      var gain = (S.feverOn ? 2 : 1) * 8 + Math.min(12, Math.floor((S.killCombo || 0) / 5) * 2);
+      var gain = (S.feverOn ? 1.5 : 1) * 8 + Math.min(12, Math.floor((S.killCombo || 0) / 5) * 2);
       S.score += gain;
       burst(hx, hy, 38, z.type === 'big' ? '#9dff8a' : (z.type === 'shield' ? '#7dffe0' : '#c79bff'), 0.95);
       ring(hx, hy, z.type === 'big' ? '#9dff8a' : '#c79bff', z.type === 'big' ? 64 : 44);
@@ -14138,8 +14187,8 @@
     el.titleBest.innerHTML = chips.length ? chips.join('') : '아직 기록이 없어요 · 첫 판을 열어 보세요';
     /* D(심층3): 모드 카드에 종료 규칙을 함께 — 기록이 있어도 규칙이 사라지지 않게 */
     if (el.taSub) el.taSub.textContent = save.timeattack.score > 0
-      ? '최고 ' + save.timeattack.score.toLocaleString() + '점' + (save.timeattack.grade ? ' · ' + save.timeattack.grade + '등급' : '') + ' · 시간 끝나면 지금 게이트까지'
-      : '60초 · 시간 끝나면 지금 게이트까지 · 오답 카드 중 시간 정지';
+      ? '최고 ' + save.timeattack.score.toLocaleString() + '점' + (save.timeattack.grade ? ' · ' + save.timeattack.grade + '등급' : '') + ' · 시간 끝나면 지금 게이트까지 · 오답 카드 −3초'
+      : '60초 · 시간 끝나면 지금 게이트까지 · 오답 카드 −3초 · 카드 중 시간 정지';
     if (el.endSub) el.endSub.textContent = save.endless.score > 0
       ? '최고 ' + save.endless.score.toLocaleString() + '점 · 웨이브 ' + (save.endless.waves || 0) + '까지 · 하트 3개'
       : '하트 3개 · 오답/충돌/전멸 시 −1 · 실드는 하트도 방어';

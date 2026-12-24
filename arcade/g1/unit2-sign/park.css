@@ -2442,3 +2442,19 @@ body.rot-hint .rotate-hint .rh-ico{font-size:34px;line-height:1;transform:rotate
 .hud.narrow .hud-lv{font-size:12px}
 .drag-hint{font-size:12px}
 .boss-row button i{font-size:12px}
+
+/* ==========================================================================
+   v41: 360px 폭 FEVER HUD 넘침 · 리포트 제목 포커스 사각형
+   · 360px 폭에서 FEVER 배지('FEVER ×1.5 · 7.9s', 109px)가 타이머까지 얹으면
+     HUD 내용이 354px 경계를 28px 넘어 우측 소리 버튼이 화면 밖으로 잘렸다.
+     (엔진은 ≤380px에서 배지 문구만 'FEVER ×1.5'로 줄이고, 여기서는 간격·안쪽
+     여백을 조금 더 조여 5자리 점수에서도 8px 남는다.)
+   · 리포트 제목(h2, tabindex=-1)은 스크린리더 위치 안내용 프로그램 포커스다.
+     키보드로 플레이하면 :focus-visible 기본 테두리가 제목 전체에 검은 사각형으로
+     그려져 오류처럼 보인다 — 상호작용 요소가 아니므로 테두리를 끈다.
+   ========================================================================== */
+@media (max-width:380px){
+  .hud{gap:5px}
+  .hud .fever-badge{letter-spacing:.02em;padding:3px 6px}
+}
+.report .rep-head h2:focus{outline:none}

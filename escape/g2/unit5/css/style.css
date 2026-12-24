@@ -407,7 +407,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none;
 }
 .hotspot:hover { transform: translate(-50%, -50%) scale(1.12); background: rgba(232,160,106,.18); border-color: rgba(232,160,106,.75); box-shadow: 0 0 26px rgba(232,160,106,.28); }
-.hotspot:hover .tag, .hotspot:focus-visible .tag, .hotspots.reveal .hotspot .tag { opacity: 1; transform: translateX(-50%) translateY(2px); }
+.hotspot:hover .tag, .hotspot:focus-visible .tag, .hotspots.reveal .hotspot .tag { opacity: 1; transform: translateX(-50%) translateY(2px); pointer-events: auto; }
 .hotspots.reveal .hotspot .tag { background: rgba(4,7,11,.72); }
 .hotspot:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; }
 .hotspot.done { border-color: rgba(255,255,255,.14); background: rgba(8,11,16,.18); }
@@ -1223,8 +1223,9 @@ body:has(.modal.open) .toasts { z-index: 76; top: 8px; }
 }
 
 @media (hover: none) {
-  /* 터치 화면에는 hover가 없어 라벨이 사라지므로, 무슨 물건인지 늘 보이게 한다 */
-  .hotspot .tag { opacity: 1; background: rgba(4,7,11,.74); }
+  /* 터치 화면에는 hover가 없어 라벨이 사라지므로, 무슨 물건인지 늘 보이게 한다.
+     늘 보이는 라벨은 탭도 받는다 — 글자만 있고 탭은 통과하던 라벨도 물건을 연다 */
+  .hotspot .tag { opacity: 1; background: rgba(4,7,11,.74); pointer-events: auto; }
   .hotspot.tag-up .tag { transform: translateX(-50%); }
   .hotspot.tag-right .tag { transform: translateY(-50%); }
   .hotspot.tag-left .tag { transform: translateY(-50%); }
@@ -1532,9 +1533,9 @@ body {
 .inv-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 2px; }
 .inv-kicker { font-size: 9px; letter-spacing: .18em; color: var(--dim-2); }
 .inv-count { font-size: 9.5px; color: var(--amber); font-family: var(--mono); }
-.inv-slots { display: flex; flex-direction: column; gap: 6px; }
+.inv-slots { display: flex; flex-direction: column; gap: 5px; }
 .inv-slot {
-  position: relative; width: 70px; height: 54px; border-radius: 9px; cursor: pointer;
+  position: relative; width: 70px; height: 52px; border-radius: 9px; cursor: pointer;
   border: 1px solid rgba(244, 234, 214, .16); background: rgba(255, 255, 255, .03);
   display: grid; place-items: center; padding: 0; transition: all .18s;
 }
@@ -1545,7 +1546,9 @@ body {
 .inv-slot.pulse { animation: invPulse .9s ease; }
 @keyframes invPulse { 0% { transform: scale(1); } 35% { transform: scale(1.16); } 100% { transform: scale(1); } }
 .inv-desc { font-size: 9.5px; line-height: 1.45; color: var(--dim); }
-.inv-desc:empty { display: none; }
+/* 설명이 나타나고 사라질 때 소지품 칸이 함께 밀리지 않게 — 가장 긴 설명(7줄, 96px)만큼 자리를 늘 잡아 둔다 */
+.inv-desc { min-height: 96px; }
+.inv-desc:empty::before { content: "도구를 누르면 설명이 보입니다"; opacity: .55; }
 .hotspot.usable {
   border-color: var(--amber);
   box-shadow: 0 0 0 3px rgba(224, 162, 95, .22), 0 0 30px rgba(224, 162, 95, .45);
@@ -2024,4 +2027,42 @@ body {
   /* 두 점 자 — 점 고르는 원을 44px 터치 영역으로(좌표 눈금 단위 r=27) */
   .ruler-points .hit { r: 27; }
   .rr-chip { min-height: 44px; padding: 8px 10px; font-size: 11px; display: inline-flex; align-items: center; }
+}
+
+/* ── 2026-12-25 자정 실플레이 3회차 ── */
+/* 소지품 설명 자리(96px)를 늘 잡아 두면 세로 가운데 정렬이던 소지품 패널이 아래로 내려와,
+   대화창이 넓은 화면(≤1330px)에서는 대화창 오른쪽 위 모서리를 덮는다(1024×768 88×28px).
+   이 폭에서는 소지품을 HUD 바로 아래에 붙여 대화창과 겹치지 않게 한다. */
+@media (min-width: 721px) and (max-width: 1330px) and (min-height: 561px) {
+  .stage:not(.scene-fit) .inventory { top: calc(var(--hud-h, 95px) + 6px); transform: none; }
+}
+/* 제목 화면: 이어하기 기록이 있으면 카드가 아래 고정 꼬리글과 겹치던 것
+   (1024×768 9px·1280×800 3px·844×390 22px) → 세로 여백을 압축해 카드가 꼬리글 위에 들어오게 한다. */
+@media (min-width: 721px) and (min-height: 561px) and (max-height: 880px) {
+  .title-inner { padding-top: 16px; padding-bottom: 66px; }
+  .title-en { margin-bottom: 12px; }
+  .title-sub { margin-bottom: 14px; }
+  .title-card { padding: 17px 20px 15px; }
+  .field-row { margin-bottom: 10px; }
+  .toggles { margin: 0 0 10px; }
+  .title-hint { margin-top: 8px; }
+}
+/* 그중 아주 낮은 높이(561~650px)는 카드가 들어와도 세로 가운데 정렬이면 위가 잘리므로 위에서부터 쌓는다 */
+@media (min-width: 721px) and (min-height: 561px) and (max-height: 650px) {
+  .title-inner { justify-content: flex-start; }
+}
+/* 낮은 가로 화면(844×390 등): 이어하기가 있으면 카드가 화면 밖·꼬리글 아래로 22px 넘치던 것 →
+   안내줄·윗줄을 접고 여백을 압축해 스크롤 없이 한 화면에 들어오게 한다. */
+@media (max-height: 560px) {
+  .title-inner { padding-top: 8px; padding-bottom: 44px; }
+  .kicker { display: none; }
+  .game-title { font-size: 26px; margin: 0 0 2px; }
+  .title-lead { display: none; }
+  .title-card { padding: 6px 14px; }
+  .field-row { margin-bottom: 4px; }
+  .field-row > label { margin-bottom: 4px; }
+  .toggles { margin: 0 0 6px; gap: 6px; }
+  .title-actions { gap: 4px; }
+  .continue-note { display: none; }
+  .title-foot { padding: 4px 18px; }
 }

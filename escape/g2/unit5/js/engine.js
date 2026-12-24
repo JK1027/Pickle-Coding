@@ -48,7 +48,7 @@
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
-  const tr = { timers: [] };
+  const tr = { timers: [], busy: false };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
@@ -101,14 +101,14 @@
     const s = total % 60;
     return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
   }
-  function toast(text, kind = "") {
+  function toast(text, kind = "", ms = 2800) {
     const box = $("toasts");
     const el = document.createElement("div");
     el.className = "toast " + kind;
     el.textContent = text;
     box.appendChild(el);
     placeToasts();
-    setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2800);
+    setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, ms);
   }
   /* 알림은 HUD와, 화면 위쪽에 붙어 있는 자물쇠 버튼 아래에서 띄운다 — 버튼을 가리지 않게 */
   function placeToasts() {
@@ -361,6 +361,10 @@
     }
     tr.timers.forEach(clearTimeout);
     tr.timers = [];
+    /* 방을 넘는 2.1초 동안은 다른 이동·장치 열기를 막는다 — 그 사이 화살표를 한 번 더
+       누르면 앞 방의 입장 대사(onDone)가 취소된 채 다음 방으로 건너뛰어 버린다 */
+    tr.busy = true;
+    tr.timers.push(setTimeout(() => { tr.busy = false; }, 2800));   /* 안전망 — 타이머가 끊겨도 잠기지 않게 */
     o.classList.remove("running", "on", "true");
     if (target && target.trueStage) o.classList.add("true");
     o.classList.add("on");
@@ -379,6 +383,7 @@
     o.classList.add("running");
     tr.timers.push(setTimeout(() => {
       o.classList.remove("running", "on", "true");
+      tr.busy = false;
       if (onDone) onDone();
     }, 2100));
   }
@@ -602,6 +607,7 @@
   }
 
   function enterRoom(index, opts = {}) {
+    if (opts.transition && tr.busy) return;   /* 전환 연출 중 연타·키 반복으로 방을 건너뛰지 않게 */
     const sd = stageData();
     const room = sd.rooms[index];
     if (!room) return;
@@ -896,7 +902,7 @@
     });
 
     /* 라벨은 버튼을 다 놓은 뒤에 정한다. 라벨이 다른 물건의 버튼을 덮으면,
-       라벨을 누를 때(라벨은 클릭을 통과시킨다) 그 아래 물건이 열려 엉뚱한 단서가 나온다. */
+       라벨을 누를 때 그 아래 물건이 열리거나 그 버튼이 가려진다 — 라벨은 버튼과 겹치지 않게 고른다. */
     placed.forEach((it) => {
       const { btn, x: nx, y: ny, w, h, tagW, tagH } = it;
       if (!tagW || !tagH) { btn.classList.remove("tag-up", "tag-right", "tag-left"); return; }
@@ -1001,6 +1007,13 @@
     state.heldItem = state.heldItem === id ? null : id;
     renderInventory();
     Sound.sfx.click();
+    /* 소지품 설명 칸(inv-desc)이 숨는 화면 — 좀은 화면·짧은 가로 — 에서는 손에 들 때 설명을 알림으로 보여 준다 */
+    if (state.heldItem === id) {
+      const d = engineItemDef(id);
+      const descEl = $("invDesc");
+      const descShown = !!(descEl && descEl.getClientRects().length && getComputedStyle(descEl).display !== "none");
+      if (!descShown) toast(`${objParticle(d.name)} 손에 들었습니다 · ${d.desc}`, "", 4600);
+    }
   }
   function renderInventory(pulseId) {
     const box = $("inventory");
@@ -1018,7 +1031,10 @@
       b.innerHTML = `<span class="ic">${d.icon}</span><span class="nm">${esc(d.short || d.name)}</span>`;
       b.setAttribute("aria-label", d.name + (state.heldItem === id ? " · 손에 듦" : " · 손에 들기"));
       b.addEventListener("click", () => selectItem(id));
-      b.addEventListener("mouseenter", () => { const el = $("invDesc"); if (el) el.textContent = d.desc || ""; });
+      const hoverDesc = () => { const el = $("invDesc"); if (el) el.textContent = d.desc || ""; };
+      const heldDesc = () => { const el = $("invDesc"); if (el) el.textContent = state.heldItem ? engineItemDef(state.heldItem).desc || "" : ""; };
+      b.addEventListener("mouseenter", hoverDesc);
+      b.addEventListener("mouseleave", () => { if (state.heldItem !== id) heldDesc(); });
       slots.appendChild(b);
     });
     if ($("invCount")) $("invCount").textContent = ids.length;
@@ -1156,6 +1172,9 @@
   }
 
   function goRoom(delta) {
+    if (tr.busy) return;
+    /* 방 입장·해설 대사가 떠 있는 동안에는 화살표로 방을 넘기지 않는다 — 탭은 대사를 넘기는 데 쓴다 */
+    if (!$("dialogue").classList.contains("hidden")) return;
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1362,6 +1381,9 @@
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
+    if (tr.busy) return;
+    /* 방 입장·단서 대사가 떠 있으면 장치를 열지 않는다 — 탭은 대사를 넘기는 데 쓴다 */
+    if (!$("dialogue").classList.contains("hidden")) return;
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
@@ -4238,6 +4260,11 @@
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+    /* 웹폰트가 늦게 도착하면 글자 폭이 바뀌어 핫스팟 라벨이 겹칠 수 있다 — 글꼴을 다 받은 뒤 다시 배치 */
+    if (document.fonts) {
+      if (document.fonts.ready) document.fonts.ready.then(() => relayout());
+      if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => relayout());
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

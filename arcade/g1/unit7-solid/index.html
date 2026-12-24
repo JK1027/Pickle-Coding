@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fff3c9'/%3E%3Cpath d='M7 11.5 L16 7 L25 11.5 V20.5 L16 25 L7 20.5 Z' fill='none' stroke='%230f9c86' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M7 11.5 L16 16 L25 11.5 M16 16 V25' fill='none' stroke='%230f9c86' stroke-width='1.4' opacity='.55'/%3E%3Ccircle cx='16' cy='16' r='2.2' fill='%23e0961a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../css/arcade.css?v=3">
 <link rel="stylesheet" href="./park.css?v=13">
-<link rel="stylesheet" href="./css/theme.css?v=31">
+<link rel="stylesheet" href="./css/theme.css?v=32">
 <style>
   /* ================= 세로 아케이드 캐비닛 셸 ================= */
   :root{--zgreen:#2f9fe0;--zpurple:#8f7be8;--zred:#e2576f}
@@ -86,22 +86,23 @@
     body.playing .app{max-width:1820px}
     .screen[data-screen="play"] .stage{position:relative}
     .formula-hint{display:inline-flex;position:absolute;top:2px;right:2px;z-index:30}
-    .screen[data-screen="play"] .stage.formula-on,
-    body.formula-on .screen[data-screen="play"] .stage{
+    /* 3단 펼침 규칙은 위 768px 규칙(.screen[data-screen="play"] .stage>.cabinet 등)과
+       같거나 높은 특이성이어야 이긴다 — 특이성이 낮으면 가운데 칸 배치가 무시되고
+       캔버스·조작 바가 왼쪽 사이드 카드 위(1열)로 접혀 버린다. */
+    .screen[data-screen="play"] .stage.formula-on{
       grid-template-columns:minmax(180px,224px) minmax(0,1fr) minmax(180px,224px);
       column-gap:clamp(10px,1.4vw,24px);
     }
-    .stage.formula-on>.play-head,body.formula-on .stage>.play-head{grid-area:1/2/2/3}
-    .stage.formula-on>.cabinet,body.formula-on .stage>.cabinet{grid-area:2/2/3/3}
-    .stage.formula-on>.controls,body.formula-on .stage>.controls{grid-area:3/2/4/3}
-    .stage.formula-on .side,body.formula-on .side{display:flex;flex-direction:column;justify-content:center;gap:9px;height:100%;min-height:0;width:100%;justify-self:stretch;overflow-y:auto;scrollbar-width:thin}
+    .screen[data-screen="play"] .stage.formula-on>.play-head{grid-area:1/2/2/3}
+    .screen[data-screen="play"] .stage.formula-on>.cabinet{grid-area:2/2/3/3}
+    .screen[data-screen="play"] .stage.formula-on>.controls{grid-area:3/2/4/3}
+    .screen[data-screen="play"] .stage.formula-on .side{display:flex;flex-direction:column;justify-content:center;gap:9px;height:100%;min-height:0;width:100%;justify-self:stretch;overflow-y:auto;scrollbar-width:thin}
     .side-l{grid-area:1/1/4/2}
     .side-r{grid-area:1/3/4/4}
   }
   /* 와이드 PC — 사이드 카드를 244px로 넓혀 글자를 키워도 캔버스(≤1120)는 그대로 */
   @media (min-width:1500px){
-    .screen[data-screen="play"] .stage.formula-on,
-    body.formula-on .screen[data-screen="play"] .stage{
+    .screen[data-screen="play"] .stage.formula-on{
       grid-template-columns:minmax(200px,244px) minmax(0,1fr) minmax(200px,244px);
     }
   }
@@ -170,9 +171,9 @@
         </div>
         <div class="diff-pick" id="diff-pick" data-level="1" role="radiogroup" aria-label="난이도 선택" aria-describedby="diff-note">
           <span class="dp-k">난이도</span>
-          <button class="dp-chip on" type="button" data-level="1" role="radio" aria-checked="true" tabindex="0" aria-label="1단계 쉬움 — 개념 확인 주문, 작업 시간 1.5배, 돌리기 판정 70%"><b>1단계</b><em>쉬움</em></button>
+          <button class="dp-chip on" type="button" data-level="1" role="radio" aria-checked="true" tabindex="0" aria-label="1단계 쉬움 — 개념 확인 주문, 작업 시간 1.5배"><b>1단계</b><em>쉬움</em></button>
           <button class="dp-chip" type="button" data-level="2" role="radio" aria-checked="false" tabindex="-1" aria-label="2단계 도전 — 기존 주문과 원래 작업 시간, 빠른 손맛"><b>2단계</b><em>도전</em></button>
-          <span class="dp-note" id="diff-note">개념 확인 주문 · 작업 시간 1.5배 · 돌리기 70%</span>
+          <span class="dp-note" id="diff-note">개념 확인 주문 · 작업 시간 1.5배</span>
         </div>
         <div class="t-cta">
           <button class="btn lime xl" id="btn-start" type="button">공방 가동 <span class="k">Enter</span></button>
@@ -373,7 +374,7 @@
     <div class="help-row"><span>출고 · 접기 · 확인</span><kbd>Enter</kbd></div>
     <div class="help-row"><span>다시 처리하기</span><kbd>R</kbd></div>
     <div class="help-row"><span>일시정지 · 나가기</span><kbd>✕ / Esc</kbd></div>
-    <div class="help-row"><span>지금 단계</span><kbd id="help-level">1단계(쉬움) — 개념 확인 주문 · 작업 시간 1.5배 · 돌리기 70%</kbd></div>
+    <div class="help-row"><span>지금 단계</span><kbd id="help-level">1단계(쉬움) — 개념 확인 주문 · 작업 시간 1.5배</kbd></div>
     <div class="help-formula">
       <p class="hf-lb">7단원 한눈에</p>
       <ul>
@@ -410,9 +411,9 @@
 <script>window.__errs=[];addEventListener('error',function(e){window.__errs.push((e.message||'')+' @'+(e.filename||'')+':'+(e.lineno||''))});addEventListener('unhandledrejection',function(e){window.__errs.push('rejection '+e.reason)});</script>
 <script src="../../js/save.js?v=2"></script>
 <script src="../../js/report.js?v=6"></script>
-<script src="./js/data.js?v=10"></script>
+<script src="./js/data.js?v=11"></script>
 <script src="./js/render3d.js?v=6"></script>
 <script src="./js/audio.js?v=9"></script>
-<script src="./js/engine.js?v=100"></script>
+<script src="./js/engine.js?v=101"></script>
 </body>
 </html>

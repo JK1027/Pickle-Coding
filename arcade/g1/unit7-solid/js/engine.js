@@ -41,8 +41,9 @@
 
   /* ------------------------------------------------------- 난이도 1단계 / 2단계
      기본은 1단계(쉬움). 타이틀 칩으로 2단계를 직접 고른 기기만 2단계로 열린다
-     (중1 1·4·5단원과 같은 규칙). 1단계는 data.js의 쉬운 주문에 작업 시간
-     1.5배 · 돌리기 판정 0.7배 · 오답 감점 절반으로 진행한다. */
+     (중1 1·4·5단원과 같은 규칙). 1단계는 data.js의 쉬운 주문에 작업 시간 1.5배,
+     붓기 허용 폭 ±16%(2단계 ±10%), 오답 시 작업 시간 감소 14%(2단계 28%)로 진행한다.
+     돌리기 판정은 단계와 무관하게 한 바퀴(98%)를 채워야 한다. */
   var level = 1;
   function stagesForLevel(lv) { return D.stagesFor ? D.stagesFor(lv) : D.STAGES; }
   function levelInfo() {
@@ -56,7 +57,7 @@
   /* 도움말 한 줄에는 지금 단계와 반대 단계를 같이 적어 차이를 바로 보이게 한다 */
   function helpLevelText() {
     var cur = levelInfo();
-    var note = level === 1 ? '개념 확인 주문·작업 1.5배·돌리기 70%' : '기존 주문·원래 작업 시간·빠른 손맛';
+    var note = level === 1 ? '개념 확인 주문·작업 1.5배' : '기존 주문·원래 작업 시간·빠른 손맛';
     var other = level === 1 ? '2단계: 기존 주문·원래 속도' : '1단계: 개념 확인·작업 1.5배';
     return cur.name + '(' + cur.tag + ') — ' + note + ' / ' + other + ' · 1·2단계 진행·수업 기록은 따로 쌓입니다';
   }
@@ -2309,6 +2310,13 @@
   }
 
   /* ================================================================ 판정 */
+  /* 첫 오답에 보여 주는 유형별 개념 힌트(구체 해설은 두 번째 오답부터) */
+  var FIRST_HINT = {
+    spin: '평면도형과 회전체의 짝을 다시 떠올려 보세요.',
+    slice: '칼날의 방향과 그때 생기는 단면을 다시 떠올려 보세요.',
+    pour: '원뿔 1 : 구 2 : 원기둥 3의 부피 비를 다시 떠올려 보세요.',
+    net: '밑면과 옆면이 각각 몇 장인지 다시 세어 보세요.'
+  };
   function registerMiss(code) {
     if (!code) return;
     ST.stats.misses[code] = (ST.stats.misses[code] || 0) + 1;
@@ -2387,9 +2395,10 @@
       later(function () { challengeEnd(false); }, 1900);
       return;
     }
-    /* 첫 오답은 개념 힌트만, 두 번째 오답부터 구체 해설 공개 */
+    /* 첫 오답은 개념 힌트만, 두 번째 오답부터 구체 해설 공개 — 힌트는 주문 유형에 맞춰 준다 */
+    var firstHint = (r && FIRST_HINT[r.mode]) || '방향과 짝을 다시 떠올려 보세요.';
     var shownNote = ST.tries >= 2 ? (opt.note || '')
-      : '방향과 짝을 다시 떠올려 보세요. 한 번 더 틀리면 자세한 해설이 열립니다. (−30점)';
+      : firstHint + ' 한 번 더 틀리면 자세한 해설이 열립니다. (−30점)';
     setFeedback('<b>' + (opt.title || '다시 확인해요') + '</b><p>' + shownNote + '</p>' + retryBtn,
       'bad', ST.tries >= 2 ? (opt.diag || null) : null);
     if (ST.mode !== 'lesson') later(retryOrder, 1900);

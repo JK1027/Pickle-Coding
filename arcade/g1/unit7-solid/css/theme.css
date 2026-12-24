@@ -614,6 +614,14 @@ body.paused .combo-pop{display:none}
   body.fever .combo-chip{display:none}
   /* 목숨·남은시간(hud-extra)이 뜬 모드에서는 진행 표기를 접어 44px 버튼 3개를 지킨다 */
   .hud:has(.hud-extra[style*="inline-flex"]) .hud-prog{display:none}
+  /* 피버 배지가 뜨면 360px 폭에서 '1단계' 배지 위까지 밀고 들어와 겹쳤다 — 출고 진행 표기를 접어 자리를 만든다 */
+  body.fever .hud-prog{display:none}
+  /* 전개도 조각 카드: −/+ 44px 터치 버튼을 지키면 한 줄에선 이름이 '옆면 (직…'처럼
+     잘려 조각 이름이 사라졌다 — 이름 줄을 위에 따로 두고 −/+ 줄을 아래에 둔다 */
+  .piece{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"ic lb" "ctl ctl";align-items:center;row-gap:2px;column-gap:4px;min-height:0;padding:4px 6px}
+  .pc-ic{grid-area:ic}
+  .pc-lb{grid-area:lb;text-align:left}
+  .pc-ctl{grid-area:ctl;justify-content:center;gap:8px}
 }
 /* 모션 최소화 선호 시 반복 애니메이션 정지 */
 @media (prefers-reduced-motion:reduce){

@@ -596,6 +596,11 @@
 
   function wrongOutcome(o, cardLabel) {
     if (S.phase !== 'run') return;
+    /* 치고 빠르게 연달아 낸 오답은 한 번만 센다 — 아직 채굴 전 광차 잇기(Enter)를
+       연타하거나 밸브를 돌리기 전 출하(Enter)·두 칸 화살표를 연타하면 드릴이
+       한꺼번에 빠지고 정답 공개까지 갔다. 정답은 잠금과 상관없이 그대로 인정된다. */
+    if (S.t < (S.wrongLock || 0)) return;
+    S.wrongLock = S.t + 0.75;
     run.attempts++; S.stageStats.attempts++;
     if (o && o.code) addMiss(o.code, o.note); else S.sub.wrongs++;
     S.combo = 0;
@@ -1210,6 +1215,9 @@
       wrongOutcome({ code: 'pull-out-incomplete', note: '√' + n + ' = √(' + v + '×' + q + ') = ' + label + ' — 근호 안 ' + q + '에 제곱수 ' + (rest.coef * rest.coef) + D.josa(rest.coef * rest.coef, '이', '가') + ' 아직 남아 있어요. 가장 큰 제곱수를 꺼내야 한 번에 끝나요.' }, label);
       SFX.play('cartBack');
       setTimeout(function () {
+        /* 그 사이 정답 파편을 꺼내 채굴을 끝냈으면 건드리지 않는다 — 900ms 안에
+           바로잡은 판에서 광차 이름표·완료 표시를 지워 버렸다 */
+        if (!st.cards[cardIdx] || st.cards[cardIdx].mined) return;
         if (st.carts[cardIdx]) { st.carts[cardIdx].label = ''; st.carts[cardIdx].state = 'idle'; }
         if (st.cards[cardIdx]) st.cards[cardIdx].state = 'idle';
         st.shards.forEach(function (o) { if (o.state === 'fly') o.state = 'idle'; });
@@ -1301,6 +1309,9 @@
   }
 
   function afterSpray() {
+    /* 시간 초과로 정답 공개(reveal)에 들어간 뒤에는 뿌리기가 끝나도 판을 바꾸지
+       않는다 — 정답 안내 피드백을 '유리화' 메시지로 덮어썼다 */
+    if (S.phase !== 'run') return;
     var st = S.st, task = S.task, card = st.cards[0];
     card.sprayed = true;
     card.showExpr = sprayLabel(task);
@@ -1552,7 +1563,7 @@
 
     if (task.kind === 'valve') {
       var V = st.valve;
-      if (V.spraying > 0) {
+      if (S.phase === 'run' && V.spraying > 0) {
         V.spraying -= dt;
         V.turn += (V.turnTo - V.turn) * Math.min(1, dt * 8);
         if (Math.random() < 0.7) {

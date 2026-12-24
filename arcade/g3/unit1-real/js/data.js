@@ -689,13 +689,15 @@
     var g = gcd(k, r);
     var coef = k / g, den = r / g;
     var ans = den === 1 ? radLabel(coef, r) : (coef === 1 ? '√' + r : coef + '√' + r) + '/' + den;
-    var trap = coef === 1 ? '√' + r : coef + '√' + r;
     return {
       kind: 'valve', expr: k + '/√' + r, num: k, rad: r, reduce: gcd(k, r) > 1,
       prompt: '<span class="pl">보스</span> <b>' + k + '/√' + r + '</b> — 분모의 √를 지우세요',
       answer: ans,
       code: 'rationalize-miss',
-      good: k + '/√' + r + ' = ' + (k === 1 ? '√' + r : k + '√' + r) + '/' + r + (ans !== trap ? ' = ' + ans : '')
+      /* 약분이 되는 경우(g>1)에만 뒤에 '= 2√2' 한 단계를 덧붙인다 — 종전에는
+         약분이 안 되는 1/√2에서 '√2/2 = √2/2'가 겹치고, 약분이 되는 4/√2에서는
+         '= 2√2'가 빠진 '4/√2 = 4√2/2'로 끝났다 */
+      good: k + '/√' + r + ' = ' + (k === 1 ? '√' + r : k + '√' + r) + '/' + r + (g > 1 ? ' = ' + ans : '')
     };
   }
 
@@ -783,7 +785,7 @@
         targets: shuffle([
           { label: String(k), ok: true },
           { label: String(k + k), code: 'radical-mul-add', note: '√' + k + '+√' + k + josa(k, '이', '가') + ' 아니라 √' + k + '×√' + k + josa(k, '이에요', '예요') + '. 근호 안 ' + k + '×' + k + '=' + (k * k) + '.' },
-          dupk ? { label: '±' + k, code: 'sqrt-square-abs', note: '√' + k + '×√' + k + josa(k, '은', '는') + ' 제곱해서 ' + (k * k) + josa(k * k, '이', '가') + ' 되는 양수 하나예요. ±가 아니에요.' }
+          dupk ? { label: '±' + k, code: 'sqrt-value-vs-roots', note: '√' + k + '×√' + k + josa(k, '은', '는') + ' 제곱해서 ' + (k * k) + josa(k * k, '이', '가') + ' 되는 양수 하나예요. ±가 아니에요.' }
             : { label: String(k * k), note: k + '×' + k + '=' + (k * k) + josa(k * k, '은', '는') + ' 근호 안 수예요. √' + (k * k) + '=' + k + josa(k, '으로', '로') + ' 정리해요.' },
           { label: '√' + (k * k), code: 'radical-not-simplified', note: '√' + (k * k) + josa(k * k, '은', '는') + ' 아직 근호가 남았어요. ' + k + josa(k, '으로', '로') + ' 정리해요.' }
         ]),

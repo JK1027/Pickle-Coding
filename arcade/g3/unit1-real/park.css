@@ -516,6 +516,11 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .hud{border-radius:15px}
   .prompt{max-height:44px;font-size:15.5px}
 }
+/* PC 3단 패널의 .pk-f em 숨김은 개념 카드·안내용 — '오개념 경보'의 'N회' 횟수는
+   데스크톱에서도 보여야 한다(1280·1920에서 횟수가 사라지던 것) */
+@media (min-width:1024px){
+  .side-panel #side-codes .pk-f em{display:inline-block;margin-left:auto;font-size:10px;font-weight:800;color:#c23a55}
+}
 @media (min-width:1024px) and (max-width:1439px){
   .play-shell{grid-template-columns:minmax(132px,176px) minmax(0,1000px) minmax(132px,176px);gap:8px}
   .side-panel{max-width:176px}

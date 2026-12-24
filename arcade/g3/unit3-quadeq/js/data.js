@@ -25,8 +25,9 @@
     saveKey: 'arcade.g3.3.quad-gate.save'
   };
 
-  /* ---------------------------------------------------- 오개념 코드 15종 */
-  /* §3.3 오개념 코드표 14종 + 운영 코드(time-out) 1종 */
+  /* ---------------------------------------------------- 오개념 코드 16종 */
+  /* §3.3 오개념 코드표 14종 + sqrt-square-value(x²=k에서 k를 그대로 씀) 1종,
+     운영 코드(time-out·gate-early) 2종 */
   var CODES = {
     'solution-check': {
       label: '대입 확인 없이 해를 판정',
@@ -62,6 +63,11 @@
       label: '제곱을 벗기며 ±를 빠뜨림',
       note: '제곱을 벗기면 ±가 붙어요. √5만으로는 문 하나만 열려요.',
       line: '오늘은 <b>제곱을 벗기면 ±</b>라는 것만 소리 내어 확인해 주세요.'
+    },
+    'sqrt-square-value': {
+      label: '제곱근 대신 제곱한 수를 씀',
+      note: 'x² = k의 해는 k가 아니라 ±√k예요. √를 잃으면 k를 제곱한 수가 돼요.',
+      line: '오늘은 <b>x²=k의 해는 ±√k</b>라는 것만 확인해 주세요.'
     },
     'complete-square-sign': {
       label: '완전제곱식에서 상수를 반대로 옮김',
@@ -251,7 +257,7 @@
             runners: [
               { v: '±√5', ok: true, opens: 2 },
               { v: '√5', code: 'sqrt-root-omit', opens: 1 },
-              { v: '±5', code: 'sqrt-root-omit' }
+              { v: '±5', code: 'sqrt-square-value' }
             ],
             note: '제곱을 벗기면 ±가 붙어요. √5와 −√5.',
             hint: '2²=4도, (−2)²=4도 된다는 걸 기억해요.'
@@ -721,6 +727,21 @@
   function rint(n, rnd) { return Math.floor(rnd() * n); }
 
   function mstr(n) { return n < 0 ? '−' + Math.abs(n) : String(n); }
+  /* 숫자·기호 끝말에 맞는 조사 — '2을'·'±3로'·'1예요' 같은 조사 오류를 막는다.
+     숫자는 읽는 소리대로(영 일 삼 육 칠 팔=받침 있음, 1·7·8은 ㄹ받침) 고른다. */
+  function jong(s) {
+    s = String(s);
+    if (!s) return 0;
+    var ch = s.charAt(s.length - 1), c = s.charCodeAt(s.length - 1);
+    if (c >= 0x30 && c <= 0x39) {
+      if ('178'.indexOf(ch) >= 0) return 8;   /* 일·칠·팔 — ㄹ받침 */
+      return '036'.indexOf(ch) >= 0 ? 1 : 0;   /* 영·삼·육 — 받침 있음, 나머지(이·사·오·구)는 없음 */
+    }
+    if (c >= 0xAC00 && c <= 0xD7A3) return (c - 0xAC00) % 28;
+    return 0;
+  }
+  function jos(s, afterC, afterV) { return s + (jong(s) ? afterC : afterV); }
+  function josRo(s) { var j = jong(s); return s + (j && j !== 8 ? '으로' : '로'); }
   function eq2(p, q) {
     /* x² − (p+q)x + pq = 0 을 기호로 */
     var s = p + q, pr = p * q;
@@ -756,7 +777,7 @@
             { v: mstr(-p), code: 'sign-root' },
             { v: mstr(-q), code: 'sign-root' }
           ],
-          note: '곱 ' + (p * q) + ', 합 ' + (p + q) + '인 두 수는 ' + p + '와 ' + q + '.',
+          note: '곱 ' + (p * q) + ', 합 ' + (p + q) + '인 두 수는 ' + jos(p, '과', '와') + ' ' + q + '.',
           hint: '곱이 끝 항, 합이 가운데 항.'
         })]
       };
@@ -772,8 +793,8 @@
           doors: 2,
           runners: [
             { v: '±' + rt, ok: true, opens: 2 },
-            { v: String(rt), code: 'sqrt-root-omit', opens: 1, note: rt + '만 보내면 문 하나만 열려요. (−' + rt + ')²=' + ks + '도 되니 ±' + rt + '로 두 문을 열어요.' },
-            { v: '±' + ks, code: 'sqrt-root-omit', note: '±' + ks + '를 제곱하면 ' + (ks * ks) + '이에요. ' + ks + '의 제곱근은 ±' + rt + '이에요.' }
+            { v: String(rt), code: 'sqrt-root-omit', opens: 1, note: rt + '만 보내면 문 하나만 열려요. (−' + rt + ')²=' + ks + '도 되니 ' + josRo('±' + rt) + ' 두 문을 열어요.' },
+            { v: '±' + ks, code: 'sqrt-square-value', note: josRo('±' + ks) + ' 제곱하면 ' + jos(ks * ks, '이에요', '예요') + '. ' + ks + '의 제곱근은 ' + jos('±' + rt, '이에요', '예요') + '.' }
           ],
           note: '제곱을 벗기면 ±' + rt + '.',
           hint: '(−)를 제곱해도 같은 수예요.'
@@ -792,10 +813,10 @@
           runners: [
             { v: mstr(hi), ok: true, opens: 1 },
             { v: mstr(lo), ok: true, opens: 1 },
-            { v: '±' + s, code: 'complete-square-sign', note: 'x = ±' + s + '로 끝내면 ' + pa + '을 더하지 않은 거예요. x − ' + pa + ' = ±' + s + ' → x = ' + pa + ' ± ' + s + '.' },
-            { v: mstr(-hi), code: 'complete-square-sign', note: 'x − ' + pa + ' = ±' + s + '에서 두 해는 ' + mstr(hi) + ', ' + mstr(lo) + '예요.' }
+            { v: '±' + s, code: 'complete-square-sign', note: 'x = ' + josRo('±' + s) + ' 끝내면 ' + jos(pa, '을', '를') + ' 더하지 않은 거예요. x − ' + pa + ' = ±' + s + ' → x = ' + pa + ' ± ' + s + '.' },
+            { v: mstr(-hi), code: 'complete-square-sign', note: 'x − ' + pa + ' = ±' + s + '에서 두 해는 ' + mstr(hi) + ', ' + jos(mstr(lo), '이에요', '예요') + '.' }
           ],
-          note: 'x − ' + pa + ' = ±' + s + ' → x = ' + mstr(hi) + ', ' + mstr(lo) + '.',
+          note: 'x − ' + pa + ' = ±' + s + ' → x = ' + mstr(hi) + ', ' + jos(mstr(lo), '이에요', '예요') + '.',
           hint: 'x − ' + pa + ' = ±' + s + '.'
         })]
       };
@@ -856,8 +877,8 @@
           doors: 1,
           runners: [
             { v: 'k = ' + kE, ok: true, opens: 1 },
-            { v: 'k = ' + bE, code: 'discriminant-param', note: 'D = ' + bE + '² − 4k = 0 → 4k = ' + (bE * bE) + ' → k = ' + kE + '이에요.' },
-            { v: 'k = ' + dE, code: 'discriminant-param', note: 'D = ' + bE + '² − 4k = 0 → k = ' + kE + '이에요. 중근의 값과 k를 헷갈리지 마세요.' }
+            { v: 'k = ' + bE, code: 'discriminant-param', note: 'D = ' + bE + '² − 4k = 0 → 4k = ' + (bE * bE) + ' → k = ' + jos(kE, '이에요', '예요') + '.' },
+            { v: 'k = ' + dE, code: 'discriminant-param', note: 'D = ' + bE + '² − 4k = 0 → k = ' + jos(kE, '이에요', '예요') + '. 중근의 값과 k를 헷갈리지 마세요.' }
           ],
           note: 'D = ' + bE + '² − 4k = 0 → k = ' + kE + '.',
           hint: 'D를 0으로 놓고 k를 풀어요.'
@@ -891,7 +912,7 @@
             { v: mstr(-p), code: 'sign-root' },
             { v: mstr(-q), code: 'sign-root' }
           ],
-          note: '곱 ' + (p * q) + ', 합 ' + (p + q) + '인 두 수는 ' + p + '와 ' + q + '.',
+          note: '곱 ' + (p * q) + ', 합 ' + (p + q) + '인 두 수는 ' + jos(p, '과', '와') + ' ' + q + '.',
           hint: '곱이 끝 항, 합이 가운데 항.'
         })]
       };
@@ -909,7 +930,7 @@
           runners: [
             { v: '±' + simp, ok: true, opens: 2 },
             { v: simp, code: 'sqrt-root-omit', opens: 1 },
-            { v: '±' + ks, code: 'sqrt-root-omit' }
+            { v: '±' + ks, code: 'sqrt-square-value' }
           ],
           note: '제곱을 벗기면 ±' + simp + '.',
           hint: '(−)를 제곱해도 같은 수예요.'
@@ -927,8 +948,8 @@
           doors: 2,
           runners: [
             { v: pa + ' ± ' + rs, ok: true, opens: 2 },
-            { v: pa + ' + ' + rs, code: 'sqrt-root-omit', opens: 1 },
-            { v: '−' + pa + ' ± ' + rs, code: 'complete-square-sign' }
+            { v: pa + ' + ' + rs, code: 'sqrt-root-omit', opens: 1, note: 'x − ' + pa + ' = ±' + rs + '이니 ' + jos(pa + ' ± ' + rs, '이에요', '예요') + '. +만 보내면 문 하나만 열려요.' },
+            { v: '−' + pa + ' ± ' + rs, code: 'complete-square-sign', note: '(x − ' + pa + ')² = ' + r + ' → x = ' + pa + ' ± ' + rs + '. ' + jos(pa, '을', '를') + ' 빼는 게 아니라 더해요.' }
           ],
           note: 'x = ' + pa + ' ± ' + rs + '.',
           hint: 'x − ' + pa + ' = ±' + rs + '.'
@@ -946,7 +967,7 @@
           runners: [
             { v: mstr(-d), ok: true, opens: 1 },
             { v: '±' + d, code: 'double-root-miss' },
-            { v: mstr(d), code: 'double-root-miss' }
+            { v: mstr(d), code: 'double-root-miss', note: '(x + ' + d + ')² = 0 → x = ' + mstr(-d) + '. 부호를 바꿔요.' }
           ],
           note: '(x ' + (d > 0 ? '+ ' + d : '− ' + Math.abs(d)) + ')² = 0. 해는 ' + mstr(-d) + ' 하나.',
           hint: '완전제곱식인지 보세요.'

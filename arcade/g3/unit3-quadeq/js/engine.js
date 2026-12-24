@@ -305,6 +305,7 @@
       solved: 0, asked: 0, totalRounds: mode === 'campaign' ? st.rounds.length : 0,
       shake: 0, flash: 0, flashColor: '#ffd166',
       sub: { phase: 'run', wrongs: 0, doneT: 0, closed: false },
+      lineOut: false,
       stageStats: { attempts: 0, correct: 0, firstTry: 0, total: 0, misses: {} },
       timeLeft: 0, clock: 0, limitT: 0, readyT: 0, bannerT: 0, pendingAdvance: 0,
       hit: [], texts: [], sparks: [],
@@ -317,6 +318,8 @@
     };
     syncHud(); syncSide(); syncChips();
     layout();
+    /* 이전 판의 일시정지 카드가 남아 새 판 입력을 막지 않게 */
+    if (el.pause) el.pause.classList.remove('on');
     show('play');
     if (mode === 'campaign') startRound(0);
     else nextGenerated();
@@ -368,7 +371,7 @@
     S.round = S.rounds[i];
     if (!S.round) return;
     S.stepIdx = 0;
-    S.sub = { phase: 'run', wrongs: 0, doneT: 0, closed: false };
+    S.sub = { phase: 'run', wrongs: 0, doneT: 0, closed: false, lock: false };
     S.texts = []; S.sparks = []; S.ghost = null;
     hideFeed();
     if (el.toast) el.toast.classList.remove('show');
@@ -403,6 +406,7 @@
     S.sub.phase = 'run';
     S.sub.closed = false;
     S.sub.ok = false;
+    S.sub.lock = false;
     S.hit = [];
     S.texts = []; S.sparks = [];
     /* 앞 스텝의 피드백 카드(신호등 결과 등)가 새 스텝의 게이트를 덮은 채 남지 않게 */
@@ -462,7 +466,7 @@
     S.roundIdx = S.rounds.length - 1;
     S.round = r;
     S.stepIdx = 0;
-    S.sub = { phase: 'run', wrongs: 0, doneT: 0, closed: false };
+    S.sub = { phase: 'run', wrongs: 0, doneT: 0, closed: false, lock: false };
     S.texts = []; S.sparks = []; S.ghost = null;
     hideFeed();
     beginStep();
@@ -515,8 +519,11 @@
         toast('도로 재가동 — 칸 2');
         renderHearts();
       } else if (mode === 'endless' || mode === 'challenge') {
+        /* 도로 정지 — 0.7초 뒤 결과로 넘어간다. 그 사이 일시정지를 눌렀다면
+           (openPause가 S.lineOut을 보고 바로 결과로 보낸다) 타이머는 아무것도 하지 않는다. */
         var curS = S;
-        setTimeout(function () { if (S === curS && S.phase === 'run') endRun('line'); }, 700);
+        S.lineOut = true;
+        setTimeout(function () { if (S === curS && S.phase === 'run' && !S.paused) endRun('line'); }, 700);
       }
     }
   }
@@ -524,7 +531,8 @@
     var f = el.feed;
     if (!f) return;
     f.className = 'feed on' + (kind === 'good' ? ' good' : '');
-    f.innerHTML = '<span class="ft">' + title + (code ? ' · ' + code : '') + '</span><span class="fb">' + note + '</span>';
+    /* 원시 오개념 코드(solution-check 등)는 학생 화면에 내보내지 않는다 — 설명은 note가 맡는다 */
+    f.innerHTML = '<span class="ft">' + title + '</span><span class="fb">' + note + '</span>';
     clearTimeout(renderFeed._t);
     renderFeed._t = setTimeout(function () { f.className = 'feed'; }, 3400);
   }
@@ -546,6 +554,7 @@
 
   function sendRunner(i) {
     if (!S || S.paused || screen !== 'play' || S.phase !== 'run' || S.sub.phase !== 'run') return;
+    if (S.sub.lock) return;   /* 두 번 틀려 정답 공개가 예약된 뒤에는 입력을 받지 않는다(연타 중복 감점 방지) */
     if (!S.step || S.step.type !== 'run') return;
     if (S.signalPending) { toast('먼저 신호등으로 문 개수를 정해요'); return; }
     var r = S.runners[i];
@@ -595,7 +604,13 @@
       }
       var c = D.CODES[r.code] || { note: '' };
       addMiss(r.code || 'solution-check', '러너가 튕겨 나갔어요 — ' + stripTags(r.v), r.note || c.note || '');
-      if (S.sub.wrongs >= 2) { var rdR = S.round; setTimeout(function () { if (S && S.round === rdR) revealRun(); }, 750); }
+      if (S.sub.wrongs >= 2 && !S.sub.lock) {
+        var rdR = S.round, stR = S.stepIdx;
+        S.sub.lock = true;
+        setTimeout(function () {
+          if (S && S.sub.lock && S.round === rdR && S.stepIdx === stR && S.sub.phase === 'run') revealRun();
+        }, 750);
+      }
     }
     syncHud(); syncSide(); syncChips();
     /* 달려가던 러너가 도착했을 때 문이 다 열렸을 때만 대기 중인 확정을 실행한다 — 오답·미완성 러너라면 확정을 버린다(이중 감점 방지) */
@@ -609,6 +624,7 @@
 
   function confirmGate() {
     if (!S || S.paused || screen !== 'play' || S.phase !== 'run' || S.sub.phase !== 'run') return;
+    if (S.sub.lock) return;
     if (!S.step || S.step.type !== 'run') return;
     SFX.unlock();
     if (S.signalPending) { toast('먼저 문 개수를 정해요'); return; }
@@ -640,12 +656,19 @@
     } else {
       S.ghost = { v: '해 하나', t: 0, ok: true };
     }
-    if (S.sub.wrongs >= 2) { var rdE = S.round; setTimeout(function () { if (S && S.round === rdE) revealRun(); }, 900); }
+    if (S.sub.wrongs >= 2 && !S.sub.lock) {
+      var rdE = S.round, stE = S.stepIdx;
+      S.sub.lock = true;
+      setTimeout(function () {
+        if (S && S.sub.lock && S.round === rdE && S.stepIdx === stE && S.sub.phase === 'run') revealRun();
+      }, 900);
+    }
   }
 
   /* 판별 신호등 — 문 개수 고르기 */
   function chooseDoors(n) {
     if (!S || S.paused || screen !== 'play' || S.phase !== 'run' || S.sub.phase !== 'run') return;
+    if (S.sub.lock) return;
     if (!S.step || S.step.type !== 'signal' || S.signalChosen) return;
     SFX.unlock();
     var ans = S.step.answer;
@@ -676,13 +699,22 @@
       addMiss(S.step.code || 'discriminant-negative', '신호등이 ' + (ans === 0 ? '빨강' : (ans === 1 ? '노랑' : '초록')) + '이 아니에요', c.note || '');
       SFX.play('signalBad');
       S.shake = 0.5;
-      if (S.sub.wrongs >= 2) { var rdS = S.round; setTimeout(function () { if (S && S.round === rdS) revealSignal(); }, 700); }
+      if (S.sub.wrongs >= 2 && !S.sub.lock) {
+        /* 두 번 틀리면 정답 공개 — 그 사이 더 고르거나(정답 포함) 다른 입력이 끼어들지 못하게 잠근다.
+           잠금이 없으면 정답을 골라 둔 뒤 공개 타이머가 덮쳐 라운드가 실패로 이중 집계됐다. */
+        var rdS = S.round, stS = S.stepIdx;
+        S.sub.lock = true;
+        setTimeout(function () {
+          if (S && S.sub.lock && S.round === rdS && S.stepIdx === stS && S.sub.phase === 'run') revealSignal();
+        }, 700);
+      }
     }
     syncHud(); syncSide(); syncChips();
   }
 
   function pullLever(force) {
     if (!S || S.paused || screen !== 'play' || S.phase !== 'run' || S.sub.phase !== 'run') return;
+    if (S.sub.lock) return;
     if (!S.step || S.step.type !== 'lever') return;
     if (S.leverTarget > 0 && !force) return;
     SFX.unlock();
@@ -766,6 +798,7 @@
 
   function revealRun() {
     if (!S || S.phase !== 'run' || S.sub.phase !== 'run') return;
+    S.sub.lock = false;
     S.runners.forEach(function (r) { if (r.ok && r.state !== 'pass') { r.state = 'pass'; } });
     S.doorsOpen = S.doorsNeeded;
     S.doorAnim = [S.doorsNeeded > 0 ? 1 : 0, S.doorsNeeded > 1 ? 1 : 0];
@@ -775,6 +808,7 @@
 
   function revealSignal() {
     if (!S || S.phase !== 'run' || S.sub.phase !== 'run') return;
+    S.sub.lock = false;
     var ans = S.step.answer;
     S.signalChosen = true;
     S.signalPending = false;
@@ -1118,7 +1152,7 @@
   /* ------------------------------------------------------------------ HUD */
   function syncConfirm() {
     if (!el.confirm_bar) return;
-    var live = !!(S && S.step && S.phase === 'run' && S.sub.phase === 'run');
+    var live = !!(S && S.step && S.phase === 'run' && S.sub.phase === 'run' && !S.sub.lock);
     var isRun = live && S.step.type === 'run';
     var ready = isRun && S.doorsNeeded > 0 && S.doorsOpen >= S.doorsNeeded;
     el.confirm_bar.classList.add('on');
@@ -1532,6 +1566,9 @@
   /* ------------------------------------------------------------------ 일시정지 */
   function openPause() {
     if (screen !== 'play' || !S || S.phase !== 'run' || S.paused) return;
+    /* 무한·챌린지에서 도로가 0이 된 뒤(0.7초 연출 중)에 일시정지를 누르면
+       일시정지 카드를 남긴 채 결과 화면으로 넘어가 다음 판이 잠기던 것 → 바로 결과로 보낸다 */
+    if (S.lineOut) { endRun('line'); return; }
     S.paused = true;
     run.pauseStart = now();
     el.pause.classList.add('on');
@@ -1604,7 +1641,7 @@
   }
 
   function pointerDown(e) {
-    if (screen !== 'play' || !S || S.paused || S.phase !== 'run' || S.sub.phase !== 'run') return;
+    if (screen !== 'play' || !S || S.paused || S.phase !== 'run' || S.sub.phase !== 'run' || S.sub.lock) return;
     SFX.unlock();
     var p = canvasPoint(e);
     var h = hitAt(p.x, p.y);
@@ -1900,7 +1937,7 @@
         solved: S.solved, asked: S.asked, total: S.totalRounds, energy: S.energy, maxEnergy: S.maxEnergy,
         misses: run ? run.misses : {},
         score: S.score, combo: S.combo, timeLeft: +S.timeLeft.toFixed(2), clock: S.clock,
-        phase: S.sub ? S.sub.phase : '', paused: S.paused, wrongs: S.sub ? S.sub.wrongs : 0,
+        phase: S.sub ? S.sub.phase : '', paused: S.paused, wrongs: S.sub ? S.sub.wrongs : 0, lock: S.sub ? !!S.sub.lock : false, lineOut: !!S.lineOut,
         doorsOpen: S.doorsOpen, doorsNeeded: S.doorsNeeded, signalLit: S.signalLit,
         signalPending: S.signalPending, lever: +S.lever.toFixed(2),
         runners: S.runners.map(function (r) {

@@ -545,6 +545,10 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .hud{border-radius:15px}
   .prompt{max-height:44px;font-size:15.5px}
 }
+@media (min-width:1024px) and (max-width:1499px){
+  .side-panel #side-concept .pk-f em{display:inline-block;margin-top:2px;font-family:var(--mono);font-weight:800;color:var(--pk-ink)}
+  .side-panel #side-codes .pk-f em{display:inline-block;margin-top:2px;font-weight:800;color:#c23a55}
+}
 @media (min-width:1024px) and (max-width:1439px){
   .play-shell{grid-template-columns:minmax(132px,176px) minmax(0,1160px) minmax(132px,176px);gap:8px}
   .side-panel{max-width:176px}

@@ -63,7 +63,7 @@
     pzTimers.forEach((id) => { clearTimeout(id); clearInterval(id); });
     pzTimers = [];
   }
-  const tr = { timers: [] };
+  const tr = { timers: [], busy: false };   /* busy — 방 전환(2.1초) 중에는 방 이동·장치·핫스팟·단서를 열지 않는다 */
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
@@ -383,6 +383,9 @@
     }
     tr.timers.forEach(clearTimeout);
     tr.timers = [];
+    /* 전환 중에는 다음 방 화살표·포커스된 버튼·핫스팟을 눌러도 먹히지 않게 잠근다.
+       (전환을 끊고 다음 방을 건너뛰거나, 바뀌기 전 방의 물건을 열던 것) */
+    tr.busy = true;
     o.classList.remove("running", "on", "true");
     if (target && target.trueStage) o.classList.add("true");
     o.classList.add("on");
@@ -401,6 +404,7 @@
     o.classList.add("running");
     tr.timers.push(setTimeout(() => {
       o.classList.remove("running", "on", "true");
+      tr.busy = false;
       if (onDone) onDone();
     }, 2100));
   }
@@ -988,6 +992,9 @@
   function progressFound(id) { return !!prog().found[id]; }
 
   function onHotspot(room, h, btn) {
+    if (tr.busy) return;   /* 전환 중에는 바뀌기 전 방의 물건을 열지 않는다 (키보드 활성화 포함) */
+    /* 대사가 떠 있으면 다른 물건을 새로 열지 않고 그 대사를 넘긴다 — 입장·단서 대사가 바뀌어 버리던 것 */
+    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
     /* Enter/Space 가 포커스된 버튼을 다시 눌러 같은 대사가 처음부터 재생되는 것을 막는다 */
     if (btn && typeof btn.blur === "function") btn.blur();
     Sound.sfx.click();
@@ -1062,6 +1069,10 @@
   }
 
   function goRoom(delta) {
+    if (tr.busy) return;   /* 전환 중에는 방을 넘기지 않는다 — 전환이 끊기고 방을 건너뛰던 것 */
+    /* 대사가 떠 있는 동안에는 방을 넘기지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다.
+       (방 입장 대사·풀이 대사가 끊기고 해설이 열리지 않던 것) */
+    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1326,6 +1337,10 @@
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
+    if (tr.busy) return;   /* 전환 중에는 장치를 열지 않는다 */
+    /* 방 입장·단서 대사가 떠 있으면 장치를 열지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다.
+       (대사 중에 누르면 대사가 '아직 살펴보지 않은 곳' 안내로 바뀌어 버리던 것) */
+    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     /* 앞선 퍼즐에서 남은 예약 잠금·단계 타이머를 거둔다 — 새 퍼즐을 막거나 대신 풀지 않게 */
@@ -4378,6 +4393,7 @@
   /* 세 단계의 이름 — 정답을 주지 않고 사고만 이끄는 순서 */
   const HINT_STEPS = ["접근", "식", "단서"];
   function openHints() {
+    if (tr.busy) return;
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
     $("hintTitle").textContent = room.name + " · 힌트";
@@ -4773,8 +4789,18 @@
     /* 겹친 핫스팟 — 누른 자리에서 가장 가까운 것 하나만 연다 (좌표는 그대로) */
     $("hotspots").addEventListener("click", (e) => {
       if (!e.detail) return; /* 키보드 활성화(detail 0)는 그대로 둔다 */
+      if (tr.busy) { e.preventDefault(); e.stopPropagation(); return; }   /* 전환 중에는 물건을 열지 않는다 */
+      /* 대사가 떠 있으면 핫스팟을 새로 열지 않고 그 대사를 넘긴다 */
+      if (!$("dialogue").classList.contains("hidden")) {
+        e.preventDefault(); e.stopPropagation();
+        advanceDialogue();
+        return;
+      }
       const btn = e.target && e.target.closest ? e.target.closest(".hotspot") : null;
       if (!btn) return;
+      /* 보이는 라벨(.tag)을 누른 것은 그 물건을 연다 — 라벨은 버튼 밖에 있어
+         가까운 다른 핫스팟으로 돌아가면 엉뚱한 단서가 열린다 */
+      if (e.target.closest && e.target.closest(".tag")) return;
       const near = hotspotNearest($("hotspots"), e.clientX, e.clientY);
       if (!near || near === btn) return;
       e.preventDefault(); e.stopPropagation();
@@ -4782,6 +4808,16 @@
       const h = room && room.hotspots.find((x) => x.id === near.dataset.id);
       if (h) onHotspot(room, h, near);
     }, true);
+
+    /* 대사가 떠 있는 동안 장면의 빈 곳·반신을 누르면 그 대사를 넘긴다 */
+    $("stage").addEventListener("click", (e) => {
+      if (anyModalOpen() || tr.busy) return;
+      const t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest("#dialogue, .hud, button, a, input, .modal")) return;
+      if ($("dialogue").classList.contains("hidden")) return;
+      advanceDialogue();
+    });
 
     /* 틀린 문구가 상태 변경 뒤에 남지 않게 — 퍼즐을 조작하면 피드백을 지운다 */
     (function () {
@@ -4810,7 +4846,7 @@
         advanceDialogue();
       }
     });
-    $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
+    $("guideFab").addEventListener("click", () => { if (tr.busy) return; if (dialogueState.last.length) say(dialogueState.last); });
 
     $("copyCode").addEventListener("click", copyPassword);
     $("passwordSubmit").addEventListener("click", submitPassword);

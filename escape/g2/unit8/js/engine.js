@@ -945,6 +945,8 @@
 
   function onHotspot(room, h, btn) {
     if (tr.busy) return;   /* 전환 중에는 이전 방의 물건을 열지 않는다 (키보드 활성화 포함) */
+    /* 대사가 떠 있으면 물건을 열지 않고 대사를 넘긴다 (보조기기·스크립트의 detail 0 클릭 포함) */
+    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
     /* Enter/Space 가 포커스된 버튼을 다시 눌러 같은 대사가 처음부터 재생되는 것을 막는다 */
     if (btn && typeof btn.blur === "function") btn.blur();
     Sound.sfx.click();

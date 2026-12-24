@@ -45,7 +45,7 @@
   let resetTick = null;
   let pendingLockTimer = null;   /* 세 번 연속 오답 뒤 1.5초 뒤에 뜨는 잠금 예약 — 정답·닫기 때 취소한다 */
   let lockTimer = null;
-  const tr = { timers: [] };
+  const tr = { timers: [], busy: false };   /* busy: 방 전환(2.1초) 중에는 이동·장치 열기를 잠근다 */
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
@@ -342,6 +342,7 @@
       if (onDone) onDone();
       return;
     }
+    tr.busy = true;
     tr.timers.forEach(clearTimeout);
     tr.timers = [];
     o.classList.remove("running", "on", "true");
@@ -362,6 +363,7 @@
     o.classList.add("running");
     tr.timers.push(setTimeout(() => {
       o.classList.remove("running", "on", "true");
+      tr.busy = false;
       if (onDone) onDone();
     }, 2100));
   }
@@ -924,6 +926,9 @@
   function progressFound(id) { return !!prog().found[id]; }
 
   function onHotspot(room, h, btn) {
+    if (tr.busy) return;   /* 방 전환 중에는 물건을 열지 않는다 */
+    /* 대사가 떠 있는 동안에는 새 물건을 열지 않고 대사만 넘긴다 — 해설로 이어질 대사가 끊기지 않게 */
+    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
     /* Enter/Space 가 포커스된 버튼을 다시 눌러 같은 대사가 처음부터 재생되는 것을 막는다 */
     if (btn && typeof btn.blur === "function") btn.blur();
     Sound.sfx.click();
@@ -999,6 +1004,9 @@
   }
 
   function goRoom(delta) {
+    if (tr.busy) return;   /* 방 전환 중에는 화살표·키로 방을 넘기지 않는다 */
+    /* 대사가 떠 있는 동안에는 화살표로 방을 넘기지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다 */
+    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1261,6 +1269,9 @@
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
+    if (tr.busy) return;   /* 방 전환 중에는 장치를 열지 않는다 */
+    /* 대사가 떠 있으면 장치를 열지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다 */
+    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (!room.puzzle) {
@@ -1533,15 +1544,14 @@
         const fb = document.querySelector("#puzzleBody .fb");
         if (fb) fb.remove();
       });
-      input.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") { e.preventDefault(); const b = container.querySelector(".btn-primary"); if (b) b.click(); }
-      });
       wrap.appendChild(input);
       grid.appendChild(wrap);
     });
     container.appendChild(grid);
     /* 근호·유리화·± 칸에서도 Enter로 검산한다 — 숫자 칸만 되던 것을 맞춘다.
        (휴대폰 자판의 '다음/완료'를 눌러도 같은 곳으로 간다) */
+    /* Enter 제출은 여기 한 곳에서만 건다 — 예전에는 숫자 칸에 따로 Enter 핸들러가 하나 더 붙어
+       한 번 누를 때 검산하기가 두 번 눌렸다(오답이 2회로 세어져 두 번째 오답에 3연속 잠금). */
     grid.querySelectorAll("input").forEach((inp) => {
       inp.addEventListener("keydown", (e) => {
         if (e.key !== "Enter") return;
@@ -3871,6 +3881,9 @@
         return seen ? v : null;
       }
       function paint() {
+        /* 낱자를 눌러 다시 그릴 때도 초점을 같은 낱자에 돌려둔다 — 키보드로 ◀▶·낱자를 이어 조작하게 */
+        const focusIdx = paper.contains(document.activeElement) && document.activeElement.dataset
+          && document.activeElement.dataset.i != null ? document.activeElement.dataset.i : null;
         paper.innerHTML = `<span class="rf-sqrt" aria-hidden="true">√</span>`;
         const cover = document.createElement("span");
         cover.className = "rf-cover";
@@ -3903,6 +3916,10 @@
           + (rest.length ? `<span class="rf-rest">밖에 남은 것 ${esc(rest.join(" "))}${rv != null ? ` = ${rv}` : ""}</span>` : `<span class="rf-rest ok">남은 것 없음</span>`);
         ctl.querySelector('[data-d="-1"]').disabled = extent <= 1;
         ctl.querySelector('[data-d="1"]').disabled = extent >= tokens.length;
+        if (focusIdx != null) {
+          const nb = paper.querySelector(`.rf-tok[data-i="${focusIdx}"]`);
+          if (nb) nb.focus({ preventScroll: true });
+        }
       }
       ctl.addEventListener("click", (e) => {
         const b = e.target.closest("button");
@@ -3980,9 +3997,10 @@
         return p * 2;
       }
       function paintDot() {
-        if (dot == null) { dotEl.classList.remove("on"); return; }
+        if (dot == null) { dotEl.classList.remove("on"); line.setAttribute("aria-valuenow", "0"); return; }
         dotEl.style.left = (2 + 96 * (dot / 2)) + "%";
         dotEl.classList.add("on");
+        line.setAttribute("aria-valuenow", dot.toFixed(2));
       }
       function place(clientX) {
         if (!folded) {
@@ -4009,7 +4027,7 @@
       }
       line.addEventListener("pointerdown", (e) => { e.preventDefault(); place(e.clientX); });
       line.addEventListener("keydown", (e) => {
-        if (!dot) dot = 1;
+        if (dot == null) dot = 1;   /* 0에 닿은 뒤에도 0 근처에서 이어 움직이게(0이면 1로 되돌리지 않는다) */
         if (e.key === "ArrowLeft") { dot = Math.max(0, dot - 0.02); paintDot(); }
         if (e.key === "ArrowRight") { dot = Math.min(2, dot + 0.02); paintDot(); }
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); wrap.querySelector('[data-act="check"]').click(); }
@@ -4147,6 +4165,9 @@
   /* 세 단계의 이름 — 정답을 주지 않고 사고만 이끄는 순서 */
   const HINT_STEPS = ["접근", "식", "단서"];
   function openHints() {
+    if (tr.busy) return;
+    /* 대사 중에는 단서 시트를 대사 위에 띄우지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다 */
+    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
     $("hintTitle").textContent = room.name + " · 힌트";
@@ -4536,6 +4557,8 @@
       if (!e.detail) return; /* 키보드 활성화(detail 0)는 그대로 둔다 */
       const btn = e.target && e.target.closest ? e.target.closest(".hotspot") : null;
       if (!btn) return;
+      /* 라벨을 눌렀으면 그 라벨이 달린 물건을 연다 — 가까운 다른 물건으로 바꾸지 않는다 */
+      if (e.target.closest(".tag")) return;
       const near = hotspotNearest($("hotspots"), e.clientX, e.clientY);
       if (!near || near === btn) return;
       e.preventDefault(); e.stopPropagation();
@@ -4702,6 +4725,11 @@
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+    /* 웹폰트가 늦게 도착하면 글자 폭이 바뀌어 핫스팟 라벨이 겹칠 수 있다 — 글꼴을 다 받은 뒤 다시 배치 */
+    if (document.fonts) {
+      if (document.fonts.ready) document.fonts.ready.then(() => relayout());
+      if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => relayout());
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

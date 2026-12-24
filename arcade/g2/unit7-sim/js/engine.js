@@ -170,8 +170,10 @@
   /* 지연 콜백 — 스텝이 바뀌었거나 판정 중이면 버리고, 일시정지 중이면 멈춰 기다린다 */
   function later(fn, ms) {
     var seq = S ? S.seq : -1;
+    var S_REF = S;
     function fire() {
-      if (!S || S.seq !== seq) return;
+      if (!S || S !== S_REF || S.seq !== seq) return;
+      if (S.phase !== 'run' || screen !== 'play') return;   /* 라운드가 끝난 뒤(타임어택 종료·챌린지 실패) 지연 콜백 차단 */
       if (S.sub && S.sub.phase !== 'run') return;
       if (S.paused) { setTimeout(fire, 140); return; }
       fn();
@@ -476,7 +478,7 @@
 
   function nextRound() {
     if (mode !== 'campaign') {
-      if (mode === 'challenge' && S.solved >= 15) { endRun('line'); return; }
+      if (mode === 'challenge' && S.solved >= 15) { endRun('clear'); return; }
       nextGenerated();
       return;
     }
@@ -531,7 +533,17 @@
         toast('판재 보충 — 2칸');
         renderHearts();
       } else if (mode === 'endless' || mode === 'challenge') {
-        setTimeout(function () { if (S && S.phase === 'run') endRun('line'); }, 700);
+        /* 챌린지·무한 판재 소진 — 0.7초 뒤 종료. 일시정지 중이면 기다렸다가,
+           그 사이 새 판이 시작됐으면(S가 바뀌었으면) 이전 타이머가 끼어들지 않게 */
+        var curS = S, dieAt = now() + 700;
+        function finishDead() {
+          if (!S || S !== curS || S.phase !== 'run') return;
+          if (S.paused) { setTimeout(finishDead, 200); return; }
+          var left = dieAt - now();
+          if (left > 0) { setTimeout(finishDead, left); return; }
+          endRun('line');
+        }
+        setTimeout(finishDead, 700);
       }
     }
   }
@@ -737,14 +749,14 @@
 
   function render() {
     var w = view.w, h = view.h, t = S ? S.t : 0;
-    A.drawBackdrop(ctx, w, h, view.tall, t, { fever: S && S.feverT > 0 });
+    A.drawBackdropCached(ctx, w, h, view.tall, t, { fever: S && S.feverT > 0 });
     if (!S) return;
     ctx.save();
     if (S.shake > 0 && S.sub.phase !== 'done') {
       var m = S.shake * 6;
       ctx.translate(Math.sin(t * 70) * m, Math.cos(t * 63) * m * 0.6);
     }
-    A.drawBoard(ctx, B, {});
+    A.drawBoardCached(ctx, B);
     var L = A.layout(B, view.tall, S.step ? S.step.type : 'scale');
     A.deckHeader(ctx, B, 'SCALE WORKSHOP · UNIT 7', mode === 'timeattack'
       ? Math.ceil(Math.max(0, Math.min(60, 60 - S.limitT))) + 's' : Math.ceil(Math.max(0, S.timeLeft)) + 's');
@@ -1017,10 +1029,12 @@
        신기록 배지가 뜨지 않는다. */
     if (mode === 'timeattack') {
       var prevTa = save.ta.score || 0;
-      if (S.score > prevTa || S.solved > (save.ta.solved || 0)) {
-        save.ta = { score: Math.max(S.score, prevTa), grade: grade, accuracy: acc, solved: Math.max(S.solved, save.ta.solved || 0) };
+      if (S.score > prevTa) {
+        save.ta = { score: S.score, grade: grade, accuracy: acc, solved: Math.max(S.solved, save.ta.solved || 0) };
+        if (S.score > 0) run.newRecord = true;
+      } else if (S.solved > (save.ta.solved || 0)) {
+        save.ta.solved = S.solved;   /* 점수는 예전 최고, 통과 문항만 늘었다 — 등급·정답률은 최고 점수 판 그대로 */
       }
-      if (S.score > prevTa && S.score > 0) run.newRecord = true;
     } else if (mode === 'endless') {
       var prevEn = save.endless.score || 0;
       if (S.score > prevEn || S.solved > (save.endless.solved || 0)) {

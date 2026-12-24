@@ -209,18 +209,62 @@
     vg.addColorStop(0.42, 'rgba(255,255,255,0)');
     vg.addColorStop(1, 'rgba(30,66,66,.18)');
     ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
-    if (opt.fever) {
-      ctx.save();
-      ctx.globalAlpha = 0.12 + 0.06 * Math.sin(t * 3);
-      var rg = ctx.createRadialGradient(w * 0.5, h * 0.1, 0, w * 0.5, h * 0.1, Math.max(w, h) * 0.9);
-      rg.addColorStop(0, 'rgba(140,255,226,.95)'); rg.addColorStop(1, 'rgba(140,255,226,0)');
-      ctx.fillStyle = rg; ctx.fillRect(0, 0, w, h);
-      ctx.restore();
+    if (opt.fever) drawFeverVeil(ctx, w, h, t);
+  };
+
+  /* --------------------------------------------------- 정적 레이어 캐시 (배경·판)
+     매 프레임 다시 칠하던 큰 면(배경 사진+베일, 작업대 판)을 기기 픽셀 그대로 한 장에
+     구워 두고 1:1로 복사한다. 소프트웨어 래스터에서도 412·430 폰(dpr 2) 60fps를 지키기
+     위함(중2 5단원과 같은 방식). 배경 사진이 아직 안 왔으면 기존 drawBackdrop으로 그린다.
+     판은 흔들림 translate 안에서 복사하므로 배경과 따로 둔다. */
+  var LAYER = { bg: null, bgKey: '', board: null, boardKey: '' };
+  function newLayer(cw, ch) {
+    var c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(cw)); c.height = Math.max(1, Math.round(ch));
+    return c;
+  }
+  function dprOf(ctx) {
+    try { var m = ctx.getTransform(); if (m && m.a > 0) return m.a; } catch (e) {}
+    return 1;
+  }
+  function drawFeverVeil(ctx, w, h, t) {
+    ctx.save();
+    ctx.globalAlpha = 0.12 + 0.06 * Math.sin(t * 3);
+    var rg = ctx.createRadialGradient(w * 0.5, h * 0.1, 0, w * 0.5, h * 0.1, Math.max(w, h) * 0.9);
+    rg.addColorStop(0, 'rgba(140,255,226,.95)'); rg.addColorStop(1, 'rgba(140,255,226,0)');
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+  function paintBackdrop(ctx, w, h, tall) {
+    var im = tall ? A.bg.tall : A.bg.wide;
+    var iw = im.naturalWidth, ih = im.naturalHeight;
+    var s = Math.max(w / iw, h / ih);
+    var dw = iw * s, dh = ih * s;
+    ctx.drawImage(im, (w - dw) / 2, (h - dh) / 2 - dh * 0.02, dw, dh);
+    var vg = ctx.createLinearGradient(0, 0, 0, h);
+    vg.addColorStop(0, 'rgba(255,252,235,.26)');
+    vg.addColorStop(0.42, 'rgba(255,255,255,0)');
+    vg.addColorStop(1, 'rgba(30,66,66,.18)');
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, w, h);
+  }
+  A.drawBackdropCached = function (ctx, w, h, tall, t, opt) {
+    opt = opt || {};
+    var ok = tall ? A.bg.okT : A.bg.okW;
+    if (!ok) { A.drawBackdrop(ctx, w, h, tall, t, opt); return; }
+    var dpr = dprOf(ctx), cw = ctx.canvas.width, ch = ctx.canvas.height;
+    var key = [cw, ch, Math.round(w), Math.round(h), tall ? 1 : 0].join('|');
+    if (LAYER.bgKey !== key || !LAYER.bg) {
+      var c = newLayer(cw, ch), x = c.getContext('2d');
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      paintBackdrop(x, w, h, tall);
+      LAYER.bg = c; LAYER.bgKey = key;
     }
+    ctx.drawImage(LAYER.bg, 0, 0, cw, ch, 0, 0, cw / dpr, ch / dpr);
+    if (opt.fever) drawFeverVeil(ctx, w, h, t);
   };
 
   /* --------------------------------------------------------------- 작업대 */
-  A.drawBoard = function (ctx, B, opt) {
+  function paintBoard(ctx, B, opt) {
     shadow(ctx, B.x + B.w / 2, B.y + B.h * 0.99, B.w * 0.5, B.h * 0.045, 0.30);
     var g = ctx.createLinearGradient(B.x, B.y, B.x, B.y + B.h);
     g.addColorStop(0, '#f7e7cd'); g.addColorStop(0.06, '#e7c9a3'); g.addColorStop(0.5, '#dcbb8e'); g.addColorStop(1, '#cda97c');
@@ -258,6 +302,22 @@
       ctx.beginPath(); ctx.moveTo(p[0] - s * 0.5, p[1]); ctx.lineTo(p[0] + s * 0.5, p[1]); ctx.stroke();
     });
     ctx.restore();
+  }
+  A.drawBoard = function (ctx, B, opt) { paintBoard(ctx, B, opt); };
+  A.drawBoardCached = function (ctx, B) {
+    var dpr = dprOf(ctx);
+    var padL = 2, padT = 2, padR = 2, padB = Math.ceil(B.h * 0.06) + 2;
+    var bw = Math.ceil((B.w + padL + padR) * dpr), bh = Math.ceil((B.h + padT + padB) * dpr);
+    var x0 = B.x - padL, y0 = B.y - padT;
+    var key = [bw, bh, Math.round(B.x * dpr), Math.round(B.y * dpr), Math.round(B.w * dpr), Math.round(B.h * dpr)].join('|');
+    if (LAYER.boardKey !== key || !LAYER.board) {
+      var c = newLayer(bw, bh), x = c.getContext('2d');
+      x.setTransform(dpr, 0, 0, dpr, 0, 0);
+      x.translate(-x0, -y0);
+      paintBoard(x, B);
+      LAYER.board = c; LAYER.boardKey = key;
+    }
+    ctx.drawImage(LAYER.board, 0, 0, bw, bh, x0, y0, bw / dpr, bh / dpr);
   };
 
   A.deckHeader = function (ctx, B, left, right) {
@@ -942,7 +1002,8 @@
       gem: done ? 'rgba(255,255,255,.8)' : undefined
     });
     mtx(ctx, pr[1], cxB, floorY + baseS * 0.18, clamp(r.h * 0.062, 9, 14), done ? '#a97500' : '#3a6a86', 900, 'center');
-    mtx(ctx, '닮음비 ' + (st.ratio || '2:3'), (cxS + cxB) / 2, fb.y + r.h * 0.06, clamp(r.h * 0.05, 8.5, 12), '#7d8da6', 800, 'center');
+    /* area-rev(넓이비 25:36 → 닮음비)에서는 주어진 비가 닮음비가 아니라 넓이비 */
+    mtx(ctx, (mode === 'area-rev' ? '넓이비 ' : '닮음비 ') + (st.ratio || '2:3'), (cxS + cxB) / 2, fb.y + r.h * 0.06, clamp(r.h * 0.05, 8.5, 12), '#7d8da6', 800, 'center');
 
     /* 계기 — 넓이 반원 / 부피 탱크 */
     var gx0 = fb.x + fb.w * 0.56, gw0 = fb.w * 0.42;

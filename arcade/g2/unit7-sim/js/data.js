@@ -396,7 +396,7 @@
             type: 'scale', ask: 'AB = 4를 1:2로 늘리면 DE는 몇일까요? 슬라이더를 맞추세요',
             m: 2, ratio: '1:2', from: 4, unit: 'cm', target: 8, mode: 'length',
             code: 'ratio-scale',
-            note: '1:2이면 2배예요. 4를 2배 하면 8이 돼요.',
+            note: '1:2면 2배예요. 4를 2배 하면 8이 돼요.',
             steps: '4 × 2 = 8  →  DE = 8cm'
           }]
         },
@@ -630,6 +630,18 @@
   function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
 
+  /* 숫자를 한국어로 읽었을 때 받침이 있는지 — 1(일)·3(삼)·6(육)·7(칠)·8(팔)과
+     10, 20처럼 끝자리가 0인 수(십·이십)는 받침 있음, 2(이)·4(사)·5(오)·9(구)는 없음.
+     "4은"·"2이에요"·"1:3로" 같은 조사 오류를 만들지 않기 위해 조사를 받침에 맞춘다. */
+  function hasB(n) {
+    n = Math.abs(Math.round(n));
+    var d = n % 10;
+    if (n !== 0 && d === 0) return true;
+    return [0, 1, 3, 6, 7, 8].indexOf(d) >= 0;
+  }
+  function jn(n, withB, withoutB) { return String(n) + (hasB(n) ? withB : withoutB); }
+  function ratioJ(a, b, withB, withoutB) { return a + ':' + b + (hasB(b) ? withB : withoutB); }
+
   /* ① 닮음비 — 슬라이더 배수 m 이 0.5 단위가 되는 쌍만 쓴다(2:4·3:3 처럼 약분 안 된 비는 쓰지 않는다) */
   function genScale() {
     var pairs = [[1, 2], [2, 3], [1, 3]];
@@ -642,10 +654,10 @@
     return {
       q: '닮음비 ' + a + ':' + b + ', 한 변이 ' + from + '일 때 대응하는 변',
       steps: [{
-        type: 'scale', ask: '한 변 ' + from + ' — 대응하는 변을 ' + a + ':' + b + '로 늘리세요',
+        type: 'scale', ask: '한 변 ' + from + ' — 대응하는 변을 ' + ratioJ(a, b, '으로', '로') + ' 늘리세요',
         m: m, ratio: a + ':' + b, from: from, unit: '', target: target, mode: 'length',
         code: 'ratio-scale',
-        note: a + ':' + b + '이면 ' + from + '은 ' + target + '이 돼요. 같은 배수로 늘려요.',
+        note: ratioJ(a, b, '이면', '면') + ' ' + jn(from, '은', '는') + ' ' + jn(target, '이', '가') + ' 돼요. 같은 배수로 늘려요.',
         steps: from + ' × ' + b + '/' + a + ' = ' + target
       }]
     };
@@ -659,15 +671,15 @@
     var s2 = [s1[0] * k, s1[1] * k, s1[2] * k];
     if (kind === 'sss') {
       return {
-        q: '세 변 ' + s1.join('·') + '와 ' + s2.join('·') + '인 두 삼각형',
+        q: '세 변 ' + s1.join('·') + jn(s1[2], '과', '와') + ' ' + s2.join('·') + '인 두 삼각형',
         steps: [{
-          type: 'judge', ask: '세 변이 ' + s1.join('·') + '와 ' + s2.join('·') + ' — 닮음일까요?',
+          type: 'judge', ask: '세 변이 ' + s1.join('·') + jn(s1[2], '과', '와') + ' ' + s2.join('·') + ' — 닮음일까요?',
           cond: 'sss', sides: [s1, s2],
           cards: [C('닮음 — SSS', null, '닮음 — SSS (세 변의 비)'),
             C('닮음 — SAS', 'similar-condition', '닮음 — SAS (두 변+끼인각)'),
             C('닮음이 아님', 'similar-condition', '닮음이 아님')],
           code: 'similar-condition',
-          note: '세 변의 비가 모두 1:' + k + '로 같아요. SSS 닮음.',
+          note: '세 변의 비가 모두 1:' + k + (hasB(k) ? '으로' : '로') + ' 같아요. SSS 닮음.',
           steps: s1.join(':') + ' = ' + s2.join(':') + '  →  SSS 닮음'
         }]
       };
@@ -688,7 +700,8 @@
         }]
       };
     }
-    var a1 = pick([40, 50, 60]), a2 = pick([50, 60, 70]);
+    var a1 = pick([40, 50, 60]);
+    var a2 = pick([50, 60, 70].filter(function (v) { return v !== a1; }));
     return {
       q: '두 각이 ' + a1 + '°·' + a2 + '°로 같은 두 삼각형',
       steps: [{
@@ -758,11 +771,11 @@
       return {
         q: '두 변 ' + a + ', ' + b + '인 직각삼각형의 빗변',
         steps: [{
-          type: 'bridge', ask: '다리 조각 ' + a + '과 ' + b + ' — 빗변 자리에 들어갈 변은?',
+          type: 'bridge', ask: '다리 조각 ' + jn(a, '과', '와') + ' ' + b + ' — 빗변 자리에 들어갈 변은?',
           sides: [a, b, null],
           cards: [C(c, null, String(c)), C(wrong1, 'pyth-add', String(wrong1)), C(wrong2, 'pyth-add', String(wrong2))],
           code: 'pyth-add',
-          note: a + '²+' + b + '²=' + (a * a + b * b) + ', 제곱해서 ' + (a * a + b * b) + '인 수는 ' + c + '이에요.',
+          note: a + '²+' + b + '²=' + (a * a + b * b) + ', 제곱해서 ' + (a * a + b * b) + '인 수는 ' + jn(c, '이에요', '예요') + '.',
           steps: a + '² + ' + b + '² = ' + (a * a) + ' + ' + (b * b) + ' = ' + (a * a + b * b) + '  →  빗변 ' + c
         }]
       };
@@ -776,7 +789,7 @@
         sides: [a, null, c],
         cards: [C(b, null, String(b)), C(wx1, 'pyth-sub', String(wx1)), C(wx2, 'pyth-sub', String(wx2))],
         code: 'pyth-sub',
-        note: c + '²−' + a + '²=' + (c * c - a * a) + ', 제곱근은 ' + b + '이에요.',
+        note: c + '²−' + a + '²=' + (c * c - a * a) + ', 제곱근은 ' + jn(b, '이에요', '예요') + '.',
         steps: c + '² − ' + a + '² = ' + (c * c) + ' − ' + (a * a) + ' = ' + (c * c - a * a) + '  →  ' + b
       }]
     };
@@ -801,15 +814,20 @@
     }
     if (kind === 'parallel') {
       var k = pick([2, 3]);
-      var x = pick([2, 3, 4, 5]), y = pick([2, 3, 4, 5]);
+      /* 약분 안 된 3:3, 답이 문제에 이미 보이는 4:2=8:x 같은 조합을 쓰지 않는다 */
+      var XY = pick([[2, 3], [3, 2], [3, 4], [4, 3], [3, 5], [5, 3], [2, 5], [5, 2], [4, 5], [5, 4]]);
+      var x = XY[0], y = XY[1];
+      var w1 = y * k + 2;
+      if (w1 === x || w1 === y || w1 === x * k) w1 = y * k + 3;
+      if (w1 === x || w1 === y || w1 === x * k) w1 = y * k + 1;
       return {
         q: '평행선에서 ' + x + ':' + y + ' = ' + (x * k) + ':x일 때 x',
         steps: [{
           type: 'fill', ask: '평행선 사이의 비 ' + x + ':' + y + ' = ' + (x * k) + ':x — 빈칸에 들어갈 수는?',
           ratio: x + ':' + y, known: [x, y, x * k], answer: y * k,
-          cards: [C(y * k, null, String(y * k)), C(y * k + 2, 'parallel-ratio', String(y * k + 2)), C(y, 'parallel-ratio', String(y))],
+          cards: [C(y * k, null, String(y * k)), C(w1, 'parallel-ratio', String(w1)), C(y, 'parallel-ratio', String(y))],
           code: 'parallel-ratio',
-          note: x + '이 ' + (x * k) + '이 됐으니 ' + y + '도 ' + k + '배, ' + (y * k) + '이에요.',
+          note: jn(x, '이', '가') + ' ' + jn(x * k, '이', '가') + ' 됐으니 ' + y + '도 ' + k + '배, ' + jn(y * k, '이에요', '예요') + '.',
           steps: x + ' → ' + (x * k) + ' (×' + k + ')  →  ' + y + ' → ' + (y * k)
         }]
       };
@@ -821,7 +839,7 @@
     return {
       q: '닮음비 ' + a + ':' + b + ', 작은 도형의 넓이 ' + small + '일 때 큰 도형의 넓이',
       steps: [{
-        type: 'scale', ask: '작은 도형 넓이 ' + small + ' — ' + a + ':' + b + '로 늘리면 큰 넓이는?',
+        type: 'scale', ask: '작은 도형 넓이 ' + small + ' — ' + ratioJ(a, b, '으로', '로') + ' 늘리면 큰 넓이는?',
         m: Math.round(b / a * 2) / 2, ratio: a + ':' + b, smallArea: small, mode: 'area', target: big,
         code: 'area-ratio-linear',
         note: '넓이는 ' + (a * a) + ':' + (b * b) + '. ' + small + ' × ' + (b * b / (a * a)) + ' = ' + big + '.',
@@ -839,10 +857,10 @@
     return {
       q: '닮음비 ' + a + ':' + b + ', 한 변이 ' + from + '일 때 대응하는 변',
       steps: [{
-        type: 'scale', ask: '한 변 ' + from + ' — 대응하는 변을 ' + a + ':' + b + '로 늘리세요',
+        type: 'scale', ask: '한 변 ' + from + ' — 대응하는 변을 ' + ratioJ(a, b, '으로', '로') + ' 늘리세요',
         m: m, ratio: a + ':' + b, from: from, unit: '', target: target, mode: 'length',
         code: 'ratio-scale',
-        note: a + ':' + b + '이면 ' + from + '은 ' + target + '이 돼요. 같은 배수로 늘려요.',
+        note: ratioJ(a, b, '이면', '면') + ' ' + jn(from, '은', '는') + ' ' + jn(target, '이', '가') + ' 돼요. 같은 배수로 늘려요.',
         steps: from + ' × ' + b + '/' + a + ' = ' + target
       }]
     };
@@ -890,11 +908,11 @@
       return {
         q: '두 변 ' + a + ', ' + b + '인 직각삼각형의 빗변',
         steps: [{
-          type: 'bridge', ask: '다리 조각 ' + a + '과 ' + b + ' — 빗변 자리에 들어갈 변은?',
+          type: 'bridge', ask: '다리 조각 ' + jn(a, '과', '와') + ' ' + b + ' — 빗변 자리에 들어갈 변은?',
           sides: [a, b, null],
           cards: [C(c, null, String(c)), C(e1, 'pyth-add', String(e1)), C(e2, 'pyth-add', String(e2))],
           code: 'pyth-add',
-          note: a + '²+' + b + '²=' + (a * a + b * b) + ', 제곱해서 ' + (a * a + b * b) + '인 수는 ' + c + '이에요.',
+          note: a + '²+' + b + '²=' + (a * a + b * b) + ', 제곱해서 ' + (a * a + b * b) + '인 수는 ' + jn(c, '이에요', '예요') + '.',
           steps: a + '² + ' + b + '² = ' + (a * a) + ' + ' + (b * b) + ' = ' + (a * a + b * b) + '  →  빗변 ' + c
         }]
       };
@@ -908,7 +926,7 @@
         sides: [a, null, c],
         cards: [C(b, null, String(b)), C(ex1, 'pyth-sub', String(ex1)), C(ex2, 'pyth-sub', String(ex2))],
         code: 'pyth-sub',
-        note: c + '²−' + a + '²=' + (c * c - a * a) + ', 제곱근은 ' + b + '이에요.',
+        note: c + '²−' + a + '²=' + (c * c - a * a) + ', 제곱근은 ' + jn(b, '이에요', '예요') + '.',
         steps: c + '² − ' + a + '² = ' + (c * c) + ' − ' + (a * a) + ' = ' + (c * c - a * a) + '  →  ' + b
       }]
     };
@@ -933,7 +951,7 @@
     if (kind === 'parallel') {
       var ex = pick([
         { ratio: '1:2', known: [1, 2, 3], ans: 6 },
-        { ratio: '1:2', known: [1, 2, 2], ans: 4 },
+        { ratio: '1:3', known: [1, 3, 2], ans: 6 },
         { ratio: '2:3', known: [2, 3, 4], ans: 6 }
       ]);
       var kk = ex.ans / ex.known[1];
@@ -944,7 +962,7 @@
           ratio: ex.ratio, known: ex.known.slice(), answer: ex.ans,
           cards: [C(ex.ans, null, String(ex.ans)), C(ex.ans + 2, 'parallel-ratio', String(ex.ans + 2)), C(ex.known[1], 'parallel-ratio', String(ex.known[1]))],
           code: 'parallel-ratio',
-          note: ex.known[0] + '이 ' + ex.known[2] + '이 됐으니 ' + ex.known[1] + '도 ' + kk + '배, ' + ex.ans + '이에요.',
+          note: jn(ex.known[0], '이', '가') + ' ' + jn(ex.known[2], '이', '가') + ' 됐으니 ' + ex.known[1] + '도 ' + kk + '배, ' + jn(ex.ans, '이에요', '예요') + '.',
           steps: ex.known[0] + ' → ' + ex.known[2] + ' (×' + kk + ')  →  ' + ex.known[1] + ' → ' + ex.ans
         }]
       };
@@ -956,7 +974,7 @@
     return {
       q: '닮음비 ' + a + ':' + b + ', 작은 도형의 넓이 ' + small + '일 때 큰 도형의 넓이',
       steps: [{
-        type: 'scale', ask: '작은 도형 넓이 ' + small + ' — ' + a + ':' + b + '로 늘리면 큰 넓이는?',
+        type: 'scale', ask: '작은 도형 넓이 ' + small + ' — ' + ratioJ(a, b, '으로', '로') + ' 늘리면 큰 넓이는?',
         m: Math.round(b / a * 2) / 2, ratio: a + ':' + b, smallArea: small, mode: 'area', target: big,
         code: 'area-ratio-linear',
         note: '넓이는 ' + (a * a) + ':' + (b * b) + '. ' + small + ' × ' + (b * b / (a * a)) + ' = ' + big + '.',

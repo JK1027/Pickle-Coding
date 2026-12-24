@@ -600,7 +600,7 @@
     .clear-badge::before,.screen.on .clear-rows div,.screen.on .intro-wrap>*{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=22">
+<link rel="stylesheet" href="./park.css?v=23">
 </head>
 <body>
 
@@ -644,7 +644,7 @@
         <p class="t-sec-label">바로 도전 모드 <span>· 인트로 없이 바로 시작해요 · 칼날 5종 전부 사용</span></p>
         <div class="t-modes">
           <!-- [A4] 카드에서 종료 조건·벌칙을 바로 읽을 수 있게 -->
-          <button class="mode-card" id="btn-timeattack" type="button" aria-label="60초 타임어택 시작. 놓쳐도 하트는 줄지 않고, 소수와 1은 통과시키면 보너스입니다."><b>⏱ 60초 타임어택</b><span>놓쳐도 하트 없음 · 콤보만 끊김</span><span class="mode-meta" data-mode-meta="timeattack">S등급 15,000점부터</span><em class="mode-tag" data-mode-tag="timeattack"></em></button>
+          <button class="mode-card" id="btn-timeattack" type="button" aria-label="60초 타임어택 시작. 틀린 칼날은 남은 시간이 2초 줄고, 놓쳐도 하트는 줄지 않으며, 소수와 1은 통과시키면 보너스입니다."><b>⏱ 60초 타임어택</b><span>틀린 칼날 −2초 · 놓쳐도 하트 없음</span><span class="mode-meta" data-mode-meta="timeattack">S등급 15,000점부터</span><em class="mode-tag" data-mode-tag="timeattack"></em></button>
           <button class="mode-card" id="btn-endless" type="button" aria-label="무한 슬라이스 시작. 하트 3개, 합성수를 놓치면 하트가 줄고 16초마다 웨이브가 오릅니다."><b>∞ 무한 슬라이스</b><span>하트 3개 · 16초마다 웨이브 ↑</span><span class="mode-meta" data-mode-meta="endless">S등급 20,000점부터</span><em class="mode-tag" data-mode-tag="endless"></em></button>
           <button class="mode-card" id="btn-challenge" type="button" aria-label="함정 챌린지 시작. 5라운드, 틀린 칼날이나 함정 베기, 합성수 놓침 중 하나라도 하면 바로 끝납니다."><b>◆ 함정 챌린지</b><span>5라운드 · 실수 1회면 바로 끝</span><span class="mode-meta" data-mode-meta="challenge">완주해야 등급이 열려요</span><em class="mode-tag" data-mode-tag="challenge"></em></button>
         </div>
@@ -879,7 +879,8 @@
         <h4>점수 · 하트 · 보스</h4>
         <div class="help-row"><span>수정 완성 (마지막 소수 확정)</span><kbd>완전 분해 보너스</kbd></div>
         <div class="help-row"><span>소수 수정 통과 / 1 수정 통과</span><kbd>기본 +45점 / +30점 (칼날 각성 보너스 추가)</kbd></div>
-        <div class="help-row"><span>합성수를 놓치면<small>타임어택은 하트 없이 점수만 아쉬워요. 함정 챌린지는 실수 1회면 끝.</small></span><kbd>하트 1 감소</kbd></div>
+        <div class="help-row"><span>합성수를 놓치면<small>타임어택은 하트·시간 없이 콤보만 끊겨요(점수만 아쉬워요). 함정 챌린지는 실수 1회면 끝.</small></span><kbd>하트 1 감소</kbd></div>
+        <div class="help-row"><span>타임어택 틀린 칼날<small>나누어떨어지지 않는 칼날 · 소수 베기 · 1 베기. 베는 순간 남은 시간이 2초 줄어요. 놓친 합성수는 시간이 줄지 않아요.</small></span><kbd>남은 시간 −2초</kbd></div>
         <div class="help-row"><span>보스 방패<small>층마다 제한 시간 안에 방패의 소인수를 모두 베세요. 시간이 다 되면 제한 시간만 다시 차고 하트가 1개 줄어요 — 이미 베어 둔 소인수는 그대로 유지됩니다. 틀린 칼날은 남은 시간을 깎습니다.</small></span><kbd>층마다 시간 제한</kbd></div>
         <div class="help-row"><span>한 번에 여러 개 베기</span><kbd>연속 베기 보너스</kbd></div>
       </section>
@@ -935,13 +936,13 @@
 </div>
 
 <div class="wipe" id="wipe" aria-hidden="true"><div class="wipe-panel"></div><div class="wipe-label" id="wipe-label"></div></div>
-<div class="qa-version" id="qa-version" aria-hidden="true">engine v55</div>
+<div class="qa-version" id="qa-version" aria-hidden="true">engine v56</div>
 
 <script src="../../js/save.js?v=2"></script>
 <script src="../../js/report.js?v=6"></script>
 <script src="./js/data.js?v=13"></script>
 <script src="./js/art.js?v=5"></script>
 <script src="./js/audio.js?v=7"></script>
-<script src="./js/engine.js?v=55"></script>
+<script src="./js/engine.js?v=56"></script>
 </body>
 </html>

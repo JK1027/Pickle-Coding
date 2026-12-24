@@ -1891,11 +1891,38 @@ body.playing .screen[data-screen="play"]{animation:playFadeIn .24s ease both}
   .screen[data-screen="clear"] .clear-wrap{padding:14px 0 4px}
 }
 
-/* [검토 반영] 모바일 터치 44px·라벨 최소 12px */
+/* [검토 반영] 모바일 터치 44px·라벨 최소 12px
+   [R12] 라벨 12px는 모바일·카드 UI에만 적용한다. PC 사이드 패널(.pk-*)은
+   1024~1439px에서 카드가 한 화면에 다 들어가도록 9.5~11.5px로 조여 둔 설계라
+   12px로 올리면 1280×720 오른쪽 '점수 규칙' 카드가 116px 넘쳐 아래가 잘린다
+   (r1 회귀). 1440px 이상에서만 12px를 유지한다. */
 .btn.small{min-height:44px}
 .hud-lv,.hud.narrow .hud-lv{font-size:12px}
-.pk-sub,.pk-f,.pk-stat,.pk-key,.pk-key span,.dp-note,.wrong-k{font-size:12px}
+.dp-note,.wrong-k{font-size:12px}
 button{min-height:44px}
 
 .dp-k,.dp-chip.on::after,.feed.good .fq,.score::after{font-size:12px}
-.pk-stat b small,.pk-key kbd{font-size:12px}
+@media (min-width:1440px){
+  .pk-sub,.pk-f,.pk-stat,.pk-key,.pk-key span{font-size:12px}
+  .pk-stat b small,.pk-key kbd{font-size:12px}
+}
+
+/* [R12] 360×640(높이 ≤680) 타이틀 — 터치 44px 규칙으로 난이도 칩·로드맵 버튼이
+   44px가 되며 문서가 650px(10px 넘침)가 돼 마지막 줄이 잘렸다. 44px 터치·
+   12px 라벨은 그대로 두고 여백·아트·제목만 줄여 한 화면에 다시 넣는다. */
+@media (max-width:560px) and (max-height:680px){
+  .screen[data-screen="title"]{padding-bottom:max(4px,env(safe-area-inset-bottom))}
+  .screen[data-screen="title"] .t-top{padding-top:2px}
+  .screen[data-screen="title"] .t-main{padding-top:0}
+  .screen[data-screen="title"] .t-art{max-height:48px;min-height:42px;margin-bottom:1px}
+  .screen[data-screen="title"] .t-copy h1{font-size:24px;margin-bottom:1px}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:4px;line-height:1.42}
+  .screen[data-screen="title"] .diff-pick{margin-top:5px}
+  .screen[data-screen="title"] .t-next{margin-top:4px;padding:4px 9px}
+  .screen[data-screen="title"] .t-cta{margin-top:6px}
+  .screen[data-screen="title"] .t-first{margin-top:4px;padding:4px 8px}
+  .screen[data-screen="title"] .t-sec-label{margin-top:5px}
+  .screen[data-screen="title"] .t-modes{margin-top:3px}
+  .screen[data-screen="title"] .t-road-label{margin-top:4px}
+  .screen[data-screen="title"] .t-best{margin-top:2px}
+}

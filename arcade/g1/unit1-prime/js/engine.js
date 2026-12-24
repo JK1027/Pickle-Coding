@@ -823,8 +823,8 @@
      같은 규칙을 말하게 한다(예전엔 도움말/패널이 캠페인 스테이지 가이드를 그대로 보여줬다) */
   var MODE_GUIDE = {
     timeattack: {
-      concept: '60초 동안 합성수를 최대한 완성하세요. <b>놓쳐도 하트는 줄지 않고</b> 콤보만 끊깁니다. 금빛 소수·1 수정은 베지 말고 통과시키면 보너스!',
-      rows: [['합성수', '완성 보너스까지 노리기'], ['소수 · 1', '베지 말고 통과 +보너스'], ['놓치면', '하트 없음 · 콤보 초기화'], ['등급', gradeRowText('timeattack')]],
+      concept: '60초 동안 합성수를 최대한 완성하세요. <b>틀린 칼날은 남은 시간 −2초</b>, 놓쳐도 하트는 줄지 않고 콤보만 끊깁니다. 금빛 소수·1 수정은 베지 말고 통과시키면 보너스!',
+      rows: [['합성수', '완성 보너스까지 노리기'], ['소수 · 1', '베지 말고 통과 +보너스'], ['틀린 칼날', '남은 시간 −2초'], ['놓치면', '하트 없음 · 콤보 초기화'], ['등급', gradeRowText('timeattack')]],
       prompt: '합성수만 베고 소수·1은 통과'
     },
     endless: {
@@ -869,8 +869,8 @@
   /* [B4] 스테이지 밖 모드의 목표·규칙 — 도움말이 엉뚱한 스테이지 가이드를 보여 주지 않게 */
   var MODE_GOALS = {
     timeattack: { goal: '60초 안에 <b>최대한 많은 수정을 완성</b>하기. 소수·1 통과도 점수예요.',
-      rows: [['제한 시간', '60초 — 도움말을 여는 동안은 멈춰요'], ['틀린 칼날', '튕겨 나가고 시간은 계속 흘러요'],
-             ['합성수를 놓쳐도', '하트는 없어요 — 점수만 아쉬워요'], ['추천 순서', '스테이지 ①~⑤를 먼저 돈 뒤 도전']] },
+      rows: [['제한 시간', '60초 — 도움말을 여는 동안은 멈춰요'], ['틀린 칼날', '튕겨 나가고 남은 시간 −2초 (소수·1 베기도 포함)'],
+             ['합성수를 놓쳐도', '하트·시간 없음 — 콤보만 끊기고 점수만 아쉬워요'], ['추천 순서', '스테이지 ①~⑤를 먼저 돈 뒤 도전']] },
     endless: { goal: '하트 3개로 <b>최대한 오래 버티기</b>. 웨이브마다 수정이 빨라져요.',
       rows: [['하트', '3개 — 합성수를 놓치면 1개 감소'], ['웨이브', '갈수록 빠르고 동시 수정이 늘어요'],
              ['소수·1 수정', '베지 말고 통과 — 보너스'], ['추천 순서', '스테이지 ①②를 먼저 익히고 도전']] },
@@ -938,7 +938,7 @@
       hearts: 3, maxHearts: 3, heartsDrawn: -1,
       blocks: [], queue: [], spawned: 0,
       stat: { total: 0, firstTry: 0, rows: [], misses: {}, missDetail: {}, leaks: 0, row: null, attempts: 0, good: 0 },   /* [R2-E] missDetail·leaks는 stat 안에 둬 캠페인 스테이지 이월(startCampaign prev.stat)을 그대로 탄다 */
-      elapsed: 0, taLeft: 60, taGrace: 0, wave: 1, waveT: 0, gapT: 0, gap: 1.2, flight: 1.9,
+      elapsed: 0, taLeft: 60, taGrace: 0, taPenalty: 0, wave: 1, waveT: 0, gapT: 0, gap: 1.2, flight: 1.9,
       wavePend: 0, wavePlan: [],
       phase: 'fly', boss: null, done: false, finishedAll: false, ending: false,
       campaignStart: 0,   /* [R5-B] 이번 판을 시작한 구간 — S등급은 ①부터 전 구간 완주에만 연다 */ /* [C4] 종료 연출(pending) 중 추가 판정 차단 */
@@ -1915,7 +1915,15 @@
     S.stat.misses[code] = (S.stat.misses[code] || 0) + 1;
     if (!S.wrongSeen) S.wrongSeen = {};
     S.wrongSeen[code] = (S.wrongSeen[code] || 0) + 1;   /* 피드백 정책 단일 카운터 */
-    if (S.mode === 'timeattack') S.taLeft = Math.max(0, fin(S.taLeft, 0) - 2);   /* 오답 비용: 시간 -2초 */
+    /* [R12] 타임어택 오답 비용 — 틀린 칼날(소수·1 베기 포함)에만 남은 시간 −2초.
+       놓침(R12: missed·left-composite·lcm-missing)은 규칙대로 하트·시간 없이 콤보만
+       끊는다(모드 카드·도움말 "놓쳐도 하트 없음 · 콤보만 끊김"과 일치). 차감 사실을
+       숨기지 않도록 토스트로 바로 알리고 S.taPenalty에 누적해 리포트에 남긴다. */
+    if (S.mode === 'timeattack' && !WRONG_MISSED_CODES[code]) {
+      S.taPenalty = fin(S.taPenalty, 0) + 2;
+      S.taLeft = Math.max(0, fin(S.taLeft, 0) - 2);
+      toast('⏱ 틀린 칼날 −2초 · 남은 시간 ' + Math.ceil(S.taLeft) + '초', 1300);
+    }
     var d = missDetailOf(code);
     var src = source || '';
     var episode = !d.pending || d.lastSource !== src;
@@ -3877,7 +3885,7 @@
     /* [D] NaN이 한 번 섞이면 타이머·점수가 영원히 멈추므로 핵심 수치를 매 프레임 되돌린다 */
     S.elapsed = fin(S.elapsed, 0); S.freeze = fin(S.freeze, 0);
     S.shake = fin(S.shake, 0); S.flash = fin(S.flash, 0);
-    S.comboT = fin(S.comboT, 0); S.taLeft = fin(S.taLeft, 0); S.taGrace = fin(S.taGrace, 0);
+    S.comboT = fin(S.comboT, 0); S.taLeft = fin(S.taLeft, 0); S.taGrace = fin(S.taGrace, 0); S.taPenalty = fin(S.taPenalty, 0);
     S.waveT = fin(S.waveT, 0); S.gapT = fin(S.gapT, 0);
     if (S.pending) S.pending.t = fin(S.pending.t, 0);
     /* 타임어택 시계는 히트스톱보다 먼저, 벽시계로 — 종료되면 아래 세계 갱신은 하지 않는다 */
@@ -4645,6 +4653,17 @@
     for (var k = 0; k < S.blocks.length; k++) drawBlock(c, S.blocks[k], t);
   }
 
+  /* [R12] 캔버스 가장자리에서 잘리는 이름표 보정 — 중심(bx)이 오른쪽 끝에 가까운
+     수정·보스의 관계 이름표는 폭의 절반까지 화면 밖으로 나가 글자가 오려 보였다.
+     반환값은 라벨을 그릴 로컬 x 이동량(로컬 좌표 → 화면 좌표는 bx + dx). */
+  function edgeLabelDx(bx, halfW, pad) {
+    pad = pad === undefined ? 6 : pad;
+    if (halfW * 2 > W - pad * 2) return W / 2 - bx;   /* 캔버스보다 넓으면 가운데로 */
+    if (bx - halfW < pad) return pad - (bx - halfW);
+    if (bx + halfW > W - pad) return (W - pad) - (bx + halfW);
+    return 0;
+  }
+
   function drawBlock(c, b, t) {
     var r = b.r * (b.state === 'remnant' ? (1 + (0.42 - b.remT) * 0.55) : b.scale);
     var col = blockColors(b);
@@ -4823,25 +4842,29 @@
       var tagTxt = rm.mark + ' ' + rm.ko + ' ' + b.a + '·' + b.b;
       var tagFs = fitFs(c, b, '_tagFs', tagTxt, Math.max(11, r * 0.28), Math.min(W * 0.88, r * 3.6), '900');
       var tagW = b._tagFsW + tagFs * 1.1;
-      rr(c, -tagW / 2, -r * 1.30 - tagFs * 0.72, tagW, tagFs * 1.44, 999);
-      c.fillStyle = 'rgba(6,16,30,.78)'; c.fill();
-      c.lineWidth = 1.6; c.strokeStyle = 'rgba(' + rm.rgb + ',.95)'; c.stroke();
-      c.fillStyle = rm.col;
-      c.fillText(tagTxt, 0, -r * 1.30);
       if (!b._relTxt) b._relTxt = '각각 소인수분해해 보세요';   /* 분해·결과값은 완성 후 공개 */
       var relFs = fitFs(c, b, '_relFs', b._relTxt, Math.max(10, r * 0.24), Math.min(W * 0.86, r * 3.4), '800');
-      rr(c, -b._relFsW / 2 - relFs * 0.55, r * 0.70 - relFs * 0.72, b._relFsW + relFs * 1.1, relFs * 1.44, 999);
-      c.fillStyle = 'rgba(6,16,30,.66)'; c.fill();
-      c.fillStyle = 'rgba(220,242,255,.97)';
-      c.fillText(b._relTxt, 0, r * 0.70);
+      var relW = b._relFsW + relFs * 1.1;
       var leftCuts = needCount(b.need);
       var ruleTxt = rm.rule + (leftCuts > 0 ? ' · 남은 베기 ' + leftCuts + '개' : ' · 완성');
       var ruleFs = fitFs(c, b, '_ruleFs', ruleTxt, Math.max(10, r * 0.23), Math.min(W * 0.86, r * 3.2), '900');
-      rr(c, -b._ruleFsW / 2 - ruleFs * 0.55, r * 1.04 - ruleFs * 0.72, b._ruleFsW + ruleFs * 1.1, ruleFs * 1.44, 999);
+      var ruleW = b._ruleFsW + ruleFs * 1.1;
+      /* [R12] 세 줄 이름표가 수정 좌우로 캔버스 밖에 잘리지 않게 한 덩어리로 민다 */
+      var lx = edgeLabelDx(b.x + wob, Math.max(tagW, relW, ruleW) / 2);
+      rr(c, lx - tagW / 2, -r * 1.30 - tagFs * 0.72, tagW, tagFs * 1.44, 999);
+      c.fillStyle = 'rgba(6,16,30,.78)'; c.fill();
+      c.lineWidth = 1.6; c.strokeStyle = 'rgba(' + rm.rgb + ',.95)'; c.stroke();
+      c.fillStyle = rm.col;
+      c.fillText(tagTxt, lx, -r * 1.30);
+      rr(c, lx - relW / 2, r * 0.70 - relFs * 0.72, relW, relFs * 1.44, 999);
+      c.fillStyle = 'rgba(6,16,30,.66)'; c.fill();
+      c.fillStyle = 'rgba(220,242,255,.97)';
+      c.fillText(b._relTxt, lx, r * 0.70);
+      rr(c, lx - ruleW / 2, r * 1.04 - ruleFs * 0.72, ruleW, ruleFs * 1.44, 999);
       c.fillStyle = 'rgba(6,16,30,.66)'; c.fill();
       c.lineWidth = 1.2; c.strokeStyle = 'rgba(' + rm.rgb + ',.55)'; c.stroke();
       c.fillStyle = rm.col;
-      c.fillText(ruleTxt, 0, r * 1.04);
+      c.fillText(ruleTxt, lx, r * 1.04);
     }
     c.restore();
   }
@@ -5599,15 +5622,19 @@
         tagFs2 -= 0.5; c.font = '900 ' + tagFs2 + 'px ' + FONT;
       }
       var tw = c.measureText(txt).width;
+      /* [R12] 보스가 좌우 끝으로 흔들릴 때 요청 칩이 캔버스 밖에서 오려 보이던 것 —
+         칩 중심을 화면 안으로 민다(보스 좌표계는 bossScale만큼 확대돼 있어 나눠 보정) */
+      var chipHalfS = (tw / 2 + 10) * bossScale;
+      var chipLx = edgeLabelDx(x + Math.cos(fin(b.recoilAng, 0)) * rec * 9, chipHalfS) / bossScale;
       c.fillStyle = 'rgba(6,16,30,.68)';
-      rr(c, -tw / 2 - 10, -r * 1.82, tw + 20, tagFs2 * 1.9, 999);
+      rr(c, chipLx - tw / 2 - 10, -r * 1.82, tw + 20, tagFs2 * 1.9, 999);
       c.fill();
       if (b.cur.kind !== 'factor') {
         c.lineWidth = 1.8; c.strokeStyle = 'rgba(' + mainRgb + ',.95)'; c.stroke();
       }
       c.fillStyle = b.cur.kind === 'factor' ? 'rgba(255,244,214,.98)' : relMeta(b.cur.kind).col;
       c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText(txt, 0, -r * 1.82 + tagFs2 * 0.95);
+      c.fillText(txt, chipLx, -r * 1.82 + tagFs2 * 0.95);
       c.restore();
     }
     /* 아래 — 남은 소인수 점 (개수만, 색 힌트는 ①에서만) */
@@ -5642,13 +5669,14 @@
         facFs -= 0.5; c.font = '800 ' + facFs + 'px ' + FONT;
       }
       var facW = c.measureText(facTxt).width;
+      var facLx = edgeLabelDx(x + Math.cos(fin(b.recoilAng, 0)) * rec * 9, (facW / 2 + 9) * bossScale) / bossScale;
       c.fillStyle = 'rgba(6,16,30,.62)';
-      rr(c, -facW / 2 - 9, r * 1.48, facW + 18, facFs * 1.8, 999);
+      rr(c, facLx - facW / 2 - 9, r * 1.48, facW + 18, facFs * 1.8, 999);
       c.fill();
       c.lineWidth = 1.2; c.strokeStyle = 'rgba(' + mainRgb + ',.55)'; c.stroke();
       c.fillStyle = 'rgba(232,248,255,.97)';
       c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText(facTxt, 0, r * 1.48 + facFs * 0.9);
+      c.fillText(facTxt, facLx, r * 1.48 + facFs * 0.9);
       c.restore();
     }
     c.restore();
@@ -6776,19 +6804,24 @@
   function feedPaint(code, b, prime, kind, item) {
     if (!el.feed) return;
     var m = MISS[code] || { label: code, note: '' };
+    /* [R12] 보스 제한 시간 초과는 '합성수가 바닥에 떨어졌다'가 아니다 —
+       'missed' 코드를 빌려 쓰지만 제목·설명은 시간 초과에 맞게 */
+    var bto = kind === 'boss-timeout';
+    var mLabel = bto ? '보스 제한 시간 초과' : m.label;
+    var mNote = bto ? '제한 시간이 다 되면 시간만 다시 차고 방패는 그대로 남아요. 남은 소인수를 시간 안에 모두 베세요.' : m.note;
     var q = feedContext(code, b, prime, kind);
     item = item || {};
     /* [R2-A] 태그로 경로를, 배지로 반복 횟수를 알린다 — 같은 실수인지 한눈에 구분된다.
        피드는 pointer-events:none이라 베기를 막지 않는다(park.css에서 명시). */
-    var tag = kind === 'boss' || kind === 'boss-timeout' ? '보스'
+    var tag = kind === 'boss' || bto ? '보스'
       : (item.missed ? '놓침' : '오개념');
     el.feed.className = 'feed on' + (tag === '보스' ? ' boss' : '') +
       (item.strong ? ' strong' : '') + (item.missed ? ' missed' : '');
     el.feed.innerHTML =
-      '<div class="ft"><span class="tag">' + tag + '</span>' + m.label +
+      '<div class="ft"><span class="tag">' + tag + '</span>' + mLabel +
       (item.seen >= 2 ? '<span class="rep">' + item.seen + '번째</span>' : '') + '</div>' +
       (q ? '<div class="fq">' + q + '</div>' : '') +
-      '<p>' + m.note + '</p>';
+      '<p>' + mNote + '</p>';
     el.feed._shiftH = (el.feed.offsetHeight || 0) + 10;   /* [C5] 사슬·보스 바가 비킬 거리 */
     clearTimeout(feedT);
     feedT = setTimeout(function () {
@@ -6872,7 +6905,9 @@
      · wrongNextText: 재개 직후 같은 수정/방패에 할 다음 행동(숫자 포함).
      피드(feedContext)와 달리 카드는 일시정지 상태라 이만큼 읽을 시간이 있다. */
   function wrongFacts(b, kind) {
-    var boss = (kind === 'boss' && S && S.boss && S.boss.cur) ? S.boss : null;
+    /* [R12] 보스 시간 초과(boss-timeout) 카드도 보스 방패 정보를 보여 준다 —
+       예전에는 boss만 찾아 보스 정보가 비었고 맥락 줄이 '원래 수 0에 ×0'으로 나왔다 */
+    var boss = ((kind === 'boss' || kind === 'boss-timeout') && S && S.boss && S.boss.cur) ? S.boss : null;
     var f = boss ? boss.cur : null;
     var relKind = (b && b.kind !== 'plain') ? b.kind : (f && f.kind !== 'factor' ? f.kind : '');
     return {
@@ -6892,6 +6927,25 @@
     var t = wrongFacts(b, kind);
     if (code === 'one-not-prime') return '1 수정에 ×' + prime + ' 칼날로 벴어요';
     if (code === 'prime-whole' && b) return '금빛 소수 수정 ' + b.n + '에 ×' + prime + ' 칼날로 벴어요';
+    /* [R12] 놓침·시간 초과 카드는 시도한 칼날이 없다 — 예전에는 prime이 비어
+       '×undefined 칼날로 벴어요' / '원래 수 0'이 그대로 나왔다 */
+    if (kind === 'boss-timeout' && t.boss) {
+      var bf = t.boss.cur;
+      return bf.kind === 'factor'
+        ? '보스 방패 남은 수 ' + t.boss.remaining + josaEul(t.boss.remaining) + ' 제한 시간 안에 베지 못했어요'
+        : relLabel(bf.kind, bf.a, bf.b) + ' 보스 방패 — 제한 시간 안에 남은 소인수 ' + needCount(t.boss.need) + '개를 베지 못했어요';
+    }
+    if (WRONG_MISSED_CODES[code] || !prime) {
+      if (t.relKind) {
+        return relLabel(t.relKind, t.a, t.b2) + (t.boss ? ' 보스 방패' : ' 수정') + ' · ' +
+          (t.chain.length ? '이미 모은 소인수 ' + t.chain.join('×') : '아직 모은 소인수 없음') +
+          ' · ' + (t.boss ? '시간 안에' : '바닥에 떨어뜨려') + ' 놓쳤어요';
+      }
+      var mhead = (t.boss ? '보스 방패' : '수정') + ' 원래 수 ' + t.orig;
+      return t.chain.length
+        ? mhead + ' · 이미 벤 소인수 ' + t.chain.join('×') + ' · 지금 남은 수 ' + t.n + josaEul(t.n) + ' 놓쳤어요'
+        : mhead + josaEul(t.orig) + ' 끝까지 베지 못하고 놓쳤어요';
+    }
     if (t.relKind) {
       return relLabel(t.relKind, t.a, t.b2) + (t.boss ? ' 보스 방패' : ' 수정') + ' · ' +
         (t.chain.length ? '이미 모은 소인수 ' + t.chain.join('×') : '아직 모은 소인수 없음') +
@@ -6961,6 +7015,12 @@
     if (code === 'prime-whole' && b) {
       return '재개하면 소수 수정 ' + b.n + josaIga(b.n) + ' 그대로 남아 있어요. 칼날을 바꿔도 베지 말고 그대로 통과시키세요.';
     }
+    /* [R12] 놓침·시간 초과는 시도한 칼날이 없다 — 예전에는 관계 수정 놓침 카드가
+       '×undefined을 더 쓰지 말고'로 나왔다 */
+    if (kind === 'boss-timeout' && t.boss) {
+      return '제한 시간이 다시 찼어요 — 남은 소인수 ' + needCount(t.need) + '개를 시간 안에 모두 베세요.';
+    }
+    if (WRONG_MISSED_CODES[code] || !prime) return WRONG_NEXT[code] || '';
     if (t.relKind) {
       return '재개하면 같은 ' + relLabel(t.relKind, t.a, t.b2) + ' ' + stay + ' 남아 있어요. ×' + prime + josaEun(prime) + ' 더 쓰지 말고, ' +
         (t.relKind === 'gcd' ? '두 수에 공통으로 들어 있는 소인수만' : '두 수에 나오는 소인수를 많은 쪽 개수까지만') +
@@ -6999,6 +7059,9 @@
   function maybeWrongCard(code, b, prime, kind) {
     if (!shouldWrongCard(code)) return false;
     var m = MISS[code] || { label: code, note: '' };
+    var bto = kind === 'boss-timeout';   /* [R12] 시간 초과 카드는 제목·규칙을 시간 초과에 맞게 */
+    var mLabel = bto ? '보스 제한 시간 초과' : m.label;
+    var mNote = bto ? '제한 시간이 다 되면 시간만 다시 차고 방패는 그대로 남아요. 남은 소인수를 시간 안에 모두 베세요.' : m.note;
     if (!S.wrongCardAt) S.wrongCardAt = {};
     if (!S.wrongCardSeen) S.wrongCardSeen = {};
     S.wrongCardAt[code] = S.stat.good;
@@ -7011,17 +7074,17 @@
     var seenN = wrongSeenCount(code);
     el.wrongK.textContent = (seenN >= 2 ? '잠깐 · 같은 실수 ' + seenN + '번째' : '잠깐 · 오개념 확인') +
       (kind === 'boss' || kind === 'boss-timeout' ? ' · 보스' : '');
-    el.wrongTitle.textContent = m.label;
+    el.wrongTitle.textContent = mLabel;
     /* [R2-B] 맥락(내가 한 베기) → 왜 틀렸는지(지금 숫자) → 규칙(data.js) → 과정 → 다음 행동 */
     el.wrongQ.textContent = wrongContext(code, b, prime, kind);
     var hintOnly = seenN <= 1;   /* 1차: 힌트→재시도, 재발: 정답 과정 공개 */
     var why = wrongWhy(code, b, prime, kind);
     el.wrongNote.innerHTML = hintOnly
-      ? '<span class="wn-rule"><b>힌트</b> ' + (m.note || '규칙을 떠올려 다시 베어 보세요.') + '</span>'
+      ? '<span class="wn-rule"><b>힌트</b> ' + (mNote || '규칙을 떠올려 다시 베어 보세요.') + '</span>'
       : (why
         ? '<span class="wn-why"><b>왜 틀렸나요?</b> ' + why + '</span>' +
-          (m.note ? '<span class="wn-rule"><b>규칙</b> ' + m.note + '</span>' : '')
-        : m.note);
+          (mNote ? '<span class="wn-rule"><b>규칙</b> ' + mNote + '</span>' : '')
+        : mNote);
     if (el.wrongWork) el.wrongWork.innerHTML = hintOnly ? '' : wrongWork(code, b, prime, kind);
     el.wrongNext.textContent = hintOnly ? '확인하고 같은 수정을 다시 베어 보세요.' : wrongNextText(code, b, prime, kind);
     clsSet(el.wrong, 'counting', false);
@@ -7367,6 +7430,7 @@
          A4에 없는 행(제한 시간·틀린 칼날·라운드·추천 순서)만 덧붙여 중복을 피한다 */
       var mg = MODE_GUIDE[mode], bg = MODE_GOALS[mode];
       var extra = bg.rows.filter(function (r) {
+        if (mg.rows.some(function (x) { return x[0] === r[0]; })) return false;   /* [R12] mg.rows가 이미 말한 행은 중복 제거 */
         return ['제한 시간', '틀린 칼날', '라운드', '추천 순서'].indexOf(r[0]) >= 0;
       });
       el.helpStageRows.innerHTML = '<div class="help-goal"><b>목표</b> · ' + bg.goal + '</div>' +
@@ -7883,7 +7947,8 @@
         ? '⑤ 최종 보스까지 · ' + String(S.stage && S.stage.recap || '').replace(/<[^>]+>/g, '')   /* [A5] 최종 구간은 클리어 화면을 거치지 않으므로 recap을 리포트에 남긴다 */
         : (S.stage ? S.stage.badge + ' ' + S.stage.name + (info.interim ? ' 클리어' : ' 도전') : '1단계');
     } else if (mode === 'timeattack') {
-      clearedLabel = '60초 · 완성 ' + (S.completed || 0) + '개 · 함정 통과 ' + (S.passedTraps || 0) + '개';
+      clearedLabel = '60초 · 완성 ' + (S.completed || 0) + '개 · 함정 통과 ' + (S.passedTraps || 0) + '개' +
+        (fin(S.taPenalty, 0) > 0 ? ' · 시간 차감 −' + Math.round(fin(S.taPenalty, 0)) + '초' : '');
     } else if (mode === 'endless') {
       clearedLabel = '웨이브 ' + S.wave + ' · 완성 ' + (S.completed || 0) + '개';
     } else {
@@ -7900,7 +7965,9 @@
       clearedLabel: clearedLabel,
       firstTry: S.stat.firstTry,
       totalRounds: S.stat.total,
-      elapsedMs: (mode === 'timeattack' ? Math.max(0, 60 - S.taLeft) : S.elapsed) * 1000,
+      /* [R12] 타임어택은 벽시계로 흐른 실제 경과를 적는다 — 오답 차감(S.taPenalty)을
+         빼지 않으면 차감이 있어도 '걸린 시간'이 늘 1분 00초로 나왔다 */
+      elapsedMs: (mode === 'timeattack' ? Math.max(0, 60 - S.taLeft - fin(S.taPenalty, 0)) : S.elapsed) * 1000,
       stages: S.stat.rows.filter(function (r) { return r.total > 0; }),
       extra: [
         { label: '최종 점수', value: comma(S.score) + '<em>점</em>' },

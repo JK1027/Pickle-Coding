@@ -2029,5 +2029,6 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .puzzle-actions .btn-primary { min-height: 44px; }
   .field input { min-height: 44px; }
   .opt, .opt-list.compact .opt { min-height: 44px; }
+  .dg-key { min-height: 44px; }   /* 844×390 터치에서 다이얼 키 38px → 44px */
   .end-skip { min-height: 44px; }
 }

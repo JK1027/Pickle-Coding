@@ -571,7 +571,7 @@
       m: m, kind: m.kind, code: m.code || null,
       lockMax: clockFor(), lockT: 0,
       crystals: [], opts: [], scene: m.scene || null,
-      res: false, wrong: false, chosen: -1, snapped: -1, tries: 0, timeouts: 0,
+      res: false, wrong: false, chosen: -1, snapped: -1, retried: false, logged: null, age: 0,
       construct: constructNeed(m) ? { step: 0, need: constructNeed(m) } : null
     };
     mis.lockT = mis.lockMax;
@@ -594,6 +594,12 @@
     S.hint = null;
     S.whiffs = 0;
     S.demo = null;
+    /* 반격 시계가 직전 문항의 피드백 사이에 임계를 넘었으면 새 문항에서 0부터 —
+       문항을 읽기도 전에 반격으로 시간이 깎이지 않게 */
+    if (S.boss) {
+      var bossAtk = S.boss.cores >= 3 ? 14 : (S.boss.cores === 2 ? 11 : 8);
+      if (S.boss.t >= bossAtk) S.boss.t = 0;
+    }
     renderChips();
     renderFeed(null);
     setPrompt();
@@ -624,6 +630,9 @@
   /* ---------------------------------------------------------------- 발사 */
   function fire() {
     if (!S || screen !== 'play' || S.phase !== 'run' || !S.mis) return;
+    /* 시작 배너(유예)가 떠 있는 동안의 탭·Enter는 발사가 아니다 — 오발사 −20점·빗나감으로
+       첫 문항을 잃지 않게. 칩 문항의 '작도 확인' 탭은 유예 중에도 받는다 */
+    if (S.grace > 0) return;
     var mis = S.mis;
     if (mis.kind !== 'aim' || mis.res) return;
     var c = crystalUnder(S.aim);
@@ -667,9 +676,37 @@
   }
 
   /* -------------------------------------------------------------- 결과 처리 */
+  /* 오개념 기록 — 한 문항 안에서 같은 코드를 두 번(재시도 오답 → 최종 오답) 세지 않는다 */
+  function noteMiss(mis, code) {
+    if (!code) return;
+    mis.logged = mis.logged || {};
+    if (mis.logged[code]) return;
+    mis.logged[code] = true;
+    if (run) run.misses[code] = (run.misses[code] || 0) + 1;
+    if (S.stageStats) S.stageStats.misses[code] = (S.stageStats.misses[code] || 0) + 1;
+  }
+
   function resolve(ok, code, crystal, opt) {
     var mis = S.mis;
     if (!mis || mis.res) return;
+    /* 오답 1회차 — 정답을 공개하지 않고 한 번 더 기회를 준다(문항당 한 번, 시간 초과와 합쳐 한 번).
+       재시도는 수정을 깎지 않고(최종 오답에서만 −1), 판정·정답률은 문항이 끝날 때 한 번만 센다 */
+    if (!ok && !mis.retried) {
+      mis.retried = true;
+      mis.wrong = true;
+      noteMiss(mis, code);
+      S.combo = 0; document.body.classList.remove('fever'); S.feverT = 0;
+      S.shake = 9; S.flash = 0.3; S.flashColor = '#ff8fa3';
+      if (crystal) { crystal.hit = true; shatter(crystal, false); }
+      if (opt) opt.disabled = true;
+      SFX.play('wrong');
+      var info1 = D.codes[code] || { label: '오답', note: '다시 확인해 보세요.' };
+      renderFeed('bad', info1.label + ' — 한 번 더', info1.note);
+      mis.lockT = Math.max(mis.lockT, mis.lockMax * 0.45);
+      renderChips();
+      syncHud(); syncSide();
+      return;
+    }
     mis.res = true;
     S.stageStats.attempts++; run.attempts++;
 
@@ -729,33 +766,9 @@
       return;
     }
 
-    /* 오답 — 첫 오답은 정답을 공개하지 않고 한 번 더 기회를 준다 */
-    mis.tries++;
-    if (mis.tries < 2) {
-      mis.res = false; mis.wrong = true;
-      if (code) {
-        run.misses[code] = (run.misses[code] || 0) + 1;
-        S.stageStats.misses[code] = (S.stageStats.misses[code] || 0) + 1;
-      }
-      S.combo = 0; document.body.classList.remove('fever'); S.feverT = 0;
-      S.shake = 9; S.flash = 0.3; S.flashColor = '#ff8fa3';
-      if (crystal) { crystal.hit = true; shatter(crystal, false); }
-      if (opt) opt.disabled = true;
-      if (S.boss) S.boss.shield = Math.min(S.boss.maxShield, S.boss.shield + 1);
-      SFX.play('wrong');
-      var info1 = D.codes[code] || { label: '오답', note: '다시 확인해 보세요.' };
-      renderFeed('bad', info1.label + ' — 한 번 더', info1.note);
-      mis.lockT = Math.max(mis.lockT, mis.lockMax * 0.45);
-      renderChips();
-      loseEnergy();
-      syncHud(); syncSide();
-      return;
-    }
+    /* 최종 오답 — 정답 공개·수정 −1·오개념 기록(문항당 한 번) */
     mis.wrong = true;
-    if (code) {
-      run.misses[code] = (run.misses[code] || 0) + 1;
-      S.stageStats.misses[code] = (S.stageStats.misses[code] || 0) + 1;
-    }
+    noteMiss(mis, code);
     S.combo = 0;
     document.body.classList.remove('fever');
     S.feverT = 0;
@@ -790,14 +803,17 @@
     S.hpFx = 1;          /* syncHud 가 방금 잃은 하트에 lost 애니메이션을 붙인다 */
     if (S.energy <= 0) {
       if (mode === 'endless') { endRun(); return; }
-      if ((run.repairs || 0) >= 2) {
+      /* 이 스테이지에서 쓴 수리 횟수 — 스테이지 시작 시점(run.stageBase) 기준.
+         버린 시도의 판정·정답률은 dropStageStats로 빼고, 수리 횟수는 리포트에 남긴다 */
+      var usedRepairs = (run.repairs || 0) - (run.stageBase ? (run.stageBase.repairs || 0) : 0);
+      if (usedRepairs >= 2) {
         /* 수리 무제한 제거: 세 번째 붕괴는 스테이지 재시작(점수 일부 차감) */
         toast('작도대 붕괴! 이 스테이지를 처음부터 다시 시작해요 (−300점)');
         run.carry = Math.max(0, S.score - 300);
-        run.repairs = 0;
+        dropStageStats();
         var idx = S.stageIdx;
-        setTimeout(function () { if (screen === 'play') startStage(idx); }, 650);
         S.phase = 'clear';
+        setTimeout(function () { if (screen === 'play' && S && S.phase === 'clear') startStage(idx); }, 650);
         return;
       }
       S.energy = 3;
@@ -812,13 +828,15 @@
   function timeout() {
     var mis = S.mis;
     if (!mis || mis.res) return;
-    mis.timeouts++;
-    if (mis.timeouts < 2 && mode !== 'timeattack') {
-      run.misses['timeout'] = (run.misses['timeout'] || 0) + 1;
+    /* 시간 초과 첫 번째도 한 번 더 — 오답 재시도와 합쳐 문항당 한 번만 준다.
+       재시도에는 수정을 깎지 않고, '첫 시도 정답'에도 넣지 않는다 */
+    if (!mis.retried && mode !== 'timeattack') {
+      mis.retried = true;
+      mis.wrong = true;
       S.combo = 0; S.feverT = 0;
+      document.body.classList.remove('fever');
       renderFeed('bad', '시간 초과 — 한 번 더', '정답은 아직 공개하지 않아요. 관계의 자리를 먼저 정하고 다시 조준·판정하세요.');
-      mis.lockT = mis.lockMax * 0.55;
-      loseEnergy();
+      mis.lockT = mis.lockMax * (easyK() ? 0.60 : 0.55);
       syncHud(); syncSide();
       return;
     }
@@ -829,13 +847,16 @@
       for (var j = 0; j < mis.crystals.length; j++) if (mis.crystals[j].code === null) sol = mis.crystals[j];
     }
     SFX.play('timeout');
-    run.misses['timeout'] = (run.misses['timeout'] || 0) + 1;
+    noteMiss(mis, 'timeout');
     S.stageStats.attempts++; run.attempts++;
     mis.res = true; mis.wrong = true;
     S.combo = 0; S.feverT = 0;
     document.body.classList.remove('fever');
     S.shake = 8; S.flash = 0.26; S.flashColor = '#ff8fa3';
-    renderFeed('bad', '시간 초과 — 결정이 닫혔다', mis.kind === 'pick' ? '정답 칩을 3초간 표시합니다.' : '정답 방향을 2초간 표시합니다.');
+    /* 타임어택은 피드백 간격이 1.1초라 '3초간'이라고 적으면 어긋난다 */
+    renderFeed('bad', '시간 초과 — 결정이 닫혔다', mis.kind === 'pick'
+      ? (mode === 'timeattack' ? '정답 칩을 잠깐 표시합니다.' : '정답 칩을 3초간 표시합니다.')
+      : (mode === 'timeattack' ? '정답 방향을 잠깐 표시합니다.' : '정답 방향을 2초간 표시합니다.'));
     if (mis.kind === 'aim' && sol) { S.hint = { a: sol.a, t: 2.2 }; }
     else {
       for (var k = 0; k < mis.opts.length; k++) if (mis.opts[k].ok) mis.reveal = k;
@@ -1118,7 +1139,8 @@
     var maxLen = 0;
     for (var q = 0; q < mis.opts.length; q++) maxLen = Math.max(maxLen, mis.opts[q].t.length);
     /* 짧은 보기(선·면·점·각)만 네 칸 한 줄 — '반직선 AB'처럼 긴 보기는 두 칸씩 두 줄로 */
-    el.chips.className = 'chips on' + (done ? ' done' : '') + (maxLen <= 4 ? ' short' : '');
+    var lockC = !done && !!(mis.construct && mis.construct.step < mis.construct.need);
+    el.chips.className = 'chips on' + (done ? ' done' : '') + (maxLen <= 4 ? ' short' : '') + (lockC ? ' locked' : '');
     if (!wasOn) requestAnimationFrame(function () { if (screen === 'play') layout(); });
     var html = '';
     for (var i = 0; i < mis.opts.length; i++) {
@@ -1129,7 +1151,8 @@
         if (o.ok) cls += ' right';
       }
       if (o.disabled) cls += ' bad';
-      var locked = done || o.disabled || (mis.construct && mis.construct.step < mis.construct.need);
+      /* 작도 확인 전에도 칩은 눌리게 둔다 — 누르면 '먼저 작도 확인' 안내가 뜬다(조용히 무반응이던 것) */
+      var locked = done || o.disabled;
       html += '<button type="button" class="' + cls + '" data-i="' + i + '"' + (locked ? ' disabled' : '') + '>' +
         '<b>' + (i + 1) + '</b><span>' + esc(o.t) + '</span></button>';
     }
@@ -1160,7 +1183,9 @@
     if (S.boss && S.grace <= 0 && S.mis && !S.mis.res) {
       S.boss.t += dt;
       var atkEvery = S.boss.cores >= 3 ? 14 : (S.boss.cores === 2 ? 11 : 8);
-      if (S.boss.t >= atkEvery) {
+      /* 새 문항이 막 뜬 순간에는 반격하지 않는다 — 문항을 읽을 틈도 없이 시간이 깎이지 않게 */
+      var atkSafe = Math.min(2.4, S.mis.lockMax * 0.3);
+      if (S.boss.t >= atkEvery && (S.mis.age || 0) >= atkSafe) {
         S.boss.t = 0; S.boss.flash = 0.7; S.shake = Math.max(S.shake, 10);
         S.mis.lockT = Math.max(0.5, S.mis.lockT - 2);
         toast('기하 골렘 반격! 판정 시간 −2초');
@@ -1194,6 +1219,7 @@
         el.timerfill.style.transform = 'scaleX(' + gf + ')';
       }
     } else if (S.mis && !S.mis.res) {
+      S.mis.age = (S.mis.age || 0) + dt;
       S.mis.lockT -= dt;
       var frac = clamp(S.mis.lockT / S.mis.lockMax, 0, 1);
       el.timerfill.style.transform = 'scaleX(' + frac + ')';

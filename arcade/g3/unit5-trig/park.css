@@ -875,8 +875,8 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 @keyframes feedInT{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
 /* 사이드 패널 개념 문장 — 모노 폰트에서 본문 폰트로 */
-.side-panel .pk-f.pk-concept{font-family:inherit;font-size:10.5px;font-weight:700;line-height:1.55;color:var(--pk-soft);letter-spacing:0;background:#f7fbff}
-.side-panel .pk-f.pk-concept b{display:inline;font-family:inherit;font-size:inherit;font-weight:900;color:var(--pk-ink);white-space:normal}
+.side-panel .pk-f.pk-concept{font-family:inherit;font-size:10.5px;font-weight:700;line-height:1.55;color:var(--pk-soft);letter-spacing:0;background:#f7fbff;word-break:keep-all}
+.side-panel .pk-f.pk-concept b{display:inline;font-family:inherit;font-size:inherit;font-weight:900;color:var(--pk-ink);white-space:nowrap}
 
 /* 모바일에서는 키보드 안내 줄을 숨긴다 — 화면이 좁아 두 줄이 잘리고, 손가락 조작에는 필요 없다 */
 @media (max-width:560px){

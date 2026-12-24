@@ -609,10 +609,13 @@
     if (!S.step || S.fireAnim) return;
     var st = S.step, L = S.L || curLayout();
     if (st.type === 'ratio') {
-      if (S.selectedCard < 0) { toast('비 카드를 먼저 고르세요'); SFX.play('click'); return; }
+      var sel = S.selectedCard >= 0 ? S.cards[S.selectedCard] : null;
+      /* 틀려서 불씨가 꺼진 카드(bad)는 다시 쏠 수 없다 — Enter·발사 버튼 연타로 같은 빗나간 카드를 재발사해
+         에너지를 또 잃지 않게 막는다 */
+      if (!sel || sel.bad) { toast('비 카드를 먼저 고르세요'); SFX.play('click'); return; }
       SFX.play('fire');
       S.recoil = 1;
-      var rc = S.cards[S.selectedCard].rect;
+      var rc = sel.rect;
       S.fireAnim = {
         t: 0, dur: 0.42, kind: 'card', v: S.cards[S.selectedCard].v, good: S.cards[S.selectedCard].ok,
         from: { x: rc.x + rc.w / 2, y: rc.y + rc.h / 2 },
@@ -695,11 +698,13 @@
     if (!st || !fa) return;
     if (st.type === 'ratio') {
       var c = S.cards[S.selectedCard];
+      if (!c) return;
       if (c.ok) {
         S.targetHit = 1;
         onStepCorrect(c.v, st.note);
       } else {
         c.bad = true;
+        S.selectedCard = -1;   /* 빗나간 카드는 선택 해제 — 남아 있으면 확정 버튼·Enter가 그 카드를 다시 발사한다 */
         S.targetShake = 0.55;
         onStepWrong(c.code, '표적을 맞히지 못했어요 — ' + stripTags(c.v), S.round.fb || (D.CODES[c.code] || {}).note || '');
         if (S.sub.wrongs >= maxWrongs()) scheduleReveal();
@@ -852,7 +857,7 @@
       var fa = S.fireAnim;
       fa.t += dt;
       if (!fa.resolved && fa.t >= fa.dur * 0.82) { fa.resolved = true; resolveFire(); }
-      if (fa.t >= fa.dur + 0.16) S.fireAnim = null;
+      if (fa.t >= fa.dur + 0.16) { S.fireAnim = null; syncConfirm(); }   /* 발사 연출이 끝나면 확정 버튼 상태를 바로 맞춘다 */
     }
 
     S.texts.forEach(function (x) { x.t += dt; x.y -= dt * 30; });
@@ -1071,7 +1076,8 @@
     A.drawDial(ctx, O, R, shown, { t: S.t });
     S.hit.push({ id: 'arc', x: O.x - R - 4, y: O.y - R - 4, w: 2 * R + 8, h: R + 12 });
 
-    A.drawAimTriangle(ctx, O, R * 0.66, shown, {
+    /* 삼각형 꼭짓점이 특수각 라벨(0.70R) 밑에 깔려 현재 각도를 가리지 않도록 0.56R로 줄인다 */
+    A.drawAimTriangle(ctx, O, R * 0.56, shown, {
       highlight: hl, sides: sidesFor(S.angle), labelSize: clamp(R * 0.046, 9.5, 12.5)
     });
     A.drawCannon(ctx, O, shown, { recoil: S.recoil * 11, len: Math.max(28, R * 0.17) });
@@ -1875,7 +1881,9 @@
         /* 클리어 화면에서도 Enter·Space로 주 버튼(다음 스테이지 / 수업 리포트)을 누를 수 있게 한다 */
         if (k === 'Enter' || k === ' ' || k === 'Spacebar') {
           var aeC = document.activeElement;
-          if (aeC && aeC.tagName === 'BUTTON' && aeC.id !== 'btn-clear-next') return;   /* 다른 버튼에 포커스면 기본 클릭 */
+          /* 화면에 '보이는' 다른 버튼에 포커스가 있을 때만 기본 클릭에 맡긴다 — 플레이 화면에서 포커스가
+             남아 있는 숨은 버튼(발사! 등) 때문에 Enter가 통째로 먹히던 것 방지 */
+          if (focusIsControl() && aeC && aeC.id !== 'btn-clear-next') return;
           e.preventDefault();
           if (guardNav(320)) el.btn_clear_next.click();
         }

@@ -300,7 +300,7 @@
     /* ================================================================ ⑤ */
     {
       id: 's5', badge: '⑤', name: '보스 · 혼합 측량', short: '보스 측량', boss: true,
-      concept: '<b>높이 = 거리 × tan(각)</b> · 예각 A에서 <b>0 < sin A < 1</b> · sin A = 3/5이면 3 : 4 : 5 삼각형.',
+      concept: '<b>높이 = 거리 × tan(각)</b> · 예각 A에서 <b>0 < sin A < 1</b> · sin A = 3/5이면 <b>3 : 4 : 5</b> 삼각형.',
       text: '마지막 관문, <b>보스 측량</b>입니다. 건물 높이를 드론으로 재고, 예각의 삼각비 범위를 표적으로 판정하고, 마지막은 3 : 4 : 5 삼각형의 비를 읽습니다.',
       tip: '세 문제가 이어집니다 — 드론 · 표적 판정 · 비 카드. 집중해서 세 번 연속 꿰뚫으세요!',
       recap: '높이 = 거리 × tan. 예각의 sin은 0과 1 사이. 3 : 4 : 5 삼각형.',
@@ -586,7 +586,9 @@
     }
     return b;
   }
-  function frac(n, d) { return n + '/' + d; }
+  /* 기약분수로 줄여 쓴다 — 6-8-10 삼각형에서 6/10·8/10·6/8이 그대로 정답으로 나오던 것을 3/5·4/5·3/4로 */
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a || 1; }
+  function frac(n, d) { var g = gcd(n, d); return (n / g) + '/' + (d / g); }
 
   function genRatio(rnd) {
     var tr = rndPick(TRIS, rnd), fn = rndPick(FNS, rnd);

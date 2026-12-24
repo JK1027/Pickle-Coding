@@ -589,9 +589,14 @@
     } else if (m.kind === 'pick' && /\((?:−|-)?\d+,\s*(?:−|-)?\d+\)/.test(m.ask)) {
       /* 좌표가 지시에 적힌 pick만 좌우·상하를 뒤집는다 — 사분면·식 문항은
          뒤집으면 지시와 정답이 어긋나므로 후보 순서 셔플만으로 충분하다 */
-      var okP = null;
-      m.cands.forEach(function (c) { c.p = mirrorPt(c.p); if (c.ok) okP = c.p; });
-      if (okP) swapCoordInAsk(okP);
+      /* 지시에 적힌 좌표를 같은 방식으로 뒤집는다 — 정답 후보 자리로 바꾸면
+         '점 (x, y)과 같은 사분면' 문항이 제 정답을 가리키는 꼴이 되어 뜻이 사라진다 */
+      var mcoord = m.ask.match(/\(((?:−|-)?\d+),\s*((?:−|-)?\d+)\)/);
+      m.cands.forEach(function (c) { c.p = mirrorPt(c.p); });
+      if (mcoord) {
+        var mp = mirrorPt([parseInt(mcoord[1].replace('−', '-'), 10), parseInt(mcoord[2].replace('−', '-'), 10)]);
+        m.ask = m.ask.replace(mcoord[0], ptTxt(mp[0], mp[1]));
+      }
     }
     return m;
   }
@@ -976,15 +981,21 @@
   }
 
   /* -------------------------------------------------------------- 결과 처리 */
+  /* 한 문항이 끝난 순간(정답·최종 오답·최종 시간 초과)에만 한 번 집계한다 —
+     오답 1회차의 '한 번 더 재시도'는 별도 시도로 세지 않는다(재시도 성공을 정답 1 +
+     오답 1로 두 번 세면 정답률이 이중으로 깎였다). 표적 수도 같은 순간에 센다. */
+  function countFinal(mis) {
+    if (!mis.counted) { mis.counted = true; if (run) { run.total++; S.stageStats.total++; } }
+    S.stageStats.attempts++; if (run) run.attempts++;
+  }
+
   function resolve(ok, code, pt, sol, seg, ci) {
     var mis = S.miss;
     if (!mis || mis.res) return;
     mis.res = true;
-    /* 표적 수는 '문항을 낸 순간'이 아니라 '실제로 저격한 순간'에 센다 —
-       타임어택이 끝날 때 풀리지 않은 문항 하나가 total에 끼어
-       정답률 100%인데 '첫 시도 정답 6/7'처럼 어긋나던 문제 */
-    if (!mis.counted) { mis.counted = true; if (run) { run.total++; S.stageStats.total++; } }
-    S.stageStats.attempts++; run.attempts++;
+    /* 오답 1회차는 힌트+재시도 — 정답 공개·에너지 차감·집계는 최종 판정에서만 */
+    if (!ok && retryChance(mis, code, pt, ci, false)) return;
+    countFinal(mis);
 
     if (ok) {
       S.stageStats.correct++; run.correct++;
@@ -1034,8 +1045,6 @@
       return;
     }
 
-    /* 오답 1회차는 힌트+재시도, 2회차에야 정답 공개·에너지 차감 */
-    if (retryChance(mis, code, pt, ci, false)) return;
     /* 최종 오답 */
     noteMissOnce(mis, code);
     maybeRequeue(mis, code);
@@ -1122,11 +1131,11 @@
       sol = solutionOf(mis.m.rule);
     }
     SFX.play('timeout');
-    if (!mis.counted) { mis.counted = true; if (run) { run.total++; S.stageStats.total++; } }
-    S.stageStats.attempts++; run.attempts++;
-    /* 시간 초과도 1회차는 힌트+재시도 — 정답 위치는 아직 보여 주지 않는다 */
+    /* 시간 초과도 1회차는 힌트+재시도 — 정답 위치는 아직 보여 주지 않는다.
+       집계는 최종 시간 초과에서 한 번만, 이미 오개념을 기록한 문항이면 timeout을 또 더하지 않는다 */
     if (retryChance(mis, mis.code || 'timeout', null, -1, true)) return;
-    noteMiss('timeout');
+    countFinal(mis);
+    noteMissOnce(mis, 'timeout');
     maybeRequeue(mis, 'timeout');
     S.combo = 0; S.feverT = 0;
     document.body.classList.remove('fever');
@@ -1344,6 +1353,18 @@
     }).join('') : '<div class="pk-f"><span>아직 걸린 함정이 없어요</span><b>—</b></div>';
   }
 
+  function quadPeekAvail() {
+    if (!S || !S.miss) return false;
+    return !!((S.miss.m.rule && S.miss.m.rule.type === 'quad') || (mode === 'campaign' && curStage().showQuads));
+  }
+  /* 사분면 이름 잠깐 보기 — 키보드 Q와 문구 안의 버튼(터치) 둘 다 이 함수를 부른다 */
+  function doQuadPeek() {
+    if (!S || screen !== 'play' || paused || helpOpen || !S.miss) return;
+    if (S.quadPeekT > 0) return;
+    if (S.quadPeeks <= 0) { toast('사분면 이름 보기는 이번 스테이지에서 다 썼어요'); return; }
+    S.quadPeeks--; S.quadPeekT = 1.6;
+    SFX.play('ping'); setPrompt();
+  }
   function setPrompt() {
     if (!S) return;
     var mis = S.miss;
@@ -1355,8 +1376,9 @@
     if (mis.retried) ask += ' <span class="pl">재시도 — 힌트를 보고 다시</span>';
     else if (mis.kind === 'pick') ask += ' <span class="pl">후보 1~' + mis.cands.length + ' 중 탭</span>';
     else if (mis.kind === 'graph') ask += ' <span class="pl">표식 ①②③ 중 탭</span>';
-    if ((mis.m.rule && mis.m.rule.type === 'quad') || (mode === 'campaign' && curStage().showQuads)) {
-      ask += ' <span class="pl">Q: 사분면 이름 잠깐 보기(' + S.quadPeeks + '회)</span>';
+    if (quadPeekAvail()) {
+      ask += ' <button type="button" class="pl peek-q" id="btn-peek-q"' + (S.quadPeeks <= 0 ? ' disabled' : '') + '>' +
+        (S.quadPeeks > 0 ? 'Q: 사분면 이름 잠깐 보기(' + S.quadPeeks + '회)' : '사분면 이름 보기 사용됨') + '</button>';
     }
     el.prompt.innerHTML = '<span class="pl">표적</span>' + ask;
   }
@@ -2396,10 +2418,7 @@
         return;
       }
       if (k === 'q') {
-        if (!e.repeat && S.quadPeeks > 0 && S.quadPeekT <= 0) {
-          S.quadPeeks--; S.quadPeekT = 1.6;
-          SFX.play('ping'); setPrompt();
-        } else if (!e.repeat) toast('사분면 이름 보기를 다 썼어요');
+        if (!e.repeat) doQuadPeek();
         e.preventDefault();
       }
       else if (k === 'arrowleft' || k === 'a') { S.aimX = clamp(S.aimX - 1, Math.ceil(G.xMin), Math.floor(G.xMax)); SFX.play('move'); e.preventDefault(); }
@@ -2541,6 +2560,15 @@
     el.btn_sound.addEventListener('click', toggleSound);
     el.btn_how.addEventListener('click', openHelp);
     el.btn_guide.addEventListener('click', openHelp);
+    /* 문구 안의 'Q: 사분면 이름 잠깐 보기' 버튼 — 터치 화면에서도 쓸 수 있게 */
+    el.prompt.addEventListener('click', function (e) {
+      var t = e.target;
+      if (t && t.id === 'btn-peek-q') {
+        e.preventDefault();
+        doQuadPeek();
+        try { t.blur(); } catch (e0) {}
+      }
+    });
     el.btn_help_close.addEventListener('click', function () { SFX.play('click'); closeHelp(); });
     el.help.addEventListener('click', function (e) { if (e.target === el.help) closeHelp(); });
     syncSoundBtn();

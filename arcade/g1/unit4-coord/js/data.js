@@ -394,6 +394,8 @@
     s5: {
       clock: 12.5,
       boss: 2,
+      /* 1단계는 보스 코어가 2개 — 스테이지 설명의 '코어 3개'가 어긋나지 않게 */
+      text: '레이더를 삼킨 <b>감시 코어</b>가 등장했습니다. 정비례 직선과 반비례 곡선을 헷갈리면 레이저가 빗나갑니다. <b>xy가 일정한 점</b>을 짚어 코어 2개를 차례로 부수세요.',
       missions: [
         lock('반비례 <b>xy = 6</b> 그래프 위의 점을 짚어 발사하라', { type: 'inverse', a: 6 }, 'off-curve', { curve: { a: 6 } }),
         pick('다음 중 <b>y = 6/x</b> 위에 있는 드론은?',
@@ -429,6 +431,7 @@
     Object.keys(st).forEach(function (k) { out[k] = st[k]; });
     out.missions = e.missions;
     if (e.guide) out.guide = e.guide;
+    if (e.text) out.text = e.text;
     if (e.clock) out.clock = e.clock;
     if (e.boss) out.boss = e.boss;
     out.easyOf = st.id;

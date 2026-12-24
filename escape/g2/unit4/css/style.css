@@ -401,14 +401,16 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 }
 .hotspot .ico { font-size: 15px; color: #f4ecdd; text-shadow: 0 1px 4px #000; }
 .hotspot .tag {
-  position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%);
+  position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%) translate(var(--tag-dx, 0px), var(--tag-dy, 0px));
   white-space: nowrap; font-size: 11px; color: #f2eadb;
   background: rgba(4,7,11,.9); border: 1px solid var(--line);
   padding: 3px 9px; border-radius: 6px;
   opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none;
 }
 .hotspot:hover { transform: translate(-50%, -50%) scale(1.12); background: rgba(232,160,106,.18); border-color: rgba(232,160,106,.75); box-shadow: 0 0 26px rgba(232,160,106,.28); }
-.hotspot:hover .tag, .hotspot:focus-visible .tag, .hotspots.reveal .hotspot .tag { opacity: 1; transform: translateX(-50%) translateY(2px); }
+.hotspot:hover .tag, .hotspot:focus-visible .tag, .hotspots.reveal .hotspot .tag { opacity: 1; transform: translateX(-50%) translateY(2px) translate(var(--tag-dx, 0px), var(--tag-dy, 0px)); pointer-events: auto; }
+/* 자리 계산 중에는 라벨의 transform 전환을 끈다 (JS가 실제 사각형을 재는 동안 어중간한 위치를 읽지 않게) */
+.hotspots.measuring .tag { transition: none !important; }
 .hotspots.reveal .hotspot .tag { background: rgba(4,7,11,.72); }
 .hotspot:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; }
 .hotspot.done { border-color: rgba(255,255,255,.14); background: rgba(8,11,16,.18); }
@@ -1226,12 +1228,27 @@ body:has(.modal.open) .toasts { z-index: 76; top: 8px; }
   .class-strip .class-chip { font-size: 9px; }
 }
 
+/* 노트북·태블릿 가로 등 중간 높이(1024×768·1280×800·1366×768) — 이어하기 기록이 떠도
+   타이틀 카드가 풋터를 덮지 않고 한 화면에 들어오게 여백과 글자를 조금 줄인다 */
+@media (min-width: 721px) and (min-height: 561px) and (max-height: 860px) {
+  .title-inner { justify-content: flex-start; padding-top: 20px; padding-bottom: 54px; }
+  .game-title { font-size: clamp(38px, 6.2vw, 64px); margin: 8px 0 2px; }
+  .title-en { margin-bottom: 12px; }
+  .title-sub { margin-bottom: 14px; }
+  .title-card { padding: 16px 18px 14px; }
+  .field-row { margin-bottom: 10px; }
+  .toggles { margin-bottom: 12px; }
+  .title-hint { margin-top: 10px; }
+  .title-foot { padding: 10px clamp(20px, 6vw, 92px); }
+}
+
 @media (hover: none) {
   /* 터치 화면에는 hover가 없어 라벨이 사라지므로, 무슨 물건인지 늘 보이게 한다 */
-  .hotspot .tag { opacity: 1; background: rgba(4,7,11,.74); }
-  .hotspot.tag-up .tag { transform: translateX(-50%); }
-  .hotspot.tag-right .tag { transform: translateY(-50%); }
-  .hotspot.tag-left .tag { transform: translateY(-50%); }
+  /* 보이는 라벨을 눌러도 물건이 열린다 (라벨은 버튼 아래에 떠 있어 그냥 두면 탭이 통과한다) */
+  .hotspot .tag { opacity: 1; background: rgba(4,7,11,.74); pointer-events: auto; }
+  .hotspot.tag-up .tag { transform: translateX(-50%) translate(var(--tag-dx, 0px), var(--tag-dy, 0px)); }
+  .hotspot.tag-right .tag { transform: translateY(-50%) translate(var(--tag-dx, 0px), var(--tag-dy, 0px)); }
+  .hotspot.tag-left .tag { transform: translateY(-50%) translate(var(--tag-dx, 0px), var(--tag-dy, 0px)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1245,11 +1262,11 @@ body:has(.modal.open) .toasts { z-index: 76; top: 8px; }
 
 /* 라벨 위치 — 버튼 아래·위·오른쪽·왼쪽 중 UI와 겹치지 않는 자리 (JS가 클래스를 고른다) */
 .hotspot.tag-up .tag { top: auto; bottom: calc(100% + 8px); }
-.hotspot.tag-right .tag { left: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
-.hotspot.tag-left .tag { left: auto; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
-.hotspot.tag-up:hover .tag, .hotspot.tag-up:focus-visible .tag, .hotspots.reveal .hotspot.tag-up .tag { transform: translateX(-50%) translateY(-2px); }
-.hotspot.tag-right:hover .tag, .hotspot.tag-right:focus-visible .tag, .hotspots.reveal .hotspot.tag-right .tag { transform: translateY(-50%) translateX(2px); }
-.hotspot.tag-left:hover .tag, .hotspot.tag-left:focus-visible .tag, .hotspots.reveal .hotspot.tag-left .tag { transform: translateY(-50%) translateX(-2px); }
+.hotspot.tag-right .tag { left: calc(100% + 8px); top: 50%; transform: translateY(-50%) translate(var(--tag-dx, 0px), var(--tag-dy, 0px)); }
+.hotspot.tag-left .tag { left: auto; right: calc(100% + 8px); top: 50%; transform: translateY(-50%) translate(var(--tag-dx, 0px), var(--tag-dy, 0px)); }
+.hotspot.tag-up:hover .tag, .hotspot.tag-up:focus-visible .tag, .hotspots.reveal .hotspot.tag-up .tag { transform: translateX(-50%) translateY(-2px) translate(var(--tag-dx, 0px), var(--tag-dy, 0px)); }
+.hotspot.tag-right:hover .tag, .hotspot.tag-right:focus-visible .tag, .hotspots.reveal .hotspot.tag-right .tag { transform: translateY(-50%) translateX(2px) translate(var(--tag-dx, 0px), var(--tag-dy, 0px)); }
+.hotspot.tag-left:hover .tag, .hotspot.tag-left:focus-visible .tag, .hotspots.reveal .hotspot.tag-left .tag { transform: translateY(-50%) translateX(-2px) translate(var(--tag-dx, 0px), var(--tag-dy, 0px)); }
 .hotspot .tag { max-width: min(200px, 56vw); overflow: hidden; text-overflow: ellipsis; }
 /* ═══════════════════════ 장면 프레임 (모바일 세로 · 핫스팟 정합) ═══════════════════════ */
 /* 배경 그림이 실제로 그려지는 사각형.
@@ -1400,25 +1417,25 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 /* 낮은 가로 화면에서는 타이틀이 스크롤 없이 한눈에 들어오게 압축한다.
    (justify-content:center + overflow 조합에서는 위쪽 제목이 잘려 닿을 수 없었다) */
 @media (max-height: 560px) {
-  .title-inner { justify-content: flex-start; padding: 8px 18px 52px; }
-  .kicker { font-size: 9.5px; letter-spacing: .22em; }
-  .game-title { font-size: 30px; line-height: 1.05; margin: 4px 0 2px; }
+  .title-inner { justify-content: flex-start; padding: 4px 18px 40px; }
+  .kicker { font-size: 9px; letter-spacing: .22em; }
+  .game-title { font-size: 26px; line-height: 1.05; margin: 2px 0 0; }
   .title-en { display: none; }
   .title-lead {
-    font-size: 11.5px; line-height: 1.45; margin: 0 0 6px;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    font-size: 11.5px; line-height: 1.45; margin: 0 0 4px;
+    display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
   }
   .title-sub { display: none; }
-  .title-card { padding: 10px 14px; }
-  .field-row { margin-bottom: 8px; }
-  .field-row > label { margin-bottom: 5px; }
+  .title-card { padding: 8px 12px 8px; }
+  .field-row { margin-bottom: 6px; }
+  .field-row > label { margin-bottom: 3px; }
   .name-input { padding: 8px 10px; font-size: 13.5px; }
-  .toggles { margin: 0 0 10px; gap: 6px; }
+  .toggles { margin: 0 0 6px; gap: 5px; }
   .toggle { padding: 5px 10px; font-size: 10.5px; }
   #startBtn { padding: 9px 12px; font-size: 13px; }
   #continueBtn, #stage2Btn { padding: 8px 12px; font-size: 12px; }
-  .title-actions { gap: 6px; }
-  .continue-note { margin-top: 4px; }
+  .title-actions { gap: 4px; }
+  .continue-note { margin-top: 2px; line-height: 1.5; }
   .title-hint { display: none; }
   .title-foot { padding: 6px 18px; font-size: 9.5px; }
 }

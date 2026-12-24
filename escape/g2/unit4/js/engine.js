@@ -779,6 +779,13 @@
   function layoutHotspots() {
     const box = $("hotspots");
     if (!box || !box.children.length) { uiMetrics(); layoutScene(); return; }
+    /* 자리 계산 동안에는 라벨의 transform 전환을 꺼 둔다 — 전환 중간의 어중간한 사각형을
+       재면 자리 고르기가 매번 달라져, 좁은 화면에서 라벨끼리 겹친다 */
+    box.classList.add("measuring");
+    try { layoutHotspotsInner(box); }
+    finally { box.classList.remove("measuring"); }
+  }
+  function layoutHotspotsInner(box) {
     uiMetrics();
     layoutScene();
     const ir = sceneImageRect();
@@ -891,16 +898,21 @@
     });
 
     /* 라벨은 버튼을 다 놓은 뒤에 정한다. 라벨이 다른 물건의 버튼을 덮으면,
-       라벨을 누를 때(라벨은 클릭을 통과시킨다) 그 아래 물건이 열려 엉뚱한 단서가 나온다. */
+       라벨을 누를 때 라벨이 클릭을 받아 엉뚱한 단서가 나오고, 라벨끼리 겹치면 이름을 읽을 수 없다.
+       앞서 놓은 라벨도 장애물로 넣어 라벨끼리 겹치지 않게 하고, 네 자리가 모두 막히면
+       ±28px 안에서 가장 덜 겹치는 자리로 밀어(오프셋) 겹침 0을 노린다. */
+    const takenLabels = [];
     placed.forEach((it) => {
       const { btn, x: nx, y: ny, w, h, tagW, tagH } = it;
+      const tag = it.tag;
+      if (tag) { tag.style.setProperty("--tag-dx", "0px"); tag.style.setProperty("--tag-dy", "0px"); }
       if (!tagW || !tagH) { btn.classList.remove("tag-up", "tag-right", "tag-left"); return; }
       const others = [];
       placed.forEach((o) => {
         if (o === it) return;
         others.push({ x: o.x - o.w / 2, y: o.y - o.h / 2, w: o.w, h: o.h });
       });
-      const tagObsAll = tagObs.concat(others);
+      const tagObsAll = tagObs.concat(others, takenLabels);
       const marks = ["tag-up", "tag-right", "tag-left"];
       const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
       const area = (r) => {
@@ -925,36 +937,65 @@
         let bestA = Infinity;
         cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
       }
+      let offX = 0, offY = 0;
+      if (pick.a > 0) {
+        let best = { dx: 0, dy: 0, a: pick.a, d: 0 };
+        for (let sy = -28; sy <= 28; sy += 4) {
+          for (let sx = -28; sx <= 28; sx += 4) {
+            if (!sx && !sy) continue;
+            const r = { x: pick.r.x + sx, y: pick.r.y + sy, w: tagW, h: tagH };
+            if (!inView(r)) continue;
+            const a = area(r), d = Math.abs(sx) + Math.abs(sy);
+            if (a < best.a || (a === best.a && d < best.d)) best = { dx: sx, dy: sy, a, d };
+          }
+        }
+        offX = best.dx; offY = best.dy;
+        pick = { cls: pick.cls, r: { x: pick.r.x + offX, y: pick.r.y + offY, w: tagW, h: tagH }, a: best.a };
+      }
       marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
-      /* 붙인 라벨도 다음 라벨에게는 장애물이다 — 낮은 가로 화면에서 라벨끼리 겹치지 않게 */
-      if (pick) tagObs.push(pick.r);
+      if (tag) { tag.style.setProperty("--tag-dx", offX + "px"); tag.style.setProperty("--tag-dy", offY + "px"); }
+      takenLabels.push(pick.r);
     });
 
-    /* 그래도 겹치는 라벨은 실제 사각형으로 다시 보고 자리를 바꾼다(390 가로·낮은 화면).
-       라벨은 클릭을 통과시키므로 겹쳐도 누를 수 있지만, 글자가 가려지면 단서 이름을 읽을 수 없다. */
+    /* 실제 CSS 배치(테두리·폰트 폭·전환) 기준으로 한 번 더 확인한다 — 모델과 실제 사각형이 몇 px
+       어긋나 라벨이 옆 라벨·버튼을 조금 덮는 경우를 오프셋(--tag-dx/--tag-dy) 보정으로 마무리한다.
+       재는 동안에는 .hotspots.measuring 이 라벨 transform 전환을 꺼 둔다. */
     const baseRect = box.getBoundingClientRect();
     const toRel = (r) => ({ x: r.left - baseRect.left, y: r.top - baseRect.top, w: r.width, h: r.height });
-    const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-    const rects = placed.map((it) => (it.tagW ? toRel(it.tag.getBoundingClientRect()) : null));
-    const VARIANTS = ["", "tag-up", "tag-right", "tag-left"];
-    const btnObs = placed.map((it) => ({ x: it.x - it.w / 2, y: it.y - it.h / 2, w: it.w, h: it.h }));
-    placed.forEach((it, i) => {
-      if (!rects[i]) return;
-      const clashCount = (r) => obsT.filter((u) => hit(r, u)).length
-        + placed.filter((o, j) => j !== i && rects[j] && hit(r, rects[j])).length
-        + btnObs.filter((b, j) => j !== i && hit(r, b)).length;
-      if (clashCount(rects[i]) === 0) return;
-      let bestCls = null, bestRect = rects[i], bestN = clashCount(rects[i]);
-      VARIANTS.forEach((cls) => {
-        ["tag-up", "tag-right", "tag-left"].forEach((m) => it.btn.classList.toggle(m, cls === m));
-        const r = toRel(it.tag.getBoundingClientRect());
-        const inView = r.x >= 1 && r.y >= 1 && r.x + r.w <= W - 1 && r.y + r.h <= H - 1;
-        const n = clashCount(r) + (inView ? 0 : 0.5);
-        if (n < bestN) { bestN = n; bestRect = r; bestCls = cls; }
-      });
-      if (bestCls === null) bestCls = it.btn.classList.contains("tag-up") ? "tag-up" : "";
-      ["tag-up", "tag-right", "tag-left"].forEach((m) => it.btn.classList.toggle(m, bestCls === m));
-      rects[i] = bestRect;
+    const solidBtn = placed.map((p) => toRel(p.btn.getBoundingClientRect()));
+    const fixedObs = tagObs.concat(solidBtn);
+    const settled = [];
+    placed.forEach((it) => {
+      const tag = it.tag;
+      if (!tag || !it.tagW) return;
+      const rectNow = () => toRel(tag.getBoundingClientRect());
+      const curX = parseFloat(tag.style.getPropertyValue("--tag-dx")) || 0, curY = parseFloat(tag.style.getPropertyValue("--tag-dy")) || 0;
+      const score = (r) => {
+        if (r.x < 2 || r.x + r.w > W - 2 || r.y < 2 || r.y + r.h > H - 2) return 1e9;
+        let sum = 0;
+        const all = fixedObs.concat(settled);
+        for (let i = 0; i < all.length; i++) {
+          const o = all[i];
+          const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+          const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+          if (ox > 0 && oy > 0) sum += ox * oy;
+        }
+        return sum;
+      };
+      const a0 = score(rectNow());
+      if (a0 > 0) {
+        let best = { dx: 0, dy: 0, a: a0, d: 0 };
+        for (let dy = -28; dy <= 28; dy += 4) {
+          for (let dx = -28; dx <= 28; dx += 4) {
+            if (!dx && !dy) continue;
+            tag.style.setProperty("--tag-dx", (curX + dx) + "px"); tag.style.setProperty("--tag-dy", (curY + dy) + "px");
+            const a = score(rectNow()), d = Math.abs(dx) + Math.abs(dy);
+            if (a < best.a || (a === best.a && d < best.d)) best = { dx, dy, a, d };
+          }
+        }
+        tag.style.setProperty("--tag-dx", (curX + best.dx) + "px"); tag.style.setProperty("--tag-dy", (curY + best.dy) + "px");
+      }
+      settled.push(rectNow());
     });
   }
 
@@ -1063,6 +1104,8 @@
   }
 
   function goRoom(delta) {
+    /* 대사가 떠 있는 동안에는 화살표로 방을 넘기지 않는다 — 탭은 대사를 넘기는 데 쓴다 */
+    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1293,6 +1336,8 @@
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
+    /* 방 입장·단서 대사가 떠 있으면 장치를 열지 않는다 — 탭은 대사를 넘기는 데 쓴다 */
+    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
@@ -3834,8 +3879,11 @@
     /* 겹친 핫스팟 — 누른 자리에서 가장 가까운 것 하나만 연다 (좌표는 그대로) */
     $("hotspots").addEventListener("click", (e) => {
       if (!e.detail) return; /* 키보드 활성화(detail 0)는 그대로 둔다 */
-      const btn = e.target && e.target.closest ? e.target.closest(".hotspot") : null;
+      const tagEl = e.target && e.target.closest ? e.target.closest(".tag") : null;
+      const btn = tagEl ? tagEl.closest(".hotspot") : (e.target && e.target.closest ? e.target.closest(".hotspot") : null);
       if (!btn) return;
+      /* 라벨을 누르면 그 라벨의 물건을 연다 — 가까운 다른 버튼으로 바꾸지 않는다 */
+      if (tagEl) return;
       const near = hotspotNearest($("hotspots"), e.clientX, e.clientY);
       if (!near || near === btn) return;
       e.preventDefault(); e.stopPropagation();
@@ -4004,6 +4052,11 @@
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+    /* 웹폰트가 늦게 도착하면 글자 폭이 바뀌어 핫스팟 라벨이 겹칠 수 있다 — 글꼴을 다 받은 뒤 다시 배치 */
+    if (document.fonts) {
+      if (document.fonts.ready) document.fonts.ready.then(() => relayout());
+      if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => relayout());
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

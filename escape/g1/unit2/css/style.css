@@ -1739,3 +1739,36 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 .stage.scene-fit .puzzle-fab:hover { transform: translateY(-1px); }
 .stage.scene-fit .puzzle-fab.solved,
 .stage.scene-fit .puzzle-fab.locked { transform: none; }
+
+/* 접근성 보강: iOS 입력 확대 방지, 최소 터치 영역, 포커스 표시 */
+input, textarea, select { font-size: 16px !important; }
+button, .hotspot, .opt { min-height: 44px; }
+:focus-visible { outline: 3px solid var(--amber, #e8b34b); outline-offset: 2px; }
+.hud, .dlg-role, .title-hint { font-size: max(11px, .72rem); }
+/* 섞인 뒤 그릇 색은 제출 전까지 중립 — 결과 부호를 색으로 미리 알려 주지 않는다 */
+.ink-basin.mixing .basin-liquid { background: radial-gradient(circle at 40% 40%, #9a8fc0, #3d3654); opacity: .95; }
+
+/* 마무리 보강 — 이름 안내·소지품 안내, 라벨 최소 크기, 동적 대사 버튼 터치 영역 */
+.field-note { font-size: 12.5px; line-height: 1.55; color: var(--dim-2); margin: 8px 0 0; }
+.inv-hint { font-size: 12px; line-height: 1.5; color: var(--dim-2); }
+.stage.scene-fit .inv-hint { display: none; } /* 가로 한 줄 소지품에서는 자리 부족 */
+@media (max-height: 520px) and (min-width: 721px) { .inv-hint { display: none; } }
+.field-row > label, .field-label, .big-field span { font-size: 12px; }
+.room-kicker, .hud-meta, .room-topic, .dlg-cue, .hotspot .tag { font-size: 11.5px; }
+.inv-kicker, .inv-count { font-size: 11px; }
+.inv-slot .nm, .stage.scene-fit .inventory .inv-slot .nm { font-size: 11px; line-height: 1.2; }
+.inv-desc { font-size: 11.5px; }
+.title-hint, .continue-note { font-size: 12px; }
+.guide-fab, .close-x { width: 44px; height: 44px; }
+/* engine이 인라인 스타일(min-height:36px)로 만드는 로그·건너뛰기·로그 닫기 버튼도 44px 하한을 지킨다 */
+.dlg-controls button, #dlgLogClose { min-height: 44px !important; padding: 8px 14px !important; }
+input:focus-visible, .sign-toggle:focus-visible { outline: 3px solid var(--amber, #e8b34b); outline-offset: 2px; }
+@media (max-width: 720px) {
+  /* 모바일 HUD — 작은 글자를 키우되 자간을 줄여 한 줄에 들어가게 한다 (HUD 높이는 engine이 실측) */
+  .room-kicker { font-size: 11px; letter-spacing: .1em; }
+  .hud-meta, .room-topic, .hotspot .tag, .dlg-cue { font-size: 11px; }
+  .inv-hint { display: none; } /* 가로 한 줄 소지품에서는 자리 부족 — 손에 들 때 토스트로 안내됨 */
+}
+@media (max-width: 420px) {
+  .hud-meta { font-size: 11px; }
+}

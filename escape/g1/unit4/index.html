@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>여덟 번째 문 · EP04 빈 좌표 — 중1 수학 4단원 방탈출</title>
-<meta name="description" content="중학교 1학년 수학 4단원(좌표평면과 그래프)을 좌표의 바다 미스터리 방탈출로 익히는 웹 게임. 격자 지도 클릭, 항로 그래프 판독, 그리고 두 개의 엔딩.">
+<meta name="description" content="중학교 1학년 수학 4단원(좌표평면과 그래프)을 좌표의 바다 미스터리 방탈출로 익히는 웹 게임. 격자 지도 클릭과 항로 그래프 판독으로 자물쇠를 여는 이야기.">
 <meta name="theme-color" content="#070a0c">
 <meta property="og:title" content="여덟 번째 문 — EP04 빈 좌표">
-<meta property="og:description" content="좌표가 없으면 섬도 사라지는 구름 바다. (4, 12)의 빈 자리에 시계탑 그림자가 비친다.">
+<meta property="og:description" content="좌표가 없으면 섬도 사라지는 구름 바다. 항로도가 가리키는 빈 자리에 시계탑 그림자만 비친다.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="./assets/img/title.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
 <link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./css/style.css?v=24">
+<link rel="preload" as="image" href="./assets/img/title.jpg" fetchpriority="high">
+<link rel="stylesheet" href="./css/style.css?v=25">
 <script>
   /* 진단용: 로드 중 오류를 읽을 수 있게 남긴다 (사용자 화면에는 영향 없음) */
   window.__errors = [];
@@ -58,18 +59,18 @@
       <div class="kicker">좌표의 바다 · 넷째 날 새벽 5시 40분</div>
       <h1 class="game-title">빈 <span class="accent">좌표</span></h1>
       <div class="title-en">THE EIGHTH DOOR · EP04 · 좌표평면과 그래프</div>
-      <p class="title-lead">새벽 5시 40분, 오르도 항이 항로도에서 지워지기까지 20분.<br>좌표 (4, 12)가 가리키는 자리에 섬은 없다 — 구름 위에 시계탑 그림자만 비친다.<br>격자에 점을 찍고, 항로 그래프를 읽어 일곱 자물쇠를 열어라.</p>
+      <p class="title-lead">새벽 5시 40분, 오르도 항이 항로도에서 지워지기까지 20분.<br>항로도가 가리키는 자리에 섬은 없다 — 구름 위에 시계탑 그림자만 비친다.<br>격자에 점을 찍고, 항로 그래프를 읽어 일곱 자물쇠를 열어라.</p>
       <p class="title-sub">중1 수학 4단원 · <b>좌표평면과 그래프</b></p>
 
       <div class="title-card">
         <div class="field-row">
-          <label for="playerName">항해사 이름 (기본: 강태오)</label>
-          <input id="playerName" class="name-input" maxlength="14" placeholder="예: 강태오" autocomplete="off" spellcheck="false">
+          <label for="playerName">기록자 이름 (비워 두면 기본 이름)</label>
+          <input id="playerName" class="name-input" maxlength="14" placeholder="이름을 입력하세요 (선택)" autocomplete="off" spellcheck="false">
         </div>
 
         <div class="toggles">
-          <button type="button" class="toggle on" id="tgBgm">♪ 배경 음악</button>
-          <button type="button" class="toggle on" id="tgSfx">◈ 효과음</button>
+          <button type="button" class="toggle on" id="tgBgm" aria-pressed="true">♪ 배경 음악</button>
+          <button type="button" class="toggle on" id="tgSfx" aria-pressed="true">◈ 효과음</button>
           <button type="button" class="toggle" id="introReplay">▷ 인트로</button>
         </div>
 
@@ -77,10 +78,10 @@
           <button type="button" class="btn-primary" id="startBtn">1단계 · 오르도 항</button>
           <button type="button" class="btn-ghost wide" id="continueBtn" hidden>이어하기</button>
           <button type="button" class="btn-ghost wide" id="endingBtn" hidden>엔딩 다시 보기</button>
-          <button type="button" class="btn-ghost wide stage2-btn" id="stage2Btn"><span class="lock-mini">▸</span> 2단계 입장 · 암호</button>
+          <button type="button" class="btn-ghost wide stage2-btn" id="stage2Btn" aria-haspopup="dialog"><span class="lock-mini">▸</span> 2단계 입장 · 암호</button>
         </div>
         <div class="continue-note" id="continueNote" hidden></div>
-        <p class="title-hint">1단계를 마치면 <b>일반 엔딩</b>과 <b>2단계 입장 암호</b>가 열립니다. 지도실 아래 <b>못 다 그린 해도</b>에서 진엔딩이 이어집니다.</p>
+        <p class="title-hint">1단계를 마치면 <b>2단계</b>로 이어지는 길이 열립니다.</p>
       </div>
     </div>
 
@@ -136,18 +137,20 @@
           </div>
         </div>
         <div class="hud-right">
-          <button type="button" class="icon-btn" id="hintBtn"><span class="ico">💡</span><span class="txt">단서</span></button>
-          <button type="button" class="icon-btn" id="menuBtn" aria-label="설정"><span class="ico">⚙</span></button>
+          <button type="button" class="icon-btn" id="hintBtn" aria-haspopup="dialog"><span class="ico">💡</span><span class="txt">단서</span></button>
+          <button type="button" class="icon-btn" id="menuBtn" aria-label="설정" aria-haspopup="dialog"><span class="ico">⚙</span></button>
         </div>
       </header>
 
-      <button type="button" class="puzzle-fab" id="puzzleFab"><span class="ico">▣</span><span id="puzzleFabText">장치 열기</span></button>
+      <button type="button" class="puzzle-fab" id="puzzleFab" aria-haspopup="dialog"><span class="ico">▣</span><span id="puzzleFabText">장치 열기</span></button>
 
-      <div class="dialogue hidden" id="dialogue" tabindex="0" role="button" aria-label="대화 계속">
+      <div class="dialogue hidden" id="dialogue" tabindex="0" aria-label="대화. Enter 또는 Space를 누르면 다음 대사로 넘어갑니다.">
         <div class="dlg-body">
-          <div class="dlg-name"><span id="dlgName">강태오</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
+          <div class="dlg-name"><span id="dlgName">기록자</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
           <div class="dlg-text" id="dlgText"></div>
-          <div class="dlg-cue" id="dlgCue">클릭하여 계속</div>
+          <div class="dlg-foot">
+            <div class="dlg-cue" id="dlgCue" aria-hidden="true">클릭하여 계속</div>
+          </div>
         </div>
       </div>
       <button type="button" class="guide-fab" id="guideFab" aria-label="대화 다시 보기"></button>
@@ -165,13 +168,13 @@
     </div>
     <div class="end-scroll">
       <div class="end-inner">
-        <div class="end-label" id="endLabel">NORMAL ENDING</div>
-        <h1 class="end-title" id="endTitle">섬이 아니라, 건물</h1>
+        <div class="end-label" id="endLabel">ENDING</div>
+        <h1 class="end-title" id="endTitle">여정의 끝</h1>
         <div class="end-name" id="endName"></div>
         <div class="stats" id="endStats"></div>
 
         <div class="letter">
-          <h4 id="letterTitle">항로도의 여백</h4>
+          <h4 id="letterTitle">남은 기록</h4>
           <p id="letterBody"></p>
         </div>
 
@@ -180,8 +183,8 @@
         <div class="password-card" id="passwordCard" hidden>
           <div class="pc-kicker">STAGE 2 · ENTRY CODE</div>
           <div class="pc-title">2단계 입장 암호</div>
-          <div class="pc-code" id="passwordCode">DOOR4-000</div>
-          <p class="pc-desc">다른 기기(학교 컴퓨터·태블릿)에서 이 암호를 입력하면 1단계를 건너뛰고 <b>못 다 그린 해도</b>로 바로 들어갑니다.</p>
+          <div class="pc-code" id="passwordCode">— — —</div>
+          <p class="pc-desc">다른 기기(학교 컴퓨터·태블릿)에서 이 암호를 입력하면 1단계를 건너뛰고 <b>2단계</b>로 바로 들어갑니다.</p>
           <div class="pc-actions">
             <button type="button" class="btn-ghost" id="copyCode">암호 복사</button>
             <button type="button" class="btn-primary small" id="toStage2Btn">2단계로 들어가기</button>
@@ -287,11 +290,11 @@
         <div class="field-label">소리</div>
         <div class="settings-row">
           <span>배경 음악</span>
-          <button type="button" class="toggle" id="setBgm">꺼짐</button>
+          <button type="button" class="toggle" id="setBgm" aria-pressed="false">꺼짐</button>
         </div>
         <div class="settings-row">
           <span>효과음</span>
-          <button type="button" class="toggle" id="setSfx">꺼짐</button>
+          <button type="button" class="toggle" id="setSfx" aria-pressed="false">꺼짐</button>
         </div>
         <div class="settings-row">
           <span>음량</span>
@@ -305,7 +308,7 @@
         <div class="settings-row"><span id="saveStateNote">진행 상황은 자동 저장됩니다.</span></div>
         <div class="settings-row" id="stage2CodeRow" hidden>
           <span>2단계 암호</span>
-          <button type="button" class="mini-code" id="showCodeBtn">DOOR4-000</button>
+          <button type="button" class="mini-code" id="showCodeBtn">암호 보기</button>
         </div>
       </div>
 
@@ -349,11 +352,11 @@
           <div class="sub">STAGE 2 · ENTRY CODE</div>
         </div>
       </div>
-      <p class="modal-lead">일반 엔딩에서 받은 암호 한 줄을 입력하세요. 다른 기기에서도 그대로 쓸 수 있습니다.</p>
+      <p class="modal-lead">엔딩에서 받은 암호 한 줄을 입력하세요. 다른 기기에서도 그대로 쓸 수 있습니다.</p>
       <form id="passwordForm" autocomplete="off" novalidate>
         <label class="field big-field">
           <span>입장 암호</span>
-          <input id="passwordInput" type="text" inputmode="text" placeholder="DOOR4-000" autocomplete="off" spellcheck="false" maxlength="20">
+          <input id="passwordInput" type="text" inputmode="text" placeholder="받은 암호를 입력하세요" autocomplete="off" spellcheck="false" maxlength="20" aria-describedby="passwordMsg">
         </label>
       </form>
       <div class="lock-msg" id="passwordMsg" role="status" aria-live="polite"></div>
@@ -383,8 +386,8 @@
   <noscript><p style="position:fixed;inset:auto 0 0 0;padding:16px;background:#111;color:#eee;font-family:sans-serif">이 게임은 자바스크립트가 필요합니다.</p></noscript>
 </div>
 
-<script src="./js/data.js?v=15"></script>
+<script src="./js/data.js?v=16"></script>
 <script src="./js/audio.js?v=5"></script>
-<script src="./js/engine.js?v=33"></script>
+<script src="./js/engine.js?v=34"></script>
 </body>
 </html>

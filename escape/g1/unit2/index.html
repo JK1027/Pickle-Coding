@@ -7,24 +7,14 @@
 <meta name="description" content="중학교 1학년 수학 2단원(정수와 유리수)을 부호의 시장 미스터리 방탈출로 익히는 웹 게임. 조수 타일, 부호 잉크 믹서, 큰 저울, 그리고 두 개의 엔딩.">
 <meta name="theme-color" content="#050b0d">
 <meta property="og:title" content="여덟 번째 문 — EP02 부호의 시장">
-<meta property="og:description" content="빚이 무게가 되는 시장. 180이 +180으로 뒤집힌 장부. 부호로 시장을 세워라.">
+<meta property="og:description" content="빚이 무게가 되는 시장. +180이 빚으로 읽히는 장부. 부호로 시장을 세워라.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="./assets/img/title.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
 <link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./css/style.css?v=26">
-<script>
-  /* 진단용: 로드 중 오류를 읽을 수 있게 남긴다 (사용자 화면에는 영향 없음) */
-  window.__errors = [];
-  window.addEventListener("error", function (e) {
-    window.__errors.push({ type: "error", message: e.message, source: e.filename, line: e.lineno });
-  });
-  window.addEventListener("unhandledrejection", function (e) {
-    window.__errors.push({ type: "rejection", message: String(e.reason) });
-  });
-</script>
+<link rel="stylesheet" href="./css/style.css?v=28">
 </head>
 <body>
 <div id="app">
@@ -58,13 +48,14 @@
       <div class="kicker">새벽중학교 별관 · 이틀째 새벽</div>
       <h1 class="game-title">부호의 <span class="accent">시장</span></h1>
       <div class="title-en">THE EIGHTH DOOR · EP02 · 정수와 유리수</div>
-      <p class="title-lead">2층 계단참의 문 너머, 빚이 무게가 되는 시장.<br>장부의 180은 +180으로 뒤집혀 있고,<br class="br-narrow"> 동생 유나의 나이 칸은 0이다.<br>부호를 이해한 사람만, 큰 저울을 세울 수 있다.</p>
+      <p class="title-lead">2층 계단참의 문 너머, 빚이 무게가 되는 시장.<br>장부의 +180은 빚으로 읽히고 있고,<br class="br-narrow"> 동생 유나의 나이 칸은 0이다.<br>부호를 이해한 사람만, 큰 저울을 세울 수 있다.</p>
       <p class="title-sub">중1 수학 2단원 · <b>정수와 유리수</b></p>
 
       <div class="title-card">
         <div class="field-row">
-          <label for="playerName">장부 수선공 이름 (또는 번호)</label>
-          <input id="playerName" class="name-input" maxlength="14" placeholder="예: 1학년 3반 12번" autocomplete="off" spellcheck="false">
+          <label for="playerName">기록자 이름 (또는 번호)</label>
+          <input id="playerName" class="name-input" maxlength="14" placeholder="예: 1학년 3반 12번" aria-describedby="playerNameNote" autocomplete="off" spellcheck="false">
+          <p class="field-note" id="playerNameNote">주인공 채원이 아니라, 이 기록을 남길 사람의 이름이에요. 비워 두면 ‘기록자’로 시작합니다.</p>
         </div>
 
         <div class="toggles">
@@ -108,7 +99,8 @@
       <aside class="inventory" id="inventory" hidden aria-label="소지품">
         <div class="inv-head"><span class="inv-kicker">소지품</span><span class="inv-count" id="invCount">0</span></div>
         <div class="inv-slots" id="invSlots"></div>
-        <div class="inv-desc" id="invDesc"></div>
+        <div class="inv-desc" id="invDesc" aria-live="polite"></div>
+        <div class="inv-hint" id="invHint">물건을 눌러 손에 들고, 쓸 곳을 누르세요.</div>
       </aside>
 
       <div class="standing" id="standing" aria-hidden="true">
@@ -130,7 +122,7 @@
         <div class="hud-center">
           <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
           <div class="hud-meta">
-            <span id="progressLabel">진행 0 / 6</span>
+            <span id="progressLabel" aria-live="polite">진행 0 / 6</span>
             <span class="frag" id="fragChip" aria-label="열쇠 조각"><span class="frag-dots" id="fragDots"></span><span id="fragLabel">0/2</span></span>
             <span class="clock-chip" id="clockChip">04:04</span>
           </div>
@@ -143,14 +135,14 @@
 
       <button type="button" class="puzzle-fab" id="puzzleFab"><span class="ico">▣</span><span id="puzzleFabText">장치 열기</span></button>
 
-      <div class="dialogue hidden" id="dialogue" tabindex="0" role="button" aria-label="대화 계속">
+      <div class="dialogue hidden" id="dialogue" tabindex="0" role="button" aria-label="대화 계속" aria-live="polite" aria-atomic="true">
         <div class="dlg-body">
           <div class="dlg-name"><span id="dlgName">윤채원</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
           <div class="dlg-text" id="dlgText"></div>
           <div class="dlg-cue" id="dlgCue">클릭하여 계속</div>
         </div>
       </div>
-      <button type="button" class="guide-fab" id="guideFab" aria-label="대화 다시 보기"></button>
+      <button type="button" class="guide-fab" id="guideFab" aria-label="대화 다시 보기" title="대화 다시 보기"></button>
     </div>
   </section>
 
@@ -180,7 +172,7 @@
         <div class="password-card" id="passwordCard" hidden>
           <div class="pc-kicker">STAGE 2 · ENTRY CODE</div>
           <div class="pc-title">2단계 입장 암호</div>
-          <div class="pc-code" id="passwordCode">DOOR2-0</div>
+          <div class="pc-code" id="passwordCode">••••••</div>
           <p class="pc-desc">다른 기기(학교 컴퓨터·태블릿)에서 이 암호를 입력하면 1단계를 건너뛰고 <b>0번 창고</b>로 바로 들어갑니다.</p>
           <div class="pc-actions">
             <button type="button" class="btn-ghost" id="copyCode">암호 복사</button>
@@ -304,7 +296,7 @@
         <div class="settings-row"><span id="saveStateNote">진행 상황은 자동 저장됩니다.</span></div>
         <div class="settings-row" id="stage2CodeRow" hidden>
           <span>2단계 암호</span>
-          <button type="button" class="mini-code" id="showCodeBtn">DOOR2-0</button>
+          <button type="button" class="mini-code" id="showCodeBtn">암호 보기</button>
         </div>
       </div>
 
@@ -352,7 +344,7 @@
       <form id="passwordForm" autocomplete="off" novalidate>
         <label class="field big-field">
           <span>입장 암호</span>
-          <input id="passwordInput" type="text" inputmode="text" placeholder="DOOR2-0" autocomplete="off" spellcheck="false" maxlength="20">
+          <input id="passwordInput" type="text" inputmode="text" placeholder="암호를 입력하세요" autocomplete="off" spellcheck="false" maxlength="20">
         </label>
       </form>
       <div class="lock-msg" id="passwordMsg" role="status" aria-live="polite"></div>
@@ -382,8 +374,8 @@
   <noscript><p style="position:fixed;inset:auto 0 0 0;padding:16px;background:#111;color:#eee;font-family:sans-serif">이 게임은 자바스크립트가 필요합니다.</p></noscript>
 </div>
 
-<script src="./js/data.js?v=24"></script>
+<script src="./js/data.js?v=26"></script>
 <script src="./js/audio.js?v=7"></script>
-<script src="./js/engine.js?v=33"></script>
+<script src="./js/engine.js?v=35"></script>
 </body>
 </html>

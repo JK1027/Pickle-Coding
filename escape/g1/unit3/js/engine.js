@@ -40,7 +40,7 @@
   let saveDisabled = false; /* 진행 기록 지우기 직후 — 다시 쓰지 않는다 */
   let nudgeRoomId = null;
   let layoutRaf = 0;
-  const dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [] };
+  const dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [], log: [] };
   let endingShown = false;
   let resetArmed = false;
   let resetTimer = null;
@@ -96,7 +96,12 @@
     state.bright = isFinite(br) ? br : 0.92;
     state.bgm = state.bgm !== false;
     state.sfx = state.sfx !== false;
-    state.traps = Array.isArray(state.traps) ? state.traps : [];
+    state.traps = Array.isArray(state.traps) ? state.traps.filter((t) => t && typeof t === "object") : [];
+    const el = Number(state.elapsed);
+    state.elapsed = isFinite(el) && el > 0 ? el : 0;
+    state.unlocked = !!state.unlocked;
+    state.normalSeen = !!state.normalSeen;
+    state.trueSeen = !!state.trueSeen;
     state.progress = state.progress && typeof state.progress === "object" ? state.progress : {};
     state.progress[1] = normalizeProgress(state.progress[1]);
     state.progress[2] = normalizeProgress(state.progress[2]);
@@ -490,7 +495,7 @@
     btn.hidden = false;
     note.hidden = false;
     btn.textContent = `이어하기 · ${DIFF_LABEL[target]} ${room ? room.name : ""}`;
-    note.textContent = `${state.name || "서기관"} · 자물쇠 ${solvedCount(target)}/${sd.rooms.length}`;
+    note.textContent = `${state.name || "기록자"} · 자물쇠 ${solvedCount(target)}/${sd.rooms.length}`;
     syncTitleControls();
   }
 
@@ -502,7 +507,8 @@
     if (!opts.resume) {
       state.progress[n] = blankProgress();
       state.stageStartedAt = 0;
-      state.elapsed = 0;
+      /* 시간도 힌트·오답과 같은 기준으로 누적한다 — 새 여정(1단계 시작/재시작)에서만 초기화 */
+      if (n === 1 || opts.newJourney) state.elapsed = 0;
       /* 새 여정 — 1단계를 처음부터 다시 시작하거나('다시 하기'·'1단계' 버튼),
          진엔딩 뒤 2단계만 다시 고를 때는 지난 판의 함정 기록도 비운다.
          (1단계를 끝내고 이어서 2단계로 들어올 때는 이번 여정의 함정을 그대로 둔다) */
@@ -1184,11 +1190,13 @@
   }
   function showDialogueBox() {
     $("dialogue").classList.remove("hidden");
+    const tools = $("dlgTools"); if (tools) tools.hidden = false;
     $("guideFab").classList.remove("on");
     relayout();
   }
   function hideDialogue() {
     $("dialogue").classList.add("hidden");
+    const tools = $("dlgTools"); if (tools) tools.hidden = true;
     $("dlgCue").classList.remove("on");
     const st = $("standing");
     if (st) st.classList.remove("on");
@@ -1216,6 +1224,8 @@
   function nextLine() {
     if (!dialogueState.queue.length) { finishDialogue(); return; }
     const line = dialogueState.queue.shift();
+    dialogueState.log.push({ name: nameFor(line), text: line.text || "" });
+    if (dialogueState.log.length > 200) dialogueState.log.shift();
     $("dlgName").textContent = nameFor(line);
     $("dlgRole").textContent = roleFor(line);
     $("dialogue").className = "dialogue " + (line.who === "narr" ? "narr" : "char") + (line.tag ? " taped" : "");
@@ -2042,9 +2052,7 @@
           </div>
         </div>
         <div class="pb-eq${lv ? " on" : ""}"><b>${esc(sideLabel(left))}</b><span class="pb-eqsign">=</span><b>${esc(sideLabel(right))}</b></div>
-        <p class="pb-note${lv ? " on" : ""}">${lv
-          ? "저울이 수평입니다. 양변이 같습니다."
-          : "저울이 기울었습니다. 양변에 같은 조작을 하지 않았습니다."}</p>`;
+        <p class="pb-note">양변에 한 조작을 살펴보세요. 같은 조작이었는지는 「저울 맞추기」로 확인합니다.</p>`;
       stage.querySelectorAll(".pb-op").forEach((b) => {
         b.disabled = solved;
         if (!solved) b.addEventListener("click", () => {
@@ -2063,8 +2071,8 @@
       if (op === "÷2") {
         if (side.x % 2 !== 0 || side.num % 2 !== 0) {
           bad(room, "pilju", side.num % 2 !== 0
-            ? "…지금 나누면 수가 깨져. 먼저 3을 덜어내."
-            : "…x가 홀수라 나눌 수 없어. 양쪽에서 3을 먼저 빼.", fbBox);
+            ? "…지금 나누면 수가 깨져. 양변에 같은 조작으로 수를 먼저 정리해 봐."
+            : "…x가 홀수라 나눌 수 없어. 양변에 같은 조작으로 먼저 정리해 봐.", fbBox);
           return;
         }
         side.x /= 2;
@@ -2099,7 +2107,7 @@
 
     const fallback = document.createElement("div");
     fallback.className = "tape-fallback";
-    fallback.innerHTML = '<label class="inline-num">양변 조작 <input type="text" inputmode="text" maxlength="16" placeholder="예: -3, ÷2" aria-label="양변에 할 조작"></label>';
+    fallback.innerHTML = '<label class="inline-num">양변 조작 <input type="text" inputmode="text" maxlength="16" placeholder="조작 입력" aria-label="양변에 할 조작"></label>';
     const fbBtn = ghostButton("양변에 그대로");
     fallback.appendChild(fbBtn);
     const fbInput = fallback.querySelector("input");
@@ -2128,13 +2136,13 @@
       const inp = fallback.querySelector("input");
       const raw = (inp.value || "").replace(/−/g, "-").split(/[,\s]+/).filter(Boolean);
       if (!raw.length) {
-        setFeedback(fbBox, "pilju", "양변에 할 조작을 적어. 예: -3, ÷2");
+        setFeedback(fbBox, "pilju", "양변에 할 조작을 적어. 빼기는 -수, 나누기는 ÷수 꼴로.");
         return;
       }
       for (const tok of raw) {
         if (/^[÷/]2$/.test(tok)) {
           if (left.x % 2 || left.num % 2 || right.num % 2) {
-            setFeedback(fbBox, "pilju", "…지금 나누면 수가 깨져. 먼저 3을 양쪽에서 빼.");
+            setFeedback(fbBox, "pilju", "…지금 나누면 수가 깨져. 양변에 같은 조작으로 먼저 정리해 봐.");
             return;
           }
           left.x /= 2; left.num /= 2; right.num /= 2;
@@ -2150,7 +2158,7 @@
           leftOps.push("−" + k); rightOps.push("−" + k);
           leftT.b -= k * leftT.d; rightT.b -= k * rightT.d;
         } else {
-          setFeedback(fbBox, "pilju", "‘-3’이나 ‘÷2’처럼 적어. 양변에 같은 조작만 할 수 있어.");
+          setFeedback(fbBox, "pilju", "빼기는 -수, 나누기는 ÷수 꼴로 적어. 양변에 같은 조작만 할 수 있어.");
           return;
         }
       }
@@ -2424,10 +2432,10 @@
   }
 
   /* ───────────────────────── 엔딩 ───────────────────────── */
-  function totalCounts() {
+  function totalCounts(upto) {
     let hints = 0;
     let wrong = 0;
-    for (const n of [1, 2]) {
+    for (const n of (upto === 1 ? [1] : [1, 2])) {
       hints += Object.values(prog(n).hints).reduce((a, b) => a + b, 0);
       wrong += Object.values(prog(n).wrong).reduce((a, b) => a + b, 0);
     }
@@ -2514,15 +2522,15 @@
     }
     save();
 
-    const { hints, wrong } = totalCounts();
+    const { hints, wrong } = totalCounts(kind === "true" ? 2 : 1);
     const bonus = kind === "true" ? 60 : 0;
-    const score = Math.max(0, 420 - hints * 8 - wrong * 6 + bonus);
+    const score = Math.max(0, 420 - hints * 2 - wrong * 6 + bonus);
     const rank = score >= 400 ? "S" : score >= 340 ? "A" : score >= 260 ? "B" : "C";
 
     $("endBg").style.backgroundImage = `url("${end.bg}")`;
     $("endLabel").textContent = end.label;
     $("endTitle").textContent = end.title;
-    $("endName").innerHTML = `<b>${esc(state.name || "서기관")}</b> · ${esc(GAME.meta.title)} ${kind === "true" ? "진엔딩" : "일반 엔딩"}`;
+    $("endName").innerHTML = `<b>${esc(state.name || "기록자")}</b> · ${esc(GAME.meta.title)} ${kind === "true" ? "진엔딩" : "일반 엔딩"}`;
     $("endStats").innerHTML = `
       <div class="stat"><div class="k">서고 시간</div><div class="v">${fmtTime(state.elapsed)}</div></div>
       <div class="stat"><div class="k">단서</div><div class="v">${hints}</div></div>
@@ -2679,7 +2687,7 @@
       if (hasStage1 && !stageComplete(1)) {
         const sd1 = GAME.stages[1];
         const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
-        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "서기관"} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "기록자"} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
         Sound.sfx.click();
         /* 첫 초점은 '새로 시작'이 아니라 '이어하기'에 둔다.
            openModal의 기본 첫 초점(90ms)은 '새로 시작'으로 잡혔다가 150ms에 옮겨졌는데,
@@ -2919,6 +2927,27 @@
     });
   }
 
+  function bindDialogueTools() {
+    const skip = $("dlgSkipBtn"), logBtn = $("dlgLogBtn"), panel = $("dlgLogPanel");
+    if (skip) skip.addEventListener("click", (e) => { e.stopPropagation(); finishDialogue(); });
+    const renderLog = () => {
+      const list = $("dlgLogList"); if (!list) return;
+      list.innerHTML = dialogueState.log.map((l) =>
+        `<li class="dlg-log-item"><span class="dlg-log-name">${esc(l.name)}</span><span class="dlg-log-text">${esc(l.text)}</span></li>`).join("");
+      const empty = $("dlgLogEmpty"); if (empty) empty.hidden = dialogueState.log.length > 0;
+    };
+    if (logBtn && panel) logBtn.addEventListener("click", (e) => {
+      e.stopPropagation(); renderLog();
+      panel.hidden = !panel.hidden;
+      logBtn.setAttribute("aria-expanded", String(!panel.hidden));
+    });
+    const close = $("dlgLogClose");
+    if (close && panel) close.addEventListener("click", () => {
+      panel.hidden = true;
+      if (logBtn) logBtn.setAttribute("aria-expanded", "false");
+    });
+  }
+
   /* ───────────────────────── 초기화 ───────────────────────── */
   function init() {
     const saved = loadSave();
@@ -2926,12 +2955,13 @@
     buildMotes();
     buildAmbient();
     bind();
+    bindDialogueTools();
     /* 2단계 암호는 data.js 한 곳에만 — 정적 표기가 낡아도 화면은 실제 값으로 맞춘다 */
     ["passwordCode", "showCodeBtn"].forEach((id) => {
       const el = $(id);
       if (el) el.textContent = GAME.meta.password;
     });
-    $("playerName").value = state.name && state.name !== "서기관" ? state.name : "";
+    $("playerName").value = state.name && state.name !== "서기관" && state.name !== "기록자" ? state.name : "";
     applyBright();
     Sound.setSfx(state.sfx);
     Sound.setVolume(state.vol);
@@ -2963,6 +2993,4 @@
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
-
-  window.__ep3 = { state, GAME, startStage, showEnding };
 })();

@@ -14,7 +14,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
 <link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./css/style.css?v=32">
+<link rel="preload" as="image" href="./assets/img/title.jpg" fetchpriority="high">
+<link rel="stylesheet" href="./css/style.css?v=33">
 <script>
   /* 진단용: 로드 중 오류를 읽을 수 있게 남긴다 (사용자 화면에는 영향 없음) */
   window.__errors = [];
@@ -63,8 +64,8 @@
 
       <div class="title-card">
         <div class="field-row">
-          <label for="playerName">건축가 이름 (기본: 최도경)</label>
-          <input id="playerName" class="name-input" maxlength="14" placeholder="예: 최도경" autocomplete="off" spellcheck="false">
+          <label for="playerName">기록자 이름</label>
+          <input id="playerName" class="name-input" maxlength="14" placeholder="기록자 이름 입력" autocomplete="off" spellcheck="false">
         </div>
 
         <div class="toggles">
@@ -113,7 +114,7 @@
 
       <div class="standing" id="standing" aria-hidden="true">
         <div class="st-glow"></div>
-        <img class="st-img" id="standingImg" alt="" decoding="async">
+        <img class="st-img" id="standingImg" alt="" decoding="async" fetchpriority="low">
         <div class="st-floor"></div>
       </div>
 
@@ -143,7 +144,17 @@
 
       <button type="button" class="puzzle-fab" id="puzzleFab"><span class="ico">▣</span><span id="puzzleFabText">장치 열기</span></button>
 
-      <div class="dialogue hidden" id="dialogue" tabindex="0" role="button" aria-label="대화 계속">
+      <!-- engine: 대사 표시 시 #dlgTools hidden 해제, #dlgLive에 "이름: 대사" textContent 기록 -->
+      <div class="dlg-tools" id="dlgTools" hidden>
+        <button type="button" class="icon-btn dlg-tool-btn" id="dlgLogBtn" aria-haspopup="dialog" aria-controls="dlgLog" aria-expanded="false"><span class="ico" aria-hidden="true">☰</span><span>기록</span></button>
+        <button type="button" class="icon-btn dlg-tool-btn" id="dlgSkipBtn" aria-label="대사 건너뛰기"><span>건너뛰기</span><span class="ico" aria-hidden="true">▶▶</span></button>
+      </div>
+      <div class="dlg-log" id="dlgLog" hidden role="dialog" aria-modal="false" aria-labelledby="dlgLogTitle">
+        <div class="dlg-log-head"><span id="dlgLogTitle">대사 기록</span><button type="button" class="icon-btn dlg-tool-btn" id="dlgLogClose">닫기</button></div>
+        <div class="dlg-log-list" id="dlgLogList" tabindex="0" aria-label="지난 대사 목록"></div>
+      </div>
+      <div class="dialogue hidden" id="dialogue" tabindex="0" role="button" aria-label="대화 계속" aria-describedby="dlgLive">
+        <p class="sr-only" id="dlgLive" aria-live="polite" aria-atomic="true"></p>
         <div class="dlg-body">
           <div class="dlg-name"><span id="dlgName">최도경</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
           <div class="dlg-text" id="dlgText"></div>
@@ -180,7 +191,7 @@
         <div class="password-card" id="passwordCard" hidden>
           <div class="pc-kicker">STAGE 2 · ENTRY CODE</div>
           <div class="pc-title">2단계 입장 암호</div>
-          <div class="pc-code" id="passwordCode">DOOR5-000</div>
+          <div class="pc-code" id="passwordCode" aria-label="2단계 입장 암호"></div>
           <p class="pc-desc">다른 기기(학교 컴퓨터·태블릿)에서 이 암호를 입력하면 1단계를 건너뛰고 <b>실린 도면 보관소</b>로 바로 들어갑니다.</p>
           <div class="pc-actions">
             <button type="button" class="btn-ghost" id="copyCode">암호 복사</button>
@@ -305,7 +316,7 @@
         <div class="settings-row"><span id="saveStateNote">진행 상황은 자동 저장됩니다.</span></div>
         <div class="settings-row" id="stage2CodeRow" hidden>
           <span>2단계 암호</span>
-          <button type="button" class="mini-code" id="showCodeBtn">DOOR5-000</button>
+          <button type="button" class="mini-code" id="showCodeBtn">암호 보기</button>
         </div>
       </div>
 
@@ -353,7 +364,7 @@
       <form id="passwordForm" autocomplete="off" novalidate>
         <label class="field big-field">
           <span>입장 암호</span>
-          <input id="passwordInput" type="text" inputmode="text" placeholder="DOOR5-000" autocomplete="off" spellcheck="false" maxlength="20">
+          <input id="passwordInput" type="text" inputmode="text" placeholder="입장 암호 입력" autocomplete="off" spellcheck="false" maxlength="20">
         </label>
       </form>
       <div class="lock-msg" id="passwordMsg" role="status" aria-live="polite"></div>
@@ -383,8 +394,8 @@
   <noscript><p style="position:fixed;inset:auto 0 0 0;padding:16px;background:#111;color:#eee;font-family:sans-serif">이 게임은 자바스크립트가 필요합니다.</p></noscript>
 </div>
 
-<script src="./js/data.js?v=20"></script>
+<script src="./js/data.js?v=21"></script>
 <script src="./js/audio.js?v=4"></script>
-<script src="./js/engine.js?v=26"></script>
+<script src="./js/engine.js?v=27"></script>
 </body>
 </html>

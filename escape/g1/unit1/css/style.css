@@ -2064,3 +2064,15 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .voice-btn { min-height: 44px; }
   .end-skip { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; }
 }
+
+/* ── 접근성·대사 로그 보강 ── */
+input, textarea, select { font-size: 16px !important; }
+.hud-meta, .room-topic, .hotspot .tag { font-size: 12px; }
+.dlg-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:8px; }
+.dlg-btn { min-height:44px; padding:8px 14px; border-radius:999px; border:1px solid var(--line, rgba(255,255,255,.25)); background:rgba(0,0,0,.35); color:inherit; cursor:pointer; font-size:13px; }
+.dlg-btn:focus-visible, button:focus-visible, input:focus-visible { outline:3px solid var(--amber, #f2b25c); outline-offset:2px; }
+.log-list { max-height:55vh; overflow:auto; display:grid; gap:10px; padding-right:4px; }
+.log-item { line-height:1.6; font-size:14px; }
+.log-item b { color:var(--amber, #f2b25c); margin-right:8px; }
+body.dialogue-open .hud, body.dialogue-open .inventory, body.dialogue-open .nav-arrow,
+body.dialogue-open .puzzle-fab, body.dialogue-open .guide-fab { pointer-events:none; opacity:.55; }

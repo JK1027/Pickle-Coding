@@ -13,18 +13,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="./assets/img/title.jpg">
+<link rel="preload" as="image" href="./assets/img/room1.jpg">
 <link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./css/style.css?v=31">
-<script>
-  /* 진단용: 로드 중 오류를 읽을 수 있게 남긴다 (사용자 화면에는 영향 없음) */
-  window.__errors = [];
-  window.addEventListener("error", function (e) {
-    window.__errors.push({ type: "error", message: e.message, source: e.filename, line: e.lineno });
-  });
-  window.addEventListener("unhandledrejection", function (e) {
-    window.__errors.push({ type: "rejection", message: String(e.reason) });
-  });
-</script>
+<link rel="stylesheet" href="./css/style.css?v=32">
 </head>
 <body>
 <div id="app">
@@ -59,13 +51,13 @@
       <div class="kicker">새벽중학교 별관 · 여덟 번째 새벽까지 7일</div>
       <h1 class="game-title">여덟 번째 <span class="accent">문</span></h1>
       <div class="title-en">THE EIGHTH DOOR · EP01</div>
-      <p class="title-lead">새벽 1시, 교실에서 깨어났다. 교문은 잠겼고 신호는 끊겼다.<br>다섯 개의 방, 다섯 개의 자물쇠. 그리고 1초 늦게 멈춘 학교의 시계.<br>이유를 이해한 사람만, 문을 열 수 있다.</p>
+      <p class="title-lead">새벽 1시, 교실에서 깨어났다. 교실 문은 잠겼고 신호는 끊겼다.<br>다섯 개의 방, 다섯 개의 자물쇠. 그리고 1초 늦게 멈춘 학교의 시계.<br>이유를 이해한 사람만, 문을 열 수 있다.</p>
       <p class="title-sub">중1 수학 1단원 · <b>소인수분해</b></p>
 
       <div class="title-card">
         <div class="field-row">
-          <label for="playerName">이름 (또는 번호)</label>
-          <input id="playerName" class="name-input" maxlength="14" placeholder="예: 1학년 1반 한소율" autocomplete="off" spellcheck="false">
+          <label for="playerName">기록자 이름 (또는 번호)</label>
+          <input id="playerName" class="name-input" maxlength="14" placeholder="예: 1학년 1반 7번" autocomplete="off" spellcheck="false">
         </div>
 
         <div class="toggles">
@@ -149,11 +141,11 @@
         <div class="st-floor"></div>
       </div>
 
-      <div class="dialogue hidden" id="dialogue" tabindex="0" role="button" aria-label="대화 계속">
+      <div class="dialogue hidden" id="dialogue" tabindex="0" role="button" aria-label="대화 계속" aria-live="polite">
         <div class="dlg-body">
           <div class="dlg-name"><span id="dlgName">하린</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
           <div class="dlg-text" id="dlgText"></div>
-          <div class="dlg-cue" id="dlgCue">클릭하여 계속</div>
+          <div class="dlg-cue" id="dlgCue">클릭하여 계속</div><div class="dlg-actions"><button type="button" class="dlg-btn" id="dlgLogBtn">로그</button><button type="button" class="dlg-btn" id="dlgSkipBtn">건너뛰기 ≫</button></div>
         </div>
       </div>
       <button type="button" class="guide-fab" id="guideFab" aria-label="대화 다시 보기"></button>
@@ -190,7 +182,7 @@
         <div class="password-card" id="passwordCard" hidden>
           <div class="pc-kicker">STAGE 2 · ENTRY CODE</div>
           <div class="pc-title">2단계 입장 암호</div>
-          <div class="pc-code" id="passwordCode">DOOR1-000</div>
+          <div class="pc-code" id="passwordCode"></div>
           <p class="pc-desc">다른 기기(학교 컴퓨터·태블릿)에서 이 암호를 입력하면 1단계를 건너뛰고 <b>1시 1초의 교실</b>로 바로 들어갑니다.</p>
           <div class="pc-actions">
             <button type="button" class="btn-ghost" id="copyCode">암호 복사</button>
@@ -329,7 +321,7 @@
         <div class="settings-row"><span id="saveStateNote">진행 상황은 자동 저장됩니다.</span></div>
         <div class="settings-row" id="stage2CodeRow" hidden>
           <span>2단계 암호</span>
-          <button type="button" class="mini-code" id="showCodeBtn">DOOR1-000</button>
+          <button type="button" class="mini-code" id="showCodeBtn">암호 보기</button>
         </div>
       </div>
 
@@ -377,7 +369,7 @@
       <form id="passwordForm" autocomplete="off" novalidate>
         <label class="field big-field">
           <span>입장 암호</span>
-          <input id="passwordInput" type="text" inputmode="text" placeholder="DOOR1-000" autocomplete="off" spellcheck="false" maxlength="20">
+          <input id="passwordInput" type="text" inputmode="text" placeholder="암호를 입력하세요" autocomplete="off" spellcheck="false" maxlength="20">
         </label>
       </form>
       <div class="lock-msg" id="passwordMsg" role="status" aria-live="polite"></div>
@@ -388,6 +380,12 @@
     </div>
   </div>
 
+  <div class="modal" id="logModal" role="dialog" aria-modal="true" aria-labelledby="logTitle">
+    <div class="modal-card"><button type="button" class="close-x" data-close aria-label="닫기">×</button>
+      <div class="modal-head"><div class="modal-icon">☰</div><div><h3 id="logTitle">대화 로그</h3><div class="sub">DIALOGUE LOG</div></div></div>
+      <div class="log-list" id="logList"></div>
+      <div class="modal-actions"><button type="button" class="btn-primary" data-close>닫기</button></div>
+    </div></div>
   <!-- ══════════════════════════ 방 전환 연출 ══════════════════════════ -->
   <div class="tr-overlay" id="trOverlay" aria-hidden="true">
     <div class="tr-sheet tr-sheet-a"></div>
@@ -407,8 +405,8 @@
   <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 </div>
 
-<script src="./js/data.js?v=34"></script>
+<script src="./js/data.js?v=35"></script>
 <script src="./js/audio.js?v=7"></script>
-<script src="./js/engine.js?v=36"></script>
+<script src="./js/engine.js?v=37"></script>
 </body>
 </html>

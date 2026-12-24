@@ -383,7 +383,9 @@
     ctx.fill();
     ctx.restore();
     mtx(ctx, opts.tag || 'RAIL CONTROL', r.x + r.w - 9, r.y + Math.max(9, r.h * 0.16), Math.max(7, Math.min(9.5, r.h * 0.12)), '#c3cfdc', 700, 'right');
-    txt(ctx, label, r.x + r.w / 2, r.y + r.h * 0.6, Math.min(r.h * 0.34, r.w * 0.062, 15 * K), INK, 900, 'center');
+    var fs = Math.min(r.h * 0.34, r.w * 0.062, 15 * K);
+    if (label) fs = Math.min(fs, fit(ctx, label, r.w - 24, fs, 900));   /* 긴 문장 문항도 카드 밖으로 넘치지 않게 */
+    txt(ctx, label, r.x + r.w / 2, r.y + r.h * 0.6, fs, INK, 900, 'center');
   }
 
   /* 식 판 — 왼쪽에 레일 번호, 오른쪽에 계수 눈금 */
@@ -557,12 +559,17 @@
     o = o || {};
     ctx.save();
     drawRail(ctx, r, eq, { hi: '', state: o.state || 'idle', t: o.t });
-    /* 글자 위치를 계산해 슬롯 상자 덧그리기 */
+    /* 글자 위치를 계산해 슬롯 상자 덧그리기 — drawRail 과 같은 가운데 정렬 기준으로
+       식의 시작점(ex)을 구해야 상자가 실제 x·y 글자 위에 놓인다 */
     var s = fmtEq(eq);
     var bh = Math.min(r.h * 0.62, 26);
-    var ex = r.x + 6 + bh + Math.max(6, r.w * 0.03);
-    var fs = Math.min(r.h * 0.46, r.w * 0.090, 27 * K);
-    fs = fit(ctx, s, r.w * 0.86 - bh, fs, 900);
+    var fs0 = Math.min(r.h * 0.46, r.w * 0.090, 27 * K);
+    var maxW = r.w * 0.90 - bh - 12;
+    var fs = fit(ctx, s, maxW, fs0, 900);
+    var total = eqWidth(ctx, s, fs);
+    var groupW = total + bh + 10;
+    var startX = r.x + Math.max(6, (r.w - groupW) / 2);
+    var ex = startX + bh + 10;
     var left = s.split('=')[0];
     var cx = ex;
     var boxes = [];
@@ -886,24 +893,42 @@
   }
 
   function linePts(e, g) {
+    /* ax + by = c 직선을 그래프 상자 [lo, hi]²에 정확히 자른 두 끝점.
+       종전에는 정수 x 표본만 모아 선이 상자 가장자리까지 닿지 않고 중간에서 끊겼다
+       (예: y = 3x − 1 은 (1,2)~(2,5)만 그려지고 (1/3,0)~(7/3,6) 구간이 빠졌다). */
+    var lo = g.lo, hi = g.hi;
+    if (hi <= lo || (e.a === 0 && e.b === 0)) return null;
+    var EPS = 1e-9;
     var pts = [];
+    function add(x, y) {
+      if (!isFinite(x) || !isFinite(y)) return;
+      if (x < lo - EPS || x > hi + EPS || y < lo - EPS || y > hi + EPS) return;
+      x = clamp(x, lo, hi); y = clamp(y, lo, hi);
+      for (var i = 0; i < pts.length; i++) {
+        if (Math.abs(pts[i][0] - x) < 1e-6 && Math.abs(pts[i][1] - y) < 1e-6) return;
+      }
+      pts.push([x, y]);
+    }
+    /* 세로 경계 x = lo, x = hi 와의 교점 */
     if (e.b !== 0) {
-      for (var x = g.lo; x <= g.hi; x++) {
-        var y = (e.c - e.a * x) / e.b;
-        if (y >= g.lo - 0.001 && y <= g.hi + 0.001) pts.push([x, y]);
-      }
-      var yLo = (e.c - e.a * g.lo) / e.b, yHi = (e.c - e.a * g.hi) / e.b;
-      if (!pts.length) {
-        if ((yLo < g.lo && yHi < g.lo) || (yLo > g.hi && yHi > g.hi)) return null;
-        pts = [[g.lo, clamp(yLo, g.lo, g.hi)], [g.hi, clamp(yHi, g.lo, g.hi)]];
-      }
-    } else {
-      var xv = e.c / e.a;
-      if (xv < g.lo || xv > g.hi) return null;
-      pts = [[xv, g.lo], [xv, g.hi]];
+      add(lo, (e.c - e.a * lo) / e.b);
+      add(hi, (e.c - e.a * hi) / e.b);
+    }
+    /* 가로 경계 y = lo, y = hi 와의 교점 */
+    if (e.a !== 0) {
+      add((e.c - e.b * lo) / e.a, lo);
+      add((e.c - e.b * hi) / e.a, hi);
     }
     if (pts.length < 2) return null;
-    return [pts[0], pts[pts.length - 1]];
+    var best = [pts[0], pts[1]], bd = -1;
+    for (var i = 0; i < pts.length; i++) {
+      for (var j = i + 1; j < pts.length; j++) {
+        var d = Math.abs(pts[i][0] - pts[j][0]) + Math.abs(pts[i][1] - pts[j][1]);
+        if (d > bd) { bd = d; best = [pts[i], pts[j]]; }
+      }
+    }
+    if (bd <= EPS) return null;
+    return best;
   }
 
   function drawLineOf(ctx, e, g, idx, glow) {

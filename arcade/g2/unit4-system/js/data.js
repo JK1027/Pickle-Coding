@@ -435,12 +435,14 @@
           steps: [
             {
               type: 'elim', op: '+', code: 'sign-add-sub', keep: true,
+              ask: '두 식을 겹쳐 한 줄로 만드세요 — <b>5로 나누면 정리되는</b> 쪽은?',
               result: '5x + 5y = 30', solved: '÷5 → x + y = 6', hi: '',
               note: '더하면 5x+5y=30. 5로 나누면 x+y=6이 남아요.',
               steps: '(3x+2y) + (2x+3y) = 16 + 14  →  5x+5y = 30  →  x + y = 6'
             },
             {
               type: 'elim', op: '−', code: 'sign-add-sub', keep: true,
+              ask: '이번엔 두 식의 <b>차</b>를 남기세요 — 어느 마디를 고를까요?',
               result: 'x − y = 2', solved: '', hi: '',
               note: '이번엔 빼서 x−y=2를 남겨요. 두 줄을 함께 풀면 돼요.',
               steps: '(3x+2y) − (2x+3y) = 16 − 14  →  x − y = 2'

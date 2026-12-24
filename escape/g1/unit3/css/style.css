@@ -1477,6 +1477,8 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .title-card .field-row { margin-bottom: 10px; }
   .title-card .toggles { margin-bottom: 10px; }
   .title-hint { display: none; }
+  /* 낮은 가로 화면 — 새로 붙은 기록자 안내 두 줄까지 넣으면 시작 버튼이 화면 밖으로 밀린다 */
+  .field-note { display: none; }
   .title-foot { padding: 6px 14px; font-size: 9px; }
 
   /* 낮은 가로 화면 — 소지품을 가로 한 줄로 압축해 장면과 라벨 자리를 비운다 */
@@ -1646,6 +1648,11 @@ a:focus-visible { outline-offset: 3px; border-radius: 4px; }
   .inv-hint { display: none; } /* 가로 한 줄 소지품에서는 자리 부족 — 손에 들 때 토스트로 안내됨 */
   .dlg-tools { right: 64px; bottom: calc(var(--dlg-h, 132px) + 14px); }
   .dlg-log-panel { right: 10px; bottom: calc(var(--dlg-h, 132px) + 70px); width: calc(100% - 20px); max-height: 48vh; }
+}
+/* 높이가 낮은 화면(1024×768 노트북·휴대폰 가로)에서는 소지품 안내 문장까지 넣으면 패널이 길어져
+   장면의 핫스팟 라벨(문 옆 촛불 등)과 겹친다 — 짧은 화면에서는 안내를 접는다 */
+@media (max-height: 799px) {
+  .inv-hint { display: none; }
 }
 @media (max-width: 420px) {
   .hud-meta { font-size: 12px; gap: 6px; }

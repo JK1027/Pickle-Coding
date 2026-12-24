@@ -40,7 +40,7 @@
   let saveDisabled = false; /* 진행 기록 지우기 직후 — 다시 쓰지 않는다 */
   let nudgeRoomId = null;
   let layoutRaf = 0;
-  const dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [], log: [] };
+  const dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [], log: [], replay: false };
   let endingShown = false;
   let resetArmed = false;
   let resetTimer = null;
@@ -512,7 +512,7 @@
       /* 새 여정 — 1단계를 처음부터 다시 시작하거나('다시 하기'·'1단계' 버튼),
          진엔딩 뒤 2단계만 다시 고를 때는 지난 판의 함정 기록도 비운다.
          (1단계를 끝내고 이어서 2단계로 들어올 때는 이번 여정의 함정을 그대로 둔다) */
-      if (n === 1 || opts.newJourney) state.traps = [];
+      if (n === 1 || opts.newJourney) { state.traps = []; dialogueState.log = []; }
     }
     endingShown = false;
     state.lastEnding = null;
@@ -904,8 +904,11 @@
     placed.forEach((p) => tagObs.push({ x: p.nx - p.w / 2 - 5, y: p.ny - p.h / 2 - 5, w: p.w + 10, h: p.h + 10 }));
     placed.forEach((p, pi) => {
       const { btn, nx, ny, w, h, tagW, tagH } = p;
+      const tagEl = btn.querySelector(".tag");
+      if (tagEl) { tagEl.style.marginLeft = ""; tagEl.style.marginTop = ""; } /* 지난 배치의 밀어내기 초기화 */
       if (!(tagW && tagH)) {
         btn.classList.remove("tag-up", "tag-right", "tag-left");
+        p.side = ""; p.rect = null;
         return;
       }
       const marks = ["tag-up", "tag-right", "tag-left"];
@@ -936,6 +939,54 @@
       }
       marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
       if (pick) tagObs.push(pick.r);
+      p.side = pick ? pick.cls : "";
+      p.rect = pick ? pick.r : null;
+    });
+
+    /* 2차 보정 — 웹폰트 폭이 바뀌는 등으로 라벨끼리 몇 px 겹치는 곳이 남으면,
+       그 라벨만 버튼과 수평(위·아래 라벨) 또는 수직(좌·우 라벨)으로 몇 px 밀어 겹침 0인 자리를 찾는다.
+       겹침 판정은 표시 중 살짝 뜨는 연출(±2px)까지 반영한 실제 자리로 한다. */
+    const clearObstacles = obsT.concat(placed.map((p) => ({ x: p.nx - p.w / 2 - 5, y: p.ny - p.h / 2 - 5, w: p.w + 10, h: p.h + 10 })));
+    const shown = placed.map((p) => {
+      if (!p.rect) return null;
+      const r = { x: p.rect.x, y: p.rect.y, w: p.rect.w, h: p.rect.h };
+      if (p.side === "") r.y += 2;
+      else if (p.side === "tag-up") r.y -= 2;
+      else if (p.side === "tag-right") r.x += 2;
+      else if (p.side === "tag-left") r.x -= 2;
+      return r;
+    });
+    const hit = (r, skip) => {
+      let sum = 0;
+      const add = (o) => {
+        const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+        const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+        if (ox > 0 && oy > 0) sum += ox * oy;
+      };
+      for (let i = 0; i < clearObstacles.length; i++) add(clearObstacles[i]);
+      for (let i = 0; i < shown.length; i++) if (i !== skip && shown[i]) add(shown[i]);
+      return sum;
+    };
+    placed.forEach((p, pi) => {
+      const r0 = shown[pi];
+      if (!r0) return;
+      const cur = hit(r0, pi);
+      if (cur <= 0) return;
+      const tagEl = p.btn.querySelector(".tag");
+      if (!tagEl) return;
+      const horiz = p.side === "" || p.side === "tag-up";
+      let best = { a: cur, d: 0 };
+      for (const d of [2, -2, 4, -4, 6, -6, 8, -8, 10, -10, 12, -12, 14, -14, 16, -16]) {
+        const r = { x: r0.x + (horiz ? d : 0), y: r0.y + (horiz ? 0 : d), w: r0.w, h: r0.h };
+        if (!(r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2)) continue;
+        const a = hit(r, pi);
+        if (a === 0) { best = { a: 0, d }; break; }
+        if (a < best.a) best = { a, d };
+      }
+      if (best.d !== 0 && best.a < cur) {
+        if (horiz) tagEl.style.marginLeft = best.d + "px"; else tagEl.style.marginTop = best.d + "px";
+        shown[pi] = { x: r0.x + (horiz ? best.d : 0), y: r0.y + (horiz ? 0 : best.d), w: r0.w, h: r0.h };
+      }
     });
   }
   function progressFound(id) { return !!prog().found[id]; }
@@ -1194,7 +1245,26 @@
     $("guideFab").classList.remove("on");
     relayout();
   }
+  /* 대화 로그 패널 — 대사창이 닫히면 함께 닫고(대사 위에 떠 있던 판이 남지 않게),
+     대사가 넘어가는 동안 열려 있으면 목록도 바로 따라 갱신한다. */
+  function renderDialogueLog() {
+    const list = $("dlgLogList"); if (!list) return;
+    list.innerHTML = dialogueState.log.map((l) =>
+      `<li class="dlg-log-item"><span class="dlg-log-name">${esc(l.name)}</span><span class="dlg-log-text">${esc(l.text)}</span></li>`).join("");
+    const empty = $("dlgLogEmpty"); if (empty) empty.hidden = dialogueState.log.length > 0;
+    list.scrollTop = list.scrollHeight;
+  }
+  function setDialogueLogOpen(open) {
+    const panel = $("dlgLogPanel"), btn = $("dlgLogBtn");
+    if (!panel) return;
+    if (open) renderDialogueLog();
+    panel.hidden = !open;
+    if (btn) btn.setAttribute("aria-expanded", String(!!open));
+    /* 닫을 때 초점이 패널 안에 있었으면 대화 도구의 '로그' 버튼으로 돌려놓는다 */
+    if (!open && panel.contains(document.activeElement) && btn && !$("dlgTools").hidden) btn.focus();
+  }
   function hideDialogue() {
+    setDialogueLogOpen(false);
     $("dialogue").classList.add("hidden");
     const tools = $("dlgTools"); if (tools) tools.hidden = true;
     $("dlgCue").classList.remove("on");
@@ -1218,14 +1288,19 @@
     dialogueState.queue = arr.slice();
     dialogueState.onDone = opts.onDone || null;
     dialogueState.last = arr;
+    dialogueState.replay = !!opts.replay; /* '대화 다시 보기'는 로그에 다시 쌓지 않는다 */
     showDialogueBox();
     nextLine();
   }
   function nextLine() {
     if (!dialogueState.queue.length) { finishDialogue(); return; }
     const line = dialogueState.queue.shift();
-    dialogueState.log.push({ name: nameFor(line), text: line.text || "" });
-    if (dialogueState.log.length > 200) dialogueState.log.shift();
+    if (!dialogueState.replay) {
+      dialogueState.log.push({ name: nameFor(line), text: line.text || "" });
+      if (dialogueState.log.length > 200) dialogueState.log.shift();
+    }
+    const logPanel = $("dlgLogPanel");
+    if (logPanel && !logPanel.hidden) renderDialogueLog();
     $("dlgName").textContent = nameFor(line);
     $("dlgRole").textContent = roleFor(line);
     $("dialogue").className = "dialogue " + (line.who === "narr" ? "narr" : "char") + (line.tag ? " taped" : "");
@@ -2846,7 +2921,7 @@
       /* 문서 핸들러까지 올라가 한 번에 두 줄이 넘어가지 않게 여기서 멈춘다 */
       if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); advanceDialogue(); }
     });
-    $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
+    $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last, { replay: true }); });
 
     /* 기록 시간 — 탭을 떠나 있거나 창을 닫으면 그 구간을 정산하고, 돌아오면 새로 잰다.
        (새로고침·앱 전환에서 이미 플레이한 시간이 사라지지 않게) */
@@ -2904,6 +2979,9 @@
         if (cine && !cine.hidden && endFilm.finish) { endFilm.finish(); return; }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
+        /* 대화 로그가 열려 있으면 Esc는 먼저 그 패널만 닫는다(대사를 건너뛰지 않게) */
+        const logPanel = $("dlgLogPanel");
+        if (logPanel && !logPanel.hidden) { setDialogueLogOpen(false); return; }
         /* Esc로 대사창을 닫을 때도 onDone(해설·엔딩으로 잇기)을 그대로 실행한다 */
         if (!$("dialogue").classList.contains("hidden")) finishDialogue();
         return;
@@ -2917,9 +2995,11 @@
       }
       if ((e.key === " " || e.key === "Enter") && $("screen-game").classList.contains("active")) {
         const tag = document.activeElement.tagName;
-        /* 대사창이 열려 있으면 핫스팟에 초점이 남아 있어도 대사를 넘긴다 */
+        /* 대사창이 열려 있으면 핫스팟에 초점이 남아 있어도 대사를 넘긴다.
+           단, 대화 도구(로그·건너뛰기)·로그 패널 안의 버튼에서 누른 Enter/Space는 그 버튼이 받게 둔다. */
         const dlgOpen = !$("dialogue").classList.contains("hidden");
-        if (dlgOpen && tag !== "INPUT" && tag !== "TEXTAREA") {
+        const inTools = e.target && e.target.closest && e.target.closest("#dlgTools, #dlgLogPanel");
+        if (dlgOpen && !inTools && tag !== "INPUT" && tag !== "TEXTAREA") {
           e.preventDefault();
           advanceDialogue();
         }
@@ -2930,22 +3010,13 @@
   function bindDialogueTools() {
     const skip = $("dlgSkipBtn"), logBtn = $("dlgLogBtn"), panel = $("dlgLogPanel");
     if (skip) skip.addEventListener("click", (e) => { e.stopPropagation(); finishDialogue(); });
-    const renderLog = () => {
-      const list = $("dlgLogList"); if (!list) return;
-      list.innerHTML = dialogueState.log.map((l) =>
-        `<li class="dlg-log-item"><span class="dlg-log-name">${esc(l.name)}</span><span class="dlg-log-text">${esc(l.text)}</span></li>`).join("");
-      const empty = $("dlgLogEmpty"); if (empty) empty.hidden = dialogueState.log.length > 0;
-    };
     if (logBtn && panel) logBtn.addEventListener("click", (e) => {
-      e.stopPropagation(); renderLog();
-      panel.hidden = !panel.hidden;
-      logBtn.setAttribute("aria-expanded", String(!panel.hidden));
+      e.stopPropagation();
+      setDialogueLogOpen(panel.hidden);
     });
     const close = $("dlgLogClose");
-    if (close && panel) close.addEventListener("click", () => {
-      panel.hidden = true;
-      if (logBtn) logBtn.setAttribute("aria-expanded", "false");
-    });
+    if (close && panel) close.addEventListener("click", () => setDialogueLogOpen(false));
+    if (panel) panel.addEventListener("click", (e) => e.stopPropagation());
   }
 
   /* ───────────────────────── 초기화 ───────────────────────── */

@@ -1123,3 +1123,6 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .side-panel #side-codes .pk-f em{font-size:10.5px}
   .side-panel #side-concept .pk-f em{font-size:11px}
 }
+
+/* 피드백 배너가 떠 있는 동안 토스트가 배너 글자 위로 겹치지 않게 위로 비켜 둔다 (R2) */
+body.feed-on .toast{bottom:calc(16% + 78px)}

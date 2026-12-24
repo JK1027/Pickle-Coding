@@ -145,6 +145,7 @@
     else document.body.classList.remove('fever');
     /* 화면을 옮기면 이전 화면의 토스트가 남지 않게 */
     if (el.toast) { clearTimeout(toast._t); el.toast.classList.remove('show'); }
+    document.body.classList.remove('feed-on');
     window.scrollTo(0, 0);
   }
   function toast(msg) {
@@ -426,6 +427,7 @@
     S.sub = { phase: 'run', wrongs: 0, doneT: 0, settled: false, timedOut: false, lockT: 0, lockKind: '', revealT: 0 };
     S.baseAsk = st.ask || '';
     if (el.feed) el.feed.className = 'feed';
+    document.body.classList.remove('feed-on');
     S.sparks = []; S.beam = null; S.allOn = false; S.compare = null;
     S.aim = null; S.multi = null; S.pick = null; S.tap = null;
 
@@ -535,10 +537,12 @@
   function renderFeed(kind, title, note, code) {
     var f = el.feed;
     if (!f) return;
+    /* 피드백 배너가 떠 있는 동안에는 토스트가 배너 글자 위로 겹치지 않게 위로 비켜 둔다(body.feed-on) */
     f.className = 'feed on' + (kind === 'good' ? ' good' : '');
+    document.body.classList.add('feed-on');
     f.innerHTML = '<span class="ft">' + title + (code ? ' · ' + code : '') + '</span><span class="fb">' + note + '</span>';
     clearTimeout(renderFeed._t);
-    renderFeed._t = setTimeout(function () { f.className = 'feed'; }, 3600);
+    renderFeed._t = setTimeout(function () { f.className = 'feed'; document.body.classList.remove('feed-on'); }, 3600);
   }
 
   /* --- 표적 상태: 포물선 위에 있는가 ------------------------------------- */
@@ -1586,6 +1590,7 @@
     var carry = S.scoreBase;
     closePause();
     if (el.feed) el.feed.className = 'feed';
+    document.body.classList.remove('feed-on');
     if (curMode === 'campaign') {
       run.carry = carry;
       startStage(idx);
@@ -1600,6 +1605,7 @@
     if (SFX.bgmStop) SFX.bgmStop();
     S = null;
     el.feed.className = 'feed';
+    document.body.classList.remove('feed-on');
     el.chips.innerHTML = '';
     document.body.classList.remove('fever');
     paintTitle();

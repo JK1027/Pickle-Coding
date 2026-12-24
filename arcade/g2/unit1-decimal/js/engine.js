@@ -1005,8 +1005,14 @@
           ? (t.n + '/' + t.d + ' = ' + info.rn + '/' + info.rd)
           : ('분모 ' + info.rd + ' = ' + (info.factors.join(' · ') || '1'));
         var fs2 = Math.max(10, Math.min(15, cs * 0.24));
+        /* 카드 위가 스캔 패널에 닿는 낮은 와이드 화면(1280×720 등)에서는 카드 아래 벨트 위에 붙이고,
+           '남은 소인수'는 벨트 밖으로 나가지 않게 같은 알약 안에 이어 쓴다 */
+        var chipAbove = rect.y - fs2 * 2.6;
+        var chipBelow = chipAbove < panel.y + panel.h + 8;
+        var extraTag = info.extra.length ? ('남은 소인수 ' + info.extra.join(' · ')) : '';
+        if (chipBelow && extraTag) { txt1 += ' · ' + extraTag; extraTag = ''; }
         var tw = A.measure(ctx, txt1, fs2, 900) + fs2 * 1.8;
-        var bx2 = cx - tw / 2, by2 = rect.y - fs2 * 2.6;
+        var bx2 = cx - tw / 2, by2 = chipBelow ? (rect.y + rect.h + 6) : chipAbove;
         ctx.save();
         A.shadow(ctx, 'rgba(31,71,110,.16)', 12, 4);
         ctx.fillStyle = info.finite ? '#f2fff9' : '#fff6f8';
@@ -1016,9 +1022,8 @@
         ctx.lineWidth = 1.6; ctx.stroke();
         ctx.restore();
         A.txt(ctx, txt1, cx, by2 + fs2 * 1.32, fs2, info.finite ? '#1f8f78' : '#c23a55', 900, 'center');
-        if (info.extra.length) {
-          var tag = '남은 소인수 ' + info.extra.join(' · ');
-          A.txt(ctx, tag, cx, by2 - fs2 * 0.5, Math.max(8, fs2 * 0.8), '#c23a55', 800, 'center');
+        if (extraTag) {
+          A.txt(ctx, extraTag, cx, by2 - fs2 * 0.5, Math.max(8, fs2 * 0.8), '#c23a55', 800, 'center');
         }
       } else if ((S.roundT || 0) < 6.5 && S.card.state === 'run') {
         var pulse = 0.6 + 0.4 * Math.sin(S.t * 4);

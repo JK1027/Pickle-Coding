@@ -121,6 +121,17 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
   function stripTags(s) { return String(s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(); }
+  /* 화면의 버튼·링크에 포커스가 있는지 — 있으면 Enter/Space는 그 버튼의 기본 클릭에 맡긴다.
+     종전에는 타이틀에서 '기록실'·모드 카드에 포커스를 두고 Enter를 눌러도 캠페인 인트로가 열렸고,
+     인트로의 '← 나가기'는 게임을 시작했으며, 클리어의 '아케이드 홈'·'수업 리포트'는 '다음 스테이지'를,
+     일시정지의 '이 스테이지 다시'·'나가기'는 '계속하기'를 눌렀다. scope 안의 컨트롤만 해당한다. */
+  function focusedControl(scope) {
+    var ae = document.activeElement;
+    if (!ae || ae === document.body || ae === document.documentElement) return null;
+    if (!(ae.closest && ae.closest('button, a[href], input, select, textarea, [role="radio"]'))) return null;
+    if (scope && !(scope.contains && scope.contains(ae))) return null;
+    return ae;
+  }
   function now() { return Date.now(); }
   function elapsed() {
     if (!run) return 0;
@@ -289,6 +300,7 @@
       solved: 0, totalRounds: mode === 'campaign' ? st.rounds.length : 0,
       shake: 0, flash: 0, flashColor: '#ffd166',
       sub: { phase: 'run', wrongs: 0, doneT: 0 },
+      gridCols: 0, gridRows: 0,
       stageStats: { attempts: 0, correct: 0, firstTry: 0, total: 0, misses: {} },
       timeLeft: 0, clock: 0, limitT: mode === 'timeattack' ? -TA_GRACE : 0, readyT: 0,
       dust: [], hit: [],
@@ -380,6 +392,12 @@
   function beginStep() {
     S.step = S.round.steps[S.stepIdx] || S.round.steps[0];
     S.seq = (S.seq || 0) + 1;
+    S.gridCols = 0; S.gridRows = 0;
+    /* 앞 스텝에서 눌러 포커스가 남은 조작 칩은 새 문항에서 Enter·Space의 기본 클릭으로
+       다시 눌린다(연속 분기 잇기에서 Enter가 이전에 누른 칩을 눌러 오답이 되던 것) → 포커스를 비운다 */
+    if (document.activeElement && el.chips && el.chips.contains(document.activeElement)) {
+      try { document.activeElement.blur(); } catch (e0) { /* 무시 */ }
+    }
     var st = S.step;
     /* 숫자 카드 패드 순서는 스텝이 시작될 때마다 새로 섞는다 — 정답 숫자가 늘 같은 자리에 남지 않게 */
     if (st.type === 'ratio' && D.shuffle && st.pad) {
@@ -632,7 +650,8 @@
     } else {
       S.in.state = 'bad';
       addMiss(st.code || 'or-and-mix', '길이 끊겼어요',
-        (st.op === '+' ? "'또는'은 두 경우를 더해요 — 두 길을 이어 붙이세요. " : "'그리고'는 곱해요 — 통로를 직렬로 지나세요. ")
+        /* 앞 문장이 규칙을 다시 말해 같은 말이 두 번 나오고 모바일 한 줄을 넘겼다 → 누를 버튼 이름 + 규칙 + 식 */
+        (st.op === '+' ? '이어 붙이기(+)를 골라야 해요. ' : '직렬 연결(×)을 골라야 해요. ')
         + (st.note || ''));
       later(function () {
         if (S.sub.wrongs >= 2) revealAndAdvance(st);
@@ -913,12 +932,15 @@
       h: B.y + B.h - (narrow ? topY : (prob.y + probH + 6)) - 8
     };
 
-    var opts = { hits: S.hit, t: S.t };
+    var gOut = { cols: 0, rows: 0 };
+    var opts = { hits: S.hit, t: S.t, out: gOut };
     if (S.step.type === 'grid') {
       A.drawGrid(ctx, area, {
         cells: S.step.cells, cols: S.step.cols, rows: S.step.rows, bundle: !!S.step.bundle,
         marks: S.in.marks, cursor: S.in.cursor, state: S.in.state
       }, opts);
+      /* 화면에 실제로 그려진 그리드 열·줄 — 좁은 화면에서는 타일을 키우려고 열 수를 줄인다 */
+      if (gOut.cols) { S.gridCols = gOut.cols; S.gridRows = gOut.rows; }
     } else if (S.step.type === 'link') {
       A.drawLink(ctx, area, {
         a: S.step.a, b: S.step.b, op: S.step.op, result: S.step.result,
@@ -1041,7 +1063,7 @@
       '<div class="pk-stat"><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
       '<div class="pk-stat"><span>터널</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.side_concept.innerHTML =
-      '<div class="pk-f"><b>' + (st.concept || '') + '</b></div>' +
+      '<div class="pk-f pk-con"><b>' + (st.concept || '') + '</b></div>' +
       '<div class="pk-f"><b>이번 문제</b><em>' + esc(round ? round.q : '') + '</em></div>';
     var codes = Object.keys(S.stageStats.misses).map(function (k) { return { k: k, c: S.stageStats.misses[k] }; })
       .sort(function (a, b) { return b.c - a.c; }).slice(0, 3);
@@ -1170,6 +1192,12 @@
     }
     S.phase = 'clear';
     SFX.play(reason === 'line' ? 'hurt' : 'clear');
+    /* 무한·챌린지에서 남은 터널이 다해 끝난 판은, 판을 멈춘 마지막 오답이 아직 total에 들어가지 않았다 —
+       정답률 시도(attempts)와 오개념에는 남는데 리포트 '첫 시도 정답'은 0/0, '지난 갈림길'은 0개로 보였다. */
+    if (reason === 'line' && S.sub && S.sub.phase === 'run' && S.step && !S.roundRevealed) {
+      S.roundRevealed = true;
+      S.stageStats.total++; run.total++;
+    }
     run.stages.push({
       badge: stageBadge(), name: stageName(),
       firstTry: S.stageStats.firstTry, total: Math.max(1, S.stageStats.total),
@@ -1399,7 +1427,7 @@
       '<div class="rec-grid">' +
         '<div class="rec-card"><h4>🎓 수업 모드 최고 · ' + levelInfo().name + '</h4><div class="big"><b>' + (cb.score || 0) + '</b><span>점</span>' +
           '<span class="grade">' + (cb.grade || '-') + '</span></div>' +
-          '<p>정답률 ' + (cb.accuracy ? Math.round(cb.accuracy * 100) : 0) + '% · 진행 ' + progStage() + '/' + list.length + (progCleared() ? ' (완주)' : '') + '</p>' + otherLine + '</div>' +
+          '<p>' + (cb.score ? '정답률 ' + Math.round((cb.accuracy || 0) * 100) + '% · ' : '') + '진행 ' + progStage() + '/' + list.length + (progCleared() ? ' (완주)' : '') + '</p>' + otherLine + '</div>' +
         '<div class="rec-card"><h4>⏱ 60초 타임어택</h4><div class="big"><b>' + (save.ta.score || 0) + '</b><span>점</span>' +
           '<span class="grade">' + (save.ta.grade || '-') + '</span></div>' +
           '<p>갈림길 ' + (save.ta.solved || 0) + '개 통과</p></div>' +
@@ -1427,6 +1455,8 @@
     S.paused = true;
     run.pauseStart = now();
     el.pause.classList.add('on');
+    /* 키보드 사용자가 카드 안 버튼(계속하기·다시·나가기)을 바로 쓸 수 있게 초점을 옮긴다 */
+    if (el.btn_resume && el.btn_resume.focus) { try { el.btn_resume.focus({ preventScroll: true }); } catch (e1) { /* 구형 브라우저 */ } }
     el.pause_stage.textContent = levelInfo().name + ' · ' + stageBadge() + ' ' + stageName();
     el.pause_score.textContent = S.score + '점';
     el.pause_rows.innerHTML =
@@ -1548,21 +1578,31 @@
         return;
       }
       if (el.pause.classList.contains('on')) {
-        if (k === 'Enter') { e.preventDefault(); closePause(); }
+        if (k === 'Enter' || k === ' ') {
+          /* 일시정지 카드 안 버튼(이 스테이지 다시·나가기·소리)에 포커스가 있으면 그 버튼의 기본 클릭에 맡긴다 */
+          if (focusedControl(el.pause)) return;
+          e.preventDefault(); closePause();
+        }
         return;
       }
       if (screen === 'title' && k === 'Enter') {
         var aeT = document.activeElement;
-        e.preventDefault(); SFX.unlock();
         /* 난이도 칩에 포커스가 있으면: 아직 안 고른 단계면 그 단계만 고르고, 이미 고른 단계면 출발한다 */
         if (aeT && aeT.closest && aeT.closest('#diff-pick')) {
+          e.preventDefault(); SFX.unlock();
           var want = +(aeT.getAttribute('data-level') || el.diff_pick.getAttribute('data-level') || 1);
           if (want !== level) { setLevel(want); return; }
+          openIntro(startIdx());
+          return;
         }
+        /* 모드 카드·기록실·기록 지우기·소리·도움말에 포커스가 있으면 그 버튼의 기본 클릭에 맡긴다 */
+        if (focusedControl(document.querySelector('.screen.on'))) return;
+        e.preventDefault(); SFX.unlock();
         openIntro(startIdx());
         return;
       }
       if (screen === 'intro' && k === 'Enter') {
+        if (focusedControl(document.querySelector('.screen.on'))) return;   /* '← 나가기'·'출발' 버튼에 포커스가 있으면 그 버튼을 누른다 */
         e.preventDefault();
         if (now() - navAt < 320) return;   /* 전환 직후 Enter 연타로 바로 시작하지 않게 */
         newRun('campaign', parseInt(el.btn_intro_go.dataset.idx, 10) || 0);
@@ -1570,6 +1610,7 @@
       }
       /* 클리어 화면에서 키보드만으로 플레이하면 막혔다 — Enter·Space로 주 버튼(다음 스테이지/수업 리포트) */
       if (screen === 'clear' && (k === 'Enter' || k === ' ') && now() - navAt >= 320) {
+        if (focusedControl(document.querySelector('.screen.on'))) return;   /* '아케이드 홈'·'수업 리포트'에 포커스가 있으면 그 버튼을 누른다 */
         e.preventDefault();
         el.btn_clear_next.click();
         return;
@@ -1578,7 +1619,10 @@
       if (now() - navAt < 320) { if (k === 'Enter' || k === ' ') e.preventDefault(); return; }   /* 화면 전환 직후 Enter 연타 무시 */
       var st = S.step;
       if (st.type === 'grid') {
-        var cols = st.cols, rows = st.rows, c = S.in.cursor % cols, r0 = Math.floor(S.in.cursor / cols);
+        /* 커서 이동은 화면에 실제로 그려진 열·줄을 따라야 한다 — 좁은 화면에서는 타일을 키우려고
+           열 수를 줄여 배치하므로(예: 6칸 → 3열 2줄, 10칸 → 2열 5줄, 12칸 → 4열 3줄) 원래 cols 를
+           쓰면 ↓가 먹지 않거나 커서가 다른 줄로 건너뛴다. */
+        var cols = S.gridCols || st.cols, rows = S.gridRows || st.rows, c = S.in.cursor % cols, r0 = Math.floor(S.in.cursor / cols);
         if (k === 'ArrowLeft') { e.preventDefault(); S.in.cursor = r0 * cols + Math.max(0, c - 1); SFX.play('move'); return; }
         if (k === 'ArrowRight') { e.preventDefault(); S.in.cursor = r0 * cols + Math.min(cols - 1, c + 1); SFX.play('move'); return; }
         if (k === 'ArrowUp') { e.preventDefault(); S.in.cursor = Math.max(0, r0 - 1) * cols + c; SFX.play('move'); return; }

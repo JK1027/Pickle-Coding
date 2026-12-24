@@ -409,6 +409,9 @@
     var availW = w - hdrW;
     var cols = d.bundle ? d.cols : pickCols(d.cells.length, d.cols, availW, 5);
     var rows = Math.ceil(d.cells.length / cols);
+    /* 실제로 그려진 열·줄 수를 엔진에 돌려준다 — 좁은 화면에서 줄인 열 수에 맞춰
+       방향키 커서가 움직이게(engine.js 키보드 처리) */
+    if (o.out) { o.out.cols = cols; o.out.rows = rows; }
     var cwMax = Math.min(132, availW * 0.46);
     var cw = Math.min((availW - gap * (cols - 1)) / cols, cwMax);
     var gridW = cw * cols + gap * (cols - 1);

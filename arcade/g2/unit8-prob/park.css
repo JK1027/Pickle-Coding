@@ -658,6 +658,10 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .side-panel .pk-f{display:block;overflow-wrap:anywhere;line-height:1.42}
 .side-panel .pk-f b{display:block;font-size:10.5px;white-space:normal}
 .side-panel .pk-f em{margin-left:0}
+/* 개념 카드 — 문장 안의 인라인 강조(<b>)는 블록이 아니라 한 줄 안에 이어서 (PC 3단 패널에서
+   '…두 길은 / 이어 붙여 더하고 / , 그리고…'처럼 문장이 토막 나던 것 정정) */
+.side-panel .pk-f.pk-con > b{display:inline;font-family:inherit;font-weight:700;letter-spacing:0;white-space:normal;line-height:1.45;color:var(--pk-soft)}
+.side-panel .pk-f.pk-con > b b{display:inline;font-family:inherit;font-weight:900;letter-spacing:0;white-space:normal;color:#0f7f66}
 .side-panel .pk-rows{min-width:0}
 .pk-card{min-width:0;overflow:hidden}
 

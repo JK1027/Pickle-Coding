@@ -132,6 +132,12 @@
     var s = String(typeof v === 'number' ? Math.round(v * 100) / 100 : v);
     return /[013678]/.test(s.charAt(s.length - 1)) ? withB : noB;
   }
+  /* 한글 낱말 뒤 조사 — 마지막 글자에 받침이 있으면 withB(이·은·을…), 없으면 noB(가·는·를…) */
+  function korJosa(word, withB, noB) {
+    var s = String(word || ''), c = s.charCodeAt(s.length - 1);
+    if (!(c >= 0xAC00 && c <= 0xD7A3)) return noB;
+    return ((c - 0xAC00) % 28) ? withB : noB;
+  }
   function now() { return Date.now(); }
   function elapsed() {
     if (!run) return 0;
@@ -149,6 +155,7 @@
     document.body.classList.toggle('playing', name === 'play');
     if (name === 'play') layout();
     else document.body.classList.remove('fever');
+    placeToast();
     window.scrollTo(0, 0);
   }
   /* 화면을 막 넘긴 직후 Enter 연타로 다음 화면까지 건너뛰지 않게 잠깐 막는다 */
@@ -158,10 +165,25 @@
     navAt = t;
     return true;
   }
+  /* 플레이 중 토스트는 캔버스 아래 안내 자리(피드백 카드와 같은 자리)에 앉히고,
+     피드백 카드가 떠 있으면 그 카드 위로 비켜 둔다 — 두 문장이 겹쳐 읽히지 않게. */
+  function placeToast() {
+    var t = el.toast;
+    if (!t) return;
+    if (!t.classList.contains('show') || screen !== 'play' || !el.wrap) { t.style.bottom = ''; return; }
+    var wr = el.wrap.getBoundingClientRect();
+    var bottomPx = Math.max(12, window.innerHeight - wr.bottom + 10);
+    if (el.feed && el.feed.classList.contains('on')) {
+      var fr = el.feed.getBoundingClientRect();
+      bottomPx = Math.max(bottomPx, window.innerHeight - fr.top + 8);
+    }
+    t.style.bottom = Math.round(bottomPx) + 'px';
+  }
   function toast(msg) {
     if (!el.toast) return;
     el.toast.textContent = msg;
     el.toast.classList.add('show');
+    placeToast();
     clearTimeout(toast._t);
     toast._t = setTimeout(function () { el.toast.classList.remove('show'); }, 2300);
   }
@@ -416,6 +438,7 @@
     S.sub = { phase: 'run', wrongs: 0, doneT: 0, settled: false, timedOut: false, waitT: 0, waitKind: '', waitReset: null, timeoutT: 0 };
     S.baseAsk = st.ask || '';
     if (el.feed) el.feed.className = 'feed';
+    placeToast();
     S.sparks = [];
     S.hits = []; S.labels = [];
     S.chipsSig = '';
@@ -524,8 +547,9 @@
     if (!f) return;
     f.className = 'feed on' + (kind === 'good' ? ' good' : '');
     f.innerHTML = '<span class="ft">' + title + (code ? ' · ' + code : '') + '</span><span class="fb">' + note + '</span>';
+    placeToast();
     clearTimeout(renderFeed._t);
-    renderFeed._t = setTimeout(function () { f.className = 'feed'; }, 3600);
+    renderFeed._t = setTimeout(function () { f.className = 'feed'; placeToast(); }, 3600);
   }
 
   function sparkAt(x, y, n, color) {
@@ -778,6 +802,7 @@
   function sqrtAct() {
     var st = S.step, sv = S.sv;
     if (!st || st.type !== 'tower' || sv.revealed || S.sub.phase !== 'run') return;
+    if (st.target !== 'sd') return;   /* 분산 문항에는 √ 버튼이 없다 — 키보드 R로 표준편차가 되지 않게 */
     if (sv.sqrted) return;
     if (!sv.divided) { toast('먼저 ÷ ' + st.div + ' 로 나누세요'); return; }
     sv.sqrted = true; sv.sqrtAt = S.t;
@@ -940,18 +965,19 @@
       }
       sv.phase = 'ok';
       if (st.type === 'verdict') SFX.play('pierce');
-      successRound(st.type === 'verdict' ? '적발! ' + optLabel(st, i, opt) : '판정 통과 — ' + optLabel(st, i, opt));
+      /* 참인 보고서를 승인했을 때도 '적발!'이 붙던 것 — 상관 판정과 같은 '판정 통과' 문구로 */
+      successRound('판정 통과 — ' + optLabel(st, i, opt));
       return;
     }
     /* pick / compare */
     if (isOk) {
       sv.phase = 'ok';
       SFX.play('pierce');
-      successRound(st.type === 'compare' ? optLabel(st, i, opt) + '이 더 흩어짐' : '정답 — ' + optLabel(st, i, opt));
+      successRound(st.type === 'compare' ? optLabel(st, i, opt) + korJosa(optLabel(st, i, opt), '이', '가') + ' 더 흩어짐' : '정답 — ' + optLabel(st, i, opt));
     } else {
       sv.phase = 'bad';
       addMiss(opt.code || st.code,
-        st.type === 'compare' ? optLabel(st, i, opt) + '을 더 흩어졌다고 했어요' : '다른 카드를 골랐어요',
+        st.type === 'compare' ? optLabel(st, i, opt) + korJosa(optLabel(st, i, opt), '이', '가') + ' 더 흩어졌다고 했어요' : '다른 카드를 골랐어요',
         (st.note || '') + (st.steps ? '  ' + st.steps : ''));
       scheduleRetry();
     }
@@ -1292,7 +1318,7 @@
       cls = 'chips on twoo';
       sig = 'cmp|' + S.roundIdx + '|' + sv.phase + '|' + sv.pick;
       html = st.groups.map(function (grp, i) {
-        return '<button class="chip' + (sv.phase !== 'idle' && sv.pick === i ? ((st.answer === i) ? ' ok' : ' bad') : '') + '" data-act="opt' + i + '" type="button"><b>' + (i + 1) + '</b><span>' + esc(grp.name) + '이 더 흩어짐</span></button>';
+        return '<button class="chip' + (sv.phase !== 'idle' && sv.pick === i ? ((st.answer === i) ? ' ok' : ' bad') : '') + '" data-act="opt' + i + '" type="button"><b>' + (i + 1) + '</b><span>' + esc(grp.name) + korJosa(grp.name, '이', '가') + ' 더 흩어짐</span></button>';
       }).join('');
     } else {
       var olistC = optsOf(st);
@@ -1723,6 +1749,7 @@
     }
     closePause();
     if (el.feed) el.feed.className = 'feed';
+    placeToast();
     if (wasMode === 'campaign') {
       run.carry = carry;
       startStage(idx);
@@ -2104,7 +2131,7 @@
       });
     }
     window.addEventListener('resize', function () {
-      if (screen === 'play') relayoutSoon();
+      if (screen === 'play') { relayoutSoon(); placeToast(); }
       else if (screen === 'title') { sizeTitle(); requestAnimationFrame(sizeTitle); }
       else sizeTitle();
     });

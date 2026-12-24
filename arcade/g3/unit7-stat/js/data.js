@@ -245,7 +245,7 @@
             data: [1, 2, 3, 4, 5, 6, 7, 8],
             five: { min: 1, q1: 2.5, med: 4.5, q3: 6.5, max: 8 }, axis: [0, 9],
             answer: 4,
-            note: 'Q3 6.5 − Q1 2.5 = 4예요.',
+            note: '사분위범위는 Q3에서 Q1을 뺀 값이에요.',
             steps: 'Q3 6.5 − Q1 2.5 = 4'
           }
         },
@@ -492,7 +492,7 @@
             data: [2, 3, 4, 5, 6, 7],
             five: { min: 2, q1: 3, med: 4.5, q3: 6, max: 7 }, axis: [0, 9],
             answer: 3,
-            note: 'Q3 6 − Q1 3 = 3이에요.',
+            note: '사분위범위는 Q3에서 Q1을 뺀 값이에요.',
             steps: 'Q3 6 − Q1 3 = 3'
           }
         },
@@ -803,7 +803,7 @@
         type: 'iqr', code: 'iqr-miss',
         ask: '<b>사분위범위 자</b>의 양 끝을 옮겨 <b>Q1에서 Q3까지</b>로 맞히세요',
         data: data, five: five, axis: [0, a + 7 * d + 1], answer: 4 * d,
-        note: 'Q3 ' + five.q3 + ' − Q1 ' + five.q1 + ' = ' + (4 * d) + numJosa(4 * d, '이에요', '예요') + '.',
+        note: '사분위범위는 Q3에서 Q1을 뺀 값이에요.',
         steps: 'Q3 ' + five.q3 + ' − Q1 ' + five.q1 + ' = ' + (4 * d)
       }
     };
@@ -841,12 +841,14 @@
   }
 
   /* 보고서 문장 — trend는 문제 그림에 띄우는 점 구름. 문장이 말하는 산점도와 같은 방향이어야 한다
-     (예: '오른쪽 아래로 향하면 음의 상관관계다'라는 참 문장에는 아래로 향하는 점 구름). */
+     (예: '오른쪽 아래로 향하면 음의 상관관계다'라는 참 문장에는 아래로 향하는 점 구름).
+     오개념 코드는 문장에 맞춘다 — 인과 관련 문장을 틀리면 causation-miss,
+     상관 방향을 말하는 참 문장을 '거짓'으로 판정하면 correlation-sign-miss(방향 오개념)로 진단한다. */
   var CLAIMS = [
-    { claim: '상관관계가 있으면 원인과 결과도 있다', ans: 'false', trend: 'up', note: '상관관계는 함께 변한다는 것뿐, 인과관계는 아니에요.' },
-    { claim: '상관관계가 있으면 한쪽이 다른 쪽의 원인이다', ans: 'false', trend: 'up', note: '함께 변한다고 원인이 되는 것은 아니에요.' },
-    { claim: '키가 클수록 몸무게가 크게 나타나는 것은 양의 상관관계다', ans: 'true', trend: 'up', note: '두 변수가 함께 커지면 양의 상관관계예요.' },
-    { claim: '산점도에서 점들이 오른쪽 아래로 향하면 음의 상관관계다', ans: 'true', trend: 'down', note: 'x가 커질수록 y가 작아지면 음의 상관관계예요.' }
+    { claim: '상관관계가 있으면 원인과 결과도 있다', ans: 'false', trend: 'up', code: 'causation-miss', note: '상관관계는 함께 변한다는 것뿐, 인과관계는 아니에요.' },
+    { claim: '상관관계가 있으면 한쪽이 다른 쪽의 원인이다', ans: 'false', trend: 'up', code: 'causation-miss', note: '함께 변한다고 원인이 되는 것은 아니에요.' },
+    { claim: '키가 클수록 몸무게가 크게 나타나는 것은 양의 상관관계다', ans: 'true', trend: 'up', code: 'correlation-sign-miss', note: '두 변수가 함께 커지면 양의 상관관계예요.' },
+    { claim: '산점도에서 점들이 오른쪽 아래로 향하면 음의 상관관계다', ans: 'true', trend: 'down', code: 'correlation-sign-miss', note: 'x가 커질수록 y가 작아지면 음의 상관관계예요.' }
   ];
   function genVerdict() {
     var c = CLAIMS[rint(0, CLAIMS.length - 1)];
@@ -855,7 +857,7 @@
       q: '\"' + c.claim + '\" — 참일까, 거짓일까?',
       draw: { kind: 'scatter', trend: c.trend, label: ans === 'true' ? '참 보고서' : '위조 적발' },
       step: {
-        type: 'verdict', code: 'causation-miss',
+        type: 'verdict', code: c.code || 'causation-miss',
         ask: '보고서 문장이 사실인지 위조인지 <b>도장</b>을 찍으세요',
         claim: '\"' + c.claim + '\"', scatter: c.trend, answer: ans,
         opts: [
@@ -1037,7 +1039,7 @@
         type: 'iqr', code: 'iqr-miss',
         ask: '<b>사분위범위 자</b>의 양 끝을 옮겨 <b>Q1에서 Q3까지</b>로 맞히세요',
         data: data, five: five, axis: [0, a + 7], answer: 3,
-        note: 'Q3 ' + (a + 4) + ' − Q1 ' + (a + 1) + ' = 3이에요.',
+        note: '사분위범위는 Q3에서 Q1을 뺀 값이에요.',
         steps: 'Q3 ' + (a + 4) + ' − Q1 ' + (a + 1) + ' = 3'
       }
     };

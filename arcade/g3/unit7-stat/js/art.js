@@ -493,13 +493,13 @@
     drawMeanLine(ctx, g, mean, { reveal: sv.revealed });
     drawXTicks(ctx, labels, g, st.data);
 
-    /* 정답 표시 */
+    /* 정답 표시 — 평균선 위 왼쪽(평균보다 작은 막대는 아래로만 뻗어 빈 자리). 오른쪽 끝에 두면 큰 값 막대·편차 라벨과 겹쳤다 */
     if (sv.revealed) {
       var y = g.Y(mean);
       var tag = '평균 ' + D.fmtNum(st.answer);
       var tw = measure(ctx, tag, 10, 800) + 14;
-      pill(ctx, g.x1 - tw - 2, y - 22, tw, 16, 8, '#e6fbf0', '#7fd9c2', 1.4);
-      ltxt(ctx, labels, tag, g.x1 - tw / 2 - 2, y - 14, 10, GREEN_D, 800, 'center', 'middle');
+      pill(ctx, g.x0 - 2, y - 22, tw, 16, 8, '#e6fbf0', '#7fd9c2', 1.4);
+      ltxt(ctx, labels, tag, g.x0 - 2 + tw / 2, y - 14, 10, GREEN_D, 800, 'center', 'middle');
     }
     hits.push({
       id: 'meanline', x: r.x + 4, y: g.Y(mean) - 15, w: r.w - 8, h: 30
@@ -660,13 +660,12 @@
     var zx = lerp(gx0, gx1, (0 - gm) / (gM - gm));
     ctx.beginPath(); ctx.moveTo(zx, gy - 8); ctx.lineTo(zx, gy + 8);
     ctx.strokeStyle = '#b9a97e'; ctx.lineWidth = 1.4; ctx.stroke();
-    /* 눈금 숫자 */
-    [gm, Math.round((gm + gM) / 2), 0, Math.round((gm + gM) / 2 + 5), gM].forEach(function (v, idx) {
-      var t = [gm, Math.floor((gm + gM) / 4), 0, Math.ceil((gm + gM) * 3 / 4), gM][idx];
+    /* 눈금 숫자 — 1/4·1/2·3/4 지점. 예전 식은 (−10, 10)처럼 합이 0인 눈금에서 0만 세 번 찍혀 ±5 눈금이 사라졌다 */
+    [gm, gm + (gM - gm) * 0.25, 0, gm + (gM - gm) * 0.75, gM].forEach(function (t) {
       var xx = lerp(gx0, gx1, (t - gm) / (gM - gm));
       ctx.beginPath(); ctx.moveTo(xx, gy + 5); ctx.lineTo(xx, gy + 9);
       ctx.strokeStyle = '#c8b88e'; ctx.lineWidth = 1; ctx.stroke();
-      mtx(ctx, String(t).replace('-', '−'), xx, gy + 20, 8, '#9a8c66', 700, 'center');
+      mtx(ctx, String(Math.round(t)).replace('-', '−'), xx, gy + 20, 8, '#9a8c66', 700, 'center');
     });
     /* 노브 */
     ctx.beginPath(); ctx.arc(kx, gy, 11, 0, Math.PI * 2);
@@ -1856,11 +1855,13 @@
         inner += '<line x1="24" y1="' + (cy + 8) + '" x2="94" y2="' + (cy + 8) + '" stroke="#e2d8be" stroke-width="1"/>';
         var sd = gs[gi].sd;
         var n = 8;
+        /* 표준편차에 비례하되 viewBox(0~100) 밖으로 나가지 않게: 가장 큰 sd(9)가 ±35px, sd×1.25 간격을 4.2~10px로 묶는다.
+           예전처럼 sd×2 간격을 쓰면 sd 8·9에서 점이 양 끝(3·115px)으로 잘려 나갔다 */
+        var step = Math.min(10, Math.max(4.2, sd * 1.25));
         for (var di = 0; di < n; di++) {
-          var off = (di - (n - 1) / 2) * (sd * 2.0);
+          var off = (di - (n - 1) / 2) * step;
           var dx = 59 + off;
-          var lay = di % 2;
-          inner += '<circle cx="' + dx.toFixed(1) + '" cy="' + (cy + 3 - lay * 0) + '" r="1.8" fill="#2f9fa0"/>';
+          inner += '<circle cx="' + dx.toFixed(1) + '" cy="' + (cy + 3) + '" r="1.8" fill="#2f9fa0"/>';
         }
       }
     }

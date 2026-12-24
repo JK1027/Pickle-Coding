@@ -418,8 +418,9 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 .combo-pop.show{animation:comboPop .9s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes comboPop{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}18%{opacity:1;transform:translate(-50%,0) scale(1.1)}70%{opacity:1;transform:translate(-50%,-8px) scale(1)}100%{opacity:0;transform:translate(-50%,-26px) scale(.96)}}
 .toast{position:fixed;z-index:60;left:50%;bottom:16%;transform:translateX(-50%);background:#fff;border:1.5px solid var(--pk-line2);
-  color:var(--pk-ink);font-size:12.5px;font-weight:800;padding:9px 16px;border-radius:999px;
-  box-shadow:0 10px 24px rgba(31,71,110,.18);opacity:0;pointer-events:none;transition:.25s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+  color:var(--pk-ink);font-size:12.5px;font-weight:800;padding:9px 16px;border-radius:18px;
+  box-shadow:0 10px 24px rgba(31,71,110,.18);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;
+  white-space:normal;text-align:center;line-height:1.35;width:max-content;max-width:min(92vw,520px);word-break:keep-all}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(-6px)}
 
 /* ------------------------------------------------------- 사이드 카드 (PC) */

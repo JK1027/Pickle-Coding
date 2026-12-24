@@ -910,19 +910,45 @@
         { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2 }, axis: "y" },
         { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2 }, axis: "y" }
       ];
-      const cands = raw.map((c) => {
-        let rx = c.r.x, ry = c.r.y, dx = 0, dy = 0;
-        if (c.axis === "x") { rx = clampX(c.r.x); dx = rx - c.r.x; }
-        else { ry = clampY(c.r.y); dy = ry - c.r.y; }
+      const cands = [];
+      const pushCand = (c, x, y) => {
+        let rx = x, ry = y, dx = 0, dy = 0;
+        if (c.axis === "x") { rx = clampX(x); dx = rx - c.r.x; }
+        else { ry = clampY(y); dy = ry - c.r.y; }
         const r = { x: rx, y: ry, w: tagW, h: tagH };
-        return { cls: c.cls, r, dx, dy, a: inView(r) ? area(r) : Infinity };
+        cands.push({ cls: c.cls, r, dx, dy, a: inView(r) ? area(r) : Infinity });
+      };
+      /* 1차 후보 — 기본 자리(아래·위·오른쪽·왼쪽). 화면 밖이면 축을 따라 안으로 clamp */
+      raw.forEach((c) => pushCand(c, c.r.x, c.r.y));
+      /* 2차 후보 — 기본 자리가 UI·다른 핫스팟에 걸리면 그 자리를 가로 막은 장애물의
+         앞·뒤로 라벨을 같은 축을 따라 밀어 본다. 글자 크기·버튼 크기가 바뀌어도
+         라벨이 가려지지 않게 하는 안전장치(밀린 만큼은 --tag-dx/--tag-dy로 반영). */
+      raw.forEach((c) => {
+        if (c.axis === "x") {
+          const y = c.r.y;
+          avoid.forEach((o) => {
+            if (o.y >= y + tagH || o.y + o.h <= y) return;
+            pushCand(c, o.x - tagW - 2, y);
+            pushCand(c, o.x + o.w + 2, y);
+          });
+        } else {
+          const x = c.r.x;
+          avoid.forEach((o) => {
+            if (o.x >= x + tagW || o.x + o.w <= x) return;
+            pushCand(c, x, o.y - tagH - 2);
+            pushCand(c, x, o.y + o.h + 2);
+          });
+        }
       });
+      /* 겹침이 0인 후보 중 기본 자리에서 가장 덜 밀린 것 → 없으면 겹침이 가장 작은 것 */
       let pick = null;
-      for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
-      if (pick === null) {
-        let bestA = Infinity;
-        cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
-      }
+      let bestScore = Infinity;
+      cands.forEach((c) => {
+        if (c.a === Infinity) return;
+        const score = c.a * 1000 + Math.abs(c.dx) + Math.abs(c.dy);
+        if (score < bestScore) { bestScore = score; pick = c; }
+      });
+      if (pick === null) pick = cands[0];
       marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
       if (pick && pick.dx) btn.style.setProperty("--tag-dx", pick.dx + "px"); else btn.style.removeProperty("--tag-dx");
       if (pick && pick.dy) btn.style.setProperty("--tag-dy", pick.dy + "px"); else btn.style.removeProperty("--tag-dy");
@@ -2720,7 +2746,7 @@
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
         Sound.sfx.wrong();
-        setFeedback(fbBox, "chaewon", "값부터. 두 칸을 다 채워.");
+        setFeedback(fbBox, "chaewon", "값부터. 세 칸을 다 채워.");
         focusEmptyField(body);
         return;
       }

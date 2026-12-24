@@ -397,7 +397,8 @@
     run = {
       mode: mode, startAt: now(), pauseMs: 0, pauseStart: 0, stages: [], misses: {},
       attempts: 0, correct: 0, firstTry: 0, total: 0, cleared: false, carry: 0,
-      answers: [], finalized: false, ended: false, elapsedMs: 0, newBest: false
+      answers: [], finalized: false, ended: false, elapsedMs: 0, newBest: false,
+      stageSnap: null   /* 스테이지 시작 시점의 누적 기록 — '이 스테이지 다시' 때 버린 시도를 되돌린다 */
     };
     save.plays = (save.plays || 0) + 1;
     writeSave();
@@ -446,6 +447,14 @@
       chipsSig: 'init',
       rev: 0
     };
+    /* 수업 모드: 이 스테이지에 들어올 때의 누적 기록(시도·정답·오개념·세운 식)을 찍어 둔다.
+       일시정지 → '이 스테이지 다시'로 버린 도중 시도가 리포트 정답률·등급·오개념에 남지 않게. */
+    if (mode === 'campaign' && run) {
+      run.stageSnap = {
+        attempts: run.attempts, correct: run.correct, firstTry: run.firstTry, total: run.total,
+        misses: JSON.parse(JSON.stringify(run.misses || {})), answers: (run.answers || []).length
+      };
+    }
     if (el.chips) { el.chips.className = 'chips'; el.chips.innerHTML = ''; }
     document.body.classList.remove('fever');
     layout();
@@ -2301,6 +2310,13 @@
     var si = S.stageIdx;
     if (mode === 'campaign') {
       run.stageStats = { attempts: 0, correct: 0, firstTry: 0, total: 0 };
+      /* 버린 도중 시도·오개념·세운 식을 스테이지 시작 시점으로 되돌린다 */
+      if (run.stageSnap) {
+        run.attempts = run.stageSnap.attempts; run.correct = run.stageSnap.correct;
+        run.firstTry = run.stageSnap.firstTry; run.total = run.stageSnap.total;
+        run.misses = JSON.parse(JSON.stringify(run.stageSnap.misses || {}));
+        if (run.answers && run.answers.length > run.stageSnap.answers) run.answers.length = run.stageSnap.answers;
+      }
       startStage(si);
     } else {
       run.startAt = now(); run.pauseMs = 0; run.attempts = 0; run.correct = 0;

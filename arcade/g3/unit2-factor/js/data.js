@@ -113,7 +113,7 @@
         chips: [{ a: 1, b: -2, lab: '(x − 2)', ok: true }, { a: 1, b: -6, lab: '(x − 6)' },
           { a: 1, b: -3, lab: '(x − 3)' }, { a: 1, b: 2, lab: '(x + 2)' }],
         slots: 1, target: { x2: 0, x: 1, c: -2 }, out: '3x(x − 2)', code: 'common-factor-miss',
-        fb: '3x로 묶으면 3x²÷3x=x, 6x÷3x=2예요.' },
+        fb: '3x로 묶으면 3x²÷3x=x, (−6x)÷3x=−2예요.' },
       { k: 'pull', ex: 'x^2 − 25', ask: '제곱의 차 — 맞는 괄호 두 개를 끼워요',
         chips: [{ a: 1, b: 5, lab: '(x + 5)', ok: true }, { a: 1, b: -5, lab: '(x − 5)', ok: true },
           { a: 1, b: -5, lab: '(x − 5)' }, { a: 1, b: 25, lab: '(x + 25)' }],

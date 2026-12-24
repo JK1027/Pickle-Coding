@@ -667,8 +667,8 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 .records-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 
 
-/* 390×844처럼 세로가 조금 긴 모바일 — 기록이 꽉 차도 기록실이 한 화면에 */
-@media (max-width:560px) and (min-height:781px) and (max-height:900px){
+/* 390×844·412×915·430×932처럼 세로로 긴 모바일 — 기록이 꽉 차도 기록실이 한 화면에 (915는 5px 넘쳤음) */
+@media (max-width:560px) and (min-height:781px) and (max-height:940px){
   .records-wrap{padding:8px 0 12px;gap:9px}
   .records-wrap h2{font-size:26px}
   .records-sub{font-size:11.5px}
@@ -718,6 +718,27 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .rec-miss div{padding:4px 8px;font-size:10.5px;border-radius:10px}
   .records-actions{gap:6px;margin-top:0}
   .records-actions .btn{padding:8px 12px;font-size:12.5px}
+}
+
+/* 아주 짧은 모바일(360×640) — 기록이 꽉 찬 기록실도 세로 스크롤 없이 한 화면에 (47px 넘쳤음) */
+@media (max-width:560px) and (max-height:680px){
+  .records-wrap{padding:4px 0 8px;gap:5px}
+  .records-top .btn{padding:4px 8px;font-size:11px}
+  .records-wrap h2{font-size:20px;margin:0}
+  .records-sub{font-size:10px}
+  .rec-grid{gap:6px}
+  .rec-card{padding:7px 9px;border-radius:13px}
+  .rec-card h4{font-size:10.5px;margin-bottom:2px}
+  .rec-card .big b{font-size:20px}
+  .rec-card .grade{width:22px;height:22px;font-size:11px;border-radius:6px}
+  .rec-card p{margin-top:2px;font-size:9.5px;line-height:1.38}
+  .rec-bars{gap:2px;margin-top:1px}
+  .rec-bar{font-size:9.5px;gap:7px}
+  .rec-bar .track{height:5px}
+  .rec-miss{gap:3px}
+  .rec-miss div{padding:3px 7px;font-size:9.5px;border-radius:9px}
+  .records-actions{gap:5px;margin-top:0}
+  .records-actions .btn{padding:7px 10px;font-size:11.5px}
 }
 
 /* ---------------------------------------------- 인트로 · 클리어 배경(채굴장) */

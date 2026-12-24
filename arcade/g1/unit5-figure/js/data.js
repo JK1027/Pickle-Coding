@@ -415,7 +415,7 @@
         ['ASA', '한 변과 그 양 끝각'],
         ['SSA', '끼인각이 아님 → 합동 아님'],
         ['AAA', '세 각만 같음 → 합동 아님'],
-        ['합동 기호', '△ABC ≡ △DEF']
+        ['합동 기호', '대응 순서대로 △ABC ≡ △EDF']
       ],
       goal: { kills: 9 }, clock: 9.5,
       boss: 3,
@@ -440,15 +440,15 @@
           { t: 'congruence', parts: 'AAA' },
           [P('합동이라 말할 수 없다'), O('ASA이므로 합동', 'aaa-congruent'), O('SSS이므로 합동', 'congruence-condition'), O('SAS이므로 합동', 'congruence-condition')], 'aaa-congruent'),
 
-        pick('<b>△ABC ≡ △DEF</b>일 때, 변 <b>AB</b>에 대응하는 변은?',
+        pick('그림처럼 뒤집힌 <b>△ABC ≡ △EDF</b>일 때, 변 <b>AB</b>에 대응하는 변은?',
           { t: 'congruence', parts: 'SSS' },
-          [P('변 DE'), O('변 EF', 'congruence-parts'), O('변 DF', 'congruence-parts')], 'congruence-parts'),
+          [P('변 ED'), O('변 DF', 'congruence-parts'), O('변 FE', 'congruence-parts')], 'congruence-parts'),
 
-        pick('<b>△ABC ≡ △DEF</b>일 때, <b>∠B</b>에 대응하는 각은?',
+        pick('그림처럼 뒤집힌 <b>△ABC ≡ △EDF</b>일 때, <b>∠B</b>에 대응하는 각은?',
           /* ∠B를 묻는데 SAS 표시(∠A 호)를 그리면 A의 각을 가리키는 것처럼 보여
              세 변 표시(SSS)로 둔다 — 대응은 변 표시와 꼭짓점 이름으로 읽는다 */
           { t: 'congruence', parts: 'SSS' },
-          [P('∠E'), O('∠D', 'congruence-parts'), O('∠F', 'congruence-parts')], 'congruence-parts'),
+          [P('∠D'), O('∠E', 'congruence-parts'), O('∠F', 'congruence-parts')], 'congruence-parts'),
 
         pick('한 변 <b>6</b>과 그 양 끝각 <b>40°, 60°</b>가 같다 — 어느 조건인가?',
           { t: 'congruence', parts: 'ASA', lens: [6] },
@@ -655,14 +655,14 @@
           { t: 'congruence', parts: 'AAA' },
           [P('합동이라 말할 수 없다'), O('ASA이므로 합동', 'aaa-congruent'), O('SSS이므로 합동', 'congruence-condition')], 'aaa-congruent'),
 
-        pick('<b>△ABC ≡ △DEF</b>일 때, 변 <b>AB</b>에 대응하는 변은?',
+        pick('그림처럼 뒤집힌 <b>△ABC ≡ △EDF</b>일 때, 변 <b>AB</b>에 대응하는 변은?',
           { t: 'congruence', parts: 'SSS' },
-          [P('변 DE'), O('변 EF', 'congruence-parts'), O('변 DF', 'congruence-parts')], 'congruence-parts'),
+          [P('변 ED'), O('변 DF', 'congruence-parts'), O('변 FE', 'congruence-parts')], 'congruence-parts'),
 
-        pick('<b>△ABC ≡ △DEF</b>일 때, <b>∠B</b>에 대응하는 각은?',
+        pick('그림처럼 뒤집힌 <b>△ABC ≡ △EDF</b>일 때, <b>∠B</b>에 대응하는 각은?',
           /* ∠B를 묻는데 SAS 표시(∠A 호)가 화면에 떠 있던 것 — 세 변 표시(SSS)로 */
           { t: 'congruence', parts: 'SSS' },
-          [P('∠E'), O('∠D', 'congruence-parts'), O('∠F', 'congruence-parts')], 'congruence-parts'),
+          [P('∠D'), O('∠E', 'congruence-parts'), O('∠F', 'congruence-parts')], 'congruence-parts'),
 
         pick('합동인 두 삼각형에 대한 설명으로 알맞은 것은?',
           { t: 'congruence', parts: 'SSS' },

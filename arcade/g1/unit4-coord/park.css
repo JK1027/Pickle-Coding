@@ -711,3 +711,13 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .screen[data-screen="play"] #cv{border-radius:0 !important}
   .screen[data-screen="play"] .stage{gap:3px}
 }
+
+/* 접근성·누설 완화 (2026-12-24) */
+.hud .icon-btn,.icon-btn{min-width:44px;min-height:44px}
+button{min-height:44px}
+.hud-stage span,.chip-pill,.chip-pill b,.score,.hearts,.feed .ft,.pad-hint{font-size:12px}
+input,select,textarea{font-size:16px}
+:focus-visible{outline:3px solid #1b6fd1;outline-offset:2px}
+/* PC 공식 패널: 기본 가림, 마우스 올리거나 포커스할 때만 공개 */
+#side-guide{filter:blur(5px);opacity:.55;transition:filter .2s,opacity .2s}
+.side-l:hover #side-guide,.side-l:focus-within #side-guide{filter:none;opacity:1}

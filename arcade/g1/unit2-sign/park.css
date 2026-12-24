@@ -2435,3 +2435,10 @@ body.rot-hint .rotate-hint .rh-ico{font-size:34px;line-height:1;transform:rotate
   .screen[data-screen="title"] .rec-chip{font-size:9px;padding:1px 6px}
   .screen[data-screen="title"] .t-reset{min-height:34px;padding:3px 2px;font-size:9.5px}
 }
+
+/* 접근성 보강: 터치 44px·라벨 12px 하한 */
+.hud .icon-btn{width:44px !important;height:44px !important}
+.lane-bar{min-height:48px}
+.hud.narrow .hud-lv{font-size:12px}
+.drag-hint{font-size:12px}
+.boss-row button i{font-size:12px}

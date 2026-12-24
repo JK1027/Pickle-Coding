@@ -2660,3 +2660,7 @@ body.coach-hide-prompt .prompt{display:none}
   .wrong-meta{margin-bottom:7px}
   .wrong-ok{min-height:50px;font-size:15px}
 }
+
+.dp-chip{min-height:44px;padding:10px 14px}
+.prompt,.o-ask{font-size:max(12px,1em)}
+.hud-lv,.fever-badge{font-size:max(10px,1em)}

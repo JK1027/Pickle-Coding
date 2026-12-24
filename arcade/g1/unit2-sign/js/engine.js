@@ -501,6 +501,13 @@
     var m = EXTRA_MISS[code] || MISS[code] || { label: '계산 실수', note: '식을 한 단계씩 다시 계산해 보세요.' };
     var note = (code === 'mult-vs-add' && multNote(n)) || m.note;
     var dmg = Math.round((oth - cho) * 10) / 10;
+    /* 힌트→재시도→공개: 같은 오개념 첫 오답은 정답 수치를 가리고 힌트만,
+       다음 라운드에 같은 개념 변형을 재출제한다. 두 번째부터 전체 공개. */
+    S.wrongSeenCodes = S.wrongSeenCodes || {};
+    var hintOnly = !S.wrongSeenCodes[code];
+    S.wrongSeenCodes[code] = (S.wrongSeenCodes[code] || 0) + 1;
+    if (hintOnly) S.retryMiss = code;
+    if (S.mode === 'timeattack') S.taLeft = Math.max(0, (S.taLeft || 0) - 3);  /* 오답 카드 시간 비용 */
     /* D: 고른 식(붉음)/정답 식(청록)을 수직선 점 색과 같은 색 띠+칩으로 갈라
        한눈에 비교되게 한다. 식 <b>의 nowrap(.feed .fq b)은 긴 식이 좁은 화면에서
        카드 밖으로 넘치므로 카드 안에서만 줄바꿈을 허용한다. 손해량은 정답 식 뒤에
@@ -529,12 +536,12 @@
       '<div class="wrong-main">' +
         '<div class="wrong-eqs">' +
           eqRow('고른 식', 'pick', chosenSide, cho) +
-          eqRow('정답 식', 'ans', otherSide, oth) +
-          '<div class="wrong-dmg"><span>고른 식이 정답 식보다 ' + D.disp(Math.abs(dmg)) + ' 작아요</span></div>' +
+          (hintOnly ? '<div class="fq wrong-eq ans"><span class="wrong-chip">힌트</span><b>다른 쪽 식을 다시 계산해 보세요 — 다음 게이트에서 같은 개념이 다시 나옵니다</b></div>' : eqRow('정답 식', 'ans', otherSide, oth)) +
+          (hintOnly ? '' : '<div class="wrong-dmg"><span>고른 식이 정답 식보다 ' + D.disp(Math.abs(dmg)) + ' 작아요</span></div>') +
         '</div>' +
         '<div class="wrong-visual">' +
           '<div class="wrong-nl-cap">수직선 — 오른쪽에 있을수록 더 큰 수</div>' +
-          numberlineSvg(cho, oth, { big: true }) +
+          (hintOnly ? '<div class="wrong-nl-cap">수직선에서 오른쪽에 있을수록 더 큰 수예요</div>' : numberlineSvg(cho, oth, { big: true })) +
         '</div>' +
         '<div class="wrong-notes">' +
           '<p>' + note + '</p>' +
@@ -733,11 +740,12 @@
   var TC, TX, TW = 0, TH = 0, TDPR = 1;
   var stars = [], nebula = [], ufos = [];
 
-  var LANE_COL = ['120,240,255', '255,110,225'];
+  var LANE_COL = ['167,139,250', '167,139,250'];  /* 좌우 동일 보라 — 색 편향 제거 */
 
   /* 게이트 연출 색 — 유리한 쪽은 청록 크리스탈, 불리한 쪽은 붉은 위험 장벽 */
   var GOOD_RGB = '78,240,218';
   var BAD_RGB = '255,84,104';
+  var NEUTRAL_RGB = '148,163,255';  /* 판정 전 양쪽 공통 중립색 — 색으로 정답을 알려주지 않는다 */
   var GATE_GAP = 640;                /* 게이트 뒤 최소 간격(z) — 뒤쪽 적은 이 안쪽으로 붙지 않는다 */
   var GATE_GAP_EASE = 260;           /* 그 간격에 가까워질수록 게이트 속도까지 서서히 줄이는 구간 */
   var SHARD_COLS = ['#c8ffff', '#8ff8ee', '#ffffff', '#63e6dc', '#b8f6ff'];
@@ -1334,6 +1342,8 @@
     S.phase = 'gate';
     S.boss = null;
     S.round = null;
+    /* 좌우 위치 암기 방지 — 절반 확률로 L/R 교환 (원본 데이터는 건드리지 않음) */
+    if (S.round && Math.random() < 0.5) S.round = Object.assign({}, S.round, { L: S.round.R, R: S.round.L });
     S.gateZ = 2600;
     S.done = false;
     S.dying = false;
@@ -1456,17 +1466,23 @@
       var st = S.stage;
       if (S.ri >= st.rounds.length) { startBoss(); return; }
       if (st.supplyEvery && S.ri > 0 && S.ri % st.supplyEvery === 0) {
-        S.squad = st.start;
-        toast('증원 분대 도착 · 분대 ' + D.disp(st.start));
-        SFX.play('supply');
-        popcornSquad(st.start);
+        /* 하한 보장: 잘 키워 온 분대를 초기화하지 않고, 시작 인원을 하한으로만 보충 */
+        var floorN = Math.max(st.start, Math.round(S.squad * 0.75));
+        if (S.squad < floorN) {
+          S.squad = floorN;
+          toast('증원 분대 도착 · 분대 ' + D.disp(floorN));
+          SFX.play('supply');
+          popcornSquad(floorN);
+        } else {
+          toast('보급 확인 · 분대 유지 ' + D.disp(S.squad));
+        }
       }
       S.round = st.rounds[S.ri];
     } else {
       S.round = pickPoolRound();
-      if (S.ri > 0 && S.ri % 5 === 0) {
+      if (S.ri > 0 && S.ri % 5 === 0 && S.squad < 12) {
         S.squad = 12;
-        toast('보급 상자 · 분대 12');
+        toast('보급 상자 · 분대 12로 보충');
         SFX.play('supply');
       }
     }
@@ -1519,6 +1535,19 @@
     var el2 = S.elapsed;
     var tier = S.mode === 'timeattack' ? Math.min(3, Math.floor(el2 / 16)) : Math.min(3, Math.floor(el2 / 26));
     var cands = (level === 1 ? D.POOL_EASY : D.POOL).filter(function (r) { return r.tier <= Math.max(1, tier); });
+    /* 어느 쪽을 골라도 전멸하는 라운드 제외 — 더 나은 쪽 결과가 최소 3은 남아야 한다 */
+    var survivable = cands.filter(function (r) {
+      return Math.max(D.gateVal(r.L, S.squad), D.gateVal(r.R, S.squad)) >= 3;
+    });
+    if (survivable.length) cands = survivable;
+    /* 직전 오답 오개념 변형 재출제 — 같은 코드 문항이 있으면 우선 */
+    if (S.retryMiss) {
+      var retry = cands.filter(function (r) {
+        return (r.L && r.L.miss === S.retryMiss) || (r.R && r.R.miss === S.retryMiss);
+      });
+      if (retry.length) cands = retry;
+      S.retryMiss = null;
+    }
     if (!cands.length) cands = (level === 1 ? D.POOL_EASY : D.POOL);
     var r = pick(cands), guard = 0;
     while (S.lastPool === r && guard++ < 8) r = pick(cands);
@@ -2231,7 +2260,7 @@
 
     /* ── 장벽을 깨고 통과 — 그 게이트의 식이 그대로 적용된다 ── */
     S.stat.total++; row.total++;
-    if (good) { S.stat.firstTry++; row.firstTry++; }
+    if (good === true) { S.stat.firstTry++; row.firstTry++; }
     var added = Math.max(0, Math.round((cho - before) * 10) / 10);
     var rawChoR = choR, rawOthR = othR, wrongShielded = false;  /* G: 카드용 원래 결과(실드 적용 전) */
     if (!good && S.shield) {
@@ -2256,12 +2285,12 @@
 
     if (good) {
       S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
-      var mult = 1 + Math.min(S.combo, 10) * 0.1;
-      var gain = Math.round(120 * mult * (S.feverOn ? 2 : 1));
+      var mult = 1 + Math.min(S.combo, 6) * 0.08;
+      var gain = Math.round(120 * mult * (S.feverOn ? 1.5 : 1));
       S.score += gain;
       float(W * 0.80, H * 0.62, '+' + gain, '#9df7a8', 20);  /* D(3차): 배지 띠·게이트 중앙을 피해 오른쪽 측면 띠 (floatPlace가 최종 회피) */
       passOpen(lane, before, added);
-      if (S.combo >= 3 && !S.feverOn) startFever();
+      if (S.combo >= 5 && !S.feverOn) startFever();
       if (S.combo >= 3) { comboPop('COMBO ×' + S.combo); SFX.play('combo', { n: Math.min(9, S.combo) }); }
       syncHUD();
       /* D: 콤보 3 이상은 comboPop이 연속 수를 이미 보여 주므로 성공 피드 생략 (전환 팝업과도 중복) */
@@ -2334,7 +2363,7 @@
     S.feverOn = true; S.feverT = 8;
     document.body.classList.add('fever');
     el.feverBadge.classList.remove('low');   /* E(4차): 지난 피버의 막판 색이 남지 않게 */
-    el.feverBadge.textContent = 'FEVER ×2 · 8.0s';
+    el.feverBadge.textContent = 'FEVER ×1.5 · 8.0s';
     el.feverBadge.classList.add('on');
     SFX.play('fever');
     /* C(10x r4): 피버 토스트는 띄우지 않는다 — HUD 배지(×2·남은 시간),
@@ -2355,7 +2384,7 @@
     S.feverOn = false; S.feverT = 0;
     document.body.classList.remove('fever');
     el.feverBadge.classList.remove('on', 'low');   /* E(4차) */
-    el.feverBadge.textContent = 'FEVER ×2';
+    el.feverBadge.textContent = 'FEVER ×1.5';
     /* E(6차): 자연 만료(금빛 가라앉음)와 오답·충돌 상실(붉은 흩어짐+알약)을 구분한다.
        종전엔 같은 연출이라 피버가 왜 꺼졌는지 — 시간인지 실수인지 — 알 수 없었다 */
     if (wasOn && S.parts) {
@@ -2483,7 +2512,7 @@
       var gained = Math.round((240 + 160 * (cur.t / cur.total)) * (S.feverOn ? 2 : 1));
       S.score += gained;
       S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
-      if (S.combo >= 3 && !S.feverOn) startFever();
+      if (S.combo === 5 && !S.feverOn) startFever();
       /* C(심층2): 보스 정답도 게이트와 같은 콤보 팝·소리 — 종전엔 칩 숫자만
          바뀌어 피버가 왜 켜졌는지(3연속) 보스전에서는 연결이 안 보였다.
          2연속은 게이트의 성공 피드('2연속')에 대응하는 예고로 함께 띄운다 */
@@ -2536,7 +2565,9 @@
       syncHUD();
     } else {
       cur.locked = true;
-      S.phase = 'bossHit'; S.flowT = 4.8;  /* E(버그헌트): 위와 같은 전이 선확정 */
+      cur.wrongN = (cur.wrongN || 0) + 1;
+      var bossReveal = cur.wrongN >= 2;  /* 첫 오답 힌트만, 두 번째부터 공개 */
+      S.phase = 'bossHit'; S.flowT = bossReveal ? 4.8 : 2.4;
       breakCombo();  /* C(심층2): 보스 오답 상실 */
       var code = o.code || 'order-mixed';
       S.stat.misses[code] = (S.stat.misses[code] || 0) + 1;
@@ -2554,7 +2585,7 @@
       b.pending = 'stay';
       b.hitT = 0;
       S.phase = 'bossHit';
-      S.flowT = 4.8;  /* D(심층2): 설명 배너 읽을 시간과 재도전 시작을 맞춤(종전 3초에 배너 강제 종료) */
+      S.flowT = bossReveal ? 4.8 : 2.4;
       b.stayTotal = S.flowT;  /* B(10x r4): 조기 재도전 허용 시점 계산용 */
       /* B(심층2-3): 고른 오답은 재도전에서도 제외 상태로 남기고(종전엔 버튼이
          전부 되살아나 같은 오답을 또 눌러 반격을 반복해서 맞을 수 있었다),
@@ -2563,7 +2594,7 @@
       el.bossBtns[i].className = 'bad';
       el.bossBtns.forEach(function (btn, bi) {
         btn.disabled = true;
-        if (cur.opts[bi].ok) {
+        if (bossReveal && cur.opts[bi].ok) {
           btn.className = 'reveal';
           btn.setAttribute('aria-label', '선택지 ' + (bi + 1) + ': ' + fmtOpt(cur.opts[bi].v) + ' (정답)');
         }
@@ -2572,7 +2603,7 @@
          흔들림·플래시·파편·피격음은 빔이 닿는 순간(updateBossFx)으로 미뤄
          '맞았다'는 감각과 빔 착탄이 같은 프레임에 온다. 병력 손실·시간은 종전 그대로 */
       SFX.play('miss');
-      showBossFeed(code, cur.q, o.v);
+      showBossFeed(code, cur.q, o.v, !bossReveal);
       syncHUD();
     }
   }
@@ -3150,8 +3181,8 @@
        점수는 등급의 상한을 정하고, 정답률이 그 등급을 넘지 못하면 한 단계씩
        내린다(캠페인 기준 92/82/68%와 같은 감각). */
     var byScore = mode === 'timeattack'
-      ? (score >= 4200 ? 'S' : score >= 3100 ? 'A' : score >= 2000 ? 'B' : 'C')
-      : (score >= 6200 ? 'S' : score >= 4400 ? 'A' : score >= 2800 ? 'B' : 'C');
+      ? (score >= 3200 ? 'S' : score >= 2400 ? 'A' : score >= 1600 ? 'B' : 'C')
+      : (score >= 4700 ? 'S' : score >= 3400 ? 'A' : score >= 2200 ? 'B' : 'C');
     var byAcc = acc >= 0.82 ? 'S' : acc >= 0.68 ? 'A' : acc >= 0.5 ? 'B' : 'C';
     var rank = { S: 0, A: 1, B: 2, C: 3 };
     return rank[byScore] >= rank[byAcc] ? byScore : byAcc;
@@ -3866,6 +3897,7 @@
   }
   /* D: 소멸 파편 색 — 사라지는 쪽이 유리했으면 청록, 불리했으면 붉게(본체와 동일 기준) */
   function vanishShardRgb(side) {
+    if (!S.answered) return NEUTRAL_RGB;
     return gateValOf(side, S.squad) >= gateValOf(1 - side, S.squad) ? GOOD_RGB : BAD_RGB;
   }
   function gateShootable(side) {
@@ -4482,18 +4514,20 @@
      갈렸는지 비교할 수 없었고, 배너 시간(6.8초)과 재도전 시작(3초)이 어긋나
      설명이 중간에 잘렸다. 내 답/정답을 수직선까지 나란히 놓고, 재도전
      시작(flowT 4.8초)과 배너 시간을 맞춘다. */
-  function showBossFeed(code, q, chosenVal) {
+  function showBossFeed(code, q, chosenVal, hintOnly) {
     var m = MISS[code] || { label: '계산 실수', note: '한 단계씩 다시 계산해 보세요.' };
     var hasPick = typeof chosenVal === 'number' && isFinite(chosenVal);
     el.feed.className = 'feed on';
     el.feed.innerHTML = FEED_X +
       '<div class="ft"><span class="tag">반격</span>' + m.label + '</div>' +
-      (hasPick
+      (hintOnly
+        ? '<div class="fq">' + bossExprHtml(q.q) + ' — 힌트만 줄게요. 같은 식으로 다시 도전해요</div>'
+        : hasPick
         ? '<div class="fq"><span class="fd-pick">내 답</span> <b>' + bossExprHtml(fmtOpt(chosenVal)) + '</b></div>' +
           '<div class="fq"><span class="fd-ans">정답</span> ' + bossExprHtml(q.q) + ' = <b>' + bossExprHtml(fmtOpt(q.a)) + '</b></div>'
         : '<div class="fq">' + bossExprHtml(q.q) + ' = <b>' + bossExprHtml(fmtOpt(q.a)) + '</b></div>' +
           '<div class="fq">식을 한 단계씩 다시 계산해 보세요</div>') +
-      '<p>' + m.note + '</p>' +
+      (hintOnly ? '<p>힌트 · <b>' + m.label + '</b>을(를) 확인해 보세요.</p>' : '<p>' + m.note + '</p>') +
       /* R3(실플레이): 배너용 작은 수직선(viewBox 320×52, 높이 30px 고정)은
          2열 그리드의 좁은 칸에 들어가며 실효 글자가 4~6px로 줄어 판독 불가였다
          (1280·1920·390·360 모두). 오답 카드와 같은 big 수직선(344×98)을 쓰고
@@ -5210,7 +5244,7 @@
        게이트 숫자를 보는 동안 피버가 언제 꺼지는지 알 수 없었다.
        막판 2초는 low로 색이 바뀌어 만료 예고가 된다(아크의 주황 전환과 동일 구간) */
     if (el.feverBadge && S.feverOn) {
-      setHudText(el.feverBadge, 'FEVER ×2 · ' + Math.max(0, S.feverT).toFixed(1) + 's');
+      setHudText(el.feverBadge, 'FEVER ×1.5 · ' + Math.max(0, S.feverT).toFixed(1) + 's');
       el.feverBadge.classList.toggle('low', S.feverT < 2.5);  /* 4회차: 막판 경고 앞당김 */
     }
     if (S.score !== hudScoreV) { hudScoreV = S.score; hudScoreTxt = S.score.toLocaleString(); }
@@ -8543,7 +8577,7 @@
       /* v120: resolve 구간에서는 소멸 중인 반대쪽만 — 선택한 쪽 거대 패널이 화면을 덮지 않게 */
       if (S.phase === 'resolve' && !(g.vanishT > 0)) continue;
       /* v103: 깨진 쪽도 옅은 프레임은 남겨 배지가 떠 있지 않게 (막은 사라진 상태) */
-      drawGate(sd, S.gateZ, occ === sd, sd === 0 ? lv >= rv : rv >= lv, t, g, pass);
+      drawGate(sd, S.gateZ, occ === sd, choice >= 0 ? (sd === 0 ? lv >= rv : rv >= lv) : null, t, g, pass);
     }
   }
 
@@ -8557,7 +8591,7 @@
       if (!g || g.gone) continue;   /* v103: 깨진 쪽 배지는 유지 / F: 소멸한 쪽 배지는 제거 */
       var better = sd === 0 ? lv >= rv : rv >= lv;
       /* v102: 양쪽 모두 같은 계산(gateHeaderRect)으로 — 항상 두 배지가 나란히 보인다 */
-      drawGateHeader(gateHeaderRect(sd), better ? GOOD_RGB : BAD_RGB, sd === occ, better, 1, 0);  /* v104: 강조도 동일 */
+      drawGateHeader(gateHeaderRect(sd), choice >= 0 ? (better ? GOOD_RGB : BAD_RGB) : NEUTRAL_RGB, sd === occ, choice >= 0 ? better : null, 1, 0);  /* v104: 강조도 동일 */
     }
   }
 
@@ -8597,7 +8631,7 @@
        알리고, 25% 하한 위치에 눈금을 그어 멈추는 지점을 미리 보여 준다 */
     var coreShielded = S.gateZ > GATE_CONFIRM_Z && !g.broken;
     ctx.fillStyle = coreShielded ? 'rgba(160,190,220,.98)'
-      : (better ? 'rgba(120,250,230,.98)' : 'rgba(255,118,138,.98)');
+      : (better === null ? 'rgba(170,190,255,.98)' : (better ? 'rgba(120,250,230,.98)' : 'rgba(255,118,138,.98)'));
     if (bw2 * hpR > 0.6) { rr(ctx, bx2, by2, bw2 * hpR, bh2, bh2 * 0.5); ctx.fill(); }
     if (coreShielded) {
       ctx.fillStyle = 'rgba(255,255,255,.9)';
@@ -8648,8 +8682,9 @@
     if (!S) return;
     if (showGate && S.round) {
       var lv = gateValOf(0, S.squad), rv = gateValOf(1, S.squad);
-      drawGateHpBar(0, lv >= rv);
-      drawGateHpBar(1, rv >= lv);
+      var hpChoice = gateChoiceSide();
+      drawGateHpBar(0, hpChoice >= 0 ? lv >= rv : null);
+      drawGateHpBar(1, hpChoice >= 0 ? rv >= lv : null);
     }
     /* 방벽 플레이트는 먼 것부터 — 가까운 플레이트가 먼 플레이트 위에 오게.
        C(10x r5): slice 복사 대신 풀 배열에 참조만 옮겨 정렬한다(순서 동일) */
@@ -8761,7 +8796,7 @@
     var A = L.a, B = L.b, topY = L.topY, w = L.b.x - A.x;
     if (w < 3) return;
     /* 유리한 쪽 = 청록 크리스탈 에너지 · 불리한 쪽 = 붉은 위험 장벽 */
-    var rgb = better ? GOOD_RGB : BAD_RGB;
+    var rgb = better === null ? NEUTRAL_RGB : (better ? GOOD_RGB : BAD_RGB);
     var pulse = 0.72 + 0.28 * Math.sin(t * 3 + side * 1.7);
     var emph = chosen ? 1 : 0.9;  /* v106: 반대쪽 패널 투명도 상향 — 뒤 적 가림 완화 */
     var fade = clamp((z - 235) / 140, 0, 1) * clamp((5200 - z) / 1600, 0.25, 1);
@@ -8796,8 +8831,8 @@
     var pulseQ = Math.round(pulse / 0.04) * 0.04;
     var gg = unitGrad('gateGlow|' + rgb + '|' + emph + '|' + pulseQ.toFixed(2), function () {
       var g2 = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-      g2.addColorStop(0, 'rgba(' + rgb + ',' + ((better ? 0.40 : 0.32) * emph * pulseQ).toFixed(3) + ')');  /* 5차 A: 붉은 접지 발광 .40→.32 */
-      g2.addColorStop(0.5, 'rgba(' + rgb + ',' + ((better ? 0.13 : 0.10) * emph).toFixed(3) + ')');
+      g2.addColorStop(0, 'rgba(' + rgb + ',' + ((better !== false ? 0.40 : 0.32) * emph * pulseQ).toFixed(3) + ')');  /* 5차 A: 붉은 접지 발광 .40→.32 */
+      g2.addColorStop(0.5, 'rgba(' + rgb + ',' + ((better !== false ? 0.13 : 0.10) * emph).toFixed(3) + ')');
       g2.addColorStop(1, 'rgba(' + rgb + ',0)');
       return g2;
     });
@@ -8825,10 +8860,10 @@
       /* 5차 A: 붉은 막만 한 단계 낮춘다(.30/.11/.07/.07→.24/.09/.055/.05).
          청록 기준(.30/.11/.07/.11)은 그대로 — 알파가 같아도 붉은 막은
          보라색 적·성운과 색상이 인접해 배경-적 경계가 먼저 녹는다. */
-      mg.addColorStop(0, 'rgba(' + rgb + ',' + ((better ? 0.30 : 0.24) * emph).toFixed(3) + ')');
-      mg.addColorStop(0.30, 'rgba(' + rgb + ',' + ((better ? 0.11 : 0.09) * emph).toFixed(3) + ')');
-      mg.addColorStop(0.85, 'rgba(' + rgb + ',' + ((better ? 0.07 : 0.055) * emph).toFixed(3) + ')');
-      mg.addColorStop(1, 'rgba(' + rgb + ',' + ((better ? 0.11 : 0.05) * emph).toFixed(3) + ')');  /* 3차 A: 청록 막 하부 .17→.11 — 적 몸통 높이 워시 완화 */
+      mg.addColorStop(0, 'rgba(' + rgb + ',' + ((better !== false ? 0.30 : 0.24) * emph).toFixed(3) + ')');
+      mg.addColorStop(0.30, 'rgba(' + rgb + ',' + ((better !== false ? 0.11 : 0.09) * emph).toFixed(3) + ')');
+      mg.addColorStop(0.85, 'rgba(' + rgb + ',' + ((better !== false ? 0.07 : 0.055) * emph).toFixed(3) + ')');
+      mg.addColorStop(1, 'rgba(' + rgb + ',' + ((better !== false ? 0.11 : 0.05) * emph).toFixed(3) + ')');  /* 3차 A: 청록 막 하부 .17→.11 — 적 몸통 높이 워시 완화 */
       ugCache[mgKey] = mg;
     }
     ctx.save();
@@ -8877,7 +8912,7 @@
     ctx.stroke();
 
     /* ── 결에 따른 질감: 크리스탈 패싯 vs 위험 빗금·가시 ── */
-    drawGateSkin(L, A, B, topY, A.y - topY, rgb, !!better, emph, t);
+    drawGateSkin(L, A, B, topY, A.y - topY, rgb, better, emph, t);
     } else {
     /* ── [front] 유리 베일 한 층 — 뒤쪽 개체 위에 남는 유일한 워시.
        청록 .14→.06 / 붉은 .065→.03 수직 그라데이션이라 색감·깊이 단서는
@@ -8893,8 +8928,8 @@
     var vg = ugCacheV[veilKey];
     if (!vg) {
       vg = ctx.createLinearGradient(0, 0, 0, 1);
-      vg.addColorStop(0, 'rgba(' + rgb + ',' + ((better ? 0.14 : 0.065) * emph).toFixed(3) + ')');
-      vg.addColorStop(1, 'rgba(' + rgb + ',' + ((better ? 0.06 : 0.03) * emph).toFixed(3) + ')');
+      vg.addColorStop(0, 'rgba(' + rgb + ',' + ((better !== false ? 0.14 : 0.065) * emph).toFixed(3) + ')');
+      vg.addColorStop(1, 'rgba(' + rgb + ',' + ((better !== false ? 0.06 : 0.03) * emph).toFixed(3) + ')');
       ugCacheV[veilKey] = vg;
     }
     ctx.save();
@@ -9066,7 +9101,7 @@
         var tw = 0.5 + 0.5 * Math.sin(t * 4 + s * 2.1);
         glowOrb(sx, sy, Math.max(2.5, w * 0.028) * (0.6 + tw), '220,255,255', 0.4 * tw * emph);
       }
-    } else {
+    } else if (good === false) {
       /* 위험 바탕 + 빗금 */
       /* G(성능): 단위 그라데이션 캐시 (G6 좋은 게이트 쪽과 같은 방식) */
       var ugS = drawGateSkin._ug || (drawGateSkin._ug = {});
@@ -9106,7 +9141,9 @@
       ctx.restore();
     }
     /* 안쪽 액자 — 벽의 윤곽을 한 번 더 */
-    ctx.strokeStyle = good
+    ctx.strokeStyle = good === null
+      ? 'rgba(' + rgb + ',' + (0.58 * emph).toFixed(3) + ')'
+      : good === true
       ? 'rgba(225,255,252,' + (0.62 * emph).toFixed(3) + ')'
       : 'rgba(255,190,198,' + (0.55 * emph).toFixed(3) + ')';
     ctx.lineWidth = Math.max(1.2, w * 0.010);
@@ -9114,7 +9151,7 @@
     ctx.stroke();
     ctx.restore();
     /* 가시 실루엣 — 위/아래 가장자리 */
-    if (!good && w > 20) {
+    if (good === false && w > 20) {
       var spike = Math.max(4, w * 0.055);
       var cnt = Math.max(4, Math.round(w / (spike * 1.7)));
       for (var k = 0; k < cnt; k++) {
@@ -14210,7 +14247,9 @@
   }
 
   /* 개발·검증용 최소 핸들 (게임 동작에는 관여하지 않음) */
-  global.PickleUnit2 = {
+  var devHandle = false;
+  try { devHandle = /[?&]dev=1/.test(window.location.search) || /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname); } catch (e) {}
+  if (devHandle) global.PickleUnit2 = {
     state: function () { return S; },
     geom: function () { return G; },
     data: D,

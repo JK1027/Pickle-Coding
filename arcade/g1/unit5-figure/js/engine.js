@@ -467,7 +467,7 @@
        그대로 남기지 않게, 스테이지 시작 시점의 값을 찍어 둔다 */
     if (mode === 'campaign' && run) run.stageBase = { maxCombo: run.maxCombo || 0, repairs: run.repairs || 0 };
     var pool0 = missionPool();
-    if (pool0.length) S.queue = mode === 'campaign' ? [pool0[0]].concat(shuffle(pool0.slice(1))) : shuffle(pool0);
+    if (pool0.length) S.queue = shuffle(pool0);
     layout();
     show('play');
     syncHud(); syncSide();
@@ -514,6 +514,48 @@
     return Math.max(easyK() ? 7 : 4.2, base * (mode === 'endless' ? Math.max(easyK() ? 0.72 : 0.60, 1 - elapsed / 190) : 0.9) - Math.min(1.8, S.kills * (easyK() ? 0.035 : 0.07)));
   }
 
+
+  /* 같은 문항을 숫자·순서만 바꾼 변형으로 다시 낸다(암기 방지·약점 재출제) */
+  function variantOf(m) {
+    var out = Object.assign({}, m, { _retry: true });
+    if (m.scene) out.scene = Object.assign({}, m.scene);
+    if (m.scene && m.scene.t === 'triangle' && Array.isArray(m.scene.lens) &&
+        m.scene.lens.every(function (v) { return typeof v === 'number'; })) {
+      var f = [0.5, 2, 3][Math.floor(Math.random() * 3)];
+      var lens = shuffle(m.scene.lens.map(function (v) { return v * f; }));
+      out.scene.lens = lens;
+      out.ask = '세 막대 <b>' + lens.join(', ') + '</b>로 삼각형이 만들어지는가?';
+    } else if (m.scene && m.scene.t === 'congruence' && Array.isArray(m.scene.lens) && m.scene.lens.length) {
+      var f2 = [0.5, 2][Math.floor(Math.random() * 2)];
+      out.scene.lens = m.scene.lens.map(function (v) { return v * f2; });
+      out.ask = m.ask.replace(/(\d+(?:\.\d+)?)(°)?/g, function (all, n, deg) {
+        return deg ? all : String(parseFloat(n) * f2);
+      });
+    }
+    return out;
+  }
+  function requeueVariant(m) {
+    if (!S || m._retry) return;
+    var at = Math.min(S.queue.length, 2 + Math.floor(Math.random() * 2));
+    S.queue.splice(at, 0, variantOf(m));
+  }
+  function constructNeed(m) {
+    return (m.kind === 'pick' && m.scene && (m.scene.t === 'triangle' || m.scene.t === 'congruence')) ? 3 : 0;
+  }
+  function advanceConstruct() {
+    var mis = S && S.mis;
+    if (!mis || !mis.construct || mis.construct.step >= mis.construct.need || mis.res) return false;
+    mis.construct.step++;
+    SFX.play('lock');
+    ringCenter(0.35, '#7fe3c4');
+    var steps = mis.scene.t === 'triangle'
+      ? ['가장 긴 막대를 짚었어요', '나머지 두 막대의 합을 떠올려요', '두 길이를 비교해 판정하세요']
+      : ['같은 눈금끼리 짚었어요', '같은 호끼리 짚었어요', '끼인각인지 확인해 판정하세요'];
+    renderFeed('good', '작도 확인 ' + mis.construct.step + '/' + mis.construct.need, steps[mis.construct.step - 1]);
+    renderChips();
+    return true;
+  }
+
   function nextMission() {
     if (!S || S.phase !== 'run') return;
     if (S.queue.length === 0) S.queue = mode === 'campaign' ? shuffle(curStage().missions.slice()) : shuffle(missionPool());
@@ -529,14 +571,19 @@
       m: m, kind: m.kind, code: m.code || null,
       lockMax: clockFor(), lockT: 0,
       crystals: [], opts: [], scene: m.scene || null,
-      res: false, wrong: false, chosen: -1, snapped: -1
+      res: false, wrong: false, chosen: -1, snapped: -1, tries: 0, timeouts: 0,
+      construct: constructNeed(m) ? { step: 0, need: constructNeed(m) } : null
     };
     mis.lockT = mis.lockMax;
 
     if (m.kind === 'aim') {
-      mis.crystals = (m.crystals || []).map(function (c, i) {
-        return { a: c.a, r: c.r, code: c.code, i: i, hit: false };
-      });
+      /* 정답이 항상 첫 번째·청록·가장 멀던 패턴 제거: 순서·색·거리·위상을 문항마다 섞고
+         거리는 한 문항 안에서는 모두 같게 둔다 */
+      var commonR = 0.58 + Math.random() * 0.18;
+      var roses = shuffle((m.crystals || []).map(function (_, i) { return i % 2 === 1; }));
+      mis.crystals = shuffle((m.crystals || []).map(function (c, i) {
+        return { a: c.a, r: commonR, code: c.code, i: i, hit: false, rose: roses[i], phase: Math.random() * 6.28 };
+      }));
     } else {
       mis.opts = shuffle((m.opts || []).map(function (o, i) { return { t: o.t, ok: !!o.ok, code: o.code || null, i: i }; }));
     }
@@ -585,13 +632,16 @@
     S.shake = Math.max(S.shake, c ? 3 : 2);
     if (!c) {
       S.whiffs++;
+      S.combo = 0;
+      S.score = Math.max(0, S.score - 20);
       SFX.play('whiff');
-      addText(S.aim, 0.55, '빗나감', '#7d8da6', 12);
+      addText(S.aim, 0.55, '빗나감 −20', '#7d8da6', 12);
       if (S.whiffs >= 2) {
-        var sol = null;
-        for (var i = 0; i < mis.crystals.length; i++) if (mis.crystals[i].code === null) sol = mis.crystals[i];
-        if (sol) S.hint = { a: sol.a, t: 2.4 };
+        /* 정답 방향은 알려 주지 않는다 — 관계의 자리만 다시 보게 한다 */
+        renderFeed('bad', '빈 곳을 쐈어요', '빛나는 각과 질문한 관계(맞꼭지각·동위각·엇각)의 자리를 다시 확인하세요.');
       }
+      if (S.whiffs >= 3) { S.whiffs = 0; loseEnergy(); }
+      syncHud();
       return;
     }
     if (c.code === null) {
@@ -605,7 +655,11 @@
     if (!S || S.phase !== 'run' || !S.mis || S.mis.kind !== 'pick' || S.mis.res) return;
     var mis = S.mis;
     var o = mis.opts[i];
-    if (!o) return;
+    if (!o || o.disabled) return;
+    if (mis.construct && mis.construct.step < mis.construct.need) {
+      renderFeed('bad', '먼저 작도 확인', '작도대를 탭해 표시를 세 번 짚은 뒤 칩을 고르세요. (키보드 C)');
+      return;
+    }
     mis.chosen = i;
     SFX.play('lock');
     if (o.ok) resolve(true, null, null, o);
@@ -628,7 +682,7 @@
       S.kills++;
       var speed = clamp(mis.lockT / mis.lockMax, 0, 1);
       var mult = 1 + Math.min(S.combo, 5) * 0.15;
-      if (S.feverT > 0) mult *= 2;
+      if (S.feverT > 0) mult *= 1.5;
       var gain = Math.round((110 + 70 * speed) * mult);
       S.score += gain;
 
@@ -648,7 +702,7 @@
         ringCenter(0.4, '#ffd166');
       }
       S.shake = 5; S.flash = 0.16; S.flashColor = '#c9ffef';
-      if (S.combo > 0 && S.combo % 3 === 0) triggerFever();
+      if (S.combo > 0 && S.combo % 5 === 0) triggerFever();
       else if (S.combo >= 2) comboPop(S.combo + ' COMBO!');
       if (S.combo > 0 && S.combo % 5 === 0) SFX.play('milestone', { combo: S.combo });
       renderFeed('good', goodTitle(mis, crystal), goodNote(mis, crystal));
@@ -675,7 +729,28 @@
       return;
     }
 
-    /* 오답 */
+    /* 오답 — 첫 오답은 정답을 공개하지 않고 한 번 더 기회를 준다 */
+    mis.tries++;
+    if (mis.tries < 2) {
+      mis.res = false; mis.wrong = true;
+      if (code) {
+        run.misses[code] = (run.misses[code] || 0) + 1;
+        S.stageStats.misses[code] = (S.stageStats.misses[code] || 0) + 1;
+      }
+      S.combo = 0; document.body.classList.remove('fever'); S.feverT = 0;
+      S.shake = 9; S.flash = 0.3; S.flashColor = '#ff8fa3';
+      if (crystal) { crystal.hit = true; shatter(crystal, false); }
+      if (opt) opt.disabled = true;
+      if (S.boss) S.boss.shield = Math.min(S.boss.maxShield, S.boss.shield + 1);
+      SFX.play('wrong');
+      var info1 = D.codes[code] || { label: '오답', note: '다시 확인해 보세요.' };
+      renderFeed('bad', info1.label + ' — 한 번 더', info1.note);
+      mis.lockT = Math.max(mis.lockT, mis.lockMax * 0.45);
+      renderChips();
+      loseEnergy();
+      syncHud(); syncSide();
+      return;
+    }
     mis.wrong = true;
     if (code) {
       run.misses[code] = (run.misses[code] || 0) + 1;
@@ -697,23 +772,34 @@
     var info = D.codes[code] || { label: code || '오답', note: '다시 한 번 확인해 보세요.' };
     renderFeed('bad', info.label, info.note);
     renderChips(true);
+    requeueVariant(mis.m);
+    if (S.boss) S.boss.shield = Math.min(S.boss.maxShield, S.boss.shield + 1);
     loseEnergy();
     if (!S || screen !== 'play') return;
-    S.gap = easyK() ? 3.6 : 3.2;
+    S.gap = mode === 'timeattack' ? 1.1 : (easyK() ? 3.6 : 3.2);
     syncHud(); syncSide(); setPrompt();
   }
 
   function loseEnergy() {
     if (!S) return;
     if (mode === 'timeattack') {
-      S.timeLeft = Math.max(0, S.timeLeft - (easyK() ? 2 : 3));
-      if (S.timeLeft <= 0) { endRun(); return; }
+      /* 피드백을 읽는 gap 동안에도 60초가 흐르므로 추가 차감은 이중 처벌 — 하지 않는다 */
       return;
     }
     S.energy--;
     S.hpFx = 1;          /* syncHud 가 방금 잃은 하트에 lost 애니메이션을 붙인다 */
     if (S.energy <= 0) {
       if (mode === 'endless') { endRun(); return; }
+      if ((run.repairs || 0) >= 2) {
+        /* 수리 무제한 제거: 세 번째 붕괴는 스테이지 재시작(점수 일부 차감) */
+        toast('작도대 붕괴! 이 스테이지를 처음부터 다시 시작해요 (−300점)');
+        run.carry = Math.max(0, S.score - 300);
+        run.repairs = 0;
+        var idx = S.stageIdx;
+        setTimeout(function () { if (screen === 'play') startStage(idx); }, 650);
+        S.phase = 'clear';
+        return;
+      }
       S.energy = 3;
       S.score = Math.max(0, S.score - 100);
       if (run) run.repairs = (run.repairs || 0) + 1;
@@ -726,6 +812,16 @@
   function timeout() {
     var mis = S.mis;
     if (!mis || mis.res) return;
+    mis.timeouts++;
+    if (mis.timeouts < 2 && mode !== 'timeattack') {
+      run.misses['timeout'] = (run.misses['timeout'] || 0) + 1;
+      S.combo = 0; S.feverT = 0;
+      renderFeed('bad', '시간 초과 — 한 번 더', '정답은 아직 공개하지 않아요. 관계의 자리를 먼저 정하고 다시 조준·판정하세요.');
+      mis.lockT = mis.lockMax * 0.55;
+      loseEnergy();
+      syncHud(); syncSide();
+      return;
+    }
     var sol = null;
     if (mis.kind === 'pick') {
       for (var i = 0; i < mis.opts.length; i++) if (mis.opts[i].ok) sol = mis.opts[i];
@@ -745,9 +841,10 @@
       for (var k = 0; k < mis.opts.length; k++) if (mis.opts[k].ok) mis.reveal = k;
       renderChips(true);
     }
+    requeueVariant(mis.m);
     loseEnergy();
     if (!S || screen !== 'play') return;
-    S.gap = easyK() ? 3.6 : 3.2;
+    S.gap = mode === 'timeattack' ? 1.1 : (easyK() ? 3.6 : 3.2);
     syncHud(); syncSide(); setPrompt();
   }
 
@@ -840,7 +937,7 @@
   function triggerFever() {
     S.feverT = 6.5;
     document.body.classList.add('fever');
-    comboPop('FEVER ×2!');
+    comboPop('FEVER ×1.5!');
     SFX.play('fever');
     for (var i = 0; i < 3; i++) ringCenter(0.3 + i * 0.3, '#ffd166');
   }
@@ -968,8 +1065,8 @@
     var angleRows;
     if (st.id === 's3') angleRows = [['동위각', '같은 쪽 같은 위치'], ['엇각', '반대쪽 안쪽'], ['평행 조건', '동위각이 같으면'], ['평행하지 않으면', '동위각 다름']];
     else if (st.id === 's2') angleRows = [['맞꼭지각', '마주 보는 각'], ['이웃각', '합이 180°'], ['예각', '< 90°'], ['둔각', '90° ~ 180°']];
-    else if (st.id === 's4') angleRows = [['삼각형 조건', '긴 변 < 합'], ['3, 4, 5', '3+4 > 5 → 됨'], ['1, 2, 3', '1+2 = 3 → 안 됨'], ['컴퍼스', '길이를 옮김']];
-    else if (st.id === 's5') angleRows = [['SSS', '세 변'], ['SAS', '두 변 + 끼인각'], ['ASA', '한 변 + 양 끝각'], ['SSA', '합동 아님']];
+    else if (st.id === 's4') angleRows = [['삼각형 조건', '긴 변 < 합'], ['예) 2, 3, 4', '2+3 > 4 → 됨'], ['예) 2, 2, 5', '2+2 < 5 → 안 됨'], ['컴퍼스', '길이를 옮김']];
+    else if (st.id === 's5') angleRows = [['대응', '같은 표시끼리'], ['끼인각', '두 변 사이인지 확인'], ['뒤집기', 'A↔E · B↔D · C↔F']];
     else angleRows = [['직선 AB', '양쪽으로 끝없이'], ['반직선 AB', 'A → B 방향'], ['선분 AB', 'A와 B 사이'], ['점', '크기가 없음']];
     el.side_angle.innerHTML = angleRows.map(function (g) {
       return '<div class="pk-f"><span>' + esc(g[0]) + '</span><b>' + esc(g[1]) + '</b></div>';
@@ -1031,7 +1128,9 @@
         if (mis.chosen === i) cls += o.ok ? ' ok' : ' bad';
         if (o.ok) cls += ' right';
       }
-      html += '<button type="button" class="' + cls + '" data-i="' + i + '"' + (done ? ' disabled' : '') + '>' +
+      if (o.disabled) cls += ' bad';
+      var locked = done || o.disabled || (mis.construct && mis.construct.step < mis.construct.need);
+      html += '<button type="button" class="' + cls + '" data-i="' + i + '"' + (locked ? ' disabled' : '') + '>' +
         '<b>' + (i + 1) + '</b><span>' + esc(o.t) + '</span></button>';
     }
     el.chips.innerHTML = html;
@@ -1057,6 +1156,17 @@
       if (S.hint.t <= 0) S.hint = null;
     }
     if (S.demo && S.demo.t < 1) S.demo.t = Math.min(1, S.demo.t + dt * 2.1);
+    /* 보스 패턴: 코어가 줄수록 반격이 잦아지고, 반격은 남은 판정 시간을 깎는다 */
+    if (S.boss && S.grace <= 0 && S.mis && !S.mis.res) {
+      S.boss.t += dt;
+      var atkEvery = S.boss.cores >= 3 ? 14 : (S.boss.cores === 2 ? 11 : 8);
+      if (S.boss.t >= atkEvery) {
+        S.boss.t = 0; S.boss.flash = 0.7; S.shake = Math.max(S.shake, 10);
+        S.mis.lockT = Math.max(0.5, S.mis.lockT - 2);
+        toast('기하 골렘 반격! 판정 시간 −2초');
+        SFX.play('hurt');
+      }
+    }
     /* 타이머 — 60초 타임어택은 벽시계(rd)로 고정한다.
        게임 dt는 0.05에서 잘려 프레임이 느리면 60초가 그만큼 늘어지던 문제를 막고,
        일시정지처럼 update가 멈춘 동안에는 흐르지 않는다. 시작 배너가 걷힐
@@ -1152,7 +1262,7 @@
         var c = mis.crystals[i];
         if (c.hit) continue;
         var p = ptOf(c.a, c.r);
-        var bob = Math.sin(S.t * 2.4 + i * 1.3) * G.R * 0.012;
+        var bob = Math.sin(S.t * 2.4 + (c.phase || 0)) * G.R * 0.012;
         /* 받침 링 */
         ctx.save();
         ctx.beginPath();
@@ -1163,9 +1273,9 @@
         ctx.lineWidth = 1.6;
         ctx.stroke();
         ctx.restore();
-        A.drawCrystal(ctx, G, p[0], p[1] + bob / G.R, G.R * 0.30, { rose: i % 2 === 1 });
+        A.drawCrystal(ctx, G, p[0], p[1] + bob / G.R, G.R * 0.30, { rose: !!c.rose });
         /* 반짝임 */
-        var sp = Math.sin(S.t * 2.6 + i * 2.1);
+        var sp = Math.sin(S.t * 2.6 + (c.phase || 0) * 1.7);
         if (sp > 0.55) {
           var cxp = A.wx(G, p[0]) + G.R * 0.075, cyp = A.wy(G, p[1]) + bob - G.R * 0.10;
           var sl = Math.max(3, G.R * 0.030) * (sp - 0.55) / 0.45;
@@ -1211,7 +1321,9 @@
     A.roundRect(ctx, G.px, G.py, G.pw, G.ph, Math.min(G.pw, G.ph) * 0.09);
     ctx.clip();
     var fs = Math.max(10.5, Math.min(15, G.R * 0.062));
-    var txt = '도구 칩에서 고르세요';
+    var txt = (S.mis.construct && S.mis.construct.step < S.mis.construct.need)
+      ? '작도대를 탭해 표시 확인 ' + S.mis.construct.step + '/' + S.mis.construct.need
+      : '도구 칩에서 고르세요';
     ctx.font = '900 ' + fs.toFixed(1) + 'px ' + SANS;
     var tw = ctx.measureText(txt).width;
     var bw = tw + fs * 2.0, bh = fs * 1.9;
@@ -1789,8 +1901,8 @@
       if (e.pointerId !== undefined && e.pointerId !== S.dragId) return;
       S.drag = false; S.dragId = null;
       if (S.moved < 12 && screen === 'play' && S.phase === 'run') {
-        setAim(pointerAngle(e), true);
-        fire();
+        if (S.mis && S.mis.kind === 'pick') advanceConstruct();
+        else { setAim(pointerAngle(e), true); fire(); }
       }
     }
     wrap.addEventListener('pointerup', endPointer);
@@ -1887,7 +1999,9 @@
         if (e.repeat) return;
         if (Date.now() - navAt < 420) return;   /* 판 시작 직후 Enter 연타로 인한 오발사 차단 */
         if (S.mis && S.mis.kind === 'aim') fire();
+        else if (S.mis && S.mis.kind === 'pick') advanceConstruct();
       }
+      else if (k === 'c') { if (!e.repeat) advanceConstruct(); }
       else if (/^[1-9]$/.test(k)) {
         if (e.repeat) return;
         var n = parseInt(k, 10) - 1;
@@ -2058,8 +2172,10 @@
     sizeTitle();
     requestAnimationFrame(frame);
 
-    /* 테스트·검수용 디버그 API */
-    window.PickleUnit5 = {
+    /* 테스트·검수용 디버그 API — 배포본에서는 ?dev=1 또는 localhost에서만 연다 */
+    var devOn = false;
+    try { devOn = new URLSearchParams(window.location.search).get('dev') === '1' || /^(localhost|127\.)/.test(window.location.hostname); } catch (e) {}
+    if (devOn) window.PickleUnit5 = {
       start: function (m, idx) { SFX.unlock(); newRun(m || 'campaign', idx || 0); },
       intro: openIntro,
       state: function () {

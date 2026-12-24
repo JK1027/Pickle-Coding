@@ -204,7 +204,7 @@
     var msg = String((e && e.message) || e);
     if (msg === lastErrMsg) return;
     lastErrMsg = msg;
-    try { if (window.__errs) window.__errs.push(msg); } catch (e2) {}
+    
     try { if (window.console && console.error) console.error(e); } catch (e3) {}
   }
   /* 파티클 상한을 '쌓인 뒤 update에서 자르기'가 아니라 넣는 순간에 건다 —
@@ -508,32 +508,6 @@
     var lv = 1;
     SHOP_LEVELS.forEach(function (l) { if (coins >= l.need) lv = l.lv; });
     return lv;
-  }
-  function shopInfo() { return SHOP_LEVELS[clamp((S && S.shop ? S.shop.level : 1), 1, 5) - 1]; }
-  /* 인내심(팁) 기준 시간 — 유형별 '손쓸 수 있는 시간'에 맞춘 분모.
-     4회차 A 시뮬레이션에서 유형별 평균 팁이 pick 12.7·merge 7.1·scale 12.4로
-     merge만 systematically 굶고 있었다(쌍 수와 무관한 20초 고정 탓에 3쌍
-     문제는 팁이 사실상 0, 1쌍은 확정). 분모를 실제 작업량에 비례시켰다.
-     · pick : 횡단 시간(1/f)의 1.05배(예전 1.25배 — 주문서는 칩이 오는
-       동안 이미 읽으므로 팁이 과하게 확정이었다). 조정 뒤 평균 팁 12.0.
-     · merge: 13+7×쌍 (1쌍 20초·2쌍 27초·3쌍 34초). 평균 팁 7.1→9.3.
-     · scale: 17+6×단계 (1단계 23초·2단계 29초·3단계 35초). 예전
-       24+7×단계는 1단계 풀이 4초에도 팁 16이 확정이었다. 평균 12.4→10.8.
-     제한시간(탈락 판정)은 아래 startRound가 따로 넉넉히 둔다.
-     pickSpeedFrac는 아래 벨트 곡선과 같은 식을 공유한다(함수 선언 호이스팅). */
-  function patienceLimit() {
-    if (!R) return 20;
-    var base;
-    if (R.d.k === 'pick') base = clamp(1.05 / pickSpeedFrac(), 4.5, 11);
-    else if (R.d.k === 'scale') base = 17 + R.d.steps.length * 6;
-    else base = 13 + (R.d.pairs ? R.d.pairs.length : 2) * 7; /* merge */
-    /* 영역 C(r5): 벨트가 없는 merge는 두 모드에서 아무 압력이 없었다.
-       타임어택은 인내심이 18% 빨리 닳아 팁·빠른 서빙이 속도 승부가 되고,
-       무한은 웨이브가 오를수록 조금씩 조여 생존 압박이 콘텐츠와 함께 온다.
-       하한을 둬 후반 웨이브에서도 팁이 구조적으로 0이 되지는 않는다. */
-    if (mode === 'timeattack') return base * 0.82;
-    if (mode === 'endless') return base * Math.max(0.72, 1 - (endlessWave() - 1) * 0.045);
-    return base;
   }
   /* 인내심 시계 — 멈춤 구간을 뺀 '손쓸 수 있었던 시간'만 센다 */
   function patienceElapsed() { return R ? (R.pT || 0) : 0; }
@@ -965,12 +939,13 @@
 
   var view = { w: 360, h: 640, dpr: 1, tall: true, fill: false };
   /* 검수용 — ?qa=freeze 로 벨트와 라운드 타이머를 멈춘다 (학생 화면에서는 영향 없음) */
-  var QA_FREEZE = /[?&]qa=freeze/.test(location.search);
-  var QA_SLOW = /[?&]qa=slow/.test(location.search);
-  var QA_AUTO = /[?&]qaAuto=1/.test(location.search);
+  var QA_OK = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || location.protocol === 'file:';
+  var QA_FREEZE = QA_OK && /[?&]qa=freeze/.test(location.search);
+  var QA_SLOW = QA_OK && /[?&]qa=slow/.test(location.search);
+  var QA_AUTO = QA_OK && /[?&]qaAuto=1/.test(location.search);
   var QA_STAGE = (function () {
     var m = /[?&]stage=(\d+)/.exec(location.search);
-    return m ? Math.max(0, Math.min(STG().length - 1, parseInt(m[1], 10) - 1)) : 2;
+    return (QA_OK && m) ? Math.max(0, Math.min(STG().length - 1, parseInt(m[1], 10) - 1)) : 2;
   })();
 
   /* --------------------------------------------------------------- 화면 전환 */
@@ -1658,14 +1633,19 @@
     var vals = wrongValues(chosen, correct);
     var diff = wrongDiff(vals.chosen, vals.correct);
     var timedOut = /^시간 초과/.test(chosen || '');
+    var hintKey = R && R.d ? R.d.k + ':' + (R.step || 0) + ':' + ((R.tokens || []).filter(function(t){return t.state!=='gone';}).length) : '';
+    if (R && R.hintKey !== hintKey) { R.hintKey = hintKey; R.hintWrong = 0; }
+    if (R && !timedOut && !resumeFn) R.hintWrong = (R.hintWrong || 0) + 1;
+    var reveal = timedOut || !!resumeFn || !R || (R.hintWrong || 0) >= 2;
+    if (R) R.revealed = reveal;
     /* 반복은 시도 횟수가 아니라 '걸린 주문 수'로 말한다 — 한 주문에서
        같은 칩을 세 번 고른 것과 세 주문에서 반복한 것은 다른 신호다.
        시간 초과는 개념 실수가 아니므로 반복 배지를 붙이지 않는다. */
     var repeatOrders = (!timedOut && run && run.missOrders && run.missOrders[code]) || 0;
     var repeatThis = (!timedOut && R && R.missCodes && R.missCodes[code]) || 0;
-    if (el.wrong_title) el.wrong_title.textContent = timedOut
+    if (el.wrong_title) el.wrong_title.textContent = !reveal ? '힌트를 보고 다시 해보세요' : (timedOut
       ? '시간이 다 됐어요, 정답을 확인해요'
-      : (repeatOrders >= 3 || repeatThis >= 3 ? '같은 실수가 반복돼요, 천천히 봐요' : '아쉬워요, 여기서 짚고 가요');
+      : (repeatOrders >= 3 || repeatThis >= 3 ? '같은 실수가 반복돼요, 천천히 봐요' : '아쉬워요, 여기서 짚고 가요'));
     if (el.wrong_repeat) {
       var repTxt = '';
       if (repeatOrders >= 2) {
@@ -1686,14 +1666,15 @@
     /* 합치기 오답은 '틀린 짝'과 '최종 정리 식'을 글자 단위로 비교하는 것이 아니라
        짝 자체가 틀린 것 — 글자 색칠(달라진 부분)은 빼고 값만 보여 준다 */
     var mergeWrong = !!(timedOut === false && R && R.d && R.d.k === 'merge');
-    el.wrong_chosen.innerHTML = (mergeWrong ? esc(vals.chosen) : diff.aHtml) || '—';
+    el.wrong_chosen.innerHTML = (!reveal || mergeWrong ? esc(vals.chosen) : diff.aHtml) || '—';
     el.wrong_chosen.className = wrongValClass(vals.chosen);
-    el.wrong_correct.innerHTML = (mergeWrong ? esc(vals.correct) : diff.bHtml) || '—';
+    if (el.wrong_row_good) el.wrong_row_good.hidden = !reveal;
+    el.wrong_correct.innerHTML = reveal ? ((mergeWrong ? esc(vals.correct) : diff.bHtml) || '—') : '—';
     el.wrong_correct.className = wrongValClass(vals.correct);
     if (el.wrong_chosen_sub) el.wrong_chosen_sub.textContent = vals.chosenSub || '';
-    if (el.wrong_correct_sub) el.wrong_correct_sub.textContent = vals.correctSub || '';
+    if (el.wrong_correct_sub) el.wrong_correct_sub.textContent = reveal ? (vals.correctSub || '') : '';
     if (el.wrong_row_bad) el.wrong_row_bad.setAttribute('aria-label', vals.chosenLab + ': ' + vals.chosen);
-    if (el.wrong_row_good) el.wrong_row_good.setAttribute('aria-label', '정답: ' + vals.correct);
+    if (el.wrong_row_good) el.wrong_row_good.setAttribute('aria-label', reveal ? '정답: ' + vals.correct : '정답 숨김');
     if (el.wrong_diff_hint) {
       /* 합치기 오답은 '정답 식'과 글자 차이를 비교하는 문제가 아니라 짝이 틀린 것이라
          '그 부분만 바꿔 보세요'가 맞지 않는다 — 붙일 짝을 다시 고르라고 안내한다 */
@@ -1705,12 +1686,12 @@
     /* 시간 초과 카드에 대표 오개념 이름을 붙이면 '그 개념을 틀렸다'로 읽힌다 */
     el.wrong_code.textContent = timedOut ? '시간 안에 못 골랐어요' : ci.label;
     var pt = wrongParts(code, chosen, correct, noteOverride);
-    el.wrong_note.textContent = pt.why;
-    if (el.wrong_extra) { el.wrong_extra.hidden = !pt.extra; el.wrong_extra.textContent = pt.extra; }
+    el.wrong_note.textContent = reveal ? pt.why : (ci.note || '규칙을 다시 떠올려 보세요.');
+    if (el.wrong_extra) { el.wrong_extra.hidden = !reveal || !pt.extra; el.wrong_extra.textContent = reveal ? pt.extra : ''; }
     if (el.wrong_rule) { el.wrong_rule.hidden = !pt.rule; el.wrong_rule.textContent = pt.rule; }
     if (el.wrong_next) {
       el.wrong_next.hidden = false;
-      el.wrong_next.textContent = wrongNextText(chosen, correct, resumeFn);
+      el.wrong_next.textContent = reveal ? wrongNextText(chosen, correct, resumeFn) : '정답은 아직 숨겨둘게요 — 힌트를 보고 한 번 더 해보세요.';
     }
     if (el.wrong_meta) { el.wrong_meta.hidden = !pt.penalty; el.wrong_meta.textContent = pt.penalty; }
     /* 작은 피드백 배지와 겹치지 않게 지운다 */
@@ -2030,8 +2011,8 @@
       beltY: belt.y,
       oven: oven,
       chef: chef,
-      chipH: clamp(H * (view.tall ? 0.070 : 0.088), 36, 74),
-      tokenH: clamp(H * (view.tall ? 0.082 : 0.094), 40, 76)
+      chipH: clamp(H * (view.tall ? 0.070 : 0.088), 44, 74),
+      tokenH: clamp(H * (view.tall ? 0.082 : 0.094), 48, 76)
     };
     g.chipH = Math.min(g.chipH, W * 0.20);
     g.tokenH = Math.min(g.tokenH, W * 0.21);
@@ -2059,7 +2040,7 @@
   /* 주문이 원래 어느 스테이지 것인가 — 무한·타임어택은 전 단원 풀을 섞으므로
      S.stageIdx(-1)로는 약점을 스테이지에 붙일 수 없다. 라운드 객체는
      data.js 원본 참조 그대로라 동일성으로 찾을 수 있다. */
-  function roundStageIdx(rd) {
+  function roundStageIdx(rd) { if (rd && rd._stage != null) return rd._stage;
     if (S && S.stageIdx >= 0) return S.stageIdx;
     if (!rd) return -1;
     for (var i = 0; i < STG().length; i++) {
@@ -2293,12 +2274,14 @@
     }
   }
 
+  function campaignDeck(rounds){var a=rounds.slice();if(a.length<4)return a;var head=a.slice(0,1),rest=a.slice(1);for(var i=0;i<rest.length;i+=3){var blk=rest.slice(i,i+3);shuffle(blk);rest.splice.apply(rest,[i,blk.length].concat(blk));}return head.concat(rest);}
+  function scheduleVariant(code){ if(!S||S.mode==='timeattack'||!R||R.d._variant)return; if((S.variantCount||0)>=3)return; var pool=[]; STG().forEach(function(st,si){st.rounds.forEach(function(rd){if(rd.code===code&&rd!==R.d)pool.push({rd:rd,si:si});});}); if(!pool.length)return; var pickV=pool[Math.floor(Math.random()*pool.length)]; var v=Object.assign({},pickV.rd,{_variant:1,_code:code,_stage:pickV.si}); S.variantCount=(S.variantCount||0)+1; S.rounds.splice(Math.min(S.rounds.length,S.roundIdx+3),0,v); if(S.boss&&!S.boss.dead){S.boss.hp++;S.boss.max++;} }
   function startStage(idx) {
     document.body.classList.remove('mode-ta', 'mode-endless', 'ta-rush');
     var st = STG()[idx];
     S = {
       mode: 'campaign', stageIdx: idx,
-      rounds: st.rounds, roundIdx: 0,
+      rounds: campaignDeck(st.rounds), roundIdx: 0,
       hp: 5, maxHp: 5, speed: 1, t: 0,
       score: (run && run.carry) ? run.carry : 0, combo: 0, maxCombo: 0, fever: 0,
       parts: [], texts: [], rings: [], shake: 0, flash: 0,
@@ -2609,24 +2592,34 @@
     /* 영역 A(merge 손맛): 연속 합체·합체 연출·오답 잠금·진행 총량.
        mergeTotal은 첫 합체 전 최소 횟수 — 쟁반 진행 점의 분모다. */
     R.mergeChain = 0; R.mergeFx = null; R.mergeLock = false; R.mergeRejectFx = null;
-    R.mergeTotal = mergeStepsLeft();
+    R.mergeTotal = mergeStepsLeft(); shuffle(R.tokens);
   }
 
   /* ----------------------------------------------------------------- scale */
   function setupScale() {
     var rd = R.d;
     R.cur = { l: rd.l, r: rd.r };
-    R.step = 0;
+    R.step = 0; R.pathIdx = null; R.scaleHistory = [];
     R.lastOp = null; /* 방금 양변에 적용한 연산 — 진행 안내 문구에 남긴다 */
     R.chips = shuffle(rd.chips).map(function (c, i) {
       return { id: 'c' + i, label: c, ok: false, off: 0, lane: 0, x: 0, y: 0, w: 80, h: 44, size: 20, cool: 0, alpha: 1, state: 'belt', hit: 0, wrongT: 0, landT: 0 };
     });
     markChips();
   }
+  function scalePaths() { return R.d.paths || [R.d.steps]; }
+  function scaleSteps() { return scalePaths()[R.pathIdx == null ? 0 : R.pathIdx] || R.d.steps; }
+  function scaleNext() {
+    var out = [];
+    scalePaths().forEach(function (p, i) {
+      if (R.pathIdx != null && i !== R.pathIdx) return;
+      if (p[R.step]) out.push({ pathIdx: i, step: p[R.step] });
+    });
+    return out;
+  }
   function markChips() {
     if (!R || R.d.k !== 'scale') return;
-    var need = R.d.steps[R.step] ? R.d.steps[R.step].op : null;
-    R.chips.forEach(function (c) { c.ok = (c.label === need); });
+    var ops = scaleNext().map(function (n) { return n.step.op; });
+    R.chips.forEach(function (c) { c.ok = ops.indexOf(c.label) >= 0; });
   }
 
   /* ------------------------------------------------------------- 배치/크기 */
@@ -3131,7 +3124,7 @@
     run.attempts++;
     it.sx = it.x; it.sy = it.y;
     it.state = 'gone';
-    R.bullets.push({ chip: it, t: 0, pan: true, side: side || 0, dur: RM ? 0.20 : 0.46 });
+    var nx = scaleNext().filter(function(n){return n.step.op===it.label;})[0] || {pathIdx:0, step:R.d.steps[R.step]}; R.pathIdx = nx.pathIdx; R.bullets.push({ chip: it, t: 0, pan: true, side: side || 0, step: nx.step, dur: RM ? 0.20 : 0.46 });
     SFX.play('bullet', { dur: RM ? 0.20 : 0.46 }); /* 분리→비행→호버 타임라인 동기 */
   }
   /* 칩 복귀 — 종류별로 다르게: wrong은 흔들리며 튕겨 돌아가고,
@@ -3170,7 +3163,7 @@
         if (rp) ringFx(rp.x, rp.y, 8, panRadii().rx * 1.05, 'rgba(226,87,111,0.85)');
       }
     }
-    var need = R.d.steps[R.step].op;
+    var need = scaleNext().map(function(n){return n.step.op;}).join(' 또는 ');
     /* 저울 오답은 칩이 남아 재시도할 수 있어 pick(최대 −40)의 절반인 최대 −20점.
        예전엔 점수 페널티가 없어 보기 4개를 차례로 찍어도 공짜였다.
        카드 문구도 명목 −20이 아니라 실제 차감액으로 쓴다(0점 바닥). */
@@ -3524,7 +3517,7 @@
     var t = d.t;
     var target = mergeTarget(t, d.targetId);
     var plan = target ? mergePlan(t, target) : null;
-    var armed = !!(target && plan && plan.ok);
+    var armed = !!target;
     if ((target ? target.id : null) !== d.targetId) {
       d.targetId = target ? target.id : null;
       d.armedT = 0;
@@ -3710,7 +3703,7 @@
     SFX.play(isFinal ? 'merge' : 'snap', { contact: RM ? 0.05 : 0.15, chain: R.mergeChain });
     /* 합체 1회 +30 — 예전 +50은 평균 1.79회 합체하는 merge 라운드가
        pick·scale보다 약 270점 더 받는 불균형이었다. 표시도 실제 획득액으로. */
-    addText(mx, my - 18, '+' + bonus(25) + '점', '#8f6200', 14);
+    addText(mx, my - 18, '+25점', '#8f6200', 14);
     if (R.mergeChain >= 2 && !isFinal) addText(mx, my + Math.max(a.h, b.h) * 0.72, R.mergeChain + '연속 합체!', '#8f6200', 14);
     if (!outs.length) addText(mx, my, '0 — 사라짐!', '#4e637e', 15);
     else addText(mx, my - Math.max(a.h, b.h) * 0.88, (isFinal ? '✦ 완성! = ' : '= ') + joinExpr(outs), '#1f7a3d', isFinal ? 20 : 18);
@@ -3809,7 +3802,7 @@
          12초로 새로 채우고, 꺼진 뒤면 다음 3의 배수에서 재점화된다.
          피버 중 일반 서빙으로는 시간이 늘지 않는다. */
       entered = true;
-      S.fever = FEVER_DUR; S._feverEnding = false; S._ff = 1;
+      S.fever = wasFever ? Math.min(FEVER_DUR, S.fever + 6) : FEVER_DUR; S._feverEnding = false; S._ff = 1;
       document.body.classList.add('fever');
       document.body.classList.remove('fever-ending', 'fever-out');
       if (el.hud_fever) {
@@ -3884,7 +3877,7 @@
       : prevCombo >= 5 ? '콤보가 끊겼어… 다시 쌓자!'
       : (R.mistakes >= 1 ? '천천히, 한 단계씩 보자!' : pickFresh(CHEF_OOPS, 'oops')), 1.05);
     if (S.boss && !S.boss.dead) { S.boss.taunt = 1; bossSay(pick(BOSS_TAUNT), 1.5); }
-    noteMiss(code);
+    noteMiss(code); scheduleVariant(code);
     R.mistakes++;
     S.shake = 1;
     S.flash = 0.5; S.flashColor = 'rgba(255,120,140,0.22)';
@@ -3900,11 +3893,15 @@
   }
   /* merge 정답 표기 — 아직 붙일 수 있는 짝 하나를 예로 든다 */
   function mergeCorrectText() {
-    var left = (R.pairs || []).filter(function (p) { return !p.used; });
-    if (!left.length) return R.d.out;
-    var p = left[0];
-    var r = Array.isArray(p.r) ? p.r.join(', ') : p.r;
-    return (left.length > 1 ? '예: ' : '') + p.a + ' ↔ ' + p.b + ' → ' + r;
+    var live = (R.tokens || []).filter(function (t) { return t.state !== 'gone'; });
+    var found = [];
+    for (var i = 0; i < live.length; i++) for (var j = i + 1; j < live.length; j++) {
+      var plan = mergePlan(live[i], live[j]);
+      if (plan.ok) found.push({ a: live[i], b: live[j], plan: plan });
+    }
+    if (!found.length) return R.d.out;
+    var f = found[0];
+    return (found.length > 1 ? '예: ' : '') + f.a.label + ' ↔ ' + f.b.label + ' → ' + (f.plan.outs.length ? joinExpr(f.plan.outs) : '0');
   }
 
   function hurt() {
@@ -3916,8 +3913,8 @@
       /* 영역 C(r5): 타임어택의 실수 값은 하트가 아니라 시간이다.
          오답 −1초, 정답을 흘려보내면 −3초. 단 차감만으로 판이 끝나지는
          않게 1초는 남긴다 — 오답 카드 설명을 읽을 기회까지 빼앗지 않는다 */
-      var cut = (R && R.missed) ? 3 : 1;
-      S.timeLeft = Math.max(Math.min(fin(S.timeLeft, 60), 1), fin(S.timeLeft, 60) - cut);
+      var cut = (R && R.missed) ? 3 : ((R && R.mistakes >= 2) ? 3 : 2);
+      S.timeLeft = Math.max(fin(S.timeLeft, 60) > 5 ? 1 : 0, fin(S.timeLeft, 60) - cut);
       S.taPenalty = (S.taPenalty || 0) + cut;
       syncHud();
       SFX.play('hurt');
@@ -3935,7 +3932,7 @@
       if (S.mode === 'campaign') {
         S.hp = 3;
         syncHud();
-        toast('긴급 수리! 하트를 3개로 채웠어요');
+        S.repaired = (S.repaired || 0) + 1; toast('긴급 수리! 하트를 3개로 채웠어요 (등급 상한 B)');
       } else {
         endRun();
       }
@@ -3955,7 +3952,7 @@
     st.correct++;
     if (R.mistakes === 0) st.firstTry++;
     /* 정확히 서빙한 주문마다 콤보 — pick·merge·scale 어느 라운드든 같다 */
-    goodHit(true);
+    if (R.mistakes === 0) goodHit(true);
     /* 영역 C(r5): 모드 마일스톤은 콤보 팝보다 뒤에 띄워 덮이지 않게 한다 */
     if (S.mode === 'endless' && run.correct > 0 && run.correct % 5 === 0) {
       var wv = endlessWave();
@@ -3994,7 +3991,7 @@
     burst(target.x, target.y, 16, ['#ffd166', '#fff3c4', '#8fd8c9', '#ff9f43'], 1.3);
     ringFx(target.x, target.y, 10, 70, 'rgba(255,214,120,0.9)');
     if (!S.boss) emitFx(target.x, target.y - 8, 6, 'flame', ['#ffc53d', '#ff9f43', '#ffe681']);
-    addText(target.x, target.y - 40, '+' + bonus(120) + '점', '#8f6200', 22);
+    addText(target.x, target.y - 40, '+' + bonus(R.mistakes === 0 ? 120 : (R.revealed ? 50 : 80)) + '점', '#8f6200', 22);
     /* 빠른 서빙 보너스 — 배율 밖 고정점(speedBonusPts 참고). 점수 텍스트 위에
        따로 띄워 '속도 때문에 더 받았다'는 게 한눈에 보이게 한다 */
     var speedPts = speedBonusPts();
@@ -4747,18 +4744,18 @@
              무작위 기울기가 아니라 '양변에 똑같이 했으니 균형 유지'가
              몸으로 읽히는 순서다 */
           var chip = b.chip;
-          var step = R.d.steps[R.step];
-          var lastStep = R.step + 1 >= R.d.steps.length;
+          var step = b.step || scaleSteps()[R.step];
+          var lastStep = R.step + 1 >= scaleSteps().length;
           /* 식 모핑 — 옛 식이 가라앉으며 사라지고 새 식이 팝하며 올라온다.
              순간 교체라 '뭐가 바뀌었지?'였던 착지 프레임을 읽을 수 있게. */
           sc.morph = { fl: R.cur.l, fr: R.cur.r, tl: step.l, tr: step.r, t: 0, last: lastStep };
           R.cur = { l: step.l, r: step.r };
-          R.lastOp = step.op;
+          R.lastOp = step.op; (R.scaleHistory = R.scaleHistory || []).push(step.op);
           R.step++;
           /* 역연산 명중 1회 +25 — merge 합체와 같은 중간 점수. 피버가
              실제로 닿게 된 뒤로는 중간 점수가 서빙 기본점을 넘지 않게
              30→25로 낮췄다(3단계 전부 피버여도 중간 합계 < 서빙 120×1.5). */
-          addText(sc.x, sc.y - sc.w * 0.20, '+' + bonus(25) + '점', '#8f6200', 14);
+          addText(sc.x, sc.y - sc.w * 0.20, '+25점', '#8f6200', 14);
           sc.flash = 1;
           sc.dipT = 0;
           sc.eqPop = 1;
@@ -4781,6 +4778,11 @@
           if (S.fever <= 0) chefReact('nod', '', 0.4); /* 역연산 명중에 작게 끄덕인다 */
           SFX.play('pan', { n: R.step }); /* 단계마다 반음씩 — 진행이 들린다 */
           markChips();
+          if (!lastStep && !R.chips.some(function(c){return c.ok && c.state!=='gone';})) {
+            var needOp = scaleSteps()[R.step] && scaleSteps()[R.step].op;
+            var spare = R.chips.filter(function(c){return c.state!=='gone' && c!==chip;})[0];
+            if (spare && needOp) { spare.label = needOp; spare.cool = 0; spare.wrongT = 0; spare.alpha = 1; spare.state='belt'; markChips(); layoutRound(); }
+          }
           R.bullets.splice(bi, 1);
           chip.state = 'gone';
           syncHud();
@@ -6549,10 +6551,10 @@
        가능하면 초록(+), 불가능하면 붉은 점선(✕)이라 놓기 전에 안다. */
     if (dragT && nearO && nearK > 0.04) {
       var linkOk = !!(nearPlan && nearPlan.ok);
-      var linkCol = linkOk ? '31,157,99' : '226,87,111';
+      var linkCol = '53,86,201';
       ctx.save();
       ctx.globalAlpha = target ? 0.95 : 0.25 + nearK * 0.6;
-      if (!target || !linkOk) ctx.setLineDash([7, 5]);
+      if (!target) ctx.setLineDash([7, 5]);
       if (!RM && ctx.lineDashOffset !== undefined) ctx.lineDashOffset = -S.t * 30;
       ctx.lineWidth = target ? 3.5 : 1.5 + nearK * 2.5;
       ctx.strokeStyle = 'rgba(' + linkCol + ',0.9)';
@@ -6564,11 +6566,11 @@
       if (target) {
         var bx = (dragT.x + target.x) / 2, by = (dragT.y + target.y) / 2;
         var popK = RM ? 1 : clamp((drag.armedT || 0) / 0.16, 0, 1);
-        var br = (11 + (linkOk && !RM ? Math.sin(S.t * 9) * 1.2 : 0)) * (0.5 + 0.5 * popK);
+        var br = (11 + 0) * (0.5 + 0.5 * popK);
         ctx.save();
         ctx.beginPath();
         ctx.arc(bx, by, br, 0, Math.PI * 2);
-        ctx.fillStyle = linkOk ? '#1f9d63' : '#e2576f';
+        ctx.fillStyle = '#3556c9';
         ctx.fill();
         ctx.lineWidth = 2.5;
         ctx.strokeStyle = '#ffffff';
@@ -6577,7 +6579,7 @@
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(linkOk ? '+' : '✕', bx, by + 0.5);
+        ctx.fillText('↔', bx, by + 0.5);
         ctx.restore();
       }
     }
@@ -6656,7 +6658,7 @@
         dy -= 7 * lift; /* 들어올림 — 그림자와 함께 떠 보인다 */
         rot = RM ? 0 : (drag.tilt || 0);
         scale = 1 + 0.11 * lift;
-        if (target && plan && plan.ok && !RM) {
+        if (target && !RM) {
           /* 자석 — 보이는 위치만 상대 쪽으로 살짝 더 끌려가고 맥동한다 */
           dx += (target.x - t.x) * 0.07;
           dy += (target.y - t.y) * 0.07;
@@ -6669,16 +6671,9 @@
       } else if (R.sel === t) {
         dy -= RM ? 3 : 4 + Math.sin(S.t * 6) * 1.6; /* 선택된 항은 떠서 맥동 */
         scale = 1.06;
-      } else if (t === target && plan) {
-        if (plan.ok) { /* 상대도 마중 나온다 */
-          dx += (dragT.x - t.x) * 0.06;
-          dy += (dragT.y - t.y) * 0.06;
-          scale = 1.05;
-        } else { /* 불가능한 상대는 움찔 물러난다 */
-          dx += RM ? 0 : Math.sin(S.t * 44) * 2.2;
-          scale = 0.98;
-        }
-      } else if (t === nearO && nearPlan && nearPlan.ok && !RM) {
+      } else if (t === target) {
+          dx += (dragT.x - t.x) * 0.06; dy += (dragT.y - t.y) * 0.06; scale = 1.05;
+        } else if (t === nearO && nearPlan && !RM) {
         dx += (dragT.x - t.x) * 0.05 * nearK; /* 가까워질수록 마중이 커진다 */
         dy += (dragT.y - t.y) * 0.05 * nearK;
         scale = 1 + 0.04 * nearK;
@@ -6707,7 +6702,7 @@
       A.chip(ctx, {
         x: dx, y: dy, w: t.w, h: t.h, label: t.label, size: t.size,
         alpha: t.alpha === undefined ? 1 : t.alpha,
-        glow: sel ? 1.4 : (t === target ? (plan && plan.ok ? 1.6 : 0.9)
+        glow: sel ? 1.4 : (t === target ? 1.2
           : (t.state === 'pop' || t.fresh > 0 ? 1.2 : (almost || finished ? 0.95 : 0.5))),
         pressed: !!sel,
         scale: scale
@@ -6738,18 +6733,17 @@
          확정 전 근접 상대는 nearK만큼 옅게 먼저 켜진다. */
       if (t === target && plan) {
         ctx.save();
-        if (!plan.ok) ctx.setLineDash([7, 5]);
         ctx.lineWidth = 3.2;
-        ctx.strokeStyle = plan.ok ? '#1f9d63' : '#e2576f';
+        ctx.strokeStyle = '#3556c9';
         A.roundRect(ctx, dx - t.w / 2 - 4, dy - t.h / 2 - 4, t.w + 8, t.h + 8, t.h * 0.42 + 4);
         ctx.stroke();
         ctx.restore();
       } else if (t === nearO && nearPlan && nearK > 0.04) {
         ctx.save();
         ctx.globalAlpha = 0.25 + nearK * 0.65;
-        if (!nearPlan.ok) ctx.setLineDash([7, 5]);
+        
         ctx.lineWidth = 2 + nearK * 1.4;
-        ctx.strokeStyle = nearPlan.ok ? '#1f9d63' : '#e2576f';
+        ctx.strokeStyle = '#3556c9';
         A.roundRect(ctx, dx - t.w / 2 - 4, dy - t.h / 2 - 4, t.w + 8, t.h + 8, t.h * 0.42 + 4);
         ctx.stroke();
         ctx.restore();
@@ -6801,10 +6795,10 @@
       var pillPop = RM ? 1 : 0.72 + 0.28 * Math.min(1, (drag.armedT || 0) / 0.16);
       if (plan.ok) {
         drawMergePill((dragT.x + target.x) / 2, py2,
-          plan.outs.length ? '붙이면 → ' + joinExpr(plan.outs) : '붙이면 → 0 (사라져요)', 'ok', G, 1, pillPop);
+          dragT.label + ' ↔ ' + target.label + ' · 놓으면 붙여 봐요', 'ok', G, 1, pillPop);
       } else {
         drawMergePill((dragT.x + target.x) / 2, py2,
-          '✕ ' + shortMergeReason(plan, dragT, target), 'bad', G, 1, pillPop);
+          dragT.label + ' ↔ ' + target.label + ' · 놓으면 붙여 봐요', 'info', G, 1, pillPop);
       }
     } else if (R.mergeReject) {
       var rk = R.mergeReject.t;
@@ -8804,11 +8798,6 @@
   }
 
   /* QA 훅 — 상태를 읽기만 한다 (검수용) */
-  window.__arc = function () {
-    return { screen: screen, mode: mode, level: level, stages: STG(), view: view, S: S, R: R, coach: coach, onboard: save.onboard, map: A.map, tall: A.tallMode, mergePlan: mergePlan, panAt: panAt, panCenters: panCenters, panRadii: panRadii, panNear: panNear, scaleHint: scaleHint };
-  };
-  window.__arcJump = function (stageIdx) { newRun('campaign', stageIdx || 0); };
-  window.__arcRound = function (i) { if (S && S.rounds[i]) { S.roundIdx = i; startRound(i); } };
 
   /* 허브의 '바로 도전' 카드: ?mode=ta / ?mode=endless 로 들어오면 그 모드로 바로 시작 */
   function startFromQuery() {

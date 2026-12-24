@@ -101,7 +101,7 @@
     const s = total % 60;
     return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
   }
-  function toast(text, kind = "") {
+  function toast(text, kind = "", ms = 2800) {
     const box = $("toasts");
     /* 지금 화면의 HUD·자물쇠 버튼 아래로 알림을 내린다 (배치가 바뀐 뒤에도 겹치지 않게) */
     if (box) {
@@ -118,7 +118,7 @@
     el.className = "toast " + kind;
     el.textContent = text;
     box.appendChild(el);
-    setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, 2800);
+    setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, ms);
   }
   let modalReturnFocus = null;
   function openModal(id, focusOverride) {
@@ -1006,6 +1006,13 @@
     state.heldItem = state.heldItem === id ? null : id;
     renderInventory();
     Sound.sfx.click();
+    /* 소지품 설명 칸(inv-desc)이 숨는 화면 — 좁은 화면·짧은 가로 — 에서는 손에 들 때 설명을 알림으로 보여 준다 */
+    if (state.heldItem === id) {
+      const d = engineItemDef(id);
+      const descEl = $("invDesc");
+      const descShown = !!(descEl && descEl.getClientRects().length && getComputedStyle(descEl).display !== "none");
+      if (!descShown) toast(`${objParticle(d.name)} 손에 들었습니다 · ${d.desc}`, "", 4600);
+    }
   }
   function renderInventory(pulseId) {
     const box = $("inventory");
@@ -1023,7 +1030,10 @@
       b.innerHTML = `<span class="ic">${d.icon}</span><span class="nm">${esc(d.short || d.name)}</span>`;
       b.setAttribute("aria-label", d.name + (state.heldItem === id ? " · 손에 듦" : " · 손에 들기"));
       b.addEventListener("click", () => selectItem(id));
-      b.addEventListener("mouseenter", () => { const el = $("invDesc"); if (el) el.textContent = d.desc || ""; });
+      const hoverDesc = () => { const el = $("invDesc"); if (el) el.textContent = d.desc || ""; };
+      const heldDesc = () => { const el = $("invDesc"); if (el) el.textContent = state.heldItem ? engineItemDef(state.heldItem).desc || "" : ""; };
+      b.addEventListener("mouseenter", hoverDesc);
+      b.addEventListener("mouseleave", () => { if (state.heldItem !== id) heldDesc(); });
       slots.appendChild(b);
     });
     if ($("invCount")) $("invCount").textContent = ids.length;
@@ -1174,6 +1184,8 @@
 
   function goRoom(delta) {
     if (tr.busy) return;
+    /* 대사가 떠 있는 동안에는 화살표로 방을 넘기지 않는다 — 탭은 대사를 넘기는 데 쓴다 */
+    if (!$("dialogue").classList.contains("hidden")) return;
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1382,6 +1394,8 @@
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
     if (tr.busy) return;
+    /* 방 입장·단서 대사가 떠 있으면 장치를 열지 않는다 — 탭은 대사를 넘기는 데 쓴다 */
+    if (!$("dialogue").classList.contains("hidden")) return;
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
@@ -3821,6 +3835,11 @@
     document.addEventListener("transitionend", (e) => {
       if (e.target && e.target.closest && e.target.closest("#inventory")) relayout();
     }, true);
+    /* 웹폰트가 늦게 도착하면 글자 폭이 바뀌어 핫스팟 라벨이 겹칠 수 있다 — 글꼴을 다 받은 뒤 다시 배치 */
+    if (document.fonts) {
+      if (document.fonts.ready) document.fonts.ready.then(() => relayout());
+      if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => relayout());
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

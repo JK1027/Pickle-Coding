@@ -317,9 +317,12 @@
       combo: 0, maxCombo: 0, feverT: 0,
       solved: 0, totalRounds: mode === 'campaign' ? st.rounds.length : (mode === 'challenge' ? 5 : 0),
       shake: 0, flash: 0, flashColor: '#ffd166',
-      sub: { phase: 'run', locked: false, wrongs: 0, solved: false, reveal: false, doneT: 0, closed: false },
+      sub: { phase: 'run', locked: false, wrongs: 0, solved: false, reveal: false, doneT: 0, closed: false, lock: false, revealT: 0, timedOut: false, badChips: {} },
       stageStats: { attempts: 0, correct: 0, firstTry: 0, total: 0, misses: {} },
-      timeLeft: 0, clock: 0, limitT: 0, readyT: 0, bannerT: mode === 'campaign' ? 1.6 : 0, pendingAdvance: 0, endT: 0,
+      timeLeft: 0, clock: 0, limitT: 0, readyT: 0,
+      /* 타임어택은 60초 벽시계와 같은 1.9초 유예 동안 첫 문항 제한 시간도 흘리지 않는다 */
+      bannerT: mode === 'campaign' ? 1.6 : (mode === 'timeattack' ? Math.max(0, 1.9 - pace(0.35)) : 0),
+      pendingAdvance: 0, endT: 0,
       drawnStart: (run && run.drawn) ? run.drawn.length : 0,
       texts: [], sparks: [], fold: null,
       ang: 0, target: 0, tol: 4, plumb: -38, nail: { x: 0, y: 0, drag: false }, geom: null, hinge: null,
@@ -405,7 +408,8 @@
     stepAt = now();
     S.sub = {
       phase: 'run', locked: false, wrongs: 0, solved: false, reveal: false,
-      doneT: 0, closed: false, picked: -1, chipDone: false, chipBad: -1, ok: false
+      doneT: 0, closed: false, picked: -1, chipDone: false, badChips: {}, ok: false,
+      lock: false, revealT: 0, timedOut: false
     };
     S.texts = []; S.sparks = []; S.fold = null;
     clearTimeout(S._revealTimer);
@@ -555,13 +559,13 @@
     S.ang = ang;
   }
   function nudgeAngle(delta) {
-    if (!S || S.round.type !== 'reflect' || S.sub.phase !== 'run') return;
+    if (!S || S.round.type !== 'reflect' || S.sub.phase !== 'run' || S.sub.lock) return;
     S.ang = clamp(Math.round((S.ang + delta) * 2) / 2, 0, 180);
     SFX.play('move');
   }
 
   function commitAngle() {
-    if (!S || S.paused || screen !== 'play' || S.phase !== 'run' || S.sub.phase !== 'run' || S.endT > 0) return;
+    if (!S || S.paused || screen !== 'play' || S.phase !== 'run' || S.sub.phase !== 'run' || S.endT > 0 || S.sub.lock) return;
     var r = S.round;
     if (!r || r.type !== 'reflect' || S.sub.solved) return;
     SFX.unlock();
@@ -606,12 +610,12 @@
     S.plumb = clamp(Math.round(d), -80, 80);
   }
   function nudgePlumb(delta) {
-    if (!S || S.round.type !== 'perp' || S.sub.locked || S.sub.phase !== 'run') return;
+    if (!S || S.round.type !== 'perp' || S.sub.locked || S.sub.phase !== 'run' || S.sub.lock) return;
     S.plumb = clamp(S.plumb + delta, -80, 80);
     SFX.play('move');
   }
   function tryLockPerp() {
-    if (!S || S.round.type !== 'perp' || S.sub.locked || S.sub.phase !== 'run' || S.endT > 0) return false;
+    if (!S || S.round.type !== 'perp' || S.sub.locked || S.sub.phase !== 'run' || S.endT > 0 || S.sub.lock) return false;
     if (Math.abs(S.plumb) <= 7) { lockPerp(); return true; }
     toast('수선이 수직이 아니에요 — 다시 조준하세요');
     SFX.play('tick');
@@ -631,7 +635,7 @@
 
   /* ------------------------------------------------------------ 수직 못 (nail) */
   function tryPlaceNail() {
-    if (!S || S.round.type !== 'nail' || S.sub.locked || S.sub.phase !== 'run' || S.endT > 0) return;
+    if (!S || S.round.type !== 'nail' || S.sub.locked || S.sub.phase !== 'run' || S.endT > 0 || S.sub.lock) return;
     lockNail();
   }
   function lockNail() {
@@ -663,7 +667,7 @@
     }
     var n = r.choices.length;
     var shortest = r.choices.every(function (c) { return String(c.t).length <= 8; });
-    var sig = [r.id, n, S.sub.solved ? 1 : 0, S.sub.phase, S.sub.chipBad, S.sub.picked, shortest ? 1 : 0].join('|');
+    var sig = [r.id, n, S.sub.solved ? 1 : 0, S.sub.phase, Object.keys(S.sub.badChips).join(','), S.sub.picked, S.sub.lock ? 1 : 0, shortest ? 1 : 0].join('|');
     if (sig === S.chipsSig) return;
     S.chipsSig = sig;
     var cls = 'chips on' + (shortest && n <= 3 ? ' short' : '');
@@ -673,8 +677,9 @@
       var st = '';
       if (S.sub.phase === 'done' && i === r.answer) st = ' right';
       else if (S.sub.solved && i === r.answer) st = ' right';
-      else if (S.sub.phase === 'run' && S.sub.chipBad === i) st = ' bad';
-      var dis = (S.sub.phase !== 'run' || S.sub.chipDone) ? ' disabled' : '';
+      else if (S.sub.phase === 'run' && S.sub.badChips[i]) st = ' bad';
+      /* 이미 고른 오답 보기·정답 공개를 기다리는 동안의 모든 보기는 다시 눌리지 않는다(연타 중복 감점 방지) */
+      var dis = (S.sub.phase !== 'run' || S.sub.chipDone || S.sub.lock || S.sub.badChips[i]) ? ' disabled' : '';
       html += '<button class="chip' + st + '" type="button" data-i="' + i + '"' + dis + '>' +
         '<b>' + (i + 1) + '</b><span>' + esc(r.choices[i].t) + '</span></button>';
     }
@@ -682,18 +687,18 @@
   }
 
   function chooseChip(i) {
-    if (!S || S.paused || screen !== 'play' || S.phase !== 'run' || S.sub.phase !== 'run' || S.endT > 0) return;
+    if (!S || S.paused || screen !== 'play' || S.phase !== 'run' || S.sub.phase !== 'run' || S.endT > 0 || S.sub.lock) return;
     var r = S.round;
     if (!r || !r.choices) return;
     var ready = r.type === 'pick' || ((r.type === 'perp' || r.type === 'nail') && S.sub.locked);
     if (!ready || S.sub.chipDone) return;
     if (i < 0 || i >= r.choices.length) return;
+    if (S.sub.badChips[i]) return;   /* 이미 오답으로 고른 보기는 다시 고르지 않는다 */
     SFX.unlock();
     S.sub.picked = i;
     if (i === r.answer) {
       S.sub.chipDone = true;
       S.sub.solved = true;
-      S.sub.chipBad = -1;
       S.committed = i;
       var base = 90 + comboBonus(8);
       addScore(base);
@@ -711,7 +716,7 @@
       renderFeed('good', stripTags(r.note), '', '');
       finishRound(true, 1.65);
     } else {
-      S.sub.chipBad = i;
+      S.sub.badChips[i] = true;
       addMiss(r.code, '보기가 맞지 않아요', r.feedback);
       if (S.sub.wrongs >= maxWrongs()) scheduleReveal();
     }
@@ -719,18 +724,23 @@
   }
 
   /* ------------------------------------------------------------ 라운드 마감 */
+  /* 마지막 실수 뒤 정답 공개까지의 1.15초 — 상태 타이머(S.sub.revealT)로만 흐른다.
+     일시정지 중에는 멈추고(update가 paused를 먼저 걸러 낸다), 그 사이에는 정답을 포함한
+     어떤 입력도 받지 않는다(S.sub.lock). 종전 setTimeout은 일시정지 카드가 떠 있는 채로
+     정답을 공개하고 라운드를 닫았고, 그 1.15초 사이 정답을 고르면 실패 라운드가 정답으로
+     이중 집계됐다. */
   function scheduleReveal() {
-    clearTimeout(S._revealTimer);
-    var token = S.token;
-    S._revealTimer = setTimeout(function () {
-      if (!S || S.token !== token || screen !== 'play' || S.sub.phase !== 'run') return;
-      if (S.sub.wrongs < maxWrongs()) return;
-      autoReveal();
-    }, 1150);
+    if (!S || S.sub.phase !== 'run' || S.sub.lock) return;
+    if (S.sub.wrongs < maxWrongs()) return;
+    S.sub.lock = true;
+    S.sub.revealT = 1.15;
+    syncChips(); syncConfirm();
   }
 
   function autoReveal() {
     if (!S || S.sub.phase !== 'run') return;
+    S.sub.lock = false;
+    S.sub.revealT = 0;
     S.sub.reveal = true;
     if (S.round.type === 'perp' || S.round.type === 'nail') S.sub.locked = true;
     if (S.round.type === 'reflect') S.ang = S.target;
@@ -749,6 +759,7 @@
     S.combo = 0;
     S.shake = 0.42; S.flash = 0.5; S.flashColor = '#ff8fa3';
     S.sub.reveal = true;
+    S.sub.timedOut = true;
     if (S.round.type === 'perp' || S.round.type === 'nail') S.sub.locked = true;
     if (S.round.type === 'reflect') S.ang = S.target;
     loseEnergy();
@@ -786,8 +797,10 @@
     }
     if (S.round.type === 'reflect') {
       var drawn = ok ? (S.committed !== undefined ? S.committed : S.ang) : S.target;
+      /* 시간 초과는 wrongs를 1 올린 뒤 마감되므로 timedOut 표시로 따로 구분한다(종전에는 '고쳐서'로 나왔다) */
+      var timedOut = !ok && !!S.sub.timedOut;
       run.drawn = run.drawn || [];
-      run.drawn.push({ deg: Math.round(drawn * 2) / 2, target: S.target, ok: !!(ok && S.sub.wrongs === 0), timeout: !ok && S.sub.wrongs === 0 });
+      run.drawn.push({ deg: Math.round(drawn * 2) / 2, target: S.target, ok: !!(ok && S.sub.wrongs === 0 && !timedOut), timeout: timedOut });
       if (run.drawn.length > 12) run.drawn = run.drawn.slice(-12);
     }
     if (S.boss) {
@@ -848,6 +861,15 @@
     if (S.sub.phase === 'done') {
       S.sub.doneT -= dt;
       if (S.sub.doneT <= 0) nextRound();
+      return;
+    }
+    /* 마지막 실수 뒤 정답 공개를 기다리는 동안 — 공개 시계는 상태 타이머로만 흐르고(일시정지 중 정지),
+       문항 제한 시간은 더 줄이지 않는다(공개 직전 시간 초과로 이중 감점되지 않게) */
+    if (S.sub.lock) {
+      if (S.sub.revealT > 0) {
+        S.sub.revealT -= dt;
+        if (S.sub.revealT <= 0) { S.sub.revealT = 0; autoReveal(); }
+      }
       return;
     }
     if (S.readyT > 0) { S.readyT -= dt; return; }
@@ -915,7 +937,7 @@
   /* ------------------------------------------------------------------ HUD */
   function syncConfirm() {
     if (!el.confirm_bar) return;
-    var live = !!(S && S.round && S.phase === 'run' && S.sub.phase === 'run');
+    var live = !!(S && S.round && S.phase === 'run' && S.sub.phase === 'run' && !S.sub.lock);
     var r = S ? S.round : null;
     var ending = !!(S && S.endT > 0);
     var isReflect = live && r && r.type === 'reflect' && !S.sub.solved && !ending;
@@ -926,6 +948,7 @@
       el.btn_confirm.disabled = !isReflect;
       var label;
       if (ending) label = '원이 모두 떨어졌어요';
+      else if (S && S.sub.lock) label = '정답을 확인하고 있어요';
       else if (!r) label = '레이저 발사 <span class="k">Enter</span>';
       else if (r.type === 'reflect') label = S.sub.solved ? '정답을 맞혔어요' : (S.sub.reveal ? '정답에 맞춰 다시 발사 <span class="k">Enter</span>' : '레이저 발사 <span class="k">Enter</span>');
       else if (r.type === 'perp') label = S.sub.locked ? '아래 보기에서 고르세요' : '화면에서 수선을 내리세요';
@@ -1451,7 +1474,7 @@
   }
 
   function pointerDown(e) {
-    if (screen !== 'play' || !S || S.paused || S.phase !== 'run' || S.sub.phase !== 'run' || S.endT > 0) return;
+    if (screen !== 'play' || !S || S.paused || S.phase !== 'run' || S.sub.phase !== 'run' || S.endT > 0 || S.sub.lock) return;
     if (!S.round) return;
     SFX.unlock();
     var p = canvasPoint(e);
@@ -1473,7 +1496,7 @@
     }
   }
   function pointerMove(e) {
-    if (!drag || screen !== 'play' || !S || S.paused || S.sub.phase !== 'run' || S.endT > 0) return;
+    if (!drag || screen !== 'play' || !S || S.paused || S.sub.phase !== 'run' || S.endT > 0 || S.sub.lock) return;
     var p = canvasPoint(e);
     if (drag.kind === 'reflect') updateReflectFromPoint(p);
     else if (drag.kind === 'perp') updatePlumbFromPoint(p);
@@ -1482,7 +1505,7 @@
   function pointerUp(e) {
     if (!drag) return;
     var d = drag; drag = null;
-    if (!S || screen !== 'play' || S.paused || S.sub.phase !== 'run' || S.endT > 0) return;
+    if (!S || screen !== 'play' || S.paused || S.sub.phase !== 'run' || S.endT > 0 || S.sub.lock) return;
     if (d.kind === 'perp' && !S.sub.locked && S.sub.phase === 'run') {
       if (Math.abs(S.plumb) <= 7) lockPerp();
       else { toast('수선이 수직이 아니에요 — 다시 조준하세요'); SFX.play('tick'); }
@@ -1495,6 +1518,15 @@
         else { S.nail.drag = false; toast('접점 B에 닿지 않았어요'); SFX.play('tick'); }
       }
     }
+  }
+
+  /* 화면 전환 단축키(Enter·Space)가 포커스된 버튼의 기본 클릭을 가로채지 않게 — 타이틀의 모드 카드·
+     도움말·기록실, 인트로 '나가기', 클리어 '수업 리포트·홈', 일시정지 버튼은 기본 동작을 그대로 둔다 */
+  function focusedBtn(scopeSel) {
+    var a = document.activeElement;
+    if (!a || a.tagName !== 'BUTTON' || a.disabled) return null;
+    if (scopeSel && !(a.closest && a.closest(scopeSel))) return null;
+    return a;
   }
 
   function bindInput() {
@@ -1518,18 +1550,26 @@
         if (screen === 'intro' || screen === 'records') { show('title'); return; }
         return;
       }
-      if (el.help && el.help.classList.contains('on') && (k === 'Enter' || k === ' ')) { e.preventDefault(); el.help.classList.remove('on'); return; }
+      if (el.help && el.help.classList.contains('on') && (k === 'Enter' || k === ' ')) {
+        if (focusedBtn('#help')) return;   /* '알겠어요' 버튼은 기본 클릭으로 닫는다 */
+        e.preventDefault(); el.help.classList.remove('on'); return;
+      }
       if (el.pause && el.pause.classList.contains('on')) {
-        if (k === 'Enter') { e.preventDefault(); closePause(); }
+        if (k === 'Enter') {
+          if (focusedBtn('#pause')) return;   /* 계속하기·다시·소리·나가기 버튼은 기본 클릭으로 */
+          e.preventDefault(); closePause();
+        }
         return;
       }
       /* Enter·Space 연타 가드 — 화면이 바뀌거나 새 문항이 빈 직후의 연타로
          다음 화면을 건너뛰거나 안 연 수선·못을 확정하지 않게.
-         난이도 칩에 포커스가 있을 때는 버튼 기본 클릭(단계 변경)을 막지 않는다. */
+         난이도 칩과 플레이 밖의 포커스된 버튼은 기본 클릭(단계 변경·모드 선택 등)을 막지 않는다. */
       if (k === 'Enter' || k === ' ' || k === 'Spacebar') {
         var aeG = document.activeElement;
         var onChip = aeG && aeG.closest && aeG.closest('#diff-pick');
-        if (!onChip && (e.repeat || now() - navAt < 420 || (screen === 'play' && now() - stepAt < 300))) {
+        var freeBtn = screen !== 'play' && focusedBtn();
+        if (freeBtn && e.repeat) { e.preventDefault(); return; }
+        if (!onChip && !freeBtn && (e.repeat || now() - navAt < 420 || (screen === 'play' && now() - stepAt < 300))) {
           e.preventDefault();
           return;
         }
@@ -1539,18 +1579,22 @@
         if (aeT && aeT.closest && aeT.closest('#diff-pick')) {
           /* 이미 고른 칩에 포커스가 있으면 출발, 아직 안 고른 칩이면 기본 클릭으로 단계만 바꾼다 */
           if (+aeT.getAttribute('data-level') !== tier) return;
+        } else if (focusedBtn()) {
+          return;   /* 포커스된 버튼(모드 카드·도움말·기록실·출발 등)은 기본 클릭으로 실행 */
         }
         e.preventDefault(); SFX.unlock();
         openIntro(startIdx());
         return;
       }
       if (screen === 'intro' && (k === 'Enter' || k === ' ' || k === 'Spacebar')) {
+        if (focusedBtn()) return;   /* ← 나가기·출발 버튼은 기본 클릭으로 */
         e.preventDefault(); SFX.unlock();
         newRun('campaign', parseInt(el.btn_intro_go.dataset.idx, 10) || 0);
         return;
       }
       if (screen === 'clear' && (k === 'Enter' || k === ' ' || k === 'Spacebar')) {
-        /* 클리어 화면에서도 Enter/Space로 주 버튼(다음 스테이지 · 수업 리포트) */
+        /* 클리어 화면에서도 Enter/Space로 주 버튼(다음 스테이지 · 수업 리포트) — 포커스된 버튼은 기본 클릭으로 */
+        if (focusedBtn()) return;
         e.preventDefault(); SFX.unlock();
         if (el.btn_clear_next) el.btn_clear_next.click();
         return;
@@ -1785,6 +1829,7 @@
         q: S.round ? S.round.q : '', target: S.target, ang: +(+S.ang).toFixed(2), tol: S.tol,
         geomTarget: S.hinge ? +S.hinge.target.toFixed(2) : null,
         locked: S.sub.locked, phase: S.sub.phase, wrongs: S.sub.wrongs, solved: S.sub.solved,
+        lock: !!S.sub.lock, revealT: +(S.sub.revealT || 0).toFixed(2), timedOut: !!S.sub.timedOut,
         reveal: S.sub.reveal, solvedCount: S.solved, totalRounds: S.totalRounds, score: S.score,
         correct: S.stageStats.correct, attempts: S.stageStats.attempts, firstTry: S.stageStats.firstTry,
         newBest: run ? !!run.newBest : false, runMode: run ? run.mode : null,

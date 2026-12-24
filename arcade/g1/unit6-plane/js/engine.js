@@ -198,8 +198,8 @@
     var bits = [];
     if (mode === 'campaign') {
       var st0 = curStage(), g0 = st0.goal || {};
-      bits.push(st0.badge + ' ' + st0.name);
-      bits.push('목표 방 ' + builtRooms() + '/' + (g0.rooms || 0) + (g0.towers ? ' · 탑 ' + builtTowers() + '/' + g0.towers : ''));
+      bits.push(levelInfo().name + ' · ' + st0.badge + ' ' + st0.name);
+      bits.push('목표 방 ' + Math.min(builtRooms(), g0.rooms || 0) + '/' + (g0.rooms || 0) + (g0.towers ? ' · 탑 ' + Math.min(builtTowers(), g0.towers) + '/' + g0.towers : ''));
     } else {
       bits.push(mode === 'timeattack' ? '⏱ 60초 타임어택' : '∞ 무한 확장');
       bits.push('방 ' + builtRooms() + '채');
@@ -441,7 +441,7 @@
     pendingNext = false; pendingCarry = 0;
     run = {
       mode: m, startAt: Date.now(), elapsedMs: 0, activeMs: 0,
-      stages: [], misses: {}, missMark: {}, attempts: 0, correct: 0, firstTry: 0, total: 0,
+      stages: [], misses: {}, missMark: {}, hints: 0, attempts: 0, correct: 0, firstTry: 0, total: 0,
       cleared: false, carry: Math.max(0, carry || 0), snap: null
     };
     startStage(stageIdx || 0);
@@ -474,7 +474,7 @@
       timers: [],
       boss: null,
       spawnT: 1.8, prodT: 0, nodeT: 0, surge: 0,
-      questIdx: 0, lastCode: '', questBag: null, questBagPool: 0, questCount: 0, retryQueue: [], repairs: 0, hintUsed: 0,
+      questIdx: 0, lastCode: '', questBag: null, questBagPool: 0, questCount: 0, retryQueue: [], repairs: 0, hintUsed: 0, collapsing: false,
       stageStats: { attempts: 0, correct: 0, firstTry: 0, total: 0 },
       flash: 0, flashColor: '#ffd166',
       hpFx: 0
@@ -507,10 +507,12 @@
     placePlots();
     S.player.x = view.cx; S.player.y = view.cy + view.u * 0.18;
     for (var ni = 0; ni < 3; ni++) spawnNode(true);
-    layout();
-    show('play');
+    /* HUD를 먼저 채운 뒤 layout — HUD가 한 줄인지 두 줄인지 정해진 뒤에야 남은 높이로
+       캔버스를 맞춘다(4·5단계에서 목표 알약이 길어지면 캔버스가 하단 안내를 덮던 것) */
     syncHud(); syncSide();
     setPrompt();
+    layout();
+    show('play');
     SFX.play('start');
     /* 타임어택 규칙 안내 — 시작 유예(1.55초) 동안 읽는다. 다시 시작할 때는 restartStage의 안내가 덮어쓴다 */
     if (mode === 'timeattack') toast('⏱ 60초 타임어택 — 슬라임이 닿으면 −3초');
@@ -567,7 +569,20 @@
     box.id = 'm-fig';
     box.style.cssText = 'display:flex;align-items:center;gap:8px;justify-content:center;margin:6px 0;';
     var isSector = m.kind === 'tower' || /부채꼴|중심각|호의/.test(m.quest.q);
+    /* 시작 도형은 문제에 나온 다각형·중심각에서 — 문제는 십각형인데 조작판은 5각형,
+       중심각 60°인데 그림은 90°로 시작하던 어긋남을 없앤다. 정답 값은 표시하지 않는다. */
     var state = { n: 5, deg: 90, diag: false };
+    var qtxt = m.quest.q || '';
+    var nm = /([일이삼사오육칠팔구십]{1,2})각형/.exec(qtxt);
+    if (nm) {
+      var nd = { '일': 1, '이': 2, '삼': 3, '사': 4, '오': 5, '육': 6, '칠': 7, '팔': 8, '구': 9 };
+      var nv = nm[1].charAt(0) === '십' ? 10 + (nd[nm[1].charAt(1)] || 0) : (nd[nm[1].charAt(0)] || 0);
+      if (nv >= 3) state.n = Math.min(12, nv);
+    }
+    if (isSector) {
+      var dm = /중심각[^0-9]{0,8}(\d+)\s*°/.exec(qtxt) || /(\d+)\s*°/.exec(qtxt);
+      if (dm) { var dv = parseInt(dm[1], 10); if (dv >= 30 && dv <= 330) state.deg = dv; }
+    }
     var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('width', '96'); svg.setAttribute('height', '96');
     svg.setAttribute('viewBox', '0 0 96 96');
@@ -601,22 +616,24 @@
     }
     var label = document.createElement('span');
     label.style.cssText = 'font-size:12px;font-weight:700;min-width:64px;text-align:center;';
-    function mkBtn(txt, fn) {
+    function mkBtn(txt, fn, aria) {
       var b = document.createElement('button');
       b.type = 'button'; b.textContent = txt;
+      if (aria) b.setAttribute('aria-label', aria);
       b.style.cssText = 'min-width:44px;min-height:44px;border-radius:10px;border:1px solid #c9d4e4;background:#fff;font-size:15px;font-weight:800;cursor:pointer;';
       b.addEventListener('click', function (e) { e.stopPropagation(); fn(); draw(); });
       b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
       return b;
     }
-    var minus = mkBtn('−', function () { if (isSector) state.deg = Math.max(30, state.deg - 15); else state.n = Math.max(3, state.n - 1); });
-    var plus = mkBtn('+', function () { if (isSector) state.deg = Math.min(330, state.deg + 15); else state.n = Math.min(10, state.n + 1); });
+    var minus = mkBtn('−', function () { if (isSector) state.deg = Math.max(30, state.deg - 15); else state.n = Math.max(3, state.n - 1); }, isSector ? '중심각 15도 줄이기' : '변 하나 줄이기');
+    var plus = mkBtn('+', function () { if (isSector) state.deg = Math.min(330, state.deg + 15); else state.n = Math.min(12, state.n + 1); }, isSector ? '중심각 15도 늘리기' : '변 하나 늘리기');
     box.appendChild(minus); box.appendChild(svg); box.appendChild(plus);
     var side = document.createElement('div');
     side.style.cssText = 'display:flex;flex-direction:column;gap:4px;align-items:center;';
     side.appendChild(label);
     if (!isSector) {
-      var db = mkBtn('대각선', function () { state.diag = !state.diag; });
+      var db = mkBtn('대각선', function () { state.diag = !state.diag; db.setAttribute('aria-pressed', state.diag ? 'true' : 'false'); }, '대각선 보이기');
+      db.setAttribute('aria-pressed', 'false');
       db.style.fontSize = '12px';
       side.appendChild(db);
     }
@@ -1024,6 +1041,7 @@
   }
 
   function hurtBase() {
+    if (S && S.collapsing) return;   /* 무너진 뒤 재시작을 기다리는 동안 같은 피해를 또 세지 않는다 */
     if (mode === 'timeattack') {
       S.timeLeft = Math.max(0, S.timeLeft - 3);
       if (S.taEnd) S.taEnd -= 3000;
@@ -1043,9 +1061,11 @@
       // 긴급 수리 — 무제한이 아니라 횟수마다 비싸지고, 3회를 넘기면 스테이지 재시작(실패)
       S.repairs = (S.repairs || 0) + 1;
       if (S.repairs > 3) {
+        S.collapsing = true;
+        S.hp = 0;   /* 하트를 비우고 여기서 멈춘다 — hp가 음수로 내려가 같은 판정이 겹치지 않게 */
         toast('쉘터가 무너졌어요 — 스테이지를 처음부터 다시 시작해요');
         S.slimes = [];
-        later(1.2, function () { restartStage(); });
+        later(1.2, function () { if (S) restartStage(); });
         syncHud();
         return;
       }
@@ -2131,8 +2151,9 @@
     var gr = builtRooms(), gt = builtTowers();
     var txt;
     if (mode === 'campaign') {
-      txt = gr + '/' + (g.rooms || 0);
-      if (g.towers) txt += ' · 탑' + gt + '/' + g.towers;
+      /* 목표를 넘겨 지은 방(예: 3/2)이 분수처럼 보이지 않게 목표까지만 센다 */
+      txt = Math.min(gr, g.rooms || 0) + '/' + (g.rooms || 0);
+      if (g.towers) txt += ' · 탑' + Math.min(gt, g.towers) + '/' + g.towers;
       if (S.boss && S.boss.on) txt = '보스';
     } else {
       txt = gr + '채';
@@ -2157,6 +2178,13 @@
       el.hud_time.classList.remove('on', 'hot');
       el.hud_time.textContent = '';
       el.timerbar.classList.remove('on');
+    }
+    /* HUD 줄 수가 바뀌면(점수·자원이 길어져 줄바꿈) 남은 높이로 캔버스를 다시 맞춘다 —
+       그대로 두면 캔버스가 하단 조작 안내를 덮는다 */
+    var hh = el.hud ? el.hud.offsetHeight : 0;
+    if (hh) {
+      if (S._hudH && hh !== S._hudH && screen === 'play') layout();
+      S._hudH = hh;
     }
   }
 
@@ -2439,7 +2467,7 @@
         { label: '쉘터 바닥', value: '정' + korNum(S ? S.platform.sides : 4) + '각형' },
         { label: '지은 방', value: builtRooms() + '채' },
         { label: '감시탑', value: builtTowers() + '기' }
-      ]
+      ].concat(run.hints ? [{ label: '공식 힌트', value: run.hints + '회' }] : [])
     });
     // 인증 카드
     var score = S ? S.score : 0;
@@ -2770,7 +2798,11 @@
     });
     var sideFormula = document.getElementById('side-formula');
     if (sideFormula) sideFormula.addEventListener('toggle', function () {
-      if (sideFormula.open && S) { S.hintUsed = (S.hintUsed || 0) + 1; toast('공식 힌트 사용으로 기록됐어요'); }
+      if (sideFormula.open && S) {
+        S.hintUsed = (S.hintUsed || 0) + 1;
+        if (run) run.hints = (run.hints || 0) + 1;   /* 리포트 '공식 힌트' 칸에 실제로 남긴다 */
+        toast('공식 힌트 사용으로 기록됐어요');
+      }
     });
     el.m_skip.addEventListener('click', function (e) {
       e.stopPropagation();

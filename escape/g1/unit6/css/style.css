@@ -1893,6 +1893,9 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { font-size: in
 .dlg-tool-btn:hover, #dlgLogBtn:hover, #dlgSkipBtn:hover {
   border-color: rgba(224, 168, 106, .6); color: #ffe0c2; background: rgba(224, 168, 106, .14);
 }
+.dlg-tool-btn.on, #dlgLogBtn.on, #dlgLogBtn[aria-expanded="true"] {
+  border-color: rgba(224, 168, 106, .75); color: #ffe0c2; background: rgba(224, 168, 106, .2);
+}
 .dlg-tool-btn[disabled], #dlgLogBtn[disabled], #dlgSkipBtn[disabled],
 .dlg-tool-btn.locked, #dlgLogBtn.locked, #dlgSkipBtn.locked {
   opacity: .45; cursor: not-allowed; pointer-events: none;
@@ -1976,4 +1979,36 @@ button[disabled], button[aria-disabled="true"] { cursor: not-allowed; }
     animation-iteration-count: 1 !important;
     transition-duration: .001ms !important;
   }
+}
+
+/* ── 자정 실플레이 3회차 보강 (2026-12-25) ── */
+/* 844×390 같은 낮은 가로 화면:
+   ① 타이틀이 푸터 밑으로 넘쳐 '1단계' 버튼 아래가 잘리고 '2단계 입장' 버튼이 첫 화면 밖으로 밀리던 것 → 머리말·입력·버튼 간격을 줄여 첫 화면에 들어오게 한다.
+   ② 소지품 세로 패널(112×190)이 오른쪽 핫스팟과 라벨 자리를 먹던 것 → HUD 아래 가로 한 줄로 압축한다(장면 프레임 모드와 같은 모양). */
+@media (max-height: 560px) and (min-width: 721px) {
+  .title-inner { padding-top: 8px; }
+  .game-title { font-size: clamp(28px, 5.2vw, 36px); margin: 2px 0 2px; }
+  .title-en { margin-top: 2px; margin-bottom: 4px; }
+  .title-sub { margin-bottom: 4px; }
+  .title-card { padding: 12px 16px 10px; }
+  .field-row { margin-bottom: 8px; }
+  .field-row > label { margin-bottom: 4px; }
+  .name-input { padding: 8px 12px; }
+  .toggles { margin-bottom: 10px; }
+  .toggle { padding: 5px 10px; }
+  .title-actions { gap: 6px; }
+  .title-actions .btn-primary { padding: 11px 16px; }
+  .title-actions .btn-ghost { padding: 9px 14px; }
+
+  .stage:not(.scene-fit) .inventory {
+    right: auto; left: 10px; top: calc(var(--hud-h, 99px) + 6px); bottom: auto; transform: none;
+    width: auto; max-width: calc(100% - 190px);
+    flex-direction: row; align-items: center; gap: 7px; padding: 5px 8px;
+  }
+  .stage:not(.scene-fit) .inventory .inv-head { flex-direction: column; gap: 0; padding: 0 2px; }
+  .stage:not(.scene-fit) .inventory .inv-kicker { display: none; }
+  .stage:not(.scene-fit) .inventory .inv-slots { flex-direction: row; gap: 6px; }
+  .stage:not(.scene-fit) .inventory .inv-slot { width: 52px; height: 44px; }
+  .stage:not(.scene-fit) .inventory .inv-slot .nm { font-size: 12px; }
+  .stage:not(.scene-fit) .inventory .inv-desc { display: none; }
 }

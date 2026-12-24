@@ -39,7 +39,7 @@
   let bgFront = "A";
   let nudgeRoomId = null;
   let layoutRaf = 0;
-  const dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [], log: [] };
+  const dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [], log: [], replay: false };
   let endingShown = false;
   let saveDisabled = false; /* 진행 기록을 지운 직후에는 다시 쓰지 않는다 */
   let resetArmed = false;
@@ -467,7 +467,7 @@
       state.elapsed = 0;
       /* 함정 회고는 이번 여정 기준 — 1단계 새로 시작과 끝낸 2단계 재시작 때 비운다.
          1단계 일반 엔딩에서 2단계로 이어 갈 때는 1단계의 함정을 그대로 둔다 */
-      if (n === 1 || replayDone2) state.traps = [];
+      if (n === 1 || replayDone2) { state.traps = []; dialogueState.log = []; }
     }
     /* 이어하기·새 단계 모두 지금부터 새 구간을 센다 (비운 시간 제외) */
     startClock();
@@ -885,10 +885,36 @@
         let bestA = Infinity;
         cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
       }
-      tag.style.left = pick.lx + "px";
-      tag.style.top = pick.ly + "px";
+      /* 3차 보정 — 웹폰트 폭·12px 라벨 때문에 12자리 모두 조금씩 겹치는 곳은
+         고른 자리 둘레를 2px 간격으로 넓게(±24px) 훑어 겹침이 가장 적고 움직임이 작은 자리로 민다.
+         (겹침이 0인 자리가 생기면 그중 가장 가까운 곳을 고른다) */
+      let pickX = pick.lx, pickY = pick.ly, pickR = pick.r, pickA = pick.a;
+      if (pickA > 0) {
+        const base = { x: pick.r.x, y: pick.r.y };
+        let bestA = pickA, bestD = 0, bestDx = 0, bestDy = 0;
+        for (let dy = -24; dy <= 24; dy += 2) {
+          for (let dx = -24; dx <= 24; dx += 2) {
+            if (!dx && !dy) continue;
+            const d = Math.abs(dx) + Math.abs(dy);
+            if (bestA === 0 && d >= bestD) continue;
+            const r = { x: base.x + dx, y: base.y + dy, w: tagW, h: tagH };
+            if (!inView(r)) continue;
+            const a = area(r);
+            if (a < bestA || (a === bestA && d < bestD)) {
+              bestA = a; bestD = d; bestDx = dx; bestDy = dy;
+            }
+          }
+        }
+        if (bestA < pickA) {
+          pickX = pick.lx + bestDx; pickY = pick.ly + bestDy;
+          pickR = { x: base.x + bestDx, y: base.y + bestDy, w: tagW, h: tagH };
+          pickA = bestA;
+        }
+      }
+      tag.style.left = pickX + "px";
+      tag.style.top = pickY + "px";
       tag.style.transform = "none";
-      tagObs.push(pick.r);
+      tagObs.push(pickR);
     });
   }
   function progressFound(id) { return !!prog().found[id]; }
@@ -921,8 +947,11 @@
     state.heldItem = state.heldItem === id ? null : id;
     renderInventory();
     Sound.sfx.click();
-    /* 좁은 화면은 소지품 이름·설명 칸(inv-desc)이 숨겨져 있어 — 손에 들 때 설명을 알림으로 보여 준다 */
-    if (state.heldItem === id && window.matchMedia && window.matchMedia("(max-width: 720px)").matches) {
+    /* 소지품 설명을 보여 줄 자리(inv-desc)가 숨는 화면 — 좁은 화면·세로 프레임·짧은 가로 — 에서는
+       손에 들 때 이름·설명·사용 안내를 알림으로 보여 준다 */
+    const descEl = $("invDesc");
+    const descShown = descEl && getComputedStyle(descEl).display !== "none";
+    if (state.heldItem === id && !descShown) {
       const d = itemDef(id);
       toast(`${objParticle(d.name)} 손에 들었습니다 · ${d.desc} 방 안의 빛나는 곳을 눌러 쓰세요`, "", 4600);
     }
@@ -1148,17 +1177,52 @@
     const ch = GAME.characters[line.who];
     return line.tag || (ch ? ch.role : "");
   }
+  /* 대사에 쓰인 이름(최도경)을 플레이어가 정한 이름으로 바꿔 보여 준다 — 로그에도 같은 문장이 쌓이게 */
+  function displayLineText(line) {
+    let txt = (line && line.text) || "";
+    if (state.name && state.name !== "최도경") txt = txt.split("최도경").join(state.name);
+    return txt;
+  }
+  function renderDialogueLog() {
+    const list = $("dlgLogList"); if (!list) return;
+    list.innerHTML = "";
+    dialogueState.log.forEach((it) => {
+      const d = document.createElement("div"); d.className = "dlg-log-item";
+      const n = document.createElement("span"); n.className = "dlg-log-name"; n.textContent = it.name;
+      const t = document.createElement("span"); t.className = "dlg-log-text"; t.textContent = it.text;
+      d.append(n, t); list.appendChild(d);
+    });
+    list.scrollTop = list.scrollHeight;
+  }
+  function setDialogueLogOpen(open) {
+    const p = $("dlgLog"), btn = $("dlgLogBtn");
+    if (!p) return;
+    if (open) renderDialogueLog();
+    p.hidden = !open;
+    if (btn) { btn.setAttribute("aria-expanded", String(!!open)); btn.classList.toggle("on", !!open); }
+    if (open) {
+      const c = $("dlgLogClose");
+      if (c) { try { c.focus({ preventScroll: true }); } catch (e) { try { c.focus(); } catch (e2) { /* noop */ } } }
+    } else if (p.contains(document.activeElement) && btn) {
+      /* 로그를 닫으면 초점을 대화 도구의 '로그' 버튼으로 돌려놓는다 */
+      try { btn.focus({ preventScroll: true }); } catch (e) { try { btn.focus(); } catch (e2) { /* noop */ } }
+    }
+  }
   function setupDlgTools() {
     const tools = $("dlgTools"); if (!tools || tools.children.length) return;
     const mk = (id, label, fn) => { const b=document.createElement("button"); b.type="button"; b.id=id; b.className="dlg-tool-btn"; b.textContent=label;
-      b.addEventListener("click",(e)=>{e.stopPropagation();fn();}); tools.appendChild(b); };
-    mk("dlgLogBtn","로그",()=>{ const p=$("dlgLog"),l=$("dlgLogList"); if(!p||!l)return;
-      l.innerHTML=""; dialogueState.log.forEach((it)=>{ const d=document.createElement("div"); d.className="dlg-log-item";
-        const n=document.createElement("span"); n.className="dlg-log-name"; n.textContent=it.name;
-        const t=document.createElement("span"); t.className="dlg-log-text"; t.textContent=it.text; d.append(n,t); l.appendChild(d); });
-      p.hidden=false; const c=$("dlgLogClose"); if(c)c.onclick=(e)=>{e.stopPropagation();p.hidden=true;}; });
-    mk("dlgSkipBtn","건너뛰기",()=>{ dialogueState.queue.forEach((l)=>dialogueState.log.push({name:nameFor(l),text:l.text}));
+      b.addEventListener("click",(e)=>{e.stopPropagation();fn();}); tools.appendChild(b); return b; };
+    const logBtn = mk("dlgLogBtn","로그",()=>{ setDialogueLogOpen($("dlgLog").hidden); });
+    logBtn.setAttribute("aria-expanded", "false");
+    logBtn.setAttribute("aria-controls", "dlgLog");
+    logBtn.setAttribute("aria-haspopup", "dialog");
+    mk("dlgSkipBtn","건너뛰기",()=>{
+      /* 남은 대사를 로그에 쌓고(건너뛴 줄도 기록), 대화를 끝낸다 — 해설·엔딩으로 잇는 예약 동작은 그대로 실행된다 */
+      dialogueState.queue.forEach((l)=>dialogueState.log.push({name:nameFor(l),text:displayLineText(l)}));
+      if (dialogueState.log.length > 200) dialogueState.log.splice(0, dialogueState.log.length - 200);
       dialogueState.queue=[]; clearInterval(dialogueState.timer); dialogueState.typing=false; finishDialogue(); });
+    const close = $("dlgLogClose");
+    if (close) close.addEventListener("click", (e) => { e.stopPropagation(); setDialogueLogOpen(false); });
   }
   function showDialogueBox() {
     setupDlgTools();
@@ -1168,6 +1232,8 @@
     relayout();
   }
   function hideDialogue() {
+    /* 대화창이 닫히면 대화 로그 패널도 함께 닫는다 — 장면 위에 로그가 홀로 남지 않게 */
+    setDialogueLogOpen(false);
     const stg=$("stage"); if(stg) stg.classList.remove("dlg-locked");
     $("dialogue").classList.add("hidden");
     $("dlgCue").classList.remove("on");
@@ -1191,21 +1257,26 @@
     dialogueState.queue = arr.slice();
     dialogueState.onDone = opts.onDone || null;
     dialogueState.last = arr;
+    dialogueState.replay = !!opts.replay; /* '대화 다시 보기'는 로그에 다시 쌓지 않는다 */
     showDialogueBox();
     nextLine();
   }
   function nextLine() {
     if (!dialogueState.queue.length) { finishDialogue(); return; }
     const line = dialogueState.queue.shift();
-    dialogueState.log.push({ name: nameFor(line), text: line.text || "" });
-    if (dialogueState.log.length > 200) dialogueState.log.shift();
+    const shownText = displayLineText(line);
+    if (!dialogueState.replay) {
+      dialogueState.log.push({ name: nameFor(line), text: shownText });
+      if (dialogueState.log.length > 200) dialogueState.log.shift();
+    }
+    /* 로그 패널이 열려 있으면 대사가 넘어갈 때마다 목록도 바로 따라 갱신한다 */
+    const logPanel = $("dlgLog");
+    if (logPanel && !logPanel.hidden) renderDialogueLog();
     $("dlgName").textContent = nameFor(line);
     $("dlgRole").textContent = roleFor(line);
     $("dialogue").className = "dialogue " + (line.who === "narr" ? "narr" : "char") + (line.tag ? " taped" : "");
     portraitFor(line.who);
-    let txt = line.text || "";
-    if (state.name && state.name !== "최도경") txt = txt.split("최도경").join(state.name);
-    typeLine(txt);
+    typeLine(shownText);
   }
   function typeLine(text) {
     clearInterval(dialogueState.timer);
@@ -4088,11 +4159,24 @@
     restartHandlers = { onSafe: onSafe || null, onOk: onOk || null };
     openModal("restartModal");
   }
-  /* 2단계를 끝까지 마친 기록이 있으면 재시작 전에 확인 — 확인 창을 띄웠으면 true */
+  /* 2단계 기록이 남아 있을 때 확인 — 진행 중이면 '이어하기'를 먼저 권하고,
+     끝까지 마친 기록이면 '2단계 다시 시작'과 '취소'를 묻는다. 확인 창을 띄웠으면 true */
   function askStage2Restart() {
     if (!stage2HasProgress()) return false;
+    if (!stageComplete(2)) {
+      const sd2 = stageData(2);
+      const r2 = sd2.rooms[Math.min(prog(2).room || 0, sd2.rooms.length - 1)];
+      askRestart({
+        lead: `이어서 할 2단계 기록이 있습니다 · ${state.name || "최도경"} · 자물쇠 ${solvedCount(2)}/${sd2.rooms.length}${r2 ? " (" + r2.name + ")" : ""}. 처음부터 다시 시작하면 2단계의 자물쇠·단서 기록이 지워집니다.`,
+        safeLabel: "이어하기",
+        okLabel: "2단계 처음부터",
+        onSafe: () => continueGame(),
+        onOk: () => startStage(2, { label: "2단계 · 접힌 도시" }),
+      });
+      return true;
+    }
     askRestart({
-      lead: "2단계 기록이 남아 있습니다. '2단계 · 접힌 도시'를 다시 시작하면 2단계의 자물쇠·단서 기록이 지워지고 첫 구역(접힌 도시)부터 다시 시작합니다.",
+      lead: "2단계를 끝까지 마친 기록이 있습니다. '2단계 · 접힌 도시'를 다시 시작하면 2단계의 자물쇠·단서 기록이 지워지고 첫 구역(접힌 도시)부터 다시 시작합니다.",
       safeLabel: "취소",
       okLabel: "2단계 다시 시작",
       onOk: () => startStage(2, { label: "2단계 · 접힌 도시" }),
@@ -4340,10 +4424,15 @@
     })();
     $("dialogue").addEventListener("click", advanceDialogue);
     $("dialogue").addEventListener("keydown", (e) => {
-      /* 문서 핸들러까지 올라가 한 번에 두 줄이 넘어가지 않게 여기서 멈춘다 */
-      if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); advanceDialogue(); }
+      /* 문서 핸들러까지 올라가 한 번에 두 줄이 넘어가지 않게 여기서 멈춘다.
+         단, 대화 도구(로그·건너뛰기) 버튼에 초점이 있으면 그 버튼이 Enter/Space를 받게 둔다 */
+      if (e.key === " " || e.key === "Enter") {
+        const t = e.target;
+        if (t && t.closest && t.closest("#dlgTools button, #dlgTools a, #dlgTools input")) return;
+        e.preventDefault(); e.stopPropagation(); advanceDialogue();
+      }
     });
-    $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
+    $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last, { replay: true }); });
 
     $("copyCode").addEventListener("click", copyPassword);
     $("passwordSubmit").addEventListener("click", submitPassword);
@@ -4371,6 +4460,9 @@
         if (cinema && !cinema.hidden) { if (endFilm.finish) endFilm.finish(); return; }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
+        /* 대화 로그가 열려 있으면 Esc는 먼저 그 패널만 닫는다(대사를 건너뛰지 않게) */
+        const logPanel = $("dlgLog");
+        if (logPanel && !logPanel.hidden) { setDialogueLogOpen(false); return; }
         if (!$("dialogue").classList.contains("hidden")) {
           /* Esc = 대사 건너뛰기. 뒤에 이어질 동작(해설·엔딩 전환)이 있으면
              클릭으로 끝까지 넘긴 것과 같게 그 동작을 이어 준다 */
@@ -4407,8 +4499,10 @@
         }
         if ((e.key === " " || e.key === "Enter") && dlgOpen) {
           const tag = document.activeElement.tagName;
-          /* 대사창이 열려 있으면 핫스팟에 초점이 남아 있어도 대사를 넘긴다 */
-          if (tag !== "INPUT" && tag !== "TEXTAREA") {
+          /* 대사창이 열려 있으면 핫스팟에 초점이 남아 있어도 대사를 넘긴다.
+             단, 대화 도구(로그·건너뛰기)·로그 패널 안의 버튼에서 누른 Enter/Space는 그 버튼이 받게 둔다. */
+          const inTools = e.target && e.target.closest && e.target.closest("#dlgTools, #dlgLog");
+          if (!inTools && tag !== "INPUT" && tag !== "TEXTAREA") {
             e.preventDefault();
             advanceDialogue();
           }
@@ -4483,6 +4577,10 @@
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+    /* 웹폰트가 늦게 도착해 글자 폭이 바뀌면 라벨 자리도 다시 잡는다 */
+    if (document.fonts && document.fonts.ready && document.fonts.ready.then) {
+      document.fonts.ready.then(() => { if ($("screen-game").classList.contains("active")) relayout(); });
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

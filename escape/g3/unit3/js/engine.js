@@ -48,7 +48,7 @@
   let pendingLockTimer = null;   /* 세 번 연속 오답 뒤 1.5초 뒤에 뜨는 잠금 예약 — 정답·닫기 때 취소한다 */
   let lockTimer = null;
   let modalReturnFocus = null;   /* 모달을 열기 전에 보던 버튼 — 닫을 때 그 자리로 초점을 돌려준다 */
-  const tr = { timers: [] };
+  const tr = { timers: [], busy: false };   /* busy: 방 전환(2.1초) 중에는 이동·장치 열기를 잠근다 */
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
@@ -343,6 +343,7 @@
       if (onDone) onDone();
       return;
     }
+    tr.busy = true;
     tr.timers.forEach(clearTimeout);
     tr.timers = [];
     o.classList.remove("running", "on", "true");
@@ -363,6 +364,7 @@
     o.classList.add("running");
     tr.timers.push(setTimeout(() => {
       o.classList.remove("running", "on", "true");
+      tr.busy = false;
       /* 전환 시트가 화면 밖까지 뻗어 생긴 가로 스크롤을 되돌린다 —
          그대로 두면 HUD가 화면 밖으로 밀린 채 남는다. */
       try { window.scrollTo(0, 0); } catch (e) {}
@@ -940,6 +942,9 @@
   function progressFound(id) { return !!prog().found[id]; }
 
   function onHotspot(room, h, btn) {
+    if (tr.busy) return;   /* 방 전환 중에는 물건을 열지 않는다 */
+    /* 대사가 떠 있는 동안에는 새 물건을 열지 않고 대사만 넘긴다 — 해설로 이어질 대사가 끊기지 않게 */
+    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
     /* Enter/Space 가 포커스된 버튼을 다시 눌러 같은 대사가 처음부터 재생되는 것을 막는다 */
     if (btn && typeof btn.blur === "function") btn.blur();
     Sound.sfx.click();
@@ -1014,6 +1019,9 @@
   }
 
   function goRoom(delta) {
+    if (tr.busy) return;   /* 방 전환 중에는 화살표·키로 방을 넘기지 않는다 */
+    /* 대사가 떠 있는 동안에는 화살표로 방을 넘기지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다 */
+    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1278,6 +1286,9 @@
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
+    if (tr.busy) return;   /* 방 전환 중에는 장치를 열지 않는다 */
+    /* 대사가 떠 있으면 장치를 열지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다 */
+    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
@@ -3851,6 +3862,7 @@
       inp.addEventListener("keydown", (e) => {
         if (e.key === "Enter") { e.preventDefault(); const b = wrap.querySelector(".btn-primary"); if (b) b.click(); }
       });
+      const pickRoots = () => { try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) {} };
       const actions = document.createElement("div");
       actions.className = "puzzle-actions";
       const btn = submitButton(step.submit || "검산하기");
@@ -3875,7 +3887,7 @@
         }
         const key = rootSetKey(vals);
         const hit = (step.traps || []).find((t) => rootSetKey(parseExprSet(t.v)) === key);
-        if (hit) { fail(hit); return; }
+        if (hit) { fail(hit); pickRoots(); return; }
         const want = rootSetKey(parseAnswerSet(step.answers));
         if (key === want) {
           btn.disabled = true;
@@ -3885,6 +3897,7 @@
           return;
         }
         fail(step.wrong || { who: "minjun", text: "다시 대입해 봐. 두 근을 모두 적었는지도 봐." });
+        pickRoots();
       });
     }
 
@@ -3928,6 +3941,7 @@
       wrap.appendChild(actions);
       stepWrap.appendChild(wrap);
       inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); btn.click(); } });
+      const pickCount = () => { try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) {} };
       btn.addEventListener("click", () => {
         if (!inp.value.trim()) {
           setFeedback(body, "minjun", "개수를 적어야 검산할 수 있어.");
@@ -3943,6 +3957,7 @@
         if (n === Number(step.answer)) { btn.disabled = true; Sound.sfx.pickup(); next(360); return; }
         const hit = (step.traps || []).find((t) => Number(t.v) === n);
         fail(hit || step.wrong);
+        pickCount();
       });
     }
 
@@ -4003,12 +4018,25 @@
       stepWrap.appendChild(wrap);
 
       function bookLabel(v) { return String(v).replace(/-/g, "−"); }
+      /* 다시 그린 뒤 초점을 돌려줄 자리 — 키보드로 책을 고르고 칸에 꽂는 흐름이 리셋되지 않게 */
+      let pendingFocus = null;
+      function focusSlot(i) {
+        const el = frame.querySelector(`.shelf-slot[data-i="${i}"]`);
+        if (el) { try { el.focus({ preventScroll: true }); } catch (e) {} return !!el; }
+        return false;
+      }
+      function focusBook(i) {
+        const el = tray.querySelector(`.shelf-book[data-i="${i}"]`);
+        if (el) { try { el.focus({ preventScroll: true }); } catch (e) {} return !!el; }
+        return false;
+      }
       function draw() {
         frame.innerHTML = "";
         for (let i = 0; i < slots; i++) {
           const slot = document.createElement("button");
           slot.type = "button";
           slot.className = "shelf-slot" + (placed[i] != null ? " filled" : "");
+          slot.dataset.i = String(i);
           const idx = placed[i];
           slot.innerHTML = idx == null
             ? `<span class="slot-empty">빈 칸</span>`
@@ -4016,8 +4044,8 @@
           slot.addEventListener("click", () => {
             Sound.sfx.click();
             if (placed[i] != null) {
-              if (selected != null) { placed[i] = selected; selected = null; Sound.sfx.lockClick(); draw(); return; }
-              placed[i] = null; draw(); return;
+              if (selected != null) { placed[i] = selected; selected = null; Sound.sfx.lockClick(); pendingFocus = { slot: i }; draw(); return; }
+              placed[i] = null; pendingFocus = { slot: i }; draw(); return;
             }
             if (selected == null) {
               setFeedback(body, "minjun", "먼저 아래 책을 골라.");
@@ -4026,6 +4054,7 @@
             placed[i] = selected;
             selected = null;
             Sound.sfx.lockClick();
+            pendingFocus = { slot: i };
             draw();
           });
           frame.appendChild(slot);
@@ -4037,11 +4066,13 @@
           const el = document.createElement("button");
           el.type = "button";
           el.className = "shelf-book" + (selected === i ? " on" : "");
+          el.dataset.i = String(i);
           el.innerHTML = `<span class="sb-spine"></span><span class="sb-v">${esc(bookLabel(b.v))}</span>`;
           if (b.label) el.title = b.label;
           el.addEventListener("click", () => {
             Sound.sfx.tick();
             selected = selected === i ? null : i;
+            pendingFocus = { book: i };
             draw();
           });
           tray.appendChild(el);
@@ -4051,6 +4082,17 @@
           d.className = "shelf-empty";
           d.textContent = "서가에 꽂을 책이 남아 있지 않다.";
           tray.appendChild(d);
+        }
+        /* 초점 복원: 칸을 눌렀으면 그 칸, 책을 골랐으면 바로 꽂을 빈 칸으로 */
+        if (pendingFocus) {
+          const pf = pendingFocus;
+          pendingFocus = null;
+          if (pf.slot != null) focusSlot(pf.slot);
+          else if (pf.book != null) {
+            const empty = placed.findIndex((x) => x == null);
+            if (selected != null && empty >= 0) focusSlot(empty);
+            else if (!focusBook(pf.book) && empty >= 0) focusSlot(empty);
+          }
         }
       }
       draw();
@@ -4121,6 +4163,10 @@
       actions.appendChild(btn);
       wrap.appendChild(actions);
       stepWrap.appendChild(wrap);
+      /* 두레박 칸에서도 Enter(휴대폰 자판의 완료)로 올린다 — 다른 칸은 되는데 여기만 버튼을 눌러야 했다 */
+      fields.forEach((f) => f.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); btn.click(); }
+      }));
       btn.addEventListener("click", () => {
         const raws = fields.map((f) => f.value.trim());
         if (raws.every((r) => !r)) {
@@ -4191,6 +4237,9 @@
   /* 세 단계의 이름 — 정답을 주지 않고 사고만 이끄는 순서 */
   const HINT_STEPS = ["접근", "식", "단서"];
   function openHints() {
+    if (tr.busy) return;
+    /* 대사 중에는 단서 시트를 대사 위에 띄우지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다 */
+    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
     const room = currentRoom();
     if (!room.hints || !room.hints.length) { toast("이 방에는 힌트가 없어. 주변을 살펴봐."); return; }
     const used = prog().hints[room.id] || 0;
@@ -4597,6 +4646,8 @@
       if (!e.detail) return; /* 키보드 활성화(detail 0)는 그대로 둔다 */
       const btn = e.target && e.target.closest ? e.target.closest(".hotspot") : null;
       if (!btn) return;
+      /* 라벨을 눌렀으면 그 라벨이 달린 물건을 연다 — 가까운 다른 물건으로 바꾸지 않는다 */
+      if (e.target.closest(".tag")) return;
       const near = hotspotNearest($("hotspots"), e.clientX, e.clientY);
       if (!near || near === btn) return;
       e.preventDefault(); e.stopPropagation();
@@ -4768,6 +4819,11 @@
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+    /* 웹폰트가 늦게 도착하면 글자 폭이 바뀌어 핫스팟 라벨이 겹칠 수 있다 — 글꼴을 다 받은 뒤 다시 배치 */
+    if (document.fonts) {
+      if (document.fonts.ready) document.fonts.ready.then(() => relayout());
+      if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => relayout());
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

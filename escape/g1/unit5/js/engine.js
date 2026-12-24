@@ -42,7 +42,7 @@
   let nudgeRoomId = null;
   let layoutRaf = 0;
   const briefLock = { timer: 0, tick: 0, wrap: null };
-  const dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [], log: [] };
+  const dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [], log: [], replay: false };
   let endingShown = false;
   let saveDisabled = false;
   let resetArmed = false;
@@ -519,9 +519,9 @@
       state.stageStartedAt = Date.now();
       state.elapsedBase = 0;
       state.elapsed = 0;
-      /* 새 여정 — 지난 판에서 밟은 함정을 이번 여정 집계에 이어 쓰지 않는다.
-         1단계 일반 엔딩에서 2단계로 이어 갈 때는 1단계의 함정을 그대로 둔다 */
-      if (n === 1 || replayDone2) state.traps = [];
+      /* 새 여정 — 지난 판에서 밟은 함정과 대사 기록을 이번 여정 집계에 이어 쓰지 않는다.
+         1단계 일반 엔딩에서 2단계로 이어 갈 때는 1단계의 함정·기록을 그대로 둔다 */
+      if (n === 1 || replayDone2) { state.traps = []; dialogueState.log = []; }
     } else if (!state.stageStartedAt) {
       state.stageStartedAt = Date.now();
       state.elapsedBase = state.elapsedBase || 0;
@@ -713,6 +713,8 @@
       const min = window.innerWidth <= 720 ? 132 : window.innerHeight <= 720 ? 118 : 160;
       const h = Math.max(min, dlg.offsetHeight + 4);
       root.style.setProperty("--dlg-h", Math.round(h) + "px");
+      /* 실제 대사창 높이 — 대화 도구(기록·건너뛰기)를 대사창 머리줄 오른쪽에 앉힐 때 쓴다 */
+      root.style.setProperty("--dlg-real", Math.round(dlg.offsetHeight) + "px");
     }
   }
   function rectsOverlap(a, b) {
@@ -837,6 +839,7 @@
     addObs($("guideFab"), 4);
 
     const tagObs = obsT.slice();
+    const placedTags = [];
 
     Array.prototype.forEach.call(box.children, (btn) => {
       const h = btn.offsetHeight || 44, w = btn.offsetWidth || 44;
@@ -905,6 +908,8 @@
          한 자리에 포개져 하나만 눌리던 것을 막는다. */
       obs.push({ x: nx - w / 2 - 6, y: ny - h / 2 - 6, w: w + 12, h: h + 12 });
       tagObs.push({ x: nx - w / 2, y: ny - h / 2, w, h });
+      const tagEl = tag;
+      if (tagEl) { tagEl.style.marginLeft = ""; tagEl.style.marginTop = ""; tagEl.style.marginRight = ""; tagEl.style.marginBottom = ""; } /* 지난 배치의 밀어내기 초기화 */
       /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 라벨에 가리지 않는 자리 */
       if (tagW && tagH) {
         const marks = ["tag-up", "tag-right", "tag-left"];
@@ -919,16 +924,13 @@
           }
           return sum;
         };
+        /* 실제로 CSS가 그려 주는 네 자리만 후보로 둔다(대각선·22px 밀기 가상 후보는 CSS가 지원하지 않아
+           실제 표시 위치와 어긋나 선택된 뒤 겹침이 남았다). 남은 겹침은 아래 2차 보정에서 밀어 해결한다. */
         const cands = [
           { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
           { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
           { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
-          { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } },
-          /* 대각선·조금 밀기 — 가로 화면처럼 자리가 좁을 때 겹침을 줄인다 */
-          { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - h / 2 - 2, w: tagW, h: tagH } },
-          { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - h / 2 - 2, w: tagW, h: tagH } },
-          { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 22, w: tagW, h: tagH } },
-          { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 22 - tagH, w: tagW, h: tagH } }
+          { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
         ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
         let pick = null;
         for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
@@ -942,8 +944,67 @@
           /* 이미 놓은 라벨도 다음 핫스팟의 장애물 — 좁은 화면에서 뒤에 놓인 원이 앞 라벨을 가리지 않게 */
           obs.push({ x: pick.r.x - 2, y: pick.r.y - 2, w: pick.r.w + 4, h: pick.r.h + 4 });
         }
+        placedTags.push({ btn, nx, ny, w, h, side: pick ? pick.cls : "", rect: pick ? pick.r : null });
       } else {
         btn.classList.remove("tag-up", "tag-right", "tag-left");
+        placedTags.push({ btn, nx, ny, w, h, side: "", rect: null });
+      }
+    });
+
+    /* 2차 보정 — 웹폰트 폭이 바뀌는 등으로 라벨끼리 몇 px 겹치는 곳이 남으면,
+       그 라벨만 위·아래·왼쪽·오른쪽으로 몇 px 밀어(최대 24px) 겹침 0인 자리를 찾는다.
+       겹침 판정은 표시 중 살짝 뜨는 연출(±2px)까지 반영한 실제 자리로 하고,
+       장애물은 2px 여유를 두어 1px 스치는 겹침까지 없앤다. */
+    const clearObstacles = obsT.map((o) => ({ x: o.x - 2, y: o.y - 2, w: o.w + 4, h: o.h + 4 }))
+      .concat(placedTags.map((p) => ({ x: p.nx - p.w / 2 - 5, y: p.ny - p.h / 2 - 5, w: p.w + 10, h: p.h + 10 })));
+    const shown = placedTags.map((p) => {
+      if (!p.rect) return null;
+      const r = { x: p.rect.x, y: p.rect.y, w: p.rect.w, h: p.rect.h };
+      if (p.side === "") r.y += 2;
+      else if (p.side === "tag-up") r.y -= 2;
+      else if (p.side === "tag-right") r.x += 2;
+      else if (p.side === "tag-left") r.x -= 2;
+      return r;
+    });
+    const hit = (r, skip) => {
+      let sum = 0;
+      const add = (o) => {
+        const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+        const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+        if (ox > 0 && oy > 0) sum += ox * oy;
+      };
+      for (let i = 0; i < clearObstacles.length; i++) add(clearObstacles[i]);
+      for (let i = 0; i < shown.length; i++) if (i !== skip && shown[i]) add(shown[i]);
+      return sum;
+    };
+    placedTags.forEach((p, pi) => {
+      const r0 = shown[pi];
+      if (!r0) return;
+      const cur = hit(r0, pi);
+      if (cur <= 0) return;
+      const el = p.btn.querySelector(".tag");
+      if (!el) return;
+      let best = { a: cur, dx: 0, dy: 0 };
+      const trials = [];
+      [2, -2, 4, -4, 6, -6, 8, -8, 10, -10, 12, -12, 14, -14, 16, -16, 18, -18, 20, -20, 22, -22, 24, -24].forEach((d) => { trials.push([d, 0]); trials.push([0, d]); });
+      for (const [dx, dy] of trials) {
+        const r = { x: r0.x + dx, y: r0.y + dy, w: r0.w, h: r0.h };
+        if (!(r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2)) continue;
+        const a = hit(r, pi);
+        if (a === 0) { best = { a: 0, dx, dy }; break; }
+        if (a < best.a) best = { a, dx, dy };
+      }
+      if ((best.dx || best.dy) && best.a < cur) {
+        /* 화면 기준 이동(dx,dy)을 라벨의 기준 모서리(top/bottom·left/right)에 맞는 여백으로 옮긴다 */
+        if (best.dx) {
+          if (p.side === "tag-left") el.style.marginRight = (-best.dx) + "px";
+          else el.style.marginLeft = best.dx + "px";
+        }
+        if (best.dy) {
+          if (p.side === "tag-up") el.style.marginBottom = (-best.dy) + "px";
+          else el.style.marginTop = best.dy + "px";
+        }
+        shown[pi] = { x: r0.x + best.dx, y: r0.y + best.dy, w: r0.w, h: r0.h };
       }
     });
   }
@@ -1208,10 +1269,28 @@
     $("guideFab").classList.remove("on");
     relayout();
   }
+  /* 대화 로그 패널 — 대사창이 닫히면 함께 닫고(대사 위에 떠 있던 판이 남지 않게),
+     대사가 넘어가는 동안 열려 있으면 목록도 바로 따라 갱신한다. */
+  function renderDialogueLog() {
+    const list = $("dlgLogList"); if (!list) return;
+    list.innerHTML = dialogueState.log.length
+      ? dialogueState.log.map((l) => `<div class="dlg-log-item"><b>${esc(nameFor(l))}</b><span>${esc(l.text)}</span></div>`).join("")
+      : '<div class="dlg-log-item dim">아직 기록이 없습니다.</div>';
+    list.scrollTop = list.scrollHeight;
+  }
+  function setDialogueLogOpen(open) {
+    const box = $("dlgLog"), btn = $("dlgLogBtn");
+    if (!box) return;
+    if (open) renderDialogueLog();
+    box.hidden = !open;
+    if (btn) btn.setAttribute("aria-expanded", String(!!open));
+    /* 닫을 때 초점이 패널 안에 있었으면 대화 도구의 '기록' 버튼으로 돌려놓는다 */
+    if (!open && box.contains(document.activeElement) && btn && $("dlgTools") && !$("dlgTools").hidden) btn.focus();
+  }
   function hideDialogue() {
     $("dialogue").classList.add("hidden");
     const tools = $("dlgTools"); if (tools) tools.hidden = true;
-    const log = $("dlgLog"); if (log) log.hidden = true;
+    setDialogueLogOpen(false);
     $("dlgCue").classList.remove("on");
     const st = $("standing");
     if (st) st.classList.remove("on");
@@ -1233,16 +1312,20 @@
     dialogueState.queue = arr.slice();
     dialogueState.onDone = opts.onDone || null;
     dialogueState.last = arr;
-    arr.forEach((l) => dialogueState.log.push({ who: l.who, text: l.text }));
-    if (dialogueState.log.length > 200) dialogueState.log.splice(0, dialogueState.log.length - 200);
-    const dt = $("dlgText");
-    if (dt) { dt.setAttribute("aria-live", "polite"); dt.setAttribute("role", "status"); }
+    dialogueState.replay = !!opts.replay; /* '대화 다시 보기'는 로그에 다시 쌓지 않는다 */
     showDialogueBox();
     nextLine();
   }
   function nextLine() {
     if (!dialogueState.queue.length) { finishDialogue(); return; }
     const line = dialogueState.queue.shift();
+    /* 기록은 실제로 보여 준 대사만 — 말하기 전에 줄을 미리 쌓으면 로그가 다음 대사를 미리 보여 준다 */
+    if (!dialogueState.replay) {
+      dialogueState.log.push({ who: line.who, text: line.text || "" });
+      if (dialogueState.log.length > 200) dialogueState.log.shift();
+    }
+    const logBox = $("dlgLog");
+    if (logBox && !logBox.hidden) renderDialogueLog();
     $("dlgName").textContent = nameFor(line);
     const live = $("dlgLive"); if (live) live.textContent = nameFor(line) + ": " + (line.text || "");
     $("dlgRole").textContent = roleFor(line);
@@ -4133,7 +4216,7 @@
       /* document 핸들러까지 같은 키가 올라가면 한 번에 두 줄이 넘어간다 */
       if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); advanceDialogue(); }
     });
-    $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
+    $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last, { replay: true }); });
     const skipBtn = $("dlgSkipBtn");
     if (skipBtn) skipBtn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -4146,18 +4229,10 @@
     if (logBtn && logBox && logList) {
       logBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        const open = logBox.hidden;
-        if (open) {
-          logList.innerHTML = dialogueState.log.length
-            ? dialogueState.log.map((l) => `<div class="dlg-log-item"><b>${esc(nameFor(l))}</b><span>${esc(l.text)}</span></div>`).join("")
-            : '<div class="dlg-log-item dim">아직 기록이 없습니다.</div>';
-          logList.scrollTop = logList.scrollHeight;
-        }
-        logBox.hidden = !open;
-        logBtn.setAttribute("aria-expanded", String(open));
+        setDialogueLogOpen(logBox.hidden);
       });
       logBox.addEventListener("click", (e) => e.stopPropagation());
-      if (logClose) logClose.addEventListener("click", (e) => { e.stopPropagation(); logBox.hidden = true; logBtn.setAttribute("aria-expanded", "false"); });
+      if (logClose) logClose.addEventListener("click", (e) => { e.stopPropagation(); setDialogueLogOpen(false); });
     }
 
     $("copyCode").addEventListener("click", () => copyPassword($("copyCode")));
@@ -4204,6 +4279,9 @@
         }
         const open = document.querySelector(".modal.open");
         if (open) { closeModal(open); return; }
+        /* 대화 로그가 열려 있으면 Esc는 먼저 그 패널만 닫는다(대사를 통째로 건너뛰지 않게) */
+        const logBox = $("dlgLog");
+        if (logBox && !logBox.hidden) { setDialogueLogOpen(false); return; }
         /* Esc로 대사창을 닫을 때도 onDone(해설·엔딩으로 잇기)을 그대로 실행한다 */
         if (!$("dialogue").classList.contains("hidden")) finishDialogue();
         return;
@@ -4218,9 +4296,11 @@
       }
       if ((e.key === " " || e.key === "Enter") && $("screen-game").classList.contains("active")) {
         const tag = document.activeElement.tagName;
-        /* 대사창이 열려 있으면 핫스팟에 초점이 남아 있어도 대사를 넘긴다 */
+        /* 대사창이 열려 있으면 핫스팟에 초점이 남아 있어도 대사를 넘긴다.
+           단, 대화 도구(기록·건너뛰기)·로그 패널 안의 버튼에서 누른 Enter/Space는 그 버튼이 받게 둔다. */
         const dlgOpen = !$("dialogue").classList.contains("hidden");
-        if (dlgOpen && tag !== "INPUT" && tag !== "TEXTAREA") {
+        const inTools = e.target && e.target.closest && e.target.closest("#dlgTools, #dlgLog");
+        if (dlgOpen && !inTools && tag !== "INPUT" && tag !== "TEXTAREA") {
           e.preventDefault();
           advanceDialogue();
         }

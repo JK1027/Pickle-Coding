@@ -1946,4 +1946,28 @@ input:focus, textarea:focus, select:focus {
   .dlg-log { max-height: 40dvh; }
   .dlg-tools { bottom: calc(var(--dlg-h, 132px) + 20px); }
   .title-inner { padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  /* 2026-12-25 3회차: 짧은 가로 화면(844×390)에서 12px 이름표가 이웃 이름표·장치 버튼과 겹침 → 11px로 */
+  .hotspot .tag { font-size: 11px; }
+  /* 이어하기가 있으면 타이틀 카드가 화면 밖으로 43px 넘침 → 안내줄을 숨기고 여백을 줄여 한 화면에 */
+  .continue-note { display: none; }
+  .title-inner { padding-top: calc(6px + env(safe-area-inset-top)); padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  .title-card { padding: 8px 14px; }
+  .field-row { margin-bottom: 6px; }
+  .toggles { margin-bottom: 6px; }
+}
+
+/* 2026-12-25 3회차: 대화 도구(기록·건너뛰기)를 대사창 머리줄 오른쪽 빈자리에 앉힌다.
+   721px 이상에서는 대사창이 520px 안팎이고, 도구를 위에 띄우면 844×390·1024×768에서
+   핫스팟 버튼·이름표·왼쪽 화살표를 가렸다. --dlg-real은 uiMetrics가 넣어 주는 실제 대사창 높이. */
+@media (min-width: 721px) {
+  .dlg-tools {
+    left: auto;
+    right: calc(max(18px, (100vw - 1040px) / 2) + 14px + env(safe-area-inset-right));
+    bottom: calc(20px + env(safe-area-inset-bottom) + var(--dlg-real, 128px) - 38px);
+  }
+  .dlg-tool-btn { min-height: 32px; padding: 4px 10px; font-size: 11.5px; }
+  .dlg-log {
+    bottom: calc(28px + env(safe-area-inset-bottom) + var(--dlg-real, 128px));
+    max-height: min(46dvh, calc(100dvh - var(--hud-h, 114px) - var(--dlg-real, 128px) - 40px));
+  }
 }

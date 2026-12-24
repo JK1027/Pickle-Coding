@@ -1531,7 +1531,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 .inv-slot.held { border-color: var(--amber); box-shadow: 0 0 0 1px rgba(232,160,106,.35), 0 0 18px rgba(232,160,106,.28); background: rgba(232,160,106,.14); }
 .inv-slot.pulse { animation: invPulse .9s ease; }
 @keyframes invPulse { 0% { transform: scale(1); } 35% { transform: scale(1.16); box-shadow: 0 0 0 3px rgba(232,160,106,.4); } 100% { transform: scale(1); } }
-.inv-desc { position: absolute; top: calc(100% + 5px); left: 50%; transform: translateX(-50%); width: 122px; font-size: 10px; line-height: 1.45; color: #cfc6b5; background: rgba(7,10,15,.93); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; box-shadow: 0 8px 20px rgba(0,0,0,.5); pointer-events: none; }
+.inv-desc { position: absolute; top: 0; right: calc(100% + 6px); left: auto; transform: none; width: 150px; font-size: 10px; line-height: 1.45; color: #cfc6b5; background: rgba(7,10,15,.93); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; box-shadow: 0 8px 20px rgba(0,0,0,.5); pointer-events: none; }
 .inv-desc:empty { display: none; }
 
 /* 손에 든 도구를 쓸 수 있는 핫스팟 */
@@ -2076,3 +2076,18 @@ input, textarea, select { font-size: 16px !important; }
 .log-item b { color:var(--amber, #f2b25c); margin-right:8px; }
 body.dialogue-open .hud, body.dialogue-open .inventory, body.dialogue-open .nav-arrow,
 body.dialogue-open .puzzle-fab, body.dialogue-open .guide-fab { pointer-events:none; opacity:.55; }
+
+/* ── 자정 실플레이 3회차 보강 (2026-12-25) ── */
+/* 대화창 버튼 줄(.dlg-actions)로 대화창이 높아지면 자물쇠 버튼이 소지품 패널 뒤로 깔려 누를 수 없다.
+   소지품이 보이는 가로 화면에서는 자물쇠 버튼을 패널 왼쪽으로 비켜 두어 겹치지 않게 한다. */
+@media (min-width: 721px) and (min-height: 561px) {
+  .stage:not(.scene-fit):has(.inventory:not([hidden])) .puzzle-fab { right: 162px; }
+}
+/* 높이가 짧은 가로 화면(844×390 등)에서는 대사창 버튼 줄이 대사창을 50px 넘게 키워
+   핫스팟 자리를 잡아먹지 않도록, 이름 줄 오른쪽 빈자리에 겹쳐 놓는다. */
+@media (max-height: 560px) {
+  .dlg-actions { position: absolute; top: 8px; right: 10px; margin: 0; gap: 6px; }
+  .dlg-btn { min-height: 32px; padding: 4px 10px; font-size: 11.5px; }
+  /* 짧은 화면에서는 핫스팟 이름표를 11px로 — 12px 글자가 이웃 핫스팟·화살표와 살짝 겹친다 */
+  .hotspot .tag { font-size: 11px; }
+}

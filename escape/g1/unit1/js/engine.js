@@ -1331,10 +1331,13 @@
       return;
     }
     if (h.need) {
-      /* 쓴 도구는 손에서 내려놓는다 — 손에 쥔 채 남아 이미 연 곳이 계속 빛나지 않게 */
+      /* 쓴 도구는 손에서 내려놓는다 — 손에 쥔 채 남아 이미 연 곳이 계속 빛나지 않게.
+         다만 그 도구로 여는 자물쇠(pz.need)가 같은 도구를 요구하면, 자물쇠를 풀 때까지 손에 들고 있어야 한다
+         (배전함을 연 놋쇠 열쇠를 내려놓는 순간 자물쇠가 "먼저 손에 들어 달라"며 다시 막히던 문제). */
       const used = h.need;
       useItemFx(used);
-      if (state.heldItem === used) { state.heldItem = null; renderInventory(used); save(); }
+      const stillNeeded = !!(h.openPuzzle && room.puzzle && room.puzzle.need === used);
+      if (state.heldItem === used && !stillNeeded) { state.heldItem = null; renderInventory(used); save(); }
     }
 
     /* 문 — 장면을 밀고 나간다 (빛 번짐 + 줌인 연출 뒤에) */
@@ -1875,6 +1878,8 @@
     const staleFb = document.querySelector("#puzzleBody .fb");
     if (staleFb) staleFb.remove();
     resetWrongStreak();
+    /* 자물쇠를 연 도구는 이제 손에서 내려놓는다 — 연 곳이 계속 "사용 가능"으로 빛나지 않게 */
+    if (room.puzzle.need && state.heldItem === room.puzzle.need) { state.heldItem = null; renderInventory(room.puzzle.need); }
     prog().solved[room.id] = true;
     prog().solvedAt = prog().solvedAt || {};
     prog().solvedAt[room.id] = Date.now();
@@ -2199,6 +2204,58 @@
       }
       btn.disabled = true; Sound.sfx.pickup(); done();
     });
+  }
+
+  /* ───────────────────────── 퍼즐: 소수 카드 다이얼 ───────────────────────── */
+  function supNum(n) {
+    const map = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+    return String(n).split("").map((d) => map[d] || d).join("");
+  }
+  function divisorsOf(n) {
+    const out = [];
+    for (let i = 1; i <= n; i++) if (n % i === 0) out.push(i);
+    return out;
+  }
+  /* 직접 입력한 소인수분해 식을 읽는다 — "12=2²×3"과 "2²×3=12"를 모두 받는다.
+     2026-12-24 엔진 정리에서 이 함수가 빠지면서 다이얼 직접 입력·약수 블록이 멈추던 것을 되살렸다. */
+  function parseFactorization(raw, target, primes) {
+    let s = String(raw || "").toLowerCase().replace(/\s+/g, "");
+    s = s.replace(/[×xX·⋅∙✕]/g, "*").replace(/\*\*/g, "^");
+    s = s.replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, (c) => {
+      return { "⁰": "^0", "¹": "^1", "²": "^2", "³": "^3", "⁴": "^4", "⁵": "^5", "⁶": "^6", "⁷": "^7", "⁸": "^8", "⁹": "^9" }[c] || "";
+    });
+    if (!s) return null;
+    const parseSide = (str) => {
+      if (!str) return null;
+      const map = {};
+      const parts = str.split("*").filter(Boolean);
+      if (!parts.length) return null;
+      for (const part of parts) {
+        const m = part.match(/^([0-9]+)(?:\^([0-9]+))?$/);
+        if (!m) return null;
+        const base = Number(m[1]);
+        const exp = m[2] ? Number(m[2]) : 1;
+        if (base === 1 || !primes.includes(base)) return { forbidden: base };
+        map[base] = (map[base] || 0) + exp;
+      }
+      let prod = 1;
+      Object.keys(map).forEach((k) => { prod *= Math.pow(Number(k), map[k]); });
+      if (prod !== target) return { product: prod };
+      return { map };
+    };
+    const sides = s.includes("=") ? s.split("=").filter(Boolean) : [s];
+    let fallback = null;
+    for (const side of sides) {
+      const res = parseSide(side);
+      if (!res) continue;
+      if (res.map) return res;
+      const looksLikeProduct = /[*^]/.test(side);
+      if (!fallback || (looksLikeProduct && !fallback.looksLikeProduct)) {
+        fallback = Object.assign({ looksLikeProduct }, res);
+      }
+    }
+    if (fallback) { delete fallback.looksLikeProduct; return fallback; }
+    return null;
   }
 
   function renderPrimeDial(body, pz, room, done) {

@@ -651,19 +651,25 @@
     if (o.marker !== undefined) {
       var mx = px(o.marker);
       var bob = Math.sin(t * 4) * 2;
-      ctx.save();
-      var rnH = Math.min(r.h * 0.52, step * 2.2);
-      drawRunner(ctx, mx, y - 6 + bob, rnH, { t: t, alpha: 1, glow: true });
-      var lbl = String(o.marker).replace('-', '−');
-      var lw = Math.max(24, fs * 2.4);
-      ctx.fillStyle = 'rgba(255,255,255,.97)';
-      ctx.strokeStyle = 'rgba(210,224,238,.95)';
-      ctx.lineWidth = 1.4;
-      var labY = Math.max(r.y + 8, y - rnH - 40);
-      rr(ctx, mx - lw / 2, labY, lw, fs + 8, 6);
-      ctx.fill(); ctx.stroke();
-      mtx(ctx, lbl, mx, labY + (fs + 8) / 2 + 1, fs, INK, 800, 'center', 'middle');
-      ctx.restore();
+      /* 착지 결과는 수직선 위에 ●(포함)·○(제외) 못으로 박아 보여 준다.
+         성공하면 러너 대신 못이 그 자리를 잡고, 실패하면 착지한 자리에 빨간 못. */
+      var hasNail = (o.state === 'ok' || o.state === 'bad') && o.include !== null && o.include !== undefined;
+      if (!(hasNail && o.state === 'ok')) {
+        ctx.save();
+        var rnH = Math.min(r.h * 0.52, step * 2.2);
+        drawRunner(ctx, mx, y - 6 + bob, rnH, { t: t, alpha: 1, glow: true });
+        var lbl = String(o.marker).replace('-', '−');
+        var lw = Math.max(24, fs * 2.4);
+        ctx.fillStyle = 'rgba(255,255,255,.97)';
+        ctx.strokeStyle = 'rgba(210,224,238,.95)';
+        ctx.lineWidth = 1.4;
+        var labY = Math.max(r.y + 8, y - rnH - 40);
+        rr(ctx, mx - lw / 2, labY, lw, fs + 8, 6);
+        ctx.fill(); ctx.stroke();
+        mtx(ctx, lbl, mx, labY + (fs + 8) / 2 + 1, fs, INK, 800, 'center', 'middle');
+        ctx.restore();
+      }
+      if (hasNail) drawNail(ctx, mx, y, !!o.include, o.state === 'ok' ? 'ok' : 'bad', t, Math.max(6, Math.min(11, step * 0.22)));
     }
 
     /* 못 모양 안내 */
@@ -827,13 +833,19 @@
   }
 
   /* ------------------------------------------------------------- 착지 못 */
-  function drawNail(ctx, x, y, include, state, t) {
+  function drawNail(ctx, x, y, include, state, t, rad) {
+    var r = rad || 7;
     ctx.save();
     var col = state === 'bad' ? ROSE : (state === 'ok' ? MINT_D : INK);
-    ctx.lineWidth = 2.6;
+    /* 축선·눈금 위에서도 또렷하게 보이도록 밝은 테두리를 먼저 깐다 */
+    ctx.beginPath();
+    ctx.arc(x, y, r + 2.4, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,253,247,.96)';
+    ctx.fill();
+    ctx.lineWidth = Math.max(2.2, r * 0.34);
     ctx.strokeStyle = col;
     ctx.beginPath();
-    ctx.arc(x, y, 7, 0, Math.PI * 2);
+    ctx.arc(x, y, r, 0, Math.PI * 2);
     if (include) { ctx.fillStyle = col; ctx.fill(); }
     ctx.stroke();
     ctx.restore();

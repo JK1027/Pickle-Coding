@@ -35,10 +35,17 @@
   /* 60초 타임어택 시작 유예 — 스테이지 배너(약 1.9초)와 첫 문제를 읽는 동안
      시계가 흐르지 않게 한다. 모션 줄이기 설정에서는 짧게. */
   var TA_GRACE = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 0.95 : 1.55;
+  /* 캠페인·무한·챌린지도 스테이지가 열릴 때 같은 배너가 1.9초 떠 있다 — 그동안
+     첫 스텝 제한 시간이 흘러가던 것을 막는다(타임어택은 60초 시계와 맞물려 TA_GRACE). */
+  var BANNER_GRACE = 1.9;
 
   var screen = 'title';
   var mode = 'campaign';
   var S = null, run = null;
+  /* 판 세대 번호 — 스테이지가 새로 열릴 때마다 +1. 늦게 터지는 setTimeout(판정 피드백,
+     다음 스텝, 트랙 소진 종료)이 '이 스테이지 다시'/새 판의 상태를 건드리지 않게 가른다. */
+  var S_GEN = 0;
+  function alive(g) { return !!S && S.gen === g && S.phase === 'run'; }
   var save = null;
   var view = { w: 360, h: 620, dpr: 1, tall: true };
   var B = { x: 0, y: 0, w: 360, h: 620 };
@@ -255,6 +262,7 @@
 
     S = {
       mode: mode,
+      gen: ++S_GEN,
       level: level,
       stageIdx: mode === 'campaign' ? clamp(idx, 0, list.length - 1) : 0,
       phase: 'run',
@@ -276,7 +284,8 @@
       sub: { phase: 'run', wrongs: 0, doneT: 0 },
       stageStats: { attempts: 0, correct: 0, firstTry: 0, total: 0, misses: {} },
       timeLeft: 0, clock: 0, limitT: mode === 'timeattack' ? -TA_GRACE : 0, readyT: 0,
-      graceStep: mode === 'timeattack',
+      /* 첫 스텝은 스테이지 배너가 걷히기 전까지 준비 시간을 준다(모든 모드) */
+      graceStep: true,
       hit: [], flies: [], texts: [],
       gate: null, lever: null, land: null,
       boss: mode === 'campaign' && st.boss ? { hp: Math.max(1, st.rounds.length), max: Math.max(1, st.rounds.length), hit: 0, line: energy, maxLine: Math.max(energy, 1) } : null,
@@ -379,9 +388,10 @@
     S.step = S.round.steps[S.stepIdx] || S.round.steps[0];
     S.clock = clockFor(S.step);
     S.timeLeft = S.clock;
-    /* 타임어택 첫 스텝은 시작 유예(TA_GRACE) 동안 준비 — 배너에 가리는 동안
-       스텝 제한 시간이 줄지 않게. 이후 스텝은 짧은 준비(0.45초). */
-    S.readyT = S.graceStep ? TA_GRACE : 0.45;
+    /* 첫 스텝은 시작 유예 동안 준비 — 스테이지 배너에 가리는 동안 스텝
+       제한 시간이 줄지 않게(타임어택은 60초 시계와 맞물려 TA_GRACE, 나머지는 배너 길이).
+       이후 스텝은 짧은 준비(0.45초). */
+    S.readyT = S.graceStep ? (S.mode === 'timeattack' ? TA_GRACE : BANNER_GRACE) : 0.45;
     S.graceStep = false;
     S.stepAt = now();
     S.sub.phase = 'run';
@@ -402,8 +412,16 @@
     } else {
       S.gate = null; S.lever = null;
       var rng = S.step.range || [-5, 5];
-      var st = Math.round((rng[0] + rng[1]) / 2);
-      if (Math.abs(st - S.step.boundary) < 1) st = clamp(S.step.boundary + 2, rng[0], rng[1]);
+      /* 시작 위치가 늘 경계+2라 '← ← 착지'가 통하는 고정 패턴이었다 — 경계에서
+         2칸 이상 떨어진 칸 중 무작위로 출발한다(경계는 점선으로 안내된다). */
+      var cands = [];
+      for (var v0 = rng[0] + 1; v0 <= rng[1] - 1; v0++) {
+        if (Math.abs(v0 - S.step.boundary) >= 2) cands.push(v0);
+      }
+      if (!cands.length) {
+        for (var v1 = rng[0]; v1 <= rng[1]; v1++) if (Math.abs(v1 - S.step.boundary) >= 2) cands.push(v1);
+      }
+      var st = cands.length ? cands[Math.floor(Math.random() * cands.length)] : clamp(S.step.boundary + 2, rng[0], rng[1]);
       S.land = { pos: st, state: 'idle', hold: 0, include: null };
       setPrompt('수직선에 맞게 착지하고 <b>●</b>(포함) 또는 <b>○</b>(제외) 못을 박으세요');
     }
@@ -532,7 +550,8 @@
         toast('트랙 재가동 — 칸 2');
         renderHearts();
       } else if (mode === 'endless' || mode === 'challenge') {
-        setTimeout(function () { if (S && S.phase === 'run') endRun('line'); }, 700);
+        var gEnd = S.gen;
+        setTimeout(function () { if (alive(gEnd)) endRun('line'); }, 700);
       }
     }
   }
@@ -567,11 +586,12 @@
   function resolveGate() {
     var step = S.step;
     var side = S.gate.side;
+    var g = S.gen;
     if (side < 0) {
       /* 시간 초과 — 게이트를 지나쳐 버렸다 */
       S.gate.phase = 'miss';
       addMiss('time-out', '시간 초과 — 게이트를 지나쳤어요', hintOf(step), 'timeout');
-      setTimeout(function () { if (S && S.sub.phase === 'run') revealAndAdvance(step); }, 1000);
+      setTimeout(function () { if (alive(g) && S.sub.phase === 'run') revealAndAdvance(step); }, 1000);
       return;
     }
     var opt = step.opts[side];
@@ -587,7 +607,7 @@
       SFX.play('gate');
       bumpPill();
       renderFeed('good', '게이트 통과 — ' + stripTags(opt.label), (step.note || ''), '');
-      setTimeout(function () { if (S && S.sub.phase === 'run') nextStep(); }, 380);
+      setTimeout(function () { if (alive(g) && S.sub.phase === 'run') nextStep(); }, 380);
     } else {
       S.gate.phase = 'miss';
       S.gate.badSide = side;
@@ -595,7 +615,7 @@
         (step.note || '') + (step.steps ? '  ' + step.steps : ''));
       S.gate.side = -1;
       setTimeout(function () {
-        if (!S || S.sub.phase !== 'run') return;
+        if (!alive(g) || S.sub.phase !== 'run') return;
         if (S.sub.wrongs >= 2) revealAndAdvance(step);
         else { S.gate.phase = 'idle'; S.timeLeft = Math.max(3.2, S.clock * 0.6); }
       }, 900);
@@ -630,6 +650,7 @@
 
   function resolveLever() {
     var st = S.step;
+    var g = S.gen;
     if (S.lever.sign === st.sign1) {
       S.gate.phase = 'pass';
       var gotL = S.score;
@@ -642,13 +663,16 @@
       bumpPill();
       renderFeed('good', '부등호 ' + st.sign1 + ' — 게이트 통과',
         S.lever.flipped ? '음수로 나눴으니 방향을 뒤집었어요.' : '양수로 나눴으니 방향은 그대로예요.', '');
-      setTimeout(function () { if (S && S.sub.phase === 'run') nextStep(); }, 380);
+      setTimeout(function () { if (alive(g) && S.sub.phase === 'run') nextStep(); }, 380);
     } else {
       S.gate.phase = 'miss';
-      addMiss(st.code, '게이트가 역류했어요 — ' + st.sign0 + ' → ' + st.sign1,
+      /* 뒤집지 않아도 되는(양수) 레버 게이트는 sign0 = sign1이라 '— < → <'처럼
+         보이던 것 — 플레이어가 실제로 뒤집어 버린 방향을 보여 준다. */
+      var toSign = (st.sign0 === st.sign1) ? (S.lever.sign || D.OPP[st.sign0]) : st.sign1;
+      addMiss(st.code, '게이트가 역류했어요 — ' + st.sign0 + ' → ' + toSign,
         (st.note || '') + (st.steps ? '  ' + st.steps : ''));
       setTimeout(function () {
-        if (!S || S.sub.phase !== 'run') return;
+        if (!alive(g) || S.sub.phase !== 'run') return;
         if (S.sub.wrongs >= 2) revealAndAdvance(st);
         else {
           S.lever.sign = st.sign0; S.lever.flipped = false; S.lever.k = 0;
@@ -677,6 +701,7 @@
   function dropNail(include) {
     if (!S || !S.land || S.sub.phase !== 'run' || S.land.state !== 'idle') return;
     var st = S.step;
+    var g = S.gen;
     S.land.include = include;
     var okPos = S.land.pos === st.boundary;
     var okInc = include === st.include;
@@ -694,14 +719,14 @@
       bumpPill();
       renderFeed('good', '착지 성공 — ' + (include ? '●' : '○') + ' ' + D.neg(st.boundary),
         st.note || '', '');
-      setTimeout(function () { if (S && S.sub.phase === 'run') nextStep(); }, 520);
+      setTimeout(function () { if (alive(g) && S.sub.phase === 'run') nextStep(); }, 520);
     } else {
       S.land.state = 'bad';
       var code = okPos ? 'boundary-include' : 'boundary-pos';
       addMiss(code, okPos ? '못의 모양이 틀렸어요' : '경계 위치가 틀렸어요',
         okPos ? (st.note || '') : ('이 부등식의 경계는 ' + D.neg(st.boundary) + D.josa(st.boundary, '이에요', '예요') + '. ' + (st.include ? '포함이니 ●' : '제외라 ○') + '.'));
       setTimeout(function () {
-        if (!S || S.sub.phase !== 'run') return;
+        if (!alive(g) || S.sub.phase !== 'run') return;
         if (S.sub.wrongs >= 2) revealAndAdvance(st);
         else { S.land.state = 'idle'; S.land.include = null; S.timeLeft = Math.max(5, S.clock * 0.6); }
       }, 800);
@@ -715,7 +740,7 @@
       return (ok ? '정답은 ' + stripTags(ok.label) + '. ' : '') + (step.steps || '');
     }
     if (step.type === 'lever') return 'x ' + step.sign1 + ' ' + step.rhs + '  —  ' + (step.steps || '');
-    return '경계 ' + D.neg(step.boundary) + '에 ' + (step.include ? '●(포함)' : '○(제외)') + ', ' + (step.dir === 'left' ? '왼쪽' : '오른쪽') + '으로';
+    return '경계 ' + D.neg(step.boundary) + '에 ' + (step.include ? '●(포함)' : '○(제외)') + ', ' + (step.dir === 'left' ? '왼쪽' : '오른쪽') + '으로 칠해요';
   }
 
   /* ------------------------------------------------------------------ 업데이트 */
@@ -777,7 +802,8 @@
           S.timeLeft = 0;
           addMiss('time-out', '시간 초과 — 착지하지 못했어요', hintOf(S.step), 'timeout');
           S.land.state = 'bad';
-          setTimeout(function () { if (S && S.sub.phase === 'run') revealAndAdvance(S.step); }, 900);
+          var gL = S.gen, stpL = S.step;
+          setTimeout(function () { if (alive(gL) && S.sub.phase === 'run') revealAndAdvance(stpL); }, 900);
         }
       }
     }
@@ -1461,6 +1487,13 @@
       run.carry = carry;
       startStage(idx);
     } else {
+      /* 무한·챌린지·타임어택은 '다시'가 판 전체를 새로 시작한다 —
+         걸린 시간·최고 콤보가 버린 시도를 물려받지 않게 리셋. */
+      run.startAt = now();
+      run.pauseMs = 0;
+      run.pauseStart = 0;
+      run.maxCombo = 0;
+      run.elapsedMs = 0;
       startStage(0);
     }
   }

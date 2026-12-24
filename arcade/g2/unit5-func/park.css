@@ -275,6 +275,8 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 .chip.bad{border-color:#ffc2cd;background:linear-gradient(180deg,#fff8f9,#ffeef2);box-shadow:0 4px 0 #ffd4dd;animation:chipShake .32s ease}
 .chip.bad b{color:#c23a55;border-color:#ffc2cd}
 .chip[disabled]{cursor:default;opacity:.92}
+.chip.lock{cursor:not-allowed;opacity:.45;filter:grayscale(.55)}
+.chip.lock:active{transform:none;box-shadow:0 4px 0 #ffe6b0}
 @keyframes chipShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}60%{transform:translateX(3px)}}
 .chips.done .chip:not(.ok):not(.bad){opacity:.55}
 

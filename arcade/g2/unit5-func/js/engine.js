@@ -366,17 +366,30 @@
     }
   }
 
+  /* 후보 점 A · B — 정답이 늘 A 자리에 고정되지 않게 판을 시작할 때마다 두 점의 차례를 섞는다 */
+  function shuffleDots(st) {
+    if (!st || st.type !== 'tapdot' || !st.dots || st.dots.length < 2) return;
+    var okDot = st.dots[st.ok];
+    for (var i = st.dots.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = st.dots[i]; st.dots[i] = st.dots[j]; st.dots[j] = tmp;
+    }
+    st.ok = st.dots.indexOf(okDot);
+  }
+
   function beginStep(st) {
     S.step = st;
     S.clock = clockFor(st.type);
     S.timeLeft = S.clock;
     S.readyT = 0.35;
+    S.stepAt = now();                  /* 문항이 시작된 시각 — 전환 직후 Enter·Space 연타 차단 */
     S.sub = { phase: 'run', wrongs: 0, doneT: 0, settled: false };
     S.baseAsk = st.ask || '';
     S.sparks = []; S.beam = null; S.allOn = false; S.gain = 0; S.texts = [];
     S.aim = null; S.multi = null; S.pick = null; S.tap = null;
     clearFeed();                        /* 앞 문항의 피드백 카드가 새 문항 위에 남지 않게 */
     if (st.type === 'pick' || st.type === 'multi') shuffleOpts(st);
+    if (st.type === 'tapdot') shuffleDots(st);
 
     if (st.type === 'aim') {
       S.aim = {
@@ -411,10 +424,10 @@
   function startCursor(st) {
     var gx = st.gx || [-1, 6], gy = st.gy || [-5, 6];
     var cx = Math.round((gx[0] + gx[1]) / 2);
-    var cy = Math.round((gy[0] + gy[1]) / 2);
+    /* tapx는 y = 0 위에서만 찍으므로 커서의 y를 먼저 0으로 맞춘 뒤 정답 자리인지 본다 */
+    var cy = st.type === 'tapx' ? 0 : Math.round((gy[0] + gy[1]) / 2);
     var ans = st.answer || { x: cx, y: cy };
     if (cx === ans.x && cy === ans.y) cx = clamp(cx + 1, Math.ceil(gx[0]), Math.floor(gx[1]));
-    if (st.type === 'tapx') cy = 0;
     return { x: cx, y: cy };
   }
 
@@ -979,7 +992,14 @@
     if (!el.hud_badge || !S) return;
     el.hud_badge.textContent = stageBadge();
     el.hud_name.textContent = stageName();
-    if (el.hud_time) el.hud_time.classList.add('on');
+    /* 시간 글자도 여기서 바로 맞춘다 — syncHudLight(10프레임마다)만 맡으면 판을 시작한 뒤
+       0.2초 가까이 앞 판의 시간("20"·"33초")이 남아 있다가 바뀐다 */
+    if (el.hud_time) {
+      el.hud_time.classList.add('on');
+      el.hud_time.textContent = mode === 'timeattack'
+        ? Math.ceil(taLeft()) + '초'
+        : Math.ceil(Math.max(0, S.timeLeft)) + '초';
+    }
     if (el.boss_tag) el.boss_tag.classList.remove('on');
     el.hud_dots.innerHTML = stageList().map(function (s, i) {
       var on = mode === 'campaign' && i <= S.stageIdx;
@@ -1055,10 +1075,12 @@
     if (!st) html = '';
     else if (st.type === 'aim') {
       cls = 'chips on five';
-      html = '<button class="chip" data-act="aMinus" type="button"><b>−</b><span>기울기</span></button>' +
-        '<button class="chip" data-act="aPlus" type="button"><b>+</b><span>기울기</span></button>' +
-        '<button class="chip" data-act="bMinus" type="button"><b>−</b><span>절편</span></button>' +
-        '<button class="chip" data-act="bPlus" type="button"><b>+</b><span>절편</span></button>' +
+      /* 고정된 손잡이 칩은 흐리게 + 자물쇠 표시 — 눌러도 안 움직이는걸 "고장"으로 보지 않게 */
+      var lkA = st.aLock ? ' lock' : '', lkB = st.bLock ? ' lock' : '';
+      html = '<button class="chip' + lkA + '" data-act="aMinus" type="button"><b>' + (st.aLock ? '🔒' : '−') + '</b><span>기울기</span></button>' +
+        '<button class="chip' + lkA + '" data-act="aPlus" type="button"><b>' + (st.aLock ? '🔒' : '+') + '</b><span>기울기</span></button>' +
+        '<button class="chip' + lkB + '" data-act="bMinus" type="button"><b>' + (st.bLock ? '🔒' : '−') + '</b><span>절편</span></button>' +
+        '<button class="chip' + lkB + '" data-act="bPlus" type="button"><b>' + (st.bLock ? '🔒' : '+') + '</b><span>절편</span></button>' +
         '<button class="chip scan" id="chip-fire" data-act="fire" type="button"><b>◉</b><span>발사</span></button>';
     } else if (st.type === 'multi') {
       cls = 'chips on two';
@@ -1078,7 +1100,8 @@
         '<button class="chip scan" id="chip-fire" data-act="fire" type="button"><b>◉</b><span>발사</span></button>';
     }
     var sig = st ? st.type + '|' + (st.opts ? st.opts.length : '') + '|' + (st.targets ? st.targets.length : '') + '|' +
-      (st.opts ? st.opts.map(function (o) { return stripTags(o.label); }).join('~') : '') : '';
+      (st.opts ? st.opts.map(function (o) { return stripTags(o.label); }).join('~') : '') + '|' +
+      (st.type === 'aim' ? (st.aLock ? 'A' : '') + (st.bLock ? 'B' : '') : '') : '';
     if (sig !== S.chipsSig) {
       S.chipsSig = sig;
       el.chips.className = cls;
@@ -1204,6 +1227,13 @@
   function endRun(reason) {
     if (!S || S.phase === 'clear') return;
     S.phase = 'clear';
+    /* 무한·챌린지에서 코어가 다 닳아 끝난 마지막 문항도 문항 수에 넣는다 —
+       빠지면 정답률(시도 기준)과 '첫 시도 정답 2/2'의 분모가 서로 어긋났다 */
+    if (reason === 'line' && S.sub && !S.sub.settled) {
+      S.sub.settled = true;
+      S.stageStats.total++;
+      if (run) run.total++;
+    }
     SFX.play(reason === 'line' ? 'hurt' : 'clear');
     run.stages.push({
       badge: stageBadge(), name: stageName(),
@@ -1427,7 +1457,7 @@
           '<p>표적 ' + (save.endless.solved || 0) + '개 꿰뚫음</p></div>' +
         '<div class="rec-card"><h4>★ 챌린지</h4><div class="big"><b>' + (save.challenge.solved || 0) + '</b><span>문항</span></div>' +
           '<p>최고 ' + (save.challenge.score || 0) + '점 · 실수 1회면 종료</p></div>' +
-        '<div class="rec-card rec-wide"><h4>🚩 스테이지별 최고</h4><div class="rec-bars">' + stageBars + '</div></div>' +
+        '<div class="rec-card rec-wide"><h4>🚩 스테이지별 최고 · ' + levelInfo().name + '</h4><div class="rec-bars">' + stageBars + '</div></div>' +
         '<div class="rec-card rec-wide"><h4>🚨 누적 오개념</h4>' +
           (top.length ? '<div class="rec-miss">' + top.map(function (k) {
             var c = D.CODES[k] || { label: k, note: '' };
@@ -1609,13 +1639,18 @@
       });
     }
     document.addEventListener('keydown', function (e) {
-      if (e.repeat) return;               /* 키를 붙잡고 있어도 화면 전환·발사가 연타되지 않게 */
       var k = e.key, lk = k.toLowerCase();
+      if (e.repeat) return;               /* 키를 붙잡고 있어도 화면 전환·발사가 연타되지 않게 */
+      /* 도움말 모달이 열려 있으면 키보드는 모달만 다룬다 — 모달 뒤 타이틀에서 Enter가 인트로를 열거나
+         Esc가 뒤 화면을 바꾸지 않게. Esc·Enter·Space로 닫는다. */
+      if (el.help && el.help.classList.contains('on')) {
+        if (k === 'Escape' || k === 'Enter' || k === ' ') { e.preventDefault(); el.help.classList.remove('on'); }
+        return;
+      }
       if (lk === 'm') { toggleSound(); return; }
       if (k === 'Escape') {
         if (screen === 'play') { if (S && S.paused) closePause(); else openPause(); return; }
         if (screen === 'intro') { show('title'); return; }
-        if (el.help.classList.contains('on')) { el.help.classList.remove('on'); return; }
         if (screen === 'records') { show('title'); return; }
         return;
       }
@@ -1637,7 +1672,17 @@
         newRun('campaign', parseInt(el.btn_intro_go.dataset.idx, 10) || 0);
         return;
       }
+      /* 클리어 화면의 주 버튼(다음 스테이지 → / 수업 리포트 →)을 Enter·Space로도 연다 —
+         키보드만으로 플레이하면 클리어 화면에서 막히던 것 */
+      if (screen === 'clear' && (k === 'Enter' || k === ' ')) {
+        e.preventDefault();
+        el.btn_clear_next.click();
+        return;
+      }
       if (screen !== 'play' || !S || S.paused || !S.step || S.sub.phase !== 'run') return;
+      /* 문항이 막 바뀐 순간의 Enter·Space는 앞 화면(인트로·클리어)에서 눌린 것일 수 있어 한 박자 쉰다 —
+         바로 발사되면 조준도 못 해 본 오답(코어 −1)이 된다 */
+      if ((k === 'Enter' || k === ' ') && S.stepAt && now() - S.stepAt < 260) return;
       var st = S.step;
       if (st.type === 'pick') {
         if (k === '1') { e.preventDefault(); judgePick(0); return; }

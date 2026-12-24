@@ -823,7 +823,6 @@
     o = o || {};
     var state = o.state || 'idle';
     ctx.save();
-    shadow(ctx, state === 'bad' ? 'rgba(226,87,111,.26)' : 'rgba(31,71,110,.15)', 12, 5);
     var g = cachedGrad(ctx, rectKey('plate|' + state + (o.sel ? 's' : ''), r), function (c2) {
       var g1 = c2.createLinearGradient(r.x, r.y, r.x, r.y + r.h);
       if (state === 'ok') { g1.addColorStop(0, '#f2fff8'); g1.addColorStop(1, '#dcfaee'); }
@@ -832,9 +831,16 @@
       else { g1.addColorStop(0, '#ffffff'); g1.addColorStop(1, '#fff9ea'); }
       return g1;
     });
+    /* 큰 카드에 shadowBlur 12를 매 프레임 씌우면 와이드 PC에서 프레임이 떨어졌다(1920 다지선다 51fps) →
+       판과 같은 방법으로 얇게 겹친 두 장으로 그림자를 만든다 */
+    var prad = Math.min(16, r.h * 0.20);
+    ctx.fillStyle = state === 'bad' ? 'rgba(226,87,111,.09)' : 'rgba(31,71,110,.055)';
+    rr(ctx, r.x, r.y + 9, r.w, r.h, prad); ctx.fill();
+    ctx.fillStyle = state === 'bad' ? 'rgba(226,87,111,.13)' : 'rgba(31,71,110,.08)';
+    rr(ctx, r.x, r.y + 4, r.w, r.h, prad); ctx.fill();
     ctx.fillStyle = g;
-    rr(ctx, r.x, r.y, r.w, r.h, Math.min(16, r.h * 0.20));
-    ctx.fill(); noShadow(ctx);
+    rr(ctx, r.x, r.y, r.w, r.h, prad);
+    ctx.fill();
     ctx.strokeStyle = state === 'ok' ? 'rgba(78,203,113,.95)' : state === 'bad' ? 'rgba(226,87,111,.95)'
       : o.sel ? 'rgba(224,163,0,.95)' : 'rgba(255,214,120,.9)';
     ctx.lineWidth = o.sel ? 2.6 : 2;

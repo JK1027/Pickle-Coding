@@ -661,16 +661,20 @@
         ctx.strokeStyle = hot ? '#b38600' : 'rgba(226,87,111,.9)';
         ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(cx, cy, Math.max(2.4, g.cell * 0.09), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        var lab = (tp.label !== undefined) ? tp.label : ('(' + String(tp.x).replace('-', '−') + ', ' + String(tp.y).replace('-', '−') + ')');
-        var lw = measure(ctx, lab, Math.max(8, g.cell * 0.28), 800, true) + 10;
-        var lx = clamp(cx - lw / 2, r.x + 3, r.x + r.w - lw - 3);
-        var ly = clamp(cy - Math.max(15, g.cell * 0.48), r.y + 2, r.y + r.h - 16);
-        ctx.fillStyle = hot ? 'rgba(255,250,232,.98)' : 'rgba(255,255,255,.95)';
-        ctx.strokeStyle = hot ? 'rgba(224,163,0,.85)' : 'rgba(255,190,205,.95)';
-        ctx.lineWidth = 1.2;
-        rr(ctx, lx, ly, lw, 14, 5);
-        ctx.fill(); ctx.stroke();
-        mtx(ctx, lab, lx + lw / 2, ly + 7.5, Math.max(8, g.cell * 0.28), hot ? '#8a6100' : '#a3344a', 900, 'center', 'middle');
+        /* 작은 제목 미리보기(rw < 200)에서는 좌표 이름표가 너무 좁아 두 표적 이름표가
+           겹쳐 붙는다 — 이름표만 숨기고 표적 고리는 그대로 그린다 */
+        if (!o.noTargetLabels) {
+          var lab = (tp.label !== undefined) ? tp.label : ('(' + String(tp.x).replace('-', '−') + ', ' + String(tp.y).replace('-', '−') + ')');
+          var lw = measure(ctx, lab, Math.max(8, g.cell * 0.28), 800, true) + 10;
+          var lx = clamp(cx - lw / 2, r.x + 3, r.x + r.w - lw - 3);
+          var ly = clamp(cy - Math.max(15, g.cell * 0.48), r.y + 2, r.y + r.h - 16);
+          ctx.fillStyle = hot ? 'rgba(255,250,232,.98)' : 'rgba(255,255,255,.95)';
+          ctx.strokeStyle = hot ? 'rgba(224,163,0,.85)' : 'rgba(255,190,205,.95)';
+          ctx.lineWidth = 1.2;
+          rr(ctx, lx, ly, lw, 14, 5);
+          ctx.fill(); ctx.stroke();
+          mtx(ctx, lab, lx + lw / 2, ly + 7.5, Math.max(8, g.cell * 0.28), hot ? '#8a6100' : '#a3344a', 900, 'center', 'middle');
+        }
         ctx.restore();
       });
     }
@@ -1188,7 +1192,8 @@
       gx: [-5, 5], gy: [-3, 8], t: t,
       parab: { a: a, p: p, q: q }, targets: targets,
       ghost: { a: -0.5, p: 0, q: 2 },
-      axis: true, noVertexLabel: true
+      axis: true, noVertexLabel: true,
+      noTargetLabels: rw < 200
     });
     if (small) return;
     var conR = { x: pad, y: rr0.y + rh + Math.max(5, h * 0.015), w: rw, h: conH };

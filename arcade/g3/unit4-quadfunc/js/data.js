@@ -759,7 +759,7 @@
       q: 'y = (1/2)x²보다 폭이 좁은 포물선은?',
       step: {
         type: 'aim', code: 'width-a',
-        ask: '<b>a 손잡이</b>로 폭이 좁은 포물선을 만들어 <b>(1, ' + a + ')</b>을 꿰뚫으세요',
+        ask: '<b>a 손잡이</b>로 폭이 좁은 포물선을 만들어 <b>(1, ' + a + ')</b>' + numEul(a) + ' 꿰뚫으세요',
         a: a, p: 0, q: 0, aLock: false, pLock: true, qLock: true,
         aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
         ghost: { a: 0.5, p: 0, q: 0 },
@@ -832,7 +832,7 @@
       q: 'y = x²보다 폭이 좁은 포물선은?',
       step: {
         type: 'aim', code: 'width-a',
-        ask: '<b>a 손잡이</b>로 폭이 좁은 포물선을 만들어 <b>(1, ' + a + ')</b>을 꿰뚫으세요',
+        ask: '<b>a 손잡이</b>로 폭이 좁은 포물선을 만들어 <b>(1, ' + a + ')</b>' + numEul(a) + ' 꿰뚫으세요',
         a: a, p: 0, q: 0, aLock: false, pLock: true, qLock: true,
         aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
         ghost: { a: 1, p: 0, q: 0 },
@@ -864,8 +864,26 @@
     };
   }
 
+  /* 시작 상태(손잡이 기본값)의 포물선이 이미 모든 표적 위에 있는지 —
+     기계적으로 만든 문항이 발사만 누르면 풀려 버리지 않게 생성 직후 검사한다.
+     엔진 startVal과 같은 기본값: a는 [1, 0.5, −1, 2, −2, 3] 중 정답이 아닌 첫 값, p·q는 0이면 1, 아니면 0. */
+  function startAVal(a) {
+    var opts = [1, 0.5, -1, 2, -2, 3];
+    for (var i = 0; i < opts.length; i++) if (Math.abs(opts[i] - a) > 1e-9) return opts[i];
+    return 1;
+  }
+  function startSolved(st) {
+    if (!st || st.type !== 'aim' || !st.targets) return false;
+    var a = st.aLock ? st.a : startAVal(st.a);
+    var p = st.pLock ? st.p : (st.p === 0 ? 1 : 0);
+    var q = st.qLock ? st.q : (st.q === 0 ? 1 : 0);
+    return st.targets.every(function (tp) {
+      return Math.abs(a * (tp.x - p) * (tp.x - p) + q - tp.y) < 1e-9;
+    });
+  }
+
   /* level 0~2, easy=true 이면 1단계(쉬움) 생성 풀 — 계수 1 위주·개념 확인만 */
-  function genRound(level, easy) {
+  function genRoundOnce(level, easy) {
     var t = Math.random();
     if (easy) {
       if (level <= 0) return t < 0.5 ? easyVertShift() : easyHorizShift();
@@ -875,6 +893,13 @@
     if (level <= 0) return t < 0.5 ? genVertShift() : genHorizShift();
     if (level === 1) return t < 0.4 ? genVertShift() : (t < 0.78 ? genHorizShift() : genVertexForm());
     return t < 0.34 ? genVertexForm() : (t < 0.62 ? genWidth() : (t < 0.82 ? genVertShift() : genHorizShift()));
+  }
+  function genRound(level, easy) {
+    var r = genRoundOnce(level, easy);
+    /* 예: y = −(x + 1)² + 1 (a = −1, p = −1, q = 1)은 기본 손잡이 (1, 0, 0)의 y = x²이
+       이미 꼭짓점 (−1, 1)과 (0, 0)을 지나 시작하자마자 정답이 됐다 — 다시 뽑는다 */
+    for (var i = 0; i < 6 && startSolved(r && r.step); i++) r = genRoundOnce(level, easy);
+    return r;
   }
 
   /* 60초 타임어택 — ①~④(보스 제외 12문항)를 무작위 순서로 · 1단계는 쉬운 12문항 */
@@ -1060,11 +1085,17 @@
     if (easy) return TRAP_POOL_EASY[i % TRAP_POOL_EASY.length]();
     return TRAP_POOL[i % TRAP_POOL.length]();
   }
+  /* 챌린지 함정 5종 출제 순서 — 판마다 한 번 섞어 늘 같은 순서로 나오지 않게 */
+  function trapOrder() {
+    var a = [];
+    for (var i = 0; i < TRAP_POOL.length; i++) a.push(i);
+    return shuffle(a);
+  }
 
   global.QuadData = {
     GAME: GAME, CODES: CODES, STAGES: STAGES, TOTAL: TOTAL,
     STAGES_EASY: STAGES_EASY, TOTAL_EASY: TOTAL_EASY, stagesFor: stagesFor, tierInfo: tierInfo, tiers: LEVELS,
     fmtQuad: fmtQuad, neg: neg, halfStr: halfStr, fmtPt: fmtPt,
-    genRound: genRound, genTrap: genTrap, timeAttackPool: timeAttackPool
+    genRound: genRound, genTrap: genTrap, trapOrder: trapOrder, timeAttackPool: timeAttackPool
   };
 })(window);

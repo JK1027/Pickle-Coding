@@ -282,7 +282,8 @@
       hits: [], sparks: [], beam: null,
       aim: null, multi: null, pick: null, tap: null, compare: null,
       boss: mode === 'campaign' && st.boss ? { hp: st.rounds.length, max: st.rounds.length, hit: 0 } : null,
-      chipsSig: '', allOn: false
+      chipsSig: '', allOn: false,
+      trapOrder: mode === 'challenge' ? D.trapOrder(tier === 1) : null
     };
     layout();
     show('play');
@@ -350,7 +351,7 @@
   function nextGenerated() {
     var lv = Math.min(2, Math.floor(S.solved / 3));
     var r;
-    if (mode === 'challenge') r = D.genTrap(S.solved, tier === 1);
+    if (mode === 'challenge') r = D.genTrap(S.trapOrder ? S.trapOrder[S.solved % 5] : S.solved, tier === 1);
     else r = D.genRound(lv, tier === 1);
     S.rounds.push(r);
     S.roundIdx = S.rounds.length - 1;
@@ -1034,7 +1035,12 @@
       el.hud_lv.title = tierInfo().name + ' · ' + tierInfo().tag + ' — ' + tierInfo().note;
       el.hud_lv.className = 'hud-lv lv' + tier;
     }
-    if (el.hud_time) el.hud_time.classList.add('on');
+    if (el.hud_time) {
+      el.hud_time.classList.add('on');
+      /* 타임어택은 60초 전체 기준 — 화면을 열자마자 HTML 기본값(22)이 잠깐 보이지 않게 여기서도 맞춘다 */
+      el.hud_time.textContent = Math.ceil(mode === 'timeattack' ? Math.max(0, 60 - S.limitT) : Math.max(0, S.timeLeft)) + '초';
+      el.hud_time.classList.toggle('hot', mode === 'timeattack' ? (60 - S.limitT) < 11 : S.timeLeft < 3.2);
+    }
     if (el.boss_tag) el.boss_tag.classList.remove('on');
     var dotsHtml = stageList().map(function (s, i) {
       var on = mode === 'campaign' && i <= S.stageIdx;
@@ -1719,6 +1725,19 @@
     if (S && S.aim && S.aim.drag) { S.aim.drag = null; S.aim.dragStart = null; }
   }
 
+  /* 지금 포커스가 올라가 있는 보이는 버튼·링크 — Enter·Space를 가로채지 않고
+     그 버튼의 기본 클릭이 일어나게 둘지 판단할 때 쓴다. 숨은 화면의 버튼은
+     getClientRects()가 비어 걸러진다(화면을 바로 바꾼 뒤 포커스가 남은 경우). */
+  function focusedBtn() {
+    var ae = document.activeElement;
+    if (!ae || ae === document.body) return null;
+    var tag = ae.tagName;
+    if (tag !== 'BUTTON' && tag !== 'A') return null;
+    if (ae.disabled) return null;
+    if (!ae.getClientRects || !ae.getClientRects().length) return null;
+    return ae;
+  }
+
   function bindInput() {
     var wrap = el.wrap;
     wrap.addEventListener('pointerdown', pointerDown);
@@ -1750,16 +1769,32 @@
       if (k === 'Enter' || k === ' ' || k === 'Spacebar') {
         if (e.repeat || now() - navAt < 420 || (screen === 'play' && now() - stepAt < 300)) { e.preventDefault(); return; }
       }
+      /* 포커스된 버튼이 있으면 Enter·Space는 그 버튼의 기본 클릭에 맡긴다 —
+         타이틀 모드 카드·도움말·소리·기록 지우기, 인트로 나가기, 클리어의 아케이드 홈·수업 리포트,
+         일시정지의 이 스테이지 다시·소리·나가기, 카드 고르기 칩이 제 동작을 하게.
+         (전에는 포커스가 어디 있든 캠페인 인트로를 열거나 '계속하기'·'다음 스테이지'를 눌렀고,
+          카드 선택 칩에서 Enter는 '카드를 먼저 고르세요' 토스트만 띄웠다) */
+      var ab = (k === 'Enter' || k === ' ' || k === 'Spacebar') ? focusedBtn() : null;
+      if (ab) {
+        if (el.pause.classList.contains('on')) {
+          if (ab.closest && ab.closest('#pause')) return;   /* 계속하기·이 스테이지 다시·소리·나가기 */
+        } else if (screen === 'title' && ab.closest && ab.closest('#diff-pick')) {
+          /* 이미 고른 칩이면 출발, 아직 안 고른 칩이면 기본 클릭으로 단계만 바꾼다 */
+          if (k === 'Enter' && +ab.getAttribute('data-level') === tier) { e.preventDefault(); SFX.unlock(); openIntro(startIdx()); }
+          return;
+        } else if (screen === 'play') {
+          /* 카드 고르기 칩에 포커스가 있으면 그 카드를 고른다(기본 클릭과 같은 동작).
+             발사·손잡이 칩이나 HUD 버튼에 남은 포커스는 아래 게임 키 처리를 따른다 */
+          if (ab.closest && ab.closest('#chips') && (ab.getAttribute('data-act') || '').indexOf('opt') === 0) return;
+        } else {
+          return;   /* 타이틀 모드 카드·도움말·소리·기록 지우기, 인트로 나가기, 클리어·기록실·리포트 버튼 */
+        }
+      }
       if (el.pause.classList.contains('on')) {
         if (k === 'Enter') { e.preventDefault(); closePause(); }
         return;
       }
       if (screen === 'title' && k === 'Enter') {
-        var aeT = document.activeElement;
-        if (aeT && aeT.closest && aeT.closest('#diff-pick')) {
-          /* 이미 고른 칩에 포커스가 있으면 출발, 아직 안 고른 칩이면 기본 클릭으로 단계만 바꾼다 */
-          if (+aeT.getAttribute('data-level') !== tier) return;
-        }
         e.preventDefault(); SFX.unlock();
         openIntro(startIdx());
         return;

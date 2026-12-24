@@ -93,6 +93,16 @@
   function htmlExpr(s) {
     return esc(s).replace(/\^([0-9]+)/g, '<sup>$1</sup>');
   }
+  /* 식 끝의 받침에 맞춰 '이에요/예요' — '정답은 5 이에요'처럼 어색하지 않게.
+     숫자 2·4·5·9(이·사·오·구)와 문자(a·x…)는 받침이 없어 '예요', 나머지 숫자는 '이에요'. */
+  function withCopula(s) {
+    var t = String(s);
+    var m = /\^([0-9])$/.exec(t);
+    var last = m ? m[1] : t.charAt(t.length - 1);
+    if (/[0-9]/.test(last)) return t + (/[2459]/.test(last) ? '예요' : '이에요');
+    if (/[a-z]/i.test(last)) return t + '예요';
+    return t + '이에요';
+  }
   function shuffle(a) {
     var b = a.slice();
     for (var i = b.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = b[i]; b[i] = b[j]; b[j] = t; }
@@ -208,6 +218,8 @@
       if (!S || !R || screen !== 'play' || !el.pause) return;
       pauseText();
       syncPauseSound();
+      /* 다시 시작 버튼은 모드에 맞게 — 타임어택·무한·챌린지는 판 전체를 새로 시작한다 */
+      if (el.btn_pause_restart) el.btn_pause_restart.textContent = (mode === 'campaign') ? '이 스테이지 처음부터' : '이 판 처음부터';
       el.pause.classList.add('on');
       paused = true;
       R.drag = null; R.sel = null; R.laser = null;
@@ -701,7 +713,15 @@
     R.groups.forEach(function (g) { cells.push({ g: g }); });
     soloLeft.forEach(function (p) { cells.push({ p: p }); });
     var n = Math.max(1, cells.length);
-    var span = Math.min(G.W * 0.86, n * cp * 2.0);
+    /* 괄호를 열면 3장(3x, x, −2)이 한 줄에 서는데, 0.86W로 펼치면 양 끝 카드가
+       화면 밖으로 ~24px 잘렸다(390·412·430 폰). 가장 넓은 카드가 양옆 6px 안에
+       들어오도록 펼침 폭을 제한한다. */
+    var cardW = Math.min(G.W * (view.tall ? 0.26 : 0.30), cp * 2.2);
+    var groupW = Math.min(G.W * 0.42, cp * 2.4);
+    var wmax = 0;
+    cells.forEach(function (c) { wmax = Math.max(wmax, c.g ? groupW : cardW); });
+    var fitSpan = Math.max(0, G.W - wmax - 12);
+    var span = Math.min(G.W * 0.86, n * cp * 2.0, fitSpan);
     var step = n > 1 ? span / (n - 1) : 0;
     var x0 = G.W * 0.5 - (n > 1 ? span / 2 : 0);
     cells.forEach(function (c, i) {
@@ -709,7 +729,7 @@
       var y = G.benchY + cp * 0.16;
       if (c.g) {
         c.g.x = x; c.g.y = y;
-        c.g.w = Math.min(G.W * 0.42, cp * 2.4); c.g.h = cp * 1.0;
+        c.g.w = groupW; c.g.h = cp * 1.0;
       } else {
         c.p.hx = x; c.p.hy = y;
         if (c.p.state === 'bench') { c.p.x = x; c.p.y = y; }
@@ -722,13 +742,19 @@
     if (!R) return;
     var rd = R.d;
     var st = stagesNow()[S.stageIdx >= 0 ? S.stageIdx : 0];
-    el.o_tag.textContent = R.done ? '조리 완료'
+    el.o_tag.textContent = R.done ? (R.timeout ? '시간 초과' : '조리 완료')
       : (mode === 'campaign' ? ('주문 ' + (st.badge || '')) : modeLabel());
     el.o_ask2.textContent = rd.ask || '';
-    el.o_ex.innerHTML = htmlExpr(rd.ex || '');
-    el.o_ex.className = 'o-ex' + (String(rd.ex || '').length > 12 ? ' small' : '');
-    el.o_aim.classList.toggle('on', !!R.done);
-    if (R.done) el.o_aim.innerHTML = '<i>→</i><b>' + htmlExpr(ansLabel(rd)) + '</b>';
+    /* 결과는 식 옆에 같은 줄로 붙인다. 별도 줄(o-aim)로 붙이면 주문 카드가 27px
+       높아지면서 그만큼 캔버스가 줄지 않아 아래로 넘쳐, 정답 카드 벨트와 하단
+       안내문이 잘리고 주문 카드·피드백과 겹쳤다(0.88초 동안). */
+    var doneLen = R.done ? String(ansLabel(rd)).length + 3 : 0;
+    el.o_ex.className = 'o-ex' + (R.done ? ' done' : '') + ((String(rd.ex || '').length + doneLen) > 15 ? ' small' : '');
+    el.o_ex.innerHTML = R.done
+      ? htmlExpr(rd.ex || '') + '<span class="o-arr">→</span><span class="o-ans">' + htmlExpr(ansLabel(rd)) + '</span>'
+      : htmlExpr(rd.ex || '');
+    el.o_aim.classList.remove('on');
+    el.o_aim.innerHTML = '';
     el.prompt.textContent = setPrompt();
   }
   function promptFor(rd) {
@@ -1185,6 +1211,23 @@
   }
 
   /* ---------------------------------------------------------------- laser */
+  /* 괄호 하나를 끝까지 통과시킨다 — onUp 완주와 같은 처리(키보드 폴백·QA 공용) */
+  function passLaserGroup(gi) {
+    if (!R || R.d.k !== 'laser') return false;
+    var g = null;
+    if (gi === undefined) {
+      for (var i = 0; i < R.groups.length; i++) if (!R.groups[i].done) { g = R.groups[i]; break; }
+    } else g = R.groups[gi];
+    if (!g || g.done) return false;
+    g.terms.forEach(function (t) { t.lit = 1; });
+    g.done = true;
+    layoutRound();
+    SFX.play('laserHit');
+    ringFx(g.x, g.y, 8, 60, 'rgba(140,220,255,0.9)');
+    burst(g.x, g.y, 10, ['#bfe9ff', '#ffffff'], 0.9);
+    checkLaserDone();
+    return true;
+  }
   function checkLaserDone() {
     var all = R.groups.every(function (g) { return g.done; });
     if (!all) return;
@@ -1499,7 +1542,7 @@
     run.total++;
     var st = stageStat();
     st.total++;
-    fbCard(false, '시간 초과', '정답은 ' + ansLabel(R.d) + ' 이에요.');
+    fbCard(false, '시간 초과', '정답은 ' + withCopula(ansLabel(R.d)) + '.');
     hurt();
     R.done = true;
     syncOrder();
@@ -1614,7 +1657,7 @@
   /* ---------------------------------------------------------------- fuse */
   function drawFuse(G) {
     var ch = G.cardH;
-    if (R.plateBox) drawBoard(R.plateBox, R.d.tool === 'div' ? '나눗셈 접시' : '합체 접시');
+    if (R.plateBox) drawBoard(R.plateBox, R.d.tool === 'div' ? '나눗셈 접시' : (R.d.tool === 'pow' ? '재료 접시' : '합체 접시'));
     if (R.frameBox) drawFrameBox(G);
 
     R.pieces.forEach(function (t) {
@@ -2201,9 +2244,9 @@
     if (el.side_guide) {
       var rows = '';
       if (R) {
-        rows += '<div class="pk-f cur"><b>' + esc(R.d.ex) + '</b></div>';
+        rows += '<div class="pk-f cur"><b>' + htmlExpr(R.d.ex) + '</b></div>';
         if (R.d.k === 'fuse') rows += '<div class="pk-f"><b>' + (R.phase === 'answer' ? '지수 자리' : '합체 전') + '</b><em>' + (R.d.tool === 'mul' ? '겹치기' : (R.d.tool === 'div' ? '나눗셈' : '틀')) + '</em></div>';
-        if (R.d.k === 'lane' && R.phase === 'answer') rows += '<div class="pk-f"><b>계수 ' + esc(R.lanes.coef.solved || '?') + '</b><b>문자 ' + esc(R.lanes.letter.solved || '?') + '</b></div>';
+        if (R.d.k === 'lane' && R.phase === 'answer') rows += '<div class="pk-f"><b>계수 ' + htmlExpr(R.lanes.coef.solved || '?') + '</b><b>문자 ' + htmlExpr(R.lanes.letter.solved || '?') + '</b></div>';
         if (R.d.k === 'laser') rows += '<div class="pk-f"><b>' + R.groups.filter(function (g) { return g.done; }).length + ' / ' + R.groups.length + '</b><em>괄호 통과</em></div>';
         if (R.d.k === 'plate') rows += '<div class="pk-f"><b>' + R.groups.length + '묶음</b><em>합친 항</em></div>';
       }
@@ -2293,8 +2336,10 @@
 
   function writeBest(slot, score, grade, acc, force) {
     var b = save[slot] || {};
+    /* 0점으로 끝난 판은 기록으로 남기지 않는다 — 기록실에 점수는 '—'인데
+       'C · 0%'가 붙어 기록이 있는 것처럼 보였다(타임어택 시간 초과 등). */
     /* force — 판을 마친 순간에는 같은 점수라도 판 전체 정답률·등급으로 덮어쓴다 */
-    if (!b.score || score > b.score || (force && score >= b.score)) save[slot] = { score: score, grade: grade, accuracy: acc };
+    if (score > 0 && (!b.score || score > b.score || (force && score >= b.score))) save[slot] = { score: score, grade: grade, accuracy: acc };
     if (run) run.savedMisses = run.savedMisses || {};
     if (S && S.stageIdx >= 0) {
       save.stageBy = save.stageBy || {}; save.clearedBy = save.clearedBy || {};
@@ -2581,6 +2626,13 @@
         return;
       }
       if (e.key === 'm' || e.key === 'M') { toggleSound(); syncPauseSound(); return; }
+      /* 클리어 화면 Enter/Space — 포커스가 버튼에 없으면 다음으로 이어 간다 */
+      if (screen === 'clear' && (e.key === 'Enter' || e.key === ' ') && !e.repeat) {
+        var cae = document.activeElement;
+        var cCtrl = cae && cae !== document.body && cae.closest && cae.closest('.screen.on') &&
+          (cae.tagName === 'BUTTON' || cae.tagName === 'A');
+        if (!cCtrl) { e.preventDefault(); el.btn_clear_next.click(); return; }
+      }
       if (screen !== 'play' || paused || !R || R.done) return;
       var n = parseInt(e.key, 10);
       if (n >= 1 && n <= 3 && R.phase === 'answer') {
@@ -2594,12 +2646,36 @@
         e.preventDefault();
       }
       if (e.key === 'Enter' && R.phase === 'manip') {
-        /* 키 폴백 — Enter 로 지금 할 수 있는 동작 */
+        /* 키 폴백 — Enter 로 지금 할 수 있는 동작 (키보드만으로도 5스테이지 끝까지) */
         if (R.d.k === 'fuse') {
           if (R.d.tool === 'pow') doFrame(R.pieces[0]);
           else if (R.d.tool === 'mul') doMerge(R.pieces[0], R.pieces[1]);
           else doDiv(R.pieces[1], R.pieces[0]);
-        } else if (R.d.k === 'plate' && R.paren && !R.paren.open) openParen();
+        } else if (R.d.k === 'lane') {
+          /* 고른 카드(없으면 첫 카드)를 제 줄에 넣는다 — 화살표로 고르고 Enter */
+          var lp = (R.sel && (R.sel.state === 'bench' || R.sel.state === 'seated')) ? R.sel
+            : R.pieces.filter(function (x) { return x.state === 'bench' || x.state === 'seated'; })[0];
+          if (lp) {
+            var lk = isNum(lp.label) ? 'coef' : 'letter';
+            var lb = R.laneBox[lk];
+            laneDrop(lp, { x: lb.x + lb.w / 2, y: lb.y + lb.h / 2 }, { moved: 24 });
+          }
+        } else if (R.d.k === 'plate') {
+          if (R.paren && !R.paren.open) openParen();
+          else {
+            /* 고른 카드와 같은 문자의 카드를 한 접시로 — 화살표로 고르고 Enter */
+            var live = R.pieces.filter(function (x) { return x.state === 'bench'; });
+            var sel = (R.sel && R.sel.state === 'bench' && live.indexOf(R.sel) >= 0) ? R.sel : live[0];
+            var mate = null;
+            if (sel) for (var pi = 0; pi < live.length; pi++) {
+              if (live[pi] !== sel && letterOf(live[pi].label) === letterOf(sel.label)) { mate = live[pi]; break; }
+            }
+            if (sel && mate) plateDrop(sel, { x: mate.x, y: mate.y }, { moved: 30 });
+            else if (sel) toast('같은 항끼리 끌어 겹쳐 보세요');
+          }
+        } else if (R.d.k === 'laser') {
+          passLaserGroup();
+        }
         e.preventDefault();
       }
       if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && R.phase === 'manip') {

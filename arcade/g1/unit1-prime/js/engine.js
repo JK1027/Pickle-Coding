@@ -1006,7 +1006,7 @@
     S.blades = S.stage.blades.slice();
     if (S.blades.indexOf(S.prime) < 0) S.prime = S.blades[0];
     resetStageStat(S.stageIdx);
-    S.queue = S.stage.list.slice();
+    S.queue = stageQueue(S.stage.list);
     S.phase = 'fly';
     /* [B] 초보자 완화 — ①단계만 하트 6개(규칙·판정은 그대로, 실수 여유만 +1) */
     S.maxHearts = S.stageIdx === 0 ? 6 : 5;
@@ -1183,6 +1183,14 @@
   /* [A4] 함정 라운드 순서 — 무작위 셔플이면 첫 웨이브가 함정만으로 비거나
      관계 수정 2개+105가 한 웨이브에 몰릴 수 있었다. 합성수와 함정을 번갈아
      놓고, 관계 수정은 라운드 양끝에 나눠 판단 부담을 분산한다(구성은 그대로). */
+  function stageQueue(list) {
+    var out = list.slice();
+    for (var i = 2; i < out.length; i += 6) {   /* 도입 2개 고정, 이후 6개 구간 셔플로 암기 방지 */
+      var chunk = shuffle(out.slice(i, i + 6));
+      for (var j = 0; j < chunk.length; j++) out[i + j] = chunk[j];
+    }
+    return out;
+  }
   function challengeQueue(list) {
     var comps = shuffle(list.filter(function (e) { return !entryIsTrap(e); }));
     var traps = shuffle(list.filter(entryIsTrap));
@@ -1905,6 +1913,9 @@
   function noteMiss(code, source) {
     if (!S || !MISS[code]) return false;
     S.stat.misses[code] = (S.stat.misses[code] || 0) + 1;
+    if (!S.wrongSeen) S.wrongSeen = {};
+    S.wrongSeen[code] = (S.wrongSeen[code] || 0) + 1;   /* 피드백 정책 단일 카운터 */
+    if (S.mode === 'timeattack') S.taLeft = Math.max(0, fin(S.taLeft, 0) - 2);   /* 오답 비용: 시간 -2초 */
     var d = missDetailOf(code);
     var src = source || '';
     var episode = !d.pending || d.lastSource !== src;
@@ -1953,8 +1964,9 @@
     var list = (S.stage && S.stage.list) || [];
     function plainOk(e) { return typeof e === 'number' && e !== b.orig && e > 1 && !D.isPrime(e); }
     var found = null;
-    for (var i = 0; i < list.length && found === null; i++) {
-      var e = list[i];
+    var startAt = list.length ? Math.floor(Math.random() * list.length) : 0;
+    for (var ii = 0; ii < list.length && found === null; ii++) {
+      var e = list[(startAt + ii) % list.length];
       if (code === 'exp-confuse' && plainOk(e)) {
         var f = D.factorize(e).f;
         if (Object.keys(f).some(function (q) { return f[q] > 1; })) found = e;
@@ -1969,7 +1981,7 @@
         found = { kind: e.kind, a: e.a, b: e.b };
       }
     }
-    return found === null ? cloneEntryOf(b) : found;
+    return found === null ? cloneEntryOf(b) : found;   /* 후보 탐색은 아래 무작위 오프셋으로 시작 */
   }
   /* [R2-E] 오답 후 같은 유형 재출제 — 캠페인만.
      · 사라지는 오답(1 베기·소수 베기·놓침)은 첫 episode부터, 수정이 남아 즉시
@@ -1998,10 +2010,6 @@
     S.practiceByCode[code] = (S.practiceByCode[code] || 0) + 1;
     d.practiceQueued++;
     return true;
-    /* [R2-A] 모든 오답 경로가 여기를 지난다 — 반복 횟수는 피드백 정책이
-       경로마다 따로 세지 않고 이 카운터 하나만 본다(보스 시간 초과 포함). */
-    if (!S.wrongSeen) S.wrongSeen = {};
-    S.wrongSeen[code] = (S.wrongSeen[code] || 0) + 1;
   }
 
   function blade(p) { return D.BLADES[p] || D.BLADES[2] || { col: '#4fd7ff', rgb: '79,215,255' }; }
@@ -2011,7 +2019,7 @@
   /* 점(pip) 힌트 정책 — 색·모양 힌트는 ①(보스 포함)에서만 scaffolding으로 허용하고,
      ②부터는 개수만 보여 준다. 모양까지 ①에서만 가르는 이유: 색을 못 봐도 읽히게 하되,
      모양이 남으면 ② 이후에도 소인수가 그대로 새어 나가기 때문이다(중립 점은 전부 원). */
-  function pipHint() { return !!(S && S.mode === 'campaign' && S.stageIdx === 0); }
+  function pipHint() { return !!(S && S.mode === 'campaign' && S.stageIdx === 0 && easyK()); }
   var PIP_NEUTRAL = '226,238,248';
 
   /* 소인수 사슬 — 베어 낸 소인수를 화면 위쪽 칩으로 쌓는다.
@@ -2106,11 +2114,8 @@
     } else if (rel) {
       /* [A3] 관계 수정은 개수 선택 과정으로 읽힌다: 분해 나란히(방정식 행) +
          방금 벤 소수의 개수 비교(보조줄). 규칙·남은 개수는 헤더가 맡는다. */
-      subSegs = [seg(rel.a + '=' + D.expo(D.factorize(rel.a).f), 'main'),
-                 seg(' · ', 'dim'),
-                 seg(rel.b + '=' + D.expo(D.factorize(rel.b).f), 'main')];
-      noteSegs = meta.prime ? relCountSegs(rel.kind, rel.a, rel.b, meta.prime)
-                            : [seg('공통·전부 중 규칙에 맞는 소인수만 베세요', 'dim')];
+      subSegs = [seg(rel.a + '와 ' + rel.b + '를 각각 소인수분해해 보세요', 'main')];
+      noteSegs = [seg(relMeta(rel.kind).rule + ' 규칙으로 베세요', 'dim')];
     } else {
       var ladder = meta ? ladderText(meta.orig, list) : '';
       var gatheredExpo = list.length ? expoOfFactors(list) : '';
@@ -2879,10 +2884,10 @@
 
   function addScore(v) { if (S) S.score = fin(S.score, 0) + Math.round(fin(v, 0)); }
 
-  /* [C] 콤보 피버 — 8콤보 피버(×1.5) · 16콤보 슈퍼 피버(×2.0), 기존 comboMult 구간과 일치 */
+  /* [C] 콤보 피버 — 12콤보 피버(×1.3) · 24콤보 슈퍼 피버(×1.6), 점수 인플레 완화 */
   function feverTier() {
     if (!S) return 0;
-    return S.combo >= 16 ? 2 : (S.combo >= 8 ? 1 : 0);
+    return S.combo >= 24 ? 2 : (S.combo >= 12 ? 1 : 0);
   }
   function syncFever() {
     if (!S) return;
@@ -3532,7 +3537,7 @@
     if (b.final && i > 0) {
       pop('최종 층!' + (f.kind !== 'factor' ? ' ' + relMeta(f.kind).mark + ' ' + relMeta(f.kind).ko : ''),
         f.kind !== 'factor'
-          ? relFactorText(f.a, f.b) + ' — ' + relMeta(f.kind).rule
+          ? f.a + '·' + f.b + ' — ' + relMeta(f.kind).rule
           : b.name + ' — 마지막 방패를 깨세요',
         f.kind !== 'factor' ? relMeta(f.kind).col : '#ffb37a', 1.5, 2);
       flash('255,140,80', 0.24); shake(10);
@@ -3542,7 +3547,7 @@
       var prevKind = b.floors[i - 1] && b.floors[i - 1].kind;
       pop(relMeta(f.kind).mark + ' ' + relMeta(f.kind).ko + ' 방패!',
         (prevKind && prevKind !== f.kind && prevKind !== 'factor' ? '규칙 전환! ' : '') +
-          relFactorText(f.a, f.b) + ' — ' + relMeta(f.kind).rule,
+          f.a + '·' + f.b + ' — ' + relMeta(f.kind).rule,
         relMeta(f.kind).col, 1.35, 2);
       ring(b.x, b.y, relMeta(f.kind).rgb, b.r * 0.45, b.r * 2.5);
     }
@@ -3939,7 +3944,7 @@
       S.comboT -= dt;
       if (S.comboT <= 0) {
         /* [D4] 피버(8콤보+)가 시간 만료로 꺼지면 한 번만 알린다 — 실수로 끊긴 경우와 구분 */
-        if (S.combo >= 8) floatText(W - 74, H * 0.17 + 60 /* [C5] 콤보 글자+게이지 바 아래 */, '피버 종료', '#ffd0a6', 14, { lane: false, life: 1.0, vy: -30, drift: -8 });   /* [R1-D] 위와 같음 */
+        if (S.combo >= 12) floatText(W - 74, H * 0.17 + 60 /* [C5] 콤보 글자+게이지 바 아래 */, '피버 종료', '#ffd0a6', 14, { lane: false, life: 1.0, vy: -30, drift: -8 });   /* [R1-D] 위와 같음 */
         S.combo = 0; S.comboMax = 2.6;
       }
     }
@@ -4724,7 +4729,7 @@
     c.textAlign = 'center'; c.textBaseline = 'middle';
     /* [A] ④ 거듭제곱 수정은 길이와 상관없이 펼친 곱을 함께: 2³ 아래 2×2×2=8 */
     var expoSub = '';
-    if (S.stage && S.stage.showExpo && b.kind === 'plain' && b.n > 1 && !b.isPrime) {
+    if (S.stage && S.stage.showExpo && easyK() && b.kind === 'plain' && b.n > 1 && !b.isPrime) {
       if (b._expoSubN !== b.n) {   /* [D5] 펼친 곱 문자열은 수가 바뀔 때만 다시 만든다 */
         b._expoSubN = b.n;
         var expandedFace = D.expand(b.f).replace(/ /g, '');
@@ -4823,7 +4828,7 @@
       c.lineWidth = 1.6; c.strokeStyle = 'rgba(' + rm.rgb + ',.95)'; c.stroke();
       c.fillStyle = rm.col;
       c.fillText(tagTxt, 0, -r * 1.30);
-      if (!b._relTxt) b._relTxt = relFactorText(b.a, b.b);
+      if (!b._relTxt) b._relTxt = '각각 소인수분해해 보세요';   /* 분해·결과값은 완성 후 공개 */
       var relFs = fitFs(c, b, '_relFs', b._relTxt, Math.max(10, r * 0.24), Math.min(W * 0.86, r * 3.4), '800');
       rr(c, -b._relFsW / 2 - relFs * 0.55, r * 0.70 - relFs * 0.72, b._relFsW + relFs * 1.1, relFs * 1.44, 999);
       c.fillStyle = 'rgba(6,16,30,.66)'; c.fill();
@@ -5629,7 +5634,7 @@
     /* [A3] 관계 층은 두 수의 소인수분해를 보스 아래에 상시 표시 — 일반 수정과 같은 재료로
        개수 비교를 할 수 있게 한다(답인 곱 자체는 코어 숫자가 이미 보여 주는 값). */
     if (b.cur && b.cur.kind !== 'factor' && b.state === 'live') {
-      var facTxt = relFactorText(b.cur.a, b.cur.b);
+      var facTxt = '각각 소인수분해해 보세요';
       c.save();
       var facFs = clamp(r * 0.20, 10, 15);
       c.font = '800 ' + facFs + 'px ' + FONT;
@@ -6232,8 +6237,8 @@
       if (on) {
         /* [D4] 배율이 ×1.0인 구간(2~7콤보)에는 숫자만 보여 주면 보상이 없어 보인다 —
            피버·슈퍼 피버까지 남은 베기를 보여 목표를 만든다 */
-        var comboTxt = (S.combo >= 6 && S.combo < 8) ? '피버까지 ' + (8 - S.combo)
-          : (S.combo >= 14 && S.combo < 16) ? '슈퍼까지 ' + (16 - S.combo)
+        var comboTxt = (S.combo >= 9 && S.combo < 12) ? '피버까지 ' + (12 - S.combo)
+          : (S.combo >= 21 && S.combo < 24) ? '슈퍼까지 ' + (24 - S.combo)
           : (S.fever ? 'FEVER ' : '') + '×' + comboMult().toFixed(1);
         if (el.comboChipN.textContent !== comboTxt) el.comboChipN.textContent = comboTxt;
         if (el.comboChipBar) el.comboChipBar.style.transform = 'scaleX(' + clamp(S.comboT / (S.comboMax || 2.6), 0, 1).toFixed(3) + ')';
@@ -6321,7 +6326,7 @@
   }
   function comboMult() {
     if (!S) return 1;
-    return 1 + Math.min(1, Math.floor(S.combo / 8) * 0.5);
+    return 1 + Math.min(0.6, Math.floor(S.combo / 12) * 0.3);
   }
   function setPrompt(text) {
     if (!el.prompt) return;
@@ -6332,8 +6337,8 @@
       var c = S.boss.cur;
       html = '<span class="pl">보스</span><span class="pm">' +
         (c.kind === 'factor'
-          ? c.target + josaEul(c.target) + ' 1로 — ' + (S.stage && S.stage.showExpo ? '지수만큼 같은 칼날을 반복하세요' : '남은 소인수만큼 베세요')
-          : relLabel(c.kind, c.a, c.b) + ' — ' + relMeta(c.kind).rule + ' (' + relFactorText(c.a, c.b) + ')') +
+          ? c.target + josaEul(c.target) + ' 1로 — ' + (S.stage && S.stage.showExpo ? '지수만큼 같은 칼날을 반복하세요' : '방패는 마지막 소인수까지 베어 1로 (금빛 소수 수정과는 달라요)')
+          : relLabel(c.kind, c.a, c.b) + ' — ' + relMeta(c.kind).rule) +
         '</span>';
     } else {
       var st = S.stage;
@@ -7009,13 +7014,16 @@
     el.wrongTitle.textContent = m.label;
     /* [R2-B] 맥락(내가 한 베기) → 왜 틀렸는지(지금 숫자) → 규칙(data.js) → 과정 → 다음 행동 */
     el.wrongQ.textContent = wrongContext(code, b, prime, kind);
+    var hintOnly = seenN <= 1;   /* 1차: 힌트→재시도, 재발: 정답 과정 공개 */
     var why = wrongWhy(code, b, prime, kind);
-    el.wrongNote.innerHTML = why
-      ? '<span class="wn-why"><b>왜 틀렸나요?</b> ' + why + '</span>' +
-        (m.note ? '<span class="wn-rule"><b>규칙</b> ' + m.note + '</span>' : '')
-      : m.note;
-    if (el.wrongWork) el.wrongWork.innerHTML = wrongWork(code, b, prime, kind);
-    el.wrongNext.textContent = wrongNextText(code, b, prime, kind);
+    el.wrongNote.innerHTML = hintOnly
+      ? '<span class="wn-rule"><b>힌트</b> ' + (m.note || '규칙을 떠올려 다시 베어 보세요.') + '</span>'
+      : (why
+        ? '<span class="wn-why"><b>왜 틀렸나요?</b> ' + why + '</span>' +
+          (m.note ? '<span class="wn-rule"><b>규칙</b> ' + m.note + '</span>' : '')
+        : m.note);
+    if (el.wrongWork) el.wrongWork.innerHTML = hintOnly ? '' : wrongWork(code, b, prime, kind);
+    el.wrongNext.textContent = hintOnly ? '확인하고 같은 수정을 다시 베어 보세요.' : wrongNextText(code, b, prime, kind);
     clsSet(el.wrong, 'counting', false);
     clsSet(el.wrong, 'on', true);
     /* [R2-B] 이전 카드의 스크롤 위치가 남지 않게 맨 위부터 읽힌다 */
@@ -8630,7 +8638,7 @@
     if (screen !== 'intro' || !S || !S.stage) return;
     stroke = null;
     SFX.unlock(); SFX.play('start');
-    S.queue = S.stage.list.slice();
+    S.queue = stageQueue(S.stage.list);
     show('play');
     sizeCabinet();
     syncBlades(); syncHUD(); setPrompt();
@@ -8904,7 +8912,7 @@
   }
 
   /* 개발·검증용 최소 핸들 (게임 동작에는 관여하지 않음) */
-  global.PickleUnit1 = {
+  if (/[?&]dev=1(?:&|$)/.test(window.location.search)) global.PickleUnit1 = {
     state: function () { return S; },
     data: D,
     start: function (mode, stage) {

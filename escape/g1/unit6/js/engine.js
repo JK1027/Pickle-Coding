@@ -39,7 +39,7 @@
   let bgFront = "A";
   let nudgeRoomId = null;
   let layoutRaf = 0;
-  const dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [] };
+  const dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [], log: [] };
   let endingShown = false;
   let saveDisabled = false; /* 진행 기록을 지운 직후에는 다시 쓰지 않는다 */
   let resetArmed = false;
@@ -61,7 +61,9 @@
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
       const d = JSON.parse(raw);
-      return d && typeof d === "object" ? d : null;
+      if (!d || typeof d !== "object" || Array.isArray(d)) return null;
+      if (d.progress && typeof d.progress !== "object") return null;
+      return d;
     } catch (e) { return null; }
   }
   function clearSave() {
@@ -1146,12 +1148,27 @@
     const ch = GAME.characters[line.who];
     return line.tag || (ch ? ch.role : "");
   }
+  function setupDlgTools() {
+    const tools = $("dlgTools"); if (!tools || tools.children.length) return;
+    const mk = (id, label, fn) => { const b=document.createElement("button"); b.type="button"; b.id=id; b.className="dlg-tool-btn"; b.textContent=label;
+      b.addEventListener("click",(e)=>{e.stopPropagation();fn();}); tools.appendChild(b); };
+    mk("dlgLogBtn","로그",()=>{ const p=$("dlgLog"),l=$("dlgLogList"); if(!p||!l)return;
+      l.innerHTML=""; dialogueState.log.forEach((it)=>{ const d=document.createElement("div"); d.className="dlg-log-item";
+        const n=document.createElement("span"); n.className="dlg-log-name"; n.textContent=it.name;
+        const t=document.createElement("span"); t.className="dlg-log-text"; t.textContent=it.text; d.append(n,t); l.appendChild(d); });
+      p.hidden=false; const c=$("dlgLogClose"); if(c)c.onclick=(e)=>{e.stopPropagation();p.hidden=true;}; });
+    mk("dlgSkipBtn","건너뛰기",()=>{ dialogueState.queue.forEach((l)=>dialogueState.log.push({name:nameFor(l),text:l.text}));
+      dialogueState.queue=[]; clearInterval(dialogueState.timer); dialogueState.typing=false; finishDialogue(); });
+  }
   function showDialogueBox() {
+    setupDlgTools();
+    const stg=$("stage"); if(stg) stg.classList.add("dlg-locked");
     $("dialogue").classList.remove("hidden");
     $("guideFab").classList.remove("on");
     relayout();
   }
   function hideDialogue() {
+    const stg=$("stage"); if(stg) stg.classList.remove("dlg-locked");
     $("dialogue").classList.add("hidden");
     $("dlgCue").classList.remove("on");
     const st = $("standing");
@@ -1180,11 +1197,15 @@
   function nextLine() {
     if (!dialogueState.queue.length) { finishDialogue(); return; }
     const line = dialogueState.queue.shift();
+    dialogueState.log.push({ name: nameFor(line), text: line.text || "" });
+    if (dialogueState.log.length > 200) dialogueState.log.shift();
     $("dlgName").textContent = nameFor(line);
     $("dlgRole").textContent = roleFor(line);
     $("dialogue").className = "dialogue " + (line.who === "narr" ? "narr" : "char") + (line.tag ? " taped" : "");
     portraitFor(line.who);
-    typeLine(line.text || "");
+    let txt = line.text || "";
+    if (state.name && state.name !== "최도경") txt = txt.split("최도경").join(state.name);
+    typeLine(txt);
   }
   function typeLine(text) {
     clearInterval(dialogueState.timer);
@@ -1941,7 +1962,7 @@
       el.style.left = m.x + "%";
       el.style.top = m.y + "%";
       el.textContent = m.text;
-      el.dataset.i = String(i);
+      el.dataset.i = String(i); el.setAttribute("aria-hidden","true");
       stage.appendChild(el);
       return { el, done: false };
     });
@@ -1954,7 +1975,7 @@
     const counter = status.querySelector("b");
     const tip = document.createElement("div");
     tip.className = "uv-tip";
-    tip.textContent = "등을 벽 위로 끌어 보세요. 손가락으로 문질러도 됩니다.";
+    tip.textContent = "등을 벽 위로 끌어 보세요. 키보드는 방향키로 움직일 수 있어요.";
     wrap.appendChild(tip);
 
     const fbBox = feedbackHost(body);
@@ -1975,7 +1996,7 @@
         const mx = mr.left + mr.width / 2, my = mr.top + mr.height / 2;
         if (Math.hypot(mx - clientX, my - clientY) < Math.max(62, mr.width * 0.55)) {
           m.done = true;
-          m.el.classList.add("revealed");
+          m.el.classList.add("revealed"); m.el.removeAttribute("aria-hidden");
           revealed++;
           Sound.sfx.tick();
           counter.textContent = String(revealed);
@@ -1994,6 +2015,19 @@
       lamp.style.top = (r.height / 2) + "px";
       lamp.classList.add("on");
     })();
+    stage.tabIndex = 0;
+    stage.setAttribute("aria-label", (pz.lampLabel || "자외선 등으로 벽 비추기") + " — 방향키로 등 이동");
+    let lampPos = null;
+    stage.addEventListener("keydown", (e) => {
+      const step = e.shiftKey ? 60 : 24; const r = stage.getBoundingClientRect(); if (!r.width) return;
+      if (!lampPos) lampPos = { x: r.left + r.width/2, y: r.top + r.height/2 };
+      const k = e.key;
+      if (k==="ArrowLeft") lampPos.x-=step; else if (k==="ArrowRight") lampPos.x+=step;
+      else if (k==="ArrowUp") lampPos.y-=step; else if (k==="ArrowDown") lampPos.y+=step; else return;
+      e.preventDefault();
+      lampPos.x=Math.max(r.left,Math.min(r.right,lampPos.x)); lampPos.y=Math.max(r.top,Math.min(r.bottom,lampPos.y));
+      moveLamp(lampPos.x, lampPos.y);
+    });
     stage.addEventListener("pointermove", (e) => moveLamp(e.clientX, e.clientY));
     stage.addEventListener("pointerdown", (e) => { e.preventDefault(); moveLamp(e.clientX, e.clientY); });
 
@@ -3960,7 +3994,7 @@
 
     const { hints, wrong } = totalCounts();
     const bonus = kind === "true" ? 60 : 0;
-    const score = Math.max(0, 420 - hints * 8 - wrong * 6 + bonus);
+    const score = Math.max(0, 420 - hints * 2 - wrong * 4 + bonus);
     const rank = score >= 400 ? "S" : score >= 340 ? "A" : score >= 260 ? "B" : "C";
 
     $("endBg").style.backgroundImage = `url("${end.bg}")`;
@@ -4056,9 +4090,9 @@
   }
   /* 2단계를 끝까지 마친 기록이 있으면 재시작 전에 확인 — 확인 창을 띄웠으면 true */
   function askStage2Restart() {
-    if (!(stage2HasProgress() && (stageComplete(2) || state.trueSeen))) return false;
+    if (!stage2HasProgress()) return false;
     askRestart({
-      lead: "2단계를 끝까지 마친 기록이 있습니다. '2단계 · 접힌 도시'를 다시 시작하면 2단계의 자물쇠·단서 기록이 지워지고 첫 구역(접힌 도시)부터 다시 시작합니다.",
+      lead: "2단계 기록이 남아 있습니다. '2단계 · 접힌 도시'를 다시 시작하면 2단계의 자물쇠·단서 기록이 지워지고 첫 구역(접힌 도시)부터 다시 시작합니다.",
       safeLabel: "취소",
       okLabel: "2단계 다시 시작",
       onOk: () => startStage(2, { label: "2단계 · 접힌 도시" }),
@@ -4454,5 +4488,4 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
-  window.__ep06 = { state, GAME, startStage, enterRoom, openPuzzle, showEnding };
 })();

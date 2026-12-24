@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
 <link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./css/style.css?v=12">
+<link rel="stylesheet" href="./css/style.css?v=13">
 <script>
   /* 진단용: 로드 중 오류를 읽을 수 있게 남긴다 (사용자 화면에는 영향 없음) */
   window.__errors = [];
@@ -64,7 +64,7 @@
       <div class="title-card">
         <div class="field-row">
           <label for="playerName">건축가 이름 (기본: 최도경)</label>
-          <input id="playerName" class="name-input" maxlength="14" placeholder="예: 최도경" autocomplete="off" spellcheck="false">
+          <input id="playerName" class="name-input" maxlength="14" placeholder="이름을 입력하세요" autocomplete="off" spellcheck="false">
         </div>
 
         <div class="toggles">
@@ -144,11 +144,19 @@
       <button type="button" class="puzzle-fab" id="puzzleFab"><span class="ico">▣</span><span id="puzzleFabText">장치 열기</span></button>
 
       <div class="dialogue hidden" id="dialogue" tabindex="0" role="button" aria-label="대화 계속">
+        <!-- 엔진이 로그/건너뛰기 버튼을 동적 생성해 넣는 자리 (비어 있으면 CSS가 숨긴다).
+             권장 id: dlgLogBtn / dlgSkipBtn, 버튼 class: dlg-tool-btn -->
+        <div class="dlg-tools" id="dlgTools" aria-label="대화 도구"></div>
         <div class="dlg-body">
           <div class="dlg-name"><span id="dlgName">최도경</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
-          <div class="dlg-text" id="dlgText"></div>
+          <div class="dlg-text" id="dlgText" aria-live="polite" aria-atomic="true"></div>
           <div class="dlg-cue" id="dlgCue">클릭하여 계속</div>
         </div>
+      </div>
+      <!-- 대화 로그 패널 자리: 엔진이 #dlgLogList에 항목을 채우고 hidden을 토글한다 -->
+      <div class="dlg-log" id="dlgLog" hidden role="dialog" aria-modal="false" aria-label="대화 로그">
+        <div class="dlg-log-head"><span>대화 로그</span><button type="button" class="dlg-log-close" id="dlgLogClose" aria-label="대화 로그 닫기">×</button></div>
+        <div class="dlg-log-list" id="dlgLogList" tabindex="0" aria-label="지난 대화 목록"></div>
       </div>
       <button type="button" class="guide-fab" id="guideFab" aria-label="대화 다시 보기"></button>
     </div>
@@ -383,8 +391,8 @@
   <noscript><p style="position:fixed;inset:auto 0 0 0;padding:16px;background:#111;color:#eee;font-family:sans-serif">이 게임은 자바스크립트가 필요합니다.</p></noscript>
 </div>
 
-<script src="./js/data.js?v=16"></script>
+<script src="./js/data.js?v=17"></script>
 <script src="./js/audio.js?v=4"></script>
-<script src="./js/engine.js?v=21"></script>
+<script src="./js/engine.js?v=22"></script>
 </body>
 </html>

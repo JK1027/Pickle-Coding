@@ -42,7 +42,7 @@
   let nudgeRoomId = null;
   let layoutRaf = 0;
   const briefLock = { timer: 0, tick: 0, wrap: null };
-  const dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [] };
+  const dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [], log: [] };
   let endingShown = false;
   let saveDisabled = false;
   let resetArmed = false;
@@ -980,7 +980,7 @@
     /* 좁은 화면에서는 소지품 설명 칸(inv-desc)이 숨겨져 있어 — 손에 들 때 설명을 알림으로도 보여 준다 */
     if (state.heldItem === id && window.matchMedia && window.matchMedia("(max-width: 720px)").matches) {
       const d = itemDef(id);
-      toast(`${d.name} — ${d.desc || ""} 방 안의 물건을 눌러 쓰세요`, "");
+      toast(`${d.name} — ${d.desc || ""} 필요한 곳에서 자동으로 쓰입니다`, "");
     }
   }
   function renderInventory(pulseId) {
@@ -1204,11 +1204,14 @@
   }
   function showDialogueBox() {
     $("dialogue").classList.remove("hidden");
+    const tools = $("dlgTools"); if (tools) tools.hidden = false;
     $("guideFab").classList.remove("on");
     relayout();
   }
   function hideDialogue() {
     $("dialogue").classList.add("hidden");
+    const tools = $("dlgTools"); if (tools) tools.hidden = true;
+    const log = $("dlgLog"); if (log) log.hidden = true;
     $("dlgCue").classList.remove("on");
     const st = $("standing");
     if (st) st.classList.remove("on");
@@ -1230,6 +1233,10 @@
     dialogueState.queue = arr.slice();
     dialogueState.onDone = opts.onDone || null;
     dialogueState.last = arr;
+    arr.forEach((l) => dialogueState.log.push({ who: l.who, text: l.text }));
+    if (dialogueState.log.length > 200) dialogueState.log.splice(0, dialogueState.log.length - 200);
+    const dt = $("dlgText");
+    if (dt) { dt.setAttribute("aria-live", "polite"); dt.setAttribute("role", "status"); }
     showDialogueBox();
     nextLine();
   }
@@ -1237,6 +1244,7 @@
     if (!dialogueState.queue.length) { finishDialogue(); return; }
     const line = dialogueState.queue.shift();
     $("dlgName").textContent = nameFor(line);
+    const live = $("dlgLive"); if (live) live.textContent = nameFor(line) + ": " + (line.text || "");
     $("dlgRole").textContent = roleFor(line);
     $("dialogue").className = "dialogue " + (line.who === "narr" ? "narr" : "char") + (line.tag ? " taped" : "");
     portraitFor(line.who);
@@ -1469,6 +1477,11 @@
       body.appendChild(board);
     }
 
+    if (pz.type === "construct" && !hasItem("compass")) {
+      body.insertAdjacentHTML("beforeend", "<p class=\"puzzle-question\">컴퍼스가 없어 작도를 시작할 수 없습니다. 작도실에서 컴퍼스를 먼저 챙기세요.</p>");
+      openModal("puzzleModal");
+      return;
+    }
     const render = {
       choice: renderChoice,
       fields: renderFields,
@@ -3021,17 +3034,18 @@
       dial.label.innerHTML = `${esc(pz.dialLabel || "거울 각도")} <b>${v}${pz.unit || "도"}</b>`;
       dial.range.value = v;
       dial.num.value = v;
-      const back = gmPoint(Rc, v + 180, 44);
-      mirror.setAttribute("x1", Rc.x); mirror.setAttribute("y1", Rc.y);
-      mirror.setAttribute("x2", back.x.toFixed(1)); mirror.setAttribute("y2", back.y.toFixed(1));
+      /* 반사 법칙: 거울면은 들어온 빛 방향과 나가는 빛 방향의 이등분선(법선)에 수직이다.
+         입사각과 반사각이 법선을 기준으로 같아지도록 거울면을 양쪽으로 그린다. */
+      const surf = (inDeg + v) / 2 + 90;
+      const m1 = gmPoint(Rc, surf, 46), m2 = gmPoint(Rc, surf + 180, 46);
+      mirror.setAttribute("x1", m1.x.toFixed(1)); mirror.setAttribute("y1", m1.y.toFixed(1));
+      mirror.setAttribute("x2", m2.x.toFixed(1)); mirror.setAttribute("y2", m2.y.toFixed(1));
       const e = gmPoint(Rc, v, ring);
       beam.setAttribute("x1", Rc.x); beam.setAttribute("y1", Rc.y);
       beam.setAttribute("x2", e.x.toFixed(1)); beam.setAttribute("y2", e.y.toFixed(1));
       endDot.setAttribute("cx", e.x.toFixed(1)); endDot.setAttribute("cy", e.y.toFixed(1));
       angleMark.setAttribute("d", gmArc(Rc, 46, 0, v));
-      const hit = Math.abs(v - target) < 0.001;
-      stage.classList.toggle("hit", hit);
-      beam.classList.toggle("hit", hit);
+      /* 정답 일치 표시는 제출 뒤에만 — 조작 중 실시간 판정으로 답이 새지 않게 한다 */
       dial.range.setAttribute("aria-valuetext", v + "도");
       svg.setAttribute("aria-label", `거울 ${v}도, 빛이 ${v}도 방향으로 나간다`);
     }
@@ -3247,7 +3261,7 @@
             const msg = r * scale < (B.x - A.x) / 2
               ? "두 원이 만나지 않는다. 반지름이 AB의 절반(" + (ab / 2) + " m)보다 커야 해."
               : "두 원이 한 점에서만 스쳐. 교점이 하나면 선이 정해지지 않아.";
-            bad(room, "yerin", msg, fbBox);
+            Sound.sfx.wrong(); setFeedback(fbBox, "yerin", msg); /* 탐색 조작 — 오답 집계 제외 */
             return;
           }
           arcs = true;
@@ -3292,7 +3306,7 @@
         pillarG.appendChild(svgEl("circle", { cx: mid.x, cy: py, r: 7.5, class: "gm-pillar" }));
         const t = svgEl("text", { x: mid.x + 14, y: py + 4, class: "gm-nodelabel" });
         const ap = Math.sqrt(Math.pow(ab / 2, 2) + d * d);
-        t.textContent = "기둥 · AP = " + (Math.round(ap * 10) / 10) + " m";
+        t.textContent = "기둥"; /* AP 수치는 제출 전 누설이라 표시하지 않는다 */
         pillarG.appendChild(t);
       }
       range.addEventListener("input", () => { paintPillar(Number(range.value)); Sound.sfx.tick(); });
@@ -3302,7 +3316,7 @@
         const d = Number(range.value);
         if (d !== (pz.targetOffset || 3)) {
           const ap = Math.round(Math.sqrt(Math.pow(ab / 2, 2) + d * d) * 10) / 10;
-          bad(room, "jeongsik", "그 자리면 AP가 " + ap + "미터야. 기둥은 AP = BP = 5미터가 되는 자리에 서야 해.", fbBox);
+          bad(room, "jeongsik", "그 자리는 아니야. AP와 BP가 같아지는 자리에 기둥이 서야 해. 직각삼각형의 두 변으로 검산해 봐.", fbBox);
           return;
         }
         pillar = d;
@@ -3356,17 +3370,17 @@
               g.appendChild(svgEl("path", { d: gmArc(O, 46, 0, 45), class: "gm-anglearc on" }));
               g.appendChild(svgEl("path", { d: gmArc(O, 52, 45, 90), class: "gm-anglearc on" }));
               uiDone = true;
-              toast("각의 이등분선 · 45° + 45°", "good");
+              toast("각의 이등분선을 그었다", "good");
             }
             idx += 1;
             if (hintEl) {
               hintEl.textContent = idx < order.length && hint[order[idx]]
                 ? "다음 · " + hint[order[idx]]
-                : "작도 완료 · 45° 확인을 눌러 한 각을 검산합니다";
+                : "작도 완료 · 검산하기를 눌러 한 각을 확인합니다";
             }
           } else {
             Sound.sfx.wrong();
-            bad(room, "jeongsik", "순서가 달라. " + hint[order[idx]] + ".", fbBox);
+            setFeedback(fbBox, "jeongsik", "순서가 달라. " + hint[order[idx]] + "."); /* 탐색 조작 — 오답 집계 제외 */
           }
         };
         const pick = gmPick(svg, p.x, p.y, 8, names[key], act);
@@ -3378,7 +3392,7 @@
       hintEl.className = "gm-hint";
       hintEl.textContent = "다음 · " + hint.O;
       body.insertBefore(hintEl, fbBox);
-      btn.textContent = "45° 확인";
+      btn.textContent = "검산하기";
     }
   }
 
@@ -3392,6 +3406,8 @@
     stage.appendChild(svg);
     const fbBox = feedbackHost(body);
     let rot = 40;   /* 5° 눈금에 맞춘 시작값 — 슬라이더와 숫자 표기가 어긋나지 않게 */
+    let flipped = false; /* 뒤집기(반사)해도 합동 — 뒤집은 조각도 포개 볼 수 있다 */
+    let judged = false;
     let aligned = false;
     let uiDone = false;
     let fieldBox = null;
@@ -3429,14 +3445,14 @@
         A: { x: 0, y: 0 }, B: { x: c * k, y: 0 }, C: { x: x * k, y: -y * k }, w: c * k,
       };
     }
-    function polyPoints(p, ox, oy, rotDeg) {
+    function polyPoints(p, ox, oy, rotDeg, flip) {
       const pts = [p.A, p.B, p.C];
       const cx0 = (pts[0].x + pts[1].x + pts[2].x) / 3;
       const cy0 = (pts[0].y + pts[1].y + pts[2].y) / 3;
       const r = rotDeg * D2R;
       const cos = Math.cos(r), sin = Math.sin(r);
       return pts.map((q) => {
-        const dx = q.x - cx0, dy = q.y - cy0;
+        const dx = (q.x - cx0) * (flip ? -1 : 1), dy = q.y - cy0;
         return (ox + dx * cos - dy * sin).toFixed(1) + "," + (oy + dx * sin + dy * cos).toFixed(1);
       }).join(" ");
     }
@@ -3448,17 +3464,18 @@
       const s1 = triPoints(pieceSides);
       svg.innerHTML = "";
       svg.appendChild(svgEl("polygon", { points: polyPoints(s0, 100, 132, 0), class: "gm-tri target" }));
-      svg.appendChild(svgEl("polygon", { points: polyPoints(s1, 292, 132, rot), class: "gm-tri piece" + (aligned ? (pair.fits ? " fit" : " off") : "") }));
+      svg.appendChild(svgEl("polygon", { points: polyPoints(s1, 292, 132, rot, flipped), class: "gm-tri piece" + (judged && aligned ? (pair.fits ? " fit" : " off") : "") }));
       /* 돌려서 0도에 맞추면, 실제로 문의 조각 위에 포개 본 모습을 그려 준다 — 남는 자투리가 눈에 보이게 */
       if (aligned) {
-        svg.appendChild(svgEl("polygon", { points: polyPoints(s1, 100, 132, 0), class: "gm-tri " + (pair.fits ? "fit" : "off") }));
+        /* 판정 전에는 중립 색으로만 포개 보여 준다 — 맞는지는 스스로 판단하게 */
+        svg.appendChild(svgEl("polygon", { points: polyPoints(s1, 100, 132, 0, flipped), class: "gm-tri " + (judged ? (pair.fits ? "fit" : "off") : "overlay") }));
       }
       const t1 = svgEl("text", { x: 100, y: 212, class: "gm-nodelabel dim", "text-anchor": "middle" });
       t1.textContent = "문의 조각";
       const t2 = svgEl("text", { x: 292, y: 212, class: "gm-nodelabel dim", "text-anchor": "middle" });
       t2.textContent = "돌리는 조각";
       svg.appendChild(t1); svg.appendChild(t2);
-      if (aligned) {
+      if (aligned && judged) {
         const res = svgEl("text", { x: 200, y: 24, class: "gm-result " + (pair.fits ? "ok" : "no"), "text-anchor": "middle" });
         res.textContent = pair.fits ? "완전히 겹쳤다" : "돌려도 자투리가 남는다";
         svg.appendChild(res);
@@ -3485,11 +3502,14 @@
         good();
         resetStreak(room);
         aligned = true;
+        judged = true;
         paint();
         /* "완전히 겹쳤다 / 자투리가 남는다"를 한 호흡 보여 준 뒤 다음 쌍으로 */
         setTimeout(() => {
           idx += 1;
           rot = 40;   /* 5° 눈금에 맞춘 시작값 — 슬라이더·숫자·표기가 어긋나지 않게 */
+          flipped = false;
+          judged = false;
           aligned = false;
           verdictBusy = false;
           Sound.sfx.pickup();
@@ -3504,7 +3524,7 @@
       }
       const who = pair.fits ? "jeongsik" : "yerin";
       const text = pair.fits
-        ? "회전해서 완전히 겹쳤어. 포개지면 합동이야."
+        ? "돌리거나 뒤집어서 완전히 겹쳤어. 포개지면 합동이야. 뒤집어도 합동인 건 변하지 않아."
         : "낀 각이 아닌 각이면 삼각형이 두 가지로 그려져. 아무리 돌려도 자투리가 남아.";
       verdictBusy = true;
       if (btnEl) {
@@ -3519,6 +3539,12 @@
     dial.minus.addEventListener("click", () => { rot = (rot + 355) % 360; aligned = rotAligned(); paint(); });
     dial.plus.addEventListener("click", () => { rot = (rot + 5) % 360; aligned = rotAligned(); paint(); });
 
+    const flipBtn = document.createElement("button");
+    flipBtn.type = "button";
+    flipBtn.className = "gm-verdict flip";
+    flipBtn.textContent = "조각 뒤집기";
+    flipBtn.addEventListener("click", () => { flipped = !flipped; paint(); Sound.sfx.click(); });
+    verdictRow.appendChild(flipBtn);
     pz.verdicts.forEach((v) => {
       const b = document.createElement("button");
       b.type = "button";
@@ -3761,7 +3787,7 @@
 
     const { hints, wrong } = totalCounts();
     const bonus = kind === "true" ? 60 : 0;
-    const score = Math.max(0, 420 - hints * 8 - wrong * 6 + bonus);
+    const score = Math.max(0, 420 - hints * 3 - wrong * 6 + bonus);
     const rank = score >= 400 ? "S" : score >= 340 ? "A" : score >= 260 ? "B" : "C";
 
     $("endBg").style.backgroundImage = `url("${end.bg}")`;
@@ -4108,6 +4134,31 @@
       if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); advanceDialogue(); }
     });
     $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
+    const skipBtn = $("dlgSkipBtn");
+    if (skipBtn) skipBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      clearInterval(dialogueState.timer);
+      dialogueState.typing = false;
+      dialogueState.queue = [];
+      finishDialogue();
+    });
+    const logBtn = $("dlgLogBtn"), logBox = $("dlgLog"), logList = $("dlgLogList"), logClose = $("dlgLogClose");
+    if (logBtn && logBox && logList) {
+      logBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const open = logBox.hidden;
+        if (open) {
+          logList.innerHTML = dialogueState.log.length
+            ? dialogueState.log.map((l) => `<div class="dlg-log-item"><b>${esc(nameFor(l))}</b><span>${esc(l.text)}</span></div>`).join("")
+            : '<div class="dlg-log-item dim">아직 기록이 없습니다.</div>';
+          logList.scrollTop = logList.scrollHeight;
+        }
+        logBox.hidden = !open;
+        logBtn.setAttribute("aria-expanded", String(open));
+      });
+      logBox.addEventListener("click", (e) => e.stopPropagation());
+      if (logClose) logClose.addEventListener("click", (e) => { e.stopPropagation(); logBox.hidden = true; logBtn.setAttribute("aria-expanded", "false"); });
+    }
 
     $("copyCode").addEventListener("click", () => copyPassword($("copyCode")));
     $("passwordSubmit").addEventListener("click", submitPassword);
@@ -4235,5 +4286,4 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
-  window.__ep5 = { state, GAME, startStage, enterRoom, openPuzzle, showEnding };
 })();

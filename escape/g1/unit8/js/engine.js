@@ -16,7 +16,7 @@
 
   /* ───────────────────────── 상태 ───────────────────────── */
   function blankProgress() {
-    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, wrongStreak: {}, repairs: {}, tapeFound: false, endingSeen: false };
+    return { room: 0, solved: {}, found: {}, visited: {}, hints: {}, wrong: {}, wrongStreak: {}, repairs: {}, tapeFound: false, endingSeen: false, elapsed: 0 };
   }
   const state = {
     name: "",
@@ -33,10 +33,12 @@
     stageStartedAt: 0,
     elapsed: 0,
     lastEnding: null,
+    journeyFromStage1: false, /* 1단계 엔딩에서 곧장 2단계로 이어 온 여정인지 — 집계 범위 결정 */
   };
 
   let bgFront = "A";
   let dialogueState = { queue: [], typing: false, timer: null, onDone: null, last: [] };
+  const dialogueLog = [];   /* 이번 접속에서 본 대사 기록 — 로그 다시 보기용 (최대 200줄) */
   let puzzleCtx = null;
   let nudgeRoomId = null;
   let endingShown = false;
@@ -72,13 +74,91 @@
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); saveOk = true; }
     catch (e) { if (saveOk) { saveOk = false; saveNote(); } }
   }
+  /* 손상·변조된 세이브 방어 — 타입·범위·알려진 id만 통과시키고 나머지는 버린다.
+     검증에 실패한 칸은 기본값으로 되돌려, 깨진 저장 때문에 게임이 멈추지 않게 한다. */
+  function sanitizeSave(d) {
+    if (!d || typeof d !== "object" || Array.isArray(d)) return null;
+    const num = (v, lo, hi, def) => (typeof v === "number" && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : def);
+    const boolMap = (v, allowed) => {
+      const out = {};
+      if (v && typeof v === "object" && !Array.isArray(v)) {
+        Object.keys(v).forEach((k) => { if (v[k] && (!allowed || allowed.has(k))) out[k] = true; });
+      }
+      return out;
+    };
+    const countMap = (v, allowed) => {
+      const out = {};
+      if (v && typeof v === "object" && !Array.isArray(v)) {
+        Object.keys(v).forEach((k) => {
+          if (allowed && !allowed.has(k)) return;
+          const n = Math.floor(num(v[k], 0, 999, 0));
+          if (n > 0) out[k] = n;
+        });
+      }
+      return out;
+    };
+    const out = {};
+    out.name = typeof d.name === "string" ? d.name.slice(0, 14) : "";
+    out.stage = d.stage === 2 ? 2 : 1;
+    out.bgm = d.bgm !== false; out.sfx = d.sfx !== false;
+    out.vol = num(d.vol, 0, 1, 0.45);
+    out.bright = num(d.bright, 0.5, 1.3, 0.9);
+    out.unlocked = !!d.unlocked; out.normalSeen = !!d.normalSeen; out.trueSeen = !!d.trueSeen;
+    out.journeyFromStage1 = !!d.journeyFromStage1;
+    out.elapsed = num(d.elapsed, 0, 86400000, 0);
+    out.stageStartedAt = 0; /* 지난 구간의 시작 시각은 이어받지 않는다 */
+    out.lastEnding = d.lastEnding === "normal" || d.lastEnding === "true" ? d.lastEnding : null;
+    out.traps = Array.isArray(d.traps) ? d.traps.filter((t) => t && typeof t === "object"
+      && typeof t.room === "string" && typeof t.text === "string")
+      .slice(-60).map((t) => ({ stage: t.stage === 2 ? 2 : 1, room: t.room.slice(0, 40),
+        who: typeof t.who === "string" ? t.who.slice(0, 40) : "", text: t.text.slice(0, 300),
+        at: num(t.at, 0, Number.MAX_SAFE_INTEGER, 0) })) : [];
+    out.progress = {};
+    [1, 2].forEach((n) => {
+      const sd = GAME.stages[n];
+      const roomIds = new Set(sd.rooms.map((r) => r.id));
+      const hotIds = new Set();
+      sd.rooms.forEach((r) => (r.hotspots || []).forEach((h) => hotIds.add(h.id)));
+      const src = (d.progress && typeof d.progress === "object" && d.progress[n]) || {};
+      const pr = blankProgress();
+      pr.room = Math.floor(num(src.room, 0, sd.rooms.length - 1, 0));
+      pr.solved = boolMap(src.solved, roomIds);
+      pr.found = boolMap(src.found, hotIds);
+      pr.visited = boolMap(src.visited, roomIds);
+      pr.repairs = boolMap(src.repairs, roomIds);
+      pr.hints = countMap(src.hints, roomIds);
+      pr.wrong = countMap(src.wrong, roomIds);
+      pr.wrongStreak = countMap(src.wrongStreak, roomIds);
+      pr.tapeFound = !!src.tapeFound;
+      if (typeof src.tapeFoundNo === "number" && isFinite(src.tapeFoundNo)) pr.tapeFoundNo = Math.floor(src.tapeFoundNo);
+      pr.endingSeen = !!src.endingSeen;
+      pr.elapsed = num(src.elapsed, 0, 86400000, 0);
+      if (src.pzStep && typeof src.pzStep === "object") {
+        pr.pzStep = {};
+        Object.keys(src.pzStep).forEach((k) => {
+          if (roomIds.has(k)) pr.pzStep[k] = Math.floor(num(src.pzStep[k], 0, 99, 0));
+        });
+      }
+      if (src.solvedAt && typeof src.solvedAt === "object") {
+        pr.solvedAt = {};
+        Object.keys(src.solvedAt).forEach((k) => {
+          if (roomIds.has(k)) pr.solvedAt[k] = num(src.solvedAt[k], 0, Number.MAX_SAFE_INTEGER, 0);
+        });
+      }
+      if (src.tipShownOnce) pr.tipShownOnce = true;
+      out.progress[n] = pr;
+    });
+    /* 예전 세이브(단계별 시간 없음)는 전체 시간을 저장 당시 단계의 시간으로 옮긴다 */
+    if (!out.progress[1].elapsed && !out.progress[2].elapsed && out.elapsed) {
+      out.progress[out.stage].elapsed = out.elapsed;
+    }
+    return out;
+  }
   function loadSave() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
-      const d = JSON.parse(raw);
-      if (!d || typeof d !== "object") return null;
-      return d;
+      return sanitizeSave(JSON.parse(raw));
     } catch (e) { return null; }
   }
   function clearSave() {
@@ -91,7 +171,10 @@
      엔딩·타이틀 복귀) 그 구간만 elapsed에 적립하고 시계를 새로 건다. */
   function accrueClock(keepRunning) {
     if (!state.stageStartedAt) return;
-    state.elapsed = (state.elapsed || 0) + Math.max(0, Date.now() - state.stageStartedAt);
+    const delta = Math.max(0, Date.now() - state.stageStartedAt);
+    const pr = prog(state.stage);
+    pr.elapsed = (pr.elapsed || 0) + delta;      /* 시간은 단계별로 적립 — 집계 범위와 일치시킨다 */
+    state.elapsed = (prog(1).elapsed || 0) + (prog(2).elapsed || 0);
     state.stageStartedAt = keepRunning ? Date.now() : 0;
   }
   function startClock() { state.stageStartedAt = Date.now(); }
@@ -107,6 +190,43 @@
     const m = Math.floor((total % 3600) / 60);
     const s = total % 60;
     return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
+  }
+  /* 플레이어 이름은 언제나 이 이름으로 일관되게 쓴다 (비어 있으면 '기록자') */
+  function displayName() {
+    const n = (state.name || "").trim();
+    return n && n !== "이름 없는 기록자" ? n : "기록자";
+  }
+  /* 대본·해설 속 {name} 자리표시자를 실제 이름으로 바꾼다 */
+  function fillName(text) {
+    return String(text == null ? "" : text)
+      .replace(/\{\{?\s*(?:name|player)\s*\}\}?|%NAME%/g, displayName());
+  }
+  /* 선택지 순서를 열 때마다 섞어 정답 위치가 고정되지 않게 한다.
+     단, 순서 자체가 의미인 보기(계급 구간처럼 오름차순으로 읽는 보기, keepOrder 표시)는 그대로 둔다. */
+  function shuffledOptions(options) {
+    const arr = (options || []).slice();
+    if (arr.length < 2) return arr;
+    if (arr.some((o) => o && (o.keepOrder || o.ordered))) return arr;
+    const rangeLike = arr.filter((o) => /이상.*미만|\d+\s*[~\-]\s*\d+/.test(String(o && o.text || ""))).length;
+    if (rangeLike >= 2) return arr;               /* 구간 보기는 순서가 곧 정보다 */
+    if (arr.every((o) => /^-?[\d.,]+%?$/.test(String(o && o.text || "").trim()))) return arr;
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+  /* placeholder 예시가 정답 그 자체면 형식 안내로 바꿔 정답 노출을 막는다 */
+  function safePlaceholder(ph, answer) {
+    const fallback = "숫자만";
+    if (!ph) return fallback;
+    const nums = String(ph).match(/-?\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)?/g) || [];
+    if (answer != null && nums.some((x) => numEq(x, answer))) return fallback;
+    return ph;
+  }
+  function dialogueOpen() {
+    const d = $("dialogue");
+    return !!d && !d.classList.contains("hidden");
   }
   function toast(text, kind = "") {
     const box = $("toasts");
@@ -126,6 +246,8 @@
     /* 모달을 닫을 때 돌려 놓을 초점 — 모달 밖에서 누른 버튼(단서·설정 등) */
     const ae = document.activeElement;
     if (ae && ae !== document.body && !m.contains(ae)) modalReturnFocus = ae;
+    /* 모달 겹침 방지 — 다른 모달이 열려 있으면 먼저 닫고 하나만 띄운다 */
+    document.querySelectorAll(".modal.open").forEach((o) => { if (o !== m) o.classList.remove("open"); });
     m.classList.add("open");
     Sound.sfx.open();
     /* 초점은 주 동작부터 — 표시된 버튼(data-autofocus)이 없거나 눌 수 없으면 첫 입력·버튼으로.
@@ -172,13 +294,6 @@
   }
   function stageComplete(n = state.stage) {
     return solvedCount(n) === stageData(n).rooms.length;
-  }
-  function roomById(id) {
-    for (const k of [1, 2]) {
-      const r = GAME.stages[k].rooms.find((x) => x.id === id);
-      if (r) return r;
-    }
-    return null;
   }
 
   /* ───────────────────────── 타이틀 · 인트로 ───────────────────────── */
@@ -414,7 +529,7 @@
     if (row) row.hidden = !state.unlocked;
     /* 암호는 정적 HTML에 두지 않고 data.js 값으로 채운다 */
     const codeBtn = $("showCodeBtn");
-    if (codeBtn && state.unlocked) codeBtn.textContent = GAME.meta.password;
+    if (codeBtn) codeBtn.textContent = state.unlocked ? GAME.meta.password : "암호";
     const s2 = $("stage2Btn");
     if (s2) s2.innerHTML = state.unlocked
       ? '<span class="lock-mini">▸</span> 2단계 · 기록되지 않은 방'
@@ -438,7 +553,7 @@
     const room = sd.rooms[Math.min(target.p.room || 0, sd.rooms.length - 1)];
     btn.hidden = false; note.hidden = false;
     btn.textContent = `이어하기 · ${DIFF_LABEL[target.stage]} ${room ? room.name : ""}`;
-    note.textContent = `${state.name || "기록자"} · ${target.stage === 1 ? "자물쇠" : "기록"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
+    note.textContent = `${displayName()} · ${target.stage === 1 ? "자물쇠" : "기록"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
   }
 
   /* ───────────────────────── 시작 · 이어하기 ───────────────────────── */
@@ -450,12 +565,12 @@
     state.stage = n;
     nudgeRoomId = null;
     if (!opts.resume) {
-      const replayDone2 = n === 2 && stageComplete(2);
-      resetStageProgress(n);
-      state.elapsed = 0;
-      /* 함정 회고는 이번 여정 기준 — 1단계를 새로 시작하거나, 끝낸 2단계를 타이틀에서 다시 시작할 때 비운다.
-         1단계 일반 엔딩에서 2단계로 이어 갈 때는 1단계의 함정을 그대로 둔다 */
-      if (n === 1 || replayDone2) state.traps = [];
+      resetStageProgress(n);   /* 해당 단계의 힌트·오답·시간만 초기화 — 다른 단계 기록과 섞지 않는다 */
+      /* 함정 회고는 이번 여정 기준 — 1단계 새로 시작, 또는 1단계 엔딩을 거치지 않은
+         2단계 새로 시작(타이틀·암호 입장)에서는 비운다. 엔딩에서 이어 올 때만 1단계 함정을 둔다. */
+      if (n === 1) { state.traps = []; state.journeyFromStage1 = false; }
+      else if (opts.fromStage1) { state.journeyFromStage1 = true; }
+      else { state.traps = []; state.journeyFromStage1 = false; }
     }
     /* 이어하기·새 단계 모두 지금부터 새 구간을 센다 (비운 시간 제외) */
     startClock();
@@ -654,7 +769,7 @@
       const dlgH = parseFloat(root.getPropertyValue("--dlg-h")) || 132;
       const hud = document.querySelector(".hud");
       let top = hud ? hud.getBoundingClientRect().bottom : 0;
-      [$("inventory"), $("puzzleFab")].forEach((el) => {
+      [$("puzzleFab")].forEach((el) => {
         if (!el || el.hidden) return;
         if (getComputedStyle(el).display === "none") return;
         const r = el.getBoundingClientRect();
@@ -734,7 +849,6 @@
       }
     }
     addObs(document.querySelector(".hud"), 4);
-    addObs($("inventory"), 6);
     addObs($("puzzleFab"), 8);
     addObs($("navPrev"), 4);
     addObs($("navNext"), 4);
@@ -884,6 +998,7 @@
   function progressFound(id) { return !!prog().found[id]; }
 
   function onHotspot(room, h, btn) {
+    if (dialogueOpen() || anyModalOpen()) return;   /* 대사·모달 중 입력 잠금 */
     /* Enter/Space 가 포커스된 버튼을 다시 눌러 같은 대사가 처음부터 재생되는 것을 막는다 */
     if (btn && typeof btn.blur === "function") btn.blur();
     Sound.sfx.click();
@@ -893,7 +1008,7 @@
     save();
     if (btn) btn.classList.add("done");
     if (fresh && h.found) {
-      toast((key ? "핵심 단서 기록 · " : "단서 기록 · ") + h.found, key ? "clue" : "");
+      toast((key ? "핵심 단서 자동 기록 · " : "단서 자동 기록 · ") + h.found, key ? "clue" : "");
       Sound.sfx.pen();
     }
     updateFab(room);
@@ -922,8 +1037,12 @@
     $("progressLabel").textContent = `진행 ${n} / ${total}`;
     $("progressFill").style.width = (n / total * 100) + "%";
 
-    const fragTotal = stageData().rooms.length + (state.stage === 1 ? 2 : 0);
-    const fragNow = Math.min(fragTotal, n + (prog().endingSeen ? 1 : 0));
+    /* 조각 총수 = 실제 획득 가능 수와 일치시킨다.
+       1단계: 방 6개 해결(6) + 마지막 방 완성 시 일곱째(1) + 일반 엔딩에서 여덟째(1) = 8/8 도달 가능.
+       2단계: 방 수만큼. */
+    const fragTotal = state.stage === 1 ? stageData().rooms.length + 2 : stageData().rooms.length;
+    const fragNow = Math.min(fragTotal,
+      n + (state.stage === 1 && stageComplete(1) ? 1 : 0) + (prog().endingSeen ? 1 : 0));
     const dots = $("fragDots");
     dots.innerHTML = "";
     for (let i = 0; i < fragTotal; i++) {
@@ -933,7 +1052,9 @@
     }
     $("fragLabel").textContent = `${fragNow}/${fragTotal}`;
     const fragName = state.stage === 1 ? "열쇠 조각" : "기록 조각";
-    $("fragChip").setAttribute("aria-label", `${fragName} ${fragNow}/${fragTotal}`);
+    /* 조각은 방을 풀면 자동으로 모인다 — 손에 들고 따로 쓰는 물건이 아님을 안내와 일치시킨다 */
+    $("fragChip").setAttribute("aria-label", `${fragName} ${fragNow}/${fragTotal} · 방을 풀면 자동으로 모입니다`);
+    $("fragChip").title = `${fragName}는 방을 풀면 자동으로 모입니다. 따로 사용할 필요는 없습니다.`;
 
     updateFab(room);
   }
@@ -958,7 +1079,8 @@
   }
 
   function goRoom(delta) {
-    if (tr.busy) return;                    /* 전환 연출이 끝나기 전의 연타·방향키 무시 */
+    if (tr.busy) return;
+    if (dialogueOpen()) return;   /* 대사 중에는 방 이동 잠금 — 대사와 이어질 동작이 잘리지 않게 */                    /* 전환 연출이 끝나기 전의 연타·방향키 무시 */
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1019,7 +1141,7 @@
     wrap.dataset.who = who;
   }
   function nameFor(line) {
-    if (line.who === "you") return state.name || "나";
+    if (line.who === "you") return displayName();
     if (line.who === "narr") return "나레이션";
     const ch = GAME.characters[line.who];
     return ch ? ch.name : "나레이션";
@@ -1027,6 +1149,80 @@
   function roleFor(line) {
     const ch = GAME.characters[line.who];
     return line.tag || (ch ? ch.role : "");
+  }
+  /* 대사 건너뛰기·기록 버튼과 로그 창을 JS로 주입한다 (index.html 수정 없이) */
+  function buildDialogueControls() {
+    const box = $("dialogue");
+    if (!box || $("dlgSkipBtn")) return;
+    const txt = $("dlgText");
+    if (txt) txt.setAttribute("aria-hidden", "true");   /* 타이핑 중간 글자를 스크린리더가 반복 읽지 않게 */
+    const live = document.createElement("span");
+    live.id = "dlgLive";
+    live.setAttribute("aria-live", "polite");
+    live.setAttribute("role", "status");
+    live.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;";
+    box.appendChild(live);
+    const ctl = document.createElement("div");
+    ctl.style.cssText = "position:absolute;top:8px;right:10px;display:flex;gap:6px;z-index:2;";
+    const mk = (id, label, aria) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.id = id; b.textContent = label;
+      b.setAttribute("aria-label", aria);
+      b.style.cssText = "font-size:11px;padding:5px 9px;border-radius:999px;border:1px solid rgba(239,230,210,.28);"
+        + "background:rgba(6,9,13,.75);color:#e4d8c5;cursor:pointer;min-height:28px;";
+      b.addEventListener("click", (e) => { e.stopPropagation(); });
+      ctl.appendChild(b);
+      return b;
+    };
+    mk("dlgLogBtn", "기록", "대화 기록 다시 보기").addEventListener("click", openDialogueLog);
+    mk("dlgSkipBtn", "건너뛰기 »", "대사 건너뛰기 (Esc)").addEventListener("click", skipDialogue);
+    box.appendChild(ctl);
+    const nameRow = box.querySelector(".dlg-name");
+    if (nameRow) nameRow.style.paddingRight = "152px";   /* 버튼과 이름 줄이 겹치지 않게 */
+    const fab = $("guideFab");
+    if (fab) { fab.setAttribute("aria-label", "대화 기록 다시 보기"); fab.title = "대화 기록"; }
+  }
+  function skipDialogue() {
+    if (!dialogueOpen()) return;
+    /* 남은 대사는 로그에 남기고, 클릭으로 끝까지 넘긴 것과 같게 이어질 동작을 실행한다 */
+    dialogueState.queue.forEach((l) => pushDialogueLog(l));
+    dialogueState.queue = [];
+    clearInterval(dialogueState.timer);
+    dialogueState.typing = false;
+    finishDialogue();
+  }
+  function pushDialogueLog(line) {
+    if (!line || !line.text) return;
+    const entry = { name: nameFor(line), text: fillName(line.text) };
+    const last = dialogueLog[dialogueLog.length - 1];
+    if (last && last.name === entry.name && last.text === entry.text) return;
+    dialogueLog.push(entry);
+    if (dialogueLog.length > 200) dialogueLog.splice(0, dialogueLog.length - 200);
+    if (dialogueLog.length) $("guideFab") && $("guideFab").classList.add("on");
+  }
+  function openDialogueLog() {
+    let m = $("dlgLogModal");
+    if (!m) {
+      m = document.createElement("div");
+      m.id = "dlgLogModal";
+      m.className = "modal";
+      m.setAttribute("role", "dialog");
+      m.setAttribute("aria-modal", "true");
+      m.setAttribute("aria-label", "대화 기록");
+      m.innerHTML = '<div class="modal-card"><button type="button" class="close-x" data-close aria-label="닫기">×</button>'
+        + '<h3 style="margin:0 0 12px;">대화 기록</h3><div id="dlgLogBody" style="display:grid;gap:10px;font-size:13.5px;line-height:1.65;"></div></div>';
+      document.body.appendChild(m);
+      m.addEventListener("click", (e) => {
+        if (e.target === m || e.target.closest("[data-close]")) closeModal(m);
+      });
+    }
+    const body = m.querySelector("#dlgLogBody");
+    body.innerHTML = dialogueLog.length
+      ? dialogueLog.map((l) => `<div><b>${esc(l.name)}</b><br>${esc(l.text)}</div>`).join("")
+      : "<div>아직 기록된 대사가 없습니다.</div>";
+    openModal("dlgLogModal");
+    const card = m.querySelector(".modal-card");
+    if (card) card.scrollTop = card.scrollHeight;   /* 가장 최근 대사부터 보이게 */
   }
   function showDialogueBox() {
     $("dialogue").classList.remove("hidden");
@@ -1037,7 +1233,7 @@
     $("dlgCue").classList.remove("on");
     const st = $("standing");
     if (st) st.classList.remove("on");
-    if (dialogueState.last.length) $("guideFab").classList.add("on");
+    if (dialogueLog.length) $("guideFab").classList.add("on");
   }
   function cancelDialogue() {
     clearInterval(dialogueState.timer);
@@ -1045,9 +1241,7 @@
     dialogueState.onDone = null;
     dialogueState.typing = false;
     dialogueState.last = [];
-    $("guideFab").classList.remove("on");
-    hideDialogue();
-    $("guideFab").classList.remove("on");
+    hideDialogue();   /* 로그는 남긴다 — 방을 옮겨도 기록 다시 보기는 유지 */
   }
   function say(lines, opts = {}) {
     const arr = (Array.isArray(lines) ? lines : [lines]).filter((l) => l && l.text);
@@ -1067,9 +1261,10 @@
     const box = $("dialogue");
     box.className = "dialogue " + (line.who === "narr" ? "narr" : "char") + (line.tag ? " taped" : "");
     portraitFor(line.who);
-    typeLine(line.text || "");
+    pushDialogueLog(line);
+    typeLine(fillName(line.text || ""), nameFor(line));
   }
-  function typeLine(text) {
+  function typeLine(text, speaker) {
     clearInterval(dialogueState.timer);
     dialogueState.currentText = text;
     const el = $("dlgText");
@@ -1086,6 +1281,8 @@
         dialogueState.typing = false;
         $("dlgCue").classList.add("on");
         $("dlgCue").textContent = dialogueState.queue.length ? "클릭하여 계속 ▼" : "클릭하여 닫기 ▶";
+        const live = $("dlgLive");
+        if (live) live.textContent = (speaker ? speaker + ": " : "") + text;   /* 완성된 대사만 aria-live로 알린다 */
       }
     }, 18);
   }
@@ -1094,6 +1291,8 @@
       clearInterval(dialogueState.timer);
       dialogueState.typing = false;
       $("dlgText").textContent = dialogueState.currentText || "";
+      const live = $("dlgLive");
+      if (live) live.textContent = dialogueState.currentText || "";
       $("dlgCue").classList.add("on");
       $("dlgCue").textContent = dialogueState.queue.length ? "클릭하여 계속 ▼" : "클릭하여 닫기 ▶";
       return;
@@ -1112,7 +1311,7 @@
     const ch = GAME.characters[who];
     const name = ch ? ch.name : "기록의 목소리";
     const img = ch ? `<span class="fb-portrait" style="background-image:url('${ch.img}')"></span>` : "";
-    return `<div class="fb" role="status" aria-live="polite">${img}<div class="fb-body"><div class="fb-name">${esc(name)}</div><div class="fb-text">${esc(text)}</div></div></div>`;
+    return `<div class="fb" role="status" aria-live="polite">${img}<div class="fb-body"><div class="fb-name">${esc(name)}</div><div class="fb-text">${esc(fillName(text))}</div></div></div>`;
   }
   function setFeedback(container, who, text) {
     let el = container.querySelector(".fb");
@@ -1213,6 +1412,8 @@
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
+    if (dialogueOpen()) { toast("대화를 먼저 끝내 주세요", "warn"); return; }
+    if (anyModalOpen()) return;   /* 모달 겹침 방지 */
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
@@ -1305,7 +1506,7 @@
     list.className = "opt-list";
     body.appendChild(list);
     let answered = false;
-    pz.options.forEach((opt) => {
+    shuffledOptions(pz.options).forEach((opt) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "opt";
@@ -1349,7 +1550,7 @@
       input.autocomplete = "off";
       input.spellcheck = false;
       input.maxLength = (f.width || 6) + 3; /* 분수(1/2)·전각 숫자까지 들어가게 여유 */
-      input.placeholder = f.ph || "숫자만";
+      input.placeholder = safePlaceholder(f.ph, f.answer);
       input.dataset.key = f.key;
       input.setAttribute("aria-label", f.label);
       input.addEventListener("input", () => {
@@ -1438,13 +1639,11 @@
     }
     return [];
   }
+  /* 오답 뒤 첫 칸으로만 초점을 돌린다 — 어느 칸이 틀렸는지 초점 이동으로 알려 주지 않는다 */
   function focusWrongField(container, fields, values) {
-    if (!fields || !fields.length) return;
-    const f = fields.find((x) => !numEq(values[x.key], x.answer));
-    if (!f) return;
-    const inp = fieldInputs(container).find((i) => i.dataset.key === f.key);
-    if (!inp) return;
-    try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) { try { inp.focus(); } catch (e2) {} }
+    const inps = fieldInputs(container);
+    if (!inps.length) return;
+    try { inps[0].focus({ preventScroll: true }); } catch (e) { try { inps[0].focus(); } catch (e2) {} }
   }
   function focusEmptyField(container) {
     const inps = fieldInputs(container);
@@ -1534,7 +1733,7 @@
     list.className = "opt-list compact";
     body.appendChild(list);
     let picked = null;
-    pz.choice.options.forEach((opt) => {
+    shuffledOptions(pz.choice.options).forEach((opt) => {
       const b = document.createElement("button");
       b.type = "button";
       b.className = "opt";
@@ -1550,7 +1749,7 @@
 
     const actions = document.createElement("div");
     actions.className = "puzzle-actions";
-    const btn = submitButton("세 가지 검산");
+    const btn = submitButton("검산하기");
     actions.appendChild(btn);
     body.appendChild(actions);
 
@@ -1608,7 +1807,7 @@
         inp.inputMode = "decimal";
         inp.autocomplete = "off";
         inp.maxLength = (d.width || 4) + 3;
-        inp.placeholder = d.ph || "숫자만";
+        inp.placeholder = safePlaceholder(d.ph, d.answer);
         inp.setAttribute("aria-label", `${d.name}의 답`);
         inp.dataset.key = d.key;
         inp.addEventListener("input", () => {
@@ -1651,7 +1850,7 @@
       const list = document.createElement("div");
       list.className = "opt-list compact";
       followWrap.appendChild(list);
-      pz.followUp.options.forEach((opt) => {
+      shuffledOptions(pz.followUp.options).forEach((opt) => {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "opt";
@@ -1741,20 +1940,22 @@
 
     const audit = document.createElement("div");
     audit.className = "audit-line";
-    audit.textContent = "칸을 눌러 검산하세요. 도수 ÷ 전체 = 상대도수.";
+    audit.setAttribute("aria-live", "polite");
+    audit.textContent = "칸을 눌러 계산해 보세요. 도수 ÷ 전체 = 상대도수. 표의 값과 직접 비교하세요.";
     wrap.appendChild(audit);
 
     /* 합계 검산 문장 — 표를 고친 뒤에도 같은 문장을 다시 쓴다 */
     function sumLine() {
       const sumF = rows.reduce((s, r) => s + (r.blank ? 0 : r.freq), 0);
       const sumR = rows.reduce((s, r) => s + (r.blank ? 0 : Number(r.rel)), 0);
-      return `합계 검산 · 도수 ${fmtInt(sumF)} / ${fmtInt(pz.total)} ${sumF === pz.total ? "✓" : "✗"} · 상대도수 ${sumR.toFixed(3)} / 1.000 ${Math.abs(sumR - 1) < 0.0015 ? "✓" : "✗"}`;
+      /* 제출 전에는 맞고 틀림(✓/✗)을 표시하지 않는다 — 합계 숫자만 보여 주고 판단은 학생이 한다 */
+      return `합계 · 도수 ${fmtInt(sumF)} (전체 ${fmtInt(pz.total)}) · 상대도수의 합 ${sumR.toFixed(3)}`;
     }
 
     const sumBtn = document.createElement("button");
     sumBtn.type = "button";
     sumBtn.className = "btn-ghost small sum-btn";
-    sumBtn.textContent = "합계 검산";
+    sumBtn.textContent = "합계 보기";
     wrap.appendChild(sumBtn);
 
     const rowFallback = document.createElement("div");
@@ -1797,25 +1998,33 @@
         return;
       }
       if (r.odd) {
-        audit.innerHTML = `<b>${esc(r.label)}</b> · 이 테이프의 시각은 <b>${esc(r.stamp)}</b>. 상자 라벨(05:00)과 다르다.`;
-        tr.classList.add("audited", "bad");
-        return;
-      }
-      if (pz.type === "tape") {
-        audit.innerHTML = `<b>${esc(r.label)}</b> · ${r.freq} ÷ ${pz.total} = ${(r.freq / pz.total).toFixed(3)} → 표의 ${esc(r.rel)} ${Math.abs(r.freq / pz.total - Number(r.rel)) < 0.0015 ? "✓" : "✗"}`;
+        audit.innerHTML = `<b>${esc(r.label)}</b> · 이 테이프의 시각은 <b>${esc(r.stamp)}</b>. 상자 라벨과 비교해 보세요.`;
         tr.classList.add("audited");
         return;
       }
+      /* 계산값과 표의 값을 나란히만 보여 준다. 일치 여부는 표시하지 않고,
+         '잘못된 칸'이라는 판단은 아래 지목 버튼으로 제출할 때만 판정한다. */
       const calc = r.freq / pz.total;
-      const shown = Number(r.rel);
-      const ok = Math.abs(calc - shown) < 0.0015;
-      if (r.tamper) {
-        audit.innerHTML = `<b>${esc(r.label)}</b> · ${r.freq} ÷ ${pz.total} = <b>${calc.toFixed(3)}</b>. 그런데 표에는 ${esc(r.rel)}. …맞지 않는다.`;
-        tr.classList.add("audited", "bad");
-        openRepair();
-      } else {
-        audit.innerHTML = `<b>${esc(r.label)}</b> · ${r.freq} ÷ ${pz.total} = ${calc.toFixed(3)} → 표의 ${esc(r.rel)} ✓`;
-        tr.classList.add("audited");
+      audit.innerHTML = `<b>${esc(r.label)}</b> · ${r.freq} ÷ ${pz.total} = ${calc.toFixed(3)} · 표의 상대도수는 ${esc(r.rel)}`;
+      tr.classList.add("audited");
+      if (pz.type === "table" && !prog().repairs[room.id]) {
+        const claim = document.createElement("button");
+        claim.type = "button";
+        claim.className = "btn-ghost small";
+        claim.style.marginLeft = "8px";
+        claim.textContent = "이 칸이 잘못됐다고 지목";
+        claim.addEventListener("click", () => {
+          if (r.tamper) {
+            tr.classList.add("bad");
+            audit.innerHTML = `<b>${esc(r.label)}</b> · 계산값 ${calc.toFixed(3)}과 표의 ${esc(r.rel)}이 맞지 않는다.`;
+            openRepair();
+          } else {
+            /* 탐색성 지목은 오답으로 집계하지 않는다 */
+            setFeedback(body, "soyul", "그 칸은 계산값과 표의 값을 다시 비교해 봐. 소수 셋째 자리까지.");
+            Sound.sfx.click();
+          }
+        });
+        audit.appendChild(claim);
       }
     }
 
@@ -1887,7 +2096,7 @@
       const list = document.createElement("div");
       list.className = "opt-list compact";
       afterWrap.appendChild(list);
-      pz.after.options.forEach((opt) => {
+      shuffledOptions(pz.after.options).forEach((opt) => {
         const b = document.createElement("button");
         b.type = "button"; b.className = "opt";
         b.innerHTML = `<span class="opt-mark">◇</span><span>${esc(opt.text)}</span>`;
@@ -1916,9 +2125,7 @@
     bindCells();
     sumBtn.addEventListener("click", () => {
       Sound.sfx.pen();
-      const sumF = rows.reduce((s, r) => s + (r.blank ? 0 : r.freq), 0);
-      audit.innerHTML = sumLine();
-      if (sumF !== pz.total) audit.innerHTML += " — 합이 맞지 않는 칸이 있다.";
+      audit.innerHTML = sumLine() + " — 전체와 비교해 보세요.";
     });
 
     if (repaired && pz.after) {
@@ -1935,7 +2142,8 @@
     wrap.innerHTML = tableHTML(pz.rows, pz.total, "일");
     const audit = document.createElement("div");
     audit.className = "audit-line";
-    audit.textContent = "표는 겉으로 맞아 보인다. 04:00 칸만 0. …상자를 열어 확인하자.";
+    audit.setAttribute("aria-live", "polite");
+    audit.textContent = "칸을 눌러 계산해 보세요. 그리고 상자를 열어 테이프를 하나씩 확인하세요.";
     wrap.appendChild(audit);
 
     const boxBtn = document.createElement("button");
@@ -1949,13 +2157,9 @@
         const r = pz.rows[Number(cell.dataset.i)];
         if (!r) return;
         Sound.sfx.pen();
-        if (r.suspect) {
-          audit.innerHTML = `<b>${esc(r.label)}</b> · 0으로 적혀 있다. …이 칸만, 다른 손이 적은 것 같다.`;
-          const tr = cell.closest("tr"); if (tr) tr.classList.add("bad", "audited");
-        } else {
-          audit.innerHTML = `<b>${esc(r.label)}</b> · ${r.freq} ÷ ${pz.total} = ${(r.freq / pz.total).toFixed(3)} → 표의 ${esc(r.rel)} ✓`;
-          const tr2 = cell.closest("tr"); if (tr2) tr2.classList.add("audited");
-        }
+        /* 어느 칸이 수상한지, 계산이 맞는지는 표시하지 않는다 — 값만 나란히 보여 준다 */
+        audit.innerHTML = `<b>${esc(r.label)}</b> · 도수 ${r.freq} · ${r.freq} ÷ ${pz.total} = ${(r.freq / pz.total).toFixed(3)} · 표의 상대도수는 ${esc(r.rel)}`;
+        const tr2 = cell.closest("tr"); if (tr2) tr2.classList.add("audited");
       });
     });
 
@@ -2017,16 +2221,30 @@
           Sound.sfx.click();
           grid.querySelectorAll(".tape-chip").forEach((x) => x.classList.remove("on"));
           chip.classList.add("on");
-          audit.innerHTML = `#${t.no} · 테이프에 찍힌 시각 <b>${esc(t.stamp)}</b>${t.odd ? " — 상자 라벨과 다르다." : ""}`;
-          if (t.odd) {
-            chip.classList.add("odd");
-            found.odd = true;
-            prog().tapeFound = true;
-            prog().tapeFoundNo = t.no;
-            save();
-            Sound.sfx.pickup();
-            setFeedback(body, "taeo", "찾았어. 7번. 04:00:01. …상자 라벨은 상자의 것이지, 테이프의 것이 아니야.");
-            showFields();
+          /* 시각만 보여 준다 — 이 테이프가 단서인지는 '지목'으로 제출할 때만 판정한다 */
+          audit.innerHTML = `#${t.no} · 테이프에 찍힌 시각 <b>${esc(t.stamp)}</b> · 상자 라벨과 비교해 보세요. `;
+          if (!found.odd) {
+            const claim = document.createElement("button");
+            claim.type = "button";
+            claim.className = "btn-ghost small";
+            claim.textContent = "이 테이프를 단서로 지목";
+            claim.addEventListener("click", () => {
+              if (t.odd) {
+                chip.classList.add("odd");
+                found.odd = true;
+                prog().tapeFound = true;
+                prog().tapeFoundNo = t.no;
+                save();
+                Sound.sfx.pickup();
+                setFeedback(body, "taeo", "찾았어. " + t.no + "번. " + t.stamp + ". …상자 라벨은 상자의 것이지, 테이프의 것이 아니야.");
+                showFields();
+              } else {
+                /* 탐색성 지목은 오답으로 집계하지 않는다 */
+                setFeedback(body, "taeo", "그 테이프의 시각과 상자 라벨을 다시 비교해 봐.");
+                Sound.sfx.click();
+              }
+            });
+            audit.appendChild(claim);
           }
         });
         grid.appendChild(chip);
@@ -2122,28 +2340,41 @@
       });
       const factor = origin < maxVal ? (maxVal - origin) / Math.max(1, 250 - origin) : 0;
       /* 배율과 상태 문구를 한 묶음으로 둔다 — 좁은 화면에서 ‘×6.0’과 ‘(과장)’이 줄 사이로 갈라지지 않게 */
-      readout.innerHTML = `세로축 ${origin}부터 · 300일 막대와 250일 막대의 높이 차이 <span class="ax-factor"><b>×${factor.toFixed(1)}</b>${origin === 0 ? " (원래 차이)" : origin <= 5 ? " (아직 0이 아님)" : " (과장)"}</span>`;
-      chart.classList.toggle("clear", origin === 0);
+      /* 조작 중에는 정답 여부(원래 차이/과장 등)를 표시하지 않는다 — 배율 숫자만 중립 표시 */
+      readout.innerHTML = `세로축 ${origin}부터 · 300일 막대와 250일 막대의 높이 차이 <span class="ax-factor"><b>×${factor.toFixed(1)}</b></span>`;
+      chart.classList.remove("clear");
       if (range && Number(range.value) !== origin) range.value = origin;
       if (numInput && numInput.value !== String(origin)) numInput.value = String(origin);
     }
 
-    function setOrigin(v, fromUser = true) {
+    function setOrigin(v) {
       const max = pz.max || 240;
       origin = Math.max(0, Math.min(max, Math.round(v)));
-      paint();
+      paint();   /* 조작만으로는 판정하지 않는다 — 확정 버튼을 눌러 제출할 때만 판정 */
+    }
+    const confirmWrap = document.createElement("div");
+    confirmWrap.className = "puzzle-actions";
+    const confirmBtn = submitButton("이 축으로 확정");
+    confirmWrap.appendChild(confirmBtn);
+    body.insertBefore(confirmWrap, afterWrap);
+    confirmBtn.addEventListener("click", () => {
       if (origin === pz.target) {
         const stale = document.querySelector("#puzzleBody .fb");
         if (stale) stale.remove();
-        if (fromUser) { Sound.sfx.chime(); Sound.sfx.mirror(); }
+        chart.classList.add("clear");
+        Sound.sfx.chime(); Sound.sfx.mirror();
+        confirmBtn.disabled = true;
         showAfter();
-      } else if (pz.nearTrap && origin > 0 && origin <= pz.nearTrap && !nearShown) {
+      } else if (pz.nearTrap && origin > 0 && origin <= pz.nearTrap) {
         nearShown = true;
-        /* 1이든 2든 함정 범위 안의 실제 값과 어긋나지 않게 퍼즐의 오답 문구를 쓴다 */
         const w = pz.wrong || { who: "dogyeong", text: "0과 0에 가까운 수는 달라. 축의 시작은 0이어야 해." };
-        setFeedback(body, w.who, w.text);
+        setFeedback(body, w.who, w.text);   /* 탐색성 조작 제출은 오답 집계 제외 */
+        Sound.sfx.wrong();
+      } else {
+        setFeedback(body, "dogyeong", "막대 높이 차이가 실제 차이와 같은지, 배율을 보고 다시 맞춰 봐.");
+        Sound.sfx.wrong();   /* 탐색성 조작 제출은 오답 집계 제외 */
       }
-    }
+    });
 
     range.addEventListener("input", () => setOrigin(Number(range.value)));
     controls.querySelectorAll(".ax-btn").forEach((b) => b.addEventListener("click", () => {
@@ -2171,7 +2402,7 @@
       const list = document.createElement("div");
       list.className = "opt-list compact";
       afterWrap.appendChild(list);
-      pz.after.options.forEach((opt) => {
+      shuffledOptions(pz.after.options).forEach((opt) => {
         const b = document.createElement("button");
         b.type = "button"; b.className = "opt";
         b.innerHTML = `<span class="opt-mark">◇</span><span>${esc(opt.text)}</span>`;
@@ -2192,7 +2423,6 @@
     }
 
     paint();
-    if (origin === pz.target) showAfter();
   }
 
   /* ───────────────────────── 퍼즐: final (1단계 마지막) ───────────────────────── */
@@ -2206,7 +2436,7 @@
     list.className = "opt-list compact";
     body.appendChild(list);
     let picked = null;
-    pz.line.options.forEach((opt) => {
+    shuffledOptions(pz.line.options).forEach((opt) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "opt";
       b.innerHTML = `<span class="opt-mark">◇</span><span>${esc(opt.text)}</span>`;
@@ -2260,7 +2490,7 @@
     writerWrap.className = "writer-wrap";
     container.appendChild(writerWrap);
 
-    cfg.lineOptions.forEach((opt) => {
+    shuffledOptions(cfg.lineOptions).forEach((opt) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "opt line-opt";
       b.innerHTML = `<span class="opt-mark">◇</span><span>${esc(opt.text)}</span>`;
@@ -2297,7 +2527,7 @@
         { text: "한여름", ok: true },
         { text: "이름을 남기지 않는다", who: "minjun", feedback: "이름이 없는 기록은, 다시 잃어버립니다. 쓴 사람을 남기십시오." },
       ];
-      writers.forEach((w) => {
+      shuffledOptions(writers).forEach((w) => {
         const b = document.createElement("button");
         b.type = "button"; b.className = "opt";
         b.innerHTML = `<span class="opt-mark">◇</span><span>${esc(w.text)}</span>`;
@@ -2410,7 +2640,7 @@
         const list = document.createElement("div");
         list.className = "opt-list compact";
         stepWrap.appendChild(list);
-        step.options.forEach((opt) => {
+        shuffledOptions(step.options).forEach((opt) => {
           const b = document.createElement("button");
           b.type = "button"; b.className = "opt";
           b.innerHTML = `<span class="opt-mark">◇</span><span>${esc(opt.text)}</span>`;
@@ -2435,7 +2665,7 @@
   /* ───────────────────────── 해설 ───────────────────────── */
   function showExplanation(room) {
     $("explainTitle").textContent = room.name + " · 해설";
-    $("explainBody").innerHTML = room.puzzle.explanation || "";
+    $("explainBody").innerHTML = fillName(room.puzzle.explanation || "");
     openModal("explainModal");
   }
   function afterExplanationClosed() {
@@ -2469,6 +2699,8 @@
   /* 세 단계의 이름 — 정답을 주지 않고 사고만 이끄는 순서 */
   const HINT_STEPS = ["접근", "식", "단서"];
   function openHints() {
+    if (dialogueOpen()) { toast("대화를 먼저 끝내 주세요", "warn"); return; }
+    if (anyModalOpen() && !$("hintModal").classList.contains("open")) return;
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
     $("hintTitle").textContent = room.name + " · 단서";
@@ -2485,6 +2717,8 @@
       }
       list.appendChild(el);
     });
+    const lead = $("hintLead");
+    if (lead) lead.textContent = "필요할 때 하나씩 열어 보세요. 단서는 1개에 −2점, 오답은 1개에 −6점으로, 단서를 여는 쪽이 등급에 훨씬 덜 영향을 줍니다.";
     const canOpen = used < room.hints.length;
     const btn = $("hintNext");
     btn.textContent = canOpen ? `단서 열기 (${used + 1}/${room.hints.length})` : "단서를 모두 열었습니다";
@@ -2507,13 +2741,20 @@
   }
 
   /* ───────────────────────── 엔딩 ───────────────────────── */
-  function totalCounts() {
-    let hints = 0, wrong = 0;
-    for (const n of [1, 2]) {
+  /* 집계 범위 통일 — 일반 엔딩은 1단계만, 진엔딩은 1단계에서 이어 온 여정이면 1+2단계,
+     암호·타이틀로 2단계만 시작한 여정이면 2단계만 센다. 힌트·오답·시간 모두 같은 범위. */
+  function endingStages(kind) {
+    if (kind !== "true") return [1];
+    return state.journeyFromStage1 ? [1, 2] : [2];
+  }
+  function totalCounts(kind) {
+    let hints = 0, wrong = 0, elapsed = 0;
+    for (const n of endingStages(kind)) {
       hints += Object.values(prog(n).hints).reduce((a, b) => a + b, 0);
       wrong += Object.values(prog(n).wrong).reduce((a, b) => a + b, 0);
+      elapsed += prog(n).elapsed || 0;
     }
-    return { hints, wrong };
+    return { hints, wrong, elapsed };
   }
 
   /* ─────────── 엔딩 컷신 — 엔딩 배경 첫 장면과 이어지는 짧은 영상 ─────────── */
@@ -2599,23 +2840,25 @@
     }
     save();
 
-    const { hints, wrong } = totalCounts();
+    const { hints, wrong, elapsed } = totalCounts(kind);
     const bonus = kind === "true" ? 60 : 0;
-    const score = Math.max(0, 420 - hints * 8 - wrong * 6 + bonus);
+    /* 등급 완화 — 단서(−2)는 오답(−6)보다 가볍게: 막히면 단서를 여는 쪽이 유리하다 */
+    const score = Math.max(0, 420 - hints * 2 - wrong * 6 + bonus);
     const rank = score >= 400 ? "S" : score >= 340 ? "A" : score >= 260 ? "B" : "C";
 
     $("endBg").style.backgroundImage = `url("${end.bg}")`;
     $("endLabel").textContent = end.label;
     $("endTitle").textContent = end.title;
-    $("endName").innerHTML = `<b>${esc(state.name || "기록자")}</b> · ${esc(GAME.meta.title)} ${kind === "true" ? "진엔딩" : "일반 엔딩"}`;
+    $("endName").innerHTML = `<b>${esc(displayName())}</b> · ${esc(GAME.meta.title)} ${kind === "true" ? "진엔딩" : "일반 엔딩"}`;
     $("endStats").innerHTML = `
-      <div class="stat"><div class="k">기록 시간</div><div class="v">${fmtTime(state.elapsed)}</div></div>
+      <div class="stat"><div class="k">기록 시간</div><div class="v">${fmtTime(elapsed)}</div></div>
       <div class="stat"><div class="k">단서</div><div class="v">${hints}</div></div>
       <div class="stat"><div class="k">오답</div><div class="v">${wrong}</div></div>
-      <div class="stat"><div class="k">등급</div><div class="v rank">${rank}</div></div>`;
+      <div class="stat"><div class="k">등급</div><div class="v rank">${rank}</div></div>
+      <div class="stat"><div class="k">점수</div><div class="v">${score}</div></div>`;
     $("letterTitle").textContent = end.letterTitle;
-    $("letterBody").textContent = end.letter.join("\n");
-    $("endOutro").textContent = end.outro;
+    $("letterBody").textContent = fillName(end.letter.join("\n"));
+    $("endOutro").textContent = fillName(end.outro);
 
     const pcard = $("passwordCard");
     pcard.hidden = kind !== "normal";
@@ -2656,9 +2899,10 @@
     $("toStage2Btn").onclick = () => {
       stopEndingFilm();
       closeAllModals();
-      startStage(2, { label: "2단계 · 기록되지 않은 방" });
+      startStage(2, { label: "2단계 · 기록되지 않은 방", fromStage1: true });
     };
 
+    if (currentRoom()) updateHud(currentRoom());
     showScreen("screen-ending");
     const scroll = document.querySelector(".end-scroll");
     if (scroll) scroll.scrollTop = 0;
@@ -2689,12 +2933,22 @@
     const p = prog(2);
     return Object.keys(p.solved).length > 0 || p.room > 0 || Object.keys(p.found).length > 0;
   }
+  let pendingRestartStage = 1;
   function openStage2() {
-    if (state.unlocked) {
-      startStage(2, { resume: stage2HasProgress() && !state.trueSeen, label: "2단계 · 기록되지 않은 방" });
-    } else {
-      openPassword();
+    if (!state.unlocked) { openPassword(); return; }
+    if (stage2HasProgress() && !stageComplete(2)) {
+      startStage(2, { resume: true, label: "2단계 · 기록되지 않은 방" });   /* 진행 중 기록은 지우지 않고 이어간다 */
+      return;
     }
+    if (stageComplete(2)) {
+      /* 완성된 2단계 기록을 확인 없이 지우지 않는다 */
+      pendingRestartStage = 2;
+      $("restartLead").textContent = `2단계 기록이 완성되어 있습니다 · ${displayName()} · 기록 ${solvedCount(2)}/${stageData(2).rooms.length}. 새로 시작하면 2단계의 기록·단서·오답 집계가 지워집니다.`;
+      $("restartContinueBtn").textContent = "기록 유지하고 닫기";
+      openModal("restartModal");
+      return;
+    }
+    startStage(2, { label: "2단계 · 기록되지 않은 방" });
   }
   function openPassword() {
     $("passwordInput").value = "";
@@ -2724,13 +2978,14 @@
     setTimeout(() => {
       closeModal("passwordModal");
       Sound.playBgm();
-      const has = Object.keys(prog(2).solved).length > 0 || prog(2).room > 0;
-      startStage(2, { resume: has, label: "2단계 · 암호로 입장" });
+      if (stageComplete(2)) { openStage2(); return; }   /* 완성 기록 삭제 전 확인 */
+      startStage(2, { resume: stage2HasProgress(), label: "2단계 · 암호로 입장" });
     }, 620);
   }
 
   /* ───────────────────────── 이벤트 연결 ───────────────────────── */
   function bind() {
+    buildDialogueControls();
     $("tgBgm").addEventListener("click", () => {
       state.bgm = !state.bgm;
       Sound.setBgm(state.bgm);
@@ -2743,7 +2998,7 @@
     });
     const beginNewStage1 = () => {
       const name = ($("playerName").value || "").trim();
-      state.name = name || "이름 없는 기록자";
+      state.name = name || "기록자";
       Sound.unlockAudio();
       applySound();
       startStage(1);
@@ -2755,7 +3010,9 @@
       if (hasStage1 && !stageComplete(1)) {
         const sd1 = GAME.stages[1];
         const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
-        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "이름 없는 기록자"} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        pendingRestartStage = 1;
+        $("restartContinueBtn").textContent = "이어하기";
+        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${displayName()} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
         /* 첫 초점은 '새로 시작'이 아니라 '이어하기' — 버튼의 data-autofocus로 열 때부터 바로 잡는다
            (예전에는 첫 버튼인 '새로 시작'에 초점이 갔다가 50ms 뒤에 옮겨가, 그 사이 Enter가 기록을 지울 수 있었다) */
         openModal("restartModal");
@@ -2763,8 +3020,15 @@
       }
       beginNewStage1();
     });
-    $("restartContinueBtn").addEventListener("click", () => { closeModal("restartModal"); continueGame(); });
-    $("restartNewBtn").addEventListener("click", () => { closeModal("restartModal"); beginNewStage1(); });
+    $("restartContinueBtn").addEventListener("click", () => {
+      closeModal("restartModal");
+      if (pendingRestartStage !== 2) continueGame();   /* 2단계 완성 기록은 그대로 두고 닫기만 한다 */
+    });
+    $("restartNewBtn").addEventListener("click", () => {
+      closeModal("restartModal");
+      if (pendingRestartStage === 2) startStage(2, { label: "2단계 · 기록되지 않은 방" });
+      else beginNewStage1();
+    });
     $("continueBtn").addEventListener("click", continueGame);
     $("stage2Btn").addEventListener("click", openStage2);
     $("playerName").addEventListener("keydown", (e) => {
@@ -2778,7 +3042,7 @@
       });
     });
 
-    $("menuBtn").addEventListener("click", () => { syncTitleControls(); openModal("settingsModal"); });
+    $("menuBtn").addEventListener("click", () => { if (dialogueOpen() || anyModalOpen()) return; syncTitleControls(); openModal("settingsModal"); });
     $("setBgm").addEventListener("click", () => {
       state.bgm = !state.bgm; Sound.setBgm(state.bgm); syncTitleControls(); save();
     });
@@ -2890,13 +3154,14 @@
     })();
     $("dialogue").addEventListener("click", advanceDialogue);
     $("dialogue").addEventListener("keydown", (e) => {
+      if (e.target && e.target.closest && e.target.closest("button")) return;   /* 건너뛰기·기록 버튼의 키보드 완료 경로 */
       if (e.key === " " || e.key === "Enter") {
         e.preventDefault();
         e.stopPropagation(); /* document 핸들러가 같은 키로 또 넘기지 않게 */
         advanceDialogue();
       }
     });
-    $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
+    $("guideFab").addEventListener("click", openDialogueLog);
 
     $("copyCode").addEventListener("click", copyPassword);
     $("passwordSubmit").addEventListener("click", submitPassword);
@@ -2945,12 +3210,7 @@
         if (!$("dialogue").classList.contains("hidden")) {
           /* Esc = 대사 건너뛰기. 뒤에 이어질 동작(해설·엔딩 전환)이 있으면
              클릭으로 끝까지 넘긴 것과 같게 그 동작을 이어 준다 */
-          clearInterval(dialogueState.timer);
-          dialogueState.typing = false;
-          if (dialogueState.onDone) {
-            dialogueState.queue = [];
-            finishDialogue();
-          } else hideDialogue();
+          skipDialogue();
         }
         return;
       }
@@ -2967,7 +3227,7 @@
         const tag = document.activeElement.tagName;
         /* 대사창이 열려 있으면 핫스팟에 초점이 남아 있어도 대사를 넘긴다 */
         const dlgOpen = !$("dialogue").classList.contains("hidden");
-        if (dlgOpen && tag !== "INPUT" && tag !== "TEXTAREA") {
+        if (dlgOpen && !["INPUT", "TEXTAREA", "BUTTON", "A", "SELECT"].includes(tag)) {
           e.preventDefault(); advanceDialogue();
         }
       }
@@ -2989,10 +3249,13 @@
          (그대로 두면 앱을 닫아 둔 시간이 기록 시간에 더해진다) */
       state.stageStartedAt = 0;
     }
+    /* 정적 HTML의 암호 패턴 placeholder·기본값이 정답 형식을 노출하지 않게 지운다 */
+    if ($("passwordInput")) $("passwordInput").placeholder = "암호 입력";
+    if ($("passwordCode")) $("passwordCode").textContent = "—";
     buildMotes();
     buildAmbient();
     bind();
-    $("playerName").value = state.name && state.name !== "이름 없는 기록자" ? state.name : "";
+    $("playerName").value = state.name && state.name !== "기록자" && state.name !== "이름 없는 기록자" ? state.name : "";
     applyBright();
     Sound.setSfx(state.sfx);
     Sound.setVolume(state.vol);
@@ -3041,5 +3304,7 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 
-  window.__ep8 = { state, GAME, startStage, enterRoom, openPuzzle, showEnding };
+  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+    window.__ep8 = { state, GAME, startStage, enterRoom, openPuzzle, showEnding };
+  }
 })();

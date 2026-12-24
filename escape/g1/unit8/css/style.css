@@ -1427,27 +1427,43 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 /* 낮은 가로 화면에서는 타이틀이 스크롤 없이 한눈에 들어오게 압축한다.
    (justify-content:center + overflow 조합에서는 위쪽 제목이 잘려 닿을 수 없었다) */
 @media (max-height: 560px) {
-  .title-inner { justify-content: flex-start; padding: 8px 18px 52px; }
-  .kicker { font-size: 9.5px; letter-spacing: .22em; }
-  .game-title { font-size: 30px; line-height: 1.05; margin: 4px 0 2px; }
+  .title-inner { justify-content: flex-start; padding: 6px 18px 44px; }
+  .kicker { display: none; }
+  .game-title { font-size: 26px; line-height: 1.05; margin: 0 0 4px; }
   .title-en { display: none; }
   .title-lead {
     font-size: 11.5px; line-height: 1.45; margin: 0 0 6px;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
   .title-sub { display: none; }
-  .title-card { padding: 10px 14px; }
-  .field-row { margin-bottom: 8px; }
+  .title-card { padding: 6px 14px; }
+  .field-row { margin-bottom: 4px; }
   .field-row > label { margin-bottom: 5px; }
+  .field-hint { display: none; }   /* 12-25 3회차: 이어하기가 있으면 카드가 22px 넘침 → 짧은 화면에서는 안내줄을 접는다 */
   .name-input { padding: 8px 10px; font-size: 16px; }
-  .toggles { margin: 0 0 10px; gap: 6px; }
+  .toggles { margin: 0 0 6px; gap: 6px; }
   .toggle { padding: 5px 10px; font-size: 10.5px; }
   #startBtn { padding: 9px 12px; font-size: 13px; }
   #continueBtn, #stage2Btn { padding: 8px 12px; font-size: 12px; }
-  .title-actions { gap: 6px; }
-  .continue-note { margin-top: 4px; }
+  .title-actions { gap: 4px; }
+  .continue-note { display: none; }   /* 이어하기 안내(이름·조각 수)까지 넣으면 카드가 화면 밖으로 밀린다 */
   .title-hint { display: none; }
-  .title-foot { padding: 6px 18px; font-size: 9.5px; }
+  .title-foot { padding: 4px 18px; font-size: 9.5px; }
+}
+
+/* 12-25 3회차: 12-24 검토 개선으로 커진 글자·기록자 안내줄 때문에 이어하기가 있는 날
+   1280×800·1024×768에서 카드가 풋터를 덮었다 — 낮은 화면에서는 위에서부터 쌓고 여백을 줄인다. */
+@media (max-height: 860px) and (min-height: 561px) and (min-width: 721px) {
+  .title-inner { justify-content: flex-start; padding-top: 18px; padding-bottom: 62px; }
+  .game-title { font-size: clamp(36px, 5.4vw, 62px); margin: 8px 0 2px; }
+  .title-en { margin-bottom: 10px; }
+  .title-lead { font-size: 14px; margin-bottom: 6px; }
+  .title-sub { margin-bottom: 12px; }
+  .title-card { padding: 16px 18px 14px; }
+  .field-row { margin-bottom: 10px; }
+  .toggles { margin-bottom: 10px; }
+  .title-hint { margin-top: 8px; }
+  #startBtn { padding: 12px 16px; }
 }
 
 /* ═══════════════════════ hidden 속성이 CSS display에 덮이지 않게 ═══════════════════════
@@ -1501,57 +1517,17 @@ input:focus-visible {
 .name-input::placeholder, .field input::placeholder, .big-field input::placeholder { color: #968c7a; }
 .field-hint { font-size: 12px; color: var(--dim-2); line-height: 1.5; margin: 7px 0 0; }
 
-/* 대사 건너뛰기·기록 버튼 — 대사창 왼쪽 위. 기본 hidden, 엔진이 준비되면 푼다. */
-.dlg-tools {
-  position: absolute; left: 16px; bottom: calc(var(--dlg-h, 140px) + 32px);
-  z-index: 23; display: flex; gap: 8px;
-}
+/* 대사 건너뛰기·기록 버튼 — 엔진이 대사창 안에 넣는다. 44px 터치 하한.
+   이름 줄이 오른쪽 도구 자리를 비워 두어 이름·본문 글자가 버튼 밑으로 들어가지 않는다. */
+.dialogue.has-tools .dlg-name { padding-right: 190px; min-height: 44px; }
+.dlg-inline-tools { position: absolute; top: 8px; right: 10px; z-index: 2; display: flex; gap: 6px; }
 .dlg-tool-btn {
-  display: inline-flex; align-items: center; gap: 6px;
-  min-width: 44px; min-height: 44px; padding: 10px 16px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-width: 44px; min-height: 44px; padding: 8px 12px;
   border: 1px solid var(--line-strong); border-radius: 999px;
   background: rgba(7,10,15,.82); color: #e8ddca;
-  font-size: 13px; cursor: pointer; backdrop-filter: blur(6px);
+  font-size: 12.5px; cursor: pointer; backdrop-filter: blur(6px);
   transition: border-color .2s, color .2s, background .2s;
 }
 .dlg-tool-btn:hover { border-color: rgba(232,160,106,.6); color: #ffe0c2; background: rgba(232,160,106,.12); }
 .dlg-tool-btn[aria-expanded="true"] { border-color: rgba(232,160,106,.7); color: #ffe0c2; background: rgba(232,160,106,.16); }
-
-/* 대사 기록 패널 — 항목 규약: .log-entry > .log-name + .log-text (나레이션 .log-entry.narr) */
-.log-panel {
-  position: absolute; left: 16px; bottom: calc(var(--dlg-h, 140px) + 88px);
-  z-index: 24; width: min(540px, calc(100% - 32px));
-  display: flex; flex-direction: column;
-  max-height: min(52vh, 480px);
-  background: linear-gradient(180deg, rgba(14,18,25,.97), rgba(7,10,15,.98));
-  border: 1px solid rgba(239,230,210,.18); border-radius: 14px;
-  box-shadow: var(--shadow);
-}
-.log-head {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 10px 10px 10px 18px; border-bottom: 1px solid var(--line);
-}
-.log-head h3 { margin: 0; font-family: var(--serif); font-size: 16px; color: #ffe0c2; }
-.log-close {
-  width: 44px; height: 44px; border: 0; background: transparent;
-  color: var(--dim); font-size: 24px; line-height: 1; cursor: pointer; border-radius: 8px;
-}
-.log-close:hover { color: var(--ink); background: rgba(255,255,255,.06); }
-.log-list { overflow-y: auto; padding: 14px 18px 18px; scrollbar-width: thin; scrollbar-color: rgba(232,160,106,.35) transparent; }
-.log-empty { font-size: 13px; color: var(--dim-2); margin: 0; }
-.log-entry { margin: 0 0 14px; }
-.log-entry:last-child { margin-bottom: 0; }
-.log-name { display: block; font-size: 12.5px; font-weight: 700; color: var(--amber-bright); margin-bottom: 2px; }
-.log-text { font-family: var(--serif); font-size: 14.5px; line-height: 1.7; color: #f0e8da; margin: 0; word-break: keep-all; }
-.log-entry.narr .log-name { color: var(--dim); }
-.log-entry.narr .log-text { color: #cfc5b4; font-style: italic; }
-
-@media (max-width: 720px) {
-  /* 모바일 대사창은 화면 바닥에 붙으므로 도구·패널도 그만큼 내린다 */
-  .dlg-tools { left: 12px; bottom: calc(var(--dlg-h, 140px) + 12px); }
-  .log-panel { left: 12px; bottom: calc(var(--dlg-h, 140px) + 68px); width: calc(100% - 24px); max-height: 46vh; }
-}
-@media (max-height: 560px) {
-  .dlg-tools { bottom: calc(var(--dlg-h, 118px) + 22px); }
-  .log-panel { bottom: calc(var(--dlg-h, 118px) + 78px); max-height: 58vh; }
-}

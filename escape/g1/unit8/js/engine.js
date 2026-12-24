@@ -567,10 +567,11 @@
     if (!opts.resume) {
       resetStageProgress(n);   /* 해당 단계의 힌트·오답·시간만 초기화 — 다른 단계 기록과 섞지 않는다 */
       /* 함정 회고는 이번 여정 기준 — 1단계 새로 시작, 또는 1단계 엔딩을 거치지 않은
-         2단계 새로 시작(타이틀·암호 입장)에서는 비운다. 엔딩에서 이어 올 때만 1단계 함정을 둔다. */
-      if (n === 1) { state.traps = []; state.journeyFromStage1 = false; }
+         2단계 새로 시작(타이틀·암호 입장)에서는 비운다. 엔딩에서 이어 올 때만 1단계 함정을 둔다.
+         대사 기록도 같은 기준 — 새 여정에서 지난 판의 대화가 남지 않게 비운다. */
+      if (n === 1) { state.traps = []; state.journeyFromStage1 = false; clearDialogueLog(); }
       else if (opts.fromStage1) { state.journeyFromStage1 = true; }
-      else { state.traps = []; state.journeyFromStage1 = false; }
+      else { state.traps = []; state.journeyFromStage1 = false; clearDialogueLog(); }
     }
     /* 이어하기·새 단계 모두 지금부터 새 구간을 센다 (비운 시간 제외) */
     startClock();
@@ -929,16 +930,21 @@
     });
 
     /* 라벨은 버튼을 다 놓은 뒤에 정한다. 라벨이 다른 물건의 버튼을 덮으면,
-       라벨을 누를 때(라벨은 클릭을 통과시킨다) 그 아래 물건이 열려 엉뚱한 단서가 나온다. */
+       라벨을 누를 때(라벨은 클릭을 통과시킨다) 그 아래 물건이 열려 엉뚱한 단서가 나온다.
+       앞서 놓은 라벨도 장애물로 넣어 라벨끼리 겹치지 않게 하고, 네 자리가 모두 막히면
+       ±28px 안에서 가장 덜 겹치는 자리로 밀어(오프셋) 겹침 0을 노린다. */
+    const takenLabels = [];
     placed.forEach((it) => {
       const { btn, x: nx, y: ny, w, h, tagW, tagH } = it;
+      const tag = it.tag;
+      if (tag) { tag.style.marginLeft = "0px"; tag.style.marginTop = "0px"; }
       if (!tagW || !tagH) { btn.classList.remove("tag-up", "tag-right", "tag-left"); return; }
       const others = [];
       placed.forEach((o) => {
         if (o === it) return;
         others.push({ x: o.x - o.w / 2, y: o.y - o.h / 2, w: o.w, h: o.h });
       });
-      const tagObsAll = tagObs.concat(others);
+      const tagObsAll = tagObs.concat(others, takenLabels);
       const marks = ["tag-up", "tag-right", "tag-left"];
       const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
       const area = (r) => {
@@ -963,8 +969,67 @@
         let bestA = Infinity;
         cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
       }
+      let offX = 0, offY = 0;
+      if (pick.a > 0) {
+        let best = { dx: 0, dy: 0, a: pick.a, d: 0 };
+        for (let sy = -28; sy <= 28; sy += 4) {
+          for (let sx = -28; sx <= 28; sx += 4) {
+            if (!sx && !sy) continue;
+            const r = { x: pick.r.x + sx, y: pick.r.y + sy, w: tagW, h: tagH };
+            if (!inView(r)) continue;
+            const a = area(r), d = Math.abs(sx) + Math.abs(sy);
+            if (a < best.a || (a === best.a && d < best.d)) best = { dx: sx, dy: sy, a, d };
+          }
+        }
+        offX = best.dx; offY = best.dy;
+        pick = { cls: pick.cls, r: { x: pick.r.x + offX, y: pick.r.y + offY, w: tagW, h: tagH }, a: best.a };
+      }
       marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
-      if (pick && pick.a === 0) tagObs.push(pick.r);
+      if (tag) { tag.style.marginLeft = offX + "px"; tag.style.marginTop = offY + "px"; }
+      takenLabels.push(pick.r);
+    });
+
+    /* 실제 CSS 배치(테두리·변형·폰트 폭) 기준으로 한 번 더 확인한다 — 모델과 실제 사각형이 몇 px
+       어긋나 라벨이 옆 라벨·버튼을 조금 덮는 경우를 margin 보정으로 마무리한다.
+       재는 동안에는 라벨 transform 전환을 꺼 둔다 — 전환 중간 위치가 재지면 보정이 어긋난다. */
+    placed.forEach((it) => { if (it.tag) it.tag.style.transition = "none"; });
+    const solidBtn = placed.map((p) => { const r = p.btn.getBoundingClientRect(); return { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height }; });
+    const fixedObs = tagObs.concat(solidBtn);
+    const settled = [];
+    placed.forEach((it) => {
+      const tag = it.tag;
+      if (!tag || !it.tagW) return;
+      const rectNow = () => { const r = tag.getBoundingClientRect(); return { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height }; };
+      const curX = parseFloat(tag.style.marginLeft) || 0, curY = parseFloat(tag.style.marginTop) || 0;
+      const score = (r) => {
+        if (r.x < 2 || r.x + r.w > W - 2 || r.y < 2 || r.y + r.h > H - 2) return 1e9;
+        let sum = 0;
+        const all = fixedObs.concat(settled);
+        for (let i = 0; i < all.length; i++) {
+          const o = all[i];
+          const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+          const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+          if (ox > 0 && oy > 0) sum += ox * oy;
+        }
+        return sum;
+      };
+      const a0 = score(rectNow());
+      if (a0 > 0) {
+        let best = { dx: 0, dy: 0, a: a0, d: 0 };
+        for (let dy = -28; dy <= 28; dy += 4) {
+          for (let dx = -28; dx <= 28; dx += 4) {
+            if (!dx && !dy) continue;
+            tag.style.marginLeft = (curX + dx) + "px"; tag.style.marginTop = (curY + dy) + "px";
+            const a = score(rectNow()), d = Math.abs(dx) + Math.abs(dy);
+            if (a < best.a || (a === best.a && d < best.d)) best = { dx, dy, a, d };
+          }
+        }
+        tag.style.marginLeft = (curX + best.dx) + "px"; tag.style.marginTop = (curY + best.dy) + "px";
+      }
+      settled.push(rectNow());
+    });
+    requestAnimationFrame(() => {
+      placed.forEach((it) => { if (it.tag) it.tag.style.transition = ""; });
     });
   }
 
@@ -1162,30 +1227,34 @@
     live.setAttribute("role", "status");
     live.style.cssText = "position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;";
     box.appendChild(live);
+    /* 대사 도구(기록·건너뛰기) — 44px 터치 하한과 모양은 style.css의 .dlg-tool-btn이 맡는다 */
     const ctl = document.createElement("div");
-    ctl.style.cssText = "position:absolute;top:8px;right:10px;display:flex;gap:6px;z-index:2;";
+    ctl.className = "dlg-inline-tools";
     const mk = (id, label, aria) => {
       const b = document.createElement("button");
-      b.type = "button"; b.id = id; b.textContent = label;
+      b.type = "button"; b.id = id; b.className = "dlg-tool-btn"; b.innerHTML = label;
       b.setAttribute("aria-label", aria);
-      b.style.cssText = "font-size:11px;padding:5px 9px;border-radius:999px;border:1px solid rgba(239,230,210,.28);"
-        + "background:rgba(6,9,13,.75);color:#e4d8c5;cursor:pointer;min-height:28px;";
       b.addEventListener("click", (e) => { e.stopPropagation(); });
       ctl.appendChild(b);
       return b;
     };
     mk("dlgLogBtn", "기록", "대화 기록 다시 보기").addEventListener("click", openDialogueLog);
-    mk("dlgSkipBtn", "건너뛰기 »", "대사 건너뛰기 (Esc)").addEventListener("click", skipDialogue);
+    mk("dlgSkipBtn", '건너뛰기 <span aria-hidden="true">▶▶</span>', "대사 건너뛰기 (Esc)").addEventListener("click", skipDialogue);
     box.appendChild(ctl);
-    const nameRow = box.querySelector(".dlg-name");
-    if (nameRow) nameRow.style.paddingRight = "152px";   /* 버튼과 이름 줄이 겹치지 않게 */
+    box.classList.add("has-tools");   /* 이름 줄이 도구 자리를 비워 둔다 (.dlg-name padding-right) */
+    dialogueState.hasTools = true;
     const fab = $("guideFab");
     if (fab) { fab.setAttribute("aria-label", "대화 기록 다시 보기"); fab.title = "대화 기록"; }
   }
+  function clearDialogueLog() {
+    dialogueLog.length = 0;
+    const fab = $("guideFab");
+    if (fab) fab.classList.remove("on");
+  }
   function skipDialogue() {
     if (!dialogueOpen()) return;
-    /* 남은 대사는 로그에 남기고, 클릭으로 끝까지 넘긴 것과 같게 이어질 동작을 실행한다 */
-    dialogueState.queue.forEach((l) => pushDialogueLog(l));
+    /* 건너뛴 대사는 보여 주지 않았으므로 기록에 넣지 않는다 — 로그는 실제로 화면에 뜬 줄만 쌓는다.
+       클릭으로 끝까지 넘긴 것과 같게 이어질 동작(해설·엔딩 전환)은 그대로 실행한다. */
     dialogueState.queue = [];
     clearInterval(dialogueState.timer);
     dialogueState.typing = false;
@@ -1259,7 +1328,7 @@
     const roleEl = $("dlgRole");
     if (roleEl) roleEl.textContent = roleFor(line);
     const box = $("dialogue");
-    box.className = "dialogue " + (line.who === "narr" ? "narr" : "char") + (line.tag ? " taped" : "");
+    box.className = "dialogue " + (line.who === "narr" ? "narr" : "char") + (line.tag ? " taped" : "") + (dialogueState.hasTools ? " has-tools" : "");
     portraitFor(line.who);
     pushDialogueLog(line);
     typeLine(fillName(line.text || ""), nameFor(line));
@@ -1332,7 +1401,9 @@
     if (fb) fb.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
   /* 시트가 길어 입력 칸이 화면 밖으로 밀렸을 때, 그 칸이 보이는 자리로 카드를 스크롤한다.
-     붙박이 검산 줄(sticky)이 있으면 그 높이만큼을 빼고, 가려진 칸이 없을 때만 움직인다. */
+     붙박이 검산 줄(sticky)이 있으면 그 높이만큼을 빼고, 보이는 만큼만 움직인다.
+     coveredOnly(퍼즐을 연 직후)에는 접힌 아래 칸까지 끌어올리지 않는다 — 그러면 제목·지문과
+     막대그래프를 지나쳐 중간부터 열린다(390×844 1단계 3번 방). 붙박이 줄에 실제로 가려진 칸만 보정한다. */
   function revealPuzzleInputs(root, coveredOnly) {
     if (!root || !root.querySelectorAll) return;
     const inps = Array.prototype.slice.call(root.querySelectorAll("input[data-key]"));
@@ -1342,13 +1413,21 @@
     const cr = card.getBoundingClientRect();
     const bar = card.querySelector(".puzzle-actions");
     const barH = bar && getComputedStyle(bar).position === "sticky" ? bar.getBoundingClientRect().height : 0;
-    const safeBottom = cr.bottom - 10 - barH;
-    const covered = (i) => { const r = i.getBoundingClientRect(); return r.bottom > safeBottom || r.top < cr.top + 10; };
-    if (coveredOnly && !inps.some(covered)) return;
-    /* 아직 보이지 않는 첫 입력 칸을 기준으로 스크롤한다 */
-    const inp = inps.find(covered);
+    const safeTop = cr.top + 10, safeBottom = cr.bottom - 10 - barH;
+    const rOf = (i) => i.getBoundingClientRect();
+    if (coveredOnly) {
+      /* 지금 보이는 영역 안에서 위·아래 경계에 걸린 칸만 보정 */
+      const inp = inps.find((i) => { const r = rOf(i); return r.top < safeBottom && (r.bottom > safeBottom || r.top < safeTop); });
+      if (!inp) return;
+      const ir = rOf(inp);
+      const delta = ir.top < safeTop ? (ir.top - safeTop - 8) : (ir.bottom - safeBottom + 14);
+      if (Math.abs(delta) > 1) card.scrollTo({ top: card.scrollTop + delta, behavior: "smooth" });
+      return;
+    }
+    /* 새로 생긴 입력 칸: 화면 아래로 접혔거나 경계에 걸렸으면 그 칸이 보이는 자리로 */
+    const inp = inps.find((i) => { const r = rOf(i); return r.top < safeTop || r.bottom > safeBottom; });
     if (!inp) return;
-    const ir = inp.getBoundingClientRect();
+    const ir = rOf(inp);
     card.scrollTo({ top: card.scrollTop + (ir.top - cr.top) - 24, behavior: "smooth" });
   }
   function shakeCard() {
@@ -1771,6 +1850,7 @@
         const w = pz.wrong || { who: "dogyeong", text: "숫자를 다시 세." };
         recordTrap(room, w.who, w.text); Sound.sfx.wrong(); shakeCard(); setFeedback(body, w.who, w.text); focusWrongField(document, pz.fields, vals); return;
       }
+      resetStreak(room);   /* 숫자를 맞힌 순간 '연속' 오답은 끊긴다 */
       if (!picked) {
         setFeedback(body, "dogyeong", "가장 높은 계급을 아직 고르지 않았어. 막대를 눌러 확인하고 골라.");
         Sound.sfx.wrong(); return;
@@ -1900,6 +1980,7 @@
         const w = pz.wrong || { who: "soyul", text: "…잠깐. 문마다 묻는 게 달라." };
         recordTrap(room, w.who, w.text); Sound.sfx.wrong(); shakeCard(); setFeedback(body, w.who, w.text); focusWrongField(document, pz.doors.filter((d) => !d.locked), vals); return;
       }
+      resetStreak(room);   /* 정답을 내면 '연속' 오답은 끊긴다 — 다음 질문의 첫 오답이 잠금으로 이어지지 않게 */
       if (pz.followUp && !followPicked) {
         btn.disabled = true;
         Sound.sfx.pickup();
@@ -2468,6 +2549,7 @@
         markWrong(room); const w = pz.wrong;
         recordTrap(room, w.who, w.text); Sound.sfx.wrong(); shakeCard(); setFeedback(body, w.who, w.text); focusWrongField(document, pz.fields, vals); return;
       }
+      resetStreak(room);   /* 평균을 맞힌 순간 '연속' 오답은 끊긴다 */
       if (!picked) {
         setFeedback(body, "harin", "마지막 줄을 아직 고르지 않았어요. 이 문은, 적어야 닫혀요.");
         Sound.sfx.wrong(); return;
@@ -2501,6 +2583,7 @@
           b.classList.add("correct"); b.querySelector(".opt-mark").textContent = "◆";
           list.querySelectorAll("button").forEach((x) => (x.disabled = true));
           Sound.sfx.pickup();
+          resetStreak(room);   /* 마지막 줄을 맞힌 순간 '연속' 오답은 끊긴다 */
           showWriter();
         } else {
           markWrong(room); recordTrap(room, opt.who, opt.feedback);

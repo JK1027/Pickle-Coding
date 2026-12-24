@@ -20,7 +20,7 @@
 <link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml">
 <!-- 인트로·타이틀 배경(첫 화면 LCP)만 먼저 받는다. 방 배경·인물·엔딩 영상은 엔진이 필요할 때 받는다. -->
 <link rel="preload" as="image" href="./assets/img/title.jpg" fetchpriority="high">
-<link rel="stylesheet" href="./css/style.css?v=26">
+<link rel="stylesheet" href="./css/style.css?v=27">
 <script>
   /* 진단용: 로드 중 오류를 읽을 수 있게 남긴다 (사용자 화면에는 영향 없음) */
   window.__errors = [];
@@ -148,28 +148,12 @@
         <div class="portrait" id="portrait"></div>
         <div class="dlg-body">
           <div class="dlg-name"><span id="dlgName">하린</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
-          <div class="dlg-text" id="dlgText" aria-live="polite" aria-atomic="true"></div>
+          <div class="dlg-text" id="dlgText"></div>
           <div class="dlg-cue" id="dlgCue">클릭하여 계속</div>
         </div>
       </div>
       <button type="button" class="guide-fab" id="guideFab" aria-label="대화 다시 보기"></button>
-
-      <!-- 대사 건너뛰기·기록: 엔진이 준비되면 hidden을 풀고 이벤트를 연결한다.
-           엔진이 없어도 hidden 기본값이라 화면에 나타나지 않는다.
-           로그 항목 마크업 규약: .log-entry > .log-name + .log-text (나레이션은 .log-entry.narr) -->
-      <div class="dlg-tools" id="dlgTools" hidden>
-        <button type="button" class="dlg-tool-btn" id="logBtn" aria-haspopup="dialog" aria-controls="logPanel" aria-expanded="false">기록</button>
-        <button type="button" class="dlg-tool-btn" id="skipBtn" aria-label="대사 건너뛰기">건너뛰기 <span aria-hidden="true">▶▶</span></button>
-      </div>
-      <div class="log-panel" id="logPanel" role="dialog" aria-modal="false" aria-labelledby="logTitle" hidden>
-        <div class="log-head">
-          <h3 id="logTitle">대사 기록</h3>
-          <button type="button" class="log-close" id="logClose" aria-label="대사 기록 닫기">×</button>
-        </div>
-        <div class="log-list" id="logList" tabindex="0" aria-label="지난 대사 목록">
-          <p class="log-empty" id="logEmpty">아직 기록된 대사가 없습니다.</p>
-        </div>
-      </div>
+      <!-- 대사 건너뛰기·기록 버튼과 기록 창은 엔진이 대사창 안에 만들고 연결한다 (buildDialogueControls) -->
     </div>
   </section>
 
@@ -398,6 +382,6 @@
 
 <script src="./js/data.js?v=26"></script>
 <script src="./js/audio.js?v=11"></script>
-<script src="./js/engine.js?v=31"></script>
+<script src="./js/engine.js?v=32"></script>
 </body>
 </html>

@@ -888,7 +888,8 @@
     addObs($("navNext"), 4);
     addObs($("guideFab"), 4);
 
-    const tagObs = obsT.slice();
+    /* 이름표는 reveal·호버 때 2px씩 움직인다 — UI와도 그만큼(2px) 여유를 두고 견준다 */
+    const tagObs = obsT.map((o) => ({ x: o.x - 2, y: o.y - 2, w: o.w + 4, h: o.h + 4 }));
     const placed = [];
 
     /* 1단계 — 버튼(원) 자리. 앞서 놓인 핫스팟도 장애물로 두어 포개지지 않게 한다. */
@@ -938,6 +939,20 @@
         cands.sort((a, b) => (a.a - b.a) || (a.d - b.d));
         if (cands[0].a >= best.a) break;
         best = cands[0];
+      }
+      /* 4방향 그리디로 빠져나오지 못한 자리(예: HUD·소지품·장치 버튼이 모서리를 둘러싸
+         어떤 후보도 나아지지 않는 곳) — 화면 안을 촘촘히 훑어 겹침 0인 자리 중
+         원래 자리에서 가장 가까운 곳으로 옮긴다. */
+      if (best.a > 0) {
+        let fb = null;
+        for (let ty = h / 2 + 8; ty <= H - h / 2 - 8; ty += 6) {
+          for (let tx = w / 2 + 8; tx <= W - w / 2 - 8; tx += 6) {
+            if (areaAt(tx, ty) !== 0) continue;
+            const d = Math.abs(tx - cx) + Math.abs(ty - cy);
+            if (!fb || d < fb.d) fb = { x: tx, y: ty, d };
+          }
+        }
+        if (fb) best = { x: fb.x, y: fb.y, a: 0 };
       }
       const nx = Math.round(best.x), ny = Math.round(best.y);
       btn.style.left = nx + "px";
@@ -990,12 +1005,64 @@
         }
         marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
         const tagEl = btn.querySelector(".tag");
-        if (tagEl) {
-          tagEl.style.marginLeft = pick.dx ? pick.dx + "px" : "";
-          tagEl.style.marginTop = pick.dy ? pick.dy + "px" : "";
+        /* 2차 보정 — 1차 후보(네 방향 + 16px 비킴)로도 겹침이 남으면(소지품·장치 버튼·다른
+           이름표가 둘러싼 자리) 이름표를 상하좌우 ±40px 안에서 옮겨 겹침 0인 자리를 찾는다. */
+        let offX = pick.dx, offY = pick.dy;
+        let bestR = pick.r;
+        const curA = area(bestR);
+        if (curA > 0) {
+          let zero = null, part = null, partA = curA;
+          for (let dist = 4; dist <= 40; dist += 4) {
+            for (let dx = -dist; dx <= dist; dx += 4) {
+              const ay = dist - Math.abs(dx);
+              const ys = ay === 0 ? [0] : [ay, -ay];
+              for (const dy of ys) {
+                const r = { x: pick.r.x + dx, y: pick.r.y + dy, w: pick.r.w, h: pick.r.h };
+                if (!inView(r)) continue;
+                const a = area(r);
+                if (a === 0) { if (!zero) zero = { dx, dy }; }
+                else if (a < partA) { partA = a; part = { dx, dy }; }
+              }
+            }
+            if (zero) break; /* 가장 가까운 거리에서 찾았으면 더 멀리 보지 않는다 */
+          }
+          const mv = zero || part;
+          if (mv) {
+            bestR = { x: pick.r.x + mv.dx, y: pick.r.y + mv.dy, w: pick.r.w, h: pick.r.h };
+            offX = pick.dx + mv.dx; offY = pick.dy + mv.dy;
+          }
+          /* 그래도 겹치면(방 안이 좁아 이름표 다섯이 다 들어가지 못하는 자리) —
+             화면 안을 훑어 겹침 0인 자리 중 버튼에 가장 가까운 곳을 고른다. */
+          if (area(bestR) > 0) {
+            let fb = null;
+            for (let ty = 4; ty <= H - tagH - 4; ty += 4) {
+              for (let tx = 4; tx <= W - tagW - 4; tx += 4) {
+                const r = { x: tx, y: ty, w: tagW, h: tagH };
+                if (area(r) !== 0) continue;
+                const d = Math.abs(tx + tagW / 2 - nx) + Math.abs(ty + tagH / 2 - ny);
+                if (!fb || d < fb.d) fb = { x: tx, y: ty, d };
+              }
+            }
+            if (fb) {
+              bestR = { x: fb.x, y: fb.y, w: tagW, h: tagH };
+              offX = pick.dx + (fb.x - pick.r.x); offY = pick.dy + (fb.y - pick.r.y);
+            }
+          }
         }
-        /* 라벨은 reveal·호버 때 2px씩 움직인다 — 다음 라벨은 그만큼(2px) 여유를 두고 견준다 */
-        if (pick) tagObs.push({ x: pick.r.x - 2, y: pick.r.y - 2, w: pick.r.w + 4, h: pick.r.h + 4 });
+        if (tagEl) {
+          /* 화면 기준 이동(offX·offY)을 이름표가 붙은 방향 클래스의 기준 모서리 여백으로 옮긴다 */
+          tagEl.style.marginLeft = ""; tagEl.style.marginTop = "";
+          tagEl.style.marginRight = ""; tagEl.style.marginBottom = "";
+          if (offX) {
+            if (pick.cls === "tag-left") tagEl.style.marginRight = (-offX) + "px";
+            else tagEl.style.marginLeft = offX + "px";
+          }
+          if (offY) {
+            if (pick.cls === "tag-up") tagEl.style.marginBottom = (-offY) + "px";
+            else tagEl.style.marginTop = offY + "px";
+          }
+        }
+        tagObs.push({ x: bestR.x - 2, y: bestR.y - 2, w: bestR.w + 4, h: bestR.h + 4 });
       } else {
         btn.classList.remove("tag-up", "tag-right", "tag-left");
       }
@@ -1318,10 +1385,9 @@
     const mk = (label, aria, fn) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.className = "btn-ghost small";
+      b.className = "btn-ghost small dlg-tool-btn";
       b.textContent = label;
       b.setAttribute("aria-label", aria);
-      b.style.cssText = "min-height:36px;padding:4px 10px;font-size:12px";
       b.addEventListener("click", (e) => { e.stopPropagation(); fn(); });
       b.addEventListener("keydown", (e) => e.stopPropagation());
       bar.appendChild(b);
@@ -2341,6 +2407,13 @@
     /* 피드백은 검산 버튼 아래에 — 폰에서 버튼이 하단에 고정돼 있어도 오답 안내가 버튼 뒤에 숨지 않게 */
     const fbHost = feedbackHost(body);
     btn.addEventListener("click", () => {
+      if (scoops < need) {
+        /* 붓지 않고 값만 적어 넘기지 못하게 — 조작 중에는 횟수를 알려 주지 않지만,
+           검산은 세 번 부어 확인한 뒤에만 받는다(말기 퍼즐의 folded 게이트와 같은 규칙) */
+        Sound.sfx.wrong();
+        setFeedback(fbHost, "soyul", `먼저 국자로 ${need}번 부어서 수조를 채워 봐요.`);
+        return;
+      }
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
         setFeedback(fbHost, "dogyeong", "빈칸이 있습니다. 모든 칸을 채워야 검산할 수 있습니다.");

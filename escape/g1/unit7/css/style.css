@@ -2231,3 +2231,48 @@ img, video, svg { max-width: 100%; }
    전개도 슬라이더는 손잡이 정렬 때문에 최소높이를 따로 주지 않는다(터치에서는 기존 44px 규칙 유지) */
 .st-img { max-width: none; }
 .fold-range { min-height: 0; }
+
+/* ── 2026-12-25 자정 실플레이 3회차 ── */
+/* 제목 화면: 이어하기 기록이 있으면 카드가 화면 아래 고정 꼬리글과 겹치던 것 →
+   세로 여백을 조금 줄이고, 아래 여백에 꼬리글 높이를 확보해 겹치지 않게 한다.
+   (좁은 휴대폰용 720px 블록의 값을 덮지 않도록 721px 이상에서만) */
+@media (min-width: 721px) {
+  .title-lead { font-size: clamp(14.5px, 1.6vw, 16.5px); max-width: 100%; }
+  .title-en { margin-bottom: 12px; }
+  .title-sub { margin-bottom: 12px; }
+  .game-title { margin: 10px 0 3px; }
+  .title-card { padding: 17px 20px 15px; }
+  .title-inner { padding-bottom: calc(clamp(18px, 4vw, 54px) + 26px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* 대사 도구(기록·건너뛰기) — 데스크톱은 낮게, 손가락으로 누르는 화면은 44px 하한 */
+.dlg-tool-btn { min-height: 36px; padding: 4px 10px; font-size: 12px; }
+@media (hover: none), (pointer: coarse), (max-width: 860px) {
+  .dlg-tool-btn { min-height: 44px; padding: 6px 12px; font-size: 12.5px; }
+}
+
+/* 낮은 가로 화면(844×390 등): 이어하기·안내줄이 들어오면 카드가 화면 밖으로 넘던 것 →
+   안내줄을 숨기고 여백을 압축해 한 화면에 들어오게 한다. 이름표는 11px로 줄여 이웃·소지품과 덜 스치게. */
+@media (max-height: 560px) {
+  .title-inner { padding-top: 2px; padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
+  .title-card { padding: 6px 14px; }
+  .field-row { margin-bottom: 4px; }
+  .toggles { margin-bottom: 4px; }
+  .title-lead { display: none; }
+  .game-title { margin: 2px 0 0; }
+  .title-actions { gap: 4px; }
+  .continue-note { display: none; }
+  .hotspot .tag { font-size: 11px; padding: 3px 8px; }
+}
+
+/* 표준 데스크톱(높이 800 안팎)에서도 이어하기 기록이 있으면 카드가 아래 꼬리글 위에 들어오도록
+   세로 여백을 조금 더 압축한다 (낮은 가로 화면용 30px 제목 규칙은 건드리지 않는다) */
+@media (min-width: 721px) and (min-height: 561px) and (max-height: 880px) {
+  .game-title { font-size: clamp(42px, 6.4vw, 72px); }
+  .title-lead { font-size: clamp(14px, 1.45vw, 15.5px); }
+  .field-row { margin-bottom: 10px; }
+  .toggles { margin-bottom: 10px; }
+  .title-actions { gap: 6px; }
+  .continue-note { margin-top: 4px; }
+  .title-hint { margin-top: 8px; }
+}

@@ -665,7 +665,9 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 /* 개념 카드는 문장 안에 <b>가 섞여 있다 — 블록으로 바꾸면 쉼표·마침표가 줄을
    따로 차지한다(쉼표·마침표가 혼자 한 줄에 남는 현상). 이 카드만 인라인 흐름으로 둔다. */
 .side-panel .pk-f.pk-con > b{display:inline;font-family:inherit;letter-spacing:0;white-space:normal;line-height:1.45}
-.side-panel .pk-f.pk-con > b b{font-family:inherit;letter-spacing:0;white-space:normal;color:#1c63b8}
+.side-panel .pk-f.pk-con > b b{display:inline;font-family:inherit;letter-spacing:0;white-space:normal;color:#1c63b8}
+/* PC 3단 패널은 .pk-f em 를 숨기지만 '이번 문제'의 문제 본문은 보여야 한다 */
+.side-panel .pk-f.pk-q em{display:block;margin-left:0;font-size:10.5px;line-height:1.4;font-weight:800;color:var(--pk-ink);white-space:normal;overflow-wrap:anywhere}
 .side-panel .pk-rows{min-width:0}
 .pk-card{min-width:0;overflow:hidden}
 

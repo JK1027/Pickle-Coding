@@ -1168,7 +1168,7 @@
     return claimTask('상대도수 <b>' + rel + '</b>이 뜻하는 것은?', '어느 계급의 상대도수 ' + rel,
       ['전체의 ' + pct + '%', '학생 ' + Math.round(rel * 10) + '명', '전체의 ' + Math.round(rel * 10) + '%'],
       0, 'count-vs-rate',
-      '상대도수 ' + rel + '은 전체의 ' + pct + '%라는 뜻이에요.');
+      '상대도수 ' + rel + (String(rel).slice(-1) === '3' ? '은 ' : '는 ') + '전체의 ' + pct + '%라는 뜻이에요.');
   }
   function genRelCalc(lv) {
     var pair = pick([[10, 2], [10, 4], [20, 6], [20, 8], [40, 8], [40, 16], [25, 5], [50, 15]]);

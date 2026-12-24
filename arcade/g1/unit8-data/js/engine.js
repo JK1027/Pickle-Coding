@@ -211,7 +211,7 @@
 
   /* ------------------------------------------------------------------ 멈춤
      ✕·Esc는 바로 나가지 않고 멈춤 카드를 연다. 교실에서 잘못 눌러 판을 날리지 않게. */
-  function canPause() { return screen === 'play' && !!S && S.phase !== 'clear'; }
+  function canPause() { return screen === 'play' && !!S && S.phase !== 'clear' && !S.dying; }
   function pauseMeta() {
     if (!el.pause_meta) return;
     if (!S) { el.pause_meta.textContent = ''; return; }
@@ -480,11 +480,24 @@
         (task.spots || []).forEach(function (sp) { if (sp.c !== undefined) sp.c = remap[sp.c]; });
       }
       if (c.groups && c.groups.length === 2 && Math.random() < 0.5) c.groups.reverse();
+      if (task.reveal && task.reveal.groups && task.reveal.groups.length === 2 && Math.random() < 0.5) task.reveal.groups.reverse();
       if (task.spots && task.spots.length > 1) {
         var idx = shuffleArr(task.spots.map(function (_, i) { return i; }));
         var oldSpots = task.spots;
         task.spots = idx.map(function (i) { return oldSpots[i]; });
-        task.answer = idx.indexOf(task.answer);
+        var ansSpot = task.spots[idx.indexOf(task.answer)];
+        /* 다각형 'end' 스팟은 마지막 막대와 영역이 겹친다 — 탭은 spots 순서로 먼저 맞는 곳을 고르므로
+           end 가 마지막 막대보다 앞에 있어야 열린 끝을 탭했을 때 막대로 새지 않는다
+           (data.js fixEndPriority 와 같은 규칙을 prepareTask 의 무작위 섞기 뒤에도 적용). */
+        if (c.type === 'bars') {
+          var lastI = (c.values || []).length - 1, endIdx = -1, barIdx = -1;
+          task.spots.forEach(function (sp, i2) { if (sp.end) endIdx = i2; if (sp.i === lastI) barIdx = i2; });
+          if (endIdx >= 0 && barIdx >= 0 && endIdx > barIdx) {
+            var endSpot = task.spots.splice(endIdx, 1)[0];
+            task.spots.splice(barIdx, 0, endSpot);
+          }
+        }
+        task.answer = ansSpot ? task.spots.indexOf(ansSpot) : task.answer;
       }
     }
     task._id = ++taskSeq;
@@ -534,16 +547,24 @@
      정답/공개 뒤(isRevealed)에는 원본을 그대로 보여 계산 결과를 확인하게 한다. */
   function displayTask() {
     var task = S.task;
-    if (!task || task.kind !== 'card' || isRevealed()) return task;
+    if (!task || task.kind !== 'card') return task;
+    var rev = isRevealed();
+    if (displayTask._src === task && displayTask._rev === rev && displayTask._t) return displayTask._t;
     var t = {}, c = {}, k;
     for (k in task) t[k] = task[k];
     for (k in task.card) c[k] = task.card[k];
     t.card = c;
-    t._id = task._id + ':h';   /* art 정적 캐시가 가린 판/공개 판을 구분하게 */
-    if (c.foot && (c.type === 'bars' || /=|평균|양 끝|세로축|백분율/.test(c.foot))) {
-      c.foot = c.type === 'bars' ? '그래프를 직접 살펴보세요' : '표의 수치를 직접 계산해 보세요';
+    /* 두 집단 비율 막대·백분율은 data.js 에서 reveal.groups 로 분리돼 있다 — 판정 전에도 그려 두고
+       render 의 덮개(drawLeakCover)가 막대와 %를 가리고, 공개 뒤에는 원본 그대로 보여 준다. */
+    if (!c.groups && task.reveal && task.reveal.groups) c.groups = task.reveal.groups;
+    if (!rev) {
+      t._id = task._id + ':h';   /* art 정적 캐시가 가린 판/공개 판을 구분하게 */
+      if (c.foot && (c.type === 'bars' || /=|평균|양 끝|세로축|백분율/.test(c.foot))) {
+        c.foot = c.type === 'bars' ? '그래프를 직접 살펴보세요' : '표의 수치를 직접 계산해 보세요';
+      }
+      if (c.claims) c.claims = c.claims.map(function (s2) { return String(s2).replace(/\s*\([^)]*%[^)]*\)/g, ''); });
     }
-    if (c.claims) c.claims = c.claims.map(function (s2) { return String(s2).replace(/\s*\([^)]*%[^)]*\)/g, ''); });
+    displayTask._src = task; displayTask._rev = rev; displayTask._t = t;
     return t;
   }
   function clearFeed() {
@@ -618,7 +639,8 @@
     S.sub.phase = 'done';
     /* 공개된 비율·각주를 읽을 시간을 준다 */
     var c0 = S.task && S.task.card;
-    S.sub.doneT = (c0 && ((c0.groups && c0.groups.length) || c0.clipped || c0.line)) ? 1.45 : 0.85;
+    var hasGroups = !!(c0 && ((c0.groups && c0.groups.length) || (S.task.reveal && S.task.reveal.groups && S.task.reveal.groups.length)));
+    S.sub.doneT = (c0 && (hasGroups || c0.clipped || c0.line)) ? 1.45 : 0.85;
     S.solved++;
     var st = S.stageStats;
     st.total++;
@@ -626,9 +648,10 @@
     /* 한 검사의 시도 횟수 = 오답·놓침 횟수 + 성공 1회.
        오답·놓침은 그 자리에서 이미 셌으므로 예전처럼 wrongs+1 을 더하면 이중 집계가 됐다. */
     st.attempts++;
-    if (S.sub.wrongs === 0) st.firstTry++;
+    var cleanTry = (S.sub.wrongs === 0 && S.sub.timeouts === 0);
+    if (cleanTry) st.firstTry++;
     if (mode !== 'campaign' && S.solved % 8 === 0) { S.retryUsed = {}; S.retryCount = 0; }
-    if (run) { run.total++; run.correct++; run.attempts++; if (S.sub.wrongs === 0) run.firstTry++; }
+    if (run) { run.total++; run.correct++; run.attempts++; if (cleanTry) run.firstTry++; }
     syncHud(); syncSide();
   }
 
@@ -650,6 +673,7 @@
   /* ------------------------------------------------------------------ 분류 */
   function spawnChip() {
     if (!S.queue.length) return;
+    S.fileGuide = -1;   /* 지난 자료의 '정답 칸 공개' 강조가 다음 자료로 이어지지 않게 */
     var v = S.queue.shift();
     var active = activeRect();
     var size = Math.min(active.w * 0.12, active.h * 0.1, 62);
@@ -705,6 +729,7 @@
       S.chip = null;
       S.spawnDelay = S.feverT > 0 ? 0.38 : 0.52;
       addScore((S.fileGuide >= 0 ? 20 : 55) + comboBonus(3));
+      S.fileGuide = -1;   /* 공개한 정답 칸 표시는 이 자료에만 — 다음 자료는 새로 찾게 */
       S.combo++;
       S.maxCombo = Math.max(S.maxCombo, S.combo);
       if (run && S.maxCombo > run.maxCombo) run.maxCombo = S.maxCombo;
@@ -808,6 +833,12 @@
   function cardWrong(i) {
     var task = S.task;
     var code = (task && task.code && D.codes[task.code]) ? task.code : 'wrong-spot';
+    if (S.sub.revealed) {
+      /* 정답 공개 뒤 다른 곳을 누른 것은 추가 벌점 없이 안내만 — 시도·오답 집계에 넣지 않는다 */
+      SFX.play('tick');
+      renderFeed('bad', '표시된 곳이 정답이에요 — 눌러서 확인하세요', (D.codes[code] || D.codes['wrong-spot']).note || '');
+      return;
+    }
     S.sub.wrongs++;
     S.sub.tried[i] = 1;
     S.stageStats.attempts++;
@@ -822,10 +853,7 @@
     var note = (D.codes[code] || D.codes['wrong-spot']).note || '';
     var failures = S.sub.wrongs + S.sub.timeouts;
     queueRetry(task);
-    if (S.sub.revealed) {
-      /* 공개 뒤 오답은 추가 벌점 없이 안내만 — 표시된 정답을 눌러 확인하게 */
-      renderFeed('bad', '표시된 곳이 정답이에요 — 눌러서 확인하세요', note);
-    } else if (failures >= 2) {
+    if (failures >= 2) {
       /* 2단계: 정답 공개 + 에너지/시간 비용 */
       S.sub.revealed = true;
       S.guideSpot = task.answer;
@@ -934,7 +962,7 @@
       rollbackRunMark();
       if (run) run.carry = carry;
       setTimeout(function () {
-        if (screen === 'play' && S === oldS) startStage(idx);
+        if (screen === 'play' && S === oldS) { if (paused) setPaused(false); startStage(idx); }
       }, 950);
     }
   }
@@ -960,7 +988,9 @@
     /* 60초 타임어택은 벽시계 60초 — 게임 dt 는 0.05 에서 잘려 프레임이 느린 기기에서는 60초가 그보다
        길어졌다. 실제 경과(performance.now)로 마감을 재고, 잠깐 멈춤·탭 전환 동안은 setPaused 가 미룬다. */
     if (mode === 'timeattack') {
-      if (S.taEnd) S.limitT = Math.min(60, Math.max(0, (performance.now() - S.taStart) / 1000));
+      /* 마감 시각(taEnd) 기준으로 남은 시간을 잰다 — 유예 동안은 0으로 잘리고, 일시정지는 taEnd 를 미루며,
+         오답(−3초)·힌트(−2초) 벌점은 taEnd 를 앞당겨 실제로 시계를 줄인다. */
+      if (S.taEnd) S.limitT = Math.min(60, Math.max(0, 60 - (S.taEnd - performance.now()) / 1000));
       /* 막판 10초는 배경음에 긴장 레이어, 5초부터 초읽기, 3초부터는 더 쨍하게 */
       if (SFX.tension) SFX.tension(S.limitT >= 50);
       var tsec = Math.ceil(60 - S.limitT);
@@ -1422,7 +1452,8 @@
     el.side_run.innerHTML =
       '<div class="pk-stat"><span>최고 콤보</span><b>' + S.maxCombo + '<small>연속</small></b></div>' +
       '<div class="pk-stat"><span>점수</span><b>' + S.score + '<small>점</small></b></div>' +
-      '<div class="pk-stat"><span>에너지</span><b>' + S.energy + '<small>/' + S.maxEnergy + '</small></b></div>';
+      /* 타임어택은 에너지를 쓰지 않는다(오답 −3초·−30점) — 쓰지 않는 하트 4/4 를 기록처럼 보여 주지 않는다 */
+      (mode === 'timeattack' ? '' : '<div class="pk-stat"><span>에너지</span><b>' + S.energy + '<small>/' + S.maxEnergy + '</small></b></div>');
     el.side_concept.innerHTML =
       '<div class="pk-f cur"><b>' + (isCamp ? curRule() : '문항마다 개념이 달라요') + '</b></div>' +
       '<div class="pk-f">' + (isCamp ? '도수 = 개수 · 상대도수 = 비율' : '세로축 0에서 시작 · 다각형 끝은 0') + '</div>';

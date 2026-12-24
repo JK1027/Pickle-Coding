@@ -240,7 +240,7 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 
 /* ------------------------------------------------------------- 조작 안내 */
 .controls{flex:0 0 auto;display:flex;flex-direction:column;gap:2px;padding-top:1px;margin:0 auto;width:100%}
-.pad-hint{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;font-size:12px;color:var(--pk-dim);height:16px}
+.pad-hint{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;font-size:12px;color:var(--pk-dim);min-height:16px;line-height:1.25}
 .pad-hint b{color:var(--pk-soft);font-weight:800}
 .pad-hint i{font-style:normal;color:#c3d2e2}
 .pad-hint kbd{font-family:var(--mono);font-size:12px;font-weight:800;background:#f4f9ff;border:1.5px solid var(--pk-line);border-radius:6px;padding:0 4px;color:var(--pk-soft)}
@@ -553,7 +553,7 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .hud-stage b{font-size:17px}
   .hud-stage span{font-size:13px}
   .prompt{font-size:16px;max-height:44px}
-  .pad-hint{font-size:12px;height:18px}
+  .pad-hint{font-size:12px;min-height:18px}
 }
 
 /* --------------------------------------------------- 모바일 (767px 이하) */
@@ -601,8 +601,8 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .cert-rows{grid-template-columns:1fr 1fr}
   .clear-actions{width:100%;flex-direction:column}
   .clear-actions .btn{width:100%}
-  .pad-hint{font-size:12px;height:14px;gap:4px}
-  .pad-hint kbd{font-size:8px}
+  .pad-hint{font-size:12px;min-height:14px;gap:4px}
+  .pad-hint kbd{font-size:11px}
   .chips{gap:5px;padding:4px 0 2px}
   .chip{padding:6px 8px;gap:5px;border-radius:12px;flex:1 1 40%}
   .chip b{width:17px;height:17px;font-size:12px;border-radius:6px}
@@ -617,7 +617,7 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 @media (max-width:380px){
   .hud .icon-btn{width:44px;height:44px}
   .score{font-size:12px}
-  .pad-hint{font-size:8.5px}
+  .pad-hint{font-size:12px;gap:4px}
 }
 @media (max-height:700px) and (min-width:561px){
   .screen[data-screen="play"] .hud{padding:4px 8px;margin-bottom:3px}
@@ -703,7 +703,7 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .prompt{font-size:13px;line-height:1.25;min-height:16px;max-height:32px}
   .timerbar{margin:1px auto 2px}
   .controls{padding-top:0}
-  .pad-hint{height:12px;font-size:8.5px;gap:4px}
+  .pad-hint{min-height:12px;font-size:12px;gap:4px}
   .pad-hint kbd{display:none}
   .stage-banner{padding:7px 14px}
   .stage-banner b{font-size:16px}

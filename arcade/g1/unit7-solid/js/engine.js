@@ -50,7 +50,7 @@
       : (level === 1 ? { name: '1단계', tag: '쉬움', note: '' } : { name: '2단계', tag: '도전', note: '' });
   }
   function timeK() { return level === 1 ? 1.5 : 1; }
-  function spinK() { return level === 1 ? 0.7 : 1; }
+  function spinK() { return 1; } /* 난이도와 무관하게 거의 한 바퀴를 돌려야 완성 */
   function totalRounds() { var n = 0; STAGES.forEach(function (s) { n += s.rounds.length; }); return n; }
   function diffNoteText() { return levelInfo().note; }
   /* 도움말 한 줄에는 지금 단계와 반대 단계를 같이 적어 차이를 바로 보이게 한다 */
@@ -335,8 +335,8 @@
 
   function spinPlaneId() { return (ST.round && ST.round.planes) ? ST.round.planes[ST.sel] : 'rect'; }
   function spinSolidKind() { var p = PLANES[spinPlaneId()]; return p ? p.solid : 'cylinder'; }
-  /* 한 바퀴(2π) 중 몇 바퀴를 문질러야 하는지 — 1단계는 70%만 돌려도 된다 */
-  function spinNeedOf(round) { return (round.spinNeed || 0.9) * Math.PI * 2 * spinK(); }
+  /* 한 바퀴(2π)의 98% 이상 문질러야 회전체 완성으로 판정한다 */
+  function spinNeedOf(round) { return Math.max(0.98, round.spinNeed || 0.98) * Math.PI * 2 * spinK(); }
 
   function buildScene(round) {
     sc.kind = round.mode === 'pour' ? round.vessel
@@ -974,7 +974,7 @@
           var gl2 = ghost.map(R.proj);
           ctx.save();
           ctx.setLineDash([4, 4]);
-          ctx.strokeStyle = 'rgba(150,140,120,.30)';
+          ctx.strokeStyle = 'rgba(150,140,120,0)'; /* 전개도 고스트 점선 제거 — 답 미리보기 방지 */
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(gl2[0].x, gl2[0].y);
@@ -1833,6 +1833,8 @@
     ST.ending = false;
     ST.lastAdvAt = now();
     ST.tries = 0; ST.ok = false; ST.sel = 0; ST.cupCount = 0;
+    if (r.cuts) r.cuts = shuffle(r.cuts);
+    if (r.planes) r.planes = shuffle(r.planes);
     sc.auto = null;
     ST.pieces = {};
     (r.pieces || []).forEach(function (p) { ST.pieces[p.type] = 0; });
@@ -1978,7 +1980,7 @@
     if (r.mode === 'spin') {
       r.prompt = '<b>' + (SOLID_NAME[r.solid] || '') + '</b> 주문 — 평면도형을 돌려 납품하라';
       r.label = SOLID_NAME[r.solid];
-      r.spinNeed = 0.85;
+      r.spinNeed = 0.98;
     } else if (r.mode === 'slice') {
       r.prompt = '단면 <b>' + (SHAPES[r.target] || {}).name + '</b> 주문 — 베어 납품하라';
       r.label = (SHAPES[r.target] || {}).name + ' 단면';
@@ -2207,22 +2209,22 @@
     spin: {
       tag: '🌀 회전체 스핀',
       desc: '평면도형 카드를 고르고 <b>좌우로 문질러</b> 한 바퀴 돌리면 회전체가 깎여 나옵니다.',
-      tip: '직사각형→원기둥 / 직각삼각형→원뿔 / 반원→구 / 직각사다리꼴→원뿔대'
+      tip: '축에 붙은 변이 회전축이 됩니다. 도형의 윤곽이 만드는 입체를 떠올려 보세요.'
     },
     slice: {
       tag: '✂️ 단면 슬라이스',
       desc: '완성된 입체를 <b>쓸어 베거나</b> 칼날 방향을 고른 뒤 [베기]를 누릅니다.',
-      tip: '축에 수직 = 원, 축을 포함 = 직사각형 · 이등변삼각형 · 사다리꼴'
+      tip: '칼날이 축과 이루는 각도를 먼저 정하고, 단면 모양을 예측해 보세요.'
     },
     pour: {
       tag: '💧 부피 붓기',
       desc: '화면을 <b>꾹 눌러</b> 물을 붓고, 목표 수위에서 [확인]을 누릅니다.',
-      tip: '원뿔 1 : 구 2 : 원기둥 3 — 같은 반지름, 원기둥 높이 = 지름'
+      tip: '같은 밑면·높이에서 뿔과 기둥의 부피 관계를 떠올려 보세요.'
     },
     net: {
       tag: '📐 전개도 조립',
       desc: '조각 카드의 <b>− / +</b>로 전개도를 완성하고 [전개도 접기]를 누릅니다.',
-      tip: '겉넓이 = 펼친 넓이 — 밑면 개수가 공식의 첫 항을 정합니다'
+      tip: '밑면이 몇 개인지부터 세어 보세요.'
     }
   };
   function renderSide() {
@@ -2266,7 +2268,7 @@
     else if (r && r.mode === 'pour') goal = '목표는 <b>' + esc(pourGoalName(r)) + '</b>.';
     else if (r && r.mode === 'net') goal = '이번엔 <b>' + esc(goalSolidName(r.solid)) + ' 전개도</b>를 접습니다.';
     $('side-mode').innerHTML = info.desc + (goal ? '<br>' + goal : '');
-    var tip = (r && (r.hint || r.fillNote)) ? (r.hint || r.fillNote) : info.tip;
+    var tip = (ST.tries > 0 && r && (r.hint || r.fillNote)) ? (r.hint || r.fillNote) : info.tip; /* 구체 힌트는 첫 오답 뒤에만 공개 */
     $('side-tip').innerHTML = '💡 ' + esc(tip);
   }
 
@@ -2293,7 +2295,7 @@
   }
   function popCombo(n) {
     var el = $('combo-pop');
-    el.textContent = (n >= 3 ? 'FEVER ×2 · 콤보 ×' + n : '콤보 ×' + n + '!');
+    el.textContent = (n >= 5 ? 'FEVER ×2 · 콤보 ×' + n : '콤보 ×' + n + '!');
     el.classList.remove('show');
     void el.offsetWidth;
     el.classList.add('show');
@@ -2321,8 +2323,8 @@
     ST.phase = 'judge';
     ST.lastAdvAt = now();   /* 결과가 뜬 직후의 Enter 연타로 배너를 건너뛰지 않게 */
     ST.ok = true;
-    var feverOn = ST.combo >= 3;
-    var mult = (1 + Math.min(4, Math.floor(ST.combo / 2))) * (feverOn ? 2 : 1);
+    var feverOn = ST.combo >= 5;
+    var mult = (1 + Math.min(3, Math.floor(ST.combo / 3))) * (feverOn ? 2 : 1);
     var base = BASE_PTS[r.mode] || 100;
     var speed = (ST.tries === 0 && ST.gMax > 0) ? Math.round(80 * clamp(ST.g / ST.gMax, 0, 1)) : 0;
     var gain = Math.round((base + speed) * mult);
@@ -2343,7 +2345,7 @@
     spawnParts(20, sc.ctr.x, sc.ctr.y, 'star', 230);
     bumpCombo();
     var wasFever = ST.fever;
-    setFever(ST.combo >= 3);
+    setFever(ST.combo >= 5);
     updateHud();
     var nx = ST.mode === 'lesson'
       ? '<button class="btn lime nx" data-act="next" type="button">다음 주문 → <span class="k">Enter</span></button>' : '';
@@ -2367,6 +2369,7 @@
     ST.ok = false;
     ST.tries++;
     registerMiss(opt.miss || (r && r.miss) || 'cut-direction');
+    ST.score = Math.max(0, ST.score - 30); /* 오답 비용 — 찍기 방지 */
     ST.combo = 0;
     setFever(false);
     A.wrong();
@@ -2384,8 +2387,11 @@
       later(function () { challengeEnd(false); }, 1900);
       return;
     }
-    setFeedback('<b>' + (opt.title || '다시 확인해요') + '</b><p>' + (opt.note || '') + '</p>' + retryBtn,
-      'bad', opt.diag || null);
+    /* 첫 오답은 개념 힌트만, 두 번째 오답부터 구체 해설 공개 */
+    var shownNote = ST.tries >= 2 ? (opt.note || '')
+      : '방향과 짝을 다시 떠올려 보세요. 한 번 더 틀리면 자세한 해설이 열립니다. (−30점)';
+    setFeedback('<b>' + (opt.title || '다시 확인해요') + '</b><p>' + shownNote + '</p>' + retryBtn,
+      'bad', ST.tries >= 2 ? (opt.diag || null) : null);
     if (ST.mode !== 'lesson') later(retryOrder, 1900);
   }
 
@@ -3473,6 +3479,14 @@
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === ' ') KEYS[e.key] = false;
     });
 
+    var fh = $('btn-formula-hint');
+    if (fh) fh.addEventListener('click', function () {
+      var st = $('stage'); if (!st) return;
+      var on = st.classList.toggle('formula-on');
+      fh.setAttribute('aria-expanded', on ? 'true' : 'false');
+      fh.textContent = on ? '💡 힌트·공식 숨기기' : '💡 힌트·공식 보기';
+      sizeCabinet();
+    });
     $('btn-start').addEventListener('click', function () { A.unlock(); startLesson(false); });
     $('btn-continue').addEventListener('click', function () { A.unlock(); startLesson(true); });
     $('btn-intro-go').addEventListener('click', beginStage);

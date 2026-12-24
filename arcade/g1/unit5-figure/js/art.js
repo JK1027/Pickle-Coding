@@ -664,7 +664,7 @@
     var known = nums.filter(function (v) { return v !== null; });
     var maxL = Math.max.apply(null, known.concat([1]));
     var scale = 1.55 / maxL;           /* 장면 단위 — 가장 긴 막대가 1.55 */
-    var thick = Math.max(10, G.R * 0.068);
+    var thick = Math.max(12, G.R * 0.068);
 
     /* 삼각형 꼭짓점 (성립할 때만) */
     var tri = null;
@@ -788,10 +788,10 @@
     ctx.lineTo(A.wx(G, cxR - 0.02), A.wy(G, midY));
     ctx.stroke();
     ctx.restore();
-    /* 도형 이름(△ABC·△DEF)은 꼭짓점 라벨이 대신한다 — 변·각을 가리키는 문제에서 글자가 겹치지 않게 */
+    /* 도형 이름(△ABC·△EDF)은 꼭짓점 라벨이 대신한다 — 변·각을 가리키는 문제에서 글자가 겹치지 않게 */
     if (pts.length) {
       var txt = pts.map(function (v) { return v; }).join(', ');
-      label(ctx, G, 0, 0.80, '주어진 길이 ' + txt, 'rgba(13,95,102,0.8)', Math.max(10, G.R * 0.06));
+      label(ctx, G, 0, 0.80, '주어진 길이 ' + txt, 'rgba(13,95,102,0.8)', Math.max(12, G.R * 0.06));
     }
     /* 표시된 부분이 합동을 말해 주는지(SSS·SAS·ASA) 아닌지(SSA·AAA)는 도형이 정한다. */
     var canSay = !(parts === 'SSA' || parts === 'AAA');
@@ -803,11 +803,39 @@
 
   function drawTriMarks(ctx, G, cx, cy, w, h, parts, mirror, demo) {
     var s = mirror ? -1 : 1;
+    /* AAA는 오른쪽을 실제로 작게 그려 '모양만 같음'을 눈으로 확인하게 한다.
+       SSA는 두 번째 꼭짓점 후보가 생기는 비율로 그린다(아래 점선 고스트). */
+    if (parts === 'AAA' && mirror) { w *= 0.66; h *= 0.66; }
+    if (parts === 'SSA') { w *= 1.18; h *= 0.72; }
     var v = [
       { x: cx - w / 2, y: cy - h / 2 },
       { x: cx + w / 2, y: cy - h / 2 },
       { x: cx + s * (w * 0.18), y: cy + h / 2 }
     ];
+    if (parts === 'SSA') {
+      /* ∠v0와 변 v0v1, 변 v1v2가 같아도 v2 후보는 광선 위에 둘 — 점선이 두 번째 삼각형 */
+      var dx0 = v[2].x - v[0].x, dy0 = v[2].y - v[0].y;
+      var len0 = Math.hypot(dx0, dy0) || 1;
+      var proj = ((v[1].x - v[0].x) * dx0 + (v[1].y - v[0].y) * dy0) / len0;
+      var altT = 2 * proj - len0;
+      if (altT > 0.08 && altT < len0 - 0.08) {
+        var alt = { x: v[0].x + dx0 / len0 * altT, y: v[0].y + dy0 / len0 * altT };
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = 'rgba(194,58,85,0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(A.wx(G, v[0].x), A.wy(G, v[0].y));
+        ctx.lineTo(A.wx(G, v[1].x), A.wy(G, v[1].y));
+        ctx.lineTo(A.wx(G, alt.x), A.wy(G, alt.y));
+        ctx.closePath(); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#c23a55';
+        ctx.beginPath(); ctx.arc(A.wx(G, alt.x), A.wy(G, alt.y), Math.max(3, G.R * 0.018), 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        label(ctx, G, alt.x, alt.y + 0.075, mirror ? 'F′' : 'C′', '#c23a55', Math.max(11, G.R * 0.058));
+      }
+    }
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(A.wx(G, v[0].x), A.wy(G, v[0].y));
@@ -878,8 +906,9 @@
       arcAt(v[0], v[1], v[2], 0.10); arcAt(v[1], v[0], v[2], 0.10); arcAt(v[2], v[0], v[1], 0.10);
     }
     /* 꼭짓점 이름 — '변 AB', '∠B'처럼 어느 꼭짓점을 말하는지 도형에서 바로 읽히게 */
-    var names = mirror ? ['D', 'E', 'F'] : ['A', 'B', 'C'];
-    var fs = Math.max(10, G.R * 0.062);
+    /* 오른쪽은 뒤집힌 그림이라 왼쪽 아래가 E, 오른쪽 아래가 D — 대응은 A↔E, B↔D, C↔F */
+    var names = mirror ? ['E', 'D', 'F'] : ['A', 'B', 'C'];
+    var fs = Math.max(12, G.R * 0.062);
     var off = 0.058;
     var at = [
       [v[0].x - off, v[0].y - off * 0.9],
@@ -934,8 +963,8 @@
     ctx.lineTo(rw / 2 - rh * 0.4, -rh * 0.16);
     ctx.stroke();
     ctx.restore();
-    label(ctx, G, -0.30, -0.52, '컴퍼스', 'rgba(13,95,102,0.85)', Math.max(10, G.R * 0.06));
-    label(ctx, G, 0.38, -0.42, '눈금 없는 자', 'rgba(13,95,102,0.85)', Math.max(10, G.R * 0.06));
+    label(ctx, G, -0.30, -0.52, '컴퍼스', 'rgba(13,95,102,0.85)', Math.max(12, G.R * 0.06));
+    label(ctx, G, 0.38, -0.42, '눈금 없는 자', 'rgba(13,95,102,0.85)', Math.max(12, G.R * 0.06));
   }
 
   /* ------------------------------------------------------------- 크리스탈 */
@@ -974,7 +1003,7 @@
   };
   /* 조준 빔 번짐 — 길이·두께가 정해지면 한 장 구워 두고 회전해 찍는다 */
   A.beamSprite = function (G) {
-    var len = Math.max(8, Math.ceil(G.R * 1.45)), lw = Math.max(10, G.R * 0.075);
+    var len = Math.max(8, Math.ceil(G.R * 1.45)), lw = Math.max(12, G.R * 0.075);
     var key = len + 'x' + Math.round(lw);
     if (A._beam && A._beam.key === key) return A._beam;
     var H = Math.ceil(lw * 2);

@@ -401,7 +401,7 @@
       /* 막대 */
       var bh = Math.max(0, (c / scaleMax) * areaH);
       if (c > 0) {
-        var bx = r.x + r.w * 0.07, bw = r.w * 0.86;
+        var bx = r.x, bw = r.w; /* 히스토그램 막대는 간격 없이 붙인다 */
         var by = r.y - bh;
         fillGradRRect(ctx, bx, by, bw, bh + 6, Math.min(8, bw * 0.25), [[0, '#7fd7ff'], [1, '#2f9fe0']], 'bar:blue');
         ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.5;
@@ -513,7 +513,7 @@
       L.chartX = chartX; L.chartY = chartY; L.chartW = chartW; L.chartH = chartH;
       L.baseY = chartY + chartH; L.maxV = maxV; L.minV = minV; L.stepV = step; L.labelH = labelH; L.footH = footH2;
       var n = values.length;
-      var slotW = chartW / n, bw = slotW;
+      var slotW = chartW / n, bw = card.barGap ? slotW * 0.68 : slotW; /* 반별 막대그래프는 간격, 히스토그램은 붙임 */
       L.bars = values.map(function (v, i) {
         var hh = ((v - minV) / (maxV - minV)) * chartH;
         return { x: chartX + i * slotW + (slotW - bw) / 2, y: L.baseY - hh, w: bw, h: hh, i: i, v: v };

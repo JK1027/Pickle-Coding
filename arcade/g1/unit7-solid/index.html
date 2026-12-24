@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#f6e7cf">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fff3c9'/%3E%3Cpath d='M7 11.5 L16 7 L25 11.5 V20.5 L16 25 L7 20.5 Z' fill='none' stroke='%230f9c86' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M7 11.5 L16 16 L25 11.5 M16 16 V25' fill='none' stroke='%230f9c86' stroke-width='1.4' opacity='.55'/%3E%3Ccircle cx='16' cy='16' r='2.2' fill='%23e0961a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../css/arcade.css?v=3">
-<link rel="stylesheet" href="./park.css?v=12">
-<link rel="stylesheet" href="./css/theme.css?v=30">
+<link rel="stylesheet" href="./park.css?v=13">
+<link rel="stylesheet" href="./css/theme.css?v=31">
 <style>
   /* ================= 세로 아케이드 캐비닛 셸 ================= */
   :root{--zgreen:#2f9fe0;--zpurple:#8f7be8;--zred:#e2576f}
@@ -35,7 +35,7 @@
 
   /* 타이틀 · 인트로 · 클리어 · 리포트 */
   .t-top{display:flex;justify-content:space-between;align-items:center;padding:14px 0 2px;gap:10px;width:100%;max-width:1120px;margin:0 auto}
-  .t-top .back{font-size:12.5px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:6px 12px;transition:.2s;text-decoration:none}
+  .t-top .back{display:inline-flex;align-items:center;min-height:44px;box-sizing:border-box;font-size:13px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:8px 14px;transition:.2s;text-decoration:none}
   .t-top .back:hover{color:var(--ink);border-color:rgba(90,169,240,.4)}
   .t-tools{display:flex;gap:8px}
 
@@ -54,7 +54,7 @@
     font:900 clamp(17px,5.2vw,26px)/1 var(--mono);color:#e08c00;text-shadow:0 2px 0 #fff,0 10px 22px rgba(224,140,0,.35);opacity:0;transition:.24s;white-space:nowrap}
   .combo-pop.show{opacity:1;transform:translate(-50%,0) scale(1)}
   .toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,10px);z-index:110;
-    background:#22314a;color:#fff;font-size:12.5px;font-weight:700;padding:9px 15px;border-radius:999px;opacity:0;transition:.22s;pointer-events:none;white-space:nowrap}
+    background:#22314a;color:#fff;font-size:13px;font-weight:700;padding:9px 15px;border-radius:999px;opacity:0;transition:.22s;pointer-events:none;white-space:nowrap}
   .toast.show{opacity:1;transform:translate(-50%,0)}
 
   /* ============================================ 반응형 — 와이드 캔버스
@@ -77,22 +77,31 @@
     .screen[data-screen="play"] .stage>.cabinet{grid-area:2/1/3/2;width:100%;height:100%;min-height:0;justify-self:stretch}
     .screen[data-screen="play"] .stage>.controls{grid-area:3/1/4/2;justify-self:center}
   }
+  /* PC 공식·힌트 패널은 기본 숨김 — 정답(공식·단면 규칙·지금 주문 팁)이 플레이 중
+     상시 노출되지 않게, 힌트 버튼(#btn-formula-hint)으로 열 때만 3단으로 펼친다.
+     여닫기 로직은 엔진 담당: #stage(또는 body)에 .formula-on 토글 +
+     버튼 aria-expanded 갱신 + sizeCabinet() 재호출(캔버스 폭이 바뀐다). */
+  .formula-hint{display:none}
   @media (min-width:1360px){
     body.playing .app{max-width:1820px}
-    .screen[data-screen="play"] .stage{
+    .screen[data-screen="play"] .stage{position:relative}
+    .formula-hint{display:inline-flex;position:absolute;top:2px;right:2px;z-index:30}
+    .screen[data-screen="play"] .stage.formula-on,
+    body.formula-on .screen[data-screen="play"] .stage{
       grid-template-columns:minmax(180px,224px) minmax(0,1fr) minmax(180px,224px);
       column-gap:clamp(10px,1.4vw,24px);
     }
-    .screen[data-screen="play"] .stage>.play-head{grid-area:1/2/2/3}
-    .screen[data-screen="play"] .stage>.cabinet{grid-area:2/2/3/3}
-    .screen[data-screen="play"] .stage>.controls{grid-area:3/2/4/3}
-    .side{display:flex;flex-direction:column;justify-content:center;gap:9px;height:100%;min-height:0;width:100%;justify-self:stretch;overflow:hidden}
+    .stage.formula-on>.play-head,body.formula-on .stage>.play-head{grid-area:1/2/2/3}
+    .stage.formula-on>.cabinet,body.formula-on .stage>.cabinet{grid-area:2/2/3/3}
+    .stage.formula-on>.controls,body.formula-on .stage>.controls{grid-area:3/2/4/3}
+    .stage.formula-on .side,body.formula-on .side{display:flex;flex-direction:column;justify-content:center;gap:9px;height:100%;min-height:0;width:100%;justify-self:stretch;overflow-y:auto;scrollbar-width:thin}
     .side-l{grid-area:1/1/4/2}
     .side-r{grid-area:1/3/4/4}
   }
   /* 와이드 PC — 사이드 카드를 244px로 넓혀 글자를 키워도 캔버스(≤1120)는 그대로 */
   @media (min-width:1500px){
-    .screen[data-screen="play"] .stage{
+    .screen[data-screen="play"] .stage.formula-on,
+    body.formula-on .screen[data-screen="play"] .stage{
       grid-template-columns:minmax(200px,244px) minmax(0,1fr) minmax(200px,244px);
     }
   }
@@ -116,22 +125,22 @@
     .hud{width:100% !important; max-width:100%; margin:4px 0 4px}
     .prompt{font-size:12.5px;min-height:0;max-height:40px}
     .workbar{height:13px}
-    .cut-row{height:38px}
-    .cut-btn{font-size:10.5px;border-radius:11px;gap:0;padding:0 2px}
+    .cut-row{height:44px}
+    .cut-btn{font-size:12px;border-radius:11px;gap:0;padding:0 2px}
     .cut-btn .num{display:none}
-    .spin-row{height:36px}
-    .spin-card{font-size:10.5px;border-radius:11px;gap:3px;padding:0 2px}
+    .spin-row{height:44px}
+    .spin-card{font-size:12px;border-radius:11px;gap:3px;padding:0 2px}
     .piece-row{gap:4px}
-    .piece{padding:4px 5px;min-height:32px;border-radius:9px}
-    .piece .pc-lb{font-size:9.5px}
-    .area-row{height:32px}
-    .area-chip{font-size:11px;height:30px}
+    .piece{padding:4px 5px;min-height:44px;border-radius:9px}
+    .piece .pc-lb{font-size:12px}
+    .area-row{height:44px}
+    .area-chip{font-size:12px;height:44px}
     .btn.big{min-height:44px;font-size:14px}
     .pour-row{height:44px;gap:4px}
-    .pour-row .btn{font-size:11.5px;padding:0 3px}
+    .pour-row .btn{font-size:12px;padding:0 3px}
     .pour-row .btn small{display:none}
-    .spin-tip{font-size:10px;height:14px}
-    .swipe-hint{bottom:calc(27% + 6px);font-size:10px;padding:3px 9px}
+    .spin-tip{font-size:12px;height:18px}
+    .swipe-hint{bottom:calc(27% + 6px);font-size:12px;padding:4px 10px}
   }
 </style>
 </head>
@@ -144,8 +153,8 @@
     <div class="t-top">
       <a class="back" href="../">← 아케이드</a>
       <div class="t-tools">
-        <button class="icon-btn" id="btn-sound" aria-label="소리 켜고 끄기">🔊</button>
-        <button class="icon-btn" id="btn-how" aria-label="조작 도움말">?</button>
+        <button class="icon-btn" id="btn-sound" type="button" aria-label="소리 켜고 끄기">🔊</button>
+        <button class="icon-btn" id="btn-how" type="button" aria-label="조작 도움말" aria-haspopup="dialog">?</button>
       </div>
     </div>
     <div class="t-main">
@@ -189,7 +198,7 @@
         <button class="btn ghost small" id="btn-intro-back" type="button">← 나가기</button>
         <span class="istep" id="intro-step">1 / 6</span>
       </div>
-      <div class="intro-dots" id="intro-dots"></div>
+      <div class="intro-dots" id="intro-dots" aria-hidden="true"></div>
       <div class="intro-badge" id="intro-badge">①</div>
       <h2 id="intro-name">튜토리얼</h2>
       <p class="intro-concept" id="intro-concept"></p>
@@ -205,21 +214,21 @@
   <!-- ============================================================= PLAY -->
   <section class="screen" data-screen="play">
     <div class="hud" id="hud">
-      <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
-      <button class="icon-btn" id="btn-guide" aria-label="조작·공식 가이드">?</button>
+      <button class="icon-btn" id="btn-home" type="button" aria-label="일시정지">✕</button>
+      <button class="icon-btn" id="btn-guide" type="button" aria-label="조작·공식 가이드" aria-haspopup="dialog">?</button>
       <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">튜토리얼</span><i class="hud-lv lv1" id="hud-lv" title="1단계(쉬움)">1단계</i></div>
       <span class="combo-chip" id="combo-chip">콤보 <b>×0</b></span>
       <span class="fever-badge" id="fever-badge">FEVER ×2</span>
       <span class="hud-prog" id="hud-prog">1/30</span>
       <span class="hud-extra" id="hud-extra"></span>
-      <span class="score" id="hud-score">0</span>
-      <button class="icon-btn" id="btn-sound2" aria-label="소리">🔊</button>
+      <span class="score" id="hud-score" aria-label="점수">0</span>
+      <button class="icon-btn" id="btn-sound2" type="button" aria-label="소리 켜고 끄기">🔊</button>
     </div>
 
-    <div class="stage">
+    <div class="stage" id="stage">
       <div class="play-head" id="play-head">
         <p class="prompt" id="prompt" aria-live="polite"></p>
-        <div class="workbar" id="timerbar">
+        <div class="workbar" id="timerbar" aria-hidden="true">
           <span class="wb-lb">작업</span>
           <div class="wb-track"><i id="timerfill"></i></div>
           <span class="wb-num" id="timer-num">—</span>
@@ -234,13 +243,13 @@
             <canvas id="cv-target" width="112" height="112"></canvas>
             <span class="nm" id="tc-name">원기둥</span>
           </div>
-          <div class="meter" id="cup-meter">
+          <div class="meter" id="cup-meter" aria-label="부은 양">
             <span class="mm-lb">부은 양</span>
             <div class="mm-bar"><i id="cup-fill"></i></div>
             <b id="cup-val">0컵</b>
           </div>
-          <div class="swipe-hint" id="swipe-hint"><i>✋</i><em>도형을 좌우로 문질러 돌려라</em></div>
-          <div class="feed" id="feedback" style="visibility:hidden">
+          <div class="swipe-hint" id="swipe-hint" aria-hidden="true"><i>✋</i><em>도형을 좌우로 문질러 돌려라</em></div>
+          <div class="feed" id="feedback" style="visibility:hidden" role="status" aria-live="polite">
             <div class="fb-in">
               <canvas class="fb-diag" id="cv-diag" width="2" height="2"></canvas>
               <div class="fb-body" id="fb-body"></div>
@@ -251,8 +260,11 @@
 
       <div class="controls" id="controls"></div>
 
+      <!-- PC 전용: 공식·힌트 패널 여닫기 (기본 숨김, 엔진이 .formula-on 토글) -->
+      <button class="formula-hint" id="btn-formula-hint" type="button" aria-expanded="false" aria-controls="side-formula side-guide">💡 힌트·공식 보기</button>
+
       <!-- ============================================== PC 3단 콘솔 · 좌측 -->
-      <aside class="side side-l" aria-hidden="true">
+      <aside class="side side-l" id="side-formula" aria-label="입체도형 공식과 기록">
         <section class="scard">
           <h4><span class="sct">📖 입체도형 핵심 공식</span><span class="scs">7단원</span></h4>
           <div class="srule">
@@ -292,7 +304,7 @@
       </aside>
 
       <!-- ============================================== PC 3단 콘솔 · 우측 -->
-      <aside class="side side-r" aria-hidden="true">
+      <aside class="side side-r" id="side-guide" aria-label="조작 가이드와 지금 주문 안내">
         <section class="scard">
           <h4><span class="sct">✂️ 공방 조작 가이드</span></h4>
           <ul class="skey">
@@ -349,9 +361,9 @@
 </div>
 
 <!-- ============================================================== HELP -->
-<div class="help" id="help">
+<div class="help" id="help" role="dialog" aria-modal="true" aria-labelledby="help-title">
   <div class="help-card">
-    <h3>조작 한눈에</h3>
+    <h3 id="help-title">조작 한눈에</h3>
     <p class="sub">벨트 위 주문 카드가 다음 주문입니다. 손가락 하나로 전부 됩니다.</p>
     <div class="help-row"><span>평면도형을 돌려 회전체 만들기</span><kbd>도형 위를 좌우로 문지르기</kbd></div>
     <div class="help-row"><span>돌릴 도형 고르기</span><kbd>도형 카드 탭 · 1 2 3</kbd></div>
@@ -376,7 +388,7 @@
 </div>
 
 <!-- ============================================================= PAUSE -->
-<div class="pause" id="pause-ov" aria-hidden="true">
+<div class="pause" id="pause-ov" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="pause-title">
   <div class="pause-card">
     <p class="pause-kicker">일시정지</p>
     <h3 id="pause-title">① 튜토리얼 · 공방 오픈</h3>
@@ -384,7 +396,7 @@
     <div class="pause-stats" id="pause-stats"></div>
     <div class="pause-acts">
       <button class="btn lime xl" id="btn-resume" type="button">계속하기</button>
-      <button class="btn" id="btn-pause-guide" type="button">조작·공식 가이드</button>
+      <button class="btn" id="btn-pause-guide" type="button" aria-haspopup="dialog">조작·공식 가이드</button>
       <button class="btn" id="btn-restart" type="button">이 스테이지 처음부터</button>
       <button class="btn ghost" id="btn-quit" type="button">나가기</button>
     </div>
@@ -392,15 +404,15 @@
   </div>
 </div>
 
-<div class="combo-pop" id="combo-pop"></div>
-<div class="toast" id="toast"></div>
+<div class="combo-pop" id="combo-pop" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>window.__errs=[];addEventListener('error',function(e){window.__errs.push((e.message||'')+' @'+(e.filename||'')+':'+(e.lineno||''))});addEventListener('unhandledrejection',function(e){window.__errs.push('rejection '+e.reason)});</script>
 <script src="../../js/save.js?v=2"></script>
 <script src="../../js/report.js?v=6"></script>
-<script src="./js/data.js?v=9"></script>
-<script src="./js/render3d.js?v=5"></script>
-<script src="./js/audio.js?v=8"></script>
-<script src="./js/engine.js?v=99"></script>
+<script src="./js/data.js?v=10"></script>
+<script src="./js/render3d.js?v=6"></script>
+<script src="./js/audio.js?v=9"></script>
+<script src="./js/engine.js?v=100"></script>
 </body>
 </html>

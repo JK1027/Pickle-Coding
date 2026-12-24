@@ -375,21 +375,54 @@
     return all;
   }
 
+  function shuffledIdx(n) {
+    var a = [];
+    for (var i = 0; i < n; i++) a.push(i);
+    for (var k = n - 1; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)); var t = a[k]; a[k] = a[j]; a[j] = t; }
+    return a;
+  }
+  /* 출제: 풀 전체를 섞은 가방에서 중복 없이 뽑아 50문항이 골고루 나오게 하고,
+     틀린 오개념은 몇 문항 뒤 변형 문항으로 다시 묻는다(재출제 큐). */
   function pickQuest(preferDeg) {
     var pool = questPool();
-    var q = null, guard = 0;
-    do {
-      q = pool[S.questIdx % pool.length];
-      S.questIdx++;
-      guard++;
-      if (!preferDeg) break;
-    } while (guard < pool.length && (!(/중심각/.test(q.q) && /\d+\s*°/.test(q.q)) || q.code === S.lastCode));
-    if (q.code === S.lastCode && pool.length > 1) {
-      var alt = pool[S.questIdx % pool.length];
-      if (alt.code !== q.code) { q = alt; S.questIdx++; }
+    S.questCount = (S.questCount || 0) + 1;
+    if (S.retryQueue && S.retryQueue.length && S.retryQueue[0].at <= S.questCount) {
+      var rq = S.retryQueue.shift();
+      var cands = pool.filter(function (q) { return q.code === rq.code && q.q !== rq.q; });
+      if (cands.length) { var picked = pick(cands); S.lastCode = picked.code; return picked; }
+    }
+    if (!S.questBag || !S.questBag.length || S.questBagPool !== pool.length) {
+      S.questBag = shuffledIdx(pool.length);
+      S.questBagPool = pool.length;
+    }
+    var q = null;
+    if (preferDeg) {
+      for (var i = 0; i < S.questBag.length; i++) {
+        var cand = pool[S.questBag[i]];
+        if (/중심각/.test(cand.q) && /\d+\s*°/.test(cand.q) && cand.code !== S.lastCode) {
+          q = cand; S.questBag.splice(i, 1); break;
+        }
+      }
+    }
+    if (!q) {
+      /* 직전과 같은 오개념이 연속되지 않게 가방 안에서 자리를 바꾼다 */
+      if (S.questBag.length > 1 && pool[S.questBag[0]].code === S.lastCode) {
+        for (var k2 = 1; k2 < S.questBag.length; k2++) {
+          if (pool[S.questBag[k2]].code !== S.lastCode) {
+            var tmp = S.questBag[0]; S.questBag[0] = S.questBag[k2]; S.questBag[k2] = tmp; break;
+          }
+        }
+      }
+      q = pool[S.questBag.shift()];
     }
     S.lastCode = q.code;
     return q;
+  }
+  function queueRetry(quest) {
+    if (!S || !quest || !quest.code) return;
+    S.retryQueue = S.retryQueue || [];
+    if (S.retryQueue.some(function (r) { return r.code === quest.code; })) return;
+    S.retryQueue.push({ code: quest.code, q: quest.q, at: (S.questCount || 0) + 3 });
   }
   /* 감시탑의 중심각 — 문제에 나온 중심각을 그대로 쓴다(문제와 탑이 같은 각도) */
   function degreeFromQuest(q) {
@@ -441,7 +474,7 @@
       timers: [],
       boss: null,
       spawnT: 1.8, prodT: 0, nodeT: 0, surge: 0,
-      questIdx: 0, lastCode: '',
+      questIdx: 0, lastCode: '', questBag: null, questBagPool: 0, questCount: 0, retryQueue: [], repairs: 0, hintUsed: 0,
       stageStats: { attempts: 0, correct: 0, firstTry: 0, total: 0 },
       flash: 0, flashColor: '#ffd166',
       hpFx: 0
@@ -454,6 +487,7 @@
     el.timerbar.classList.remove('on');
     el.mission.classList.remove('on');
     el.m_fb.className = 'm-fb'; el.m_fb.innerHTML = '';
+    var sf = document.getElementById('side-formula'); if (sf) sf.removeAttribute('open');
     // 재료 지급: 시작 시 살짝
     navAt = performance.now();
     if (mode === 'campaign') {
@@ -523,6 +557,74 @@
     setPrompt();
   }
 
+
+  /* 도형 직접 조작 — 미션 카드 안에서 변 수/중심각을 바꿔 보며 세어 보는 조작판.
+     계산 결과(대각선 수·각도 값 등 정답)는 표시하지 않는다. 제출 판정과 무관한 탐색 도구. */
+  function renderFigure(m) {
+    var old = document.getElementById('m-fig');
+    if (old) old.remove();
+    var box = document.createElement('div');
+    box.id = 'm-fig';
+    box.style.cssText = 'display:flex;align-items:center;gap:8px;justify-content:center;margin:6px 0;';
+    var isSector = m.kind === 'tower' || /부채꼴|중심각|호의/.test(m.quest.q);
+    var state = { n: 5, deg: 90, diag: false };
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('width', '96'); svg.setAttribute('height', '96');
+    svg.setAttribute('viewBox', '0 0 96 96');
+    svg.style.cssText = 'background:rgba(255,255,255,.55);border-radius:10px;flex:none;';
+    function draw() {
+      var h = '';
+      if (isSector) {
+        var a0 = -90, a1 = a0 + state.deg;
+        var x1 = 48 + 38 * Math.cos(a0 * Math.PI / 180), y1 = 48 + 38 * Math.sin(a0 * Math.PI / 180);
+        var x2 = 48 + 38 * Math.cos(a1 * Math.PI / 180), y2 = 48 + 38 * Math.sin(a1 * Math.PI / 180);
+        h = '<circle cx="48" cy="48" r="38" fill="none" stroke="#b9c6d8" stroke-width="1.5"/>' +
+          '<path d="M48 48 L' + x1 + ' ' + y1 + ' A38 38 0 0 ' + (state.deg > 180 ? 1 : 0) + ' ' + x2 + ' ' + y2 + ' Z" fill="rgba(255,197,61,.45)" stroke="#c48d00" stroke-width="2"/>' +
+          '<circle cx="48" cy="48" r="2.5" fill="#c48d00"/>';
+      } else {
+        var pts = [];
+        for (var i = 0; i < state.n; i++) {
+          var a = -Math.PI / 2 + i * 2 * Math.PI / state.n;
+          pts.push([48 + 38 * Math.cos(a), 48 + 38 * Math.sin(a)]);
+        }
+        if (state.diag) {
+          for (var i2 = 0; i2 < state.n; i2++) for (var j = i2 + 2; j < state.n; j++) {
+            if (i2 === 0 && j === state.n - 1) continue;
+            h += '<line x1="' + pts[i2][0] + '" y1="' + pts[i2][1] + '" x2="' + pts[j][0] + '" y2="' + pts[j][1] + '" stroke="#57c9f5" stroke-width="1.2"/>';
+          }
+        }
+        h += '<polygon points="' + pts.map(function (pt) { return pt[0] + ',' + pt[1]; }).join(' ') + '" fill="rgba(143,224,176,.35)" stroke="#2f9e63" stroke-width="2"/>';
+        pts.forEach(function (pt) { h += '<circle cx="' + pt[0] + '" cy="' + pt[1] + '" r="2.5" fill="#2f9e63"/>'; });
+      }
+      svg.innerHTML = h;
+      label.textContent = isSector ? ('중심각 ' + state.deg + '°') : (state.n + '각형');
+    }
+    var label = document.createElement('span');
+    label.style.cssText = 'font-size:12px;font-weight:700;min-width:64px;text-align:center;';
+    function mkBtn(txt, fn) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = txt;
+      b.style.cssText = 'min-width:44px;min-height:44px;border-radius:10px;border:1px solid #c9d4e4;background:#fff;font-size:15px;font-weight:800;cursor:pointer;';
+      b.addEventListener('click', function (e) { e.stopPropagation(); fn(); draw(); });
+      b.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+      return b;
+    }
+    var minus = mkBtn('−', function () { if (isSector) state.deg = Math.max(30, state.deg - 15); else state.n = Math.max(3, state.n - 1); });
+    var plus = mkBtn('+', function () { if (isSector) state.deg = Math.min(330, state.deg + 15); else state.n = Math.min(10, state.n + 1); });
+    box.appendChild(minus); box.appendChild(svg); box.appendChild(plus);
+    var side = document.createElement('div');
+    side.style.cssText = 'display:flex;flex-direction:column;gap:4px;align-items:center;';
+    side.appendChild(label);
+    if (!isSector) {
+      var db = mkBtn('대각선', function () { state.diag = !state.diag; });
+      db.style.fontSize = '12px';
+      side.appendChild(db);
+    }
+    box.appendChild(side);
+    el.m_q.parentNode.insertBefore(box, el.m_opts);
+    draw();
+  }
+
   function renderMission() {
     var m = S.mission; if (!m) return;
     var plot = m.plot >= 0 ? S.plots[m.plot] : null;
@@ -534,12 +636,14 @@
     el.m_tag.textContent = tag;
     el.m_code.textContent = '';
     el.m_q.textContent = m.quest.q;
+    renderFigure(m);
     el.m_opts.innerHTML = '';
     el.m_opts.style.pointerEvents = '';
     m.order.forEach(function (orig, di) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'm-opt';
+      b.style.minHeight = '44px';
       b.innerHTML = '<i>' + (di + 1) + '</i><span>' + esc(m.quest.o[orig]) + '</span>';
       /* 터지는 즉시 반응 — pointerdown에서 먼저 처리하고 click은 예비로 */
       b.addEventListener('pointerdown', function (e) {
@@ -599,7 +703,7 @@
       S.maxCombo = Math.max(S.maxCombo, S.combo);
       if (S.combo > 0 && S.combo % 3 === 0) triggerFever();
       var mult = (1 + Math.min(S.combo, 6) * 0.2) * (S.feverT > 0 ? 2 : 1);
-      addScore(Math.round(100 * mult), null);
+      addScore(Math.round((m.wrongCount > 0 ? 50 : 100) * mult), null);
       SFX.play('correct', { combo: S.combo });
       if (S.combo > 0 && S.combo % 5 === 0) SFX.play('milestone', { combo: S.combo });
       showFb(true, m.quest);
@@ -608,15 +712,26 @@
       later(1.8, function () { if (S && S.mission === m) closeMission(true); });
     } else {
       m.wrongCount++;
-      m.locked = true;
       S.stageStats.misses = S.stageStats.misses || {};
       run.misses[m.quest.code] = (run.misses[m.quest.code] || 0) + 1;
+      queueRetry(m.quest);
       S.combo = 0;
       if (btn) { btn.classList.add('bad'); btn.disabled = true; }
-      m.order.forEach(function (o, k) { if (o === m.quest.a && el.m_opts.children[k]) el.m_opts.children[k].classList.add('good'); });
-      lockOptions();
       SFX.play('wrong');
       S.flash = 0.25; S.flashColor = '#ff8fa3'; view.shake = 7;
+      if (m.wrongCount < 2) {
+        /* 1차 오답: 정답을 공개하지 않고 오개념 힌트만 주고 다시 고르게 한다 */
+        var code1 = D.codes[m.quest.code];
+        el.m_fb.className = 'm-fb on';
+        el.m_fb.innerHTML = '<b>힌트</b> ' + esc(code1 ? code1.note : '한 번 더 생각해 보세요.') + ' <b>다시 골라 보세요.</b>';
+        m.locked = false;
+        syncHud(); syncSide();
+        return;
+      }
+      /* 2차 오답: 정답·해설 공개 후 실패 처리 */
+      m.locked = true;
+      m.order.forEach(function (o, k) { if (o === m.quest.a && el.m_opts.children[k]) el.m_opts.children[k].classList.add('good'); });
+      lockOptions();
       showFb(false, m.quest);
       syncHud(); syncSide();
       m.result = false;
@@ -762,6 +877,7 @@
     burst(bx, by, 30, ['#ffd166', '#fff', '#c58bff'], 1.7);
     addText(bx, by - view.u * 0.2, '-' + (S.mode === 'campaign' ? 1 : 1), '#b33049', 15);
     addScore(220, null);
+    if (S.boss.hp > 0) spawnSlime(true); /* 맞을 때마다 호위 슬라임 소환 */
     if (S.boss.hp <= 0) {
       S.boss.dead = true;
       S.boss.dying = true;   /* 폭발을 잠깐 보여 준 뒤 클리어 — checkGoal의 즉시 클리어를 막는다 */
@@ -784,7 +900,7 @@
     /* 넓은 화면(1280·1920·768)은 보스가 등장 자리에서 바로 공격 반경 안이라, 첫 질문을
        보기도 전에 하트가 깎였다. 첫 공격까지 한 박자(3.6·2.8초)를 두고, 질문은 askT로
        예약해 다른 미션이 열려 있으면 닫힌 뒤 반드시 이어서 묻는다. */
-    S.boss = { on: true, hp: g.boss || 3, maxHp: g.boss || 3, x: view.cx, y: view.cy - view.ry * 0.62, flash: 0, atk: level === 1 ? 3.6 : 2.8, askT: 1.1, t: 0, dying: false };
+    S.boss = { on: true, hp: g.boss || 3, maxHp: g.boss || 3, x: view.cx, y: view.cy - view.ry * 0.62, flash: 0, atk: level === 1 ? 3.6 : 2.8, askT: 1.1, t: 0, dying: false, patternT: 6, dashT: 0, teleT: 0 };
     el.boss_tag.classList.add('on');
     el.boss_hp.textContent = hearts(S.boss.hp, '♥');
     /* 등장 문구는 킹이 멈출 자리 바로 아래에 — 스프라이트 얼굴을 가리지 않게 */
@@ -880,18 +996,19 @@
   function spawnEvery() {
     if (mode === 'campaign') return curStage().spawn;
     if (mode === 'timeattack') return level === 1 ? 3.2 : 2.4;
-    return Math.max(level === 1 ? 2.2 : 1.6, (level === 1 ? 4.0 : 3.2) - S.t / 25);
+    return Math.max(level === 1 ? 2.4 : 1.9, (level === 1 ? 4.0 : 3.2) - Math.min(S.t, 240) / 40);
   }
   function spawnSlime(forced) {
     var a = rnd(0, Math.PI * 2);
     var r = 1.06;
     var stageN = mode === 'campaign' ? S.stageIdx : 2;
     var hp = level === 1 ? 2 : 2 + (stageN >= 3 ? 1 : 0);
+    if (mode === 'endless') hp += Math.min(2, Math.floor(S.t / 90)); /* 후반 HP 상한 +2 — 붕괴 방지 */
     S.slimes.push({
       x: view.cx + Math.cos(a) * view.rx * r,
       y: view.cy + Math.sin(a) * view.ry * r,
       hp: hp, maxHp: hp, t: rnd(0, 6),
-      spd: view.u * rnd(0.085, 0.135) * (1 + stageN * 0.06) * (level === 1 ? 0.76 : 1),
+      spd: view.u * rnd(0.085, 0.135) * (1 + stageN * 0.06) * (level === 1 ? 0.76 : 1) * (mode === 'endless' ? Math.min(1.35, 1 + S.t / 600) : 1),
       hurt: 0, scale: rnd(0.85, 1.15), wob: rnd(0, 6), big: forced ? 1.05 : 1
     });
     if (!forced) SFX.play('slime', { delay: rnd(0, 0.2) });
@@ -923,11 +1040,21 @@
     addText(view.cx, view.cy - view.u * 0.1, '쉘터 −1', '#b33049', 14);
     if (S.hp <= 0) {
       if (mode === 'endless') { endRun(); return; }
-      // 교실 모드 — 멈추지 않는다: 긴급 수리
-      S.hp = 3;
-      S.score = Math.max(0, S.score - 100);
+      // 긴급 수리 — 무제한이 아니라 횟수마다 비싸지고, 3회를 넘기면 스테이지 재시작(실패)
+      S.repairs = (S.repairs || 0) + 1;
+      if (S.repairs > 3) {
+        toast('쉘터가 무너졌어요 — 스테이지를 처음부터 다시 시작해요');
+        S.slimes = [];
+        later(1.2, function () { restartStage(); });
+        syncHud();
+        return;
+      }
+      var repairCost = 100 * S.repairs;
+      S.hp = S.repairs >= 3 ? 2 : 3;
+      S.score = Math.max(0, S.score - repairCost);
+      S.combo = 0;
       S.slimes = [];
-      toast('긴급 수리! 쉘터가 다시 섰어요 (−100점)');
+      toast('긴급 수리 ' + S.repairs + '/3! 쉘터가 다시 섰어요 (−' + repairCost + '점)');
       ringFx(view.cx, view.cy, view.u * 0.1, view.u * 0.6, '#8fd8ff');
     }
     syncHud();
@@ -1088,7 +1215,7 @@
     if (S.spawnT <= 0) {
       S.spawnT = every * rnd(0.85, 1.15);
       if (S.slimes.length < 16) spawnSlime(false);
-      if (mode === 'endless' && S.t > 30 && Math.random() < 0.4) spawnSlime(false);
+      if (mode === 'endless' && S.t > 45 && S.t < 240 && S.slimes.length < 12 && Math.random() < 0.25) spawnSlime(false);
     }
     var platR = view.u * 0.56;
     /* 쉘터 바닥은 눌린 정다각형(가로 0.60u · 세로 0.60u×sq) — 판정도 같은 타원으로 맞춰
@@ -1110,21 +1237,26 @@
         if (S.phase === 'clear') return;   /* 시간 초과·무한 모드 종료 — 같은 프레임에 두 번 판정하지 않는다 */
         continue;
       }
-      // 방어 사격
-      for (var r = 0; r < S.plots.length; r++) {
-        var rm = S.plots[r];
-        if (!rm.built || rm.kind !== 'room') continue;
-        if (Math.hypot(rm.x - sl.x, rm.y - sl.y) < view.u * 0.62) {
-          rm.cd -= dt;
-          if (rm.cd <= 0) {
-            rm.cd = 1.25 - rm.level * 0.25;
-            S.beams.push({ a: { x: rm.x, y: rm.y - view.u * 0.06 }, b: { x: sl.x, y: sl.y }, life: 0.16, max: 0.16, color: '#7fd8ff' });
-            sl.hp -= 1; sl.hurt = 1;
-            SFX.play('bolt');
-            if (sl.hp <= 0) { killSlime(s); break; }
-          }
-        }
+    }
+    // 방 방어 사격 — 쿨다운은 방마다 프레임당 한 번만 줄인다.
+    // (예전엔 슬라임 루프 안에서 줄여, 사거리 안 슬라임 수만큼 연사가 빨라졌다)
+    for (var r = 0; r < S.plots.length; r++) {
+      var rm = S.plots[r];
+      if (!rm.built || rm.kind !== 'room') continue;
+      rm.cd -= dt;
+      if (rm.cd > 0) continue;
+      var bestSi = -1, bestD = view.u * 0.62;
+      for (var si2 = 0; si2 < S.slimes.length; si2++) {
+        var dd2 = Math.hypot(rm.x - S.slimes[si2].x, rm.y - S.slimes[si2].y);
+        if (dd2 < bestD) { bestD = dd2; bestSi = si2; }
       }
+      if (bestSi < 0) { rm.cd = 0; continue; }
+      rm.cd = Math.max(0.45, 1.25 - rm.level * 0.25);
+      var tsl = S.slimes[bestSi];
+      S.beams.push({ a: { x: rm.x, y: rm.y - view.u * 0.06 }, b: { x: tsl.x, y: tsl.y }, life: 0.16, max: 0.16, color: '#7fd8ff' });
+      tsl.hp -= 1; tsl.hurt = 1;
+      SFX.play('bolt');
+      if (tsl.hp <= 0) killSlime(bestSi);
     }
     // 감시탑 탐조등
     for (var t = 0; t < S.plots.length; t++) {
@@ -1161,6 +1293,19 @@
       if (b.flash > 0) b.flash -= dtReal * 2;
       var bd = Math.hypot(b.x - view.cx, b.y - view.cy);
       var bs = view.u * 0.085;
+      /* 보스 패턴: 예고(깜빡임) → 돌진 + 슬라임 소환. 질문 중에는 멈춘다 */
+      if (!S.mission) {
+        b.patternT -= dt;
+        if (b.patternT <= 0.8 && b.patternT > 0) { b.teleT = 0.8; b.flash = Math.max(b.flash, 0.3); }
+        if (b.patternT <= 0) {
+          b.patternT = level === 1 ? 8 : 6.5;
+          b.dashT = 1.1;
+          for (var bi2 = 0; bi2 < 2; bi2++) spawnSlime(true);
+          addText(b.x, b.y - view.u * 0.22, '킹의 돌진!', '#b33049', 14);
+          SFX.play('bossSpawn');
+        }
+      }
+      if (b.dashT > 0) { b.dashT -= dt; bs *= 2.6; }
       if (bd > platR * 1.25) {
         b.x += (view.cx - b.x) / bd * bs * dt;
         b.y += (view.cy - b.y) / bd * bs * dt;
@@ -2623,10 +2768,19 @@
     document.addEventListener('visibilitychange', function () {
       if (document.hidden && canPause() && !paused) setPaused(true);
     });
+    var sideFormula = document.getElementById('side-formula');
+    if (sideFormula) sideFormula.addEventListener('toggle', function () {
+      if (sideFormula.open && S) { S.hintUsed = (S.hintUsed || 0) + 1; toast('공식 힌트 사용으로 기록됐어요'); }
+    });
     el.m_skip.addEventListener('click', function (e) {
       e.stopPropagation();
       var m = S && S.mission;
       if (!m || m.locked) return;   /* 이미 답을 골랐으면 닫기 무시 — 채점 결과를 잃지 않게 */
+      /* 스킵 벌점: 점수 차감 + 콤보 초기화 + 오개념 재출제 예약 (무벌점 회피 방지) */
+      S.score = Math.max(0, S.score - 50);
+      S.combo = 0;
+      queueRetry(m.quest);
+      toast('건너뛰기 −50점 · 비슷한 문제가 다시 나와요');
       el.mission.classList.remove('on');
       S.mission = null; S.phase = 'run';
       /* 닫은 터는 잠깐 잠그고, 보스전은 몇 초 뒤 다시 물어본다 */
@@ -2720,8 +2874,8 @@
     sizeTitle();
     requestAnimationFrame(frame);
 
-    /* 테스트·검수용 디버그 API (읽기/구동 보조) */
-    window.PickleUnit6 = {
+    /* 테스트·검수용 디버그 API — ?dev=1 일 때만 노출(정답 반환 치트 차단) */
+    if (/[?&]dev=1/.test(window.location.search)) window.PickleUnit6 = {
       start: function (m, idx) { SFX.unlock(); newRun(m || 'campaign', idx || 0); },
       intro: openIntro,
       state: function () {

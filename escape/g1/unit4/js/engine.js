@@ -940,6 +940,43 @@
     /* 이미 놓인 핫스팟 — 같은 자리로 밀려 두 버튼이 겹치지 않게 따로 띄운다 */
     const placedRects = [];
 
+    const overlapArea = (r, list) => {
+      let sum = 0;
+      for (let i = 0; i < list.length; i++) {
+        const o = list[i];
+        const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+        const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+        if (ox > 0 && oy > 0) sum += ox * oy;
+      }
+      return sum;
+    };
+    const inStage = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
+
+    /* 버튼 자리를 고를 때 그 라벨(아래·위·오른쪽·왼쪽)이 놓일 자리까지 미리 본다.
+       버튼은 장애물만 피해 밀리는데, 라벨 자리가 남지 않는 곳(예: 소지품 오른쪽 끝)으로 밀리면
+       라벨이 소지품이나 옆 버튼을 덮는다 — 그래서 같은 장애물에서 벗어나는 자리 중
+       라벨까지 깨끗하게 놓이는 쪽을 먼저 고른다. */
+    const labelFit = (cx, cy, w, h, tagW, tagH, ownIdx) => {
+      if (!tagW || !tagH) return 0;
+      const L = [
+        { x: cx - tagW / 2, y: cy + h / 2 + 8, w: tagW, h: tagH },
+        { x: cx - tagW / 2, y: cy - h / 2 - 8 - tagH, w: tagW, h: tagH },
+        { x: cx + w / 2 + 8, y: cy - tagH / 2, w: tagW, h: tagH },
+        { x: cx - w / 2 - 8 - tagW, y: cy - tagH / 2, w: tagW, h: tagH }
+      ];
+      let bestLf = Infinity;
+      for (let i = 0; i < L.length; i++) {
+        const r = L[i];
+        if (!inStage(r)) continue;
+        let a = overlapArea(r, tagObs);
+        for (let j = 0; j < placedRects.length; j++) if (j !== ownIdx) a += overlapArea(r, [placedRects[j]]) * 4;
+        if (a < bestLf) bestLf = a;
+        if (bestLf === 0) break;
+      }
+      return bestLf;
+    };
+
+    const items = [];
     Array.prototype.forEach.call(box.children, (btn) => {
       const h = btn.offsetHeight || 44, w = btn.offsetWidth || 44;
       const tag = btn.querySelector(".tag");
@@ -964,14 +1001,15 @@
         return sum;
       };
       /* 지금 위치가 막혔으면, 닿아 있는 장애물마다 상/하/좌/우 후보를 만들고
-         "가장 빨리 벗어나면서 가장 적게 움직이는" 자리를 고른다. */
-      let best = { x: cx, y: cy, a: areaAt(cx, cy) };
+         "가장 빨리 벗어나면서 가장 적게 움직이는" 자리를 고른다.
+         같은 장애물에서 벗어나는 자리가 여럿이면 라벨 자리까지 깨끗한 쪽을 먼저 고른다. */
+      let best = { x: cx, y: cy, a: areaAt(cx, cy), lf: labelFit(cx, cy, w, h, tagW, tagH, placedRects.length) };
       for (let step = 0; step < 4 && best.a > 0; step++) {
         const r = { x: best.x - w / 2, y: best.y - h / 2, w, h };
         const cands = [];
         const push = (tx, ty) => {
           const x = limX(tx), y = limY(ty);
-          cands.push({ x, y, a: areaAt(x, y), d: Math.abs(x - best.x) + Math.abs(y - best.y) * 1.2 });
+          cands.push({ x, y, a: areaAt(x, y), lf: labelFit(x, y, w, h, tagW, tagH, placedRects.length), d: Math.abs(x - best.x) + Math.abs(y - best.y) * 1.2 });
         };
         obs.forEach((o) => {
           if (!rectsOverlap(r, o)) return;
@@ -983,7 +1021,7 @@
           push(o.x + o.w + w / 2 + 2, o.y + o.h + h / 2 + 2);
         });
         if (!cands.length) break;
-        cands.sort((a, b) => (a.a - b.a) || (a.d - b.d));
+        cands.sort((a, b) => (a.a - b.a) || (a.lf - b.lf) || (a.d - b.d));
         if (cands[0].a >= best.a) break;
         best = cands[0];
       }
@@ -998,46 +1036,42 @@
             const x = limX(nx0 + dx * sep * ring);
             const y = limY(ny0 + dy * sep * ring);
             if (x === nx0 && y === ny0) return;
-            cands.push({ x, y, hit: collides(x, y) ? 1 : 0, a: areaAt(x, y), d: Math.abs(x - nx0) + Math.abs(y - ny0) });
+            cands.push({ x, y, hit: collides(x, y) ? 1 : 0, a: areaAt(x, y), lf: labelFit(x, y, w, h, tagW, tagH, placedRects.length), d: Math.abs(x - nx0) + Math.abs(y - ny0) });
           });
         }
-        cands.sort((a, b) => (a.hit - b.hit) || (a.a - b.a) || (a.d - b.d));
+        cands.sort((a, b) => (a.hit - b.hit) || (a.a - b.a) || (a.lf - b.lf) || (a.d - b.d));
         if (cands.length) { nx = Math.round(cands[0].x); ny = Math.round(cands[0].y); }
       }
       placedRects.push({ x: nx - w / 2, y: ny - h / 2, w, h });
       btn.style.left = nx + "px";
       btn.style.top = ny + "px";
-      /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 라벨에 가리지 않는 자리 */
-      if (tagW && tagH) {
-        const marks = ["tag-up", "tag-right", "tag-left"];
-        const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
-        const area = (r) => {
-          let sum = 0;
-          for (let i = 0; i < tagObs.length; i++) {
-            const o = tagObs[i];
-            const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
-            const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
-            if (ox > 0 && oy > 0) sum += ox * oy;
-          }
-          return sum;
-        };
-        const cands = [
-          { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
-          { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
-          { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
-          { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
-        ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
-        let pick = null;
-        for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
-        if (pick === null) {
-          let bestA = Infinity;
-          cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
-        }
-        marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
-        if (pick && pick.a === 0) tagObs.push(pick.r);
-      } else {
-        btn.classList.remove("tag-up", "tag-right", "tag-left");
+      items.push({ btn, tag, tagW, tagH, nx, ny, w, h });
+    });
+
+    /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 핫스팟 버튼·먼저 놓인 라벨을 가리지 않는 자리.
+       버튼 위에 라벨이 얹히면(특히 라벨이 늘 보이는 손가락 화면에서) 그 라벨을 누를 때
+       엉뚱한 핫스팟이 열리므로, 다른 버튼을 덮는 자리는 마지막에만 쓴다. */
+    items.forEach((it, idx) => {
+      const { btn, tagW, tagH, nx, ny, w, h } = it;
+      if (!tagW || !tagH) { btn.classList.remove("tag-up", "tag-right", "tag-left"); return; }
+      const others = placedRects.filter((_, j) => j !== idx);
+      const cands = [
+        { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
+        { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
+        { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
+        { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
+      ].map((c) => {
+        if (!inStage(c.r)) return { cls: c.cls, r: c.r, hitBtn: 1, a: Infinity };
+        return { cls: c.cls, r: c.r, hitBtn: overlapArea(c.r, others) > 0 ? 1 : 0, a: overlapArea(c.r, tagObs) };
+      });
+      let pick = cands.find((c) => c.hitBtn === 0 && c.a === 0) || null;
+      if (!pick) {
+        const free = cands.filter((c) => c.a !== Infinity);
+        free.sort((a, b) => (a.hitBtn - b.hitBtn) || (a.a - b.a));
+        pick = free[0] || null;
       }
+      ["tag-up", "tag-right", "tag-left"].forEach((m) => btn.classList.toggle(m, !!pick && m === pick.cls));
+      if (pick && pick.a === 0 && pick.hitBtn === 0) tagObs.push(pick.r);
     });
   }
   function progressFound(id) { return !!prog().found[id]; }

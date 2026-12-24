@@ -2605,7 +2605,7 @@ body.coach-hide-prompt .prompt{display:none}
   .screen[data-screen="title"] .diff-pick{gap:4px}
   .screen[data-screen="title"] .t-copy .t-cta{margin-top:5px}
   .screen[data-screen="title"] .t-copy .t-cta .btn{min-height:40px;padding:8px 12px;font-size:14px}
-  .screen[data-screen="title"] .t-modes{margin-top:5px;gap:5px}
+  .screen[data-screen="title"] .t-modes{margin-top:4px;gap:5px}
   .screen[data-screen="title"] .mode-card{padding:4px 8px}
   .screen[data-screen="title"] .mode-card span{line-height:1.25}
   .screen[data-screen="title"] .mode-card em{margin-top:0}
@@ -2617,7 +2617,7 @@ body.coach-hide-prompt .prompt{display:none}
   .screen[data-screen="title"] .t-journey h3{margin-bottom:1px;font-size:9.5px}
   .screen[data-screen="title"] .t-journey li{padding:2px 1px}
   .screen[data-screen="title"] .t-copy .t-next-goal{order:9;margin-top:3px;padding:3px 7px;font-size:10px;line-height:1.32}
-  .screen[data-screen="title"] .t-copy .t-records{order:10;margin-top:4px;gap:3px 5px}
+  .screen[data-screen="title"] .t-copy .t-records{order:10;margin-top:0;gap:3px 5px}
   .screen[data-screen="title"] .t-records div{padding:2px 7px}
   .screen[data-screen="title"] .t-copy .t-reset{order:11;min-height:26px;margin-top:0;padding:2px}
 
@@ -2664,3 +2664,7 @@ body.coach-hide-prompt .prompt{display:none}
 .dp-chip{min-height:44px;padding:10px 14px}
 .prompt,.o-ask{font-size:max(12px,1em)}
 .hud-lv,.fever-badge{font-size:max(10px,1em)}
+
+/* hidden 속성으로 숨긴 요소 — index.html의 display:grid(.wrong-row) 같은 규칙에
+   밀려 '정답 —' 행이 첫 오답 힌트 카드에 그대로 보이던 것 방지 */
+.wrong-row[hidden],.wrong-repeat[hidden],.wrong-diff-hint[hidden],.wrong-extra[hidden],.wrong-rule[hidden],.wrong-next[hidden],.wrong-meta[hidden],.wrong-q[hidden]{display:none!important}

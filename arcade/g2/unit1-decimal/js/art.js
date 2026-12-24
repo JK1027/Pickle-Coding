@@ -126,9 +126,36 @@
     ctx.restore();
   }
 
+  /* ------------------------------------------------------- 정적 레이어 캐시
+     배경 사진·베일, 판(보드), 카드·패널의 blur 그림자는 내용이 그대로면 매 프레임
+     다시 그릴 필요가 없다. 오프스크린 캔버스에 한 번 그려 두고 blit만 한다
+     (모바일 DPR 2 큰 캔버스에서 shadowBlur·큰 그라데이션이 프레임을 잡아먹던 것). */
+  var LAYERS = {};
+  function dprOf(ctx) {
+    try {
+      var m = ctx.getTransform ? ctx.getTransform() : null;
+      if (m && m.a) return Math.abs(m.a) || 1;
+    } catch (e) {}
+    return 1;
+  }
+  function rk(v) { return Math.round(v * 10) / 10; }
+  function cachedLayer(name, key, rx, ry, rw, rh, dpr, drawFn) {
+    var e = LAYERS[name];
+    var pw = Math.max(1, Math.round(rw * dpr)), ph = Math.max(1, Math.round(rh * dpr));
+    if (!e || e.key !== key || e.canvas.width !== pw || e.canvas.height !== ph) {
+      var c = document.createElement('canvas');
+      c.width = pw; c.height = ph;
+      var cx = c.getContext('2d');
+      cx.scale(dpr, dpr);
+      cx.translate(-rx, -ry);
+      drawFn(cx);
+      e = LAYERS[name] = { key: key, canvas: c };
+    }
+    return e;
+  }
+
   /* -------------------------------------------------------------- backdrop */
-  function drawBackdrop(ctx, w, h, tall, t, opts) {
-    opts = opts || {};
+  function drawBackdropRaw(ctx, w, h, tall, opts) {
     var img = tall ? IMG.tall : IMG.wide;
     if (!cover(ctx, img, w, h)) {
       var g0 = ctx.createLinearGradient(0, 0, 0, h);
@@ -142,6 +169,14 @@
     veil.addColorStop(1, 'rgba(255,250,235,.30)');
     ctx.fillStyle = veil; ctx.fillRect(0, 0, w, h);
     if (opts.dim) { ctx.fillStyle = 'rgba(24,42,66,.34)'; ctx.fillRect(0, 0, w, h); }
+  }
+  function drawBackdrop(ctx, w, h, tall, t, opts) {
+    opts = opts || {};
+    /* 배경 사진·베일은 크기가 그대로면 한 번만 그린다(이미지 로드 완료 시 키가 바뀌어 다시 만든다) */
+    var dpr = dprOf(ctx);
+    var key = 'bd|' + Math.round(w) + 'x' + Math.round(h) + '|' + (tall ? 1 : 0) + '|' + (opts.dim ? 1 : 0) + '|' + IMG.loaded;
+    var e = cachedLayer('backdrop', key, 0, 0, w, h, dpr, function (cx) { drawBackdropRaw(cx, w, h, tall, opts); });
+    ctx.drawImage(e.canvas, 0, 0, w, h);
 
     /* 떠다니는 먼지 · 빛 입자 */
     var n = tall ? 16 : 22;
@@ -159,8 +194,7 @@
   }
 
   /* ------------------------------------------------------------------ board */
-  function drawBoard(ctx, b, opts) {
-    opts = opts || {};
+  function drawBoardRaw(ctx, b, opts) {
     ctx.save();
     shadow(ctx, 'rgba(31,71,110,.16)', 26, 12);
     var g = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
@@ -184,6 +218,17 @@
       ctx.restore();
     }
     ctx.restore();
+  }
+  function drawBoard(ctx, b, opts) {
+    opts = opts || {};
+    /* 판은 보스 띠 유무로 높이만 바뀐다 — blur 그림자(26px)까지 캐시에 굽고 매 프레임 blit만 한다 */
+    var dpr = dprOf(ctx);
+    var pad = 48;
+    var rx = Math.floor(b.x - pad), ry = Math.floor(b.y - pad);
+    var rw = Math.ceil(b.w + pad * 2), rh = Math.ceil(b.h + pad * 2);
+    var key = 'bo|' + rk(b.x) + ',' + rk(b.y) + ',' + rk(b.w) + ',' + rk(b.h) + '|' + (opts.dashed === false ? 0 : 1) + '|' + dpr;
+    var e = cachedLayer('board', key, rx, ry, rw, rh, dpr, function (cx) { drawBoardRaw(cx, b, opts); });
+    ctx.drawImage(e.canvas, rx, ry, rw, rh);
   }
 
   function deckHeader(ctx, b, text, right) {
@@ -366,20 +411,34 @@
   }
 
   /* ------------------------------------------------------- 소인수 스캔 칩 */
-  function drawScanPanel(ctx, rect, info, scan, opts) {
-    opts = opts || {};
+  function drawScanPanelBg(ctx, rect, state, alpha) {
     var x = rect.x, y = rect.y, w = rect.w, h = rect.h;
-    var fs = Math.max(10, Math.min(15, w * 0.045));
     ctx.save();
-    /* 패널 */
-    ctx.globalAlpha = opts.alpha === undefined ? 1 : opts.alpha;
+    ctx.globalAlpha = alpha === undefined ? 1 : alpha;
     shadow(ctx, 'rgba(31,71,110,.12)', 14, 5);
     ctx.fillStyle = 'rgba(255,255,255,.96)';
     rr(ctx, x, y, w, h, Math.min(16, h * 0.3)); ctx.fill();
     noShadow(ctx);
-    ctx.strokeStyle = info && info.extra && info.extra.length ? '#ffd0d9' : (info ? '#bfe9cf' : '#dfe8f2');
+    ctx.strokeStyle = state === 2 ? '#ffd0d9' : (state === 1 ? '#bfe9cf' : '#dfe8f2');
     ctx.lineWidth = 1.6; ctx.stroke();
-    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+  function drawScanPanel(ctx, rect, info, scan, opts) {
+    opts = opts || {};
+    var x = rect.x, y = rect.y, w = rect.w, h = rect.h;
+    var fs = Math.max(10, Math.min(15, w * 0.045));
+    var state = !info ? 0 : (info.extra && info.extra.length ? 2 : 1);
+    if (opts.alpha === undefined) {
+      var dpr = dprOf(ctx);
+      var pad = 24;
+      var key = 'sp|' + rk(x) + ',' + rk(y) + ',' + rk(w) + ',' + rk(h) + '|' + state + '|' + dpr;
+      var e = cachedLayer('scanpanel', key, x - pad, y - pad, w + pad * 2, h + pad * 2, dpr, function (cx) {
+        drawScanPanelBg(cx, rect, state);
+      });
+      ctx.drawImage(e.canvas, x - pad, y - pad, w + pad * 2, h + pad * 2);
+    } else {
+      drawScanPanelBg(ctx, rect, state, opts.alpha);
+    }
 
     if (!info) {
       /* 스캔 중 */
@@ -393,9 +452,9 @@
       ctx.fillStyle = g;
       rr(ctx, bx, by, Math.max(bh, bw * p), bh, bh / 2); ctx.fill();
       mtx(ctx, Math.round(p * 100) + '%', x + w * 0.94, y + h * 0.44, fs * 0.82, '#4dabf7', 800, 'right');
-      ctx.restore();
       return;
     }
+    ctx.save();
     /* 분해 결과 */
     var label = info.reduced
       ? info.rn + '/' + info.rd + '  (' + info.factors.join(' · ') + ')'
@@ -414,35 +473,25 @@
   }
 
   /* -------------------------------------------------------------- index tag */
-  function drawCard(ctx, rect, n, d, opts) {
-    opts = opts || {};
-    var w = rect.w, h = rect.h, x = rect.x, y = rect.y;
-    ctx.save();
-    ctx.translate(x + w / 2, y + h / 2);
-    if (opts.rot) ctx.rotate(opts.rot);
-    if (opts.scale && opts.scale !== 1) ctx.scale(opts.scale, opts.scale);
-    ctx.translate(-w / 2, -h / 2);
-    if (opts.alpha !== undefined) ctx.globalAlpha = opts.alpha;
-
-    shadow(ctx, opts.state === 'bad' ? 'rgba(226,87,111,.35)' : 'rgba(120,95,30,.22)', 16, 7);
+  function drawCardBg(ctx, w, h, state) {
+    shadow(ctx, state === 'bad' ? 'rgba(226,87,111,.35)' : 'rgba(120,95,30,.22)', 16, 7);
     var g = ctx.createLinearGradient(0, 0, 0, h);
-    if (opts.state === 'bad') { g.addColorStop(0, '#fff4f6'); g.addColorStop(1, '#ffe3e9'); }
-    else if (opts.state === 'ok') { g.addColorStop(0, '#f6fffb'); g.addColorStop(1, '#dff8ee'); }
+    if (state === 'bad') { g.addColorStop(0, '#fff4f6'); g.addColorStop(1, '#ffe3e9'); }
+    else if (state === 'ok') { g.addColorStop(0, '#f6fffb'); g.addColorStop(1, '#dff8ee'); }
     else { g.addColorStop(0, '#fffef8'); g.addColorStop(1, '#fff4d9'); }
     ctx.fillStyle = g;
     rr(ctx, 0, 0, w, h, Math.min(16, w * 0.14)); ctx.fill();
     noShadow(ctx);
-    ctx.strokeStyle = opts.state === 'bad' ? '#ffb3c1' : (opts.state === 'ok' ? '#9fe4d2' : '#f2cf86');
+    ctx.strokeStyle = state === 'bad' ? '#ffb3c1' : (state === 'ok' ? '#9fe4d2' : '#f2cf86');
     ctx.lineWidth = 2; ctx.stroke();
 
     /* 상단 띠 */
     ctx.save();
     rr(ctx, 0, 0, w, h, Math.min(16, w * 0.14)); ctx.clip();
-    ctx.fillStyle = opts.state === 'bad' ? 'rgba(226,87,111,.12)' : 'rgba(255,197,61,.18)';
+    ctx.fillStyle = state === 'bad' ? 'rgba(226,87,111,.12)' : 'rgba(255,197,61,.18)';
     ctx.fillRect(0, 0, w, h * 0.2);
     ctx.restore();
     mtx(ctx, 'FRAC', w * 0.5, h * 0.145, Math.max(7, w * 0.085), '#b08d3c', 800, 'center');
-    drawFraction(ctx, w / 2, h * 0.58, Math.min(w * 0.40, h * 0.34), n, d, { color: '#22314a' });
     /* 구겨진 모서리 */
     ctx.beginPath();
     ctx.moveTo(w, h * 0.84);
@@ -451,6 +500,29 @@
     ctx.closePath();
     ctx.fillStyle = 'rgba(224,163,0,.10)';
     ctx.fill();
+  }
+  function drawCard(ctx, rect, n, d, opts) {
+    opts = opts || {};
+    var w = rect.w, h = rect.h, x = rect.x, y = rect.y;
+    var state = opts.state || 'run';
+    /* 회전·확대 전에 캔버스 DPR을 읽는다 — 스캔 중 살짝 커지는 scale을 DPR로 오인하지 않게 */
+    var dpr = dprOf(ctx);
+    ctx.save();
+    ctx.translate(x + w / 2, y + h / 2);
+    if (opts.rot) ctx.rotate(opts.rot);
+    if (opts.scale && opts.scale !== 1) ctx.scale(opts.scale, opts.scale);
+    ctx.translate(-w / 2, -h / 2);
+    if (opts.alpha !== undefined) ctx.globalAlpha = opts.alpha;
+
+    /* 카드 판(그림자·그라데이션·FRAC 띠)은 크기·상태가 같으면 캐시를 blit — 분수 글자만 매번 그린다 */
+    var pad = 24;
+    var key = 'cd|' + rk(w) + 'x' + rk(h) + '|' + state + '|' + dpr;
+    var e = cachedLayer('card', key, -pad, -pad, w + pad * 2, h + pad * 2, dpr, function (cx) {
+      cx.translate(pad, pad);
+      drawCardBg(cx, w, h, state);
+    });
+    ctx.drawImage(e.canvas, -pad, -pad, w + pad * 2, h + pad * 2);
+    drawFraction(ctx, w / 2, h * 0.58, Math.min(w * 0.40, h * 0.34), n, d, { color: '#22314a' });
     ctx.restore();
   }
 
@@ -553,9 +625,7 @@
     return { inner: inner, tray: tray, size: size, wide: wide };
   }
 
-  function drawDecimalTray(ctx, L, task, state, t) {
-    var tray = L.tray;
-    var hit = [];
+  function drawTrayBg(ctx, tray) {
     ctx.save();
     shadow(ctx, 'rgba(31,71,110,.14)', 18, 8);
     var g = ctx.createLinearGradient(0, tray.y, 0, tray.y + tray.h);
@@ -567,6 +637,18 @@
     mtx(ctx, 'CYCLE TURRET · 순환마디 포탑', tray.x + tray.w * 0.05, tray.y + tray.h * 0.17,
       Math.max(8, Math.min(11, tray.w * 0.026)), '#b08d3c', 800);
     ctx.restore();
+  }
+
+  function drawDecimalTray(ctx, L, task, state, t) {
+    var tray = L.tray;
+    var hit = [];
+    var dpr = dprOf(ctx);
+    var tpad = 30;
+    var tkey = 'tr|' + rk(tray.x) + ',' + rk(tray.y) + ',' + rk(tray.w) + ',' + rk(tray.h) + '|' + dpr;
+    var te = cachedLayer('tray', tkey, tray.x - tpad, tray.y - tpad, tray.w + tpad * 2, tray.h + tpad * 2, dpr, function (cx) {
+      drawTrayBg(cx, tray);
+    });
+    ctx.drawImage(te.canvas, tray.x - tpad, tray.y - tpad, tray.w + tpad * 2, tray.h + tpad * 2);
 
     /* 소수 표기 */
     var size = L.size;
@@ -653,9 +735,7 @@
     return { hit: hit, confirm: btn };
   }
 
-  function drawBtn(ctx, r, label, icon, nudge) {
-    ctx.save();
-    if (nudge) { ctx.translate(Math.sin(nudge * 40) * 3, 0); }
+  function drawBtnBg(ctx, r, label) {
     shadow(ctx, 'rgba(224,163,0,.3)', 14, 6);
     var g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
     g.addColorStop(0, '#ffe27a'); g.addColorStop(1, '#ffc53d');
@@ -665,6 +745,16 @@
     ctx.strokeStyle = '#f2b52c'; ctx.lineWidth = 1.6; ctx.stroke();
     var fs = fitSize(ctx, label, r.w - 14, Math.min(r.h * 0.42, r.w * 0.16), 900, 9);
     txt(ctx, label, r.x + r.w / 2, r.y + r.h / 2, fs, '#3a2500', 900, 'center', 'middle');
+  }
+  function drawBtn(ctx, r, label, icon, nudge) {
+    var dpr = dprOf(ctx);
+    var pad = 26;
+    var rx = Math.floor(r.x - pad), ry = Math.floor(r.y - pad), rw = Math.ceil(r.w + pad * 2), rh = Math.ceil(r.h + pad * 2);
+    var key = 'bt|' + rk(r.x) + ',' + rk(r.y) + ',' + rk(r.w) + ',' + rk(r.h) + '|' + label + '|' + dpr;
+    var e = cachedLayer('btn', key, rx, ry, rw, rh, dpr, function (cx) { drawBtnBg(cx, r, label); });
+    ctx.save();
+    if (nudge) { ctx.translate(Math.sin(nudge * 40) * 3, 0); }
+    ctx.drawImage(e.canvas, rx, ry, rw, rh);
     ctx.restore();
   }
 
@@ -756,24 +846,58 @@
     return L;
   }
 
+  function drawCreamPanelBg(ctx, r, rad, lw) {
+    ctx.save();
+    shadow(ctx, 'rgba(31,71,110,.13)', 14, 6);
+    var g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h);
+    g.addColorStop(0, '#fffdf6'); g.addColorStop(1, '#fff6df');
+    ctx.fillStyle = g;
+    rr(ctx, r.x, r.y, r.w, r.h, rad); ctx.fill();
+    noShadow(ctx);
+    ctx.strokeStyle = '#f2cf86'; ctx.lineWidth = lw || 1.8; ctx.stroke();
+    ctx.restore();
+  }
+
   function drawFracBench(ctx, L, task, state, t) {
     var hit = [];
     var inner = L.inner;
     /* 소수 표기 패널 */
     var p = L.pct;
-    ctx.save();
-    shadow(ctx, 'rgba(31,71,110,.13)', 14, 6);
-    var g = ctx.createLinearGradient(0, p.y, 0, p.y + p.h);
-    g.addColorStop(0, '#fffdf6'); g.addColorStop(1, '#fff6df');
-    ctx.fillStyle = g;
-    rr(ctx, p.x, p.y, p.w, p.h, Math.min(18, p.h * 0.4)); ctx.fill();
-    noShadow(ctx);
-    ctx.strokeStyle = '#f2cf86'; ctx.lineWidth = 1.8; ctx.stroke();
-    ctx.restore();
+    var dpr = dprOf(ctx);
+    var ppad = 22;
+    var pkey = 'fp|' + rk(p.x) + ',' + rk(p.y) + ',' + rk(p.w) + ',' + rk(p.h) + '|' + dpr;
+    var pe = cachedLayer('fracpct', pkey, p.x - ppad, p.y - ppad, p.w + ppad * 2, p.h + ppad * 2, dpr, function (cx) {
+      drawCreamPanelBg(cx, p, Math.min(18, p.h * 0.4), 1.8);
+    });
+    ctx.drawImage(pe.canvas, p.x - ppad, p.y - ppad, p.w + ppad * 2, p.h + ppad * 2);
     var dsize = clamp(p.h * 0.5, 20, 36);
-    var dec = { lead: '0.', digits: task.digits, dots: task.dots, trail: task.dots && task.dots.length ? '' : '…' };
-    drawDecimal(ctx, p.x + p.w * 0.46, p.y + p.h * 0.56, dsize, dec, { dotColor: ROSE });
-    mtx(ctx, '= ?', p.x + p.w * 0.86, p.y + p.h * 0.56, dsize * 0.62, '#b6c4d4', 800, 'center', 'middle');
+    var cy = p.y + p.h * 0.56;
+    /* 합·차 문항(예: 0.5̇ + 0.3̇)은 terms 로 항을 이어 그린다 — 패널이 0.5̇ 하나만 보여 주면
+       문제와 다른 값을 묻게 된다. terms 가 없으면 기존처럼 소수 하나를 그린다. */
+    var terms = (task.terms && task.terms.length) ? task.terms : [{ digits: task.digits, dots: task.dots }];
+    if (terms.length === 1) {
+      var dec = { lead: '0.', digits: terms[0].digits, dots: terms[0].dots, trail: (terms[0].dots && terms[0].dots.length) ? '' : '…' };
+      drawDecimal(ctx, p.x + p.w * 0.46, cy, dsize, dec, { dotColor: ROSE });
+    } else {
+      var gapW = dsize * 0.5, plusW = dsize * 0.72;
+      var dws = terms.map(function (tm) {
+        var dd = { lead: '0.', digits: tm.digits, dots: tm.dots, trail: '' };
+        return decWidth(ctx, dd, dsize);
+      });
+      var total = dws.reduce(function (a, b) { return a + b; }, 0) + (gapW * 2 + plusW) * (terms.length - 1);
+      var x0 = p.x + p.w * 0.07;
+      if (x0 + total > p.x + p.w * 0.78) x0 = Math.max(p.x + p.w * 0.03, p.x + p.w * 0.78 - total);
+      var xx = x0;
+      terms.forEach(function (tm, i) {
+        if (i > 0) {
+          mtx(ctx, '+', xx + gapW + plusW / 2, cy, dsize * 0.8, '#4f6484', 900, 'center', 'middle');
+          xx += gapW * 2 + plusW;
+        }
+        drawDecimal(ctx, xx + dws[i] / 2, cy, dsize, { lead: '0.', digits: tm.digits, dots: tm.dots, trail: '' }, { dotColor: ROSE });
+        xx += dws[i];
+      });
+    }
+    mtx(ctx, '= ?', p.x + p.w * 0.87, cy, dsize * 0.62, '#b6c4d4', 800, 'center', 'middle');
 
     /* 분수 슬롯 */
     drawSlot(ctx, L.num, state.num === '' ? '?' : state.num, state.numFocus, '분자');
@@ -886,8 +1010,7 @@
     return { inner: inner, rects: rects, topH: topH };
   }
 
-  function drawChoiceQuestion(ctx, L, task, t) {
-    var r = { x: L.inner.x + L.inner.w * 0.05, y: L.inner.y + L.inner.h * 0.03, w: L.inner.w * 0.9, h: L.topH * 0.86 };
+  function drawQuestionBg(ctx, r) {
     ctx.save();
     shadow(ctx, 'rgba(31,71,110,.13)', 14, 6);
     ctx.fillStyle = 'rgba(255,255,255,.95)';
@@ -895,6 +1018,14 @@
     noShadow(ctx);
     ctx.strokeStyle = '#ffe0a8'; ctx.lineWidth = 1.8; ctx.stroke();
     ctx.restore();
+  }
+  function drawChoiceQuestion(ctx, L, task, t) {
+    var r = { x: L.inner.x + L.inner.w * 0.05, y: L.inner.y + L.inner.h * 0.03, w: L.inner.w * 0.9, h: L.topH * 0.86 };
+    var dpr = dprOf(ctx);
+    var pad = 22;
+    var key = 'cq|' + rk(r.x) + ',' + rk(r.y) + ',' + rk(r.w) + ',' + rk(r.h) + '|' + dpr;
+    var e = cachedLayer('question', key, r.x - pad, r.y - pad, r.w + pad * 2, r.h + pad * 2, dpr, function (cx) { drawQuestionBg(cx, r); });
+    ctx.drawImage(e.canvas, r.x - pad, r.y - pad, r.w + pad * 2, r.h + pad * 2);
     var text = task.plain || '';
     var fs = Math.min(r.h * 0.42, r.w * 0.075, 30);
     var lines = wrapLines(ctx, text, r.w - 24, fs, 900, 2);
@@ -1050,7 +1181,7 @@
   }
 
   /* --------------------------------------------------------- 보스 상단 띠 */
-  function drawBossStrip(ctx, rect, boss, t) {
+  function drawBossStripBg(ctx, rect) {
     ctx.save();
     shadow(ctx, 'rgba(90,60,150,.16)', 16, 6);
     var g = ctx.createLinearGradient(rect.x, rect.y, rect.x + rect.w, rect.y);
@@ -1061,6 +1192,15 @@
     noShadow(ctx);
     ctx.strokeStyle = '#d8cfff'; ctx.lineWidth = 1.8; ctx.stroke();
     ctx.restore();
+  }
+  function drawBossStrip(ctx, rect, boss, t) {
+    var dpr = dprOf(ctx);
+    var pad = 26;
+    var rx = Math.floor(rect.x - pad), ry = Math.floor(rect.y - pad);
+    var rw = Math.ceil(rect.w + pad * 2), rh = Math.ceil(rect.h + pad * 2);
+    var key = 'bs|' + rk(rect.x) + ',' + rk(rect.y) + ',' + rk(rect.w) + ',' + rk(rect.h) + '|' + dpr;
+    var e = cachedLayer('boss', key, rx, ry, rw, rh, dpr, function (cx) { drawBossStripBg(cx, rect); });
+    ctx.drawImage(e.canvas, rx, ry, rw, rh);
 
     var h = rect.h, w = rect.w;
     var fs = Math.max(10, Math.min(14, h * 0.3));

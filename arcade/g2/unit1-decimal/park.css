@@ -211,6 +211,7 @@ a.back:hover{color:var(--pk-ink);border-color:#bcd6ef}
 /* 순환점 — 조합 문자(U+0307)를 합성하지 못하는 글꼴에서도 점이 보이게 직접 그린다.
    .prompt는 overflow:hidden이라 점이 위로 잘리지 않게 padding-top 2px만큼 여유를 두었다. */
 .cd{position:relative;display:inline-block}
+.cdn{white-space:nowrap}
 .cd::after{content:"";position:absolute;left:50%;top:-.16em;width:.22em;height:.22em;transform:translateX(-50%);
   border-radius:50%;background:#e2576f}
 .timerbar{height:5px;border-radius:99px;background:#e3ecf5;overflow:hidden;margin:2px auto 4px;width:min(560px,86%)}
@@ -621,7 +622,7 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .hud-stage b{font-size:13px}
   .hud-res{order:8;margin-left:0;gap:4px}
   .hearts{order:9}
-  .score{order:10}
+  .score{order:10;margin-left:3px}
   .hearts{font-size:10.5px}
   .score{font-size:11.5px}
   .chip-pill{padding:1px 5px;font-size:10.5px}
@@ -807,7 +808,8 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .rec-bar .v{flex:0 0 auto;font-family:var(--mono);font-size:11px;color:var(--pk-dim)}
 .rec-miss{display:grid;grid-template-columns:1fr;gap:7px}
 .rec-miss div{display:flex;align-items:baseline;gap:8px;background:#fff8f9;border:1.5px solid #ffe3e8;border-radius:12px;padding:7px 10px;font-size:11.5px;color:var(--pk-soft)}
-.rec-miss b{color:#c23a55;font-family:var(--mono);font-size:11px}
+.rec-miss b{color:#c23a55;font-family:inherit;font-size:12px;font-weight:800}
+.rec-card p.rec-other{color:#8a6100;font-weight:700;margin-top:3px}
 .rec-miss em{font-style:normal;margin-left:auto;color:var(--pk-dim);font-size:11px}
 .records-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 
@@ -865,7 +867,8 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 }
 
 @media (max-width:560px){
-  .hud #btn-pause{order:12;margin-left:0}
+  /* 점수·하트는 왼쪽 묶음, 일시정지는 오른쪽 끝 — 남던 오른쪽 빈 공간을 메운다 */
+  .hud #btn-pause{order:12;margin-left:auto}
 }
 
 /* ==========================================================================

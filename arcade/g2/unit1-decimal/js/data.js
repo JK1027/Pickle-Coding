@@ -180,6 +180,9 @@
       rounds: [
         {
           kind: 'frac', digits: ['5'], dots: [0], value: [8, 9],
+          /* 합 문항: 조립대 패널에도 0.5̇ + 0.3̇ 두 항을 그대로 그린다(terms) */
+          terms: [{ digits: ['5'], dots: [0] }, { digits: ['3'], dots: [0] }],
+          expr: '0.5̇ + 0.3̇',
           prompt: '<span class="pl">0.5̇ + 0.3̇</span> 분수로 조립하세요',
           code: 'cycle-add-decimal'
         },
@@ -245,7 +248,7 @@
       ]
     },
     2: {
-      tip: '한 자리만 되풀이되면 점도 <b>한 개</b>. 0.333…은 <b>0.3̇</b>, 0.2727…은 <b>0.2̇7̇</b>이에요.',
+      tip: '한 자리만 되풀이되면 점도 <b>한 개</b>. 0.333…은 <b>0.3̇,</b> 0.2727…은 <b>0.2̇7̇</b>이에요.',
       rounds: [
         {
           kind: 'cycle', digits: ['3', '3', '3'], dots: [0],

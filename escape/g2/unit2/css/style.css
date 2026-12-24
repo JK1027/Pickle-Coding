@@ -405,7 +405,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none;
 }
 .hotspot:hover { transform: translate(-50%, -50%) scale(1.12); background: rgba(232,160,106,.18); border-color: rgba(232,160,106,.75); box-shadow: 0 0 26px rgba(232,160,106,.28); }
-.hotspot:hover .tag, .hotspot:focus-visible .tag, .hotspots.reveal .hotspot .tag { opacity: 1; transform: translateX(-50%) translateY(2px); }
+.hotspot:hover .tag, .hotspot:focus-visible .tag, .hotspots.reveal .hotspot .tag { opacity: 1; transform: translateX(-50%) translateY(2px); pointer-events: auto; }
 .hotspots.reveal .hotspot .tag { background: rgba(4,7,11,.72); }
 .hotspot:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; }
 .hotspot.done { border-color: rgba(255,255,255,.14); background: rgba(8,11,16,.18); }
@@ -1229,7 +1229,7 @@ body:has(.modal.open) .toasts { z-index: 76; top: 8px; }
 
 @media (hover: none) {
   /* 터치 화면에는 hover가 없어 라벨이 사라지므로, 무슨 물건인지 늘 보이게 한다 */
-  .hotspot .tag { opacity: 1; background: rgba(4,7,11,.74); }
+  .hotspot .tag { opacity: 1; background: rgba(4,7,11,.74); pointer-events: auto; }   /* 보이는 라벨을 눌러도 물건이 열린다 */
   .hotspot.tag-up .tag { transform: translateX(-50%); }
   .hotspot.tag-right .tag { transform: translateY(-50%); }
   .hotspot.tag-left .tag { transform: translateY(-50%); }

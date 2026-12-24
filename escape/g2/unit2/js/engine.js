@@ -987,6 +987,9 @@
 
   function goRoom(delta) {
     if (transitioning) return;   /* 전환 연출 중 연타로 방을 건너뛰지 않게 */
+    /* 대사가 떠 있는 동안에는 화면 화살표를 눌러도 방을 넘기지 않는다 —
+       입장 대사가 끊기고, 해설 대사(onDone) 중이면 해설까지 열지 못한 채 넘어간다 */
+    if (!$("dialogue").classList.contains("hidden")) return;
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1225,6 +1228,9 @@
     box.classList.toggle("locked", miss > 0);
   }
   function openPuzzle(room) {
+    /* 대사가 떠 있는 동안에는 장치를 열지 않는다 — 게이트 안내로 입장 대사를 덮거나
+       (준비가 됐으면) 대사 위로 시트를 띄우지 않게. 대사는 대사창을 눌러 넘긴다 */
+    if (!$("dialogue").classList.contains("hidden")) return;
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
@@ -1361,7 +1367,9 @@
         if (fb) fb.remove();
       });
       input.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") { e.preventDefault(); const b = container.querySelector(".btn-primary"); if (b && !b.disabled) b.click(); }
+        /* Enter는 검산 줄의 제출 버튼만 누른다 — 도장방의 '카드째 찍기'(.btn-primary.small)가
+           먼저 있어 그쪽이 눌리던 것 */
+        if (e.key === "Enter") { e.preventDefault(); const b = container.querySelector(".puzzle-actions .btn-primary"); if (b && !b.disabled) b.click(); }
       });
       grid.appendChild(wrap);
     });
@@ -2249,6 +2257,11 @@
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+    /* 웹폰트가 늦게 도착하면 글자 폭이 바뀌어 핫스팟 라벨 자리가 어긋날 수 있다 — 글꼴을 다 받은 뒤 다시 배치 */
+    if (document.fonts) {
+      if (document.fonts.ready) document.fonts.ready.then(() => relayout());
+      if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => relayout());
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

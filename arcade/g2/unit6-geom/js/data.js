@@ -804,9 +804,11 @@
     };
   }
 
-  /* ⑤ 사각형 진화 */
-  function genStamp() {
-    var kind = pick(['rhombus', 'rect', 'perp', 'diag', 'angle']);
+  /* ⑤ 사각형 진화
+     only 를 주면 그 종류만 (1단계(쉬움) 생성 풀은 '대각선 수직'(perp)을 빼고 준다 —
+     정적 EASY ⑤가 '대각선 수직은 2단계에 남긴다'고 한 것과 맞춘다). */
+  function genStamp(only) {
+    var kind = only || pick(['rhombus', 'rect', 'perp', 'diag', 'angle']);
     if (kind === 'angle') {
       var a = pick([60, 65, 70, 75, 80, 100, 110]);
       return {
@@ -873,14 +875,14 @@
     };
   }
 
-  /* 1단계(쉬움) 생성 풀 — 둔각삼각형 외심·SSA 함정처럼 헷갈리는 종류는 2단계에 남긴다 */
+  /* 1단계(쉬움) 생성 풀 — 둔각삼각형 외심·SSA 함정·대각선 수직처럼 헷갈리는 종류는 2단계에 남긴다 */
   function genEasyRound() {
     var bag = [
       genFold,
       genFold,
       function () { return genCompass(pick(['circum-right', 'incent'])); },
       function () { return genPiece(pick(['hyp-angle', 'hyp-side'])); },
-      genStamp
+      function () { return genStamp(pick(['rhombus', 'rect', 'diag', 'angle'])); }
     ];
     return pick(bag)();
   }

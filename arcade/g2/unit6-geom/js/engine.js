@@ -124,6 +124,17 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
   function stripTags(s) { return String(s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(); }
+  /* 화면의 버튼·링크에 포커스가 있는지 — 있으면 Enter/Space는 그 버튼의 기본 클릭에 맡긴다.
+     종전에는 타이틀에서 '60초 타임어택'에 포커스를 두고 Enter를 눌러도 인트로가 열렸고,
+     인트로의 '← 나가기'는 게임을 시작했으며, 클리어의 '아케이드 홈'은 '다음 스테이지'를,
+     일시정지의 '이 스테이지 다시'는 '계속하기'를 눌렀다. scope 안의 컨트롤만 해당한다. */
+  function focusedControl(scope) {
+    var ae = document.activeElement;
+    if (!ae || ae === document.body || ae === document.documentElement) return null;
+    if (!(ae.closest && ae.closest('button, a[href], input, select, textarea, [role="radio"]'))) return null;
+    if (scope && !(scope.contains && scope.contains(ae))) return null;
+    return ae;
+  }
   function now() { return Date.now(); }
   function elapsed() {
     if (!run) return 0;
@@ -427,7 +438,16 @@
       value: '그림의 표시를 보고 <b>값 카드</b>를 고르세요',
       stamp: '<b>성질 도장</b>을 찍어 도형을 진화시키세요'
     };
-    setPrompt(PROMPT[st.type] || (st.ask || '조각을 움직여 성질을 확인하세요'));
+    /* 컴퍼스 안내는 찾는 중심에 맞춰야 한다 — 내심(세 변에서 같은 거리) 문제에 '세 꼭짓점을
+       지나는 원을 그리세요'가 그대로 떠서 안내와 질문이 어긋났다(무한·타임어택·챌린지의
+       내심 생성 문항). */
+    var promptHtml = PROMPT[st.type] || (st.ask || '조각을 움직여 성질을 확인하세요');
+    if (st.type === 'compass') {
+      promptHtml = st.center === 'incent'
+        ? '못(pin)을 탭해 <b>세 변에 똑같이 닿는 원</b>을 그리세요'
+        : '못(pin)을 탭해 <b>세 꼭짓점을 지나는 원</b>을 그리세요';
+    }
+    setPrompt(promptHtml);
     syncHud(); syncSide(); syncChips();
     /* 칩 줄 높이가 바뀌면 캔버스 높이를 다시 맞춘다 */
     if (screen === 'play') relayoutSoon();
@@ -1027,6 +1047,13 @@
     S.phase = 'clear';
     if (reason === 'win') run.win = true;
     SFX.play(reason === 'line' ? 'hurt' : 'clear');
+    /* 목재가 다해 끝난 판은 판을 멈춘 마지막 오답이 아직 attempts에 들어가지 않았다 —
+       오개념에는 남는데 리포트 정답률은 100%로 보이는 불일치. 그 문항을 한 번 시도로 센다. */
+    if (reason === 'line' && S.sub && S.sub.phase === 'run' && S.step) {
+      var failN = Math.max(1, S.sub.wrongs || 1);
+      S.stageStats.total++; S.stageStats.attempts += failN;
+      run.total++; run.attempts += failN;
+    }
     run.stages.push({
       badge: stageBadge(), name: stageName(),
       firstTry: S.stageStats.firstTry, total: Math.max(1, S.stageStats.total),
@@ -1275,6 +1302,7 @@
     S.paused = true;
     run.pauseStart = now();
     el.pause.classList.add('on');
+    if (el.btn_resume && el.btn_resume.focus) { try { el.btn_resume.focus({ preventScroll: true }); } catch (e1) { /* 구형 브라우저 */ } }
     el.pause_stage.textContent = stageBadge() + ' ' + stageName();
     el.pause_score.textContent = S.score + '점';
     el.pause_rows.innerHTML =
@@ -1416,23 +1444,29 @@
         return;
       }
       if (el.pause.classList.contains('on')) {
-        if (k === 'Enter' || k === ' ') { e.preventDefault(); closePause(); }
+        if (k === 'Enter' || k === ' ') {
+          /* 일시정지 카드 안의 버튼(이 스테이지 다시·나가기·소리)에 포커스가 있으면 그 버튼을 누른다 */
+          if (focusedControl(el.pause)) return;
+          e.preventDefault(); closePause();
+        }
         return;
       }
       if (screen === 'title' && k === 'Enter') {
-        var aeT = document.activeElement;
-        if (aeT && aeT.closest && aeT.closest('#diff-pick')) return; /* 칩에 포커스가 있으면 기본 클릭으로 단계 변경 */
+        /* 난이도 칩·모드 카드·기록실·소리·도움말에 포커스가 있으면 그 버튼의 기본 클릭에 맡긴다 */
+        if (focusedControl(document.querySelector('.screen.on'))) return;
         e.preventDefault();
         SFX.unlock();
         openIntro(startIdx());
         return;
       }
       if (screen === 'intro' && k === 'Enter') {
+        if (focusedControl(document.querySelector('.screen.on'))) return;   /* '← 나가기' 등에 포커스가 있으면 그 버튼을 누른다 */
         e.preventDefault();
         newRun('campaign', parseInt(el.btn_intro_go.dataset.idx, 10) || 0);
         return;
       }
       if (screen === 'clear' && (k === 'Enter' || k === ' ') && now() - navAt >= 320) {
+        if (focusedControl(document.querySelector('.screen.on'))) return;   /* '아케이드 홈'·'수업 리포트' 등에 포커스가 있으면 그 버튼을 누른다 */
         e.preventDefault();
         el.btn_clear_next.click();
         return;

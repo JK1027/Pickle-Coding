@@ -1326,15 +1326,13 @@
       return { x: cx + lerp(p.x, q.x, k) * s, y: cy + lerp(p.y, q.y, k) * s * 0.82 };
     });
     var depth = Math.max(4, r.h * 0.05);
+    /* 옆면(두께) — 도형을 아래로 depth만큼 민 실루엣. 종전에는 윗변·오른쪽 변만 따로
+       밀어, 윗면에 가려진 채 오른쪽 아래 꼭짓점 밖으로 뾰족한 꼬리만 튀어나왔다. */
     ctx.save();
-    /* 옆면 */
     ctx.beginPath();
-    ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(pts[1].x, pts[1].y);
-    ctx.lineTo(pts[1].x, pts[1].y + depth); ctx.lineTo(pts[0].x, pts[0].y + depth); ctx.closePath();
-    ctx.fillStyle = 'rgba(150,104,54,.85)'; ctx.fill();
-    ctx.beginPath();
-    ctx.moveTo(pts[1].x, pts[1].y); ctx.lineTo(pts[2].x, pts[2].y);
-    ctx.lineTo(pts[2].x, pts[2].y + depth); ctx.lineTo(pts[1].x, pts[1].y + depth); ctx.closePath();
+    ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(pts[1].x, pts[1].y); ctx.lineTo(pts[2].x, pts[2].y);
+    ctx.lineTo(pts[2].x, pts[2].y + depth); ctx.lineTo(pts[3].x, pts[3].y + depth); ctx.lineTo(pts[0].x, pts[0].y + depth);
+    ctx.closePath();
     ctx.fillStyle = 'rgba(122,84,44,.9)'; ctx.fill();
     /* 윗면 */
     poly(ctx, pts);
@@ -1475,11 +1473,13 @@
       mtx(ctx, label, tx + tw / 2, c.y + c.h / 2, clamp(c.h * 0.32, 9.5, 16), state === 'ok' ? '#0f7f6a' : (state === 'bad' ? '#c23a55' : INK), 900, 'center', tw - 4, 7);
     }
     if (state === 'ok') {
+      /* 체크 표시는 카드 오른쪽 위 모서리로 — 종전에는 글자와 같은 높이에 있어
+         '평행사변형'처럼 긴 라벨의 끝 글자 위에 겹쳐 그려졌다 */
       ctx.save();
       ctx.strokeStyle = 'rgba(47,191,160,.9)'; ctx.lineWidth = 2;
       ctx.beginPath();
-      var cxk = c.x + c.w - pad - bs * 0.5, cyk = c.y + c.h / 2;
-      ctx.moveTo(cxk - bs * 0.22, cyk); ctx.lineTo(cxk - bs * 0.04, cyk + bs * 0.18); ctx.lineTo(cxk + bs * 0.26, cyk - bs * 0.2);
+      var cxk = c.x + c.w - pad - bs * 0.35, cyk = c.y + Math.min(18, c.h * 0.21);
+      ctx.moveTo(cxk - bs * 0.20, cyk); ctx.lineTo(cxk - bs * 0.03, cyk + bs * 0.16); ctx.lineTo(cxk + bs * 0.22, cyk - bs * 0.18);
       ctx.stroke(); ctx.restore();
     }
     ctx.restore();

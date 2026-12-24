@@ -662,6 +662,10 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .side-panel .pk-f{display:block;overflow-wrap:anywhere;line-height:1.42}
 .side-panel .pk-f b{display:block;font-size:10.5px;white-space:normal}
 .side-panel .pk-f em{margin-left:0}
+/* 개념 카드는 문장 안에 <b>가 섞여 있다 — 블록으로 바꾸면 쉼표·마침표가 줄을
+   따로 차지한다(쉼표·마침표가 혼자 한 줄에 남는 현상). 이 카드만 인라인 흐름으로 둔다. */
+.side-panel .pk-f.pk-con > b{display:inline;font-family:inherit;letter-spacing:0;white-space:normal;line-height:1.45}
+.side-panel .pk-f.pk-con > b b{font-family:inherit;letter-spacing:0;white-space:normal;color:#1c63b8}
 .side-panel .pk-rows{min-width:0}
 .pk-card{min-width:0;overflow:hidden}
 

@@ -216,7 +216,7 @@
         {
           q: '−2x + 1 > 9',
           steps: [L({
-            op: '−1, ÷(−2)', sign0: '>', sign1: '<', rhs: '−4',
+            op: '÷(−2)', sign0: '>', sign1: '<', rhs: '−4',
             code: 'div-neg-no-flip',
             note: '−2x > 8까지 온 뒤, 나눌 때 뒤집어요.',
             steps: '−2x + 1 > 9  →  −2x > 8  →  x < −4'

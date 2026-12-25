@@ -80,25 +80,30 @@
   /* 이어서 시작할 스테이지 — 다 돌았으면 첫 스테이지 */
   function startIdx() { var p = progStage(); return p >= stages().length ? 0 : p; }
 
+  function isPlain(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
   function loadSave() {
     var raw = window.ArcadeSave.read(KEY, null);
     save = defaultSave();
-    if (raw && typeof raw === 'object') {
+    /* 이 단원은 기본값에 null 체크포인트(runLv 등)가 없어 공용 merge를 쓰지 않고
+       원본 JSON을 직접 읽는다. 그래도 저장값이 배열·문자열 등 모양이 어긋나면
+       기본값으로 되돌리고, 객체여야 할 칸은 빈 객체로 대체해 손상 저장에서도
+       기록실·리포트가 깨지지 않게 한다. */
+    if (isPlain(raw)) {
       save.version = SAVE_VERSION;
       save.plays = parseInt(raw.plays, 10) || 0;
       save.level = raw.level === 2 ? 2 : 1;
       save.levelPicked = !!raw.levelPicked;
-      save.ta = raw.ta || raw.timeattack || {};
-      save.endless = raw.endless || {};
-      save.challenge = raw.challenge || {};
-      save.misses = raw.misses || {};
-      save.updatedAt = raw.updatedAt || '';
-      if (raw.stageLv && typeof raw.stageLv === 'object') {
+      save.ta = isPlain(raw.ta) ? raw.ta : (isPlain(raw.timeattack) ? raw.timeattack : {});
+      save.endless = isPlain(raw.endless) ? raw.endless : {};
+      save.challenge = isPlain(raw.challenge) ? raw.challenge : {};
+      save.misses = isPlain(raw.misses) ? raw.misses : {};
+      save.updatedAt = typeof raw.updatedAt === 'string' ? raw.updatedAt : '';
+      if (isPlain(raw.stageLv)) {
         ['1', '2'].forEach(function (k) {
           save.stageLv[k] = Math.max(0, Math.min(D.STAGES.length, parseInt(raw.stageLv[k], 10) || 0));
-          save.clearedLv[k] = !!(raw.clearedLv && raw.clearedLv[k]);
-          save.bestLv[k] = (raw.bestLv && raw.bestLv[k]) || {};
-          save.stageBestLv[k] = (raw.stageBestLv && raw.stageBestLv[k]) || {};
+          save.clearedLv[k] = !!(isPlain(raw.clearedLv) && raw.clearedLv[k]);
+          save.bestLv[k] = isPlain(raw.bestLv) && isPlain(raw.bestLv[k]) ? raw.bestLv[k] : {};
+          save.stageBestLv[k] = isPlain(raw.stageBestLv) && isPlain(raw.stageBestLv[k]) ? raw.stageBestLv[k] : {};
         });
       } else {
         /* 예전 세이브(난이도 구분 없는 stage·cleared·best·stageBest)는
@@ -106,8 +111,8 @@
         var k0 = (raw.levelPicked && raw.level === 2) ? '2' : '1';
         save.stageLv[k0] = Math.max(0, Math.min(D.STAGES.length, parseInt(raw.stage, 10) || 0));
         save.clearedLv[k0] = !!raw.cleared;
-        save.bestLv[k0] = raw.best || {};
-        save.stageBestLv[k0] = raw.stageBest || {};
+        save.bestLv[k0] = isPlain(raw.best) ? raw.best : {};
+        save.stageBestLv[k0] = isPlain(raw.stageBest) ? raw.stageBest : {};
       }
     }
   }
@@ -1202,6 +1207,9 @@
 
   function endRun(reason) {
     if (!S || S.phase === 'clear') return;
+    /* 무한·챌린지의 트랙 소진 예약(700ms)이 일시정지 중에 닿으면, 멈춘 판 위로
+       리포트가 뜨면서 일시정지 창이 남아 다음 판 위에 그대로 겹쳤다 — 먼저 닫는다 */
+    if (S.paused) closePause();
     S.phase = 'clear';
     SFX.play(reason === 'line' ? 'hurt' : 'clear');
     run.stages.push({
@@ -1209,6 +1217,9 @@
       firstTry: S.stageStats.firstTry, total: Math.max(1, S.stageStats.total),
       attempts: S.stageStats.attempts, correct: S.stageStats.correct
     });
+    /* 첫 문제를 곧바로 틀려 끝난 판(챌린지 등)은 아직 센 문항이 0이라
+       리포트 「첫 시도 정답 0/0」이 스테이지 막대 「0/1」과 어긋났다 */
+    if (run.total < 1) run.total = 1;
     run.elapsedMs = mode === 'timeattack' ? S.limitT * 1000 : elapsed();
     var acc = run.attempts ? run.correct / run.attempts : 0;
     var grade = gradeOf(acc, S.score);
@@ -1287,10 +1298,13 @@
         ? (run.mode === 'timeattack' ? '⏱ 60초 타임어택' : (run.mode === 'endless' ? '∞ 무한 러너' : '★ 챌린지'))
         : (lastRow ? lastRow.badge + ' ' + lastRow.name + '까지' : '기록 없음'));
     var teacher;
+    /* 지도교사 한 줄은 미리 esc하지 않는다 — 공용 리포트 모듈(ArcadeReport의 rich 정제)이
+       본문 전체를 한 번 이스케이프한 뒤 <b>·<em>·<small>만 되살린다. 여기서 esc까지 하면
+       따옴표가 &quot; → &amp;quot;로 두 번 이스케이프돼 글자 그대로 보인다(c37b9b5 rich 정제 회귀). */
     if (!run.attempts) {
       teacher = '이번 판에는 게이트를 통과하지 못했어요. <b>양변에 같은 연산</b>부터 다시 짚어 주세요.';
     } else if (misses.length) {
-      teacher = '오늘은 <b>' + esc(misses[0].label) + '</b> 하나만 다시 짚어 주세요. ' + esc((D.CODES[misses[0].code] || {}).note || '');
+      teacher = '오늘은 <b>' + misses[0].label + '</b> 하나만 다시 짚어 주세요. ' + ((D.CODES[misses[0].code] || {}).note || '');
     } else {
       teacher = '모든 게이트를 한 번에 통과했어요. <b>음수로 나누면 방향이 뒤집힌다</b>를 학생이 직접 설명하게 해 보세요.';
     }
@@ -1318,6 +1332,14 @@
     var score = S ? S.score : 0;
     var modeBest = bestOf(run.mode);
     var isNew = !!run.newRecord && score > 0;
+    /* 저장된 최고가 없는 첫 0점 판(타임어택 시간 종료·챌린지 첫 실수)은
+       '이 모드 최고 0점'처럼 기록이 있는 척하지 않는다. 수업 모드 중간 리포트는
+       아직 최고 기록으로 저장되지 않으므로 지금까지의 점수로 따로 적는다. */
+    var bestShown = Math.max(modeBest, score);
+    var midCampaign = run.mode === 'campaign' && !run.cleared;
+    var bestLine = midCampaign ? ('지금까지 ' + score + '점 · 완주하면 최고 기록에 저장')
+      : (bestShown > 0 ? ('이 모드 최고 ' + bestShown + '점') : '아직 이 모드 기록이 없어요');
+    var progLine = '진행 ' + progStage() + '/' + stages().length + ' · 수업 모드 최고 ' + (curBest().score ? curBest().score + '점' : '기록 없음');
     el.report_cert.innerHTML =
       '<div class="cert">' +
         (isNew ? '<span class="cert-new">NEW BEST</span>' : '') +
@@ -1330,10 +1352,10 @@
           '<div><span>최고 콤보</span><b>' + comboBest() + '</b></div>' +
         '</div>' +
         '<div class="cert-foot">' + new Date().toLocaleDateString('ko-KR') + ' · ' + levelInfo().name + '(' + levelInfo().tag + ') · 이 기기에만 저장됨</div>' +
-        '<div class="cert-best">이 모드 최고 ' + Math.max(modeBest, score) + '점</div>' +
+        '<div class="cert-best">' + bestLine + '</div>' +
       '</div>';
     el.record_ribbon.classList.toggle('on', !!isNew);
-    el.report_best.textContent = '이 모드 최고 ' + Math.max(modeBest, score) + '점 · 진행 ' + progStage() + '/' + stages().length + ' · 수업 모드 최고 ' + (curBest().score || 0) + '점';
+    el.report_best.textContent = bestLine + ' · ' + progLine;
   }
 
   /* ---------------------------------------------------------------- 타이틀 */
@@ -1455,6 +1477,10 @@
       '<div><span>콤보</span><b>' + S.combo + '</b></div>' +
       '<div><span>트랙</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.btn_pause_sound.textContent = SFX.enabled() ? '소리 끄기' : '소리 켜기';
+    /* 무한·챌린지·타임어택은 스테이지가 하나라 '이 스테이지 다시'가 어색하다 */
+    if (el.btn_pause_restart) el.btn_pause_restart.textContent = mode === 'campaign' ? '이 스테이지 다시' : '처음부터 다시';
+    /* 키보드 사용자가 일시정지 창 안에서 바로 조작하게 '계속하기'로 포커스를 옮긴다 */
+    try { if (el.btn_resume) el.btn_resume.focus(); } catch (e) {}
     SFX.play('pause');
   }
 
@@ -1463,7 +1489,50 @@
     S.paused = false;
     if (run.pauseStart) { run.pauseMs += now() - run.pauseStart; run.pauseStart = 0; }
     el.pause.classList.remove('on');
+    /* 일시정지 창 안에 있던 포커스가 사라진 버튼에 남아 엉뚱한 곳이 눌리지 않게 내려놓는다 */
+    try { if (document.activeElement && el.pause.contains(document.activeElement)) document.activeElement.blur(); } catch (e) {}
     lastTs = 0;
+  }
+
+  /* ------------------------------------------------------------------ 모달 포커스
+     모달(도움말·일시정지)이 떠 있을 때 Tab 포커스가 그 안에서만 돌게 한다.
+     예전에는 Tab이 뒤 화면의 버튼으로 빠져나가
+     · 도움말이 열린 타이틀에서 Enter가 뒤의 '출발'을 눌러 인트로로 넘어갔고,
+     · 일시정지에서 '나가기'·'이 스테이지 다시'에 포커스가 간 채 Enter를 누르면
+       그 버튼이 아니라 '계속하기'가 눌렸다. */
+  function trapTab(container, e) {
+    if (!container) return;
+    var all = container.querySelectorAll('button, a[href], input, select, textarea, [tabindex]');
+    var list = [];
+    for (var i = 0; i < all.length; i++) {
+      var n = all[i];
+      if (n.disabled || n.getAttribute('tabindex') === '-1') continue;
+      if (!n.getClientRects().length) continue;
+      list.push(n);
+    }
+    if (!list.length) return;
+    var cur = list.indexOf(document.activeElement);
+    e.preventDefault();
+    var next = e.shiftKey ? (cur <= 0 ? list.length - 1 : cur - 1) : (cur < 0 || cur === list.length - 1 ? 0 : cur + 1);
+    try { list[next].focus(); } catch (ef) {}
+  }
+  /* 탭·클릭으로 보이는 버튼·링크에 포커스가 있으면 Enter를 그 버튼에 양보한다 —
+     타이틀의 모드 카드, 인트로의 '← 나가기', 클리어의 '아케이드 홈'에서 Enter가
+     기본 동작(출발·다음 스테이지)으로 가로채지지 않게. 화면이 바뀌며 숨은 버튼에
+     남은 포커스는 offsetParent가 null이라 걸러진다. */
+  function focusedControl() {
+    var a = document.activeElement;
+    return !!(a && a !== document.body && a.offsetParent !== null && (a.tagName === 'BUTTON' || a.tagName === 'A'));
+  }
+  function openHelp() {
+    if (!el.help) return;
+    el.help.classList.add('on');
+    try { if (el.btn_help_close) el.btn_help_close.focus(); } catch (e) {}
+  }
+  function closeHelp() {
+    if (!el.help) return;
+    el.help.classList.remove('on');
+    try { if (document.activeElement && el.help.contains(document.activeElement)) document.activeElement.blur(); } catch (e) {}
   }
 
   function restartStage() {
@@ -1582,6 +1651,17 @@
     }
   }
 
+  /* 터치가 취소(스크롤·시스템 제스처)됐을 때는 못을 박지 않는다 —
+     pointercancel이 pointerUp과 같으면 길게 누르던 손이 끊긴 순간 오답이 찍혔다 */
+  function pointerCancel() {
+    if (holding) {
+      holding = false;
+      holdT = 0;
+      if (S && S.land) S.land.hold = 0;
+    }
+    press = null;
+  }
+
   function pointerUp(e) {
     if (!S) return;
     if (holding) {
@@ -1606,7 +1686,7 @@
     wrap.addEventListener('pointerdown', pointerDown);
     wrap.addEventListener('pointermove', pointerMove);
     wrap.addEventListener('pointerup', pointerUp);
-    wrap.addEventListener('pointercancel', pointerUp);
+    wrap.addEventListener('pointercancel', pointerCancel);
     if (el.chips) {
       el.chips.addEventListener('click', function (e) {
         var b = e.target.closest ? e.target.closest('[data-act]') : null;
@@ -1620,9 +1700,11 @@
          플레이 첫 게이트를 그대로 통과시키는 일을 막는다 */
       if (e.repeat) return;
       /* 도움말 모달이 열려 있으면 키보드는 모달만 다룬다 — 모달 뒤 화면(타이틀 Enter →
-         인트로, 인트로 Esc → 타이틀)이 같이 움직이지 않게. Esc·Enter·Space로 닫는다. */
+         인트로, 인트로 Esc → 타이틀)이 같이 움직이지 않게. Tab은 모달 안에서만 돌고,
+         Esc·Enter·Space로 닫는다. */
       if (el.help && el.help.classList.contains('on')) {
-        if (k === 'Escape' || k === 'Enter' || k === ' ') { e.preventDefault(); el.help.classList.remove('on'); }
+        if (k === 'Tab') { trapTab(el.help, e); return; }
+        if (k === 'Escape' || k === 'Enter' || k === ' ') { e.preventDefault(); closeHelp(); }
         return;
       }
       if (k === 'Escape') {
@@ -1632,22 +1714,33 @@
         return;
       }
       if (el.pause.classList.contains('on')) {
-        if (k === 'Enter') { e.preventDefault(); closePause(); }
+        if (k === 'Tab') { trapTab(el.pause, e); return; }
+        if (k === 'Enter') {
+          /* 포커스된 일시정지 버튼('이 스테이지 다시'·'소리 끄기'·'나가기')은 그 버튼이
+             눌리게 양보하고, 포커스가 없을 때만 Enter=계속하기로 동작한다 */
+          var aeP = document.activeElement;
+          if (aeP && aeP !== document.body && aeP.offsetParent !== null && (aeP.tagName === 'BUTTON' || aeP.tagName === 'A')) return;
+          e.preventDefault(); closePause();
+        }
         return;
       }
       if (screen === 'title' && k === 'Enter') {
+        if (focusedControl()) return;   /* 포커스된 모드 카드·난이도 칩·소리·도움말 버튼은 그 버튼이 눌리게 */
         e.preventDefault(); SFX.unlock();
         openIntro(startIdx());
         return;
       }
       if (screen === 'intro' && k === 'Enter') {
+        if (focusedControl()) return;   /* 포커스된 '← 나가기'·'출발' 버튼은 그 버튼이 눌리게 */
         e.preventDefault();
         newRun('campaign', parseInt(el.btn_intro_go.dataset.idx, 10) || 0);
         return;
       }
       /* 클리어 화면의 주 버튼(다음 스테이지 → / 수업 리포트 →)을 Enter로도 연다 —
-         키보드만으로 플레이하면 클리어 화면에서 막히던 것 */
+         키보드만으로 플레이하면 클리어 화면에서 막히던 것. 포커스된 다른 버튼
+         ('수업 리포트'·'아케이드 홈')은 그 버튼이 눌리게 양보한다. */
       if (screen === 'clear' && (k === 'Enter' || k === ' ')) {
+        if (focusedControl()) return;
         e.preventDefault();
         el.btn_clear_next.click();
         return;
@@ -1673,8 +1766,9 @@
         if (lk === 'o') { e.preventDefault(); dropNail(false); return; }
       }
     });
-    el.btn_help_close && el.btn_help_close.addEventListener('click', function () { el.help.classList.remove('on'); });
-    el.btn_how && el.btn_how.addEventListener('click', function () { el.help.classList.add('on'); });
+    el.btn_help_close && el.btn_help_close.addEventListener('click', closeHelp);
+    el.btn_how && el.btn_how.addEventListener('click', openHelp);
+    el.help && el.help.addEventListener('click', function (e) { if (e.target === el.help) closeHelp(); });
     el.btn_sound && el.btn_sound.addEventListener('click', toggleSound);
   }
 

@@ -1146,24 +1146,86 @@
     $("cProblem").innerHTML = binProblemHtml(st);
     syncRatPresetPressed();
 
-    /* ── 분모 0 차단: a = b이면 √a − √b = 0 또는 켤레가 0이 되어 분모가 0 ── */
-    if (a === b) {
+    /* ── 분모 0 차단: 차(√a − √b)에서 a = b이면 분모 √a − √b = 0 ── */
+    if (a === b && s < 0) {
       $("ct1").textContent = "분모가 0이 되는 입력";
       $("cs1").innerHTML = '<div class="eq-line big"><span class="answer">계산할 수 없음</span></div>' +
-        '<p class="step-note warn">√' + a + "과 √" + b + "가 같아서 분모의 차 √" + a + " − √" + b + " = 0(또는 켤레가 0)이 됩니다.</p>";
+        '<p class="step-note warn">√' + a + "과 √" + b + "가 같아서 분모 √" + a + " − √" + b + " = 0이 됩니다.</p>";
       $("ct2").textContent = "왜 안 되나요?";
-      $("cs2").innerHTML = '<div class="eq-lines"><div class="eq-line">(√' + a + " + √" + b + ")(√" + a + " − √" + b + ") = (√" + a + ")² − (√" + b + ")² = " + a + " − " + b + ' = <span class="answer">0</span></div></div>' +
+      $("cs2").innerHTML = '<div class="eq-lines"><div class="eq-line">√' + a + " − √" + b + " = √" + a + " − √" + a + " = " + a + " − " + b + ' = <span class="answer">0</span></div></div>' +
         '<p class="step-note warn">분모가 0이면 0으로 나누는 것이라 계산할 수 없어요. (NaN이나 무한대를 답으로 보여 주지 않습니다.)</p>';
       $("ct3").textContent = "해결 방법";
-      $("cs3").innerHTML = '<p class="step-note">a와 b를 <b>서로 다른 수</b>로 바꾸세요. 예를 들어 √3 − √2는 a = 3, b = 2로 다릅니다. a ≠ b이면 (√a)² − (√b)² = a − b ≠ 0이라 분모를 유리화할 수 있어요.</p>';
+      $("cs3").innerHTML = '<p class="step-note">a와 b를 <b>서로 다른 수</b>로 바꾸세요. 예를 들어 √3 − √2는 a = 3, b = 2로 다릅니다. a ≠ b이면 (√a)² − (√b)² = a − b ≠ 0이라 분모를 유리화할 수 있어요. (부호가 +인 √a + √a = 2√a는 0이 아니라서 a = b여도 계산할 수 있어요.)</p>';
       $("cBadge").className = "v-badge plain";
       $("cBadge").textContent = "분모 0 · 계산 불가";
       $("cResult").innerHTML = "—";
-      $("cApprox").textContent = "분모가 0이면 계산할 수 없어요. a ≠ b로 바꿔 주세요.";
-      $("cNote").innerHTML = "<b>분모 0 안내</b>: 분모 √a ± √b에서 a = b이면 √a − √b = 0이거나 켤레가 0이 되어 분모가 0이 됩니다. a ≠ b인 값으로 바꿔 주세요.";
+      $("cApprox").textContent = "분모 √a − √b에서 a = b이면 분모가 0이라 계산할 수 없어요. a ≠ b로 바꿔 주세요.";
+      $("cNote").innerHTML = "<b>분모 0 안내</b>: 분모가 √a − √b이고 a = b이면 √a − √b = 0이 되어 0으로 나누게 됩니다. a ≠ b인 값으로 바꿔 주세요. (부호가 +이면 a = b여도 계산할 수 있어요.)";
       $("cNote").hidden = false;
       if (window.ToolMask) ToolMask.sync();
-      announce("a와 b가 같아 분모가 0이 됩니다. 계산할 수 없어요. a와 b를 서로 다른 수로 바꿔 주세요.");
+      if (!masked) announce("a와 b가 같아 분모가 0이 됩니다. 계산할 수 없어요. a와 b를 서로 다른 수로 바꿔 주세요.");
+      return;
+    }
+
+    /* ── 합(√a + √b)에서 a = b: √a + √a = 2√a ≠ 0이므로 k/(2√a) = k√a/(2a)로 계산 ── */
+    if (a === b) {
+      var simSame = simplifySqrt(a);
+      var mA = simSame.a, nA = simSame.b;       /* √a = mA√nA */
+      var denC = 2 * mA;                        /* 2√a = denC·√nA */
+      var prod = denC * nA;                     /* (denC√nA)·√nA = denC·nA */
+      var gS = gcd(k, prod);
+      if (gS < 1) gS = 1;
+      var pS = k / gS, qS = prod / gS;
+      var resNumS = k / (2 * Math.sqrt(a));
+      var denSimp = (denC === 1 ? "" : String(denC)) + sqrtHtml(nA);
+      var origDen = "2" + sqrtHtml(a);
+
+      $("ct1").textContent = "분모 정리: √" + a + " + √" + a + " = 2√" + a;
+      var hs1 = '<div class="eq-line big">' +
+        fracHtml(String(k), denExpr) + ' <span class="op">=</span> ' +
+        fracHtml(String(k), origDen) +
+        (mA > 1 ? ' <span class="op">=</span> ' + fracHtml(String(k), denSimp) : "") +
+        "</div>";
+      hs1 += '<p class="step-note">근호 안이 같으므로 √' + a + " + √" + a + " = <b>2√" + a + "</b>이고, 분모는 0이 아니에요." +
+        (mA > 1 ? " √" + a + " = " + termHtml(mA, nA) + "이므로 2√" + a + " = " + termHtml(denC, nA) + "로 간단히 해요." : "") + "</p>";
+      $("cs1").innerHTML = hs1;
+
+      $("ct2").textContent = "분모·분자에 √" + nA + " 곱하기 · 약분";
+      var hs2;
+      if (nA === 1) {
+        hs2 = '<div class="eq-line big">' + fracHtml(String(k), denSimp) +
+          ' <span class="op">=</span> <span class="answer">' + exprHtml([{ c: pS, r: 1 }], qS) + "</span></div>";
+      } else {
+        hs2 = '<div class="eq-line big">' + fracHtml(String(k), denSimp) + ' <span class="op">=</span> ' +
+          fracHtml(String(k) + sqrtHtml(nA), String(denC) + " × " + nA) +
+          ' <span class="op">=</span> ' +
+          fracHtml(String(k) + sqrtHtml(nA), String(prod)) +
+          ' <span class="op">=</span> <span class="answer">' + exprHtml([{ c: pS, r: nA }], qS) + "</span></div>";
+      }
+      hs2 += '<p class="step-note">(2√' + a + ") × √" + nA + " = " + denC + " × " + nA + " = " + prod +
+        "이라 분모의 근호가 사라졌어요. " + (gS > 1 ? "분자와 분모를 최대공약수 <b>" + gS + "</b>로 약분했어요." : "더 이상 약분되지 않아요.") + "</p>";
+      $("cs2").innerHTML = hs2;
+
+      $("ct3").textContent = "결과 확인 · 검산";
+      var finalSame = exprHtml([{ c: pS, r: nA }], qS);
+      var hs3 = '<div class="eq-lines">' +
+        '<div class="eq-line big">' + fracHtml(String(k), denExpr) + ' <span class="op">=</span> <span class="answer">' + finalSame +
+        '</span> <span class="muted">≈</span> <span class="answer">' + approxText(resNumS) + "</span></div>" +
+        '<div class="eq-line hide-while-masked"><span class="eq-tag good">검산</span> 결과² = ' + fracNumHtml(pS * pS * nA, qS * qS) +
+        " · 원래 식² = " + fracNumHtml(k * k, 4 * a) + " <span class=\"muted\">— 서로 같아요 ✓</span></div>" +
+        "</div>" +
+        '<p class="step-note">√a + √a = 2√a는 0이 아니므로 분모의 유리화가 그대로 진행돼요. a = b라도 부호가 −이면 √a − √b = 0이 되어 계산할 수 없어요.</p>';
+      $("cs3").innerHTML = hs3;
+
+      $("cBadge").className = "v-badge rat";
+      $("cBadge").textContent = "분모의 유리화";
+      $("cResult").innerHTML = finalSame;
+      $("cApprox").textContent = "근삿값 ≈ " + approxText(resNumS);
+      $("cNote").innerHTML = "<b>분모의 유리화</b>: a = b이고 부호가 +이면 분모는 √a + √a = 2√a라서 0이 아니에요. 분모·분자에 √" + nA +
+        "를 곱해 분모의 근호를 없애고 약분했어요.";
+      $("cNote").hidden = false;
+      if (window.ToolMask) ToolMask.sync();
+      if (!masked) announce("분모의 유리화 결과는 " + $("cResult").textContent + "입니다.");
       return;
     }
 

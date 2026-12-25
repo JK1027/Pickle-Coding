@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css">
+<link rel="stylesheet" href="../../css/tools.css?v=2">
 <style>
   /* ── 중3 보라 강조색으로 이 도구의 포인트 색 통일 ───────── */
   .lab .lab-title .num{background:linear-gradient(150deg,#8f74ff,#5b3fd0)}
@@ -493,7 +493,7 @@
                   <button type="button" data-sign="1" aria-pressed="false">＋ k / (√a + √b)</button>
                   <button type="button" data-sign="-1" aria-pressed="true">− k / (√a − √b)</button>
                 </div>
-                <p class="hint">k / (√a ± √b) 꼴 — a ≠ b인 2~30, k 1~20. 분모의 <b>켤레</b>를 곱해 제곱의 차 a − b로 유리화합니다.</p>
+                <p class="hint">k / (√a ± √b) 꼴 — a, b 2~30, k 1~20. 분모의 <b>켤레</b>를 곱해 제곱의 차 a − b로 유리화합니다. 분모가 √a − √b일 때 a = b이면 분모가 0이라 계산할 수 없고, √a + √b이면 a = b여도 √a + √a = 2√a로 계산할 수 있어요.</p>
               </div>
             </div>
           </div>
@@ -544,7 +544,7 @@
         <li><b>근호의 덧셈·뺄셈</b>은 먼저 근호를 간단히 한 뒤 <b>근호 안이 같은 것끼리</b> 계수만 계산합니다. √12 + √27 = 2√3 + 3√3 = 5√3. 근호 안이 다르면(√2 + √3) 더 이상 합칠 수 없어요.</li>
         <li><b>분모의 유리화</b>: 분모에 근호가 있으면 분모·분자에 같은 근호를 곱합니다. 6/√3 = 6√3/(√3×√3) = 6√3/3 = 2√3. 분모가 √a ± √b 꼴이면 <b>켤레(√a ∓ √b)</b>를 곱해 제곱의 차 (√a)² − (√b)² = a − b로 만듭니다. 1/(√3 − √2) = (√3 + √2)/(3 − 2) = √3 + √2.</li>
         <li><b>결과 가리기</b>를 켜면 근삿값·근호 계산 결과·수직선의 위치 라벨이 회색으로 가려집니다. 정사각형 그림과 풀이 과정만 보여 주고 학생에게 먼저 답을 물어보세요. <b>예측 → 확인</b>: 결과를 예측한 뒤 가리기를 꺼서 확인해 보세요.</li>
-        <li><b>분모 0 주의</b>: 분모의 유리화에서 <b>a = b</b>이면 √a − √b = 0(또는 켤레가 0)이 되어 분모가 0이 됩니다. 이때는 계산하지 않고 안내 문구를 보여 주며, a ≠ b인 값으로 바꾸면 계산할 수 있어요.</li>
+        <li><b>분모 0 주의</b>: 분모가 <b>√a − √b</b>이고 a = b이면 √a − √b = 0이 되어 분모가 0이므로 계산하지 않고 안내 문구를 보여 줍니다. 이때는 a ≠ b인 값으로 바꾸면 계산할 수 있어요. 반면 <b>√a + √b</b>는 a = b여도 √a + √a = 2√a ≠ 0이라서 k / (2√a) = k√a / (2a)로 정상 계산됩니다.</li>
       </ul>
     </section>
 
@@ -574,6 +574,6 @@
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
 <script src="../../js/mask.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

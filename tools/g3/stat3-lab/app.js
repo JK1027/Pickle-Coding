@@ -414,11 +414,12 @@
 
     var h = "";
     h += '<div class="f-line">평균 = (' + dData.join(" + ") + ") ÷ " + n + " = " + st.sum + " ÷ " + n + " " + meanEq + " " + ans(fmt(st.mean)) + "</div>";
-    h += '<div class="f-line">편차(자료 − 평균) = ' + devTerms + " = " + ans("0 ✓") + "</div>";
-    h += '<div class="f-line">분산 = (편차²의 합) ÷ n = (' + sqTerms + ") ÷ " + n + " = " + sumSqShown + " ÷ " + n + " " + varEq + " " + ans(fmt(st.variance)) + "</div>";
-    h += '<div class="f-line">표준편차 = √분산 = √' + fmt(st.variance) + " " + sdEq + " " + ans(fmt(st.sd)) + "</div>";
+    h += '<div class="f-line">편차(자료 − 평균) = ' + ans(devTerms) + " = " + ans("0 ✓") + "</div>";
+    h += '<div class="f-line">분산 = (편차²의 합) ÷ n = (' + ans(sqTerms) + ") ÷ " + n + " = " + ans(sumSqShown) + " ÷ " + n + " " + varEq + " " + ans(fmt(st.variance)) + "</div>";
+    h += '<div class="f-line">표준편차 = √분산 = √' + ans(fmt(st.variance)) + " " + sdEq + " " + ans(fmt(st.sd)) + "</div>";
     h += '<div class="f-line">최빈값 규칙: 가장 많이 나타난 값(동률이면 모두) · 모든 값이 한 번씩만 나오면 없음 → 최빈값 ' + ans(st.modes.length ? st.modes.join(", ") : "없음") + "</div>";
     $("dFormula").innerHTML = h;
+    if (window.ToolMask) ToolMask.sync();
 
     each($("dPresets").querySelectorAll("button"), function (b) {
       b.setAttribute("aria-pressed", b.getAttribute("data-preset") === dPreset ? "true" : "false");
@@ -432,6 +433,7 @@
       else dCanvas.setAttribute("aria-label", masked ? "수직선 위 자료 점 그림 (가리기 중)" : dLabel);
     }
     if (!masked) announce("자료 " + n + "개, 평균 " + fmt(st.mean) + ", 중앙값 " + fmt(st.median) + ", 최빈값 " + (st.modes.length ? st.modes.join(", ") : "없음") + ", 분산 " + fmt(st.variance) + ", 표준편차 " + fmt(st.sd) + "입니다.");
+    if (window.ToolMask) ToolMask.sync();
   }
 
   function loadDPreset(id) {

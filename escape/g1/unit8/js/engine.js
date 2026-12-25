@@ -2479,7 +2479,12 @@
     numInput.addEventListener("input", () => { numInput.value = numInput.value.replace(/[^0-9]/g, ""); });
     numInput.addEventListener("change", () => { if (numInput.value !== "") setOrigin(Number(numInput.value)); });
     numInput.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") { e.preventDefault(); if (numInput.value !== "") setOrigin(Number(numInput.value)); }
+      /* 직접 적은 시작값을 확정하면 다른 입력칸처럼 Enter 한 번으로 '이 축으로 확정'까지 잇는다 */
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (numInput.value !== "") setOrigin(Number(numInput.value));
+        if (confirmBtn && !confirmBtn.disabled) confirmBtn.click();
+      }
     });
 
     function showAfter() {

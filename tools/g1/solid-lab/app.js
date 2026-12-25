@@ -88,7 +88,7 @@
     parts.push('<line class="dim" x1="' + f1(xDim - 6) + '" y1="' + f1(by) + '" x2="' + f1(xDim + 6) + '" y2="' + f1(by) + '"/>');
     var lx = xDim + 9, anchor = "start";
     if (lx > 560) { lx = xDim - 9; anchor = "end"; }
-    parts.push('<text class="dim-lbl" x="' + f1(lx) + '" y="' + f1((ty + by) / 2 + 5) + '" text-anchor="' + anchor + '">h = ' + fmt(S.h, 1) + ' cm</text>');
+    parts.push('<text class="dim-lbl mask-hide" x="' + f1(lx) + '" y="' + f1((ty + by) / 2 + 5) + '" text-anchor="' + anchor + '">h = ' + fmt(S.h, 1) + ' cm</text>');
   }
 
   function drawPrism(parts) {
@@ -133,9 +133,9 @@
     }
     drawHeightDim(parts, G.ty, BY, rightEdge);
     var byLbl = Math.min(448, BY + G.Rpx * KY + 26);
-    parts.push('<text class="dim-lbl" x="' + CX + '" y="' + f1(byLbl) + '" text-anchor="middle">밑면 한 변 a = ' + fmt(S.a, 1) + ' cm</text>');
+    parts.push('<text class="dim-lbl mask-hide" x="' + CX + '" y="' + f1(byLbl) + '" text-anchor="middle">밑면 한 변 a = ' + fmt(S.a, 1) + ' cm</text>');
     parts.push('<text class="cap" x="22" y="30">각기둥 (정' + n + '각기둥)</text>');
-    parts.push('<text class="cap2" x="22" y="50">밑면: 정' + n + '각형 · 한 변 a = ' + fmt(S.a, 1) + ' cm · 높이 h = ' + fmt(S.h, 1) + ' cm</text>');
+    parts.push('<text class="cap2 mask-hide" x="22" y="50">밑면: 정' + n + '각형 · 한 변 a = ' + fmt(S.a, 1) + ' cm · 높이 h = ' + fmt(S.h, 1) + ' cm</text>');
   }
 
   function drawPyramid(parts) {
@@ -180,9 +180,9 @@
     parts.push('<circle cx="' + apex.x + '" cy="' + f1(apex.y) + '" r="4.5" fill="#0e9f8e"/>');
     drawHeightDim(parts, G.ty, BY, rightEdge);
     var byLbl = Math.min(448, BY + G.Rpx * KY + 26);
-    parts.push('<text class="dim-lbl" x="' + CX + '" y="' + f1(byLbl) + '" text-anchor="middle">밑면 한 변 a = ' + fmt(S.a, 1) + ' cm</text>');
+    parts.push('<text class="dim-lbl mask-hide" x="' + CX + '" y="' + f1(byLbl) + '" text-anchor="middle">밑면 한 변 a = ' + fmt(S.a, 1) + ' cm</text>');
     parts.push('<text class="cap" x="22" y="30">각뿔 (정' + n + '각뿔)</text>');
-    parts.push('<text class="cap2" x="22" y="50">밑면: 정' + n + '각형 · 한 변 a = ' + fmt(S.a, 1) + ' cm · 높이 h = ' + fmt(S.h, 1) + ' cm</text>');
+    parts.push('<text class="cap2 mask-hide" x="22" y="50">밑면: 정' + n + '각형 · 한 변 a = ' + fmt(S.a, 1) + ' cm · 높이 h = ' + fmt(S.h, 1) + ' cm</text>');
   }
 
   function drawCylinder(parts, ty, R, ry, showGen) {
@@ -198,9 +198,9 @@
     parts.push('<ellipse class="face-top" cx="' + CX + '" cy="' + f1(ty) + '" rx="' + f1(R) + '" ry="' + f1(ry) + '"/>');
     drawAxis(parts, ty - 26, BY + ry + 16, CX + 8, ty - 14);
     drawHeightDim(parts, ty, BY, CX + R);
-    parts.push('<text class="dim-lbl" x="' + f1(CX + R / 2) + '" y="' + f1(Math.min(448, BY + ry + 26)) + '" text-anchor="middle">r = ' + fmt(S.r, 1) + ' cm</text>');
+    parts.push('<text class="dim-lbl mask-hide" x="' + f1(CX + R / 2) + '" y="' + f1(Math.min(448, BY + ry + 26)) + '" text-anchor="middle">r = ' + fmt(S.r, 1) + ' cm</text>');
     parts.push('<text class="cap" x="22" y="30">원기둥</text>');
-    parts.push('<text class="cap2" x="22" y="50">반지름 r = ' + fmt(S.r, 1) + ' cm · 높이 h = ' + fmt(S.h, 1) + ' cm</text>');
+    parts.push('<text class="cap2 mask-hide" x="22" y="50">반지름 r = ' + fmt(S.r, 1) + ' cm · 높이 h = ' + fmt(S.h, 1) + ' cm</text>');
     if (showGen) {
       var c = Math.cos(S.phi), s = Math.sin(S.phi);
       var gx = CX + R * c, gyTop = ty + R * KY * s, gyBot = BY + R * KY * s;
@@ -219,9 +219,9 @@
     parts.push('<circle cx="' + CX + '" cy="' + f1(ty) + '" r="4.5" fill="#0e9f8e"/>');
     drawAxis(parts, ty - 26, BY + ry + 16, CX + 8, ty - 14);
     drawHeightDim(parts, ty, BY, CX + R);
-    parts.push('<text class="dim-lbl" x="' + f1(CX + R / 2) + '" y="' + f1(Math.min(448, BY + ry + 26)) + '" text-anchor="middle">r = ' + fmt(S.r, 1) + ' cm</text>');
+    parts.push('<text class="dim-lbl mask-hide" x="' + f1(CX + R / 2) + '" y="' + f1(Math.min(448, BY + ry + 26)) + '" text-anchor="middle">r = ' + fmt(S.r, 1) + ' cm</text>');
     parts.push('<text class="cap" x="22" y="30">원뿔</text>');
-    parts.push('<text class="cap2" x="22" y="50">반지름 r = ' + fmt(S.r, 1) + ' cm · 높이 h = ' + fmt(S.h, 1) + ' cm</text>');
+    parts.push('<text class="cap2 mask-hide" x="22" y="50">반지름 r = ' + fmt(S.r, 1) + ' cm · 높이 h = ' + fmt(S.h, 1) + ' cm</text>');
     if (showGen) {
       var c = Math.cos(S.phi), s = Math.sin(S.phi);
       parts.push('<polygon class="gen-fill" points="' + P(CX, ty) + ' ' + P(CX, BY) + ' ' + P(CX + R * c, BY + R * KY * s) + '"/>');
@@ -239,9 +239,9 @@
     parts.push('<path class="edge-hid" d="M ' + f1(CX - R) + ' ' + cy + ' A ' + f1(R) + ' ' + f1(ryE) + ' 0 0 1 ' + f1(CX + R) + ' ' + cy + '"/>');
     drawAxis(parts, cy - R - 26, cy + R + 22, CX + 8, cy - R - 14);
     parts.push('<line class="dim" x1="' + CX + '" y1="' + cy + '" x2="' + f1(CX + R) + '" y2="' + cy + '"/>');
-    parts.push('<text class="dim-lbl" x="' + f1(CX + R / 2) + '" y="' + (cy - 8) + '" text-anchor="middle">r = ' + fmt(S.r, 1) + ' cm</text>');
+    parts.push('<text class="dim-lbl mask-hide" x="' + f1(CX + R / 2) + '" y="' + (cy - 8) + '" text-anchor="middle">r = ' + fmt(S.r, 1) + ' cm</text>');
     parts.push('<text class="cap" x="22" y="30">구</text>');
-    parts.push('<text class="cap2" x="22" y="50">반지름 r = ' + fmt(S.r, 1) + ' cm</text>');
+    parts.push('<text class="cap2 mask-hide" x="22" y="50">반지름 r = ' + fmt(S.r, 1) + ' cm</text>');
     if (showGen) {
       var c = Math.cos(S.phi);
       var rx = R * Math.abs(c);
@@ -271,7 +271,8 @@
     } else {
       drawSphere(parts, true);
     }
-    svg.setAttribute("aria-label", shapeName(sh) + " 그림. " + statsTextForLabel());
+    var solidAria = shapeName(sh) + " 그림. " + statsTextForLabel();
+    if (window.ToolMask) ToolMask.aria(svg, solidAria); else svg.setAttribute("aria-label", solidAria);
     svg.innerHTML = parts.join("");
   }
 
@@ -447,7 +448,7 @@
     S.masked = !S.masked;
     maskBtn.setAttribute("aria-pressed", S.masked ? "true" : "false");
     maskBtn.textContent = S.masked ? "👁 공식·값 보이기" : "🙈 공식·값 가리기";
-    document.body.classList.toggle("masked", S.masked);
+    if (window.ToolMask) ToolMask.set(S.masked); else document.body.classList.toggle("masked", S.masked);
   });
 
   resetBtn.addEventListener("click", function () {
@@ -455,7 +456,7 @@
     S.rotating = false; S.phi = 0; S.masked = false;
     maskBtn.setAttribute("aria-pressed", "false");
     maskBtn.textContent = "🙈 공식·값 가리기";
-    document.body.classList.remove("masked");
+    if (window.ToolMask) ToolMask.set(false); else document.body.classList.remove("masked");
     renderAll();
   });
 

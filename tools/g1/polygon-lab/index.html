@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css">
+<link rel="stylesheet" href="../../css/tools.css?v=1">
 <style>
   .shape-svg{background:linear-gradient(180deg,#f8fffd,#eef7ff);display:block;width:100%;height:auto}
   .shape-svg text{font-family:"Noto Sans KR",system-ui,sans-serif;font-weight:800;user-select:none}
@@ -137,7 +137,7 @@
           <div class="stage">
             <svg id="shapeSvg" class="shape-svg" viewBox="0 0 640 480" role="img" aria-label="다각형과 부채꼴 그림"></svg>
           </div>
-          <p class="stage-note" id="stageNote"></p>
+          <p class="stage-note answer" id="stageNote"></p>
           <div class="readout">
             <div class="stat accent"><small id="st1l">내각의 합</small><b id="st1" class="answer">(5−2)×180° = 540°</b></div>
             <div class="stat"><small id="st2l">외각의 합</small><b id="st2">360°</b></div>
@@ -178,6 +178,7 @@
 
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/mask.js?v=1"></script>
+<script src="app.js?v=1"></script>
 </body>
 </html>

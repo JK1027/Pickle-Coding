@@ -134,9 +134,10 @@
       var rem = S.endAt - now();
       if (rem <= 0) { finishCountdown(); return; }
       S.remainingMs = rem;
-    } else {
-      S.elapsedMs = currentElapsed();
     }
+    /* 스톱워치: 경과 시간은 currentElapsed() = S.elapsedMs + (now − S.swStart) 로
+       매번 새로 계산한다. 여기서 S.elapsedMs 에 다시 더하면 틱마다 시간이 겹쳐 쌓여
+       (50ms 틱 기준 1초에 10.5초) 빨라지므로 건드리지 않는다. */
     paintLive();
   }
 
@@ -374,6 +375,8 @@
     if (!document.hidden && S.running) tick();
   });
 
-  setInterval(function () { if (S.running) tick(); }, 50);
+  /* 타이머는 하나만 돌린다(이중 등록되면 같은 시간을 여러 번 그려 빨라 보임). */
+  if (window.__timerLabTickId) clearInterval(window.__timerLabTickId);
+  window.__timerLabTickId = setInterval(function () { if (S.running) tick(); }, 50);
   update();
 })();

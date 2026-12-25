@@ -43,10 +43,14 @@
       ],
       domain: function () { return "모든 실수"; },
       f: function (p, x) { return p.a * x + p.b; },
-      formula: function (p) { return "y = " + poly([[p.a, "x"], [p.b, ""]]); },
+      formula: function (p) {
+        if (p.a === 0) return "y = " + fmt(p.b) + " (상수함수 · 일차함수 아님)";
+        return "y = " + poly([[p.a, "x"], [p.b, ""]]);
+      },
       note: function (p) {
-        if (p.a === 0) return "a = 0이면 기울기가 0인 상수함수 y = " + fmt(p.b) + " 로, x축과 나란한 직선입니다.";
-        return "";
+        if (p.a !== 0) return "";
+        if (p.b === 0) return "a = 0이면 일차함수(y = ax + b, a ≠ 0)가 아니라 상수함수 y = 0의 그래프, 곧 x축입니다.";
+        return "a = 0이면 일차함수(y = ax + b, a ≠ 0)가 아니라 상수함수 y = " + fmt(p.b) + "의 그래프, 곧 x축에 나란한 가로 직선이 됩니다.";
       }
     },
     quad: {
@@ -57,9 +61,18 @@
       ],
       domain: function () { return "모든 실수"; },
       f: function (p, x) { return p.a * x * x + p.b * x + p.c; },
-      formula: function (p) { return "y = " + poly([[p.a, "x²"], [p.b, "x"], [p.c, ""]]); },
+      formula: function (p) {
+        if (p.a === 0) return "y = " + poly([[p.b, "x"], [p.c, ""]]) + " (이차함수 아님)";
+        return "y = " + poly([[p.a, "x²"], [p.b, "x"], [p.c, ""]]);
+      },
       note: function (p) {
-        if (p.a === 0) return "a = 0이면 이차함수가 아니라 일차함수 y = " + poly([[p.b, "x"], [p.c, ""]]) + " 가 됩니다.";
+        if (p.a === 0) {
+          if (p.b === 0) {
+            if (p.c === 0) return "a = 0, b = 0이면 이차함수가 아니라 상수함수 y = 0의 그래프, 곧 x축입니다.";
+            return "a = 0, b = 0이면 이차함수가 아니라 상수함수 y = " + fmt(p.c) + "의 그래프, 곧 x축에 나란한 가로 직선이 됩니다.";
+          }
+          return "a = 0이면 이차함수가 아니라 일차함수 y = " + poly([[p.b, "x"], [p.c, ""]]) + "의 그래프(직선)가 됩니다.";
+        }
         return p.a > 0 ? "a > 0이면 그래프가 아래로 볼록합니다." : "a < 0이면 그래프가 위로 볼록합니다.";
       }
     },
@@ -68,21 +81,24 @@
       domain: function () { return "모든 실수"; },
       f: function (p, x) { return p.a * x; },
       formula: function (p) { return "y = " + poly([[p.a, "x"]]); },
-      note: function (p) { return p.a === 0 ? "a = 0이면 y = 0, 곧 x축 위의 직선입니다." : ""; }
+      note: function (p) {
+        if (p.a !== 0) return "";
+        return "a = 0이면 정비례(y = ax, a ≠ 0)가 아니라 상수함수 y = 0의 그래프, 곧 x축입니다.";
+      }
     },
     inverse: {
       params: [{ key: "a", label: "비례상수 a", min: -10, max: 10, step: 0.5, def: 6 }],
       domain: function () { return "0이 아닌 모든 실수"; },
       f: function (p, x) { return x === 0 ? NaN : p.a / x; },
       formula: function (p) {
-        if (p.a === 0) return "y = 0/x (a = 0이면 그릴 수 없음)";
+        if (p.a === 0) return "y = 0 (x ≠ 0) · 반비례 아님";
         if (p.a === 1) return "y = 1/x";
         if (p.a === -1) return "y = -1/x";
         return "y = " + fmt(p.a) + "/x";
       },
       note: function (p) {
-        return p.a === 0 ? "a = 0이면 반비례 그래프가 없습니다. a를 0이 아닌 수로 바꿔 보세요."
-          : "x = 0은 분모가 0이라 제외됩니다. (x ≠ 0) — a의 부호에 따라 두 곡선이 놓이는 사분면이 달라집니다.";
+        if (p.a === 0) return "a = 0이면 반비례(y = a/x, a ≠ 0)가 아닙니다. y = 0/x = 0 (x ≠ 0)이라 x축에서 원점만 뺀 직선이 그려집니다.";
+        return "x = 0은 분모가 0이라 제외됩니다. (x ≠ 0) — a의 부호에 따라 두 곡선이 놓이는 사분면이 달라집니다.";
       }
     },
     sqrt: {
@@ -90,12 +106,15 @@
       domain: function () { return "x ≥ 0"; },
       f: function (p, x) { return x < 0 ? NaN : p.a * Math.sqrt(x); },
       formula: function (p) {
-        if (p.a === 0) return "y = 0";
+        if (p.a === 0) return "y = 0 (x ≥ 0)";
         if (p.a === 1) return "y = √x";
         if (p.a === -1) return "y = -√x";
         return "y = " + fmt(p.a) + "√x";
       },
-      note: function () { return "√ 안이 0 이상이라야 해서 x ≥ 0에서만 정의됩니다."; }
+      note: function (p) {
+        if (p.a === 0) return "a = 0이면 y = 0 (x ≥ 0)인 가로 반직선이 됩니다. √ 안이 0 이상이라야 해서 x ≥ 0에서만 정의됩니다.";
+        return "√ 안이 0 이상이라야 해서 x ≥ 0에서만 정의됩니다.";
+      }
     }
   };
 

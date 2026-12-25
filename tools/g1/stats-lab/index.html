@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css">
+<link rel="stylesheet" href="../../css/tools.css?v=1">
 <style>
   .stats-stage{min-height:220px}
   .stats-stage.pad{padding:clamp(12px,2vw,20px)}
@@ -138,12 +138,12 @@
 
         <div class="stage-box">
           <div class="stage stats-stage flush" id="statsStage"></div>
-          <p class="stage-note" id="stageNote"></p>
+          <p class="stage-note answer" id="stageNote"></p>
           <div class="readout">
-            <div class="stat accent"><small>자료 수</small><b id="stN">30개</b></div>
-            <div class="stat"><small>최솟값</small><b id="stMin">52</b></div>
-            <div class="stat"><small>최댓값</small><b id="stMax">98</b></div>
-            <div class="stat good"><small>계급 수</small><b id="stCls">5개</b></div>
+            <div class="stat accent"><small>자료 수</small><b id="stN" class="answer">30개</b></div>
+            <div class="stat"><small>최솟값</small><b id="stMin" class="answer">52</b></div>
+            <div class="stat"><small>최댓값</small><b id="stMax" class="answer">98</b></div>
+            <div class="stat good"><small>계급 수</small><b id="stCls" class="answer">5개</b></div>
           </div>
           <div class="formula" id="formula" aria-live="polite"></div>
         </div>
@@ -179,6 +179,7 @@
 
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/mask.js?v=1"></script>
+<script src="app.js?v=1"></script>
 </body>
 </html>

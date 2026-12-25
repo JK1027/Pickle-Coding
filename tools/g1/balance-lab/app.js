@@ -25,6 +25,7 @@
   var opDivide = document.getElementById("opDivide");
   var undoBtn = document.getElementById("undoBtn");
   var resetBtn = document.getElementById("resetBtn");
+  var maskBtn = document.getElementById("maskBtn");
   var checkRange = document.getElementById("checkRange");
   var checkOut = document.getElementById("checkOut");
   var chkL = document.getElementById("chkL");
@@ -170,6 +171,13 @@
   }
   eqPreset.addEventListener("change", function () { loadPreset(parseInt(eqPreset.value, 10)); });
   resetBtn.addEventListener("click", resetCurrent);
+
+  maskBtn.addEventListener("click", function () {
+    var on = maskBtn.getAttribute("aria-pressed") !== "true";
+    maskBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    maskBtn.textContent = on ? "👁 풀이·해 보이기" : "🙈 풀이·해 가리기";
+    if (window.ToolMask) ToolMask.set(on); else document.body.classList.toggle("masked", on);
+  });
 
   /* ── x 값 넣어 확인하기 ─────────────────────────────── */
   function tx(t) { return t < 0 ? "(" + fmt(t) + ")" : fmt(t); }

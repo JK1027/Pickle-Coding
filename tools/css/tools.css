@@ -394,6 +394,20 @@ table.data td.hi{color:var(--teal-d);font-weight:900}
 table.data td.left,table.data th.left{text-align:left}
 .value-chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #d6e5ee;border-radius:10px;padding:6px 10px;font-weight:900;color:#16324a;font-variant-numeric:tabular-nums}
 
+/* ── 가리기(마스크) 모드 공통 ────────────────────────────
+   body.masked 가 켜지면 정답이 담긴 글자(.answer)·SVG 글자·그림(.mask-hide)·
+   캔버스(.mask-blur)를 한꺼번에 가립니다. 도구는 정답 요소에 클래스만 붙이면 되고,
+   aria-label·aria-live 는 tools/js/mask.js(ToolMask)가 함께 가립니다. */
+body.masked .answer{
+  color:transparent!important;text-shadow:none!important;
+  background:linear-gradient(#dfeaf0,#dfeaf0)!important;
+  border-radius:7px;user-select:none;-webkit-user-select:none;
+}
+body.masked .answer *{color:transparent!important}
+body.masked .mask-hide,body.masked [data-mask-hide]{visibility:hidden!important}
+body.masked svg text.answer,body.masked svg text.mask-hide{visibility:hidden!important}
+body.masked canvas.mask-blur{filter:blur(14px);opacity:.55}
+
 /* ── 반응형 ──────────────────────────────────────────── */
 @media (max-width:1020px){
   .tool-grid,.related-grid{grid-template-columns:repeat(2,minmax(0,1fr))}

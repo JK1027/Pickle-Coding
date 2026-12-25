@@ -147,10 +147,22 @@
   var quizResponses = document.getElementById("quizResponses");
   var answerBadge = document.getElementById("answerBadge");
   var quizFeedback = document.getElementById("quizFeedback");
+  var presentBtn = document.getElementById("presentBtn");
 
-  var Q = { type: "ox", oxKey: "O", choiceKey: 0, opts: ["", "", "", ""], revealed: false };
+  /* studentMode(발표 모드): 켜져 있으면(기본값) 학생 응답을 눌러도 맞음/틀림을 바로 알려 주지 않고
+     선택만 표시한다. "정답 공개"를 눌러야 정답이 드러난다 — 학생 화면에 정답이 새지 않게. */
+  var Q = { type: "ox", oxKey: "O", choiceKey: 0, opts: ["", "", "", ""], revealed: false, studentMode: true };
   var CIRC = ["①", "②", "③", "④"];
-  var FEEDBACK_DEFAULT = "학생 응답을 누르면 바로 판정합니다.";
+  function feedbackDefault() {
+    return Q.studentMode
+      ? "학생 응답을 누르면 선택한 보기만 표시됩니다. 정답은 ‘👁 정답 공개’를 눌러 확인하세요."
+      : "학생 응답을 누르면 바로 판정합니다.";
+  }
+  function clearMarks() {
+    Array.prototype.forEach.call(quizResponses.querySelectorAll(".picked, .wrong"), function (x) {
+      x.classList.remove("picked", "wrong");
+    });
+  }
 
   function feedback(text, kind) {
     quizFeedback.textContent = text;
@@ -205,6 +217,7 @@
     } else {
       answerBadge.hidden = true;
       answerBadge.textContent = "";
+      clearMarks();
     }
   }
 
@@ -220,6 +233,10 @@
     choiceKey.value = String(Q.choiceKey);
     revealBtn.setAttribute("aria-pressed", Q.revealed ? "true" : "false");
     revealBtn.textContent = Q.revealed ? "🙈 정답 숨기기" : "👁 정답 공개";
+    if (presentBtn) {
+      presentBtn.setAttribute("aria-pressed", Q.studentMode ? "true" : "false");
+      presentBtn.textContent = Q.studentMode ? "🙈 발표 모드 · 정답 가림" : "👁 교사 모드 · 정답 보임";
+    }
     quizQuestionOut.textContent = (quizQuestion.value || "").trim() || "문제를 입력하면 여기에 크게 표시됩니다.";
   }
 
@@ -234,7 +251,7 @@
     if (t === Q.type) return;
     Q.type = t;
     Q.revealed = false;
-    feedback(FEEDBACK_DEFAULT, "");
+    feedback(feedbackDefault(), "");
     renderQuizMeta();
     renderResponses();
   });
@@ -263,6 +280,13 @@
     var b = e.target.closest("[data-resp]");
     if (!b) return;
     var resp = b.getAttribute("data-resp");
+    /* 발표 모드에서는 정답을 아직 공개하지 않았으면 맞음/틀림을 판정하지 않는다. */
+    if (Q.studentMode && !Q.revealed) {
+      clearMarks();
+      b.classList.add("picked");
+      feedback("응답을 선택했습니다. 정답은 ‘👁 정답 공개’를 눌러 확인하세요.", "");
+      return;
+    }
     var correct = Q.type === "ox" ? resp === Q.oxKey : resp === String(Q.choiceKey);
     if (correct) {
       b.classList.add("correct");
@@ -280,6 +304,17 @@
     applyReveal();
   });
 
+  if (presentBtn) {
+    presentBtn.addEventListener("click", function () {
+      Q.studentMode = !Q.studentMode;
+      Q.revealed = false;
+      clearMarks();
+      renderQuizMeta();
+      applyReveal();
+      feedback(feedbackDefault(), "");
+    });
+  }
+
   exampleQuiz.addEventListener("click", function () {
     Q.revealed = false;
     if (Q.type === "ox") {
@@ -291,7 +326,7 @@
       Q.choiceKey = 2;
       optInputs.forEach(function (inp, i) { inp.value = Q.opts[i]; });
     }
-    feedback(FEEDBACK_DEFAULT, "");
+    feedback(feedbackDefault(), "");
     renderQuizMeta();
     renderResponses();
   });
@@ -304,7 +339,7 @@
     Q.revealed = false;
     quizQuestion.value = "";
     optInputs.forEach(function (inp) { inp.value = ""; });
-    feedback(FEEDBACK_DEFAULT, "");
+    feedback(feedbackDefault(), "");
     renderQuizMeta();
     renderResponses();
   });

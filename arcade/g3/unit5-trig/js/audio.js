@@ -67,7 +67,7 @@
   var SFX = {
     unlock: function () { ensure(); if (enabled) this.startBgm(); },
     startBgm: function () {
-      if (!enabled || bgm.on) return;
+      if (!enabled || bgm.on || bgmHidden) return;
       ensure();
       bgm.on = true; bgm.step = 0;
       /* 하늘 · 구름의 사선 사격장 — 느린 펜타토닉 아르페지오 */
@@ -82,6 +82,7 @@
       }, 660);
     },
     stopBgm: function () {
+      if (bgmHidden) bgmResume = false;
       if (bgm.timer) clearInterval(bgm.timer);
       bgm.timer = null; bgm.on = false;
     },
@@ -219,6 +220,23 @@
       }
     }
   };
+
+  /* 탭 숨김·화면 잠금 — BGM을 잠시 멈추고, 숨긴 동안 게임이 BGM을 끄지 않았을 때만 돌아와 다시 켠다 (g1 audio.js와 같은 가드) */
+  var bgmHidden = false, bgmResume = false;
+  try {
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        bgmHidden = true;
+        bgmResume = bgm.on;
+        if (bgm.timer) clearInterval(bgm.timer);
+        bgm.timer = null; bgm.on = false;
+      } else {
+        bgmHidden = false;
+        var want = bgmResume; bgmResume = false;
+        if (want && enabled) SFX.startBgm();
+      }
+    });
+  } catch (e) {}
 
   global.SFXT = SFX;
 })(window);

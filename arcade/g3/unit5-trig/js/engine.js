@@ -1678,6 +1678,7 @@
       '<div><span>콤보</span><b>' + S.combo + '</b></div>' +
       '<div><span>에너지</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.btn_pause_sound.textContent = SFX.enabled() ? '소리 끄기' : '소리 켜기';
+    SFX.stopBgm();
     SFX.play('pause');
   }
 
@@ -1688,6 +1689,7 @@
     el.pause.classList.remove('on');
     try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
     lastTs = 0;
+    if (screen === 'play' && S && SFX.startBgm) SFX.startBgm();
   }
 
   function restartStage() {

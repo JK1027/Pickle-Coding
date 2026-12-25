@@ -23,6 +23,12 @@
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
   function num(v) { v = parseInt(v, 10); return isFinite(v) && v > 0 ? v : 0; }
   function obj(v) { return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; }
+  /* 저장값에서 온 문자열(등급·오개념 등)을 innerHTML에 넣기 전에 이스케이프한다 */
+  function esc(s) {
+    return String(s === undefined || s === null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
   /* 정확도는 게임이 0~1 소수로 저장한다 → % 로 표시 */
   function pct(v) {
     var n = Number(v);
@@ -35,7 +41,7 @@
       var raw = window.localStorage.getItem(key);
       if (!raw) return null;
       var o = JSON.parse(raw);
-      return (o && typeof o === 'object') ? o : null;
+      return (o && typeof o === 'object' && !Array.isArray(o)) ? o : null;
     } catch (e) { return null; }
   }
 
@@ -66,7 +72,7 @@
     var played = !!s.cleared || num(s.stage) > 0 || num(b.score) > 0 || num(ta.score) > 0 || num(en.score) > 0;
     out.save = s; out.best = b; out.ta = ta; out.en = en; out.played = played;
     out.taScore = num(ta.score); out.enScore = num(en.score);
-    out.stars = s.cleared ? 3 : (num(s.stage) >= 2 ? 2 : (played ? 1 : 0));
+    out.stars = s.cleared ? 3 : (num(s.stage) >= 3 ? 2 : (played ? 1 : 0));   /* 다른 21개 게임과 같은 기준 — 세 번째 스테이지부터 별 2개 */
     out.progress = s.cleared ? '클리어' : (played ? Math.min(META[1].stages, num(s.stage) + 1) + '/' + META[1].stages : '시작 전');
     out.next = s.cleared ? 0 : Math.min(META[1].stages, num(s.stage) + 1);
     return out;
@@ -79,7 +85,7 @@
     var b = obj(s.best), ta = obj(s.timeattack), en = obj(s.endless);
     var played = !!s.cleared || num(s.stage) > 0 || num(b.score) > 0 || num(ta.score) > 0 || num(en.score) > 0;
     out.save = s; out.best = b; out.ta = ta; out.en = en; out.played = played;
-    out.stars = s.cleared ? 3 : (num(s.stage) >= 2 ? 2 : (played ? 1 : 0));
+    out.stars = s.cleared ? 3 : (num(s.stage) >= 3 ? 2 : (played ? 1 : 0));   /* 다른 21개 게임과 같은 기준 — 세 번째 스테이지부터 별 2개 */
     out.progress = s.cleared ? '클리어' : (played ? Math.min(META[2].stages, num(s.stage) + 1) + '/' + META[2].stages : '시작 전');
     out.next = s.cleared ? 0 : Math.min(META[2].stages, num(s.stage) + 1);
     out.taScore = num(ta.score); out.enScore = num(en.score);
@@ -235,7 +241,7 @@
       var score = s ? num(s.best.score) : 0;
       var grade = s && s.best ? String(s.best.grade || '') : '';
       if (score > 0) {
-        el.innerHTML = score + '<em>점</em>' + (grade && grade !== '-' ? ' <em>' + grade + '</em>' : '');
+        el.innerHTML = score + '<em>점</em>' + (grade && grade !== '-' ? ' <em>' + esc(grade) + '</em>' : '');
       } else { el.textContent = '—'; }
     });
 
@@ -262,7 +268,7 @@
     var acc = pct(b.accuracy);
     var rows = '';
     rows += cell('최고 점수', num(b.score) ? num(b.score) : '—', num(b.score) ? '점' : '');
-    rows += cell('등급', (b.grade && b.grade !== '-') ? b.grade : '—');
+    rows += cell('등급', (b.grade && b.grade !== '-') ? esc(b.grade) : '—');
     rows += cell('정확도', acc ? acc : '—', acc ? '%' : '');
     rows += cell('진행', st.progress);
     rows += cell('60초 타임어택', num(st.taScore) || '—', num(st.taScore) ? '점' : '');
@@ -313,25 +319,44 @@
 
   var dlg = $('#records');
   var openBtn = $('#btn-records');
-  if (openBtn && dlg) {
-    openBtn.addEventListener('click', function () {
-      renderRecords();
-      if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); }
-      else dlg.setAttribute('open', '');
-    });
+  var dlgReturn = null;     /* 모달을 연 버튼 — 닫으면 여기로 포커스를 되돌린다 */
+  var dlgFallback = false;  /* showModal 미지원 브라우저에서 open 속성으로 연 상태 */
+  function openRecords() {
+    renderRecords();
+    dlgReturn = (document.activeElement && document.activeElement.focus) ? document.activeElement : openBtn;
+    if (typeof dlg.showModal === 'function') { if (!dlg.open) dlg.showModal(); }
+    else { dlgFallback = true; dlg.setAttribute('open', ''); }
   }
+  function closeRecords() {
+    if (dlgFallback || typeof dlg.close !== 'function') {
+      dlgFallback = false;
+      dlg.removeAttribute('open');
+    } else if (dlg.open) {
+      dlg.close();
+    }
+    var back = dlgReturn || openBtn;
+    dlgReturn = null;
+    if (back && back.focus) { try { back.focus({ preventScroll: true }); } catch (e) { try { back.focus(); } catch (e2) {} } }
+  }
+  if (openBtn && dlg) openBtn.addEventListener('click', openRecords);
   var closeBtn = $('#btn-close-records');
-  if (closeBtn && dlg) {
-    closeBtn.addEventListener('click', function () {
-      if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open');
-    });
-  }
+  if (closeBtn && dlg) closeBtn.addEventListener('click', closeRecords);
   if (dlg) {
+    /* 배경(모달 바깥) 클릭으로 닫기 — showModal 미지원(열림 속성 폴백)에서도 동작 */
     dlg.addEventListener('click', function (e) {
       if (e.target !== dlg) return;
       var r = dlg.getBoundingClientRect();
       var inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
-      if (!inside && typeof dlg.close === 'function') dlg.close();
+      if (!inside) closeRecords();
+    });
+    /* 브라우저 기본 Esc(cancel) — 직접 닫아 포커스 복원까지 한 길로 처리한다 */
+    dlg.addEventListener('cancel', function (e) {
+      e.preventDefault();
+      closeRecords();
+    });
+    /* showModal 미지원 폴백에서도 Escape로 닫히게 */
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && (dlgFallback || dlg.open)) closeRecords();
     });
   }
 

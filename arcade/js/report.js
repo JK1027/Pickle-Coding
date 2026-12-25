@@ -9,6 +9,12 @@
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
+  /* 리포트 본문용 — 전부 이스케이프한 뒤 허용 태그(<b>·<em>·<small>)만 되살린다.
+     속성이 붙은 태그·다른 태그·스크립트는 글자 그대로 보일 뿐 실행되지 않는다. */
+  function rich(s) {
+    return esc(s).replace(/&lt;(\/?)(b|em|small)&gt;/g, '<$1$2>');
+  }
+
   function pct(v) { return Math.round(Math.max(0, Math.min(1, v)) * 100); }
 
   function fmtTime(ms) {
@@ -32,7 +38,7 @@
     var misses = (d.misses || []).slice(0, 3);
 
     var extra = (d.extra || []).map(function (x) {
-      return '<div class="rep-stat"><span>' + esc(x.label) + '</span><b>' + x.value + '</b></div>';
+      return '<div class="rep-stat"><span>' + esc(x.label) + '</span><b>' + rich(x.value) + '</b></div>';
     }).join('');
 
     var bars = stages.map(function (st) {
@@ -62,7 +68,7 @@
           '<div class="grade-badge" data-grade="' + esc(grade) + '">' + esc(grade) + '</div>' +
           '<div>' +
             '<h2>' + esc(d.title || '수업 마무리 리포트') + '</h2>' +
-            '<p class="sub">' + esc(d.unitLabel || '6단원 · 입체도형') + ' &nbsp;|&nbsp; ' + esc(d.modeLabel || '수업 모드') + '</p>' +
+            '<p class="sub">' + esc(d.unitLabel || '수학 아케이드') + ' &nbsp;|&nbsp; ' + esc(d.modeLabel || '수업 모드') + '</p>' +
           '</div>' +
         '</div>' +
         '<div class="rep-grid">' +
@@ -82,7 +88,7 @@
         '</section>' +
         '<div class="rep-line">' +
           '<span class="ic">✎</span>' +
-          '<p>' + (d.teacherLine || '오늘은 단면과 부피 비를 한 번씩 다시 짚어 주세요.') + '</p>' +
+          '<p>' + rich(d.teacherLine || '오늘 틀린 개념을 한 번 더 확인해 보세요.') + '</p>' +
         '</div>' +
         '<p class="rep-note">점수는 개인 최고 기록으로만 저장됩니다. 친구와 비교하지 않아요.</p>' +
       '</div>';

@@ -91,13 +91,14 @@
       return on;
     },
     bgmStart: function () {
-      if (!enabled) return;
+      if (!enabled || bgmHidden) return;
       ensure();
       if (bgmTimer) return;
       try { bgmGain.gain.setTargetAtTime(1, ac.currentTime, 0.6); } catch (e) {}
       bgmTimer = setInterval(bgmTick, 620);
     },
     bgmStop: function () {
+      if (bgmHidden) bgmResume = false;
       clearInterval(bgmTimer); bgmTimer = null;
       if (bgmGain && ac) { try { bgmGain.gain.setTargetAtTime(0, ac.currentTime, 0.2); } catch (e) {} }
     },
@@ -236,6 +237,23 @@
       }
     }
   };
+
+  /* 탭 숨김·화면 잠금 — BGM을 잠시 멈추고, 숨긴 동안 게임이 BGM을 끄지 않았을 때만 돌아와 다시 켠다 (g1 audio.js와 같은 가드) */
+  var bgmHidden = false, bgmResume = false;
+  try {
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        bgmHidden = true;
+        bgmResume = !!bgmTimer;
+        clearInterval(bgmTimer); bgmTimer = null;
+        if (bgmGain && ac) { try { bgmGain.gain.setTargetAtTime(0, ac.currentTime, 0.05); } catch (e) {} }
+      } else {
+        bgmHidden = false;
+        var want = bgmResume; bgmResume = false;
+        if (want && enabled) SFX.bgmStart();
+      }
+    });
+  } catch (e) {}
 
   global.SFX3U2 = SFX;
 })(window);

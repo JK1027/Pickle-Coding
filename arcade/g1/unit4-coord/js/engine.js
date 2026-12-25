@@ -2584,6 +2584,12 @@
     window.addEventListener('orientationchange', function () {
       setTimeout(function () { if (screen === 'play') layout(); }, 260);
     });
+    /* 탭 전환·화면 잠금 — 다른 22개 게임처럼 숨겨지면 자동 일시정지한다.
+       타임어택 60초 벽시계도 setPaused가 멈춰 둔 시간만큼 뒤로 민다 */
+    document.addEventListener('visibilitychange', function () {
+      lastTs = 0;
+      if (document.hidden && screen === 'play' && S && S.phase === 'run' && !paused) openPause();
+    });
 
     A.onReady = function () { if (S && G && A.buildPanelBg) A.buildPanelBg(G, view.tall, view.dpr); };
 

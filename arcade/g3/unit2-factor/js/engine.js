@@ -2295,6 +2295,7 @@
       '<div><span>콤보</span><b>' + S.combo + '</b></div>' +
       '<div><span>정답률</span><b>' + Math.round(acc * 100) + '%</b></div>';
     el.btn_pause_sound.textContent = SFX.enabled() ? '소리 끄기' : '소리 켜기';
+    SFX.bgmStop();
     SFX.play('click');
   }
   function closePause() {
@@ -2302,6 +2303,7 @@
     S.paused = false;
     if (run.pauseStart) { run.pauseMs += now() - run.pauseStart; run.pauseStart = 0; }
     el.pause.classList.remove('on');
+    if (screen === 'play' && SFX.bgmStart) SFX.bgmStart();
   }
 
   function restartStage() {

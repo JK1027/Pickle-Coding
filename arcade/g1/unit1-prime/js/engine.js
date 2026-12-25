@@ -7474,7 +7474,7 @@
     } else {
       el.helpMiss.innerHTML = misses.slice(0, 4).map(function (code) {
         var m = MISS[code] || { label: code, note: '' };
-        return '<div class="help-row"><span>' + m.label + '<br><small>' + m.note + '</small></span><kbd>' + missMap[code] + '회</kbd></div>';
+        return '<div class="help-row"><span>' + escHtml(m.label) + '<br><small>' + escHtml(m.note) + '</small></span><kbd>' + escHtml(missMap[code]) + '회</kbd></div>';
       }).join('');
     }
   }
@@ -8776,10 +8776,10 @@
     var parts = [];
     var best = curBest();
     var lvName = levelInfo().name;
-    if (best.score > 0) parts.push(lvName + ' 스테이지 ' + comma(best.score) + '점' + (best.grade ? ' (' + best.grade + ')' : ''));
-    if (save.timeattack.score > 0) parts.push('타임어택 ' + comma(save.timeattack.score) + '점' + (save.timeattack.grade ? ' (' + save.timeattack.grade + ')' : ''));
-    if (save.endless.score > 0) parts.push('무한 ' + comma(save.endless.score) + '점' + (save.endless.grade ? ' (' + save.endless.grade + ')' : ''));
-    if (save.challenge && save.challenge.score > 0) parts.push('챌린지 ' + comma(save.challenge.score) + '점' + (save.challenge.grade ? ' (' + save.challenge.grade + ')' : ''));
+    if (best.score > 0) parts.push(lvName + ' 스테이지 ' + comma(best.score) + '점' + (best.grade ? ' (' + escHtml(best.grade) + ')' : ''));
+    if (save.timeattack.score > 0) parts.push('타임어택 ' + comma(save.timeattack.score) + '점' + (save.timeattack.grade ? ' (' + escHtml(save.timeattack.grade) + ')' : ''));
+    if (save.endless.score > 0) parts.push('무한 ' + comma(save.endless.score) + '점' + (save.endless.grade ? ' (' + escHtml(save.endless.grade) + ')' : ''));
+    if (save.challenge && save.challenge.score > 0) parts.push('챌린지 ' + comma(save.challenge.score) + '점' + (save.challenge.grade ? ' (' + escHtml(save.challenge.grade) + ')' : ''));
     /* [R7-E] ①~④까지만 깨고 멈춘 기기에도 진행도가 있는데 "아직 기록이 없어요"라고
        보이지 않게 — 점수 기록이 없어도 진행 중인 구간을 알려 준다 */
     var pCleared = progCleared(), pStage = progStage();

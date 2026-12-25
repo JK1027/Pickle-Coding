@@ -4,12 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>수학 아케이드 어드벤처 파크 — 중1 수학 8단원 | 피클 아케이드</title>
-<meta name="description" content="중1 수학 8개 단원을 테마파크 보드게임 지도로. 지금은 1단원 소인수분해(소수 칼날 · 슬라이스), 2단원 정수와 유리수(외계인 침공 · 부호 게이트), 3단원 문자와 식(수식 레시피 · 컨베이어 공방), 4단원 좌표평면과 그래프(좌표 레이더 · 드론 관제), 5단원 기본 도형과 작도(레이저 작도 · 크리스탈 기하 공방), 6단원 평면도형의 성질(평면도형 쉘터 · 타일 공방), 7단원 입체도형(입체 공방 러시)을 바로 플레이할 수 있습니다.">
+<meta name="description" content="중1 수학 8개 단원을 테마파크 보드게임 지도로. 1단원 소인수분해(소수 칼날 · 슬라이스), 2단원 정수와 유리수(외계인 침공 · 부호 게이트), 3단원 문자와 식(수식 레시피 · 컨베이어 공방), 4단원 좌표평면과 그래프(좌표 레이더 · 드론 관제), 5단원 기본 도형과 작도(레이저 작도 · 크리스탈 기하 공방), 6단원 평면도형의 성질(평면도형 쉘터 · 타일 공방), 7단원 입체도형(입체 공방 러시), 8단원 자료의 정리와 해석(데이터 팩트체크 · 통계 관제소)을 바로 플레이할 수 있습니다.">
+<meta property="og:title" content="수학 아케이드 어드벤처 파크 — 중1 수학 8단원 | 피클 아케이드">
+<meta property="og:description" content="중1 수학 8개 단원을 테마파크 보드게임 지도로. 소수 칼날 · 외계인 침공 · 수식 레시피 · 좌표 레이더 · 레이저 작도 · 평면도형 쉘터 · 입체 공방 러시 · 데이터 팩트체크까지 바로 플레이.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://jk1027.github.io/Pickle-Coding/assets/hub-park-banner.png">
 <meta name="theme-color" content="#8fd2f8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%238fd2f8'/%3E%3Ccircle cx='16' cy='13' r='6' fill='%23ffe681'/%3E%3Cpath d='M4 24h24v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z' fill='%237fd05a'/%3E%3C/svg%3E">
 <link rel="preload" as="image" href="../assets/park-map-bg.webp?v=2" type="image/webp" media="(min-width:1024px)">
-<link rel="stylesheet" href="../css/hub.css?v=14">
-<script src="../js/hub.js?v=5" defer></script>
+<link rel="stylesheet" href="../css/hub.css?v=15">
+<script src="../js/hub.js?v=6" defer></script>
 <style>
 /* 학년 전환 탭 (중1 ↔ 중2 ↔ 중3) — 2·3학년 허브(arcade/g2/, arcade/g3/)와 같은 모양 */
 .grade{
@@ -72,13 +76,13 @@
         <summary class="nav-btn">빠른 이동 <span class="caret" aria-hidden="true">▾</span></summary>
         <ul class="quick-list">
           <li class="quick-head">단원 바로가기</li>
-          <li><a href="./unit2-sign/"><span class="qno" style="--accent:#ff9f43">2</span><span class="qname">외계인 침공 · 부호 게이트</span><span class="qtag">PLAY</span></a></li>
-          <li><a href="./unit7-solid/"><span class="qno" style="--accent:#4dabf7">7</span><span class="qname">입체 공방 러시</span><span class="qtag">PLAY</span></a></li>
           <li><a href="./unit1-prime/"><span class="qno" style="--accent:#ff6b6b">1</span><span class="qname">소수 칼날 · 슬라이스</span><span class="qtag">PLAY</span></a></li>
-          <li><a href="./unit6-plane/"><span class="qno" style="--accent:#33d1bb">6</span><span class="qname">평면도형 쉘터 · 타일 공방</span><span class="qtag">PLAY</span></a></li>
+          <li><a href="./unit2-sign/"><span class="qno" style="--accent:#ff9f43">2</span><span class="qname">외계인 침공 · 부호 게이트</span><span class="qtag">PLAY</span></a></li>
           <li><a href="./unit3-expr/"><span class="qno" style="--accent:#ffd23f">3</span><span class="qname">수식 레시피 · 컨베이어 공방</span><span class="qtag">PLAY</span></a></li>
           <li><a href="./unit4-coord/"><span class="qno" style="--accent:#4ecb71">4</span><span class="qname">좌표 레이더 · 드론 관제</span><span class="qtag">PLAY</span></a></li>
           <li><a href="./unit5-figure/"><span class="qno" style="--accent:#5ac8dd">5</span><span class="qname">레이저 작도 · 크리스탈 기하 공방</span><span class="qtag">PLAY</span></a></li>
+          <li><a href="./unit6-plane/"><span class="qno" style="--accent:#33d1bb">6</span><span class="qname">평면도형 쉘터 · 타일 공방</span><span class="qtag">PLAY</span></a></li>
+          <li><a href="./unit7-solid/"><span class="qno" style="--accent:#4dabf7">7</span><span class="qname">입체 공방 러시</span><span class="qtag">PLAY</span></a></li>
           <li><a href="./unit8-data/"><span class="qno" style="--accent:#a58cf5">8</span><span class="qname">데이터 팩트체크 · 통계 관제소</span><span class="qtag">PLAY</span></a></li>
         </ul>
       </details>
@@ -397,6 +401,11 @@
     <span>MATH ARCADE · ADVENTURE PARK</span>
     <span>지금은 UNIT 1 ~ 8 모두 플레이 가능</span>
     <span>made with Pickle</span>
+    <nav class="foot-nav" aria-label="사이트 이동">
+      <a href="../../">수학의 모험 포털</a>
+      <a href="../../escape/">방탈출</a>
+      <a href="../../tools/">수학도구</a>
+    </nav>
   </footer>
 </div>
 

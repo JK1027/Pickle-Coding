@@ -24,7 +24,7 @@
   }
 
   function tone(o) {
-    if (!enabled) return;
+    if (!enabled || hidden) return;
     var c = ensure(); if (!c) return;
     var t0 = c.currentTime + (o.delay || 0);
     var dur = o.dur || 0.12;
@@ -41,7 +41,7 @@
   }
 
   function noise(o) {
-    if (!enabled) return;
+    if (!enabled || hidden) return;
     var c = ensure(); if (!c) return;
     var t0 = c.currentTime + (o.delay || 0);
     var dur = o.dur || 0.18;
@@ -168,6 +168,20 @@
       }
     }
   };
+
+  /* 탭 숨김·화면 잠금 — 오디오를 잠시 멈추고, 돌아오면 다시 연다 (g1 audio.js의 백그라운드 가드와 같은 역할) */
+  var hidden = false;
+  try {
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        hidden = true;
+        if (ac && ac.state === 'running') { try { var sp = ac.suspend(); if (sp && sp.catch) sp.catch(function () {}); } catch (e) {} }
+      } else {
+        hidden = false;
+        if (ac && ac.state === 'suspended') { try { var rp = ac.resume(); if (rp && rp.catch) rp.catch(function () {}); } catch (e) {} }
+      }
+    });
+  } catch (e) {}
 
   global.SFX8 = SFX;
 })(window);

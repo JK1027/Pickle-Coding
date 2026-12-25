@@ -8,23 +8,43 @@
 
   function key(unit, id) { return PREFIX + '.' + unit + '.' + id + '.save'; }
 
+  /* 프로토타입을 건드리는 열쇠 — 손상·악의 저장값이 들어와도 읽지 않는다 */
+  function unsafeKey(k) {
+    return k === '__proto__' || k === 'constructor' || k === 'prototype';
+  }
+
+  /* JSON 값의 깊은 복사 — 위험한 키는 어느 깊이에서든 건너뛴다 */
   function clone(v) {
     if (v === null || v === undefined) return v;
-    return JSON.parse(JSON.stringify(v));
+    if (Array.isArray(v)) return v.map(clone);
+    if (typeof v === 'object') {
+      var out = {};
+      Object.keys(v).forEach(function (k) {
+        if (unsafeKey(k)) return;
+        out[k] = clone(v[k]);
+      });
+      return out;
+    }
+    if (typeof v === 'function') return undefined;
+    return v;
   }
 
   function isPlain(v) {
     return v !== null && typeof v === 'object' && !Array.isArray(v);
   }
 
-  /* 기본값에 저장값을 덮어쓴다. 없는 키는 기본값을 유지하고, 모르는 키는 그대로 살린다. */
+  /* 기본값에 저장값을 덮어쓴다. 없는 키는 기본값을 유지하고, 모르는 키는 그대로 살린다.
+     모양이 다른 값(예: 기본값은 객체인데 저장값이 배열 "[]"·문자열)은 기본값을 유지하고,
+     프로토타입 열쇠(__proto__·constructor·prototype)와 자기 키가 아닌 값은 건드리지 않는다. */
   function merge(base, over) {
     if (over === null || over === undefined) return clone(base);
     if (Array.isArray(base)) return Array.isArray(over) ? clone(over) : clone(base);
-    if (isPlain(base) && isPlain(over)) {
+    if (isPlain(base) !== isPlain(over)) return clone(base);
+    if (isPlain(base)) {
       var out = clone(base);
       Object.keys(over).forEach(function (k) {
-        out[k] = (k in out) ? merge(out[k], over[k]) : clone(over[k]);
+        if (unsafeKey(k)) return;
+        out[k] = Object.prototype.hasOwnProperty.call(out, k) ? merge(out[k], over[k]) : clone(over[k]);
       });
       return out;
     }

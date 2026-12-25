@@ -97,7 +97,7 @@
     }
   }
   function bgmStart() {
-    if (bgm.playing) return;
+    if (bgm.playing || bgmHidden) return;
     var c = ensure(); if (!c) return;
     bgm.playing = true;
     bgm.step = 0;
@@ -106,9 +106,27 @@
     bgmTick();
   }
   function bgmStop() {
+    if (bgmHidden) bgmResume = false;
     bgm.playing = false;
     if (bgm.timer) { clearInterval(bgm.timer); bgm.timer = null; }
   }
+
+  /* 탭 숨김·화면 잠금 — BGM을 잠시 멈추고, 숨긴 동안 게임이 BGM을 끄지 않았을 때만 돌아와 다시 켠다 (g1 audio.js와 같은 가드) */
+  var bgmHidden = false, bgmResume = false;
+  try {
+    document.addEventListener('visibilitychange', function () {
+      if (document.hidden) {
+        bgmHidden = true;
+        bgmResume = bgm.playing;
+        bgm.playing = false;
+        if (bgm.timer) { clearInterval(bgm.timer); bgm.timer = null; }
+      } else {
+        bgmHidden = false;
+        var want = bgmResume; bgmResume = false;
+        if (want && enabled) bgmStart();
+      }
+    });
+  } catch (e) {}
 
   var SFX = {
     unlock: function () { ensure(); },

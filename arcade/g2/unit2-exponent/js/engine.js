@@ -160,10 +160,13 @@
   var TA_GRACE = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 0.95 : 1.55;
 
   var view = { w: 360, h: 640, dpr: 1, tall: true };
-  var QA_FREEZE = /[?&]qa=freeze/.test(location.search);
+  /* 검수용 URL 플래그(?qa=freeze·?qaAuto=1&stage=N)는 교실 수업 기능이 아니라 검수 전용이다 —
+     1단원 unit3-expr와 같이 로컬(localhost·127.0.0.1·file:)에서만 듣는다. */
+  var QA_OK = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || location.protocol === 'file:';
+  var QA_FREEZE = QA_OK && /[?&]qa=freeze/.test(location.search);
   var QA_STAGE = (function () {
     var m = /[?&]stage=(\d+)/.exec(location.search);
-    return m ? Math.max(0, Math.min(stagesNow().length - 1, parseInt(m[1], 10) - 1)) : 0;
+    return (QA_OK && m) ? Math.max(0, Math.min(stagesNow().length - 1, parseInt(m[1], 10) - 1)) : 0;
   })();
 
   /* --------------------------------------------------------------- 화면 전환 */
@@ -2863,7 +2866,7 @@
     boot();
     startFromQuery();
     /* 검수용 — ?qaAuto=1&stage=N 으로 그 스테이지를 바로 연다 */
-    if (/[?&]qaAuto=1/.test(location.search)) {
+    if (QA_OK && /[?&]qaAuto=1/.test(location.search)) {
       setTimeout(function () { newRun('campaign', QA_STAGE); }, 60);
     }
   }

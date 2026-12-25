@@ -578,7 +578,7 @@
     return {
       kind: 'choice', prompt: '다음 중 <b>유한소수</b>로 나타낼 수 있는 분수는?',
       choices: all, answer: all.indexOf(ok),
-      explain: ok + '만 분모의 소인수가 2와 5뿐이에요. 나머지는 3이 섞여 있습니다.',
+      explain: ok + '만 분모의 소인수가 2와 5뿐이에요. 나머지는 3이나 7 같은 다른 소인이 남습니다.',
       code: 'denom-extra-prime'
     };
   }

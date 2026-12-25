@@ -1659,7 +1659,7 @@
       g.textBaseline = 'middle';
       var fs = Math.max(9, view.u * 0.045);
       g.font = '800 ' + fs + 'px Pretendard, "Noto Sans KR", system-ui, sans-serif';
-      var txt = locked ? '4단계에서 열림' : (pl.kind === 'tower' ? '감시탑 터' : pl.name);
+      var txt = locked ? '4스테이지에서 열림' : (pl.kind === 'tower' ? '감시탑 터' : pl.name);
       var ty = pl.y + rr * sq + fs * 1.15;
       var tw2 = g.measureText(txt).width;
       g.fillStyle = 'rgba(255,255,255,0.94)';
@@ -2283,7 +2283,7 @@
       }
       else if (near && near.built) t = near.kind === 'tower' ? '감시탑 가동 중 — 탐조등이 슬라임을 막아요'
         : (near.level >= 3 ? '방 Lv.3 — 최고 등급이에요' : '한 번 더 서면 업그레이드');
-      else if (near && near.kind === 'tower' && !towersOpen()) t = '감시탑은 4단계에서 열려요';
+      else if (near && near.kind === 'tower' && !towersOpen()) t = '감시탑은 4스테이지에서 열려요';
       else t = '<span class="pl">목표</span> 방 ' + builtRooms() + '/' + g.rooms + (g.towers ? ' · 감시탑 ' + builtTowers() + '/' + g.towers : '') + (g.boss ? ' · 보스' : '') + ' — 빈 터에 서기';
     } else if (mode === 'timeattack') {
       t = '<span class="pl">남은 시간</span> ' + Math.ceil(S.timeLeft) + '초';
@@ -2446,7 +2446,11 @@
       teacher = '이번 판에는 미션을 풀지 않았어요. 빈 터에 서서 <b>방을 지어</b> 개념을 확인해 보세요.';
     } else if (misses.length) {
       var first = D.codes[misses[0].code];
-      teacher = '오늘은 <b>' + esc(misses[0].label) + '</b> 하나만 다시 짚어 주세요. ' + esc(first ? first.note : '');
+      /* 여기는 글자를 미리 esc하지 않는다 — 공용 리포트 모듈(ArcadeReport의 rich 정제)이
+         본문 전체를 한 번 이스케이프한 뒤 <b>·<em>·<small>만 되살린다. 여기서 esc까지 하면
+         오개념 노트의 따옴표가 &quot; → &amp;quot;로 두 번 이스케이프돼 리포트에 '&quot;'가
+         글자 그대로 보인다(c37b9b5 rich 정제 회귀). */
+      teacher = '오늘은 <b>' + misses[0].label + '</b> 하나만 다시 짚어 주세요. ' + (first ? first.note : '');
     } else {
       teacher = '모든 미션을 한 번에 맞혔어요. <b>정다각형의 한 내각</b>을 학생에게 설명해 보게 하면 좋습니다.';
     }
@@ -2472,6 +2476,10 @@
     // 인증 카드
     var score = S ? S.score : 0;
     var isNew = lastIsNew;
+    var bb = bestOf(run.mode);
+    /* 저장된 최고는 점수가 0이면 없다(bestOf가 null). 0점으로 끝난 첫 판에
+       '이 모드 첫 기록이에요'·'개인 최고 0점'이 뜨지 않게 나눈다. */
+    var bestShown = bb ? Math.max(bb.score || 0, score) : score;
     el.report_cert.innerHTML =
       '<div class="cert' + (isNew ? ' has-new' : '') + '">' +
         (isNew ? '<span class="cert-new">NEW BEST</span>' : '') +
@@ -2484,15 +2492,16 @@
           '<div><span>최고 콤보</span><b>' + (S ? S.maxCombo : 0) + '</b></div>' +
         '</div>' +
         '<div class="cert-foot">' + new Date().toLocaleDateString('ko-KR') + ' · 이 기기에만 저장됨</div>' +
-        '<div class="cert-best">개인 최고 ' + Math.max((bestOf(run.mode) || { score: 0 }).score || 0, score) + '점</div>' +
+        '<div class="cert-best">' + (bestShown > 0 ? '개인 최고 ' + bestShown + '점' : '아직 기록 없음') + '</div>' +
       '</div>';
     el.record_ribbon.classList.toggle('on', !!isNew);
-    var bb = bestOf(run.mode);
-    el.report_best.textContent = !bb
-      ? '이 모드 첫 기록이에요 — 다음 판에서 최고 점수에 도전해 보세요.'
-      : (run.mode === 'campaign'
+    el.report_best.textContent = bb
+      ? (run.mode === 'campaign'
         ? '최고 기록 ' + bb.score + '점 · ' + (bb.grade || '-') + '등급 · ' + levelInfo().name + ' 진행 ' + progStage() + '/' + stageCount()
-        : (run.mode === 'timeattack' ? '타임어택 최고 ' : '무한 확장 최고 ') + bb.score + '점');
+        : (run.mode === 'timeattack' ? '타임어택 최고 ' : '무한 확장 최고 ') + bb.score + '점')
+      : (score > 0
+        ? '이 모드 첫 기록이에요 — 다음 판에서 최고 점수에 도전해 보세요.'
+        : '아직 저장된 기록이 없어요 — 미션을 맞히거나 방을 지으면 점수가 기록돼요.');
     if (el.btn_report_stage) el.btn_report_stage.textContent = run.mode === 'campaign' ? (run.cleared ? '처음부터 다시 도전' : '이어서 짓기') : '모드 선택';
   }
 
@@ -2600,6 +2609,28 @@
     el.help.classList.remove('on');
     try { if (el.btn_help_close) el.btn_help_close.blur(); } catch (eF) {}
   }
+  /* 모달(도움말·일시정지)이 떠 있을 때 Tab 포커스가 그 안에서만 돌게 한다.
+     예전에는 Tab이 뒤 화면의 HUD·미션 카드 버튼으로 빠져나가,
+     · 일시정지 중 포커스가 '건너뛰기'에 간 채 Enter를 누르면 멈춘 판인데도
+       미션이 닫히고 점수·재출제 예약이 바뀌었고,
+     · 일시정지에서 연 도움말 뒤로 포커스가 나가 '계속하기'·'나가기'가 눌려
+       도움말을 보는 동안 게임이 다시 흐르거나 타이틀로 튕겼다. */
+  function trapTab(container, e) {
+    if (!container) return;
+    var all = container.querySelectorAll('button, a[href], input, select, textarea, [tabindex]');
+    var list = [];
+    for (var i = 0; i < all.length; i++) {
+      var n = all[i];
+      if (n.disabled || n.getAttribute('tabindex') === '-1') continue;
+      if (!n.getClientRects().length) continue;
+      list.push(n);
+    }
+    if (!list.length) return;
+    var cur = list.indexOf(document.activeElement);
+    e.preventDefault();
+    var next = e.shiftKey ? (cur <= 0 ? list.length - 1 : cur - 1) : (cur < 0 || cur === list.length - 1 ? 0 : cur + 1);
+    try { list[next].focus(); } catch (ef) {}
+  }
 
   /* ------------------------------------------------------------------ 입력 */
   function bindInput() {
@@ -2649,7 +2680,24 @@
       var k = e.key.toLowerCase();
       if (e.repeat) return;   /* 키를 누르고 있을 때 Esc 일시정지가 오가거나 Enter가 화면을 건너뛰지 않게 */
       if (k === 'm') { toggleSound(); return; }
-      if (el.help && el.help.classList.contains('on')) { if (k === 'escape') { e.preventDefault(); closeHelp(); } return; }
+      if (el.help && el.help.classList.contains('on')) {
+        if (k === 'tab') { trapTab(el.help, e); return; }
+        if (k === 'escape') { e.preventDefault(); closeHelp(); }
+        return;
+      }
+      /* 일시정지 창이 떠 있으면 Tab도 그 안의 버튼 사이에서만 돈다 */
+      if (screen === 'play' && paused && el.pause && el.pause.classList.contains('on')) {
+        if (k === 'tab') { trapTab(el.pause, e); return; }
+      }
+      /* 탭·클릭으로 보이는 버튼·링크에 포커스가 있으면 Enter를 그 버튼에 양보한다 —
+         타이틀(난이도 칩·모드 카드)뿐 아니라 인트로('← 나가기')와 클리어 화면
+         ('수업 리포트'·'아케이드 홈')에서도 Enter가 기본 동작(다음 단계)으로
+         가로채지 않게. 화면이 바뀌며 숨은(display:none) 버튼에 남은 포커스는
+         offsetParent가 null이라 걸러진다. */
+      function focusedControl() {
+        var a = document.activeElement;
+        return !!(a && a !== document.body && a.offsetParent !== null && (a.tagName === 'BUTTON' || a.tagName === 'A'));
+      }
       if (k === 'escape') {
         if (screen === 'play') {
           e.preventDefault();
@@ -2660,13 +2708,13 @@
       }
       if (screen === 'title' && k === 'enter') {
         /* 탭·클릭으로 포커스된 버튼(난이도 칩·모드 카드 등)이 있으면 Enter를 그 버튼에 양보 */
-        var ae = document.activeElement;
-        if (ae && ae !== document.body && ae.offsetParent !== null && (ae.tagName === 'BUTTON' || ae.tagName === 'A')) return;
+        if (focusedControl()) return;
         e.preventDefault();
         if (!navGo()) return;
         openIntro(titleStartIdx(), 0); return;
       }
       if (screen === 'intro' && k === 'enter') {
+        if (focusedControl()) return;   /* 포커스된 '← 나가기' 등은 그 버튼이 눌리게 */
         e.preventDefault();
         if (!navGo()) return;   /* 타이틀 Enter의 반동·연타로 인트로를 건너뛰지 않게 */
         var i = parseInt(el.btn_intro_go.dataset.idx, 10) || 0;
@@ -2676,6 +2724,7 @@
       }
       /* 조작 안내의 'Enter 시작 · 다음' — 클리어 화면에서도 Enter로 다음 스테이지·리포트로 */
       if (screen === 'clear' && k === 'enter') {
+        if (focusedControl()) return;   /* 포커스된 '수업 리포트'·'아케이드 홈'은 그 버튼이 눌리게 */
         e.preventDefault();
         if (!navGo()) return;
         if (el.btn_clear_next) el.btn_clear_next.click();
@@ -2807,7 +2856,7 @@
     el.m_skip.addEventListener('click', function (e) {
       e.stopPropagation();
       var m = S && S.mission;
-      if (!m || m.locked) return;   /* 이미 답을 골랐으면 닫기 무시 — 채점 결과를 잃지 않게 */
+      if (!m || m.locked || paused) return;   /* 일시정지 중·이미 답을 골랐으면 무시 — 멈춘 판의 판정을 바꾸지 않는다 */
       /* 스킵 벌점: 점수 차감 + 콤보 초기화 + 오개념 재출제 예약 (무벌점 회피 방지) */
       S.score = Math.max(0, S.score - 50);
       S.combo = 0;

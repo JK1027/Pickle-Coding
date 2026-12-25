@@ -288,7 +288,7 @@
           id: 11, q: '사다리 10m · 60°', ask: '길이 10m인 사다리가 지면과 <b>60°</b>를 이룰 때, 벽의 높이는?', answer: '5√3m', code: 'special-angle-swap',
           fb: '10×sin 60° = 10×√3/2.',
           steps: [drone({
-            scene: 'ladder', hyp: 10, angle: 60, ratio: 'sin', answer: '5√3', ansN: 5, ansSqrt: true,
+            scene: 'ladder', hyp: 10, angle: 60, ratio: 'sin', answer: '5√3', code: 'special-angle-swap', ansN: 5, ansSqrt: true,
             maxN: 10, startN: 5,
             note: '10×sin 60° = 10×√3/2 = 5√3m.',
             hint: 'sin 60° = √3/2. 10 × √3/2 = 5√3.'
@@ -310,7 +310,7 @@
           id: 12, q: '건물 · 45°', ask: '20m 떨어진 곳에서 건물 꼭대기를 올려본 각이 <b>45°</b>일 때, 건물의 높이는?', answer: '20m', code: 'tan-use-miss',
           fb: '높이 = 거리×tan 45° = 20×1.',
           steps: [drone({
-            scene: 'building', dist: 20, angle: 45, ratio: 'tan', answer: '20', ansN: 20, ansSqrt: false,
+            scene: 'building', dist: 20, angle: 45, ratio: 'tan', answer: '20', code: 'tan-use-miss', ansN: 20, ansSqrt: false,
             maxN: 20, startN: 10,
             note: '높이 = 거리 × tan 45° = 20 × 1 = 20m.',
             hint: '높이 = 거리 × tan 45°. tan 45° = 1.'
@@ -505,7 +505,7 @@
           id: 11, q: '건물 10m · 45°', ask: '10m 떨어진 곳에서 건물 꼭대기를 올려본 각이 <b>45°</b>일 때, 건물의 높이는?', answer: '10m', code: 'tan-use-miss',
           fb: '높이 = 거리×tan 45° = 10×1.',
           steps: [drone({
-            scene: 'building', dist: 10, angle: 45, ratio: 'tan', answer: '10', ansN: 10, ansSqrt: false,
+            scene: 'building', dist: 10, angle: 45, ratio: 'tan', answer: '10', code: 'tan-use-miss', ansN: 10, ansSqrt: false,
             maxN: 10, startN: 4,
             note: '높이 = 거리 × tan 45° = 10 × 1 = 10m.',
             hint: '높이 = 거리 × tan 45°. tan 45° = 1.'
@@ -527,7 +527,7 @@
           id: 12, q: '건물 · 45°', ask: '20m 떨어진 곳에서 건물 꼭대기를 올려본 각이 <b>45°</b>일 때, 건물의 높이는?', answer: '20m', code: 'tan-use-miss',
           fb: '높이 = 거리×tan 45° = 20×1.',
           steps: [drone({
-            scene: 'building', dist: 20, angle: 45, ratio: 'tan', answer: '20', ansN: 20, ansSqrt: false,
+            scene: 'building', dist: 20, angle: 45, ratio: 'tan', answer: '20', code: 'tan-use-miss', ansN: 20, ansSqrt: false,
             maxN: 20, startN: 10,
             note: '높이 = 거리 × tan 45° = 20 × 1 = 20m.',
             hint: '높이 = 거리 × tan 45°. tan 45° = 1.'
@@ -659,7 +659,7 @@
         q: '사다리 10m · ' + ang + '°', answer: is60 ? '5√3m' : '5m', code: is60 ? 'special-angle-swap' : 'sin-use-miss',
         ask: '길이 10m인 사다리가 지면과 <b>' + ang + '°</b>를 이룰 때, 벽의 높이는?',
         steps: [drone({
-          scene: 'ladder', hyp: 10, angle: ang, ratio: 'sin', answer: is60 ? '5√3' : '5',
+          scene: 'ladder', hyp: 10, angle: ang, ratio: 'sin', answer: is60 ? '5√3' : '5', code: is60 ? 'special-angle-swap' : 'sin-use-miss',
           ansN: 5, ansSqrt: is60, maxN: 10, startN: is60 ? 5 : 3,
           note: is60 ? '10×sin 60° = 10×√3/2 = 5√3m.' : '높이는 빗변×sin 30° = 10×1/2 = 5m.',
           hint: is60 ? 'sin 60° = √3/2. 10 × √3/2 = 5√3.' : '높이는 빗변 × sin 30° = 10 × 1/2.'
@@ -671,7 +671,7 @@
       q: '건물 · 45°', answer: d + 'm', code: 'tan-use-miss',
       ask: d + 'm 떨어진 곳에서 건물 꼭대기를 올려본 각이 <b>45°</b>일 때, 건물의 높이는?',
       steps: [drone({
-        scene: 'building', dist: d, angle: 45, ratio: 'tan', answer: String(d),
+        scene: 'building', dist: d, angle: 45, ratio: 'tan', answer: String(d), code: 'tan-use-miss',
         ansN: d, ansSqrt: false, maxN: d, startN: Math.round(d / 2),
         note: '높이 = 거리 × tan 45° = ' + d + ' × 1 = ' + d + 'm.',
         hint: '높이 = 거리 × tan 45°. tan 45° = 1.'
@@ -698,7 +698,7 @@
       q: '건물 · 45°', answer: d + 'm', code: 'tan-use-miss',
       ask: d + 'm 떨어진 곳에서 건물 꼭대기를 올려본 각이 <b>45°</b>일 때, 건물의 높이는?',
       steps: [drone({
-        scene: 'building', dist: d, angle: 45, ratio: 'tan', answer: String(d),
+        scene: 'building', dist: d, angle: 45, ratio: 'tan', answer: String(d), code: 'tan-use-miss',
         ansN: d, ansSqrt: false, maxN: d, startN: Math.round(d / 2),
         note: '높이 = 거리 × tan 45° = ' + d + ' × 1 = ' + d + 'm.',
         hint: '높이 = 거리 × tan 45°. tan 45° = 1.'

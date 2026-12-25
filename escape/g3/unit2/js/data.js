@@ -334,7 +334,7 @@ const GAME = {
                 <li><b>(x<sup>2</sup>)<sup>3</sup> = x<sup>6</sup></b> — 괄호 밖 지수는 안쪽 지수를 <b>몇 번 겹치는지</b>. (2×3=6)</li>
                 <li><b>x<sup>8</sup> ÷ x<sup>5</sup> = x<sup>3</sup></b> — 나누면 지수를 <b>뺍니다</b>. (8−5=3)</li>
                 <li><b>(2x<sup>2</sup>) × (3x) = 6x<sup>3</sup></b> — 계수는 2×3=6, 문자는 x<sup>2</sup>·x=x<sup>3</sup>. 따로 셉니다.</li>
-                <li><b>a<sup>0</sup> = 1</b> — 0번 겹쳐도 원래 한 개가 남습니다.</li>
+                <li><b>a<sup>0</sup> = 1 (a ≠ 0)</b> — 0번 겹쳐도 원래 한 개가 남습니다.</li>
               </ul>
               <p>흔한 실수는 <b>x<sup>2</sup>·x<sup>3</sup> = x<sup>6</sup></b>처럼 지수를 곱해 버리는 것,
               그리고 <b>(2x<sup>2</sup>)(3x) = 6x<sup>2</sup></b>처럼 문자를 한 번만 세는 것입니다.
@@ -1462,7 +1462,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "손바닥만 한 시계. 5초를 세고 멈춘다." },
                 { who: "dodam", text: "왜 5초예요?" },
-                { who: "soyul", text: "부품 두 개의 합이야. 다음 장의 숫자." },
+                { who: "soyul", text: "부품 두 개의 합이야. 다음 기록으로 이어지는 숫자." },
                 { who: "narr", text: "(초침이 다섯 번째에서 딱 멈춘다.)" },
               ],
               found: "작은 시계 — 5초를 세고 멈춘다. 부품 두 개의 합.",

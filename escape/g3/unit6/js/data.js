@@ -718,7 +718,7 @@ const GAME = {
             {
               id: "lanes", x: 22, y: 68, label: "접선 레일", icon: "▭",
               lines: [
-                { who: "narr", text: "(기둥 옆으로 레일이 놓여 있다. 원에 스치는 자리가 광난다.)" },
+                { who: "narr", text: "(기둥 옆으로 레일이 놓여 있다. 원에 스치는 자리가 광이 난다.)" },
                 { who: "dogyeong", text: "다섯 기둥이 원을 만든다. 레일이 그 원의 접선이야." },
                 { who: "bom", text: "레일 두 개가 만나는 각이 80도예요?" },
                 { who: "dogyeong", text: "응. 다른 두 기둥의 접선이야. 기둥 사이 80도와는 다른 자리지." },
@@ -750,7 +750,7 @@ const GAME = {
               {
                 type: "num",
                 formula: "접선 AT · 현 AB · 접현각 50°",
-                question: "접선 AT와 현 AB가 이루는 각이 50°일 때, 호 AB의 원주각 ∠ACB는?",
+                question: "접선 AT와 현 AB가 이루는 각 ∠BAT가 50°일 때, 그 각 안쪽 호 AB에 대한 원주각 ∠ACB는?",
                 label: "∠ACB", unit: "°",
                 answer: 50, answerText: "50°",
                 traps: [{ v: 25, who: "bom", text: "접현각은 그 현이 만드는 원주각과 같아요. 절반이 아니에요." }],
@@ -897,7 +897,7 @@ const GAME = {
               id: "s2r1_chalk", x: 22, y: 70, label: "분필 계산", icon: "✎",
               lines: [
                 { who: "narr", text: "(바닥에 5 : 12 : 13이 적혀 있다. 12에 동그라미.)" },
-                { who: "dogyeong", text: "5는 거리, 12는 반쪽, 13은 반지름." },
+                { who: "dogyeong", text: "빗변이 반지름 13, 한 변이 현의 반쪽 12. 나머지 변이 중심에서 현까지의 거리야." },
               ],
               found: "분필 계산 — 5 : 12 : 13. 12가 반쪽 현.",
             },
@@ -1169,7 +1169,7 @@ const GAME = {
               {
                 type: "num",
                 formula: "내접사각형 · ∠A : ∠C = 1 : 2",
-                question: "원에 내접한 사각형에서 ∠A : ∠C = 1 : 2일 때, ∠A는?",
+                question: "원에 내접한 사각형 ABCD에서 ∠A : ∠C = 1 : 2일 때, ∠A는?",
                 figure: "cyclic",
                 label: "∠A", unit: "°",
                 answer: 60, answerText: "60°",

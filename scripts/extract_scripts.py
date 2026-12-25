@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+from fractions import Fraction
 import html
 import json
 import re
@@ -180,16 +181,33 @@ def unit_page_meta(g: int, u: int) -> dict:
     }
 
 
+_SUP_MAP = str.maketrans("0123456789+-=()n", "⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿ")
+
+
+def _sup_repl(m: re.Match) -> str:
+    inner = m.group(1)
+    if all(ch in "0123456789+-=()n" for ch in inner):
+        return inner.translate(_SUP_MAP)
+    return f"^({inner})"
+
+
+def _fmt_ans(val, is_frac: bool):
+    if is_frac and isinstance(val, float) and not val.is_integer():
+        return str(Fraction(val).limit_denominator(1000))
+    return val
+
+
 def strip_html(s: str) -> str:
     """해설·안내의 HTML을 읽기용 플레인 텍스트로 바꾼다."""
     if not isinstance(s, str):
         return str(s)
     s = re.sub(r"(?is)<script.*?</script>", "", s)
     s = re.sub(r"(?is)<style.*?</style>", "", s)
+    s = re.sub(r"(?is)<sup>(.*?)</sup>", _sup_repl, s)
     s = re.sub(r"(?i)<br\s*/?>", "\n", s)
     s = re.sub(r"(?i)</(p|div|li|h[1-6]|tr)>", "\n", s)
     s = re.sub(r"(?i)<li[^>]*>", "- ", s)
-    s = re.sub(r"<[^>]+>", "", s)
+    s = re.sub(r"</?[a-zA-Z][a-zA-Z0-9]*(?:\s+[^<>]*)?\s*/?>", "", s)
     s = html.unescape(s)
     lines = [ln.strip() for ln in s.splitlines()]
     # 빈 줄은 최대 한 줄로 압축
@@ -277,7 +295,8 @@ class Renderer:
         if not isinstance(f, dict):
             return [f"{prefix}{self.scalar(f)}"]
         label = f.get("label") or f.get("key") or "(필드)"
-        ans = f.get("answer", f.get("ans", f.get("answerText", "")))
+        is_frac = bool(f.get("fraction"))
+        ans = _fmt_ans(f.get("answer", f.get("ans", f.get("answerText", ""))), is_frac)
         out = [f"{prefix}**{label}** → `{self.scalar(ans)}`"]
         extras = []
         for k in ("format", "example", "unit", "kind", "lead"):
@@ -296,6 +315,17 @@ class Renderer:
                     out.append(f"{prefix}    - `{k}` → **{self.who(v.get('who'))}**{fb}")
                 else:
                     out.append(f"{prefix}    - `{k}` → {self.scalar(v)}")
+        elif isinstance(traps, list) and traps:
+            out.append(f"{prefix}  - 오답 피드백:")
+            for item in traps:
+                if isinstance(item, dict) and isinstance(item.get("text"), str):
+                    raw_k = item.get("v", item.get("value", item.get("tile", item.get("sig", item.get("expr", "?")))))
+                    keyv = self.scalar(_fmt_ans(raw_k, is_frac))
+                    if item.get("op") and "v" in item:
+                        keyv = f"{item['op']} {keyv}"
+                    out.append(f"{prefix}    - `{keyv}` → **{self.who(item.get('who'))}** — {strip_html(item['text'])}")
+                else:
+                    out.append(f"{prefix}    - {self.scalar(item)}")
         if f.get("wrong") and isinstance(f["wrong"], dict) and "text" in f["wrong"]:
             out.append(f"{prefix}  - 오답: **{self.who(f['wrong'].get('who'))}** — {strip_html(f['wrong']['text'])}")
         return out
@@ -348,7 +378,10 @@ class Renderer:
                 out.append(f"{sub}- 오답 피드백:")
                 for item in tr:
                     if isinstance(item, dict) and "text" in item:
-                        keyv = item.get("v", item.get("value", "?"))
+                        if item.get("op") and "v" in item:
+                            keyv = f"{item['op']} {item['v']}"
+                        else:
+                            keyv = item.get("v", item.get("value", item.get("tile", item.get("sig", item.get("expr", "?")))))
                         out.append(f"{sub}  - `{keyv}` → **{self.who(item.get('who'))}** — {strip_html(item['text'])}")
                     else:
                         out.append(f"{sub}  - {self.scalar(item)}")

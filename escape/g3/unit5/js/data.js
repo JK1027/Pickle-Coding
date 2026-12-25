@@ -56,21 +56,21 @@ const GAME = {
           id: "s1r0", no: "01", name: "측량대", nameEn: "THE SURVEY STAND",
           topic: "작도의 성 · 제5탑", clock: "23:40", bg: "./assets/img/room-entry.jpg",
           enter: [
-            { who: "narr", text: "(작도의 성 4번 측량대. 제5탑이 서 있다. 꼭대기가 하늘에 걸려 있다.)" },
-            { who: "dogyeong", text: "최도경, 서른넷. 건축가." },
+            { who: "narr", text: "(작도의 성 4번 측량대. 제5탑이 서 있다. 꼭대기가 하늘에 걸려 있는 듯하다.)" },
+            { who: "dogyeong", text: "최도경, 서른네 살. 건축가야." },
             { who: "narr", text: "(도면 위에 교정지가 놓여 있다. 활자가 거꾸로 서 있다. 도경이 종이를 돌려 읽는다.)" },
             { who: "narr", text: "\"도경은 제5탑의 높이를 재지 못한다. 그 탑은 닿을 수 없는 높이에 있기 때문이다.\"" },
             { who: "dogyeong", text: "…닿을 수 없는 높이라." },
             { who: "narr", text: "(도경이 왼손의 황동 손가락으로 찍힌 줄을 짚는다. 활자가 차갑다.)" },
-            { who: "yerin", text: "예린입니다. 스물여섯, 선생님의 마지막 제자예요. 5년 만이네요." },
+            { who: "yerin", text: "예린입니다. 스물여섯 살, 선생님의 마지막 제자고요. 5년 만이네요." },
             { who: "narr", text: "(예린이 품에서 자기 교정지를 꺼내 펼친다.)" },
             { who: "yerin", text: "제 줄에는요. 「닿을 수 없는 높이를 재다 탑에서 내려온다」." },
-            { who: "dogyeong", text: "그래서 5년 동안 매년 여기 온 거야?" },
+            { who: "dogyeong", text: "그래서 5년 동안 매년 여기까지 온 거야?" },
             { who: "yerin", text: "네. 선생님이 안 오셔도, 아직 한 번도 잰 적이 없으니까요." },
             { who: "dogyeong", text: "나도 5년 만에 돌아왔어. 닿지 않고 재야 해. 잰 값만으로." },
-            { who: "narr", text: "(측량대에는 줄자와 반원 각도기, 그리고 실에 매단 쇠추가 있다.)" },
-            { who: "narr", text: "(마당에는 어제 그어 둔 탑 그림자 자국이 길게 남아 있다. 아직 지워지지 않았다.)" },
-            { who: "dogyeong", text: "새벽 다섯 시까지. 그때까지 재지 못하면 이 줄은 성문에 붙는다." },
+            { who: "narr", text: "(측량대에는 줄자, 반원 각도기, 실에 매단 쇠추가 놓여 있다.)" },
+            { who: "narr", text: "(마당에는 어제 그어 둔 탑 그림자 자국이 길게 남아 있다. 아직 안 지워졌다.)" },
+            { who: "dogyeong", text: "새벽 다섯 시까지. 그때까지 재지 못하면 이 줄은 성문에 붙어." },
             { who: "narr", text: "(도경이 빨간 펜을 귀에 꽂고 줄자를 푼다. 자국이 손바닥에 남았다.)" },
             { who: "narr", text: "(측량대 안쪽, 비의 방으로 통하는 문이 열려 있다.)" },
           ],
@@ -79,7 +79,7 @@ const GAME = {
               id: "blueprint", x: 52, y: 38, label: "도면 받침", icon: "▤",
               lines: [
                 { who: "narr", text: "제5탑 도면. 높이 칸이 비어 있고, 구석에 3-4-5가 적혀 있다." },
-                { who: "dogyeong", text: "5년 전 도면이야. 3-4-5는 내 글씨야. 그해에 도면을 덮고 떠났어. 그때도 높이는 못 쟀어." },
+                { who: "dogyeong", text: "5년 전 도면이야. 3-4-5는 내 글씨고. 그해에 도면을 덮고 떠났어. 그때도 높이는 못 쟀지." },
                 { who: "yerin", text: "3-4-5는 뭐예요?" },
                 { who: "dogyeong", text: "직각삼각형의 변의 비. 3, 4, 5. 오늘 쓸 도구의 첫 이름이야." },
               ],
@@ -89,7 +89,7 @@ const GAME = {
               id: "protractor", x: 30, y: 56, label: "반원 각도기", icon: "◠",
               lines: [
                 { who: "narr", text: "황동 반원 각도기. 5도 눈금이고 30·45·60에 홈이 파여 있다." },
-                { who: "yerin", text: "30, 45, 60만 홈이 깊어요. 많이 쓴 각이에요." },
+                { who: "yerin", text: "30, 45, 60만 홈이 깊어요. 많이 쓴 각이네요." },
                 { who: "dogyeong", text: "그 셋은 특수각이야. 값이 딱 정해져. 외우지 않아도 나와." },
               ],
               found: "반원 각도기 — 5도 눈금. 30·45·60에 홈이 파여 있다.",
@@ -108,7 +108,7 @@ const GAME = {
               id: "tape", x: 20, y: 72, label: "줄자", icon: "◷",
               lines: [
                 { who: "narr", text: "황동 줄자. 20미터까지 나온다. 끝에 매듭이 하나 묶여 있다." },
-                { who: "dogyeong", text: "바닥은 이걸로 재. 탑까지는 이걸로 못 재." },
+                { who: "dogyeong", text: "바닥은 이걸로 재. 탑까지는 이걸로 못 재고." },
               ],
               found: "줄자 — 20m까지. 바닥의 거리는 잴 수 있다.",
             },
@@ -116,9 +116,9 @@ const GAME = {
               id: "plumb", x: 64, y: 74, label: "쇠추", label2: "수직추", icon: "◍",
               lines: [
                 { who: "narr", text: "실 끝에 매단 쇠추. 손을 놓으면 아래로 곧게 선다." },
-                { who: "dogyeong", text: "이게 수직을 잡아 줘. 각도기를 세울 때 써." },
-                { who: "yerin", text: "닿지 않는 데를 재는 건 이거예요?" },
-                { who: "dogyeong", text: "각을 세우는 거야. 각 하나와 거리 하나면 높이가 나와." },
+                { who: "dogyeong", text: "이게 수직을 잡아 줘. 각도기를 세울 때 쓰는 거야." },
+                { who: "yerin", text: "닿지 않는 데를 재는 게 이거예요?" },
+                { who: "dogyeong", text: "각을 세우는 거야. 각 하나하고 거리 하나면 높이가 나오지." },
               ],
               found: "쇠추 — 실에 매단 수직추. 각도기를 세우는 데 쓴다.",
             },
@@ -134,7 +134,7 @@ const GAME = {
           topic: "삼각비의 뜻 · 변의 이름", clock: "00:20", bg: "./assets/img/room-ratio.jpg",
           enter: [
             { who: "narr", text: "(비의 방. 바닥에 직각삼각형이 박혀 있다. 세 변에 이름표 홈이 있다.)" },
-            { who: "yerin", text: "삼각비는 각이에요?" },
+            { who: "yerin", text: "삼각비는 각인 거예요?" },
             { who: "dogyeong", text: "비야. 각이 변의 비로 바뀌는 거지." },
             { who: "yerin", text: "각 하나가 비가 된다고요?" },
             { who: "dogyeong", text: "응. 빗변, 높이, 밑변. 셋 중 둘의 비. 각이 정해지면 그 비도 정해져." },
@@ -147,9 +147,9 @@ const GAME = {
               id: "nameTags", x: 30, y: 40, label: "변의 이름표", icon: "▭",
               lines: [
                 { who: "narr", text: "세 장의 황동 이름표. 빗변, 높이, 밑변." },
-                { who: "dogyeong", text: "직각의 맞은편이 빗변이야. 가장 길어." },
+                { who: "dogyeong", text: "직각의 맞은편이 빗변이야. 가장 길고." },
                 { who: "yerin", text: "각 A의 맞은편은요?" },
-                { who: "dogyeong", text: "높이. A의 맞은편이 높이, 남은 변이 밑변이야." },
+                { who: "dogyeong", text: "높이. A 맞은편이 높이고, 남은 변이 밑변." },
               ],
               found: "변의 이름표 — 빗변은 직각의 맞은편. A의 맞은편이 높이.",
             },
@@ -157,8 +157,8 @@ const GAME = {
               id: "scale", x: 68, y: 52, label: "비 저울 세 칸", icon: "⚖",
               lines: [
                 { who: "narr", text: "저울에 세 칸이 있다. 높이/빗변, 밑변/빗변, 높이/밑변." },
-                { who: "dogyeong", text: "sin은 높이, cos은 밑변, 둘 다 빗변으로 나눠. tan만 밑변으로." },
-                { who: "yerin", text: "tan만 빗변을 안 써요." },
+                { who: "dogyeong", text: "sin은 높이, cos은 밑변, 둘 다 빗변으로 나눠. tan만 밑변으로 나누고." },
+                { who: "yerin", text: "tan만 빗변을 안 쓰네요." },
                 { who: "dogyeong", text: "그래. 그래서 tan만 1보다 클 수 있어." },
               ],
               found: "비 저울 세 칸 — sin 높이/빗변 · cos 밑변/빗변 · tan 높이/밑변.",
@@ -178,7 +178,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "변 카드 세 장. 3, 4, 5가 새겨져 있다." },
                 { who: "yerin", text: "5가 제일 길어요. 빗변이네요." },
-                { who: "dogyeong", text: "그래. 3과 4 중 어느 쪽이 높이인지는 각 A가 정해." },
+                { who: "dogyeong", text: "그래. 3하고 4 중에 어느 쪽이 높이인지는 각 A가 정하지." },
               ],
               found: "변 카드 — 3, 4, 5. 가장 긴 5가 빗변.",
             },
@@ -186,7 +186,7 @@ const GAME = {
               id: "chalk", x: 50, y: 78, label: "바닥의 분필 자국", icon: "✎",
               lines: [
                 { who: "narr", text: "바닥에 분필로 「분자·분모를 바꾸면 다른 비」라고 적혀 있다." },
-                { who: "dogyeong", text: "sin과 cos은 분자만 달라. 둘 다 빗변으로 나눠." },
+                { who: "dogyeong", text: "sin하고 cos은 분자만 달라. 둘 다 빗변으로 나누고." },
                 { who: "yerin", text: "바꿔 쓰면 완전히 다른 값이 되네요." },
               ],
               found: "분필 자국 — 분자·분모를 바꾸면 다른 비가 된다.",
@@ -195,8 +195,8 @@ const GAME = {
           gate: {
             clues: ["nameTags", "scale", "oldBlueprint"],
             nudge: [
-              { who: "dogyeong", text: "변의 이름표, 비 저울 세 칸, 그리고 옛 도면. 셋부터 보자." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "dogyeong", text: "변의 이름표, 비 저울 세 칸, 옛 도면. 셋부터 보자." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -208,22 +208,22 @@ const GAME = {
                 type: "trig", formula: "빗변 5 · 높이 3 · 밑변 4",
                 prompt: "sin A의 값은?", label: "sin A",
                 answer: 0.6, answerText: "3/5",
-                traps: [{ v: 0.8, who: "yerin", text: "sin은 빗변 분의 높이예요. 밑변을 쓰는 건 cos예요." }],
-                wrong: { who: "dogyeong", text: "sin은 높이를 빗변으로 나눠. 분모에 빗변을 놓았는지 봐." },
+                traps: [{ v: 0.8, who: "yerin", text: "sin은 빗변 분의 높이예요. 밑변을 쓰는 건 cos고요." }],
+                wrong: { who: "dogyeong", text: "sin은 높이를 빗변으로 나눠. 분모에 빗변을 놨는지 봐." },
               },
               {
                 type: "trig", formula: "빗변 5 · 높이 3 · 밑변 4",
                 prompt: "cos A의 값은?", label: "cos A",
                 answer: 0.8, answerText: "4/5",
                 traps: [{ v: 0.6, who: "yerin", text: "cos은 빗변 분의 밑변이에요. 이름표를 다시 봐 주세요." }],
-                wrong: { who: "dogyeong", text: "cos은 밑변을 빗변으로 나눠. 분자에 밑변을 놓았는지 봐." },
+                wrong: { who: "dogyeong", text: "cos은 밑변을 빗변으로 나눠. 분자에 밑변을 놨는지 보고." },
               },
               {
                 type: "trig", formula: "빗변 5 · 높이 3 · 밑변 4",
                 prompt: "tan A의 값은?", label: "tan A",
                 answer: 0.75, answerText: "3/4",
                 traps: [{ v: 4 / 3, who: "yerin", text: "tan은 밑변 분의 높이예요. 위아래를 뒤집지 마세요." }],
-                wrong: { who: "dogyeong", text: "tan는 높이를 밑변으로 나눠. 빗변은 안 써." },
+                wrong: { who: "dogyeong", text: "tan은 높이를 밑변으로 나눠. 빗변은 안 써." },
               },
               {
                 type: "trig", formula: "sin A = 3/5인 예각 A",
@@ -233,7 +233,7 @@ const GAME = {
                 wrong: { who: "dogyeong", text: "세 변의 비가 3 : 4 : 5야. cos은 그중 어느 변을 빗변으로 나누지?" },
               },
             ],
-            wrong: { who: "dogyeong", text: "이름표부터 다시 봐. 빗변이 어디지?" },
+            wrong: { who: "dogyeong", text: "이름표부터 다시 봐. 빗변이 어디 있지?" },
             solveLines: [
               { who: "dogyeong", text: "3/5, 4/5, 3/4. 그리고 다시 4/5." },
               { who: "yerin", text: "sin A가 3/5이면 cos A는 4/5… 같은 삼각형이네요." },
@@ -267,7 +267,7 @@ const GAME = {
           topic: "30°·45°·60°의 삼각비", clock: "00:55", bg: "./assets/img/room-triangle.jpg",
           enter: [
             { who: "narr", text: "(삼각자 세 장. 벽에 30도, 45도, 60도 삼각자가 걸려 있다.)" },
-            { who: "yerin", text: "특수각은 외워야 해요?" },
+            { who: "yerin", text: "특수각은 외워야 하는 건가요?" },
             { who: "dogyeong", text: "외우지 마. 삼각형을 그려." },
             { who: "yerin", text: "그리면 값이 나와요?" },
             { who: "dogyeong", text: "30과 60은 정삼각형 반쪽, 45는 정사각형 반쪽이야." },
@@ -275,7 +275,7 @@ const GAME = {
             { who: "yerin", text: "표가 비어 있네요." },
             { who: "dogyeong", text: "네가 채워. 손으로 채운 표는 안 잊어." },
             { who: "yerin", text: "표를 틀리게 채우면요?" },
-            { who: "dogyeong", text: "그림자 마당 계산이 통째로 틀려. 탑 높이는 틀린 채로 성문에 붙어." },
+            { who: "dogyeong", text: "그림자 마당 계산이 통째로 틀려. 탑 높이는 틀린 채로 성문에 붙고." },
           ],
           hotspots: [
             {
@@ -283,7 +283,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "세 삼각자에 각이 새겨져 있다. 30, 45, 60." },
                 { who: "yerin", text: "30도는 제일 짧은 변이 빗변의 반이에요." },
-                { who: "dogyeong", text: "정삼각형을 반으로 자르면 30·60·90이야. 변의 비는 1 : √3 : 2." },
+                { who: "dogyeong", text: "정삼각형을 반으로 자르면 30·60·90이야. 변의 비는 1 : √3 : 2고." },
               ],
               found: "삼각자의 각인 — 30은 1 : √3 : 2, 45는 1 : 1 : √2.",
             },
@@ -310,7 +310,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "연필 끝이 뾰족하다. 표 옆 여백에 √3/2이라고 작게 적혀 있다." },
                 { who: "yerin", text: "60도 줄에 적어 둔 거예요. 30도랑 헷갈려서요." },
-                { who: "dogyeong", text: "√3/2는 60도의 sin이야. 30도의 sin은 1/2." },
+                { who: "dogyeong", text: "√3/2는 60도의 sin이야. 30도의 sin은 1/2이고." },
               ],
               found: "예린의 연필 — 여백에 √3/2. 60도의 sin 값이다.",
             },
@@ -326,8 +326,8 @@ const GAME = {
           gate: {
             clues: ["marks", "tableGap", "wornSquare"],
             nudge: [
-              { who: "dogyeong", text: "삼각자의 각인, 표의 빈칸, 그리고 손때 묻은 45° 삼각자. 셋부터 보자." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "dogyeong", text: "삼각자의 각인, 표의 빈칸, 손때 묻은 45° 삼각자. 셋부터 보자." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -340,20 +340,20 @@ const GAME = {
                 prompt: "sin 30°의 값은?", label: "sin 30°",
                 answer: 0.5, answerText: "1/2",
                 traps: [{ v: Math.sqrt(3) / 2, who: "yerin", text: "30°는 가장 짧은 변이 빗변의 절반이에요. 1/2이요." }],
-                wrong: { who: "dogyeong", text: "30도 삼각형의 변의 비를 그려 봐. 높이를 빗변으로 나눠." },
+                wrong: { who: "dogyeong", text: "30도 삼각형의 변의 비를 그려 봐. 높이를 빗변으로 나누고." },
               },
               {
                 type: "trig", formula: "30° · 60° · 90° 삼각형 (1 : √3 : 2)",
                 prompt: "cos 60°의 값은?", label: "cos 60°",
                 answer: 0.5, answerText: "1/2",
-                traps: [{ v: Math.sqrt(3) / 2, who: "yerin", text: "60°에서는 밑변이 빗변의 절반이 돼요. cos은 밑변 나누기 빗변이에요." }],
+                traps: [{ v: Math.sqrt(3) / 2, who: "yerin", text: "60°에서는 밑변이 빗변의 절반이 돼요. cos은 밑변 나누기 빗변이고요." }],
                 wrong: { who: "dogyeong", text: "60도 삼각형에서 밑변이 어느 변인지 그려 봐. 밑변을 빗변으로 나눠." },
               },
               {
                 type: "trig", formula: "45° · 45° · 90° 삼각형 (1 : 1 : √2)",
                 prompt: "tan 45°의 값은?", label: "tan 45°",
                 answer: 1, answerText: "1",
-                traps: [{ v: Math.sqrt(3), who: "yerin", text: "45°는 두 변이 같아서 비가 1이에요. √3은 60°의 tan예요." }],
+                traps: [{ v: Math.sqrt(3), who: "yerin", text: "45°는 두 변이 같아서 비가 1이에요. √3은 60°의 tan고요." }],
                 wrong: { who: "dogyeong", text: "45도에서는 높이와 밑변이 같아. 같은 수끼리 나누면 얼마가 되지?" },
               },
               {
@@ -361,14 +361,14 @@ const GAME = {
                 prompt: "sin 45°의 값은?", label: "sin 45°",
                 answer: Math.SQRT2 / 2, answerText: "√2/2",
                 traps: [{ v: 0.5, who: "yerin", text: "45°는 1 : 1 : √2의 비예요. 빗변이 √2니까 sin은 1/√2 = √2/2예요." }],
-                wrong: { who: "dogyeong", text: "1 : 1 : √2 삼각형이야. 분모에 근호가 있으면 분자·분모에 √2를 곱해." },
+                wrong: { who: "dogyeong", text: "1 : 1 : √2 삼각형이야. 분모에 근호가 있으면 분자·분모에 √2를 곱하고." },
               },
             ],
             wrong: { who: "dogyeong", text: "삼각형부터 그려. 어느 변이 빗변이고, 어느 변이 높이지?" },
             solveLines: [
               { who: "dogyeong", text: "1/2, 1/2, 1, 그리고 √2/2." },
               { who: "yerin", text: "30도와 60도가 1/2로 같네요. 자리만 달라요." },
-              { who: "dogyeong", text: "그게 여각이야. 다음 방에서 그걸 써." },
+              { who: "dogyeong", text: "그게 여각이야. 다음 방에서 그걸 쓸 거야." },
               { who: "narr", text: "(빈 표의 세 줄이 채워진다. 삼각자들이 제자리에 걸린다.)" },
               { who: "narr", text: "(표가 다 채워지자 벽이 돌아가고, 여각 다이얼 방이 드러난다.)" },
             ],
@@ -404,7 +404,7 @@ const GAME = {
             { who: "dogyeong", text: "한쪽의 sin이 다른 쪽의 cos이야. 이름만 바뀌어." },
             { who: "narr", text: "(다이얼의 90도 표시에 금이 가 있다. 그 금이 기준선이다.)" },
             { who: "yerin", text: "예각이면 sin이 0보다 클 수도 있고 1일 수도 있죠?" },
-            { who: "dogyeong", text: "…그건 아니야. 예각은 0과 90 사이야. 0도 아니고 90도 아니야." },
+            { who: "dogyeong", text: "…그건 아니야. 예각은 0과 90 사이야. 0도 아니고 90도 아니지." },
             { who: "yerin", text: "여각을 반으로 나누면요?" },
             { who: "dogyeong", text: "각이 틀려. 다이얼은 안 열리고, 오늘도 빈칸이야." },
           ],
@@ -433,7 +433,7 @@ const GAME = {
                 { who: "narr", text: "「절반이 아니라 나머지」. 도경의 글씨다." },
                 { who: "dogyeong", text: "사람들이 자꾸 반으로 나눠. 여각은 반이 아니야." },
                 { who: "yerin", text: "90에서 빼는 거예요." },
-                { who: "dogyeong", text: "그래. 40의 여각은 50이야." },
+                { who: "dogyeong", text: "그래. 40의 여각은 50이고." },
               ],
               found: "도경의 메모 — 「절반이 아니라 나머지」.",
             },
@@ -460,8 +460,8 @@ const GAME = {
           gate: {
             clues: ["ninety", "mirror", "dMemo"],
             nudge: [
-              { who: "dogyeong", text: "다이얼의 90도, 거울, 그리고 내 메모. 셋부터 보자." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "dogyeong", text: "다이얼의 90도, 거울, 내 메모. 셋부터 보자." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -473,14 +473,14 @@ const GAME = {
                 type: "angle", formula: "sin A = cos 60°",
                 prompt: "sin A = cos 60°일 때, 예각 A의 크기는?", label: "각 A",
                 answer: 30,
-                traps: [{ v: 60, who: "yerin", text: "cos 60°=1/2이고 sin 30°=1/2이에요. 여각이에요." }],
-                wrong: { who: "dogyeong", text: "여각의 합은 90이야. A와 60을 더해서 90이 되게 해." },
+                traps: [{ v: 60, who: "yerin", text: "cos 60°=1/2이고 sin 30°=1/2이에요. 여각이고요." }],
+                wrong: { who: "dogyeong", text: "여각의 합은 90이야. A하고 60을 더해서 90이 되게 해." },
               },
               {
                 type: "angle", formula: "tan A = 1",
                 prompt: "tan A = 1일 때, 예각 A의 크기는?", label: "각 A",
                 answer: 45,
-                traps: [{ v: 90, who: "yerin", text: "45°에서 높이와 밑변이 같아요. 90°는 tan가 없어요." }],
+                traps: [{ v: 90, who: "yerin", text: "45°에서 높이와 밑변이 같아요. 90°는 tan가 없고요." }],
                 wrong: { who: "dogyeong", text: "높이와 밑변이 같아지는 각을 생각해. 특수각 중에 있어." },
               },
               {
@@ -488,7 +488,7 @@ const GAME = {
                 prompt: "sin 40° = cos A일 때, 예각 A의 크기는?", label: "각 A",
                 answer: 50,
                 traps: [{ v: 40, who: "yerin", text: "여각의 합은 90°예요. 90−40=50이에요." }],
-                wrong: { who: "dogyeong", text: "40과 A를 더해서 90이 되게 해." },
+                wrong: { who: "dogyeong", text: "40하고 A를 더해서 90이 되게 해." },
               },
               {
                 type: "choice", formula: "예각 A (0° < A < 90°)",
@@ -540,7 +540,7 @@ const GAME = {
             { who: "yerin", text: "탑에 안 올라가고 어떻게 재요?" },
             { who: "dogyeong", text: "그림자를 읽어. 어제 해가 45도였을 때, 막대와 탑이 같은 해를 받았어." },
             { who: "yerin", text: "같은 해를 받으면 비가 같아요?" },
-            { who: "dogyeong", text: "그래. 같은 시각이면 높이와 그림자의 비가 같아. 자국은 그대로야." },
+            { who: "dogyeong", text: "그래. 같은 시각이면 높이와 그림자의 비가 같아. 자국은 그대로고." },
             { who: "narr", text: "(막대는 2미터. 어제 그은 막대 그림자도 2미터. 해가 45도였던 시각이다.)" },
             { who: "yerin", text: "막대 그림자가 막대랑 똑같네요." },
             { who: "dogyeong", text: "그럼 탑도 그래. 그림자가 높이야." },
@@ -601,8 +601,8 @@ const GAME = {
           gate: {
             clues: ["rodRatio", "shadowEnd", "lowSunMemo"],
             nudge: [
-              { who: "dogyeong", text: "막대와 그림자의 비, 탑 그림자 끝의 표시, 그리고 예린의 메모. 셋부터 보자." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "dogyeong", text: "막대와 그림자의 비, 탑 그림자 끝의 표시, 예린의 메모. 셋부터 보자." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -671,8 +671,8 @@ const GAME = {
           topic: "사다리 10m · 30° · 계기판", clock: "03:05", bg: "./assets/img/room-summit.jpg",
           enter: [
             { who: "narr", text: "(측량대 정상. 사다리가 탑 벽에 기대어 있고, 계기판이 난간에 박혀 있다.)" },
-            { who: "yerin", text: "여기서는 뭐를 재요?" },
-            { who: "dogyeong", text: "사다리. 10미터짜리야. 지면과 이루는 각이 30도." },
+            { who: "yerin", text: "여기서는 뭘 재요?" },
+            { who: "dogyeong", text: "사다리. 10미터짜리야. 지면과 이루는 각이 30도고." },
             { who: "yerin", text: "벽까지의 높이를 구하면 되네요." },
             { who: "dogyeong", text: "그 높이가 계기판의 수와 맞아야 해. 계기판은 그 수를 받아." },
             { who: "yerin", text: "탑 높이 말고, 사다리를 왜 재요?" },
@@ -741,8 +741,8 @@ const GAME = {
           gate: {
             clues: ["ladderMark", "plumbAngle", "gauge"],
             nudge: [
-              { who: "dogyeong", text: "사다리 길이 각인, 수직추가 가리키는 각, 그리고 계기판. 셋부터 보자." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "dogyeong", text: "사다리 길이 각인, 수직추가 가리키는 각, 계기판. 셋부터 보자." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -917,8 +917,8 @@ const GAME = {
           gate: {
             clues: ["slab", "swapped", "redCircle"],
             nudge: [
-              { who: "dogyeong", text: "삼각형 판, 바뀐 이름표, 그리고 빨간 동그라미. 셋부터 보자." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "dogyeong", text: "삼각형 판, 바뀐 이름표, 빨간 동그라미. 셋부터 보자." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -1027,8 +1027,8 @@ const GAME = {
           gate: {
             clues: ["lever", "slate", "penCircle"],
             nudge: [
-              { who: "dogyeong", text: "뒤집힌 비 조정 막대, 삼각형 슬레이트, 그리고 빨간 동그라미. 셋부터 보자." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "dogyeong", text: "뒤집힌 비 조정 막대, 삼각형 슬레이트, 빨간 동그라미. 셋부터 보자." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -1142,8 +1142,8 @@ const GAME = {
           gate: {
             clues: ["tri30", "tri45", "erased"],
             nudge: [
-              { who: "dogyeong", text: "1 : √3 : 2 삼각형, 1 : 1 : √2 삼각형, 그리고 지운 자국. 셋부터 보자." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "dogyeong", text: "1 : √3 : 2 삼각형, 1 : 1 : √2 삼각형, 지운 자국. 셋부터 보자." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -1263,8 +1263,8 @@ const GAME = {
           gate: {
             clues: ["tape12", "angle45", "angle30"],
             nudge: [
-              { who: "dogyeong", text: "12m 줄자, 45° 표시, 그리고 30° 표시. 셋부터 보자." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "dogyeong", text: "12m 줄자, 45° 표시, 30° 표시. 셋부터 보자." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -1378,8 +1378,8 @@ const GAME = {
           gate: {
             clues: ["blankHeight", "pencil19", "redPen"],
             nudge: [
-              { who: "dogyeong", text: "도면의 여백, 예린의 연필 19, 그리고 빨간 펜. 셋부터 보자." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "dogyeong", text: "도면의 여백, 예린의 연필 19, 빨간 펜. 셋부터 보자." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {

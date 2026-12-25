@@ -59,14 +59,14 @@ const GAME = {
           topic: "별관 지하 제책실 · 모든 기록", clock: "22:05", bg: "./assets/img/room-record.jpg",
           enter: [
             { who: "narr", text: "(별관 지하 제책실. 벽마다 기록이 꽂혀 있고, 가운데에 인쇄대가 있다.)" },
-            { who: "harin", text: "하린, 스무 살. 시립도서관 사서입니다. 마지막 줄을 같이 고치러 왔어요." },
+            { who: "harin", text: "하린, 스무 살. 시립도서관 사서예요. 마지막 줄을 같이 고치러 왔어요." },
             { who: "narr", text: "(하린이 빨간 펜을 소율에게 건넨다. 소율은 받지 않는다. 하린이 펜을 인쇄대 위에 내려놓는다.)" },
-            { who: "soyul", text: "한소율, 열여섯. 고치는 사람이야." },
+            { who: "soyul", text: "한소율, 열여섯. 고치는 사람이지." },
             { who: "narr", text: "(문가에 여름이 서 있다. 거울 조각을 들고 활자면을 거꾸로 읽는다. 「…일곱째 줄은 아직 아무것도 안 찍혔어.」)" },
             { who: "narr", text: "(소율의 가방에 여섯 장의 고친 줄이 접혀 있다. 그녀가 그것을 꺼내 놓는다.)" },
-            { who: "soyul", text: "여섯 줄이야. 일곱째가 비었어." },
+            { who: "soyul", text: "여섯 줄이야. 일곱째가 비었고." },
             { who: "narr", text: "(인쇄대 맞은편에 유담이 앉아 있다. 문예부 편집장, 이 책의 교정자다.)" },
-            { who: "yudam", text: "일곱 줄이 다 계산됐네요. 이제 덮어요." },
+            { who: "yudam", text: "일곱 줄이 다 계산됐네요. 이제 덮죠." },
             { who: "harin", text: "유담 학생. 일곱째 줄은 아직 누구의 글씨도 아닙니다." },
             { who: "soyul", text: "새벽 다섯 시까지 아니면 인쇄기가 마지막 면을 물어." },
             { who: "narr", text: "(첫 장부터 세어 보기로 한다. 기록은 고칠 수 있지만, 먼저 세야 한다.)" },
@@ -77,7 +77,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "(여섯 장. 필체가 다 다르다. 채원의 가는 펜글씨, 소율의 연필, 하늘의 볼펜, 태오의 붓, 도경의 만년필, 예린의 크레용.)" },
                 { who: "harin", text: "여섯 사람, 윤채원·한소율·하늘·강태오·최도경·예린이 각자 자기 손으로 썼습니다. 대신 써 준 줄은 힘이 없어요." },
-                { who: "soyul", text: "일곱째는 아무도 안 썼어." },
+                { who: "soyul", text: "일곱째는 아무도 안 썼지." },
                 { who: "yudam", text: "일곱째는 내가 계산했어. 여섯 사람 다음 줄이니까, 내 몫인 건 당연하지." },
               ],
               found: "여섯 장의 고친 줄 — 윤채원·한소율·하늘·강태오·최도경·예린 여섯 사람, 필체가 여섯 가지다. 일곱째가 없다.",
@@ -191,8 +191,8 @@ const GAME = {
           gate: {
             clues: ["scaleMarks", "cardFlips", "harinMemo"],
             nudge: [
-              { who: "harin", text: "저울의 눈금, 카드 뒷면의 편차, 그리고 제 메모. 셋부터 봅시다." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "harin", text: "저울의 눈금, 카드 뒷면의 편차, 제 메모. 셋부터 봅시다." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -249,7 +249,7 @@ const GAME = {
             wrong: { who: "harin", text: "먼저 저울을 수평으로 맞춰 보세요. 평균이 어디인지부터." },
             solveLines: [
               { who: "harin", text: "평균 6. 편차의 합 0. 그리고 3, 7, 8의 평균도 6." },
-              { who: "soyul", text: "편차는 +4. 부호가 있어." },
+              { who: "soyul", text: "편차는 +4야. 부호가 있어." },
               { who: "harin", text: "부호가 있어야 방향이 남습니다. 지우면 방향도 사라져요." },
               { who: "narr", text: "(저울이 수평에서 멈춘다. 황동 고리가 조용히 걸린다.)" },
               { who: "narr", text: "(저울대 옆, 접는 판으로 간다.)" },
@@ -339,8 +339,8 @@ const GAME = {
           gate: {
             clues: ["foldCount", "squareBox", "soyulMemo"],
             nudge: [
-              { who: "harin", text: "접힌 종이의 겹 수, 제곱 상자의 눈금, 그리고 소율 학생의 메모. 셋부터 봅시다." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "harin", text: "접힌 종이의 겹 수, 제곱 상자의 눈금, 소율 학생의 메모. 셋부터 봅시다." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -479,8 +479,8 @@ const GAME = {
           gate: {
             clues: ["order", "knots", "middleMemo"],
             nudge: [
-              { who: "harin", text: "카드의 순서, 실의 매듭, 그리고 제 메모. 셋부터 봅시다." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "harin", text: "카드의 순서, 실의 매듭, 제 메모. 셋부터 봅시다." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -636,8 +636,8 @@ const GAME = {
           gate: {
             clues: ["slope", "sdTable", "sameShape"],
             nudge: [
-              { who: "harin", text: "점 구름의 기울기, 두 반의 표, 그리고 유담 학생의 메모. 셋부터 봅시다." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "harin", text: "점 구름의 기울기, 두 반의 표, 유담 학생의 메모. 셋부터 봅시다." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -652,7 +652,7 @@ const GAME = {
                 points: [[8, 14], [16, 22], [24, 30], [30, 26], [38, 42], [46, 50], [54, 57], [62, 64], [70, 72], [78, 80]],
                 options: [
                   { text: "양의 상관관계", ok: true },
-                  { text: "음의 상관관계", who: "soyul", feedback: "오른쪽 위로 가면 둘 다 커지는 거야. 음은 오른쪽 아래로 내려갈 때야." },
+                  { text: "음의 상관관계", who: "soyul", feedback: "오른쪽 위로 가면 둘 다 커지는 거야. 음은 오른쪽 아래로 내려갈 때고." },
                   { text: "상관관계가 없다", who: "harin", feedback: "방향이 한쪽으로 모여 있습니다. 흩어져 있기만 한 모양은 아니에요." },
                 ],
               },
@@ -776,8 +776,8 @@ const GAME = {
           gate: {
             clues: ["gauge2", "sixPrinted", "seventhBlank"],
             nudge: [
-              { who: "harin", text: "계기판, 여섯 줄의 수, 그리고 일곱째 줄의 빈 자리. 셋부터 봅시다." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "harin", text: "계기판, 여섯 줄의 수, 일곱째 줄의 빈 자리. 셋부터 봅시다." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -961,8 +961,8 @@ const GAME = {
           gate: {
             clues: ["tableSeven", "sumCircle", "countFive"],
             nudge: [
-              { who: "harin", text: "유담 학생의 표, 합에 그어진 동그라미, 그리고 자료 수 표시. 셋부터 봅시다." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "harin", text: "유담 학생의 표, 합에 그어진 동그라미, 자료 수 표시. 셋부터 봅시다." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -1093,8 +1093,8 @@ const GAME = {
           gate: {
             clues: ["twinTags", "sqrtStamp", "eightSlip"],
             nudge: [
-              { who: "harin", text: "같은 이름표 두 장, √ 각인, 그리고 8이 적힌 종이. 셋부터 봅시다." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "harin", text: "같은 이름표 두 장, √ 각인, 8이 적힌 종이. 셋부터 봅시다." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -1219,8 +1219,8 @@ const GAME = {
           gate: {
             clues: ["tenCards", "halfGap", "q3Note"],
             nudge: [
-              { who: "harin", text: "열 장의 카드, 벌어진 틈, 그리고 제3사분위수 메모. 셋부터 봅시다." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "harin", text: "열 장의 카드, 벌어진 틈, 제3사분위수 메모. 셋부터 봅시다." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -1340,8 +1340,8 @@ const GAME = {
           gate: {
             clues: ["boxRight", "twoClasses", "shiftedRows"],
             nudge: [
-              { who: "harin", text: "상자의 오른쪽 끝, 두 반의 표, 그리고 옮겨진 줄. 셋부터 봅시다." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "harin", text: "상자의 오른쪽 끝, 두 반의 표, 옮겨진 줄. 셋부터 봅시다." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -1478,8 +1478,8 @@ const GAME = {
           gate: {
             clues: ["sevenRows", "ownSheet", "redPenHere"],
             nudge: [
-              { who: "harin", text: "일곱 줄짜리 표, 유담 학생의 교정지, 그리고 놓인 빨간 펜. 셋부터 봅시다." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "harin", text: "일곱 줄짜리 표, 유담 학생의 교정지, 놓인 빨간 펜. 셋부터 봅시다." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {

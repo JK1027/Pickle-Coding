@@ -57,21 +57,21 @@ const GAME = {
           topic: "펼침의 방 · 사라진 표석", clock: "04:10", bg: "./assets/img/room-plaza.jpg",
           enter: [
             { who: "narr", text: "(펼침의 방. 도시가 종이처럼 바닥에 펼쳐져 있다.)" },
-            { who: "dogyeong", text: "최도경, 서른넷. 건축가." },
-            { who: "narr", text: "(한가운데 둥근 광장. 중심 표석만 없다.)" },
+            { who: "dogyeong", text: "최도경, 서른네 살. 건축가야." },
+            { who: "narr", text: "(한가운데 둥근 광장. 중심 표석만 빠져 있다.)" },
             { who: "narr", text: "(광장 위에 교정지 한 장이 떠 있다. 활자가 거꾸로 서 있다.)" },
             { who: "narr", text: "\"도경은 중심을 잃은 도시를 다시 세우지 못한다.\"" },
             { who: "narr", text: "\"원은 중심 없이는 원이 아니기 때문이다.\"" },
-            { who: "dogyeong", text: "…중심이 없으면 원이 아니라." },
+            { who: "dogyeong", text: "…중심이 없으면 원이 아니라고." },
             { who: "narr", text: "(도경이 떠 있던 교정지를 받아 든다.)" },
-            { who: "narr", text: "(바닥에 말뚝 세 개와 실타래가 놓여 있다.)" },
+            { who: "narr", text: "(바닥에 말뚝 세 개하고 실타래가 놓여 있다.)" },
             { who: "dogyeong", text: "새벽 다섯 시까지. 못 세우면 이 줄이 광장 바닥에 새겨져." },
-            { who: "bom", text: "봄이에요. 열셋, 광장지기요." },
+            { who: "bom", text: "봄이에요. 열세 살, 광장지기고요." },
             { who: "narr", text: "(광장 가장자리에 봄의 짐 보따리가 놓여 있다.)" },
             { who: "bom", text: "제 교정지도 받았어요. 「광장을 버리고 떠난다」고요." },
             { who: "bom", text: "첫차에 갈 거예요." },
             { who: "bom", text: "중심이 없으면 다들 똑같이 멀어져요." },
-            { who: "dogyeong", text: "중심이 없어진 게 아니야. 안 보이는 거야." },
+            { who: "dogyeong", text: "중심이 없어진 게 아니야. 안 보이는 거지." },
             { who: "bom", text: "안 보이면 없는 거랑 같잖아요." },
             { who: "narr", text: "(도경이 빨간 펜을 귀에 꽂고 실타래를 집는다. 실 끝이 광장 밖으로 이어져 있다.)" },
           ],
@@ -146,7 +146,7 @@ const GAME = {
           id: "s1r1", no: "02", name: "실과 말뚝", nameEn: "STRING AND STAKES",
           topic: "원의 현 · 수선의 발", clock: "04:18", bg: "./assets/img/room-string.jpg",
           enter: [
-            { who: "narr", text: "(실을 따라 걷자, 실과 말뚝. 바닥에 원이 하나 그어져 있다. 반지름 5cm.)" },
+            { who: "narr", text: "(실을 따라 걷자 실과 말뚝, 바닥에 원이 하나 그어져 있다. 반지름 5cm.)" },
             { who: "narr", text: "(원 옆에 말뚝 두 개. 도시가 찍힌 그대로다.)" },
             { who: "dogyeong", text: "말뚝 두 개에 실을 걸어 봐." },
             { who: "bom", text: "어디에 걸어야 해요?" },
@@ -213,8 +213,8 @@ const GAME = {
           gate: {
             clues: ["taut", "midpoint", "blueprint"],
             nudge: [
-              { who: "dogyeong", text: "팽팽해지는 자리, 현의 중점, 그리고 옛 청사진. 셋부터 보자." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "dogyeong", text: "팽팽해지는 자리, 현의 중점, 옛 청사진. 셋부터 보자." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -341,8 +341,8 @@ const GAME = {
           gate: {
             clues: ["rightAngle", "twoTapes", "s1r2_memo"],
             nudge: [
-              { who: "dogyeong", text: "접점의 90도, 두 접선의 눈금, 그리고 봄의 메모. 셋부터 보자." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "dogyeong", text: "접점의 90도, 두 접선의 눈금, 봄의 메모. 셋부터 보자." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -469,8 +469,8 @@ const GAME = {
           gate: {
             clues: ["ring", "cross", "s1r3_memo"],
             nudge: [
-              { who: "dogyeong", text: "중심 링의 눈금, 실이 만나는 점, 그리고 메모. 셋부터 보자." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "dogyeong", text: "중심 링의 눈금, 실이 만나는 점, 메모. 셋부터 보자." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -597,8 +597,8 @@ const GAME = {
           gate: {
             clues: ["diameter", "cyclic", "s1r4_memo"],
             nudge: [
-              { who: "dogyeong", text: "지름 표시, 내접사각형 판, 그리고 봄의 메모. 셋부터 보자." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "dogyeong", text: "지름 표시, 내접사각형 판, 봄의 메모. 셋부터 보자." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -738,8 +738,8 @@ const GAME = {
           gate: {
             clues: ["pillarGap", "tangentChord", "gauge"],
             nudge: [
-              { who: "dogyeong", text: "기둥 사이 각, 접현각, 그리고 계기판. 셋부터 보자." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "dogyeong", text: "기둥 사이 각, 접현각, 계기판. 셋부터 보자." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -853,10 +853,10 @@ const GAME = {
           enter: [
             { who: "narr", text: "(실과 말뚝. 손에 든 교정지가 뒤집혀 있다. 뒷면에 유담의 계산이 있다.)" },
             { who: "dogyeong", text: "중심은 한 점 → 그 점이 없으면 원이 아니다 → 도시는 무너진다." },
-            { who: "bom", text: "첫 번째 화살표가 이상해요." },
+            { who: "bom", text: "첫 번째 화살표가 이상한데요." },
             { who: "dogyeong", text: "중심이 없어도 원은 남아 있어." },
             { who: "bom", text: "원이 남아 있으면요?" },
-            { who: "dogyeong", text: "중심을 다시 찾을 수 있어. 원 위의 점들이 가리켜." },
+            { who: "dogyeong", text: "중심을 다시 찾을 수 있어. 원 위의 점들이 가리켜 주지." },
             { who: "narr", text: "(뒷면의 계산이 도시 위에 겹쳐 찍힌다. 원판의 반지름이 5에서 13으로 바뀌어 있다.)" },
             { who: "bom", text: "방이 다시 찍혔어요. 수가 달라요." },
             { who: "dogyeong", text: "취소선은 그 줄 하나만 막아. 계산이 살아 있으면 도시는 그 계산대로 서." },
@@ -880,7 +880,7 @@ const GAME = {
               id: "halfMark", x: 52, y: 62, label: "현의 반쪽 표시", icon: "⌇",
               lines: [
                 { who: "narr", text: "(현 위에 반쪽 표시. 한쪽에만 12가 적혀 있다.)" },
-                { who: "bom", text: "12는 반쪽이에요?" },
+                { who: "bom", text: "12는 반쪽인 거예요?" },
                 { who: "dogyeong", text: "그래. 유담은 이 12를 현 전체로 읽었어." },
               ],
               found: "현의 반쪽 표시 — 12는 반쪽. 전체는 그 두 배.",
@@ -914,8 +914,8 @@ const GAME = {
           gate: {
             clues: ["arc13", "halfMark", "redCircle"],
             nudge: [
-              { who: "dogyeong", text: "반지름 13, 반쪽 표시, 그리고 빨간 동그라미. 셋부터 보자." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "dogyeong", text: "반지름 13, 반쪽 표시, 빨간 동그라미. 셋부터 보자." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -1035,8 +1035,8 @@ const GAME = {
           gate: {
             clues: ["arc25", "arc130", "reverse"],
             nudge: [
-              { who: "dogyeong", text: "원주각 25도, 중심각 130도, 그리고 뒤집힌 눈금판. 셋부터 보자." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "dogyeong", text: "원주각 25도, 중심각 130도, 뒤집힌 눈금판. 셋부터 보자." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -1157,8 +1157,8 @@ const GAME = {
           gate: {
             clues: ["ratio", "diameterAB", "sameArc"],
             nudge: [
-              { who: "dogyeong", text: "비 1 대 2, 지름 AB, 그리고 두 원주각. 셋부터 보자." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "dogyeong", text: "비 1 대 2, 지름 AB, 두 원주각. 셋부터 보자." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -1276,8 +1276,8 @@ const GAME = {
           gate: {
             clues: ["tc40", "tan50", "rail"],
             nudge: [
-              { who: "dogyeong", text: "접현각 40도, 두 접선 50도, 그리고 레일. 셋부터 보자." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "dogyeong", text: "접현각 40도, 두 접선 50도, 레일. 셋부터 보자." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {
@@ -1397,8 +1397,8 @@ const GAME = {
           gate: {
             clues: ["arc40", "threePoints", "oldGauge"],
             nudge: [
-              { who: "dogyeong", text: "남은 각 40도, 원 위의 세 점, 그리고 빈 표석 자리. 셋부터 보자." },
-              { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
+              { who: "dogyeong", text: "남은 각 40도, 원 위의 세 점, 빈 표석 자리. 셋부터 보자." },
+              { who: "narr", text: "(아직 안 본 곳이 남아 있다.)" },
             ],
           },
           puzzle: {

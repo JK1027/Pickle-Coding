@@ -671,9 +671,7 @@
     state.heldItem = null;
     if (!opts.resume) {
       const replayDone2 = n === 2 && stageComplete(2);
-      const carriedItems = n === 2 ? { ...prog(1).items } : null;
       resetStageProgress(n);
-      if (carriedItems) prog(2).items = carriedItems; /* 주머니 속 물건은 2단계에도 그대로 */
       state.stageStartedAt = Date.now();
       if (n === 1 || replayDone2) state.elapsed = 0; /* 1→2단계는 기록 시간을 이어 센다 */
       /* 함정 회고는 이번 여정 기준 — 1단계를 새로 시작하거나, 끝낸 2단계를 타이틀에서 다시 시작할 때 비운다.
@@ -1315,8 +1313,9 @@
     Sound.sfx.click();
 
     /* 손에 쥔 도구가 있어야 열리는 것들 — 보유만으로는 자동 사용되지 않는다 */
+    const fresh = !progressFound(h.id);
     const needId = h.need || h.openTool;
-    if (needId && hasItem(needId) && state.heldItem !== needId && !progressFound(h.id)) {
+    if (needId && hasItem(needId) && state.heldItem !== needId && fresh) {
       toast(`소지품에서 ${objParticle(itemDef(needId).name)} 먼저 손에 들어 주세요`, "warn");
       renderInventory(needId);
       return;
@@ -1331,14 +1330,22 @@
     }
     if (h.openTool) {
       if (!hasItem(h.openTool)) {
+        prog().visited[h.id] = true;
+        save();
         say(h.lines || [{ who: "soyul", text: "직접 볼 수는 없을 것 같다." }]);
         toast(`${objParticle(`『${itemDef(h.openTool).name}』`)} 대 볼 수 있을 것 같다`, "warn");
+        return;
+      }
+      if (!prog().visited[h.id] && !prog().sieveDone && h.lines && h.lines.length) {
+        prog().visited[h.id] = true;
+        save();
+        say(h.lines, { onDone: () => openToolView(room, h) });
         return;
       }
       openToolView(room, h);
       return;
     }
-    if (h.need) {
+    if (h.need && fresh) {
       /* 쓴 도구는 손에서 내려놓는다 — 손에 쥔 채 남아 이미 연 곳이 계속 빛나지 않게.
          다만 그 도구로 여는 자물쇠(pz.need)가 같은 도구를 요구하면, 자물쇠를 풀 때까지 손에 들고 있어야 한다
          (배전함을 연 놋쇠 열쇠를 내려놓는 순간 자물쇠가 "먼저 손에 들어 달라"며 다시 막히던 문제). */
@@ -1358,7 +1365,6 @@
       return;
     }
 
-    const fresh = !progressFound(h.id);
     prog().found[h.id] = true;
     save();
     if (btn) btn.classList.add("done");
@@ -1716,7 +1722,7 @@
       const a = aEl.dataset.clue, b = bEl.dataset.clue;
       const p1 = cfg.pair[0], p2 = cfg.pair[1];
       if ((a === p1 && b === p2) || (a === p2 && b === p1)) {
-        if (already) { clearPick(); return; }
+        if (prog().combined && prog().combined[room.id]) { clearPick(); return; }
         prog().combined = prog().combined || {};
         prog().combined[room.id] = true;
         save();
@@ -1820,7 +1826,8 @@
       say(pz.requireBefore.lines || []);
       return;
     }
-    if (pz.need && hasItem(pz.need) && state.heldItem !== pz.need) {
+    const alreadyUnlocked = !!(pz.need && (room.hotspots || []).some((h) => h.openPuzzle && h.need === pz.need && progressFound(h.id)));
+    if (pz.need && hasItem(pz.need) && state.heldItem !== pz.need && !alreadyUnlocked) {
       toast(`소지품에서 ${objParticle(itemDef(pz.need).name)} 먼저 손에 들어 주세요`, "warn");
       renderInventory(pz.need);
       return;
@@ -1950,7 +1957,6 @@
       reel.style.transition = anim === false ? "none" : "";
       reel.style.transform = `translateY(${6 - (val - min) * 34}px)`;
       drum.setAttribute("aria-valuenow", val);
-      drum.classList.toggle("hit", cfg.answer != null && val === Number(cfg.answer));
     }
     function syncFromInput() {
       const n = parseInt(String(input.value).replace(/[^0-9-]/g, ""), 10);
@@ -2442,8 +2448,9 @@
           return;
         }
         if (res.forbidden != null) {
-          setFeedback(body, "soyul", `${res.forbidden}은(는) 소수가 아니야. 소수 카드만 꽂을 수 있어.`);
-          Sound.sfx.wrong();
+          const lastDigit = Math.abs(Math.trunc(res.forbidden)) % 10;
+          const particle = [0, 1, 3, 6, 7, 8].includes(lastDigit) ? "은" : "는";
+          fail("soyul", `${res.forbidden}${particle} 소수가 아니야. 소수 카드만 꽂을 수 있어.`);
           try { fbInput.focus(); fbInput.select(); } catch (e) {}
           return;
         }
@@ -2931,7 +2938,7 @@
 
     const meter = document.createElement("div");
     meter.className = "fuse-meter";
-    meter.innerHTML = `<div class="fm-note"><span class="fm-led"></span><span>올린 회로 <b id="leverCount">0</b> / ${pz.count}</span></div><div>전원 · <b>OFF</b></div>`;
+    meter.innerHTML = `<div class="fm-note"><span class="fm-led"></span><span>올린 회로 <b id="leverCount">0</b> / ${pz.count}</span></div><div>전원 · <b id="leverPower">OFF</b></div>`;
     body.appendChild(meter);
     const countEl = meter.querySelector("#leverCount");
 
@@ -2943,7 +2950,6 @@
 
     function paint() {
       countEl.textContent = on.size;
-      panel.classList.toggle("all-on", on.size === pz.count);
     }
 
     btn.addEventListener("click", () => {
@@ -2972,6 +2978,8 @@
       }
       btn.disabled = true;
       panel.classList.add("all-on");
+      const pw = meter.querySelector("#leverPower");
+      if (pw) pw.textContent = "ON";
       Sound.sfx.pickup();
       done();
     });
@@ -2990,10 +2998,11 @@
       const tx = 60 + Math.sin(a) * 33, ty = 60 - Math.cos(a) * 33;
       return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="cd-tick"/><text x="${tx.toFixed(1)}" y="${(ty + 4).toFixed(1)}" class="cd-num">${i}</text>`;
     }).join("");
+    const [clockH = "04", clockM = "00"] = String(room.clock || "04:00:01").split(":");
     const clock = document.createElement("div");
     clock.className = "clock-ui";
     clock.innerHTML = `<div class="clock-top">
-      <div class="clock-face"><span class="cf-hour">01</span><span class="cf-colon">:</span><span class="cf-min">00</span><span class="cf-colon">:</span><span class="cf-sec">01</span></div>
+      <div class="clock-face"><span class="cf-hour">${esc(clockH)}</span><span class="cf-colon">:</span><span class="cf-min">${esc(clockM)}</span><span class="cf-colon">:</span><span class="cf-sec">01</span></div>
       <div class="clock-dial" id="clockDial" role="slider" tabindex="0" aria-label="초침 다이얼 — 끌어 돌려 초를 맞추기" aria-valuemin="${pz.clock.min}" aria-valuemax="${pz.clock.max}" aria-valuenow="${pz.clock.start}">
         <svg viewBox="0 0 120 120" aria-hidden="true">
           <circle cx="60" cy="60" r="54" class="cd-ring"/>
@@ -3033,8 +3042,7 @@
         const r = dial.getBoundingClientRect();
         const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
         const ang = Math.atan2(e.clientX - cx, cy - e.clientY) * 180 / Math.PI;
-        const norm = (ang + 360) % 360;
-        let idx = Math.round(norm / 6);
+        let idx = Math.round(ang / 6);
         idx = Math.max(pz.clock.min, Math.min(pz.clock.max, idx));
         if (idx !== offset) {
           offset = idx;
@@ -3119,7 +3127,19 @@
         Sound.sfx.wrong(); shakeCard();
         clock.classList.add("reject");
         setTimeout(() => clock.classList.remove("reject"), 600);
-        setFeedback(body, "harin", offset > pz.clock.target ? "초침이 아직 1초에 걸려 있어요. 1초를 빼야 해요." : "1초보다 더 갔어요. 문이 열리는 쪽이에요.");
+        const clockTrap = (pz.clock.traps || {})[offset];
+        if (clockTrap) {
+          recordTrap(room, clockTrap.who, clockTrap.text);
+          setFeedback(body, clockTrap.who, clockTrap.text);
+        } else {
+          const msg = offset === pz.clock.start
+            ? "초침이 아직 1초에 걸려 있어요. 1초를 빼야 해요."
+            : offset > pz.clock.start
+              ? "초침이 1초보다 더 앞쪽이에요. 문이 더 열리는 쪽이니 0초로 되돌려야 해요."
+              : "초침을 0초에 맞춰야 문이 닫혀요.";
+          recordTrap(room, "harin", msg);
+          setFeedback(body, "harin", msg);
+        }
         const fix = clock.querySelector(offset > pz.clock.target ? '.ax-btn[data-d="-1"]' : '.ax-btn[data-d="1"]');
         if (fix) try { fix.focus({ preventScroll: true }); } catch (e) {}
         return;
@@ -3365,8 +3385,8 @@
     save();
 
     const { hints, wrong } = totalCounts(kind);
-    const bonus = kind === "true" ? 60 : 0;
-    const score = Math.max(0, 420 - hints * 2 - wrong * 6 + bonus); /* 단서는 오답보다 가볍게 — 찍기보다 힌트가 유리하게 */
+    const bonus = kind === "true" ? 20 : 0;
+    const score = Math.max(0, 420 - hints * 3 - wrong * 6 + bonus); /* 단서는 오답보다 가볍게 — 찍기보다 힌트가 유리하게 */
     const rank = score >= 400 ? "S" : score >= 340 ? "A" : score >= 260 ? "B" : "C";
 
     $("endBg").style.backgroundImage = `url("${end.bg}")`;
@@ -3457,7 +3477,7 @@
   }
   function openStage2() {
     if (state.unlocked) {
-      startStage(2, { resume: stage2HasProgress() && !state.trueSeen, label: "2단계 · 1시 1초의 교실" });
+      startStage(2, { resume: stage2HasProgress() && !stageComplete(2), label: "2단계 · 1시 1초의 교실" });
     } else {
       openPassword();
     }

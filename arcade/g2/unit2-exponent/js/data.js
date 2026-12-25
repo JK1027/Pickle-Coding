@@ -28,7 +28,12 @@
     'like-term-power': { label: '동류항을 더하며 차수를 올림', note: '더할 때는 차수가 그대로예요. 개수만 세면 됩니다.' },
     'sign-sub': { label: '계수 뺄셈의 부호', note: '빼기는 부호까지 함께 계산해요.' },
     'paren-plus': { label: '괄호 앞 +에서 부호를 바꿈', note: '괄호 앞이 +면 안쪽 부호는 그대로예요.' },
-    'neg-dist-sign': { label: '음수 배분의 부호 반전 누락', note: '음수 곱하기 음수는 +예요.' }
+    'neg-dist-sign': { label: '음수 배분의 부호 반전 누락', note: '음수 곱하기 음수는 +예요.' },
+    /* 계수 줄·문자 줄의 오답 전용 — 계수 계산 착오를 '지수 오개념'으로 오진하지 않게 */
+    'coef-sum': { label: '곱셈에서 계수를 더함', note: '곱할 때 계수는 곱해요 — 2×3=6처럼. 지수처럼 더하지 않아요.' },
+    'coef-sub': { label: '나눗셈에서 계수를 뺌', note: '나눌 때 계수는 나눠요 — 지수처럼 빼지 않아요.' },
+    'coef-mul-div': { label: '나눗셈에서 계수를 곱함', note: '나눗셈의 계수는 곱하지 말고 나눠요.' },
+    'sign-error': { label: '부호 착오', note: '부호부터 확인해요 — 양수끼리 곱하면 +예요.' }
   };
 
   /* ============================================================ 스테이지 ① */
@@ -79,18 +84,18 @@
     rounds: [
       { k: 'lane', ex: '3x^2 × 2x', ask: '계수 줄과 문자 줄에 카드를 나눠 넣어요', op: 'mul',
         pieces: ['3', 'x^2', '2', 'x'],
-        coef: { ok: '6', tickets: ['6', '5', '−6'], code: 'coef-only' },
-        letter: { ok: 'x^3', tickets: ['x^3', 'x^2', 'x^6'], code: 'coef-only' },
+        coef: { ok: '6', tickets: ['6', { label: '5', code: 'coef-sum' }, { label: '−6', code: 'sign-error' }], code: 'coef-sum' },
+        letter: { ok: 'x^3', tickets: ['x^3', { label: 'x^2', code: 'pow-add-mult' }, 'x^6'], code: 'pow-add-mult' },
         card: '6x^3', code: 'coef-only' },
       { k: 'lane', ex: '12x^4 ÷ 4x^2', ask: '계수 줄과 문자 줄에 카드를 나눠 넣어요', op: 'div',
         pieces: ['12', 'x^4', '4', 'x^2'],
-        coef: { ok: '3', tickets: ['3', '8', '48'], code: 'pow-div-sub' },
-        letter: { ok: 'x^2', tickets: ['x^2', 'x^6', 'x^3'], code: 'pow-div-sub' },
+        coef: { ok: '3', tickets: ['3', '8', { label: '48', code: 'coef-mul-div' }], code: 'coef-sub' },
+        letter: { ok: 'x^2', tickets: ['x^2', 'x^6', 'x^8'], code: 'pow-div-sub' },
         card: '3x^2', code: 'pow-div-sub' },
       { k: 'lane', ex: '(−2a) × (−3a^2)', ask: '부호부터 확인하고 두 줄에 나눠 넣어요', op: 'mul',
         pieces: ['−2', 'a', '−3', 'a^2'],
-        coef: { ok: '6', tickets: ['6', '−6', '5'], code: 'neg-neg-product' },
-        letter: { ok: 'a^3', tickets: ['a^3', 'a^2', 'a^6'], code: 'coef-only' },
+        coef: { ok: '6', tickets: ['6', { label: '−6', code: 'neg-neg-product' }, { label: '5', code: 'coef-sum' }], code: 'coef-sum' },
+        letter: { ok: 'a^3', tickets: ['a^3', { label: 'a^2', code: 'pow-add-mult' }, 'a^6'], code: 'pow-add-mult' },
         card: '6a^3', code: 'neg-neg-product' },
       { k: 'laser', ex: '(6x^2 + 4x) ÷ 2x', ask: '나누는 2x를 괄호 안 모든 항에 통과시켜요',
         head: '', groups: [{ coef: '2x', op: 'div', terms: ['6x^2', '4x'] }],
@@ -182,12 +187,12 @@
     s3: { tip: '<b>2x × 3x</b> → 계수 줄 2×3=6, 문자 줄 x·x=x<sup>2</sup> → <b>6x<sup>2</sup></b>. 나눗셈은 같은 줄에서 빼기: 8x<sup>2</sup> ÷ 2x → 8÷2=4, x<sup>2</sup>÷x=x → <b>4x</b>.', rounds: [
       { k: 'lane', ex: '2x × 3x', ask: '계수 줄과 문자 줄에 카드를 나눠 넣어요', op: 'mul',
         pieces: ['2', 'x', '3', 'x'],
-        coef: { ok: '6', tickets: ['6', '5', '8'], code: 'coef-only' },
-        letter: { ok: 'x^2', tickets: ['x^2', 'x', 'x^3'], code: 'coef-only' },
+        coef: { ok: '6', tickets: ['6', { label: '5', code: 'coef-sum' }, { label: '−6', code: 'sign-error' }], code: 'coef-sum' },
+        letter: { ok: 'x^2', tickets: ['x^2', { label: 'x', code: 'pow-add-mult' }, 'x^3'], code: 'pow-add-mult' },
         card: '6x^2', code: 'coef-only' },
       { k: 'lane', ex: '8x^2 ÷ 2x', ask: '계수 줄과 문자 줄에 카드를 나눠 넣어요', op: 'div',
         pieces: ['8', 'x^2', '2', 'x'],
-        coef: { ok: '4', tickets: ['4', '6', '16'], code: 'pow-div-sub' },
+        coef: { ok: '4', tickets: ['4', '6', { label: '16', code: 'coef-mul-div' }], code: 'coef-sub' },
         letter: { ok: 'x', tickets: ['x', 'x^2', 'x^3'], code: 'pow-div-sub' },
         card: '4x', code: 'pow-div-sub' },
       { k: 'laser', ex: '(4x + 2) ÷ 2', ask: '나누는 2를 괄호 안 모든 항에 통과시켜요',

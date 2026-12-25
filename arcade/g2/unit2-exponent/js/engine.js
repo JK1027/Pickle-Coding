@@ -184,6 +184,12 @@
       if (el.pause) el.pause.classList.remove('on');
       if (el.help) el.help.classList.remove('on');
       if (el.hud_fever) el.hud_fever.classList.remove('on');
+      /* 떠 있던 모달 안에 남은 포커스는 화면을 옮길 때 놓아 준다 */
+      try {
+        var ae = document.activeElement;
+        if (ae && ae !== document.body && ((el.pause && el.pause.contains(ae)) || (el.help && el.help.contains(ae)))) ae.blur();
+      } catch (e) {}
+      pauseReturn = null; helpReturn = null;
       paused = false; helpPaused = false;
     }
     if (name === 'play') layout();
@@ -216,6 +222,53 @@
     else if (S && (mode === 'endless' || mode === 'challenge')) bits.push('하트 ' + Math.max(0, S.hp));
     el.pause_meta.textContent = bits.join(' · ');
   }
+  /* ---------------------------------------------------------------- 모달 포커스
+     도움말·일시정지 창이 떠 있는 동안 Tab 포커스가 그 안에서만 돌게 한다.
+     예전에는 Tab이 뒤 화면 버튼으로 빠져나가, 일시정지에서 연 도움말 뒤의
+     '이 스테이지 처음부터'·'나가기'·'계속하기'가 Enter로 눌렸다. 열 때는 창 안으로
+     포커스를 옮기고, 닫을 때는 열기 전 자리로 되돌린다. */
+  var pauseReturn = null, helpReturn = null;
+  function firstFocusable(container) {
+    if (!container) return null;
+    var all = container.querySelectorAll('button, a[href], input, select, textarea, [tabindex]');
+    for (var i = 0; i < all.length; i++) {
+      var n = all[i];
+      if (n.disabled || n.getAttribute('tabindex') === '-1') continue;
+      if (!n.getClientRects().length) continue;
+      return n;
+    }
+    return null;
+  }
+  function focusInto(container) {
+    var f = firstFocusable(container);
+    if (!f) return;
+    try { f.focus({ preventScroll: true }); } catch (e) { try { f.focus(); } catch (e2) {} }
+  }
+  function restoreFocus(target) {
+    try {
+      if (target && target !== document.body && target.focus && target.getClientRects().length) {
+        target.focus({ preventScroll: true });
+        return;
+      }
+      if (document.activeElement && document.activeElement !== document.body && document.activeElement.blur) document.activeElement.blur();
+    } catch (e) {}
+  }
+  function trapTab(container, e) {
+    if (!container) return;
+    var all = container.querySelectorAll('button, a[href], input, select, textarea, [tabindex]');
+    var list = [];
+    for (var i = 0; i < all.length; i++) {
+      var n = all[i];
+      if (n.disabled || n.getAttribute('tabindex') === '-1') continue;
+      if (!n.getClientRects().length) continue;
+      list.push(n);
+    }
+    if (!list.length) return;
+    var cur = list.indexOf(document.activeElement);
+    e.preventDefault();
+    var next = e.shiftKey ? (cur <= 0 ? list.length - 1 : cur - 1) : (cur < 0 || cur === list.length - 1 ? 0 : cur + 1);
+    try { list[next].focus({ preventScroll: true }); } catch (ef) { try { list[next].focus(); } catch (ef2) {} }
+  }
   function setPaused(on) {
     if (on) {
       if (!S || !R || screen !== 'play' || !el.pause) return;
@@ -225,13 +278,26 @@
       if (el.btn_pause_restart) el.btn_pause_restart.textContent = (mode === 'campaign') ? '이 스테이지 처음부터' : '이 판 처음부터';
       el.pause.classList.add('on');
       paused = true;
+      /* 끌고 있던 카드는 제자리로 — 종전에는 드래그·레이저 중에 일시정지·화면 숨김이 걸리면
+         카드가 state 'drag'인 채 남아 다시 집을 수 없었다(터치로는 그 주문을 끝낼 수 없음).
+         레이저도 지금까지 밝힌 항을 지워 다음에 처음부터 그리게 한다. */
+      if (R.pieces) R.pieces.forEach(function (q) {
+        if (q.state === 'drag') { q.state = 'bench'; q.x = q.hx; q.y = q.hy; }
+      });
+      if (R.laser && R.groups && R.groups[R.laser.gi]) {
+        var lg = R.groups[R.laser.gi];
+        if (!lg.done) lg.terms.forEach(function (t) { t.lit = 0; });
+      }
       R.drag = null; R.sel = null; R.laser = null;
+      pauseReturn = document.activeElement;
+      focusInto(el.pause);
       SFX.play('click');
     } else {
       if (!paused) return;
       paused = false;
       if (el.pause) el.pause.classList.remove('on');
       lastTs = 0;
+      restoreFocus(pauseReturn); pauseReturn = null;
     }
   }
   function syncPauseSound() {
@@ -258,13 +324,19 @@
   }
   function openHelp() {
     fillHelp();
+    var fromPause = screen === 'play' && paused && el.pause && el.pause.classList.contains('on');
     if (screen === 'play' && S && R && !paused) { helpPaused = true; setPaused(true); }
+    helpReturn = fromPause ? el.btn_pause_help : document.activeElement;
     el.help.classList.add('on');
+    focusInto(el.help);
     SFX.play('click');
   }
   function closeHelp() {
     el.help.classList.remove('on');
-    if (helpPaused) { helpPaused = false; setPaused(false); }
+    var wasHelpPaused = helpPaused;
+    if (helpPaused) helpPaused = false;
+    restoreFocus(helpReturn); helpReturn = null;
+    if (wasHelpPaused) setPaused(false);
   }
   function restartStage() {
     setPaused(false);
@@ -857,6 +929,7 @@
         if (g.done) continue;
         if (inBox(p, { x: g.coefBox.x - g.coefBox.w / 2, y: g.y - g.coefBox.h / 2, w: g.coefBox.w, h: g.coefBox.h })) {
           R.laser = { gi: i, x: p.x, y: p.y, x0: g.coefBox.x, lit: 0 };
+          g.terms.forEach(function (t) { t.lit = 0; });
           R.beamA = 1;
           SFX.play('laser');
           e.preventDefault();
@@ -1131,8 +1204,11 @@
     var rd = R.d;
     ['coef', 'letter'].forEach(function (key) {
       var spec = rd[key], lane = R.lanes[key];
-      lane.tickets = shuffle(spec.tickets).map(function (lab, i) {
-        return { id: key + i, label: lab, ok: lab === spec.ok, code: spec.code, lane: key, cool: 0 };
+      lane.tickets = shuffle(spec.tickets).map(function (tk, i) {
+        /* 답 카드는 글자만 쓰거나 {label, code}로 그 오답만의 오개념을 따로 적는다 */
+        var lab = (tk && typeof tk === 'object') ? tk.label : tk;
+        var code = (tk && typeof tk === 'object' && tk.code) ? tk.code : spec.code;
+        return { id: key + i, label: lab, ok: lab === spec.ok, code: code, lane: key, cool: 0 };
       });
     });
     SFX.play('correct');
@@ -1546,8 +1622,8 @@
     var st = stageStat();
     st.total++;
     fbCard(false, '시간 초과', '정답은 ' + withCopula(ansLabel(R.d)) + '.');
+    R.done = true;   /* 먼저 닫는다 — hurt()가 판을 끝내며 endRun을 부를 때 이 주문을 두 번 세지 않게 */
     hurt();
-    R.done = true;
     syncOrder();
     later(1400, function () { nextRound(); });
   }
@@ -2363,6 +2439,15 @@
 
   function endRun() {
     if (!run) return;
+    /* 판이 끝난 순간 진행 중이던 주문은 실패로 센다 — 종전에는 마친 주문만 run.total에 들어가,
+       무한·챌린지에서 하트를 다 잃고 끝난 판(완료 1, 오답 3)도 '정답률 100% · S'로 나왔다.
+       타임어택 시간 초과 때 0/0으로 비던 것도 진행 중 주문을 1개로 세어 0/1이 된다. */
+    if (R && !R.done && S && S.roundIdx >= 0) {
+      R.done = true;
+      run.total++;
+      var lastSt = stageStat();
+      lastSt.total++;
+    }
     var denom = run.total || run.attempts || 0;
     var acc = denom ? run.firstTry / denom : 0;
     var grade = gradeOf(acc);
@@ -2389,10 +2474,12 @@
     }).sort(function (a, b) { return b.count - a.count; });
     var top = missArr[0];
     var teacher;
-    if (!run.total && !run.attempts) {
+    if (!run.correct) {
       teacher = '이번 판에는 주문을 마무리하지 못했어요. 카드를 <b>끌어 겹치는 것</b>부터 다시 연습해 보세요.';
     } else if (top) {
-      teacher = '오늘은 <b>' + esc(top.label) + '</b>만 다시 짚어 주세요. ' + esc(top.note);
+      /* 여기는 글자를 미리 esc하지 않는다 — 공용 report.js의 rich()가 본문을 이스케이프한 뒤
+         <b>·<em>·<small>만 되살린다. 여기서 esc까지 하면 &amp;·따옴표가 두 번 이스케이프된다. */
+      teacher = '오늘은 <b>' + top.label + '</b>만 다시 짚어 주세요. ' + top.note;
     } else {
       teacher = '오늘은 조리가 모두 정확했어요. <b>한 단계 위 스테이지</b>로 넘어가면 됩니다.';
     }
@@ -2416,7 +2503,7 @@
       }),
       misses: missArr,
       teacherLine: teacher,
-      extra: [{ label: '난이도', value: esc(levelTag()) }]
+      extra: [{ label: '난이도', value: levelTag() }]
     });
 
     var slot = mode === 'timeattack' ? 'timeattack' : (mode === 'endless' ? 'endless' : (mode === 'challenge' ? 'challenge' : 'best'));
@@ -2593,6 +2680,11 @@
     el.cv.addEventListener('pointercancel', onUp);
 
     document.addEventListener('keydown', function (e) {
+      /* 모달(도움말·일시정지)이 떠 있으면 Tab은 그 창 안에서만 돈다 */
+      if (e.key === 'Tab') {
+        if (el.help && el.help.classList.contains('on')) { trapTab(el.help, e); return; }
+        if (screen === 'play' && paused && el.pause && el.pause.classList.contains('on')) { trapTab(el.pause, e); return; }
+      }
       if (screen === 'title' && el.diff_pick && document.activeElement && el.diff_pick.contains(document.activeElement)) {
         var k = e.key;
         if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'ArrowRight' || k === 'ArrowDown' || k === 'Home' || k === 'End') {

@@ -7474,7 +7474,9 @@
     } else {
       el.helpMiss.innerHTML = misses.slice(0, 4).map(function (code) {
         var m = MISS[code] || { label: code, note: '' };
-        return '<div class="help-row"><span>' + escHtml(m.label) + '<br><small>' + escHtml(m.note) + '</small></span><kbd>' + escHtml(missMap[code]) + '회</kbd></div>';
+        /* [R3] MISS 노트 일부는 <b>강조</b> 태그를 품는다 — escHtml만 하면 도움말에
+           '&lt;b&gt;'가 글자로 보이므로(Phase B-2 회귀) 태그를 벗긴 뒤 이스케이프한다 */
+        return '<div class="help-row"><span>' + escHtml(m.label) + '<br><small>' + escHtml(stripTags(m.note)) + '</small></span><kbd>' + escHtml(missMap[code]) + '회</kbd></div>';
       }).join('');
     }
   }
@@ -7760,6 +7762,9 @@
     }
     if (isNew && prev > 0) return { label: '이전 최고보다', value: '+' + comma(diff) + '점', short: '이전 최고 ' + comma(prev) + '점을 ' + comma(diff) + '점 경신했어요' };
     if (isNew) return { label: '기록', value: '첫 기록', short: '이 모드의 첫 기록이 저장됐어요' };
+    /* [R3] 저장된 최고가 없는데 0점으로 끝난 첫 판(함정 1라운드에서 바로 종료 등) —
+       예전에는 '최고 기록까지 0점'·'개인 최고 0점까지 0점 남았어요'가 떴다 */
+    if (prev <= 0) return { label: '기록', value: '아직 없음', short: '아직 저장된 최고 기록이 없어요' };
     if (diff === 0 && prev > 0) return { label: '최고 기록', value: '동점', short: '개인 최고 ' + comma(prev) + '점과 동점이에요' };
     return { label: '최고 기록까지', value: comma(Math.max(0, -diff)) + '점', short: '개인 최고 ' + comma(prev) + '점까지 ' + comma(Math.max(0, -diff)) + '점 남았어요' };
   }

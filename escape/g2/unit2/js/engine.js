@@ -57,6 +57,15 @@
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
+  /* 마지막 조작이 키보드였는지 — 키보드로 기믹을 풀 때만 다음 초점 칸으로 넘긴다.
+     (마우스·터치로 누를 때는 초점을 옮기지 않아 모바일 키보드가 저절로 올라오지 않는다.) */
+  let kbMode = false;
+  document.addEventListener("keydown", (e) => {
+    const k = String(e.key || "");
+    if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
+  }, true);
+  document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+
   /* ───────────────────────── 정답 판정 ─────────────────────────
      정답은 소스에 평문으로 두지 않는다. 입력을 정규화한 뒤 해시와 비교한다. */
   function fnv1a(str) {
@@ -231,9 +240,17 @@
        조용히 실패하므로, 실제로 보이게 될 때까지 몇 번 다시 시도한다 */
     /* 부르는 쪽이 먼저 초점을 둘 칸을 지정하면(단서 열기의 #hintNext) 그 칸으로,
        아니면 입력칸·첫 버튼(닫기 X 제외)으로 간다 */
-    const focusable = (preferred && preferred.isConnected && !preferred.disabled && m.contains(preferred))
+    let focusable = (preferred && preferred.isConnected && !preferred.disabled && m.contains(preferred))
       ? preferred
       : m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
+    /* 터치 기기에서 장치 시트를 열 때 첫 입력칸에 초점을 두면 가상 키보드가 저절로 올라와
+       지문·단서 칸을 가린다 — 키보드로 조작 중이 아니면 시트 자체에만 초점을 둔다
+       (기믹 방은 원래 첫 버튼에 초점이 가므로 그대로 둔다). */
+    const touchPrimary = window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+    if (!(preferred && preferred.isConnected) && m.id === "puzzleModal" && touchPrimary && !kbMode && focusable && focusable.tagName === "INPUT") {
+      focusable = m.querySelector(".modal-card");
+      if (focusable && !focusable.hasAttribute("tabindex")) focusable.setAttribute("tabindex", "-1");
+    }
     const tryFocus = (tries = 0) => {
       if (!focusable || !focusable.isConnected || !m.classList.contains("open")) return;
       if (document.activeElement === focusable) return;
@@ -525,13 +542,17 @@
       const hasProgress = Object.keys(p.solved).length > 0 || p.room > 0 || Object.keys(p.found).length > 0;
       if (hasProgress && !stageComplete(n)) { target = { stage: n, p }; break; }
     }
+    const titleEl = $("screen-title");
     if (!target) {
       btn.hidden = true; note.hidden = true;
+      if (titleEl) titleEl.classList.remove("has-continue");
       return;
     }
     const sd = stageData(target.stage);
     const room = sd.rooms[Math.min(target.p.room || 0, sd.rooms.length - 1)];
     btn.hidden = false; note.hidden = false;
+    /* 이어하기가 함께 서는 3버튼 타이틀은 CSS가 여백을 줄여 푸터와 겹치지 않게 한다 */
+    if (titleEl) titleEl.classList.add("has-continue");
     btn.textContent = `이어하기 · ${DIFF_LABEL[target.stage]} ${room ? room.name : ""}`;
     note.textContent = `${state.name || "기록자"} · ${target.stage === 1 ? "자물쇠" : "문장 조각"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
   }
@@ -1438,6 +1459,23 @@
     if (!inp) return;
     try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) { try { inp.focus(); } catch (e2) {} }
   }
+  /* 키보드로 기믹 버튼을 끝까지 눌러 그 버튼이 비활성이 되면 초점이 body로 튄다 —
+     키보드 조작일 때만 다음 조작 칸(다음 기믹 버튼 → 첫 입력칸 → 검산)으로 초점을 넘긴다.
+     마우스·터치로 눌렀을 때는 초점을 옮기지 않는다. */
+  function resumeFocusAfterGimmick(was) {
+    if (!kbMode) return;
+    const body = $("puzzleBody");
+    if (!body) return;
+    const ae = document.activeElement;
+    if (ae && ae !== document.body && ae !== was && body.contains(ae)) return;
+    const cand = [...body.querySelectorAll(".stamp-actions .btn-primary:not([disabled]), .stamp-mode-btn:not([disabled])")]
+      .concat([...body.querySelectorAll(".erase-actions .btn-ghost:not([disabled])")].filter((b) => b.textContent.indexOf("한 겹 지우기") >= 0));
+    const target = cand[0]
+      || body.querySelector("input[data-key]:not([disabled])")
+      || body.querySelector(".puzzle-actions .btn-primary:not([disabled])");
+    if (!target) return;
+    try { target.focus({ preventScroll: true }); } catch (e) { try { target.focus(); } catch (e2) {} }
+  }
   function handleSubmit(body, pz, room, btn, label) {
     if (isLocked(room)) return;
     const vals = readFields(body);
@@ -1542,7 +1580,7 @@
         n += 1;
         Sound.sfx.stamp();
         paint();
-        if (n >= card.repeats) { go.disabled = true; go.textContent = "다 찍었다"; Sound.sfx.paper(); }
+        if (n >= card.repeats) { go.disabled = true; go.textContent = "다 찍었다"; Sound.sfx.paper(); resumeFocusAfterGimmick(go); }
       });
       const reset = document.createElement("button");
       reset.type = "button";
@@ -1617,6 +1655,7 @@
         chips.push(m.chip);
         press[m.id] = (press[m.id] || 0) + 1;
         paint();
+        if (chips.length > cfg.repeat) resumeFocusAfterGimmick(b);
       });
       actionBox.appendChild(b);
     });
@@ -1691,6 +1730,7 @@
         left -= 1;
         Sound.sfx.erase();
         paint();
+        if (one.disabled) resumeFocusAfterGimmick(one);
       };
       /* 끌어서 지우기 + 한 겹 지우기 버튼(폴백) */
       let dragging = false;
@@ -2211,6 +2251,9 @@
             const first = list[0], last = list[list.length - 1];
             const cur = document.activeElement;
             if (!open.contains(cur)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
+            /* 터치 기기에서 장치 시트를 열면 초점이 시트 카드(tabindex=-1)에 있다 —
+               이때 Shift+Tab이 뒤 화면(대화 다시 보기 버튼 등)으로 샜다. 카드 등 목록 밖이면 안쪽 끝으로 돌린다 */
+            if (list.indexOf(cur) === -1) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
             if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
             else if (e.shiftKey && cur === first) { e.preventDefault(); last.focus(); }
           }

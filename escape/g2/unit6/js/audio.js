@@ -17,6 +17,7 @@ const Sound = (() => {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     try {
+      ctx = new AC();
       sfxMaster = ctx.createGain();
       sfxMaster.gain.value = sfxGain();
       sfxMaster.connect(ctx.destination);

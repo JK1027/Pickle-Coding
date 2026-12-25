@@ -62,6 +62,7 @@
   let lockTimer = null;
   let modalReturnFocus = null; /* 모달을 열기 전 초점이 있던 자리 — 닫을 때 그 버튼으로 돌려놓는다 */
   let pwBusy = false;   /* 암호 연타로 2단계가 여러 번 시작되지 않게 */
+  let kbMode = false;   /* 키보드로 조작 중인지 — 단계가 바뀌어도 초점을 이어 주는 데만 쓴다(포인터로 누르면 해제) */
   const tr = { timers: [] };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
@@ -508,6 +509,8 @@
       const hasProgress = Object.keys(p.solved).length > 0 || p.room > 0 || Object.keys(p.found).length > 0;
       if (hasProgress && !stageComplete(n)) { target = { stage: n, p }; break; }
     }
+    const titleScreen = $("screen-title");
+    if (titleScreen) titleScreen.classList.toggle("has-continue", !!target);
     if (!target) {
       btn.hidden = true; note.hidden = true;
       return;
@@ -1484,6 +1487,20 @@
       : "숫자만 적으세요 · 띄어쓰기와 전각 숫자도 그대로 읽습니다";
     return el;
   }
+  /* 입력칸에서 Enter를 누르면 그 칸의 검산 버튼을 누른다.
+     보통은 입력칸과 검산 버튼이 같은 상자 안에 있지만, 가감 접시(elim)의 해 입력칸은
+     입력 상자와 '해 확인' 버튼이 형제라 상자 안에서만 찾으면 Enter가 아무 일도 하지 않았다.
+     상자 안에 없으면 상위 상자로 올라가 보이는(비활성 아닌) .btn-primary를 찾는다. */
+  function submitNear(container) {
+    let scope = container;
+    let b = scope.querySelector(".btn-primary:not([disabled])");
+    while (!b && scope && scope.id !== "puzzleBody" && scope.parentElement) {
+      scope = scope.parentElement;
+      b = scope.querySelector(".btn-primary:not([disabled])");
+    }
+    if (!b) b = container.querySelector(".btn-primary");
+    if (b && !b.disabled) b.click();
+  }
   function buildFields(container, fields, decimalAllowed = true) {
     container.__fields = fields;
     const grid = document.createElement("div");
@@ -1510,7 +1527,7 @@
         if (fb) fb.remove();
       });
       input.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") { e.preventDefault(); const b = container.querySelector(".btn-primary"); if (b) b.click(); }
+        if (e.key === "Enter") { e.preventDefault(); submitNear(container); }
       });
       wrap.appendChild(input);
       grid.appendChild(wrap);
@@ -2566,6 +2583,24 @@
       if (memo) { memo.idx = idx; memo.fields = {}; memo.added = false; }
       setTimeout(renderStep, ms || 420);
     }
+    /* 새 단계에서 키보드 초점을 받을 자리 — 앞 단계 버튼이 사라지며 초점이 body로 튀지 않게 */
+    function focusStepStart(step) {
+      const sel = {
+        choice: ".opt-list .opt",
+        line: ".opt-list .opt",
+        fields: "input[data-key]",
+        typeIneq: "input",
+        setIneq: ".nl-tick.on",
+        paintNat: ".nl-tick.on",
+        scale: ".sc-ctl .si-btn",
+        flip: ".fl-ctl .fl-btn",
+        intersect: ".ix-cell.on",
+        elim: ".el-flip",
+      }[step.type] || "";
+      const el = stepWrap.querySelector(sel) || stepWrap.querySelector(".nl-tick") || stepWrap.querySelector("input, button");
+      if (!el || el.disabled) return;
+      try { el.focus(); } catch (e) {}
+    }
     function renderStep() {
       const step = steps[idx];
       const stale = body.querySelector(".fb");
@@ -2598,6 +2633,7 @@
       }[step.type];
       if (!fn) { stepWrap.innerHTML = "<p>이 검산은 아직 준비되지 않았습니다.</p>"; return; }
       fn(step);
+      if (kbMode) focusStepStart(step);
     }
 
     /* ── 선택 ── */
@@ -3381,6 +3417,8 @@
         const ok = submitButton('해 확인');
         act.appendChild(ok);
         out.appendChild(act);
+        /* 키보드로 접시를 겹쳤으면 방금 생긴 해 입력칸으로 초점을 옮긴다 */
+        if (kbMode) { const fi = fwrap.querySelector('input[data-key]'); if (fi) { try { fi.focus(); } catch (e) {} } }
         ok.addEventListener('click', () => {
           const vals = readFields(fwrap);
           const val = vals[fields[0].key];
@@ -3730,6 +3768,14 @@
 
   /* ───────────────────────── 이벤트 연결 ───────────────────────── */
   function bind() {
+    /* 키보드 조작인지 표시 — 포인터(터치·마우스)로 누르면 손 조작으로 본다.
+       터치에서 입력칸이 저절로 잡혀 가상 키보드가 올라오지 않게, 자동 초점은 키보드 조작일 때만 한다. */
+    document.addEventListener("keydown", (e) => {
+      const k = e.key || "";
+      if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
+    }, true);
+    document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+
     $("tgBgm").addEventListener("click", () => {
       state.bgm = !state.bgm;
       Sound.setBgm(state.bgm);

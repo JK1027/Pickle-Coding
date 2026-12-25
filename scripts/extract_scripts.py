@@ -957,7 +957,6 @@ def build_unit_doc(g: int, u: int) -> tuple[str, dict]:
         "rooms1": len(((G.get("stages") or {}).get("1") or {}).get("rooms") or []),
         "rooms2": len(((G.get("stages") or {}).get("2") or {}).get("rooms") or []),
         "path": f"escape/g{g}/unit{u}",
-        "legacy": f"math{g}-unit{u}",
     }
 
 
@@ -1019,13 +1018,12 @@ def build_index(infos: list[dict]) -> str:
 
 def build_invariants(infos: list[dict]) -> dict:
     return {
-        "note": "핵심 불변값 — 2단계 입장 암호 · SAVE_KEY · 단원 수 · 구경로 리다이렉트. scripts/extract_scripts.py --check가 검사한다.",
+        "note": "핵심 불변값 — 2단계 입장 암호 · SAVE_KEY · 단원 수. scripts/extract_scripts.py --check가 검사한다.",
         "grade_counts": {f"g{g}": n for g, n in GRADES.items()},
         "unit_count": TOTAL_UNITS,
         "units": {
             info["key"]: {
                 "path": info["path"],
-                "legacy_path": info["legacy"],
                 "episode": info["episode"],
                 "password": info["password"],
                 "save_key": info["save_key"],
@@ -1122,16 +1120,7 @@ def cmd_check() -> int:
                 errors.append(f"{key}: docs/scripts/{key}.md 가 data.js와 불일치 (재생성 필요)")
             else:
                 docs_checked += 1
-        # 4) 구경로 리다이렉트 존재·대상
-        legacy = ROOT / info["legacy"] / "index.html"
-        if not legacy.exists():
-            errors.append(f"{key}: 구경로 리다이렉트 없음 — {info['legacy']}/index.html")
-        else:
-            txt = legacy.read_text(encoding="utf-8")
-            target = f"../escape/g{g}/unit{u}/"
-            if target not in txt or 'http-equiv="refresh"' not in txt or "location.replace" not in txt:
-                errors.append(f"{key}: 구경로 리다이렉트 내용 이상 — {info['legacy']}/index.html (대상 {target})")
-        # 4b) 설정집(ep*.md) ↔ data.js 핵심 사실 동기화 검사
+        # 4) 설정집(ep*.md) ↔ data.js 핵심 사실 동기화 검사
         sd_path = SETTINGS_DOCS[key]
         sd_file = ROOT / sd_path
         if not sd_file.exists():
@@ -1154,14 +1143,8 @@ def cmd_check() -> int:
         for rel in ("index.html", "js/data.js", "js/engine.js", "js/audio.js", "css/style.css"):
             if not (unit_dir(g, u) / rel).exists():
                 errors.append(f"{key}: 필수 파일 없음 — {rel}")
-        # 6) 구단원 폴더에 index.html 외 잔여 파일이 있으면 경고
-        old_dir = ROOT / info["legacy"]
-        if old_dir.exists():
-            extra = [str(x.relative_to(old_dir)) for x in old_dir.rglob("*") if x.is_file() and x.name != "index.html"]
-            if extra:
-                warnings.append(f"{key}: 구경로 폴더에 index.html 외 파일 잔존 {extra[:3]}")
 
-    # 7) docs/scripts/README.md 인덱스 일치
+    # 6) docs/scripts/README.md 인덱스 일치
     idx_path = OUT_DIR / "README.md"
     if not idx_path.exists():
         errors.append("docs/scripts/README.md 없음")
@@ -1169,7 +1152,7 @@ def cmd_check() -> int:
         want = build_index(infos)
         if idx_path.read_text(encoding="utf-8") != want:
             errors.append("docs/scripts/README.md 가 현재 data.js와 불일치 (재생성 필요)")
-    # 8) 23개 외 파일이 docs/scripts에 남아 있지 않은지
+    # 7) 23개 외 파일이 docs/scripts에 남아 있지 않은지
     valid_names = {f"{k}.md" for _, _, k in unit_ids()} | {"README.md"}
     if OUT_DIR.exists():
         extra = [f.name for f in OUT_DIR.iterdir() if f.is_file() and f.name not in valid_names]
@@ -1184,7 +1167,7 @@ def cmd_check() -> int:
         print(f"\nFAIL — 오류 {len(errors)}건 (대사집 일치 {docs_checked}/{TOTAL_UNITS} · 경고 {len(warnings)}건)")
         return 1
     print(f"PASS — 23개 단원: data.js ↔ docs/scripts 일치 {docs_checked}/{TOTAL_UNITS} · 설정집(ep*.md) 핵심 사실 동기화 {TOTAL_UNITS}/{TOTAL_UNITS} · "
-          f"2단계 암호·SAVE_KEY·단원 수·구경로 리다이렉트 불변값 이상 없음 · 경고 {len(warnings)}건")
+          f"2단계 암호·SAVE_KEY·단원 수 불변값 이상 없음 · 경고 {len(warnings)}건")
     return 0
 
 

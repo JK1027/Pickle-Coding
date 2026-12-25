@@ -18,16 +18,16 @@
 
 ### 방탈출 — 중1 『여덟 번째 문』 (8편)
 
-| 화 | 단원 | 제목 | 새 경로 | 구경로(자동 이동) |
-| --- | --- | --- | --- | --- |
-| EP01 | 소인수분해 | 1시의 교실 | [`escape/g1/unit1/`](./escape/g1/unit1/) | `math1-unit1/` |
-| EP02 | 정수와 유리수 | 부호의 시장 | [`escape/g1/unit2/`](./escape/g1/unit2/) | `math1-unit2/` |
-| EP03 | 문자와 식 | 이름의 서고 | [`escape/g1/unit3/`](./escape/g1/unit3/) | `math1-unit3/` |
-| EP04 | 좌표평면과 그래프 | 빈 좌표 | [`escape/g1/unit4/`](./escape/g1/unit4/) | `math1-unit4/` |
-| EP05 | 기본 도형과 작도 | 0.5도의 탑 | [`escape/g1/unit5/`](./escape/g1/unit5/) | `math1-unit5/` |
-| EP06 | 평면도형의 성질 | 1초의 방 | [`escape/g1/unit6/`](./escape/g1/unit6/) | `math1-unit6/` |
-| EP07 | 입체도형의 성질 | 뿔의 방 | [`escape/g1/unit7/`](./escape/g1/unit7/) | `math1-unit7/` |
-| EP08 | 자료의 정리와 해석 | 기록의 문 | [`escape/g1/unit8/`](./escape/g1/unit8/) | `math1-unit8/` |
+| 화 | 단원 | 제목 | 경로 |
+| --- | --- | --- | --- |
+| EP01 | 소인수분해 | 1시의 교실 | [`escape/g1/unit1/`](./escape/g1/unit1/) |
+| EP02 | 정수와 유리수 | 부호의 시장 | [`escape/g1/unit2/`](./escape/g1/unit2/) |
+| EP03 | 문자와 식 | 이름의 서고 | [`escape/g1/unit3/`](./escape/g1/unit3/) |
+| EP04 | 좌표평면과 그래프 | 빈 좌표 | [`escape/g1/unit4/`](./escape/g1/unit4/) |
+| EP05 | 기본 도형과 작도 | 0.5도의 탑 | [`escape/g1/unit5/`](./escape/g1/unit5/) |
+| EP06 | 평면도형의 성질 | 1초의 방 | [`escape/g1/unit6/`](./escape/g1/unit6/) |
+| EP07 | 입체도형의 성질 | 뿔의 방 | [`escape/g1/unit7/`](./escape/g1/unit7/) |
+| EP08 | 자료의 정리와 해석 | 기록의 문 | [`escape/g1/unit8/`](./escape/g1/unit8/) |
 
 ### 방탈출 — 중2 『빈 페이지』 (8편)
 
@@ -54,7 +54,7 @@
 | S3-EP06 | 원의 성질 | 중심을 잃은 도시 | [`escape/g3/unit6/`](./escape/g3/unit6/) |
 | S3-EP07 | 통계 | 표본에 없는 사람 | [`escape/g3/unit7/`](./escape/g3/unit7/) |
 
-> 기존 URL(`math1-unit1/` ~ `math3-unit7/`)은 각 폴더의 경량 `index.html` 리다이렉트(`<meta http-equiv="refresh">` + `location.replace`)로 새 경로(`escape/g1~g3/unit*`)로 자동 이동합니다. 북마크·외부 링크는 그대로 동작하고, `SAVE_KEY`도 바꾸지 않아 기존 플레이 세이브가 유지됩니다.
+> 기존 URL(`math1-unit1/` ~ `math3-unit7/`)의 리다이렉트 폴더 23개는 2026-12-25 삭제했습니다. 이제 `escape/g1~g3/unit*` 새 경로로 바로 접속합니다. `SAVE_KEY`는 바꾸지 않아 기존 플레이 세이브는 그대로 유지됩니다.
 
 ### 수학 아케이드 (23게임)
 
@@ -64,7 +64,7 @@
 | 중2 | [`arcade/g2/`](./arcade/g2/) | `unit1-decimal` ~ `unit8-prob` 8게임 |
 | 중3 | [`arcade/g3/`](./arcade/g3/) | `unit1-real` ~ `unit7-stat` 7게임 |
 
-`arcade/index.html`은 `arcade/g1/`로 이동하는 입구입니다. 아케이드 폴더(`arcade/`)는 피클2(@p27) 담당이며, 기존 `arcade/unit*` 경로도 리다이렉트로 남아 있습니다.
+`arcade/index.html`은 `arcade/g1/`로 이동하는 입구입니다. 아케이드 폴더(`arcade/`)는 피클2(@p27) 담당이며, 기존 `arcade/unit*` 리다이렉트 폴더 10개는 2026-12-25 삭제했습니다. 게임은 모두 `arcade/g1~g3/`에 있습니다.
 
 ### 수학도구 (32종)
 
@@ -133,7 +133,6 @@ python3 scripts/extract_scripts.py --check    # data.js ↔ docs/scripts ↔ 설
 │       ├── js/audio.js         # Web Audio 효과음 + BGM
 │       ├── js/engine.js        # 진행 엔진 (화면·퍼즐·대화·2단계·엔딩·저장)
 │       └── assets/             # 배경 이미지·캐릭터 초상·반신 컷아웃·BGM·컷신
-├── math1-unit1/ ~ math3-unit7/ # 구경로 리다이렉트 전용(각 index.html 하나)
 ├── arcade/                     # 수학 아케이드 23게임 (g1~g3, 피클2 담당)
 ├── tools/
 │   ├── index.html              # 수학도구 허브(공통·중1·중2·중3 분류 탭)
@@ -149,7 +148,7 @@ python3 scripts/extract_scripts.py --check    # data.js ↔ docs/scripts ↔ 설
 │   └── quality/                # 완성도·인과 보강 기록
 ├── scripts/
 │   ├── extract_scripts.py      # 대사집 추출 + --check 싱크 검사
-│   └── invariants.json         # 불변값(2단계 암호·SAVE_KEY·단원 수·구경로)
+│   └── invariants.json         # 불변값(2단계 암호·SAVE_KEY·단원 수)
 └── README.md
 ```
 

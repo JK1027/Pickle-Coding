@@ -34,7 +34,7 @@
     'btn-clear-home', 'combo-pop', 'toast', 'help', 'btn-help-close', 'btn-home', 'btn-how2',
     'pause', 'pause-meta', 'btn-pause-resume', 'btn-pause-help', 'btn-pause-restart', 'btn-pause-quit',
     'report-mount', 'report-cert', 'report-best', 'record-ribbon', 'btn-report-again', 'btn-report-stage', 'stage-banner',
-    'btn-report-home'].forEach(function (k) { el[k.replace(/-/g, '_')] = $(k); });
+    'btn-report-home', 'endless-sub'].forEach(function (k) { el[k.replace(/-/g, '_')] = $(k); });
 
   var ctx = el.cv.getContext('2d');
   var tctx = el.cv_title ? el.cv_title.getContext('2d') : null;
@@ -220,6 +220,25 @@
   function blurActive(within) {
     var ae = document.activeElement;
     if (ae && ae !== document.body && ae.blur && (!within || within.contains(ae))) { try { ae.blur(); } catch (e) {} }
+  }
+  /* 모달(도움말·일시정지)이 떠 있을 때 Tab 포커스가 그 안에서만 돌게 한다.
+     예전에는 Tab이 뒤 화면의 도구 칩·HUD 버튼으로 빠져나가, 포커스가 칩에 간 채
+     Enter를 누르면 일시정지·도움말 중인데도 답이 제출돼 판정·점수가 바뀌었다. */
+  function trapTab(container, e) {
+    if (!container) return;
+    var all = container.querySelectorAll('button, a[href], input, select, textarea, [tabindex]');
+    var list = [];
+    for (var i = 0; i < all.length; i++) {
+      var n = all[i];
+      if (n.disabled || n.getAttribute('tabindex') === '-1') continue;
+      if (!n.getClientRects().length) continue;
+      list.push(n);
+    }
+    if (!list.length) return;
+    var cur = list.indexOf(document.activeElement);
+    e.preventDefault();
+    var next = e.shiftKey ? (cur <= 0 ? list.length - 1 : cur - 1) : (cur < 0 || cur === list.length - 1 ? 0 : cur + 1);
+    focusEl(list[next]);
   }
   function setPaused(on, silent) {
     if (!S || screen !== 'play' || !el.pause) return;
@@ -661,7 +680,9 @@
   }
 
   function pickChip(i) {
-    if (!S || S.phase !== 'run' || !S.mis || S.mis.kind !== 'pick' || S.mis.res) return;
+    /* 일시정지·도움말 중에는 칩을 받지 않는다 — 배경으로 빠진 포커스의 Enter·Space가
+       칩을 눌러 멈춘 판에 답이 제출되던 판정 구멍을 막는다 */
+    if (!S || paused || S.phase !== 'run' || !S.mis || S.mis.kind !== 'pick' || S.mis.res) return;
     var mis = S.mis;
     var o = mis.opts[i];
     if (!o || o.disabled) return;
@@ -1841,6 +1862,8 @@
     }
     if (el.diff_pick) el.diff_pick.setAttribute('data-level', String(level));
     if (el.diff_note) el.diff_note.textContent = diffNoteText();
+    /* 무한 작도 카드의 수정 개수 안내 — 1단계는 수정 +1(4개), 2단계는 3개로 실제와 맞춘다 */
+    if (el.endless_sub) el.endless_sub.textContent = '수정 ' + (easyK() ? 4 : 3) + '개 · 점점 빨라지는 조준';
     if (el.hud_lv) {
       el.hud_lv.textContent = levelInfo().name;
       el.hud_lv.title = levelInfo().name + ' · ' + levelInfo().tag + ' — ' + diffNoteText();
@@ -1962,9 +1985,14 @@
       if (k === 'm') { if (!e.repeat) toggleSound(); return; }
       /* 도움말 창이 떠 있으면 Esc·?·H로 닫는 것 말고는 뒤 화면으로 새지 않게 */
       if (el.help.classList.contains('on')) {
+        if (k === 'tab') { trapTab(el.help, e); return; }
         if (k === 'escape') { if (!e.repeat) closeHelp(); return; }
         if (k === '?' || k === 'h') { e.preventDefault(); if (!e.repeat) closeHelp(); return; }
         return;
+      }
+      /* 일시정지 창이 떠 있으면 Tab도 그 안의 버튼 사이에서만 돈다 */
+      if (screen === 'play' && paused && el.pause && el.pause.classList.contains('on')) {
+        if (k === 'tab') { trapTab(el.pause, e); return; }
       }
       if (k === 'escape') {
         if (e.repeat) return;   /* Esc를 누르고 있을 때 일시정지가 오가던 것 */

@@ -46,7 +46,7 @@
         </div>
         <div class="t-modes">
           <button class="mode-card" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>60초 동안 결정 폭주 · 점수 등급</span></button>
-          <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 작도</b><span>수정 3개 · 점점 빨라지는 조준</span></button>
+          <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 작도</b><span id="endless-sub">수정 4개 · 점점 빨라지는 조준</span></button>
         </div>
         <p class="t-best" id="title-best">아직 기록이 없어요</p>
         <button class="t-reset" id="btn-reset" type="button">이 기기 기록 지우기</button>
@@ -200,7 +200,7 @@
 </div>
 
 <!-- ============================================================== PAUSE -->
-<div class="pause" id="pause">
+<div class="pause" id="pause" role="dialog" aria-modal="true" aria-label="일시정지">
   <div class="pause-card">
     <span class="pause-k">PAUSE</span>
     <h3>잠깐 멈췄어요</h3>
@@ -216,7 +216,7 @@
 </div>
 
 <!-- ============================================================== HELP -->
-<div class="help" id="help">
+<div class="help" id="help" role="dialog" aria-modal="true" aria-label="조작 안내">
   <div class="help-card">
     <h3>조작 한눈에</h3>
     <p class="sub">터치·마우스·키보드 어느 쪽으로도 끝까지 플레이할 수 있어요.</p>
@@ -244,6 +244,6 @@
 <script src="./js/data.js?v=12"></script>
 <script src="./js/art.js?v=12"></script>
 <script src="./js/audio.js?v=5"></script>
-<script src="./js/engine.js?v=20"></script>
+<script src="./js/engine.js?v=21"></script>
 </body>
 </html>

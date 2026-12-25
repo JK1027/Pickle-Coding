@@ -264,7 +264,7 @@
 </footer>
 
 <!-- player -->
-<div class="player" id="player" style="--c:var(--amber)">
+<div class="player" id="player" role="region" aria-label="음악 플레이어" style="--c:var(--amber)" inert aria-hidden="true">
   <div class="pt">
     <b id="pTitle">여덟 번째 문</b>
     <small id="pSub">EP08 · 84 BPM</small>
@@ -279,12 +279,12 @@
 </div>
 
 <!-- modal -->
-<div class="modal" id="modal" role="dialog" aria-modal="true">
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="bd" id="modalBd"></div>
   <div class="panel" id="modalPanel"></div>
 </div>
 
 <script src="./js/data.js?v=14"></script>
-<script src="./js/app.js?v=13"></script>
+<script src="./js/app.js?v=14"></script>
 </body>
 </html>

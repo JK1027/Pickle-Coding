@@ -194,7 +194,7 @@
     });
     relEl.addEventListener("click", ev => {
       const n = ev.target.closest(".node");
-      if (n) openCharacter(n.dataset.node);
+      if (n) openCharacter(n.dataset.node, n);
     });
   }
 
@@ -245,6 +245,18 @@
   const pBarWrap = $("#pBar");
   const pClose = $("#pClose");
 
+  function syncPlayerA11y() {
+    if (!player) return;
+    const on = player.classList.contains("on");
+    if (on) {
+      player.removeAttribute("inert");
+      player.setAttribute("aria-hidden", "false");
+    } else {
+      player.setAttribute("inert", "");
+      player.setAttribute("aria-hidden", "true");
+    }
+  }
+
   function trackById(id) { return B.tracks.find(t => t.id === id); }
 
   function paint() {
@@ -259,6 +271,7 @@
       pSub.textContent = `${cur.ep} · ${cur.bpm}`;
       pMain.textContent = audio.paused ? "▶" : "❚❚";
       player.classList.toggle("on", !dismissed);
+      syncPlayerA11y();
     }
   }
 
@@ -304,10 +317,14 @@
   if (pMain) pMain.addEventListener("click", () => { if (!cur) play(B.tracks[0].id); else play(cur.id); });
   if (pPrev) pPrev.addEventListener("click", () => next(-1));
   if (pNext) pNext.addEventListener("click", () => next(1));
+  const soundBtn = $("#soundBtn");
   if (pClose) pClose.addEventListener("click", () => {
+    const hadFocus = player.contains(document.activeElement);
     audio.pause();
     dismissed = true;
     player.classList.remove("on");
+    syncPlayerA11y();
+    if (hadFocus) { if (soundBtn) soundBtn.focus(); else if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
   });
   if (pBarWrap) pBarWrap.addEventListener("click", ev => {
     if (!audio.duration) return;
@@ -315,7 +332,6 @@
     audio.currentTime = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * audio.duration;
   });
 
-  const soundBtn = $("#soundBtn");
   if (soundBtn) soundBtn.addEventListener("click", () => {
     document.getElementById("sound").scrollIntoView({ behavior: "smooth" });
   });
@@ -325,16 +341,31 @@
   const panel = $("#modalPanel");
   const closeBtn = $("#modalClose");
   const bd = $("#modalBd");
+  let modalOpener = null;
 
-  function openModal(html) {
+  function canFocus(el) {
+    if (!el || typeof el.focus !== "function") return false;
+    try { return el.tabIndex >= 0 || el.isContentEditable; } catch (e) { return false; }
+  }
+
+  function openModal(html, opener) {
+    modalOpener = canFocus(opener) ? opener : (document.activeElement && document.activeElement !== document.body ? document.activeElement : null);
     panel.innerHTML = html;
     modal.classList.add("on");
     document.body.style.overflow = "hidden";
     bindModal();
+    const first = panel.querySelector(".close");
+    if (first) { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }
   }
   function closeModal() {
+    if (!modal || !modal.classList.contains("on")) return;
     modal.classList.remove("on");
     document.body.style.overflow = "";
+    const back = modalOpener;
+    modalOpener = null;
+    if (back && document.contains(back) && typeof back.focus === "function") {
+      try { back.focus({ preventScroll: true }); } catch (e) { back.focus(); }
+    }
   }
   function bindModal() {
     $$(".m-tabs button", panel).forEach(btn => {
@@ -363,7 +394,7 @@
         </div>
         <div class="m-info">
           <div class="ep">${esc(c.role)}</div>
-          <h2>${esc(c.name)}</h2>
+          <h2 id="modalTitle">${esc(c.name)}</h2>
           <div class="en">${esc(c.en)} · ${esc(c.epithet)}</div>
           <div class="q">“${esc(c.quote)}”</div>
           <p class="sum">${esc(c.summary)}</p>
@@ -459,7 +490,7 @@
         </div>
         <div class="m-info">
           <div class="ep">${esc(k.role)}</div>
-          <h2>${esc(k.name)}</h2>
+          <h2 id="modalTitle">${esc(k.name)}</h2>
           <div class="en">${esc(k.en)}</div>
           <div class="q">“${esc(k.line)}”</div>
           <p class="sum">${esc(k.desc)}</p>
@@ -481,18 +512,18 @@
       </div>`;
   }
 
-  function openCharacter(id) {
+  function openCharacter(id, opener) {
     const c = B.characters.find(x => x.id === id);
-    if (c) return openModal(charModal(c));
+    if (c) return openModal(charModal(c), opener);
     const k = B.keySupporting.find(x => x.id === id);
-    if (k) return openModal(keyModal(k));
+    if (k) return openModal(keyModal(k), opener);
   }
 
   document.addEventListener("click", ev => {
     const c = ev.target.closest("[data-char]");
-    if (c) openCharacter(c.dataset.char);
+    if (c) openCharacter(c.dataset.char, c);
     const k = ev.target.closest("[data-key]");
-    if (k) openCharacter(k.dataset.key);
+    if (k) openCharacter(k.dataset.key, k);
   });
   if (bd) bd.addEventListener("click", closeModal);
   if (closeBtn) closeBtn.addEventListener("click", closeModal);

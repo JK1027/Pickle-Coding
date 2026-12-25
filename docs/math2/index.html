@@ -205,8 +205,8 @@ html[data-theme="dark"] .mobar{background:rgba(20,19,15,.94)}
 <div id="prog"></div>
 
 <div class="mobar"><b>빈 페이지</b><button id="openSheet">목차</button><button id="themeM">밤/낮</button></div>
-<div class="sheet" id="sheet" hidden>
-  <div class="top"><b>빈 페이지 · 목차</b><button id="closeSheet" aria-label="닫기">✕</button></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="top"><b id="sheetTitle">빈 페이지 · 목차</b><button id="closeSheet" aria-label="닫기">✕</button></div>
   <div id="sheetNav"></div>
 </div>
 

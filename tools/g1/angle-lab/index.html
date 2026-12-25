@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css">
+<link rel="stylesheet" href="../../css/tools.css?v=1">
 <style>
   .ang-svg{background:linear-gradient(180deg,#f8fffd,#eef7ff);cursor:pointer;touch-action:none}
   .ang-svg text{font-family:"Noto Sans KR",system-ui,sans-serif;font-weight:800;user-select:none}
@@ -82,6 +82,9 @@
               <button type="button" data-deg="150">150°</button>
             </div>
           </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-ghost btn-sm" id="maskBtn" aria-pressed="false">🙈 각·값 가리기</button>
+          </div>
         </div>
 
         <div class="stage-box">
@@ -91,11 +94,11 @@
           <p class="stage-note" id="stageNote"></p>
           <div class="readout">
             <div class="stat accent"><small id="lb1">각 θ</small><b id="st1">60°</b></div>
-            <div class="stat good"><small id="lb2">분류</small><b id="st2">예각</b></div>
-            <div class="stat"><small id="lb3">여각 (90° − θ)</small><b id="st3">30°</b></div>
-            <div class="stat"><small id="lb4">보각 (180° − θ)</small><b id="st4">120°</b></div>
+            <div class="stat good"><small id="lb2">분류</small><b id="st2" class="answer">예각</b></div>
+            <div class="stat"><small id="lb3">여각 (90° − θ)</small><b id="st3" class="answer">30°</b></div>
+            <div class="stat"><small id="lb4">보각 (180° − θ)</small><b id="st4" class="answer">120°</b></div>
           </div>
-          <div class="formula" id="angleFormula" aria-live="polite"></div>
+          <div class="formula answer" id="angleFormula" aria-live="polite"></div>
         </div>
       </div>
     </section>
@@ -108,6 +111,7 @@
         <li><b>보각</b>은 두 각의 크기의 합이 180°가 될 때의 관계입니다. θ의 보각은 180° − θ.</li>
         <li><b>맞꼭지각</b>은 두 직선이 한 점에서 만날 때 마주 보는 두 각입니다. 맞꼭지각의 크기는 항상 같습니다.</li>
         <li>맞꼭지각 모드에서 이웃한 두 각의 합은 180°, 네 각의 합은 360°입니다.</li>
+        <li><b>각·값 가리기</b>를 켜면 그림 속 각도 표시와 분류·여각·보각·풀이 문구가 가려져, 그림만 보고 학생에게 먼저 물어볼 수 있습니다.</li>
       </ul>
     </section>
 
@@ -128,6 +132,7 @@
 
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/mask.js?v=1"></script>
+<script src="app.js?v=1"></script>
 </body>
 </html>

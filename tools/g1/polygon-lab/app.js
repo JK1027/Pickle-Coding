@@ -111,7 +111,7 @@
       if (n <= 8 || i === 0) {
         var md = norm(d1.x + d2.x, d1.y + d2.y);
         var lx = v.x + md.x * 46, ly = v.y + md.y * 46;
-        parts.push('<text class="ext-l" x="' + lx.toFixed(1) + '" y="' + (ly + 4).toFixed(1) + '" text-anchor="middle">' + fmtDec(extDeg, 1) + '°</text>');
+        parts.push('<text class="ext-l mask-hide" x="' + lx.toFixed(1) + '" y="' + (ly + 4).toFixed(1) + '" text-anchor="middle">' + fmtDec(extDeg, 1) + '°</text>');
       }
     }
 
@@ -125,14 +125,15 @@
 
     /* 가운데 요약 */
     parts.push('<rect x="188" y="222" width="264" height="44" rx="22" fill="rgba(255,255,255,.93)" stroke="#bfe9e1" stroke-width="1.5"/>');
-    parts.push('<text class="cap" x="320" y="250" text-anchor="middle">내각의 합 = (' + n + '−2)×180° = ' + ((n - 2) * 180) + '°</text>');
+    parts.push('<text class="cap mask-hide" x="320" y="250" text-anchor="middle">내각의 합 = (' + n + '−2)×180° = ' + ((n - 2) * 180) + '°</text>');
 
     /* 위쪽 캡션 */
     parts.push('<text class="cap" x="22" y="30">정' + n + '각형</text>');
-    parts.push('<text class="cap2" x="22" y="50">한 꼭짓점 대각선 ' + (n - 3) + '개 · 전체 대각선 ' + (n * (n - 3) / 2) + '개</text>');
+    parts.push('<text class="cap2 mask-hide" x="22" y="50">한 꼭짓점 대각선 ' + (n - 3) + '개 · 전체 대각선 ' + (n * (n - 3) / 2) + '개</text>');
     parts.push('<text class="cap2" x="618" y="462" text-anchor="end" style="fill:#5b3fd0">보라색 호 = 외각 (합은 항상 360°)</text>');
 
-    svg.setAttribute("aria-label", "정" + n + "각형. 내각의 합 " + ((n - 2) * 180) + "도, 외각의 합 360도, 대각선 " + (n * (n - 3) / 2) + "개.");
+    if (window.ToolMask) ToolMask.aria(svg, "정" + n + "각형. 내각의 합 " + ((n - 2) * 180) + "도, 외각의 합 360도, 대각선 " + (n * (n - 3) / 2) + "개.");
+    else svg.setAttribute("aria-label", "정" + n + "각형. 내각의 합 " + ((n - 2) * 180) + "도, 외각의 합 360도, 대각선 " + (n * (n - 3) / 2) + "개.");
     svg.innerHTML = parts.join("");
 
     var diagTotal = n * (n - 3) / 2;
@@ -188,17 +189,17 @@
 
     /* 라벨: r, θ, 호 */
     var rl = (cx + Math.max(R * 0.5, 62) / 1, cy + 24);
-    parts.push('<text class="lbl" x="' + (cx + Math.max(R * 0.34, 46)).toFixed(1) + '" y="' + (cy + 25) + '" text-anchor="middle" fill="#a4610a">r = ' + fmtDec(r, 1) + ' cm</text>');
+    parts.push('<text class="lbl mask-hide" x="' + (cx + Math.max(R * 0.34, 46)).toFixed(1) + '" y="' + (cy + 25) + '" text-anchor="middle" fill="#a4610a">r = ' + fmtDec(r, 1) + ' cm</text>');
 
     if (th < 360) {
       var mid = ptOn(cx, cy, Math.min(84, Math.max(58, R * 0.45)), th / 2);
-      parts.push('<text class="lbl" x="' + mid.x.toFixed(1) + '" y="' + (mid.y + 6).toFixed(1) + '" text-anchor="middle" fill="#a4610a">' + th + '°</text>');
+      parts.push('<text class="lbl mask-hide" x="' + mid.x.toFixed(1) + '" y="' + (mid.y + 6).toFixed(1) + '" text-anchor="middle" fill="#a4610a">' + th + '°</text>');
       var arcMid = ptOn(cx, cy, R + 24, th / 2);
       var ax = Math.max(70, Math.min(610, arcMid.x)), ay = Math.max(26, Math.min(460, arcMid.y));
-      parts.push('<text class="lbl-s" x="' + ax.toFixed(1) + '" y="' + ay.toFixed(1) + '" text-anchor="middle" fill="#0b6b60">호의 길이 ≈ ' + fmtDec(Math.PI * r * th / 180, 2) + ' cm</text>');
+      parts.push('<text class="lbl-s mask-hide" x="' + ax.toFixed(1) + '" y="' + ay.toFixed(1) + '" text-anchor="middle" fill="#0b6b60">호의 길이 ≈ ' + fmtDec(Math.PI * r * th / 180, 2) + ' cm</text>');
     } else {
-      parts.push('<text class="lbl" x="' + cx + '" y="' + (cy - R - 16) + '" text-anchor="middle" fill="#a4610a">중심각 360° = 원 전체</text>');
-      parts.push('<text class="lbl-s" x="' + cx + '" y="' + (cy + 6) + '" text-anchor="middle" fill="#0b6b60">호의 길이 = 원둘레 ≈ ' + fmtDec(2 * Math.PI * r, 2) + ' cm</text>');
+      parts.push('<text class="lbl mask-hide" x="' + cx + '" y="' + (cy - R - 16) + '" text-anchor="middle" fill="#a4610a">중심각 360° = 원 전체</text>');
+      parts.push('<text class="lbl-s mask-hide" x="' + cx + '" y="' + (cy + 6) + '" text-anchor="middle" fill="#0b6b60">호의 길이 = 원둘레 ≈ ' + fmtDec(2 * Math.PI * r, 2) + ' cm</text>');
     }
 
     /* 오른쪽 계산 요약 패널 */
@@ -212,16 +213,17 @@
 
     parts.push('<rect x="404" y="112" width="216" height="300" rx="20" fill="rgba(255,255,255,.94)" stroke="#cdeee7" stroke-width="1.5"/>');
     parts.push('<text class="cap" x="424" y="146">부채꼴 계산</text>');
-    parts.push('<text class="cap2" x="424" y="178">반지름 r = ' + fmtDec(r, 1) + ' cm</text>');
-    parts.push('<text class="cap2" x="424" y="202">중심각 θ = ' + th + '° (원의 ' + frac + ')</text>');
+    parts.push('<text class="cap2 mask-hide" x="424" y="178">반지름 r = ' + fmtDec(r, 1) + ' cm</text>');
+    parts.push('<text class="cap2 mask-hide" x="424" y="202">중심각 θ = ' + th + '° (원의 ' + frac + ')</text>');
     parts.push('<text class="cap2" x="424" y="240" style="fill:#0b6b60">호의 길이</text>');
-    parts.push('<text class="cap" x="424" y="264">' + arcCoef + 'π ≈ ' + fmtDec(arcVal, 2) + ' cm</text>');
+    parts.push('<text class="cap mask-hide" x="424" y="264">' + arcCoef + 'π ≈ ' + fmtDec(arcVal, 2) + ' cm</text>');
     parts.push('<text class="cap2" x="424" y="304" style="fill:#0b6b60">넓이</text>');
-    parts.push('<text class="cap" x="424" y="328">' + areaCoef + 'π ≈ ' + fmtDec(areaVal, 2) + ' cm²</text>');
+    parts.push('<text class="cap mask-hide" x="424" y="328">' + areaCoef + 'π ≈ ' + fmtDec(areaVal, 2) + ' cm²</text>');
     parts.push('<text class="cap2" x="424" y="368" style="font-size:12px">공식: 2πr × θ/360</text>');
     parts.push('<text class="cap2" x="424" y="388" style="font-size:12px">πr² × θ/360</text>');
 
-    svg.setAttribute("aria-label", "반지름 " + r + " 센티미터, 중심각 " + th + "도인 부채꼴. 호의 길이 " + fmtDec(arcVal, 2) + " 센티미터, 넓이 " + fmtDec(areaVal, 2) + " 제곱센티미터.");
+    if (window.ToolMask) ToolMask.aria(svg, "반지름 " + r + " 센티미터, 중심각 " + th + "도인 부채꼴. 호의 길이 " + fmtDec(arcVal, 2) + " 센티미터, 넓이 " + fmtDec(areaVal, 2) + " 제곱센티미터.");
+    else svg.setAttribute("aria-label", "반지름 " + r + " 센티미터, 중심각 " + th + "도인 부채꼴. 호의 길이 " + fmtDec(arcVal, 2) + " 센티미터, 넓이 " + fmtDec(areaVal, 2) + " 제곱센티미터.");
     svg.innerHTML = parts.join("");
 
     st1l.textContent = "호의 길이";
@@ -301,14 +303,14 @@
     S.masked = !S.masked;
     maskBtn.setAttribute("aria-pressed", S.masked ? "true" : "false");
     maskBtn.textContent = S.masked ? "👁 식·값 보이기" : "🙈 식·값 가리기";
-    document.body.classList.toggle("masked", S.masked);
+    if (window.ToolMask) ToolMask.set(S.masked); else document.body.classList.toggle("masked", S.masked);
   });
 
   resetBtn.addEventListener("click", function () {
     S.mode = "polygon"; S.n = 5; S.diag = "one"; S.r = 6; S.th = 90; S.masked = false;
     maskBtn.setAttribute("aria-pressed", "false");
     maskBtn.textContent = "🙈 식·값 가리기";
-    document.body.classList.remove("masked");
+    if (window.ToolMask) ToolMask.set(false); else document.body.classList.remove("masked");
     update();
   });
 

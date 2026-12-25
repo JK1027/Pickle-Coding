@@ -80,7 +80,7 @@
     if (a !== 0) {
       var midX1 = (x0 + xa) / 2;
       parts.push('<path d="M ' + x0.toFixed(1) + ' ' + y + ' Q ' + midX1.toFixed(1) + ' ' + (y - 104) + ' ' + xa.toFixed(1) + ' ' + y + '" fill="none" stroke="#0e9f8e" stroke-width="4.5" stroke-linecap="round" marker-end="url(#mkTeal)"/>');
-      parts.push('<text class="arrow-label" x="' + midX1.toFixed(1) + '" y="' + (y - 58) + '" text-anchor="middle" fill="#0b7a6f">' + fmtSigned(a) + '</text>');
+      parts.push('<text class="arrow-label mask-hide" x="' + midX1.toFixed(1) + '" y="' + (y - 58) + '" text-anchor="middle" fill="#0b7a6f">' + fmtSigned(a) + '</text>');
     }
 
     /* 화살표 2: a → 결과 (아래쪽 호) */
@@ -88,7 +88,7 @@
     if (xa !== xr) {
       var midX2 = (xa + xr) / 2;
       parts.push('<path d="M ' + xa.toFixed(1) + ' ' + y + ' Q ' + midX2.toFixed(1) + ' ' + (y + 104) + ' ' + xr.toFixed(1) + ' ' + y + '" fill="none" stroke="#e07b0c" stroke-width="4.5" stroke-linecap="round" marker-end="url(#mkAmber)"/>');
-      parts.push('<text class="arrow-label" x="' + midX2.toFixed(1) + '" y="' + (y + 76) + '" text-anchor="middle" fill="#a4610a">' + fmtSigned(move) + '</text>');
+      parts.push('<text class="arrow-label mask-hide" x="' + midX2.toFixed(1) + '" y="' + (y + 76) + '" text-anchor="middle" fill="#a4610a">' + fmtSigned(move) + '</text>');
     }
 
     /* 시작점·결과점 */
@@ -97,7 +97,8 @@
     parts.push('<circle cx="' + xr.toFixed(1) + '" cy="' + y + '" r="6.5" fill="#f59f00" stroke="#fff" stroke-width="2.5"/>');
 
     svg.setAttribute("viewBox", "0 0 720 300");
-    svg.setAttribute("aria-label", "수직선. " + fmtSigned(a) + "에서 " + fmtSigned(move) + "만큼 이동해 " + fmtSigned(res) + "이 되는 모습.");
+    var addAria = "수직선. " + fmtSigned(a) + "에서 " + fmtSigned(move) + "만큼 이동해 " + fmtSigned(res) + "이 되는 모습.";
+    if (window.ToolMask) ToolMask.aria(svg, addAria); else svg.setAttribute("aria-label", addAria);
     svg.innerHTML = parts.join("");
 
     /* 타일 계산 */
@@ -141,19 +142,39 @@
     st1l.textContent = "식"; st1.textContent = fmtStr(S.op === "+" ? "add" : "sub");
     st2l.textContent = "결과"; st2.textContent = fmtSigned(res);
     st3l.textContent = "절댓값"; st3.textContent = "|" + fmtNum(res) + "| = " + Math.abs(res);
-    st4l.textContent = "수직선 이동"; st4.textContent = (a >= 0 ? "→ " : "← ") + Math.abs(a) + " · " + (move > 0 ? "→ " : "← ") + Math.abs(move);
+    st4l.textContent = "수직선 이동";
+    st4.textContent = (a === 0 ? "제자리" : (a > 0 ? "→ " : "← ") + Math.abs(a)) + " · " +
+      (move === 0 ? "제자리" : (move > 0 ? "→ " : "← ") + Math.abs(move));
 
-    stageNote.textContent = "첫 화살표(초록)는 0에서 " + fmtSigned(a) + "까지, 두 번째 화살표(주황)는 " + fmtSigned(a) + "에서 " + fmtSigned(move) + "만큼 이동한 곳까지입니다.";
+    if (a === 0 && move === 0) {
+      stageNote.textContent = "이동이 없습니다. 시작점과 도착점이 모두 0입니다.";
+    } else if (a === 0) {
+      stageNote.textContent = "첫 화살표는 0에서 출발하므로 길이가 0입니다. 두 번째 화살표(주황)는 0에서 " + fmtSigned(move) + "만큼 이동한 곳까지입니다.";
+    } else if (move === 0) {
+      stageNote.textContent = "첫 화살표(초록)는 0에서 " + fmtSigned(a) + "까지입니다. 두 번째 화살표는 이동이 0칸이라 그리지 않습니다.";
+    } else {
+      stageNote.textContent = "첫 화살표(초록)는 0에서 " + fmtSigned(a) + "까지, 두 번째 화살표(주황)는 " + fmtSigned(a) + "에서 " + fmtSigned(move) + "만큼 이동한 곳까지입니다.";
+    }
 
     var text;
     if (S.op === "+") {
       text = fmtStr("add") + " = " + fmtSigned(res) + " — ";
-      if (pairs > 0) text += "＋ 타일 " + plus + "개와 − 타일 " + minus + "개 중 " + pairs + "쌍이 0이 되어, " + (leftPlus > 0 ? "＋" : "−") + " 타일 " + Math.abs(res) + "개가 남습니다.";
-      else text += (leftPlus > 0 ? "＋" : "−") + " 타일 " + Math.abs(res) + "개만 있어 그대로 " + fmtSigned(res) + "입니다.";
+      if (res === 0) {
+        text += pairs > 0
+          ? "＋ 타일 " + plus + "개와 − 타일 " + minus + "개가 " + pairs + "쌍을 지어 모두 0이 되고 남는 타일이 없습니다."
+          : "더할 타일이 하나도 없어 결과가 0입니다.";
+      } else if (pairs > 0) {
+        text += "＋ 타일 " + plus + "개와 − 타일 " + minus + "개 중 " + pairs + "쌍이 0이 되어, " + (leftPlus > 0 ? "＋" : "−") + " 타일 " + Math.abs(res) + "개가 남습니다.";
+      } else {
+        text += (leftPlus > 0 ? "＋" : "−") + " 타일 " + Math.abs(res) + "개만 있어 그대로 " + fmtSigned(res) + "입니다.";
+      }
     } else {
-      text = fmtStr("sub") + " = (" + fmtSigned(a) + ") + (" + fmtSigned(-b) + ") = " + fmtSigned(res) + " — 뺄셈은 빼는 수의 부호를 바꾸어 더합니다. 수직선에서는 " + fmtSigned(a) + "에서 " + (move > 0 ? "오른쪽" : (move < 0 ? "왼쪽" : "제자리")) + "으로 " + Math.abs(move) + "칸 이동합니다.";
+      var moveDesc = move > 0 ? "오른쪽으로 " + move + "칸" : (move < 0 ? "왼쪽으로 " + (-move) + "칸" : "제자리에서 0칸");
+      text = fmtStr("sub") + " = (" + fmtSigned(a) + ") + (" + fmtSigned(-b) + ") = " + fmtSigned(res) + " — 뺄셈은 빼는 수의 부호를 바꾸어 더합니다. 수직선에서는 " + fmtSigned(a) + "에서 " + moveDesc + " 이동합니다.";
+      if (res === 0) text += " 결과가 0이므로 부호를 붙이지 않고 0으로 씁니다.";
+      else if (pairs > 0) text += " ＋ 타일 " + plus + "개와 − 타일 " + minus + "개 중 " + pairs + "쌍이 0이 되었습니다.";
     }
-    if (a === 0) text += " 0에서 출발하면 더하는 수의 결과가 그대로 나옵니다.";
+    if (a === 0) text += " 0에서 출발하면 " + (S.op === "+" ? "더하는 수" : "부호를 바꾼 수") + "가 그대로 결과가 됩니다.";
     formula.innerHTML = '<span class="answer">' + esc(text) + '</span>';
   }
 
@@ -168,29 +189,30 @@
     /* 0 기준 대칭 아치 */
     if (a !== 0) {
       parts.push('<path d="M ' + xa.toFixed(1) + ' ' + (y - 8) + ' Q ' + x0.toFixed(1) + ' ' + (y - 150) + ' ' + xo.toFixed(1) + ' ' + (y - 8) + '" fill="none" stroke="#7a5cf0" stroke-width="3.5" stroke-dasharray="8 6" marker-end="url(#mkPurple)"/>');
-      parts.push('<text class="arrow-label" x="' + x0.toFixed(1) + '" y="' + (y - 96) + '" text-anchor="middle" fill="#5b3fd0">0을 기준으로 반대쪽 · 같은 거리</text>');
+      parts.push('<text class="arrow-label mask-hide" x="' + x0.toFixed(1) + '" y="' + (y - 96) + '" text-anchor="middle" fill="#5b3fd0">0을 기준으로 반대쪽 · 같은 거리</text>');
       /* 거리 브래킷 */
       var yb = y + 66;
       var xl = Math.min(xa, xo), xr = Math.max(xa, xo);
       parts.push('<path d="M ' + xl.toFixed(1) + ' ' + (yb - 8) + ' V ' + (yb + 8) + ' M ' + xl.toFixed(1) + ' ' + yb + ' H ' + xr.toFixed(1) + ' M ' + xr.toFixed(1) + ' ' + (yb - 8) + ' V ' + (yb + 8) + '" fill="none" stroke="#64748b" stroke-width="2.5" stroke-linecap="round"/>');
       parts.push('<rect x="' + (x0 - 48).toFixed(1) + '" y="' + (yb + 1) + '" width="96" height="24" rx="8" fill="#f8fffd"/>');
-      parts.push('<text class="arrow-label" x="' + x0.toFixed(1) + '" y="' + (yb + 19) + '" text-anchor="middle" fill="#33495e" style="font-size:16px">2 × ' + Math.abs(a) + ' = ' + (2 * Math.abs(a)) + '</text>');
+      parts.push('<text class="arrow-label mask-hide" x="' + x0.toFixed(1) + '" y="' + (yb + 19) + '" text-anchor="middle" fill="#33495e" style="font-size:16px">2 × ' + Math.abs(a) + ' = ' + (2 * Math.abs(a)) + '</text>');
     }
 
     parts.push('<circle cx="' + x0.toFixed(1) + '" cy="' + y + '" r="5" fill="#334155"/>');
     parts.push('<circle cx="' + xa.toFixed(1) + '" cy="' + y + '" r="7" fill="#0e9f8e" stroke="#fff" stroke-width="2.5"/>');
     if (a === 0) {
-      parts.push('<text class="pt-label" x="' + xa.toFixed(1) + '" y="' + (y - 18) + '" text-anchor="middle" fill="#0b7a6f">a = −a = 0</text>');
+      parts.push('<text class="pt-label mask-hide" x="' + xa.toFixed(1) + '" y="' + (y - 18) + '" text-anchor="middle" fill="#0b7a6f">a = −a = 0</text>');
     } else {
       parts.push('<circle cx="' + xo.toFixed(1) + '" cy="' + y + '" r="7" fill="#f59f00" stroke="#fff" stroke-width="2.5"/>');
       var ax = a > 0 ? xa + 11 : xa - 11, aAnc = a > 0 ? "start" : "end";
       var ox = opp > 0 ? xo + 11 : xo - 11, oAnc = opp > 0 ? "start" : "end";
-      parts.push('<text class="pt-label" x="' + ax.toFixed(1) + '" y="' + (y - 8) + '" text-anchor="' + aAnc + '" fill="#0b7a6f">a = ' + fmtSigned(a) + '</text>');
-      parts.push('<text class="pt-label" x="' + ox.toFixed(1) + '" y="' + (y - 8) + '" text-anchor="' + oAnc + '" fill="#a4610a">−a = ' + fmtSigned(opp) + '</text>');
+      parts.push('<text class="pt-label mask-hide" x="' + ax.toFixed(1) + '" y="' + (y - 8) + '" text-anchor="' + aAnc + '" fill="#0b7a6f">a = ' + fmtSigned(a) + '</text>');
+      parts.push('<text class="pt-label mask-hide" x="' + ox.toFixed(1) + '" y="' + (y - 8) + '" text-anchor="' + oAnc + '" fill="#a4610a">−a = ' + fmtSigned(opp) + '</text>');
     }
 
     svg.setAttribute("viewBox", "0 0 720 300");
-    svg.setAttribute("aria-label", "수직선에서 " + fmtSigned(a) + "와 그 반대수 " + fmtSigned(opp) + "가 0을 기준으로 대칭인 모습.");
+    var signAria = "수직선에서 " + fmtSigned(a) + "와 그 반대수 " + fmtSigned(opp) + "가 0을 기준으로 대칭인 모습.";
+    if (window.ToolMask) ToolMask.aria(svg, signAria); else svg.setAttribute("aria-label", signAria);
     svg.innerHTML = parts.join("");
 
     tilesBox.hidden = true;
@@ -216,17 +238,18 @@
       parts.push('<path d="M ' + xl.toFixed(1) + ' ' + (yb - 9) + ' V ' + (yb + 9) + ' M ' + xl.toFixed(1) + ' ' + yb + ' H ' + xr.toFixed(1) + ' M ' + xr.toFixed(1) + ' ' + (yb - 9) + ' V ' + (yb + 9) + '" fill="none" stroke="#0e9f8e" stroke-width="3" stroke-linecap="round"/>');
       parts.push('<line x1="' + xa.toFixed(1) + '" y1="' + (y + 7) + '" x2="' + xa.toFixed(1) + '" y2="' + (yb - 9) + '" stroke="#0e9f8e" stroke-width="2" stroke-dasharray="4 4" opacity=".7"/>');
       parts.push('<rect x="' + ((x0 + xa) / 2 - 52).toFixed(1) + '" y="' + (yb + 2) + '" width="104" height="26" rx="8" fill="#f8fffd"/>');
-      parts.push('<text class="arrow-label" x="' + ((x0 + xa) / 2).toFixed(1) + '" y="' + (yb + 21) + '" text-anchor="middle" fill="#0b7a6f">|' + fmtNum(a) + '| = ' + d + '</text>');
+      parts.push('<text class="arrow-label mask-hide" x="' + ((x0 + xa) / 2).toFixed(1) + '" y="' + (yb + 21) + '" text-anchor="middle" fill="#0b7a6f">|' + fmtNum(a) + '| = ' + d + '</text>');
     } else {
-      parts.push('<text class="pt-label" x="' + x0.toFixed(1) + '" y="' + (yb + 18) + '" text-anchor="middle" fill="#0b7a6f">|0| = 0 (거리 0)</text>');
+      parts.push('<text class="pt-label mask-hide" x="' + x0.toFixed(1) + '" y="' + (yb + 18) + '" text-anchor="middle" fill="#0b7a6f">|0| = 0 (거리 0)</text>');
     }
     parts.push('<circle cx="' + x0.toFixed(1) + '" cy="' + y + '" r="5" fill="#334155"/>');
     parts.push('<circle cx="' + xa.toFixed(1) + '" cy="' + y + '" r="7" fill="#0e9f8e" stroke="#fff" stroke-width="2.5"/>');
-    parts.push('<text class="pt-label" x="' + xa.toFixed(1) + '" y="' + (y - 18) + '" text-anchor="middle" fill="#0b7a6f">' + fmtSigned(a) + '</text>');
+    parts.push('<text class="pt-label mask-hide" x="' + xa.toFixed(1) + '" y="' + (y - 18) + '" text-anchor="middle" fill="#0b7a6f">' + fmtSigned(a) + '</text>');
     parts.push('<text class="pt-label" x="' + x0.toFixed(1) + '" y="' + (y - 18) + '" text-anchor="middle" fill="#33495e">0</text>');
 
     svg.setAttribute("viewBox", "0 0 720 300");
-    svg.setAttribute("aria-label", "수직선에서 0부터 " + fmtSigned(a) + "까지의 거리가 " + d + "인 모습.");
+    var absAria = "수직선에서 0부터 " + fmtSigned(a) + "까지의 거리가 " + d + "인 모습.";
+    if (window.ToolMask) ToolMask.aria(svg, absAria); else svg.setAttribute("aria-label", absAria);
     svg.innerHTML = parts.join("");
 
     tilesBox.hidden = true;
@@ -291,7 +314,7 @@
     S.masked = false;
     maskBtn.setAttribute("aria-pressed", "false");
     maskBtn.textContent = "🙈 식·결과 가리기";
-    document.body.classList.remove("masked");
+    if (window.ToolMask) ToolMask.set(false); else document.body.classList.remove("masked");
     update();
   });
 
@@ -299,14 +322,14 @@
     S.masked = !S.masked;
     maskBtn.setAttribute("aria-pressed", S.masked ? "true" : "false");
     maskBtn.textContent = S.masked ? "👁 식·결과 보이기" : "🙈 식·결과 가리기";
-    document.body.classList.toggle("masked", S.masked);
+    if (window.ToolMask) ToolMask.set(S.masked); else document.body.classList.toggle("masked", S.masked);
   });
 
   resetBtn.addEventListener("click", function () {
     S.mode = "addsub"; S.a = 3; S.b = 5; S.op = "+"; S.masked = false;
     maskBtn.setAttribute("aria-pressed", "false");
     maskBtn.textContent = "🙈 식·결과 가리기";
-    document.body.classList.remove("masked");
+    if (window.ToolMask) ToolMask.set(false); else document.body.classList.remove("masked");
     update();
   });
 

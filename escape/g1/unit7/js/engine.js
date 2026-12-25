@@ -2463,7 +2463,7 @@
     if (state.stage === 2 && stageComplete(2) && !endingShown) {
       endingShown = true;
       playTransition(
-        { kicker: "TRUE · 07:19", name: "0.5초", topic: "진엔딩 · 0.5초의 방", trueStage: true },
+        { kicker: "TRUE · 07:05", name: "0.5초", topic: "진엔딩 · 0.5초의 방", trueStage: true },
         "진엔딩",
         null,
         () => showEnding("true")

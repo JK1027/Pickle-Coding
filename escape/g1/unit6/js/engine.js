@@ -3935,7 +3935,7 @@
     if (state.stage === 1 && stageComplete(1) && !endingShown) {
       endingShown = true;
       playTransition(
-        { kicker: "FINALE · 06:39", name: "접힌 밑그림", topic: "일반 엔딩 · 열쇠 조각 6" },
+        { kicker: "FINALE · 06:29", name: "접힌 밑그림", topic: "일반 엔딩 · 열쇠 조각 6" },
         "조각 6",
         null,
         () => showEnding("normal")
@@ -3945,7 +3945,7 @@
     if (state.stage === 2 && stageComplete(2) && !endingShown) {
       endingShown = true;
       playTransition(
-        { kicker: "TRUE · 06:59", name: "접힌 자국", topic: "진엔딩 · 접힌 도시", trueStage: true },
+        { kicker: "TRUE · 06:45", name: "접힌 자국", topic: "진엔딩 · 접힌 도시", trueStage: true },
         "진엔딩",
         null,
         () => showEnding("true")

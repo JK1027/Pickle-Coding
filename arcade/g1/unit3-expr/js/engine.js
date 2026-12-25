@@ -1516,6 +1516,7 @@
         'square-sign': '제곱은 괄호 안 부호까지, 괄호 밖 −는 그대로예요',
         'div-sign': '나눗셈 결과의 부호를 챙겨요',
         'pow-confuse': '제곱은 같은 수를 두 번 곱하는 거예요',
+        'pow-omit': 'x²은 x를 두 번 곱하는 거예요',
         'op-mul': '덧셈·뺄셈은 그대로 계산해요',
         'sub-add': '빼기는 빼는 수를 더하지 말고 그대로 빼요',
         'mul-div': '나눗셈은 곱하지 말고 그대로 나눠요',
@@ -1541,6 +1542,8 @@
           : '문장을 그대로 옮기면 ' + correct + '예요. 내 답 ' + chosen + josa(chosen, 'un') + ' 나누는 쪽이 뒤집혔어요.';
       case 'one-omit':
         return exRef + '에서 계수 1은 쓰지 않아요(부호는 남아요). 내 답 ' + chosen + josa(chosen, 'i') + ' 아니라 ' + correct + '예요.';
+      case 'sign-lost':
+        return exRef + '의 − 부호를 그대로 남기면 ' + correct + '예요. 내 답 ' + chosen + josa(chosen, 'un') + ' − 부호가 빠졌어요.';
       case 'pow-confuse':
         return ex
           ? exRef + josa(exRef, 'un') + ' 같은 문자를 곱한 거예요. 내 답 ' + chosen + josa(chosen, 'i') + ' 아니라 ' + correct + '예요.'
@@ -7814,9 +7817,15 @@
       });
     }
     scan(STG());
-    /* 1단계 주문에 없는 오개념(2단계에서만 나온 코드)은 2단계 주문록에서 찾는다 —
-       누적 기록은 난이도를 넘나들며 쌓이므로, 못 찾으면 모든 코드가 0으로 동률이 된다 */
-    if (bestN <= 0 && D.stages !== STG()) scan(D.stages);
+    /* 지금 난이도 주문록에 없는 오개념은 다른 난이도 주문록에서 찾는다 —
+       누적 기록(save.misses)은 난이도를 넘나들며 쌓이므로, 한쪽에만 나오는
+       코드(예: 1단계 전용 pow-omit·op-mul·pow-count·alpha-order, 2단계 전용
+       sign-lost·square-sign)를 못 찾으면 모든 코드가 ①로 동률이 돼
+       타이틀·리포트의 복습 스테이지가 엉뚱해진다 */
+    if (bestN <= 0) {
+      if (D.stages !== STG()) scan(D.stages);
+      if (D.stagesEasy && D.stagesEasy !== STG()) scan(D.stagesEasy);
+    }
     return best;
   }
   /* 첫 시도 정확도 → 별 1~3개 (등급 기준과 같은 문턱, 최소 1개는 보장) */
@@ -8147,10 +8156,13 @@
          작으면 %를 붙이지 않는다 (1개 중 1개 = 100%는 과장이다) */
       var share = run.missOrderTotal >= 4
         ? ' · 함정에 걸린 주문 ' + run.missOrderTotal + '개 중 ' + top.orders + '개' : '';
-      teacher = '오늘은 <b>' + esc(top.label) + '</b>(주문 ' + top.orders + '개' + share
-        + (top.stageBadge ? ' · 주로 ' + esc(top.stageBadge) : '') + ')부터 다시 짚어 주세요. '
-        + esc(top.note)
-        + (missArr[1] ? ' 그다음은 <b>' + esc(missArr[1].label) + '</b>(주문 ' + missArr[1].orders + '개)예요.' : '')
+      /* 여기는 글자를 미리 esc하지 않는다 — 공용 리포트 모듈(ArcadeReport.rich)이
+         본문 전체를 한 번 이스케이프한 뒤 <b>·<em>·<small>만 되살린다.
+         여기서 esc까지 하면 따옴표가 &quot;로 두 번 이스케이프돼 리포트에 그대로 보인다. */
+      teacher = '오늘은 <b>' + top.label + '</b>(주문 ' + top.orders + '개' + share
+        + (top.stageBadge ? ' · 주로 ' + top.stageBadge : '') + ')부터 다시 짚어 주세요. '
+        + top.note
+        + (missArr[1] ? ' 그다음은 <b>' + missArr[1].label + '</b>(주문 ' + missArr[1].orders + '개)예요.' : '')
         + (lostN > 0 ? ' 놓침·시간 초과 ' + lostN + '개는 개념이 아니라 속도 문제로 따로 봐 주세요.' : '');
     } else if (lostN > 0) {
       teacher = '개념 함정에는 걸리지 않았어요. 대신 <b>놓침·시간 초과가 ' + lostN
@@ -8231,7 +8243,7 @@
           el.btn_report_focus.textContent = '⏱ 타임어택 다시 도전 →';
         } else {
           el.report_next_text.innerHTML = '다음 목표는 <b>웨이브 ' + (endlessWave() + 1) +
-            ' 도달</b> — 하트 회복(5연속 서빙)을 웨이브 후반까지 아껴 두는 게 비결이에요.' + trapBit;
+            ' 도달</b> — 5연속 서빙마다 하트 1개가 돌아와요. 한 번 틀려도 연속 서빙을 다시 이어 가면 다시 채워져요.' + trapBit;
           el.btn_report_focus.textContent = '∞ 무한 웨이브 다시 도전 →';
         }
         el.btn_report_focus.style.display = '';

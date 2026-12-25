@@ -1075,10 +1075,15 @@
     var unit = st.unit || '';
     var filled = (state.pick !== undefined && state.pick !== -1 && phase !== 'idle')
       ? (st.cards || [])[state.pick] : null;
-    var show = sides.slice();
-    if (filled) {
-      for (var i = 0; i < 3; i++) if (show[i] === null) { show[i] = filled.v; break; }
+    /* 빈 자리(또는 판별 문제의 빗변 자리)에 고른 카드를 끼운다 — 판별 문제는 sides에
+       null이 없어 지금까지 고른 카드가 끼워지지 않았고, 오답을 고른 순간 빗변 자리에
+       정답(가장 긴 변 6)이 드러나 버렸다 */
+    var slotIdx = (st.classify && phase !== 'idle') ? 2 : -1;
+    if (slotIdx < 0) {
+      for (var si = 0; si < 3; si++) if (sides[si] === null) { slotIdx = si; break; }
     }
+    var show = sides.slice();
+    if (filled && slotIdx >= 0) show[slotIdx] = filled.v;
     var A0 = show[0], B0 = show[1], C0 = show[2];
     /* 판별 문제는 빗변 자리를 '?'로 남긴다 */
     var slotC = (C0 === null) || (st.classify && phase === 'idle');
@@ -1185,8 +1190,14 @@
       var msg;
       if (okAll) {
         msg = st.classify
-          ? (hyp + '²=' + (hyp * hyp) + ' ≠ ' + sum2 + '  →  직각삼각형 아님')
+          ? ('가장 긴 변 ' + hyp + '² = ' + (hyp * hyp) + '  ≠  나머지 두 변의 제곱의 합 ' + sum2)
           : (Math.min(l1, l2) + '² + ' + Math.max(l1, l2) + '² = ' + sum2 + ' = ' + hyp + '²');
+      } else if (st.classify) {
+        /* 오답을 빗변 자리에 놓았을 때는 고른 수가 아니라 '가장 긴 변부터 놓으라'는 안내를 준다 */
+        var longest = 0;
+        for (var li = 0; li < sides.length; li++) if (sides[li] !== null && sides[li] > longest) longest = sides[li];
+        var eul = (longest % 10 === 0 || [1, 3, 6, 7, 8].indexOf(longest % 10) >= 0) ? '을' : '를';
+        msg = '가장 긴 변 ' + longest + eul + ' 빗변 자리에 놓아야 해요';
       } else {
         msg = l1 + '²+' + l2 + '² = ' + (l1 * l1 + l2 * l2) + '  vs  ' + l3 + '² = ' + (l3 * l3);
       }
@@ -1356,7 +1367,9 @@
       }
       var st2 = 'idle';
       if (pick === i) st2 = phase === 'ok' ? 'ok' : (phase === 'bad' ? 'bad' : 'idle');
-      if (phase !== 'idle' && o.ok) st2 = 'ok';
+      /* 맞는 카드 표시는 두 번 틀려 정답을 공개할 때(state.reveal)만 — 첫 오답에서는
+         맞는 카드가 초록으로 보이지 않게 한다 */
+      if (phase !== 'idle' && o.ok && state.reveal) st2 = 'ok';
       drawOptionCard(ctx, card, o, st2, i, i === state.focus);
       boxes.push({ id: 'opt', i: i, x: card.x, y: card.y, w: card.w, h: card.h });
     }

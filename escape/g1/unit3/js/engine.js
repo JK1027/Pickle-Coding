@@ -59,6 +59,15 @@
   let lockTicker = 0;
   const tr = { timers: [], running: false };
 
+  /* 마지막 조작이 키보드였는지 — 키보드로 풀 때만 다음 조작 칸으로 초점을 넘긴다.
+     (마우스·터치로 풀 때는 입력칸이 저절로 잡히거나 모바일 키보드가 올라오지 않게) */
+  let kbMode = false;
+  document.addEventListener("keydown", (e) => {
+    const k = String(e.key || "");
+    if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
+  }, true);
+  document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
   /* ───────────────────────── 저장 ───────────────────────── */
@@ -1799,7 +1808,7 @@
       const d = bar.querySelector(`.step-dot[data-i="${i}"]`);
       if (d) d.classList.add(ok ? "ok" : "now");
     }
-    function renderStep() {
+    function renderStep(focusNew) {
       const step = pz.steps[idx];
       clearFeedback();
       if (!step) { done(); return; }
@@ -1839,8 +1848,10 @@
           resetStreak(room);
           markStep(idx, true);
           idx++;
-          setTimeout(renderStep, 380);
+          setTimeout(() => renderStep(true), 380);
         });
+        /* 키보드로 답했으면 다음 문제의 첫 입력칸으로 초점을 넘긴다 */
+        if (focusNew && kbMode) focusModalEl(stepWrap.querySelector("input[data-key]"));
       } else {
         const list = document.createElement("div");
         list.className = "opt-list compact";
@@ -1860,7 +1871,7 @@
               resetStreak(room);
               markStep(idx, true);
               idx++;
-              setTimeout(renderStep, 420);
+              setTimeout(() => renderStep(true), 420);
             } else {
               if (wrongBusy) return;
               wrongBusy = true;
@@ -1872,9 +1883,11 @@
           });
           list.appendChild(b);
         });
+        /* 키보드로 골랐으면 다음 문제의 첫 선택지로 초점을 넘긴다 */
+        if (focusNew && kbMode) focusModalEl(list.querySelector(".opt"));
       }
     }
-    renderStep();
+    renderStep(false);
   }
 
     /* ───────────────────────── 퍼즐: cards (문장 카드 조립) ───────────────────────── */
@@ -1949,7 +1962,7 @@
       });
     }
 
-    function renderRound() {
+    function renderRound(focusNew) {
       const r = pz.rounds[idx];
       clearFeedback();
       if (!r) { done(); return; }
@@ -1989,7 +2002,12 @@
       eq.className = "wc-preview";
       stageBox.appendChild(eq);
 
-      function paint() {
+      /* 키보드로 타일을 놓거나 되돌린 뒤에도 초점이 판 안에 머물게 — 다시 그린 판에서
+         같은 자리(놓은 타일이면 그 다음 타일, 되돌린 칸이면 돌아간 타일)로 초점을 옮긴다. */
+      function paint(keepFocus) {
+        const ae = keepFocus ? document.activeElement : null;
+        const fromSlot = ae && slots.contains(ae) ? Array.prototype.indexOf.call(slots.children, ae) : -1;
+        const fromTile = ae && tray.contains(ae) ? Array.prototype.indexOf.call(tray.children, ae) : -1;
         slots.innerHTML = "";
         placed.forEach((t, i) => {
           const s = document.createElement("button");
@@ -2003,7 +2021,7 @@
             trayList.push(placed[i]);
             placed[i] = null;
             Sound.sfx.click();
-            paint();
+            paint(true);
           });
           slots.appendChild(s);
         });
@@ -2020,7 +2038,7 @@
             placed[empty] = t;
             trayList.splice(i, 1);
             Sound.sfx.click();
-            paint();
+            paint(true);
           });
           tray.appendChild(b);
         });
@@ -2028,8 +2046,18 @@
         eq.innerHTML = built
           ? `<span class="wc-eq">${esc(built)}</span>`
           : '<span class="wc-eq dim">아직 아무것도 놓지 않았습니다</span>';
+        if (kbMode && (fromSlot >= 0 || fromTile >= 0)) {
+          let target = null;
+          if (fromSlot >= 0) {
+            const s = slots.children[fromSlot];
+            target = (s && !s.disabled) ? s : (tray.children[tray.children.length - 1] || tray.children[0] || null);
+          } else {
+            target = tray.children[Math.min(fromTile, tray.children.length - 1)] || slots.querySelector(".filled");
+          }
+          if (target) { try { target.focus({ preventScroll: true }); } catch (e) { target.focus(); } }
+        }
       }
-      paint();
+      paint(true);
 
       const controls = document.createElement("div");
       controls.className = "puzzle-controls";
@@ -2039,7 +2067,7 @@
       controls.appendChild(btn);
       stageBox.appendChild(controls);
 
-      resetBtn.addEventListener("click", () => { Sound.sfx.click(); renderRound(); });
+      resetBtn.addEventListener("click", () => { Sound.sfx.click(); renderRound(true); });
       btn.addEventListener("click", () => {
         if (placed.some((t) => !t)) {
           Sound.sfx.wrong();
@@ -2052,7 +2080,7 @@
           good();
           resetStreak(room);
           idx++;
-          setTimeout(renderRound, 620);
+          setTimeout(() => renderRound(true), 620);
           return;
         }
         let trap = r.wrongAll || pz.wrong;
@@ -2060,8 +2088,10 @@
         else if (r.wrongOrder && placed[0] !== r.answer[0]) trap = r.wrongOrder;
         bad(room, trap.who, trap.text, fbBox);
       });
+      /* 키보드로 맞혔거나 '처음부터'를 눌렀으면 새 라운드의 첫 타일로 초점을 옮긴다 */
+      if (focusNew && kbMode) focusModalEl(tray.querySelector(".wc-tile") || btn);
     }
-    renderRound();
+    renderRound(false);
   }
 
   /* ───────────────────────── 퍼즐: panbalance (양팔저울 · 등식의 성질) ───────────────────────── */
@@ -2110,6 +2140,10 @@
       return html;
     }
     function paint() {
+      /* 키보드로 조작 버튼을 눌렀으면 다시 그린 판에서 같은 버튼으로 초점을 돌려준다 */
+      const ae = document.activeElement;
+      const focusOp = kbMode && ae && ae.classList && ae.classList.contains("pb-op")
+        ? { side: ae.dataset.side, op: ae.dataset.op } : null;
       const a = tilt();
       const lv = isLevel();
       stage.innerHTML = `
@@ -2146,6 +2180,10 @@
       const after = stage.parentNode.querySelector(".pb-answer");
       if (after) after.hidden = !solved;
       if (!solved && isLevel() && left.x === 1 && left.num === 0 && right.x === 0) showAnswer();
+      if (focusOp) {
+        const again = stage.querySelector(`.pb-op[data-side="${focusOp.side}"][data-op="${focusOp.op}"]`);
+        if (again && !again.disabled) { try { again.focus({ preventScroll: true }); } catch (e) { again.focus(); } }
+      }
     }
     function applyOp(sideName, op, btn) {
       if (solved) return;
@@ -2298,6 +2336,8 @@
         done();
       });
       answerBox.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      /* 키보드로 저울을 맞췄으면 바로 x를 적을 수 있게 입력칸으로 초점을 옮긴다 */
+      if (kbMode) focusModalEl(answerBox.querySelector("input[data-key]"));
     }
 
     paint();
@@ -2422,6 +2462,8 @@
         wl.appendChild(b);
       });
       writerWrap.scrollIntoView({ block: "center", behavior: "smooth" });
+      /* 키보드로 마지막 줄을 골랐으면 적는 사람 선택지로 초점을 옮긴다 */
+      if (kbMode) focusModalEl(wl.querySelector(".opt"));
     }
   }
 

@@ -216,7 +216,7 @@
       var L = 1;
       [e.a, e.b, e.c].forEach(function (f) { L = L * f.d / gcd(L, f.d); });
       var A = e.a.n * (L / e.a.d), B = e.b.n * (L / e.b.d), C = e.c.n * (L / e.c.d);
-      if (L > 1) prep.push(mark + "의 양변에 " + L + "을 곱하면 " + eqStr(A, B, C));
+      if (L > 1) prep.push(mark + "의 양변에 " + L + "를 곱하면 " + eqStr(A, B, C));
       if (A !== 0 || B !== 0) {
         var g = gcd(gcd(A, B), C);
         if (g > 1) {
@@ -238,6 +238,10 @@
     if (f.d === 1) return (a === 1 ? "" : String(a)) + v;
     return "(" + fStr({ n: a, d: f.d }) + ")" + v;
   }
+  function signedCoefVar(f, v) {
+    if (f.n === 0) return "";
+    return (f.n < 0 ? "−" : "") + absCoefVar(f, v);
+  }
   function substText(e, wVar, val) {
     /* e에 wVar = val 을 대입한 결과를 문자열로: "3 + y = 5 → y = 2" */
     var A = F(e.a), B = F(e.b), C = F(e.c);
@@ -245,11 +249,27 @@
     var other = wVar === "x" ? B : A;
     var ov = wVar === "x" ? "y" : "x";
     var num = fMul(coef, val);
-    var lhs = fStr(num);
-    if (other.n !== 0) lhs += (other.n < 0 ? " − " : " + ") + absCoefVar(other, ov);
+    var lhs;
+    if (other.n === 0) lhs = fStr(num);
+    else if (wVar === "x") {
+      lhs = num.n === 0 ? signedCoefVar(other, ov) : fStr(num) + (other.n < 0 ? " − " : " + ") + absCoefVar(other, ov);
+    } else {
+      lhs = signedCoefVar(other, ov) + (num.n < 0 ? " − " + fStr(fNeg(num)) : (num.n > 0 ? " + " + fStr(num) : ""));
+    }
     if (other.n === 0) return lhs + " = " + fStr(C);
     var rhsAfter = fDiv(fSub(C, num), other);
+    if (num.n === 0 && other.d === 1 && Math.abs(other.n) === 1) {
+      /* 이미 ov = 값 꼴이면 그대로 */
+      return signedCoefVar(other, ov) + " = " + fStr(rhsAfter);
+    }
     return lhs + " = " + fStr(C) + " → " + ov + " = " + fStr(rhsAfter);
+  }
+  /* k·v = r 를 v = ... 로 푸는 문장 */
+  function solveVarStep(k, v, r) {
+    var sol = fDiv(r, k);
+    if (k.n === 1 && k.d === 1) return v + " = " + fStr(sol) + "입니다.";
+    if (k.n === -1 && k.d === 1) return "양변에 −1을 곱하면 " + v + " = " + fStr(sol) + "입니다.";
+    return "양변 ÷ " + (k.d === 1 ? fStr(k) : "(" + fStr(k) + ")") + " → " + v + " = " + fStr(sol) + "입니다.";
   }
   function coefVarF(f, v) {
     if (f.n === 0) return "0";
@@ -267,24 +287,6 @@
     else cs = "(" + fStr(p) + ")" + v;
     if (q.n !== 0) cs += (q.n < 0 ? " − " + fStr(fNeg(q)) : " + " + fStr(q));
     return cs;
-  }
-  function substText(e, wVar, val) {
-    /* e에 wVar = val 을 대입한 결과를 문자열로 */
-    var A = F(e.a), B = F(e.b), C = F(e.c);
-    if (wVar === "x") {
-      var rhs = fSub(C, fMul(A, val));
-      return oneVarLine(B, "y", rhs);
-    }
-    var rhs2 = fSub(C, fMul(B, val));
-    return oneVarLine(A, "x", rhs2);
-  }
-  function oneVarLine(k, v, rhs) {
-    var lhs;
-    if (k.n === 0) lhs = "0";
-    else if (k.d === 1 && k.n === 1) lhs = v;
-    else if (k.d === 1 && k.n === -1) lhs = "−" + v;
-    else lhs = fStr(k) + v;
-    return lhs + " = " + fStr(rhs) + " → " + v + " = " + fStr(fDiv(rhs, k));
   }
   function checkLine() {
     var a = analyze();
@@ -370,17 +372,19 @@
       var s1 = { a: e1.a * m1, b: e1.b * m1, c: e1.c * m1 };
       var s2 = { a: e2.a * m2, b: e2.b * m2, c: e2.c * m2 };
       if (m1 === 1 && m2 === 1) {
-        add.push("①과 ②에서 " + plan.v + "의 계수가 " + nstr(c1) + "과 " + nstr(c2) + "로 " +
-          (sameSign ? "같은 부호" : "반대 부호") + "이므로 두 식을 그대로 " + (sameSign ? "뺍니다" : "더합니다") + ".");
+        add.push("①과 ②의 " + plan.v + " 계수(" + nstr(c1) + ", " + nstr(c2) + ")가 " +
+          (sameSign ? "같은 부호" : "반대 부호") + "이므로 두 식을 그대로 " + (sameSign ? "뺍니다." : "더합니다."));
       } else {
-        add.push(plan.v + "의 계수를 같게 만들기 위해 ①×" + m1 + ", ②×" + m2 + "를 합니다: ① " + eqStr(s1.a, s1.b, s1.c) + ", ② " + eqStr(s2.a, s2.b, s2.c));
+        var s1Txt = m1 === 1 ? "① 그대로" : "①×" + m1;
+        var s2Txt = m2 === 1 ? "② 그대로" : "②×" + m2;
+        add.push(plan.v + "의 계수를 같게 만들기 위해 " + s1Txt + ", " + s2Txt + " → ① " + eqStr(s1.a, s1.b, s1.c) + ", ② " + eqStr(s2.a, s2.b, s2.c));
         add.push("두 식을 " + opTxt + "서 " + plan.v + "항을 없앱니다.");
       }
       var K = sameSign ? (e1.a * m1 - e2.a * m2) : (e1.a * m1 + e2.a * m2);
       var Kp = sameSign ? (e1.b * m1 - e2.b * m2) : (e1.b * m1 + e2.b * m2);
       var R = sameSign ? (e1.c * m1 - e2.c * m2) : (e1.c * m1 + e2.c * m2);
       var coefOther = plan.other === "x" ? K : Kp;
-      add.push("① " + (sameSign ? "−" : "+") + " ②: " + subCoef(coefOther, plan.other) + " = " + nstr(R) +
+      add.push("① " + (sameSign ? "−" : "+") + " ②: " + (coefOther === 0 ? "0" : subCoef(coefOther, plan.other)) + " = " + nstr(R) +
         " (" + plan.v + "항이 없어짐)");
       if (coefOther === 0) {
         if (R !== 0) {
@@ -390,12 +394,11 @@
         }
       } else {
         var vOther = F(R, coefOther);
-        if (!fIsInt(vOther)) add.push("양변을 " + nstr(coefOther) + "로 나누면 " + plan.other + " = " + fStr(vOther) + "입니다.");
-        else add.push(plan.other + " = " + fStr(vOther) + "입니다.");
+        if (!(coefOther === 1)) add.push(solveVarStep(F(coefOther), plan.other, F(R)));
         /* 다른 문자 구하기: 계수가 0이 아닌 식에 대입 */
         var useEq = (plan.v === "y" ? e1.b !== 0 : e1.a !== 0) ? e1 : e2;
         var useMark = (useEq === e1) ? "①" : "②";
-        add.push(useMark + "에 " + plan.other + " = " + fStr(vOther) + "을 대입하면 " + substText(useEq, plan.other, vOther) + ".");
+        add.push(useMark + "에 " + plan.other + " = " + fStr(vOther) + " 대입 → " + substText(useEq, plan.other, vOther) + ".");
         if (sol) add.push("해는 x = " + fStr(sol.x) + ", y = " + fStr(sol.y) + "입니다.");
       }
     }
@@ -431,19 +434,15 @@
       var oInCoef = po[pick.in === "x" ? "a" : "b"], oOutCoef = po[pick.in === "x" ? "b" : "a"];
       var K2 = fAdd(F(oInCoef), fMul(F(oOutCoef), pF));
       var R2 = fSub(F(po.c), fMul(F(oOutCoef), qF));
-      var subEqTxt = (oInCoef !== 0 ? subCoef(oInCoef, pick.in) : "") +
-        (oOutCoef !== 0 ? (oInCoef !== 0 ? (oOutCoef < 0 ? " − " : " + ") : (oOutCoef < 0 ? "−" : "")) +
-          (Math.abs(oOutCoef) === 1 ? "" : String(Math.abs(oOutCoef))) + "(" + expr + ")" : "") +
-        " = " + nstr(po.c);
-      sub.push(pick.otherMk + "에 " + pick.out + " = " + expr + "를 대입하면 " + subEqTxt + "입니다.");
+      sub.push(pick.otherMk + "에 " + pick.out + " = " + (expr.indexOf(" ") >= 0 ? "(" + expr + ")" : expr) + " 대입 → " +
+        coefVarF(K2, pick.in) + " = " + fStr(R2) + "입니다.");
       if (K2.n === 0) {
-        if (R2.n !== 0) sub.push("정리하면 0 = " + fStr(R2) + " (거짓) → 해가 없습니다. 두 직선은 평행합니다.");
-        else sub.push("정리하면 0 = 0이 되어 항상 성립합니다 → " + pick.in + "의 값에 관계없이 해가 무수히 많습니다.");
+        if (R2.n !== 0) sub.push("0 = " + fStr(R2) + " (거짓) → 해가 없습니다. 두 직선은 평행합니다.");
+        else sub.push("0 = 0이 되어 항상 성립합니다 → " + pick.in + "의 값에 관계없이 해가 무수히 많습니다.");
       } else {
         var vIn = fDiv(R2, K2);
-        sub.push("정리하면 " + coefVarF(K2, pick.in) + " = " + fStr(R2) +
-          " → " + pick.in + " = " + fStr(vIn) + "입니다.");
-        sub.push("구한 " + pick.in + " = " + fStr(vIn) + "을 " + pick.out + " = " + expr + "에 대입하면 " + pick.out + " = " +
+        if (!(K2.n === 1 && K2.d === 1)) sub.push(solveVarStep(K2, pick.in, R2));
+        sub.push("구한 " + pick.in + " 값 " + fStr(vIn) + " 대입 → " + pick.out + " = " +
           fStr(fAdd(fMul(pF, vIn), qF)) + "입니다.");
         if (sol) sub.push("해는 x = " + fStr(sol.x) + ", y = " + fStr(sol.y) + "입니다.");
       }

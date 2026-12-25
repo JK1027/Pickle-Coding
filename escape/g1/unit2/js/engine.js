@@ -90,6 +90,9 @@
   let resetArmed = false;
   let resetTimer = null;
   let resetTick = null;
+  /* 진행 기록을 지우고 새로고침하는 동안에는 저장을 막는다.
+     (pagehide에서 leave()가 save()를 불러 지운 기록을 되살리던 회귀 방지) */
+  let resetting = false;
   const tr = { timers: [] };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
@@ -104,6 +107,7 @@
       : "이 브라우저에서는 진행이 저장되지 않습니다. 창을 닫으면 처음부터 시작합니다.";
   }
   function save() {
+    if (resetting) return;
     state.savedAt = Date.now();
     if (state.stageStartedAt) {
       state.elapsedByStage = state.elapsedByStage || { 1: 0, 2: 0 };
@@ -798,6 +802,9 @@
     const dlgH = parseFloat(root.getPropertyValue("--dlg-h")) || 160;
     const obs = [];
     const obsT = [];
+    /* 세로가 짧은 가로 화면(844×390 등)은 HUD·소지품·대사창 사이 여백이 44px 버튼 하나가 겨우
+       들어갈 만큼 좁다 — 여백(gap)을 조금 줄여 버튼이 UI에 1px도 걸치지 않게 한다 */
+    const tight = H >= 380 && H <= 480;
     const addObs = (el, gap, force) => {
       if (!el || (el.hidden && !force)) return;
       const r = el.getBoundingClientRect();
@@ -805,7 +812,8 @@
       if (getComputedStyle(el).display === "none") return;
       const r0 = { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height };
       obsT.push(r0);
-      obs.push({ x: r0.x - gap, y: r0.y - gap, w: r0.w + gap * 2, h: r0.h + gap * 2 });
+      const g = tight ? Math.min(gap, 4) : gap;
+      obs.push({ x: r0.x - g, y: r0.y - g, w: r0.w + g * 2, h: r0.h + g * 2 });
     };
     /* 대사창은 자리만큼 항상 비워 둔다(열리고 닫혀도 같은 자리 유지) */
     const dlg = $("dialogue");
@@ -815,7 +823,8 @@
       const band = { x: r.left - base.left, y: H - bt - dlgH, w: r.width, h: dlgH + bt + 6 };
       if (H - bt - dlgH > 0) {
         obsT.push(band);
-        obs.push({ x: band.x - 8, y: band.y - 8, w: band.w + 16, h: band.h + 8 });
+        const bg = tight ? 4 : 8;
+        obs.push({ x: band.x - bg, y: band.y - bg, w: band.w + bg * 2, h: band.h + bg });
       }
     }
     addObs(document.querySelector(".hud"), 4);
@@ -880,6 +889,10 @@
       btn.style.left = nx + "px";
       btn.style.top = ny + "px";
       placed.push({ btn, tagW, tagH, x: nx, y: ny, w, h });
+      /* 이미 놓은 핫스팟 버튼도 다음 버튼이 피하도록 장애물로 남긴다 —
+         가로 휴대폰처럼 좁은 화면에서 두 버튼이 같은 자리로 밀려 겹치던 문제 방지 */
+      const bgn = tight ? 3 : 4;
+      obs.push({ x: nx - w / 2 - bgn, y: ny - h / 2 - bgn, w: w + bgn * 2, h: h + bgn * 2 });
     });
 
     /* 2패스 — 라벨 자리: 아래·위·오른쪽·왼쪽 중 UI·다른 핫스팟 버튼·이미 놓은 라벨에
@@ -3251,6 +3264,7 @@
         return;
       }
       clearInterval(resetTick); clearTimeout(resetTimer);
+      resetting = true; /* pagehide·visibilitychange의 leave()가 저장을 되살리지 않게 */
       clearSave();
       resetArmed = false;
       location.reload();

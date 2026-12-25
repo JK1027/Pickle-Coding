@@ -1671,6 +1671,11 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .title-foot { padding: 8px 16px; }
 }
 
+/* 폭이 좁은 가로 휴대폰(667×375 등) — 대화 다시 보기 버튼이 다음 구역 화살표를 덮지 않게 */
+@media (max-height: 520px) and (max-width: 720px) {
+  .guide-fab { right: 56px; bottom: calc(var(--dlg-h, 118px) + 12px); }
+}
+
 /* ══════════════════════════ 엔딩 컷신 ══════════════════════════ */
 .end-cinema {
   position: absolute; inset: 0; z-index: 8; background: #03080a;

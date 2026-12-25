@@ -418,10 +418,10 @@ const GAME = {
               },
               {
                 type: "choice",
-                lead: "한 평면 위의 두 벽이 아무리 늘여도 만나지 않을 때, 두 벽은?",
-                prompt: "한 평면 위의 두 벽",
+                lead: "한 평면 위의 두 모서리(직선)가 아무리 늘여도 만나지 않을 때, 두 직선은?",
+                prompt: "한 평면 위의 두 직선",
                 options: [
-                  { text: "꼬인 위치다", who: "yerin", feedback: "꼬인 위치는 한 평면에 있지 않은 두 직선이에요. 두 벽은 같은 평면 위에 있어요." },
+                  { text: "꼬인 위치다", who: "yerin", feedback: "꼬인 위치는 한 평면에 있지 않은 두 직선이에요. 두 직선은 같은 평면 위에 있어요." },
                   { text: "평행하다", ok: true },
                   { text: "수직이다", who: "jaehyun", feedback: "만나지 않으면 수직일 수 없습니다. 수직은 만나서 직각을 이루는 거죠." },
                 ],
@@ -990,7 +990,7 @@ const GAME = {
             { who: "you", text: "선생님. 이 0.5도, 50년 전에도 있었습니까?" },
             { who: "jeongsik", text: "있었다. 나는 숨겼다. 일정이 급해서. …네게 정직을 가르친다고 하면서, 내 실수는 숨겼어." },
             { who: "jeongsik", text: "붕괴의 핵심 원인은 하나다. 금 간 자의 오차를 숨기고, 그 자로 그대로 시공한 것. 0.5도는 그 오차의 크기일 뿐이야." },
-            { who: "yerin", text: "지금은 각도부터예요. 이 방의 자물쇠는 스승님의 자로 잰 각이에요. 그 자는 0.5도 틀렸어요." },
+            { who: "yerin", text: "지금은 각도부터예요. 자의 오차는 뒤에서 따지고, 먼저 표시된 각 그대로 이웃한 각과 동위각을 검산해요." },
             { who: "narr", text: "(보관소 안쪽, 무너진 탑에서 떨어진 철골 두 개가 X자로 교차해 ‘128°’라 적혀 있다.)" },
           ],
           hotspots: [
@@ -1427,7 +1427,7 @@ const GAME = {
             {
               id: "clockShard", x: 84, y: 20, label: "부서진 초침", icon: "◷",
               lines: [
-                { who: "narr", text: "천장에 박힌 황동 초침 조각. 길이가 0.5도에 해당하는 호의 길이와 같다." },
+                { who: "narr", text: "천장에 박힌 황동 초침 조각. 두께가 시계 문자판의 0.5도에 해당한다." },
                 { who: "you", text: "0.5도는 초침 두께. 0.5초는 초침이 한 번 멈추는 시간." },
                 { who: "jeongsik", text: "다음 문은 시간이야. 이것만 기억해. 두 번 재고, 한 번 자른다." },
               ],
@@ -1450,7 +1450,7 @@ const GAME = {
             pairs: [
               { id: "A", given: "세 변 6, 8, 10", note: "세 변이 각각 같다", sides: [6, 8, 10], targetRot: 0, fits: true },
               { id: "B", given: "두 변 5, 8과 낀 각 55°", note: "낀 각 · 뒤집어 포개도 합동", sides: [5, 8, 6.57], targetRot: 0, fits: true },
-              { id: "C", given: "두 변 5, 8과 낀 각이 아닌 각 55°", note: "낀 각이 아니다", sides: [5, 8, 7.2], targetRot: 0, fits: false },
+              { id: "C", given: "두 변 5, 8과 낀 각이 아닌 각 35°", note: "낀 각이 아니다", sides: [5, 8, 4.57], targetRot: 0, fits: false },
               { id: "D", given: "한 변 8, 양 끝 각 35°, 75°", note: "한 변과 양 끝 각", sides: [4.88, 8.22, 8], targetRot: 0, fits: true },
             ],
             verdicts: [

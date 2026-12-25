@@ -621,11 +621,12 @@ const GAME = {
             {
               id: "threeDoors", x: 50, y: 40, label: "문 세 개", icon: "▯",
               lines: [
+                { who: "narr", text: "문 세 개에 식이 하나씩 걸려 있다. 문 A: ‘2(x+1) = 2x+2’, 문 B: ‘x+1 = x’, 문 C: ‘2x+3 = 2x+3’." },
                 { who: "narr", text: "A와 C는 나무결까지 같다. B만 손잡이가 닳아 있다. 누군가 여러 번 열려고 했던 것 같다." },
                 { who: "pilju", text: "식을 정리해 봐. 양쪽이 완전히 같아지면 항등식이야. …x가 뭐든 참이지." },
                 { who: "pilju", text: "정리했는데 1=0처럼 말이 안 되면, 그건 답이 없는 식이야. 불능이라고 해." },
               ],
-              found: "문 세 개 — 문마다 식이 하나씩 걸려 있다.",
+              found: "문 세 개 — A: 2(x+1)=2x+2, B: x+1=x, C: 2x+3=2x+3.",
             },
             {
               id: "bookmarkSlot", x: 72, y: 56, label: "책갈피 홈", icon: "❖",
@@ -707,7 +708,7 @@ const GAME = {
               },
               {
                 type: "fields",
-                lead: "세 문 중 실제로 열리는 문은 모두 몇 개인가요?",
+                lead: "세 문(A: 2(x+1)=2x+2, B: x+1=x, C: 2x+3=2x+3) 중 실제로 열리는 문은 모두 몇 개인가요?",
                 fields: [
                   { key: "doors", label: "열리는 문의 수 (개)", answer: 2, width: 3,
                     traps: {
@@ -822,7 +823,7 @@ const GAME = {
             fields: [
               { key: "ha", label: "2x − 1 = 7 의 해 (첫째 글자)", answer: 4, width: 4,
                 traps: {
-                  "3": { who: "minjun", text: "상수항을 그대로 답으로 쓰셨습니다. 양변에 같은 수를 더해 정리하세요." },
+                  "3": { who: "minjun", text: "−1을 옮길 때 부호를 반대로 바꾸셔야 합니다. 양변에 1을 더해 2x = 8로 정리하세요." },
                   "8": { who: "minjun", text: "거기서 한 번 더 나눠야 합니다. 계수를 없애세요." },
                 } },
               { key: "neul", label: "3x + 2 = 2x + 9 의 해 (둘째 글자)", answer: 7, width: 4,
@@ -989,7 +990,7 @@ const GAME = {
             title: "틀린 답이 새겨진 벽",
             sub: "THE WALL OF WRONG ANSWERS",
             icon: "▤",
-            lead: "벽에 새겨진 세 문제를 풀세요. 1단계와 같은 수가 아닙니다 — 음수와 분수가 숨어 있습니다. 틀려도 벽은 그대로이니, 부호를 확인하며 다시 시도하세요.",
+            lead: "벽에 새겨진 세 문제를 푸세요. 1단계와 같은 수가 아닙니다 — 음수와 분수가 숨어 있습니다. 틀려도 벽은 그대로이니, 부호를 확인하며 다시 시도하세요.",
             steps: [
               {
                 type: "choice",
@@ -1125,7 +1126,7 @@ const GAME = {
             title: "벽의 네 식",
             sub: "THE WALL'S FOUR EQUATIONS",
             icon: "▯",
-            lead: "벽에 새겨진 네 식을 차례로 풀세요. 틀려도 다시 시도할 수 있습니다. 부호와 동류항을 확인하세요.",
+            lead: "벽에 새겨진 네 식을 차례로 푸세요. 틀려도 다시 시도할 수 있습니다. 부호와 동류항을 확인하세요.",
             steps: [
               {
                 type: "choice",

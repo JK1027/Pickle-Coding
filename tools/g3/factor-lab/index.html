@@ -33,6 +33,14 @@
   .dot.d-b2{background:#f59f00}
   .dot.d-neg{background:#d9534f}
 
+  /* ── 공용: 효과음 버튼, 터치 타깃 44px ── */
+  .tool-quick{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+  .sfx-btn,.quick-mask{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #d6e5ee;background:#fff;color:#33495e;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .sfx-btn[aria-pressed="false"]{background:#f1f5f8;color:#64748b;border-color:#d6e0e8}
+  .btn-sm,.seg button,.sfx-btn,.quick-mask,.mask-btn,.mask-toggle{min-height:44px}
+  .control input[type="number"],.control input[type="text"],.control select{min-height:44px}
+  .control input[type="range"]{height:30px}
+
   /* ── 수업용 가리기 ──────────────────────────────────── */
   .masked .answer{color:transparent!important;text-shadow:none!important;background:linear-gradient(#dfeaf0,#dfeaf0);border-radius:7px;user-select:none}
   .masked .answer *{color:transparent!important;visibility:hidden}
@@ -98,6 +106,9 @@
   </section>
 
   <main>
+    <div class="tool-quick">
+      <button type="button" class="sfx-btn" id="sfxBtn" aria-pressed="true">🔊 효과음 켜짐</button>
+    </div>
     <!-- ══════════════ 실험실 1. 곱셈공식 · 넓이 모델 ══════════════ -->
     <section class="lab" id="lab1" aria-label="곱셈공식과 넓이 모델 실험">
       <h2 class="lab-title"><span class="num">1</span> 곱셈공식 · 넓이 모델 직사각형 전개기</h2>
@@ -156,7 +167,7 @@
             <div class="stat"><small id="l1St3l">타일 넓이 합</small><b id="l1St3" class="answer sm">4 + 6 + 6 + 9</b></div>
             <div class="stat good"><small id="l1St4l">계산 결과</small><b id="l1St4" class="answer">25</b></div>
           </div>
-          <div class="formula" id="l1Formula" aria-live="polite"></div>
+          <div class="formula" id="l1Formula" aria-live="off"></div>
         </div>
       </div>
     </section>
@@ -177,6 +188,7 @@
               <button type="button" data-p="3" aria-pressed="false">2x² + 7x + 3</button>
               <button type="button" data-p="4" aria-pressed="false">2x² − 7x + 3</button>
               <button type="button" data-p="5" aria-pressed="false">4x² + 4x + 1</button>
+              <button type="button" data-p="6" aria-pressed="false">2x² + 4x + 2 (공통인수)</button>
             </div>
           </div>
 
@@ -187,7 +199,7 @@
             <input type="range" id="l2BRange" min="-10" max="10" step="1" value="5" aria-label="x의 계수 b">
             <div class="control-head" style="margin-top:8px"><label for="l2CRange">c (상수항)</label><span class="val" id="l2COut">6</span></div>
             <input type="range" id="l2CRange" min="-12" max="12" step="1" value="6" aria-label="상수항 c">
-            <p class="hint">슬라이더를 움직이면 직접 바꾼 식으로 실험합니다. 정수 범위에서 인수분해되지 않으면 안내가 나옵니다.</p>
+            <p class="hint">슬라이더를 움직이면 직접 바꾼 식으로 실험합니다. 공통인수가 있으면 먼저 묶어낸 뒤 남은 식을 끝까지 인수분해하고, 더 이상 정수 범위에서 인수분해되지 않으면 안내가 나옵니다.</p>
           </div>
 
           <div class="control">
@@ -224,7 +236,7 @@
             <div class="stat"><small>식의 계수</small><b id="l2St3" class="xs">x² 1 · x 5 · 상수 6</b></div>
             <div class="stat amber"><small>십자 대각선 곱의 합</small><b id="l2St4" class="answer xs">3 + 2 = 5 ✓</b></div>
           </div>
-          <div class="formula" id="l2Formula" aria-live="polite"></div>
+          <div class="formula" id="l2Formula" aria-live="off"></div>
 
           <div class="xcard" id="l2XCard">
             <div class="xhead">
@@ -258,7 +270,8 @@
         <li><b>(a − b)² = a² − 2ab + b²</b>: 큰 정사각형 a²에서 ab 직사각형 두 개를 빼면 모서리 b²이 두 번 빠지므로 한 번 더해 줍니다. 빨간 빗금이 뺄셈 타일이에요.</li>
         <li><b>(a + b)(a − b) = a² − b²</b>: 한 변이 a인 정사각형에서 모서리 b²을 떼어 낸 L 모양을 잘라 돌려 붙이면 가로 (a + b), 세로 (a − b)인 직사각형이 됩니다.</li>
         <li><b>(x + a)(x + b) = x² + (a + b)x + ab</b>: x² 타일 1개, x 타일 (a + b)개, 1 타일 ab개가 직사각형을 채웁니다.</li>
-        <li><b>인수분해는 전개의 반대</b>입니다. ax² + bx + c = (px + q)(rx + s)에서 p·r = a, q·s = c, 그리고 대각선 곱의 합 <b>p·s + r·q = b</b>가 성립해야 합니다. 타일을 직사각형으로 맞추는 것과 X자(크로스)로 확인하는 것이 같은 이야기예요.</li>
+        <li><b>인수분해는 전개의 반대</b>이고, <b>완전 인수분해</b>는 공통인수를 먼저 묶어낸 뒤 남은 식을 더 이상 인수분해되지 않을 때까지 인수분해하는 것입니다. 예: 2x² + 4x + 2 = 2(x² + 2x + 1) = 2(x + 1)² (공통인수 2를 먼저 묶고 남은 식을 완전제곱식으로). ax² + bx + c = (px + q)(rx + s)에서 p·r = a, q·s = c, 그리고 대각선 곱의 합 <b>p·s + r·q = b</b>가 성립해야 합니다. 타일을 직사각형으로 맞추는 것과 X자(크로스)로 확인하는 것이 같은 이야기예요.</li>
+        <li>공통인수 g가 있으면 타일과 X자 확인은 <b>공통인수 g를 묶어낸 남은 식</b>의 계수 a/g, b/g, c/g로 합니다. 결과는 g를 앞에 붙인 완전 인수분해 모양(예: 2(x + 1)²)으로 보여 줍니다.</li>
         <li>음수 항은 빨간 빗금 타일로 표현합니다. <b>x² − 5x + 6 = (x − 2)(x − 3)</b>처럼 양쪽 상수항이 음수이면 모서리 1 타일은 (−2)(−3) = +6으로 양수가 됩니다.</li>
         <li><b>수업용 가리기 토글</b>을 켜면 전개식·인수분해 결과·십자 값이 가려지고 주어진 식과 타일 그림만 남아, 학생에게 먼저 답을 물어볼 수 있습니다.</li>
       </ul>
@@ -289,8 +302,10 @@
   <span>© 2026 수학의 모험</span>
 </footer>
 
+<div id="srLive" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/mask.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

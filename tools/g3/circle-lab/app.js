@@ -6,6 +6,67 @@
 (function () {
   "use strict";
 
+  /* ── 효과음(Web Audio API, 외부 파일 없음) · localStorage 공용 음소거 ── */
+  var SFX_KEY = "pickle-tools-sfx";
+  var sfxCtx = null;
+  function sfxEnabled() {
+    try { var v = localStorage.getItem(SFX_KEY); return !(v === "0" || v === "off" || v === "false"); }
+    catch (e) { return true; }
+  }
+  function sfxSave(on) { try { localStorage.setItem(SFX_KEY, on ? "1" : "0"); } catch (e) {} }
+  function sfxPlay(name) {
+    if (!sfxEnabled()) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!sfxCtx) sfxCtx = new AC();
+      if (sfxCtx.state === "suspended" && sfxCtx.resume) sfxCtx.resume();
+      var t0 = sfxCtx.currentTime;
+      var seq = {
+        click: [[520, 0, 0.05, 0.05]],
+        correct: [[660, 0, 0.09, 0.07], [880, 0.09, 0.14, 0.07]],
+        wrong: [[240, 0, 0.12, 0.06], [180, 0.12, 0.16, 0.06]],
+        reveal: [[480, 0, 0.08, 0.05], [640, 0.08, 0.12, 0.05]],
+        chime: [[523.25, 0, 0.14, 0.06], [659.25, 0.11, 0.14, 0.06], [783.99, 0.22, 0.24, 0.06]],
+        pop: [[700, 0, 0.06, 0.05]]
+      }[name] || [[520, 0, 0.05, 0.05]];
+      seq.forEach(function (n) {
+        var o = sfxCtx.createOscillator(), g = sfxCtx.createGain();
+        o.type = name === "wrong" ? "triangle" : "sine";
+        o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t0 + n[1]);
+        g.gain.exponentialRampToValueAtTime(n[3], t0 + n[1] + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[1] + n[2]);
+        o.connect(g); g.connect(sfxCtx.destination);
+        o.start(t0 + n[1]); o.stop(t0 + n[1] + n[2] + 0.02);
+      });
+    } catch (e) {}
+  }
+  function sfxInit() {
+    var b = document.getElementById("sfxBtn");
+    if (!b) return;
+    function paint() {
+      var on = sfxEnabled();
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.textContent = on ? "🔊 효과음 켜짐" : "🔇 효과음 꺼짐";
+      b.setAttribute("aria-label", on ? "효과음 켜짐 — 누르면 끄기" : "효과음 꺼짐 — 누르면 켜기");
+    }
+    b.addEventListener("click", function () {
+      var next = !sfxEnabled();
+      sfxSave(next);
+      paint();
+      if (next) sfxPlay("click");
+    });
+    paint();
+  }
+  var srTimer = null;
+  function announce(text) {
+    var el = document.getElementById("srLive");
+    if (!el) return;
+    clearTimeout(srTimer);
+    srTimer = setTimeout(function () { el.textContent = text; }, 650);
+  }
+
   var D2R = Math.PI / 180, R2D = 180 / Math.PI;
 
   function $(id) { return document.getElementById(id); }
@@ -234,7 +295,8 @@
     "l4MaskBtn": "🙈 각도·관계식 가리기"
   };
   function syncMask() {
-    document.body.classList.toggle("masked", masked);
+    if (window.ToolMask) ToolMask.set(masked);
+    else document.body.classList.toggle("masked", masked);
     Object.keys(MASK_LABEL).forEach(function (id) {
       var b = $(id);
       if (!b) return;
@@ -245,8 +307,10 @@
   var l1MaskBtn, l2MaskBtn, l3MaskBtn, l4MaskBtn;
   function toggleMask() {
     masked = !masked;
+    sfxPlay("reveal");
     syncMask();
     updateL1(); updateL2(); updateL3(); updateL4();
+    if (window.ToolMask) ToolMask.sync();
   }
 
   /* ══════════════════════════════════════════════════════
@@ -257,6 +321,7 @@
   var L1_DEF = { a: 210, b: 330, p: 75, q: 140 };
   var l1 = { a: 210, b: 330, p: 75, q: 140 };
   var l1Drag = null;
+  var l1SemiAtStart = false;
   var L1_MARGIN = 6;
 
   function l1Geom() {
@@ -265,9 +330,20 @@
   }
   function l1Vals() {
     var dAB = ccwSpan(l1.a, l1.b);
-    var inscr = round1(dAB / 2);
-    var aob = round1(inscr * 2);
-    return { dAB: dAB, inscr: inscr, aob: aob, isSemi: Math.abs(dAB - 180) < 0.4 };
+    var other = 360 - dAB;
+    var aob = round1(dAB);
+    function inArcAB(x) {
+      var dx = ccwSpan(l1.a, x);
+      return dx > 0.05 && dx < dAB - 0.05;
+    }
+    var pIn = inArcAB(l1.p), qIn = inArcAB(l1.q);
+    var inscrP = round1((pIn ? other : dAB) / 2);
+    var inscrQ = round1((qIn ? other : dAB) / 2);
+    return {
+      dAB: dAB, other: other, aob: aob,
+      inscrP: inscrP, inscrQ: inscrQ, pIn: pIn, qIn: qIn,
+      isSemi: Math.abs(dAB - 180) < 0.4
+    };
   }
   function l1PtPos(g) {
     return {
@@ -278,14 +354,26 @@
     };
   }
   function l1ClampPQ() {
-    var spanPA = 360 - ccwSpan(l1.a, l1.b);
-    var lo = L1_MARGIN, hi = Math.max(lo + 1, spanPA - L1_MARGIN);
+    /* 반대 호 허용: P·Q는 원 위 어디든 가능하되, A·B와 너무 가깝지 않게만 유지 */
     ["p", "q"].forEach(function (k) {
-      var rel = ccwSpan(l1.b, l1[k]);
-      if (rel < lo) rel = lo;
-      if (rel > hi) rel = hi;
-      l1[k] = normDeg(l1.b + rel);
+      var sepA = Math.min(ccwSpan(l1.a, l1[k]), ccwSpan(l1[k], l1.a));
+      if (sepA < L1_MARGIN) l1[k] = normDeg(l1.a + L1_MARGIN);
+      var sepB = Math.min(ccwSpan(l1.b, l1[k]), ccwSpan(l1[k], l1.b));
+      if (sepB < L1_MARGIN) l1[k] = normDeg(l1.b + L1_MARGIN);
     });
+  }
+  function l1NudgeFromEndpoints(ang, cur) {
+    var sepA = Math.min(ccwSpan(l1.a, ang), ccwSpan(ang, l1.a));
+    if (sepA < L1_MARGIN) {
+      var dirA = ccwSpan(l1.a, ang) <= 180 ? 1 : -1;
+      ang = normDeg(l1.a + dirA * L1_MARGIN);
+    }
+    var sepB = Math.min(ccwSpan(l1.b, ang), ccwSpan(ang, l1.b));
+    if (sepB < L1_MARGIN) {
+      var dirB = ccwSpan(l1.b, ang) <= 180 ? 1 : -1;
+      ang = normDeg(l1.b + dirB * L1_MARGIN);
+    }
+    return ang;
   }
   function l1Hit(px, py) {
     var g = l1Geom(), pos = l1PtPos(g), best = null, bd = 28;
@@ -312,11 +400,8 @@
       l1.b = ang;
       l1ClampPQ();
     } else {
-      var spanPA = 360 - ccwSpan(l1.a, l1.b);
-      var rel = ccwSpan(l1.b, ang);
-      if (rel < L1_MARGIN) rel = L1_MARGIN;
-      if (rel > spanPA - L1_MARGIN) rel = spanPA - L1_MARGIN;
-      l1[key === "P" ? "p" : "q"] = normDeg(l1.b + rel);
+      var nAng = l1NudgeFromEndpoints(ang, key);
+      l1[key === "P" ? "p" : "q"] = nAng;
     }
   }
 
@@ -336,7 +421,8 @@
     ctx.restore();
     circleStroke(ctx, cx, cy, R, "#a9bdd2", 2.2);
 
-    /* 강조 호 AB (A→B 반시계) */
+    /* 강조 호 AB (A→B 반시계) · P/Q가 호 AB 위로 오면 나머지 호도 강조 */
+    if (v.pIn || v.qIn) arcMath(ctx, cx, cy, R, l1.b, l1.b + v.other, "rgba(14,159,142,.55)", 4.5);
     arcMath(ctx, cx, cy, R, l1.a, l1.a + v.dAB, "#f59f00", 6.5);
 
     /* 중심각의 두 반지름 */
@@ -356,15 +442,15 @@
       var midA = l1.a + v.dAB / 2;
       var alx = cx + Math.cos(midA * D2R) * (arcR + 26);
       var aly = cy - Math.sin(midA * D2R) * (arcR + 26);
-      haloText(ctx, "∠AOB = " + fmtDeg(v.aob), alx, aly, { color: "#9a5508", size: fs, W: W, H: H });
+      haloText(ctx, "∠AOB = " + fmtDeg(v.aob) + (v.dAB > 180 ? " (반사각)" : ""), alx, aly, { color: "#9a5508", size: fs, W: W, H: H });
 
-      /* 원주각 호 + 라벨 (P, Q) */
+      /* 원주각 호 + 라벨 (P, Q — 각 점이 있는 호의 반대쪽 호로 계산) */
       var rAng = Math.max(18, R * 0.165);
       var resP = angleArc(ctx, pos.P.x, pos.P.y, pos.A.x, pos.A.y, pos.B.x, pos.B.y, rAng, "#0e9f8e", 2.6);
-      haloText(ctx, "∠APB = " + fmtDeg(v.inscr), pos.P.x + resP.ux * (rAng + 19), pos.P.y + resP.uy * (rAng + 19),
+      haloText(ctx, "∠APB = " + fmtDeg(v.inscrP), pos.P.x + resP.ux * (rAng + 19), pos.P.y + resP.uy * (rAng + 19),
         { color: "#0b6f63", size: fs, W: W, H: H });
       var resQ = angleArc(ctx, pos.Q.x, pos.Q.y, pos.A.x, pos.A.y, pos.B.x, pos.B.y, rAng, "#6d4de0", 2.6);
-      haloText(ctx, "∠AQB = " + fmtDeg(v.inscr), pos.Q.x + resQ.ux * (rAng + 19), pos.Q.y + resQ.uy * (rAng + 19),
+      haloText(ctx, "∠AQB = " + fmtDeg(v.inscrQ), pos.Q.x + resQ.ux * (rAng + 19), pos.Q.y + resQ.uy * (rAng + 19),
         { color: "#4a31c0", size: fs, W: W, H: H });
 
       /* 90° 직각 표시 */
@@ -396,23 +482,40 @@
   function updateL1() {
     var v = l1Vals();
     $("l1AOB").textContent = fmtDeg(v.aob);
-    $("l1APB").textContent = fmtDeg(v.inscr);
-    $("l1AQB").textContent = fmtDeg(v.inscr);
-    $("l1Rel").innerHTML = v.isSemi ? "∠APB = ∠AQB<br>둘 다 90° (직각!)" : "∠APB = ∠AQB<br>= ½∠AOB";
+    $("l1APB").textContent = fmtDeg(v.inscrP);
+    $("l1AQB").textContent = fmtDeg(v.inscrQ);
+    var rel;
+    if (v.pIn === v.qIn) {
+      rel = v.pIn ? "∠APB = ∠AQB<br>= ½(360°−∠AOB)" : "∠APB = ∠AQB<br>= ½∠AOB";
+      if (v.isSemi) rel = "∠APB = ∠AQB<br>둘 다 90° (직각!)";
+    } else {
+      rel = "∠APB + ∠AQB<br>= 180°" + (v.isSemi ? "<br>(둘 다 90°)" : "");
+    }
+    $("l1Rel").innerHTML = rel;
     var semiBtn = $("l1SemiBtn");
     semiBtn.setAttribute("aria-pressed", v.isSemi ? "true" : "false");
     semiBtn.textContent = v.isSemi ? "⭕ 반원 완성 — A·B가 지름의 양 끝!" : "⭕ A·B를 지름의 양 끝으로";
     $("l1Pill").textContent = masked ? "🙈 각도 가리기 중" : ("∠AOB = " + fmtDeg(v.aob));
-    var f = "∠APB = ½ × ∠AOB = ½ × <span class=\"answer\">" + fmtDeg(v.aob) + "</span> = <span class=\"answer\">" + fmtDeg(v.inscr) + "</span>";
-    if (v.isSemi) {
-      f += " · A·B가 지름의 양 끝이면 중심각 <span class=\"answer\">180°</span> → 원주각은 <span class=\"answer\">90°</span>(직각)!";
-    } else {
-      f += " · 점 P·Q를 호 위 어디로 옮겨도 각도는 <span class=\"answer\">" + fmtDeg(v.inscr) + "</span> 그대로!";
+    function angPart(name, inArc, ang) {
+      return name + " = ½ × " + (inArc ? "(360° − ∠AOB)" : "∠AOB") + " = ½ × <span class=\"answer\">" +
+        fmtDeg(inArc ? v.other : v.aob) + "</span> = <span class=\"answer\">" + fmtDeg(ang) + "</span>";
     }
+    var f = angPart("∠APB", v.pIn, v.inscrP) + " · " + angPart("∠AQB", v.qIn, v.inscrQ);
+    if (v.pIn !== v.qIn) {
+      f += " · P와 Q가 서로 반대쪽 호에 있어 두 원주각의 합은 <span class=\"answer\">180°</span>!";
+    } else if (v.pIn && v.qIn) {
+      f += " · 점 P·Q가 호 AB 위에 있어 반대쪽 호(360° − ∠AOB)에 대한 원주각이에요.";
+    } else {
+      f += " · 점 P·Q를 반대쪽 호 위 어디로 옮겨도 각도는 <span class=\"answer\">" + fmtDeg(v.inscrP) + "</span> 그대로!";
+    }
+    if (v.isSemi) f += " · A·B가 지름의 양 끝이면 중심각 <span class=\"answer\">180°</span> → 원주각은 <span class=\"answer\">90°</span>(직각)!";
     $("l1Formula").innerHTML = f;
-    l1Canvas.setAttribute("aria-label", masked
-      ? "원주각과 중심각 실험 그림 (가려짐)"
-      : "원주각과 중심각 실험 그림: 중심각 " + fmtDeg(v.aob) + ", 원주각 " + fmtDeg(v.inscr));
+    var cLabel = masked ? "원주각과 중심각 실험 그림 (가려짐)"
+      : "원주각과 중심각 실험 그림: 중심각 " + fmtDeg(v.aob) + ", ∠APB " + fmtDeg(v.inscrP) + (v.pIn ? "(호 AB 위)" : "(반대쪽 호)") + ", ∠AQB " + fmtDeg(v.inscrQ) + (v.qIn ? "(호 AB 위)" : "(반대쪽 호)");
+    if (window.ToolMask) ToolMask.aria(l1Canvas, cLabel);
+    else l1Canvas.setAttribute("aria-label", cLabel);
+    if (window.ToolMask) ToolMask.sync();
+    if (!masked) announce("중심각 " + fmtDeg(v.aob) + ", ∠APB " + fmtDeg(v.inscrP) + ", ∠AQB " + fmtDeg(v.inscrQ) + "입니다.");
     drawL1();
   }
 
@@ -435,6 +538,7 @@
     var k = l1Hit(pos.x, pos.y);
     if (!k) return;
     l1Drag = k;
+    l1SemiAtStart = l1Vals().isSemi;
     e.preventDefault();
     try { l1Canvas.setPointerCapture(e.pointerId); } catch (err) {}
     l1Canvas.style.cursor = "grabbing";
@@ -453,6 +557,7 @@
     if (!l1Drag) return;
     l1Drag = null;
     l1Canvas.style.cursor = "default";
+    if (l1Vals().isSemi && !l1SemiAtStart) sfxPlay("chime");
     if (e && e.pointerId != null) {
       try { l1Canvas.releasePointerCapture(e.pointerId); } catch (err) {}
     }
@@ -465,11 +570,13 @@
     var v = l1Vals();
     if (v.isSemi) l1.b = normDeg(l1.a + 120);
     else l1.b = normDeg(l1.a + 180);
+    sfxPlay(l1Vals().isSemi ? "chime" : "click");
     l1ClampPQ();
     updateL1();
   });
   $("l1ResetBtn").addEventListener("click", function () {
     l1.a = L1_DEF.a; l1.b = L1_DEF.b; l1.p = L1_DEF.p; l1.q = L1_DEF.q;
+    sfxPlay("click");
     updateL1();
   });
 
@@ -641,9 +748,12 @@
       f = "중심 O에서 현 CD에 내린 수선의 발 N은 현의 중점 → CN = ND. <span class=\"answer\">CD " + CDd.toFixed(1) + " cm &gt; AB " + ABd.toFixed(1) + " cm</span> → <span class=\"answer\">ON " + ONd.toFixed(1) + " cm &lt; OM " + OMd.toFixed(1) + " cm</span> · 긴 현 CD가 중심에 더 가까워요!";
     }
     $("l2Formula").innerHTML = f;
-    l2Canvas.setAttribute("aria-label", masked
-      ? "현의 수직이등분선과 중심거리 그림 (가려짐)"
-      : "현의 수직이등분선 실험 그림: AM = MB = " + AMd.toFixed(1) + " cm, 중심거리 OM " + OMd.toFixed(1) + " cm, ON " + ONd.toFixed(1) + " cm");
+    var l2Label = masked ? "현의 수직이등분선과 중심거리 그림 (가려짐)"
+      : "현의 수직이등분선 실험 그림: AM = MB = " + AMd.toFixed(1) + " cm, 중심거리 OM " + OMd.toFixed(1) + " cm, ON " + ONd.toFixed(1) + " cm";
+    if (window.ToolMask) ToolMask.aria(l2Canvas, l2Label);
+    else l2Canvas.setAttribute("aria-label", l2Label);
+    if (window.ToolMask) ToolMask.sync();
+    if (!masked) announce("AB " + ABd.toFixed(1) + " cm, CD " + CDd.toFixed(1) + " cm, 중심거리 OM " + OMd.toFixed(1) + " cm, ON " + ONd.toFixed(1) + " cm입니다.");
     drawL2();
   }
 
@@ -700,7 +810,9 @@
     l2.b = normDeg(l2.m + half);
     updateL2();
   });
+  l2DRange.addEventListener("change", function () { sfxPlay("click"); });
   $("l2EqualBtn").addEventListener("click", function () {
+    sfxPlay("click");
     var sp = ccwSpan(l2.a, l2.b);
     var span = sp <= 180 ? sp : 360 - sp;
     if (span >= 170) {
@@ -715,10 +827,12 @@
     updateL2();
   });
   $("l2DiamBtn").addEventListener("click", function () {
+    sfxPlay("click");
     l2.b = normDeg(l2.a + 180);
     updateL2();
   });
   $("l2ResetBtn").addEventListener("click", function () {
+    sfxPlay("click");
     l2.a = L2_DEF.a; l2.b = L2_DEF.b; l2.c = L2_DEF.c; l2.d = L2_DEF.d; l2.m = L2_DEF.m;
     updateL2();
   });
@@ -832,9 +946,12 @@
     f += " · PA = √(OP² − OA²) = √(<span class=\"answer\">" + OPd.toFixed(1) + "</span>² − 5.0²) ≈ <span class=\"answer\">" + PAd.toFixed(1) + "</span> cm";
     f += " · △OAP ≡ △OBP (빗변 OP 공통, OA = OB) → ∠OAP = ∠OBP = 90°";
     $("l3Formula").innerHTML = f;
-    l3Canvas.setAttribute("aria-label", masked
-      ? "원 밖의 점에서 그은 접선의 길이 그림 (가려짐)"
-      : "접선의 길이 실험 그림: PA = PB = " + PAd.toFixed(1) + " cm, OP = " + OPd.toFixed(1) + " cm");
+    var l3Label = masked ? "원 밖의 점에서 그은 접선의 길이 그림 (가려짐)"
+      : "접선의 길이 실험 그림: PA = PB = " + PAd.toFixed(1) + " cm, OP = " + OPd.toFixed(1) + " cm";
+    if (window.ToolMask) ToolMask.aria(l3Canvas, l3Label);
+    else l3Canvas.setAttribute("aria-label", l3Label);
+    if (window.ToolMask) ToolMask.sync();
+    if (!masked) announce("PA = PB = " + PAd.toFixed(1) + " cm, OP = " + OPd.toFixed(1) + " cm입니다.");
     drawL3();
   }
 
@@ -884,6 +1001,7 @@
 
   $("l3ResetBtn").addEventListener("click", function () {
     l3.wx = L3_DEF.wx; l3.wy = L3_DEF.wy;
+    sfxPlay("click");
     updateL3();
   });
 
@@ -1115,9 +1233,12 @@
     $("l4TanFormula").innerHTML = "접현각(접선과 현 AB가 이루는 각) = <span class=\"answer\">" + fmtDeg(v.tanc) +
       "</span> · 호 AB에 대한 원주각 ∠ADB = <span class=\"answer\">" + fmtDeg(v.tanc) +
       "</span> → <b>접현각 = ∠ADB</b>!";
-    l4Canvas.setAttribute("aria-label", masked
-      ? "원에 내접하는 사각형과 접현각 그림 (가려짐)"
-      : "원에 내접하는 사각형 그림: ∠A " + fmtDeg(v.Ad) + ", ∠B " + fmtDeg(v.Bd) + ", ∠C " + fmtDeg(v.Cd) + ", ∠D " + fmtDeg(v.Dd));
+    var l4Label = masked ? "원에 내접하는 사각형과 접현각 그림 (가려짐)"
+      : "원에 내접하는 사각형 그림: ∠A " + fmtDeg(v.Ad) + ", ∠B " + fmtDeg(v.Bd) + ", ∠C " + fmtDeg(v.Cd) + ", ∠D " + fmtDeg(v.Dd);
+    if (window.ToolMask) ToolMask.aria(l4Canvas, l4Label);
+    else l4Canvas.setAttribute("aria-label", l4Label);
+    if (window.ToolMask) ToolMask.sync();
+    if (!masked) announce("∠A " + fmtDeg(v.Ad) + ", ∠C " + fmtDeg(v.Cd) + ", ∠B " + fmtDeg(v.Bd) + ", ∠D " + fmtDeg(v.Dd) + ", 접현각 " + fmtDeg(v.tanc) + "도입니다.");
     drawL4();
   }
 
@@ -1168,6 +1289,7 @@
 
   $("l4ResetBtn").addEventListener("click", function () {
     l4.a = L4_DEF.a; l4.b = L4_DEF.b; l4.c = L4_DEF.c; l4.d = L4_DEF.d;
+    sfxPlay("click");
     updateL4();
   });
 
@@ -1192,6 +1314,7 @@
     resizeL1(); resizeL2(); resizeL3(); resizeL4();
   });
 
+  sfxInit();
   syncMask();
   resizeL1(); resizeL2(); resizeL3(); resizeL4();
   updateL1(); updateL2(); updateL3(); updateL4();

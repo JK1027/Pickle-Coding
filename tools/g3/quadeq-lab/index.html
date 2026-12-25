@@ -26,6 +26,15 @@
   .mask-btn{flex:0 0 auto}
   .mask-btn[aria-pressed="true"]{background:#fff4e3;border-color:#f3bf74;color:#8a4a08}
 
+  /* ── 공용: 효과음 버튼, 터치 타깃 44px ── */
+  .class-actions{display:flex;gap:8px;flex-wrap:wrap;flex:0 0 auto}
+  .sfx-btn,.quick-mask{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #d6e5ee;background:#fff;color:#33495e;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .sfx-btn[aria-pressed="false"]{background:#f1f5f8;color:#64748b;border-color:#d6e0e8}
+  .btn-sm,.seg button,.sfx-btn,.quick-mask,.mask-btn,.mask-toggle{min-height:44px}
+  .control input[type="number"],.control input[type="text"],.control select{min-height:44px}
+  .control input[type="range"]{height:30px}
+  @media (max-width:620px){.class-actions{width:100%}.class-actions .btn{flex:1 1 auto}}
+
   /* ── 공통 작은 요소 ─────────────────────────────────── */
   .stage-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px}
   .drag-hint{font-size:11.5px;font-weight:700;color:var(--muted)}
@@ -139,7 +148,10 @@
       <b>🙈 수업용 가리기</b>
       <span>켜면 판별식·근의 개수·근의 값이 ‘?’로 가려집니다. 식·유도 단계·포물선은 그대로 남아요.</span>
     </div>
-    <button type="button" class="btn btn-ghost btn-sm mask-btn" id="maskBtn" aria-pressed="false">🙈 판별식 · 근 가리기</button>
+    <div class="class-actions">
+      <button type="button" class="btn btn-ghost btn-sm mask-btn" id="maskBtn" aria-pressed="false">🙈 판별식 · 근 가리기</button>
+      <button type="button" class="sfx-btn" id="sfxBtn" aria-pressed="true">🔊 효과음 켜짐</button>
+    </div>
   </div>
 
   <main>
@@ -180,8 +192,8 @@
             <div class="control-head"><span class="clabel">정사각형 채우기 색</span></div>
             <ul class="legend-list">
               <li><i class="dot dot-sq"></i><span><b>x²</b> — 한 변이 x인 정사각형</span></li>
-              <li><i class="dot dot-rect"></i><span><b>x · |b/2a|</b> — 직사각형 2개를 x² 옆에 붙임</span></li>
-              <li><i class="dot dot-small"></i><span><b>(b/2a)²</b> — 빈 모퉁이에 채우는 작은 정사각형</span></li>
+              <li><i class="dot dot-rect"></i><span><b>x · |b/2a|</b> — b/2a &gt; 0이면 x² 옆에 더하고, b/2a &lt; 0이면 x²에서 빼는 직사각형 2개</span></li>
+              <li><i class="dot dot-small"></i><span><b>(b/2a)²</b> — 빈 모퉁이에 채우거나(양수) 두 번 빠진 모서리를 더하는(음수) 작은 정사각형</span></li>
             </ul>
           </div>
         </div>
@@ -234,7 +246,7 @@
             </div>
           </div>
 
-          <div class="formula" id="q1Result" aria-live="polite"></div>
+          <div class="formula" id="q1Result" aria-live="off"></div>
           <div class="readout three">
             <div class="stat"><small>판별식 D = b² − 4ac</small><b id="stQ1D">1</b></div>
             <div class="stat good" id="stQ1CountBox"><small>D의 부호 · 근의 개수</small><b id="stQ1Count" class="sm">D &gt; 0 · 서로 다른 두 근 (2개)</b></div>
@@ -324,7 +336,8 @@
       <ul>
         <li><b>근의 공식 줄거리</b> ax² + bx + c = 0 (a ≠ 0)의 양변을 a로 나누고 상수항을 옮긴 뒤, x의 계수의 절반 (b/2a)을 제곱해 양변에 더하면 좌변이 완전제곱식 (x + b/2a)²이 됩니다.</li>
         <li><b>완전제곱식과 판별식</b> (x + b/2a)² = (b² − 4ac)/(4a²). 분모 4a²은 항상 양수이므로, 오른쪽의 부호는 분자 <b>D = b² − 4ac</b>가 정합니다. D가 바로 판별식이에요.</li>
-        <li><b>정사각형 채우기</b> 한 변이 x + b/2a인 정사각형은 x², 직사각형 2개(x · |b/2a|), 작은 정사각형 (b/2a)²으로 나뉩니다. 빈 모퉁이에 (b/2a)²을 채우면 완전제곱식이 완성됩니다.</li>
+        <li><b>정사각형 채우기(부호 주의)</b> 한 변이 x + b/2a인 정사각형의 넓이는 (x + b/2a)² = x² + (b/a)x + (b/2a)²입니다. <b>b/2a &gt; 0</b>이면 직사각형 2개를 x² 옆에 <b>더하고</b> 빈 모퉁이에 (b/2a)²을 채웁니다. <b>b/2a &lt; 0</b>이면 (x − |b/2a|)² = x² − 2|b/2a|x + (b/2a)²이므로 x²에서 직사각형 2개를 <b>빼고</b>, 두 번 빠진 모서리 (b/2a)²을 한 번 <b>더해</b> 완성합니다.</li>
+        <li><b>예측 → 확인</b>: 🙈 가리기를 켜고 a·b·c를 바꿀 때 판별식의 부호와 근의 개수가 어떻게 될지 먼저 예측한 뒤, 가리기를 꺼서 확인해 보세요.</li>
         <li><b>D &gt; 0</b> 서로 다른 두 실근 · 포물선이 x축과 <b>두 점</b>에서 만납니다. <b>D = 0</b> 중근(같은 두 근) · 꼭짓점이 x축 위에서 <b>한 점</b>으로 접합니다. <b>D &lt; 0</b> 실근 없음 · 포물선이 x축과 <b>만나지 않습니다</b>.</li>
         <li><b>c만 바꾸면</b> 꼭짓점의 x좌표 −b/2a는 그대로이고 꼭짓점의 y좌표 c − b²/4a만 바뀌어 포물선이 위아래로 평행이동합니다. 그래서 c를 움직이면 교점 개수가 2 → 1 → 0으로 바뀌는 순간(접하는 순간)을 볼 수 있어요.</li>
         <li><b>a의 부호와 D &lt; 0</b> a &gt; 0이면 꼭짓점이 x축보다 위에, a &lt; 0이면 꼭짓점이 x축보다 아래에 있을 때 x축과 만나지 않습니다.</li>
@@ -359,8 +372,10 @@
   <span>© 2026 수학의 모험</span>
 </footer>
 
+<div id="srLive" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/mask.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

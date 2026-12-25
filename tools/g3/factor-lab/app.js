@@ -4,6 +4,67 @@
 
   var MINUS = "−";
 
+  /* ── 효과음(Web Audio API, 외부 파일 없음) · localStorage 공용 음소거 ── */
+  var SFX_KEY = "pickle-tools-sfx";
+  var sfxCtx = null;
+  function sfxEnabled() {
+    try { var v = localStorage.getItem(SFX_KEY); return !(v === "0" || v === "off" || v === "false"); }
+    catch (e) { return true; }
+  }
+  function sfxSave(on) { try { localStorage.setItem(SFX_KEY, on ? "1" : "0"); } catch (e) {} }
+  function sfxPlay(name) {
+    if (!sfxEnabled()) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!sfxCtx) sfxCtx = new AC();
+      if (sfxCtx.state === "suspended" && sfxCtx.resume) sfxCtx.resume();
+      var t0 = sfxCtx.currentTime;
+      var seq = {
+        click: [[520, 0, 0.05, 0.05]],
+        correct: [[660, 0, 0.09, 0.07], [880, 0.09, 0.14, 0.07]],
+        wrong: [[240, 0, 0.12, 0.06], [180, 0.12, 0.16, 0.06]],
+        reveal: [[480, 0, 0.08, 0.05], [640, 0.08, 0.12, 0.05]],
+        chime: [[523.25, 0, 0.14, 0.06], [659.25, 0.11, 0.14, 0.06], [783.99, 0.22, 0.24, 0.06]],
+        pop: [[700, 0, 0.06, 0.05]]
+      }[name] || [[520, 0, 0.05, 0.05]];
+      seq.forEach(function (n) {
+        var o = sfxCtx.createOscillator(), g = sfxCtx.createGain();
+        o.type = name === "wrong" ? "triangle" : "sine";
+        o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t0 + n[1]);
+        g.gain.exponentialRampToValueAtTime(n[3], t0 + n[1] + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[1] + n[2]);
+        o.connect(g); g.connect(sfxCtx.destination);
+        o.start(t0 + n[1]); o.stop(t0 + n[1] + n[2] + 0.02);
+      });
+    } catch (e) {}
+  }
+  function sfxInit() {
+    var b = document.getElementById("sfxBtn");
+    if (!b) return;
+    function paint() {
+      var on = sfxEnabled();
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.textContent = on ? "🔊 효과음 켜짐" : "🔇 효과음 꺼짐";
+      b.setAttribute("aria-label", on ? "효과음 켜짐 — 누르면 끄기" : "효과음 꺼짐 — 누르면 켜기");
+    }
+    b.addEventListener("click", function () {
+      var next = !sfxEnabled();
+      sfxSave(next);
+      paint();
+      if (next) sfxPlay("click");
+    });
+    paint();
+  }
+  var srTimer = null;
+  function announce(text) {
+    var el = document.getElementById("srLive");
+    if (!el) return;
+    clearTimeout(srTimer);
+    srTimer = setTimeout(function () { el.textContent = text; }, 650);
+  }
+
   function $(id) { return document.getElementById(id); }
   function clamp(n, a, b) { return Math.max(a, Math.min(b, n)); }
   function nfmt(n) { return n < 0 ? MINUS + Math.abs(n) : String(n); }
@@ -178,7 +239,8 @@
   var masked = false;
   var l1MaskBtn, l2MaskBtn;
   function syncMask() {
-    document.body.classList.toggle("masked", masked);
+    if (window.ToolMask) ToolMask.set(masked);
+    else document.body.classList.toggle("masked", masked);
     l1MaskBtn.setAttribute("aria-pressed", masked ? "true" : "false");
     l2MaskBtn.setAttribute("aria-pressed", masked ? "true" : "false");
     l1MaskBtn.textContent = masked ? "🙈 가리기 켜짐 — 눌러서 보이기" : "🙈 전개식·결과 가리기";
@@ -426,7 +488,11 @@
     $("l1Formula").innerHTML = formula;
     $("l1Note").textContent = note;
     $("l1Pill").textContent = st1;
-    l1Canvas.setAttribute("aria-label", pr.title + " 넓이 모델 직사각형 그림 (" + st1 + ")");
+    var l1Label = pr.title + " 넓이 모델 직사각형 그림 (" + st1 + ")";
+    if (window.ToolMask) ToolMask.aria(l1Canvas, l1Label);
+    else l1Canvas.setAttribute("aria-label", l1Label);
+    if (window.ToolMask) ToolMask.sync();
+    if (!masked) announce(st1 + " = " + st4 + "입니다.");
     drawL1();
   }
 
@@ -450,6 +516,7 @@
     var p = parseInt(btn.getAttribute("data-p"), 10);
     var pr = L1[p];
     l1.preset = p; l1.a = pr.defA; l1.b = pr.defB;
+    sfxPlay("click");
     updateL1();
   });
   l1ARange.addEventListener("input", function () {
@@ -460,6 +527,8 @@
     l1.b = parseInt(l1BRange.value, 10);
     updateL1();
   });
+  l1ARange.addEventListener("change", function () { sfxPlay("click"); });
+  l1BRange.addEventListener("change", function () { sfxPlay("click"); });
 
   /* ══════════════════════════════════════════════════════
      실험실 2 — 인수분해 대수 타일 · X자(크로스)
@@ -475,10 +544,11 @@
     { A: 1, B: 0, C: -9 },
     { A: 2, B: 7, C: 3 },
     { A: 2, B: -7, C: 3 },
-    { A: 4, B: 4, C: 1 }
+    { A: 4, B: 4, C: 1 },
+    { A: 2, B: 4, C: 2 }
   ];
   var STEP_LABELS = ["① 타일 세기", "② 직사각형 배열", "③ 가로·세로 읽기", "④ X자 확인"];
-  var l2 = { A: 1, B: 5, C: 6, step: 3, f: null };
+  var l2 = { A: 1, B: 5, C: 6, step: 3, f: null, g: 1, a2: 1, b2: 5, c2: 6, remExpr: "x² + 5x + 6" };
 
   function binStr(p, q) {
     var xs = p === 1 ? "x" : p + "x";
@@ -548,6 +618,21 @@
     return sols[0];
   }
 
+  /* ── 완전 인수분해: 공통인수 g를 먼저 묶고 남은 식을 끝까지 인수분해 ── */
+  function gcd2(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a; }
+  function factorAll(A, B, C) {
+    var g = gcd2(gcd2(A, B), C) || 1;
+    var a2 = A / g, b2 = B / g, c2 = C / g;
+    var f = findFactors(a2, b2, c2);
+    return { g: g, a2: a2, b2: b2, c2: c2, f: f, remExpr: polyStr([[a2, "x²"], [b2, "x"], [c2, ""]]) };
+  }
+  function fullStrOf(res) {
+    if (res.f) return (res.g > 1 ? String(res.g) : "") + factorStr(res.f);
+    if (res.g > 1) return res.g + "(" + res.remExpr + ")";
+    return null;
+  }
+  function gwa(n) { var a = Math.abs(n) % 10; return (a === 2 || a === 4 || a === 5 || a === 9) ? "와" : "과"; }
+
   /* ── 대수 타일 한 칸 ─────────────────────────────────── */
   function drawGridTile(ctx, x, y, w, h, kind, neg, label) {
     if (w <= 0 || h <= 0) return;
@@ -593,7 +678,7 @@
     var ctx = l2Ctx, W = l2W, H = l2H;
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = "#fbfdff"; ctx.fillRect(0, 0, W, H);
-    var A = l2.A, B = l2.B, C = l2.C;
+    var A = l2.a2, B = l2.b2, C = l2.c2;
     var bN = Math.abs(B), cN = Math.abs(C);
     var gx = 16, maxW = W - gx * 2;
     var x2s = 76, xLen = 64, xH = 26, us = 32;
@@ -755,8 +840,8 @@
     if (f && !masked) {
       pT = String(f.p); qT = nfmt(f.q); rT = String(f.r); sT = nfmt(f.s);
       var ps = f.p * f.s, qr = f.q * f.r;
-      psT = nfmt(ps); rqT = nfmt(qr); sumT = nfmt(l2.B);
-      sumOK = (ps + qr === l2.B);
+      psT = nfmt(ps); rqT = nfmt(qr); sumT = nfmt(l2.b2);
+      sumOK = (ps + qr === l2.b2);
     }
     function node(cx, cy, label, fill, stroke, color) {
       var x = cx - 58, y = cy - 22;
@@ -786,31 +871,38 @@
     html += '<rect x="198" y="102" width="164" height="36" rx="18" fill="#fff7e8" stroke="#f6d9a8" stroke-width="1.6"/>' +
       '<text x="280" y="121" text-anchor="middle" dominant-baseline="central" font-size="14.5" font-weight="900" fill="#a4610a">' + chip + '</text>';
     svg.innerHTML = html;
-    svg.setAttribute("aria-label", masked ? "X자 크로스 다이어그램 (가려짐)" :
-      (f ? "X자 크로스: p는 " + f.p + ", q는 " + f.q + ", r은 " + f.r + ", s는 " + f.s : "X자 크로스 다이어그램 (해당하는 두 수 없음)"));
+    var svgLabel = masked ? "X자 크로스 다이어그램 (가려짐)" :
+      (f ? "X자 크로스: p는 " + f.p + ", q는 " + f.q + ", r은 " + f.r + ", s는 " + f.s + (l2.g > 1 ? " (공통인수 " + l2.g + "를 묶은 남은 식)" : "") : "X자 크로스 다이어그램 (해당하는 두 수 없음)");
+    if (window.ToolMask) ToolMask.aria(svg, svgLabel);
+    else svg.setAttribute("aria-label", svgLabel);
 
     var foot = $("l2XFoot");
     if (!f) {
       foot.innerHTML = masked ? "가려진 상태 — 빈 칸에 들어갈 두 수를 학생이 찾아보세요." :
-        "p·r = a, q·s = c, p·s + r·q = b를 만족하는 두 수가 없어요. → 정수 범위에서 인수분해되지 않습니다.";
+        (l2.g > 1
+          ? "공통인수 " + l2.g + "를 먼저 묶어 " + l2.g + "(" + l2.remExpr + ")까지는 되지만, 남은 식의 계수로 p·r = a/g, q·s = c/g, p·s + r·q = b/g를 만족하는 두 수가 없어요. → 더는 정수 범위에서 인수분해되지 않습니다."
+          : "p·r = a, q·s = c, p·s + r·q = b를 만족하는 두 수가 없어요. → 정수 범위에서 인수분해되지 않습니다.");
     } else if (masked) {
       foot.innerHTML = "가려진 상태 — 왼쪽 x의 계수와 오른쪽 상수항, 대각선 곱의 합을 학생이 직접 말해 보세요.";
     } else {
       var ps2 = f.p * f.s, qr2 = f.q * f.r;
-      foot.innerHTML = "p·r = " + (f.p * f.r) + " = x²의 계수 a ✓ · q·s = " + nfmt(f.q * f.s) + " = 상수항 c ✓ · <b>p·s + r·q = " +
-        wrapNeg(ps2) + " + " + wrapNeg(qr2) + " = " + nfmt(ps2 + qr2) + " = x의 계수 b ✓</b>";
+      foot.innerHTML = "p·r = " + (f.p * f.r) + " = x²의 계수 " + (l2.g > 1 ? "a/g = " + l2.a2 : "a") + " ✓ · q·s = " + nfmt(f.q * f.s) + " = 상수항 " + (l2.g > 1 ? "c/g = " + nfmt(l2.c2) : "c") + " ✓ · <b>p·s + r·q = " +
+        wrapNeg(ps2) + " + " + wrapNeg(qr2) + " = " + nfmt(ps2 + qr2) + " = " + (l2.g > 1 ? "x의 계수 b/g = " + l2.b2 : "x의 계수 b") + " ✓</b>" +
+        (l2.g > 1 ? " · 공통인수 " + l2.g + "는 앞에 따로 씁니다." : "");
     }
   }
 
-  /* ── 약수 쌍 후보 표 ──────────────────────────────────── */
-  function renderCand(A, B, C, f) {
+  /* ── 약수 쌍 후보 표 (공통인수를 묶은 남은 식의 계수로 탐색) ── */
+  function renderCand(res) {
     var table = $("l2CandTable"), title = $("l2CandTitle"), sub = $("l2CandSub"), note = $("l2CandNote");
+    var A = res.a2, B = res.b2, C = res.c2, f = res.f, g = res.g;
     var prod = (A === 1) ? C : A * C;
     var symP = (A === 1) ? "c" : "a·c";
-    title.textContent = "🔎 곱이 " + symP + " = " + nfmt(prod) + ", 합이 b = " + nfmt(B) + "인 두 수 찾기";
+    var bSym = g > 1 ? (A === 1 ? "b/g" : "b/g") : "b";
+    title.textContent = "🔎 곱이 " + symP + " = " + nfmt(prod) + ", 합이 " + bSym + " = " + nfmt(B) + "인 두 수 찾기";
     sub.textContent = (A === 1) ?
-      "c의 약수 쌍을 모두 나열하고 합을 b와 비교해 보세요." :
-      "a·c의 약수 쌍 중 합이 b인 것을 찾으면 가운데 항을 쪼갤 수 있어요.";
+      "c의 약수 쌍을 모두 나열하고 합을 " + bSym + "와 비교해 보세요." + (g > 1 ? " (공통인수 " + g + "를 먼저 묶은 뒤)" : "") :
+      "a·c의 약수 쌍 중 합이 " + bSym + "인 것을 찾으면 가운데 항을 쪼갤 수 있어요." + (g > 1 ? " (공통인수 " + g + "를 먼저 묶은 뒤)" : "");
 
     var rows = [];
     if (prod === 0) {
@@ -826,7 +918,7 @@
       rows.sort(function (a, b) { return (a.sum - b.sum) || (a.u - b.u); });
     }
 
-    var html = "<thead><tr><th>#</th><th>두 수</th><th>곱</th><th>합</th><th>합 = b ?</th></tr></thead><tbody>";
+    var html = "<thead><tr><th>#</th><th>두 수</th><th>곱</th><th>합</th><th>합 = " + (g > 1 ? "b/g" : "b") + " ?</th></tr></thead><tbody>";
     rows.forEach(function (r, i) {
       var isM = r.match && !masked;
       html += '<tr class="' + (isM ? "match" : "") + '">' +
@@ -834,44 +926,50 @@
         '<td class="left">' + nfmt(r.u) + ", " + nfmt(r.v) + "</td>" +
         "<td>" + nfmt(prod) + "</td>" +
         "<td>" + nfmt(r.sum) + "</td>" +
-        "<td>" + (isM ? "✓ b와 같음" : "—") + "</td></tr>";
+        "<td>" + (isM ? "✓ " + bSym + "와 같음" : "—") + "</td></tr>";
     });
     html += "</tbody>";
     table.innerHTML = html;
 
     if (masked) {
-      note.innerHTML = "가려진 상태 — 합이 b = " + nfmt(B) + "인 약수 쌍을 학생이 직접 찾아보세요.";
+      note.innerHTML = "가려진 상태 — 합이 " + bSym + " = " + nfmt(B) + "인 약수 쌍을 학생이 직접 찾아보세요.";
     } else if (!f) {
-      note.innerHTML = "합이 b = " + nfmt(B) + "인 쌍이 없어요. → 정수 범위에서는 인수분해되지 않습니다.";
+      note.innerHTML = "합이 " + bSym + " = " + nfmt(B) + "인 쌍이 없어요. → " + (g > 1
+        ? "공통인수 " + g + "를 먼저 묶어 <b>" + g + "(" + res.remExpr + ")</b>까지는 인수분해되지만, 남은 식은 더 인수분해되지 않습니다."
+        : "정수 범위에서는 인수분해되지 않습니다.");
     } else if (A === 1) {
-      note.innerHTML = "합이 " + nfmt(B) + ", 곱이 " + nfmt(C) + "인 두 수는 <b>" + nfmt(f.q) + "와 " + nfmt(f.s) + "</b> → (" + binStr(1, f.q) + ")(" + binStr(1, f.s) + ") 로 인수분해!";
+      note.innerHTML = "합이 " + nfmt(B) + ", 곱이 " + nfmt(C) + "인 두 수는 <b>" + nfmt(f.q) + gwa(f.q) + " " + nfmt(f.s) + "</b> → " + (g > 1 ? "공통인수 " + g + "를 먼저 묶고 남은 식을 " : "") + "(" + binStr(1, f.q) + ")(" + binStr(1, f.s) + ") 로 인수분해!" + (g > 1 ? " 최종 결과 <b>" + fullStrOf(res) + "</b>" : "");
     } else {
       var m = f.p * f.s, n = f.q * f.r;
       note.innerHTML = "찾은 두 수 <b>" + nfmt(m) + ", " + nfmt(n) + "</b>로 가운데 항을 쪼개면 " +
-        polyStr([[A, "x²"], [m, "x"], [n, "x"], [C, ""]]) + " → 공통인수로 묶어 <b>" + factorStr(f) + "</b>!";
+        polyStr([[A, "x²"], [m, "x"], [n, "x"], [C, ""]]) + " → 공통인수로 묶어 <b>" + factorStr(f) + "</b>!" + (g > 1 ? " 공통인수 " + g + "를 붙인 최종 결과는 <b>" + fullStrOf(res) + "</b>" : "");
     }
   }
 
   function updateL2Note(f) {
-    var A = l2.A, B = l2.B, C = l2.C, step = l2.step;
+    var A = l2.a2, B = l2.b2, C = l2.c2, step = l2.step, g = l2.g;
+    var pre = g > 1 ? "공통인수 " + g + "를 먼저 묶고(" + l2.A + "x² " + (l2.B >= 0 ? "+ " : "− ") + Math.abs(l2.B) + "x " + (l2.C >= 0 ? "+ " : "− ") + Math.abs(l2.C) + " = " + g + "(" + l2.remExpr + ")), " : "";
     var msg;
     if (step === 1) {
-      msg = "① 식에 맞는 타일을 세어요. x² 타일 " + A + "개, " + (B < 0 ? "−x 타일 " : "x 타일 ") + Math.abs(B) +
+      msg = "① " + (g > 1 ? pre : "식에 맞는 타일을 세어요. ") + "x² 타일 " + A + "개, " + (B < 0 ? "−x 타일 " : "x 타일 ") + Math.abs(B) +
         "개, " + (C < 0 ? "−1 타일 " : "1 타일 ") + Math.abs(C) + "개.";
-      if (!f) msg += " 정수 범위에서는 이 타일들로 직사각형을 맞출 수 없어요.";
+      if (!f) msg += " 남은 식은 정수 범위에서 직사각형을 맞출 수 없어요.";
     } else if (!f) {
-      msg = "타일을 직사각형으로 맞출 수 없어요. 대신 아래 후보 표에서 합이 b = " + nfmt(B) + "인 약수 쌍이 없는지 확인해 보세요.";
+      msg = (g > 1 ? "공통인수 " + g + "를 묶어 " + g + "(" + l2.remExpr + ")까지는 인수분해되지만, " : "타일을 직사각형으로 맞출 수 없어요. ") +
+        "남은 식의 계수로 아래 후보 표에서 합이 " + (g > 1 ? "b/g" : "b") + " = " + nfmt(B) + "인 약수 쌍이 없는지 확인해 보세요.";
     } else {
       var mixed = (f.q < 0) !== (f.s < 0);
       if (step === 2) {
-        msg = "② 타일을 겹치지 않게 직사각형으로 맞추면 가로와 세로가 각각 하나의 일차식이 돼요." +
+        msg = "② " + pre + "타일을 겹치지 않게 직사각형으로 맞추면 가로와 세로가 각각 하나의 일차식이 돼요." +
           (mixed ? " (+x 타일과 −x 타일은 짝을 지어 0!)" : " 빨간 타일은 음수 부분이에요.");
       } else if (step === 3) {
-        msg = masked ? "③ 직사각형의 가로와 세로를 읽어 두 일차식의 곱을 말해 보세요." :
-          "③ 직사각형의 가로 " + binStr(f.p, f.q) + ", 세로 " + binStr(f.r, f.s) + " — 두 일차식의 곱 " + factorStr(f) + " 이 인수분해 결과예요.";
+        msg = masked ? "③ " + pre + "직사각형의 가로와 세로를 읽어 두 일차식의 곱을 말해 보세요." :
+          "③ " + pre + "직사각형의 가로 " + binStr(f.p, f.q) + ", 세로 " + binStr(f.r, f.s) + " — 두 일차식의 곱 " + factorStr(f) + "" +
+          (g > 1 ? " 에 공통인수 " + g + "를 붙인 " + fullStrOf(l2) + " 이 인수분해 결과예요." : " 이 인수분해 결과예요.");
       } else {
-        msg = masked ? "④ X자 대각선 곱 두 개를 더하면 x의 계수 b가 되는지 학생이 확인해 보세요." :
-          "④ X자에서 p·s + r·q = " + wrapNeg(f.p * f.s) + " + " + wrapNeg(f.q * f.r) + " = " + nfmt(B) + " 로 x의 계수 b와 같아요. p·r = a, q·s = c도 확인!";
+        msg = masked ? "④ " + pre + "X자 대각선 곱 두 개를 더하면 " + (g > 1 ? "b/g" : "x의 계수 b") + "가 되는지 학생이 확인해 보세요." :
+          "④ " + pre + "X자에서 p·s + r·q = " + wrapNeg(f.p * f.s) + " + " + wrapNeg(f.q * f.r) + " = " + nfmt(B) + " 로 " + (g > 1 ? "b/g" : "x의 계수 b") + "와 같아요. p·r = " + (g > 1 ? "a/g" : "a") + ", q·s = " + (g > 1 ? "c/g" : "c") + "도 확인!" +
+          (g > 1 ? " 최종 인수분해 결과는 " + fullStrOf(l2) + "입니다." : "");
       }
     }
     $("l2Note").textContent = msg;
@@ -895,18 +993,24 @@
     $("l2StepBadge").textContent = STEP_LABELS[l2.step - 1];
     $("l2XCard").classList.toggle("focus", l2.step === 4);
 
-    var f = findFactors(A, B, C);
-    l2.f = f;
+    var res = factorAll(A, B, C);
+    var f = res.f;
+    l2.g = res.g; l2.a2 = res.a2; l2.b2 = res.b2; l2.c2 = res.c2; l2.remExpr = res.remExpr; l2.f = f;
+    var fullStr = fullStrOf(res);
     var expr = polyStr([[A, "x²"], [B, "x"], [C, ""]]);
     $("l2St1").textContent = expr;
     $("l2Pill").textContent = expr;
-    $("l2St2").textContent = f ? factorStr(f) : "정수 범위에서 인수분해 불가";
-    $("l2St3").textContent = "x² " + A + " · x " + nfmt(B) + " · 상수 " + nfmt(C);
+    $("l2St2").textContent = f ? fullStr : (res.g > 1 ? fullStr + " (더는 인수분해 불가)" : "정수 범위에서 인수분해 불가");
+    $("l2St3").textContent = (res.g > 1 ? "공통인수 " + res.g + " · " : "") + "x² " + A + " · x " + nfmt(B) + " · 상수 " + nfmt(C);
     if (f) {
       var ps = f.p * f.s, qr = f.q * f.r;
-      $("l2St4").textContent = nfmt(ps) + " + " + wrapNeg(qr) + " = " + nfmt(B) + " ✓";
-      $("l2Formula").innerHTML = "<b>" + expr + "</b> <span class=\"answer\">= " + factorStr(f) + "</span>" +
-        " <span class=\"muted\">· 두 일차식의 곱을 전개하면 원래 식이 그대로 나옵니다.</span>";
+      $("l2St4").textContent = nfmt(ps) + " + " + wrapNeg(qr) + " = " + nfmt(res.b2) + " ✓" + (res.g > 1 ? " (÷" + res.g + ")" : "");
+      $("l2Formula").innerHTML = "<b>" + expr + "</b> <span class=\"answer\">= " + fullStr + "</span>" +
+        " <span class=\"muted\">· " + (res.g > 1 ? "공통인수 " + res.g + "를 먼저 묶고 남은 식을 끝까지 인수분해했어요." : "두 일차식의 곱을 전개하면 원래 식이 그대로 나옵니다.") + "</span>";
+    } else if (res.g > 1) {
+      $("l2St4").textContent = "해당 쌍 없음";
+      $("l2Formula").innerHTML = "<b>" + expr + "</b> <span class=\"answer\">= " + fullStr + "</span>" +
+        " <span class=\"muted\">· 공통인수 " + res.g + "를 묶었지만 남은 식 " + res.remExpr + "는 정수 범위에서 더 인수분해되지 않아요.</span>";
     } else {
       $("l2St4").textContent = "해당 쌍 없음";
       $("l2Formula").innerHTML = "<b>" + expr + "</b> <span class=\"answer\">→ 정수 범위에서 인수분해되지 않아요.</span>" +
@@ -914,10 +1018,16 @@
     }
 
     drawX(f);
-    renderCand(A, B, C, f);
+    renderCand(res);
     updateL2Note(f);
-    l2Canvas.setAttribute("aria-label", "대수 타일 직사각형 그림 (" + expr + " · " + STEP_LABELS[l2.step - 1] + ")");
+    var tileLabel = "대수 타일 직사각형 그림 (" + expr + "" + (res.g > 1 ? " · 공통인수 " + res.g + "를 묶은 남은 식 " + res.remExpr : "") + " · " + STEP_LABELS[l2.step - 1] + ")";
+    if (window.ToolMask) ToolMask.aria(l2Canvas, tileLabel);
+    else l2Canvas.setAttribute("aria-label", tileLabel);
     drawL2();
+    if (window.ToolMask) ToolMask.sync();
+    if (!masked) {
+      announce(expr + " = " + (f ? fullStr : (res.g > 1 ? fullStr + "까지 인수분해되고 더는 안 됩니다" : "정수 범위에서 인수분해되지 않습니다")) + ".");
+    }
   }
 
   l2Preset.addEventListener("click", function (e) {
@@ -927,15 +1037,20 @@
     var pre = L2_PRESETS[p];
     if (!pre) return;
     l2.A = pre.A; l2.B = pre.B; l2.C = pre.C;
+    sfxPlay("chime");
     updateL2();
   });
   l2ARange.addEventListener("input", function () { l2.A = parseInt(l2ARange.value, 10); updateL2(); });
   l2BRange.addEventListener("input", function () { l2.B = parseInt(l2BRange.value, 10); updateL2(); });
   l2CRange.addEventListener("input", function () { l2.C = parseInt(l2CRange.value, 10); updateL2(); });
+  l2ARange.addEventListener("change", function () { sfxPlay(l2.f ? "correct" : "click"); });
+  l2BRange.addEventListener("change", function () { sfxPlay(l2.f ? "correct" : "click"); });
+  l2CRange.addEventListener("change", function () { sfxPlay(l2.f ? "correct" : "click"); });
   l2Steps.addEventListener("click", function (e) {
     var btn = e.target.closest ? e.target.closest("button[data-step]") : null;
     if (!btn) return;
     l2.step = parseInt(btn.getAttribute("data-step"), 10) || 3;
+    sfxPlay("reveal");
     updateL2();
   });
 
@@ -947,6 +1062,8 @@
   function toggleMask() {
     masked = !masked;
     syncMask();
+    sfxPlay("reveal");
+    updateL1();
     updateL2();
   }
   l1MaskBtn.addEventListener("click", toggleMask);
@@ -958,6 +1075,7 @@
   }
   window.addEventListener("resize", function () { resizeL1(); resizeL2(); });
 
+  sfxInit();
   syncMask();
   updateL1();
   updateL2();

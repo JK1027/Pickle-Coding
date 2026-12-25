@@ -5,6 +5,77 @@
 (function () {
   "use strict";
 
+  /* ── 효과음(Web Audio API, 외부 파일 없음) · localStorage 공용 음소거 ── */
+  var SFX_KEY = "pickle-tools-sfx";
+  var sfxCtx = null;
+  function sfxEnabled() {
+    try { var v = localStorage.getItem(SFX_KEY); return !(v === "0" || v === "off" || v === "false"); }
+    catch (e) { return true; }
+  }
+  function sfxSave(on) { try { localStorage.setItem(SFX_KEY, on ? "1" : "0"); } catch (e) {} }
+  function sfxPlay(name) {
+    if (!sfxEnabled()) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!sfxCtx) sfxCtx = new AC();
+      if (sfxCtx.state === "suspended" && sfxCtx.resume) sfxCtx.resume();
+      var t0 = sfxCtx.currentTime;
+      var seq = {
+        click: [[520, 0, 0.05, 0.05]],
+        correct: [[660, 0, 0.09, 0.07], [880, 0.09, 0.14, 0.07]],
+        wrong: [[240, 0, 0.12, 0.06], [180, 0.12, 0.16, 0.06]],
+        reveal: [[480, 0, 0.08, 0.05], [640, 0.08, 0.12, 0.05]],
+        chime: [[523.25, 0, 0.14, 0.06], [659.25, 0.11, 0.14, 0.06], [783.99, 0.22, 0.24, 0.06]],
+        pop: [[700, 0, 0.06, 0.05]]
+      }[name] || [[520, 0, 0.05, 0.05]];
+      seq.forEach(function (n) {
+        var o = sfxCtx.createOscillator(), g = sfxCtx.createGain();
+        o.type = name === "wrong" ? "triangle" : "sine";
+        o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t0 + n[1]);
+        g.gain.exponentialRampToValueAtTime(n[3], t0 + n[1] + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[1] + n[2]);
+        o.connect(g); g.connect(sfxCtx.destination);
+        o.start(t0 + n[1]); o.stop(t0 + n[1] + n[2] + 0.02);
+      });
+    } catch (e) {}
+  }
+  function sfxInit() {
+    var b = document.getElementById("sfxBtn");
+    if (!b) return;
+    function paint() {
+      var on = sfxEnabled();
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.textContent = on ? "🔊 효과음 켜짐" : "🔇 효과음 꺼짐";
+      b.setAttribute("aria-label", on ? "효과음 켜짐 — 누르면 끄기" : "효과음 꺼짐 — 누르면 켜기");
+    }
+    b.addEventListener("click", function () {
+      var next = !sfxEnabled();
+      sfxSave(next);
+      paint();
+      if (next) sfxPlay("click");
+    });
+    paint();
+  }
+  var srTimer = null;
+  function announce(text) {
+    var el = document.getElementById("srLive");
+    if (!el) return;
+    clearTimeout(srTimer);
+    srTimer = setTimeout(function () { el.textContent = text; }, 650);
+  }
+  var clampTimer = null;
+  function showClamp(text) {
+    var el = document.getElementById("clampNote");
+    if (!el) return;
+    el.textContent = text;
+    el.hidden = false;
+    clearTimeout(clampTimer);
+    clampTimer = setTimeout(function () { el.hidden = true; }, 3200);
+  }
+  var lastVerdictKind = null, lastVerdictAt = 0;
+
   var $ = function (id) { return document.getElementById(id); };
   function each(list, fn) { if (list) Array.prototype.forEach.call(list, fn); }
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
@@ -346,6 +417,7 @@
     h += '<div class="f-line">편차(자료 − 평균) = ' + devTerms + " = " + ans("0 ✓") + "</div>";
     h += '<div class="f-line">분산 = (편차²의 합) ÷ n = (' + sqTerms + ") ÷ " + n + " = " + sumSqShown + " ÷ " + n + " " + varEq + " " + ans(fmt(st.variance)) + "</div>";
     h += '<div class="f-line">표준편차 = √분산 = √' + fmt(st.variance) + " " + sdEq + " " + ans(fmt(st.sd)) + "</div>";
+    h += '<div class="f-line">최빈값 규칙: 가장 많이 나타난 값(동률이면 모두) · 모든 값이 한 번씩만 나오면 없음 → 최빈값 ' + ans(st.modes.length ? st.modes.join(", ") : "없음") + "</div>";
     $("dFormula").innerHTML = h;
 
     each($("dPresets").querySelectorAll("button"), function (b) {
@@ -355,10 +427,11 @@
       ? "점이 선택됐어요 — ← → 방향키로 1칸씩 옮기거나 ‘－ 점 삭제’로 지울 수 있어요."
       : "점을 누르면 선택됩니다. 선택한 점은 방향키(← →)로도 1칸씩 옮길 수 있어요.";
     if (dCanvas) {
-      dCanvas.setAttribute("aria-label", masked
-        ? "수직선 위 자료 점 그림 (가리기 중)"
-        : "자료 " + n + "개, 평균 " + fmt(st.mean) + ", 중앙값 " + fmt(st.median) + ", 최빈값 " + (st.modes.length ? st.modes.join(", ") : "없음") + ", 분산 " + fmt(st.variance) + ", 표준편차 " + fmt(st.sd) + "를 나타낸 수직선 그림");
+      var dLabel = "자료 " + n + "개, 평균 " + fmt(st.mean) + ", 중앙값 " + fmt(st.median) + ", 최빈값 " + (st.modes.length ? st.modes.join(", ") : "없음") + ", 분산 " + fmt(st.variance) + ", 표준편차 " + fmt(st.sd) + "를 나타낸 수직선 그림";
+      if (window.ToolMask) ToolMask.aria(dCanvas, dLabel);
+      else dCanvas.setAttribute("aria-label", masked ? "수직선 위 자료 점 그림 (가리기 중)" : dLabel);
     }
+    if (!masked) announce("자료 " + n + "개, 평균 " + fmt(st.mean) + ", 중앙값 " + fmt(st.median) + ", 최빈값 " + (st.modes.length ? st.modes.join(", ") : "없음") + ", 분산 " + fmt(st.variance) + ", 표준편차 " + fmt(st.sd) + "입니다.");
   }
 
   function loadDPreset(id) {
@@ -670,9 +743,18 @@
       ? "점이 선택됐어요 — 방향키(← → ↑ ↓)로 옮기거나 Delete·‘선택한 점 삭제’로 지울 수 있어요."
       : "점을 누르면 선택됩니다. 선택한 점은 방향키(← → ↑ ↓)로 1칸씩 옮길 수 있어요.";
     if (sCanvas) {
-      sCanvas.setAttribute("aria-label", masked
-        ? "산점도 점 그림 (가리기 중)"
-        : (n ? "산점도: 점 " + n + "개, x의 평균 " + fmt(st.mx) + ", y의 평균 " + fmt(st.my) + (n >= 3 && !isNaN(st.r) ? ", " + vd.main + ", r = " + fmtR(st.r) : "") + "을 나타낸 그림" : "점이 없는 산점도 판"));
+      var sLabel = n ? "산점도: 점 " + n + "개, x의 평균 " + fmt(st.mx) + ", y의 평균 " + fmt(st.my) + (n >= 3 && !isNaN(st.r) ? ", " + vd.main + ", r = " + fmtR(st.r) : "") + "을 나타낸 그림" : "점이 없는 산점도 판";
+      if (window.ToolMask) ToolMask.aria(sCanvas, sLabel);
+      else sCanvas.setAttribute("aria-label", masked ? "산점도 점 그림 (가리기 중)" : sLabel);
+    }
+    if (!masked) {
+      var nowV = Date.now();
+      if (lastVerdictKind !== null && vd.kind !== lastVerdictKind && nowV - lastVerdictAt > 350) {
+        sfxPlay(vd.kind === "none" ? "click" : "chime");
+        lastVerdictAt = nowV;
+      }
+      lastVerdictKind = vd.kind;
+      announce("점 " + n + "개, " + vd.main + (n >= 3 && !isNaN(st.r) ? ", 상관계수 " + fmtR(st.r) : "") + "입니다.");
     }
   }
 
@@ -708,7 +790,8 @@
   var masked = false;
   function setMasked(on) {
     masked = !!on;
-    document.body.classList.toggle("masked", masked);
+    if (window.ToolMask) ToolMask.set(masked);
+    else document.body.classList.toggle("masked", masked);
     var bar = $("maskBar");
     if (bar) bar.classList.toggle("on", masked);
     each(document.querySelectorAll(".mask-toggle"), function (b) {
@@ -717,23 +800,24 @@
       if (t) b.textContent = t;
     });
     updateDotsUI(); updateScUI(); drawDots(); drawScatter();
+    if (window.ToolMask) ToolMask.sync();
   }
 
   /* ════════════════════════════════════════════════════════
      이벤트 연결
      ════════════════════════════════════════════════════════ */
   each(document.querySelectorAll(".mask-toggle"), function (b) {
-    b.addEventListener("click", function () { setMasked(!masked); });
+    b.addEventListener("click", function () { sfxPlay("reveal"); setMasked(!masked); });
   });
 
   /* 실험실 1 */
   if (dCanvas) {
     each($("dPresets").querySelectorAll("button"), function (b) {
-      b.addEventListener("click", function () { loadDPreset(b.getAttribute("data-preset")); });
+      b.addEventListener("click", function () { sfxPlay("click"); loadDPreset(b.getAttribute("data-preset")); });
     });
-    $("dAddBtn").addEventListener("click", addDPoint);
-    $("dDelBtn").addEventListener("click", removeDPoint);
-    $("dResetBtn").addEventListener("click", function () { loadDPreset(dLastPreset); });
+    $("dAddBtn").addEventListener("click", function () { sfxPlay("pop"); addDPoint(); });
+    $("dDelBtn").addEventListener("click", function () { sfxPlay("click"); removeDPoint(); });
+    $("dResetBtn").addEventListener("click", function () { sfxPlay("click"); loadDPreset(dLastPreset); });
 
     dCanvas.addEventListener("pointerdown", function (ev) {
       if (ev.pointerType === "mouse" && ev.button !== 0) return;
@@ -751,7 +835,9 @@
     dCanvas.addEventListener("pointermove", function (ev) {
       if (draggingD < 0) return;
       var p = dPos(ev), g = dotGeom();
-      var v = clamp(Math.round(g.valOf(p.x)), 0, 20);
+      var raw = Math.round(g.valOf(p.x));
+      if (raw < 0 || raw > 20) showClamp("자료 값은 0~20 범위 안으로 맞춰요.");
+      var v = clamp(raw, 0, 20);
       if (v !== dData[draggingD]) {
         dData[draggingD] = v; dPreset = null;
         updateDotsUI(); drawDots();
@@ -770,7 +856,9 @@
       var k = ev.key;
       if (k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowDown") {
         var dv = (k === "ArrowRight" || k === "ArrowUp") ? 1 : -1;
-        var nv = clamp(dData[dSelected] + dv, 0, 20);
+        var rawN = dData[dSelected] + dv;
+        if (rawN < 0 || rawN > 20) showClamp("자료 값은 0~20 범위 안으로 맞춰요.");
+        var nv = clamp(rawN, 0, 20);
         if (nv !== dData[dSelected]) { dData[dSelected] = nv; dPreset = null; updateDotsUI(); drawDots(); }
         ev.preventDefault();
       } else if (k === "Delete" || k === "Backspace") {
@@ -789,10 +877,10 @@
   /* 실험실 2 */
   if (sCanvas) {
     each($("scPresets").querySelectorAll("button"), function (b) {
-      b.addEventListener("click", function () { loadScPreset(b.getAttribute("data-preset")); });
+      b.addEventListener("click", function () { sfxPlay("click"); loadScPreset(b.getAttribute("data-preset")); });
     });
-    $("scDelSelBtn").addEventListener("click", deleteScSel);
-    $("scResetBtn").addEventListener("click", function () { loadScPreset(scLastPreset); });
+    $("scDelSelBtn").addEventListener("click", function () { sfxPlay("click"); deleteScSel(); });
+    $("scResetBtn").addEventListener("click", function () { sfxPlay("click"); loadScPreset(scLastPreset); });
 
     sCanvas.addEventListener("pointerdown", function (ev) {
       if (ev.pointerType === "mouse" && ev.button !== 0) return;
@@ -806,6 +894,7 @@
         var xv = clamp(Math.round(g.xv(p.x)), 0, 20), yv = clamp(Math.round(g.yv(p.y)), 0, 20);
         scData.push({ x: xv, y: yv });
         scSel = scData.length - 1; draggingS = scSel; scPreset = null;
+        sfxPlay("pop");
         try { sCanvas.setPointerCapture(ev.pointerId); } catch (e2) {}
         ev.preventDefault();
       } else if (!inPlot) {
@@ -842,6 +931,7 @@
       var p = sPos(ev), hit = hitPoint(p);
       if (hit >= 0) {
         scData.splice(hit, 1); scSel = -1; draggingS = -1; scPreset = null;
+        sfxPlay("click");
         updateScUI(); drawScatter(); ev.preventDefault();
       }
     });
@@ -864,6 +954,7 @@
   }
 
   /* 초기화 */
+  sfxInit();
   updateDotsUI(); updateScUI();
   resizeDot(); resizeScatter();
 })();

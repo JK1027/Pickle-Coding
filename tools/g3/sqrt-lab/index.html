@@ -60,6 +60,14 @@
   .mask-bar p b{color:#17243a}
   .mask-toggle[aria-pressed="true"]{background:#eef6ff;border-color:#b9d7f7;color:#1c63bd}
 
+  /* ── 공용: 효과음 버튼, 터치 타깃 44px, 조용한 클램프 안내 ── */
+  .sfx-btn{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #d6e5ee;background:#fff;color:#33495e;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .sfx-btn[aria-pressed="false"]{background:#f1f5f8;color:#64748b;border-color:#d6e0e8}
+  .btn-sm,.seg button,.sfx-btn,.mask-toggle{min-height:44px}
+  .control input[type="number"],.control input[type="text"],.control select{min-height:44px}
+  .control input[type="range"]{height:30px}
+  .clamp-note{font-size:11.5px;font-weight:800;color:#8a5208;margin:0 0 12px;padding:7px 12px;border-radius:11px;background:#fff7e8;border:1px solid #f6e0b5;line-height:1.45}
+
   /* ── 실험실 1: 작도 캔버스 ──────────────────────────── */
   #sqrtCanvas{display:block;width:100%;height:auto;touch-action:pan-y}
   .canvas-legend{
@@ -270,8 +278,10 @@
   <main>
     <div class="mask-bar" id="maskBar">
       <button type="button" class="btn btn-ghost btn-sm mask-toggle" id="maskBtn" aria-pressed="false">🙈 근삿값·결과 가리기</button>
-      <p>칠판에 띄우고 학생에게 먼저 물어볼 때 켜세요. <b>근삿값·근호 계산 결과·수직선의 위치 라벨</b>이 회색으로 가려지고, 정사각형 그림과 풀이 과정은 그대로 보입니다.</p>
+      <button type="button" class="sfx-btn" id="sfxBtn" aria-pressed="true">🔊 효과음 켜짐</button>
+      <p>칠판에 띄우고 학생에게 먼저 물어볼 때 켜세요. <b>근삿값·근호 계산 결과·수직선의 위치 라벨·풀이 중간의 숫자 결과</b>가 회색으로 가려지고, 정사각형 그림과 식은 그대로 보입니다.</p>
     </div>
+    <p class="clamp-note" id="clampNote" role="status" hidden></p>
 
     <!-- ══════════ 1. 정사각형 넓이와 제곱근 · 수직선 작도 ══════════ -->
     <section class="lab" aria-label="정사각형 넓이와 제곱근 수직선 작도 실험">
@@ -331,7 +341,7 @@
           </div>
           <p class="stage-note">주황색 컴퍼스 호는 중심 p에서 반지름 √S인 원의 일부를 그려, 정사각형의 꼭짓점에서 수직선 위 <b>p + √S</b>와 <b>p − √S</b>까지 내려옵니다.</p>
 
-          <div class="formula" id="sFormula" aria-live="polite"></div>
+          <div class="formula" id="sFormula" aria-live="off"></div>
 
           <div class="readout">
             <div class="stat accent"><small>한 변의 길이</small><b id="stSide" class="answer">√5 ≈ 2.2361</b></div>
@@ -387,7 +397,7 @@
             <span class="v-arrow" aria-hidden="true">→</span>
             <div class="v-result">
               <span class="v-badge simplify" id="nBadge">제곱수 꺼내기</span>
-              <b class="v-big answer" id="nResult" aria-live="polite"></b>
+              <b class="v-big answer" id="nResult" aria-live="off"></b>
               <div class="v-approx"><span class="answer" id="nApprox"></span></div>
             </div>
           </div>
@@ -499,7 +509,7 @@
             <span class="v-arrow" aria-hidden="true">→</span>
             <div class="v-result">
               <span class="v-badge rat" id="cBadge">근호 계산</span>
-              <b class="v-big answer" id="cResult" aria-live="polite"></b>
+              <b class="v-big answer" id="cResult" aria-live="off"></b>
               <div class="v-approx"><span class="answer" id="cApprox"></span></div>
             </div>
           </div>
@@ -533,7 +543,8 @@
         <li><b>제곱수 꺼내기</b>: √N에서 소인수를 <b>두 개씩 짝지으면</b> 짝 하나가 근호 밖으로 하나 나옵니다. √72 = √(2² × 3² × 2) = 6√2, √75 = 5√3.</li>
         <li><b>근호의 덧셈·뺄셈</b>은 먼저 근호를 간단히 한 뒤 <b>근호 안이 같은 것끼리</b> 계수만 계산합니다. √12 + √27 = 2√3 + 3√3 = 5√3. 근호 안이 다르면(√2 + √3) 더 이상 합칠 수 없어요.</li>
         <li><b>분모의 유리화</b>: 분모에 근호가 있으면 분모·분자에 같은 근호를 곱합니다. 6/√3 = 6√3/(√3×√3) = 6√3/3 = 2√3. 분모가 √a ± √b 꼴이면 <b>켤레(√a ∓ √b)</b>를 곱해 제곱의 차 (√a)² − (√b)² = a − b로 만듭니다. 1/(√3 − √2) = (√3 + √2)/(3 − 2) = √3 + √2.</li>
-        <li><b>결과 가리기</b>를 켜면 근삿값·근호 계산 결과·수직선의 위치 라벨이 회색으로 가려집니다. 정사각형 그림과 풀이 과정만 보여 주고 학생에게 먼저 답을 물어보세요.</li>
+        <li><b>결과 가리기</b>를 켜면 근삿값·근호 계산 결과·수직선의 위치 라벨이 회색으로 가려집니다. 정사각형 그림과 풀이 과정만 보여 주고 학생에게 먼저 답을 물어보세요. <b>예측 → 확인</b>: 결과를 예측한 뒤 가리기를 꺼서 확인해 보세요.</li>
+        <li><b>분모 0 주의</b>: 분모의 유리화에서 <b>a = b</b>이면 √a − √b = 0(또는 켤레가 0)이 되어 분모가 0이 됩니다. 이때는 계산하지 않고 안내 문구를 보여 주며, a ≠ b인 값으로 바꾸면 계산할 수 있어요.</li>
       </ul>
     </section>
 
@@ -559,8 +570,10 @@
   <span>© 2026 수학의 모험</span>
 </footer>
 
+<div id="srLive" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/mask.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

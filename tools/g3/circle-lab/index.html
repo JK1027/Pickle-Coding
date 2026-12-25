@@ -47,6 +47,12 @@
     .readout.six .span-m{grid-column:1 / -1}
   }
 
+  /* ── 공용: 효과음 버튼, 터치 타깃 44px ── */
+  .tool-quick{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+  .sfx-btn{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #d6e5ee;background:#fff;color:#33495e;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .sfx-btn[aria-pressed="false"]{background:#f1f5f8;color:#64748b;border-color:#d6e0e8}
+  .btn-sm,.seg button,.sfx-btn,.mask-btn,.mask-toggle{min-height:44px}
+
   /* ── 수업용 가리기 ──────────────────────────────────── */
   .btn.mask-btn[aria-pressed="true"]{background:#fff4e3;border-color:#f3bf74;color:#8a4a08}
   .masked .answer{
@@ -106,10 +112,13 @@
   </section>
 
   <main>
+    <div class="tool-quick">
+      <button type="button" class="sfx-btn" id="sfxBtn" aria-pressed="true">🔊 효과음 켜짐</button>
+    </div>
     <!-- ══════════════ 실험실 1. 원주각과 중심각 · 반원의 원주각 ══════════════ -->
     <section class="lab" id="lab1" aria-label="원주각과 중심각 및 반원의 원주각 실험">
       <h2 class="lab-title"><span class="num">1</span> 원주각과 중심각 · 반원의 원주각</h2>
-      <p class="lab-sub">점 A·B로 호를 정하고 점 P·Q를 원 위에서 움직여, <b>원주각 ∠APB가 중심각 ∠AOB의 절반</b>이고 점 P를 어디로 옮겨도 일정하며 <b>∠APB = ∠AQB</b>가 유지되는지 확인합니다.</p>
+      <p class="lab-sub">점 A·B로 호를 정하고 점 P·Q를 원 위 어디로든 움직여 보세요. <b>반대쪽 호</b>에 있으면 ∠APB = ½∠AOB이고, <b>호 AB 위(같은 쪽 호)</b>로 넘어가면 반대쪽 호(360° − ∠AOB)에 대한 원주각이 되어 ∠APB = ½(360° − ∠AOB)가 됩니다. P와 Q가 서로 반대쪽 호에 있으면 두 원주각의 합은 180°예요.</p>
 
       <div class="lab-grid wide-left">
         <div class="controls">
@@ -145,7 +154,7 @@
           <div class="stage">
             <canvas id="l1Canvas" width="680" height="460" role="img" aria-label="원주각과 중심각 실험 그림"></canvas>
           </div>
-          <p class="stage-note" id="l1Note">주황 호 AB에 대한 중심각 ∠AOB와 두 원주각 ∠APB·∠AQB를 비교합니다. 점 A·B로 호를 정하고, 점 P·Q를 어디로 옮겨도 원주각이 그대로인지 확인해 보세요.</p>
+          <p class="stage-note" id="l1Note">주황 호 AB에 대한 중심각 ∠AOB와 두 원주각 ∠APB·∠AQB를 비교합니다. 점 P·Q는 원 위 어디로나 옮길 수 있어요. 반대쪽 호에서는 ∠APB = ½∠AOB, 호 AB 위에서는 ∠APB = ½(360° − ∠AOB)가 됩니다.</p>
 
           <div class="readout">
             <div class="stat accent"><small>중심각 ∠AOB</small><b id="l1AOB" class="answer">120°</b></div>
@@ -153,7 +162,7 @@
             <div class="stat"><small>원주각 ∠AQB (점 Q)</small><b id="l1AQB" class="answer">60°</b></div>
             <div class="stat good"><small>관계 (같은 호 AB)</small><b id="l1Rel" class="answer" style="font-size:13px">∠APB = ∠AQB<br>= ½∠AOB</b></div>
           </div>
-          <div class="formula" id="l1Formula" aria-live="polite">∠APB = ½ × ∠AOB = ½ × 120° = 60° · 점 P·Q를 호 위 어디로 옮겨도 각도는 60° 그대로!</div>
+          <div class="formula" id="l1Formula" aria-live="off">∠APB = ½ × ∠AOB = ½ × 120° = 60° · 점 P·Q를 호 위 어디로 옮겨도 각도는 60° 그대로!</div>
         </div>
       </div>
     </section>
@@ -211,7 +220,7 @@
             <div class="stat"><small>중심거리 ON (현 CD)</small><b id="l2ON" class="answer">4.0 cm</b></div>
             <div class="stat good"><small>두 현의 길이</small><b id="l2Lens" class="answer sm">AB 8.0 cm<br>CD 6.0 cm</b></div>
           </div>
-          <div class="formula" id="l2Formula" aria-live="polite">중심 O에서 현 AB에 내린 수선의 발 M은 현의 중점 → AM = MB. AB 8.0 cm &gt; CD 6.0 cm → OM 3.0 cm &lt; ON 4.0 cm · 긴 현 AB가 중심에 더 가까워요!</div>
+          <div class="formula" id="l2Formula" aria-live="off">중심 O에서 현 AB에 내린 수선의 발 M은 현의 중점 → AM = MB. AB 8.0 cm &gt; CD 6.0 cm → OM 3.0 cm &lt; ON 4.0 cm · 긴 현 AB가 중심에 더 가까워요!</div>
         </div>
       </div>
     </section>
@@ -260,7 +269,7 @@
             <div class="stat"><small>접선 PB</small><b id="l3PB" class="answer">8.7 cm</b></div>
             <div class="stat good"><small>OP 거리 (원 중심까지)</small><b id="l3OP" class="answer">10.0 cm</b></div>
           </div>
-          <div class="formula" id="l3Formula" aria-live="polite">원 밖의 점 P에서 원에 그은 두 접선은 길이가 같아요: PA = PB = 8.7 cm · PA = √(OP² − OA²) = √(10.0² − 5.0²) ≈ 8.7 cm · ∠OAP = ∠OBP = 90°</div>
+          <div class="formula" id="l3Formula" aria-live="off">원 밖의 점 P에서 원에 그은 두 접선은 길이가 같아요: PA = PB = 8.7 cm · PA = √(OP² − OA²) = √(10.0² − 5.0²) ≈ 8.7 cm · ∠OAP = ∠OBP = 90°</div>
         </div>
       </div>
     </section>
@@ -310,8 +319,8 @@
             <div class="stat"><small>∠D (마주보는 각)</small><b id="l4D" class="answer">100°</b></div>
             <div class="stat good span-m"><small>∠B + ∠D</small><b id="l4SumBD" class="answer sm">80° + 100° = 180°</b></div>
           </div>
-          <div class="formula" id="l4Formula" aria-live="polite">마주보는 두 내각의 합은 항상 <b>180°</b>! ∠A + ∠C = 85° + 95° = 180°, ∠B + ∠D = 80° + 100° = 180°</div>
-          <div class="formula mini amber" id="l4TanFormula" aria-live="polite">접현각(접선과 현 AB가 이루는 각) = 55° · 호 AB에 대한 원주각 ∠ADB = 55° → <b>접현각 = ∠ADB</b>!</div>
+          <div class="formula" id="l4Formula" aria-live="off">마주보는 두 내각의 합은 항상 <b>180°</b>! ∠A + ∠C = 85° + 95° = 180°, ∠B + ∠D = 80° + 100° = 180°</div>
+          <div class="formula mini amber" id="l4TanFormula" aria-live="off">접현각(접선과 현 AB가 이루는 각) = 55° · 호 AB에 대한 원주각 ∠ADB = 55° → <b>접현각 = ∠ADB</b>!</div>
         </div>
       </div>
     </section>
@@ -319,15 +328,16 @@
     <section class="guide" aria-labelledby="guide-title">
       <h2 id="guide-title">🧪 탐구 포인트</h2>
       <ul>
-        <li><b>원주각 = 중심각의 절반</b>: 같은 호 AB에 대해 ∠APB = ½∠AOB입니다. 점 P를 호 위 어디로 옮겨도 ∠APB는 변하지 않아요.</li>
-        <li><b>같은 호에 대한 원주각은 모두 같다</b>: 점 P와 Q를 띄우면 ∠APB = ∠AQB가 항상 성립합니다. 두 각의 크기가 같은 이유는 둘 다 같은 중심각 ∠AOB의 절반이기 때문입니다.</li>
+        <li><b>원주각 = 중심각의 절반</b>: 점 P가 호 AB의 <b>반대쪽 호</b> 위에 있을 때 ∠APB = ½∠AOB입니다. 점 P를 반대쪽 호 위 어디로 옮겨도 ∠APB는 변하지 않아요.</li>
+        <li><b>같은 호에 대한 원주각은 모두 같다</b>: 점 P와 Q가 같은(반대쪽) 호 위에 있으면 ∠APB = ∠AQB가 항상 성립합니다. 두 각의 크기가 같은 이유는 둘 다 같은 중심각 ∠AOB의 절반이기 때문입니다.</li>
+        <li><b>호 AB 위로 넘어가면(반대 호 허용)</b>: 점 P가 호 AB 위(같은 쪽 호)에 있으면 ∠APB는 나머지 호(360° − ∠AOB)에 대한 원주각이 되어 <b>∠APB = ½(360° − ∠AOB)</b>가 됩니다. P와 Q가 서로 반대쪽 호에 있으면 두 원주각의 합은 <b>180°</b>(원에 내접하는 사각형의 성질)예요.</li>
         <li><b>반원에 대한 원주각은 직각</b>: A·B가 지름의 양 끝이면 중심각은 180°이므로 원주각은 90°가 됩니다. A·B를 지름의 양 끝으로 맞춰 직각 표시를 확인해 보세요.</li>
         <li><b>중심에서 현에 내린 수선은 그 현을 수직이등분</b>: 수선의 발 M이 현 AB의 중점이 되어 AM = MB입니다. 원의 중심 O에서 현까지 거리 OM이 짧을수록 현은 더 길어집니다.</li>
         <li><b>같은 길이의 두 현은 중심으로부터 같은 거리</b>에 있습니다. 「두 현의 길이 같게」를 눌러 두 현과 중심거리 OM = ON을 비교해 보세요.</li>
         <li><b>원 밖의 한 점 P에서 원에 그은 두 접선의 길이는 같다</b>: PA = PB이고, 접점 A·B에서의 반지름과 접선은 수직이므로 ∠OAP = ∠OBP = 90°입니다. (△OAP ≡ △OBP)</li>
         <li><b>원에 내접하는 사각형</b>은 마주보는 두 내각의 합이 항상 180°입니다: ∠A + ∠C = 180°, ∠B + ∠D = 180°.</li>
         <li><b>접현각</b>: 접선과 현 AB가 이루는 각은 그 현에 대한 원주각 ∠ADB와 같습니다. 두 각 모두 호 AB의 중심각의 절반이기 때문입니다.</li>
-        <li><b>수업용 가리기 토글</b>을 켜면 각도 호·길이 숫자·관계식 결과가 가려지고 원과 점·선만 남아, 학생에게 먼저 답을 물어볼 수 있습니다.</li>
+        <li><b>수업용 가리기 토글</b>을 켜면 각도 호·길이 숫자·관계식 결과가 가려지고 원과 점·선만 남아, 학생에게 먼저 답을 물어볼 수 있습니다. <b>예측 → 확인</b>: 가리기를 켜고 점을 옮긴 뒤 각도·길이가 어떻게 될지 먼저 예측해 보세요.</li>
       </ul>
     </section>
 
@@ -356,8 +366,10 @@
   <span>© 2026 수학의 모험</span>
 </footer>
 
+<div id="srLive" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/mask.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

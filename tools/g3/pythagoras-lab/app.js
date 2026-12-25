@@ -8,9 +8,71 @@
   var aOut = document.getElementById("aOut"), bOut = document.getElementById("bOut");
   var presets = document.getElementById("presets");
   var pythFormula = document.getElementById("pythFormula");
+  var maskBtn = document.getElementById("maskBtn");
   var stA2 = document.getElementById("stA2"), stB2 = document.getElementById("stB2"), stSum = document.getElementById("stSum"), stC2 = document.getElementById("stC2"), stC = document.getElementById("stC");
 
-  var a = 3, b = 4;
+  /* ── 효과음(Web Audio API, 외부 파일 없음) · localStorage 공용 음소거 ── */
+  var SFX_KEY = "pickle-tools-sfx";
+  var sfxCtx = null;
+  function sfxEnabled() {
+    try { var v = localStorage.getItem(SFX_KEY); return !(v === "0" || v === "off" || v === "false"); }
+    catch (e) { return true; }
+  }
+  function sfxSave(on) { try { localStorage.setItem(SFX_KEY, on ? "1" : "0"); } catch (e) {} }
+  function sfxPlay(name) {
+    if (!sfxEnabled()) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!sfxCtx) sfxCtx = new AC();
+      if (sfxCtx.state === "suspended" && sfxCtx.resume) sfxCtx.resume();
+      var t0 = sfxCtx.currentTime;
+      var seq = {
+        click: [[520, 0, 0.05, 0.05]],
+        correct: [[660, 0, 0.09, 0.07], [880, 0.09, 0.14, 0.07]],
+        wrong: [[240, 0, 0.12, 0.06], [180, 0.12, 0.16, 0.06]],
+        reveal: [[480, 0, 0.08, 0.05], [640, 0.08, 0.12, 0.05]],
+        chime: [[523.25, 0, 0.14, 0.06], [659.25, 0.11, 0.14, 0.06], [783.99, 0.22, 0.24, 0.06]],
+        pop: [[700, 0, 0.06, 0.05]]
+      }[name] || [[520, 0, 0.05, 0.05]];
+      seq.forEach(function (n) {
+        var o = sfxCtx.createOscillator(), g = sfxCtx.createGain();
+        o.type = name === "wrong" ? "triangle" : "sine";
+        o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t0 + n[1]);
+        g.gain.exponentialRampToValueAtTime(n[3], t0 + n[1] + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[1] + n[2]);
+        o.connect(g); g.connect(sfxCtx.destination);
+        o.start(t0 + n[1]); o.stop(t0 + n[1] + n[2] + 0.02);
+      });
+    } catch (e) {}
+  }
+  function sfxInit() {
+    var b = document.getElementById("sfxBtn");
+    if (!b) return;
+    function paint() {
+      var on = sfxEnabled();
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.textContent = on ? "🔊 효과음 켜짐" : "🔇 효과음 꺼짐";
+      b.setAttribute("aria-label", on ? "효과음 켜짐 — 누르면 끄기" : "효과음 꺼짐 — 누르면 켜기");
+    }
+    b.addEventListener("click", function () {
+      var next = !sfxEnabled();
+      sfxSave(next);
+      paint();
+      if (next) sfxPlay("click");
+    });
+    paint();
+  }
+  var srTimer = null;
+  function announce(text) {
+    var el = document.getElementById("srLive");
+    if (!el) return;
+    clearTimeout(srTimer);
+    srTimer = setTimeout(function () { el.textContent = text; }, 650);
+  }
+
+  var a = 3, b = 4, masked = false;
   var W = 0, H = 0, DPR = 1, unit = 20, ox = 0, oy = 0;
 
   function fmt(n) {
@@ -56,8 +118,11 @@
     } else {
       pythFormula.textContent = a + "² + " + b + "² = " + fmt(a2) + " + " + fmt(b2) + " = " + fmt(s) + "  →  c = √" + fmt(s) + " = " + se.text + " ≈ " + se.approx + "  (a² + b² = c² 성립 ✓)";
     }
-    canvas.setAttribute("aria-label", "직각변 " + fmt(a) + ", " + fmt(b) + ", 빗변 " + fmt(c) + "인 직각삼각형과 세 정사각형");
+    var label = "직각변 " + fmt(a) + ", " + fmt(b) + ", 빗변 " + fmt(c) + "인 직각삼각형과 세 정사각형";
+    if (window.ToolMask) ToolMask.aria(canvas, label);
+    else canvas.setAttribute("aria-label", label);
     draw();
+    if (!masked) announce("a " + fmt(a) + ", b " + fmt(b) + "일 때 a² + b² = " + fmt(s) + "이고 빗변 c는 " + stC.textContent + "입니다.");
   }
 
   function text(t, px, py, color, fs, weight) {
@@ -107,11 +172,17 @@
     ctx.moveTo(X(m), Y(0)); ctx.lineTo(X(m), Y(m)); ctx.lineTo(X(0), Y(m));
     ctx.strokeStyle = "#17243a"; ctx.lineWidth = 2.4; ctx.lineJoin = "round"; ctx.stroke();
 
-    /* 정사각형 넓이 라벨 */
+    /* 정사각형 넓이 라벨 (가리기 중에는 숫자 숨김) */
     var fs2 = Math.max(9, Math.min(14, unit * 0.42));
-    text("a² = " + fmt(a * a), X(a / 2), Y(-a / 2), "#0b6b60", fs2, 900);
-    text("b² = " + fmt(b * b), X(-b / 2), Y(b / 2), "#1c63bd", fs2, 900);
-    text("c² = " + fmt(a * a + b * b), X((a + b) / 2), Y((a + b) / 2), "#a4610a", fs2, 900);
+    if (!masked) {
+      text("a² = " + fmt(a * a), X(a / 2), Y(-a / 2), "#0b6b60", fs2, 900);
+      text("b² = " + fmt(b * b), X(-b / 2), Y(b / 2), "#1c63bd", fs2, 900);
+      text("c² = " + fmt(a * a + b * b), X((a + b) / 2), Y((a + b) / 2), "#a4610a", fs2, 900);
+    } else {
+      text("a²", X(a / 2), Y(-a / 2), "#0b6b60", fs2, 900);
+      text("b²", X(-b / 2), Y(b / 2), "#1c63bd", fs2, 900);
+      text("c²", X((a + b) / 2), Y((a + b) / 2), "#a4610a", fs2, 900);
+    }
 
     /* 변 이름 */
     var fs = Math.max(9.5, Math.min(13, unit * 0.38));
@@ -141,18 +212,38 @@
     draw();
   }
 
+  function applyMask() {
+    if (window.ToolMask) ToolMask.set(masked);
+    else document.body.classList.toggle("masked", masked);
+    if (maskBtn) {
+      maskBtn.setAttribute("aria-pressed", masked ? "true" : "false");
+      maskBtn.textContent = masked ? "🙉 가리기 끄기" : "🙈 넓이·빗변 가리기";
+    }
+  }
+
   legA.addEventListener("input", function () { a = parseFloat(legA.value); update(); });
   legB.addEventListener("input", function () { b = parseFloat(legB.value); update(); });
+  legA.addEventListener("change", function () { sfxPlay("click"); });
+  legB.addEventListener("change", function () { sfxPlay("click"); });
   presets.addEventListener("click", function (e) {
     var btn = e.target.closest("button[data-a]");
     if (!btn) return;
     a = parseFloat(btn.getAttribute("data-a"));
     b = parseFloat(btn.getAttribute("data-b"));
+    sfxPlay("chime");
+    update();
+  });
+  if (maskBtn) maskBtn.addEventListener("click", function () {
+    masked = !masked;
+    applyMask();
+    sfxPlay("reveal");
     update();
   });
 
   if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas.parentElement);
   window.addEventListener("resize", resize);
+  sfxInit();
+  applyMask();
   resize();
   update();
 })();

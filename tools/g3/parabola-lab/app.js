@@ -10,7 +10,69 @@
   var baseToggle = document.getElementById("baseToggle");
   var parFormula = document.getElementById("parFormula");
   var parNote = document.getElementById("parNote");
+  var maskBtn = document.getElementById("maskBtn");
   var stV = document.getElementById("stV"), stAxis = document.getElementById("stAxis"), stOpen = document.getElementById("stOpen"), stRoots = document.getElementById("stRoots"), stD = document.getElementById("stD");
+
+  /* ── 효과음(Web Audio API, 외부 파일 없음) · localStorage 공용 음소거 ── */
+  var SFX_KEY = "pickle-tools-sfx";
+  var sfxCtx = null;
+  function sfxEnabled() {
+    try { var v = localStorage.getItem(SFX_KEY); return !(v === "0" || v === "off" || v === "false"); }
+    catch (e) { return true; }
+  }
+  function sfxSave(on) { try { localStorage.setItem(SFX_KEY, on ? "1" : "0"); } catch (e) {} }
+  function sfxPlay(name) {
+    if (!sfxEnabled()) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!sfxCtx) sfxCtx = new AC();
+      if (sfxCtx.state === "suspended" && sfxCtx.resume) sfxCtx.resume();
+      var t0 = sfxCtx.currentTime;
+      var seq = {
+        click: [[520, 0, 0.05, 0.05]],
+        correct: [[660, 0, 0.09, 0.07], [880, 0.09, 0.14, 0.07]],
+        wrong: [[240, 0, 0.12, 0.06], [180, 0.12, 0.16, 0.06]],
+        reveal: [[480, 0, 0.08, 0.05], [640, 0.08, 0.12, 0.05]],
+        chime: [[523.25, 0, 0.14, 0.06], [659.25, 0.11, 0.14, 0.06], [783.99, 0.22, 0.24, 0.06]],
+        pop: [[700, 0, 0.06, 0.05]]
+      }[name] || [[520, 0, 0.05, 0.05]];
+      seq.forEach(function (n) {
+        var o = sfxCtx.createOscillator(), g = sfxCtx.createGain();
+        o.type = name === "wrong" ? "triangle" : "sine";
+        o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t0 + n[1]);
+        g.gain.exponentialRampToValueAtTime(n[3], t0 + n[1] + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[1] + n[2]);
+        o.connect(g); g.connect(sfxCtx.destination);
+        o.start(t0 + n[1]); o.stop(t0 + n[1] + n[2] + 0.02);
+      });
+    } catch (e) {}
+  }
+  function sfxInit() {
+    var b = document.getElementById("sfxBtn");
+    if (!b) return;
+    function paint() {
+      var on = sfxEnabled();
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.textContent = on ? "🔊 효과음 켜짐" : "🔇 효과음 꺼짐";
+      b.setAttribute("aria-label", on ? "효과음 켜짐 — 누르면 끄기" : "효과음 꺼짐 — 누르면 켜기");
+    }
+    b.addEventListener("click", function () {
+      var next = !sfxEnabled();
+      sfxSave(next);
+      paint();
+      if (next) sfxPlay("click");
+    });
+    paint();
+  }
+  var srTimer = null;
+  function announce(text) {
+    var el = document.getElementById("srLive");
+    if (!el) return;
+    clearTimeout(srTimer);
+    srTimer = setTimeout(function () { el.textContent = text; }, 650);
+  }
 
   var PRESETS = [
     { a: 1, p: 1, q: -4 },
@@ -20,7 +82,7 @@
     { a: 1, p: 0, q: 0 },
     { a: -0.5, p: 2, q: -3 }
   ];
-  var a = 1, p = 1, q = -4, showBase = false;
+  var a = 1, p = 1, q = -4, showBase = false, masked = false;
   var W = 0, H = 0, DPR = 1, unit = 20, xHalf = 10;
 
   function fmt(n) {
@@ -51,7 +113,7 @@
     return s;
   }
   function rootsInfo() {
-    if (a === 0) return { n: 0, rs: [], linear: true };
+    if (a === 0) return { n: 0, rs: [], constant: true };
     var val = -q / a;
     if (val > 1e-9) {
       var r = Math.sqrt(val);
@@ -64,6 +126,7 @@
   function Y(y) { return H / 2 - y * unit; }
 
   function update() {
+    var m = masked;
     aOut.textContent = fmt(a); pOut.textContent = fmt(p); qOut.textContent = fmt(q);
     aRange.value = a; pRange.value = p; qRange.value = q;
 
@@ -72,38 +135,52 @@
     var ri = rootsInfo();
 
     if (a === 0) {
-      parFormula.textContent = "y = " + fmt(q) + " — a = 0이면 이차항이 사라져 직선(수평선)이 됩니다.";
+      parFormula.textContent = "y = " + fmt(q) + " — a = 0이면 x²항이 사라져 상수함수(수평선) y = " + fmt(q) + "가 됩니다. 이차함수도 일차함수도 아니에요.";
     } else {
       parFormula.textContent = "y = " + vertexForm() + "  =  " + poly([[a, "x²"], [b, "x"], [c, ""]]) + "  (일반형)";
     }
 
-    stV.textContent = "(" + fmt(p) + ", " + fmt(q) + ")";
-    stAxis.textContent = "x = " + fmt(p);
-    if (a > 0) stOpen.textContent = "아래로 볼록 · 최솟값 " + fmt(q);
-    else if (a < 0) stOpen.textContent = "위로 볼록 · 최댓값 " + fmt(q);
-    else stOpen.textContent = "직선 (이차함수 아님)";
-
     if (a === 0) {
-      stRoots.textContent = "없음 (직선)";
-    } else if (ri.n === 2) {
-      stRoots.textContent = fmt(ri.rs[0]) + ", " + fmt(ri.rs[1]);
-    } else if (ri.n === 1) {
-      stRoots.textContent = fmt(ri.rs[0]) + " (중근)";
+      stV.textContent = "— (꼭짓점 없음)";
+      stAxis.textContent = "— (대칭축 없음)";
+      stOpen.textContent = "상수함수 (이차함수 아님)";
+      stRoots.textContent = (Math.abs(q) < 1e-9) ? "모든 실수 (x축과 일치)" : "없음 (상수함수 y = " + fmt(q) + ")";
+      stD.textContent = "— (이차함수 아님)";
     } else {
-      stRoots.textContent = "없음 (D < 0)";
+      stV.textContent = "(" + fmt(p) + ", " + fmt(q) + ")";
+      stAxis.textContent = "x = " + fmt(p);
+      if (a > 0) stOpen.textContent = "아래로 볼록 · 최솟값 " + fmt(q);
+      else stOpen.textContent = "위로 볼록 · 최댓값 " + fmt(q);
+      if (ri.n === 2) {
+        stRoots.textContent = fmt(ri.rs[0]) + ", " + fmt(ri.rs[1]);
+      } else if (ri.n === 1) {
+        stRoots.textContent = fmt(ri.rs[0]) + " (중근)";
+      } else {
+        stRoots.textContent = "없음 (D < 0)";
+      }
+      stD.textContent = fmt(D);
     }
-    stD.textContent = fmt(D);
 
     if (a === 0) {
       parNote.hidden = false;
-      parNote.textContent = "a = 0이면 이차함수가 아니게 됩니다. 슬라이더로 a를 0이 아닌 값으로 바꿔 포물선을 확인해 보세요.";
+      parNote.textContent = "a = 0이면 x²항이 사라져 y = " + fmt(q) + "인 상수함수(수평선)가 됩니다. 이차함수도 일차함수도 아니에요. 슬라이더로 a를 0이 아닌 값으로 바꾸면 포물선을 볼 수 있어요.";
     } else {
       parNote.hidden = false;
       parNote.textContent = "기본형 y = " + (a === 1 ? "" : (a === -1 ? "-" : fmt(a))) + "x²을 x축의 방향으로 " + fmt(p) +
         "만큼, y축의 방향으로 " + fmt(q) + "만큼 평행이동한 그래프입니다. (꼭짓점 (" + fmt(p) + ", " + fmt(q) + "))";
     }
-    canvas.setAttribute("aria-label", "이차함수 y = " + vertexForm() + "의 포물선 그래프");
+
+    var label = (a === 0)
+      ? "상수함수 y = " + fmt(q) + "의 수평선 그래프" + (Math.abs(q) < 1e-9 ? " (x축과 일치)" : "")
+      : "이차함수 y = " + vertexForm() + "의 포물선 그래프";
+    if (window.ToolMask) ToolMask.aria(canvas, label);
+    else canvas.setAttribute("aria-label", label);
+
     draw(ri);
+    if (!m) {
+      if (a === 0) announce("a가 0이라 y는 " + fmt(q) + "인 상수함수입니다. 이차함수가 아니에요.");
+      else announce("a " + fmt(a) + ", p " + fmt(p) + ", q " + fmt(q) + "일 때 꼭짓점 (" + fmt(p) + ", " + fmt(q) + "), x절편 " + stRoots.textContent + ", 판별식 " + fmt(D) + "입니다.");
+    }
   }
 
   function drawGrid() {
@@ -178,27 +255,33 @@
 
   function draw(ri) {
     if (!W || !H) return;
+    var m = masked;
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = "#fbfdff"; ctx.fillRect(0, 0, W, H);
     unit = H / 20;
     xHalf = W / (2 * unit);
     drawGrid();
 
-    /* 대칭축 */
-    var ax = X(p);
-    if (ax >= 0 && ax <= W) {
-      ctx.save();
-      ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
-      ctx.strokeStyle = "rgba(122,92,240,.6)"; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
-      ctx.beginPath(); ctx.moveTo(ax, 0); ctx.lineTo(ax, H); ctx.stroke();
-      ctx.restore();
-      txt("x = " + fmt(p), Math.min(W - 46, ax + 7), 15, "#5b3fd0", "left");
+    /* 대칭축 (a ≠ 0일 때만 의미 있음) */
+    if (a !== 0) {
+      var ax = X(p);
+      if (ax >= 0 && ax <= W) {
+        ctx.save();
+        ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
+        ctx.strokeStyle = "rgba(122,92,240,.6)"; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
+        ctx.beginPath(); ctx.moveTo(ax, 0); ctx.lineTo(ax, H); ctx.stroke();
+        ctx.restore();
+        if (!m) txt("x = " + fmt(p), Math.min(W - 46, ax + 7), 15, "#5b3fd0", "left");
+      }
     }
 
-    /* 기본형 비교 */
-    if (showBase) drawCurve(a, 0, 0, "#9fb0c2", 2.6, [8, 6]);
-    /* 포물선 */
-    if (a !== 0) drawCurve(a, p, q, "#0b8a7a", 3.8, []);
+    /* 기본형 비교 (a ≠ 0일 때) */
+    if (showBase && a !== 0) drawCurve(a, 0, 0, "#9fb0c2", 2.6, [8, 6]);
+    /* 포물선 (a = 0이면 y = q 수평선) */
+    if (a === 0) drawCurve(0, p, q, "#0b8a7a", 3.8, []);
+    else drawCurve(a, p, q, "#0b8a7a", 3.8, []);
+
+    if (m) return; /* 가리기 중에는 꼭짓점·x절편·라벨 같은 답을 그리지 않음 */
 
     /* x절편 */
     if (a !== 0) {
@@ -212,13 +295,15 @@
       });
     }
     /* 꼭짓점 */
-    var vx = X(p), vy = Y(q);
-    if (vx >= 6 && vx <= W - 6 && vy >= 6 && vy <= H - 6) {
-      ctx.beginPath(); ctx.arc(vx, vy, 8, 0, Math.PI * 2);
-      ctx.fillStyle = "#f59f00"; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
-      var label = "(" + fmt(p) + ", " + fmt(q) + ")";
-      if (vx > W - 95) txt(label, vx - 12, vy + (q >= 0 ? 18 : -16), "#a4610a", "right");
-      else txt(label, vx + 12, vy + (q >= 0 ? 18 : -16), "#a4610a", "left");
+    if (a !== 0) {
+      var vx = X(p), vy = Y(q);
+      if (vx >= 6 && vx <= W - 6 && vy >= 6 && vy <= H - 6) {
+        ctx.beginPath(); ctx.arc(vx, vy, 8, 0, Math.PI * 2);
+        ctx.fillStyle = "#f59f00"; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
+        var label = "(" + fmt(p) + ", " + fmt(q) + ")";
+        if (vx > W - 95) txt(label, vx - 12, vy + (q >= 0 ? 18 : -16), "#a4610a", "right");
+        else txt(label, vx + 12, vy + (q >= 0 ? 18 : -16), "#a4610a", "left");
+      }
     }
   }
 
@@ -237,23 +322,45 @@
     draw(rootsInfo());
   }
 
+  function applyMask() {
+    if (window.ToolMask) ToolMask.set(masked);
+    else document.body.classList.toggle("masked", masked);
+    if (maskBtn) {
+      maskBtn.setAttribute("aria-pressed", masked ? "true" : "false");
+      maskBtn.textContent = masked ? "🙉 가리기 끄기" : "🙈 식·좌푯값 가리기";
+    }
+  }
+
   aRange.addEventListener("input", function () { a = parseFloat(aRange.value); update(); });
   pRange.addEventListener("input", function () { p = parseFloat(pRange.value); update(); });
   qRange.addEventListener("input", function () { q = parseFloat(qRange.value); update(); });
+  aRange.addEventListener("change", function () { sfxPlay("click"); });
+  pRange.addEventListener("change", function () { sfxPlay("click"); });
+  qRange.addEventListener("change", function () { sfxPlay("click"); });
   baseToggle.addEventListener("click", function () {
     showBase = !showBase;
     baseToggle.setAttribute("aria-pressed", showBase ? "true" : "false");
     baseToggle.textContent = showBase ? "기본형 비교 숨기기" : "기본형 y = ax² 보기 (회색 점선)";
+    sfxPlay("click");
     draw(rootsInfo());
   });
   parPreset.addEventListener("change", function () {
     var pr = PRESETS[parseInt(parPreset.value, 10)] || PRESETS[0];
     a = pr.a; p = pr.p; q = pr.q;
+    sfxPlay("reveal");
+    update();
+  });
+  if (maskBtn) maskBtn.addEventListener("click", function () {
+    masked = !masked;
+    applyMask();
+    sfxPlay("reveal");
     update();
   });
 
   if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas.parentElement);
   window.addEventListener("resize", resize);
+  sfxInit();
+  applyMask();
   resize();
   update();
 })();

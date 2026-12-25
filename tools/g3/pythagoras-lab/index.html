@@ -11,6 +11,17 @@
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../css/tools.css">
+<style>
+  /* ── 공용: 효과음·가리기 빠른 버튼, 터치 타깃 44px ── */
+  .tool-quick{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+  .sfx-btn,.quick-mask{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #d6e5ee;background:#fff;color:#33495e;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .sfx-btn[aria-pressed="false"]{background:#f1f5f8;color:#64748b;border-color:#d6e0e8}
+  .quick-mask[aria-pressed="true"]{background:#fff4e3;border-color:#f3bf74;color:#8a4a08}
+  .btn-sm,.seg button,.sfx-btn,.quick-mask,.mask-btn,.mask-toggle{min-height:44px}
+  .control input[type="number"],.control input[type="text"],.control select{min-height:44px}
+  .control input[type="range"]{height:30px}
+  body.masked #pythFormula{visibility:hidden}
+</style>
 </head>
 <body data-tool="pythagoras-lab">
 
@@ -44,6 +55,10 @@
   </section>
 
   <main>
+    <div class="tool-quick">
+      <button type="button" class="quick-mask" id="maskBtn" aria-pressed="false">🙈 넓이·빗변 가리기</button>
+      <button type="button" class="sfx-btn" id="sfxBtn" aria-pressed="true">🔊 효과음 켜짐</button>
+    </div>
     <section class="lab" aria-label="피타고라스 정리 실험">
       <h2 class="lab-title"><span class="num">1</span> 두 직각변 a, b 바꾸기</h2>
       <p class="lab-sub">a²(초록 정사각형)과 b²(파랑 정사각형)의 넓이를 합하면 c²(주황 정사각형)의 넓이와 같아집니다.</p>
@@ -75,13 +90,13 @@
             <canvas id="pythCanvas" width="640" height="460" role="img" aria-label="직각삼각형과 각 변 위의 정사각형"></canvas>
           </div>
           <p class="stage-note">초록 정사각형 = a², 파랑 정사각형 = b², 주황 정사각형 = c². 빗변 c는 직각과 마주 보는 변입니다.</p>
-          <div class="formula" id="pythFormula" aria-live="polite"></div>
+          <div class="formula" id="pythFormula" aria-live="off"></div>
           <div class="readout">
-            <div class="stat"><small>a²</small><b id="stA2">9</b></div>
-            <div class="stat"><small>b²</small><b id="stB2">16</b></div>
-            <div class="stat accent"><small>a² + b²</small><b id="stSum">25</b></div>
-            <div class="stat good"><small>c²</small><b id="stC2">25</b></div>
-            <div class="stat"><small>빗변 c</small><b id="stC">5</b></div>
+            <div class="stat"><small>a²</small><b id="stA2" class="answer">9</b></div>
+            <div class="stat"><small>b²</small><b id="stB2" class="answer">16</b></div>
+            <div class="stat accent"><small>a² + b²</small><b id="stSum" class="answer">25</b></div>
+            <div class="stat good"><small>c²</small><b id="stC2" class="answer">25</b></div>
+            <div class="stat"><small>빗변 c</small><b id="stC" class="answer">5</b></div>
           </div>
         </div>
       </div>
@@ -95,6 +110,7 @@
         <li><b>빗변</b>은 항상 직각과 마주 보는 가장 긴 변입니다. c = √(a² + b²)로 계산합니다.</li>
         <li>세 변이 모두 자연수인 (a, b, c)를 <b>피타고라스 수</b>라고 합니다. (3, 4, 5), (5, 12, 13), (6, 8, 10), (8, 15, 17) …</li>
         <li>a = b이면 직각이등변삼각형이 되어 c = a√2가 됩니다. a = 1, b = 1을 넣어 √2 ≈ 1.414를 확인해 보세요.</li>
+        <li><b>예측 → 확인</b>: 🙈 가리기를 켜고 a, b를 바꿀 때 a² + b²와 c가 무엇이 될지 먼저 예측한 뒤, 가리기를 꺼서 확인해 보세요.</li>
       </ul>
     </section>
 
@@ -113,8 +129,10 @@
   <span>© 2026 수학의 모험</span>
 </footer>
 
+<div id="srLive" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/mask.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

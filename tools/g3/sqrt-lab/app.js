@@ -2,6 +2,76 @@
 (function () {
   "use strict";
 
+  /* ── 효과음(Web Audio API, 외부 파일 없음) · localStorage 공용 음소거 ── */
+  var SFX_KEY = "pickle-tools-sfx";
+  var sfxCtx = null;
+  function sfxEnabled() {
+    try { var v = localStorage.getItem(SFX_KEY); return !(v === "0" || v === "off" || v === "false"); }
+    catch (e) { return true; }
+  }
+  function sfxSave(on) { try { localStorage.setItem(SFX_KEY, on ? "1" : "0"); } catch (e) {} }
+  function sfxPlay(name) {
+    if (!sfxEnabled()) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!sfxCtx) sfxCtx = new AC();
+      if (sfxCtx.state === "suspended" && sfxCtx.resume) sfxCtx.resume();
+      var t0 = sfxCtx.currentTime;
+      var seq = {
+        click: [[520, 0, 0.05, 0.05]],
+        correct: [[660, 0, 0.09, 0.07], [880, 0.09, 0.14, 0.07]],
+        wrong: [[240, 0, 0.12, 0.06], [180, 0.12, 0.16, 0.06]],
+        reveal: [[480, 0, 0.08, 0.05], [640, 0.08, 0.12, 0.05]],
+        chime: [[523.25, 0, 0.14, 0.06], [659.25, 0.11, 0.14, 0.06], [783.99, 0.22, 0.24, 0.06]],
+        pop: [[700, 0, 0.06, 0.05]]
+      }[name] || [[520, 0, 0.05, 0.05]];
+      seq.forEach(function (n) {
+        var o = sfxCtx.createOscillator(), g = sfxCtx.createGain();
+        o.type = name === "wrong" ? "triangle" : "sine";
+        o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t0 + n[1]);
+        g.gain.exponentialRampToValueAtTime(n[3], t0 + n[1] + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[1] + n[2]);
+        o.connect(g); g.connect(sfxCtx.destination);
+        o.start(t0 + n[1]); o.stop(t0 + n[1] + n[2] + 0.02);
+      });
+    } catch (e) {}
+  }
+  function sfxInit() {
+    var b = document.getElementById("sfxBtn");
+    if (!b) return;
+    function paint() {
+      var on = sfxEnabled();
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.textContent = on ? "🔊 효과음 켜짐" : "🔇 효과음 꺼짐";
+      b.setAttribute("aria-label", on ? "효과음 켜짐 — 누르면 끄기" : "효과음 꺼짐 — 누르면 켜기");
+    }
+    b.addEventListener("click", function () {
+      var next = !sfxEnabled();
+      sfxSave(next);
+      paint();
+      if (next) sfxPlay("click");
+    });
+    paint();
+  }
+  var srTimer = null;
+  function announce(text) {
+    var el = document.getElementById("srLive");
+    if (!el) return;
+    clearTimeout(srTimer);
+    srTimer = setTimeout(function () { el.textContent = text; }, 650);
+  }
+  var clampTimer = null;
+  function showClamp(text) {
+    var el = document.getElementById("clampNote");
+    if (!el) return;
+    el.textContent = text;
+    el.hidden = false;
+    clearTimeout(clampTimer);
+    clampTimer = setTimeout(function () { el.hidden = true; }, 3600);
+  }
+
   /* ════════════════════════════════════════════════════════
      공통 도우미
      ════════════════════════════════════════════════════════ */
@@ -120,9 +190,9 @@
       if (v >= min && v <= max) onChange(v);
     });
     el.addEventListener("change", function () {
-      var v = parseInt(el.value, 10);
-      if (isNaN(v)) v = min;
-      v = clamp(v, min, max);
+      var raw = parseInt(el.value, 10);
+      var v = isNaN(raw) ? min : clamp(raw, min, max);
+      if (isNaN(raw) || raw !== v) showClamp("입력 범위는 " + min + "~" + max + "예요. " + v + "으로 맞췄어요.");
       el.value = String(v);
       onChange(v);
     });
@@ -137,7 +207,8 @@
 
   function setMasked(on) {
     masked = !!on;
-    document.body.classList.toggle("masked", masked);
+    if (window.ToolMask) ToolMask.set(masked);
+    else document.body.classList.toggle("masked", masked);
     each(maskToggles, function (b) {
       b.setAttribute("aria-pressed", masked ? "true" : "false");
       b.textContent = masked ? "🙉 가리기 해제" : b.getAttribute("data-off");
@@ -145,9 +216,10 @@
     var bar = $("maskBar");
     if (bar) bar.classList.toggle("on", masked);
     drawLab1();
+    if (window.ToolMask) ToolMask.sync();
   }
   each(maskToggles, function (b) {
-    b.addEventListener("click", function () { setMasked(!masked); });
+    b.addEventListener("click", function () { sfxPlay("reveal"); setMasked(!masked); });
   });
 
   /* ════════════════════════════════════════════════════════
@@ -599,10 +671,13 @@
     note.hidden = false;
 
     if (canvas) {
-      canvas.setAttribute("aria-label",
-        "넓이 " + S + "인 정사각형의 한 변 √" + S + "을 컴퍼스로 수직선에 옮겨 " +
-        posText(1) + rel + niceVal(plus) + "와 " + posText(-1) + rel + niceVal(minus) + "를 표시한 그림");
+      var cLabel = "넓이 " + S + "인 정사각형의 한 변 √" + S + "을 컴퍼스로 수직선에 옮겨 " +
+        posText(1) + rel + niceVal(plus) + "와 " + posText(-1) + rel + niceVal(minus) + "를 표시한 그림";
+      if (window.ToolMask) ToolMask.aria(canvas, cLabel);
+      else canvas.setAttribute("aria-label", cLabel);
     }
+    if (window.ToolMask) ToolMask.sync();
+    if (!masked) announce("넓이 " + S + "일 때 한 변은 " + stSide.textContent + ", " + stBetween.textContent + "입니다.");
   }
 
   function setS(v) {
@@ -616,7 +691,7 @@
     wireInt($("sInput"), 1, 25, function (v) { setS(v); });
     if ($("sRange")) $("sRange").addEventListener("input", function () { setS(parseFloat($("sRange").value)); });
     each($("sPresets") && $("sPresets").querySelectorAll("button"), function (b) {
-      b.addEventListener("click", function () { setS(parseInt(b.getAttribute("data-s"), 10)); });
+      b.addEventListener("click", function () { sfxPlay("reveal"); setS(parseInt(b.getAttribute("data-s"), 10)); });
     });
     if ($("pRange")) $("pRange").addEventListener("input", function () {
       pRef = parseFloat($("pRange").value);
@@ -625,7 +700,7 @@
       updateLab1();
       drawLab1();
     });
-    if ($("replayBtn")) $("replayBtn").addEventListener("click", function () { startAnim(); });
+    if ($("replayBtn")) $("replayBtn").addEventListener("click", function () { sfxPlay("click"); startAnim(); });
     if (window.ResizeObserver) new ResizeObserver(resizeCanvas).observe(canvas.parentElement);
     window.addEventListener("resize", resizeCanvas);
   }
@@ -767,12 +842,14 @@
         round4(side) + "…</span>";
     }
     note.hidden = false;
+    if (window.ToolMask) ToolMask.sync();
+    if (!masked) announce("근호 " + Nval + "은 " + (isPerfect ? a + "이고 완전제곱수입니다" : (isSimple ? "이미 가장 간단한 근호입니다" : a + "루트 " + b + "꼴로 간단히 됩니다")) + ".");
   }
 
   function setN(v) { Nval = clamp(Math.round(v), 2, 999); updateLab2(); }
   wireInt($("nInput"), 2, 999, function (v) { setN(v); });
   each($("nPresets") && $("nPresets").querySelectorAll("button"), function (b) {
-    b.addEventListener("click", function () { setN(parseInt(b.getAttribute("data-n"), 10)); });
+    b.addEventListener("click", function () { sfxPlay("reveal"); setN(parseInt(b.getAttribute("data-n"), 10)); });
   });
 
   /* ════════════════════════════════════════════════════════
@@ -838,6 +915,7 @@
       b.addEventListener("click", function () {
         var p = ADD_PRESETS[parseInt(b.getAttribute("data-idx"), 10)];
         addState = { k1: p.k1, b1: p.b1, k2: p.k2, b2: p.b2, op: p.op };
+        sfxPlay("reveal");
         syncAddInputs();
         updateAdd();
       });
@@ -856,6 +934,7 @@
         var p = list[parseInt(b.getAttribute("data-idx"), 10)];
         if (p.kind === "mono") monoState = { c: p.c, a: p.a, b: p.b };
         else binState = { k: p.k, a: p.a, s: p.s, b: p.b };
+        sfxPlay("reveal");
         syncRatInputs();
         updateRat();
       });
@@ -979,6 +1058,8 @@
     $("cNote").innerHTML = "근호의 덧셈·뺄셈: <b>먼저 근호를 간단히</b> → 근호 안이 같은 항끼리 <b>계수만 계산</b>. " +
       (same ? "여기서는 근호 안이 모두 " + r1 + "예요." : "여기서는 근호 안이 " + r1 + "과 " + r2 + "로 달라 더 이상 합칠 수 없어요.");
     $("cNote").hidden = false;
+    if (window.ToolMask) ToolMask.sync();
+    if (!masked) announce("근호 계산 결과는 " + (finalTerms.length ? $("cResult").textContent : "0") + "입니다.");
   }
 
   /* ── 분모의 유리화: c / (a√b) ── */
@@ -1050,6 +1131,8 @@
     $("cNote").innerHTML = "<b>분모의 유리화</b>: 분모에 √" + b + "가 있으면 분모·분자에 같은 √" + b +
       "를 곱해 분모를 정수 " + b + "로 만들어요. 곱한 뒤에는 근호를 간단히 하고 약분합니다.";
     $("cNote").hidden = false;
+    if (window.ToolMask) ToolMask.sync();
+    if (!masked) announce("분모의 유리화 결과는 " + $("cResult").textContent + "입니다.");
   }
 
   /* ── 분모의 유리화: k / (√a ± √b) ── */
@@ -1058,6 +1141,32 @@
     var k = st.k, a = st.a, b = st.b, s = st.s;
     var denExpr = binDenHtml(st);
     var conjExpr = sqrtHtml(a) + " " + (s > 0 ? "−" : "+") + " " + sqrtHtml(b);
+
+    $("ratOut").innerHTML = binProblemHtml(st);
+    $("cProblem").innerHTML = binProblemHtml(st);
+    syncRatPresetPressed();
+
+    /* ── 분모 0 차단: a = b이면 √a − √b = 0 또는 켤레가 0이 되어 분모가 0 ── */
+    if (a === b) {
+      $("ct1").textContent = "분모가 0이 되는 입력";
+      $("cs1").innerHTML = '<div class="eq-line big"><span class="answer">계산할 수 없음</span></div>' +
+        '<p class="step-note warn">√' + a + "과 √" + b + "가 같아서 분모의 차 √" + a + " − √" + b + " = 0(또는 켤레가 0)이 됩니다.</p>";
+      $("ct2").textContent = "왜 안 되나요?";
+      $("cs2").innerHTML = '<div class="eq-lines"><div class="eq-line">(√' + a + " + √" + b + ")(√" + a + " − √" + b + ") = (√" + a + ")² − (√" + b + ")² = " + a + " − " + b + ' = <span class="answer">0</span></div></div>' +
+        '<p class="step-note warn">분모가 0이면 0으로 나누는 것이라 계산할 수 없어요. (NaN이나 무한대를 답으로 보여 주지 않습니다.)</p>';
+      $("ct3").textContent = "해결 방법";
+      $("cs3").innerHTML = '<p class="step-note">a와 b를 <b>서로 다른 수</b>로 바꾸세요. 예를 들어 √3 − √2는 a = 3, b = 2로 다릅니다. a ≠ b이면 (√a)² − (√b)² = a − b ≠ 0이라 분모를 유리화할 수 있어요.</p>';
+      $("cBadge").className = "v-badge plain";
+      $("cBadge").textContent = "분모 0 · 계산 불가";
+      $("cResult").innerHTML = "—";
+      $("cApprox").textContent = "분모가 0이면 계산할 수 없어요. a ≠ b로 바꿔 주세요.";
+      $("cNote").innerHTML = "<b>분모 0 안내</b>: 분모 √a ± √b에서 a = b이면 √a − √b = 0이거나 켤레가 0이 되어 분모가 0이 됩니다. a ≠ b인 값으로 바꿔 주세요.";
+      $("cNote").hidden = false;
+      if (window.ToolMask) ToolMask.sync();
+      announce("a와 b가 같아 분모가 0이 됩니다. 계산할 수 없어요. a와 b를 서로 다른 수로 바꿔 주세요.");
+      return;
+    }
+
     var d0 = a - b;
     var flip = d0 < 0;
     var d = Math.abs(d0);
@@ -1138,6 +1247,8 @@
     $("cNote").innerHTML = "<b>분모의 유리화</b>: 분모가 √a ± √b 꼴이면 켤레 √a ∓ √b를 분모·분자에 곱해 (√a)² − (√b)² = a − b로 만들어요. " +
       "분자는 분배한 뒤 근호 안이 같으면 합치고 약분합니다.";
     $("cNote").hidden = false;
+    if (window.ToolMask) ToolMask.sync();
+    if (!masked) announce("분모의 유리화 결과는 " + $("cResult").textContent + "입니다.");
   }
 
   function updateRat() {
@@ -1154,6 +1265,7 @@
     if (!$("calcMode")) return;
     each($("calcMode").querySelectorAll("button"), function (b) {
       b.addEventListener("click", function () {
+        sfxPlay("click");
         calcMode = b.getAttribute("data-mode");
         each($("calcMode").querySelectorAll("button"), function (x) {
           x.setAttribute("aria-pressed", x === b ? "true" : "false");
@@ -1175,6 +1287,7 @@
     wireInt($("b2"), 2, 99, function (v) { addState.b2 = v; updateAdd(); });
     each($("addOp") && $("addOp").querySelectorAll("button"), function (b) {
       b.addEventListener("click", function () {
+        sfxPlay("click");
         addState.op = b.getAttribute("data-op");
         syncAddInputs();
         updateAdd();
@@ -1183,6 +1296,7 @@
 
     each($("ratType") && $("ratType").querySelectorAll("button"), function (b) {
       b.addEventListener("click", function () {
+        sfxPlay("click");
         ratType = b.getAttribute("data-type");
         each($("ratType").querySelectorAll("button"), function (x) {
           x.setAttribute("aria-pressed", x === b ? "true" : "false");
@@ -1204,6 +1318,7 @@
     wireInt($("bbIn"), 2, 30, function (v) { binState.b = v; updateRat(); });
     each($("binSign") && $("binSign").querySelectorAll("button"), function (b) {
       b.addEventListener("click", function () {
+        sfxPlay("click");
         binState.s = parseInt(b.getAttribute("data-sign"), 10);
         syncRatInputs();
         updateRat();
@@ -1214,6 +1329,10 @@
   /* ════════════════════════════════════════════════════════
      시작
      ════════════════════════════════════════════════════════ */
+  sfxInit();
+  each(document.querySelectorAll('input[type="range"], input[type="number"]'), function (el) {
+    el.addEventListener("change", function () { sfxPlay("click"); });
+  });
   if (canvas) {
     resizeCanvas();
     updateLab1();

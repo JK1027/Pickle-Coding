@@ -2,6 +2,67 @@
 (function () {
   "use strict";
 
+  /* ── 효과음(Web Audio API, 외부 파일 없음) · localStorage 공용 음소거 ── */
+  var SFX_KEY = "pickle-tools-sfx";
+  var sfxCtx = null;
+  function sfxEnabled() {
+    try { var v = localStorage.getItem(SFX_KEY); return !(v === "0" || v === "off" || v === "false"); }
+    catch (e) { return true; }
+  }
+  function sfxSave(on) { try { localStorage.setItem(SFX_KEY, on ? "1" : "0"); } catch (e) {} }
+  function sfxPlay(name) {
+    if (!sfxEnabled()) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!sfxCtx) sfxCtx = new AC();
+      if (sfxCtx.state === "suspended" && sfxCtx.resume) sfxCtx.resume();
+      var t0 = sfxCtx.currentTime;
+      var seq = {
+        click: [[520, 0, 0.05, 0.05]],
+        correct: [[660, 0, 0.09, 0.07], [880, 0.09, 0.14, 0.07]],
+        wrong: [[240, 0, 0.12, 0.06], [180, 0.12, 0.16, 0.06]],
+        reveal: [[480, 0, 0.08, 0.05], [640, 0.08, 0.12, 0.05]],
+        chime: [[523.25, 0, 0.14, 0.06], [659.25, 0.11, 0.14, 0.06], [783.99, 0.22, 0.24, 0.06]],
+        pop: [[700, 0, 0.06, 0.05]]
+      }[name] || [[520, 0, 0.05, 0.05]];
+      seq.forEach(function (n) {
+        var o = sfxCtx.createOscillator(), g = sfxCtx.createGain();
+        o.type = name === "wrong" ? "triangle" : "sine";
+        o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t0 + n[1]);
+        g.gain.exponentialRampToValueAtTime(n[3], t0 + n[1] + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[1] + n[2]);
+        o.connect(g); g.connect(sfxCtx.destination);
+        o.start(t0 + n[1]); o.stop(t0 + n[1] + n[2] + 0.02);
+      });
+    } catch (e) {}
+  }
+  function sfxInit() {
+    var b = document.getElementById("sfxBtn");
+    if (!b) return;
+    function paint() {
+      var on = sfxEnabled();
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      b.textContent = on ? "🔊 효과음 켜짐" : "🔇 효과음 꺼짐";
+      b.setAttribute("aria-label", on ? "효과음 켜짐 — 누르면 끄기" : "효과음 꺼짐 — 누르면 켜기");
+    }
+    b.addEventListener("click", function () {
+      var next = !sfxEnabled();
+      sfxSave(next);
+      paint();
+      if (next) sfxPlay("click");
+    });
+    paint();
+  }
+  var srTimer = null;
+  function announce(text) {
+    var el = document.getElementById("srLive");
+    if (!el) return;
+    clearTimeout(srTimer);
+    srTimer = setTimeout(function () { el.textContent = text; }, 650);
+  }
+
   /* ════════════════════════════════════════════════════════
      정확한 유리수(Fraction) 연산 — 유도 과정·근의 값을 분수로 표시
      ════════════════════════════════════════════════════════ */
@@ -315,12 +376,15 @@
     drawSquare(k, k2, bOverA);
     if (k.n === 0) {
       sqNote.textContent = "b = 0이면 x의 계수가 0이라 x²은 이미 완전제곱식이에요. 채울 정사각형 조각이 없습니다.";
-    } else {
+    } else if (k.n > 0) {
       sqNote.textContent = "한 변이 x" + kTerm(k) + "인 정사각형의 넓이는 (x" + kTerm(k) + ")² = x²" + termAfter(bOverA, "x") + " + " + fStr(k2) + ". 빈 모퉁이에 한 변이 " + fStr(fAbs(k)) + "인 작은 정사각형(넓이 " + fStr(k2) + ")을 채우면 완전제곱식이 완성돼요.";
+    } else {
+      sqNote.textContent = "b/2a = " + fStr(k) + "로 음수예요. (x" + kTerm(k) + ")² = x²" + termAfter(bOverA, "x") + " + " + fStr(k2) + "에서 x²에서 직사각형 2개(빨간 빗금 −x·" + fStr(fAbs(k)) + ")를 빼고, 두 번 빠진 모서리 " + fStr(k2) + "(노란색)을 한 번 더하면 한 변이 x" + kTerm(k) + "인 정사각형이 남아요.";
     }
+    if (!masked) announce("판별식 " + fStr(D) + "일 때 " + (ds > 0 ? "서로 다른 두 근 " + sol.roots[0].str + "과 " + sol.roots[1].str : (ds === 0 ? "중근 " + sol.roots[0].str : "실수 근이 없습니다")) + "입니다.");
   }
 
-  /* ── 정사각형 채우기 그림 ─────────────────────────────── */
+  /* ── 정사각형 채우기 그림 (부호에 따라 더하기/빼기 모델을 구분) ── */
   function drawSquare(k, k2, bOverA) {
     if (!sqW) return;
     var W = sqW, ctx = sqCtx;
@@ -334,12 +398,22 @@
     var ox = padL + Math.max(0, (W - padL - padR - side) / 2);
     var oy = padT + Math.max(0, (W - padT - padB - side) / 2);
     var kZero = k.n === 0;
+    var kNeg = k.n < 0;
     var big = kZero ? side : Math.round(side * 0.64);
     var sm = side - big;
 
     function box(x, y, w, h, fill, stroke, lw) {
       ctx.fillStyle = fill; ctx.fillRect(x, y, w, h);
       ctx.strokeStyle = stroke; ctx.lineWidth = lw || 1.6; ctx.strokeRect(x, y, w, h);
+    }
+    function hatch(x, y, w, h, color) {
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+      ctx.strokeStyle = color; ctx.lineWidth = 1.1;
+      for (var d = -h; d < w + h; d += 8) {
+        ctx.beginPath(); ctx.moveTo(x + d, y + h); ctx.lineTo(x + d + h, y); ctx.stroke();
+      }
+      ctx.restore();
     }
     function label(text, x, y, color, font) {
       ctx.font = font || '800 14px "Noto Sans KR",system-ui,sans-serif';
@@ -351,41 +425,73 @@
       box(ox, oy, side, side, "rgba(14,159,142,.14)", "#0b8a7a", 2);
       label("x²", ox + side / 2, oy + side / 2, "#0b5f55", '800 18px "Noto Sans KR",system-ui,sans-serif');
     } else {
-      /* x² (왼쪽 위) */
-      box(ox, oy, big, big, "rgba(14,159,142,.14)", "#0b8a7a", 1.6);
-      /* 직사각형 2개 */
-      box(ox + big, oy, sm, big, "rgba(47,127,224,.12)", "#5b93e6", 1.6);
-      box(ox, oy + big, big, sm, "rgba(47,127,224,.12)", "#5b93e6", 1.6);
-      /* 작은 정사각형 (b/2a)² */
-      box(ox + big, oy + big, sm, sm, "rgba(245,159,0,.26)", "#e8890c", 2);
-
       var kAbsStr = fStr(fAbs(k));
-      var rectLabel = "x·" + kAbsStr;
-      label("x²", ox + big / 2, oy + big / 2, "#0b5f55", '800 17px "Noto Sans KR",system-ui,sans-serif');
-      /* 세로 직사각형(위) — 글자가 좁으면 두 줄 */
-      ctx.font = '800 11.5px "Noto Sans KR",system-ui,sans-serif';
-      if (ctx.measureText(rectLabel).width <= sm - 8) {
-        label(rectLabel, ox + big + sm / 2, oy + big / 2, "#245c9c", '800 11.5px "Noto Sans KR",system-ui,sans-serif');
-        label(rectLabel, ox + big / 2, oy + big + sm / 2, "#245c9c", '800 11.5px "Noto Sans KR",system-ui,sans-serif');
-      } else {
-        label("x·", ox + big + sm / 2, oy + big / 2 - 8, "#245c9c", '800 11.5px "Noto Sans KR",system-ui,sans-serif');
-        label(kAbsStr, ox + big + sm / 2, oy + big / 2 + 8, "#245c9c", '800 11.5px "Noto Sans KR",system-ui,sans-serif');
-        label("x·" + kAbsStr, ox + big / 2, oy + big + sm / 2, "#245c9c", '800 11.5px "Noto Sans KR",system-ui,sans-serif');
-      }
-      /* 작은 정사각형 라벨 */
-      label("(b/2a)²", ox + big + sm / 2, oy + big + sm / 2 - (sm > 54 ? 9 : 7), "#8a4a08", '800 11px "Noto Sans KR",system-ui,sans-serif');
-      label("= " + fStr(k2), ox + big + sm / 2, oy + big + sm / 2 + (sm > 54 ? 9 : 7), "#8a4a08", '800 11px "Noto Sans KR",system-ui,sans-serif');
+      if (!kNeg) {
+        /* k > 0 : (x + k)² = x² + 2kx + k² — 직사각형 2개를 더하고 모퉁이를 채움 */
+        box(ox, oy, big, big, "rgba(14,159,142,.14)", "#0b8a7a", 1.6);
+        box(ox + big, oy, sm, big, "rgba(47,127,224,.12)", "#5b93e6", 1.6);
+        box(ox, oy + big, big, sm, "rgba(47,127,224,.12)", "#5b93e6", 1.6);
+        box(ox + big, oy + big, sm, sm, "rgba(245,159,0,.26)", "#e8890c", 2);
 
-      /* 치수 표시 (위) */
-      ctx.strokeStyle = "#8aa0b4"; ctx.lineWidth = 1.2;
-      var dy = oy - 8;
-      ctx.beginPath(); ctx.moveTo(ox, dy); ctx.lineTo(ox + big, dy); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(ox + big, dy); ctx.lineTo(ox + side, dy); ctx.stroke();
-      [ox, ox + big, ox + side].forEach(function (xx) {
-        ctx.beginPath(); ctx.moveTo(xx, dy - 4); ctx.lineTo(xx, dy + 4); ctx.stroke();
-      });
-      label("x", ox + big / 2, oy - 18, "#33495e", '800 12.5px "Noto Sans KR",system-ui,sans-serif');
-      label(fStr(fAbs(k)), ox + big + sm / 2, oy - 18, "#33495e", '800 12.5px "Noto Sans KR",system-ui,sans-serif');
+        var rectLabel = "x·" + kAbsStr;
+        label("x²", ox + big / 2, oy + big / 2, "#0b5f55", '800 17px "Noto Sans KR",system-ui,sans-serif');
+        ctx.font = '800 11.5px "Noto Sans KR",system-ui,sans-serif';
+        if (ctx.measureText(rectLabel).width <= sm - 8) {
+          label(rectLabel, ox + big + sm / 2, oy + big / 2, "#245c9c", '800 11.5px "Noto Sans KR",system-ui,sans-serif');
+          label(rectLabel, ox + big / 2, oy + big + sm / 2, "#245c9c", '800 11.5px "Noto Sans KR",system-ui,sans-serif');
+        } else {
+          label("x·", ox + big + sm / 2, oy + big / 2 - 8, "#245c9c", '800 11.5px "Noto Sans KR",system-ui,sans-serif');
+          label(kAbsStr, ox + big + sm / 2, oy + big / 2 + 8, "#245c9c", '800 11.5px "Noto Sans KR",system-ui,sans-serif');
+          label("x·" + kAbsStr, ox + big / 2, oy + big + sm / 2, "#245c9c", '800 11.5px "Noto Sans KR",system-ui,sans-serif');
+        }
+        label("(b/2a)²", ox + big + sm / 2, oy + big + sm / 2 - (sm > 54 ? 9 : 7), "#8a4a08", '800 11px "Noto Sans KR",system-ui,sans-serif');
+        label("= " + fStr(k2), ox + big + sm / 2, oy + big + sm / 2 + (sm > 54 ? 9 : 7), "#8a4a08", '800 11px "Noto Sans KR",system-ui,sans-serif');
+
+        ctx.strokeStyle = "#8aa0b4"; ctx.lineWidth = 1.2;
+        var dy = oy - 8;
+        ctx.beginPath(); ctx.moveTo(ox, dy); ctx.lineTo(ox + big, dy); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ox + big, dy); ctx.lineTo(ox + side, dy); ctx.stroke();
+        [ox, ox + big, ox + side].forEach(function (xx) {
+          ctx.beginPath(); ctx.moveTo(xx, dy - 4); ctx.lineTo(xx, dy + 4); ctx.stroke();
+        });
+        label("x", ox + big / 2, oy - 18, "#33495e", '800 12.5px "Noto Sans KR",system-ui,sans-serif');
+        label(kAbsStr, ox + big + sm / 2, oy - 18, "#33495e", '800 12.5px "Noto Sans KR",system-ui,sans-serif');
+      } else {
+        /* k < 0 : (x − |k|)² = x² − 2|k|x + k² — 직사각형 2개를 빼고(빨간 빗금) 겹쳐 빠진 모서리를 한 번 더함 */
+        box(ox, oy, side, side, "rgba(14,159,142,.14)", "#0b8a7a", 1.6);
+        /* 오른쪽 세로 직사각형 x·|k| */
+        box(ox + big, oy, sm, side, "rgba(255,240,236,.92)", "#e08a7a", 1.6);
+        hatch(ox + big, oy, sm, side, "#f2b3a4");
+        /* 아래 가로 직사각형 x·|k| (모서리에서 두 번 겹침) */
+        box(ox, oy + big, side, sm, "rgba(255,240,236,.92)", "#e08a7a", 1.6);
+        hatch(ox, oy + big, side, sm, "#f2b3a4");
+        /* 겹쳐 빠진 모서리 +k² */
+        box(ox + big, oy + big, sm, sm, "rgba(245,159,0,.30)", "#e8890c", 2);
+        /* 남는 정사각형 (x − |k|)² \u2014 x²\uc758 \uc67c\uc6d0\uacfc \uac19\uc740 \ud06c\uae30 */
+        ctx.save();
+        ctx.strokeStyle = "#6a4bd8"; ctx.lineWidth = 2; ctx.setLineDash([6, 5]);
+        ctx.strokeRect(ox, oy, big, big);
+        ctx.restore();
+        label("x²", ox + big / 2, oy + big / 2 - (big > 110 ? 10 : 0), "#0b5f55", '800 17px "Noto Sans KR",system-ui,sans-serif');
+        if (big > 88) label("남는 넓이 = (x" + (kNeg ? " − " : " + ") + kAbsStr + ")²", ox + big / 2, oy + big / 2 + 15, "#4a31c0", '800 10.5px "Noto Sans KR",system-ui,sans-serif');
+
+        if (sm >= 26) {
+          label("−x·" + kAbsStr, ox + big + sm / 2, oy + (side - sm) / 2, "#b23c2a", '800 10.5px "Noto Sans KR",system-ui,sans-serif');
+          label("−x·" + kAbsStr, ox + big / 2, oy + big + sm / 2, "#b23c2a", '800 10.5px "Noto Sans KR",system-ui,sans-serif');
+        }
+        label("+k²", ox + big + sm / 2, oy + big + sm / 2 - (sm > 54 ? 9 : 7), "#8a4a08", '800 11px "Noto Sans KR",system-ui,sans-serif');
+        label("= " + fStr(k2), ox + big + sm / 2, oy + big + sm / 2 + (sm > 54 ? 9 : 7), "#8a4a08", '800 11px "Noto Sans KR",system-ui,sans-serif');
+
+        ctx.strokeStyle = "#8aa0b4"; ctx.lineWidth = 1.2;
+        var dy2 = oy - 8;
+        ctx.beginPath(); ctx.moveTo(ox, dy2); ctx.lineTo(ox + big, dy2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(ox + big, dy2); ctx.lineTo(ox + side, dy2); ctx.stroke();
+        [ox, ox + big, ox + side].forEach(function (xx) {
+          ctx.beginPath(); ctx.moveTo(xx, dy2 - 4); ctx.lineTo(xx, dy2 + 4); ctx.stroke();
+        });
+        label("x − " + kAbsStr, ox + big / 2, oy - 18, "#33495e", '800 12.5px "Noto Sans KR",system-ui,sans-serif');
+        label(kAbsStr, ox + big + sm / 2, oy - 18, "#33495e", '800 12.5px "Noto Sans KR",system-ui,sans-serif');
+      }
     }
     /* 테두리 강조 */
     ctx.strokeStyle = "#33495e"; ctx.lineWidth = 2;
@@ -397,12 +503,16 @@
     ctx.font = '800 12.5px "Noto Sans KR",system-ui,sans-serif';
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillStyle = "#33495e";
-    ctx.fillText("x" + kTerm(k), 0, 0);
+    ctx.fillText(kZero ? "x" : (kNeg ? "x − " + fStr(fAbs(k)) : "x" + kTerm(k)), 0, 0);
     ctx.restore();
 
-    sqCanvas.setAttribute("aria-label", kZero
+    var sqLabel = kZero
       ? "한 변이 x인 정사각형으로 이루어진 완전제곱식 x² 그림"
-      : "한 변이 x + b/2a인 정사각형을 x², 직사각형 2개, 작은 정사각형 (b/2a)²으로 나눈 정사각형 채우기 그림");
+      : (kNeg
+        ? "한 변이 x인 정사각형에서 가로·세로 |b/2a|만큼의 직사각형 2개를 빼고 모서리 (b/2a)²을 한 번 더해 한 변이 x + b/2a인 정사각형을 남기는 그림"
+        : "한 변이 x + b/2a인 정사각형을 x², 직사각형 2개, 작은 정사각형 (b/2a)²으로 나눈 정사각형 채우기 그림");
+    if (window.ToolMask) ToolMask.aria(sqCanvas, sqLabel);
+    else sqCanvas.setAttribute("aria-label", sqLabel);
   }
 
   function sqResize() {
@@ -547,7 +657,7 @@
     if (masked) {
       q2Note.textContent = "가린 상태 — 포물선과 x축의 교점 개수를 직접 말해 보세요. 식과 포물선은 그대로 보입니다.";
     } else if (sign > 0) {
-      var rn = v.roots.map(function (r) { return r.nice; });
+      var rn = v.roots.map(function (r) { return r.nice || fmtNum(r.num, 2); });
       q2Note.textContent = "포물선이 x축과 두 점 (" + rn[0] + ", 0), (" + rn[1] + ", 0)에서 만나요. 꼭짓점은 (" + fmtNum(vp, 2) + ", " + fmtNum(vq, 2) + "), 대칭축은 x = " + fmtNum(vp, 2) + "이에요.";
     } else if (sign === 0) {
       q2Note.textContent = "포물선이 x축에 한 점 (" + fmtNum(vp, 2) + ", 0)에서 접해요 — 꼭짓점이 바로 x축 위에 있어요! (중근)";
@@ -557,12 +667,12 @@
 
     /* 캔버스 접근성 라벨 */
     var aria = "이차방정식 " + (polyDec(a, b, c)) + " = 0의 포물선 그래프";
-    if (!masked) {
-      aria += sign > 0 ? ", x축과 두 점에서 만납니다" : (sign === 0 ? ", x축에 한 점에서 접합니다" : ", x축과 만나지 않습니다");
-    }
-    graphCanvas.setAttribute("aria-label", aria);
+    aria += sign > 0 ? ", x축과 두 점에서 만납니다" : (sign === 0 ? ", x축에 한 점에서 접합니다" : ", x축과 만나지 않습니다");
+    if (window.ToolMask) ToolMask.aria(graphCanvas, aria);
+    else graphCanvas.setAttribute("aria-label", masked ? "이차방정식 포물선 그래프 (가려짐)" : aria);
 
     drawGraph(v);
+    if (!masked) announce("판별식 " + Dtxt + ", " + (sign > 0 ? "서로 다른 두 근 " + rootText : (sign === 0 ? "중근 " + rootText : "실근 없음")) + "입니다.");
   }
 
   /* ── 그래프 그리기 ─────────────────────────────────────── */
@@ -757,6 +867,7 @@
     anim.c0 = Math.max(-8, Math.min(8, c0));
     anim.c = anim.c0;
     anim.t0 = nowMs();
+    anim.lastSign = null;
     cPlay.setAttribute("aria-pressed", "true");
     cPlay.textContent = "⏸ c 자동 멈추기";
     var step = function () {
@@ -767,6 +878,10 @@
       if (cc < -8) cc = -8;
       anim.c = cc;
       q2cRange.value = String(Math.round(cc * 4) / 4);
+      var ad = anim.b * anim.b - 4 * anim.a * anim.c;
+      var sg = Math.abs(ad) < 1e-9 ? 0 : (ad > 0 ? 1 : -1);
+      if (anim.lastSign !== null && sg !== anim.lastSign) sfxPlay(sg === 0 ? "chime" : "reveal");
+      anim.lastSign = sg;
       q2Update();
       anim.raf = requestAnimationFrame(step);
     };
@@ -794,7 +909,7 @@
   /* 실험실 1 */
   q1Preset.addEventListener("change", function () {
     var v = parseInt(q1Preset.value, 10);
-    if (v >= 0 && v < Q1_PRESETS.length) q1SetPreset(v);
+    if (v >= 0 && v < Q1_PRESETS.length) { sfxPlay("click"); q1SetPreset(v); }
   });
   q1aRange.addEventListener("input", function () {
     q1.a = F(A1HALF[parseInt(q1aRange.value, 10)], 2);
@@ -811,11 +926,14 @@
     q1Preset.value = "5";
     q1Update();
   });
+  q1aRange.addEventListener("change", function () { sfxPlay("click"); });
+  q1bRange.addEventListener("change", function () { sfxPlay("click"); });
+  q1cRange.addEventListener("change", function () { sfxPlay("click"); });
 
   /* 실험실 2 */
   q2Preset.addEventListener("change", function () {
     var v = parseInt(q2Preset.value, 10);
-    if (v >= 0 && v < Q2_PRESETS.length) q2SetPreset(v);
+    if (v >= 0 && v < Q2_PRESETS.length) { sfxPlay("click"); q2SetPreset(v); }
   });
   q2aRange.addEventListener("input", function () {
     if (anim.on) stopAnim(true);
@@ -835,7 +953,11 @@
     q2Preset.value = "5";
     q2Update();
   });
+  q2aRange.addEventListener("change", function () { sfxPlay("click"); });
+  q2bRange.addEventListener("change", function () { sfxPlay("click"); });
+  q2cRange.addEventListener("change", function () { sfxPlay("click"); });
   cPlay.addEventListener("click", function () {
+    sfxPlay("click");
     if (anim.on) { stopAnim(true); q2Update(); }
     else startAnim();
   });
@@ -849,6 +971,7 @@
     q2.cF = cSnapF;
     q2cRange.value = String(cv);
     q2Preset.value = "5";
+    sfxPlay("reveal");
     q2Update();
   });
 
@@ -856,12 +979,15 @@
   function applyMask() {
     maskBtn.setAttribute("aria-pressed", masked ? "true" : "false");
     maskBtn.textContent = masked ? "🙉 가리기 끄기 (값 보기)" : "🙈 판별식 · 근 가리기";
-    document.body.classList.toggle("masked", masked);
+    if (window.ToolMask) ToolMask.set(masked);
+    else document.body.classList.toggle("masked", masked);
     q1Update();
     q2Update();
+    if (window.ToolMask) ToolMask.sync();
   }
   maskBtn.addEventListener("click", function () {
     masked = !masked;
+    sfxPlay("reveal");
     applyMask();
   });
 
@@ -900,6 +1026,7 @@
   })();
 
   /* 초기화 */
+  sfxInit();
   resizeAll();
   q1Update();
   q2Update();

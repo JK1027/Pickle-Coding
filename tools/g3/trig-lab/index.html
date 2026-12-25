@@ -11,6 +11,18 @@
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../css/tools.css">
+<style>
+  /* ── 공용: 효과음·가리기 빠른 버튼, 터치 타깃 44px ── */
+  .tool-quick{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+  .sfx-btn,.quick-mask{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #d6e5ee;background:#fff;color:#33495e;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .sfx-btn[aria-pressed="false"]{background:#f1f5f8;color:#64748b;border-color:#d6e0e8}
+  .quick-mask[aria-pressed="true"]{background:#fff4e3;border-color:#f3bf74;color:#8a4a08}
+  .btn-sm,.seg button,.sfx-btn,.quick-mask,.mask-btn,.mask-toggle{min-height:44px}
+  .control input[type="number"],.control input[type="text"],.control select{min-height:44px}
+  .control input[type="range"]{height:30px}
+  #snapSeg button[hidden]{display:none}
+  body.masked #trigFormula,body.masked #trigNote{visibility:hidden}
+</style>
 </head>
 <body data-tool="trig-lab">
 
@@ -39,20 +51,32 @@
     <div class="tool-head-txt">
       <span class="tool-kicker">중3 · 삼각비 · 단위원과 특수각</span>
       <h1>삼각비 단위원 실험기</h1>
-      <p>반지름 1인 원 위의 점 P를 돌려 보세요. sin θ는 P의 높이, cos θ는 P의 가로 위치, tan θ는 x = 1 접선 위의 길이가 됩니다. 30°·45°·60° 특수각의 정확한 값도 함께 확인할 수 있습니다.</p>
+      <p>중3 기본 보기에서는 <b>0°~90° 직각삼각형</b>에서 빗변을 1로 두고 sin·cos·tan을 확인합니다. <b>확장(단위원) 보기</b>로 바꾸면 0°~360° 전체와 사분면 부호까지 탐색할 수 있어요. 30°·45°·60° 특수각의 정확한 값도 함께 확인합니다.</p>
     </div>
   </section>
 
   <main>
+    <div class="tool-quick">
+      <button type="button" class="quick-mask" id="maskBtn" aria-pressed="false">🙈 삼각비 값 가리기</button>
+      <button type="button" class="sfx-btn" id="sfxBtn" aria-pressed="true">🔊 효과음 켜짐</button>
+    </div>
     <section class="lab" aria-label="삼각비 단위원 실험">
-      <h2 class="lab-title"><span class="num">1</span> 점 P를 원 위에서 돌리기</h2>
-      <p class="lab-sub">그림을 끌거나 슬라이더로 각 θ를 1°씩 바꿔 보세요. 원점 O에서 P까지의 거리는 언제나 1입니다.</p>
+      <h2 class="lab-title"><span class="num">1</span> 삼각비 — 직각삼각형(기본)과 단위원(확장)</h2>
+      <p class="lab-sub">그림을 끌거나 슬라이더로 각 θ를 바꿔 보세요. 중3 기본 보기는 0°~90° 직각삼각형, 확장 보기는 0°~360° 단위원입니다.</p>
 
       <div class="lab-grid wide-left">
         <div class="controls">
           <div class="control">
+            <div class="control-head"><span class="clabel">보기 모드</span></div>
+            <div class="seg" id="modeSeg" role="group" aria-label="삼각비 보기 범위">
+              <button type="button" data-mode="basic" aria-pressed="true">📐 중3 기본 · 0°~90° 직각삼각형</button>
+              <button type="button" data-mode="ext" aria-pressed="false">🧭 확장 · 단위원 0°~360°</button>
+            </div>
+            <p class="hint" id="modeHint">중3 교육과정의 삼각비는 0°~90°의 직각삼각형에서 정의합니다.</p>
+          </div>
+          <div class="control">
             <div class="control-head"><label for="thetaRange">각 θ</label><span class="val" id="thetaOut">30°</span></div>
-            <input type="range" id="thetaRange" min="0" max="360" step="1" value="30" aria-label="각 θ">
+            <input type="range" id="thetaRange" min="0" max="90" step="1" value="30" aria-label="각 θ">
           </div>
           <div class="control">
             <div class="control-head"><span class="clabel">특수각 빠르게 놓기</span></div>
@@ -62,12 +86,13 @@
               <button type="button" data-deg="45">45°</button>
               <button type="button" data-deg="60">60°</button>
               <button type="button" data-deg="90">90°</button>
-              <button type="button" data-deg="120">120°</button>
-              <button type="button" data-deg="135">135°</button>
-              <button type="button" data-deg="150">150°</button>
-              <button type="button" data-deg="180">180°</button>
-              <button type="button" data-deg="270">270°</button>
+              <button type="button" data-deg="120" data-ext="1" hidden>120°</button>
+              <button type="button" data-deg="135" data-ext="1" hidden>135°</button>
+              <button type="button" data-deg="150" data-ext="1" hidden>150°</button>
+              <button type="button" data-deg="180" data-ext="1" hidden>180°</button>
+              <button type="button" data-deg="270" data-ext="1" hidden>270°</button>
             </div>
+            <p class="hint" id="snapHint">기본 보기에는 0°·30°·45°·60°·90° 특수각만 보입니다. 확장 보기에서 120°~270°도 눌러 보세요.</p>
           </div>
           <div class="control">
             <div class="control-head"><span class="clabel">범례</span></div>
@@ -83,15 +108,15 @@
           <div class="stage">
             <canvas id="trigCanvas" width="640" height="400" role="img" aria-label="단위원 위의 점 P와 sin, cos, tan 선분"></canvas>
           </div>
-          <p class="stage-note">초록 점 P의 좌표가 (cos θ, sin θ)입니다. P를 끌면 각이 바뀝니다.</p>
+          <p class="stage-note" id="trigStageNote">초록 점 P의 좌표가 (cos θ, sin θ)입니다. 빗변 OP = 1인 직각삼각형에서 높이가 sin θ, 밑변이 cos θ예요.</p>
           <div class="readout">
             <div class="stat accent"><small>각 θ</small><b id="stTheta">30°</b></div>
-            <div class="stat"><small>sin θ (높이)</small><b id="stSin">1/2 ≈ 0.5</b></div>
-            <div class="stat"><small>cos θ (가로)</small><b id="stCos">√3/2 ≈ 0.866</b></div>
-            <div class="stat"><small>tan θ = sin θ ÷ cos θ</small><b id="stTan">√3/3 ≈ 0.577</b></div>
+            <div class="stat"><small>sin θ (높이)</small><b id="stSin" class="answer">1/2 ≈ 0.5</b></div>
+            <div class="stat"><small>cos θ (가로)</small><b id="stCos" class="answer">√3/2 ≈ 0.866</b></div>
+            <div class="stat"><small>tan θ = 높이 ÷ 밑변</small><b id="stTan" class="answer">√3/3 ≈ 0.577</b></div>
           </div>
-          <div class="formula" id="trigFormula" aria-live="polite"></div>
-          <div class="formula mini" id="trigNote" hidden></div>
+          <div class="formula mask-hide" id="trigFormula" aria-live="off"></div>
+          <div class="formula mini mask-hide" id="trigNote" hidden></div>
         </div>
       </div>
     </section>
@@ -99,12 +124,14 @@
     <section class="guide" aria-labelledby="guide-title">
       <h2 id="guide-title">🧪 탐구 포인트</h2>
       <ul>
-        <li>단위원(반지름 1) 위의 점 P의 좌표는 (cos θ, sin θ)입니다. 그래서 <b>cos θ는 가로, sin θ는 세로</b>의 길이가 됩니다.</li>
-        <li><b>tan θ</b>는 x = 1인 접선 위에서 각의 변(OP의 연장선)이 만나는 점의 y좌표, 곧 tan θ = sin θ ÷ cos θ입니다.</li>
+        <li><b>중3 기본 보기(0°~90°)</b>: 직각삼각형에서 빗변을 1로 두면 <b>sin θ = 높이 ÷ 빗변 = 높이</b>, <b>cos θ = 밑변 ÷ 빗변 = 밑변</b>, <b>tan θ = 높이 ÷ 밑변</b>입니다. 중학교 교육과정의 삼각비는 이 0°~90°의 직각삼각형에서 정의합니다.</li>
+        <li><b>확장(단위원) 보기(0°~360°)</b>: 반지름 1인 원 위의 점 P의 좌표는 (cos θ, sin θ)입니다. 그래서 cos θ는 가로, sin θ는 세로의 길이가 됩니다. 90°를 넘는 각과 사분면 부호는 중3 교육과정 밖의 <b>심화·확장 내용</b>이에요.</li>
+        <li><b>tan θ</b>는 직각삼각형에서 높이 ÷ 밑변, 확장 보기에서는 x = 1 접선 위의 y좌표, 곧 tan θ = sin θ ÷ cos θ입니다.</li>
         <li><b>특수각의 값</b>: sin 30° = 1/2, sin 45° = √2/2, sin 60° = √3/2, cos 30° = √3/2, cos 45° = √2/2, cos 60° = 1/2, tan 30° = √3/3, tan 45° = 1, tan 60° = √3.</li>
         <li>cos θ = 0이 되는 θ = 90°, 270°에서는 tan θ를 정의할 수 없습니다. (0으로 나눌 수 없음)</li>
-        <li><b>사분면의 부호</b>: 제1사분면은 모두 +, 제2사분면은 sin만 +, 제3사분면은 tan만 +, 제4사분면은 cos만 +입니다.</li>
-        <li>어떤 θ에서도 sin²θ + cos²θ = 1이 성립합니다. 피타고라스 정리 a² + b² = c²에서 c = 1인 경우예요.</li>
+        <li><b>사분면의 부호(확장 보기)</b>: 제1사분면은 모두 +, 제2사분면은 sin만 +, 제3사분면은 tan만 +, 제4사분면은 cos만 +입니다.</li>
+        <li>어떤 θ에서도 sin²θ + cos²θ = 1이 성립합니다. 빗변이 1인 직각삼각형에서 피타고라스 정리 a² + b² = c²를 세운 경우예요.</li>
+        <li><b>예측 → 확인</b>: 🙈 가리기를 켜고 특수각 버튼을 눌렀을 때 sin·cos·tan 값이 무엇인지 먼저 예측한 뒤, 가리기를 꺼서 확인해 보세요.</li>
       </ul>
     </section>
 
@@ -123,8 +150,10 @@
   <span>© 2026 수학의 모험</span>
 </footer>
 
+<div id="srLive" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/mask.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

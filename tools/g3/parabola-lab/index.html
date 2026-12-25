@@ -11,6 +11,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../css/tools.css">
+<style>
+  /* ── 공용: 효과음·가리기 빠른 버튼, 터치 타깃 44px ── */
+  .tool-quick{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+  .sfx-btn,.quick-mask{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #d6e5ee;background:#fff;color:#33495e;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .sfx-btn[aria-pressed="false"]{background:#f1f5f8;color:#64748b;border-color:#d6e0e8}
+  .quick-mask[aria-pressed="true"]{background:#fff4e3;border-color:#f3bf74;color:#8a4a08}
+  .btn-sm,.seg button,.sfx-btn,.quick-mask,.mask-btn,.mask-toggle{min-height:44px}
+  .control input[type="number"],.control input[type="text"],.control select{min-height:44px}
+  .control input[type="range"]{height:30px}
+</style>
 </head>
 <body data-tool="parabola-lab">
 
@@ -44,6 +54,10 @@
   </section>
 
   <main>
+    <div class="tool-quick">
+      <button type="button" class="quick-mask" id="maskBtn" aria-pressed="false">🙈 식·좌푯값 가리기</button>
+      <button type="button" class="sfx-btn" id="sfxBtn" aria-pressed="true">🔊 효과음 켜짐</button>
+    </div>
     <section class="lab" aria-label="이차함수 실험">
       <h2 class="lab-title"><span class="num">1</span> a, p, q 움직이기</h2>
       <p class="lab-sub">슬라이더를 바꾸면 포물선, 꼭짓점, 대칭축, x절편이 즉시 따라 바뀝니다.</p>
@@ -84,15 +98,15 @@
             <canvas id="parCanvas" width="640" height="440" role="img" aria-label="이차함수 포물선 그래프"></canvas>
           </div>
           <p class="stage-note">주황 점이 꼭짓점 (p, q), 보라 점선이 대칭축 x = p, 청록 점이 x절편입니다.</p>
-          <div class="formula" id="parFormula" aria-live="polite"></div>
+          <div class="formula mask-hide" id="parFormula" aria-live="off"></div>
           <div class="readout">
-            <div class="stat accent"><small>꼭짓점</small><b id="stV">(1, -4)</b></div>
-            <div class="stat"><small>대칭축</small><b id="stAxis">x = 1</b></div>
-            <div class="stat good"><small>볼록 방향</small><b id="stOpen" style="font-size:13.5px">아래로 볼록</b></div>
-            <div class="stat"><small>x절편</small><b id="stRoots" style="font-size:13.5px">-1, 3</b></div>
-            <div class="stat"><small>판별식 D = b² − 4ac</small><b id="stD">16</b></div>
+            <div class="stat accent"><small>꼭짓점</small><b id="stV" class="answer">(1, -4)</b></div>
+            <div class="stat"><small>대칭축</small><b id="stAxis" class="answer">x = 1</b></div>
+            <div class="stat good"><small>볼록 방향</small><b id="stOpen" class="answer" style="font-size:13.5px">아래로 볼록</b></div>
+            <div class="stat"><small>x절편</small><b id="stRoots" class="answer" style="font-size:13.5px">-1, 3</b></div>
+            <div class="stat"><small>판별식 D = b² − 4ac</small><b id="stD" class="answer">16</b></div>
           </div>
-          <div class="formula mini" id="parNote" hidden></div>
+          <div class="formula mini mask-hide" id="parNote" hidden></div>
         </div>
       </div>
     </section>
@@ -102,6 +116,8 @@
       <ul>
         <li><b>표준형 y = a(x − p)² + q</b>만 보면 꼭짓점은 (p, q), 대칭축은 직선 x = p입니다. 식의 모양과 그래프가 바로 연결돼요.</li>
         <li><b>a &gt; 0</b>이면 아래로 볼록하고 꼭짓점에서 최솟값 q를 가집니다. <b>a &lt; 0</b>이면 위로 볼록하고 최댓값 q를 가집니다. |a|가 클수록 폭이 좁아집니다.</li>
+        <li><b>a = 0</b>이면 x²항이 사라져 <b>이차함수가 아니게</b> 됩니다. y = q라는 <b>상수함수(수평선)</b>가 되고, 일차함수도 아니에요. (꼭짓점·대칭축·판별식이 없습니다.)</li>
+        <li><b>예측 → 확인</b>: 🙈 가리기를 켜고 a, p, q를 바꿀 때 꼭짓점·x절편이 어떻게 움직일지 먼저 예측한 뒤, 가리기를 꺼서 확인해 보세요.</li>
         <li>표준형을 펼치면 y = ax² + (−2ap)x + (ap² + q). p, q를 바꾸면 일반형의 b, c도 함께 바뀝니다.</li>
         <li><b>x절편의 개수</b>는 판별식 D = b² − 4ac = −4aq의 부호로 정해집니다. D &gt; 0이면 2개, D = 0이면 1개(중근), D &lt; 0이면 0개.</li>
         <li>기본형 y = ax²을 x축 방향으로 p만큼, y축 방향으로 q만큼 평행이동한 것이 y = a(x − p)² + q입니다. 회색 점선과 꼭짓점을 비교해 보세요.</li>
@@ -123,8 +139,10 @@
   <span>© 2026 수학의 모험</span>
 </footer>
 
+<div id="srLive" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/mask.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

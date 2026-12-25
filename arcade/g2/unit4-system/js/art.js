@@ -501,7 +501,7 @@
       var sign = i === 0 ? '+' : '−';
       var state = o.state || 'idle';
       var chosen = o.pick === i;
-      var good = chosen && o.okPick === i;
+      var good = (chosen && o.okPick === i) || !!(o.reveal && o.okPick === i);
       var bad = chosen && o.okPick !== i;
       shadow(ctx, 'rgba(196,141,0,.20)', 8, 3);
       var g = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
@@ -533,7 +533,7 @@
       var o2 = opts[i];
       var b = { x: r.x + i * (bw + gap), y: r.y, w: bw, h: r.h };
       var chosen = o.pick === i;
-      var good = chosen && o2.ok;
+      var good = (chosen && o2.ok) || !!(o.reveal && i === o.okPick);
       var bad = chosen && !o2.ok;
       shadow(ctx, 'rgba(196,141,0,.18)', 8, 3);
       var g = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);

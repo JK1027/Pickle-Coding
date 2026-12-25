@@ -42,7 +42,7 @@
     'one-eq-only': {
       label: '한 식만 만족하는 쌍을 해로',
       note: '해는 두 식을 동시에 만족해야 해요.',
-      line: '오늘은 <b>두 식을 동시에</b> 확인해야 해라는 것만 짚어 주세요.'
+      line: '오늘은 <b>두 식을 동시에</b> 확인해야 한다는 것만 짚어 주세요.'
     },
     'coefficient-not-matched': {
       label: '계수를 맞추지 않고 소거',
@@ -105,6 +105,15 @@
   }
   function fmtPair(x, y) { return '(' + neg(x) + ', ' + neg(y) + ')'; }
   function fmtSys(sys) { return fmtEq(sys.e1) + ' , ' + fmtEq(sys.e2); }
+  /* 끝 글자에 맞는 조사 — 숫자는 읽는 소리(영 일 삼 육 칠 팔=받침 있음)로 고른다.
+     생성 문항의 'x + 2을'·'2x − 3를'처럼 숫자 뒤 조사가 틀리던 것 정정 */
+  function josaEnd(s, withB, withoutB) {
+    s = String(s).trim();
+    var c = s.charAt(s.length - 1);
+    if (c >= '0' && c <= '9') return '013678'.indexOf(c) >= 0 ? withB : withoutB;
+    if (c >= '가' && c <= '힣') return ((c.charCodeAt(0) - 0xAC00) % 28) ? withB : withoutB;
+    return withoutB;   /* x·y 등 영문자로 끝나면 받침 없음(엑스를·와이를) */
+  }
 
   /* -------------------------------------------------------------- 스테이지 */
   var STAGES = [
@@ -893,7 +902,7 @@
       type: 'sub', card: card, var: 'y', slots: ['x', 'y'], code: 'substitute-miss',
       result: 'x + (x + ' + m + ') = ' + (x + y),
       simplified: '2x = ' + (2 * x),
-      note: 'y 자리에 x + ' + m + '을 넣고 동류항을 모아요.',
+      note: 'y 자리에 x + ' + m + josaEnd(m, '을', '를') + ' 넣고 동류항을 모아요.',
       steps: card + '  →  대입  →  2x = ' + (2 * x)
     };
     return { q: fmtSys(sys), sys: sys, steps: [subStep, pointStep(x, y)] };
@@ -941,7 +950,7 @@
         type: 'sub', card: card, var: 'y', slots: ['x', 'y'], code: 'substitute-miss',
         result: 'x + (' + rhs + ') = ' + (x + y),
         simplified: (k + 1) + 'x = ' + ((k + 1) * x),
-        note: 'y 자리에 ' + rhs + '를 넣고 동류항을 모아요.',
+        note: 'y 자리에 ' + rhs + josaEnd(rhs, '을', '를') + ' 넣고 동류항을 모아요.',
         steps: card + '  →  대입  →  ' + (k + 1) + 'x = ' + ((k + 1) * x)
       };
       return { q: fmtSys(sys), sys: sys, steps: [subStep, pointStep(x, y)] };

@@ -235,9 +235,9 @@
 </div>
 
 <!-- ============================================================== HELP -->
-<div class="help" id="help">
+<div class="help" id="help" role="dialog" aria-modal="true" aria-labelledby="help-title">
   <div class="help-card">
-    <h3>조작 한눈에</h3>
+    <h3 id="help-title">조작 한눈에</h3>
     <p class="sub">터치·마우스·키보드 어느 쪽으로도 끝까지 플레이할 수 있어요.</p>
     <div class="help-body">
     <div class="help-row"><span>순서쌍 카드 고르기</span><kbd>카드 탭 · 1 2 · ← →</kbd></div>
@@ -248,7 +248,7 @@
     <div class="help-row"><span>교점 봉인</span><kbd>같은 자리 다시 탭 · 봉인 버튼 · Enter</kbd></div>
     <div class="help-row"><span>일시정지 / 소리</span><kbd>Esc · M</kbd></div>
     <div class="help-row"><span>지금 난이도</span><kbd id="help-level">1단계(쉬움)</kbd></div>
-    <p class="help-note">두 식을 <b>동시에</b> 만족해야 해예요. 계수가 다르면 식 카드를 <b>정수배로 복제</b>해 먼저 맞추고, 부호가 같으면 <b>빼기</b>, 반대면 <b>더하기</b>로 문자를 지웁니다. 남은 해는 두 직선이 만나는 <b>교점</b>에 찍어 봉인하세요.<br><b>1단계(쉬움)</b>은 개념을 확인하는 작은 수 문항에 제한 시간이 1.5배로 넉넉하고 레일이 한 칸 더 있으며 보스가 4문항, <b>2단계(도전)</b>은 기존 문항·제한 시간·보스 5문항 그대로예요. 단계는 타이틀 화면에서 바꿉니다.<br><b>60초 타임어택</b>은 시작 1.5초 유예 뒤부터 60초가 흐르고(일시정지 중에는 멈춤), 오답 1회에 −30점이에요.</p>
+    <p class="help-note">두 식을 <b>동시에</b> 만족해야 해요. 계수가 다르면 식 카드를 <b>정수배로 복제</b>해 먼저 맞추고, 부호가 같으면 <b>빼기</b>, 반대면 <b>더하기</b>로 문자를 지웁니다. 남은 해는 두 직선이 만나는 <b>교점</b>에 찍어 봉인하세요.<br><b>1단계(쉬움)</b>은 개념을 확인하는 작은 수 문항에 제한 시간이 1.5배로 넉넉하고 레일이 한 칸 더 있으며 보스가 4문항, <b>2단계(도전)</b>은 기존 문항·제한 시간·보스 5문항 그대로예요. 단계는 타이틀 화면에서 바꿉니다.<br><b>60초 타임어택</b>은 시작 1.5초 유예 뒤부터 60초가 흐르고(일시정지 중에는 멈춤), 오답 1회에 −30점이에요.</p>
     </div>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
   </div>
@@ -259,9 +259,9 @@
 
 <script src="../../js/save.js?v=3"></script>
 <script src="../../js/report.js?v=7"></script>
-<script src="./js/data.js?v=8"></script>
-<script src="./js/art.js?v=8"></script>
+<script src="./js/data.js?v=9"></script>
+<script src="./js/art.js?v=9"></script>
 <script src="./js/audio.js?v=7"></script>
-<script src="./js/engine.js?v=15"></script>
+<script src="./js/engine.js?v=16"></script>
 </body>
 </html>

@@ -1709,7 +1709,11 @@
       input.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           e.preventDefault();
-          const b = container.querySelector(".puzzle-actions .btn-primary");
+          /* 거울·작도·합동 기믹은 입력 칸 상자(.gm-fields)와 검산 버튼 줄이 형제라
+             container 안에서만 찾으면 Enter가 아무 일도 하지 않는다 — 퍼즐 몸통까지 올려 찾는다 */
+          const root = container.closest ? (container.closest("#puzzleBody") || container) : container;
+          const b = container.querySelector(".puzzle-actions .btn-primary")
+            || root.querySelector(".puzzle-actions .btn-primary");
           if (b) b.click();
         }
       });

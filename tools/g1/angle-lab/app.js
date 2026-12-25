@@ -20,6 +20,24 @@
   var dragging = false;
   var masked = false;
 
+  /* 가리기 중에는 슬라이더의 값(θ)도 화면 낭독기에 읽히지 않도록 aria-valuetext를 바꾼다 */
+  var RANGE_HIDDEN_TEXT = "가려짐";
+  var RANGE_PREV_ATTR = "data-prev-aria-valuetext";
+  var RANGE_NO_PREV = "__none__";
+  function applyRangeMask() {
+    if (masked) {
+      if (!thetaRange.hasAttribute(RANGE_PREV_ATTR)) {
+        thetaRange.setAttribute(RANGE_PREV_ATTR, thetaRange.hasAttribute("aria-valuetext") ? thetaRange.getAttribute("aria-valuetext") : RANGE_NO_PREV);
+      }
+      thetaRange.setAttribute("aria-valuetext", RANGE_HIDDEN_TEXT);
+    } else if (thetaRange.hasAttribute(RANGE_PREV_ATTR)) {
+      var prev = thetaRange.getAttribute(RANGE_PREV_ATTR);
+      thetaRange.removeAttribute(RANGE_PREV_ATTR);
+      if (prev === RANGE_NO_PREV) thetaRange.removeAttribute("aria-valuetext");
+      else thetaRange.setAttribute("aria-valuetext", prev);
+    }
+  }
+
   function rad(deg) { return deg * Math.PI / 180; }
   function pt(cx, cy, r, deg) {
     return [cx + r * Math.cos(rad(deg)), cy - r * Math.sin(rad(deg))];
@@ -142,14 +160,8 @@
     }
     thetaRange.value = theta;
     thetaOut.textContent = theta + "°";
-    /* 가리기 중에는 화면 낭독기에도 θ 값을 읽히지 않는다 */
-    if (masked) {
-      thetaOut.setAttribute("aria-hidden", "true");
-      st1.setAttribute("aria-hidden", "true");
-    } else {
-      thetaOut.removeAttribute("aria-hidden");
-      st1.removeAttribute("aria-hidden");
-    }
+    /* 가리기 중에는 화면 낭독기에도 슬라이더 값(θ)을 읽히지 않는다 */
+    applyRangeMask();
 
     Array.prototype.forEach.call(snapSeg.querySelectorAll("button"), function (b) {
       var on = !masked && parseInt(b.getAttribute("data-deg"), 10) === theta;
@@ -198,6 +210,8 @@
       angleFormula.textContent = "맞꼭지각은 크기가 같습니다: θ = θ′ = " + theta + "°. 이웃한 각 = 180° − " + theta + "° = " + nb + "°. 맞꼭지각과 이웃한 각의 합 = " + theta + "° + " + nb + "° = 180°." +
         (theta === 90 ? " 네 각이 모두 90°인 직각입니다." : "");
     }
+    /* 그림을 다시 그려 새로 생긴 .mask-hide 라벨에도 가리기 상태를 적용한다 */
+    if (window.ToolMask && ToolMask.sync) ToolMask.sync();
   }
 
   function svgPoint(e) {

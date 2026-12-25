@@ -19,6 +19,10 @@
   .ang-svg .ray{stroke:#334155;stroke-width:4;stroke-linecap:round}
   .ang-svg .handle{fill:#0b8a7a;stroke:#fff;stroke-width:4;cursor:grab;filter:drop-shadow(0 4px 6px rgba(14,80,80,.25))}
   .ang-svg .handle:active{cursor:grabbing}
+  /* 가리기 중에는 빠른 각도 버튼의 선택 표시도 숨긴다(어떤 각도인지 추론 방지) */
+  body.masked #snapSeg button[aria-pressed="true"]{
+    background:#fff;color:var(--ink-2);border-color:#d6e5ee;box-shadow:none;
+  }
 </style>
 </head>
 <body data-tool="angle-lab">
@@ -67,7 +71,7 @@
             </div>
           </div>
           <div class="control">
-            <div class="control-head"><label for="thetaRange">각의 크기 θ</label><span class="val" id="thetaOut">60°</span></div>
+            <div class="control-head"><label for="thetaRange">각의 크기 θ</label><span class="val answer" id="thetaOut">60°</span></div>
             <input type="range" id="thetaRange" min="0" max="180" step="1" value="60" aria-label="각의 크기">
           </div>
           <div class="control">
@@ -93,7 +97,7 @@
           </div>
           <p class="stage-note" id="stageNote"></p>
           <div class="readout">
-            <div class="stat accent"><small id="lb1">각 θ</small><b id="st1">60°</b></div>
+            <div class="stat accent"><small id="lb1">각 θ</small><b id="st1" class="answer">60°</b></div>
             <div class="stat good"><small id="lb2">분류</small><b id="st2" class="answer">예각</b></div>
             <div class="stat"><small id="lb3">여각 (90° − θ)</small><b id="st3" class="answer">30°</b></div>
             <div class="stat"><small id="lb4">보각 (180° − θ)</small><b id="st4" class="answer">120°</b></div>
@@ -133,6 +137,6 @@
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
 <script src="../../js/mask.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

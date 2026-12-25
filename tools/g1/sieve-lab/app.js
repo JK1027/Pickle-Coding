@@ -173,11 +173,23 @@
     cellRevealed = !cellRevealed;
     updateCellInfo();
   });
+  function applyMaskA11y() {
+    if (masked) {
+      candCountEl.setAttribute("aria-hidden", "true");
+      sieveMsg.setAttribute("aria-live", "off");
+      sieveMsg.setAttribute("aria-hidden", "true");
+    } else {
+      candCountEl.removeAttribute("aria-hidden");
+      sieveMsg.setAttribute("aria-live", "polite");
+      sieveMsg.removeAttribute("aria-hidden");
+    }
+  }
   maskBtn.addEventListener("click", function () {
     masked = !masked;
     maskBtn.setAttribute("aria-pressed", masked ? "true" : "false");
     maskBtn.textContent = masked ? "👁 판정·답 보이기" : "🙈 판정·답 가리기";
     if (window.ToolMask) ToolMask.set(masked); else document.body.classList.toggle("masked", masked);
+    applyMaskA11y();
   });
   renderSieve();
 

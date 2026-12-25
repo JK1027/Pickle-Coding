@@ -83,6 +83,7 @@
   .quiz-feedback.ok{color:#1a7a54}
   .quiz-feedback.no{color:#b23c2a}
   .quiz-options{display:grid;gap:8px}
+  .quiz-key-lock{font-size:11.5px;font-weight:800;color:var(--teal-d);background:var(--teal-l);border:1px dashed var(--teal-line);border-radius:12px;padding:8px 11px;margin:0;line-height:1.5}
   .quiz-option-row{display:flex;gap:6px;align-items:center}
   .quiz-option-row b{flex:0 0 auto;font-family:var(--display);font-weight:400;font-size:17px;color:#0b7a6f;width:20px;text-align:center}
   .quiz-option-row input{flex:1 1 auto;min-width:0}
@@ -172,14 +173,17 @@
               <div class="quiz-option-row"><b>③</b><input type="text" class="opt" data-i="2" placeholder="보기 3" aria-label="보기 3"></div>
               <div class="quiz-option-row"><b>④</b><input type="text" class="opt" data-i="3" placeholder="보기 4" aria-label="보기 4"></div>
             </div>
-            <div class="control-head" style="margin-top:8px"><label for="choiceKey">정답 번호</label></div>
-            <select id="choiceKey" aria-label="선다형 정답 번호">
-              <option value="0">①</option>
-              <option value="1">②</option>
-              <option value="2">③</option>
-              <option value="3">④</option>
-            </select>
+            <div id="choiceKeyRow">
+              <div class="control-head" style="margin-top:8px"><label for="choiceKey">정답 번호</label></div>
+              <select id="choiceKey" aria-label="선다형 정답 번호">
+                <option value="0">①</option>
+                <option value="1">②</option>
+                <option value="2">③</option>
+                <option value="3">④</option>
+              </select>
+            </div>
           </div>
+          <p class="quiz-key-lock" id="keyLockNote" hidden>🙈 발표 모드에서는 정답 설정 칸을 가립니다. ‘👁 정답 공개’를 누르거나 ‘교사 모드’로 바꾸면 다시 보입니다.</p>
           <div class="btn-row">
             <button type="button" class="btn btn-ghost btn-sm" id="presentBtn" aria-pressed="true">🙈 발표 모드 · 정답 가림</button>
             <button type="button" class="btn btn-ghost btn-sm" id="revealBtn" aria-pressed="false">👁 정답 공개</button>
@@ -230,6 +234,6 @@
 
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

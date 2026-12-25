@@ -139,6 +139,8 @@
   var oxKeyBox = document.getElementById("oxKeyBox");
   var oxKeySeg = document.getElementById("oxKeySeg");
   var choiceBox = document.getElementById("choiceBox");
+  var choiceKeyRow = document.getElementById("choiceKeyRow");
+  var keyLockNote = document.getElementById("keyLockNote");
   var choiceKey = document.getElementById("choiceKey");
   var optInputs = Array.prototype.slice.call(document.querySelectorAll(".opt"));
   var revealBtn = document.getElementById("revealBtn");
@@ -221,22 +223,44 @@
     }
   }
 
+  function setLocked(el, locked) {
+    if (!el) return;
+    el.hidden = locked;
+    if (locked) {
+      el.setAttribute("aria-hidden", "true");
+      el.setAttribute("inert", "");
+    } else {
+      el.removeAttribute("aria-hidden");
+      el.removeAttribute("inert");
+    }
+  }
+
+  /* 발표 모드 + 정답 미공개 상태에서는 정답 설정 영역(O/X 정답 선택, 선다형 정답 번호)을
+     화면·화면 낭독기 모두에서 가린다. 정답 공개 또는 교사 모드 전환 시 다시 보인다. */
+  function syncKeyLock() {
+    var locked = Q.studentMode && !Q.revealed;
+    setLocked(oxKeyBox, Q.type !== "ox" || locked);
+    setLocked(choiceKeyRow, Q.type !== "choice" || locked);
+    if (keyLockNote) keyLockNote.hidden = !locked;
+    Array.prototype.forEach.call(oxKeySeg.querySelectorAll("button"), function (b) {
+      b.setAttribute("aria-pressed", !locked && b.getAttribute("data-key") === Q.oxKey ? "true" : "false");
+    });
+    choiceKey.disabled = locked;
+    choiceKey.value = locked ? "" : String(Q.choiceKey);
+  }
+
   function renderQuizMeta() {
     Array.prototype.forEach.call(quizTypeSeg.querySelectorAll("button"), function (b) {
       b.setAttribute("aria-pressed", b.getAttribute("data-type") === Q.type ? "true" : "false");
     });
-    oxKeyBox.hidden = Q.type !== "ox";
     choiceBox.hidden = Q.type !== "choice";
-    Array.prototype.forEach.call(oxKeySeg.querySelectorAll("button"), function (b) {
-      b.setAttribute("aria-pressed", b.getAttribute("data-key") === Q.oxKey ? "true" : "false");
-    });
-    choiceKey.value = String(Q.choiceKey);
     revealBtn.setAttribute("aria-pressed", Q.revealed ? "true" : "false");
     revealBtn.textContent = Q.revealed ? "🙈 정답 숨기기" : "👁 정답 공개";
     if (presentBtn) {
       presentBtn.setAttribute("aria-pressed", Q.studentMode ? "true" : "false");
       presentBtn.textContent = Q.studentMode ? "🙈 발표 모드 · 정답 가림" : "👁 교사 모드 · 정답 보임";
     }
+    syncKeyLock();
     quizQuestionOut.textContent = (quizQuestion.value || "").trim() || "문제를 입력하면 여기에 크게 표시됩니다.";
   }
 

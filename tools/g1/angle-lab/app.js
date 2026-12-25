@@ -142,9 +142,18 @@
     }
     thetaRange.value = theta;
     thetaOut.textContent = theta + "°";
+    /* 가리기 중에는 화면 낭독기에도 θ 값을 읽히지 않는다 */
+    if (masked) {
+      thetaOut.setAttribute("aria-hidden", "true");
+      st1.setAttribute("aria-hidden", "true");
+    } else {
+      thetaOut.removeAttribute("aria-hidden");
+      st1.removeAttribute("aria-hidden");
+    }
 
     Array.prototype.forEach.call(snapSeg.querySelectorAll("button"), function (b) {
-      b.setAttribute("aria-pressed", parseInt(b.getAttribute("data-deg"), 10) === theta ? "true" : "false");
+      var on = !masked && parseInt(b.getAttribute("data-deg"), 10) === theta;
+      b.setAttribute("aria-pressed", on ? "true" : "false");
     });
     Array.prototype.forEach.call(modeSeg.querySelectorAll("button"), function (b) {
       b.setAttribute("aria-pressed", b.getAttribute("data-mode") === mode ? "true" : "false");

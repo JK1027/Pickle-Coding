@@ -169,6 +169,10 @@
   }
   function sgnTxt(n) { return n < 0 ? '−' + Math.abs(n) : String(n); }
   function ptTxt(x, y) { return '(' + sgnTxt(x) + ', ' + sgnTxt(y) + ')'; }
+  /* y = ax의 식 표기 — 계수 1·−1은 'y = x'·'y = −x'로 (y = 1x처럼 쓰지 않는다) */
+  function linTxt(a) { return (a === 1 ? '' : (a === -1 ? '−' : sgnTxt(a))) + 'x'; }
+  /* 힌트에 찍히는 음수(소수 포함)도 수학 표기의 − 를 쓴다 */
+  function numTxt(n) { return String(n).replace('-', '−'); }
 
   /* --------------------------------------------------------------- 화면 전환 */
   function show(name) {
@@ -225,7 +229,11 @@
     if (!S) { el.pause_meta.textContent = '점수 0'; return; }
     var st = curStage();
     var where = mode === 'campaign' ? st.badge + ' ' + st.name : (mode === 'timeattack' ? '⏱ 60초 타임어택' : '∞ 무한 관제');
-    el.pause_meta.textContent = where + ' · 점수 ' + S.score + ' · ' + S.kills + '기 격추';
+    /* 보스 스테이지는 격추 수가 아니라 코어로 진행을 센다(HUD·진행도와 같은 기준) */
+    var prog = (mode === 'campaign' && S.boss)
+      ? '코어 ' + (S.boss.maxCores - S.boss.cores) + '/' + S.boss.maxCores + ' 파괴'
+      : S.kills + '기 격추';
+    el.pause_meta.textContent = where + ' · 점수 ' + S.score + ' · ' + prog;
   }
   /* 일시정지 진입·해제를 한곳으로 모은다 — 타임어택 벽시계(taEndAt)가
      멈춰 있던 시간만큼 뒤로 밀려야 일시정지 중에 시간이 흐르지 않는다 */
@@ -577,8 +585,7 @@
         if (level === 2 && Math.random() < 0.4) na = -r.a;
         else na = (r.a < 0 ? -1 : 1) * (1 + Math.floor(Math.random() * 3));
         r.a = na; if (m.line) m.line.a = na;
-        m.ask = m.ask.replace(/y = (?:−|-)?\d*x/,
-          'y = ' + (na === 1 ? '' : (na === -1 ? '−' : sgnTxt(na))) + 'x');
+        m.ask = m.ask.replace(/y = (?:−|-)?\d*x/, 'y = ' + linTxt(na));
       } else if (r.type === 'inverse') {
         var mags = [3, 4, 6, 8, 12];
         var nv = mags[Math.floor(Math.random() * mags.length)];
@@ -896,7 +903,7 @@
     var mis = S.miss;
     mis.lockT = Math.max(mis.lockT, mis.lockMax * 0.45);
     S.flash = 0.2; S.flashColor = '#ffd166';
-    renderFeed('warn', '원점은 모든 그래프가 지나요', D.codes['origin-trivial'].note);
+    renderFeed('warn', '원점은 모든 그래프가 지나요?', D.codes['origin-trivial'].note);
     SFX.play('lock');
   }
 
@@ -919,11 +926,11 @@
       return '제' + r.q + '사분면은 ' + sign + '인 영역이에요. 축 위는 어느 사분면도 아닙니다.';
     }
     if (r.type === 'line' && pt && pt.x !== 0) {
-      return '고른 점은 y ÷ x = ' + (Math.round((pt.y / pt.x) * 100) / 100)
+      return '고른 점은 y ÷ x = ' + numTxt(Math.round((pt.y / pt.x) * 100) / 100)
         + '예요. 목표는 y ÷ x = ' + sgnTxt(r.a) + '인 점입니다.';
     }
     if (r.type === 'inverse' && pt) {
-      return '고른 점은 x × y = ' + (pt.x * pt.y) + '예요. 목표는 곱이 ' + sgnTxt(r.a) + '인 점입니다.';
+      return '고른 점은 x × y = ' + numTxt(pt.x * pt.y) + '예요. 목표는 곱이 ' + sgnTxt(r.a) + '인 점입니다.';
     }
     return info.note;
   }
@@ -1173,7 +1180,7 @@
       return '원점 대칭은 x, y의 부호가 모두 바뀝니다.';
     }
     if (r.type === 'quad') return '제' + r.q + '사분면의 부호 조건을 만족합니다.';
-    if (r.type === 'line') return 'y = ' + sgnTxt(r.a) + 'x — y ÷ x = ' + sgnTxt(r.a) + '입니다.';
+    if (r.type === 'line') return 'y = ' + linTxt(r.a) + ' — y ÷ x = ' + sgnTxt(r.a) + '입니다.';
     if (r.type === 'inverse') return 'xy = ' + sgnTxt(r.a) + ' — 곱이 일정한 점입니다.';
     return '';
   }
@@ -1762,8 +1769,15 @@
       var ax = r.axis === 'x' ? 'x축' : (r.axis === 'y' ? 'y축' : '원점');
       return { tag: ax + ' 대칭', val: ptTxt(r.from[0], r.from[1]) };
     }
-    if (r.type === 'quad') return { tag: '영역', val: '제' + r.q + '사분면' };
-    if (r.type === 'line') return { tag: '그래프', val: 'y = ' + sgnTxt(r.a) + 'x' };
+    if (r.type === 'quad') {
+      /* 지시가 사분면 번호를 말하면 그 번호를, 'x도 y도 음수'처럼 부호 조건으로만
+         물으면 번호 대신 그 부호 조건을 판에 적는다 — 판에 '제3사분면'을 적으면
+         조건을 사분면으로 바꾸는 생각을 대신 해 주는 셈이 된다 */
+      if (/제\s*[1-4]\s*사분면/.test(mis.m.ask)) return { tag: '영역', val: '제' + r.q + '사분면' };
+      var qsign = { 1: 'x > 0, y > 0', 2: 'x < 0, y > 0', 3: 'x < 0, y < 0', 4: 'x > 0, y < 0' }[r.q];
+      return { tag: '영역', val: qsign || '' };
+    }
+    if (r.type === 'line') return { tag: '그래프', val: 'y = ' + linTxt(r.a) };
     if (r.type === 'inverse') return { tag: '그래프', val: 'xy = ' + sgnTxt(r.a) };
     return null;
   }
@@ -2221,13 +2235,19 @@
           '<div><span>최고 콤보</span><b>' + (S ? S.maxCombo : 0) + '</b></div>' +
         '</div>' +
         '<div class="cert-foot">' + new Date().toLocaleDateString('ko-KR') + ' · 이 기기에만 저장됨</div>' +
-        '<div class="cert-best">개인 최고 ' + Math.max(bestOfMode().score || 0, score) + '점</div>' +
+        '<div class="cert-best">' + (Math.max(bestOfMode().score || 0, score) > 0
+          ? '개인 최고 ' + Math.max(bestOfMode().score || 0, score) + '점'
+          : '아직 개인 최고 기록이 없어요') + '</div>' +
       '</div>';
     el.record_ribbon.classList.toggle('on', !!isNew);
     var mb = bestOfMode();
+    /* 저장된 최고 기록이 없는 첫 0점 판(타임어택 시간 종료·무한 관제 조기 종료)은
+       '0점 · -등급'·'개인 최고 0점'처럼 기록이 있는 척하지 않는다 */
+    var noRec = !(mb && mb.score > 0);
     el.report_best.textContent = run.mode === 'campaign'
       ? (levelInfo().name + ' 최고 기록 ' + (mb.score || 0) + '점 · ' + (mb.grade || '-') + '등급 · 진행 ' + progStage() + '/' + stageList().length)
-      : ((run.mode === 'timeattack' ? '타임어택' : '무한 관제') + ' 최고 기록 ' + (mb.score || 0) + '점 · ' + (mb.grade || '-') + '등급');
+      : ((run.mode === 'timeattack' ? '타임어택' : '무한 관제') + (noRec ? ' 아직 기록이 없어요'
+        : ' 최고 기록 ' + mb.score + '점 · ' + (mb.grade || '-') + '등급'));
   }
 
   /* ---------------------------------------------------------------- 타이틀 */

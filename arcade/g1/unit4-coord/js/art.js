@@ -391,6 +391,8 @@
   A.drawGrid = function (ctx, G, opts) {
     opts = opts || {};
     var x, y, i;
+    /* 눈금 숫자의 음수도 문항·좌표 표기와 같은 수학 부호(−)로 — ASCII 하이픈(-)과 섞이지 않게 */
+    function tickTxt(n) { return n < 0 ? '−' + (-n) : String(n); }
     ctx.save();
     A.roundRect(ctx, G.px, G.py, G.pw, G.ph, Math.min(26, G.pw * 0.06));
     ctx.clip();
@@ -475,7 +477,7 @@
       var nx = A.wx(G, x);
       if (nx < G.px + 12 || nx > G.px + G.pw - 14) continue;
       if (nx + fs * 0.45 > G.px + G.pw - 11 - brL && ya + 5 + fs > G.py + G.ph - 16) continue;
-      ctx.fillText(String(x), nx, ya + 5);
+      ctx.fillText(tickTxt(x), nx, ya + 5);
     }
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
@@ -483,7 +485,7 @@
       if (y === 0) continue;
       var ny = A.wy(G, y);
       if (ny < G.py + 14 || ny > G.py + G.ph - 14) continue;
-      ctx.fillText(String(y), xa + 6, ny);
+      ctx.fillText(tickTxt(y), xa + 6, ny);
     }
     /* 원점 */
     ctx.textAlign = 'right';

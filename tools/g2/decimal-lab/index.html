@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css">
+<link rel="stylesheet" href="../../css/tools.css?v=2">
 <style>
   /* ── 공통: 점 표기 · 분수 · 가리개 ───────────────────── */
   .dot-above{position:relative;display:inline-block}
@@ -57,6 +57,13 @@
   .fi-slash{align-self:end;padding:0 0 7px;font-size:22px;font-weight:900;line-height:1;color:#8aa0b4}
   .control .hint b{color:#17243a}
   .control .hint.warn{color:#b35a05}
+  .control .hint:empty{display:none}
+  .sfx-btn{min-height:44px;min-width:44px;white-space:nowrap}
+  .sfx-btn[aria-pressed="false"]{color:#8a4a08;border-color:#f3bf74;background:#fff7ea}
+  @media (max-width:620px){
+    .seg button,.btn-sm,.fi input{min-height:44px}
+    .control input[type="range"]{height:44px}
+  }
   .control .hint u{text-underline-offset:2px}
 
   /* ── 판정 카드 ──────────────────────────────────────── */
@@ -258,6 +265,7 @@
   <main>
     <div class="mask-bar" id="maskBar">
       <button type="button" class="btn btn-ghost btn-sm" id="maskBtn" aria-pressed="false">🙈 판정·분수 결과 가리기</button>
+      <button type="button" class="btn btn-ghost btn-sm sfx-btn" id="sfxBtn" aria-pressed="true">🔊 효과음</button>
       <p>칠판에 띄우고 학생에게 먼저 물어볼 때 켜세요. <b>판정·소수 표기·변환 분수 결과</b>가 회색으로 가려지고, 약분·소인수분해·세로 나눗셈 과정은 그대로 보입니다.</p>
     </div>
 
@@ -282,6 +290,7 @@
               </div>
             </div>
             <p class="hint">분자 0~99, 분모 2~60 사이의 정수요. 범위를 벗어나면 가까운 값으로 맞춰 줍니다.</p>
+            <p class="hint warn" id="clampMsg" aria-live="polite"></p>
           </div>
 
           <div class="control">
@@ -320,7 +329,7 @@
                 <div class="stage div-stage">
                   <svg id="divSvg" class="div-svg" viewBox="0 0 320 300" role="img" aria-label="세로 나눗셈"></svg>
                 </div>
-                <p class="stage-note" id="divNote"></p>
+                <p class="stage-note answer" id="divNote"></p>
                 <div class="rem-chain-wrap">
                   <div class="rc-head"><b>나머지의 흐름</b><small id="rcNote"></small></div>
                   <div class="rem-chain" id="remChain" aria-label="나머지 반복 추적"></div>
@@ -356,6 +365,7 @@
               </div>
             </div>
             <p class="hint" id="recHint">숫자만 입력하세요. 예: 0.41<u>6</u> → 정수부 0 · 비순환부 41 · 순환마디 6. 비순환부는 비워도 됩니다.</p>
+            <p class="hint warn" id="recClampMsg" aria-live="polite"></p>
           </div>
 
           <div class="control">
@@ -406,7 +416,7 @@
               </div>
             </div>
           </div>
-          <div class="formula mini" id="denomNote"></div>
+          <div class="formula mini answer" id="denomNote"></div>
         </div>
       </div>
     </section>
@@ -442,6 +452,7 @@
 
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/mask.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

@@ -10,15 +10,36 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css">
+<link rel="stylesheet" href="../../css/tools.css?v=2">
 <style>
   .tables-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
   .criteria{display:grid;gap:7px;margin-top:12px}
   .crit{display:flex;gap:9px;align-items:flex-start;background:#f6fcfb;border:1px solid #d6efe9;border-radius:12px;padding:8px 11px;font-size:12.5px;font-weight:700;color:#2c4a5e;line-height:1.55}
   .crit .ck{flex:0 0 auto;width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;background:#0e9f8e;font-size:11.5px;font-weight:900;margin-top:1px}
   .crit b{color:#0b6b60}
+  .stage-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+  .sfx-btn{min-height:44px;min-width:44px;white-space:nowrap}
+  .sfx-btn[aria-pressed="false"]{color:#8a4a08;border-color:#f3bf74;background:#fff7ea}
+  /* 닮음 조건 판별 — 예측 → 확인 */
+  .ce-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  .ce-btns button{padding:9px 6px;border-radius:11px;border:1px solid #d6e5ee;background:#fff;color:var(--ink-2);font-size:12.5px;font-weight:800;line-height:1.25;cursor:pointer}
+  .ce-btns button[aria-pressed="true"]{background:linear-gradient(160deg,#2cc5b2,#0b8a7a);color:#fff;border-color:transparent}
+  .ce-cond{font-size:13.5px;font-weight:800;color:#14345c;background:#f4f9ff;border:1.5px dashed #b7d6f3;border-radius:14px;padding:10px 12px;line-height:1.6;overflow-wrap:anywhere}
+  .ce-predict{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .ce-predict button{flex:1 1 140px;padding:12px 10px;border-radius:12px;border:1px solid #cfe1f8;background:#eef5fe;color:#1a56a3;font-size:13.5px;font-weight:900;cursor:pointer}
+  .ce-predict button[aria-pressed="true"]{background:linear-gradient(160deg,#4d95ec,#1c63bd);color:#fff;border-color:transparent}
+  .ce-predict button:disabled{opacity:.45;cursor:default}
+  .ce-verdict{margin-top:10px;border-radius:14px;border:1.5px solid #e0edf4;background:#f8fbfd;padding:11px 13px;font-size:13px;font-weight:800;color:#33576a;line-height:1.6;overflow-wrap:anywhere}
+  .ce-verdict.ok{background:#eefaf3;border-color:#cdebd9;color:#1a6d47}
+  .ce-verdict.bad{background:#fff7ec;border-color:#f3d29e;color:#9a4d07}
+  .ce-verdict b{font-weight:900}
+  .ce-verdict .ce-reason{display:block;margin-top:4px;font-weight:700;color:#3f5064;font-size:12.5px}
   @media (max-width:620px){
     .tables-two{grid-template-columns:1fr}
+    .seg button,.btn-sm,.ce-btns button,.ce-predict button{min-height:44px}
+  }
+  @media (max-width:420px){
+    .ce-btns{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
 </style>
 </head>
@@ -75,19 +96,26 @@
             </div>
           </div>
           <div class="readout" style="grid-template-columns:1fr 1fr;margin-top:0">
-            <div class="stat accent"><small>닮음비 (변의 비)</small><b id="stRatio">1 : 1.5</b></div>
-            <div class="stat"><small>둘레의 비</small><b id="stPerim">1 : 1.5</b></div>
-            <div class="stat good"><small>넓이의 비</small><b id="stArea">1 : 2.25</b></div>
+            <div class="stat accent"><small>닮음비 (변의 비)</small><b id="stRatio" class="answer">1 : 1.5</b></div>
+            <div class="stat"><small>둘레의 비</small><b id="stPerim" class="answer">1 : 1.5</b></div>
+            <div class="stat good"><small>넓이의 비</small><b id="stArea" class="answer">1 : 2.25</b></div>
             <div class="stat"><small>대응각</small><b style="font-size:13.5px">세 각 모두 같음</b></div>
           </div>
         </div>
 
         <div class="stage-box">
+          <div class="stage-tools">
+            <span class="pill-note" id="simPill">닮음비 1 : 1.5</span>
+            <span style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn btn-ghost btn-sm" id="maskBtn" aria-pressed="false">🙈 비율·표·판정 가리기</button>
+              <button type="button" class="btn btn-ghost btn-sm sfx-btn" id="sfxBtn" aria-pressed="true">🔊 효과음</button>
+            </span>
+          </div>
           <div class="stage">
-            <canvas id="simCanvas" width="680" height="400" role="img" aria-label="삼각형 ABC와 닮음비 k배인 삼각형 A′B′C′"></canvas>
+            <canvas id="simCanvas" class="mask-blur" width="680" height="400" role="img" aria-label="삼각형 ABC와 닮음비 k배인 삼각형 A′B′C′"></canvas>
           </div>
           <p class="stage-note">초록색 삼각형이 원래 △ABC, 파란색 삼각형이 닮은 △A′B′C′입니다. 대응점 순서 A↔A′, B↔B′, C↔C′를 잘 보세요.</p>
-          <div class="formula" id="simFormula" aria-live="polite"></div>
+          <div class="formula answer" id="simFormula" aria-live="polite"></div>
         </div>
       </div>
 
@@ -95,13 +123,13 @@
         <div class="table-wrap">
           <table class="data">
             <thead><tr><th class="left">대응변</th><th>△ABC</th><th>△A′B′C′</th><th>비</th></tr></thead>
-            <tbody id="sideRows"></tbody>
+            <tbody id="sideRows" class="answer"></tbody>
           </table>
         </div>
         <div class="table-wrap">
           <table class="data">
             <thead><tr><th class="left">대응각</th><th>△ABC</th><th>△A′B′C′</th><th>비교</th></tr></thead>
-            <tbody id="angleRows"></tbody>
+            <tbody id="angleRows" class="answer"></tbody>
           </table>
         </div>
       </div>
@@ -110,7 +138,26 @@
     <section class="lab" aria-label="닮음과 합동 조건">
       <h2 class="lab-title"><span class="num">2</span> 닮음 조건과 합동 조건 확인</h2>
       <p class="lab-sub">지금 도형은 아래 조건을 모두 만족합니다. 수치가 정말 같은지 표와 함께 확인해 보세요.</p>
-      <div class="criteria" id="criteria"></div>
+      <div class="criteria answer" id="criteria"></div>
+    </section>
+
+    <section class="lab" aria-label="닮음 조건 판별 — 예측하고 확인하기">
+      <h2 class="lab-title"><span class="num">3</span> 닮음 조건 판별 — 예측하고 확인하기</h2>
+      <p class="lab-sub">주어진 조건만으로 두 삼각형이 <b>항상 닮음</b>이라고 할 수 있을까요? 먼저 예측한 뒤 결과를 확인해 보세요.</p>
+
+      <div class="ce-btns" id="ceCaseSeg" role="group" aria-label="판별 문제 고르기"></div>
+      <div class="ce-cond" id="ceCond" style="margin-top:10px"></div>
+
+      <div class="stage" style="margin-top:10px">
+        <canvas id="ceCanvas" width="660" height="300" role="img" aria-label="두 삼각형을 같은 비율로 줄인 그림"></canvas>
+      </div>
+      <p class="stage-note" id="ceNote"></p>
+
+      <div class="ce-predict" role="group" aria-label="닮음 여부 예측">
+        <button type="button" id="ceYes" aria-pressed="false">닮음이다</button>
+        <button type="button" id="ceNo" aria-pressed="false">닮음이 아니다</button>
+      </div>
+      <div class="ce-verdict answer" id="ceVerdict" aria-live="polite">위 조건을 보고 먼저 예측해 보세요.</div>
     </section>
 
     <section class="guide" aria-labelledby="guide-title">
@@ -121,6 +168,8 @@
         <li><b>삼각형의 닮음 조건</b>: SSS 닮음(세 쌍의 대응변의 비가 같음), SAS 닮음(두 쌍의 대응변의 비가 같고 끼인각이 같음), AA 닮음(두 쌍의 대응각의 크기가 같음).</li>
         <li><b>합동</b>은 닮음비가 1인 닮음입니다. SSS 합동, SAS 합동, ASA 합동 조건이 있습니다.</li>
         <li>닮음비 k를 바꿔도 각의 크기는 절대 바뀌지 않습니다. 그래서 닮은 도형은 항상 같은 모양이에요.</li>
+        <li><b>닮음을 보장하지 않는 경우(반례)</b>: 두 쌍의 대응변의 비가 같아도 <b>끼인각</b>이 아니라 다른 각이 같으면(SSA) 닮음이라고 할 수 없어요. 또 한 쌍의 대응각만 같거나, 세 변의 비 중 하나라도 1 : k가 아니면 닮음이 아닙니다.</li>
+        <li><b>가리기</b>를 켜면 비율·표의 수치·판정·그래프 값이 가려져 학생에게 먼저 물어볼 수 있습니다.</li>
       </ul>
     </section>
 
@@ -141,6 +190,7 @@
 
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/mask.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

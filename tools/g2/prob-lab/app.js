@@ -2,6 +2,52 @@
 (function () {
   "use strict";
 
+  /* ══════ 효과음 — Web Audio API · 외부 파일 없음 · 공용 음소거(pickle-tools-sfx) ══════ */
+  var SFX = (function () {
+    var KEY = "pickle-tools-sfx", on = true, ac = null;
+    try { on = localStorage.getItem(KEY) !== "0"; } catch (e) {}
+    function ctx() {
+      if (!on) return null;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ac) { try { ac = new AC(); } catch (e) { return null; } }
+      if (ac.state === "suspended" && ac.resume) { try { ac.resume(); } catch (e) {} }
+      return ac;
+    }
+    function tone(f, dur, type, vol, at) {
+      var c = ctx(); if (!c) return;
+      var t = c.currentTime + (at || 0);
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.07, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.03);
+    }
+    return {
+      on: function () { return on; },
+      toggle: function () { on = !on; try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {} return on; },
+      click: function () { tone(620, 0.05, "triangle", 0.045); },
+      tick: function () { tone(880, 0.04, "square", 0.03); },
+      reveal: function () { tone(520, 0.09, "sine", 0.06); tone(780, 0.1, "sine", 0.045, 0.07); },
+      correct: function () { tone(660, 0.09, "sine", 0.07); tone(880, 0.12, "sine", 0.07, 0.09); tone(1320, 0.16, "sine", 0.05, 0.19); },
+      wrong: function () { tone(220, 0.15, "triangle", 0.08); tone(165, 0.2, "triangle", 0.06, 0.11); }
+    };
+  })();
+  function syncSfxBtn(btn) {
+    if (!btn) return;
+    var on = SFX.on();
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.setAttribute("aria-label", on ? "효과음 켜짐 — 누르면 끄기" : "효과음 꺼짐 — 누르면 켜기");
+    btn.textContent = on ? "🔊 효과음" : "🔇 효과음";
+  }
+  /* 시행(굴림·뽑기) 틱음 → 결과 차임 */
+  function playRunSound(n, lastHit) {
+    var times = n <= 1 ? 2 : 3;
+    for (var i = 0; i < times; i++) setTimeout(function () { SFX.tick(); }, i * 85);
+    setTimeout(function () { if (lastHit) SFX.correct(); else SFX.reveal(); }, times * 85 + 15);
+  }
+
   function $(id) { return document.getElementById(id); }
   function escHtml(s) {
     return String(s == null ? "" : s)
@@ -75,6 +121,7 @@
   var bagTotalOut = $("bagTotalOut"), bagROut = $("bagROut"), bagBOut = $("bagBOut"), bagYOut = $("bagYOut");
   var bagModeSeg = $("bagModeSeg"), bagEventSel = $("bagEventSel");
   var maskBtn = $("maskBtn");
+  var sfxBtn = $("sfxBtn"), coinClamp = $("coinClamp");
   var expPill = $("expPill"), gridCaption = $("gridCaption"), outcomeGrid = $("outcomeGrid"), stageNote = $("stageNote");
   var stHit = $("stHit"), stTotal = $("stTotal"), stFrac = $("stFrac"), stDec = $("stDec"), stPct = $("stPct"), stComp = $("stComp");
   var formula = $("formula"), outcomeList = $("outcomeList");
@@ -374,7 +421,9 @@
         var d = document.createElement("div");
         d.className = "og-cell" + (cell.void ? " void" : cell.hit ? " hit" : "");
         d.innerHTML = cell.html;
-        d.setAttribute("aria-label", cell.aria);
+        var al = cell.aria;
+        if (masked) al = al.replace(/ — 사건에 해당$/, "").replace(/ — 해당 없음$/, "");
+        d.setAttribute("aria-label", al);
         frag.appendChild(d);
       });
     });
@@ -565,9 +614,10 @@
           : " 시행 횟수를 늘릴수록 상대도수는 수학적 확률에 가까워집니다(대수의 법칙).");
     }
     renderRecent();
-    simCanvas.setAttribute("aria-label",
-      "시행 " + sim.n.toLocaleString("ko-KR") + "회 상대도수 꺾은선 그래프. 수학적 확률 " + frac + " (" + theoryPct + ")" +
-      (sim.n ? ", 현재 상대도수 " + (sim.hits / sim.n).toFixed(4) : ""));
+    var simAria = "시행 " + sim.n.toLocaleString("ko-KR") + "회 상대도수 꺾은선 그래프. 수학적 확률 " + frac + " (" + theoryPct + ")" +
+      (sim.n ? ", 현재 상대도수 " + (sim.hits / sim.n).toFixed(4) : "");
+    if (window.ToolMask) ToolMask.aria(simCanvas, simAria); else simCanvas.setAttribute("aria-label", simAria);
+    if (window.ToolMask && ToolMask.sync) ToolMask.sync();
     drawSim();
   }
 
@@ -850,6 +900,7 @@
     var b = e.target.closest ? e.target.closest("button[data-exp]") : null;
     if (!b) return;
     exp = b.getAttribute("data-exp");
+    SFX.click();
     refresh();
   });
 
@@ -857,18 +908,21 @@
     var b = e.target.closest ? e.target.closest("button[data-cat]") : null;
     if (!b) return;
     diceCat = b.getAttribute("data-cat");
+    SFX.click();
     refresh();
   });
   diceRelSeg.addEventListener("click", function (e) {
     var b = e.target.closest ? e.target.closest("button[data-rel]") : null;
     if (!b) return;
     diceRel = b.getAttribute("data-rel");
+    SFX.click();
     refresh();
   });
   diceMultSeg.addEventListener("click", function (e) {
     var b = e.target.closest ? e.target.closest("button[data-mult]") : null;
     if (!b) return;
     diceMult = parseInt(b.getAttribute("data-mult"), 10);
+    SFX.click();
     refresh();
   });
   diceSumRange.addEventListener("input", refresh);
@@ -878,17 +932,24 @@
   coinCountSeg.addEventListener("click", function (e) {
     var b = e.target.closest ? e.target.closest("button[data-count]") : null;
     if (!b) return;
+    var prevK = parseInt(coinKRange.value, 10);
     coinCount = parseInt(b.getAttribute("data-count"), 10);
+    var cc = coinClamp || $("coinClamp");
+    if (cc) cc.textContent = prevK > coinCount ? "동전이 " + coinCount + "개로 줄어 앞면 개수를 " + coinCount + "개로 맞췄어요." : "";
+    SFX.click();
     refresh();
   });
   coinRelSeg.addEventListener("click", function (e) {
     var b = e.target.closest ? e.target.closest("button[data-rel]") : null;
     if (!b) return;
     coinRel = b.getAttribute("data-rel");
+    SFX.click();
     refresh();
   });
   coinKRange.addEventListener("input", function () {
     coinKOut.textContent = coinKRange.value + "개";
+    var cc = coinClamp || $("coinClamp");
+    if (cc) cc.textContent = "";
     refresh();
   });
 
@@ -902,33 +963,46 @@
     if (nv < 0 || nv > 4) return;
     if (total + d > 6 || total + d < 2) return;
     bag[c] = nv;
+    SFX.click();
     refresh();
   });
   bagModeSeg.addEventListener("click", function (e) {
     var b = e.target.closest ? e.target.closest("button[data-repl]") : null;
     if (!b) return;
     bag.repl = b.getAttribute("data-repl") === "1";
+    SFX.click();
     refresh();
   });
   bagEventSel.addEventListener("change", function () {
     bag.event = bagEventSel.value;
+    SFX.click();
     refresh();
   });
 
   maskBtn.addEventListener("click", function () {
     masked = !masked;
-    document.body.classList.toggle("masked", masked);
+    if (window.ToolMask) ToolMask.set(masked); else document.body.classList.toggle("masked", masked);
     maskBtn.setAttribute("aria-pressed", masked ? "true" : "false");
     maskBtn.textContent = masked ? "👁 확률·경우의 수 보이기" : "🙈 확률·경우의 수 가리기";
+    if (!masked) SFX.reveal(); else SFX.click();
+    renderGrid(currentTable);
     updateStageNote();
+    updateSim();
+    if (window.ToolMask && ToolMask.sync) ToolMask.sync();
   });
+  if (sfxBtn) {
+    syncSfxBtn(sfxBtn);
+    sfxBtn.addEventListener("click", function () { SFX.toggle(); syncSfxBtn(sfxBtn); if (SFX.on()) SFX.click(); });
+  }
 
   runGrid.addEventListener("click", function (e) {
     var b = e.target.closest ? e.target.closest(".run-btn") : null;
     if (!b || b.disabled) return;
-    runBatch(parseInt(b.getAttribute("data-n"), 10));
+    var n = parseInt(b.getAttribute("data-n"), 10);
+    runBatch(n);
+    playRunSound(n, sim.recent.length ? sim.recent[sim.recent.length - 1].hit : false);
   });
-  simResetBtn.addEventListener("click", resetSim);
+  simResetBtn.addEventListener("click", function () { SFX.click(); resetSim(); });
 
   /* ═══════════════════════════════════════════════════════════
      초기화

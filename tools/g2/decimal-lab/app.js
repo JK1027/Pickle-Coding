@@ -2,6 +2,46 @@
 (function () {
   "use strict";
 
+  /* ══════ 효과음 — Web Audio API · 외부 파일 없음 · 공용 음소거(pickle-tools-sfx) ══════ */
+  var SFX = (function () {
+    var KEY = "pickle-tools-sfx", on = true, ac = null;
+    try { on = localStorage.getItem(KEY) !== "0"; } catch (e) {}
+    function ctx() {
+      if (!on) return null;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ac) { try { ac = new AC(); } catch (e) { return null; } }
+      if (ac.state === "suspended" && ac.resume) { try { ac.resume(); } catch (e) {} }
+      return ac;
+    }
+    function tone(f, dur, type, vol, at) {
+      var c = ctx(); if (!c) return;
+      var t = c.currentTime + (at || 0);
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.07, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.03);
+    }
+    return {
+      on: function () { return on; },
+      toggle: function () { on = !on; try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {} return on; },
+      click: function () { tone(620, 0.05, "triangle", 0.045); },
+      tick: function () { tone(880, 0.04, "square", 0.03); },
+      reveal: function () { tone(520, 0.09, "sine", 0.06); tone(780, 0.1, "sine", 0.045, 0.07); },
+      correct: function () { tone(660, 0.09, "sine", 0.07); tone(880, 0.12, "sine", 0.07, 0.09); tone(1320, 0.16, "sine", 0.05, 0.19); },
+      wrong: function () { tone(220, 0.15, "triangle", 0.08); tone(165, 0.2, "triangle", 0.06, 0.11); }
+    };
+  })();
+  function syncSfxBtn(btn) {
+    if (!btn) return;
+    var on = SFX.on();
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.setAttribute("aria-label", on ? "효과음 켜짐 — 누르면 끄기" : "효과음 꺼짐 — 누르면 켜기");
+    btn.textContent = on ? "🔊 효과음" : "🔇 효과음";
+  }
+
   var $ = function (id) { return document.getElementById(id); };
 
   /* ───────── 공통 도우미 ───────── */
@@ -336,7 +376,8 @@
       aria = rp + " ÷ " + rq + " 세로 나눗셈. 몫 " + qint + "." + digits.slice(0, a.cycleStart).join("") +
         " 다음 순환마디 " + a.cycStr + " 반복. 같은 나머지 " + steps[steps.length - 1].rem + iga(steps[steps.length - 1].rem) + " 다시 나타납니다.";
     }
-    divSvg.setAttribute("aria-label", aria);
+    if (!aria) aria = rp + " ÷ " + rq + " 세로 나눗셈";
+    if (window.ToolMask) ToolMask.aria(divSvg, aria); else divSvg.setAttribute("aria-label", aria);
   }
 
   /* 나머지 흐름(체인) */
@@ -423,6 +464,7 @@
     $("divNote").textContent = divisionNote(a);
     renderChain(a);
     updateFracPressed();
+    if (window.ToolMask && ToolMask.sync) ToolMask.sync();
   }
 
   /* ═══════════════════════════════════════════════════════
@@ -546,6 +588,7 @@
     $("denomNote").innerHTML = dn + extra;
 
     updateRecPressed();
+    if (window.ToolMask && ToolMask.sync) ToolMask.sync();
   }
 
   /* ═══════════════════════════════════════════════════════
@@ -553,12 +596,20 @@
      ═══════════════════════════════════════════════════════ */
   pInput.addEventListener("input", function () {
     var pv = parseInt(pInput.value, 10);
-    if (Number.isFinite(pv)) S1.p = clamp(pv, 0, 99);
+    if (Number.isFinite(pv)) {
+      var cp = clamp(pv, 0, 99);
+      $("clampMsg").textContent = cp !== pv ? "분자는 0~99 사이의 정수만 넣을 수 있어 " + cp + " 값으로 맞췄어요." : "";
+      S1.p = cp;
+    }
     render1(false);
   });
   qInput.addEventListener("input", function () {
     var qv = parseInt(qInput.value, 10);
-    if (Number.isFinite(qv)) S1.q = clamp(qv, 2, 60);
+    if (Number.isFinite(qv)) {
+      var cq = clamp(qv, 2, 60);
+      $("clampMsg").textContent = cq !== qv ? "분모는 2~60 사이의 정수만 넣을 수 있어 " + cq + " 값으로 맞췄어요." : "";
+      S1.q = cq;
+    }
     render1(false);
   });
   pInput.addEventListener("change", function () { pInput.value = S1.p; qInput.value = S1.q; });
@@ -570,25 +621,37 @@
     S1.p = parseInt(b.getAttribute("data-p"), 10);
     S1.q = parseInt(b.getAttribute("data-q"), 10);
     pInput.value = S1.p; qInput.value = S1.q;
+    $("clampMsg").textContent = "";
+    SFX.click();
     render1(true);
   });
 
   intInput.addEventListener("input", function () {
     var n = parseInt(intInput.value, 10);
-    if (Number.isFinite(n)) S2.a = clamp(n, 0, 99);
+    if (Number.isFinite(n)) {
+      var cn = clamp(n, 0, 99);
+      $("recClampMsg").textContent = cn !== n ? "정수부는 0~99 사이의 정수만 넣을 수 있어 " + cn + " 값으로 맞췄어요." : "";
+      S2.a = cn;
+    }
     renderRec();
   });
   intInput.addEventListener("change", function () { intInput.value = String(S2.a); });
 
   nrInput.addEventListener("input", function () {
     var clean = nrInput.value.replace(/\D/g, "").slice(0, 4);
-    if (clean !== nrInput.value) nrInput.value = clean;
+    if (clean !== nrInput.value) {
+      nrInput.value = clean;
+      $("recClampMsg").textContent = "비순환부에는 숫자만 4자리까지 넣을 수 있어요. 숫자만 남겼어요.";
+    } else $("recClampMsg").textContent = "";
     S2.u = clean;
     renderRec();
   });
   cycInput.addEventListener("input", function () {
     var clean = cycInput.value.replace(/\D/g, "").slice(0, 6);
-    if (clean !== cycInput.value) cycInput.value = clean;
+    if (clean !== cycInput.value) {
+      cycInput.value = clean;
+      $("recClampMsg").textContent = "순환마디에는 숫자만 6자리까지 넣을 수 있어요. 숫자만 남겼어요.";
+    } else $("recClampMsg").textContent = "";
     S2.v = clean;
     renderRec();
   });
@@ -600,23 +663,36 @@
     S2.u = b.getAttribute("data-nr") || "";
     S2.v = b.getAttribute("data-cyc") || "";
     intInput.value = String(S2.a); nrInput.value = S2.u; cycInput.value = S2.v;
+    $("recClampMsg").textContent = "";
+    SFX.click();
     renderRec();
   });
 
-  /* 가리개 (두 버튼 동기화) */
+  /* 가리개 (두 버튼 동기화 · 공용 ToolMask) */
   var masked = false;
   var maskBar = $("maskBar");
+  var sfxBtn = $("sfxBtn");
   function applyMask() {
-    document.body.classList.toggle("masked", masked);
+    if (window.ToolMask) ToolMask.set(masked); else document.body.classList.toggle("masked", masked);
     maskBar.classList.toggle("on", masked);
     [$("maskBtn"), $("maskBtn2")].forEach(function (b) {
       if (!b) return;
       b.setAttribute("aria-pressed", masked ? "true" : "false");
       b.textContent = masked ? "👁 판정·분수 결과 보이기" : "🙈 판정·분수 결과 가리기";
     });
+    if (window.ToolMask && ToolMask.sync) ToolMask.sync();
   }
-  $("maskBtn").addEventListener("click", function () { masked = !masked; applyMask(); });
-  $("maskBtn2").addEventListener("click", function () { masked = !masked; applyMask(); });
+  function toggleMask() {
+    masked = !masked;
+    if (!masked) SFX.reveal(); else SFX.click();
+    applyMask();
+  }
+  $("maskBtn").addEventListener("click", toggleMask);
+  $("maskBtn2").addEventListener("click", toggleMask);
+  if (sfxBtn) {
+    syncSfxBtn(sfxBtn);
+    sfxBtn.addEventListener("click", function () { SFX.toggle(); syncSfxBtn(sfxBtn); if (SFX.on()) SFX.click(); });
+  }
 
   /* shell.js 보완: registry.js에 아직 등록되지 않아 '같은 분류의 다른 도구'·뒤로가기가 비었을 때 */
   (function shellFallback() {
@@ -636,4 +712,16 @@
   render1(true);
   renderRec();
   applyMask();
+
+  /* 검증용 최소 훅(화면·동작에 영향 없음) */
+  window.__decimalLab = {
+    fraction: function (p, q) {
+      var a = analyzeFraction(p, q);
+      return { p: a.p, q: a.q, rp: a.rp, rq: a.rq, finite: a.finite, digits: a.digits.join(""), cycleStart: a.cycleStart, cyc: a.cycStr };
+    },
+    rec: function (a, u, v) {
+      var r = analyzeRec(a, u, v);
+      return { rn: r.rn, rd: r.rd, D: r.D, den: r.den };
+    }
+  };
 })();

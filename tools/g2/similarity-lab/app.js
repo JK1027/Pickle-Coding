@@ -2,6 +2,46 @@
 (function () {
   "use strict";
 
+  /* ══════ 효과음 — Web Audio API · 외부 파일 없음 · 공용 음소거(pickle-tools-sfx) ══════ */
+  var SFX = (function () {
+    var KEY = "pickle-tools-sfx", on = true, ac = null;
+    try { on = localStorage.getItem(KEY) !== "0"; } catch (e) {}
+    function ctx() {
+      if (!on) return null;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ac) { try { ac = new AC(); } catch (e) { return null; } }
+      if (ac.state === "suspended" && ac.resume) { try { ac.resume(); } catch (e) {} }
+      return ac;
+    }
+    function tone(f, dur, type, vol, at) {
+      var c = ctx(); if (!c) return;
+      var t = c.currentTime + (at || 0);
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.07, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.03);
+    }
+    return {
+      on: function () { return on; },
+      toggle: function () { on = !on; try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {} return on; },
+      click: function () { tone(620, 0.05, "triangle", 0.045); },
+      tick: function () { tone(880, 0.04, "square", 0.03); },
+      reveal: function () { tone(520, 0.09, "sine", 0.06); tone(780, 0.1, "sine", 0.045, 0.07); },
+      correct: function () { tone(660, 0.09, "sine", 0.07); tone(880, 0.12, "sine", 0.07, 0.09); tone(1320, 0.16, "sine", 0.05, 0.19); },
+      wrong: function () { tone(220, 0.15, "triangle", 0.08); tone(165, 0.2, "triangle", 0.06, 0.11); }
+    };
+  })();
+  function syncSfxBtn(btn) {
+    if (!btn) return;
+    var on = SFX.on();
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.setAttribute("aria-label", on ? "효과음 켜짐 — 누르면 끄기" : "효과음 꺼짐 — 누르면 켜기");
+    btn.textContent = on ? "🔊 효과음" : "🔇 효과음";
+  }
+
   var canvas = document.getElementById("simCanvas");
   var ctx = canvas.getContext("2d");
   var kRange = document.getElementById("kRange");
@@ -14,10 +54,13 @@
   var sideRows = document.getElementById("sideRows");
   var angleRows = document.getElementById("angleRows");
   var criteria = document.getElementById("criteria");
+  var simPill = document.getElementById("simPill");
+  var maskBtn = document.getElementById("maskBtn");
+  var sfxBtn = document.getElementById("sfxBtn");
 
   var A = { x: 0, y: 0 }, B = { x: 6, y: 0 }, C = { x: 2, y: 4 };
   var DX = 10.5;
-  var k = 1.5;
+  var k = 1.5, masked = false;
   var W = 0, H = 0, DPR = 1, unit = 20, ox = 0, oy = 0;
   var VIEW = { xmin: -1.5, xmax: 27.5, ymin: -1.5, ymax: 12 };
 
@@ -57,6 +100,7 @@
     stRatio.textContent = "1 : " + fmt(k);
     stPerim.textContent = "1 : " + fmt(k);
     stArea.textContent = "1 : " + fmt(k * k);
+    if (simPill) simPill.textContent = (masked ? "🙈 가리기 켜짐" : "닮음비 1 : " + fmt(k));
 
     var sides = [["AB", "A′B′", S.AB], ["BC", "B′C′", S.BC], ["CA", "C′A′", S.CA]];
     sideRows.innerHTML = sides.map(function (s) {
@@ -91,7 +135,10 @@
       return '<div class="crit"><span class="ck" aria-hidden="true">✓</span><span><b>' + c.t + "</b> — " + c.d + "</span></div>";
     }).join("");
 
-    canvas.setAttribute("aria-label", "삼각형 ABC와 닮음비 " + fmt(k) + "배인 삼각형 A′B′C′의 그림");
+    var ariaFull = "삼각형 ABC와 닮음비 " + fmt(k) + "배인 삼각형 A′B′C′의 그림. 닮음비 1 : " + fmt(k) +
+      ", 넓이의 비 1 : " + fmt(k * k) + ", ∠A = ∠A′ = " + fmt(S.aA) + "°.";
+    if (window.ToolMask) ToolMask.aria(canvas, ariaFull); else canvas.setAttribute("aria-label", ariaFull);
+    if (window.ToolMask && ToolMask.sync) ToolMask.sync();
     draw();
   }
 
@@ -175,15 +222,273 @@
   }
 
   kRange.addEventListener("input", function () { k = parseFloat(kRange.value); update(); });
+  kRange.addEventListener("change", function () { SFX.tick(); });
   presets.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-k]");
     if (!b) return;
     k = parseFloat(b.getAttribute("data-k"));
+    SFX.click();
     update();
   });
 
-  if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas.parentElement);
-  window.addEventListener("resize", resize);
+  /* ═══════════════════════════════════════════════════════════
+     실험실 3 — 닮음 조건 판별 (예측 → 확인 · 반례 포함)
+     ═══════════════════════════════════════════════════════════ */
+  var ceCanvas = document.getElementById("ceCanvas");
+  var cectx = ceCanvas.getContext("2d");
+  var ceCaseSeg = document.getElementById("ceCaseSeg");
+  var ceCond = document.getElementById("ceCond");
+  var ceNote = document.getElementById("ceNote");
+  var ceYes = document.getElementById("ceYes");
+  var ceNo = document.getElementById("ceNo");
+  var ceVerdict = document.getElementById("ceVerdict");
+  var ceW = 0, ceH = 0, ceDPR = 1;
+
+  /* 변의 길이 [a=BC, b=CA, c=AB] 로 삼각형 좌표 만들기 */
+  function triFromSides(s) {
+    var a = s[0], b = s[1], c = s[2];
+    var x = (b * b + c * c - a * a) / (2 * c);
+    var y2 = b * b - x * x;
+    var y = y2 > 0 ? Math.sqrt(y2) : 0;
+    return { A: { x: 0, y: 0 }, B: { x: c, y: 0 }, C: { x: x, y: y } };
+  }
+  /* 두 변(끼인각) → 세 변 [a, b, c] */
+  function sasSides(c, b, degA) {
+    var rad = degA * Math.PI / 180;
+    var a = Math.sqrt(b * b + c * c - 2 * b * c * Math.cos(rad));
+    return [a, b, c];
+  }
+  /* 두 변과 끼인각이 아닌 각(SSA) → SSA를 만족하는 두 가지 삼각형 중 branch */
+  function ssaSides(c, a, degA, branch) {
+    var rad = degA * Math.PI / 180;
+    var sinC = c * Math.sin(rad) / a;
+    sinC = Math.max(-1, Math.min(1, sinC));
+    var Cdeg = Math.asin(sinC) * 180 / Math.PI;
+    if (branch === "obtuse") Cdeg = 180 - Cdeg;
+    var Bdeg = 180 - degA - Cdeg;
+    var b = a * Math.sin(Bdeg * Math.PI / 180) / Math.sin(rad);
+    return [a, b, c];
+  }
+  function ratioOf(p, q) { return p.map(function (v, i) { return v / q[i]; }); }
+  function similarBySides(sa, sb) {
+    var r = ratioOf(sa, sb);
+    return Math.abs(r[0] - r[1]) < 1e-6 && Math.abs(r[1] - r[2]) < 1e-6;
+  }
+
+  var CE_CASES = [
+    {
+      id: "sss", label: "SSS? 세 변의 비",
+      cond: "AB : A′B′ = BC : B′C′ = CA : C′A′ = 1 : 2",
+      answer: true, name: "SSS 닮음",
+      sidesA: [4, 5, 3], sidesB: [8, 10, 6],
+      reason: "세 쌍의 대응변의 비가 모두 1 : 2로 같으므로 <b>SSS 닮음</b>입니다. (닮음비 1 : 2)"
+    },
+    {
+      id: "sas", label: "SAS? 두 변+끼인각",
+      cond: "AB : A′B′ = AC : A′C′ = 1 : 2, 끼인각 ∠A = ∠A′ = 50°",
+      answer: true, name: "SAS 닮음", angleA: 50,
+      sidesA: sasSides(6, 4, 50), sidesB: sasSides(12, 8, 50),
+      reason: "두 쌍의 대응변의 비가 1 : 2로 같고, <b>그 끼인각</b> ∠A = ∠A′ = 50°로 같으므로 <b>SAS 닮음</b>입니다. (닮음비 1 : 2)"
+    },
+    {
+      id: "ssa", label: "SSA? 끼인각 아님",
+      cond: "AB : A′B′ = BC : B′C′ = 1 : 2, ∠A = ∠A′ = 40° (끼인각이 아닌 각)",
+      answer: false, name: "반례 — SSA는 닮음을 보장하지 않음", angleA: 40,
+      sidesA: ssaSides(6, 4, 40, "obtuse"), sidesB: ssaSides(12, 8, 40, "acute"),
+      reason: "두 변의 비가 1 : 2이고 ∠A = ∠A′ = 40°여도, 이 각이 <b>끼인각이 아니면</b> SSS·SAS 어느 조건도 만족하지 않습니다. 그림에서 ∠C = 105.4°, ∠C′ = 74.6°로 대응각이 다르고 CA : C′A′의 비도 1 : 2가 아니므로 <b>닮음이 아닙니다</b>. SAS 닮음은 반드시 끼인각이 같아야 해요."
+    },
+    {
+      id: "aa", label: "AA? 두 각이 같음",
+      cond: "∠A = ∠A′ = 40°, ∠B = ∠B′ = 70°",
+      answer: true, name: "AA 닮음", angleA: 40,
+      sidesA: [4.1, 6, 6], sidesB: [6.15, 9, 9],
+      reason: "두 쌍의 대응각의 크기가 같으므로 <b>AA 닮음</b>입니다. 두 각이 같으면 세 번째 각도 자동으로 같아져요. (닮음비 1 : 1.5)"
+    },
+    {
+      id: "twosides", label: "두 변만 비가 같음",
+      cond: "AB : A′B′ = BC : B′C′ = 1 : 2, CA : C′A′ = 5 : 11 (≠ 1 : 2)",
+      answer: false, name: "반례 — SSS 조건을 만족하지 않음",
+      sidesA: [4, 5, 3], sidesB: [8, 11, 6],
+      reason: "두 쌍의 대응변의 비는 1 : 2로 같지만, 나머지 한 쌍 CA : C′A′ = 5 : 11로 1 : 2가 아닙니다. 세 변의 비가 모두 같아야 SSS 닮음이므로 <b>닮음이 아닙니다</b>."
+    },
+    {
+      id: "oneangle", label: "한 각만 같음",
+      cond: "∠A = ∠A′ = 60° 한 쌍만 같고, 나머지 각은 다름",
+      answer: false, name: "반례 — 한 쌍의 각만 같음", angleA: 60,
+      sidesA: [4, 4, 4], sidesB: sasSides(5, 4, 60),
+      reason: "한 쌍의 대응각만 같아서는 두 쌍의 대응각이 같은지 알 수 없습니다. 오른쪽 삼각형은 ∠A′ = 60°지만 다른 두 각이 60°가 아니어서 AA 닮음이 아니고, 세 변의 비도 같지 않아 <b>닮음이 아닙니다</b>."
+    }
+  ];
+
+  var ceCur = 0;
+  var ceChoice = null;   /* null | true | false */
+
+  function ceCase() { return CE_CASES[ceCur]; }
+
+  function ceRenderSeg() {
+    ceCaseSeg.innerHTML = CE_CASES.map(function (c, i) {
+      return '<button type="button" data-ce="' + i + '" aria-pressed="' + (i === ceCur ? "true" : "false") + '">' + c.label + "</button>";
+    }).join("");
+  }
+
+  function ceRender() {
+    var c = ceCase();
+    ceCond.textContent = c.cond;
+    ceYes.setAttribute("aria-pressed", ceChoice === true ? "true" : "false");
+    ceNo.setAttribute("aria-pressed", ceChoice === false ? "true" : "false");
+    ceYes.disabled = ceChoice !== null;
+    ceNo.disabled = ceChoice !== null;
+    if (ceChoice === null) {
+      ceVerdict.className = "ce-verdict answer";
+      ceVerdict.innerHTML = "위 조건을 보고 먼저 예측해 보세요. 두 삼각형은 항상 닮음일까요?";
+    } else {
+      var ok = ceChoice === c.answer;
+      ceVerdict.className = "ce-verdict answer " + (ok ? "ok" : "bad");
+      ceVerdict.innerHTML = (ok ? "✓ 예측이 맞았어요! " : "✗ 예측과 달라요. ") +
+        "<b>" + c.name + "</b>" + '<span class="ce-reason">' + c.reason + "</span>";
+    }
+    var note = "왼쪽 △ABC(초록)와 오른쪽 △A′B′C′(파랑)를 같은 비율로 그렸습니다. 변 옆 숫자는 변의 길이입니다.";
+    ceNote.textContent = note;
+    var ariaFull = "두 삼각형의 그림. " + c.cond + (ceChoice === null ? "" : ". " + c.name);
+    if (window.ToolMask) ToolMask.aria(ceCanvas, ariaFull); else ceCanvas.setAttribute("aria-label", ariaFull);
+    if (window.ToolMask && ToolMask.sync) ToolMask.sync();
+    ceDraw();
+  }
+
+  function resizeCe() {
+    var box = ceCanvas.parentElement;
+    var cssW = box.clientWidth;
+    if (!cssW) return;
+    var cssH = Math.round(Math.max(200, Math.min(cssW * 0.44, 300)));
+    if (cssW === ceW && cssH === ceH) return;
+    ceW = cssW; ceH = cssH;
+    ceDPR = Math.min(window.devicePixelRatio || 1, 2);
+    ceCanvas.width = Math.round(ceW * ceDPR);
+    ceCanvas.height = Math.round(ceH * ceDPR);
+    ceCanvas.style.height = ceH + "px";
+    cectx.setTransform(ceDPR, 0, 0, ceDPR, 0, 0);
+    ceDraw();
+  }
+
+  function ceDraw() {
+    if (!ceW || !ceH) return;
+    var c = ceCase();
+    var g = cectx;
+    g.setTransform(ceDPR, 0, 0, ceDPR, 0, 0);
+    g.clearRect(0, 0, ceW, ceH);
+    g.fillStyle = "#fbfdff";
+    g.fillRect(0, 0, ceW, ceH);
+
+    var t1 = triFromSides(c.sidesA), t2 = triFromSides(c.sidesB);
+    function bounds(t) {
+      var maxX = Math.max(t.A.x, t.B.x, t.C.x), maxY = Math.max(t.A.y, t.B.y, t.C.y);
+      return { w: maxX, h: maxY };
+    }
+    var b1 = bounds(t1), b2 = bounds(t2);
+    var padX = 16, padTop = 26, padBot = 16;
+    var panelW = (ceW - padX * 3) / 2;
+    var panelH = ceH - padTop - padBot;
+    var sc = Math.min(panelW / Math.max(b1.w, b2.w), panelH / Math.max(b1.h, b2.h));
+    sc = Math.min(sc, 42);
+
+    function panelOrigin(idx, t, b) {
+      var x0 = padX + idx * (panelW + padX);
+      var y0 = padTop + panelH;   /* 바닥 기준선 */
+      /* 세로 가운데 정렬 */
+      var offY = (panelH - b.h * sc) / 2;
+      return { x: x0 + (panelW - b.w * sc) / 2, y: y0 - offY };
+    }
+    function drawOne(t, b, idx, stroke, fill, names, sides, angA) {
+      var o = panelOrigin(idx, t, b);
+      function P(p) { return { x: o.x + p.x * sc, y: o.y - p.y * sc }; }
+      var pA = P(t.A), pB = P(t.B), pC = P(t.C);
+      g.beginPath(); g.moveTo(pA.x, pA.y); g.lineTo(pB.x, pB.y); g.lineTo(pC.x, pC.y); g.closePath();
+      g.fillStyle = fill; g.fill(); g.strokeStyle = stroke; g.lineWidth = 3; g.lineJoin = "round"; g.stroke();
+      var cen = { x: (pA.x + pB.x + pC.x) / 3, y: (pA.y + pB.y + pC.y) / 3 };
+      function label(txt, x, y, col) {
+        g.font = '800 12px "Noto Sans KR",system-ui,sans-serif';
+        g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+        g.lineWidth = 4; g.strokeStyle = "rgba(255,255,255,.95)";
+        g.strokeText(txt, x, y); g.fillStyle = col; g.fillText(txt, x, y);
+      }
+      /* 변 길이 */
+      var edges = [[pA, pB, sides[2]], [pB, pC, sides[0]], [pC, pA, sides[1]]];
+      edges.forEach(function (e) {
+        var mx = (e[0].x + e[1].x) / 2, my = (e[0].y + e[1].y) / 2;
+        var dx = mx - cen.x, dy = my - cen.y, len = Math.hypot(dx, dy) || 1;
+        label(fmt(e[2]), mx + dx / len * 15, my + dy / len * 15, "#35506a");
+      });
+      /* 꼭짓점 이름 */
+      [[pA, names[0]], [pB, names[1]], [pC, names[2]]].forEach(function (v) {
+        var dx = v[0].x - cen.x, dy = v[0].y - cen.y, len = Math.hypot(dx, dy) || 1;
+        label(v[1], v[0].x + dx / len * 16, v[0].y + dy / len * 16, "#1f3348");
+      });
+      /* ∠A (있으면) */
+      if (angA != null) {
+        var ux = pB.x - pA.x, uy = pB.y - pA.y;
+        var vx = pC.x - pA.x, vy = pC.y - pA.y;
+        var lu = Math.hypot(ux, uy) || 1, lv = Math.hypot(vx, vy) || 1;
+        var bx = ux / lu + vx / lv, by = uy / lu + vy / lv;
+        var lb = Math.hypot(bx, by) || 1;
+        label(angA + "°", pA.x + bx / lb * 28, pA.y + by / lb * 28, stroke);
+      }
+    }
+    drawOne(t1, b1, 0, "#0b8a7a", "rgba(14,159,142,.14)", ["A", "B", "C"], c.sidesA, c.angleA);
+    drawOne(t2, b2, 1, "#2f7fe0", "rgba(47,127,224,.10)", ["A′", "B′", "C′"], c.sidesB, c.angleA);
+  }
+
+  ceCaseSeg.addEventListener("click", function (e) {
+    var b = e.target.closest ? e.target.closest("button[data-ce]") : null;
+    if (!b) return;
+    ceCur = parseInt(b.getAttribute("data-ce"), 10) || 0;
+    ceChoice = null;
+    SFX.click();
+    ceRenderSeg();
+    ceRender();
+  });
+  function cePredict(v) {
+    if (ceChoice !== null) return;
+    ceChoice = v;
+    var c = ceCase();
+    if (v === c.answer) SFX.correct(); else SFX.wrong();
+    ceRender();
+  }
+  ceYes.addEventListener("click", function () { cePredict(true); });
+  ceNo.addEventListener("click", function () { cePredict(false); });
+
+  /* ── 가리기·효과음 토글 ── */
+  maskBtn.addEventListener("click", function () {
+    masked = !masked;
+    maskBtn.setAttribute("aria-pressed", masked ? "true" : "false");
+    maskBtn.textContent = masked ? "👁 비율·표·판정 보이기" : "🙈 비율·표·판정 가리기";
+    if (window.ToolMask) ToolMask.set(masked); else document.body.classList.toggle("masked", masked);
+    if (!masked) SFX.reveal(); else SFX.click();
+    update();
+  });
+  if (sfxBtn) {
+    syncSfxBtn(sfxBtn);
+    sfxBtn.addEventListener("click", function () { SFX.toggle(); syncSfxBtn(sfxBtn); if (SFX.on()) SFX.click(); });
+  }
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(resize).observe(canvas.parentElement);
+    new ResizeObserver(resizeCe).observe(ceCanvas.parentElement);
+  }
+  window.addEventListener("resize", function () { resize(); resizeCe(); });
+
   resize();
+  resizeCe();
+  ceRenderSeg();
+  ceRender();
   update();
+
+  /* 검증용 최소 훅(화면·동작에 영향 없음) */
+  window.__simLab = {
+    cases: function () {
+      return CE_CASES.map(function (c) {
+        return { id: c.id, answer: c.answer, sidesA: c.sidesA, sidesB: c.sidesB, similar: similarBySides(c.sidesA, c.sidesB) };
+      });
+    },
+    similar: similarBySides
+  };
 })();

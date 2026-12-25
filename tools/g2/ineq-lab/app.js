@@ -2,6 +2,46 @@
 (function () {
   "use strict";
 
+  /* ══════ 효과음 — Web Audio API · 외부 파일 없음 · 공용 음소거(pickle-tools-sfx) ══════ */
+  var SFX = (function () {
+    var KEY = "pickle-tools-sfx", on = true, ac = null;
+    try { on = localStorage.getItem(KEY) !== "0"; } catch (e) {}
+    function ctx() {
+      if (!on) return null;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ac) { try { ac = new AC(); } catch (e) { return null; } }
+      if (ac.state === "suspended" && ac.resume) { try { ac.resume(); } catch (e) {} }
+      return ac;
+    }
+    function tone(f, dur, type, vol, at) {
+      var c = ctx(); if (!c) return;
+      var t = c.currentTime + (at || 0);
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.07, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.03);
+    }
+    return {
+      on: function () { return on; },
+      toggle: function () { on = !on; try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {} return on; },
+      click: function () { tone(620, 0.05, "triangle", 0.045); },
+      tick: function () { tone(880, 0.04, "square", 0.03); },
+      reveal: function () { tone(520, 0.09, "sine", 0.06); tone(780, 0.1, "sine", 0.045, 0.07); },
+      correct: function () { tone(660, 0.09, "sine", 0.07); tone(880, 0.12, "sine", 0.07, 0.09); tone(1320, 0.16, "sine", 0.05, 0.19); },
+      wrong: function () { tone(220, 0.15, "triangle", 0.08); tone(165, 0.2, "triangle", 0.06, 0.11); }
+    };
+  })();
+  function syncSfxBtn(btn) {
+    if (!btn) return;
+    var on = SFX.on();
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.setAttribute("aria-label", on ? "효과음 켜짐 — 누르면 끄기" : "효과음 꺼짐 — 누르면 켜기");
+    btn.textContent = on ? "🔊 효과음" : "🔇 효과음";
+  }
+
   /* ═══════════════════════════════════════════════════════════
      공통 상수 · 수 분수(fraction) 연산
      ═══════════════════════════════════════════════════════════ */
@@ -94,7 +134,7 @@
   var opK = $("opK"), opMsg = $("opMsg");
   var opAdd = $("opAdd"), opSub = $("opSub"), opMul = $("opMul"), opDiv = $("opDiv");
   var moveBtn = $("moveBtn"), undoBtn = $("undoBtn"), resetBtn = $("resetBtn");
-  var maskBtn = $("maskBtn");
+  var maskBtn = $("maskBtn"), sfxBtn = $("sfxBtn");
   var statePill = $("statePill");
   var leftExpr = $("leftExpr"), rightExpr = $("rightExpr"), symEl = $("ineqSym");
   var flipBadge = $("flipBadge"), flipBadgeTxt = $("flipBadgeTxt");
@@ -220,6 +260,7 @@
     stepLog.push({ desc: desc, res: exprText(cur), flip: !!flip, badge: badge || "" });
     render({ animSym: !!flip, animBadge: !!flip });
     triggerLinePulse();
+    if (flip) SFX.reveal(); else SFX.click();
   }
 
   function applyOp(kind) {
@@ -272,6 +313,7 @@
     history.pop();
     stepLog.pop();
     cur = history[history.length - 1];
+    SFX.click();
     render();
     triggerLinePulse();
   }
@@ -341,12 +383,13 @@
       ? "🙈 해와 부등호를 가린 상태입니다. 수직선과 식을 보고 학생에게 해를 먼저 말하게 해 보세요."
       : "색칠한 부분이 현재 부등식의 해입니다. 열린 원 ○은 그 수를 포함하지 않음, 닫힌 원 ●은 포함함을 뜻합니다.";
 
-    lineCanvas.setAttribute("aria-label",
-      "현재 부등식 " + exprText(cur) + "의 해를 나타낸 수직선" + (masked ? " (해 가리기 켜짐)" : ""));
+    var ariaFull = "현재 부등식 " + exprText(cur) + "의 해를 나타낸 수직선. 해는 " + solText(curSol) + ".";
+    if (window.ToolMask) ToolMask.aria(lineCanvas, ariaFull); else lineCanvas.setAttribute("aria-label", ariaFull);
 
     undoBtn.disabled = history.length <= 1;
 
     renderSteps();
+    if (window.ToolMask && ToolMask.sync) ToolMask.sync();
     drawLine(1);
   }
 
@@ -370,6 +413,7 @@
     syncSymButtons();
     ineqPreset.value = "custom";
     base = currentBase();
+    SFX.click();
     resetToBase();
   });
 
@@ -388,7 +432,7 @@
   opDiv.addEventListener("click", function () { applyOp("div"); });
   moveBtn.addEventListener("click", applyMove);
   undoBtn.addEventListener("click", undo);
-  resetBtn.addEventListener("click", function () { resetToBase(); });
+  resetBtn.addEventListener("click", function () { SFX.click(); resetToBase(); });
 
   opK.addEventListener("input", function () { clearOpMsg(); });
   opK.addEventListener("keydown", function (e) {
@@ -397,11 +441,17 @@
 
   maskBtn.addEventListener("click", function () {
     masked = !masked;
-    document.body.classList.toggle("masked", masked);
+    if (window.ToolMask) ToolMask.set(masked); else document.body.classList.toggle("masked", masked);
     maskBtn.setAttribute("aria-pressed", masked ? "true" : "false");
     maskBtn.textContent = masked ? "👁 해·부등호 보이기" : "🙈 해·부등호 가리기";
+    if (!masked) SFX.reveal(); else SFX.click();
     render();
   });
+  if (sfxBtn) {
+    syncSfxBtn(sfxBtn);
+    sfxBtn.addEventListener("click", function () { SFX.toggle(); syncSfxBtn(sfxBtn); if (SFX.on()) SFX.click(); });
+  }
+  if (ineqPreset) ineqPreset.addEventListener("change", function () { SFX.click(); });
 
   symEl.addEventListener("animationend", function () { symEl.classList.remove("flipping"); });
 
@@ -818,34 +868,43 @@
     flipRaf = requestAnimationFrame(frame);
   }
 
+  var flipClamp = $("flipClamp");
   flipRunBtn.addEventListener("click", function () {
     if (flipAnimating) return;
-    animateFlip(flipPhase === 1 ? 0 : 1);
+    var target = flipPhase === 1 ? 0 : 1;
+    if (target === 1) SFX.reveal(); else SFX.click();
+    animateFlip(target);
   });
   flipResetBtn.addEventListener("click", function () {
     fp = 2; fq = 5; fmVal = -1;
     pRange.value = 2; qRange.value = 5;
+    flipClamp.textContent = "";
     syncMSeg();
+    SFX.click();
     resetFlipState();
   });
   pRange.addEventListener("input", function () {
-    var v = parseInt(pRange.value, 10);
+    var raw = parseInt(pRange.value, 10);
+    var v = raw, oldFq = fq;
     if (v >= fq) {
       fq = Math.min(6, v + 1);
       if (fq <= v) { v = fq - 1; pRange.value = v; }
       qRange.value = fq;
     }
     fp = v;
+    flipClamp.textContent = v !== raw ? "p < q가 되도록 p를 " + v + "로 맞췄어요." : (fq !== oldFq ? "p < q가 되도록 q를 " + fq + "로 올렸어요." : "");
     resetFlipState();
   });
   qRange.addEventListener("input", function () {
-    var v = parseInt(qRange.value, 10);
+    var raw = parseInt(qRange.value, 10);
+    var v = raw, oldFp = fp;
     if (v <= fp) {
       fp = Math.max(-6, v - 1);
       if (fp >= v) { v = fp + 1; qRange.value = v; }
       pRange.value = fp;
     }
     fq = v;
+    flipClamp.textContent = v !== raw ? "p < q가 되도록 q를 " + v + "로 맞췄어요." : (fp !== oldFp ? "p < q가 되도록 p를 " + fp + "로 내렸어요." : "");
     resetFlipState();
   });
   mSeg.addEventListener("click", function (e) {
@@ -853,6 +912,7 @@
     if (!b) return;
     fmVal = parseInt(b.getAttribute("data-m"), 10);
     syncMSeg();
+    SFX.click();
     resetFlipState();
   });
 
@@ -887,4 +947,15 @@
         ' <a class="btn btn-ghost" href="../../index.html">🧰 수학도구 허브</a>';
     }
   })();
+
+  /* 검증용 최소 훅(화면·동작에 영향 없음) */
+  window.__ineqLab = {
+    solve: function (a, b, c, d, sym) {
+      var s = solve(makeState(a, b, c, d, sym));
+      return { kind: s.kind, sym: s.sym, t: s.t ? fstr(s.t) : null, text: solText(s) };
+    },
+    state: function () { return { sol: solText(curSol), cur: exprText(cur), flips: cur.flips }; },
+    parse: function (txt) { var f = parseFractionText(txt); return f ? f.n + "/" + f.d : null; },
+    apply: function (kind, k) { opK.value = String(k); opK.dispatchEvent(new Event("input")); applyOp(kind); return window.__ineqLab.state(); }
+  };
 })();

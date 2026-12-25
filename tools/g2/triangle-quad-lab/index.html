@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css">
+<link rel="stylesheet" href="../../css/tools.css?v=2">
 <style>
   /* ── 공통 작은 요소 ─────────────────────────────────── */
   .stage-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px}
@@ -107,6 +107,12 @@
 
   /* ── 사각형 프리셋 버튼 ─────────────────────────────── */
   .seg.seg5 button{flex:1 1 30%;font-size:12px;padding:8px 4px}
+  .sfx-btn{min-height:44px;min-width:44px;white-space:nowrap}
+  .sfx-btn[aria-pressed="false"]{color:#8a4a08;border-color:#f3bf74;background:#fff7ea}
+  @media (max-width:620px){
+    .seg button,.btn-sm,.mask-btn{min-height:44px}
+    .control input[type="range"]{height:44px}
+  }
 
   @media (max-width:720px){
     .readout.five{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -188,6 +194,7 @@
             <div class="control-head"><span class="clabel">수업용 가리기</span></div>
             <button type="button" class="btn btn-ghost btn-sm mask-btn" aria-pressed="false" id="triMaskBtn">🙈 각도·위치 판정 가리기</button>
             <p class="hint">켜면 각도와 위치 판정이 ‘?’로 가려져 학생에게 먼저 물어볼 수 있습니다. 그림과 원은 그대로 보입니다.</p>
+            <button type="button" class="btn btn-ghost btn-sm sfx-btn" id="sfxBtn" aria-pressed="true" style="margin-top:8px">🔊 효과음</button>
           </div>
 
           <div class="control">
@@ -210,22 +217,22 @@
           <p class="stage-note" id="triNote"></p>
 
           <div class="readout five">
-            <div class="stat"><small>∠A (꼭짓점 A)</small><b id="stAngA">53°</b></div>
-            <div class="stat"><small>∠B</small><b id="stAngB">57.3°</b></div>
-            <div class="stat"><small>∠C</small><b id="stAngC">69.7°</b></div>
-            <div class="stat amber"><small>외심 O의 위치</small><b id="stOPos" class="sm">삼각형 내부</b></div>
-            <div class="stat violet"><small>외접원 R · 내접원 r</small><b id="stRad">3.9 · 1.9</b></div>
+            <div class="stat"><small>∠A (꼭짓점 A)</small><b id="stAngA" class="answer">53°</b></div>
+            <div class="stat"><small>∠B</small><b id="stAngB" class="answer">57.3°</b></div>
+            <div class="stat"><small>∠C</small><b id="stAngC" class="answer">69.7°</b></div>
+            <div class="stat amber"><small>외심 O의 위치</small><b id="stOPos" class="answer sm">삼각형 내부</b></div>
+            <div class="stat violet"><small>외접원 R · 내접원 r</small><b id="stRad" class="answer">3.9 · 1.9</b></div>
           </div>
 
           <div class="rel-grid">
             <div class="rel rel-o" id="relBOCBox">
               <small>외심 — 중심각과 원주각</small>
-              <b id="relBOC">∠BOC = 2∠A = 106°</b>
+              <b id="relBOC" class="answer">∠BOC = 2∠A = 106°</b>
               <span id="relBOCSub"></span>
             </div>
             <div class="rel rel-i" id="relBICBox">
               <small>내심 — ∠BIC</small>
-              <b id="relBIC">∠BIC = 90° + ∠A/2 = 116.5°</b>
+              <b id="relBIC" class="answer">∠BIC = 90° + ∠A/2 = 116.5°</b>
               <span id="relBICSub"></span>
             </div>
           </div>
@@ -283,10 +290,10 @@
           <p class="stage-note" id="isoNote"></p>
 
           <div class="readout">
-            <div class="stat accent"><small>꼭지각 ∠A</small><b id="stIsoApex">70°</b></div>
-            <div class="stat"><small>두 밑각 ∠B = ∠C</small><b id="stIsoBase">55°</b></div>
-            <div class="stat"><small>∠B + ∠C</small><b id="stIsoSum">110°</b></div>
-            <div class="stat"><small>꼭지각의 이등분선 AD</small><b id="stIsoBis" class="xs">밑변 수직이등분 ✓</b></div>
+            <div class="stat accent"><small>꼭지각 ∠A</small><b id="stIsoApex" class="answer">70°</b></div>
+            <div class="stat"><small>두 밑각 ∠B = ∠C</small><b id="stIsoBase" class="answer">55°</b></div>
+            <div class="stat"><small>∠B + ∠C</small><b id="stIsoSum" class="answer">110°</b></div>
+            <div class="stat"><small>꼭지각의 이등분선 AD</small><b id="stIsoBis" class="answer xs">밑변 수직이등분 ✓</b></div>
           </div>
 
           <h3 class="props-title">📋 이 도형에서 항상 성립하는 성질</h3>
@@ -329,7 +336,7 @@
           <div class="control">
             <div class="control-head"><label for="tRange">아랫변 : 윗변의 비</label><span class="val" id="tOut">50 : 50</span></div>
             <input type="range" id="tRange" min="25" max="75" step="5" value="50" aria-label="아랫변과 윗변의 비">
-            <p class="hint"><b>50 : 50</b>(서로 같음)이면 두 쌍의 대변이 평행한 <b>평행사변형</b>, 다르면 <b>사다리꼴</b>이에요.</p>
+            <p class="hint"><b>50 : 50</b>(서로 같음)이면 두 쌍의 대변이 평행한 <b>평행사변형</b>, 다르면 한 쌍만 평행한 <b>사다리꼴</b>(평행사변형 아님)이에요.</p>
           </div>
 
           <div class="control">
@@ -350,10 +357,10 @@
           <p class="stage-note" id="quadNote"></p>
 
           <div class="readout">
-            <div class="stat accent"><small>지금 도형</small><b id="stQuadName">평행사변형</b></div>
-            <div class="stat"><small>대변의 관계</small><b id="stQuadPar" class="sm">두 쌍 모두 평행</b></div>
-            <div class="stat"><small>두 대각선의 길이</small><b id="stQuadDiag" class="sm">AC 10 · BD 7</b></div>
-            <div class="stat"><small>두 대각선이 이루는 각</small><b id="stQuadAngle" class="sm">70° · 수직 아님</b></div>
+            <div class="stat accent"><small>지금 도형</small><b id="stQuadName" class="answer">평행사변형</b></div>
+            <div class="stat"><small>대변의 관계</small><b id="stQuadPar" class="answer sm">두 쌍 모두 평행</b></div>
+            <div class="stat"><small>두 대각선의 길이</small><b id="stQuadDiag" class="answer sm">AC 10 · BD 7</b></div>
+            <div class="stat"><small>두 대각선이 이루는 각</small><b id="stQuadAngle" class="answer sm">70° · 수직 아님</b></div>
           </div>
 
           <h3 class="props-title">📋 이 사각형의 성질 <small>✓ 성립 · ✗ 성립 안 함</small></h3>
@@ -395,7 +402,7 @@
         <li><b>이등변삼각형</b> 두 변의 길이가 같으면 두 밑각의 크기가 같고, 꼭지각의 이등분선은 밑변을 수직으로 이등분합니다. 이 직선은 밑변의 중선·높이와 모두 같은 직선입니다.</li>
         <li><b>평행사변형</b> 두 쌍의 대변이 각각 평행 → 두 쌍의 대변의 길이가 같고, 두 쌍의 대각의 크기가 같으며, 두 대각선이 서로 이등분합니다.</li>
         <li><b>직사각형 · 마름모 · 정사각형</b> 직사각형은 평행사변형 중 한 내각이 90°인 것(두 대각선의 길이가 같음), 마름모는 이웃한 두 변의 길이가 같은 것(두 대각선이 수직으로 만나고 내각을 이등분함)입니다. 정사각형은 직사각형이면서 마름모인 사각형입니다.</li>
-        <li><b>사다리꼴</b> 한 쌍의 대변만 평행한 사각형입니다. 이등변사다리꼴처럼 두 대각선의 길이가 같은 경우도 있어요.</li>
+        <li><b>사다리꼴</b> 한 쌍의 대변이 평행한 사각형입니다. 따라서 <b>평행사변형·직사각형·마름모·정사각형도 모두 사다리꼴에 포함</b>됩니다(두 쌍의 대변이 평행해도 한 쌍의 대변이 평행하다고 할 수 있으므로). 이등변사다리꼴처럼 두 대각선의 길이가 같은 경우도 있어요.</li>
         <li><b>가리기</b> 각 실험실의 ‘🙈 가리기’를 켜면 각도·길이·성질 판정이 ‘?’로 가려져 학생에게 먼저 답을 물어볼 수 있습니다.</li>
       </ul>
     </section>
@@ -417,6 +424,7 @@
 
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/mask.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

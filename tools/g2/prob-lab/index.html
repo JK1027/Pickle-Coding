@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css">
+<link rel="stylesheet" href="../../css/tools.css?v=2">
 <style>
   /* ── 실험실 1 · 경우의 수 표 ─────────────────────────── */
   .stage-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px}
@@ -60,6 +60,15 @@
   .dot.y{background:#f5b301}
   .og-head .dot,.og-cell .dot{width:10px;height:10px}
   .og-cell.hit .dot{box-shadow:0 0 0 1.5px rgba(255,255,255,.9)}
+  .hint.warn{color:#b35a05;font-weight:700}
+  .hint:empty{display:none}
+  .sfx-btn{min-height:44px;min-width:44px;white-space:nowrap}
+  .sfx-btn[aria-pressed="false"]{color:#8a4a08;border-color:#f3bf74;background:#fff7ea}
+  @media (max-width:620px){
+    .seg button,.btn-sm,.step-btn,.run-grid .btn{min-height:44px}
+    .step-btn{height:44px}
+    .control input[type="range"]{height:44px}
+  }
   .ball-pair{display:inline-flex;align-items:center;gap:1px}
 
   /* 주머니 공 스테퍼 */
@@ -227,6 +236,7 @@
               <div class="control-head" style="margin:8px 0 2px"><label for="coinKRange">앞면 개수</label><span class="val" id="coinKOut">2개</span></div>
               <input type="range" id="coinKRange" min="0" max="2" step="1" value="2" aria-label="앞면 개수">
               <p class="hint">동전마다 앞면·뒷면 2가지씩! 모양이 아니라 <b>앞·뒤의 순서</b>까지 구별해 셉니다.</p>
+              <p class="hint warn" id="coinClamp" aria-live="polite"></p>
             </div>
           </div>
 
@@ -279,7 +289,10 @@
         <div class="stage-box">
           <div class="stage-tools">
             <span class="pill-note wrap" id="expPill">🎲 두 주사위 · 합 = 7</span>
-            <button type="button" class="btn btn-ghost btn-sm" id="maskBtn" aria-pressed="false">🙈 확률·경우의 수 가리기</button>
+            <span style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn btn-ghost btn-sm" id="maskBtn" aria-pressed="false">🙈 확률·경우의 수 가리기</button>
+              <button type="button" class="btn btn-ghost btn-sm sfx-btn" id="sfxBtn" aria-pressed="true">🔊 효과음</button>
+            </span>
           </div>
 
           <div class="grid-caption">
@@ -298,7 +311,7 @@
             <div class="stat"><small>여사건 (1 − P)</small><b id="stComp" class="answer">5/6</b></div>
           </div>
 
-          <div class="formula" id="formula" aria-live="polite">P(두 눈의 합이 7) = <span class="answer">6 ÷ 36 = 1/6 ≈ 0.1667 (16.67%)</span></div>
+          <div class="formula" id="formula">P(두 눈의 합이 7) = <span class="answer">6 ÷ 36 = 1/6 ≈ 0.1667 (16.67%)</span></div>
           <div class="formula mini answer" id="outcomeList">사건에 해당하는 경우 (6가지): (1, 6), (2, 5), (3, 4), (4, 3), (5, 2), (6, 1)</div>
         </div>
       </div>
@@ -341,21 +354,21 @@
         <div class="stage-box">
           <div class="stage-tools">
             <span class="pill-note wrap" id="simPill">시행 0회</span>
-            <span class="pill-note wrap" id="theoryPill">수학적 확률 1/6 (≈ 16.67%)</span>
+            <span class="pill-note wrap answer" id="theoryPill">수학적 확률 1/6 (≈ 16.67%)</span>
           </div>
           <div class="stage sim-stage">
-            <canvas id="simCanvas" width="700" height="340" role="img" aria-label="시행 횟수에 따른 상대도수 꺾은선 그래프"></canvas>
+            <canvas id="simCanvas" class="mask-blur" width="700" height="340" role="img" aria-label="시행 횟수에 따른 상대도수 꺾은선 그래프"></canvas>
           </div>
           <p class="stage-note">가로축은 시행 횟수(로그 눈금), 세로축은 상대도수입니다. 주황 점선이 수학적 확률, 파란 선이 실제 시행의 상대도수입니다.</p>
 
           <div class="readout five">
             <div class="stat accent"><small>전체 시행 횟수</small><b id="simN">0회</b></div>
-            <div class="stat"><small>사건이 일어난 횟수</small><b id="simHit">0회</b></div>
-            <div class="stat good"><small>상대도수 (실험값)</small><b id="simRel">—</b></div>
-            <div class="stat"><small>수학적 확률 (이론)</small><b id="simTheory">1/6</b></div>
-            <div class="stat warn"><small>차이 |실험 − 이론|</small><b id="simDiff">—</b></div>
+            <div class="stat"><small>사건이 일어난 횟수</small><b id="simHit" class="answer">0회</b></div>
+            <div class="stat good"><small>상대도수 (실험값)</small><b id="simRel" class="answer">—</b></div>
+            <div class="stat"><small>수학적 확률 (이론)</small><b id="simTheory" class="answer">1/6</b></div>
+            <div class="stat warn"><small>차이 |실험 − 이론|</small><b id="simDiff" class="answer">—</b></div>
           </div>
-          <div class="formula mini" id="simNote" aria-live="polite">아직 시행하지 않았습니다. ＋1회·＋10회·＋100회·＋1,000회 버튼으로 실제 무작위 시행을 시작하세요.</div>
+          <div class="formula mini answer" id="simNote" aria-live="polite">아직 시행하지 않았습니다. ＋1회·＋10회·＋100회·＋1,000회 버튼으로 실제 무작위 시행을 시작하세요.</div>
         </div>
       </div>
     </section>
@@ -390,6 +403,7 @@
 
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/mask.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

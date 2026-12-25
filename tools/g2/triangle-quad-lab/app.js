@@ -2,6 +2,46 @@
 (function () {
   "use strict";
 
+  /* ══════ 효과음 — Web Audio API · 외부 파일 없음 · 공용 음소거(pickle-tools-sfx) ══════ */
+  var SFX = (function () {
+    var KEY = "pickle-tools-sfx", on = true, ac = null;
+    try { on = localStorage.getItem(KEY) !== "0"; } catch (e) {}
+    function ctx() {
+      if (!on) return null;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ac) { try { ac = new AC(); } catch (e) { return null; } }
+      if (ac.state === "suspended" && ac.resume) { try { ac.resume(); } catch (e) {} }
+      return ac;
+    }
+    function tone(f, dur, type, vol, at) {
+      var c = ctx(); if (!c) return;
+      var t = c.currentTime + (at || 0);
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.07, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.03);
+    }
+    return {
+      on: function () { return on; },
+      toggle: function () { on = !on; try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {} return on; },
+      click: function () { tone(620, 0.05, "triangle", 0.045); },
+      tick: function () { tone(880, 0.04, "square", 0.03); },
+      reveal: function () { tone(520, 0.09, "sine", 0.06); tone(780, 0.1, "sine", 0.045, 0.07); },
+      correct: function () { tone(660, 0.09, "sine", 0.07); tone(880, 0.12, "sine", 0.07, 0.09); tone(1320, 0.16, "sine", 0.05, 0.19); },
+      wrong: function () { tone(220, 0.15, "triangle", 0.08); tone(165, 0.2, "triangle", 0.06, 0.11); }
+    };
+  })();
+  function syncSfxBtn(btn) {
+    if (!btn) return;
+    var on = SFX.on();
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.setAttribute("aria-label", on ? "효과음 켜짐 — 누르면 끄기" : "효과음 꺼짐 — 누르면 켜기");
+    btn.textContent = on ? "🔊 효과음" : "🔇 효과음";
+  }
+
   var DEG = Math.PI / 180;
   var masked = false;
 
@@ -190,6 +230,10 @@
       "삼각형 ABC의 외심과 내심 그림. " + (masked ? "각도와 위치 판정은 가려져 있습니다." :
         typeName + ", ∠A " + degStr(ta) + ", ∠B " + degStr(tb) + ", ∠C " + degStr(tc) + "."));
 
+    var triAria = "삼각형 ABC의 외심과 내심 그림. " + typeName + ", ∠A " + degStr(ta) + ", ∠B " + degStr(tb) + ", ∠C " + degStr(tc) +
+      ". 외심 O의 위치: " + (type === "right" ? "빗변 " + oppSide(rightV) + " 중점" : (type === "acute" ? "삼각형 내부" : "삼각형 외부"));
+    if (window.ToolMask) ToolMask.aria(triCanvas, triAria); else triCanvas.setAttribute("aria-label", masked ? "가려진 그림" : triAria);
+
     if (masked) {
       stAngA.textContent = "?"; stAngB.textContent = "?"; stAngC.textContent = "?";
       stOPos.textContent = "?"; stRad.textContent = "?";
@@ -225,6 +269,7 @@
       }
     }
     triDraw(g, ta, tb, tc);
+    if (window.ToolMask && ToolMask.sync) ToolMask.sync();
   }
 
   function triDraw(g, ta, tb, tc) {
@@ -533,7 +578,9 @@
       b.setAttribute("aria-pressed", parseInt(b.getAttribute("data-deg"), 10) === isoApex ? "true" : "false");
     });
     isoCanvas.setAttribute("aria-label",
-      "이등변삼각형 ABC. 꼭지각 ∠A " + isoApex + "°, 두 밑각 " + (masked ? "가려짐" : btStr) + ", 꼭지각의 이등분선 AD가 밑변 BC를 수직이등분합니다.");
+      "이등변삼각형 ABC. 꼭지각 ∠A " + isoApex + "°, 두 밑각 " + btStr + ", 꼭지각의 이등분선 AD가 밑변 BC를 수직이등분합니다.");
+    var isoAria = "이등변삼각형 ABC. 꼭지각 ∠A " + isoApex + "°, 두 밑각 " + btStr + ", 꼭지각의 이등분선 AD가 밑변 BC를 수직이등분합니다.";
+    if (window.ToolMask) ToolMask.aria(isoCanvas, isoAria); else isoCanvas.setAttribute("aria-label", masked ? "가려진 그림" : isoAria);
 
     if (masked) {
       stIsoApex.textContent = "?"; stIsoBase.textContent = "?"; stIsoSum.textContent = "?"; stIsoBis.textContent = "?";
@@ -559,6 +606,7 @@
       });
     }
     isoDraw();
+    if (window.ToolMask && ToolMask.sync) ToolMask.sync();
   }
 
   function isoDraw() {
@@ -780,9 +828,9 @@
     thOut.textContent = quadState.theta + "°";
     tOut.textContent = quadState.t + " : " + (100 - quadState.t);
 
-    quadCanvas.setAttribute("aria-label",
-      "사각형 ABCD와 두 대각선 AC, BD의 그림. " + (masked ? "도형 이름과 성질 판정은 가려져 있습니다." :
-        g.name + ", 대각선 AC " + fmt1(g.dAC) + ", BD " + fmt1(g.dBD) + ", 두 대각선이 이루는 각 " + degStr(Math.round(g.thetaDeg * 10)) + "."));
+    var quadAria = "사각형 ABCD와 두 대각선 AC, BD의 그림. " + g.name + ", 대각선 AC " + fmt1(g.dAC) + ", BD " + fmt1(g.dBD) +
+      ", 두 대각선이 이루는 각 " + degStr(Math.round(g.thetaDeg * 10)) + ".";
+    if (window.ToolMask) ToolMask.aria(quadCanvas, quadAria); else quadCanvas.setAttribute("aria-label", masked ? "가려진 그림" : quadAria);
 
     /* 프리셋 버튼 강조 (가리기 중에는 숨김) */
     quadPreset.querySelectorAll("button").forEach(function (b) {
@@ -829,11 +877,12 @@
       } else if (g.key === "para") {
         quadNote.textContent = "평행사변형 — 두 쌍의 대변이 평행해요. 두 쌍의 대변·대각의 크기가 각각 같고, 두 대각선이 서로 이등분해요.";
       } else {
-        quadNote.textContent = "사다리꼴 — 한 쌍의 대변(AB와 DC)만 평행해요." +
-          (g.isoscelesTrap ? " 지금은 두 대각선의 길이가 같아 이등변사다리꼴이에요." : "");
+        quadNote.textContent = "사다리꼴 — 한 쌍의 대변이 평행한 사각형이에요(평행사변형도 사다리꼴에 포함됩니다). 지금은 AB와 DC 한 쌍만 평행해서 평행사변형은 아니에요." +
+          (g.isoscelesTrap ? " 또 두 대각선의 길이가 같아 이등변사다리꼴이에요." : "");
       }
     }
     quadDraw(g);
+    if (window.ToolMask && ToolMask.sync) ToolMask.sync();
   }
 
   function quadDraw(g) {
@@ -968,8 +1017,9 @@
      가리기 토글 · 크기 변경 · 초기화
      ══════════════════════════════════════════════════ */
   var maskBtns = document.querySelectorAll(".mask-btn");
+  var sfxBtn = document.getElementById("sfxBtn");
   function applyMask() {
-    document.body.classList.toggle("masked", masked);
+    if (window.ToolMask) ToolMask.set(masked); else document.body.classList.toggle("masked", masked);
     var labels = ["🙈 각도·위치 판정 가리기", "🙈 각도·성질 판정 가리기", "🙈 도형 이름·성질 판정 가리기"];
     maskBtns.forEach(function (b, i) {
       b.setAttribute("aria-pressed", masked ? "true" : "false");
@@ -978,13 +1028,25 @@
     triUpdate();
     isoUpdate();
     quadUpdate();
+    if (window.ToolMask && ToolMask.sync) ToolMask.sync();
   }
   maskBtns.forEach(function (b) {
     b.addEventListener("click", function () {
       masked = !masked;
+      if (!masked) SFX.reveal(); else SFX.click();
       applyMask();
     });
   });
+  if (sfxBtn) {
+    syncSfxBtn(sfxBtn);
+    sfxBtn.addEventListener("click", function () { SFX.toggle(); syncSfxBtn(sfxBtn); if (SFX.on()) SFX.click(); });
+  }
+  triPreset.addEventListener("change", function () { SFX.click(); });
+  triViewSeg.addEventListener("click", function () { SFX.click(); });
+  isoQuick.addEventListener("click", function () { SFX.click(); });
+  isoRange.addEventListener("change", function () { SFX.tick(); });
+  quadPreset.addEventListener("click", function () { SFX.click(); });
+  [pRange, qRange, thRange, tRange].forEach(function (r) { r.addEventListener("change", function () { SFX.tick(); }); });
 
   /* registry.js 에 아직 등록되지 않았을 때의 최소 뒤로가기 링크 */
   (function () {

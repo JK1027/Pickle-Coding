@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css">
+<link rel="stylesheet" href="../../css/tools.css?v=2">
 <style>
   /* ── 부등식 보드 ─────────────────────────────────────── */
   .stage-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px}
@@ -61,6 +61,14 @@
   #opK.bad{border-color:#e07b0c;background:#fff7e8}
   .op-msg{color:#c2410c!important;font-weight:800;margin-top:5px}
   .op-msg:empty{display:none}
+  .hint.warn{color:#b35a05;font-weight:700}
+  .hint:empty{display:none}
+  .sfx-btn{min-height:44px;min-width:44px;white-space:nowrap}
+  .sfx-btn[aria-pressed="false"]{color:#8a4a08;border-color:#f3bf74;background:#fff7ea}
+  @media (max-width:620px){
+    .seg button,.btn-sm,.op-btn{min-height:44px}
+    .control input[type="range"]{height:44px}
+  }
 
   /* ── 풀이 과정 ───────────────────────────────────────── */
   .steps-title{
@@ -242,7 +250,10 @@
         <div class="stage-box">
           <div class="stage-tools">
             <span class="pill-note" id="statePill">시작 상태</span>
-            <button type="button" class="btn btn-ghost btn-sm" id="maskBtn" aria-pressed="false">🙈 해·부등호 가리기</button>
+            <span style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn btn-ghost btn-sm" id="maskBtn" aria-pressed="false">🙈 해·부등호 가리기</button>
+              <button type="button" class="btn btn-ghost btn-sm sfx-btn" id="sfxBtn" aria-pressed="true">🔊 효과음</button>
+            </span>
           </div>
 
           <div class="ineq-board">
@@ -300,6 +311,7 @@
               <button type="button" data-m="3" aria-pressed="false">3</button>
             </div>
             <p class="hint">음수를 고르면 부등호가 뒤집히고, 양수를 고르면 방향이 그대로예요.</p>
+            <p class="hint warn" id="flipClamp" aria-live="polite"></p>
           </div>
           <div class="btn-row">
             <button type="button" class="btn btn-primary btn-sm" id="flipRunBtn">🔁 양변에 ×(−1) 하기</button>
@@ -353,6 +365,7 @@
 
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/mask.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

@@ -2,6 +2,46 @@
 (function () {
   "use strict";
 
+  /* ══════ 효과음 — Web Audio API · 외부 파일 없음 · 공용 음소거(pickle-tools-sfx) ══════ */
+  var SFX = (function () {
+    var KEY = "pickle-tools-sfx", on = true, ac = null;
+    try { on = localStorage.getItem(KEY) !== "0"; } catch (e) {}
+    function ctx() {
+      if (!on) return null;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ac) { try { ac = new AC(); } catch (e) { return null; } }
+      if (ac.state === "suspended" && ac.resume) { try { ac.resume(); } catch (e) {} }
+      return ac;
+    }
+    function tone(f, dur, type, vol, at) {
+      var c = ctx(); if (!c) return;
+      var t = c.currentTime + (at || 0);
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.07, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.03);
+    }
+    return {
+      on: function () { return on; },
+      toggle: function () { on = !on; try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {} return on; },
+      click: function () { tone(620, 0.05, "triangle", 0.045); },
+      tick: function () { tone(880, 0.04, "square", 0.03); },
+      reveal: function () { tone(520, 0.09, "sine", 0.06); tone(780, 0.1, "sine", 0.045, 0.07); },
+      correct: function () { tone(660, 0.09, "sine", 0.07); tone(880, 0.12, "sine", 0.07, 0.09); tone(1320, 0.16, "sine", 0.05, 0.19); },
+      wrong: function () { tone(220, 0.15, "triangle", 0.08); tone(165, 0.2, "triangle", 0.06, 0.11); }
+    };
+  })();
+  function syncSfxBtn(btn) {
+    if (!btn) return;
+    var on = SFX.on();
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.setAttribute("aria-label", on ? "효과음 켜짐 — 누르면 끄기" : "효과음 꺼짐 — 누르면 켜기");
+    btn.textContent = on ? "🔊 효과음" : "🔇 효과음";
+  }
+
   var canvas = document.getElementById("linCanvas");
   var ctx = canvas.getContext("2d");
   var aRange = document.getElementById("aRange"), bRange = document.getElementById("bRange");
@@ -14,6 +54,9 @@
   var compareNote = document.getElementById("compareNote");
   var linFormula = document.getElementById("linFormula");
   var stA = document.getElementById("stA"), stB = document.getElementById("stB"), stX = document.getElementById("stX"), stSlope = document.getElementById("stSlope");
+  var stALabel = document.getElementById("stALabel"), stXLabel = document.getElementById("stXLabel");
+  var maskBtn = document.getElementById("maskBtn"), sfxBtn = document.getElementById("sfxBtn");
+  var masked = false;
 
   var PRESETS = [
     { a: 1, b: 2 },
@@ -21,7 +64,8 @@
     { a: -1, b: 4 },
     { a: 0.5, b: 1 },
     { a: 1, b: 2, a2: 1, b2: -3, cmp: true },
-    { a: 2, b: 1, a2: -0.5, b2: 3, cmp: true }
+    { a: 2, b: 1, a2: -0.5, b2: 3, cmp: true },
+    { a: 0, b: 4 }
   ];
 
   var a = 1, b = 2, a2 = 1, b2 = -3, compare = false;
@@ -56,15 +100,23 @@
     aRange.value = a; bRange.value = b; a2Range.value = a2; b2Range.value = b2;
 
     var expr = lineExpr(a, b);
-    linFormula.textContent = a === 0
-      ? expr + " — 기울기가 0인 상수함수(일차함수 아님)"
-      : expr + "   (기울기 " + fmt(a) + ", y절편 " + fmt(b) + ")";
+    /* a = 0이면 일차함수가 아니라 상수함수 y = b */
+    if (a === 0) {
+      linFormula.textContent = expr + " — 상수함수 (a = 0이므로 일차함수가 아님)";
+      stALabel.textContent = "기울기 a (상수함수)";
+      stXLabel.textContent = "x절편 (a = 0)";
+    } else {
+      linFormula.textContent = expr + "   (기울기 " + fmt(a) + ", y절편 " + fmt(b) + ")";
+      stALabel.textContent = "기울기 a";
+      stXLabel.textContent = "x절편 (−b/a, 0)";
+    }
 
     stA.textContent = fmt(a);
     stB.textContent = "(0, " + fmt(b) + ")";
     if (a === 0) {
-      stX.textContent = "없음";
-      stSlope.textContent = "x가 변해도 y는 " + fmt(b) + "로 일정";
+      /* b ≠ 0이면 x축과 나란해 만나지 않음(없음), b = 0이면 그래프가 x축 자체(모든 x) */
+      stX.textContent = b === 0 ? "모든 수 (x축)" : "없음";
+      stSlope.textContent = b === 0 ? "x축과 일치하는 직선 (y = 0)" : "x가 변해도 y는 " + fmt(b) + "로 일정";
     } else {
       var xint = -b / a;
       stX.textContent = "(" + fmt(xint) + ", 0)";
@@ -80,6 +132,7 @@
         } else {
           t = "두 직선은 기울기가 " + fmt(a) + "로 같고 절편이 달라 평행합니다 — 아무리 늘여도 만나지 않습니다.";
         }
+        if (a === 0) t += " (기울기 0인 상수함수 y = b는 일차함수가 아닙니다.)";
       } else {
         var ix = (b2 - b) / (a - a2);
         var iy = a * ix + b;
@@ -87,13 +140,19 @@
         if (Math.abs(a * a2 + 1) < 1e-6) {
           t += " 기울기의 곱이 " + fmt(a) + " × " + fmt(a2) + " = −1이라 두 직선은 수직으로 만납니다. (심화)";
         }
+        if (a === 0 || a2 === 0) t += " (기울기 0인 직선은 상수함수 y = b로, 일차함수가 아닙니다.)";
       }
       compareNote.hidden = false;
       compareNote.textContent = t;
     } else {
       compareNote.hidden = true;
     }
-    canvas.setAttribute("aria-label", expr + "의 그래프가 그려진 좌표평면");
+    var ariaFull = a === 0
+      ? "상수함수 " + expr + "의 그래프가 그려진 좌표평면. x축과 나란한 직선입니다."
+      : "일차함수 " + expr + "의 그래프가 그려진 좌표평면";
+    if (compare) ariaFull += ". 비교 직선 " + lineExpr(a2, b2) + "도 함께 그려져 있습니다.";
+    if (window.ToolMask) ToolMask.aria(canvas, ariaFull); else canvas.setAttribute("aria-label", ariaFull);
+    if (window.ToolMask && ToolMask.sync) ToolMask.sync();
     draw();
   }
 
@@ -259,21 +318,38 @@
     compareToggle.setAttribute("aria-pressed", compare ? "true" : "false");
     compareToggle.textContent = compare ? "비교 직선 숨기기" : "비교 직선 보기 (파랑)";
     compareControls.hidden = !compare;
+    SFX.click();
     update();
+  });
+  [aRange, bRange, a2Range, b2Range].forEach(function (r) {
+    r.addEventListener("change", function () { SFX.tick(); });
   });
 
   linPreset.addEventListener("change", function () {
     var p = PRESETS[parseInt(linPreset.value, 10)] || PRESETS[0];
     a = p.a; b = p.b;
-    if (p.cmp) {
-      a2 = p.a2; b2 = p.b2;
-      compare = true;
-      compareToggle.setAttribute("aria-pressed", "true");
-      compareToggle.textContent = "비교 직선 숨기기";
-      compareControls.hidden = false;
-    }
+    compare = !!p.cmp;
+    if (p.cmp) { a2 = p.a2; b2 = p.b2; }
+    compareToggle.setAttribute("aria-pressed", compare ? "true" : "false");
+    compareToggle.textContent = compare ? "비교 직선 숨기기" : "비교 직선 보기 (파랑)";
+    compareControls.hidden = !compare;
+    SFX.click();
     update();
   });
+
+  /* 가리기·효과음 토글 */
+  maskBtn.addEventListener("click", function () {
+    masked = !masked;
+    maskBtn.setAttribute("aria-pressed", masked ? "true" : "false");
+    maskBtn.textContent = masked ? "👁 식·그래프·절편 보이기" : "🙈 식·그래프·절편 가리기";
+    if (window.ToolMask) ToolMask.set(masked); else document.body.classList.toggle("masked", masked);
+    if (!masked) SFX.reveal(); else SFX.click();
+    update();
+  });
+  if (sfxBtn) {
+    syncSfxBtn(sfxBtn);
+    sfxBtn.addEventListener("click", function () { SFX.toggle(); syncSfxBtn(sfxBtn); if (SFX.on()) SFX.click(); });
+  }
 
   if (window.ResizeObserver) new ResizeObserver(resize).observe(canvas.parentElement);
   window.addEventListener("resize", resize);

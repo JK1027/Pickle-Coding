@@ -10,7 +10,15 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css">
+<link rel="stylesheet" href="../../css/tools.css?v=2">
+<style>
+  .sfx-btn{min-height:44px;min-width:44px;white-space:nowrap}
+  .sfx-btn[aria-pressed="false"]{color:#8a4a08;border-color:#f3bf74;background:#fff7ea}
+  @media (max-width:620px){
+    .seg button,.btn-sm{min-height:44px}
+    .control input[type="range"]{height:44px}
+  }
+</style>
 </head>
 <body data-tool="linear-lab">
 
@@ -51,6 +59,13 @@
       <div class="lab-grid wide-left">
         <div class="controls">
           <div class="control">
+            <div class="btn-row">
+              <button type="button" class="btn btn-ghost btn-sm" id="maskBtn" aria-pressed="false">🙈 식·그래프·절편 가리기</button>
+              <button type="button" class="btn btn-ghost btn-sm sfx-btn" id="sfxBtn" aria-pressed="true">🔊 효과음</button>
+            </div>
+            <p class="hint">가리기를 켜면 식·기울기·절편·그래프의 값이 가려져 학생에게 먼저 물어볼 수 있어요.</p>
+          </div>
+          <div class="control">
             <div class="control-head"><label for="aRange">기울기 a</label><span class="val" id="aOut">1</span></div>
             <input type="range" id="aRange" min="-5" max="5" step="0.1" value="1" aria-label="기울기 a">
           </div>
@@ -67,6 +82,7 @@
               <option value="3">y = 0.5x + 1</option>
               <option value="4">평행한 두 직선 · y = x + 2, y = x − 3</option>
               <option value="5">수직인 두 직선 · y = 2x + 1, y = −0.5x + 3</option>
+              <option value="6">상수함수 (일차함수 아님) · y = 4</option>
             </select>
           </div>
           <div class="control">
@@ -87,17 +103,17 @@
 
         <div class="stage-box">
           <div class="stage">
-            <canvas id="linCanvas" width="640" height="440" role="img" aria-label="일차함수 y = x + 2의 그래프"></canvas>
+            <canvas id="linCanvas" class="mask-blur" width="640" height="440" role="img" aria-label="일차함수 y = x + 2의 그래프"></canvas>
           </div>
           <p class="stage-note">주황 점은 y절편, 청록 점은 x절편입니다. 노란 삼각형은 x가 1만큼 늘 때 y가 얼마나 변하는지를 보여 줍니다.</p>
-          <div class="formula" id="linFormula" aria-live="polite">y = x + 2</div>
+          <div class="formula answer" id="linFormula" aria-live="polite">y = x + 2</div>
           <div class="readout">
-            <div class="stat accent"><small>기울기 a</small><b id="stA">1</b></div>
-            <div class="stat"><small>y절편 (0, b)</small><b id="stB">(0, 2)</b></div>
-            <div class="stat"><small>x절편 (−b/a, 0)</small><b id="stX">(-2, 0)</b></div>
-            <div class="stat good"><small>기울기의 뜻</small><b id="stSlope" style="font-size:13px;font-weight:800">x가 1 커지면 y는 1 증가</b></div>
+            <div class="stat accent"><small id="stALabel">기울기 a</small><b id="stA" class="answer">1</b></div>
+            <div class="stat"><small>y절편 (0, b)</small><b id="stB" class="answer">(0, 2)</b></div>
+            <div class="stat"><small id="stXLabel">x절편 (−b/a, 0)</small><b id="stX" class="answer">(-2, 0)</b></div>
+            <div class="stat good"><small>기울기의 뜻</small><b id="stSlope" class="answer" style="font-size:13px;font-weight:800">x가 1 커지면 y는 1 증가</b></div>
           </div>
-          <div class="formula mini" id="compareNote" hidden></div>
+          <div class="formula mini answer" id="compareNote" hidden></div>
         </div>
       </div>
     </section>
@@ -105,10 +121,10 @@
     <section class="guide" aria-labelledby="guide-title">
       <h2 id="guide-title">🧪 탐구 포인트</h2>
       <ul>
-        <li><b>일차함수</b>는 y = ax + b (a ≠ 0) 꼴의 함수입니다. a = 0이면 y = b인 상수함수가 되어 직선이 x축과 나란해집니다.</li>
+        <li><b>일차함수</b>는 y = ax + b (a ≠ 0) 꼴의 함수입니다. <b>a = 0이면 일차함수가 아니라 y = b인 상수함수</b>가 되어 직선이 x축과 나란해집니다(기울기 0).</li>
         <li><b>기울기 a</b> = (y의 값의 증가량) ÷ (x의 값의 증가량). 그래프 위 두 점을 잡아도 기울기는 언제나 a로 같습니다.</li>
-        <li>a &gt; 0이면 오른쪽 위로, a &lt; 0이면 오른쪽 아래로 향합니다.</li>
-        <li><b>y절편</b>은 x = 0일 때의 y값, 곧 점 (0, b)입니다. <b>x절편</b>은 y = 0일 때의 x값으로, 0 = ax + b를 풀면 x = −b/a입니다.</li>
+        <li>a &gt; 0이면 오른쪽 위로, a &lt; 0이면 오른쪽 아래로 향합니다. a = 0이면 x가 변해도 y가 변하지 않아 x축과 나란한 상수함수 y = b가 됩니다.</li>
+        <li><b>y절편</b>은 x = 0일 때의 y값, 곧 점 (0, b)입니다. <b>x절편</b>은 y = 0일 때의 x값으로, a ≠ 0이면 0 = ax + b를 풀어 x = −b/a입니다. (a = 0일 때는 b ≠ 0이면 x절편이 없고, b = 0이면 그래프가 x축과 일치해 모든 x가 x절편입니다.)</li>
         <li>두 직선의 <b>기울기가 같고 절편이 다르면 평행</b>(만나지 않음)하고, 기울기와 절편이 모두 같으면 일치합니다.</li>
         <li>(심화) 두 기울기의 곱이 −1이면 두 직선은 <b>수직</b>으로 만납니다. a = 2, a′ = −0.5를 넣어 확인해 보세요.</li>
       </ul>
@@ -131,6 +147,7 @@
 
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/mask.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

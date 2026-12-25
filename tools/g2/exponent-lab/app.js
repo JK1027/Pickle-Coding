@@ -2,6 +2,46 @@
 (function () {
   "use strict";
 
+  /* ══════ 효과음 — Web Audio API · 외부 파일 없음 · 공용 음소거(pickle-tools-sfx) ══════ */
+  var SFX = (function () {
+    var KEY = "pickle-tools-sfx", on = true, ac = null;
+    try { on = localStorage.getItem(KEY) !== "0"; } catch (e) {}
+    function ctx() {
+      if (!on) return null;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!ac) { try { ac = new AC(); } catch (e) { return null; } }
+      if (ac.state === "suspended" && ac.resume) { try { ac.resume(); } catch (e) {} }
+      return ac;
+    }
+    function tone(f, dur, type, vol, at) {
+      var c = ctx(); if (!c) return;
+      var t = c.currentTime + (at || 0);
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || "sine"; o.frequency.setValueAtTime(f, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.07, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.03);
+    }
+    return {
+      on: function () { return on; },
+      toggle: function () { on = !on; try { localStorage.setItem(KEY, on ? "1" : "0"); } catch (e) {} return on; },
+      click: function () { tone(620, 0.05, "triangle", 0.045); },
+      tick: function () { tone(880, 0.04, "square", 0.03); },
+      reveal: function () { tone(520, 0.09, "sine", 0.06); tone(780, 0.1, "sine", 0.045, 0.07); },
+      correct: function () { tone(660, 0.09, "sine", 0.07); tone(880, 0.12, "sine", 0.07, 0.09); tone(1320, 0.16, "sine", 0.05, 0.19); },
+      wrong: function () { tone(220, 0.15, "triangle", 0.08); tone(165, 0.2, "triangle", 0.06, 0.11); }
+    };
+  })();
+  function syncSfxBtn(btn) {
+    if (!btn) return;
+    var on = SFX.on();
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.setAttribute("aria-label", on ? "효과음 켜짐 — 누르면 끄기" : "효과음 꺼짐 — 누르면 켜기");
+    btn.textContent = on ? "🔊 효과음" : "🔇 효과음";
+  }
+
   /* ══════════════ 공통 유틸 ══════════════ */
   function esc(s) {
     return String(s == null ? "" : s)
@@ -16,21 +56,28 @@
   }
   function powText(b, e) { return e === 1 ? b : b + supU(e); }
 
-  /* ══════════════ 정답 가리기 (두 실험실 공통) ══════════════ */
+  /* ══════════════ 정답 가리기 (두 실험실 공통 · 공용 ToolMask) ══════════════ */
   var maskBtn = document.getElementById("maskBtn");
   var classBar = document.getElementById("classBar");
+  var sfxBtn = document.getElementById("sfxBtn");
   var masked = false;
 
   function applyMask() {
-    document.body.classList.toggle("masked", masked);
+    if (window.ToolMask) ToolMask.set(masked); else document.body.classList.toggle("masked", masked);
     classBar.classList.toggle("on", masked);
     maskBtn.setAttribute("aria-pressed", masked ? "true" : "false");
     maskBtn.textContent = masked ? "👁 정답 보이기" : "🙈 정답 가리기";
+    if (window.ToolMask && ToolMask.sync) ToolMask.sync();
   }
   maskBtn.addEventListener("click", function () {
     masked = !masked;
+    if (!masked) SFX.reveal(); else SFX.click();
     applyMask();
   });
+  if (sfxBtn) {
+    syncSfxBtn(sfxBtn);
+    sfxBtn.addEventListener("click", function () { SFX.toggle(); syncSfxBtn(sfxBtn); if (SFX.on()) SFX.click(); });
+  }
 
   /* ══════════════════════════════════════════════════════════════
      실험실 1 — 지수법칙 전개 시뮬레이터
@@ -138,7 +185,7 @@
       "</div>");
     html += xlArrow("이어 붙이면 " + bh + "가 모두 " + m + " + " + n + "개");
     html += xlStep("2", '하나로 합치기 — <span class="answer">' + basePow(bh, t) + " (" + bh + "가 " + t + "개)</span>",
-      '<div class="xl-groups">' + xlGroup("이어 붙인 블록", xlRow(blocks(b, m, "t1") + blocks(b, n, "t2"))) + "</div>");
+      '<div class="xl-groups">' + xlGroup("이어 붙인 블록", xlRow('<span class="mask-hide">' + blocks(b, m, "t1") + blocks(b, n, "t2") + "</span>")) + "</div>");
     lawStage.innerHTML = html;
 
     lawSt1.innerHTML = basePow(bh, m) + " × " + basePow(bh, n);
@@ -151,8 +198,8 @@
     lawFormula.innerHTML = basePow(bh, m) + " × " + basePow(bh, n) +
       ' = <span class="answer">' + bh + su(m + " + " + n) + " = " + basePow(bh, t) +
       (isNumBase(b) ? " = " + Math.pow(+b, t) : "") + "</span>";
-    lawNote.textContent = "밑이 " + b + "로 같은 두 거듭제곱을 곱하면, " + b + "를 " + m + "개와 " + n +
-      "개 — 모두 " + t + "개 곱한 것과 같습니다. 그래서 지수를 더합니다.";
+    lawNote.textContent = "밑이 " + b + "로 같은 두 거듭제곱을 곱하면, 밑은 그대로이고 지수를 더합니다. 지수가 " + m + "인 것과 " + n +
+      "인 것을 이어 붙이면 " + b + "가 (" + m + " + " + n + ")개가 됩니다.";
   }
 
   /* ── 모드 2: (aᵐ)ⁿ ── */
@@ -171,7 +218,7 @@
       '<div class="xl-groups">' + copies + "</div>");
     html += xlArrow("모두 펼치면 " + bh + "가 " + m + " × " + n + "개");
     html += xlStep("2", '하나로 합치기 — <span class="answer">' + basePow(bh, t) + " (" + bh + "가 " + t + "개)</span>",
-      '<div class="xl-groups">' + xlGroup("펼친 블록", xlRow(all)) + "</div>");
+      '<div class="xl-groups">' + xlGroup("펼친 블록", xlRow('<span class="mask-hide">' + all + "</span>")) + "</div>");
     lawStage.innerHTML = html;
 
     lawSt1.innerHTML = "(" + basePow(bh, m) + ")" + su(n);
@@ -184,8 +231,8 @@
     lawFormula.innerHTML = "(" + basePow(bh, m) + ")" + su(n) +
       ' = <span class="answer">' + bh + su(m + " × " + n) + " = " + basePow(bh, t) +
       (isNumBase(b) ? " = " + Math.pow(+b, t) : "") + "</span>";
-    lawNote.textContent = "괄호 안 " + b + "를 " + m + "개 묶은 것을 " + n + "번 곱하므로, " + b +
-      "가 모두 " + m + " × " + n + " = " + t + "개가 됩니다. 그래서 지수를 곱합니다.";
+    lawNote.textContent = "괄호 안 " + b + "를 " + m + "개 묶은 것을 " + n +
+      "번 곱하므로, " + b + "가 모두 (" + m + " × " + n + ")개가 됩니다. 그래서 지수를 곱합니다.";
   }
 
   /* ── 모드 3: aᵐ ÷ aⁿ ── */
@@ -208,24 +255,24 @@
     if (remNum > 0 && remDen === 0) {
       resBody = '<div class="xl-groups">' + xlGroup(
         '위에 남은 블록 — <span class="answer">' + basePow(bh, remNum) + "</span>",
-        xlRow(blocks(b, remNum, "t1"))) + "</div>";
+        xlRow('<span class="mask-hide">' + blocks(b, remNum, "t1") + "</span>")) + "</div>";
       resCap = "약분 후 — 위에 " + remNum + "개 남음";
     } else if (remNum === 0 && remDen === 0) {
       resBody = '<div class="xl-groups">' + xlGroup(
         '남은 블록 없음 — <span class="answer">1</span>',
-        xlRow('<span class="xl-one">1</span>')) + "</div>";
+        xlRow('<span class="mask-hide"><span class="xl-one">1</span></span>')) + "</div>";
       resCap = "약분 후 — 모두 1이 되어 1만 남음";
     } else {
       resBody = '<div class="xl-groups">' + xlGroup(
         '아래에 남은 블록 — <span class="answer">' + frac("1", basePow(bh, n - m)) + "</span>",
         '<div class="xl-frac">' + xlRow('<span class="xl-one">1</span>') +
-        '<div class="xl-fbar"></div>' + xlRow(blocks(b, remDen, "den")) + "</div>") + "</div>";
+        '<div class="xl-fbar"></div>' + xlRow('<span class="mask-hide">' + blocks(b, remDen, "den") + "</span>") + "</div>") + "</div>";
       resCap = "약분 후 — 아래에 " + remDen + "개 남음";
     }
     html += xlArrow(k > 0
-      ? "위·아래 " + k + "쌍을 약분하면 남는 블록은 " + Math.max(remNum, remDen) + "개"
+      ? "위·아래 " + k + "쌍을 약분하면 남는 블록이 있습니다"
       : "약분할 짝이 없습니다");
-    html += xlStep("2", resCap, resBody);
+    html += xlStep("2", '<span class="answer">' + resCap + "</span>", resBody);
     lawStage.innerHTML = html;
 
     var formulaAns, st2Label, st2Val, st3HTML, rule;
@@ -236,15 +283,14 @@
       rule = "a" + su("m") + " ÷ a" + su("n") + " = a" + su("m−n") + " <small>(m &gt; n)</small>";
       formulaAns = bh + su(m + " − " + n) + " = " + basePow(bh, m - n) +
         (isNumBase(b) ? " = " + Math.pow(+b, m - n) : "");
-      lawNote.textContent = "위 " + b + " " + m + "개 중 " + k + "개가 아래 " + k + "개와 짝을 지어 1로 약분되고, 위에 " +
-        (m - n) + "개가 남습니다. 그래서 " + powText(b, m) + " ÷ " + powText(b, n) + " = " + powText(b, m - n) + "입니다.";
+      lawNote.textContent = "위 " + b + " " + m + "개 중 " + k + "개가 아래 " + k + "개와 짝을 지어 1로 약분되고, 위에 블록이 남습니다. 남는 블록의 개수가 지수의 차 m − n이고, 그래서 " + powText(b, m) + " ÷ " + powText(b, n) + " = " + powText(b, "m−n") + "입니다.";
     } else if (m === n) {
       st2Label = "지수의 차 (m − n)";
       st2Val = m + " − " + n + " = 0";
       st3HTML = "1";
       rule = "a" + su("m") + " ÷ a" + su("m") + " = 1";
       formulaAns = bh + su(m + " − " + n) + " = " + bh + su("0") + " = 1";
-      lawNote.textContent = "위·아래 " + b + "가 모두 " + m + "개씩 짝을 지어 약분되므로 1만 남습니다. 지수의 차가 0이 되고, a⁰ = 1입니다.";
+      lawNote.textContent = "위·아래 " + b + "가 모두 " + m + "개씩 짝을 지어 약분되므로 블록이 남지 않습니다. 0이 아닌 수의 0제곱은 1이므로 결과는 1입니다.";
     } else {
       st2Label = "남는 지수 (n − m)";
       st2Val = n + " − " + m + " = " + (n - m);
@@ -252,8 +298,7 @@
       rule = "a" + su("m") + " ÷ a" + su("n") + " = 1 / a" + su("n−m") + " <small>(m &lt; n)</small>";
       formulaAns = frac("1", bh + su(n + " − " + m)) + " = " + frac("1", basePow(bh, n - m)) +
         (isNumBase(b) ? " = " + frac("1", String(Math.pow(+b, n - m))) : "");
-      lawNote.textContent = "위 " + b + " " + m + "개가 아래 " + m + "개와 모두 약분되고, 아래에 " + (n - m) +
-        "개가 남습니다. 남는 블록이 분모에 있으므로 1 / " + powText(b, n - m) + "이라는 분수 꼴이 됩니다.";
+      lawNote.textContent = "위 " + b + " " + m + "개가 아래 " + m + "개와 모두 약분되고, 아래에 블록이 남습니다. 남는 블록이 분모에 있으므로 1 / " + powText(b, "n−m") + " 꼴의 분수가 됩니다.";
     }
     lawSt1.innerHTML = basePow(bh, m) + " ÷ " + basePow(bh, n);
     lawSt2l.textContent = st2Label;
@@ -269,6 +314,7 @@
   /* ── 모드 4: (ab)ⁿ ── */
   function prodBaseLabel(b1, b2) {
     var n1 = isNumBase(b1), n2 = isNumBase(b2);
+    if (b1 === b2 && !n1) return b1 + "·" + b2;
     if (n1 && !n2) return b1 + b2;   /* 2x */
     if (!n1 && !n2) return b1 + b2;  /* ab */
     return b1 + " × " + b2;          /* 2 × 3, x × 2 */
@@ -335,6 +381,7 @@
     else if (L.mode === "power") renderPower();
     else if (L.mode === "div") renderDiv();
     else renderProduct();
+    if (window.ToolMask && ToolMask.sync) ToolMask.sync();
   }
 
   function renderLawPresets() {
@@ -368,15 +415,16 @@
     nWrap.style.marginTop = prod ? "0" : "8px";
     mRange.max = cfg.mMax;
     nRange.max = cfg.nMax;
-    if (L.m > cfg.mMax) L.m = cfg.mMax;
-    if (L.n > cfg.nMax) L.n = cfg.nMax;
+    var clamped = false;
+    if (L.m > cfg.mMax) { L.m = cfg.mMax; clamped = true; }
+    if (L.n > cfg.nMax) { L.n = cfg.nMax; clamped = true; }
     if (L.m < 1) L.m = 1;
     if (L.n < 1) L.n = 1;
     mRange.value = L.m; nRange.value = L.n;
     mOut.textContent = L.m; nOut.textContent = L.n;
     mLabel.textContent = cfg.mLabel;
     nLabel.textContent = cfg.nLabel;
-    expHint.textContent = cfg.hint;
+    expHint.textContent = cfg.hint + (clamped ? " (이 모드에서는 블록이 25개를 넘지 않도록 지수를 " + Math.min(cfg.mMax, cfg.nMax) + " 이하로 맞췄어요.)" : "");
 
     renderLaw();
   }
@@ -618,7 +666,7 @@
         '<div class="xl-trow inB"><span class="xl-rlab b' + (sign < 0 ? " flip" : "") + '">B' + (sign < 0 ? "(−)" : "") + "</span>" +
         tilesHTML(beff, d) + "</div>" +
         '<div class="xl-col-div"></div>' +
-        '<div class="xl-trow res"><span class="xl-rlab r">합</span>' +
+        '<div class="xl-trow res answer"><span class="xl-rlab r">합</span>' +
         (sum === 0 ? '<span class="xl-zero">0 — 상쇄!</span>' : tilesHTML(sum, d)) + "</div>" +
         "</div>";
     }
@@ -656,6 +704,7 @@
 
     polyNote.textContent = "같은 차수(x², x, 상수)의 항은 모양이 같은 동류항입니다. 계수끼리 더하거나 빼서 한 항으로 정리합니다." +
       (sign < 0 ? " 뺄셈은 빼는 식 B의 부호를 바꾸어 덧셈으로 바꾼 뒤 계산합니다." : "");
+    if (window.ToolMask && ToolMask.sync) ToolMask.sync();
   }
 
   /* ── 렌더: 단항식 × 다항식 ── */
@@ -691,11 +740,13 @@
       signedTerm(r2.coef, r2.varHTML) + "</span>";
 
     polyNote.textContent = "분배의 법칙: 단항식을 괄호 안 각 항에 곱합니다. 계수는 계수끼리, 문자는 지수법칙으로 곱합니다.";
+    if (window.ToolMask && ToolMask.sync) ToolMask.sync();
   }
 
   function renderPoly() {
     if (P.mode === "addsub") renderAddSub();
     else renderDist();
+    if (window.ToolMask && ToolMask.sync) ToolMask.sync();
   }
 
   function renderPolyPresets() {
@@ -821,6 +872,15 @@
     applyAddSubPreset(0);
   });
 
+  /* ══════════════ 효과음 연결 ══════════════ */
+  [modeSeg, baseSeg, b1Seg, b2Seg, exSeg, reset1Btn, polyModeSeg, opSeg, powSeg, reset2Btn].forEach(function (el) {
+    if (el) el.addEventListener("click", function () { SFX.click(); });
+  });
+  polyPreset.addEventListener("change", function () { SFX.click(); });
+  [mRange, nRange, aRanges[0], aRanges[1], aRanges[2], bRanges[0], bRanges[1], bRanges[2], dkRange, daRange, dbRange].forEach(function (el) {
+    if (el) el.addEventListener("change", function () { SFX.tick(); });
+  });
+
   /* ══════════════ 시작 ══════════════ */
   applyMask();
   renderLawPresets();
@@ -828,4 +888,28 @@
   updatePolyModeUI();
   renderPolyPresets();
   applyAddSubPreset(0);
+
+  /* 검증용 최소 훅(화면·동작에 영향 없음) */
+  window.__exponentLab = {
+    law: function (mode, base, m, n) {
+      L.mode = mode; if (base) L.base = base; L.m = m; L.n = n;
+      renderLawPresets(); updateLaw();
+      return { st2: lawSt2.textContent, st3: lawSt3.textContent, formula: lawFormula.textContent };
+    },
+    product: function (b1, b2, n) {
+      L.mode = "product"; L.b1 = b1; L.b2 = b2; L.n = n;
+      renderLawPresets(); updateLaw();
+      return { st4: lawSt4.textContent, formula: lawFormula.textContent };
+    },
+    polyAddSub: function (op, A, B) {
+      P.mode = "addsub"; P.op = op; P.A = A.slice(); P.B = B.slice();
+      updatePolyModeUI(); syncAddSubInputs(); renderAddSub();
+      return { result: polySt4.textContent, formula: polyFormula.textContent };
+    },
+    polyDist: function (D) {
+      P.mode = "dist"; P.D = Object.assign({}, P.D, D);
+      updatePolyModeUI(); syncDistInputs(); renderDist();
+      return { result: polySt4.textContent, formula: polyFormula.textContent };
+    }
+  };
 })();

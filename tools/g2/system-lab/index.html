@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>연립방정식 교점 실험기 · 수학도구 | 수학의 모험</title>
-<meta name="description" content="두 일차방정식 ax + by = c의 그래프를 그리고 교점이 곧 연립일차방정식의 해임을 확인하는 중2 수학도구. 해가 하나·없음(평행)·무수히 많음(일치)을 판별식으로 구분합니다.">
+<meta name="description" content="두 일차방정식 ax + by = c의 그래프를 그리고 교점이 곧 연립일차방정식의 해임을 확인하는 중2 수학도구. 가감법·대입법 단계별 풀이 과정과 해가 하나·없음(평행)·무수히 많음(일치)인 경우를 확인합니다.">
 <meta name="theme-color" content="#d9fbf2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css">
+<link rel="stylesheet" href="../../css/tools.css?v=2">
 <style>
   .slider-row{display:grid;grid-template-columns:20px minmax(0,1fr) 36px;gap:6px;align-items:center;margin-top:5px}
   .slider-row .sl{font-size:12.5px;font-weight:800;color:#33495e}
@@ -19,6 +19,32 @@
   .eq-preview.e2{background:#f1f4ff;border-color:#c9d4fa;color:#2a4bb0}
   .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;font-weight:800;color:#33576a;margin-top:8px}
   .legend i{display:inline-block;width:18px;height:4px;border-radius:4px;margin-right:5px;vertical-align:middle}
+  .stage-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+  .sfx-btn{min-height:44px;min-width:44px;white-space:nowrap}
+  .sfx-btn[aria-pressed="false"]{color:#8a4a08;border-color:#f3bf74;background:#fff7ea}
+  .solve-panel{margin-top:14px;background:#fff;border:1px solid #e0edf4;border-radius:16px;padding:12px 13px}
+  .solve-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:9px}
+  .solve-head h3{font-family:var(--display);font-weight:400;font-size:15.5px;margin:0;color:#162b3a}
+  .solve-tabs{display:flex;gap:6px}
+  .solve-tabs .btn[aria-pressed="true"]{background:linear-gradient(160deg,#2cc5b2,#0b8a7a);color:#fff;border-color:transparent}
+  .solve-steps{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+  .solve-steps li{display:flex;gap:8px;align-items:flex-start;background:#f7fbfc;border:1px solid #e3eff4;border-radius:11px;padding:8px 10px;font-size:12.5px;font-weight:700;color:#2c4a5e;line-height:1.6;overflow-wrap:anywhere}
+  .st-no{flex:0 0 auto;width:20px;height:20px;border-radius:50%;display:inline-grid;place-items:center;font-size:10.5px;font-weight:900;color:#fff;background:#1c63bd;margin-top:1px}
+  .st-txt{min-width:0}
+  .guess-row{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap;margin-top:12px;background:#f8fbff;border:1px dashed #b7d6f3;border-radius:14px;padding:10px 12px}
+  .guess-row label{font-size:12.5px;font-weight:800;color:#33495e}
+  .guess-row input{width:76px;padding:8px 9px;border-radius:10px;border:1px solid #cfdfe9;font-size:14px;font-weight:800;color:#1e293b}
+  .guess-msg{font-size:12.5px;font-weight:800;color:#33576a;min-width:0;flex:1 1 180px;line-height:1.45}
+  .guess-msg.ok{color:#1a6d47}
+  .guess-msg.bad{color:#c2410c}
+  .guess-msg.warn{color:#a4570a}
+  body.masked .solve-steps li{background:#dfeaf0;border-color:#dfeaf0}
+  body.masked .solve-steps .st-no{background:#c9d9e4}
+  @media (max-width:620px){
+    .seg button,.btn-sm{min-height:44px}
+    .slider-row input[type="range"]{height:44px}
+    .guess-row input{min-height:44px}
+  }
 </style>
 </head>
 <body data-tool="system-lab">
@@ -48,7 +74,7 @@
     <div class="tool-head-txt">
       <span class="tool-kicker">중2 · 연립일차방정식 · 그래프와 해</span>
       <h1>연립방정식 교점 실험기</h1>
-      <p>두 직선 ax + by = c의 계수를 바꾸며 그래프의 교점이 곧 연립방정식의 해라는 것을 확인하세요. 해가 하나일 때, 없을 때(평행), 무수히 많을 때(일치)도 바로 구분됩니다.</p>
+      <p>두 직선 ax + by = c의 계수를 바꾸며 그래프의 교점이 곧 연립방정식의 해라는 것을 확인하세요. 해가 하나일 때, 없을 때(평행), 무수히 많을 때(일치)도 바로 구분되고, 가감법·대입법 단계별 풀이가 함께 나옵니다.</p>
     </div>
   </section>
 
@@ -62,13 +88,13 @@
           <div class="control">
             <div class="control-head"><label for="sysPreset">예시 고르기</label></div>
             <select id="sysPreset">
-              <option value="0" selected>x + y = 5 · x − y = 1 → (3, 2)</option>
-              <option value="1">2x + y = 7 · x + y = 4 → (3, 1)</option>
-              <option value="2">x + y = 1 · x − y = 5 → (3, −2)</option>
-              <option value="3">2x + 3y = 12 · x − y = 1 → (3, 2)</option>
-              <option value="4">평행: x − y = −1 · x − y = −3</option>
-              <option value="5">일치: x + y = 3 · 2x + 2y = 6</option>
-              <option value="6">x = 2 · x + y = 5 → (2, 3)</option>
+              <option value="0" selected>x + y = 5 · x − y = 1</option>
+              <option value="1">2x + y = 7 · x + y = 4</option>
+              <option value="2">x + y = 1 · x − y = 5</option>
+              <option value="3">2x + 3y = 12 · x − y = 1</option>
+              <option value="4">x − y = −1 · x − y = −3</option>
+              <option value="5">x + y = 3 · 2x + 2y = 6</option>
+              <option value="6">x = 2 · x + y = 5</option>
             </select>
           </div>
           <div class="control" style="border-color:#cdeee7;background:#f7fdfc">
@@ -88,8 +114,15 @@
         </div>
 
         <div class="stage-box">
+          <div class="stage-tools">
+            <span class="pill-note" id="stagePill">📈 교점 = 해</span>
+            <span style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="btn btn-ghost btn-sm" id="maskBtn" aria-pressed="false">🙈 식·그래프·풀이 가리기</button>
+              <button type="button" class="btn btn-ghost btn-sm sfx-btn" id="sfxBtn" aria-pressed="true">🔊 효과음</button>
+            </span>
+          </div>
           <div class="stage">
-            <canvas id="sysCanvas" width="640" height="440" role="img" aria-label="두 일차방정식의 직선과 교점이 그려진 좌표평면"></canvas>
+            <canvas id="sysCanvas" class="mask-blur" width="640" height="440" role="img" aria-label="두 일차방정식의 직선과 교점이 그려진 좌표평면"></canvas>
           </div>
           <div class="legend">
             <span><i style="background:#0b8a7a"></i>①의 직선</span>
@@ -97,12 +130,32 @@
             <span><i style="background:#f59f00;height:8px;width:8px;border-radius:50%"></i>교점 = 해</span>
           </div>
           <div class="readout">
-            <div class="stat accent"><small>연립방정식의 해</small><b id="stSol">(3, 2)</b></div>
-            <div class="stat"><small>판별식 D = a₁b₂ − a₂b₁</small><b id="stD">-2</b></div>
-            <div class="stat good"><small>해의 개수</small><b id="stCount" style="font-size:14px">1개</b></div>
-            <div class="stat"><small>두 직선의 관계</small><b id="stRel" style="font-size:14px">한 점에서 교차</b></div>
+            <div class="stat accent"><small>연립방정식의 해</small><b id="stSol" class="answer">(3, 2)</b></div>
+            <div class="stat"><small>해의 개수</small><b id="stCount" class="answer" style="font-size:14px">1개</b></div>
+            <div class="stat good"><small>두 직선의 관계</small><b id="stRel" class="answer" style="font-size:14px">한 점에서 교차</b></div>
+            <div class="stat"><small>검산 (두 식에 대입)</small><b id="stCheck" class="answer" style="font-size:13px">① ✓ · ② ✓</b></div>
           </div>
-          <div class="formula" id="sysFormula" aria-live="polite"></div>
+          <div class="formula answer" id="sysFormula" aria-live="polite"></div>
+
+          <div class="guess-row">
+            <label for="guessX">해를 먼저 예측해 보세요 — x =</label>
+            <input type="number" id="guessX" step="0.5" inputmode="decimal" aria-label="예측한 x의 값">
+            <label for="guessY">y =</label>
+            <input type="number" id="guessY" step="0.5" inputmode="decimal" aria-label="예측한 y의 값">
+            <button type="button" class="btn btn-primary btn-sm" id="guessBtn">확인</button>
+            <span class="guess-msg" id="guessMsg" aria-live="polite"></span>
+          </div>
+
+          <div class="solve-panel">
+            <div class="solve-head">
+              <h3>🧮 단계별 풀이 과정</h3>
+              <div class="solve-tabs" role="group" aria-label="풀이 방법 선택">
+                <button type="button" class="btn btn-ghost btn-sm" id="solveAddBtn" aria-pressed="true">가감법</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="solveSubBtn" aria-pressed="false">대입법</button>
+              </div>
+            </div>
+            <ol class="solve-steps answer" id="solveSteps"></ol>
+          </div>
         </div>
       </div>
     </section>
@@ -111,11 +164,14 @@
       <h2 id="guide-title">🧪 탐구 포인트</h2>
       <ul>
         <li>연립일차방정식의 해는 <b>두 직선의 교점의 좌표</b>입니다. 교점은 두 방정식을 동시에 만족하니까요.</li>
-        <li><b>해가 하나</b>일 때 두 직선은 한 점에서 만납니다. (기울기가 다름 → D ≠ 0)</li>
-        <li><b>해가 없을 때</b> 두 직선은 평행합니다. 두 방정식의 x, y의 계수 비가 같고 상수항 비만 다릅니다. (D = 0)</li>
-        <li><b>해가 무수히 많을 때</b> 두 방정식이 같은 직선(일치)입니다. 두 방정식이 서로 배수 관계예요. (D = 0)</li>
+        <li><b>해가 하나</b>일 때 두 직선은 한 점에서 만납니다. (두 직선의 기울기가 다름)</li>
+        <li><b>해가 없을 때</b> 두 직선은 평행합니다. 두 방정식의 x, y의 계수 비가 같고 상수항 비만 다릅니다.</li>
+        <li><b>해가 무수히 많을 때</b> 두 방정식이 같은 직선(일치)입니다. 두 방정식이 서로 배수 관계예요.</li>
         <li>x = 2처럼 <b>b = 0인 방정식</b>은 x축에 수직인 직선이 됩니다. 이때도 교점이 해가 되는지 확인해 보세요.</li>
-        <li>Cramer 공식: D = a₁b₂ − a₂b₁, x = (c₁b₂ − c₂b₁) ÷ D, y = (a₁c₂ − a₂c₁) ÷ D.</li>
+        <li><b>가감법</b>: 한 문자를 없애려고 두 식에 적당한 수를 곱한 뒤 더하거나 빼서, 미지수가 하나인 방정식으로 만들어 풉니다.</li>
+        <li><b>대입법</b>: 한 식을 한 문자에 대해 풀어(<span>y = ax + b</span> 꼴) 다른 식에 대입해, 미지수가 하나인 방정식으로 만들어 풉니다.</li>
+        <li>구한 해는 <b>두 식에 대입해 검산</b>합니다. 두 식을 모두 만족하면 그 해가 맞습니다.</li>
+        <li><b>가리기</b>를 켜면 식·그래프 설명·해·풀이 과정·그림(캔버스)이 모두 가려져 학생에게 먼저 물어볼 수 있습니다. 예측한 x, y를 넣고 <b>확인</b>을 눌러도 됩니다.</li>
       </ul>
     </section>
 
@@ -136,6 +192,7 @@
 
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/mask.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

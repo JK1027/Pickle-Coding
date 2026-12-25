@@ -52,6 +52,15 @@
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
+  /* 마지막 조작이 키보드였는지 — 키보드로 풀 때만 다음 조작 칸으로 초점을 넘긴다.
+     (마우스·터치로 풀 때는 입력칸이 저절로 잡히거나 모바일 키보드가 올라오지 않게) */
+  let kbMode = false;
+  document.addEventListener("keydown", (e) => {
+    const k = String(e.key || "");
+    if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
+  }, true);
+  document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true;
   let saveBlocked = false;   /* 진행 기록을 지운 직후 — 새로고침되는 동안 옛 상태를 다시 쓰지 않는다 */
@@ -480,13 +489,17 @@
       const hasProgress = Object.keys(p.solved).length > 0 || p.room > 0 || Object.keys(p.found).length > 0;
       if (hasProgress && !stageComplete(n)) { target = { stage: n, p }; break; }
     }
+    const titleEl = $("screen-title");
     if (!target) {
       btn.hidden = true; note.hidden = true;
+      if (titleEl) titleEl.classList.remove("has-continue");
       return;
     }
     const sd = stageData(target.stage);
     const room = sd.rooms[Math.min(target.p.room || 0, sd.rooms.length - 1)];
     btn.hidden = false; note.hidden = false;
+    /* 이어하기가 함께 서는 3버튼 타이틀은 CSS가 여백을 줄여 푸터와 겹치지 않게 한다 */
+    if (titleEl) titleEl.classList.add("has-continue");
     btn.textContent = `이어하기 · ${DIFF_LABEL[target.stage]} ${room ? room.name : ""}`;
     note.textContent = `${state.name || DEFAULT_NAME} · ${target.stage === 1 ? "자물쇠" : "장치"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
   }
@@ -1710,7 +1723,14 @@
         if (fb) fb.remove();
       });
       input.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") { e.preventDefault(); const b = container.querySelector(".btn-primary"); if (b) b.click(); }
+        if (e.key === "Enter") {
+          e.preventDefault();
+          /* 검산 버튼이 입력칸 상자 바깥(.puzzle-actions)에 있는 퍼즐도 있다(접시대) —
+             장치 창 전체에서 찾아 Enter 한 번으로 제출되게 한다 */
+          const scope = container.closest("#puzzleBody") || container;
+          const b = container.querySelector(".btn-primary") || scope.querySelector(".puzzle-actions .btn-primary");
+          if (b && !b.disabled) b.click();
+        }
       });
       wrap.appendChild(input);
       grid.appendChild(wrap);
@@ -1909,7 +1929,10 @@
       form.classList.remove("off");
       fieldsForm(form, pz, room, done);
       const fb = form.querySelector(".field input");
-      if (fb) setTimeout(() => fb.focus({ preventScroll: true }), 120);
+      /* 손가락으로 문질렀을 때 입력칸이 저절로 잡혀 모바일 키보드가 올라오지 않게 —
+         키보드 조작이거나 마우스가 있는 기기에서만 첫 칸으로 커서를 옮긴다 */
+      const touchPrimary = window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
+      if (fb && (kbMode || !touchPrimary)) setTimeout(() => fb.focus({ preventScroll: true }), 120);
       relayout();
     }
 
@@ -1991,7 +2014,7 @@
     wrap.className = "reel-wrap";
     body.appendChild(wrap);
 
-    function renderCase() {
+    function renderCase(focusNew) {
       const c = pz.cases[idx];
       if (!c) { done(); return; }
       sel = { start: null, end: null };
@@ -2076,7 +2099,7 @@
         idx += 1;
         store.reel = idx;
         save();
-        setTimeout(renderCase, 820);
+        setTimeout(() => renderCase(true), 820);
       });
 
       function pick(i) {
@@ -2104,6 +2127,11 @@
         }
       }
       paint();
+      /* 키보드로 마디를 닫았으면 다음 테이프의 첫 숫자 칸으로 초점을 넘긴다 */
+      if (focusNew && kbMode) {
+        const first = digits.querySelector(".reel-digit");
+        if (first) setTimeout(() => { try { first.focus({ preventScroll: true }); } catch (e) {} }, 60);
+      }
     }
     function punch(digits, s, e) {
       digits.querySelectorAll(".reel-digit").forEach((b, i) => {

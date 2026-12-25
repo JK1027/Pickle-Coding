@@ -195,6 +195,27 @@
     var ae = document.activeElement;
     return !!(ae && ae !== document.body && ae.offsetParent !== null && (ae.tagName === 'BUTTON' || ae.tagName === 'A'));
   }
+  /* 모달(도움말·일시정지)이 떠 있을 때 Tab 포커스가 그 안에서만 돌게 한다.
+     [R3] 예전에는 Tab이 뒤 화면 버튼으로 빠져나가서
+     · 타이틀 도움말에서 '관제 시작'에 포커스가 간 채 Enter를 누르면 도움말 뒤에서 인트로가 열렸고,
+     · 일시정지에서 연 도움말에서 '계속하기'에 포커스가 간 채 Enter를 누르면
+       도움말을 보는 동안 판이 다시 흐르거나 '나가기'로 타이틀까지 튕겼다. */
+  function trapTab(container, e) {
+    if (!container) return;
+    var all = container.querySelectorAll('button, a[href], input, select, textarea, [tabindex]');
+    var list = [];
+    for (var i = 0; i < all.length; i++) {
+      var n = all[i];
+      if (n.disabled || n.getAttribute('tabindex') === '-1') continue;
+      if (!n.getClientRects().length) continue;
+      list.push(n);
+    }
+    if (!list.length) return;
+    var cur = list.indexOf(document.activeElement);
+    e.preventDefault();
+    var next = e.shiftKey ? (cur <= 0 ? list.length - 1 : cur - 1) : (cur < 0 || cur === list.length - 1 ? 0 : cur + 1);
+    try { list[next].focus(); } catch (ef) {}
+  }
   function toast(msg) {
     if (!el.toast) return;
     el.toast.textContent = msg;
@@ -533,9 +554,12 @@
   /* 보스 패턴 — 결계가 깨질수록 패턴이 바뀐다 (체력바만 있는 구조 탈피) */
   function bossPhase() {
     if (!S || !S.boss) return 0;
-    var seg = Math.ceil(S.boss.max / S.boss.layers);
-    if (S.boss.hp > seg * 2) return 1;
-    if (S.boss.hp > seg) return 2;
+    /* [R3] 결계 채력 비율로 나눈다 — 예전에는 ceil(max/layers) 기준이라
+       1단계 보스(카드 3장 · 결계 2겹)는 시작부터 2단계('결계 재생')로 떠서
+       '왜곡 파동'이 한 번도 나오지 않았다. 2단계(6장·3겹)의 진행(6·5→1, 4·3→2, 2·1→3)은 그대로다. */
+    var ratio = S.boss.hp / Math.max(1, S.boss.max);
+    if (ratio > 2 / 3) return 1;
+    if (ratio > 1 / 3) return 2;
     return 3;
   }
   function bossPatternLabel() {
@@ -1524,7 +1548,7 @@
       badge: mode === 'timeattack' ? '⏱' : '∞',
       name: mode === 'timeattack' ? '60초 타임어택' : '무한 감찰',
       firstTry: S.stageStats.firstTry,
-      total: Math.max(1, S.stageStats.total),
+      total: S.stageStats.total,   /* 0건으로 끝난 판은 0/0 — 예전 Math.max(1,..) 는 해결 0건인데 0/1 로 보였다 */
       attempts: S.stageStats.attempts,
       correct: S.stageStats.correct
     });
@@ -1573,6 +1597,9 @@
     }
     Object.keys(run.misses).forEach(function (k) { save.misses[k] = (save.misses[k] || 0) + run.misses[k]; });
     writeSave();
+    /* [R3] 신기록 여부는 '이전 최고를 넘었는지'로만 판단한다 — 리포트가 mb.score === score 로
+       다시 계산하던 예전 방식은 이전 최고와 동점일 때도 '신기록'·NEW BEST 를 띄웠다 */
+    run.newBest = isNew;
     return isNew;
   }
 
@@ -1622,7 +1649,10 @@
     var score = S ? S.score : 0;
     var rlv = run.level === 2 ? 2 : 1;
     var mb = modeBest(run.mode, rlv);
-    var isNew = !!mb.score && mb.score === score && score > 0;
+    var isNew = !!run.newBest;
+    /* 저장된 최고가 없는데 0점으로 끝난 첫 판(타임어택 0점 등) — 예전에는
+       '타임어택 최고 0점 · -등급'·'개인 최고 0점'이 떴다 */
+    var bestShown = Math.max(mb.score || 0, score);
     el.report_cert.innerHTML =
       '<div class="cert">' +
         (isNew ? '<span class="cert-new">NEW BEST</span>' : '') +
@@ -1635,14 +1665,15 @@
           '<div><span>최고 콤보</span><b>' + (run.maxCombo || 0) + '</b></div>' +
         '</div>' +
         '<div class="cert-foot">' + new Date().toLocaleDateString('ko-KR') + ' · 이 기기에만 저장됨</div>' +
-        '<div class="cert-best">' + (run.mode === 'campaign' ? '개인 최고 ' : (run.mode === 'timeattack' ? '타임어택 최고 ' : '무한 최고 ')) + Math.max(mb.score || 0, score) + '점</div>' +
+        '<div class="cert-best">' + (bestShown > 0 ? (run.mode === 'campaign' ? '개인 최고 ' : (run.mode === 'timeattack' ? '타임어택 최고 ' : '무한 최고 ')) + bestShown + '점' : '아직 기록 없음') + '</div>' +
       '</div>';
     el.record_ribbon.classList.toggle('on', !!isNew);
-    el.report_best.textContent = run.mode === 'campaign'
+    var bestLine = run.mode === 'campaign'
       ? '최고 기록 ' + (mb.score || 0) + '점 · ' + (mb.grade || '-') + '등급 · 진행 ' + Math.min(D.stagesFor(rlv).length, parseInt(save.stageLv[String(rlv)], 10) || 0) + '/' + D.stagesFor(rlv).length
       : (run.mode === 'timeattack'
         ? '타임어택 최고 ' + (mb.score || 0) + '점 · ' + (mb.grade || '-') + '등급'
         : '무한 감찰 최고 ' + (mb.score || 0) + '점');
+    el.report_best.textContent = bestShown > 0 ? bestLine : '아직 저장된 기록이 없어요 — 검사를 통과하면 점수가 기록돼요.';
   }
 
   /* ---------------------------------------------------------------- 난이도 선택
@@ -1750,6 +1781,7 @@
       var k = e.key.toLowerCase();
       if (k === 'm') { toggleSound(); return; }
       if (el.help && el.help.classList.contains('on')) {
+        if (k === 'tab') { trapTab(el.help, e); return; }
         if (k === 'escape' || (k === 'enter' && !focusedButton())) { e.preventDefault(); closeHelp(); }
         return;
       }
@@ -1804,6 +1836,7 @@
       }
       if (screen !== 'play' || !S) return;
       if (paused) {
+        if (k === 'tab') { trapTab(el.pause, e); return; }
         if (k === 'r') { e.preventDefault(); restartStage(); }
         else if (k === 'h') { e.preventDefault(); openHelp(); }
         else if (k === 'arrowdown' || k === 'arrowup') {
@@ -1920,6 +1953,8 @@
     el.help.classList.remove('on');
     /* 닫은 뒤 포커스를 풀어 준다 — Enter가 '알겠어요'를 다시 누르지 않게 */
     if (document.activeElement && el.help.contains(document.activeElement)) { try { document.activeElement.blur(); } catch (e0) {} }
+    /* 일시정지에서 연 도움말을 닫으면 '계속하기'로 포커스를 돌려준다 — Enter·방향키로 바로 이어 가게 */
+    if (paused && el.pause && el.pause.classList.contains('on') && el.btn_pause_resume) { try { el.btn_pause_resume.focus(); } catch (e1) {} }
   }
   function openHelp() {
     /* 캠페인에서는 그 스테이지 공식, 타임어택·무한은 여러 단원이 섞이므로 8단원 핵심 6줄 */
@@ -1947,6 +1982,7 @@
   function toggleSound() {
     var on = SFX.toggle();
     el.btn_sound.textContent = on ? '🔊' : '🔇';
+    syncPauseSound();   /* 일시정지 카드의 소리 버튼 이름도 함께 — M 키로 끈 뒤 '켜짐'으로 남아 있던 것 */
   }
 
   function exitToTitle() {

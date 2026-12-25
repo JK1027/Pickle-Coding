@@ -256,11 +256,22 @@
     /* 시트마다 첫 초점을 따로 정할 수 있다(단서 시트는 '단서 열기') — 없으면 첫 입력칸·버튼 */
     const focusable = focusOverride || m.querySelector("input, button:not(.close-x)");
     m.scrollTop = 0;
-    if (focusable) setTimeout(() => {
-      try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); }
-      m.scrollTop = 0;
-      if (card) card.scrollTop = 0;
-    }, 90);
+    if (focusable) {
+      /* 모달은 .28s 동안 visibility가 hidden→visible로 넘어간다. 그 전에 focus()를 부르면
+         숨은 요소라 초점이 먹지 않아 첫 초점이 뒤 버튼(예: '2단계 입장 · 암호')에 남는다 —
+         초점이 모달 안으로 들어갈 때까지 몇 번 더 시도한다. 사용자가 이미 안쪽으로 옮겼으면 그대로 둔다. */
+      let tries = 0;
+      const focusFirst = () => {
+        if (!m.classList.contains("open")) return;
+        const cur = document.activeElement;
+        if (cur && cur !== m && m.contains(cur)) return;
+        try { focusable.focus({ preventScroll: true }); } catch (e) { try { focusable.focus(); } catch (e2) {} }
+        m.scrollTop = 0;
+        if (card) card.scrollTop = 0;
+        if (document.activeElement !== focusable && ++tries < 10) setTimeout(focusFirst, 60);
+      };
+      setTimeout(focusFirst, 90);
+    }
     return true;
   }
   function closeModal(m) {
@@ -1901,11 +1912,13 @@
         clearFeedback();
       });
       input.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          const b = container.querySelector(".puzzle-actions .btn-primary");
-          if (b) b.click();
-        }
+        if (e.key !== "Enter") return;
+        e.preventDefault();
+        /* 이 시트의 '검산하기' 버튼. 물 붓기 퍼즐은 조작 줄(.pour-actions)에도 .btn-primary가
+           있어서 먼저 찾히면 Enter가 검산 대신 '뿔 국자로 붓기'를 눌러 버린다. */
+        const b = container.querySelector(".puzzle-actions:not(.pour-actions) .btn-primary")
+          || container.querySelector(".puzzle-actions .btn-primary");
+        if (b && !b.disabled) b.click();
       });
       wrap.appendChild(input);
       grid.appendChild(wrap);

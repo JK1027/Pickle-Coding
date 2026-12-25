@@ -609,6 +609,7 @@ body:has(.modal.open) .toasts { top: 16px; }
   position: relative;
   width: min(620px, 100%);
   max-height: min(88vh, 860px);
+  max-height: min(88dvh, 860px);
   overflow-y: auto;
   background:
     linear-gradient(180deg, rgba(12,20,25,.98), rgba(6,11,14,.99)),
@@ -1071,6 +1072,7 @@ body:has(.modal.open) .toasts { top: 16px; }
 .end-inner {
   width: min(760px, calc(100% - 40px));
   margin: 0 auto; padding: clamp(46px, 9vh, 96px) 0 60px;
+  margin: 0 auto; padding: clamp(46px, 9dvh, 96px) 0 60px;
 }
 .end-label {
   font-size: 10.5px; letter-spacing: .4em; color: var(--amber);
@@ -1224,6 +1226,7 @@ body:has(.modal.open) .toasts { top: 16px; }
      버튼은 그 띠 안에 세운다(띠 뒤로 내용이 지나간다). */
   .modal-card {
     width: 100%; max-height: 92vh; border-radius: 16px 16px 0 0;
+    width: 100%; max-height: 92dvh; border-radius: 16px 16px 0 0;
     padding: 0 16px calc(18px + env(safe-area-inset-bottom));
   }
   .modal-head {
@@ -1305,6 +1308,7 @@ body:has(.modal.open) .toasts { top: 16px; }
   position: absolute; left: 34%; bottom: 126px;
   z-index: 11; pointer-events: none;
   height: calc(min(66vh, 600px) * var(--bust-scale, 1));
+  height: calc(min(66dvh, 600px) * var(--bust-scale, 1));
   opacity: 0; transform: translate(-50%, 22px);
   transition: opacity .42s ease, transform .52s cubic-bezier(.18,.82,.24,1);
   will-change: opacity, transform;
@@ -1332,6 +1336,7 @@ body:has(.modal.open) .toasts { top: 16px; }
   pointer-events: none;
 }
 @media (max-height: 620px) { .standing { height: calc(min(58vh, 600px) * var(--bust-scale, 1)); bottom: 118px; } }
+@media (max-height: 620px) { .standing { height: calc(min(58dvh, 600px) * var(--bust-scale, 1)); bottom: 118px; } }
 
 /* ══════════════════════════ 소지품 (인벤토리) ══════════════════════════ */
 .inventory {
@@ -1369,6 +1374,7 @@ body:has(.modal.open) .toasts { top: 16px; }
 
 @media (max-width: 720px) {
   .standing { left: 40%; bottom: 128px; height: calc(min(38vh, 300px) * var(--bust-scale, 1)); }
+  .standing { left: 40%; bottom: 128px; height: calc(min(38dvh, 300px) * var(--bust-scale, 1)); }
   .st-img { filter: drop-shadow(0 10px 22px rgba(0,0,0,.75)); }
   .inventory {
     right: auto; left: 8px; top: calc(var(--hud-h, 87px) + 6px); bottom: auto; transform: none;
@@ -1441,6 +1447,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   top: auto;
   bottom: calc(var(--dlg-h, 132px) + 2px);
   height: calc(min(34vh, 320px) * var(--bust-scale, 1));
+  height: calc(min(34dvh, 320px) * var(--bust-scale, 1));
   left: 30%;
 }
 .stage.scene-fit .standing .st-floor { display: none; }
@@ -1497,6 +1504,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   /* 낮은 가로 화면 — 시트 여백을 줄이고 닫기·제출 버튼을 화면에 붙인다 */
   .modal { padding: 8px; }
   .modal-card { max-height: 94vh; padding: 16px 18px 12px; }
+  .modal-card { max-height: 94dvh; padding: 16px 18px 12px; }
   .close-x {
     position: sticky; top: 0; float: right; margin: -8px -8px 0 8px;
     width: 40px; height: 40px; z-index: 6; background: rgba(8, 17, 22, .92);
@@ -1609,6 +1617,7 @@ a:focus-visible { outline-offset: 3px; border-radius: 4px; }
 .dlg-log-panel {
   position: absolute; right: 16px; bottom: calc(var(--dlg-h, 164px) + 86px);
   z-index: 24; width: min(520px, calc(100% - 32px)); max-height: 52vh;
+  z-index: 24; width: min(520px, calc(100% - 32px)); max-height: 52dvh;
   display: flex; flex-direction: column;
   background: linear-gradient(180deg, rgba(10,17,21,.97), rgba(5,9,12,.98));
   border: 1px solid rgba(234,226,212,.18); border-radius: 14px;
@@ -1648,6 +1657,7 @@ a:focus-visible { outline-offset: 3px; border-radius: 4px; }
   .inv-hint { display: none; } /* 가로 한 줄 소지품에서는 자리 부족 — 손에 들 때 토스트로 안내됨 */
   .dlg-tools { right: 64px; bottom: calc(var(--dlg-h, 132px) + 14px); }
   .dlg-log-panel { right: 10px; bottom: calc(var(--dlg-h, 132px) + 70px); width: calc(100% - 20px); max-height: 48vh; }
+  .dlg-log-panel { right: 10px; bottom: calc(var(--dlg-h, 132px) + 70px); width: calc(100% - 20px); max-height: 48dvh; }
 }
 /* 높이가 낮은 화면(1024×768 노트북·휴대폰 가로)에서는 소지품 안내 문장까지 넣으면 패널이 길어져
    장면의 핫스팟 라벨(문 옆 촛불 등)과 겹친다 — 짧은 화면에서는 안내를 접는다 */

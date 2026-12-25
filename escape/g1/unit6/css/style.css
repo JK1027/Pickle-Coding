@@ -615,6 +615,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   position: relative;
   width: min(620px, 100%);
   max-height: min(88vh, 860px);
+  max-height: min(88dvh, 860px);
   overflow-y: auto;
   background:
     linear-gradient(180deg, rgba(12,20,25,.98), rgba(6,11,14,.99)),
@@ -1075,6 +1076,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .end-inner {
   width: min(760px, calc(100% - 40px));
   margin: 0 auto; padding: clamp(46px, 9vh, 96px) 0 60px;
+  margin: 0 auto; padding: clamp(46px, 9dvh, 96px) 0 60px;
 }
 .end-label {
   font-size: 12px; letter-spacing: .4em; color: var(--amber);
@@ -1215,6 +1217,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .modal { padding: 0; align-items: flex-end; }
   .modal-card {
     width: 100%; max-height: 92vh; border-radius: 16px 16px 0 0;
+    width: 100%; max-height: 92dvh; border-radius: 16px 16px 0 0;
     padding: 20px 16px calc(18px + env(safe-area-inset-bottom));
   }
   .puzzle-card { width: 100%; }
@@ -1289,6 +1292,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   position: absolute; left: 34%; bottom: 126px;
   z-index: 11; pointer-events: none;
   height: calc(min(66vh, 600px) * var(--bust-scale, 1));
+  height: calc(min(66dvh, 600px) * var(--bust-scale, 1));
   opacity: 0; transform: translate(-50%, 22px);
   transition: opacity .42s ease, transform .52s cubic-bezier(.18,.82,.24,1);
   will-change: opacity, transform;
@@ -1316,6 +1320,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   pointer-events: none;
 }
 @media (max-height: 620px) { .standing { height: calc(min(58vh, 600px) * var(--bust-scale, 1)); bottom: 118px; } }
+@media (max-height: 620px) { .standing { height: calc(min(58dvh, 600px) * var(--bust-scale, 1)); bottom: 118px; } }
 
 /* ══════════════════════════ 소지품 (인벤토리) ══════════════════════════ */
 .inventory {
@@ -1353,6 +1358,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 
 @media (max-width: 720px) {
   .standing { left: 40%; bottom: 128px; height: calc(min(38vh, 300px) * var(--bust-scale, 1)); }
+  .standing { left: 40%; bottom: 128px; height: calc(min(38dvh, 300px) * var(--bust-scale, 1)); }
   .st-img { filter: drop-shadow(0 10px 22px rgba(0,0,0,.75)); }
   .inventory {
     right: auto; left: 8px; top: calc(var(--hud-h, 87px) + 6px); bottom: auto; transform: none;
@@ -1412,6 +1418,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .cg-legend i.cg-key.hyperbola { background: var(--amber); }
 .cg-svg {
   display: block; width: 100%; height: auto; max-height: min(46vh, 400px);
+  display: block; width: 100%; height: auto; max-height: min(46dvh, 400px);
   background: linear-gradient(180deg, rgba(6,14,20,.7), rgba(3,8,12,.6));
   border: 1px solid var(--line); border-radius: 12px;
   touch-action: manipulation; cursor: crosshair;
@@ -1488,6 +1495,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 /* ══════════════════════════ EP04 · 그래프 위 점 읽기 ══════════════════════════ */
 .gr-svg {
   display: block; width: 100%; height: auto; max-height: min(44vh, 380px);
+  display: block; width: 100%; height: auto; max-height: min(44dvh, 380px);
   background: linear-gradient(180deg, rgba(6,14,20,.7), rgba(3,8,12,.6));
   border: 1px solid var(--line); border-radius: 12px;
 }
@@ -1514,6 +1522,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .gm-wrap { grid-template-columns: 1fr; }
   .gm-col.right { order: 2; }
   .cg-svg, .gr-svg { max-height: 40vh; }
+  .cg-svg, .gr-svg { max-height: 40dvh; }
   .cg-target { font-size: 12px; padding: 4px 9px; }
   .relation-opt .mini-graph { width: 96px; flex: 0 0 96px; }
 }
@@ -1555,6 +1564,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   top: auto;
   bottom: calc(var(--dlg-h, 132px) + 2px);
   height: min(34vh, 320px);
+  height: min(34dvh, 320px);
   left: 30%;
 }
 .stage.scene-fit .standing .st-floor { display: none; }
@@ -1792,6 +1802,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .title-foot { padding: 8px clamp(20px, 6vw, 92px); background: linear-gradient(0deg, rgba(3,6,8,.96) 0%, rgba(3,6,8,.78) 65%, rgba(3,6,8,0) 100%); }
   .modal { padding: 6px; }
   .modal-card { max-height: calc(100vh - 12px); padding: 12px 16px 10px; border-radius: 12px; }
+  .modal-card { max-height: calc(100dvh - 12px); padding: 12px 16px 10px; border-radius: 12px; }
   .modal-head { margin-bottom: 6px; }
   .puzzle-lead { font-size: 12px; line-height: 1.45; }
   .puzzle-body { gap: 8px; }
@@ -1906,6 +1917,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { font-size: in
   position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%);
   z-index: 45; width: min(1040px, calc(100% - 36px));
   max-height: min(62vh, 520px);
+  max-height: min(62dvh, 520px);
   display: flex; flex-direction: column;
   background: linear-gradient(180deg, rgba(9, 16, 20, .97), rgba(4, 8, 11, .98));
   border: 1px solid rgba(234, 226, 212, .2); border-radius: 14px;
@@ -1930,6 +1942,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"] { font-size: in
 .dlg-log-text { font-family: var(--serif); font-size: 14px; line-height: 1.65; color: #e8ddca; }
 @media (max-width: 720px) {
   .dlg-log { bottom: 0; width: 100%; border-radius: 14px 14px 0 0; max-height: 72vh; }
+  .dlg-log { bottom: 0; width: 100%; border-radius: 14px 14px 0 0; max-height: 72dvh; }
   .dialogue:has(.dlg-tools:not(:empty)) .dlg-name { padding-right: 150px; }
 }
 

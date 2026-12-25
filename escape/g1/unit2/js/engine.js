@@ -95,20 +95,28 @@
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
   /* ───────────────────────── 저장 ───────────────────────── */
+  let saveOk = true; /* 저장이 막힌 환경(시크릿 모드·저장 차단)에서는 사실대로 알린다 */
+  function saveNote() {
+    const el = $("saveStateNote");
+    if (!el) return;
+    el.textContent = saveOk
+      ? "진행 상황은 자동 저장됩니다."
+      : "이 브라우저에서는 진행이 저장되지 않습니다. 창을 닫으면 처음부터 시작합니다.";
+  }
   function save() {
     state.savedAt = Date.now();
     if (state.stageStartedAt) {
       state.elapsedByStage = state.elapsedByStage || { 1: 0, 2: 0 };
       state.elapsedByStage[state.stage] = sessionElapsed();
     }
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* 저장 불가 환경 */ }
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); saveOk = true; } catch (e) { if (saveOk) { saveOk = false; saveNote(); } }
   }
   function loadSave() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
       const d = JSON.parse(raw);
-      return d && typeof d === "object" ? d : null;
+      return d && typeof d === "object" && !Array.isArray(d) ? d : null;
     } catch (e) { return null; }
   }
   function clearSave() {
@@ -3305,6 +3313,21 @@
       }, true);
       pbody.addEventListener("input", clearPuzzleFeedback, true);
     })();
+    /* 3연속 오답 잠금 중에는 마우스·키보드·스크립트 click() 모두 퍼즐에 닿지 않게 한다
+       (pointer-events:none·disabled 단추만으로는 입력칸 Enter 가 제출 함수를 바로 부를 수 있다) */
+    (function () {
+      const pbody = $("puzzleBody");
+      if (!pbody) return;
+      const locked = () => { return pbody.dataset.cd === "1"; };
+      pbody.addEventListener("click", (e) => {
+        if (!locked()) return;
+        e.preventDefault(); e.stopPropagation();
+      }, true);
+      pbody.addEventListener("keydown", (e) => {
+        if (!locked()) return;
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); }
+      }, true);
+    })();
     $("dialogue").addEventListener("click", advanceDialogue);
     $("dialogue").addEventListener("keydown", (e) => {
       /* 문서 쪽 전역 처리로 새어 나가 한 번에 두 줄이 넘어가지 않게 막는다 */
@@ -3466,6 +3489,9 @@
   function init() {
     const saved = loadSave();
     if (saved) applySaved(saved);
+    /* 타이틀에 머무는 시간은 세지 않는다 — 저장된 시작 시각은 지난 세션의 값이므로 지운다.
+       (이어하기·시작 때 새로 잰다. 남겨 두면 자리를 비운 시간이 기록에 붙는다) */
+    state.stageStartedAt = 0;
     buildMotes();
     buildAmbient();
     bind();
@@ -3517,6 +3543,10 @@
     syncTitleControls();
     refreshContinue();
     showScreen("screen-title");
+    /* 저장이 막힌 환경(시크릿 모드·저장 차단)에서는 처음부터 사실대로 알린다 */
+    try { localStorage.setItem(SAVE_KEY + ".probe", "1"); localStorage.removeItem(SAVE_KEY + ".probe"); }
+    catch (e) { saveOk = false; }
+    saveNote();
     initIntro(savedHasProgress(saved));
     let rzTimer = 0;
     const onResize = () => {
@@ -3526,6 +3556,26 @@
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+    /* 탭을 떠날 때(화면 잠금·탭 전환) 그때까지의 시간을 정산해 저장하고, 돌아오면 새로 잰다.
+       창을 닫아도 기록 시간이 부풀지 않게 — 다른 단원의 leave·visibilitychange 와 같은 규칙 */
+    const leave = () => {
+      if (!state.stageStartedAt) return;
+      state.elapsedByStage = state.elapsedByStage || { 1: 0, 2: 0 };
+      state.elapsedBase = sessionElapsed();
+      state.elapsedByStage[state.stage] = state.elapsedBase;
+      state.stageStartedAt = 0;
+      save();
+    };
+    window.addEventListener("pagehide", leave);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        leave();
+        Sound.pauseForBackground && Sound.pauseForBackground();
+      } else {
+        if ($("screen-game").classList.contains("active") && !state.stageStartedAt) state.stageStartedAt = Date.now();
+        Sound.resumeFromBackground && Sound.resumeFromBackground();
+      }
+    });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

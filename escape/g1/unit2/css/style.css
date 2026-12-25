@@ -607,6 +607,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   position: relative;
   width: min(620px, 100%);
   max-height: min(88vh, 860px);
+  max-height: min(88dvh, 860px);
   overflow-y: auto;
   background:
     linear-gradient(180deg, rgba(12,20,25,.98), rgba(6,11,14,.99)),
@@ -1285,6 +1286,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 .end-inner {
   width: min(760px, calc(100% - 40px));
   margin: 0 auto; padding: clamp(46px, 9vh, 96px) 0 60px;
+  margin: 0 auto; padding: clamp(46px, 9dvh, 96px) 0 60px;
 }
 .end-label {
   font-size: 10.5px; letter-spacing: .4em; color: var(--amber);
@@ -1451,6 +1453,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .modal { padding: 0; align-items: flex-end; }
   .modal-card {
     width: 100%; max-height: 92vh; border-radius: 16px 16px 0 0;
+    width: 100%; max-height: 92dvh; border-radius: 16px 16px 0 0;
     padding: 20px 16px calc(18px + env(safe-area-inset-bottom));
   }
   .puzzle-card { width: 100%; }
@@ -1550,6 +1553,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   position: absolute; left: 34%; bottom: 126px;
   z-index: 11; pointer-events: none;
   height: calc(min(66vh, 600px) * var(--bust-scale, 1));
+  height: calc(min(66dvh, 600px) * var(--bust-scale, 1));
   opacity: 0; transform: translate(-50%, 22px);
   transition: opacity .42s ease, transform .52s cubic-bezier(.18,.82,.24,1);
   will-change: opacity, transform;
@@ -1577,6 +1581,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   pointer-events: none;
 }
 @media (max-height: 620px) { .standing { height: calc(min(58vh, 600px) * var(--bust-scale, 1)); bottom: 118px; } }
+@media (max-height: 620px) { .standing { height: calc(min(58dvh, 600px) * var(--bust-scale, 1)); bottom: 118px; } }
 
 /* ══════════════════════════ 소지품 (인벤토리) ══════════════════════════ */
 .inventory {
@@ -1614,6 +1619,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 
 @media (max-width: 720px) {
   .standing { left: 40%; bottom: 128px; height: calc(min(38vh, 300px) * var(--bust-scale, 1)); }
+  .standing { left: 40%; bottom: 128px; height: calc(min(38dvh, 300px) * var(--bust-scale, 1)); }
   .st-img { filter: drop-shadow(0 10px 22px rgba(0,0,0,.75)); }
   .inventory {
     right: auto; left: 8px; top: calc(var(--hud-h, 87px) + 6px); bottom: auto; transform: none;
@@ -1719,6 +1725,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   top: auto;
   bottom: calc(var(--dlg-h, 132px) + 2px);
   height: calc(min(34vh, 320px) * var(--bust-scale, 1));
+  height: calc(min(34dvh, 320px) * var(--bust-scale, 1));
   left: 30%;
 }
 .stage.scene-fit .standing .st-floor { display: none; }

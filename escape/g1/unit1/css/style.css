@@ -638,6 +638,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   position: relative;
   width: min(620px, 100%);
   max-height: min(88vh, 860px);
+  max-height: min(88dvh, 860px);
   overflow-y: auto;
   background:
     linear-gradient(180deg, rgba(16,20,26,.98), rgba(8,11,16,.99)),
@@ -1112,6 +1113,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 .end-inner {
   width: min(760px, calc(100% - 40px));
   margin: 0 auto; padding: clamp(46px, 9vh, 96px) 0 60px;
+  margin: 0 auto; padding: clamp(46px, 9dvh, 96px) 0 60px;
 }
 .end-label {
   font-size: 10.5px; letter-spacing: .4em; color: var(--amber);
@@ -1397,6 +1399,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   .modal { padding: 0; align-items: flex-end; }
   .modal-card {
     width: 100%; max-height: 92vh; border-radius: 16px 16px 0 0;
+    width: 100%; max-height: 92dvh; border-radius: 16px 16px 0 0;
     padding: 20px 16px calc(18px + env(safe-area-inset-bottom));
   }
   .puzzle-card { width: 100%; }
@@ -1464,6 +1467,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   position: absolute; left: 34%; bottom: 126px;
   z-index: 11; pointer-events: none;
   height: min(66vh, 600px);
+  height: min(66dvh, 600px);
   opacity: 0; transform: translate(-50%, 22px);
   transition: opacity .42s ease, transform .52s cubic-bezier(.18,.82,.24,1);
   will-change: opacity, transform;
@@ -1486,11 +1490,13 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   pointer-events: none;
 }
 @media (max-height: 620px) { .standing { height: 58vh; bottom: 118px; } }
+@media (max-height: 620px) { .standing { height: 58dvh; bottom: 118px; } }
 /* 장면 프레임 모드 — 반신은 방 그림 바로 아래에 서고, 대사창 위까지만 쓴다 */
 .stage.scene-fit .standing {
   bottom: auto;
   top: calc(var(--scene-bottom, 60%) + 2px);
   height: min(calc(100% - var(--scene-bottom, 60%) - var(--dlg-h, 132px) - 16px), 46vh);
+  height: min(calc(100% - var(--scene-bottom, 60%) - var(--dlg-h, 132px) - 16px), 46dvh);
 }
 /* 장면 프레임 모드 — 방 그림을 가리지 않게 소지품과 자물쇠 버튼은 HUD 아래 한 줄로 */
 .stage.scene-fit .inventory {
@@ -1659,6 +1665,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 /* ══════════════════════════ 모바일 ══════════════════════════ */
 @media (max-width: 720px) {
   .standing { left: 40%; bottom: 128px; height: min(38vh, 300px); }
+  .standing { left: 40%; bottom: 128px; height: min(38dvh, 300px); }
   .st-img { filter: drop-shadow(0 10px 22px rgba(0,0,0,.75)); }
   .inventory {
     right: auto; left: 8px; top: calc(var(--hud-h, 87px) + 6px); bottom: auto; transform: none;
@@ -2015,6 +2022,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 /* 짧은 화면(가로로 눌린 휴대폰·작은 노트북) — 제출 버튼은 항상 화면 아래에 붙이고, 단서 보드는 살짝 조인다 */
 @media (max-height: 560px) {
   #puzzleModal .modal-card { max-height: 94vh; padding-bottom: 14px; }
+  #puzzleModal .modal-card { max-height: 94dvh; padding-bottom: 14px; }
   /* 제출 버튼은 화면 아래에 붙이되, 빈 여백은 아래 장치를 누르는 클릭을 막지 않게 통과시킨다 */
   #puzzleModal .puzzle-actions { position: sticky; bottom: 0; z-index: 2; pointer-events: none; background: linear-gradient(0deg, rgba(10,14,20,.96) 68%, transparent); padding: 8px 0 2px; }
   #puzzleModal .puzzle-actions > * { pointer-events: auto; }
@@ -2072,6 +2080,7 @@ input, textarea, select { font-size: 16px !important; }
 .dlg-btn { min-height:44px; padding:8px 14px; border-radius:999px; border:1px solid var(--line, rgba(255,255,255,.25)); background:rgba(0,0,0,.35); color:inherit; cursor:pointer; font-size:13px; }
 .dlg-btn:focus-visible, button:focus-visible, input:focus-visible { outline:3px solid var(--amber, #f2b25c); outline-offset:2px; }
 .log-list { max-height:55vh; overflow:auto; display:grid; gap:10px; padding-right:4px; }
+.log-list { max-height:55dvh; overflow:auto; display:grid; gap:10px; padding-right:4px; }
 .log-item { line-height:1.6; font-size:14px; }
 .log-item b { color:var(--amber, #f2b25c); margin-right:8px; }
 body.dialogue-open .hud, body.dialogue-open .inventory, body.dialogue-open .nav-arrow,

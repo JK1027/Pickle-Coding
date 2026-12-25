@@ -568,6 +568,7 @@ body:has(.modal.open) .toasts { z-index: 76; top: 8px; }
   position: relative;
   width: min(620px, 100%);
   max-height: min(88vh, 860px);
+  max-height: min(88dvh, 860px);
   overflow-y: auto;
   background:
     linear-gradient(180deg, rgba(16,20,26,.98), rgba(8,11,16,.99)),
@@ -1038,6 +1039,7 @@ body:has(.modal.open) .toasts { z-index: 76; top: 8px; }
 .end-inner {
   width: min(760px, calc(100% - 40px));
   margin: 0 auto; padding: clamp(46px, 9vh, 96px) 0 60px;
+  margin: 0 auto; padding: clamp(46px, 9dvh, 96px) 0 60px;
 }
 .end-label {
   font-size: 10.5px; letter-spacing: .4em; color: var(--amber);
@@ -1178,6 +1180,7 @@ body:has(.modal.open) .toasts { z-index: 76; top: 8px; }
   .modal { padding: 0; align-items: flex-end; }
   .modal-card {
     width: 100%; max-height: 92vh; border-radius: 16px 16px 0 0;
+    width: 100%; max-height: 92dvh; border-radius: 16px 16px 0 0;
     padding: 20px 16px calc(18px + env(safe-area-inset-bottom));
   }
   .puzzle-card { width: 100%; }
@@ -1280,6 +1283,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   top: auto;
   bottom: calc(var(--dlg-h, 132px) + 2px);
   height: calc(min(31vh, 300px) * var(--bust-scale, 1));
+  height: calc(min(31dvh, 300px) * var(--bust-scale, 1));
   left: 33%;
 }
 .stage.scene-fit .standing .st-floor { display: none; }
@@ -1307,6 +1311,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   position: absolute; left: 36%; bottom: 120px;
   z-index: 9; pointer-events: none;
   height: calc(min(52vh, 470px) * var(--bust-scale, 1));
+  height: calc(min(52dvh, 470px) * var(--bust-scale, 1));
   opacity: 0; transform: translate(-50%, 22px);
   transition: opacity .42s ease, transform .52s cubic-bezier(.18,.82,.24,1);
   will-change: opacity, transform;
@@ -1334,6 +1339,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 }
 @media (max-width: 720px) {
   .standing { left: 42%; bottom: 120px; height: calc(min(34vh, 280px) * var(--bust-scale, 1)); }
+  .standing { left: 42%; bottom: 120px; height: calc(min(34dvh, 280px) * var(--bust-scale, 1)); }
   .st-img { filter: drop-shadow(0 10px 22px rgba(0,0,0,.75)); }
 }
 
@@ -1565,8 +1571,10 @@ body {
   filter: sepia(.22) saturate(.6) brightness(1.02) opacity(.66) drop-shadow(0 8px 18px rgba(0, 0, 0, .55));
 }
 .standing.paper { height: calc(min(50vh, 460px) * var(--bust-scale, 1)); }
+.standing.paper { height: calc(min(50dvh, 460px) * var(--bust-scale, 1)); }
 @media (max-width: 720px) {
   .standing.paper { height: calc(min(30vh, 250px) * var(--bust-scale, 1)); }
+  .standing.paper { height: calc(min(30dvh, 250px) * var(--bust-scale, 1)); }
 }
 
 /* ───────── 퍼즐 공통 ───────── */
@@ -1865,6 +1873,7 @@ body {
   overflow: hidden;
 }
 .rail-plot svg, .ruler-plot svg { display: block; width: 100%; height: auto; max-height: 34vh; }
+.rail-plot svg, .ruler-plot svg { display: block; width: 100%; height: auto; max-height: 34dvh; }
 .rail-grid line { stroke: rgba(131,216,199,.10); stroke-width: 1; }
 .rail-axis { stroke: rgba(239,230,210,.42); stroke-width: 1.2; }
 .rail-tick { fill: rgba(217,206,189,.55); font-family: var(--mono); font-size: 8px; }
@@ -1945,6 +1954,7 @@ body {
 /* 가로 화면(높이 400 안팎) — 그래프가 카드 밖으로 밀리지 않게 */
 @media (max-height: 460px) {
   .rail-plot svg, .ruler-plot svg { max-height: 27vh; }
+  .rail-plot svg, .ruler-plot svg { max-height: 27dvh; }
   .rail-marks { font-size: 8.5px; }
 }
 
@@ -1961,6 +1971,7 @@ body {
 /* 좁은 화면 — 두 점 자 그래프·칩을 줄여 입력 칸까지 한 화면에 */
 @media (max-width: 520px) {
   .ruler-plot svg { max-height: 30vh; }
+  .ruler-plot svg { max-height: 30dvh; }
   .rr-chip { padding: 5px 8px; font-size: 10px; }
   .ruler-readout, .rail-readout { font-size: 11.5px; padding: 7px 10px; }
   .puzzle-actions .btn-primary { min-width: 0; width: 100%; }

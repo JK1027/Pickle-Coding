@@ -72,9 +72,48 @@
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
       const d = JSON.parse(raw);
-      if (!d || typeof d !== "object") return null;
+      if (!d || typeof d !== "object" || Array.isArray(d)) return null;
       return d;
     } catch (e) { return null; }
+  }
+  /* ── 세이브 정규화 — 손상된 저장본([]·null·범위 밖 값)으로 init()이 죽지 않게 한다 ── */
+  function hydrateState(saved) {
+    const s = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+    if (s.stage !== 2) s.stage = 1;
+    const src = s.progress && typeof s.progress === "object" && !Array.isArray(s.progress) ? s.progress : {};
+    const cleanProg = (p, n) => {
+      const base = blankProgress();
+      const q = p && typeof p === "object" && !Array.isArray(p) ? p : {};
+      const rooms = (GAME.stages[n] && Array.isArray(GAME.stages[n].rooms)) ? GAME.stages[n].rooms : [];
+      base.room = Math.max(0, Math.min(Math.max(0, rooms.length - 1), Math.floor(Number(q.room)) || 0));
+      Object.keys(base).forEach((k) => {
+        if (k === "room") return;
+        const bv = base[k];
+        if (typeof bv === "boolean") base[k] = !!q[k];
+        else if (typeof bv === "number") { const v = Number(q[k]); base[k] = isFinite(v) ? Math.max(0, v) : bv; }
+        else if (bv && typeof bv === "object") {
+          const v = q[k];
+          base[k] = v && typeof v === "object" && !Array.isArray(v) ? Object.assign({}, v) : {};
+        }
+      });
+      return base;
+    };
+    s.progress = { 1: cleanProg(src[1], 1), 2: cleanProg(src[2], 2) };
+    s.vol = isFinite(Number(s.vol)) ? Math.max(0, Math.min(1, Number(s.vol))) : 0.45;
+    s.bright = isFinite(Number(s.bright)) ? Math.max(0.5, Math.min(1.3, Number(s.bright))) : 0.9;
+    s.bgm = s.bgm !== false;
+    s.sfx = s.sfx !== false;
+    s.unlocked = !!s.unlocked;
+    s.normalSeen = !!s.normalSeen;
+    s.trueSeen = !!s.trueSeen;
+    s.traps = Array.isArray(s.traps) ? s.traps.filter((t) => t && typeof t === "object") : [];
+    s.stageStartedAt = 0;
+    if (typeof s.name !== "string") delete s.name;
+    else s.name = s.name.slice(0, 14);
+    s.elapsed = Math.max(0, Number(s.elapsed) || 0);
+    s.elapsedBase = Math.max(0, Number(s.elapsedBase) || 0);
+    s.savedAt = Math.max(0, Number(s.savedAt) || 0);
+    return s;
   }
   function clearSave() {
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
@@ -517,7 +556,7 @@
   }
   function continueGame() {
     const saved = loadSave();
-    if (saved) Object.assign(state, saved);
+    if (saved) Object.assign(state, hydrateState(saved));
     let target = null;
     for (const n of [state.stage, 1, 2]) {
       const p = prog(n);
@@ -4955,6 +4994,7 @@
     openModal("passwordModal");
   }
   function submitPassword() {
+    if ($("passwordMsg").classList.contains("ok")) return; /* 620ms 대기 중 중복 제출·2단계 중복 시작을 막는다 */
     const raw = ($("passwordInput").value || "").trim().toUpperCase().replace(/\s+/g, "");
     /* 정답 암호는 data.js에서 디코딩해 온다. 소스에 평문으로 두지 않는다. */
     const wantCode = String(GAME.meta.password || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -5251,7 +5291,7 @@
   function init() {
     const saved = loadSave();
     if (saved) {
-      Object.assign(state, saved);
+      Object.assign(state, hydrateState(saved));
       state.progress = state.progress || {};
       if (!state.progress[1]) state.progress[1] = blankProgress();
       if (!state.progress[2]) state.progress[2] = blankProgress();
@@ -5303,6 +5343,11 @@
         const open = document.querySelector(".modal.open");
         if (open && open._tryFocus && !open.contains(document.activeElement)) setTimeout(() => open._tryFocus(0), 60);
       }
+    });
+    /* 백그라운드 탭·화면 잠금 — 나던 소리를 멈추고, 돌아오면 이어서 트는다 */
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") Sound.pauseForBackground && Sound.pauseForBackground();
+      else Sound.resumeFromBackground && Sound.resumeFromBackground();
     });
     let rzTimer = 0;
     const onResize = () => {

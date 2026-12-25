@@ -134,9 +134,48 @@
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
       const d = JSON.parse(raw);
-      if (!d || typeof d !== "object") return null;
+      if (!d || typeof d !== "object" || Array.isArray(d)) return null;
       return d;
     } catch (e) { return null; }
+  }
+  /* ── 세이브 정규화 — 손상된 저장본([]·null·범위 밖 값)으로 init()이 죽지 않게 한다 ── */
+  function hydrateState(saved) {
+    const s = saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+    if (s.stage !== 2) s.stage = 1;
+    const src = s.progress && typeof s.progress === "object" && !Array.isArray(s.progress) ? s.progress : {};
+    const cleanProg = (p, n) => {
+      const base = blankProgress();
+      const q = p && typeof p === "object" && !Array.isArray(p) ? p : {};
+      const rooms = (GAME.stages[n] && Array.isArray(GAME.stages[n].rooms)) ? GAME.stages[n].rooms : [];
+      base.room = Math.max(0, Math.min(Math.max(0, rooms.length - 1), Math.floor(Number(q.room)) || 0));
+      Object.keys(base).forEach((k) => {
+        if (k === "room") return;
+        const bv = base[k];
+        if (typeof bv === "boolean") base[k] = !!q[k];
+        else if (typeof bv === "number") { const v = Number(q[k]); base[k] = isFinite(v) ? Math.max(0, v) : bv; }
+        else if (bv && typeof bv === "object") {
+          const v = q[k];
+          base[k] = v && typeof v === "object" && !Array.isArray(v) ? Object.assign({}, v) : {};
+        }
+      });
+      return base;
+    };
+    s.progress = { 1: cleanProg(src[1], 1), 2: cleanProg(src[2], 2) };
+    s.vol = isFinite(Number(s.vol)) ? Math.max(0, Math.min(1, Number(s.vol))) : 0.45;
+    s.bright = isFinite(Number(s.bright)) ? Math.max(0.5, Math.min(1.3, Number(s.bright))) : 0.9;
+    s.bgm = s.bgm !== false;
+    s.sfx = s.sfx !== false;
+    s.unlocked = !!s.unlocked;
+    s.normalSeen = !!s.normalSeen;
+    s.trueSeen = !!s.trueSeen;
+    s.traps = Array.isArray(s.traps) ? s.traps.filter((t) => t && typeof t === "object") : [];
+    s.stageStartedAt = 0;
+    if (typeof s.name !== "string") delete s.name;
+    else s.name = s.name.slice(0, 14);
+    s.elapsed = Math.max(0, Number(s.elapsed) || 0);
+    s.elapsedBase = Math.max(0, Number(s.elapsedBase) || 0);
+    s.savedAt = Math.max(0, Number(s.savedAt) || 0);
+    return s;
   }
   function clearSave() {
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
@@ -204,6 +243,7 @@
     };
     if (focusable) setTimeout(() => tryFocus(0), 90);
     const card = m.querySelector(".modal-card");
+    if (card) card.scrollTop = 0; /* 같은 DOM 을 다시 쓰는 모달 — 지난번에 내려 둔 스크롤이 남지 않게 */
     if (card) setTimeout(() => { card.scrollTop = 0; }, 60);
   }
   /* 초기화 예약(9초 안에 한 번 더 누르기)을 푼다 — 설정 창을 닫으면 예약도 함께 풀려야
@@ -521,7 +561,7 @@
   }
   function continueGame() {
     const saved = loadSave();
-    if (saved) Object.assign(state, saved);
+    if (saved) Object.assign(state, hydrateState(saved));
     let target = null;
     for (const n of [state.stage, 1, 2]) {
       const p = prog(n);
@@ -1191,19 +1231,24 @@
     const l = lockState(room);
     l.streak = 0;
     l.until = 0;
+    const pb = $("puzzleBody");
+    if (pb) delete pb.dataset.lock;
   }
   function paintLock(btn, room, label) {
     const l = lockState(room);
     clearInterval(btn._lockTimer);
     const tick = () => {
       const left = Math.ceil((l.until - Date.now()) / 1000);
+      const pb = btn.closest ? btn.closest("#puzzleBody") : null;
       if (left > 0) {
         btn.disabled = true;
         btn.textContent = `조금 기다리자 · ${left}초`;
+        if (pb) pb.dataset.lock = "1";
       } else {
         clearInterval(btn._lockTimer);
         btn.disabled = false;
         btn.textContent = label;
+        if (pb) delete pb.dataset.lock;
       }
     };
     tick();
@@ -1253,6 +1298,7 @@
     $("puzzleSub").textContent = pz.sub || "INDEX DEVICE";
     $("puzzleIcon").textContent = pz.icon || "▣";
     const body = $("puzzleBody");
+    delete body.dataset.lock;
     body.innerHTML = "";
     const lead = document.createElement("p");
     lead.className = "puzzle-lead";
@@ -2106,6 +2152,21 @@
          방금 뜬 오답 설명이 사라지면 왜 틀렸는지 읽을 틈이 없다. */
       pbody.addEventListener("input", clearPuzzleFeedback, true);
     })();
+    /* 3연속 오답 잠금 중에는 마우스·키보드·스크립트 click() 모두 퍼즐에 닿지 않게 한다
+       (pointer-events:none·disabled 단추만으로는 입력칸 Enter 가 제출 함수를 바로 부를 수 있다) */
+    (function () {
+      const pbody = $("puzzleBody");
+      if (!pbody) return;
+      const locked = () => { return pbody.dataset.lock === "1"; };
+      pbody.addEventListener("click", (e) => {
+        if (!locked()) return;
+        e.preventDefault(); e.stopPropagation();
+      }, true);
+      pbody.addEventListener("keydown", (e) => {
+        if (!locked()) return;
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); }
+      }, true);
+    })();
     $("dialogue").addEventListener("click", advanceDialogue);
     $("dialogue").addEventListener("keydown", (e) => {
       if (e.key === " " || e.key === "Enter") {
@@ -2205,7 +2266,7 @@
   function init() {
     const saved = loadSave();
     if (saved) {
-      Object.assign(state, saved);
+      Object.assign(state, hydrateState(saved));
       state.progress = state.progress || {};
       state.progress[1] = sanitizeProgress(state.progress[1]);
       state.progress[2] = sanitizeProgress(state.progress[2]);
@@ -2248,6 +2309,11 @@
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") leave();
       else if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+    });
+    /* 백그라운드 탭·화면 잠금 — 나던 소리를 멈추고, 돌아오면 이어서 트는다 */
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") Sound.pauseForBackground && Sound.pauseForBackground();
+      else Sound.resumeFromBackground && Sound.resumeFromBackground();
     });
     let rzTimer = 0;
     const onResize = () => {

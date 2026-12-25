@@ -46,6 +46,7 @@
   let resetTimer = null;
   let resetTick = null;
   let pendingLockTimer = null; /* 세 번 연속 오답 뒤 잠깐 뒤에 뜨는 잠금 — 퍼즐을 닫으면 취소한다 */
+  let lockTimer = 0;            /* 연속 오답 잠금 카운트다운 — 닫힘·재진입 때 반드시 거둔다 */
   let modalReturnFocus = null; /* 모달을 닫으면 열기 전 초점으로 돌려 놓는다 */
   /* '한 번 더 누르면 지워짐' 예약 상태를 풀어 둔다 (설정 창을 닫으면) */
   function disarmReset() {
@@ -158,7 +159,9 @@
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
-      return sanitizeSave(JSON.parse(raw));
+      const d = JSON.parse(raw);
+      if (!d || typeof d !== "object" || Array.isArray(d)) return null;
+      return sanitizeSave(d);
     } catch (e) { return null; }
   }
   function clearSave() {
@@ -272,7 +275,7 @@
     }
     modalReturnFocus = null;
     /* 퍼즐을 닫았으면 예약된 연속 오답 잠금도 취소한다 — 방 화면 위에 잠금 덮개가 뒤늦게 뜨지 않게 */
-    if (el.id === "puzzleModal") { clearTimeout(pendingLockTimer); pendingLockTimer = null; }
+    if (el.id === "puzzleModal") { clearTimeout(pendingLockTimer); pendingLockTimer = null; stopLock(); }
     /* 설정을 닫으면 '한 번 더 누르면 지워짐' 예약도 풀어 둔다 — 다시 열었을 때 예약 상태로 남지 않게 */
     if (el.id === "settingsModal" && resetArmed) disarmReset();
     /* 닫는 순간 잠금 표시가 남아 화면을 덮지 않게 — 덮개와 pointer-events 잠금을 함께 푼다 */
@@ -1467,6 +1470,7 @@
     /* 정답·고친 답을 낸 뒤에는 예약된 연속 오답 잠금을 취소한다 — 풀이를 마친 순간 잠금 덮개가 뜨지 않게 */
     clearTimeout(pendingLockTimer);
     pendingLockTimer = null;
+    stopLock();
   }
   /* 연속 오답 잠금 — 4초 뒤에 스스로 풀린다.
      카드 안에 넣으면 transform 때문에 화면 기준 위치가 어긋나므로 body에 붙인다. */
@@ -1482,17 +1486,27 @@
     bodyEl.classList.add("locked");
     const em = wrap.querySelector("em");
     let left = 4;
-    const t = setInterval(() => {
+    if (lockTimer) clearInterval(lockTimer);
+    lockTimer = setInterval(() => {
       left -= 1;
       if (em) em.textContent = String(Math.max(0, left));
-      if (left <= 0) { clearInterval(t); wrap.remove(); bodyEl.classList.remove("locked"); }
+      if (left <= 0) stopLock();
     }, 1000);
+  }
+  /* 연속 오답 잠금 타이머·덮개·잠김 표시를 함께 거둔다 — 닫힘·재진입 때 옛 타이머가 새 잠금을 풀지 않게 */
+  function stopLock() {
+    if (lockTimer) { clearInterval(lockTimer); lockTimer = 0; }
+    const old = document.querySelector(".pz-lock");
+    if (old) old.remove();
+    const pb = $("puzzleBody");
+    if (pb) pb.classList.remove("locked");
   }
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
     if (dialogueOpen()) { toast("대화를 먼저 끝내 주세요", "warn"); return; }
     if (anyModalOpen()) return;   /* 모달 겹침 방지 */
+    stopLock();                   /* 앞선 퍼즐의 잠금 타이머가 새 퍼즐을 풀지 않게 */
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
@@ -3040,6 +3054,7 @@
     openModal("passwordModal");
   }
   function submitPassword() {
+    if ($("passwordMsg").classList.contains("ok")) return; /* 620ms 대기 중 중복 제출·2단계 중복 시작을 막는다 */
     const raw = ($("passwordInput").value || "").trim().toUpperCase().replace(/\s+/g, "").replace(/[–—]/g, "-");
     /* 암호는 data.js의 값에서 만든다 — 화면 문구와 검증이 어긋나지 않게 */
     const code = String(GAME.meta.password || "").toUpperCase().replace(/\s+/g, "").replace(/[–—]/g, "-");
@@ -3373,6 +3388,11 @@
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") leave();
       else if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+    });
+    /* 백그라운드 탭·화면 잠금 — 나던 소리를 멈추고, 돌아오면 이어서 트는다 */
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") Sound.pauseForBackground && Sound.pauseForBackground();
+      else Sound.resumeFromBackground && Sound.resumeFromBackground();
     });
     let rzTimer = 0;
     const onResize = () => {

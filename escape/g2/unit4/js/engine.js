@@ -85,7 +85,7 @@
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
       const d = JSON.parse(raw);
-      if (!d || typeof d !== "object") return null;
+      if (!d || typeof d !== "object" || Array.isArray(d)) return null;
       return d;
     } catch (e) { return null; }
   }
@@ -4043,6 +4043,11 @@
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") leave();
       else if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+    });
+    /* 백그라운드 탭·화면 잠금 — 나던 소리를 멈추고, 돌아오면 이어서 트는다 */
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") Sound.pauseForBackground && Sound.pauseForBackground();
+      else Sound.resumeFromBackground && Sound.resumeFromBackground();
     });
     let rzTimer = 0;
     const onResize = () => {

@@ -570,6 +570,7 @@ body:has(.modal.open) .toasts { z-index: 76; top: 8px; }
   position: relative;
   width: min(620px, 100%);
   max-height: min(88vh, 860px);
+  max-height: min(88dvh, 860px);
   overflow-y: auto;
   background:
     linear-gradient(180deg, rgba(16,20,26,.98), rgba(8,11,16,.99)),
@@ -1048,6 +1049,7 @@ body:has(.modal.open) .toasts { z-index: 76; top: 8px; }
 .end-inner {
   width: min(760px, calc(100% - 40px));
   margin: 0 auto; padding: clamp(46px, 9vh, 96px) 0 60px;
+  margin: 0 auto; padding: clamp(46px, 9dvh, 96px) 0 60px;
 }
 .end-label {
   font-size: 10.5px; letter-spacing: .4em; color: var(--amber);
@@ -1189,6 +1191,7 @@ body:has(.modal.open) .toasts { z-index: 76; top: 8px; }
   .modal { padding: 0; align-items: flex-end; }
   .modal-card {
     width: 100%; max-height: 92vh; border-radius: 16px 16px 0 0;
+    width: 100%; max-height: 92dvh; border-radius: 16px 16px 0 0;
     padding: 20px 16px calc(18px + env(safe-area-inset-bottom));
   }
   .puzzle-card { width: 100%; }
@@ -1295,6 +1298,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   top: auto;
   bottom: calc(var(--dlg-h, 132px) + 2px);
   height: calc(min(28vh, 240px) * var(--bust-scale, 1));
+  height: calc(min(28dvh, 240px) * var(--bust-scale, 1));
   left: 56%;
 }
 .stage.scene-fit .standing .st-floor { display: none; }
@@ -1322,6 +1326,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   position: absolute; left: 45%; bottom: 120px;
   z-index: 9; pointer-events: none;
   height: calc(min(54vh, 480px) * var(--bust-scale, 1));
+  height: calc(min(54dvh, 480px) * var(--bust-scale, 1));
   opacity: 0; transform: translate(-50%, 22px);
   transition: opacity .42s ease, transform .52s cubic-bezier(.18,.82,.24,1);
   will-change: opacity, transform;
@@ -1349,6 +1354,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 }
 @media (max-width: 720px) {
   .standing { left: 46%; bottom: 118px; height: calc(min(32vh, 250px) * var(--bust-scale, 1)); }
+  .standing { left: 46%; bottom: 118px; height: calc(min(32dvh, 250px) * var(--bust-scale, 1)); }
   .st-img { filter: drop-shadow(0 10px 22px rgba(0,0,0,.75)); }
 }
 
@@ -1676,6 +1682,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 @media (max-height: 560px) {
   .modal { padding: 6px; }
   .modal-card { padding: 12px 14px 10px; max-height: calc(100vh - 12px); }
+  .modal-card { padding: 12px 14px 10px; max-height: calc(100dvh - 12px); }
   .fb { padding: 6px 8px; gap: 8px; }
   .fb-text { font-size: 11px; line-height: 1.45; }
   .fb-portrait { width: 30px; height: 38px; }
@@ -1734,7 +1741,9 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .end-cut-cap { bottom: 9%; font-size: 13px; }
   /* 반신은 낮은 가로 화면에서 더 작게, 오른쪽으로 비켜 둔다 */
   .standing { height: calc(min(38vh, 190px) * var(--bust-scale, 1)); left: 62%; bottom: 96px; }
+  .standing { height: calc(min(38dvh, 190px) * var(--bust-scale, 1)); left: 62%; bottom: 96px; }
   .stage.scene-fit .standing { height: calc(min(26vh, 200px) * var(--bust-scale, 1)); left: 62%; }
+  .stage.scene-fit .standing { height: calc(min(26dvh, 200px) * var(--bust-scale, 1)); left: 62%; }
 }
 @media (max-width: 430px) {
   .nl-lab { font-size: 9.5px; }
@@ -1743,6 +1752,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .si-btn { min-width: 34px; height: 34px; padding: 0 8px; }
   /* 세로형 휴대폰 — 장면이 작아지므로 반신도 작게 */
   .stage.scene-fit .standing { height: calc(min(26vh, 210px) * var(--bust-scale, 1)); left: 50%; }
+  .stage.scene-fit .standing { height: calc(min(26dvh, 210px) * var(--bust-scale, 1)); left: 50%; }
 }
 
 /* ═══════════════════════ 검산 장치 — 종이 접기 · 쟁반 · 다이얼 ═══════════════════════ */

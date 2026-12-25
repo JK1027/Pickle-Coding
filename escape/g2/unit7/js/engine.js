@@ -142,7 +142,7 @@
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
       const d = JSON.parse(raw);
-      if (!d || typeof d !== "object") return null;
+      if (!d || typeof d !== "object" || Array.isArray(d)) return null;
       return d;
     } catch (e) { return null; }
   }
@@ -197,6 +197,7 @@
        장치(퍼즐)는 정답 보기나 옵션에 초점을 두지 않는다 — Enter 한 번에 답이 골라지면 안 된다.
        입력 칸이 있으면 그 칸, 없으면 카드 자체에 초점을 둔다. */
     const card = m.querySelector(".modal-card");
+    if (card) card.scrollTop = 0; /* 같은 DOM 을 다시 쓰는 모달 — 지난번에 내려 둔 스크롤이 남지 않게 */
     let focusable;
     if (focusOverride === false) focusable = null;
     else if (focusOverride && focusOverride.focus) focusable = focusOverride;
@@ -4332,6 +4333,11 @@
         const open = document.querySelector(".modal.open");
         if (open && open._tryFocus && !open.contains(document.activeElement)) setTimeout(() => open._tryFocus(0), 60);
       }
+    });
+    /* 백그라운드 탭·화면 잠금 — 나던 소리를 멈추고, 돌아오면 이어서 트는다 */
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") Sound.pauseForBackground && Sound.pauseForBackground();
+      else Sound.resumeFromBackground && Sound.resumeFromBackground();
     });
     let rzTimer = 0;
     const onResize = () => {

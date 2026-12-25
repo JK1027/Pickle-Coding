@@ -98,7 +98,9 @@
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
-      return normalizeSave(JSON.parse(raw));
+      const d = JSON.parse(raw);
+      if (!d || typeof d !== "object" || Array.isArray(d)) return null;
+      return normalizeSave(d);
     } catch (e) { return null; }
   }
   function clearSave() {
@@ -4820,6 +4822,7 @@
     openModal("passwordModal");
   }
   function submitPassword() {
+    if ($("passwordMsg").classList.contains("ok")) return; /* 620ms 대기 중 중복 제출·2단계 중복 시작을 막는다 */
     const raw = ($("passwordInput").value || "").trim().toUpperCase().replace(/\s+/g, "");
     /* 정답 암호는 data.js에서 디코딩해 온다. 소스에 평문으로 두지 않는다. */
     const wantCode = String(GAME.meta.password || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -5140,6 +5143,11 @@
         const open = document.querySelector(".modal.open");
         if (open && open._tryFocus && !open.contains(document.activeElement)) setTimeout(() => open._tryFocus(0), 60);
       }
+    });
+    /* 백그라운드 탭·화면 잠금 — 나던 소리를 멈추고, 돌아오면 이어서 트는다 */
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") Sound.pauseForBackground && Sound.pauseForBackground();
+      else Sound.resumeFromBackground && Sound.resumeFromBackground();
     });
     let rzTimer = 0;
     const onResize = () => {

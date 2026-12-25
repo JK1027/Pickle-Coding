@@ -74,9 +74,17 @@
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
   /* ───────────────────────── 저장 ───────────────────────── */
+  let saveOk = true; /* 저장이 막힌 환경(시크릿 모드·저장 차단)에서는 사실대로 알린다 */
+  function saveNote() {
+    const el = $("saveStateNote");
+    if (!el) return;
+    el.textContent = saveOk
+      ? "진행 상황은 자동 저장됩니다."
+      : "이 브라우저에서는 진행이 저장되지 않습니다. 창을 닫으면 처음부터 시작합니다.";
+  }
   function save() {
     if (saveDisabled) return;
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) { /* 저장 불가 환경 */ }
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); saveOk = true; } catch (e) { if (saveOk) { saveOk = false; saveNote(); } }
   }
   /* 손상·변조된 세이브 방어 — 알려진 키·범위만 받아들이고 나머지는 기본값으로 되돌린다. */
   function sanitizeSave(d) {
@@ -176,7 +184,9 @@
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
-      return sanitizeSave(JSON.parse(raw));
+      const d = JSON.parse(raw);
+      if (!d || typeof d !== "object" || Array.isArray(d)) return null;
+      return sanitizeSave(d);
     } catch (e) { return null; }
   }
   function clearSave() {
@@ -3119,6 +3129,10 @@
     syncTitleControls();
     refreshContinue();
     showScreen("screen-title");
+    /* 저장이 막힌 환경(시크릿 모드·저장 차단)에서는 처음부터 사실대로 알린다 */
+    try { localStorage.setItem(SAVE_KEY + ".probe", "1"); localStorage.removeItem(SAVE_KEY + ".probe"); }
+    catch (e) { saveOk = false; }
+    saveNote();
     initIntro(savedHasProgress(saved));
     /* 탭을 떠날 때 현재 구간을 적립해 두고 저장한다 (닫아도 시간이 부풀지 않게).
        진행 중인 구간이 없으면(타이틀·엔딩) 저장하지 않아 다른 창의 최신 세이브를 덮지 않는다. */
@@ -3131,6 +3145,11 @@
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") leave();
       else if ($("screen-game").classList.contains("active") && !state.stageStartedAt) startClock();
+    });
+    /* 백그라운드 탭·화면 잠금 — 나던 소리를 멈추고, 돌아오면 이어서 트는다 */
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") Sound.pauseForBackground && Sound.pauseForBackground();
+      else Sound.resumeFromBackground && Sound.resumeFromBackground();
     });
     let rzTimer = 0;
     const onResize = () => {

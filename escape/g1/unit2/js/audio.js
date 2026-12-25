@@ -21,7 +21,8 @@ const Sound = (() => {
     if (ctx) return ctx;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
-    ctx = new AC();
+    try { ctx = new AC(); } catch (e) { ctx = null; }
+    if (!ctx) return null;
     sfxBus = ctx.createGain();
     sfxBus.gain.value = sfxGainFor(bgmVolume);
     sfxBus.connect(ctx.destination);
@@ -29,7 +30,7 @@ const Sound = (() => {
   }
   function resume() {
     const c = ensureCtx();
-    if (c && c.state === "suspended") c.resume();
+    if (c && c.state === "suspended") { const p = c.resume(); if (p && p.catch) p.catch(() => {}); }
     unlocked = true;
   }
   function tone(freq, start, dur, opts = {}) {
@@ -247,6 +248,7 @@ const Sound = (() => {
     bgm.loop = true;
     bgm.volume = 0;
     bgm.preload = "auto";
+    bgm.addEventListener("error", () => {}); /* BGM 파일이 없거나 막혀도 콘솔 예외를 남기지 않는다 */
     bgm.load();
   }
   function fadeBgm(target, ms = 1200) {
@@ -264,6 +266,43 @@ const Sound = (() => {
     }
     fadeRaf = requestAnimationFrame(step);
   }
+  /* 덕킹 예약 취소 — BGM 을 끄면 되돌림 예약도 함께 지운다 */
+  function clearDuck() { clearTimeout(duckTimer); duckTimer = 0; }
+  /* 백그라운드 탭·화면 잠금 — 나던 소리를 멈추고, 돌아오면 이어서 트는 자리.
+     (화면이 꺼져 있어도 BGM·효과음이 계속 도는 것을 막는다) */
+  let bgPausedByHidden = false;
+  let bgmWasPlaying = false;
+  let voiceWasPlaying = false;
+  function pauseForBackground() {
+    if (bgPausedByHidden) return;
+    bgPausedByHidden = true;
+    try {
+      bgmWasPlaying = !!(bgm && !bgm.paused);
+      if (bgm && !bgm.paused) bgm.pause();
+    } catch (e) {}
+    try {
+      if (typeof voice !== "undefined" && voice.el && !voice.el.paused) { voiceWasPlaying = true; voice.el.pause(); }
+    } catch (e) {}
+    try {
+      if (ctx && ctx.state === "running" && ctx.suspend) { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); }
+    } catch (e) {}
+  }
+  function resumeFromBackground() {
+    if (!bgPausedByHidden) return;
+    bgPausedByHidden = false;
+    try {
+      if (ctx && ctx.state === "suspended" && ctx.resume) { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+    } catch (e) {}
+    if (bgmOn && bgm && bgmWasPlaying) {
+      try { const p = bgm.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    }
+    bgmWasPlaying = false;
+    try {
+      if (typeof voice !== "undefined" && voiceWasPlaying && voice.el) { const p = voice.el.play(); if (p && p.catch) p.catch(() => {}); }
+    } catch (e) {}
+    voiceWasPlaying = false;
+  }
+
   function playBgm() {
     initBgm();
     if (!bgmOn) return;
@@ -292,11 +331,13 @@ const Sound = (() => {
     get bgmPaused() { return bgm ? bgm.paused : true; },
     get bgmTarget() { return bgmVolume; },
     get sfxGain() { return sfxBus ? sfxBus.gain.value : sfxGainFor(bgmVolume); },
+    pauseForBackground, resumeFromBackground,
+    get hiddenPaused() { return bgPausedByHidden; },
     unlockAudio() { resume(); if (bgmOn) playBgm(); },
     initBgm, playBgm, stopBgm,
     get bgmOn() { return bgmOn; },
     get unlocked() { return unlocked; },
-    setBgm(on) { bgmOn = !!on; if (bgmOn) playBgm(); else stopBgm(); },
+    setBgm(on) { bgmOn = !!on; if (bgmOn) playBgm(); else { clearDuck(); stopBgm(); } },
     setSfx(on) { sfxOn = !!on; },
     setVolume(v) {
       bgmVolume = Math.max(0, Math.min(1, v));

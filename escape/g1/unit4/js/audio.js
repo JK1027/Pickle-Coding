@@ -18,7 +18,8 @@ const Sound = (() => {
     if (ctx) return ctx;
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
-    ctx = new AC();
+    try { ctx = new AC(); } catch (e) { ctx = null; }
+    if (!ctx) return null;
     if (!master) {
       master = ctx.createGain();
       master.gain.value = Math.max(0, Math.min(1, sfxVol / SFX_BASE));
@@ -37,7 +38,7 @@ const Sound = (() => {
   }
   function resume() {
     const c = ensureCtx();
-    if (c && c.state === "suspended") c.resume();
+    if (c && c.state === "suspended") { const p = c.resume(); if (p && p.catch) p.catch(() => {}); }
     unlocked = true;
   }
   function tone(freq, start, dur, opts = {}) {
@@ -256,6 +257,7 @@ const Sound = (() => {
     bgm.loop = true;
     bgm.volume = 0;
     bgm.preload = "auto";
+    bgm.addEventListener("error", () => {}); /* BGM 파일이 없거나 막혀도 콘솔 예외를 남기지 않는다 */
     bgm.load();
   }
   /* 페이드 세대 — 끄기/켜기·음량 조작이 겹쳐도 마지막 요청만 유효하다.
@@ -287,6 +289,41 @@ const Sound = (() => {
     duckTimer = setTimeout(() => { duckTimer = 0; if (bgmOn) fadeBgm(base, 600); }, holdMs);
   }
 
+  /* 백그라운드 탭·화면 잠금 — 나던 소리를 멈추고, 돌아오면 이어서 트는 자리.
+     (화면이 꺼져 있어도 BGM·효과음이 계속 도는 것을 막는다) */
+  let bgPausedByHidden = false;
+  let bgmWasPlaying = false;
+  let voiceWasPlaying = false;
+  function pauseForBackground() {
+    if (bgPausedByHidden) return;
+    bgPausedByHidden = true;
+    try {
+      bgmWasPlaying = !!(bgm && !bgm.paused);
+      if (bgm && !bgm.paused) bgm.pause();
+    } catch (e) {}
+    try {
+      if (typeof voice !== "undefined" && voice.el && !voice.el.paused) { voiceWasPlaying = true; voice.el.pause(); }
+    } catch (e) {}
+    try {
+      if (ctx && ctx.state === "running" && ctx.suspend) { const p = ctx.suspend(); if (p && p.catch) p.catch(() => {}); }
+    } catch (e) {}
+  }
+  function resumeFromBackground() {
+    if (!bgPausedByHidden) return;
+    bgPausedByHidden = false;
+    try {
+      if (ctx && ctx.state === "suspended" && ctx.resume) { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+    } catch (e) {}
+    if (bgmOn && bgm && bgmWasPlaying) {
+      try { const p = bgm.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+    }
+    bgmWasPlaying = false;
+    try {
+      if (typeof voice !== "undefined" && voiceWasPlaying && voice.el) { const p = voice.el.play(); if (p && p.catch) p.catch(() => {}); }
+    } catch (e) {}
+    voiceWasPlaying = false;
+  }
+
   function playBgm() {
     initBgm();
     if (!bgmOn) return;
@@ -302,6 +339,9 @@ const Sound = (() => {
     /* 검수용 — 지금 BGM 볼륨(페이드·덕킹 검증에 쓴다) */
     get bgmNow() { return bgm ? bgm.volume : -1; },
     get bgmTarget() { return bgmVolume; },
+    pauseForBackground, resumeFromBackground,
+    get hiddenPaused() { return bgPausedByHidden; },
+    get bgmPaused() { return bgm ? bgm.paused : null; },
     unlockAudio() { resume(); if (bgmOn) playBgm(); },
     initBgm, playBgm, stopBgm,
     get bgmOn() { return bgmOn; },

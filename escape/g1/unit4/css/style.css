@@ -1780,3 +1780,10 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   }
   .dlg-tool { font-size: 12.5px; padding: 8px 12px; }
 }
+
+/* 대사 도구(로그·건너뛰기)는 대사창 아래 줄(.dlg-foot)에 둔다.
+   화면 높이가 짧은 가로 휴대폰(844×390 등)에서는 아래 줄이 대사창을 너무 키워
+   핫스팟 자리를 잡아먹지 않게, 터치 높이를 36px로 줄여 한 줄에 들어가게 한다(40px부터는 s2r1 핫스팟 라벨이 옆 버튼을 덮는다). */
+@media (max-height: 620px) and (min-width: 721px) {
+  .dlg-tool { min-height: 36px; padding: 4px 12px; font-size: 12px; }
+}

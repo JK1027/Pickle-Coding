@@ -180,6 +180,15 @@
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
+  /* 마지막 조작이 키보드였는지 — 키보드로 풀 때만 다음 조작 칸으로 초점을 넘긴다.
+     (마우스·터치로 풀 때는 입력칸이 저절로 잡히거나 모바일 키보드가 올라오지 않게) */
+  let kbMode = false;
+  document.addEventListener("keydown", (e) => {
+    const k = String(e.key || "");
+    if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
+  }, true);
+  document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true; /* 저장이 막힌 환경(시크릿 모드·저장 차단)에서는 사실대로 알린다 */
   function saveNote() {
@@ -1492,21 +1501,23 @@
     dlg.setAttribute("aria-label", "대화");
     const tools = document.createElement("div");
     tools.className = "dlg-tools";
-    tools.style.cssText = "position:absolute;top:8px;right:10px;display:flex;gap:6px;z-index:3";
     const mk = (label, title, fn) => {
       const b = document.createElement("button");
       b.type = "button";
+      b.className = "dlg-tool";
       b.textContent = label;
       b.title = title;
       b.setAttribute("aria-label", title);
-      b.style.cssText = "background:rgba(4,16,19,.55);color:inherit;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 11px;font-size:12px;cursor:pointer";
       b.addEventListener("click", (e) => { e.stopPropagation(); Sound.sfx.click(); fn(); });
       b.addEventListener("keydown", (e) => e.stopPropagation());
       return b;
     };
     tools.appendChild(mk("로그", "이전 대사 다시 보기 (L)", openDialogueLog));
     tools.appendChild(mk("건너뛰기 »", "남은 대사 건너뛰기 (S)", skipDialogue));
-    dlg.appendChild(tools);
+    /* 도구 버튼은 대사창 아래 줄(.dlg-foot)에 둔다 — CSS의 .dlg-tool이 터치 44px 높이를 보장하고,
+       화자 이름줄·대사 첫 줄 위에 겹치지 않는다 */
+    const foot = dlg.querySelector(".dlg-foot");
+    if (foot) foot.insertBefore(tools, foot.firstChild); else dlg.appendChild(tools);
     dlgLive = document.createElement("span");
     dlgLive.setAttribute("aria-live", "polite");
     dlgLive.setAttribute("aria-atomic", "true");
@@ -2032,7 +2043,7 @@
       const d = bar.querySelector(`.step-dot[data-i="${i}"]`);
       if (d) d.classList.add(ok ? "ok" : "now");
     }
-    function renderStep() {
+    function renderStep(focusNew) {
       const step = pz.steps[idx];
       clearFeedback();
       if (!step) { done(); return; }
@@ -2071,8 +2082,10 @@
           markStep(idx, true);
           btn.disabled = true; /* 380ms 뒤 다음 단계로 넘어가기 전에 두 번 눌러 한 단계를 건너뛰지 않게 */
           idx++;
-          setTimeout(renderStep, 380);
+          setTimeout(() => renderStep(true), 380);
         });
+        /* 키보드로 답했으면 다음 문제의 첫 입력칸으로 초점을 넘긴다 */
+        if (focusNew && kbMode) focusModalEl(stepWrap.querySelector("input[data-key]"));
       } else {
         const list = document.createElement("div");
         list.className = "opt-list compact";
@@ -2092,7 +2105,7 @@
               resetStreak(room);
               markStep(idx, true);
               idx++;
-              setTimeout(renderStep, 420);
+              setTimeout(() => renderStep(true), 420);
             } else {
               if (wrongBusy) return; /* 연타해도 오답은 한 번만 센다 */
               wrongBusy = true;
@@ -2108,10 +2121,12 @@
           });
           list.appendChild(b);
         });
+        /* 키보드로 골랐으면 다음 문제의 첫 선택지로 초점을 넘긴다 */
+        if (focusNew && kbMode) focusModalEl(list.querySelector(".opt"));
       }
       mountActions();
     }
-    renderStep();
+    renderStep(false);
   }
 
   /* ───────────────────────── 퍼즐: final ───────────────────────── */
@@ -3500,7 +3515,8 @@
       /* 모달이 열려 있으면 Tab 초점을 모달 안에서만 돌게 한다 — 가려진 핫스팟·HUD 버튼으로
          빠져나가 Enter로 눌리던 문제를 막는다. 모달 밖에 초점이 있으면 안쪽 첫 칸으로 들인다 */
       if (e.key === "Tab") {
-        const open = document.querySelector(".modal.open");
+        /* 대화 로그 창(role=dialog aria-modal)도 같은 규칙으로 초점을 그 안에 가둔다 */
+        const open = document.querySelector(".modal.open") || dlgLogEl;
         if (open) {
           const list = modalFocusables(open);
           if (list.length) {

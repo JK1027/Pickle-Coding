@@ -549,7 +549,7 @@
             runners: [
               { v: '±3', ok: true, opens: 2 },
               { v: '3', code: 'sqrt-root-omit', opens: 1, note: '3만 보내면 문 하나만 열려요. (−3)²=9도 되니 ±3으로 두 문을 열어요.' },
-              { v: '±9', code: 'sqrt-root-omit', note: '±9를 제곱하면 81이에요. 9의 제곱근은 ±3이에요.' }
+              { v: '±9', code: 'sqrt-square-value', note: '±9를 제곱하면 81이에요. 9의 제곱근은 ±3이에요.' }
             ],
             note: '제곱을 벗기면 ±가 붙어요. 3과 −3.',
             hint: '3²=9도, (−3)²=9도 된다는 걸 기억해요.'

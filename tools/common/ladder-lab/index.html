@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css?v=1">
+<link rel="stylesheet" href="../../css/tools.css?v=2">
 <style>
   /* ── 사다리타기 전용 스타일 ───────────────────────────── */
   .ladder-toolbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
@@ -169,6 +169,10 @@
   .match-res.on{color:var(--c)}
   .match-res .chip-dot{opacity:1}
 
+  @media (pointer:coarse),(max-width:760px){
+    button{touch-action:manipulation}
+    .preset-row button,.step-btn,.btn,.match-top,.control select,.control input[type="number"]{min-height:44px}
+  }
   @media (max-width:620px){
     .ladder-toolbar .btn{flex:1 1 auto;padding:9px 10px}
     .name-box{min-height:104px}
@@ -191,6 +195,7 @@
     <nav class="top-nav" aria-label="주요 섹션">
       <a href="../../">🏠 수학도구 허브</a>
       <a class="ghost" href="../../../">🎡 수학의 모험</a>
+      <span class="sfx-slot" data-sfx-mount></span>
     </nav>
   </div>
 </header>
@@ -331,6 +336,7 @@
 
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/sfx.js?v=1"></script>
+<script src="app.js?v=1"></script>
 </body>
 </html>

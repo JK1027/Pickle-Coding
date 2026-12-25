@@ -28,6 +28,8 @@
   var C = 320, UNIT = 37.5, LIM = 8;
   var LETTERS = "ABCDEFGHIJKL";
 
+  function sfx(name, opt) { if (window.ToolSFX) window.ToolSFX.play(name, opt); }
+
   var S = {
     mode: "points",
     points: [{ x: 3, y: 2 }, { x: -4, y: 1 }, { x: 2, y: -3 }],
@@ -330,11 +332,14 @@
     if (found >= 0) {
       S.points.splice(found, 1);
       S.lastIdx = Math.max(0, S.points.length - 1);
+      sfx("tick", { pitch: 0.6 });
     } else if (S.points.length < 12) {
       S.points.push({ x: x, y: y });
       S.lastIdx = S.points.length - 1;
+      sfx("pop", { pitch: 0.9 + S.lastIdx * 0.03 });
     } else {
       stageNote.textContent = "점은 최대 12개까지 찍을 수 있어요. 하나를 지우고 다시 찍어 주세요.";
+      sfx("wrong");
       return;
     }
     renderPoints();
@@ -343,6 +348,7 @@
   modeSeg.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-mode]");
     if (!b) return;
+    sfx("click");
     S.mode = b.getAttribute("data-mode");
     update();
   });
@@ -350,12 +356,14 @@
   symSeg.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-sym]");
     if (!b) return;
+    sfx("click");
     var k = b.getAttribute("data-sym");
     S.sym[k] = !S.sym[k];
     update();
   });
 
   exPoints.addEventListener("click", function () {
+    sfx("pop");
     S.mode = "points";
     S.points = [{ x: 3, y: 2 }, { x: -4, y: 1 }, { x: 2, y: -3 }];
     S.lastIdx = 2;
@@ -364,20 +372,24 @@
   });
 
   aDir.addEventListener("input", function () {
-    S.aDir = parseFloat(aDir.value);
+    var v = parseFloat(aDir.value);
+    if (v !== S.aDir) sfx("tick", { pitch: 0.85 + ((v + 4) / 8) * 0.4 });
+    S.aDir = v;
     update();
   });
-  cmpDir.addEventListener("click", function () { S.cmpDir = !S.cmpDir; update(); });
+  cmpDir.addEventListener("click", function () { sfx("click"); S.cmpDir = !S.cmpDir; update(); });
 
   aInv.addEventListener("input", function () {
     var v = parseInt(aInv.value, 10);
-    if (v === 0) v = S.aInv > 0 ? -1 : 1;
+    if (v === 0) { v = S.aInv > 0 ? -1 : 1; sfx("tick", { pitch: 0.7 }); }
+    else if (v !== S.aInv) sfx("tick", { pitch: 0.85 + ((v + 8) / 16) * 0.4 });
     S.aInv = v;
     update();
   });
-  cmpInv.addEventListener("click", function () { S.cmpInv = !S.cmpInv; update(); });
+  cmpInv.addEventListener("click", function () { sfx("click"); S.cmpInv = !S.cmpInv; update(); });
 
   maskBtn.addEventListener("click", function () {
+    sfx("click");
     S.masked = !S.masked;
     maskBtn.setAttribute("aria-pressed", S.masked ? "true" : "false");
     maskBtn.textContent = S.masked ? "👁 식·표 값 보이기" : "🙈 식·표 값 가리기";
@@ -385,6 +397,7 @@
   });
 
   resetBtn.addEventListener("click", function () {
+    sfx("click");
     S.mode = "points";
     S.points = [{ x: 3, y: 2 }, { x: -4, y: 1 }, { x: 2, y: -3 }];
     S.lastIdx = 2;

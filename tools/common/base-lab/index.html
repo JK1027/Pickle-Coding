@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css?v=1">
+<link rel="stylesheet" href="../../css/tools.css?v=2">
 <style>
   .base-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .base-card{border:1px solid #dbeaf3;border-radius:16px;padding:10px 13px;background:#fff;min-width:0}
@@ -42,6 +42,11 @@
   .divided b{color:#c96a06}
   .hand-note{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
   .hand-note.err{color:#b42318;font-weight:700}
+  @media (pointer:coarse),(max-width:760px){
+    button{touch-action:manipulation}
+    .seg button,.btn,.control select,.control input[type="number"],.control input[type="text"]{min-height:44px}
+    .control input[type="range"]{height:34px}
+  }
   @media (max-width:400px){
     .bits{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
     .bit small{font-size:9px}
@@ -59,6 +64,7 @@
     <nav class="top-nav" aria-label="주요 섹션">
       <a href="../../">🏠 수학도구 허브</a>
       <a class="ghost" href="../../../">🎡 수학의 모험</a>
+      <span class="sfx-slot" data-sfx-mount></span>
     </nav>
   </div>
 </header>
@@ -90,6 +96,7 @@
             <div class="control-head"><label for="decInput">10진법 수 (0 ~ 1023)</label><span class="val" id="decOut">182</span></div>
             <input type="number" id="decInput" min="0" max="1023" step="1" value="182" inputmode="numeric" aria-label="10진법 수">
             <input type="range" id="decRange" min="0" max="1023" step="1" value="182" style="margin-top:8px" aria-label="10진법 수 슬라이더">
+            <div class="hand-note" id="decMsg" aria-live="polite"></div>
           </div>
           <div class="control">
             <div class="control-head"><label for="baseInput">다른 진법으로 직접 입력</label></div>
@@ -169,6 +176,7 @@
 
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/sfx.js?v=1"></script>
+<script src="app.js?v=1"></script>
 </body>
 </html>

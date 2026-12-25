@@ -12,7 +12,6 @@
   var presetBox = document.getElementById("presetBox");
   var customMin = document.getElementById("customMin");
   var applyCustom = document.getElementById("applyCustom");
-  var soundBtn = document.getElementById("soundBtn");
   var addMinBtn = document.getElementById("addMin");
   var startBtn = document.getElementById("startBtn");
   var resetBtn = document.getElementById("resetBtn");
@@ -24,21 +23,37 @@
   var timerFormula = document.getElementById("timerFormula");
 
   var DEFAULT_MIN = 5;
+  var LS_KEY = "pickle-timer-lab-preset";
   var S = {
     mode: "countdown",
     running: false,
     finished: false,
-    muted: false,
     presetMs: DEFAULT_MIN * 60000,
     remainingMs: DEFAULT_MIN * 60000,
     endAt: 0,
     elapsedMs: 0,
     swStart: 0,
     laps: [],
-    presetMin: DEFAULT_MIN
+    presetMin: DEFAULT_MIN,
+    lastTickSec: -1
   };
 
-  var audioCtx = null;
+  function sfx(name, opt) { if (window.ToolSFX) window.ToolSFX.play(name, opt); }
+
+  /* 마지막으로 쓴 시간을 기억해 다음 수업에서도 그대로 쓴다 */
+  function savePreset() {
+    try { window.localStorage.setItem(LS_KEY, String(S.presetMin ? S.presetMin : (S.presetMs / 60000))); } catch (e) {}
+  }
+  function loadPreset() {
+    try {
+      var v = parseFloat(window.localStorage.getItem(LS_KEY));
+      if (!isFinite(v) || v <= 0 || v > 180) return;
+      S.presetMin = (v === Math.round(v)) ? v : 0;
+      S.presetMs = Math.round(v * 60000);
+      S.remainingMs = S.presetMs;
+      customMin.value = v;
+    } catch (e) {}
+  }
 
   function now() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
 
@@ -78,37 +93,6 @@
     return pad2(date.getHours()) + ":" + pad2(date.getMinutes()) + ":" + pad2(date.getSeconds());
   }
 
-  function ensureAudio() {
-    try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      if (!audioCtx) audioCtx = new AC();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      return audioCtx;
-    } catch (e) { return null; }
-  }
-
-  function beep() {
-    if (S.muted) return;
-    var ctx = ensureAudio();
-    if (!ctx) return;
-    try {
-      var t0 = ctx.currentTime + 0.02;
-      for (var i = 0; i < 3; i++) {
-        var o = ctx.createOscillator();
-        var g = ctx.createGain();
-        o.type = "sine";
-        o.frequency.value = i === 2 ? 1046.5 : 880;
-        g.gain.setValueAtTime(0.0001, t0 + i * 0.38);
-        g.gain.exponentialRampToValueAtTime(0.22, t0 + i * 0.38 + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + i * 0.38 + 0.3);
-        o.connect(g); g.connect(ctx.destination);
-        o.start(t0 + i * 0.38);
-        o.stop(t0 + i * 0.38 + 0.32);
-      }
-    } catch (e) {}
-  }
-
   function currentRemaining() {
     if (S.mode === "countdown" && S.running) return Math.max(0, S.endAt - now());
     return S.remainingMs;
@@ -124,7 +108,7 @@
     S.finished = true;
     S.remainingMs = 0;
     timerStage.classList.add("done");
-    beep();
+    sfx("alarm");
     update();
   }
 
@@ -149,10 +133,18 @@
       timerBar.style.width = Math.max(0, Math.min(100, S.presetMs ? (rem / S.presetMs) * 100 : 0)) + "%";
       if (S.running) {
         var end = new Date(Date.now() + rem);
-        statusLine.textContent = "⏳ " + clockAt(end) + " 종료 예정 · 이 화면을 켜 두세요.";
+        var line = "⏳ " + clockAt(end) + " 종료 예정 · 이 화면을 켜 두세요.";
+        /* 50ms마다 같은 문장을 다시 넣지 않아 화면 낭독기 낭독이 반복되지 않게 한다 */
+        if (statusLine.textContent !== line) statusLine.textContent = line;
         statusLine.className = "timer-status";
         st2.textContent = clockAt(end) + " (" + clockAtSec(end) + ")";
         st4.textContent = "진행 중";
+        /* 카운트다운 마지막 5초: 남은 초가 바뀔 때마다 째깍 */
+        var secLeft = Math.ceil(rem / 1000);
+        if (secLeft > 0 && secLeft <= 5 && secLeft !== S.lastTickSec) {
+          S.lastTickSec = secLeft;
+          sfx("tick", { pitch: 0.9 + (5 - secLeft) * 0.04 });
+        }
       }
     } else {
       var el = currentElapsed();
@@ -253,42 +245,51 @@
     S.presetMin = min;
     S.presetMs = Math.round(min * 60000);
     S.remainingMs = S.presetMs;
+    S.lastTickSec = -1;
     timerStage.classList.remove("done");
     customMin.value = min;
+    savePreset();
     update();
   }
 
   function setCustom() {
-    var v = parseFloat(customMin.value);
-    if (!isFinite(v) || v <= 0) {
-      statusLine.textContent = "0보다 큰 분 단위 숫자를 넣어 주세요.";
+    var raw = parseFloat(customMin.value);
+    if (!isFinite(raw) || raw <= 0) {
+      statusLine.textContent = "0보다 큰 분 단위 숫자를 넣어 주세요. (예: 1.5 → 1분 30초)";
       statusLine.className = "timer-status warn";
+      sfx("wrong");
       return;
     }
-    v = Math.min(180, v);
+    var v = raw, clamped = false;
+    if (v < 0.1) { v = 0.1; clamped = true; }
+    if (v > 180) { v = 180; clamped = true; }
+    v = Math.round(v * 100) / 100;
     customMin.value = v;
-    if (Math.round(v * 60000) === Math.round(v) * 60000 && v === Math.round(v)) {
-      setPreset(v);
-    } else {
-      S.mode = "countdown";
-      S.running = false;
-      S.finished = false;
-      S.presetMin = 0;
-      S.presetMs = Math.round(v * 60000);
-      S.remainingMs = S.presetMs;
-      timerStage.classList.remove("done");
-      update();
+    S.mode = "countdown";
+    S.running = false;
+    S.finished = false;
+    S.presetMin = (v === Math.round(v)) ? v : 0;
+    S.presetMs = Math.round(v * 60000);
+    S.remainingMs = S.presetMs;
+    S.lastTickSec = -1;
+    timerStage.classList.remove("done");
+    savePreset();
+    update();
+    if (clamped) {
+      statusLine.textContent = "타이머는 0.1~180분까지 넣을 수 있어요 — " + fmtDur(S.presetMs) + "으로 맞췄어요.";
+      statusLine.className = "timer-status warn";
     }
   }
 
   function toggleStart() {
+    sfx("click");
     if (S.mode === "countdown") {
       if (S.running) {
         S.remainingMs = Math.max(0, S.endAt - now());
         S.running = false;
       } else {
-        ensureAudio();
-        if (S.finished || S.remainingMs <= 0) { S.remainingMs = S.presetMs; S.finished = false; }
+        if (S.finished || S.remainingMs <= 0) { S.remainingMs = S.presetMs; S.finished = false; S.lastTickSec = -1; }
+        if (S.remainingMs > 5000) S.lastTickSec = -1;
         S.endAt = now() + S.remainingMs;
         S.running = true;
         timerStage.classList.remove("done");
@@ -306,8 +307,10 @@
   }
 
   function reset() {
+    sfx("click");
     S.running = false;
     S.finished = false;
+    S.lastTickSec = -1;
     timerStage.classList.remove("done");
     if (S.mode === "countdown") {
       S.remainingMs = S.presetMs;
@@ -324,8 +327,10 @@
     if (!b) return;
     var m = b.getAttribute("data-mode");
     if (m === S.mode) return;
+    sfx("click");
     S.running = false;
     S.finished = false;
+    S.lastTickSec = -1;
     timerStage.classList.remove("done");
     S.mode = m;
     if (m === "stopwatch") { S.elapsedMs = 0; S.laps = []; }
@@ -336,28 +341,23 @@
   presetRow.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-min]");
     if (!b) return;
-    ensureAudio();
+    sfx("click");
     setPreset(parseInt(b.getAttribute("data-min"), 10));
   });
 
-  applyCustom.addEventListener("click", function () { ensureAudio(); setCustom(); });
+  applyCustom.addEventListener("click", function () { sfx("click"); setCustom(); });
   customMin.addEventListener("keydown", function (e) {
-    if (e.key === "Enter") { e.preventDefault(); ensureAudio(); setCustom(); }
-  });
-
-  soundBtn.addEventListener("click", function () {
-    S.muted = !S.muted;
-    soundBtn.setAttribute("aria-pressed", S.muted ? "true" : "false");
-    soundBtn.textContent = S.muted ? "🔇 음소거됨" : "🔊 소리 켜짐";
-    if (!S.muted) { ensureAudio(); beep(); }
+    if (e.key === "Enter") { e.preventDefault(); sfx("click"); setCustom(); }
   });
 
   addMinBtn.addEventListener("click", function () {
     if (S.mode !== "countdown") return;
+    sfx("pop");
     S.remainingMs = (S.running ? Math.max(0, S.endAt - now()) : S.remainingMs) + 60000;
     if (S.running) S.endAt += 60000;
     S.presetMs = Math.max(S.presetMs, S.remainingMs);
     S.finished = false;
+    S.lastTickSec = -1;
     timerStage.classList.remove("done");
     update();
   });
@@ -366,6 +366,7 @@
   resetBtn.addEventListener("click", reset);
   lapBtn.addEventListener("click", function () {
     if (S.mode !== "stopwatch") return;
+    sfx("pop");
     S.laps.push(currentElapsed());
     paintLive();
     update();
@@ -378,5 +379,6 @@
   /* 타이머는 하나만 돌린다(이중 등록되면 같은 시간을 여러 번 그려 빨라 보임). */
   if (window.__timerLabTickId) clearInterval(window.__timerLabTickId);
   window.__timerLabTickId = setInterval(function () { if (S.running) tick(); }, 50);
+  loadPreset();
   update();
 })();

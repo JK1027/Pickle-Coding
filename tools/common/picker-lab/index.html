@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css?v=1">
+<link rel="stylesheet" href="../../css/tools.css?v=2">
 <style>
   .picker-stage{
     position:relative;border-radius:22px;text-align:center;overflow:hidden;
@@ -52,6 +52,11 @@
   .group-card h4 small{font-family:var(--sans);font-size:10.5px;font-weight:800;color:var(--muted)}
   .group-members{display:flex;flex-wrap:wrap;gap:5px}
   .group-members span{font-size:12px;font-weight:800;color:#1e3a4f;background:#f1f8fa;border:1px solid #dcebf2;border-radius:8px;padding:3px 8px;overflow-wrap:anywhere}
+  @media (pointer:coarse),(max-width:760px){
+    button{touch-action:manipulation}
+    .seg button,.group-count button,.btn,.picker-inputs input,.control select{min-height:44px}
+    .control input[type="range"]{height:34px}
+  }
   @media (max-width:380px){
     .group-count{grid-template-columns:repeat(5,minmax(0,1fr))}
     .group-count button{font-size:12px;padding:8px 0}
@@ -69,6 +74,7 @@
     <nav class="top-nav" aria-label="주요 섹션">
       <a href="../../">🏠 수학도구 허브</a>
       <a class="ghost" href="../../../">🎡 수학의 모험</a>
+      <span class="sfx-slot" data-sfx-mount></span>
     </nav>
   </div>
 </header>
@@ -200,6 +206,7 @@
 
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js?v=1"></script>
+<script src="../../js/sfx.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

@@ -39,6 +39,8 @@
     return (d === 1 || d === 3 || d === 6 || d === 7 || d === 8) ? "은" : "는";
   }
 
+  function sfx(name, opt) { if (window.ToolSFX) window.ToolSFX.play(name, opt); }
+
   /* ══════════════ ① 체 ══════════════ */
   var grid = document.getElementById("sieveGrid");
   var stepBtn = document.getElementById("stepBtn");
@@ -142,11 +144,13 @@
   }
   stepBtn.addEventListener("click", function () {
     doStep();
+    sfx("pop", { pitch: 0.9 + stepIdx * 0.08 });
     sieveMsg.textContent = sieveMessage();
     renderSieve();
     if (selected !== null) updateCellInfo();
   });
   resetBtn.addEventListener("click", function () {
+    sfx("click");
     stepIdx = 0; eliminated = {}; recent = {}; selected = null; cellRevealed = false;
     sieveMsg.textContent = "처음 상태로 돌아왔습니다. 먼저 2의 배수를 지워 보세요.";
     cellInfo.textContent = CELL_DEFAULT;
@@ -155,6 +159,7 @@
   });
   allBtn.addEventListener("click", function () {
     while (stepIdx < STEPS.length) doStep();
+    sfx("chime");
     sieveMsg.textContent = sieveMessage();
     renderSieve();
     if (selected !== null) updateCellInfo();
@@ -165,12 +170,14 @@
     selected = parseInt(b.getAttribute("data-n"), 10);
     /* 셀을 새로 고르면 판정은 다시 가려진다(교사가 확인 버튼을 눌러야 보임). */
     cellRevealed = false;
+    sfx("tick");              /* 선택만 — 정답 여부와 무관한 같은 소리 */
     updateCellInfo();
     renderSieve();
   });
   cellRevealBtn.addEventListener("click", function () {
     if (selected === null) return;
     cellRevealed = !cellRevealed;
+    if (cellRevealed) sfx("reveal"); else sfx("click");
     updateCellInfo();
   });
   function applyMaskA11y() {
@@ -185,6 +192,7 @@
     }
   }
   maskBtn.addEventListener("click", function () {
+    sfx("click");
     masked = !masked;
     maskBtn.setAttribute("aria-pressed", masked ? "true" : "false");
     maskBtn.textContent = masked ? "👁 판정·답 보이기" : "🙈 판정·답 가리기";
@@ -237,9 +245,15 @@
     }
   }
   pfInput.addEventListener("input", updatePF);
+  pfInput.addEventListener("change", function () {
+    var n = Number(pfInput.value);
+    if (pfInput.value !== "" && isFinite(n) && Math.floor(n) === n && n >= 2 && n <= 9999) sfx("tick");
+    else sfx("wrong");
+  });
   pfPresets.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-v]");
     if (!b) return;
+    sfx("pop");
     pfInput.value = b.getAttribute("data-v");
     Array.prototype.forEach.call(pfPresets.querySelectorAll("button"), function (x) {
       x.setAttribute("aria-pressed", x === b ? "true" : "false");
@@ -299,9 +313,12 @@
   }
   numA.addEventListener("input", updateGL);
   numB.addEventListener("input", updateGL);
+  numA.addEventListener("change", function () { var n = Number(numA.value); if (isFinite(n) && Math.floor(n) === n && n >= 2 && n <= 9999) sfx("tick"); else sfx("wrong"); });
+  numB.addEventListener("change", function () { var n = Number(numB.value); if (isFinite(n) && Math.floor(n) === n && n >= 2 && n <= 9999) sfx("tick"); else sfx("wrong"); });
   glPresets.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-a]");
     if (!b) return;
+    sfx("pop");
     numA.value = b.getAttribute("data-a");
     numB.value = b.getAttribute("data-b");
     Array.prototype.forEach.call(glPresets.querySelectorAll("button"), function (x) {

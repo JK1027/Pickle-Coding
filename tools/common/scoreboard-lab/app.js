@@ -9,6 +9,11 @@
   var exampleTeams = document.getElementById("exampleTeams");
   var hideScores = document.getElementById("hideScores");
   var resetScores = document.getElementById("resetScores");
+  var undoScores = document.getElementById("undoScores");
+  var LS_KEY = "pickle-scoreboard-lab";
+  var undoStack = [];
+
+  function sfx(name, opt) { if (window.ToolSFX) window.ToolSFX.play(name, opt); }
 
   var teams = [];
   function defaultTeams(n) {
@@ -17,8 +22,36 @@
     return out;
   }
 
+  /* 모둠 이름과 점수는 다음 수업에서도 이어서 쓰도록 저장한다 */
+  function saveTeams() {
+    try { window.localStorage.setItem(LS_KEY, JSON.stringify(teams)); } catch (e) {}
+  }
+  function loadTeams() {
+    try {
+      var o = JSON.parse(window.localStorage.getItem(LS_KEY) || "null");
+      if (!Array.isArray(o) || o.length < 1) return;
+      var out = [];
+      o.slice(0, MAX_TEAMS).forEach(function (t, i) {
+        if (!t) return;
+        out.push({
+          name: String(t.name == null ? (i + 1) + "모둠" : t.name).slice(0, 18),
+          score: isFinite(t.score) ? Math.round(t.score) : 0
+        });
+      });
+      if (out.length) teams = out;
+    } catch (e) {}
+  }
+
+  /* 파괴적인 조작(모둠 삭제·점수 초기화·예시 불러오기) 전에 상태를 저장해 되돌리기 */
+  function pushUndo() {
+    undoStack.push(JSON.stringify(teams));
+    if (undoStack.length > 10) undoStack.shift();
+    if (undoScores) undoScores.disabled = false;
+  }
+
   function updateScores() {
     var max = 0;
+    saveTeams();
     teams.forEach(function (t) { if (t.score > max) max = t.score; });
     var cards = teamGrid.querySelectorAll(".team-card");
     teams.forEach(function (t, i) {
@@ -55,7 +88,7 @@
       input.value = t.name;
       input.setAttribute("aria-label", (i + 1) + "번째 모둠 이름");
       input.maxLength = 18;
-      input.addEventListener("input", function () { teams[i].name = input.value; });
+      input.addEventListener("input", function () { teams[i].name = input.value; saveTeams(); });
       var del = document.createElement("button");
       del.type = "button";
       del.className = "team-del";
@@ -63,7 +96,9 @@
       del.setAttribute("aria-label", t.name + " 삭제");
       del.addEventListener("click", function () {
         if (teams.length <= 1) return;
+        pushUndo();
         teams.splice(i, 1);
+        sfx("tick", { pitch: 0.6 });
         renderTeams();
       });
       top.appendChild(input);
@@ -90,6 +125,8 @@
         btn.setAttribute("aria-label", t.name + " 점수 " + b.label);
         btn.addEventListener("click", function () {
           teams[i].score += b.d;
+          if (b.d > 0) sfx("pop", { pitch: b.d === 5 ? 1.25 : 1 });
+          else sfx("step", { pitch: b.d === -5 ? 0.5 : 0.62 });
           updateScores();
         });
         btns.appendChild(btn);
@@ -97,6 +134,7 @@
       card.appendChild(btns);
       teamGrid.appendChild(card);
     });
+    addTeam.disabled = teams.length >= MAX_TEAMS;
     updateScores();
   }
 
@@ -106,18 +144,22 @@
       return;
     }
     teams.push({ name: (teams.length + 1) + "모둠", score: 0 });
+    sfx("pop");
     renderTeams();
     if (teams.length >= MAX_TEAMS) addTeam.disabled = true;
     else addTeam.disabled = false;
   });
 
   exampleTeams.addEventListener("click", function () {
+    pushUndo();
     teams = defaultTeams(4);
+    sfx("pop");
     addTeam.disabled = false;
     renderTeams();
   });
 
   hideScores.addEventListener("click", function () {
+    sfx("click");
     var on = hideScores.getAttribute("aria-pressed") !== "true";
     hideScores.setAttribute("aria-pressed", on ? "true" : "false");
     hideScores.textContent = on ? "👀 점수 보이기" : "🙈 점수 가리기";
@@ -125,11 +167,25 @@
   });
 
   resetScores.addEventListener("click", function () {
+    var any = teams.some(function (t) { return t.score !== 0; });
+    if (any) pushUndo();
+    sfx("click");
     teams.forEach(function (t) { t.score = 0; });
     updateScores();
   });
 
+  if (undoScores) {
+    undoScores.addEventListener("click", function () {
+      if (!undoStack.length) return;
+      teams = JSON.parse(undoStack.pop());
+      undoScores.disabled = undoStack.length === 0;
+      sfx("click");
+      renderTeams();
+    });
+  }
+
   teams = defaultTeams(4);
+  loadTeams();
   renderTeams();
 
   /* ── 2) OX · 선다형 퀴즈판 ───────────────────────── */
@@ -273,6 +329,7 @@
     if (!b) return;
     var t = b.getAttribute("data-type");
     if (t === Q.type) return;
+    sfx("click");
     Q.type = t;
     Q.revealed = false;
     feedback(feedbackDefault(), "");
@@ -283,12 +340,14 @@
   oxKeySeg.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-key]");
     if (!b) return;
+    sfx("click");
     Q.oxKey = b.getAttribute("data-key");
     renderQuizMeta();
     applyReveal();
   });
 
   choiceKey.addEventListener("change", function () {
+    sfx("tick");
     Q.choiceKey = parseInt(choiceKey.value, 10) || 0;
     applyReveal();
   });
@@ -308,15 +367,18 @@
     if (Q.studentMode && !Q.revealed) {
       clearMarks();
       b.classList.add("picked");
+      sfx("click");
       feedback("응답을 선택했습니다. 정답은 ‘👁 정답 공개’를 눌러 확인하세요.", "");
       return;
     }
     var correct = Q.type === "ox" ? resp === Q.oxKey : resp === String(Q.choiceKey);
     if (correct) {
       b.classList.add("correct");
+      sfx("correct");
       feedback("⭕ 정답! 잘했어요.", "ok");
     } else {
       b.classList.add("wrong");
+      sfx("wrong");
       setTimeout(function () { b.classList.remove("wrong"); }, 420);
       feedback("❌ 아쉬워요, 다시 생각해 보세요.", "no");
     }
@@ -324,12 +386,14 @@
 
   revealBtn.addEventListener("click", function () {
     Q.revealed = !Q.revealed;
+    if (Q.revealed) sfx("reveal"); else sfx("click");
     renderQuizMeta();
     applyReveal();
   });
 
   if (presentBtn) {
     presentBtn.addEventListener("click", function () {
+      sfx("click");
       Q.studentMode = !Q.studentMode;
       Q.revealed = false;
       clearMarks();
@@ -340,6 +404,7 @@
   }
 
   exampleQuiz.addEventListener("click", function () {
+    sfx("pop");
     Q.revealed = false;
     if (Q.type === "ox") {
       quizQuestion.value = "−3은 자연수이다.";
@@ -356,6 +421,7 @@
   });
 
   resetQuiz.addEventListener("click", function () {
+    sfx("click");
     Q.type = "ox";
     Q.oxKey = "O";
     Q.choiceKey = 0;

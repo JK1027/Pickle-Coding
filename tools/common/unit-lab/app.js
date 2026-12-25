@@ -68,6 +68,40 @@
   var unitHint = document.getElementById("unitHint");
 
   var catKey = "length";
+  var LS_KEY = "pickle-unit-lab";
+
+  function sfx(name, opt) { if (window.ToolSFX) window.ToolSFX.play(name, opt); }
+
+  function saveState() {
+    try {
+      window.localStorage.setItem(LS_KEY, JSON.stringify({ cat: catKey, value: unitValue.value, unit: unitFrom.value }));
+    } catch (e) {}
+  }
+  /* 마지막으로 보던 분류·값·단위를 기억한다 */
+  function loadState() {
+    try {
+      var o = JSON.parse(window.localStorage.getItem(LS_KEY) || "null");
+      if (!o || !CATS[o.cat]) return false;
+      catKey = o.cat;
+      Array.prototype.forEach.call(catSeg.querySelectorAll("button"), function (b) {
+        b.setAttribute("aria-pressed", b.getAttribute("data-cat") === catKey ? "true" : "false");
+      });
+      var c = cat();
+      buildUnits();
+      buildPresets();
+      var exists = false;
+      c.units.forEach(function (u) { if (u.id === o.unit) exists = true; });
+      unitFrom.value = exists ? o.unit : c.presets[0].u;
+      var v = parseFloat(o.value);
+      unitValue.value = (o.value !== "" && o.value != null && isFinite(v)) ? o.value : c.presets[0].v;
+      catNote.textContent = c.note;
+      Array.prototype.forEach.call(presetsEl.querySelectorAll("button"), function (b) {
+        var same = parseFloat(b.getAttribute("data-v")) === parseFloat(unitValue.value) && b.getAttribute("data-u") === unitFrom.value;
+        b.setAttribute("aria-pressed", same ? "true" : "false");
+      });
+      return true;
+    } catch (e) { return false; }
+  }
 
   function fmtNum(x) {
     if (!isFinite(x)) return "—";
@@ -129,6 +163,7 @@
   }
 
   function update() {
+    saveState();
     var c = cat();
     var from = findUnit(unitFrom.value);
     var raw = unitValue.value;
@@ -163,10 +198,18 @@
   catSeg.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-cat]");
     if (!b) return;
+    if (b.getAttribute("data-cat") === catKey) return;
+    sfx("click");
     selectCat(b.getAttribute("data-cat"));
   });
   unitValue.addEventListener("input", update);
+  unitValue.addEventListener("change", function () {
+    var v = parseFloat(unitValue.value);
+    if (unitValue.value !== "" && !isFinite(v)) sfx("wrong");
+    else sfx("tick");
+  });
   unitFrom.addEventListener("change", function () {
+    sfx("click");
     /* 예시 버튼 강조 해제 */
     Array.prototype.forEach.call(presetsEl.querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", "false"); });
     update();
@@ -174,6 +217,7 @@
   presetsEl.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-v]");
     if (!b) return;
+    sfx("pop");
     unitValue.value = b.getAttribute("data-v");
     unitFrom.value = b.getAttribute("data-u");
     Array.prototype.forEach.call(presetsEl.querySelectorAll("button"), function (x) {
@@ -182,5 +226,5 @@
     update();
   });
 
-  selectCat("length");
+  if (!loadState()) selectCat("length"); else update();
 })();

@@ -19,6 +19,10 @@
   var theta = 60;
   var dragging = false;
   var masked = false;
+  var lastDragTick = -999;
+
+  function sfx(name, opt) { if (window.ToolSFX) window.ToolSFX.play(name, opt); }
+  function tickPitch(t) { return 0.8 + (t / 180) * 0.45; }
 
   /* 가리기 중에는 슬라이더의 값(θ)도 화면 낭독기에 읽히지 않도록 aria-valuetext를 바꾼다 */
   var RANGE_HIDDEN_TEXT = "가려짐";
@@ -101,7 +105,7 @@
 
     /* 손잡이 */
     parts.push('<circle class="handle" data-drag="1" cx="' + f1(pEnd[0]) + '" cy="' + f1(pEnd[1]) + '" r="17"/>');
-    parts.push('<circle cx="' + f1(pEnd[0]) + '" cy="' + f1(pEnd[1]) + '" r="32" fill="transparent"/>');
+    parts.push('<circle cx="' + f1(pEnd[0]) + '" cy="' + f1(pEnd[1]) + '" r="42" fill="transparent"/>');
 
     if (window.ToolMask) ToolMask.aria(svg, "각의 크기가 " + theta + "도인 그림. 초록 손잡이를 끌어 각을 바꿀 수 있습니다.");
     else svg.setAttribute("aria-label", "각의 크기가 " + theta + "도인 그림. 초록 손잡이를 끌어 각을 바꿀 수 있습니다.");
@@ -140,7 +144,7 @@
 
     /* 손잡이 */
     parts.push('<circle class="handle" data-drag="1" cx="' + f1(p1[0]) + '" cy="' + f1(p1[1]) + '" r="17"/>');
-    parts.push('<circle cx="' + f1(p1[0]) + '" cy="' + f1(p1[1]) + '" r="32" fill="transparent"/>');
+    parts.push('<circle cx="' + f1(p1[0]) + '" cy="' + f1(p1[1]) + '" r="42" fill="transparent"/>');
 
     if (window.ToolMask) ToolMask.aria(svg, "두 직선이 만나 만든 네 각. 맞꼭지각은 " + theta + "도로 같고, 이웃한 각은 " + b + "도입니다.");
     else svg.setAttribute("aria-label", "두 직선이 만나 만든 네 각. 맞꼭지각은 " + theta + "도로 같고, 이웃한 각은 " + b + "도입니다.");
@@ -224,6 +228,7 @@
     var o = origin();
     var dx = p[0] - o.x, dy = o.y - p[1];
     var deg = Math.atan2(dy, dx) * 180 / Math.PI;
+    var prev = theta;
     if (mode === "single") {
       if (deg < 0) deg += 360;
       if (deg > 180) deg = deg <= 270 ? 180 : 0;
@@ -233,6 +238,10 @@
       if (deg < 5) deg = 5;
       if (deg > 175) deg = 175;
       theta = Math.round(deg);
+    }
+    if (theta !== prev && Math.abs(theta - lastDragTick) >= 5) {
+      lastDragTick = theta;
+      sfx("tick", { pitch: tickPitch(theta) });
     }
     update();
   }
@@ -251,23 +260,28 @@
   svg.addEventListener("pointercancel", endDrag);
 
   thetaRange.addEventListener("input", function () {
-    theta = parseInt(thetaRange.value, 10);
+    var v = parseInt(thetaRange.value, 10);
+    if (v !== theta) sfx("tick", { pitch: tickPitch(v) });
+    theta = v;
     update();
   });
   snapSeg.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-deg]");
     if (!b) return;
+    sfx("pop");
     theta = parseInt(b.getAttribute("data-deg"), 10);
     update();
   });
   modeSeg.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-mode]");
     if (!b) return;
+    sfx("click");
     mode = b.getAttribute("data-mode");
     update();
   });
 
   maskBtn.addEventListener("click", function () {
+    sfx("click");
     masked = !masked;
     maskBtn.setAttribute("aria-pressed", masked ? "true" : "false");
     maskBtn.textContent = masked ? "👁 각·값 보이기" : "🙈 각·값 가리기";

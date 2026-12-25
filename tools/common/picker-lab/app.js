@@ -48,6 +48,34 @@
   };
 
   var MAX_NUM = 999;
+  var LS_KEY = "pickle-picker-lab";
+
+  function sfx(name, opt) { if (window.ToolSFX) window.ToolSFX.play(name, opt); }
+
+  /* 이름 목록·범위·모둠 수·뽑기 방식을 기억해 다음 수업에서도 그대로 쓴다(뽑은 기록은 저장하지 않음) */
+  function saveState() {
+    try {
+      window.localStorage.setItem(LS_KEY, JSON.stringify({
+        mode: S.mode, min: S.min, max: S.max, names: nameInput.value, groupK: S.groupK
+      }));
+    } catch (e) {}
+  }
+  function loadState() {
+    try {
+      var o = JSON.parse(window.localStorage.getItem(LS_KEY) || "null");
+      if (!o) return;
+      if (o.mode === "number" || o.mode === "name" || o.mode === "groups") S.mode = o.mode;
+      var mn = parseInt(o.min, 10), mx = parseInt(o.max, 10);
+      if (isFinite(mn) && isFinite(mx)) {
+        mn = Math.max(1, Math.min(MAX_NUM, mn)); mx = Math.max(1, Math.min(MAX_NUM, mx));
+        if (mx < mn) { var t = mn; mn = mx; mx = t; }
+        S.min = mn; S.max = mx;
+        minNum.value = mn; maxNum.value = mx;
+      }
+      if (typeof o.names === "string") { nameInput.value = o.names; S.names = parseNames(); }
+      if (o.groupK >= 2 && o.groupK <= 6) S.groupK = o.groupK;
+    } catch (e) {}
+  }
 
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -194,22 +222,30 @@
   function applyRange() {
     var mn = parseInt(minNum.value, 10);
     var mx = parseInt(maxNum.value, 10);
+    var note = "";
     if (!isFinite(mn)) mn = S.min;
     if (!isFinite(mx)) mx = S.max;
+    if (mn < 1 || mn > MAX_NUM || mx < 1 || mx > MAX_NUM) note = "번호는 1~" + MAX_NUM + "까지 넣을 수 있어요.";
     if (mn < 1) mn = 1;
     if (mx < 1) mx = 1;
     if (mn > MAX_NUM) mn = MAX_NUM;
     if (mx > MAX_NUM) mx = MAX_NUM;
-    if (mx < mn) { var t = mn; mn = mx; mx = t; }
+    if (mx < mn) { var t = mn; mn = mx; mx = t; note = (note ? note + " " : "") + "시작 번호가 끝 번호보다 커서 서로 바꿨어요."; }
     S.min = mn; S.max = mx;
     minNum.value = mn; maxNum.value = mx;
     resetDraw();
+    if (note) {
+      setStatus(note + " 범위를 " + mn + " ~ " + mx + "번으로 맞췄어요.", true);
+      sfx("wrong");
+    }
+    saveState();
   }
 
   function drawOne() {
     if (S.rolling) return;
     if (!S.pool.length) {
       setStatus("모두 뽑았어요! 초기화를 눌러 후보를 다시 채워 주세요.", true);
+      sfx("wrong");
       return;
     }
     var finalItem = S.pool[randInt(S.pool.length)];
@@ -225,6 +261,7 @@
       if (token !== S.rollToken) return;
       if (i < steps) {
         result.textContent = S.pool[randInt(S.pool.length)];
+        sfx("roll", { pitch: 0.85 + i * 0.035 });
         i++;
         setTimeout(step, 55);
         return;
@@ -238,6 +275,7 @@
       result.classList.add("pop");
       S.rolling = false;
       drawBtn.disabled = false;
+      sfx("win");
       setStatus(S.history.length + "번째로 뽑혔어요! 남은 후보 " + S.pool.length + "명.", false);
       render();
     }
@@ -248,10 +286,12 @@
     var src = sourceItems();
     if (src.length < 2) {
       setStatus("모둠을 만들려면 후보가 2명 이상이어야 합니다.", true);
+      sfx("wrong");
       return;
     }
     if (src.length < S.groupK) {
       setStatus("인원(" + src.length + "명)이 모둠 수(" + S.groupK + ")보다 적습니다. 인원을 늘리거나 모둠 수를 줄여 주세요.", true);
+      sfx("wrong");
       return;
     }
     for (var i = src.length - 1; i > 0; i--) {
@@ -266,6 +306,7 @@
     result.classList.remove("pop");
     void result.offsetWidth;
     result.classList.add("pop");
+    sfx("win");
     setStatus(src.length + "명을 " + S.groupK + "모둠으로 고르게 나눴어요. 다시 누르면 새로 섞습니다.", false);
     render();
   }
@@ -275,8 +316,10 @@
     if (!b) return;
     var m = b.getAttribute("data-mode");
     if (m === S.mode) return;
+    sfx("click");
     S.mode = m;
     resetDraw();
+    saveState();
   });
 
   minNum.addEventListener("change", applyRange);
@@ -285,23 +328,28 @@
   nameInput.addEventListener("input", function () {
     S.names = parseNames();
     resetDraw();
+    saveState();
   });
 
   loadNames.addEventListener("click", function () {
+    sfx("pop");
     nameInput.value = EXAMPLE_NAMES.join("\n");
     S.names = parseNames();
     S.mode = "name";
     resetDraw();
+    saveState();
     setStatus("예시 이름 " + S.names.length + "명을 불러왔어요. 뽑기를 눌러 보세요.", false);
   });
 
   groupCount.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-k]");
     if (!b) return;
+    sfx("click");
     S.groupK = parseInt(b.getAttribute("data-k"), 10);
     S.groups = null;
     result.textContent = S.groupK + "모둠";
     render();
+    saveState();
     setStatus("모둠 편성 버튼을 누르면 " + S.groupK + "모둠으로 나눕니다.", false);
   });
 
@@ -311,10 +359,16 @@
   });
 
   resetBtn.addEventListener("click", function () {
+    sfx("click");
     resetDraw();
     result.classList.remove("pop");
   });
 
-  S.pool = numberItems();
+  loadState();
+  S.pool = sourceItems();
   render();
+  if (S.mode === "groups") {
+    result.textContent = S.groupK + "모둠";
+    result.classList.toggle("small", true);
+  }
 })();

@@ -10,10 +10,20 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css?v=1">
+<link rel="stylesheet" href="../../css/tools.css?v=2">
 <style>
   .beam{position:relative;height:18px;margin:0 6px}
-  .beam::before{content:"";position:absolute;left:0;right:0;top:6px;height:7px;border-radius:8px;background:linear-gradient(90deg,#2cc5b2,#bfeee4,#f7c66b)}
+  .beam::before{content:"";position:absolute;left:0;right:0;top:6px;height:7px;border-radius:8px;background:linear-gradient(90deg,#2cc5b2,#bfeee4,#f7c66b);transition:transform .28s cubic-bezier(.3,1.4,.5,1)}
+  /* 한쪽만 바꿔 저울이 기울었을 때: 기벼워진 쪽이 위로 */
+  .beam.tilt-l::before{transform:rotate(8deg)}
+  .beam.tilt-r::before{transform:rotate(-8deg)}
+  .beam.balanced::after{background:#e9fbf3;border-color:#1f9d6b}
+  .pan.tilt{outline:2px solid #f0b8ab;outline-offset:1px;background:#fffaf9}
+  .hint-bad{color:#b23c2a !important;font-weight:800}
+  .wrong-ops{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px}
+  .wrong-ops .btn{border:1px dashed #f0b8ab;background:#fff8f6;color:#a33a26;font-size:12px;padding:8px 6px}
+  .wrong-ops .btn:hover{background:#ffede8}
+  .wrong-ops .btn[disabled]{opacity:.38}
   .beam::after{content:"";position:absolute;left:50%;top:0;width:18px;height:18px;margin-left:-9px;border-radius:50%;background:#fff;border:3px solid #7b90a2}
   .pans{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:2px}
   .pan{background:#fff;border:1px solid #dbeaf3;border-radius:18px;padding:10px 11px 12px;min-width:0;box-shadow:0 6px 16px rgba(24,58,99,.05)}
@@ -29,6 +39,11 @@
   .steps li .no{flex:0 0 auto;width:19px;height:19px;border-radius:50%;display:inline-grid;place-items:center;font-size:10.5px;font-weight:900;color:#fff;background:#0b8a7a;transform:translateY(1px)}
   .steps li b{color:#0d5d54}
   .hint-ok{color:#1a6d47 !important;font-weight:800}
+  @media (pointer:coarse),(max-width:760px){
+    button{touch-action:manipulation}
+    .btn,.seg button,.control select{min-height:44px}
+    .control input[type="range"]{height:34px}
+  }
   @media (max-width:400px){
     .xbox{width:28px;height:28px;font-size:13px}
     .unitwt{width:23px;height:23px;font-size:10px}
@@ -46,6 +61,7 @@
     <nav class="top-nav" aria-label="주요 섹션">
       <a href="../../">🏠 수학도구 허브</a>
       <a class="ghost" href="../../../">🎡 수학의 모험</a>
+      <span class="sfx-slot" data-sfx-mount></span>
     </nav>
   </div>
 </header>
@@ -90,7 +106,12 @@
               <button type="button" class="btn btn-primary btn-sm" id="opRemoveX" style="width:100%">x 상자 양변에서 1개씩 덜어내기</button>
               <button type="button" class="btn btn-primary btn-sm" id="opRemoveU" style="width:100%">1짜리 추 양변에서 덜어내기</button>
               <button type="button" class="btn btn-primary btn-sm" id="opDivide" style="width:100%">양변을 나누기</button>
+              <div class="wrong-ops" role="group" aria-label="한쪽만 바꾸는 틀린 조작 해 보기">
+                <button type="button" class="btn btn-sm" id="opWrongL" title="왼쪽 접시에서만 1짜리 추를 하나 덜어 봅니다">← 왼쪽만 1 덜기</button>
+                <button type="button" class="btn btn-sm" id="opWrongR" title="오른쪽 접시에서만 1짜리 추를 하나 덜어 봅니다">오른쪽만 1 덜기 →</button>
+              </div>
             </div>
+            <p class="hint">틀린 조작 버튼으로 <b>한쪽만</b> 바꾸면 저울이 기울며 등식이 깨지는 것을 볼 수 있어요. 그때는 <b>↩ 되돌리기</b>로 되돌린 뒤 양변에 똑같이 해 보세요.</p>
           </div>
           <div class="btn-row">
             <button type="button" class="btn btn-ghost btn-sm" id="undoBtn">↩ 되돌리기</button>
@@ -100,13 +121,13 @@
         </div>
 
         <div class="stage-box">
-          <div class="beam" aria-hidden="true"></div>
+          <div class="beam" id="beam" aria-hidden="true"></div>
           <div class="pans">
-            <div class="pan">
+            <div class="pan" id="leftPan">
               <div class="pan-head">왼쪽 접시 <span id="leftCount"></span></div>
               <div class="chips" id="leftChips"></div>
             </div>
-            <div class="pan">
+            <div class="pan" id="rightPan">
               <div class="pan-head">오른쪽 접시 <span id="rightCount"></span></div>
               <div class="chips" id="rightChips"></div>
             </div>
@@ -138,7 +159,7 @@
             <div class="stat"><small>오른쪽 값</small><b id="chkR" class="answer">—</b></div>
             <div class="stat accent"><small>판정</small><b id="chkVerdict" class="answer">—</b></div>
           </div>
-          <div class="formula answer" id="chkFormula" aria-live="polite"></div>
+          <div class="formula answer" id="chkFormula"></div>
         </div>
       </div>
     </section>
@@ -151,6 +172,7 @@
         <li>양변에 함께 있는 x 상자를 먼저 덜어내면 x가 한쪽에만 남아 풀기 쉬워집니다.</li>
         <li>양변을 <b>자기 자신과 똑같은 수</b>로 나누어야 해요. 2x = 6에서 왼쪽만 2로 나누면 등식이 깨집니다.</li>
         <li>다 풀었을 때 <b>x = (수)</b> 꼴이 되면 그 수가 방정식의 해입니다. 3번 상자에서 확인해 보세요.</li>
+        <li><b>한쪽만 바꾸면</b> 저울이 기울고 등식이 성립하지 않습니다. 틀린 조작 버튼으로 직접 확인한 뒤 <b>되돌리기</b>로 돌아와 양변에 똑같이 적용해 보세요.</li>
         <li><b>풀이·해 가리기</b>를 켜면 해 안내, 풀이 과정, x를 넣어 확인한 값과 판정이 모두 가려져 학생에게 먼저 물어볼 수 있습니다.</li>
       </ul>
     </section>
@@ -173,6 +195,7 @@
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
 <script src="../../js/mask.js?v=2"></script>
-<script src="app.js?v=1"></script>
+<script src="../../js/sfx.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

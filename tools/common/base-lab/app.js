@@ -5,6 +5,7 @@
   var decInput = document.getElementById("decInput");
   var decRange = document.getElementById("decRange");
   var decOut = document.getElementById("decOut");
+  var decMsg = document.getElementById("decMsg");
   var baseSelect = document.getElementById("baseSelect");
   var baseInput = document.getElementById("baseInput");
   var inputMsg = document.getElementById("inputMsg");
@@ -21,7 +22,13 @@
   var PLACES = [512, 256, 128, 64, 32, 16, 8, 4, 2, 1];
   var SUP = "⁰¹²³⁴⁵⁶⁷⁸⁹";
   var MSG_DEFAULT = "입력한 진법에 맞는 수를 넣으면 바로 바뀝니다. (16진법은 A~F 사용)";
+  var LS_KEY = "pickle-base-lab";
   var value = 182;
+
+  function sfx(name, opt) { if (window.ToolSFX) window.ToolSFX.play(name, opt); }
+  function saveState() {
+    try { window.localStorage.setItem(LS_KEY, String(value)); } catch (e) {}
+  }
 
   function supNum(n) {
     return String(n).split("").map(function (d) { return SUP[+d]; }).join("");
@@ -65,6 +72,7 @@
   }
 
   function update(skipEl) {
+    saveState();
     /* 입력 칸 동기화 */
     if (skipEl !== decInput) decInput.value = value;
     if (skipEl !== decRange) decRange.value = value;
@@ -128,21 +136,29 @@
     if (decInput.value === "") return;
     var n = Math.floor(Number(decInput.value));
     if (!isFinite(n)) return;
-    if (n < 0) n = 0;
-    if (n > 1023) n = 1023;
+    var clamped = false;
+    if (n < 0) { n = 0; clamped = true; }
+    if (n > 1023) { n = 1023; clamped = true; }
+    if (n !== value) sfx("tick", { pitch: 0.8 + (n / 1023) * 0.5 });
     value = n;
     setPresetPressed(null);
     update(decInput);
+    decMsg.textContent = clamped ? "0 ~ 1023 사이의 수만 다룹니다 — " + n + "으로 맞췄어요." : "";
+    decMsg.classList.toggle("err", clamped);
   });
   decInput.addEventListener("blur", function () { decInput.value = value; });
 
   decRange.addEventListener("input", function () {
-    value = parseInt(decRange.value, 10);
+    var n = parseInt(decRange.value, 10);
+    if (n !== value) sfx("tick", { pitch: 0.8 + (n / 1023) * 0.5 });
+    value = n;
     setPresetPressed(null);
     update(decRange);
+    decMsg.textContent = "";
   });
 
   baseSelect.addEventListener("change", function () {
+    sfx("click");
     baseInput.value = formatInBase(value, parseInt(baseSelect.value, 10));
     msg(MSG_DEFAULT, false);
   });
@@ -154,10 +170,12 @@
     var parsed = parseBase(raw, base);
     if (parsed === null) { msg(digitRule(base), true); return; }
     if (parsed > 1023) { msg("0 ~ 1023 사이의 수만 다룹니다. 더 작은 수를 넣어 보세요.", true); return; }
+    var changed = parsed !== value;
     value = parsed;
     setPresetPressed(null);
     update(baseInput);
     msg(raw.toUpperCase() + " (" + base + "진법) → " + value + " (10진법)", false);
+    if (changed) sfx("pop");
   });
   baseInput.addEventListener("blur", function () {
     baseInput.value = formatInBase(value, parseInt(baseSelect.value, 10));
@@ -170,7 +188,9 @@
   presets.addEventListener("click", function (e) {
     var btn = e.target.closest("button[data-v]");
     if (!btn) return;
+    sfx("pop");
     value = parseInt(btn.getAttribute("data-v"), 10);
+    decMsg.textContent = "";
     setPresetPressed(btn);
     update();
   });
@@ -179,11 +199,25 @@
     var btn = e.target.closest(".bit");
     if (!btn) return;
     var pl = parseInt(btn.getAttribute("data-place"), 10);
+    var idx = PLACES.indexOf(pl);
     if (value & pl) value -= pl; else value += pl;
+    decMsg.textContent = "";
+    sfx("pop", { pitch: 0.75 + (PLACES.length - 1 - idx) * 0.045 });
     setPresetPressed(null);
     update();
   });
 
+  try {
+    var savedV = parseInt(window.localStorage.getItem(LS_KEY), 10);
+    if (isFinite(savedV) && savedV >= 0 && savedV <= 1023) value = savedV;
+  } catch (e) {}
+  (function () {
+    var hit = null;
+    Array.prototype.forEach.call(presets.querySelectorAll("button"), function (b) {
+      if (parseInt(b.getAttribute("data-v"), 10) === value) hit = b;
+    });
+    setPresetPressed(hit);
+  })();
   buildBits();
   update();
 })();

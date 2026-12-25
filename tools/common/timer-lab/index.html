@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css?v=1">
+<link rel="stylesheet" href="../../css/tools.css?v=2">
 <style>
   .timer-stage{
     position:relative;border-radius:22px;overflow:hidden;text-align:center;
@@ -55,6 +55,12 @@
   .lap-list{margin:10px 0 0;padding:0;list-style:none;display:flex;gap:6px;flex-wrap:wrap;max-height:96px;overflow:auto}
   .lap-list li{font-size:12px;font-weight:800;color:#0d5d54;background:var(--teal-l);border:1px solid var(--teal-line);border-radius:999px;padding:3px 10px;font-variant-numeric:tabular-nums}
   .timer-note{font-size:12px;color:var(--muted);margin:8px 2px 0;line-height:1.5}
+  @media (pointer:coarse),(max-width:760px){
+    button{touch-action:manipulation}
+    .preset-row button,.seg button,.timer-actions .btn,.btn-sm{min-height:44px}
+    .control input[type="number"],.control select{min-height:44px}
+    .control input[type="range"]{height:34px}
+  }
   @media (max-width:380px){
     .preset-row{grid-template-columns:repeat(2,minmax(0,1fr))}
   }
@@ -71,6 +77,7 @@
     <nav class="top-nav" aria-label="주요 섹션">
       <a href="../../">🏠 수학도구 허브</a>
       <a class="ghost" href="../../../">🎡 수학의 모험</a>
+      <span class="sfx-slot" data-sfx-mount></span>
     </nav>
   </div>
 </header>
@@ -125,10 +132,10 @@
           <div class="control">
             <div class="control-head"><span class="clabel">알림 · 소리</span></div>
             <div class="btn-row">
-              <button type="button" class="btn btn-sound btn-sm" id="soundBtn" aria-pressed="false">🔊 소리 켜짐</button>
+              <span class="sfx-slot" data-sfx-mount></span>
               <button type="button" class="btn btn-ghost btn-sm" id="addMin" hidden>+1분</button>
             </div>
-            <p class="hint">시간이 다 되면 WebAudio 비프음이 세 번 울립니다. 소리는 언제든 음소거할 수 있습니다.</p>
+            <p class="hint">시간이 다 되면 3연음 종료음이 울리고, 마지막 5초에는 1초마다 째깍 소리가 납니다. 위 <b>🔊 효과음</b> 버튼(또는 오른쪽 위 버튼)으로 언제든 음소거할 수 있습니다.</p>
           </div>
 
           <div class="timer-actions">
@@ -187,6 +194,7 @@
 
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js?v=1"></script>
+<script src="../../js/sfx.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

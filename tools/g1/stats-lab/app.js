@@ -7,6 +7,7 @@
   var dataMsg = document.getElementById("dataMsg");
   var ex1 = document.getElementById("ex1"), ex2 = document.getElementById("ex2");
   var intervalInput = document.getElementById("intervalInput"), intOut = document.getElementById("intOut");
+  var intMsg = document.getElementById("intMsg");
   var intQuick = document.getElementById("intQuick");
   var viewSeg = document.getElementById("viewSeg");
   var maskBtn = document.getElementById("maskBtn"), resetBtn = document.getElementById("resetBtn");
@@ -19,6 +20,29 @@
   var EX2 = [68, 72, 85, 90, 95, 101, 104, 108, 110, 112, 115, 118, 120, 121, 125, 128, 130, 134, 140, 142];
 
   var S = { view: "hist", interval: 10, data: EX1.slice(), masked: false };
+  var LS_KEY = "pickle-stats-lab";
+
+  function sfx(name, opt) { if (window.ToolSFX) window.ToolSFX.play(name, opt); }
+
+  /* 교실 자료·계급의 크기·보기 화면을 기억해 다음 수업에서도 이어서 쓴다 */
+  function saveState() {
+    try {
+      window.localStorage.setItem(LS_KEY, JSON.stringify({
+        data: dataInput.value, interval: intervalInput.value, view: S.view
+      }));
+    } catch (e) {}
+  }
+  function loadState() {
+    try {
+      var o = JSON.parse(window.localStorage.getItem(LS_KEY) || "null");
+      if (!o) return false;
+      if (typeof o.data === "string" && o.data.trim() !== "") dataInput.value = o.data;
+      var iv = parseInt(o.interval, 10);
+      if (isFinite(iv) && iv >= 1 && iv <= 100) intervalInput.value = String(iv);
+      if (o.view === "leaf" || o.view === "table" || o.view === "hist" || o.view === "poly" || o.view === "rel") S.view = o.view;
+      return true;
+    } catch (e) { return false; }
+  }
 
   function fmt(n, d) {
     var p = Math.pow(10, d == null ? 1 : d);
@@ -212,12 +236,16 @@
   function update() {
     var parsed = parseData();
     S.data = parsed.nums;
-    var interval = Math.max(1, Math.min(100, Math.round(parseInt(intervalInput.value, 10) || 10)));
+    var rawInt = parseInt(intervalInput.value, 10);
+    var interval = Math.max(1, Math.min(100, Math.round(isFinite(rawInt) ? rawInt : 10)));
+    var intClamped = intervalInput.value !== "" && isFinite(rawInt) && rawInt !== interval;
     S.interval = interval;
     intervalInput.value = interval;
     intOut.textContent = String(interval);
+    if (intMsg) intMsg.textContent = intClamped ? "계급의 크기는 1~100 사이 정수로 맞췄어요 — " + interval + "으로 계산합니다." : "";
     dataOut.textContent = S.data.length + "개";
     dataMsg.textContent = parsed.bad ? "숫자가 아닌 항목 " + parsed.bad + "개는 건너뛰었습니다." : "";
+    saveState();
 
     Array.prototype.forEach.call(intQuick.querySelectorAll("button"), function (b) {
       b.setAttribute("aria-pressed", parseInt(b.getAttribute("data-int"), 10) === interval ? "true" : "false");
@@ -285,29 +313,34 @@
 
   dataInput.addEventListener("input", update);
   intervalInput.addEventListener("input", update);
-  intervalInput.addEventListener("change", update);
+  intervalInput.addEventListener("change", function () { sfx("tick"); });
   intQuick.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-int]");
     if (!b) return;
+    sfx("pop");
     intervalInput.value = b.getAttribute("data-int");
     update();
   });
   viewSeg.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-view]");
     if (!b) return;
+    sfx("click");
     S.view = b.getAttribute("data-view");
     update();
   });
   ex1.addEventListener("click", function () {
+    sfx("pop");
     dataInput.value = EX1.join(", ");
     update();
   });
   ex2.addEventListener("click", function () {
+    sfx("pop");
     dataInput.value = EX2.join(", ");
     intervalInput.value = "20";
     update();
   });
   maskBtn.addEventListener("click", function () {
+    sfx("click");
     S.masked = !S.masked;
     maskBtn.setAttribute("aria-pressed", S.masked ? "true" : "false");
     maskBtn.textContent = S.masked ? "👁 도수 값 보이기" : "🙈 도수 값 가리기";
@@ -315,6 +348,7 @@
     update();
   });
   resetBtn.addEventListener("click", function () {
+    sfx("click");
     S.view = "hist"; S.interval = 10; S.masked = false;
     dataInput.value = EX1.join(", ");
     intervalInput.value = "10";
@@ -325,5 +359,6 @@
   });
 
   dataInput.value = EX1.join(", ");
+  loadState();
   update();
 })();

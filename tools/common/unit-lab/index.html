@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css?v=1">
+<link rel="stylesheet" href="../../css/tools.css?v=2">
 <style>
   .unit-input-row{display:flex;gap:8px;align-items:stretch}
   .unit-input-row input{flex:1 1 110px;min-width:0}
@@ -20,6 +20,10 @@
   table.data td.how{font-weight:800;color:#0b8a7a;font-size:12px}
   table.data td.unitcell{font-weight:800;color:#33495e}
   .unit-sym{font-size:11px;color:var(--muted);display:block;font-weight:600}
+  @media (pointer:coarse),(max-width:760px){
+    button{touch-action:manipulation}
+    .seg button,.btn,.unit-input-row select,.unit-input-row input{min-height:44px}
+  }
 </style>
 </head>
 <body data-tool="unit-lab">
@@ -33,6 +37,7 @@
     <nav class="top-nav" aria-label="주요 섹션">
       <a href="../../">🏠 수학도구 허브</a>
       <a class="ghost" href="../../../">🎡 수학의 모험</a>
+      <span class="sfx-slot" data-sfx-mount></span>
     </nav>
   </div>
 </header>
@@ -85,7 +90,7 @@
         </div>
 
         <div class="stage-box">
-          <div class="formula" id="mainFormula" aria-live="polite">3.5 km = 3,500 m</div>
+          <div class="formula" id="mainFormula">3.5 km = 3,500 m</div>
           <div class="table-wrap" style="margin-top:12px">
             <table class="data" id="unitTable">
               <thead><tr><th class="left">단위</th><th class="num" style="text-align:right">같은 양</th><th>바꾸는 방법</th></tr></thead>
@@ -125,6 +130,7 @@
 
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/sfx.js?v=1"></script>
+<script src="app.js?v=1"></script>
 </body>
 </html>

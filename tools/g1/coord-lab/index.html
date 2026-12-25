@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css?v=1">
+<link rel="stylesheet" href="../../css/tools.css?v=2">
 <style>
   .plane-svg{background:linear-gradient(180deg,#fbfeff,#f2f9ff);touch-action:manipulation;cursor:crosshair;display:block;width:100%;height:auto}
   .plane-svg text{font-family:"Noto Sans KR",system-ui,sans-serif;font-weight:800;user-select:none}
@@ -33,6 +33,11 @@
   .pt-legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px}
   .coord-note{font-size:11.5px;color:var(--muted);margin:7px 2px 0;line-height:1.5}
   .coord-table td.blank{color:var(--muted);font-weight:700}
+  @media (pointer:coarse),(max-width:760px){
+    button{touch-action:manipulation}
+    .seg button,.btn,.control select{min-height:44px}
+    .control input[type="range"]{height:34px}
+  }
   @media (max-width:860px){
     .coord-scroll{margin-top:10px}
   }
@@ -49,6 +54,7 @@
     <nav class="top-nav" aria-label="주요 섹션">
       <a href="../../">🏠 수학도구 허브</a>
       <a class="ghost" href="../../../">🎡 수학의 모험</a>
+      <span class="sfx-slot" data-sfx-mount></span>
     </nav>
   </div>
 </header>
@@ -145,7 +151,7 @@
             <table class="coord-table" id="valueTable"></table>
           </div>
 
-          <div class="formula" id="formula" aria-live="polite"></div>
+          <div class="formula" id="formula"></div>
         </div>
       </div>
     </section>
@@ -180,6 +186,7 @@
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
 <script src="../../js/mask.js?v=2"></script>
-<script src="app.js?v=1"></script>
+<script src="../../js/sfx.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

@@ -10,7 +10,14 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css?v=1">
+<link rel="stylesheet" href="../../css/tools.css?v=2">
+<style>
+  @media (pointer:coarse),(max-width:760px){
+    button{touch-action:manipulation}
+    .seg button,.btn,.control select{min-height:44px}
+    .control input[type="range"]{height:34px}
+  }
+</style>
 </head>
 <body data-tool="graph-lab">
 
@@ -23,6 +30,7 @@
     <nav class="top-nav" aria-label="주요 섹션">
       <a href="../../">🏠 수학도구 허브</a>
       <a class="ghost" href="../../../">🎡 수학의 모험</a>
+      <span class="sfx-slot" data-sfx-mount></span>
     </nav>
   </div>
 </header>
@@ -72,7 +80,7 @@
             <canvas id="graphCanvas" width="640" height="440" role="img" aria-label="함수 y = ax + b의 그래프가 그려진 좌표평면. 선을 누르면 함수값을 읽습니다."></canvas>
           </div>
           <p class="stage-note">격자나 곡선 위를 누르거나 끌면 세로 안내선과 함께 x, f(x) 값을 읽어 줍니다.</p>
-          <div class="formula" id="formula" aria-live="polite">y = x + 2</div>
+          <div class="formula" id="formula">y = x + 2</div>
           <div class="readout">
             <div class="stat accent"><small>읽고 있는 x</small><b id="traceX">2</b></div>
             <div class="stat accent"><small>함수값 f(x)</small><b id="traceY">4</b></div>
@@ -113,6 +121,7 @@
 
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js?v=1"></script>
+<script src="../../js/sfx.js?v=1"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

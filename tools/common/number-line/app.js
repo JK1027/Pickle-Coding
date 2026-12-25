@@ -12,6 +12,23 @@
   var PAD = 70, USABLE = 860, Y = 140, MIN = -10, MAX = 10;
   var A = -3, B = 5;
   var active = null;
+  var LS_KEY = "pickle-number-line";
+
+  function sfx(name, opt) { if (window.ToolSFX) window.ToolSFX.play(name, opt); }
+
+  function saveState() {
+    try { window.localStorage.setItem(LS_KEY, JSON.stringify({ a: A, b: B })); } catch (e) {}
+  }
+  function loadState() {
+    try {
+      var o = JSON.parse(window.localStorage.getItem(LS_KEY) || "null");
+      if (!o) return;
+      var a = parseFloat(o.a), b = parseFloat(o.b);
+      if (isFinite(a) && a >= MIN && a <= MAX) A = Math.round(a * 2) / 2;
+      if (isFinite(b) && b >= MIN && b <= MAX) B = Math.round(b * 2) / 2;
+    } catch (e) {}
+  }
+  function pitchOf(v) { return 0.8 + ((v - MIN) / (MAX - MIN)) * 0.45; }
 
   function fmt(n) {
     var r = Math.round(n * 10) / 10;
@@ -67,7 +84,7 @@
     /* A 마커 (위) */
     parts.push('<g class="handle" data-handle="A">' +
       '<line x1="' + xA + '" y1="' + Y + '" x2="' + xA + '" y2="113" stroke="#0b8a7a" stroke-width="3.4" stroke-dasharray="6 6"/>' +
-      '<circle cx="' + xA + '" cy="82" r="46" fill="transparent"/>' +
+      '<circle cx="' + xA + '" cy="82" r="66" fill="transparent"/>' +
       '<circle class="hdot" cx="' + xA + '" cy="82" fill="#0b8a7a" stroke="#ffffff" stroke-width="5"/>' +
       '<text class="hlabel" x="' + xA + '" y="90" text-anchor="middle">A</text>' +
       '<text class="val-label" x="' + clampX(xA) + '" y="40" text-anchor="middle" fill="#0b6b60">A = ' + fmt(A) + '</text>' +
@@ -76,7 +93,7 @@
     /* B 마커 (아래) */
     parts.push('<g class="handle" data-handle="B">' +
       '<line x1="' + xB + '" y1="' + Y + '" x2="' + xB + '" y2="226" stroke="#f0801a" stroke-width="3.4" stroke-dasharray="6 6"/>' +
-      '<circle cx="' + xB + '" cy="256" r="46" fill="transparent"/>' +
+      '<circle cx="' + xB + '" cy="256" r="66" fill="transparent"/>' +
       '<circle class="hdot" cx="' + xB + '" cy="256" fill="#f0801a" stroke="#ffffff" stroke-width="5"/>' +
       '<text class="hlabel" x="' + xB + '" y="264" text-anchor="middle">B</text>' +
       '<text class="val-label" x="' + clampX(xB) + '" y="310" text-anchor="middle" fill="#b45309">B = ' + fmt(B) + '</text>' +
@@ -113,14 +130,24 @@
     });
   }
 
-  aRange.addEventListener("input", function () { A = parseFloat(aRange.value); setPresetPressed(null); update(); });
-  bRange.addEventListener("input", function () { B = parseFloat(bRange.value); setPresetPressed(null); update(); });
+  aRange.addEventListener("input", function () {
+    var v = parseFloat(aRange.value);
+    if (v !== A) { sfx("tick", { pitch: pitchOf(v) }); saveState(); }
+    A = v; setPresetPressed(null); update();
+  });
+  bRange.addEventListener("input", function () {
+    var v = parseFloat(bRange.value);
+    if (v !== B) { sfx("tick", { pitch: pitchOf(v) }); saveState(); }
+    B = v; setPresetPressed(null); update();
+  });
   presets.addEventListener("click", function (e) {
     var btn = e.target.closest("button[data-a]");
     if (!btn) return;
+    sfx("pop");
     A = parseFloat(btn.getAttribute("data-a"));
     B = parseFloat(btn.getAttribute("data-b"));
     setPresetPressed(btn);
+    saveState();
     update();
   });
 
@@ -140,19 +167,24 @@
     if (svg.setPointerCapture) { try { svg.setPointerCapture(e.pointerId); } catch (err) {} }
     e.preventDefault();
     if (active === "A") { A = v; } else { B = v; }
+    sfx("tick", { pitch: pitchOf(v) });
     setPresetPressed(null);
     update();
   });
   svg.addEventListener("pointermove", function (e) {
     if (!active) return;
     var v = valueFromEvent(e);
+    if (active === "A" && v === A) return;
+    if (active === "B" && v === B) return;
     if (active === "A") A = v; else B = v;
+    sfx("tick", { pitch: pitchOf(v) });
     update();
   });
-  function endDrag() { active = null; }
+  function endDrag() { active = null; saveState(); }
   svg.addEventListener("pointerup", endDrag);
   svg.addEventListener("pointercancel", endDrag);
   window.addEventListener("resize", function () { render(); });
 
+  loadState();
   update();
 })();

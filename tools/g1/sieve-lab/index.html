@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css?v=1">
+<link rel="stylesheet" href="../../css/tools.css?v=2">
 <style>
   .sieve{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
   .sieve button{
@@ -32,6 +32,10 @@
   .cell-info{font-size:12.5px;color:#33576a;margin-top:9px;padding:8px 11px;background:#f4fbfa;border:1px dashed #bfe4dc;border-radius:12px;min-height:38px;line-height:1.55}
   .cell-info b{color:#0b6b60}
   .num-pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media (pointer:coarse),(max-width:760px){
+    button{touch-action:manipulation}
+    .btn,.seg button,.control input[type="number"],.control select{min-height:44px}
+  }
   @media (max-width:620px){
     .sieve{gap:3px}
     .sieve button{border-radius:7px}
@@ -49,6 +53,7 @@
     <nav class="top-nav" aria-label="주요 섹션">
       <a href="../../">🏠 수학도구 허브</a>
       <a class="ghost" href="../../../">🎡 수학의 모험</a>
+      <span class="sfx-slot" data-sfx-mount></span>
     </nav>
   </div>
 </header>
@@ -132,7 +137,7 @@
         </div>
         <div class="stage-box">
           <div class="ladder mask-hide" id="pfLadder" aria-label="소인수분해 나눗셈 과정"></div>
-          <div class="formula answer" id="pfResult" aria-live="polite">360 = 2³ × 3² × 5</div>
+          <div class="formula answer" id="pfResult">360 = 2³ × 3² × 5</div>
           <div class="formula mini answer" id="pfDivisors">약수의 개수: (3+1) × (2+1) × (1+1) = 24개</div>
           <div class="msg-line answer" id="pfMsg" aria-live="polite"></div>
         </div>
@@ -175,8 +180,8 @@
             <div class="stat accent"><small>최대공약수 GCD</small><b id="glGcd" class="answer">12</b></div>
             <div class="stat good"><small>최소공배수 LCM</small><b id="glLcm" class="answer">72</b></div>
           </div>
-          <div class="formula answer" id="glFormula" aria-live="polite"></div>
-          <div class="msg-line answer" id="glMsg" aria-live="polite"></div>
+          <div class="formula answer" id="glFormula"></div>
+          <div class="msg-line answer" id="glMsg"></div>
         </div>
       </div>
     </section>
@@ -212,6 +217,7 @@
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
 <script src="../../js/mask.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="../../js/sfx.js?v=1"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

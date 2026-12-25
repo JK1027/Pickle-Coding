@@ -26,6 +26,9 @@
 
   var S = { mode: "addsub", a: 3, b: 5, op: "+", masked: false };
 
+  function sfx(name, opt) { if (window.ToolSFX) window.ToolSFX.play(name, opt); }
+  function tickPitch(v) { return 0.8 + ((v + 10) / 20) * 0.45; }
+
   function fmtSigned(n) { return n > 0 ? "+" + n : (n < 0 ? "−" + Math.abs(n) : "0"); }
   function fmtNum(n) { return n < 0 ? "−" + Math.abs(n) : String(n); }
   function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
@@ -288,17 +291,31 @@
   modeSeg.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-mode]");
     if (!b) return;
+    sfx("click");
     S.mode = b.getAttribute("data-mode");
     if (S.mode === "addsub" && S.a === 0 && S.b === 0) S.b = 5;
     update();
   });
 
-  aRange.addEventListener("input", function () { S.a = parseInt(aRange.value, 10); update(); });
-  aRange2.addEventListener("input", function () { S.a = parseInt(aRange2.value, 10); update(); });
-  bRange.addEventListener("input", function () { S.b = parseInt(bRange.value, 10); update(); });
+  aRange.addEventListener("input", function () {
+    var v = parseInt(aRange.value, 10);
+    if (v !== S.a) sfx("tick", { pitch: tickPitch(v) });
+    S.a = v; update();
+  });
+  aRange2.addEventListener("input", function () {
+    var v = parseInt(aRange2.value, 10);
+    if (v !== S.a) sfx("tick", { pitch: tickPitch(v) });
+    S.a = v; update();
+  });
+  bRange.addEventListener("input", function () {
+    var v = parseInt(bRange.value, 10);
+    if (v !== S.b) sfx("tick", { pitch: tickPitch(v) });
+    S.b = v; update();
+  });
   opSeg.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-op]");
     if (!b) return;
+    sfx("click");
     S.op = b.getAttribute("data-op");
     update();
   });
@@ -306,6 +323,7 @@
   exSeg.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-ex]");
     if (!b) return;
+    sfx("pop");
     var ex = b.getAttribute("data-ex");
     if (ex === "add") { S.mode = "addsub"; S.a = 3; S.b = -5; S.op = "+"; }
     else if (ex === "sub") { S.mode = "addsub"; S.a = -2; S.b = -6; S.op = "-"; }
@@ -319,6 +337,7 @@
   });
 
   maskBtn.addEventListener("click", function () {
+    sfx("click");
     S.masked = !S.masked;
     maskBtn.setAttribute("aria-pressed", S.masked ? "true" : "false");
     maskBtn.textContent = S.masked ? "👁 식·결과 보이기" : "🙈 식·결과 가리기";
@@ -326,6 +345,7 @@
   });
 
   resetBtn.addEventListener("click", function () {
+    sfx("click");
     S.mode = "addsub"; S.a = 3; S.b = 5; S.op = "+"; S.masked = false;
     maskBtn.setAttribute("aria-pressed", "false");
     maskBtn.textContent = "🙈 식·결과 가리기";

@@ -22,6 +22,8 @@
   var S = { shape: "cylinder", n: 4, a: 4, r: 3, h: 6, masked: false, rotating: false, phi: 0 };
   var rafId = null;
 
+  function sfx(name, opt) { if (window.ToolSFX) window.ToolSFX.play(name, opt); }
+
   function rad(d) { return d * Math.PI / 180; }
   function f1(x) { return Math.round(x * 10) / 10; }
   function fmtNum(n) { if (Object.is(n, -0)) n = 0; return n < 0 ? "−" + Math.abs(n) : String(n); }
@@ -411,18 +413,20 @@
     if (!b) return;
     var sh = b.getAttribute("data-shape");
     if (sh === S.shape) return;
+    sfx("click");
     S.shape = sh;
     S.rotating = false;
     renderAll();
   });
 
-  baseN.addEventListener("input", function () { S.n = parseInt(baseN.value, 10); renderAll(); });
-  sideA.addEventListener("input", function () { S.a = parseFloat(sideA.value); renderAll(); });
-  radiusR.addEventListener("input", function () { S.r = parseFloat(radiusR.value); renderAll(); });
-  heightH.addEventListener("input", function () { S.h = parseFloat(heightH.value); renderAll(); });
+  baseN.addEventListener("input", function () { var v = parseInt(baseN.value, 10); if (v !== S.n) sfx("tick", { pitch: 0.8 + (v - 3) * 0.06 }); S.n = v; renderAll(); });
+  sideA.addEventListener("input", function () { var v = parseFloat(sideA.value); if (v !== S.a) sfx("tick", { pitch: 0.8 + (v - 1) / 9 * 0.4 }); S.a = v; renderAll(); });
+  radiusR.addEventListener("input", function () { var v = parseFloat(radiusR.value); if (v !== S.r) sfx("tick", { pitch: 0.8 + (v - 1) / 7 * 0.4 }); S.r = v; renderAll(); });
+  heightH.addEventListener("input", function () { var v = parseFloat(heightH.value); if (v !== S.h) sfx("tick", { pitch: 0.8 + (v - 1) / 11 * 0.4 }); S.h = v; renderAll(); });
 
   rotBtn.addEventListener("click", function () {
     if (S.shape === "prism" || S.shape === "pyramid") return;
+    sfx(S.rotating ? "click" : "pop");
     S.rotating = !S.rotating;
     rotBtn.setAttribute("aria-pressed", S.rotating ? "true" : "false");
     rotBtn.textContent = S.rotating ? "⏸ 회전 멈춤" : "▶ 회전 재생";
@@ -434,6 +438,7 @@
   exSeg.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-ex]");
     if (!b) return;
+    sfx("pop");
     var ex = b.getAttribute("data-ex");
     S.rotating = false;
     if (ex === "cyl") { S.shape = "cylinder"; S.r = 3; S.h = 5; }
@@ -445,6 +450,7 @@
   });
 
   maskBtn.addEventListener("click", function () {
+    sfx("click");
     S.masked = !S.masked;
     maskBtn.setAttribute("aria-pressed", S.masked ? "true" : "false");
     maskBtn.textContent = S.masked ? "👁 공식·값 보이기" : "🙈 공식·값 가리기";
@@ -452,6 +458,7 @@
   });
 
   resetBtn.addEventListener("click", function () {
+    sfx("click");
     S.shape = "cylinder"; S.n = 4; S.a = 4; S.r = 3; S.h = 6;
     S.rotating = false; S.phi = 0; S.masked = false;
     maskBtn.setAttribute("aria-pressed", "false");

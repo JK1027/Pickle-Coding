@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css?v=1">
+<link rel="stylesheet" href="../../css/tools.css?v=2">
 <style>
   .ang-svg{background:linear-gradient(180deg,#f8fffd,#eef7ff);cursor:pointer;touch-action:none}
   .ang-svg text{font-family:"Noto Sans KR",system-ui,sans-serif;font-weight:800;user-select:none}
@@ -22,6 +22,11 @@
   /* 가리기 중에는 빠른 각도 버튼의 선택 표시도 숨긴다(어떤 각도인지 추론 방지) */
   body.masked #snapSeg button[aria-pressed="true"]{
     background:#fff;color:var(--ink-2);border-color:#d6e5ee;box-shadow:none;
+  }
+  @media (pointer:coarse),(max-width:760px){
+    button{touch-action:manipulation}
+    .seg button,.btn{min-height:44px}
+    .control input[type="range"]{height:34px}
   }
 </style>
 </head>
@@ -36,6 +41,7 @@
     <nav class="top-nav" aria-label="주요 섹션">
       <a href="../../">🏠 수학도구 허브</a>
       <a class="ghost" href="../../../">🎡 수학의 모험</a>
+      <span class="sfx-slot" data-sfx-mount></span>
     </nav>
   </div>
 </header>
@@ -102,7 +108,7 @@
             <div class="stat"><small id="lb3">여각 (90° − θ)</small><b id="st3" class="answer">30°</b></div>
             <div class="stat"><small id="lb4">보각 (180° − θ)</small><b id="st4" class="answer">120°</b></div>
           </div>
-          <div class="formula answer" id="angleFormula" aria-live="polite"></div>
+          <div class="formula answer" id="angleFormula"></div>
         </div>
       </div>
     </section>
@@ -137,6 +143,7 @@
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
 <script src="../../js/mask.js?v=2"></script>
-<script src="app.js?v=3"></script>
+<script src="../../js/sfx.js?v=1"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

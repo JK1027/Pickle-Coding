@@ -25,6 +25,8 @@
   var LETTERS = "ABCDEFGHIJKL";
   var S = { mode: "polygon", n: 5, diag: "one", r: 6, th: 90, masked: false };
 
+  function sfx(name, opt) { if (window.ToolSFX) window.ToolSFX.play(name, opt); }
+
   function rad(d) { return d * Math.PI / 180; }
   function f1(v) { return Math.round(v * 10) / 10; }
   function fmtNum(n) { return n < 0 ? "−" + Math.abs(n) : String(n); }
@@ -262,37 +264,54 @@
   modeSeg.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-mode]");
     if (!b) return;
+    sfx("click");
     S.mode = b.getAttribute("data-mode");
     update();
   });
 
-  nRange.addEventListener("input", function () { S.n = parseInt(nRange.value, 10); update(); });
+  nRange.addEventListener("input", function () {
+    var v = parseInt(nRange.value, 10);
+    if (v !== S.n) sfx("tick", { pitch: 0.8 + ((v - 3) / 9) * 0.45 });
+    S.n = v; update();
+  });
   nQuick.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-n]");
     if (!b) return;
+    sfx("pop");
     S.n = parseInt(b.getAttribute("data-n"), 10);
     update();
   });
   diagSeg.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-diag]");
     if (!b) return;
+    sfx("click");
     S.diag = b.getAttribute("data-diag");
     update();
   });
   polyEx.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-n]");
     if (!b) return;
+    sfx("pop");
     S.mode = "polygon";
     S.n = parseInt(b.getAttribute("data-n"), 10);
     S.diag = b.getAttribute("data-diag") || "one";
     update();
   });
 
-  rRange.addEventListener("input", function () { S.r = parseFloat(rRange.value); update(); });
-  thRange.addEventListener("input", function () { S.th = parseInt(thRange.value, 10); update(); });
+  rRange.addEventListener("input", function () {
+    var v = parseFloat(rRange.value);
+    if (v !== S.r) sfx("tick", { pitch: 0.8 + ((v - 1) / 9) * 0.45 });
+    S.r = v; update();
+  });
+  thRange.addEventListener("input", function () {
+    var v = parseInt(thRange.value, 10);
+    if (v !== S.th) sfx("tick", { pitch: 0.8 + ((v - 10) / 350) * 0.45 });
+    S.th = v; update();
+  });
   sectorEx.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-r]");
     if (!b) return;
+    sfx("pop");
     S.mode = "sector";
     S.r = parseFloat(b.getAttribute("data-r"));
     S.th = parseInt(b.getAttribute("data-th"), 10);
@@ -300,6 +319,7 @@
   });
 
   maskBtn.addEventListener("click", function () {
+    sfx("click");
     S.masked = !S.masked;
     maskBtn.setAttribute("aria-pressed", S.masked ? "true" : "false");
     maskBtn.textContent = S.masked ? "👁 식·값 보이기" : "🙈 식·값 가리기";
@@ -307,6 +327,7 @@
   });
 
   resetBtn.addEventListener("click", function () {
+    sfx("click");
     S.mode = "polygon"; S.n = 5; S.diag = "one"; S.r = 6; S.th = 90; S.masked = false;
     maskBtn.setAttribute("aria-pressed", "false");
     maskBtn.textContent = "🙈 식·값 가리기";

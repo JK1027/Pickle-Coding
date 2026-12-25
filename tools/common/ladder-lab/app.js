@@ -59,6 +59,29 @@
   var matchCount = document.getElementById("matchCount");
 
   var reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var LS_KEY = "pickle-ladder-lab";
+
+  function sfx(name, opt) { if (window.ToolSFX) window.ToolSFX.play(name, opt); }
+
+  /* 위·아래 이름 목록을 기억해 다음 수업에서도 그대로 쓴다(사다리 가로줄은 매번 새로) */
+  function saveState() {
+    try { window.localStorage.setItem(LS_KEY, JSON.stringify({ top: S.top, bottom: S.bottom })); } catch (e) {}
+  }
+  function loadState() {
+    try {
+      var o = JSON.parse(window.localStorage.getItem(LS_KEY) || "null");
+      if (!o || !isFinite(o.top && o.top.length) || !isFinite(o.bottom && o.bottom.length)) return;
+      var n = clamp(o.top.length, MIN_N, MAX_N);
+      if (!o.top || !o.bottom || o.top.length < MIN_N || o.bottom.length < MIN_N) return;
+      if (o.top.length !== o.bottom.length) n = Math.min(o.top.length, o.bottom.length);
+      var top = [], bottom = [];
+      for (var i = 0; i < n; i++) {
+        top.push(String(o.top[i] == null ? "" : o.top[i]).slice(0, 40) || (i + 1) + "번");
+        bottom.push(String(o.bottom[i] == null ? "" : o.bottom[i]).slice(0, 40) || DEFAULT_ROLE[i] || ("결과 " + (i + 1)));
+      }
+      S.n = n; S.top = top; S.bottom = bottom;
+    } catch (e) {}
+  }
 
   /* ── 상태 ─────────────────────────────────────────────── */
   var S = {
@@ -351,6 +374,7 @@
       var pb = countPresets.children[k];
       pb.setAttribute("aria-pressed", parseInt(pb.getAttribute("data-n"), 10) === n ? "true" : "false");
     }
+    saveState();
   }
 
   /* ── 추적 기록 비우기 ─────────────────────────────────── */
@@ -383,6 +407,22 @@
     return d;
   }
 
+  /* 경로 점들을 지날 때(=가로줄을 지날 때)마다 스텝 틱음을 내도록 각 점의 누적 진행률(0~1)을 구한다 */
+  function cumFractions(pts) {
+    var cum = [0], total = 0;
+    for (var i = 1; i < pts.length; i++) {
+      total += Math.sqrt(Math.pow(pts[i][0] - pts[i - 1][0], 2) + Math.pow(pts[i][1] - pts[i - 1][1], 2));
+      cum.push(total);
+    }
+    if (total <= 0) total = 1;
+    return cum.map(function (v) { return v / total; });
+  }
+  function passedCount(cum, p) {
+    var c = 0;
+    for (var i = 1; i < cum.length; i++) if (cum[i] <= p + 1e-6) c++;
+    return c;
+  }
+
   function svgEl(name, attrs) {
     var el = document.createElementNS(SVGNS, name);
     if (attrs) Object.keys(attrs).forEach(function (key) { el.setAttribute(key, attrs[key]); });
@@ -411,7 +451,7 @@
     lineEl.style.strokeDasharray = len + " " + len;
     caseEl.style.strokeDasharray = len + " " + len;
 
-    var t = { i: i, g: g, caseEl: caseEl, lineEl: lineEl, head: head, len: len, end: route.end, color: color };
+    var t = { i: i, g: g, caseEl: caseEl, lineEl: lineEl, head: head, len: len, end: route.end, color: color, cum: cumFractions(route.pts), hit: 0 };
     drawTrace(t, 0);
     return t;
   }
@@ -447,6 +487,7 @@
     paint();
     pulseChip(t.i);
     if (!fromAll) {
+      sfx("win");
       var topName = S.top[t.i] || (t.i + 1) + "번";
       var botName = S.bottom[t.end] || "";
       setStatus("“" + topName + "” 경로 추적 완료 → “" + botName + "”" +
@@ -475,6 +516,12 @@
       if (t0 == null) t0 = ts;
       var p = Math.min(1, (ts - t0) / dur);
       drawTrace(t, p);
+      /* 가로줄을 지날 때마다 낮은 음에서 조금씩 올라가는 스텝 틱 */
+      var pc = passedCount(t.cum, p);
+      while (t.hit < pc) {
+        t.hit++;
+        sfx("step", { pitch: 0.82 + (t.hit % 7) * 0.055 });
+      }
       if (p < 1) { requestAnimationFrame(frame); return; }
       S.busy = false;
       finishTrace(t, false);
@@ -488,6 +535,7 @@
     for (var i = 0; i < S.n; i++) if (!has(S.revealed, i)) pending.push(i);
     if (!pending.length) {
       setStatus("이미 " + S.n + "명 모두 공개됐어요. 다시 그리기로 새 사다리를 만들 수 있어요.", false);
+      sfx("tick");
       return;
     }
 
@@ -497,11 +545,13 @@
       jobs.forEach(function (t) { drawTrace(t, 1); S.revealed[t.i] = t.end; });
       paint();
       setStatus("전체 결과를 공개했어요 — " + S.n + "쌍 모두 매칭!", false);
+      sfx("chime");
       return;
     }
 
     S.busy = true;
     paint();
+    sfx("roll");
     var token = S.token;
     var t0 = null;
     var stagger = 75, dur = 620;
@@ -520,6 +570,7 @@
       S.busy = false;
       paint();
       jobs.forEach(function (t) { pulseChip(t.i); });
+      sfx("chime");
       setStatus("전체 결과를 공개했어요 — " + S.n + "쌍 모두 매칭!", false);
     }
     requestAnimationFrame(frame);
@@ -543,10 +594,12 @@
     var row = S.rows[r];
     if (!row[g] && ((g > 0 && row[g - 1]) || (g < row.length - 1 && row[g + 1]))) {
       setStatus("같은 줄에 이웃한 가로줄 옆에는 놓을 수 없어요. 세로줄 하나에 두 가로줄이 겹치기 때문이에요.", true);
+      sfx("wrong");
       return;
     }
     var had = has(S.revealed, 0) || Object.keys(S.revealed).length > 0 || traceSvg.firstChild;
     if (row[g]) row[g] = false; else row[g] = true;
+    sfx("pop");
     clearReveals();
     buildBase();
     paint();
@@ -701,11 +754,12 @@
   countPresets.addEventListener("click", function (e) {
     var b = e.target.closest ? e.target.closest("button[data-n]") : null;
     if (!b) return;
+    sfx("click");
     applyCount(b.getAttribute("data-n"));
   });
   countInput.addEventListener("change", function () { applyCount(countInput.value); });
-  cntMinus.addEventListener("click", function () { applyCount(S.n - 1); });
-  cntPlus.addEventListener("click", function () { applyCount(S.n + 1); });
+  cntMinus.addEventListener("click", function () { sfx("click"); applyCount(S.n - 1); });
+  cntPlus.addEventListener("click", function () { sfx("click"); applyCount(S.n + 1); });
 
   topNames.addEventListener("input", function () { onNamesInput("top"); });
   bottomNames.addEventListener("input", function () { onNamesInput("bottom"); });
@@ -715,15 +769,18 @@
   topPresets.addEventListener("click", function (e) {
     var b = e.target.closest ? e.target.closest("button[data-top-preset]") : null;
     if (!b) return;
+    sfx("pop");
     applyTopPreset(b.getAttribute("data-top-preset"));
   });
   bottomPresets.addEventListener("click", function (e) {
     var b = e.target.closest ? e.target.closest("button[data-bottom-preset]") : null;
     if (!b) return;
+    sfx("pop");
     applyBottomPreset(b.getAttribute("data-bottom-preset"));
   });
 
   redrawBtn.addEventListener("click", function () {
+    sfx("roll");
     var had = Object.keys(S.revealed).length > 0 || !!traceSvg.firstChild;
     clearReveals();
     S.rows = generateRows(S.n);
@@ -736,6 +793,7 @@
   revealAllBtn.addEventListener("click", function () { revealAll(); });
 
   blindBtn.addEventListener("click", function () {
+    sfx("click");
     var wasEditing = S.editing;
     setBlind(!S.blind);
     if (S.blind) {
@@ -747,6 +805,7 @@
   });
 
   editBtn.addEventListener("click", function () {
+    sfx("click");
     var wasBlind = S.blind;
     setEditing(!S.editing);
     if (S.editing) {
@@ -760,8 +819,10 @@
   clearBtn.addEventListener("click", function () {
     if (!Object.keys(S.revealed).length && !traceSvg.firstChild) {
       setStatus("지울 추적 기록이 없어요.", false);
+      sfx("tick");
       return;
     }
+    sfx("click");
     clearReveals();
     paint();
     setStatus("추적 기록과 결과를 지웠어요. 같은 사다리로 다시 추적할 수 있어요.", false);
@@ -783,6 +844,7 @@
     if (!S.editing) return;
     if (S.blind) {
       setStatus("가림막이 켜져 있는 동안에는 가로줄을 편집할 수 없어요. 가림막을 먼저 꺼 주세요.", true);
+      sfx("wrong");
       return;
     }
     var hit = e.target.closest ? e.target.closest(".rung-hit") : null;
@@ -796,6 +858,7 @@
     S.top.push((initI + 1) + "번");
     S.bottom.push(DEFAULT_ROLE[initI]);
   }
+  loadState();
   S.rows = generateRows(S.n);
   writeTextareas();
   buildChips();

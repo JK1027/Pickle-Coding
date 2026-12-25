@@ -122,6 +122,28 @@
   var fam = FAMILIES[famKey];
   var params = {};
   var traceX = 2;
+  var LS_KEY = "pickle-graph-lab";
+
+  function sfx(name, opt) { if (window.ToolSFX) window.ToolSFX.play(name, opt); }
+
+  /* 마지막으로 보던 함수 종류와 계수를 기억한다 */
+  function saveState() {
+    try { window.localStorage.setItem(LS_KEY, JSON.stringify({ family: famKey, params: params })); } catch (e) {}
+  }
+  function loadState() {
+    try {
+      var o = JSON.parse(window.localStorage.getItem(LS_KEY) || "null");
+      if (!o) return;
+      if (FAMILIES[o.family]) { famKey = o.family; fam = FAMILIES[famKey]; }
+      resetParams();
+      if (o.params) {
+        fam.params.forEach(function (p) {
+          var v = parseFloat(o.params[p.key]);
+          if (isFinite(v) && v >= p.min && v <= p.max) params[p.key] = v;
+        });
+      }
+    } catch (e) {}
+  }
 
   var W = 0, H = 0, DPR = 1, unit = 20, xHalf = 10;
   function X(x) { return W / 2 + x * unit; }
@@ -146,6 +168,14 @@
         params[k] = parseFloat(inp.value);
         document.getElementById("v-" + k).textContent = fmt(params[k]);
         update();
+      });
+      /* 슬라이더를 놓을 때 한 번만 부드러운 틱 (끄는 동안은 조용히) */
+      inp.addEventListener("change", function () {
+        var p = null;
+        fam.params.forEach(function (q) { if (q.key === inp.getAttribute("data-key")) p = q; });
+        var ratio = p && p.max > p.min ? (params[p.key] - p.min) / (p.max - p.min) : 0.5;
+        sfx("tick", { pitch: 0.85 + ratio * 0.45 });
+        saveState();
       });
     });
   }
@@ -333,6 +363,7 @@
 
   canvas.addEventListener("pointerdown", function (e) {
     e.preventDefault();
+    sfx("tick");
     setTrace(e);
     if (canvas.setPointerCapture) { try { canvas.setPointerCapture(e.pointerId); } catch (err) {} }
   });
@@ -341,24 +372,31 @@
   });
 
   familySel.addEventListener("change", function () {
+    sfx("click");
     famKey = familySel.value;
     fam = FAMILIES[famKey];
     resetParams();
     buildControls();
     update();
+    saveState();
   });
 
   document.getElementById("resetBtn").addEventListener("click", function () {
+    sfx("click");
     resetParams();
     syncControls();
     update();
+    saveState();
   });
   document.getElementById("traceReset").addEventListener("click", function () {
+    sfx("pop");
     traceX = 2;
     update();
   });
 
   resetParams();
+  loadState();
+  familySel.value = famKey;
   buildControls();
   if (window.ResizeObserver) {
     new ResizeObserver(resize).observe(canvas.parentElement);

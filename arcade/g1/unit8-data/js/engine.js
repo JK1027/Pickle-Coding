@@ -767,6 +767,9 @@
       fileMiss(c.v, i);
     }
     syncHud();
+    /* [R3] 파일 라운드에서도 사이드 패널(점수·최고 콤보·에너지·오개념 경보)이 바로 갱신되게 —
+       예전에는 라운드가 끝나야 syncSide 가 불려 자료를 넣는 동안 점수 0·콤보 0으로 남아 있었다 */
+    syncSide();
   }
 
   function fileMiss(v, i) {
@@ -1077,6 +1080,7 @@
           S.spawnDelay = 0.45;
           if (!S.queue.length) roundSolved();
           syncHud();
+          syncSide();
         }
       }
     } else if (S.task) {
@@ -1119,6 +1123,7 @@
         }
         SFX.play('timeout');
         syncHud();
+        syncSide();
       }
     }
   }

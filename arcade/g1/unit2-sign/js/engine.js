@@ -154,13 +154,31 @@
     if ('run' in sv) { try { delete sv.run; } catch (e) { sv.run = undefined; } }
     return sv;
   }
+  /* c37b9b5 공용 save.js merge는 기본값이 null인 자리에 들어온 객체를 '모양 불일치'로 보고
+     기본값(null)으로 되돌린다. 이어하기 지점(runLv)의 기본값이 null이라 저장해 둔 체크포인트가
+     새로고침·재방문 때 통째로 사라졌다(이어하기가 '②부터 · 점수 새로'로 바뀌고 누적 점수도 0).
+     병합이 비운 runLv만 원본 저장값에서 되살린다 — 아래 cleanRun이 범위·형식을 다시 검증한다. */
+  function readSave() {
+    var v = SAVE.read(SAVE_KEY, DEFAULTS);
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return v;
+      var o = JSON.parse(raw);
+      if (!o || typeof o !== 'object' || Array.isArray(o) || !o.runLv || typeof o.runLv !== 'object' || Array.isArray(o.runLv)) return v;
+      ['1', '2'].forEach(function (k) {
+        var r = o.runLv[k];
+        if (r && typeof r === 'object' && !Array.isArray(r) && (v.runLv[k] === null || v.runLv[k] === undefined)) v.runLv[k] = r;
+      });
+    } catch (e) {}
+    return v;
+  }
   /* E(버그헌트): rev=0인 레거시 세이브도 '있던 기록'으로 기억한다 — 종전에는
      saveBaseRev>0일 때만 다른 탭의 삭제를 알아채, rev 필드가 없던 옛 기록은
      삭제 뒤에도 이 탭의 다음 저장에서 그대로 되살아났다. 반대로 처음 실행
      (세이브 자체가 없음)은 삭제로 오인하면 안 되므로 존재 여부를 따로 둔다. */
   var saveExistedAtLoad = false;
   try { saveExistedAtLoad = localStorage.getItem(SAVE_KEY) !== null; } catch (e) {}
-  var saveRaw = SAVE.read(SAVE_KEY, DEFAULTS);
+  var saveRaw = readSave();
   var saveBefore = JSON.stringify(saveRaw);
   var save = sanitizeSave(saveRaw);
   var saveBaseRev = save.rev;      /* 마지막으로 확인한 저장 세대 */
@@ -1156,11 +1174,11 @@
          통째로 존중한다 — 지금 판을 마저 깨면 그때 새 진행이 저장된다.
          난이도 선택은 기록이 아니라 이 기기의 설정이라 이 탭의 값을 그대로 둔다. */
       var keepLvChoice = { level: save.level, levelPicked: save.levelPicked };
-      save = sanitizeSave(SAVE.read(SAVE_KEY, DEFAULTS));
+      save = sanitizeSave(readSave());
       save.level = keepLvChoice.level; save.levelPicked = keepLvChoice.levelPicked;
       saveBaseRev = 0; saveExistedAtLoad = false; saveDeletedExternally = false;
     } else {
-      var stored = sanitizeSave(SAVE.read(SAVE_KEY, DEFAULTS));
+      var stored = sanitizeSave(readSave());
       if (saveDeletedExternally) {
         /* E(버그헌트): 지워진 뒤 다른 탭이 새 기록을 만든 경우 — 옛 세대의
            최고 기록을 새 기록에 병합하면 삭제가 무효가 되므로 통째로 교체 */
@@ -3162,7 +3180,7 @@
     el.clearNext.classList.toggle('lime', !retryFirst);
     if (el.clearRetry) {
       el.clearRetry.classList.toggle('lime', retryFirst);
-      el.clearRetry.textContent = retryFirst ? '이 스테이지 다시 연습 (점수 새로)' : '이 스테이지 다시 연습';
+      el.clearRetry.textContent = '이 스테이지 다시 연습';  /* 누적 점수는 스테이지 시작 시점 그대로 — 점수 새로 문구 제거 */
     }
     S.phase = 'done';
     show('clear');
@@ -13891,7 +13909,7 @@
       if (e.newValue === null) {
         saveDeletedExternally = true;  /* E(버그헌트): 타이틀이 아니어도 삭제를 기억한다 */
         if (screen === 'title') {
-          save = sanitizeSave(SAVE.read(SAVE_KEY, DEFAULTS));
+          save = sanitizeSave(readSave());
           saveBaseRev = 0; saveExistedAtLoad = false; saveDeletedExternally = false;
           level = levelFromSave(save);
           refreshDiffUI(); refreshTitleBest();
@@ -13899,7 +13917,7 @@
         }
         return;
       }
-      var fresh = sanitizeSave(SAVE.read(SAVE_KEY, DEFAULTS));
+      var fresh = sanitizeSave(readSave());
       /* 지금 캠페인을 플레이 중이면 내 단계의 체크포인트가 우선이다 */
       var ownRunKey = (screen === 'play' && S && S.mode === 'campaign') ? curKey() : '';
       var ownRunKeep = ownRunKey ? (save.runLv[ownRunKey] ? JSON.parse(JSON.stringify(save.runLv[ownRunKey])) : null) : null;
@@ -13953,7 +13971,7 @@
       if (!confirm('이 기기의 기록(최고 점수·진행·이어하기·오개념·난이도 선택)을 모두 지울까요?')) return;
       /* D(심층3): 삭제 실패를 성공으로 알리지 않는다 */
       if (!SAVE.reset(SAVE_KEY)) { toast('⚠ 기록을 지우지 못했어요 — 브라우저 저장 설정을 확인해 주세요', 3000, true); return; }
-      save = sanitizeSave(SAVE.read(SAVE_KEY, DEFAULTS));
+      save = sanitizeSave(readSave());
       saveBaseRev = save.rev;
       saveExistedAtLoad = false; saveDeletedExternally = false;  /* E(버그헌트): 내가 지운 것을 외부 삭제로 오인해 다음 선택을 버리지 않게 */
       S = null;
@@ -13998,7 +14016,16 @@
     if (el.clearRetry) el.clearRetry.addEventListener('click', function () {
       if (!S) return show('title');
       SFX.unlock(); SFX.play('click');
-      startCampaign(S.stageIdx, true);  /* 점수·통계 새로 — 라벨에 명시함 */
+      /* 일시정지의 '이 스테이지 처음부터'와 같은 규칙 — 이 스테이지에서 얻은 점수·통계·콤보만
+         스테이지 시작 시점(scoreBase·maxComboBase)으로 되돌리고, 앞 스테이지 누적 점수는 지킨다.
+         (종전에는 startCampaign(idx, true)로 판을 통째로 새로 시작해 누적 점수까지 0이 됐다) */
+      resetStageStat(S.stageIdx);
+      S.score = S.scoreBase || 0;
+      S.maxCombo = S.maxComboBase || 0;
+      S.combo = 0;
+      enterStage(S.stageIdx, true);
+      show('play');
+      startRound();
     });
     el.reportAgain.addEventListener('click', function () {
       if (!S) return show('title');

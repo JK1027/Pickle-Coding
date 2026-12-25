@@ -31,8 +31,6 @@ const Sound = (() => {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return null;
     try {
-      try { ctx = new AC(); } catch (e) { ctx = null; }
-      if (!ctx) return null;
     } catch (e) {
       ctx = null;
       window.__audioFailed = true;

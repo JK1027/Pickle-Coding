@@ -43,8 +43,11 @@
     pool: [],
     history: [],
     rolling: false,
+    rollToken: 0,
     groups: null
   };
+
+  var MAX_NUM = 999;
 
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -86,6 +89,11 @@
   }
 
   function resetDraw(keepMessage) {
+    /* 진행 중이던 롤링 타이머는 토큰을 올려 무효화한다. */
+    S.rollToken++;
+    S.rolling = false;
+    drawBtn.disabled = false;
+    result.classList.remove("roll");
     S.pool = sourceItems();
     S.history = [];
     S.groups = null;
@@ -186,10 +194,13 @@
   function applyRange() {
     var mn = parseInt(minNum.value, 10);
     var mx = parseInt(maxNum.value, 10);
-    if (!isFinite(mn) || mn < 1) mn = 1;
-    if (!isFinite(mx) || mx < 1) mx = 30;
-    if (mx < mn) { var t = mn; mn = mx; mx = t; if (mx < 1) mx = mn; }
-    if (mx > 500) mx = Math.min(500, mn + 499);
+    if (!isFinite(mn)) mn = S.min;
+    if (!isFinite(mx)) mx = S.max;
+    if (mn < 1) mn = 1;
+    if (mx < 1) mx = 1;
+    if (mn > MAX_NUM) mn = MAX_NUM;
+    if (mx > MAX_NUM) mx = MAX_NUM;
+    if (mx < mn) { var t = mn; mn = mx; mx = t; }
     S.min = mn; S.max = mx;
     minNum.value = mn; maxNum.value = mx;
     resetDraw();
@@ -206,9 +217,12 @@
     drawBtn.disabled = true;
     result.classList.add("roll");
     result.classList.remove("pop");
+    var token = ++S.rollToken;
     var steps = reduceMotion ? 0 : 11;
     var i = 0;
     function step() {
+      /* 연타·초기화·모드 변경으로 토큰이 바뀌었으면 이 롤링은 버린다. */
+      if (token !== S.rollToken) return;
       if (i < steps) {
         result.textContent = S.pool[randInt(S.pool.length)];
         i++;
@@ -297,10 +311,8 @@
   });
 
   resetBtn.addEventListener("click", function () {
-    S.rolling = false;
-    drawBtn.disabled = false;
-    result.classList.remove("roll", "pop");
     resetDraw();
+    result.classList.remove("pop");
   });
 
   S.pool = numberItems();

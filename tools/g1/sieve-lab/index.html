@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css">
+<link rel="stylesheet" href="../../css/tools.css?v=1">
 <style>
   .sieve{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
   .sieve button{
@@ -73,7 +73,7 @@
     <!-- ① 체 -->
     <section class="lab" aria-labelledby="sieve-title">
       <h2 class="lab-title" id="sieve-title"><span class="num">1</span> 에라토스테네스의 체 — 소수 찾기</h2>
-      <p class="lab-sub">2, 3, 5, 7의 배수를 차례로 지웁니다. 2는 소수이므로 2 자체는 남기고 2의 배수(4, 6, 8, …)만 지워요. 판의 숫자를 누르면 그 수가 소수인지 합성수인지 알려 줍니다.</p>
+      <p class="lab-sub">2, 3, 5, 7의 배수를 차례로 지웁니다. 2는 소수이므로 2 자체는 남기고 2의 배수(4, 6, 8, …)만 지워요. 판의 숫자를 누르면 그 수가 선택되고, <b>선택한 수 판정 보기</b>를 눌러야 소수인지 합성수인지가 드러납니다.</p>
 
       <div class="lab-grid wide-left">
         <div class="controls">
@@ -84,10 +84,14 @@
               <button type="button" class="btn btn-ghost btn-sm" id="resetSieve">처음부터</button>
               <button type="button" class="btn btn-ghost btn-sm" id="allSieve">한 번에 끝까지</button>
             </div>
+            <div class="btn-row" style="margin-top:8px">
+              <button type="button" class="btn btn-ghost btn-sm" id="cellRevealBtn" aria-pressed="false" disabled>👁 선택한 수 판정 보기</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="maskBtn" aria-pressed="false">🙈 판정·답 가리기</button>
+            </div>
           </div>
           <div class="readout" style="grid-template-columns:1fr 1fr;margin-top:0">
             <div class="stat accent"><small>남은 소수 후보</small><b id="candCount">100</b></div>
-            <div class="stat good"><small>찾은 소수</small><b id="primeCount">0</b></div>
+            <div class="stat good"><small>찾은 소수</small><b id="primeCount" class="answer">0</b></div>
           </div>
           <div class="control">
             <div class="control-head"><span class="clabel">안내</span></div>
@@ -99,8 +103,8 @@
           <div class="stage" style="padding:10px;background:#fbfdff;border:1px solid #dbeaf3">
             <div class="sieve" id="sieveGrid" role="group" aria-label="1부터 100까지의 수 판"></div>
           </div>
-          <div class="cell-info" id="cellInfo">숫자를 누르면 소수인지, 합성수라면 어떻게 소인수분해되는지 알려 줍니다.</div>
-          <div class="formula mini" id="primeList" hidden></div>
+          <div class="cell-info answer" id="cellInfo">숫자를 누르면 그 수를 고릅니다. 소수인지 합성수인지는 ‘👁 선택한 수 판정 보기’를 눌러 확인하세요.</div>
+          <div class="formula mini answer" id="primeList" hidden></div>
         </div>
       </div>
     </section>
@@ -127,10 +131,10 @@
           </div>
         </div>
         <div class="stage-box">
-          <div class="ladder" id="pfLadder" aria-label="소인수분해 나눗셈 과정"></div>
-          <div class="formula" id="pfResult" aria-live="polite">360 = 2³ × 3² × 5</div>
-          <div class="formula mini" id="pfDivisors">약수의 개수: (3+1) × (2+1) × (1+1) = 24개</div>
-          <div class="msg-line" id="pfMsg" aria-live="polite"></div>
+          <div class="ladder mask-hide" id="pfLadder" aria-label="소인수분해 나눗셈 과정"></div>
+          <div class="formula answer" id="pfResult" aria-live="polite">360 = 2³ × 3² × 5</div>
+          <div class="formula mini answer" id="pfDivisors">약수의 개수: (3+1) × (2+1) × (1+1) = 24개</div>
+          <div class="msg-line answer" id="pfMsg" aria-live="polite"></div>
         </div>
       </div>
     </section>
@@ -166,13 +170,13 @@
         </div>
         <div class="stage-box">
           <div class="readout" style="margin-top:0">
-            <div class="stat"><small>A</small><b id="glA">24 = 2³ × 3</b></div>
-            <div class="stat"><small>B</small><b id="glB">36 = 2² × 3²</b></div>
-            <div class="stat accent"><small>최대공약수 GCD</small><b id="glGcd">12</b></div>
-            <div class="stat good"><small>최소공배수 LCM</small><b id="glLcm">72</b></div>
+            <div class="stat"><small>A</small><b id="glA" class="answer">24 = 2³ × 3</b></div>
+            <div class="stat"><small>B</small><b id="glB" class="answer">36 = 2² × 3²</b></div>
+            <div class="stat accent"><small>최대공약수 GCD</small><b id="glGcd" class="answer">12</b></div>
+            <div class="stat good"><small>최소공배수 LCM</small><b id="glLcm" class="answer">72</b></div>
           </div>
-          <div class="formula" id="glFormula" aria-live="polite"></div>
-          <div class="msg-line" id="glMsg" aria-live="polite"></div>
+          <div class="formula answer" id="glFormula" aria-live="polite"></div>
+          <div class="msg-line answer" id="glMsg" aria-live="polite"></div>
         </div>
       </div>
     </section>
@@ -185,6 +189,8 @@
         <li>소인수분해는 <b>작은 소수부터</b> 나누는 것이 빠릅니다. 지수가 1이면 보통 생략해서 360 = 2³ × 3² × 5처럼 씁니다.</li>
         <li><b>약수의 개수</b>는 (각 지수 + 1)의 곱입니다. 360 = 2³ × 3² × 5 → (3+1)(2+1)(1+1) = 24개.</li>
         <li>두 수 A, B에 대해 <b>최대공약수 × 최소공배수 = A × B</b>가 항상 성립합니다. 12 × 72 = 24 × 36 = 864.</li>
+        <li>판의 숫자를 누르면 먼저 <b>선택</b>만 되고, <b>선택한 수 판정 보기</b>를 눌러야 소수·합성수 판정과 소인수분해가 드러납니다. 학생이 먼저 생각해 보게 한 뒤 확인 버튼을 누르세요.</li>
+        <li><b>판정·답 가리기</b>를 켜면 선택한 수의 판정, 소인수분해 결과와 약수 개수, 최대공약수·최소공배수 값과 그림 속 답이 모두 가려집니다.</li>
       </ul>
     </section>
 
@@ -205,6 +211,7 @@
 
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/mask.js?v=1"></script>
+<script src="app.js?v=1"></script>
 </body>
 </html>

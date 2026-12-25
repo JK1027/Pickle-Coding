@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css">
+<link rel="stylesheet" href="../../css/tools.css?v=1">
 <style>
   .plane-svg{background:linear-gradient(180deg,#fbfeff,#f2f9ff);touch-action:manipulation;cursor:crosshair;display:block;width:100%;height:auto}
   .plane-svg text{font-family:"Noto Sans KR",system-ui,sans-serif;font-weight:800;user-select:none}
@@ -132,7 +132,7 @@
             <span><i style="background:#2f7fe0"></i>y축 대칭</span>
             <span><i style="background:#7a5cf0"></i>원점 대칭</span>
           </div>
-          <p class="coord-note" id="stageNote">격자를 눌러 점을 찍어 보세요.</p>
+          <p class="coord-note answer" id="stageNote">격자를 눌러 점을 찍어 보세요.</p>
 
           <div class="readout">
             <div class="stat accent"><small id="st1l">최근 점</small><b id="st1" class="answer">(3, 2)</b></div>
@@ -158,7 +158,7 @@
         <li><b>대칭점</b>: (x, y)를 x축에 대칭하면 (x, −y), y축에 대칭하면 (−x, y), 원점에 대칭하면 (−x, −y)입니다.</li>
         <li><b>정비례 y = ax</b>: 원점을 지나는 직선입니다. y/x = a로 일정하므로 x가 2배, 3배가 되면 y도 2배, 3배가 됩니다. (a ≠ 0)</li>
         <li><b>반비례 y = a/x</b>: x와 y의 곱 xy = a가 항상 같습니다. 그래프는 원점을 지나지 않고 두 갈래(쌍곡선)로 그려집니다.</li>
-        <li><b>식·표 값 가리기</b>를 켜면 식과 표의 값이 가려져, 그래프만 보고 학생에게 답을 물어볼 수 있습니다.</li>
+        <li><b>식·표 값 가리기</b>를 켜면 식과 표의 값, 그림 속 좌표·설명 문구까지 가려져, 그래프만 보고 학생에게 답을 물어볼 수 있습니다.</li>
       </ul>
     </section>
 
@@ -179,6 +179,7 @@
 
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/mask.js?v=1"></script>
+<script src="app.js?v=1"></script>
 </body>
 </html>

@@ -93,7 +93,7 @@
     });
     h += '</tbody></table>';
     var example = stems.length ? (stems[0] + String(map[stems[0]].slice().sort(function (a, b) { return a - b; })[0])) : "";
-    h += '<p class="leaf-legend"><span>줄기 ' + (stems[0] != null ? stems[0] : "") + ', 잎 ' + (stems.length ? map[stems[0]].slice().sort(function (a, b) { return a - b; })[0] : "") + ' → ' + example + '</span><span>줄기 = 십의 자리 이상 · 잎 = 일의 자리 (작은 순서)</span></p>';
+    h += '<p class="leaf-legend answer"><span>줄기 ' + (stems[0] != null ? stems[0] : "") + ', 잎 ' + (stems.length ? map[stems[0]].slice().sort(function (a, b) { return a - b; })[0] : "") + ' → ' + example + '</span><span>줄기 = 십의 자리 이상 · 잎 = 일의 자리 (작은 순서)</span></p>';
     statsStage.className = "stage stats-stage pad";
     statsStage.innerHTML = h;
   }
@@ -311,7 +311,7 @@
     S.masked = !S.masked;
     maskBtn.setAttribute("aria-pressed", S.masked ? "true" : "false");
     maskBtn.textContent = S.masked ? "👁 도수 값 보이기" : "🙈 도수 값 가리기";
-    document.body.classList.toggle("masked", S.masked);
+    if (window.ToolMask) ToolMask.set(S.masked); else document.body.classList.toggle("masked", S.masked);
     update();
   });
   resetBtn.addEventListener("click", function () {
@@ -320,7 +320,7 @@
     intervalInput.value = "10";
     maskBtn.setAttribute("aria-pressed", "false");
     maskBtn.textContent = "🙈 도수 값 가리기";
-    document.body.classList.remove("masked");
+    if (window.ToolMask) ToolMask.set(false); else document.body.classList.remove("masked");
     update();
   });
 

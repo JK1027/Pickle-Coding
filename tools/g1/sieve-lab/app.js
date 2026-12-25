@@ -32,6 +32,12 @@
   function divisorCount(f) {
     return f.reduce(function (acc, pe) { return acc * (pe[1] + 1); }, 1);
   }
+  /* 수를 한글로 읽을 때 받침이 있는지(일·삼·육·칠·팔·십 → 은, 이·사·오·구 → 는) */
+  function josaEun(n) {
+    var d = Math.abs(n) % 10;
+    if (d === 0) return "은";
+    return (d === 1 || d === 3 || d === 6 || d === 7 || d === 8) ? "은" : "는";
+  }
 
   /* ══════════════ ① 체 ══════════════ */
   var grid = document.getElementById("sieveGrid");
@@ -43,12 +49,35 @@
   var sieveMsg = document.getElementById("sieveMsg");
   var cellInfo = document.getElementById("cellInfo");
   var primeList = document.getElementById("primeList");
+  var cellRevealBtn = document.getElementById("cellRevealBtn");
+  var maskBtn = document.getElementById("maskBtn");
 
   var STEPS = [2, 3, 5, 7];
   var stepIdx = 0;
   var eliminated = {};
   var recent = {};
   var selected = null;
+  var cellRevealed = false;   /* 교사가 ‘판정 보기’를 누르기 전에는 셀 판정을 보여 주지 않는다 */
+  var masked = false;
+
+  var CELL_DEFAULT = "숫자를 누르면 그 수를 고릅니다. 소수인지 합성수인지는 ‘👁 선택한 수 판정 보기’를 눌러 확인하세요.";
+
+  function cellPrompt(n) {
+    return "<b>" + n + "</b> 선택 — 소수일까요, 합성수일까요? 생각한 뒤 ‘👁 선택한 수 판정 보기’를 눌러 확인하세요.";
+  }
+
+  function updateCellInfo() {
+    if (selected === null) {
+      cellRevealBtn.disabled = true;
+      cellRevealBtn.setAttribute("aria-pressed", "false");
+      cellRevealBtn.textContent = "👁 선택한 수 판정 보기";
+      return;
+    }
+    cellRevealBtn.disabled = false;
+    cellRevealBtn.setAttribute("aria-pressed", cellRevealed ? "true" : "false");
+    cellRevealBtn.textContent = cellRevealed ? "🙈 선택한 수 판정 가리기" : "👁 선택한 수 판정 보기";
+    cellInfo.innerHTML = cellRevealed ? describe(selected) : cellPrompt(selected);
+  }
 
   function remainingCount() {
     var c = 0;
@@ -92,9 +121,9 @@
     if (n === 1) return "<b>1</b>은 소수도 합성수도 아닙니다. 1의 약수는 1 하나뿐이에요.";
     var f = factorize(n);
     if (f.length === 1 && f[0][1] === 1) {
-      return "<b>" + n + "</b>은 소수입니다. 약수는 1과 " + n + " 두 개뿐입니다.";
+      return "<b>" + n + "</b>" + josaEun(n) + " 소수입니다. 약수는 1과 " + n + " 두 개뿐입니다.";
     }
-    return "<b>" + n + "</b>은 합성수입니다. " + n + " = " + factHTML(f) + " (약수 " + divisorCount(f) + "개)";
+    return "<b>" + n + "</b>" + josaEun(n) + " 합성수입니다. " + n + " = " + factHTML(f) + " (약수 " + divisorCount(f) + "개)";
   }
   function doStep() {
     if (stepIdx >= STEPS.length) return;
@@ -115,26 +144,40 @@
     doStep();
     sieveMsg.textContent = sieveMessage();
     renderSieve();
-    if (selected) cellInfo.innerHTML = describe(selected);
+    if (selected !== null) updateCellInfo();
   });
   resetBtn.addEventListener("click", function () {
-    stepIdx = 0; eliminated = {}; recent = {}; selected = null;
+    stepIdx = 0; eliminated = {}; recent = {}; selected = null; cellRevealed = false;
     sieveMsg.textContent = "처음 상태로 돌아왔습니다. 먼저 2의 배수를 지워 보세요.";
-    cellInfo.textContent = "숫자를 누르면 소수인지, 합성수라면 어떻게 소인수분해되는지 알려 줍니다.";
+    cellInfo.textContent = CELL_DEFAULT;
+    updateCellInfo();
     renderSieve();
   });
   allBtn.addEventListener("click", function () {
     while (stepIdx < STEPS.length) doStep();
     sieveMsg.textContent = sieveMessage();
     renderSieve();
-    if (selected) cellInfo.innerHTML = describe(selected);
+    if (selected !== null) updateCellInfo();
   });
   grid.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-n]");
     if (!b) return;
     selected = parseInt(b.getAttribute("data-n"), 10);
-    cellInfo.innerHTML = describe(selected);
+    /* 셀을 새로 고르면 판정은 다시 가려진다(교사가 확인 버튼을 눌러야 보임). */
+    cellRevealed = false;
+    updateCellInfo();
     renderSieve();
+  });
+  cellRevealBtn.addEventListener("click", function () {
+    if (selected === null) return;
+    cellRevealed = !cellRevealed;
+    updateCellInfo();
+  });
+  maskBtn.addEventListener("click", function () {
+    masked = !masked;
+    maskBtn.setAttribute("aria-pressed", masked ? "true" : "false");
+    maskBtn.textContent = masked ? "👁 판정·답 보이기" : "🙈 판정·답 가리기";
+    if (window.ToolMask) ToolMask.set(masked); else document.body.classList.toggle("masked", masked);
   });
   renderSieve();
 
@@ -171,7 +214,7 @@
     pfResult.innerHTML = n + " = " + factHTML(f);
     if (f.length === 1 && f[0][1] === 1) {
       pfDivisors.textContent = "약수의 개수: 2개 (1과 " + n + ")";
-      pfMsg.textContent = n + "은 소수입니다. 1과 자기 자신 외에는 나누어떨어지는 수가 없습니다.";
+      pfMsg.textContent = n + josaEun(n) + " 소수입니다. 1과 자기 자신 외에는 나누어떨어지는 수가 없습니다.";
     } else {
       var pairs = f.map(function (pe) { return "(" + pe[1] + "+1)"; }).join(" × ");
       pfDivisors.innerHTML = "약수의 개수: " + pairs + " = <b>" + divisorCount(f) + "개</b>";

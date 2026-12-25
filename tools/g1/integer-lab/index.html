@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="../../assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="../../css/tools.css">
+<link rel="stylesheet" href="../../css/tools.css?v=1">
 <style>
   .nl-svg{background:linear-gradient(180deg,#f8fffd,#eef7ff);touch-action:none}
   .nl-svg text{font-family:"Noto Sans KR",system-ui,sans-serif;font-weight:800;user-select:none}
@@ -132,7 +132,7 @@
           <div class="stage">
             <svg id="nlSvg" class="nl-svg" viewBox="0 0 720 280" role="img" aria-label="정수와 유리수 수직선"></svg>
           </div>
-          <p class="stage-note" id="stageNote"></p>
+          <p class="stage-note answer" id="stageNote"></p>
           <div class="readout">
             <div class="stat accent"><small id="st1l">식</small><b id="st1" class="answer">(+3) + (−5)</b></div>
             <div class="stat"><small id="st2l">결과</small><b id="st2" class="answer">−2</b></div>
@@ -140,7 +140,7 @@
             <div class="stat"><small id="st4l">수직선 이동</small><b id="st4">→ 3 · ← 5</b></div>
           </div>
 
-          <div class="tiles-box" id="tilesBox">
+          <div class="tiles-box mask-hide" id="tilesBox">
             <div class="tiles-head">
               <h3>🧱 타일로 보기</h3>
               <small id="tilesNote">＋ 타일과 − 타일은 짝을 지어 0이 됩니다.</small>
@@ -161,7 +161,7 @@
         <li><b>뺄셈</b>: a − b 는 빼는 수 b의 부호를 바꾸어 a + (−b)로 계산합니다. (−2) − (−6) = (−2) + (+6) = +4.</li>
         <li><b>반대수(부호 바꾸기)</b>: 0을 기준으로 반대쪽에 있고 0까지의 거리가 같은 두 수입니다. −(+4) = −4, −(−4) = +4.</li>
         <li><b>절댓값</b>: 수직선에서 그 수가 나타내는 점과 0 사이의 거리입니다. 거리이므로 항상 0 이상입니다. |−7| = 7, |+7| = 7.</li>
-        <li><b>식·결과 가리기</b>를 켜면 식과 결과가 가려져, 그림만 보고 학생에게 먼저 답을 물어볼 수 있습니다.</li>
+        <li><b>식·결과 가리기</b>를 켜면 식과 결과, 그림 속 화살표·좌표 값, 타일까지 가려져 그림만 보고 학생에게 먼저 답을 물어볼 수 있습니다.</li>
       </ul>
     </section>
 
@@ -182,6 +182,7 @@
 
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
-<script src="app.js"></script>
+<script src="../../js/mask.js?v=1"></script>
+<script src="app.js?v=1"></script>
 </body>
 </html>

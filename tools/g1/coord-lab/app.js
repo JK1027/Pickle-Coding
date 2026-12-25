@@ -102,10 +102,10 @@
   function hollow(x, y, color) {
     return '<circle cx="' + px(x).toFixed(1) + '" cy="' + py(y).toFixed(1) + '" r="6" fill="#ffffff" stroke="' + color + '" stroke-width="3"/>';
   }
-  function plabel(x, y, text, color, dy) {
+  function plabel(x, y, text, color, dy, hide) {
     var lx = Math.max(22, Math.min(618, px(x) + 9));
     var ly = Math.max(20, Math.min(612, py(y) + (dy || -9)));
-    return '<text class="pt-l" x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" fill="' + color + '">' + esc(text) + '</text>';
+    return '<text class="pt-l' + (hide ? " mask-hide" : "") + '" x="' + lx.toFixed(1) + '" y="' + ly.toFixed(1) + '" fill="' + color + '">' + esc(text) + '</text>';
   }
   function segLine(ax, ay, bx, by, color) {
     return '<line x1="' + px(ax).toFixed(1) + '" y1="' + py(ay).toFixed(1) + '" x2="' + px(bx).toFixed(1) + '" y2="' + py(by).toFixed(1) + '" stroke="' + color + '" stroke-width="2" stroke-dasharray="6 5" opacity=".75"/>';
@@ -147,7 +147,8 @@
       parts.push(dot(p.x, p.y, "#0e9f8e", 7));
       parts.push(plabel(p.x, p.y, L, "#0b6b60", -11));
     });
-    svg.setAttribute("aria-label", "좌표평면. " + (S.points.length ? "찍은 점 " + S.points.length + "개." : "찍은 점 없음."));
+    var ptsAria = "좌표평면. " + (S.points.length ? "찍은 점 " + S.points.length + "개." : "찍은 점 없음.");
+    if (window.ToolMask) ToolMask.aria(svg, ptsAria); else svg.setAttribute("aria-label", ptsAria);
     svg.innerHTML = parts.join("");
 
     tableWrap.hidden = true;
@@ -215,16 +216,17 @@
       parts.push(dot(0, 0, "#0e9f8e", 6));
       if (Math.abs(a) <= LIM) {
         parts.push(dot(1, a, "#0e9f8e", 6));
-        parts.push(plabel(1, a, "(1, " + fmtNum(a) + ")", "#0b6b60", a >= 0 ? -11 : 22));
+        parts.push(plabel(1, a, "(1, " + fmtNum(a) + ")", "#0b6b60", a >= 0 ? -11 : 22, true));
       }
     }
-    svg.setAttribute("aria-label", "정비례 y = " + fmtNum(a) + "x 그래프.");
+    var dirAria = "정비례 y = " + fmtNum(a) + "x 그래프.";
+    if (window.ToolMask) ToolMask.aria(svg, dirAria); else svg.setAttribute("aria-label", dirAria);
     svg.innerHTML = parts.join("");
 
     /* 대응표 */
     var h = '<tr><th class="rowh">x</th>';
     for (var x = -4; x <= 4; x++) h += '<th>' + fmtNum(x) + '</th>';
-    h += '</tr><tr><th class="rowh">y = ' + (a === 1 ? "" : (a === -1 ? "−" : fmtDec(a))) + 'x</th>';
+    h += '</tr><tr><th class="rowh answer">y = ' + (a === 1 ? "" : (a === -1 ? "−" : fmtDec(a))) + 'x</th>';
     for (x = -4; x <= 4; x++) {
       var y = a * x;
       h += '<td class="answer' + (y < 0 ? " neg" : "") + '">' + fmtDec(y) + '</td>';
@@ -256,19 +258,20 @@
     drawInverseCurve(parts, a, "#0e9f8e", false);
     if (Math.abs(a) <= LIM) {
       parts.push(dot(1, a, "#0e9f8e", 6));
-      parts.push(plabel(1, a, "(1, " + fmtNum(a) + ")", "#0b6b60", a >= 0 ? -11 : 22));
+      parts.push(plabel(1, a, "(1, " + fmtNum(a) + ")", "#0b6b60", a >= 0 ? -11 : 22, true));
     }
     if (Math.abs(a / 2) <= LIM) {
       parts.push(dot(2, a / 2, "#0e9f8e", 6));
-      parts.push(plabel(2, a / 2, "(2, " + fracStr(a, 2) + ")", "#0b6b60", a >= 0 ? -11 : 22));
+      parts.push(plabel(2, a / 2, "(2, " + fracStr(a, 2) + ")", "#0b6b60", a >= 0 ? -11 : 22, true));
     }
-    svg.setAttribute("aria-label", "반비례 y = " + fmtNum(a) + "/x 그래프.");
+    var invAria = "반비례 y = " + fmtNum(a) + "/x 그래프.";
+    if (window.ToolMask) ToolMask.aria(svg, invAria); else svg.setAttribute("aria-label", invAria);
     svg.innerHTML = parts.join("");
 
     var xs = [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6];
     var h = '<tr><th class="rowh">x</th>';
     xs.forEach(function (v) { h += '<th>' + fmtNum(v) + '</th>'; });
-    h += '</tr><tr><th class="rowh">y = ' + fmtNum(a) + '/x</th>';
+    h += '</tr><tr><th class="rowh answer">y = ' + fmtNum(a) + '/x</th>';
     xs.forEach(function (v) {
       var t = fracStr(a, v);
       h += '<td class="answer' + (t.charAt(0) === "−" ? " neg" : "") + '">' + t + '</td>';
@@ -378,7 +381,7 @@
     S.masked = !S.masked;
     maskBtn.setAttribute("aria-pressed", S.masked ? "true" : "false");
     maskBtn.textContent = S.masked ? "👁 식·표 값 보이기" : "🙈 식·표 값 가리기";
-    document.body.classList.toggle("masked", S.masked);
+    if (window.ToolMask) ToolMask.set(S.masked); else document.body.classList.toggle("masked", S.masked);
   });
 
   resetBtn.addEventListener("click", function () {
@@ -391,7 +394,7 @@
     S.masked = false;
     maskBtn.setAttribute("aria-pressed", "false");
     maskBtn.textContent = "🙈 식·표 값 가리기";
-    document.body.classList.remove("masked");
+    if (window.ToolMask) ToolMask.set(false); else document.body.classList.remove("masked");
     update();
   });
 

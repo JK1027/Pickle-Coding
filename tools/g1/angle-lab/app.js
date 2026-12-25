@@ -13,10 +13,12 @@
   var lb2 = document.getElementById("lb2"), st2 = document.getElementById("st2");
   var lb3 = document.getElementById("lb3"), st3 = document.getElementById("st3");
   var lb4 = document.getElementById("lb4"), st4 = document.getElementById("st4");
+  var maskBtn = document.getElementById("maskBtn");
 
   var mode = "single";
   var theta = 60;
   var dragging = false;
+  var masked = false;
 
   function rad(deg) { return deg * Math.PI / 180; }
   function pt(cx, cy, r, deg) {
@@ -77,13 +79,14 @@
       var mid = pt(ox, oy, 98, theta / 2);
       lx = mid[0]; ly = mid[1] + 7;
     }
-    parts.push('<text class="ang-label" x="' + f1(lx) + '" y="' + f1(ly) + '" text-anchor="middle" fill="#b45309">' + theta + "°</text>");
+    parts.push('<text class="ang-label mask-hide" x="' + f1(lx) + '" y="' + f1(ly) + '" text-anchor="middle" fill="#b45309">' + theta + "°</text>");
 
     /* 손잡이 */
     parts.push('<circle class="handle" data-drag="1" cx="' + f1(pEnd[0]) + '" cy="' + f1(pEnd[1]) + '" r="17"/>');
     parts.push('<circle cx="' + f1(pEnd[0]) + '" cy="' + f1(pEnd[1]) + '" r="32" fill="transparent"/>');
 
-    svg.setAttribute("aria-label", "각의 크기가 " + theta + "도인 그림. 초록 손잡이를 끌어 각을 바꿀 수 있습니다.");
+    if (window.ToolMask) ToolMask.aria(svg, "각의 크기가 " + theta + "도인 그림. 초록 손잡이를 끌어 각을 바꿀 수 있습니다.");
+    else svg.setAttribute("aria-label", "각의 크기가 " + theta + "도인 그림. 초록 손잡이를 끌어 각을 바꿀 수 있습니다.");
     svg.innerHTML = parts.join("");
   }
 
@@ -114,14 +117,15 @@
     /* 각 라벨 */
     sectors.forEach(function (s) {
       var mid = pt(ox, oy, 80, (s.a1 + s.a2) / 2);
-      parts.push('<text class="ang-label" x="' + f1(mid[0]) + '" y="' + f1(mid[1] + 7) + '" text-anchor="middle" fill="' + s.fill + '">' + s.label + "</text>");
+      parts.push('<text class="ang-label mask-hide" x="' + f1(mid[0]) + '" y="' + f1(mid[1] + 7) + '" text-anchor="middle" fill="' + s.fill + '">' + s.label + "</text>");
     });
 
     /* 손잡이 */
     parts.push('<circle class="handle" data-drag="1" cx="' + f1(p1[0]) + '" cy="' + f1(p1[1]) + '" r="17"/>');
     parts.push('<circle cx="' + f1(p1[0]) + '" cy="' + f1(p1[1]) + '" r="32" fill="transparent"/>');
 
-    svg.setAttribute("aria-label", "두 직선이 만나 만든 네 각. 맞꼭지각은 " + theta + "도로 같고, 이웃한 각은 " + b + "도입니다.");
+    if (window.ToolMask) ToolMask.aria(svg, "두 직선이 만나 만든 네 각. 맞꼭지각은 " + theta + "도로 같고, 이웃한 각은 " + b + "도입니다.");
+    else svg.setAttribute("aria-label", "두 직선이 만나 만든 네 각. 맞꼭지각은 " + theta + "도로 같고, 이웃한 각은 " + b + "도입니다.");
     svg.innerHTML = parts.join("");
   }
 
@@ -154,8 +158,8 @@
       else if (theta === 90) cls = "직각";
       else if (theta < 180) cls = "둔각";
       else cls = "평각";
-      var comp = theta < 90 ? (90 - theta) + "°" : (theta === 90 ? "0°" : "없음");
-      var supp = (180 - theta) + "°";
+      var comp = theta === 90 ? "0°" : (theta > 0 && theta < 90 ? (90 - theta) + "°" : "없음");
+      var supp = (theta > 0 && theta <= 180) ? (180 - theta) + "°" : "없음";
 
       lb1.textContent = "각 θ"; st1.textContent = theta + "°";
       lb2.textContent = "분류"; st2.textContent = cls;
@@ -164,7 +168,7 @@
 
       stageNote.textContent = "예각 0° < θ < 90° · 직각 θ = 90° · 둔각 90° < θ < 180° · 평각 θ = 180°";
       if (theta === 0) {
-        angleFormula.textContent = "θ = 0° — 두 변이 겹쳐 아직 각이 만들어지지 않았습니다. 슬라이더를 올려 보세요.";
+        angleFormula.textContent = "θ = 0° — 두 변이 겹쳐 아직 각이 만들어지지 않았습니다. 슬라이더를 올려 보세요. (여각·보각 모두 없음)";
       } else if (theta === 180) {
         angleFormula.textContent = "θ = 180°는 평각입니다. 두 변이 한 직선을 이룹니다. 여각은 없고, 보각 = 180° − 180° = 0°.";
       } else if (theta === 90) {
@@ -237,6 +241,14 @@
     var b = e.target.closest("button[data-mode]");
     if (!b) return;
     mode = b.getAttribute("data-mode");
+    update();
+  });
+
+  maskBtn.addEventListener("click", function () {
+    masked = !masked;
+    maskBtn.setAttribute("aria-pressed", masked ? "true" : "false");
+    maskBtn.textContent = masked ? "👁 각·값 보이기" : "🙈 각·값 가리기";
+    ToolMask.set(masked);
     update();
   });
 

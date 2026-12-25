@@ -2025,3 +2025,21 @@ button[disabled], button[aria-disabled="true"] { cursor: not-allowed; }
   .stage:not(.scene-fit) .inventory .inv-slot .nm { font-size: 12px; }
   .stage:not(.scene-fit) .inventory .inv-desc { display: none; }
 }
+
+/* ── 자정 실플레이 4회차 보강 (2026-12-26) ──
+   844×390 같은 낮은 가로 화면에서 이어하기·엔딩 다시 보기 기록이 있으면 버튼이 3개가 되어
+   '2단계 입장 · 암호'가 하단 푸터(40px) 밑으로 내려가 보이지도, 눌리지도 않던 것 →
+   영문 부제를 접고 머리말·카드 여백을 더 줄여 세 버튼이 모두 푸터 위에 들어오게 한다. */
+@media (max-height: 480px) and (min-width: 721px) {
+  .title-inner { padding-top: 6px; }
+  .title-en { display: none; }
+  .kicker { font-size: 11px; letter-spacing: .22em; }
+  .game-title { font-size: clamp(26px, 4.8vw, 32px); margin: 0 0 2px; }
+  .title-sub { margin-bottom: 2px; }
+  .title-card { padding: 8px 14px 8px; }
+  .field-row { margin-bottom: 6px; }
+  .field-row > label { margin-bottom: 2px; }
+  .toggles { margin-bottom: 6px; }
+  .title-actions { gap: 5px; }
+  .continue-note { display: none; } /* 버튼 아래 진행 메모가 푸터 글자와 겹쳐 보이던 것 */
+}

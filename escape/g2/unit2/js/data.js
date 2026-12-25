@@ -65,16 +65,16 @@ const GAME = {
           bg: "./assets/img/room-stair.jpg",
           enter: [
             { who: "narr", text: "2층으로 가는 계단. 열한 번째 디딤돌에만 먼지가 없다." },
-            { who: "hangyeol", text: "여기까지 올라온 사람은 어제까지 저 혼자였어요. 오늘은 두 명이지만요." },
-            { who: "hangyeol", text: "열한 번째 디딤돌에 먼지가 없는 건, 제가 매일 거기 서서 위를 올려다봐서예요." },
-            { who: "minjun", text: "어젯밤 1장이 남긴 색인 번호가 12-4다. 서고 2층, 네 번째 서랍이 이 문 안이다." },
-            { who: "minjun", text: "방명록부터 보자. 이름이 몇 번 불렸는지 적혀 있으면, 세는 법도 적혀 있을 거다." },
-            { who: "minjun", text: "문이 잠긴 채 자정이 지나면, 한결의 이름부터 지워진다." },
+            { who: "hangyeol", text: "여기까지 올라온 사람은 어제까지 저 혼자였어요. 오늘은 두 명이… 아, 두 분이시네요." },
+            { who: "hangyeol", text: "열한 번째 디딤돌만 먼지가 없는 건, 제가 매일 거기 서서 위를 올려다봐서 그래요." },
+            { who: "minjun", text: "어젯밤 1장이 남긴 색인 번호가 12-4다. 서고 2층 네 번째 서랍, 이 문 안이지." },
+            { who: "minjun", text: "방명록부터 보자. 이름이 몇 번 불렸는지 적혀 있으면 세는 법도 같이 적혀 있을 거다." },
+            { who: "minjun", text: "문이 잠긴 채 자정이 지나면 한결의 이름부터 지워진다." },
           ],
           gate: {
             clues: ["guestbook", "railing", "nametag"],
             nudge: [
-              { who: "minjun", text: "계단을 한 번 더 둘러보자. 방명록, 난간, 이름표. 세 곳이다." },
+              { who: "minjun", text: "계단을 한 번 더 둘러보자. 방명록, 난간, 이름표. 세 곳이 남았다." },
             ],
           },
           hotspots: [
@@ -83,8 +83,8 @@ const GAME = {
               found: "방명록의 마지막 줄 — 한결의 이름과 ‘3회’. 부를 때마다 한 겹씩 겹쳐 곱한다(a³).",
               lines: [
                 { who: "narr", text: "계단참 선반 위의 방명록. 마지막 줄에는 오늘 날짜와 한결의 이름, 그리고 ‘3회’." },
-                { who: "hangyeol", text: "제 이름이 오늘 세 번 불렸어요. 그래서 세 번이라고 적었어요." },
-                { who: "minjun", text: "그 셋은 더한 것이 아니다. 부를 때마다 이름이 한 겹씩 포개진다. 세 번 불렸으면 a를 세 번 곱한 a³이다. 3a가 아니다." },
+                { who: "hangyeol", text: "제 이름이 오늘 세 번 불렸어요. 그래서 세 번이라고 적어 뒀어요." },
+                { who: "minjun", text: "그 셋은 더한 게 아니다. 불릴 때마다 이름이 한 겹씩 포개지는 거다. 세 번 불렸으면 a를 세 번 곱한 a³이지, 3a가 아니고." },
               ],
             },
             {
@@ -92,7 +92,7 @@ const GAME = {
               found: "난간에 새긴 a²",
               lines: [
                 { who: "narr", text: "난간에 칼로 새긴 글자. a·a. 그 아래에 작게 a²." },
-                { who: "minjun", text: "같은 이름을 두 번 곱해 부르면, 지수를 붙여 한 번에 적는다." },
+                { who: "minjun", text: "같은 이름을 두 번 곱해 부르는 걸, 지수를 붙여 a²처럼 줄여 적는다." },
               ],
             },
             {
@@ -100,8 +100,8 @@ const GAME = {
               found: "두 번 적힌 이름표",
               lines: [
                 { who: "narr", text: "한결의 이름표에는 ‘한결’이 두 번 적혀 있다. 잉크로 한 번, 연필로 한 번." },
-                { who: "hangyeol", text: "잉크는 1년 전에 적힌 거예요. 연필 쪽은 제 글씨가 아니에요." },
-                { who: "minjun", text: "두 번 적힌 이름은 두 사람 몫이다. 한 사람 몫만 남겨야 한다." },
+                { who: "hangyeol", text: "잉크는 1년 전에 찍힌 거예요. 연필 쪽은… 제 글씨가 아니에요." },
+                { who: "minjun", text: "두 번 적힌 이름은 두 사람 몫으로 친다. 한 사람 몫만 남겨야 한다." },
               ],
             },
             {
@@ -119,10 +119,10 @@ const GAME = {
               {
                 key: "e1", label: "a² 은 a를 몇 번 곱한 것인지 (곱한 횟수)", ans: "h:370cabd5",
                 format: "숫자만", width: 3,
-                traps: { "h:360caa42": { who: "hangyeol", text: "세 번 곱한 이름은 a³이에요. 지수는 그 이름을 몇 번 겹쳐 놓았는지 적은 숫자예요." } },
+                traps: { "h:360caa42": { who: "hangyeol", text: "세 번 곱한 이름은 a³이에요. 지수는 그 이름을 몇 번 겹쳐 놓았는지 적어 둔 숫자예요." } },
               },
             ],
-            wrong: { who: "minjun", text: "지수는 더한 횟수가 아니다. 곱한 횟수다." },
+            wrong: { who: "minjun", text: "지수는 더한 횟수가 아니다. 곱한 횟수지." },
             solveLines: [
               { who: "narr", text: "자물쇠가 작게 울리고 문이 열린다. 계단 위쪽에서 종이 냄새가 내려온다." },
             ],
@@ -145,9 +145,9 @@ const GAME = {
           bg: "./assets/img/room-index.jpg",
           enter: [
             { who: "narr", text: "2층 색인실. 서랍 열두 개가 벽을 따라 이어지고, 카드가 손끝에서 두 겹으로 갈라진다." },
-            { who: "hangyeol", text: "카드가 스스로 이름을 부릅니다. a가 a², 다시 a³… 같은 이름이 여러 번이에요." },
-            { who: "minjun", text: "부른 횟수는 더해진다. 이름을 곱한다고 횟수까지 곱해지지는 않는다." },
-            { who: "minjun", text: "카드가 다 갈라지면, 한결도 함께 지워진다." },
+            { who: "hangyeol", text: "카드가 스스로 이름을 불러요. a, a², 다시 a³… 같은 이름이 계속 나와요." },
+            { who: "minjun", text: "부른 횟수는 더해진다. 이름을 곱했다고 횟수까지 곱해지지는 않는다." },
+            { who: "minjun", text: "카드가 다 갈라지면 한결도 같이 지워진다." },
           ],
           gate: {
             clues: ["drawerchart", "stampmark", "memo"],
@@ -161,8 +161,8 @@ const GAME = {
               found: "서랍 순서표",
               lines: [
                 { who: "narr", text: "서랍마다 지수가 적혀 있다. a², a³, a⁴… 순서는 하나씩 늘어난다." },
-                { who: "minjun", text: "이름을 곱하면 지수가 늘어난다. 순서표가 그 규칙을 적어 둔 것이다." },
-                { who: "minjun", text: "네 번째 서랍, 12-4. 어젯밤 1장이 가리킨 자리가 여기다." },
+                { who: "minjun", text: "이름을 곱하면 지수가 늘어난다. 순서표에 그 규칙이 적혀 있다." },
+                { who: "minjun", text: "네 번째 서랍, 12-4. 어젯밤 1장이 가리킨 자리다." },
               ],
             },
             {
@@ -170,7 +170,7 @@ const GAME = {
               found: "카드 여백의 도장 자국",
               lines: [
                 { who: "narr", text: "카드 여백에 도장이 겹쳐 찍혀 있다. 같은 이름이 두 번, 그리고 세 번." },
-                { who: "hangyeol", text: "제가 확인한다고 찍어 봤어요. 겹쳐 찍으면 횟수가 늘어나요." },
+                { who: "hangyeol", text: "제가 확인하려고 찍어 봤어요. 겹쳐 찍으면 횟수가 늘어나요." },
               ],
             },
             {
@@ -178,7 +178,7 @@ const GAME = {
               found: "한결의 연필 메모",
               lines: [
                 { who: "narr", text: "카드 아래에 연필로 눌러 쓴 메모. ‘부른 만큼’." },
-                { who: "hangyeol", text: "이름은 불린 횟수만큼 무거워져요. 그래서 부른 만큼만 적어요." },
+                { who: "hangyeol", text: "이름은 불린 횟수만큼 무거워져요. 그래서 부른 만큼만 적는 거예요." },
               ],
             },
             {
@@ -196,23 +196,23 @@ const GAME = {
               {
                 key: "e1", label: "a² × a³ 을 a의 거듭제곱으로 나타냈을 때의 지수", ans: "h:300ca0d0",
                 format: "숫자만", width: 3,
-                traps: { "h:330ca589": { who: "minjun", text: "지수를 곱했다. 이름을 이어 붙이면 부른 횟수는 늘어난다. 횟수끼리 어떻게 합쳐지는지 보자." } },
+                traps: { "h:330ca589": { who: "minjun", text: "지수를 곱했다. 이름을 이어 붙이면 부른 횟수는 더 늘어난다. 횟수끼리 어떻게 합쳐지는지 보자." } },
               },
               {
                 key: "e2", label: "x⁸ ÷ x⁵ 을 x의 거듭제곱으로 나타냈을 때의 지수", ans: "h:360caa42",
                 format: "숫자만", width: 3,
                 traps: {
-                  "h:1eeb2efd": { who: "minjun", text: "나눗셈에서 지수를 더했다. 부른 횟수를 덜어 내는 것이다." },
-                  "h:89e388a9": { who: "minjun", text: "지수를 곱했다. 나눌 때 지수는 빼야 한다." },
+                  "h:1eeb2efd": { who: "minjun", text: "나눗셈에서 지수를 더했다. 나눌 땐 부른 횟수를 덜어 내는 거다." },
+                  "h:89e388a9": { who: "minjun", text: "지수를 곱했다. 나눌 때는 지수끼리 빼야 한다." },
                 },
               },
               {
                 key: "c3", label: "3x × 2x 를 계산했을 때의 계수", ans: "h:330ca589",
                 format: "숫자만", width: 3,
-                traps: { "h:300ca0d0": { who: "hangyeol", text: "3과 2를 더했어요? 계수는 계수끼리 곱해요." } },
+                traps: { "h:300ca0d0": { who: "hangyeol", text: "3과 2를 더한 건 아니죠? 계수는 계수끼리 곱해요." } },
               },
             ],
-            wrong: { who: "minjun", text: "한 장씩. 계수는 계수끼리, 지수는 지수끼리 센다." },
+            wrong: { who: "minjun", text: "한 장씩. 계수는 계수끼리, 지수는 지수끼리 세면 된다." },
             solveLines: [
               { who: "narr", text: "서랍이 순서대로 닫힌다. 카드 더미가 절반으로 줄었다." },
               { who: "hangyeol", text: "이름이 가벼워졌어요. 여덟 번 불린 이름이 세 번으로 줄었어요." },
@@ -238,14 +238,14 @@ const GAME = {
           bg: "./assets/img/room-stamp.jpg",
           enter: [
             { who: "narr", text: "도장방. 이름 도장 여섯 개가 잉크판 옆에 늘어서 있다. 잉크는 검붉다." },
-            { who: "hangyeol", text: "도장은 한 번 찍으면 한 겹이에요. 카드째 찍으면 겹이 더 늘어요." },
-            { who: "minjun", text: "괄호 밖의 지수는 안쪽 지수에 곱해진다. 도장으로 직접 확인하자." },
+            { who: "hangyeol", text: "도장은 한 번 찍으면 한 겹이에요. 카드째 찍으면 겹이 더 늘고요." },
+            { who: "minjun", text: "괄호 밖의 지수는 안쪽 지수에 곱해진다. 도장으로 직접 확인해 보자." },
             { who: "hangyeol", text: "겹이 너무 쌓이면 종이가 찢어져요. 제 이름이 든 카드도요." },
           ],
           gate: {
             clues: ["framenum", "inkscratch", "palm"],
             nudge: [
-              { who: "minjun", text: "겹침틀의 숫자, 잉크판의 자국, 손바닥 도장. 아직 안 본 곳이 있다." },
+              { who: "minjun", text: "겹침틀의 숫자, 잉크판의 자국, 손바닥 도장. 아직 안 본 곳이 남았다." },
             ],
           },
           hotspots: [
@@ -254,7 +254,7 @@ const GAME = {
               found: "겹침틀의 작은 숫자",
               lines: [
                 { who: "narr", text: "도장을 겹쳐 찍는 나무틀. 옆면에 2, 3, 3… 작은 숫자가 새겨져 있다." },
-                { who: "minjun", text: "안쪽 지수와 반복 횟수를 따로 적어 둔 것이다." },
+                { who: "minjun", text: "안쪽 지수와 반복 횟수를 따로 적어 둔 거다." },
               ],
             },
             {
@@ -262,7 +262,7 @@ const GAME = {
               found: "잉크판이 긁힌 횟수",
               lines: [
                 { who: "narr", text: "잉크판 한쪽이 세 줄로 긁혀 있다. 같은 자리를 세 번 눌렀다는 뜻이다." },
-                { who: "hangyeol", text: "제가 세 번 찍어 봤어요. 세 번 찍으면 겹이 세 배로 늘어요." },
+                { who: "hangyeol", text: "제가 세 번 찍어 봤어요. 세 번 찍으면 겹이 세 배로 불어나요." },
               ],
             },
             {
@@ -270,7 +270,7 @@ const GAME = {
               found: "손바닥 도장 자국",
               lines: [
                 { who: "narr", text: "종이 귀퉁이에 손바닥 모양의 도장이 찍혀 있다. 잉크가 번져 있다." },
-                { who: "hangyeol", text: "이름을 손바닥에 적고 찍어 봤어요. 지우기가 안 돼요." },
+                { who: "hangyeol", text: "이름을 손바닥에 적어서 찍어 봤어요. 근데 지우기가 안 돼요." },
               ],
             },
             {
@@ -296,21 +296,21 @@ const GAME = {
               {
                 key: "e1", label: "(a²)³ 을 a의 거듭제곱으로 나타냈을 때의 지수", ans: "h:330ca589",
                 format: "숫자만", width: 3,
-                traps: { "h:300ca0d0": { who: "minjun", text: "괄호 밖 지수를 안쪽에 더했다. 반복은 더하기가 아니라 곱하기다." } },
+                traps: { "h:300ca0d0": { who: "minjun", text: "괄호 밖 지수를 안쪽에 더했다. 반복은 더하기가 아니라 곱하기지." } },
               },
               {
                 key: "c2", label: "(2x)³ 을 계산했을 때의 계수", ans: "h:3d0cb547",
                 format: "숫자만", width: 3,
                 traps: {
-                  "h:370cabd5": { who: "minjun", text: "2도 세 번 곱해진다. 계수를 그대로 두지 않는다." },
-                  "h:330ca589": { who: "hangyeol", text: "2를 세 번 더했어요? 세 번 곱해야 해요." },
+                  "h:370cabd5": { who: "minjun", text: "2도 세 번 곱해져. 계수를 그대로 둘 수 없다." },
+                  "h:330ca589": { who: "hangyeol", text: "2를 세 번 더한 거예요? 세 번 곱해야죠." },
                 },
               },
             ],
-            wrong: { who: "minjun", text: "안쪽 지수와 반복 횟수를 따로 세자. 계수도 함께 곱해진다." },
+            wrong: { who: "minjun", text: "안쪽 지수와 반복 횟수를 따로 세자. 계수도 같이 곱해진다." },
             solveLines: [
               { who: "narr", text: "겹침틀이 덜컥 멈춘다. 찍힌 종이가 겹겹이 접혀 떨어진다." },
-              { who: "hangyeol", text: "세 번 찍었더니 여섯 겹이 됐어요. 두 겹씩 세 번이니까요." },
+              { who: "hangyeol", text: "세 번 찍었더니 여섯 겹이 됐어요. 두 겹씩 세 번이니까 그렇죠." },
               { who: "narr", text: "도장방 옆문이 열린다. 지우개 가루 냄새가 난다. 지우개 선반이다." },
             ],
             explanation:
@@ -332,15 +332,15 @@ const GAME = {
           bg: "./assets/img/room-eraser.jpg",
           enter: [
             { who: "narr", text: "지우개 선반. 선반 아래에 지운 종이 뭉치가 쌓여 있다. 아직 따뜻하다." },
-            { who: "minjun", text: "우리가 지운 종이가 아니다. 누가 방금 지우고 간 자리다." },
-            { who: "hangyeol", text: "이름을 지우면 가벼워져요?" },
-            { who: "minjun", text: "지우면 겹은 없어진다. 가벼워지는 게 아니라. 다 지우고 무엇이 남는지 여기서 확인하자." },
-            { who: "hangyeol", text: "이름을 다 지우면… 저는 없는 사람이 되는 거예요?" },
+            { who: "minjun", text: "우리가 지운 종이가 아니다. 누가 방금 지우고 나간 자리다." },
+            { who: "hangyeol", text: "이름을 지우면 가벼워지는 거예요?" },
+            { who: "minjun", text: "지우면 겹은 없어진다. 가벼워지는 게 아니라, 겹이 사라지는 거다. 다 지우고 뭐가 남는지 여기서 확인하자." },
+            { who: "hangyeol", text: "이름을 다 지우면… 저는 없는 사람이 되는 건가요?" },
           ],
           gate: {
             clues: ["inkgauge", "paperwad", "memozero"],
             nudge: [
-              { who: "minjun", text: "남은 잉크, 지운 종이 뭉치, ‘다 지워도 0은 아니다’ 메모. 세 곳이다." },
+              { who: "minjun", text: "남은 잉크, 지운 종이 뭉치, ‘다 지워도 0은 아니다’ 메모. 세 곳이 남았다." },
             ],
           },
           hotspots: [
@@ -349,7 +349,7 @@ const GAME = {
               found: "남은 잉크의 양",
               lines: [
                 { who: "narr", text: "잉크 단지에 눈금이 있다. 여섯 칸 중 두 칸이 비어 있다." },
-                { who: "hangyeol", text: "여섯 번 찍고 두 번 지웠어요. 카드에 남은 겹은 제가 세어 둘게요." },
+                { who: "hangyeol", text: "여섯 번 찍고 두 번 지웠어요. 카드에 남은 겹은 제가 세 둘게요." },
               ],
             },
             {
@@ -357,7 +357,7 @@ const GAME = {
               found: "지운 종이 뭉치",
               lines: [
                 { who: "narr", text: "지운 종이 뭉치를 펴 보면, 지운 자리에 도장 자국이 아주 얕게 남아 있다." },
-                { who: "minjun", text: "지워도 눌린 자리는 남는다. 그래서 지운 것도 셀 수 있다." },
+                { who: "minjun", text: "지워도 눌린 자리는 남는다. 그래서 지운 것도 셀 수 있지." },
               ],
             },
             {
@@ -365,7 +365,7 @@ const GAME = {
               found: "‘다 지워도 0은 아니다’ 메모",
               lines: [
                 { who: "narr", text: "선반에 붙은 메모. ‘다 지워도 0은 아니다. 종이가 남으니까.’" },
-                { who: "hangyeol", text: "제가 쓴 거예요. 다 지우면 0이 되는 줄 알았는데, 카드는 남아 있더라고요." },
+                { who: "hangyeol", text: "제가 쓴 거예요. 다 지우면 0이 되는 줄 알았는데, 카드는 그대로 남아 있더라고요." },
               ],
             },
           ],
@@ -385,20 +385,20 @@ const GAME = {
                 key: "e1", label: "a⁶ ÷ a² 을 a의 거듭제곱으로 나타냈을 때의 지수", ans: "h:310ca263",
                 format: "숫자만", width: 3,
                 traps: {
-                  "h:360caa42": { who: "minjun", text: "지수를 나눴다. 나눗셈에서 지수는 빼는 것이다." },
-                  "h:3d0cb547": { who: "minjun", text: "지우는 대신 더했다. 지우면 횟수가 줄어든다." },
+                  "h:360caa42": { who: "minjun", text: "지수를 나눴다. 나눗셈에서 지수는 빼는 거다." },
+                  "h:3d0cb547": { who: "minjun", text: "지우는 대신 더했다. 지우면 횟수는 줄어든다." },
                 },
               },
               {
                 key: "e2", label: "x⁵ ÷ x⁵ 을 계산했을 때의 값", ans: "h:340ca71c",
                 format: "숫자만", width: 3,
                 traps: {
-                  "h:350ca8af": { who: "hangyeol", text: "다 지우면 0이 아니라 카드 한 장이 남아요. 그게 이름 하나예요." },
-                  "h:300ca0d0": { who: "minjun", text: "5는 지우기 전의 횟수다. 다섯 겹을 다 지웠으니 남은 겹은 0이고, 카드 한 장만 남는다." },
+                  "h:350ca8af": { who: "hangyeol", text: "다 지워도 0이 아니라 카드 한 장이 남아요. 그게 이름 하나예요." },
+                  "h:300ca0d0": { who: "minjun", text: "5는 지우기 전의 횟수다. 다섯 겹을 다 지웠으니 남은 겹은 0, 카드 한 장만 남는다." },
                 },
               },
             ],
-            wrong: { who: "minjun", text: "지운 겹을 세고, 남은 겹을 세자. 같은 것을 같은 횟수로 나누면 1이다." },
+            wrong: { who: "minjun", text: "지운 겹을 세고 남은 겹을 세자. 같은 걸 같은 횟수로 나누면 1이다." },
             solveLines: [
               { who: "narr", text: "선반의 걸쇠가 풀린다. 지운 종이 뭉치가 바닥으로 흘러내린다." },
               { who: "hangyeol", text: "다 지워도 하나는 남네요. 제 이름도 그런 걸까요." },
@@ -423,10 +423,10 @@ const GAME = {
           bg: "./assets/img/room-vault.jpg",
           enter: [
             { who: "narr", text: "색인 금고. 테두리에 괄호가 새겨져 있고, 다이얼은 네 칸이다. 문이 한 뼘 열린 채다." },
-            { who: "hangyeol", text: "금고는 계수를 받아요. 이름이 아니라 숫자를요." },
-            { who: "minjun", text: "괄호를 먼저 풀고, 계수를 마지막에 센다. 같은 이름이 적힌 카드 두 장도 꺼내야 한다." },
+            { who: "hangyeol", text: "금고는 계수를 받아요. 이름이 아니라 숫자를 받는다고요." },
+            { who: "minjun", text: "괄호를 먼저 풀고, 계수는 마지막에 센다. 같은 이름이 적힌 카드 두 장도 꺼내야 한다." },
             { who: "minjun", text: "…지운 이름도 한 장은 남더라. 내가 그랬다." },
-            { who: "minjun", text: "금고가 잠긴 채 남으면, 두 이름이 같은 사람인지 영영 알 수 없다." },
+            { who: "minjun", text: "금고가 잠긴 채 남으면 두 이름이 같은 사람인지 영영 알 수 없다." },
           ],
           gate: {
             clues: ["bracket", "tone4", "hands"],
@@ -440,7 +440,7 @@ const GAME = {
               found: "테두리의 괄호",
               lines: [
                 { who: "narr", text: "금고 테두리에 괄호가 네 쌍 새겨져 있다. ( )가 닫히는 자리에 작은 홈이 있다." },
-                { who: "minjun", text: "괄호 앞의 수는 안쪽 모든 항에 곱해진다. 홈은 그 항의 수를 센 것이다." },
+                { who: "minjun", text: "괄호 앞의 수는 안쪽 모든 항에 곱해진다. 홈은 그 항의 수를 센 거다." },
               ],
             },
             {
@@ -456,7 +456,7 @@ const GAME = {
               found: "두 이름의 필체 차이 — 활자는 하린. 손글씨는 쓴 사람을 모른다.",
               lines: [
                 { who: "narr", text: "문틈으로 카드 두 장이 보인다. 한결의 이름이다. 한 장은 활자, 한 장은 손글씨다." },
-                { who: "minjun", text: "활자는 하린이 1년 전 색인을 만들며 적은 것. 손글씨는 누가 쓴 것인지 모르겠다. 2층이 열릴 때 새로 들어온 카드다." },
+                { who: "minjun", text: "활자는 하린이 1년 전 색인을 만들 때 적은 것. 손글씨는 누가 쓴 건지 모르겠다. 2층이 열릴 때 새로 들어온 카드다." },
               ],
             },
           ],
@@ -467,31 +467,31 @@ const GAME = {
               {
                 key: "k1", label: "2(x+3)의 상수항", ans: "h:330ca589",
                 format: "숫자만", width: 3,
-                traps: { "h:360caa42": { who: "minjun", text: "괄호 안 첫 항에만 곱했다. 상수항에도 괄호 앞의 수가 붙는다." } },
+                traps: { "h:360caa42": { who: "minjun", text: "괄호 안 첫 항에만 곱했다. 상수항에도 괄호 앞의 수를 곱해야 한다." } },
               },
               {
                 key: "k2", label: "3x−(x−3) 을 정리했을 때 x의 계수", ans: "h:370cabd5",
                 format: "숫자만", width: 3,
                 traps: {
-                  "h:310ca263": { who: "minjun", text: "−를 x에도 붙여 +x로 바꿨다. −(x−3)을 풀면 x의 부호가 어떻게 되는지 보자." },
-                  "h:360caa42": { who: "hangyeol", text: "x항끼리 모아야 해요. 3x 하나만 남으면 안 돼요." },
+                  "h:310ca263": { who: "minjun", text: "−를 x에도 붙여 +x로 바꿨다. −(x−3)을 풀면 x 부호가 어떻게 되는지 보자." },
+                  "h:360caa42": { who: "hangyeol", text: "x항끼리 모아야죠. 3x 하나만 남으면 안 되는데요." },
                 },
               },
               {
                 key: "k3", label: "3x−(x−3) 을 정리했을 때의 상수항", ans: "h:360caa42",
                 format: "숫자만", width: 3,
-                traps: { "h:16cd0d51": { who: "minjun", text: "−는 안쪽 모든 항의 부호를 바꾼다. 상수항의 부호도 함께 바뀐다." } },
+                traps: { "h:16cd0d51": { who: "minjun", text: "−는 안쪽 모든 항의 부호를 바꾼다. 상수항 부호도 같이 바뀐다." } },
               },
               {
                 key: "k4", label: "(3x²y)² ÷ 9x²y 를 계산했을 때의 계수", ans: "h:340ca71c",
                 format: "숫자만", width: 3,
                 traps: {
-                  "h:b74e2943": { who: "minjun", text: "계수 3을 제곱하지 않아 3÷9가 됐다. (3x²y)²의 계수는 9다." },
-                  "h:3c0cb3b4": { who: "hangyeol", text: "나누기를 아직 안 했어요. 계수끼리 나누는 것까지 마저 해 보세요." },
+                  "h:b74e2943": { who: "minjun", text: "계수 3을 제곱하지 않아서 3÷9가 됐다. (3x²y)²의 계수는 9다." },
+                  "h:3c0cb3b4": { who: "hangyeol", text: "나누기 아직 안 했어요. 계수끼리 나누는 것까지 마저 해 보세요." },
                 },
               },
             ],
-            wrong: { who: "minjun", text: "괄호를 풀고, 같은 항끼리 모으고, 계수를 마지막에 센다." },
+            wrong: { who: "minjun", text: "괄호를 풀고, 같은 항끼리 모으고, 계수는 마지막에 센다." },
             solveLines: [
               { who: "narr", text: "다이얼이 네 번 돌아가고 금고가 활짝 열린다. 안쪽에 같은 이름이 적힌 카드 두 장." },
               { who: "narr", text: "그 아래에 아무것도 적히지 않은 카드 한 장. 뒤집으면 톤수 4가 찍혀 있다." },
@@ -543,8 +543,8 @@ const GAME = {
           enter: [
             { who: "narr", text: "금고에서 꺼낸 카드 두 장을 색인실 탁자에 놓는다. 같은 이름, 다른 필체." },
             { who: "hangyeol", text: "제 이름이 두 번 적혔어요. 잉크로 한 번, 연필로 한 번." },
-            { who: "minjun", text: "두 카드가 두 사람 몫인지, 같은 사람 몫이 두 번 기입된 것인지. 번호부터 다시 보자." },
-            { who: "hangyeol", text: "같은 번호가 두 번 기입된 거면… 제 이름은 한 번만 남아도 되는 거예요?" },
+            { who: "minjun", text: "두 카드가 두 사람 몫인지, 같은 사람 몫이 두 번 기입된 건지. 번호부터 다시 보자." },
+            { who: "hangyeol", text: "같은 번호가 두 번 기입된 거면… 제 이름은 한 번만 남아도 된다는 거예요?" },
           ],
           gate: {
             clues: ["s2card", "s2print", "s2pencil"],
@@ -558,7 +558,7 @@ const GAME = {
               found: "겹쳐 놓은 카드 두 장",
               lines: [
                 { who: "narr", text: "카드 두 장을 겹치면 이름의 윤곽이 정확히 포개진다. 그런데 모서리에 찍힌 색인 번호도 꼭 같다 — 12-4." },
-                { who: "hangyeol", text: "번호까지 같아요? 그럼 같은 자리에 카드가 두 장 들어간 거예요?" },
+                { who: "hangyeol", text: "번호까지 똑같아요? 그럼 같은 자리에 카드가 두 장 들어간 거예요?" },
                 { who: "minjun", text: "12-4는 한 사람 몫이다. 같은 번호가 두 번 기입됐다는 뜻이다. 색인에 오류가 난 거다." },
               ],
             },
@@ -575,7 +575,7 @@ const GAME = {
               found: "연필로 적힌 이름",
               lines: [
                 { who: "narr", text: "다른 한 장은 연필로 눌러쓴 거친 손글씨. 쓴 사람의 이름은 없다." },
-                { who: "hangyeol", text: "이 글씨… 누가 썼는지 모르겠어요. 근데 제 이름은 분명히 적혀 있어요." },
+                { who: "hangyeol", text: "이 글씨… 누가 썼는지 모르겠어요. 그래도 제 이름은 분명히 적혀 있어요." },
                 { who: "minjun", text: "필체의 주인은 나중에 본다. 지금은 번호다. 두 장 다 12-4다." },
               ],
             },
@@ -595,19 +595,19 @@ const GAME = {
               {
                 key: "m1", label: "a² × a³ 을 a의 거듭제곱으로 나타냈을 때의 지수", ans: "h:300ca0d0",
                 format: "숫자만", width: 3,
-                traps: { "h:330ca589": { who: "minjun", text: "곱셈에서 지수를 곱했다. 부른 횟수는 더해진다." } },
+                traps: { "h:330ca589": { who: "minjun", text: "곱셈에서 지수를 곱했다. 부른 횟수는 더해지는 거다." } },
               },
               {
                 key: "m2", label: "(a²)³ 을 a의 거듭제곱으로 나타냈을 때의 지수", ans: "h:330ca589",
                 format: "숫자만", width: 3,
-                traps: { "h:300ca0d0": { who: "minjun", text: "거듭제곱에서 지수를 더했다. 반복은 곱이다." } },
+                traps: { "h:300ca0d0": { who: "minjun", text: "거듭제곱에서 지수를 더했다. 반복은 곱셈이다." } },
               },
             ],
             wrong: { who: "hangyeol", text: "이름 안에 찍은 겹과 카드째 찍은 겹을 따로 세어 봐요." },
             solveLines: [
               { who: "narr", text: "두 카드를 나란히 놓으면 같은 이름이 두 번. 그런데 두 카드의 겹은 서로 다르게 쌓여 있다." },
-              { who: "minjun", text: "같은 번호 12-4가 두 번 찍혔다. 색인에 같은 번호가 두 번 들어간 것이다." },
-              { who: "minjun", text: "한 사람 몫이 두 장이 된 것이다. 다 지워도 남는 것이 0인지 1인지, 지우개 선반에서 다시 확인하자." },
+              { who: "minjun", text: "같은 번호 12-4가 두 번 찍혔다. 색인에 같은 번호가 두 번 들어간 거다." },
+              { who: "minjun", text: "한 사람 몫이 두 장이 된 거다. 다 지워도 남는 게 0인지 1인지, 지우개 선반에서 다시 확인하자." },
             ],
             explanation:
               "<p><b>a² × a³</b> — a를 두 번 곱한 것과 세 번 곱한 것을 이어 붙입니다. 2+3=5, <b>a⁵</b>. 곱셈은 지수를 <b>더합니다</b>.</p>" +
@@ -628,7 +628,7 @@ const GAME = {
           bg: "./assets/img/room-eraser.jpg",
           enter: [
             { who: "narr", text: "지우개 선반으로 돌아왔다. 아까 지운 종이가 그대로 쌓여 있다." },
-            { who: "hangyeol", text: "이름을 다 지우면 0이에요? 겹은 아무것도 안 남으니까요." },
+            { who: "hangyeol", text: "이름을 다 지우면 0인 거예요? 겹은 아무것도 안 남으니까요." },
             { who: "minjun", text: "카드는 남는다. 이름을 다 지운 카드도 카드다. 그게 0인지 1인지 확인하자." },
             { who: "hangyeol", text: "0이면 제가 없는 거고, 1이면 남는 거고. 어느 쪽이에요?" },
           ],
@@ -651,7 +651,7 @@ const GAME = {
               found: "겹이 지워진 종이",
               lines: [
                 { who: "narr", text: "종이에는 도장이 하나도 없다. 대신 카드의 네 귀퉁이가 아직 말려 있다." },
-                { who: "hangyeol", text: "겹은 0인데 종이는 있어요. 그러면 이건 0이 아니에요." },
+                { who: "hangyeol", text: "겹은 0인데 종이는 있어요. 그러면 이건 0이 아니네요." },
               ],
             },
             {
@@ -659,7 +659,7 @@ const GAME = {
               found: "메모 뒷면의 한 줄",
               lines: [
                 { who: "narr", text: "메모를 뒤집으니 뒷면에 한 줄 더 있다. ‘없는 것과 남은 것은 다르다.’ 글씨가 앞면과 다르다." },
-                { who: "hangyeol", text: "그 종이, 2층에 원래 있던 거예요. 뒷면 글씨는 제 글씨가 아니에요." },
+                { who: "hangyeol", text: "그 종이, 2층에 원래 있던 거예요. 뒷면 글씨는 제 글씨가 아니고요." },
                 { who: "minjun", text: "…누가 쓴 글씨인지는 모르겠다. 2층이 열릴 때 붙어 있던 말이다." },
               ],
             },
@@ -680,23 +680,23 @@ const GAME = {
                 format: "숫자만", width: 3,
                 traps: {
                   "h:350ca8af": { who: "hangyeol", text: "0은 없는 것이에요. 이름을 다 지워도 카드는 남아요." },
-                  "h:300ca0d0": { who: "minjun", text: "지운 뒤에도 처음 횟수가 그대로라고? 지운 만큼 줄어든다." },
+                  "h:300ca0d0": { who: "minjun", text: "지운 뒤에도 처음 횟수가 그대로라고? 지운 만큼 줄어들어야 한다." },
                 },
               },
               {
                 key: "z2", label: "(a⁵ ÷ a⁵) + a⁰ = □", ans: "h:370cabd5",
                 format: "숫자만", width: 3,
                 traps: {
-                  "h:340ca71c": { who: "minjun", text: "a⁰ 항을 더하지 않았다. 빈 카드도 한 장으로 세야 한다." },
-                  "h:350ca8af": { who: "minjun", text: "두 항을 모두 0으로 셌다. 다 지워도 1은 남는다." },
+                  "h:340ca71c": { who: "minjun", text: "a⁰ 항을 안 더했다. 빈 카드도 한 장으로 세야 한다." },
+                  "h:350ca8af": { who: "minjun", text: "두 항을 다 0으로 셌다. 다 지워도 1은 남는다." },
                 },
               },
             ],
-            wrong: { who: "minjun", text: "다 지운 카드도 카드다. 남은 것이 0인지 1인지 구별하자." },
+            wrong: { who: "minjun", text: "다 지운 카드도 카드다. 남은 게 0인지 1인지 구별하자." },
             solveLines: [
               { who: "narr", text: "선반 위에 빈 카드 한 장이 남는다. 지운 자리에는 얕은 홈만 있다." },
               { who: "hangyeol", text: "다 지워도 하나는 남네요. 그럼 제 이름도 없어지지 않아요." },
-              { who: "minjun", text: "금고 안으로 돌아가자. 카드의 맨 아래 줄이 아직 비어 있다." },
+              { who: "minjun", text: "금고 안으로 돌아가자. 카드 맨 아래 줄이 아직 비어 있다." },
             ],
             explanation:
               "<p><b>a⁰ = 1</b> — a를 다섯 번 곱한 것에서 다섯 겹을 모두 지우면 겹은 0이지만 카드 한 장은 남습니다. 그래서 a⁰=1입니다.</p>" +
@@ -724,7 +724,7 @@ const GAME = {
           gate: {
             clues: ["s2gap", "s2sign", "s2blank"],
             nudge: [
-              { who: "minjun", text: "금고 안쪽의 틈, 부호가 바뀐 자리, 비어 있는 줄. 세 곳이다." },
+              { who: "minjun", text: "금고 안쪽의 틈, 부호가 바뀐 자리, 비어 있는 줄. 세 곳이 남았다." },
             ],
           },
           hotspots: [
@@ -748,7 +748,7 @@ const GAME = {
               found: "2장의 마지막 줄",
               lines: [
                 { who: "narr", text: "백지 카드 맨 아래 한 줄이 비어 있다. 종이가 아주 얕게 눌려 있다. 누군가 썼다가 지운 자리." },
-                { who: "hangyeol", text: "지운 게 아니라, 아직 안 읽힌 거예요. 민준 선생님이 그렇게 말했어요." },
+                { who: "hangyeol", text: "지운 게 아니라 아직 안 읽힌 거예요. 민준 선생님이 그렇게 말했어요." },
               ],
             },
           ],
@@ -760,13 +760,13 @@ const GAME = {
                 key: "s1", label: "3x × 4x 를 계산했을 때의 계수", ans: "h:1deb2d6a",
                 format: "숫자만", width: 3,
                 traps: {
-                  "h:320ca3f6": { who: "hangyeol", text: "3과 4를 더했어요? 계수는 곱해요." },
+                  "h:320ca3f6": { who: "hangyeol", text: "3과 4를 더했어요? 계수는 곱하는 거예요." },
                 },
               },
               {
                 key: "s2", label: "−(x−3) 을 계산했을 때의 상수항", ans: "h:360caa42",
                 format: "숫자만", width: 3,
-                traps: { "h:16cd0d51": { who: "minjun", text: "−는 안쪽 모든 항의 부호를 바꾼다. 상수항의 부호도 함께 바뀐다." } },
+                traps: { "h:16cd0d51": { who: "minjun", text: "−는 안쪽 모든 항의 부호를 바꾼다. 상수항 부호도 함께 바뀐다." } },
               },
             ],
             wrong: { who: "minjun", text: "계수는 계수끼리. 괄호 앞의 −는 안쪽 모든 항에 붙는다." },

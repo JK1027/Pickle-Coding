@@ -60,14 +60,14 @@ const GAME = {
             { who: "soyul", text: "3장. 「얼마까지 버티는가」. 읽을게." },
             { who: "narr", text: "(글자가 소리가 되고, 소리가 물소리가 된다. 발밑이, 젖어 있다.)" },
             { who: "narr", text: "(3장이 백지가 되면, 이 부두도 노을도 사라진다.)" },
-            { who: "dogyeong", text: "최도경, 서른셋. 이 성의 건축가다. 왼손은 놋쇠다." },
+            { who: "dogyeong", text: "최도경, 서른셋. 이 성의 건축가입니다. 왼손은 놋쇠입니다." },
             { who: "narr", text: "(동쪽 부두. 어제 저녁 4번 다리가 반쯤 휘었다. 오늘 아침에 다시 고친 다리다.)" },
-            { who: "dogyeong", text: "난간에 숫자가 새겨져 있다. 6." },
+            { who: "dogyeong", text: "난간에 숫자가 새겨져 있습니다. 6." },
             { who: "noeul", text: "노을입니다. 짐꾼 반장이고요. 삼 년 전, 이 부두에서 다리를 내린 사람이에요." },
             { who: "noeul", text: "자정에 마지막 배가 옵니다. 어른 다섯, 아이 넷. 오늘 밤에 다 실어야 해요." },
-            { who: "dogyeong", text: "얼마까지 실을 수 있는지 계산한다. 숫자로. 기분이 아니라." },
+            { who: "dogyeong", text: "얼마까지 실을 수 있는지 계산합니다. 숫자로. 기분이 아니라." },
             { who: "noeul", text: "다리 옆에 한계선이 있어요. 넘으면 휘고, 넘기 전에는 아무 일도 없습니다." },
-            { who: "dogyeong", text: "어제 휜 것은 다리가 아니라, 내가 정한 한계다." },
+            { who: "dogyeong", text: "어제 휜 것은 다리가 아니라, 제가 정한 한계입니다." },
             { who: "narr", text: "(접는 자를 편다. 자정까지 오십 분. 다리 위의 공기가, 자보다 차갑다.)" },
           ],
           hotspots: [
@@ -75,10 +75,10 @@ const GAME = {
               id: "rail6", x: 82, y: 60, label: "난간의 숫자 6", icon: "◈",
               lines: [
                 { who: "narr", text: "난간에 숫자 6이 손바닥만 한 크기로 새겨져 있다. 선이 깊고 고르다." },
-                { who: "dogyeong", text: "여섯. 사람인가, 무게인가." },
+                { who: "dogyeong", text: "여섯. 사람인지, 무게인지." },
                 { who: "noeul", text: "처음엔 저도 사람 수인 줄 알았어요. 여섯 명까지." },
                 { who: "narr", text: "(6의 아래쪽에, 아주 얕은 홈이 두 개 더 있다. 손으로 문지르면 뭔가 나올 것 같다.)" },
-                { who: "dogyeong", text: "…아직은 아니다. 지금은 이 숫자만 본다." },
+                { who: "dogyeong", text: "…아직은 아닙니다. 지금은 이 숫자만 보겠습니다." },
               ],
               found: "난간에 새긴 6 — 아래에 아주 얕은 홈이 두 개 있다.",
             },
@@ -87,7 +87,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "판에 오늘 밤 짐이 적혀 있다. 어른 다섯, 아이 넷." },
                 { who: "narr", text: "맨 아래에 다른 필체로: '마지막 배 00:00 — 넘으면 안 된다.'" },
-                { who: "dogyeong", text: "사람 수는 아홉. 무게는 모른다. 무게를 모르면 답할 수 없다." },
+                { who: "dogyeong", text: "사람 수는 아홉. 무게는 모릅니다. 무게를 모르면 답할 수 없습니다." },
                 { who: "noeul", text: "짐의 방에 자루가 있어요. 무게는 거기 적혀 있습니다." },
               ],
               found: "짐 목록 — 어른 다섯, 아이 넷 · 마지막 배 00:00.",
@@ -97,7 +97,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "어제 휘었던 판자. 물에 젖어 아직 검다. 나머지 판자는 멀쩡하다." },
                 { who: "noeul", text: "어제는 이 판자만 내려앉았어요. …삼 년 전엔 제가 사람 수로 셌고요." },
-                { who: "dogyeong", text: "무게가 한쪽으로 몰렸거나, 한계를 잘못 잡았다. 둘 중 하나다." },
+                { who: "dogyeong", text: "무게가 한쪽으로 몰렸거나, 한계를 잘못 잡았습니다. 둘 중 하나입니다." },
               ],
               found: "휜 판자 — 한쪽으로 몰린 자국. 무게가 쏠렸다.",
             },
@@ -107,7 +107,7 @@ const GAME = {
                 { who: "narr", text: "노을의 장부. 삼 년 치 날짜가 빼곡하다. 그날 페이지만 접혀 있다." },
                 { who: "narr", text: "'1,200'에 동그라미가 쳐져 있다. 옆에 작게: '두 배.'" },
                 { who: "narr", text: "접힌 페이지 옆에, 연필로 '어른 80 × 15 = 1,200'이 적혀 있다." },
-                { who: "dogyeong", text: "장부엔 1,200킬로. 이 다리 한계의 두 배다." },
+                { who: "dogyeong", text: "장부엔 1,200킬로. 이 다리 한계의 두 배입니다." },
                 { who: "noeul", text: "그날은 제가 셌습니다. 어른 열, 아이 다섯. 열다섯을 다 어른 무게로요." },
               ],
               found: "노을의 장부 — 삼 년 전 1,200킬로, '두 배'.",
@@ -124,7 +124,7 @@ const GAME = {
           gate: {
             clues: ["rail6", "loadBoard", "noeulBook"],
             nudge: [
-              { who: "dogyeong", text: "난간의 숫자, 짐 목록, 노을의 장부. 셋부터 봐야 한다." },
+              { who: "dogyeong", text: "난간의 숫자, 짐 목록, 노을의 장부. 셋부터 봐야 합니다." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -135,13 +135,13 @@ const GAME = {
             prompt: "x = 3은 2x − 1 < 8의 해인가?",
             options: [
               { text: "참이다. 3을 넣으면 2×3−1 = 5이고, 5 < 8이다.", ok: true },
-              { text: "거짓이다. 2×3−1 = 5인데, 5가 8보다 크기 때문이다.", who: "dogyeong", feedback: "부등호의 뾰족한 쪽이 작은 수를 향한다. 5 < 8은 '5가 8보다 작다'는 뜻이다. 5와 8 중 어느 쪽이 큰지 다시 보라." },
+              { text: "거짓이다. 2×3−1 = 5인데, 5가 8보다 크기 때문이다.", who: "dogyeong", feedback: "부등호의 뾰족한 쪽이 작은 수를 향합니다. 5 < 8은 '5가 8보다 작다'는 뜻입니다. 5와 8 중 어느 쪽이 큰지 다시 보세요." },
               { text: "거짓이다. 등호가 없으니 해가 될 수 없다.", who: "noeul", feedback: "부등식의 해는 값이에요. 등호가 없어도, 넣어서 참이 되면 해입니다." },
-              { text: "알 수 없다. x를 아직 정하지 않았으므로.", who: "dogyeong", feedback: "x에 3을 넣어 보는 거다. 넣어서 참이면, 그 값은 해다." },
+              { text: "알 수 없다. x를 아직 정하지 않았으므로.", who: "dogyeong", feedback: "x에 3을 넣어 보는 겁니다. 넣어서 참이면, 그 값은 해입니다." },
             ],
-            wrong: { who: "dogyeong", text: "…카드가 맞지 않는다. 다시 넣어 보자." },
+            wrong: { who: "dogyeong", text: "…카드가 맞지 않습니다. 다시 넣어 보죠." },
             solveLines: [
-              { who: "dogyeong", text: "참. 5는 8보다 작다." },
+              { who: "dogyeong", text: "참입니다. 5는 8보다 작습니다." },
               { who: "narr", text: "(카드가 판에서 떨어진다. 뒤에 한 줄이 적혀 있다. '넣어 보면 알 수 있다.')" },
               { who: "noeul", text: "…그렇게 하는 거군요. 숫자를 넣어서, 맞는지 보는 거." },
               { who: "narr", text: "(부두 안쪽, 짐의 방으로 통하는 문이 열린다.)" },
@@ -169,12 +169,12 @@ const GAME = {
           enter: [
             { who: "narr", text: "(짐의 방. 자루와 상자가 벽에 붙어 있고, 밧줄에 짐표가 다섯 장 걸려 있다.)" },
             { who: "noeul", text: "짐표에 적힌 대로 실어야 합니다. 하나라도 틀리면 무게가 어긋나요." },
-            { who: "dogyeong", text: "짐표에 부등식이 적혀 있다. 네 장은 풀 수 있고, 한 장은 비어 있다." },
+            { who: "dogyeong", text: "짐표에 부등식이 적혀 있습니다. 네 장은 풀 수 있고, 한 장은 비어 있습니다." },
             { who: "noeul", text: "저는 이런 걸 못 읽어요. 숫자는 읽는데, 방향은 몰라서요." },
-            { who: "dogyeong", text: "방향은 숫자보다 쉽다. 양쪽에 같은 수를 더하거나 빼면, 방향은 그대로다." },
+            { who: "dogyeong", text: "방향은 숫자보다 쉽습니다. 양쪽에 같은 수를 더하거나 빼면, 방향은 그대로입니다." },
             { who: "narr", text: "(벽에 기대 선 긴 자. 눈금이 새겨지고, 두 곳에 점이 찍혀 있다. 수직선 밀대다.)" },
             { who: "noeul", text: "삼 년 전에도 그걸로 칠했어요. …제가 잘못 칠했고요." },
-            { who: "dogyeong", text: "그럼 이번엔 내가 칠한다. 옆에서 봐라." },
+            { who: "dogyeong", text: "그럼 이번엔 제가 칠하겠습니다. 옆에서 보세요." },
           ],
           hotspots: [
             {
@@ -182,7 +182,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "다섯 장의 짐표. 네 장에는 부등식이 하나씩, 다섯 번째는 백지다." },
                 { who: "narr", text: "x + 3 > 5 · 2x < 8 · −2x > 6 · x − 1 ≤ 2" },
-                { who: "dogyeong", text: "네 장은 풀 수 있다. 다섯 번째는 아직 아무것도 적히지 않았다." },
+                { who: "dogyeong", text: "네 장은 풀 수 있습니다. 다섯 번째는 아직 아무것도 적히지 않았습니다." },
                 { who: "noeul", text: "그 빈 장은… 오늘 밤에 채워질 거예요. 마지막 배가 오면." },
               ],
               found: "짐표 — x+3>5 · 2x<8 · −2x>6 · x−1≤2 · (빈 장).",
@@ -193,7 +193,7 @@ const GAME = {
                 { who: "narr", text: "긴 자. 가운데가 0이고, 왼쪽으로 −, 오른쪽으로 +. 눈금 사이가 한 칸씩이다." },
                 { who: "narr", text: "몇 군데에 점이 찍혀 있다. 채운 점과 빈 점." },
                 { who: "noeul", text: "경계를 넣으면 채우고, 안 넣으면 비웁니다. …그렇게 배웠어요." },
-                { who: "dogyeong", text: "넣는다는 말은, 그 수가 해라는 뜻이다. 채운 점 하나가 답을 바꾼다." },
+                { who: "dogyeong", text: "넣는다는 말은, 그 수가 해라는 뜻입니다. 채운 점 하나가 답을 바꿉니다." },
               ],
               found: "수직선 밀대 — 경계를 포함하면 ●, 포함하지 않으면 ○.",
             },
@@ -202,7 +202,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "노트에 손글씨로 한 줄. '숫자는 기분이 아니야.'" },
                 { who: "narr", text: "그 아래: '넘으면 휜다. 넘기 전에는 아무 일도 없다.'" },
-                { who: "dogyeong", text: "…한계는 넘기 전에도, 넘은 뒤에도 숫자다." },
+                { who: "dogyeong", text: "…한계는 넘기 전에도, 넘은 뒤에도 숫자입니다." },
                 { who: "noeul", text: "그걸 삼 년 걸려서 배웠습니다." },
               ],
               found: "노을의 노트 — '숫자는 기분이 아니야.'",
@@ -211,7 +211,7 @@ const GAME = {
               id: "sacks", x: 48, y: 70, label: "자루 더미", icon: "▮",
               lines: [
                 { who: "narr", text: "자루가 두 종류. 큰 자루와 작은 자루. 큰 것에 80, 작은 것에 50이 찍혀 있다." },
-                { who: "dogyeong", text: "어른 것과 아이 것. 무게가 다르다. 같은 하나로 세면 안 된다." },
+                { who: "dogyeong", text: "어른 것과 아이 것. 무게가 다릅니다. 같은 하나로 세면 안 됩니다." },
                 { who: "noeul", text: "삼 년 전엔 둘 다 하나로 셌어요. …그래서 다리가 내려갔습니다." },
               ],
               found: "자루 두 종류 — 80과 50.",
@@ -228,7 +228,7 @@ const GAME = {
           gate: {
             clues: ["tags5", "lineRuler", "noeulNote"],
             nudge: [
-              { who: "dogyeong", text: "짐표와 수직선 밀대, 그리고 노을의 노트. 셋을 다 봐야 칠할 수 있다." },
+              { who: "dogyeong", text: "짐표와 수직선 밀대, 그리고 노을의 노트. 셋을 다 봐야 칠할 수 있습니다." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -242,14 +242,14 @@ const GAME = {
                 lead: "짐표 1 — x + 3 > 5",
                 answer: { op: ">", v: 2 },
                 min: -4, max: 6,
-                wrong: { who: "dogyeong", text: "경계와 방향을 같이 봐라. 3을 옮기면 경계가 나오고, 그보다 큰 수가 해다." },
+                wrong: { who: "dogyeong", text: "경계와 방향을 같이 보세요. 3을 옮기면 경계가 나오고, 그보다 큰 수가 해입니다." },
               },
               {
                 type: "setIneq",
                 lead: "짐표 2 — 2x < 8",
                 answer: { op: "<", v: 4 },
                 min: -2, max: 6,
-                wrong: { who: "dogyeong", text: "8을 2로 나눈 값이 경계다. 그 경계에서 해가 어느 쪽으로 뻗는지 부등호를 보라." },
+                wrong: { who: "dogyeong", text: "8을 2로 나눈 값이 경계입니다. 그 경계에서 해가 어느 쪽으로 뻗는지 부등호를 보세요." },
               },
               {
                 type: "setIneq",
@@ -263,12 +263,12 @@ const GAME = {
                 lead: "짐표 4 — x − 1 ≤ 2",
                 answer: { op: "≤", v: 3 },
                 min: -2, max: 6,
-                wrong: { who: "dogyeong", text: "3이 경계인데, '작거나 같다'다. 3도 해인가?" },
+                wrong: { who: "dogyeong", text: "3이 경계인데, '작거나 같다'입니다. 3도 해일까요?" },
               },
             ],
-            wrong: { who: "dogyeong", text: "방향과 경계를 같이 봐야 한다. 둘 중 하나만 맞으면 틀린 것이다." },
+            wrong: { who: "dogyeong", text: "방향과 경계를 같이 봐야 합니다. 둘 중 하나만 맞으면 틀린 것입니다." },
             solveLines: [
-              { who: "dogyeong", text: "네 장, 다 풀었다. x>2 · x<4 · x<−3 · x≤3." },
+              { who: "dogyeong", text: "네 장, 다 풀었습니다. x>2 · x<4 · x<−3 · x≤3." },
               { who: "noeul", text: "…x < 4. 이건 아이 자루네요. '작다'라서 4는 빼야 해요." },
               { who: "narr", text: "(짐표가 밧줄에서 떨어진다. 다섯 번째 빈 장이 바람에 조금 흔들린다.)" },
               { who: "narr", text: "(짐의 방 안쪽 문이 열린다. 그 너머에 낮은 저울 판과 나무 벽이 보인다.)" },
@@ -300,9 +300,9 @@ const GAME = {
           enter: [
             { who: "narr", text: "(적재 저울. 판 위에 짐이 놓이고, 옆에 낮은 나무 벽이 있다. 벽에 선이 하나 그어져 있다.)" },
             { who: "noeul", text: "한계선은 600입니다. 이 선을 넘으면 다리가 휩니다." },
-            { who: "dogyeong", text: "아이 넷은 이미 판 위에 있다. 남은 건 어른이다." },
+            { who: "dogyeong", text: "아이 넷은 이미 판 위에 있습니다. 남은 건 어른입니다." },
             { who: "noeul", text: "어른 한 명이 80, 아이 하나가 50입니다. …이번엔 제가 세겠습니다." },
-            { who: "dogyeong", text: "천천히 세라. 넘으면 저울이 알려 준다." },
+            { who: "dogyeong", text: "천천히 세세요. 넘으면 저울이 알려 줍니다." },
             { who: "narr", text: "(판이 조금 내려앉는다. 아이 넷. 200.)" },
           ],
           hotspots: [
@@ -311,7 +311,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "나무 벽에 선이 하나 그어져 있고, 옆에 600이 새겨져 있다." },
                 { who: "noeul", text: "600을 넘으면 이 선부터 젖습니다. 넘으면요." },
-                { who: "dogyeong", text: "600은 넘으면 안 되고, 600은 된다. '이하'다." },
+                { who: "dogyeong", text: "600은 넘으면 안 되고, 600은 됩니다. '이하'입니다." },
               ],
               found: "한계선 600 — 넘으면 휘고, 600까지는 괜찮다.",
             },
@@ -319,7 +319,7 @@ const GAME = {
               id: "adultWeight", x: 34, y: 43, label: "어른 추", icon: "◼",
               lines: [
                 { who: "narr", text: "어른 무게를 대신하는 추. 바닥에 80이 찍혀 있다." },
-                { who: "dogyeong", text: "80. 손으로 들면 무겁고, 숫자로 쓰면 짧다." },
+                { who: "dogyeong", text: "80. 손으로 들면 무겁고, 숫자로 쓰면 짧습니다." },
               ],
               found: "어른 추 — 80.",
             },
@@ -328,7 +328,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "아이 무게를 대신하는 추. 50이 찍혀 있고, 네 개가 나란히 놓여 있다." },
                 { who: "noeul", text: "아이 넷. 50씩이면 200입니다." },
-                { who: "dogyeong", text: "그 200은 이미 판 위에 있다. 남은 것은 400뿐이다." },
+                { who: "dogyeong", text: "그 200은 이미 판 위에 있습니다. 남은 것은 400뿐입니다." },
               ],
               found: "아이 추 50 × 4 = 200 (이미 실었다).",
             },
@@ -336,7 +336,7 @@ const GAME = {
               id: "deck", x: 52, y: 68, label: "저울 판", icon: "◱",
               lines: [
                 { who: "narr", text: "판이 조금 기울어 있다. 지금은 200." },
-                { who: "dogyeong", text: "넘기 전에는 아무 일도 없다. 넘으면 한 번에 온다." },
+                { who: "dogyeong", text: "넘기 전에는 아무 일도 없습니다. 넘으면 한 번에 옵니다." },
               ],
               found: "지금 판 위 — 200.",
             },
@@ -352,7 +352,7 @@ const GAME = {
           gate: {
             clues: ["limit", "adultWeight", "childWeight"],
             nudge: [
-              { who: "dogyeong", text: "한계선과 두 개의 추. 세 개를 다 봐야 식이 선다." },
+              { who: "dogyeong", text: "한계선과 두 개의 추. 세 개를 다 봐야 식이 섭니다." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -370,15 +370,15 @@ const GAME = {
                 answer: 5,
                 prompt: "어른은 최대 몇 명까지 실을 수 있는가?",
                 over: { who: "noeul", text: "한계를 넘었어요. …넘으면 휩니다." },
-                under: { who: "dogyeong", text: "아직 넘지 않았다. 한 명 더 실을 수 있다. 최대를 묻고 있다." },
+                under: { who: "dogyeong", text: "아직 넘지 않았습니다. 한 명 더 실을 수 있습니다. 최대를 묻고 있습니다." },
               },
             ],
-            wrong: { who: "dogyeong", text: "무게를 다시 더해 봐라. 아이 넷이 먼저다." },
+            wrong: { who: "dogyeong", text: "무게를 다시 더해 보세요. 아이 넷이 먼저입니다." },
             solveLines: [
-              { who: "dogyeong", text: "어른 다섯. 400. 아이 200. 합 600." },
+              { who: "dogyeong", text: "어른 다섯 명. 400. 아이 200. 합 600입니다." },
               { who: "noeul", text: "정확히 600입니다. …넘지 않았어요." },
               { who: "narr", text: "(판이 수평을 찾는다. 나무가 한 번 삐걱이고, 조용해진다.)" },
-              { who: "dogyeong", text: "넘지 않았다. 딱 맞췄다." },
+              { who: "dogyeong", text: "넘지 않았습니다. 딱 맞췄습니다." },
               { who: "narr", text: "(판 옆 사다리 아래로, 물 위에 걸린 철판이 보인다.)" },
             ],
             explanation: `
@@ -405,17 +405,17 @@ const GAME = {
           enter: [
             { who: "narr", text: "(다리 밑. 물 위에 걸린 철판이 하나 있다. 한쪽이 사슬로 묶여 있다.)" },
             { who: "noeul", text: "뒤집힘 판입니다. 짐을 반대편에서 당길 때 씁니다." },
-            { who: "dogyeong", text: "판이 기울면, 판에 적힌 것이 뒤집힌다." },
+            { who: "dogyeong", text: "판이 기울면, 판에 적힌 것이 뒤집힙니다." },
             { who: "narr", text: "(판 위에 분필로 적혀 있다. −2x > 6. 그 옆에 −x ≤ 5.)" },
             { who: "noeul", text: "삼 년 전에 제가 여기서 멈췄어요. 방향을 못 뒤집어서." },
-            { who: "dogyeong", text: "계산이 아니다. 물건이 그렇게 생겼다. 판이 뒤집히면 방향도 뒤집힌다." },
+            { who: "dogyeong", text: "계산이 아닙니다. 물건이 그렇게 생겼습니다. 판이 뒤집히면 방향도 뒤집힙니다." },
           ],
           hotspots: [
             {
               id: "plate", x: 48, y: 45, label: "뒤집힘 판", icon: "▱",
               lines: [
                 { who: "narr", text: "철판 위에 분필 글씨. −2x > 6. 옆에 −x ≤ 5. 글씨 아래쪽만 분필이 뭉개져 있다." },
-                { who: "dogyeong", text: "판을 기울이면 글씨가 반대쪽에서 읽힌다. 부등호도 같이 뒤집힌다." },
+                { who: "dogyeong", text: "판을 기울이면 글씨가 반대쪽에서 읽힙니다. 부등호도 같이 뒤집힙니다." },
                 { who: "noeul", text: "그날 저는 계산만 했습니다. 판은 안 기울였고요." },
               ],
               found: "뒤집힘 판 — −2x > 6 · −x ≤ 5.",
@@ -424,7 +424,7 @@ const GAME = {
               id: "axleArrow", x: 42, y: 27, label: "판 밑의 화살표", icon: "↔",
               lines: [
                 { who: "narr", text: "판 축에 화살표가 새겨져 있다. 축이 돌면 화살표가 반대로 선다." },
-                { who: "dogyeong", text: "축이 반대로 돌면, 방향도 반대다. 물건이 먼저고 계산이 나중이다." },
+                { who: "dogyeong", text: "축이 반대로 돌면, 방향도 반대입니다. 물건이 먼저고 계산이 나중입니다." },
               ],
               found: "축의 화살표 — 기울면 방향이 뒤집힌다.",
             },
@@ -433,7 +433,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "노을이 사슬을 당긴다. 손목에 오래된 흉터가 있다." },
                 { who: "noeul", text: "사슬에 쓸렸습니다. 삼 년 전에." },
-                { who: "dogyeong", text: "…그날, 판도 뒤집혔나." },
+                { who: "dogyeong", text: "…그날, 판도 뒤집혔을까요." },
                 { who: "noeul", text: "판은 뒤집혔는데, 제 계산은 안 뒤집혔어요." },
               ],
               found: "노을의 손목 흉터 — 삼 년 전 사슬.",
@@ -450,7 +450,7 @@ const GAME = {
               id: "chain", x: 12, y: 46, label: "사슬", icon: "⛓",
               lines: [
                 { who: "narr", text: "사슬이 두 겹. 한 겹은 끊겨 있다." },
-                { who: "dogyeong", text: "끊긴 사슬은 다시 잇는다. 방향은 다시 잡으면 된다." },
+                { who: "dogyeong", text: "끊긴 사슬은 다시 잇습니다. 방향은 다시 잡으면 됩니다." },
               ],
               found: "끊긴 사슬 한 겹.",
             },
@@ -458,7 +458,7 @@ const GAME = {
           gate: {
             clues: ["plate", "axleArrow", "scar"],
             nudge: [
-              { who: "dogyeong", text: "판과 축, 그리고 그날의 흉터. 셋 다 봐야 한다." },
+              { who: "dogyeong", text: "판과 축, 그리고 그날의 흉터. 셋 다 봐야 합니다." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -479,10 +479,10 @@ const GAME = {
                 lead: "−x ≤ 5 — 계수를 1로 만들고 방향을 맞춰라.",
                 start: { a: -1, op: "≤", b: 5 },
                 answer: { a: 1, op: "≥", b: -5 },
-                wrong: { who: "dogyeong", text: "−x는 계수 −1이다. 방향이 한 번 뒤집혀야 한다." },
+                wrong: { who: "dogyeong", text: "−x는 계수 −1입니다. 방향이 한 번 뒤집혀야 합니다." },
               },
             ],
-            wrong: { who: "dogyeong", text: "판의 상태를 다시 봐라. 계수와 방향, 둘 다." },
+            wrong: { who: "dogyeong", text: "판의 상태를 다시 보세요. 계수와 방향, 둘 다." },
             solveLines: [
               { who: "dogyeong", text: "x < −3. 그리고 x ≥ −5." },
               { who: "noeul", text: "…뒤집었더니 방향이 바뀌었어요. 제가 못 했던 거." },
@@ -515,9 +515,9 @@ const GAME = {
           enter: [
             { who: "narr", text: "(다리 난간. 나무에 식이 새겨져 있다. 옆에 낡은 쇠금고가 박혀 있다.)" },
             { who: "noeul", text: "금고는 난간에 박혀 있습니다. 열려면 숫자를 하나 넣어야 해요." },
-            { who: "dogyeong", text: "3x − 5 ≤ 7. 난간에 새긴 식이다." },
+            { who: "dogyeong", text: "3x − 5 ≤ 7. 난간에 새긴 식입니다." },
             { who: "noeul", text: "그 식의… 자연수 해의 개수를 넣으라고 적혀 있습니다." },
-            { who: "dogyeong", text: "자연수. 1부터다. 0은 아니다." },
+            { who: "dogyeong", text: "자연수. 1부터입니다. 0은 아닙니다." },
             { who: "narr", text: "(금고 다이얼에는 0부터 9까지. 옆에 작은 홈 — 나무 조각이 빠진 자리다.)" },
           ],
           hotspots: [
@@ -525,7 +525,7 @@ const GAME = {
               id: "carved", x: 18, y: 20, label: "난간의 식", icon: "▤",
               lines: [
                 { who: "narr", text: "3x − 5 ≤ 7. 새긴 선이 깊고 고르다. 손으로 새긴 것이 아니다." },
-                { who: "dogyeong", text: "내가 그었다. 이 성의 도면과 같은 선이다." },
+                { who: "dogyeong", text: "제가 그었습니다. 이 성의 도면과 같은 선입니다." },
                 { who: "noeul", text: "난간을 세운 사람이 새긴 거네요. …저는 이걸 몰랐습니다." },
               ],
               found: "난간의 식 — 3x − 5 ≤ 7.",
@@ -542,7 +542,7 @@ const GAME = {
               id: "woodChip", x: 27, y: 64, label: "나무 조각", icon: "◈",
               lines: [
                 { who: "narr", text: "난간에서 빠진 나무 조각. 등대 번호 4가 새겨져 있고, 물때가 묻어 있다." },
-                { who: "dogyeong", text: "4번. 등대 번호다. …왜 이게 여기 있지." },
+                { who: "dogyeong", text: "4번. 등대 번호입니다. …왜 이게 여기 있죠." },
                 { who: "noeul", text: "이 부두엔 등대가 없습니다. 4번 등대는, 물 건너에 있어요." },
               ],
               found: "난간에서 빠진 나무 조각 — 등대 번호 4, 물때.",
@@ -552,7 +552,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "노트 마지막 장. '3×1−5 = −2 ≤ 7 참. 3×2−5 = 1 ≤ 7 참.'" },
                 { who: "noeul", text: "하나씩 넣어 봤어요. …5까지 넣어 보니, 5는 해가 아니었습니다." },
-                { who: "dogyeong", text: "5를 넣으면 10이 된다. 7보다 크다. 거기서 멈춘다." },
+                { who: "dogyeong", text: "5를 넣으면 10이 됩니다. 7보다 큽니다. 거기서 멈춥니다." },
               ],
               found: "노을의 노트 — 하나씩 넣어 본 흔적, 5는 해가 아니다.",
             },
@@ -560,7 +560,7 @@ const GAME = {
               id: "mark4", x: 7, y: 42, label: "4번 다리 표지", icon: "◭",
               lines: [
                 { who: "narr", text: "다리 입구의 표지. 4. 어제 휜 다리다." },
-                { who: "dogyeong", text: "4번은 어제 휘었다. 오늘은 4가 금고에 있다." },
+                { who: "dogyeong", text: "4번은 어제 휘었습니다. 오늘은 4가 금고에 있습니다." },
               ],
               found: "4번 다리 표지.",
             },
@@ -568,7 +568,7 @@ const GAME = {
           gate: {
             clues: ["carved", "vault", "woodChip"],
             nudge: [
-              { who: "dogyeong", text: "새긴 식과 금고, 그리고 빠진 나무 조각. 셋 다 봐야 한다." },
+              { who: "dogyeong", text: "새긴 식과 금고, 그리고 빠진 나무 조각. 셋 다 봐야 합니다." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -583,7 +583,7 @@ const GAME = {
                 prompt: "3x − 5 ≤ 7의 해는?",
                 options: [
                   { text: "x ≤ 4", ok: true },
-                  { text: "x ≥ 4", who: "dogyeong", feedback: "−5를 옮기면 +5가 된다. 3x ≤ 12. 4보다 큰 쪽이 해가 아니다." },
+                  { text: "x ≥ 4", who: "dogyeong", feedback: "−5를 옮기면 +5가 됩니다. 3x ≤ 12. 4보다 큰 쪽이 해가 아닙니다." },
                   { text: "x ≤ 12", who: "noeul", feedback: "12는 3x의 값이에요. 3으로 한 번 더 나눠야 x가 됩니다." },
                   { text: "x < 4", who: "noeul", feedback: "'작거나 같다'예요. 4를 넣어 보세요. 7 ≤ 7은 참입니다." },
                 ],
@@ -601,20 +601,20 @@ const GAME = {
                 fields: [
                   { key: "cnt", label: "자연수 해의 개수 (숫자만)", answer: 4, width: 2, traps: {
                     5: { who: "noeul", text: "0을 넣으면 다섯 개지만, 자연수는 1부터예요. 0은 자연수가 아닙니다." },
-                    3: { who: "dogyeong", text: "'작거나 같다'다. 경계를 넣었을 때 식이 참이 되는지 확인해 보라." },
-                    8: { who: "dogyeong", text: "경계를 넘는 첫 자연수를 하나씩 넣어 보라. 거기서부터는 해가 아니다." },
+                    3: { who: "dogyeong", text: "'작거나 같다'입니다. 경계를 넣었을 때 식이 참이 되는지 확인해 보세요." },
+                    8: { who: "dogyeong", text: "경계를 넘는 첫 자연수를 하나씩 넣어 보세요. 거기서부터는 해가 아닙니다." },
                     12: { who: "noeul", text: "12는 x가 아니라 3x예요. 개수를 묻고 있습니다." },
                   } },
                 ],
-                wrong: { who: "dogyeong", text: "칠한 것을 다시 세라. 경계를 포함했는지부터 보라." },
+                wrong: { who: "dogyeong", text: "칠한 것을 다시 세세요. 경계를 포함했는지부터 보세요." },
               },
             ],
-            wrong: { who: "dogyeong", text: "식을 먼저 풀어라. 3x ≤ 12." },
+            wrong: { who: "dogyeong", text: "식을 먼저 푸세요. 3x ≤ 12." },
             solveLines: [
               { who: "dogyeong", text: "넷. 1, 2, 3, 4." },
               { who: "narr", text: "(다이얼이 네 번 돌아간다. 금고가 열린다. 안쪽엔 빈 나무 칸. 마지막 줄을 새길 자리다.)" },
               { who: "noeul", text: "…넷. 아이 넷이랑 같은 수네요." },
-              { who: "dogyeong", text: "우연은 없다. 이 조각은 다음 장의 것이다." },
+              { who: "dogyeong", text: "우연은 없습니다. 이 조각은 다음 장의 것입니다." },
             ],
             explanation: `
               <h4>자연수 해의 개수</h4>
@@ -680,18 +680,18 @@ const GAME = {
           enter: [
             { who: "narr", text: "(같은 다리. 같은 판. 그런데 분필 글씨가 다르다. −x > 5.)" },
             { who: "narr", text: "(시계가 23:40으로 돌아가 있다. 처음 읽을 때 지나온 밤이다.)" },
-            { who: "dogyeong", text: "다시 읽는 밤이다. 이 장은 아직 닫히지 않았다." },
-            { who: "dogyeong", text: "다시 읽는 밤에는, 적힌 숫자도 다시 적힌다." },
+            { who: "dogyeong", text: "다시 읽는 밤입니다. 이 장은 아직 닫히지 않았습니다." },
+            { who: "dogyeong", text: "다시 읽는 밤에는, 적힌 숫자도 다시 적힙니다." },
             { who: "noeul", text: "…이번엔 제가 먼저 계산해 볼게요." },
             { who: "narr", text: "(판이 반쯤 기울어 있다. 노을이 판을 뒤집는 단추에 손을 올린다.)" },
-            { who: "dogyeong", text: "좋다. 대신 뒤집기 전에, 방향을 먼저 확인해라." },
+            { who: "dogyeong", text: "좋습니다. 대신 뒤집기 전에, 방향을 먼저 확인하세요." },
           ],
           hotspots: [
             {
               id: "plate2", x: 48, y: 45, label: "뒤집힘 판", icon: "▱",
               lines: [
                 { who: "narr", text: "판 위에 −x > 5. 계수 −1이 보이지 않게 적혀 있다." },
-                { who: "dogyeong", text: "−x는 −1x다. 계수가 없는 게 아니라, −1의 1이 생략된 것이다." },
+                { who: "dogyeong", text: "−x는 −1x입니다. 계수가 없는 게 아니라, −1의 1이 생략된 것입니다." },
                 { who: "noeul", text: "…그걸 몰랐어요. 그냥 x인 줄 알았습니다." },
               ],
               found: "판 위의 식 — −x > 5 (계수 −1).",
@@ -700,7 +700,7 @@ const GAME = {
               id: "axleArrow2", x: 42, y: 27, label: "판 밑의 화살표", icon: "↔",
               lines: [
                 { who: "narr", text: "축의 화살표. 판이 기울면 반대로 선다." },
-                { who: "dogyeong", text: "방향이 뒤집히면, 해도 반대쪽으로 간다." },
+                { who: "dogyeong", text: "방향이 뒤집히면, 해도 반대쪽으로 갑니다." },
               ],
               found: "축의 화살표 — 한 번 기울면 방향이 한 번 뒤집힌다.",
             },
@@ -716,7 +716,7 @@ const GAME = {
               id: "tideMark2", x: 89, y: 33, label: "물때 선", icon: "◌",
               lines: [
                 { who: "narr", text: "물이 물때 선에 닿은 채로 멈춰 있다. 그 시각의 물이다." },
-                { who: "dogyeong", text: "다시 읽는 밤이면, 시계는 그 밤으로 돌아간다." },
+                { who: "dogyeong", text: "다시 읽는 밤이면, 시계는 그 밤으로 돌아갑니다." },
               ],
               found: "물때 선 — 그 밤의 물이 멈춰 있다.",
             },
@@ -724,7 +724,7 @@ const GAME = {
           gate: {
             clues: ["plate2", "axleArrow2", "scar2"],
             nudge: [
-              { who: "dogyeong", text: "판의 식과 축의 화살표, 그리고 노을의 손목. 셋부터 봐야 한다." },
+              { who: "dogyeong", text: "판의 식과 축의 화살표, 그리고 노을의 손목. 셋부터 봐야 합니다." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -741,10 +741,10 @@ const GAME = {
                 wrong: { who: "noeul", text: "…방향이 그대로예요. −1을 곱했으니 판이 뒤집혀야 합니다." },
               },
             ],
-            wrong: { who: "dogyeong", text: "−x의 계수는 −1이다. 방향을 한 번 뒤집어야 한다." },
+            wrong: { who: "dogyeong", text: "−x의 계수는 −1입니다. 방향을 한 번 뒤집어야 합니다." },
             solveLines: [
               { who: "noeul", text: "x < −5. …이번엔 제가 뒤집었습니다." },
-              { who: "dogyeong", text: "그렇다. 방향은 외우는 게 아니라, 판을 보면 된다." },
+              { who: "dogyeong", text: "그렇습니다. 방향은 외우는 게 아니라, 판을 보면 됩니다." },
               { who: "narr", text: "(판이 수평으로 돌아온다. 사슬이 두 번 울린다.)" },
               { who: "narr", text: "(판을 지나, 짐의 방 위쪽 다락으로 오르는 계단이 열린다.)" },
             ],
@@ -771,16 +771,16 @@ const GAME = {
           enter: [
             { who: "narr", text: "(짐의 방 위쪽 다락. 짐표가 벽에 다시 붙어 있다. 이번엔 두 장이 겹쳐 있다.)" },
             { who: "noeul", text: "두 장이 겹쳐 있으면, 두 장 모두 풀어야 한다는 뜻이에요." },
-            { who: "dogyeong", text: "5x − 2 ≥ 3x + 4. 양쪽에 x가 있다." },
+            { who: "dogyeong", text: "5x − 2 ≥ 3x + 4. 양쪽에 x가 있습니다." },
             { who: "noeul", text: "x를 한쪽으로 모으는 거죠. …부호가 바뀌는 거, 제가 자주 틀립니다." },
-            { who: "dogyeong", text: "옮기면 부호가 바뀐다. 그것만 지키면 된다." },
+            { who: "dogyeong", text: "옮기면 부호가 바뀝니다. 그것만 지키면 됩니다." },
           ],
           hotspots: [
             {
               id: "tags2", x: 50, y: 33, label: "겹친 짐표", icon: "▤",
               lines: [
                 { who: "narr", text: "겹친 짐표 두 장. 위에는 5x − 2 ≥ 3x + 4, 아래에는 x < 3." },
-                { who: "dogyeong", text: "겹친 두 장을 다 풀라는 뜻이다. 위는 x의 범위, 아래는 자연수 해다." },
+                { who: "dogyeong", text: "겹친 두 장을 다 풀라는 뜻입니다. 위는 x의 범위, 아래는 자연수 해입니다." },
                 { who: "noeul", text: "…그럼 두 번 계산해야 하는 거네요." },
               ],
               found: "겹친 짐표 — 5x−2≥3x+4 그리고 x<3.",
@@ -790,7 +790,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "빈 자루 상자. 안쪽에 사람 수를 적는 칸이 있다. 0부터 적혀 있다." },
                 { who: "noeul", text: "사람은 0명부터 셀 수 있지만… 자연수는 1부터죠." },
-                { who: "dogyeong", text: "기억해라. 0은 세는 수가 아니다. 사람 수와 자연수는 다르다." },
+                { who: "dogyeong", text: "기억하세요. 0은 세는 수가 아닙니다. 사람 수와 자연수는 다릅니다." },
               ],
               found: "사람 수 칸 — 0부터 적혀 있다. 자연수는 1부터.",
             },
@@ -799,7 +799,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "노을의 노트. '5x − 2 ≥ 3x + 4. 3x를 왼쪽으로. −2를 오른쪽으로.'" },
                 { who: "noeul", text: "적어 두고 풀어 봤습니다. 5x − 3x ≥ 4 − 2. …2x ≥ 2가 나와요. 답이 자꾸 1이에요." },
-                { who: "dogyeong", text: "−2를 옮기면서 부호를 안 바꿨나." },
+                { who: "dogyeong", text: "−2를 옮기면서 부호를 안 바꾸셨나요." },
               ],
               found: "노을의 노트 — 3x를 왼쪽으로, −2를 오른쪽으로.",
             },
@@ -815,7 +815,7 @@ const GAME = {
           gate: {
             clues: ["tags2", "bins", "scaleNote"],
             nudge: [
-              { who: "dogyeong", text: "겹친 짐표와 사람 수 칸, 그리고 노을의 노트. 셋 다 봐야 한다." },
+              { who: "dogyeong", text: "겹친 짐표와 사람 수 칸, 그리고 노을의 노트. 셋 다 봐야 합니다." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -831,8 +831,8 @@ const GAME = {
                 answer: { op: "≥", v: 3 },
                 traps: [
                   { op: "≥", v: 1, who: "noeul", text: "−2를 오른쪽으로 옮기면 부호가 +로 바뀌어요. 4에 2를 더한 값이 오른쪽에 남습니다." },
-                  { op: ">", v: 3, who: "dogyeong", text: "'크거나 같다'다. x = 3을 넣어 보면 13 ≥ 13으로 참이다." },
-                  { op: "≤", v: 3, who: "dogyeong", text: "3x를 왼쪽으로 옮기면 5x−3x = 2x다. 계수가 양수라 방향은 그대로." },
+                  { op: ">", v: 3, who: "dogyeong", text: "'크거나 같다'입니다. x = 3을 넣어 보면 13 ≥ 13으로 참입니다." },
+                  { op: "≤", v: 3, who: "dogyeong", text: "3x를 왼쪽으로 옮기면 5x−3x = 2x입니다. 계수가 양수라 방향은 그대로입니다." },
                   { op: "≥", v: 6, who: "noeul", text: "그 수는 2x의 값이에요. x를 묻고 있으니 한 번 더 나눠야 합니다." },
                 ],
               },
@@ -843,12 +843,12 @@ const GAME = {
                 options: [
                   { text: "1, 2", ok: true },
                   { text: "0, 1, 2", who: "noeul", feedback: "0은 자연수가 아니에요. 자연수는 1부터예요." },
-                  { text: "1, 2, 3", who: "dogyeong", feedback: "'작다'다. 3은 해가 아니다. 3 < 3은 거짓이다." },
-                  { text: "0, 1, 2, 3", who: "dogyeong", feedback: "0도 3도 아니다. 자연수는 1부터, 경계는 포함하지 않는다." },
+                  { text: "1, 2, 3", who: "dogyeong", feedback: "'작다'입니다. 3은 해가 아닙니다. 3 < 3은 거짓입니다." },
+                  { text: "0, 1, 2, 3", who: "dogyeong", feedback: "0도 3도 아닙니다. 자연수는 1부터, 경계는 포함하지 않습니다." },
                 ],
               },
             ],
-            wrong: { who: "dogyeong", text: "이항한 부호와 경계를 다시 봐라." },
+            wrong: { who: "dogyeong", text: "이항한 부호와 경계를 다시 보세요." },
             solveLines: [
               { who: "dogyeong", text: "x ≥ 3. 그리고 x < 3의 자연수는 1, 2." },
               { who: "noeul", text: "2x ≥ 6. …제가 1이라고 적었던 거, −2를 +2로 안 바꿔서였네요." },
@@ -878,16 +878,16 @@ const GAME = {
           enter: [
             { who: "narr", text: "(물때 선 아래. 돌기둥에 물자국이 겹겹이 남아 있다. 난간에 식이 하나 더 있다.)" },
             { who: "noeul", text: "x/2 ≥ 3. …이번엔 분수예요." },
-            { who: "dogyeong", text: "나눈 것을 되돌리려면 곱한다. 2로 나눴으면 2를 곱한다." },
+            { who: "dogyeong", text: "나눈 것을 되돌리려면 곱합니다. 2로 나눴으면 2를 곱합니다." },
             { who: "noeul", text: "저는 여기서 1.5를 적었습니다. 나눈 걸 또 나눠서요." },
-            { who: "dogyeong", text: "그건 계산이 아니라 습관이다. 되돌리는 연산을 기억해라." },
+            { who: "dogyeong", text: "그건 계산이 아니라 습관입니다. 되돌리는 연산을 기억하세요." },
           ],
           hotspots: [
             {
               id: "fracCarve", x: 64, y: 17, label: "난간의 식", icon: "▤",
               lines: [
                 { who: "narr", text: "x/2 ≥ 3. 분수 칸이 따로 파여 있다. 누가 여러 번 고친 자국." },
-                { who: "dogyeong", text: "고친 자리가 세 군데. 누군가 세 번 틀렸다는 뜻이다." },
+                { who: "dogyeong", text: "고친 자리가 세 군데. 누군가 세 번 틀렸다는 뜻입니다." },
               ],
               found: "난간의 식 — x/2 ≥ 3 (고친 자국 세 군데).",
             },
@@ -896,7 +896,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "돌기둥에 물자국이 여섯 줄. 가장 높은 줄이 오늘 것이다." },
                 { who: "noeul", text: "물이 6까지 올라왔습니다. 이 선에 닿아야 배가 들어와요." },
-                { who: "dogyeong", text: "6은 되고, 6보다 낮으면 안 된다. '이상'이다." },
+                { who: "dogyeong", text: "6은 되고, 6보다 낮으면 안 됩니다. '이상'입니다." },
               ],
               found: "물자국 6 — 6은 되고, 6보다 높아도 된다.",
             },
@@ -911,8 +911,8 @@ const GAME = {
               id: "stone", x: 30, y: 13, label: "돌기둥의 글씨", icon: "▥",
               lines: [
                 { who: "narr", text: "돌에 손글씨가 새겨져 있다. '넘으면 안 되는 것과, 넘어도 되는 것은 다르다.'" },
-                { who: "noeul", text: "…이건 여름 씨 글씨예요. 손글씨. 활자가 아니에요." },
-                { who: "dogyeong", text: "여름? 그 이름은 처음 듣는다." },
+                { who: "noeul", text: "…이건 손글씨예요. 활자가 아니에요. 누가 새긴 건지, 이름은 없어요." },
+                { who: "dogyeong", text: "손으로 새긴 글씨입니다. 선을 그은 솜씨가… 어디서 본 듯한데, 누구인지는 모르겠습니다." },
               ],
               found: "돌기둥의 손글씨 — '넘으면 안 되는 것과, 넘어도 되는 것은 다르다.'",
             },
@@ -920,7 +920,7 @@ const GAME = {
           gate: {
             clues: ["fracCarve", "tidemarks", "stone"],
             nudge: [
-              { who: "dogyeong", text: "분수 식과 물자국, 그리고 돌기둥의 글씨. 셋부터 봐라." },
+              { who: "dogyeong", text: "분수 식과 물자국, 그리고 돌기둥의 글씨. 셋부터 보세요." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -936,8 +936,8 @@ const GAME = {
                 answer: { op: "≥", v: 6 },
                 traps: [
                   { op: "≥", v: 1.5, who: "noeul", text: "2로 나눈 것을 되돌리려면 곱해요. 3을 2로 나누는 게 아니라 2를 곱합니다." },
-                  { op: "≥", v: 3, who: "dogyeong", text: "3은 x/2가 되어야 하는 값이다. x를 묻고 있으니 양변에 2를 곱해라." },
-                  { op: "≤", v: 6, who: "dogyeong", text: "2는 양수다. 양수를 곱하면 방향은 그대로." },
+                  { op: "≥", v: 3, who: "dogyeong", text: "3은 x/2가 되어야 하는 값입니다. x를 묻고 있으니 양변에 2를 곱하세요." },
+                  { op: "≤", v: 6, who: "dogyeong", text: "2는 양수입니다. 양수를 곱하면 방향은 그대로입니다." },
                   { op: ">", v: 6, who: "noeul", text: "'크거나 같다'예요. 6을 넣으면 3 ≥ 3, 참입니다." },
                 ],
               },
@@ -948,13 +948,13 @@ const GAME = {
                 options: [
                   { text: "해다. 6을 넣으면 3 ≥ 3으로 참이다.", ok: true },
                   { text: "해가 아니다. 경계는 넘은 것으로 친다.", who: "noeul", feedback: "'이상'은 경계를 포함해요. 6은 넘은 게 아니라, 딱 맞은 거예요." },
-                  { text: "모른다. 물의 높이에 따라 다르다.", who: "dogyeong", feedback: "식은 물과 상관없이 정해져 있다. 6은 해다." },
+                  { text: "모른다. 물의 높이에 따라 다르다.", who: "dogyeong", feedback: "식은 물과 상관없이 정해져 있습니다. 6은 해입니다." },
                 ],
               },
             ],
-            wrong: { who: "dogyeong", text: "나눈 것을 되돌리는 연산부터 확인해라." },
+            wrong: { who: "dogyeong", text: "나눈 것을 되돌리는 연산부터 확인하세요." },
             solveLines: [
-              { who: "dogyeong", text: "x ≥ 6. 6도 해다." },
+              { who: "dogyeong", text: "x ≥ 6. 6도 해입니다." },
               { who: "noeul", text: "1.5가 아니라 6. …저는 나눈 걸 또 나눴습니다." },
               { who: "narr", text: "(물이 물때 선에 닿은 채 잠잠해진다. 배의 뱃고동이 멀리서 들린다.)" },
               { who: "narr", text: "(물이 잦아든 자리, 난간으로 오르는 길이 드러난다.)" },
@@ -983,19 +983,20 @@ const GAME = {
             { who: "narr", text: "(다시 난간 앞. 저울은 난간 옆에 그대로 있다. 짐이 바뀌어 있다.)" },
             { who: "noeul", text: "짐이 줄었습니다. 어른은 넷, 아이는 넷. 어른 70, 아이 40이에요." },
             { who: "noeul", text: "물이 높아져서 한계선도 500으로 내려갔습니다." },
-            { who: "dogyeong", text: "물이 높으면 다리가 받는 힘이 커진다. 숫자가 바뀌면 답도 바뀐다." },
+            { who: "dogyeong", text: "물이 높으면 다리가 받는 힘이 커집니다. 숫자가 바뀌면 답도 바뀝니다." },
             { who: "narr", text: "(난간의 6이 아직 보인다. 그 아래 홈이, 아까보다 조금 더 깊어 보인다.)" },
-            { who: "dogyeong", text: "…저 홈을, 이번엔 문질러 봐야겠다." },
+            { who: "dogyeong", text: "…저 홈을, 이번엔 문질러 봐야겠습니다." },
             { who: "narr", text: "(손바닥으로 6을 문지른다. 검은 때가 묻는다. 6 아래에서, 다른 숫자가 드러난다. 600.)" },
-            { who: "dogyeong", text: "6이 아니었다. 600이었다." },
-            { who: "noeul", text: "…무게였어요. 사람 수가 아니라." },
+            { who: "dogyeong", text: "6이 아니었습니다. 600이었습니다." },
+            { who: "noeul", text: "…결국 사람 수가 아니라, 무게 합이었네요." },
+            { who: "noeul", text: "한계선 600을 계산하면서도, 난간의 6은 삼 년 동안 여섯 사람으로만 읽었어요." },
           ],
           hotspots: [
             {
               id: "six600", x: 18, y: 20, label: "난간의 600", icon: "◈",
               lines: [
                 { who: "narr", text: "6 아래에서 600이 드러났다. 0 두 개는 얕게, 6은 깊게 새겨져 있었다." },
-                { who: "dogyeong", text: "앞자리만 깊다. 나머지는 손때에 지워졌다. 사람들이 6만 읽은 이유다." },
+                { who: "dogyeong", text: "앞자리만 깊습니다. 나머지는 손때에 지워졌습니다. 사람들이 6만 읽은 이유입니다." },
                 { who: "noeul", text: "그럼 삼 년 전에도… 600이었는데, 제가 6으로 읽은 거예요." },
               ],
               found: "난간의 숫자는 6이 아니라 600이었다 — 무게.",
@@ -1004,7 +1005,7 @@ const GAME = {
               id: "newLimit", x: 78, y: 33, label: "새 한계선 500", icon: "▭",
               lines: [
                 { who: "narr", text: "한계선이 500으로 내려가 있다. 선을 다시 그은 자국이 새롭다." },
-                { who: "dogyeong", text: "물이 높아서 500으로 다시 그었다. 600보다 100 낮다." },
+                { who: "dogyeong", text: "물이 높아서 500으로 다시 그었습니다. 600보다 100 낮습니다." },
               ],
               found: "새 한계선 — 500.",
             },
@@ -1013,7 +1014,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "어른 추에 70, 아이 추에 40이 찍혀 있다. 아이 넷이 판 위에 있다." },
                 { who: "noeul", text: "40 곱하기 4는 160입니다." },
-                { who: "dogyeong", text: "남은 것은 340. 어른 한 명이 70이다. 몇 명까지 올릴 수 있는지, 판에 직접 올려 봐라." },
+                { who: "dogyeong", text: "남은 것은 340. 어른 한 명이 70입니다. 몇 명까지 올릴 수 있는지, 판에 직접 올려 보세요." },
               ],
               found: "바뀐 추 — 어른 70, 아이 40 × 4 = 160.",
             },
@@ -1029,7 +1030,7 @@ const GAME = {
           gate: {
             clues: ["six600", "newLimit", "newWeights"],
             nudge: [
-              { who: "dogyeong", text: "600과 500, 그리고 바뀐 추. 셋을 다 봐라." },
+              { who: "dogyeong", text: "600과 500, 그리고 바뀐 추. 셋을 다 보세요." },
               { who: "narr", text: "(아직 살펴보지 않은 곳이 있다.)" },
             ],
           },
@@ -1047,7 +1048,7 @@ const GAME = {
                 answer: 4,
                 prompt: "어른은 최대 몇 명까지 실을 수 있는가?",
                 over: { who: "noeul", text: "한계를 넘었어요. …넘으면 휩니다." },
-                under: { who: "dogyeong", text: "아직 넘지 않았다. 한 명 더 실을 수 있다. 넘지 않는 최대를 묻고 있다." },
+                under: { who: "dogyeong", text: "아직 넘지 않았습니다. 한 명 더 실을 수 있습니다. 넘지 않는 최대를 묻고 있습니다." },
               },
               {
                 type: "line",
@@ -1056,21 +1057,21 @@ const GAME = {
                 options: [
                   { text: "한계는 넘지 않으려고 있는 것이 아니라, 넘어도 되는 곳을 알려고 있다.", ok: true },
                   { text: "한계는 넘으면 다시 세우면 된다. 다리는 원래 그런 것이다.", who: "noeul", feedback: "다시 세우는 건 늘 제 몫이었어요. 넘은 뒤엔, 이미 다친 사람이 있습니다." },
-                  { text: "한계는 기분이 아니라 숫자다. 숫자만 맞으면 아무도 다치지 않는다.", who: "dogyeong", feedback: "…나는 그렇게 믿었다. 그런데 숫자만 맞으면 된다는 말은, 사람을 세지 않는 말이었다." },
+                  { text: "한계는 기분이 아니라 숫자다. 숫자만 맞으면 아무도 다치지 않는다.", who: "dogyeong", feedback: "…저는 그렇게 믿었습니다. 그런데 숫자만 맞으면 된다는 말은, 사람을 세지 않는 말이었습니다." },
                   { text: "한계는 아예 없애는 것이 낫다. 다리는 견디게 만들면 된다.", who: "noeul", feedback: "그건 제가 삼 년 전에 한 생각이에요. 다리는, 무너졌습니다." },
                 ],
                 note: "이 줄은 활자가 아니다. 손글씨다. 돌기둥에서 본 필체와 같다.",
               },
             ],
-            wrong: { who: "dogyeong", text: "무게를 다시 더해라. 160에 70씩." },
+            wrong: { who: "dogyeong", text: "무게를 다시 더해 보세요. 160에 70씩." },
             solveLines: [
-              { who: "dogyeong", text: "넷. 70×4 = 280. 160에 280, 440. 다섯이면 510이라 넘는다." },
+              { who: "dogyeong", text: "넷. 70×4 = 280. 160에 280, 440. 다섯이면 510이라 넘습니다." },
               { who: "noeul", text: "넘지 않았습니다. …한계가 500이어도, 넘지 않고 맞출 수 있네요." },
               { who: "narr", text: "(난간 아래에서, 끊기는 목소리가 한 줄씩 올라온다.)" },
               { who: "yeoreum", text: "한계는… 넘지 않으려고 있는 게 아니라," },
               { who: "yeoreum", text: "넘어도 되는 곳을… 알려고 있는 거야." },
-              { who: "noeul", text: "…여름 씨 목소리예요." },
-              { who: "dogyeong", text: "여름. 돌기둥에 적힌 그 이름이다." },
+              { who: "noeul", text: "…이 목소리, 어디서 들었어요. 끊기는 목소리예요." },
+              { who: "dogyeong", text: "여름입니다. 책 속에서 다음 장을 쓰는 사람입니다." },
               { who: "narr", text: "(난간의 600이 천천히, 손글씨로 바뀐다. 3장이 닫힌다. 소리가 나지 않는다.)" },
               { who: "narr", text: "(바람에 흔들리던 빈 짐표 한 장이, 이제 손글씨로 채워져 있다.)" },
               { who: "narr", text: "(보존서고. 소율이 장을 덮는다. 하얗던 가장자리가, 조금 돌아와 있다.)" },

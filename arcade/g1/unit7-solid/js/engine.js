@@ -115,7 +115,7 @@
     cands: [], drag: null, trail: [], hintDone: false,
     split: null, splitAt: 0, splitK: 0, flashAt: 0,
     parts: [], ripples: [],
-    level: 0, levelShown: 0, pourTarget: 0, pouring: false,
+    level: 0, levelShown: 0, pourTarget: 0, pouring: false, pourIv: 0,
     cupTilt: 0, cupTiltT: 0, slosh: 0, spilled: false,
     pieces: {}, folded: false, foldAt: 0, foldK: 0, netScale: 1, netPieces: [], netBox: null, netCenter: { x: 0, y: 0 },
     shake: 0, lw: 1, wide: false,
@@ -344,6 +344,7 @@
       : (round.mode === 'spin' ? spinSolidKind() : round.solid);
     sc.mesh = R.meshOf(sc.kind);
     sc.split = null; sc.splitK = 0; sc.parts.length = 0; sc.trail.length = 0; sc.floats.length = 0;
+    pourAnimStop();
     sc.level = 0; sc.levelShown = 0; sc.pourTarget = 0; sc.pouring = false; sc.cupTilt = 0; sc.cupTiltT = 0;
     sc.spilled = false; sc.slosh = 0; sc.ripples.length = 0; sc.shake = 0; sc.stamp = null;
     sc.folded = false; sc.foldK = 0; sc.drag = null;
@@ -2406,7 +2407,7 @@
 
   function retryOrder() {
     if (ST.screen !== 'play' || !ST.round) return;
-    if (ST.ending) return;
+    if (ST.ending || ST.phase === 'fail') return;   /* 시간 초과 반송은 다시 처리 대상이 아니다 — 게이지 0인 채 되살아나 곧바로 또 반송되던 것 방지 */
     ST.phase = 'work';
     ST.timer = null;
     ST.lastAdvAt = now();
@@ -2414,16 +2415,23 @@
     sc.auto = null;
     ST.areaOpts = null;
     setFeedback('');
+    /* 스핀은 고른 평면 카드를 0번으로 되돌린 '뒤에' 장면을 만든다 — 예전에는 장면을 먼저 만든 뒤
+       ST.sel만 0으로 바꿔, 직전에 고른 오답 평면의 회전체가 화면에 남은 채 카드·판정은
+       0번 평면을 가리키는 어긋남이 있었다 */
+    if (ST.round.mode === 'spin') ST.sel = 0;
     buildScene(ST.round);
-    if (ST.round.mode === 'spin') { ST.sel = 0; renderControls(); }
-    else renderControls();
+    renderControls();
     renderTarget(); updateMeter(); updateHud();
   }
 
   function timeOut() {
     var r = ST.round;
-    if (!r || ST.phase !== 'work' || ST.ending) return;
+    /* 전개도 접은 뒤 겉넓이를 고르는 'folded' 중에도 작업 게이지는 흐르므로
+       시간 초과를 허용한다 — 예전에는 work일 때만 반송돼, folded에서 게이지가 0이 되면
+       시간 초과가 영영 걸리지 않고 0.0초에 멈춘 채 주문이 끝나지 않았다 */
+    if (!r || (ST.phase !== 'work' && ST.phase !== 'folded') || ST.ending) return;
     ST.phase = 'fail';
+    ST.areaOpts = null;
     ST.lastAdvAt = now();
     /* 시간 초과는 개념 오해가 아니라 속도 문제 — MISS의 'slow'(작업 시간 초과)로 남긴다.
        예전에는 r.miss가 늘 있어서 시간 초과도 '뿔 부피 1/3 누락' 같은 오개념으로 집계됐다. */
@@ -2566,6 +2574,10 @@
     var r = ST.round;
     ST.stats.attempts++;
     stopPour();
+    /* [+1컵] 연타 직후 확인을 눌러도 예약된 양까지 부은 것으로 판정한다 —
+       예전에는 애니메이션 도중의 중간 높이로 판정돼 2컵을 눌렀는데 '1.5컵' 오답이 났다 */
+    pourAnimStop();
+    sc.level = pourLogical(); sc.levelShown = Math.min(1, sc.level); sc.pourTarget = sc.level; updateMeter();
     var cap = capOf(), targetFrac = r.answer / cap;
     /* 주의: 바깥의 level(난이도 1/2)과 이름이 겹치지 않게 lvl로 둔다.
        예전에는 이 지역 변수가 난이도를 가려서 1단계 ±16% 허용이 늘 ±10%로 동작했다. */
@@ -2805,7 +2817,10 @@
           '<div><span>정확도</span><b>' + Math.round(d.acc * 100) + '%</b></div>' +
         '</div>' +
         '<div class="cert-foot">' + dateStr() + ' · 중1 수학 7단원 · 입체도형</div>' +
-        '<div class="cert-best">개인 최고 ' + (d.best || 0).toLocaleString() + '점' + (d.isNew ? ' · 방금 갱신!' : '') + '</div>' +
+        /* 0점으로 끝난 판은 '개인 최고 0점'처럼 기록이 있는 척하지 않는다 */
+        '<div class="cert-best">' + ((d.best || 0) > 0
+          ? ('개인 최고 ' + d.best.toLocaleString() + '점' + (d.isNew ? ' · 방금 갱신!' : ''))
+          : '아직 개인 최고 기록이 없어요') + '</div>' +
       '</div>';
   }
   function mountCertOf(grade, isNew, tag, bestScore) {
@@ -2842,7 +2857,11 @@
     };
     var best = ST.save.best;
     var cb = curBest();
-    var isNew = data.accuracy > (cb.accuracy || 0) || cb.grade === '-' || !cb.grade;
+    var prevAcc = cb.accuracy || 0;
+    var hasRec = !!cb.grade && cb.grade !== '-';
+    /* 첫 판이라도 0점(모든 주문 시간 초과)·0%면 신기록으로 표시하지 않는다 —
+       예전에는 'NEW · 개인 최고 0점 · 방금 갱신!'이 뜨고 C등급이 기록으로 저장됐다 */
+    var isNew = (data.accuracy > prevAcc || !hasRec) && (data.accuracy > 0 || ST.score > 0);
     if (isNew) {
       cb.accuracy = data.accuracy; cb.grade = data.grade;
       cb.score = Math.max(cb.score || 0, ST.score);
@@ -2853,7 +2872,9 @@
     mountCertOf(grade, isNew, '수업 모드', Math.max(cb.score || 0, ST.score));
     $('btn-teacher').style.display = '';
     ST.lastReport = 'lesson';
-    $('report-best').textContent = '이 기기 최고 기록 · ' + levelInfo().name + ' ' + cb.grade + '등급 / 무한 벨트 ' + (best.endless || 0) + '점';
+    var recTxt = (cb.grade && cb.grade !== '-') ? (levelInfo().name + ' ' + cb.grade + '등급') : (levelInfo().name + ' 아직 기록 없음');
+    var endTxt = (best.endless || 0) > 0 ? ('무한 벨트 ' + best.endless + '점') : '무한 벨트 아직 기록 없음';
+    $('report-best').textContent = '이 기기 최고 기록 · ' + recTxt + ' / ' + endTxt;
     $('record-ribbon').classList.toggle('on', isNew);
     show('report');
   }
@@ -2884,7 +2905,7 @@
     mountCertOf(data.grade, isNew, '무한 벨트', best.endless || 0);
     ST.lastReport = 'endless';
     $('btn-teacher').style.display = '';
-    $('report-best').textContent = '무한 벨트 최고 ' + (best.endless || 0) + '점';
+    $('report-best').textContent = (best.endless || 0) > 0 ? ('무한 벨트 최고 ' + best.endless + '점') : '무한 벨트 아직 기록이 없어요';
     $('record-ribbon').classList.toggle('on', isNew);
     show('report');
   }
@@ -2943,38 +2964,54 @@
     });
     mountCertOf(grade, isNew, '60초 러시', best.ta || 0);
     $('btn-teacher').style.display = '';
-    $('report-best').textContent = '60초 러시 최고 ' + (best.ta || 0).toLocaleString() + '점';
+    $('report-best').textContent = (best.ta || 0) > 0 ? ('60초 러시 최고 ' + best.ta.toLocaleString() + '점') : '60초 러시 아직 기록이 없어요';
     $('record-ribbon').classList.toggle('on', isNew);
     ST.lastReport = 'ta';
     show('report');
   }
 
   /* ================================================================ 액션 */
+  /* [+1컵] 물 높이 애니메이션 — 진행 중에 −1컵·확인·다음 장면이 겹치지 않게 한 곳에서 멈춘다 */
+  function pourAnimStop() {
+    if (sc.pourIv) { try { clearInterval(sc.pourIv); } catch (e) { } sc.pourIv = 0; }
+  }
+  /* 애니메이션 도중이면 예약된 양(pourTarget)을 이미 부은 것으로 본다 */
+  function pourLogical() {
+    return Math.min(1.12, Math.max(sc.level, sc.pourTarget || 0));
+  }
   function actPour() {
     if (ST.phase !== 'work' || !ST.round || ST.round.mode !== 'pour') return;
     var cap = capOf();
     if (sc.level >= 1.02) return;
+    var base = pourLogical();
+    if (base >= 1.12) return;
+    pourAnimStop();
     sc.cupTiltT = 0.9;
     A.pour();
-    var base = Math.max(sc.level, sc.pourTarget || 0);
     var target = Math.min(1.12, base + 1 / cap);
     sc.pourTarget = target;
     var from = sc.level, t0 = now();
     sc.slosh = 1;
-    var anim = setInterval(function () {
+    sc.pourIv = setInterval(function () {
       var k = clamp((now() - t0) / 420, 0, 1);
       sc.level = lerp(from, target, easeOut(k));
       sc.levelShown = Math.min(1, sc.level);
       updateMeter();
-      if (k >= 1) { clearInterval(anim); sc.cupTiltT = 0; }
+      if (k >= 1) { pourAnimStop(); sc.level = target; sc.cupTiltT = 0; updateMeter(); }
     }, 16);
     sc.ripples.push({ life: 0 });
   }
   function actUndo() {
-    if (ST.phase !== 'work' || sc.level <= 0) return;
-    sc.level = Math.max(0, sc.level - 1 / capOf());
-    sc.pourTarget = Math.max(0, Math.min(sc.pourTarget || 0, sc.level));
+    if (ST.phase !== 'work') return;
+    var cur = pourLogical();
+    if (cur <= 0) return;
+    /* 애니메이션 도중에 눌러도 예약된 양에서 한 컵을 뺀다 — 예전에는 덜 오른 level에서 빼고
+       setInterval이 곧바로 다시 끌어올려 −1컵이 먹히지 않았다 */
+    pourAnimStop();
+    sc.level = Math.max(0, cur - 1 / capOf());
+    sc.pourTarget = sc.level;
     sc.levelShown = Math.min(1, sc.level);
+    sc.cupTiltT = 0;
     if (sc.level <= 1) sc.spilled = false;
     A.tick();
     updateMeter();
@@ -2982,6 +3019,8 @@
   function startPour() {
     if (ST.phase !== 'work' || !ST.round || ST.round.mode !== 'pour' || sc.pouring) return;
     if (sc.level >= 1.02) return;
+    pourAnimStop();
+    sc.level = pourLogical(); sc.levelShown = Math.min(1, sc.level);
     sc.pouring = true;
     sc.cupTiltT = 0.95;
     sc.slosh = 1;
@@ -3062,6 +3101,7 @@
         /* 물 붓기 */
         if (m === 'pour' && sc.pouring) {
           sc.level = Math.min(1.12, sc.level + dt / 1000 * 0.52);
+          sc.pourTarget = sc.level;
           var cn = Math.floor(sc.level * capOf() + 1e-4);
           if (cn > ST.cupCount) { ST.cupCount = cn; A.tick(); sc.ripples.push({ life: 0 }); }
           if (sc.level > 1) spill();
@@ -3482,7 +3522,9 @@
         } else if (ST.phase === 'folded') commitArea();
         return;
       }
-      if ((k === 'r' || k === 'R') && (ST.phase === 'miss' || ST.phase === 'fail')) { retryOrder(); return; }
+      /* R은 오답('miss')의 다시 처리만 — 시간 초과 반송('fail')에서 누르면 게이지 0인 채 되살아나
+         곧바로 또 반송되며 'slow'가 두 번 쌓였다 */
+      if ((k === 'r' || k === 'R') && ST.phase === 'miss') { retryOrder(); return; }
     });
     document.addEventListener('keyup', function (e) {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === ' ') KEYS[e.key] = false;

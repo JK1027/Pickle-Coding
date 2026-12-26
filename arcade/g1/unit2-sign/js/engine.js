@@ -267,6 +267,7 @@
   var el = {};
   function cacheDom() {
     el.screens = $$('.screen');
+    el.app = $('.app');   /* 모달(도움말·일시정지·오답 카드)이 열린 동안 배경을 inert로 잠그는 대상 */
     el.start = $('#btn-start'); el.cont = $('#btn-continue');
     el.ta = $('#btn-timeattack'); el.end = $('#btn-endless');
     el.reset = $('#btn-reset'); el.titleBest = $('#title-best');
@@ -334,6 +335,7 @@
       clearWrongPause();  /* G: 화면을 옮기면 오답 카드·카운트다운도 함께 정리(타이머 누수 방지) */
       if (el.pause) el.pause.classList.remove('on');
       if (el.help) el.help.classList.remove('on');
+      syncModalInert();  /* 화면을 옮기며 모달이 함께 닫히면 배경 잠금도 풀린다 */
       if (el.coach) { el.coach.hidden = true; coachSig = ''; }  /* C(심층3) */
       clearDomNotices();  /* D: 표시 중·대기 중 토스트/콤보를 함께 취소 */
       hideFeed();  /* D: 학습 배너·동결분이 다음 판까지 따라오지 않게 */
@@ -441,6 +443,22 @@
   function isInteractive(t) {
     return !!(t && t.closest && t.closest('button, a, input, select, textarea, [role="radio"], [contenteditable]'));
   }
+  /* 모달(도움말·일시정지·오답 카드)이 열려 있는 동안 배경 .app을 inert로 잠근다 —
+     포인터·Tab·스크린리더 가상 커서가 뒤 화면으로 새지 않게(모달은 .app 밖).
+     inert 미지원 환경은 focusin 가드가 밖으로 나간 포커스를 모달 안으로 돌려놓는다.
+     모달을 닫을 때는 inert를 먼저 풀고 포커스를 되돌려야 배경 버튼에 포커스가 먹는다. */
+  function setInert(node, on) {
+    if (node && 'inert' in node) { try { node.inert = !!on; } catch (e) {} }
+  }
+  function topModalBox() {
+    if (el.wrongPause && el.wrongPause.classList.contains('on')) return el.wrongPause;
+    if (el.help && el.help.classList.contains('on')) return el.help;
+    if (el.pause && el.pause.classList.contains('on')) return el.pause;
+    return null;
+  }
+  function syncModalInert() {
+    setInert(el.app, !!topModalBox());
+  }
   /* G(6차): '처음부터' 오터치 방지 — 첫 누름은 확인 문구로 무장만 하고,
      3초 안에 한 번 더 눌러야 실제로 재시작한다 */
   function disarmRestart() {
@@ -467,10 +485,17 @@
     else if (S.stage) bits.push('게이트 ' + Math.min(S.ri + 1, S.stage.rounds.length) + '/' + S.stage.rounds.length);
     el.pauseMeta.textContent = bits.join(' · ');
     /* D(심층3): 나가기의 실제 결과를 모드별로 예고 — 캠페인은 이어하기 지점 유지,
-       타임어택·무한은 현재 점수로 종료·기록된다(종전 문구는 둘을 구분하지 않았다) */
-    if (el.pauseNote) el.pauseNote.textContent = S.mode === 'campaign'
-      ? '나가도 이어하기 지점(스테이지 시작 · 누적 점수)과 최고 기록·오개념 기록은 남아요. 처음부터는 실수 방지를 위해 두 번 눌러야 해요.'
-      : '지금 나가면 현재 점수로 판이 종료되고 기록·리포트로 가요. 처음부터는 실수 방지를 위해 두 번 눌러야 해요.';
+       타임어택·무한은 현재 점수로 종료·기록된다(종전 문구는 둘을 구분하지 않았다).
+       R4: 캠페인이라도 나갔을 때 타이틀에 이어하기가 뜨지 않는 자리(① 신규 등)에서는
+       '이어하기 지점이 남는다'고 약속하지 않는다 — 실제 화면과 어긋났다. */
+    if (el.pauseNote) {
+      var campResumable = hasCheckpoint() || (!pCleared() && (save.stageLv[curKey()] || 0) > 0);
+      el.pauseNote.textContent = S.mode !== 'campaign'
+        ? '지금 나가면 현재 점수로 판이 종료되고 기록·리포트로 가요. 처음부터는 실수 방지를 위해 두 번 눌러야 해요.'
+        : (campResumable
+          ? '나가도 이어하기 지점(스테이지 시작 · 누적 점수)과 최고 기록·오개념 기록은 남아요. 처음부터는 실수 방지를 위해 두 번 눌러야 해요.'
+          : '나가면 지금 스테이지는 처음부터 다시 시작돼요. 최고 기록·오개념 기록은 남아요. 처음부터는 실수 방지를 위해 두 번 눌러야 해요.');
+    }
     disarmRestart();
   }
   function setPaused(on) {
@@ -483,6 +508,7 @@
       el.pause.classList.add('on');
       paused = true;
       freezeDomNotices();  /* D: 일시정지·도움말 뒤에서 토스트·피드 타이머가 만료되지 않게 */
+      syncModalInert();
       focusSoon(el.pauseResume);
       keys.left = false; keys.right = false; keyLast = 0;  /* A2: 마지막 키 우선 상태도 함께 초기화 */
       ptr = null; steerVel = 0; steerKey = false;  /* A: 멈추는 동안 관성이 새지 않게 */
@@ -495,6 +521,7 @@
       thawDomNotices();  /* D: 동결했던 공지를 남은 시간만큼 다시 보여 준다 */
       disarmRestart();
       if (el.pause) el.pause.classList.remove('on');
+      syncModalInert();  /* inert를 먼저 풀어야 아래 포커스 복귀가 배경 버튼에 먹는다 */
       /* 포커스가 다이얼로그 안에 있을 때만 열었던 버튼으로 복귀(클릭 재개 시 포커스 점프 방지).
          단 레인·보스 버튼으로 돌아가면 이후 Space가 그 버튼을 눌러 버리므로 포커스만 푼다 */
       if (el.pause && el.pause.contains(document.activeElement)) {
@@ -604,6 +631,7 @@
     }
     el.wrongPause.classList.remove('counting');
     el.wrongPause.classList.add('on');
+    syncModalInert();
     fitWrongCard();  /* A(10x r2): 지난 카드의 축소 배율을 버리고 이번 본문을 한 화면에 맞춤 */
     /* D: focus가 카드를 버튼까지 스크롤해 제목·식이 밀려나지 않게 */
     if (el.wrongOk) { el.wrongOk.disabled = false; try { el.wrongOk.focus({ preventScroll: true }); } catch (e) { try { el.wrongOk.focus(); } catch (e2) {} } }
@@ -680,20 +708,30 @@
     wrongHold = null;
     if (el.wrongPause) el.wrongPause.classList.remove('on', 'counting');
     if (el.wrongCount) el.wrongCount.textContent = '';
+    syncModalInert();
   }
   function openHelp() {
     if (wrongHold) return;  /* G: 오답 카드 위로 도움말이 겹치지 않게 */
     helpReturnFocus = document.activeElement;
     if (screen === 'play' && S && !S.done && !paused) { helpPaused = true; setPaused(true); }
     el.help.classList.add('on');
+    syncModalInert();
     focusSoon(el.helpClose);
     SFX.play('click');
   }
   function closeHelp() {
     var wasInHelp = el.help && el.help.contains(document.activeElement);
     el.help.classList.remove('on');
+    syncModalInert();  /* 일시정지 위에서 연 도움말이면 일시정지가 아직 열려 있어 inert 유지 */
     if (helpPaused) { helpPaused = false; setPaused(false); }
-    if (wasInHelp) focusSoon(helpReturnFocus);
+    /* R4: 일시정지 위에서 연 도움말을 닫으면 배경은 여전히 inert라 도움말을 열었던
+       배경 버튼으로 돌아갈 수 없다 — 일시정지 대화상자 안(열었던 버튼)으로 돌린다 */
+    if (wasInHelp) {
+      if (el.pause && el.pause.classList.contains('on')) {
+        if (helpReturnFocus && el.pause.contains(helpReturnFocus)) focusSoon(helpReturnFocus);
+        else focusSoon(el.pauseResume);
+      } else focusSoon(helpReturnFocus);
+    }
   }
   /* '이 스테이지 처음부터' — 버린 판의 시도는 그 스테이지 집계에서 빼 준다.
      (누적 점수·오개념 진단은 그대로 이어 간다. 리포트 정답률만 실제 판으로 남긴다) */
@@ -13905,6 +13943,14 @@
       coachDismissed = true; coachSig = ''; if (el.coach) el.coach.hidden = true;
     });
     el.help.addEventListener('click', function (e) { if (e.target === el.help) closeHelp(); });
+    /* R4: inert 미지원 환경용 가드 — 모달 밖으로 나간 포커스를 모달 안으로 돌려놓는다 */
+    document.addEventListener('focusin', function (e) {
+      if (!e || !e.target) return;
+      var box = topModalBox();
+      if (!box || box.contains(e.target)) return;
+      var first = box.querySelector('button:not([disabled]), a[href]');
+      if (first) focusSoon(first);
+    });
     el.feed.addEventListener('click', function (e) {
       if (!e.target || !e.target.classList) return;
       /* B(10x r4): 보스 설명 배너의 재도전 버튼, 또는 stay 중 ×는

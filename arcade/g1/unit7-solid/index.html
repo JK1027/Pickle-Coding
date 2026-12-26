@@ -143,6 +143,101 @@
     .spin-tip{font-size:12px;height:18px}
     .swipe-hint{bottom:calc(27% + 6px);font-size:12px;padding:4px 10px}
   }
+
+  /* 가로로 짧은 화면(740×420·844×390 등) — 높이 480px 이하.
+     타이틀·인트로를 한 화면에 넣고, 플레이 HUD·조작 바를 한 줄 높이로 압축한다.
+     (theme.css 다음에 오는 인라인 규칙이라 같은 특이성으로도 theme 규칙을 덮는다) */
+  @media (max-height:480px) and (min-width:640px){
+    /* 플레이 */
+    .screen[data-screen="play"] .hud{min-height:46px;padding:2px 8px !important;margin-bottom:2px !important;gap:3px}
+    .hud .icon-btn{width:36px;height:36px;font-size:14px}
+    .hud-stage b{font-size:14px}
+    .hud-stage span{font-size:11px}
+    .prompt{padding:1px 8px;font-size:11.5px;line-height:1.25;min-height:0;max-height:30px}
+    .workbar{height:15px}
+    .workbar .wb-track{height:7px}
+    .cut-row{height:38px}
+    .cut-btn{font-size:11.5px;border-radius:10px;gap:2px;padding:0 2px}
+    .cut-btn .num{display:none}
+    .spin-row{height:38px}
+    .spin-card{font-size:11.5px;border-radius:10px;gap:3px;padding:0 2px}
+    .spin-card .sc-ic{display:none}
+    .spin-tip{height:16px;font-size:11px}
+    .pour-row{height:40px}
+    .pour-row .btn{font-size:11.5px;padding:0 3px}
+    .pour-row .btn small{display:none}
+    .piece-row{gap:4px}
+    .piece{min-height:38px;padding:2px 5px;border-radius:9px}
+    .piece .pc-lb{font-size:11px}
+    .pc-ctl button{width:36px;height:36px;font-size:14px}
+    .area-row{height:40px}
+    .area-chip{height:38px;font-size:12px}
+    .btn.big{min-height:38px;padding:6px 10px;font-size:13px;border-radius:10px}
+    .controls{gap:3px}
+    .swipe-hint{bottom:calc(27% + 2px);font-size:11px;padding:3px 9px}
+    .target-card{padding:3px 6px 2px;left:6px;top:6px}
+    .target-card canvas{width:32px;height:32px}
+    .target-card .cap,.target-card .nm{font-size:10.5px}
+    .meter{padding:4px 7px;right:6px;top:6px}
+    .meter .mm-lb,.meter b{font-size:10.5px}
+    .feed{padding:6px;border-radius:12px}
+    .fb-diag{width:54px;height:42px}
+    .fb-body b{font-size:11.5px}
+    .fb-body p{font-size:11px;line-height:1.35}
+    .fb-body .nx{min-height:36px;padding:6px 12px;font-size:11.5px}
+
+    /* 타이틀 — 아트는 숨기고(≤640px 규칙) 한 줄 흐름으로 모아 스크롤을 없앤다 */
+    .screen[data-screen="title"] .t-top{padding:4px 0 0}
+    .screen[data-screen="title"] .t-main{grid-template-columns:1fr;gap:6px;align-items:start;padding:0}
+    .t-copy .kicker{margin:0 0 2px;font-size:10px}
+    .t-copy h1{font-size:28px}
+    .t-copy .lead{margin-top:4px;font-size:11.5px;line-height:1.4}
+    .t-copy .lead br{display:none}
+    .t-copy .facts{margin-top:4px;gap:4px}
+    .t-copy .facts span{font-size:10px;padding:1px 7px}
+    .t-copy .diff-pick{margin-top:4px;gap:5px}
+    .dp-k{font-size:11px}
+    .dp-chip{padding:4px 9px}
+    .dp-chip b{font-size:11.5px}
+    .dp-chip em{font-size:10px}
+    .dp-note{font-size:10px}
+    .t-cta{margin-top:5px;gap:6px}
+    .t-cta .btn.xl{min-height:36px;padding:5px 16px;font-size:13.5px;border-radius:11px}
+    .t-modes{margin-top:4px;gap:4px;grid-template-columns:repeat(3,1fr);max-width:100%}
+    .t-modes .mode-card{padding:4px 7px;min-height:34px;border-radius:10px}
+    .t-modes .mode-card.ta{grid-column:auto}
+    .mode-card b{font-size:11px}
+    .mode-card span{font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .t-best{margin-top:3px;font-size:11px;line-height:1.4}
+    .t-reset{min-height:26px;margin-top:0;padding:2px 6px;font-size:11px}
+
+    /* 인트로 — 스테이지 소개가 한 화면에 들어오게 */
+    .screen[data-screen="intro"]{padding-bottom:4px}
+    .intro-wrap{padding:4px 14px}
+    .intro-top{margin-bottom:2px}
+    .intro-top .btn.small{min-height:30px;padding:3px 9px;font-size:11px}
+    .intro-dots{margin-bottom:2px}
+    .intro-badge{width:34px;height:34px;font-size:17px;border-radius:10px;box-shadow:0 3px 0 #e0a300}
+    .intro-wrap h2{font-size:17px;margin:4px 0 3px}
+    .intro-concept{margin-bottom:3px;font-size:11.5px;line-height:1.35}
+    .intro-text{margin-bottom:0;font-size:11px;line-height:1.4}
+    .intro-tip{margin:4px 0 0;padding:4px 9px;font-size:10.5px;line-height:1.3}
+    .intro-tip span{font-size:12px}
+    .intro-foot{margin-top:5px;gap:6px}
+    .intro-foot .btn{min-height:34px;padding:5px 18px;font-size:13px}
+    .intro-meta{font-size:10px}
+  }
+
+  /* 넓은 화면 도움말 — 행이 많아 세로로 길어지므로 두 단으로 나눠 한 화면에 넣는다 */
+  @media (min-width:900px) and (min-height:560px){
+    .help-card{width:min(780px,100%) !important;column-count:2;column-gap:22px}
+    .help-card h3,.help-card .sub{column-span:all}
+    .help-card .help-row,.help-card .help-formula{break-inside:avoid}
+    .help-card #btn-help-close{column-span:all}
+  }
+  /* 도움말 행 — 왼쪽 항목 이름이 좁아져 글자가 세로로 쪼개지지 않게(긴 설명은 kbd 쪽에서 줄바꿈) */
+  .help-row>span{flex:0 0 auto;white-space:nowrap}
+  .help-row>kbd{flex:0 1 auto;min-width:0}
 </style>
 </head>
 <body data-screen="title">
@@ -206,7 +301,7 @@
       <p class="intro-text" id="intro-text"></p>
       <div class="intro-tip"><span>🎯</span><div id="intro-tip"></div></div>
       <div class="intro-foot">
-        <span class="intro-meta" id="intro-rounds">3주문 · 3분</span>
+        <span class="intro-meta" id="intro-rounds">4주문 · 3분</span>
         <button class="btn lime" id="btn-intro-go" type="button">시작</button>
       </div>
     </div>
@@ -370,11 +465,15 @@
     <div class="help-row"><span>돌릴 도형 고르기</span><kbd>도형 카드 탭 · 1 2 3</kbd></div>
     <div class="help-row"><span>단면 베기</span><kbd>도형 위를 쓸어 긋기</kbd></div>
     <div class="help-row"><span>칼날 방향 바꾸기</span><kbd>방향 버튼 · ← →</kbd></div>
-    <div class="help-row"><span>물 붓기</span><kbd>화면 꾹 · Space</kbd></div>
+    <div class="help-row"><span>물 붓기</span><kbd>화면 꾹(연속) · +1컵 버튼 · Space</kbd></div>
     <div class="help-row"><span>출고 · 접기 · 확인</span><kbd>Enter</kbd></div>
     <div class="help-row"><span>다시 처리하기</span><kbd>R</kbd></div>
     <div class="help-row"><span>일시정지 · 나가기</span><kbd>✕ / Esc</kbd></div>
-    <div class="help-row"><span>지금 단계</span><kbd id="help-level">1단계(쉬움) — 개념 확인 주문 · 작업 시간 1.5배</kbd></div>
+    <div class="help-row"><span>점수</span><kbd>기본 100~130점(돌리기·단면·붓기·전개도) + 첫 시도 스피드 최대 +80 · 콤보 3마다 ×1 올라 최대 ×4 · 5콤보부터 피버 ×2</kbd></div>
+    <div class="help-row"><span>오답</span><kbd>−30점 · 콤보 초기화 · 작업 시간 −14%(2단계 −28%) · 첫 오답은 개념 힌트, 두 번째부터 자세한 해설</kbd></div>
+    <div class="help-row"><span>작업 시간</span><kbd>튜토리얼 26초 · 일반 20초 · 보스 15초 · 함정 13초 · 무한은 16초부터 주문마다 −0.7초(최소 8초) · 1단계는 ×1.5</kbd></div>
+    <div class="help-row"><span>등급</span><kbd>첫 시도 정답률 90% 이상(오답 1회 이하) S · 75% A · 55% B · 그 아래 C</kbd></div>
+    <div class="help-row"><span>지금 단계</span><kbd id="help-level">1단계(쉬움) — 개념 확인 주문·작업 1.5배·붓기 허용 ±16%·오답 시 작업 −14% / 2단계: 기존 주문·원래 속도 · 1·2단계 진행·수업 기록은 따로 쌓입니다</kbd></div>
     <div class="help-formula">
       <p class="hf-lb">7단원 한눈에</p>
       <ul>
@@ -413,7 +512,7 @@
 <script src="../../js/report.js?v=7"></script>
 <script src="./js/data.js?v=11"></script>
 <script src="./js/render3d.js?v=6"></script>
-<script src="./js/audio.js?v=9"></script>
-<script src="./js/engine.js?v=102"></script>
+<script src="./js/audio.js?v=10"></script>
+<script src="./js/engine.js?v=103"></script>
 </body>
 </html>

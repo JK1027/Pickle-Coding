@@ -34,10 +34,13 @@
   }
 
   /* 기본값에 저장값을 덮어쓴다. 없는 키는 기본값을 유지하고, 모르는 키는 그대로 살린다.
-     모양이 다른 값(예: 기본값은 객체인데 저장값이 배열 "[]"·문자열)은 기본값을 유지하고,
-     프로토타입 열쇠(__proto__·constructor·prototype)와 자기 키가 아닌 값은 건드리지 않는다. */
+     기본값이 null/undefined인 자리(예: 단계별 이어하기 체크포인트 runLv)는 저장값을 그대로
+     복원하고(clone이 위험한 키를 걸러낸다), 모양이 다른 값(예: 기본값은 객체인데 저장값이
+     배열 "[]"·문자열)은 기본값을 유지하며, 프로토타입 열쇠(__proto__·constructor·prototype)와
+     자기 키가 아닌 값은 건드리지 않는다. */
   function merge(base, over) {
     if (over === null || over === undefined) return clone(base);
+    if (base === null || base === undefined) return clone(over);
     if (Array.isArray(base)) return Array.isArray(over) ? clone(over) : clone(base);
     if (isPlain(base) !== isPlain(over)) return clone(base);
     if (isPlain(base)) {

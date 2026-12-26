@@ -107,7 +107,7 @@
       save.endless = raw.endless || {};
       save.challenge = raw.challenge || {};
       save.misses = raw.misses || {};
-      save.updatedAt = raw.updatedAt || '';
+      save.updatedAt = typeof raw.updatedAt === 'string' ? raw.updatedAt : '';
     }
     /* 기본은 1단계(쉬움) — 타이틀에서 2단계를 직접 고른 기록(levelPicked)이 있을 때만 2단계로 기억한다. */
     level = (save.levelPicked && save.level === 2) ? 2 : 1;

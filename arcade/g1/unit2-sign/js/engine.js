@@ -161,23 +161,11 @@
     if ('run' in sv) { try { delete sv.run; } catch (e) { sv.run = undefined; } }
     return sv;
   }
-  /* c37b9b5 공용 save.js merge는 기본값이 null인 자리에 들어온 객체를 '모양 불일치'로 보고
-     기본값(null)으로 되돌린다. 이어하기 지점(runLv)의 기본값이 null이라 저장해 둔 체크포인트가
-     새로고침·재방문 때 통째로 사라졌다(이어하기가 '②부터 · 점수 새로'로 바뀌고 누적 점수도 0).
-     병합이 비운 runLv만 원본 저장값에서 되살린다 — 아래 cleanRun이 범위·형식을 다시 검증한다. */
+  /* 이어하기 지점(runLv)은 기본값이 null인 자리다. 공용 save.js merge가 null 기본값 자리에
+     들어온 저장값 객체를 그대로 복원하도록 근본 수정되어(위험 키 제거 clone 포함) 이제
+     ArcadeSave.read 하나로 저장한 체크포인트가 그대로 남는다 — 아래 cleanRun이 범위·형식을 다시 검증한다. */
   function readSave() {
-    var v = SAVE.read(SAVE_KEY, DEFAULTS);
-    try {
-      var raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return v;
-      var o = JSON.parse(raw);
-      if (!o || typeof o !== 'object' || Array.isArray(o) || !o.runLv || typeof o.runLv !== 'object' || Array.isArray(o.runLv)) return v;
-      ['1', '2'].forEach(function (k) {
-        var r = o.runLv[k];
-        if (r && typeof r === 'object' && !Array.isArray(r) && (v.runLv[k] === null || v.runLv[k] === undefined)) v.runLv[k] = r;
-      });
-    } catch (e) {}
-    return v;
+    return SAVE.read(SAVE_KEY, DEFAULTS);
   }
   /* E(버그헌트): rev=0인 레거시 세이브도 '있던 기록'으로 기억한다 — 종전에는
      saveBaseRev>0일 때만 다른 탭의 삭제를 알아채, rev 필드가 없던 옛 기록은

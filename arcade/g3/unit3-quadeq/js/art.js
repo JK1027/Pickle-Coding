@@ -21,6 +21,7 @@
   function setDpr(d) { if (d > 0) _dpr = d; }
   var CACHE = {}, CACHE_N = 0;
   function cacheGet(key, wCss, hCss, paint) {
+    key = (_dpr || 1) + '|' + key;   /* dpr이 바뀌면(화면 옴김·줌) 이전 해상도 캐시를 쓰지 않는다 */
     var c = CACHE[key];
     if (c) return c;
     var d = _dpr || 1;
@@ -375,10 +376,13 @@
     var confirm = { x: inner.x, y: inner.y + inner.h, w: inner.w, h: 0 };
     var field = { x: inner.x, y: inner.y, w: inner.w, h: inner.h - confirmH - gap };
 
-    var signH = clamp(field.h * 0.17, 34, 68);
+    var signH = clamp(field.h * 0.17, 24, 68);
     var signW = Math.min(field.w, clamp(field.w * 1.0, 0, 620));
     var sign = { x: field.x + (field.w - signW) / 2, y: field.y, w: signW, h: signH };
-    var lanesH = tall ? clamp(field.h * 0.345, 96, 260) : clamp(field.h * 0.30, 110, 168);
+    /* 짧은 가로 화면(740×420 등)은 필드 높이가 200px 안팎이라 예전 최소값(가로 110·세로 96)이
+       게이트 아치 자리를 통째로 먹었다 — 최소값을 낮춰 식 판·게이트·러너 카드가 함께 남게 */
+    var lanesH = tall ? clamp(field.h * 0.345, Math.min(96, field.h * 0.38), 260)
+      : clamp(field.h * 0.30, Math.min(110, field.h * 0.34), 168);
     var gate = { x: field.x, y: sign.y + sign.h + 2, w: field.w, h: field.h - sign.h - 2 - lanesH - gap };
     var lanes = { x: field.x, y: field.y + field.h - lanesH, w: field.w, h: lanesH };
 

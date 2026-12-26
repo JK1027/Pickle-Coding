@@ -33,12 +33,12 @@
           <span>비 레버 · 비 카드</span>
           <span>각도 사격 · 특수각</span>
           <span>측량 드론</span>
-          <span>약 15~20분</span>
+          <span id="fact-time">약 18분</span>
         </div>
         <div class="diff-pick" id="diff-pick" data-level="1" role="radiogroup" aria-label="난이도 선택" aria-describedby="diff-note">
           <span class="dp-k">난이도</span>
           <button class="dp-chip on" type="button" data-level="1" role="radio" aria-checked="true" tabindex="0" aria-label="1단계 쉬움 — 개념 확인 13문항, 제한 시간 1.5배, 에너지 5칸, 실수 3번까지, 보스 2문항"><b>1단계</b><em>쉬움</em></button>
-          <button class="dp-chip" type="button" data-level="2" role="radio" aria-checked="false" tabindex="-1" aria-label="2단계 도전 — 기존 14문항과 원래 제한 시간, 에너지 4칸, 보스 3문항"><b>2단계</b><em>도전</em></button>
+          <button class="dp-chip" type="button" data-level="2" role="radio" aria-checked="false" tabindex="-1" aria-label="2단계 도전 — 기존 14문항과 원래 제한 시간, 에너지 4칸, 실수 2번까지, 보스 3문항"><b>2단계</b><em>도전</em></button>
           <span class="dp-note" id="diff-note">개념 확인 13문항 · 제한 시간 1.5배 · 에너지 5칸 · 실수 3번까지 · 보스 2문항</span>
         </div>
         <div class="t-cta">
@@ -48,7 +48,7 @@
         <div class="t-modes">
           <button class="mode-card" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>60초 동안 표적이 쏟아짐 · 점수 등급</span></button>
           <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 사격</b><span>에너지 3 · 점점 빨라짐</span></button>
-          <button class="mode-card" id="btn-challenge" type="button"><b>★ 챌린지</b><span>실수 1회면 사격장 정지</span></button>
+          <button class="mode-card" id="btn-challenge" type="button"><b>★ 챌린지</b><span>12문항 · 실수 1회면 사격장 정지</span></button>
           <button class="mode-card" id="btn-records" type="button"><b>🏆 기록실</b><span>모드별 최고 기록 · 오개념</span></button>
         </div>
         <p class="t-best" id="title-best">아직 기록이 없어요</p>
@@ -101,7 +101,7 @@
 
       <div class="stage">
         <div class="hud">
-          <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
+          <button class="icon-btn" id="btn-home" aria-label="일시정지 메뉴 열기 — 계속하기·다시 시작·나가기">✕</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">삼각비의 뜻</span></div>
           <span class="hud-lv lv1" id="hud-lv" title="1단계 · 쉬움">1단계</span>
           <div class="dots" id="hud-dots"></div>
@@ -248,12 +248,13 @@
       <div class="help-row"><span>지금 난이도</span><kbd id="help-level">1단계(쉬움)</kbd></div>
       <div class="help-row"><span>비 레버 (sin·cos·tan)</span><kbd>레버를 탭 · S C T</kbd></div>
       <div class="help-row"><span>비 카드 고르기 · 장전</span><kbd>카드를 탭 · 1 2 3</kbd></div>
+      <div class="help-row"><span>표적 판정 (표적 고르기)</span><kbd>표적을 탭 · 1 2 3</kbd></div>
       <div class="help-row"><span>각도 눈금 돌리기</span><kbd>눈금을 끌기 · −5°/+5° · ← →</kbd></div>
       <div class="help-row"><span>측량 드론 고도</span><kbd>레이블 끌기 · ↑ ↓</kbd></div>
       <div class="help-row"><span>×√3 꼴 바꾸기</span><kbd>×√3 버튼 · R</kbd></div>
       <div class="help-row"><span>발사 · 확정</span><kbd>발사 버튼 · Enter</kbd></div>
       <div class="help-row"><span>일시정지 / 소리</span><kbd>Esc · M</kbd></div>
-      <p class="help-note"><b>비 레버</b>를 돌리면 sin은 높이와 빗변, cos은 밑변과 빗변, tan는 높이와 밑변에 금빛 줄이 그어집니다. <b>각도 사격</b>에서는 각도 눈금(5°씩, 30·45·60°에 철컥)을 맞추고 발사해요. <b>측량 드론</b>은 높이 = 빗변×sin(각), 높이 = 거리×tan(각)으로 구한 높이에 드론을 맞춥니다. 틀려도 에너지가 줄 뿐, 정답을 보여 주고 계속 이어집니다.<br><b>1단계(쉬움)</b>은 개념 확인 13문항·제한 시간 1.5배·에너지 5칸·실수 3번까지·보스 2문항, <b>2단계(도전)</b>은 기존 14문항 그대로예요. 단계는 타이틀 화면에서 바꿉니다.</p>
+      <p class="help-note"><b>비 레버</b>를 돌리면 sin은 높이와 빗변, cos은 밑변과 빗변, tan는 높이와 밑변에 금빛 줄이 그어집니다. <b>각도 사격</b>에서는 각도 눈금(5°씩, 30·45·60°에 철컥)을 맞추고 발사해요. <b>측량 드론</b>은 높이 = 빗변×sin(각), 높이 = 거리×tan(각)으로 구한 높이에 드론을 맞춥니다. 틀리면 에너지 1칸이 줄고(타임어택은 −30점), 실수 한도에 닿으면 정답을 보여 주고 계속 이어집니다.<br><b>점수</b> · 정답 100점 + 콤보 보너스(연속 1회당 8점, 최대 12콤보 = +96점) · 3콤보를 만들면 6초 피버(그동안 정답 점수 ×2) · 스테이지 클리어 180점 + 남은 에너지 1칸당 25점.<br><b>에너지</b> · 수업 모드에서 에너지가 0이 되면 −60점으로 긴급 재충전(1단계 3칸·2단계 2칸).<br><b>1단계(쉬움)</b>은 개념 확인 13문항·제한 시간 1.5배·에너지 5칸·실수 3번까지·보스 2문항, <b>2단계(도전)</b>은 기존 14문항·제한 시간 원래대로·에너지 4칸·실수 2번까지·보스 3문항이에요. 단계는 타이틀 화면에서 바꿉니다.<br><b>60초 타임어택</b>은 실수해도 끝나지 않고 오답 1회에 −30점, 60초가 끝나면 리포트로 넘어갑니다. <b>무한 사격</b>은 에너지 3칸이고 표적 4개마다 제한 시간이 0.5초씩 짧아져요(최소 5초). <b>챌린지</b>는 에너지 1칸·12문항이며 한 번 틀리면 종료예요. (타임어택·무한·챌린지도 1단계면 제한 시간 1.5배)<br><b>등급</b> · 수업 모드 S 93%·A 80%·B 62%(정답률), 타임어택 S 850점·A 600점·B 320점, 무한 S 1800점·A 1000점·B 450점, 챌린지 S 1300점·A 800점·B 400점.</p>
     </div>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
   </div>
@@ -264,9 +265,9 @@
 
 <script src="../../js/save.js?v=4"></script>
 <script src="../../js/report.js?v=7"></script>
-<script src="./js/data.js?v=4"></script>
-<script src="./js/art.js?v=3"></script>
-<script src="./js/audio.js?v=2"></script>
-<script src="./js/engine.js?v=9"></script>
+<script src="./js/data.js?v=5"></script>
+<script src="./js/art.js?v=4"></script>
+<script src="./js/audio.js?v=3"></script>
+<script src="./js/engine.js?v=10"></script>
 </body>
 </html>

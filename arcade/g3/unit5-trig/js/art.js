@@ -281,9 +281,12 @@
     var headH = 15;
     inner.y += headH; inner.h -= headH;
     var L = { head: { x: b.x + pad, y: b.y + pad }, inner: inner, kind: kind, tall: tall, board: b };
-    var w = inner.w, h = Math.max(160, inner.h - 46);   /* 아래 46px는 피드백 카드 자리 */
+    /* 가로로 짧은 화면(740×420·844×390 등 — 캔버스 높이 200~250px)은 조작부를 압축한다 */
+    var short = !tall && inner.h < 270;
+    var w = inner.w, h = Math.max(short ? 110 : 160, inner.h - (short ? 16 : 46));   /* 아래는 피드백 카드 자리 */
 
     if (kind === 'ratio') {
+      if (short) { compactRatio(L, inner, w, h, step); return L; }
       var plaqueH = clamp(h * 0.08, 30, 44);
       /* 표적 — 오른쪽 위 하늘 */
       var tr = tall ? clamp(w * 0.085, 24, 34) : clamp(h * 0.10, 28, 42);
@@ -322,6 +325,7 @@
     }
 
     if (kind === 'aim') {
+      if (short) { compactAim(L, inner, w, h, step); return L; }
       var Ox = inner.x + w * 0.17;
       var Oy = inner.y + h * (tall ? 0.85 : 0.88);
       var leftCol = tall ? inner.x + w * 0.75 : inner.x + w * 0.83;
@@ -381,6 +385,20 @@
     }
 
     /* pick */
+    if (short) {
+      var OpS = { x: inner.x + w * 0.15, y: inner.y + h * 0.82 };
+      var RpS = Math.max(22, Math.min(w * 0.20, h * 0.26, inner.y + inner.h - OpS.y - 2));
+      L.O = OpS; L.R = RpS; L.groundY = OpS.y;
+      var pwS = w * 0.34;
+      var phS = clamp(h * 0.15, 24, 34);
+      var gapS = (h * 0.74 - phS) / 2;
+      L.plates = [
+        { x: inner.x + w * 0.32, y: inner.y + 2, w: pwS, h: phS },
+        { x: inner.x + w * 0.60, y: inner.y + 2 + phS + gapS, w: pwS, h: phS },
+        { x: inner.x + w * 0.32, y: inner.y + 2 + (phS + gapS) * 2, w: pwS, h: phS }
+      ];
+      return L;
+    }
     var Op = { x: inner.x + w * 0.16, y: inner.y + h * 0.86 };
     var Rp = tall ? Math.min(w * 0.40, h * 0.30) : Math.min(w * 0.26, h * 0.44);
     L.O = Op; L.R = Rp; L.groundY = Op.y;
@@ -401,6 +419,64 @@
       ];
     }
     L.plates = plates;
+    return L;
+  }
+
+  /* 짧은 가로 캔버스(inner.h < 270)에서도 카드·레버·수식 띠가 잘리지 않게 압축 배치한다 */
+  function compactRatio(L, inner, w, h, step) {
+    var plaqueH = clamp(h * 0.11, 18, 28);
+    var tr = clamp(h * 0.11, 14, 24);
+    L.target = { cx: inner.x + w - tr - 4, cy: inner.y + tr + 4, r: tr };
+    L.plaque = { x: inner.x, y: inner.y + 2, w: Math.max(90, w * 0.44), h: plaqueH };
+    var cardsH = clamp(h * 0.18, 26, 38);
+    L.cards = { x: inner.x, y: inner.y + h - cardsH, w: w, h: cardsH };
+    var midTop = inner.y + Math.max(plaqueH, tr * 2 + 2) + 4;
+    var midBot = inner.y + h - cardsH - 32;   /* 밑변 변 이름표(아래로 ~30px)까지 카드 위에 들어오게 */
+    var midH = Math.max(30, midBot - midTop);
+    var hh = Math.max(1, step.h), bb = Math.max(1, step.b);
+    var areaW = w * 0.46;
+    var s = Math.max(6, Math.min(areaW / bb, (midH - 2) / hh));
+    var xA = inner.x + w * 0.03;
+    var triH = hh * s;
+    var by = midTop + (midH + triH) / 2;
+    var A = { x: xA, y: by };
+    var B = { x: xA + bb * s, y: by };
+    var C = { x: xA + bb * s, y: by - hh * s };
+    L.tri = { A: A, B: B, C: C, s: s };
+    var leverW = clamp(w * 0.13, 52, 84);
+    var lh = Math.max(48, midH);
+    L.lever = { x: inner.x + w - leverW, y: midTop, w: leverW, h: lh };
+    /* 수식 띠는 레버 왼쪽 빈 자리에 — 레버를 밑으로 붙이지 않아 세 줄 sin·cos·tan 글자가 커진다 */
+    var fx = inner.x + w * 0.60, fw = L.lever.x - fx - 4;
+    if (fw > 60) L.formula = { x: fx, y: midTop + 2, w: fw, h: clamp(midH * 0.56, 34, 48) };
+    else L.formula = { x: fx, y: midTop + lh + 2, w: w * 0.40, h: 22 };
+    return L;
+  }
+  function compactAim(L, inner, w, h, step) {
+    var readoutH = clamp(h * 0.11, 18, 28);
+    L.readout = { x: inner.x + 1, y: inner.y + 1, w: w * 0.40, h: readoutH };
+    var colW = clamp(w * 0.16, 62, 110);
+    var colX = inner.x + w - colW;
+    var Ox = inner.x + w * 0.17;
+    var Oy = inner.y + h * 0.90;
+    var noOverlap = colX - 6 - Ox;
+    var R = Math.max(40, Math.min(noOverlap, h * 0.90 - readoutH - 4));
+    L.O = { x: Ox, y: Oy }; L.R = R; L.groundY = Oy;
+    var bh = clamp(h * 0.11, 16, 24);
+    if (step.lock) {
+      var lockH = clamp(h * 0.11, 20, 30);
+      L.lever = { x: colX, y: inner.y + h * 0.42, w: colW, h: lockH, locked: true };
+      L.target = { cx: inner.x + w * 0.70, cy: inner.y + h * 0.20, r: clamp(R * 0.22, 22, 34) };
+      L.btnMinus = { x: colX, y: L.lever.y + lockH + 4, w: colW, h: bh };
+      L.btnPlus = { x: colX, y: L.btnMinus.y + bh + 3, w: colW, h: bh };
+    } else {
+      var ly = Math.max(inner.y + readoutH + 4, inner.y + h * 0.34);
+      var lh = Math.min(Math.max(45, h * 0.34), 72);
+      L.lever = { x: colX, y: ly, w: colW, h: lh };
+      L.target = { cx: 0, cy: 0, r: clamp(R * 0.14, 18, 28), onArc: true };
+      L.btnMinus = { x: colX, y: ly + lh + 3, w: colW, h: bh };
+      L.btnPlus = { x: colX, y: L.btnMinus.y + bh + 3, w: colW, h: bh };
+    }
     return L;
   }
 

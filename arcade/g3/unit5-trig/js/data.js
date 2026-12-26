@@ -216,7 +216,7 @@
           id: 6, q: 'tan 45°', ask: '<b>tan 45°</b>의 값은?', answer: '1', code: 'special-angle-tan',
           fb: '45°는 두 변이 같아서 비가 1이에요.',
           steps: [aim({
-            mode: 'angle', angle: 45, lever: 'tan', answer: '1', startAngle: 30, leverStart: 'sin',
+            mode: 'angle', angle: 45, lever: 'tan', answer: '1', startAngle: 30, leverStart: 'sin', code: 'special-angle-tan',
             note: '45°는 두 변이 같아서 비가 1 — tan 45° = 1.',
             hint: '45° 삼각형은 1 : 1 : √2. 높이와 밑변이 같아요.'
           })]
@@ -247,7 +247,7 @@
           fb: 'cos 60°=1/2이고 sin 30°=1/2이에요.',
           steps: [aim({
             mode: 'value', angle: 30, lever: 'sin', lock: true, target: 'cos 60°', targetVal: '1/2',
-            startAngle: 60, answer: '30°',
+            startAngle: 60, answer: '30°', code: 'complement-miss',
             note: 'cos 60° = 1/2이고 sin 30° = 1/2이에요.',
             hint: 'cos 60° = 1/2. sin이 1/2이 되는 예각은 30°.'
           })]
@@ -257,7 +257,7 @@
           fb: '45°에서 높이와 밑변이 같아요.',
           steps: [aim({
             mode: 'value', angle: 45, lever: 'tan', lock: true, target: '1', targetVal: '1',
-            startAngle: 30, answer: '45°',
+            startAngle: 30, answer: '45°', code: 'tan-one-miss',
             note: 'tan 45° = 1. 45°에서 높이와 밑변이 같아요.',
             hint: '높이와 밑변이 같은 직각삼각형 — 두 변의 비가 1이에요.'
           })]
@@ -358,7 +358,7 @@
      보스는 3문항 → 2문항(HP 2)이고, 45° 건물 높이와 3:4:5 삼각형의 cos만 다룬다. */
   var LEVELS = [
     { id: 1, name: '1단계', tag: '쉬움', note: '개념 확인 13문항 · 제한 시간 1.5배 · 에너지 5칸 · 실수 3번까지 · 보스 2문항' },
-    { id: 2, name: '2단계', tag: '도전', note: '기존 14문항 · 원래 제한 시간 · 에너지 4칸 · 보스 3문항' }
+    { id: 2, name: '2단계', tag: '도전', note: '기존 14문항 · 원래 제한 시간 · 에너지 4칸 · 실수 2번까지 · 보스 3문항' }
   ];
 
   var EASY = [
@@ -438,7 +438,7 @@
           id: 6, q: 'tan 45°', ask: '<b>tan 45°</b>의 값은?', answer: '1', code: 'special-angle-tan',
           fb: '45°는 두 변이 같아서 비가 1이에요.',
           steps: [aim({
-            mode: 'angle', angle: 45, lever: 'tan', answer: '1', startAngle: 30, leverStart: 'sin',
+            mode: 'angle', angle: 45, lever: 'tan', answer: '1', startAngle: 30, leverStart: 'sin', code: 'special-angle-tan',
             note: '45°는 두 변이 같아서 비가 1 — tan 45° = 1.',
             hint: '45° 삼각형은 1 : 1 : √2. 높이와 밑변이 같아요.'
           })]
@@ -643,7 +643,7 @@
       ask: '<b>' + eq + '</b>일 때, 예각 A는 몇 도일까요? 레버는 ' + fn + '에 잠겨 있습니다',
       steps: [aim({
         mode: 'value', angle: A, lever: fn, lock: true, target: other + ' ' + B + '°', targetVal: val,
-        startAngle: rndPick(starts, rnd), answer: A + '°',
+        startAngle: rndPick(starts, rnd), answer: A + '°', code: 'complement-miss',
         note: other + ' ' + B + '° = ' + val + '이고 ' + fn + ' ' + A + '° = ' + val + '이에요.',
         hint: other + ' ' + B + '°의 값을 먼저 구해 보세요.'
       })]

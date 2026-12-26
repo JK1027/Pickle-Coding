@@ -983,3 +983,10 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .help-note{font-size:10px;line-height:1.45;margin-top:6px}
   .help-card .btn{margin-top:8px;padding:8px 12px;font-size:12.5px}
 }
+/* 도움말 줄 — 390px 안에서 긴 kbd(확률 카드 조립 등)가 왼쪽 이름을 세 줄로 짓누르지 않게:
+   좁은 화면에서는 이름을 한 줄로 두고 kbd가 두 줄로 접히게 */
+@media (max-width:560px){
+  .help-row{align-items:flex-start}
+  .help-row span{flex:0 0 auto;white-space:nowrap}
+  .help-row kbd{white-space:normal;text-align:right;line-height:1.35;max-width:64%}
+}

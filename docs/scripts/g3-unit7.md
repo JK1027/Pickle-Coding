@@ -1441,7 +1441,7 @@
 ## 진엔딩 — 내가 쓴 마지막 줄
 
 - TRUE ENDING · 진엔딩 · id `true`
-- 배경: `./assets/img/ending-true-1.jpg`
+- 배경: `./assets/img/ending-true-happy.jpg`
 
 ### 엔딩 컷
 

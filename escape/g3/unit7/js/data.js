@@ -1548,7 +1548,7 @@ const GAME = {
         id: "true",
         label: "TRUE ENDING · 진엔딩",
         title: "내가 쓴 마지막 줄",
-        bg: "./assets/img/ending-true-1.jpg",
+        bg: "./assets/img/ending-true-happy.jpg",
         cuts: [
           { bg: "./assets/img/ending-true-1.jpg", caption: "네 줄은 네가 써." },
           { bg: "./assets/img/ending-true-2.jpg", caption: "끝난 게 아니야. 넘어간 거야." },

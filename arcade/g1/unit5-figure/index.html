@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#eafcf7">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23eafcf7'/%3E%3Cpath d='M6 26L26 6' stroke='%2312a08f' stroke-width='2' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='3.4' fill='%23ffc53d' stroke='%23c48d00' stroke-width='1.3'/%3E%3Cpath d='M16 16l7-7' stroke='%237ef0d4' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../css/arcade.css?v=3">
-<link rel="stylesheet" href="./park.css?v=15">
+<link rel="stylesheet" href="./park.css?v=16">
 </head>
 <body>
 
@@ -46,7 +46,7 @@
         </div>
         <div class="t-modes">
           <button class="mode-card" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>60초 동안 결정 폭주 · 점수 등급</span></button>
-          <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 작도</b><span id="endless-sub">수정 4개 · 점점 빨라지는 조준</span></button>
+          <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 작도</b><span id="endless-sub">수정 4개 · 점점 짧아지는 제한 시간</span></button>
         </div>
         <p class="t-best" id="title-best">아직 기록이 없어요</p>
         <button class="t-reset" id="btn-reset" type="button">이 기기 기록 지우기</button>
@@ -216,22 +216,47 @@
 </div>
 
 <!-- ============================================================== HELP -->
-<div class="help" id="help" role="dialog" aria-modal="true" aria-label="조작 안내">
+<div class="help" id="help" role="dialog" aria-modal="true" aria-labelledby="help-title">
   <div class="help-card">
-    <h3>조작 한눈에</h3>
+    <h3 id="help-title">조작 한눈에</h3>
     <p class="sub">터치·마우스·키보드 어느 쪽으로도 끝까지 플레이할 수 있어요.</p>
-    <div class="help-row"><span>빔 방향 돌리기</span><kbd>화면 끌기 / ← →</kbd></div>
-    <div class="help-row"><span>빔 발사</span><kbd>탭 / Enter</kbd></div>
-    <div class="help-row"><span>도구 칩 고르기</span><kbd>탭 / 1 2 3 4</kbd></div>
-    <div class="help-row"><span>오답·시간 초과</span><kbd>한 번 더 기회 · 다시 틀리면 수정 −1</kbd></div>
-    <div class="help-row"><span>일시정지 (한 번 더 누르면 계속)</span><kbd>Esc / ✕</kbd></div>
-    <div class="help-row"><span>조작 안내 여닫기</span><kbd>? / H</kbd></div>
-    <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
-    <div class="help-row"><span>난이도 — 1단계 쉬움 (기본)</span><kbd>타이틀에서 선택</kbd></div>
-    <div class="help-row"><span>1단계 차이</span><kbd>개념 확인 문항 · 시간 1.5배 · 수정 +1</kbd></div>
-    <div class="help-row"><span>2단계 차이</span><kbd>기존 문항 · 원래 제한 시간</kbd></div>
-    <div class="help-row"><span>1·2단계 진행·기록</span><kbd>단계별로 따로 저장</kbd></div>
-    <p class="help-note">작도대 가운데 <b>발광기</b>에서 빛이 나갑니다. 화면을 끌면 빛이 따라 돌고, 결정에 가까워지면 <b>딱 붙어요</b>. 탭해서 발사하면 맞은 결정이 <b>파열</b>합니다. 틀린 결정은 그 함정의 이름이 1~2줄로 뜨고 한 번 더 기회를 줍니다. 다시 틀리면 정답이 보이며 수정이 하나 깎입니다. 수정이 다 닳아도 수업 모드에서는 <b>수정 수리</b>는 두 번까지, 세 번째 붕괴에서는 스테이지를 다시 시작합니다. 삼각형·합동 판정은 작도대를 탭해 표시를 세 번 확인한 뒤 칩을 고릅니다.</p>
+    <section class="help-sec">
+      <h4>조작</h4>
+      <div class="help-row"><span>빔 방향 돌리기</span><kbd>화면 끌기 / ← → 5° · ↑ ↓ 15° (Shift=1°)</kbd></div>
+      <div class="help-row"><span>빔 발사</span><kbd>탭 / Enter / Space</kbd></div>
+      <div class="help-row"><span>도구 칩 고르기</span><kbd>탭 / 1 2 3 4</kbd></div>
+      <div class="help-row"><span>작도 확인<small>삼각형·합동 판정 칩을 고르기 전에 작도대를 탭해 표시를 세 번 짚습니다</small></span><kbd>작도대 탭 / Enter / C</kbd></div>
+      <div class="help-row"><span>일시정지 (한 번 더 누르면 계속)</span><kbd>Esc / ✕</kbd></div>
+      <div class="help-row"><span>조작 안내 여닫기</span><kbd>? / H</kbd></div>
+      <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
+    </section>
+    <section class="help-sec">
+      <h4>난이도</h4>
+      <div class="help-row"><span>1단계 쉬움 (기본)<small>개념 확인 문항 · 한 문항 제한 시간 1.5배 · 수정 +1(캠페인 7 · 타임어택/무한 4) · 맞힐수록 줄어드는 폭이 절반</small></span><kbd>타이틀에서 선택</kbd></div>
+      <div class="help-row"><span>2단계 도전</span><kbd>기존 문항 · 원래 제한 시간 · 수정 6 / 3</kbd></div>
+      <div class="help-row"><span>1·2단계 진행·기록</span><kbd>단계별로 따로 저장</kbd></div>
+    </section>
+    <section class="help-sec">
+      <h4>점수 · 등급</h4>
+      <div class="help-row"><span>정답</span><kbd>(110 + 70 × 남은 시간 비율) × 콤보 배수</kbd></div>
+      <div class="help-row"><span>콤보 배수</span><kbd>연속 정답 1개마다 +0.15 (최대 ×1.75)</kbd></div>
+      <div class="help-row"><span>피버</span><kbd>5연속마다 6.5초 ×1.5</kbd></div>
+      <div class="help-row"><span>스테이지 클리어</span><kbd>260 + 남은 수정 × 30</kbd></div>
+      <div class="help-row"><span>빈 곳 발사</span><kbd>−20점 · 한 문항에 3번 빗나가면 수정 −1(타임어택 제외)</kbd></div>
+      <div class="help-row"><span>오답 · 시간 초과<small>한 문항에 한 번 더 기회. 다시 틀리면 정답이 보이며 수정 −1. 타임어택은 수정 없이 그 문항만 끝나고, 시간 초과는 한 번 더 없이 넘어갑니다</small></span><kbd>한 번 더 · 재차 수정 −1</kbd></div>
+      <div class="help-row"><span>수정 수리</span><kbd>수정 3 회복 · −100점 · 스테이지당 2회</kbd></div>
+      <div class="help-row"><span>세 번째 붕괴</span><kbd>그 스테이지 처음부터 · −300점</kbd></div>
+      <div class="help-row"><span>등급<small>캠페인은 정답률 93 / 80 / 62% 선, 타임어택·무한은 9,000 / 5,000 / 3,000점 선</small></span><kbd>S / A / B / C</kbd></div>
+    </section>
+    <section class="help-sec">
+      <h4>시간 · 모드</h4>
+      <div class="help-row"><span>한 문항 제한 시간<small>맞힐수록 조금씩 짧아집니다. 캠페인 2단계는 ①~⑤ 9.5·9·10·9·9.5초에서 시작해 최소 4.8초, 1단계는 1.5배에서 시작해 최소 9초</small></span><kbd>조준 · 판정 시간</kbd></div>
+      <div class="help-row"><span>60초 타임어택</span><kbd>60초 · 피드백 중에도 시계는 흐름 · 수정 없음</kbd></div>
+      <div class="help-row"><span>무한 작도</span><kbd>수정 4(1단계) / 3(2단계) · 다 닳으면 종료 · 수리 없음</kbd></div>
+      <div class="help-row"><span>기하 골렘 (⑤ 보스)<small>결계 3칸 — 정답 3번에 코어 1개, 코어 3개를 모두 부수면 클리어. 최종 오답으로 수정을 잃으면 결계가 1칸 다시 차오릅니다</small></span><kbd>코어 3 · 결계 3칸</kbd></div>
+      <div class="help-row"><span>골렘 반격<small>코어가 3·2·1개일 때 14·11·8초마다 — 판정 시간 −2초 (최소 0.5초)</small></span><kbd>판정 시간 −2초</kbd></div>
+    </section>
+    <p class="help-note">작도대 가운데 <b>발광기</b>에서 빛이 나갑니다. 화면을 끌면 빛이 따라 돌고, 결정에 가까워지면 <b>딱 붙어요</b>. 탭해서 발사하면 맞은 결정이 <b>파열</b>합니다. 틀린 결정은 그 함정의 이름이 1~2줄로 뜨고 한 번 더 기회를 줍니다. 다시 틀리면 정답이 보이며 수정이 하나 깎입니다. 수정이 다 닳으면 수업 모드에서는 수리(스테이지당 두 번) 뒤, 세 번째 붕괴에서는 스테이지를 다시 시작합니다. 삼각형·합동 판정은 작도대를 탭해 표시를 세 번 확인한 뒤 칩을 고릅니다.</p>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
   </div>
 </div>
@@ -243,7 +268,7 @@
 <script src="../../js/report.js?v=7"></script>
 <script src="./js/data.js?v=12"></script>
 <script src="./js/art.js?v=12"></script>
-<script src="./js/audio.js?v=5"></script>
-<script src="./js/engine.js?v=21"></script>
+<script src="./js/audio.js?v=6"></script>
+<script src="./js/engine.js?v=22"></script>
 </body>
 </html>

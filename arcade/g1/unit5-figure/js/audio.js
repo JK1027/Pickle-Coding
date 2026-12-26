@@ -24,11 +24,20 @@
   /* ------------------------------------------------------------- 장치 준비 */
   var ac = null, master = null, limiter = null, sfxBus = null, musBus = null, drvBus = null;
   var resumeT = 0, vS = 0, vM = 0, MAXS = 22, MAXM = 16;
+  var acFailed = false;   /* 생성 실패를 매 효과음마다 재시도하지 않는다 */
+  /* 첫 사용자 제스처 전에는 AudioContext를 만들지 않는다 — 딥링크 첫 로드 자동재생 경고 방지 */
+  var armed = false;
+  var hidden = false;     /* 탭 숨김 — 숨김 동안은 소리를 내지 않고 AudioContext를 잠시 멈춘다 */
 
   function ensure() {
+    if (acFailed || !armed) return null;
+    try {
+      if (global.navigator && navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
+    } catch (e0) {}
     if (ac) {
-      /* 브라우저가 오디오 장치를 열지 못해도 게임은 그대로 돌아가야 한다 */
-      if (ac.state === 'suspended' && Date.now() - resumeT > 800) {
+      /* 브라우저가 오디오 장치를 열지 못해도 게임은 그대로 돌아가야 한다.
+         iOS의 'interrupted'(전화·시리 뒤)도 suspended처럼 깨운다 */
+      if (!hidden && (ac.state === 'suspended' || ac.state === 'interrupted') && Date.now() - resumeT > 800) {
         resumeT = Date.now();
         try { var pr = ac.resume(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
       }
@@ -39,7 +48,7 @@
     try {
       ac = new AC();
       master = ac.createGain();
-      master.gain.value = CONF.master;
+      master.gain.value = enabled ? CONF.master : 0.0001;
       /* 효과음이 몰려 터질 때 찢어지지 않게 마지막에 리미터를 둔다 */
       if (ac.createDynamicsCompressor) {
         limiter = ac.createDynamicsCompressor();
@@ -57,8 +66,24 @@
       sfxBus = ac.createGain(); sfxBus.gain.value = 1; sfxBus.connect(master);
       musBus = ac.createGain(); musBus.gain.value = 0.0001; musBus.connect(master);
       drvBus = ac.createGain(); drvBus.gain.value = 0; drvBus.connect(musBus);
-    } catch (e) { ac = null; return null; }
+      bg.driveApplied = false;   /* 새로 만든 버스에는 drive 레벨을 다시 적용한다 */
+    } catch (e) {
+      /* 부분 초기화 롤백 — ac만 남고 master가 null이면 이후 모든 tone이 connect(null)에서 던졌다.
+         실패로 기록해 재시도 폭주도 막는다 */
+      ac = null; master = null; limiter = null; sfxBus = null; musBus = null; drvBus = null; acFailed = true;
+      return null;
+    }
     return ac;
+  }
+
+  function masterGainTo(v, sec) {
+    if (!master || !ac) return;
+    var t = ac.currentTime, g = master.gain, to = Math.max(0.0001, v);
+    try {
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(Math.max(0.0001, g.value), t);
+      g.setTargetAtTime(to, t, Math.max(0.008, (sec || 0.05) / 3));
+    } catch (e) { try { g.value = to; } catch (e2) {} }
   }
 
   /* --------------------------------------------------------- 효과음 한 음 */
@@ -168,7 +193,7 @@
 
   var bg = {
     key: null, last: null, pendingKey: null, conf: null, masks: null,
-    on: false, paused: false, drive: false, step: 0, li: 0, next: 0, timer: 0
+    on: false, paused: false, drive: false, driveApplied: false, step: 0, li: 0, next: 0, timer: 0
   };
 
   function masksOf(conf) {
@@ -234,7 +259,7 @@
 
   function bgTick() {
     var c = ac;
-    if (!c || !bg.on || bg.paused || !enabled) return;
+    if (!c || !bg.on || bg.paused || !enabled || hidden) return;
     if (bg.next < c.currentTime) bg.next = c.currentTime + 0.02;
     var ahead = c.currentTime + 0.24;
     var guard = 0;
@@ -279,7 +304,7 @@
     bg.key = null; bg.conf = null; bg.pendingKey = null;
     if (bg.timer) { try { global.clearInterval(bg.timer); } catch (e) {} bg.timer = 0; }
     bg.on = false;
-    fadeMus(0.0001, fast ? 0.1 : 0.45);
+    fadeMus(0.0001, fast ? 0.05 : 0.45);
   }
 
   /* 화면 이름(title/intro · play · clear · report)을 그대로 받아 음악을 고른다 */
@@ -306,7 +331,11 @@
   }
 
   function driveOn(on) {
-    bg.drive = !!on;
+    on = !!on;
+    /* 타임어택에서는 엔진이 매 프레임 tension(남은 시간<=10)을 부른다 — 같은 값이면
+       다시 예약하지 않는다(매 프레임 cancel/ramp 예약이 쌓이지 않게) */
+    if (bg.drive === on && bg.driveApplied === on) return;
+    bg.drive = on; bg.driveApplied = on;
     if (!ac || !drvBus) return;
     var t = ac.currentTime;
     try {
@@ -318,7 +347,7 @@
 
   /* 큰 소리(클리어·보스 격파)가 날 때 배경음만 잠깐 눌러 준다 */
   function duck(amount, hold) {
-    if (!ac || !musBus || !bg.on || bg.paused || !enabled) return;
+    if (!ac || !musBus || !bg.on || bg.paused || !enabled || hidden) return;
     var t = ac.currentTime;
     var lvl = CONF.level;
     var low = Math.max(0.0001, lvl * (amount || 0.5));
@@ -335,8 +364,10 @@
     enabled = !!v;
     try { localStorage.setItem(CONF.store, enabled ? '1' : '0'); } catch (e) {}
     if (!enabled) {
+      masterGainTo(0.0001, 0.03);
       stopMusic(true);
     } else {
+      if (!hidden) masterGainTo(CONF.master, 0.05);
       var k = bg.last || bg.pendingKey;
       if (k) {
         bg.pendingKey = k;
@@ -355,14 +386,16 @@
 
   /* 첫 터치·클릭·키 입력에서 AudioContext를 깨우고, 그때 시작하려던 음악을 시작한다 */
   function arm() {
+    armed = true;
+    if (!enabled) return;
     var c = ensure();
-    if (!c || !enabled) return;
+    if (!c) return;
     var k = bg.pendingKey;
     if (!k) return;
     startScene(k);
   }
 
-  function unlock() { ensure(); arm(); }
+  function unlock() { arm(); }
 
   /* 상태 점검용 — 소리 크기나 화면에는 영향이 없다 */
   function debugState() {
@@ -374,21 +407,40 @@
       paused: bg.paused,
       drive: bg.drive,
       level: musBus ? Math.round(musBus.gain.value * 1000) / 1000 : null,
+      master: master ? Math.round(master.gain.value * 1000) / 1000 : null,
+      armed: armed,
+      hidden: hidden,
+      ctx: ac ? ac.state : 'none',
       voices: vS,
       musicVoices: vM
     };
   }
 
-  ['pointerdown', 'mousedown', 'touchstart', 'keydown'].forEach(function (ev) {
+  ['pointerdown', 'pointerup', 'mousedown', 'touchstart', 'touchend', 'click', 'keydown'].forEach(function (ev) {
     try { global.addEventListener(ev, arm, { passive: true }); }
     catch (e) { global.addEventListener(ev, arm, false); }
   });
 
   if (global.document && global.document.addEventListener) {
     global.document.addEventListener('visibilitychange', function () {
-      if (!bg.on) return;
-      if (global.document.hidden) fadeMus(0.0001, 0.1);
-      else if (!bg.paused) fadeMus(CONF.level, 0.35);
+      if (global.document.hidden) {
+        /* 숨김 — BGM 정지·마스터 램프다운 뒤 AudioContext를 잠시 멈춘다 */
+        hidden = true;
+        if (bg.on) fadeMus(0.0001, 0.1);
+        masterGainTo(0.0001, 0.03);
+        if (ac && ac.state === 'running' && ac.suspend) {
+          try { var sp = ac.suspend(); if (sp && sp.catch) sp.catch(function () {}); } catch (e) {}
+        }
+      } else {
+        /* 복귀 — 램프업 + (interrupted 포함) resume 뒤 BGM을 이어 간다 */
+        hidden = false;
+        if (ac && (ac.state === 'suspended' || ac.state === 'interrupted') && ac.resume) {
+          try { var prr = ac.resume(); if (prr && prr.catch) prr.catch(function () {}); } catch (e) {}
+        }
+        if (enabled) masterGainTo(CONF.master, 0.08);
+        if (bg.pendingKey && armed) arm();
+        if (bg.on && !bg.paused) fadeMus(CONF.level, 0.35);
+      }
     });
   }
 
@@ -412,7 +464,7 @@
     setEnabled: core.setEnabled,
     toggle: function () {
       var on = core.toggle();
-      if (on) SFX.play('click');
+      if (on) { armed = true; ensure(); SFX.play('click', { delay: 0.07 }); }
       return on;
     },
     music: core.music,
@@ -422,12 +474,13 @@
 
     play: function (name, opt) {
       opt = opt || {};
+      if (!enabled || hidden) return;
       var combo = opt.combo || 0;
       /* 콤보가 쌓일수록 반음씩 올라가는 음높이 — 맞히는 손맛의 핵심 */
       var hp = Math.pow(2, Math.min(10, Math.max(0, combo - 1)) / 12);
       switch (name) {
         case 'click':
-          tone({ type: 'triangle', freq: 720, dur: 0.045, gain: 0.035 });
+          tone({ type: 'triangle', freq: 720, dur: 0.045, gain: 0.035, delay: opt.delay || 0 });
           break;
         case 'start':
           [392, 523.25, 659.25, 880].forEach(function (f, i) {

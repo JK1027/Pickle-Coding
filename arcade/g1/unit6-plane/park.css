@@ -938,6 +938,30 @@ input,select,textarea{font-size:16px}
   .screen[data-screen="title"] .t-reset{min-height:32px;padding:2px 0}
   .t-art{max-height:420px}
 }
+/* 낮은 데스크톱 창(1024×600 등) — 제목이 스크롤 없이 한 화면에 들어오게 */
+@media (min-width:1024px) and (max-height:660px){
+  .screen[data-screen="play"] .hud{gap:3px;padding:4px 8px !important}
+  .hud .icon-btn{width:38px;height:38px}
+  .hud .dots{display:none}
+  .hud-stage span{max-width:120px}
+  .t-main{padding:2px 0 4px;gap:24px}
+  .t-copy .kicker{margin:0 0 6px;font-size:11px}
+  .t-copy h1{font-size:44px}
+  .t-copy .lead{margin-top:8px;font-size:13px;line-height:1.55}
+  .t-copy .facts{margin-top:8px}
+  .t-copy .facts span{font-size:11px;padding:3px 9px}
+  .diff-pick{margin-top:8px}
+  .dp-chip{padding:4px 10px}
+  .t-cta{margin-top:10px}
+  .t-cta .btn.xl{padding:10px 20px;font-size:14px}
+  .t-modes{margin-top:8px;gap:8px}
+  .mode-card{padding:7px 11px}
+  .mode-card b{font-size:12px}
+  .mode-card span{font-size:10.5px}
+  .t-best{margin-top:6px;font-size:11px}
+  .t-art{max-height:340px}
+  .t-reset{min-height:26px}
+}
 @media (max-width:430px){
   /* 휴대폰 폭 — 목표에 감시탑이 붙는 4·5단계에서 4~5자리 점수·두 자리 자원까지
      한 줄에 들어가게 간격을 조인다. 난이도 칩은 제목·인트로·일시정지 카드에 남는다. */
@@ -950,4 +974,95 @@ input,select,textarea{font-size:16px}
   .screen[data-screen="play"] .hud{padding:4px 4px !important}
   .hud-goal{padding:2px 3px}
   .res-pill{padding:2px 3px}
+}
+
+/* ==========================================================================
+   가로로 짧은 화면(740×420·844×390 등) — 높이 480px 이하의 가로 화면.
+   layout()의 wideLand 캔버스 비율(1.30~1.90)과 짝을 이뤄, HUD·프롬프트·안내를
+   한 줄 높이로 압축해 캔버스가 남은 높이를 온전히 쓰게 한다.
+   타이틀·인트로는 한 화면에 들어오도록 여백·글자를 줄인다.
+   ========================================================================== */
+@media (max-height:480px) and (min-width:640px){
+  /* 플레이 */
+  .screen[data-screen="play"] .hud{padding:2px 8px !important;margin:2px auto 2px !important;gap:3px}
+  .hud .icon-btn{width:36px;height:36px;font-size:14px}
+  .hud-stage b{font-size:14px}
+  .hud-stage span{font-size:11px}
+  .hud-lv{font-size:11px;padding:2px 6px}
+  .res-pill{padding:1px 5px}
+  .hud-goal{padding:2px 6px}
+  .screen[data-screen="play"] .prompt{height:18px;line-height:18px;font-size:12px}
+  .controls{padding-top:0}
+  .pad-hint{font-size:11px;min-height:14px}
+  .mission{bottom:4px;padding:5px 8px 6px}
+  .m-head{margin-bottom:2px}
+  .m-q{font-size:12px;margin-bottom:4px}
+  .m-opts{grid-template-columns:repeat(4,1fr);gap:4px}
+  .m-opt{min-height:44px;font-size:12px;padding:3px 5px}
+  .m-fb{font-size:11px;padding:4px 7px;margin-top:4px;line-height:1.35}
+  .m-close{min-height:44px;padding:4px 9px;font-size:11px}
+
+  /* 타이틀 */
+  .screen[data-screen="title"]{padding-bottom:2px}
+  .screen[data-screen="title"] .t-top{padding:4px 0 0}
+  .screen[data-screen="title"] .t-main{padding:0;gap:10px;align-items:center}
+  .t-copy .kicker{margin:0 0 3px;font-size:10px}
+  .t-copy h1{font-size:30px}
+  .t-copy .lead{margin-top:5px;font-size:11px;line-height:1.4}
+  .t-copy .facts{margin-top:5px;gap:4px}
+  .t-copy .facts span{padding:2px 8px;font-size:9.5px}
+  .t-copy .diff-pick{margin-top:5px;gap:5px}
+  .dp-chip{padding:3px 9px}
+  .dp-chip b{font-size:11px}
+  .dp-chip em{font-size:9.5px}
+  .t-cta{margin-top:6px;gap:6px}
+  .t-cta .btn.xl{padding:7px 14px;font-size:13px}
+  .t-modes{margin-top:5px;gap:6px}
+  .mode-card{padding:4px 8px}
+  .mode-card b{font-size:10.5px}
+  .mode-card span{font-size:8.5px}
+  .t-best{margin-top:4px;font-size:9.5px}
+  .t-reset{margin-top:0;min-height:26px;padding:2px 0;font-size:9px}
+  .t-art{max-height:calc(100dvh - 56px);min-height:0}
+
+  /* 인트로 — 스테이지 소개가 한 화면에 들어오게 */
+  .screen[data-screen="intro"]{padding-bottom:4px}
+  .intro-wrap{padding:6px 16px 6px}
+  .intro-top{margin-bottom:3px}
+  .intro-top .btn.small{min-height:30px;padding:3px 9px;font-size:11px}
+  .intro-dots{margin-bottom:3px}
+  .intro-badge{font-size:16px;line-height:1;margin-bottom:1px}
+  .intro-wrap h2{font-size:17px;margin-bottom:3px}
+  .intro-concept{margin-bottom:3px;padding:3px 9px;font-size:11px;line-height:1.3}
+  .intro-text{margin-bottom:3px;font-size:10.5px;line-height:1.32}
+  .intro-tip{padding:3px 8px;margin-bottom:3px;font-size:10px;line-height:1.28}
+  .intro-foot{padding-top:1px;gap:6px}
+  .intro-foot .btn{min-height:36px;padding:5px 18px;font-size:13px}
+  .intro-meta{font-size:9.5px;line-height:1.2}
+}
+
+/* 더 낮은 가로 화면(667×375·740×360·800×384·915×412) — 제목도 한 화면에 */
+@media (max-height:416px) and (min-width:640px){
+  .screen[data-screen="title"] .t-top{padding:2px 0 0}
+  .screen[data-screen="title"] .t-top .back{min-height:34px;padding:3px 12px}
+  .screen[data-screen="title"] .t-top .icon-btn{width:36px;height:36px}
+  .t-copy .kicker{margin:0 0 2px;font-size:9px}
+  .t-copy h1{font-size:25px}
+  .t-copy .lead{margin-top:3px;font-size:10px;line-height:1.32}
+  .t-copy .facts{margin-top:3px;gap:3px}
+  .t-copy .facts span{font-size:8.5px;padding:1px 6px}
+  .t-copy .diff-pick{margin-top:3px;gap:4px}
+  .dp-chip{padding:2px 8px}
+  .dp-chip b{font-size:10px}
+  .dp-chip em{font-size:8.5px}
+  .dp-note{display:none}
+  .t-cta{margin-top:4px;gap:5px}
+  .t-cta .btn.xl{padding:6px 12px;font-size:12px}
+  .t-modes{margin-top:3px;gap:5px}
+  .mode-card{padding:3px 7px}
+  .mode-card b{font-size:10px}
+  .mode-card span{font-size:8px}
+  .t-best{margin-top:3px;font-size:8.5px}
+  .t-reset{display:none!important}
+  .t-art{max-height:calc(100dvh - 44px)}
 }

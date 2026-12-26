@@ -261,7 +261,8 @@
   }
   @media (max-width:560px){
     .screen{padding:0 11px 14px}
-    /* 폰에서도 타이틀 미리보기를 가운데로 — 298·170px 틀이 왼쪽에 붙어 오른쪽이 비었다 */
+    /* 폰에서도 타이틀 미리보기를 가운데로 — 298·170px 틀이 왼쪽에 붙어 오른쪽이 비었다.
+       폭은 본문 폭을 채운다(높이는 위 max-height 그대로, 링은 park.css ≤820 규칙) */
     .t-art{margin:0 auto}
     .canvas-wrap{border-radius:15px;box-shadow:0 0 0 4px #fff,0 0 0 5px var(--pk-line),0 14px 26px rgba(31,71,110,.16)}
     .hud{gap:4px;flex-wrap:wrap}
@@ -305,7 +306,7 @@
     .screen,.feed,.clear-badge,.combo-pop,.cert{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=6">
+<link rel="stylesheet" href="./park.css?v=7">
 <script>window.__errs=[];window.addEventListener('error',function(e){window.__errs.push(String(e.message)+' @'+(e.filename||'')+':'+e.lineno);});</script>
 </head>
 <body>
@@ -520,7 +521,7 @@
       <span>소리</span>
       <button class="btn ghost small" id="btn-pause-sound" type="button">🔊 켜짐</button>
     </div>
-    <p class="pause-note">멈춘 동안에는 게임 시간이 흐르지 않아요. 나가면 이번 판 기록(점수·오개념)은 사라지고, 최고 기록은 그대로 남아요.</p>
+    <p class="pause-note" id="pause-note">멈춘 동안에는 게임 시간이 흐르지 않아요. 나가면 이번 판 기록(점수·오개념)은 사라지고, 최고 기록은 그대로 남아요.</p>
   </div>
 </div>
 
@@ -556,6 +557,6 @@
 <script src="./js/data.js?v=8"></script>
 <script src="./js/art.js?v=2"></script>
 <script src="./js/audio.js?v=4"></script>
-<script src="./js/engine.js?v=14"></script>
+<script src="./js/engine.js?v=15"></script>
 </body>
 </html>

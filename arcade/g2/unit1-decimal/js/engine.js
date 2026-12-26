@@ -73,6 +73,62 @@
 
   /* ------------------------------------------------------------------ save */
   function isPlain(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
+  /* 손상·옛 저장값 정제 — 저장값 안의 문자열이 제목·기록실 innerHTML로 들어가 태그·이벤트로
+     해석되거나(저장값 XSS) 'undefined점'·'<img>등급' 같은 글자가 찍히지 않게
+     숫자는 숫자로, 등급은 S/A/B/C만, 시각은 ISO만 남기고 나머지는 버린다. */
+  function toNum(v) {
+    var n = (typeof v === 'number') ? v : parseInt(v, 10);
+    return (isFinite(n) && n > 0) ? Math.floor(n) : 0;
+  }
+  function toRate(v) {
+    var n = (typeof v === 'number') ? v : Number(v);
+    if (!isFinite(n) || n <= 0) return 0;
+    if (n <= 1) return n;
+    return n <= 100 ? n / 100 : 1;
+  }
+  function toGrade(v) { return (typeof v === 'string' && /^(S\+?|A|B|C)$/.test(v)) ? v : ''; }
+  function cleanBest(o) {
+    if (!isPlain(o)) return {};
+    var sc = toNum(o.score);
+    if (!sc) return {};
+    return { score: sc, grade: toGrade(o.grade), accuracy: toRate(o.accuracy) };
+  }
+  function cleanStageBest(o) {
+    var out = {};
+    if (!isPlain(o)) return out;
+    Object.keys(o).forEach(function (k) {
+      var i = parseInt(k, 10);
+      if (!(i >= 0 && i < D.stages.length)) return;
+      var b = o[k];
+      if (!isPlain(b)) return;
+      var sc = toNum(b.score);
+      if (sc) out[i] = { score: sc, grade: toGrade(b.grade) };
+    });
+    return out;
+  }
+  function cleanStageBy(o) {
+    var out = {};
+    if (!isPlain(o)) return out;
+    ['1', '2'].forEach(function (k) {
+      var n = parseInt(o[k], 10);
+      if (isFinite(n) && n > 0) out[k] = Math.max(0, Math.min(D.stages.length, n));
+    });
+    return out;
+  }
+  function cleanMisses(o) {
+    var out = {};
+    if (!isPlain(o)) return out;
+    Object.keys(o).forEach(function (k) {
+      var n = toNum(o[k]);
+      if (n) out[k] = Math.min(n, 9999);
+    });
+    return out;
+  }
+  function cleanMode(o, kind) {
+    if (!isPlain(o) || !Object.keys(o).length) return {};
+    if (kind === 'ta') return { score: toNum(o.score), grade: toGrade(o.grade), accuracy: toRate(o.accuracy), solved: toNum(o.solved) };
+    return { score: toNum(o.score), solved: toNum(o.solved) };
+  }
   function loadSave() {
     var raw = window.ArcadeSave.read(KEY, null);
     save = defaultSave();
@@ -81,16 +137,28 @@
        빈 객체로 대체해 예전·손상 저장에서도 기록실·리포트가 깨지지 않게 한다. */
     if (isPlain(raw)) {
       var lvRaw = raw.level === 2 ? 2 : 1;
-      var stageBy = isPlain(raw.stageBy) ? raw.stageBy : {};
-      var clearedBy = isPlain(raw.clearedBy) ? raw.clearedBy : {};
+      var rawStageBy = isPlain(raw.stageBy) ? raw.stageBy : null;
+      var rawClearedBy = isPlain(raw.clearedBy) ? raw.clearedBy : null;
+      var stageBy = cleanStageBy(rawStageBy);
+      var clearedBy = {};
+      if (rawClearedBy) ['1', '2'].forEach(function (k) { if (rawClearedBy[k]) clearedBy[k] = true; });
       /* 옛 저장(단계 구분 없음)은 그 단계의 진행으로 옮긴다 */
       var rawStage = Math.max(0, Math.min(D.stages.length, parseInt(raw.stage, 10) || 0));
-      if (!raw.stageBy && rawStage > 0) stageBy[lvRaw] = rawStage;
-      if (!raw.clearedBy && raw.cleared) clearedBy[lvRaw] = true;
+      if (!rawStageBy && rawStage > 0) stageBy[lvRaw] = rawStage;
+      if (!rawClearedBy && raw.cleared) clearedBy[lvRaw] = true;
+      /* 완주 기록(clearedBy)이 있는 단계는 진행도도 5/5로 맞춰 둔다 — 옛 저장의 요약값이
+         서로 어긋나 '진행 4/5 (완주)'처럼 보이던 것을 막는다 */
+      ['1', '2'].forEach(function (k) { if (clearedBy[k] && (stageBy[k] || 0) < D.stages.length) stageBy[k] = D.stages.length; });
       /* 1·2단계 최고 기록 분리(bestLv·stageBestLv) — 예전 저장(단계 구분 없는 best·stageBest)은
          그때 골라 둔 단계의 기록으로 옮긴다. */
-      var bestLv = isPlain(raw.bestLv) ? raw.bestLv : null;
-      var stageBestLv = isPlain(raw.stageBestLv) ? raw.stageBestLv : null;
+      var hadBestLv = isPlain(raw.bestLv);
+      var hadStageBestLv = isPlain(raw.stageBestLv);
+      var bestLv = hadBestLv ? raw.bestLv : null;
+      var stageBestLv = hadStageBestLv ? raw.stageBestLv : null;
+      var bestClean = { 1: cleanBest(bestLv && bestLv['1']), 2: cleanBest(bestLv && bestLv['2']) };
+      var sbClean = { 1: cleanStageBest(stageBestLv && stageBestLv['1']), 2: cleanStageBest(stageBestLv && stageBestLv['2']) };
+      if (!hadBestLv) bestClean[lvRaw] = cleanBest(raw.best);
+      if (!hadStageBestLv) sbClean[lvRaw] = cleanStageBest(raw.stageBest);
       var taRaw = isPlain(raw.ta) ? raw.ta : (isPlain(raw.timeattack) ? raw.timeattack : {});
       save = {
         version: SAVE_VERSION,
@@ -100,17 +168,15 @@
         cleared: !!raw.cleared,
         stageBy: stageBy,
         clearedBy: clearedBy,
-        plays: parseInt(raw.plays, 10) || 0,
-        bestLv: { 1: isPlain(bestLv && bestLv['1']) ? bestLv['1'] : {}, 2: isPlain(bestLv && bestLv['2']) ? bestLv['2'] : {} },
-        stageBestLv: { 1: isPlain(stageBestLv && stageBestLv['1']) ? stageBestLv['1'] : {}, 2: isPlain(stageBestLv && stageBestLv['2']) ? stageBestLv['2'] : {} },
-        ta: taRaw,
-        endless: isPlain(raw.endless) ? raw.endless : {},
-        challenge: isPlain(raw.challenge) ? raw.challenge : {},
-        misses: isPlain(raw.misses) ? raw.misses : {},
-        updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : ''
+        plays: toNum(raw.plays),
+        bestLv: bestClean,
+        stageBestLv: sbClean,
+        ta: cleanMode(taRaw, 'ta'),
+        endless: cleanMode(raw.endless, 'endless'),
+        challenge: cleanMode(raw.challenge, 'challenge'),
+        misses: cleanMisses(raw.misses),
+        updatedAt: (typeof raw.updatedAt === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw.updatedAt)) ? raw.updatedAt.slice(0, 32) : ''
       };
-      if (!bestLv && isPlain(raw.best)) save.bestLv[lvRaw] = raw.best;
-      if (!stageBestLv && isPlain(raw.stageBest)) save.stageBestLv[lvRaw] = raw.stageBest;
     }
     /* 기본은 1단계(쉬움) — 타이틀에서 2단계를 직접 고른 기록(levelPicked)이 있을 때만 2단계로 기억한다. */
     level = (save.levelPicked && save.level === 2) ? 2 : 1;
@@ -170,6 +236,12 @@
   /* --------------------------------------------------------------- 화면 전환 */
   function show(name) {
     screen = name;
+    /* 다른 화면으로 넘어가면 남아 있던 일시정지 창도 함께 거둔다 — 예전에는 멈춘 판에서
+       화면이 넘어간 뒤 다시 플레이 화면에 오면 일시정지 창이 그대로 덮여 있었다 */
+    if (name !== 'play' && el.pause && el.pause.classList.contains('on')) {
+      if (S && S.paused) closePause();
+      else el.pause.classList.remove('on');
+    }
     var list = document.querySelectorAll('.screen');
     for (var i = 0; i < list.length; i++) list[i].classList.toggle('on', list[i].getAttribute('data-screen') === name);
     document.body.classList.toggle('playing', name === 'play');
@@ -179,6 +251,7 @@
     if (name === 'play') {
       layout();
     } else document.body.classList.remove('fever');
+    syncModalInert();
     window.scrollTo(0, 0);
   }
   function toast(msg) {
@@ -285,6 +358,8 @@
 
   function startStage(idx) {
     var st = stageList()[Math.min(idx, D.stages.length - 1)];
+    /* 이 스테이지를 시작할 때의 판 전체 최고 콤보 — '이 스테이지 다시'로 버릴 때 되돌릴 기준 */
+    if (mode === 'campaign' && run) run.maxComboBase = run.maxCombo || 0;
     var energy = 5;
     if (mode === 'endless') energy = 3;
     else if (mode === 'challenge') energy = 1;
@@ -552,7 +627,7 @@
     f.className = 'feed on' + (kind === 'good' ? ' good' : '');
     /* 학생에게는 코드 문자열 대신 오개념 이름을 보여 준다 (시간 초과는 제목에 이미 뜻이 있음) */
     var tag = (code && code !== 'timeout' && D.codes[code]) ? ' · ' + D.codes[code].label : '';
-    f.innerHTML = markDots('<span class="ft">' + title + tag + '</span><span class="fb">' + note + '</span>');
+    f.innerHTML = markDots('<span class="ft">' + esc(title + tag) + '</span><span class="fb">' + esc(note) + '</span>');
     clearTimeout(renderFeed._t);
     renderFeed._t = setTimeout(function () { f.className = 'feed'; }, 3200);
   }
@@ -834,8 +909,12 @@
           '카드 ' + t.n + '/' + t.d + ' — ' + (info.reduced ? '약분하면 ' + info.rn + '/' + info.rd + ', ' : '') +
           '분모 ' + info.rd + '의 소인수는 ' + (info.factors.join('·') || '—') + '. ' + (D.codes.timeout ? D.codes.timeout.note : ''));
         S.card = null;
-        var sGate = S;
-        setTimeout(function () { if (S === sGate && S.sub.phase === 'run' && !S.card) nextRound(); }, 900);
+        S.timeLeft = 0;
+        /* 0.9초 정답 안내 유예도 다른 종류와 같은 done 잠금으로 돌린다. 예전 setTimeout은
+           일시정지·탭 숨김 중에도 그대로 돌아, 멈춘 판의 다음 라운드가 뒤에서 시작되거나
+           마지막 라운드면 스테이지가 클리어된 채로 다음 스테이지가 일시정지 창과 함께 열렸다.
+           라인을 다 잃어 'ending'이 된 무한·챌린지에서는 그대로 두어 endRun이 이어지게 한다. */
+        if (S.sub.phase === 'run') { S.sub.phase = 'done'; S.sub.doneT = 0.9; }
       }
     } else {
       S.timeLeft -= dt;
@@ -1657,7 +1736,7 @@
     var otherBits = [];
     if (ob && ob.score) otherBits.push(otherLv.name + ' 최고 ' + ob.score + '점 · ' + esc(ob.grade || '-') + '등급');
     var oStage = savedStageFor(otherLv.id);
-    if (oStage > 0) otherBits.push(otherLv.name + ' 진행 ' + oStage + '/' + D.stages.length + (savedClearedFor(otherLv.id) ? ' (완주)' : ''));
+    if (oStage > 0) otherBits.push('진행 ' + oStage + '/' + D.stages.length + (savedClearedFor(otherLv.id) ? ' (완주)' : ''));
     var otherLine = otherBits.length ? ('<p class="rec-other">' + otherBits.join(' · ') + '</p>') : '';
     el.records_mount.innerHTML =
       '<div class="rec-grid">' +
@@ -1691,6 +1770,7 @@
     S.paused = true;
     run.pauseStart = now();
     el.pause.classList.add('on');
+    syncModalInert();
     el.pause_stage.textContent = stageBadge() + ' ' + stageName();
     el.pause_score.textContent = S.score + '점';
     el.pause_rows.innerHTML =
@@ -1708,6 +1788,7 @@
     S.paused = false;
     if (run.pauseStart) { run.pauseMs += now() - run.pauseStart; run.pauseStart = 0; }
     el.pause.classList.remove('on');
+    syncModalInert();
     /* 일시정지 창 안에 있던 포커스가 사라진 버튼에 남아 엉뚱한 곳이 눌리지 않게 내려놓는다 */
     try { if (document.activeElement && el.pause.contains(document.activeElement)) document.activeElement.blur(); } catch (e) {}
     lastTs = 0;
@@ -1719,6 +1800,23 @@
      · 일시정지 중 포커스된 '유한' 칩을 Space로 누르면 멈춘 판인데도 답이 제출되고,
      · 일시정지에서 '나가기'에 포커스가 간 채 Enter를 누르면 나가기가 아니라 계속하기가 됐으며,
      · 도움말이 열린 타이틀 화면에서 Enter가 뒤의 '검수 시작'을 눌러 인트로로 넘어갔다. */
+  /* 모달이 열린 동안 배경을 inert로 잠근다 — 포인터·Tab·스크린리더가 뒤 화면으로 새지 않게.
+     도움말(#help)은 .app 밖에 있어 .app을, 일시정지(#pause)는 .app 안(.play-shell 옆)에 있어
+     .play-shell을 잠근다. inert 미지원 환경은 focusin 가드가 모달 안으로 포커스를 돌려놓는다. */
+  function setInert(node, on) {
+    if (node && 'inert' in node) { try { node.inert = !!on; } catch (e) {} }
+  }
+  function topModal() {
+    if (el.help && el.help.classList.contains('on')) return el.help;
+    if (el.pause && el.pause.classList.contains('on')) return el.pause;
+    return null;
+  }
+  function syncModalInert() {
+    var helpOn = !!(el.help && el.help.classList.contains('on'));
+    var pauseOn = !!(el.pause && el.pause.classList.contains('on'));
+    setInert(document.querySelector('.app'), helpOn);
+    setInert(document.querySelector('.play-shell'), pauseOn);
+  }
   function trapTab(container, e) {
     if (!container) return;
     var all = container.querySelectorAll('button, a[href], input, select, textarea, [tabindex]');
@@ -1743,15 +1841,28 @@
     var a = document.activeElement;
     return !!(a && a !== document.body && a.offsetParent !== null && (a.tagName === 'BUTTON' || a.tagName === 'A'));
   }
+  var helpReturn = null;
   function openHelp() {
     if (!el.help) return;
+    helpReturn = document.activeElement;
     el.help.classList.add('on');
+    syncModalInert();
     try { if (el.btn_help_close) el.btn_help_close.focus(); } catch (e) {}
   }
   function closeHelp() {
     if (!el.help) return;
+    var wasInHelp = el.help.contains(document.activeElement);
     el.help.classList.remove('on');
-    try { if (el.btn_help_close) el.btn_help_close.blur(); } catch (e) {}
+    syncModalInert();  /* inert를 먼저 풀어야 아래 포커스 복귀가 배경 버튼에 먹는다 */
+    var back = helpReturn;
+    helpReturn = null;
+    /* 도움말을 열었던 버튼(#btn-how 등)으로 포커스를 되돌린다 — 예전에는 blur만 해서
+       키보드 사용자가 탭 순서를 처음부터 다시 찾아야 했다 */
+    if (wasInHelp && back && back !== document.body && document.contains(back) && back.offsetParent !== null && typeof back.focus === 'function') {
+      try { back.focus(); } catch (e) {}
+    } else {
+      try { if (el.btn_help_close) el.btn_help_close.blur(); } catch (e) {}
+    }
   }
 
   function restartStage() {
@@ -1782,6 +1893,8 @@
     el.feed.className = 'feed';
     if (mode === 'campaign') {
       run.carry = carry;
+      /* 버린 이 스테이지에서 올린 최고 콤보는 되돌린다(이전 스테이지까지의 기록만 남긴다) */
+      run.maxCombo = run.maxComboBase || 0;
       startStage(idx);
     } else {
       startStage(0);
@@ -1914,7 +2027,7 @@
        판정하지 않고 누름·끌기만 거둔다(취소만 수행) */
     function outsideCancel(e) {
       if (screen !== 'play' || !S) return;
-      if (e.target && wrap.contains && wrap.contains(e.target)) return;
+      if (e.target && e.target.nodeType === 1 && wrap.contains(e.target)) return;
       cancelPress();
     }
     window.addEventListener('pointerup', outsideCancel);
@@ -1940,8 +2053,13 @@
       }
       if (k === 'Escape') {
         if (screen === 'play') { if (S && S.paused) closePause(); else openPause(); return; }
-        if (screen === 'intro') { show('title'); return; }
-        if (screen === 'records') { show('title'); return; }
+        if (screen === 'intro' || screen === 'records') { show('title'); return; }
+        if (screen === 'clear') {
+          /* 클리어 화면에서 바로 빠져나가더라도 이 판의 최고 기록·오개념은 남긴다 */
+          if (run) { run.elapsedMs = elapsed(); writeFinalBest(); }
+          paintTitle(); show('title'); return;
+        }
+        if (screen === 'report') { paintTitle(); show('title'); return; }
         return;
       }
       if (el.pause.classList.contains('on')) {
@@ -1971,6 +2089,19 @@
         if (focusedControl()) return;   /* 포커스된 '← 나가기'·'검수 시작' 버튼은 그 버튼이 눌리게 */
         e.preventDefault();
         newRun('campaign', parseInt(el.btn_intro_go.dataset.idx, 10) || 0);
+        return;
+      }
+      /* 클리어·리포트 화면 Enter — 포커스가 버튼에 없으면 주 행동을 누른다(형제 단원과 같은 키보드 길) */
+      if (screen === 'clear' && (k === 'Enter' || k === ' ')) {
+        if (focusedControl()) return;
+        e.preventDefault();
+        el.btn_clear_next.click();
+        return;
+      }
+      if (screen === 'report' && k === 'Enter') {
+        if (focusedControl()) return;
+        e.preventDefault();
+        el.btn_report_again.click();
         return;
       }
       if (screen !== 'play' || !S || S.paused || !S.task || S.sub.phase !== 'run') return;
@@ -2005,6 +2136,13 @@
     el.btn_how && el.btn_how.addEventListener('click', openHelp);
     el.help && el.help.addEventListener('click', function (e) { if (e.target === el.help) closeHelp(); });
     el.btn_sound && el.btn_sound.addEventListener('click', toggleSound);
+    /* inert 미지원 환경용 가드 — 모달 밖으로 포커스가 새면 모달 안으로 돌려놓는다 */
+    document.addEventListener('focusin', function (e) {
+      var box = topModal();
+      if (!box || !e || !e.target || box.contains(e.target)) return;
+      var first = box.querySelector('button:not([disabled]), a[href]');
+      if (first) { try { first.focus(); } catch (err) {} }
+    });
   }
 
   function toggleSound() {
@@ -2127,7 +2265,11 @@
       run.elapsedMs = elapsed();
       writeFinalBest(); renderReport(); show('report');
     });
-    el.btn_clear_home.addEventListener('click', function () { window.location.href = '../'; });
+    el.btn_clear_home.addEventListener('click', function () {
+      /* 클리어 화면에서 바로 아케이드 홈으로 나가도 최고 기록·오개념을 저장하고 떠난다 */
+      if (run) { run.elapsedMs = elapsed(); writeFinalBest(); }
+      window.location.href = '../';
+    });
     /* 다시 플레이 — 방금 한 모드를 그대로 다시 시작한다(타임어택 뒤에 수업 모드가 열리지 않게) */
     el.btn_report_again.addEventListener('click', function () { newRun(run ? run.mode : 'campaign', 0); });
     el.btn_report_stage.addEventListener('click', function () { paintTitle(); show('title'); });

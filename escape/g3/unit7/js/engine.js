@@ -70,6 +70,18 @@
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
+  /* 입력 방식 추적 — 마지막 조작이 키보드였는지(kbMode)와 손가락만 있는 기기인지(touchPrimary).
+     손가락으로 장치·암호를 열거나 틀렸을 때 글자 입력칸에 초점이 저절로 잡혀 가상 키보드가
+     올라오지 않게 하고, 키보드로 푼 단계가 넘어갈 때 초점을 이어 주는 데만 쓴다. */
+  let kbMode = false;
+  const touchPrimary = () => !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  document.addEventListener("keydown", (e) => {
+    const k = String(e.key || "");
+    if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
+  }, true);
+  document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+  const isTextEntry = (el) => !!el && el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|hidden)$/i.test(el.type || "text");
+
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true;
   let saveBlocked = false;   /* 진행 기록을 지운 직후 — 새로고침(pagehide)이 옛 상태를 다시 쓰지 않는다 */
@@ -206,6 +218,19 @@
       }
     } else {
       focusable = m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
+    }
+    /* 손가락 입력 기기에서는 모달을 열자마자 글자 입력칸에 초점을 잡지 않는다 — 가상 키보드가
+       올라와 문제 지문을 가리지 않게. 키보드로 조작 중이거나 마우스 기기일 때만 입력칸으로 보낸다 */
+    if (touchPrimary() && !kbMode && isTextEntry(focusable)) {
+      const visible = (b) => b && !b.hidden && b.getClientRects().length > 0;
+      const alt = [m.querySelector(".btn-primary:not([disabled])")]
+        .concat([...m.querySelectorAll("button:not(.close-x):not([disabled])")])
+        .find(visible);
+      if (alt) focusable = alt;
+      else if (card) {
+        if (!card.hasAttribute("tabindex")) card.setAttribute("tabindex", "-1");
+        focusable = card;
+      }
     }
     /* 시트가 나타나는 transition 동안에는 focus()가 조용히 실패할 수 있어
        실제로 보이게 될 때까지 몇 번 다시 시도한다 */
@@ -2751,6 +2776,8 @@
     /* 오답 뒤에는 그 칸으로 커서를 돌려준다 — 손으로 다시 찾지 않게 (완성도 기준표 3축) */
     function focusWrong(el) {
       if (!el) return;
+      /* 손가락으로 풀던 사람에게 가상 키보드를 저절로 띄우지 않는다 — 키보드로 친 뒤에는 그대로 복귀 */
+      if (touchPrimary() && !kbMode && isTextEntry(el)) return;
       setTimeout(() => {
         try { el.focus({ preventScroll: true }); if (el.select) el.select(); } catch (e) {}
       }, 40);
@@ -2813,12 +2840,26 @@
       }[step.type];
       if (!fn) { stepWrap.innerHTML = "<p>이 검산은 아직 준비되지 않았습니다.</p>"; return; }
       fn(step);
-      /* 다음 단계로 넘어가면 입력 칸에 초점을 이어 둔다 — 키보드에서 Tab이 닫기 ×로 가
-         Enter에 시트가 닫히던 것 방지(손가락 기기는 자판이 튀어나오지 않게 건너뛴다) */
-      if (idx > 0 && window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-        const first = stepWrap.querySelector("input[data-key]");
-        if (first) setTimeout(() => { try { first.focus({ preventScroll: true }); } catch (e) {} }, 40);
-      }
+      /* 다음 단계로 넘어가면 초점을 새 단계의 첫 조작 자리로 이어 준다 — 키보드에서 Enter로
+         단계를 맞히면 앞 단계 칸이 사라져 초점이 body로 튀고 Tab이 닫기 ×로 가던 것 방지.
+         kbMode(마지막 조작이 키보드)일 때만 — 손가락·마우스 조작 때는 자동 초점을 잡지 않는다 */
+      if (idx > 0 && kbMode) focusStepStart(step);
+    }
+
+    /* 새 단계에서 키보드 초점을 받을 자리 — 단계 종류마다 첫 조작 칸 하나 */
+    function focusStepStart(step) {
+      const sel = {
+        choice: ".opt-list .opt:not([disabled])",
+        scatter: ".scatter-gadget .overlay-btn, .scatter-gadget .opt-list .opt:not([disabled])",
+        dial: ".dg-key",
+        fold: ".fold-ctrl .fold-btn:not([disabled])",
+        stitch: ".stitch-tray .stitch-card:not([disabled])",
+        scale: ".scale-ctrl input[data-scale-range], .scale-ctrl .scl-step",
+        stat: "input[data-key]",
+      }[step.type] || "";
+      const el = (sel && stepWrap.querySelector(sel)) || stepWrap.querySelector("input:not([disabled]), button:not([disabled])");
+      if (!el || el.disabled) return;
+      setTimeout(() => { try { el.focus({ preventScroll: true }); } catch (e) {} }, 40);
     }
 
     /* ── 선택 ── */

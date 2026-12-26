@@ -308,6 +308,8 @@
     cmpInv.setAttribute("aria-pressed", S.cmpInv ? "true" : "false");
     cmpInv.textContent = S.cmpInv ? "정비례 함께 보기 켜짐" : "정비례 y=ax도 함께 보기";
 
+    st4.classList.toggle("answer", S.mode === "inverse");
+    if (window.ToolMask) ToolMask.set(ToolMask.get());
     if (S.mode === "points") renderPoints();
     else if (S.mode === "direct") renderDirect();
     else renderInverse();

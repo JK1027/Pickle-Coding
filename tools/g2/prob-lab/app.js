@@ -589,10 +589,10 @@
     var pi = percentInfo(hit, total);
     var theoryPct = (pi.apx ? "≈ " : "") + pi.txt + "%";
     simPill.textContent = "시행 " + sim.n.toLocaleString("ko-KR") + "회";
-    theoryPill.textContent = "수학적 확률 " + frac + " (" + theoryPct + ")";
+    theoryPill.textContent = masked ? "수학적 확률 가려짐" : "수학적 확률 " + frac + " (" + theoryPct + ")";
     simN.textContent = sim.n.toLocaleString("ko-KR") + "회";
     simHit.textContent = sim.hits.toLocaleString("ko-KR") + "회";
-    simTheory.textContent = frac;
+    simTheory.textContent = masked ? "?" : frac;
     var atMax = sim.n >= MAX_TRIALS;
     var btns = runGrid.querySelectorAll(".run-btn");
     for (var i = 0; i < btns.length; i++) btns[i].disabled = atMax;
@@ -605,17 +605,22 @@
       var rel = sim.hits / sim.n;
       var diff = Math.abs(rel - hit / total);
       simRel.textContent = rel.toFixed(4);
-      simDiff.textContent = diff.toFixed(4);
-      simNote.textContent = "시행 " + sim.n.toLocaleString("ko-KR") + "회 중 사건이 " + sim.hits.toLocaleString("ko-KR") +
-        "회 일어났습니다. 상대도수 " + rel.toFixed(4) + " (" + (rel * 100).toFixed(2) + "%), 수학적 확률 " + frac +
-        " (" + theoryPct + "), 차이 " + diff.toFixed(4) + "." +
-        (atMax
-          ? " 최대 시행 횟수 100,000회에 도달했습니다. 초기화하면 다시 시행할 수 있습니다."
-          : " 시행 횟수를 늘릴수록 상대도수는 수학적 확률에 가까워집니다(대수의 법칙).");
+      simDiff.textContent = masked ? "?" : diff.toFixed(4);
+      simNote.textContent = masked
+        ? "시행 " + sim.n.toLocaleString("ko-KR") + "회 중 사건이 " + sim.hits.toLocaleString("ko-KR") +
+          "회 일어났습니다. 상대도수 " + rel.toFixed(4) + " (" + (rel * 100).toFixed(2) + "%). (수학적 확률 가려짐)"
+        : "시행 " + sim.n.toLocaleString("ko-KR") + "회 중 사건이 " + sim.hits.toLocaleString("ko-KR") +
+          "회 일어났습니다. 상대도수 " + rel.toFixed(4) + " (" + (rel * 100).toFixed(2) + "%), 수학적 확률 " + frac +
+          " (" + theoryPct + "), 차이 " + diff.toFixed(4) + "." +
+          (atMax
+            ? " 최대 시행 횟수 100,000회에 도달했습니다. 초기화하면 다시 시행할 수 있습니다."
+            : " 시행 횟수를 늘릴수록 상대도수는 수학적 확률에 가까워집니다(대수의 법칙).");
     }
     renderRecent();
-    var simAria = "시행 " + sim.n.toLocaleString("ko-KR") + "회 상대도수 꺾은선 그래프. 수학적 확률 " + frac + " (" + theoryPct + ")" +
-      (sim.n ? ", 현재 상대도수 " + (sim.hits / sim.n).toFixed(4) : "");
+    var simAria = masked
+      ? "시행 " + sim.n.toLocaleString("ko-KR") + "회 상대도수 꺾은선 그래프. 수학적 확률은 가려져 있습니다."
+      : "시행 " + sim.n.toLocaleString("ko-KR") + "회 상대도수 꺾은선 그래프. 수학적 확률 " + frac + " (" + theoryPct + ")" +
+        (sim.n ? ", 현재 상대도수 " + (sim.hits / sim.n).toFixed(4) : "");
     if (window.ToolMask) ToolMask.aria(simCanvas, simAria); else simCanvas.setAttribute("aria-label", simAria);
     if (window.ToolMask && ToolMask.sync) ToolMask.sync();
     drawSim();
@@ -712,31 +717,33 @@
     c.textBaseline = "bottom";
     c.fillText("시행 횟수(회, 로그 눈금)", padL + pw / 2, SH - 4);
 
-    /* 수학적 확률 점선 */
+    /* 수학적 확률 점선·라벨 (가리기 모드에서는 숨김) */
     var yT = Y(pT);
-    c.save();
-    c.setLineDash([7, 5]);
-    c.strokeStyle = "#e07b0c";
-    c.lineWidth = 2.2;
-    c.beginPath(); c.moveTo(padL, yT); c.lineTo(padL + pw, yT); c.stroke();
-    c.restore();
+    var theoryBox = { x1: 0, x2: 0, y1: -999, y2: -999 };
+    if (!masked) {
+      c.save();
+      c.setLineDash([7, 5]);
+      c.strokeStyle = "#e07b0c";
+      c.lineWidth = 2.2;
+      c.beginPath(); c.moveTo(padL, yT); c.lineTo(padL + pw, yT); c.stroke();
+      c.restore();
 
-    /* 수학적 확률 라벨 */
-    var tLabel = "수학적 확률 " + frac + " (" + pctText + ")";
-    c.font = '800 11px "Noto Sans KR",system-ui,sans-serif';
-    var tW = c.measureText(tLabel).width;
-    var tBelow = (yT - padT) < 18;
-    var tY = tBelow ? yT + 13 : yT - 11;
-    var tX = padL + pw - 2;
-    c.textAlign = "right";
-    c.textBaseline = "middle";
-    c.lineJoin = "round";
-    c.lineWidth = 4;
-    c.strokeStyle = "rgba(255,255,255,.95)";
-    c.strokeText(tLabel, tX, tY);
-    c.fillStyle = "#a4610a";
-    c.fillText(tLabel, tX, tY);
-    var theoryBox = { x1: tX - tW, x2: tX, y1: tY - 8, y2: tY + 8 };
+      var tLabel = "수학적 확률 " + frac + " (" + pctText + ")";
+      c.font = '800 11px "Noto Sans KR",system-ui,sans-serif';
+      var tW = c.measureText(tLabel).width;
+      var tBelow = (yT - padT) < 18;
+      var tY = tBelow ? yT + 13 : yT - 11;
+      var tX = padL + pw - 2;
+      c.textAlign = "right";
+      c.textBaseline = "middle";
+      c.lineJoin = "round";
+      c.lineWidth = 4;
+      c.strokeStyle = "rgba(255,255,255,.95)";
+      c.strokeText(tLabel, tX, tY);
+      c.fillStyle = "#a4610a";
+      c.fillText(tLabel, tX, tY);
+      theoryBox = { x1: tX - tW, x2: tX, y1: tY - 8, y2: tY + 8 };
+    }
 
     /* 시행 전 안내 */
     if (sim.n === 0 || !sim.points.length) {

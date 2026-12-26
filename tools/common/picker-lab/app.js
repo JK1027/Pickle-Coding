@@ -335,7 +335,7 @@
     sfx("pop");
     nameInput.value = EXAMPLE_NAMES.join("\n");
     S.names = parseNames();
-    S.mode = "name";
+    if (S.mode !== "groups") S.mode = "name";
     resetDraw();
     saveState();
     setStatus("예시 이름 " + S.names.length + "명을 불러왔어요. 뽑기를 눌러 보세요.", false);

@@ -44,7 +44,7 @@ window.MATH_TOOLS = {
       id: "graph-lab", cat: "common", group: "lab", icon: "📈",
       kicker: "공통 · 학습·실험 · 함수·좌표평면",
       title: "함수 그래프 실험기",
-      desc: "y = ax + b, y = ax² + bx + c, y = ax², y = a/x, y = a√x 중 하나를 골라 계수를 움직이면 그래프가 즉시 바뀝니다. 격자 위 점을 누르면 함수값도 읽어 줍니다.",
+      desc: "y = ax + b, y = ax² + bx + c, y = ax, y = a/x, y = a√x 중 하나를 골라 계수를 움직이면 그래프가 즉시 바뀝니다. 격자 위 점을 누르면 함수값도 읽어 줍니다.",
       tags: ["일차·이차 함수", "반비례", "제곱근", "값 표"],
       path: "./common/graph-lab/"
     },

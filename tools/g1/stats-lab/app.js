@@ -54,16 +54,18 @@
 
   function parseData() {
     var raw = (dataInput.value || "").trim();
-    if (!raw) return { nums: [], bad: 0 };
+    if (!raw) return { nums: [], bad: 0, outOfRange: 0 };
     var tokens = raw.split(/[\s,，]+/).filter(Boolean);
-    var nums = [], bad = 0;
+    var nums = [], bad = 0, outOfRange = 0;
     tokens.forEach(function (t) {
       var v = Number(t);
       if (isFinite(v) && t.match(/^-?\d+(\.\d+)?$/)) {
-        nums.push(Math.round(v));
+        var r = Math.round(v);
+        if (r >= 0 && r <= 999) nums.push(r);
+        else outOfRange++;
       } else bad++;
     });
-    return { nums: nums.slice(0, 400), bad: bad };
+    return { nums: nums.slice(0, 400), bad: bad, outOfRange: outOfRange };
   }
 
   function niceCeil(v) {
@@ -81,6 +83,10 @@
     var min = Math.min.apply(null, nums), max = Math.max.apply(null, nums);
     interval = Math.max(1, Math.round(interval) || 10);
     var start = Math.floor(min / interval) * interval;
+    var estCount = Math.floor((max - start) / interval) + 1;
+    if (estCount > 40) {
+      return { n: n, min: min, max: max, interval: interval, start: start, classes: [], tooMany: true, classCount: estCount };
+    }
     var classes = [];
     for (var lo = start; lo <= max; lo += interval) {
       classes.push({ lo: lo, hi: lo + interval, mid: lo + interval / 2, count: 0, rel: 0 });
@@ -129,9 +135,9 @@
     calc.classes.forEach(function (c) {
       h += '<tr><td>' + c.lo + ' ~ ' + c.hi + '</td><td>' + fmt(c.mid) + '</td>' +
         '<td class="answer hit">' + c.count + '</td>' +
-        '<td class="answer">' + fmt(c.rel * 100, 1) + '% (' + c.count + '/' + calc.n + ')</td></tr>';
+        '<td class="answer">' + fmt(c.rel, 2) + ' (' + fmt(c.rel * 100, 1) + '%)</td></tr>';
     });
-    h += '<tr class="total"><td>합계</td><td>—</td><td class="answer hit">' + calc.n + '</td><td class="answer">100%</td></tr>';
+    h += '<tr class="total"><td>합계</td><td>—</td><td class="answer hit">' + calc.n + '</td><td class="answer">1 (100%)</td></tr>';
     h += '</tbody></table></div>';
     statsStage.className = "stage stats-stage pad";
     statsStage.innerHTML = h;
@@ -237,14 +243,16 @@
     var parsed = parseData();
     S.data = parsed.nums;
     var rawInt = parseInt(intervalInput.value, 10);
-    var interval = Math.max(1, Math.min(100, Math.round(isFinite(rawInt) ? rawInt : 10)));
+    var interval = Math.max(1, Math.min(100, Math.round(isFinite(rawInt) ? rawInt : S.interval || 10)));
     var intClamped = intervalInput.value !== "" && isFinite(rawInt) && rawInt !== interval;
     S.interval = interval;
-    intervalInput.value = interval;
     intOut.textContent = String(interval);
     if (intMsg) intMsg.textContent = intClamped ? "계급의 크기는 1~100 사이 정수로 맞췄어요 — " + interval + "으로 계산합니다." : "";
     dataOut.textContent = S.data.length + "개";
-    dataMsg.textContent = parsed.bad ? "숫자가 아닌 항목 " + parsed.bad + "개는 건너뛰었습니다." : "";
+    var msgs = [];
+    if (parsed.bad) msgs.push("숫자가 아닌 항목 " + parsed.bad + "개");
+    if (parsed.outOfRange) msgs.push("0~999 밖의 값 " + parsed.outOfRange + "개");
+    dataMsg.textContent = msgs.length ? msgs.join(", ") + "는 건너뛰었습니다." : "";
     saveState();
 
     Array.prototype.forEach.call(intQuick.querySelectorAll("button"), function (b) {
@@ -263,10 +271,11 @@
       formulaEl.textContent = "자료를 쉼표나 공백으로 구분해 넣으세요. 예시 1·예시 2 버튼으로 교실 자료를 바로 불러올 수도 있습니다.";
       return;
     }
-    if (calc.classes.length > 40) {
-      stN.textContent = calc.n + "개"; stMin.textContent = String(calc.min); stMax.textContent = String(calc.max); stCls.textContent = calc.classes.length + "개";
+    if (calc.tooMany || calc.classes.length > 40) {
+      var cc = calc.classCount || calc.classes.length;
+      stN.textContent = calc.n + "개"; stMin.textContent = String(calc.min); stMax.textContent = String(calc.max); stCls.textContent = cc + "개";
       statsStage.className = "stage stats-stage pad";
-      statsStage.innerHTML = '<p class="leaf-legend" style="margin:8px 2px;color:#a4610a">계급이 ' + calc.classes.length + '개로 너무 많습니다. 계급의 크기를 더 크게 해 주세요.</p>';
+      statsStage.innerHTML = '<p class="leaf-legend" style="margin:8px 2px;color:#a4610a">계급이 ' + cc + '개로 너무 많습니다. 계급의 크기를 더 크게 해 주세요.</p>';
       stageNote.textContent = "계급의 크기를 키우면 그래프를 보기 좋게 그릴 수 있습니다.";
       formulaEl.textContent = "";
       return;
@@ -312,8 +321,15 @@
   }
 
   dataInput.addEventListener("input", update);
+  function normalizeInterval() {
+    var rawInt = parseInt(intervalInput.value, 10);
+    var v = Math.max(1, Math.min(100, Math.round(isFinite(rawInt) ? rawInt : S.interval || 10)));
+    intervalInput.value = String(v);
+    S.interval = v;
+  }
   intervalInput.addEventListener("input", update);
-  intervalInput.addEventListener("change", function () { sfx("tick"); });
+  intervalInput.addEventListener("change", function () { normalizeInterval(); sfx("tick"); update(); });
+  intervalInput.addEventListener("blur", function () { normalizeInterval(); update(); });
   intQuick.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-int]");
     if (!b) return;
@@ -331,6 +347,7 @@
   ex1.addEventListener("click", function () {
     sfx("pop");
     dataInput.value = EX1.join(", ");
+    intervalInput.value = "10";
     update();
   });
   ex2.addEventListener("click", function () {

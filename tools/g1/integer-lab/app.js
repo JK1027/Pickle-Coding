@@ -283,6 +283,8 @@
       ? "부호 바꾸기: 0을 기준으로 반대쪽, 같은 거리에 있는 수가 반대수입니다."
       : "절댓값: 수직선에서 0까지의 거리입니다. 거리는 항상 0 이상입니다.";
 
+    st4.classList.toggle("answer", S.mode === "sign");
+    if (window.ToolMask) ToolMask.set(ToolMask.get());
     if (S.mode === "addsub") renderAddSub();
     else if (S.mode === "sign") renderSign();
     else renderAbs();

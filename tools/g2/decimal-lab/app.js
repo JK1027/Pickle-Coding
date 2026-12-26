@@ -137,9 +137,7 @@
     var total = a.digits.length;
     if (total > 14) {
       var short = a.qint + ".";
-      for (var j = 0; j < 6; j++) {
-        short += (j === a.cycleStart) ? '<span class="dot-above">' + a.digits[j] + "</span>" : a.digits[j];
-      }
+      for (var j = 0; j < 6; j++) short += a.digits[j];
       return short + "…";
     }
     var out = a.qint + ".";
@@ -271,7 +269,7 @@
       for (var j = 0; j < n; j++) {
         var cx = colX(lenP + j);
         out.push('<text x="' + cx.toFixed(1) + '" y="' + yQ + '" text-anchor="middle" class="dv-q">' + digits[j] + '</text>');
-        var isDot = (j === a.cycleStart) || (a.cycleLen > 1 && j === a.cycleStart + a.cycleLen - 1);
+        var isDot = !truncated && ((j === a.cycleStart) || (a.cycleLen > 1 && j === a.cycleStart + a.cycleLen - 1));
         if (isDot) out.push('<circle cx="' + cx.toFixed(1) + '" cy="' + (yQ - 20) + '" r="2.5" class="dv-dotmark"/>');
       }
       if (truncated) {

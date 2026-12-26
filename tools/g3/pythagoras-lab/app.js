@@ -93,7 +93,11 @@
       if (best > 1) return { text: best + "√" + (si / (best * best)), approx: r.toFixed(3) };
       return { text: "√" + si, approx: r.toFixed(3) };
     }
-    return { text: "√" + fmt(s), approx: Math.sqrt(s).toFixed(3) };
+    var rExact = Math.sqrt(s);
+    if (Math.abs(rExact * 100 - Math.round(rExact * 100)) < 1e-9) {
+      return { text: fmt(rExact), approx: "" };
+    }
+    return { text: "√" + fmt(s), approx: rExact.toFixed(3) };
   }
   function X(x) { return ox + x * unit; }
   function Y(y) { return oy - y * unit; }
@@ -116,7 +120,8 @@
     if (!se.approx) {
       pythFormula.textContent = a + "² + " + b + "² = " + fmt(a2) + " + " + fmt(b2) + " = " + fmt(s) + " = " + se.text + "²  →  c = " + se.text + "  (a² + b² = c² 성립 ✓)";
     } else {
-      pythFormula.textContent = a + "² + " + b + "² = " + fmt(a2) + " + " + fmt(b2) + " = " + fmt(s) + "  →  c = √" + fmt(s) + " = " + se.text + " ≈ " + se.approx + "  (a² + b² = c² 성립 ✓)";
+      var sqrtPart = se.text === "√" + fmt(s) ? se.text : "√" + fmt(s) + " = " + se.text;
+      pythFormula.textContent = a + "² + " + b + "² = " + fmt(a2) + " + " + fmt(b2) + " = " + fmt(s) + "  →  c = " + sqrtPart + " ≈ " + se.approx + "  (a² + b² = c² 성립 ✓)";
     }
     var label = "직각변 " + fmt(a) + ", " + fmt(b) + ", 빗변 " + fmt(c) + "인 직각삼각형과 세 정사각형";
     if (window.ToolMask) ToolMask.aria(canvas, label);

@@ -242,8 +242,14 @@
       ax = Math.max(-xHalf + 0.6, Math.min(xHalf - 1.6, ax));
       var y0 = a * ax + b, y1 = a * (ax + 1) + b;
       if (Math.abs(y0) > 8.6 || Math.abs(y1) > 8.6) {
-        ax = Math.max(-xHalf + 0.6, Math.min(xHalf - 1.6, 0));
-        y0 = a * ax + b; y1 = a * (ax + 1) + b;
+        var axTry = Math.max(-xHalf + 0.6, Math.min(xHalf - 1.6, Math.round(-b / a)));
+        var yt0 = a * axTry + b, yt1 = a * (axTry + 1) + b;
+        if (Math.abs(yt0) <= 10.5 && Math.abs(yt1) <= 10.5) {
+          ax = axTry; y0 = yt0; y1 = yt1;
+        } else {
+          ax = Math.max(-xHalf + 0.6, Math.min(xHalf - 1.6, 0));
+          y0 = a * ax + b; y1 = a * (ax + 1) + b;
+        }
       }
       if (Math.abs(y0) <= 10.5 && Math.abs(y1) <= 10.5) {
         var pA = [X(ax), Y(y0)], pB = [X(ax + 1), Y(y0)], pC = [X(ax + 1), Y(y1)];

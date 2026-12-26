@@ -198,7 +198,7 @@
     parts.push('<line class="edge" x1="' + f1(CX + R) + '" y1="' + f1(ty) + '" x2="' + f1(CX + R) + '" y2="' + BY + '"/>');
     /* 윗면 */
     parts.push('<ellipse class="face-top" cx="' + CX + '" cy="' + f1(ty) + '" rx="' + f1(R) + '" ry="' + f1(ry) + '"/>');
-    drawAxis(parts, ty - 26, BY + ry + 16, CX + 8, ty - 14);
+    drawAxis(parts, ty - ry - 20, BY + ry + 16, CX + 8, ty - ry - 8);
     drawHeightDim(parts, ty, BY, CX + R);
     parts.push('<text class="dim-lbl mask-hide" x="' + f1(CX + R / 2) + '" y="' + f1(Math.min(448, BY + ry + 26)) + '" text-anchor="middle">r = ' + fmt(S.r, 1) + ' cm</text>');
     parts.push('<text class="cap" x="22" y="30">원기둥</text>');
@@ -208,7 +208,7 @@
       var gx = CX + R * c, gyTop = ty + R * KY * s, gyBot = BY + R * KY * s;
       parts.push('<polygon class="gen-fill" points="' + P(CX, ty) + ' ' + P(gx, gyTop) + ' ' + P(gx, gyBot) + ' ' + P(CX, BY) + '"/>');
       var deg = Math.round(((S.phi * 180 / Math.PI) % 360 + 360) % 360);
-      parts.push('<text class="rot-lbl" x="22" y="442">회전각 ' + deg + '° · 주황색 직사각형이 회전축을 돌면 원기둥</text>');
+      parts.push('<text class="rot-lbl" x="22" y="72">회전각 ' + deg + '° · 주황색 직사각형이 회전축을 돌면 원기둥</text>');
     }
   }
 
@@ -219,7 +219,7 @@
     parts.push('<line class="edge" x1="' + f1(CX - R) + '" y1="' + BY + '" x2="' + CX + '" y2="' + f1(ty) + '"/>');
     parts.push('<line class="edge" x1="' + f1(CX + R) + '" y1="' + BY + '" x2="' + CX + '" y2="' + f1(ty) + '"/>');
     parts.push('<circle cx="' + CX + '" cy="' + f1(ty) + '" r="4.5" fill="#0e9f8e"/>');
-    drawAxis(parts, ty - 26, BY + ry + 16, CX + 8, ty - 14);
+    drawAxis(parts, ty - ry - 20, BY + ry + 16, CX + 8, ty - ry - 8);
     drawHeightDim(parts, ty, BY, CX + R);
     parts.push('<text class="dim-lbl mask-hide" x="' + f1(CX + R / 2) + '" y="' + f1(Math.min(448, BY + ry + 26)) + '" text-anchor="middle">r = ' + fmt(S.r, 1) + ' cm</text>');
     parts.push('<text class="cap" x="22" y="30">원뿔</text>');
@@ -228,7 +228,7 @@
       var c = Math.cos(S.phi), s = Math.sin(S.phi);
       parts.push('<polygon class="gen-fill" points="' + P(CX, ty) + ' ' + P(CX, BY) + ' ' + P(CX + R * c, BY + R * KY * s) + '"/>');
       var deg = Math.round(((S.phi * 180 / Math.PI) % 360 + 360) % 360);
-      parts.push('<text class="rot-lbl" x="22" y="442">회전각 ' + deg + '° · 주황색 직각삼각형이 회전축을 돌면 원뿔</text>');
+      parts.push('<text class="rot-lbl" x="22" y="72">회전각 ' + deg + '° · 주황색 직각삼각형이 회전축을 돌면 원뿔</text>');
     }
   }
 

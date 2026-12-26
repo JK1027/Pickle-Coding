@@ -51,7 +51,7 @@
     var neg = num < 0, an = Math.abs(num);
     if (den === 1) return (neg ? "−" : "") + an;
     var d = den; while (d % 2 === 0) d /= 2; while (d % 5 === 0) d /= 5;
-    if (d === 1) return (neg ? "−" : "") + String(Math.round(an / den * 1000) / 1000);
+    if (d === 1 && (an * 1000) % den === 0) return (neg ? "−" : "") + String(Math.round(an / den * 1000) / 1000);
     return (neg ? "−" : "") + an + "/" + den;
   }
 
@@ -160,7 +160,7 @@
 
   function renderSector() {
     var r = S.r, th = S.th;
-    var cx = 210, cy = 300, R = r * 19;
+    var cx = 200, cy = 266, R = r * 17.6;
     var parts = [];
 
     /* 전체 원(점선) */
@@ -190,7 +190,6 @@
     parts.push('<text class="v-l" x="' + (cx - 14) + '" y="' + (cy + 22) + '" text-anchor="middle">O</text>');
 
     /* 라벨: r, θ, 호 */
-    var rl = (cx + Math.max(R * 0.5, 62) / 1, cy + 24);
     parts.push('<text class="lbl mask-hide" x="' + (cx + Math.max(R * 0.34, 46)).toFixed(1) + '" y="' + (cy + 25) + '" text-anchor="middle" fill="#a4610a">r = ' + fmtDec(r, 1) + ' cm</text>');
 
     if (th < 360) {

@@ -31,13 +31,17 @@
   function pitchOf(v) { return 0.8 + ((v - MIN) / (MAX - MIN)) * 0.45; }
 
   function fmt(n) {
-    var r = Math.round(n * 10) / 10;
+    var r = Math.round(n * 100) / 100;
     if (Object.is(r, -0)) r = 0;
     return String(r);
   }
   function paren(n) { return n < 0 ? "(" + fmt(n) + ")" : fmt(n); }
   function X(v) { return PAD + (v - MIN) / (MAX - MIN) * USABLE; }
-  function clampX(px) { return Math.min(948, Math.max(48, px)); }
+  function clampX(px, narrow) {
+    var lo = narrow ? 115 : 68;
+    var hi = narrow ? 885 : 932;
+    return Math.min(hi, Math.max(lo, px));
+  }
 
   function render() {
     var narrow = window.innerWidth <= 620;
@@ -78,7 +82,7 @@
       parts.push('<line x1="' + (lx + 8) + '" y1="' + my + '" x2="' + (rx - 8) + '" y2="' + my + '" stroke="#b45309" stroke-width="3.2" stroke-dasharray="7 6"/>');
       parts.push('<polygon points="' + lx + ',' + my + ' ' + (lx + 16) + ',' + (my - 8) + ' ' + (lx + 16) + ',' + (my + 8) + '" fill="#b45309"/>');
       parts.push('<polygon points="' + rx + ',' + my + ' ' + (rx - 16) + ',' + (my - 8) + ' ' + (rx - 16) + ',' + (my + 8) + '" fill="#b45309"/>');
-      parts.push('<text class="val-label" x="' + ((lx + rx) / 2) + '" y="' + (my - 16) + '" text-anchor="middle" fill="#a85a08">|B − A| = ' + fmt(dist) + '</text>');
+      parts.push('<text class="val-label" x="' + clampX((lx + rx) / 2, narrow) + '" y="' + (my - 16) + '" text-anchor="middle" fill="#a85a08">|B − A| = ' + fmt(dist) + '</text>');
     }
 
     /* A 마커 (위) */
@@ -87,7 +91,7 @@
       '<circle cx="' + xA + '" cy="82" r="66" fill="transparent"/>' +
       '<circle class="hdot" cx="' + xA + '" cy="82" fill="#0b8a7a" stroke="#ffffff" stroke-width="5"/>' +
       '<text class="hlabel" x="' + xA + '" y="90" text-anchor="middle">A</text>' +
-      '<text class="val-label" x="' + clampX(xA) + '" y="40" text-anchor="middle" fill="#0b6b60">A = ' + fmt(A) + '</text>' +
+      '<text class="val-label" x="' + clampX(xA, narrow) + '" y="40" text-anchor="middle" fill="#0b6b60">A = ' + fmt(A) + '</text>' +
       '</g>');
 
     /* B 마커 (아래) */
@@ -96,7 +100,7 @@
       '<circle cx="' + xB + '" cy="256" r="66" fill="transparent"/>' +
       '<circle class="hdot" cx="' + xB + '" cy="256" fill="#f0801a" stroke="#ffffff" stroke-width="5"/>' +
       '<text class="hlabel" x="' + xB + '" y="264" text-anchor="middle">B</text>' +
-      '<text class="val-label" x="' + clampX(xB) + '" y="310" text-anchor="middle" fill="#b45309">B = ' + fmt(B) + '</text>' +
+      '<text class="val-label" x="' + clampX(xB, narrow) + '" y="310" text-anchor="middle" fill="#b45309">B = ' + fmt(B) + '</text>' +
       '</g>');
 
     svg.innerHTML = parts.join("");

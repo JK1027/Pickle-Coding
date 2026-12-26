@@ -43,6 +43,8 @@
   .team-btns button.minus:hover{background:#ffede8}
   .team-btns button.plus5{background:#eefbf7;border-color:#bfe9e1;color:#0b6b60}
   .masked .team-score{color:transparent!important;text-shadow:none;background:linear-gradient(#dfeaf0,#dfeaf0);border-radius:12px;user-select:none;width:fit-content;min-width:84px;margin-left:auto;margin-right:auto;padding:0 12px}
+  .masked .team-crown{visibility:hidden!important}
+  .masked .team-card.lead{border-color:#d8e7ef;background:#fff;box-shadow:none}
   .board-note{font-size:12px;color:var(--muted);margin:10px 2px 0;line-height:1.5}
 
   /* 퀴즈판 */
@@ -64,8 +66,8 @@
   .ox-btn[data-resp="O"]{color:#1c63bd}
   .ox-btn[data-resp="X"]{color:#c0392b}
   .ox-btn:hover{transform:translateY(-2px);box-shadow:0 10px 22px rgba(24,58,99,.12)}
-  .ox-btn.correct{border-color:#1f9d6b;background:#e9fbf3;box-shadow:0 0 0 4px rgba(31,157,107,.18)}
   .ox-btn.picked,.choice-btn.picked{border-color:#47b7e8;background:#eef7ff;box-shadow:0 0 0 4px rgba(71,183,232,.18)}
+  .ox-btn.correct,.ox-btn.picked.correct{border-color:#1f9d6b;background:#e9fbf3;box-shadow:0 0 0 4px rgba(31,157,107,.18)}
   .ox-btn.correct::after{content:"✓";position:absolute;right:8px;top:4px;font-family:var(--sans);font-size:22px;font-weight:900;color:#1f9d6b;line-height:1}
   .ox-btn.wrong{border-color:#e0837a;background:#fff3f0;animation:shake .32s}
   .choice-btn{
@@ -75,7 +77,7 @@
   }
   .choice-btn b{font-family:var(--display);font-weight:400;font-size:19px;color:#0b7a6f}
   .choice-btn:hover{transform:translateY(-2px);border-color:#bfe4dc}
-  .choice-btn.correct{border-color:#1f9d6b;background:#e9fbf3;box-shadow:0 0 0 4px rgba(31,157,107,.16)}
+  .choice-btn.correct,.choice-btn.picked.correct{border-color:#1f9d6b;background:#e9fbf3;box-shadow:0 0 0 4px rgba(31,157,107,.16)}
   .choice-btn.wrong{border-color:#e0837a;background:#fff3f0;animation:shake .32s}
   .choice-btn .txt{overflow-wrap:anywhere;text-align:left}
   @keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
@@ -136,7 +138,7 @@
   <main>
     <section class="lab" aria-label="모둠 점수판">
       <h2 class="lab-title"><span class="num">1</span> 모둠 점수판</h2>
-      <p class="lab-sub">모둠 이름을 눌러 바꿀 수 있고, <b>−1 · +1 · +5</b> 버튼으로 점수를 올리고 내립니다. 가장 높은 점수의 모둠에는 👑이 붙습니다.</p>
+      <p class="lab-sub">모둠 이름을 눌러 바꿀 수 있고, <b>−5 · −1 · +1 · +5</b> 버튼으로 점수를 올리고 내립니다. 가장 높은 점수의 모둠에는 👑이 붙습니다.</p>
 
       <div class="board-bar">
         <button type="button" class="btn btn-primary btn-sm" id="addTeam">＋ 모둠 추가</button>

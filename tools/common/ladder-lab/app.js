@@ -361,7 +361,7 @@
     editBtn.setAttribute("aria-pressed", S.editing ? "true" : "false");
     editBtn.textContent = S.editing ? "✏️ 편집 끝내기" : "✏️ 가로줄 직접 편집";
     blindCover.hidden = !S.blind;
-    blindCover.classList.toggle("revealing", revealedCount > 0);
+    blindCover.classList.toggle("revealing", revealedCount > 0 || S.busy);
     ladderSvg.classList.toggle("editing", S.editing);
     revealAllBtn.disabled = S.busy;
 

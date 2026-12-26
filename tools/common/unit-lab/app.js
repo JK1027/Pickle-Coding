@@ -107,7 +107,8 @@
     if (!isFinite(x)) return "—";
     if (x === 0) return "0";
     var a = Math.abs(x);
-    var p = Number(x.toPrecision(8));
+    if (Number.isInteger(x) && a < 1e15) return x.toLocaleString("ko-KR");
+    var p = Number(x.toPrecision(10));
     if (a < 1e-6) return p.toExponential(3);
     return p.toLocaleString("ko-KR", { maximumFractionDigits: 10 });
   }
@@ -202,7 +203,10 @@
     sfx("click");
     selectCat(b.getAttribute("data-cat"));
   });
-  unitValue.addEventListener("input", update);
+  unitValue.addEventListener("input", function () {
+    Array.prototype.forEach.call(presetsEl.querySelectorAll("button"), function (b) { b.setAttribute("aria-pressed", "false"); });
+    update();
+  });
   unitValue.addEventListener("change", function () {
     var v = parseFloat(unitValue.value);
     if (unitValue.value !== "" && !isFinite(v)) sfx("wrong");

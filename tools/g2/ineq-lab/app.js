@@ -329,7 +329,7 @@
       li.appendChild(no);
       li.appendChild(op);
       if (s.flip) {
-        var tag = document.createElement("span"); tag.className = "flip-tag"; tag.textContent = "부등호 반전";
+        var tag = document.createElement("span"); tag.className = "flip-tag answer"; tag.textContent = "부등호 반전";
         li.appendChild(tag);
       }
       var res = document.createElement("span"); res.className = "res answer"; res.textContent = "→ " + s.res;
@@ -357,11 +357,12 @@
     stdOut.textContent = polyStr(A, F(0, 1)) + " " + SYM[cur.sym] + " " + fstr(B);
 
     var fl = cur.flips;
-    flipOut.textContent = fl > 0 ? "뒤집힘 ×" + fl : "그대로";
-    flipOut.parentElement.classList.toggle("warn", fl > 0);
+    flipOut.textContent = masked ? "?" : (fl > 0 ? "뒤집힘 ×" + fl : "그대로");
+    flipOut.parentElement.classList.toggle("warn", !masked && fl > 0);
 
-    statePill.classList.toggle("flip", fl > 0);
-    if (fl > 0) statePill.textContent = "⚠ 부등호 반전 ×" + fl;
+    statePill.classList.toggle("flip", !masked && fl > 0);
+    if (masked) statePill.textContent = "🙈 가리기 켜짐";
+    else if (fl > 0) statePill.textContent = "⚠ 부등호 반전 ×" + fl;
     else if (stepLog.length) statePill.textContent = stepLog.length + "단계 풀이 중";
     else statePill.textContent = "시작 상태";
 

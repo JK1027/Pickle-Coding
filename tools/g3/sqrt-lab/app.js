@@ -1080,10 +1080,11 @@
 
     /* ① 분모·분자에 √b 곱하기 */
     $("ct1").textContent = "분모·분자에 √" + b + " 곱하기";
+    var cPrefix = c === 1 ? "" : String(c);
     var h1 = '<div class="eq-line big">' +
       fracHtml(String(c), denHtml) + ' <span class="op">=</span> ' +
-      fracHtml(c + sqrtHtml(b), denHtml + " × " + sqrtHtml(b)) + ' <span class="op">=</span> ' +
-      fracHtml(c + sqrtHtml(b), String(ab)) +
+      fracHtml(cPrefix + sqrtHtml(b), denHtml + " × " + sqrtHtml(b)) + ' <span class="op">=</span> ' +
+      fracHtml(cPrefix + sqrtHtml(b), String(ab)) +
       "</div>";
     h1 += '<p class="step-note">분모의 √' + b + "를 없애려고 <b>분모·분자에 같은 √" + b + "</b>를 곱했어요. (√" + b + ")² = " + b +
       (a > 1 ? ", 그리고 " + a + " × " + b + " = " + ab : "") + "</p>";

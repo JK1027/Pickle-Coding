@@ -144,10 +144,15 @@
     var mean = sum / n;
     var sorted = arr.slice().sort(function (a, b) { return a - b; });
     var median = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
-    var freq = {}, maxF = 0;
-    for (i = 0; i < n; i++) { var v = arr[i]; freq[v] = (freq[v] || 0) + 1; if (freq[v] > maxF) maxF = freq[v]; }
+    var freq = {}, maxF = 0, uniqueN = 0;
+    for (i = 0; i < n; i++) {
+      var v = arr[i];
+      if (!freq[v]) uniqueN++;
+      freq[v] = (freq[v] || 0) + 1;
+      if (freq[v] > maxF) maxF = freq[v];
+    }
     var modes = [];
-    if (maxF >= 2) {
+    if (maxF >= 2 && !(uniqueN > 1 && uniqueN * maxF === n)) {
       for (var k in freq) { if (Object.prototype.hasOwnProperty.call(freq, k) && freq[k] === maxF) modes.push(parseInt(k, 10)); }
       modes.sort(function (a, b) { return a - b; });
     }
@@ -854,7 +859,7 @@
     dCanvas.addEventListener("pointerup", endDragD);
     dCanvas.addEventListener("pointercancel", endDragD);
     dCanvas.addEventListener("keydown", function (ev) {
-      if (dSelected < 0 || !dData[dSelected]) return;
+      if (dSelected < 0 || dSelected >= dData.length) return;
       var k = ev.key;
       if (k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowDown") {
         var dv = (k === "ArrowRight" || k === "ArrowUp") ? 1 : -1;

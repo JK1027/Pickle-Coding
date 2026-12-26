@@ -88,7 +88,15 @@
       input.value = t.name;
       input.setAttribute("aria-label", (i + 1) + "번째 모둠 이름");
       input.maxLength = 18;
-      input.addEventListener("input", function () { teams[i].name = input.value; saveTeams(); });
+      input.addEventListener("input", function () {
+        teams[i].name = input.value;
+        var nm = input.value || ((i + 1) + "모둠");
+        del.setAttribute("aria-label", nm + " 삭제");
+        Array.prototype.forEach.call(btns.querySelectorAll("button"), function (btn) {
+          btn.setAttribute("aria-label", nm + " 점수 " + btn.textContent);
+        });
+        saveTeams();
+      });
       var del = document.createElement("button");
       del.type = "button";
       del.className = "team-del";
@@ -107,7 +115,7 @@
 
       var sc = document.createElement("div");
       sc.className = "team-score";
-      sc.setAttribute("aria-live", "polite");
+      sc.setAttribute("aria-live", teamGrid.classList.contains("masked") ? "off" : "polite");
       card.appendChild(sc);
 
       var btns = document.createElement("div");
@@ -164,6 +172,9 @@
     hideScores.setAttribute("aria-pressed", on ? "true" : "false");
     hideScores.textContent = on ? "👀 점수 보이기" : "🙈 점수 가리기";
     teamGrid.classList.toggle("masked", on);
+    Array.prototype.forEach.call(teamGrid.querySelectorAll(".team-score"), function (sc) {
+      sc.setAttribute("aria-live", on ? "off" : "polite");
+    });
   });
 
   resetScores.addEventListener("click", function () {
@@ -272,6 +283,13 @@
       var label = Q.type === "ox" ? Q.oxKey : CIRC[Q.choiceKey] + (Q.opts[Q.choiceKey] ? " " + Q.opts[Q.choiceKey] : "");
       answerBadge.textContent = "정답 · " + label;
       answerBadge.hidden = false;
+      var picked = quizResponses.querySelector(".picked");
+      if (picked) {
+        var pickedOk = picked.classList.contains("correct");
+        feedback(pickedOk ? "⭕ 정답! 잘했어요." : "정답은 " + label + "입니다.", pickedOk ? "ok" : "no");
+      } else {
+        feedback("정답이 공개되었습니다: " + label, "");
+      }
     } else {
       answerBadge.hidden = true;
       answerBadge.textContent = "";

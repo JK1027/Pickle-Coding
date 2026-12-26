@@ -125,6 +125,17 @@
     paintLive();
   }
 
+  function renderLaps() {
+    var lapBase = 0;
+    lapList.innerHTML = "";
+    S.laps.forEach(function (ms, i) {
+      var li = document.createElement("li");
+      li.textContent = "랩 " + (i + 1) + " · " + fmtStopwatch(ms - lapBase) + " (누적 " + fmtStopwatch(ms) + ")";
+      lapBase = ms;
+      lapList.appendChild(li);
+    });
+  }
+
   function paintLive() {
     if (S.mode === "countdown") {
       var rem = currentRemaining();
@@ -152,18 +163,11 @@
       st1.textContent = fmtStopwatch(el);
       st2.textContent = "—";
       if (S.running) {
-        statusLine.textContent = "⏲️ 스톱워치로 시간을 재고 있습니다…";
+        var swLine = "⏲️ 스톱워치로 시간을 재고 있습니다…";
+        if (statusLine.textContent !== swLine) statusLine.textContent = swLine;
         statusLine.className = "timer-status";
         st4.textContent = "측정 중";
       }
-      var lapBase = 0;
-      lapList.innerHTML = "";
-      S.laps.forEach(function (ms, i) {
-        var li = document.createElement("li");
-        li.textContent = "랩 " + (i + 1) + " · " + fmtStopwatch(ms - lapBase) + " (누적 " + fmtStopwatch(ms) + ")";
-        lapBase = ms;
-        lapList.appendChild(li);
-      });
     }
   }
 
@@ -177,6 +181,8 @@
     presetBox.hidden = !isCd;
     addMinBtn.hidden = !isCd;
     lapRow.hidden = isCd;
+    lapList.hidden = isCd;
+    if (!isCd) renderLaps();
 
     if (isCd) {
       Array.prototype.forEach.call(presetRow.querySelectorAll("button"), function (b) {
@@ -317,7 +323,7 @@
     } else {
       S.elapsedMs = 0;
       S.laps = [];
-      paintLive();
+      renderLaps();
     }
     update();
   }
@@ -356,6 +362,7 @@
     S.remainingMs = (S.running ? Math.max(0, S.endAt - now()) : S.remainingMs) + 60000;
     if (S.running) S.endAt += 60000;
     S.presetMs = Math.max(S.presetMs, S.remainingMs);
+    S.presetMin = S.presetMs % 60000 === 0 ? S.presetMs / 60000 : 0;
     S.finished = false;
     S.lastTickSec = -1;
     timerStage.classList.remove("done");
@@ -368,7 +375,7 @@
     if (S.mode !== "stopwatch") return;
     sfx("pop");
     S.laps.push(currentElapsed());
-    paintLive();
+    renderLaps();
     update();
   });
 

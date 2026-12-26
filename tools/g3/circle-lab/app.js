@@ -872,6 +872,31 @@
     var minD = g.R * 1.22, maxD = g.R * 2.85;
     if (d < minD) { vx = vx / d * minD; vy = vy / d * minD; }
     else if (d > maxD) { vx = vx / d * maxD; vy = vy / d * maxD; }
+    /* 좁은 화면에서 원 밖으로 밀어낸 뒤 캔버스 좌·우·상·하 밖으로 이탈하지 않도록 보정 */
+    var nx = clamp(g.cx + vx, pad, l3W - pad);
+    var ny = clamp(g.cy + vy, pad, l3H - pad);
+    vx = nx - g.cx; vy = ny - g.cy;
+    if (Math.hypot(vx, vy) < minD) {
+      if (nx <= pad + 1) {
+        var dxMin = g.cx - pad;
+        if (dxMin < minD) {
+          var dyNeed = Math.sqrt(Math.max(0, minD * minD - dxMin * dxMin));
+          var dir = vy >= 0 ? 1 : -1;
+          var candY = g.cy + dir * dyNeed;
+          if (candY < pad || candY > l3H - pad) candY = g.cy - dir * dyNeed;
+          vy = clamp(candY, pad, l3H - pad) - g.cy;
+        }
+      }
+      var d2 = Math.hypot(vx, vy);
+      if (d2 > 1e-6 && d2 < minD && l3W - pad - g.cx >= minD) {
+        vx = vx / d2 * minD; vy = vy / d2 * minD;
+        if (g.cx + vx < pad) {
+          vx = Math.abs(vx);
+        }
+        vx = clamp(g.cx + vx, pad, l3W - pad) - g.cx;
+        vy = clamp(g.cy + vy, pad, l3H - pad) - g.cy;
+      }
+    }
     var sc = g.R / L3_R;
     l3.wx = vx / sc;
     l3.wy = -vy / sc;

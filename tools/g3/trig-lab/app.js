@@ -423,10 +423,10 @@
       ctx.beginPath(); ctx.arc(cx, cy, 0.25 * unit, 0, -rad(theta), true);
       ctx.strokeStyle = "#e07b0c"; ctx.lineWidth = 3.2; ctx.stroke();
     }
-    var midA = theta === 0 ? 0 : theta / 2;
+    var midA = (theta === 0 || theta === 360) ? 0 : theta / 2;
     var lr = 0.44 * unit;
     var lx = cx + lr * Math.cos(rad(midA)), ly = cy - lr * Math.sin(rad(midA));
-    if (theta < 10) { lx = cx + 0.46 * unit; ly = cy - 0.16 * unit; }
+    if (theta < 10 || theta === 360) { lx = cx + 0.46 * unit; ly = cy - 0.16 * unit; }
     text(theta + "°", lx, ly + (theta === 0 ? 0 : 4), "#a4610a", fs + 1);
 
     /* 점 P */

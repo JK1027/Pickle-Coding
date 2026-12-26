@@ -55,6 +55,26 @@
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
+  /* 입력 방식 추적 — 마지막 조작이 키보드였는지(kbMode)와 손가락만 있는 기기인지(touchPrimary).
+     손가락으로 장치를 열거나 틀렸을 때 글자 입력칸에 초점이 저절로 잡혀 가상 키보드가
+     올라오지 않게 하고, 키보드로 푼 단계가 넘어갈 때 초점을 이어 주는 데만 쓴다. */
+  let kbMode = false;
+  const touchPrimary = () => !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  document.addEventListener("keydown", (e) => {
+    const k = String(e.key || "");
+    if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
+  }, true);
+  document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+  const isTextEntry = (el) => !!el && el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|hidden)$/i.test(el.type || "text");
+  /* 글자 입력칸으로 초점을 옮기기 전에 — 손가락 조작 중이면 옮기지 않는다(가상 키보드 방지) */
+  function focusTextInput(el) {
+    if (!el) return false;
+    if (isTextEntry(el) && touchPrimary() && !kbMode) return false;
+    try { el.focus({ preventScroll: true }); if (el.select) el.select(); }
+    catch (e) { try { el.focus(); } catch (e2) {} }
+    return true;
+  }
+
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true;
   let saveBlocked = false;   /* 진행 기록을 지운 직후 — 새로고침(pagehide)이 옛 상태를 다시 쓰지 않는다 */
@@ -167,14 +187,25 @@
     else if (focusOverride && focusOverride.focus) focusable = focusOverride;
     else if (m.id === "puzzleModal") {
       /* 장치는 입력 칸이 있으면 그 칸, 없으면 카드에 초점을 둔다 — 첫 버튼(실을 옮기는 ◀, 보기)에
-         초점이 가 Enter 한 번에 값·보기가 바뀌지 않게 */
+         초점이 가 Enter 한 번에 값·보기가 바뀌지 않게. 손가락 기기에서는 글자 입력칸이 아니라
+         시트 카드에만 초점을 둔다 — 장치를 열자마자 가상 키보드가 문제 지문을 가리지 않게 */
       focusable = m.querySelector("input:not([disabled])");
+      if (focusable && touchPrimary() && !kbMode && isTextEntry(focusable)) focusable = null;
       if (!focusable && card) {
         if (!card.hasAttribute("tabindex")) card.setAttribute("tabindex", "-1");
         focusable = card;
       }
     } else {
       focusable = m.querySelector("input, button:not(.close-x):not([disabled])");
+      /* 손가락 입력 기기에서는 모달을 열자마자 글자 입력칸에 초점을 잡지 않는다 — 2단계 암호 창의
+         가상 키보드가 안내를 가리지 않게 기본 버튼(장 펼치기)으로 보낸다. 키보드·마우스 기기는 그대로 */
+      if (focusable && touchPrimary() && !kbMode && isTextEntry(focusable)) {
+        const visible = (b) => b && !b.hidden && b.getClientRects().length > 0;
+        const alt = [m.querySelector(".btn-primary:not([disabled])")]
+          .concat([...m.querySelectorAll("button:not(.close-x):not([disabled])")])
+          .find(visible);
+        if (alt) focusable = alt;
+      }
     }
     focusModalEl(focusable);
     /* 탭을 떠났다 돌아왔을 때 초점이 모달 밖으로 풀리면 다시 들일 수 있게 남겨 둔다 */
@@ -2078,7 +2109,7 @@
       rb.type = "button"; rb.className = "btn-primary small"; rb.textContent = "표 고치기";
       repairWrap.querySelector(".repair").appendChild(rb);
       rb.addEventListener("click", submitRepair);
-      input.focus();
+      focusTextInput(input);
 
       function submitRepair() {
         const v = input.value.trim();
@@ -2728,8 +2759,17 @@
     function focusWrong(el) {
       if (!el) return;
       setTimeout(() => {
+        /* 손가락으로 풀던 사람에게 가상 키보드를 저절로 띄우지 않는다 — 키보드로 친 뒤(Enter)에는 그대로 복귀 */
+        if (isTextEntry(el) && touchPrimary() && !kbMode) return;
         try { el.focus({ preventScroll: true }); if (el.select) el.select(); } catch (e) {}
       }, 40);
+    }
+    /* 새 단계에서 키보드 초점을 받을 자리 — 앞 단계 버튼·입력칸이 사라지며 초점이 body로 튀지 않게 */
+    function focusStepStart(step) {
+      const sel = { choice: ".opt-list .opt", dial: ".dg-pad .dg-key" }[step.type] || ".angle-cell input";
+      const el = stepWrap.querySelector(sel) || stepWrap.querySelector("button:not([disabled]), input:not([disabled])");
+      if (!el || el.disabled) return;
+      try { el.focus({ preventScroll: true }); if (el.select) el.select(); } catch (e) {}
     }
     function next(ms) {
       countStep(!stepHadWrong);
@@ -2789,6 +2829,8 @@
       }[step.type];
       if (!fn) { stepWrap.innerHTML = "<p>이 검산은 아직 준비되지 않았습니다.</p>"; return; }
       fn(step);
+      /* 키보드(Enter)로 단계를 맞혔을 때만 새 단계의 첫 조작 칸으로 초점을 넘긴다 — 마우스·터치는 그대로 */
+      if (kbMode && idx > 0) focusStepStart(step);
     }
 
     /* ── 선택 ── */

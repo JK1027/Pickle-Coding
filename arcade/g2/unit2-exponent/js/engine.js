@@ -51,6 +51,18 @@
     return Math.max(0, Math.min(len, n));
   }
   function savedClearedFor(lv) { return !!(save.clearedBy && save.clearedBy[lv]); }
+  /* 하위 호환 요약값 — 중2 허브(hub.js)는 최상위 stage·cleared·best만 읽는다.
+     난이도별 값(stageBy·clearedBy)에서 항상 다시 계산해, 낮은 단계로 바꿨다가
+     높은 진행·클리어를 낮은 값으로 덮어쓰지 않게 한다(진행은 두 단계 중 최대,
+     클리어는 둘 중 하나라도 true, best는 두 단계 공용 최고 기록 한 개). */
+  function syncSummary() {
+    save.stageBy = (save.stageBy && typeof save.stageBy === 'object') ? save.stageBy : {};
+    save.clearedBy = (save.clearedBy && typeof save.clearedBy === 'object') ? save.clearedBy : {};
+    var s1 = parseInt(save.stageBy[1], 10) || 0, s2 = parseInt(save.stageBy[2], 10) || 0;
+    save.stage = Math.max(s1, s2);
+    save.cleared = !!(save.clearedBy[1] || save.clearedBy[2]);
+    if (!save.best || typeof save.best !== 'object') save.best = {};
+  }
   function loadSave() {
     var raw = window.ArcadeSave.read(KEY, null);
     if (raw && typeof raw === 'object') {
@@ -58,11 +70,13 @@
       var stageBy = (raw.stageBy && typeof raw.stageBy === 'object') ? raw.stageBy : {};
       var clearedBy = (raw.clearedBy && typeof raw.clearedBy === 'object') ? raw.clearedBy : {};
       /* 옛 저장(단계 구분 없음)은 마지막으로 고른 단계의 진행으로 옮긴다 */
-      if (!raw.stageBy && (parseInt(raw.stage, 10) || 0) > 0) stageBy[lvRaw] = parseInt(raw.stage, 10) || 0;
-      if (!raw.clearedBy && raw.cleared) clearedBy[lvRaw] = true;
+      var legacyStage = parseInt(raw.stage, 10) || 0;
+      var byMax = Math.max(parseInt(stageBy[1], 10) || 0, parseInt(stageBy[2], 10) || 0);
+      if (legacyStage > byMax) stageBy[lvRaw] = legacyStage;
+      if (raw.cleared && !clearedBy[1] && !clearedBy[2]) clearedBy[lvRaw] = true;
       save = {
         version: VER,
-        stage: parseInt(raw.stage, 10) || 0,
+        stage: legacyStage,
         cleared: !!raw.cleared,
         stageBy: stageBy,
         clearedBy: clearedBy,
@@ -75,10 +89,12 @@
         misses: raw.misses || {},
         updatedAt: raw.updatedAt || ''
       };
+      syncSummary();
     }
   }
   function writeSave() {
     save.version = VER;
+    syncSummary();
     save.updatedAt = window.ArcadeSave.nowIso();
     window.ArcadeSave.write(KEY, save);
   }
@@ -282,7 +298,7 @@
          카드가 state 'drag'인 채 남아 다시 집을 수 없었다(터치로는 그 주문을 끝낼 수 없음).
          레이저도 지금까지 밝힌 항을 지워 다음에 처음부터 그리게 한다. */
       if (R.pieces) R.pieces.forEach(function (q) {
-        if (q.state === 'drag') { q.state = 'bench'; q.x = q.hx; q.y = q.hy; }
+        if (q.state === 'drag') { q.state = (R.seatIdx >= 0 && q === R.pieces[R.seatIdx]) ? 'seated' : 'bench'; q.x = q.hx; q.y = q.hy; }
       });
       if (R.laser && R.groups && R.groups[R.laser.gi]) {
         var lg = R.groups[R.laser.gi];
@@ -463,7 +479,8 @@
     run = {
       mode: m, startAt: Date.now(), elapsedMs: 0,
       stageStats: {}, misses: {}, savedMisses: {}, attempts: 0, correct: 0,
-      firstTry: 0, total: 0, cleared: false
+      firstTry: 0, total: 0, cleared: false,
+      newRecord: false, recordDelta: 0, bestBase: {}
     };
     if (m === 'campaign') {
       startStage(stageIdx || 0);
@@ -480,6 +497,7 @@
         timeLeft: m === 'timeattack' ? 60 : 0, taGrace: m === 'timeattack' ? TA_GRACE : 0,
         boss: null, ovenHot: 0, roundLimit: 0, mult: m === 'challenge' ? 1.5 : 1
       };
+      run.newRecord = false; run.recordDelta = 0; run.bestBase = {};
       show('play');
       layout();
       startRound(0);
@@ -902,6 +920,8 @@
   function onDown(e) {
     if (screen !== 'play' || !R || R.done || paused) return;
     SFX.unlock();
+    /* 포인터가 캔버스 밖으로 나가도 놓기·취소를 받도록 캡처 — pointercancel은 판정 없이 취소만 한다 */
+    if (e.pointerId !== undefined) { try { el.cv.setPointerCapture(e.pointerId); } catch (err) {} }
     var p = canvasPoint(e), t;
 
     /* 답 카드 */
@@ -953,9 +973,23 @@
     }
 
     /* fuse */
-    if (R.phase !== 'manip') return;
+    if (R.phase !== 'manip' || R.trapHold) return;   /* 틀 함정의 700ms 복구 중에는 집지 않는다 */
     t = hitPiece(p.x, p.y);
     if (!t) { R.sel = null; return; }
+    /* 나눗셈 접시에 앉은 카드는 나뉘는 카드 — 끌지 않는다.
+       앉은 카드를 두드리면 나누는 카드를 기다리고, 나누는 카드를 먼저 골라 두었으면 바로 나눈다 */
+    if (t.state === 'seated') {
+      if (R.sel && R.sel !== t && R.sel.state === 'bench' && R.seatIdx >= 0) {
+        var pick = R.sel; R.sel = null;
+        doDiv(pick, t);
+      } else {
+        R.sel = t;
+        SFX.play('grab');
+        toast('접시에 앉은 카드예요 — 나누는 카드를 이 위로 끌어 놓아요');
+      }
+      e.preventDefault();
+      return;
+    }
     R.drag = { t: t, x: p.x, y: p.y, moved: 0, ox: t.x, oy: t.y };
     t.state = 'drag';
     SFX.play('grab');
@@ -995,6 +1029,7 @@
 
   function onUp(e) {
     if (!R) return;
+    if (e && e.pointerId !== undefined) { try { el.cv.releasePointerCapture(e.pointerId); } catch (err) {} }
     /* 시간 초과 등으로 라운드가 이미 닫혔으면 놓는 동작을 무시한다 */
     if (R.done) { R.drag = null; R.laser = null; R.beamA = 0; return; }
     var p = canvasPoint(e);
@@ -1025,7 +1060,7 @@
     var d = R.drag;
     R.drag = null;
     var t = d.t;
-    t.state = 'bench';
+    t.state = (R.seatIdx >= 0 && R.pieces[R.seatIdx] === t) ? 'seated' : 'bench';
     t.x = t.hx; t.y = t.hy;
 
     if (R.d.k === 'fuse') return fuseDrop(t, p, d);
@@ -1033,11 +1068,33 @@
     if (R.d.k === 'plate') return plateDrop(t, p, d);
   }
 
+  /* pointercancel — 손가락이 끊기거나 창 전환·스크롤로 포인터가 취소되면
+     합체·틀·답 판정을 하지 않고 잡고 있던 것만 제자리로 돌린다 */
+  function onCancel(e) {
+    if (e && e.pointerId !== undefined) { try { el.cv.releasePointerCapture(e.pointerId); } catch (err) {} }
+    if (!R) return;
+    if (R.drag) {
+      var t = R.drag.t;
+      R.drag = null;
+      if (t) {
+        t.state = (R.seatIdx >= 0 && R.pieces[R.seatIdx] === t) ? 'seated' : 'bench';
+        t.x = t.hx; t.y = t.hy;
+      }
+    }
+    if (R.laser) {
+      var g = R.groups && R.groups[R.laser.gi];
+      if (g && !g.done) g.terms.forEach(function (x) { x.lit = 0; });
+      R.laser = null; R.beamA = 0;
+    }
+    R.hoverLane = null;
+  }
+
   /* ------------------------------------------------------------------ fuse 판정 */
   function fuseDrop(t, p, d) {
     var rd = R.d;
-    /* 틀에 넣기 */
-    if (R.frameOn && inBox(p, R.frameBox) && t.state !== 'seated') {
+    var seated = (R.seatIdx >= 0) ? R.pieces[R.seatIdx] : null;
+    /* 틀에 넣기 — 접시에 앉은 카드(R.seatIdx)는 틀에 넣지 않는다 */
+    if (R.frameOn && inBox(p, R.frameBox) && R.pieces.indexOf(t) !== R.seatIdx) {
       if (rd.tool === 'pow') return doFrame(t);
       /* 곱셈 문제를 틀에 넣었다 — 지수가 곱해지는 함정 */
       t.state = 'bench';
@@ -1052,7 +1109,14 @@
       if (Math.abs(o.x - p.x) < (o.w + t.w) * 0.42 && Math.abs(o.y - p.y) < (o.h + t.h) * 0.6) { other = o; break; }
     }
     if (other) {
-      if (rd.tool === 'div') return doDiv(t, other);
+      if (rd.tool === 'div') {
+        /* 나뉘는 카드는 접시에 앉은 카드 — 끌고 온 카드를 나누는 카드로 나눠야 한다 */
+        if (other === seated) return doDiv(t, other);
+        if (t === seated) return doDiv(other, t);
+        SFX.play('bounce');
+        toast('나뉘는 카드는 접시에 앉아 있어요');
+        return;
+      }
       if (rd.tool === 'mul') return doMerge(t, other);
       /* 거듭제곱 문제에서 겹치면 아무 일도 아니다 — 틀로 안내 */
       SFX.play('bounce');
@@ -1066,7 +1130,6 @@
         var a = R.sel; R.sel = null;
         if (rd.tool === 'mul') { doMerge(a, t); return; }
         if (rd.tool === 'div') {
-          var seated = (R.seatIdx >= 0) ? R.pieces[R.seatIdx] : null;
           if (t === seated) { doDiv(a, t); return; }   /* 앉은 카드를 두드림 → 들고 있던 카드로 나눔 */
           if (a === seated) { doDiv(t, a); return; }
           doDiv(a, t); return;
@@ -1094,25 +1157,51 @@
     openAnswer();
   }
 
+  /* 거듭제곱 틀에 실제로 올린 카드의 밑·지수에 틀의 지수(R.frameN)를 곱한 결과 식.
+     'a^2'을 ^3 틀에 넣으면 a^6, 'x^4'를 ^1 틀에 넣으면 x^4, 'x'를 ^2 틀에 넣으면 x^2.
+     전에는 문항마다 박아 둔 rd.frameRes를 그대로 보여, 다른 카드를 넣으면 틀린 식을 알려 줬다. */
+  function frameResult(t) {
+    var s = String((t && t.label) || '').replace(/\s+/g, '');
+    var n = parseInt(R.frameN, 10);
+    if (!isFinite(n) || n < 1) n = 1;
+    var m = /^([−-]?[0-9]*)([a-zA-Z])?(?:\^([0-9]+))?$/.exec(s);
+    if (!m || !m[2]) return s;
+    var coef = m[1] || '', base = m[2], ex = m[3] ? parseInt(m[3], 10) : 1;
+    var out = '';
+    if (coef && coef !== '1' && /[0-9]/.test(coef)) {
+      var cv = parseFloat(coef.replace('−', '-'));
+      if (isFinite(cv)) out += String(Math.round(Math.pow(cv, n) * 1e6) / 1e6).replace(/-/g, '−');
+    }
+    var e2 = ex * n;
+    return out + base + (e2 > 1 ? '^' + e2 : '');
+  }
+
   function frameTrap(t) {
     var rd = R.d;
     t.state = 'gone'; t.goneT = 0;
     var base = String(t.label).replace(/[^a-zA-Z]/g, '').charAt(0) || 'a';
+    var res = frameResult(t);
     R.fused = { x: R.frameBox.x + R.frameBox.w / 2, y: R.G.benchY, base: base, coef: null, slot: true, alpha: 1, pop: 0 };
     SFX.play('frame');
-    fbCard(false, '거듭제곱 틀에 들어갔어요', '계산하면 ' + rd.frameRes + ' — 곱할 때는 접시에서 지수를 더해요.');
+    fbCard(false, '거듭제곱 틀에 들어갔어요', '계산하면 ' + res + ' — 곱할 때는 접시에서 지수를 더해요.');
     R.mistakes++;
     run.attempts++;
     run.misses[rd.frameCode] = (run.misses[rd.frameCode] || 0) + 1;
     S.combo = 0;
     if (S.fever > 0) { S.fever = 0; document.body.classList.remove('fever'); }
     S.shake = 1;
-    addText(R.frameBox.x + R.frameBox.w / 2, R.G.benchY - R.frameBox.h * 0.7, rd.frameRes, '#a3344a', 20);
+    addText(R.frameBox.x + R.frameBox.w / 2, R.G.benchY - R.frameBox.h * 0.7, res, '#a3344a', 20);
+    taPenalty();
+    /* 700ms 복구 동안에는 다른 카드를 집지 못하게 잠근다. 그 사이 답 단계로 넘어갔으면
+       (다른 카드를 합체해 openAnswer) 뒤늦은 복구가 그 화면을 건드리지 않게 phase를 확인한다 */
+    R.trapHold = true;
     hurt();
     later(700, function () {
-      if (!R || R.done) return;
+      if (!R) return;
+      R.trapHold = false;
+      if (R.done || R.phase !== 'manip') return;
       R.fused = null;
-      R.pieces.forEach(function (q) { q.state = (q === R.pieces[R.seatIdx] ? 'seated' : 'bench'); q.alpha = 1; q.x = q.hx; q.y = q.hy; });
+      R.pieces.forEach(function (q) { q.state = (R.seatIdx >= 0 && q === R.pieces[R.seatIdx]) ? 'seated' : 'bench'; q.alpha = 1; q.x = q.hx; q.y = q.hy; });
     });
   }
 
@@ -1348,6 +1437,15 @@
     badHit(rd.code, a.label);
   }
 
+  /* 타임어택 오답 감점 — 한 번에 30점, 점수는 0점 아래로 내려가지 않는다 */
+  function taPenalty() {
+    if (!S || S.mode !== 'timeattack' || S.score <= 0) return;
+    var d = Math.min(30, S.score);
+    S.score -= d;
+    if (R && R.G) addText(R.G.cx, R.G.benchY - R.G.cardH * 1.9, '−' + d, '#a3344a', 17);
+    syncHud();
+  }
+
   function badHit(code, label, customNote) {
     var ci = codeInfo(code);
     if (!run) return;
@@ -1360,6 +1458,7 @@
     SFX.play('wrong');
     fbCard(false, ci.label, customNote || ci.note);
     if (label) addText(R.G.cx, R.G.benchY - R.G.cardH * 1.4, String(label), '#a3344a', 18);
+    taPenalty();
     hurt();
     syncHud();
   }
@@ -2415,18 +2514,29 @@
 
   function writeBest(slot, score, grade, acc, force) {
     var b = save[slot] || {};
+    /* 신기록 판정 기준 — 이번 판을 시작할 때의 최고 점수(같은 판에서 스테이지마다
+       먼저 써 버려도 기준이 올라가지 않게 판마다 한 번만 붙잡는다). 동점은 신기록이 아니다 */
+    var prevBest = b.score || 0;
+    if (run) {
+      run.bestBase = run.bestBase || {};
+      if (run.bestBase[slot] === undefined) run.bestBase[slot] = prevBest;
+      prevBest = run.bestBase[slot];
+    }
     /* 0점으로 끝난 판은 기록으로 남기지 않는다 — 기록실에 점수는 '—'인데
        'C · 0%'가 붙어 기록이 있는 것처럼 보였다(타임어택 시간 초과 등). */
     /* force — 판을 마친 순간에는 같은 점수라도 판 전체 정답률·등급으로 덮어쓴다 */
-    if (score > 0 && (!b.score || score > b.score || (force && score >= b.score))) save[slot] = { score: score, grade: grade, accuracy: acc };
+    if (score > 0 && (!b.score || score > b.score || (force && score >= b.score))) {
+      save[slot] = { score: score, grade: grade, accuracy: acc };
+      if (run && score > prevBest) { run.newRecord = true; run.recordDelta = score - prevBest; }
+    }
     if (run) run.savedMisses = run.savedMisses || {};
     if (S && S.stageIdx >= 0) {
       save.stageBy = save.stageBy || {}; save.clearedBy = save.clearedBy || {};
       var nextSt = Math.max(savedStageFor(level), Math.min(stagesNow().length, S.stageIdx + 1));
-      save.stageBy[level] = nextSt;
+      save.stageBy[level] = Math.min(stagesNow().length, nextSt);
       if (S.stageIdx === stagesNow().length - 1) save.clearedBy[level] = true;
-      save.stage = nextSt;                         /* 옛 버전 호환용 요약값 */
-      save.cleared = !!save.clearedBy[level];
+      /* 최상위 stage·cleared 요약값은 writeSave의 syncSummary가 단계별 값의
+         최대·OR로 다시 계산한다 — 여기서 현재 단계 값으로 덮어쓰지 않는다 */
     }
     if (run) run.carry = S.score;
     if (run) Object.keys(run.misses).forEach(function (c) {
@@ -2511,7 +2621,7 @@
     el.report_cert.innerHTML =
       '<div class="cert">' +
         '<div class="cert-top"><span>MATH ARCADE · GRADE 2 · UNIT 2</span><span>' + esc('식의 계산 · ' + levelInfo().name) + '</span></div>' +
-        '<div class="cert-grade" data-grade="' + grade + '">' + grade + '</div>' +
+        '<div class="cert-grade" data-grade="' + esc(grade) + '">' + esc(grade) + '</div>' +
         '<div class="cert-score">' + S.score + '<span>점</span></div>' +
         '<div class="cert-rows">' +
           '<div><span>첫 시도 정답</span><b>' + Math.round(acc * 100) + '%</b></div>' +
@@ -2519,8 +2629,14 @@
           '<div><span>최대 콤보</span><b>' + S.maxCombo + '</b></div>' +
         '</div>' +
         '<div class="cert-foot">지수 합체 · 다항식 레시피 공방</div>' +
-        (best && best.score ? '<div class="cert-best">개인 최고 ' + best.score + '점</div>' : '') +
+        (best && best.score ? '<div class="cert-best">개인 최고 ' + esc(best.score) + '점</div>' : '') +
       '</div>';
+    /* 신기록 리본 — 이번 판이 이전 최고를 넘었을 때만 켠다(동점·첫 판 아님) */
+    if (el.record_ribbon) {
+      el.record_ribbon.classList.toggle('on', !!run.newRecord);
+      el.record_ribbon.textContent = (run.newRecord && run.recordDelta > 0)
+        ? '★ 신기록! 이전 최고보다 +' + run.recordDelta + '점' : '★ 신기록!';
+    }
     el.report_best.textContent = '기록은 이 기기에만 저장돼요. 점수는 나 자신의 최고 기록과만 비교해요.';
   }
 
@@ -2538,8 +2654,8 @@
     var html = '<div class="rec-head">모드별 개인 최고</div><div class="rec-grid">';
     rows.forEach(function (r) {
       var b = save[r.k] || {};
-      html += '<div class="rec-cell"><span>' + esc(r.n) + '</span><b>' + (b.score ? b.score + '점' : '—') + '</b><em>' +
-        (b.grade ? b.grade + ' · ' + Math.round((b.accuracy || 0) * 100) + '%' : '아직 기록 없음') + '</em></div>';
+      html += '<div class="rec-cell"><span>' + esc(r.n) + '</span><b>' + (b.score ? esc(b.score) + '점' : '—') + '</b><em>' +
+        (b.grade ? esc(b.grade) + ' · ' + Math.round((b.accuracy || 0) * 100) + '%' : '아직 기록 없음') + '</em></div>';
     });
     html += '</div><div class="rec-head">자주 걸린 함정</div>';
     if (top.length) {
@@ -2570,10 +2686,10 @@
   function paintTitleBest() {
     var b = save.best || {};
     var parts = [];
-    if (b.score) parts.push('수업 최고 <b>' + b.score + '점</b>' + (b.grade ? ' · ' + b.grade : ''));
-    if (save.timeattack && save.timeattack.score) parts.push('타임어택 <b>' + save.timeattack.score + '</b>');
-    if (save.endless && save.endless.score) parts.push('무한 <b>' + save.endless.score + '</b>');
-    if (save.challenge && save.challenge.score) parts.push('챌린지 <b>' + save.challenge.score + '</b>');
+    if (b.score) parts.push('수업 최고 <b>' + esc(b.score) + '점</b>' + (b.grade ? ' · ' + esc(b.grade) : ''));
+    if (save.timeattack && save.timeattack.score) parts.push('타임어택 <b>' + esc(save.timeattack.score) + '</b>');
+    if (save.endless && save.endless.score) parts.push('무한 <b>' + esc(save.endless.score) + '</b>');
+    if (save.challenge && save.challenge.score) parts.push('챌린지 <b>' + esc(save.challenge.score) + '</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요';
     var cs = savedStageFor(level), cc = savedClearedFor(level);
     el.btn_continue.textContent = cs > 0 && cs < stagesNow().length && !cc
@@ -2669,7 +2785,7 @@
       else openIntro(S.stageIdx + 1, true);
     };
     el.btn_clear_report.onclick = function () { endRun(); };
-    el.btn_clear_home.onclick = function () { show('title'); paintTitleBest(); };
+    el.btn_clear_home.onclick = function () { location.href = '../'; };
     el.btn_report_again.onclick = function () { newRun(mode, 0); };
     el.btn_report_stage.onclick = function () { show('title'); paintTitleBest(); };
     el.btn_report_home.onclick = function () { location.href = '../'; };
@@ -2677,7 +2793,10 @@
     el.cv.addEventListener('pointerdown', onDown);
     el.cv.addEventListener('pointermove', onMove);
     el.cv.addEventListener('pointerup', onUp);
-    el.cv.addEventListener('pointercancel', onUp);
+    el.cv.addEventListener('pointercancel', onCancel);
+    /* 캡처를 지원하지 않는 환경에서도 놓기·취소를 놓치지 않게 창에서 한 번 더 받는다(onUp·onCancel은 여러 번 불려도 안전) */
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
 
     document.addEventListener('keydown', function (e) {
       /* 모달(도움말·일시정지)이 떠 있으면 Tab은 그 창 안에서만 돈다 */
@@ -2729,6 +2848,7 @@
         if (!cCtrl) { e.preventDefault(); el.btn_clear_next.click(); return; }
       }
       if (screen !== 'play' || paused || !R || R.done) return;
+      if (R.trapHold) return;   /* 틀 함정 700ms 복구 중에는 조작을 받지 않는다 */
       var n = parseInt(e.key, 10);
       if (n >= 1 && n <= 3 && R.phase === 'answer') {
         var idx = n - 1;
@@ -2745,7 +2865,11 @@
         if (R.d.k === 'fuse') {
           if (R.d.tool === 'pow') doFrame(R.pieces[0]);
           else if (R.d.tool === 'mul') doMerge(R.pieces[0], R.pieces[1]);
-          else doDiv(R.pieces[1], R.pieces[0]);
+          else if (R.d.tool === 'div') {
+            var si = R.seatIdx >= 0 ? R.seatIdx : 0;
+            var ai = si === 0 ? 1 : 0;
+            doDiv(R.pieces[ai], R.pieces[si]);
+          }
         } else if (R.d.k === 'lane') {
           /* 고른 카드(없으면 첫 카드)를 제 줄에 넣는다 — 화살표로 고르고 Enter */
           var lp = (R.sel && (R.sel.state === 'bench' || R.sel.state === 'seated')) ? R.sel
@@ -2784,8 +2908,8 @@
         e.preventDefault();
       }
       if ((e.key === 't' || e.key === 'T') && R.d.k === 'fuse' && R.frameOn && R.phase === 'manip') {
-        var pk = R.sel && R.sel.state !== 'seated' ? R.sel : R.pieces[0];
-        if (R.d.tool === 'pow') doFrame(pk); else frameTrap(pk);
+        var pk = (R.sel && R.sel.state === 'bench') ? R.sel : R.pieces.filter(function (x) { return x.state === 'bench'; })[0];
+        if (pk) { if (R.d.tool === 'pow') doFrame(pk); else frameTrap(pk); }
         e.preventDefault();
       }
     });

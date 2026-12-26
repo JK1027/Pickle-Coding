@@ -634,6 +634,11 @@ sup{font-size:.68em;vertical-align:super;line-height:0;font-weight:inherit}
   }
 }
 
+/* 모바일 토스트 — 난이도 전환 안내처럼 긴 문구가 한 줄 nowrap으로 잘리지 않게 줄바꿈 */
+@media (max-width:560px){
+  .toast{white-space:normal;text-align:center;line-height:1.38;border-radius:18px !important;padding:8px 14px;width:max-content;max-width:86vw;overflow:visible;text-overflow:clip}
+}
+
 /* ==========================================================================
    짧은 세로 화면(360×640 등 ≤680 높이) 타이틀 — 75px 넘쳐 '챌린지·기록실' 카드와
    기록 지우기 링크가 화면 밖으로 밀리던 것을 아트·여백·글자를 줄여 한 화면에.

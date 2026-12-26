@@ -166,6 +166,7 @@
   .report-top{display:flex;justify-content:flex-end;align-items:center;margin-bottom:10px;gap:10px;flex-wrap:wrap}
   .record-ribbon{display:none;align-items:center;gap:6px;font-size:11.5px;font-weight:800;color:#3a2500;
     background:linear-gradient(120deg,#ffe681,#ffc53d);border-radius:999px;padding:5px 12px;animation:pop .5s both;box-shadow:0 3px 0 #d99a00}
+  .record-ribbon.on{display:inline-flex}
   .report-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
 
   /* ------------------------------------------------------------ cert card */
@@ -203,7 +204,7 @@
   /* ---------------------------------------------------------------- help */
   .help{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(20,40,60,.35);backdrop-filter:blur(4px)}
   .help.on{display:flex}
-  .help-card{width:100%;max-width:470px;max-height:86dvh;overflow:auto;background:#fff;border:1.5px solid var(--pk-line);border-radius:24px;padding:20px;box-shadow:0 20px 44px rgba(31,71,110,.24)}
+  .help-card{width:100%;max-width:470px;max-height:86dvh;overflow:auto;overscroll-behavior:contain;background:#fff;border:1.5px solid var(--pk-line);border-radius:24px;padding:20px;box-shadow:0 20px 44px rgba(31,71,110,.24)}
   .help-card h3{margin:0 0 4px;font-size:18px;color:var(--pk-ink)}
   .help-card .sub{margin:0 0 14px;font-size:12px;color:var(--pk-dim)}
   .help-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--pk-line);font-size:12.5px}
@@ -289,6 +290,8 @@
     .feed b{font-size:11px}
     .feed span{font-size:9.5px}
     .prompt{font-size:11.5px;height:17px;line-height:17px}
+    /* 긴 난이도 전환 안내가 한 줄 nowrap으로 잘리지 않게 줄바꿈 */
+    .toast{white-space:normal;text-align:center;line-height:1.38;border-radius:18px;padding:8px 14px;width:max-content;max-width:86vw}
   }
   @media (max-width:380px){
     .hud .icon-btn{width:28px;height:28px}
@@ -302,7 +305,7 @@
     .screen,.feed,.clear-badge,.combo-pop,.cert{animation:none!important}
   }
 </style>
-<link rel="stylesheet" href="./park.css?v=5">
+<link rel="stylesheet" href="./park.css?v=6">
 <script>window.__errs=[];window.addEventListener('error',function(e){window.__errs.push(String(e.message)+' @'+(e.filename||'')+':'+e.lineno);});</script>
 </head>
 <body>
@@ -340,7 +343,7 @@
           <button class="btn xl" id="btn-continue" type="button">이어하기</button>
         </div>
         <div class="t-modes">
-          <button class="mode-card" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>60초 동안 주문 폭주 · 점수 등급</span></button>
+          <button class="mode-card" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>60초 주문 폭주 · 오답 −30점 · 점수 등급</span></button>
           <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 모드</b><span>하트 3 · 30초마다 주문이 빨라져요</span></button>
           <button class="mode-card" id="btn-challenge" type="button"><b>★ 챌린지</b><span id="challenge-meta">하트 1 · 문제당 20초 · 점수 ×1.5</span></button>
           <button class="mode-card" id="btn-records" type="button"><b>📋 기록실</b><span>모드별 최고 점수 · 자주 걸린 함정</span></button>
@@ -434,7 +437,7 @@
             <div class="pk-key"><kbd>끌기</kbd><span>카드 겹치기</span></div>
             <div class="pk-key"><kbd>탭</kbd><span>답 카드 고르기</span></div>
             <div class="pk-key"><kbd>1 2 3</kbd><span>답 카드</span></div>
-            <div class="pk-key"><kbd>Enter</kbd><span>틀에 넣기</span></div>
+            <div class="pk-key"><kbd>Enter</kbd><span>한 번에 실행</span></div>
             <div class="pk-key"><kbd>M</kbd><span>소리</span></div>
             <div class="pk-key"><kbd>Esc</kbd><span>일시정지</span></div>
           </div>
@@ -539,7 +542,7 @@
     <div class="help-row"><span>일시정지</span><kbd>✕ / Esc</kbd></div>
     <p class="help-note"><b>a²×a³</b>은 a를 2번 곱한 것과 3번 곱한 것 — 합쳐서 <b>a⁵</b>예요. 지수를 곱하는 것은 <b>(a²)³</b>처럼 틀에 넣을 때예요.<br>
       <b>a⁶÷a²</b>은 지수를 빼서 <b>a⁴</b>. <b>2(x+3)</b>은 2를 <b>모든 항</b>에 곱해 <b>2x+6</b>. 괄호 앞이 −면 안쪽 부호가 모두 바뀌어요.<br>
-      <b>3연속 정답이면 피버</b>(점수 2배).<br>
+      <b>3연속 정답이면 피버</b>(점수 2배). <b>60초 타임어택</b>은 틀릴 때마다 −30점(0점 아래로는 내려가지 않아요).<br>
       <b>1단계(쉬움)</b>는 개념 확인 문항에 시간이 넉넉하고, <b>2단계(도전)</b>는 기존 문항 그대로예요. 단계는 타이틀에서 바꿉니다.</p>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
   </div>
@@ -550,9 +553,9 @@
 
 <script src="../../js/save.js?v=4"></script>
 <script src="../../js/report.js?v=29"></script>
-<script src="./js/data.js?v=7"></script>
+<script src="./js/data.js?v=8"></script>
 <script src="./js/art.js?v=2"></script>
-<script src="./js/audio.js?v=3"></script>
-<script src="./js/engine.js?v=13"></script>
+<script src="./js/audio.js?v=4"></script>
+<script src="./js/engine.js?v=14"></script>
 </body>
 </html>

@@ -44,13 +44,13 @@
     tip: '<b>a<sup>2</sup> × a<sup>3</sup></b>은 a를 2번 곱한 것과 3번 곱한 것 — 합쳐서 <b>a<sup>5</sup></b>. 오른쪽 <b>거듭제곱 틀</b>에 넣으면 지수가 곱해져요(그건 (a<sup>2</sup>)<sup>3</sup>일 때).',
     rounds: [
       { k: 'fuse', ex: 'a^2 × a^3', ask: '두 카드를 합체 접시에 겹쳐요', tool: 'mul',
-        pieces: ['a^2', 'a^3'], frame: 3, frameRes: 'a^6', frameCode: 'pow-add-mult',
+        pieces: ['a^2', 'a^3'], frame: 3, frameCode: 'pow-add-mult',
         out: 'a^5', tickets: ['5', '6', '8'], ok: '5', code: 'pow-add-mult' },
       { k: 'fuse', ex: 'x^4 × x', ask: '두 카드를 합체 접시에 겹쳐요', tool: 'mul',
-        pieces: ['x^4', 'x'], frame: 1, frameRes: 'x^4', frameCode: 'invisible-exponent',
+        pieces: ['x^4', 'x'], frame: 1, frameCode: 'pow-add-mult',
         out: 'x^5', tickets: ['5', '4', '8'], ok: '5', code: 'invisible-exponent' },
       { k: 'fuse', ex: 'x^3 × x^4', ask: '두 카드를 합체 접시에 겹쳐요', tool: 'mul',
-        pieces: ['x^3', 'x^4'], frame: 4, frameRes: 'x^12', frameCode: 'pow-add-mult',
+        pieces: ['x^3', 'x^4'], frame: 4, frameCode: 'pow-add-mult',
         out: 'x^7', tickets: ['7', '12', '8'], ok: '7', code: 'pow-add-mult' }
     ]
   };
@@ -159,13 +159,13 @@
     /* ① 지수 곱셈 — 같은 밑, 지수끼리 더하기만 */
     s1: { rounds: [
       { k: 'fuse', ex: 'a^2 × a^3', ask: '두 카드를 합체 접시에 겹쳐요', tool: 'mul',
-        pieces: ['a^2', 'a^3'], frame: 3, frameRes: 'a^6', frameCode: 'pow-add-mult',
+        pieces: ['a^2', 'a^3'], frame: 3, frameCode: 'pow-add-mult',
         out: 'a^5', tickets: ['5', '6', '8'], ok: '5', code: 'pow-add-mult' },
       { k: 'fuse', ex: 'x^2 × x^2', ask: '같은 카드 두 장도 지수를 더해요', tool: 'mul',
-        pieces: ['x^2', 'x^2'], frame: 3, frameRes: 'x^6', frameCode: 'pow-add-mult',
+        pieces: ['x^2', 'x^2'], frame: 3, frameCode: 'pow-add-mult',
         out: 'x^4', tickets: ['4', '6', '8'], ok: '4', code: 'pow-add-mult' },
       { k: 'fuse', ex: 'y^4 × y', ask: '문자 하나는 지수 1이에요', tool: 'mul',
-        pieces: ['y^4', 'y'], frame: 2, frameRes: 'y^8', frameCode: 'invisible-exponent',
+        pieces: ['y^4', 'y'], frame: 2, frameCode: 'pow-add-mult',
         out: 'y^5', tickets: ['5', '4', '8'], ok: '5', code: 'invisible-exponent' }
     ] },
 

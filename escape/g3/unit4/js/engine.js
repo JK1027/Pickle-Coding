@@ -53,6 +53,18 @@
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
+  /* 입력 방식 추적 — 마지막 조작이 키보드였는지(kbMode)와 손가락만 있는 기기인지(touchPrimary).
+     손가락으로 장치를 열거나 틀렸을 때 글자 입력칸에 초점이 저절로 잡혀 가상 키보드가
+     올라오지 않게 하고, 키보드로 푼 단계가 넘어갈 때 초점을 이어 주는 데만 쓴다. */
+  let kbMode = false;
+  const touchPrimary = () => !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  document.addEventListener("keydown", (e) => {
+    const k = String(e.key || "");
+    if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
+  }, true);
+  document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+  const isTextEntry = (el) => !!el && el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|hidden)$/i.test(el.type || "text");
+
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true;
   let saveBlocked = false;   /* 진행 기록을 지운 직후 — 새로고침(pagehide)이 옛 상태를 다시 쓰지 않는다 */
@@ -160,6 +172,19 @@
       }
     } else {
       focusable = m.querySelector("input, button:not(.close-x):not([disabled])");
+    }
+    /* 손가락 입력 기기에서는 모달을 열자마자 글자 입력칸에 초점을 잡지 않는다 — 가상 키보드가
+       올라와 문제 지문을 가리키지 않게. 키보드로 조작 중이거나 마우스 기기일 때만 입력칸으로 보낸다 */
+    if (touchPrimary() && !kbMode && isTextEntry(focusable)) {
+      const visible = (b) => b && !b.hidden && b.getClientRects().length > 0;
+      const alt = [m.querySelector(".btn-primary:not([disabled])")]
+        .concat([...m.querySelectorAll("button:not(.close-x):not([disabled])")])
+        .find(visible);
+      if (alt) focusable = alt;
+      else if (card) {
+        if (!card.hasAttribute("tabindex")) card.setAttribute("tabindex", "-1");
+        focusable = card;
+      }
     }
     m._tryFocus = null;
     focusModalEl(focusable, m);
@@ -1531,6 +1556,8 @@
   }
   function focusFieldInput(inp) {
     if (!inp || inp.disabled) return;
+    /* 손가락으로 풀던 사람에게 가상 키보드를 저절로 띄우지 않는다 — 키보드로 친 뒤(Enter)에는 그대로 복귀 */
+    if (touchPrimary() && !kbMode && isTextEntry(inp)) return;
     try { inp.focus({ preventScroll: true }); inp.select(); }
     catch (e) { try { inp.focus(); } catch (e2) {} }
   }
@@ -2807,6 +2834,24 @@
       }[step.type];
       if (!fn) { stepWrap.innerHTML = "<p>이 검산은 아직 준비되지 않았습니다.</p>"; return; }
       fn(step);
+      if (kbMode) focusStepStart(step);
+    }
+
+    /* 새 단계에서 키보드 초점을 받을 자리 — 앞 단계 버튼이 사라지며 초점이 body로 튀지 않게 */
+    function focusStepStart(step) {
+      const sel = {
+        choice: ".opt-list .opt",
+        mirror: ".mg-wipe",
+        fields: "input[data-key]",
+        compose: "input[data-key]",
+        foldAxis: ".fg-ctl .si-btn:not([disabled])",
+        dial: ".dg-key",
+        roots: ".roots-gadget input",
+        count: ".count-gadget input",
+      }[step.type] || "";
+      const el = (sel && stepWrap.querySelector(sel)) || stepWrap.querySelector("input:not([disabled]), button:not([disabled])");
+      if (!el || el.disabled) return;
+      try { el.focus({ preventScroll: true }); } catch (e) {}
     }
 
     /* ── 선택 ── */

@@ -98,9 +98,15 @@
      예전에는 stageLv: [1,2] · clearedLv: "yes" 같은 값이 그대로 통과해 '0/5(완주)'처럼
      기록이 있는 척하거나, grade 문자열이 innerHTML 로 들어갔다. */
   function isPlain(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }
+  /* 숫자·숫자 문자열만 읽는다 — Number([5])=5 · Number(true)=1 처럼 배열·불리언이 숫자로 새던 것 차단 */
+  function toNum(v) {
+    if (typeof v === 'number') return isFinite(v) ? v : null;
+    if (typeof v === 'string' && v.trim() !== '') { var n = Number(v); return isFinite(n) ? n : null; }
+    return null;
+  }
   function cleanNum(v, min, max) {
-    if (v === null || v === undefined || v === '' || typeof v === 'boolean') return null;
-    var n = Number(v);
+    var n = toNum(v);
+    if (n === null) return null;
     if (!isFinite(n)) return null;
     if (min !== undefined && n < min) n = min;
     if (max !== undefined && n > max) n = max;
@@ -144,18 +150,25 @@
     if (isPlain(raw)) {
       save.tier = raw.tier === 2 ? 2 : 1;
       save.tierPicked = raw.tierPicked === true;
-      save.plays = Math.max(0, parseInt(raw.plays, 10) || 0);
+      var rawPlays = toNum(raw.plays);
+      save.plays = rawPlays === null ? 0 : Math.max(0, Math.floor(rawPlays));
+      var stLen = D.stages.length;
       if (isPlain(raw.stageLv)) {
         ['1', '2'].forEach(function (k) {
-          save.stageLv[k] = Math.max(0, Math.min(D.stages.length, parseInt(raw.stageLv[k], 10) || 0));
+          var sv = toNum(raw.stageLv[k]);
+          save.stageLv[k] = sv === null ? 0 : Math.max(0, Math.min(stLen, Math.floor(sv)));
           save.clearedLv[k] = isPlain(raw.clearedLv) && raw.clearedLv[k] === true;
+          /* 완주했는데 진행도가 덜 찬 손상 저장은 '진행 2/5 (완주)'처럼 어긋나 보이지 않게 5/5로 맞춘다 */
+          if (save.clearedLv[k] && save.stageLv[k] < stLen) save.stageLv[k] = stLen;
           save.bestLv[k] = isPlain(raw.bestLv) ? cleanBest(raw.bestLv[k]) : {};
           save.stageBestLv[k] = isPlain(raw.stageBestLv) ? cleanStageBest(raw.stageBestLv[k]) : {};
         });
       } else {
         var k0 = save.tier === 2 ? '2' : '1';
-        save.stageLv[k0] = Math.max(0, Math.min(D.stages.length, parseInt(raw.stage, 10) || 0));
+        var sv0 = toNum(raw.stage);
+        save.stageLv[k0] = sv0 === null ? 0 : Math.max(0, Math.min(stLen, Math.floor(sv0)));
         save.clearedLv[k0] = raw.cleared === true;
+        if (save.clearedLv[k0] && save.stageLv[k0] < stLen) save.stageLv[k0] = stLen;
         save.bestLv[k0] = cleanBest(raw.best);
         save.stageBestLv[k0] = cleanStageBest(raw.stageBest);
       }
@@ -164,10 +177,11 @@
       save.challenge = cleanMode(raw.challenge);
       save.misses = {};
       if (isPlain(raw.misses)) Object.keys(raw.misses).forEach(function (k) {
-        var c = parseInt(raw.misses[k], 10);
+        var c = toNum(raw.misses[k]);
+        c = c === null ? NaN : Math.floor(c);
         if (isFinite(c) && c > 0) save.misses[k] = Math.min(c, 1e6);
       });
-      save.updatedAt = typeof raw.updatedAt === 'string' ? raw.updatedAt.slice(0, 40) : '';
+      save.updatedAt = (typeof raw.updatedAt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(raw.updatedAt)) ? raw.updatedAt.slice(0, 40) : '';
     }
     /* 기본은 1단계(쉬움) — 타이틀에서 2단계를 직접 고른 기록(tierPicked)이 있을 때만 2단계로 기억한다. */
     tier = (save.tierPicked && save.tier === 2) ? 2 : 1;
@@ -646,6 +660,7 @@
   }
 
   function beginTask(task) {
+    cancelDrag();          /* 지난 문항에서 잡고 있던 조각(pointercancel 없이 문항이 넘어간 경우)을 제자리로 돌린다 */
     S.task = task;
     taskAt = now();
     S.phase = 'run';
@@ -860,6 +875,7 @@
 
   function rebuildGeo() {
     if (!S || !S.task) return;
+    cancelDrag();          /* 리사이즈로 조각을 새로 만들기 전에 잡고 있던 드래그를 놓는다 — 옛 조각 참조가 새 판을 건드리지 않게 */
     var old = S.st;
     var keep = {
       wrongs: S.sub ? S.sub.wrongs : 0, phase: S.phase, left: S.leftMs, lim: S.limitMs,
@@ -1579,8 +1595,14 @@
     return null;
   }
 
+  /* 화면 전환·새 문항 직후 0.45초는 탭을 받지 않는다 — 클리어 화면의 '다음 스테이지 →'를
+     두 번 찍으면 같은 자리가 다음 스테이지 첫 괄호 조각(오답)을 눌러 버리던 것 차단.
+     문항 안에서 이어지는 조각 탭은 taskAt 기준이라 영향이 없다. */
+  function inputLocked() { return now() - Math.max(taskAt, navAt) < 450; }
+
   function pointerDown(p) {
     if (screen !== 'play' || !S || S.paused || S.phase !== 'run' || !S.st) return;
+    if (inputLocked()) return;
     /* 이미 다른 포인터가 조각을 끌고 있으면 새 pointerdown을 무시한다 —
        예전에는 두 번째 손가락이 첫 조각을 state 'drag'에 갇히게 해 판정이 영영 멈췄다 */
     if (P.drag) return;
@@ -1630,6 +1652,7 @@
 
   function pointerMove(p) {
     if (!P.drag || !S || !S.st || S.paused) return;
+    if (S.phase !== 'run' || S.st.pieces.indexOf(P.drag) < 0) { cancelDrag(); return; }
     P.drag.x = p.x - P.drag.dx;
     P.drag.y = p.y - P.drag.dy;
     P.drag.moved += Math.abs(p.x - P.downX) + Math.abs(p.y - P.downY);
@@ -1638,6 +1661,7 @@
 
   function pointerUp(p) {
     if (!P.drag || !S || !S.st || S.paused) { P.drag = null; return; }
+    if (S.phase !== 'run' || S.st.pieces.indexOf(P.drag) < 0) { cancelDrag(); return; }
     var st = S.st, piece = P.drag;
     P.drag = null;
     piece.state = 'grid';
@@ -2389,7 +2413,7 @@
     Array.prototype.forEach.call(el.chips.querySelectorAll('.chip'), function (btn) {
       btn.addEventListener('click', function () {
         var d = defs[parseInt(btn.dataset.i, 10)];
-        if (d && d.act) { SFX.play('click'); d.act(); }
+        if (d && d.act && !inputLocked()) { SFX.play('click'); d.act(); }
       });
     });
   }
@@ -2445,7 +2469,7 @@
           ' · 2단계 ' + (save.stageLv['2'] || 0) + '/' + stageList().length + (save.clearedLv['2'] ? '(완주)' : '') + '</p></div>' +
         '<div class="rec-card"><h4>60초 타임어택</h4><div class="big"><b>' + (ta.score || 0) + '</b><span>점</span>' +
           (ta.grade ? '<span class="grade">' + esc(ta.grade) + '</span>' : '') + '</div>' +
-          '<p>정답률 ' + (ta.accuracy ? Math.round(ta.accuracy * 100) + '%' : '—') +
+          '<p>정답률 ' + ((ta.accuracy && ta.solved) ? Math.round(ta.accuracy * 100) + '%' : '—') +
           (ta.solved ? ' · ' + ta.solved + '문항' : '') + '</p></div>' +
         '<div class="rec-card"><h4>무한 성형</h4><div class="big"><b>' + (en.score || 0) + '</b><span>점</span>' +
           (en.grade ? '<span class="grade">' + esc(en.grade) + '</span>' : '') + '</div>' +
@@ -2650,6 +2674,9 @@
     });
     el.btn_intro_back.addEventListener('click', function () { SFX.play('click'); paintTitle(); show('title'); });
     el.btn_intro_go.addEventListener('click', function () {
+      /* 타이틀의 '공방 시작'을 두 번 찍으면 412×915에서 같은 자리가 '성형 시작' 버튼과 겹쳐
+         인트로를 건너뛰던 것 — 화면이 막 바뀐 직후의 클릭은 받지 않는다(키보드 Enter와 같은 기준) */
+      if (now() - navAt < 350) return;
       var idx = parseInt(el.btn_intro_go.dataset.idx, 10) || 0;
       SFX.unlock(); SFX.play('click');
       newRun('campaign', idx);
@@ -2712,6 +2739,9 @@
        끌고 있던 조각을 빼앗거나 좌표를 흔들지 않게 pointerId를 추적). */
     var down = false, downPid = null;
     el.cv.addEventListener('pointerdown', function (e) {
+      /* 우클릭(button 2)·휠클릭(button 1)은 게임 입력이 아니다 — 오른쪽 버튼으로 카드·크레인 보기를
+         눌러도 오답으로 판정되던 것 차단. 터치·펜·마우스 왼쪽(button 0)만 받는다. */
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       e.preventDefault();
       if (down && downPid !== null && e.pointerId !== downPid) return;
       down = true; downPid = e.pointerId;

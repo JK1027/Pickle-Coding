@@ -1462,6 +1462,16 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .title-foot { padding: 8px 16px; }
 }
 
+/* 이어하기가 함께 서는 3버튼 타이틀(has-continue) — 1280×800에서 제목 안쪽이 3px 넘쳐
+   스크롤이 생기던 것. 머리말·카드 여백을 조금만 줄여 한 화면에 딱 맞춘다. */
+@media (min-width: 721px) and (min-height: 781px) {
+  #screen-title.has-continue .title-inner { padding-top: clamp(12px, 2.6vw, 34px); padding-bottom: 46px; }
+  #screen-title.has-continue .game-title { margin-top: 8px; }
+  #screen-title.has-continue .title-sub { margin-bottom: 14px; }
+  #screen-title.has-continue .title-card { padding-top: 16px; padding-bottom: 14px; }
+  #screen-title.has-continue .title-hint { margin-top: 10px; }
+}
+
 /* ═══════════════════════ 검산 장치 — 수직선 · 저울 · 뒤집힘 판 ═══════════════════════ */
 .puzzle-body { position: relative; }
 .gadget-steps { display: flex; flex-direction: column; gap: 12px; }

@@ -122,6 +122,18 @@
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
+  /* 입력 방식 추적 — 마지막 조작이 키보드였는지(kbMode)와 손가락만 있는 기기인지(touchPrimary).
+     손가락으로 퍼즐을 열거나 틀렸을 때 글자 입력칸에 초점이 저절로 잡혀 가상 키보드가
+     올라오지 않게, 초점을 옮기는 규칙에서 이 둘을 함께 본다. */
+  let kbMode = false;
+  const touchPrimary = () => !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  document.addEventListener("keydown", (e) => {
+    const k = String(e.key || "");
+    if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
+  }, true);
+  document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+  const isTextEntry = (el) => !!el && el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|hidden)$/i.test(el.type || "text");
+
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true;
   let saveBlocked = false;   /* 진행 기록을 지운 직후 — 새로고침(pagehide)이 옛 상태를 다시 쓰지 않는다 */
@@ -203,6 +215,9 @@
     else if (focusOverride && focusOverride.focus) focusable = focusOverride;
     else if (m.id === "puzzleModal") {
       focusable = m.querySelector("input:not([disabled])");
+      /* 손가락 기기에서 퍼즐을 열 때 글자 입력칸에 초점을 두면 가상 키보드가 저절로 올라와
+         문제 지문을 가린다 — 키보드로 조작 중일 때만 입력칸, 아니면 시트 카드에만 초점 */
+      if (focusable && touchPrimary() && !kbMode) focusable = null;
       if (!focusable) {
         focusable = card;
         if (card && !card.hasAttribute("tabindex")) card.setAttribute("tabindex", "-1");
@@ -536,13 +551,17 @@
       const hasProgress = Object.keys(p.solved).length > 0 || p.room > 0 || Object.keys(p.found).length > 0;
       if (hasProgress && !stageComplete(n)) { target = { stage: n, p }; break; }
     }
+    const titleEl = $("screen-title");
     if (!target) {
       btn.hidden = true; note.hidden = true;
+      if (titleEl) titleEl.classList.remove("has-continue");
       return;
     }
     const sd = stageData(target.stage);
     const room = sd.rooms[Math.min(target.p.room || 0, sd.rooms.length - 1)];
     btn.hidden = false; note.hidden = false;
+    /* 이어하기가 함께 서는 3버튼 타이틀은 CSS가 여백을 조금 줄여 한 화면에 맞춘다 */
+    if (titleEl) titleEl.classList.add("has-continue");
     btn.textContent = `이어하기 · ${DIFF_LABEL[target.stage]} ${room ? room.name : ""}`;
     note.textContent = `${state.name || "기록자"} · ${target.stage === 1 ? "자물쇠" : "기록"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
   }
@@ -1535,6 +1554,9 @@
     if (!host) return null;
     const inp = host.querySelector(`input[data-key="${f.key}"]`);
     if (!inp || inp.disabled) return null;
+    /* 손가락으로 조작 중에는 글자 입력칸으로 초점을 돌리지 않는다 — 가상 키보드가 다시 올라와
+       지문·버튼을 가린다. 키보드로 조작할 때만 틀린 칸으로 커서를 돌려준다 */
+    if (isTextEntry(inp) && touchPrimary() && !kbMode) return null;
     try { inp.focus({ preventScroll: true }); inp.select(); }
     catch (e) { try { inp.focus(); } catch (e2) {} }
     return inp;
@@ -2581,6 +2603,22 @@
 
     const memo = memoFor(room);
     let idx = Math.min(memo.step || 0, Math.max(0, steps.length - 1));
+    let stepShown = false;
+    /* 다음 단계로 넘어갈 때 키보드로 조작 중이었으면 새 단계의 첫 조작 칸으로 초점을 넘긴다 —
+       단추가 비활성이 되며 초점이 본문(body)으로 튀어 Tab이 닫기 X로 가고, 이어서 타이핑해도
+       칸에 들어가지 않던 것. 마우스·터치 조작 때는 건드리지 않는다. */
+    function focusStepEntry() {
+      if (!kbMode || !$("puzzleModal").classList.contains("open")) return;
+      const ae = document.activeElement;
+      if (ae && ae !== document.body && stepWrap.contains(ae)) return;
+      const el = stepWrap.querySelector("input[data-key]:not([disabled])")
+        || stepWrap.querySelector("input:not([type=hidden]):not([disabled])")
+        || stepWrap.querySelector(".opt:not([disabled])")
+        || stepWrap.querySelector("button:not([disabled])");
+      if (!el) return;
+      try { el.focus({ preventScroll: true }); if (el.select) el.select(); }
+      catch (e) { try { el.focus(); } catch (e2) {} }
+    }
     function markStep(i, ok) {
       const d = bar.querySelector(`.step-dot[data-i="${i}"]`);
       if (d) { d.classList.remove("now"); d.classList.add(ok ? "ok" : "now"); }
@@ -2638,6 +2676,8 @@
       }[step.type];
       if (!fn) { stepWrap.innerHTML = "<p>이 검산은 아직 준비되지 않았습니다.</p>"; return; }
       fn(step);
+      if (stepShown && kbMode) setTimeout(focusStepEntry, 30);
+      stepShown = true;
     }
 
     /* ── 선택 ── */
@@ -3667,10 +3707,22 @@
         Sound.sfx.click();
         setC(c + Number(t.dataset.c));
       });
+      /* 입력칸에는 지금 값이 미리 적혀 있다 — 눌러서 잡으면 내용을 골라 둬 숫자를 치면 이어 붙지(9→19) 않게.
+         focus에서만 select하면 클릭 뒤 커서 놓기가 골라 둔 것을 풀어 버려, 누를 때의 기본 커서 놓기를 막고
+         직접 초점과 선택을 잡는다 (초점이 가면 휴대폰 키보드는 그대로 올라온다) */
+      cInput.addEventListener("focus", () => { try { cInput.select(); } catch (e) {} });
+      cInput.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        try { cInput.focus(); cInput.select(); } catch (err) {}
+      });
       cInput.addEventListener("input", () => { cInput.value = cInput.value.replace(/[^0-9]/g, ""); });
       cInput.addEventListener("change", () => { if (cInput.value !== "") setC(Number(cInput.value)); });
       cInput.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") { e.preventDefault(); if (cInput.value !== "") { setC(Number(cInput.value)); cInput.blur(); } }
+        if (e.key === "Enter") {
+          e.preventDefault();
+          /* Enter 한 번으로 값 반영과 '저울 확인' 제출까지 — 그냥 blur되면 초점이 본문으로 떨어졌다 */
+          if (cInput.value !== "" && !btn.disabled) { setC(Number(cInput.value)); btn.click(); }
+        }
       });
       btn.addEventListener("click", () => {
         if (c === step.c && c * c === sum) {
@@ -4233,6 +4285,9 @@
             const first = list[0], last = list[list.length - 1];
             const cur = document.activeElement;
             if (!open.contains(cur)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
+            /* 터치 기기에서 장치 시트를 열면 초점이 시트 카드(tabindex=-1)에 있다 —
+               이때 Shift+Tab이 뒤 화면(대화 다시 보기 버튼 등)으로 샜다. 카드 등 목록 밖이면 안쪽 끝으로 돌린다 */
+            if (list.indexOf(cur) === -1) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
             if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
             else if (e.shiftKey && cur === first) { e.preventDefault(); last.focus(); }
           }

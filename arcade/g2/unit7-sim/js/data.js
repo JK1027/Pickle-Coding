@@ -60,7 +60,7 @@
     },
     'pyth-add': {
       label: '두 변의 제곱의 합을 못 구함',
-      note: '두 변을 각각 제곱해 더한 뒤 제곱근을 찾아요. 9+16=25 → 5.',
+      note: '두 변을 각각 제곱해 더하면 9+16=25, 제곱해서 25가 되는 수는 5예요.',
       line: '오늘은 <b>a²+b²=c²</b>를 수 하나로만 확인해 주세요.'
     },
     'pyth-sub': {
@@ -173,7 +173,7 @@
           q: '두 변의 비가 같고 끼인각이 같은 두 삼각형',
           steps: [{
             type: 'judge', ask: '두 변의 비가 같고 그 사이 각이 같아요 — 닮음일까요?',
-            cond: 'sas', sides: [[3, 4, 5], [6, 8, 10]], angle: 50,
+            cond: 'sas', sides: [[3, 4], [6, 8]], angle: 50,
             cards: [C('닮음 — SAS', null, '닮음 — SAS (두 변+끼인각)'),
               C('닮음 — SSS', 'similar-condition', '닮음 — SSS (세 변의 비)'),
               C('닮음이 아님', 'similar-condition', '닮음이 아님')],
@@ -186,7 +186,7 @@
           q: '두 각이 같은 두 삼각형',
           steps: [{
             type: 'judge', ask: '두 각이 50°·60°로 같아요 — 닮음일까요?',
-            cond: 'aa', sides: [[3, 4, 5], [6, 8, 10]], angles: [50, 60],
+            cond: 'aa', angles: [50, 60],
             cards: [C('닮음 — AA', null, '닮음 — AA (두 각)'),
               C('닮음 — SAS', 'similar-condition', '닮음 — SAS (두 변+끼인각)'),
               C('닮음이 아님', 'similar-condition', '닮음이 아님')],
@@ -236,8 +236,8 @@
             mode: 'area-rev', ratio: '25:36', m: 1.2,
             cards: [C('5 : 6', null, '5 : 6'), C('25 : 36', 'area-ratio-linear', '25 : 36'), C('6 : 5', 'area-ratio-linear', '6 : 5')],
             code: 'area-ratio-linear',
-            note: '넓이비의 제곱근이 닮음비예요. √25 : √36 = 5 : 6.',
-            steps: '√25 : √36 = 5 : 6  →  닮음비 5:6'
+            note: '넓이비 25:36 — 5²=25, 6²=36이니 닮음비는 5 : 6이에요.',
+            steps: '25 = 5², 36 = 6²  →  닮음비 5 : 6'
           }]
         }
       ]
@@ -292,7 +292,7 @@
             sides: [12, null, 13],
             cards: [C(5, null, '5'), C(1, 'pyth-sub', '1'), C(7, 'pyth-sub', '7')],
             code: 'pyth-sub',
-            note: '169−144=25, 제곱근은 5예요.',
+            note: '169−144=25, 제곱해서 25가 되는 수는 5예요.',
             steps: '13² − 12² = 169 − 144 = 25  →  다른 변 5'
           }]
         },
@@ -446,7 +446,7 @@
           q: '두 변의 비가 같고 끼인각이 같은 두 삼각형',
           steps: [{
             type: 'judge', ask: '두 변의 비가 같고 그 사이 각이 같아요 — 닮음일까요?',
-            cond: 'sas', sides: [[3, 4, 5], [6, 8, 10]], angle: 50,
+            cond: 'sas', sides: [[3, 4], [6, 8]], angle: 50,
             cards: [C('닮음 — SAS', null, '닮음 — SAS (두 변+끼인각)'),
               C('닮음 — SSS', 'similar-condition', '닮음 — SSS (세 변의 비)'),
               C('닮음이 아님', 'similar-condition', '닮음이 아님')],
@@ -459,7 +459,7 @@
           q: '두 각이 같은 두 삼각형',
           steps: [{
             type: 'judge', ask: '두 각이 50°·60°로 같아요 — 닮음일까요?',
-            cond: 'aa', sides: [[3, 4, 5], [6, 8, 10]], angles: [50, 60],
+            cond: 'aa', angles: [50, 60],
             cards: [C('닮음 — AA', null, '닮음 — AA (두 각)'),
               C('닮음 — SAS', 'similar-condition', '닮음 — SAS (두 변+끼인각)'),
               C('닮음이 아님', 'similar-condition', '닮음이 아님')],
@@ -690,7 +690,7 @@
         q: '두 변의 비가 같고 끼인각이 ' + ang + '°인 두 삼각형',
         steps: [{
           type: 'judge', ask: '두 변의 비가 같고 끼인각이 ' + ang + '° — 닮음일까요?',
-          cond: 'sas', sides: [s1, s2], angle: ang,
+          cond: 'sas', sides: [s1.slice(0, 2), s2.slice(0, 2)], angle: ang,
           cards: [C('닮음 — SAS', null, '닮음 — SAS (두 변+끼인각)'),
             C('닮음 — SSS', 'similar-condition', '닮음 — SSS (세 변의 비)'),
             C('닮음이 아님', 'similar-condition', '닮음이 아님')],
@@ -706,7 +706,7 @@
       q: '두 각이 ' + a1 + '°·' + a2 + '°로 같은 두 삼각형',
       steps: [{
         type: 'judge', ask: '두 각이 ' + a1 + '°·' + a2 + '°로 같아요 — 닮음일까요?',
-        cond: 'aa', sides: [s1, s2], angles: [a1, a2],
+        cond: 'aa', angles: [a1, a2],
         cards: [C('닮음 — AA', null, '닮음 — AA (두 각)'),
           C('닮음 — SAS', 'similar-condition', '닮음 — SAS (두 변+끼인각)'),
           C('닮음이 아님', 'similar-condition', '닮음이 아님')],
@@ -789,7 +789,7 @@
         sides: [a, null, c],
         cards: [C(b, null, String(b)), C(wx1, 'pyth-sub', String(wx1)), C(wx2, 'pyth-sub', String(wx2))],
         code: 'pyth-sub',
-        note: c + '²−' + a + '²=' + (c * c - a * a) + ', 제곱근은 ' + jn(b, '이에요', '예요') + '.',
+        note: c + '²−' + a + '²=' + (c * c - a * a) + ', 제곱해서 ' + jn(c * c - a * a, '이', '가') + ' 되는 수는 ' + jn(b, '이에요', '예요') + '.',
         steps: c + '² − ' + a + '² = ' + (c * c) + ' − ' + (a * a) + ' = ' + (c * c - a * a) + '  →  ' + b
       }]
     };
@@ -926,7 +926,7 @@
         sides: [a, null, c],
         cards: [C(b, null, String(b)), C(ex1, 'pyth-sub', String(ex1)), C(ex2, 'pyth-sub', String(ex2))],
         code: 'pyth-sub',
-        note: c + '²−' + a + '²=' + (c * c - a * a) + ', 제곱근은 ' + jn(b, '이에요', '예요') + '.',
+        note: c + '²−' + a + '²=' + (c * c - a * a) + ', 제곱해서 ' + jn(c * c - a * a, '이', '가') + ' 되는 수는 ' + jn(b, '이에요', '예요') + '.',
         steps: c + '² − ' + a + '² = ' + (c * c) + ' − ' + (a * a) + ' = ' + (c * c - a * a) + '  →  ' + b
       }]
     };

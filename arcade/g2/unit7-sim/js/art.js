@@ -896,14 +896,19 @@
         ctx.restore();
       }
       var lbl = sides[k] || [3, 4, 5];
-      mtx(ctx, String(lbl[2]), (P.B.x + P.C.x) / 2, baseY + fs * 1.3, fs, '#3a6a86', 900, 'center');
-      mtx(ctx, String(lbl[0]), (P.A.x + P.B.x) / 2 - fs * 1.3, pad.y + pad.h * 0.52, fs, '#3a6a86', 900, 'center');
-      mtx(ctx, String(lbl[1]), (P.A.x + P.C.x) / 2 + fs * 1.3, pad.y + pad.h * 0.52, fs, '#3a6a86', 900, 'center');
+      /* 조건에 쓰인 정보만 적는다 — SSS는 세 변, SAS는 끼인 두 변(AB·AC)만,
+         AA는 변 길이 없이 두 각만. 예전에는 SAS·AA에도 3·4·5 세 변을 다 적어
+         SAS에서 3·4 사이가 90°인데 끼인각은 50°로 보이는 모순을 만들었다. */
       if (cond === 'sss') {
+        mtx(ctx, String(lbl[2]), (P.B.x + P.C.x) / 2, baseY + fs * 1.3, fs, '#3a6a86', 900, 'center');
+        mtx(ctx, String(lbl[0]), (P.A.x + P.B.x) / 2 - fs * 1.3, pad.y + pad.h * 0.52, fs, '#3a6a86', 900, 'center');
+        mtx(ctx, String(lbl[1]), (P.A.x + P.C.x) / 2 + fs * 1.3, pad.y + pad.h * 0.52, fs, '#3a6a86', 900, 'center');
         tick(ctx, P.B, P.C, 2, '#c48d00', fs * 0.55);
         tick(ctx, P.A, P.B, 1, '#c48d00', fs * 0.55);
         tick(ctx, P.A, P.C, 3, '#c48d00', fs * 0.55);
       } else if (cond === 'sas') {
+        mtx(ctx, String(lbl[0]), (P.A.x + P.B.x) / 2 - fs * 1.3, pad.y + pad.h * 0.52, fs, '#3a6a86', 900, 'center');
+        mtx(ctx, String(lbl[1]), (P.A.x + P.C.x) / 2 + fs * 1.3, pad.y + pad.h * 0.52, fs, '#3a6a86', 900, 'center');
         tick(ctx, P.A, P.B, 2, '#c48d00', fs * 0.55);
         tick(ctx, P.A, P.C, 3, '#c48d00', fs * 0.55);
         angleArc(ctx, P.A, P.B, P.C, Math.min(gw, pad.h) * 0.22, '#7a5cf0', String(st.angle || 50) + '°', fs * 0.95);
@@ -1118,6 +1123,24 @@
     var Aw = aN * legScale, Bh = bN * legScale;
     var ax = fb.x + fb.w * 0.50 - Aw / 2;
     var P = { A: { x: ax, y: deckY0 }, B: { x: ax + Aw, y: deckY0 }, C: { x: ax + Aw, y: deckY0 + Bh } };
+    /* 직각이 아닌 삼각형 판별(4·5·6)의 정답 화면 — 직각 틀에 빗변을 끼워 '가장 긴 변² ≠
+       나머지 두 변의 제곱의 합'이라 해 놓고 직각삼각형 모양으로 보이면 그림과 판정이
+       어긋난다. 실제 세 변 길이로 예각(또는 둔각) 삼각형 좌표를 계산해 그린다. */
+    if (st.classify && phase === 'ok') {
+      var sAB = aN, sBC = bN, sAC = Math.abs(C0) || 1;
+      var cosB = clamp((sAB * sAB + sBC * sBC - sAC * sAC) / (2 * sAB * sBC), -1, 1);
+      var sinB = Math.sqrt(Math.max(0, 1 - cosB * cosB));
+      var x0r = Math.min(-sAB, -sBC * cosB, 0), x1r = Math.max(-sAB, -sBC * cosB, 0);
+      var wW = Math.max(0.001, x1r - x0r), wH = Math.max(0.001, sBC * sinB);
+      var ns = Math.min(fb.w * 0.52 / wW, fb.h * 0.66 / wH);
+      var ox = fb.x + fb.w * 0.50 - ((x0r + x1r) / 2) * ns;   /* B를 원점(0,0)에 둔 좌표 → 화면 좌표 */
+      P = {
+        A: { x: ox - sAB * ns, y: deckY0 },
+        B: { x: ox, y: deckY0 },
+        C: { x: ox - sBC * cosB * ns, y: deckY0 + sBC * sinB * ns }
+      };
+      Aw = sAB * ns; Bh = wH * ns;
+    }
 
     /* 세 변 — 빔 */
     function beam(p, q, label, isSlot, idx) {

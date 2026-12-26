@@ -1,5 +1,5 @@
 /* ==========================================================================
-   arcade/g2/unit6-geom/park.css — 기하 성질 쉘터 · 작도 공방 (중2 Ⅵ단원 전용)
+   arcade/g2/unit7-sim/park.css — 닮음 스케일 슬라이스 · 피타고라스 직각 브리지 (중2 Ⅶ단원 전용)
    어드벤처 파크 UI 프레임: 맑은 하늘·크림·화이트 카드, 짙은 남색 글자(#22314a),
    골드(#ffc53d) 포인트. 공용 arcade.css 는 그대로 두고 이 파일에서만 덮어쓴다.
    ========================================================================== */
@@ -241,12 +241,6 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 .feed b{color:#8a2b40}
 .feed.good b{color:#1f7a3d}
 
-.boss-tag{position:absolute;left:10px;top:8px;z-index:4;display:none;align-items:center;gap:6px;font-size:10.5px;font-weight:800;
-  color:#a3344a;background:rgba(255,255,255,.94);border:1.5px solid #ffd0d9;border-radius:999px;padding:4px 11px;
-  box-shadow:0 4px 12px rgba(226,87,111,.18)}
-.boss-tag.on{display:inline-flex}
-.boss-tag i{font-style:normal;color:#e2576f;font-family:var(--mono);letter-spacing:-1px}
-
 /* ------------------------------------------------------------- 조작 안내 */
 .controls{flex:0 0 auto;display:flex;flex-direction:column;gap:2px;padding-top:1px;margin:0 auto;width:100%}
 .pad-hint{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;font-size:10px;color:var(--pk-dim);height:16px}
@@ -414,7 +408,7 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 /* ---------------------------------------------------------------- 도움말 */
 .help{position:fixed;inset:0;z-index:92;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(20,40,60,.35);backdrop-filter:blur(4px)}
 .help.on{display:flex}
-.help-card{width:100%;max-width:470px;max-height:86dvh;display:flex;flex-direction:column;overflow:hidden;background:#fff;border:1.5px solid var(--pk-line);border-radius:24px;padding:20px;box-shadow:var(--pk-shadow)}
+.help-card{width:100%;max-width:470px;max-height:86dvh;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:#fff;border:1.5px solid var(--pk-line);border-radius:24px;padding:20px;box-shadow:var(--pk-shadow)}
 .help-body{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .help-card .btn{margin-top:12px;width:100%;flex:0 0 auto}
 .help-card h3{margin:0 0 4px;font-size:18px;color:var(--pk-ink)}
@@ -637,13 +631,11 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 }
 
 /* ==========================================================================
-   공통 프레임 확장 — 게이트 러너에서 함께 쓰는 부분
+   공통 프레임 확장 — 다른 단원에서 옮겨 온 기본 팔레트(아래 unit7 전용 규칙이 덮어쓴다)
    ========================================================================== */
 .t-copy h1 .sub{background-image:linear-gradient(100deg,#7a5cf0,#2f9fe0 52%,#2fbfa0)}
 .prompt b{color:#1c63b8}
 .timerbar i{background:linear-gradient(90deg,#8fe0ff,#2f9fe0)}
-.boss-tag{border-color:#d8cfff;color:#5b4bc4;background:rgba(255,255,255,.95)}
-.boss-tag i{color:#7a5cf0}
 body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px rgba(255,197,61,.38),0 20px 40px rgba(224,163,0,.22)}
 .clear-gems img{height:auto}
 @media (max-width:560px){
@@ -663,7 +655,7 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .side-panel .pk-rows{min-width:0}
 .pk-card{min-width:0;overflow:hidden}
 
-/* ---------------------------------------------- 인트로 · 클리어 배경(관제소) */
+/* ---------------------------------------------- 인트로 · 클리어 배경(작업장 · 계곡) */
 .screen[data-screen="intro"],.screen[data-screen="clear"]{
   background-image:
     linear-gradient(180deg,rgba(255,255,255,.80),rgba(255,255,255,.90)),
@@ -737,8 +729,6 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .timerbar i{background:linear-gradient(90deg,#8ff0dd,#2fbfa0)}
 body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px rgba(255,197,61,.38),0 20px 40px rgba(224,163,0,.22)}
 .canvas-wrap{background:#e6f8ff}
-.boss-tag{border-color:#ffd98a;color:#8a6100;background:rgba(255,255,255,.95)}
-.boss-tag i{color:#c48d00}
 
 /* 선택 카드 — 키보드 포커스 링 */
 .chip.focus{outline:2.5px solid #2f9fe0;outline-offset:2px}

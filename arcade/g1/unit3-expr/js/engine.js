@@ -4483,10 +4483,14 @@
     if (S.boss && S.boss.hit > 0) S.boss.hit = Math.max(0, S.boss.hit - dt * 2);
 
     /* 영역 E — 반응 타이머 · 배너 · 보스 상태 */
+    /* 배너(반투명 띠)가 떠 있는 동안에는 말풍선 시계를 멈춘다 — 보스 등장·분노·격파
+       배너 뒤로 셰프·보스 말풍선이 비쳐 배너 문장과 글자가 겹쳐 보였다(실플레이).
+       배너가 걷힌 뒤 처음부터 다시 읽히도록 타이머를 얼려 두고, 그리는 쪽에서도 숨긴다. */
+    var banUp = !!(S && S.banner);
     var rx = rxState();
     if (rx) {
       if (rx.t > 0) { rx.t -= dt; if (rx.t <= 0) rx.mood = 'idle'; }
-      if (rx.bubbleT > 0) { rx.bubbleT -= dt; rx.bubbleAge = (rx.bubbleAge || 0) + dt; }
+      if (rx.bubbleT > 0 && !banUp) { rx.bubbleT -= dt; rx.bubbleAge = (rx.bubbleAge || 0) + dt; }
       /* 대사 큐 — 앞 대사가 끝나면 다음 대사가 이어진다 */
       if (rx.bubbleT <= 0 && rx.queue && rx.queue.length && R && !R.done) {
         var q = rx.queue.shift();
@@ -4542,7 +4546,7 @@
       if (bo.enrageT > 0) bo.enrageT = Math.max(0, bo.enrageT - dt * 0.85);
       if (bo.hpPulse > 0) bo.hpPulse = Math.max(0, bo.hpPulse - dt * 1.9);
       if (bo.taunt > 0) bo.taunt = Math.max(0, bo.taunt - dt * 1.6);
-      if (bo.speechT > 0) bo.speechT -= dt;
+      if (bo.speechT > 0 && !banUp) bo.speechT -= dt; /* 배너 위 말풍선 겹침 방지 — 배너가 걷힌 뒤부터 말한다 */
       if (bo.dead) bo.deadT = (bo.deadT || 0) + dt;
       if (bo.hpShow === undefined) bo.hpShow = bo.hp;
       /* HP 잔상 — 피격 직후(hpPulse 높을 때)는 방금 잃은 칸을 붙들고 있다가
@@ -4580,7 +4584,11 @@
        흐르지 않는다. 시작 배너가 걷혀질 때까지(S.taGrace)는 60초를 재지 않는다. */
     if (mode === 'timeattack') {
       if (S.taGrace > 0) {
+        /* 시작 배너를 읽는 시간(S.taGrace)은 60초 밖이다 — 리포트 '걸린 시간'에서도
+           빼도록 실제 경과를 run.taGraceMs에 모아 둔다(예전엔 60초 판이 1분 02초로 적혔다) */
+        var tg0 = S.taGrace;
         S.taGrace = Math.max(0, fin(S.taGrace, 0) - rd);
+        if (run) run.taGraceMs = (run.taGraceMs || 0) + Math.max(0, tg0 - S.taGrace) * 1000;
       } else {
       S.timeLeft -= rd;
       /* 영역 C(r5): 절반 지점에서 개인 최고와 견준 페이스를 한 번만 알리고,
@@ -5804,7 +5812,7 @@
       ctx.fillText(glyph, px + cw * 0.34, gy);
       ctx.restore();
     }
-    if (rx && rx.bubble && rx.bubbleT > 0) {
+    if (rx && rx.bubble && rx.bubbleT > 0 && !(S && S.banner)) { /* 배너 뒤로 말풍선이 비쳐 겹치지 않게 배너 중에는 숨긴다 */
       drawBubble(px, py - ch - jump + bob - ch * 0.16, rx.bubble,
         rx.bubbleKind || 'chef', px, py - ch - jump + bob - 2,
         rx.bubbleAge || 0, rx.bubbleDur || rx.bubbleT);
@@ -6036,7 +6044,7 @@
       ctx.restore();
     }
     /* 보스 말풍선 — 착지 뒤에만, 스프라이트 오른쪽 옆(HP 플레이트와 분리) */
-    if (bo.speech && bo.speechT > 0 && (bo.landed || bo.dead)) {
+    if (bo.speech && bo.speechT > 0 && (bo.landed || bo.dead) && !(S && S.banner)) {
       drawBubble(p.x + bw * 0.78, p.y - bh * 0.58 + introY + sinkY, bo.speech, 'boss',
         p.x + bw * 0.30, p.y - bh * 0.52 + introY + sinkY);
     }
@@ -8159,7 +8167,8 @@
     var denom = run.total || (run.attempts ? 1 : 0);
     var acc = denom ? run.firstTry / denom : 0;
     run.elapsedMs = Math.max(0, Date.now() - run.startAt - (run.pauseMs || 0) -
-      (run.pauseStart ? Math.max(0, Date.now() - run.pauseStart) : 0));
+      (run.pauseStart ? Math.max(0, Date.now() - run.pauseStart) : 0) -
+      (mode === 'timeattack' ? (run.taGraceMs || 0) : 0)); /* 타임어택 시작 배너 시간은 플레이 시간이 아니다 */
     var grade = gradeOf(acc);
     document.body.classList.remove('ta-rush');
     if (mode === 'timeattack') {

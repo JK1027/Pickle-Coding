@@ -13,12 +13,20 @@
 
   function img(src) { var i = new Image(); i.decoding = 'async'; i.src = src; return i; }
 
-  /* --------------------------------------------------------------- 배경 */
-  A.bg = { wide: img(BASE + 'bg-wide.jpg'), tall: img(BASE + 'bg-tall.jpg'), okW: false, okT: false };
-  A.bg.wide.onload = function () { A.bg.okW = true; };
-  A.bg.tall.onload = function () { A.bg.okT = true; };
-  A.bg.wide.onerror = function () { A.bg.failW = true; };
-  A.bg.tall.onerror = function () { A.bg.failT = true; };
+  /* --------------------------------------------------------------- 배경
+     지금 화면 방향에 맞는 배경을 먼저 받고, 회전·리사이즈·화면 전환으로 반대
+     방향이 필요해질 때 그때 받는다(둘을 처음부터 한꺼번에 받지 않게). */
+  A.bg = { wide: null, tall: null, okW: false, okT: false };
+  function bgWhich(w, h) { return (w / h) < 1.05 ? 'tall' : 'wide'; }
+  function loadBg(which) {
+    if (A.bg[which]) return A.bg[which];
+    var im = img(BASE + (which === 'tall' ? 'bg-tall.jpg' : 'bg-wide.jpg'));
+    im.onload = function () { if (which === 'tall') A.bg.okT = true; else A.bg.okW = true; };
+    im.onerror = function () { if (which === 'tall') A.bg.failT = true; else A.bg.failW = true; };
+    A.bg[which] = im;
+    return im;
+  }
+  loadBg(bgWhich(global.innerWidth || 1, global.innerHeight || 1));
 
   /* ------------------------------------------------------------- 스프라이트 */
   function spr(src, ratio) {
@@ -494,7 +502,7 @@
   A.mapForFillBg = function (w, h) {
     if (!isFinite(w) || w <= 0) w = 360;
     if (!isFinite(h) || h <= 0) h = 640;
-    var im = A.bg.tall;
+    var im = loadBg('tall');
     var ok = A.bg.okT;
     var iw = (ok && im.naturalWidth > 0) ? im.naturalWidth : 1080;
     var ih = (ok && im.naturalHeight > 0) ? im.naturalHeight : 1920;
@@ -512,7 +520,7 @@
   A.mapFor = function (w, h, useTall) {
     if (!isFinite(w) || w <= 0) w = 360;
     if (!isFinite(h) || h <= 0) h = 640;
-    var im = useTall ? A.bg.tall : A.bg.wide;
+    var im = loadBg(useTall ? 'tall' : 'wide');
     var ok = useTall ? A.bg.okT : A.bg.okW;
     var iw = (ok && im.naturalWidth > 0) ? im.naturalWidth : 1680;
     var ih = (ok && im.naturalHeight > 0) ? im.naturalHeight : 945;
@@ -1181,7 +1189,7 @@
   var fbMapCache = { key: '', map: null };
   A.drawBg = function (ctx, w, h, useTall, opts) {
     if (!isFinite(w) || w <= 0 || !isFinite(h) || h <= 0) return;
-    var im = useTall ? A.bg.tall : A.bg.wide;
+    var im = loadBg(useTall ? 'tall' : 'wide');
     var ok = useTall ? A.bg.okT : A.bg.okW;
     A.tallMode = useTall;
     var o = opts || {};

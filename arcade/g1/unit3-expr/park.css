@@ -2668,3 +2668,90 @@ body.coach-hide-prompt .prompt{display:none}
 /* hidden 속성으로 숨긴 요소 — index.html의 display:grid(.wrong-row) 같은 규칙에
    밀려 '정답 —' 행이 첫 오답 힌트 카드에 그대로 보이던 것 방지 */
 .wrong-row[hidden],.wrong-repeat[hidden],.wrong-diff-hint[hidden],.wrong-extra[hidden],.wrong-rule[hidden],.wrong-next[hidden],.wrong-meta[hidden],.wrong-q[hidden]{display:none!important}
+
+/* ==========================================================================
+   가로로 짧은 화면(740×420·844×390 등) — 높이 480px 이하의 가로 화면.
+   layout()의 wideLand 캔버스 비율(1.30~1.90)과 짝을 이뤄, HUD·주문·손님 줄·
+   코치를 한 줄 높이로 압축해 캔버스가 남은 높이를 온전히 쓰게 한다.
+   타이틀·인트로는 한 화면에 들어오도록 여백·글자를 줄인다.
+   ========================================================================== */
+@media (max-height:480px) and (min-width:640px){
+  /* 플레이 */
+  .screen[data-screen="play"] .hud{padding:2px 8px !important;margin-bottom:2px !important;gap:3px}
+  .hud .icon-btn{width:34px;height:34px;font-size:14px}
+  .hud-stage b{font-size:14px}
+  .hud-stage span{font-size:11px}
+  .order{padding:3px 10px 4px}
+  .o-aim,.o-aim.on{display:none} /* index.html 인라인 .o-aim.on(display:flex)보다 우선 */
+  .o-ask{display:inline;margin-right:6px;font-size:11.5px}
+  .o-ex{display:inline;font-size:17px}
+  .o-ex.small{display:inline;font-size:13px}
+  .shop-strip{margin-top:3px}
+  .shop-box{flex-basis:120px;padding:2px 7px 3px;gap:1px}
+  .shop-next{display:none}
+  .shop-mid{display:none}
+  .cust{padding:1px 5px}
+  .cust-face{width:20px;height:20px;font-size:12px}
+  .cust-label{display:none}
+  .cust-order{font-size:10px}
+  .cust-say{display:none} /* 짧은 손님 줄에서 말풍선이 인내심 줄을 덮지 않게 */
+  .controls{padding-top:0}
+  .coach{padding:2px 8px;min-height:0}
+  .coach-text{font-size:11px;line-height:1.3}
+  .coach-skip{min-height:30px;padding:2px 8px;font-size:11px}
+  .prompt{padding:1px 8px;font-size:11px;height:16px;line-height:16px;min-height:0}
+
+  /* 타이틀 — 세로 스크롤 길이를 절반 가까이 줄인다 */
+  .screen[data-screen="title"] .t-top{padding:4px 0 0}
+  .screen[data-screen="title"] .t-main{padding:0;gap:10px;align-items:start}
+  .t-copy .kicker{margin:0 0 3px;font-size:10px}
+  .t-copy h1{font-size:30px}
+  .t-copy .lead{margin-top:6px;font-size:11.5px;line-height:1.42}
+  .t-steps{margin-top:5px}
+  .t-steps div{padding:3px 7px}
+  .t-steps b{font-size:10.5px}
+  .t-steps span{font-size:9.5px}
+  .t-copy .facts{margin-top:5px;gap:4px}
+  .t-copy .facts span{padding:2px 8px;font-size:9.5px}
+  .t-copy .diff-pick{margin-top:5px}
+  .t-cta{margin-top:6px}
+  .t-cta .btn.xl{padding:8px 18px;font-size:14px}
+  .t-journey{margin-top:5px}
+  .t-journey h3{margin-bottom:2px}
+  .t-journey li{padding:2px 1px}
+  .t-journey li b{font-size:13px}
+  .t-journey li span{font-size:9px}
+  .t-next-goal{margin-top:4px;padding:4px 8px;font-size:10.5px;line-height:1.35}
+  .t-modes{margin-top:5px;gap:6px}
+  .mode-card{padding:4px 8px}
+  .mode-card b{font-size:11px}
+  .mode-card span{font-size:8.5px}
+  .t-records{margin-top:4px;gap:4px}
+  .t-records div{padding:3px 7px}
+  .t-reset{min-height:26px;margin-top:0;padding:2px}
+  .t-art{max-height:150px;min-height:0}
+
+  /* 인트로 — 스테이지 소개가 한 화면에 들어오게 */
+  .screen[data-screen="intro"]{padding-bottom:4px}
+  .intro-wrap{padding:6px 16px 6px}
+  .intro-top{margin-bottom:3px}
+  .intro-top .btn.small{min-height:30px;padding:3px 9px;font-size:11px}
+  .intro-dots{margin-bottom:3px}
+  .intro-badge{font-size:18px;line-height:1}
+  .intro-wrap h2{font-size:17px;margin-bottom:3px}
+  .intro-concept{margin-bottom:3px;padding:3px 9px;font-size:11.5px;line-height:1.3}
+  .intro-goal{margin-bottom:3px;padding:2px 8px;font-size:11px;line-height:1.3}
+  .intro-text{margin-bottom:3px;font-size:11px;line-height:1.3}
+  .intro-plan{margin:0 0 3px;gap:4px}
+  .intro-plan i{padding:1px 7px;font-size:9.5px}
+  .intro-trap{padding:3px 9px;margin-bottom:3px}
+  .intro-trap h3{margin-bottom:1px;font-size:10px}
+  .intro-trap ul{gap:1px}
+  .intro-trap li{font-size:10px;line-height:1.25}
+  .intro-trap .it-mine{margin-top:2px;padding:2px 7px;font-size:9.5px;line-height:1.25}
+  .intro-tip{margin-bottom:3px;padding:3px 8px;font-size:10px;line-height:1.28}
+  .intro-next{margin-bottom:1px;font-size:9.5px;line-height:1.25}
+  .intro-foot{padding-top:1px;gap:6px}
+  .intro-foot .btn{min-height:36px;padding:5px 18px;font-size:13px}
+  .intro-meta{font-size:9.5px;line-height:1.2}
+}

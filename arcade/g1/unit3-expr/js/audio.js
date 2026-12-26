@@ -19,6 +19,8 @@
      (?mode=ta 등)에서 BGM을 바로 켜려다 브라우저 자동재생 경고가 콘솔에 찍히던 것을 막는다.
      첫 터치·키 입력·unlock()·소리 토글에서 armed가 켜지고, 그때 실제 오디오가 준비된다. */
   var armed = false;
+  var acFailed = false;   /* 생성 실패를 매 효과음마다 재시도하지 않는다 */
+  var MASTER_V = 0.42;    /* 켜짐일 때의 마스터 음량 */
 
   function ensure() {
     /* armed만으로는 부족하다 — 터치 기기에서는 pointerdown·touchstart 시점에
@@ -26,7 +28,7 @@
        그 자리에서 AudioContext를 만들면 자동재생 경고가 찍힌다.
        브라우저가 userActivation을 알려 주면 실제 활성화 뒤에만 만들고,
        모르는 브라우저(Safari 구버전)는 armed만으로 진행한다. */
-    if (!armed) return null;
+    if (!armed || acFailed) return null;
     try {
       if (global.navigator && navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
     } catch (e0) {}
@@ -57,7 +59,7 @@
       } catch (e2) { limiter = null; }
       var out = limiter || ac.destination;
       master = ac.createGain();
-      master.gain.value = 0.42;
+      master.gain.value = enabled ? MASTER_V : 0.0001;
       master.connect(out);
       /* BGM 버스 — SFX와 분리해 음량을 따로 낮춘다 */
       bgmGain = ac.createGain();
@@ -70,8 +72,26 @@
         bgmGain.connect(lp);
         lp.connect(out);
       } catch (e3) { bgmGain.connect(out); }
-    } catch (e) { return null; }
+    } catch (e) {
+      /* 부분 초기화 롤백 — ac만 남고 master가 null이면 이후 모든 tone이
+         connect(null)에서 던졌다. 실패로 기록해 재시도 폭주도 막는다 */
+      ac = null; master = null; limiter = null; bgmGain = null; voices = 0; acFailed = true;
+      return null;
+    }
     return ac;
+  }
+
+  /* 마스터 음량을 부드럽게 램핑한다 — 소리 토글·탭 숨김/복귀에서 순간
+     단전으로 '툭' 끊기지 않게. cancelAndHoldAtTime이 있으면 램프 중간값에서
+     이어 가고, 없으면 cancelScheduledValues+setValueAtTime으로 대신한다. */
+  function masterGainTo(v, sec) {
+    if (!master || !ac) return;
+    var t = ac.currentTime, g = master.gain, to = Math.max(0.0001, v);
+    try {
+      if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t);
+      else { g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t); }
+      g.setTargetAtTime(to, t, Math.max(0.008, (sec || 0.05) / 3));
+    } catch (e) { try { g.value = to; } catch (e2) {} }
   }
 
   function tone(o) {
@@ -323,9 +343,20 @@
       }, { passive: true });
     });
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) { BGM.hidden = true; bgmStop(0.12); }
-      else {
+      if (document.hidden) {
+        /* 탭을 벗어나면 소리를 접는다 — 램프다운 뒤 suspend로 오디오 스레드를 멈춰
+           배경 탭에서 소리가 새지 않게 한다 */
+        BGM.hidden = true; bgmStop(0.12);
+        masterGainTo(0.0001, 0.03);
+        try { if (ac && ac.state === 'running' && ac.suspend) { var sp = ac.suspend(); if (sp && sp.catch) sp.catch(function () {}); } } catch (e) {}
+      } else {
         BGM.hidden = false;
+        try {
+          if (ac && (ac.state === 'suspended' || ac.state === 'interrupted') && ac.resume) {
+            var rp = ac.resume(); if (rp && rp.catch) rp.catch(function () {});
+          }
+        } catch (e) {}
+        if (enabled) masterGainTo(MASTER_V, 0.08);
         if (BGM.want !== 'off' && !BGM.hold) bgmStart(BGM.want);
       }
     });
@@ -401,21 +432,25 @@
     setEnabled: function (v) {
       enabled = !!v;
       try { localStorage.setItem(STORE, enabled ? '1' : '0'); } catch (e) {}
-      if (!enabled) bgmStop(0.12);
-      else if (BGM.want !== 'off' && !BGM.hold) bgmStart(BGM.want);
+      if (!enabled) { masterGainTo(0.0001, 0.03); bgmStop(0.05); }
+      else {
+        if (!BGM.hidden) masterGainTo(MASTER_V, 0.05);
+        if (BGM.want !== 'off' && !BGM.hold) bgmStart(BGM.want);
+      }
       return enabled;
     },
     toggle: function () {
       var on = !enabled;
       this.setEnabled(on);
-      if (on) { armed = true; ensure(); this.play('click'); }
+      /* 방금 켠 클릭음은 마스터 램프가 올라온 뒤(70ms)에 — 램프 중 잘린 소리가 나지 않게 */
+      if (on) { armed = true; ensure(); this.play('click', { delay: 0.07 }); }
       return on;
     },
     play: function (name, opt) {
       try { SFX._play(name, opt); } catch (e) { /* 효과음 실패가 카운트다운·서빙을 멈추지 않게 */ }
     },
     _play: function (name, opt) {
-      if (!enabled) return;
+      if (!enabled || BGM.hidden) return;
       opt = opt || {};
       if (name === 'belt') name = 'pass'; /* 옛 이름 — 벨트 통과(잘 보냈어요) */
       var now = nowMs();
@@ -428,7 +463,8 @@
       /* 순서 배치 — 임팩트층(종 딩·폭발·카드 스윕·피격 쿵)은 화면 연출과
          같은 프레임에 두고, 선율층만 melDelay만큼 뒤로 늘어놓는다.
          예전엔 소리 전체를 미뤄 버스트·배너·흔들림보다 소리가 늦었다. */
-      sfxDelay = 0; melDelay = 0;
+      sfxDelay = (isFinite(opt.delay) && opt.delay > 0) ? Math.min(0.4, opt.delay) : 0;
+      melDelay = 0;
       if (name === 'serve') {
         if (ago('fever', now) < 180) melDelay = 0.20;       /* 피버 스윕 뒤에 접시 아르페지오 */
         else if (ago('combo', now) < 180) melDelay = 0.09;  /* 콤보 음 뒤에 아르페지오 */

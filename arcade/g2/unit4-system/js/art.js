@@ -105,16 +105,18 @@
 
     var tx = bx + braceW * 0.95;
     var maxW = r.w - (tx - r.x) - 4;
-    var s1 = fit(ctx, e1, maxW, fs, 900), s2 = fit(ctx, e2, maxW, fs, 900);
+    var s1 = fit(ctx, e1, maxW, fs, 900, true), s2 = fit(ctx, e2, maxW, fs, 900, true);
     fs = Math.min(s1, s2);
     drawEqLine(ctx, e1, tx, y1, fs, o, 0);
     drawEqLine(ctx, e2, tx, y2, fs, o, 1);
     ctx.restore();
     return fs;
   }
-  function fit(ctx, s, maxW, size, weight) {
+  /* mono=true 이면 실제로 그릴 글꼴(MONO)로 폭을 잰다 — 예전에는 늘 SANS로 재서
+     레일의 식(2x + 3y = 12)처럼 MONO로 그려지는 글자의 실제 폭과 어긋났다 */
+  function fit(ctx, s, maxW, size, weight, mono) {
     var z = size;
-    while (z > 8 && measure(ctx, s, z, weight) > maxW) z -= 0.5;
+    while (z > 8 && measure(ctx, s, z, weight, mono) > maxW) z -= 0.5;
     return z;
   }
   function fmtEq(e) {
@@ -422,7 +424,7 @@
     var line = o.label || fmtEq(eq);
     var fs = Math.min(r.h * 0.46, r.w * 0.090, 27 * K);
     var maxW = r.w * (o.scaleBadge ? 0.66 : 0.90) - bh - 12;
-    fs = fit(ctx, line, maxW, fs, 900);
+    fs = fit(ctx, line, maxW, fs, 900, true);
     var total = eqWidth(ctx, line, fs);
     var groupW = total + bh + 10;
     var startX = r.x + Math.max(6, (r.w - groupW) / 2);
@@ -565,7 +567,7 @@
     var bh = Math.min(r.h * 0.62, 26);
     var fs0 = Math.min(r.h * 0.46, r.w * 0.090, 27 * K);
     var maxW = r.w * 0.90 - bh - 12;
-    var fs = fit(ctx, s, maxW, fs0, 900);
+    var fs = fit(ctx, s, maxW, fs0, 900, true);
     var total = eqWidth(ctx, s, fs);
     var groupW = total + bh + 10;
     var startX = r.x + Math.max(6, (r.w - groupW) / 2);

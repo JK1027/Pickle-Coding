@@ -32,7 +32,7 @@
           <span id="fact-count">5스테이지 · 14문항</span>
           <span>근호 채굴 · 탄도 사격</span>
           <span>유리화 밸브</span>
-          <span>약 15~20분</span>
+          <span id="fact-time">약 13분</span>
         </div>
         <div class="diff-pick" id="diff-pick" data-level="1" role="radiogroup" aria-label="난이도 선택" aria-describedby="diff-note">
           <span class="dp-k">난이도</span>
@@ -232,7 +232,7 @@
       <div class="help-row"><span>지금 난이도</span><kbd id="help-level">1단계(쉬움)</kbd></div>
       <p class="help-guide-name">① 제곱근 카드</p>
       <div class="help-guide">
-        <div class="hg"><span>값 카드를 광차로</span><b>카드 탭 · 1~4</b></div>
+        <div class="hg"><span>값 카드를 광차로</span><b>값 카드 탭 · 1~4</b></div>
       </div>
       <p class="help-guide-name">② 무리수 선별</p>
       <div class="help-guide">
@@ -245,19 +245,19 @@
       </div>
       <p class="help-guide-name">④ 드릴 채굴</p>
       <div class="help-guide">
-        <div class="hg"><span>드릴 돌리기</span><b>카드 길게 누르기 · Space</b></div>
-        <div class="hg"><span>제곱수 파편 꺼내기</span><b>파편 탭/끌기 · 1~5</b></div>
-        <div class="hg"><span>광차 잇기</span><b>광차를 다른 광차로 끌기 · Enter</b></div>
+        <div class="hg"><span>드릴 돌리기</span><b>카드 탭 · Space</b></div>
+        <div class="hg"><span>제곱수 파편 꺼내기</span><b>파편 탭 · 1~5</b></div>
+        <div class="hg"><span>광차 잇기</span><b>광차 탭 · Enter</b></div>
       </div>
       <p class="help-guide-name">⑤ 보스 · 유리화</p>
       <div class="help-guide">
-        <div class="hg"><span>밸브 돌리기</span><b>밸브 탭/끌기 · R</b></div>
+        <div class="hg"><span>밸브 돌리기</span><b>밸브 탭 · R</b></div>
         <div class="hg"><span>약분해서 정리</span><b>정리 레버 · D</b></div>
         <div class="hg"><span>광차 출하</span><b>광차 탭 · Enter</b></div>
       </div>
       <div class="help-row"><span>일시정지</span><kbd>Esc · ⏸</kbd></div>
       <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
-      <p class="help-note">카드는 <b>갱도로 떨어지기 전에</b> 값을 정해야 해요. 근호 안에 남은 수가 있으면 아직 안 끝난 카드입니다.<br><b>1단계(쉬움)</b>은 개념 확인 14문항·제한 시간 1.5배·드릴 한 칸 더·보스 2문항, <b>2단계(도전)</b>은 기존 15문항 그대로예요. 단계는 타이틀 화면에서 바꿉니다.<br><b>60초 타임어택</b>은 실수해도 끝나지 않고 오답 1회에 −30점, 60초가 끝나면 리포트로 넘어갑니다.</p>
+      <p class="help-note">카드는 <b>갱도로 떨어지기 전에</b> 값을 정해야 해요. 근호 안에 남은 수가 있으면 아직 안 끝난 카드입니다.<br><b>1단계(쉬움)</b>은 개념 확인 14문항·제한 시간 1.5배·드릴 한 칸 더·보스 2문항, <b>2단계(도전)</b>은 기존 15문항 그대로예요. 단계는 타이틀 화면에서 바꿉니다.<br><b>점수</b> · 정답 120점 + 남은 시간 비율 최대 70점 + 콤보 보너스(연속 1회당 10점, 최대 12콤보) · 3콤보를 만들면 5초 피버(그 뒤 정답 점수 ×2) · 스테이지 클리어 180점 + 남은 드릴 1칸당 25점.<br><b>드릴</b> · 틀리거나 시간이 다 되면 1칸 감소, 같은 문항을 3번 틀리거나 시간이 다 되면 정답을 공개하고 넘어갑니다. 수업 모드에서 드릴이 0이 되면 −60점으로 2칸 긴급 수리.<br><b>60초 타임어택</b>은 실수해도 끝나지 않고 오답 1회에 −30점, 60초가 끝나면 리포트로 넘어갑니다. <b>무한 채굴</b>은 드릴 3칸·버틴 시간에 따라 제한 시간이 최대 42%까지 짧아지고, <b>챌린지</b>는 5문항·한 번 틀리면 종료예요.<br><b>등급</b> · 수업 모드 S 93%·A 80%·B 62%(정답률), 타임어택·무한·챌린지 S 2000점·A 1300점·B 700점.</p>
     </div>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
   </div>
@@ -268,9 +268,9 @@
 
 <script src="../../js/save.js?v=4"></script>
 <script src="../../js/report.js?v=20"></script>
-<script src="./js/data.js?v=7"></script>
+<script src="./js/data.js?v=8"></script>
 <script src="./js/art.js?v=2"></script>
-<script src="./js/audio.js?v=3"></script>
-<script src="./js/engine.js?v=14"></script>
+<script src="./js/audio.js?v=4"></script>
+<script src="./js/engine.js?v=15"></script>
 </body>
 </html>

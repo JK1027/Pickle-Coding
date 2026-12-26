@@ -559,7 +559,6 @@
   function josa(v, withB, noB) { return hasBachi(v) ? withB : noB; }
 
   /* ------------------------------------------------------------- 생성기 */
-  var SQ = [4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144];
 
   function genRoot() {
     /* k=2면 k²=4와 두 배 2k=4가 같은 숫자라 보기 카드가 두 장 겹쳤다 — k는 3부터(3²~11²) */
@@ -649,9 +648,7 @@
       if (prod > 150) return genShoot(level);
       var s = simplify(prod);
       var ans = radLabel(s.coef, s.rad);
-      var trap;
-      if (s.rad === 1) trap = { label: '√' + prod, code: 'radical-not-simplified' };
-      else trap = { label: '√' + prod, code: 'radical-not-simplified' };
+      var trap = { label: '√' + prod, code: 'radical-not-simplified' };
       return {
         kind: 'shoot', expr: '√' + a + ' × √' + b, op: '×',
         prompt: '<span class="pl">탄도</span> <b>√' + a + ' × √' + b + '</b> — 맞는 결과 캡슐을 쏘세요',

@@ -9,26 +9,55 @@
   var ac = null, master = null, enabled = true;
   var STORE = 'arcade.g3.sound';
   var STORE_LOCAL = 'arcade.g3.1.radical-mine.sound';
+  var MASTER_ON = 0.38;
 
   try {
     if (localStorage.getItem(STORE_LOCAL) === '0' || localStorage.getItem(STORE) === '0') enabled = false;
   } catch (e) {}
 
+  var acFailed = false;   /* 생성 실패를 매 효과음마다 재시도하지 않는다 */
+  /* 첫 사용자 제스처 전에는 AudioContext를 만들지 않는다 — 딥링크 첫 로드 자동재생 경고 방지 */
+  var armed = false;
   function ensure() {
-    if (ac) { if (ac.state === 'suspended') ac.resume(); return ac; }
+    if (acFailed || !armed) return null;
+    try {
+      if (global.navigator && navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
+    } catch (e0) {}
+    if (ac) {
+      /* iOS의 'interrupted'(전화·시리 뒤)도 suspended처럼 깨운다 */
+      if ((ac.state === 'suspended' || ac.state === 'interrupted') && ac.resume) {
+        try { var pr = ac.resume(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+      }
+      return ac;
+    }
     var AC = global.AudioContext || global.webkitAudioContext;
     if (!AC) return null;
     try {
       ac = new AC();
       master = ac.createGain();
-      master.gain.value = 0.38;
+      master.gain.value = enabled ? MASTER_ON : 0.0001;
       master.connect(ac.destination);
-    } catch (e) { return null; }
+    } catch (e) {
+      /* 부분 초기화 롤백 — ac만 남고 master가 null이면 이후 모든 tone이 connect(null)에서 던졌다 */
+      ac = null; master = null; acFailed = true;
+      return null;
+    }
     return ac;
   }
 
+  /* 마스터 음량을 부드럽게 옮긴다 — 소리 토글·탭 숨김/복귀에서 딸깍 소리가 나지 않게 */
+  function masterGainTo(v, sec) {
+    if (!master || !ac) return;
+    var t = ac.currentTime, g = master.gain, to = Math.max(0.0001, v);
+    try {
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(Math.max(0.0001, g.value), t);
+      g.setTargetAtTime(to, t, Math.max(0.008, (sec || 0.05) / 3));
+    } catch (e) { try { g.value = to; } catch (e2) {} }
+  }
+
   function tone(o) {
-    if (!enabled) return;
+    if (!enabled || bgmHidden) return;
     var c = ensure(); if (!c) return;
     var t0 = c.currentTime + (o.delay || 0);
     var dur = o.dur || 0.12;
@@ -45,7 +74,7 @@
   }
 
   function noise(o) {
-    if (!enabled) return;
+    if (!enabled || bgmHidden) return;
     var c = ensure(); if (!c) return;
     var t0 = c.currentTime + (o.delay || 0);
     var dur = o.dur || 0.18;
@@ -70,48 +99,65 @@
   /* ------------------------------------------------------------- 배경 음 (BGM)
      갱도의 낮은 웅웅거림 + 느린 펜타토닉 아르페지오. 아주 작게 깔린다. */
   var bgm = { on: false, timer: null, step: 0 };
+  var bgmWant = false;   /* BGM을 틀어 둘 화면인가 — 잠금 해제·탭 복귀 때 다시 켤지 판단 */
+  var bgmHidden = false, bgmResume = false;
+
+  function bgmStart() {
+    bgmWant = true;
+    if (!enabled || bgm.on || bgmHidden) return;
+    if (!ensure()) return;   /* 아직 사용자 제스처 전 — unlock 리스너가 다시 부른다 */
+    bgm.on = true; bgm.step = 0;
+    var notes = [261.63, 329.63, 392.00, 523.25, 440.00, 329.63];
+    bgm.timer = setInterval(function () {
+      if (!enabled || bgmHidden) return;
+      var f = notes[bgm.step % notes.length];
+      tone({ type: 'triangle', freq: f, dur: 0.55, gain: 0.011, attack: 0.06 });
+      if (bgm.step % 4 === 0) tone({ type: 'sine', freq: f / 2, dur: 1.4, gain: 0.013, attack: 0.25 });
+      if (bgm.step % 8 === 3) tone({ type: 'sine', freq: 1046.5, dur: 0.5, gain: 0.006, attack: 0.05 });
+      bgm.step++;
+    }, 640);
+  }
+  function bgmStop() {
+    bgmWant = false;
+    if (bgmHidden) bgmResume = false;
+    if (bgm.timer) clearInterval(bgm.timer);
+    bgm.timer = null; bgm.on = false;
+  }
 
   var SFX = {
-    unlock: function () { ensure(); },
-    startBgm: function () {
-      if (!enabled || bgm.on || bgmHidden) return;
+    unlock: function () {
+      armed = true;
       ensure();
-      bgm.on = true; bgm.step = 0;
-      var notes = [261.63, 329.63, 392.00, 523.25, 440.00, 329.63];
-      bgm.timer = setInterval(function () {
-        if (!enabled) return;
-        var f = notes[bgm.step % notes.length];
-        tone({ type: 'triangle', freq: f, dur: 0.55, gain: 0.011, attack: 0.06 });
-        if (bgm.step % 4 === 0) tone({ type: 'sine', freq: f / 2, dur: 1.4, gain: 0.013, attack: 0.25 });
-        if (bgm.step % 8 === 3) tone({ type: 'sine', freq: 1046.5, dur: 0.5, gain: 0.006, attack: 0.05 });
-        bgm.step++;
-      }, 640);
+      if (bgmWant && !bgmHidden && enabled && !bgm.on) bgmStart();
     },
-    stopBgm: function () {
-      if (bgmHidden) bgmResume = false;
-      if (bgm.timer) clearInterval(bgm.timer);
-      bgm.timer = null; bgm.on = false;
-    },
+    startBgm: bgmStart,
+    stopBgm: bgmStop,
     enabled: function () { return enabled; },
     setEnabled: function (v) {
       enabled = !!v;
-      if (!enabled) this.stopBgm();
       try {
         localStorage.setItem(STORE, enabled ? '1' : '0');
         localStorage.setItem(STORE_LOCAL, enabled ? '1' : '0');
       } catch (e) {}
+      if (!enabled) { masterGainTo(0.0001, 0.03); bgmStop(); }
+      else {
+        if (!bgmHidden) masterGainTo(MASTER_ON, 0.05);
+        if (bgmWant && !bgmHidden) bgmStart();
+      }
       return enabled;
     },
     toggle: function () {
       var on = !enabled;
       this.setEnabled(on);
-      if (on) { ensure(); this.play('click'); }
+      if (on) { armed = true; ensure(); this.play('click', { delay: 0.07 }); }
       return on;
     },
-    play: function (name) {
+    play: function (name, opt) {
+      opt = opt || {};
+      if (!enabled || bgmHidden) return;
       switch (name) {
         case 'click':
-          tone({ type: 'triangle', freq: 620, dur: 0.045, gain: 0.032 });
+          tone({ type: 'triangle', freq: 620, dur: 0.045, gain: 0.032, delay: opt.delay || 0 });
           break;
         case 'hover':
           tone({ type: 'sine', freq: 880, dur: 0.03, gain: 0.014 });
@@ -268,19 +314,33 @@
     }
   };
 
-  /* 탭 숨김·화면 잠금 — BGM을 잠시 멈추고, 숨긴 동안 게임이 BGM을 끄지 않았을 때만 돌아와 다시 켠다 (g1 audio.js와 같은 가드) */
-  var bgmHidden = false, bgmResume = false;
+  /* 첫 터치·클릭·키 입력에서 오디오 잠금을 확실히 푼다 */
   try {
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach(function (evt) {
+      document.addEventListener(evt, function () {
+        armed = true;
+        ensure();
+        if (bgmWant && !bgmHidden && enabled && !bgm.on) bgmStart();
+      }, { passive: true });
+    });
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
         bgmHidden = true;
-        bgmResume = bgm.on;
+        bgmResume = bgm.on || bgmWant;
         if (bgm.timer) clearInterval(bgm.timer);
         bgm.timer = null; bgm.on = false;
+        masterGainTo(0.0001, 0.03);
+        try { if (ac && ac.state === 'running' && ac.suspend) { var sp = ac.suspend(); if (sp && sp.catch) sp.catch(function () {}); } } catch (e) {}
       } else {
         bgmHidden = false;
+        try {
+          if (ac && (ac.state === 'suspended' || ac.state === 'interrupted') && ac.resume) {
+            var rp = ac.resume(); if (rp && rp.catch) rp.catch(function () {});
+          }
+        } catch (e) {}
+        if (enabled) masterGainTo(MASTER_ON, 0.08);
         var want = bgmResume; bgmResume = false;
-        if (want && enabled) SFX.startBgm();
+        if (want && enabled) bgmStart();
       }
     });
   } catch (e) {}

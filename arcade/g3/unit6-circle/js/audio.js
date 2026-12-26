@@ -7,89 +7,143 @@
   'use strict';
 
   var ac = null, master = null, enabled = true;
+  var hidden = false;
   var STORE = 'arcade.g3.sound';
+  var MASTER_VOL = 0.40;
 
   try { if (localStorage.getItem(STORE) === '0') enabled = false; } catch (e) {}
 
+  var acFailed = false;   /* AudioContext 생성 실패를 매 효과음마다 재시도하지 않는다 */
+  /* 첫 사용자 제스처 전에는 AudioContext를 만들지 않는다 — 딥링크 첫 로드 자동재생 경고 방지 */
+  var armed = false;
+
   function ensure() {
-    if (ac) { if (ac.state === 'suspended') ac.resume(); return ac; }
+    if (acFailed || !armed) return null;
+    /* 터치 기기에서는 pointerdown·touchstart 시점에 아직 사용자 활성화가 잡히지 않는다.
+       브라우저가 userActivation을 알려 주면 실제 활성화 뒤에만 만든다. */
+    try {
+      if (global.navigator && navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
+    } catch (e0) {}
+    if (ac) {
+      /* iOS의 'interrupted'(전화·시리 뒤)도 suspended처럼 깨운다 */
+      if ((ac.state === 'suspended' || ac.state === 'interrupted') && ac.resume) {
+        try { var pr = ac.resume(); if (pr && pr.catch) pr.catch(function () {}); } catch (e1) {}
+      }
+      return ac;
+    }
     var AC = global.AudioContext || global.webkitAudioContext;
     if (!AC) return null;
     try {
       ac = new AC();
       master = ac.createGain();
-      master.gain.value = 0.40;
+      master.gain.value = (enabled && !hidden) ? MASTER_VOL : 0.0001;
       master.connect(ac.destination);
-    } catch (e) { return null; }
+    } catch (e) {
+      /* 부분 초기화 롤백 — ac만 남고 master가 null이면 이후 모든 tone이 connect(null)에서 던졌다 */
+      ac = null; master = null; acFailed = true;
+      return null;
+    }
     return ac;
   }
 
+  /* 마스터 음량을 부드럽게 — 숨김/복귀·소리 끄고 켜기에서 딸깍 소리가 나지 않게 */
+  function masterGainTo(v, sec) {
+    if (!master || !ac) return;
+    var t = ac.currentTime, g = master.gain, to = Math.max(0.0001, v);
+    try {
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(Math.max(0.0001, g.value), t);
+      g.setTargetAtTime(to, t, Math.max(0.008, (sec || 0.05) / 3));
+    } catch (e) { try { g.value = to; } catch (e2) {} }
+  }
+  function finA(v, d) { return (typeof v === 'number' && isFinite(v)) ? v : d; }
+
   function tone(o) {
-    if (!enabled) return;
+    if (!enabled || hidden) return;
     var c = ensure(); if (!c) return;
-    var t0 = c.currentTime + (o.delay || 0);
-    var dur = o.dur || 0.12;
-    var osc = c.createOscillator(), g = c.createGain();
-    osc.type = o.type || 'sine';
-    osc.frequency.setValueAtTime(o.freq, t0);
-    if (o.slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, o.slide), t0 + dur);
-    var peak = o.gain === undefined ? 0.07 : o.gain;
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(peak, t0 + (o.attack || 0.01));
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    osc.connect(g); g.connect(master);
-    osc.start(t0); osc.stop(t0 + dur + 0.04);
+    var t0 = c.currentTime + Math.max(0, finA(o.delay, 0));
+    var dur = Math.max(0.01, finA(o.dur, 0.12));
+    try {
+      var osc = c.createOscillator(), g = c.createGain();
+      osc.type = o.type || 'sine';
+      osc.frequency.setValueAtTime(Math.max(30, finA(o.freq, 440)), t0);
+      if (o.slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, finA(o.slide, 440)), t0 + dur);
+      var peak = Math.max(0.0002, finA(o.gain, 0.07));
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(peak, t0 + (o.attack || 0.01));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(g); g.connect(master);
+      osc.start(t0); osc.stop(t0 + dur + 0.04);
+    } catch (e1) { /* 수치가 이상해도 호출 쪽 프레임을 깨지 않는다 */ }
   }
 
   function noise(o) {
-    if (!enabled) return;
+    if (!enabled || hidden) return;
     var c = ensure(); if (!c) return;
-    var t0 = c.currentTime + (o.delay || 0);
-    var dur = o.dur || 0.18;
-    var len = Math.max(1, Math.floor(c.sampleRate * dur));
-    var buf = c.createBuffer(1, len, c.sampleRate);
-    var d = buf.getChannelData(0);
-    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, o.pow || 2.4);
-    var src = c.createBufferSource(); src.buffer = buf;
-    var f = c.createBiquadFilter();
-    f.type = o.filter || 'bandpass';
-    f.frequency.value = o.freq || 1400;
-    f.Q.value = o.q || 0.9;
-    if (o.sweep) {
-      f.frequency.setValueAtTime(o.sweep, t0);
-      f.frequency.exponentialRampToValueAtTime(o.freq || 1400, t0 + dur);
-    }
-    var g = c.createGain(); g.gain.value = o.gain === undefined ? 0.16 : o.gain;
-    src.connect(f); f.connect(g); g.connect(master);
-    src.start(t0); src.stop(t0 + dur + 0.02);
+    var t0 = c.currentTime + Math.max(0, finA(o.delay, 0));
+    var dur = Math.max(0.01, finA(o.dur, 0.18));
+    try {
+      var len = Math.max(1, Math.floor(c.sampleRate * dur));
+      var buf = c.createBuffer(1, len, c.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, o.pow || 2.4);
+      var src = c.createBufferSource(); src.buffer = buf;
+      var f = c.createBiquadFilter();
+      f.type = o.filter || 'bandpass';
+      f.frequency.value = finA(o.freq, 1400);
+      f.Q.value = finA(o.q, 0.9);
+      if (o.sweep) {
+        f.frequency.setValueAtTime(Math.max(30, finA(o.sweep, 900)), t0);
+        f.frequency.exponentialRampToValueAtTime(Math.max(30, finA(o.freq, 1400)), t0 + dur);
+      }
+      var g = c.createGain(); g.gain.value = Math.max(0, finA(o.gain, 0.16));
+      src.connect(f); f.connect(g); g.connect(master);
+      src.start(t0); src.stop(t0 + dur + 0.02);
+    } catch (e2) {}
   }
 
   /* ------------------------------------------------------------- 배경 음 (BGM)
-     천문대의 잔잔한 별빛 아르페지오 + 낮은 패드. 아주 작게 깔린다. */
-  var bgm = { on: false, timer: null, step: 0 };
+     천문대의 잔잔한 별빛 아르페지오 + 낮은 패드. 아주 작게 깔린다.
+     want: 게임이 BGM을 원하는 상태(플레이 중) — 탭 숨김·첫 제스처 전·소리 끔 상태에서도
+     기억해 두었다가 돌아오면 다시 켠다. */
+  var bgm = { on: false, timer: null, step: 0, want: false };
+
+  function bgmTimerStop() {
+    if (bgm.timer) clearInterval(bgm.timer);
+    bgm.timer = null; bgm.on = false;
+  }
 
   var SFX = {
-    unlock: function () { ensure(); },
+    unlock: function () {
+      armed = true;
+      ensure();
+      if (bgm.want && !bgm.on && enabled && !hidden) SFX.startBgm();
+    },
     enabled: function () { return enabled; },
     setEnabled: function (v) {
       enabled = !!v;
-      if (!enabled) this.stopBgm();
       try { localStorage.setItem(STORE, enabled ? '1' : '0'); } catch (e) {}
+      if (!enabled) { masterGainTo(0.0001, 0.03); bgmTimerStop(); }
+      else {
+        if (!hidden) masterGainTo(MASTER_VOL, 0.05);
+        if (bgm.want && !hidden) SFX.startBgm();
+      }
       return enabled;
     },
     toggle: function () {
       var on = !enabled;
       this.setEnabled(on);
-      if (on) { ensure(); this.play('click'); }
+      if (on) { armed = true; ensure(); this.play('click', { delay: 0.07 }); }
       return on;
     },
     startBgm: function () {
-      if (!enabled || bgm.on || bgmHidden) return;
-      ensure();
+      bgm.want = true;
+      if (!enabled || hidden || bgm.on) return;
+      if (!ensure()) return;
       bgm.on = true; bgm.step = 0;
       var notes = [261.63, 329.63, 392.00, 493.88, 523.25, 392.00, 329.63, 293.66];
       bgm.timer = setInterval(function () {
-        if (!enabled || !bgm.on) return;
+        if (!enabled || hidden || !bgm.on) return;
         var f = notes[bgm.step % notes.length];
         tone({ type: 'triangle', freq: f, dur: 0.62, gain: 0.013, attack: 0.08 });
         if (bgm.step % 4 === 0) tone({ type: 'sine', freq: f / 2, dur: 1.5, gain: 0.014, attack: 0.28 });
@@ -98,15 +152,17 @@
       }, 700);
     },
     stopBgm: function () {
-      if (bgmHidden) bgmResume = false;
-      if (bgm.timer) clearInterval(bgm.timer);
-      bgm.timer = null; bgm.on = false;
+      bgm.want = false;
+      bgmTimerStop();
     },
     bgmOn: function () { return bgm.on; },
-    play: function (name) {
+    play: function (name, opt) {
+      opt = opt || {};
+      if (!enabled || hidden) return;
       switch (name) {
         case 'click':
-          tone({ type: 'triangle', freq: 720, dur: 0.045, gain: 0.035 });
+          /* 소리 켜기 직후에는 사용자 활성화가 잡힌 뒤 울리도록 살짝 미룬다 */
+          tone({ type: 'triangle', freq: 720, dur: 0.045, gain: 0.035, delay: Math.max(0, Math.min(0.4, finA(opt.delay, 0))) });
           break;
         case 'select':
           tone({ type: 'triangle', freq: 880, dur: 0.04, gain: 0.026 });
@@ -201,19 +257,28 @@
     }
   };
 
-  /* 탭 숨김·화면 잠금 — BGM을 잠시 멈추고, 숨긴 동안 게임이 BGM을 끄지 않았을 때만 돌아와 다시 켠다 (g1 audio.js와 같은 가드) */
-  var bgmHidden = false, bgmResume = false;
+  /* 첫 터치·클릭·키 입력에서 오디오 잠금을 확실히 푼다.
+     터치 기기는 touchend·pointerup에서 활성화가 잡히므로 그 이벤트도 함께 듣는다. */
   try {
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach(function (evt) {
+      document.addEventListener(evt, function () {
+        armed = true;
+        ensure();
+        if (bgm.want && !bgm.on && enabled && !hidden) SFX.startBgm();
+      }, { passive: true });
+    });
+    /* 탭 숨김·화면 잠금 — 소리를 부드럽게 줄이고 멈췄다가, 돌아오면 되살린다 */
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
-        bgmHidden = true;
-        bgmResume = bgm.on;
-        if (bgm.timer) clearInterval(bgm.timer);
-        bgm.timer = null; bgm.on = false;
+        hidden = true;
+        bgmTimerStop();
+        masterGainTo(0.0001, 0.03);
+        if (ac && ac.state === 'running') { try { var sp = ac.suspend(); if (sp && sp.catch) sp.catch(function () {}); } catch (e) {} }
       } else {
-        bgmHidden = false;
-        var want = bgmResume; bgmResume = false;
-        if (want && enabled) SFX.startBgm();
+        hidden = false;
+        if (enabled) masterGainTo(MASTER_VOL, 0.08);
+        if (ac && (ac.state === 'suspended' || ac.state === 'interrupted')) { try { var rp = ac.resume(); if (rp && rp.catch) rp.catch(function () {}); } catch (e2) {} }
+        if (bgm.want && enabled) SFX.startBgm();
       }
     });
   } catch (e) {}

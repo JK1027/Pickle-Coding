@@ -119,7 +119,7 @@
       id: 's1', badge: '①', name: '해 찾기', short: '해 찾기',
       concept: '부등식의 해는 값 하나가 아니라 <b>구간</b>입니다. x > 4는 4보다 큰 모든 수.',
       text: '하늘 다리 위에 두 개의 홀로그램 게이트가 서 있습니다. 게이트마다 다른 해가 적혀 있어요. <b>이 부등식을 참으로 만드는</b> 게이트로 달려 들어가세요.',
-      tip: '게이트를 탭 · ← → 로 달리기 · 1 2 — 시간이 다 되면 그냥 지나가 버려요.',
+      tip: '게이트를 탭 · ← → 강조 후 Enter · 1 2 — 시간이 다 되면 그냥 지나가 버려요.',
       recap: '해는 값 하나가 아니라 구간. 대입해서 확인하면 방향이 보입니다.',
       minutes: '3분',
       rounds: [
@@ -663,10 +663,10 @@
     };
   }
 
-  /* level 0~2 */
-  function genRound(level) {
+  /* level 0~2 · easy = 1단계(쉬움): 난이도 단계와 상관없이 개념 확인용 작은 수 문항만 낸다 */
+  function genRound(level, easy) {
     var r = Math.random();
-    if (level === 0) {
+    if (easy || level === 0) {
       if (r < 0.62) return genGate(0);
       if (r < 0.86) return genLever(0, true);
       return genLand(0);

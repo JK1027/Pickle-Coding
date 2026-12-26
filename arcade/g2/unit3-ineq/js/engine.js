@@ -115,9 +115,28 @@
         save.stageBestLv[k0] = isPlain(raw.stageBest) ? raw.stageBest : {};
       }
     }
+    syncCompat();
+  }
+  /* 옛 기록·허브 호환용 최상위 요약(stage·cleared·best) — 허브와 구버전은 난이도별
+     값이 아니라 이 세 칸만 읽는다. 두 난이도(stageLv·clearedLv·bestLv)를 합쳐
+     (진행 Math.max · 클리어 OR · 최고 점수 객체) 항상 다시 써서, 1단계 기록이
+     2단계 값으로 덮이거나 낮은 값으로 되돌아가지 않게 한다. */
+  function syncCompat() {
+    if (!save) return;
+    var s1 = Math.max(0, parseInt(save.stageLv['1'], 10) || 0);
+    var s2 = Math.max(0, parseInt(save.stageLv['2'], 10) || 0);
+    save.stage = Math.max(s1, s2);
+    save.cleared = !!(save.clearedLv['1'] || save.clearedLv['2']);
+    var b1 = isPlain(save.bestLv['1']) ? save.bestLv['1'] : {};
+    var b2 = isPlain(save.bestLv['2']) ? save.bestLv['2'] : {};
+    var top = (b2.score || 0) > (b1.score || 0) ? b2 : b1;
+    save.best = (top && top.score > 0)
+      ? { score: top.score, grade: top.grade || '', accuracy: (typeof top.accuracy === 'number' ? top.accuracy : 0) }
+      : {};
   }
   function writeSave() {
     save.version = SAVE_VERSION;
+    syncCompat();
     save.updatedAt = window.ArcadeSave.nowIso();
     window.ArcadeSave.write(KEY, save);
   }
@@ -287,6 +306,7 @@
       solved: 0, totalRounds: mode === 'campaign' ? st.rounds.length : 0,
       shake: 0, flash: 0, flashColor: '#ffd166',
       sub: { phase: 'run', wrongs: 0, doneT: 0 },
+      roundWrong: false, roundCounted: false,
       stageStats: { attempts: 0, correct: 0, firstTry: 0, total: 0, misses: {} },
       timeLeft: 0, clock: 0, limitT: mode === 'timeattack' ? -TA_GRACE : 0, readyT: 0,
       /* 첫 스텝은 스테이지 배너가 걷히기 전까지 준비 시간을 준다(모든 모드) */
@@ -339,6 +359,7 @@
     if (!S.round) return;
     S.stepIdx = 0;
     S.sub = { phase: 'run', wrongs: 0, doneT: 0 };
+    S.roundWrong = false; S.roundCounted = false;
     S.flies = []; S.texts = [];
     beginStep();
   }
@@ -391,6 +412,10 @@
 
   function beginStep() {
     S.step = S.round.steps[S.stepIdx] || S.round.steps[0];
+    /* 스텝마다 오답 횟수를 새로 센다 — 다중 스텝 라운드에서 앞 스텝의 wrongs가
+       다음 스텝으로 넘어가 두 번 틀리지도 않은 채 정답 확인으로 넘어가던 것 정정.
+       라운드 전체 첫 시도 여부는 S.roundWrong이 따로 추적한다. */
+    if (S.sub) S.sub.wrongs = 0;
     S.clock = clockFor(S.step);
     S.timeLeft = S.clock;
     /* 첫 스텝은 시작 유예 동안 준비 — 스테이지 배너에 가리는 동안 스텝
@@ -404,7 +429,7 @@
     hideFeed();
 
     if (S.step.type === 'gate') {
-      S.gate = { side: -1, phase: 'idle', t: 0, badSide: -1, okSide: -1, p: 0 };
+      S.gate = { side: -1, phase: 'idle', t: 0, badSide: -1, okSide: -1, p: 0, focus: 0 };
       S.lever = null; S.land = null;
       setPrompt(S.step.ask || '해가 맞는 게이트로 달려 들어가세요');
     } else if (S.step.type === 'lever') {
@@ -412,13 +437,18 @@
       S.lever = { sign: S.step.sign0, flipped: false, k: 0, anim: 0, swipe: 0 };
       S.land = null;
       S.travel = leverTravel(S.step);
+      /* 표시 제한 시간과 게이트 도착 시간을 일치 — 예전에는 시계가 10초를 걸고 있는데
+         러너가 travel(3.4초) 만에 게이트에 닿아 타이머가 남은 채 판정이 나는 괴리가 있었다 */
+      S.clock = S.travel;
+      S.timeLeft = S.travel;
       if (stepNeg(S.step)) setPrompt('음수 게이트 — 레버를 <b>아래로</b> 뒤집어 방향을 바꾸세요');
       else setPrompt('양수 게이트 — 방향은 그대로! 레버를 뒤집지 말고 통과하세요');
     } else {
       S.gate = null; S.lever = null;
       var rng = S.step.range || [-5, 5];
       /* 시작 위치가 늘 경계+2라 '← ← 착지'가 통하는 고정 패턴이었다 — 경계에서
-         2칸 이상 떨어진 칸 중 무작위로 출발한다(경계는 점선으로 안내된다). */
+         2칸 이상 떨어진 칸 중 무작위로 출발한다(경계 힌트는 1단계이거나 1회 오답 후에만
+         금색 눈금·점선으로 안내한다 — 2단계 첫 시도에는 답 위치를 스포일하지 않는다). */
       var cands = [];
       for (var v0 = rng[0] + 1; v0 <= rng[1] - 1; v0++) {
         if (Math.abs(v0 - S.step.boundary) >= 2) cands.push(v0);
@@ -427,7 +457,7 @@
         for (var v1 = rng[0]; v1 <= rng[1]; v1++) if (Math.abs(v1 - S.step.boundary) >= 2) cands.push(v1);
       }
       var st = cands.length ? cands[Math.floor(Math.random() * cands.length)] : clamp(S.step.boundary + 2, rng[0], rng[1]);
-      S.land = { pos: st, state: 'idle', hold: 0, include: null };
+      S.land = { pos: st, state: 'idle', hold: 0, include: null, hinted: false };
       setPrompt('수직선에 맞게 착지하고 <b>●</b>(포함) 또는 <b>○</b>(제외) 못을 박으세요');
     }
     syncHud(); syncSide(); syncChips();
@@ -437,7 +467,8 @@
   function nextGenerated() {
     var lv = Math.min(2, Math.floor(S.solved / 3));
     if (mode === 'campaign') lv = Math.min(2, S.stageIdx);
-    var r = D.genRound(lv);
+    /* 1단계(쉬움)는 타임어택·무한·챌린지에서도 개념 확인용 작은 수 생성기만 쓴다 */
+    var r = D.genRound(lv, level === 1);
     if (!r || !r.steps || !r.steps.length) {
       /* 생성 실패 시에도 판이 끊기지 않게 */
       r = { q: 'x + 3 > 7', steps: [{ type: 'gate', ask: '이 부등식의 해는?',
@@ -450,6 +481,7 @@
     S.round = r;
     S.stepIdx = 0;
     S.sub = { phase: 'run', wrongs: 0, doneT: 0 };
+    S.roundWrong = false; S.roundCounted = false;
     S.flies = []; S.texts = [];
     beginStep();
   }
@@ -465,9 +497,10 @@
   }
 
   function roundSolved() {
-    if (!S || S.sub.phase === 'done') return;
+    if (!S || S.sub.phase === 'done' || S.roundCounted) return;
     S.sub.phase = 'done';
     S.sub.doneT = 0.95;
+    S.roundCounted = true;
     S.solved++;
     var st = S.stageStats;
     st.total++;
@@ -475,10 +508,10 @@
     /* 오답은 addMiss에서 시도마다 이미 attempts를 +1 했다 — 여기서는
        맞힌 시도 1회만 더한다(이중 집계로 1번 틀린 판이 15/17=88%·A로 잡히던 것 정정). */
     st.attempts += 1;
-    if (S.sub.wrongs === 0) st.firstTry++;
+    if (!S.roundWrong) st.firstTry++;
     if (run) {
       run.total++; run.correct++; run.attempts += 1;
-      if (S.sub.wrongs === 0) run.firstTry++;
+      if (!S.roundWrong) run.firstTry++;
     }
     if (S.boss) {
       S.boss.hp = Math.max(0, S.boss.hp - 1);
@@ -506,6 +539,7 @@
   function addMiss(code, title, note, sfx) {
     if (!S) return;
     S.sub.wrongs++;
+    S.roundWrong = true;
     S.stageStats.attempts++;
     if (run) { run.attempts++; run.misses[code] = (run.misses[code] || 0) + 1; }
     S.stageStats.misses[code] = (S.stageStats.misses[code] || 0) + 1;
@@ -564,11 +598,12 @@
     var f = el.feed;
     if (!f) return;
     /* 학생에게는 내부 코드 대신 오개념 이름을 보여 준다. 시간 초과·경계 위치는
-       제목에 이미 담겨 있어 코드를 붙이지 않는다. */
+       제목에 이미 담겨 있어 코드를 붙이지 않는다. 제목·안내에 '<' '>' 수식이 들어와도
+       HTML 태그로 먹히지 않게 전부 esc()로 넣는다. */
     var tag = '';
     if (code && code !== 'time-out' && code !== 'boundary-pos' && D.CODES[code]) tag = ' · ' + D.CODES[code].label;
     f.className = 'feed on' + (kind === 'good' ? ' good' : '');
-    f.innerHTML = '<span class="ft">' + title + tag + '</span><span class="fb">' + note + '</span>';
+    f.innerHTML = '<span class="ft">' + esc(title + tag) + '</span><span class="fb">' + esc(note) + '</span>';
     clearTimeout(renderFeed._t);
     renderFeed._t = setTimeout(function () { f.className = 'feed'; }, 3400);
   }
@@ -578,6 +613,14 @@
   }
 
   /* ------------------------------------------------------------ 게이트 판정 */
+  /* ← → 는 게이트를 바로 확정하지 않고 강조만 옮긴다 — Enter/Space가 강조된 게이트로 달린다 */
+  function focusGate(i) {
+    if (!S || !S.step || S.step.type !== 'gate' || !S.gate || S.gate.phase !== 'idle' || S.sub.phase !== 'run') return;
+    i = i === 1 ? 1 : 0;
+    if (S.gate.focus === i) return;
+    S.gate.focus = i;
+    SFX.play('move');
+  }
   function commitGate(side) {
     if (!S || !S.step || S.step.type !== 'gate' || S.sub.phase !== 'run') return;
     if (S.gate.phase !== 'idle') return;
@@ -631,11 +674,22 @@
     if (!S || S.sub.phase !== 'run') return;
     S.sub.phase = 'done';
     S.sub.doneT = 1.5;
-    var st = S.stageStats;
-    /* 실패한 라운드의 시도(오답·시간 초과)는 addMiss가 이미 셌다 — 여기서 더하지 않는다 */
-    st.total++;
-    if (run) { run.total++; }
-    if (S.boss) { S.boss.hp = Math.max(0, S.boss.hp - 1); }
+    /* 라운드 총 문항·보스 실드는 라운드가 끝나는 마지막 스텝에서 한 번만 센다.
+       다중 스텝(④·⑤) 라운드는 앞 스텝을 틀려도 라운드가 계속되므로 여기서 매번 세면
+       다음 스텝의 roundSolved와 겹쳐 total·run.total·보스 체력이 두 번 빠졌다. */
+    var lastStep = !S.round || (S.stepIdx + 1 >= S.round.steps.length);
+    if (lastStep && !S.roundCounted) {
+      S.roundCounted = true;
+      /* 실패한 라운드의 시도(오답·시간 초과)는 addMiss가 이미 셌다 — 여기서 더하지 않는다 */
+      S.stageStats.total++;
+      if (run) run.total++;
+      if (S.boss) {
+        S.boss.hp = Math.max(0, S.boss.hp - 1);
+        S.boss.hit = 0.35;
+        SFX.play('bossHit');
+        if (S.boss.hp === 0) setTimeout(function () { if (S && S.boss) SFX.play('bossDown'); }, 200);
+      }
+    }
     renderFeed('good', '정답 확인', hintOf(step), '');
     syncHud(); syncSide();
   }
@@ -682,7 +736,8 @@
         else {
           S.lever.sign = st.sign0; S.lever.flipped = false; S.lever.k = 0;
           S.gate.phase = 'run'; S.gate.t = 0; S.gate.pt = 0;
-          S.timeLeft = Math.max(3.6, S.clock * 0.62);
+          /* 처음부터 다시 걸어 들어가는 만큼 시계도 제한 시간 전체로 되돌린다 */
+          S.timeLeft = S.clock;
         }
       }, 900);
     }
@@ -727,6 +782,8 @@
       setTimeout(function () { if (alive(g) && S.sub.phase === 'run') nextStep(); }, 520);
     } else {
       S.land.state = 'bad';
+      /* 한 번 오답이 나면 경계 힌트(금색 눈금·점선)를 보여 준다 — 첫 시도 스포일러 방지 */
+      S.land.hinted = true;
       var code = okPos ? 'boundary-include' : 'boundary-pos';
       addMiss(code, okPos ? '못의 모양이 틀렸어요' : '경계 위치가 틀렸어요',
         okPos ? (st.note || '') : ('이 부등식의 경계는 ' + D.neg(st.boundary) + D.josa(st.boundary, '이에요', '예요') + '. ' + (st.include ? '포함이니 ●' : '제외라 ○') + '.'));
@@ -919,6 +976,8 @@
       if (S.gate.side === i && S.gate.phase === 'pass') state = 'ok';
       if (S.gate.side === i && S.gate.phase === 'miss') state = 'bad';
       if (S.gate.badSide === i) state = 'bad';
+      /* ← → 로 강조한 게이트 — Enter/Space로 달려 들어갈 쪽을 눈으로 보여 준다 */
+      if (state === 'idle' && S.gate.focus === i) state = 'hover';
       A.drawGate(ctx, g, { side: i, label: stripTags(opt.label), t: t, state: state, key: String(i + 1), progress: S.gate.p });
       S.hit.push({ id: 'gate', i: i, x: g.x, y: g.y, w: g.w, h: g.h });
     }
@@ -1007,6 +1066,7 @@
       dir: S.land.state === 'ok' ? st.dir : null,
       shade: S.land.state === 'ok',
       shadeBoundary: st.boundary,
+      showBoundary: level === 1 || !!S.land.hinted,
       state: S.land.state === 'idle' ? '' : S.land.state,
       t: t
     });
@@ -1148,7 +1208,7 @@
   }
 
   function chipAct(act) {
-    if (!S || S.paused || S.sub.phase !== 'run') return;
+    if (!S || S.paused || S.sub.phase !== 'run' || S.readyT > 0) return;
     SFX.unlock();
     var st = S.step;
     if (!st) return;
@@ -1400,7 +1460,8 @@
     if (save.ta && save.ta.score) parts.push('타임어택 <b>' + save.ta.score + '점</b>');
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + save.challenge.solved + '문항</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 게이트로 달려 보세요.';
-    el.btn_continue.style.display = progStage() > 0 ? '' : 'none';
+    /* 이어하기는 진행 중인 단계가 있을 때만 · 완주한 단계는 숨김(출발과 같은 곳으로 가게 됨) */
+    el.btn_continue.style.display = (progStage() > 0 && !progCleared()) ? '' : 'none';
     sizeTitle();
   }
 
@@ -1600,19 +1661,26 @@
   var holdT = 0, holding = false;
 
   function pointerDown(e) {
-    if (screen !== 'play' || !S || S.paused || S.phase !== 'run' || S.sub.phase !== 'run') return;
+    if (screen !== 'play' || !S || S.paused || S.phase !== 'run' || S.sub.phase !== 'run' || S.readyT > 0) return;
     SFX.unlock();
     var p = canvasPoint(e);
     var h = hitAt(p.x, p.y);
     press = { x: p.x, y: p.y, moved: false, h: h };
 
     if (S.step.type === 'land') {
-      if (h && h.id === 'drop') { holding = true; holdT = 0; return; }
+      if (h && h.id === 'drop') {
+        holding = true; holdT = 0;
+        /* 포인터 캡처 — 누른 채 버튼 밖으로 미끄러지거나 손가락이 가장자리로 나가도
+           pointerup을 이 캔버스가 받아 착지가 풀리지 않게 한다 */
+        try { el.wrap.setPointerCapture(e.pointerId); } catch (err) {}
+        return;
+      }
       if (h && h.id === 'line') {
-        /* 선을 탭해서 이동 */
+        /* 선을 탭해서 이동 — art.js drawNumberLine의 축 범위(x0 = r.x + 20, x1 = r.x + r.w − 22)와
+           같은 여백을 써야 눈금과 탭 위치가 어긋나지 않는다 */
         var stp = S.step;
         var rng2 = stp.range || [-5, 5];
-        var x0 = h.x + 10, x1 = h.x + h.w - 10;
+        var x0 = h.x + 20, x1 = h.x + h.w - 22;
         var k = clamp((p.x - x0) / Math.max(1, x1 - x0), 0, 1);
         setMarker(rng2[0] + k * (rng2[1] - rng2[0]));
         return;
@@ -1727,7 +1795,7 @@
       if (screen === 'title' && k === 'Enter') {
         if (focusedControl()) return;   /* 포커스된 모드 카드·난이도 칩·소리·도움말 버튼은 그 버튼이 눌리게 */
         e.preventDefault(); SFX.unlock();
-        openIntro(startIdx());
+        openIntro(0);   /* 출발 = 첫 스테이지부터 (이어하기는 startIdx) */
         return;
       }
       if (screen === 'intro' && k === 'Enter') {
@@ -1746,6 +1814,8 @@
         return;
       }
       if (screen !== 'play' || !S || S.paused || !S.step || S.sub.phase !== 'run') return;
+      /* 스테이지 배너·스텝 준비 시간(readyT)에는 입력을 받지 않는다 */
+      if (S.readyT > 0) return;
       /* 단계가 막 바뀐 순간의 Enter·Space는 앞 화면에서 눌린 것일 수 있어 한 박자 쉰다 */
       if ((k === 'Enter' || k === ' ') && S.stepAt && now() - S.stepAt < 260) return;
       var st = S.step;
@@ -1753,9 +1823,10 @@
       if (st.type === 'gate') {
         if (k === '1') { e.preventDefault(); commitGate(0); return; }
         if (k === '2') { e.preventDefault(); commitGate(1); return; }
-        if (k === 'ArrowLeft') { e.preventDefault(); commitGate(0); return; }
-        if (k === 'ArrowRight') { e.preventDefault(); commitGate(1); return; }
-        if (k === 'Enter' || k === ' ') { e.preventDefault(); commitGate(0); return; }
+        /* ← → 는 강조만 옮기고, Enter/Space가 강조된 게이트로 달린다(강조 기본값 = 왼쪽) */
+        if (k === 'ArrowLeft') { e.preventDefault(); focusGate(0); return; }
+        if (k === 'ArrowRight') { e.preventDefault(); focusGate(1); return; }
+        if (k === 'Enter' || k === ' ') { e.preventDefault(); commitGate(S.gate && S.gate.focus === 1 ? 1 : 0); return; }
       } else if (st.type === 'lever') {
         if (k === ' ' || k === 'ArrowDown' || k === 'ArrowUp' || k === 'Enter') { e.preventDefault(); flipLever(); syncChips(); return; }
       } else {
@@ -1836,11 +1907,11 @@
 
     el.btn_start.addEventListener('click', function () {
       SFX.unlock();
-      openIntro(startIdx());
+      openIntro(0);   /* 출발 — 언제나 첫 스테이지부터 */
     });
     el.btn_continue.addEventListener('click', function () {
       SFX.unlock();
-      openIntro(startIdx());
+      openIntro(startIdx());   /* 이어하기 — 진행 중인 다음 스테이지부터 */
     });
     el.btn_timeattack.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
     el.btn_endless.addEventListener('click', function () { SFX.unlock(); newRun('endless', 0); });
@@ -1850,11 +1921,13 @@
     el.btn_records_campaign.addEventListener('click', function () { SFX.unlock(); openIntro(startIdx()); });
     el.btn_records_ta.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
     el.btn_records_clear.addEventListener('click', function () {
+      if (!window.confirm('이 기기의 기록(최고 점수·오개념)을 지울까요?')) return;
       window.ArcadeSave.reset(KEY);
       loadSave(); level = levelFromSave(save); refreshDiffUI(); paintTitle(); openRecords();
       toast('이 기기의 기록을 지웠어요');
     });
     el.btn_reset.addEventListener('click', function () {
+      if (!window.confirm('이 기기의 기록(최고 점수·오개념)을 지울까요?')) return;
       window.ArcadeSave.reset(KEY);
       loadSave(); level = levelFromSave(save); refreshDiffUI(); paintTitle();
       toast('이 기기의 기록을 지웠어요');
@@ -1934,10 +2007,14 @@
         screen: screen, mode: mode, level: level, stage: S.stageIdx, round: S.roundIdx, stepIdx: S.stepIdx,
         kind: S.step ? S.step.type : '', q: S.round ? S.round.q : '',
         solved: S.solved, total: S.totalRounds, energy: S.energy, maxEnergy: S.maxEnergy,
-        score: S.score, combo: S.combo, maxCombo: S.maxCombo, runMaxCombo: run ? (run.maxCombo || 0) : 0, timeLeft: +S.timeLeft.toFixed(2), clock: S.clock,
+        score: S.score, combo: S.combo, maxCombo: S.maxCombo, runMaxCombo: run ? (run.maxCombo || 0) : 0, timeLeft: +S.timeLeft.toFixed(2), clock: S.clock, readyT: +(S.readyT || 0).toFixed(2), ready: !(S.readyT > 0),
         phase: S.sub ? S.sub.phase : '', paused: S.paused, wrongs: S.sub ? S.sub.wrongs : 0,
-        gatePhase: S.gate ? S.gate.phase : '', sign: S.lever ? S.lever.sign : null,
+        roundWrong: !!S.roundWrong, roundCounted: !!S.roundCounted,
+        gatePhase: S.gate ? S.gate.phase : '', gateSide: S.gate ? S.gate.side : -1, focus: S.gate ? S.gate.focus : -1, sign: S.lever ? S.lever.sign : null,
+        travel: S.travel || 0, hinted: S.land ? !!S.land.hinted : false,
         pos: S.land ? S.land.pos : null, landState: S.land ? S.land.state : null,
+        stats: { attempts: S.stageStats.attempts, correct: S.stageStats.correct, firstTry: S.stageStats.firstTry, total: S.stageStats.total },
+        runStats: run ? { total: run.total, correct: run.correct, firstTry: run.firstTry, attempts: run.attempts } : null,
         boss: S.boss ? { hp: S.boss.hp, line: S.boss.line } : null,
         hit: (S.hit || []).map(function (h) { return { id: h.id, i: h.i, x: Math.round(h.x), y: Math.round(h.y), w: Math.round(h.w), h: Math.round(h.h) }; }),
         view: { w: view.w, h: view.h }, board: B,

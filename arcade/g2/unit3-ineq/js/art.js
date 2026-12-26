@@ -623,23 +623,26 @@
     ctx.moveTo(x1 + 18, y); ctx.lineTo(x1 + 9, y - 5.5); ctx.lineTo(x1 + 9, y + 5.5); ctx.closePath();
     ctx.fillStyle = '#5b6b83'; ctx.fill();
 
-    /* 눈금 */
+    /* 눈금 — 경계 힌트(금색 눈금·빨간 점선)는 1단계이거나 1회 오답 후에만 보여 준다.
+       showBoundary가 false인 2단계 첫 시도에는 모든 눈금을 같은 회색으로 그린다. */
+    var showBoundary = o.showBoundary !== false;
     var fs = Math.max(10, Math.min(16, step * 0.46));
     for (var v = lo; v <= hi; v++) {
       var x = px(v);
-      ctx.strokeStyle = v === o.boundary ? '#c48d00' : '#8fa1b8';
-      ctx.lineWidth = v === o.boundary ? 2.2 : 1.6;
+      var isB = showBoundary && v === o.boundary;
+      ctx.strokeStyle = isB ? '#c48d00' : '#8fa1b8';
+      ctx.lineWidth = isB ? 2.2 : 1.6;
       ctx.beginPath();
       ctx.moveTo(x, y - 8); ctx.lineTo(x, y + 8);
       ctx.stroke();
-      mtx(ctx, String(v).replace('-', '−'), x, y + 12 + fs, fs, v === o.boundary ? GOLD_D : SOFT, v === o.boundary ? 900 : 700, 'center');
+      mtx(ctx, String(v).replace('-', '−'), x, y + 12 + fs, fs, isB ? GOLD_D : SOFT, isB ? 900 : 700, 'center');
     }
 
     /* 목표 경계 표시 (점선) */
-    if (o.boundary !== undefined && o.boundary >= lo && o.boundary <= hi) {
+    if (showBoundary && o.boundary !== undefined && o.boundary >= lo && o.boundary <= hi) {
       ctx.save();
       ctx.setLineDash([3, 4]);
-      ctx.strokeStyle = 'rgba(226,87,111,.5)';;
+      ctx.strokeStyle = 'rgba(226,87,111,.5)';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(px(o.boundary), y - r.h * 0.40); ctx.lineTo(px(o.boundary), y - 4);

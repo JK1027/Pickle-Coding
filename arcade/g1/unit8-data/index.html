@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fff8e6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff8e6'/%3E%3Crect x='7' y='17' width='4' height='8' rx='1.5' fill='%234dabf7'/%3E%3Crect x='13' y='12' width='4' height='13' rx='1.5' fill='%23ffc53d'/%3E%3Crect x='19' y='8' width='4' height='17' rx='1.5' fill='%238b7cf0'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../css/arcade.css?v=4">
-<link rel="stylesheet" href="./park.css?v=15">
+<link rel="stylesheet" href="./park.css?v=16">
 </head>
 <body>
 
@@ -29,7 +29,7 @@
         <h1>데이터 팩트체크<span class="sub">통계 관제소</span></h1>
         <p class="lead">통계 관제소에 원자료가 밀려옵니다. <b>숫자를 계급 칸에 넣어</b> 히스토그램을 키우고, <b>위조된 보고서</b>를 찾아 <b>'적발!' 도장</b>을 찍으세요. 도수와 비율, 계급값, 도수분포다각형까지 손으로 확인합니다.</p>
         <div class="facts">
-          <span id="fact-count">5스테이지 · 검사 23건</span>
+          <span id="fact-count">5스테이지 · 검사 21건</span>
           <span>줄기와 잎 · 계급</span>
           <span>상대도수 · 왜곡 그래프</span>
           <span>약 15~20분</span>
@@ -136,8 +136,8 @@
           <h3 class="pk-h"><span class="pk-ico">🎮</span>조작</h3>
           <div class="pk-keys">
             <div class="pk-key"><kbd>탭</kbd><span>계급 칸에 넣기</span></div>
-            <div class="pk-key"><kbd>탭</kbd><span>위조된 곳 적발</span></div>
-            <div class="pk-key"><kbd>1~9 0 -</kbd><span>칸 · 보기 선택 (0=10번째)</span></div>
+            <div class="pk-key"><kbd>탭</kbd><span>틀린 칸·막대·보기 적발</span></div>
+            <div class="pk-key"><kbd>1~9 0 - =</kbd><span>칸 · 보기 선택 (0=10번째)</span></div>
             <div class="pk-key"><kbd>M</kbd><span>소리</span></div>
             <div class="pk-key"><kbd>Esc ✕</kbd><span>잠깐 멈춤</span></div>
           </div>
@@ -200,13 +200,41 @@
     <div class="help-body">
       <h3 id="help-title">조작 한눈에</h3>
       <p class="sub">터치·마우스·키보드 어느 쪽으로도 끝까지 플레이할 수 있어요.</p>
-      <div class="help-row"><span>자료를 계급 칸에 넣기</span><kbd>칸 탭 / 1~9·0·-·방향키</kbd></div>
-      <div class="help-row"><span>위조된 곳 적발</span><kbd>위조된 칸·막대 탭</kbd></div>
-      <div class="help-row"><span>마지막 검사 뒤 다음으로</span><kbd>Enter</kbd></div>
-      <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
-      <div class="help-row"><span>잠깐 멈춤</span><kbd>Esc · ✕</kbd></div>
-      <div class="help-row"><span>지금 단계</span><kbd id="help-level">1단계(쉬움)</kbd></div>
-      <p class="help-note">자료가 <b>바닥에 닿기 전에</b> 맞는 칸을 누르면 히스토그램 막대가 자랍니다. 보고서 검사에서는 <b>위조된 한 곳</b>을 탭하면 <b>'적발!'</b> 도장이 찍혀요. 틀려도 수업 모드에서는 <b>긴급 재수사</b>로 이어집니다.<br><b>1단계(쉬움)</b>는 개념을 확인하는 문항에 자료가 천천히 내려오고 제한 시간이 넉넉해요. <b>2단계(도전)</b>은 기존 문항·원래 속도입니다. 단계는 타이틀 화면에서 바꿉니다. 1·2단계의 진행과 최고 기록은 따로 쌓여요.</p>
+      <section class="help-sec">
+        <h4>조작</h4>
+        <div class="help-row"><span>자료를 계급 칸에 넣기</span><kbd>칸 탭 / 1~9·0·-·=·방향키</kbd></div>
+        <div class="help-row"><span>위조된 곳 적발<small>보고서의 틀린 칸·막대·잎·보기를 탭합니다. 방향키로 고르고 Enter·Space로 찍을 수도 있어요</small></span><kbd>틀린 곳 탭 / 방향키 + Enter</kbd></div>
+        <div class="help-row"><span>마지막 검사 뒤 다음으로</span><kbd>Enter · Space</kbd></div>
+        <div class="help-row"><span>소리 켜고 끄기</span><kbd>M</kbd></div>
+        <div class="help-row"><span>잠깐 멈춤 (한 번 더 누르면 계속)</span><kbd>Esc · ✕</kbd></div>
+        <div class="help-row"><span>지금 단계</span><kbd id="help-level">1단계(쉬움)</kbd></div>
+      </section>
+      <section class="help-sec">
+        <h4>난이도</h4>
+        <div class="help-row"><span>1단계(쉬움, 기본)<small>개념 확인 문항 · 자료가 천천히 내려오고 제한 시간이 넉넉합니다 · 보스 결계 2겹(카드 3장)</small></span><kbd>타이틀에서 선택</kbd></div>
+        <div class="help-row"><span>2단계(도전)<small>기존 문항과 원래 속도·제한 시간 · 보스 결계 3겹(카드 6장)</small></span><kbd>타이틀에서 선택</kbd></div>
+        <div class="help-row"><span>1·2단계 진행·기록</span><kbd>단계별로 따로 저장</kbd></div>
+      </section>
+      <section class="help-sec">
+        <h4>점수 · 등급</h4>
+        <div class="help-row"><span>보고서 정답<small>연속 정답 1개마다 +4 (8콤보까지 +32)</small></span><kbd>120점 · 힌트 뒤 80 · 정답 공개 뒤 40</kbd></div>
+        <div class="help-row"><span>분류 정답<small>연속 정답 1개마다 +3 (8콤보까지 +24)</small></span><kbd>55점 · 정답 칸 공개 뒤 20</kbd></div>
+        <div class="help-row"><span>피버<small>5연속 정답에서 4초 동안 ×1.5 · 끝나면 10초 쿨다운 · 틀리면 바로 끝(5초 쿨다운)</small></span><kbd>4초 ×1.5</kbd></div>
+        <div class="help-row"><span>스테이지 클리어 보너스</span><kbd>180 + 남은 에너지 × 25</kbd></div>
+        <div class="help-row"><span>오답 · 시간 초과<small>첫 번째는 힌트만(에너지 손실 없음). 오답이면 남은 시간 +4초, 시간 초과면 제한 시간의 60%(최소 8초)로 다시 시작. 두 번째에 정답 공개 + 에너지 −1. 보스 '왜곡 파동' 중엔 힌트 대신 −2초</small></span><kbd>한 번 더 · 재차 에너지 −1</kbd></div>
+        <div class="help-row"><span>자료 분류<small>첫 오답은 힌트만 · 같은 자료 두 번째 오답에 정답 칸 공개 + 에너지 −1 · 바닥에 닿으면 놓침 + 에너지 −1</small></span><kbd>두 번 틀리면 에너지 −1</kbd></div>
+        <div class="help-row"><span>긴급 재수사<small>에너지가 0이 되면 1회차 −60점·에너지 2, 2회차 −120점·에너지 2, 3회차는 그 스테이지 처음부터</small></span><kbd>스테이지당 2회</kbd></div>
+        <div class="help-row"><span>등급<small>캠페인은 정답률 93 / 80 / 62% 선, 타임어택·무한은 7,000 / 4,000 / 2,000점 선</small></span><kbd>S / A / B / C</kbd></div>
+      </section>
+      <section class="help-sec">
+        <h4>시간 · 모드</h4>
+        <div class="help-row"><span>보고서 제한 시간<small>①~⑤ 2단계 16·15·14·15·14초, 1단계 22·22·20·20·20초</small></span><kbd>남은 시간이 0이면 시간 초과</kbd></div>
+        <div class="help-row"><span>자료 낙하 시간<small>한 장이 내려오는 시간 — 2단계 7.0·6.0·5.4·5.0·4.6초, 1단계 8.6·8.4·8.2·8.0·8.0초</small></span><kbd>바닥에 닿기 전에 칸 탭</kbd></div>
+        <div class="help-row"><span>⏱ 60초 타임어택<small>시작 배너 1.55초는 세지 않습니다 · 에너지 없음 · 카드 16초(1단계 22초) · 자료 낙하 4.0→3.2초(1단계 6.4→5.4초)</small></span><kbd>오답 −3초·−30점 · 힌트 −2초</kbd></div>
+        <div class="help-row"><span>∞ 무한 감찰<small>에너지 3 · 다 닳으면 종료 · 카드 16초(1단계 22초)에서 검사마다 짧아져 최소 절반 · 자료 낙하 5.0→3.4초(1단계 7.4→5.8초)</small></span><kbd>점점 빨라지는 검사</kbd></div>
+        <div class="help-row"><span>왜곡 코어 (⑤ 보스)<small>결계 = 남은 카드 수(2단계 6장·3겹, 1단계 3장·2겹) · 정답마다 1씩 깎입니다. 결계가 2/3보다 많으면 '왜곡 파동'(힌트 대신 −2초), 1/3보다 많으면 '결계 재생'(정답이 공개될 때 결계 +1, 문항당 한 번), 그 아래는 '시간 압박'(그다음 카드 제한 시간 −20%, 최소 8초). 결계를 다 깎으면 보스 격파 연출</small></span><kbd>검사를 모두 통과하면 클리어</kbd></div>
+      </section>
+      <p class="help-note">자료가 <b>바닥에 닿기 전에</b> 맞는 칸을 누르면 막대(또는 잎)가 자랍니다. 보고서 검사에서는 <b>위조된 한 곳</b>을 탭하면 <b>'적발!'</b> 도장이 찍혀요. 틀려도 수업 모드에서는 <b>긴급 재수사</b>로 이어집니다. 멈춤·도움말 동안에는 게임 시간과 타임어택 시계가 멈춥니다.</p>
       <p class="help-guide-name" id="help-guide-name"></p>
       <div class="help-guide" id="help-guide"></div>
     </div>
@@ -241,7 +269,7 @@
 <script src="../../js/report.js?v=8"></script>
 <script src="./js/data.js?v=12"></script>
 <script src="./js/art.js?v=10"></script>
-<script src="./js/audio.js?v=5"></script>
-<script src="./js/engine.js?v=20"></script>
+<script src="./js/audio.js?v=6"></script>
+<script src="./js/engine.js?v=21"></script>
 </body>
 </html>

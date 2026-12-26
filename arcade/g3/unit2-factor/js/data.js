@@ -26,7 +26,7 @@
     'diff-square-miss': { label: '합과 차의 곱을 제곱으로', note: '같은 수의 합과 차는 가운데 항이 상쇄돼요.' },
     'coef-square-miss': { label: '계수의 제곱 누락', note: '계수도 제곱해요. (2x)²=4x².' },
     'conjugate-miss': { label: '켤레의 곱을 전개해 버림', note: '합과 차의 곱은 제곱의 차로 바로 계산해요. 3−2=1.' },
-    'common-factor-miss': { label: '공통인수로 묶은 뒤 남은 항 계산 오류', note: '묶은 뒤 각 항을 공통인수로 나눠요. 6x÷3x=2.' },
+    'common-factor-miss': { label: '공통인수로 묶은 뒤 남은 항 계산 오류', note: '묶은 뒤 각 항을 공통인수로 나눠요. (−6x)÷3x=−2처럼 부호까지 나눠요.' },
     'common-first-miss': { label: '공통인수를 빼지 않고 끝냄', note: '공통인수를 먼저 빼야 끝까지 인수분해돼요.' },
     'diff-square-factor-miss': { label: '제곱의 차를 완전제곱식으로', note: '제곱 두 개의 차는 (a+b)(a−b)예요.' },
     'perfect-square-miss': { label: '완전제곱식을 일반 인수분해로', note: '곱해서 9, 더해서 6인 두 수는 3과 3뿐이에요.' },
@@ -171,8 +171,8 @@
      보스는 4문항 → 2문항(타워 2층). */
   var STAGES = [S1, S2, S3, S4, S5];
   var LEVELS = [
-    { id: 1, name: '1단계', tag: '쉬움', note: '개념 확인 14문항 · 제한 시간 1.5배 · 수정 6개 · 보스 2문항' },
-    { id: 2, name: '2단계', tag: '도전', note: '기존 16문항 · 원래 제한 시간 · 수정 5개 · 보스 4문항' }
+    { id: 1, name: '1단계', tag: '쉬움', note: '개념 확인 14문항 · 제한 시간 1.5배 · 수정 6개(보스 5개) · 오답 허용 4회 · 보스 2문항' },
+    { id: 2, name: '2단계', tag: '도전', note: '기존 16문항 · 원래 제한 시간 · 수정 5개(보스 4개) · 오답 허용 3회 · 보스 4문항' }
   ];
 
   var EASY = [

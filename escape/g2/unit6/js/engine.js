@@ -62,6 +62,18 @@
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
+  /* 입력 방식 추적 — 마지막 조작이 키보드였는지(kbMode)와 손가락만 있는 기기인지(touchPrimary).
+     손가락으로 퍼즐을 열었을 때 글자 입력칸에 초점이 저절로 잡혀 가상 키보드가
+     올라오지 않게, 초점을 옮기는 규칙에서 이 둘을 함께 본다. */
+  let kbMode = false;
+  const touchPrimary = () => !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  document.addEventListener("keydown", (e) => {
+    const k = String(e.key || "");
+    if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
+  }, true);
+  document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+  const isTextEntry = (el) => !!el && el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|hidden)$/i.test(el.type || "text");
+
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true;
   let saveDisabled = false;   /* 진행 기록을 지운 직후 — 새로고침되는 동안 옛 상태를 다시 쓰지 않는다 */
@@ -177,7 +189,7 @@
     const card = m.querySelector(".modal-card");
     if (card) card.scrollTop = 0;
     m._focusPref = opts.focus || null;
-    setTimeout(() => putModalFocus(m, m._focusPref, 3), 90);
+    setTimeout(() => putModalFocus(m, m._focusPref, 4), 90);
   }
   /* 모달의 첫 초점 자리 — 지정한 칸(예: 단서의 #hintNext)이 보이고 눌릴 수 있으면 그곳,
      아니면 닫기 X를 뺀 첫 칸(단서를 다 열었거나 설정이면 그 안의 첫 조작 버튼) */
@@ -188,6 +200,13 @@
       if (p && !p.disabled && p.getClientRects().length > 0) return p;
     }
     const list = modalFocusables(m).filter((el) => !el.classList.contains("close-x"));
+    /* 손가락 입력 기기에서는 모달을 열자마자 글자 입력칸에 초점을 잡지 않는다 — 가상 키보드가
+       올라와 문제 지문을 가리지 않게. 키보드로 조작 중이거나 마우스 기기일 때만 입력칸으로 보낸다 */
+    if (touchPrimary() && !kbMode) {
+      const firstNonInput = list.find((el) => !isTextEntry(el) && el.classList.contains("btn-primary"))
+        || list.find((el) => !isTextEntry(el));
+      if (firstNonInput) return firstNonInput;
+    }
     return list[0] || modalFocusables(m)[0] || null;
   }
   /* 초점을 모달 안으로 들인다. 시트가 나타나는 transition 동안에는 초점이 조용히 실패할 수 있어
@@ -1558,6 +1577,8 @@
     const f = fields.find((x) => !numEq(vals[x.key], x.answer));
     const inp = c.querySelector(`input[data-key="${(f || fields[0]).key}"]`);
     if (!inp || inp.disabled) return;
+    /* 손가락으로 적었을 때는 틀린 칸에 다시 초점을 잡지 않는다 — 가상 키보드가 다시 올라옴 */
+    if (touchPrimary() && !kbMode) return;
     try { inp.focus({ preventScroll: true }); inp.select(); }
     catch (e) { try { inp.focus(); } catch (e2) {} }
   }
@@ -2568,6 +2589,24 @@
     body.appendChild(stepWrap);
 
     let idx = 0;
+    let stepShown = false;
+    /* 다음 단계로 넘어갈 때 키보드로 조작 중이었으면 새 단계의 첫 조작 칸으로 초점을 넘긴다 —
+       본문(body)으로 튀어 Tab을 처음부터 다시 돌지 않게. 마우스·휴대폰 조작 때는 건드리지 않는다. */
+    function focusStepEntry() {
+      const cands = [
+        () => stepWrap.querySelector("input[data-key]"),
+        () => stepWrap.querySelector(".pg-row input[type=range]"),
+        () => stepWrap.querySelector(".pg-v[data-v]"),
+        () => stepWrap.querySelector("button.opt:not([disabled])"),
+        () => stepWrap.querySelector(".dg-key"),
+        () => stepWrap.querySelector(".fl-btn"),
+        () => stepWrap.querySelector(".puzzle-actions .btn-primary"),
+      ];
+      let el = null;
+      for (const f of cands) { el = f(); if (el) break; }
+      if (!el) return;
+      try { el.focus({ preventScroll: true }); } catch (e) { try { el.focus(); } catch (e2) {} }
+    }
     function markStep(i, ok) {
       const d = bar.querySelector(`.step-dot[data-i="${i}"]`);
       if (d) { d.classList.remove("now"); d.classList.add(ok ? "ok" : "now"); }
@@ -2637,6 +2676,8 @@
       }[step.type];
       if (!fn) { stepWrap.innerHTML = "<p>이 검산은 아직 준비되지 않았습니다.</p>"; return; }
       fn(step);
+      if (stepShown && kbMode) setTimeout(focusStepEntry, 30);
+      stepShown = true;
     }
 
     /* ── 선택 ── */

@@ -141,7 +141,7 @@ const GAME = {
             prompt: "이 방의 종이에 선이 생기는 곳은?",
             options: [
               { text: "겹쳐서 접은 자리 — 두 꼭짓점을 마주 붙인 자국", ok: true },
-              { text: "연필로 그은 자리 — 자를 대고 곧게 그으면", who: "dogyeong", feedback: "feedback" },
+              { text: "연필로 그은 자리 — 자를 대고 곧게 그으면", who: "dogyeong", feedback: "연필은 이 방의 종이에 남지 않는다. 벽의 첫 줄을 다시 읽어라." },
               { text: "물에 젖은 자리 — 물이 마르면 선이 남는다", who: "bom", feedback: "물은 아직 없어요. 우물이 서야 물이 생기고요." },
               { text: "못으로 찍은 자리 — 못을 박으면 그 자리가 선이 된다", who: "dogyeong", feedback: "못은 점이다. 점 하나로는 세 집 거리를 맞출 수 없다." },
             ],

@@ -1801,7 +1801,11 @@
     ST.ending = false;
     var st = progStage();
     var cb0 = curBest();
-    var started = st > 1 || (cb0.grade && cb0.grade !== '-') || (ST.save.best.endless || 0) > 0;
+    /* 전 구간을 완주한 단계에서는 '이어하기'가 갈 곳이 없다 — 예전에는 stageLv=7을
+       마지막 스테이지(⑥)로 잘라 boss만 다시 열었다. 완주한 단계는 이어하기를 숨기고
+       [공방 가동]으로 처음부터 다시 도전한다(형제 단원 규칙). */
+    var clearedAll = progCleared();
+    var started = !clearedAll && (st > 1 || (cb0.grade && cb0.grade !== '-') || (ST.save.best.endless || 0) > 0);
     $('btn-continue').style.display = started ? '' : 'none';
     var bits = [];
     if (cb0.grade && cb0.grade !== '-') bits.push('수업 ' + esc(String(cb0.grade)) + '등급');
@@ -2925,14 +2929,17 @@
     /* 첫 판이라도 0점(모든 주문 시간 초과)·0%면 신기록으로 표시하지 않는다 —
        예전에는 'NEW · 개인 최고 0점 · 방금 갱신!'이 뜨고 C등급이 기록으로 저장됐다 */
     var isNew = (data.accuracy > prevAcc || !hasRec) && (data.accuracy > 0 || ST.score > 0);
-    if (isNew) {
-      cb.accuracy = data.accuracy; cb.grade = data.grade;
-      cb.score = Math.max(cb.score || 0, ST.score);
+    /* 정답률·등급이 그대로여도 점수가 더 높으면 최고 점수는 갱신한다 —
+       예전에는 isNew일 때만 score를 저장해, 같은 정답률로 더 빠르게 완주한 판의 점수가 버려졌다 */
+    var bestScoreNow = Math.max(cb.score || 0, ST.score);
+    if (isNew || bestScoreNow > (cb.score || 0)) {
+      if (isNew) { cb.accuracy = data.accuracy; cb.grade = data.grade; }
+      cb.score = bestScoreNow;
       ST.save.bestLv[lvKey()] = cb;
       writeSave();
     }
     global.ArcadeReport.mount($('report-mount'), data);
-    mountCertOf(grade, isNew, '수업 모드', Math.max(cb.score || 0, ST.score));
+    mountCertOf(grade, isNew, '수업 모드', cb.score || 0);
     $('btn-teacher').style.display = '';
     ST.lastReport = 'lesson';
     var recTxt = (cb.grade && cb.grade !== '-') ? (levelInfo().name + ' ' + cb.grade + '등급') : (levelInfo().name + ' 아직 기록 없음');
@@ -2950,6 +2957,8 @@
     if (isNew) { best.endless = ST.score; writeSave(); A.record(); } else A.clear();
     /* 출고한 주문 수로 센다 — roundIdx는 시간 초과로 반송된 주문까지 올라가므로 쓰지 않는다 */
     var attempts = ST.stats.attempts || 0;
+    /* 판이 끝나는 순간 아직 판정 전인 시도(돌리기 완성 260ms·절단 620ms 대기)는 분모에서 뺀다 */
+    if ((ST.phase === 'spinup' || ST.phase === 'cutting') && attempts > 0) attempts--;
     var correct = ST.stats.correct || 0;
     var totalR = Math.max(1, attempts);
     var data = {
@@ -3008,6 +3017,10 @@
     var isNew = ST.score > (best.ta || 0);
     if (isNew) { best.ta = ST.score; writeSave(); A.record(); } else A.clear();
     var attempts = ST.stats.attempts || 0;
+    /* 60초가 끝나는 순간 아직 판정 전인 시도(돌리기 완성 260ms·절단 620ms 대기)는
+       분모에서 뺀다 — 판정하지 못한 주문이 분모에만 들어가면 '정답률 0% · 첫 시도 정답 0/1'과
+       '60초 동안 한 번도 틀리지 않았습니다' 같은 한 줄이 실제와 어긋난다 */
+    if ((ST.phase === 'spinup' || ST.phase === 'cutting') && attempts > 0) attempts--;
     var correct = ST.stats.correct || 0;
     var acc = attempts ? correct / attempts : 0;
     var grade = gradeFor(correct, Math.max(1, attempts), ST.stats.misses);

@@ -13,11 +13,10 @@
   var MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
 
   var INK = '#22314a', SOFT = '#4f6484', DIM = '#7d8da6';
-  var GOLD = '#ffc53d', GOLD_D = '#b38600', AMBER = '#d99a00';
-  var TEAL = '#2f9fa0', TEAL_D = '#1f7c7d', SKY = '#3f9be0', SKY_D = '#1c63b8';
-  var ROSE = '#e2576f', ROSE_D = '#b23a52', ROSE_L = '#f08a9c';
-  var GREEN = '#2fbf6a', GREEN_D = '#1f9550';
-  var CREAM = '#fffdf4', PAPER = '#fffaf0';
+  var GOLD_D = '#b38600';
+  var TEAL = '#2f9fa0', TEAL_D = '#1f7c7d', SKY = '#3f9be0';
+  var ROSE = '#e2576f', ROSE_D = '#b23a52';
+  var GREEN_D = '#1f9550';
 
   var IMG = { wide: null, tall: null, loaded: 0, total: 2 };
   var GEO = { chart: null, gauge: null, iqr: null };
@@ -221,12 +220,15 @@
     var problem = { x: inner.x, y: inner.y, w: inner.w, h: pH };
     var rest = { x: inner.x, y: inner.y + pH + gap, w: inner.w, h: inner.h - pH - gap };
     var out = { inner: inner, problem: problem, rest: rest, kind: kind, gap: gap };
-    var wide = rest.w > 520 && rest.w / rest.h > 1.12;
+    /* 보통은 넓은 캔버스(rest.w > 520)에서만 차트·콘솔을 좌우로 놓는다. 세로가 아주 낮은
+       가로 화면(740×420·844×390 등, rest.h < 150)에서는 위아래로 쌓으면 차트가 40~70px로
+       찌그러지므로 가로 비율이 크면 좌우 배치로 바꾼다 */
+    var wide = (rest.w > 520 && rest.w / rest.h > 1.12) || (rest.h < 150 && rest.w / Math.max(1, rest.h) > 1.8);
     out.wide = wide;
 
     if (kind === 'chart') {
       if (wide) {
-        var conW = clamp(rest.w * 0.30, 220, 330);
+        var conW = clamp(rest.w * 0.30, rest.h < 150 ? 150 : 220, 330);
         out.chart = { x: rest.x, y: rest.y, w: rest.w - conW - gap, h: rest.h };
         out.console = { x: rest.x + rest.w - conW, y: rest.y, w: conW, h: rest.h };
       } else {

@@ -46,17 +46,21 @@
     sprites[k] = o;
   });
 
-  /* --------------------------------------------------------------- 배경 로드 */
-  A.bg = {
-    wide: mkImg(BASE + 'space-bridge-wide.jpg'),
-    tall: mkImg(BASE + 'space-bridge-tall.jpg'),
-    wideOK: false,
-    tallOK: false
-  };
-  A.bg.wide.onload = function () { A.bg.wideOK = true; };
-  A.bg.tall.onload = function () { A.bg.tallOK = true; };
-  A.bg.wide.onerror = function () { A.bg.wideOK = false; };
-  A.bg.tall.onerror = function () { A.bg.tallOK = false; };
+  /* --------------------------------------------------------------- 배경 로드
+     현재 화면 방향에 맞는 배경만 먼저 받고, 회전/리사이즈로 반대 방향이 필요해질 때 받는다. */
+  A.bg = { wide: null, tall: null, wideOK: false, tallOK: false };
+  function bgWhich(w, h) { return (w / h) < 1.05 ? 'tall' : 'wide'; }
+  function loadBg(which) {
+    if (A.bg[which]) return A.bg[which];
+    var im = new Image();
+    im.decoding = 'async';
+    im.onload = function () { A.bg[which + 'OK'] = true; };
+    im.onerror = function () { A.bg[which + 'OK'] = false; };
+    im.src = BASE + 'space-bridge-' + which + '.jpg';
+    A.bg[which] = im;
+    return im;
+  }
+  loadBg(bgWhich(global.innerWidth || 1, global.innerHeight || 1));
   /* 배경 이미지의 소실점 높이(0.605)와 가로 위치(이미지 폭 대비) */
   A.HORIZON = 0.605;
   A.VANISH = { wide: 0.415, tall: 0.5 };
@@ -64,9 +68,11 @@
 
   A.get = function () { return sprites; };
   A.ready = function (w, h) {
-    return (w / h) < 1.05 ? A.bg.tallOK : A.bg.wideOK;
+    var k = bgWhich(w, h);
+    loadBg(k);
+    return A.bg[k + 'OK'];
   };
-  A.pickBg = function (w, h) { return (w / h) < 1.05 ? A.bg.tall : A.bg.wide; };
+  A.pickBg = function (w, h) { return loadBg(bgWhich(w, h)); };
 
   global.Unit2Art = A;
 })(window);

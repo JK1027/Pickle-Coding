@@ -509,9 +509,10 @@
      · 배경 잠금: 모달이 하나라도 열려 있으면 .app에 inert를 걸어 포인터·Tab·
        스크린리더 가상 커서가 뒤 화면으로 새지 않게 한다(모달은 .app 밖).
        inert 미지원 환경은 focusin 가드(bindInput)가 대신 막는다.
-     · 벽시계 마감 이동: 하트 보호(lastHurtAt)·키보드 조준 보호(kbGuardUntil)·
+     · 벽시계 마감 이동: 키보드 조준 보호(kbGuardUntil)·
        입력 간격(kbSlashAt 등)은 Date.now() 기준이라, 모달을 오래 읽으면
        동결 중에도 만료돼 재개 직후 보호가 사라졌다. 동결 시간만큼 뒤로 민다.
+       (S.lastHurtAt은 게임 시간 S.elapsed 기준이라 모달 중 멈추므로 제외)
        (피드·토스트 수명은 각자 held 처리가 있어 여기서 건드리지 않는다)
      · 재개 보호: 동결이 풀리면 잠깐 슬로모 램프(0.30→1.0)로 되돌아온다.
        입력(베기·칼날 교체)은 즉시 받되 세계만 느리므로, 손이 확인 버튼에서
@@ -523,14 +524,15 @@
   var freezeSince = 0;       /* 첫 오버레이가 열린 벽시계 시각(ms), 0이면 동결 아님 */
   var freezeForced = false;  /* 이번 동결에 오답 카드가 끼었는가 */
   function topModal() {
-    if (wrongState) return el.wrong;
+    if (wrongState === 'card') return el.wrong;
     if (helpOpen) return el.help;
     if (paused) return el.pause;
     return null;
   }
   function syncModalFreeze() {
     var open = !!(paused || helpOpen || wrongState);
-    if (el.app && 'inert' in el.app) el.app.inert = open;
+    var modalLock = !!(paused || helpOpen || wrongState === 'card');
+    if (el.app && 'inert' in el.app) el.app.inert = modalLock;
     if (open) {
       if (!freezeSince) { freezeSince = Date.now(); freezeForced = !!wrongState; }
       else if (wrongState) freezeForced = true;
@@ -542,7 +544,6 @@
     freezeSince = 0; freezeForced = false;
     if (!S || heldMs <= 0) return;
     if (S.kbGuardUntil) S.kbGuardUntil += heldMs;
-    if (S.lastHurtAt) S.lastHurtAt += heldMs;
     if (S.kbSlashAt) S.kbSlashAt += heldMs;
     if (S.kbMoveAt) S.kbMoveAt += heldMs;
     if (S.kbGuardFxAt) S.kbGuardFxAt += heldMs;
@@ -673,7 +674,7 @@
     else if (reducedMq.addListener) reducedMq.addListener(syncReducedMotion);
   }
   var TRAIL_LIFE = 0.3;       /* [C] 궤적 수명 — 이중 노화 제거 후 단일 기준(기존 실효 ~0.21초보다 길게) */
-  var TC, TX, TW = 0, TH = 0, TDPR = 1;
+  var TC, TW = 0, TH = 0, TDPR = 1;
   var bgRect = { x: 0, y: 0, w: 0, h: 0 };
   var cvRect = null; /* [D] 포인터 이동마다 getBoundingClientRect(레이아웃 조회)를 피하려 눌렀을 때 캐시 */
   var cvRectAt = 0;  /* [C3] 캐시가 오래되면(스크롤·레이아웃 이동) 이동 중에도 다시 잰다 */
@@ -1046,15 +1047,21 @@
     el.introTip.innerHTML = st.tip +
       (S.stageIdx === 0 ? ' 베면 위쪽 <b>소인수 사슬</b>에 베어 낸 소인수가 쌓이고, <b>?</b>는 남은 개수예요.' +
         (S.adapt && S.adapt.firstRun ? ' <b>첫 판이라 처음 놓친 수정은 하트가 줄지 않고</b>, 처음엔 천천히 나와요.' : '')
-        : (st.showExpo ? ' 수정 아래 <b>펼친 곱</b>(2×2×2=8)을 보고 지수만큼 같은 칼날로 베세요. 지수는 칼날 번호가 아니에요.'
+        : (st.showExpo
+          ? (easyK()
+            ? ' 수정 아래 <b>펼친 곱</b>(2×2×2=8)을 보고 지수만큼 같은 칼날로 베세요. 지수는 칼날 번호가 아니에요.'
+            : ' 거듭제곱(2³=2×2×2)의 <b>지수만큼</b> 같은 칼날로 베세요. 지수는 칼날 번호가 아니에요.')
           : (st.relation ? ' <b>∩ 최대공약수</b>는 겹치는 <b>공통만·적은 쪽</b>, <b>∪ 최소공배수</b>는 합쳐서 <b>전부·많은 쪽</b>이에요.' : '')));
     /* [B4] 학습 목표 카드 — 목표·스스로 확인·달라진 점을 출격 전에 보여 준다 */
     if (el.introGoal) {
       var g = STAGE_GOALS[S.stageIdx] || STAGE_GOALS[0];
+      var freshTxt = (S.stageIdx === 0 && !easyK())
+        ? '칼날 ×2·×3·×5·×7로 시작해요. 2단계(도전)는 점 색·모양 힌트 없이 남은 <b>개수</b>만 보여요.'
+        : g.fresh;
       el.introGoal.innerHTML = '<span class="ig-k">🎯 이 스테이지 학습 목표</span>' +
         '<p class="ig-goal">' + g.goal + '</p>' +
         '<p class="ig-check"><b>스스로 확인</b> · ' + g.check + '</p>' +
-        '<p class="ig-fresh"><b>' + (S.stageIdx === 0 ? '시작 안내' : '이전 구간과 달라진 점') + '</b> · ' + g.fresh + '</p>';
+        '<p class="ig-fresh"><b>' + (S.stageIdx === 0 ? '시작 안내' : '이전 구간과 달라진 점') + '</b> · ' + freshTxt + '</p>';
     }
     /* [B4] 벨 수정과 통과 수정(소수·1)을 나눠 세야 전체 개수가 맞아 보인다 */
     var cutN = countComposites(S.queue), passN = S.queue.length - cutN;
@@ -1547,6 +1554,7 @@
     b.vy = -g * tPeak;
     b.g = g;
     b.bornAt = S.elapsed;
+    b.hoverBornAt = S.elapsed;                       /* [D1] 재도약 시 정점 체공만 초기화(연쇄 보호용 bornAt과 분리) */
     b.flightT = T;                                   /* [D1] 정점 체공 시간축의 기준 */
     b.hoverA = easyK() ? HOVER_A : 0;                /* [D1] 1단계만 정점 체공, 2단계는 기존 곡선 그대로 */
     b.spinSeed = rnd(0, 6.28);
@@ -1689,7 +1697,7 @@
          전체 체공 시간·낙하 종료 조건·히트박스는 바뀌지 않는다(hoverA=0이면 기존과 동일). */
       var dtb = dt;
       if (b.hoverA > 0 && b.flightT > 0) {
-        var hp = clamp((S.elapsed - b.bornAt) / b.flightT, 0, 1);
+        var hp = clamp((S.elapsed - (b.hoverBornAt !== undefined ? b.hoverBornAt : b.bornAt)) / b.flightT, 0, 1);
         dtb = dt * (1 + b.hoverA * Math.cos(6.283185307179586 * hp));
       }
       b.vy += b.g * dtb;
@@ -1920,8 +1928,10 @@
        끊는다(모드 카드·도움말 "놓쳐도 하트 없음 · 콤보만 끊김"과 일치). 차감 사실을
        숨기지 않도록 토스트로 바로 알리고 S.taPenalty에 누적해 리포트에 남긴다. */
     if (S.mode === 'timeattack' && !WRONG_MISSED_CODES[code]) {
-      S.taPenalty = fin(S.taPenalty, 0) + 2;
-      S.taLeft = Math.max(0, fin(S.taLeft, 0) - 2);
+      var prevTa = fin(S.taLeft, 0);
+      var cutTa = Math.min(2, prevTa);
+      S.taLeft = Math.max(0, prevTa - 2);
+      S.taPenalty = fin(S.taPenalty, 0) + cutTa;
       toast('⏱ 틀린 칼날 −2초 · 남은 시간 ' + Math.ceil(S.taLeft) + '초', 1300);
     }
     var d = missDetailOf(code);
@@ -2294,6 +2304,7 @@
         b.r = blockRadius(b);
         b.flash = 1;
         b.vy = -Math.abs(b.g) * 0.46;     /* 한 번 베면 다시 떠올라 연쇄 베기 시간을 준다 */
+        if (b.hoverA > 0) { b.hoverBornAt = S.elapsed; b.flightT = Math.max(0.45, (2 * Math.abs(b.vy)) / Math.max(1, Math.abs(b.g))); }
         b.vx *= 0.92;
         b.rotV *= 1.2;
         /* [A] ④에서는 거듭제곱이 한 칸씩 줄어드는 모습으로: 2³×3 ÷2 → 2²×3 */
@@ -2316,6 +2327,7 @@
         { orig: b.orig, remaining: b.n, kind: b.kind, a: b.a, b: b.b, prime: p });
       b.flash = 1;
       b.vy = -Math.abs(b.g) * 0.4;
+      if (b.hoverA > 0) { b.hoverBornAt = S.elapsed; b.flightT = Math.max(0.45, (2 * Math.abs(b.vy)) / Math.max(1, Math.abs(b.g))); }
       /* [A3] 정답 베기마다 규칙을 되짚는다 — ∩ 공통을 골랐는지 ∪ 전부를 모았는지 */
       floatAbove(b,
         relMeta(b.kind).mark + ' ' + relMeta(b.kind).verb + ' ×' + p + ' ✓' +
@@ -2442,14 +2454,6 @@
        [R3-B] 밝기는 구간 길이가 아니라 실제 속도(px/s)로 — 합쳐진(coalesced)
        짧은 구간이 이어져도 빠른 스와이프 소리가 작아지지 않는다.
        실제 재생 간격은 audio 쪽 스로틀(85ms)이 제한한다. */
-    if (stroke.moved - (stroke.sndMoved || 0) > 130) {
-      stroke.sndMoved = stroke.moved;
-      var spd = (atMs && stroke.lastAt && atMs > stroke.lastAt)
-        ? len / ((atMs - stroke.lastAt) / 1000) : 0;
-      SFX.play('slash', { p: S.prime, v: spd > 0 ? clamp(spd / 1600, 0.25, 1)
-        : clamp(len / 55, 0.25, 1), x: panX(x) });
-    }
-    if (atMs) stroke.lastAt = atMs;
     /* [R3-B] 카운트다운 중 움직임은 준비 동작 — 재개 시점부터 톡 시간·이동량을
        다시 센다. 안 그러면 미리 눌러 둔 톡이 재개 뒤에도 '오래 누름'으로 탈락했다 */
     if (wrongState === 'count') {
@@ -2462,6 +2466,14 @@
       stroke.lx = x; stroke.ly = y;
       return;
     }
+    if (stroke.moved - (stroke.sndMoved || 0) > 130) {
+      stroke.sndMoved = stroke.moved;
+      var spd = (atMs && stroke.lastAt && atMs > stroke.lastAt)
+        ? len / ((atMs - stroke.lastAt) / 1000) : 0;
+      SFX.play('slash', { p: S.prime, v: spd > 0 ? clamp(spd / 1600, 0.25, 1)
+        : clamp(len / 55, 0.25, 1), x: panX(x) });
+    }
+    if (atMs) stroke.lastAt = atMs;
     /* [R3-B] 긴 구간은 최대 42px 조각으로 나눠 순서대로 판정한다.
        합쳐진 입력이 없는 환경(일부 브라우저·빠른 마우스 플릭)에서는 한 구간이
        200px를 넘기도 하는데, 통째로 판정하면 실수가 나온 뒤쪽 수정이 구간
@@ -3466,7 +3478,7 @@
     if (!floors || !floors.length) { stageClear(); return; } /* 층이 없으면 매 프레임 재호출되는 소프트락 방지 */
     S.boss = {
       name: S.stage.boss.name, floors: floors, idx: 0, state: 'live',
-      x: W / 2, y: H * 0.42, r: clamp(Math.min(W, H) * 0.185, 52, 128),
+      x: W / 2, y: H * 0.42, r: H <= 380 ? clamp(H * 0.145, 36, 52) : clamp(Math.min(W, H) * 0.185, 52, 128),
       t: 0, life: 1, maxLife: 1, hitT: 0, hurtT: 0, shieldFlash: 0, stroke: 0,
       crack: 0, entering: 1, enterT: 1, flash: 0,
       heat: 0, rage: 0, recoil: 0, recoilAng: 0, weak: false, halfWarned: false,
@@ -3759,7 +3771,13 @@
     var sway = (0.62 + b.idx * 0.08 + b.heat * 0.55) * (b.weak ? 0.55 : 1);
     b.movePh = fin(b.movePh, fin(S.elapsed, 0) * 0.62) + dt * sway;
     b.x = W / 2 + Math.sin(b.movePh) * W * Math.min(0.27, 0.19 + b.idx * 0.035);
-    b.y = H * 0.42 + Math.sin(fin(S.elapsed, 0) * (1.15 + b.heat * 0.7)) * H * 0.012;
+    var bossBaseY = H * 0.42;
+    if (H <= 380) {
+      var minBossY = Math.max(46, 36 + b.r * 1.4);
+      var maxBossY = Math.max(minBossY, H - chainPillH(S.chainFx || true) - 20 - b.r * 1.35);
+      bossBaseY = clamp(bossBaseY, minBossY, maxBossY);
+    }
+    b.y = bossBaseY + Math.sin(fin(S.elapsed, 0) * (1.15 + b.heat * 0.7)) * H * 0.012;
     if (b.enterT > 0) b.enterT = Math.max(0, b.enterT - dt);
     b.entering = clamp(fin(b.enterT, 0), 0, 1);
     if (b.state === 'break') {
@@ -3793,6 +3811,7 @@
       b.t = b.maxT;
       b.beepSec = 0;
       b.barK = 0; b.penT = 0;   /* [R4-C] 시간 재충전도 바가 차오르는 스윕으로 보여준다 */
+      if (!b.floorAttempted) { b.floorAttempted = true; statRow().total++; S.stat.total++; }
       S.stat.leaks = (S.stat.leaks || 0) + 1;   /* [R2-E] 보스 시간초과도 놓침으로 집계해 오답 총합과 맞춘다 */
       noteMiss('missed', 'boss' + S.stageIdx + '-' + b.idx);
       S.combo = 0; S.comboT = 0;   /* [C4] 콤보 타이머도 함께 초기화 */
@@ -6059,7 +6078,7 @@
   ];
   function drawTitle(t) {
     if (!TC) return;
-    if (REDUCED) t = 0.9;   /* [C2] 모션 축소 — 베기 직전 정지 화면으로 고정 */
+    if (REDUCED) t = 1.55;   /* [C2] 모션 축소 — 칼날 궤적이 보이는 베기 순간 정지 화면으로 고정 */
     var c = TC, w = TW, h = TH;
     if (!w) return;
     /* 배경 — 게임과 같은 수정 동굴 */
@@ -7422,7 +7441,9 @@
     /* [R5-A] 닫기 버튼이 돌아갈 곳을 말하게 */
     if (el.helpClose) el.helpClose.textContent = inRun
       ? (paused ? '알겠어요 · 일시정지로' : '알겠어요 · 게임 계속하기')
-      : (inIntro ? '알겠어요 · 인트로로' : '알겠어요 · 타이틀로');
+      : (inIntro ? '알겠어요 · 인트로로'
+        : (screen === 'clear' ? '알겠어요 · 클리어로'
+          : (screen === 'report' ? '알겠어요 · 리포트로' : '알겠어요 · 타이틀로')));
     el.helpStageName.textContent = mode !== 'campaign' ? modeLabel(mode) : st.badge + ' ' + st.name;
     if (mode !== 'campaign') {
       /* [A4+B4] 목표는 MODE_GOALS(B4), 규칙·등급 기준은 MODE_GUIDE(A4) 단일 출처로
@@ -8393,8 +8414,10 @@
       if (el.help.classList.contains('on')) {
         if (e.key === 'Tab') { trapTab(e, el.help); return; }
         if ((e.key === 'm' || e.key === 'M' || e.code === 'KeyM') && !e.repeat) { toggleSound(); return; }
+        var aeH = document.activeElement;
+        var onHelpBtn = !!(aeH && (aeH.tagName === 'BUTTON' || aeH.tagName === 'A') && el.help.contains(aeH));
         if (e.key === 'Escape') { e.preventDefault(); if (!e.repeat) closeHelp(); }
-        else if (e.key === 'Enter' && document.activeElement !== el.helpClose) { e.preventDefault(); closeHelp(); }
+        else if (e.key === 'Enter' && !onHelpBtn) { e.preventDefault(); closeHelp(); }
         else if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp') {
           /* [R2-C] 닫기 버튼에 포커스가 있어도 키보드로 도움말을 스크롤할 수 있게 */
           e.preventDefault();
@@ -8901,7 +8924,7 @@
   }
   function frameError(e) {
     try { if (ctx) { ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = 1; ctx.shadowBlur = 0; } } catch (e2) {}
-    try { if (TX) { TX.setTransform(TDPR, 0, 0, TDPR, 0, 0); TX.globalAlpha = 1; TX.shadowBlur = 0; } } catch (e3) {}
+    try { if (TC) { TC.setTransform(TDPR, 0, 0, TDPR, 0, 0); TC.globalAlpha = 1; TC.shadowBlur = 0; } } catch (e3) {}
     if (frameErr < 3) { frameErr++; if (global.console) console.error('[unit1] frame error', e); }
     frameErrRun++;
     if (frameErrRun === 20) recoverFrameState();
@@ -8983,8 +9006,10 @@
     requestAnimationFrame(function (t) { last = t; requestAnimationFrame(frame); });
   }
 
-  /* 개발·검증용 최소 핸들 (게임 동작에는 관여하지 않음) */
-  if (/[?&]dev=1(?:&|$)/.test(window.location.search)) global.PickleUnit1 = {
+  /* 개발·검증용 최소 핸들 (로컬·file: 환경 한정) */
+  var isLocal = false;
+  try { isLocal = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname) || window.location.protocol === 'file:'; } catch (e) {}
+  if (isLocal && /[?&]dev=1(?:&|$)/.test(window.location.search)) global.PickleUnit1 = {
     state: function () { return S; },
     data: D,
     start: function (mode, stage) {
@@ -9036,16 +9061,19 @@
   };
 
   function startFromQuery() {
-    var m = '', stage = 0;
+    var m = '', stage = 0, lvq = 0;
     try {
       var q = new URLSearchParams(window.location.search);
       m = (q.get('mode') || '').toLowerCase();
       stage = parseInt(q.get('stage') || '0', 10) || 0;
+      lvq = parseInt(q.get('level') || '0', 10) || 0;
     } catch (e) { m = ''; }
+    if (lvq === 1 || lvq === 2) setLevel(lvq, true);
     if (m === 'ta' || m === 'timeattack') startMode('timeattack');
     else if (m === 'endless') startMode('endless');
     else if (m === 'challenge') startMode('challenge');
-    else if (m === 'stage' && stage > 0) startCampaign(clamp(stage - 1, 0, 4), true);
+    else if ((m === 'stage' || m === 'campaign') && stage > 0) startCampaign(clamp(stage - 1, 0, 4), true);
+    else if (!m && stage > 0) startCampaign(clamp(stage - 1, 0, 4), true);
   }
   function bootAll() { init(); startFromQuery(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootAll);

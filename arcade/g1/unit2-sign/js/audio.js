@@ -26,18 +26,21 @@
      자동재생 경고가 콘솔에 찍히던 것을 막는다(3단원·6단원과 같은 규칙).
      첫 터치·키 입력·unlock()·소리 토글에서 armed가 켜지고 그때 오디오가 준비된다. */
   var armed = false;
+  var acFailed = false;
 
   function ensure() {
     /* armed만으로는 부족하다 — 터치 기기에서는 pointerdown·touchstart 시점에
        아직 사용자 활성화가 잡히지 않아(활성화는 touchend·pointerup에서)
        그 자리에서 AudioContext를 만들면 자동재생 경고가 찍힌다.
        브라우저가 userActivation을 알려 주면 실제 활성화 뒤에만 만든다. */
-    if (!armed) return null;
+    if (!armed || acFailed) return null;
     try {
       if (global.navigator && navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
     } catch (e0) {}
     if (ac) {
-      if (ac.state === 'suspended') ac.resume();
+      if ((ac.state === 'suspended' || ac.state === 'interrupted') && ac.resume) {
+        try { var pr = ac.resume(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+      }
       return ac;
     }
     var AC = global.AudioContext || global.webkitAudioContext;
@@ -72,7 +75,10 @@
         lp.connect(out);
       } catch (e3) { bgmGain.connect(out); }
       ready = true;
-    } catch (e) { return null; }
+    } catch (e) {
+      ac = null; master = null; bgmGain = null; limiter = null; ready = false; acFailed = true;
+      return null;
+    }
     return ac;
   }
 

@@ -371,7 +371,7 @@
         rounds: [
           { L: { expr: '{n} + 2×(−3)', miss: 'order-mixed' }, R: { expr: '{n} − 2×(−3)', miss: 'order-mixed' } },
           { L: { expr: '{n} ÷ (1/2)', miss: 'div-fraction' }, R: { expr: '{n} − 2', miss: 'div-fraction' } },
-          { L: { expr: '{n} + (−2)×3', miss: 'neg-neg-product' }, R: { expr: '{n} + 2×3', miss: 'neg-mult-sign' } },
+          { L: { expr: '{n} + (−2)×3', miss: 'neg-mult-sign' }, R: { expr: '{n} + 2×3', miss: 'neg-mult-sign' } },
           { L: { expr: '{n} + (−3)²', miss: 'pow-sign' }, R: { expr: '{n} + (−3²)', miss: 'pow-sign' } },
           { L: { expr: '{n} + (−1/2)×8', miss: 'rational-mul' }, R: { expr: '{n} − (−1/2)×8', miss: 'rational-mul' } },
           { L: { expr: '{n} + (−2)²', miss: 'pow-sign' }, R: { expr: '{n} − (−2)²', miss: 'pow-sign' } },

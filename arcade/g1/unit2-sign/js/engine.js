@@ -9,6 +9,13 @@
   'use strict';
 
   var D = global.Unit2Data;
+  if (!D || !D.MISS || !D.STAGES || !D.STAGES.length) {
+    try {
+      var bootMsg = document.querySelector('#title-best');
+      if (bootMsg) bootMsg.textContent = '게임 데이터를 불러오지 못했어요 — 새로고침해 주세요.';
+    } catch (e) {}
+    return;
+  }
   var MISS = D.MISS;
   var SAVE = global.ArcadeSave;
   var SFX = global.SFX;
@@ -520,13 +527,12 @@
     var note = (code === 'mult-vs-add' && multNote(n)) || m.note;
     var dmg = Math.round((oth - cho) * 10) / 10;
     /* 힌트→재시도→공개: 같은 오개념 첫 오답은 정답 수치를 가리고 힌트만,
-       다음 라운드에 같은 개념 변형을 재출제한다. 두 번째부터 전체 공개. */
+       다음 라운드에 같은 개념 변형을 재출제한다. 두 번째부터(또는 재출제 불가 시) 전체 공개. */
     S.wrongSeenCodes = S.wrongSeenCodes || {};
-    var hintOnly = !S.wrongSeenCodes[code];
-    S.wrongSeenCodes[code] = (S.wrongSeenCodes[code] || 0) + 1;
     /* 같은 개념 재출제가 실제로 가능한지 먼저 확인한다 — 캠페인은 남은 게이트 중
-       같은 miss 코드가 있을 때만, 타임어택·무한은 풀 전체에서 찾을 수 있으면 된다 */
-    var retryOK = true;
+       같은 miss 코드가 있을 때만, 타임어택·무한은 풀 전체에서 찾을 수 있으면 된다
+       (배율 게이트의 mult-vs-add는 D.POOL에 없으므로 재출제 불가) */
+    var retryOK = code !== 'mult-vs-add';
     if (S.mode === 'campaign') {
       retryOK = false;
       if (S.stage && S.campOrder) {
@@ -536,9 +542,11 @@
         }
       }
     }
+    var hintOnly = !S.wrongSeenCodes[code] && retryOK;
+    S.wrongSeenCodes[code] = (S.wrongSeenCodes[code] || 0) + 1;
     if (hintOnly && retryOK) S.retryMiss = code;
-    var taPenalty = S.mode === 'timeattack';
-    if (taPenalty) S.taLeft = Math.max(0, (S.taLeft || 0) - 3);  /* 오답 카드 시간 비용 */
+    var taPenalty = S.mode === 'timeattack' && !S.taFinal && (S.taLeft || 0) > 0;
+    if (taPenalty) { S.taLeft = Math.max(0, (S.taLeft || 0) - 3); syncHUD(); }  /* 오답 카드 시간 비용 */
     /* D: 고른 식(붉음)/정답 식(청록)을 수직선 점 색과 같은 색 띠+칩으로 갈라
        한눈에 비교되게 한다. 식 <b>의 nowrap(.feed .fq b)은 긴 식이 좁은 화면에서
        카드 밖으로 넘치므로 카드 안에서만 줄바꿈을 허용한다. 손해량은 정답 식 뒤에
@@ -1934,6 +1942,7 @@
   function refreshPrompt() {
     if (!S || !S.round) return;
     if (S.phase === 'gate') {
+      syncGateBonusCaps();  /* 병력 변동으로 두 식 차이가 좁혀졌으면 보너스 상한도 함께 재계산 */
       checkMultFlip();  /* C(6차): 병력 변화 직후 우열 뒤집힘 검사 */
       setPrompt(promptGate());
     }
@@ -2257,9 +2266,10 @@
        깨진다 — 그 게이트는 병력 유지로 처리해 게임이 계속되게 한다 */
     if (!(cho === cho)) cho = n;
     if (!(oth === oth)) oth = n;
-    /* 분대는 정수로만 — 식 결과가 나누어떨어지지 않으면 반올림해 두 자리 안에서 돈다 */
+    /* 분대는 정수로만 — 식 결과가 나누어떨어지지 않으면 반올림해 두 자리 안에서 돈다.
+       단, 승패 비교는 원값(소수 포함)으로 해야 n=1의 ÷(−3) vs ÷3이 동점으로 오판정되지 않는다. */
     var choR = Math.round(cho), othR = Math.round(oth);
-    var good = choR >= othR;
+    var good = cho >= oth - 1e-9;
     var gt = S.gates[lane];
     var before = n;
 
@@ -2274,7 +2284,7 @@
       b.disabled = false;
       b.style.opacity = '';  /* F: 판정 결과 색은 소멸 버튼에서도 그대로 읽히게 */
       if (l2 === lane) b.classList.add(!gt.broken ? 'bad' : (good ? 'good' : 'bad'));
-      if (l2 !== lane && ((l2 === 0 && lv > rv) || (l2 === 1 && rv > lv))) b.classList.add('good');
+      if (l2 !== lane && ((l2 === 0 && lv > rv + 1e-9) || (l2 === 1 && rv > lv + 1e-9))) b.classList.add('good');
     });
 
     /* ── 장벽을 못 부수고 그대로 들이받았다 ── */
@@ -2298,7 +2308,6 @@
       showFeedBlocked(chosenSide, n, cho);
       syncHUD();
       setPrompt(srSquad() + '<span class="pm">장벽을 못 부쉈다 — 쏘면서 돌파!</span>');
-      if (S.cages) S.cages.length = 0;               /* C: 보스전에는 러너 개체를 남기지 않는다 */
       S.phase = 'resolve';
       if (S.mode === 'endless' && S.hearts <= 0) {
         S.flowT = 1.4; S.dying = true;
@@ -2320,27 +2329,26 @@
     if (good === true) { S.stat.firstTry++; row.firstTry++; }
     var added = Math.max(0, Math.round((cho - before) * 10) / 10);
     var rawChoR = choR, rawOthR = othR, wrongShielded = false;  /* G: 카드용 원래 결과(실드 적용 전) */
-    if (!good && S.shield) {
+    if (!good && S.shield && (choR < before || S.mode === 'endless')) {
       wrongShielded = true;
       S.shield = false; S.shieldFlash = 0.7;
-      cho = before; choR = before; added = 0;
+      if (choR < before) { cho = before; choR = before; added = 0; }
       SFX.play('shieldBreak');
-      toast('실드가 게이트 충격을 막아냈다');
+      toast(rawChoR < before ? '실드가 게이트 충격을 막아냈다' : '실드가 하트 손실을 막아냈다');
       shieldBreakFx(undefined, undefined, lane === 0 ? -1 : 1);  /* F(7차) */
     }
     var next = clamp(Math.round(cho), 1, SQ_MAX);
     added = Math.max(0, next - before);
     var wiped = next <= 1;
+    var endlessRegrouped = false;
     S.squad = next;
-    startSquadCountUp(before, next);  /* B(탑로드): 배지 숫자만 굴러 오르고 판정 수치는 즉시 확정 */
-    /* v2.1 탑로드식: 분대 숫자가 확 바뀌는 순간을 크게 */
-    if (next !== before) {
-      bigPop(D.disp(before) + ' → ' + D.disp(next),
-        next > before ? '#ffe9a8' : '#ff9aa9', W / 2, H * 0.30);
-      S.hitstop = Math.max(S.hitstop, 0.04);
-    }
-
     if (good) {
+      startSquadCountUp(before, next);  /* B(탑로드): 배지 숫자만 굴러 오르고 판정 수치는 즉시 확정 */
+      if (next !== before) {
+        bigPop(D.disp(before) + ' → ' + D.disp(next),
+          next > before ? '#ffe9a8' : '#ff9aa9', W / 2, H * 0.30);
+        S.hitstop = Math.max(S.hitstop, 0.04);
+      }
       S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
       var mult = 1 + Math.min(S.combo, 6) * 0.08;
       var gain = Math.round(120 * mult * (S.feverOn ? 1.5 : 1));
@@ -2360,13 +2368,23 @@
          실드가 없을 때만 하트 −1이고, 잃는 순간을 알린다. */
       if (S.mode === 'endless' && !wrongShielded) {
         S.hearts = Math.max(0, S.hearts - 1);
-        if (S.hearts > 0) toast('💔 하트 −1 · 남은 하트 ' + S.hearts, 1900, true);
+        if (S.hearts > 0 && next <= 1) {
+          S.squad = 6; next = 6; wiped = false; endlessRegrouped = true;
+          S.invuln = Math.max(S.invuln || 0, 1.1);
+          toast('💔 하트 −1 · 분대 6 재편성 (남은 하트 ' + S.hearts + ')', 2100, true);
+        } else if (S.hearts > 0) toast('💔 하트 −1 · 남은 하트 ' + S.hearts, 1900, true);
+      }
+      startSquadCountUp(before, next);
+      if (next !== before) {
+        bigPop(D.disp(before) + ' → ' + D.disp(next),
+          next > before ? '#ffe9a8' : '#ff9aa9', W / 2, H * 0.30);
+        S.hitstop = Math.max(S.hitstop, 0.04);
       }
       /* E(10x r4): 손해 게이트 소리도 고른 문 쪽에서 — 판정 위치와 일치 */
       SFX.play('gateDown', { pan: lane === 0 ? -0.45 : 0.45 });
       SFX.play('miss', { pan: lane === 0 ? -0.45 : 0.45 });
-      passBad(lane, choR, othR, before);
-      showFeedBad(code, chosenSide, otherSide, n, choR, othR, true);
+      passBad(lane, rawChoR, rawOthR, before);
+      showFeedBad(code, chosenSide, otherSide, n, rawChoR, rawOthR, true);
       syncHUD();
       if (S.mode === 'endless' && S.hearts <= 0) {
         S.phase = 'resolve'; S.flowT = 1.4; S.dying = true;
@@ -2376,7 +2394,7 @@
         return;
       }
     }
-    if (wiped) {
+    if (wiped && !endlessRegrouped) {
       toast('⚠ 분대 전멸 직전 — 마지막 1명이 버텼다', 2800, true);  /* v107 */
       shake(15);
     }
@@ -2467,7 +2485,7 @@
            있으므로(콤보 리셋은 항상 lost 경로) 다음 정답 재점화까지 알린다.
            스테이지 정리 호출(expired 없음)은 카드 화면에 띄우지 않는다 */
         if (expired && S.floats) float(ex0, eb.y - 66,
-          S.combo >= 3 ? 'FEVER 시간 만료 — 다음 정답 재점화' : 'FEVER 시간 만료',
+          S.combo >= 5 ? 'FEVER 시간 만료 — 다음 정답 재점화' : 'FEVER 시간 만료',
           '#ffd9a0', 15, 'feverEnd');
       }
     }
@@ -2487,7 +2505,11 @@
     S.bossBolts = []; S.bossImpacts = []; S.volley = null; S.bossVolleyT = 0; S.bossVolleyIv = 0;
     S.zs.length = 0; S.barrels.length = 0; S.bullets.length = 0;
     S.traps.length = 0; S.rockets.length = 0;
-    S.px = 0; S.steerTo = null; steerVel = 0; steerKey = false;
+    if (S.cages) S.cages.length = 0;
+    if (S.defs) S.defs.length = 0;
+    if (S.pods) S.pods.length = 0;
+    if (S.pickupWarns) S.pickupWarns.length = 0;
+    S.px = 0; S.viewX = 0; S.steerTo = null; steerVel = 0; steerKey = false;
     el.laneBar.classList.add('off');
     rescueFocusFrom(el.laneBar);  /* D(10x r5) */
     el.bossRow.classList.remove('on');
@@ -3196,7 +3218,8 @@
        기록이 사라질 수 있었다) */
     saveNow();
     var acc = S.stat.total ? S.stat.firstTry / S.stat.total : 0;
-    var grade = gradeFor(mode, acc, S.score, mode === 'campaign' && S.finishedAll);
+    var fullCamp = mode === 'campaign' && S.finishedAll && (S.runStartStage || 0) === 0;
+    var grade = gradeFor(mode, acc, S.score, fullCamp);
     var rec = mode === 'timeattack' ? save.timeattack : (mode === 'endless' ? save.endless : pBest());
     var isNew = S.score > (rec.score || 0);
     var isTie = S.score > 0 && S.score === (rec.score || 0);
@@ -3235,8 +3258,7 @@
 
   function gradeFor(mode, acc, score, full) {
     if (mode === 'campaign') {
-      if (!full) return acc >= 0.8 ? 'A' : acc >= 0.65 ? 'B' : 'C';
-      if (acc >= 0.92) return 'S';
+      if (full && acc >= 0.92) return 'S';
       if (acc >= 0.82) return 'A';
       if (acc >= 0.68) return 'B';
       return 'C';
@@ -3313,7 +3335,16 @@
       misses: misses,
       teacherLine: reportTeacherLine(misses, acc)
     };
-    global.ArcadeReport.mount(el.reportMount, d);
+    try {
+      if (global.ArcadeReport && global.ArcadeReport.mount) {
+        global.ArcadeReport.mount(el.reportMount, d);
+      } else {
+        throw new Error('ArcadeReport unavailable');
+      }
+    } catch (e) {
+      el.reportMount.innerHTML = '<div class="report"><div class="rep-head"><h2>' + d.title + '</h2></div>' +
+        '<p>등급 <b>' + grade + '</b> · 정답률 <b>' + Math.round(acc * 100) + '%</b> · 점수 <b>' + S.score.toLocaleString() + '</b></p></div>';
+    }
     el.ribbon.classList.toggle('on', !!isNew);
     var headEl = el.reportMount.querySelector('.rep-head');
     if (headEl) headEl.appendChild(el.ribbon);
@@ -3998,6 +4029,19 @@
     var diff = Math.abs(lv - rv);
     return clamp(Math.ceil(diff - 1e-9) - 1, 0, GBONUS_MAX);
   }
+  /* 병력 변화로 두 식 차이가 좁혀졌을 때 보너스만으로 우열이 뒤집히지 않도록 동적 상한 동기화 */
+  function syncGateBonusCaps() {
+    if (!S || S.answered || !S.gates || S.gates.length < 2 || !S.round) return;
+    var d0 = effDef(0), d1 = effDef(1);
+    if (!d0 || !d1) return;
+    var liveCap = gateBonusCap(D.gateVal(d0, S.squad), D.gateVal(d1, S.squad));
+    for (var i = 0; i < 2; i++) {
+      var g = S.gates[i];
+      if (!g) continue;
+      g.bmax = liveCap;
+      if ((g.bonus || 0) > liveCap) g.bonus = liveCap;
+    }
+  }
 
   function effDef(side) {
     /* 원래 식 그대로 — 보너스는 gateValOf/eqOfSide에서 따로 더해 보여 준다 */
@@ -4082,7 +4126,8 @@
        E(10x r4): 깎인 비율(k)·레인 팬·게이트 거리까지 실어 파쇄 임박이 들린다 */
     impactSfx('gateHit', false, { pan: side === 0 ? -0.5 : 0.5,
       k: 1 - g.hp / Math.max(1, g.maxHp), dist: sfxDist(S.gateZ) });
-    /* 남은 내구도만큼 숫자가 올라간다 — 다 부수면 최대치 */
+    /* 남은 내구도만큼 숫자가 올라간다 — 다 부수면 최대치 (현재 병력 기준 동적 상한 적용) */
+    syncGateBonusCaps();
     var bmax = g.bmax || 0;
     var nb = g.hp <= 0 ? bmax : Math.min(bmax, Math.floor(bmax * (1 - g.hp / g.maxHp) + 1e-6));
     if (nb > (g.bonus || 0)) {
@@ -6351,7 +6396,7 @@
   }
 
   function damageSquad(dmg, x, y, src) {
-    if (!S || !(dmg > 0)) return;  /* NaN 피해가 병력을 NaN으로 만들지 않게 */
+    if (!S || S.dying || S.done || !(dmg > 0)) return;  /* 사망 유예 중 재진입·NaN 피해 차단 */
     if (S.invuln > 0) {
       /* D: 무적 중 접촉·함정·방벽이 아무 표시 없이 사라져 '왜 안 줄었지?'가 됐다.
          원인+무적을 한 알약으로 알린다(피해 알약과 태그를 갈라 합산에 섞이지 않게) */
@@ -9433,7 +9478,7 @@
     var pumped = R.bonus > 0;
     ctx.save();
     if (R.alpha !== undefined && R.alpha < 1) ctx.globalAlpha *= R.alpha;  /* F: 배지도 본체와 함께 소멸 */
-    if (R.vanishK > 0) {
+    if (R.vanishK > 0 && !R.broken) {
       var vcy = (R.y0 + R.y1) / 2;
       ctx.translate(R.cx, vcy);
       ctx.scale(1 - 0.18 * R.vanishK, 1 - 0.18 * R.vanishK);
@@ -9537,7 +9582,7 @@
       ctx.lineWidth = 2.2;
       rr(ctx, R.x0 - 1.5, R.y0 - 1.5, pw + 3, ph + 3, ph * 0.36); ctx.stroke();
     }
-    if (R.vanishK > 0) {
+    if (R.vanishK > 0 && !R.broken) {
       /* B(심층2): 소멸 스탬프 — 페이드만으로는 0.42초 동안 반대쪽 식이
          여전히 선택 가능한 것처럼 읽혔다. X 표시와 '소멸' 알약을 즉시
          얹어 확정 상태를 배지 자체에서 읽게 한다(하단 버튼과 동일 문구). */
@@ -13831,6 +13876,11 @@
     function onCtxRestored() {
       ctxLost = false;
       unitGradCache = {}; formulaCache = {}; textWCache = {};
+      if (typeof drawDeck === 'function') drawDeck._rail = null;
+      if (typeof drawGate === 'function') drawGate._ug = null;
+      if (typeof drawGateSkin === 'function') drawGateSkin._ug = null;
+      if (typeof drawShards === 'function') drawShards._g = null;
+      if (typeof drawTitle === 'function') drawTitle._scan = null;
       pausedDrawSig = ''; titleDrawSig = '';
       last = 0;
       if (screen === 'play') sizeCabinet();
@@ -13967,8 +14017,23 @@
     });
     el.ta.addEventListener('click', function () { if (screen !== 'title') return; clearStartArm(); SFX.unlock(); SFX.play('start'); startMode('timeattack'); });
     el.end.addEventListener('click', function () { if (screen !== 'title') return; clearStartArm(); SFX.unlock(); SFX.play('start'); startMode('endless'); });
+    var resetArmUntil = 0, resetArmTimer = null;
+    function disarmReset() {
+      resetArmUntil = 0;
+      if (resetArmTimer) { clearTimeout(resetArmTimer); resetArmTimer = null; }
+      if (el.reset) el.reset.textContent = '이 기기 기록 지우기';
+    }
     el.reset.addEventListener('click', function () {
-      if (!confirm('이 기기의 기록(최고 점수·진행·이어하기·오개념·난이도 선택)을 모두 지울까요?')) return;
+      if (Date.now() >= resetArmUntil) {
+        resetArmUntil = Date.now() + 3500;
+        if (el.reset) el.reset.textContent = '정말 지울까요? 한 번 더 누르세요';
+        SFX.unlock(); SFX.play('click');
+        toast('기록(최고 점수·진행·이어하기·오개념·난이도 선택)이 모두 지워져요. 계속하려면 한 번 더 누르세요', 3400);
+        if (resetArmTimer) clearTimeout(resetArmTimer);
+        resetArmTimer = setTimeout(disarmReset, 3500);
+        return;
+      }
+      disarmReset();
       /* D(심층3): 삭제 실패를 성공으로 알리지 않는다 */
       if (!SAVE.reset(SAVE_KEY)) { toast('⚠ 기록을 지우지 못했어요 — 브라우저 저장 설정을 확인해 주세요', 3000, true); return; }
       save = sanitizeSave(readSave());
@@ -14322,9 +14387,9 @@
     requestAnimationFrame(function (t) { last = t; requestAnimationFrame(frame); });
   }
 
-  /* 개발·검증용 최소 핸들 (게임 동작에는 관여하지 않음) */
+  /* 개발·검증용 최소 핸들 (로컬·file: 환경 한정) */
   var devHandle = false;
-  try { devHandle = /[?&]dev=1/.test(window.location.search) || /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname); } catch (e) {}
+  try { devHandle = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname) || window.location.protocol === 'file:'; } catch (e) {}
   if (devHandle) global.PickleUnit2 = {
     state: function () { return S; },
     geom: function () { return G; },
@@ -14535,17 +14600,21 @@
     }
   };
 
-  /* 허브의 '바로 도전' 카드: ?mode=ta / ?mode=endless 로 들어오면 그 모드로 바로 시작 */
+  /* 허브의 '바로 도전' 카드: ?mode=ta / ?mode=endless / ?stage=1~5 딥링크 지원 */
   function startFromQuery() {
-    var m = '', lvq = 0;
+    var m = '', lvq = 0, stq = 0;
     try {
       var q = new URLSearchParams(window.location.search);
       m = (q.get('mode') || '').toLowerCase();
       lvq = parseInt(q.get('level') || '', 10);
-    } catch (e) { m = ''; lvq = 0; }
+      stq = parseInt(q.get('stage') || '', 10) || 0;
+    } catch (e) { m = ''; lvq = 0; stq = 0; }
     if (lvq === 1 || lvq === 2) setLevel(lvq, true);
     if (m === 'ta' || m === 'timeattack') { startMode('timeattack'); }
     else if (m === 'endless') { startMode('endless'); }
+    else if ((m === 'stage' || m === 'campaign' || !m) && stq >= 1 && stq <= stagesOf().length) {
+      startCampaign(stq - 1, true);
+    }
   }
   function bootAll() { init(); startFromQuery(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootAll);

@@ -18,8 +18,13 @@
   } catch (e) { /* 저장소를 못 쓰는 환경 */ }
 
   var acFailed = false;   /* [R5-E] 생성 실패를 매 효과음마다 재시도하지 않는다 */
+  /* 첫 사용자 제스처 전에는 AudioContext를 만들지 않는다 — 딥링크 첫 로드 자동재생 경고 방지 */
+  var armed = false;
   function ensure() {
-    if (acFailed) return null;
+    if (acFailed || !armed) return null;
+    try {
+      if (global.navigator && navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
+    } catch (e0) {}
     if (ac) {
       /* [R5-E] iOS의 'interrupted'(전화·시리 뒤)도 suspended처럼 깨운다 */
       if ((ac.state === 'suspended' || ac.state === 'interrupted') && ac.resume) {
@@ -43,7 +48,7 @@
       } catch (e2) { limiter = null; }
       var out = limiter || ac.destination;
       master = ac.createGain();
-      master.gain.value = 0.5;
+      master.gain.value = enabled ? 0.5 : 0.0001;
       master.connect(out);
       /* BGM 버스 — SFX와 분리해 음량을 따로 낮춘다 */
       bgmGain = ac.createGain();
@@ -63,6 +68,16 @@
       return null;
     }
     return ac;
+  }
+
+  function masterGainTo(v, sec) {
+    if (!master || !ac) return;
+    var t = ac.currentTime, g = master.gain, to = Math.max(0.0001, v);
+    try {
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(Math.max(0.0001, g.value), t);
+      g.setTargetAtTime(to, t, Math.max(0.008, (sec || 0.05) / 3));
+    } catch (e) { try { g.value = to; } catch (e2) {} }
   }
 
   function finA(v, d) { return (typeof v === 'number' && isFinite(v)) ? v : d; }
@@ -288,16 +303,20 @@
 
   /* 첫 터치·클릭·키 입력에서 오디오 잠금을 확실히 푼다 */
   try {
-    ['pointerdown', 'keydown', 'touchstart'].forEach(function (evt) {
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach(function (evt) {
       document.addEventListener(evt, function () {
+        armed = true;
         ensure();
         if (BGM.want !== 'off' && !BGM.hold && !BGM.timer) bgmStart(BGM.want);
       }, { passive: true });
     });
     document.addEventListener('visibilitychange', function () {
-      if (document.hidden) { BGM.hidden = true; bgmStop(0.12); }
-      else {
+      if (document.hidden) {
+        BGM.hidden = true; bgmStop(0.12);
+        masterGainTo(0.0001, 0.03);
+      } else {
         BGM.hidden = false;
+        if (enabled) masterGainTo(0.5, 0.08);
         if (BGM.want !== 'off' && !BGM.hold) bgmStart(BGM.want);
       }
     });
@@ -353,6 +372,7 @@
 
   var SFX = {
     unlock: function () {
+      armed = true;
       ensure();
       if (BGM.want !== 'off' && !BGM.hold && !BGM.timer) bgmStart(BGM.want);
     },
@@ -364,18 +384,22 @@
     setEnabled: function (v) {
       enabled = !!v;
       try { localStorage.setItem(STORE, enabled ? '1' : '0'); } catch (e) {}
-      if (!enabled) bgmStop(0.12);
-      else if (BGM.want !== 'off' && !BGM.hold) bgmStart(BGM.want);
+      if (!enabled) { masterGainTo(0.0001, 0.03); bgmStop(0.05); }
+      else {
+        if (!BGM.hidden) masterGainTo(0.5, 0.05);
+        if (BGM.want !== 'off' && !BGM.hold) bgmStart(BGM.want);
+      }
       return enabled;
     },
     toggle: function () {
       var on = !enabled;
       this.setEnabled(on);
-      if (on) { ensure(); this.play('click'); }
+      if (on) { armed = true; ensure(); this.play('click', { delay: 0.07 }); }
       return on;
     },
     play: function (name, opt) {
       opt = opt || {};
+      if (!enabled || BGM.hidden) return;
       switch (name) {
         case 'click':
           tone({ type: 'triangle', freq: 700, dur: 0.045, gain: 0.04 });

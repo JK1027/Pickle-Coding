@@ -19,7 +19,7 @@
     title: '소수 칼날 · 슬라이스',
     subtitle: '중1 수학 1단원 · 소인수분해',
     tagline: '공중으로 솟는 수정을 소수 칼날로 베어 쪼개라',
-    blocks: 108,
+    blocks: 95,
     bossFloors: 15
   };
 

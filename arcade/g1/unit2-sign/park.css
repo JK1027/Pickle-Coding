@@ -445,6 +445,7 @@ body.fever .hud-squad b{color:#8a6100 !important}
   box-shadow:0 3px 0 #d99a00;
 }
 .report .rep-grid{grid-template-columns:repeat(3,1fr)}
+@media (max-width:560px){.report .rep-grid{grid-template-columns:1fr 1fr}}
 
 /* ---------------------------------------------------------------- 인증 카드 */
 .cert{
@@ -888,7 +889,7 @@ body.fever .hud-squad b{color:#8a6100 !important}
   border-radius:16px !important;
   box-shadow:0 14px 34px rgba(120,40,70,.22) !important;
 }
-.feed.good{top:8px !important;background:linear-gradient(180deg,rgba(247,255,251,.96),rgba(238,252,246,.94)) !important}
+.feed.good{top:8px !important;width:auto !important;max-width:min(460px,calc(100% - 20px)) !important;background:linear-gradient(180deg,rgba(247,255,251,.96),rgba(238,252,246,.94)) !important}
 .feed .ft{font-size:14px !important;margin-bottom:4px !important}
 .feed .fq{font-size:13.5px !important;line-height:1.55 !important;color:#7a5200 !important}
 .feed .fq b{color:#22314a !important}
@@ -2132,7 +2133,8 @@ button,a,.dp-chip,.mode-card,.lane-tap,.boss-row button,.icon-btn{
 
 @media (max-width:560px){
   .play-head{padding-bottom:22px}
-  .screen[data-screen="play"] .fx-row{height:18px;gap:3px;bottom:2px}
+  .screen[data-screen="play"] .fx-row{height:18px;gap:3px;bottom:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .screen[data-screen="play"] .fx-row::-webkit-scrollbar{display:none}
   .screen[data-screen="play"] .fx-chip{font-size:8.5px;padding:1px 4px;gap:2px;border-width:1px}
   .screen[data-screen="play"] .fx-chip i{font-size:9px}
   .screen[data-screen="play"] .fx-chip b{font-size:8.5px}
@@ -2455,6 +2457,8 @@ body.rot-hint .rotate-hint .rh-ico{font-size:34px;line-height:1;transform:rotate
    ========================================================================== */
 @media (max-width:380px){
   .hud{gap:5px}
-  .hud .fever-badge{letter-spacing:.02em;padding:3px 6px}
+  .hud .icon-btn{width:34px !important;height:34px !important;position:relative}
+  .hud .icon-btn::after{content:"";position:absolute;inset:-5px}
+  .hud .fever-badge{font-size:8.5px;letter-spacing:.02em;padding:2px 5px}
 }
 .report .rep-head h2:focus{outline:none}

@@ -1464,6 +1464,22 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   #startBtn { padding: 12px 16px; }
 }
 
+/* 1280×800처럼 이어하기 3버튼 타이틀(.has-continue)이 푸터 위로 3px 넘쳐 아슬아슬하게
+   스크롤되던 높이(781~820px, 721px 이상) — 이어하기가 있을 때만 낮은 화면 규칙과 같은 여백으로
+   줄여 한 화면에 들어오게 한다(이어하기 없을 때의 1280×800 기본 배치는 그대로). */
+@media (min-width: 721px) and (min-height: 781px) and (max-height: 820px) {
+  #screen-title.has-continue .title-inner { justify-content: flex-start; padding-top: 16px; padding-bottom: 62px; }
+  #screen-title.has-continue .game-title { font-size: clamp(36px, 5vw, 58px); margin: 8px 0 2px; }
+  #screen-title.has-continue .title-en { margin-bottom: 10px; }
+  #screen-title.has-continue .title-lead { font-size: 14px; margin-bottom: 6px; }
+  #screen-title.has-continue .title-sub { margin-bottom: 12px; }
+  #screen-title.has-continue .title-card { padding: 16px 18px 14px; }
+  #screen-title.has-continue .field-row { margin-bottom: 10px; }
+  #screen-title.has-continue .toggles { margin-bottom: 10px; }
+  #screen-title.has-continue .title-hint { margin-top: 8px; }
+  #screen-title.has-continue #startBtn { padding: 12px 16px; }
+}
+
 /* 세로형 휴대폰(360×640·375×667·360×740 등)에서 이어하기가 있으면 카드가 화면 밖으로 밀리던 것 */
 @media (max-width: 720px) and (max-height: 780px) and (min-height: 561px) {
   .title-inner { justify-content: flex-start; padding-top: 16px; padding-bottom: 44px; }

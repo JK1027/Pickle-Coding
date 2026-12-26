@@ -52,6 +52,18 @@
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
+  /* 입력 방식 추적 — 마지막 조작이 키보드였는지(kbMode)와 손가락만 있는 기기인지(touchPrimary).
+     손가락으로 장치를 열거나 틀렸을 때 글자 입력칸에 초점이 저절로 잡혀 가상 키보드가
+     올라오지 않게, 초점을 옮기는 규칙에서 이 둘을 함께 본다. */
+  let kbMode = false;
+  const touchPrimary = () => !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  document.addEventListener("keydown", (e) => {
+    const k = String(e.key || "");
+    if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
+  }, true);
+  document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+  const isTextEntry = (el) => !!el && el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|hidden)$/i.test(el.type || "text");
+
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true;
   let saveDisabled = false;   /* 진행 기록을 지운 직후 — 새로고침되는 동안 옛 상태를 다시 쓰지 않는다 */
@@ -194,7 +206,16 @@
        스크롤이 중간으로 밀려 문제 지문과 그림 위쪽이 잘린 채 열린다. */
     const card = m.querySelector(".modal-card");
     if (card) card.scrollTop = 0;
-    const focusable = (focusSel && m.querySelector(focusSel)) || m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
+    let focusable = (focusSel && m.querySelector(focusSel)) || m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
+    /* 손가락 입력 기기에서는 모달을 열자마자 글자 입력칸에 초점을 잡지 않는다 — 가상 키보드가
+       올라와 문제 지문을 가리지 않게. 키보드로 조작 중이거나 마우스 기기일 때만 입력칸으로 보낸다 */
+    if (!(focusSel && m.querySelector(focusSel)) && touchPrimary() && !kbMode && isTextEntry(focusable)) {
+      const visible = (b) => !b.hidden && b.getClientRects().length > 0;
+      const alt = [m.querySelector(".btn-primary:not([disabled])")]
+        .concat([...m.querySelectorAll("button:not(.close-x):not([disabled])")])
+        .find((b) => b && visible(b));
+      if (alt) focusable = alt;
+    }
     /* 시트가 나타나는 transition(visibility .28s) 동안에는 focus()가 조용히 실패할 수 있어
        실제로 보이게 될 때까지 몇 번 다시 시도한다.
        탭을 떠났다 돌아왔을 때 초점이 모달 밖으로 풀리면(휴대폰 앱 전환 등) 다시 들이도록
@@ -507,13 +528,17 @@
       const hasProgress = Object.keys(p.solved).length > 0 || p.room > 0 || Object.keys(p.found).length > 0;
       if (hasProgress && !stageComplete(n)) { target = { stage: n, p }; break; }
     }
+    const titleEl = $("screen-title");
     if (!target) {
       btn.hidden = true; note.hidden = true;
+      if (titleEl) titleEl.classList.remove("has-continue");
       return;
     }
     const sd = stageData(target.stage);
     const room = sd.rooms[Math.min(target.p.room || 0, sd.rooms.length - 1)];
     btn.hidden = false; note.hidden = false;
+    /* 이어하기가 함께 서는 3버튼 타이틀은 CSS가 여백을 줄여 꼬리글과 겹치지 않게 한다 */
+    if (titleEl) titleEl.classList.add("has-continue");
     btn.textContent = `이어하기 · ${DIFF_LABEL[target.stage]} ${room ? room.name : ""}`;
     note.textContent = `${state.name || DEFAULT_NAME} · ${target.stage === 1 ? "자물쇠" : "장치"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
   }
@@ -828,11 +853,13 @@
     };
     /* 대사창은 자리만큼 항상 비워 둔다(열리고 닫혀도 같은 자리 유지) */
     const dlg = $("dialogue");
+    let dlgBandT = null;
     if (dlg) {
       const r = dlg.getBoundingClientRect();
       const bt = parseFloat(getComputedStyle(dlg).bottom) || 0;
       const band = { x: r.left - base.left, y: H - bt - dlgH, w: r.width, h: dlgH + bt + 6 };
       if (H - bt - dlgH > 0) {
+        dlgBandT = band;
         obsT.push(band);
         obs.push({ x: band.x - 8, y: band.y - 8, w: band.w + 16, h: band.h + 8 });
       }
@@ -951,30 +978,36 @@
         others.push({ x: o.x - o.w / 2, y: o.y - o.h / 2, w: o.w, h: o.h });
       });
       const tagObsAll = tagObs.concat(others);
-      const marks = ["tag-up", "tag-right", "tag-left"];
-      const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
-      const area = (r) => {
+      /* 실제 조작물(다른 핫스팟 버튼·HUD·소지품·장치 버튼·화살표·대화 다시 보기)과
+         대사창 예약 띠를 나눠 잽다. 라벨이 다른 조작물 위에 깔리면 그 라벨을 누를 때 아래 물건이
+         열리거나 버튼이 가려지므로(844×390에서 '두 점' 라벨이 옆 버튼 위로),
+         조작물 침범을 훨씬 무겁게 벌한다. 대사창 띠는 닫혀 있을 때 보이지 않으므로 가볍게 센다. */
+      const ctrlObs = others.concat(tagObs.filter((r) => r !== dlgBandT));
+      const areaOf = (r, list) => {
         let sum = 0;
-        for (let i = 0; i < tagObsAll.length; i++) {
-          const o = tagObsAll[i];
+        for (let i = 0; i < list.length; i++) {
+          const o = list[i];
           const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
           const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
           if (ox > 0 && oy > 0) sum += ox * oy;
         }
         return sum;
       };
+      const marks = ["tag-up", "tag-right", "tag-left"];
+      const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
       const cands = [
         { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
         { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
         { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
         { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
-      ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
-      let pick = null;
-      for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
-      if (pick === null) {
-        let bestA = Infinity;
-        cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
-      }
+      ].map((c) => {
+        if (!inView(c.r)) return { cls: c.cls, r: c.r, a: Infinity, ctrl: 0, key: 1e12 };
+        const ctrl = areaOf(c.r, ctrlObs);
+        const a = areaOf(c.r, tagObsAll);
+        return { cls: c.cls, r: c.r, a, ctrl, key: ctrl * 1e6 + a };
+      });
+      cands.sort((x, y) => x.key - y.key);
+      const pick = cands[0];
       marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
       if (pick && pick.a === 0) tagObs.push(pick.r);
     });
@@ -1823,6 +1856,9 @@
   }
   /* 오답 뒤 틀린 칸으로 커서를 돌려준다 — 입력칸을 손으로 다시 찾지 않게, 한 번 치면 덮어써진다 */
   function focusWrongField(scope) {
+    /* 손가락으로 조작했을 때는 틀린 칸에 초점을 다시 잡지 않는다 — 가상 키보드가 올라와
+       바로 아래 피드백을 가린다 (키보드·마우스 조작 때는 그대로 돌려준다) */
+    if (touchPrimary() && !kbMode) return;
     let c = scope && scope.__fields ? scope : null;
     if (!c) {
       const body = $("puzzleBody");
@@ -3270,6 +3306,12 @@
       const f = Object.assign({}, cfg.field, { traps: cfg.traps || {} });
       fieldsForm(afterWrap, { fields: [f], wrong: cfg.wrong, pairTraps: null }, room, done, "검산하기");
       afterWrap.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      /* 키보드로 손잡이를 고정했으면 이어서 계산할 입력칸으로 초점을 넘긴다 —
+         잠금 버튼이 사라지면서 초점이 body로 튀지 않게 */
+      if (kbMode) {
+        const inp = afterWrap.querySelector("input");
+        if (inp) setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) { try { inp.focus(); } catch (e2) {} } }, 60);
+      }
     }
 
     paint();
@@ -3413,7 +3455,8 @@
         fieldsForm(form, pz, room, done, "식 적기");
       }
       const first = form.querySelector("input");
-      if (first && !quiet) setTimeout(() => first.focus({ preventScroll: true }), 150);
+      /* 손가락으로 점을 짚었을 때는 입력칸을 저절로 잡지 않는다 — 가상 키보드가 그래프를 가린다 */
+      if (first && !quiet && (!touchPrimary() || kbMode)) setTimeout(() => first.focus({ preventScroll: true }), 150);
     }
 
     function pick(i) {

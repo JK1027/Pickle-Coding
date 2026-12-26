@@ -1939,7 +1939,15 @@
       if (st.type === 'ratio') {
         if (k === 'Tab') { e.preventDefault(); S.in.slot = S.in.slot === 'num' ? 'den' : 'num'; return; }
         if (k === 'Backspace') { e.preventDefault(); S.in.pick[S.in.slot] = ''; S.in.keyBuf = ''; return; }
-        if (k === 'Enter') { e.preventDefault(); confirmRatio(); return; }
+        if (k === 'Enter') {
+          e.preventDefault();
+          /* 두 자리 카드와 앞자리가 겹치는 한 자리 카드(예: 1과 10·11, 3과 36)를 기다리던 중 Enter를 누르면
+             그 한 자리 카드로 확정한다 — 한 자리 카드만으로도 답을 만들 수 있게 */
+          if (S.in.keyBuf && st.pad.map(function (v) { return String(v); }).indexOf(S.in.keyBuf) >= 0) {
+            var kb0 = S.in.keyBuf; S.in.keyBuf = ''; tapNum(kb0);
+          }
+          confirmRatio(); return;
+        }
         if (/^[0-9]$/.test(k)) {
           e.preventDefault();
           /* 두 자리 숫자 카드(12·36 등)도 키보드로 고를 수 있게 숫자를 이어 받는다.

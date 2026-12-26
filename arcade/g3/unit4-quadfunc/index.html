@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fff8e6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff8e6'/%3E%3Cpath d='M5 23 Q15 -9 27 23' fill='none' stroke='%2322314a' stroke-width='2.6' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='10.5' r='2.6' fill='%23ffc53d' stroke='%23b38600' stroke-width='1.2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../css/arcade.css?v=3">
-<link rel="stylesheet" href="./park.css?v=8">
+<link rel="stylesheet" href="./park.css?v=9">
 </head>
 <body>
 
@@ -32,13 +32,13 @@
           <span id="fact-count">5스테이지 · 14문항</span>
           <span>a · p · q 삼중 손잡이</span>
           <span>이동 콘솔 · 변환 레버</span>
-          <span>약 18~20분</span>
+          <span id="fact-time">약 15분</span>
         </div>
         <div class="diff-pick" id="diff-pick" data-level="1" role="radiogroup" aria-label="난이도 선택" aria-describedby="diff-note">
           <span class="dp-k">난이도</span>
-          <button class="dp-chip on" type="button" data-level="1" role="radio" aria-checked="true" tabindex="0" aria-label="1단계 쉬움 — 개념 확인 14문항, 제한 시간 1.5배, 코어 한 칸 더, 실수 3번까지, 보스 2문항"><b>1단계</b><em>쉬움</em></button>
-          <button class="dp-chip" type="button" data-level="2" role="radio" aria-checked="false" tabindex="-1" aria-label="2단계 도전 — 기존 16문항과 원래 제한 시간, 보스 4문항"><b>2단계</b><em>도전</em></button>
-          <span class="dp-note" id="diff-note">개념 확인 14문항 · 제한 시간 1.5배 · 코어 한 칸 더 · 실수 3번까지 · 보스 2문항</span>
+          <button class="dp-chip on" type="button" data-level="1" role="radio" aria-checked="true" tabindex="0" aria-label="1단계 쉬움 — 개념 확인 14문항, 제한 시간 1.5배, 코어 5칸(보스 4칸), 실수 3회에 정답 공개, 보스 2문항"><b>1단계</b><em>쉬움</em></button>
+          <button class="dp-chip" type="button" data-level="2" role="radio" aria-checked="false" tabindex="-1" aria-label="2단계 도전 — 기존 16문항, 원래 제한 시간, 코어 4칸(보스 3칸), 실수 2회에 정답 공개, 보스 4문항"><b>2단계</b><em>도전</em></button>
+          <span class="dp-note" id="diff-note">개념 확인 14문항 · 제한 시간 1.5배 · 코어 5칸(보스 4칸) · 실수 3회에 정답 공개 · 보스 2문항</span>
         </div>
         <div class="t-cta">
           <button class="btn lime xl" id="btn-start" type="button">조준 시작 <span class="k">Enter</span></button>
@@ -99,7 +99,7 @@
 
       <div class="stage">
         <div class="hud">
-          <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
+          <button class="icon-btn" id="btn-home" aria-label="일시정지 메뉴 열기 — 계속하기·다시 시작·나가기">✕</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">이차함수란</span></div>
           <span class="hud-lv lv1" id="hud-lv" title="1단계 · 쉬움">1단계</span>
           <div class="dots" id="hud-dots"></div>
@@ -242,9 +242,9 @@
       <div class="help-row"><span>위아래 q 손잡이</span><kbd>오른쪽 손잡이를 위아래로 · ↑ ↓</kbd></div>
       <div class="help-row"><span>이동 콘솔 (통째로 옮기기)</span><kbd>레이더의 포물선을 잡아 끌기</kbd></div>
       <div class="help-row"><span>표준형 변환 레버</span><kbd>레버를 탭 · T</kbd></div>
-      <div class="help-row"><span>발사 / 카드 고르기</span><kbd>발사 버튼 · Enter / 카드 탭 · 1 2 3</kbd></div>
+      <div class="help-row"><span>발사 / 카드 고르기</span><kbd>발사 버튼 · Enter / 카드 탭 · 1~3 · 분류는 1~4</kbd></div>
       <div class="help-row"><span>일시정지 / 소리</span><kbd>Esc · M</kbd></div>
-      <p class="help-note">포물선은 <b>y = a(x − p)² + q</b>. <b>a</b>는 폭과 방향(음수면 위로 볼록), <b>p</b>는 좌우(오른쪽이면 괄호 안이 −p), <b>q</b>는 위아래 이동이에요. 표적이 <b>모두 궤적 위에</b> 오면 발사하면 꿰뚫리고, 아니면 빔이 옆으로 흘러요. 틀리면 <b>정답 포물선</b>이 함께 남아 비교됩니다. a = 0이 되면 이차함수가 아니라 일차함수로 무너져요.<br><b>1단계(쉬움)</b>은 개념 확인 14문항·제한 시간 1.5배·코어 한 칸 더·실수 3번까지·보스 2문항, <b>2단계(도전)</b>은 기존 16문항 그대로예요. 단계는 타이틀 화면에서 바꿉니다.</p>
+      <p class="help-note">포물선은 <b>y = a(x − p)² + q</b>. <b>a</b>는 폭과 방향(음수면 위로 볼록), <b>p</b>는 좌우(오른쪽이면 괄호 안이 −p), <b>q</b>는 위아래 이동이에요. 표적이 <b>모두 궤적 위에</b> 오면 발사하면 꿰뚫리고, 아니면 빔이 옆으로 흘러요. 틀리면 <b>정답 포물선</b>이 함께 남아 비교됩니다. a = 0이 되면 이차함수가 아니라 일차함수로 무너져요.<br><b>점수</b> · 조준 명중 110점 + 표적 1개당 25점 · 카드 판정 100점 · 분류 140점 · 점 탭 130점, 카드·분류·점 탭은 연속 콤보 1회당 9점(최대 12콤보) · 3콤보를 만들면 6초 피버(그 뒤 점수 ×2) · 스테이지 클리어 180점 + 남은 코어 1칸당 25점.<br><b>1단계(쉬움)</b>은 개념 확인 14문항·제한 시간 1.5배·코어 5칸(보스 4칸)·실수 3회에 정답 공개·보스 2문항, <b>2단계(도전)</b>은 16문항·원래 제한 시간·코어 4칸(보스 3칸)·실수 2회에 정답 공개·보스 4문항이에요. 오답이면 코어가 1칸 줄고, 수업 모드에서 코어가 0이 되면 −60점(이 스테이지 시작 점수 아래로는 내려가지 않아요)으로 3칸(2단계 2칸)이 재충전돼요. 단계는 타이틀 화면에서 바꿉니다.<br><b>60초 타임어택</b>은 실수해도 끝나지 않고 오답 1회에 −30점(0점 아래로는 내려가지 않아요), 60초가 끝나면 리포트로 넘어가요. <b>무한 조준</b>은 코어 3칸에서 시작하고 3문항마다 제한 시간이 1.2초씩 줄어요(최소 9초). <b>챌린지</b>는 함정 5문항·한 번 틀리면 종료예요.<br><b>등급</b> · 수업 모드 S 93%·A 80%·B 62%(정답률), 타임어택·무한·챌린지 S 2600점·A 1700점·B 900점.</p>
     </div>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
   </div>
@@ -255,9 +255,9 @@
 
 <script src="../../js/save.js?v=4"></script>
 <script src="../../js/report.js?v=7"></script>
-<script src="./js/data.js?v=5"></script>
-<script src="./js/art.js?v=3"></script>
-<script src="./js/audio.js?v=2"></script>
-<script src="./js/engine.js?v=11"></script>
+<script src="./js/data.js?v=6"></script>
+<script src="./js/art.js?v=4"></script>
+<script src="./js/audio.js?v=3"></script>
+<script src="./js/engine.js?v=12"></script>
 </body>
 </html>

@@ -13,9 +13,6 @@
   var MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
 
   var INK = '#22314a', SOFT = '#4f6484', DIM = '#7d8da6';
-  var GOLD = '#ffc53d', GOLD_D = '#b38600', SKY = '#4dabf7', SKY_D = '#1c63b8';
-  var MINT = '#2fbfa0', MINT_D = '#1f8f78', ROSE = '#e2576f', VIOLET = '#8b7cf0';
-  var CREAM = '#fffdf4';
 
   var IMG = { wide: null, tall: null, loaded: 0, total: 2 };
 

@@ -67,11 +67,12 @@
   /* ------------------------------------------------------------------ save */
   function lvKey() { return level === 2 ? '2' : '1'; }
   function cleanBest(b) {
-    if (!b || typeof b !== 'object') return blankBest();
+    /* [R4] 손상 저장값의 문자열 점수('9999')·배열은 기록으로 받지 않는다 — 숫자만 통과 */
+    if (!b || typeof b !== 'object' || Array.isArray(b)) return blankBest();
     var out = {};
-    if (isFinite(+b.score) && +b.score > 0) out.score = Math.floor(+b.score);
+    if (typeof b.score === 'number' && isFinite(b.score) && b.score > 0) out.score = Math.floor(b.score);
     if (typeof b.grade === 'string' && b.grade) out.grade = b.grade;
-    if (isFinite(+b.accuracy)) out.accuracy = +b.accuracy;
+    if (typeof b.accuracy === 'number' && isFinite(b.accuracy)) out.accuracy = +b.accuracy;
     return out;
   }
   /* 지금 단계의 진행 — 단계별 배열에서 바로 읽는다 (평면 stage·cleared 는 허브 요약용) */
@@ -90,9 +91,9 @@
     /* 기본값으로 시작한다 — '기록 지우기' 뒤에는 저장값이 없어도 메모리의 옛 기록까지 비운다 */
     save = defaultSave();
     if (raw && typeof raw === 'object') {
-      save.timeattack = (raw.timeattack && typeof raw.timeattack === 'object') ? raw.timeattack : {};
-      save.endless = (raw.endless && typeof raw.endless === 'object') ? raw.endless : {};
-      save.misses = (raw.misses && typeof raw.misses === 'object') ? raw.misses : {};
+      save.timeattack = cleanBest(raw.timeattack);
+      save.endless = cleanBest(raw.endless);
+      save.misses = (raw.misses && typeof raw.misses === 'object' && !Array.isArray(raw.misses)) ? raw.misses : {};
       save.level = raw.level === 2 ? 2 : 1;
       save.levelPicked = !!raw.levelPicked;
       save.updatedAt = raw.updatedAt || '';
@@ -101,7 +102,7 @@
         /* v3 — 단계별 저장을 그대로 읽는다 */
         ['1', '2'].forEach(function (k) {
           save.stageLv[k] = Math.max(0, parseInt(raw.stageLv[k], 10) || 0);
-          save.clearedLv[k] = !!(raw.clearedLv && raw.clearedLv[k]);
+          save.clearedLv[k] = !!(raw.clearedLv && raw.clearedLv[k] === true);   /* [R4] 'yes' 같은 참 같은 값은 완주로 치지 않는다 */
           save.bestLv[k] = cleanBest(raw.bestLv && raw.bestLv[k]);
         });
       } else if (raw.prog && typeof raw.prog === 'object') {
@@ -926,6 +927,16 @@
       if (bossPhase() === 2 && !S.sub.bossRegen && S.boss.hp < S.boss.max) {
         S.sub.bossRegen = true;
         S.boss.hp++;
+        /* [R4] 재생한 결계만큼 검사도 한 장 뒤에 붙여 '결계 = 남은 카드 수'를 지킨다.
+           예전에는 결계 숫자만 +1 해서, 마지막 검사를 통과해도 결계가 0이 되지 않은 채
+           (2단계 ⑤에서 결계 1/8) '관제 완료'가 떠 보스 격파(bossDown)가 영영 나지 않았다. */
+        var regenCard = cloneTask(task);
+        regenCard._retry = true; delete regenCard._id;
+        regenCard.prompt = '결계 재생 — ' + String(regenCard.prompt || '').replace(/^복습 검사 — /, '');
+        var atRegen = Math.min(S.roundIdx + 3, S.rounds.length);
+        S.rounds.splice(atRegen, 0, regenCard);
+        S.totalRounds = S.rounds.length;
+        S.boss.max++;
         toast('왜곡 코어 결계 재생 +1');
       }
       renderFeed('bad', '정답 공개 — 표시된 곳을 눌러 확인하세요', ((task.reveal && task.reveal.text) ? task.reveal.text + ' ' : '') + note);
@@ -1102,34 +1113,39 @@
     }
 
     if (S.task && S.task.kind === 'file') {
-      var rect = activeRect();
-      var L = binLayout();
-      var floorY = (S.stem ? rect.y + rect.h * 0.86 : L.baseY - 4);
-      if (!S.chip) {
-        S.spawnDelay -= dt;
-        if (S.spawnDelay <= 0 && S.queue.length) spawnChip();
-      } else {
-        var fall = (S.task.fall || curStage().clock || 5.5);
-        var top = rect.y + rect.h * 0.19;
-        var sp = (floorY - top) / fall;
-        S.chip.y += sp * dt;
-        S.chip.rot = Math.sin(S.t * 3) * 0.03;
-        if (S.chip.y >= floorY) {
-          /* 바닥 — 놓침 */
-          var lostV = S.chip.v;
-          S.chip = null;
-          S.sub.wrongs++;
-          S.stageStats.attempts++;
-          if (run) { run.attempts++; run.misses['file-timeout'] = (run.misses['file-timeout'] || 0) + 1; }
-          S.stageStats.misses['file-timeout'] = (S.stageStats.misses['file-timeout'] || 0) + 1;
-          loseEnergy();
-          S.combo = 0;
-          renderFeed('bad', '놓쳤어요 — ' + lostV + josa(lostV, '은', '는') + ' 어느 계급?', D.codes['file-timeout'].note);
-          SFX.play('timeout');
-          S.spawnDelay = 0.45;
-          if (!S.queue.length) roundSolved();
-          syncHud();
-          syncSide();
+      /* [R4] 시작 배너(2초)·타임어택 유예(1.55초) 동안은 첫 자료도 띄우지 않는다.
+         카드 제한 시간은 그동안 멈추는데 자료 낙하만 그 전에 시작해서,
+         캠페인 첫 자료는 배너를 읽는 1.45초를, 타임어택은 유예 1초를 이미 잃고 출발했다. */
+      if (!taInGrace() && !(S.bannerT > 0)) {
+        var rect = activeRect();
+        var L = binLayout();
+        var floorY = (S.stem ? rect.y + rect.h * 0.86 : L.baseY - 4);
+        if (!S.chip) {
+          S.spawnDelay -= dt;
+          if (S.spawnDelay <= 0 && S.queue.length) spawnChip();
+        } else {
+          var fall = (S.task.fall || curStage().clock || 5.5);
+          var top = rect.y + rect.h * 0.19;
+          var sp = (floorY - top) / fall;
+          S.chip.y += sp * dt;
+          S.chip.rot = Math.sin(S.t * 3) * 0.03;
+          if (S.chip.y >= floorY) {
+            /* 바닥 — 놓침 */
+            var lostV = S.chip.v;
+            S.chip = null;
+            S.sub.wrongs++;
+            S.stageStats.attempts++;
+            if (run) { run.attempts++; run.misses['file-timeout'] = (run.misses['file-timeout'] || 0) + 1; }
+            S.stageStats.misses['file-timeout'] = (S.stageStats.misses['file-timeout'] || 0) + 1;
+            loseEnergy();
+            S.combo = 0;
+            renderFeed('bad', '놓쳤어요 — ' + lostV + josa(lostV, '은', '는') + ' 어느 계급?', D.codes['file-timeout'].note);
+            SFX.play('timeout');
+            S.spawnDelay = 0.45;
+            if (!S.queue.length) roundSolved();
+            syncHud();
+            syncSide();
+          }
         }
       }
     } else if (S.task) {

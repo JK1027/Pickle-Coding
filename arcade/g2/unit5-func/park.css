@@ -836,7 +836,7 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 @media (max-width:560px){
   .chips.five .chip{flex:1 1 18%;padding:6px 4px}
   .chips.five .chip span{font-size:10.5px}
-  .chips.on two .chip span{font-size:11px}
+  .chips.on.two .chip span{font-size:11px}
 }
 
 /* ==========================================================================

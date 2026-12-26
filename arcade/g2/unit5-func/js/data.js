@@ -714,7 +714,8 @@
         ask: 'y = ' + fmtAB(a, b).slice(4) + ' · <b>b 손잡이</b>로 <b>(' + x + ', ?)</b>를 꿰뚫으세요',
         a: a, b: b, aLock: true, bLock: false,
         aRange: [-3, 3], bRange: [-6, 6],
-        targets: [{ x: x, y: y }], vguide: x,
+        /* 표적 좌표에 정답 y를 찍지 않는다 — 물음표 자리로 두어 직접 계산하게 */
+        targets: [{ x: x, y: y, hide: '(' + x + ', ?)' }], vguide: x,
         gx: [-2, 5], gy: [-4, 8],
         note: neg(a) + '×' + x + ' = ' + neg(a * x) + ', ' + neg(a * x) + (b < 0 ? ' − ' + Math.abs(b) : ' + ' + b) + ' = ' + neg(y),
         steps: 'x = ' + x + '  →  y = ' + neg(y)
@@ -784,7 +785,8 @@
           ask: 'y = ' + fmtAB(a, b).slice(4) + ' · <b>b 손잡이</b>로 <b>(' + x + ', ?)</b>를 꿰뚫으세요',
           a: a, b: b, aLock: true, bLock: false,
           aRange: [-4, 4], bRange: [-9, 3],
-          targets: [{ x: x, y: y }], vguide: x,
+          /* 함정 문항도 표적 라벨에 정답 y를 노출하지 않는다 */
+          targets: [{ x: x, y: y, hide: '(' + x + ', ?)' }], vguide: x,
           gx: [-3, 3], gy: [Math.min(-7, y - 2), Math.max(1, y + 2)],
           note: '식에 적힌 부호 그대로 — ' + fmtAB(a, b) + '.',
           steps: 'x = ' + x + '  →  y = ' + neg(y)
@@ -800,7 +802,8 @@
           ask: 'y = ' + fmtAB(a, b).slice(4) + ' · <b>a 손잡이</b>로 기울기를 맞춰 <b>(1, ' + (a + b) + ')</b>을 지나게 하세요',
           a: a, b: b, aLock: false, bLock: true,
           aRange: [-3, 3], bRange: [-6, 6],
-          targets: [{ x: 1, y: a + b }], ghost: { a: a, b: b },
+          /* 정답 직선을 점선 가이드로 미리 보여 주면 기울기·절편 함정이 무의미해진다 — ghost 제거 */
+          targets: [{ x: 1, y: a + b }],
           gx: [-3, 4], gy: [-4, 6],
           note: 'x 앞의 수가 기울기, 뒤의 수가 y절편이에요.',
           steps: '기울기 ' + (a < 0 ? '−' + Math.abs(a) : a) + ' , y절편 ' + b

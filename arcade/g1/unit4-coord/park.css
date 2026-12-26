@@ -514,7 +514,10 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .screen{padding:0 11px 16px}
   .screen[data-screen="play"]{padding:4px 4px 4px}
   .t-main{grid-template-columns:1fr;gap:6px}
-  .t-art{order:-1;max-height:180px;min-height:130px;aspect-ratio:16/9}
+  /* 모바일 1열 타이틀 — 미리보기 그림이 16:9의 max-height에 묶여 화면 폭보다 좁게(390폭에서 320px) 왼쪽에만 붙고,
+     흰 테두리 링(0 0 0 10px + 11px)이 아래 6px 간격을 넘어 첫 줄(중1 수학 · 4단원 …) 윗부분을 가리던 것을
+     폭 100%·얇은 링(5px+6px)으로 고친다. 높이는 종전 max-height 그대로라 스크롤은 늘지 않는다 */
+  .t-art{order:-1;width:100%;max-height:180px;min-height:130px;aspect-ratio:16/9;box-shadow:0 0 0 5px #fff,0 0 0 6px var(--pk-line),0 14px 28px rgba(31,71,110,.18)}
   .t-copy h1{font-size:clamp(29px,8.4vw,44px)}
   .t-copy .lead{font-size:13px;margin-top:12px}
   .t-copy .facts{margin-top:12px}

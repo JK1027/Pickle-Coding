@@ -514,7 +514,10 @@
     mode = m;
     run = {
       mode: m, startAt: Date.now(), elapsedMs: 0,
-      stages: [], misses: {}, attempts: 0, correct: 0, firstTry: 0, total: 0, cleared: false
+      stages: [], misses: {}, attempts: 0, correct: 0, firstTry: 0, total: 0, cleared: false,
+      /* 판 전체의 최고 콤보 — 스테이지마다 S.maxCombo가 0으로 새로 시작하므로
+         리포트·인증서의 '최고 콤보'는 이 판 전체 값을 따로 쌓아야 어긋나지 않는다 */
+      maxCombo: 0
     };
     startStage(stageIdx || 0);
   }
@@ -591,7 +594,7 @@
   function snapshotRun() {
     var m = {};
     Object.keys(run.misses).forEach(function (k) { m[k] = run.misses[k]; });
-    return { attempts: run.attempts, correct: run.correct, firstTry: run.firstTry, total: run.total, misses: m };
+    return { attempts: run.attempts, correct: run.correct, firstTry: run.firstTry, total: run.total, misses: m, maxCombo: run.maxCombo || 0 };
   }
   function rollbackRun() {
     var mk = run && run.mark;
@@ -600,6 +603,7 @@
     run.correct = mk.correct;
     run.firstTry = mk.firstTry;
     run.total = mk.total;
+    run.maxCombo = mk.maxCombo || 0;
     run.misses = {};
     Object.keys(mk.misses).forEach(function (k) { run.misses[k] = mk.misses[k]; });
   }
@@ -1091,6 +1095,7 @@
       if (!mis.wrong) { S.stageStats.firstTry++; run.firstTry++; }
       S.combo++;
       S.maxCombo = Math.max(S.maxCombo, S.combo);
+      run.maxCombo = Math.max(run.maxCombo || 0, S.combo);
       S.kills++;
       var speed = clamp(mis.lockT / mis.lockMax, 0, 1);
       var mult = 1 + Math.min(S.combo, 5) * 0.15;
@@ -2285,6 +2290,9 @@
     } else {
       teacher = '모든 표적을 한 번에 격추했어요. <b>(x, y)의 순서</b>를 학생에게 설명해 보게 하면 좋습니다.';
     }
+    /* 최고 콤보는 이 판 전체의 기록 — 마지막 스테이지의 S.maxCombo만 보면
+       앞 스테이지에서 세운 연속 정답이 리포트에서 더 작게 보인다 */
+    var runCombo = Math.max(run.maxCombo || 0, S ? S.maxCombo : 0);
     window.ArcadeReport.mount(el.report_mount, {
       title: run.mode === 'campaign' ? '수업 마무리 리포트' : (run.mode === 'timeattack' ? '60초 타임어택 리포트' : '무한 관제 리포트'),
       unitLabel: '4단원 · 좌표평면과 그래프',
@@ -2300,10 +2308,10 @@
       teacherLine: teacher,
       extra: (run.mode === 'timeattack' ? [
         { label: '격추', value: run.correct + '기' },
-        { label: '최고 콤보', value: (S ? S.maxCombo : 0) + '연속' }
+        { label: '최고 콤보', value: runCombo + '연속' }
       ] : [
         { label: '격추', value: run.correct + '기' },
-        { label: '최고 콤보', value: (S ? S.maxCombo : 0) + '연속' },
+        { label: '최고 콤보', value: runCombo + '연속' },
         { label: '남은 에너지', value: (S ? S.energy : 0) + '/' + (S ? S.maxEnergy : 0) }
       ])
     });
@@ -2318,7 +2326,7 @@
         '<div class="cert-rows">' +
           '<div><span>정답률</span><b>' + Math.round(acc * 100) + '%</b></div>' +
           '<div><span>첫 시도 정답</span><b>' + run.firstTry + '/' + run.total + '</b></div>' +
-          '<div><span>최고 콤보</span><b>' + (S ? S.maxCombo : 0) + '</b></div>' +
+          '<div><span>최고 콤보</span><b>' + runCombo + '</b></div>' +
         '</div>' +
         '<div class="cert-foot">' + new Date().toLocaleDateString('ko-KR') + ' · 이 기기에만 저장됨</div>' +
         '<div class="cert-best">' + (Math.max(bestOfMode().score || 0, score) > 0

@@ -381,6 +381,7 @@
           var cn4 = Math.max(0, Math.min(9, opt.n || 0));
           tone({ type: 'sine', freq: 880 * Math.pow(2, cn4 / 12), slide: 1320 * Math.pow(2, cn4 / 12), dur: 0.10, gain: 0.042 });
           tone({ type: 'square', freq: 440 * Math.pow(2, cn4 / 12), dur: 0.05, gain: 0.012, delay: 0.05 });
+          break;   /* 예전에는 break가 빠져 아래 'urgent'의 두 고음(1560·1180Hz)까지 함께 울렸다 */
         case 'urgent':
           tone({ type: 'square', freq: 1560, dur: 0.05, gain: 0.03 });
           tone({ type: 'square', freq: 1180, dur: 0.05, gain: 0.026, delay: 0.07 });

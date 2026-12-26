@@ -584,18 +584,21 @@
         var pad = Math.max(3, fs * 0.18);
         var bx = cx - pad, by = r.y + r.h * 0.48 - fs * 0.66, bw2 = w + pad * 2, bhh = fs * 1.32;
         if (isTarget) {
+          /* state 'ok' 는 정답을 맞히거나 공개한 뒤 — 맞는 자리(?)의 상자를 초록으로 바꿔
+             "어느 자리였는지"가 레일 색만으로는 드러나지 않던 것을 보완한다 */
+          var okSlot = o.state === 'ok';
           ctx.save();
           /* 원래 글자를 지우고 빈 자리로 */
-          ctx.fillStyle = 'rgba(255,252,244,.98)';
+          ctx.fillStyle = okSlot ? 'rgba(233,255,242,.98)' : 'rgba(255,252,244,.98)';
           rr(ctx, bx, by, Math.max(bw2, fs * 0.9), bhh, 5);
           ctx.fill();
           ctx.setLineDash([3, 3]);
-          ctx.strokeStyle = 'rgba(196,141,0,.85)';
+          ctx.strokeStyle = okSlot ? 'rgba(78,203,113,.95)' : 'rgba(196,141,0,.85)';
           ctx.lineWidth = 1.8;
           rr(ctx, bx, by, Math.max(bw2, fs * 0.9), bhh, 6);
           ctx.stroke();
           ctx.setLineDash([]);
-          mtx(ctx, '?', cx + w / 2, r.y + r.h * 0.48 + 1, fs * 1.0, 'rgba(150,100,0,.85)', 900, 'center', 'middle');
+          mtx(ctx, '?', cx + w / 2, r.y + r.h * 0.48 + 1, fs * 1.0, okSlot ? '#1f7a3d' : 'rgba(150,100,0,.85)', 900, 'center', 'middle');
           ctx.restore();
           boxes.push({ id: 'slot', v: ch, x: bx - 4, y: by - 4, w: Math.max(bw2, fs * 0.9) + 8, h: bhh + 8 });
         } else {

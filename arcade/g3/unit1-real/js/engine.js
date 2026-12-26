@@ -423,7 +423,12 @@
       chipsSig: null
     };
     if (mode === 'campaign' && st.boss) S.boss = { hp: st.rounds.length, max: st.rounds.length, hit: 0 };
-    if (mode === 'campaign' && run) run.stageSnap = { attempts: run.attempts, correct: run.correct, firstTry: run.firstTry, total: run.total };
+    /* 이 스테이지에 들어올 때의 판 기록 — '이 스테이지 다시' 때 시도 수·오개념·꺼낸 광차·최고 콤보를
+       그 상태로 되돌려 버린 시도의 오답·답이 리포트에 남지 않게 */
+    if (mode === 'campaign' && run) run.stageSnap = {
+      attempts: run.attempts, correct: run.correct, firstTry: run.firstTry, total: run.total,
+      maxCombo: run.maxCombo || 0, answersLen: run.answers.length, misses: copyCounts(run.misses)
+    };
     show('play');
     syncHud(); syncSide();
     if (mode === 'campaign') startRound(0);
@@ -436,6 +441,8 @@
       toast('⏱ 60초 타임어택 — 오답 1회 −30점');
     }
   }
+
+  function copyCounts(o) { var n = {}; Object.keys(o || {}).forEach(function (k) { n[k] = o[k]; }); return n; }
 
   function curStage() { var list = stageList(); return list[S ? S.stageIdx : 0] || list[0]; }
 
@@ -831,6 +838,12 @@
     /* 일시정지 창이 열린 채 리포트로 넘어가 창이 남지 않도록 먼저 닫는다(방어) */
     if (S.paused) closePause(true);
     S.phase = 'cleared';
+    /* 오답을 겪고 아직 다음 시도·정답 공개 전인 문항(타임어택 60초 종료·무한/챌린지 드릴 소진)도
+       시도한 문항으로 센다 — 정답률(시도 기준)과 '첫 시도 정답 X/Y'의 분모가 어긋나지 않게.
+       reason: 'time'(60초 종료)·'energy'(드릴 소진)일 때만 — 'challenge'(5문항 완주)·'clear'·'report'는 이미 셈 */
+    if ((reason === 'time' || reason === 'energy') && S.sub && S.sub.wrongs > 0) {
+      run.total++; S.stageStats.total++;
+    }
     SFX.play(reason === 'energy' ? 'hurt' : 'clear');
     if (mode !== 'campaign') {
       run.stages.push({
@@ -912,6 +925,9 @@
     /* 오개념 코드가 없는 오답(값 카드·캡슐의 일반 함정)도 맞은 것으로 세지 않는다 —
        정답률과 달리 '모든 광차를 한 번에'라고 말하면 안 된다 */
     var hadWrong = run.attempts > run.correct;
+    /* 캠페인은 5스테이지를 다 돌아야 최고 기록(bestLv)으로 저장된다 — 스테이지 중간 리포트에서는
+       아직 저장되지 않은 부분 점수를 '개인 최고'라고 부르지 않는다(타이틀·기록실에는 그 기록이 없다) */
+    var midCampaign = (run.mode === 'campaign' && !run.cleared);
     /* 지도교사 한 줄은 미리 esc하지 않는다 — 공용 리포트 모듈(ArcadeReport의 rich)이 본문 전체를
        한 번 이스케이프한 뒤 <b>·<em>·<small>만 되살린다. 여기서 esc까지 하면 라벨·노트의 따옴표·
        기호가 &quot; → &amp;quot;처럼 두 번 이스케이프돼 글자 그대로 보인다(c37b9b5 rich 정제 회귀).
@@ -928,10 +944,10 @@
     } else if (hadWrong) {
       teacher = '정답은 맞혔지만 <b>다시 확인한 답</b>이 있었어요. 어떤 값이 왜 아닌지 말로 설명하게 해 보세요.';
     } else {
-      teacher = '모든 광차를 한 번에 내보냈어요. <b>가장 큰 제곱수를 꺼낸다</b>는 규칙을 학생이 직접 설명하게 해 보세요.';
+      teacher = (midCampaign ? '지금까지 광차를 모두 한 번에 내보냈어요. ' : '모든 광차를 한 번에 내보냈어요. ') + '<b>가장 큰 제곱수를 꺼낸다</b>는 규칙을 학생이 직접 설명하게 해 보세요.';
     }
     window.ArcadeReport.mount(el.report_mount, {
-      title: run.mode === 'campaign' ? '수업 마무리 리포트'
+      title: run.mode === 'campaign' ? (midCampaign ? '수업 중간 리포트' : '수업 마무리 리포트')
         : (run.mode === 'timeattack' ? '60초 타임어택 리포트' : (run.mode === 'endless' ? '무한 채굴 리포트' : '챌린지 리포트')),
       unitLabel: D.unitLabel,
       modeLabel: (run.mode === 'campaign' ? '수업 모드' : (run.mode === 'timeattack' ? '타임어택' : (run.mode === 'endless' ? '무한 채굴' : '챌린지')))
@@ -947,7 +963,7 @@
       teacherLine: teacher,
       extra: [
         { label: '난이도', value: tierInfo().name + ' ' + tierInfo().tag },
-        { label: '출하한 광차', value: run.total + '대' },
+        { label: '출하한 광차', value: run.correct + '대' },
         { label: '최고 콤보', value: (run.maxCombo || (S ? S.maxCombo : 0)) + '연속' },
         { label: '남은 드릴', value: (S && mode !== 'timeattack' ? S.energy + '/' + S.maxEnergy : '—') }
       ]
@@ -957,8 +973,8 @@
     if (!misses.length && run.total > 0) {
       var none = el.report_mount.querySelector('.rep-none');
       if (none) none.textContent = hadWrong
-        ? '이번 판에는 오개념 함정에 걸리지는 않았고, 다시 확인한 답이 있었어요 — 광차 ' + run.total + '대를 갱도 밖으로 내보냈습니다.'
-        : '이번 판에는 함정에 한 번도 걸리지 않았어요 — 광차 ' + run.total + '대를 모두 갱도 밖으로 내보냈습니다.';
+        ? '이번 판에는 오개념 함정에 걸리지는 않았고, 다시 확인한 답이 있었어요 — 광차 ' + run.correct + '대를 갱도 밖으로 내보냈습니다.'
+        : '이번 판에는 함정에 한 번도 걸리지 않았어요 — 광차 ' + run.correct + '대를 모두 갱도 밖으로 내보냈습니다.';
     }
 
     /* 그 판에 남은 그림 — 꺼낸 광차 */
@@ -979,6 +995,10 @@
     /* 저장된 최고가 없는 첫 0점 판(타임어택 시간 종료·무한 드릴 소진·챌린지 첫 실수)은
        '개인 최고 0점'·'타임어택 최고 0점 · -등급'처럼 기록이 있는 척하지 않는다 */
     var bestShown = Math.max(modeBest, score);
+    /* 중간 캠페인 리포트는 저장되지 않은 부분 점수를 최고 기록처럼 보여 주지 않는다 */
+    var certBest = midCampaign
+      ? (score > 0 ? '이번 판 ' + score + '점 · 5스테이지 완주하면 최고 기록으로 저장돼요' : '아직 개인 최고 기록이 없어요')
+      : (bestShown > 0 ? '개인 최고 ' + bestShown + '점' : '아직 개인 최고 기록이 없어요');
     var modeName = run.mode === 'timeattack' ? '타임어택' : (run.mode === 'endless' ? '무한 채굴' : '챌린지');
     el.report_cert.innerHTML =
       '<div class="cert">' +
@@ -992,13 +1012,16 @@
           '<div><span>최고 콤보</span><b>' + (run.maxCombo || (S ? S.maxCombo : 0)) + '</b></div>' +
         '</div>' +
         '<div class="cert-foot">' + new Date().toLocaleDateString('ko-KR') + ' · ' + tierInfo().name + '(' + tierInfo().tag + ') · 이 기기에만 저장됨</div>' +
-        '<div class="cert-best">' + (bestShown > 0 ? '개인 최고 ' + bestShown + '점' : '아직 개인 최고 기록이 없어요') + '</div>' +
+        '<div class="cert-best">' + certBest + '</div>' +
       '</div>';
     el.record_ribbon.classList.toggle('on', !!isNew);
     if (run.mode === 'campaign') {
-      el.report_best.textContent = curBest().score
-        ? '최고 기록 ' + curBest().score + '점 · ' + (curBest().grade || '-') + '등급 · 진행 ' + progStage() + '/' + stageList().length + ' · ' + tierInfo().name + '(' + tierInfo().tag + ')'
-        : '아직 수업 모드 최고 기록이 없어요 — 5스테이지를 모두 마치면 기록돼요. 진행 ' + progStage() + '/' + stageList().length + ' · ' + tierInfo().name + '(' + tierInfo().tag + ')';
+      el.report_best.textContent = midCampaign
+        ? '진행 ' + progStage() + '/' + stageList().length + ' · ' + tierInfo().name + '(' + tierInfo().tag + ')' +
+          (curBest().score ? ' · 최고 기록 ' + curBest().score + '점 · ' + (curBest().grade || '-') + '등급' : ' · 5스테이지를 모두 마치면 기록돼요')
+        : curBest().score
+          ? '최고 기록 ' + curBest().score + '점 · ' + (curBest().grade || '-') + '등급 · 진행 ' + progStage() + '/' + stageList().length + ' · ' + tierInfo().name + '(' + tierInfo().tag + ')'
+          : '아직 수업 모드 최고 기록이 없어요 — 5스테이지를 모두 마치면 기록돼요. 진행 ' + progStage() + '/' + stageList().length + ' · ' + tierInfo().name + '(' + tierInfo().tag + ')';
     } else if (modeBest <= 0) {
       el.report_best.textContent = modeName + ' 아직 기록이 없어요 — 한 문제라도 맞히면 기록돼요.';
     } else if (run.mode === 'timeattack') {
@@ -2509,7 +2532,7 @@
       line: '<b>' + esc(S.task.expr) + '를 끌어 수직선에 놓기</b><i>·</i><kbd>←</kbd><kbd>→</kbd><kbd>Enter</kbd>',
       bin: '<b>카드를 끌어 칸에 넣기</b><i>·</i><kbd>1~4</kbd><i>·</i><kbd>←</kbd><kbd>→</kbd>',
       shoot: '<b>맞는 결과 캡슐을 탭해 쏘기</b><i>·</i><kbd>Enter</kbd>',
-      mine: '<b>카드를 길게 눌러 드릴</b><i>·</i><b>제곱수를 골라 위로</b><i>·</i><kbd>Space</kbd>',
+      mine: '<b>카드를 눌러 드릴</b><i>·</i><b>제곱수를 골라 위로</b><i>·</i><kbd>Space</kbd>',
       mine2: '<b>두 카드를 각각 채굴한 뒤 광차를 잇기</b><i>·</i><kbd>Space</kbd><kbd>Enter</kbd>',
       valve: '<b>밸브를 돌려 √를 뿌리고 정리한 뒤 출하</b><i>·</i><kbd>R</kbd><kbd>D</kbd><kbd>Enter</kbd>'
     };
@@ -2678,6 +2701,9 @@
       if (run.stageSnap) {
         run.attempts = run.stageSnap.attempts; run.correct = run.stageSnap.correct;
         run.firstTry = run.stageSnap.firstTry; run.total = run.stageSnap.total;
+        run.maxCombo = run.stageSnap.maxCombo || 0;
+        if (run.answers.length > run.stageSnap.answersLen) run.answers.length = run.stageSnap.answersLen;
+        run.misses = copyCounts(run.stageSnap.misses);
       }
       startStage(si);
     } else {
@@ -2735,7 +2761,7 @@
   function paintTitle() {
     var parts = [];
     var b = curBest();
-    if (b.score) parts.push('최고 <b>' + b.score + '점</b> · ' + (b.grade || '-') + '등급');
+    if (b.score) parts.push('최고 <b>' + b.score + '점</b> · ' + esc(b.grade || '-') + '등급');
     if (progStage() > 0) parts.push('진행 <b>' + progStage() + '/' + stageList().length + '</b>' + (progCleared() ? ' (완주)' : ''));
     if (save.ta && save.ta.score) parts.push('타임어택 <b>' + save.ta.score + '점</b>');
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + save.challenge.solved + '문제</b>');
@@ -2909,28 +2935,45 @@
     el.btn_report_stage.addEventListener('click', function () { paintTitle(); show('title'); });
     el.btn_report_home.addEventListener('click', function () { SFX.play('click'); window.location.href = '../'; });
 
-    /* 캔버스 입력 */
-    var down = false;
+    /* 캔버스 입력 — 한 번에 한 손가락(포인터)만 받는다. 두 번째 손가락이 닿으면 끌던 수직선 손잡이가
+       그 자리로 튀어 오답으로 놓이거나 끌던 카드 선택이 바뀌었다(멀티터치). 첫 포인터가 놓일
+       (pointerup·pointercancel·캡처 해제) 때까지 다른 포인터의 down/move/up을 무시한다. */
+    var down = false, activePid = null;
+    function releaseCanvasDrag() {
+      if (!S || !S.st) return;
+      if (S.st.line) S.st.line.dragging = false;
+      (S.st.items || []).forEach(function (o) { if (o.drag) { o.drag = false; o.x = o.ox; o.y = o.oy; } });
+    }
     el.cv.addEventListener('pointerdown', function (e) {
       e.preventDefault();
+      if (activePid !== null && e.pointerId !== activePid) return;
+      activePid = e.pointerId;
       down = true;
       if (el.cv.setPointerCapture) { try { el.cv.setPointerCapture(e.pointerId); } catch (err) {} }
       pointerDown(toView(e));
     });
     el.cv.addEventListener('pointermove', function (e) {
+      if (activePid !== null && e.pointerId !== activePid) return;
       if (e.pointerType === 'mouse' || down) pointerMove(toView(e));
     });
     el.cv.addEventListener('pointerup', function (e) {
-      down = false;
+      if (activePid !== null && e.pointerId !== activePid) return;
+      activePid = null; down = false;
       pointerUp(toView(e));
     });
-    el.cv.addEventListener('pointercancel', function () {
-      down = false;
+    el.cv.addEventListener('pointercancel', function (e) {
+      if (activePid !== null && e.pointerId !== activePid) return;
+      activePid = null; down = false;
       /* 취소된 끌기는 답을 제출하지 않고 놓아 둔다 — 선이 그 자리에 놓인 것으로 처리되거나
          끌던 카드가 손가락·마우스에 묶여 따라오지 않게 */
-      if (!S || !S.st) return;
-      if (S.st.line) S.st.line.dragging = false;
-      (S.st.items || []).forEach(function (o) { if (o.drag) { o.drag = false; o.x = o.ox; o.y = o.oy; } });
+      releaseCanvasDrag();
+    });
+    /* 포인터 캡처가 도중에 끊긴 경우에도 손을 뗀 것으로 본다(pointerup을 못 받아 첫 포인터 가드가
+       묶이는 일 방지). 정상 pointerup 뒤에는 activePid가 이미 null이라 아무 일도 하지 않는다. */
+    el.cv.addEventListener('lostpointercapture', function (e) {
+      if (activePid === null || e.pointerId !== activePid) return;
+      activePid = null; down = false;
+      releaseCanvasDrag();
     });
     el.cv.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 

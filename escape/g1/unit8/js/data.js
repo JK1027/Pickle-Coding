@@ -1346,7 +1346,7 @@ const GAME = {
         id: "true",
         label: "TRUE ENDING · 진엔딩",
         title: "기록되지 않은 1분",
-        bg: "./assets/img/room-door.jpg",
+        bg: "./assets/img/ending-true.jpg",
         letterTitle: "여름이 쓴 마지막 줄",
         letter: [
           "기록되지 않은 1분도, 있었다.",

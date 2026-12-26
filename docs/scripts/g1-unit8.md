@@ -1264,7 +1264,7 @@
 ## 진엔딩 — 기록되지 않은 1분
 
 - TRUE ENDING · 진엔딩 · id `true`
-- 배경: `./assets/img/room-door.jpg`
+- 배경: `./assets/img/ending-true.jpg`
 
 ### ✉️ 여름이 쓴 마지막 줄
 

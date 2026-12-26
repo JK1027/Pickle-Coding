@@ -2879,7 +2879,7 @@
     if (reduce) { sfx(); return; }
 
     if (!GAME.meta.endingVideo) { sfx(); return; }
-    const src = kind === "true" ? "./assets/video/ending-true.mp4" : "./assets/video/ending-normal.mp4";
+    const src = kind === "true" ? "./assets/video/ending-true.mp4?v=2" : "./assets/video/ending-normal.mp4";
     let done = false;
     Sound.stopBgm();
     wrap.hidden = false;

@@ -2282,7 +2282,8 @@
     // 시설 도감
     el.side_facil.innerHTML = S.plots.map(function (p) {
       var state = p.built ? ('Lv.' + p.level) : '빈 터';
-      var nm = p.kind === 'tower' ? '감시탑' : p.name;
+      /* 감시탑 두 기가 같은 '감시탑'으로만 보여 어느 쪽을 지었는지 알 수 없었다 — 자리 이름으로 구분 */
+      var nm = p.kind === 'tower' ? (p.id === 't1' ? '오른쪽 감시탑' : '왼쪽 감시탑') : p.name;
       return '<div class="pk-f' + (p.built ? ' cur' : '') + '"><span>' + esc(nm) + '</span><b>' + state + '</b></div>';
     }).join('');
     var dots = '';
@@ -2338,7 +2339,9 @@
       else if (near && near.built) t = near.kind === 'tower' ? '감시탑 가동 중 — 탐조등이 슬라임을 막아요'
         : (near.level >= 3 ? '방 Lv.3 — 최고 등급이에요' : '한 번 더 서면 업그레이드');
       else if (near && near.kind === 'tower' && !towersOpen()) t = '감시탑은 4스테이지에서 열려요';
-      else t = '<span class="pl">목표</span> 방 ' + builtRooms() + '/' + g.rooms + (g.towers ? ' · 감시탑 ' + builtTowers() + '/' + g.towers : '') + (g.boss ? ' · 보스' : '') + ' — 빈 터에 서기';
+      /* 목표를 넘겨 지은 방·탑(예: 4스테이지에서 탑보다 방을 먼저 하나 더 지은 3/2)이
+         분수처럼 보이지 않게 목표까지만 센다 — HUD 목표 알약·일시정지 요약과 같은 기준 */
+      else t = '<span class="pl">목표</span> 방 ' + Math.min(builtRooms(), g.rooms || 0) + '/' + (g.rooms || 0) + (g.towers ? ' · 감시탑 ' + Math.min(builtTowers(), g.towers) + '/' + g.towers : '') + (g.boss ? ' · 보스' : '') + ' — 빈 터에 서기';
     } else if (mode === 'timeattack') {
       t = '<span class="pl">남은 시간</span> ' + Math.ceil(S.timeLeft) + '초';
     } else {
@@ -2644,7 +2647,12 @@
   var helpReturnFocus = null;
   function openHelp() {
     helpReturnFocus = document.activeElement;
-    var st = (mode === 'campaign' && S) ? curStage() : null;
+    /* 도움말은 타이틀의 ? 버튼이나 플레이 중 일시정지에서 열린다. 타이틀에서 
+       지난 판의 S·mode를 그대로 읽으면(리포트 → 모드 선택 → 타이틀, 스테이지 인트로 →
+       나가기 등) 전 단원 공식 대신 지난 스테이지 공식이나 '60초 타임어택 · 전 단원 공식'이
+       뜨므로, 지금 플레이 중일 때만 그 판의 스테이지·모드 문구를 쓴다. */
+    var inPlay = (screen === 'play' && !!S);
+    var st = (inPlay && mode === 'campaign') ? curStage() : null;
     var rows = st ? (st.guide || []) : [
       ['부채꼴의 비율', '중심각 ÷ 360'],
       ['호의 길이', '2πr × (중심각/360)'],
@@ -2654,7 +2662,8 @@
     ];
     if (el.help_guide_name) {
       el.help_guide_name.textContent = st ? (st.badge + ' ' + st.name + ' — ' + st.concept)
-        : (mode === 'timeattack' ? '60초 타임어택 · 전 단원 공식' : (mode === 'endless' ? '무한 확장 · 전 단원 공식' : '전 단원 공식 모음'));
+        : (!inPlay ? '전 단원 공식 모음'
+          : (mode === 'timeattack' ? '60초 타임어택 · 전 단원 공식' : (mode === 'endless' ? '무한 확장 · 전 단원 공식' : '전 단원 공식 모음')));
     }
     if (el.help_level) el.help_level.textContent = levelInfo().name + '(' + levelInfo().tag + ')';
     if (el.help_guide) {
@@ -2923,7 +2932,7 @@
       });
     });
     refreshDiffUI();
-    el.btn_intro_back.addEventListener('click', function () { pendingCarry = 0; pendingNext = false; paintTitle(); show('title'); });
+    el.btn_intro_back.addEventListener('click', function () { pendingCarry = 0; exitToTitle(); });
     el.btn_intro_go.addEventListener('click', function () {
       var i = parseInt(el.btn_intro_go.dataset.idx, 10) || 0;
       /* 클리어 뒤 '다음 스테이지'는 같은 판(run)을 이어 간다 — 리포트가 전 단계를 합산한다 */
@@ -3002,7 +3011,7 @@
     el.btn_report_stage.addEventListener('click', function () {
       pendingNext = false;
       if (mode === 'campaign') openIntro((run && run.cleared) ? 0 : Math.min(progStage(), stageCount() - 1), 0);
-      else { paintTitle(); show('title'); }
+      else exitToTitle();   /* 모드 선택 — 끝난 판의 S를 남기지 않고 타이틀로 */
     });
     el.btn_report_home.addEventListener('click', function () { window.location.href = '../'; });
     el.btn_sound.addEventListener('click', toggleSound);

@@ -1332,7 +1332,7 @@
 ## 진엔딩 — 완전히 읽힌 페이지
 
 - TRUE ENDING · 진엔딩 · id `true`
-- 배경: `./assets/img/ending-true-1.jpg`
+- 배경: `./assets/img/ending-true-happy.jpg`
 
 ### 엔딩 컷
 

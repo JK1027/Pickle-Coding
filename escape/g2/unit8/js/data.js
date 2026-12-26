@@ -1409,7 +1409,7 @@ const GAME = {
         id: "true",
         label: "TRUE ENDING · 진엔딩",
         title: "완전히 읽힌 페이지",
-        bg: "./assets/img/ending-true-1.jpg",
+        bg: "./assets/img/ending-true-happy.jpg",
         cuts: [
           { bg: "./assets/img/ending-true-1.jpg", caption: "읽는 사람이 있으면, 지워진 것은 다시 적힌다." },
           { bg: "./assets/img/ending-true-2.jpg", caption: "여름이 마지막 페이지에 자기 이름을 썼다. '쓴 사람 — 한여름'." },

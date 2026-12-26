@@ -3362,29 +3362,23 @@
     return { hints, wrong };
   }
 
-  /* ─────────── 엔딩 컷신 — 엔딩 배경 첫 장면과 이어지는 짧은 영상 ─────────── */
+  /* ─────────── 엔딩 컷신 — 진엔딩은 영상이 먼저, 실패하면 정지컷 컷신으로 ─────────── */
   const endFilm = { timer: null, finish: null };
+  const ENDING_VIDEO = { true: "./assets/video/ending-true.mp4?v=1" };
   function stopEndingFilm() {
     clearTimeout(endFilm.timer);
     const wrap = $("endCinema");
-    if (wrap) { wrap.hidden = true; wrap.classList.remove("on"); }
+    const v = $("endVideo");
+    if (v) { try { v.pause(); } catch (e) {} }
+    if (wrap) { wrap.hidden = true; wrap.classList.remove("on", "video"); }
     endFilm.finish = null;
   }
-  function playEndingFilm(kind) {
-    const wrap = $("endCinema");
-    const sd = stageData(kind === "true" ? 2 : 1);
-    const cuts = (sd.ending && sd.ending.cuts) || [];
-    const sfx = () => { Sound.sfx.dawn(); setTimeout(() => Sound.sfx.success(), 900); };
-    if (!wrap || !cuts.length) { sfx(); return; }
-    stopEndingFilm();
-    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    cuts.forEach((c) => { const im = new Image(); im.src = c.img; });
-    if (reduce) { sfx(); return; }
-
+  function playEndingCuts(wrap, cuts, sfx) {
     let done = false;
     let idx = 0;
     Sound.stopBgm();
     wrap.hidden = false;
+    wrap.classList.remove("video");
     wrap.classList.add("on");
     const img = $("endCutImg");
     const cap = $("endCutCap");
@@ -3418,6 +3412,70 @@
     const skip = $("endSkip");
     if (skip) skip.onclick = () => { Sound.sfx.click(); finish(); };
     step();
+  }
+  /* 진엔딩 영상 — 첫 프레임은 엔딩 배경(ending-true.jpg)과 같은 장면.
+     자동재생이 막히면 음소거로 한 번 더, 그래도 안 되거나 영상이 없으면 정지컷 컷신으로 넘어간다. */
+  function playEndingVideo(wrap, v, src, cuts, sfx) {
+    let settled = false;
+    let fellBack = false;
+    Sound.stopBgm();
+    wrap.hidden = false;
+    wrap.classList.add("on", "video");
+    v.src = src;
+    try { v.load(); v.currentTime = 0; } catch (e) {}
+    /* 사용자가 정한 음량을 그대로 쓴다 — 효과음을 끄면 영상도 음소거 */
+    v.volume = Math.min(1, Math.max(0, state.vol));
+    v.muted = !state.sfx || state.vol <= 0;
+    function finish() {
+      if (settled) return;
+      settled = true;
+      clearTimeout(endFilm.timer);
+      wrap.classList.remove("on");
+      setTimeout(() => { try { v.pause(); } catch (e) {} wrap.hidden = true; wrap.classList.remove("video"); }, 620);
+      sfx();
+      if (state.bgm) setTimeout(() => Sound.playBgm(), 1400);
+    }
+    function fallback() {
+      if (settled || fellBack) return;
+      fellBack = true;
+      clearTimeout(endFilm.timer);
+      try { v.pause(); } catch (e) {}
+      endFilm.finish = null;
+      playEndingCuts(wrap, cuts, sfx);
+    }
+    endFilm.finish = finish;
+    v.onended = finish;
+    v.onerror = fallback;
+    const skip = $("endSkip");
+    if (skip) skip.onclick = () => { Sound.sfx.click(); finish(); };
+    const tryPlay = (attempt) => {
+      const pr = v.play();
+      if (!pr || !pr.catch) return;
+      pr.catch(() => {
+        if (settled || fellBack) return;
+        if (attempt === 0) { v.muted = true; tryPlay(1); return; }
+        fallback();
+      });
+    };
+    tryPlay(0);
+    /* 영상이 끝나지 않아도 6.2초 뒤에는 엔딩 화면으로 */
+    endFilm.timer = setTimeout(finish, 6200);
+  }
+  function playEndingFilm(kind) {
+    const wrap = $("endCinema");
+    const sd = stageData(kind === "true" ? 2 : 1);
+    const cuts = (sd.ending && sd.ending.cuts) || [];
+    const sfx = () => { Sound.sfx.dawn(); setTimeout(() => Sound.sfx.success(), 900); };
+    if (!wrap || !cuts.length) { sfx(); return; }
+    stopEndingFilm();
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    cuts.forEach((c) => { const im = new Image(); im.src = c.img; });
+    if (reduce) { sfx(); return; }
+
+    const v = $("endVideo");
+    const src = ENDING_VIDEO[kind];
+    if (src && v) { playEndingVideo(wrap, v, src, cuts, sfx); return; }
+    playEndingCuts(wrap, cuts, sfx);
   }
 
   function showEnding(kind) {

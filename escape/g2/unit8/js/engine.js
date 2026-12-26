@@ -3918,12 +3918,15 @@
     return { hints, wrong };
   }
 
-  /* ─────────── 엔딩 컷신 — 컷마다 한 줄 자막, 마지막 컷에서 문장이 남는다 ─────────── */
+  /* ─────────── 엔딩 컷신 — 컷마다 한 줄 자막, 진엔딩은 영상이 먼저 ─────────── */
   const endFilm = { timer: null, finish: null };
+  const ENDING_VIDEO = { true: "./assets/video/ending-true.mp4?v=1" };
   function stopEndingFilm() {
     clearTimeout(endFilm.timer);
     const wrap = $("endCinema");
-    if (wrap) { wrap.hidden = true; wrap.classList.remove("off"); }
+    const v = $("endVideo");
+    if (v) { try { v.pause(); } catch (e) {} }
+    if (wrap) { wrap.hidden = true; wrap.classList.remove("off", "video"); }
     endFilm.finish = null;
     const old = $("endSkip");
     if (old) old.onclick = null;
@@ -3971,6 +3974,67 @@
     endFilm.finish = finish;
     $("endSkip").onclick = () => { Sound.sfx.click(); finish(); };
     show();
+  }
+  /* 진엔딩 영상 — 첫 프레임은 새 해피엔딩 정지컷(ending-true-happy.jpg).
+     자동재생이 막히면 음소거로 한 번 더, 그래도 안 되거나 영상이 없으면 정지컷 컷신으로 넘어간다. */
+  function playEndingVideo(kind) {
+    const wrap = $("endCinema");
+    const v = $("endVideo");
+    const src = ENDING_VIDEO[kind];
+    const sfx = () => { Sound.sfx.dawn(); setTimeout(() => Sound.sfx.success(), 900); };
+    if (!wrap || !v || !src) { playEndingCuts(kind); return; }
+    stopEndingFilm();
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce) { sfx(); return; }
+    let settled = false;
+    let fellBack = false;
+    Sound.stopBgm();
+    wrap.hidden = false;
+    wrap.classList.remove("off");
+    wrap.classList.add("video");
+    v.src = src;
+    try { v.load(); v.currentTime = 0; } catch (e) {}
+    /* 사용자가 정한 음량을 그대로 쓴다 — 효과음을 끄면 영상도 음소거 */
+    v.volume = Math.min(1, Math.max(0, state.vol));
+    v.muted = !state.sfx || state.vol <= 0;
+    function finish() {
+      if (settled) return;
+      settled = true;
+      clearTimeout(endFilm.timer);
+      wrap.classList.add("off");
+      setTimeout(() => { try { v.pause(); } catch (e) {} wrap.hidden = true; wrap.classList.remove("video"); }, 900);
+      sfx();
+      if (state.bgm) setTimeout(() => Sound.playBgm(), 1400);
+    }
+    function fallback() {
+      if (settled || fellBack) return;
+      fellBack = true;
+      clearTimeout(endFilm.timer);
+      try { v.pause(); } catch (e) {}
+      endFilm.finish = null;
+      wrap.classList.remove("video");
+      playEndingCuts(kind);
+    }
+    endFilm.finish = finish;
+    v.onended = finish;
+    v.onerror = fallback;
+    $("endSkip").onclick = () => { Sound.sfx.click(); finish(); };
+    const tryPlay = (attempt) => {
+      const pr = v.play();
+      if (!pr || !pr.catch) return;
+      pr.catch(() => {
+        if (settled || fellBack) return;
+        if (attempt === 0) { v.muted = true; tryPlay(1); return; }
+        fallback();
+      });
+    };
+    tryPlay(0);
+    /* 영상이 끝나지 않아도 6.2초 뒤에는 엔딩 화면으로 */
+    endFilm.timer = setTimeout(finish, 6200);
+  }
+  function playEndingFilm(kind) {
+    if (ENDING_VIDEO[kind] && $("endVideo")) { playEndingVideo(kind); return; }
+    playEndingCuts(kind);
   }
   function showEnding(kind) {
     endingShown = true;
@@ -4054,7 +4118,7 @@
     showScreen("screen-ending");
     const scroll = document.querySelector(".end-scroll");
     if (scroll) scroll.scrollTop = 0;
-    playEndingCuts(kind);
+    playEndingFilm(kind);
     save();
   }
 

@@ -1694,6 +1694,11 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   transition: opacity .7s ease, transform .7s ease;
 }
 .end-cut-cap.in { opacity: 1; transform: none; }
+/* 진엔딩 영상 재생 중에는 영상만 — 정지컷 · 자막은 숨긴다(영상이 안 되면 다시 보인다) */
+.end-cinema .end-video { opacity: 0; pointer-events: none; }
+.end-cinema.video .end-video { opacity: 1; pointer-events: auto; }
+.end-cinema.video .end-cut-img,
+.end-cinema.video .end-cut-cap { display: none; }
 
 /* 진엔딩 마지막 문장 — 손글씨 */
 #letterBody.hand {

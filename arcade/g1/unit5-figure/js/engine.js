@@ -532,7 +532,7 @@
       aim: 90,
       drag: false, dragId: null, dragX: 0, dragY: 0, moved: 0,
       mis: null, queue: [], lastCode: '', gap: 0.5, pendingClear: false,
-      hint: null, whiffs: 0, lastSec: 99,
+      hint: null, whiffs: 0, lastSec: 99, graceHinted: false,
       shards: [], rings: [], texts: [], beams: [],
       flash: 0, flashColor: '#ffd166', shake: 0, hpFx: 0,
       boss: null, demo: null,
@@ -706,12 +706,20 @@
     return c ? { a: c.a, c: c } : { a: deg, c: null };
   }
 
+  /* 시작 배너(유예)가 떠 있는 동안 누른 입력은 판정하지 않되(오발사 −20·오답 방지),
+     아무 반응이 없는 것처럼 보이지 않게 한 번만 알려 준다 */
+  function graceHint(what) {
+    if (!S || S.graceHinted) return;
+    S.graceHinted = true;
+    toast('곧 시작해요 — 배너가 걷힌 뒤에 ' + what + '할 수 있어요');
+  }
+
   /* ---------------------------------------------------------------- 발사 */
   function fire() {
     if (!S || screen !== 'play' || S.phase !== 'run' || !S.mis) return;
     /* 시작 배너(유예)가 떠 있는 동안의 탭·Enter는 발사가 아니다 — 오발사 −20점·빗나감으로
        첫 문항을 잃지 않게. 칩 문항의 '작도 확인' 탭은 유예 중에도 받는다 */
-    if (S.grace > 0) return;
+    if (S.grace > 0) { graceHint('발사'); return; }
     var mis = S.mis;
     if (mis.kind !== 'aim' || mis.res) return;
     var c = crystalUnder(S.aim);
@@ -744,7 +752,7 @@
        칩을 눌러 멈춘 판에 답이 제출되던 판정 구멍을 막는다 */
     if (!S || paused || S.phase !== 'run' || !S.mis || S.mis.kind !== 'pick' || S.mis.res) return;
     /* 시작 배너(유예) 동안의 칩 탭은 받지 않는다 — 빔 발사(fire)와 같은 규칙 */
-    if (S.grace > 0) return;
+    if (S.grace > 0) { graceHint('선택'); return; }
     var mis = S.mis;
     var o = mis.opts[i];
     if (!o || o.disabled) return;
@@ -1775,6 +1783,12 @@
     if (!S) return;
     S.phase = 'clear';
     SFX.play('clear');
+    /* 60초 종료·수정 소진으로 판이 끝나는 순간 아직 판정하지 못한 문항은 분모에서 뺀다 —
+       total만 세고 attempts는 세지 않으면 '정답률 100% · 첫 시도 정답 3/4'처럼 어긋난다 */
+    if (S.mis && !S.mis.res) {
+      if (run.total > 0) run.total--;
+      if (S.stageStats && S.stageStats.total > 0) S.stageStats.total--;
+    }
     run.stages.push({
       badge: mode === 'timeattack' ? '⏱' : '∞',
       name: mode === 'timeattack' ? '60초 타임어택' : '무한 작도',

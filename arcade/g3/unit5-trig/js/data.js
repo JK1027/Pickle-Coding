@@ -336,7 +336,7 @@
             h: 3, b: 4, hyp: 5, hide: 'b', leverStart: 'cos',
             cards: [
               { v: '4/5', ok: true },
-              { v: '5/4', code: 'sin-cos-swap' },
+              { v: '5/4', code: 'ratio-flip' },
               { v: '3/5', code: 'sin-cos-swap' }
             ],
             note: '3 : 4 : 5 삼각형. 밑변 4, 빗변 5이니 cos A = 4/5.',
@@ -540,7 +540,7 @@
             h: 3, b: 4, hyp: 5, hide: 'b', leverStart: 'cos',
             cards: [
               { v: '4/5', ok: true },
-              { v: '5/4', code: 'sin-cos-swap' },
+              { v: '5/4', code: 'ratio-flip' },
               { v: '3/5', code: 'sin-cos-swap' }
             ],
             note: '3 : 4 : 5 삼각형. 밑변 4, 빗변 5이니 cos A = 4/5.',

@@ -1703,7 +1703,7 @@ const GAME = {
         id: "true",
         label: "TRUE ENDING · 진엔딩",
         title: "내가 쓴 마지막 줄",
-        bg: "./assets/img/ending-true-1.jpg",
+        bg: "./assets/img/ending-true-happy.jpg",
         cuts: [
           { bg: "./assets/img/ending-true-1.jpg", caption: "아빠가 일부러 비워 둔 자리야. 옆에 나란히 쓰라고." },
           { bg: "./assets/img/ending-true-2.jpg", caption: "대신 끝내지 않았어. 같이 끝냈어." },

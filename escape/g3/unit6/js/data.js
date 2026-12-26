@@ -79,9 +79,9 @@ const GAME = {
             {
               id: "hollow", x: 50, y: 56, label: "사라진 표석 자리", icon: "◎",
               lines: [
-                { who: "narr", text: "(바닥 가운데 둥근 홈. 손 두 뼘쯤. 흙이 눌린 자국이 있다.)" },
+                { who: "narr", text: "바닥 가운데 둥근 홈. 손 두 뼘쯤. 흙이 눌린 자국이 있다." },
                 { who: "dogyeong", text: "여기 있었어. 표석이." },
-                { who: "bom", text: "밤에 사라졌어요. 소리도 없이." },
+                { who: "bom", text: "어젯밤에 사라졌어요. 소리도 없이." },
                 { who: "bom", text: "파 보면 안 나와요?" },
                 { who: "dogyeong", text: "파서 나오는 건 표석이지 중심이 아니야." },
                 { who: "dogyeong", text: "가운데를 파도 안 나와. 흙이 눌린 방향부터 봐." },
@@ -91,7 +91,7 @@ const GAME = {
             {
               id: "stakes", x: 30, y: 68, label: "말뚝 세 개", icon: "⌇",
               lines: [
-                { who: "narr", text: "(말뚝 셋. 실을 걸었던 자리가 패여 있다.)" },
+                { who: "narr", text: "말뚝 셋. 실을 걸었던 자리가 패여 있다." },
                 { who: "bom", text: "세 집에서 똑같이 먼 자리를 찾을 때 썼어요." },
                 { who: "bom", text: "광장 둘레 세 집이에요. 제가 그 집 우물을 길어 줬어요." },
                 { who: "bom", text: "세 집에서 똑같이 먼 자리면, 어느 집에도 미안하지 않아요." },
@@ -104,7 +104,7 @@ const GAME = {
             {
               id: "s1r0_memo", x: 70, y: 60, label: "봄의 메모", icon: "▤",
               lines: [
-                { who: "narr", text: "(연필로 눌러 쓴 종이. 「중심이 없으면 똑같이 멀어져요」.)" },
+                { who: "narr", text: "연필로 눌러 쓴 종이. 「중심이 없으면 똑같이 멀어져요」." },
                 { who: "bom", text: "제가 썼어요. 두 해 전에요." },
                 { who: "dogyeong", text: "멀어지는 건 중심이 없어서가 아니야." },
                 { who: "bom", text: "그럼 왜요?" },
@@ -115,7 +115,7 @@ const GAME = {
             {
               id: "thread", x: 22, y: 80, label: "실타래", icon: "◍",
               lines: [
-                { who: "narr", text: "(흰 실타래. 실이 팽팽하게 감겨 있다. 손끝이 조인다.)" },
+                { who: "narr", text: "흰 실타래. 실이 팽팽하게 감겨 있다. 손끝이 조인다." },
                 { who: "dogyeong", text: "실은 늘어나지 않아. 그래서 길이를 잰다." },
                 { who: "bom", text: "실로 중심을 찾아요?" },
                 { who: "dogyeong", text: "응. 실이 팽팽해지는 자리가 답을 가리켜." },
@@ -125,9 +125,9 @@ const GAME = {
             {
               id: "proof", x: 78, y: 36, label: "교정지", icon: "▤",
               lines: [
-                { who: "narr", text: "(손에 든 교정지. 찍혀 나갈 두 줄이 검다.)" },
+                { who: "narr", text: "손에 든 교정지. 찍혀 나갈 두 줄이 검다." },
                 { who: "bom", text: "저건 뭐예요?" },
-                { who: "dogyeong", text: "누가 써 둔 내일. 아직 배본 전이야." },
+                { who: "dogyeong", text: "누가 써 둔 결말. 아직 배본 전이야." },
                 { who: "bom", text: "누가 썼어요?" },
                 { who: "dogyeong", text: "유담. 문예부 편집장. 이 책을 매일 교정하는 사람이야." },
                 { who: "bom", text: "바꿀 수 있어요?" },
@@ -146,7 +146,7 @@ const GAME = {
           id: "s1r1", no: "02", name: "실과 말뚝", nameEn: "STRING AND STAKES",
           topic: "원의 현 · 수선의 발", clock: "04:18", bg: "./assets/img/room-string.jpg",
           enter: [
-            { who: "narr", text: "(실을 따라 걷자 실과 말뚝, 바닥에 원이 하나 그어져 있다. 반지름 5cm.)" },
+            { who: "narr", text: "(실을 따라 걷자, 실과 말뚝. 바닥에 원이 하나 그어져 있다. 반지름 5cm.)" },
             { who: "narr", text: "(원 옆에 말뚝 두 개. 도시가 찍힌 그대로다.)" },
             { who: "dogyeong", text: "말뚝 두 개에 실을 걸어 봐." },
             { who: "bom", text: "어디에 걸어야 해요?" },
@@ -162,7 +162,7 @@ const GAME = {
             {
               id: "taut", x: 30, y: 44, label: "팽팽해지는 자리", icon: "⌇",
               lines: [
-                { who: "narr", text: "(말뚝 사이에 실을 걸면 한 자리에서만 소리가 죽는다.)" },
+                { who: "narr", text: "말뚝 사이에 실을 걸면 한 자리에서만 소리가 죽는다." },
                 { who: "bom", text: "여기서만 소리가 안 나요." },
                 { who: "dogyeong", text: "팽팽한 자리는 하나뿐이야. 나머지는 다 처져." },
               ],
@@ -171,7 +171,7 @@ const GAME = {
             {
               id: "midpoint", x: 52, y: 62, label: "현의 중점 표시", icon: "⌇",
               lines: [
-                { who: "narr", text: "(현 위에 작은 분필 눈금. 가운데를 표시한 자국.)" },
+                { who: "narr", text: "현 위에 작은 분필 눈금. 가운데를 표시한 자국." },
                 { who: "bom", text: "제가 찍어 둔 거예요. 지난번에." },
                 { who: "dogyeong", text: "중점은 찾았어. 그다음이 문제지." },
                 { who: "bom", text: "그다음엔 왜 안 됐어요?" },
@@ -182,7 +182,7 @@ const GAME = {
             {
               id: "blueprint", x: 74, y: 38, label: "도경의 옛 청사진", icon: "▤",
               lines: [
-                { who: "narr", text: "(낡은 청사진. 어젯밤 제5탑 도면과 같은 필체로 3-4-5가 적혀 있다.)" },
+                { who: "narr", text: "낡은 청사진. 어젯밤 제5탑 도면과 같은 필체로 3-4-5가 적혀 있다." },
                 { who: "dogyeong", text: "내 글씨야. 어젯밤 탑에서도 이 비를 썼어." },
                 { who: "bom", text: "그게 중심을 찾아요?" },
                 { who: "dogyeong", text: "이 방의 세 길이야. 반지름, 거리, 반쪽 현이 이 비를 이뤄." },
@@ -192,7 +192,7 @@ const GAME = {
             {
               id: "s1r1_ruler", x: 20, y: 66, label: "반지름 자", icon: "◷",
               lines: [
-                { who: "narr", text: "(황동 자. 한 끝을 원 위에 대면 눈금이 5cm에 걸린다.)" },
+                { who: "narr", text: "황동 자. 한 끝을 원 위에 대면 눈금이 5cm에 걸린다." },
                 { who: "dogyeong", text: "반지름 5. 원의 크기는 알아도 중심의 자리는 아직 몰라." },
                 { who: "bom", text: "반지름을 알아도 몰라요?" },
                 { who: "dogyeong", text: "반지름은 중심에서 잰 거리야. 중심이 어디 있는지는 따로 찾아야 해." },
@@ -202,7 +202,7 @@ const GAME = {
             {
               id: "chord", x: 44, y: 76, label: "바닥의 현", icon: "▭",
               lines: [
-                { who: "narr", text: "(바닥에 직선 하나. 원 위의 두 점을 잇는다. 지름과 나란하다.)" },
+                { who: "narr", text: "바닥에 직선 하나. 원 위의 두 점을 잇는다. 지름과 나란하다." },
                 { who: "bom", text: "이 선은 뭐예요?" },
                 { who: "dogyeong", text: "현. 원 위의 두 점을 잇는 선이야." },
                 { who: "dogyeong", text: "중심에서 이 현에 수선을 내리면 현이 정확히 반으로 갈려." },
@@ -260,7 +260,7 @@ const GAME = {
             explanation: `
               <h4>중심에서 현에 내린 수선은 현을 이등분한다</h4>
               <p>원의 중심 O에서 현 AB에 수선을 내리면 그 발 M은 현의 중점이 됩니다.
-              그래서 OM은 현의 반쪽 두 개를 나누는 선이 됩니다.</p>
+              그래서 OM은 현을 반쪽 두 개로 나누는 선이 됩니다.</p>
               <ul>
                 <li>반지름 5cm, 중심에서 현까지 3cm → 반쪽 현 = √(5² − 3²) = 4cm</li>
                 <li>현의 길이 = 4 × 2 = <b>8cm</b></li>
@@ -296,7 +296,7 @@ const GAME = {
             {
               id: "rightAngle", x: 48, y: 46, label: "접점의 90° 표시", icon: "⊥",
               lines: [
-                { who: "narr", text: "(접점에 각도기를 대면 90도. 홈이 패어 있다.)" },
+                { who: "narr", text: "접점에 각도기를 대면 90도. 홈이 패어 있다." },
                 { who: "bom", text: "딱 90도예요." },
                 { who: "dogyeong", text: "접선은 접점에서 반지름과 수직이야. 늘." },
               ],
@@ -305,7 +305,7 @@ const GAME = {
             {
               id: "twoTapes", x: 70, y: 36, label: "두 접선의 길이 눈금", icon: "◷",
               lines: [
-                { who: "narr", text: "(문 옆 한 점 P에서 원으로 실 두 개. 눈금이 6과 6.)" },
+                { who: "narr", text: "문 옆 한 점 P에서 원으로 실 두 개. 눈금이 6과 6." },
                 { who: "bom", text: "두 개가 같은데요." },
                 { who: "dogyeong", text: "한 점에서 그은 두 접선의 길이는 같아. 삼각형이 합동이야." },
               ],
@@ -314,7 +314,7 @@ const GAME = {
             {
               id: "s1r2_memo", x: 26, y: 64, label: "봄의 메모", icon: "▤",
               lines: [
-                { who: "narr", text: "(문에 붙은 메모. 「한 번에 두 개」.)" },
+                { who: "narr", text: "문에 붙은 메모. 「한 번에 두 개」." },
                 { who: "bom", text: "저번에 문이 안 열려서 적어 뒀어요." },
                 { who: "dogyeong", text: "한 번에 두 개. 접선은 늘 짝으로 와." },
               ],
@@ -323,7 +323,7 @@ const GAME = {
             {
               id: "rail", x: 30, y: 44, label: "접선 레일", icon: "▭",
               lines: [
-                { who: "narr", text: "(황동 레일. 원판에 닿는 자리만 광이 난다.)" },
+                { who: "narr", text: "황동 레일. 원판에 닿는 자리만 광이 난다." },
                 { who: "dogyeong", text: "레일을 원에 붙이면 한 점만 닿아. 그게 접점." },
               ],
               found: "접선 레일 — 원에 닿는 한 점이 접점.",
@@ -331,7 +331,7 @@ const GAME = {
             {
               id: "door", x: 58, y: 66, label: "문의 홈", icon: "◫",
               lines: [
-                { who: "narr", text: "(문짝 홈에 각이 새겨져 있다. 60도.)" },
+                { who: "narr", text: "문짝 홈에 각이 새겨져 있다. 60도." },
                 { who: "bom", text: "문짝 홈이 60도로 벌어져 있어요." },
                 { who: "dogyeong", text: "두 접선이 이루는 각. 중심의 각은 다른 수야." },
               ],
@@ -423,7 +423,7 @@ const GAME = {
             {
               id: "ring", x: 52, y: 58, label: "중심 링의 각도 눈금", icon: "◎",
               lines: [
-                { who: "narr", text: "(황동 링. 안쪽에 각도 눈금이 있고 80에 홈이 파여 있다.)" },
+                { who: "narr", text: "황동 링. 안쪽에 각도 눈금이 있고 80에 홈이 파여 있다." },
                 { who: "bom", text: "80도예요." },
                 { who: "dogyeong", text: "중심에서 잰 각. 이게 중심각이야." },
               ],
@@ -432,7 +432,7 @@ const GAME = {
             {
               id: "cross", x: 32, y: 44, label: "실 두 가닥의 교차점", icon: "✕",
               lines: [
-                { who: "narr", text: "(원 위의 두 점에서 실이 나와 한 점에서 만난다.)" },
+                { who: "narr", text: "원 위의 두 점에서 실이 나와 한 점에서 만난다." },
                 { who: "bom", text: "둘레에서 만나는 점이 있어요." },
                 { who: "dogyeong", text: "그 점의 각이 원주각이야. 호를 마주 보지." },
               ],
@@ -441,7 +441,7 @@ const GAME = {
             {
               id: "s1r3_memo", x: 76, y: 34, label: "빨간 펜 메모", icon: "▤",
               lines: [
-                { who: "narr", text: "(원판 옆 돌. 빨간 펜으로 「절반」. 그 아래 수는 긁혀서 읽히지 않는다.)" },
+                { who: "narr", text: "원판 옆 돌. 빨간 펜으로 「절반」. 그 아래 수는 긁혀서 읽히지 않는다." },
                 { who: "bom", text: "빨간 펜 글씨예요." },
                 { who: "dogyeong", text: "유담의 계산이 여기에도 찍혔어. 수는 계산이 맞아야 읽혀." },
                 { who: "dogyeong", text: "먼저 관계부터 봐." },
@@ -451,7 +451,7 @@ const GAME = {
             {
               id: "board", x: 40, y: 70, label: "원판의 호", icon: "◠",
               lines: [
-                { who: "narr", text: "(원판에 호 하나가 금으로 칠해져 있다. 두 점 사이.)" },
+                { who: "narr", text: "원판에 호 하나가 금으로 칠해져 있다. 두 점 사이." },
                 { who: "bom", text: "이 호를 마주 보는 각이 두 개예요." },
                 { who: "dogyeong", text: "같은 호를 보면 원주각은 어디서 재도 같아." },
               ],
@@ -460,7 +460,7 @@ const GAME = {
             {
               id: "s1r3_chalk", x: 20, y: 58, label: "바닥의 분필 각", icon: "✎",
               lines: [
-                { who: "narr", text: "(바닥에 분필로 각 두 개. 하나는 중심에서, 하나는 둘레에서 그어져 있다.)" },
+                { who: "narr", text: "바닥에 분필로 각 두 개. 하나는 중심에서, 하나는 둘레에서 그어져 있다." },
                 { who: "dogyeong", text: "같은 호를 봐도 중심에서 잰 각이 둘레에서 잰 각의 두 배야." },
               ],
               found: "바닥의 분필 각 — 중심각은 원주각의 두 배.",
@@ -553,7 +553,7 @@ const GAME = {
             {
               id: "diameter", x: 50, y: 44, label: "스크린의 지름 표시", icon: "▭",
               lines: [
-                { who: "narr", text: "(반원의 밑변에 황동 띠. 가운데에 중심 표시.)" },
+                { who: "narr", text: "반원의 밑변에 황동 띠. 가운데에 중심 표시." },
                 { who: "bom", text: "이게 지름이에요?" },
                 { who: "dogyeong", text: "응. 지름이 만드는 중심각은 180도야." },
               ],
@@ -562,7 +562,7 @@ const GAME = {
             {
               id: "cyclic", x: 72, y: 52, label: "내접사각형 판", icon: "▱",
               lines: [
-                { who: "narr", text: "(네 꼭짓점이 모두 원 위에 있는 사각형 판. 각이 적혀 있다.)" },
+                { who: "narr", text: "네 꼭짓점이 모두 원 위에 있는 사각형 판. 각이 적혀 있다." },
                 { who: "bom", text: "한 각이 110도예요. 마주 보는 각은요?" },
                 { who: "dogyeong", text: "두 각을 더해서 180이 되게 맞춰." },
               ],
@@ -571,7 +571,7 @@ const GAME = {
             {
               id: "s1r4_memo", x: 78, y: 30, label: "봄의 메모", icon: "▤",
               lines: [
-                { who: "narr", text: "(벽에 붙은 메모. 「반은 반이에요」.)" },
+                { who: "narr", text: "벽에 붙은 메모. 「반은 반이에요」." },
                 { who: "bom", text: "저번엔 180도라고 적었다가 문이 안 열렸어요. 반으로 고쳐 적어 뒀어요." },
                 { who: "dogyeong", text: "그 반을 잊고 180도를 그대로 쓰면 함정이야. 반원의 원주각은 늘 90도야." },
               ],
@@ -580,7 +580,7 @@ const GAME = {
             {
               id: "screen", x: 30, y: 60, label: "반원 스크린", icon: "◠",
               lines: [
-                { who: "narr", text: "(반원 스크린 뒤에서 빛이 샌다. 반원 위에 점이 하나 찍혀 있다.)" },
+                { who: "narr", text: "반원 스크린 뒤에서 빛이 샌다. 반원 위에 점이 하나 찍혀 있다." },
                 { who: "dogyeong", text: "반원 위 어디에 점을 찍어도 각은 같아." },
               ],
               found: "반원 스크린 — 반원 위 어디서 재도 원주각은 같다.",
@@ -588,7 +588,7 @@ const GAME = {
             {
               id: "s1r4_ruler", x: 22, y: 74, label: "지름 자", icon: "◷",
               lines: [
-                { who: "narr", text: "(지름 자. 원 위의 두 점을 잇는 데 쓴다.)" },
+                { who: "narr", text: "지름 자. 원 위의 두 점을 잇는 데 쓴다." },
                 { who: "dogyeong", text: "한 각이 90도인 삼각형의 빗변은 지름이야." },
               ],
               found: "지름 자 — 90°인 원주각의 반대편 변은 지름.",
@@ -684,7 +684,7 @@ const GAME = {
             {
               id: "pillarGap", x: 30, y: 40, label: "기둥 사이 각 80°", icon: "◠",
               lines: [
-                { who: "narr", text: "(기둥 두 개 사이에 각도판이 걸려 있다. 80도.)" },
+                { who: "narr", text: "기둥 두 개 사이에 각도판이 걸려 있다. 80도." },
                 { who: "bom", text: "80도예요." },
                 { who: "dogyeong", text: "중심에서 잰 각. 중심각 80도야." },
               ],
@@ -693,7 +693,7 @@ const GAME = {
             {
               id: "tangentChord", x: 68, y: 44, label: "접현각 50°", icon: "✕",
               lines: [
-                { who: "narr", text: "(기둥에 실이 스치며 현을 만든다. 그 사이 각이 50도.)" },
+                { who: "narr", text: "기둥에 실이 스치며 현을 만든다. 그 사이 각이 50도." },
                 { who: "bom", text: "접선과 현 사이의 각이에요." },
                 { who: "dogyeong", text: "접현각. 그 현이 만드는 원주각과 같아." },
               ],
@@ -702,7 +702,7 @@ const GAME = {
             {
               id: "gauge", x: 50, y: 62, label: "계기판", icon: "◉",
               lines: [
-                { who: "narr", text: "(황동 계기판. 가운데 두 자리가 긁혀 있다. 계산 전에는 읽히지 않는다.)" },
+                { who: "narr", text: "황동 계기판. 가운데 두 자리가 긁혀 있다. 계산 전에는 읽히지 않는다." },
                 { who: "dogyeong", text: "유담이 미리 새겨 둔 수야." },
                 { who: "bom", text: "유담이요?" },
                 { who: "dogyeong", text: "교정지를 쓴 사람. 이 도시도 그 계산대로 찍혔어." },
@@ -710,7 +710,7 @@ const GAME = {
                 { who: "dogyeong", text: "그때 검산용으로 읽어." },
               ],
               linesAfter: [
-                { who: "narr", text: "(긁힌 자리가 지워지고 두 자리 수가 드러난다. 40.)" },
+                { who: "narr", text: "긁힌 자리가 지워지고 두 자리 수가 드러난다. 40." },
                 { who: "dogyeong", text: "계기판은 원주각만 받아. 40." },
               ],
               found: "계기판 — 두 자리가 긁혀 있다. 이 방의 계산이 맞으면 드러난다.",
@@ -718,7 +718,7 @@ const GAME = {
             {
               id: "lanes", x: 22, y: 68, label: "접선 레일", icon: "▭",
               lines: [
-                { who: "narr", text: "(기둥 옆으로 레일이 놓여 있다. 원에 스치는 자리가 광이 난다.)" },
+                { who: "narr", text: "기둥 옆으로 레일이 놓여 있다. 원에 스치는 자리가 광이 난다." },
                 { who: "dogyeong", text: "다섯 기둥이 원을 만든다. 레일이 그 원의 접선이야." },
                 { who: "bom", text: "레일 두 개가 만나는 각이 80도예요?" },
                 { who: "dogyeong", text: "응. 다른 두 기둥의 접선이야. 기둥 사이 80도와는 다른 자리지." },
@@ -728,11 +728,11 @@ const GAME = {
             {
               id: "dawn", x: 76, y: 18, label: "동쪽 하늘", icon: "◫",
               lines: [
-                { who: "narr", text: "(동쪽이 옅다. 배본까지 십여 분.)" },
+                { who: "narr", text: "동쪽이 옅다. 배본까지 십여 분." },
                 { who: "bom", text: "곧 다섯 시예요." },
                 { who: "dogyeong", text: "마지막 수를 넣으면 끝나." },
               ],
-              found: "동쪽 하늘 — 배본까지 십 분 남짓.",
+              found: "동쪽 하늘 — 배본까지 십여 분.",
             },
           ],
           gate: {
@@ -823,7 +823,7 @@ const GAME = {
           "",
           "— 찍힌 줄. 빨간 펜으로 취소선이 그어져 있다.",
         ],
-        note: "중심 표석이 다시 섰다. 광장의 길이 조금씩 제자리로 돌아왔다. 봄은 짐 보따리를 발치에 두었지만 아직 풀지 않았다. 원주각은 중심각의 절반, 반원의 원주각은 90도 — 오늘 밤 광장을 다시 원으로 만든 것은 그 두 줄이었다. 2단계에서는 유담의 계산 「중심은 한 점 → 그 점이 없으면 원이 아니다 → 도시는 무너진다」의 틀린 줄을 찾는다.",
+        note: "중심 표석이 다시 섰다. 광장의 길이 조금씩 제자리로 돌아왔다. 봄은 짐 보따리를 발치에 두었지만 아직 풀지 않았다. 원주각은 중심각의 절반, 반원의 원주각은 90도 — 오늘 새벽 광장을 다시 원으로 만든 것은 그 두 줄이었다. 2단계에서는 유담의 계산 「중심은 한 점 → 그 점이 없으면 원이 아니다 → 도시는 무너진다」의 틀린 줄을 찾는다.",
         outro: "새벽 네 시 오십 분. 배본까지 십 분. 취소선은 그어졌지만, 그 줄은 아직 남의 글씨다.",
       },
       recap: [
@@ -871,7 +871,7 @@ const GAME = {
             {
               id: "arc13", x: 30, y: 46, label: "반지름 13", icon: "◷",
               lines: [
-                { who: "narr", text: "(원판에 반지름 눈금 13. 중심 자리에서 원까지.)" },
+                { who: "narr", text: "원판에 반지름 눈금 13. 중심 자리에서 원까지." },
                 { who: "dogyeong", text: "반지름 13. 이번엔 5-12-13이야." },
               ],
               found: "반지름 13 — 5-12-13의 직각삼각형이 나온다.",
@@ -879,7 +879,7 @@ const GAME = {
             {
               id: "halfMark", x: 52, y: 62, label: "현의 반쪽 표시", icon: "⌇",
               lines: [
-                { who: "narr", text: "(현 위에 반쪽 표시. 한쪽에만 12가 적혀 있다.)" },
+                { who: "narr", text: "현 위에 반쪽 표시. 한쪽에만 12가 적혀 있다." },
                 { who: "bom", text: "12는 반쪽인 거예요?" },
                 { who: "dogyeong", text: "그래. 유담은 이 12를 현 전체로 읽었어." },
               ],
@@ -888,7 +888,7 @@ const GAME = {
             {
               id: "redCircle", x: 74, y: 40, label: "빨간 동그라미", icon: "◎",
               lines: [
-                { who: "narr", text: "(교정지 옆에 빨간 동그라미. 유담이 틀린 자리에 찍혀 있다.)" },
+                { who: "narr", text: "교정지 옆에 빨간 동그라미. 유담의 계산이 틀린 자리에 찍혀 있다." },
                 { who: "dogyeong", text: "여기서 계산이 갈렸어. 반쪽을 전체로 썼어." },
               ],
               found: "빨간 동그라미 — 반쪽을 전체로 쓴 자리.",
@@ -896,7 +896,7 @@ const GAME = {
             {
               id: "s2r1_chalk", x: 22, y: 70, label: "분필 계산", icon: "✎",
               lines: [
-                { who: "narr", text: "(바닥에 5 : 12 : 13이 적혀 있다. 12에 동그라미.)" },
+                { who: "narr", text: "바닥에 5 : 12 : 13이 적혀 있다. 12에 동그라미." },
                 { who: "dogyeong", text: "빗변이 반지름 13, 한 변이 현의 반쪽 12. 나머지 변이 중심에서 현까지의 거리야." },
               ],
               found: "분필 계산 — 5 : 12 : 13. 12가 반쪽 현.",
@@ -904,11 +904,11 @@ const GAME = {
             {
               id: "proofBack", x: 64, y: 74, label: "교정지 뒷면", icon: "▤",
               lines: [
-                { who: "narr", text: "(교정지 뒷면. 유담의 필체로 쓴 세 문장이 화살표로 이어져 있다.)" },
+                { who: "narr", text: "교정지 뒷면. 유담의 필체로 쓴 세 문장이 화살표로 이어져 있다." },
                 { who: "bom", text: "「중심은 한 점」… 그럼 그 점을 찾으면 돼요?" },
                 { who: "dogyeong", text: "가운데를 파서는 못 찾아. 둘레가 알려 줘." },
               ],
-              found: "교정지 뒷면 — 「중심은 한 점 → 그 점이 없으면 원이 아니다 → 무너진다」.",
+              found: "교정지 뒷면 — 「중심은 한 점 → 그 점이 없으면 원이 아니다 → 도시는 무너진다」.",
             },
           ],
           gate: {
@@ -993,7 +993,7 @@ const GAME = {
             {
               id: "arc25", x: 30, y: 46, label: "원주각 25°", icon: "◠",
               lines: [
-                { who: "narr", text: "(둘레 쪽 눈금 25. 원주각.)" },
+                { who: "narr", text: "둘레 쪽 눈금 25. 원주각." },
                 { who: "dogyeong", text: "둘레에서 잰 각. 이걸 두 배 해." },
               ],
               found: "원주각 25° — 중심각은 그 두 배.",
@@ -1001,7 +1001,7 @@ const GAME = {
             {
               id: "arc130", x: 70, y: 46, label: "중심각 130°", icon: "◎",
               lines: [
-                { who: "narr", text: "(중심 쪽 눈금 130. 중심각.)" },
+                { who: "narr", text: "중심 쪽 눈금 130. 중심각." },
                 { who: "bom", text: "이건 반으로 나누는 거예요?" },
                 { who: "dogyeong", text: "그래. 중심에서 잰 각이 더 커." },
               ],
@@ -1010,7 +1010,7 @@ const GAME = {
             {
               id: "reverse", x: 52, y: 64, label: "반대로 새긴 눈금", icon: "⇄",
               lines: [
-                { who: "narr", text: "(눈금판의 두 눈금 사이. 둘레에서 중심으로 가는 화살표에 ÷2가 새겨져 있다.)" },
+                { who: "narr", text: "눈금판의 두 눈금 사이. 둘레에서 중심으로 가는 화살표에 ÷2가 새겨져 있다." },
                 { who: "dogyeong", text: "유담은 배수를 반대로 걸었어. 그래서 답이 반으로 줄었지." },
               ],
               found: "반대로 새긴 눈금 — 배수를 반대로 걸어 둔 자리.",
@@ -1018,7 +1018,7 @@ const GAME = {
             {
               id: "s2r2_penCircle", x: 76, y: 66, label: "빨간 동그라미", icon: "◎",
               lines: [
-                { who: "narr", text: "(교정지에 빨간 동그라미. 12.5에 표시가 되어 있다.)" },
+                { who: "narr", text: "교정지에 빨간 동그라미. 12.5에 표시가 되어 있다." },
                 { who: "dogyeong", text: "12.5. 반으로 나눈 흔적이야." },
               ],
               found: "빨간 동그라미 — 12.5. 반으로 나눈 흔적.",
@@ -1026,10 +1026,10 @@ const GAME = {
             {
               id: "s2r2_chalk", x: 20, y: 66, label: "분필 계산", icon: "✎",
               lines: [
-                { who: "narr", text: "(바닥에 25 × 2와 130 ÷ 2가 나란히 적혀 있다.)" },
+                { who: "narr", text: "바닥에 25 × 2와 130 ÷ 2가 나란히 적혀 있다." },
                 { who: "dogyeong", text: "중심각은 곱하고, 원주각은 나눠. 반대로 하지 마." },
               ],
-              found: "분필 계산 — 25 × 2, 130 ÷ 2. 배수 방향이 반대다.",
+              found: "분필 계산 — 25 × 2, 130 ÷ 2. 중심각은 원주각의 두 배.",
             },
           ],
           gate: {
@@ -1112,7 +1112,7 @@ const GAME = {
             {
               id: "ratio", x: 30, y: 44, label: "∠A : ∠C = 1 : 2", icon: "▱",
               lines: [
-                { who: "narr", text: "(내접사각형 판에 비가 적혀 있다. 1 대 2.)" },
+                { who: "narr", text: "내접사각형 판에 비가 적혀 있다. 1 대 2." },
                 { who: "bom", text: "1 대 2면 반씩 나눠 90도와 90도예요?" },
                 { who: "dogyeong", text: "합이 180이야. 3으로 나눠 봐." },
               ],
@@ -1121,15 +1121,15 @@ const GAME = {
             {
               id: "diameterAB", x: 64, y: 40, label: "지름 AB", icon: "▭",
               lines: [
-                { who: "narr", text: "(지름 AB. 그 위에 두 점 C, D가 찍혀 있다.)" },
-                { who: "dogyeong", text: "지름 위의 두 원주각은 각각 90도야." },
+                { who: "narr", text: "지름 AB. 그 위에 두 점 C, D가 찍혀 있다." },
+                { who: "dogyeong", text: "지름 AB에 대한 두 원주각은 각각 90도야." },
               ],
-              found: "지름 AB — 그 위의 원주각은 각각 90°.",
+              found: "지름 AB — 이 지름에 대한 두 원주각은 각각 90°.",
             },
             {
               id: "sameArc", x: 52, y: 62, label: "두 원주각", icon: "◠",
               lines: [
-                { who: "narr", text: "(같은 호를 보는 두 각. 눈금이 둘 다 90.)" },
+                { who: "narr", text: "같은 호를 보는 두 각. 눈금이 둘 다 90." },
                 { who: "bom", text: "둘 다 같아요." },
                 { who: "dogyeong", text: "반원의 원주각은 늘 90. 이건 같아지는 게 맞아." },
                 { who: "dogyeong", text: "내접사각형의 마주 보는 각은 달라. 헷갈리지 마." },
@@ -1139,7 +1139,7 @@ const GAME = {
             {
               id: "s2r3_penCircle", x: 76, y: 66, label: "빨간 동그라미", icon: "◎",
               lines: [
-                { who: "narr", text: "(교정지에 빨간 동그라미. 90과 90이 나란히.)" },
+                { who: "narr", text: "교정지에 빨간 동그라미. 90과 90이 나란히." },
                 { who: "dogyeong", text: "유담은 두 자리를 같은 수로 채웠어." },
               ],
               found: "빨간 동그라미 — 마주 보는 각을 같은 수로 채운 자리.",
@@ -1147,7 +1147,7 @@ const GAME = {
             {
               id: "s2r3_chalk", x: 20, y: 66, label: "분필 계산", icon: "✎",
               lines: [
-                { who: "narr", text: "(바닥에 180 ÷ 3이라고 적혀 있다. 나눈 몫은 지워져 있다.)" },
+                { who: "narr", text: "바닥에 180 ÷ 3이라고 적혀 있다. 나눈 몫은 지워져 있다." },
                 { who: "bom", text: "3으로 나누는 게 어디서 나와요?" },
                 { who: "dogyeong", text: "1 대 2니까 전체가 3이야. 합이 180이지." },
               ],
@@ -1208,7 +1208,7 @@ const GAME = {
           },
           hints: [
             "마주 보는 각의 합은 180°야. 그 합을 비 1 대 2로 나눠 봐.",
-            "지름 위의 두 원주각이 각각 몇 도인지 먼저 구해.",
+            "지름 AB에 대한 두 원주각이 각각 몇 도인지 먼저 구해.",
             "같은 호의 각은 같고, 마주 보는 각은 더해야 해. 이 방의 두 답이 어느 쪽인지 봐.",
           ],
           next: "s2r4",
@@ -1233,7 +1233,7 @@ const GAME = {
             {
               id: "tc40", x: 30, y: 46, label: "접현각 40°", icon: "✕",
               lines: [
-                { who: "narr", text: "(접선과 현 사이의 각. 40도.)" },
+                { who: "narr", text: "접선과 현 사이의 각. 40도." },
                 { who: "dogyeong", text: "접현각 40. 그 현의 원주각도 40이야." },
               ],
               found: "접현각 40° — 그 현이 만드는 원주각도 40°.",
@@ -1241,7 +1241,7 @@ const GAME = {
             {
               id: "tan50", x: 68, y: 44, label: "두 접선 50°", icon: "⊥",
               lines: [
-                { who: "narr", text: "(두 기둥의 접선이 50도에서 만난다.)" },
+                { who: "narr", text: "두 기둥의 접선이 50도에서 만난다." },
                 { who: "bom", text: "50도를 그대로 쓰면 안 되나요?" },
                 { who: "dogyeong", text: "접점의 두 각이 90씩 있어. 남는 걸 봐." },
               ],
@@ -1250,15 +1250,15 @@ const GAME = {
             {
               id: "gap", x: 50, y: 64, label: "기둥 사이 눈금", icon: "◠",
               lines: [
-                { who: "narr", text: "(기둥 사이 눈금은 지워져 있다. 이번엔 쓰지 않는다.)" },
-                { who: "dogyeong", text: "여기 숫자는 지워. 접선의 각만 쓰면 돼." },
+                { who: "narr", text: "기둥 사이 눈금은 지워져 있다. 이번엔 쓰지 않는다." },
+                { who: "dogyeong", text: "여기 숫자는 지워졌어. 접선의 각만 쓰면 돼." },
               ],
               found: "기둥 사이 눈금 — 지워져 있다. 접선의 각만 쓴다.",
             },
             {
               id: "rail", x: 22, y: 68, label: "접선 레일", icon: "▭",
               lines: [
-                { who: "narr", text: "(레일이 두 기둥에 걸려 있다. 접점이 둘.)" },
+                { who: "narr", text: "레일이 두 기둥에 걸려 있다. 접점이 둘." },
                 { who: "dogyeong", text: "접점이 둘이면 직각이 둘. 그것부터 빼." },
               ],
               found: "접선 레일 — 접점이 둘, 직각이 둘.",
@@ -1266,7 +1266,7 @@ const GAME = {
             {
               id: "pillars5", x: 82, y: 64, label: "서지 못한 기둥", icon: "▮",
               lines: [
-                { who: "narr", text: "(다섯 기둥 중 하나가 조금 비뚤어 서 있다.)" },
+                { who: "narr", text: "다섯 기둥 중 하나가 조금 비뚤어 서 있다." },
                 { who: "bom", text: "이 기둥만 다시 세우면 돼요?" },
                 { who: "dogyeong", text: "다섯이 다 서야 광장이 원이 돼. 하나만 남겨 두지 마." },
               ],
@@ -1353,7 +1353,7 @@ const GAME = {
             {
               id: "arc40", x: 50, y: 44, label: "남은 원주각 40°", icon: "◠",
               lines: [
-                { who: "narr", text: "(원 위의 세 점. 둘레의 각 하나만 남아 있다. 40도.)" },
+                { who: "narr", text: "원 위의 세 점. 둘레의 각 하나만 남아 있다. 40도." },
                 { who: "bom", text: "이 각만 남았어요." },
                 { who: "dogyeong", text: "그 각이 중심을 가리켜." },
               ],
@@ -1362,7 +1362,7 @@ const GAME = {
             {
               id: "threePoints", x: 30, y: 56, label: "원 위의 세 점", icon: "◎",
               lines: [
-                { who: "narr", text: "(원 위에 점 셋. 두 점은 실의 끝, 하나는 각의 꼭짓점.)" },
+                { who: "narr", text: "원 위에 점 셋. 두 점은 실의 끝, 하나는 각의 꼭짓점." },
                 { who: "dogyeong", text: "원 위의 두 점과 그 사이의 각. 그거면 중심이 나와." },
               ],
               found: "원 위의 세 점 — 두 점과 각 하나로 중심이 계산된다.",
@@ -1370,7 +1370,7 @@ const GAME = {
             {
               id: "oldGauge", x: 70, y: 60, label: "빈 표석 자리", icon: "◎",
               lines: [
-                { who: "narr", text: "(표석 자리. 홈만 남아 있다. 아직 비어 있다.)" },
+                { who: "narr", text: "표석 자리. 홈만 남아 있다. 아직 비어 있다." },
                 { who: "bom", text: "여기 다시 들어와요?" },
                 { who: "dogyeong", text: "각이 맞으면 들어와." },
               ],
@@ -1379,16 +1379,16 @@ const GAME = {
             {
               id: "s2r5_chalk", x: 22, y: 70, label: "봄의 분필", icon: "✎",
               lines: [
-                { who: "narr", text: "(바닥에 분필 자국. 세 집 쪽으로 짧은 선이 그어져 있다.)" },
+                { who: "narr", text: "바닥에 분필 자국. 세 집 쪽으로 짧은 선이 그어져 있다." },
                 { who: "bom", text: "세 집이 다 같은 거리였으면 좋겠어요." },
-                { who: "dogyeong", text: "이번엔 같은 거리여도 돼. 그걸 네가 먼저 받아들여." },
+                { who: "dogyeong", text: "이번엔 세 집에서 같은 거리인 자리를 찾을 수 있어. 그걸 네가 먼저 받아들여." },
               ],
               found: "봄의 분필 — 세 집 쪽으로 그은 짧은 선.",
             },
             {
               id: "stringPair", x: 78, y: 76, label: "바닥의 실 두 가닥", icon: "∞",
               lines: [
-                { who: "narr", text: "(바닥에 실 두 가닥. 한 끝은 원 위의 두 점에 묶여 있다.)" },
+                { who: "narr", text: "바닥에 실 두 가닥. 한 끝은 원 위의 두 점에 묶여 있다." },
                 { who: "dogyeong", text: "가운데를 파지 않아도 돼. 이 두 가닥이 각을 만들면 중심이 나와." },
               ],
               found: "바닥의 실 두 가닥 — 원 위의 두 점과 각 하나면 중심이 나온다.",
@@ -1470,7 +1470,7 @@ const GAME = {
         ],
         noteKicker: "이면 · 계산의 오류",
         note: "유담의 계산에서 틀린 줄은 「그 점이 없으면 원이 아니다」였다. 중심 표석이 없어도 원 위의 점들은 남아 있고, 두 점과 그 사이의 각 하나면 중심의 자리가 계산으로 나온다. 도경은 중심을 가운데에서 찾지 않고 둘레에서 찾았다. 세 집에서 같은 거리인 중심은 표석 자리 한 곳이고, 봄은 그 중심과 별개로 광장 둘레의 자기 자리를 직접 표시했다. 보따리는 광장지기 자리에 세워 두었다.",
-        outro: "새벽 다섯 시. 인쇄기는 마지막 면을 물지 않았다. 광장 바닥의 줄에는 빨간 펜으로 새 문장이 남았다. 다음 날, 책등에는 아홉 번째 장 대신 6장의 제목이 찍힌다 — 「중심을 잃은 도시」.",
+        outro: "새벽 다섯 시. 인쇄기는 마지막 면을 물지 않았다. 광장 바닥의 줄에는 빨간 펜으로 새 문장이 남았다. 다음 날, 책등에는 아홉 번째 장 대신 7장의 제목이 찍힌다 — 「표본에 없는 사람」. 중심각 80°가 만든 40이 기록의 방으로 이어진다.",
       },
       recap: [
         { title: "반쪽과 전체", body: "반쪽 현 = √(r² − d²). 현 전체는 그 두 배. 5 : 12 : 13." },

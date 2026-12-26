@@ -896,7 +896,7 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   /* 피버 신호는 레이아웃을 차지하지 않는 inset 오버레이로 유지 */
   .screen[data-screen="play"] .canvas-wrap::after{
     content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
-    box-shadow:inset 0 0 0 2px rgba(79,171,247,0),transition:box-shadow .45s ease;
+    box-shadow:inset 0 0 0 2px rgba(79,171,247,0);transition:box-shadow .45s ease;
   }
   body.fever .screen[data-screen="play"] .canvas-wrap::after{
     box-shadow:inset 0 0 0 3px #ffc53d,inset 0 0 22px rgba(255,197,61,.32);

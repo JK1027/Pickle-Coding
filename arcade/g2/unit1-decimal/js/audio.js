@@ -7,20 +7,38 @@
 
   var ac = null, master = null, enabled = true;
   var STORE = 'arcade.g2.sound';
+  var armed = false;       /* 첫 사용자 제스처 전에는 AudioContext를 만들지 않는다 — 첫 로드 자동재생 경고 방지 */
+  var acFailed = false;    /* 생성 실패를 매 효과음마다 재시도하지 않는다 */
+  var hidden = false;      /* 탭 숨김·화면 잠금 중에는 소리를 내지 않는다 */
 
   try { if (localStorage.getItem(STORE) === '0') enabled = false; } catch (e) {}
 
   function ensure() {
+    if (acFailed || !armed) return null;
+    try {
+      if (global.navigator && navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
+    } catch (e0) {}
     if (ac) { if (ac.state === 'suspended') ac.resume(); return ac; }
     var AC = global.AudioContext || global.webkitAudioContext;
-    if (!AC) return null;
+    if (!AC) { acFailed = true; return null; }
     try {
       ac = new AC();
       master = ac.createGain();
-      master.gain.value = 0.40;
+      master.gain.value = enabled ? 0.40 : 0.0001;
       master.connect(ac.destination);
-    } catch (e) { return null; }
+    } catch (e) { ac = null; master = null; acFailed = true; return null; }
     return ac;
+  }
+
+  /* 음량을 뚝 끊지 않고 아주 짧게 이어 준다(숨김·복귀·소리 끄기) */
+  function masterGainTo(v, sec) {
+    if (!master || !ac) return;
+    var t = ac.currentTime, g = master.gain, to = Math.max(0.0001, v);
+    try {
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(Math.max(0.0001, g.value), t);
+      g.setTargetAtTime(to, t, Math.max(0.008, (sec || 0.05) / 3));
+    } catch (e) { try { g.value = to; } catch (e2) {} }
   }
 
   function tone(o) {
@@ -60,20 +78,23 @@
   }
 
   var SFX = {
-    unlock: function () { ensure(); },
+    unlock: function () { armed = true; ensure(); },
     enabled: function () { return enabled; },
     setEnabled: function (v) {
       enabled = !!v;
       try { localStorage.setItem(STORE, enabled ? '1' : '0'); } catch (e) {}
+      if (!enabled) masterGainTo(0.0001, 0.03);
+      else if (!hidden) masterGainTo(0.40, 0.05);
       return enabled;
     },
     toggle: function () {
       var on = !enabled;
       this.setEnabled(on);
-      if (on) { ensure(); this.play('click'); }
+      if (on) { armed = true; ensure(); this.play('click'); }
       return on;
     },
     play: function (name) {
+      if (!enabled || hidden) return;
       switch (name) {
         case 'click':
           tone({ type: 'triangle', freq: 720, dur: 0.045, gain: 0.035 });
@@ -183,16 +204,24 @@
     }
   };
 
+  /* 첫 터치·클릭·키 입력에서 오디오 잠금을 확실히 푼다 */
+  try {
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach(function (evt) {
+      document.addEventListener(evt, function () { armed = true; ensure(); }, { passive: true });
+    });
+  } catch (e) {}
+
   /* 탭 숨김·화면 잠금 — 오디오를 잠시 멈추고, 돌아오면 다시 연다 (g1 audio.js의 백그라운드 가드와 같은 역할) */
-  var hidden = false;
   try {
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
         hidden = true;
+        masterGainTo(0.0001, 0.03);
         if (ac && ac.state === 'running') { try { var sp = ac.suspend(); if (sp && sp.catch) sp.catch(function () {}); } catch (e) {} }
       } else {
         hidden = false;
         if (ac && ac.state === 'suspended') { try { var rp = ac.resume(); if (rp && rp.catch) rp.catch(function () {}); } catch (e) {} }
+        if (enabled && armed) masterGainTo(0.40, 0.08);
       }
     });
   } catch (e) {}

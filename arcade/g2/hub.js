@@ -56,19 +56,37 @@
   }
 
   /* ---------------------------------------------------------------- 상태 */
-  /* 중2 공통 저장값:
+  /* 중2 공통 저장값(1)·난이도 분리 저장값(2):
      { version, stage(0-based · 다음에 할 스테이지), cleared, plays,
        best:{score,grade,accuracy}, ta:{score,grade,accuracy,solved},
-       endless:{}, challenge:{}, stageBest:{}, misses:{}, updatedAt } */
+       endless:{}, challenge:{}, stageBest:{}, misses:{}, updatedAt }
+     단원마다 1·2단계를 나눠 저장하는 칸의 이름이 조금씩 다르다 —
+       진행도 stageLv · stageBy / 클리어 clearedLv · clearedBy / 최고 기록 bestLv
+     두 모양이 섞여 있거나 최상위 요약값이 옛 값으로 남아 있어도,
+     진행도는 양 난이도 최대 · 클리어는 OR · 최고 기록은 score가 더 높은 객체로 합쳐 읽는다. */
   function state(n, raw) {
     var out = {
       unit: n, stars: 0, played: false, cleared: false, progress: '시작 전',
       next: 1, best: {}, ta: {}, en: {}, taScore: 0, enScore: 0, save: null
     };
     if (!raw) return out;
-    var b = obj(raw.best), ta = obj(raw.ta || raw.timeattack), en = obj(raw.endless);
+    var ta = obj(raw.ta || raw.timeattack), en = obj(raw.endless);
+    var stageLv = obj(raw.stageLv), stageBy = obj(raw.stageBy);
+    var clearedLv = obj(raw.clearedLv), clearedBy = obj(raw.clearedBy);
+    var bestLv = obj(raw.bestLv);
     var stage = Math.max(0, Math.min(STAGES, parseInt(raw.stage, 10) || 0));
-    var cleared = !!raw.cleared;
+    ['1', '2'].forEach(function (lv) {
+      var a = Math.min(STAGES, Math.max(0, parseInt(stageLv[lv], 10) || 0));
+      var c = Math.min(STAGES, Math.max(0, parseInt(stageBy[lv], 10) || 0));
+      if (a > stage) stage = a;
+      if (c > stage) stage = c;
+    });
+    var cleared = !!raw.cleared || !!clearedLv['1'] || !!clearedLv['2'] || !!clearedBy['1'] || !!clearedBy['2'];
+    var b = obj(raw.best);
+    ['1', '2'].forEach(function (lv) {
+      var cand = obj(bestLv[lv]);
+      if (num(cand.score) > num(b.score)) b = cand;
+    });
     var played = cleared || stage > 0 || num(b.score) > 0 || num(ta.score) > 0 || num(en.score) > 0;
 
     out.save = raw; out.best = b; out.ta = ta; out.en = en;

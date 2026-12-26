@@ -52,6 +52,18 @@
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
+  /* 입력 방식 추적 — 마지막 조작이 키보드였는지(kbMode)와 손가락만 있는 기기인지(touchPrimary).
+     손가락으로 장치를 열거나 틀렸을 때 글자 입력칸에 초점이 저절로 잡혀 가상 키보드가
+     올라오지 않게 하고, 키보드로 푼 단계가 넘어갈 때 초점을 이어 주는 데만 쓴다. */
+  let kbMode = false;
+  const touchPrimary = () => !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  document.addEventListener("keydown", (e) => {
+    const k = String(e.key || "");
+    if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
+  }, true);
+  document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+  const isTextEntry = (el) => !!el && el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|hidden)$/i.test(el.type || "text");
+
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true;
   let saveBlocked = false;   /* 진행 기록을 지운 직후 — 새로고침(pagehide)이 옛 상태를 다시 쓰지 않는다 */
@@ -177,7 +189,16 @@
        실제로 보이게 될 때까지 rAF·60ms 간격으로 다시 시도한다. 이 함수를 모달에 남겨 두어
        탭을 떠났다 돌아왔을 때 초점이 모달 밖으로 풀리면 다시 들인다(visibilitychange). */
     const preferred = focusOverride || (id === "hintModal" ? m.querySelector("#hintNext:not([disabled])") : null);
-    const focusable = preferred || m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
+    let focusable = preferred || m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
+    /* 손가락 입력 기기에서는 모달을 열자마자 글자 입력칸에 초점을 잡지 않는다 — 가상 키보드가
+       문제 지문이나 암호 안내를 가리지 않게. 키보드로 조작 중이거나 마우스 기기일 때만 입력칸으로 보낸다 */
+    if (!preferred && touchPrimary() && !kbMode && isTextEntry(focusable)) {
+      const visible = (b) => b && !b.hidden && b.getClientRects().length > 0;
+      const alt = [m.querySelector(".btn-primary:not([disabled])")]
+        .concat([...m.querySelectorAll("button:not(.close-x):not([disabled])")])
+        .find(visible);
+      if (alt) focusable = alt;
+    }
     const tryFocus = (tries = 0) => {
       if (!focusable || !focusable.isConnected || !m.classList.contains("open")) return;
       if (document.activeElement === focusable) return;
@@ -1285,6 +1306,8 @@
   function focusTo(container, key) {
     const el = fieldInput(container, key);
     if (!el) return;
+    /* 손가락으로 풀던 사람에게 가상 키보드를 저절로 띄우지 않는다 — 키보드로 친 뒤(Enter)에는 그대로 복귀 */
+    if (touchPrimary() && !kbMode && isTextEntry(el)) return;
     try { el.focus({ preventScroll: true }); if (el.select) el.select(); }
     catch (e) { try { el.focus(); } catch (e2) {} }
   }
@@ -2756,6 +2779,28 @@
       }[step.type];
       if (!fn) { stepWrap.innerHTML = "<p>이 검산은 아직 준비되지 않았습니다.</p>"; return; }
       fn(step);
+      if (kbMode && idx > 0) focusStepStart(step);
+    }
+
+    /* 새 단계에서 키보드 초점을 받을 자리 — 앞 단계 버튼이 사라지며 초점이 body로 튀지 않게 */
+    function focusStepStart(step) {
+      const sel = {
+        choice: ".opt-list .opt",
+        roots: ".roots-gadget input",
+        count: ".count-gadget input",
+        well: ".well-gadget input",
+        bookshelf: ".shelf-book, .shelf-slot",
+        dial: ".dg-pad .dg-key",
+      }[step.type] || "";
+      const el = (sel && stepWrap.querySelector(sel)) || stepWrap.querySelector("button:not([disabled]), input");
+      if (!el || el.disabled) return;
+      try { el.focus({ preventScroll: true }); } catch (e) {}
+    }
+    /* 손가락 기기에서 키보드로 치지 않았으면 글자 입력칸으로 초점을 옮기지 않는다(가상 키보드 방지) */
+    function pickTextEntry(inp) {
+      if (!inp) return;
+      if (touchPrimary() && !kbMode && isTextEntry(inp)) return;
+      try { inp.focus({ preventScroll: true }); if (inp.select) inp.select(); } catch (e) {}
     }
 
     /* ── 선택 ── */
@@ -3901,7 +3946,7 @@
       inp.addEventListener("keydown", (e) => {
         if (e.key === "Enter") { e.preventDefault(); const b = wrap.querySelector(".btn-primary"); if (b) b.click(); }
       });
-      const pickRoots = () => { try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) {} };
+      const pickRoots = () => pickTextEntry(inp);
       const actions = document.createElement("div");
       actions.className = "puzzle-actions";
       const btn = submitButton(step.submit || "검산하기");
@@ -3914,14 +3959,14 @@
         if (!raw) {
           setFeedback(body, "minjun", "칸이 비어 있어. 해를 적어야 검산할 수 있어.");
           Sound.sfx.wrong();
-          try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) {}
+          pickRoots();
           return;
         }
         const vals = parseRootSet(raw);
         if (!vals) {
           setFeedback(body, "minjun", "식을 읽지 못했어. 두 근을 쉼표로 적거나, ±를 붙여서 적어 봐.");
           Sound.sfx.wrong();
-          try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) {}
+          pickRoots();
           return;
         }
         const key = rootSetKey(vals);
@@ -3980,12 +4025,12 @@
       wrap.appendChild(actions);
       stepWrap.appendChild(wrap);
       inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); btn.click(); } });
-      const pickCount = () => { try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) {} };
+      const pickCount = () => pickTextEntry(inp);
       btn.addEventListener("click", () => {
         if (!inp.value.trim()) {
           setFeedback(body, "minjun", "개수를 적어야 검산할 수 있어.");
           Sound.sfx.wrong();
-          try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) {}
+          pickCount();
           return;
         }
         const n = parseCountValue(inp.value);

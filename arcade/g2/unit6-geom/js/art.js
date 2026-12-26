@@ -924,9 +924,16 @@
     var P = A.triPts(triKind, pad);
     var CC = circumcenter(P), IC = incenter(P);
 
-    /* 컴퍼스로 그리는 원 세 개 */
-    var pickKey = state.pick || '';
+    /* 컴퍼스로 그리는 원 세 개
+       못(pin) 고르기 문항(spots 있음)은 고른 못의 key를 state.pick으로 받는다.
+       판단 카드(verdict/value)의 내심 그림처럼 못이 없는 그림은 state.pick이
+       카드 인덱스(0·1…)라 그대로 쓰면 centroid(무게중심) 자리에 원과 I가 그려졌다 —
+       맞힌 뒤에는 찾는 중심(incent/circum)에 그리게 한다. */
     var spotDefs = st.spots || [];
+    var pickKey = (spotDefs.length ? state.pick : (phase === 'ok' ? centerKind : '')) || '';
+    /* 삼각형을 먼저 채운 뒤 원·반지름·거리 표시를 그린다 — 종전에는 원과 거리 선을 먼저 그려
+       삼각형 채움(96% 불투명)이 덮어, 내심의 내접원과 세 변까지의 거리·눈금이 보이지 않았다. */
+    drawTri(ctx, P, { glow: phase === 'ok' });
     if (phase !== 'idle' && pickKey) {
       var C0 = spotPos(pickKey, P, CC, IC, pad);
       var rA = dist(C0, P.A), rB = dist(C0, P.B), rC = dist(C0, P.C);
@@ -953,7 +960,8 @@
             ctx.setLineDash([4, 3]);
             ctx.beginPath(); ctx.moveTo(C0.x, C0.y); ctx.lineTo(p.x, p.y); ctx.stroke();
             ctx.restore();
-            mtx(ctx, '5', (C0.x + p.x) / 2 + 6, (C0.y + p.y) / 2 - 6, clamp(r.h * 0.055, 9, 13), '#1f7a8c', 900, 'center');
+            /* 길이 조건이 없는 위치 찾기 문항 — 없는 수치(5) 대신 같은 길이 눈금 하나 */
+            tick(ctx, C0, p, 1, '#1f7a8c', clamp(r.h * 0.022, 4.5, 7.5));
           });
         } else {
           [[rA, P.A], [rB, P.B], [rC, P.C]].forEach(function (pair, i) {
@@ -962,9 +970,8 @@
             ctx.setLineDash([5, 4]);
             ctx.beginPath(); ctx.arc(C0.x, C0.y, pair[0], 0, Math.PI * 2); ctx.stroke();
             ctx.restore();
-            var mx = (C0.x + pair[1].x) / 2, my = (C0.y + pair[1].y) / 2;
-            var val = (5 * pair[0] / Math.max(rA, 1)).toFixed(1);
-            mtx(ctx, val, mx + (i === 1 ? 10 : -10), my + (i === 2 ? -10 : 8), clamp(r.h * 0.05, 8, 12), ROSE, 900, 'center');
+            /* 길이가 서로 다르다는 것은 눈금 개수(1·2·3개)로 보여 준다 */
+            tick(ctx, C0, pair[1], i + 1, ROSE, clamp(r.h * 0.022, 4.5, 7.5));
           });
         }
       } else {
@@ -986,7 +993,8 @@
             ctx.beginPath(); ctx.moveTo(C0.x, C0.y); ctx.lineTo(f.x, f.y); ctx.stroke();
             ctx.restore();
             rightMark(ctx, f, C0, (f.x === s[0].x && f.y === s[0].y) ? s[1] : s[0], 5, 'rgba(47,127,160,.8)');
-            mtx(ctx, '2', (C0.x + f.x) / 2, (C0.y + f.y) / 2 - 6, clamp(r.h * 0.05, 8, 12), '#1f7a8c', 900, 'center');
+            /* 길이 조건이 없는 위치 찾기 문항 — 없는 수치(2) 대신 같은 거리 눈금 하나 */
+            tick(ctx, C0, f, 1, '#1f7a8c', clamp(r.h * 0.022, 4.5, 7.5));
           });
         } else {
           sides.forEach(function (s, i) {
@@ -996,15 +1004,14 @@
             ctx.setLineDash([4, 3]);
             ctx.beginPath(); ctx.moveTo(C0.x, C0.y); ctx.lineTo(f.x, f.y); ctx.stroke();
             ctx.restore();
-            var val = (2 * ds[i] / Math.max(Math.min.apply(null, ds), 1)).toFixed(1);
-            mtx(ctx, val, (C0.x + f.x) / 2 + 8, (C0.y + f.y) / 2 - 6, clamp(r.h * 0.048, 8, 11.5), ROSE, 900, 'center');
+            /* 거리가 서로 다르다는 것은 눈금 개수(1·2·3개)로 보여 준다 */
+            tick(ctx, C0, f, i + 1, ROSE, clamp(r.h * 0.022, 4.5, 7.5));
           });
         }
       }
       ctx.restore();
     }
 
-    drawTri(ctx, P, { glow: phase === 'ok' });
     vertexDots(ctx, P, Math.max(2.4, r.h * 0.015), true);
     /* 각의 이등분선 (내심 문제) — 반대쪽 변과 만나는 곳까지만 긋는다(넓은 화면에서 그림 밖으로 튀지 않게) */
     if (centerKind === 'incent') {
@@ -1217,11 +1224,20 @@
       var a = st.a || 70;
       var cx = pad.x + pad.w / 2, cy = pad.y + pad.h / 2;
       var wd = pad.w * 0.60, ht = pad.h * 0.62;
+      /* ∠A가 예각(a < 90°)이면 윗변을 오른쪽으로 밀어 ∠A가 실제 예각·∠B가 실제
+         둔각이 되게 하고, 둔각(a > 90°)이면 왼쪽으로 민다. 예전에는 늘 왼쪽으로
+         밀어 ∠A = 70°인데 그림은 ∠A가 둔각·∠B가 예각으로 그려졌다.
+         기우는 폭은 ∠A의 뾰족한 정도에 맞추되 도형이 상자 밖으로 나가지 않게 묶는다. */
+      var lean = 0;
+      if (a !== 90) {
+        var acuteA = Math.min(a, 180 - a);
+        lean = Math.min(ht / Math.tan(acuteA * Math.PI / 180), wd * 0.34) * (a < 90 ? 1 : -1);
+      }
       var Q = [
         { x: cx - wd / 2, y: cy + ht / 2 },              /* A 왼쪽 아래 */
         { x: cx + wd / 2, y: cy + ht / 2 },              /* B 오른쪽 아래 */
-        { x: cx + wd / 2 - wd * 0.22, y: cy - ht / 2 },  /* C */
-        { x: cx - wd / 2 - wd * 0.22, y: cy - ht / 2 }   /* D */
+        { x: cx + wd / 2 + lean, y: cy - ht / 2 },       /* C */
+        { x: cx - wd / 2 + lean, y: cy - ht / 2 }        /* D */
       ];
       poly(ctx, Q);
       var g = ctx.createLinearGradient(Q[3].x, Q[3].y, Q[1].x, Q[1].y);
@@ -1239,6 +1255,13 @@
       ctx.strokeStyle = 'rgba(47,127,160,.5)'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(Q[1].x, Q[1].y); ctx.lineTo(Q[1].x + wd * 0.30, Q[1].y); ctx.stroke();
       ctx.restore();
+      /* 꼭짓점 이름 A · B · C · D — 각 모서리 바깥쪽에 */
+      var vfs = clamp(r.h * 0.066, 9, 13.5);
+      var vo = clamp(Math.min(wd, ht) * 0.055, 8, 13);
+      mtx(ctx, 'A', Q[0].x - vo, Q[0].y + vo, vfs, '#3a6a86', 900, 'center');
+      mtx(ctx, 'B', Q[1].x + vo, Q[1].y + vo, vfs, '#3a6a86', 900, 'center');
+      mtx(ctx, 'C', Q[2].x + vo, Q[2].y - vo, vfs, '#3a6a86', 900, 'center');
+      mtx(ctx, 'D', Q[3].x - vo, Q[3].y - vo, vfs, '#3a6a86', 900, 'center');
       mtx(ctx, '평행사변형', cx, cy - ht * 0.62, clamp(r.h * 0.06, 8, 12), '#a97500', 800, 'center');
       return;
     }

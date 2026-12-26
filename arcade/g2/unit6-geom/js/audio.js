@@ -7,20 +7,50 @@
 
   var ac = null, master = null, enabled = true;
   var STORE = 'arcade.g2.sound';
+  var MASTER_V = 0.40;
 
   try { if (localStorage.getItem(STORE) === '0') enabled = false; } catch (e) { }
 
+  var acFailed = false;   /* 생성 실패를 매 효과음마다 재시도하지 않는다 */
+  /* 첫 사용자 제스처 전에는 AudioContext를 만들지 않는다 — 딥링크 첫 로드 자동재생 경고 방지 */
+  var armed = false;
+  var hidden = false;
+
   function ensure() {
-    if (ac) { if (ac.state === 'suspended') ac.resume(); return ac; }
+    if (acFailed || !armed) return null;
+    try {
+      if (global.navigator && navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
+    } catch (e0) {}
+    if (ac) {
+      /* iOS의 'interrupted'(전화·시리 뒤)도 suspended처럼 깨운다 */
+      if ((ac.state === 'suspended' || ac.state === 'interrupted') && ac.resume) {
+        try { var pr = ac.resume(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+      }
+      return ac;
+    }
     var AC = global.AudioContext || global.webkitAudioContext;
-    if (!AC) return null;
+    if (!AC) { acFailed = true; return null; }
     try {
       ac = new AC();
       master = ac.createGain();
-      master.gain.value = 0.40;
+      master.gain.value = enabled ? MASTER_V : 0.0001;
       master.connect(ac.destination);
-    } catch (e) { return null; }
+    } catch (e) {
+      ac = null; master = null; acFailed = true;
+      return null;
+    }
     return ac;
+  }
+
+  /* 음량은 뚝 끊지 않고 짧게 램핑한다 — 끄기·숨김·복귀 때 딸깍 소리가 섞이지 않게 */
+  function masterGainTo(v, sec) {
+    if (!master || !ac) return;
+    var t = ac.currentTime, g = master.gain, to = Math.max(0.0001, v);
+    try {
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(Math.max(0.0001, g.value), t);
+      g.setTargetAtTime(to, t, Math.max(0.008, (sec || 0.05) / 3));
+    } catch (e) { try { g.value = to; } catch (e2) {} }
   }
 
   function tone(o) {
@@ -60,20 +90,23 @@
   }
 
   var SFX = {
-    unlock: function () { ensure(); },
+    unlock: function () { armed = true; ensure(); },
     enabled: function () { return enabled; },
     setEnabled: function (v) {
       enabled = !!v;
       try { localStorage.setItem(STORE, enabled ? '1' : '0'); } catch (e) { }
+      if (!enabled) masterGainTo(0.0001, 0.03);
+      else if (!hidden) masterGainTo(MASTER_V, 0.05);
       return enabled;
     },
     toggle: function () {
       var on = !enabled;
       this.setEnabled(on);
-      if (on) { ensure(); this.play('click'); }
+      if (on) { armed = true; ensure(); this.play('click'); }
       return on;
     },
     play: function (name) {
+      if (!enabled || hidden) return;
       switch (name) {
         case 'click':
           tone({ type: 'triangle', freq: 720, dur: 0.045, gain: 0.035 });
@@ -173,15 +206,25 @@
     }
   };
 
-  /* 탭 숨김·화면 잠금 — 오디오를 잠시 멈추고, 돌아오면 다시 연다 (g1 audio.js의 백그라운드 가드와 같은 역할) */
-  var hidden = false;
+  /* 첫 터치·클릭·키 입력에서 오디오 잠금을 확실히 푼다.
+     터치 기기는 pointerdown·touchstart 시점에 아직 사용자 활성화가 잡히지 않아
+     touchend·pointerup·click까지 함께 듣는다(브라우저가 userActivation을 알려 주면 그때 생성). */
+  try {
+    ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown'].forEach(function (evt) {
+      document.addEventListener(evt, function () { armed = true; ensure(); }, { passive: true });
+    });
+  } catch (e) {}
+
+  /* 탭 숨김·화면 잠금 — 소리를 부드럽게 줄이고 잠시 멈추고, 돌아오면 다시 연다 */
   try {
     document.addEventListener('visibilitychange', function () {
       if (document.hidden) {
         hidden = true;
+        masterGainTo(0.0001, 0.03);
         if (ac && ac.state === 'running') { try { var sp = ac.suspend(); if (sp && sp.catch) sp.catch(function () {}); } catch (e) {} }
       } else {
         hidden = false;
+        if (enabled) masterGainTo(MASTER_V, 0.08);
         if (ac && ac.state === 'suspended') { try { var rp = ac.resume(); if (rp && rp.catch) rp.catch(function () {}); } catch (e) {} }
       }
     });

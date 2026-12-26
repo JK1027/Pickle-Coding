@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#fff8e6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23fff8e6'/%3E%3Ctext x='16' y='15' font-size='12' font-family='sans-serif' font-weight='700' fill='%2322314a' text-anchor='middle'%3E6%3C/text%3E%3Ctext x='16' y='27' font-size='11' font-family='sans-serif' font-weight='700' fill='%23c48d00' text-anchor='middle'%3E%E2%96%B3%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../css/arcade.css?v=3">
-<link rel="stylesheet" href="./park.css?v=6">
+<link rel="stylesheet" href="./park.css?v=7">
 </head>
 <body>
 
@@ -45,7 +45,7 @@
           <button class="btn xl" id="btn-continue" type="button">이어하기</button>
         </div>
         <div class="t-modes">
-          <button class="mode-card" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>60초 동안 성질이 쏟아짐 · 점수 등급</span></button>
+          <button class="mode-card" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>성질 60초 · 오답 −30점 · 점수 등급</span></button>
           <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 공방</b><span>버팀대 3칸 · 갈수록 빨라짐</span></button>
           <button class="mode-card" id="btn-challenge" type="button"><b>★ 챌린지</b><span>실수 1회면 공방 정지</span></button>
           <button class="mode-card" id="btn-records" type="button"><b>🏆 기록실</b><span>모드별 최고 기록 · 오개념</span></button>
@@ -100,7 +100,7 @@
 
       <div class="stage">
         <div class="hud">
-          <button class="icon-btn" id="btn-home" aria-label="일시정지">✕</button>
+          <button class="icon-btn" id="btn-home" aria-label="일시정지 메뉴">✕</button>
           <div class="hud-stage"><b id="hud-badge">①</b><span id="hud-name">이등변삼각형</span></div>
           <span class="hud-lv lv1" id="hud-lv" title="1단계 · 쉬움">1단계</span>
           <div class="dots" id="hud-dots"></div>
@@ -146,7 +146,7 @@
             <div class="pk-key"><kbd>Enter</kbd><span>고른 후보 결정</span></div>
             <div class="pk-key"><kbd>Esc</kbd><span>일시정지</span></div>
           </div>
-          <p class="pk-note">컴퍼스는 <b>못을 탭</b>하는 것만으로 원이 그려집니다. 세 꼭짓점을 한 번에 지나면 그 점이 중심이에요.</p>
+          <p class="pk-note">컴퍼스는 <b>못을 탭</b>하는 것만으로 원이 그려집니다. 세 꼭짓점(외심) 또는 세 변(내심)까지 거리가 같으면 그 점이 중심이에요.</p>
         </section>
         <section class="pk-card">
           <h3 class="pk-h"><span class="pk-ico">📐</span>개념 카드</h3>
@@ -256,9 +256,9 @@
 
 <script src="../../js/save.js?v=4"></script>
 <script src="../../js/report.js?v=7"></script>
-<script src="./js/data.js?v=6"></script>
-<script src="./js/art.js?v=8"></script>
-<script src="./js/audio.js?v=3"></script>
-<script src="./js/engine.js?v=13"></script>
+<script src="./js/data.js?v=7"></script>
+<script src="./js/art.js?v=9"></script>
+<script src="./js/audio.js?v=4"></script>
+<script src="./js/engine.js?v=14"></script>
 </body>
 </html>

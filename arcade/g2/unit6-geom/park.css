@@ -240,12 +240,6 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 .feed b{color:#8a2b40}
 .feed.good b{color:#1f7a3d}
 
-.boss-tag{position:absolute;left:10px;top:8px;z-index:4;display:none;align-items:center;gap:6px;font-size:10.5px;font-weight:800;
-  color:#a3344a;background:rgba(255,255,255,.94);border:1.5px solid #ffd0d9;border-radius:999px;padding:4px 11px;
-  box-shadow:0 4px 12px rgba(226,87,111,.18)}
-.boss-tag.on{display:inline-flex}
-.boss-tag i{font-style:normal;color:#e2576f;font-family:var(--mono);letter-spacing:-1px}
-
 /* ------------------------------------------------------------- 조작 안내 */
 .controls{flex:0 0 auto;display:flex;flex-direction:column;gap:2px;padding-top:1px;margin:0 auto;width:100%}
 .pad-hint{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;font-size:10px;color:var(--pk-dim);height:16px}
@@ -636,13 +630,11 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 }
 
 /* ==========================================================================
-   공통 프레임 확장 — 게이트 러너에서 함께 쓰는 부분
+   공통 프레임 확장 — 기하 성질 쉘터 · 작도 공방의 후속 보완
    ========================================================================== */
 .t-copy h1 .sub{background-image:linear-gradient(100deg,#7a5cf0,#2f9fe0 52%,#2fbfa0)}
 .prompt b{color:#1c63b8}
 .timerbar i{background:linear-gradient(90deg,#8fe0ff,#2f9fe0)}
-.boss-tag{border-color:#d8cfff;color:#5b4bc4;background:rgba(255,255,255,.95)}
-.boss-tag i{color:#7a5cf0}
 body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px rgba(255,197,61,.38),0 20px 40px rgba(224,163,0,.22)}
 .clear-gems img{height:auto}
 @media (max-width:560px){
@@ -666,7 +658,7 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .side-panel .pk-rows{min-width:0}
 .pk-card{min-width:0;overflow:hidden}
 
-/* ---------------------------------------------- 인트로 · 클리어 배경(관제소) */
+/* ---------------------------------------------- 인트로 · 클리어 배경(작도 공방) */
 .screen[data-screen="intro"],.screen[data-screen="clear"]{
   background-image:
     linear-gradient(180deg,rgba(255,255,255,.80),rgba(255,255,255,.90)),
@@ -731,8 +723,6 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .t-copy .kicker{color:#a97500}
 .t-copy .facts span{border-color:#f0e2bb}
 .prompt b{color:#8a6100}
-.boss-tag{border-color:#ffd98a;color:#8a6100;background:rgba(255,255,255,.95)}
-.boss-tag i{color:#c48d00}
 .timerbar i{background:linear-gradient(90deg,#ffe08a,#e0a300)}
 .t-mode-card b{font-weight:900}
 .mode-card:nth-child(4){background:linear-gradient(180deg,#fffdf4,#fff8e6);border-color:#ffe6b0;box-shadow:0 4px 0 #ffe6b0}
@@ -807,7 +797,7 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .chips.five .chip{flex:1 1 17%}
 .chips.five .chip span{font-size:12px}
 
-/* HUD 스테이지 점 — 이 파일에서 처음으로 스타일을 준다 */
+/* HUD 스테이지 점 — 엔진이 넣는 <i> 표시 (기본 .dots·.pdot 규칙 위에 덮어쓴다) */
 .dots i{width:15px;height:5px;border-radius:99px;background:#e3ecf5;display:block;transition:.2s}
 .dots i.on{background:var(--pk-gold)}
 @media (max-width:560px){ .dots{display:none} }
@@ -824,8 +814,6 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .t-copy .kicker{color:#a97500}
 .t-copy .facts span{border-color:#e7e0c8}
 .prompt b{color:#1c7a63}
-.boss-tag{border-color:#ffd98a;color:#8a6100;background:rgba(255,255,255,.95)}
-.boss-tag i{color:#c48d00}
 .timerbar i{background:linear-gradient(90deg,#8ff0c8,#2fbfa0)}
 body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px rgba(255,197,61,.38),0 20px 40px rgba(224,163,0,.22)}
 .canvas-wrap{background:#e8f7ff}
@@ -849,12 +837,14 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 /* 공방 진도 카드의 두 번째 줄 */
 .pk-card .pk-stat:first-of-type{margin-top:2px}
 
-/* 피드백 카드 — 캔버스 맨 아래 '해설' 띠 자리를 그대로 덮는 슬림 바 */
-.feed{left:10px;right:10px;width:auto;bottom:7px;padding:5px 11px;border-radius:12px;max-height:56px;overflow:hidden;transform:none}
+/* 피드백 카드 — 캔버스 맨 아래 '해설' 띠 자리를 그대로 덮는 슬림 바
+   해설(.fb)은 모바일에서도 두 줄까지 보이게 줄바꿈을 막지 않는다(예전 nowrap·말줄임은
+   오개념 해설의 뒷부분을 잘라 냈다). */
+.feed{left:10px;right:10px;width:auto;bottom:7px;padding:5px 11px;border-radius:12px;max-height:62px;overflow:hidden;transform:none}
 .feed .ft{font-size:10px;margin-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.feed .fb{display:block;font-size:11.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feed .fb{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:11.5px;line-height:1.35;white-space:normal;overflow:hidden;word-break:keep-all}
 @media (max-width:560px){
-  .feed{left:7px;right:7px;bottom:5px;padding:4px 9px;border-radius:10px;max-height:46px;transform:none}
+  .feed{left:7px;right:7px;bottom:5px;padding:4px 9px;border-radius:10px;max-height:60px;transform:none}
   .feed .ft{font-size:9.5px}
   .feed .fb{font-size:11px}
 }

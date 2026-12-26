@@ -564,6 +564,7 @@
     /* ================================================================ ⑤ 보스 */
     {
       minutes: '4분',
+      text: '다리 끝에 사각형 골렘이 버티고 있습니다. 평행사변형 다리에 <b>성질 카드를 찍어</b> 더 단단한 도형으로 진화시키면 무거운 화물을 견딥니다. 골렘의 균열이 네 번이면 다리가 완성됩니다.',
       rounds: [
         {
           q: '평행사변형에서 ∠A = 60°일 때 ∠B',
@@ -637,6 +638,7 @@
     if (e.rounds) out.rounds = e.rounds;
     if (e.minutes) out.minutes = e.minutes;
     if (e.tip) out.tip = e.tip;
+    if (e.text) out.text = e.text;
     out.easyOf = i;
     return out;
   }

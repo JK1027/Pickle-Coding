@@ -1479,6 +1479,22 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .title-foot { padding: 8px 16px; }
 }
 
+/* 320×568처럼 좁고 낮은 휴대폰에서 이어하기까지 서는 3버튼 타이틀(has-continue)은
+   카드 아래 안내줄과 아래 여백이 풋터에 16px 가리던 것 — 안내줄을 접고 여백만 줄여
+   풋터 위에 여유를 둔다. 이어하기가 없을 때는 그대로 둔다. */
+@media (max-width: 360px) and (max-height: 600px) {
+  #screen-title.has-continue .title-inner { padding-top: 10px; padding-bottom: 40px; }
+  #screen-title.has-continue .title-lead {
+    -webkit-line-clamp: 1;
+  }
+  #screen-title.has-continue .title-sub { margin-bottom: 6px; }
+  #screen-title.has-continue .title-card { padding-top: 10px; padding-bottom: 8px; }
+  #screen-title.has-continue .field-row { margin-bottom: 6px; }
+  #screen-title.has-continue .toggles { margin-bottom: 6px; }
+  #screen-title.has-continue .title-actions { gap: 4px; }
+  #screen-title.has-continue .continue-note { display: none; }
+}
+
 /* ═══════════════════════ 검산 장치 — 수직선 · 저울 · 뒤집힘 판 ═══════════════════════ */
 .puzzle-body { position: relative; }
 .gadget-steps { display: flex; flex-direction: column; gap: 12px; }

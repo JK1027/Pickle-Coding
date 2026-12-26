@@ -52,6 +52,26 @@
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
+  /* 입력 방식 추적 — 마지막 조작이 키보드였는지(kbMode)와 손가락만 있는 기기인지(touchPrimary).
+     손가락으로 퍼즐을 열거나 틀렸을 때 글자 입력칸에 초점이 저절로 잡혀 가상 키보드가
+     올라오지 않게, 초점을 옮기는 규칙에서 이 둘을 함께 본다. */
+  let kbMode = false;
+  const touchPrimary = () => !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  document.addEventListener("keydown", (e) => {
+    const k = String(e.key || "");
+    if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
+  }, true);
+  document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+  const isTextEntry = (el) => !!el && el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|hidden)$/i.test(el.type || "text");
+  /* 글자 입력칸으로 초점을 옮기기 전에 — 손가락 조작 중이면 옮기지 않는다(가상 키보드 방지) */
+  function focusTextInput(el) {
+    if (!el) return false;
+    if (isTextEntry(el) && touchPrimary() && !kbMode) return false;
+    try { el.focus({ preventScroll: true }); if (el.select) el.select(); }
+    catch (e) { try { el.focus(); } catch (e2) {} }
+    return true;
+  }
+
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true;
   let saveBlocked = false;   /* 진행 기록을 지운 직후 — 새로고침(pagehide)이 옛 상태를 다시 쓰지 않는다 */
@@ -166,12 +186,24 @@
       /* 장치는 입력 칸이 있으면 그 칸(그림자 자·각도기 슬라이더 포함), 없으면 카드에 초점을 둔다 —
          첫 버튼(−1m 등)이나 첫 선택지에 초점이 가 Enter 한 번에 조작되지 않게 */
       focusable = m.querySelector("input:not([disabled])");
+      /* 손가락 기기에서 퍼즐을 열 때 글자 입력칸에 초점을 두면 가상 키보드가 저절로 올라와
+         문제 지문을 가린다 — 키보드로 조작 중일 때만 입력칸, 아니면 시트 카드에만 초점 */
+      if (focusable && touchPrimary() && !kbMode) focusable = null;
       if (!focusable && card) {
         if (!card.hasAttribute("tabindex")) card.setAttribute("tabindex", "-1");
         focusable = card;
       }
     } else {
       focusable = m.querySelector("input, button:not(.close-x):not([disabled])");
+      /* 손가락 기기에서 암호 창처럼 글자 입력칸이 첫 초점인 모달은 입력칸 대신 기본 버튼으로 —
+         창을 열자마자 가상 키보드가 올라와 창을 가리지 않게(키보드 조작·마우스 기기는 그대로) */
+      if (focusable && isTextEntry(focusable) && touchPrimary() && !kbMode) {
+        const visible = (b) => b && !b.hidden && b.getClientRects().length > 0;
+        const alt = [m.querySelector(".btn-primary:not([disabled])")]
+          .concat([...m.querySelectorAll("button:not(.close-x):not([disabled])")])
+          .find(visible);
+        if (alt) focusable = alt;
+      }
     }
     focusModalEl(focusable, m);
   }
@@ -516,13 +548,17 @@
       const hasProgress = Object.keys(p.solved).length > 0 || p.room > 0 || Object.keys(p.found).length > 0;
       if (hasProgress && !stageComplete(n)) { target = { stage: n, p }; break; }
     }
+    const titleEl = $("screen-title");
     if (!target) {
       btn.hidden = true; note.hidden = true;
+      if (titleEl) titleEl.classList.remove("has-continue");
       return;
     }
     const sd = stageData(target.stage);
     const room = sd.rooms[Math.min(target.p.room || 0, sd.rooms.length - 1)];
     btn.hidden = false; note.hidden = false;
+    /* 이어하기가 함께 서는 3버튼 타이틀은 CSS가 여백을 조금 줄여 한 화면에 맞춘다 */
+    if (titleEl) titleEl.classList.add("has-continue");
     btn.textContent = `이어하기 · ${DIFF_LABEL[target.stage]} ${room ? room.name : ""}`;
     note.textContent = `${state.name || "측량자"} · ${target.stage === 1 ? "자물쇠" : "기록"} ${solvedCount(target.stage)}/${lockRooms(target.stage).length}`;
   }
@@ -1529,8 +1565,9 @@
   }
   function focusFieldInput(inp) {
     if (!inp || inp.disabled) return;
-    try { inp.focus({ preventScroll: true }); inp.select(); }
-    catch (e) { try { inp.focus(); } catch (e2) {} }
+    /* 손가락으로 조작 중에는 글자 입력칸으로 초점을 돌리지 않는다 — 가상 키보드가 다시 올라와
+       지문·버튼을 가린다. 키보드로 조작할 때만 틀린 칸으로 커서를 돌려준다 */
+    focusTextInput(inp);
   }
   function focusEmptyField(scope) {
     const c = scope || fieldScope;
@@ -2105,7 +2142,7 @@
       rb.type = "button"; rb.className = "btn-primary small"; rb.textContent = "표 고치기";
       repairWrap.querySelector(".repair").appendChild(rb);
       rb.addEventListener("click", submitRepair);
-      input.focus();
+      focusTextInput(input);
 
       function submitRepair() {
         const v = input.value.trim();
@@ -2744,12 +2781,27 @@
       countStep(false);
       markWrong(room);
     }
-    /* 오답 뒤에는 그 칸으로 커서를 돌려준다 — 손으로 다시 찾지 않게 (완성도 기준표 3축) */
+    /* 오답 뒤에는 그 칸으로 커서를 돌려준다 — 손으로 다시 찾지 않게 (완성도 기준표 3축).
+       손가락 조작 중에는 옮기지 않는다(가상 키보드). */
     function focusWrong(el) {
       if (!el) return;
-      setTimeout(() => {
-        try { el.focus({ preventScroll: true }); if (el.select) el.select(); } catch (e) {}
-      }, 40);
+      setTimeout(() => { focusTextInput(el); }, 40);
+    }
+    let stepShown = false;
+    /* 다음 단계로 넘어갈 때 키보드로 조작 중이었으면 새 단계의 첫 조작 칸으로 초점을 넘긴다 —
+       단추가 비활성이 되며 초점이 본문(body)으로 튀어 Tab이 닫기 X로 가고, 이어서 타이핑해도
+       칸에 들어가지 않던 것. 마우스·터치 조작 때는 건드리지 않는다. */
+    function focusStepEntry() {
+      if (!kbMode || !$("puzzleModal").classList.contains("open")) return;
+      const ae = document.activeElement;
+      if (ae && ae !== document.body && stepWrap.contains(ae)) return;
+      const el = stepWrap.querySelector("input[data-key]:not([disabled])")
+        || stepWrap.querySelector("input:not([type=hidden]):not([disabled])")
+        || stepWrap.querySelector(".opt:not([disabled])")
+        || stepWrap.querySelector("button:not([disabled])");
+      if (!el) return;
+      try { el.focus({ preventScroll: true }); if (el.select) el.select(); }
+      catch (e) { try { el.focus(); } catch (e2) {} }
     }
     function next(ms) {
       countStep(!stepHadWrong);
@@ -2805,6 +2857,8 @@
       }[step.type];
       if (!fn) { stepWrap.innerHTML = "<p>이 검산은 아직 준비되지 않았습니다.</p>"; return; }
       fn(step);
+      if (stepShown && kbMode) setTimeout(focusStepEntry, 30);
+      stepShown = true;
     }
 
     /* ── 선택 ── */

@@ -59,7 +59,7 @@ const GAME = {
             { who: "narr", text: "(이름의 서고 색인실. 어젯밤 수리실 일지에서 뜯긴 한 장이 가리킨 5번 서랍이 저절로 열려 있다.)" },
             { who: "narr", text: "(카드 냄새가 코끝을 찌른다.)" },
             { who: "minjun", text: "정민준, 스물한 살. 이름의 서고 부관이야." },
-            { who: "haneul", text: "하늘, 열다섯 살. 서고 사서고요. 제 이름을 확인하러 왔어요." },
+            { who: "haneul", text: "하늘, 열다섯 살. 서고 사서예요. 제 이름을 확인하러 왔어요." },
             { who: "narr", text: "(서랍 안에 카드가 두 장. 똑같은 이름이 두 번이나 적혀 있다.)" },
             { who: "minjun", text: "한 장은 내가 하늘한테 준 이름이고, 한 장은 하늘이 직접 쓴 이름이야." },
             { who: "narr", text: "(그 틈에 교정지가 끼워져 있다. 활자가 거꾸로 박혀 있다.)" },
@@ -92,7 +92,7 @@ const GAME = {
                 { who: "minjun", text: "필체가 다르네. 같은 이름인데 같은 사람이 쓴 게 아니야." },
                 { who: "haneul", text: "…그래서 제가 둘인 건가요?" },
                 { who: "minjun", text: "아니. 이름이 둘이면 그냥 이름이 둘인 거야." },
-                { who: "narr", text: "(하늘이 카드 두 장을 챙겨 품 안에 넣는다.)" },
+                { who: "narr", text: "하늘이 카드 두 장을 챙겨 품 안에 넣는다." },
               ],
               found: "카드 두 장 — 한 장은 활자(검정), 한 장은 연필(회색). 필체가 다르다.",
             },
@@ -106,7 +106,7 @@ const GAME = {
                 { who: "minjun", text: "비어 있는 게 아니라 아직 안 쓴 자리야. 빨간 펜으로 고치라고 남겨 둔 거지." },
                 { who: "haneul", text: "뒤쪽에는 아무것도 없어요?" },
                 { who: "minjun", text: "뒤쪽은 아직 안 봤어. 일단 앞의 이 줄부터 고쳐야 해." },
-                { who: "narr", text: "(민준이 교정지를 접어 넣는다.)" },
+                { who: "narr", text: "민준이 교정지를 접어 넣는다." },
               ],
               found: "교정지 — 찍힌 한 줄과 빈 여백. 여백에 「하나만」.",
             },
@@ -141,7 +141,7 @@ const GAME = {
           id: "s1r1", no: "02", name: "해 확인대", nameEn: "THE SCALE",
           topic: "이차방정식과 그 해 · 대입", clock: "00:15", bg: "./assets/img/room-scale.jpg",
           enter: [
-            { who: "narr", text: "(해 확인대. 큼직한 황동 저울이 놓여 있다. 접시 한쪽엔 후보 카드가 수북하다.)" },
+            { who: "narr", text: "(해 확인대. 큼직한 황동 저울이 놓여 있다. 접시 한쪽엔 후보 카드가 얹혀 있다.)" },
             { who: "narr", text: "(하늘은 5번 서랍에서 받은 카드 두 장을 품에 안은 채다.)" },
             { who: "haneul", text: "이름이 맞는지 어떻게 알죠?" },
             { who: "minjun", text: "대입해 봐. 해인지 아닌지는 넣어 보면 바로 알아." },
@@ -168,7 +168,7 @@ const GAME = {
             {
               id: "candidate", x: 22, y: 60, label: "후보 카드", icon: "▭",
               lines: [
-                { who: "narr", text: "접시 위 후보 카드 네 장. 뒷면엔 2, 1, 5, −1이 적혀 있다." },
+                { who: "narr", text: "접시 위 후보 카드 네 장. 카드엔 2, 1, 5, −1이 적혀 있다." },
                 { who: "haneul", text: "부호를 바꿔서 넣어 봤어요, 제가." },
                 { who: "minjun", text: "부호를 왜 바꿨어?" },
                 { who: "haneul", text: "…괄호를 0으로 만드는 수는 부호를 바꾼 수라서요." },
@@ -230,7 +230,7 @@ const GAME = {
               },
               {
                 type: "choice",
-                lead: "문제판의 세 식을 봅니다.",
+                lead: "문제판의 식을 봅니다.",
                 prompt: "다음 중 이차방정식인 것은?",
                 options: [
                   { text: "x²=4x", ok: true },
@@ -283,7 +283,7 @@ const GAME = {
           id: "s1r2", no: "03", name: "인수분해 서가", nameEn: "THE SHELF",
           topic: "인수분해를 이용한 풀이", clock: "01:15", bg: "./assets/img/room-shelf.jpg",
           enter: [
-            { who: "narr", text: "(인수분해 서가. 책등에 수가 새겨진 책이 줄지어 서 있다. 가운데에 빈 칸이 하나 있다.)" },
+            { who: "narr", text: "(인수분해 서가. 책등에 수가 새겨진 책이 줄지어 서 있다. 가운데에 빈 칸이 두 군데 있다.)" },
             { who: "haneul", text: "해가 두 개면 책도 두 권인 거예요?" },
             { who: "minjun", text: "응. 해 하나에 책 한 권. 색인은 원래 그렇게 생겼어." },
             { who: "haneul", text: "해가 하나뿐이면요?" },
@@ -331,7 +331,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "서가 밑 책 한 권. 등에 수가 새겨져 있지만 바닥 쪽이라 안 보인다." },
                 { who: "haneul", text: "이거 집어 들어요?" },
-                { who: "minjun", text: "지금은 놔둬. 꽂을 칸이 모자랄 때 다시 보자." },
+                { who: "minjun", text: "지금은 놔둬. 꽂을 책이 모자랄 때 다시 보자." },
               ],
               found: "서가 밑 책 — 수가 바닥을 향해 있다. 아직 읽히지 않는다.",
             },
@@ -450,7 +450,7 @@ const GAME = {
             { who: "haneul", text: "하나만 올려 보면요?" },
             { who: "minjun", text: "반쪽만 올라와. 물은 안 나오지." },
             { who: "narr", text: "(손잡이에 ±가 새겨져 있다. 우물 안쪽엔 눈금이 있다.)" },
-            { who: "haneul", text: "그러면 두 개를 다 올려야 되는 거네요." },
+            { who: "haneul", text: "그러면 두 개를 다 올려야 하는 거네요." },
             { who: "minjun", text: "둘 다 해야 해. 하나를 버리면 반쪽짜리 답이야." },
           ],
           hotspots: [
@@ -461,7 +461,7 @@ const GAME = {
                 { who: "haneul", text: "왜 두 개나 있는 거예요?" },
                 { who: "minjun", text: "제곱해서 같은 값이 되는 수가 둘일 때가 있거든. +도 있고 −도 있고." },
                 { who: "haneul", text: "…그럼 둘 다 이름인 거예요?" },
-                { who: "minjun", text: "둘 다 해지. 가짜는 없다고." },
+                { who: "minjun", text: "둘 다 해지. 가짜는 없어." },
               ],
               found: "두레박 두 개 — 무게가 같다. 제곱해서 같은 값이 되는 수가 둘일 때가 있다.",
             },
@@ -742,8 +742,8 @@ const GAME = {
                 { who: "narr", text: "책상 위 하얀 카드 한 장. 이름도 수(해)도 없다. 민준의 어머니 카드다." },
                 { who: "haneul", text: "이건 해가 없는 건가요?" },
                 { who: "minjun", text: "아직 안 정해진 거야. 해가 없는 것과는 달라." },
-                { who: "haneul", text: "…빈칸이랑 없는 건 다른 거였네요." },
-                { who: "minjun", text: "응. 빈칸은 아직 안 쓴 자리지." },
+                { who: "haneul", text: "…빈 칸이랑 없는 건 다른 거였네요." },
+                { who: "minjun", text: "응. 빈 칸은 아직 안 쓴 자리지." },
               ],
               found: "어머니의 빈 카드 — 이름도 수(해)도 없다. 아직 정해지지 않음.",
             },
@@ -801,7 +801,7 @@ const GAME = {
                 answer: 1,
                 traps: [
                   { v: 0, who: "minjun", text: "D=36−36=0이면 중근 하나야. 해가 없는 게 아니고." },
-                  { v: 2, who: "minjun", text: "중근은 같은 해 두 개를 하나로 셈하지. 그래서 한 개야." },
+                  { v: 2, who: "minjun", text: "중근은 같은 해 두 개를 하나로 셈해. 그래서 한 개야." },
                 ],
                 wrong: { who: "minjun", text: "D=b²−4ac를 구해서 0과 비교해 보라고." },
               },
@@ -837,7 +837,7 @@ const GAME = {
                 traps: [
                   { v: 0, who: "minjun", text: "금고는 k를 받아. 근의 개수가 아니라 중근을 만드는 값이지." },
                 ],
-                wrong: { who: "minjun", text: "판별판에서 구한 k를 넣으라고." },
+                wrong: { who: "minjun", text: "방금 구한 k를 넣으라고." },
               },
             ],
             wrong: { who: "minjun", text: "판별식을 먼저 계산하라고. D의 부호가 근의 개수를 정하니까." },
@@ -1014,7 +1014,7 @@ const GAME = {
             wrong: { who: "minjun", text: "0도 해야. 서가 밑 책을 집어서 꽂으라고." },
             solveLines: [
               { who: "minjun", text: "0하고 5, 0하고 4. 두 번 다 0이 살아났어." },
-              { who: "haneul", text: "나누면 없어지는 거였구나. 지운 게 아니라." },
+              { who: "haneul", text: "나누면 없어지는 거였군요. 지운 게 아니라 없어진 거고요." },
               { who: "minjun", text: "맞아. 유담도 아마 여기서 0을 놓쳤을 거야." },
               { who: "narr", text: "(떨어진 책이 두 번 꽂힌다. 서가가 조금 더 단단해진다.)" },
               { who: "narr", text: "(서가 옆 문이 열린다. 물이 고인 세탁대가 드러난다.)" },
@@ -1084,7 +1084,7 @@ const GAME = {
             {
               id: "cardPair", x: 63, y: 45, label: "카드 두 장", icon: "▭",
               lines: [
-                { who: "narr", text: "(x−2)(x−5)=0. 괄호가 두 개다." },
+                { who: "narr", text: "카드에 (x−2)(x−5)=0이 적혀 있다. 괄호가 두 개다." },
                 { who: "haneul", text: "2를 넣으면 0이 나와요." },
                 { who: "minjun", text: "−2를 넣으면 (−4)(−7)=28이야. 0이 아니지." },
               ],
@@ -1110,7 +1110,7 @@ const GAME = {
           puzzle: {
             type: "gadget",
             title: "부호 세탁", sub: "THE SIGN", icon: "±",
-            lead: "괄호가 0이 되는 값을 정확히 고릅니다. 물에 비친 부호에 속지 마세요. 부호를 물 쪽으로 두면 두 해가 모두 반대가 되어, 어떤 식도 0이 되지 않습니다.",
+            lead: "괄호가 0이 되는 값을 정확히 고릅니다. 물에 비친 부호에 속지 마세요. 부호를 물 쪽으로 두면 두 해가 모두 반대가 되어, 어느 것도 식을 0으로 만들지 못합니다.",
             steps: [
               {
                 type: "roots",
@@ -1290,7 +1290,7 @@ const GAME = {
             { who: "minjun", text: "같은 판별판인데 수가 바뀌었네." },
             { who: "haneul", text: "이번엔 해가 없는 카드도 있나요?" },
             { who: "minjun", text: "있지. 그게 정상이라는 걸 확인하러 온 거야." },
-            { who: "narr", text: "(카드 두 장이 놓여 있다. x²−4x+4=0, x²−2x+3=0.)" },
+            { who: "narr", text: "(민준이 카드 두 장을 뒤집어 보인다. x²−4x+4=0, x²−2x+3=0.)" },
             { who: "haneul", text: "둘 다 해가 두 개인 줄 알았는데요." },
             { who: "minjun", text: "판별식부터 봐. 눈으로 세지 말고." },
           ],
@@ -1300,7 +1300,7 @@ const GAME = {
               lines: [
                 { who: "narr", text: "세 칸 2·1·0. 이번엔 카드 두 장이 꽂혀 있다." },
                 { who: "minjun", text: "D=0이면 1, D<0이면 0. 판별판이 그걸 말해 주지." },
-                { who: "haneul", text: "0이 없어지는 건 아니죠?" },
+                { who: "haneul", text: "0개여도 답이 없는 건 아니죠?" },
                 { who: "minjun", text: "응. 0개도 하나의 답이야." },
               ],
               found: "판별판 — 2·1·0. D=0은 1개, D<0은 0개.",
@@ -1398,7 +1398,7 @@ const GAME = {
             { who: "minjun", text: "유담의 계산이 틀린 자리를 찾았어. 이제 마지막 줄만 남았지." },
             { who: "haneul", text: "제 이름은 몇 장으로 꽂는 거예요?" },
             { who: "minjun", text: "하늘, 그건 하늘이 정할 일이야." },
-            { who: "haneul", text: "…저는 하나인 줄 알았는걸요." },
+            { who: "haneul", text: "…저는 하나인 줄 알았는데요." },
             { who: "minjun", text: "이름이 둘이면 해도 둘. 틀린 게 아니야." },
             { who: "narr", text: "(새벽 네 시 사십오 분. 인쇄기의 시계가 다섯 시를 향한다.)" },
             { who: "haneul", text: "두 장 다 꽂아도 되는 거죠?" },
@@ -1420,7 +1420,7 @@ const GAME = {
                 { who: "narr", text: "빈 카드. 이름도 수(해)도 적혀 있지 않다." },
                 { who: "minjun", text: "이건 해가 없는 게 아니야. 아직 안 정해진 거지." },
                 { who: "haneul", text: "「아직」이라고 적으면 되는 거죠?" },
-                { who: "minjun", text: "그 한 글자면 충분해. 어머니 카드는 내가 쓸게." },
+                { who: "minjun", text: "그 한 마디면 충분해. 어머니 카드는 내가 쓸게." },
               ],
               found: "어머니의 빈 카드 — 아직 정해지지 않은 이름.",
             },
@@ -1463,7 +1463,7 @@ const GAME = {
           puzzle: {
             type: "gadget",
             title: "몇 장으로 꽂는가", sub: "TWO CARDS", icon: "▭",
-            lead: "색인 맨 앞장에 하늘의 이름을 꽂습니다. 장 수를 정하세요. 한 장으로 줄이면 하늘의 이름 하나가 빈 채로 남고, 그 빈칸이 내일 아침 맨 앞장에 찍힙니다.",
+            lead: "색인 맨 앞장에 하늘의 이름을 꽂습니다. 장 수를 정하세요. 한 장으로 줄이면 하늘의 이름 하나가 빈 채로 남고, 그 빈 칸이 내일 아침 맨 앞장에 찍힙니다.",
             steps: [
               {
                 type: "count",
@@ -1474,7 +1474,7 @@ const GAME = {
                 traps: [
                   { v: 1, who: "haneul", text: "이름이 둘이면 해도 둘이에요. 틀린 게 아니에요. 두 장 다 꽂아야 해요." },
                 ],
-                wrong: { who: "minjun", text: "카드가 몇 장인지 세어 봐. 필체는 달라도 이름은 같잖아." },
+                wrong: { who: "minjun", text: "카드가 몇 장인지 세어 봐. 필체는 달라도 둘 다 하늘 이름이잖아." },
               },
             ],
             wrong: { who: "minjun", text: "이름이 몇이든 그 수만큼 꽂아. 지우지 말고." },
@@ -1520,7 +1520,7 @@ const GAME = {
         title: "내가 쓴 마지막 줄",
         bg: "./assets/img/ending-true-1.jpg",
         cuts: [
-          { bg: "./assets/img/ending-true-1.jpg", caption: "둘 다 제 이름이에요. 하나는 아저씨가 주고, 하나는 제가 썼어요." },
+          { bg: "./assets/img/ending-true-1.jpg", caption: "둘 다 제 이름이에요. 하나는 아저씨가 주셨고, 하나는 제가 썼어요." },
           { bg: "./assets/img/ending-true-2.jpg", caption: "이건 해가 없는 게 아니야. 아직 안 정해진 거야." },
           { bg: "./assets/img/ending-true-3.jpg", caption: "0개는 없음이 확정된 이름, 빈 카드는 아직 적히지 않은 이름 — 둘 다 지워지지 않는다." },
         ],

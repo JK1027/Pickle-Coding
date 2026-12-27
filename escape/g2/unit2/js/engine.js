@@ -65,6 +65,11 @@
     if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
   }, true);
   document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+  function touchPrimary() {
+    return !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  }
+  /* 터치 기기에서 키보드 조작 중이 아니면 글자 입력칸에 초점을 자동으로 옮기지 않는다 */
+  function noAutoInputFocus() { return touchPrimary() && !kbMode; }
 
   /* ───────────────────────── 정답 판정 ─────────────────────────
      정답은 소스에 평문으로 두지 않는다. 입력을 정규화한 뒤 해시와 비교한다. */
@@ -243,11 +248,11 @@
     let focusable = (preferred && preferred.isConnected && !preferred.disabled && m.contains(preferred))
       ? preferred
       : m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
-    /* 터치 기기에서 장치 시트를 열 때 첫 입력칸에 초점을 두면 가상 키보드가 저절로 올라와
-       지문·단서 칸을 가린다 — 키보드로 조작 중이 아니면 시트 자체에만 초점을 둔다
-       (기믹 방은 원래 첫 버튼에 초점이 가므로 그대로 둔다). */
-    const touchPrimary = window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
-    if (!(preferred && preferred.isConnected) && m.id === "puzzleModal" && touchPrimary && !kbMode && focusable && focusable.tagName === "INPUT") {
+    /* 터치 기기에서 시트를 열 때 첫 입력칸에 초점을 두면 가상 키보드가 저절로 올라와
+       지문·단서 칸을 가린다 — 키보드로 조작 중이 아니면 시트 자체에만 초점을 둔다.
+       (장치 시트뿐 아니라 2단계 암호 시트처럼 첫 칸이 입력칸인 경우 모두 해당.
+        기믹 방은 원래 첫 버튼에 초점이 가므로 그대로 둔다.) */
+    if (!(preferred && preferred.isConnected) && focusable && focusable.tagName === "INPUT" && noAutoInputFocus()) {
       focusable = m.querySelector(".modal-card");
       if (focusable && !focusable.hasAttribute("tabindex")) focusable.setAttribute("tabindex", "-1");
     }
@@ -530,7 +535,7 @@
     if ($("showCodeBtn")) $("showCodeBtn").textContent = state.unlocked ? passwordText() : "보기";
     const s2 = $("stage2Btn");
     if (s2) s2.innerHTML = state.unlocked
-      ? '<span class="lock-mini">▸</span> 2단계 · 같은 이름의 두 사람'
+      ? '<span class="lock-mini">▸</span> 2단계 · 두 번 기입된 번호'
       : '<span class="lock-mini">▸</span> 2단계 입장 · 암호';
   }
   function refreshContinue() {
@@ -1454,6 +1459,13 @@
   }
   /* 오답 뒤 틀린 칸(없으면 첫 빈 칸)으로 커서를 돌려준다 — 손으로 다시 찾지 않게, 한 번 치면 덮어써진다 */
   function focusField(body, key) {
+    /* 터치에서는 빈칸·오답 제출 뒤 입력칸을 다시 잡거나 남겨 두지 않는다 —
+       가상 키보드가 피드백·지문을 가리지 않게. 키보드 조작(kbMode)일 때는 그대로 옮긴다 */
+    if (noAutoInputFocus()) {
+      const ae = document.activeElement;
+      if (ae && ae.tagName === "INPUT" && body.contains(ae)) { try { ae.blur(); } catch (e) {} }
+      return;
+    }
     let inp = key ? body.querySelector(`input[data-key="${key}"]`) : null;
     if (!inp) inp = body.querySelector("input[data-key]");
     if (!inp) return;
@@ -1957,7 +1969,7 @@
     $("passwordCode").textContent = passwordText();
     const tnote = $("trueNote");
     tnote.hidden = kind !== "true";
-    tnote.innerHTML = `<div class="tn-kicker">이면 · 같은 이름의 두 사람</div><p>${esc(end.note)}</p>${
+    tnote.innerHTML = `<div class="tn-kicker">이면 · 두 번 기입된 번호</div><p>${esc(end.note)}</p>${
       state.traps.length
         ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}<br><span class="dim">틀린 답도 연필 자국이 됩니다.</span></div>`
         : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">색인은 언제나 검산에서 이깁니다.</span></div>`
@@ -1991,7 +2003,7 @@
     $("toStage2Btn").onclick = () => {
       stopEndingFilm();
       closeAllModals();
-      startStage(2, { label: "2단계 · 같은 이름의 두 사람" });
+      startStage(2, { label: "2단계 · 두 번 기입된 번호" });
     };
 
     showScreen("screen-ending");
@@ -2029,7 +2041,7 @@
   }
   function openStage2() {
     if (state.unlocked) {
-      startStage(2, { resume: stage2HasProgress() && !state.trueSeen, label: "2단계 · 같은 이름의 두 사람" });
+      startStage(2, { resume: stage2HasProgress() && !state.trueSeen, label: "2단계 · 두 번 기입된 번호" });
     } else {
       openPassword();
     }

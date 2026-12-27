@@ -60,6 +60,28 @@
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
+  /* 마지막 조작이 키보드였는지 — 키보드로 기믹을 풀 때만 다음 초점 칸으로 넘긴다.
+     (마우스·터치로 누를 때는 초점을 옮기지 않아 모바일에서 가상 키보드가 저절로 올라오지 않는다.) */
+  let kbMode = false;
+  document.addEventListener("keydown", (e) => {
+    const k = String(e.key || "");
+    if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
+  }, true);
+  document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+  function touchPrimary() {
+    return !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  }
+  function isTextEntry(el) {
+    return !!el && el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|hidden)$/i.test(el.type || "text");
+  }
+  function noAutoInputFocus() { return touchPrimary() && !kbMode; }
+  /* 키보드로 기믹 단계를 마쳤을 때 새로 열린 첫 조작 칸으로 초점을 이어 준다(마우스·터치는 옮기지 않음) */
+  function focusNewControl(root) {
+    if (!kbMode || !root || !$("puzzleModal").classList.contains("open")) return;
+    const f = root.querySelector('input[data-key]:not([disabled]), .opt:not([disabled]), .btn-primary:not([disabled])');
+    if (f) setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (e) { /* noop */ } }, 30);
+  }
+
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true;
   let saveDisabled = false; /* 진행 기록을 지운 직후에는 다시 쓰지 않는다 */
@@ -256,13 +278,32 @@
     /* 초점은 주 동작부터 — 표시된 버튼(data-autofocus)이 없거나 눌 수 없으면 첫 입력·버튼으로.
        단서 창에서 초점이 '닫기'에 잡혀 Enter로 창이 닫히던 문제를 막는다. */
     const pref = m.querySelector("[data-autofocus]");
-    const focusable = (pref && !pref.disabled)
+    const hasPref = !!(pref && !pref.disabled);
+    let focusable = hasPref
       ? pref
       : m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
-    if (focusable) setTimeout(() => {
-      try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); }
-      if (card) card.scrollTop = 0;   /* 초기 초점이 긴 카드를 내려 놓아도 제목부터 보이게 */
-    }, 90);
+    /* 손가락 입력 기기에서 시트를 열 때 글자 입력칸에 초점이 저절로 잡히면 가상 키보드가
+       올라와 문제 지문·피드백을 가린다 — 키보드로 조작 중이 아니면 시트 자체에만 초점을 둔다 */
+    if (!hasPref && isTextEntry(focusable) && noAutoInputFocus()) {
+      const cardEl = m.querySelector(".modal-card");
+      if (cardEl) {
+        cardEl.setAttribute("tabindex", "-1");
+        focusable = cardEl;
+      }
+    }
+    m.scrollTop = 0;
+    /* 시트 전환(.28s) 중 visibility:hidden이라 focus()가 조용히 실패할 수 있어 몇 번 다시 시도한다 */
+    const tryFocus = (tries = 0) => {
+      if (!focusable || !focusable.isConnected || !m.classList.contains("open")) return;
+      if (document.activeElement === focusable) { if (card) card.scrollTop = 0; return; }
+      const ready = focusable.getClientRects().length > 0 && getComputedStyle(focusable).visibility !== "hidden";
+      if (ready) {
+        try { focusable.focus({ preventScroll: true }); } catch (e) { try { focusable.focus(); } catch (e2) {} }
+        if (card) card.scrollTop = 0;   /* 초기 초점이 긴 카드를 내려 놓아도 제목부터 보이게 */
+      }
+      if (document.activeElement !== focusable && tries < 8) setTimeout(() => tryFocus(tries + 1), 60);
+    };
+    if (focusable) setTimeout(() => tryFocus(0), 90);
   }
   function closeModal(m) {
     const el = typeof m === "string" ? $(m) : m;
@@ -542,6 +583,7 @@
   function refreshContinue() {
     const btn = $("continueBtn");
     const note = $("continueNote");
+    const titleEl = $("screen-title");
     let target = null;
     for (const n of [state.stage, 1, 2]) {
       const p = prog(n);
@@ -550,11 +592,15 @@
     }
     if (!target) {
       btn.hidden = true; note.hidden = true;
+      /* 이어하기가 서지 않는 평소 타이틀 — 3버튼 높이 보정을 해제한다 */
+      if (titleEl) titleEl.classList.remove("has-continue");
       return;
     }
     const sd = stageData(target.stage);
     const room = sd.rooms[Math.min(target.p.room || 0, sd.rooms.length - 1)];
     btn.hidden = false; note.hidden = false;
+    /* 이어하기가 함께 서는 3버튼 타이틀은 CSS가 여백을 줄여 푸터·화면 밖으로 밀리지 않게 한다 */
+    if (titleEl) titleEl.classList.add("has-continue");
     btn.textContent = `이어하기 · ${DIFF_LABEL[target.stage]} ${room ? room.name : ""}`;
     note.textContent = `${displayName()} · ${target.stage === 1 ? "자물쇠" : "기록"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
   }
@@ -1734,11 +1780,13 @@
   }
   /* 오답 뒤 첫 칸으로만 초점을 돌린다 — 어느 칸이 틀렸는지 초점 이동으로 알려 주지 않는다 */
   function focusWrongField(container, fields, values) {
+    if (noAutoInputFocus()) return; /* 터치에서는 가상 키보드가 올라오지 않게 입력칸을 다시 잡지 않는다 */
     const inps = fieldInputs(container);
     if (!inps.length) return;
     try { inps[0].focus({ preventScroll: true }); } catch (e) { try { inps[0].focus(); } catch (e2) {} }
   }
   function focusEmptyField(container) {
+    if (noAutoInputFocus()) return;
     const inps = fieldInputs(container);
     if (!inps.length) return;
     const empty = inps.find((i) => String(i.value || "").trim() === "") || inps[0];
@@ -1760,7 +1808,7 @@
     btn.addEventListener("click", () => {
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
-        setFeedback(body, "soyul", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
+        setFeedback(body, "soyul", "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있어요.");
         Sound.sfx.wrong(); focusEmptyField(document); return;
       }
       const trap = findTrap(pz.fields, vals);
@@ -1967,13 +2015,14 @@
         list.appendChild(b);
       });
       followWrap.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      focusNewControl(followWrap);
     }
 
     btn.addEventListener("click", () => {
       const vals = {};
       inputs.forEach(({ d, inp }) => (vals[d.key] = inp.value.trim()));
       if (inputs.some(({ d }) => vals[d.key] === "")) {
-        setFeedback(body, "soyul", "세 문 모두 답을 넣어야 해. 하나씩.");
+        setFeedback(body, "soyul", "세 문 모두 답을 넣어야 해요. 하나씩.");
         Sound.sfx.wrong(); focusEmptyField(document); return;
       }
       for (const { d } of inputs) {
@@ -2064,7 +2113,7 @@
     const runRowFallback = () => {
       const n = Number(rowInput.value.trim());
       if (!n || n < 1 || n > rows.length) {
-        setFeedback(body, "soyul", "1번부터 6번까지야. 시간대 순서대로야.");
+        setFeedback(body, "soyul", "1번부터 6번까지예요. 시간대 순서대로예요.");
         return;
       }
       auditRow(n - 1);
@@ -2115,7 +2164,7 @@
             openRepair();
           } else {
             /* 탐색성 지목은 오답으로 집계하지 않는다 */
-            setFeedback(body, "soyul", "그 칸은 계산값과 표의 값을 다시 비교해 봐. 소수 셋째 자리까지.");
+            setFeedback(body, "soyul", "그 칸은 계산값과 표의 값을 다시 비교해 봐요. 소수 셋째 자리까지.");
             Sound.sfx.click();
           }
         });
@@ -2141,7 +2190,7 @@
       rb.type = "button"; rb.className = "btn-primary small"; rb.textContent = "표 고치기";
       repairWrap.querySelector(".repair").appendChild(rb);
       rb.addEventListener("click", submitRepair);
-      input.focus();
+      if (!noAutoInputFocus()) { try { input.focus({ preventScroll: true }); } catch (e) { try { input.focus(); } catch (e2) {} } }
 
       function repairOkText() {
         const bad = rows.find((r) => r.tamper);
@@ -2168,6 +2217,7 @@
           bindCells();
           audit.innerHTML = sumLine();
           showAfter();
+          focusNewControl(afterWrap);
         } else {
           markWrong(room);
           let fb = pz.repairTraps && pz.repairTraps[String(v)];
@@ -2277,6 +2327,7 @@
       const btn = submitButton("기록 고치기");
       actions.appendChild(btn);
       fieldWrap.appendChild(actions);
+      focusNewControl(fieldWrap);
       btn.addEventListener("click", () => {
         const vals = readFields(fieldWrap);
         if (pz.fields.some((f) => vals[f.key] === "")) {
@@ -2497,6 +2548,7 @@
 
       if (pz.after.type === "final-line") {
         renderFinalLine(afterWrap, pz.after, room, done);
+        focusNewControl(afterWrap);
         return;
       }
       const list = document.createElement("div");
@@ -2520,6 +2572,7 @@
         list.appendChild(b);
       });
       afterWrap.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      focusNewControl(afterWrap);
     }
 
     paint();
@@ -2555,7 +2608,7 @@
     btn.addEventListener("click", () => {
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
-        setFeedback(body, "soyul", "평균부터. 2, 4, 6, 8을 전부 더해.");
+        setFeedback(body, "soyul", "평균부터요. 2, 4, 6, 8을 전부 더해요.");
         Sound.sfx.wrong(); return;
       }
       const trap = findTrap(pz.fields, vals);
@@ -2648,6 +2701,7 @@
         wl.appendChild(b);
       });
       writerWrap.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      focusNewControl(writerWrap);
     }
   }
 
@@ -2721,7 +2775,7 @@
           if (advancing) return;
           const vals = readFields(stepWrap);
           if (step.fields.some((f) => vals[f.key] === "")) {
-            setFeedback(body, "soyul", "빈칸을 채워."); Sound.sfx.wrong(); focusEmptyField(document); return;
+            setFeedback(body, "soyul", "빈칸을 채워요."); Sound.sfx.wrong(); focusEmptyField(document); return;
           }
           const trap = findTrap(step.fields, vals);
           if (trap) {
@@ -2760,6 +2814,8 @@
           list.appendChild(b);
         });
       }
+      /* 키보드로 맞혀 다음 단계로 넘어갈 때 초점이 body로 튀지 않게 첫 조작 칸으로 이어 준다 */
+      focusNewControl(stepWrap);
     }
     renderStep();
   }
@@ -3298,9 +3354,12 @@
           );
           if (f.length) {
             const first = f[0], last = f[f.length - 1];
-            if (!om.contains(document.activeElement)) { e.preventDefault(); first.focus(); return; }
-            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); return; }
-            if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); return; }
+            const act = document.activeElement;
+            if (!om.contains(act)) { e.preventDefault(); (e.shiftKey ? last : first).focus({ preventScroll: true }); return; }
+            /* 터치에서 시트 카드(tabindex=-1)에 초점이 있을 때 Tab·Shift+Tab이 뒤 화면으로 새지 않게 안쪽 끝으로 */
+            if (f.indexOf(act) === -1) { e.preventDefault(); (e.shiftKey ? last : first).focus({ preventScroll: true }); return; }
+            if (e.shiftKey && act === first) { e.preventDefault(); last.focus({ preventScroll: true }); return; }
+            if (!e.shiftKey && act === last) { e.preventDefault(); first.focus({ preventScroll: true }); return; }
           }
         }
       }

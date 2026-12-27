@@ -1495,6 +1495,44 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   #screen-title.has-continue .continue-note { display: none; }
 }
 
+/* 1024×600·1280×600 처럼 낮은 와이드(561~680px)에서 타이틀 카드가 풋터를 덮고(최대 101px)
+   가운데 정렬된 위쪽 킥커가 화면 밖으로 잘리던 것 — 이어하기 유무와 상관없이 압축한다.
+   이어하기가 함께 서는 3버튼 타이틀은 한 단계 더 줄인다. */
+@media (min-width: 721px) and (min-height: 561px) and (max-height: 680px) {
+  .title-inner { justify-content: flex-start; padding-top: 10px; padding-bottom: 44px; }
+  .game-title { font-size: clamp(28px, 3.4vw, 38px); margin: 4px 0 2px; }
+  .title-en { font-size: 10px; margin-bottom: 6px; }
+  .title-lead { font-size: 13px; line-height: 1.45; margin-bottom: 4px; }
+  .title-sub { font-size: 12px; margin-bottom: 8px; }
+  .title-card { padding: 10px 18px 10px; }
+  .field-row { margin-bottom: 6px; }
+  .field-row > label { margin-bottom: 4px; }
+  .name-input { padding: 10px 12px; }
+  .toggles { margin-bottom: 7px; }
+  .title-actions { gap: 5px; }
+  #startBtn { padding: 10px 16px; }
+  #continueBtn, #stage2Btn { padding: 8px 12px; }
+  .continue-note { margin-top: 4px; }
+  .title-hint { margin-top: 5px; font-size: 10.5px; line-height: 1.4; }
+  .title-foot { padding: 6px clamp(20px, 6vw, 92px); }
+
+  body:has(#continueBtn:not([hidden])) .title-inner { padding-top: 8px; padding-bottom: 40px; }
+  body:has(#continueBtn:not([hidden])) .game-title { font-size: clamp(24px, 2.9vw, 31px); margin: 2px 0 0; }
+  body:has(#continueBtn:not([hidden])) .title-en { margin-bottom: 4px; }
+  body:has(#continueBtn:not([hidden])) .title-lead { font-size: 11.5px; line-height: 1.4; margin-bottom: 3px; }
+  body:has(#continueBtn:not([hidden])) .title-sub { margin-bottom: 5px; }
+  body:has(#continueBtn:not([hidden])) .title-card { padding: 8px 18px 8px; }
+  body:has(#continueBtn:not([hidden])) .field-row { margin-bottom: 5px; }
+  body:has(#continueBtn:not([hidden])) .toggles { margin-bottom: 5px; }
+  body:has(#continueBtn:not([hidden])) .title-actions { gap: 4px; }
+  body:has(#continueBtn:not([hidden])) #startBtn { padding: 8px 14px; }
+  body:has(#continueBtn:not([hidden])) #continueBtn,
+  body:has(#continueBtn:not([hidden])) #stage2Btn { padding: 7px 12px; }
+  body:has(#continueBtn:not([hidden])) .continue-note { margin-top: 3px; }
+  body:has(#continueBtn:not([hidden])) .title-hint { margin-top: 4px; font-size: 10px; line-height: 1.35; }
+  body:has(#continueBtn:not([hidden])) .title-foot { padding: 6px clamp(20px, 6vw, 92px); }
+}
+
 /* ═══════════════════════ 검산 장치 — 수직선 · 저울 · 뒤집힘 판 ═══════════════════════ */
 .puzzle-body { position: relative; }
 .gadget-steps { display: flex; flex-direction: column; gap: 12px; }
@@ -2352,4 +2390,18 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .big-field input { min-height: 44px; }
   .end-skip { min-height: 44px; padding: 12px 16px; }
   .recap summary { min-height: 44px; display: flex; align-items: center; }
+}
+
+/* 자정 5회차 — 낮은 가로 화면(844×390 등, max-height 560)에서 '검산하기'가 40px로 줄어
+   손가락 터치 영역 44px에 못 미치던 것: max-height:560 블록의 .puzzle-actions .btn-primary
+   덮어쓰기보다 뒤에 두어 손가락 기기에서만 44px로 되돌린다. */
+@media (max-height: 560px) and (hover: none) {
+  .puzzle-actions .btn-primary { min-height: 44px; }
+}
+
+/* 자정 5회차 — 손가락 기기(가로 태블릿·크롬북 등)에서는 풋터 링크가 44px 터치 영역을 가져
+   풋터가 72px로 높아지면서 1280×720·1280×768 타이틀 카드가 풋터 위 5px를 덮던 것 →
+   넓은 화면에서는 풋터 위아래 여백만 줄인다(링크 44px 유지). */
+@media (hover: none) and (min-width: 721px) {
+  .title-foot { padding-top: 4px; padding-bottom: 4px; }
 }

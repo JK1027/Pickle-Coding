@@ -52,6 +52,26 @@
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
+  /* 마지막 조작이 키보드였는지 — 키보드로 기믹을 풀 때만 다음 초점 칸으로 넘긴다.
+     (마우스·터치로 누를 때는 초점을 옮기지 않아 모바일에서 가상 키보드가 저절로 올라오지 않는다.) */
+  let kbMode = false;
+  document.addEventListener("keydown", (e) => {
+    const k = String(e.key || "");
+    if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
+  }, true);
+  document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+  function touchPrimary() {
+    return !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  }
+  /* 터치 기기에서 키보드 조작 중이 아니면 글자 입력칸에 초점을 자동으로 옮기지 않는다 */
+  function noAutoInputFocus() { return touchPrimary() && !kbMode; }
+  /* 키보드로 기믹 단계를 마쳤을 때 새로 열린 첫 입력칸으로 초점을 이어 준다(마우스·터치는 옮기지 않음) */
+  function focusFirstField(root) {
+    if (!kbMode || !root) return;
+    const f = root.querySelector && root.querySelector("input[data-key]");
+    if (f) setTimeout(() => { try { f.focus({ preventScroll: true }); } catch (e) { /* noop */ } }, 40);
+  }
+
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true; /* 저장이 막힌 환경(시크릿 모드·저장 차단)에서는 사실대로 알린다 */
   function saveNote() {
@@ -186,12 +206,23 @@
     Sound.sfx.open();
     /* 시트마다 첫 초점을 따로 정할 수 있다(단서 시트는 '단서 열기', 새로 시작 확인은 '이어하기')
        — 없으면 첫 입력칸·버튼 */
-    const focusable = focusOverride || m.querySelector("input, button:not(.close-x)");
+    let focusable = focusOverride || m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
+    /* 터치 기기에서 시트를 열 때 첫 입력칸에 초점을 두면 가상 키보드가 저절로 올라와
+       지문·단서 칸을 가린다 — 키보드로 조작 중이 아니면 시트 자체에만 초점을 둔다 */
+    if (!(focusOverride && focusOverride.focus) && focusable && focusable.tagName === "INPUT" && noAutoInputFocus()) {
+      focusable = m.querySelector(".modal-card");
+      if (focusable && !focusable.hasAttribute("tabindex")) focusable.setAttribute("tabindex", "-1");
+    }
     m.scrollTop = 0;
-    if (focusable) setTimeout(() => {
-      try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); }
-      m.scrollTop = 0;
-    }, 90);
+    /* 시트 전환(.28s) 중 visibility:hidden이라 focus()가 조용히 실패할 수 있어 몇 번 다시 시도한다 */
+    const tryFocus = (tries = 0) => {
+      if (!focusable || !focusable.isConnected || !m.classList.contains("open")) return;
+      if (document.activeElement === focusable) { m.scrollTop = 0; return; }
+      const ready = focusable.getClientRects().length > 0 && getComputedStyle(focusable).visibility !== "hidden";
+      if (ready) { try { focusable.focus({ preventScroll: true }); m.scrollTop = 0; } catch (e) { try { focusable.focus(); } catch (e2) {} } }
+      if (document.activeElement !== focusable && tries < 8) setTimeout(() => tryFocus(tries + 1), 60);
+    };
+    if (focusable) setTimeout(() => tryFocus(0), 90);
   }
   /* ‘진행 기록 지우기’ 한 번 더 누르기 예약 상태를 푼다 */
   function disarmReset() {
@@ -502,6 +533,9 @@
       }
       btn.hidden = true;
       note.hidden = true;
+      /* 이어하기가 서지 않는 평소 타이틀 — 3버튼 높이 보정을 해제한다 */
+      const titleOff = $("screen-title");
+      if (titleOff) titleOff.classList.remove("has-continue");
       return;
     }
     if (eb) eb.hidden = true;
@@ -510,6 +544,9 @@
     const room = sd.rooms[Math.min(p.room || 0, sd.rooms.length - 1)];
     btn.hidden = false;
     note.hidden = false;
+    /* 이어하기가 함께 서는 3버튼 타이틀은 CSS가 여백을 줄여 푸터·화면 밖으로 밀리지 않게 한다 */
+    const titleOn = $("screen-title");
+    if (titleOn) titleOn.classList.add("has-continue");
     btn.textContent = `이어하기 · ${DIFF_LABEL[target]} ${room ? room.name : ""}`;
     note.textContent = `${state.name || "최도경"} · 자물쇠 ${solvedCount(target)}/${sd.rooms.length}`;
   }
@@ -1817,6 +1854,7 @@
   }
   function focusWrongField(container, fields, values) {
     if (!fields || !fields.length) return;
+    if (noAutoInputFocus()) return; /* 터치에서는 가상 키보드가 올라오지 않게 입력칸을 다시 잡지 않는다 */
     const f = fields.find((x) => !numEq(values[x.key], x.answer));
     if (!f) return;
     const inp = fieldInputs(container).find((i) => i.dataset.key === f.key);
@@ -1825,6 +1863,7 @@
     flashField(inp);
   }
   function focusEmptyField(container) {
+    if (noAutoInputFocus()) return;
     const inps = fieldInputs(container);
     if (!inps.length) return;
     const empty = inps.find((i) => String(i.value || "").trim() === "") || inps[0];
@@ -1965,6 +2004,12 @@
           });
           list.appendChild(b);
         });
+      }
+      /* 키보드로 맞혀 다음 단계로 넘어갈 때 초점이 body로 튀지 않게 첫 조작 칸으로 이어 준다.
+         마우스·터치 조작 때는 옮기지 않는다(모바일 가상 키보드가 저절로 올라오지 않게) */
+      if (kbMode && $("puzzleModal").classList.contains("open")) {
+        const nxt = stepWrap.querySelector('input[data-key]:not([disabled]), .opt:not([disabled])');
+        if (nxt) setTimeout(() => { try { nxt.focus({ preventScroll: true }); } catch (e) { /* noop */ } }, 30);
       }
     }
     renderStep();
@@ -3187,6 +3232,7 @@
       btn.disabled = false;
       body.querySelectorAll(".gm-dial input, .gm-dial button").forEach((el) => (el.disabled = true));
       btn.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      focusFirstField(fieldBox);
     }
 
     btn.addEventListener("click", () => {
@@ -3198,7 +3244,7 @@
           else bad(room, pz.wrong.who, pz.wrong.text, fbBox);
           /* 거울 단계에는 아직 입력 칸이 없다 — 다이얼로 손을 돌려 보내 준다 */
           flashAttn(dial.row);
-          try { dial.num.focus({ preventScroll: true }); dial.num.select(); } catch (e) {}
+          if (!noAutoInputFocus()) { try { dial.num.focus({ preventScroll: true }); dial.num.select(); } catch (e) {} }
           return;
         }
         solvedMirror = true;
@@ -3255,6 +3301,7 @@
       btn.textContent = "검산하기";
       btn.disabled = false;
       btn.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      focusFirstField(fieldBox);
     }
 
     btn.addEventListener("click", () => {
@@ -3667,6 +3714,7 @@
       dial.row.classList.add("hidden");
       verdictRow.classList.add("hidden");
       btn.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      focusFirstField(fieldBox);
     }
 
     btn.addEventListener("click", () => {
@@ -4277,7 +4325,9 @@
         if (!list.length) return;
         const first = list[0], last = list[list.length - 1];
         const act = document.activeElement;
-        if (!open.contains(act)) { e.preventDefault(); first.focus({ preventScroll: true }); return; }
+        if (!open.contains(act)) { e.preventDefault(); (e.shiftKey ? last : first).focus({ preventScroll: true }); return; }
+        /* 터치에서 시트 카드(tabindex=-1)에 초점이 있을 때 Tab·Shift+Tab이 뒤 화면으로 새지 않게 안쪽 끝으로 */
+        if (list.indexOf(act) === -1) { e.preventDefault(); (e.shiftKey ? last : first).focus({ preventScroll: true }); return; }
         if (e.shiftKey && act === first) { e.preventDefault(); last.focus({ preventScroll: true }); return; }
         if (!e.shiftKey && act === last) { e.preventDefault(); first.focus({ preventScroll: true }); return; }
         return;

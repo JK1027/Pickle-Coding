@@ -1448,6 +1448,13 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .title-actions { gap: 6px; }
   .continue-note { margin-top: 4px; }
 }
+/* 자정 실플레이 5회차 (2026-12-28) — 1280×800 등 넓은 화면에서 타이틀 내용 + 위아래 여백이
+   화면 높이를 몇 px 넘어 세로 스크롤이 생겼고(일반 6px · 이어하기 1px), 카드 끝이 푸터에 닿았다.
+   위아래 여백을 조금 줄여 스크롤 없이 한눈에 들어오고 푸터와도 간격을 두게 한다. */
+@media (min-width: 721px) and (min-height: 561px) {
+  .title-inner { padding-top: clamp(14px, 2vw, 26px); padding-bottom: 46px; }
+  #screen-title.has-continue .title-inner { padding-top: clamp(12px, 1.6vw, 20px); padding-bottom: 46px; }
+}
 
 /* ═══════════════════════════════════════════════════════════════════════════
    시즌 2 · EP01 「끝나지 않는 영수증」 — 테마와 기믹

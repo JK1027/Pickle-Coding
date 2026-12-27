@@ -60,6 +60,11 @@
     if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
   }, true);
   document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+  function touchPrimary() {
+    return !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  }
+  /* 터치 기기에서 키보드 조작 중이 아니면 글자 입력칸에 초점을 자동으로 옮기지 않는다 */
+  function noAutoInputFocus() { return touchPrimary() && !kbMode; }
 
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true;
@@ -168,30 +173,43 @@
     box.appendChild(el);
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 420); }, ms);
   }
-  let modalReturnFocus = null;
+  let modalOpener = null;
   function openModal(id, focusOverride) {
     const m = $(id);
     if (!m) return;
-    modalReturnFocus = document.activeElement;
-    m.classList.add("open");
+    /* 모달을 연 버튼을 기억해 두었다가 닫을 때 초점을 돌려준다. 모달이 이미 열린 뒤
+       안쪽에서 다시 여는 경우(단서 열기)에는 처음 연 버튼을 그대로 둔다 — 안쪽 버튼을
+       기억하면 닫힌 뒤 숨은 요소라 초점이 body로 튀었다. */
+    if (!anyModalOpen()) {
+      const act = document.activeElement;
+      modalOpener = (act && act !== document.body && act !== document.documentElement) ? act : null;
+    }
     /* 창을 다시 열면 늘 맨 위(제목)부터 — 지난 스크롤이 남으면 제목이 잘린 채 열린다.
        첫 입력칸에 바로 커서를 두되, 그 초점이 스크롤 가능한 카드를 끌어내리지 않게 한다. */
     const card = m.querySelector(".modal-card");
     if (card) card.scrollTop = 0;
+    m.classList.add("open");
     Sound.sfx.open();
     /* 초점은 창마다 지정한 곳(단서 시트는 '단서 열기')에 두고, 없으면 첫 입력칸 */
-    const focusable = focusOverride || m.querySelector("input, button:not(.close-x)");
+    let focusable = focusOverride || m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
+    /* 터치 기기에서 퍼즐·암호 시트를 열 때 첫 입력칸에 초점을 두면 가상 키보드가 저절로 올라와
+       지문·단서 칸을 가린다 — 키보드로 조작 중이 아니면 시트 자체에만 초점을 둔다 */
+    if (!(focusOverride && focusOverride.focus) && focusable && focusable.tagName === "INPUT" && noAutoInputFocus()) {
+      focusable = m.querySelector(".modal-card");
+      if (focusable && !focusable.hasAttribute("tabindex")) focusable.setAttribute("tabindex", "-1");
+    }
+    if (focusable) m.scrollTop = 0;
     if (!focusable) return;
     /* 창이 화면에 나타나기 전(visibility:hidden)에는 focus()가 조용히 실패한다 —
        실제로 초점이 옮겨갈 때까지 몇 번 더 시도한다(느린 첫 프레임·모바일 포함). */
-    let tries = 0;
-    const putFocus = () => {
-      if (!m.classList.contains("open") || !focusable.isConnected || document.activeElement === focusable) return;
-      try { focusable.focus({ preventScroll: true }); } catch (e) { try { focusable.focus(); } catch (e2) {} }
-      if (document.activeElement === focusable) return;
-      if (++tries < 12) setTimeout(putFocus, 70);
+    const tryFocus = (tries = 0) => {
+      if (!focusable || !focusable.isConnected || !m.classList.contains("open")) return;
+      if (document.activeElement === focusable) { m.scrollTop = 0; return; }
+      const ready = focusable.getClientRects().length > 0 && getComputedStyle(focusable).visibility !== "hidden";
+      if (ready) { try { focusable.focus({ preventScroll: true }); m.scrollTop = 0; } catch (e) { try { focusable.focus(); } catch (e2) {} } }
+      if (document.activeElement !== focusable && tries < 8) setTimeout(() => tryFocus(tries + 1), 60);
     };
-    setTimeout(putFocus, 90);
+    setTimeout(() => tryFocus(0), 90);
   }
   /* ‘진행 기록 지우기’ 한 번 더 누르기 예약 상태를 푼다 */
   function disarmReset() {
@@ -208,9 +226,11 @@
     el.classList.remove("open");
     /* 설정을 닫으면 초기화 예약 상태도 함께 푼다 — 다시 열었을 때 한 번에 지워지지 않게 */
     if (el.id === "settingsModal" && resetArmed) disarmReset();
-    if (modalReturnFocus && modalReturnFocus.isConnected && !anyModalOpen()) {
-      try { modalReturnFocus.focus({ preventScroll: true }); } catch (e) {}
-      modalReturnFocus = null;
+    /* 모달을 열었던 버튼으로 초점을 돌려준다(보이는 요소일 때만) */
+    const op = modalOpener;
+    modalOpener = null;
+    if (op && document.contains(op) && !anyModalOpen() && getComputedStyle(op).visibility !== "hidden") {
+      try { op.focus({ preventScroll: true }); } catch (e) {}
     }
     Sound.sfx.close();
     if (el.id === "explainModal") afterExplanationClosed();
@@ -1762,6 +1782,7 @@
   /* 오답 뒤 틀린 칸(없으면 첫 빈 칸)으로 커서를 돌려준다 — 손으로 다시 찾지 않게, 한 번 치면 덮어써진다 */
   function focusWrongField(container, fields, vals, key) {
     if (!fields || !fields.length) return;
+    if (noAutoInputFocus()) return; /* 터치에서는 가상 키보드가 올라오지 않게 입력칸을 다시 잡지 않는다 */
     let f = key ? fields.find((x) => x.key === key) : null;
     if (!f && vals) f = fields.find((x) => vals[x.key] !== undefined && !numEq(vals[x.key], x.answer));
     if (!f && vals) f = fields.find((x) => !vals[x.key]);
@@ -1931,8 +1952,7 @@
       const fb = form.querySelector(".field input");
       /* 손가락으로 문질렀을 때 입력칸이 저절로 잡혀 모바일 키보드가 올라오지 않게 —
          키보드 조작이거나 마우스가 있는 기기에서만 첫 칸으로 커서를 옮긴다 */
-      const touchPrimary = window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches;
-      if (fb && (kbMode || !touchPrimary)) setTimeout(() => fb.focus({ preventScroll: true }), 120);
+      if (fb && !noAutoInputFocus()) setTimeout(() => fb.focus({ preventScroll: true }), 120);
       relayout();
     }
 
@@ -2155,6 +2175,7 @@
     /* 어느 줄이 틀렸는지 한눈에 — 잠깐 붉게 표시 */
     row.classList.add("bad");
     setTimeout(() => row.classList.remove("bad"), 1400);
+    if (noAutoInputFocus()) return; /* 터치에서는 가상 키보드가 올라오지 않게 입력칸을 다시 잡지 않는다 */
     try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) {}
   }
 
@@ -2707,7 +2728,7 @@
       rb.type = "button"; rb.className = "btn-primary small"; rb.textContent = "표 고치기";
       repairWrap.querySelector(".repair").appendChild(rb);
       rb.addEventListener("click", submitRepair);
-      input.focus();
+      if (!noAutoInputFocus()) input.focus();
 
       function submitRepair() {
         const v = input.value.trim();
@@ -3868,11 +3889,13 @@
         .filter((el) => !el.disabled && el.getClientRects().length);
       if (!f.length) return;
       const first = f[0], last = f[f.length - 1];
-      if (e.shiftKey && (document.activeElement === first || !m.contains(document.activeElement))) {
-        e.preventDefault(); last.focus();
-      } else if (!e.shiftKey && (document.activeElement === last || !m.contains(document.activeElement))) {
-        e.preventDefault(); first.focus();
-      }
+      const act = document.activeElement;
+      if (!m.contains(act)) { e.preventDefault(); (e.shiftKey ? last : first).focus({ preventScroll: true }); return; }
+      /* 터치에서 시트 카드(tabindex=-1)에 초점이 있을 때 Tab·Shift+Tab이 뒤 화면으로 새지 않게 안쪽 끝으로 */
+      if (f.indexOf(act) === -1) { e.preventDefault(); (e.shiftKey ? last : first).focus({ preventScroll: true }); return; }
+      if (e.shiftKey && act === first) { e.preventDefault(); last.focus({ preventScroll: true }); return; }
+      if (!e.shiftKey && act === last) { e.preventDefault(); first.focus({ preventScroll: true }); return; }
+      return;
     });
 
     document.addEventListener("keydown", (e) => {

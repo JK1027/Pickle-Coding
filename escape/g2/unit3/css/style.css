@@ -1448,6 +1448,13 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   #startBtn { padding: 12px 16px; }
 }
 
+/* 자정 실플레이 5회차 (2026-12-28) — 1280×800에서 이어하기(3버튼)가 있으면 내용이 3px 넘쳐
+   세로 스크롤이 생기고 카드 끝이 푸터(755px)에 3px까지 붙었다. 넓고 긴 화면(721px 이상)에서
+   이어하기가 있을 때만 위아래 여백을 조금 줄여 스크롤 없이 한눈에 들어오고 푸터와 간격을 둔다. */
+@media (min-width: 721px) and (min-height: 781px) {
+  #screen-title.has-continue .title-inner { padding-top: clamp(14px, 2.4vw, 34px); padding-bottom: 46px; }
+}
+
 /* 세로형 휴대폰(360×640·375×667·360×740)에서 이어하기가 있으면 카드가 화면 밖으로 밀리던 것 */
 @media (max-width: 720px) and (max-height: 760px) {
   .title-inner { justify-content: flex-start; padding-top: 16px; padding-bottom: 44px; }

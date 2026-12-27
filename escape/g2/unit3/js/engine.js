@@ -517,12 +517,15 @@
   function refreshContinue() {
     const btn = $("continueBtn");
     const note = $("continueNote");
+    const titleEl = $("screen-title");
     let target = null;
     for (const n of [state.stage, 1, 2]) {
       const p = prog(n);
       const hasProgress = Object.keys(p.solved).length > 0 || p.room > 0 || Object.keys(p.found).length > 0;
       if (hasProgress && !stageComplete(n)) { target = { stage: n, p }; break; }
     }
+    /* 이어하기가 떠 3버튼이 된 타이틀에만 여백 압축 규칙을 건다 (style.css has-continue) */
+    if (titleEl) titleEl.classList.toggle("has-continue", !!target);
     if (!target) {
       btn.hidden = true; note.hidden = true;
       return;
@@ -2381,6 +2384,11 @@
     const n = Number(v);
     return (n < 0 ? "−" : "") + String(Math.abs(n));
   }
+  /* 숫자 뒤 조사를 받침에 맞춰 고른다 — 0·1·3·6·7·8은 받침이 있고(을·은·이), 나머지는 없다(를·는·가) */
+  function numJosa(v, withB, withoutB) {
+    const n = Math.abs(Math.round(Number(v) || 0)) % 10;
+    return "013678".indexOf(String(n)) >= 0 ? withB : withoutB;
+  }
 
   /* 연속 오답 잠금 */
   function resetStreak(room) {
@@ -2474,7 +2482,7 @@
       /* 선택지의 오답 문구는 feedback, 함정 표의 문구는 text 에 있다 */
       const msgText = w && (w.feedback || w.text);
       const msg = msgText ? { who: (w.who || "dogyeong"), text: msgText }
-        : (pz.wrong || { who: "dogyeong", text: "다시 봐라." });
+        : (pz.wrong || { who: "dogyeong", text: "…잠깐. 다시 확인해 보세요." });
       recordTrap(room, msg.who, msg.text);
       Sound.sfx.wrong();
       shakeCard();
@@ -2520,7 +2528,7 @@
         flip: stepFlip,
         line: stepLine,
       }[step.type];
-      if (!fn) { stepWrap.innerHTML = "<p>이 검산은 아직 준비되지 않았습니다.</p>"; return; }
+      if (!fn) { stepWrap.innerHTML = "<p>이 검산은 아직 준비되지 않았어요.</p>"; return; }
       fn(step);
       if (stepShown && kbMode) setTimeout(focusStepEntry, 30);
       stepShown = true;
@@ -2575,7 +2583,7 @@
       btn.addEventListener("click", () => {
         const vals = readFields(stepWrap);
         if (step.fields.some((f) => vals[f.key] === "")) {
-          setFeedback(body, "dogyeong", "빈칸이 있다. 모든 칸을 채워야 검산한다.");
+          setFeedback(body, "dogyeong", "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있어요.");
           Sound.sfx.wrong();
           focusBack();
           return;
@@ -2606,10 +2614,10 @@
       const btn = row.querySelector("button");
       const submit = () => {
         const raw = input.value.trim();
-        if (!raw) { setFeedback(body, "dogyeong", "x와 부등호를 함께 적어라. 예: x>1."); Sound.sfx.wrong(); focusBack(); return; }
+        if (!raw) { setFeedback(body, "dogyeong", "x와 부등호를 함께 적어 보세요. 예: x>1."); Sound.sfx.wrong(); focusBack(); return; }
         const got = parseIneq(raw);
         if (!got) {
-          setFeedback(body, "dogyeong", "그 형태는 읽을 수 없다. 'x'와 부등호, 수를 함께 적어라. 예: x>1.");
+          setFeedback(body, "dogyeong", "그 형태는 읽을 수 없어요. 'x'와 부등호, 수를 함께 적어 보세요. 예: x>1.");
           Sound.sfx.wrong();
           focusBack();
           return;
@@ -2769,12 +2777,12 @@
         const wantFilled = want.op.length > 1;
         if (numEq(st.v, want.v) && st.dir === wantDir && st.filled !== wantFilled) {
           fail({ who: "dogyeong", text: wantFilled
-            ? "경계를 포함해야 한다. '크거나 같다', '작거나 같다'면 채운 점이다."
-            : "경계를 포함하지 않는다. '크다', '작다'면 빈 점이다." });
+            ? "경계를 포함해야 해요. '크거나 같다', '작거나 같다'면 채운 점이고요."
+            : "경계를 포함하지 않아요. '크다', '작다'면 빈 점이고요." });
           return;
         }
         if (numEq(st.v, want.v) && st.dir !== wantDir) {
-          fail({ who: "dogyeong", text: `방향이 반대다. ${numText(st.v)}보다 큰 수가 해인가, 작은 수가 해인가.` });
+          fail({ who: "dogyeong", text: `방향이 반대예요. ${numText(st.v)}보다 큰 수가 해인가요, 작은 수가 해인가요?` });
           return;
         }
         fail(step.wrong);
@@ -2818,7 +2826,7 @@
       }
       btn.addEventListener("click", () => {
         if (!picked.size) {
-          setFeedback(body, "dogyeong", "아직 아무것도 칠하지 않았다.");
+          setFeedback(body, "dogyeong", "아직 아무것도 칠하지 않았어요.");
           Sound.sfx.wrong();
           return;
         }
@@ -2832,11 +2840,11 @@
         }
         if (picked.has(0)) { fail({ who: "noeul", text: "0은 자연수가 아니에요. 자연수는 1부터예요." }); return; }
         const top = targets[targets.length - 1];
-        if (!picked.has(top)) { fail({ who: "dogyeong", text: `경계 ${top}을 포함해야 한다. ${top}을 넣으면 참이다.` }); return; }
+        if (!picked.has(top)) { fail({ who: "dogyeong", text: `경계 ${top}${numJosa(top, "을", "를")} 포함해야 해요. ${top}${numJosa(top, "을", "를")} 넣으면 참이에요.` }); return; }
         const over = [...picked].find((v) => v > top);
-        if (over != null) { fail({ who: "dogyeong", text: `${over}는 해가 아니다. 식에 넣어 보면 넘는다.` }); return; }
+        if (over != null) { fail({ who: "dogyeong", text: `${over}${numJosa(over, "은", "는")} 해가 아니에요. 식에 넣어 보면 넘어요.` }); return; }
         const miss = targets.find((v) => !picked.has(v));
-        if (miss != null) { fail({ who: "dogyeong", text: `${miss}가 빠졌다. ${miss}도 해다.` }); return; }
+        if (miss != null) { fail({ who: "dogyeong", text: `${miss}${numJosa(miss, "이", "가")} 빠졌어요. ${miss}도 해예요.` }); return; }
         fail(step.wrong);
       });
       paint();
@@ -2888,7 +2896,7 @@
         wrap.classList.toggle("over", over);
         adults.innerHTML = Array.from({ length: n }, () => `<span class="sc-chip adult">어른 ${aw}</span>`).join("");
         read.innerHTML = `<span class="sc-eq">${aw} × ${n} + ${base} = <b>${t}</b></span>
-          <span class="sc-state">${over ? `한계를 ${t - limit} 넘었다` : t === limit ? "한계와 딱 맞다" : `${limit - t} 남았다`}</span>`;
+          <span class="sc-state">${over ? `한계를 ${t - limit} 넘었어요` : t === limit ? "한계와 딱 맞아요" : `${limit - t} 남았어요`}</span>`;
         if (numInput.value !== String(n) && document.activeElement !== numInput) numInput.value = String(n);
       }
       function setN(v) {
@@ -2926,7 +2934,7 @@
       wrap.appendChild(actions);
 
       btn.addEventListener("click", () => {
-        if (total() > limit) { fail(step.over || { who: "noeul", text: "넘었습니다. 다시 계산해요." }); return; }
+        if (total() > limit) { fail(step.over || { who: "noeul", text: "넘었어요. 다시 계산해요." }); return; }
         if (n === step.answer) {
           btn.disabled = true;
           Sound.sfx.pickup();
@@ -2976,8 +2984,8 @@
           ${canDiv ? `<button type="button" class="fl-btn" data-act="div">양변을 ${k}로 나눈다</button>` : ""}
           <button type="button" class="fl-btn tilt" data-act="flip">양변에 −1을 곱한다 <span class="fl-sub">판을 뒤집는다</span></button>`;
         read.innerHTML = st.a === 1
-          ? `<b>${esc(expr())}</b> · x만 남았다. 방향을 확인해라.`
-          : `<b>${esc(expr())}</b> · 아직 x의 계수가 1이 아니다.`;
+          ? `<b>${esc(expr())}</b> · x만 남았어요. 방향을 확인하세요.`
+          : `<b>${esc(expr())}</b> · 아직 x의 계수가 1이 아니에요.`;
       }
       ctl.addEventListener("click", (e) => {
         const b = e.target.closest("button");
@@ -3008,8 +3016,8 @@
           next(460);
           return;
         }
-        if (st.a !== 1) { fail({ who: "dogyeong", text: "x의 계수가 아직 1이 아니다. 나누거나 뒤집어서 1로 만들어라." }); return; }
-        if (st.op === want.op && !numEq(st.b, want.b)) { fail({ who: "dogyeong", text: "부호가 틀렸다. 양변의 부호를 함께 바꿔라." }); return; }
+        if (st.a !== 1) { fail({ who: "dogyeong", text: "x의 계수가 아직 1이 아니에요. 나누거나 뒤집어서 1로 만들어 보세요." }); return; }
+        if (st.op === want.op && !numEq(st.b, want.b)) { fail({ who: "dogyeong", text: "부호가 틀렸어요. 양변의 부호를 함께 바꿔 보세요." }); return; }
         fail(step.wrong);
       });
       paint();

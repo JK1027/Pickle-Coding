@@ -188,6 +188,17 @@
     if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
   }, true);
   document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+  function touchPrimary() {
+    return !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  }
+  /* 글자를 치는 입력칸인지 — range 같은 칸은 가상 키보드를 띄우지 않으므로 그대로 둔다 */
+  function opensKeyboard(el) {
+    if (!el || el.tagName !== "INPUT") return false;
+    const t = String(el.type || "text").toLowerCase();
+    return t !== "range" && t !== "checkbox" && t !== "radio" && t !== "button" && t !== "submit" && t !== "file" && t !== "color" && t !== "hidden";
+  }
+  /* 터치 기기에서 키보드 조작 중이 아니면 글자 입력칸에 초점을 자동으로 옮기지 않는다 */
+  function noAutoInputFocus() { return touchPrimary() && !kbMode; }
 
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true; /* 저장이 막힌 환경(시크릿 모드·저장 차단)에서는 사실대로 알린다 */
@@ -278,6 +289,12 @@
     /* 격자 퍼즐은 점을 눌러 찍는 것이 기본이라, 첫 칸에 초점을 두면 휴대폰 자판이
        올라와 격자를 가린다. 이때는 카드에만 초점을 둔다. */
     if (focusable && m.id === "puzzleModal" && m.querySelector(".cg-stage")) focusable = null;
+    /* 터치 기기에서 글자 입력칸(퍼즐·암호)에 초점을 두면 가상 키보드가 저절로 올라와
+       지문·단서 칸을 가린다 — 키보드로 조작 중이 아니면 시트 자체에만 초점을 둔다 */
+    if (!(focusOverride && focusOverride.focus) && opensKeyboard(focusable) && noAutoInputFocus()) {
+      focusable = card;
+      if (card && !card.hasAttribute("tabindex")) card.setAttribute("tabindex", "-1");
+    }
     if (!focusable && focusOverride !== false) {
       if (m.id === "puzzleModal") {
         focusable = card;
@@ -593,6 +610,9 @@
       }
       btn.hidden = true;
       note.hidden = true;
+      /* 엔딩 다시 보기가 서는 3버튼 타이틀도 같은 높이 보정을 받는다 */
+      const titleEl0 = $("screen-title");
+      if (titleEl0) titleEl0.classList.toggle("has-continue", !!(eb && !eb.hidden));
       return;
     }
     if (eb) eb.hidden = true;
@@ -603,6 +623,9 @@
     note.hidden = false;
     btn.textContent = `이어하기 · ${DIFF_LABEL[target]} ${room ? room.name : ""}`;
     note.textContent = `${state.name || "강태오"} · 자물쇠 ${solvedCount(target)}/${sd.rooms.length}`;
+    /* 이어하기가 함께 서는 3버튼 타이틀은 CSS가 여백을 줄여 푸터와 겹치지 않게 한다 */
+    const titleEl = $("screen-title");
+    if (titleEl) titleEl.classList.add("has-continue");
   }
 
   /* ───────────────────────── 시작 · 이어하기 ───────────────────────── */
@@ -1974,6 +1997,8 @@
     if (!f) return;
     const inp = container.querySelector(`input[data-key="${f.key}"]`);
     if (!inp) return;
+    /* 터치에서는 가상 키보드가 올라오지 않게 입력칸을 다시 잡지 않고, 짚은 칸만 표시한다 */
+    if (noAutoInputFocus()) { flashField(inp); return; }
     try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) { try { inp.focus(); } catch (e2) {} }
     flashField(inp);
   }
@@ -1982,6 +2007,7 @@
     const inps = [...container.querySelectorAll("input[data-key]")];
     const empty = inps.find((i) => String(i.value || "").trim() === "") || inps[0];
     if (!empty) return;
+    if (noAutoInputFocus()) { flashField(empty); return; }
     try { empty.focus({ preventScroll: true }); empty.select(); } catch (e) { try { empty.focus(); } catch (e2) {} }
     flashField(empty);
   }
@@ -2285,6 +2311,9 @@
         wl.appendChild(b);
       });
       mountActions();
+      /* 키보드로 '마지막 줄 쓰기'를 눌러 작성자 칸이 열리면 바로 고를 수 있게 초점을 옮긴다.
+         마우스·터치 조작 때는 옮기지 않는다(모바일 가상 키보드·희미한 초점 테두리가 남지 않게) */
+      if (kbMode) focusModalEl(wl.querySelector(".opt"));
       writerWrap.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
   }

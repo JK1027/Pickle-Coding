@@ -73,6 +73,18 @@
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
+  /* 입력 방식 추적 — 마지막 조작이 키보드였는지(kbMode)와 손가락만 있는 기기인지(touchPrimary).
+     손가락으로 장치를 열거나 틀렸을 때 글자 입력칸에 초점이 저절로 잡혀 가상 키보드가
+     올라오지 않게 하고, 키보드로 푼 단계가 넘어갈 때 초점을 이어 주는 데만 쓴다. */
+  let kbMode = false;
+  const touchPrimary = () => !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  document.addEventListener("keydown", (e) => {
+    const k = String(e.key || "");
+    if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
+  }, true);
+  document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+  const isTextEntry = (el) => !!el && el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|hidden)$/i.test(el.type || "text");
+
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true; /* 저장이 막힌 환경(시크릿 모드·저장 차단)에서는 사실대로 알린다 */
   function saveNote() {
@@ -173,7 +185,20 @@
     const card = m.querySelector(".modal-card");
     if (card) card.scrollTop = 0;
     /* 시트마다 첫 초점을 따로 정할 수 있다(단서 시트는 '단서 열기', 새로 시작 확인은 '이어하기') — 없으면 첫 입력칸·버튼 */
-    const focusable = focusOverride || m.querySelector("input, button:not(.close-x)");
+    let focusable = focusOverride || m.querySelector("input, button:not(.close-x)");
+    /* 손가락 입력 기기에서는 모달을 열자마자 글자 입력칸에 초점을 잡지 않는다 — 가상 키보드가
+       올라와 문제 지문을 가리지 않게. 키보드로 조작 중이거나 마우스 기기일 때만 입력칸으로 보낸다 */
+    if (!focusOverride && touchPrimary() && !kbMode && isTextEntry(focusable)) {
+      const visible = (b) => b && !b.hidden && !b.disabled && b.getClientRects().length > 0;
+      const alt = [m.querySelector(".btn-primary:not([disabled])")]
+        .concat([...m.querySelectorAll("button:not(.close-x):not([disabled])")])
+        .find(visible);
+      if (alt) focusable = alt;
+      else if (card) {
+        if (!card.hasAttribute("tabindex")) card.setAttribute("tabindex", "-1");
+        focusable = card;
+      }
+    }
     if (focusable) setTimeout(() => { try { focusable.focus({ preventScroll: true }); } catch (e) { focusable.focus(); } }, 90);
   }
   function closeModal(m) {
@@ -649,13 +674,17 @@
       const hasProgress = Object.keys(p.solved).length > 0 || p.room > 0 || Object.keys(p.found).length > 0;
       if (hasProgress && !stageComplete(n)) { target = { stage: n, p }; break; }
     }
+    const titleEl = $("screen-title");
     if (!target) {
       btn.hidden = true; note.hidden = true;
+      if (titleEl) titleEl.classList.remove("has-continue");
       return;
     }
     const sd = stageData(target.stage);
     const room = sd.rooms[Math.min(target.p.room || 0, sd.rooms.length - 1)];
     btn.hidden = false; note.hidden = false;
+    /* 이어하기가 함께 서는 3버튼 타이틀은 CSS가 여백을 줄여 풋터와 겹치지 않게 한다 */
+    if (titleEl) titleEl.classList.add("has-continue");
     btn.textContent = `이어하기 · ${DIFF_LABEL[target.stage]} ${room ? room.name : ""}`;
     note.textContent = `${state.name || DEFAULT_NAME} · ${target.stage === 1 ? "자물쇠" : "수리"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
   }
@@ -2115,6 +2144,8 @@
   }
   function selectInput(inp) {
     if (!inp) return;
+    /* 손가락으로 풀던 사람에게 가상 키보드를 저절로 띄우지 않는다 — 키보드로 친 뒤(Enter)에는 그대로 복귀 */
+    if (touchPrimary() && !kbMode && isTextEntry(inp)) return;
     try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) { try { inp.focus(); } catch (e2) {} }
   }
   function renderFields(body, pz, room, done) {
@@ -2417,7 +2448,7 @@
     function focusFirst() {
       const inp = body.querySelector('input[data-key="first"]');
       if (!inp) return;
-      try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) { try { inp.focus(); } catch (e2) {} }
+      selectInput(inp);
     }
     function submit() {
       /* Enter가 이 함수를 바로 부른다 — 대기 잠금(3연속 오답)과 정답 처리 중 재제출을 여기서도 막는다 */
@@ -2444,14 +2475,14 @@
         if (!res) {
           setFeedback(body, "soyul", "식을 읽을 수 없어. 2×2×3처럼 소수만의 곱으로 적어 줘.");
           Sound.sfx.wrong();
-          try { fbInput.focus(); fbInput.select(); } catch (e) {}
+          selectInput(fbInput);
           return;
         }
         if (res.forbidden != null) {
           const lastDigit = Math.abs(Math.trunc(res.forbidden)) % 10;
           const particle = [0, 1, 3, 6, 7, 8].includes(lastDigit) ? "은" : "는";
           fail("soyul", `${res.forbidden}${particle} 소수가 아니야. 소수 카드만 꽂을 수 있어.`);
-          try { fbInput.focus(); fbInput.select(); } catch (e) {}
+          selectInput(fbInput);
           return;
         }
         if (res.product != null) {
@@ -2645,6 +2676,9 @@
           card.scrollTo({ top: card.scrollTop + (ir.top - cr.top) - 24, behavior: "smooth" });
         }
       }, 120);
+      /* 키보드로 블록을 떼었다면 새로 열린 개수 칸으로 초점을 이어 준다 — 옛 타일 버튼에 초점이 남아
+         이어 치는 숫자가 어디에도 들어가지 않던 것 */
+      if (kbMode) setTimeout(() => { const inp = countWrap.querySelector("input"); if (inp) try { inp.focus({ preventScroll: true }); } catch (e) {} }, 140);
       const actions = document.createElement("div");
       actions.className = "puzzle-actions";
       const b = submitButton("기록하기");
@@ -2679,6 +2713,8 @@
       q.textContent = pz.after.prompt;
       afterWrap.appendChild(q);
       buildFields(afterWrap, pz.after.fields);
+      /* 키보드로 개수 칸을 맞춘 사람은 다음 단계(거듭제곱) 칸으로 초점을 이어 준다 */
+      if (kbMode) setTimeout(() => { const inp = afterWrap.querySelector("input"); if (inp) try { inp.focus({ preventScroll: true }); } catch (e) {} }, 140);
       const actions = document.createElement("div");
       actions.className = "puzzle-actions";
       const b = submitButton("수리 일지 채우기");

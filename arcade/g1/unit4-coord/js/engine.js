@@ -101,18 +101,19 @@
     var out = defaultSave();
     if (!src || typeof src !== 'object' || Array.isArray(src)) return out;
     out.level = src.level === 2 ? 2 : 1;
-    out.levelPicked = !!src.levelPicked;
+    /* 손상된 문자열·숫자 truthy('yes'·1)를 인정하지 않는다 — === true만 */
+    out.levelPicked = src.levelPicked === true;
     if (src.stageLv && typeof src.stageLv === 'object' && !Array.isArray(src.stageLv)) {
       ['1', '2'].forEach(function (k) {
         out.stageLv[k] = Math.floor(numOr(src.stageLv[k], 0, N_STAGES, 0));
-        out.clearedLv[k] = !!(src.clearedLv && src.clearedLv[k]);
+        out.clearedLv[k] = !!(src.clearedLv && src.clearedLv[k] === true);
         out.bestLv[k] = sanitizeBest(src.bestLv && src.bestLv[k]);
       });
     } else {
       /* v1 저장 — 골라 둔 단계(기본 1단계) 자리로 옮긴다 */
-      var k0 = (src.levelPicked && src.level === 2) ? '2' : '1';
+      var k0 = (src.levelPicked === true && src.level === 2) ? '2' : '1';
       out.stageLv[k0] = Math.floor(numOr(src.stage, 0, N_STAGES, 0));
-      out.clearedLv[k0] = !!src.cleared;
+      out.clearedLv[k0] = src.cleared === true;
       out.bestLv[k0] = sanitizeBest(src.best);
     }
     out.timeattack = sanitizeBest(src.timeattack);
@@ -123,7 +124,8 @@
         if (n > 0) out.misses[k] = n;
       });
     }
-    if (typeof src.updatedAt === 'string') out.updatedAt = src.updatedAt.slice(0, 40);
+    /* 마지막 저장 시각은 ISO 형식(YYYY-MM-DDTHH:MM…)만 — 손상된 숫자·태그 문자열이 그대로 남지 않게 */
+    if (typeof src.updatedAt === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(src.updatedAt)) out.updatedAt = src.updatedAt.slice(0, 40);
     return syncSummary(out);
   }
 
@@ -680,14 +682,15 @@
         m.ask = m.ask.replace(/(xy = |y = )(?:−|-)?\d+/, function (w, pre) { return pre + sgnTxt(nv); });
       }
     } else if (m.kind === 'pick' && /\((?:−|-)?\d+,\s*(?:−|-)?\d+\)/.test(m.ask)) {
-      /* 좌표가 지시에 적힌 pick만 좌우·상하를 뒤집는다 — 사분면·식 문항은
-         뒤집으면 지시와 정답이 어긋나므로 후보 순서 셔플만으로 충분하다 */
-      /* 지시에 적힌 좌표를 같은 방식으로 뒤집는다 — 정답 후보 자리로 바꾸면
-         '점 (x, y)과 같은 사분면' 문항이 제 정답을 가리키는 꼴이 되어 뜻이 사라진다 */
+      /* 좌표가 지시에 적힌 pick만 뒤집는다 — 사분면·식 문항은
+         뒤집으면 지시와 정답이 어긋나므로 후보 순서 셔플만으로 충분하다.
+         이때 한 축만 뒤집으면 'x와 y를 바꾼 오답'(swap-xy) 같은 좌표 관계가 깨져, 그 후보를
+         골랐을 때 엉뚱한 진단('x와 y의 순서 뒤바뀜')이 나온다 — 두 축을 함께 뒤집는
+         원점 대칭만 써서 점 사이의 관계를 그대로 보존한다 */
       var mcoord = m.ask.match(/\(((?:−|-)?\d+),\s*((?:−|-)?\d+)\)/);
-      m.cands.forEach(function (c) { c.p = mirrorPt(c.p); });
+      m.cands.forEach(function (c) { c.p = [-c.p[0], -c.p[1]]; });
       if (mcoord) {
-        var mp = mirrorPt([parseInt(mcoord[1].replace('−', '-'), 10), parseInt(mcoord[2].replace('−', '-'), 10)]);
+        var mp = [-parseInt(mcoord[1].replace('−', '-'), 10), -parseInt(mcoord[2].replace('−', '-'), 10)];
         m.ask = m.ask.replace(mcoord[0], ptTxt(mp[0], mp[1]));
       }
     }
@@ -861,6 +864,9 @@
       return 'off-line';
     }
     if (r.type === 'inverse') {
+      /* 반비례 곡선도 원점을 지나지 않는다 — 원점을 찍으면 정비례·반비례를 함께 짚는
+         'origin-trivial' 안내(첫 1회 무료 경고)를 준다. 종전에는 일반 off-curve로 나왔다 */
+      if (x === 0 && y === 0) return 'origin-trivial';
       if (x === 0 || y === 0) return 'off-curve';
       if (x * y === r.a) return 'ok';
       if (x + y === r.a) return 'sum-instead-product';
@@ -1420,18 +1426,22 @@
     var midStat = mode === 'campaign'
       ? '<div class="pk-stat"><span>관제 진행</span><b>' + Math.round(pct * 100) + '<small>%</small></b></div>'
       : (mode === 'timeattack'
-        ? '<div class="pk-stat"><span>남은 시간</span><b>' + Math.ceil(S.timeLeft) + '<small>초</small></b></div>'
+        ? '<div class="pk-stat"><span>남은 시간</span><b id="side-ta-prog">' + Math.ceil(S.timeLeft) + '<small>초</small></b></div>'
         : '<div class="pk-stat"><span>레이더 에너지</span><b>' + S.energy + '<small>/' + S.maxEnergy + '</small></b></div>');
     el.side_progress.innerHTML =
       top + dotRow + midStat +
       '<div class="pk-stat"><span>연속 정답</span><b>' + S.combo + '<small>연속</small></b></div>' +
       (S.boss ? '<div class="pk-stat"><span>남은 코어</span><b>' + S.boss.cores + '<small>/' + S.boss.maxCores + '</small></b></div>' : '');
-    var acc = S.stageStats.attempts ? Math.round(S.stageStats.correct / S.stageStats.attempts * 100) : 0;
+    /* '이번 판 기록'은 판(run) 전체 기준 — 리포트의 정답률·최고 콤보와 같은 값이어야 한다.
+       종전에는 스테이지 통계(S.stageStats·S.maxCombo)를 읽어, ② 스테이지에 들어가면
+       ①에서 세운 최고 콤보가 사이드 카드에서 사라지고 정답률도 판 전체와 달랐다 */
+    var rAcc = (run && run.attempts) ? Math.round(run.correct / run.attempts * 100) : 0;
+    var rCombo = Math.max((run && run.maxCombo) || 0, S.maxCombo);
     el.side_run.innerHTML =
-      '<div class="pk-kv"><span>정답률</span><b>' + acc + '<small>%</small></b></div>' +
-      '<div class="pk-kv"><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
+      '<div class="pk-kv"><span>정답률</span><b>' + rAcc + '<small>%</small></b></div>' +
+      '<div class="pk-kv"><span>최고 콤보</span><b>' + rCombo + '</b></div>' +
       '<div class="pk-kv"><span>점수</span><b>' + S.score + '</b></div>' +
-      '<div class="pk-kv"><span>' + (mode === 'timeattack' ? '남은 시간' : '남은 에너지') + '</span><b>' + (mode === 'timeattack' ? Math.ceil(S.timeLeft) + '<small>초</small>' : S.energy + '/' + S.maxEnergy) + '</b></div>';
+      '<div class="pk-kv"><span>' + (mode === 'timeattack' ? '남은 시간' : '남은 에너지') + '</span><b' + (mode === 'timeattack' ? ' id="side-ta-run"' : '') + '>' + (mode === 'timeattack' ? Math.ceil(S.timeLeft) + '<small>초</small>' : S.energy + '/' + S.maxEnergy) + '</b></div>';
 
     var axisRows;
     if (st.id === 's4') axisRows = [['정비례', 'y = ax'], ['판정', 'y ÷ x = a'], ['a > 0', '제1·3사분면'], ['a < 0', '제2·4사분면']];
@@ -1542,7 +1552,17 @@
         if (t4sec !== S.taBeep) { S.taBeep = t4sec; SFX.play('countdown', { n: 6 - t4sec }); }
       }
       if (S.timeLeft <= 0) { S.timeLeft = 0; endRun(); return; }
-      el.hud_time.textContent = Math.ceil(S.timeLeft) + '초';
+      /* 남은 시간 표시는 초가 바뀔 때만 쓴다 — HUD뿐 아니라 PC 사이드 카드('관제 진도'·
+         '이번 판 기록')의 남은 시간도 같은 값으로 맞춘다. 종전에는 사이드 카드가
+         syncSide가 불릴 때(문항이 바뀔 때)만 갱신돼 몇 초씩 낡은 시간을 보여 줬다 */
+      var secNow = Math.ceil(S.timeLeft);
+      if (secNow !== S.taShown) {
+        S.taShown = secNow;
+        el.hud_time.textContent = secNow + '초';
+        var st1 = document.getElementById('side-ta-prog'), st2 = document.getElementById('side-ta-run');
+        if (st1) st1.innerHTML = secNow + '<small>초</small>';
+        if (st2) st2.innerHTML = secNow + '<small>초</small>';
+      }
       el.hud_time.classList.toggle('hot', S.timeLeft <= 10);
     }
     if (S.miss) {
@@ -2184,6 +2204,10 @@
       var sm = S.stageStats.misses || {};
       Object.keys(sm).forEach(function (k) { save.misses[k] = (save.misses[k] || 0) + sm[k]; });
       writeSave();
+      /* 마지막 스테이지 클리어 순간 캠페인 최고 기록을 확정한다 — '수업 리포트'를 열지 않고
+         '아케이드 홈'으로 나가거나 탭을 닫아도 최고 점수·등급이 남게(종전에는 리포트 화면을
+         거쳐야만 writeFinalBest가 불려서, 완주 직후 홈으로 나가면 bestLv가 0점 그대로였다) */
+      if (run.cleared) writeFinalBest();
     }
     var last = mode === 'campaign' && S.stageIdx + 1 >= D.stages.length;
     if (run) run.carry = S.score;
@@ -2208,6 +2232,16 @@
 
   function endRun() {
     if (!S) return;
+    /* 타임어택 60초가 '한 번 더' 재시도 중에 끝나면 이미 한 번 오답을 낸 문항인데도
+       countFinal을 타지 않아, 리포트가 '첫 시도 정답 0/0 · 정답률 0%'인데 오개념 카드만
+       '1회'로 남는 분모 누락이 생겼다 — 시도한 문항으로 집계해 분모와 맞춘다.
+       정답·최종 오답 뒤 피드백(gap) 중에는 이미 counted라 중복 집계되지 않는다 */
+    if (S.mode === 'timeattack' && S.miss && S.miss.retried && !S.miss.counted) {
+      countFinal(S.miss);
+      /* 문제 제한 시간 초과 뒤 '한 번 더' 힌트 중에 60초가 끝난 경우에는 오개념 코드가
+         아직 없으니 timeout을 남긴다 — 리포트 한 줄 피드백이 시간 초과를 짚게 */
+      if (!S.miss.missedCodes) noteMissOnce(S.miss, 'timeout');
+    }
     S.phase = 'clear';
     SFX.play('clear');
     run.stages.push({
@@ -2251,6 +2285,12 @@
       : (m === 'endless' ? save.endless : curBest());
   }
   function writeFinalBest() {
+    /* 마지막 스테이지 클리어(stageClear)에서 이미 확정했으면 그대로 둔다 — 다시 계산하면
+       같은 점수라 run.newBest가 꺼져 리포트의 '★ 신기록!' 인증이 사라진다.
+       캠페인 중간 리포트(완주 전)의 부분 점수는 최고 기록으로 저장하지 않는다 */
+    if (run.bestDone) return;
+    if (run.mode === 'campaign' && !run.cleared) return;
+    run.bestDone = true;
     var acc = run.attempts ? run.correct / run.attempts : 0;
     var score = S ? S.score : 0;
     var grade = gradeOf(acc, score);
@@ -2281,20 +2321,29 @@
     var clearedLabel = run.cleared ? '⑤ 반비례 · 보스까지'
       : (run.mode !== 'campaign' ? (run.mode === 'timeattack' ? '⏱ 60초 타임어택' : '∞ 무한 관제')
         : (lastRow ? lastRow.badge + ' ' + lastRow.name + '까지' : '기록 없음'));
+    /* 캠페인을 완주하기 전에 클리어 화면의 '수업 리포트'로 들어온 중간 리포트인가 */
+    var midCampaign = run.mode === 'campaign' && !run.cleared;
+    var toCnt = run.misses.timeout || 0;
     var teacher;
     if (!run.attempts) {
       teacher = '이번 판에는 표적을 맞히지 않았어요. 조준점을 <b>끌어</b> 좌표 칸을 세며 다시 도전해 보세요.';
     } else if (misses.length) {
       var first = D.codes[misses[0].code];
       teacher = '오늘 가장 많이 걸린 함정은 <b>' + esc(misses[0].label) + '</b> 유형이에요. ' + esc(first ? first.note : '');
+    } else if (toCnt > 0 || run.attempts > run.correct) {
+      /* 함정 코드 없이 정답률이 깎인 경우는 시간 초과뿐 — 예전에는 이때도 "모든 표적을 한 번에
+         격추했어요"가 떠서 정답률 50%·첫 시도 1/2와 문구가 서로 모순됐다 */
+      teacher = (toCnt > 0 ? '시간 초과로 놓친 표적이 <b>' + toCnt + '번</b> 있었어요. ' : '다시 확인한 답이 있었어요. ')
+        + '좌표를 찾는 순서를 먼저 정하게 해 보세요.';
     } else {
-      teacher = '모든 표적을 한 번에 격추했어요. <b>(x, y)의 순서</b>를 학생에게 설명해 보게 하면 좋습니다.';
+      teacher = (midCampaign ? '지금까지 모든 표적을 한 번에 격추했어요.' : '모든 표적을 한 번에 격추했어요.')
+        + ' <b>(x, y)의 순서</b>를 학생에게 설명해 보게 하면 좋습니다.';
     }
     /* 최고 콤보는 이 판 전체의 기록 — 마지막 스테이지의 S.maxCombo만 보면
        앞 스테이지에서 세운 연속 정답이 리포트에서 더 작게 보인다 */
     var runCombo = Math.max(run.maxCombo || 0, S ? S.maxCombo : 0);
     window.ArcadeReport.mount(el.report_mount, {
-      title: run.mode === 'campaign' ? '수업 마무리 리포트' : (run.mode === 'timeattack' ? '60초 타임어택 리포트' : '무한 관제 리포트'),
+      title: run.mode === 'campaign' ? (midCampaign ? '수업 중간 리포트' : '수업 마무리 리포트') : (run.mode === 'timeattack' ? '60초 타임어택 리포트' : '무한 관제 리포트'),
       unitLabel: '4단원 · 좌표평면과 그래프',
       modeLabel: run.mode === 'campaign' ? ('관제 모드 · ' + levelInfo().name + '(' + levelInfo().tag + ')') : (run.mode === 'timeattack' ? '타임어택' : '무한 관제'),
       grade: grade,
@@ -2317,6 +2366,18 @@
     });
     var score = S ? S.score : 0;
     var isNew = !!run.newBest;
+    /* 인증서의 최고 기록 줄 — 중간 리포트에서는 저장되지 않은 이번 판 부분 점수를
+       '개인 최고'라고 부르지 않는다(타이틀·허브 기록에는 그 점수가 없다) */
+    var mbNow = bestOfMode();
+    var bestShown = Math.max(mbNow.score || 0, score);
+    var certBest;
+    if (midCampaign) {
+      certBest = mbNow.score > 0
+        ? '이번 판 ' + esc(score) + '점 · 최고 기록 ' + esc(mbNow.score) + '점'
+        : (score > 0 ? '이번 판 ' + esc(score) + '점 · 5스테이지를 모두 마치면 최고 기록으로 저장돼요' : '아직 개인 최고 기록이 없어요');
+    } else {
+      certBest = bestShown > 0 ? '개인 최고 ' + esc(bestShown) + '점' : '아직 개인 최고 기록이 없어요';
+    }
     el.report_cert.innerHTML =
       '<div class="cert"' + (isNew ? ' data-new="1"' : '') + '>' +
         (isNew ? '<span class="cert-new">NEW BEST</span>' : '') +
@@ -2329,17 +2390,18 @@
           '<div><span>최고 콤보</span><b>' + runCombo + '</b></div>' +
         '</div>' +
         '<div class="cert-foot">' + new Date().toLocaleDateString('ko-KR') + ' · 이 기기에만 저장됨</div>' +
-        '<div class="cert-best">' + (Math.max(bestOfMode().score || 0, score) > 0
-          ? '개인 최고 ' + esc(Math.max(bestOfMode().score || 0, score)) + '점'
-          : '아직 개인 최고 기록이 없어요') + '</div>' +
+        '<div class="cert-best">' + certBest + '</div>' +
       '</div>';
     el.record_ribbon.classList.toggle('on', !!isNew);
-    var mb = bestOfMode();
+    var mb = mbNow;
     /* 저장된 최고 기록이 없는 첫 0점 판(타임어택 시간 종료·무한 관제 조기 종료)은
        '0점 · -등급'·'개인 최고 0점'처럼 기록이 있는 척하지 않는다 */
     var noRec = !(mb && mb.score > 0);
     el.report_best.textContent = run.mode === 'campaign'
-      ? (levelInfo().name + ' 최고 기록 ' + (mb.score || 0) + '점 · ' + (mb.grade || '-') + '등급 · 진행 ' + progStage() + '/' + stageList().length)
+      ? (midCampaign
+        ? ('진행 ' + progStage() + '/' + stageList().length + ' · ' + levelInfo().name + '(' + levelInfo().tag + ')'
+          + (mb.score > 0 ? ' · 최고 기록 ' + mb.score + '점 · ' + (mb.grade || '-') + '등급' : ' · 5스테이지를 모두 마치면 최고 기록으로 저장돼요'))
+        : (levelInfo().name + ' 최고 기록 ' + (mb.score || 0) + '점 · ' + (mb.grade || '-') + '등급 · 진행 ' + progStage() + '/' + stageList().length))
       : ((run.mode === 'timeattack' ? '타임어택' : '무한 관제') + (noRec ? ' 아직 기록이 없어요'
         : ' 최고 기록 ' + mb.score + '점 · ' + (mb.grade || '-') + '등급'));
   }
@@ -2499,6 +2561,8 @@
     }
     wrap.addEventListener('pointercancel', cancelPointer);
     wrap.addEventListener('lostpointercapture', function (e) { if (S && e.pointerId === S.dragId) { S.drag = false; S.dragId = null; } });
+    /* 우클릭 메뉴·모바일 길게 누르기 메뉴가 조준 드래그를 끊지 않게 (형제 단원과 같은 처리) */
+    wrap.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
     function isControl(t) {
       if (!t || !t.tagName) return false;

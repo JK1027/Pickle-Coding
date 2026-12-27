@@ -619,9 +619,12 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 
 /* ==========================================================================
    짧은 세로 화면(360×740 등) — 제목 화면이 스크롤 없이 한 화면에 들어오게
-   · 390×844 이상에서는 적용하지 않는다(max-height:780px).
+   · 390×844·360×800·375×812처럼 높이 781~860px 화면은 압축 전 레이아웃이
+     845~865px를 요구해, 특히 기록 4종(최고·진행·타임어택·무한)이 두 줄로 쌓이면
+     18~78px 세로 스크롤이 생겼다. 압축 기준을 max-height:860px로 넓힌다
+     (한 겹 더 조이는 max-height:730px 규칙이 뒤에 있어 그 화면에만 더 조인다).
    ========================================================================== */
-@media (max-width:560px) and (max-height:780px){
+@media (max-width:560px) and (max-height:860px){
   .screen[data-screen="title"] .t-top{padding:8px 0 2px}
   .screen[data-screen="title"] .t-main{padding:4px 0 2px;gap:10px}
   .screen[data-screen="title"] .t-copy .kicker{margin:0 0 6px;font-size:10px}
@@ -645,8 +648,10 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .screen[data-screen="title"] .t-art{max-height:150px;min-height:0}
 }
 
-/* 아주 짧은 휴대폰(320×568 등) — 타이틀이 스크롤 없이 한 화면에 */
-@media (max-width:560px) and (max-height:640px){
+/* 아주 짧은 휴대폰(320×568·375×667·360×720 등) — 타이틀이 스크롤 없이 한 화면에
+   641~730px 높이는 종전 압축 레이아웃이 731px를 요구해 375×667에서 64px,
+   360×720에서 11px가 넘쳤다. 한 겹 더 조이는 규칙의 기준을 730px로 넓힌다 */
+@media (max-width:560px) and (max-height:730px){
   .screen[data-screen="title"] .t-art{max-height:104px;min-height:78px;border-radius:18px;box-shadow:0 0 0 6px #fff,0 0 0 7px var(--pk-line),0 14px 28px rgba(31,71,110,.18)}
   .screen[data-screen="title"] .t-copy h1{font-size:22px;line-height:1}
   .screen[data-screen="title"] .t-copy .kicker{font-size:9px;margin-bottom:4px}

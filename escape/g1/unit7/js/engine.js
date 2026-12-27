@@ -73,6 +73,18 @@
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
+  /* 입력 방식 추적 — 마지막 조작이 키보드였는지(kbMode)와 손가락만 있는 기기인지(touchPrimary).
+     손가락으로 장치·암호를 열거나 틀렸을 때 글자 입력칸에 초점이 저절로 잡혀 가상 키보드가
+     올라오지 않게 하고, 키보드로 푼 단계가 넘어갈 때 초점을 이어 주는 데만 쓴다. */
+  let kbMode = false;
+  const touchPrimary = () => !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  document.addEventListener("keydown", (e) => {
+    const k = String(e.key || "");
+    if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
+  }, true);
+  document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+  const isTextEntry = (el) => !!el && el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|hidden)$/i.test(el.type || "text");
+
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true; /* 저장이 막힌 환경(시크릿 모드·저장 차단)에서는 사실대로 알린다 */
   function saveNote() {
@@ -254,7 +266,20 @@
     m.classList.add("open");
     Sound.sfx.open();
     /* 시트마다 첫 초점을 따로 정할 수 있다(단서 시트는 '단서 열기') — 없으면 첫 입력칸·버튼 */
-    const focusable = focusOverride || m.querySelector("input, button:not(.close-x)");
+    let focusable = focusOverride || m.querySelector("input, button:not(.close-x)");
+    /* 손가락 입력 기기에서는 모달을 열자마자 글자 입력칸에 초점을 잡지 않는다 — 가상 키보드가
+       올라와 문제 지문을 가리지 않게. 키보드로 조작 중이거나 마우스 기기일 때만 입력칸으로 보낸다 */
+    if (!focusOverride && touchPrimary() && !kbMode && isTextEntry(focusable)) {
+      const visible = (b) => b && !b.hidden && !b.disabled && b.getClientRects().length > 0;
+      const alt = [m.querySelector(".btn-primary:not([disabled])")]
+        .concat([...m.querySelectorAll("button:not(.close-x):not([disabled])")])
+        .find(visible);
+      if (alt) focusable = alt;
+      else if (card) {
+        if (!card.hasAttribute("tabindex")) card.setAttribute("tabindex", "-1");
+        focusable = card;
+      }
+    }
     m.scrollTop = 0;
     if (focusable) {
       /* 모달은 .28s 동안 visibility가 hidden→visible로 넘어간다. 그 전에 focus()를 부르면
@@ -557,6 +582,9 @@
       }
       btn.hidden = true;
       note.hidden = true;
+      /* 엔딩 다시 보기가 서는 3버튼 타이틀도 같은 높이 보정을 받는다 */
+      const titleEl0 = $("screen-title");
+      if (titleEl0) titleEl0.classList.toggle("has-continue", !!(eb && !eb.hidden));
       return;
     }
     if (eb) eb.hidden = true;
@@ -567,6 +595,9 @@
     note.hidden = false;
     btn.textContent = `이어하기 · ${DIFF_LABEL[target]} ${room ? room.name : ""}`;
     note.textContent = `${state.name ? state.name + "의 기록" : (GAME.meta.heroName || "최도경") + "의 기록"} · 자물쇠 ${solvedCount(target)}/${sd.rooms.length}`;
+    /* 이어하기가 함께 서는 3버튼 타이틀은 CSS가 여백을 줄여 푸터와 겹치지 않게 한다 */
+    const titleEl = $("screen-title");
+    if (titleEl) titleEl.classList.add("has-continue");
   }
 
   /* ───────────────────────── 시작 · 이어하기 ───────────────────────── */
@@ -1678,6 +1709,13 @@
     Sound.sfx.wrong();
     shakeCard();
     if (body) setFeedback(body, who, text);
+    /* 손가락으로 입력하던 중 오답이 나면 글자 칸에 남은 초점을 풀어 가상 키보드를 내린다 —
+       키보드가 오답 안내와 검산 버튼을 가리지 않게 */
+    if (touchPrimary() && !kbMode) {
+      const ae = document.activeElement;
+      const pbody = $("puzzleBody");
+      if (pbody && pbody.contains(ae) && isTextEntry(ae)) { try { ae.blur(); } catch (e) {} }
+    }
   }
   function good() {
     cancelBriefLock(); /* 맞히면 예약된 연속 오답 잠금도 버린다 — 다음 단계가 갑자기 잠기지 않게 */
@@ -2002,6 +2040,8 @@
     const inps = fieldInputs(container);
     if (!inps.length) return;
     const empty = inps.find((i) => String(i.value || "").trim() === "") || inps[0];
+    /* 손가락으로 풀던 사람에게 가상 키보드를 저절로 띄우지 않는다 — 빈 칸이 보이게만 올린다 */
+    if (touchPrimary() && !kbMode && isTextEntry(empty)) { revealPuzzleInputs(empty.closest("#puzzleBody") || document); return; }
     try { empty.focus({ preventScroll: true }); empty.select(); } catch (e) { try { empty.focus(); } catch (e2) {} }
   }
   function renderFields(body, pz, room, done) {
@@ -2111,6 +2151,15 @@
           saveStep();
           setTimeout(renderStep, 420);
         });
+      }
+      /* 키보드로 단계를 풀었으면 새 단계의 첫 입력칸·선택지로 초점을 이어 준다 —
+         단계가 다시 그려지며 초점이 body로 떨어져 Tab이 닫기(×)로 튀던 것. 처음 열 때는
+         openModal이 첫 초점을 맡으므로 모달이 이미 열려 있을 때만 옮긴다 */
+      if (kbMode && $("puzzleModal").classList.contains("open")) {
+        setTimeout(() => {
+          const el = stepWrap.querySelector("input[data-key], .opt");
+          if (el) { try { el.focus({ preventScroll: true }); } catch (e) {} }
+        }, 80);
       }
     }
     renderStep();

@@ -252,6 +252,7 @@
     el.ta = $('#btn-timeattack'); el.end = $('#btn-endless'); el.ch = $('#btn-challenge');
     el.reset = $('#btn-reset'); el.titleBest = $('#title-best');
     el.diffPick = $('#diff-pick'); el.diffBtns = $$('#diff-pick .dp-chip'); el.diffNote = $('#diff-note');
+    el.factMinutes = $('#fact-minutes'); /* [R5] 난이도별 실제 소요 시간 안내 */
     el.hudLv = $('#hud-lv');
     el.btnHow = $('#btn-how'); el.btnSound = $('#btn-sound'); el.btnSound2 = $('#btn-sound2');
     el.introScroll = $('#intro-scroll');   /* [R7-A] 인트로 본문 스크롤 영역 — 출격 바와 분리 */
@@ -843,7 +844,7 @@
     '금빛 소수와 1은 베지 말고 통과',
     '25·49 같은 제곱수도 합성수예요',
     '77처럼 두 소수의 곱을 조심하세요',
-    '거듭제곱은 지수만큼 같은 칼날로',
+    '거듭제곱은 마지막 소수 하나 빼고 같은 칼날로',
     '∩는 공통만·적은 쪽, ∪는 전부·많은 쪽'
   ];
 
@@ -852,16 +853,16 @@
      fresh=이전 구간과 달라진 점(첫 구간은 시작 칼날). */
   var STAGE_GOALS = [
     { goal: '<b>소수와 합성수를 구분</b>하고, 합성수를 소인수로 쪼갤 수 있다.',
-      check: '12 = 2 × 2 × 3으로 베어 완성하고, 7과 1은 베지 않고 통과시키기',
+      check: '12를 ×2로 두 번 베어 3을 남기고 완성한 뒤, 7과 1은 베지 않고 통과시키기',
       fresh: '칼날 ×2·×3·×5·×7로 시작해요. 수정 아래 점 색·모양이 소인수를 알려 주는 건 이 구간뿐이에요.' },
     { goal: '<b>2와 3으로 반복해서 나누어</b> 소인수분해를 끝까지 완성할 수 있다.',
       check: '24 → 12 → 6 → 3, 즉 24 = 2 × 2 × 2 × 3을 스스로 말해 보기',
       fresh: '점 색·모양 힌트가 사라져요. 짝수인지·자리합을 보고 칼날을 고르고, 점 <b>개수</b>로 남은 베기 횟수를 세세요.' },
     { goal: '<b>5·7·11도 소인수</b>임을 알고, 끝자리와 배수로 찾아낼 수 있다.',
-      check: '77 = 7 × 11, 121 = 11 × 11을 칼날 두 번으로 완성하기',
+      check: '77 = 7 × 11, 121 = 11 × 11을 칼날 한 번으로 완성하기 — 남은 소수는 확정',
       fresh: '새 칼날 <b>×11</b>이 해금돼요. 끝자리 0·5면 ×5부터 확인하세요.' },
-    { goal: '<b>지수를 곱한 횟수</b>로 읽고, 그 횟수만큼 같은 칼날로 벨 수 있다.',
-      check: '2³ = 2 × 2 × 2 = 8이라 ×2를 세 번 — 2³은 2 × 3이 아니에요',
+    { goal: '<b>지수를 곱한 횟수</b>로 읽고, 소인수가 될 때까지 알맞은 칼날로 벨 수 있다.',
+      check: '2³ = 2 × 2 × 2 = 8이라 ×2를 두 번(8 → 4 → 2) — 2³은 2 × 3이 아니에요',
       fresh: '수정 표기가 숫자가 아니라 <b>거듭제곱</b>으로 바뀌어요. 지수는 칼날 번호가 아니에요.' },
     { goal: '<b>최대공약수는 공통만·적은 쪽</b>, <b>최소공배수는 전부·많은 쪽</b>으로 구할 수 있다.',
       check: '12·18의 최대공약수 6 = 2 × 3, 4·6의 최소공배수 12 = 2² × 3',
@@ -1049,8 +1050,8 @@
         (S.adapt && S.adapt.firstRun ? ' <b>첫 판이라 처음 놓친 수정은 하트가 줄지 않고</b>, 처음엔 천천히 나와요.' : '')
         : (st.showExpo
           ? (easyK()
-            ? ' 수정 아래 <b>펼친 곱</b>(2×2×2=8)을 보고 지수만큼 같은 칼날로 베세요. 지수는 칼날 번호가 아니에요.'
-            : ' 거듭제곱(2³=2×2×2)의 <b>지수만큼</b> 같은 칼날로 베세요. 지수는 칼날 번호가 아니에요.')
+            ? ' 수정 아래 <b>펼친 곱</b>(2×2×2=8)을 보고, 펼친 소인수 개수보다 하나 적게(마지막 소수는 남기고) 같은 칼날로 베세요. 지수는 칼날 번호가 아니에요.'
+            : ' 거듭제곱(2³=2×2×2)을 펼쳐 소인수 개수를 세고, <b>마지막 소수 하나는 남기고</b> 그보다 하나 적게 같은 칼날로 베세요. 지수는 칼날 번호가 아니에요.')
           : (st.relation ? ' <b>∩ 최대공약수</b>는 겹치는 <b>공통만·적은 쪽</b>, <b>∪ 최소공배수</b>는 합쳐서 <b>전부·많은 쪽</b>이에요.' : '')));
     /* [B4] 학습 목표 카드 — 목표·스스로 확인·달라진 점을 출격 전에 보여 준다 */
     if (el.introGoal) {
@@ -6477,7 +6478,7 @@
 
     var rHtml =
       '<div class="pk-stat"><span>정답 베기</span><b>' + S.stat.good + '<small>번</small></b></div>' +
-      '<div class="pk-stat"><span>완성 · 함정 통과</span><b>' + (S.completed || 0) + '<small>개 · ' + (S.passedTraps || 0) + '개</small></b></div>' +
+      '<div class="pk-stat"><span>완성 · 소수·1 통과</span><b>' + (S.completed || 0) + '<small>개 · ' + (S.passedTraps || 0) + '개</small></b></div>' +
       '<div class="pk-stat"><span>첫 베기 정답</span><b>' + S.stat.firstTry + '/' + S.stat.total + '</b></div>' +
       '<div class="pk-stat"><span>최대 콤보</span><b>' + S.maxCombo + '</b></div>' +
       '<div class="pk-stat"><span>최고 칼날</span><b>Lv.' + (S.bladeMax || 0) + '<small>' + BLADE_TIERS[S.bladeMax || 0] + '</small></b></div>' +
@@ -6694,7 +6695,7 @@
       /* [R2-A] 합성수를 놓친 경우 — 어디까지 베었고 무엇이 남았는지 사슬로 보여 준다 */
       return ladderHtml(b.orig, b.chain, b.n, 0) +
         wwRow('남은 소인수', D.factorsOf(b.n).length + '개') +
-        wwRow('완성 조건', '1이 될 때까지 베기');
+        wwRow('완성 조건', '남은 수가 소수가 될 때까지 베기');
     }
     /* 일반·보스 factor — 남은 수 기준 */
     var n = b ? b.n : (boss ? boss.remaining : 0);
@@ -6910,7 +6911,7 @@
     'prime-whole': '다음엔 금빛 소수 수정을 베지 말고 그대로 통과시키세요.',
     'two-even-prime': '다음엔 2의 거듭제곱을 ×2 칼날로만 베세요.',
     'not-divisor': '다음엔 나누어떨어지는 소수 칼날로 바꿔서 베세요.',
-    'exp-confuse': '다음엔 지수만큼 같은 칼날로 반복해서 베세요.',
+    'exp-confuse': '다음엔 마지막 소수 하나는 남기고, 지수를 펼친 개수보다 하나 적게 같은 칼날로 베세요.',
     'gcd-extra': '다음엔 두 수에 공통으로 들어 있는 소인수만 베세요.',
     'gcd-duplicate': '다음엔 공통 소인수를 더 적은 쪽 개수만큼만 베세요.',
     'lcm-extra': '다음엔 두 수에 나오는 소인수만, 가장 많은 개수까지 베세요.',
@@ -7973,7 +7974,7 @@
         ? '⑤ 최종 보스까지 · ' + String(S.stage && S.stage.recap || '').replace(/<[^>]+>/g, '')   /* [A5] 최종 구간은 클리어 화면을 거치지 않으므로 recap을 리포트에 남긴다 */
         : (S.stage ? S.stage.badge + ' ' + S.stage.name + (info.interim ? ' 클리어' : ' 도전') : '1단계');
     } else if (mode === 'timeattack') {
-      clearedLabel = '60초 · 완성 ' + (S.completed || 0) + '개 · 함정 통과 ' + (S.passedTraps || 0) + '개' +
+      clearedLabel = '60초 · 완성 ' + (S.completed || 0) + '개 · 소수·1 통과 ' + (S.passedTraps || 0) + '개' +
         (fin(S.taPenalty, 0) > 0 ? ' · 시간 차감 −' + Math.round(fin(S.taPenalty, 0)) + '초' : '');
     } else if (mode === 'endless') {
       clearedLabel = '웨이브 ' + S.wave + ' · 완성 ' + (S.completed || 0) + '개';
@@ -8000,7 +8001,7 @@
         { label: delta.label, value: delta.value },
         { label: '최대 콤보', value: String(S.maxCombo) },
         { label: '정답 베기', value: S.stat.good + '<em>번</em>' },
-        { label: '완성 · 함정 통과', value: (S.completed || 0) + '<em>개 · ' + (S.passedTraps || 0) + '개</em>' },
+        { label: '완성 · 소수·1 통과', value: (S.completed || 0) + '<em>개 · ' + (S.passedTraps || 0) + '개</em>' },
         { label: '틀린 베기', value: Math.max(0, S.stat.attempts - S.stat.good) + '<em>번</em>' },
         /* [R2-E] 틀린 베기 + 놓침·시간초과 = 오개념 총횟수와 맞아떨어지게 */
         { label: '놓침 · 시간초과', value: (S.stat.leaks || 0) + '<em>번</em>' }
@@ -8778,6 +8779,13 @@
       el.hudLv.title = levelInfo().name + ' · ' + levelInfo().tag + ' — ' + diffNoteText();
     }
     if (el.diffNote) el.diffNote.textContent = diffNoteText();
+    /* [R5] 약 18~28분은 2단계 기준이었다 — 1단계는 체공·간격이 길어 각 스테이지 1.5배
+       (합 31분)라, 현재 난이도의 스테이지 시간 합으로 같은 폭(−2~+8)의 안내를 만든다 */
+    if (el.factMinutes) {
+      var totMin = 0;
+      stagesNow().forEach(function (st) { totMin += parseInt(stageMinutesText(st), 10) || 0; });
+      el.factMinutes.textContent = '약 ' + Math.max(1, totMin - 2) + '~' + (totMin + 8) + '분';
+    }
     if (el.diffPick) el.diffPick.setAttribute('data-level', String(level));
     if (!el.diffBtns || !el.diffBtns.length) return;
     el.diffBtns.forEach(function (b) {
@@ -8832,7 +8840,7 @@
           : hasProgress
             ? '다음은 <b>' + nextSt.badge + ' ' + nextSt.name + '</b> (' + stageMinutesText(nextSt) + ') — <b>이어하기</b>를 누르면 그 구간 인트로로 가요. 점수는 그 구간부터 새로 세요.'
             : isFirstPlay()
-              ? '<b>스테이지 ① 소수와 합성수</b>부터 시작하세요 (약 3분). 합성수 수정만 베고, 금빛 소수·1은 통과시키면 돼요.'
+              ? '<b>스테이지 ① 소수와 합성수</b>부터 시작하세요 (약 ' + stageMinutesText(nextSt) + '). 합성수 수정만 베고, 금빛 소수·1은 통과시키면 돼요.'
               : lvName + '에는 진행 중인 스테이지가 없어요 — <b>①부터 새 판</b>으로 시작하거나 아래 모드에 바로 도전해 보세요.');    }
     /* [R5-A] 주 버튼은 상태의 다음 행동과 일치시킨다. 진행도가 있으면 이어하기가
        주 버튼(Enter도 같은 동작)이고, ①부터는 보조 버튼으로 물러난다 */

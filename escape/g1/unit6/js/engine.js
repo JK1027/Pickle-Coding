@@ -51,6 +51,18 @@
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
+  /* ── 입력 방식 감지 — 가상 키보드 자동 초점 차단 ──
+     손가락만 있는 기기(touchPrimary)에서 글자 입력칸에 초점이 저절로 잡히면 가상 키보드가
+     올라와 문제 지문·피드백을 가린다. 키보드로 조작 중(kbMode)일 때만 글자 입력칸으로 초점을 보낸다. */
+  let kbMode = false;
+  document.addEventListener("keydown", (e) => {
+    const k = e.key;
+    if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
+  }, true);
+  document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+  const touchPrimary = () => !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  const isTextEntry = (el) => !!el && el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|hidden)$/i.test(el.type || "text");
+
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true; /* 저장이 막힌 환경(시크릿 모드·저장 차단)에서는 사실대로 알린다 */
   function saveNote() {
@@ -163,9 +175,18 @@
     Sound.sfx.open();
     /* 초점은 주 동작부터 — 표시된 버튼(data-autofocus)이 없거나 눌 수 없으면 첫 입력·버튼으로 */
     const pref = m.querySelector("[data-autofocus]");
-    const focusable = (pref && !pref.disabled)
+    let focusable = (pref && !pref.disabled)
       ? pref
       : m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
+    /* 손가락 입력 기기에서는 모달을 열자마자 글자 입력칸에 초점을 잡지 않는다 — 가상 키보드가
+       올라와 문제 지문·피드백을 가린다. 키보드로 조작 중이거나 마우스 기기일 때만 입력칸으로 보낸다 */
+    const explicitFocus = !!(pref && !pref.disabled);
+    if (!explicitFocus && touchPrimary() && !kbMode && isTextEntry(focusable)) {
+      const alt = [m.querySelector(".btn-primary:not([disabled])")]
+        .concat(Array.prototype.slice.call(m.querySelectorAll("button:not(.close-x):not([disabled])")))
+        .filter((b) => b && !b.hidden && b.getClientRects().length > 0)[0];
+      if (alt) focusable = alt;
+    }
     m.scrollTop = 0;
     if (focusable) {
       /* 시트가 열리는 전환(visibility)이 끝나기 전에는 focus()가 먹지 않을 수 있다 —
@@ -476,6 +497,7 @@
     syncTitleControls();
     const btn = $("continueBtn");
     const note = $("continueNote");
+    const titleEl = $("screen-title");
     let target = null;
     for (const n of [state.stage, 1, 2]) {
       if (hasProgress(n) && !stageComplete(n)) { target = n; break; }
@@ -491,9 +513,12 @@
       }
       btn.hidden = true;
       note.hidden = true;
+      /* 엔딩 다시 보기가 함께 서는 3버튼 타이틀도 이어하기와 같은 자리 규칙(has-continue)을 쓴다 */
+      if (titleEl) titleEl.classList.toggle("has-continue", !!(eb && !eb.hidden));
       return;
     }
     if (eb) eb.hidden = true;
+    if (titleEl) titleEl.classList.add("has-continue");
     const p = prog(target);
     const sd = stageData(target);
     const room = sd.rooms[Math.min(p.room || 0, sd.rooms.length - 1)];
@@ -1754,12 +1779,16 @@
     if (!f) return;
     const inp = fieldInputs(container).find((i) => i.dataset.key === f.key);
     if (!inp) return;
+    /* 손가락으로 조작했을 때는 틀린 칸에 초점을 다시 잡지 않는다 — 가상 키보드가 올라와
+       바로 아래 피드백을 가린다 (키보드·마우스 조작 때는 그대로 돌려준다) */
+    if (touchPrimary() && !kbMode) return;
     try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) { try { inp.focus(); } catch (e2) {} }
   }
   function focusEmptyField(container) {
     const inps = fieldInputs(container);
     if (!inps.length) return;
     const empty = inps.find((i) => String(i.value || "").trim() === "") || inps[0];
+    if (touchPrimary() && !kbMode) return;
     try { empty.focus({ preventScroll: true }); empty.select(); } catch (e) { try { empty.focus(); } catch (e2) {} }
   }
   function renderFields(body, pz, room, done) {

@@ -257,7 +257,7 @@
     if (el.pause_note) {
       el.pause_note.textContent = mode === 'campaign'
         ? '멈춘 동안에는 게임 시간이 흐르지 않아요. 나가면 이번 판 점수는 사라지고, 깬 스테이지 진행과 최고 기록·오개념 기록은 남아요.'
-        : '멈춘 동안에는 게임 시간이 흐르지 않아요. 지금 나가면 이번 판 기록(점수·오개념)은 저장되지 않고, 최고 기록은 그대로 남아요.';
+        : '멈춘 동안에는 게임 시간이 흐르지 않아요. 지금 나가면 이번 판 점수는 기록되지 않고, 최고 기록은 그대로 남으며 틀린 오개념은 기록실에 남아요.';
     }
   }
   /* ---------------------------------------------------------------- 모달 포커스
@@ -415,7 +415,11 @@
       /* 버린 판의 콤보도 되돌린다 — 재시작 전의 연속 정답이 리포트 최고 콤보를 부풀리지 않게 */
       run.maxCombo = run.stageEntryMaxCombo || 0;
       startStage(S.stageIdx);
-    } else newRun(mode, 0);
+    } else {
+      /* 타임어택·무한·챌린지 '이 판 처음부터' — 버린 판에서 틀린 오개념은 기록실에 남긴다 */
+      flushMisses();
+      newRun(mode, 0);
+    }
   }
 
   /* ---------------------------------------------------------------- 레이아웃 */
@@ -440,6 +444,7 @@
       asp = w / h;
     } else {
       if (vw >= 1024) asp = clamp(cw / ch, 1.28, 1.72);
+      else if (vw >= 640 && vw > vh * 1.3) asp = clamp(cw / ch, 1.30, 1.90);   /* 가로로 눕힌 휴대폰 — 캔버스를 넓게(형제 단원 기준) */
       else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.42 : 0.78;
       else if (vw > vh && vh < 500) asp = (cw / ch > 1.15) ? 1.42 : 0.78;
       else asp = 0.5625;
@@ -670,11 +675,31 @@
 
     if (R.d.k === 'fuse') {
       var ch = G.cardH, base = ch * 0.5;
-      /* 세로 화면에서 두 카드 자리 간격(0.27W)보다 카드 폭(1.5×cardH)이 커져
-         390×844·412×915에서 두 카드가 서로 붙어(겹쳐) 보였다 → 간격을 조금 넓히고
-         카드 폭을 자리 간격 안으로 제한한다. */
-      var TA = view.tall ? 0.22 : 0.20, TB = view.tall ? 0.49 : 0.36;
-      var seatGap = G.W * (TB - TA);
+      /* 세로 화면에서 두 카드 자리 간격보다 카드 폭이 커져 두 카드가 서로 붙어
+         보였다 → 간격과 카드 폭을 자리 안으로 맞춘다.
+         세로 폰에서는 오른쪽 거듭제곱 틀(지수 배지 포함)이 오른쪽 끝에 서 있는 셰프
+         자리와 겹쳐, 셰프가 틀·배지 뒤로 반쯤 비쳤다(390×844·412×915 실측).
+         → 틀을 셰프 왼쪽까지 당기고(배지가 셰프와 6px 떨어지게), 합체 접시와
+            두 카드 자리도 틀 왼쪽 안에 맞춰 줄인다. 카드 폭은 여유가 있으면 종전 크기. */
+      var fw = G.W * (view.tall ? 0.24 : 0.185), fh = ch * (view.tall ? 1.5 : 1.34);
+      var frameX, pbX, pbW, seatA, seatB;
+      if (view.tall) {
+        var chefW = G.H * 0.105 * ((A.spr.chef && A.spr.chef.ok) ? (A.spr.chef.w / A.spr.chef.h) : 0.7365);
+        /* drawChef와 같은 식으로 그려질 셰프의 왼쪽 끝 — 태블릿처럼 한계에 안 닿고 설 수도 있다 */
+        var chefX = Math.min(G.W - chefW / 2 - 2, Math.max(chefW / 2 + 2, G.chef.x));
+        var chefLeft = chefX - chefW / 2;
+        var badgeOut = fw * 0.19 * 1.35;         /* 틀 오른쪽으로 튀어나오는 지수 배지 폭 */
+        frameX = Math.max(G.W * 0.5, Math.min(G.W * 0.665, chefLeft - 6 - fw - badgeOut));
+        pbX = G.W * 0.055;
+        pbW = Math.max(G.W * 0.36, frameX - 8 - pbX);
+        seatA = pbX + pbW * 0.26;
+        seatB = pbX + pbW * 0.74;
+      } else {
+        frameX = G.W * 0.565;
+        pbX = G.W * 0.055; pbW = G.W * 0.435;
+        seatA = G.W * 0.20; seatB = G.W * 0.36;
+      }
+      var seatGap = Math.abs(seatB - seatA);
       R.pieces.forEach(function (p) {
         var m = A.measure(ctx, p.label, base);
         p.size = Math.min(base, base * ((ch * 1.6 - 14) / Math.max(1, m.w)));
@@ -682,21 +707,17 @@
         if (R.tool !== 'pow' && R.pieces.length > 1) p.w = Math.min(p.w, seatGap - Math.max(8, seatGap * 0.10));
         p.h = ch;
       });
-      var seatA = G.W * TA, seatB = G.W * TB;
       if (R.tool === 'pow') {
-        R.pieces[0].hx = G.W * (view.tall ? 0.30 : 0.30); R.pieces[0].hy = G.benchY;
+        R.pieces[0].hx = G.W * 0.30; R.pieces[0].hy = G.benchY;
       } else {
         R.pieces[0].hx = seatA; R.pieces[0].hy = G.benchY;
         if (R.pieces[1]) { R.pieces[1].hx = seatB; R.pieces[1].hy = G.benchY; }
       }
       R.pieces.forEach(function (p) { if (p.state === 'bench' || p.state === 'seated') { p.x = p.hx; p.y = p.hy; } });
       if (R.seatIdx >= 0) R.pieces[R.seatIdx].state = 'seated';
-      R.plateBox = view.tall
-        ? { x: G.W * 0.06, y: G.benchY - ch * 0.80, w: G.W * 0.56, h: ch * 1.60 }
-        : { x: G.W * 0.055, y: G.benchY - ch * 0.82, w: G.W * 0.435, h: ch * 1.64 };
+      R.plateBox = { x: pbX, y: G.benchY - ch * (view.tall ? 0.80 : 0.82), w: pbW, h: ch * (view.tall ? 1.60 : 1.64) };
       if (R.frameOn) {
-        var fw = G.W * (view.tall ? 0.24 : 0.185), fh = ch * (view.tall ? 1.5 : 1.34);
-        R.frameBox = { x: G.W * (view.tall ? 0.665 : 0.565), y: G.benchY - fh * 0.5, w: fw, h: fh };
+        R.frameBox = { x: frameX, y: G.benchY - fh * 0.5, w: fw, h: fh };
         var xr = R.frameBox.x;
         R.pieces.forEach(function (p) {
           /* 틀이 카드를 덮지 않게 — 두 번째 카드는 조금 왼쪽으로 */
@@ -704,7 +725,14 @@
         });
         R.pieces.forEach(function (p) { if (p.state === 'bench') { p.x = p.hx; p.y = p.hy; } });
       }
-      if (R.fused) { R.fused.x = G.W * 0.40; R.fused.y = G.benchY - ch * 0.06; }
+      if (R.fused) {
+        if (R.fused.inFrame && R.frameBox) {
+          R.fused.x = R.frameBox.x + R.frameBox.w / 2; R.fused.y = G.benchY;
+        } else {
+          R.fused.x = view.tall ? (R.plateBox.x + R.plateBox.w / 2) : G.W * 0.40;
+          R.fused.y = G.benchY - ch * 0.06;
+        }
+      }
     }
 
     if (R.d.k === 'lane') {
@@ -967,6 +995,9 @@
 
   function onDown(e) {
     if (screen !== 'play' || !R || R.done || paused) return;
+    /* 우클릭·가운데 버튼은 조작이 아니다 — 전에는 우클릭 pointerdown이 카드를 잡아
+       탭 폴백으로 합체/틀 넣기가 발동했다(실측: 우클릭 → 카드 선택·'한 장 더 탭하면 합체돼요') */
+    if (e.button !== undefined && e.button !== 0) return;
     /* 멀티터치 — 한 손가락이 카드를 끌거나 레이저를 쏘는 중에 다른 손가락이 다시 누르면
        종전에는 R.drag를 덮어써 먼저 잡은 카드가 state 'drag'인 채 남아 다시 집을 수 없었다.
        먼저 잡은 포인터의 동작이 끝날 때까지 두 번째 포인터는 받지 않는다. */
@@ -1244,7 +1275,7 @@
     t.state = 'gone'; t.goneT = 0;
     var base = String(t.label).replace(/[^a-zA-Z]/g, '').charAt(0) || 'a';
     var res = frameResult(t);
-    R.fused = { x: R.frameBox.x + R.frameBox.w / 2, y: R.G.benchY, base: base, coef: null, slot: true, alpha: 1, pop: 0 };
+    R.fused = { x: R.frameBox.x + R.frameBox.w / 2, y: R.G.benchY, base: base, coef: null, slot: true, alpha: 1, pop: 0, inFrame: true };
     SFX.play('frame');
     fbCard(false, '거듭제곱 틀에 들어갔어요', '계산하면 ' + res + ' — 곱할 때는 접시에서 지수를 더해요.');
     R.mistakes++;
@@ -1253,7 +1284,8 @@
     S.combo = 0;
     if (S.fever > 0) { S.fever = 0; document.body.classList.remove('fever'); }
     S.shake = 1;
-    addText(R.frameBox.x + R.frameBox.w / 2, R.G.benchY - R.frameBox.h * 0.7, res, '#a3344a', 20);
+    /* 결과 식은 틀 아래에 띄운다 — 전에는 틀 위(벤치 높이)에 떠서 '거듭제곱 틀' 이름표 글자를 덮었다 */
+    addText(R.frameBox.x + R.frameBox.w / 2, R.frameBox.y + R.frameBox.h + R.G.cardH * 0.5, res, '#a3344a', 20);
     taPenalty();
     /* 700ms 복구 동안에는 다른 카드를 집지 못하게 잠근다. 그 사이 답 단계로 넘어갔으면
        (다른 카드를 합체해 openAnswer) 뒤늦은 복구가 그 화면을 건드리지 않게 phase를 확인한다 */
@@ -1274,7 +1306,7 @@
     var base = String(t.label).replace(/[^a-zA-Z]/g, '').charAt(0) || 'a';
     var coefM = /^([0-9]+)?/.exec(String(t.label));
     var coef = coefM && coefM[1] ? coefM[1] : null;
-    R.fused = { x: R.frameBox.x + R.frameBox.w / 2, y: R.G.benchY, base: base, coef: coef, slot: true, alpha: 1, pop: 0 };
+    R.fused = { x: R.frameBox.x + R.frameBox.w / 2, y: R.G.benchY, base: base, coef: coef, slot: true, alpha: 1, pop: 0, inFrame: true };
     SFX.play('frame');
     burst(R.frameBox.x + R.frameBox.w / 2, R.G.benchY, 12, ['#ffd166', '#fff3c4'], 1.0);
     openAnswer();
@@ -1722,6 +1754,16 @@
       if (t.state === 'gone') { t.goneT = (t.goneT || 0) + dt; t.alpha = Math.max(0, 1 - t.goneT * 3); }
     });
     if (R.fused) { R.fused.pop += dt * 3.4; R.fused.alpha = Math.min(1, R.fused.alpha + dt * 3); }
+    /* 두 줄 모드 답 카드의 '식는 시간' — 답 카드(R.answers)만 줄여서, 줄 탁자의 답 카드는
+       한 번 틀리면 cool 1.2가 영영 남아 흐려진 채 다시 눌리지 않고 무한·챌린지에서
+       오답을 다시 누를 수 없었다(실측: 줄 주문에서 오답 1회 → 그 카드 영구 비활성) */
+    if (R.lanes) {
+      ['coef', 'letter'].forEach(function (key) {
+        var L = R.lanes[key];
+        if (!L || !L.tickets) return;
+        L.tickets.forEach(function (tk) { if (tk.cool > 0) tk.cool = Math.max(0, tk.cool - dt); });
+      });
+    }
     R.answers.forEach(function (a) {
       if (a.cool > 0) a.cool = Math.max(0, a.cool - dt);
       a.bob += dt;
@@ -1917,12 +1959,19 @@
     /* 합체된 카드 — 지수 자리가 비어 있다 */
     if (R.fused) {
       var f = R.fused;
-      var w = ch * 2.0, h = ch * 1.02;
+      var w = ch * 2.0, h = ch * 1.02, fsz = ch * 0.5;
+      /* 틀에 넣은 카드 — 세로 폰의 틀 폭(0.24W)은 카드 두 장 폭(2.0×cardH)이 안 된다.
+         전에는 합체 카드가 틀을 넘어 지수 배지까지 덮었다 → 틀 안(안쪽 여백 5px)에
+         들어가게 비율을 유지하며 줄인다(가로·태블릿은 종전 크기 그대로). */
+      if (f.inFrame && R.frameBox) {
+        var fitK = Math.min(1, (R.frameBox.w - 10) / w, (R.frameBox.h - 12) / h);
+        w *= fitK; h *= fitK; fsz *= fitK;
+      }
       A.softShadow(ctx, f.x, f.y + h * 0.55, w * 0.36, h * 0.16, 0.24);
       A.chip(ctx, {
         x: f.x, y: f.y, w: w, h: h,
         label: f.label || ((f.coef ? f.coef : '') + f.base),
-        size: ch * 0.5, tone: A.TONE.hot, glow: 1.4, alpha: f.alpha
+        size: fsz, tone: A.TONE.hot, glow: 1.4, alpha: f.alpha
       });
       if (f.slot) {
         var sx = f.x + w * 0.20, sy = f.y - h * 0.24;
@@ -2579,6 +2628,27 @@
     show('clear');
   }
 
+  /* 오개념 집계 — 아직 save.misses에 반영하지 않은 몫(run.savedMisses 기준)만 더한다.
+     스테이지 클리어·최종 리포트 때만 저장하면, 판 도중 일시정지→나가기나
+     타임어택·무한·챌린지의 '이 판 처음부터'로 판을 버릴 때 그때까지 틀린 오개념이
+     통째로 사라졌다(일시정지 안내문은 '오개념 기록은 남아요'라고 안내했다).
+     나갈 때·다시 시작할 때 불러 주고, 바뀐 것이 있을 때만 저장한다(이중 집계 없음). */
+  function flushMisses() {
+    if (!run || !run.misses) return false;
+    run.savedMisses = run.savedMisses || {};
+    save.misses = plainObj(save.misses) || {};
+    var changed = false;
+    Object.keys(run.misses).forEach(function (c) {
+      var v = parseInt(run.misses[c], 10);
+      if (!isFinite(v) || v <= 0) return;
+      var delta = v - (run.savedMisses[c] || 0);
+      if (delta > 0) { save.misses[c] = (save.misses[c] || 0) + delta; changed = true; }
+      run.savedMisses[c] = v;
+    });
+    if (changed) writeSave();
+    return changed;
+  }
+
   function writeBest(slot, score, grade, acc, force) {
     var b = plainObj(save[slot]) || {};
     /* 신기록 판정 기준 — 이번 판을 시작할 때의 최고 점수(같은 판에서 스테이지마다
@@ -2651,6 +2721,9 @@
       return { code: c, label: ci.label, note: ci.note, count: run.misses[c] };
     }).sort(function (a, b) { return b.count - a.count; });
     var top = missArr[0];
+    /* 5스테이지 완주 전 클리어 화면의 '수업 리포트'로 연 리포트 — 완주 리포트처럼
+       '수업 마무리'라고 적혀 있었다(형제 단원 R5와 같은 기준으로 '수업 중간 리포트') */
+    var midReport = (mode === 'campaign' && !(run && run.cleared));
     var teacher;
     if (!run.correct) {
       teacher = '이번 판에는 주문을 마무리하지 못했어요. 카드를 <b>끌어 겹치는 것</b>부터 다시 연습해 보세요.';
@@ -2660,7 +2733,9 @@
          라벨 끝의 '…에만'에 '만'을 붙이면 '첫 항에만만'처럼 겹쳐 읽혀 '오개념이 …'로 쓴다. */
       teacher = '오늘은 <b>' + top.label + '</b> 오개념이 가장 많이 나왔어요. ' + top.note;
     } else {
-      teacher = '오늘은 조리가 모두 정확했어요. <b>한 단계 위 스테이지</b>로 넘어가면 됩니다.';
+      teacher = midReport
+        ? '지금까지 조리가 모두 정확했어요. 다음 스테이지에서도 <b>개념을 확인</b>하며 이어서 조리해 보세요.'
+        : '오늘은 조리가 모두 정확했어요. <b>한 단계 위 스테이지</b>로 넘어가면 됩니다.';
     }
     var clearedLabel = mode === 'campaign'
       ? (stagesNow()[S.stageIdx].badge + ' ' + stagesNow()[S.stageIdx].short)
@@ -2670,7 +2745,7 @@
     var runCombo = Math.max((run && run.maxCombo) || 0, S ? S.maxCombo : 0);
 
     window.ArcadeReport.mount(el.report_mount, {
-      title: mode === 'campaign' ? '수업 마무리 리포트'
+      title: mode === 'campaign' ? (midReport ? '수업 중간 리포트' : '수업 마무리 리포트')
         : (mode === 'timeattack' ? '60초 타임어택 리포트' : (mode === 'endless' ? '무한 모드 리포트' : '챌린지 모드 리포트')),
       unitLabel: D.unitLabel,
       modeLabel: levelInfo().name + '(' + levelInfo().tag + ') · ' + modeLabel(),
@@ -2845,7 +2920,7 @@
     if (el.btn_pause_help) el.btn_pause_help.onclick = function () { openHelp(); };
     if (el.btn_pause_restart) el.btn_pause_restart.onclick = function () { restartStage(); };
     if (el.btn_pause_quit) el.btn_pause_quit.onclick = function () {
-      SFX.play('click'); setPaused(false); show('title'); paintTitleBest();
+      SFX.play('click'); flushMisses(); setPaused(false); show('title'); paintTitleBest();
     };
     if (el.btn_pause_sound) el.btn_pause_sound.onclick = function () { toggleSound(); syncPauseSound(); if (SFX.enabled()) SFX.play('click'); };
     if (el.pause) el.pause.onclick = function (e) { if (e.target === el.pause) setPaused(false); };
@@ -2872,6 +2947,8 @@
     /* 캡처를 지원하지 않는 환경에서도 놓기·취소를 놓치지 않게 창에서 한 번 더 받는다(onUp·onCancel은 여러 번 불려도 안전) */
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
+    /* 우클릭·모바일 길게 누르기 메뉴가 카드 끌기·레이저를 끊지 않게(형제 단원 R5와 같은 가드) */
+    if (el.wrap) el.wrap.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
     /* inert 미지원 환경용 가드 — 모달 밖으로 나간 포커스를 모달 안으로 돌려놓는다 */
     document.addEventListener('focusin', function (e) {

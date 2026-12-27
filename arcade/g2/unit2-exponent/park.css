@@ -723,3 +723,53 @@ sup{font-size:.68em;vertical-align:super;line-height:0;font-weight:inherit}
   .screen[data-screen="clear"] .clear-actions{gap:7px}
   .screen[data-screen="clear"] .clear-actions .btn{padding:9px 16px;font-size:13.5px}
 }
+
+/* ==========================================================================
+   짧은 가로 화면(844×390·740×420·667×375) — 제목이 356~576px, 인트로가 57~100px
+   세로로 넘쳐 스크롤해야 버튼에 닿았다(실측). 두 단 압축·여백 축소로 한 화면에
+   넣는다(형제 단원 R4·R5와 같은 기준, 플레이 화면은 index.html·engine.js 쪽).
+   ========================================================================== */
+@media (max-height:480px) and (orientation:landscape) and (max-width:900px){
+  .screen[data-screen="title"]{padding:0 14px 6px}
+  .screen[data-screen="title"] .t-top{padding:4px 0 2px}
+  .screen[data-screen="title"] .t-top .back{padding:4px 10px;font-size:11px}
+  .screen[data-screen="title"] .t-tools .icon-btn{width:30px;height:30px;font-size:13px}
+  .screen[data-screen="title"] .t-main{grid-template-columns:1.12fr .88fr;gap:10px;align-items:center;padding:2px 0;flex:none}
+  .screen[data-screen="title"] .t-art{order:1;width:min(100%,calc(100dvh - 62px));max-width:none;max-height:none;min-height:0;height:auto;aspect-ratio:1/1;margin:0 auto;border-radius:18px}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 3px;font-size:9px}
+  .screen[data-screen="title"] .t-copy h1{font-size:22px;line-height:1.02}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:4px;font-size:9.5px;line-height:1.38}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:4px;gap:3px}
+  .screen[data-screen="title"] .t-copy .facts span{font-size:8.5px;padding:2px 6px}
+  .screen[data-screen="title"] .diff-pick{margin-top:4px;gap:4px}
+  .screen[data-screen="title"] .dp-k{font-size:9px}
+  .screen[data-screen="title"] .dp-chip{padding:2px 8px;gap:4px}
+  .screen[data-screen="title"] .dp-chip b{font-size:10.5px}
+  .screen[data-screen="title"] .dp-chip em{font-size:9px}
+  .screen[data-screen="title"] .dp-note{display:none}
+  .screen[data-screen="title"] .t-cta{margin-top:5px;gap:6px}
+  .screen[data-screen="title"] .t-cta .btn.xl{padding:7px 12px;font-size:12.5px;border-radius:10px}
+  .screen[data-screen="title"] .t-cta .btn.xl .k{font-size:9px}
+  .screen[data-screen="title"] .t-modes{grid-template-columns:1fr 1fr;margin-top:5px;gap:5px;max-width:none}
+  .screen[data-screen="title"] .mode-card{padding:4px 8px;border-radius:12px;min-height:0}
+  .screen[data-screen="title"] .mode-card b{font-size:10.5px}
+  .screen[data-screen="title"] .mode-card span{font-size:8.5px;line-height:1.25}
+  .screen[data-screen="title"] .t-best{margin-top:3px;font-size:9px;line-height:1.35}
+  .screen[data-screen="title"] .t-reset{display:none}
+  /* 인트로 */
+  .intro-wrap{padding:10px 16px 10px;max-width:640px}
+  .intro-top{margin-bottom:5px}
+  .intro-top .istep{font-size:10px}
+  .intro-dots{margin-bottom:4px}
+  .intro-badge{font-size:22px;margin-bottom:0}
+  .intro-wrap h2{font-size:18px;margin:0 0 5px}
+  .intro-concept{font-size:11.5px;margin:0 0 5px;padding:5px 9px;line-height:1.45}
+  .intro-text{font-size:11px;margin:0 0 6px;line-height:1.5}
+  .intro-tip{font-size:10.5px;padding:6px 9px;margin-bottom:7px;line-height:1.4;border-radius:12px}
+  .intro-meta{font-size:10px}
+  .intro-foot .btn{padding:8px 16px;font-size:13px}
+}
+/* 좁은 가로 폰(667×375) — 사실 칩이 두 줄로 접히면 한 화면을 넘긴다 */
+@media (max-height:480px) and (orientation:landscape) and (max-width:700px){
+  .screen[data-screen="title"] .t-copy .facts{display:none}
+}

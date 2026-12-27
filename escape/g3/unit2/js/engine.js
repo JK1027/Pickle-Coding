@@ -227,6 +227,12 @@
       }
     } else {
       focusable = m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
+      /* 손가락 기기에서 글자 입력칸이 있는 시트(2단계 암호)를 열 때 입력칸에 초점을 두면 가상 키보드가
+         저절로 올라와 시트를 가린다 — 퍼즐처럼 키보드로 조작 중일 때만 입력칸, 아니면 시트 카드에만 초점 */
+      if (isTextEntry(focusable) && touchPrimary() && !kbMode) {
+        focusable = card;
+        if (card && !card.hasAttribute("tabindex")) card.setAttribute("tabindex", "-1");
+      }
     }
     /* 시트가 나타나는 transition(visibility .28s) 동안에는 focus()가 조용히 실패할 수 있어
        실제로 보이게 될 때까지 몇 번 다시 시도한다 */

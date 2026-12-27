@@ -917,16 +917,21 @@
     });
 
     /* 라벨은 버튼을 다 놓은 뒤에 정한다. 라벨이 다른 물건의 버튼을 덮으면,
-       라벨을 누를 때(라벨은 클릭을 통과시킨다) 그 아래 물건이 열려 엉뚱한 단서가 나온다. */
+       라벨을 누를 때(라벨은 클릭을 통과시킨다) 그 아래 물건이 열려 엉뚱한 단서가 나온다.
+       앞서 놓은 라벨도 장애물로 넣어 라벨끼리 겹치지 않게 하고, 네 자리가 모두 막히면
+       ±28px 안에서 가장 덜 겹치는 자리로 밀어(오프셋) 겹침 0을 노린다. */
+    const takenLabels = [];
     placed.forEach((it) => {
       const { btn, x: nx, y: ny, w, h, tagW, tagH } = it;
+      const tag = it.tag;
+      if (tag) { tag.style.marginLeft = "0px"; tag.style.marginTop = "0px"; }
       if (!tagW || !tagH) { btn.classList.remove("tag-up", "tag-right", "tag-left"); return; }
       const others = [];
       placed.forEach((o) => {
         if (o === it) return;
         others.push({ x: o.x - o.w / 2, y: o.y - o.h / 2, w: o.w, h: o.h });
       });
-      const tagObsAll = tagObs.concat(others);
+      const tagObsAll = tagObs.concat(others, takenLabels);
       const marks = ["tag-up", "tag-right", "tag-left"];
       const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
       const area = (r) => {
@@ -951,8 +956,67 @@
         let bestA = Infinity;
         cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
       }
+      let offX = 0, offY = 0;
+      if (pick.a > 0) {
+        let best = { dx: 0, dy: 0, a: pick.a, d: 0 };
+        for (let sy = -28; sy <= 28; sy += 4) {
+          for (let sx = -28; sx <= 28; sx += 4) {
+            if (!sx && !sy) continue;
+            const r = { x: pick.r.x + sx, y: pick.r.y + sy, w: tagW, h: tagH };
+            if (!inView(r)) continue;
+            const a = area(r), d = Math.abs(sx) + Math.abs(sy);
+            if (a < best.a || (a === best.a && d < best.d)) best = { dx: sx, dy: sy, a, d };
+          }
+        }
+        offX = best.dx; offY = best.dy;
+        pick = { cls: pick.cls, r: { x: pick.r.x + offX, y: pick.r.y + offY, w: tagW, h: tagH }, a: best.a };
+      }
       marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
-      if (pick && pick.a === 0) tagObs.push(pick.r);
+      if (tag) { tag.style.marginLeft = offX + "px"; tag.style.marginTop = offY + "px"; }
+      takenLabels.push(pick.r);
+    });
+
+    /* 실제 CSS 배치(테두리·변형·폰트 폭) 기준으로 한 번 더 확인한다 — 모델과 실제 사각형이 몇 px
+       어긋나 라벨이 옆 라벨·버튼을 조금 덮는 경우를 margin 보정으로 마무리한다.
+       재는 동안에는 라벨 transform 전환을 꺼 둔다 — 전환 중간 위치가 재지면 보정이 어긋난다. */
+    placed.forEach((it) => { if (it.tag) it.tag.style.transition = "none"; });
+    const solidBtn = placed.map((p) => { const r = p.btn.getBoundingClientRect(); return { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height }; });
+    const fixedObs = tagObs.concat(solidBtn);
+    const settled = [];
+    placed.forEach((it) => {
+      const tag = it.tag;
+      if (!tag || !it.tagW) return;
+      const rectNow = () => { const r = tag.getBoundingClientRect(); return { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height }; };
+      const curX = parseFloat(tag.style.marginLeft) || 0, curY = parseFloat(tag.style.marginTop) || 0;
+      const score = (r) => {
+        if (r.x < 2 || r.x + r.w > W - 2 || r.y < 2 || r.y + r.h > H - 2) return 1e9;
+        let sum = 0;
+        const all = fixedObs.concat(settled);
+        for (let i = 0; i < all.length; i++) {
+          const o = all[i];
+          const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+          const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+          if (ox > 0 && oy > 0) sum += ox * oy;
+        }
+        return sum;
+      };
+      const a0 = score(rectNow());
+      if (a0 > 0) {
+        let best = { dx: 0, dy: 0, a: a0, d: 0 };
+        for (let dy = -28; dy <= 28; dy += 4) {
+          for (let dx = -28; dx <= 28; dx += 4) {
+            if (!dx && !dy) continue;
+            tag.style.marginLeft = (curX + dx) + "px"; tag.style.marginTop = (curY + dy) + "px";
+            const a = score(rectNow()), d = Math.abs(dx) + Math.abs(dy);
+            if (a < best.a || (a === best.a && d < best.d)) best = { dx, dy, a, d };
+          }
+        }
+        tag.style.marginLeft = (curX + best.dx) + "px"; tag.style.marginTop = (curY + best.dy) + "px";
+      }
+      settled.push(rectNow());
+    });
+    requestAnimationFrame(() => {
+      placed.forEach((it) => { if (it.tag) it.tag.style.transition = ""; });
     });
   }
 
@@ -1340,14 +1404,14 @@
       const g = gateState(room);
       if (g.ready) {
         toast("이 방의 단서를 다 봤다 · 오른쪽 화살표로 다음 방");
-        say([{ who: "chaewon", text: "여긴 다 봤어요. 오른쪽 화살표로 다음 방에 가요." }]);
+        say([{ who: "chaewon", text: "여긴 다 봤어. 오른쪽 화살표로 다음 방에 가." }]);
       } else {
         Sound.sfx.wrong();
         toast(`아직 살펴보지 않은 곳 · ${g.missing.length}곳`, "warn");
         renderHotspots(room);
         say(room.gate && room.gate.nudge && room.gate.nudge.length
           ? room.gate.nudge
-          : [{ who: "chaewon", text: "아직 주변을 다 살펴보지 않았어요. 단서부터 확인해요." }]);
+          : [{ who: "chaewon", text: "아직 주변을 다 살펴보지 않았어. 단서부터 확인해." }]);
       }
       updateFab(room);
       return;
@@ -1363,7 +1427,7 @@
       renderHotspots(room);
       say(room.gate && room.gate.nudge && room.gate.nudge.length
         ? room.gate.nudge
-        : [{ who: "chaewon", text: "아직 주변을 다 살펴보지 않았어요. 단서부터 확인해요." }]);
+        : [{ who: "chaewon", text: "아직 주변을 다 살펴보지 않았어. 단서부터 확인해." }]);
       updateFab(room);
       return;
     }
@@ -1824,7 +1888,7 @@
     btn.addEventListener("click", () => {
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
-        setFeedback(body, "chaewon", "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있어요.");
+        setFeedback(body, "chaewon", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
         Sound.sfx.wrong(); focusEmptyField(body, pz.fields, vals); return;
       }
       const trap = findTrap(pz.fields, vals);
@@ -1837,7 +1901,7 @@
       const allRight = pz.fields.every((f) => fieldOk(f, vals[f.key]));
       if (!allRight) {
         markWrong(room);
-        const w = pz.wrong || { who: "chaewon", text: "…잠깐. 다시 세어 봐요." };
+        const w = pz.wrong || { who: "chaewon", text: "…잠깐. 다시 세어 봐." };
         recordTrap(room, w.who, w.text);
         Sound.sfx.wrong(); shakeCard(); setFeedback(body, w.who, w.text);
         focusWrongField(body, pz.fields, vals, fieldOk);
@@ -2756,7 +2820,7 @@
       /* 선택지의 오답 문구는 feedback, 함정 표의 문구는 text 에 있다 */
       const msgText = w && (w.feedback || w.text);
       const msg = msgText ? { who: (w.who || "chaewon"), text: msgText }
-        : (pz.wrong || { who: "chaewon", text: "다시 봐요." });
+        : (pz.wrong || { who: "chaewon", text: "다시 봐." });
       recordTrap(room, msg.who, msg.text);
       Sound.sfx.wrong();
       shakeCard();
@@ -2876,7 +2940,7 @@
       btn.addEventListener("click", () => {
         const vals = readFields(stepWrap);
         if (step.fields.some((f) => vals[f.key] === "")) {
-          setFeedback(body, "chaewon", "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있어요.");
+          setFeedback(body, "chaewon", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
           Sound.sfx.wrong();
           focusEmptyField(stepWrap, step.fields, vals);
           return;
@@ -3891,7 +3955,7 @@
         const vals = readFields(stepWrap);
         const v = vals.v || "";
         if (!v) {
-          setFeedback(body, "chaewon", "수를 적어야 해요. 두 개면 ±를 체크해요.");
+          setFeedback(body, "chaewon", "수를 적어야 해. 두 개면 ±를 체크해.");
           Sound.sfx.wrong();
           focusTo(stepWrap, "v");
           return;
@@ -3902,7 +3966,7 @@
           if (step.traps) {
             for (const k of Object.keys(step.traps)) { if (pmEq(v, k)) { t = step.traps[k]; break; } }
           }
-          fail(t || step.wrong || { who: "chaewon", text: "개수를 다시 봐요. 두 개인지 하나인지." }, "v");
+          fail(t || step.wrong || { who: "chaewon", text: "개수를 다시 봐. 두 개인지 하나인지." }, "v");
           return;
         }
         btn.disabled = true;
@@ -4021,7 +4085,7 @@
       });
       btn.addEventListener("click", () => {
         if (extent < tokens.length) {
-          fail({ who: "chaewon", text: step.message || "지붕이 아직 다 덮지 않았어요. 띠를 끝까지 밀어요." });
+          fail({ who: "chaewon", text: step.message || "지붕이 아직 다 덮지 않았어. 띠를 끝까지 밀어." });
           return;
         }
         btn.disabled = true;
@@ -4090,7 +4154,7 @@
       }
       function place(clientX) {
         if (!folded) {
-          setFeedback(body, "chaewon", "먼저 종이를 접어 자를 만들어요. 접지 않으면 옮길 길이가 없어요.");
+          setFeedback(body, "chaewon", "먼저 종이를 접어 자를 만들어. 접지 않으면 옮길 길이가 없어.");
           Sound.sfx.wrong();
           wrap.querySelector('[data-act="fold"]').focus();
           return;
@@ -4146,18 +4210,18 @@
       wrap.querySelector('[data-act="check"]').addEventListener("click", (e) => {
         const btn = e.currentTarget;
         if (!laid) {
-          fail({ who: "chaewon", text: step.wrongFar || "자를 수직선에 대지 않았어요. 자 끝이 어디에 닿는지 먼저 봐요." });
+          fail({ who: "chaewon", text: step.wrongFar || "자를 수직선에 대지 않았어. 자 끝이 어디에 닿는지 먼저 봐." });
           return;
         }
         if (dot == null) {
-          setFeedback(body, "chaewon", "아직 점을 안 찍었어요. 수직선을 눌러 자 끝에 점을 찍어요.");
+          setFeedback(body, "chaewon", "아직 점을 안 찍었어. 수직선을 눌러 자 끝에 점을 찍어.");
           Sound.sfx.wrong();
           return;
         }
         if (Math.abs(dot - root2) > 0.12) {
           /* 자를 대고 찍었는데 자리만 틀린 경우 — '대지 않았다'는 wrongFar 문구를 그대로 쓰면
              방금 자를 댄 사람에게 앞뒤가 맞지 않는다. 자리만 다시 보라는 문구를 따로 둔다. */
-          fail({ who: "chaewon", text: step.wrongDot || "자 끝은 거기 없어요. 접은 자를 수직선에 대고 다시 봐요." });
+          fail({ who: "chaewon", text: step.wrongDot || "자 끝은 거기 없어. 접은 자를 수직선에 대고 다시 봐." });
           return;
         }
         dotEl.classList.add("gold");
@@ -4202,7 +4266,7 @@
         if (!step.answer) { next(400); return; }
         if (!numEq(v, step.answer)) {
           const t = step.traps && step.traps[String(v)];
-          fail(t || step.wrong || { who: "chaewon", text: "그 번호가 아니에요. 정리한 식의 계수를 다시 봐요." });
+          fail(t || step.wrong || { who: "chaewon", text: "그 번호가 아니야. 정리한 식의 계수를 다시 봐." });
           return;
         }
         e.currentTarget.disabled = true;

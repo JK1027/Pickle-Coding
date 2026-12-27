@@ -224,7 +224,7 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   padding:8px 11px;cursor:pointer;text-align:left;color:var(--pk-ink);
   box-shadow:0 4px 0 #ffe6b0,0 8px 16px rgba(224,163,0,.12);
   transition:transform .12s,box-shadow .12s,border-color .16s,background .16s;
-  -webkit-tap-highlight-color:transparent;user-select:none;
+  -webkit-tap-highlight-color:transparent;user-select:none;-webkit-touch-callout:none;
 }
 .chip:hover{transform:translateY(-2px);border-color:var(--pk-gold);box-shadow:0 6px 0 #ffd166,0 10px 20px rgba(224,163,0,.18)}
 .chip:active{transform:translateY(1px);box-shadow:0 2px 0 #ffe6b0}
@@ -809,7 +809,7 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .chips.wrapc .chip span{white-space:normal;line-height:1.16;word-break:keep-all}
 
 /* 캔버스 위 손가락 끌기 — 스크롤 대신 막대·손잡이를 잡는다 */
-.canvas-wrap{touch-action:none;-webkit-user-select:none;user-select:none}
+.canvas-wrap{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
 /* 리포트 — 이번 판에 만든 상자그림 · 산점도 */
 .rep-chart-block{margin-top:14px;background:#fff;border:1.5px solid var(--pk-line);border-radius:20px;

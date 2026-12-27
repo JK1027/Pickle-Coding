@@ -67,6 +67,10 @@
     if (k === "Tab" || k === "Enter" || k === " " || k.indexOf("Arrow") === 0) kbMode = true;
   }, true);
   document.addEventListener("pointerdown", () => { kbMode = false; }, true);
+  /* 손가락만 있는 기기인지 — 이런 기기에서 글자 입력칸에 초점이 저절로 잡히면 가상 키보드가
+     올라와 문제 지문·피드백을 가린다. 초점을 옮기는 규칙에서 kbMode와 함께 본다. */
+  const touchPrimary = () => !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  const isTextEntry = (el) => !!el && el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|hidden)$/i.test(el.type || "text");
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
 
@@ -208,6 +212,15 @@
     else if (typeof focusSel === "string") focusable = m.querySelector(focusSel);
     else if (focusSel && focusSel.focus) focusable = focusSel;
     else focusable = m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
+    /* 손가락 입력 기기에서는 모달을 열자마자 글자 입력칸에 초점을 잡지 않는다 — 가상 키보드가
+       올라와 문제 지문을 가리지 않게. 키보드로 조작 중이거나 마우스 기기일 때만 입력칸으로 보낸다 */
+    const explicitFocus = typeof focusSel === "string" || (focusSel && focusSel.focus);
+    if (!explicitFocus && touchPrimary() && !kbMode && isTextEntry(focusable)) {
+      const alt = [m.querySelector(".btn-primary:not([disabled])")]
+        .concat([...m.querySelectorAll("button:not(.close-x):not([disabled])")])
+        .find((b) => b && !b.hidden && b.getClientRects().length > 0);
+      if (alt) focusable = alt;
+    }
     focusModalEl(focusable);
   }
   function closeModal(m) {
@@ -487,6 +500,7 @@
   function refreshContinue() {
     const btn = $("continueBtn");
     const note = $("continueNote");
+    const titleEl = $("screen-title");
     let target = null;
     for (const n of [state.stage, 1, 2]) {
       if (hasProgress(n) && !stageComplete(n)) { target = n; break; }
@@ -502,10 +516,13 @@
       }
       btn.hidden = true;
       note.hidden = true;
+      /* 엔딩 다시 보기가 함께 서는 3버튼 타이틀도 이어하기와 같은 자리 규칙(has-continue)을 쓴다 */
+      if (titleEl) titleEl.classList.toggle("has-continue", !!(eb && !eb.hidden));
       syncTitleControls();
       return;
     }
     if (eb) eb.hidden = true;
+    if (titleEl) titleEl.classList.add("has-continue");
     const p = prog(target);
     const sd = stageData(target);
     const room = sd.rooms[Math.min(p.room || 0, sd.rooms.length - 1)];
@@ -893,6 +910,18 @@
       placed.push({ btn, nx, ny, w, h, tagW, tagH });
     });
 
+    /* 버튼을 놓은 자리가 UI(장치 버튼·소지품·화살표)를 얼마나 덮는지 — 겹침을 밀어낼 방향을 고를 때 쓴다 */
+    const uiAreaAt = (tx, ty, w, h) => {
+      const r = { x: tx - w / 2, y: ty - h / 2, w, h };
+      let sum = 0;
+      for (let i = 0; i < obs.length; i++) {
+        const o = obs[i];
+        const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+        const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+        if (ox > 0 && oy > 0) sum += ox * oy;
+      }
+      return sum;
+    };
     /* 버튼끼리 겹칠 때 — 낮은 가로 화면에서는 두 물건의 자리가 같은 높이로 밀려
        한 버튼이 다른 버튼 아래에 깔린다. 뒤에 놓인 버튼을 좌우로만 밀어 살린다. */
     for (let i = 0; i < placed.length; i++) {
@@ -901,15 +930,23 @@
         const ra = { x: a.nx - a.w / 2, y: a.ny - a.h / 2, w: a.w, h: a.h };
         const rb = { x: b.nx - b.w / 2, y: b.ny - b.h / 2, w: b.w, h: b.h };
         if (!rectsOverlap(ra, rb)) continue;
-        const ox = Math.min(ra.x + ra.w, rb.x + rb.w) - Math.max(ra.x, rb.x);
-        const rightRoom = W - (rb.x + rb.w) - 8;
-        const leftRoom = rb.x - 8;
-        const need = ox + 6;
-        let dx;
-        if (rightRoom >= need) dx = need;
-        else if (leftRoom >= need) dx = -need;
-        else dx = rightRoom >= leftRoom ? rightRoom : -leftRoom;
-        const nx = Math.round(Math.min(Math.max(b.nx + dx, b.w / 2 + 8), W - b.w / 2 - 8));
+        /* 두 버튼을 좌우로 완전히 떼어 놓는 자리 — 중심 거리가 (반지름 합 + 6) 이상이어야 한다.
+           예전에는 가로 겹침(ox)만큼만 밀어서, 세로로 1px 걸친 두 버튼이 옆으로는 오히려 더 겹쳤고
+           (360×640 색인실 '백지 책등'·'미상 카드'), 오른쪽만 먼저 보다 '서준의 수첩'이
+           '대화 다시 보기' 버튼 밑으로 들어가 눌리지 않았다. */
+        const sep = (a.w + b.w) / 2 + 6;
+        const clampX = (x) => Math.round(Math.min(Math.max(x, b.w / 2 + 8), W - b.w / 2 - 8));
+        const sides = [a.nx - sep, a.nx + sep].filter((x) => x >= b.w / 2 + 8 && x <= W - b.w / 2 - 8);
+        let nx;
+        if (sides.length) {
+          /* UI 장애물을 덜 덮는 쪽 → 원래 있던 자리에 가까운 쪽 순으로 고른다 */
+          sides.sort((x1, x2) =>
+            (uiAreaAt(x1, b.ny, b.w, b.h) - uiAreaAt(x2, b.ny, b.w, b.h))
+            || (Math.abs(x1 - b.nx) - Math.abs(x2 - b.nx)));
+          nx = clampX(sides[0]);
+        } else {
+          nx = clampX(b.nx + (b.nx >= a.nx ? sep : -sep));
+        }
         b.nx = nx;
         b.btn.style.left = nx + "px";
       }
@@ -1732,16 +1769,20 @@
     if (!f) return;
     const inp = container.querySelector(`input[data-key="${f.key}"]`);
     if (!inp) return;
-    try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) { try { inp.focus(); } catch (e2) {} }
     flashField(inp);
+    /* 손가락으로 조작했을 때는 틀린 칸에 초점을 다시 잡지 않는다 — 가상 키보드가 올라와
+       바로 아래 피드백을 가린다 (키보드·마우스 조작 때는 그대로 돌려준다) */
+    if (touchPrimary() && !kbMode) return;
+    try { inp.focus({ preventScroll: true }); inp.select(); } catch (e) { try { inp.focus(); } catch (e2) {} }
   }
   /* 값이 비어 있는 칸으로 커서를 옮긴다 — 어느 칸이 비었는지 찾아 헤매지 않게 */
   function focusEmptyField(container) {
     const inps = [...container.querySelectorAll("input[data-key]")];
     const empty = inps.find((i) => String(i.value || "").trim() === "") || inps[0];
     if (!empty) return;
-    try { empty.focus({ preventScroll: true }); empty.select(); } catch (e) { try { empty.focus(); } catch (e2) {} }
     flashField(empty);
+    if (touchPrimary() && !kbMode) return;
+    try { empty.focus({ preventScroll: true }); empty.select(); } catch (e) { try { empty.focus(); } catch (e2) {} }
   }
   /* 글로만 알려 주면 놓치는 선택 항목에 짧은 시각 신호를 준다 */
   function flashAttention(el) {
@@ -2402,6 +2443,8 @@
         setFeedback(fbBox, "pilju", "마지막 글자를 아직 고르지 않았어.");
         flashAttention(list);
         list.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        /* 키보드로 답했으면 이제 고를 차례 — 마지막 글자 선택지로 초점을 넘긴다 */
+        if (kbMode) focusModalEl(list.querySelector(".opt"));
         return;
       }
       if (!picked.ok) {
@@ -2409,6 +2452,7 @@
         flashAttention(list);
         list.querySelectorAll(".opt").forEach((x) => x.classList.remove("picked"));
         picked = null;
+        if (kbMode) focusModalEl(list.querySelector(".opt"));
         return;
       }
       if (!writerPicked) {
@@ -2420,6 +2464,7 @@
           setFeedback(fbBox, "pilju", "마지막 줄을 쓸 사람을 아직 고르지 않았어.");
           flashAttention(writerWrap);
           writerWrap.scrollIntoView({ block: "nearest", behavior: "smooth" });
+          if (kbMode) focusModalEl(writerWrap.querySelector(".opt"));
         }
         return;
       }

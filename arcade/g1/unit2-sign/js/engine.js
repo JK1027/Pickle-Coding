@@ -1806,6 +1806,11 @@
     /* G(6차): 보스 식은 고정 높이(21px)+overflow hidden에 글자 위아래가 잘렸다.
        보스 프롬프트일 때만 boss-on을 붙여 CSS가 높이를 확보하게 한다 */
     el.prompt.classList.toggle('boss-on', html.indexOf('boss-q') >= 0);
+    /* R5: 배율 대결 안내문('증가량 비교! · ×2=병력 vs +12 · 보너스 따로 · 함정 피해서')은
+       한 줄 nowrap에서 좁은 휴대폰 폭을 넘어 뒤쪽 장애물 대응법이 잘렸다.
+       배율 안내문(=병력 스캐폴드)에만 mult-on을 붙여 560px 이하에서
+       clamp(12px, 3vw, 15px)로 낮춰 온전히 읽히게 한다(값·문항·높이는 그대로). */
+    el.prompt.classList.toggle('mult-on', html.indexOf('=병력') >= 0);
   }
 
   /* B(심층2-3): 보스 식 가독성 — 분수는 가로줄 분수(위/아래)로, 거듭제곱은

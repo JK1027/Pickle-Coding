@@ -2462,3 +2462,25 @@ body.rot-hint .rotate-hint .rh-ico{font-size:34px;line-height:1;transform:rotate
   .hud .fever-badge{font-size:8.5px;letter-spacing:.02em;padding:2px 5px}
 }
 .report .rep-head h2:focus{outline:none}
+
+/* ==========================================================================
+   v43: 모바일 레인 바 여백 · 긴 식 · 배율 안내문 잘림 정리 (R5)
+   · 381~560px에서 가운데 '끌어서 이동'(12px, 58px 폭) 글자가 44px 칸을 넘어
+     좌우 레인 버튼의 선택 강조(테두리·✓ 배지·그림자) 밑으로 파고들었다.
+     좁은 화면에서는 두 줄(끌어서 / 이동)로 접어 44px 칸 안에 들이고,
+     안내 글자가 레인 버튼 강조 위에 오도록 z-index를 올린다.
+   · 360px에서 긴 식(예: '12 − (−3)×(−2)' + 보너스 칩)이 레인 버튼 안쪽을
+     5.6px 넘어 칩 끝이 잘렸다 — long 상태에서만 좌우 여백·간격을 조금 줄여
+     온전히 들어오게 한다.
+   · 360~412px 배율 대결 안내문('손익 경계 근처! · ×1.5=병력½ vs +7 · 보너스
+     따로 · 방벽 쏴서')이 한 줄 nowrap에서 뒤쪽(장애물 대응법)이 잘렸다 —
+     배율 라운드 안내문에만 clamp(12px, 3vw, 15px)(기존 12px 하한)을 쓴다.
+   ========================================================================== */
+.drag-hint{position:relative;z-index:2}
+@media (max-width:560px){
+  .drag-hint em{white-space:normal;word-break:keep-all;text-align:center;line-height:1.05}
+  .screen[data-screen="play"] .prompt.mult-on:not(.boss-on){font-size:clamp(12px,3vw,15px)}
+}
+@media (max-width:380px){
+  .lane-bar.long .lane-tap{padding:0 4px;gap:4px}
+}

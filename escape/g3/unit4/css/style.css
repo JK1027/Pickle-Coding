@@ -2282,7 +2282,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .mg-wipe { min-height: 44px; }
   .puzzle-actions .btn-primary, .modal-actions .btn-primary, .modal-actions .btn-ghost { min-height: 44px; }
   .dg-key { min-height: 44px; }
-  .toggle { min-height: 44px; padding: 10px 14px; }
+  .toggle { min-height: 44px; min-width: 44px; padding: 10px 14px; }
   .puzzle-fab { min-height: 44px; }
   /* 실플레이 1회 개선 (2026-12-22) — 390×844 실측에서 44px 미만으로 남은 것들
      · 입장/건너뛰기 37 · 화면 밝기 버튼 30 · 설정 토글 40 · 음량 16 · 암호 보기 24

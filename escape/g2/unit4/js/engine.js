@@ -63,6 +63,12 @@
   let modalReturnFocus = null; /* 모달을 열기 전 초점이 있던 자리 — 닫을 때 그 버튼으로 돌려놓는다 */
   let pwBusy = false;   /* 암호 연타로 2단계가 여러 번 시작되지 않게 */
   let kbMode = false;   /* 키보드로 조작 중인지 — 단계가 바뀌어도 초점을 이어 주는 데만 쓴다(포인터로 누르면 해제) */
+  /* 손가락 입력이 주인 기기인지 — 키보드 조작 중이 아니면 글자 입력칸에 초점을 자동으로 옮기지 않는다
+     (모바일에서 시트를 열거나 오답을 냈을 때 가상 키보드가 저절로 올라와 지문·단서를 가리지 않게) */
+  function touchPrimary() {
+    return !!(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+  }
+  function noAutoInputFocus() { return touchPrimary() && !kbMode; }
   const tr = { timers: [] };
 
   const DIFF_LABEL = { 1: "1단계", 2: "2단계" };
@@ -180,6 +186,12 @@
       }
     } else {
       focusable = m.querySelector("input, button:not(.close-x):not([disabled])");
+    }
+    /* 터치 기기에서 퍼즐·암호 시트를 열 때 첫 입력칸에 초점을 두면 가상 키보드가 저절로 올라와
+       지문·단서 칸을 가린다 — 키보드로 조작 중이 아니면 시트 자체에만 초점을 둔다 */
+    if (focusOverride !== false && !(focusOverride && focusOverride.focus) && focusable && focusable.tagName === "INPUT" && noAutoInputFocus()) {
+      focusable = card;
+      if (focusable && !focusable.hasAttribute("tabindex")) focusable.setAttribute("tabindex", "-1");
     }
     if (focusable) {
       putFocus(focusable);
@@ -1543,6 +1555,7 @@
   }
   /* 오답 뒤 틀린 칸으로 커서를 돌려준다 — 입력칸을 손으로 다시 찾지 않게, 한 번 치면 덮어써진다 */
   function focusWrongField(scope) {
+    if (noAutoInputFocus()) return; /* 터치에서는 가상 키보드가 올라오지 않게 입력칸을 다시 잡지 않는다 */
     let c = scope && scope.__fields ? scope : null;
     if (!c) {
       const body = $("puzzleBody");
@@ -1995,7 +2008,7 @@
       rb.type = "button"; rb.className = "btn-primary small"; rb.textContent = "표 고치기";
       repairWrap.querySelector(".repair").appendChild(rb);
       rb.addEventListener("click", submitRepair);
-      input.focus();
+      if (!noAutoInputFocus()) input.focus();
 
       function submitRepair() {
         const v = input.value.trim();
@@ -3995,7 +4008,9 @@
           if (list.length) {
             const first = list[0], last = list[list.length - 1];
             const cur = document.activeElement;
-            if (!open.contains(cur)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
+            /* 모달 밖에 있거나, 터치에서 시트 카드(tabindex=-1)에 초점이 있을 때 Tab·Shift+Tab이
+               뒤 화면으로 새지 않게 안쪽 끝(첫 칸·마지막 칸)으로 넘긴다 */
+            if (!open.contains(cur) || list.indexOf(cur) === -1) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
             if (!e.shiftKey && cur === last) { e.preventDefault(); first.focus(); }
             else if (e.shiftKey && cur === first) { e.preventDefault(); last.focus(); }
           }

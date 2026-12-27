@@ -1956,3 +1956,8 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .ix-plot { width: 440px; max-width: none; flex: 0 0 440px; }
   .ix-cell { min-width: 44px; min-height: 44px; }
 }
+/* 낮은 가로 화면(844×390 등)의 교차판 '이 자리에 세운다' — 손가락 입력 환경에서는 44px 터치 영역을 지킨다
+   (max-height:500 가로 규칙의 34px 덮어쓰기를 (pointer: coarse)에서만 되돌린다) */
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .ix-gadget > .puzzle-actions .btn-primary { min-height: 44px; padding: 10px 16px; }
+}

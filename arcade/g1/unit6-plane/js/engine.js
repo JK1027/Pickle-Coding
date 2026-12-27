@@ -83,7 +83,8 @@
   function cleanSlot(v) {
     var o = plainObj(v), out = {};
     if (o.score && isFinite(+o.score)) out.score = Math.max(0, Math.round(+o.score));
-    if (o.grade) out.grade = String(o.grade).slice(0, 2);
+    /* 등급은 S/A/B/C만 인정 — 손상된 '<i' 같은 값을 기록 줄에 그대로 싣지 않는다 */
+    if (o.grade && /^[SABC]$/.test(o.grade)) out.grade = o.grade;
     if (o.accuracy !== undefined && isFinite(+o.accuracy)) out.accuracy = Math.max(0, Math.min(1, +o.accuracy));
     return out;
   }
@@ -107,25 +108,26 @@
     var raw = window.ArcadeSave.read(KEY, null);
     if (raw && typeof raw === 'object') {
       save.level = raw.level === 2 ? 2 : 1;
-      save.levelPicked = !!raw.levelPicked;
+      save.levelPicked = raw.levelPicked === true;   /* 문자열 'yes' 같은 값은 선택으로 치지 않는다 */
       if (raw.stageLv && typeof raw.stageLv === 'object' && !Array.isArray(raw.stageLv)) {
         /* v2 — 단계별 진행·기록 */
         ['1', '2'].forEach(function (k) {
           save.stageLv[k] = Math.max(0, Math.min(STAGE_MAX, parseInt(raw.stageLv[k], 10) || 0));
-          save.clearedLv[k] = !!(raw.clearedLv && raw.clearedLv[k]);
+          save.clearedLv[k] = !!(raw.clearedLv && raw.clearedLv[k] === true);   /* == true만 인정 — 'yes' 같은 값이 완주로 읽히지 않게 */
           save.bestLv[k] = cleanSlot(raw.bestLv && raw.bestLv[k]);
         });
       } else {
         /* v1 이전 — 평면 stage·cleared·best를 골라 둔 단계 자리로 옮긴다 */
         var k0 = (save.levelPicked && save.level === 2) ? '2' : '1';
         save.stageLv[k0] = Math.max(0, Math.min(STAGE_MAX, parseInt(raw.stage, 10) || 0));
-        save.clearedLv[k0] = !!raw.cleared;
+        save.clearedLv[k0] = raw.cleared === true;
         save.bestLv[k0] = cleanSlot(raw.best);
       }
       save.timeattack = cleanSlot(raw.timeattack);
       save.endless = cleanSlot(raw.endless);
       save.misses = cleanMisses(raw.misses);
-      save.updatedAt = typeof raw.updatedAt === 'string' ? raw.updatedAt.slice(0, 40) : '';
+      /* ISO 날짜만 보관 — 숫자·태그가 섞인 손상 문자열은 버린다 */
+      save.updatedAt = (typeof raw.updatedAt === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(raw.updatedAt)) ? raw.updatedAt.slice(0, 40) : '';
     }
     /* 저장값이 비어 있거나 요약이 어긋나 있어도 최상위 stage·cleared·best는 항상 맞춰 둔다(허브 호환) */
     syncSaveSummary();
@@ -292,6 +294,8 @@
       }
       startStage(idx);
     } else {
+      /* 타임어택·무한 '처음부터 다시' — 버린 판에서 틀린 오개념은 기록실에 남긴다 */
+      flushMisses();
       newRun(mode, 0);
     }
     toast(mode === 'campaign' ? '이 스테이지를 처음부터 시작해요' : '처음부터 다시 시작해요');
@@ -478,7 +482,9 @@
     var m = /중심각[^0-9]{0,8}(\d+)\s*°/.exec(q.q) || /(\d+)\s*°/.exec(q.q);
     if (m) {
       var v = parseInt(m[1], 10);
-      if (v >= 40 && v <= 320) return v;
+      /* 36°처럼 40° 미만의 문제 각도도 그대로 쓴다 — 전에는 36° 문항에서 탑이 90°로 열려
+         문제·그림(36°)과 탐조등 각도가 어긋났다 */
+      if (v >= 20 && v <= 340) return v;
     }
     return 90;
   }
@@ -628,8 +634,10 @@
       if (nv >= 3) state.n = Math.min(12, nv);
     }
     if (isSector) {
-      var dm = /중심각[^0-9]{0,8}(\d+)\s*°/.exec(qtxt) || /(\d+)\s*°/.exec(qtxt);
-      if (dm) { var dv = parseInt(dm[1], 10); if (dv >= 30 && dv <= 330) state.deg = dv; }
+      /* 시작 중심각은 감시탑이 실제로 열 각도(degreeFromQuest)와 같게 — 문제에 다른 각도
+         (예: '육각형의 한 내각 120°')가 있어도 '중심각'을 묻지 않으면 그림만 120°로 어긋났고,
+         미션 안내 '그 각도로 열립니다'와 탐조등 각도가 서로 달랐다 */
+      state.deg = degreeFromQuest(m.quest);
     }
     var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('width', '96'); svg.setAttribute('height', '96');
@@ -2315,6 +2323,7 @@
       txt = '<span class="pl">무한 확장</span><span class="pm">슬라임을 막으며 쉘터를 키우세요</span>';
     }
     el.prompt.innerHTML = txt;
+    lastPrompt = '';   /* 화면 전환·다시 시작 뒤 첫 프레임에 살아 있는 진행 문구로 반드시 덮어쓰게 */
   }
 
   var lastPrompt = '';
@@ -2452,15 +2461,22 @@
     return cb.score ? cb : null;
   }
 
-  /* 오개념 집계 — 스테이지 클리어·최종 리포트에서 한 번만 반영되게 */
+  /* 오개념 집계 — 아직 세이브에 저장하지 않은 몫(run.missMark 기준)만 더한다.
+     스테이지 클리어·최종 리포트 때만 저장하면, 판 도중 일시정지→나가기나
+     타임어택·무한의 '처음부터 다시'로 판을 버릴 때 그때까지 틀린 오개념이 통째로 사라졌다.
+     나갈 때·다시 시작할 때도 불러 주고, 바뀐 것이 있을 때만 저장한다(이중 집계 없음). */
   function flushMisses() {
-    if (!run) return;
+    if (!run) return false;
     run.missMark = run.missMark || {};
-    Object.keys(run.misses).forEach(function (k) {
+    var changed = false;
+    Object.keys(run.misses || {}).forEach(function (k) {
+      if (!Object.prototype.hasOwnProperty.call(D.codes, k)) return;
       var d = run.misses[k] - (run.missMark[k] || 0);
-      if (d > 0) save.misses[k] = (save.misses[k] || 0) + d;
+      if (d > 0) { save.misses[k] = (save.misses[k] || 0) + d; changed = true; }
       run.missMark[k] = run.misses[k];
     });
+    if (changed) writeSave();
+    return changed;
   }
 
   /* 모드별 최고 기록을 각자의 칸에만 기록 — 타임어택 점수가 캠페인 최고를 덮지 않게 */
@@ -2496,6 +2512,9 @@
     var clearedLabel = run.cleared ? '⑤ 최종 방어까지'
       : (run.mode !== 'campaign' ? (run.mode === 'timeattack' ? '⏱ 60초 타임어택' : '∞ 무한 확장')
         : (lastRow ? lastRow.badge + ' ' + lastRow.name + '까지' : '기록 없음'));
+    /* 5스테이지 완주 전 캠페인 리포트는 '수업 중간 리포트' — 클리어 화면의 '수업 리포트'로
+       연 중간 리포트까지 '수업 마무리 리포트'라고 적어 완주한 것처럼 보였다 */
+    var midReport = (run.mode === 'campaign' && !run.cleared);
     var teacher;
     if (!run.attempts) {
       teacher = '이번 판에는 미션을 풀지 않았어요. 빈 터에 서서 <b>방을 지어</b> 개념을 확인해 보세요.';
@@ -2507,10 +2526,12 @@
          글자 그대로 보인다(c37b9b5 rich 정제 회귀). */
       teacher = '오늘은 <b>' + misses[0].label + '</b> 하나만 다시 짚어 주세요. ' + (first ? first.note : '');
     } else {
-      teacher = '모든 미션을 한 번에 맞혔어요. <b>정다각형의 한 내각</b>을 학생에게 설명해 보게 하면 좋습니다.';
+      teacher = midReport
+        ? '지금까지 모든 미션을 한 번에 맞혔어요. 다음 스테이지에서도 <b>개념을 확인</b>하며 방을 이어 지어 보세요.'
+        : '모든 미션을 한 번에 맞혔어요. <b>정다각형의 한 내각</b>을 학생에게 설명해 보게 하면 좋습니다.';
     }
     window.ArcadeReport.mount(el.report_mount, {
-      title: run.mode === 'campaign' ? '수업 마무리 리포트' : (run.mode === 'timeattack' ? '60초 타임어택 리포트' : '무한 확장 리포트'),
+      title: run.mode === 'campaign' ? (midReport ? '수업 중간 리포트' : '수업 마무리 리포트') : (run.mode === 'timeattack' ? '60초 타임어택 리포트' : '무한 확장 리포트'),
       unitLabel: '6단원 · 평면도형의 성질',
       modeLabel: run.mode === 'campaign' ? ('쉘터 건설 모드 · ' + levelInfo().name + '(' + levelInfo().tag + ')') : (run.mode === 'timeattack' ? '타임어택 · ' + levelInfo().name : '무한 확장 · ' + levelInfo().name),
       grade: grade,
@@ -2862,6 +2883,8 @@
   }
 
   function exitToTitle() {
+    /* 일시정지→나가기·인트로→나가기로 판을 버려도 그때까지 틀린 오개념은 기록실에 남긴다 */
+    if (run) flushMisses();
     setPaused(false);
     S = null;
     pendingNext = false;

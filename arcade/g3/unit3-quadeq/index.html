@@ -47,7 +47,7 @@
         <div class="t-modes">
           <button class="mode-card" id="btn-timeattack" type="button"><b>⏱ 60초 타임어택</b><span>60초 동안 게이트가 쏟아짐 · 점수 등급</span></button>
           <button class="mode-card" id="btn-endless" type="button"><b>∞ 무한 러너</b><span>도로 4칸(1단계)·3칸(2단계) · 점점 빨라짐</span></button>
-          <button class="mode-card" id="btn-challenge" type="button"><b>★ 챌린지</b><span>실수 1회면 도로 정지</span></button>
+          <button class="mode-card" id="btn-challenge" type="button"><b>★ 챌린지</b><span>실수 1회면 도로 정지 · 15문항 돌파</span></button>
           <button class="mode-card" id="btn-records" type="button"><b>🏆 기록실</b><span>모드별 최고 기록 · 오개념</span></button>
         </div>
         <p class="t-best" id="title-best">아직 기록이 없어요</p>
@@ -247,7 +247,7 @@
       <div class="help-row"><span>문 개수 고르기(신호등)</span><kbd>문 카드 탭 · 0 1 2</kbd></div>
       <div class="help-row"><span>근의 공식 레버</span><kbd>레버 탭 · F</kbd></div>
       <div class="help-row"><span>일시정지 / 소리</span><kbd>Esc · M</kbd></div>
-      <p class="help-note">게이트의 식에 러너의 값을 <b>대입해 0이 되는지</b> 확인하세요. 해가 되는 값만 문을 열 수 있고, <b>문 개수만큼</b> 열어야 확정됩니다. 게이트 위 신호등은 <b>판별식 b²−4ac</b>의 색 — 초록은 서로 다른 두 해, 노랑은 중근 하나, 빨강은 실수 해가 없어 문이 닫힙니다.<br><b>1단계(쉬움)</b>은 개념 확인 15문항·제한 시간 1.5배·도로 한 칸 더·보스 3문항, <b>2단계(도전)</b>은 기존 16문항 그대로예요. 단계는 타이틀 화면에서 바꿉니다.</p>
+      <p class="help-note">게이트의 식에 러너의 값을 <b>대입해 0이 되는지</b> 확인하세요. 해가 되는 값만 문을 열 수 있고, <b>문 개수만큼</b> 열어야 확정됩니다. 게이트 위 신호등은 <b>판별식 b²−4ac</b>의 색 — 초록은 서로 다른 두 해, 노랑은 중근 하나, 빨강은 실수 해가 없어 문이 닫힙니다.<br><b>1단계(쉬움)</b>은 개념 확인 15문항·제한 시간 1.5배·도로 한 칸 더·보스 3문항, <b>2단계(도전)</b>은 기존 16문항 그대로예요. 단계는 타이틀 화면에서 바꿉니다.<br><b>60초 타임어택</b>은 60초 동안, <b>무한 러너</b>는 도로가 멈출 때까지(1단계 4칸·2단계 3칸), <b>챌린지</b>는 도로 1칸으로 실수 1회 또는 15문항을 돌파할 때까지 이어집니다.</p>
     </div>
     <button class="btn lime" id="btn-help-close" type="button">알겠어요</button>
   </div>
@@ -261,6 +261,6 @@
 <script src="./js/data.js?v=10"></script>
 <script src="./js/art.js?v=16"></script>
 <script src="./js/audio.js?v=4"></script>
-<script src="./js/engine.js?v=22"></script>
+<script src="./js/engine.js?v=23"></script>
 </body>
 </html>

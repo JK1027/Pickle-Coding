@@ -5181,6 +5181,11 @@
     /* 단계 표시 · 콤보 · 팝업 */
     var i, o;
     drawChain(c);
+    /* [R5] 첫 플레이 코칭 알약(아래쪽)이 보이면 아래 레인 배너의 바닥 한계를 그 위로 잡는다 —
+       1280×720(H=510)처럼 낮은 가로 캔버스에서 '칼날 각성' 배너의 보조 문구가 코칭 알약 밑에 겹혔다 */
+    var coach = coachLines();
+    var coachChh = clamp(W * 0.042, 18, 26);
+    var coachTopY = coach ? (H * 0.62 - coachChh * 0.95) : H + 10;
     /* 배너 그리기 — 레인 고정(피버 위 · 주 배너 중앙 · 칼날/다중 아래)이라
        새 배너가 떠도 기존 배너가 자리·크기를 바꾸지 않는다. 예전 순위 정렬은
        배너가 추가·만료될 때마다 나머지를 순간이동시켜 뭉개져 보였다.
@@ -5265,7 +5270,7 @@
        보스 구간 사슬 패널(최하단) 위를 침범하지 않게 축소·클램프한다 */
     var topLimit = (!S.boss && S.chainFx)
       ? 16 + feedShift() + chainPillH(S.chainFx) : 10;   /* [R4-A] 패널 높이 단일 출처 */
-    var botLimit = S.boss ? H - chainPillH(S.chainFx || true) - 18 : H - 10;
+    var botLimit = S.boss ? H - chainPillH(S.chainFx || true) - 18 : Math.min(H - 10, coachTopY);
     for (mi = 0; mi < mets.length; mi++) {
       var mt = mets[mi];
       o = mt.o;
@@ -5376,7 +5381,6 @@
       c.restore();
     }
     /* [B4] 첫 플레이 코칭 — 단계별 두 줄을 알약 배경 위에. 좁은 화면에서는 글자를 줄여 맞춘다 */
-    var coach = coachLines();
     if (coach) {
       c.save();
       c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -5395,7 +5399,7 @@
       var cfs = drawOverlay._coachFs;
       c.font = '800 ' + cfs + 'px ' + FONT;
       var cw = drawOverlay._coachW;
-      var cy = H * 0.62, chh = clamp(W * 0.042, 18, 26);
+      var cy = H * 0.62, chh = coachChh;
       c.globalAlpha = 0.88;
       c.fillStyle = 'rgba(7,24,44,.72)';
       rr(c, W / 2 - cw / 2, cy - chh * 0.95, cw, chh * 2.15, 14); c.fill();

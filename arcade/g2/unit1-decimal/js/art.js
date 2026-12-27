@@ -518,7 +518,9 @@
     var pad = 24;
     var key = 'cd|' + rk(w) + 'x' + rk(h) + '|' + state + '|' + dpr;
     var e = cachedLayer('card', key, -pad, -pad, w + pad * 2, h + pad * 2, dpr, function (cx) {
-      cx.translate(pad, pad);
+      /* cachedLayer가 이미 (-rx,-ry)=(pad,pad)만큼 옮겨 두었다 — 여기서 pad를 한 번 더
+         옮기면 카드 판만 오른쪽·아래로 24px 밀려 잘리고, 분수 글자(진짜 카드 중심)는
+         왼쪽 위로 치우쳐 분자 '1'이 카드 위 테두리에 걸렸다 */
       drawCardBg(cx, w, h, state);
     });
     ctx.drawImage(e.canvas, -pad, -pad, w + pad * 2, h + pad * 2);

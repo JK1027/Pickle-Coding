@@ -86,7 +86,7 @@
     if (n <= 1) return n;
     return n <= 100 ? n / 100 : 1;
   }
-  function toGrade(v) { return (typeof v === 'string' && /^(S\+?|A|B|C)$/.test(v)) ? v : ''; }
+  function toGrade(v) { return (typeof v === 'string' && /^[SABC]$/.test(v)) ? v : ''; }
   function cleanBest(o) {
     if (!isPlain(o)) return {};
     var sc = toNum(o.score);
@@ -119,6 +119,9 @@
     var out = {};
     if (!isPlain(o)) return out;
     Object.keys(o).forEach(function (k) {
+      /* 아는 오개념 코드만 남긴다 — 손상된 'constructor'·'__proto__' 열쇠가 기록실에서
+         빈 이름의 오개념 줄로 보이거나 프로토타입을 건드리지 않게 */
+      if (!Object.prototype.hasOwnProperty.call(D.codes, k)) return;
       var n = toNum(o[k]);
       if (n) out[k] = Math.min(n, 9999);
     });
@@ -141,11 +144,11 @@
       var rawClearedBy = isPlain(raw.clearedBy) ? raw.clearedBy : null;
       var stageBy = cleanStageBy(rawStageBy);
       var clearedBy = {};
-      if (rawClearedBy) ['1', '2'].forEach(function (k) { if (rawClearedBy[k]) clearedBy[k] = true; });
+      if (rawClearedBy) ['1', '2'].forEach(function (k) { if (rawClearedBy[k] === true) clearedBy[k] = true; });
       /* 옛 저장(단계 구분 없음)은 그 단계의 진행으로 옮긴다 */
       var rawStage = Math.max(0, Math.min(D.stages.length, parseInt(raw.stage, 10) || 0));
       if (!rawStageBy && rawStage > 0) stageBy[lvRaw] = rawStage;
-      if (!rawClearedBy && raw.cleared) clearedBy[lvRaw] = true;
+      if (!rawClearedBy && raw.cleared === true) clearedBy[lvRaw] = true;
       /* 완주 기록(clearedBy)이 있는 단계는 진행도도 5/5로 맞춰 둔다 — 옛 저장의 요약값이
          서로 어긋나 '진행 4/5 (완주)'처럼 보이던 것을 막는다 */
       ['1', '2'].forEach(function (k) { if (clearedBy[k] && (stageBy[k] || 0) < D.stages.length) stageBy[k] = D.stages.length; });
@@ -163,9 +166,9 @@
       save = {
         version: SAVE_VERSION,
         level: lvRaw,
-        levelPicked: !!raw.levelPicked,
+        levelPicked: raw.levelPicked === true,   /* 문자열 'yes' 같은 값은 선택으로 치지 않는다 */
         stage: rawStage,
-        cleared: !!raw.cleared,
+        cleared: raw.cleared === true,
         stageBy: stageBy,
         clearedBy: clearedBy,
         plays: toNum(raw.plays),
@@ -343,7 +346,7 @@
   function newRun(m, stageIdx) {
     mode = m;
     run = {
-      mode: m, startAt: now(), pauseMs: 0, pauseStart: 0, stages: [], misses: {},
+      mode: m, startAt: now(), pauseMs: 0, pauseStart: 0, stages: [], misses: {}, missMark: {},
       attempts: 0, correct: 0, firstTry: 0, total: 0, cleared: false, carry: 0, carryCombo: 0, maxCombo: 0
     };
     save.plays = (save.plays || 0) + 1;
@@ -400,6 +403,9 @@
     if (mode !== 'campaign') S.rounds = [];
     layout();
     clearFeed();
+    /* 새 스테이지·새 판은 피버 0부터 — 다시 시작하면 새 S의 feverT가 0이라 지난 판의
+       body.fever 테두리가 지워지지 않고 금빛 액자가 계속 덮여 있었다 */
+    document.body.classList.remove('fever');
     show('play');
     syncHud(); syncSide(); syncChips();
     if (mode === 'campaign') startRound(0);
@@ -1434,8 +1440,9 @@
 
   function chipAct(act) {
     /* 일시정지·판 종료 중에는 칩이 눌려도 아무 일도 하지 않는다(포커스가 빠져나가 Space·Enter로
-       눌려도 멈춘 판의 답이 제출되지 않게) */
-    if (!S || S.paused || S.phase !== 'run') return;
+       눌려도 멈춘 판의 답이 제출되지 않게). 문제 준비 유예(readyT) 동안도 캔버스·키보드처럼
+       입력을 받지 않는다 — 전에는 칩만 유예를 건너뛰어 시작 0.5초 안에 눌러도 정답 처리됐다 */
+    if (!S || S.paused || S.phase !== 'run' || (S.readyT || 0) > 0) return;
     SFX.unlock();
     if (act === 'scan') return startScanAuto();
     if (act === 'finite') return answerClassify(0);
@@ -1551,8 +1558,27 @@
       save.bestLv[lvKey()] = { score: score, grade: grade, accuracy: acc };
       run.newRecord = true;               /* 동점은 신기록이 아니다 */
     }
-    Object.keys(run.misses).forEach(function (k) { save.misses[k] = (save.misses[k] || 0) + run.misses[k]; });
+    flushMisses();
     writeSave();
+  }
+
+  /* 오개념 집계 — 아직 세이브에 저장하지 않은 몫(run.missMark 기준)만 더한다.
+     스테이지 클리어·최종 리포트 때만 저장하면, 판 도중 일시정지→나가기나
+     타임어택·무한·챌린지의 '처음부터 다시'로 판을 버릴 때 그때까지 틀린 오개념이
+     통째로 사라졌다. 나갈 때·다시 시작할 때도 불러 주고, 바뀐 것이 있을 때만 저장한다
+     (이중 집계 없음 — 같은 오답 뒤 두 번 나가도 그대로 유지). */
+  function flushMisses() {
+    if (!run) return false;
+    run.missMark = run.missMark || {};
+    var changed = false;
+    Object.keys(run.misses || {}).forEach(function (k) {
+      if (!Object.prototype.hasOwnProperty.call(D.codes, k)) return;
+      var d = run.misses[k] - (run.missMark[k] || 0);
+      if (d > 0) { save.misses[k] = (save.misses[k] || 0) + d; changed = true; }
+      run.missMark[k] = run.misses[k];
+    });
+    if (changed) writeSave();
+    return changed;
   }
 
   /* ------------------------------------------------------------------ 리포트 */
@@ -1568,6 +1594,9 @@
     var clearedLabel = run.cleared ? '⑤ 최종 검수까지'
       : (run.mode !== 'campaign' ? (run.mode === 'timeattack' ? '⏱ 60초 타임어택' : (run.mode === 'endless' ? '∞ 무한 검수' : '★ 챌린지'))
         : (lastRow ? lastRow.badge + ' ' + lastRow.name + '까지' : '기록 없음'));
+    /* 5스테이지 완주 전 캠페인 리포트(클리어 화면의 '수업 리포트')는 '수업 중간 리포트' —
+       전에는 ①만 깨고 열어도 '수업 마무리 리포트'라고 적혀 완주한 것처럼 보였다 */
+    var midReport = (run.mode === 'campaign' && !run.cleared);
     /* 지도교사 한 줄은 미리 esc하지 않는다 — 공용 리포트 모듈(ArcadeReport의 rich 정제)이
        본문 전체를 한 번 이스케이프한 뒤 <b>·<em>·<small>만 되살린다. 여기서 esc까지 하면
        오개념 노트의 따옴표가 &quot; → &amp;quot;로 두 번 이스케이프돼 글자 그대로 보인다
@@ -1584,10 +1613,12 @@
     } else if (misses.length) {
       teacher = '판정은 맞았지만 <b>시간에 쫓겼어요</b>. 카드를 스캔하는 손을 먼저 익히게 해 주세요.';
     } else {
-      teacher = '모든 카드를 한 번에 통과했어요. <b>2와 5만 남으면 유한</b>이라는 기준을 학생이 직접 설명하게 해 보세요.';
+      teacher = midReport
+        ? '지금까지 모든 카드를 한 번에 통과했어요. 다음 스테이지에서도 <b>2와 5만 남으면 유한</b>이라는 기준을 확인해 보게 하세요.'
+        : '모든 카드를 한 번에 통과했어요. <b>2와 5만 남으면 유한</b>이라는 기준을 학생이 직접 설명하게 해 보세요.';
     }
     window.ArcadeReport.mount(el.report_mount, {
-      title: run.mode === 'campaign' ? '수업 마무리 리포트'
+      title: run.mode === 'campaign' ? (midReport ? '수업 중간 리포트' : '수업 마무리 리포트')
         : (run.mode === 'timeattack' ? '60초 타임어택 리포트' : (run.mode === 'endless' ? '무한 검수 리포트' : '챌린지 리포트')),
       unitLabel: D.unitLabel,
       modeLabel: (run.mode === 'campaign' ? '수업 모드' : (run.mode === 'timeattack' ? '타임어택' : (run.mode === 'endless' ? '무한 검수' : '챌린지')))
@@ -1685,11 +1716,15 @@
     var cbT = curBest();
     if (cbT && cbT.score) parts.push(levelInfo().name + ' 최고 <b>' + cbT.score + '점</b> · ' + esc(cbT.grade || '-') + '등급');
     var cst = savedStageFor(level);
-    if (cst > 0) parts.push('진행 <b>' + cst + '/' + D.stages.length + '</b>' + (savedClearedFor(level) ? ' (완주)' : ''));
+    var lvCleared = savedClearedFor(level);
+    if (cst > 0) parts.push('진행 <b>' + cst + '/' + D.stages.length + '</b>' + (lvCleared ? ' (완주)' : ''));
     if (save.ta && save.ta.score) parts.push('타임어택 <b>' + save.ta.score + '점</b>');
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + save.challenge.solved + '문항</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 카드를 검수해 보세요.';
-    el.btn_continue.style.display = cst > 0 ? '' : 'none';
+    /* 완주한 단계에는 '이어하기'를 띄우지 않는다 — 예전에는 5/5 (완주)에서도 이어하기가 보여
+       눌렀을 때 1/5 인트로가 열렸다. 완주 뒤 큰 버튼은 '처음부터 다시 도전'으로 바꾼다 */
+    el.btn_continue.style.display = (cst > 0 && cst < D.stages.length && !lvCleared) ? '' : 'none';
+    if (el.btn_start) el.btn_start.innerHTML = (lvCleared ? '처음부터 다시 도전' : '검수 시작') + ' <span class="k">Enter</span>';
     sizeTitle();
   }
 
@@ -1778,6 +1813,8 @@
       '<div><span>콤보</span><b>' + S.combo + '</b></div>' +
       '<div><span>라인</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.btn_pause_sound.textContent = SFX.enabled() ? '소리 끄기' : '소리 켜기';
+    /* 타임어택·무한·챌린지는 스테이지가 아니라 판 전체를 새로 시작한다 */
+    if (el.btn_pause_restart) el.btn_pause_restart.textContent = (mode === 'campaign') ? '이 스테이지 다시' : '처음부터 다시';
     /* 키보드 사용자가 일시정지 창 안에서 바로 조작하게 '계속하기'로 포커스를 옮긴다 */
     try { if (el.btn_resume) el.btn_resume.focus(); } catch (e) {}
     SFX.play('pause');
@@ -1867,6 +1904,9 @@
 
   function restartStage() {
     if (!S) return;
+    /* 타임어택·무한·챌린지 '처음부터 다시' — 버린 판에서 틀린 오개념은 기록실에 남긴다.
+       캠페인 '이 스테이지 다시'는 아래에서 이번 스테이지 몫을 되돌려 저장하지 않는다. */
+    if (mode !== 'campaign') flushMisses();
     /* 버린 판의 집계·오개념을 되돌린다 */
     var st = S.stageStats;
     if (run) {
@@ -1878,6 +1918,10 @@
         run.misses[k] = (run.misses[k] || 0) - st.misses[k];
         if (run.misses[k] <= 0) delete run.misses[k];
       });
+      /* 비캠페인은 flushMisses로 이미 저장한 몫을 되돌린 판에서 뺐으므로 기준도 비운다 —
+         다음 오답이 이중·누락 없이 집계되게. 캠페인은 앞 스테이지의 오개념(run.misses)을
+         아직 저장하지 않았으므로 기준(missMark)을 건드리지 않는다 */
+      if (mode !== 'campaign') run.missMark = JSON.parse(JSON.stringify(run.misses || {}));
     }
     var idx = S.stageIdx;
     var carry = S.scoreBase;
@@ -1902,6 +1946,8 @@
   }
 
   function exitToTitle() {
+    /* 일시정지→나가기로 판을 버려도 그때까지 틀린 오개념은 기록실에 남긴다 */
+    if (run) flushMisses();
     closePause();
     S = null; B = null;
     el.feed.className = 'feed';
@@ -1933,6 +1979,7 @@
 
   function pointerDown(e) {
     if (screen !== 'play' || !S || S.paused || S.phase !== 'run' || S.sub.phase !== 'run') return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;   /* 우클릭·중클릭 무시 */
     SFX.unlock();
     var p = canvasPoint(e);
     var h = hitAt(p.x, p.y);
@@ -2023,6 +2070,8 @@
     wrap.addEventListener('pointerup', pointerUp);
     wrap.addEventListener('pointercancel', function () { cancelPress(); });
     wrap.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') S && (S.hl = -1); });
+    /* 길게 눌러 스캔할 때 브라우저 메뉴·선택이 끼어들지 않게 */
+    wrap.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     /* 포인터 캡처가 안 되는 환경에서 캔버스 밖에서 손을 떼거나 취소된 경우 —
        판정하지 않고 누름·끌기만 거둔다(취소만 수행) */
     function outsideCancel(e) {

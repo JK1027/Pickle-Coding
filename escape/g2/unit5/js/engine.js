@@ -635,7 +635,7 @@
         fab.setAttribute("aria-label", room.fabLabel || "자물쇠 열기");
       } else {
         $("puzzleFabText").textContent = `단서 ${g.total - g.missing.length}/${g.total}`;
-        fab.setAttribute("aria-label", `방 안 단서 ${g.total}곳 중 ${g.total - g.missing.length}곳 확인 · 자물쇠를 열려면 남은 곳을 살펴보세요`);
+        fab.setAttribute("aria-label", `단서 ${g.total}곳 중 ${g.total - g.missing.length}곳 확인 · 자물쇠를 열려면 남은 곳을 살펴보세요`);
       }
     }
     fab.hidden = false;
@@ -1478,7 +1478,7 @@
         ? room.gate.nudge
         : [
             { who: "taeo", text: "잠깐. 이 자물쇠, 아직 열면 안 되겠어." },
-            { who: "sion", text: `확인하지 않은 단서가 ${gate.missing.length}개 남았어요. 방 안의 물건부터 보고 오세요.` },
+            { who: "sion", text: `확인하지 않은 단서가 ${gate.missing.length}개 남았어요. 주변의 물건부터 보고 오세요.` },
           ]);
       updateFab(room);
       return;
@@ -3439,7 +3439,7 @@
       sel = [i1, i2];
       opened = true;
       paintSel();
-      tip.textContent = "자가 놓였다. 기울기를 읽고, y축을 지나는 자리를 직접 읽어 식을 쓰세요.";
+      tip.textContent = "자가 놓였어요. 기울기를 읽고, y축을 지나는 자리를 직접 읽어 식을 쓰세요.";
       readout.innerHTML = `가로 <b>${Math.abs(dx)}</b> · 세로 <b>${Math.abs(dy)}</b> &nbsp;→&nbsp; 기울기 <b>${fmtFrac(a)}</b>`;
       icpt.setAttribute("transform", `translate(0, 0)`);
       icpt.classList.remove("off");

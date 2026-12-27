@@ -224,6 +224,12 @@
       }
     } else {
       focusable = m.querySelector("input:not([disabled]), button:not(.close-x):not([disabled])");
+      /* 손가락 기기에서 암호 시트를 열 때 첫 입력칸에 초점을 두면 가상 키보드가 저절로 올라와
+         안내문·입력칸을 가린다 — 키보드로 조작 중일 때만 입력칸, 아니면 시트 카드에만 초점 */
+      if (focusable && isTextEntry(focusable) && touchPrimary() && !kbMode) {
+        focusable = card;
+        if (focusable && !focusable.hasAttribute("tabindex")) focusable.setAttribute("tabindex", "-1");
+      }
     }
     /* 시트가 나타나는 transition(visibility .28s) 동안에는 focus()가 조용히 실패할 수 있어
        실제로 보이게 될 때까지 몇 번 다시 시도한다.
@@ -1599,6 +1605,11 @@
     const y = typeof b === "number" ? b : parseNum(b);
     if (x == null || y == null || !isFinite(x) || !isFinite(y)) return false;
     return Math.abs(x - y) < 1e-9;
+  }
+  /* 숫자 뒤 조사를 받침에 맞춰 고른다 — 0·1·3·6·7·8은 받침이 있고(을·은·이), 나머지는 없다(를·는·가) */
+  function numJosa(v, withB, withoutB) {
+    const n = Math.abs(Math.round(Number(v) || 0)) % 10;
+    return "013678".indexOf(String(n)) >= 0 ? withB : withoutB;
   }
   /* 비 — 4:9 · 4 : 9 · 4：9 · 4대9 를 모두 받는다 */
   function parseRatio(raw) {
@@ -3691,7 +3702,7 @@
         beam.classList.toggle("right-heavy", cc > sum);
         read.innerHTML = `<span class="pt-eq">${a}² + ${b}² = ${a * a} + ${b * b} = <b>${sum}</b></span>
           <span class="pt-eq">c² = ${c} × ${c} = <b>${cc}</b></span>
-          <span class="pt-state">${cc === sum ? "수평 · 두 넓이가 같다" : cc < sum ? "오른쪽이 가볍다 · c를 키워라" : "오른쪽이 무겁다 · c를 줄여라"}</span>`;
+          <span class="pt-state">${cc === sum ? "수평 · 두 넓이가 같아요" : cc < sum ? "오른쪽이 가벼워요 · c를 키우세요" : "오른쪽이 무거워요 · c를 줄이세요"}</span>`;
         if (document.activeElement !== cInput && cInput.value !== String(c)) cInput.value = String(c);
         memo.tiles = { c };
       }
@@ -3733,7 +3744,7 @@
           return;
         }
         if (c === a + b) {
-          fail({ who: "minjun", text: `${a}와 ${b}를 그대로 더했다. 저울은 길이가 아니라 넓이를 잰다. 각각 제곱해서 더해라.` });
+          fail({ who: "minjun", text: `${a}${numJosa(a, "과", "와")} ${b}${numJosa(b, "을", "를")} 그대로 더했다. 저울은 길이가 아니라 넓이를 잰다. 각각 제곱해서 더해라.` });
           return;
         }
         if (c * c < sum) {

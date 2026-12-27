@@ -1799,6 +1799,8 @@
     ST.round = null;
     ST.phase = 'idle';
     ST.ending = false;
+    /* 피버 상태로 나가기를 해도 다음 판 첫 주문에 FEVER 배지·노란 비네트가 남지 않게 */
+    resetFever();
     var st = progStage();
     var cb0 = curBest();
     /* 전 구간을 완주한 단계에서는 '이어하기'가 갈 곳이 없다 — 예전에는 stageLv=7을
@@ -1831,6 +1833,8 @@
   function startLesson(resume) {
     ST.mode = 'lesson';
     ST.ending = false;
+    ST.timer = null;   /* 피버·판정 대기 중 나갔다 새로 시작할 때 이전 예약 타이머가 다음 판에 끼어들지 않게 */
+    resetFever();
     ST.pauseMs = 0;
     ST.stats = { orders: 0, shipped: 0, firstTry: 0, attempts: 0, correct: 0, misses: {}, perStage: [], startedAt: now(), endedAt: 0 };
     ST.stageIdx = resume ? clamp(progStage() - 1, 0, STAGES.length - 1) : 0;
@@ -1859,6 +1863,10 @@
   function beginStage() {
     var st = STAGES[ST.stageIdx];
     ST.ending = false;
+    /* 일시정지 [이 스테이지 처음부터] — 판정 대기(nextOrder)·절단 대기(revealSlice) 중에
+       다시 시작하면 예약된 타이머가 새 스테이지의 1번 주문에 그대로 실행돼
+       주문을 건너뛰거나 엉뚱한 오답으로 판정했다. 다시 시작할 때 예약 타이머를 비운다. */
+    ST.timer = null;
     ST.rounds = st.rounds.slice();
     ST.roundIdx = 0; ST.gen = {};
     ST.stageStart = { score: ST.score, bestCombo: ST.bestCombo, stats: clone(ST.stats), shipped: ST.shipped };
@@ -1979,6 +1987,7 @@
     ST.mode = 'timeattack';
     ST.stageIdx = 0;
     ST.ending = false; resetFever();
+    ST.timer = null;   /* 일시정지 [이 모드 처음부터] 직전에 남은 예약 타이머가 새 판에 실행되지 않게 */
     ST.pauseMs = 0;
     ST.stats = { orders: 0, shipped: 0, firstTry: 0, attempts: 0, correct: 0, misses: {}, perStage: [], startedAt: now(), endedAt: 0 };
     ST.score = 0; ST.combo = 0; ST.bestCombo = 0; ST.lives = 0; ST.shipped = 0;
@@ -1997,6 +2006,7 @@
     ST.mode = 'endless';
     ST.stageIdx = 0;
     ST.ending = false; resetFever();
+    ST.timer = null;
     ST.pauseMs = 0;
     ST.stats = { orders: 0, shipped: 0, firstTry: 0, attempts: 0, correct: 0, misses: {}, perStage: [], startedAt: now(), endedAt: 0 };
     ST.score = 0; ST.combo = 0; ST.bestCombo = 0; ST.lives = 3; ST.shipped = 0;
@@ -2010,6 +2020,7 @@
     ST.mode = 'challenge';
     ST.stageIdx = STAGES.length - 1;
     ST.ending = false; resetFever();
+    ST.timer = null;
     ST.pauseMs = 0;
     ST.stats = { orders: 0, shipped: 0, firstTry: 0, attempts: 0, correct: 0, misses: {}, perStage: [], startedAt: now(), endedAt: 0 };
     ST.score = 0; ST.combo = 0; ST.bestCombo = 0; ST.lives = 1; ST.shipped = 0;
@@ -2276,7 +2287,7 @@
     },
     slice: {
       tag: '✂️ 단면 슬라이스',
-      desc: '완성된 입체를 <b>쓸어 베거나</b> 칼날 방향을 고른 뒤 [베기]를 누릅니다.',
+      desc: '완성된 입체를 <b>쓸어 베거나</b> 칼날 방향을 고른 뒤 [이 방향으로 베기]를 누릅니다.',
       tip: '칼날이 축과 이루는 각도를 먼저 정하고, 단면 모양을 예측해 보세요.'
     },
     pour: {
@@ -2651,7 +2662,7 @@
       onSuccess({ ok: shownCups + '컵 정확' });
     } else {
       var over = lvl > targetFrac + tol || lvl > 1.004;
-      if (over) spill(); else A.wrong();
+      if (over) spill();   /* A.wrong()은 onWrong이 한 번만 낸다 */
       onWrong({
         title: (over ? '넘쳤어요' : '아직 덜 찼어요') + ' — ' + shownCups + '컵',
         note: over ? (r.over || '넘쳤어요!') : (r.under || '조금 더 부어야 해요.'),
@@ -2680,7 +2691,6 @@
       else if (r.solid === 'prism') msg = '삼각기둥은 삼각형 2장(밑면) + 직사각형 3장(옆면)입니다.';
       else if (r.solid === 'tetra') msg = '정사면체는 정삼각형 <b>4장</b>입니다.';
       else msg = '조각의 모양과 개수를 다시 세어 보세요.';
-      A.wrong();
       onWrong({
         title: '전개도가 맞지 않아요',
         note: msg,
@@ -2721,7 +2731,6 @@
     if (pick === r.area.answer) {
       onSuccess({ ok: r.area.answer + 'π' });
     } else {
-      A.wrong();
       var msg = r.miss === 'radius-diameter'
         ? (r.diameter ? '지름 ' + r.diameter + '의 반지름은 <b>' + (r.diameter / 2) + '</b>. πr²에는 반지름을 넣어요.' : '반지름을 다시 확인하세요.')
         : '밑면의 개수를 다시 세어 보고, 밑면 + 옆면을 더해 보세요.';
@@ -2890,11 +2899,13 @@
           : '아직 개인 최고 기록이 없어요') + '</div>' +
       '</div>';
   }
-  function mountCertOf(grade, isNew, tag, bestScore) {
+  function mountCertOf(grade, isNew, tag, bestScore, accOverride) {
     mountCert({
       tag: tag, grade: grade, score: ST.score,
       combo: Math.max(0, ST.bestCombo || 0), correct: ST.stats.correct || 0,
-      acc: ST.stats.attempts ? (ST.stats.correct || 0) / ST.stats.attempts : 0,
+      /* 타임어택·무한은 판이 끝나는 순간 판정 전인 시도 1건을 분모에서 뺀 정확도를 넘겨준다 —
+         예전에는 리포트는 100%(1/1)인데 바로 아래 인증서는 50%(1/2)로 어긋났다 */
+      acc: accOverride != null ? accOverride : (ST.stats.attempts ? (ST.stats.correct || 0) / ST.stats.attempts : 0),
       best: bestScore == null ? (ST.score || 0) : bestScore, isNew: !!isNew
     });
   }
@@ -2974,7 +2985,7 @@
       title: '무한 벨트 결과'
     };
     global.ArcadeReport.mount($('report-mount'), data);
-    mountCertOf(data.grade, isNew, '무한 벨트', best.endless || 0);
+    mountCertOf(data.grade, isNew, '무한 벨트', best.endless || 0, data.accuracy);
     ST.lastReport = 'endless';
     $('btn-teacher').style.display = '';
     $('report-best').textContent = (best.endless || 0) > 0 ? ('무한 벨트 최고 ' + best.endless + '점') : '무한 벨트 아직 기록이 없어요';
@@ -3038,7 +3049,7 @@
       unitLabel: '7단원 · 입체도형의 성질',
       title: '60초 러시 리포트'
     });
-    mountCertOf(grade, isNew, '60초 러시', best.ta || 0);
+    mountCertOf(grade, isNew, '60초 러시', best.ta || 0, acc);
     $('btn-teacher').style.display = '';
     $('report-best').textContent = (best.ta || 0) > 0 ? ('60초 러시 최고 ' + best.ta.toLocaleString() + '점') : '60초 러시 아직 기록이 없어요';
     $('record-ribbon').classList.toggle('on', isNew);
@@ -3343,6 +3354,12 @@
   function bindCanvas() {
     var cv = $('cv');
     var drag = null;
+
+    /* 우클릭·모바일 길게 누르기 메뉴가 드래그(문지르기·쓸어 베기)와 꾹 붓기를 끊지 않게 */
+    var wrapEl = $('wrap');
+    if (wrapEl) wrapEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    var ctlEl = $('controls');
+    if (ctlEl) ctlEl.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
     function releaseCap(pid) {
       try { if (pid !== undefined && cv.hasPointerCapture && cv.hasPointerCapture(pid)) cv.releasePointerCapture(pid); } catch (err) { }

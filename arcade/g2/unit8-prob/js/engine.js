@@ -78,18 +78,24 @@
      기록실이 save.updatedAt.slice 크래시로 아예 열리지 않게 여기서 모양을 다진다. */
   function isPlain(v) { return v !== null && typeof v === 'object' && !Array.isArray(v); }
   function safeKey(k) { return k !== '__proto__' && k !== 'constructor' && k !== 'prototype'; }
-  /* 숫자로 읽히는 값(숫자·숫자 문자열)만 남긴다 — true/배열/객체는 Number()가 1이 되기 쉬워 버린다 */
-  function numOr0(v) {
-    if (v === null || v === undefined || typeof v === 'boolean' || typeof v === 'object') return 0;
-    var n = Number(v); return isFinite(n) && n > 0 ? n : 0;
+  var SCORE_CAP = 9999999, COUNT_CAP = 99999;
+  /* 손상 저장값 정제 — 숫자로 읽히는 값(숫자·숫자 문자열)만 양의 정수로 클램프한다.
+     true/배열/객체는 Number()가 1이 되기 쉬워 버리고, 거대 수(1e15)·소수·음수는 상한·0으로 다진다 자정 R5. */
+  function numOr0(v, cap) {
+    if (typeof v !== 'number' && typeof v !== 'string') return 0;
+    var n = Number(v);
+    if (!isFinite(n) || n <= 0) return 0;
+    return cap === undefined ? n : Math.min(cap, n);
   }
-  /* 등급은 실제로 나오는 네 글자만 — 손상 저장값의 긴 HTML·문자가 '등급' 자리에 그대로 찍히던 것 방지 */
+  /* 등급은 실제로 나오는 네 글자만 — 손상 저장값의 긴 HTML·문자가 '등급' 자리에 그대로 찍히는 것 방지 */
   function cleanGrade(g) { return (g === 'S' || g === 'A' || g === 'B' || g === 'C') ? g : ''; }
   function cleanStat(v, nums) {
     if (!isPlain(v)) return {};
     var o = {};
     Object.keys(v).forEach(function (k) { if (safeKey(k)) o[k] = v[k]; });
-    (nums || []).forEach(function (k) { if (o[k] !== undefined) o[k] = numOr0(o[k]); });
+    (nums || []).forEach(function (k) {
+      if (v[k] !== undefined) o[k] = Math.floor(numOr0(v[k], k === 'score' ? SCORE_CAP : COUNT_CAP));
+    });
     if (o.grade !== undefined) { var g0 = cleanGrade(o.grade); if (g0) o.grade = g0; else delete o.grade; }
     if (o.accuracy !== undefined) o.accuracy = Math.min(1, numOr0(o.accuracy));
     return o;
@@ -103,8 +109,10 @@
     if (!isPlain(v)) return {};
     var o = {};
     Object.keys(v).forEach(function (k) {
+      /* 아는 오개념 코드(D.CODES의 자기 열쇠)만 — 낯선 열쇠가 기록실·오개념 경보에 원시 코드로 새지 않게 */
+      if (!Object.prototype.hasOwnProperty.call(D.CODES, k)) return;
       var n = parseInt(v[k], 10);
-      if (safeKey(k) && n > 0) o[k] = n;
+      if (isFinite(n) && n > 0) o[k] = Math.min(9999, n);
     });
     return o;
   }
@@ -112,8 +120,9 @@
     if (!isPlain(v)) return {};
     var o = {};
     Object.keys(v).forEach(function (k) {
+      if (!/^\d+$/.test(k)) return;
       var b = cleanBest(v[k]);
-      if (safeKey(k) && b.score) o[k] = b;
+      if (b.score) o[k] = b;
     });
     return o;
   }
@@ -130,7 +139,7 @@
     var b1 = (save.bestLv && save.bestLv['1']) || {}, b2 = (save.bestLv && save.bestLv['2']) || {};
     var top = numOr0(b2.score) > numOr0(b1.score) ? b2 : b1;
     save.best = numOr0(top.score)
-      ? { score: numOr0(top.score), grade: typeof top.grade === 'string' ? top.grade : '', accuracy: Math.min(1, numOr0(top.accuracy)) }
+      ? { score: Math.min(SCORE_CAP, numOr0(top.score)), grade: cleanGrade(top.grade), accuracy: Math.min(1, numOr0(top.accuracy)) }
       : {};
   }
   function loadSave() {
@@ -140,7 +149,7 @@
       save.version = SAVE_VERSION;
       save.level = raw.level === 2 ? 2 : 1;
       save.levelPicked = !!raw.levelPicked;
-      save.plays = Math.max(0, parseInt(raw.plays, 10) || 0);
+      save.plays = Math.min(COUNT_CAP, Math.max(0, parseInt(raw.plays, 10) || 0));
       save.ta = cleanStat(isPlain(raw.ta) ? raw.ta : raw.timeattack, ['score', 'solved']);
       save.endless = cleanStat(raw.endless, ['score', 'solved']);
       save.challenge = cleanStat(raw.challenge, ['score', 'solved']);
@@ -404,6 +413,10 @@
     };
     layout();
     show('play');
+    /* 새 스테이지·재시작으로 새 판이 시작되면 피버 테두리(body.fever)도 내린다 — 종전에는
+       피버 중 일시정지→다시 하기로 새 판을 시작하면 S.feverT는 0인데 body.fever가 남아
+       초록 테두리가 판 내내(틀 제목으로 나갈 때까지) 붙어 있었다 */
+    document.body.classList.remove('fever');
     if (el.feed) el.feed.className = 'feed';
     syncHud(); syncSide(); syncChips();
     if (mode === 'campaign') startRound(0);
@@ -1278,6 +1291,9 @@
     var sb = save.stageBestLv[lk] || (save.stageBestLv[lk] = {});
     var prev = sb[S.stageIdx];
     if (!prev || S.score > prev.score) sb[S.stageIdx] = { score: S.score, grade: gradeOf(accNow(), S.score) };
+    /* 스테이지 클리어 화면에서도 그때까지 틀린 오개념을 저장한다 — 종전에는 리포트·완주까지
+       가야만 저장해서, 클리어 화면의 '아케이드 홈'으로 나가거나 창을 닫으면 오개념이 사라졌다 */
+    flushMisses();
     writeSave();
     var last = S.stageIdx >= lastIdx;
     run.carry = S.score;
@@ -1389,7 +1405,7 @@
       run.bestSaved = true;
     }
     if (!run.missSaved) {
-      Object.keys(run.misses).forEach(function (k) { save.misses[k] = (save.misses[k] || 0) + run.misses[k]; });
+      flushMisses();
       run.missSaved = true;
     }
     writeSave();
@@ -1704,6 +1720,16 @@
 
   function restartStage() {
     if (!S) return;
+    /* 무한·챌린지·타임어택 '처음부터 다시' — 버린 판에서 틀린 오개념은 기록실에 남긴다.
+       캠페인 '이 스테이지 다시'는 아래에서 이번 스테이지 몫을 되돌린다. */
+    if (mode !== 'campaign') {
+      flushMisses();
+      var m0 = mode;
+      closePause(true);
+      el.feed.className = 'feed';
+      newRun(m0, 0);   /* 새 판(시계·콤보·오개념까지 처음부터) */
+      return;
+    }
     var st = S.stageStats;
     if (run) {
       run.attempts = Math.max(0, run.attempts - st.attempts);
@@ -1720,29 +1746,33 @@
     var carry = S.scoreBase;
     closePause(true);
     el.feed.className = 'feed';
-    if (mode === 'campaign') {
-      run.carry = carry;
-      startStage(idx);
-    } else {
-      /* 비캠페인 다시 시작은 새 판이므로 판 최고 콤보·남은 기록도 처음부터 */
-      if (run) run.maxCombo = 0;
-      startStage(0);
-    }
+    run.carry = carry;
+    startStage(idx);
   }
 
-  /* 판을 리포트 없이 중간에 그만둘 때(일시정지→나가기, 클리어 화면→아케이드 홈) 그동안 틀린 오개념을
-     누적 기록에 남긴다 — 리포트까지 가야만 오개념이 저장되던 것 때문에 중간에 나가면 기록이 사라졌다 */
+  /* 오개념 집계 — 아직 세이브에 넣지 않은 몫(run.missMark 기준)만 더한다.
+     리포트(endRun·writeFinalBest)까지 가야만 오개념이 저장되던 것 때문에 판 도중
+     일시정지→나가기, 무한·챌린지·타임어택의 '처음부터 다시', 스테이지 클리어 화면, 창 닫기·새로고침에서
+     그때까지 틀린 오개념이 사라졌다. 나갈 때·다시 시작할 때·스테이지 클리어·pagehide에서도
+     불러 주고, 바뀐 것이 있을 때만 저장한다(이중 집계 없음 — 캠페인 '이 스테이지 다시'의
+     rollback으로 run.misses가 줄어들면 missMark도 따라 줄어 다시 틀린 만큼만 센다). */
   function flushMisses() {
-    if (!run || run.missSaved || run.mode !== 'campaign') return;
-    var ks = Object.keys(run.misses || {});
-    if (!ks.length) return;
-    ks.forEach(function (k) { save.misses[k] = (save.misses[k] || 0) + run.misses[k]; });
-    run.missSaved = true;
-    writeSave();
+    if (!run) return false;
+    run.missMark = run.missMark || {};
+    var changed = false;
+    Object.keys(run.misses || {}).forEach(function (k) {
+      if (!Object.prototype.hasOwnProperty.call(D.CODES, k)) return;
+      var n = parseInt(run.misses[k], 10) || 0;
+      var d = n - (run.missMark[k] || 0);
+      if (d > 0) { save.misses[k] = (save.misses[k] || 0) + d; changed = true; }
+      run.missMark[k] = n;
+    });
+    if (changed) writeSave();
+    return changed;
   }
 
   function exitToTitle() {
-    flushMisses();
+    if (run) flushMisses();   /* 일시정지→나가기로 판을 버려도 그때까지 틀린 오개념은 기록실에 남긴다(모든 모드) */
     closePause(true);
     S = null;
     el.feed.className = 'feed';
@@ -1841,7 +1871,13 @@
     wrap.addEventListener('pointermove', pointerMove);
     window.addEventListener('pointerup', pointerUp);
     window.addEventListener('pointercancel', pointerCancel);
+    /* 캡처를 뺏기거나 잃어도 끌기 상태가 남지 않게 — pointercancel 없이 캡처만 풀리면
+       누르지 않은 채 움직여도 게이지가 따라왔다 */
+    wrap.addEventListener('lostpointercapture', function (e) { endDrag(e); });
+    /* 우클릭·모바일 길게 누르기로 브라우저 메뉴·선택이 게임 조작에 끼어들지 않게 */
+    wrap.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     if (el.chips) {
+      el.chips.addEventListener('contextmenu', function (e) { e.preventDefault(); });
       el.chips.addEventListener('click', function (e) {
         var b = e.target.closest ? e.target.closest('[data-act]') : null;
         if (b) { SFX.unlock(); chipAct(b.getAttribute('data-act')); }
@@ -2171,6 +2207,10 @@
     document.addEventListener('visibilitychange', function () {
       lastTs = 0;
       if (document.hidden && screen === 'play' && S && S.phase === 'run' && !S.paused) openPause();
+    });
+    /* 창을 닫거나 새로고침·다른 곳으로 떠날 때도 아직 저장하지 않은 오개념은 남긴다 */
+    window.addEventListener('pagehide', function () {
+      if (run) flushMisses();
     });
 
     requestAnimationFrame(frame);

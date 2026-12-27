@@ -1340,7 +1340,7 @@
       renderHotspots(room);
       say(room.gate && room.gate.nudge && room.gate.nudge.length
         ? room.gate.nudge
-        : [{ who: "soyul", text: "아직 주변을 다 살펴보지 않았어. 단서부터 확인하자." }]);
+        : [{ who: "soyul", text: "아직 주변을 다 살펴보지 않았어요. 단서부터 확인해요." }]);
       updateFab(room);
       return;
     }

@@ -1946,6 +1946,12 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 .dice-foot { font-family: var(--mono); font-size: 11px; color: var(--dim); text-align: center; }
 .dice-gadget.full .dice-foot { color: var(--teal); }
 
+/* 5회차: 360×640에서 6×6 표 칸이 41.7px(44px 미만)이던 것 → 머리 열·간격을 줄여 45px대 확보
+   (기본 표 규칙 뒤에 두어야 덮이지 않는다) */
+@media (max-width: 400px) {
+  .dice-grid { grid-template-columns: 16px repeat(6, minmax(0, 1fr)); gap: 2px; }
+}
+
 /* ═══════════════════════ 8장 — 주머니 기믹 ═══════════════════════ */
 .pouch-gadget {
   display: flex; flex-direction: column; gap: 10px;
@@ -2061,5 +2067,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .field input { min-height: 44px; }
   .opt, .opt-list.compact .opt { min-height: 44px; }
   .dg-key { min-height: 44px; }   /* 844×390 터치에서 다이얼 키 38px → 44px */
+  .intro-btn { min-height: 44px; }   /* 5회차: 844×390 터치에서 인트로 버튼 37px → 44px */
+  .recap summary { min-height: 44px; display: flex; align-items: center; }   /* 5회차: 엔딩 수학 정리 토글 20px → 44px */
   .end-skip { min-height: 44px; }
 }

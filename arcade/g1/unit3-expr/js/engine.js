@@ -120,20 +120,20 @@
     if (raw && typeof raw === 'object') {
       /* 난이도 — 예전 세이브에는 level 키가 없다. 없는 기기는 기본값 1단계(쉬움)로 연다. */
       save.level = raw.level === 2 ? 2 : 1;
-      save.levelPicked = !!raw.levelPicked;
+      save.levelPicked = raw.levelPicked === true; /* 손상된 문자열·숫자 truthy는 인정하지 않는다 */
       var slMax = STG().length - 1;
       if (raw.stageLv && typeof raw.stageLv === 'object' && !Array.isArray(raw.stageLv)) {
         /* v2 — 단계별 진행·기록 */
         ['1', '2'].forEach(function (k) {
           save.stageLv[k] = Math.max(0, Math.min(slMax, parseInt(raw.stageLv[k], 10) || 0));
-          save.clearedLv[k] = !!(raw.clearedLv && raw.clearedLv[k]);
+          save.clearedLv[k] = !!(raw.clearedLv && raw.clearedLv[k] === true);
           save.bestLv[k] = cleanSlot(raw.bestLv && raw.bestLv[k]);
         });
       } else {
         /* v1 이전 — 평면 stage·cleared·best를 골라 둔 단계 자리로 옮긴다 */
         var k0 = (save.levelPicked && save.level === 2) ? '2' : '1';
         save.stageLv[k0] = Math.max(0, Math.min(slMax, parseInt(raw.stage, 10) || 0));
-        save.clearedLv[k0] = !!raw.cleared;
+        save.clearedLv[k0] = raw.cleared === true;
         save.bestLv[k0] = cleanSlot(raw.best);
       }
       save.timeattack = cleanSlot(raw.timeattack);
@@ -152,7 +152,8 @@
       save.shopBest = (raw.shopBest && typeof raw.shopBest === 'object')
         ? { coins: Math.min(999999, Math.max(0, parseInt(raw.shopBest.coins, 10) || 0)), level: clamp(parseInt(raw.shopBest.level, 10) || 1, 1, 5) }
         : { coins: 0, level: 1 };
-      save.updatedAt = typeof raw.updatedAt === 'string' ? raw.updatedAt.slice(0, 40) : '';
+      /* 마지막 저장 시각은 ISO 형식(YYYY-MM-DDTHH:MM…)만 — 손상된 숫자·태그 문자열이 그대로 남지 않게 */
+      save.updatedAt = (typeof raw.updatedAt === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw.updatedAt)) ? raw.updatedAt.slice(0, 40) : '';
       syncSaveSummary();
     }
     syncSaveSummary(); /* 저장값이 비어 있어도 요약은 항상 맞춰 둔다 */
@@ -1000,7 +1001,7 @@
       clearComboGhost();
       document.body.classList.remove('fever-ending', 'fever-out');
       if (el.hud_combo) { el.hud_combo.className = 'combo-pill'; el.hud_combo.textContent = ''; }
-      if (S) { S.banner = null; S.upFx = null; } /* 배너·업그레이드 연출이 다음 화면으로 넘어가지 않게 */
+      if (S) { S.banner = null; S.upFx = null; S.startBan = false; } /* 배너·업그레이드 연출이 다음 화면으로 넘어가지 않게 */
       /* 업그레이드 팝·점수/코인 bump·주문 카드 진입 클래스가 남아 있으면
          돌아왔을 때 display 복원과 함께 애니메이션이 재생된다 — 타이머까지 정리 */
       if (el.shop_box) { clearTimeout(el.shop_box._upT); el.shop_box.classList.remove('upgraded'); }
@@ -1387,9 +1388,10 @@
   function bossSay(txt, dur) {
     if (S && S.boss) { S.boss.speech = txt; S.boss.speechT = dur || 1.6; }
   }
-  /* 스테이지 전환 배너 — 입력을 막지 않는 캔버스 리본(기본 1.55초).
+  /* 스테이지 전환 배너 — 캔버스 리본(기본 1.55초).
      보스 계열(kind boss·enrage·bossDown)은 drawBanner에서 레터박스+전용
-     킥커로 본편 스테이지 배너와 결을 달리한다. dur로 길이를 조절한다. */
+     킥커로 본편 스테이지 배너와 결을 달리한다. dur로 길이를 조절한다.
+     시작 배너(startBan) 동안은 startBanActive()가 입력과 첫 주문 시계를 멈춘다. */
   function stageBanner(title, sub, kind, dur) {
     if (!S) return;
     S.banner = { t: 0, dur: RM ? Math.min(0.95, dur || 0.95) : (dur || 1.55), title: title, sub: sub || '', kind: kind || 'stage' };
@@ -1402,6 +1404,15 @@
       burst(g.cx, view.h * 0.30, kind === 'bossDown' ? 36 : (kind === 'boss' || kind === 'enrage' ? 26 : 18), cols, 1.15);
     }
   }
+  /* 스테이지 시작 배너가 떠 있는 '준비 시간'인가.
+     시작 배너(캠페인 1.55초·보스 1.7초·타임어택/무한 1.55초) 동안에는
+       · 캔버스 탭·칩·키 입력을 받지 않는다 — 배너 뒤에서 연타·Enter로 문제를 읽기 전에
+         답이 제출되던 것(첫 주문 오답·합체)을 막는다.
+       · 첫 주문의 인내심·제한 시간(R.pT)이 흐르지 않는다 — 배너를 읽는 1.5초 동안
+         인내심 100%→93%, 제한 43초→41초로 깎여 시작하던 것.
+     무한 웨이브 배너는 이때 벨트가 계속 도는 중이라 startBan을 걸지 않는다(입력을 막으면
+     지나가는 정답 칩을 놓친다). enrage·bossDown 배너도 마찬가지로 걸지 않는다. */
+  function startBanActive() { return !!(S && S.startBan && S.banner); }
   function bossAnchor() { var an = A.anchor(); return A.iu(an.boss[0], an.boss[1]); }
   function bossBh() { return view.h * (view.tall ? 0.205 : 0.30); }
 
@@ -1933,7 +1944,7 @@
         run.shop.pendingUp = 0;
       }
       startStage(S.stageIdx);
-    } else newRun(mode, 0);
+    } else { flushMisses(); newRun(mode, 0); } /* 타임어택·무한 '처음부터 다시' — 버린 판의 오개념은 남긴다 */
   }
 
   /* ---------------------------------------------------------------- 레이아웃 */
@@ -2342,6 +2353,7 @@
         m === 'timeattack'
           ? '목표 서빙 6개부터 · 오답 −1초 · 정답 놓침 −3초'
           : '하트 3개 · 5개 서빙마다 웨이브 상승 · 벨트 가속', 'stage');
+      S.startBan = true; /* 시작 배너가 걷힐 때까지 입력·첫 주문 시계를 멈춘다 */
       chefReact('cheer', '', 1.0);
     }
   }
@@ -2401,6 +2413,7 @@
     stageBanner((st.badge ? st.badge + ' ' : '') + st.name,
       st.boss ? '정답 접시 ' + st.rounds.length + '개로 밀어내세요 — 남은 주문이 곧 체력!' : st.concept,
       st.boss ? 'boss' : 'stage', st.boss ? 1.7 : undefined);
+    S.startBan = true; /* 시작 배너가 걷힐 때까지 입력·첫 주문 시계를 멈춘다 */
     if (st.boss) {
       if (RM) bossSay('내 믹서를 멈출 수 있을까?', 2.1);
       chefReact('cheer', '믹서 골렘이다! 접시로 밀어내자!', 1.4);
@@ -2969,7 +2982,7 @@
   }
 
   function onDown(e) {
-    if (screen !== 'play' || !R || R.done || paused) return;
+    if (screen !== 'play' || !R || R.done || paused || startBanActive()) return; /* 시작 배너 준비 시간에는 입력을 받지 않는다 */
     if (e.pointerType === 'mouse' && e.button !== 0) return; /* 우클릭·가운데 클릭으로 칩을 담지 않는다 */
     if (e.pointerType === 'touch' && ((e.width || 0) > 52 || (e.height || 0) > 52)) return; /* 손바닥 접촉 무시 */
     if (R.mergeDoneScheduled || R.mergeLock) return; /* 완성 대기·틀린 합체 반동 중에는 입력 잠금 */
@@ -3055,7 +3068,7 @@
       var ap2 = canvasPoint(e);
       var altMoved = Math.abs(ap2.x - alt.x) + Math.abs(ap2.y - alt.y);
       var altDur = (e.timeStamp || 0) - alt.at;
-      if (e.type !== 'pointercancel' && altMoved <= 17 && altDur <= 450
+      if (e.type !== 'pointercancel' && e.type !== 'lostpointercapture' && altMoved <= 17 && altDur <= 450
           && alt.t.state === 'bench' && R.drag.t.state === 'drag') {
         var dragT = R.drag.t; R.drag = null; R.sel = null;
         tryMerge(dragT, alt.t);
@@ -3310,7 +3323,7 @@
       .sort(function (a, b) { return a.x - b.x; });
   }
   function keyAct(n) {
-    if (!R || R.done || paused || R.mergeDoneScheduled) return;
+    if (!R || R.done || paused || R.mergeDoneScheduled || startBanActive()) return;
     if (R.d.k === 'merge') {
       if (R.drag || R.mergeLock) return; /* 끌어다 놓는·반동 중에는 키로 끼어들지 않는다 */
       var tk = mergeKeyList()[n];
@@ -3690,7 +3703,7 @@
   }
 
   function tryMerge(a, b) {
-    if (!a || !b || a === b || !R || R.done || R.mergeDoneScheduled || R.mergeLock || paused) return;
+    if (!a || !b || a === b || !R || R.done || R.mergeDoneScheduled || R.mergeLock || paused || startBanActive()) return;
     coachEvent();
     if (run) run.attempts++;
     R.tries++;
@@ -4521,7 +4534,7 @@
         }
       }
     }
-    if (S.banner) { S.banner.t += dt; if (S.banner.t >= S.banner.dur) S.banner = null; }
+    if (S.banner) { S.banner.t += dt; if (S.banner.t >= S.banner.dur) { S.banner = null; S.startBan = false; } }
     if (S.upFx) { S.upFx.t += dt; if (S.upFx.t >= S.upFx.dur) S.upFx = null; }
     if (S.boss) {
       var bo = S.boss;
@@ -4629,7 +4642,7 @@
        patienceHold()의 'wait'가 멈춤을 이어받는다. 벨트 자체는
        아래에서 실시간으로 계속 움직인다. */
     if (R.grace > 0) R.grace = Math.max(0, R.grace - dt);
-    else if (!R.done && !patienceHold()) R.pT = (R.pT || 0) + dt;
+    else if (!R.done && !patienceHold() && !startBanActive()) R.pT = (R.pT || 0) + dt;
 
     /* 라운드 제한 시간 — 인내심 게이지와 같은 시계(R.pT) */
     if (S.roundLimit > 0 && !R.done && !QA_FREEZE) {
@@ -5278,7 +5291,8 @@
     ctx.restore();
   }
 
-  /* 스테이지 전환 배너 — 슬라이드인 리본 + 킥커/제목/부제, 입력은 막지 않는다 */
+  /* 스테이지 전환 배너 — 슬라이드인 리본 + 킥커/제목/부제. 시작 배너(startBan) 동안은
+     startBanActive()가 입력과 첫 주문 시계를 멈춘다(웨이브·분노·격파 배너는 입력을 막지 않는다) */
   function drawBanner() {
     var b = S.banner, W = view.w, H = view.h;
     var k = clamp(b.t / b.dur, 0, 1);
@@ -7925,8 +7939,10 @@
     }).join('') + '</div>';
   }
   /* 다음 스테이지 예고 한 줄 (인트로·클리어 공용) */
-  function nextPreviewHtml(idx) {
-    if (idx >= STG().length - 1) return '마지막 스테이지예요. 클리어하면 <b>수업 리포트</b>에서 오개념과 다음 목표를 정리해요.';
+  function nextPreviewHtml(idx, clearedNow) {
+    if (idx >= STG().length - 1) return clearedNow
+      ? '마지막 스테이지까지 클리어했어요. <b>수업 리포트</b>에서 오개념과 다음 목표를 정리해요.'
+      : '마지막 스테이지예요. 클리어하면 <b>수업 리포트</b>에서 오개념과 다음 목표를 정리해요.';
     var nx = STG()[idx + 1];
     return '다음 목표 · <b>' + esc(nx.badge + ' ' + nx.short) + '</b> — ' + esc(STAGE_GOALS[idx + 1] || nx.concept);
   }
@@ -8096,7 +8112,7 @@
       }
       el.clear_miss.innerHTML = clearHtml;
     }
-    if (el.clear_next) el.clear_next.innerHTML = nextPreviewHtml(S.stageIdx);
+    if (el.clear_next) el.clear_next.innerHTML = nextPreviewHtml(S.stageIdx, true);
     el.btn_clear_next.textContent = last ? '수업 리포트 보기' : STG()[S.stageIdx + 1].badge + ' ' + STG()[S.stageIdx + 1].short + josaRo(STG()[S.stageIdx + 1].short) + ' →';
     if (el.btn_clear_report) el.btn_clear_report.style.display = last ? 'none' : '';
     show('clear');
@@ -8150,6 +8166,25 @@
       run.savedMisses[c] = run.misses[c];
     });
     writeSave();
+  }
+
+  /* 아직 세이브에 저장하지 않은 오개념 몫만 더한다 — writeBest의 savedMisses 기준과 같다.
+     캠페인은 스테이지를 마칠 때(stageClear→writeBest) 저장되지만, 판 도중 일시정지→나가기나
+     타임어택·무한의 '처음부터 다시'로 판을 버리면 그때까지 틀린 오개념이 통째로 사라졌다
+     (실플레이: 오답 뒤 나가기 → 저장된 misses 없음). 중간에 나가도 기록실의 다음 목표가
+     그 판의 실수를 반영하도록 나갈 때·다시 시작할 때 불러 준다. 이중 집계 없음. */
+  function flushMisses() {
+    if (!run) return false;
+    run.savedMisses = run.savedMisses || {};
+    var changed = false;
+    Object.keys(run.misses || {}).forEach(function (c) {
+      if (D.codes && !Object.prototype.hasOwnProperty.call(D.codes, c)) return;
+      var delta = run.misses[c] - (run.savedMisses[c] || 0);
+      if (delta > 0) { save.misses[c] = (save.misses[c] || 0) + delta; changed = true; }
+      run.savedMisses[c] = run.misses[c];
+    });
+    if (changed) writeSave();
+    return changed;
   }
 
   function endRun() {
@@ -8210,6 +8245,9 @@
     }
 
     var top = missArr[0];
+    /* 5스테이지 완주 전의 캠페인 리포트는 '수업 중간 리포트' — 클리어 화면의 '수업 리포트 보기'로
+       연 중간 리포트까지 '수업 마무리 리포트'라고 적어 완주한 것처럼 보였음 */
+    var midReport = (mode === 'campaign' && !run.cleared);
     var teacher;
     /* merge·scale만 돈 판은 시도 수(attempts)가 0이 아니다 — '주문을 하나도 받지 않았다'는 안내가
        서빙 기록과 모순되지 않도록 끝낸 주문(total)까지 함께 본다 */
@@ -8241,13 +8279,13 @@
         : (mode === 'endless'
           ? '오늘은 서빙이 모두 정확했어요. 다음 목표는 <b>더 높은 웨이브</b>예요 — 이 정확도를 유지한 채 속도만 올려 보세요.'
           : (S.stageIdx < STG().length - 1
-            ? '오늘은 서빙이 모두 정확했어요. <b>다음 스테이지</b>로 넘어가면 됩니다.'
+            ? ((midReport ? '지금까지는' : '오늘은') + ' 서빙이 모두 정확했어요. <b>다음 스테이지</b>로 넘어가면 됩니다.')
             : '오늘은 서빙이 모두 정확했어요. <b>속도 도전(타임어택·무한)</b>으로 정확도를 유지해 보세요.'));
     }
 
     try {
     window.ArcadeReport.mount(el.report_mount, {
-      title: mode === 'campaign' ? '수업 마무리 리포트' : (mode === 'timeattack' ? '60초 타임어택 리포트' : '무한 웨이브 리포트'),
+      title: mode === 'campaign' ? (midReport ? '수업 중간 리포트' : '수업 마무리 리포트') : (mode === 'timeattack' ? '60초 타임어택 리포트' : '무한 웨이브 리포트'),
       unitLabel: D.unitLabel,
       modeLabel: mode === 'campaign' ? '수업 모드 · ' + levelInfo().name : (mode === 'timeattack' ? '60초 타임어택' : '무한 웨이브'),
       grade: grade,
@@ -8281,7 +8319,7 @@
           ? '하트 소진 · 웨이브 ' + endlessWave() + ' 도달 · 생존 ' + fmtClock(S.t) +
             ' · 서빙 ' + run.correct + '개'
           : esc(clearedLabel) + ' · ' + elapsedLabel);
-      el.report_head.innerHTML = esc(mode === 'campaign' ? '수업 마무리 리포트'
+      el.report_head.innerHTML = esc(mode === 'campaign' ? (midReport ? '수업 중간 리포트' : '수업 마무리 리포트')
         : (mode === 'timeattack' ? '60초 타임어택 리포트' : '무한 웨이브 리포트')) +
         '<small>' + esc(D.unitLabel) + ' · ' + modeSummary +
         ' · 첫 시도 ' + run.firstTry + '/' + denom + ' (' + pctOf(acc) + '%)</small>';
@@ -8646,7 +8684,9 @@
     if (el.btn_pause_help) el.btn_pause_help.onclick = function () { openHelp(); };
     if (el.btn_pause_restart) el.btn_pause_restart.onclick = function () { restartStage(); };
     if (el.btn_pause_quit) el.btn_pause_quit.onclick = function () {
-      SFX.play('click'); rememberShopBest(); /* 판 기록은 버려도 공방 최고는 남긴다 */ setPaused(false); show('title'); paintTitleBest();
+      SFX.play('click'); rememberShopBest(); /* 판 기록은 버려도 공방 최고는 남긴다 */
+      flushMisses(); /* 중간에 나가도 그때까지 틀린 오개념은 기록실에 남긴다 */
+      setPaused(false); show('title'); paintTitleBest();
     };
     if (el.btn_pause_sound) el.btn_pause_sound.onclick = function () { toggleSound(); syncPauseSound(); if (SFX.enabled()) SFX.play('click'); };
     if (el.pause) el.pause.onclick = function (e) { if (e.target === el.pause) setPaused(false); };

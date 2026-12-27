@@ -2586,6 +2586,18 @@ body.coach-hide-prompt .prompt{display:none}
   .screen[data-screen="play"] .hud:has(.combo-pill.on) .hud-stage{display:none}
 }
 
+/* ---- 자정 실플레이 R5(2026-12-27): 누적 5자리 점수 + 피버 + 제한 시간 한 줄 보호 ----
+   1단계 캠페인을 이어서 하면 ④ 스테이지에서 누적 점수가 10,000점대(5자리)가 된다.
+   이때 피버(12초) 중 제한 시간 라운드를 하면 360·390·412px에서 HUD 오른쪽 칩 묶음이
+   왼쪽으로 넘쳐 '제한 43초' 칩이 일시정지 버튼에 3~13px 겹쳤다(실측 360: 44<47).
+   피버 중에만 칩 여백·간격을 2px 더 줄여 한 줄을 유지한다(다른 상태 크기는 그대로). */
+@media (max-width:430px){
+  .screen[data-screen="play"] .hud:has(.fever-badge.on) .hud-right{gap:2px}
+  .screen[data-screen="play"] .hud:has(.fever-badge.on) .hud-chip{padding-left:4px;padding-right:4px}
+  .screen[data-screen="play"] .hud:has(.fever-badge.on) .combo-pill.on,
+  .screen[data-screen="play"] .hud:has(.fever-badge.on) .fever-badge.on{padding-left:4px;padding-right:4px}
+}
+
 /* ---- 자정 실플레이 R1(2026-12-24): 높이 680px 이하 짧은 폰(360×640 등) ----
    ① 타이틀·인트로가 640px를 넘어 세로 스크롤이 생기던 것(타이틀 681~695,
       인트로 665)을 한 화면에 넣는다. 740px 이상 화면 규칙은 건드리지 않는다.

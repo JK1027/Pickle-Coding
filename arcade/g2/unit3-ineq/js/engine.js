@@ -85,12 +85,15 @@
      화면에 'x점'·'[object Object]점'이 찍히고, `점수 > 최고점` 비교가 NaN이 돼
      새 기록이 영영 저장되지 않는다. 숫자로 읽히는 값만 남기고 나머지는 버린다. */
   function numVal(v) { var n = (typeof v === 'number') ? v : parseFloat(v); return isFinite(n) ? n : null; }
+  /* 등급은 S·A·B·C 넷만 인정한다 — 손상된 저장값에 HTML(<img …>)이나 다른 글자가
+     들어 있으면 기록실·타이틀 innerHTML에 그대로 박혔다 */
+  function gradeVal(v) { return (typeof v === 'string' && /^[SABC]$/.test(v)) ? v : ''; }
   function cleanBest(b) {
     if (!isPlain(b)) return {};
     var sc = numVal(b.score);
     if (sc === null || sc <= 0) return {};
     var acc = numVal(b.accuracy);
-    return { score: Math.round(sc), grade: typeof b.grade === 'string' ? b.grade : '', accuracy: acc === null ? 0 : clamp(acc, 0, 1) };
+    return { score: Math.round(sc), grade: gradeVal(b.grade), accuracy: acc === null ? 0 : clamp(acc, 0, 1) };
   }
   function cleanStageBest(o) {
     if (!isPlain(o)) return {};
@@ -99,7 +102,7 @@
       if (!/^\d+$/.test(i) || !isPlain(o[i])) return;
       var sc = numVal(o[i].score);
       if (sc === null || sc <= 0) return;
-      out[i] = { score: Math.round(sc), grade: typeof o[i].grade === 'string' ? o[i].grade : '' };
+      out[i] = { score: Math.round(sc), grade: gradeVal(o[i].grade) };
     });
     return out;
   }
@@ -110,7 +113,23 @@
       var n = numVal(o[f]);
       if (n !== null) out[f] = n;
     });
-    if (typeof o.grade === 'string' && out.score > 0) out.grade = o.grade;   /* 점수 없는 등급은 버린다 */
+    if (out.score !== undefined) out.score = Math.max(0, Math.round(out.score));
+    if (out.solved !== undefined) out.solved = Math.max(0, Math.round(out.solved));
+    if (out.accuracy !== undefined) out.accuracy = clamp(out.accuracy, 0, 1);
+    if (out.score > 0 && gradeVal(o.grade)) out.grade = o.grade;   /* 점수 없는 등급은 버린다 */
+    return out;
+  }
+  /* 누적 오개념 — 아는 코드만, 양의 정수만 남긴다. 손상 저장값의 '__proto__'·'constructor'
+     열쇠는 D.CODES의 프로토타입 값이 잡혀 빈 이름 줄로 보였고, 문자열 값은 기록실에
+     HTML로 박혔으며, 음수는 '-2회'로 찍혔다. */
+  function cleanMisses(o) {
+    var out = {};
+    if (!isPlain(o)) return out;
+    Object.keys(o).forEach(function (k) {
+      if (!Object.prototype.hasOwnProperty.call(D.CODES, k)) return;
+      var n = numVal(o[k]);
+      if (n !== null && n > 0) out[k] = Math.min(9999, Math.round(n));
+    });
     return out;
   }
   function loadSave() {
@@ -122,31 +141,35 @@
        기록실·리포트가 깨지지 않게 한다. */
     if (isPlain(raw)) {
       save.version = SAVE_VERSION;
-      save.plays = parseInt(raw.plays, 10) || 0;
+      save.plays = Math.max(0, parseInt(raw.plays, 10) || 0);
       save.level = raw.level === 2 ? 2 : 1;
-      save.levelPicked = !!raw.levelPicked;
+      save.levelPicked = raw.levelPicked === true;
       save.ta = cleanMode(isPlain(raw.ta) ? raw.ta : raw.timeattack, ['score', 'solved', 'accuracy']);
-      if ('accuracy' in save.ta) save.ta.accuracy = clamp(save.ta.accuracy, 0, 1);
       save.endless = cleanMode(raw.endless, ['score', 'solved']);
       save.challenge = cleanMode(raw.challenge, ['score', 'solved']);
-      save.misses = isPlain(raw.misses) ? raw.misses : {};
-      save.updatedAt = typeof raw.updatedAt === 'string' ? raw.updatedAt : '';
+      save.misses = cleanMisses(raw.misses);
+      save.updatedAt = (typeof raw.updatedAt === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(raw.updatedAt)) ? raw.updatedAt : '';
       if (isPlain(raw.stageLv)) {
         ['1', '2'].forEach(function (k) {
           save.stageLv[k] = Math.max(0, Math.min(D.STAGES.length, parseInt(raw.stageLv[k], 10) || 0));
-          save.clearedLv[k] = !!(isPlain(raw.clearedLv) && raw.clearedLv[k]);
+          save.clearedLv[k] = isPlain(raw.clearedLv) && raw.clearedLv[k] === true;
           save.bestLv[k] = cleanBest(isPlain(raw.bestLv) ? raw.bestLv[k] : null);
           save.stageBestLv[k] = cleanStageBest(isPlain(raw.stageBestLv) ? raw.stageBestLv[k] : null);
         });
       } else {
         /* 예전 세이브(난이도 구분 없는 stage·cleared·best·stageBest)는
            그때 골라 둔 단계의 기록으로 옮긴다. */
-        var k0 = (raw.levelPicked && raw.level === 2) ? '2' : '1';
+        var k0 = (save.levelPicked && raw.level === 2) ? '2' : '1';
         save.stageLv[k0] = Math.max(0, Math.min(D.STAGES.length, parseInt(raw.stage, 10) || 0));
-        save.clearedLv[k0] = !!raw.cleared;
+        save.clearedLv[k0] = raw.cleared === true;
         save.bestLv[k0] = cleanBest(raw.best);
         save.stageBestLv[k0] = cleanStageBest(raw.stageBest);
       }
+      /* 완주 표시가 있는 단계는 진행도도 5/5로 맞춘다 — 진행 2/5 (완주)처럼 어긋나
+         보이거나, 완주 표시만 참이라 '이어하기'가 숨는 일을 막는다 */
+      ['1', '2'].forEach(function (k) {
+        if (save.clearedLv[k] && save.stageLv[k] < D.STAGES.length) save.stageLv[k] = D.STAGES.length;
+      });
     }
     syncCompat();
   }
@@ -285,7 +308,7 @@
     run = {
       mode: m, startAt: now(), pauseMs: 0, pauseStart: 0, stages: [], misses: {},
       attempts: 0, correct: 0, firstTry: 0, total: 0, cleared: false, carry: 0, elapsedMs: 0, maxCombo: 0,
-      newRecord: false
+      newRecord: false, missMark: {}
     };
     save.plays = (save.plays || 0) + 1;
     writeSave();
@@ -353,6 +376,9 @@
       chipsSig: ''
     };
     layout();
+    /* 새 스테이지·새 판은 피버 0부터 — 피버 중에 '이 스테이지 다시'를 누르면 새 S의
+       feverT는 0인데 body.fever 금빛 테두리가 지워지지 않고 남았다 */
+    document.body.classList.remove('fever');
     if (el.wrap) el.wrap.classList.toggle('boss', !!S.boss);
     show('play');
     syncHud(); syncSide(); syncChips();
@@ -1288,6 +1314,10 @@
     var sb = save.stageBestLv[lk] || (save.stageBestLv[lk] = {});
     var prev = sb[S.stageIdx];
     if (!prev || S.score > prev.score) sb[S.stageIdx] = { score: S.score, grade: gradeOf(accNow(), S.score) };
+    /* 스테이지 클리어 시점에도 오개념을 저장한다 — 전에는 마지막 스테이지 완주(report/clear)
+       때만 저장해서, 중간 스테이지 클리어 화면의 '아케이드 홈'으로 나가거나 창을 닫으면
+       그때까지 틀린 오개념이 통째로 사라졌다 */
+    flushMisses();
     writeSave();
     var last = S.stageIdx + 1 >= stages().length;
     run.carry = S.score;
@@ -1381,10 +1411,28 @@
       run.bestSaved = true;
     }
     if (!run.missSaved) {
-      Object.keys(run.misses).forEach(function (k) { save.misses[k] = (save.misses[k] || 0) + run.misses[k]; });
+      flushMisses();
       run.missSaved = true;
     }
     writeSave();
+  }
+
+  /* 오개념 집계 — 아직 세이브에 넣지 않은 몫(run.missMark 기준)만 더한다.
+     스테이지 클리어·리포트 때만 저장하면, 판 도중 일시정지→나가기나 무한·챌린지·
+     타임어택의 '처음부터 다시'로 판을 버릴 때 그때까지 틀린 오개념이 사라졌다.
+     나갈 때·다시 시작할 때도 불러 주고, 바뀐 것이 있을 때만 저장한다(이중 집계 없음). */
+  function flushMisses() {
+    if (!run) return false;
+    run.missMark = run.missMark || {};
+    var changed = false;
+    Object.keys(run.misses || {}).forEach(function (k) {
+      if (!Object.prototype.hasOwnProperty.call(D.CODES, k)) return;
+      var d = run.misses[k] - (run.missMark[k] || 0);
+      if (d > 0) { save.misses[k] = (save.misses[k] || 0) + d; changed = true; }
+      run.missMark[k] = run.misses[k];
+    });
+    if (changed) writeSave();
+    return changed;
   }
 
   /* 모드별 최고 점수 */
@@ -1410,6 +1458,9 @@
       : (run.mode !== 'campaign'
         ? (run.mode === 'timeattack' ? '⏱ 60초 타임어택' : (run.mode === 'endless' ? '∞ 무한 러너' : '★ 챌린지'))
         : (lastRow ? lastRow.badge + ' ' + lastRow.name + '까지' : '기록 없음'));
+    /* 5스테이지 완주 전 캠페인 리포트(클리어 화면의 '수업 리포트')는 '수업 중간 리포트' —
+       전에는 ①만 깨고 열어도 '수업 마무리 리포트'라고 적혀 완주한 것처럼 보였다 */
+    var midReport = (run.mode === 'campaign' && !run.cleared);
     var teacher;
     /* 지도교사 한 줄은 미리 esc하지 않는다 — 공용 리포트 모듈(ArcadeReport의 rich 정제)이
        본문 전체를 한 번 이스케이프한 뒤 <b>·<em>·<small>만 되살린다. 여기서 esc까지 하면
@@ -1418,11 +1469,13 @@
       teacher = '이번 판에는 게이트를 통과하지 못했어요. <b>양변에 같은 연산</b>부터 다시 짚어 주세요.';
     } else if (misses.length) {
       teacher = '오늘은 <b>' + misses[0].label + '</b> 하나만 다시 짚어 주세요. ' + ((D.CODES[misses[0].code] || {}).note || '');
+    } else if (midReport) {
+      teacher = '지금까지 모든 게이트를 한 번에 통과했어요. 다음 스테이지에서도 <b>음수로 나누면 방향이 뒤집힌다</b>를 스스로 말해 보게 하세요.';
     } else {
       teacher = '모든 게이트를 한 번에 통과했어요. <b>음수로 나누면 방향이 뒤집힌다</b>를 학생이 직접 설명하게 해 보세요.';
     }
     window.ArcadeReport.mount(el.report_mount, {
-      title: run.mode === 'campaign' ? '수업 마무리 리포트'
+      title: run.mode === 'campaign' ? (midReport ? '수업 중간 리포트' : '수업 마무리 리포트')
         : (run.mode === 'timeattack' ? '60초 타임어택 리포트' : (run.mode === 'endless' ? '무한 러너 리포트' : '챌린지 리포트')),
       unitLabel: '중2 3단원 · 일차부등식',
       modeLabel: run.mode === 'campaign' ? ('수업 모드 · ' + levelInfo().name + '(' + levelInfo().tag + ')')
@@ -1508,7 +1561,7 @@
   function paintTitle() {
     var parts = [];
     var cb = curBest();
-    if (cb && cb.score) parts.push(levelInfo().name + ' 최고 <b>' + cb.score + '점</b> · ' + (cb.grade || '-') + '등급');
+    if (cb && cb.score) parts.push(levelInfo().name + ' 최고 <b>' + cb.score + '점</b> · ' + esc(cb.grade || '-') + '등급');
     if (progStage() > 0) parts.push('진행 <b>' + progStage() + '/' + stages().length + '</b>' + (progCleared() ? ' (완주)' : ''));
     if (save.ta && save.ta.score) parts.push('타임어택 <b>' + save.ta.score + '점</b>');
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + save.challenge.solved + '문항</b>');
@@ -1552,14 +1605,14 @@
     }).join('');
     var cb = curBest(), ob = otherBest();
     var otherLv = levelInfo().id === 1 ? D.levelInfo(2) : D.levelInfo(1);
-    var otherLine = ob && ob.score ? ('<p class="rec-other">' + otherLv.name + ' 최고 ' + ob.score + '점 · ' + (ob.grade || '-') + '등급</p>') : '';
+    var otherLine = ob && ob.score ? ('<p class="rec-other">' + otherLv.name + ' 최고 ' + ob.score + '점 · ' + esc(ob.grade || '-') + '등급</p>') : '';
     el.records_mount.innerHTML =
       '<div class="rec-grid">' +
         '<div class="rec-card"><h4>🎓 수업 모드 최고 · ' + levelInfo().name + '</h4><div class="big"><b>' + (cb.score || 0) + '</b><span>점</span>' +
-          '<span class="grade">' + (cb.grade || '-') + '</span></div>' +
+          '<span class="grade">' + esc(cb.grade || '-') + '</span></div>' +
           '<p>정답률 ' + (cb.accuracy ? Math.round(cb.accuracy * 100) : 0) + '% · 진행 ' + progStage() + '/' + stages().length + (progCleared() ? ' (완주)' : '') + '</p>' + otherLine + '</div>' +
         '<div class="rec-card"><h4>⏱ 60초 타임어택</h4><div class="big"><b>' + (save.ta.score || 0) + '</b><span>점</span>' +
-          '<span class="grade">' + (save.ta.grade || '-') + '</span></div>' +
+          '<span class="grade">' + esc(save.ta.grade || '-') + '</span></div>' +
           '<p>게이트 ' + (save.ta.solved || 0) + '개 통과</p></div>' +
         '<div class="rec-card"><h4>∞ 무한 러너</h4><div class="big"><b>' + (save.endless.score || 0) + '</b><span>점</span></div>' +
           '<p>게이트 ' + (save.endless.solved || 0) + '개 통과</p></div>' +
@@ -1573,7 +1626,7 @@
           }).join('') + '</div>' : '<p>아직 쌓인 오개념이 없어요. 한 판 끝내면 여기에 기록됩니다.</p>') +
         '</div>' +
         '<div class="rec-card rec-wide"><h4>🎮 플레이</h4><p>이 기기에서 ' + (save.plays || 0) + '판 플레이 · ' +
-          (save.updatedAt ? '마지막 ' + save.updatedAt.slice(5, 16).replace('T', ' ') : '기록 없음') + '</p></div>' +
+          (save.updatedAt ? '마지막 ' + esc(save.updatedAt.slice(5, 16).replace('T', ' ')) : '기록 없음') + '</p></div>' +
       '</div>';
     show('records');
   }
@@ -1582,6 +1635,10 @@
   function openPause() {
     if (screen !== 'play' || !S || S.phase !== 'run' || S.paused) return;
     S.paused = true;
+    /* 일시정지 중에는 착지 버튼을 누르고 있던 손을 거둔다 — holdT가 멈춘 동안에도 계속
+       쌓여, 돌아와 손을 떼면 짧게 눌러도 ●로 찍히거나 누름 표시가 남았다 */
+    holding = false; holdT = 0; holdId = null;
+    if (S.land) S.land.hold = 0;
     run.pauseStart = now();
     el.pause.classList.add('on');
     el.pause_stage.textContent = stageBadge() + ' ' + stageName();
@@ -1682,6 +1739,9 @@
 
   function restartStage() {
     if (!S) return;
+    /* 타임어택·무한·챌린지 '처음부터 다시' — 버린 판에서 틀린 오개념은 기록실에 남긴다.
+       캠페인 '이 스테이지 다시'는 아래에서 이번 스테이지 몫을 되돌린다. */
+    if (mode !== 'campaign') flushMisses();
     var st = S.stageStats;
     if (run) {
       run.attempts = Math.max(0, run.attempts - st.attempts);
@@ -1692,6 +1752,10 @@
         run.misses[k] = (run.misses[k] || 0) - st.misses[k];
         if (run.misses[k] <= 0) delete run.misses[k];
       });
+      /* 비캠페인은 flushMisses로 이미 저장한 몫을 되돌린 판에서 뺐으므로 기준도 비운다 —
+         다음 오답이 이중·누락 없이 집계되게. 캠페인은 아직 저장하지 않은 오개념만 있으므로
+         기준(missMark)을 건드리지 않는다 */
+      if (mode !== 'campaign') run.missMark = JSON.parse(JSON.stringify(run.misses || {}));
     }
     var idx = S.stageIdx;
     var carry = S.scoreBase;
@@ -1714,6 +1778,8 @@
   }
 
   function exitToTitle() {
+    /* 일시정지→나가기로 판을 버려도 그때까지 틀린 오개념은 기록실에 남긴다 */
+    if (run) flushMisses();
     closePause();
     S = null;
     el.feed.className = 'feed';
@@ -1747,15 +1813,20 @@
 
   function pointerDown(e) {
     if (screen !== 'play' || !S || S.paused || S.phase !== 'run' || S.sub.phase !== 'run' || S.readyT > 0) return;
+    /* 우클릭·중클릭·펜 옆버튼은 무시한다 — 전에는 우클릭에도 게이트가 확정되고(정답이면 통과),
+       레버가 뒤집혔다. button이 없는 합성 터치(__arcade3.tap)는 그대로 받는다 */
+    if (e.button !== undefined && e.button !== null && e.button !== 0) return;
     SFX.unlock();
     var p = canvasPoint(e);
     var h = hitAt(p.x, p.y);
     press = { x: p.x, y: p.y, moved: false, h: h, id: e.pointerId };
 
     if (S.step.type === 'land') {
+      /* 착지 버튼을 누르고 있는 동안 다른 손가락의 pointerdown(수직선 탭 이동·재누름)은
+         무시한다 — 전에는 누른 채로 다른 손가락이 수직선을 탭하면 마커가 그 자리로 옮겨
+         엉뚱한 위치에 못이 박혔다 */
+      if (holding) return;
       if (h && h.id === 'drop') {
-        /* 멀티터치 — 누르고 있는 동안 두 번째 손가락이 다시 눌러도 누름을 새로 시작하지 않는다 */
-        if (holding) return;
         holding = true; holdT = 0; holdId = (e.pointerId === undefined ? null : e.pointerId);
         /* 포인터 캡처 — 누른 채 버튼 밖으로 미끄러지거나 손가락이 가장자리로 나가도
            pointerup을 이 캔버스가 받아 착지가 풀리지 않게 한다 */
@@ -1830,6 +1901,13 @@
       press = null;
       return;
     }
+    /* 판이 이미 끝났으면(타임어택 60초 종료 등) 늦게 도착한 손 뗌으로 착지·레버를 처리하지 않는다 */
+    if (S.phase !== 'run') {
+      holding = false; holdT = 0; holdId = null;
+      if (S.land) S.land.hold = 0;
+      press = null;
+      return;
+    }
     if (holding) {
       if (holdId !== null && id !== undefined && id !== holdId) return;   /* 다른 손가락의 up은 무시 */
       holding = false;
@@ -1857,6 +1935,8 @@
     wrap.addEventListener('pointermove', pointerMove);
     wrap.addEventListener('pointerup', pointerUp);
     wrap.addEventListener('pointercancel', pointerCancel);
+    /* 길게 눌러 착지할 때 브라우저 메뉴·선택이 끼어들지 않게 */
+    wrap.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     if (el.chips) {
       el.chips.addEventListener('click', function (e) {
         var b = e.target.closest ? e.target.closest('[data-act]') : null;
@@ -1966,7 +2046,7 @@
     var dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
     if (screen === 'play' && S) {
-      if (holding) {
+      if (holding && !S.paused) {
         holdT += dt;
         if (S.land) S.land.hold = clamp(holdT / 0.34, 0, 1);
       }
@@ -2091,6 +2171,10 @@
     document.addEventListener('visibilitychange', function () {
       lastTs = 0;
       if (document.hidden && screen === 'play' && S && S.phase === 'run' && !S.paused) openPause();
+    });
+    /* 창을 닫거나 다른 곳으로 떠날 때도 아직 저장하지 않은 오개념은 남긴다 */
+    window.addEventListener('pagehide', function () {
+      if (run) flushMisses();
     });
 
     requestAnimationFrame(frame);

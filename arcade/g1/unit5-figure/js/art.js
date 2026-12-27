@@ -812,21 +812,26 @@
       { x: cx + w / 2, y: cy - h / 2 },
       { x: cx + s * (w * 0.18), y: cy + h / 2 }
     ];
+    /* 대응 순서로 다시 나열 — 오른쪽 △EDF는 뒤집힌 그림이라 아래 두 꼭짓점의 자리가
+       왼쪽 △ABC와 반대다(왼쪽 아래 A ↔ 오른쪽 아래 E, 오른쪽 아래 B ↔ 왼쪽 아래 D,
+       위 C ↔ 위 F). 눈금·호·이름표·SSA 고스트는 자리(v)가 아니라 대응 순서(V)에 붙여야
+       두 삼각형의 변 길이와 표시·대응(AB↔ED, ∠B↔∠D)이 어긋나지 않는다. */
+    var V = mirror ? [v[1], v[0], v[2]] : v;
     if (parts === 'SSA') {
-      /* ∠v0와 변 v0v1, 변 v1v2가 같아도 v2 후보는 광선 위에 둘 — 점선이 두 번째 삼각형 */
-      var dx0 = v[2].x - v[0].x, dy0 = v[2].y - v[0].y;
+      /* ∠A와 변 AB, 변 BC가 같아도 C 후보는 빛살 위에 둘 — 점선이 두 번째 삼각형 */
+      var dx0 = V[2].x - V[0].x, dy0 = V[2].y - V[0].y;
       var len0 = Math.hypot(dx0, dy0) || 1;
-      var proj = ((v[1].x - v[0].x) * dx0 + (v[1].y - v[0].y) * dy0) / len0;
+      var proj = ((V[1].x - V[0].x) * dx0 + (V[1].y - V[0].y) * dy0) / len0;
       var altT = 2 * proj - len0;
       if (altT > 0.08 && altT < len0 - 0.08) {
-        var alt = { x: v[0].x + dx0 / len0 * altT, y: v[0].y + dy0 / len0 * altT };
+        var alt = { x: V[0].x + dx0 / len0 * altT, y: V[0].y + dy0 / len0 * altT };
         ctx.save();
         ctx.setLineDash([5, 5]);
         ctx.strokeStyle = 'rgba(194,58,85,0.85)';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(A.wx(G, v[0].x), A.wy(G, v[0].y));
-        ctx.lineTo(A.wx(G, v[1].x), A.wy(G, v[1].y));
+        ctx.moveTo(A.wx(G, V[0].x), A.wy(G, V[0].y));
+        ctx.lineTo(A.wx(G, V[1].x), A.wy(G, V[1].y));
         ctx.lineTo(A.wx(G, alt.x), A.wy(G, alt.y));
         ctx.closePath(); ctx.stroke();
         ctx.setLineDash([]);
@@ -894,26 +899,27 @@
       ctx.restore();
     }
     if (parts === 'SSS') {
-      ticks(v[0], v[1], 1); ticks(v[1], v[2], 2); ticks(v[2], v[0], 3);
+      ticks(V[0], V[1], 1); ticks(V[1], V[2], 2); ticks(V[2], V[0], 3);
     } else if (parts === 'SAS') {
-      ticks(v[0], v[1], 1); ticks(v[0], v[2], 2); arcAt(v[0], v[1], v[2], 0.11);
+      ticks(V[0], V[1], 1); ticks(V[0], V[2], 2); arcAt(V[0], V[1], V[2], 0.11);
     } else if (parts === 'ASA') {
-      ticks(v[0], v[1], 1); arcAt(v[0], v[1], v[2], 0.10); arcAt(v[1], v[0], v[2], 0.10);
+      ticks(V[0], V[1], 1); arcAt(V[0], V[1], V[2], 0.10); arcAt(V[1], V[0], V[2], 0.10);
     } else if (parts === 'SSA') {
       /* 두 변 + 끼인각이 아닌 각 */
-      ticks(v[0], v[1], 1); ticks(v[1], v[2], 2); arcAt(v[0], v[1], v[2], 0.10);
+      ticks(V[0], V[1], 1); ticks(V[1], V[2], 2); arcAt(V[0], V[1], V[2], 0.10);
     } else if (parts === 'AAA') {
-      arcAt(v[0], v[1], v[2], 0.10); arcAt(v[1], v[0], v[2], 0.10); arcAt(v[2], v[0], v[1], 0.10);
+      arcAt(V[0], V[1], V[2], 0.10); arcAt(V[1], V[0], V[2], 0.10); arcAt(V[2], V[0], V[1], 0.10);
     }
     /* 꼭짓점 이름 — '변 AB', '∠B'처럼 어느 꼭짓점을 말하는지 도형에서 바로 읽히게 */
-    /* 오른쪽은 뒤집힌 그림이라 왼쪽 아래가 E, 오른쪽 아래가 D — 대응은 A↔E, B↔D, C↔F */
+    /* 왼쪽 △ABC의 A·B·C 자리에 대응하는 오른쪽 △EDF의 E·D·F를 붙인다(A↔E, B↔D, C↔F) */
     var names = mirror ? ['E', 'D', 'F'] : ['A', 'B', 'C'];
     var fs = Math.max(12, G.R * 0.062);
     var off = 0.058;
+    var side = mirror ? 1 : -1;      /* 왼쪽은 첫 꼭짓점 이름표를 바깥 왼쪽으로, 뒤집힌 오른쪽은 바깥 오른쪽으로 */
     var at = [
-      [v[0].x - off, v[0].y - off * 0.9],
-      [v[1].x + off, v[1].y - off * 0.9],
-      [v[2].x, v[2].y + off * 1.15]
+      [V[0].x + side * off, V[0].y - off * 0.9],
+      [V[1].x - side * off, V[1].y - off * 0.9],
+      [V[2].x, V[2].y + off * 1.15]
     ];
     for (var k = 0; k < 3; k++) label(ctx, G, at[k][0], at[k][1], names[k], '#0d5f66', fs);
   }

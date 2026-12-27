@@ -688,15 +688,23 @@
   }
 
   /* ---------------------------------------------------------------- 판정 */
+  /* 크리스탈에 ‘딱 붙는’ 각도 폭 — 예전 5.6°는 화면에 보이는 크리스탈(가로 0.30R)의
+     절반에도 못 미쳤다. 360px 폰에서 0.62R 자리 크리스탈의 보이는 반폭은 약 13.6°인데
+     판정은 5.6°(약 8.6px)라, 결정 몸통 가운데를 탭해도 빗나감(−20)이 났다.
+     그림의 가로 반지름(0.15R)이 화면에서 차지하는 각도를 그대로 판정·스냅 폭으로 쓴다. */
+  function snapThr(c) {
+    if (!G || !c) return 5.6;
+    return Math.max(5.6, Math.atan2(G.R * 0.155, c.r * G.R) * 180 / Math.PI);
+  }
   function crystalUnder(deg) {
     var mis = S && S.mis;
     if (!mis || mis.kind !== 'aim') return null;
-    var best = null, bd = 1e9;
+    var best = null, bs = 1e9;
     for (var i = 0; i < mis.crystals.length; i++) {
       var c = mis.crystals[i];
       if (c.hit) continue;
-      var d = angDiff(deg, c.a);
-      if (d < 5.6 && d < bd) { bd = d; best = c; }
+      var thr = snapThr(c), d = angDiff(deg, c.a);
+      if (d < thr && d / thr < bs) { bs = d / thr; best = c; }
     }
     return best;
   }
@@ -954,6 +962,10 @@
       renderChips(true);
     }
     requeueVariant(mis.m);
+    /* 도움말 — '최종 오답으로 수정을 잃으면 결계가 1칸 다시 차오릅니다'.
+       최종 시간 초과도 수정을 잃는 최종 오답이라, 다시 틀린 경우(resolve)와
+       똑같이 결계를 1칸 채운다(예전에는 오답에서만 차올랐다). */
+    if (S.boss) S.boss.shield = Math.min(S.boss.maxShield, S.boss.shield + 1);
     loseEnergy();
     if (!S || screen !== 'play') return;
     S.gap = mode === 'timeattack' ? 1.1 : (easyK() ? 3.6 : 3.2);
@@ -1926,8 +1938,8 @@
     var parts = [];
     if (best) parts.push('최고 <b>' + esc(best.score) + '점</b> · ' + esc(best.grade || '-') + '등급');
     if (pcl || ps > 0) parts.push('진행 <b>' + Math.min(ps, stages().length) + '/' + stages().length + '</b>' + (pcl ? ' (완주)' : ''));
-    if (ta) parts.push('타임어택 <b>' + esc(ta.score) + '점</b>');
-    if (en) parts.push('무한 <b>' + esc(en.score) + '점</b>');
+    if (ta) parts.push('타임어택 <b>' + esc(ta.score) + '</b>');
+    if (en) parts.push('무한 <b>' + esc(en.score) + '</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 결정을 파열해 보세요.';
     el.btn_continue.style.display = (pcl || ps > 0) ? '' : 'none';
     /* 다섯 스테이지를 완주한 기기에서는 '이어하기'가 ① 인트로로 돌아가므로 이름을 바꾼다 */

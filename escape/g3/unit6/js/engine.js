@@ -970,6 +970,7 @@
     placed.forEach((p) => {
       const { btn, x: nx, y: ny, w, h, tagW, tagH } = p;
       const tag = btn.querySelector(".tag");
+      if (tag) { tag.style.marginLeft = "0px"; tag.style.marginTop = "0px"; }
       ["tag-up", "tag-right", "tag-left"].forEach((c) => btn.classList.remove(c));
       if (!tag || !(tagW && tagH)) return;
       const bx = nx - w / 2 + (btn.clientLeft || 0);
@@ -1026,6 +1027,56 @@
       tag.style.transform = "none";
       tagObs.push(pick.r);
     });
+
+    /* 모델 폭과 실제 렌더 사각형이 1~2px 어긋나 라벨끼리 살짝 겹치는 경우(360×640 '기둥 사이 눈금'↔
+       '서지 못한 기둥' 1px)를 실제 사각형으로 다시 재어 margin으로 마무리한다 — UI·버튼·앞 라벨
+       어느 것과도 겹치지 않는 가장 가까운 자리(±24px, 2px 간격)로 민다. */
+    const solids = placed.map((p) => {
+      const r = p.btn.getBoundingClientRect();
+      return { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height };
+    });
+    /* 재는 동안에는 라벨 transform 전환을 꺼 둔다 — 전환 중간 위치를 재면 보정이 어긋난다 */
+    placed.forEach((it) => { if (it.tag) it.tag.style.transition = "none"; });
+    const fixedObs = obsT.concat(solids);
+    const settledTags = [];
+    placed.forEach((it) => {
+      const tag = it.tag;
+      if (!tag || !it.tagW) return;
+      const rectNow = () => {
+        const r = tag.getBoundingClientRect();
+        return { x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height };
+      };
+      const score = (r) => {
+        if (r.x < 2 || r.x + r.w > W - 2 || r.y < 2 || r.y + r.h > H - 2) return 1e9;
+        let sum = 0;
+        const all = fixedObs.concat(settledTags);
+        for (let i = 0; i < all.length; i++) {
+          const o = all[i];
+          const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+          const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+          if (ox > 0 && oy > 0) sum += ox * oy;
+        }
+        return sum;
+      };
+      const a0 = score(rectNow());
+      if (a0 > 0) {
+        const curX = parseFloat(tag.style.marginLeft) || 0, curY = parseFloat(tag.style.marginTop) || 0;
+        let best = { dx: 0, dy: 0, a: a0, d: 0 };
+        for (let dy = -24; dy <= 24; dy += 2) {
+          for (let dx = -24; dx <= 24; dx += 2) {
+            if (!dx && !dy) continue;
+            tag.style.marginLeft = (curX + dx) + "px";
+            tag.style.marginTop = (curY + dy) + "px";
+            const a = score(rectNow()), d = Math.abs(dx) + Math.abs(dy);
+            if (a < best.a || (a === best.a && d < best.d)) best = { dx, dy, a, d };
+          }
+        }
+        tag.style.marginLeft = (curX + best.dx) + "px";
+        tag.style.marginTop = (curY + best.dy) + "px";
+      }
+      settledTags.push(rectNow());
+    });
+    requestAnimationFrame(() => { placed.forEach((it) => { if (it.tag) it.tag.style.transition = ""; }); });
   }
 
   function renderHotspots(room) {
@@ -4798,7 +4849,7 @@
         q.textContent = step.question;
         wrap.appendChild(q);
       }
-      step.guard = () => taut ? null : { who: "bom", text: "먼저 실을 걸어 가장 팽팽한 자리를 찾아 봐. 실을 옮겨서요." };
+      step.guard = () => taut ? null : { who: "bom", text: "먼저 실을 걸어 가장 팽팽한 자리를 찾아 봐요. 실을 옮겨서요." };
       valueRow(wrap, step, { label: step.label || "현" });
       stepWrap.appendChild(wrap);
     }

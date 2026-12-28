@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@300;400;500;700&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
 <link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./css/style.css?v=13">
+<link rel="stylesheet" href="./css/style.css?v=14">
 <script>
   /* 진단용: 로드 중 오류를 읽을 수 있게 남긴다 (사용자 화면에는 영향 없음) */
   window.__errors = [];
@@ -58,7 +58,7 @@
       <div class="kicker">아직 쓰이지 않은 · 1장 · 부호의 시장 장부소</div>
       <h1 class="game-title">아직 쓰이지 <span class="accent">않은</span></h1>
       <div class="title-en">THE UNWRITTEN · S3-EP01 · Ⅰ. 실수와 그 계산</div>
-      <p class="title-lead">새벽 다섯 시, 배본 전. 장부의 마지막 장에 오늘의 결말이 찍혀 있다.<br>유나는 자기 자리를 찾지 못해 짐을 싸고 있다.<br>근호가 덮는 범위와 수직선 위의 자리를 아는 사람만, 그 줄을 고친다.</p>
+      <p class="title-lead">새벽 다섯 시, 배본 전. 장부의 마지막 장에 오늘의 결말이 찍혀 있다. <br>유나는 자기 자리를 찾지 못해 짐을 싸고 있다. <br>근호가 덮는 범위와 수직선 위의 자리를 아는 사람만, 그 줄을 고친다.</p>
       <p class="title-sub">중3 수학 1단원 · <b>Ⅰ. 실수와 그 계산</b></p>
 
       <div class="title-card">
@@ -129,7 +129,7 @@
           </div>
         </div>
         <div class="hud-right">
-          <button type="button" class="icon-btn" id="hintBtn"><span class="ico">💡</span><span class="txt">단서</span></button>
+          <button type="button" class="icon-btn" id="hintBtn" aria-label="단서"><span class="ico">💡</span><span class="txt">단서</span></button>
           <button type="button" class="icon-btn" id="menuBtn" aria-label="설정"><span class="ico">⚙</span></button>
         </div>
       </header>
@@ -205,8 +205,8 @@
   <!-- ══════════════════════════ 퍼즐 모달 ══════════════════════════ -->
   <div class="modal" id="puzzleModal" role="dialog" aria-modal="true" aria-labelledby="puzzleTitle">
     <div class="modal-card puzzle-card">
-      <button type="button" class="close-x" data-close aria-label="닫기">×</button>
       <div class="modal-head">
+        <button type="button" class="close-x" data-close aria-label="닫기">×</button>
         <div class="modal-icon" id="puzzleIcon">▣</div>
         <div>
           <h3 id="puzzleTitle">기록 장치</h3>
@@ -375,6 +375,6 @@
 
 <script src="./js/data.js?v=12"></script>
 <script src="./js/audio.js?v=11"></script>
-<script src="./js/engine.js?v=16"></script>
+<script src="./js/engine.js?v=17"></script>
 </body>
 </html>

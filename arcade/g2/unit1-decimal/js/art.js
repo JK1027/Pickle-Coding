@@ -591,7 +591,10 @@
       inner = { x: inner.x + (inner.w - maxW) / 2, y: inner.y, w: maxW, h: inner.h };
     }
     var tallish = inner.w / inner.h < 0.9;
-    var binsH = clamp(inner.h * (tallish ? 0.29 : 0.26), 84, tallish ? 210 : 150);
+    /* 낮은 가로 화면(캔버스 높이 250~300)에서만 최소값을 낮춰 패널·카드·벨트·칸이
+       겹치지 않게 한다 — inner.h ≥ 260(390×844·1024×600·1280×720)은 종전 84/46/58 그대로 */
+    var smallInner = inner.h < 260;
+    var binsH = clamp(inner.h * (tallish ? 0.29 : 0.26), smallInner ? 60 : 84, tallish ? 210 : 150);
     var binsY = inner.y + inner.h - binsH;
     var gap = inner.w * 0.05;
     var bw = (inner.w - gap) / 2;
@@ -599,10 +602,10 @@
       { x: inner.x, y: binsY, w: bw, h: binsH },
       { x: inner.x + bw + gap, y: binsY, w: bw, h: binsH }
     ];
-    var beltH = clamp(inner.h * 0.15, 46, 92);
+    var beltH = clamp(inner.h * 0.15, smallInner ? 30 : 46, 92);
     var beltY = inner.y + inner.h * (tallish ? 0.50 : 0.43);
     var belt = { x: inner.x + inner.w * 0.04, y: beltY, w: inner.w * 0.92, h: beltH };
-    var cardS = clamp(Math.min(beltH * 1.5, inner.w * 0.26), 58, tallish ? 130 : 110);
+    var cardS = clamp(Math.min(beltH * 1.5, inner.w * 0.26), smallInner ? 42 : 58, tallish ? 130 : 110);
     var entryX = inner.x + inner.w * 0.84;
     var gateX = inner.x + inner.w * 0.24;
     return {
@@ -617,7 +620,10 @@
     var inner = { x: b.x + pad, y: b.y + pad + 12, w: b.w - pad * 2, h: b.h - pad * 2 - 12 };
     var size = 38;
     var wide = inner.w > inner.h;
-    var trayH = clamp(inner.h * (wide ? 0.36 : 0.42), 132, 244);
+    /* 낮은 가로 화면 — 트레이·확인 버튼·안내 문장이 보드 아래로 넘치지 않게 높이를 맞춘다
+       (667×375는 inner.h 176이라 84, 740×420·844×390은 104, inner.h ≥ 260은 종전 132) */
+    var trayMin = wide ? (inner.h < 200 ? 84 : (inner.h < 260 ? 104 : 132)) : 132;
+    var trayH = clamp(inner.h * (wide ? 0.36 : 0.42), trayMin, 244);
     var trayW = Math.min(inner.w * 0.92, wide ? 640 : inner.w);
     var tray = {
       x: inner.x + (inner.w - trayW) / 2,
@@ -655,7 +661,9 @@
     /* 소수 표기 */
     var size = L.size;
     var totalDigits = task.digits.length;
-    var plateW = clamp(tray.w * 0.185, 42, 78);
+    /* 판 높이 상한을 트레이 높이의 0.64로 — 낮은 가로 트레이(84~104)에서도 판 윗면이
+       트레이 제목('CYCLE TURRET · 순환마디 포탑')을 덮지 않게 */
+    var plateW = clamp(Math.min(tray.w * 0.185, tray.h * 0.64), 38, 78);
     size = Math.max(24, Math.min(46, plateW * 0.62));
     var plateH = plateW * 1.16;
     var gap = plateW * 0.16;
@@ -692,7 +700,9 @@
     for (var i = 0; i < totalDigits; i++) {
       var marked = !!state.dots[i];
       var r = { x: px, y: top, w: plateW, h: plateH };
-      hit.push({ id: 'digit', i: i, x: r.x, y: r.y, w: r.w, h: r.h });
+      /* 순환점은 판 위(-plateW*0.14)에 찍힌다 — 점 자체를 탭해도 그 자리가 눌리게
+         터치 영역을 위로 plateW*0.28 만큼 넓힌다(예전에는 점을 탭하면 반응이 없었다) */
+      hit.push({ id: 'digit', i: i, x: r.x, y: r.y - plateW * 0.28, w: r.w, h: r.h + plateW * 0.28 });
       var pr = Math.min(14, plateW * 0.22);
       plateShadow(ctx, r.x, r.y, r.w, r.h, pr, Math.max(3, plateW * 0.07), marked ? 'rgba(226,87,111,.22)' : 'rgba(31,71,110,.10)');
       ctx.save();
@@ -816,23 +826,28 @@
       L.submit = { x: inner.x + inner.w * 0.12, y: kyEnd + 12, w: inner.w * 0.76, h: Math.max(40, Math.min(50, inner.h * 0.09)) };
       L.hintY = L.submit.y + L.submit.h + 22;
     } else {
-      /* ── 가로: 왼쪽 소수·분수 조립 · 오른쪽 분모 카드·키패드 ── */
-      L.pct = { x: inner.x + inner.w * 0.07, y: inner.y + inner.h * 0.08, w: inner.w * 0.36, h: clamp(inner.h * 0.16, 52, 74) };
-      var slotW2 = clamp(inner.w * 0.085, 56, 82);
+      /* ── 가로: 왼쪽 소수·분수 조립 · 오른쪽 분모 카드·키패드 ──
+         낮은 가로(캔버스 높이 250~300)에서 소수 패널·분수 슬롯·분모 카드·키패드가 서로
+         겹치던 것을 높이에 맞춰 줄인다(inner.h ≥ 260인 1024×600·1280×720은 종전 그대로) */
+      var smallW = inner.h < 260;
+      var pctH = clamp(inner.h * (smallW ? 0.13 : 0.16), smallW ? 30 : 52, 74);
+      L.pct = { x: inner.x + inner.w * 0.07, y: inner.y + inner.h * (smallW ? 0.04 : 0.08), w: inner.w * 0.36, h: pctH };
+      var slotW2 = clamp(Math.min(inner.w * 0.085, inner.h * 0.22), smallW ? 38 : 56, 82);
       var cx2 = inner.x + inner.w * 0.22;
-      var cy2 = inner.y + inner.h * 0.50;
-      L.num = { x: cx2 - slotW2 / 2, y: cy2 - slotW2 - 12, w: slotW2, h: slotW2 };
-      L.den = { x: cx2 - slotW2 / 2, y: cy2 + 12, w: slotW2, h: slotW2 };
+      var cy2 = inner.y + inner.h * (smallW ? 0.52 : 0.50);
+      var slotGap = smallW ? 8 : 12;
+      L.num = { x: cx2 - slotW2 / 2, y: cy2 - slotW2 - slotGap, w: slotW2, h: slotW2 };
+      L.den = { x: cx2 - slotW2 / 2, y: cy2 + slotGap, w: slotW2, h: slotW2 };
       L.barY = cy2;
       L.numLabel = { x: cx2, y: L.num.y - 10 };
       /* 분모 카드 — 분수 오른쪽에 세로로 */
-      var cw2 = clamp(inner.w * 0.085, 54, 76), ch2 = cw2 * 0.5, gap2 = 12;
+      var cw2 = clamp(inner.w * 0.085, 54, 76), ch2 = cw2 * 0.5, gap2 = smallW ? 5 : 12;
       var cxCard = inner.x + inner.w * 0.37;
       var cyCard = cy2 - (ch2 * 3 + gap2 * 2) / 2;
       L.cards = [0, 1, 2].map(function (i) { return { x: cxCard, y: cyCard + i * (ch2 + gap2), w: cw2, h: ch2 }; });
       /* 키패드 */
-      var kCols2 = 6, kgap2 = 8;
-      var keyAreaW = inner.w * 0.4;
+      var kCols2 = 6, kgap2 = smallW ? 5 : 8;
+      var keyAreaW = inner.w * (smallW ? 0.42 : 0.4);
       var keyW2 = Math.min((keyAreaW - kgap2 * (kCols2 - 1)) / kCols2, 66);
       var keyH2 = Math.min(keyW2 * 0.86, 48);
       var kx2 = inner.x + inner.w * 0.55;

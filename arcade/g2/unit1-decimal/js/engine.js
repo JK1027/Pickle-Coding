@@ -315,13 +315,24 @@
       if (shellH < 200) shellH = window.innerHeight - 20;
       var used = (hudEl ? hudEl.offsetHeight : 44) + (headEl ? headEl.offsetHeight : 46) +
         (ctlEl ? ctlEl.offsetHeight : 18) + 26;
-      var ch = Math.max(220, shellH - used);
+      var ch = Math.max(110, shellH - used);
+      /* 가로로 눕힌 작은 화면(740×420·844×390·667×375)은 세로 0.575 틀과 300px 최소
+         높이 때문에 캔버스가 cabinet 밖으로 삐져나와 칸·프롬프트를 덮었다 — 비율을
+         화면에 맞추고 최소 높이는 들어갈 수 있는 높이(ch)를 넘지 않는 선에서만 지킨다 */
+      var land = vw > vh && vh <= 520;
+      var wideLand = vw >= 640 && vw > vh * 1.3;
       if (vw >= 1024) asp = clamp(cw / ch, 1.26, 1.72);
+      else if (wideLand) asp = clamp(cw / ch, 1.26, 1.90);
       else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.40 : 0.82;
-      else asp = 0.575;
+      else asp = land ? clamp(cw / ch, 1.10, 1.80) : 0.575;
       w = Math.min(cw, vw - 8); h = w / asp;
       if (h > ch) { h = ch; w = h * asp; }
-      w = Math.max(240, Math.round(w)); h = Math.max(300, Math.round(h));
+      w = Math.round(w); h = Math.round(h);
+      if (h > ch) h = Math.max(100, Math.floor(ch));
+      if (w > cw) w = Math.max(160, Math.floor(cw));
+      w = Math.max(160, w);
+      h = Math.max(land ? 110 : 300, h);
+      if (h > ch) h = Math.max(100, Math.floor(ch));
     }
     el.wrap.style.width = w + 'px';
     el.wrap.style.height = h + 'px';
@@ -861,11 +872,13 @@
     S.t += dt;
     S.roundT = (S.roundT || 0) + dt;
     /* 60초 타임어택 — 준비 시간·전환·게이트 통과 대기까지 포함해 실제 60초로 흐른다 */
+    var taGrace = false;
     if (mode === 'timeattack') {
       S.limitT += dt;
       if (S.limitT >= 60) { endRun('time'); return; }
       var taSec = Math.min(60, Math.ceil(60 - S.limitT));
       if (taSec <= 10 && taSec > 0 && S._taTick !== taSec) { S._taTick = taSec; SFX.play('tick'); }
+      taGrace = S.limitT < 0;
     }
     if (S.feverT > 0) { S.feverT -= dt; if (S.feverT <= 0) document.body.classList.remove('fever'); }
     if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 1.7);
@@ -880,6 +893,13 @@
     S.flies = S.flies.filter(function (f) { return f.t < f.dur; });
     Object.keys(S.pop).forEach(function (k) { S.pop[k] = Math.max(0, S.pop[k] - dt); });
 
+    /* 타임어택 시작 유예(1.55초) — 60초 시계만이 아니라 첫 문제의 제한 시간과 카드 진행도
+       함께 멈춘다. 예전에는 준비 시간(0.9초)이 끝나는 유예 0.65초 전부터 첫 문제 시계가
+       흐르고 카드가 움직여, 첫 문제만 0.65초 불리했다. 유예 동안에는 준비 시간만 풀린다. */
+    if (taGrace) {
+      if (S.readyT > 0) S.readyT = Math.max(0, S.readyT - dt);
+      return;
+    }
     if (S.sub.phase === 'done') {
       S.sub.doneT -= dt;
       if (S.sub.doneT <= 0) nextRound();
@@ -1036,7 +1056,7 @@
     var panel = {
       x: L.inner.x + (L.inner.w - panelW) / 2,
       y: L.inner.y + L.inner.h * 0.05,
-      w: panelW, h: clamp(L.inner.h * 0.15, 44, 62)
+      w: panelW, h: clamp(L.inner.h * 0.15, 28, 62)
     };
     A.drawScanPanel(ctx, panel, info, S.card ? S.card.scan : 0, {});
 
@@ -1137,11 +1157,16 @@
           A.txt(ctx, extraTag, cx, by2 - fs2 * 0.5, Math.max(8, fs2 * 0.8), '#c23a55', 800, 'center');
         }
       } else if ((S.roundT || 0) < 6.5 && S.card.state === 'run') {
-        var pulse = 0.6 + 0.4 * Math.sin(S.t * 4);
-        ctx.save();
-        ctx.globalAlpha = pulse;
-        A.txt(ctx, '길게 눌러 스캔', cx, rect.y - 12, Math.max(9, cs * 0.18), '#2f7fb8', 900, 'center');
-        ctx.restore();
+        /* 카드 위 안내 문장 — 낮은 가로 화면에서는 카드 윗변과 스캔 패널 사이가 10px 안팎이라
+           문장이 SCAN 바를 덮었다. 위에 그릴 자리가 있을 때만 띄운다(하단 칩에 스캔 버튼이 있다) */
+        var hintY3 = rect.y - 12, hintFs = Math.max(9, cs * 0.18);
+        if (hintY3 - hintFs > panel.y + panel.h + 1) {
+          var pulse = 0.6 + 0.4 * Math.sin(S.t * 4);
+          ctx.save();
+          ctx.globalAlpha = pulse;
+          A.txt(ctx, '길게 눌러 스캔', cx, hintY3, hintFs, '#2f7fb8', 900, 'center');
+          ctx.restore();
+        }
       }
       if (S.card.state === 'ok') {
         ctx.save();
@@ -1195,10 +1220,11 @@
     /* 아래쪽 포탑 데크 — 남는 공간을 채우는 장식 */
     var confirmY = L.tray.y + L.tray.h + Math.max(16, L.tray.h * 0.09);
     var btnH = Math.max(40, Math.min(50, L.tray.h * 0.22));
-    var hintY = confirmY + btnH + 26;
+    var innerBottom = L.inner.y + L.inner.h;
+    /* 낮은 가로 화면에서는 안내 문장이 보드·캔버스 밖으로 나가지 않게 안쪽 아래로 당긴다 */
+    var hintY = Math.min(confirmY + btnH + 26, innerBottom - 3);
     A.txt(ctx, '되풀이되는 자리에만, 자릿수만큼 점을 찍어요', L.tray.x + L.tray.w / 2, hintY,
       Math.max(9, Math.min(12, L.tray.w * 0.032)), '#8fa2b8', 800, 'center');
-    var innerBottom = L.inner.y + L.inner.h;
     var room = innerBottom - (hintY + 16);
     if (room > 104) {
       var cx0 = L.tray.x + L.tray.w / 2;
@@ -1639,6 +1665,9 @@
         { label: '남은 라인', value: (S && mode !== 'timeattack' ? S.energy + '/' + S.maxEnergy : '—') }
       ]
     });
+    /* 리포트 하단 버튼 문구 — 비캠페인 리포트(타임어택·무한·챌린지)에서도 '스테이지 선택'이라고
+       적혀 있었는데 실제로는 타이틀로 간다. 캠페인 리포트만 '스테이지 선택' 유지 */
+    if (el.btn_report_stage) el.btn_report_stage.textContent = run.mode === 'campaign' ? '스테이지 선택' : '타이틀로';
     var score = S ? S.score : 0;
     var isNew = !!run.newRecord && score > 0;
     var modeBest = run.mode === 'campaign' ? (curBest().score || 0)
@@ -1724,7 +1753,7 @@
     /* 완주한 단계에는 '이어하기'를 띄우지 않는다 — 예전에는 5/5 (완주)에서도 이어하기가 보여
        눌렀을 때 1/5 인트로가 열렸다. 완주 뒤 큰 버튼은 '처음부터 다시 도전'으로 바꾼다 */
     el.btn_continue.style.display = (cst > 0 && cst < D.stages.length && !lvCleared) ? '' : 'none';
-    if (el.btn_start) el.btn_start.innerHTML = (lvCleared ? '처음부터 다시 도전' : '검수 시작') + ' <span class="k">Enter</span>';
+    if (el.btn_start) el.btn_start.innerHTML = ((lvCleared || cst >= D.stages.length) ? '처음부터 다시 도전' : '검수 시작') + ' <span class="k">Enter</span>';
     sizeTitle();
   }
 
@@ -1993,7 +2022,10 @@
       /* 스캔이 끝난 카드도 눌러서 칸으로 끌어 던질 수 있다 — 예전에는 !scanned 일 때만
          press를 시작해 '스캔 → 카드를 칸으로 밀기'가 먹히지 않았다. */
       if (h && h.id === 'card' && S.card) {
-        S.press = { x: p.x, y: p.y, moved: false };
+        /* 다른 손가락이 이미 카드를 누르고 있으면 두 번째 손가락은 무시 —
+           두 손가락으로 눌러도 누름 주체(pointerId)가 바뀌지 않게 */
+        if (S.press) return;
+        S.press = { id: e.pointerId, x: p.x, y: p.y, moved: false };
         if (!S.card.scanned) startScanHold();
         /* 마우스도 포인터 캡처 — 캔버스 밖에서 손을 떠도 pointerup이 여기로 들어와 놓친다 */
         try { el.wrap.setPointerCapture(e.pointerId); } catch (err) {}
@@ -2022,11 +2054,12 @@
     if (screen !== 'play' || !S || S.paused) return;
     var p = canvasPoint(e);
     if (S.press && S.card) {
+      if (S.press.id !== undefined && e.pointerId !== undefined && e.pointerId !== S.press.id) return;
       var dx = p.x - S.press.x, dy = p.y - S.press.y;
       if (!S.press.moved && (Math.abs(dx) > 26 || Math.abs(dy) > 26)) {
         S.press.moved = true;
         if (S.card) { S.card.hold = false; S.card.auto = false; }
-        S.drag = { active: true, x: p.x, y: p.y };
+        S.drag = { active: true, id: e.pointerId, x: p.x, y: p.y };
       }
       if (S.drag && S.drag.active) { S.drag.x = p.x; S.drag.y = p.y; }
       return;
@@ -2041,26 +2074,33 @@
     }
   }
 
+  /* 멀티터치 — 누름·끌기의 주체(pointerId)가 아닌 손가락이 떨어지거나 취소돼도
+     진행 중인 스캔 홀드·드래그를 놓지 않는다. 예전에는 다른 손가락이 빈 곳을 탭하고
+     떼기만 해도 누르고 있던 카드의 스캔이 끊겼다(S 키 자동 스캔도 취소됐다). */
   function pointerUp(e) {
     if (!S) return;
     var p = canvasPoint(e);
-    if (S.drag && S.drag.active) {
-      var h = hitAt(p.x, p.y);
-      S.drag = null;
-      if (h && h.id === 'bin') answerClassify(h.bin);
+    if (S.press) {
+      if (S.press.id !== undefined && e.pointerId !== undefined && e.pointerId !== S.press.id) return;
+      if (S.drag && S.drag.active) {
+        if (S.drag.id !== undefined && e.pointerId !== undefined && e.pointerId !== S.drag.id) return;
+        var h = hitAt(p.x, p.y);
+        S.drag = null;
+        if (h && h.id === 'bin') answerClassify(h.bin);
+        S.press = null;
+        return;
+      }
+      if (S.card) S.card.hold = false;
       S.press = null;
-      return;
     }
-    if (S.card) { S.card.hold = false; S.card.auto = false; }
-    S.press = null;
   }
 
-  /* 누르다 만 동작 취소 — 판정·제출 없이 누름·끌기·스캔 홀드만 놓는다 */
+  /* 누르다 만 동작 취소 — 판정·제출 없이 누름·끌기·스캔 홀드만 놓는다(자동 스캔은 유지) */
   function cancelPress() {
     if (!S) return;
     S.press = null;
     S.drag = null;
-    if (S.card) { S.card.hold = false; S.card.auto = false; }
+    if (S.card) S.card.hold = false;
   }
 
   function bindInput() {
@@ -2068,7 +2108,10 @@
     wrap.addEventListener('pointerdown', pointerDown);
     wrap.addEventListener('pointermove', pointerMove);
     wrap.addEventListener('pointerup', pointerUp);
-    wrap.addEventListener('pointercancel', function () { cancelPress(); });
+    wrap.addEventListener('pointercancel', function (e) {
+      if (S && S.press && S.press.id !== undefined && e.pointerId !== undefined && e.pointerId !== S.press.id) return;
+      cancelPress();
+    });
     wrap.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') S && (S.hl = -1); });
     /* 길게 눌러 스캔할 때 브라우저 메뉴·선택이 끼어들지 않게 */
     wrap.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -2077,6 +2120,7 @@
     function outsideCancel(e) {
       if (screen !== 'play' || !S) return;
       if (e.target && e.target.nodeType === 1 && wrap.contains(e.target)) return;
+      if (S.press && S.press.id !== undefined && e.pointerId !== undefined && e.pointerId !== S.press.id) return;
       cancelPress();
     }
     window.addEventListener('pointerup', outsideCancel);

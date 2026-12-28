@@ -828,6 +828,25 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .screen[data-screen="intro"] .intro-foot{gap:8px}
   .screen[data-screen="intro"] .intro-meta{font-size:11px}
   .screen[data-screen="intro"] .intro-foot .btn{padding:7px 14px;min-height:34px;font-size:12.5px}
+  /* 클리어 압축(R6) — 위 구획이 타이틀·인트로만 줄여 740×420·844×390에서 클리어가
+     518px(작도 완성 494px)로 넘쳐 '다음 스테이지 / 수업 리포트' 버튼이 첫 화면 밖에 있었다.
+     배지·보석·제목·개념·통계·버튼을 한 단계씩 줄여 버튼까지 한 화면에 들어오게 한다. */
+  .screen[data-screen="clear"]{padding-bottom:4px}
+  .screen[data-screen="clear"] .clear-wrap{padding:2px 0 4px}
+  .screen[data-screen="clear"] .clear-gems{margin-bottom:-14px}
+  .screen[data-screen="clear"] .clear-gems img{width:24px;height:24px}
+  .screen[data-screen="clear"] .clear-gems img:nth-child(2){width:32px;height:32px;margin-bottom:6px}
+  .screen[data-screen="clear"] .clear-badge{width:54px;height:54px;border-radius:16px;font-size:25px;margin-bottom:4px;box-shadow:0 4px 0 #d99a00,0 10px 20px rgba(224,163,0,.24)}
+  .screen[data-screen="clear"] .clear-wrap h2{font-size:20px;margin:0 0 4px}
+  .screen[data-screen="clear"] .clear-conc{font-size:11.5px;line-height:1.45;margin:0 0 8px;max-width:none}
+  .screen[data-screen="clear"] .clear-rows{gap:5px;margin-bottom:8px}
+  .screen[data-screen="clear"] .clear-rows div{padding:3px 10px;min-width:0;border-radius:11px}
+  .screen[data-screen="clear"] .clear-rows span{font-size:10px;margin-bottom:0;line-height:1.3}
+  .screen[data-screen="clear"] .clear-rows b{font-size:15px;line-height:1.25}
+  .screen[data-screen="clear"] .clear-rows b em{font-size:10px}
+  .screen[data-screen="clear"] .clear-actions{gap:6px}
+  .screen[data-screen="clear"] .clear-actions .btn{padding:6px 12px;font-size:12px;border-radius:10px;min-height:0}
+  .screen[data-screen="clear"] .clear-actions .btn.xl{padding:6px 14px;font-size:12.5px}
 }
 /* 아주 낮은 가로 화면(667×375 등) — 한 화면에 들어오도록 한 겹 더 조인다 */
 @media (max-height:400px) and (orientation:landscape){
@@ -844,6 +863,16 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .t-art{height:140px;max-height:140px}
   .screen[data-screen="intro"] .intro-text{font-size:11px;line-height:1.4}
   .screen[data-screen="intro"] .intro-tip{font-size:10.5px;line-height:1.35;margin-bottom:4px}
+  /* 일시정지 창 압축(R6) — 844×390에서 카드가 364px(가용 341px)라 아래 안내 문장이 잘려
+     보였다. 여백·버튼을 줄여 스크롤 없이 네 버튼과 안내까지 한 화면에 들어오게 한다. */
+  .pause{padding:10px}
+  .pause-card{max-height:96dvh;padding:12px 16px 10px;border-radius:18px}
+  .pause-k{font-size:11px}
+  .pause-card h3{margin:2px 0 2px;font-size:18px}
+  .pause-sub{margin:0 0 8px;font-size:11.5px;line-height:1.4}
+  .pause-actions{gap:5px}
+  .pause-actions .btn{padding:7px 12px;font-size:12.5px;border-radius:11px}
+  .pause-note{margin:6px 0 0;font-size:11px;line-height:1.35}
 }
 /* 낮은 데스크톱 창(1024×600 등) — 타이틀을 압축해 스크롤을 없앤다 */
 @media (min-width:1024px) and (max-height:660px){

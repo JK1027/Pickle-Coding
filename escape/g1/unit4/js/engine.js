@@ -149,7 +149,7 @@
   /* 대사 중 다른 UI를 눌러 연출이 사라지거나 모달이 겹치지 않게 막는다 */
   function dialogueLocked() {
     if (!dialogueOpen()) return false;
-    if (Date.now() - dlgLockToastAt > 1600) { dlgLockToastAt = Date.now(); toast("대사를 먼저 넘겨 주세요 · 건너뛰기는 대사창 오른쪽 위"); }
+    if (Date.now() - dlgLockToastAt > 1600) { dlgLockToastAt = Date.now(); toast("대사를 먼저 넘겨 주세요 · 건너뛰기는 대사창 아래쪽 버튼"); }
     return true;
   }
   let endingShown = false;

@@ -155,8 +155,9 @@
       save.tierPicked = raw.tierPicked === true;
       save.plays = numOf(raw.plays, COUNT_CAP);
       var taO = plainObj(raw.ta) || plainObj(raw.timeattack);
+      var taScore = taO ? numOf(taO.score, SCORE_CAP) : 0;
       save.ta = taO ? {
-        score: numOf(taO.score, SCORE_CAP), grade: cleanGrade(taO.grade),
+        score: taScore, grade: taScore ? cleanGrade(taO.grade) : '',
         accuracy: (typeof taO.accuracy === 'number' && isFinite(taO.accuracy)) ? Math.max(0, Math.min(1, taO.accuracy)) : 0,
         solved: numOf(taO.solved, COUNT_CAP)
       } : {};
@@ -288,6 +289,11 @@
       document.body.classList.remove('fever');
       if (el.combo_pop) el.combo_pop.classList.remove('show');
       SFX.stopBgm();
+      if (name === 'title') {
+        /* 타이틀로 돌아오면 숨은 사이 바뀐 상자 크기에 미리보기 캔버스를 다시 맞춘다 */
+        sizeTitle();
+        requestAnimationFrame(function () { if (screen === 'title') sizeTitle(); });
+      }
     }
     syncModalLock();   /* 화면을 옮기면 모달 배경 잠금도 다시 맞춘다 */
     if (el.toast) { clearTimeout(toast._t); el.toast.classList.remove('show'); }
@@ -312,7 +318,9 @@
   function sizeTitle() {
     if (!el.cv_title) return;
     var box = el.cv_title.parentNode.getBoundingClientRect();
-    var w = Math.round(box.width || 320), h = Math.round(box.height || 320);
+    var w = Math.round(box.width), h = Math.round(box.height);
+    /* 숨은 화면(다른 탭이 켜져 타이틀 상자가 0)에서는 크기를 바꾸지 않는다 —
+       종전에는 0을 320 기본값으로 굳혀 플레이 중 layout()이 미리보기 캔버스를 320×320으로 덮었다 */
     if (!w || !h) return;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     el.cv_title.width = Math.round(w * dpr);
@@ -1180,7 +1188,7 @@
     el.side_run.innerHTML =
       '<div class="pk-stat"><span>점수</span><b>' + S.score + '</b></div>' +
       '<div class="pk-stat"><span>정답률</span><b>' + (S.stageStats.attempts ? acc0 + '%' : '—') + '</b></div>' +
-      '<div class="pk-stat"><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
+      '<div class="pk-stat"><span>최고 콤보</span><b>' + runMaxCombo() + '</b></div>' +
       '<div class="pk-stat"><span>남은 원</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.side_concept.innerHTML =
       '<div class="pk-f"><b>' + (st.concept || '') + '</b></div>' +
@@ -1528,7 +1536,8 @@
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + save.challenge.solved + '문제</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 레이저를 쏘아 보세요.';
     /* 완주한 뒤에는 이어하기를 숨긴다 — 누르면 첫 스테이지가 열려 '이어하기'가 오해를 산다 */
-    el.btn_continue.style.display = (progStage() > 0 && !progCleared()) ? '' : 'none';
+    /* 진행 5/5인데 완주 표시(clearedLv)만 빠진 손상·레거시 저장값에서도 '이어하기'를 숨긴다 */
+    el.btn_continue.style.display = (progStage() > 0 && progStage() < stageList().length && !progCleared()) ? '' : 'none';
     sizeTitle();
   }
 

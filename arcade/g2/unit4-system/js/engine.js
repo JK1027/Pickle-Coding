@@ -140,6 +140,9 @@
         clearedBy[k] = (clearedBy[k] === true) || !!(clearedByRaw && clearedByRaw[k] === true);
         /* 완주 표시가 있으면 진행도도 5/5로 맞춘다 — '진행 2/5 (완주)'처럼 어긋나 보이지 않게 */
         if (clearedBy[k]) stageBy[k] = D.STAGES.length;
+        /* 반대로 진행도가 5/5면 완주로 본다 — 옛·손상 저장이 clearedBy 없이 stageBy만 5여도
+           '진행 5/5 (완주)'·완주 표시와 리포트 문구가 어긋나지 않게 */
+        if (stageBy[k] >= D.STAGES.length) clearedBy[k] = true;
       });
       save.stageBy = stageBy; save.clearedBy = clearedBy;
       save.plays = num0(raw.plays);
@@ -302,14 +305,30 @@
       if (shellH < 200) shellH = window.innerHeight - 20;
       var used = (hudEl ? hudEl.offsetHeight : 44) + (headEl ? headEl.offsetHeight : 46) +
         (ctlEl ? ctlEl.offsetHeight : 18) + 26;
-      var ch = Math.max(220, shellH - used);
+      /* 실제로 남은 cabinet 높이를 우선 쓴다 — 화면이 열린 뒤에는 cabinet이 flex로
+         남은 공간을 정확히 알고 있고, 어림값(shell - used)은 낮은 가로에서 실제보다
+         4~40px 커서 캔버스가 칸 밖으로 삐져나왔다(844×390: 캔버스 300px vs cabinet 216px).
+         흰 액자 테두리(8px)가 HUD·조작 줄을 침범하지 않게 8px만 덜어 둔다. */
+      var ch = shellH - used;
+      var cabReal = el.cabinet ? el.cabinet.clientHeight : 0;
+      if (cabReal > 80) ch = cabReal - 8;
+      ch = Math.max(60, ch);
+      /* 가로로 눕힌 작은 화면(740×420·844×390·667×375)은 세로 0.575 틀과 300px 최소
+         높이 때문에 캔버스가 cabinet 밖으로 삐져나와 프롬프트·칩을 덮었다 — 비율을
+         화면에 맞추고 최소 높이는 들어갈 수 있는 높이(ch)를 넘지 않는 선에서만 지킨다 */
+      var land = vw > vh && vh <= 520;
+      var wideLand = vw >= 640 && vw > vh * 1.3;
       if (vw >= 1024) asp = clamp(cw / ch, 1.26, 1.72);
+      else if (wideLand) asp = clamp(cw / ch, 1.26, 1.90);
       else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.40 : 0.82;
       else if (vw > vh && vh < 500) asp = (cw / ch > 1.15) ? 1.40 : 0.82;
-      else asp = 0.575;
+      else asp = land ? clamp(cw / ch, 1.10, 1.80) : 0.575;
       w = Math.min(cw, vw - 8); h = w / asp;
       if (h > ch) { h = ch; w = h * asp; }
-      w = Math.max(240, Math.round(w)); h = Math.max(300, Math.round(h));
+      w = Math.round(w); h = Math.round(h);
+      if (h > ch) h = Math.max(100, Math.floor(ch));
+      if (w > cw) w = Math.max(160, Math.floor(cw));
+      w = Math.max(160, w);
     }
     el.wrap.style.width = w + 'px';
     el.wrap.style.height = h + 'px';
@@ -678,6 +697,9 @@
     if (S.combo >= 3 && S.feverT <= 0) triggerFever();
     S.flash = 0.28; S.flashColor = '#c9f7ff';
     bumpPill();
+    /* 사이드 패널('이번 판 기록' 점수·최고 콤보)도 점수가 바뀐 그 순간 맞춘다 —
+       전에는 다음 스텝 beginStep까지 0.6초 넘게 HUD와 다른 옛 숫자가 남았다 */
+    syncSide();
   }
 
   /* --------------------------------------------------------------- 순서쌍 판정 */
@@ -736,6 +758,7 @@
       tgt.a *= opt.m; tgt.b *= opt.m; tgt.c *= opt.m;
       S.scaled = { idx: st.target, mult: opt.m };
       addScore(20);
+      syncSide();   /* 사이드 패널 점수도 바로 맞춘다 */
       S.erase = 0.5;
       SFX.play('clack');
       renderFeed('good', '딸깍 — ' + (st.target === 1 ? '①' : '②') + ' ×' + opt.m + ' 복제',
@@ -762,6 +785,7 @@
     if (i === S.joint.okIdx) {
       S.joint.phase = 'ok';
       addScore(30);
+      syncSide();   /* 사이드 패널 점수도 바로 맞춘다 */
       S.erase = 0.9;
       spawnDust();
       SFX.play('erase');
@@ -808,6 +832,7 @@
     if (v === st.var) {
       S.slotPick.phase = 'ok';
       addScore(30);
+      syncSide();   /* 사이드 패널 점수도 바로 맞춘다 */
       SFX.play('slide');
       later(function () { SFX.play('clack'); }, 260);
       S.notes.push(st.result);
@@ -858,6 +883,7 @@
       S.flash = 0.3; S.flashColor = '#ffe9a8';
       SFX.play('seal');
       bumpPill();
+      syncSide();   /* 사이드 패널 점수·최고 콤보도 바로 맞춘다 */
       renderFeed('good', '교점 봉인 — ' + D.fmtPair(st.x, st.y), (st.note || '') + (st.steps ? '  ' + st.steps : ''), '');
       later(nextStep, 760);
     } else {
@@ -1728,6 +1754,9 @@
       : ((showBest > 0 ? '이 모드 최고 ' + showBest + '점' : '아직 기록이 없어요') +
         ' · 진행 ' + savedStageFor(level) + '/' + D.STAGES.length + ' · ' + levelInfo().name + ' 수업 최고 ' +
         (classBest > 0 ? classBest + '점' : '기록 없음'));
+    /* '스테이지 선택' 버튼은 실제로 타이틀로 돌아간다 — 캠페인 리포트만 '스테이지 선택',
+       타임어택·무한·챌린지 리포트는 '타이틀로'로 맞춘다 */
+    if (el.btn_report_stage) el.btn_report_stage.textContent = run.mode === 'campaign' ? '스테이지 선택' : '타이틀로';
   }
 
   /* ---------------------------------------------------------------- 난이도 선택

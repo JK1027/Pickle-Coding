@@ -1033,6 +1033,7 @@
   function progressFound(id) { return !!prog().found[id]; }
 
   function onHotspot(room, h, btn) {
+    if (dialogueOpen()) return; /* 대사 중 입력 잠금 — 키보드로 눌린 핫스팟도 편 것처럼 바꾸지 않는다 */
     /* Enter/Space 가 포커스된 버튼을 다시 눌러 같은 대사가 처음부터 재생되는 것을 막는다 */
     if (btn && typeof btn.blur === "function") btn.blur();
     Sound.sfx.click();
@@ -1109,8 +1110,8 @@
 
   function goRoom(delta) {
     if (tr.busy) return;
-    /* 대사가 떠 있는 동안에는 방을 넘기지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다 */
-    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
+    /* 대사가 떠 있는 동안에는 방을 넘기지 않는다 — 탭은 CSS pointer-events로 장면에 통과해 대사 넘기기로만 쓴다 */
+    if (dialogueOpen()) return;
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1180,13 +1181,22 @@
     const ch = GAME.characters[line.who];
     return line.tag || (ch ? ch.role : "");
   }
+  /* 대사가 떠 있는 동안에는 장면의 핫스팟·장치 버튼·구역 화살표·단서/설정 버튼·대화 다시 보기를 받지 않는다 —
+     대사가 겹쳐 교체되거나, 해설로 이어지는 onDone(장치 해제 뒤 해설 모달)이 사라지지 않게.
+     포인터는 CSS(.stage.dlg-locked)가 막고, 키보드·보조기기 경로는 이 가드가 막는다. */
+  function dialogueOpen() { return !$("dialogue").classList.contains("hidden"); }
+
   function showDialogueBox() {
     $("dialogue").classList.remove("hidden");
+    const stg = $("stage");
+    if (stg) stg.classList.add("dlg-locked"); /* 대사 중 — 핫스팟·버튼·화살표에 포인터가 닿지 않게 */
     $("guideFab").classList.remove("on");
     relayout();
   }
   function hideDialogue() {
     $("dialogue").classList.add("hidden");
+    const stg = $("stage");
+    if (stg) stg.classList.remove("dlg-locked");
     $("dlgCue").classList.remove("on");
     const st = $("standing");
     if (st) st.classList.remove("on");
@@ -1347,9 +1357,9 @@
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
     if (tr.busy) return;
-    /* 방 입장·단서 대사가 떠 있으면 장치를 열지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다.
+    /* 방 입장·단서 대사가 떠 있으면 장치를 열지 않는다 — 탭은 CSS pointer-events로 장면에 통과해 대사 넘기기로만 쓴다.
        (대사 중에 누르면 입장 대사가 '아직 살펴보지 않은 곳' 안내로 바뀌어 버리던 것) */
-    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
+    if (dialogueOpen()) return;
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     cancelLock(); /* 앞선 퍼즐에서 예약된 연속 오답 잠금이 새 퍼즐에 걸리지 않게 */
@@ -3800,6 +3810,7 @@
   const HINT_STEPS = ["접근", "식", "단서"];
   function openHints() {
     if (tr.busy) return;
+    if (dialogueOpen()) return; /* 대사 중에는 단서 시트를 겹쳐 열지 않는다 */
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
     $("hintTitle").textContent = room.name + " · 단서";
@@ -4106,7 +4117,7 @@
       });
     });
 
-    $("menuBtn").addEventListener("click", () => { syncTitleControls(); openModal("settingsModal"); });
+    $("menuBtn").addEventListener("click", () => { if (dialogueOpen()) return; syncTitleControls(); openModal("settingsModal"); });
     $("setBgm").addEventListener("click", () => {
       state.bgm = !state.bgm; Sound.setBgm(state.bgm); syncTitleControls(); save();
     });
@@ -4204,7 +4215,7 @@
     $("hotspots").addEventListener("click", (e) => {
       if (!e.detail) return; /* 키보드 활성화(detail 0)는 그대로 둔다 */
       /* 대사가 떠 있으면 핫스팟을 새로 열지 않고 그 대사를 넘긴다 */
-      if (!$("dialogue").classList.contains("hidden")) {
+      if (dialogueOpen()) {
         e.preventDefault(); e.stopPropagation();
         advanceDialogue();
         return;
@@ -4228,7 +4239,7 @@
       const t = e.target;
       if (!t || !t.closest) return;
       if (t.closest("#dialogue, .hud, button, a, input, .modal")) return;
-      if ($("dialogue").classList.contains("hidden")) return;
+      if (!dialogueOpen()) return;
       advanceDialogue();
     });
 
@@ -4261,7 +4272,7 @@
         advanceDialogue();
       }
     });
-    $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
+    $("guideFab").addEventListener("click", () => { if (dialogueOpen()) return; if (dialogueState.last.length) say(dialogueState.last); });
 
     $("copyCode").addEventListener("click", copyPassword);
     $("passwordSubmit").addEventListener("click", submitPassword);

@@ -2181,3 +2181,35 @@ body.dialogue-open .puzzle-fab, body.dialogue-open .guide-fab { pointer-events:n
 @media (max-width: 380px) {
   .dlg-text { font-size: 12.5px; line-height: 1.55; }
 }
+
+/* ── 자정 실플레이 6회차 보강 (2026-12-29) ──
+   가로세로 비 1.26~1.55(4:3 안팎)의 가로 화면은 16:9 방 그림이 좌우로 잘려
+   오른쪽 가장자리 핫스팟(ON AIR 램프·3년 전 도면·콘솔 위 서류 등)이 화면 오른쪽 끝에 붙는다.
+   그 자리에서는 오른쪽 세로 소지품 패널(88px, right:58px)의 왼쪽에 이름표를 놓을 자리가 없어
+   'ON AIR 램프'(1024×768 2125px²), '3년 전 도면'(1925px²), '콘솔 위 서류'(900×700 2025px²)가
+   패널 뒤에 가려졌다. 이 비율대에서는 장면 프레임·모바일과 같은 'HUD 아래 왼쪽 가로 한 줄 소지품'과
+   '오른쪽 위 장치 버튼'으로 바꿔 오른쪽 가장자리를 비운다. */
+@media (min-width: 721px) and (min-height: 561px) and (min-aspect-ratio: 126/100) and (max-aspect-ratio: 155/100) {
+  .stage:not(.scene-fit) .inventory {
+    right: auto; left: 10px; top: calc(var(--hud-h, 87px) + 6px); bottom: auto; transform: none;
+    width: auto; max-width: calc(100% - 180px);
+    flex-direction: row; align-items: center; gap: 7px; padding: 5px 8px;
+    background: linear-gradient(180deg, rgba(9,13,19,.72), rgba(6,9,13,.82));
+  }
+  .stage:not(.scene-fit) .inventory .inv-head { flex-direction: column; gap: 0; padding: 0 2px; }
+  .stage:not(.scene-fit) .inventory .inv-kicker { display: none; }
+  .stage:not(.scene-fit) .inventory .inv-slots { flex-direction: row; gap: 4px; }
+  .stage:not(.scene-fit) .inventory .inv-slot { width: 46px; height: 44px; }
+  .stage:not(.scene-fit) .inventory .inv-slot .ic { font-size: 15px; }
+  .stage:not(.scene-fit) .inventory .inv-slot .nm { display: none; }
+  /* 손에 든 도구 설명은 가로 줄 아래로 내려 띄운다(기본은 패널 왼쪽이라 화면 밖으로 나간다) */
+  .stage:not(.scene-fit) .inventory .inv-desc {
+    display: block; top: calc(100% + 6px); right: auto; left: 0; width: 190px;
+  }
+  .stage:not(.scene-fit) .inventory .inv-desc:empty { display: none; }
+  /* 소지품이 아직 비어 있을 때도 장치 버튼을 오른쪽 위에 고정해 — 첫 물건을 집는 순간
+     버튼이 아래에서 위로 튀지 않게 한다(장면 프레임·모바일과 같은 자리) */
+  .stage:not(.scene-fit) .puzzle-fab {
+    left: auto; right: 12px; top: calc(var(--hud-h, 87px) + 8px); bottom: auto;
+  }
+}

@@ -244,7 +244,13 @@
     document.body.classList.toggle('playing', name === 'play');
     navAt = now();
     if (name === 'play') layout();
-    else document.body.classList.remove('fever');
+    else {
+      document.body.classList.remove('fever');
+      /* [R6] 타이틀 미리보기 캔버스는 화면이 보일 때만 실제 상자를 잴 수 있다 — 플레이·기록실에서
+         창을 회전·확대한 뒤 타이틀로 돌아오면 숨은 상태에서 잡힌 320×320 기본 크기로 그려져
+         그림이 찌그러졌다. 타이틀을 보여 준 직후 실제 크기로 다시 맞춘다. */
+      if (name === 'title') sizeTitle();
+    }
     window.scrollTo(0, 0);
   }
   function toast(msg) {
@@ -284,7 +290,9 @@
   function sizeTitle() {
     if (!el.cv_title) return;
     var box = el.cv_title.parentNode.getBoundingClientRect();
-    var w = Math.round(box.width || 320), h = Math.round(box.height || 320);
+    /* [R6] 숨은 화면에서는 상자가 0이라 320×320 기본값으로 굳었다 — 실제로 보일 때
+       (show('title')) 다시 재고, 0이면 그대로 둔다. */
+    var w = Math.round(box.width), h = Math.round(box.height);
     if (!w || !h) return;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     el.cv_title.width = Math.round(w * dpr);
@@ -332,13 +340,27 @@
       if (shellH < 200) shellH = window.innerHeight - 20;
       var used = (hudEl ? hudEl.offsetHeight : 44) + (headEl ? headEl.offsetHeight : 46) +
         (ctlEl ? ctlEl.offsetHeight : 18) + 26;
-      var ch = Math.max(220, shellH - used);
+      /* [R6] 가로로 눕힌 작은 화면(740×420·844×390·667×375·568×320)은 세로 0.575 틀과 300px 최소
+         높이 때문에 캔버스가 cabinet 밖으로 삐져나와 프롬프트·칩을 덮었다 — 비율을 화면에 맞추고
+         최소 높이는 들어갈 수 있는 높이(ch)를 넘지 않는 선에서만 지킨다 */
+      var land = vw > vh && vh <= 520;
+      var wideLand = vw >= 640 && vw > vh * 1.3;
+      var ch = Math.max(land ? 110 : 220, shellH - used);
       if (vw >= 1024) asp = clamp(cw / ch, 1.26, 1.72);
+      else if (wideLand) asp = clamp(cw / ch, 1.26, 1.90);
       else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.40 : 0.82;
-      else asp = 0.575;
+      else asp = land ? clamp(cw / ch, 1.10, 1.80) : 0.575;
       w = Math.min(cw, vw - 8); h = w / asp;
       if (h > ch) { h = ch; w = h * asp; }
-      w = Math.max(240, Math.round(w)); h = Math.max(300, Math.round(h));
+      w = Math.round(w); h = Math.round(h);
+      if (land) {
+        if (h > ch) h = Math.max(100, Math.floor(ch));
+        if (w > cw) w = Math.max(160, Math.floor(cw));
+        w = Math.max(160, w); h = Math.max(110, h);
+        if (h > ch) h = Math.max(100, Math.floor(ch));
+      } else {
+        w = Math.max(240, w); h = Math.max(300, h);
+      }
     }
     el.wrap.style.width = w + 'px';
     el.wrap.style.height = h + 'px';
@@ -721,6 +743,7 @@
       spawnDust('#6fe0c4');
       SFX.play('clack');
       renderFeed('good', '빠짐없이 셌어요 — ' + marked + '가지', (st.note || '') + (st.steps ? '  ' + st.steps : ''), '');
+      syncHud(); syncSide();   /* [R6] 정답 직후 점수·콤보를 HUD·사이드에 바로 반영(다음 스텝까지 옛 값으로 남던 것) */
       later(nextStep, 760);
     } else {
       var lack = marked < need;
@@ -756,6 +779,7 @@
       setTimeout(function () { if (S && S.phase === 'run' && S.sub.phase === 'run' && !S.paused) SFX.play('clack'); }, 260);
       renderFeed('good', (st.op === '+' ? '갈림길을 이어 붙였어요 — ' : '통로를 직렬로 이었어요 — ') + st.result,
         (st.note || '') + (st.steps ? '  ' + st.steps : ''), '');
+      syncHud(); syncSide();
       later(nextStep, 980);
     } else {
       S.in.state = 'bad';
@@ -811,6 +835,7 @@
       SFX.play('clack');
       renderFeed('good', '확률 카드 완성 — ' + n + '/' + d,
         (st.note || '') + (st.steps ? '  ' + st.steps : ''), '');
+      syncHud(); syncSide();
       later(nextStep, 820);
     } else {
       S.in.state = 'bad';
@@ -857,6 +882,7 @@
       spawnDust('#6fe0c4');
       SFX.play('clack');
       renderFeed('good', '여사건 게이지 ' + st.target.toFixed(1), (st.note || '') + (st.steps ? '  ' + st.steps : ''), '');
+      syncHud(); syncSide();
       later(nextStep, 760);
     } else {
       S.in.state = 'bad';
@@ -891,6 +917,7 @@
       SFX.play('seal');
       renderFeed('good', claimTrue ? '승인 — 맞는 보고서였어요' : '적발 — 위조 보고서였어요',
         (st.note || '') + (st.steps ? '  ' + st.steps : ''), '');
+      syncHud(); syncSide();
       later(nextStep, 1000);
     } else {
       S.in.state = 'bad';
@@ -978,6 +1005,13 @@
     if (mode === 'timeattack' && S.phase === 'run') {
       S.limitT += dt;
       if (S.limitT >= 60) { endRun('time'); return; }
+      /* [R6] 시작 유예(limitT < 0, 1.55초) 동안에는 첫 문제의 제한 시간·전환(정답 카드)도
+         멈춘다 — 전에는 준비 유예(0.35초)가 끝나자마자 첫 문제 시계가 유예가 남은 1.2초
+         동안 흘러, 유예를 다 읽기 전에 첫 문제 시간이 줄었다. 준비 유예 카운트만 줄인다 */
+      if (S.limitT < 0) {
+        if (S.sub.phase === 'run' && S.readyT > 0) S.readyT -= dt;
+        return;
+      }
     }
 
     if (S.sub.phase === 'done') {
@@ -1176,7 +1210,7 @@
     el.side_run.innerHTML =
       '<div class="pk-stat"><span>점수</span><b>' + S.score + '</b></div>' +
       '<div class="pk-stat"><span>정답률</span><b>' + acc0 + '%</b></div>' +
-      '<div class="pk-stat"><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
+      '<div class="pk-stat"><span>최고 콤보</span><b>' + Math.max((run && run.maxCombo) || 0, S.maxCombo || 0) + '</b></div>' +
       '<div class="pk-stat"><span>터널</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.side_concept.innerHTML =
       '<div class="pk-f pk-con"><b>' + (st.concept || '') + '</b></div>' +
@@ -1500,6 +1534,8 @@
         '<div class="cert-best">' + certBest + '</div>' +
       '</div>';
     el.record_ribbon.classList.toggle('on', !!isNew);
+    /* [R6] 타임어택·무한·챌린지 리포트에는 스테이지가 없다 — 버튼 문구를 실제 동작(타이틀로)에 맞춘다 */
+    if (el.btn_report_stage) el.btn_report_stage.textContent = run.mode === 'campaign' ? '스테이지 선택' : '타이틀로';
     if (run.mode === 'campaign') {
       if (midCampaign) {
         el.report_best.textContent = levelInfo().name + ' 진행 ' + progStage() + '/' + list.length + ' · '
@@ -1557,8 +1593,10 @@
     if (save.ta && save.ta.score) parts.push('타임어택 <b>' + esc(save.ta.score) + '점</b>');
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + esc(save.challenge.solved) + '문항</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 갈림길을 지나 보세요.';
-    /* 완주한 뒤에는 이어할 스테이지가 없으므로 '이어하기'를 내린다(둘 다 첫 스테이지로 열림) */
-    el.btn_continue.style.display = (progStage() > 0 && !progCleared()) ? '' : 'none';
+    /* 완주한 뒤에는 이어할 스테이지가 없으므로 '이어하기'를 내린다(둘 다 첫 스테이지로 열림).
+       [R6] 진행이 5/5까지 찼는데 완주 표시만 빠진 손상·옛 저장값에서도 숨긴다(startIdx가 ①로 돌아가므로) */
+    var pg = progStage();
+    el.btn_continue.style.display = (pg > 0 && pg < stageList().length && !progCleared()) ? '' : 'none';
     sizeTitle();
   }
 

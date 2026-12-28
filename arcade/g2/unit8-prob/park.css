@@ -954,14 +954,14 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .screen[data-screen="title"] .t-reset{margin-top:0;padding:2px 0;font-size:9.5px}
   /* 클리어 — 아래 '아케이드 홈' 버튼까지 한 화면에 */
   .screen[data-screen="clear"]{margin:0 0 2px}
-  .screen[data-screen="clear"] .clear-wrap{padding:10px 12px 12px;border-radius:20px}
+  .screen[data-screen="clear"] .clear-wrap{padding:8px 12px 10px;border-radius:20px}
   .screen[data-screen="clear"] .clear-gems{align-items:center;gap:8px;margin-bottom:4px}
   .screen[data-screen="clear"] .clear-gems img:nth-child(1){width:46px}
   .screen[data-screen="clear"] .clear-gems img:nth-child(2){width:34px}
   .screen[data-screen="clear"] .clear-badge{width:64px;height:64px;font-size:28px;border-radius:18px;margin-bottom:8px}
   .screen[data-screen="clear"] .clear-wrap h2{font-size:22px;margin-bottom:6px}
-  .screen[data-screen="clear"] .clear-conc{font-size:12px;line-height:1.5;margin-bottom:10px}
-  .screen[data-screen="clear"] .clear-rows{gap:6px;margin-bottom:10px}
+  .screen[data-screen="clear"] .clear-conc{font-size:12px;line-height:1.5;margin-bottom:8px}
+  .screen[data-screen="clear"] .clear-rows{gap:6px;margin-bottom:6px}
   .screen[data-screen="clear"] .clear-rows div{padding:5px 10px}
   .screen[data-screen="clear"] .clear-rows b{font-size:15px}
   .screen[data-screen="clear"] .clear-actions{gap:6px}
@@ -989,4 +989,204 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .help-row{align-items:flex-start}
   .help-row span{flex:0 0 auto;white-space:nowrap}
   .help-row kbd{white-space:normal;text-align:right;line-height:1.35;max-width:64%}
+}
+
+/* ==========================================================================
+   R6 — 1024×600 짧은 PC 화면 타이틀 세로 넘침(실측 +71px: '이 기기 기록 지우기'·
+   모드 카드 아래가 화면 밖). 높이 660px 이하의 넓은 화면에서 여백·제목·안내
+   크기를 줄여 한 화면에 들어오게 한다. 짧은 가로(높이 480px 이하)는 아래
+   R6 짧은 가로 규칙이 그대로 덮는다.
+   ========================================================================== */
+@media (min-width:561px) and (max-height:660px){
+  .screen[data-screen="title"]{padding-bottom:8px}
+  .screen[data-screen="title"] .t-top{padding:8px 0 2px}
+  .screen[data-screen="title"] .t-main{padding:2px 0 0;gap:clamp(12px,3vw,40px)}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 6px;font-size:10px}
+  .screen[data-screen="title"] .t-copy h1{font-size:clamp(30px,4.4vw,48px)}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:8px;font-size:12.5px;line-height:1.5}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:8px;gap:4px}
+  .screen[data-screen="title"] .t-copy .facts span{font-size:10.5px;padding:3px 8px}
+  .screen[data-screen="title"] .diff-pick{margin-top:8px;gap:5px}
+  .screen[data-screen="title"] .dp-note{display:none}
+  .screen[data-screen="title"] .t-cta{margin-top:10px;gap:8px}
+  .screen[data-screen="title"] .t-cta .btn.xl{padding:11px 20px;font-size:14.5px;border-radius:12px}
+  .screen[data-screen="title"] .t-modes{margin-top:8px;gap:7px}
+  .screen[data-screen="title"] .mode-card{padding:7px 11px;border-radius:15px}
+  .screen[data-screen="title"] .mode-card b{font-size:12px}
+  .screen[data-screen="title"] .mode-card span{font-size:9.5px}
+  .screen[data-screen="title"] .t-best{margin-top:6px;font-size:10.5px}
+  .screen[data-screen="title"] .t-reset{margin-top:2px;padding:2px 0;font-size:10px}
+  .screen[data-screen="title"] .t-art{max-height:min(440px,calc(100dvh - 118px));min-height:190px}
+}
+
+/* ==========================================================================
+   R6 — 짧은 가로(740×420·844×390·667×375·915×412·568×320) — 타이틀 +266~405px,
+   인트로 +47~182px, 클리어 +144~238px 세로 넘침, 일시정지 카드 57~147px 스크롤
+   ('나가기' 잘림), 플레이 캔버스 240~308×300 이 cabinet 밖으로 삐져나와
+   프롬프트·칩을 덮던 것. 두 단 압축(왼쪽 정보 · 오른쪽 미리보기)과 여백·글자
+   축소, 플레이 크롬 압축으로 한 화면에 넣는다(형제 단원 R6 기준).
+   ========================================================================== */
+@media (max-height:480px) and (orientation:landscape){
+  /* --- 타이틀 --- */
+  .screen[data-screen="title"]{padding:0 14px 6px}
+  .screen[data-screen="title"] .t-top{padding:4px 0 2px}
+  .screen[data-screen="title"] .t-top .back{padding:4px 10px;font-size:11px}
+  .screen[data-screen="title"] .t-tools .icon-btn{width:30px;height:30px;font-size:13px}
+  .screen[data-screen="title"] .t-main{grid-template-columns:1.18fr .82fr;gap:10px;align-items:center;padding:2px 0;flex:none}
+  .screen[data-screen="title"] .t-art{order:1;width:min(100%,calc(100dvh - 62px));max-width:none;max-height:none;min-height:0;height:auto;aspect-ratio:1/1;margin:0 auto;border-radius:18px}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 3px;font-size:9px}
+  .screen[data-screen="title"] .t-copy h1{font-size:23px;line-height:1.02}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:4px;font-size:9.5px;line-height:1.38;-webkit-line-clamp:3;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:4px;gap:3px}
+  .screen[data-screen="title"] .t-copy .facts span{font-size:8.5px;padding:2px 6px}
+  .screen[data-screen="title"] .diff-pick{margin-top:4px;gap:4px}
+  .screen[data-screen="title"] .dp-k{font-size:9px}
+  .screen[data-screen="title"] .dp-chip{padding:2px 8px;gap:4px}
+  .screen[data-screen="title"] .dp-chip b{font-size:10.5px}
+  .screen[data-screen="title"] .dp-chip em{font-size:9px}
+  .screen[data-screen="title"] .dp-note{display:none}
+  .screen[data-screen="title"] .t-cta{margin-top:5px;gap:6px}
+  .screen[data-screen="title"] .t-cta .btn.xl{padding:7px 12px;font-size:12.5px;border-radius:10px}
+  .screen[data-screen="title"] .t-cta .btn.xl .k{font-size:9px}
+  .screen[data-screen="title"] .t-modes{grid-template-columns:1fr 1fr;margin-top:5px;gap:5px;max-width:none}
+  .screen[data-screen="title"] .mode-card{padding:4px 8px;border-radius:12px;min-height:0}
+  .screen[data-screen="title"] .mode-card b{font-size:10.5px}
+  .screen[data-screen="title"] .mode-card span{font-size:8.5px;line-height:1.25}
+  .screen[data-screen="title"] .t-best{margin-top:3px;font-size:9px;line-height:1.35}
+  .screen[data-screen="title"] .t-reset{margin-top:1px;padding:1px 0;font-size:9px}
+
+  /* --- 인트로 --- */
+  .screen[data-screen="intro"],.screen[data-screen="clear"]{margin:2px 0 4px;border-radius:20px}
+  .intro-wrap{padding:10px 16px 10px;max-width:640px;border-radius:20px}
+  .intro-art{width:44px;right:10px;top:8px}
+  .intro-top{padding-right:56px;margin-bottom:4px}
+  .intro-top .istep{font-size:10px}
+  .intro-top .btn.small{padding:4px 10px;font-size:11px}
+  .intro-dots{margin-bottom:4px}
+  .idot{width:18px}
+  .intro-badge{font-size:22px;margin-bottom:0}
+  .intro-wrap h2{font-size:18px;margin:0 0 4px}
+  .intro-concept{font-size:11.5px;margin:0 0 5px;padding:5px 9px;line-height:1.45}
+  .intro-text{font-size:11px;margin:0 0 6px;line-height:1.5}
+  .intro-tip{font-size:10.5px;padding:6px 9px;margin-bottom:7px;line-height:1.4;border-radius:12px}
+  .intro-foot{gap:8px}
+  .intro-meta{font-size:10px}
+  .intro-foot .btn{padding:8px 16px;font-size:13px}
+
+  /* --- 클리어 --- */
+  .screen[data-screen="clear"]{padding:0 14px 4px}
+  .screen[data-screen="clear"] .clear-wrap{padding:8px 16px 8px;border-radius:20px;max-width:620px}
+  .screen[data-screen="clear"] .clear-gems{gap:8px;margin-bottom:2px}
+  .screen[data-screen="clear"] .clear-gems img:nth-child(1){width:40px}
+  .screen[data-screen="clear"] .clear-gems img:nth-child(2){width:28px}
+  .screen[data-screen="clear"] .clear-badge{width:54px;height:54px;font-size:24px;border-radius:16px;margin-bottom:6px}
+  .screen[data-screen="clear"] .clear-wrap h2{font-size:20px;margin:0 0 4px}
+  .screen[data-screen="clear"] .clear-conc{font-size:11.5px;margin:0 0 6px;line-height:1.45}
+  .screen[data-screen="clear"] .clear-conc span{font-size:10.5px !important}
+  .screen[data-screen="clear"] .clear-rows{gap:6px;margin-bottom:6px}
+  .screen[data-screen="clear"] .clear-rows div{padding:4px 10px;min-width:66px;border-radius:11px}
+  .screen[data-screen="clear"] .clear-rows span{font-size:9px;margin-bottom:1px}
+  .screen[data-screen="clear"] .clear-rows b{font-size:14px}
+  .screen[data-screen="clear"] .clear-actions{gap:6px}
+  .screen[data-screen="clear"] .clear-actions .btn{padding:6px 12px;font-size:12.5px;border-radius:11px}
+  .screen[data-screen="clear"] .clear-actions .btn.xl{padding:7px 14px;font-size:13px}
+
+  /* --- 일시정지 --- */
+  .pause{padding:8px}
+  .pause-card{padding:11px 15px 9px;border-radius:20px;max-width:430px;max-height:calc(100dvh - 16px)}
+  .pause-top{margin-bottom:3px}
+  .pause-top .istep{font-size:10px}
+  .pause-card h3{font-size:17px;margin:0 0 1px}
+  .pause-sub{margin:0 0 6px;font-size:10.5px;line-height:1.4}
+  .pause-rows{gap:6px;margin-bottom:7px}
+  .pause-rows div{padding:4px 8px;border-radius:10px}
+  .pause-rows span{font-size:9px;margin-bottom:0}
+  .pause-rows b{font-size:13px}
+  .pause-actions{gap:5px}
+  .pause-actions .btn{padding:6px 12px;font-size:12.5px;min-height:34px;border-radius:11px}
+
+  /* --- 도움말 --- */
+  .help{padding:8px}
+  .help-card{padding:11px 15px 10px;border-radius:20px;max-width:620px;max-height:calc(100dvh - 16px)}
+  .help-card h3{font-size:16px}
+  .help-card .sub{margin-bottom:6px;font-size:11px}
+  .help-row{padding:2px 0;font-size:11px}
+  .help-row kbd{font-size:10px;padding:1px 6px}
+  .help-note{margin-top:5px;font-size:9.5px;line-height:1.4}
+  /* 카드가 스크롤되어도 '알겠어요' 버튼은 아래에 고정해 바로 누를 수 있게 */
+  .help-card .btn{margin-top:7px;padding:8px 16px;position:sticky;bottom:-2px;z-index:2;box-shadow:0 -10px 14px 6px #fff}
+
+  /* --- 플레이 크롬 압축(캔버스가 프롬프트·칩을 덮지 않게) --- */
+  .screen[data-screen="play"]{padding:2px 6px}
+  .screen[data-screen="play"] .stage{gap:2px}
+  .screen[data-screen="play"] .hud{padding:2px 6px;gap:4px;margin-bottom:2px;border-radius:12px}
+  .screen[data-screen="play"] .hud .icon-btn{width:26px;height:26px;font-size:11px;border-radius:9px}
+  .screen[data-screen="play"] .hud-stage b{font-size:12px}
+  .screen[data-screen="play"] .hud-stage span{font-size:11px}
+  .screen[data-screen="play"] .hud .dots{display:none}
+  .screen[data-screen="play"] .hud-lv{font-size:8px;padding:1px 4px;border-radius:6px}
+  .screen[data-screen="play"] .chip-pill{padding:1px 5px;font-size:10px}
+  .screen[data-screen="play"] .chip-pill b{font-size:10.5px}
+  .screen[data-screen="play"] .chip-pill i{font-size:9px}
+  .screen[data-screen="play"] .hearts{font-size:10px}
+  .screen[data-screen="play"] .score{font-size:11px}
+  .screen[data-screen="play"] .hud-time{font-size:10px}
+  .screen[data-screen="play"] .prompt{font-size:12px;min-height:0;height:18px;line-height:18px;max-height:18px;padding:1px 6px 0}
+  .screen[data-screen="play"] .timerbar{height:4px;margin:1px auto 2px}
+  .screen[data-screen="play"] .pad-hint{display:none}
+  .screen[data-screen="play"] .chips{padding:2px 0 1px;gap:4px}
+  .screen[data-screen="play"] .chip{padding:4px 6px;gap:4px;border-radius:10px}
+  .screen[data-screen="play"] .chip b{min-width:16px;font-size:9.5px;padding:0 3px}
+  .screen[data-screen="play"] .chip span{font-size:10.5px}
+}
+/* 좁은 가로 폰(667×375·568×320) — 사실 칩이 한 줄 더 접히면 한 화면을 넘긴다 */
+@media (max-height:480px) and (orientation:landscape) and (max-width:700px){
+  .screen[data-screen="title"] .t-copy .facts{display:none}
+}
+/* 조금 더 낮은 가로(844×390·667×375·568×320) — 도움말 카드를 한 겹 더 조인다 */
+@media (max-height:400px) and (orientation:landscape){
+  .help-card{padding:9px 14px 9px}
+  .help-card h3{font-size:15px;margin-bottom:0}
+  .help-card .sub{display:none}
+  .help-row{padding:2px 0;font-size:10px}
+  .help-row kbd{font-size:9px;padding:0 5px}
+  .help-note{margin-top:4px;font-size:9px;line-height:1.35}
+  .help-card .btn{margin-top:5px;padding:7px 12px;font-size:12.5px}
+}
+/* 아주 낮은 가로(높이 350px 이하) — 타이틀 미리보기·안내를 줄여 한 화면 유지 */
+@media (max-height:350px) and (orientation:landscape){
+  .screen[data-screen="title"] .t-copy .lead{display:none}
+  .screen[data-screen="title"] .t-art{width:min(100%,calc(100dvh - 40px))}
+  .screen[data-screen="title"] .t-copy .kicker{margin-bottom:2px}
+  .screen[data-screen="title"] .t-modes{gap:3px;margin-top:4px}
+  .screen[data-screen="title"] .mode-card{padding:3px 6px}
+  .screen[data-screen="title"] .mode-card span{display:none}
+  .screen[data-screen="title"] .t-cta{margin-top:4px}
+  .intro-wrap{padding:8px 14px 8px}
+  .intro-art{width:36px}
+  .intro-top{padding-right:46px;margin-bottom:2px}
+  .intro-dots{margin-bottom:2px}
+  .intro-badge{display:none}
+  .intro-wrap h2{font-size:17px;margin:0 0 3px}
+  .intro-concept{font-size:11px;padding:4px 8px;margin:0 0 4px}
+  .intro-text{font-size:10.5px;margin:0 0 4px;line-height:1.42}
+  .intro-tip{font-size:10px;padding:4px 8px;margin-bottom:4px}
+  .intro-foot .btn{padding:7px 14px;font-size:12.5px}
+  .screen[data-screen="clear"] .clear-wrap{padding:7px 14px 8px}
+  .screen[data-screen="clear"] .clear-gems{margin-bottom:0}
+  .screen[data-screen="clear"] .clear-gems img:nth-child(1){width:34px}
+  .screen[data-screen="clear"] .clear-gems img:nth-child(2){width:24px}
+  .screen[data-screen="clear"] .clear-badge{width:46px;height:46px;font-size:22px;margin-bottom:4px}
+  .screen[data-screen="clear"] .clear-wrap h2{font-size:18px;margin:0 0 3px}
+  .screen[data-screen="clear"] .clear-conc{font-size:11px;margin:0 0 5px;line-height:1.4}
+  .screen[data-screen="clear"] .clear-rows{margin-bottom:6px}
+  .screen[data-screen="clear"] .clear-actions .btn{padding:6px 11px;font-size:12px}
+  .pause-card{padding:9px 13px 7px}
+  .pause-card h3{font-size:15px}
+  .pause-sub{margin-bottom:4px}
+  .pause-rows{margin-bottom:5px}
+  .pause-actions .btn{padding:4px 10px;min-height:30px;font-size:12px}
+  .help-row{padding:3px 0;font-size:10.5px}
+  .help-note{margin-top:5px;font-size:9.5px;line-height:1.38}
+  .help-card .btn{margin-top:6px;padding:7px 12px;font-size:12.5px}
 }

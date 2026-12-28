@@ -818,3 +818,140 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .help-note{font-size:10.5px;line-height:1.45;margin-top:8px}
   .help-card .btn{margin-top:10px;padding:9px 14px;font-size:13px}
 }
+
+/* ==========================================================================
+   R6 — 낮은 가로 화면(740×420·844×390·667×375·915×412·568×320·740×360)
+   타이틀·인트로·클리어·일시정지를 한 화면에. 실측(수정 전): 타이틀 문서 높이가
+   740×420 707px·844×390 670px·667×375 713px·915×412 655px·568×320 745px로
+   '채굴 시작'·모드 카드·기록 지우기가 화면 밖에 잘렸고, 인트로 카드 433~444px가
+   390~420px 화면을 넘어 '채굴 시작' 버튼이 아래로 밀렸다. 클리어는 503~513px,
+   일시정지 카드는 48~138px가 넘쳐 마지막 '나가기' 버튼이 스크롤 밖에 있었다.
+   ========================================================================== */
+@media (max-height:480px) and (orientation:landscape){
+  /* 타이틀 */
+  .screen[data-screen="title"]{padding:0 14px 6px}
+  .screen[data-screen="title"] .t-top{padding:4px 0 2px}
+  .screen[data-screen="title"] .t-top .back{padding:4px 10px;font-size:11px}
+  .screen[data-screen="title"] .t-tools .icon-btn{width:30px;height:30px;font-size:13px}
+  .screen[data-screen="title"] .t-main{grid-template-columns:1.12fr .88fr;gap:10px;align-items:center;padding:2px 0;flex:none}
+  .screen[data-screen="title"] .t-art{width:min(100%,calc(100dvh - 70px));max-width:none;max-height:none;min-height:0;height:auto;aspect-ratio:1/1;margin:0 auto;border-radius:18px}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 3px;font-size:9px}
+  .screen[data-screen="title"] .t-copy h1{font-size:22px;line-height:1.02}
+  .screen[data-screen="title"] .t-copy h1 .sub{display:inline;margin-left:6px}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:4px;font-size:9.5px;line-height:1.38;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:4px;gap:3px}
+  .screen[data-screen="title"] .t-copy .facts span{font-size:8.5px;padding:2px 6px}
+  .screen[data-screen="title"] .diff-pick{margin-top:4px;gap:4px}
+  .screen[data-screen="title"] .dp-k{font-size:9px}
+  .screen[data-screen="title"] .dp-chip{padding:2px 8px;gap:4px}
+  .screen[data-screen="title"] .dp-chip b{font-size:10.5px}
+  .screen[data-screen="title"] .dp-chip em{font-size:9px}
+  .screen[data-screen="title"] .dp-note{display:none}
+  .screen[data-screen="title"] .t-cta{margin-top:5px;gap:6px}
+  .screen[data-screen="title"] .t-cta .btn.xl{padding:6px 12px;font-size:12.5px;border-radius:10px}
+  .screen[data-screen="title"] .t-cta .btn.xl .k{font-size:9px}
+  .screen[data-screen="title"] .t-modes{grid-template-columns:repeat(2,1fr);margin-top:5px;gap:5px;max-width:none}
+  .screen[data-screen="title"] .mode-card{padding:4px 8px;border-radius:12px}
+  .screen[data-screen="title"] .mode-card b{font-size:10.5px}
+  .screen[data-screen="title"] .mode-card span{font-size:8.5px;line-height:1.25}
+  .screen[data-screen="title"] .t-best{margin-top:3px;font-size:9px;line-height:1.35}
+  .screen[data-screen="title"] .t-reset{margin-top:1px;padding:2px 0;font-size:9px}
+
+  /* 인트로 */
+  .screen[data-screen="intro"],.screen[data-screen="clear"]{padding-bottom:2px;margin:2px 0 0;border-radius:18px}
+  .screen[data-screen="intro"] .intro-wrap{padding:11px 16px 10px;max-width:640px;border-radius:20px}
+  .intro-top{margin-bottom:5px;padding-right:64px}
+  .intro-top .istep{font-size:10px}
+  .intro-top .btn.small{padding:5px 10px;font-size:11px}
+  .intro-art{width:44px;height:28px;right:6px;top:6px;border-radius:8px}
+  .intro-dots{margin-bottom:4px}
+  .intro-badge{font-size:22px;margin-bottom:0}
+  .intro-wrap h2{font-size:18px;margin:0 0 5px}
+  .intro-concept{font-size:11.5px;margin:0 0 5px;padding:5px 9px;line-height:1.45}
+  .intro-text{font-size:11px;margin:0 0 6px;line-height:1.5}
+  .intro-tip{font-size:10.5px;padding:6px 9px;margin-bottom:7px;line-height:1.4;border-radius:12px}
+  .intro-meta{font-size:10px}
+  .intro-foot .btn{padding:7px 14px;font-size:12.5px}
+
+  /* 클리어 */
+  .screen[data-screen="clear"] .clear-wrap{padding:8px 16px 10px;border-radius:20px}
+  .screen[data-screen="clear"] .clear-gems{gap:10px;margin-bottom:-10px}
+  .screen[data-screen="clear"] .clear-gems .gem{font-size:28px}
+  .screen[data-screen="clear"] .clear-badge{width:58px;height:58px;border-radius:18px;font-size:26px;margin-bottom:8px}
+  .screen[data-screen="clear"] .clear-wrap h2{font-size:21px;margin:0 0 4px}
+  .screen[data-screen="clear"] .clear-conc{font-size:11.5px;margin:0 0 8px;line-height:1.45;max-width:36em}
+  .screen[data-screen="clear"] .clear-rows{gap:6px;margin-bottom:8px}
+  .screen[data-screen="clear"] .clear-rows div{padding:4px 10px;min-width:68px;border-radius:11px}
+  .screen[data-screen="clear"] .clear-rows span{font-size:9px;margin-bottom:1px}
+  .screen[data-screen="clear"] .clear-rows b{font-size:14px}
+  .screen[data-screen="clear"] .clear-actions{gap:6px}
+  .screen[data-screen="clear"] .clear-actions .btn{padding:6px 12px;font-size:12.5px;min-height:34px;border-radius:11px}
+  .screen[data-screen="clear"] .clear-actions .btn.xl{padding:7px 14px;font-size:13px}
+
+  /* 일시정지 */
+  .pause{padding:8px}
+  .pause-card{padding:11px 15px 8px;border-radius:20px;max-height:96dvh}
+  .pause-top{margin-bottom:4px}
+  .pause-top .istep{font-size:9px}
+  .pause-card h3{font-size:17px;margin:2px 0 1px}
+  .pause-sub{margin:0 0 7px;font-size:11px;line-height:1.4}
+  .pause-rows{gap:6px;margin-bottom:8px}
+  .pause-rows div{padding:5px 8px;border-radius:10px}
+  .pause-rows span{font-size:9px;margin-bottom:1px}
+  .pause-rows b{font-size:13px}
+  .pause-actions{gap:5px}
+  .pause-actions .btn{padding:6px 12px;font-size:12.5px;min-height:34px;border-radius:11px}
+  .pause-actions .btn.xl{padding:7px 14px;font-size:13px;min-height:34px}
+}
+/* 좁은 낮은 가로 폰(667×375·568×320) — 사실 칩이 두 줄로 접히면 한 화면을 넘긴다 */
+@media (max-height:480px) and (orientation:landscape) and (max-width:700px){
+  .screen[data-screen="title"] .t-copy .facts{display:none}
+}
+/* 아주 낮은 가로(568×320 등 높이 340px 이하) — 한 겹 더 조인다 */
+@media (max-height:360px) and (orientation:landscape){
+  .screen[data-screen="title"] .t-copy .lead{display:none}
+  .screen[data-screen="title"] .t-art{width:min(100%,calc(100dvh - 58px))}
+  .pause{padding:6px}
+  .pause-card{padding:9px 13px 7px}
+  .pause-card h3{font-size:15px;margin:1px 0 0}
+  .pause-sub{margin:0 0 5px;font-size:10px}
+  .pause-rows{gap:5px;margin-bottom:6px}
+  .pause-rows div{padding:4px 7px}
+  .pause-rows b{font-size:12px}
+  .pause-actions{gap:4px}
+  .pause-actions .btn{padding:4px 10px;font-size:12px;min-height:29px}
+  .pause-actions .btn.xl{padding:5px 10px;font-size:12px;min-height:30px}
+  .screen[data-screen="intro"] .intro-wrap{padding:9px 14px 8px}
+  .intro-wrap h2{font-size:16px;margin:0 0 4px}
+  .intro-badge{font-size:18px}
+  .intro-concept{font-size:11px;margin:0 0 4px;padding:4px 8px}
+  .intro-text{font-size:10.5px;margin:0 0 5px;line-height:1.42}
+  .intro-tip{font-size:10px;padding:5px 8px;margin-bottom:6px;line-height:1.36}
+  .screen[data-screen="clear"] .clear-gems{display:none}
+  .screen[data-screen="clear"] .clear-badge{width:50px;height:50px;font-size:23px;margin-bottom:6px}
+}
+
+/* ==========================================================================
+   낮은 데스크톱 창(1024×600 등) — 타이틀이 669px로 69px 넘쳐 '기록 지우기'가
+   화면 아래(641px)에 잘렸다. 제목·아트·여백을 압축해 한 화면(600px)에 넣는다.
+   ========================================================================== */
+@media (min-width:1024px) and (max-height:660px){
+  .screen[data-screen="title"]{padding-bottom:8px}
+  .screen[data-screen="title"] .t-top{padding:8px 0 2px}
+  .screen[data-screen="title"] .t-main{padding:2px 0;gap:24px}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 6px}
+  .screen[data-screen="title"] .t-copy h1{font-size:40px;line-height:1.02}
+  .screen[data-screen="title"] .t-copy h1 .sub{display:inline;margin-left:10px}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:8px;font-size:13px;line-height:1.55}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:8px}
+  .screen[data-screen="title"] .diff-pick{margin-top:8px}
+  .screen[data-screen="title"] .dp-note{display:none}
+  .screen[data-screen="title"] .t-cta{margin-top:10px}
+  .screen[data-screen="title"] .t-cta .btn.xl{padding:11px 20px;font-size:14.5px}
+  .screen[data-screen="title"] .t-modes{margin-top:8px;gap:6px}
+  .screen[data-screen="title"] .mode-card{padding:7px 11px}
+  .screen[data-screen="title"] .t-best{margin-top:6px}
+  .screen[data-screen="title"] .t-reset{margin-top:2px}
+  .screen[data-screen="title"] .t-art{width:min(100%,370px);max-height:none;min-height:0;aspect-ratio:1/1;justify-self:end;height:auto}
+}

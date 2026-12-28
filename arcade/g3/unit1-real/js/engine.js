@@ -251,6 +251,10 @@
     document.body.classList.toggle('playing', name === 'play');
     if (name === 'play') { layout(); SFX.startBgm(); }
     else { SFX.stopBgm(); document.body.classList.remove('fever'); if (el.toast) el.toast.classList.remove('show'); }
+    /* 타이틀로 돌아올 때 미리보기 캔버스를 실제 상자 크기로 다시 잰다 — 인트로·기록실·
+       플레이에서 돌아오면 화면이 숨겨진 동안 paintTitle()의 sizeTitle()이 상자 0을
+       읽어 320×320 기본값으로 굳었고, 세로 390×844·낮은 가로 등에서는 그림이 찌그러졌다 */
+    if (name === 'title') { sizeTitle(); requestAnimationFrame(function () { if (screen === 'title') sizeTitle(); }); }
     window.scrollTo(0, 0);
   }
   function toast(msg) {
@@ -302,7 +306,9 @@
       var ch = Math.max(150, shellH - used);
       /* 가로로 눕힌 작은 화면(740×420·844×390 등)도 캔버스를 넓게 쓴다 — 0.60 세로 틀로
          가두면 폭 238px 상자에 갇혀 좌우가 비었다 */
-      var wideLand = vw >= 640 && vw > vh * 1.3;
+      /* 568×320처럼 좁은 가로 휴대폰도 0.60 세로 틀에 갇히면 캔버스가 91px 기둥이 됐다 —
+         가로가 세로보다 1.3배 이상 길면 넓은 가로 틀(1.3~1.9)을 쓴다 */
+      var wideLand = vw >= 480 && vw > vh * 1.3;
       if (vw >= 1024) asp = clamp(cw / ch, 1.45, 1.90);
       else if (wideLand) asp = clamp(cw / ch, 1.30, 1.90);
       else if (vw >= 768) asp = (cw / ch > 1.12) ? 1.42 : 0.84;
@@ -1478,10 +1484,14 @@
     SFX.play('clank');
     a.state = 'couple'; b.state = 'couple';
     a.label = label;
+    /* 잇는 260ms 사이에 '이 스테이지 다시'·'이 판 다시'로 판이 새로 시작되면 S가 새 객체가 된다 —
+       그때 이 예약이 새 판의 첫 문항에 roundWon()을 걸어 정답 없이 통과·점수 200점이 됐다.
+       시작할 때의 S와 같은지 비교해 새 판·종료된 판에는 아무 일도 하지 않는다 */
+    var coupleS = S;
     setTimeout(function () {
-      if (!S || S.phase !== 'run') return;
+      if (!S || S !== coupleS || S.phase !== 'run') return;
       var finish = function () {
-        if (!S || S.phase !== 'run') return;
+        if (!S || S !== coupleS || S.phase !== 'run') return;
         a.state = 'roll';
         b.state = 'gone';
         b.label = '';
@@ -2865,7 +2875,9 @@
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + save.challenge.solved + '문제</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 카드를 채굴해 보세요.';
     /* 완주한 뒤에는 이어할 스테이지가 없으므로 '이어하기'를 내린다(둘 다 첫 스테이지로 열림) */
-    el.btn_continue.style.display = (progStage() > 0 && !progCleared()) ? '' : 'none';
+    /* 완주했거나 마지막 스테이지까지 진행(stageLv 5)했는데 완주 표시가 없는 저장값에서는 내린다 —
+       그 상태에서 '이어하기'는 어차피 1스테이지 인트로를 열었다 */
+    el.btn_continue.style.display = (progStage() > 0 && progStage() < stageList().length && !progCleared()) ? '' : 'none';
     sizeTitle();
   }
 

@@ -4849,14 +4849,14 @@
         inputs.forEach((i) => (raws[i.dataset.key] = i.value.trim()));
         const emptyKey = step.fields.map((f) => f.key).find((k) => !raws[k]);
         if (emptyKey) {
-          setFeedback(body, "harin", "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있습니다.");
+          setFeedback(body, "harin", "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있어요.");
           Sound.sfx.wrong(); focusKey(emptyKey); return;
         }
         const parsed = {};
         for (const f of step.fields) {
           const v = statValue(raws[f.key]);
           if (!v) {
-            const m = step.parseMiss || { who: "harin", text: "값을 읽지 못했습니다. 숫자로 적어 주세요. 근호는 √5나 루트5로 됩니다." };
+            const m = step.parseMiss || { who: "harin", text: "값을 읽지 못했어요. 숫자로 적어 주세요. 근호는 √5나 루트5로 돼요." };
             setFeedback(body, m.who || "harin", m.text);
             Sound.sfx.wrong(); shakeCard(); focusKey(f.key); return;
           }

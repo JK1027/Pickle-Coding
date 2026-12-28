@@ -1494,6 +1494,44 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .title-foot { padding: 6px 16px; font-size: 9.5px; }
 }
 
+/* 자정 5회차 — 1024×600·1280×600 등 낮은 와이드(561~680px)에서 이어하기가 서는 3버튼
+   타이틀 카드가 풋터를 최대 49px 덮고(innerScroll 658/600) 스크롤되던 것 — 이어하기 유무와
+   상관없이 압축하고, 3버튼 타이틀은 한 단계 더 줄인다. */
+@media (min-width: 721px) and (min-height: 561px) and (max-height: 680px) {
+  .title-inner { padding-top: 10px; padding-bottom: 44px; }
+  .game-title { font-size: clamp(28px, 3.4vw, 38px); margin: 4px 0 2px; }
+  .title-en { font-size: 10px; margin-bottom: 6px; }
+  .title-lead { font-size: 13px; line-height: 1.45; margin-bottom: 4px; }
+  .title-sub { font-size: 12px; margin-bottom: 8px; }
+  .title-card { padding: 10px 18px 10px; }
+  .field-row { margin-bottom: 6px; }
+  .field-row > label { margin-bottom: 4px; }
+  .name-input { padding: 10px 12px; }
+  .toggles { margin-bottom: 7px; }
+  .title-actions { gap: 5px; }
+  #startBtn { padding: 10px 16px; }
+  #continueBtn, #stage2Btn { padding: 8px 12px; }
+  .continue-note { margin-top: 4px; }
+  .title-hint { margin-top: 5px; font-size: 10.5px; line-height: 1.4; }
+  .title-foot { padding: 6px clamp(20px, 6vw, 92px); }
+
+  body:has(#continueBtn:not([hidden])) .title-inner { padding-top: 8px; padding-bottom: 40px; }
+  body:has(#continueBtn:not([hidden])) .game-title { font-size: clamp(24px, 2.9vw, 31px); margin: 2px 0 0; }
+  body:has(#continueBtn:not([hidden])) .title-en { margin-bottom: 4px; }
+  body:has(#continueBtn:not([hidden])) .title-lead { font-size: 11.5px; line-height: 1.4; margin-bottom: 3px; }
+  body:has(#continueBtn:not([hidden])) .title-sub { margin-bottom: 5px; }
+  body:has(#continueBtn:not([hidden])) .title-card { padding: 8px 18px 8px; }
+  body:has(#continueBtn:not([hidden])) .field-row { margin-bottom: 5px; }
+  body:has(#continueBtn:not([hidden])) .toggles { margin-bottom: 5px; }
+  body:has(#continueBtn:not([hidden])) .title-actions { gap: 4px; }
+  body:has(#continueBtn:not([hidden])) #startBtn { padding: 8px 14px; }
+  body:has(#continueBtn:not([hidden])) #continueBtn,
+  body:has(#continueBtn:not([hidden])) #stage2Btn { padding: 7px 12px; }
+  body:has(#continueBtn:not([hidden])) .continue-note { margin-top: 3px; }
+  body:has(#continueBtn:not([hidden])) .title-hint { margin-top: 4px; font-size: 10px; line-height: 1.35; }
+  body:has(#continueBtn:not([hidden])) .title-foot { padding: 6px clamp(20px, 6vw, 92px); }
+}
+
 /* ═══════════════════════ 검산 장치 — 수직선 · 저울 · 뒤집힘 판 ═══════════════════════ */
 .puzzle-body { position: relative; }
 .gadget-steps { display: flex; flex-direction: column; gap: 12px; }

@@ -1804,3 +1804,92 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
     left: 8px; right: auto; top: calc(var(--hud-h, 95px) + 6px); bottom: auto;
   }
 }
+
+/* ═══════════════════════ 자정 실플레이 6회차 (2026-12-29) ═══════════════════════ */
+
+/* 1) 낮은 가로 HUD 한 줄 — 폭 720 이하·높이 560 이하에서 단서·설정 버튼이 세로로 쌓여 HUD가
+      117px(높이의 1/3)까지 커지고 '장치 열기' 버튼이 다음 방 화살표(›)를 덮던 것.
+      높이 560 이하 전체에서는 HUD 위아래 여백도 줄여(844×390 95px → 약 70px) 핫스팟 이름표가
+      놓일 자리를 넓히고, 좁은 이름표 글자를 조금 줄여 화살표·다른 이름표와 겹치지 않게 한다. */
+@media (max-height: 560px) {
+  .hud { padding-top: 8px; padding-bottom: 8px; }
+  .hotspot .tag { font-size: 10px; padding: 2px 5px; }
+}
+@media (max-width: 720px) and (max-height: 560px) {
+  .hud { padding: 8px 10px; gap: 8px; }
+  .hud-left { max-width: 46%; }
+  .hud-center { min-width: 0; padding-top: 0; gap: 4px; }
+  .hud-right { flex-direction: row; gap: 4px; }
+  .room-kicker { font-size: 10px; letter-spacing: .12em; gap: 5px; }
+  .room-title { font-size: 16px; margin: 2px 0 0; }
+  .room-topic { font-size: 11px; }
+  .progress { width: 84px; }
+  .frag-dots { display: none; }
+}
+
+/* 2) 넓고 낮은 화면(1024×600·800×600·900×600·1440×640 등 높이 561~700·폭 721 이상) 타이틀 —
+      3버튼(이어하기)일 때 카드가 푸터를 40~73px 넘고 내부 스크롤이 생기던 것.
+      머리말·영문 부제·안내문을 접고 제목·도입문(2줄)·카드 여백을 조여 한 화면에 담는다. */
+@media (min-width: 721px) and (min-height: 561px) and (max-height: 700px) {
+  .title-inner { justify-content: flex-start; padding-top: 8px; padding-bottom: 58px; }
+  .kicker { display: none; }
+  .game-title { font-size: clamp(30px, 4.4vw, 46px); line-height: 1.05; margin: 2px 0 2px; }
+  .title-en { display: none; }
+  .title-lead {
+    font-size: 13px; line-height: 1.45; margin: 0 0 4px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .title-lead br { display: none; }
+  .title-sub { display: none; }
+  .title-card { padding: 12px 16px 10px; }
+  .field-row { margin-bottom: 6px; }
+  .field-row > label { margin-bottom: 4px; }
+  .toggles { margin: 0 0 6px; gap: 6px; }
+  .title-actions { gap: 5px; }
+  .continue-note { margin-top: 4px; font-size: 11px; }
+  .title-hint { display: none; }
+  .title-foot { padding-top: 4px; padding-bottom: 4px; font-size: 9.5px; }
+}
+
+/* 3) 휴대폰 가로 3버튼 타이틀(640×360·667×375·568×320) — 세로형 압축 규칙이 뒤에 와서 덮어써
+      카드가 푸터를 24~79px 넘고 568×320에서는 '2단계 입장'이 푸터에 가려 눌리지 않던 것. */
+@media (max-width: 720px) and (max-height: 400px) {
+  .title-inner { justify-content: flex-start; padding-top: 4px; padding-bottom: 44px; }
+  .game-title { font-size: 21px; margin: 0 0 2px; }
+  .title-lead { display: none; }
+  .title-sub { display: none; }
+  .title-card { padding: 4px 10px; }
+  .field-row { margin-bottom: 3px; }
+  .field-row > label { margin-bottom: 1px; font-size: 10.5px; }
+  .name-input { padding: 5px 9px; }
+  .toggles { margin-bottom: 3px; gap: 4px; }
+  .title-actions { gap: 2px; }
+  .continue-note { margin-top: 0; font-size: 10px; line-height: 1.25; }
+}
+@media (max-width: 720px) and (max-height: 340px) {
+  .title-inner { padding-top: 2px; padding-bottom: 40px; }
+  .game-title { font-size: 19px; }
+  .title-card { padding: 2px 10px; }
+  .field-row > label {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
+  .continue-note { display: none; }
+  .toggles { flex-wrap: nowrap; gap: 3px; }
+  .toggle { padding: 4px 8px; font-size: 10.5px; }
+}
+
+/* 4) 낮은 가로(높이 640 이하) 퍼즐 시트 머리말 고정 — 카드를 내려도 방 이름·제목·닫기(×)가 남는다.
+      (닫기(×)는 퍼즐 카드에서 머리말 안으로 옮겨 함께 붙박이로 둔다) */
+@media (max-height: 640px) {
+  .puzzle-card .modal-head {
+    position: sticky; top: 0; z-index: 4;
+    margin-top: -6px; margin-bottom: 4px;
+    padding: 6px 48px 6px 0;
+    background: linear-gradient(180deg, #0e1218 80%, rgba(14,18,24,.94) 92%, transparent);
+  }
+  .puzzle-card .modal-head h3 { font-size: 16px; }
+  .puzzle-card .modal-head .sub { font-size: 10px; letter-spacing: .24em; margin-top: 0; }
+  .puzzle-card .modal-icon { width: 34px; height: 34px; font-size: 15px; }
+  .puzzle-card .modal-head .close-x { top: 2px; right: 0; }
+}

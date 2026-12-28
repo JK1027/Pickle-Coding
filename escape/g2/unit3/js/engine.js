@@ -841,7 +841,8 @@
     addObs($("navNext"), 4);
     addObs($("guideFab"), 4);
 
-    const tagObs = obsT.slice();
+    /* 라벨 장애물은 사방 2px 여유를 둔다 — 1px 스치는 자리에 놓여 화살표·HUD와 붙어 보이던 것 */
+    const tagObs = obsT.map((r) => ({ x: r.x - 2, y: r.y - 2, w: r.w + 4, h: r.h + 4 }));
 
     const placed = [];
     Array.prototype.forEach.call(box.children, (btn) => {
@@ -916,14 +917,17 @@
     });
 
     /* 라벨은 버튼을 다 놓은 뒤에 정한다. 라벨이 다른 물건의 버튼을 덮으면,
-       라벨을 누를 때(라벨은 클릭을 통과시킨다) 그 아래 물건이 열려 엉뚱한 단서가 나온다. */
-    placed.forEach((it) => {
+       라벨을 누를 때(라벨은 클릭을 통과시킨다) 그 아래 물건이 열려 엉뚱한 단서가 나온다.
+       위쪽에 있는 물건부터 차례로 자리를 잡는다 — 아래 물건 라벨은 위쪽 라벨·HUD를 피해
+       옆/아래로 비킬 수 있지만, 위쪽 물건은 HUD에 막혀 내려갈 자리가 좁기 때문이다. */
+    const tagOrder = placed.slice().sort((a, b) => (a.y - b.y) || (a.x - b.x));
+    tagOrder.forEach((it) => {
       const { btn, x: nx, y: ny, w, h, tagW, tagH } = it;
       if (!tagW || !tagH) { btn.classList.remove("tag-up", "tag-right", "tag-left"); return; }
       const others = [];
       placed.forEach((o) => {
         if (o === it) return;
-        others.push({ x: o.x - o.w / 2, y: o.y - o.h / 2, w: o.w, h: o.h });
+        others.push({ x: o.x - o.w / 2 - 2, y: o.y - o.h / 2 - 2, w: o.w + 4, h: o.h + 4 });
       });
       const tagObsAll = tagObs.concat(others);
       const marks = ["tag-up", "tag-right", "tag-left"];
@@ -953,7 +957,7 @@
       marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
       /* 고른 자리는 빈 자리가 아니어도 장애물로 남긴다 — 뒤에 놓이는 라벨이 이 라벨을 피한다
          (전에는 면적 0일 때만 남겨, 자리를 못 찾은 라벨 위에 다음 라벨이 겹쳐 놓였다) */
-      if (pick) tagObs.push(pick.r);
+      if (pick) tagObs.push({ x: pick.r.x - 2, y: pick.r.y - 2, w: pick.r.w + 4, h: pick.r.h + 4 });
     });
   }
 
@@ -986,7 +990,13 @@
   }
   function progressFound(id) { return !!prog().found[id]; }
 
+  /* 대사가 떠 있는 동안에는 장면의 핫스팟·장치 버튼·구역 화살표·단서 시트를 겹쳐 열지 않는다.
+     탭(포인터)은 대사를 넘기는 데 쓰지만, 키보드 활성화·보조기기 경로(프로그램 클릭)로 누르면
+     포인터 차단을 우회해 입장 대사가 관찰문으로 바뀌거나 해설로 이어질 대사가 사라졌다. */
+  function dialogueOpen() { return !$("dialogue").classList.contains("hidden"); }
+
   function onHotspot(room, h, btn) {
+    if (dialogueOpen()) { advanceDialogue(); return; } /* 대사 중 입력은 대사 넘기기 — 핫스팟을 새로 열지 않는다 */
     /* Enter/Space 가 포커스된 버튼을 다시 눌러 같은 대사가 처음부터 재생되는 것을 막는다 */
     if (btn && typeof btn.blur === "function") btn.blur();
     Sound.sfx.click();
@@ -1063,7 +1073,7 @@
   function goRoom(delta) {
     if (tr.busy) return;
     /* 대사가 떠 있는 동안에는 방을 넘기지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다 */
-    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
+    if (dialogueOpen()) { advanceDialogue(); return; }
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1292,7 +1302,7 @@
     if (tr.busy) return;
     /* 방 입장·단서·해설 대사가 떠 있으면 장치를 열지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다.
        (대사 중에 누르면 입장 대사가 '아직 살펴보지 않은 곳' 안내로 바뀌어 버리던 것) */
-    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
+    if (dialogueOpen()) { advanceDialogue(); return; }
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
@@ -3089,6 +3099,8 @@
   const HINT_STEPS = ["접근", "식", "단서"];
   function openHints() {
     if (tr.busy) return;
+    /* 대사 중에는 단서 시트를 겹쳐 열지 않는다 — 말이 끝난 뒤에 연다 */
+    if (dialogueOpen()) { toast("대화를 먼저 끝내 주세요.", "warn"); return; }
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
     $("hintTitle").textContent = room.name + " · 단서";

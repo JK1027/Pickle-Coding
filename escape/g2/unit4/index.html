@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Nanum+Pen+Script&family=Noto+Sans+KR:wght@300;400;500;700&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
 <link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./css/style.css?v=17">
+<link rel="stylesheet" href="./css/style.css?v=18">
 <script>
   /* 진단용: 로드 중 오류를 읽을 수 있게 남긴다 (사용자 화면에는 영향 없음) */
   window.__errors = [];
@@ -130,7 +130,7 @@
           </div>
         </div>
         <div class="hud-right">
-          <button type="button" class="icon-btn" id="hintBtn"><span class="ico">💡</span><span class="txt">단서</span></button>
+          <button type="button" class="icon-btn" id="hintBtn" aria-label="단서"><span class="ico">💡</span><span class="txt">단서</span></button>
           <button type="button" class="icon-btn" id="menuBtn" aria-label="설정"><span class="ico">⚙</span></button>
         </div>
       </header>
@@ -205,13 +205,13 @@
   <!-- ══════════════════════════ 퍼즐 모달 ══════════════════════════ -->
   <div class="modal" id="puzzleModal" role="dialog" aria-modal="true" aria-labelledby="puzzleTitle">
     <div class="modal-card puzzle-card">
-      <button type="button" class="close-x" data-close aria-label="닫기">×</button>
       <div class="modal-head">
         <div class="modal-icon" id="puzzleIcon">▣</div>
         <div>
           <h3 id="puzzleTitle">기록 장치</h3>
           <div class="sub" id="puzzleSub">RECORD DEVICE</div>
         </div>
+        <button type="button" class="close-x" data-close aria-label="닫기">×</button>
       </div>
       <div class="puzzle-body" id="puzzleBody"></div>
     </div>
@@ -376,6 +376,6 @@
 
 <script src="./js/data.js?v=10"></script>
 <script src="./js/audio.js?v=8"></script>
-<script src="./js/engine.js?v=15"></script>
+<script src="./js/engine.js?v=16"></script>
 </body>
 </html>

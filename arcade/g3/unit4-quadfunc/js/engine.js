@@ -265,6 +265,11 @@
     /* 화면을 옮기면 이전 화면의 토스트가 남지 않게 */
     if (el.toast) { clearTimeout(toast._t); el.toast.classList.remove('show'); }
     document.body.classList.remove('feed-on');
+    /* 타이틀로 돌아올 때 미리보기 캔버스를 실제 상자 크기로 다시 잰다 — 인트로·기록실·
+       플레이에서 돌아오거나 그 사이 화면을 회전하면, 화면이 숨겨진 동안 paintTitle()의
+       sizeTitle()이 상자 0을 읽어 _w가 옛 크기(또는 320×320 기본값)로 굳어 그림이
+       찌그러졌다(실측: 390×844→844×390 회전 뒤 복귀 시 상자 354.6에 142 고정) */
+    if (name === 'title') { sizeTitle(); requestAnimationFrame(function () { if (screen === 'title') sizeTitle(); }); }
     window.scrollTo(0, 0);
   }
   function toast(msg) {
@@ -325,8 +330,10 @@
       var avail = Math.max(220, window.innerHeight - cabTop - ctlH - 10);
       var ch = avail;
       /* 가로로 눕힌 작은 화면(740×420·844×390 등)도 캔버스를 넓게 쓴다 — 0.60 세로 틀로
-         가두면 폭 240px 상자에 갇혀 좌우가 비었다 */
-      var wideLand = vw >= 640 && vw > vh * 1.3;
+         가두면 폭 240px 상자에 갇혀 좌우가 비었다.
+         568×320처럼 좁은 가로 휴대폰도 가로가 세로보다 1.3배 이상 길면 넓은 가로 틀을 쓴다 —
+         vw>=640에 걸려 0.60 틀로 떨어지면 캔버스가 132×220 기둥이 됐다 */
+      var wideLand = vw >= 480 && vw > vh * 1.3;
       if (vw >= 1024) asp = clamp(cw / ch, 1.08, 1.52);
       else if (wideLand) asp = clamp(cw / ch, 1.30, 1.90);
       else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.38 : 0.82;
@@ -1676,8 +1683,10 @@
     if (save.ta && save.ta.score) parts.push('타임어택 <b>' + save.ta.score + '점</b>');
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + save.challenge.solved + '문항</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 표적을 꿰뚫어 보세요.';
-    /* 완주한 뒤에는 이어할 스테이지가 없으므로 '이어하기'를 내린다(누르면 첫 스테이지로 열림) */
-    el.btn_continue.style.display = (progStage() > 0 && !progCleared()) ? '' : 'none';
+    /* 완주한 뒤에는 이어할 스테이지가 없으므로 '이어하기'를 내린다(누르면 첫 스테이지로 열림).
+       완주 표시가 없는 저장값(레거시 stage 5·손상 저장값)에서도 stageLv가 5면 이어할 스테이지가
+       없으므로 내린다 — 예전에는 '진행 5/5'+이어하기가 떠서 누르면 1/5 인트로가 열렸다 */
+    el.btn_continue.style.display = (progStage() > 0 && progStage() < stageList().length && !progCleared()) ? '' : 'none';
     sizeTitle();
   }
 

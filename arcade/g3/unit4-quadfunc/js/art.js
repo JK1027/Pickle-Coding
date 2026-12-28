@@ -248,17 +248,25 @@
   /* --------------------------------------------------------------- layout */
   function layout(b, tall, kind, opt) {
     opt = opt || {};
-    var pad = clamp(b.w * 0.030, 7, 16);
+    /* 낮은 가로(740×420·844×390·667×375·568×320) 보드는 높이가 300px 미만이다 —
+       이때는 여백·머리말·피드백 줄·문제 카드의 최소 높이를 줄여 레이더와 손잡이
+       콘솔이 한 화면에 들어가게 한다. 전에는 최소 높이 합(레이더 120 + 콘솔 96)이
+       남은 자리(110~137px)를 넘어 콘솔 아래가 캔버스 밖으로 잘렸다 */
+    var short = b.h < 300;
+    var pad = clamp(b.w * 0.030, short ? 5 : 7, short ? 10 : 16);
     var inner = { x: b.x + pad, y: b.y + pad, w: b.w - pad * 2, h: b.h - pad * 2 };
-    var headH = 11;
+    /* 머리말('SKY ARCHERY · RADAR') 글자 높이만큼은 비워 둔다 — 짧은 보드에서 9px로 줄이면
+       문제 카드(윗면이 inner.y)가 머리말 아래쪽을 덮어 반쯤 가렸다 */
+    var hfs = Math.max(8, Math.min(11.5, b.w * 0.022));
+    var headH = short ? Math.max(9, Math.ceil(hfs * 2.0 + 1.5 - pad)) : 11;
     inner.y += headH; inner.h -= headH;
 
-    var feedH = clamp(b.h * 0.058, 24, 38);
+    var feedH = clamp(b.h * 0.058, short ? 16 : 24, short ? 26 : 38);
     inner.h -= feedH;
 
-    var gap = clamp(inner.h * 0.018, 4, 9);
+    var gap = clamp(inner.h * 0.018, short ? 2.5 : 4, 9);
     var pickish = (kind === 'pick' || kind === 'multi');
-    var pH = clamp(inner.h * (pickish ? 0.14 : 0.115), pickish ? 42 : 34, pickish ? 62 : 58);
+    var pH = clamp(inner.h * (pickish ? 0.14 : 0.115), short ? (pickish ? 32 : 28) : (pickish ? 42 : 34), pickish ? 62 : 58);
     var problem = { x: inner.x, y: inner.y, w: inner.w, h: pH };
     var rest = { x: inner.x, y: inner.y + pH + gap, w: inner.w, h: inner.h - pH - gap };
 
@@ -274,8 +282,17 @@
         out.sideConsole = true;
         return out;
       }
-      var conH = clamp(Math.min(rest.h * 0.40, Math.max(112, rest.w * 0.60)), 96, 188);
-      var radarH = Math.max(120, rest.h - conH - gap);
+      if (short && rest.w >= 250) {
+        /* 낮은 가로 — 위아래로 쌓으면 레이더·콘솔 최소 높이를 합쳐도 남은 높이를 넘는다.
+           PC 와이드처럼 레이더 옆에 손잡이 콘솔을 세로로 세워 둘 다 온전히 보이게 한다 */
+        var scw = clamp(rest.w * 0.42, 120, 236);
+        out.radar = { x: rest.x, y: rest.y, w: rest.w - scw - gap, h: rest.h };
+        out.console = { x: rest.x + rest.w - scw, y: rest.y, w: scw, h: rest.h };
+        out.sideConsole = true;
+        return out;
+      }
+      var conH = clamp(Math.min(rest.h * 0.40, Math.max(112, rest.w * 0.60)), short ? 60 : 96, 188);
+      var radarH = Math.max(short ? 70 : 120, rest.h - conH - gap);
       out.radar = { x: rest.x, y: rest.y, w: rest.w, h: radarH };
       out.console = { x: rest.x, y: rest.y + radarH + gap, w: rest.w, h: conH };
       out.sideConsole = false;
@@ -284,7 +301,7 @@
 
     if (kind === 'tap') {
       var hintH = 14;
-      var rh2 = Math.max(120, rest.h - hintH - 2);
+      var rh2 = Math.max(short ? 70 : 120, rest.h - hintH - 2);
       var rw2 = Math.min(rest.w, rh2 * 1.32);
       var rx2 = rest.x + (rest.w - rw2) / 2;
       out.radar = { x: rx2, y: rest.y, w: rw2, h: rh2 };
@@ -1169,7 +1186,10 @@
 
     var pad = w * 0.065;
     var rw = w - pad * 2;
-    var small = h < 232;
+    /* 568×320 제목 미리보기(233×233)처럼 손잡이 콘솔이 84px밖에 안 남는 상자에서는
+       레이더만 크게 그린다(모바일 390×844의 142px 상자와 같은 기준) — 그 위에서는
+       손잡이 이름표·손잡이가 서로 겹쳐 잘려 보였다 */
+    var small = h < 250;
     var conH = small ? 0 : Math.min(h * 0.36, 138);
     var rh = small ? (h - 8) : Math.min(h * 0.52, rw * 1.02, h - conH - 16);
     var rr0 = { x: pad, y: small ? 4 : h * (tall ? 0.07 : 0.055), w: rw, h: rh };

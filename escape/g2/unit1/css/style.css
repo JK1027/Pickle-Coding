@@ -1221,7 +1221,7 @@ body:has(.modal.open) .toasts { z-index: 76; top: 8px; }
 @media (hover: none) {
   /* 손가락 기기 — 아이콘 버튼도 44px 하한 */
   .icon-btn { min-width: 44px; min-height: 44px; justify-content: center; }
-  .guide-fab { width: 44px; height: 44px; }
+  .guide-fab { width: 44px; height: 44px; right: 8px; }
   .puzzle-fab { min-height: 44px; }
   /* 터치 화면에는 hover가 없어 라벨이 사라지므로, 무슨 물건인지 늘 보이게 한다 */
   .hotspot .tag { opacity: 1; background: rgba(4,7,11,.74); pointer-events: auto; }   /* 보이는 라벨을 눌러도 물건이 열린다 */
@@ -1960,4 +1960,168 @@ body {
   .end-skip { min-height: 44px; padding: 11px 16px; }
   .inv-slot { height: 44px; }
   .stage.scene-fit .inventory .inv-slot { height: 44px; }
+}
+
+/* ═══════════════════════ 자정 실플레이 6회차 보강 (2026-12-29) ═══════════════════════ */
+
+/* 1) 대사 중 입력 잠금 — 대사가 떠 있는 동안 장면의 핫스팟·화살표·장치 버튼·단서/설정 버튼·
+      소지품에 포인터가 닿지 않게 한다(키보드·보조기기 경로는 엔진 dialogueOpen() 가드).
+      탭은 장면으로 통과해 대사 넘기기로만 쓰인다. */
+.stage.dlg-locked .hotspot,
+.stage.dlg-locked .nav-arrow,
+.stage.dlg-locked .puzzle-fab,
+.stage.dlg-locked .guide-fab,
+.stage.dlg-locked .inventory,
+.stage.dlg-locked .hud-right { pointer-events: none; }
+
+/* 2) 소지품 세로 패널(z 23)보다 대사창(z 22)이 아래여서 1024×768·1280×720 등에서 대사창
+      오른쪽 끝(계속 안내)이 패널에 가렸다 → 대사창을 패널 위로 올린다. */
+.dialogue { z-index: 24; }
+
+/* 3) 넓고 낮은 화면 타이틀 — 높이 561~799px(1366×768·1280×720·1024×600·800×600 등)에서
+      카드가 푸터와 겹치고(6~61px) 내부 스크롤이 생겼다(7~48px).
+      영문 부제·안내문을 접고 제목·도입문(2줄)·카드 여백을 조여 한 화면에 넣는다.
+      1280×800(800px)은 5회차 보정 그대로 둔다. */
+@media (min-width: 721px) and (min-height: 561px) and (max-height: 799px) {
+  .title-inner {
+    padding-top: calc(clamp(8px, 1.2vw, 16px) + env(safe-area-inset-top));
+    padding-bottom: calc(46px + env(safe-area-inset-bottom));
+  }
+  #screen-title.has-continue .title-inner {
+    padding-top: calc(clamp(8px, 1.2vw, 16px) + env(safe-area-inset-top));
+    padding-bottom: calc(46px + env(safe-area-inset-bottom));
+  }
+  .kicker { font-size: 10px; }
+  .game-title { font-size: clamp(30px, 4.6vw, 46px); line-height: 1.05; margin: 4px 0 2px; }
+  #screen-title.has-continue .game-title { margin-top: 4px; }
+  .title-en { display: none; }
+  .title-lead {
+    font-size: 13px; line-height: 1.45; margin: 0 0 4px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .title-lead br { display: none; }
+  .title-sub { font-size: 11.5px; margin: 0 0 8px; }
+  #screen-title.has-continue .title-sub { margin-bottom: 8px; }
+  .title-card { padding: 12px 16px 10px; }
+  #screen-title.has-continue .title-card { padding: 12px 16px 10px; }
+  .field-row { margin-bottom: 8px; }
+  #screen-title.has-continue .field-row { margin-bottom: 8px; }
+  .field-row > label { margin-bottom: 4px; }
+  #screen-title.has-continue .field-row > label { margin-bottom: 4px; }
+  .name-input { padding: 9px 12px; font-size: 14px; }
+  .toggles { margin: 0 0 8px; gap: 6px; }
+  #screen-title.has-continue .toggles { margin-bottom: 8px; }
+  .toggle { padding: 6px 11px; font-size: 11px; }
+  #startBtn { padding: 11px 14px; font-size: 14px; }
+  #continueBtn, #stage2Btn { padding: 9px 12px; font-size: 12.5px; }
+  .title-actions { gap: 6px; }
+  #screen-title.has-continue .title-actions { gap: 6px; }
+  .continue-note { margin-top: 5px; }
+  #screen-title.has-continue .continue-note { margin-top: 5px; }
+  .title-hint { display: none; }
+}
+
+/* 4) 휴대폰 가로(640×360·667×375·568×320 등)와 작은 태블릿 가로(740×360·800×360) 타이틀 —
+      3버튼(이어하기)에서 카드가 푸터에 46~61px 겹치고 '2단계' 버튼이 가려졌으며, 일반에서도
+      내부 스크롤이 2~28px 생겼다. 머리말·영문 부제·안내문을 접고 제목·카드·버튼 여백을 조인다.
+      844×390은 이 높이에서도 이미 들어가므로 폭 800px까지로 한정한다. */
+@media (max-width: 800px) and (max-height: 420px) {
+  .title-inner { padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: calc(26px + env(safe-area-inset-bottom)); }
+  .kicker { display: none; }
+  .game-title { font-size: clamp(22px, 6vw, 30px); line-height: 1.05; margin: 2px 0 2px; }
+  .title-lead { font-size: 11px; line-height: 1.4; margin-bottom: 4px; }
+  .title-card { padding: 8px 12px; }
+  .field-row { margin-bottom: 5px; }
+  .field-row > label { margin-bottom: 3px; font-size: 9.5px; }
+  .name-input { padding: 6px 9px; font-size: 12.5px; }
+  .toggles { margin-bottom: 5px; gap: 5px; }
+  .toggle { min-height: 32px; padding: 5px 9px; font-size: 10px; }
+  #startBtn { padding: 7px 10px; font-size: 12.5px; }
+  #continueBtn, #stage2Btn { padding: 6px 10px; font-size: 11.5px; }
+  .title-actions { gap: 4px; }
+  .continue-note { display: none; }
+  .title-hint { display: none; }
+  .title-foot { padding: 4px 14px; font-size: 9px; }
+  .title-foot a { min-height: 24px; padding: 0 4px; margin: 0 -4px; }
+}
+/* 568×320처럼 높이 340px 이하인 아주 낮은 가로 — 3버튼 타이틀이 푸터에 딱 닿지 않게 더 조인다 */
+@media (max-width: 800px) and (max-height: 340px) {
+  .title-inner { padding-top: calc(3px + env(safe-area-inset-top)); padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .game-title { font-size: 20px; }
+  .title-lead { display: none; }
+  .field-row > label { display: none; }
+  .field-row { margin-bottom: 4px; }
+  .toggle { min-height: 28px; padding: 4px 8px; }
+  #startBtn { padding: 6px 10px; font-size: 12px; }
+  #continueBtn, #stage2Btn { padding: 5px 10px; font-size: 11px; }
+  .title-foot { padding: 3px 14px; }
+}
+
+/* 5) 낮은 가로 휴대폰·작은 태블릿(640×360·667×375·740×360·800×360) 게임 HUD — 세로 두 줄 버튼
+      탓 HUD가 117px로 두꺼워져 장면이 135px만 남고, 아래에 뜬 가로 소지품이 오른쪽 구역
+      화살표(›)·장치 버튼·대화 다시 보기를 덮었다. 높이 560px 이하·폭 800px 이하에서는 HUD 버튼을
+      한 줄로 세우고, 소지품을 HUD 아래 왼쪽에 붙인다. 844×390은 그대로 둔다. */
+@media (max-width: 800px) and (max-height: 560px) {
+  .hud { padding: 6px 10px 5px; gap: 8px; }
+  .hud-left { max-width: 44%; }
+  .room-kicker { font-size: 9px; letter-spacing: .1em; gap: 4px; }
+  .room-title { font-size: 15px; margin: 2px 0 0; }
+  .room-topic { font-size: 9.5px; }
+  .hud-center { padding-top: 0; align-items: center; gap: 5px; }
+  .progress { width: 84px; }
+  .hud-meta { gap: 5px; font-size: 8.5px; flex-wrap: nowrap; justify-content: center; }
+  .frag-dots { display: none; }
+  .hud-right { flex-direction: row; gap: 5px; }
+  .stage:not(.scene-fit) .inventory {
+    right: auto; left: 10px; top: calc(var(--hud-h, 88px) + 4px); bottom: auto; transform: none;
+    width: auto; max-width: calc(100% - 220px); padding: 4px 6px; gap: 6px;
+    flex-direction: row; align-items: center;
+  }
+  .stage:not(.scene-fit) .inventory .inv-head { display: none; }
+  .stage:not(.scene-fit) .inventory .inv-slots { flex-direction: row; gap: 4px; }
+  .stage:not(.scene-fit) .inventory .inv-slot { width: 44px; height: 36px; }
+  .stage:not(.scene-fit) .inventory .inv-slot .ic { font-size: 15px; }
+  .stage:not(.scene-fit) .inventory .inv-slot .nm { font-size: 7.5px; bottom: 1px; }
+  .stage:not(.scene-fit) .inventory .inv-desc { display: none; }
+  .stage:not(.scene-fit) .puzzle-fab { top: calc(var(--hud-h, 88px) + 4px); right: 10px; min-height: 38px; padding: 7px 12px; font-size: 11px; }
+}
+/* 568×320처럼 높이 340px 이하인 아주 낮은 가로 — 남은 장면이 50px 남짓이라
+   소지품·장치 버튼을 더 줄여 핫스팟 라벨 자리를 만든다. */
+@media (max-width: 800px) and (max-height: 340px) {
+  .stage:not(.scene-fit) .inventory { padding: 3px 5px; gap: 4px; }
+  .stage:not(.scene-fit) .inventory .inv-slot { width: 36px; height: 30px; }
+  .stage:not(.scene-fit) .inventory .inv-slot .ic { font-size: 13px; }
+  .stage:not(.scene-fit) .inventory .inv-slot .nm { display: none; }
+  .stage:not(.scene-fit) .puzzle-fab { min-height: 32px; padding: 5px 10px; font-size: 10.5px; }
+}
+
+/* 6) 넓지만 낮은 화면(1024×600·800×600·1280×720 등, 높이 561~760px) — 오른쪽 세로 소지품 패널
+      (7개 535px·6개 475px)이 HUD 아래쪽(94~114px)까지 올라와 겹쳤다. 이 높이대에서는 HUD 아래
+      왼쪽 가로 한 줄 소지품과 오른쪽 위 장치 버튼으로 바꿔 HUD·장면 오른쪽 가장자리를 비운다.
+      1024×768·1366×768은 세로 패널 그대로(0~2px 여유). */
+@media (min-width: 721px) and (min-height: 561px) and (max-height: 760px) {
+  .stage:not(.scene-fit) .inventory {
+    right: auto; left: 10px; top: calc(var(--hud-h, 87px) + 6px); bottom: auto; transform: none;
+    width: auto; max-width: calc(100% - 210px); padding: 5px 8px; gap: 7px;
+    flex-direction: row; align-items: center;
+  }
+  .stage:not(.scene-fit) .inventory .inv-head { flex-direction: column; gap: 0; padding: 0 2px; }
+  .stage:not(.scene-fit) .inventory .inv-kicker { display: none; }
+  .stage:not(.scene-fit) .inventory .inv-slots { flex-direction: row; gap: 5px; }
+  .stage:not(.scene-fit) .inventory .inv-slot { width: 46px; height: 40px; }
+  .stage:not(.scene-fit) .inventory .inv-slot .ic { font-size: 15px; }
+  .stage:not(.scene-fit) .inventory .inv-slot .nm { display: none; }
+  .stage:not(.scene-fit) .inventory .inv-desc { display: none; }
+  .stage:not(.scene-fit) .puzzle-fab {
+    left: auto; right: 12px; top: calc(var(--hud-h, 87px) + 8px); bottom: auto; transform: none;
+  }
+  .stage:not(.scene-fit) .puzzle-fab:hover { transform: translateY(-1px); }
+  .stage:not(.scene-fit) .puzzle-fab.solved,
+  .stage:not(.scene-fit) .puzzle-fab.locked { transform: none; }
+}
+
+/* 7) 아주 좁은 세로(360×640 등, 폭 380px 이하) 대사 말풍선 — 가장 긴 두 줄(54·61자)이
+      세 줄로 넘쳐 2줄 기준을 빠져나갔다(360×640에서만). 글자를 조금 줄여 두 줄에 담는다. */
+@media (max-width: 380px) {
+  .dlg-text { font-size: 12.5px; line-height: 1.55; }
 }

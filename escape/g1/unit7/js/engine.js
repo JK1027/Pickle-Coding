@@ -811,7 +811,9 @@
     if (hud) root.style.setProperty("--hud-h", Math.round(hud.offsetHeight) + "px");
     const dlg = $("dialogue");
     if (dlg) {
-      const min = window.innerWidth <= 720 ? 132 : window.innerHeight <= 720 ? 118 : 160;
+      /* 아주 낮은 가로 화면(높이 380 이하)은 대사창을 CSS로 압축했으므로 자리도 112px로 줄여
+         장면에 핫스팟·이름표가 들어갈 높이를 남긴다 */
+      const min = window.innerHeight <= 400 ? 112 : window.innerWidth <= 720 ? 132 : window.innerHeight <= 720 ? 118 : 160;
       const h = Math.max(min, dlg.offsetHeight + 4);
       root.style.setProperty("--dlg-h", Math.round(h) + "px");
     }

@@ -366,7 +366,13 @@
     }
     document.body.classList.toggle('playing', name === 'play');
     if (name === 'play') { layout(); SFX.bgmStart(); }
-    else { SFX.bgmStop(); document.body.classList.remove('fever'); }
+    else {
+      SFX.bgmStop(); document.body.classList.remove('fever');
+      /* [R6] 타이틀 미리보기 캔버스는 화면이 보일 때만 상자를 잴 수 있다 — 플레이·기록실에서
+         창을 회전·확대한 뒤 타이틀로 돌아오면 숨은 상태에서 잡힌 320×320 기본 크기로 그대로
+         남아 그림이 찌그러졌다. 타이틀을 보여 준 직후 실제 상자 크기로 다시 맞춘다. */
+      if (name === 'title') sizeTitle();
+    }
     syncModalInert();
     window.scrollTo(0, 0);
   }
@@ -412,8 +418,13 @@
        가로로 짧은 화면(740×420 등)에서 밑값이 실제 자리보다 커서 캔버스가 cabinet 밖으로 넘쳐
        조작 안내·버튼을 가렸다(형제 단원 unit6-geom의 layout과 같은 상한 클램프). */
     var availH = Math.max(140, shellH - used);
-    var ch = Math.max(230, availH);
     var vw = window.innerWidth, vh = window.innerHeight;
+    /* [R6] 가로로 눕힌 작은 화면(740×420·844×390·667×375·915×412·568×320)은 0.60 세로 틀과
+       238×300 하한 때문에 캔버스가 238px 기둥으로 줄거나 cabinet 밖으로 넘쳐 프롬프트·칩을
+       덮었다 — 가로 비율을 화면에 맞추고 하한은 들어갈 수 있는 높이(ch) 안에서만 지킨다 */
+    var land = vw > vh && vh <= 520;
+    var wideLand = vw >= 640 && vw > vh * 1.3;
+    var ch = Math.max(land ? 110 : 230, availH);
     /* 모바일 풀블리드: 600px 이하 세로 화면에서는 캔버스가 좌우 여백·흰 액자
        없이 화면 폭을 그대로 꽉 채우고, 높이는 cabinet의 남은 세로 공간을 모두
        쓴다. 종전 0.60 고정 비율은 360×640에서 폭 278px(77.2%)로 줄고
@@ -430,16 +441,23 @@
       h = Math.floor(el.cabinet.clientHeight || 400);
       asp = w / Math.max(1, h);
     } else {
-      var ch = Math.max(230, shellH - used);
       if (vw >= 1024) asp = clamp(cw / ch, 1.45, 1.90);
+      else if (wideLand) asp = clamp(cw / ch, 1.26, 1.90);
       else if (vw >= 768) asp = (cw / ch > 1.12) ? 1.42 : 0.84;
-      else asp = 0.60;
+      else asp = land ? clamp(cw / ch, 1.10, 1.80) : 0.60;
       w = Math.min(cw, vw - 6); h = w / asp;
       if (h > ch) { h = ch; w = h * asp; }
-      w = Math.max(238, Math.round(w));
-      /* 하한 300px을 고정으로 두면 가로로 짧은 화면에서 캔버스가 cabinet 밖으로 넘친다 —
-         h를 가용 높이 availH 안쪽으로 묶는다 */
-      h = Math.min(Math.max(300, Math.round(h)), Math.round(availH));
+      w = Math.round(w); h = Math.round(h);
+      if (land) {
+        w = Math.max(160, w); h = Math.max(110, h);
+        if (h > availH) h = Math.max(100, Math.floor(availH));
+        if (w > cw) w = Math.max(160, Math.floor(cw));
+      } else {
+        w = Math.max(238, w);
+        /* 하한 300px을 고정으로 두면 가로로 짧은 화면에서 캔버스가 cabinet 밖으로 넘친다 —
+           h를 가용 높이 availH 안쪽으로 묶는다 */
+        h = Math.min(Math.max(300, h), Math.round(availH));
+      }
     }
 
     var dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -478,7 +496,8 @@
   function sizeTitle() {
     if (!el.cv_title) return;
     var box = el.cv_title.parentNode.getBoundingClientRect();
-    var w = Math.round(box.width || 320), h = Math.round(box.height || 320);
+    /* [R6] 숨은 화면에서는 상자가 0×0이다 — 320×320 기본값으로 굳지 않고 그대로 둔다 */
+    var w = Math.round(box.width), h = Math.round(box.height);
     if (!w || !h) return;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     el.cv_title.width = Math.round(w * dpr);
@@ -1361,6 +1380,8 @@
         '<div class="cert-best">' + bestLine + '</div>' +
       '</div>';
     el.record_ribbon.classList.toggle('on', !!isNew);
+    /* [R6] 타임어택·무한·챌린지 리포트에는 스테이지가 없다 — 버튼 문구를 실제 동작(타이틀로)에 맞춘다 */
+    if (el.btn_report_stage) el.btn_report_stage.textContent = run.mode === 'campaign' ? '스테이지 선택' : '타이틀로';
     if (run.mode === 'campaign') {
       var cb = curBest();
       var progLine = '진행 ' + progStage() + '/' + stageList().length + ' · ' + tierInfo().name + '(' + tierInfo().tag + ')';
@@ -2675,8 +2696,10 @@
     if (save.timeattack && save.timeattack.score) parts.push('타임어택 <b>' + esc(save.timeattack.score) + '점</b>');
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + esc(save.challenge.solved) + '문제</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 식 카드를 부숴 보세요.';
-    /* 완주한 뒤에는 이어할 스테이지가 없으므로 '이어하기'를 내린다(누르면 ⑤ 보스가 다시 열렸다) */
-    el.btn_continue.style.display = (progStage() > 0 && !progCleared()) ? '' : 'none';
+    /* 완주한 뒤에는 이어할 스테이지가 없으므로 '이어하기'를 내린다(누르면 ⑤ 보스가 다시 열렸다).
+       [R6] 진행이 5/5까지 찼는데 완주 표시만 빠진 손상·옛 저장값에서도 숨긴다(누르면 ①부터 새 판) */
+    var pg = progStage();
+    el.btn_continue.style.display = (pg > 0 && pg < stageList().length && !progCleared()) ? '' : 'none';
     sizeTitle();
   }
 

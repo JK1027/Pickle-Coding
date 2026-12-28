@@ -1944,3 +1944,74 @@ button:not(.icon-btn){min-height:44px}
   .screen[data-screen="title"] .t-road-label{margin-top:4px}
   .screen[data-screen="title"] .t-best{margin-top:2px}
 }
+
+/* ==========================================================================
+   [R6] 자정 실플레이 6회차 개선
+   1) 가로 폰(561~1023px·높이 ≤500px: 740×420·844×390): 타이틀이 792/752px로
+      넘쳐 「시작하기」가 접기 아래로 숨었다. 장식 캔버스를 접고 복사 영역을
+      2단 그리드로 재배치해 한 화면(스크롤 0)에 넣는다.
+   2) 낮은 데스크톱 창(높이 ≤700px: 1024×600): 오른쪽 패널(조작·칼날·점수 규칙
+      685px)이 창 높이(580px)를 넘어 아래 105px이 스크롤바도 없이 잘렸다.
+      카드·행 간격을 압축해 세 카드가 한 화면에 들어오게 한다.
+   ========================================================================== */
+@media (min-width:561px) and (max-width:1023px) and (max-height:500px){
+  .screen[data-screen="title"]{padding-bottom:10px}
+  .screen[data-screen="title"] .t-top{padding:6px 0 0}
+  .screen[data-screen="title"] .t-main{display:block;padding:2px 0 0}
+  .screen[data-screen="title"] .t-art{display:none}
+  .screen[data-screen="title"] .t-copy{
+    display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);
+    column-gap:clamp(12px,3vw,24px);align-items:start;
+  }
+  .screen[data-screen="title"] .t-copy .kicker,
+  .screen[data-screen="title"] .t-copy .facts{display:none}
+  .screen[data-screen="title"] .t-copy h1{grid-column:1;grid-row:1;font-size:clamp(26px,4.6vw,34px);line-height:1;margin:0}
+  .screen[data-screen="title"] .t-copy h1 .sub{display:inline;margin-left:.28em}
+  .screen[data-screen="title"] .t-copy .lead{grid-column:1;grid-row:2;font-size:11.5px;line-height:1.45;margin:5px 0 0;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .screen[data-screen="title"] .t-copy .diff-pick{grid-column:1;grid-row:3;margin-top:6px;flex-wrap:wrap;gap:4px}
+  .screen[data-screen="title"] .t-copy .dp-chip{padding:4px 10px}
+  .screen[data-screen="title"] .t-copy .dp-chip b{font-size:11.5px}
+  .screen[data-screen="title"] .t-copy .dp-note{font-size:9px;line-height:1.25;flex:1 1 100%}
+  .screen[data-screen="title"] .t-copy .t-next{grid-column:1;grid-row:4;margin-top:6px;padding:5px 9px;font-size:10.5px;line-height:1.4}
+  .screen[data-screen="title"] .t-copy .t-cta{grid-column:1;grid-row:5;margin-top:6px;gap:6px}
+  .screen[data-screen="title"] .t-copy .t-cta .btn.xl{padding:8px 16px;font-size:13.5px;border-radius:11px;min-height:0}
+  .screen[data-screen="title"] .t-copy .t-first{grid-column:1;grid-row:6;margin-top:5px;padding:4px 8px;gap:5px;font-size:10px;line-height:1.3}
+  .screen[data-screen="title"] .t-copy .t-first span{flex:1 1 80px}
+  .screen[data-screen="title"] .t-copy .t-first button{min-height:30px;padding:2px 8px;font-size:10.5px}
+  .screen[data-screen="title"] .t-copy .t-sec-label{grid-column:2;grid-row:1;margin:0;font-size:10px}
+  .screen[data-screen="title"] .t-copy .t-sec-label span{display:inline}
+  .screen[data-screen="title"] .t-copy .t-modes{grid-column:2;grid-row:2;margin-top:3px;grid-template-columns:1fr 1fr 1fr;gap:5px}
+  .screen[data-screen="title"] .t-copy .mode-card{padding:5px 7px;border-radius:11px;min-height:0}
+  .screen[data-screen="title"] .t-copy .mode-card b{font-size:10.5px;padding-right:0}
+  .screen[data-screen="title"] .t-copy .mode-card span{font-size:8.5px}
+  .screen[data-screen="title"] .t-copy .mode-card .mode-meta{display:none}
+  .screen[data-screen="title"] .t-copy .mode-card .mode-tag{display:none}
+  .screen[data-screen="title"] .t-copy .t-road-label{grid-column:2;grid-row:3;margin:8px 0 0;font-size:10px}
+  .screen[data-screen="title"] .t-copy .t-road-label span{display:inline}
+  .screen[data-screen="title"] .t-copy .t-road{grid-column:2;grid-row:4;margin-top:3px;gap:4px}
+  .screen[data-screen="title"] .t-copy .t-road .road{padding:3px 2px;min-height:0}
+  .screen[data-screen="title"] .t-copy .t-road .road b{font-size:12px}
+  .screen[data-screen="title"] .t-copy .t-road .road span{font-size:8px}
+  .screen[data-screen="title"] .t-copy .t-road .road .road-state{font-size:7.5px}
+  .screen[data-screen="title"] .t-copy .t-best{grid-column:2;grid-row:5;margin-top:5px;font-size:10px;line-height:1.4}
+  .screen[data-screen="title"] .t-copy .t-reset{grid-column:2;grid-row:6;margin-top:2px;font-size:10px;min-height:26px}
+}
+@media (min-width:1024px) and (max-height:700px){
+  .side-panel{gap:6px}
+  .pk-card{padding:6px 8px 6px}
+  .pk-h{margin-bottom:4px;font-size:10px}
+  .pk-sub{margin-bottom:4px}
+  .pk-keys{gap:1px}
+  .pk-key{min-height:15px;font-size:9.5px;line-height:1.25}
+  .pk-key kbd{min-width:20px;font-size:8.5px;padding:0 3px}
+  .pk-key span{font-size:9px}
+  .pk-rows{gap:2px}
+  .pk-stat{padding:1px 0;font-size:9px;line-height:1.3}
+  .pk-stat b{font-size:10px}
+  .pk-f{padding:2px 5px;font-size:9px;line-height:1.3}
+  .pk-f b{font-size:9.5px}
+  .pk-prog-top{margin-bottom:4px}
+  .pk-prog-top b{font-size:14px}
+  .pk-dots{margin-bottom:5px}
+}

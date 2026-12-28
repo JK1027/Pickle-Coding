@@ -2073,7 +2073,7 @@
      88/64를 하드코딩하면 패널이 바뀔 때 겹침 계산이 어긋난다. 행이 늘거나
      줄어도(보조줄 유무) 높이는 고정이라 패널이 베기마다 들썩이지 않는다.
      짧은 가로형 캔버스에서는 비율을 줄여 보스 분해 알약과 겹치지 않게 한다. */
-  function chainPillH(fx) { return fx ? (H < 460 ? 80 : 92) : 0; }
+  function chainPillH(fx) { return fx ? (H < 340 ? 70 : (H < 460 ? 80 : 92)) : 0; }
   /* 방정식 조각 — 역할(role)만 저장하고 색·강조는 그리는 쪽이 정한다.
      펼친 곱(dim)과 거듭제곱(gold)을 한 줄에서 눈으로 구분하기 위함이다. */
   function seg(t, role) { return { t: t, role: role || 'main' }; }
@@ -5183,9 +5183,14 @@
     drawChain(c);
     /* [R5] 첫 플레이 코칭 알약(아래쪽)이 보이면 아래 레인 배너의 바닥 한계를 그 위로 잡는다 —
        1280×720(H=510)처럼 낮은 가로 캔버스에서 '칼날 각성' 배너의 보조 문구가 코칭 알약 밑에 겹혔다 */
+    /* [R6] 짧은 가로 캔버스(높이 <460: 1024×600 H=370·740×420 H=253·844×390 H=223) —
+       배너 글자를 폭만이 아니라 높이에도 맞춰 줄이고, 첫 플레이 코칭 알약은
+       사슬 패널·배너가 설 자리를 내어 주게 바닥 가까이 내린다(높이 <340). */
+    var compactC = H > 0 && H < 460;
     var coach = coachLines();
     var coachChh = clamp(W * 0.042, 18, 26);
-    var coachTopY = coach ? (H * 0.62 - coachChh * 0.95) : H + 10;
+    var coachCy = (compactC && H < 340) ? (H * 0.65) : H * 0.62;
+    var coachTopY = coach ? (coachCy - coachChh * 0.95) : H + 10;
     /* 배너 그리기 — 레인 고정(피버 위 · 주 배너 중앙 · 칼날/다중 아래)이라
        새 배너가 떠도 기존 배너가 자리·크기를 바꾸지 않는다. 예전 순위 정렬은
        배너가 추가·만료될 때마다 나머지를 순간이동시켜 뭉개져 보였다.
@@ -5194,7 +5199,13 @@
     var fs2 = clamp(W * 0.052, 20, 40);
     var subFs = clamp(W * 0.026, 12, 18);
     var subStep = clamp(W * 0.05, 26, 42);
-    var baseY = S.boss ? H * 0.70 : H * 0.36;
+    if (compactC) {
+      fs2 = Math.min(fs2, Math.max(15, H * 0.075));
+      subFs = Math.min(subFs, Math.max(9.5, H * 0.04));
+      subStep = Math.min(subStep, Math.max(20, H * 0.10));
+    }
+    var bfsMin = compactC ? 12 : 15, sfsMin = compactC ? 8 : 10;
+    var baseY;
     var mets = [], mainH = fs2 * 1.44 + subStep, mi, mo;
     for (mi = 0; mi < S.pops.length; mi++) {
       mo = S.pops[mi];
@@ -5247,9 +5258,9 @@
       }
       /* 제목·보조 문구를 따로 줄여 둘 다 캔버스 안에 들어오게 한다 */
       var bfs = fs2;
-      while (bfs > 15 && mo._titleW * (bfs / fs2) * slotSc > W - 52) bfs -= 1;
+      while (bfs > bfsMin && mo._titleW * (bfs / fs2) * slotSc > W - 52) bfs -= 1;
       var sfs = subFs;
-      while (sfs > 10 && mo._subW * (sfs / subFs) * slotSc > W - 52) sfs -= 0.5;
+      while (sfs > sfsMin && mo._subW * (sfs / subFs) * slotSc > W - 52) sfs -= 0.5;
       var boxW = Math.max(mo._titleW * (bfs / fs2), mo._subW * (sfs / subFs)) + 36;
       /* 상자는 제목 중심 기준 위/아래 실제 extent — 보조 문구가 있으면
          아래로 길어지므로 레인 간격 계산에 그대로 반영한다 */
@@ -5271,6 +5282,11 @@
     var topLimit = (!S.boss && S.chainFx)
       ? 16 + feedShift() + chainPillH(S.chainFx) : 10;   /* [R4-A] 패널 높이 단일 출처 */
     var botLimit = S.boss ? H - chainPillH(S.chainFx || true) - 18 : Math.min(H - 10, coachTopY);
+    /* [R6] 주 배너 자리 — 짧은 가로 캔버스에서는 고정 비율(0.36H)이 사슬 패널 안으로
+       들어가버려(740×420 H=253: 패널 10~80, 주 배너 64~118) 패널 바로 아래에서 시작한다 */
+    if (S.boss) baseY = H * 0.70;
+    else if (compactC && S.chainFx) baseY = topLimit + mainH / 2 + 2;
+    else baseY = H * 0.36;
     for (mi = 0; mi < mets.length; mi++) {
       var mt = mets[mi];
       o = mt.o;
@@ -5287,6 +5303,12 @@
         var halfM0 = (mt.boxH) / 2;
         if (cy + halfM0 > botLimit) cy = Math.max(topLimit + halfM0, botLimit - halfM0);
       }
+      if (mt.lane === 0 && !S.boss && compactC) {
+        var bandH = botLimit - topLimit;
+        if (mt.boxH > bandH && bandH > 30) sc *= Math.max(0.55, bandH / mt.boxH);
+        var halfM1 = mt.boxH * (sc / mt.slotSc) / 2;
+        cy = clamp(cy, topLimit + halfM1, Math.max(topLimit + halfM1, botLimit - halfM1));
+      }
       if (mt.lane !== 0) {
         var gap = (mainH + mt.boxH) / 2 + 12;
         cy = baseY + mt.lane * gap;
@@ -5302,6 +5324,10 @@
            (주 배너와 살짝 겹치는 쪽이 학습 패널을 가리는 것보다 낫다) */
         var room = mt.lane < 0 ? (baseY - mainH / 2 - 12) - topLimit
                                : botLimit - (baseY + mainH / 2 + 12);
+        /* [R6] 아주 짧은 가로 캔버스(높이 <340)에서 보조 레인 배너가 설 자리가 없으면
+           주 배너·사슬 패널 위로 겹쳐 그리지 않고 건너뛴다 — 칼날 각성·피버는 HUD·콤보
+           글자로, 다중 베기는 'N중!' 플로트로 이미 보인다 */
+        if (H < 340 && room < mt.boxH * 0.55) continue;
         if (mt.boxH > room && room > 18) sc *= Math.max(0.42, room / mt.boxH);
         var halfH = mt.boxH * (sc / mt.slotSc) / 2;
         cy = clamp(cy, topLimit + halfH, Math.max(topLimit + halfH, botLimit - halfH));
@@ -5345,6 +5371,9 @@
       var urgent = S.comboT > 0 && S.comboT < 0.6;
       c.globalAlpha = urgent ? 0.55 + 0.45 * Math.abs(Math.sin(S.elapsed * 16)) : 1;
       var comboFs = clamp(W * 0.05, 20, 34);
+      /* [R6] 짧은 가로 캔버스 — 콤보 글자가 폭(440~620px)만 보고 31px까지 커져
+         오른쪽 콤보가 가운데 주 배너를 덮었다(1024×600·740×420 실측) */
+      if (compactC) comboFs = Math.min(comboFs, Math.max(13, H * 0.045));
       /* [R1-C] 사슬 알약(상단 중앙, 피드까지 겹치면 더 아래)과 콤보
          숫자가 같은 자리를 덮지 않게 알약 아래로 비킨다 */
       var comboY = H * 0.17;
@@ -5399,7 +5428,7 @@
       var cfs = drawOverlay._coachFs;
       c.font = '800 ' + cfs + 'px ' + FONT;
       var cw = drawOverlay._coachW;
-      var cy = H * 0.62, chh = coachChh;
+      var cy = coachCy, chh = coachChh;
       c.globalAlpha = 0.88;
       c.fillStyle = 'rgba(7,24,44,.72)';
       rr(c, W / 2 - cw / 2, cy - chh * 0.95, cw, chh * 2.15, 14); c.fill();
@@ -7874,6 +7903,9 @@
      '그래서 다음에 뭘 고치지?'를 스스로 합쳐야 했다. */
   function nextGoal(mode, acc, grade, misses, stageRows, info, guide, delta) {
     info = info || {};
+    /* [R6] 이번 판에 오개념이 있었지만 모두 회복된 경우 — teacherMiss가 null이라
+       아래 '오개념 오답 없이 마쳤어요'로 떨어지면 리포트의 오개념 카드와 모순된다 */
+    var hadMiss = !!(misses && misses.length);
     if (info.interim) {
       var nIdx = S.stageIdx + 1;
       var ns = D.STAGES[nIdx];
@@ -7923,12 +7955,14 @@
     }
     if (mode === 'timeattack') {
       return { k: '다음 판 목표 · 딱 하나', title: '완성 수정 ' + ((S.completed || 0) + 2) + '개 넘기기',
-        body: '오개념 오답이 없었어요. 이제 속도예요 — 한 스와이프로 여러 개를 베면 연속 베기 보너스가 붙어요.',
+        body: (hadMiss ? '이번 오개념은 오답 뒤 정답 베기로 회복했어요. 이제 속도예요 — 한 스와이프로 여러 개를 베면 연속 베기 보너스가 붙어요.'
+          : '오개념 오답이 없었어요. 이제 속도예요 — 한 스와이프로 여러 개를 베면 연속 베기 보너스가 붙어요.'),
         check: '60초 안에 완성 개수가 늘면 달성!' };
     }
     if (mode === 'endless') {
       return { k: '다음 판 목표 · 딱 하나', title: '웨이브 ' + (S.wave + 1) + '까지 버티기',
-        body: '오개념 오답이 없었어요. 웨이브가 오르면 수정이 빨라지고 동시에 더 많이 나와요.',
+        body: (hadMiss ? '이번 오개념은 오답 뒤 정답 베기로 회복했어요. 웨이브가 오르면 수정이 빨라지고 동시에 더 많이 나와요.'
+          : '오개념 오답이 없었어요. 웨이브가 오르면 수정이 빨라지고 동시에 더 많이 나와요.'),
         check: '하트를 지키며 다음 웨이브에 닿으면 달성!' };
     }
     if (mode === 'challenge') {
@@ -7937,7 +7971,8 @@
         check: '오개념 오답 0회로 완주하면 달성!' };
     }
     return { k: '다음 판 목표 · 딱 하나', title: '최대 콤보 ' + (S.maxCombo + 4) + ' 이어 가기',
-      body: '오개념 오답 없이 마쳤어요. 이제 콤보를 끊지 않는 정확도에 도전해 보세요.',
+      body: (hadMiss ? '이번 오개념은 오답 뒤 정답 베기로 회복했어요. 이제 콤보를 끊지 않는 정확도에 도전해 보세요.'
+        : '오개념 오답 없이 마쳤어요. 이제 콤보를 끊지 않는 정확도에 도전해 보세요.'),
       check: '다음 판 최대 콤보가 이번보다 크면 달성!' };
   }
 

@@ -347,17 +347,22 @@
     if (!el.help_stage_name) return;
     var st = curStage();
     var playing = screen === 'play' && !!S;
+    /* 타임어택·무한 관제는 다섯 스테이지 문항이 섞여 나온다 — curStage()가 늘 ①이라
+       그대로 두면 '⏱ 60초 타임어택' 아래에 ① 순서쌍 개념·안내만 보였다 */
+    var camp = playing && mode === 'campaign';
     el.help_stage_name.textContent = playing
       ? (mode === 'campaign' ? st.badge + ' ' + st.name : (mode === 'timeattack' ? '⏱ 60초 타임어택' : '∞ 무한 관제'))
       : '아직 출격 전 — 스테이지 ①';
-    el.help_concept.innerHTML = esc(playing
+    el.help_concept.innerHTML = esc(camp
       ? st.concept
-      : '좌표는 순서가 있는 두 수 (x, y). x는 가로, y는 세로 — 순서를 바꾸면 다른 점입니다.');
-    var rows = playing ? st.guide : [
-      ['순서쌍', '(x, y) — 가로 x, 세로 y'],
-      ['사분면', '제1(+,+) … 제4(+,−)'],
-      ['정비례', 'y = ax — 원점 지나는 직선'],
-      ['반비례', 'y = a/x — 곱 xy가 일정'],
+      : (playing
+        ? '5개 스테이지 문항이 섞여 나와요. 좌표는 순서가 있는 두 수 (x, y) — x는 가로, y는 세로입니다.'
+        : '좌표는 순서가 있는 두 수 (x, y). x는 가로, y는 세로 — 순서를 바꾸면 다른 점입니다.'));
+    var rows = camp ? st.guide : [
+      ['좌표', '(x, y) — 가로 x, 세로 y'],
+      ['사분면', '제1(+,+) 제2(−,+) 제3(−,−) 제4(+,−)'],
+      ['정비례', 'y = ax (원점 지나는 직선)'],
+      ['반비례', 'y = a/x (곱 xy가 일정)'],
       ['상황 그래프', '가파름 = 빨리 변함']
     ];
     el.help_stage_rows.innerHTML = rows.map(function (g) {
@@ -1443,10 +1448,23 @@
       '<div class="pk-kv"><span>점수</span><b>' + S.score + '</b></div>' +
       '<div class="pk-kv"><span>' + (mode === 'timeattack' ? '남은 시간' : '남은 에너지') + '</span><b' + (mode === 'timeattack' ? ' id="side-ta-run"' : '') + '>' + (mode === 'timeattack' ? Math.ceil(S.timeLeft) + '<small>초</small>' : S.energy + '/' + S.maxEnergy) + '</b></div>';
 
+    /* 타임어택·무한 관제는 스테이지가 하나가 아니라 지금 문항 종류에 맞는 읽기 카드를 보여 준다 —
+       종전에는 curStage()가 늘 ①이라 정비례·반비례 문항에서도 순서쌍 카드만 떴다 */
+    var aKey = st.id;
+    if (mode !== 'campaign') {
+      var am = S.miss && S.miss.m;
+      if (am) {
+        if (am.kind === 'graph') aKey = 's3';
+        else if (am.rule && am.rule.type === 'line') aKey = 's4';
+        else if (am.rule && am.rule.type === 'inverse') aKey = 's5';
+        else aKey = 's1';
+        S.axisKey = aKey;
+      } else aKey = S.axisKey || 's1';
+    }
     var axisRows;
-    if (st.id === 's4') axisRows = [['정비례', 'y = ax'], ['판정', 'y ÷ x = a'], ['a > 0', '제1·3사분면'], ['a < 0', '제2·4사분면']];
-    else if (st.id === 's5') axisRows = [['반비례', 'y = a/x'], ['판정', 'x × y = a'], ['a > 0', '제1·3사분면'], ['a < 0', '제2·4사분면']];
-    else if (st.id === 's3') axisRows = [['가로축', '시간(분)'], ['세로축', '값'], ['평평', '변화 없음'], ['가파름', '빨리 변함']];
+    if (aKey === 's4') axisRows = [['정비례', 'y = ax'], ['판정', 'y ÷ x = a'], ['a > 0', '제1·3사분면'], ['a < 0', '제2·4사분면']];
+    else if (aKey === 's5') axisRows = [['반비례', 'y = a/x'], ['판정', 'x × y = a'], ['a > 0', '제1·3사분면'], ['a < 0', '제2·4사분면']];
+    else if (aKey === 's3') axisRows = [['가로축', '시간(분)'], ['세로축', '값'], ['평평', '변화 없음'], ['가파름', '빨리 변함']];
     else axisRows = [['순서쌍', '(x, y)'], ['x축 위', 'y = 0'], ['y축 위', 'x = 0'], ['원점', '(0, 0)']];
     el.side_axis.innerHTML = axisRows.map(function (g) {
       return '<div class="pk-f"><span>' + esc(g[0]) + '</span><b>' + esc(g[1]) + '</b></div>';
@@ -1566,7 +1584,9 @@
       el.hud_time.classList.toggle('hot', S.timeLeft <= 10);
     }
     if (S.miss) {
-      S.miss.lockT -= dtReal;
+      /* 타임어택 시작 배너(유예 1.55초) 동안은 표적 제한 시간도 멈춘다 — 60초 시계만 멈추고
+         첫 표적의 lockT는 흘러 첫 문항만 1.55초(약 12%) 불리했다 */
+      if (!(mode === 'timeattack' && S.taGrace > 0)) S.miss.lockT -= dtReal;
       var frac = clamp(S.miss.lockT / S.miss.lockMax, 0, 1);
       el.timerfill.style.transform = 'scaleX(' + frac + ')';
       el.timerfill.classList.toggle('low', frac < 0.32);
@@ -2393,6 +2413,8 @@
         '<div class="cert-best">' + certBest + '</div>' +
       '</div>';
     el.record_ribbon.classList.toggle('on', !!isNew);
+    /* 타임어택·무한 관제 리포트에는 스테이지가 없다 — 버튼 동작(타이틀로)에 맞춰 문구를 바꾼다 */
+    if (el.btn_report_stage) el.btn_report_stage.textContent = run.mode === 'campaign' ? '스테이지 선택' : '타이틀로';
     var mb = mbNow;
     /* 저장된 최고 기록이 없는 첫 0점 판(타임어택 시간 종료·무한 관제 조기 종료)은
        '0점 · -등급'·'개인 최고 0점'처럼 기록이 있는 척하지 않는다 */

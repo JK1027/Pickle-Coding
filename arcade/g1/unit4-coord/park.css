@@ -801,3 +801,36 @@ input,select,textarea{font-size:16px}
   .t-best{margin-top:6px}
   .t-art{max-height:360px;min-height:170px}
 }
+
+/* ==========================================================================
+   v24: R6 — 낮은 가로(740×420·844×390·667×375) 클리어·일시정지 한 화면 · 667×375 인트로
+   · 클리어 화면이 471px(배지 93·제목 51·개념 71·기록 65·버튼 53·여백 52·하단 22)이라
+     844×390에서 '다음 스테이지' 버튼이 아래 33px, 740×420에서 51px, 667×375에서 48px 잘렸다.
+   · 일시정지 카드는 362px 내용이라 88dvh(844×390 343px·667×375 330px)를 넘어
+     마지막 '🔊 소리' 버튼이 카드 스크롤 밖에 있었다.
+   · 667×375 인트로(.intro-wrap)는 376px로 1px 넘쳤다.
+   ========================================================================== */
+@media (max-height:520px) and (orientation:landscape){
+  .screen[data-screen="clear"]{padding-bottom:8px}
+  .clear-wrap{padding:8px 0}
+  .clear-badge{width:64px;height:64px;border-radius:20px;font-size:30px;margin-bottom:8px}
+  .clear-wrap h2{font-size:24px;margin:0 0 5px}
+  .clear-conc{font-size:12.5px;margin:0 0 10px;line-height:1.5}
+  .clear-rows{gap:6px;margin-bottom:10px}
+  .clear-rows div{padding:5px 11px;min-width:70px;border-radius:12px}
+  .clear-rows span{font-size:9.5px;margin-bottom:1px}
+  .clear-rows b{font-size:16px}
+  .clear-actions{gap:7px}
+  .clear-actions .btn{padding:8px 14px;font-size:13px;min-height:40px}
+  .clear-actions .btn.xl{padding:9px 18px;font-size:14px}
+
+  .pause{padding:10px}
+  .pause-card{padding:13px 16px 11px;border-radius:20px}
+  .pause-card h3{font-size:17px;margin:0 0 2px}
+  .pause-card .sub{margin:0 0 8px;font-size:11px}
+  .pause-actions{gap:5px}
+  .pause-actions .btn{padding:8px 12px;font-size:13px;min-height:40px}
+}
+@media (max-height:400px) and (orientation:landscape){
+  .intro-wrap{padding:10px 14px 9px}
+}

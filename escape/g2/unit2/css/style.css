@@ -1789,7 +1789,6 @@ sup { font-size: .66em; vertical-align: .48em; line-height: 0; letter-spacing: 0
   #startBtn, #continueBtn, #stage2Btn { padding: 7px 12px; font-size: 12.5px; }
   .continue-note { margin-top: 3px; font-size: 10.5px; }
   .title-foot { padding: 2px 14px; }
-  .title-foot a { min-height: 36px; margin: -4px 0; }
   #screen-title.has-continue .title-inner { padding-top: 4px; padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
   #screen-title.has-continue .title-card { padding: 8px 12px 7px; }
   #screen-title.has-continue .field-row { margin-bottom: 5px; }

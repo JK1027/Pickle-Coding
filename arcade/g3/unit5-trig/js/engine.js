@@ -269,6 +269,10 @@
       document.body.classList.remove('fever');
       if (el.toast) el.toast.classList.remove('show');
     }
+    /* 타이틀 미리보기 캔버스는 화면이 보일 때만 상자를 잴 수 있다 — 플레이·기록실·인트로에서
+       창을 회전·확대한 뒤 타이틀로 돌아오면 숨은 상태에서 잡힌 기본 크기로 남아 그림이 찌그러졌다.
+       타이틀을 보여 준 직후 실제 상자 크기로 다시 맞춘다. */
+    if (name === 'title') { sizeTitle(); requestAnimationFrame(sizeTitle); }
     syncModalInert();
     window.scrollTo(0, 0);
   }
@@ -298,7 +302,8 @@
   function sizeTitle() {
     if (!el.cv_title) return;
     var box = el.cv_title.parentNode.getBoundingClientRect();
-    var w = Math.round(box.width || 320), h = Math.round(box.height || 320);
+    /* 숨은 화면에서는 상자가 0×0이다 — 320×320 기본값으로 굳지 않고 그대로 둔다 */
+    var w = Math.round(box.width), h = Math.round(box.height);
     if (!w || !h) return;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     el.cv_title.width = Math.round(w * dpr);
@@ -325,9 +330,14 @@
       (ctlEl ? ctlEl.offsetHeight : 18) + 26;
     /* 실제 캔버스 높이 상한은 가용 높이 availH — 종전 ch 밑값 220·캔버스 하한 300이 겹쳐,
        가로로 짧은 화면(740×420 등)에서 캔버스가 cabinet 밖으로 넘쳐 조작 안내·버튼을 가렸다 */
-    var availH = Math.max(140, shellH - used);
-    var ch = Math.max(150, availH);
     var vw = window.innerWidth, vh = window.innerHeight;
+    /* 가로로 눕힌 작은 화면(740×420·844×390·667×375·915×412·568×320)은 0.575 세로 틀과 300px 하한
+       때문에 캔버스가 86×150 기둥으로 줄었다 — 가로 비율을 화면에 맞추고 하한은 들어갈 수 있는
+       높이(ch) 안에서만 지킨다. 넓은 가로 틀 기준을 vw>=480까지 낮춰 568×320도 포함한다. */
+    var land = vw > vh && vh <= 520;
+    var wideLand = vw >= 480 && vw > vh * 1.3;
+    var availH = Math.max(land ? 100 : 140, shellH - used);
+    var ch = Math.max(land ? 110 : 150, availH);
     /* 모바일 풀블리드: 600px 이하 세로 화면에서는 캔버스가 좌우 여백·흰 액자 없이
        화면 폭을 그대로 꽉 채우고, 높이는 cabinet의 남은 세로 공간을 모두 쓴다.
        종전 0.575 고정 비율은 360×640에서 폭 283px(78.6%), 390×844에서 좌우 4px+
@@ -344,19 +354,27 @@
       asp = w / Math.max(1, h);
     } else {
       /* 가로로 눕힌 작은 화면(740×420·844×390 등)은 0.575 세로 틀에 가두지 않고 캔버스를 넓게 쓴다 */
-      var wideLand = vw >= 640 && vw > vh * 1.3;
       if (vw >= 1024) asp = clamp(cw / ch, 1.26, 1.72);
-      else if (wideLand) asp = clamp(cw / ch, 1.30, 1.90);
+      else if (wideLand) asp = clamp(cw / ch, 1.26, 1.90);
+      else if (land) asp = clamp(cw / ch, 1.10, 1.80);
       else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.40 : 0.82;
       else asp = 0.575;
       w = Math.min(cw, vw - 8), h = w / asp;
       if (h > ch) { h = ch; w = h * asp; }
-      /* 최소 크기는 가용 공간을 넘지 않게 — 짧은 화면에서 300px 하한이 캔버스를 화면 밖으로 밀었다 */
-      w = Math.max(Math.min(240, cw, vw - 8), Math.round(w));
-      h = Math.max(Math.min(300, ch), Math.round(h));
-      if (h > ch) h = Math.floor(ch);
-      if (w > Math.round(h * asp)) w = Math.round(h * asp);
-      if (w > vw - 8) w = vw - 8;
+      if (land) {
+        w = Math.max(Math.min(160, cw), Math.round(w));
+        h = Math.max(Math.min(110, ch), Math.round(h));
+        if (h > availH) h = Math.max(100, Math.floor(availH));
+        if (w > cw) w = Math.floor(cw);
+        if (w > vw - 8) w = vw - 8;
+      } else {
+        /* 최소 크기는 가용 공간을 넘지 않게 — 짧은 화면에서 300px 하한이 캔버스를 화면 밖으로 밀었다 */
+        w = Math.max(Math.min(240, cw, vw - 8), Math.round(w));
+        h = Math.max(Math.min(300, ch), Math.round(h));
+        if (h > ch) h = Math.floor(ch);
+        if (w > Math.round(h * asp)) w = Math.round(h * asp);
+        if (w > vw - 8) w = vw - 8;
+      }
     }
     el.wrap.style.width = w + 'px';
     el.wrap.style.height = h + 'px';
@@ -1459,6 +1477,9 @@
     return '표적 판정';
   }
 
+  /* 사이드 패널 '이번 판 기록'의 최고 콤보는 판 전체 기준 — 스테이지가 바뀌어 S.maxCombo가 0으로
+     리셋되어도 판 최고(run.maxCombo)를 함께 본다. 재시작 롤백은 restartStage가 run.maxCombo를 되돌린다. */
+  function runMaxCombo() { return Math.max(S ? (S.maxCombo || 0) : 0, (run && run.maxCombo) || 0); }
   function syncSide() {
     if (!el.side_guide_stage || !S) return;
     var st = curStage();
@@ -1480,7 +1501,7 @@
     el.side_run.innerHTML =
       '<div class="pk-stat"><span>점수</span><b>' + S.score + '</b></div>' +
       '<div class="pk-stat"><span>정답률</span><b>' + (S.stageStats.attempts ? acc0 + '%' : '—') + '</b></div>' +
-      '<div class="pk-stat"><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
+      '<div class="pk-stat"><span>최고 콤보</span><b>' + runMaxCombo() + '</b></div>' +
       '<div class="pk-stat"><span>에너지</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.side_concept.innerHTML =
       '<div class="pk-f pk-concept">' + (st.concept || '') + '</div>' +
@@ -1788,7 +1809,9 @@
     if (save.endless && save.endless.score) parts.push('무한 <b>' + esc(save.endless.score) + '점</b>');
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + esc(save.challenge.solved) + '문항</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 표적을 노려 보세요.';
-    el.btn_continue.style.display = (ps > 0 && !pc) ? '' : 'none';   /* 완주 뒤에는 이어할 스테이지가 없어 '이어하기'를 내린다 */
+    /* 완주 뒤에는 이어할 스테이지가 없어 '이어하기'를 내린다. 진행이 5/5까지 찼는데 완주 표시만 빠진
+       손상·옛 저장값에서도 숨긴다(누르면 ①부터 새 판이 열림) */
+    el.btn_continue.style.display = (ps > 0 && ps < stageList().length && !pc) ? '' : 'none';
     sizeTitle();
   }
 

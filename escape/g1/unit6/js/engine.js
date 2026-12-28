@@ -1016,6 +1016,7 @@
     return true;
   }
   function selectItem(id) {
+    if (dialogueOpen()) return; /* 대사 중에는 소지품을 손에 들지 않는다 */
     state.heldItem = state.heldItem === id ? null : id;
     renderInventory();
     Sound.sfx.click();
@@ -1085,7 +1086,12 @@
     return clueIds(room).filter((id) => !progressFound(id));
   }
 
+  /* 대사가 떠 있는 동안에는 장면의 핫스팟·장치 버튼·구역 화살표를 받지 않는다 —
+     대사가 겹쳐 교체되거나, 해설로 이어지는 onDone(장치 해제 뒤 해설 모달)이 사라지지 않게. */
+  function dialogueOpen() { return !$("dialogue").classList.contains("hidden"); }
+
   function onHotspot(room, h, btn) {
+    if (dialogueOpen()) return; /* 대사 중 입력 잠금 — 탭은 대사를 넘기는 데 쓴다 */
     /* Enter/Space 가 포커스된 버튼을 다시 눌러 같은 대사가 처음부터 재생되는 것을 막는다 */
     if (btn && typeof btn.blur === "function") btn.blur();
     Sound.sfx.click();
@@ -1185,6 +1191,7 @@
   }
   function goRoom(delta) {
     if (tr.busy) return; /* 방 전환 중 이동 요청은 무시 (연타·방향키로 방을 건너뛰지 않게) */
+    if (dialogueOpen()) return; /* 대사 중 이동 잠금 — 말이 끝나기 전에 방이 바뀌면 대사·해설이 잘린다 */
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1517,6 +1524,7 @@
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
     if (tr.busy) return;
+    if (dialogueOpen()) return; /* 대사 중에는 장치를 열지 않는다 — 탭은 대사를 넘기는 데 쓴다 */
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
@@ -3991,6 +3999,7 @@
   /* 세 단계의 이름 — 정답을 주지 않고 사고만 이끄는 순서 */
   const HINT_STEPS = ["접근", "식", "단서"];
   function openHints() {
+    if (dialogueOpen()) return; /* 대사 중에는 단서 시트를 겹쳐 열지 않는다 */
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
     $("hintTitle").textContent = room.name + " · 단서";

@@ -940,6 +940,13 @@
     if (vw >= 900 && maxH > 0) {
       ratio = Math.min(1.18, Math.max(ratio, (maxW / maxH) * 0.84));
     }
+    /* R6: 낮은 가로 창(740×420·844×390) — 종전에는 폭 0.66 비율이라
+       캔버스가 153~185px로 줄어 플레이가 불가능했고 회전 안내로 막았다.
+       높이 480 이하·폭 640 이상 가로 화면에서는 높이를 끝까지 쓰고 가로는
+       남는 공간의 84%까지(와이드 배경 1.5비율 상한) 넓혀 가로 캔버스로 플레이한다. */
+    if (vw >= 640 && maxH > 0 && (global.innerHeight || 0) <= 480 && vw > (global.innerHeight || 0)) {
+      ratio = Math.min(1.5, Math.max(ratio, (maxW / maxH) * 0.84));
+    }
     var w = Math.min(maxW, h * ratio, capW);
     if (w >= maxW) { w = maxW; h = Math.min(maxH, w / 0.52); }
     if (!(w > 40)) return false;
@@ -13837,8 +13844,11 @@
        같은 조건에서 안내를 띄우고, 여기서는 그 사이 판이 흘러가지 않게
        일시정지한다(세로로 돌리면 자동 안내가 사라지고, 재개는 플레이어가). */
     function isLandscapePhone() {
+      /* R6: 폭 640 이상 낮은 가로 창(740×420·844×390 등)은 압축 가로
+         레이아웃과 1.5비율 가로 캔버스로 플레이한다. 회전 안내는 640 미만의
+         작은 가로 휴대폰(568×320 등)에만 남긴다. */
       var vw = global.innerWidth || 0, vh = global.innerHeight || 0;
-      return vw > vh && vh <= 480 && vw <= 960;
+      return vw > vh && vh <= 480 && vw < 640;
     }
     function onResize() {
       if (resizeQueued) return;

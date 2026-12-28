@@ -200,6 +200,10 @@
     /* 화면에 맞춰 배경음악 전환 — 제목·인트로는 잔잔하게, 플레이는 또각이게 */
     if (SFX.music) SFX.music(name);
     syncModalInert();
+    /* [R6] 타이틀 캔버스는 화면이 보일 때만 실제 상자를 잴 수 있다 — 플레이 중 창을 회전·확대한 뒤
+       타이틀로 돌아오면 숨은 상태에서 잡힌 320×320 기본 크기로 그려져 그림이 찌그러졌다.
+       타이틀을 보여 준 직후 실제 크기로 다시 맞춘다. */
+    if (name === 'title') sizeTitle();
     window.scrollTo(0, 0);
   }
   function navGo(ms) {
@@ -858,6 +862,12 @@
     } else if (S.fileGuide >= 0) {
       renderFeed('bad', '표시된 칸이에요 — ' + (S.bins[S.fileGuide].label || ''), D.codes[code].note);
     } else {
+      /* [R6] 타임어택 도움말 '오답 −3초·−30점 · 힌트 −2초' — 카드 첫 오답과 같은 힌트 벌점을
+         자료 분류 첫 힌트에도 적용(예전에는 카드만 −2초, 자료 분류 힌트는 무벌점이었다) */
+      if (mode === 'timeattack') {
+        var cutF = taPenalty(2000);
+        comboPop(cutF > 0 ? '힌트 · −' + secTxt(cutF) + '초' : '힌트');
+      }
       renderFeed('bad', '힌트 — 여기는 ' + (bin.label || '') + ' ' + (bin.sub || '') + ' 칸이에요. 다시 골라 보세요',
         D.codes[code].note);
     }
@@ -909,6 +919,24 @@
     syncHud(); syncSide();
   }
 
+  /* [R6] 보스 '결계 재생' — 정답이 공개될 때(두 번째 실패가 오답이든 시간 초과든) 결계 +1, 문항당 한 번.
+     [R4] 재생한 결계만큼 검사도 한 장 뒤에 붙여 '결계 = 남은 카드 수'를 지킨다
+     (결계 숫자만 +1 하면 마지막 검사를 통과해도 결계가 0이 되지 않아 보스 격파가 나지 않았다).
+     예전에는 오답 공개에만 이 처리가 있어, 시간 초과로 정답이 공개되면 도움말 규칙과 달리 결계가 재생되지 않았다. */
+  function regenBossBarrier(task) {
+    if (!S || !S.boss || !task || S.sub.bossRegen) return;
+    if (bossPhase() !== 2 || !(S.boss.hp < S.boss.max)) return;
+    S.sub.bossRegen = true;
+    S.boss.hp++;
+    var regenCard = cloneTask(task);
+    regenCard._retry = true; delete regenCard._id;
+    regenCard.prompt = '결계 재생 — ' + String(regenCard.prompt || '').replace(/^복습 검사 — /, '');
+    var atRegen = Math.min(S.roundIdx + 3, S.rounds.length);
+    S.rounds.splice(atRegen, 0, regenCard);
+    S.totalRounds = S.rounds.length;
+    S.boss.max++;
+    toast('왜곡 코어 결계 재생 +1');
+  }
   function cardWrong(i) {
     var task = S.task;
     var code = (task && task.code && D.codes[task.code]) ? task.code : 'wrong-spot';
@@ -937,21 +965,7 @@
       S.sub.revealed = true;
       S.guideSpot = task.answer;
       loseEnergy();
-      if (bossPhase() === 2 && !S.sub.bossRegen && S.boss.hp < S.boss.max) {
-        S.sub.bossRegen = true;
-        S.boss.hp++;
-        /* [R4] 재생한 결계만큼 검사도 한 장 뒤에 붙여 '결계 = 남은 카드 수'를 지킨다.
-           예전에는 결계 숫자만 +1 해서, 마지막 검사를 통과해도 결계가 0이 되지 않은 채
-           (2단계 ⑤에서 결계 1/8) '관제 완료'가 떠 보스 격파(bossDown)가 영영 나지 않았다. */
-        var regenCard = cloneTask(task);
-        regenCard._retry = true; delete regenCard._id;
-        regenCard.prompt = '결계 재생 — ' + String(regenCard.prompt || '').replace(/^복습 검사 — /, '');
-        var atRegen = Math.min(S.roundIdx + 3, S.rounds.length);
-        S.rounds.splice(atRegen, 0, regenCard);
-        S.totalRounds = S.rounds.length;
-        S.boss.max++;
-        toast('왜곡 코어 결계 재생 +1');
-      }
+      regenBossBarrier(task);
       renderFeed('bad', '정답 공개 — 표시된 곳을 눌러 확인하세요', ((task.reveal && task.reveal.text) ? task.reveal.text + ' ' : '') + note);
     } else {
       /* 1단계: 힌트만 주고 재시도 (에너지 무손실, 시간 조금 보충) */
@@ -1156,7 +1170,9 @@
             renderFeed('bad', '놓쳤어요 — ' + lostV + josa(lostV, '은', '는') + ' 어느 계급?', D.codes['file-timeout'].note);
             SFX.play('timeout');
             S.spawnDelay = 0.45;
-            if (!S.queue.length) roundSolved();
+            /* [R6] 마지막 자료를 놓쳐 에너지가 0이 됐으면(무한 감찰 종료·캠페인 3회차 재시작)
+               그 검사를 '해결'로 세지 않는다 — 예전에는 실패한 판이 해결한 검사·정답률에 +1 됐다 */
+            if (!S.dying && !S.queue.length) roundSolved();
             syncHud();
             syncSide();
           }
@@ -1190,6 +1206,7 @@
           S.sub.revealed = true;
           S.guideSpot = S.task.answer;
           loseEnergy();
+          regenBossBarrier(S.task);   /* [R6] 시간 초과로 정답이 공개돼도 보스 결계 재생 */
           renderFeed('bad', '시간 초과 — 정답 위치를 표시했어요. 눌러서 확인하세요',
             (D.codes[S.task.code] || D.codes['timeout']).note);
           S.timeLeft = Math.max(8, S.clock * 0.6);
@@ -1810,6 +1827,8 @@
       bestLine = '무한 감찰 최고 ' + (mb.score || 0) + '점';
     }
     el.report_best.textContent = (run.mode === 'campaign' || bestShown > 0) ? bestLine : '아직 저장된 기록이 없어요 — 검사를 통과하면 점수가 기록돼요.';
+    /* [R6] 타임어택·무한 리포트에는 스테이지가 없다 — 버튼 문구를 실제 동작(타이틀로)에 맞춘다 */
+    if (el.btn_report_stage) el.btn_report_stage.textContent = run.mode === 'campaign' ? '스테이지 선택' : '타이틀로';
   }
 
   /* ---------------------------------------------------------------- 난이도 선택
@@ -1999,7 +2018,9 @@
         else if (k === 'h') { e.preventDefault(); openHelp(); }
         else if (k === 'arrowdown' || k === 'arrowup') {
           e.preventDefault();
-          var btns = [el.btn_pause_resume, el.btn_pause_help, el.btn_pause_restart, el.btn_pause_sound, el.btn_pause_quit]
+          /* [R6] 화면·Tab 순서와 같은 순서(계속하기 → 안내 → 처음부터 → 나가기 → 효과음)로 옮긴다 —
+             예전에는 효과음이 나가기보다 앞에 있어 ↓가 '나가기'를 건너뛰고 소리로 갔다 */
+          var btns = [el.btn_pause_resume, el.btn_pause_help, el.btn_pause_restart, el.btn_pause_quit, el.btn_pause_sound]
             .filter(function (b) { return b && b.offsetParent !== null; });
           var cur = btns.indexOf(document.activeElement);
           var nxt = k === 'arrowdown' ? (cur + 1) % btns.length : (cur + btns.length - 1) % btns.length;

@@ -170,12 +170,16 @@
   A.layout = function (bb, tall) {
     var pad = Math.max(6, bb.w * 0.020);
     var ix = bb.x + pad, iy = bb.y + pad, iw = bb.w - pad * 2;
-    var headH = clamp(bb.h * 0.041, 15, 26);
-    var shelH = clamp(bb.h * (tall ? 0.140 : 0.180), 46, 124);
-    var probH = clamp(bb.h * (tall ? 0.112 : 0.100), 32, 74);
-    var toolH = clamp(bb.h * (tall ? 0.196 : 0.158), 42, 96);
-    var notesH = clamp(bb.h * 0.062, 18, 42);
-    var gap = clamp(bb.h * 0.011, 3, 9);
+    /* 최소 높이 하한은 작은 캔버스(낮은 가로 740×420·844×390·667×375)에서도
+       상자들이 서로 넘치지 않게 bb.h에 맞춰 낮춘다 — 전에는 하한 합(15+46+32+42+18+여백)이
+       캔버스 높이 250 안팎을 넘어 fig가 하한 80으로 밀리며 tool 상자를 9~22px 덮었다.
+       통상 크기(1024×600 이상, 세로 풀블리드)에서는 비율 값이 하한보다 커 변화 없음. */
+    var headH = clamp(bb.h * 0.041, 13, 26);
+    var shelH = clamp(bb.h * (tall ? 0.140 : 0.180), 32, 124);
+    var probH = clamp(bb.h * (tall ? 0.112 : 0.100), 24, 74);
+    var toolH = clamp(bb.h * (tall ? 0.196 : 0.158), 32, 96);
+    var notesH = clamp(bb.h * 0.062, 14, 42);
+    var gap = clamp(bb.h * 0.011, 2.5, 9);
     var y = iy;
     var head = { x: ix, y: y, w: iw, h: headH };
     y += headH;
@@ -185,7 +189,7 @@
     y += probH + gap;
     var tool = { x: ix, y: bb.y + bb.h - pad - notesH - gap - toolH, w: iw, h: toolH };
     var notes = { x: ix, y: bb.y + bb.h - pad - notesH, w: iw, h: notesH };
-    var fig = { x: ix, y: y, w: iw, h: Math.max(80, tool.y - gap - y) };
+    var fig = { x: ix, y: y, w: iw, h: Math.max(70, tool.y - gap - y) };
     return { head: head, shel: shel, prob: prob, fig: fig, tool: tool, notes: notes, pad: pad };
   };
 

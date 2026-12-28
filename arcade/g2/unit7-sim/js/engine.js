@@ -172,9 +172,12 @@
         save.bestLv[k0] = cleanBest(raw.best);
         save.stageBestLv[k0] = cleanStageBest(raw.stageBest);
       }
-      /* 완주 표시가 있는 단계는 진행도도 5/5로 맞춘다 — '진행 2/5 (완주)'처럼 어긋나 보이지 않게 */
+      /* 완주 표시와 진행도를 서로 맞춘다 — '진행 2/5 (완주)'처럼 어긋나 보이지 않게,
+         또 단계 수만큼 진행(5/5)했는데 완주 표시가 없으면 '이어하기'가 타이틀에 떠서
+         눌렀을 때 1/5 첫 스테이지로 가는 어긋남이 있었다 → 5/5는 완주로 본다 */
       ['1', '2'].forEach(function (k) {
         if (save.clearedLv[k] && save.stageLv[k] < D.STAGES.length) save.stageLv[k] = D.STAGES.length;
+        if (save.stageLv[k] >= D.STAGES.length) save.clearedLv[k] = true;
       });
     }
     /* 기본은 1단계(쉬움) — 타이틀에서 2단계를 직접 고른 기록(levelPicked)이 있을 때만 2단계로 기억한다. */
@@ -342,6 +345,10 @@
       asp = w / Math.max(1, h);
     } else {
       if (vw >= 1024) asp = clamp(cw / ch, 1.26, 1.72);
+      /* 낮은 가로(740×420·844×390·667×375 등) — CSS에서 크롬을 압축해 남은 높이로
+         캔버스를 키우고, 가로가 남으면 1.4~1.9 사이의 와이드 판으로 채운다(전에는
+         1.40 고정 + 높이 197~242px이라 667×375에서 캔버스가 276×197밖에 안 됐다) */
+      else if (vw > vh && vh <= 520) asp = (cw / ch > 1.15) ? clamp(cw / ch, 1.40, 1.90) : 0.86;
       else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.40 : 0.86;
       else if (vw > vh && vh < 500) asp = (cw / ch > 1.15) ? 1.40 : 0.86;
       else asp = 0.575;
@@ -485,8 +492,11 @@
     if (!S.round) return;
     S.stepIdx = 0;
     S.sub = { phase: 'run', wrongs: 0, doneT: 0, counted: false };
-    /* 해설 띠(S.notes)는 라운드를 넘어 이어진다 — 새 문제가 뜰 때 아래 '해설' 띠에
-       방금 푼 문제의 풀이가 마지막 2줄로 남아 있어야 읽을 시간이 생긴다 */
+    /* 해설 띠(S.notes)는 새 문항이 뜨면 비운다 — 전에는 지난 문항의 풀이(예: Q3에
+       '6 × 2 = 12 → 둘레 12')가 새 문항의 '해설' 띠에 그대로 남아 지금 문항의 풀이처럼
+       보였다. 풀이는 정답 직후 피드백 카드가 보여 주고, 다음 문항으로 넘어가면
+       해설 띠는 새 문항의 기본 안내로 리셋한다 */
+    S.notes = [];
     S.dust = [];
     beginStep();
   }
@@ -556,6 +566,7 @@
     S.round = r;
     S.stepIdx = 0;
     S.sub = { phase: 'run', wrongs: 0, doneT: 0, counted: false };
+    S.notes = [];   /* 새 문항 — 지난 문항 해설 띠를 비운다 */
     S.dust = [];
     beginStep();
   }
@@ -1347,6 +1358,9 @@
       '<div class="cert-foot">' + new Date().toLocaleDateString('ko-KR') + ' · ' + levelInfo().name + '(' + levelInfo().tag + ') · 이 기기에만 저장됨</div>' +
       '<div class="cert-best">' + bestLine + '</div>' +
       '</div>';
+    /* 리포트 버튼은 실제 이동하는 화면과 이름을 맞춘다 — 타임어택·무한·챌린지에는
+       스테이지 선택이 없으니 '타이틀로' */
+    if (el.btn_report_stage) el.btn_report_stage.textContent = run.mode === 'campaign' ? '스테이지 선택' : '타이틀로';
     el.record_ribbon.classList.toggle('on', !!isNew);
     el.report_best.textContent = bestLine + ' · ' + progLine;
   }

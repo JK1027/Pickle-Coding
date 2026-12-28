@@ -110,6 +110,15 @@
   }
   /* 터치 기기에서 키보드 조작 중이 아니면 글자 입력칸에 초점을 자동으로 옮기지 않는다 */
   function noAutoInputFocus() { return touchPrimary() && !kbMode; }
+  /* 키보드로 기믹을 조작할 때만 다음 조작 칸으로 초점을 이어 준다 — 누른 버튼이 사라지거나 꺼져도
+     초점이 body로 튀지 않게. 마우스·터치 조작(kbMode=false) 때는 초점을 옮기지 않는다. */
+  function focusKb(el) {
+    if (!kbMode || !el) return;
+    setTimeout(() => {
+      if (!kbMode || !el.isConnected) return;
+      try { el.focus({ preventScroll: true }); } catch (e) { /* noop */ }
+    }, 30);
+  }
 
   /* ───────────────────────── 저장 ───────────────────────── */
   let saveOk = true; /* 저장이 막힌 환경(시크릿 모드·저장 차단)에서는 사실대로 알린다 */
@@ -1122,7 +1131,7 @@
     const fresh = !progressFound(h.id);
     /* 손에 들기는 장식이 아니다 — 필요한 도구를 실제로 들고 있어야 처음 사용할 수 있다 */
     if (h.need && fresh && state.heldItem !== h.need) {
-      toast(`소지품에서 『${itemDef(h.need).name}』을(를) 손에 들고 다시 눌러 보세요`, "warn");
+      toast(`소지품에서 ${objParticle(`『${itemDef(h.need).name}』`)} 손에 들고 다시 눌러 보세요`, "warn");
       Sound.sfx.wrong();
       const chip = document.querySelector(`.inv-slot[data-item="${h.need}"]`);
       if (chip) { chip.classList.remove("pulse"); void chip.offsetWidth; chip.classList.add("pulse"); try { chip.focus({ preventScroll: true }); } catch (e) {} }
@@ -2018,6 +2027,7 @@
         value += p.value;
         paint();
         meterPop(meter, p.value);
+        if (kbMode && steps.length >= pz.need) focusKb(btn);
       });
       bridge.appendChild(b);
     });
@@ -2093,6 +2103,7 @@
       paint();
       const lastStep = steps[steps.length - 1];
       if (lastStep) meterPop(meter, lastStep.value);
+      if (kbMode && steps.length >= pz.need) focusKb(btn);
     });
   }
 
@@ -2126,7 +2137,11 @@
             good();
             unlocked = true;
             clearFeedback();
-            setTimeout(() => { stageBox.innerHTML = ""; buildBoard(); }, 560);
+            setTimeout(() => {
+              stageBox.innerHTML = "";
+              buildBoard();
+              if (kbMode) focusKb(stageBox.querySelector(".tide-tile"));
+            }, 560);
           } else {
             b.classList.add("bad");
             b.querySelector(".opt-mark").textContent = "×";
@@ -2227,6 +2242,7 @@
           value += t.value;
           paint();
           meterPop(meter, t.value);
+          if (kbMode && steps.length >= pz.need) focusKb(btn);
         });
         tiles.appendChild(b);
       });
@@ -2296,6 +2312,7 @@
           return;
         }
         paint();
+        if (kbMode && steps.length >= pz.need) focusKb(btn);
       });
     }
   }
@@ -2390,6 +2407,9 @@
               basin.classList.add("mixed");
               showResult();
             }, 720);
+          } else if (kbMode) {
+            /* 키보드로 병을 누르면 그 병이 꺼지며 초점이 body로 튀지 않게 다음 병으로 */
+            focusKb(bench.querySelector(".ink-bottle:not([disabled])"));
           }
         });
         bench.appendChild(b);
@@ -2489,9 +2509,11 @@
             idx++;
             if (idx >= pz.orders.length) { done(); return; }
             renderOrder();
+            if (kbMode) focusKb(stageBox.querySelector(".ink-bottle:not([disabled])"));
           }, 760);
         }
         btn.addEventListener("click", check);
+        if (kbMode) focusKb(colors.querySelector(".color-chip"));
         /* 병을 다 부으면 결과 고르는 칸이 시트 아래로 밀려 보이지 않는다 — 보이는 자리로 올린다 */
         requestAnimationFrame(() => result.scrollIntoView({ block: "nearest", behavior: "smooth" }));
       }
@@ -2557,6 +2579,7 @@
         Sound.sfx.paper();
         order.push(c);
         paint();
+        if (kbMode && order.length >= pz.cards.length) focusKb(btn);
       });
       poolBox.appendChild(b);
     });
@@ -2572,6 +2595,7 @@
       clearFeedback();
       Sound.sfx.click();
       paint();
+      if (kbMode && undoBtn.disabled) focusKb(poolBox.querySelector(".price-tag:not([disabled])"));
     });
     paint();
 
@@ -2661,6 +2685,14 @@
           plus = plus.filter((x) => x.id !== w.id);
           paint();
           paintRack();
+          if (kbMode) {
+            /* 내린 추가 다시 켜진 추 단추로 초점을 돌려 준다 */
+            const back = [...rack.querySelectorAll(".rack-weight")].find((x) => {
+              const idEl = x.querySelector(".w-id");
+              return idEl && idEl.textContent.trim() === w.id;
+            });
+            focusKb(back || rack.querySelector(".rack-weight:not([disabled])") || btn);
+          }
         });
         tray.appendChild(chip);
       });
@@ -2683,6 +2715,7 @@
           plus.push(w);
           paint();
           paintRack();
+          if (kbMode) focusKb(rack.querySelector(".rack-weight:not([disabled])") || btn);
         });
         rack.appendChild(b);
       });
@@ -2760,6 +2793,7 @@
         done();
       });
       afterBox.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      if (kbMode) focusKb(afterBox.querySelector("input[data-key]"));
     }
   }
 

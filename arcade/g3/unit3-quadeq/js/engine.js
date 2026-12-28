@@ -126,7 +126,9 @@
     var o = plainObj(v);
     if (!o) return {};
     var acc = (typeof o.accuracy === 'number' && isFinite(o.accuracy)) ? Math.max(0, Math.min(1, o.accuracy)) : 0;
-    return { score: numOf(o.score, SCORE_CAP), grade: cleanGrade(o.grade), accuracy: acc, tier: o.tier === 2 ? 2 : 1 };
+    var sc = numOf(o.score, SCORE_CAP);
+    /* 점수 0에 등급만 'S'인 손상 저장값이 기록실에 '0점 S'로 찍히지 않게 — 점수가 있을 때만 등급 */
+    return { score: sc, grade: sc > 0 ? cleanGrade(o.grade) : '-', accuracy: acc, tier: o.tier === 2 ? 2 : 1 };
   }
   function stageBestMap(v) {
     var out = {}, o = plainObj(v);
@@ -150,8 +152,9 @@
       save.tierPicked = raw.tierPicked === true;
       save.plays = numOf(raw.plays, COUNT_CAP);
       var taO = plainObj(raw.ta) || plainObj(raw.timeattack);
+      var taScore = taO ? numOf(taO.score, SCORE_CAP) : 0;
       save.ta = taO ? {
-        score: numOf(taO.score, SCORE_CAP), grade: cleanGrade(taO.grade),
+        score: taScore, grade: taScore > 0 ? cleanGrade(taO.grade) : '-',
         accuracy: (typeof taO.accuracy === 'number' && isFinite(taO.accuracy)) ? Math.max(0, Math.min(1, taO.accuracy)) : 0,
         solved: numOf(taO.solved, COUNT_CAP)
       } : {};
@@ -250,6 +253,10 @@
     document.body.classList.toggle('playing', name === 'play');
     if (name === 'play') layout();
     else document.body.classList.remove('fever');
+    /* R6: 타이틀로 돌아올 때 미리보기 캔버스를 실제 상자 크기로 다시 잰다 — 플레이 레이아웃이
+       숨은 타이틀의 상자 0을 320×320으로 읽어 굳힌 뒤 돌아오면 상자(440×440·338×96 등)와
+       어긋나 그림이 찌그러지고 흐려졌다(sizeTitle이 0이면 아무것도 하지 않게 바꿈) */
+    if (name === 'title') { sizeTitle(); requestAnimationFrame(function () { if (screen === 'title') sizeTitle(); }); }
     syncModalLock();   /* 화면을 옴기면 모달 배경 잠금도 다시 맞춘다 */
     /* 화면을 옮기면 이전 화면의 토스트가 남지 않게 */
     if (el.toast) { clearTimeout(toast._t); el.toast.classList.remove('show'); }
@@ -274,7 +281,8 @@
   function sizeTitle() {
     if (!el.cv_title) return;
     var box = el.cv_title.parentNode.getBoundingClientRect();
-    var w = Math.round(box.width || 320), h = Math.round(box.height || 320);
+    /* 숨은 화면에서는 상자가 0 — 320×320 기본값으로 굳히지 말고 그대로 둔다(보일 때 show('title')이 다시 잰다) */
+    var w = Math.round(box.width), h = Math.round(box.height);
     if (!w || !h) return;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     if (A.setDpr) A.setDpr(dpr);
@@ -767,6 +775,8 @@
       SFX.play('confirm');
       setTimeout(function () { SFX.play('gate'); }, 90);
       finishStep(true, 0.85);
+      /* R6: 확정 점수(+120)를 HUD·사이드에 바로 반영(다음 스텝으로 이어지는 라운드에서 다음 동기화까지 옛 값으로 남던 것) */
+      syncHud(); syncSide();
       return;
     }
     /* 문이 덜 열린 채 확정 — 사라진 러너가 유령으로 남는다 */
@@ -864,7 +874,8 @@
     S.sub.lock = true;              /* 차선이 열리고 다음 스텝으로 넘어가기 전까지 입력을 막는다 */
     S.pendingAdvance = 1.0;
     addScore(50);
-    syncChips();
+    /* R6: 레버 점수(+50)를 HUD·사이드에 바로 반영 — 전에는 다음 hudTick(최대 133ms)까지 0점으로 남았다 */
+    syncHud(); syncSide(); syncChips();
   }
 
   /* ------------------------------------------------------- 스텝·라운드 마감 */
@@ -1383,7 +1394,10 @@
     el.side_run.innerHTML =
       '<div class="pk-stat"><span>점수</span><b>' + S.score + '</b></div>' +
       '<div class="pk-stat"><span>정답률</span><b>' + (S.stageStats.attempts ? acc0 + '%' : '—') + '</b></div>' +
-      '<div class="pk-stat"><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
+      /* R6: '이번 판 기록'의 최고 콤보는 판 전체(run.maxCombo) 기준 — 스테이지가 바뀌면
+         S.maxCombo가 0으로 새로 시작해 클리어 화면(4연속) 뒤 ② 시작에서 0으로 보였다.
+         '이 스테이지 다시'는 restartStage가 run.maxCombo를 되돌리므로 그대로 따라간다 */
+      '<div class="pk-stat"><span>최고 콤보</span><b>' + Math.max((run && run.maxCombo) || 0, S.maxCombo || 0) + '</b></div>' +
       '<div class="pk-stat"><span>도로</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.side_concept.innerHTML =
       '<div class="pk-f"><b>' + (st.concept || '') + '</b></div>' +
@@ -1683,8 +1697,11 @@
     if (save.endless && save.endless.score) parts.push('무한 <b>' + save.endless.score + '점</b>');
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + save.challenge.solved + '문항</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 게이트로 달려 보세요.';
-    /* 완주한 뒤에는 이어하기를 숨긴다 — 누르면 첫 스테이지가 열려 '이어하기'가 오해를 산다 */
-    el.btn_continue.style.display = (progStage() > 0 && !progCleared()) ? '' : 'none';
+    /* 완주한 뒤에는 이어하기를 숨긴다 — 누르면 첫 스테이지가 열려 '이어하기'가 오해를 산다.
+       R6: 진행이 5/5까지 찼는데 완주 표시만 빠진 손상·옛 저장값(레거시 stage=5 포함)에서도 숨긴다
+       — 그 상태에서 startIdx()가 ①로 돌아가 '이어하기'를 눌러도 1스테이지 인트로가 열렸다 */
+    var pg = progStage();
+    el.btn_continue.style.display = (pg > 0 && pg < stageList().length && !progCleared()) ? '' : 'none';
     sizeTitle();
   }
 

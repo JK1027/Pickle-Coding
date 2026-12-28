@@ -713,7 +713,8 @@
     if (hud) root.style.setProperty("--hud-h", Math.round(hud.offsetHeight) + "px");
     const dlg = $("dialogue");
     if (dlg) {
-      const min = window.innerWidth <= 720 ? 132 : window.innerHeight <= 720 ? 118 : 160;
+      /* 아주 낮은 가로 화면(높이 380 이하)은 대사창도 압축되므로 최소 높이를 낮춘다 */
+      const min = window.innerHeight <= 380 ? 88 : window.innerWidth <= 720 ? 132 : window.innerHeight <= 720 ? 118 : 160;
       const h = Math.max(min, dlg.offsetHeight + 4);
       root.style.setProperty("--dlg-h", Math.round(h) + "px");
     }
@@ -978,7 +979,13 @@
   }
   function progressFound(id) { return !!prog().found[id]; }
 
+  /* 대사가 떠 있는 동안에는 장면의 핫스팟·장치 버튼·단서·구역 화살표·대화 다시 보기를 받지 않는다 —
+     대사가 겹쳐 교체되거나, 해설로 이어지는 onDone(장치 해제 뒤 해설 모달)을 잃지 않게.
+     대사 넘기기는 대사창(탭·Enter·Esc)이 그대로 맡는다. */
+  function dialogueOpen() { return !$("dialogue").classList.contains("hidden"); }
+
   function onHotspot(room, h, btn) {
+    if (dialogueOpen()) return; /* 대사 중 입력 잠금 — 탭은 대사를 넘기는 데 쓴다 */
     if (btn && typeof btn.blur === "function") btn.blur();
     Sound.sfx.click();
     const fresh = !progressFound(h.id);
@@ -1055,7 +1062,7 @@
     if (transitioning) return;   /* 전환 연출 중 연타로 방을 건너뛰지 않게 */
     /* 대사가 떠 있는 동안에는 화면 화살표를 눌러도 방을 넘기지 않는다 —
        입장 대사가 끊기고, 해설 대사(onDone) 중이면 해설까지 열지 못한 채 넘어간다 */
-    if (!$("dialogue").classList.contains("hidden")) return;
+    if (dialogueOpen()) return;
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1301,7 +1308,7 @@
   function openPuzzle(room) {
     /* 대사가 떠 있는 동안에는 장치를 열지 않는다 — 게이트 안내로 입장 대사를 덮거나
        (준비가 됐으면) 대사 위로 시트를 띄우지 않게. 대사는 대사창을 눌러 넘긴다 */
-    if (!$("dialogue").classList.contains("hidden")) return;
+    if (dialogueOpen()) return;
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
@@ -1828,6 +1835,7 @@
   /* 세 단계의 이름 — 정답을 주지 않고 사고만 이끄는 순서 */
   const HINT_STEPS = ["접근", "식", "단서"];
   function openHints() {
+    if (dialogueOpen()) return; /* 대사 중에는 단서 시트를 겹쳐 열지 않는다 */
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
     $("hintTitle").textContent = room.name + " · 단서";
@@ -2227,7 +2235,10 @@
         advanceDialogue();
       }
     });
-    $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
+    $("guideFab").addEventListener("click", () => {
+      if (dialogueOpen()) return; /* 대사 중에는 '대화 다시 보기'가 진행 중인 대사를 처음으로 되감지 않는다 */
+      if (dialogueState.last.length) say(dialogueState.last);
+    });
 
     $("copyCode").addEventListener("click", copyPassword);
     $("passwordSubmit").addEventListener("click", submitPassword);

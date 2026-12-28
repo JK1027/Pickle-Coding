@@ -1807,7 +1807,9 @@
        마지막 스테이지(⑥)로 잘라 boss만 다시 열었다. 완주한 단계는 이어하기를 숨기고
        [공방 가동]으로 처음부터 다시 도전한다(형제 단원 규칙). */
     var clearedAll = progCleared();
-    var started = !clearedAll && (st > 1 || (cb0.grade && cb0.grade !== '-') || (ST.save.best.endless || 0) > 0);
+    /* '이어하기'는 수업 진행(다음 스테이지 또는 수업 등급 기록)이 있을 때만 —
+       무한 벨트 기록만 있는 기기에서도 버튼이 뜨곤 눌러도 1스테이지(튜토리얼)로 갔다 */
+    var started = !clearedAll && (st > 1 || (cb0.grade && cb0.grade !== '-'));
     $('btn-continue').style.display = started ? '' : 'none';
     var bits = [];
     if (cb0.grade && cb0.grade !== '-') bits.push('수업 ' + esc(String(cb0.grade)) + '등급');
@@ -2920,6 +2922,10 @@
     var grade = gradeFor(ntFirst, ntTotal, st.misses);
     var misses = missArr();
     var cleared = STAGES[Math.min(ST.stageIdx, STAGES.length - 1)];
+    /* 리포트는 이번 판에 실제로 진행한 스테이지만 보여 준다 — 이어하기로 ②부터 시작하면
+       5스테이지·23주문인데 머리말은 '6스테이지 · 27주문'으로 적히던 것을 맞춘다 */
+    var playedN = st.perStage.length;
+    var playedTotal = st.perStage.reduce(function (a, p) { return a + (p.total || 0); }, 0);
     var data = {
       grade: grade,
       accuracy: ntTotal ? ntFirst / ntTotal : 0,
@@ -2929,7 +2935,7 @@
       stages: st.perStage.map(function (p) { return { badge: STAGES[p.idx].badge, name: p.name, total: p.total, firstTry: p.firstTry }; }),
       misses: misses,
       teacherLine: misses.length ? ((MISS[misses[0].code] || {}).line || '') : '오늘은 회전체·단면·부피 비를 모두 정확히 짚었습니다. 다음 단원으로 넘어가도 좋아요.',
-      modeLabel: '수업 모드 · ' + levelInfo().name + '(' + levelInfo().tag + ') · ' + STAGES.length + '스테이지 · ' + totalRounds() + '주문',
+      modeLabel: '수업 모드 · ' + levelInfo().name + '(' + levelInfo().tag + ') · ' + (playedN || STAGES.length) + '스테이지 · ' + (playedTotal || totalRounds()) + '주문',
       unitLabel: '7단원 · 입체도형의 성질',
       title: '수업 마무리 리포트'
     };
@@ -3817,8 +3823,13 @@
     var m = q ? (q.get('mode') || '').toLowerCase() : '';
     var st = q ? parseInt(q.get('st'), 10) : 0;
     var lv = q ? parseInt(q.get('lv'), 10) : 0;
-    /* ?lv=2 는 이 기기 세이브를 건드리지 않고 2단계를 바로 열어 본다(수업·검수용) */
-    if (lv === 1 || lv === 2) setLevel(lv, true);
+    /* ?lv=2 는 이 기기 세이브를 건드리지 않고 2단계를 바로 열어 본다(수업·검수용).
+       quiet setLevel은 타이틀을 다시 그리지 않으므로, 타이틀에 머무는 경우(모드 인자 없음)
+       저장된 1단계 기록·이어하기가 그대로 남지 않게 goTitle()로 다시 그린다 */
+    if (lv === 1 || lv === 2) {
+      setLevel(lv, true);
+      if (ST.screen === 'title') goTitle();
+    }
     if (m === 'ta' || m === 'timeattack') { startTimeAttack(); }
     else if (m === 'endless') { startEndless(); }
     else if (m === 'challenge') { startChallenge(); }

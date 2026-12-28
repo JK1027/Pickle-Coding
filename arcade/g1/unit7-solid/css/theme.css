@@ -358,6 +358,19 @@ body.paused .combo-pop{display:none}
   .mode-card b{font-size:12px}
   .mode-card span{font-size:12px}
 }
+/* 넓고 낮은 화면(1024×600 등, 폭 821px 이상·높이 481~640px):
+   아트를 접으면 2열 그리드의 오른쪽 절반이 빈 채로 남았다 — 아트를 다시 살리고
+   타이틀 글자를 살짝 줄여 두 열이 나란히 들어가게 한다.
+   (높이 480px 이하 가로 폰 844×390 등은 인라인 셸의 한 줄 타이틀 규칙이 맡는다) */
+@media (min-width:821px) and (min-height:481px) and (max-height:640px){
+  .t-art{display:block;max-height:min(52vh,360px)}
+  .t-copy h1{font-size:clamp(34px,4.6vw,46px)}
+  .t-copy .lead{margin-top:8px}
+  .t-copy .facts{margin-top:8px}
+  .t-cta{margin-top:8px}
+  .t-modes{margin-top:8px}
+  .t-best{margin-top:6px}
+}
 
 /* ==========================================================================
    PC 3단 콘솔 — 좌/우 대시보드 카드 (park.css 화이트·크림 톤)
@@ -623,6 +636,37 @@ body.paused .combo-pop{display:none}
   .pc-lb{grid-area:lb;text-align:left}
   .pc-ctl{grid-area:ctl;justify-content:center;gap:8px}
 }
+/* ==========================================================================
+   짧은 가로 화면(740×420·844×390·667×375 등, 높이 ≤ 480px)
+   — 클리어 화면 세로 넘침(740×420 +101px·844×390 +136px) 해소: 전부 한 화면에.
+   — 일시정지 카드도 스크롤 없이 한 화면에 들어오게 압축(나가기 버튼 잘림 해소).
+   ========================================================================== */
+@media (max-height:480px){
+  .screen[data-screen="clear"]{padding-bottom:4px}
+  .clear-wrap{padding:4px 0;gap:4px}
+  .clear-badge{width:44px;height:44px;border-radius:14px;font-size:20px;box-shadow:0 4px 0 #e0a300,0 8px 16px rgba(224,163,0,.22)}
+  .clear-wrap h2{font-size:20px;margin:0 0 2px}
+  .clear-conc{font-size:11.5px;line-height:1.4}
+  .clear-rows{gap:4px;margin:6px 0 2px;max-width:480px}
+  .clear-rows .cr{padding:4px 8px;border-radius:10px}
+  .clear-rows .cr span{font-size:11px}
+  .clear-rows .cr b{font-size:13px}
+  .clear-actions{flex-direction:row;flex-wrap:nowrap;gap:6px;margin-top:4px;max-width:480px}
+  .clear-actions .btn{width:auto;flex:1 1 0;min-width:0;min-height:38px;padding:7px 8px;font-size:12.5px;border-radius:11px;white-space:nowrap}
+
+  .pause{padding:6px}
+  .pause-card{max-height:calc(100dvh - 12px);padding:10px 14px 8px;border-radius:16px}
+  .pause-kicker{font-size:10px;margin:0 0 1px;letter-spacing:.2em}
+  .pause-card h3{font-size:16px}
+  .pause-goal{margin:3px 0 0;font-size:11px;line-height:1.35}
+  .pause-stats{margin:5px 0 6px;gap:3px}
+  .pause-stats span{font-size:10.5px;padding:1px 7px}
+  .pause-acts{gap:4px}
+  .pause-acts .btn{min-height:34px;padding:5px 10px;font-size:12px;border-radius:10px}
+  .pause-acts .btn.xl{padding:7px 10px;font-size:13px}
+  .pause-note{margin:4px 0 0;font-size:10.5px}
+}
+
 /* 모션 최소화 선호 시 반복 애니메이션 정지 */
 @media (prefers-reduced-motion:reduce){
   .fever-badge.on,.hud-extra.hot,.spin-tip i,.combo-chip.pop{animation:none}

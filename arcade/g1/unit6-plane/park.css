@@ -1039,6 +1039,18 @@ input,select,textarea{font-size:16px}
   .intro-foot{padding-top:1px;gap:6px}
   .intro-foot .btn{min-height:36px;padding:5px 18px;font-size:13px}
   .intro-meta{font-size:9.5px;line-height:1.2}
+
+  /* 클리어 — 짧은 가로에서 세로 넘침(740×420 +6px·844×390 +36px) 해소, 전부 한 화면에 */
+  .screen[data-screen="clear"]{padding-bottom:4px}
+  .clear-wrap{padding:6px 0}
+  .clear-badge{width:64px;height:64px;border-radius:19px;font-size:28px;margin-bottom:6px;box-shadow:0 4px 0 #d99a00,0 12px 24px rgba(224,163,0,.24)}
+  .clear-wrap h2{font-size:22px;margin:0 0 4px}
+  .clear-conc{margin:0 0 8px;font-size:12px;line-height:1.5}
+  .clear-rows{margin-bottom:10px;gap:6px}
+  .clear-rows div{padding:5px 10px}
+  .clear-rows b{font-size:15px}
+  .clear-actions{gap:8px}
+  .clear-actions .btn.xl{padding:10px 18px;font-size:14px}
 }
 
 /* 더 낮은 가로 화면(667×375·740×360·800×384·915×412) — 제목도 한 화면에 */

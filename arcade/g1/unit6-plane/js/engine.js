@@ -288,7 +288,7 @@
       if (keep) {
         run.attempts = keep.attempts; run.correct = keep.correct;
         run.firstTry = keep.firstTry; run.total = keep.total;
-        run.activeMs = keep.activeMs;
+        run.activeMs = keep.activeMs; run.maxCombo = keep.maxCombo || 0;
         run.misses = JSON.parse(JSON.stringify(keep.misses));
         run.missMark = JSON.parse(JSON.stringify(keep.missMark || {}));
       }
@@ -496,7 +496,7 @@
     run = {
       mode: m, startAt: Date.now(), elapsedMs: 0, activeMs: 0, pauseMs: 0, pauseStart: 0,
       stages: [], misses: {}, missMark: {}, hints: 0, attempts: 0, correct: 0, firstTry: 0, total: 0,
-      cleared: false, carry: Math.max(0, carry || 0), snap: null
+      maxCombo: 0, cleared: false, carry: Math.max(0, carry || 0), snap: null
     };
     startStage(stageIdx || 0);
   }
@@ -553,7 +553,7 @@
     if (run) {
       run.snap = {
         attempts: run.attempts, correct: run.correct, firstTry: run.firstTry, total: run.total,
-        activeMs: run.activeMs,
+        activeMs: run.activeMs, maxCombo: run.maxCombo || 0,
         misses: JSON.parse(JSON.stringify(run.misses)),
         missMark: JSON.parse(JSON.stringify(run.missMark || {}))
       };
@@ -774,6 +774,9 @@
       if (m.wrongCount === 0) { S.stageStats.firstTry++; run.firstTry++; }
       S.combo++;
       S.maxCombo = Math.max(S.maxCombo, S.combo);
+      /* 판 전체(캠페인은 5스테이지 합산) 최고 콤보 — 리포트 인증 카드가 마지막 스테이지
+         콤보만 보여 주던 것을 고친다 */
+      if (run && S.combo > (run.maxCombo || 0)) run.maxCombo = S.combo;
       if (S.combo > 0 && S.combo % 3 === 0) triggerFever();
       var mult = (1 + Math.min(S.combo, 6) * 0.2) * (S.feverT > 0 ? 2 : 1);
       addScore(Math.round((m.wrongCount > 0 ? 50 : 100) * mult), null);
@@ -1009,6 +1012,7 @@
     S.score += n;
     if (at) addText(at.x, at.y, '+' + n, '#c48d00', 12);
     syncHud();
+    syncSide();   /* 사이드 '이번 판 기록' 점수도 바로 갱신 — HUD 점수와 어긋나지 않게 */
   }
   function triggerFever() {
     if (S.feverT > 0) { S.feverT = Math.min(12, S.feverT + 4); return; }
@@ -1137,6 +1141,7 @@
       ringFx(view.cx, view.cy, view.u * 0.1, view.u * 0.6, '#8fd8ff');
     }
     syncHud();
+    syncSide();   /* 긴급 수리로 깎인 점수를 사이드 기록에도 바로 반영 */
   }
 
   /* ------------------------------------------------------------------ 효과 */
@@ -2565,7 +2570,7 @@
         '<div class="cert-rows">' +
           '<div><span>정답률</span><b>' + Math.round(acc * 100) + '%</b></div>' +
           '<div><span>첫 시도 정답</span><b>' + run.firstTry + '/' + run.total + '</b></div>' +
-          '<div><span>최고 콤보</span><b>' + (S ? S.maxCombo : 0) + '</b></div>' +
+          '<div><span>최고 콤보</span><b>' + ((run && run.maxCombo) || (S ? S.maxCombo : 0)) + '</b></div>' +
         '</div>' +
         '<div class="cert-foot">' + new Date().toLocaleDateString('ko-KR') + ' · 이 기기에만 저장됨</div>' +
         '<div class="cert-best">' + (bestShown > 0 ? '개인 최고 ' + bestShown + '점' : '아직 기록 없음') + '</div>' +
@@ -2996,6 +3001,7 @@
       if (m.plot >= 0) { S.plots[m.plot].gauge = 0; S.plots[m.plot].armed = false; }
       if (m.kind === 'boss') bossRetry(900);
       setPrompt();
+      syncHud();   /* 건너뛰기 −50점을 HUD 점수에도 바로 반영 */
       syncSide();
     });
     /* 채점 뒤에는 카드를 탭해 바로 넘어간다 (읽고 나서 기다리지 않게).

@@ -1672,6 +1672,12 @@ a:focus-visible { outline-offset: 3px; border-radius: 4px; }
   .inventory .inv-slot { width: 44px; height: 44px; }
   .inventory .inv-slot .nm { font-size: 12px; }
   .close-x { width: 44px; height: 44px; }
+  /* 낮은 화면 — 대화 로그 패널 위쪽(제목·닫기 버튼)이 화면 밖으로 잘리지 않게 남은 높이에 맞춘다
+     (844×390·740×360·640×360·667×375에서 패널 윗부분이 -8~-31px 밖으로 나갔다) */
+  .dlg-log-panel {
+    max-height: calc(100vh - var(--dlg-h, 118px) - 100px);
+    max-height: calc(100dvh - var(--dlg-h, 118px) - 100px);
+  }
 }
 
 /* 모션 축소 — 장식 애니메이션은 아예 끄고, 전환은 즉시 */

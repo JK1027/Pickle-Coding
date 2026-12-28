@@ -442,7 +442,7 @@ const GAME = {
             right: { x: 0, num: 11 },
             divide: 2,
             target: 4,
-            oneSided: { who: "minjun", text: "한쪽만 빼면 약속이 깨집니다. 등식은 양쪽이 같다는 약속이니까요. 양쪽에서 같은 만큼 빼야 합니다." },
+            oneSided: { who: "minjun", text: "한쪽만 빼면 약속이 깨집니다. 양쪽에서 같은 만큼 빼야 합니다." },
             stillNum: { who: "pilju", text: "…x 옆에 상수항이 아직 붙어 있어. 양쪽에서 같은 만큼 덜어 내 봐." },
             notDiv: { who: "pilju", text: "…x가 여러 개야. 양쪽을 0이 아닌 같은 수로 나누면 x 하나만 남지." },
             wrongX: { who: "pilju", text: "…원래 식에 그 수를 넣어서 검산해 봐." },

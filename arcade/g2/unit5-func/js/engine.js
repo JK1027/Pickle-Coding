@@ -221,7 +221,11 @@
       layout();
       /* 타이틀에서 띄운 안내 토스트(난이도 설명 등)는 플레이에 들어가면 치운다 */
       if (el.toast) { el.toast.classList.remove('show'); clearTimeout(toast._t); }
-    } else document.body.classList.remove('fever');
+    } else {
+      document.body.classList.remove('fever');
+      /* [R6] 타이틀 미리보기 캔버스는 화면이 보일 때만 실제 상자를 잴 수 있다 */
+      if (name === 'title') sizeTitle();
+    }
     window.scrollTo(0, 0);
   }
   function toast(msg) {
@@ -242,7 +246,10 @@
   function sizeTitle() {
     if (!el.cv_title) return;
     var box = el.cv_title.parentNode.getBoundingClientRect();
-    var w = Math.round(box.width || 320), h = Math.round(box.height || 320);
+    /* [R6] 숨은 화면에서는 상자가 0이라 320×320 기본값으로 굳었다 — 플레이·기록실에서
+       창을 회전한 뒤 타이틀로 돌아오면 미리보기 캔버스가 옛 크기(320×180·320×320)로 남아
+       찌그러졌다. 실제로 보일 때(show('title')) 다시 재고, 0이면 그대로 둔다. */
+    var w = Math.round(box.width), h = Math.round(box.height);
     if (!w || !h) return;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     el.cv_title.width = Math.round(w * dpr);
@@ -936,6 +943,13 @@
     if (mode === 'timeattack') {
       S.limitT += dt;
       if (S.limitT >= 60) { endRun('time'); return; }
+      /* [R6] 시작 유예(limitT < 0, 1.55초) 동안에는 첫 문제의 제한 시간·전환(정답 카드)도
+         멈춘다 — 전에는 준비 유예(0.4초)가 끝나자마자 첫 문제 시계가 유예가 남은 1.15초
+         동안 흘러, 유예를 다 읽기 전에 첫 문제 시간이 줄었다. 준비 유예 카운트만 줄인다 */
+      if (S.limitT < 0) {
+        if (S.sub.phase === 'run' && S.readyT > 0) S.readyT -= dt;
+        return;
+      }
     }
 
     if (S.sub.phase === 'done') {
@@ -1192,7 +1206,7 @@
     el.side_run.innerHTML =
       '<div class="pk-stat"><span>점수</span><b>' + S.score + '</b></div>' +
       '<div class="pk-stat"><span>정답률</span><b>' + (S.stageStats.attempts ? acc0 + '%' : '—') + '</b></div>' +
-      '<div class="pk-stat"><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
+      '<div class="pk-stat"><span>최고 콤보</span><b>' + runMaxCombo() + '</b></div>' +
       '<div class="pk-stat"><span>코어</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.side_concept.innerHTML =
       '<div class="pk-concept">' + (stg.concept || '') + '</div>' +
@@ -1591,6 +1605,8 @@
         '<div class="cert-best">' + certBest + '</div>' +
       '</div>';
     el.record_ribbon.classList.toggle('on', !!isNew);
+    /* [R6] 타임어택·무한·챌린지 리포트에는 스테이지가 없다 — 버튼 문구를 실제 동작(타이틀로)에 맞춘다 */
+    if (el.btn_report_stage) el.btn_report_stage.textContent = run.mode === 'campaign' ? '스테이지 선택' : '타이틀로';
     if (run.mode === 'campaign') {
       if (midCampaign) {
         el.report_best.textContent = levelInfo().name + ' 진행 ' + progStage() + '/' + list.length + ' · '
@@ -1650,8 +1666,10 @@
     if (save.ta && save.ta.score) parts.push('타임어택 <b>' + esc(save.ta.score) + '점</b>');
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + esc(save.challenge.solved) + '문항</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 표적을 꿰뚫어 보세요.';
-    /* 완주한 단계에서는 '이어하기'를 숨긴다 — 남은 스테이지가 없는데 다시 열면 ①부터 새 판이 된다 */
-    el.btn_continue.style.display = (progStage() > 0 && !progCleared()) ? '' : 'none';
+    /* 완주한 단계에서는 '이어하기'를 숨긴다 — 남은 스테이지가 없는데 다시 열면 ①부터 새 판이 된다.
+       진행이 5/5인데 완주 표시가 없는 손상·옛 저장값도 이어하기를 숨긴다(startIdx가 ①로 돌아가므로). */
+    var pg = progStage();
+    el.btn_continue.style.display = (pg > 0 && pg < stageList().length && !progCleared()) ? '' : 'none';
     sizeTitle();
   }
 
@@ -2010,6 +2028,8 @@
         var b = e.target.closest ? e.target.closest('[data-act]') : null;
         if (b) { SFX.unlock(); chipAct(b.getAttribute('data-act')); }
       });
+      /* [R6] 조작 칩을 길게 누르거나 우클릭할 때 브라우저 메뉴·선택이 끼어들지 않게 */
+      el.chips.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     }
     document.addEventListener('keydown', function (e) {
       var k = e.key, lk = k.toLowerCase();

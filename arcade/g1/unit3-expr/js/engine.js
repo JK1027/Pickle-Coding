@@ -8055,7 +8055,7 @@
       var cg = gradeOf(acc);
       el.clear_goal.innerHTML = (cg === 'S' ? '🏆 완벽에 가까워요! ' : (cg === 'A' ? '🎉 목표 달성! ' : '✓ 클리어했어요. '))
         + '학습 목표 — <b>' + esc(STAGE_GOALS[S.stageIdx] || st.concept) + '</b>'
-        + (cg === 'B' || cg === 'C' ? '<br>첫 시도 정답률을 78%까지 올리면 별 2개예요. 아래 함정부터 줄여 봐요.' : '');
+        + (cg === 'B' || cg === 'C' ? '<span class="cg-hint">첫 시도 정답률을 78%까지 올리면 별 2개예요. 아래 함정부터 줄여 봐요.</span>' : '');
     }
     /* tip의 <b> 강조를 살린다 (인트로와 같은 원본이라 안전) */
     el.clear_conc.innerHTML = '<b>' + esc(st.concept) + '</b><br>' + st.tip;
@@ -8723,7 +8723,10 @@
       else { openIntro(S.stageIdx + 1, true); }
     };
     el.btn_clear_report.onclick = function () { SFX.play('click'); endRun(); };
-    el.btn_clear_home.onclick = function () { SFX.play('click'); show('title'); paintTitleBest(); };
+    /* '아케이드 홈'은 글자 그대로 아케이드 허브(g1)로 나간다 — 예전에는 게임 타이틀로
+       돌아가, 같은 이름의 리포트 버튼(../)과 가는 곳이 달랐다. 타이틀로는 인트로·리포트의
+       다른 버튼으로 간다. */
+    el.btn_clear_home.onclick = function () { SFX.play('click'); window.location.href = '../'; };
     el.btn_report_again.onclick = function () { SFX.play('click'); if (mode === 'campaign') openIntro(0); else newRun(mode, 0); };
     if (el.btn_report_focus) el.btn_report_focus.onclick = function () {
       SFX.play('click');

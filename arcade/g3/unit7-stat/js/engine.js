@@ -101,7 +101,9 @@
     var o = plainObj(v);
     if (!o) return {};
     var acc = (typeof o.accuracy === 'number' && isFinite(o.accuracy)) ? Math.max(0, Math.min(1, o.accuracy)) : 0;
-    return { score: capNum(o.score, MAX_SCORE), grade: gradeOfRaw(o.grade), accuracy: acc, tier: o.tier === 2 ? 2 : 1 };
+    var sc = capNum(o.score, MAX_SCORE);
+    /* 점수 0에 등급만 'S'인 손상 저장값이 기록실에 '0점 S'로 찍히지 않게 — 점수가 있을 때만 등급 */
+    return { score: sc, grade: sc > 0 ? gradeOfRaw(o.grade) : '-', accuracy: acc, tier: o.tier === 2 ? 2 : 1 };
   }
   function stageBestMap(v) {
     var out = {}, o = plainObj(v);
@@ -152,8 +154,9 @@
         save.stageBestLv[k0] = stageBestMap(raw.stageBest);
       }
       var taO = plainObj(raw.ta) || plainObj(raw.timeattack);
+      var taScore = taO ? capNum(taO.score, MAX_SCORE) : 0;
       save.ta = taO ? {
-        score: capNum(taO.score, MAX_SCORE), grade: gradeOfRaw(taO.grade),
+        score: taScore, grade: taScore > 0 ? gradeOfRaw(taO.grade) : '-',
         accuracy: (typeof taO.accuracy === 'number' && isFinite(taO.accuracy)) ? Math.max(0, Math.min(1, taO.accuracy)) : 0,
         solved: capNum(taO.solved, MAX_COUNT)
       } : {};
@@ -248,6 +251,9 @@
     document.body.classList.toggle('playing', name === 'play');
     if (name === 'play') layout();
     else document.body.classList.remove('fever');
+    /* R6: 타이틀로 돌아올 때 미리보기 캔버스를 실제 상자 크기로 다시 잰다 — 숨은 타이틀의
+       상자 0을 320×320 기본값으로 굳히거나 회전 전 크기를 그대로 두어 그림이 찌그러졌다 */
+    if (name === 'title') { sizeTitle(); requestAnimationFrame(function () { if (screen === 'title') sizeTitle(); }); }
     placeToast();
     window.scrollTo(0, 0);
   }
@@ -289,9 +295,10 @@
 
   /* ---------------------------------------------------------------- 레이아웃 */
   function sizeTitle() {
-    if (!el.cv_title) return;
+    if (!el.cv_title || !tctx) return;
     var box = el.cv_title.parentNode.getBoundingClientRect();
-    var w = Math.round(box.width || 320), h = Math.round(box.height || 320);
+    /* 숨은 화면에서는 상자가 0 — 320×320 기본값으로 굳히지 말고 그대로 둔다(보일 때 show('title')이 다시 잰다) */
+    var w = Math.round(box.width), h = Math.round(box.height);
     if (!w || !h) return;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     el.cv_title.width = Math.round(w * dpr);
@@ -310,7 +317,9 @@
     var cw = Math.max(200, el.cabinet.clientWidth || 360);
     var ctlH = ctlEl ? ctlEl.offsetHeight : 40;
     var cabTop = el.cabinet.getBoundingClientRect().top + (window.scrollY || 0);
-    var avail = Math.max(220, window.innerHeight - cabTop - ctlH - 10);
+    /* 최소 가용 높이 하한 220은 568×320 가로(실제 남는 높이 188)에서 캔버스를 552×220으로
+       부풀려 캐비닛(194) 밖으로 13px씩 삐져나오게 했다 — 하한을 낮춰 실제 남는 높이를 쓴다 */
+    var avail = Math.max(120, window.innerHeight - cabTop - ctlH - 10);
     var vw = window.innerWidth, vh = window.innerHeight;
     /* 모바일 풀블리드: 600px 이하 세로 화면에서는 캔버스가 좌우 여백·흰 액자 없이
        화면 폭을 그대로 꽉 채우고, 높이는 cabinet의 남은 세로 공간을 모두 쓴다.
@@ -1799,8 +1808,11 @@
     if (save.ta && save.ta.score) parts.push('타임어택 <b>' + save.ta.score + '점</b>');
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + save.challenge.solved + '문항</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 관측 보드를 켜 보세요.';
-    el.btn_continue.style.display = ps > 0 ? '' : 'none';
-    el.btn_continue.textContent = ps >= stageList().length ? '처음부터 다시' : '이어하기';
+    /* 이어하기는 이어 갈 스테이지가 있을 때만 — 완주 뒤(clearedLv)나 완주 표시만 빠진
+       5/5 저장값(레거시 stage=5 포함)에서는 누르면 ① 인트로가 열려 '이어하기'가 오해를 샀다 */
+    var canCont = ps > 0 && ps < stageList().length && !pc;
+    el.btn_continue.style.display = canCont ? '' : 'none';
+    el.btn_continue.textContent = '이어하기';
     sizeTitle();
   }
 

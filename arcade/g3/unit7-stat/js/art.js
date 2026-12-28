@@ -239,11 +239,25 @@
       return out;
     }
     if (kind === 'five') {
-      var trayH = clamp(rest.h * 0.29, 76, 122);
-      var slotH = clamp(rest.h * 0.16, 42, 60);
-      out.plot = { x: rest.x, y: rest.y, w: rest.w, h: rest.h - trayH - slotH - gap * 2 };
+      /* R6: 낮은 가로(740×420·844×390·667×375·568×320)에서 최소값(트레이 76 + 슬롯 42)이
+         rest.h(154·127·115·75)를 넘어 plot이 0 이하로 무너지고 슬롯 줄·자료 점이 문제 카드와
+         안내 문장 위로 올라갔다. rest.h가 190 미만이면 트레이·슬롯을 비율로 줄이고 카드는
+         6열 한 줄로 깐다. 자리가 모자라면(높이 40 미만) 상자 미리보기를 접는다 */
+      var shortF = rest.h < 190;
+      var trayH = shortF ? clamp(rest.h * 0.36, 40, 62) : clamp(rest.h * 0.29, 76, 122);
+      var slotH = shortF ? clamp(rest.h * 0.26, 32, 40) : clamp(rest.h * 0.16, 42, 60);
+      var plotH5 = rest.h - trayH - slotH - gap * 2;
+      if (shortF && plotH5 < 40) {
+        out.plot = { x: rest.x, y: rest.y, w: rest.w, h: 0 };
+        out.slots = { x: rest.x, y: rest.y, w: rest.w, h: slotH };
+        out.tray = { x: rest.x, y: rest.y + slotH + gap, w: rest.w, h: Math.max(24, rest.h - slotH - gap) };
+        out.fiveWide = true;
+        return out;
+      }
+      out.plot = { x: rest.x, y: rest.y, w: rest.w, h: plotH5 };
       out.slots = { x: rest.x, y: out.plot.y + out.plot.h + gap, w: rest.w, h: slotH };
       out.tray = { x: rest.x, y: out.slots.y + slotH + gap, w: rest.w, h: trayH };
+      if (shortF) out.fiveWide = true;
       return out;
     }
     if (kind === 'iqr') {
@@ -252,7 +266,9 @@
     }
     /* plates: pick / corr / verdict / compare */
     var hasPlot = !!opt.hasPlot;
-    var plotH = hasPlot ? clamp(rest.h * 0.53, 96, rest.h * 0.62) : 0;
+    /* R6: 낮은 가로(844×390·667×375·568×320)에서 plot 최소 96px이 rest.h(127·115·75)를 먹어
+       판정 카드가 17~27px로 눌려 라벨이 잘렸다 — 최소값을 rest.h의 42%로 낮춰 카드 자리를 지킨다 */
+    var plotH = hasPlot ? clamp(rest.h * 0.53, Math.min(96, rest.h * 0.42), rest.h * 0.62) : 0;
     out.plot = hasPlot ? { x: rest.x, y: rest.y, w: rest.w, h: plotH } : null;
     var pa = { x: rest.x, y: rest.y + (hasPlot ? plotH + gap : 0), w: rest.w, h: rest.h - (hasPlot ? plotH + gap : 0) };
     var n = Math.max(2, opt.n || 2);
@@ -514,7 +530,8 @@
     var cw = c.w, cx = c.x + cw / 2;
     var wide = c.h > c.w * 1.05;
     var titleFs = clamp(c.w * 0.036, 9, 11);
-    mtx(ctx, 'CONSOLE · 평균선', c.x + 12, c.y + 15, Math.min(9, titleFs), '#b7a67c', 700);
+    /* R6: 좁은 콘솔(667×375·568×320, c.w 150)에서 제목과 오른쪽 글자(균형! 편차의 합 = 0)가 겹쳐 제목을 줄인다 */
+    mtx(ctx, c.w < 180 ? '평균선' : 'CONSOLE · 평균선', c.x + 12, c.y + 15, Math.min(9, titleFs), '#b7a67c', 700);
     if (wide) {
       blockLabel(ctx, labels, '평균선', c.x + 14, c.y + 40, 10, DIM);
       ltxt(ctx, labels, D.fmtNum(mean), c.x + 14, c.y + 76, 30, '#' + 'b38600', 900);
@@ -533,8 +550,8 @@
       var sx = c.x + c.w * 0.52;
       var wSumLbl = ltxt(ctx, labels, '편차의 합', sx, valY, 9.5, DIM, 800);
       ltxt(ctx, labels, sumTxt(sum), sx + wSumLbl + 6, valY, 21, sum === 0 ? GREEN_D : (sum > 0 ? TEAL_D : ROSE_D), 900);
-      drawBeam(ctx, c.x + c.w * 0.5, c.y + c.h - 28, Math.min(c.w * 0.62, 190), sum);
-      if (sum === 0) ltxt(ctx, labels, '균형! 편차의 합 = 0', c.x + c.w - 12, c.y + 16, 10, GREEN_D, 900, 'right');
+      drawBeam(ctx, c.x + c.w * 0.5, c.y + c.h - (c.h < 92 ? 16 : 28), Math.min(c.w * (c.h < 92 ? 0.46 : 0.62), 190), sum);
+      if (sum === 0 && c.w >= 180) ltxt(ctx, labels, '균형! 편차의 합 = 0', c.x + c.w - 12, c.y + 16, 10, GREEN_D, 900, 'right');
     }
   }
   function sumTxt(sum) {
@@ -617,7 +634,8 @@
     drawXTicks(ctx, labels, g, st.data);
 
     if (sv.revealed) {
-      ltxt(ctx, labels, '✓ 편차의 합 = 0', r.x + r.w - 10, r.y + 13, 9.5, GREEN_D, 900, 'right');
+      /* R6: 좁은 차트(568×320, r.w 220)에서 긴 오른쪽 문장이 제목과 겹쳐 짧은 형으로 */
+      ltxt(ctx, labels, r.w < 300 ? '✓ 합 = 0' : '✓ 편차의 합 = 0', r.x + r.w - 10, r.y + 13, r.w < 300 ? 8 : 9.5, GREEN_D, 900, 'right');
     }
 
     /* 탭 영역: 아직 막대를 안 세운 자료 점 */
@@ -635,20 +653,23 @@
     }
     /* 힌트: 아직 남은 막대가 있는지 */
     if (!sv.revealed && builtCount < st.data.length) {
-      ltxt(ctx, labels, '편차 막대 ' + builtCount + '/' + st.data.length + ' — 자료 점을 탭', r.x + r.w - 10, r.y + 13, 8.5, 'rgba(168,120,20,.95)', 700, 'right');
+      ltxt(ctx, labels, r.w < 300 ? ('막대 ' + builtCount + '/' + st.data.length) : ('편차 막대 ' + builtCount + '/' + st.data.length + ' — 자료 점을 탭'), r.x + r.w - 10, r.y + 13, r.w < 300 ? 8 : 8.5, 'rgba(168,120,20,.95)', 700, 'right');
     }
 
     /* 콘솔: 편차의 합 게이지 */
     var c = L.console;
     panelBg(ctx, c);
-    mtx(ctx, 'CONSOLE · 편차의 합 손잡이', c.x + 12, c.y + 15, 8.5, '#b7a67c', 700);
+    /* R6: 좁은 콘솔(667×375·568×320, c.w 150)에서 제목(110px)과 '평균 4 고정'(41px)이 겹쳐 제목을 줄인다 */
+    mtx(ctx, c.w < 180 ? '편차의 합' : 'CONSOLE · 편차의 합 손잡이', c.x + 12, c.y + 15, 8.5, '#b7a67c', 700);
     ltxt(ctx, labels, '평균 ' + D.fmtNum(mean) + ' 고정', c.x + c.w - 12, c.y + 15, 9, DIM, 700, 'right');
     var wide = c.h > c.w * 1.05;
+    /* R6: 아주 낮은 콘솔(568×320, c.h 75)에서 값 글자가 게이지 노브를 덮지 않게 게이지를 올리고 눈금을 바싹 붙인다 */
+    var compactD = c.h < 92;
     var gx0, gx1, gy;
     if (wide) {
       gx0 = c.x + 16; gx1 = c.x + c.w - 16; gy = c.y + c.h * 0.56;
     } else {
-      gx0 = c.x + 16; gx1 = c.x + c.w - 16; gy = c.y + c.h * 0.56;
+      gx0 = c.x + 16; gx1 = c.x + c.w - 16; gy = c.y + c.h * (compactD ? 0.72 : 0.56);
     }
     var gm = st.gauge[0], gM = st.gauge[1];
     var dial = sv.dial;
@@ -667,7 +688,7 @@
       var xx = lerp(gx0, gx1, (t - gm) / (gM - gm));
       ctx.beginPath(); ctx.moveTo(xx, gy + 5); ctx.lineTo(xx, gy + 9);
       ctx.strokeStyle = '#c8b88e'; ctx.lineWidth = 1; ctx.stroke();
-      mtx(ctx, String(Math.round(t)).replace('-', '−'), xx, gy + 20, 8, '#9a8c66', 700, 'center');
+      mtx(ctx, String(Math.round(t)).replace('-', '−'), xx, gy + (compactD ? 13 : 20), 8, '#9a8c66', 700, 'center');
     });
     /* 노브 */
     ctx.beginPath(); ctx.arc(kx, gy, 11, 0, Math.PI * 2);
@@ -783,7 +804,7 @@
       }
     }
     if (!sv.revealed && sqCount < nonZero) {
-      ltxt(ctx, labels, '제곱한 막대 ' + sqCount + '/' + nonZero + ' — 막대를 탭', r.x + r.w - 10, r.y + 13, 8.5, 'rgba(168,120,20,.95)', 700, 'right');
+      ltxt(ctx, labels, r.w < 300 ? ('제곱 ' + sqCount + '/' + nonZero) : ('제곱한 막대 ' + sqCount + '/' + nonZero + ' — 막대를 탭'), r.x + r.w - 10, r.y + 13, r.w < 300 ? 8 : 8.5, 'rgba(168,120,20,.95)', 700, 'right');
     }
 
     /* 콘솔 */
@@ -919,13 +940,6 @@
     opt = opt || {};
     var top = ay - (opt.raise || 44), bh = opt.bh || 28;
     var col = opt.color || '#ffd66b', edge = opt.edge || '#b38600';
-    /* 수염 */
-    ctx.save();
-    ctx.strokeStyle = edge; ctx.lineWidth = 2; ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(X(five.min), ay - bh / 2 - (44 - bh / 2)); ctx.lineTo(X(five.q1), ay - bh / 2 - (44 - bh / 2));
-    ctx.stroke();
-    ctx.restore();
     var midY = top + bh / 2;
     ctx.beginPath(); ctx.moveTo(X(five.min), midY); ctx.lineTo(X(five.q1), midY);
     ctx.strokeStyle = edge; ctx.lineWidth = 2; ctx.stroke();
@@ -953,79 +967,88 @@
 
   function drawFive(ctx, L, st, sv, S, hits, labels) {
     var r = L.plot;
-    ctx.save();
-    ctx.fillStyle = 'rgba(255,255,250,.74)';
-    rr(ctx, r.x, r.y, r.w, r.h, Math.min(15, r.w * 0.045));
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(232,222,196,.9)'; ctx.lineWidth = 1.3; ctx.stroke();
-    ctx.restore();
-    mtx(ctx, 'BOX WORKBENCH · 다섯 수', r.x + 10, r.y + 13, 8.5, '#b7a67c', 700);
-
-    var ax = drawAxisLine(ctx, labels, r, st.axis, { ayRatio: 0.72 });
-    var X = ax.xOf;
-    /* 자료 점 */
-    var dotY = ax.ay - 16;
-    for (var i = 0; i < st.data.length; i++) {
-      var v = st.data[i], x = X(v);
-      ctx.beginPath(); ctx.arc(x, dotY - (i % 2) * 0, 3.4, 0, Math.PI * 2);
-      ctx.fillStyle = SKY; ctx.fill();
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
-    }
-    /* 라이브 상자그림 */
-    var pv = [null, null, null, null, null];
-    for (var s = 0; s < 5; s++) {
-      var ci = sv.placed[s];
-      if (ci !== null && ci !== undefined && st.cards[ci] !== undefined) pv[s] = st.cards[ci];
-    }
-    var top = ax.ay - 70, bh = 28, midY = top + bh / 2;
-    ctx.save();
-    ctx.globalAlpha = 0.95;
-    /* 상자 */
-    if (pv[1] !== null && pv[3] !== null && pv[1] < pv[3]) {
-      var bx = X(pv[1]), bw = Math.max(2, X(pv[3]) - X(pv[1]));
-      var okBox = sv.revealed;
-      rr(ctx, bx, top, bw, bh, 5);
-      ctx.fillStyle = okBox ? '#bff2df' : '#ffe08a';
+    /* R6: 아주 낮은 가로(844×390 이하)에서는 layout이 상자 미리보기(plot)를 접고 슬롯·트레이만 남긴다 */
+    var hasPlot = !!(r && r.h >= 22);
+    if (hasPlot) {
+      var shortF = r.h < 90;
+      ctx.save();
+      ctx.fillStyle = 'rgba(255,255,250,.74)';
+      rr(ctx, r.x, r.y, r.w, r.h, Math.min(15, r.w * 0.045));
       ctx.fill();
-      ctx.strokeStyle = okBox ? GREEN_D : '#b38600';
-      ctx.lineWidth = 2; ctx.stroke();
-      if (pv[2] !== null && pv[2] >= pv[1] && pv[2] <= pv[3]) {
-        ctx.beginPath(); ctx.moveTo(X(pv[2]), top + 1.5); ctx.lineTo(X(pv[2]), top + bh - 1.5);
-        ctx.strokeStyle = okBox ? GREEN_D : '#8a4a00'; ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.stroke();
-      }
-    } else if (pv[2] !== null) {
-      ctx.beginPath(); ctx.moveTo(X(pv[2]), midY - bh * 0.4); ctx.lineTo(X(pv[2]), midY + bh * 0.4);
-      ctx.strokeStyle = '#8a4a00'; ctx.lineWidth = 3.2; ctx.stroke();
-    }
-    /* 수염 */
-    function whisker(from, to) {
-      if (pv[from] === null || pv[to] === null) return;
-      var a = X(pv[from]), b = X(pv[to]);
-      if ((from === 0 && a <= b) || (from === 4 && a >= b)) {
-        ctx.beginPath(); ctx.moveTo(a, midY); ctx.lineTo(b, midY);
-        ctx.strokeStyle = sv.revealed ? GREEN_D : '#b38600'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(a, midY - bh * 0.36); ctx.lineTo(a, midY + bh * 0.36);
-        ctx.strokeStyle = sv.revealed ? GREEN_D : '#b38600'; ctx.lineWidth = 2.6; ctx.stroke();
-      }
-    }
-    whisker(0, 1); whisker(4, 3);
-    ctx.restore();
+      ctx.strokeStyle = 'rgba(232,222,196,.9)'; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.restore();
+      /* 낮은 plot에서는 제목·안내가 상자·이름표와 겹쳐 글자만 남긴다(숫자 축은 그대로) */
+      if (!shortF) mtx(ctx, 'BOX WORKBENCH · 다섯 수', r.x + 10, r.y + 13, 8.5, '#b7a67c', 700);
 
-    if (sv.revealed) {
-      var tags = [
-        { s: '최솟값 ' + D.fmtNum(st.five.min), v: st.five.min, row: 0 },
-        { s: 'Q1 ' + D.fmtNum(st.five.q1), v: st.five.q1, row: 1 },
-        { s: '중앙값 ' + D.fmtNum(st.five.med), v: st.five.med, row: 0 },
-        { s: 'Q3 ' + D.fmtNum(st.five.q3), v: st.five.q3, row: 1 },
-        { s: '최댓값 ' + D.fmtNum(st.five.max), v: st.five.max, row: 0 }
-      ];
-      for (var ti = 0; ti < tags.length; ti++) {
-        var t = tags[ti];
-        var tx = clamp(X(t.v), r.x + 26, r.x + r.w - 26);
-        ltxt(ctx, labels, t.s, tx, top - 8 - (1 - t.row) * 13, 8.5, GREEN_D, 800, 'center');
+      var ax = drawAxisLine(ctx, labels, r, st.axis, { ayRatio: shortF ? 0.60 : 0.72 });
+      var X = ax.xOf;
+      /* 자료 점 */
+      var dotY = ax.ay - (shortF ? 3 : 16);
+      for (var i = 0; i < st.data.length; i++) {
+        var v = st.data[i], x = X(v);
+        ctx.beginPath(); ctx.arc(x, dotY - (i % 2) * 0, shortF ? 2.6 : 3.4, 0, Math.PI * 2);
+        ctx.fillStyle = SKY; ctx.fill();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
       }
-    } else {
-      ltxt(ctx, labels, '카드를 골라 자리에 꽂으세요', r.x + r.w - 10, r.y + 13, 8.5, 'rgba(168,120,20,.95)', 700, 'right');
+      /* 라이브 상자그림 */
+      var pv = [null, null, null, null, null];
+      for (var s = 0; s < 5; s++) {
+        var ci = sv.placed[s];
+        if (ci !== null && ci !== undefined && st.cards[ci] !== undefined) pv[s] = st.cards[ci];
+      }
+      var bh = clamp(r.h * 0.20, 10, 28);
+      var raise = Math.min(70, Math.max(bh + 6, ax.ay - r.y - (shortF ? 16 : 18)));
+      var top = ax.ay - raise, midY = top + bh / 2;
+      ctx.save();
+      ctx.globalAlpha = 0.95;
+      /* 상자 */
+      if (pv[1] !== null && pv[3] !== null && pv[1] < pv[3]) {
+        var bx = X(pv[1]), bw = Math.max(2, X(pv[3]) - X(pv[1]));
+        var okBox = sv.revealed;
+        rr(ctx, bx, top, bw, bh, 5);
+        ctx.fillStyle = okBox ? '#bff2df' : '#ffe08a';
+        ctx.fill();
+        ctx.strokeStyle = okBox ? GREEN_D : '#b38600';
+        ctx.lineWidth = 2; ctx.stroke();
+        if (pv[2] !== null && pv[2] >= pv[1] && pv[2] <= pv[3]) {
+          ctx.beginPath(); ctx.moveTo(X(pv[2]), top + 1.5); ctx.lineTo(X(pv[2]), top + bh - 1.5);
+          ctx.strokeStyle = okBox ? GREEN_D : '#8a4a00'; ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.stroke();
+        }
+      } else if (pv[2] !== null) {
+        ctx.beginPath(); ctx.moveTo(X(pv[2]), midY - bh * 0.4); ctx.lineTo(X(pv[2]), midY + bh * 0.4);
+        ctx.strokeStyle = '#8a4a00'; ctx.lineWidth = 3.2; ctx.stroke();
+      }
+      /* 수염 */
+      function whisker(from, to) {
+        if (pv[from] === null || pv[to] === null) return;
+        var a = X(pv[from]), b = X(pv[to]);
+        if ((from === 0 && a <= b) || (from === 4 && a >= b)) {
+          ctx.beginPath(); ctx.moveTo(a, midY); ctx.lineTo(b, midY);
+          ctx.strokeStyle = sv.revealed ? GREEN_D : '#b38600'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(a, midY - bh * 0.36); ctx.lineTo(a, midY + bh * 0.36);
+          ctx.strokeStyle = sv.revealed ? GREEN_D : '#b38600'; ctx.lineWidth = 2.6; ctx.stroke();
+        }
+      }
+      whisker(0, 1); whisker(4, 3);
+      ctx.restore();
+
+      if (sv.revealed) {
+        var tags = [
+          { s: '최솟값 ' + D.fmtNum(st.five.min), v: st.five.min, row: 0 },
+          { s: 'Q1 ' + D.fmtNum(st.five.q1), v: st.five.q1, row: 1 },
+          { s: '중앙값 ' + D.fmtNum(st.five.med), v: st.five.med, row: 0 },
+          { s: 'Q3 ' + D.fmtNum(st.five.q3), v: st.five.q3, row: 1 },
+          { s: '최댓값 ' + D.fmtNum(st.five.max), v: st.five.max, row: 0 }
+        ];
+        for (var ti = 0; ti < tags.length; ti++) {
+          var t = tags[ti];
+          var tx = clamp(X(t.v), r.x + 26, r.x + r.w - 26);
+          if (shortF) ltxt(ctx, labels, t.s, tx, top - 4, 7.5, GREEN_D, 800, 'center');
+          else ltxt(ctx, labels, t.s, tx, top - 8 - (1 - t.row) * 13, 8.5, GREEN_D, 800, 'center');
+        }
+      } else if (!shortF) {
+        ltxt(ctx, labels, '카드를 골라 자리에 꽂으세요', r.x + r.w - 10, r.y + 13, 8.5, 'rgba(168,120,20,.95)', 700, 'right');
+      }
     }
 
     /* ---------------- 슬롯 줄 */
@@ -1034,6 +1057,7 @@
     var keys = ['min', 'q1', 'med', 'q3', 'max'];
     var g2 = Math.max(3, S5.w * 0.012);
     var sw = (S5.w - g2 * 4) / 5;
+    var slotShort = S5.h < 44;
     sv.slotRects = [];
     for (s = 0; s < 5; s++) {
       var sx = S5.x + s * (sw + g2);
@@ -1057,11 +1081,11 @@
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.restore();
-      ltxt(ctx, labels, names[s], sx + sw / 2, S5.y + 13, clamp(sw * 0.2, 8, 10), DIM, 800, 'center');
+      ltxt(ctx, labels, names[s], sx + sw / 2, S5.y + (slotShort ? 11 : 13), clamp(sw * 0.2, 8, 10), DIM, 800, 'center');
       if (placedVal !== null) {
-        ltxt(ctx, labels, D.fmtNum(placedVal), sx + sw / 2, S5.y + S5.h - 9, clamp(sw * 0.34, 12, 18), sv.revealed ? GREEN_D : '#7a5600', 900, 'center');
+        ltxt(ctx, labels, D.fmtNum(placedVal), sx + sw / 2, S5.y + S5.h - (slotShort ? 5 : 9), slotShort ? clamp(sw * 0.26, 10, 13) : clamp(sw * 0.34, 12, 18), sv.revealed ? GREEN_D : '#7a5600', 900, 'center');
       } else {
-        ltxt(ctx, labels, '—', sx + sw / 2, S5.y + S5.h - 10, 13, '#cdc2a4', 700, 'center');
+        ltxt(ctx, labels, '—', sx + sw / 2, S5.y + S5.h - (slotShort ? 6 : 10), slotShort ? 11 : 13, '#cdc2a4', 700, 'center');
       }
       if (!sv.revealed) hits.push({ id: 'slot', i: s, x: rect.x, y: rect.y, w: rect.w, h: rect.h });
     }
@@ -1069,7 +1093,7 @@
     /* ---------------- 카드 트레이 */
     var T = L.tray;
     var n = st.cards.length;
-    var wide = T.w > 420;
+    var wide = T.w > 420 || !!L.fiveWide;
     var cols = wide ? Math.min(n, 6) : 3;
     var rows = Math.ceil(n / cols);
     var cg = Math.max(4, T.w * 0.014);
@@ -1147,33 +1171,41 @@
   /* ================================================================ IQR */
   function drawIqr(ctx, L, st, sv, S, hits, labels) {
     var r = L.plot;
+    /* R6: 낮은 가로(740×420 r.h 154 · 844×390 127 · 667×375 115 · 568×320 71)에서 고정값
+       (상자 raise 62·bh 30, 이름표 두 줄, 제목·안내)이 문제 카드·서로 겹쳤다 — 높이에 비례해 줄이고
+       r.h 170 미만에서는 제목·안내를 거두고 이름표 줄을 좁힌다(95 미만은 한 줄) */
+    var shortI = r.h < 170;
+    var tinyI = r.h < 95;
     ctx.save();
     ctx.fillStyle = 'rgba(255,255,250,.76)';
     rr(ctx, r.x, r.y, r.w, r.h, Math.min(15, r.w * 0.045));
     ctx.fill();
     ctx.strokeStyle = 'rgba(232,222,196,.9)'; ctx.lineWidth = 1.3; ctx.stroke();
     ctx.restore();
-    mtx(ctx, 'BOX WORKBENCH · 사분위범위 자', r.x + 10, r.y + 13, 8.5, '#b7a67c', 700);
+    if (!shortI) mtx(ctx, 'BOX WORKBENCH · 사분위범위 자', r.x + 10, r.y + 13, 8.5, '#b7a67c', 700);
 
-    var ax = drawAxisLine(ctx, labels, r, st.axis, { ayRatio: 0.62 });
+    var ax = drawAxisLine(ctx, labels, r, st.axis, { ayRatio: shortI ? 0.66 : 0.62 });
     var X = ax.xOf;
     var ay = ax.ay;
     /* 자료 점 */
+    var dotDy = shortI ? 8 : 14;
     for (var i = 0; i < st.data.length; i++) {
       ctx.beginPath();
-      ctx.arc(X(st.data[i]), ay - 14, 3.3, 0, Math.PI * 2);
+      ctx.arc(X(st.data[i]), ay - dotDy, shortI ? 2.8 : 3.3, 0, Math.PI * 2);
       ctx.fillStyle = SKY; ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.1; ctx.stroke();
     }
     /* 상자그림 (정답 상자 — 늘 화면에 남는다) */
+    var bhI = shortI ? clamp(r.h * 0.22, 12, 30) : 30;
+    var raiseI = shortI ? clamp(r.h * 0.40, bhI + 10, 62) : 62;
     drawBoxShape(ctx, X, ay, st.five, {
-      raise: 62, bh: 30,
+      raise: raiseI, bh: bhI,
       color: sv.revealed ? '#bff2df' : '#ffd66b',
       edge: sv.revealed ? GREEN_D : '#b38600',
       medColor: sv.revealed ? GREEN_D : '#8a4a00'
     });
-    var top = ay - 62;
-    /* 다섯 수 이름표 — 두 줄 엇갈림 */
+    var top = ay - raiseI;
+    /* 다섯 수 이름표 — 두 줄 엇갈림 (아주 낮은 화면은 한 줄) */
     var tags = [
       { s: '최솟값 ' + D.fmtNum(st.five.min), v: st.five.min, row: 0 },
       { s: 'Q1 ' + D.fmtNum(st.five.q1), v: st.five.q1, row: 1, hl: true },
@@ -1181,16 +1213,18 @@
       { s: 'Q3 ' + D.fmtNum(st.five.q3), v: st.five.q3, row: 1, hl: true },
       { s: '최댓값 ' + D.fmtNum(st.five.max), v: st.five.max, row: 0 }
     ];
+    var tagFs = tinyI ? 7.5 : 8.5;
     for (var t = 0; t < tags.length; t++) {
       var tg = tags[t];
       var tx = clamp(X(tg.v), r.x + 28, r.x + r.w - 28);
-      var ty = top - 10 - (1 - tg.row) * 15;
+      var ty = tinyI ? (top - 4)
+        : (shortI ? top - 5 - (1 - tg.row) * 10 : top - 10 - (1 - tg.row) * 15);
       if (tg.hl && sv.revealed) {
-        var tw = measure(ctx, tg.s, 8.5, 800) + 10;
+        var tw = measure(ctx, tg.s, tagFs, 800) + 10;
         pill(ctx, tx - tw / 2, ty - 9, tw, 13, 6.5, '#e6fbf0', '#7fd9c2', 1.2);
-        ltxt(ctx, labels, tg.s, tx, ty, 8.5, GREEN_D, 800, 'center');
+        ltxt(ctx, labels, tg.s, tx, ty, tagFs, GREEN_D, 800, 'center');
       } else {
-        ltxt(ctx, labels, tg.s, tx, ty, 8.5, tg.hl ? GOLD_D : SOFT, tg.hl ? 900 : 700, 'center');
+        ltxt(ctx, labels, tg.s, tx, ty, tagFs, tg.hl ? GOLD_D : SOFT, tg.hl ? 900 : 700, 'center');
       }
     }
     /* 사분위범위 자 */
@@ -1198,7 +1232,9 @@
     var xs = snaps.map(function (v) { return X(v); });
     GEO.iqr = { xs: xs, y: 0 };
     var lx = xs[sv.l], rx = xs[sv.r];
-    var by = Math.min(r.y + r.h - 34, ay + 62);
+    var by = shortI
+      ? Math.min(r.y + r.h - (tinyI ? 16 : 22), ay + raiseI * 0.85)
+      : Math.min(r.y + r.h - 34, ay + 62);
     GEO.iqr.y = by;
     /* 끝에서 축으로 내려오는 점선 */
     ctx.save();
@@ -1232,11 +1268,13 @@
     /* 길이 읽기 */
     var len = Math.round((snaps[sv.r] - snaps[sv.l]) * 100) / 100;
     var ltag = '길이 ' + D.fmtNum(len);
-    var lw = measure(ctx, ltag, 12.5, 900) + 18;
+    var lenFs = tinyI ? 10 : 12.5;
+    var lw = measure(ctx, ltag, lenFs, 900) + 18;
     var midx = (lx + rx) / 2;
-    pill(ctx, midx - lw / 2, by - 30, lw, 21, 10.5, sv.revealed ? '#e6fbf0' : '#fff7e0', sv.revealed ? '#7fd9c2' : '#f0c24a', 1.5);
-    ltxt(ctx, labels, ltag, midx, by - 19.5, 12.5, sv.revealed ? GREEN_D : '#7a5600', 900, 'center', 'middle');
-    ltxt(ctx, labels, '자 양 끝을 Q1·Q3로 옮기세요', r.x + r.w - 10, r.y + 13, 8.5, sv.revealed ? GREEN_D : 'rgba(168,120,20,.95)', 700, 'right');
+    var pOff = shortI ? Math.max(17, Math.min(30, r.h * 0.28)) : 30;
+    pill(ctx, midx - lw / 2, by - pOff, lw, 21, 10.5, sv.revealed ? '#e6fbf0' : '#fff7e0', sv.revealed ? '#7fd9c2' : '#f0c24a', 1.5);
+    ltxt(ctx, labels, ltag, midx, by - pOff + 10.5, lenFs, sv.revealed ? GREEN_D : '#7a5600', 900, 'center', 'middle');
+    if (!shortI) ltxt(ctx, labels, '자 양 끝을 Q1·Q3로 옮기세요', r.x + r.w - 10, r.y + 13, 8.5, sv.revealed ? GREEN_D : 'rgba(168,120,20,.95)', 700, 'right');
   }
 
   /* ================================================================ PLATES */
@@ -1355,63 +1393,72 @@
     ctx.fill();
     ctx.strokeStyle = 'rgba(232,222,196,.9)'; ctx.lineWidth = 1.3; ctx.stroke();
     ctx.restore();
+    /* R6: 낮은 가로(740×420·844×390·667×375·568×320)에서 plot.r.h가 60~82로 작아
+       제목·평균 이름표·점·축 눈금이 문제 카드와 서로 겹쳤다 — 높이 100 미만은 압축 배치 */
+    var compact = r.h < 100;
     if (pl.kind === 'strip') {
-      mtx(ctx, 'OBSERVATION STRIP · 관측값', r.x + 10, r.y + 13, 8.5, '#b7a67c', 700);
-      var ax = drawAxisLine(ctx, labels, { x: r.x, y: r.y + 20, w: r.w, h: r.h - 34 }, pl.axis, { ayRatio: 0.7, step: 2, labelEvery: 2 });
+      if (!compact) mtx(ctx, 'OBSERVATION STRIP · 관측값', r.x + 10, r.y + 13, 8.5, '#b7a67c', 700);
+      var ax = drawAxisLine(ctx, labels, { x: r.x, y: r.y + (compact ? 4 : 20), w: r.w, h: r.h - (compact ? 14 : 34) }, pl.axis, { ayRatio: 0.7, step: 2, labelEvery: 2 });
       var X = ax.xOf, ay = ax.ay;
       /* 평균선 */
       var mx = X(pl.mean);
+      var lineTop = compact ? clamp(r.h * 0.30, 16, 26) : 52;
+      var dotDy = compact ? clamp(r.h * 0.18, 8, 16) : 26;
       ctx.save();
       ctx.setLineDash([5, 4]);
-      ctx.beginPath(); ctx.moveTo(mx, ay - 52); ctx.lineTo(mx, ay + 4);
+      ctx.beginPath(); ctx.moveTo(mx, ay - lineTop); ctx.lineTo(mx, ay + 4);
       ctx.strokeStyle = '#d99a00'; ctx.lineWidth = 2; ctx.stroke();
       ctx.restore();
-      ltxt(ctx, labels, '평균 ' + D.fmtNum(pl.mean), clamp(mx, r.x + 30, r.x + r.w - 30), ay - 58, 10, GOLD_D, 800, 'center');
+      ltxt(ctx, labels, '평균 ' + D.fmtNum(pl.mean), clamp(mx, r.x + 30, r.x + r.w - 30), ay - lineTop - (compact ? 3 : 6), compact ? 8.5 : 10, GOLD_D, 800, 'center');
       /* 점 다섯 개 — 같은 값끼리 살짝 부채꼴로 */
       var n = pl.data.length;
       for (var i = 0; i < n; i++) {
         var off = (i - (n - 1) / 2) * 7;
         ctx.beginPath();
-        ctx.arc(X(pl.data[i]) + off * 0.5, ay - 26 - Math.abs(off) * 0.12, 5, 0, Math.PI * 2);
+        ctx.arc(X(pl.data[i]) + off * 0.5, ay - dotDy - Math.abs(off) * 0.12, compact ? 4.2 : 5, 0, Math.PI * 2);
         ctx.fillStyle = TEAL; ctx.fill();
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4; ctx.stroke();
       }
-      ltxt(ctx, labels, '관측값 ' + pl.data.join(', '), r.x + r.w / 2, r.y + r.h - 10, 10, SOFT, 800, 'center');
+      if (!compact) ltxt(ctx, labels, '관측값 ' + pl.data.join(', '), r.x + r.w / 2, r.y + r.h - 10, 10, SOFT, 800, 'center');
     } else if (pl.kind === 'box') {
-      mtx(ctx, 'BOX WORKBENCH · 상자그림', r.x + 10, r.y + 13, 8.5, '#b7a67c', 700);
-      var ax2 = drawAxisLine(ctx, labels, { x: r.x, y: r.y + 18, w: r.w, h: r.h - 28 }, pl.axis, { ayRatio: 0.8, step: 2, labelEvery: 2 });
+      if (!compact) mtx(ctx, 'BOX WORKBENCH · 상자그림', r.x + 10, r.y + 13, 8.5, '#b7a67c', 700);
+      var ax2 = drawAxisLine(ctx, labels, { x: r.x, y: r.y + (compact ? 4 : 18), w: r.w, h: r.h - (compact ? 14 : 28) }, pl.axis, { ayRatio: compact ? 0.66 : 0.8, step: 2, labelEvery: 2 });
       var X2 = ax2.xOf, ay2 = ax2.ay;
-      drawBoxShape(ctx, X2, ay2, pl.five, { raise: 56, bh: 28, color: sv.revealed ? '#bff2df' : '#ffd66b', edge: sv.revealed ? GREEN_D : '#b38600' });
+      var raiseB = compact ? clamp(r.h * 0.36, 18, 56) : 56;
+      var bhB = compact ? clamp(r.h * 0.20, 10, 28) : 28;
+      drawBoxShape(ctx, X2, ay2, pl.five, { raise: raiseB, bh: bhB, color: sv.revealed ? '#bff2df' : '#ffd66b', edge: sv.revealed ? GREEN_D : '#b38600' });
       /* 다섯 값 표시 */
-      var top = ay2 - 56;
+      var top = ay2 - raiseB;
       var tags = [
         { v: pl.five.min, row: 0 }, { v: pl.five.q1, row: 1 }, { v: pl.five.med, row: 0 },
         { v: pl.five.q3, row: 1 }, { v: pl.five.max, row: 0 }
       ];
       for (var ti = 0; ti < tags.length; ti++) {
         var tx = clamp(X2(tags[ti].v), r.x + 16, r.x + r.w - 16);
-        ltxt(ctx, labels, D.fmtNum(tags[ti].v), tx, top - 6 - (1 - tags[ti].row) * 12, 8.5, SOFT, 800, 'center');
+        if (compact) ltxt(ctx, labels, D.fmtNum(tags[ti].v), tx, top - 3, 7.5, SOFT, 800, 'center');
+        else ltxt(ctx, labels, D.fmtNum(tags[ti].v), tx, top - 6 - (1 - tags[ti].row) * 12, 8.5, SOFT, 800, 'center');
       }
       /* 강조 링 + ? */
       var hx, hy;
-      if (pl.highlight === 'boxLeft') { hx = X2(pl.five.q1); hy = top + 14; }
-      else { hx = X2(pl.five.med); hy = top + 14; }
+      if (pl.highlight === 'boxLeft') { hx = X2(pl.five.q1); hy = top + bhB / 2; }
+      else { hx = X2(pl.five.med); hy = top + bhB / 2; }
       if (pl.highlight) {
         var pulse = 0.5 + 0.5 * Math.sin((sv.t || 0) * 4);
-        ctx.beginPath(); ctx.arc(hx, hy, 15 + pulse * 3.2, 0, Math.PI * 2);
+        var ringR = compact ? 10 + pulse * 2 : 15 + pulse * 3.2;
+        ctx.beginPath(); ctx.arc(hx, hy, ringR, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(255,255,255,.72)'; ctx.fill();
         ctx.strokeStyle = 'rgba(226,87,111,' + (0.65 + pulse * 0.3).toFixed(2) + ')'; ctx.lineWidth = 2.4; ctx.stroke();
-        ltxt(ctx, labels, '?', hx, hy + 1, 16, ROSE_D, 900, 'center', 'middle');
+        ltxt(ctx, labels, '?', hx, hy + 1, compact ? 11 : 16, ROSE_D, 900, 'center', 'middle');
         if (S && S.sub && S.sub.wrongs >= 1 && !sv.revealed) {
           /* 한 번 틀리면 정답 자리에 노란 점선 — 2번째에 정답을 보여 준다 */
           ctx.save();
           ctx.setLineDash([4, 3]);
-          ctx.beginPath(); ctx.arc(hx, hy, 22, 0, Math.PI * 2);
+          ctx.beginPath(); ctx.arc(hx, hy, compact ? 15 : 22, 0, Math.PI * 2);
           ctx.strokeStyle = '#e0a300'; ctx.lineWidth = 2.4; ctx.stroke();
           ctx.restore();
         }
         if (sv.revealed) {
-          ctx.beginPath(); ctx.arc(hx, hy, 19, 0, Math.PI * 2);
+          ctx.beginPath(); ctx.arc(hx, hy, compact ? 13 : 19, 0, Math.PI * 2);
           ctx.strokeStyle = GREEN_D; ctx.lineWidth = 2.6; ctx.stroke();
         }
       }
@@ -1636,7 +1683,9 @@
     var headFs = clamp(pr.h * 0.16, 11, 15);
     var hm = measure(ctx, grp.name, headFs, 900) + 22;
     txt(ctx, grp.name, pr.x + 10, pr.y + headFs + 7, headFs, state === 'ok' ? GREEN_D : (state === 'bad' ? ROSE_D : INK), 900);
-    ltxt(ctx, labels, '평균 ' + grp.mean + ' · 표준편차 ' + grp.sd, pr.x + 14 + hm, pr.y + headFs + 5, clamp(headFs * 0.72, 8.5, 10.5), SOFT, 700);
+    /* R6: 아주 낮은 판(568×320, pr.h 62)에서는 둘째 머리글·띠 이름표가 점과 겹쳐 둘째 줄을 거둔다 */
+    var compactC = pr.h < 80;
+    if (!compactC) ltxt(ctx, labels, '평균 ' + grp.mean + ' · 표준편차 ' + grp.sd, pr.x + 14 + hm, pr.y + headFs + 5, clamp(headFs * 0.72, 8.5, 10.5), SOFT, 700);
     /* key 번호 */
     var ks = clamp(pr.h * 0.17, 13, 18);
     ctx.save(); rr(ctx, pr.x + pr.w - ks - 8, pr.y + 7, ks, ks, ks * 0.32);
@@ -1659,10 +1708,12 @@
     });
     /* 평균선 */
     var mx = X(grp.mean);
-    /* 흩어짐 띠 — 평균 ± 표준편차 구간을 옅게 칠해 두 반의 폭을 눈으로 보여 준다 */
+    /* 흩어짐 띠 — 평균 ± 표준편차 구간을 옅게 칠해 두 반의 폭을 눈으로 보여 준다.
+       R6: 낮은 판(568×320, pr.h 62)에서는 띠·이름표가 머리글·점과 겹쳐 띠를 거둔다 */
+    var showBand = pr.h >= 80;
     var bandTop = pr.y + clamp(pr.h * 0.24, 30, 70);
     var bx0 = Math.max(pr.x + 8, X(grp.mean - grp.sd)), bx1 = Math.min(pr.x + pr.w - 8, X(grp.mean + grp.sd));
-    if (bx1 > bx0 + 4) {
+    if (showBand && bx1 > bx0 + 4) {
       ctx.save();
       ctx.fillStyle = state === 'ok' ? 'rgba(47,159,160,.14)' : (state === 'bad' ? 'rgba(226,87,111,.09)' : 'rgba(47,159,160,.09)');
       rr(ctx, bx0, bandTop, bx1 - bx0, Math.max(8, ay - bandTop), Math.min(10, (bx1 - bx0) * 0.08));
@@ -1676,15 +1727,15 @@
       ltxt(ctx, labels, '평균 ± 표준편차', clamp((bx0 + bx1) / 2, pr.x + 56, pr.x + pr.w - 56), bandTop + 11, clamp(headFs * 0.66, 8, 9.5), state === 'ok' ? GREEN_D : '#2f7f80', 700, 'center');
     }
     ctx.save(); ctx.setLineDash([4, 3]);
-    ctx.beginPath(); ctx.moveTo(mx, ay - clamp(pr.h * 0.40, 26, 46)); ctx.lineTo(mx, ay + 3);
+    ctx.beginPath(); ctx.moveTo(mx, ay - clamp(pr.h * 0.40, compactC ? 14 : 26, 46)); ctx.lineTo(mx, ay + 3);
     ctx.strokeStyle = '#d99a00'; ctx.lineWidth = 1.8; ctx.stroke(); ctx.restore();
     /* 점 — 값 위치에, 겹치면 위로 층층이 */
     var used = {};
     for (var di = 0; di < grp.data.length; di++) {
       var v = grp.data[di];
       var lay = used[v] || 0; used[v] = lay + 1;
-      var px = X(v), py = ay - 9 - lay * clamp(pr.h * 0.034, 8.5, 10.5);
-      ctx.beginPath(); ctx.arc(px, py, Math.max(3.2, pr.h * 0.034), 0, Math.PI * 2);
+      var px = X(v), py = ay - (showBand ? 9 : (compactC ? 5 : 7)) - lay * clamp(pr.h * 0.034, compactC ? 4 : (showBand ? 8.5 : 5), 10.5);
+      ctx.beginPath(); ctx.arc(px, py, Math.max(compactC ? 2.6 : 2.8, Math.min(4.5, pr.h * 0.034)), 0, Math.PI * 2);
       ctx.fillStyle = state === 'ok' ? TEAL_D : (state === 'bad' ? ROSE : '#2f9fa0'); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
     }

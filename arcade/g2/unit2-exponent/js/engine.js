@@ -124,11 +124,13 @@
     return esc(s).replace(/\^([0-9]+)/g, '<sup>$1</sup>');
   }
   /* 식 끝의 받침에 맞춰 '이에요/예요' — '정답은 5 이에요'처럼 어색하지 않게.
-     숫자 2·4·5·9(이·사·오·구)와 문자(a·x…)는 받침이 없어 '예요', 나머지 숫자는 '이에요'. */
+     숫자 2·4·5·9(이·사·오·구)와 문자(a·x…)는 받침이 없어 '예요', 나머지 숫자는 '이에요'.
+     단, 위첨자 지수로 끝나면(a^5·x^4) 읽을 때 '제곱'으로 끝나 받침이 있으므로 늘 '이에요'
+     (종전에는 끝 숫자만 보고 'a^5예요'·'x^4예요'로 잘못 적었다). */
   function withCopula(s) {
     var t = String(s);
-    var m = /\^([0-9])$/.exec(t);
-    var last = m ? m[1] : t.charAt(t.length - 1);
+    if (/\^[0-9]$/.test(t)) return t + '이에요';
+    var last = t.charAt(t.length - 1);
     if (/[0-9]/.test(last)) return t + (/[2459]/.test(last) ? '예요' : '이에요');
     if (/[a-z]/i.test(last)) return t + '예요';
     return t + '이에요';
@@ -372,6 +374,17 @@
   }
   function fillHelp() {
     if (!el.help_formula) return;
+    /* 타임어택·무한·챌린지는 다섯 스테이지 주문이 섞여 나온다 — 종전에는 저장된 진행
+       단계의 개념 하나만 '지금 스테이지'로 보여 줘서, ②로 적혀 있어도 ①·⑤ 주문이
+       나오는 판의 안내가 어긋났다. 플레이 중 비캠페인 모드면 혼합 안내를 보여 준다. */
+    if (screen === 'play' && S && S.stageIdx < 0) {
+      el.help_formula.innerHTML =
+        '<span class="hf-k">' + esc(modeLabel() + ' · ' + levelTag()) + '</span>' +
+        '<b>다섯 스테이지의 주문이 섞여 나와요.</b> 같은 밑은 곱하면 지수를 더하고(a<sup>2</sup>×a<sup>3</sup>=a<sup>5</sup>), ' +
+        '나누면 빼고(a<sup>6</sup>÷a<sup>2</sup>=a<sup>4</sup>), 틀에 넣으면 곱해요((a<sup>2</sup>)<sup>3</sup>=a<sup>6</sup>). ' +
+        '계수는 계수끼리, 문자는 문자끼리! 괄호 앞 계수는 안쪽 모든 항에 곱해요.';
+      return;
+    }
     var st = stagesNow()[helpStageIdx()];
     el.help_formula.innerHTML =
       '<span class="hf-k">' + esc('지금 스테이지 · ' + (st.badge || '') + ' ' + st.short + ' · ' + levelTag()) + '</span>' +
@@ -1448,6 +1461,7 @@
     SFX.play('plate');
     burst(mx, my, 8, ['#ffd166', '#ffe9a8'], 0.8);
     layoutGroups();
+    syncSide();   /* 사이드 '합친 항 N묶음' 이 묶은 뒤에도 0묶음으로 남아 있었다 */
     checkPlateDone();
   }
 
@@ -1492,6 +1506,8 @@
     return true;
   }
   function checkLaserDone() {
+    /* 통과한 괄호 수를 사이드에 바로 반영 — 전에는 다음 이벤트까지 '0 / 1'로 남았다 */
+    syncSide();
     var all = R.groups.every(function (g) { return g.done; });
     if (!all) return;
     var rd = R.d;
@@ -2545,8 +2561,10 @@
     }
     if (el.side_progress) {
       var done = S.roundIdx;
+      var progBadge = mode === 'campaign' ? (st.badge || '')
+        : (mode === 'timeattack' ? '⏱' : (mode === 'endless' ? '∞' : '★'));
       el.side_progress.innerHTML =
-        '<div class="pk-prog-top"><b>' + (st.badge || '') + '</b><span>' + done + ' / ' + S.rounds.length + ' 주문</span></div>' +
+        '<div class="pk-prog-top"><b>' + progBadge + '</b><span>' + done + ' / ' + S.rounds.length + ' 주문</span></div>' +
         '<div class="pk-dots">' + S.rounds.map(function (_, i) {
           return '<i class="' + (i < done ? 'done' : (i === done ? 'on' : '')) + '"></i>';
         }).join('') + '</div>' +
@@ -2558,7 +2576,7 @@
       el.side_run.innerHTML =
         '<div class="pk-stat"><span>조리</span><b>' + (run ? run.correct : 0) + '</b></div>' +
         '<div class="pk-stat"><span>첫 시도 정답</span><b>' + acc + '<small>%</small></b></div>' +
-        '<div class="pk-stat"><span>최대 콤보</span><b>' + (S.maxCombo || 0) + '</b></div>';
+        '<div class="pk-stat"><span>최대 콤보</span><b>' + Math.max((run && run.maxCombo) || 0, S.maxCombo || 0) + '</b></div>';
     }
     if (el.side_facil) {
       var missTop = '';
@@ -2841,9 +2859,12 @@
     if (save.endless && save.endless.score) parts.push('무한 <b>' + esc(save.endless.score) + '</b>');
     if (save.challenge && save.challenge.score) parts.push('챌린지 <b>' + esc(save.challenge.score) + '</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요';
+    /* 이어하기는 '중간까지 깬 진행'이 있을 때만 — 종전에는 기록이 전혀 없는 첫 방문과
+       완주 뒤에도 버튼이 떠서, 누르면 1스테이지 인트로가 열렸다(형제 단원 R6과 같은 기준). */
     var cs = savedStageFor(level), cc = savedClearedFor(level);
-    el.btn_continue.textContent = cs > 0 && cs < stagesNow().length && !cc
-      ? (cs + 1) + '스테이지 이어하기' : '이어하기';
+    var inProgress = cs > 0 && cs < stagesNow().length && !cc;
+    el.btn_continue.style.display = inProgress ? '' : 'none';
+    el.btn_continue.textContent = inProgress ? (cs + 1) + '스테이지 이어하기' : '이어하기';
   }
 
   /* =====================================================================
@@ -3107,6 +3128,7 @@
       lane.solved = tk.label;
       SFX.play('ticket');
       addText(R.laneBox[tk.lane].x + R.laneBox[tk.lane].w / 2, R.ticketY - 20, tk.label + ' ✓', '#1f8a72', 15);
+      syncSide();   /* 사이드 '계수 ?·문자 ?' 이 첫 줄 정답 뒤에도 갱신되지 않았다 */
       if (R.lanes.coef.solved && R.lanes.letter.solved) finishLane();
       return;
     }
@@ -3230,7 +3252,12 @@
     try { q = new URLSearchParams(window.location.search); } catch (e) { q = null; }
     if (q) {
       var lv = q.get('level');
-      if (lv === '1' || lv === '2') { level = +lv; syncDiffUI(); }
+      if (lv === '1' || lv === '2') {
+        level = +lv; syncDiffUI();
+        /* 딥링크로 단계를 바꾸면 타이틀의 이어하기·기록 줄도 그 단계 기준으로 다시 그린다
+           (종전에는 1단계 진행이 '2스테이지 이어하기'로 남아 2단계 칩과 어긋났다) */
+        paintTitleBest();
+      }
     }
     var m = '';
     try { m = (new URLSearchParams(window.location.search).get('mode') || '').toLowerCase(); } catch (e) { m = ''; }

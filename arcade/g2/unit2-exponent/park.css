@@ -729,7 +729,7 @@ sup{font-size:.68em;vertical-align:super;line-height:0;font-weight:inherit}
    세로로 넘쳐 스크롤해야 버튼에 닿았다(실측). 두 단 압축·여백 축소로 한 화면에
    넣는다(형제 단원 R4·R5와 같은 기준, 플레이 화면은 index.html·engine.js 쪽).
    ========================================================================== */
-@media (max-height:480px) and (orientation:landscape) and (max-width:900px){
+@media (max-height:480px) and (orientation:landscape) and (max-width:1024px){
   .screen[data-screen="title"]{padding:0 14px 6px}
   .screen[data-screen="title"] .t-top{padding:4px 0 2px}
   .screen[data-screen="title"] .t-top .back{padding:4px 10px;font-size:11px}
@@ -772,4 +772,53 @@ sup{font-size:.68em;vertical-align:super;line-height:0;font-weight:inherit}
 /* 좁은 가로 폰(667×375) — 사실 칩이 두 줄로 접히면 한 화면을 넘긴다 */
 @media (max-height:480px) and (orientation:landscape) and (max-width:700px){
   .screen[data-screen="title"] .t-copy .facts{display:none}
+}
+
+/* ==========================================================================
+   R6 — 짧은 가로(740×420·844×390·667×375·915×412·568×320) 클리어·일시정지
+   한 화면에. 실측(수정 전): 클리어가 740×420 +51px·844×390 +81px·667×375 +96px
+   ·915×412 +63px·568×320 +148px 넘쳐 아래 버튼이 화면 밖에 잘렸고, 일시정지
+   카드도 740×420 57px·844×390 84px·667×375 97px 넘쳐 마지막 '🔊 소리' 줄이
+   스크롤 밖에 있었다. 폭 제한 없이 높이 480px 이하 가로 화면 전체에 적용한다.
+   ========================================================================== */
+@media (max-height:480px) and (orientation:landscape){
+  .screen[data-screen="clear"]{padding:0 14px 4px}
+  .screen[data-screen="clear"] .clear-wrap{padding:6px 0}
+  .screen[data-screen="clear"] .clear-badge{width:58px;height:58px;border-radius:18px;font-size:26px;margin-bottom:8px}
+  .screen[data-screen="clear"] .clear-wrap h2{font-size:21px;margin:0 0 4px}
+  .screen[data-screen="clear"] .clear-conc{font-size:11.5px;margin:0 0 8px;line-height:1.45;max-width:36em}
+  .screen[data-screen="clear"] .clear-rows{gap:6px;margin-bottom:8px}
+  .screen[data-screen="clear"] .clear-rows div{padding:4px 10px;min-width:68px;border-radius:11px}
+  .screen[data-screen="clear"] .clear-rows span{font-size:9px;margin-bottom:1px}
+  .screen[data-screen="clear"] .clear-rows b{font-size:14px}
+  .screen[data-screen="clear"] .clear-actions{gap:6px}
+  .screen[data-screen="clear"] .clear-actions .btn{padding:6px 12px;font-size:12.5px;min-height:34px;border-radius:11px}
+  .screen[data-screen="clear"] .clear-actions .btn.xl{padding:7px 14px;font-size:13px}
+
+  .pause{padding:8px}
+  .pause-card{padding:11px 15px 8px;border-radius:20px}
+  .pause-k{font-size:9px}
+  .pause-card h3{font-size:16px;margin:2px 0 1px}
+  .pause-sub{margin:0 0 7px;font-size:11px}
+  .pause-actions{gap:5px}
+  .pause-actions .btn{padding:6px 12px;font-size:12.5px;min-height:34px}
+  .pause-sound{margin-top:8px;padding-top:7px;font-size:10.5px}
+  .pause-sound .btn{padding:4px 10px;min-height:30px}
+  .pause-note{margin:5px 0 0;font-size:9.5px;line-height:1.4}
+}
+/* 아주 낮은 가로(568×320 등 높이 340px 이하) — 타이틀 21px 넘침 보정 */
+@media (max-height:340px) and (orientation:landscape){
+  .screen[data-screen="title"] .t-copy .lead{display:none}
+}
+/* 낮은 가로(740×360·640×360·568×320) — 일시정지 10~49px 넘침 보정 */
+@media (max-height:360px) and (orientation:landscape){
+  .pause{padding:6px}
+  .pause-card{padding:9px 13px 7px}
+  .pause-card h3{font-size:15px;margin:1px 0 0}
+  .pause-sub{margin:0 0 5px;font-size:10px}
+  .pause-actions{gap:4px}
+  .pause-actions .btn{padding:4px 10px;font-size:12px;min-height:29px}
+  .pause-sound{margin-top:5px;padding-top:5px;font-size:10px}
+  .pause-sound .btn{padding:3px 8px;min-height:25px}
+  .pause-note{margin:4px 0 0;font-size:9px;line-height:1.32}
 }

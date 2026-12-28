@@ -1328,7 +1328,7 @@
       m.setAttribute("aria-modal", "true");
       m.setAttribute("aria-label", "대화 기록");
       m.innerHTML = '<div class="modal-card"><button type="button" class="close-x" data-close aria-label="닫기">×</button>'
-        + '<h3 style="margin:0 0 12px;">대화 기록</h3><div id="dlgLogBody" style="display:grid;gap:10px;font-size:13.5px;line-height:1.65;"></div></div>';
+        + '<h3>대화 기록</h3><div id="dlgLogBody"></div></div>';
       document.body.appendChild(m);
       m.addEventListener("click", (e) => {
         if (e.target === m || e.target.closest("[data-close]")) closeModal(m);
@@ -1339,8 +1339,8 @@
       ? dialogueLog.map((l) => `<div><b>${esc(l.name)}</b><br>${esc(l.text)}</div>`).join("")
       : "<div>아직 기록된 대사가 없습니다.</div>";
     openModal("dlgLogModal");
-    const card = m.querySelector(".modal-card");
-    if (card) card.scrollTop = card.scrollHeight;   /* 가장 최근 대사부터 보이게 */
+    /* 본문만 스크롤한다 — 카드 전체를 내리면 제목과 닫기(×)가 위로 밀려 사라졌다(6회차 수정) */
+    body.scrollTop = body.scrollHeight;
   }
   function showDialogueBox() {
     $("dialogue").classList.remove("hidden");
@@ -1550,7 +1550,7 @@
 
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
-    if (dialogueOpen()) { toast("대화를 먼저 끝내 주세요", "warn"); return; }
+    if (dialogueOpen()) { toast("대화를 먼저 끝내 주세요 · 건너뛰기는 대사창 오른쪽 위", "warn"); return; }
     if (anyModalOpen()) return;   /* 모달 겹침 방지 */
     stopLock();                   /* 앞선 퍼즐의 잠금 타이머가 새 퍼즐을 풀지 않게 */
     const _pbody = $("puzzleBody");
@@ -2857,7 +2857,7 @@
   /* 세 단계의 이름 — 정답을 주지 않고 사고만 이끄는 순서 */
   const HINT_STEPS = ["접근", "식", "단서"];
   function openHints() {
-    if (dialogueOpen()) { toast("대화를 먼저 끝내 주세요", "warn"); return; }
+    if (dialogueOpen()) { toast("대화를 먼저 끝내 주세요 · 건너뛰기는 대사창 오른쪽 위", "warn"); return; }
     if (anyModalOpen() && !$("hintModal").classList.contains("open")) return;
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;

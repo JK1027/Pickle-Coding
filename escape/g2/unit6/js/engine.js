@@ -954,8 +954,10 @@
       const cands = [
         { cls: "", dx: 0, dy: 0, r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
         { cls: "tag-up", dx: 0, dy: 0, r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
-        { cls: "tag-right", dx: 0, dy: 0, r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
-        { cls: "tag-left", dx: 0, dy: 0, r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
+        /* 좌우 라벨은 버튼 테두리(1px) 바깥으로 한 칸 더 붙어 실제 위치가 계산값보다 1px 바깥이다 —
+           그 1px을 반영하지 않으면 '대화 다시 보기' 버튼과 1px 걸친 자리를 0으로 잘못 재어 고르는 일이 생긴다 */
+        { cls: "tag-right", dx: 0, dy: 0, r: { x: nx + w / 2 + 9, y: ny - tagH / 2, w: tagW, h: tagH } },
+        { cls: "tag-left", dx: 0, dy: 0, r: { x: nx - w / 2 - 9 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
       ].map((c) => ({ cls: c.cls, dx: 0, dy: 0, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
       /* 네 자리 모두 조금이라도 겹치면 그 자리를 옆으로 밀어 겹치지 않는 곳을 찾는다 —
          844×390 같은 좁은 가로 화면에서 라벨이 '장치 열기' 버튼 모서리에 걸리던 것 방지.
@@ -968,6 +970,15 @@
         shifts.forEach((s) => plan.forEach(({ i, vert }) => {
           const c = cands[i];
           const dx = vert ? s : 0, dy = vert ? 0 : s;
+          const r = { x: c.r.x + dx, y: c.r.y + dy, w: c.r.w, h: c.r.h };
+          cands.push({ cls: c.cls, dx, dy, r, a: inView(r) ? area(r) : Infinity });
+        }));
+        /* 좌우 옆 라벨(tag-right/left)은 세로로만, 위아래 라벨은 가로로만 밀던 것을 반대 축으로도
+           한 번 더 밀어 본다 — 568×320처럼 자리가 없는 화면에서 옆 라벨이 '대화 다시 보기' 버튼
+           모서리에 걸리던 것 방지(예: 우물 금고 '봄의 마지막 말' 70px²). */
+        shifts.forEach((s) => plan.forEach(({ i, vert }) => {
+          const c = cands[i];
+          const dx = vert ? 0 : s, dy = vert ? s : 0;
           const r = { x: c.r.x + dx, y: c.r.y + dy, w: c.r.w, h: c.r.h };
           cands.push({ cls: c.cls, dx, dy, r, a: inView(r) ? area(r) : Infinity });
         }));
@@ -1014,9 +1025,14 @@
   }
   function progressFound(id) { return !!prog().found[id]; }
 
+  /* 대사가 떠 있는 동안에는 장면의 핫스팟·장치 버튼·구역 화살표·단서/설정 버튼·대화 다시 보기를 받지 않는다 —
+     대사가 겹쳐 교체되거나, 해설로 이어지는 onDone(장치 해제 뒤 해설 모달)이 사라지지 않게.
+     포인터는 CSS(.stage.dlg-locked)가 막고, 키보드·보조기기·프로그램 클릭 경로는 이 가드가 막는다. */
+  function dialogueOpen() { return !$("dialogue").classList.contains("hidden"); }
+
   function onHotspot(room, h, btn) {
-    /* 대사가 떠 있는 동안에는 새 물건을 열지 않고 대사만 넘긴다 — 해설로 이어질 대사가 끊기지 않게 */
-    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
+    /* 대사 중 입력 잠금 — 탭은 대사창에서 넘긴다 */
+    if (dialogueOpen()) return;
     /* Enter/Space 가 포커스된 버튼을 다시 눌러 같은 대사가 처음부터 재생되는 것을 막는다 */
     if (btn && typeof btn.blur === "function") btn.blur();
     Sound.sfx.click();
@@ -1093,8 +1109,8 @@
 
   function goRoom(delta) {
     if (tr.busy) return;   /* 방 전환 중에는 화살표·키로 방을 넘기지 않는다 */
-    /* 대사가 떠 있는 동안에는 화살표로 방을 넘기지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다 */
-    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
+    /* 대사가 떠 있는 동안에는 화살표로 방을 넘기지 않는다 */
+    if (dialogueOpen()) return;
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1166,11 +1182,15 @@
   }
   function showDialogueBox() {
     $("dialogue").classList.remove("hidden");
+    const stg = $("stage");
+    if (stg) stg.classList.add("dlg-locked"); /* 대사 중 — 핫스팟·버튼·화살표에 포인터가 닿지 않게 */
     $("guideFab").classList.remove("on");
     relayout();
   }
   function hideDialogue() {
     $("dialogue").classList.add("hidden");
+    const stg = $("stage");
+    if (stg) stg.classList.remove("dlg-locked");
     $("dlgCue").classList.remove("on");
     const st = $("standing");
     if (st) st.classList.remove("on");
@@ -1340,8 +1360,8 @@
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
     if (tr.busy) return;   /* 방 전환 중에는 장치를 열지 않는다 */
-    /* 대사가 떠 있으면 장치를 열지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다 */
-    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
+    /* 대사가 떠 있으면 장치를 열지 않는다 */
+    if (dialogueOpen()) return;
     /* 시트가 이미 열려 있으면 다시 그리지 않는다 — 연타하면 검산 타이머가 두 벌 생긴다 */
     if ($("puzzleModal").classList.contains("open")) return;
     const _pbody = $("puzzleBody");
@@ -3608,8 +3628,8 @@
   const HINT_STEPS = ["접근", "식", "단서"];
   function openHints() {
     if (tr.busy) return;
-    /* 대사 중에는 단서 시트를 대사 위에 띄우지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다 */
-    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
+    /* 대사 중에는 단서 시트를 대사 위에 띄우지 않는다 */
+    if (dialogueOpen()) return;
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
     $("hintTitle").textContent = room.name + " · 단서";
@@ -3913,7 +3933,7 @@
       });
     });
 
-    $("menuBtn").addEventListener("click", () => { syncTitleControls(); openModal("settingsModal"); });
+    $("menuBtn").addEventListener("click", () => { if (dialogueOpen()) return; syncTitleControls(); openModal("settingsModal"); });
     $("setBgm").addEventListener("click", () => {
       state.bgm = !state.bgm; Sound.setBgm(state.bgm); syncTitleControls(); save();
     });
@@ -4048,7 +4068,7 @@
         advanceDialogue();
       }
     });
-    $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
+    $("guideFab").addEventListener("click", () => { if (dialogueOpen()) return; if (dialogueState.last.length) say(dialogueState.last); });
 
     $("copyCode").addEventListener("click", copyPassword);
     $("passwordSubmit").addEventListener("click", submitPassword);

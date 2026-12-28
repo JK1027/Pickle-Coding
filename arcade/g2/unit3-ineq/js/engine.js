@@ -274,7 +274,12 @@
     if (shellH < 200) shellH = window.innerHeight - 20;
     var used = (hudEl ? hudEl.offsetHeight : 44) + (headEl ? headEl.offsetHeight : 46) +
       (ctlEl ? ctlEl.offsetHeight : 18) + 26;
-    var ch = Math.max(220, shellH - used);
+    /* 가로로 눕힌 작은 화면(740×420·844×390·667×375)은 세로 0.575 틀과 300px 최소
+       높이 때문에 캔버스가 cabinet 밖으로 삐져나와 프롬프트·칩을 덮었다 — 비율을
+       화면에 맞추고 최소 높이는 들어갈 수 있는 높이(ch)를 넘지 않는 선에서만 지킨다 */
+    var land = vw > vh && vh <= 520;
+    var wideLand = vw >= 640 && vw > vh * 1.3;
+    var ch = Math.max(land ? 110 : 220, shellH - used);
     var asp, w, h;
     if (fullBleed) {
       w = Math.max(200, Math.floor(Math.min(cabW || vw, vw)));
@@ -283,11 +288,20 @@
       asp = w / h;
     } else {
       if (vw >= 1024) asp = clamp(cw / ch, 1.26, 1.72);
+      else if (wideLand) asp = clamp(cw / ch, 1.26, 1.90);
       else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.40 : 0.82;
-      else asp = 0.575;
+      else asp = land ? clamp(cw / ch, 1.10, 1.80) : 0.575;
       w = Math.min(cw, vw - 8); h = w / asp;
       if (h > ch) { h = ch; w = h * asp; }
-      w = Math.max(240, Math.round(w)); h = Math.max(300, Math.round(h));
+      w = Math.round(w); h = Math.round(h);
+      if (land) {
+        if (h > ch) h = Math.max(100, Math.floor(ch));
+        if (w > cw) w = Math.max(160, Math.floor(cw));
+        w = Math.max(160, w); h = Math.max(110, h);
+        if (h > ch) h = Math.max(100, Math.floor(ch));
+      } else {
+        w = Math.max(240, w); h = Math.max(300, h);
+      }
     }
     el.wrap.style.width = w + 'px';
     el.wrap.style.height = h + 'px';
@@ -723,6 +737,9 @@
       SFX.play('gate');
       bumpPill();
       renderFeed('good', '게이트 통과 — ' + stripTags(opt.label), (step.note || ''), '');
+      /* 점수·콤보가 바뀐 즉시 HUD와 사이드 패널을 함께 맞춘다 — 전에는 다음 스텝(380ms 뒤)
+         까지 사이드 패널 '이번 판 기록'의 점수·최고 콤보가 이전 값으로 남았다 */
+      syncHud(); syncSide();
       setTimeout(function () { if (alive(g) && S.sub.phase === 'run') nextStep(); }, 380);
     } else {
       S.gate.phase = 'miss';
@@ -790,6 +807,7 @@
       bumpPill();
       renderFeed('good', '부등호 ' + st.sign1 + ' — 게이트 통과',
         S.lever.flipped ? '음수로 나눴으니 방향을 뒤집었어요.' : '양수로 나눴으니 방향은 그대로예요.', '');
+      syncHud(); syncSide();
       setTimeout(function () { if (alive(g) && S.sub.phase === 'run') nextStep(); }, 380);
     } else {
       S.gate.phase = 'miss';
@@ -847,6 +865,7 @@
       bumpPill();
       renderFeed('good', '착지 성공 — ' + (include ? '●' : '○') + ' ' + D.neg(st.boundary),
         st.note || '', '');
+      syncHud(); syncSide();
       setTimeout(function () { if (alive(g) && S.sub.phase === 'run') nextStep(); }, 520);
     } else {
       S.land.state = 'bad';
@@ -1522,6 +1541,9 @@
       '</div>';
     el.record_ribbon.classList.toggle('on', !!isNew);
     el.report_best.textContent = bestLine + ' · ' + progLine;
+    /* 리포트 하단 버튼 문구 — 비캠페인 리포트(타임어택·무한·챌린지)에서도 '스테이지 선택'이라
+       적혀 있었는데 실제로는 타이틀로 간다. 캠페인 리포트만 '스테이지 선택' 유지 */
+    if (el.btn_report_stage) el.btn_report_stage.textContent = run.mode === 'campaign' ? '스테이지 선택' : '타이틀로';
   }
 
   /* ---------------------------------------------------------------- 타이틀 */
@@ -1566,8 +1588,10 @@
     if (save.ta && save.ta.score) parts.push('타임어택 <b>' + save.ta.score + '점</b>');
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + save.challenge.solved + '문항</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 게이트로 달려 보세요.';
-    /* 이어하기는 진행 중인 단계가 있을 때만 · 완주한 단계는 숨김(출발과 같은 곳으로 가게 됨) */
-    el.btn_continue.style.display = (progStage() > 0 && !progCleared()) ? '' : 'none';
+    /* 이어하기는 진행 중인 단계가 있을 때만 · 완주한 단계는 숨김(출발과 같은 곳으로 가게 됨).
+       진행도가 마지막 스테이지(5/5)까지 찼는데 완주 표시만 빠진 저장값에서도 숨긴다 —
+       전에는 '이어하기'가 떠서 눌러도 startIdx()가 0이라 1/5 처음부터 열렸다 */
+    el.btn_continue.style.display = (progStage() > 0 && progStage() < stages().length && !progCleared()) ? '' : 'none';
     sizeTitle();
   }
 

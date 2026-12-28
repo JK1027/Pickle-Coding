@@ -298,6 +298,10 @@
     document.body.classList.toggle('playing', name === 'play');
     if (name === 'play') layout();
     else document.body.classList.remove('fever');
+    /* 타이틀 미리보기 캔버스 — 화면이 숨겨져 있을 때 paintTitle()이 sizeTitle()을 불러도
+       부모 상자가 0×0이라 옛 크기를 그대로 둔다. 화면을 보인 뒤 다시 재도록 한다
+       (플레이 중 회전 → 나가기/리포트 → 타이틀로 오면 미리보기가 옛 비율로 찌그러졌다) */
+    if (name === 'title') sizeTitle();
     window.scrollTo(0, 0);
   }
   function toast(msg) {
@@ -339,9 +343,14 @@
       (ctlEl ? ctlEl.offsetHeight : 18) + 26;
     /* 종횡비 계산용 ch는 220 밑값을 두고, 실제 높이 상한은 가용 높이 availH —
        가로로 짧은 화면에서 220 밑값이 실제 자리보다 커서 캔버스가 cabinet 밖으로 나갔다. */
-    var availH = Math.max(140, shellH - used);
-    var ch = Math.max(220, availH);
+    var availH = Math.max(110, shellH - used);
+    var ch = Math.max(110, availH);
     var vw = window.innerWidth, vh = window.innerHeight;
+    /* 가로로 눕힌 작은 화면(740×420·844×390·667×375)은 세로 0.575 틀·300px 최소 높이
+       때문에 캔버스가 240px 남짓한 좁은 기둥이 되어 넓은 작업대를 버렸다 — 화면 비율에
+       맞춘 넓은 틀을 쓰고, 최소 높이는 들어갈 수 있는 높이(ch)를 넘지 않는 선에서만 지킨다 */
+    var land = vw > vh && vh <= 520;
+    var wideLand = vw >= 640 && vw > vh * 1.3;
     /* 모바일 풀블리드: 600px 이하 세로 화면에서는 캔버스가 좌우 여백·흰 액자
        없이 화면 폭을 그대로 꽉 채우고, 높이는 cabinet의 남은 세로 공간을 모두
        쓴다. 종전 0.575 고정 비율은 360×640에서 폭 277px(76.9%)로 줄고
@@ -359,15 +368,19 @@
       asp = w / Math.max(1, h);
     } else {
       if (vw >= 1024) asp = clamp(cw / ch, 1.26, 1.72);
+      else if (wideLand) asp = clamp(cw / ch, 1.26, 1.90);
       else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.40 : 0.86;
-      else asp = 0.575;
+      else asp = land ? clamp(cw / ch, 1.10, 1.80) : 0.575;
       w = Math.min(cw, vw - 8); h = w / asp;
       if (h > ch) { h = ch; w = h * asp; }
-      w = Math.max(240, Math.round(w));
+      w = Math.round(w); h = Math.round(h);
+      if (h > ch) h = Math.max(100, Math.floor(ch));
+      if (w > cw) w = Math.max(160, Math.floor(cw));
+      w = Math.max(160, w);
       /* 하한 300px을 고정으로 두면 가로로 짧은 화면(낮은 와이드·눕힌 휴대폰)에서
-         캔버스가 cabinet 밖으로 넘쳐 조작 버튼을 가린다 — h를 가용 높이 availH 안쪽으로 묶는다
-         (형제 unit5-func의 layout과 같은 상한 클램프) */
-      h = Math.min(Math.max(300, Math.round(h)), Math.round(availH));
+         캔버스가 cabinet 밖으로 넘쳐 조작 버튼을 가린다 — h를 가용 높이 안쪽으로 묶는다 */
+      h = Math.max(land ? 110 : 300, h);
+      if (h > ch) h = Math.max(100, Math.floor(ch));
     }
     el.wrap.style.width = w + 'px';
     el.wrap.style.height = h + 'px';
@@ -807,9 +820,11 @@
     if (!S || S.paused) return;
     S.t += dt;
     /* 타임어택은 벽시계 기준 — 연출 중에도 줄어든다 */
+    var taGrace = false;
     if (mode === 'timeattack' && S.phase === 'run') {
       S.limitT += dt;
       if (S.limitT >= 60) { endRun('time'); return; }
+      taGrace = S.limitT < 0;
     }
     if (S.feverT > 0) { S.feverT -= dt; if (S.feverT <= 0) document.body.classList.remove('fever'); }
     if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 1.7);
@@ -828,6 +843,13 @@
     S.dust.forEach(function (p) { p.t += dt; });
     S.dust = S.dust.filter(function (p) { return p.t < p.dur; });
 
+    /* 타임어택 시작 유예(1.55초) — 60초 시계뿐 아니라 첫 문제의 제한 시간도 멈춘다.
+       예전에는 준비 시간(0.45초)이 끝나는 유예 1.1초 전부터 첫 문제 시계가 흘러
+       첫 문제만 불리했다. 유예 동안에는 준비 시간만 풀린다. */
+    if (taGrace) {
+      if (S.readyT > 0) S.readyT = Math.max(0, S.readyT - dt);
+      return;
+    }
     if (S.sub.phase === 'done') {
       S.sub.doneT -= dt;
       if (S.sub.doneT <= 0) {
@@ -1311,6 +1333,8 @@
     /* 최고 콤보는 이 판 전체 기준 — 스테이지마다 새로 0에서 시작하는 마지막 스테이지의 S.maxCombo만
        보면 보스에서 한 번 틀렸을 때 앞 스테이지의 3연속 같은 판 최고 기록이 사라진다 */
     var runCombo = Math.max((run && run.maxCombo) || 0, S ? S.maxCombo : 0);
+    /* '스테이지 선택' 버튼은 실제로 타이틀로 간다 — 비캠페인 리포트에서는 '타이틀로'로 적는다 */
+    if (el.btn_report_stage) el.btn_report_stage.textContent = run.mode === 'campaign' ? '스테이지 선택' : '타이틀로';
     window.ArcadeReport.mount(el.report_mount, {
       title: run.mode === 'campaign' ? (run.cleared ? '수업 마무리 리포트' : '수업 중간 리포트')
         : (run.mode === 'timeattack' ? '60초 타임어택 리포트' : (run.mode === 'endless' ? '무한 공방 리포트' : '챌린지 리포트')),
@@ -1415,8 +1439,10 @@
     if (save.ta && save.ta.score) parts.push('타임어택 <b>' + save.ta.score + '점</b>');
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + save.challenge.solved + '문항</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 버팀대를 박아 보세요.';
-    /* 완주한 뒤에는 이어할 스테이지가 없으므로 '이어하기'를 내린다(둘 다 첫 스테이지로 열림) */
-    el.btn_continue.style.display = (progStage() > 0 && !progCleared()) ? '' : 'none';
+    /* 완주한 뒤에는 이어할 스테이지가 없으므로 '이어하기'를 내린다(둘 다 첫 스테이지로 열림).
+       진행이 끝(5/5)인데 완주 표시(clearedLv)만 없는 저장값도 마찬가지 — 눌러도 startIdx()가
+       0이라 1/5 처음부터 열렸다 */
+    el.btn_continue.style.display = (progStage() > 0 && progStage() < stageList().length && !progCleared()) ? '' : 'none';
     sizeTitle();
   }
 
@@ -1787,7 +1813,9 @@
       syncTimer();
       syncHudLight();
     } else if (screen === 'title' && tctx && el.cv_title) {
-      if (!el.cv_title._w) sizeTitle();
+      /* 상자 크기가 바뀌었으면(회전·창 크기 변경·숨김 중 그려진 경우) 버퍼를 다시 맞춘다 */
+      var tbox = el.cv_title.parentNode;
+      if (!el.cv_title._w || Math.round(tbox.clientWidth) !== el.cv_title._w || Math.round(tbox.clientHeight) !== el.cv_title._h) sizeTitle();
       var w = el.cv_title._w || 320, h = el.cv_title._h || 320;
       A.drawTitle(tctx, w, h, ts / 1000);
     }

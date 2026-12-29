@@ -393,6 +393,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   content: ""; position: absolute; inset: -7px; border-radius: 50%;
   border: 1px solid rgba(232,160,106,.3);
   animation: pulse 3.2s ease-out infinite;
+  pointer-events: none; /* 장식용 펄스 링(바깥 -7px·pulse 1.4배)이 이웃 핫스팟·이름표 탭을 가로채지 않게 */
 }
 @keyframes pulse {
   0% { transform: scale(.8); opacity: .9; }
@@ -441,7 +442,10 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   z-index: 18; width: 46px; height: 76px;
   border: 1px solid var(--line); background: rgba(5,8,12,.55);
   color: #e2d8c7; font-size: 25px; line-height: 1;
-  cursor: pointer; backdrop-filter: blur(6px); transition: all .22s;
+  cursor: pointer; backdrop-filter: blur(6px);
+  /* 위치·크기가 바뀌는 요소다(장면 프레임 모드) — 크기·좌표를 transition:all로 늘이지 않는다.
+     전환 중간 좌표를 layoutHotspots가 장애물로 재면 이름표가 화살표와 겹친다 */
+  transition: background .22s, color .22s, border-color .22s, box-shadow .22s;
 }
 .nav-arrow.left { left: 0; border-radius: 0 12px 12px 0; border-left: 0; }
 .nav-arrow.right { right: 0; border-radius: 12px 0 0 12px; border-right: 0; }
@@ -469,7 +473,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   color: #ffe0c2; border-radius: 999px; padding: 11px 20px;
   font-size: 13px; cursor: pointer; backdrop-filter: blur(8px);
   box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 0 1px rgba(255,220,180,.05) inset;
-  transition: all .2s;
+  /* 위치·변형이 장면 프레임 모드에서 바뀐다 — 좌표를 transition:all로 늘이지 않는다 */
+  transition: background .2s, color .2s, border-color .2s, box-shadow .2s;
 }
 .puzzle-fab:hover { background: linear-gradient(180deg, rgba(60,39,20,.95), rgba(20,14,9,.96)); transform: translateX(-50%) translateY(-2px); }
 .puzzle-fab .ico { color: var(--amber); }
@@ -2089,18 +2094,49 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
    잘렸다(s2r4 78~133px, s1r3 39px). 높이 650px 이하나 폭 720px 이하(세로 휴대폰)에서는 퍼즐 머리말을
    카드 위에 붙박이로 두어 카드를 내려도 제목이 늘 보이게 하고, 닫기(×)도 머리말 안에 두어 함께 남긴다. */
 @media (max-height: 650px), (max-width: 720px) {
-  .puzzle-card .modal-head {
-    position: sticky; top: 0; z-index: 4;
-    margin-top: -6px; margin-bottom: 4px;
-    padding: 6px 52px 6px 0;
-    background: linear-gradient(180deg, #0e1218 82%, rgba(14,18,24,.94) 94%, transparent);
-  }
+  /* 머리말·닫기 고정은 아래 7회차 공통 규칙(.modal-head sticky)이 맡는다 — 여기서는 크기만 조인다 */
   .puzzle-card .modal-head h3 { font-size: 16px; }
   .puzzle-card .modal-head .sub { font-size: 10px; letter-spacing: .24em; margin-top: 0; }
   .puzzle-card .modal-icon { width: 34px; height: 34px; font-size: 15px; }
-  .puzzle-card .modal-head .close-x { top: 0; right: 0; }
 }
 /* 아주 좁은 세로(320×568)에서 긴 방 주제가 3px 넘쳐 말줄임 되던 곳 — 글자를 조금 더 줄인다 */
 @media (max-width: 350px) {
   .room-topic { font-size: 8.5px; }
+}
+
+/* ══════════════════════ 자정 실플레이 7회차 보강 (2026-12-30) ══════════════════════ */
+
+/* 1) 모달 머리말·닫기 고정 — 낮은 화면이나 긴 내용(퍼즐 s1r3 교차판·단서 전체 열기·설정)에서
+      모달 카드를 스크롤하면 제목과 닫기(×)가 카드 위로 밀려 사라졌다(320×568·568×320·640×360·
+      740×360·844×390·360×640·800×600·1024×600, 1280×800에서도 s1r3 퍼즐 머리말이 -83px).
+      머리말을 카드 위에 sticky로 두고
+      닫기(×)를 머리말 안으로 옮겨(HTML) 카드를 내려도 함께 남게 한다. */
+.modal-card { padding-top: 0; }   /* 머리말이 카드 위 여백까지 들고 sticky로 붙는다 */
+.modal-head {
+  position: sticky; top: 0; z-index: 4;
+  margin: 0 -24px 16px;
+  padding: 22px 60px 12px 24px;
+  background: linear-gradient(180deg, #10141a 86%, rgba(16,20,26,.97) 94%, rgba(16,20,26,0));
+}
+.modal-head .close-x { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 2; }
+@media (max-width: 720px) {
+  .modal-head { margin: 0 -16px 14px; padding: 18px 56px 10px 16px; }
+  .modal-head .close-x { right: 6px; }
+}
+@media (max-height: 560px) {
+  .modal-head { margin: 0 -14px 8px; padding: 8px 52px 6px 14px; }
+  .modal-head .close-x { right: 8px; }
+}
+
+/* 2) 좁은 세로(320×568·360×640) 오답 피드백 3줄 — 초상·여백·글자를 조금 줄여 두 줄에 담는다
+      (320×568 2곳·360×640 1곳이 3줄이었다). */
+@media (max-width: 380px) {
+  .fb { padding: 8px 9px; gap: 8px; }
+  .fb-portrait { width: 34px; height: 42px; }
+  .fb-text { font-size: 12px; line-height: 1.5; }
+}
+@media (max-width: 340px) {
+  .fb { padding: 7px 9px; gap: 8px; }
+  .fb-portrait { width: 32px; height: 40px; }
+  .fb-text { font-size: 11px; line-height: 1.45; }
 }

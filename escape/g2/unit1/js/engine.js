@@ -3881,7 +3881,11 @@
         advanceDialogue();
       }
     });
-    $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
+    $("guideFab").addEventListener("click", () => {
+      /* 대사가 떠 있는 동안에는 다시 보기를 눌러도 대사를 처음부터 되감지 않는다 — 탭은 넘기기로만 */
+      if (dialogueOpen()) return;
+      if (dialogueState.last.length) say(dialogueState.last);
+    });
 
     $("copyCode").addEventListener("click", copyPassword);
     $("passwordSubmit").addEventListener("click", submitPassword);

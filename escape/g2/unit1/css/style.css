@@ -391,6 +391,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   content: ""; position: absolute; inset: -7px; border-radius: 50%;
   border: 1px solid rgba(232,160,106,.3);
   animation: pulse 3.2s ease-out infinite;
+  pointer-events: none; /* 장식용 펄스 링(-7px 바깥)이 이웃 핫스팟·이름표 탭을 가로채지 않게 */
 }
 @keyframes pulse {
   0% { transform: scale(.8); opacity: .9; }
@@ -2123,5 +2124,81 @@ body {
 /* 7) 아주 좁은 세로(360×640 등, 폭 380px 이하) 대사 말풍선 — 가장 긴 두 줄(54·61자)이
       세 줄로 넘쳐 2줄 기준을 빠져나갔다(360×640에서만). 글자를 조금 줄여 두 줄에 담는다. */
 @media (max-width: 380px) {
-  .dlg-text { font-size: 12.5px; line-height: 1.55; }
+  .dlg-text { font-size: 12px; line-height: 1.5; }
+}
+
+
+/* ══════════════════════ 자정 실플레이 7회차 보강 (2026-12-30) ══════════════════════ */
+
+/* 1) 대사 중에는 이름표도 포인터를 받지 않게 — 터치에서 늘 보이는 라벨(.tag, pointer-events:auto)이
+      핫스팟 위에 떠 있어 그 탭을 가로챘다. 장면으로 통과시켜 대사 넘기기로만 쓰이게 한다. */
+.stage.dlg-locked .hotspot .tag { pointer-events: none; }
+
+/* 2) 모달 머리말·닫기 고정 — 낮은 화면에서 단서·설정·퍼즐 시트를 스크롤하면 제목과 닫기(×)가
+      카드 위로 밀려 사라졌다(568×320·640×360·740×360·844×390·1024×600·800×600·320×568).
+      머리말을 카드 위 sticky로 두고 닫기(×)를 머리말 안으로 옮겨(HTML) 함께 고정한다. */
+.modal-card { padding-top: 0; }   /* 머리말이 카드 위 여백까지 들고 sticky로 붙는다 */
+.modal-head {
+  position: sticky; top: 0; z-index: 4;
+  margin: 0 -24px 16px;
+  padding: 22px 60px 12px 24px;
+  background: linear-gradient(180deg, #0c1419 86%, rgba(12,20,25,.97) 94%, rgba(12,20,25,0));
+}
+.modal-head .close-x { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 2; }
+@media (max-width: 720px) {
+  .modal-head { margin: 0 -16px 14px; padding: 18px 56px 10px 16px; }
+  .modal-head .close-x { right: 6px; }
+}
+@media (max-height: 560px) {
+  .modal-head { padding-top: 8px; padding-bottom: 6px; margin-bottom: 8px; }
+  .modal-head .modal-icon { width: 34px; height: 34px; font-size: 15px; }
+  .modal-head h3 { font-size: 16px; }
+  .modal-head .sub { font-size: 8.5px; letter-spacing: .24em; margin-top: 0; }
+}
+@media (max-height: 560px) and (min-width: 721px) {
+  /* 이 높이대의 카드 좌우 여백은 16px(위 규칙)라 머리말 음수 여백도 16px에 맞춘다 */
+  .modal-head { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 56px; }
+  .modal-head .close-x { right: 8px; }
+}
+
+/* 3) 아주 좁고 낮은 세로(320×568) 타이틀 — 도입문이 4줄(109px)로 접히고 전원 토글이 두 줄이 되며
+      카드가 389px까지 커져(이어하기) 풋터와 겹치고 '2단계' 버튼이 화면 밖(578px)으로 나갔다.
+      도입문 1줄·부제 숨김·토글 한 줄·여백 축소로 한 화면에 넣는다. */
+@media (max-width: 360px) and (max-height: 600px) {
+  .title-inner { padding-top: 12px; padding-bottom: 52px; }
+  .kicker { font-size: 9px; letter-spacing: .18em; }
+  .game-title { font-size: 30px; line-height: 1.06; margin: 4px 0 2px; }
+  .title-lead {
+    display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden;
+    font-size: 11.5px; line-height: 1.45; margin-bottom: 6px;
+  }
+  .title-sub { display: none; }
+  .title-card { padding: 10px 12px 8px; }
+  .field-row { margin-bottom: 6px; }
+  .field-row > label { margin-bottom: 4px; }
+  .name-input { padding: 9px 10px; }
+  .toggles { margin-bottom: 6px; gap: 5px; flex-wrap: nowrap; }
+  .toggle { padding: 4px 8px; font-size: 10px; }
+  .title-actions { gap: 4px; }
+  #startBtn { padding: 11px 12px; font-size: 13.5px; }
+  #continueBtn, #stage2Btn { padding: 9px 12px; font-size: 12px; }
+  .continue-note { display: none; }
+  .title-foot { padding: 4px 14px; }
+}
+
+/* 4) 아주 좁은 세로(320×568) — 대사 말풍선이 3줄로 넘치던 8곳(최대 61자)과, 장면이 좁아
+      s2r2 해결 뒤 '지우개 자국' 이름표가 '겹친 두 장' 버튼 위에 깔리던 것을 함께 고친다.
+      초상·여백·글자를 줄여 두 줄에 담고, HUD 오른쪽 버튼을 가로로 세워 HUD(117→82px)가
+      장면 자리를 내주게 한다. */
+@media (max-width: 340px) {
+  .dialogue { padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); gap: 8px; }
+  .portrait { width: 44px; min-width: 44px; height: 60px; }
+  .dlg-text { font-size: 11px; line-height: 1.45; letter-spacing: -.01em; }
+  .dlg-name > span:first-child { font-size: 12px; }
+  .dlg-role { font-size: 10px; }
+  .dlg-cue { font-size: 10px; }
+  .hud { padding: 8px 10px 6px; }
+  .hud-right { flex-direction: row; gap: 4px; }
+  .room-topic { display: none; }
+  .hotspot .tag { font-size: 10px; padding: 2px 6px; }
 }

@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Nanum+Gothic+Coding:wght@400;700&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
 <link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./css/style.css?v=28">
+<link rel="stylesheet" href="./css/style.css?v=29">
 <script>
   /* 진단용: 로드 중 오류를 읽을 수 있게 남긴다 (사용자 화면에는 영향 없음) */
   window.__errors = [];
@@ -217,13 +217,13 @@
   <!-- ══════════════════════════ 퍼즐 모달 ══════════════════════════ -->
   <div class="modal" id="puzzleModal" role="dialog" aria-modal="true" aria-labelledby="puzzleTitle">
     <div class="modal-card puzzle-card">
-      <button type="button" class="close-x" data-close aria-label="닫기">×</button>
       <div class="modal-head">
         <div class="modal-icon" id="puzzleIcon">▣</div>
         <div>
           <h3 id="puzzleTitle">자물쇠</h3>
           <div class="sub" id="puzzleSub">LOCK DEVICE</div>
         </div>
+        <button type="button" class="close-x" data-close aria-label="닫기">×</button>
       </div>
       <div class="puzzle-body" id="puzzleBody"></div>
     </div>
@@ -232,13 +232,13 @@
   <!-- ══════════════════════════ 단서 모달 ══════════════════════════ -->
   <div class="modal" id="hintModal" role="dialog" aria-modal="true" aria-labelledby="hintTitle">
     <div class="modal-card">
-      <button type="button" class="close-x" data-close aria-label="닫기">×</button>
       <div class="modal-head">
         <div class="modal-icon amber">💡</div>
         <div>
           <h3 id="hintTitle">단서</h3>
           <div class="sub">HINTS</div>
         </div>
+        <button type="button" class="close-x" data-close aria-label="닫기">×</button>
       </div>
       <p class="modal-lead" id="hintLead">필요할 때 하나씩 열어 보세요. 단서를 많이 쓸수록 마지막 등급이 낮아집니다.</p>
       <div class="hint-list" id="hintList"></div>
@@ -253,11 +253,11 @@
   <div class="modal" id="explainModal" role="dialog" aria-modal="true" aria-labelledby="explainTitle">
     <div class="modal-card">
       <div class="modal-head">
-        <div class="modal-icon teal">✓</div>
-        <div>
-          <h3 id="explainTitle">해설</h3>
-          <div class="sub">SOLUTION</div>
-        </div>
+      <div class="modal-icon teal">✓</div>
+      <div>
+        <h3 id="explainTitle">해설</h3>
+        <div class="sub">SOLUTION</div>
+      </div>
       </div>
       <div class="explain" id="explainBody"></div>
       <div class="modal-actions">
@@ -269,13 +269,13 @@
   <!-- ══════════════════════════ 설정 모달 ══════════════════════════ -->
   <div class="modal" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
     <div class="modal-card">
-      <button type="button" class="close-x" data-close aria-label="닫기">×</button>
       <div class="modal-head">
         <div class="modal-icon">⚙</div>
         <div>
           <h3 id="settingsTitle">설정</h3>
           <div class="sub">SETTINGS</div>
         </div>
+        <button type="button" class="close-x" data-close aria-label="닫기">×</button>
       </div>
 
       <div class="settings-block">
@@ -326,13 +326,13 @@
   <!-- ══════════════════════════ 처음부터 시작 확인 모달 ══════════════════════════ -->
   <div class="modal" id="restartModal" role="dialog" aria-modal="true" aria-labelledby="restartTitle">
     <div class="modal-card">
-      <button type="button" class="close-x" data-close aria-label="닫기">×</button>
       <div class="modal-head">
         <div class="modal-icon">▸</div>
         <div>
           <h3 id="restartTitle">처음부터 시작할까요?</h3>
           <div class="sub">START OVER</div>
         </div>
+        <button type="button" class="close-x" data-close aria-label="닫기">×</button>
       </div>
       <p class="modal-lead" id="restartLead"></p>
       <div class="modal-actions">
@@ -345,13 +345,13 @@
   <!-- ══════════════════════════ 2단계 암호 모달 ══════════════════════════ -->
   <div class="modal" id="passwordModal" role="dialog" aria-modal="true" aria-labelledby="passwordTitle">
     <div class="modal-card">
-      <button type="button" class="close-x" data-close aria-label="닫기">×</button>
       <div class="modal-head">
         <div class="modal-icon amber">✦</div>
         <div>
           <h3 id="passwordTitle">2단계 입장</h3>
           <div class="sub">STAGE 2 · ENTRY CODE</div>
         </div>
+        <button type="button" class="close-x" data-close aria-label="닫기">×</button>
       </div>
       <p class="modal-lead">일반 엔딩에서 받은 암호 한 줄을 입력하세요. 다른 기기에서도 그대로 쓸 수 있습니다.</p>
       <form id="passwordForm" autocomplete="off" novalidate>
@@ -388,6 +388,6 @@
 
 <script src="./js/data.js?v=14"></script>
 <script src="./js/audio.js?v=4"></script>
-<script src="./js/engine.js?v=36"></script>
+<script src="./js/engine.js?v=37"></script>
 </body>
 </html>

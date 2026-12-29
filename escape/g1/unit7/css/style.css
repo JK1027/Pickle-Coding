@@ -397,6 +397,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   content: ""; position: absolute; inset: -7px; border-radius: 50%;
   border: 1px solid rgba(224,168,106,.3);
   animation: pulse 3.2s ease-out infinite;
+  pointer-events: none; /* 장식용 펄스 링이 탭·클릭 판정을 넓혀 이웃 버튼·라벨을 가로채지 않게 */
 }
 @keyframes pulse {
   0% { transform: scale(.8); opacity: .9; }
@@ -405,7 +406,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 }
 .hotspot .ico { font-size: 15px; color: #f4ecdd; text-shadow: 0 1px 4px #000; }
 .hotspot .tag {
-  position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%);
+  position: absolute; left: 50%; top: calc(100% + 8px);
+  transform: translateX(calc(-50% + var(--tag-dx, 0px))) translateY(var(--tag-dy, 0px));
   max-width: min(200px, 56vw); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font-size: 11px; color: #f2eadb;
   background: rgba(3,6,9,.9); border: 1px solid var(--line);
@@ -414,12 +416,12 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 }
 .hotspot:hover { transform: translate(-50%, -50%) scale(1.12); background: rgba(224,168,106,.18); border-color: rgba(224,168,106,.75); box-shadow: 0 0 26px rgba(224,168,106,.28); }
 .hotspot.tag-up .tag { top: auto; bottom: calc(100% + 8px); }
-.hotspot.tag-right .tag { left: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
-.hotspot.tag-left .tag { left: auto; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
-.hotspot:hover .tag, .hotspot:focus-visible .tag, .hotspots.reveal .hotspot .tag { opacity: 1; transform: translateX(-50%) translateY(2px); }
-.hotspot.tag-up:hover .tag, .hotspot.tag-up:focus-visible .tag, .hotspots.reveal .hotspot.tag-up .tag { transform: translateX(-50%) translateY(-2px); }
-.hotspot.tag-right:hover .tag, .hotspot.tag-right:focus-visible .tag, .hotspots.reveal .hotspot.tag-right .tag { transform: translateY(-50%) translateX(2px); }
-.hotspot.tag-left:hover .tag, .hotspot.tag-left:focus-visible .tag, .hotspots.reveal .hotspot.tag-left .tag { transform: translateY(-50%) translateX(-2px); }
+.hotspot.tag-right .tag { left: calc(100% + 8px); top: 50%; transform: translateX(var(--tag-dx, 0px)) translateY(calc(-50% + var(--tag-dy, 0px))); }
+.hotspot.tag-left .tag { left: auto; right: calc(100% + 8px); top: 50%; transform: translateX(var(--tag-dx, 0px)) translateY(calc(-50% + var(--tag-dy, 0px))); }
+.hotspot:hover .tag, .hotspot:focus-visible .tag, .hotspots.reveal .hotspot .tag { opacity: 1; transform: translateX(calc(-50% + var(--tag-dx, 0px))) translateY(calc(var(--tag-dy, 0px) + 2px)); }
+.hotspot.tag-up:hover .tag, .hotspot.tag-up:focus-visible .tag, .hotspots.reveal .hotspot.tag-up .tag { transform: translateX(calc(-50% + var(--tag-dx, 0px))) translateY(calc(var(--tag-dy, 0px) - 2px)); }
+.hotspot.tag-right:hover .tag, .hotspot.tag-right:focus-visible .tag, .hotspots.reveal .hotspot.tag-right .tag { transform: translateX(calc(var(--tag-dx, 0px) + 2px)) translateY(calc(-50% + var(--tag-dy, 0px))); }
+.hotspot.tag-left:hover .tag, .hotspot.tag-left:focus-visible .tag, .hotspots.reveal .hotspot.tag-left .tag { transform: translateX(calc(var(--tag-dx, 0px) - 2px)) translateY(calc(-50% + var(--tag-dy, 0px))); }
 .hotspots.reveal .hotspot .tag { background: rgba(3,6,9,.72); }
 .hotspot:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; }
 .hotspot.done { border-color: rgba(255,255,255,.14); background: rgba(6,10,13,.18); }
@@ -433,7 +435,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 }
 /* 터치 기기에는 hover가 없다 — 라벨이 사라지면 무슨 물건인지 알 수 없어 상시 표시한다 */
 @media (hover: none) {
-  .hotspot .tag { opacity: 1; background: rgba(3,6,9,.7); }
+  /* 손가락 기기에서는 이름표를 누르면 그 물건이 열리게 탭 판정을 켠다(상시 표시 + 탭) */
+  .hotspot .tag { opacity: 1; background: rgba(3,6,9,.7); pointer-events: auto; }
   .hotspot.done .tag { opacity: .55; }
 }
 
@@ -491,7 +494,10 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   z-index: 18; width: 46px; height: 76px;
   border: 1px solid var(--line); background: rgba(4,8,11,.55);
   color: #e2d8c7; font-size: 25px; line-height: 1;
-  cursor: pointer; backdrop-filter: blur(6px); transition: all .22s;
+  cursor: pointer; backdrop-filter: blur(6px);
+  /* 위치·높이가 바뀌는 요소다(장면 프레임 모드) — 크기·좌표를 transition:all로 늘이지 않는다.
+     전환 중간 좌표를 layoutHotspots가 장애물로 재면 이름표가 화살표와 겹친다 */
+  transition: background .22s, color .22s, border-color .22s, box-shadow .22s;
 }
 .nav-arrow.left { left: 0; border-radius: 0 12px 12px 0; border-left: 0; }
 .nav-arrow.right { right: 0; border-radius: 12px 0 0 12px; border-right: 0; }
@@ -519,7 +525,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   color: #ffe0c2; border-radius: 999px; padding: 11px 20px;
   font-size: 13px; cursor: pointer; backdrop-filter: blur(8px);
   box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 0 1px rgba(255,220,180,.05) inset;
-  transition: all .2s;
+  /* 위치·변형이 장면 프레임 모드에서 바뀐다 — 좌표를 transition:all로 늘이지 않는다 */
+  transition: background .2s, color .2s, border-color .2s, box-shadow .2s;
 }
 .puzzle-fab:hover { background: linear-gradient(180deg, rgba(54,39,20,.95), rgba(18,14,9,.96)); transform: translateX(-50%) translateY(-2px); }
 .puzzle-fab .ico { color: var(--amber); }
@@ -1382,7 +1389,9 @@ body:has(.modal.open) .toasts { z-index: 76; top: 8px; }
 
 /* 손에 든 도구를 쓸 수 있는 핫스팟 */
 .hotspot.usable { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(224,168,106,.22), 0 0 30px rgba(224,168,106,.45); animation: usablePulse 1.8s ease-in-out infinite; }
-.hotspot.usable .tag { opacity: 1; transform: translateX(-50%) translateY(2px); background: rgba(52,36,16,.92); border-color: rgba(224,168,106,.6); color: #ffdfbd; }
+.hotspot.usable .tag { opacity: 1; transform: translateX(calc(-50% + var(--tag-dx, 0px))) translateY(calc(var(--tag-dy, 0px) + 2px)); background: rgba(52,36,16,.92); border-color: rgba(224,168,106,.6); color: #ffdfbd; }
+.hotspot.usable.tag-up .tag { transform: translateX(calc(-50% + var(--tag-dx, 0px))) translateY(calc(var(--tag-dy, 0px) - 2px)); }
+.hotspot.usable.tag-right .tag, .hotspot.usable.tag-left .tag { transform: translateX(var(--tag-dx, 0px)) translateY(calc(-50% + var(--tag-dy, 0px))); }
 @keyframes usablePulse { 0%,100% { box-shadow: 0 0 0 2px rgba(224,168,106,.18), 0 0 18px rgba(224,168,106,.32); } 50% { box-shadow: 0 0 0 6px rgba(224,168,106,.14), 0 0 34px rgba(224,168,106,.6); } }
 .hotspot.locked .ico { opacity: .5; }
 
@@ -2462,4 +2471,36 @@ img, video, svg { max-width: 100%; }
   .puzzle-fab { padding: 8px 14px; font-size: 12px; }
   /* 토스트는 HUD 아래 장치 버튼(44px) 밑에 — 버튼을 가리지 않게 */
   .toasts { top: calc(var(--hud-h, 54px) + 58px); }
+}
+
+/* ══════════════════════════ 자정 실플레이 7회차 보강 (2026-12-30) ══════════════════════════ */
+
+/* 1) 대사 중 입력 잠금 — 대사가 떠 있는 동안 장면의 핫스팟·이름표·구역 화살표·장치 버튼·단서/설정 버튼·
+      소지품·대화 다시 보기에 포인터가 닿지 않게 한다(키보드·보조기기 경로는 엔진 dialogueOpen() 가드). */
+.stage.dlg-locked .hotspot,
+.stage.dlg-locked .hotspot .tag,
+.stage.dlg-locked .nav-arrow,
+.stage.dlg-locked .puzzle-fab,
+.stage.dlg-locked .guide-fab,
+.stage.dlg-locked .hud-right,
+.stage.dlg-locked .inventory { pointer-events: none; }
+
+/* 2) 모달 머리말·닫기 고정 — 낮은 화면에서 단서·설정·퍼즐·대화 기록 시트를 스크롤하면 제목과
+      닫기(×)가 카드 위로 밀려 사라졌다(320×568·360×640·390×844·568×320·640×360·740×360·844×390·
+      1024×600·800×600·1280×720). 머리말을 카드 위에 sticky로 고정하고 닫기(×)를 머리말 안으로
+      옮겨 함께 고정한다. */
+.modal-head {
+  position: sticky; top: -24px; z-index: 4;
+  margin: -24px -24px 16px;
+  padding: 22px 60px 12px 24px;
+  background: linear-gradient(180deg, #0c1419 86%, rgba(12,20,25,.96) 94%, rgba(12,20,25,0));
+}
+.modal-head .close-x { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); z-index: 2; }
+.puzzle-card > .modal-head { flex: 0 0 auto; }
+@media (max-width: 720px) {
+  .modal-head { top: -20px; margin: -20px -16px 14px; padding: 14px 56px 10px 16px; }
+  .modal-head .close-x { right: 6px; }
+}
+@media (max-width: 720px) and (max-height: 560px) {
+  .modal-head { margin-bottom: 6px; padding-top: 10px; padding-bottom: 8px; }
 }

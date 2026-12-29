@@ -1018,108 +1018,92 @@
       placed.push({ btn, nx, ny, w, h, tagW, tagH });
     });
 
-    /* 2단계 — 라벨. 원들이 다 자리 잡은 뒤에 놓아, 라벨이 다른 핫스팟을 덮지 않게 한다. */
-    placed.forEach(({ btn, nx, ny, w, h, tagW, tagH }) => {
-      /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 라벨·다른 원에 가리지 않는 자리 */
-      if (tagW && tagH) {
-        const marks = ["tag-up", "tag-right", "tag-left"];
-        const inView = (r) => r.x >= 0 && r.x + r.w <= W && r.y >= 0 && r.y + r.h <= H;
-        const area = (r) => {
-          let sum = 0;
-          for (let i = 0; i < tagObs.length; i++) {
-            const o = tagObs[i];
-            const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
-            const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
-            if (ox > 0 && oy > 0) sum += ox * oy;
-          }
-          return sum;
-        };
-        /* 기본 4방향(아래·위·오른쪽·왼쪽)이 막히면 같은 방향에서 16px 옆으로 비켜 본다.
-           비킨 자리는 CSS 클래스 대신 라벨의 margin으로 옮긴다(호버 연출은 transform이라 따로 논다). */
-        const SH = 16;
-        const cands = [
-          { cls: "", dx: 0, dy: 0, r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
-          { cls: "tag-up", dx: 0, dy: 0, r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
-          { cls: "tag-right", dx: 0, dy: 0, r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
-          { cls: "tag-left", dx: 0, dy: 0, r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } },
-          { cls: "", dx: -SH, dy: 0, r: { x: nx - tagW / 2 - SH, y: ny + h / 2 + 8, w: tagW, h: tagH } },
-          { cls: "", dx: SH, dy: 0, r: { x: nx - tagW / 2 + SH, y: ny + h / 2 + 8, w: tagW, h: tagH } },
-          { cls: "tag-up", dx: -SH, dy: 0, r: { x: nx - tagW / 2 - SH, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
-          { cls: "tag-up", dx: SH, dy: 0, r: { x: nx - tagW / 2 + SH, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
-          { cls: "tag-right", dx: 0, dy: -SH, r: { x: nx + w / 2 + 8, y: ny - tagH / 2 - SH, w: tagW, h: tagH } },
-          { cls: "tag-right", dx: 0, dy: SH, r: { x: nx + w / 2 + 8, y: ny - tagH / 2 + SH, w: tagW, h: tagH } },
-          { cls: "tag-left", dx: 0, dy: -SH, r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2 - SH, w: tagW, h: tagH } },
-          { cls: "tag-left", dx: 0, dy: SH, r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2 + SH, w: tagW, h: tagH } }
-        ].map((c) => ({ cls: c.cls, dx: c.dx, dy: c.dy, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
-        let pick = null;
-        for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
-        if (pick === null) {
-          let bestA = Infinity;
-          cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
-        }
-        marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
-        const tagEl = btn.querySelector(".tag");
-        /* 2차 보정 — 1차 후보(네 방향 + 16px 비킴)로도 겹침이 남으면(소지품·장치 버튼·다른
-           이름표가 둘러싼 자리) 이름표를 상하좌우 ±40px 안에서 옮겨 겹침 0인 자리를 찾는다. */
-        let offX = pick.dx, offY = pick.dy;
-        let bestR = pick.r;
-        const curA = area(bestR);
-        if (curA > 0) {
-          let zero = null, part = null, partA = curA;
-          for (let dist = 4; dist <= 40; dist += 4) {
-            for (let dx = -dist; dx <= dist; dx += 4) {
-              const ay = dist - Math.abs(dx);
-              const ys = ay === 0 ? [0] : [ay, -ay];
-              for (const dy of ys) {
-                const r = { x: pick.r.x + dx, y: pick.r.y + dy, w: pick.r.w, h: pick.r.h };
-                if (!inView(r)) continue;
-                const a = area(r);
-                if (a === 0) { if (!zero) zero = { dx, dy }; }
-                else if (a < partA) { partA = a; part = { dx, dy }; }
-              }
-            }
-            if (zero) break; /* 가장 가까운 거리에서 찾았으면 더 멀리 보지 않는다 */
-          }
-          const mv = zero || part;
-          if (mv) {
-            bestR = { x: pick.r.x + mv.dx, y: pick.r.y + mv.dy, w: pick.r.w, h: pick.r.h };
-            offX = pick.dx + mv.dx; offY = pick.dy + mv.dy;
-          }
-          /* 그래도 겹치면(방 안이 좁아 이름표 다섯이 다 들어가지 못하는 자리) —
-             화면 안을 훑어 겹침 0인 자리 중 버튼에 가장 가까운 곳을 고른다. */
-          if (area(bestR) > 0) {
-            let fb = null;
-            for (let ty = 4; ty <= H - tagH - 4; ty += 4) {
-              for (let tx = 4; tx <= W - tagW - 4; tx += 4) {
-                const r = { x: tx, y: ty, w: tagW, h: tagH };
-                if (area(r) !== 0) continue;
-                const d = Math.abs(tx + tagW / 2 - nx) + Math.abs(ty + tagH / 2 - ny);
-                if (!fb || d < fb.d) fb = { x: tx, y: ty, d };
-              }
-            }
-            if (fb) {
-              bestR = { x: fb.x, y: fb.y, w: tagW, h: tagH };
-              offX = pick.dx + (fb.x - pick.r.x); offY = pick.dy + (fb.y - pick.r.y);
-            }
-          }
-        }
-        if (tagEl) {
-          /* 화면 기준 이동(offX·offY)을 이름표가 붙은 방향 클래스의 기준 모서리 여백으로 옮긴다 */
-          tagEl.style.marginLeft = ""; tagEl.style.marginTop = "";
-          tagEl.style.marginRight = ""; tagEl.style.marginBottom = "";
-          if (offX) {
-            if (pick.cls === "tag-left") tagEl.style.marginRight = (-offX) + "px";
-            else tagEl.style.marginLeft = offX + "px";
-          }
-          if (offY) {
-            if (pick.cls === "tag-up") tagEl.style.marginBottom = (-offY) + "px";
-            else tagEl.style.marginTop = offY + "px";
-          }
-        }
-        tagObs.push({ x: bestR.x - 2, y: bestR.y - 2, w: bestR.w + 4, h: bestR.h + 4 });
-      } else {
+    /* 2단계 — 라벨. 원들이 다 자리 잡은 뒤에 놓아, 라벨이 다른 핫스팟을 덮지 않게 한다.
+       기준 자리(아래·위·오른쪽·왼쪽)가 UI·다른 핫스팟·먼저 놓인 라벨과 겹치면 네 자리 각각을
+       가로·세로·대각으로 ±120px 밀어(--tag-dx/--tag-dy) 겹침 0인 자리를 찾는다.
+       라벨이 다른 물건 위에 얹히면 그 라벨을 누를 때 엉뚱한 물건이 열린다. */
+    /* tagObs는 이미 UI ±2px·핫스팟 원 ±8px로 부풀려 있다 — 여기서는 1px만 더 둔다 */
+    const PAD = 1;
+    const padR = (r) => ({ x: r.x - PAD, y: r.y - PAD, w: r.w + PAD * 2, h: r.h + PAD * 2 });
+    const baseObs = tagObs.map(padR);
+    const placedRects = placed.map((p) => ({ x: p.nx - p.w / 2, y: p.ny - p.h / 2, w: p.w, h: p.h }));
+    const SHIFTS = [];
+    for (let s = 3; s <= 120; s += 3) { SHIFTS.push(s); SHIFTS.push(-s); }
+    const inView = (r) => r.x >= 1 && r.x + r.w <= W - 1 && r.y >= 1 && r.y + r.h <= H - 1;
+    placed.forEach(({ btn, nx, ny, w, h, tagW, tagH }, idx) => {
+      if (!tagW || !tagH) {
         btn.classList.remove("tag-up", "tag-right", "tag-left");
+        btn.style.removeProperty("--tag-dx"); btn.style.removeProperty("--tag-dy");
+        return;
       }
+      const avoid = baseObs.concat(placedRects.filter((_, j) => j !== idx).map(padR));
+      const area = (r) => {
+        let sum = 0;
+        for (let i = 0; i < avoid.length; i++) {
+          const o = avoid[i];
+          const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+          const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+          if (ox > 0 && oy > 0) sum += ox * oy;
+        }
+        return sum;
+      };
+      /* 기준 자리 — CSS 배치(버튼 테두리·간격 8px·보일 때 ±2px 이동)를 그대로 계산한다 */
+      const raw = [
+        { cls: "", base: { x: nx - tagW / 2, y: ny + h / 2 + 7 }, sx: 0, sy: 2, axis: "x" },
+        { cls: "tag-up", base: { x: nx - tagW / 2, y: ny - h / 2 - 7 - tagH }, sx: 0, sy: -2, axis: "x" },
+        { cls: "tag-right", base: { x: nx + w / 2 + 7, y: ny - tagH / 2 - 0.5 }, sx: 2, sy: 0, axis: "y" },
+        { cls: "tag-left", base: { x: nx - w / 2 - 7 - tagW, y: ny - tagH / 2 - 0.5 }, sx: -2, sy: 0, axis: "y" }
+      ];
+      const clampX = (x) => Math.max(1, Math.min(W - 1 - tagW, x));
+      const clampY = (y) => Math.max(1, Math.min(H - 1 - tagH, y));
+      const cands = raw.map((c) => ({
+        cls: c.cls, base: c.base, sx: c.sx, sy: c.sy,
+        x: c.axis === "x" ? clampX(c.base.x) : c.base.x,
+        y: c.axis === "y" ? clampY(c.base.y) : c.base.y
+      }));
+      let pick = null;
+      const consider = (c, dx, dy, force) => {
+        const r = { x: c.x + dx + c.sx, y: c.y + dy + c.sy, w: tagW, h: tagH };
+        const inside = inView(r);
+        if (!inside && !force) return;
+        const a = inside ? area(r) : 1e9;
+        const d = Math.abs(dx) + Math.abs(dy);
+        if (!pick || a < pick.a - 0.5 || (Math.abs(a - pick.a) <= 0.5 && d < pick.d)) pick = { cls: c.cls, base: c.base, x: c.x, y: c.y, dx, dy, r, a, d };
+      };
+      cands.forEach((c) => consider(c, 0, 0, true));
+      if (pick.a > 0) {
+        cands.forEach((c) => SHIFTS.forEach((s) => { consider(c, s, 0, false); consider(c, 0, s, false); }));
+        if (pick.a > 0) {
+          cands.forEach((c) => SHIFTS.forEach((sx) => SHIFTS.forEach((sy) => {
+            if (Math.abs(sx) === Math.abs(sy)) consider(c, sx, sy, false);
+          })));
+        }
+      }
+      /* 그래도 겹치면(방 안이 좁아 이름표 다섯이 다 들어가지 못하는 자리) —
+         화면 안을 4px 간격으로 훑어 겹침 0인 자리 중 버튼에 가장 가까운 곳을 고른다. */
+      if (pick.a > 0) {
+        let fb = null;
+        for (let ty = 2; ty <= H - tagH - 2; ty += 4) {
+          for (let tx = 2; tx <= W - tagW - 2; tx += 4) {
+            const r = { x: tx, y: ty, w: tagW, h: tagH };
+            if (area(r) !== 0) continue;
+            const d = Math.abs(tx + tagW / 2 - nx) + Math.abs(ty + tagH / 2 - ny);
+            if (!fb || d < fb.d) fb = { x: tx, y: ty, d };
+          }
+        }
+        if (fb) {
+          const c = cands[0];
+          pick = { cls: "", base: c.base, x: c.base.x, y: c.base.y, dx: fb.x - c.base.x, dy: fb.y - c.base.y,
+                   r: { x: fb.x, y: fb.y, w: tagW, h: tagH }, a: 0, d: fb.d };
+        }
+      }
+      ["tag-up", "tag-right", "tag-left"].forEach((m) => btn.classList.toggle(m, pick.cls === m));
+      const tdx = Math.round(pick.x + pick.dx - pick.base.x);
+      const tdy = Math.round(pick.y + pick.dy - pick.base.y);
+      if (tdx) btn.style.setProperty("--tag-dx", tdx + "px"); else btn.style.removeProperty("--tag-dx");
+      if (tdy) btn.style.setProperty("--tag-dy", tdy + "px"); else btn.style.removeProperty("--tag-dy");
+      /* 놓은 라벨도 다음 라벨의 장애물로 남긴다 — 좁은 화면에서 글자가 겹치지 않게 */
+      baseObs.push(padR(pick.r));
     });
   }
   function progressFound(id) { return !!prog().found[id]; }
@@ -1406,6 +1390,11 @@
     const ch = GAME.characters[line.who];
     return line.tag || (ch ? ch.role : "");
   }
+  /* 대사창이 떠 있는가 — 잠금(.dlg-locked)·입력 가드의 기준 */
+  function dialogueOpen() {
+    const box = $("dialogue");
+    return !!box && !box.classList.contains("hidden");
+  }
   function dialogueActive() {
     const box = $("dialogue");
     return dialogueState.finishing
@@ -1464,11 +1453,15 @@
   function showDialogueBox() {
     ensureDialogueControls();
     $("dialogue").classList.remove("hidden");
+    const stg = $("stage");
+    if (stg) stg.classList.add("dlg-locked"); /* 대사 중 — 핫스팟·버튼·화살표에 포인터가 닿지 않게 */
     $("guideFab").classList.remove("on");
     relayout();
   }
   function hideDialogue() {
     $("dialogue").classList.add("hidden");
+    const stg = $("stage");
+    if (stg) stg.classList.remove("dlg-locked");
     $("dlgCue").classList.remove("on");
     const st = $("standing");
     if (st) st.classList.remove("on");
@@ -1583,9 +1576,9 @@
     m.setAttribute("aria-modal", "true");
     m.setAttribute("aria-labelledby", "dialogueLogTitle");
     m.innerHTML = '<div class="modal-card">'
-      + '<button type="button" class="close-x" data-close aria-label="닫기">×</button>'
       + '<div class="modal-head"><div class="modal-icon">☰</div><div>'
-      + '<h3 id="dialogueLogTitle">지난 대사</h3><div class="sub">DIALOGUE LOG</div></div></div>'
+      + '<h3 id="dialogueLogTitle">지난 대사</h3><div class="sub">DIALOGUE LOG</div></div>'
+      + '<button type="button" class="close-x" data-close aria-label="닫기">×</button></div>'
       + '<div id="dialogueLogList" style="max-height:55vh;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px"></div>'
       + '<div class="modal-actions"><button type="button" class="btn-primary" data-close>닫기</button></div>'
       + '</div>';
@@ -3043,11 +3036,22 @@
       const btn = e.target && e.target.closest ? e.target.closest(".hotspot") : null;
       if (!btn) return;
       const near = hotspotNearest($("hotspots"), e.clientX, e.clientY);
-      if (!near || near === btn) return;
+      const onTag = !!(e.target.closest && e.target.closest(".tag"));
+      let pick = near;
+      if (onTag) {
+        /* 터치 화면에서는 라벨 자체를 눌러 그 물건을 열 수 있다. 라벨을 눌렀어도
+           그 자리가 다른 핫스팟의 원 안이면 그 원이 우선이다(원 한가운데를 라벨이 가로채지 않게) */
+        pick = btn;
+        if (near && near !== btn) {
+          const r = near.getBoundingClientRect();
+          if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) pick = near;
+        }
+      }
+      if (!pick || pick === btn) return;
       e.preventDefault(); e.stopPropagation();
       const room = currentRoom();
-      const h = room && room.hotspots.find((x) => x.id === near.dataset.id);
-      if (h) onHotspot(room, h, near);
+      const h = room && room.hotspots.find((x) => x.id === pick.dataset.id);
+      if (h) onHotspot(room, h, pick);
     }, true);
 
     /* 틀린 문구가 상태 변경 뒤에 남지 않게 — 퍼즐을 조작하면 피드백을 지운다 */
@@ -3076,7 +3080,7 @@
         advanceDialogue();
       }
     });
-    $("guideFab").addEventListener("click", openDialogueLog);
+    $("guideFab").addEventListener("click", () => { if (dialogueOpen()) return; openDialogueLog(); });
 
     $("copyCode").addEventListener("click", copyPassword);
     $("passwordSubmit").addEventListener("click", submitPassword);
@@ -3223,6 +3227,13 @@
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+    /* 웹폰트가 늦게 바뀌면 라벨 폭이 달라져 방금 고른 자리가 어긋날 수 있다 —
+       폰트 준비가 끝나면 한 번 더 배치해 라벨이 서로·UI에 겹치지 않게 한다 */
+    if (document.fonts) {
+      const redo = () => { if ($("screen-game").classList.contains("active")) relayout(); };
+      if (document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(redo);
+      if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", redo);
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

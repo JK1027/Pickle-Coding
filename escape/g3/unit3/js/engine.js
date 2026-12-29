@@ -965,6 +965,31 @@
         let bestA = Infinity;
         cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
       }
+      if (!pick) pick = cands[0];
+      /* 16자리 모두 막히면 그 자리들을 ±36px 밀어 본다 — 568×320처럼 좁은 가로에서
+         라벨끼리(32~147px²)·버튼에(220px²) 걸치던 자리를 0에 가깝게 줄인다. */
+      if (pick.a > 0) {
+        let best = { lx: pick.lx, ly: pick.ly, r: pick.r, a: pick.a, d: 0 };
+        const shifts = [3, -3, 6, -6, 9, -9, 12, -12, 15, -15, 18, -18, 21, -21, 24, -24, 27, -27, 30, -30, 33, -33, 36, -36];
+        const consider = (lx, ly) => {
+          const r = { x: bx + lx, y: by + ly, w: tagW, h: tagH };
+          if (!inView(r)) return;
+          const a = area(r);
+          const d = Math.abs(lx - pick.lx) + Math.abs(ly - pick.ly);
+          if (a < best.a - 0.5 || (Math.abs(a - best.a) <= 0.5 && d < best.d)) best = { lx, ly, r, a, d };
+        };
+        cands.forEach((c) => {
+          if (!isFinite(c.a)) return;
+          consider(c.lx, c.ly);
+          shifts.forEach((sh) => {
+            consider(c.lx + sh, c.ly);
+            consider(c.lx, c.ly + sh);
+            consider(c.lx + sh, c.ly + sh);
+            consider(c.lx + sh, c.ly - sh);
+          });
+        });
+        pick = best;
+      }
       tag.style.left = pick.lx + "px";
       tag.style.top = pick.ly + "px";
       tag.style.transform = "none";
@@ -1001,10 +1026,15 @@
   }
   function progressFound(id) { return !!prog().found[id]; }
 
+  /* 대사가 떠 있는 동안에는 장면의 핫스팟·장치 버튼·구역 화살표·힌트/설정 버튼·대화 다시 보기를 받지 않는다 —
+     대사가 겹쳐 교체되거나 해설로 이어지는 onDone이 사라지지 않게.
+     포인터는 CSS(.stage.dlg-locked)가 막고, 키보드·보조기기·프로그램 클릭 경로는 이 가드가 막는다. */
+  function dialogueOpen() { return !$("dialogue").classList.contains("hidden"); }
+
   function onHotspot(room, h, btn) {
     if (tr.busy) return;   /* 방 전환 중에는 물건을 열지 않는다 */
-    /* 대사가 떠 있는 동안에는 새 물건을 열지 않고 대사만 넘긴다 — 해설로 이어질 대사가 끊기지 않게 */
-    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
+    /* 대사 중 입력 잠금 — 탭은 대사창에서 넘긴다 */
+    if (dialogueOpen()) return;
     /* Enter/Space 가 포커스된 버튼을 다시 눌러 같은 대사가 처음부터 재생되는 것을 막는다 */
     if (btn && typeof btn.blur === "function") btn.blur();
     Sound.sfx.click();
@@ -1080,8 +1110,8 @@
 
   function goRoom(delta) {
     if (tr.busy) return;   /* 방 전환 중에는 화살표·키로 방을 넘기지 않는다 */
-    /* 대사가 떠 있는 동안에는 화살표로 방을 넘기지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다 */
-    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
+    /* 대사가 떠 있는 동안에는 화살표로 방을 넘기지도, 대사를 넘기지도 않는다 */
+    if (dialogueOpen()) return;
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1155,10 +1185,14 @@
   }
   function showDialogueBox() {
     $("dialogue").classList.remove("hidden");
+    const stg = $("stage");
+    if (stg) stg.classList.add("dlg-locked"); /* 대사 중 — 핫스팟·버튼·화살표에 포인터가 닿지 않게 */
     $("guideFab").classList.remove("on");
   }
   function hideDialogue() {
     $("dialogue").classList.add("hidden");
+    const stg = $("stage");
+    if (stg) stg.classList.remove("dlg-locked");
     $("dlgCue").classList.remove("on");
     const st = $("standing");
     if (st && st.classList.contains("on")) { st.classList.remove("on"); relayout(); }
@@ -1349,8 +1383,8 @@
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
     if (tr.busy) return;   /* 방 전환 중에는 장치를 열지 않는다 */
-    /* 대사가 떠 있으면 장치를 열지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다 */
-    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
+    /* 대사가 떠 있으면 장치를 열지 않는다 */
+    if (dialogueOpen()) return;
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
@@ -2792,7 +2826,9 @@
         bookshelf: ".shelf-book, .shelf-slot",
         dial: ".dg-pad .dg-key",
       }[step.type] || "";
-      const el = (sel && stepWrap.querySelector(sel)) || stepWrap.querySelector("button:not([disabled]), input");
+      /* 서가: 새 단계에서는 고른 책이 없으니 빈 칸이 아니라 책부터 잡아 Enter로 고르면 빈 칸으로 넘어가게 */
+      const first = step.type === "bookshelf" ? stepWrap.querySelector(".shelf-book") : null;
+      const el = first || (sel && stepWrap.querySelector(sel)) || stepWrap.querySelector("button:not([disabled]), input");
       if (!el || el.disabled) return;
       try { el.focus({ preventScroll: true }); } catch (e) {}
     }
@@ -4322,8 +4358,8 @@
   const HINT_STEPS = ["접근", "식", "단서"];
   function openHints() {
     if (tr.busy) return;
-    /* 대사 중에는 단서 시트를 대사 위에 띄우지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다 */
-    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
+    /* 대사 중에는 단서 시트를 대사 위에 띄우지 않는다 */
+    if (dialogueOpen()) return;
     const room = currentRoom();
     if (!room.hints || !room.hints.length) { toast("이 방에는 힌트가 없어. 주변을 살펴봐."); return; }
     const used = prog().hints[room.id] || 0;
@@ -4643,7 +4679,7 @@
       });
     });
 
-    $("menuBtn").addEventListener("click", () => { syncTitleControls(); openModal("settingsModal"); });
+    $("menuBtn").addEventListener("click", () => { if (dialogueOpen()) return; syncTitleControls(); openModal("settingsModal"); });
     $("setBgm").addEventListener("click", () => {
       state.bgm = !state.bgm; Sound.setBgm(state.bgm); syncTitleControls(); save();
     });
@@ -4786,7 +4822,7 @@
         advanceDialogue();
       }
     });
-    $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
+    $("guideFab").addEventListener("click", () => { if (dialogueOpen()) return; if (dialogueState.last.length) say(dialogueState.last); });
 
     $("copyCode").addEventListener("click", copyPassword);
     $("passwordSubmit").addEventListener("click", submitPassword);

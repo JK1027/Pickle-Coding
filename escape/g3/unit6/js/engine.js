@@ -1108,10 +1108,15 @@
   }
   function progressFound(id) { return !!prog().found[id]; }
 
+  /* 대사가 떠 있는 동안에는 장면의 핫스팟·장치 버튼·구역 화살표·힌트/설정 버튼·대화 다시 보기를 받지 않는다 —
+     대사가 겹쳐 교체되거나 해설로 이어지는 onDone이 사라지지 않게.
+     포인터는 CSS(.stage.dlg-locked)가 막고, 키보드·보조기기·프로그램 클릭 경로는 이 가드가 막는다. */
+  function dialogueOpen() { return !$("dialogue").classList.contains("hidden"); }
+
   function onHotspot(room, h, btn) {
     if (tr.busy) return;   /* 전환 중에는 바뀌기 전 방의 물건을 열지 않는다 (키보드 활성화 포함) */
-    /* 대사가 떠 있으면 다른 물건을 새로 열지 않고 그 대사를 넘긴다 — 입장·단서·풀이 대사가 바뀌어 버리던 것 */
-    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
+    /* 대사 중 입력 잠금 — 탭은 대사창에서 넘긴다 */
+    if (dialogueOpen()) return;
     /* Enter/Space 가 포커스된 버튼을 다시 눌러 같은 대사가 처음부터 재생되는 것을 막는다 */
     if (btn && typeof btn.blur === "function") btn.blur();
     Sound.sfx.click();
@@ -1187,9 +1192,8 @@
 
   function goRoom(delta) {
     if (tr.busy) return;   /* 전환 중에는 방을 넘기지 않는다 — 전환이 끊기고 이전 방으로 되돌아가던 것 */
-    /* 대사가 떠 있는 동안에는 방을 넘기지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다.
-       (방 입장 대사가 끊기거나, 풀이 대사 중 다음 방으로 넘어가 해설을 잃던 것) */
-    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
+    /* 대사가 떠 있는 동안에는 방을 넘기지도, 대사를 넘기지도 않는다 */
+    if (dialogueOpen()) return;
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1263,10 +1267,14 @@
   }
   function showDialogueBox() {
     $("dialogue").classList.remove("hidden");
+    const stg = $("stage");
+    if (stg) stg.classList.add("dlg-locked"); /* 대사 중 — 핫스팟·버튼·화살표에 포인터가 닿지 않게 */
     $("guideFab").classList.remove("on");
   }
   function hideDialogue() {
     $("dialogue").classList.add("hidden");
+    const stg = $("stage");
+    if (stg) stg.classList.remove("dlg-locked");
     $("dlgCue").classList.remove("on");
     const st = $("standing");
     if (st && st.classList.contains("on")) { st.classList.remove("on"); relayout(); }
@@ -1423,9 +1431,8 @@
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
     if (tr.busy) return;   /* 전환 중에는 장치를 열지 않는다 */
-    /* 방 입장·단서·풀이 대사가 떠 있으면 장치를 열지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다.
-       (대사 중에 누르면 입장 대사가 '아직 살펴보지 않은 곳' 안내로 바뀌던 것) */
-    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
+    /* 방 입장·단서·풀이 대사가 떠 있으면 장치를 열지 않는다 */
+    if (dialogueOpen()) return;
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
     if (roomSolved(room)) { showExplanation(room); return; }
@@ -5220,8 +5227,8 @@
   /* ───────────────────────── 단서 ───────────────────────── */
   function openHints() {
     if (tr.busy) return;
-    /* 대사 중에는 힌트 시트를 대사 위에 띄우지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다 */
-    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
+    /* 대사 중에는 힌트 시트를 대사 위에 띄우지 않는다 */
+    if (dialogueOpen()) return;
     const room = currentRoom();
     if (!room.hints || !room.hints.length) { toast("이 방에는 힌트가 없어. 주변을 살펴봐."); return; }
     const used = prog().hints[room.id] || 0;
@@ -5551,7 +5558,7 @@
       });
     });
 
-    $("menuBtn").addEventListener("click", () => { syncTitleControls(); openModal("settingsModal"); });
+    $("menuBtn").addEventListener("click", () => { if (dialogueOpen()) return; syncTitleControls(); openModal("settingsModal"); });
     $("setBgm").addEventListener("click", () => {
       state.bgm = !state.bgm; Sound.setBgm(state.bgm); syncTitleControls(); save();
     });
@@ -5694,7 +5701,7 @@
         advanceDialogue();
       }
     });
-    $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
+    $("guideFab").addEventListener("click", () => { if (dialogueOpen()) return; if (dialogueState.last.length) say(dialogueState.last); });
 
     $("copyCode").addEventListener("click", copyPassword);
     $("passwordSubmit").addEventListener("click", submitPassword);

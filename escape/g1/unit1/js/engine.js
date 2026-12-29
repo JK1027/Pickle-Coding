@@ -875,7 +875,7 @@
     if (hud) root.style.setProperty("--hud-h", Math.round(hud.offsetHeight) + "px");
     const dlg = $("dialogue");
     if (dlg) {
-      const min = window.innerWidth <= 720 ? 132 : window.innerHeight <= 720 ? 118 : 160;
+      const min = window.innerWidth <= 720 ? (window.innerHeight <= 340 ? 114 : 132) : window.innerHeight <= 720 ? 118 : 160;
       const h = Math.max(min, dlg.offsetHeight + 4);
       root.style.setProperty("--dlg-h", Math.round(h) + "px");
     }

@@ -15,7 +15,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&family=Nanum+Gothic+Coding:wght@400;700&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="./assets/img/title.jpg">
 <link rel="icon" href="./assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./css/style.css?v=40">
+<link rel="stylesheet" href="./css/style.css?v=41">
 </head>
 <body>
 <div id="app">
@@ -210,8 +210,8 @@
   <!-- ══════════════════════════ 퍼즐 모달 ══════════════════════════ -->
   <div class="modal" id="puzzleModal" role="dialog" aria-modal="true" aria-labelledby="puzzleTitle">
     <div class="modal-card puzzle-card">
-      <button type="button" class="close-x" data-close aria-label="닫기">×</button>
       <div class="modal-head">
+        <button type="button" class="close-x" data-close aria-label="닫기">×</button>
         <div class="modal-icon" id="puzzleIcon">▣</div>
         <div>
           <h3 id="puzzleTitle">자물쇠</h3>
@@ -380,8 +380,8 @@
   </div>
 
   <div class="modal" id="logModal" role="dialog" aria-modal="true" aria-labelledby="logTitle">
-    <div class="modal-card"><button type="button" class="close-x" data-close aria-label="닫기">×</button>
-      <div class="modal-head"><div class="modal-icon">☰</div><div><h3 id="logTitle">대화 로그</h3><div class="sub">DIALOGUE LOG</div></div></div>
+    <div class="modal-card">
+      <div class="modal-head"><button type="button" class="close-x" data-close aria-label="닫기">×</button><div class="modal-icon">☰</div><div><h3 id="logTitle">대화 로그</h3><div class="sub">DIALOGUE LOG</div></div></div>
       <div class="log-list" id="logList"></div>
       <div class="modal-actions"><button type="button" class="btn-primary" data-close>닫기</button></div>
     </div></div>
@@ -406,6 +406,6 @@
 
 <script src="./js/data.js?v=40"></script>
 <script src="./js/audio.js?v=8"></script>
-<script src="./js/engine.js?v=41"></script>
+<script src="./js/engine.js?v=42"></script>
 </body>
 </html>

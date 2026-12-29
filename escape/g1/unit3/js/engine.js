@@ -860,8 +860,11 @@
     Array.prototype.forEach.call(box.children, (btn) => {
       const h = btn.offsetHeight || 44, w = btn.offsetWidth || 44;
       const tag = btn.querySelector(".tag");
-      const tagW = tag ? tag.offsetWidth : 0;
-      const tagH = tag ? tag.offsetHeight : 24;
+      /* 라벨 상자는 offsetWidth(정수 반올림)가 아니라 실제 rect 폭·높이로 잰다 —
+         0.5px 차이가 1px 슬리버(라벨↔장치 버튼·화살표)로 남던 것. */
+      const tagRect = tag ? tag.getBoundingClientRect() : null;
+      const tagW = tagRect ? tagRect.width : 0;
+      const tagH = tagRect ? tagRect.height : 24;
       const px = parseFloat(btn.dataset.px) || 50;
       const py = parseFloat(btn.dataset.py) || 50;
       const limX = (cx) => Math.min(Math.max(cx, w / 2 + 8), W - w / 2 - 8);
@@ -954,12 +957,15 @@
 
     /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 핫스팟 버튼·앞서 놓은 라벨에 가리지 않는 자리.
        버튼을 모두 놓은 뒤에 계산해야 라벨이 이웃 버튼을 덮지 않는다. */
+    /* 라벨 배치·측정 동안은 장면 공개(reveal)·호버 연출의 ±2px 이동과 transform 전환을 끈다 —
+       그 연출이 켜진 순간의 rect 를 실제 자리로 재면 2px 밀려 슬리버가 남는다. */
+    box.classList.add("laying-out");
     const tagObs = obsT.slice();
     placed.forEach((p) => tagObs.push({ x: p.nx - p.w / 2 - 5, y: p.ny - p.h / 2 - 5, w: p.w + 10, h: p.h + 10 }));
     placed.forEach((p, pi) => {
       const { btn, nx, ny, w, h, tagW, tagH } = p;
       const tagEl = btn.querySelector(".tag");
-      if (tagEl) { tagEl.style.marginLeft = ""; tagEl.style.marginTop = ""; } /* 지난 배치의 밀어내기 초기화 */
+      if (tagEl) { tagEl.style.removeProperty("--tdx"); tagEl.style.removeProperty("--tdy"); } /* 지난 배치의 밀어내기 초기화 */
       if (!(tagW && tagH)) {
         btn.classList.remove("tag-up", "tag-right", "tag-left");
         p.side = ""; p.rect = null;
@@ -995,21 +1001,26 @@
       if (pick) tagObs.push(pick.r);
       p.side = pick ? pick.cls : "";
       p.rect = pick ? pick.r : null;
+      p.candRects = cands.filter((c) => c.a < Infinity).map((c) => ({ cls: c.cls, r: c.r }));
     });
 
-    /* 2차 보정 — 웹폰트 폭이 바뀌는 등으로 라벨끼리 몇 px 겹치는 곳이 남으면,
-       그 라벨만 버튼과 수평(위·아래 라벨) 또는 수직(좌·우 라벨)으로 몇 px 밀어 겹침 0인 자리를 찾는다.
-       겹침 판정은 표시 중 살짝 뜨는 연출(±2px)까지 반영한 실제 자리로 한다. */
+    /* 2차 보정 — 웹폰트 폭·줄 높이 소수점 때문에 라벨이 몇 px 겹치는 곳이 남으면,
+       실제 DOM 자리를 기준으로 가로·세로·대각으로 밀어(또는 다른 쪽 라벨 자리로 바꿔) 겹침 0인 자리를 찾는다. */
     const clearObstacles = obsT.concat(placed.map((p) => ({ x: p.nx - p.w / 2 - 5, y: p.ny - p.h / 2 - 5, w: p.w + 10, h: p.h + 10 })));
+    /* 라벨의 실제 자리(표시 상태)로 겹침을 잰다 — 계산식(p.rect)보다 DOM rect 가 정확하다.
+       (글자 줄 높이의 소수점 때문에 계산식이 1px 어긋나면 '겹침 0'으로 판단한 자리에 1px 슬리버가 남았다) */
+    const tagBase = base; /* .hotspots 좌표계 */
+    /* 라벨 transform 은 .2s 전환된다 — 방금 바꾼 라벨 자리의 DOM rect 를 읽을 때 전환이 걸려 있으면
+       이전 자리(중간값)를 재게 된다. 읽는 동안만 전환을 끄고, 다 읽은 뒤 되돌린다. */
+    placed.forEach((p) => { const el = p.btn.querySelector(".tag"); if (el) el.style.transition = "none"; });
     const shown = placed.map((p) => {
       if (!p.rect) return null;
-      const r = { x: p.rect.x, y: p.rect.y, w: p.rect.w, h: p.rect.h };
-      if (p.side === "") r.y += 2;
-      else if (p.side === "tag-up") r.y -= 2;
-      else if (p.side === "tag-right") r.x += 2;
-      else if (p.side === "tag-left") r.x -= 2;
-      return r;
+      const el = p.btn.querySelector(".tag");
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.left - tagBase.left, y: r.top - tagBase.top, w: r.width, h: r.height };
     });
+    placed.forEach((p) => { const el = p.btn.querySelector(".tag"); if (el) el.style.transition = ""; });
     const hit = (r, skip) => {
       let sum = 0;
       const add = (o) => {
@@ -1021,6 +1032,30 @@
       for (let i = 0; i < shown.length; i++) if (i !== skip && shown[i]) add(shown[i]);
       return sum;
     };
+    const marks = ["tag-up", "tag-right", "tag-left"];
+    /* 라벨 밀어내기 오프셋 — 가로·세로·대각(±96px 안, 맨해튼 거리 순) */
+    const offs = [0];
+    for (let v = 1; v <= 96; v += 1) { offs.push(v); offs.push(-v); }
+    const steps = [];
+    for (const dx of offs) for (const dy of offs) {
+      if (!dx && !dy) continue;
+      const d = Math.abs(dx) + Math.abs(dy);
+      if (d <= 96) steps.push({ dx, dy, d });
+    }
+    steps.sort((a, b) => a.d - b.d);
+    const searchFrom = (baseR, pi) => {
+      const a0 = hit(baseR, pi);
+      let best = { a: a0, dx: 0, dy: 0 };
+      if (a0 <= 0) return best;
+      for (const c of steps) {
+        const r = { x: baseR.x + c.dx, y: baseR.y + c.dy, w: baseR.w, h: baseR.h };
+        if (!(r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2)) continue;
+        const a = hit(r, pi);
+        if (a === 0) return { a: 0, dx: c.dx, dy: c.dy };
+        if (a < best.a) best = { a, dx: c.dx, dy: c.dy };
+      }
+      return best;
+    };
     placed.forEach((p, pi) => {
       const r0 = shown[pi];
       if (!r0) return;
@@ -1028,20 +1063,35 @@
       if (cur <= 0) return;
       const tagEl = p.btn.querySelector(".tag");
       if (!tagEl) return;
-      const horiz = p.side === "" || p.side === "tag-up";
-      let best = { a: cur, d: 0 };
-      for (const d of [2, -2, 4, -4, 6, -6, 8, -8, 10, -10, 12, -12, 14, -14, 16, -16]) {
-        const r = { x: r0.x + (horiz ? d : 0), y: r0.y + (horiz ? 0 : d), w: r0.w, h: r0.h };
-        if (!(r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2)) continue;
-        const a = hit(r, pi);
-        if (a === 0) { best = { a: 0, d }; break; }
-        if (a < best.a) best = { a, d };
+      const baseCls = marks.find((m) => p.btn.classList.contains(m)) || "";
+      let best = searchFrom(r0, pi);
+      let usedBase = r0;
+      let usedCls = baseCls;
+      /* 고른 자리에서 아무리 밀어도 안 비면 다른 쪽 라벨 자리(위/오른쪽/왼쪽)로 바꿔 본다 —
+         640×360 '미상 카드'처럼 위·아래가 모두 장치 버튼과 도움 버튼에 막힌 모서리 대비. */
+      if (best.a > 0 && p.candRects && p.candRects.length > 1) {
+        try { tagEl.style.transition = "none"; } catch (e) {}
+        for (const c of p.candRects) {
+          if (c.cls === baseCls) continue;
+          marks.forEach((m) => p.btn.classList.toggle(m, m === c.cls));
+          const rr = tagEl.getBoundingClientRect();
+          const b2 = { x: rr.left - tagBase.left, y: rr.top - tagBase.top, w: rr.width, h: rr.height };
+          const s2 = searchFrom(b2, pi);
+          if (s2.a < best.a) { best = s2; usedBase = b2; usedCls = c.cls; }
+          if (best.a === 0) break;
+        }
+        marks.forEach((m) => p.btn.classList.toggle(m, m === usedCls));
+        try { tagEl.style.transition = ""; } catch (e) {}
       }
-      if (best.d !== 0 && best.a < cur) {
-        if (horiz) tagEl.style.marginLeft = best.d + "px"; else tagEl.style.marginTop = best.d + "px";
-        shown[pi] = { x: r0.x + (horiz ? best.d : 0), y: r0.y + (horiz ? 0 : best.d), w: r0.w, h: r0.h };
+      if ((best.dx || best.dy) && best.a < cur) {
+        /* margin 이 아니라 transform 성분(--tdx/--tdy)으로 민다 — 위·아래 라벨(bottom 기준)과
+           좌·우 라벨(right 기준)에서도 두 축이 모두 먹는다. */
+        if (best.dx) tagEl.style.setProperty("--tdx", best.dx + "px");
+        if (best.dy) tagEl.style.setProperty("--tdy", best.dy + "px");
+        shown[pi] = { x: usedBase.x + best.dx, y: usedBase.y + best.dy, w: usedBase.w, h: usedBase.h };
       }
     });
+    box.classList.remove("laying-out");
   }
   function progressFound(id) { return !!prog().found[id]; }
 
@@ -1301,6 +1351,7 @@
   }
   function showDialogueBox() {
     $("dialogue").classList.remove("hidden");
+    const stage = $("stage"); if (stage) stage.classList.add("dlg-locked");
     const tools = $("dlgTools"); if (tools) tools.hidden = false;
     $("guideFab").classList.remove("on");
     relayout();
@@ -1326,6 +1377,7 @@
   function hideDialogue() {
     setDialogueLogOpen(false);
     $("dialogue").classList.add("hidden");
+    const stage = $("stage"); if (stage) stage.classList.remove("dlg-locked");
     const tools = $("dlgTools"); if (tools) tools.hidden = true;
     $("dlgCue").classList.remove("on");
     const st = $("standing");
@@ -2904,7 +2956,10 @@
       });
     });
 
-    $("menuBtn").addEventListener("click", () => { syncTitleControls(); openModal("settingsModal"); });
+    $("menuBtn").addEventListener("click", () => {
+      if (dialogueOpen()) return; /* 대사 중 입력 잠금 — 탭은 대사를 넘기는 데 쓴다 */
+      syncTitleControls(); openModal("settingsModal");
+    });
     $("setBgm").addEventListener("click", () => {
       state.bgm = !state.bgm;
       Sound.setBgm(state.bgm);
@@ -2958,7 +3013,7 @@
     });
 
     $("explainClose").addEventListener("click", () => closeModal("explainModal"));
-    $("hintBtn").addEventListener("click", openHints);
+    $("hintBtn").addEventListener("click", () => { if (dialogueOpen()) return; openHints(); });
     $("hintNext").addEventListener("click", revealHint);
     $("navPrev").addEventListener("click", () => goRoom(-1));
     $("navNext").addEventListener("click", () => goRoom(1));
@@ -3023,7 +3078,10 @@
       /* 문서 핸들러까지 올라가 한 번에 두 줄이 넘어가지 않게 여기서 멈춘다 */
       if (e.key === " " || e.key === "Enter") { e.preventDefault(); e.stopPropagation(); advanceDialogue(); }
     });
-    $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last, { replay: true }); });
+    $("guideFab").addEventListener("click", () => {
+      if (dialogueOpen()) return; /* 대사 중에는 지난 대사로 덮어쓰지 않는다 */
+      if (dialogueState.last.length) say(dialogueState.last, { replay: true });
+    });
 
     /* 기록 시간 — 탭을 떠나 있거나 창을 닫으면 그 구간을 정산하고, 돌아오면 새로 잰다.
        (새로고침·앱 전환에서 이미 플레이한 시간이 사라지지 않게) */
@@ -3171,6 +3229,8 @@
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+    /* 웹폰트가 늦게 도착하면 라벨·장치 버튼 폭이 바뀐다 — 다 받은 뒤 한 번 더 배치한다 */
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { relayout(); });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

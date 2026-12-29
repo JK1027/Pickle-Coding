@@ -2222,8 +2222,6 @@ body:has(.modal.open) .toasts { z-index: 76; top: 8px; bottom: auto; }
   .dlg-name > span:first-child { font-size: 12px; }
   .dlg-role { font-size: 10px; }
   .dlg-cue { font-size: 10px; }
-  .hud-left { max-width: 50%; }
-  .room-topic { font-size: 9px; letter-spacing: -.01em; }
 }
 
 /* 7) 완료 상태 타이틀(시작·엔딩 다시 보기·2단계 3버튼)도 has-continue 처럼 압축해

@@ -847,7 +847,9 @@
     if (hud) root.style.setProperty("--hud-h", Math.round(hud.offsetHeight) + "px");
     const dlg = $("dialogue");
     if (dlg) {
-      const min = window.innerWidth <= 720 ? 132 : window.innerHeight <= 720 ? 118 : 160;
+      /* 낮은 가로 화면(높이 460px 이하)은 대사창도 낮게 압축되므로 예약 높이도 줄인다 */
+      const shortLand = window.innerHeight <= 460 && window.innerWidth > window.innerHeight;
+      const min = shortLand ? 104 : window.innerWidth <= 720 ? 132 : window.innerHeight <= 720 ? 118 : 160;
       const h = Math.max(min, dlg.offsetHeight + 4);
       root.style.setProperty("--dlg-h", Math.round(h) + "px");
     }
@@ -1065,6 +1067,37 @@
         if (cands[0].a >= best.a) break;
         best = cands[0];
       }
+      /* 원래 자리에서 80px 넘게 밀렸는데 겹침 0인 자리가 나왔으면, 원래 자리 주변을 조밀하게 훑어
+         겹침 0이면서 더 가까운 자리가 있으면 그 자리를 쓴다 — 라벨이 놓일 틈도 함께 넓어진다 */
+      if (best.a === 0) {
+        const d0 = Math.abs(best.x - cx) + Math.abs(best.y - cy);
+        if (d0 > 80) {
+          const x0 = w / 2 + 8, x1 = W - w / 2 - 8, y0 = h / 2 + 8, y1 = H - h / 2 - 8;
+          let pick = null;
+          for (let ty = Math.max(y0, cy - 240); ty <= Math.min(y1, cy + 240); ty += 12) {
+            for (let tx = Math.max(x0, cx - 240); tx <= Math.min(x1, cx + 240); tx += 12) {
+              if (areaAt(tx, ty) > 0) continue;
+              const d = Math.abs(tx - cx) + Math.abs(ty - cy);
+              if (!pick || d < pick.d) pick = { x: tx, y: ty, a: 0, d };
+            }
+          }
+          if (pick && pick.d < d0) best = pick;
+        }
+      }
+      /* 장애물이 빽빽한 화면(휴대폰 가로·초소형)에서는 네 방향 밀기만으로 빈 자리를 못 찾는다 —
+         비어 있는 자리를 12px 간격으로 조밀하게 훑어 가장 덜 겹치는 자리를 고른다 */
+      if (best.a > 0) {
+        const x0 = w / 2 + 8, x1 = W - w / 2 - 8, y0 = h / 2 + 8, y1 = H - h / 2 - 8;
+        let pick = null;
+        for (let ty = Math.max(y0, best.y - 240); ty <= Math.min(y1, best.y + 240); ty += 12) {
+          for (let tx = Math.max(x0, best.x - 240); tx <= Math.min(x1, best.x + 240); tx += 12) {
+            const a = areaAt(tx, ty);
+            const d = Math.abs(tx - best.x) + Math.abs(ty - best.y) * 1.2;
+            if (!pick || a < pick.a - 1 || (Math.abs(a - pick.a) <= 1 && d < pick.d)) pick = { x: tx, y: ty, a, d };
+          }
+        }
+        if (pick && pick.a < best.a) best = pick;
+      }
       const nx0 = Math.round(best.x), ny0 = Math.round(best.y);
       let nx = nx0, ny = ny0;
       const sep = Math.max(18, Math.round(w * 0.5));
@@ -1082,36 +1115,80 @@
         cands.sort((a, b) => (a.hit - b.hit) || (a.a - b.a) || (a.lf - b.lf) || (a.d - b.d));
         if (cands.length) { nx = Math.round(cands[0].x); ny = Math.round(cands[0].y); }
       }
+      /* 놓은 버튼도 다음 버튼에게는 장애물이다 — 낮은 가로 화면에서 두 물건이 포개지지 않게 */
+      obs.push({ x: nx - w / 2 - 2, y: ny - h / 2 - 2, w: w + 4, h: h + 4 });
       placedRects.push({ x: nx - w / 2, y: ny - h / 2, w, h });
       btn.style.left = nx + "px";
       btn.style.top = ny + "px";
       items.push({ btn, tag, tagW, tagH, nx, ny, w, h });
     });
 
-    /* 라벨 위치 — 아래·위·오른쪽·왼쪽 중 UI·다른 핫스팟 버튼·먼저 놓인 라벨을 가리지 않는 자리.
-       버튼 위에 라벨이 얹히면(특히 라벨이 늘 보이는 손가락 화면에서) 그 라벨을 누를 때
-       엉뚱한 핫스팟이 열리므로, 다른 버튼을 덮는 자리는 마지막에만 쓴다. */
+    /* 라벨 위치 — 네 자리(아래·위·오른쪽·왼쪽)를 기준으로 하고, 다른 UI·다른 핫스팟 버튼·먼저 놓인
+       라벨과 겹치면 네 자리 각각을 가로·세로·대각으로 ±120px 밀어(--tag-dx/--tag-dy) 겹침 0 인
+       자리를 찾는다. 라벨이 다른 물건 위에 얹히면 그 라벨을 누를 때 엉뚱한 물건이 열린다. */
+    const PAD = 4;
+    const padR = (r) => ({ x: r.x - PAD, y: r.y - PAD, w: r.w + PAD * 2, h: r.h + PAD * 2 });
+    const baseObs = tagObs.map(padR);
+    const SHIFTS = [];
+    for (let s = 3; s <= 120; s += 3) { SHIFTS.push(s); SHIFTS.push(-s); }
+    const inView = (r) => r.x >= 1 && r.x + r.w <= W - 1 && r.y >= 1 && r.y + r.h <= H - 1;
     items.forEach((it, idx) => {
       const { btn, tagW, tagH, nx, ny, w, h } = it;
-      if (!tagW || !tagH) { btn.classList.remove("tag-up", "tag-right", "tag-left"); return; }
-      const others = placedRects.filter((_, j) => j !== idx);
-      const cands = [
-        { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
-        { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
-        { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
-        { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
-      ].map((c) => {
-        if (!inStage(c.r)) return { cls: c.cls, r: c.r, hitBtn: 1, a: Infinity };
-        return { cls: c.cls, r: c.r, hitBtn: overlapArea(c.r, others) > 0 ? 1 : 0, a: overlapArea(c.r, tagObs) };
-      });
-      let pick = cands.find((c) => c.hitBtn === 0 && c.a === 0) || null;
-      if (!pick) {
-        const free = cands.filter((c) => c.a !== Infinity);
-        free.sort((a, b) => (a.hitBtn - b.hitBtn) || (a.a - b.a));
-        pick = free[0] || null;
+      if (!tagW || !tagH) {
+        btn.classList.remove("tag-up", "tag-right", "tag-left");
+        btn.style.removeProperty("--tag-dx"); btn.style.removeProperty("--tag-dy");
+        return;
       }
-      ["tag-up", "tag-right", "tag-left"].forEach((m) => btn.classList.toggle(m, !!pick && m === pick.cls));
-      if (pick && pick.a === 0 && pick.hitBtn === 0) tagObs.push(pick.r);
+      const avoid = baseObs.concat(placedRects.filter((_, j) => j !== idx).map(padR));
+      const area = (r) => {
+        let sum = 0;
+        for (let i = 0; i < avoid.length; i++) {
+          const o = avoid[i];
+          const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
+          const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
+          if (ox > 0 && oy > 0) sum += ox * oy;
+        }
+        return sum;
+      };
+      /* 기준 자리 — CSS 배치(버튼 테두리 1px·간격 8px·보일 때 ±2px 이동)를 그대로 계산한다 */
+      const raw = [
+        { cls: "", base: { x: nx - tagW / 2, y: ny + h / 2 + 7 }, sx: 0, sy: 2, axis: "x" },
+        { cls: "tag-up", base: { x: nx - tagW / 2, y: ny - h / 2 - 7 - tagH }, sx: 0, sy: -2, axis: "x" },
+        { cls: "tag-right", base: { x: nx + w / 2 + 7, y: ny - tagH / 2 - 0.5 }, sx: 2, sy: 0, axis: "y" },
+        { cls: "tag-left", base: { x: nx - w / 2 - 7 - tagW, y: ny - tagH / 2 - 0.5 }, sx: -2, sy: 0, axis: "y" }
+      ];
+      const clampX = (x) => Math.max(1, Math.min(W - 1 - tagW, x));
+      const clampY = (y) => Math.max(1, Math.min(H - 1 - tagH, y));
+      const cands = raw.map((c) => ({
+        cls: c.cls, base: c.base, sx: c.sx, sy: c.sy,
+        x: c.axis === "x" ? clampX(c.base.x) : c.base.x,
+        y: c.axis === "y" ? clampY(c.base.y) : c.base.y
+      }));
+      let pick = null;
+      const consider = (c, dx, dy, force) => {
+        const r = { x: c.x + dx + c.sx, y: c.y + dy + c.sy, w: tagW, h: tagH };
+        const inside = inView(r);
+        if (!inside && !force) return;
+        const a = inside ? area({ x: r.x - 1, y: r.y - 1, w: r.w + 2, h: r.h + 2 }) : 1e9;
+        const d = Math.abs(dx) + Math.abs(dy);
+        if (!pick || a < pick.a - 0.5 || (Math.abs(a - pick.a) <= 0.5 && d < pick.d)) pick = { cls: c.cls, base: c.base, x: c.x, y: c.y, dx, dy, r, a, d };
+      };
+      cands.forEach((c) => consider(c, 0, 0, true));
+      if (pick.a > 0) {
+        cands.forEach((c) => SHIFTS.forEach((s) => { consider(c, s, 0, false); consider(c, 0, s, false); }));
+        if (pick.a > 0) {
+          cands.forEach((c) => SHIFTS.forEach((sx) => SHIFTS.forEach((sy) => {
+            if (Math.abs(sx) === Math.abs(sy)) consider(c, sx, sy, false);
+          })));
+        }
+      }
+      ["tag-up", "tag-right", "tag-left"].forEach((m) => btn.classList.toggle(m, pick.cls === m));
+      const tdx = Math.round(pick.x + pick.dx - pick.base.x);
+      const tdy = Math.round(pick.y + pick.dy - pick.base.y);
+      if (tdx) btn.style.setProperty("--tag-dx", tdx + "px"); else btn.style.removeProperty("--tag-dx");
+      if (tdy) btn.style.setProperty("--tag-dy", tdy + "px"); else btn.style.removeProperty("--tag-dy");
+      /* 놓은 라벨도 다음 라벨의 장애물로 남긴다 — 좁은 화면에서 글자가 겹치지 않게 */
+      baseObs.push(padR(pick.r));
     });
   }
   function progressFound(id) { return !!prog().found[id]; }
@@ -1381,11 +1458,15 @@
   }
   function showDialogueBox() {
     $("dialogue").classList.remove("hidden");
+    const stg = $("stage");
+    if (stg) stg.classList.add("dlg-locked"); /* 대사 중 — 핫스팟·버튼·화살표에 포인터가 닿지 않게 */
     $("guideFab").classList.remove("on");
     relayout();
   }
   function hideDialogue() {
     $("dialogue").classList.add("hidden");
+    const stg = $("stage");
+    if (stg) stg.classList.remove("dlg-locked");
     $("dlgCue").classList.remove("on");
     const st = $("standing");
     if (st) st.classList.remove("on");
@@ -3518,7 +3599,7 @@
     $("dialogue").addEventListener("keydown", (e) => {
       if (e.key === " " || e.key === "Enter") { e.preventDefault(); advanceDialogue(); }
     });
-    $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last, { replay: true }); });
+    $("guideFab").addEventListener("click", () => { if (dialogueOpen()) return; if (dialogueState.last.length) say(dialogueState.last, { replay: true }); });
 
     $("copyCode").addEventListener("click", copyPassword);
     $("passwordSubmit").addEventListener("click", submitPassword);
@@ -3665,6 +3746,13 @@
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+    /* 웹폰트가 늦게 바뀌면 라벨 폭이 달라져 방금 고른 자리가 어긋날 수 있다 —
+       폰트 준비가 끝나면 한 번 더 배치해 라벨이 서로·UI에 겹치지 않게 한다 */
+    if (document.fonts) {
+      const redo = () => { if ($("screen-game").classList.contains("active")) relayout(); };
+      if (document.fonts.ready) document.fonts.ready.then(redo);
+      if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", redo);
+    }
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

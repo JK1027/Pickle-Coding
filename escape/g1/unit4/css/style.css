@@ -397,6 +397,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   content: ""; position: absolute; inset: -7px; border-radius: 50%;
   border: 1px solid rgba(224,168,106,.3);
   animation: pulse 3.2s ease-out infinite;
+  pointer-events: none; /* 장식용 펄스 링이 탭·클릭 판정을 넓혀 이웃 버튼·라벨을 가로채지 않게 */
 }
 @keyframes pulse {
   0% { transform: scale(.8); opacity: .9; }
@@ -405,7 +406,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 }
 .hotspot .ico { font-size: 15px; color: #f4ecdd; text-shadow: 0 1px 4px #000; }
 .hotspot .tag {
-  position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%);
+  position: absolute; left: 50%; top: calc(100% + 8px);
+  transform: translateX(calc(-50% + var(--tag-dx, 0px))) translateY(var(--tag-dy, 0px));
   max-width: min(200px, 56vw); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font-size: 12px; color: #f2eadb;
   background: rgba(3,6,9,.9); border: 1px solid var(--line);
@@ -414,12 +416,12 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 }
 .hotspot:hover { transform: translate(-50%, -50%) scale(1.12); background: rgba(224,168,106,.18); border-color: rgba(224,168,106,.75); box-shadow: 0 0 26px rgba(224,168,106,.28); }
 .hotspot.tag-up .tag { top: auto; bottom: calc(100% + 8px); }
-.hotspot.tag-right .tag { left: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
-.hotspot.tag-left .tag { left: auto; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
-.hotspot:hover .tag, .hotspot:focus-visible .tag, .hotspots.reveal .hotspot .tag { opacity: 1; transform: translateX(-50%) translateY(2px); }
-.hotspot.tag-up:hover .tag, .hotspot.tag-up:focus-visible .tag, .hotspots.reveal .hotspot.tag-up .tag { transform: translateX(-50%) translateY(-2px); }
-.hotspot.tag-right:hover .tag, .hotspot.tag-right:focus-visible .tag, .hotspots.reveal .hotspot.tag-right .tag { transform: translateY(-50%) translateX(2px); }
-.hotspot.tag-left:hover .tag, .hotspot.tag-left:focus-visible .tag, .hotspots.reveal .hotspot.tag-left .tag { transform: translateY(-50%) translateX(-2px); }
+.hotspot.tag-right .tag { left: calc(100% + 8px); top: 50%; transform: translateX(var(--tag-dx, 0px)) translateY(calc(-50% + var(--tag-dy, 0px))); }
+.hotspot.tag-left .tag { left: auto; right: calc(100% + 8px); top: 50%; transform: translateX(var(--tag-dx, 0px)) translateY(calc(-50% + var(--tag-dy, 0px))); }
+.hotspot:hover .tag, .hotspot:focus-visible .tag, .hotspots.reveal .hotspot .tag { opacity: 1; transform: translateX(calc(-50% + var(--tag-dx, 0px))) translateY(calc(var(--tag-dy, 0px) + 2px)); }
+.hotspot.tag-up:hover .tag, .hotspot.tag-up:focus-visible .tag, .hotspots.reveal .hotspot.tag-up .tag { transform: translateX(calc(-50% + var(--tag-dx, 0px))) translateY(calc(var(--tag-dy, 0px) - 2px)); }
+.hotspot.tag-right:hover .tag, .hotspot.tag-right:focus-visible .tag, .hotspots.reveal .hotspot.tag-right .tag { transform: translateX(calc(var(--tag-dx, 0px) + 2px)) translateY(calc(-50% + var(--tag-dy, 0px))); }
+.hotspot.tag-left:hover .tag, .hotspot.tag-left:focus-visible .tag, .hotspots.reveal .hotspot.tag-left .tag { transform: translateX(calc(var(--tag-dx, 0px) - 2px)) translateY(calc(-50% + var(--tag-dy, 0px))); }
 .hotspots.reveal .hotspot .tag { background: rgba(3,6,9,.72); }
 /* 터치 기기에는 hover가 없다 — 라벨을 상시 표시해 이름을 확인할 수 있게 한다 */
 @media (hover: none) {
@@ -1363,7 +1365,9 @@ body:has(.modal.open) .toasts { z-index: 76; top: 8px; }
 
 /* 손에 든 도구를 쓸 수 있는 핫스팟 */
 .hotspot.usable { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(224,168,106,.22), 0 0 30px rgba(224,168,106,.45); animation: usablePulse 1.8s ease-in-out infinite; }
-.hotspot.usable .tag { opacity: 1; transform: translateX(-50%) translateY(2px); background: rgba(52,36,16,.92); border-color: rgba(224,168,106,.6); color: #ffdfbd; }
+.hotspot.usable .tag { opacity: 1; transform: translateX(calc(-50% + var(--tag-dx, 0px))) translateY(calc(var(--tag-dy, 0px) + 2px)); background: rgba(52,36,16,.92); border-color: rgba(224,168,106,.6); color: #ffdfbd; }
+.hotspot.usable.tag-up .tag { transform: translateX(calc(-50% + var(--tag-dx, 0px))) translateY(calc(var(--tag-dy, 0px) - 2px)); }
+.hotspot.usable.tag-right .tag, .hotspot.usable.tag-left .tag { transform: translateX(var(--tag-dx, 0px)) translateY(calc(-50% + var(--tag-dy, 0px))); }
 @keyframes usablePulse { 0%,100% { box-shadow: 0 0 0 2px rgba(224,168,106,.18), 0 0 18px rgba(224,168,106,.32); } 50% { box-shadow: 0 0 0 6px rgba(224,168,106,.14), 0 0 34px rgba(224,168,106,.6); } }
 .hotspot.locked .ico { opacity: .5; }
 
@@ -1913,4 +1917,106 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   }
   .toggles { flex-wrap: nowrap; gap: 3px; }
   .toggle { padding: 4px 8px; font-size: 10.5px; min-width: 44px; }
+}
+
+/* ══════════════════════════ 자정 실플레이 7회차 보강 (2026-12-30) ══════════════════════════ */
+
+/* 1) 대사 중 입력 잠금 — 대사가 떠 있는 동안 장면의 핫스팟·이름표·구역 화살표·장치 버튼·단서/설정 버튼·
+      대화 다시 보기에 포인터가 닿지 않게 한다(키보드·보조기기 경로는 엔진 dialogueOpen() 가드). */
+.stage.dlg-locked .hotspot,
+.stage.dlg-locked .hotspot .tag,
+.stage.dlg-locked .nav-arrow,
+.stage.dlg-locked .puzzle-fab,
+.stage.dlg-locked .guide-fab,
+.stage.dlg-locked .hud-right { pointer-events: none; }
+
+/* 2) 모달 머리말·닫기 고정 — 낮은 화면에서 단서·설정 시트를 스크롤하면 제목과 닫기(×)가 카드 위로
+      밀려 사라졌다. 머리말을 카드 위에 sticky로 고정하고 닫기(×)를 머리말 안으로 옮겨 함께 고정한다. */
+.modal-head {
+  position: sticky; top: 0; z-index: 4;
+  margin: -24px -24px 16px;
+  padding: 22px 60px 12px 24px;
+  background: linear-gradient(180deg, #0c1419 86%, rgba(12,20,25,.96) 94%, rgba(12,20,25,0));
+}
+.modal-head .close-x { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); }
+.puzzle-card > .modal-head { flex: 0 0 auto; }
+@media (max-width: 720px) {
+  .modal-head { margin: -20px -16px 16px; padding: 14px 56px 10px 16px; }
+  .modal-head .close-x { right: 6px; }
+}
+@media (max-height: 560px) {
+  .modal-head { margin-bottom: 6px; padding-top: 12px; padding-bottom: 8px; }
+}
+
+/* 3) 낮은 가로 휴대폰(폭 800px 이하·높이 560px 이하: 740×360·667×375·640×360·568×320) —
+      오른쪽 단서·설정 버튼이 세로로 쌓여 HUD가 105px까지 커지자 HUD 아래 시작하는 소지품·장치 버튼과
+      겹쳐 핫스팟이 놓일 자리가 거의 남지 않았다. 오른쪽 버튼을 가로로 펴 HUD를 한 줄로 압축하고
+      장치 버튼을 HUD 바로 아래 오른쪽으로 올린다. */
+@media (max-width: 800px) and (max-height: 560px) {
+  .hud { padding: 6px 10px 5px; gap: 8px; align-items: center; }
+  .hud-left { max-width: 44%; }
+  .room-kicker { font-size: 9px; letter-spacing: .1em; gap: 4px; }
+  .room-title { font-size: 15px; margin: 2px 0 0; }
+  .room-topic { font-size: 9.5px; }
+  .hud-center { padding-top: 0; align-items: center; gap: 4px; }
+  .progress { width: 84px; }
+  .hud-meta { gap: 5px; font-size: 8.5px; flex-wrap: nowrap; justify-content: center; }
+  .frag-dots { display: none; }
+  .hud-right { flex-direction: row; gap: 5px; }
+  .hud-right .icon-btn { padding: 0 8px; }
+  .puzzle-fab,
+  .stage:not(.scene-fit) .puzzle-fab {
+    left: auto; right: 10px; top: calc(var(--hud-h, 64px) + 4px); bottom: auto; transform: none;
+    padding: 7px 12px; font-size: 11px;
+  }
+  .puzzle-fab:hover { transform: translateY(-1px); }
+  .puzzle-fab.solved, .puzzle-fab.locked { transform: none; }
+}
+@media (max-width: 800px) and (max-height: 340px) {
+  .hud { padding: 4px 8px 3px; }
+  .puzzle-fab, .stage:not(.scene-fit) .puzzle-fab { padding: 5px 10px; font-size: 10.5px; }
+}
+
+/* 낮은 가로·좁은 화면에서는 이름표 글자를 조금 줄여 서로·다른 버튼에 겹치지 않게 한다
+   (라벨 위치는 엔진이 --tag-dx/--tag-dy로 계산). */
+@media (max-height: 560px) {
+  .hotspot .tag { font-size: 9.5px; padding: 2px 6px; border-radius: 5px; }
+}
+@media (max-width: 800px) and (max-height: 340px) {
+  .hotspot .tag { font-size: 9px; padding: 1px 6px; }
+}
+@media (max-width: 380px) {
+  .hotspot .tag { font-size: 10px; padding: 2px 6px; border-radius: 5px; }
+}
+
+/* 4) 낮은 가로 대사창 — 데스크톱 초상(88×112)·큰 글자 때문에 대사창이 143px까지 커져
+      핫스팟이 놓일 세로 자리를 잡아먹었다. 초상·여백·글자를 줄여 대사창을 낮춘다. */
+@media (max-height: 560px) and (min-width: 721px) {
+  .dialogue { bottom: 8px; padding: 10px 12px; gap: 12px; }
+  .portrait { width: 60px; min-width: 60px; height: 84px; }
+  .dlg-text { font-size: 13px; line-height: 1.55; }
+  .dlg-name { margin-bottom: 2px; }
+  .dlg-cue { font-size: 9.5px; }
+}
+@media (max-width: 720px) and (max-height: 560px) and (orientation: landscape) {
+  .dialogue { padding: 7px 10px calc(7px + env(safe-area-inset-bottom)); gap: 8px; }
+  .portrait { width: 42px; min-width: 42px; height: 58px; }
+  .dlg-text { font-size: 12px; line-height: 1.5; min-height: 3em; }
+  .dlg-name { margin-bottom: 1px; }
+  .dlg-name > span:first-child { font-size: 12px; }
+  .dlg-role { font-size: 10px; }
+  .dlg-cue { font-size: 9px; }
+  .dlg-foot { margin-top: 2px; }
+  .dialogue .dlg-tool { padding: 3px 10px; font-size: 11px; }
+}
+
+/* 5) 아주 좁은 세로(320×568)에서 긴 말풍선 1곳·피드백 1곳이 3줄로 넘치던 것 — 초상·여백·글자를
+      줄여 두 줄 안에 들어오게 한다(360·390 폭은 그대로). */
+@media (max-width: 340px) {
+  .dialogue { padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); gap: 8px; }
+  .portrait { width: 46px; min-width: 46px; height: 62px; }
+  .dlg-text { font-size: 11.5px; line-height: 1.5; letter-spacing: -.01em; }
+  .fb-text { font-size: 12px; }
+  .hud-left { max-width: 50%; }
+  .room-topic { font-size: 9px; letter-spacing: -.01em; }
 }

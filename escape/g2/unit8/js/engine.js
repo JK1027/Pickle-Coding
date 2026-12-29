@@ -739,7 +739,13 @@
   }
   function relayout() {
     if (layoutRaf) return;
-    layoutRaf = requestAnimationFrame(() => { layoutRaf = 0; layoutHotspots(); });
+    layoutRaf = requestAnimationFrame(() => {
+      layoutRaf = 0;
+      /* .stage는 overflow: clip(구형 브라우저는 hidden) — 혹시 스크롤됐으면 되돌린다 */
+      const stg = $("stage");
+      if (stg && (stg.scrollLeft || stg.scrollTop)) { stg.scrollLeft = 0; stg.scrollTop = 0; }
+      layoutHotspots();
+    });
   }
   /* ───────────── 장면 프레임 ─────────────
      배경 그림은 .bg-frame 안에서 background-size: cover 로 그려진다.
@@ -863,7 +869,17 @@
     /* 반신 스탠딩은 버튼·핫스팟을 가리지 않는다 */
     if ($("standing") && $("standing").classList.contains("on")) addObs($("standing"), 6);
 
-    const tagObs = obsT.slice();
+    /* 비활성 방 화살표(투명도 .16, 눌리지 않음)는 라벨 자리에서만 장애물에서 뺀다 —
+       좁은 화면에서 라벨 자리가 없어 1~2px 걸치던 것(360×640 s1r0 · 640×360 s2r1 등).
+       버튼 배치(obs)에는 그대로 남긴다. */
+    const disabledArrows = [];
+    [$("navPrev"), $("navNext")].forEach((el) => {
+      if (!el || !el.disabled) return;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return;
+      disabledArrows.push({ x: r.left - base.left, y: r.top - base.top, w: r.width, h: r.height });
+    });
+    const tagObs = obsT.filter((t) => !disabledArrows.some((d) => Math.abs(d.x - t.x) < 1 && Math.abs(d.y - t.y) < 1 && Math.abs(d.w - t.w) < 1));
 
     const placed = [];
     Array.prototype.forEach.call(box.children, (btn) => {
@@ -941,14 +957,14 @@
        라벨을 누를 때(라벨은 클릭을 통과시킨다) 그 아래 물건이 열려 엉뚱한 단서가 나온다. */
     placed.forEach((it) => {
       const { btn, x: nx, y: ny, w, h, tagW, tagH } = it;
-      if (!tagW || !tagH) { btn.classList.remove("tag-up", "tag-right", "tag-left"); return; }
+      if (!tagW || !tagH) { btn.classList.remove("tag-up", "tag-right", "tag-left", "tag-bl", "tag-br", "tag-ul", "tag-ur"); return; }
       const others = [];
       placed.forEach((o) => {
         if (o === it) return;
         others.push({ x: o.x - o.w / 2, y: o.y - o.h / 2, w: o.w, h: o.h });
       });
       const tagObsAll = tagObs.concat(others);
-      const marks = ["tag-up", "tag-right", "tag-left"];
+      const marks = ["tag-up", "tag-right", "tag-left", "tag-bl", "tag-br", "tag-ul", "tag-ur"];
       const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
       const area = (r) => {
         let sum = 0;
@@ -960,9 +976,15 @@
         }
         return sum;
       };
+      /* 아래·위 가운데가 막히면 버튼 모서리에 맞춘 왼쪽·오른쪽 정렬도 후보로 본다 —
+         360×640·320×568에서 가운데 라벨이 옆 물건 버튼·라벨에 3~4px 걸치던 것을 피한다. */
       const cands = [
         { cls: "", r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
+        { cls: "tag-bl", r: { x: nx - w / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
+        { cls: "tag-br", r: { x: nx + w / 2 - tagW, y: ny + h / 2 + 8, w: tagW, h: tagH } },
         { cls: "tag-up", r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
+        { cls: "tag-ul", r: { x: nx - w / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
+        { cls: "tag-ur", r: { x: nx + w / 2 - tagW, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
         { cls: "tag-right", r: { x: nx + w / 2 + 8, y: ny - tagH / 2, w: tagW, h: tagH } },
         { cls: "tag-left", r: { x: nx - w / 2 - 8 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
       ].map((c) => ({ cls: c.cls, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
@@ -1007,10 +1029,14 @@
   }
   function progressFound(id) { return !!prog().found[id]; }
 
+  /* 대사가 떠 있는 동안에는 장면의 핫스팟·장치 버튼·구역 화살표·단서/설정 버튼·대화 다시 보기를 받지 않는다 —
+     대사가 다른 대사로 교체되거나 단서 기록이 바뀌고, 모달이 대사 위로 겹쳐 열리지 않게.
+     포인터는 CSS(.stage.dlg-locked)가 막고, 키보드·보조기기 경로는 이 가드가 막는다. */
+  function dialogueOpen() { return !$("dialogue").classList.contains("hidden"); }
+
   function onHotspot(room, h, btn) {
     if (tr.busy) return;   /* 전환 중에는 이전 방의 물건을 열지 않는다 (키보드 활성화 포함) */
-    /* 대사가 떠 있으면 물건을 열지 않고 대사를 넘긴다 (보조기기·스크립트의 detail 0 클릭 포함) */
-    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
+    if (dialogueOpen()) return;   /* 대사 중 입력 잠금 — 탭은 대사를 넘기는 데 쓴다 */
     /* Enter/Space 가 포커스된 버튼을 다시 눌러 같은 대사가 처음부터 재생되는 것을 막는다 */
     if (btn && typeof btn.blur === "function") btn.blur();
     Sound.sfx.click();
@@ -1086,8 +1112,8 @@
 
   function goRoom(delta) {
     if (tr.busy) return;
-    /* 대사가 떠 있는 동안에는 방을 넘기지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다 */
-    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
+    /* 대사가 떠 있는 동안에는 화살표로 방을 넘기지 않는다 — 탭은 대사를 넘기는 데 쓴다 */
+    if (dialogueOpen()) return;
     const idx = prog().room;
     const target = idx + delta;
     if (target < 0 || target >= stageData().rooms.length) return;
@@ -1161,10 +1187,14 @@
   }
   function showDialogueBox() {
     $("dialogue").classList.remove("hidden");
+    const stg = $("stage");
+    if (stg) stg.classList.add("dlg-locked"); /* 대사 중 — 장면의 핫스팟·버튼·화살표에 포인터가 닿지 않게 */
     $("guideFab").classList.remove("on");
   }
   function hideDialogue() {
     $("dialogue").classList.add("hidden");
+    const stg = $("stage");
+    if (stg) stg.classList.remove("dlg-locked");
     $("dlgCue").classList.remove("on");
     const st = $("standing");
     if (st && st.classList.contains("on")) { st.classList.remove("on"); relayout(); }
@@ -1323,9 +1353,7 @@
   /* ───────────────────────── 퍼즐: 열기 ───────────────────────── */
   function openPuzzle(room) {
     if (tr.busy) return;
-    /* 방 입장·단서 대사가 떠 있으면 장치를 열지 않는다 — 누른 탭은 대사를 넘기는 데 쓴다.
-       (대사 중에 누르면 입장 대사가 '아직 살펴보지 않은 곳' 안내로 바뀌어 버리던 것) */
-    if (!$("dialogue").classList.contains("hidden")) { advanceDialogue(); return; }
+    if (dialogueOpen()) return;   /* 대사 중에는 장치를 열지 않는다 — 탭은 대사를 넘기는 데 쓴다 */
     stopLockdown();   /* 앞선 잠금·예약 잠금이 남아 새 퍼즐을 가리지 않게 */
     const _pbody = $("puzzleBody");
     if (_pbody) _pbody.dataset.openedAt = String(Date.now());
@@ -3871,6 +3899,7 @@
   const HINT_STEPS = ["접근", "식", "단서"];
   function openHints() {
     if (tr.busy) return;
+    if (dialogueOpen()) return;   /* 대사 중에는 단서 시트를 겹쳐 열지 않는다 */
     const room = currentRoom();
     const used = prog().hints[room.id] || 0;
     $("hintTitle").textContent = room.name + " · 단서";
@@ -4238,7 +4267,7 @@
       });
     });
 
-    $("menuBtn").addEventListener("click", () => { syncTitleControls(); openModal("settingsModal"); });
+    $("menuBtn").addEventListener("click", () => { if (dialogueOpen()) return; syncTitleControls(); openModal("settingsModal"); });
     $("setBgm").addEventListener("click", () => {
       state.bgm = !state.bgm; Sound.setBgm(state.bgm); syncTitleControls(); save();
     });
@@ -4383,7 +4412,7 @@
         advanceDialogue();
       }
     });
-    $("guideFab").addEventListener("click", () => { if (dialogueState.last.length) say(dialogueState.last); });
+    $("guideFab").addEventListener("click", () => { if (dialogueOpen()) return; if (dialogueState.last.length) say(dialogueState.last); });
 
     $("copyCode").addEventListener("click", copyPassword);
     $("passwordSubmit").addEventListener("click", submitPassword);
@@ -4512,6 +4541,9 @@
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
+    /* overflow: hidden만 받는 구형 브라우저에서 .stage가 밀리면(초점·scrollIntoView) 바로 제자리로 */
+    const stageEl = $("stage");
+    if (stageEl) stageEl.addEventListener("scroll", () => { stageEl.scrollLeft = 0; stageEl.scrollTop = 0; }, { passive: true });
     /* 웹폰트가 늦게 도착하면 글자 폭이 바뀌어 핫스팟 라벨이 겹칠 수 있다 — 글꼴을 다 받은 뒤 다시 배치 */
     if (document.fonts) {
       if (document.fonts.ready) document.fonts.ready.then(() => relayout());

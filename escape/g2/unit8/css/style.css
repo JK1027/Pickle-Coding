@@ -307,7 +307,10 @@ a { color: var(--amber); }
 }
 
 /* ───────────────────────── 게임 ───────────────────────── */
-.stage { position: absolute; inset: 0; overflow: hidden; background: #04060a; }
+/* overflow: clip — 배경 · 반투명 입자 · 히든 대사창의 translateY(14px)가 단을 살짝 넘어가도
+   .stage가 스크롤 용기로 바뀌지 않게 한다(overflow:hidden은 프로그래밍 · 키보드 포커스에 따라
+   18~32px씩 밀려 대사창·핸스팟이 한껏 어까지 이동하던 것). */
+.stage { position: absolute; inset: 0; overflow: hidden; overflow: clip; background: #04060a; }
 .bg-layer {
   position: absolute; inset: 0;
   background-position: center; background-size: cover;
@@ -1272,9 +1275,21 @@ body:has(.modal.open) .toasts { z-index: 76; top: 8px; }
 .hotspot.tag-up .tag { top: auto; bottom: calc(100% + 8px); }
 .hotspot.tag-right .tag { left: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
 .hotspot.tag-left .tag { left: auto; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
+/* 모서리 정렬 라벨 — 가운데 정렬이 옆 물건·UI에 걸릴 때만 JS가 고른다(360×640·320×568) */
+.hotspot.tag-bl .tag { left: 0; transform: none; }
+.hotspot.tag-br .tag { left: auto; right: 0; transform: none; }
+.hotspot.tag-ul .tag { top: auto; bottom: calc(100% + 8px); left: 0; transform: none; }
+.hotspot.tag-ur .tag { top: auto; bottom: calc(100% + 8px); left: auto; right: 0; transform: none; }
 .hotspot.tag-up:hover .tag, .hotspot.tag-up:focus-visible .tag, .hotspots.reveal .hotspot.tag-up .tag { transform: translateX(-50%) translateY(-2px); }
 .hotspot.tag-right:hover .tag, .hotspot.tag-right:focus-visible .tag, .hotspots.reveal .hotspot.tag-right .tag { transform: translateY(-50%) translateX(2px); }
 .hotspot.tag-left:hover .tag, .hotspot.tag-left:focus-visible .tag, .hotspots.reveal .hotspot.tag-left .tag { transform: translateY(-50%) translateX(-2px); }
+.hotspot.tag-bl:hover .tag, .hotspot.tag-bl:focus-visible .tag, .hotspots.reveal .hotspot.tag-bl .tag,
+.hotspot.tag-br:hover .tag, .hotspot.tag-br:focus-visible .tag, .hotspots.reveal .hotspot.tag-br .tag,
+.hotspot.tag-ul:hover .tag, .hotspot.tag-ul:focus-visible .tag, .hotspots.reveal .hotspot.tag-ul .tag,
+.hotspot.tag-ur:hover .tag, .hotspot.tag-ur:focus-visible .tag, .hotspots.reveal .hotspot.tag-ur .tag { transform: translateY(2px); }
+@media (hover: none) {
+  .hotspot.tag-bl .tag, .hotspot.tag-br .tag, .hotspot.tag-ul .tag, .hotspot.tag-ur .tag { transform: none; }
+}
 .hotspot .tag { max-width: min(200px, 56vw); overflow: hidden; text-overflow: ellipsis; }
 /* ═══════════════════════ 장면 프레임 (모바일 세로 · 핫스팟 정합) ═══════════════════════ */
 /* 배경 그림이 실제로 그려지는 사각형.
@@ -2070,4 +2085,176 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .intro-btn { min-height: 44px; }   /* 5회차: 844×390 터치에서 인트로 버튼 37px → 44px */
   .recap summary { min-height: 44px; display: flex; align-items: center; }   /* 5회차: 엔딩 수학 정리 토글 20px → 44px */
   .end-skip { min-height: 44px; }
+}
+
+/* ══════════════════════ 대사 중 장면 입력 잠금 — 자정 실플레이 6회차 (2026-12-29) ══════════════════════
+   대사가 떠 있는 동안 핫스팟(라벨 포함)·구역 화살표·장치 버튼·대화 다시 보기·단서/설정 버튼에
+   포인터가 닿지 않게 해, 탭이 대사 넘기기로만 쓰이게 한다(JS dialogueOpen() 가드와 함께). */
+.stage.dlg-locked .hotspot,
+.stage.dlg-locked .hotspot .tag,
+.stage.dlg-locked .nav-arrow,
+.stage.dlg-locked .puzzle-fab,
+.stage.dlg-locked .guide-fab,
+.stage.dlg-locked .hud-right { pointer-events: none; }
+
+/* 모서리 정렬 라벨(tag-bl·tag-br·tag-ul·tag-ur)은 낮은 화면의 공통 hover/reveal 변환에도 가운데로 밀리지 않게 */
+.hotspots.reveal .hotspot.tag-bl .tag, .hotspots.reveal .hotspot.tag-br .tag,
+.hotspots.reveal .hotspot.tag-ul .tag, .hotspots.reveal .hotspot.tag-ur .tag,
+.hotspot.tag-bl:hover .tag, .hotspot.tag-bl:focus-visible .tag,
+.hotspot.tag-br:hover .tag, .hotspot.tag-br:focus-visible .tag,
+.hotspot.tag-ul:hover .tag, .hotspot.tag-ul:focus-visible .tag,
+.hotspot.tag-ur:hover .tag, .hotspot.tag-ur:focus-visible .tag { transform: none; }
+
+/* ══════════════════════ 넓고 낮은 화면 타이틀 — 자정 실플레이 6회차 (2026-12-29) ══════════════════════
+   1024×600·800×600(높이 561~640px, 폭 721px 이상): 이어하기 3버튼에서 카드가 푸터에
+   45~72px 겹치고 내부 스크롤이 생겼다. 머리말·영문 부제·안내문을 접고 제목·카드 여백을
+   조여 한 화면에 넣는다. 1280×720·1366×768은 높이가 640px을 넘어 그대로. */
+@media (min-width: 721px) and (min-height: 561px) and (max-height: 640px) {
+  .title-inner { justify-content: flex-start; padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: calc(42px + env(safe-area-inset-bottom)); }
+  .kicker { display: none; }
+  .game-title { font-size: clamp(30px, 4.2vw, 44px); line-height: 1.05; margin: 2px 0 2px; }
+  .title-en { display: none; }
+  .title-lead {
+    font-size: 13px; line-height: 1.42; margin: 0 0 4px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .title-lead br { display: none; }
+  .title-sub { display: none; }
+  .title-card { padding: 10px 14px 8px; }
+  .field-row { margin-bottom: 6px; }
+  .field-row > label { margin-bottom: 3px; }
+  .name-input { padding: 8px 12px; font-size: 14px; }
+  .toggles { margin: 0 0 6px; gap: 5px; }
+  .toggle { padding: 5px 10px; font-size: 10.5px; }
+  #startBtn { padding: 9px 12px; font-size: 13.5px; }
+  #continueBtn, #stage2Btn { padding: 8px 12px; font-size: 12px; }
+  .title-actions { gap: 5px; }
+  .continue-note { margin-top: 4px; font-size: 10.5px; }
+  .title-hint { display: none; }
+  .title-foot { padding: 8px clamp(20px, 6vw, 92px); }
+}
+
+/* ══════════════════════ 가로 휴대폰 타이틀 — 자정 실플레이 6회차 (2026-12-29) ══════════════════════
+   740×360·640×360(겹침 11px)·667×375(8px)·568×320(51px, '2단계' 버튼이 푸터에 가림)에서
+   3버튼(이어하기) 카드가 푸터에 걸렸다. 머리말·안내문을 접고 여백을 조인다.
+   844×390은 폭이 800px를 넘어 이 규칙 밖(이미 겹침 0). */
+@media (max-width: 800px) and (max-height: 420px) {
+  .title-inner { justify-content: flex-start; padding-top: calc(4px + env(safe-area-inset-top)); padding-bottom: calc(26px + env(safe-area-inset-bottom)); }
+  .kicker { display: none; }
+  .game-title { font-size: clamp(22px, 6vw, 30px); line-height: 1.05; margin: 2px 0 2px; }
+  .title-en { display: none; }
+  .title-lead { font-size: 11px; line-height: 1.4; margin-bottom: 4px; }
+  .title-sub { display: none; }
+  .title-card { padding: 8px 12px; }
+  .field-row { margin-bottom: 5px; }
+  .field-row > label { margin-bottom: 3px; font-size: 9.5px; }
+  .name-input { padding: 6px 9px; font-size: 12.5px; }
+  .toggles { margin-bottom: 5px; gap: 5px; }
+  .toggle { padding: 5px 9px; font-size: 10px; }
+  #startBtn { padding: 7px 10px; font-size: 12.5px; }
+  #continueBtn, #stage2Btn { padding: 6px 10px; font-size: 11.5px; }
+  .title-actions { gap: 4px; }
+  .continue-note { display: none; }
+  .title-hint { display: none; }
+  .title-foot { padding: 4px 14px; font-size: 9px; }
+  .title-foot a { display: inline-flex; align-items: center; padding: 0 4px; margin: 0 -4px; }
+}
+/* 높이 380px 이하(740×360·640×360·667×375·568×320): 도입 문장을 접고 카드·제목 여백을 더 조인다.
+   740×360·640×360의 3버튼(이어하기)에서 남은 카드-푸터 겹침 6px를 없앤다. */
+@media (max-width: 800px) and (max-height: 380px) {
+  .title-lead { display: none; }
+  .game-title { margin: 1px 0 1px; }
+  .title-card { padding: 5px 12px; }
+  .toggles { margin-bottom: 4px; }
+}
+/* 높이 340px 이하(568×320): 44px 터치 버튼은 그대로 두고 이름 라벨을 시각적으로만 접어
+   (스크린리더에는 남김) 카드·여백을 한 단계 더 조인다. */
+@media (max-width: 800px) and (max-height: 340px) {
+  .title-inner { padding-top: calc(2px + env(safe-area-inset-top)); padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .game-title { font-size: 20px; }
+  .title-card { padding: 5px 10px; }
+  .field-row { margin-bottom: 3px; }
+  .field-row > label {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+    overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
+  .name-input { padding: 5px 8px; font-size: 12px; }
+  .toggles { flex-wrap: nowrap; gap: 3px; margin-bottom: 4px; }
+  .toggle { padding: 4px 8px; font-size: 10px; }
+  #startBtn, #continueBtn, #stage2Btn { padding: 5px 10px; font-size: 11.5px; }
+  .title-foot { padding: 2px 14px; }
+  .title-foot a { min-height: 24px; }
+}
+
+/* ══════════════════════ 낮은 가로 휴대폰 HUD 한 줄 — 자정 실플레이 6회차 (2026-12-29) ══════════════════════
+   640×360·667×375·568×320(폭 800px 이하·높이 560px 이하): 오른쪽 단서·설정 버튼이 세로로 쌓여
+   HUD가 117px까지 커지자 '장치 열기' 버튼이 다음 방 화살표(›)를 덮었고(640×360 576px²·
+   667×375 320px²·568×320 1,216px²), 568×320에서는 '대화 다시 보기(…)'와도 1,628px² 겹쳤다.
+   → 오른쪽 버튼을 가로로 펴 HUD를 한 줄로 압축하고 장치 버튼을 HUD 바로 아래로 올린다.
+   740×360은 폭이 720px를 넘어 세로 버튼 규칙 밖이지만 1px 걸침이 있어 함께 압축한다. */
+@media (max-width: 800px) and (max-height: 560px) {
+  .hud { padding: 6px 10px 5px; gap: 8px; align-items: center; }
+  .hud-left { max-width: 44%; }
+  .room-kicker { font-size: 9px; letter-spacing: .1em; gap: 4px; }
+  .room-title { font-size: 15px; margin: 2px 0 0; }
+  .room-topic { font-size: 9.5px; }
+  .hud-center { padding-top: 0; align-items: center; gap: 4px; }
+  .progress { width: 84px; }
+  .hud-meta { gap: 5px; font-size: 8.5px; flex-wrap: nowrap; justify-content: center; }
+  .frag-dots { display: none; }
+  .hud-right { flex-direction: row; gap: 5px; }
+  .hud-right .icon-btn { padding: 0 8px; }
+  .puzzle-fab,
+  .stage:not(.scene-fit) .puzzle-fab {
+    left: auto; right: 10px; top: calc(var(--hud-h, 64px) + 4px); bottom: auto; transform: none;
+    padding: 7px 12px; font-size: 11px;
+  }
+  .puzzle-fab:hover { transform: translateY(-1px); }
+  .puzzle-fab.solved, .puzzle-fab.locked { transform: none; }
+}
+@media (max-width: 800px) and (max-height: 340px) {
+  .hud { padding: 4px 8px 3px; }
+  .puzzle-fab, .stage:not(.scene-fit) .puzzle-fab { padding: 5px 10px; font-size: 10.5px; }
+  .hotspot .tag { font-size: 9px; padding: 1px 6px; }
+}
+
+/* ══════════════════════ 낮은 가로 대사창 — 자정 실플레이 6회차 (2026-12-29) ══════════════════════
+   데스크톱용 큰 초상(88×112) 탓에 대사창이 140px 안팎으로 커져 방 이동 화살표(‹ ›) 위에
+   걸쳤다(844×390 좌우 140px²씩·740×360 560px²씩). 초상·여백을 줄여 화살표 아래에 앉힌다.
+   (폭 720px 이하 세로 버튼 규칙이 적용되는 640×360 등은 이미 겹침 0) */
+@media (max-height: 560px) and (min-width: 721px) {
+  .dialogue { bottom: 8px; padding: 10px 12px; gap: 12px; }
+  .portrait { width: 60px; min-width: 60px; height: 84px; }
+  .dlg-text { font-size: 13px; line-height: 1.55; }
+  .dlg-name { margin-bottom: 2px; }
+  .dlg-cue { font-size: 9.5px; }
+}
+
+/* ══════════════════════ 낮은 가로·좁은 세로 퍼즐 시트 머리말 고정 — 자정 실플레이 6회차 (2026-12-29) ══════════════════════
+   다단계 기믹이 입력 칸을 새로 만들면 revealPuzzleInputs가 그 칸을 보이게 카드를 내리고
+   (scrollTop 17~57px 이상), 그만큼 제목(.modal-head)과 닫기(×)가 카드 위로 밀려 잘렸다
+   (740×360·640×360 17px, 568×320 57px, 667×375 2px, 320×568 1px). 높이 650px 이하나
+   폭 720px 이하에서는 퍼즐 머리말을 카드 위 sticky로 고정하고, 닫기(×)도 머리말 안으로
+   옮겨(HTML) 함께 남게 한다. */
+@media (max-height: 650px), (max-width: 720px) {
+  .puzzle-card .modal-head {
+    position: sticky; top: 0; z-index: 4;
+    margin-top: -6px; margin-bottom: 4px;
+    padding: 6px 52px 6px 0;
+    background: linear-gradient(180deg, #0e1218 82%, rgba(14,18,24,.94) 94%, transparent);
+  }
+  .puzzle-card .modal-head h3 { font-size: 16px; }
+  .puzzle-card .modal-head .sub { font-size: 10px; letter-spacing: .24em; margin-top: 0; }
+  .puzzle-card .modal-icon { width: 34px; height: 34px; font-size: 15px; }
+  .puzzle-card .modal-head .close-x { top: 0; right: 0; }
+}
+
+/* 좁은 세로(320×568)에서 긴 방 주제('머리말 · 빈 줄 하나')가 5px 넘쳐 말줄임 되던 곳 —
+   방 이름 옆 여유를 넓히고 글자를 줄인다(350px 이하에서는 한 단계 더). */
+@media (max-width: 400px) {
+  .hud-left { max-width: 50%; }
+  .room-topic { font-size: 9px; letter-spacing: -.01em; }
+}
+@media (max-width: 350px) {
+  .room-topic { font-size: 8.5px; }
 }

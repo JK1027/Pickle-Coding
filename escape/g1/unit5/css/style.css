@@ -399,6 +399,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   content: ""; position: absolute; inset: -7px; border-radius: 50%;
   border: 1px solid rgba(224,168,106,.3);
   animation: pulse 3.2s ease-out infinite;
+  pointer-events: none; /* 장식용 펄스 링(-7px 바깥)이 이웃 핫스팟·이름표 탭을 가로채지 않게 */
 }
 @keyframes pulse {
   0% { transform: scale(.8); opacity: .9; }
@@ -407,7 +408,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 }
 .hotspot .ico { font-size: 15px; color: #f4ecdd; text-shadow: 0 1px 4px #000; }
 .hotspot .tag {
-  position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%);
+  position: absolute; left: 50%; top: calc(100% + 8px);
+  transform: translateX(calc(-50% + var(--tag-dx, 0px))) translateY(var(--tag-dy, 0px));
   max-width: min(200px, 56vw); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   font-size: 12px; color: #f2eadb;
   background: rgba(3,6,9,.9); border: 1px solid var(--line);
@@ -415,18 +417,21 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   opacity: 0; transition: opacity .2s, transform .2s; pointer-events: none;
 }
 .hotspot:hover { transform: translate(-50%, -50%) scale(1.12); background: rgba(224,168,106,.18); border-color: rgba(224,168,106,.75); box-shadow: 0 0 26px rgba(224,168,106,.28); }
-.hotspot.tag-up .tag { top: auto; bottom: calc(100% + 8px); }
-.hotspot.tag-right .tag { left: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
-.hotspot.tag-left .tag { left: auto; right: calc(100% + 8px); top: 50%; transform: translateY(-50%); }
-.hotspot:hover .tag, .hotspot:focus-visible .tag, .hotspots.reveal .hotspot .tag { opacity: 1; transform: translateX(-50%) translateY(2px); }
-.hotspot.tag-up:hover .tag, .hotspot.tag-up:focus-visible .tag, .hotspots.reveal .hotspot.tag-up .tag { transform: translateX(-50%) translateY(-2px); }
-.hotspot.tag-right:hover .tag, .hotspot.tag-right:focus-visible .tag, .hotspots.reveal .hotspot.tag-right .tag { transform: translateY(-50%) translateX(2px); }
-.hotspot.tag-left:hover .tag, .hotspot.tag-left:focus-visible .tag, .hotspots.reveal .hotspot.tag-left .tag { transform: translateY(-50%) translateX(-2px); }
+.hotspot.tag-up .tag { top: auto; bottom: calc(100% + 8px); transform: translateX(calc(-50% + var(--tag-dx, 0px))) translateY(var(--tag-dy, 0px)); }
+.hotspot.tag-right .tag { left: calc(100% + 8px); top: 50%; transform: translateX(var(--tag-dx, 0px)) translateY(calc(-50% + var(--tag-dy, 0px))); }
+.hotspot.tag-left .tag { left: auto; right: calc(100% + 8px); top: 50%; transform: translateX(var(--tag-dx, 0px)) translateY(calc(-50% + var(--tag-dy, 0px))); }
+.hotspot:hover .tag, .hotspot:focus-visible .tag, .hotspots.reveal .hotspot .tag { opacity: 1; transform: translateX(calc(-50% + var(--tag-dx, 0px))) translateY(calc(var(--tag-dy, 0px) + 2px)); }
+.hotspot.tag-up:hover .tag, .hotspot.tag-up:focus-visible .tag, .hotspots.reveal .hotspot.tag-up .tag { transform: translateX(calc(-50% + var(--tag-dx, 0px))) translateY(calc(var(--tag-dy, 0px) - 2px)); }
+.hotspot.tag-right:hover .tag, .hotspot.tag-right:focus-visible .tag, .hotspots.reveal .hotspot.tag-right .tag { transform: translateX(calc(var(--tag-dx, 0px) + 2px)) translateY(calc(-50% + var(--tag-dy, 0px))); }
+.hotspot.tag-left:hover .tag, .hotspot.tag-left:focus-visible .tag, .hotspots.reveal .hotspot.tag-left .tag { transform: translateX(calc(var(--tag-dx, 0px) - 2px)) translateY(calc(-50% + var(--tag-dy, 0px))); }
 .hotspots.reveal .hotspot .tag { background: rgba(3,6,9,.72); }
 .hotspot:focus-visible { outline: 2px solid var(--amber); outline-offset: 4px; }
 @media (hover: none) {
   /* 터치 화면에는 hover가 없어 라벨이 사라지므로, 무슨 물건인지 늘 보이게 하고 누를 수 있게 한다 */
   .hotspot .tag { opacity: 1; background: rgba(3,6,9,.66); font-size: 12px; padding: 2px 7px; pointer-events: auto; }
+  .hotspot.tag-up .tag { transform: translateX(calc(-50% + var(--tag-dx, 0px))) translateY(var(--tag-dy, 0px)); }
+  .hotspot.tag-right .tag { transform: translateX(var(--tag-dx, 0px)) translateY(calc(-50% + var(--tag-dy, 0px))); }
+  .hotspot.tag-left .tag { transform: translateX(var(--tag-dx, 0px)) translateY(calc(-50% + var(--tag-dy, 0px))); }
   .hotspot.done .tag { opacity: .55; }
 }
 .hotspot.done { border-color: rgba(255,255,255,.14); background: rgba(6,10,13,.18); }
@@ -1155,7 +1160,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
   .stats { grid-template-columns: repeat(2, 1fr); }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .title-inner { justify-content: flex-start; padding-top: 40px; padding-bottom: 60px; }
   .game-title { font-size: clamp(38px, 12vw, 56px); }
   .title-lead { font-size: 13.5px; }
@@ -1323,11 +1328,11 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .9)) saturate(.7
 
 /* 손에 든 도구를 쓸 수 있는 핫스팟 */
 .hotspot.usable { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(224,168,106,.22), 0 0 30px rgba(224,168,106,.45); animation: usablePulse 1.8s ease-in-out infinite; }
-.hotspot.usable .tag { opacity: 1; transform: translateX(-50%) translateY(2px); background: rgba(52,36,16,.92); border-color: rgba(224,168,106,.6); color: #ffdfbd; }
+.hotspot.usable .tag { opacity: 1; transform: translateX(calc(-50% + var(--tag-dx, 0px))) translateY(calc(var(--tag-dy, 0px) + 2px)); background: rgba(52,36,16,.92); border-color: rgba(224,168,106,.6); color: #ffdfbd; }
 @keyframes usablePulse { 0%,100% { box-shadow: 0 0 0 2px rgba(224,168,106,.18), 0 0 18px rgba(224,168,106,.32); } 50% { box-shadow: 0 0 0 6px rgba(224,168,106,.14), 0 0 34px rgba(224,168,106,.6); } }
 .hotspot.locked .ico { opacity: .5; }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .standing { left: 40%; bottom: 128px; height: calc(min(38vh, 300px) * var(--bust-scale, 1)); }
   .st-img { filter: drop-shadow(0 10px 22px rgba(0,0,0,.75)); }
   .inventory {
@@ -1752,7 +1757,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 
 /* 합동 판정 줄 — 모바일에서 sticky 로 바닥에 붙이면 그 위의 회전 슬라이더·직접 입력 줄을
    덮어(겹칩 31,328px²) 조각을 돌릴 수 없었다. 흐름대로 놓아 회전 조작을 먼저 누를 수 있게 한다. */
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   .gm-verdicts { position: static; padding: 4px 0 6px; background: none; }
   /* 작도(수직이등분선) — sticky '선 긋기' 줄이 바로 위에 열린 기둥 거리 줄의
      '기둥 세우기' 버튼을 덮어 누를 수 없었다. 흐름대로 놓아 기둥 줄을 먼저 누르게 한다. */
@@ -1875,7 +1880,7 @@ input:focus, textarea:focus, select:focus {
 .stat .k, .pc-kicker, .en-kicker, .tn-kicker, .inv-kicker { letter-spacing: .12em; }
 .title-en, .end-label { letter-spacing: .26em; }
 
-@media (max-width: 720px) {
+@media (max-width: 760px) {
   /* HUD: 제목 줄 + 진행 줄로 쌓아 12px 라벨·버튼이 서로 겹치지 않게 */
   .hud {
     display: grid; grid-template-columns: minmax(0, 1fr) auto;
@@ -2004,7 +2009,7 @@ input:focus, textarea:focus, select:focus {
 }
 /* 좁고 낮은 세로 화면(360×640·375×667 등, 390×844는 그대로) — 타이틀을 압축해
    카드·세 버튼이 하단 푸터 위에 들어오게 한다 */
-@media (max-width: 720px) and (min-height: 561px) and (max-height: 780px) {
+@media (max-width: 760px) and (min-height: 561px) and (max-height: 780px) {
   .title-inner {
     justify-content: flex-start;
     padding-top: calc(12px + env(safe-area-inset-top));
@@ -2073,7 +2078,7 @@ input:focus, textarea:focus, select:focus {
    소지품·장치 버튼이 구역 화살표를 덮고, 대화 로그 패널이 HUD 위로 올라왔다.
    높이가 560px 이하이면 한 줄 HUD로 접고, 소지품은 왼쪽 화살표를 비켜 두며,
    장치 버튼·대화 다시 보기·대화 도구·로그 패널을 남은 자리에 앉힌다. */
-@media (max-width: 720px) and (max-height: 560px) {
+@media (max-width: 760px) and (max-height: 560px) {
   .hud {
     display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
     padding: 8px 10px 6px;
@@ -2115,7 +2120,7 @@ input:focus, textarea:focus, select:focus {
 
 /* 낮은 가로 휴대폰(640×360·568×320 등)의 3버튼 타이틀 보정 — 자정 실플레이 6회차 (2026-12-29)
    640×360 '이어하기'·568×320 3버튼에서 타이틀 카드가 화면 밖으로 15~57px 넘쳤다. */
-@media (max-width: 720px) and (max-height: 420px) {
+@media (max-width: 760px) and (max-height: 420px) {
   .title-inner {
     padding-top: calc(6px + env(safe-area-inset-top));
     padding-bottom: calc(6px + env(safe-area-inset-bottom));
@@ -2130,12 +2135,110 @@ input:focus, textarea:focus, select:focus {
   .title-actions { gap: 4px; }
   .continue-note { display: none; }
 }
-@media (max-width: 720px) and (max-height: 340px) {
+@media (max-width: 760px) and (max-height: 340px) {
   .title-inner { padding-top: calc(4px + env(safe-area-inset-top)); }
   .game-title { font-size: 21px; }
   .title-lead { display: none; }
   .field-row > label { display: none; }
   .toggle { padding: 4px 8px; font-size: 10.5px; }
   .title-actions { gap: 2px; }
+}
+
+/* ══════════════════════ 자정 실플레이 7회차 보강 (2026-12-30) ══════════════════════ */
+
+/* 1) 대사 중 입력 잠금 — 대사가 떠 있는 동안 핫스팟·이름표·구역 화살표·장치 버튼·단서/설정 버튼·
+      대화 다시 보기에 포인터가 닿지 않게 한다(키보드·보조기기 경로는 엔진 dialogueOpen() 가드). */
+.stage.dlg-locked .hotspot,
+.stage.dlg-locked .hotspot .tag,
+.stage.dlg-locked .nav-arrow,
+.stage.dlg-locked .puzzle-fab,
+.stage.dlg-locked .guide-fab,
+.stage.dlg-locked .hud-right { pointer-events: none; }
+
+/* 2) 모달이 열려 있을 때 토스트가 모달 뒤로 숨지 않게 모달 위로 올린다 */
+body:has(.modal.open) .toasts { z-index: 76; top: 8px; bottom: auto; }
+
+/* 3) 퍼즐 시트 머리말·닫기 고정 — 닫기(×)를 머리말 안으로 옮겨(HTML) 머리말을 카드 위 sticky로 둔다.
+      다단계 기믹이 입력 칸을 새로 만들면 카드가 내려가 제목·닫기가 스크롤 밖으로 밀려 사라졌다. */
+.puzzle-card, .hint-card { padding-top: 0; }
+.puzzle-card .modal-head, .hint-card .modal-head {
+  position: sticky; top: 0; z-index: 4;
+  margin-top: 0; margin-bottom: 8px;
+  padding: 20px 50px 10px 0;
+  background: linear-gradient(180deg, #0c1419 84%, rgba(12,20,25,.94) 94%, rgba(12,20,25,0));
+}
+.puzzle-card .modal-head .close-x, .hint-card .modal-head .close-x { top: 12px; right: 0; z-index: 5; }
+@media (max-height: 560px) {
+  .puzzle-card .modal-head, .hint-card .modal-head { padding: 8px 46px 4px 0; margin-bottom: 4px; }
+  .puzzle-card .modal-head .close-x, .hint-card .modal-head .close-x { top: 2px; }
+  .puzzle-card .modal-head .modal-icon, .hint-card .modal-head .modal-icon { width: 34px; height: 34px; font-size: 15px; }
+  .puzzle-card .modal-head h3, .hint-card .modal-head h3 { font-size: 16px; }
+  .puzzle-card .modal-head .sub, .hint-card .modal-head .sub { font-size: 10px; letter-spacing: .24em; margin-top: 0; }
+}
+
+/* 4) 낮은 화면 대화 기록 창 — 제목·닫기는 고정하고 목록만 스크롤, HUD와 대사창 사이의 남은 높이에 맞춘다.
+      568×320처럼 화면이 아주 낮으면 계산된 높이가 40px로 줄어 제목·닫기까지 상자 밖으로 넘쳤다. */
+@media (max-height: 560px) {
+  .dlg-log {
+    top: calc(var(--hud-h, 90px) + 6px);
+    bottom: auto;
+    max-height: calc(100dvh - var(--hud-h, 90px) - var(--dlg-h, 132px) - 12px);
+    padding: 8px 10px;
+  }
+  .dlg-log-head { flex: none; margin-bottom: 4px; font-size: 12px; }
+  .dlg-log-list { font-size: 13px; line-height: 1.55; }
+  .dlg-log-list > * { padding: 6px 2px; }
+}
+
+/* 4-1) 아주 낮은 가로 휴대폰(568×320·640×360) — HUD가 78px을 차지해 이름표·버튼 자리가 모자랐다.
+       한 줄 HUD를 50px대로 줄여 핫스팟에 자리를 돌려준다. */
+@media (max-width: 760px) and (max-height: 400px) {
+  .hud { padding: 4px 8px 3px; gap: 6px; align-items: center; }
+  .hud-left { max-width: 46%; }
+  .room-kicker { font-size: 9px; letter-spacing: .12em; gap: 4px; }
+  .room-title { font-size: 14px; margin: 1px 0 0; }
+  .room-topic { display: none; }
+  .hud-center { padding-top: 0; gap: 2px; min-width: 0; }
+  .progress { width: 88px; }
+  .hud-meta { font-size: 9px; gap: 5px; }
+  .hud-right { gap: 4px; }
+  .hud-right .icon-btn { padding: 0 8px; }
+  .hotspot .tag { font-size: 10px; padding: 2px 6px; }
+}
+
+/* 5) 아주 좁은 세로(320×568) — 장면 프레임의 소지품 줄이 상자 폭(130px)을 넘쳐 4번째 칸이
+      장치 버튼 위를 덮하 장치를 누를 수 없었다. 두 줄로 접어 상자 안에 넣는다. */
+@media (max-width: 350px) {
+  .stage.scene-fit .inventory { max-width: calc(100% - 170px); }
+  .stage.scene-fit .inventory .inv-slots { flex-wrap: wrap; }
+  .stage.scene-fit .inventory .inv-slot { width: 44px; height: 44px; }
+}
+
+/* 6) 아주 좁은 세로(320×568) 말풍선이 3줄로 넘치던 24곳 — 여백·글자를 줄이고 좁은 폭은
+      단어 중간에서도 줄을 바꿔 두 줄 안에 들어오게 한다(360·390 폭은 그대로). */
+@media (max-width: 340px) {
+  .dialogue { padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+  .dlg-text { font-size: 10px; line-height: 1.45; letter-spacing: -.02em; word-break: break-all; }
+  .dlg-name > span:first-child { font-size: 12px; }
+  .dlg-role { font-size: 10px; }
+  .dlg-cue { font-size: 10px; }
+  .hud-left { max-width: 50%; }
+  .room-topic { font-size: 9px; letter-spacing: -.01em; }
+}
+
+/* 7) 완료 상태 타이틀(시작·엔딩 다시 보기·2단계 3버튼)도 has-continue 처럼 압축해
+      푸터·화면 밖으로 밀리거나 내부 스크롤(2~18px)이 생기지 않게 한다. */
+@media (min-width: 721px) and (min-height: 561px) {
+  #screen-title.has-ending .title-inner { padding-top: calc(clamp(10px, 1.4vw, 18px) + env(safe-area-inset-top)); }
+  #screen-title.has-ending .game-title { font-size: clamp(36px, 4.8vw, 52px); margin-top: 4px; }
+  #screen-title.has-ending .title-en { margin-bottom: 8px; }
+  #screen-title.has-ending .title-sub { margin-bottom: 8px; }
+  #screen-title.has-ending .title-lead { font-size: clamp(13.5px, 1.4vw, 15.5px); margin-bottom: 6px; }
+  #screen-title.has-ending .title-hint { margin-top: 6px; }
+  #screen-title.has-ending .title-card { padding-top: 12px; padding-bottom: 10px; }
+  #screen-title.has-ending .field-row { margin-bottom: 8px; }
+  #screen-title.has-ending .field-row > label { margin-bottom: 5px; }
+  #screen-title.has-ending .toggles { margin-bottom: 8px; }
+  #screen-title.has-ending .title-actions { gap: 6px; }
 }
 

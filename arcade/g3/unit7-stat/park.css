@@ -1329,4 +1329,42 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .screen[data-screen="title"] .mode-card span{font-size:8px;line-height:1.2}
   .screen[data-screen="title"] .t-best{margin-top:2px}
   .screen[data-screen="title"] .t-reset{padding:1px 0}
+  /* R7 — 568×320 플레이: 손가락 안내 한 줄(12px)을 접어 캔버스에 세로 12px를 돌려준다.
+     보스 ⑤ 비교 판이 33px·고르기 카드가 14px로 눌려 판 머리글·점·축 이름표가 붙어 있던 높이다 */
+  .screen[data-screen="play"] .pad-hint{display:none}
+}
+
+/* ==========================================================================
+   R7 — 아주 작은 세로(320×568, 높이 ≤600) 타이틀 세로 넘침 580/568(12px, '이 기기 기록 지우기'가 밑으로).
+   360×640 이상 높이 640은 영향을 받지 않는다.
+   ========================================================================== */
+@media (max-width:560px) and (max-height:600px){
+  .screen[data-screen="title"] .t-art{max-height:96px}
+  /* R7 — 320×568 인트로: 5스테이지 중 4곳에서 세로 넘침(최대 624/568, '관측 시작' 버튼이 화면 밖).
+     배지·제목·개념·본문·팁을 한 겹 압축해 5스테이지 × 2단계 모두 한 화면에 */
+  .screen[data-screen="intro"]{margin:2px 0 4px}
+  .intro-wrap{padding:12px 14px 10px !important}
+  .intro-top{margin-bottom:2px}
+  .intro-top .btn.small{min-height:28px;padding:2px 9px;font-size:10.5px}
+  .intro-dots{margin-bottom:4px}
+  .idot{width:16px;height:3px}
+  .intro-badge{font-size:26px;margin-bottom:0}
+  .intro-wrap h2{font-size:19px;margin-bottom:2px}
+  .intro-concept{font-size:11px;margin-bottom:4px;padding:4px 8px;line-height:1.35}
+  .intro-text{font-size:10.5px;margin-bottom:4px;line-height:1.38}
+  .intro-tip{font-size:10px;margin-bottom:4px;padding:5px 8px;line-height:1.35;border-radius:11px}
+  .intro-foot{gap:6px}
+  .intro-meta{font-size:10px}
+  .intro-foot .btn{padding:6px 12px;font-size:12px;min-height:32px}
+}
+
+/* ==========================================================================
+   R7 — 640×360 타이틀 세로 넘침 389/360(29px, '이 기기 기록 지우기'가 화면 밖).
+   높이 341~365(640×360·740×360)에서 사실 칩·난이도 안내를 접고 모드 카드 여백을 줄인다.
+   667×375(375/375 통과)는 영향을 받지 않는다.
+   ========================================================================== */
+@media (min-width:561px) and (min-height:341px) and (max-height:365px){
+  .screen[data-screen="title"] .t-copy .facts{display:none}
+  .screen[data-screen="title"] .dp-note{display:none}
+  .screen[data-screen="title"] .mode-card{padding:4px 8px}
 }

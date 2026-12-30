@@ -212,7 +212,8 @@
     var headH = 11;
     inner.y += headH; inner.h -= headH;
     /* 피드백 카드 자리 — 좁은(세로) 화면에서는 카드 글이 두세 줄이라 높이가 커서, 그만큼 넉넉히 비워 둔다 */
-    var feedH = tall ? clamp(b.h * 0.105, 44, 66) : clamp(b.h * 0.062, 24, 44);
+    /* R7: 아주 낮은 보스 판(568×320, bb.h 158)에서 피드백 자리 24px이 판 높이의 15%를 먹었다 — 160 미만은 18px로 */
+    var feedH = tall ? clamp(b.h * 0.105, 44, 66) : clamp(b.h * 0.062, b.h < 160 ? 18 : 24, 44);
     inner.h -= feedH;
     var gap = clamp(inner.h * 0.018, 4, 9);
     var plates = (kind === 'plates');
@@ -920,6 +921,8 @@
   function drawAxisLine(ctx, labels, r, axis, opt) {
     opt = opt || {};
     var padL = clamp(r.w * 0.07, 14, 34), padR = clamp(r.w * 0.07, 14, 34);
+    /* R7: 낮은 판에서 축 이름표가 판 아래로 넘치지 않게 이름표 간격을 따로 줄일 수 있게 한다(기본 16px) */
+    var tickDy = opt.tickDy || 16;
     var x0 = r.x + padL, x1 = r.x + r.w - padR;
     var ay = r.y + r.h * (opt.ayRatio || 0.66);
     var step = opt.step || 1;
@@ -928,7 +931,7 @@
       ctx.beginPath(); ctx.moveTo(x, ay - 4); ctx.lineTo(x, ay + 4);
       ctx.strokeStyle = '#c9bd9c'; ctx.lineWidth = 1.2; ctx.stroke();
       if (!opt.noTicks && (opt.labelEvery ? (v % opt.labelEvery === 0) : true)) {
-        mtx(ctx, String(v), x, ay + 16, clamp((x1 - x0) / (axis[1] - axis[0]) * 0.26, 7.2, 10), '#9a8c66', 700, 'center');
+        mtx(ctx, String(v), x, ay + tickDy, clamp((x1 - x0) / (axis[1] - axis[0]) * 0.26, 7.2, 10), '#9a8c66', 700, 'center');
       }
     }
     ctx.beginPath(); ctx.moveTo(x0 - 6, ay); ctx.lineTo(x1 + 6, ay);
@@ -1279,8 +1282,13 @@
 
   /* ================================================================ PLATES */
   function scatterGeom(r) {
-    var padL = 22, padR = 12, padT = 12, padB = 18;
-    var aw = Math.max(20, r.w - padL - padR), ah = Math.max(20, r.h - padT - padB);
+    /* R7: 아주 낮은 판(568×320 등 r.h 30 내외)에서 고정 여백 22·12·12·18과 20px 하한이 점 구름을 판 밖으로
+       밀어냈다 — 판 크기에 비례한 여백으로 줄이고(큰 판은 예전 값 그대로) 하한도 10px로 낮춘다 */
+    var padL = Math.min(22, Math.max(6, r.w * 0.14));
+    var padR = Math.min(12, Math.max(4, r.w * 0.06));
+    var padT = Math.min(12, Math.max(4, r.h * 0.14));
+    var padB = Math.min(18, Math.max(6, r.h * 0.24));
+    var aw = Math.max(10, r.w - padL - padR), ah = Math.max(10, r.h - padT - padB);
     var cell = Math.min(aw, ah);
     var ox = r.x + padL + Math.max(0, (aw - cell) / 2);
     var oy = r.y + padT + Math.max(0, (ah - cell) / 2);
@@ -1396,6 +1404,7 @@
     /* R6: 낮은 가로(740×420·844×390·667×375·568×320)에서 plot.r.h가 60~82로 작아
        제목·평균 이름표·점·축 눈금이 문제 카드와 서로 겹쳤다 — 높이 100 미만은 압축 배치 */
     var compact = r.h < 100;
+    var tinyPlot = r.h < 50;
     if (pl.kind === 'strip') {
       if (!compact) mtx(ctx, 'OBSERVATION STRIP · 관측값', r.x + 10, r.y + 13, 8.5, '#b7a67c', 700);
       var ax = drawAxisLine(ctx, labels, { x: r.x, y: r.y + (compact ? 4 : 20), w: r.w, h: r.h - (compact ? 14 : 34) }, pl.axis, { ayRatio: 0.7, step: 2, labelEvery: 2 });
@@ -1404,12 +1413,19 @@
       var mx = X(pl.mean);
       var lineTop = compact ? clamp(r.h * 0.30, 16, 26) : 52;
       var dotDy = compact ? clamp(r.h * 0.18, 8, 16) : 26;
+      if (tinyPlot) {
+        /* R7: r.h 36 안팎에서 '평균 N' 이름표가 평균선 위로 올라가 판 위 경계(문제 카드 아래)를 넘었다 —
+           이름표를 판 왼쪽 위로 옮기고 선·점은 그 아래 띠에만 둔다 */
+        lineTop = clamp(r.h * 0.46, 12, 26);
+        dotDy = clamp(r.h * 0.28, 7, 16);
+      }
       ctx.save();
       ctx.setLineDash([5, 4]);
       ctx.beginPath(); ctx.moveTo(mx, ay - lineTop); ctx.lineTo(mx, ay + 4);
       ctx.strokeStyle = '#d99a00'; ctx.lineWidth = 2; ctx.stroke();
       ctx.restore();
-      ltxt(ctx, labels, '평균 ' + D.fmtNum(pl.mean), clamp(mx, r.x + 30, r.x + r.w - 30), ay - lineTop - (compact ? 3 : 6), compact ? 8.5 : 10, GOLD_D, 800, 'center');
+      if (tinyPlot) ltxt(ctx, labels, '평균 ' + D.fmtNum(pl.mean), r.x + 8, r.y + 10, 8.5, GOLD_D, 800, 'left');
+      else ltxt(ctx, labels, '평균 ' + D.fmtNum(pl.mean), clamp(mx, r.x + 30, r.x + r.w - 30), ay - lineTop - (compact ? 3 : 6), compact ? 8.5 : 10, GOLD_D, 800, 'center');
       /* 점 다섯 개 — 같은 값끼리 살짝 부채꼴로 */
       var n = pl.data.length;
       for (var i = 0; i < n; i++) {
@@ -1422,10 +1438,17 @@
       if (!compact) ltxt(ctx, labels, '관측값 ' + pl.data.join(', '), r.x + r.w / 2, r.y + r.h - 10, 10, SOFT, 800, 'center');
     } else if (pl.kind === 'box') {
       if (!compact) mtx(ctx, 'BOX WORKBENCH · 상자그림', r.x + 10, r.y + 13, 8.5, '#b7a67c', 700);
-      var ax2 = drawAxisLine(ctx, labels, { x: r.x, y: r.y + (compact ? 4 : 18), w: r.w, h: r.h - (compact ? 14 : 28) }, pl.axis, { ayRatio: compact ? 0.66 : 0.8, step: 2, labelEvery: 2 });
+      /* R7: r.h 36~49에서 ayRatio 0.66 고정과 raise 18px이 상자·다섯 값 이름표를 판 위(문제 카드 경계)로
+         밀어 올렸다 — 아래 축 이름표 자리(tickDy)를 먼저 떼고 남는 높이에 상자를 맞추는 압축 배치 */
+      var tickDy = tinyPlot ? clamp(r.h * 0.26, 9, 16) : 16;
+      var ax2rect = tinyPlot ? { x: r.x, y: r.y, w: r.w, h: r.h } : { x: r.x, y: r.y + (compact ? 4 : 18), w: r.w, h: r.h - (compact ? 14 : 28) };
+      var ax2opt = tinyPlot
+        ? { ayRatio: (r.h - tickDy - 1) / r.h, step: 2, labelEvery: 2, tickDy: tickDy }
+        : { ayRatio: compact ? 0.66 : 0.8, step: 2, labelEvery: 2 };
+      var ax2 = drawAxisLine(ctx, labels, ax2rect, pl.axis, ax2opt);
       var X2 = ax2.xOf, ay2 = ax2.ay;
-      var raiseB = compact ? clamp(r.h * 0.36, 18, 56) : 56;
-      var bhB = compact ? clamp(r.h * 0.20, 10, 28) : 28;
+      var raiseB = tinyPlot ? clamp(r.h - tickDy - 11, 7, 28) : (compact ? clamp(r.h * 0.36, 18, 56) : 56);
+      var bhB = tinyPlot ? raiseB : (compact ? clamp(r.h * 0.20, 10, 28) : 28);
       drawBoxShape(ctx, X2, ay2, pl.five, { raise: raiseB, bh: bhB, color: sv.revealed ? '#bff2df' : '#ffd66b', edge: sv.revealed ? GREEN_D : '#b38600' });
       /* 다섯 값 표시 */
       var top = ay2 - raiseB;
@@ -1435,7 +1458,10 @@
       ];
       for (var ti = 0; ti < tags.length; ti++) {
         var tx = clamp(X2(tags[ti].v), r.x + 16, r.x + r.w - 16);
-        if (compact) ltxt(ctx, labels, D.fmtNum(tags[ti].v), tx, top - 3, 7.5, SOFT, 800, 'center');
+        /* R7: 아주 낮은 판(tinyPlot)에서는 상자 높이가 11~25px뿐이라 이름표를 7px로 더 줄이고 1px 올려
+           강조 링이 이름표를 덮지 않게 한다 */
+        if (tinyPlot) ltxt(ctx, labels, D.fmtNum(tags[ti].v), tx, top - 4, 7, SOFT, 800, 'center');
+        else if (compact) ltxt(ctx, labels, D.fmtNum(tags[ti].v), tx, top - 3, 7.5, SOFT, 800, 'center');
         else ltxt(ctx, labels, D.fmtNum(tags[ti].v), tx, top - 6 - (1 - tags[ti].row) * 12, 8.5, SOFT, 800, 'center');
       }
       /* 강조 링 + ? */
@@ -1444,21 +1470,21 @@
       else { hx = X2(pl.five.med); hy = top + bhB / 2; }
       if (pl.highlight) {
         var pulse = 0.5 + 0.5 * Math.sin((sv.t || 0) * 4);
-        var ringR = compact ? 10 + pulse * 2 : 15 + pulse * 3.2;
+        var ringR = tinyPlot ? Math.min(bhB * 0.5 + 1, 12) + pulse * 1.4 : (compact ? 10 + pulse * 2 : 15 + pulse * 3.2);
         ctx.beginPath(); ctx.arc(hx, hy, ringR, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(255,255,255,.72)'; ctx.fill();
-        ctx.strokeStyle = 'rgba(226,87,111,' + (0.65 + pulse * 0.3).toFixed(2) + ')'; ctx.lineWidth = 2.4; ctx.stroke();
-        ltxt(ctx, labels, '?', hx, hy + 1, compact ? 11 : 16, ROSE_D, 900, 'center', 'middle');
+        ctx.strokeStyle = 'rgba(226,87,111,' + (0.65 + pulse * 0.3).toFixed(2) + ')'; ctx.lineWidth = tinyPlot ? 1.9 : 2.4; ctx.stroke();
+        ltxt(ctx, labels, '?', hx, hy + 1, tinyPlot ? (bhB < 16 ? 9.5 : 11) : (compact ? 11 : 16), ROSE_D, 900, 'center', 'middle');
         if (S && S.sub && S.sub.wrongs >= 1 && !sv.revealed) {
           /* 한 번 틀리면 정답 자리에 노란 점선 — 2번째에 정답을 보여 준다 */
           ctx.save();
           ctx.setLineDash([4, 3]);
-          ctx.beginPath(); ctx.arc(hx, hy, compact ? 15 : 22, 0, Math.PI * 2);
+          ctx.beginPath(); ctx.arc(hx, hy, tinyPlot ? ringR + 3 : (compact ? 15 : 22), 0, Math.PI * 2);
           ctx.strokeStyle = '#e0a300'; ctx.lineWidth = 2.4; ctx.stroke();
           ctx.restore();
         }
         if (sv.revealed) {
-          ctx.beginPath(); ctx.arc(hx, hy, compact ? 13 : 19, 0, Math.PI * 2);
+          ctx.beginPath(); ctx.arc(hx, hy, tinyPlot ? ringR + 1.5 : (compact ? 13 : 19), 0, Math.PI * 2);
           ctx.strokeStyle = GREEN_D; ctx.lineWidth = 2.6; ctx.stroke();
         }
       }
@@ -1472,13 +1498,21 @@
     ctx.fill();
     ctx.strokeStyle = 'rgba(232,222,196,.9)'; ctx.lineWidth = 1.3; ctx.stroke();
     ctx.restore();
-    mtx(ctx, 'POINT-CLOUD RADAR · 산점도', r.x + 10, r.y + 13, 8.5, '#b7a67c', 700);
+    /* R7: 판 높이 52 미만(568×320 r.h 42, 보스 31)에서는 제목·'도장 자리' 글자가
+       STAMP 상자·도장과 겹치고 점 구름이 판 밖으로 나갔다 — 제목을 거두고 상자를 판 높이에 맞춰 채운다 */
+    var compactCr = r.h < 52;
+    if (!compactCr) mtx(ctx, 'POINT-CLOUD RADAR · 산점도', r.x + 10, r.y + 13, 8.5, '#b7a67c', 700);
     var wide = r.w / r.h > 1.45;
     var box = null, srect;
     if (wide) {
       var colW = clamp(r.w * 0.22, 96, 150);
-      box = { x: r.x + 12, y: r.y + r.h * 0.30, w: colW, h: Math.min(r.h * 0.40, 60) };
-      srect = { x: r.x + colW + 12, y: r.y + 6, w: r.w - colW - 20, h: r.h - 10 };
+      if (compactCr) {
+        box = { x: r.x + 10, y: r.y + 4, w: colW, h: r.h - 8 };
+        srect = { x: r.x + colW + 16, y: r.y + 4, w: r.w - colW - 24, h: r.h - 8 };
+      } else {
+        box = { x: r.x + 12, y: r.y + r.h * 0.30, w: colW, h: Math.min(r.h * 0.40, 60) };
+        srect = { x: r.x + colW + 12, y: r.y + 6, w: r.w - colW - 20, h: r.h - 10 };
+      }
     } else {
       srect = { x: r.x + 2, y: r.y + 6, w: r.w - 4, h: r.h - 10 };
     }
@@ -1493,11 +1527,14 @@
         ctx.restore();
         mtx(ctx, 'STAMP', box.x + box.w / 2, box.y + box.h / 2 + 3, 8.5, 'rgba(170,156,120,.8)', 800, 'center', 'middle');
       }
-      mtx(ctx, '도장 자리', box.x + box.w / 2, box.y + box.h + 14, 8, 'rgba(170,156,120,.8)', 700, 'center');
+      if (!compactCr) mtx(ctx, '도장 자리', box.x + box.w / 2, box.y + box.h + 14, 8, 'rgba(170,156,120,.8)', 700, 'center');
     }
     var cx = box ? box.x + box.w / 2 : g.cx;
-    var cy = box ? box.y + box.h / 2 : g.cy;
-    var sz = clamp(r.w * 0.058, 12, 19);
+    /* 도장도 판 높이 안에 들어오게 — 낮은 판에서 19px 도장(높이 41px)이 판 위 문제 카드·아래 카드로 삐져나왔다
+       (기울어진 도장의 세로 반높이 ≈ size×1.35) */
+    var sz = Math.min(clamp(r.w * 0.058, 12, 19), Math.max(8.5, (r.h - 6) / 2.8));
+    var cy0 = box ? box.y + box.h / 2 : g.cy;
+    var cy = box ? clamp(cy0, r.y + sz * 1.35 + 1, r.y + r.h - sz * 1.35 - 1) : cy0;
     if (sv.stamp) {
       var t = clamp((S.t - sv.stamp.at) / 0.22, 0, 1);
       var fade = sv.stamp.ok ? 1 : clamp(1 - (S.t - sv.stamp.at - 0.7) / 0.35, 0, 1);
@@ -1524,11 +1561,17 @@
       g.strokeStyle = '#ecd9ae'; g.lineWidth = 1.5; g.stroke();
       g.restore();
     });
-    mtx(ctx, 'OBSERVATION REPORT · 검증 요청', r.x + 10, r.y + 14, 8.5, '#b7a67c', 700);
+    /* R7: 낮은 가로 판(568×320 31~42 · 640×360 보스 35.6 · 667×375 보스 41.9 · 844×390 보스 48.5)에서
+       제목이 문장 첫 줄과 겹치고, 미니 산점도가 그려지지 않았으며, 20px 도장(높이 43px)이 판 밖으로 넘쳤다.
+       52 미만은 제목을 거두고 문장을 위로 올린 압축 배치, 그보다 큰 판은 문장을 제목 아래로 내려 겹침을 없앤다 */
+    var compactV = r.h < 52;
+    if (!compactV) mtx(ctx, 'OBSERVATION REPORT · 검증 요청', r.x + 10, r.y + 14, 8.5, '#b7a67c', 700);
     /* 미니 산점도 (왼쪽) */
-    var scatterW = Math.min(r.w * 0.40, r.h * 0.78);
-    var sr = { x: r.x + 8, y: r.y + 24, w: scatterW, h: Math.min(r.h - 34, scatterW + 6) };
-    if (sr.h > 40) {
+    var scatterW = compactV ? Math.min(r.w * 0.40, Math.max(26, r.h - 8)) : Math.min(r.w * 0.40, r.h * 0.78);
+    var sr = compactV
+      ? { x: r.x + 6, y: r.y + 3, w: scatterW, h: Math.min(r.h - 8, scatterW + 6) }
+      : { x: r.x + 8, y: r.y + 20, w: scatterW, h: Math.min(r.h - 24, scatterW + 6) };
+    if (sr.h > 20) {
       var g = scatterGeom(sr);
       ctx.save();
       ctx.strokeStyle = 'rgba(220,210,186,.6)'; ctx.lineWidth = 1;
@@ -1542,28 +1585,35 @@
       var pts = D.SCATTERS[st.scatter] || D.SCATTERS.up;
       for (var i = 0; i < pts.length; i++) {
         ctx.beginPath();
-        ctx.arc(g.px(pts[i][0]), g.py(pts[i][1]), Math.max(2, g.cell * 0.034), 0, Math.PI * 2);
+        ctx.arc(g.px(pts[i][0]), g.py(pts[i][1]), Math.max(1.8, g.cell * 0.034), 0, Math.PI * 2);
         ctx.fillStyle = '#2f9fa0'; ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1; ctx.stroke();
       }
-      mtx(ctx, '점 구름', sr.x + 4, sr.y + 10, 8, '#b3a37c', 700);
+      if (sr.h >= 70) mtx(ctx, '점 구름', sr.x + 4, sr.y + 10, 8, '#b3a37c', 700);
     }
     /* 문장 (오른쪽) */
     var tx = r.x + 16 + scatterW;
     var tw = r.w - scatterW - 26;
     var fs = clamp(Math.min(tw * 0.072, r.h * 0.105), 10.5, 15);
     var lines = wrapLines(ctx, st.claim, tw - 8, fs, 900);
-    var ly = r.y + r.h * 0.30;
+    if (compactV) {
+      for (; fs > 8.5; fs -= 0.5) { lines = wrapLines(ctx, st.claim, tw - 8, fs, 900); if (lines.length <= 1) break; }
+      lines = wrapLines(ctx, st.claim, tw - 8, fs, 900).slice(0, 2);
+    }
+    var ly = compactV ? r.y + r.h * 0.34 : Math.max(r.y + r.h * 0.30, r.y + 16 + fs * 0.86 + 1);
     for (var li = 0; li < lines.length && li < 3; li++) {
       ltxt(ctx, labels, lines[li], tx + 2, ly + li * fs * 1.24, fs, INK, 900);
     }
-    ltxt(ctx, labels, '이 문장은 사실일까, 위조일까?', tx + 2, ly + Math.min(3, lines.length) * fs * 1.24 + 6, clamp(fs * 0.72, 8.5, 10.5), DIM, 700);
+    var subY = ly + Math.min(3, lines.length) * fs * 1.24 + 6;
+    if (subY + 3 <= r.y + r.h) ltxt(ctx, labels, '이 문장은 사실일까, 위조일까?', tx + 2, subY, clamp(fs * 0.72, 8.5, 10.5), DIM, 700);
     /* 도장 임프린트 */
     if (sv.stamp) {
       var t = clamp((S.t - sv.stamp.at) / 0.22, 0, 1);
       var fade = sv.stamp.ok ? 1 : clamp(1 - (S.t - sv.stamp.at - 0.7) / 0.35, 0, 1);
-      var cx = r.x + r.w * 0.64, cy = r.y + r.h * 0.74;
-      var sz = clamp(r.w * 0.062, 12, 20);
+      var cx = r.x + r.w * (compactV ? 0.80 : 0.64);
+      var sz = Math.min(clamp(r.w * 0.062, 12, 20), Math.max(9, (r.h - 6) / 2.8));
+      var cyV0 = r.y + r.h * (compactV ? 0.56 : 0.74);
+      var cy = compactV ? cyV0 : clamp(cyV0, r.y + sz * 1.35 + 1, r.y + r.h - sz * 1.35 - 1);
       if (fade > 0 && sv.stamp) {
         drawStampMark(ctx, cx, cy, sv.stamp.label, { ok: sv.stamp.ok, t: t, fade: fade * 0.94, size: sz });
       }
@@ -1727,7 +1777,7 @@
       ltxt(ctx, labels, '평균 ± 표준편차', clamp((bx0 + bx1) / 2, pr.x + 56, pr.x + pr.w - 56), bandTop + 11, clamp(headFs * 0.66, 8, 9.5), state === 'ok' ? GREEN_D : '#2f7f80', 700, 'center');
     }
     ctx.save(); ctx.setLineDash([4, 3]);
-    ctx.beginPath(); ctx.moveTo(mx, ay - clamp(pr.h * 0.40, compactC ? 14 : 26, 46)); ctx.lineTo(mx, ay + 3);
+    ctx.beginPath(); ctx.moveTo(mx, ay - clamp(pr.h * 0.40, compactC ? 9 : 26, 46)); ctx.lineTo(mx, ay + 3);
     ctx.strokeStyle = '#d99a00'; ctx.lineWidth = 1.8; ctx.stroke(); ctx.restore();
     /* 점 — 값 위치에, 겹치면 위로 층층이 */
     var used = {};
@@ -1739,9 +1789,10 @@
       ctx.fillStyle = state === 'ok' ? TEAL_D : (state === 'bad' ? ROSE : '#2f9fa0'); ctx.fill();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke();
     }
-    /* 정답 표시 */
+    /* 정답 표시 — R7: 낮은 판(compactC)에서는 아래쪽 축 이름표 '85'와 겹쳐 머리글 줄 오른쪽(키 상자 앞)으로 옮긴다 */
     if ((sv.phase !== 'idle' || sv.revealed) && st.answer === i) {
-      ltxt(ctx, labels, '더 흩어짐 ✓', pr.x + pr.w - 10, pr.y + pr.h - 8, clamp(headFs * 0.78, 9, 11.5), GREEN_D, 900, 'right');
+      if (compactC) ltxt(ctx, labels, '더 흩어짐 ✓', pr.x + pr.w - ks - 14, pr.y + headFs + 7, clamp(headFs * 0.78, 9, 11.5), GREEN_D, 900, 'right');
+      else ltxt(ctx, labels, '더 흩어짐 ✓', pr.x + pr.w - 10, pr.y + pr.h - 8, clamp(headFs * 0.78, 9, 11.5), GREEN_D, 900, 'right');
     }
   }
 

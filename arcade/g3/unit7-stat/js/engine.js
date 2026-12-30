@@ -1232,10 +1232,12 @@
       var m = S.shake * 7;
       ctx.translate(Math.sin(S.t * 70) * m, Math.cos(S.t * 63) * m * 0.6);
     }
-    var bb = B;
+    var bb = B, bossStripH = 0;
     if (S.boss) {
-      var sh = clamp(B.h * 0.096, 28, 48);
-      bb = { x: B.x, y: B.y + sh + 4, w: B.w, h: B.h - sh - 4 };
+      /* R7: 아주 낮은 판(568×320, B.h 184)에서 보스 띠 28px이 판을 먹어 비교 판 33px·고르기 카드 14px로 눌렸다 —
+         B.h 190 미만은 띠를 22px로 줄인다(안의 9px 글씨는 그대로 들어간다) */
+      bossStripH = clamp(B.h * 0.096, B.h < 190 ? 22 : 28, 48);
+      bb = { x: B.x, y: B.y + bossStripH + 4, w: B.w, h: B.h - bossStripH - 4 };
     }
     A.drawBoard(ctx, bb, {});
     S.hits = []; S.labels = [];
@@ -1247,7 +1249,7 @@
       mode === 'timeattack' ? Math.ceil(Math.max(0, 60 - S.limitT)) + 's' : Math.ceil(Math.max(0, S.timeLeft)) + 's');
 
     if (S.boss) {
-      var strip = { x: B.x + B.w * 0.015, y: B.y + B.h * 0.012, w: B.w * 0.97, h: clamp(B.h * 0.092, 28, 48) };
+      var strip = { x: B.x + B.w * 0.015, y: B.y + B.h * 0.012, w: B.w * 0.97, h: bossStripH };
       A.drawBossStrip(ctx, strip, S.boss, S.t);
     }
     if (!st || !S.round) { ctx.restore(); return; }
@@ -1523,7 +1525,7 @@
       '<div><span>난이도</span><b>' + tierInfo().name + '<em>' + tierInfo().tag + '</em></b></div>' +
       '<div><span>점수</span><b>' + S.score + '</b></div>' +
       '<div><span>정답률</span><b>' + Math.round(acc * 100) + '<em>%</em></b></div>' +
-      '<div><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
+      '<div><span>최고 콤보</span><b>' + runMaxCombo() + '</b></div>' +
       '<div><span>통과 문항</span><b>' + S.solved + '<em>개</em></b></div>';
     el.btn_clear_next.textContent = last ? '수업 리포트 →' : '다음 스테이지 →';
     el.btn_clear_next.dataset.last = last ? '1' : '0';

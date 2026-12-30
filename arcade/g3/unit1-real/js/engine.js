@@ -332,6 +332,7 @@
     el.cv.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+    var prevW = view.w, prevH = view.h;
     view.w = w; view.h = h; view.dpr = dpr;
     view.wide = w / h > 1.12;
     view.full = fullBleed;
@@ -353,7 +354,7 @@
       bgCanvas = A.paintBackground(w, h); bgKey = key;
       /* 크기가 실제로 바뀐 경우에만 지형을 새 크기로 다시 만든다 — 같은 크기로
          여러 번 불리는 relayoutSoon이 진행 중인 선택·파편 상태를 지우지 않게 */
-      if (S && S.phase) rebuildGeo();
+      if (S && S.phase) rebuildGeo(prevW, prevH);
     }
     if (screen === 'title') sizeTitle();
   }
@@ -671,14 +672,135 @@
   }
 
   /* 리사이즈 시 위치 다시 계산 (상태 유지) */
-  function rebuildGeo() {
+  function rebuildGeo(prevW, prevH) {
     if (!S || !S.task) return;
+    var oldSt = S.st;
     var keep = { wrongs: S.sub ? S.sub.wrongs : 0 };
     var phase = S.phase, left = S.leftMs, lim = S.limitMs;
     S.phase = 'geo';
     buildTask(S.task);
     S.phase = phase; S.leftMs = left; S.limitMs = lim;
     if (S.sub) S.sub.wrongs = keep.wrongs;
+    /* 좌표만 새 크기로 다시 잡고, 문항 진행(끌고 있던 수직선 손잡이·채굴한 카드·꺼낸 파편·
+       넣은 카드·뿌린 √·고른 표적)은 이전 상태에서 그대로 옮긴다 — 회전할 때마다 문항이
+       새로 시작되던 것 */
+    carryGeo(oldSt, prevW, prevH);
+  }
+
+  /* rebuildGeo()가 새 좌표계로 다시 만든 실행 객체에 이전 진행 상태를 옮긴다.
+     한 번 지나간 연출(틀린 카드의 붉은 표시·흔들림·조종 불가한 'hit' 탄 등)은 옮기지
+     않고, 남아 있는 진행(채굴·선택·유리화·위치)만 이어 준다. */
+  function carryGeo(old, prevW, prevH) {
+    if (!old || !S || !S.st || !S.task) return;
+    var st = S.st, k = S.task.kind;
+    var rx = (prevW > 0 && view.w > 0) ? view.w / prevW : 1;
+    var ry = (prevH > 0 && view.h > 0) ? view.h / prevH : 1;
+    var i;
+    function carryShards() {
+      var osh = old.shards || [];
+      if (!osh.length) return;
+      var rMine = shardR('mine');
+      var rTwo = shardR('mine2');
+      var out = [];
+      for (i = 0; i < osh.length; i++) {
+        var sh = osh[i], ci = sh.card || 0;
+        /* 이미 채굴을 끝낸 카드의 파편(날아가거나 흐려지는 중)은 다시 그리지 않는다 */
+        if (k === 'mine2' && old.cards[ci] && old.cards[ci].mined) continue;
+        if (k === 'mine' && old.cards[0] && old.cards[0].mined && sh.state !== 'fly' && sh.state !== 'fade') continue;
+        var rr = (k === 'mine' ? rMine : rTwo);
+        out.push({
+          v: sh.v, x: sh.x * rx,
+          y: (k === 'mine' ? shardRowY('mine', rr, st.cards[0].y - st.cards[0].h / 2)
+            : shardRowY('mine2', rr, st.cards[ci].y - st.cards[ci].h / 2)),
+          r: rr,
+          state: sh.state === 'crumble' ? 'crumble' : (sh.state === 'fly' || sh.state === 'fade' ? sh.state : 'idle'),
+          card: ci, born: sh.born, sel: false
+        });
+      }
+      st.shards = out;
+    }
+    if (k === 'root') {
+      if (old.plates) for (i = 0; i < st.plates.length && i < old.plates.length; i++) {
+        var op = old.plates[i], np = st.plates[i];
+        if (op.state === 'ok' || op.state === 'flying') { np.state = op.state; np.flyT = op.flyT || 0; }
+      }
+      if (st.cards[0] && old.cards[0] && old.cards[0].state === 'ok') st.cards[0].state = 'ok';
+      if (st.carts[0] && old.carts[0]) { st.carts[0].label = old.carts[0].label || ''; st.carts[0].state = old.carts[0].state || 'idle'; }
+    } else if (k === 'line') {
+      var oL = old.line, nL = st.line;
+      if (oL && nL) {
+        var frac = (oL.x1 > oL.x0) ? clamp((oL.tokenX - oL.x0) / (oL.x1 - oL.x0), 0, 1) : 0;
+        nL.tokenX = nL.x0 + (nL.x1 - nL.x0) * frac;
+        nL.val = oL.val;
+        nL.placed = !!oL.placed;
+        nL.pinned = !!oL.pinned;
+        nL.dragging = false;
+      }
+      if (st.cards[0] && old.cards[0] && old.cards[0].state === 'ok') st.cards[0].state = 'ok';
+      if (st.carts[0] && old.carts[0]) { st.carts[0].label = old.carts[0].label || ''; st.carts[0].state = old.carts[0].state || 'idle'; }
+    } else if (k === 'bin') {
+      for (i = 0; i < st.items.length && i < old.items.length; i++) {
+        var oit = old.items[i], nit = st.items[i];
+        if (oit.state === 'done') { nit.state = 'done'; }
+        else if (oit.state === 'flying') {
+          nit.state = 'flying'; nit.flyT = oit.flyT || 0; nit.flyBin = oit.flyBin;
+          nit.fx = nit.x; nit.fy = nit.y;
+        } else if (oit.state === 'sel') {
+          nit.state = 'sel'; nit.drag = false; nit.x = nit.ox; nit.y = nit.oy;
+        } else {
+          nit.state = 'idle'; nit.x = nit.ox; nit.y = nit.oy;
+        }
+      }
+    } else if (k === 'shoot') {
+      if (st.aim && old.aim) { st.aim.x = old.aim.x * rx; st.aim.y = old.aim.y * ry; }
+      for (i = 0; i < st.targets.length && i < old.targets.length; i++) {
+        var ot = old.targets[i], nt = st.targets[i];
+        /* 공중에 뜬 탄('hit')은 옛 표적이 그대로 판정하므로 새 표적은 idle로 둔다 */
+        if (ot.state === 'bad' && (ot.t || 0) < 0.6) { nt.state = 'bad'; nt.t = ot.t || 0; }
+        else if (ot.state === 'pop') { nt.state = 'pop'; nt.t = ot.t || 0; }
+      }
+    } else if (k === 'mine') {
+      if (st.cards[0] && old.cards[0]) {
+        var oc = old.cards[0], nc = st.cards[0];
+        nc.mined = !!oc.mined; nc.hold = oc.hold || 0;
+        if (oc.mined) { nc.state = 'ok'; nc.label = oc.label || ''; } else { nc.state = 'idle'; }
+      }
+      if (st.carts[0] && old.carts[0]) {
+        var oct = old.carts[0], nct = st.carts[0];
+        nct.mined = !!oct.mined;
+        if (oct.mined) { nct.label = oct.label || ''; nct.state = oct.state === 'roll' ? 'roll' : 'idle'; nct.coef = oct.coef || 0; nct.rad = oct.rad || 0; }
+      }
+      carryShards();
+    } else if (k === 'mine2') {
+      for (i = 0; i < st.cards.length && i < old.cards.length; i++) {
+        var occ = old.cards[i], ncc = st.cards[i];
+        ncc.mined = !!occ.mined; ncc.hold = occ.hold || 0;
+        if (occ.mined) { ncc.state = 'ok'; ncc.coef = occ.coef || 0; ncc.rad = occ.rad || 0; ncc.label = occ.label || ''; }
+        else { ncc.state = 'idle'; }
+      }
+      for (i = 0; i < st.carts.length && i < old.carts.length; i++) {
+        var oc2 = old.carts[i], nc2 = st.carts[i];
+        nc2.mined = !!oc2.mined;
+        if (oc2.mined) {
+          nc2.label = oc2.label || ''; nc2.coef = oc2.coef || 0; nc2.rad = oc2.rad || 0;
+          nc2.state = (oc2.state === 'roll' || oc2.state === 'couple' || oc2.state === 'gone') ? oc2.state : 'idle';
+        }
+      }
+      carryShards();
+    } else if (k === 'valve') {
+      if (st.cards[0] && old.cards[0]) {
+        var ovc = old.cards[0], nvc = st.cards[0];
+        nvc.sprayed = !!ovc.sprayed; nvc.reduced = !!ovc.reduced;
+        if (ovc.showExpr) nvc.showExpr = ovc.showExpr;
+        if (ovc.state === 'ok') nvc.state = 'ok';
+      }
+      if (st.valve && old.valve) {
+        st.valve.turn = old.valve.turn || 0; st.valve.turnTo = old.valve.turnTo || 0;
+        st.valve.spin = old.valve.spin || 0; st.valve.spraying = old.valve.spraying || 0;
+        st.valve.leaking = old.valve.leaking; st.valve.rotated = old.valve.rotated || 0;
+      }
+      if (st.carts[0] && old.carts[0]) { st.carts[0].label = old.carts[0].label || ''; st.carts[0].state = old.carts[0].state || 'idle'; }
+    }
   }
 
   /* --------------------------------------------------------------- 진행 */
@@ -1160,26 +1282,28 @@
     }
     if (task.kind === 'mine') {
       var c = st.cards[0];
+      /* 파편이 카드 위에 그려지므로 탭 판정도 파편을 먼저 본다 — 카드가 먼저 잡으면
+         카드와 겹친 파편을 눌러도 아무 일도 일어나지 않는다 */
+      for (var s2 = 0; s2 < st.shards.length; s2++) {
+        if (hitCircle(st.shards[s2], p.x, p.y, 6)) { pickShard(s2); return; }
+      }
       if (hitRect({ x: c.x - c.w / 2, y: c.y - c.h / 2, w: c.w, h: c.h }, p.x, p.y)) {
         /* 파편이 이미 보이는데 카드를 다시 누르면 드릴이 다시 돌아 파편을 새로 만든다 — 키보드·칩과 같이 막는다 */
         if (!c.mined && !st.shards.length) startDrill(0);
         return;
       }
-      for (var s2 = 0; s2 < st.shards.length; s2++) {
-        if (hitCircle(st.shards[s2], p.x, p.y, 6)) { pickShard(s2); return; }
-      }
       return;
     }
     if (task.kind === 'mine2') {
+      for (var s3 = 0; s3 < st.shards.length; s3++) {
+        if (hitCircle(st.shards[s3], p.x, p.y, 6)) { pickShard(s3); return; }
+      }
       for (var ci = 0; ci < st.cards.length; ci++) {
         var cc = st.cards[ci];
         if (hitRect({ x: cc.x - cc.w / 2, y: cc.y - cc.h / 2, w: cc.w, h: cc.h }, p.x, p.y)) {
           if (!cc.mined) { S.focus = ci; startDrill(ci); }
           return;
         }
-      }
-      for (var s3 = 0; s3 < st.shards.length; s3++) {
-        if (hitCircle(st.shards[s3], p.x, p.y, 6)) { pickShard(s3); return; }
       }
       for (var k3 = 0; k3 < st.carts.length; k3++) {
         var ct = st.carts[k3];
@@ -1372,17 +1496,32 @@
     var spread = task.kind === 'mine'
       ? Math.min(view.w * 0.74, n * 72 * view.u)
       : Math.min(view.w * 0.42, n * 58 * view.u);
-    var y = task.kind === 'mine' ? view.h * 0.278 : view.h * 0.268;
+    var r = shardR(task.kind);
+    var y = shardRowY(task.kind, r, c.y - c.h / 2);
     var x0 = c.x - spread / 2;
     for (var i = 0; i < n; i++) {
       st.shards.push({
         v: list[i],
         x: x0 + (spread / (n - 1 || 1)) * i + (n === 1 ? spread / 2 : 0),
-        y: y, r: (task.kind === 'mine' ? Math.min(36 * view.u, view.w * 0.086) : Math.min(28 * view.u, view.w * 0.068)),
+        y: y, r: r,
         state: 'idle', card: ci, born: S.t, sel: false
       });
     }
     SFX.play('drillDone');
+  }
+
+  /* 제곱수 파편의 크기·줄 위치 — 낮은 가로 캔버스(568×320·640×360·844×390 등)에서
+     파편이 카드 위쪽을 덮어 카드 문구·식을 가리고 탭이 카드에 먼저 먹히던 것 :
+     파편 줄을 카드 위쪽 경계에 맞춰 올리고, 좁은 높이에서는 반지름을 줄인다 */
+  function shardR(kind) {
+    var r = kind === 'mine' ? Math.min(36 * view.u, view.w * 0.086) : Math.min(28 * view.u, view.w * 0.068);
+    if (view.wide && view.h < 300) r = Math.min(r, view.h * (kind === 'mine' ? 0.115 : 0.105));
+    return r;
+  }
+  function shardRowY(kind, r, cardTop) {
+    var base = view.h * (kind === 'mine' ? 0.278 : 0.268);
+    var fit = cardTop - r * 0.92 - 1;
+    return Math.max(r * 1.05 + 1, Math.min(base, fit));
   }
 
   function pickShard(i) {
@@ -1495,6 +1634,11 @@
         a.state = 'roll';
         b.state = 'gone';
         b.label = '';
+        /* 잇는 260ms 사이에 화면을 돌려 실행 객체가 새로 만들어졌으면 새 광차에도 반영한다 */
+        if (S.st && S.st.carts && S.st.carts[0] && S.st.carts[0] !== a) {
+          S.st.carts[0].state = 'roll'; S.st.carts[0].label = a.label;
+          S.st.carts[1].state = 'gone'; S.st.carts[1].label = '';
+        }
         roundWon();
       };
       /* 잇는 260ms 사이에 일시정지를 눌러도 멈춘 판의 점수가 오르지 않게 — 재개할 때 마무리한다 */
@@ -1917,6 +2061,8 @@
     /* 보스 실드 */
     if (S.boss) drawBoss();
 
+    /* 카드 → 드릴 → 파편 순으로 그린다 — 파편이 뜬 뒤에는 드릴이 물러나 있고,
+       파편이 드릴에 가리지 않으면서 탭 판정(파편 먼저)과도 순서가 같다 */
     if (task.kind === 'root') drawRoot();
     else if (task.kind === 'line') drawLine();
     else if (task.kind === 'bin') drawBin();
@@ -1925,8 +2071,6 @@
     else if (task.kind === 'mine2') drawMine2();
     else if (task.kind === 'valve') drawValve();
 
-    /* 드릴 */
-    if (task.kind === 'mine' || task.kind === 'mine2') drawDrillGantry();
 
     /* 파티클 */
     S.particles.forEach(function (p) {
@@ -2230,6 +2374,7 @@
     A.card(ctx, cardX(c), c.y, c.w, c.h,
       S.phase === 'reveal' ? (task.answer || c.expr) : c.expr,
       { tag: c.mined ? '채굴 완료' : (drilled ? '제곱수를 고르세요' : '카드를 눌러 드릴'), stamp: c.state === 'ok' ? 'ok' : (c.state === 'bad' ? 'bad' : null), glow: c.state === 'ok' });
+    drawDrillGantry();
     /* 파편 */
     st.shards.forEach(function (sh, i) {
       var y = sh.y, sc = 1, al = 1;
@@ -2321,6 +2466,8 @@
       ctx.fillText('같은 근호 — 광차를 이어 붙이세요', view.w / 2, view.h * 0.615 + 19 * u);
       ctx.restore();
     }
+    /* 드릴 (파편은 그 위에 그린다) */
+    drawDrillGantry();
     /* 파편 */
     st.shards.forEach(function (sh) {
       var f = sh.state === 'fly' ? Math.min(1, (S.t - sh.born) * 2) : 0;

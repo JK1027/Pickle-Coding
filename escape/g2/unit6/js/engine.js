@@ -925,74 +925,93 @@
     });
 
     /* 라벨은 버튼을 다 놓은 뒤에 정한다. 라벨이 다른 물건의 버튼을 덮으면,
-       라벨을 누를 때(라벨은 클릭을 통과시킨다) 그 아래 물건이 열려 엉뚱한 단서가 나온다. */
-    placed.forEach((it) => {
+       라벨을 누를 때(라벨은 클릭을 통과시킨다) 그 아래 물건이 열려 엉뚱한 단서가 나온다.
+       위쪽 물건부터 차례로 자리를 잡는다 — 아래 물건 라벨은 위쪽 라벨·HUD를 피해 옆/아래로
+       비킬 수 있지만, 위쪽 물건은 HUD에 막혀 내려갈 자리가 좁기 때문이다.
+       기준 네 자리(아래·위·오른쪽·왼쪽)가 UI·다른 버튼·먼저 놓인 라벨과 겹치면 ±120px까지
+       가로·세로·대각으로 밀어 보고, 그래도 겹치면 화면을 4px 간격으로 훑어 '버튼에 가장 가까운
+       겹침 0' 자리를 고른다. 민 거리는 --tag-dx/--tag-dy로 CSS에 넘긴다. */
+    const SHIFTS = [];
+    for (let s = 3; s <= 120; s += 3) { SHIFTS.push(s, -s); }
+    const padR = (r) => ({ x: r.x - 2, y: r.y - 2, w: r.w + 4, h: r.h + 4 });
+    /* 놓인 버튼은 사방 2px 여유를 둔 장애물로 본다 */
+    const placedRects = placed.map((p) => padR({ x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h }));
+    const inView = (r) => r.x >= 1 && r.x + r.w <= W - 1 && r.y >= 1 && r.y + r.h <= H - 1;
+    const tagOrder = placed.slice().sort((a, b) => (a.y - b.y) || (a.x - b.x));
+    tagOrder.forEach((it) => {
+      const selfIdx = placed.indexOf(it);
       const { btn, x: nx, y: ny, w, h, tagW, tagH } = it;
       if (!tagW || !tagH) {
         btn.classList.remove("tag-up", "tag-right", "tag-left");
-        btn.style.setProperty("--tag-dx", "0px"); btn.style.setProperty("--tag-dy", "0px");
+        btn.style.removeProperty("--tag-dx"); btn.style.removeProperty("--tag-dy");
         return;
       }
-      const others = [];
-      placed.forEach((o) => {
-        if (o === it) return;
-        others.push({ x: o.x - o.w / 2, y: o.y - o.h / 2, w: o.w, h: o.h });
-      });
-      const tagObsAll = tagObs.concat(others);
-      const marks = ["tag-up", "tag-right", "tag-left"];
-      const inView = (r) => r.x >= 2 && r.x + r.w <= W - 2 && r.y >= 2 && r.y + r.h <= H - 2;
+      const avoid = tagObs.concat(placedRects.filter((_, j) => j !== selfIdx));
       const area = (r) => {
         let sum = 0;
-        for (let i = 0; i < tagObsAll.length; i++) {
-          const o = tagObsAll[i];
+        for (let i = 0; i < avoid.length; i++) {
+          const o = avoid[i];
           const ox = Math.min(r.x + r.w, o.x + o.w) - Math.max(r.x, o.x);
           const oy = Math.min(r.y + r.h, o.y + o.h) - Math.max(r.y, o.y);
           if (ox > 0 && oy > 0) sum += ox * oy;
         }
         return sum;
       };
-      const cands = [
-        { cls: "", dx: 0, dy: 0, r: { x: nx - tagW / 2, y: ny + h / 2 + 8, w: tagW, h: tagH } },
-        { cls: "tag-up", dx: 0, dy: 0, r: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH, w: tagW, h: tagH } },
+      /* 기준 자리 + 보일 때의 ±2px 이동(아래·위는 y, 좌우는 x)까지 반영해 잰다 */
+      const raw = [
+        { cls: "", base: { x: nx - tagW / 2, y: ny + h / 2 + 8 }, sx: 0, sy: 2 },
+        { cls: "tag-up", base: { x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH }, sx: 0, sy: -2 },
         /* 좌우 라벨은 버튼 테두리(1px) 바깥으로 한 칸 더 붙어 실제 위치가 계산값보다 1px 바깥이다 —
            그 1px을 반영하지 않으면 '대화 다시 보기' 버튼과 1px 걸친 자리를 0으로 잘못 재어 고르는 일이 생긴다 */
-        { cls: "tag-right", dx: 0, dy: 0, r: { x: nx + w / 2 + 9, y: ny - tagH / 2, w: tagW, h: tagH } },
-        { cls: "tag-left", dx: 0, dy: 0, r: { x: nx - w / 2 - 9 - tagW, y: ny - tagH / 2, w: tagW, h: tagH } }
-      ].map((c) => ({ cls: c.cls, dx: 0, dy: 0, r: c.r, a: inView(c.r) ? area(c.r) : Infinity }));
-      /* 네 자리 모두 조금이라도 겹치면 그 자리를 옆으로 밀어 겹치지 않는 곳을 찾는다 —
-         844×390 같은 좁은 가로 화면에서 라벨이 '장치 열기' 버튼 모서리에 걸리던 것 방지.
-         민 거리는 --tag-dx/--tag-dy로 CSS에 넘긴다. */
-      if (!cands.some((c) => c.a === 0)) {
-        const shifts = [3, -3, 6, -6, 9, -9, 12, -12, 15, -15, 18, -18, 21, -21, 24, -24, 27, -27, 30, -30, 33, -33, 36, -36, 39, -39, 42, -42, 45, -45, 48, -48, 51, -51, 54, -54, 57, -57, 60, -60];
-        const plan = [
-          { i: 0, vert: true }, { i: 1, vert: true }, { i: 2, vert: false }, { i: 3, vert: false }
-        ];
-        shifts.forEach((s) => plan.forEach(({ i, vert }) => {
-          const c = cands[i];
-          const dx = vert ? s : 0, dy = vert ? 0 : s;
-          const r = { x: c.r.x + dx, y: c.r.y + dy, w: c.r.w, h: c.r.h };
-          cands.push({ cls: c.cls, dx, dy, r, a: inView(r) ? area(r) : Infinity });
-        }));
-        /* 좌우 옆 라벨(tag-right/left)은 세로로만, 위아래 라벨은 가로로만 밀던 것을 반대 축으로도
-           한 번 더 밀어 본다 — 568×320처럼 자리가 없는 화면에서 옆 라벨이 '대화 다시 보기' 버튼
-           모서리에 걸리던 것 방지(예: 우물 금고 '봄의 마지막 말' 70px²). */
-        shifts.forEach((s) => plan.forEach(({ i, vert }) => {
-          const c = cands[i];
-          const dx = vert ? 0 : s, dy = vert ? s : 0;
-          const r = { x: c.r.x + dx, y: c.r.y + dy, w: c.r.w, h: c.r.h };
-          cands.push({ cls: c.cls, dx, dy, r, a: inView(r) ? area(r) : Infinity });
-        }));
-      }
+        { cls: "tag-right", base: { x: nx + w / 2 + 9, y: ny - tagH / 2 }, sx: 2, sy: 0 },
+        { cls: "tag-left", base: { x: nx - w / 2 - 9 - tagW, y: ny - tagH / 2 }, sx: -2, sy: 0 }
+      ];
       let pick = null;
-      for (let i = 0; i < cands.length; i++) if (cands[i].a === 0) { pick = cands[i]; break; }
-      if (pick === null) {
-        let bestA = Infinity;
-        cands.forEach((c) => { if (c.a < bestA) { bestA = c.a; pick = c; } });
+      const consider = (c, dx, dy, force) => {
+        const r = { x: c.base.x + dx + c.sx, y: c.base.y + dy + c.sy, w: tagW, h: tagH };
+        const inside = inView(r);
+        if (!inside && !force) return;
+        /* 화면 밖으로 나가는 자리는 늘 진다 — 네 자리가 다 밖이면 가장 덜 나간 자리를 쓴다 */
+        const a = inside ? area(r) : 1e9;
+        const d = Math.abs(dx) + Math.abs(dy);
+        if (!pick || a < pick.a - 0.5 || (Math.abs(a - pick.a) <= 0.5 && d < pick.d)) {
+          pick = { cls: c.cls, dx, dy, r, a, d };
+        }
+      };
+      raw.forEach((c) => consider(c, 0, 0, true));
+      if (pick.a > 0) {
+        raw.forEach((c) => SHIFTS.forEach((s) => { consider(c, s, 0, false); consider(c, 0, s, false); }));
       }
-      marks.forEach((m) => btn.classList.toggle(m, m === pick.cls));
-      btn.style.setProperty("--tag-dx", pick.dx + "px");
-      btn.style.setProperty("--tag-dy", pick.dy + "px");
-      if (pick && pick.a === 0) tagObs.push(pick.r);
+      if (pick.a > 0) {
+        raw.forEach((c) => SHIFTS.forEach((sx) => SHIFTS.forEach((sy) => {
+          if (Math.abs(sx) === Math.abs(sy)) consider(c, sx, sy, false);
+        })));
+      }
+      if (pick.a > 0) {
+        /* 그래도 겹치면(방 안이 좁아 이름표가 다 들어가지 못하는 자리 — 667×375 우물 둘레의
+           '다시 읽기'↔'양동이' 28px²) 화면 안을 4px 간격으로 훑어 겹침 0인 자리 중
+           버튼에 가장 가까운 곳을 고른다. */
+        let fb = null;
+        for (let ty = 2; ty <= H - tagH - 2; ty += 4) {
+          for (let tx = 2; tx <= W - tagW - 2; tx += 4) {
+            const r = { x: tx, y: ty, w: tagW, h: tagH };
+            if (area(r) !== 0) continue;
+            const d = Math.abs(tx + tagW / 2 - nx) + Math.abs(ty + tagH / 2 - ny);
+            if (!fb || d < fb.d) fb = { x: tx, y: ty, d };
+          }
+        }
+        if (fb) {
+          const c = raw.find((x) => x.cls === pick.cls) || raw[0];
+          pick = { cls: pick.cls, dx: Math.round(fb.x - c.base.x - c.sx), dy: Math.round(fb.y - c.base.y - c.sy),
+                   r: { x: fb.x, y: fb.y, w: tagW, h: tagH }, a: 0, d: fb.d };
+        }
+      }
+      ["tag-up", "tag-right", "tag-left"].forEach((m) => btn.classList.toggle(m, pick.cls === m));
+      if (pick.dx) btn.style.setProperty("--tag-dx", pick.dx + "px"); else btn.style.removeProperty("--tag-dx");
+      if (pick.dy) btn.style.setProperty("--tag-dy", pick.dy + "px"); else btn.style.removeProperty("--tag-dy");
+      /* 놓은 라벨은 다음 라벨의 장애물로 남긴다 — 좁은 화면에서 글자가 겹치지 않게
+         (자리를 못 찾아 조금 겹친 라벨도 남겨, 뒤 라벨이 그 위에 또 얹히지 않게) */
+      tagObs.push(padR(pick.r));
     });
   }
 

@@ -394,6 +394,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   content: ""; position: absolute; inset: -7px; border-radius: 50%;
   border: 1px solid rgba(232,160,106,.3);
   animation: pulse 3.2s ease-out infinite;
+  pointer-events: none; /* 장식용 펄스 링이 탭 판정을 7px 넓혀 이웃 버튼·이름표를 가로채지 않게 */
 }
 @keyframes pulse {
   0% { transform: scale(.8); opacity: .9; }
@@ -440,7 +441,10 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   z-index: 18; width: 46px; height: 76px;
   border: 1px solid var(--line); background: rgba(5,8,12,.55);
   color: #e2d8c7; font-size: 25px; line-height: 1;
-  cursor: pointer; backdrop-filter: blur(6px); transition: all .22s;
+  cursor: pointer; backdrop-filter: blur(6px);
+  /* 위치·높이가 화면 크기마다 바뀌는 요소다 — transition:all로 크기·좌표까지 늘이면
+     전환 중간 좌표를 layoutHotspots가 장애물로 재어 이름표가 화살표와 겹친다 */
+  transition: background .22s, color .22s, border-color .22s, box-shadow .22s;
 }
 .nav-arrow.left { left: 0; border-radius: 0 12px 12px 0; border-left: 0; }
 .nav-arrow.right { right: 0; border-radius: 12px 0 0 12px; border-right: 0; }
@@ -468,7 +472,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   color: #ffe0c2; border-radius: 999px; padding: 11px 20px; min-height: 44px;
   font-size: 13px; cursor: pointer; backdrop-filter: blur(8px);
   box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 0 1px rgba(255,220,180,.05) inset;
-  transition: all .2s;
+  /* 위치가 화면 크기마다 바뀐다(장면 프레임 모드) — 좌표를 transition:all로 늘이지 않는다 */
+  transition: background .2s, color .2s, border-color .2s, box-shadow .2s;
 }
 .puzzle-fab:hover { background: linear-gradient(180deg, rgba(60,39,20,.95), rgba(20,14,9,.96)); transform: translateX(-50%) translateY(-2px); }
 .puzzle-fab .ico { color: var(--amber); }
@@ -1972,27 +1977,61 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .hud-right { flex-direction: row; gap: 5px; }
 }
 
-/* 6) 낮고 넓은 화면(높이 760px 이하: 1280×720·1024×600·800×600·844×390·740×360·667×375·640×360·
-      568×320) 퍼즐 시트 머리말 고정 — 카드를 내려 다음 단계·입력 칸을 보면 방 이름·제목(.modal-head)과
-      닫기(×)가 카드 위로 밀려 잘리고, 화면에 보이지 않아 닫을 수도 없었다(1024×600 s1r2·s1r3,
-      1280×720 s1r3, 844×390 s1r2·s1r3 등).
-      → 퍼즐 머리말을 카드 위에 sticky로 고정하고, 닫기(×)도 머리말 안으로 옮겨 함께 남게 한다. */
+/* 6) 낮고 넓은 화면 퍼즐 시트 머리말·닫기 고정 — 카드를 내려 다음 단계·입력 칸을 보면 방 이름·제목·닫기(×)가
+      카드 위로 밀려 잘리고, 화면에 보이지 않아 닫을 수도 없었다(1024×600 s1r2·s1r3, 1280×720 s1r3,
+      844×390 s1r2·s1r3 등).
+      → 제목·닫기 고정은 7회차에서 단서·설정·암호·확인 시트까지 넓혔다(아래 7회차 보강 2번).
+      이 블록은 낮은 화면에서 퍼즐 머리말을 조밀하게 줄이는 몫만 남긴다. */
 @media (max-height: 760px) {
-  /* 카드 윗 여백을 머리말이 대신 메워 sticky가 카드 맨 위(테두리 안쪽)까지 올라와 닿게 한다 —
-     카드 패딩이 남으면 스크롤된 본문 글자가 머리말 위 좁은 띠로 비쳐 보인다. */
-  .puzzle-card { padding-top: 0; }
-  .puzzle-card .modal-head {
-    position: sticky; top: 0; z-index: 4;
-    margin-top: 0; margin-bottom: 4px;
-    padding: 14px 50px 8px 0;
-    background: linear-gradient(180deg, #10141a 84%, rgba(16,20,26,.94) 94%, rgba(16,20,26,0));
-  }
   .puzzle-card .modal-head h3 { font-size: 16px; }
   .puzzle-card .modal-head .sub { font-size: 10px; letter-spacing: .24em; margin-top: 0; }
   .puzzle-card .modal-icon { width: 34px; height: 34px; font-size: 15px; }
-  .puzzle-card .modal-head .close-x { top: 10px; right: 0; z-index: 5; }
+}
+
+/* ═══════════════════════ 자정 실플레이 7회차 보강 (2026-12-30) ═══════════════════════ */
+
+/* 1) .hotspot::before 펄스 링 pointer-events 차단은 핫스팟 규칙에 함께 넣었다(위 참고).
+      .nav-arrow·.puzzle-fab의 transition:all도 각 규칙에서 좁혀 두었다. */
+
+/* 2) 모든 시트의 머리말·닫기 고정 — 6회차에는 퍼즐 시트만 머리말을 붙박이로 두었고,
+      단서·설정·암호·확인·재시작 시트는 낮은 화면에서 스크롤하면 제목과 닫기(×)가 카드 위로
+      밀려 사라졌다(844×390·568×320 설정·단서, 1024×600 확인 등 실측).
+      카드 윗 여백을 머리말의 padding이 대신 메우고(카드 padding-top:0), 닫기(×)는 머리말 안에
+      두어 함께 붙박이로 남긴다. */
+.modal-card { padding-top: 0; }
+.modal-head {
+  position: sticky; top: 0; z-index: 4;
+  margin: 0 -24px 16px;
+  padding: 20px 62px 12px 24px;
+  background: linear-gradient(180deg, rgba(16,20,26,.995) 84%, rgba(16,20,26,.97) 94%, rgba(16,20,26,0));
+}
+.modal-head .close-x {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 2;
+}
+.modal-head .close-x:hover { transform: translateY(-50%); }
+
+@media (max-width: 720px) {
+  .modal-head { margin: 0 -16px 14px; padding: 18px 58px 10px 16px; }
+  .modal-head .close-x { right: 8px; }
 }
 @media (max-height: 560px) {
-  .puzzle-card .modal-head { padding: 10px 46px 6px 0; }
-  .puzzle-card .modal-head .close-x { top: 6px; }
+  .modal-head { margin: 0 -14px 8px; padding: 10px 52px 8px 14px; }
+  .modal-head .close-x { right: 4px; }
+}
+
+/* 3) 좁은 세로 화면(320×568·360×640) HUD 방 주제 — 한 줄 말줄임으로 잘려 '삼각형·사각형의 내각 · …'
+      처럼 뜻이 끊겼다. 두 줄까지 접어 보여 주고, 넘치면 두 줄에서 자른다. */
+@media (max-width: 400px) {
+  .room-topic {
+    white-space: normal; line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+}
+
+/* 4) 320×568 초소형 세로 — 초상(58px)과 여백 탓에 글자 폭이 좁아 긴 대사가 3줄로 넘어갔다.
+      초상·여백·글자를 조금 줄여 폭을 넓히고, 상자를 화면 안에 그대로 둔다(가장 긴 대사도 118px). */
+@media (max-width: 340px) {
+  .dialogue { padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); gap: 7px; }
+  .portrait { width: 40px; min-width: 40px; height: 54px; }
+  .dlg-text { font-size: 12.5px; line-height: 1.55; }
 }

@@ -982,7 +982,14 @@ input,select,textarea{font-size:16px}
    한 줄 높이로 압축해 캔버스가 남은 높이를 온전히 쓰게 한다.
    타이틀·인트로는 한 화면에 들어오도록 여백·글자를 줄인다.
    ========================================================================== */
-@media (max-height:480px) and (min-width:640px){
+@media (max-height:480px) and (min-width:480px){
+  /* R7: 폭 하한 640→480 — 568×320(아이폰 SE 1세대 가로) 같은 저높이 가로폰도 포함.
+     폭 480~560은 아래 모바일 세로 규칙(≤560)과 겹치므로 가로 배치를 되살린다. */
+  .screen[data-screen="title"] .t-modes{grid-template-columns:1fr 1fr}
+  .intro-foot{flex-direction:row;align-items:center}
+  .intro-foot .btn{width:auto}
+  .clear-actions{flex-direction:row;flex-wrap:wrap;width:auto}
+  .clear-actions .btn{width:auto}
   /* 플레이 */
   .screen[data-screen="play"] .hud{padding:2px 8px !important;margin:2px auto 2px !important;gap:3px}
   .hud .icon-btn{width:36px;height:36px;font-size:14px}
@@ -1053,8 +1060,8 @@ input,select,textarea{font-size:16px}
   .clear-actions .btn.xl{padding:10px 18px;font-size:14px}
 }
 
-/* 더 낮은 가로 화면(667×375·740×360·800×384·915×412) — 제목도 한 화면에 */
-@media (max-height:416px) and (min-width:640px){
+/* 더 낮은 가로 화면(667×375·740×360·800×384·915×412·568×320) — 제목도 한 화면에 */
+@media (max-height:416px) and (min-width:480px){
   .screen[data-screen="title"] .t-top{padding:2px 0 0}
   .screen[data-screen="title"] .t-top .back{min-height:34px;padding:3px 12px}
   .screen[data-screen="title"] .t-top .icon-btn{width:36px;height:36px}
@@ -1077,4 +1084,92 @@ input,select,textarea{font-size:16px}
   .t-best{margin-top:3px;font-size:8.5px}
   .t-reset{display:none!important}
   .t-art{max-height:calc(100dvh - 44px)}
+}
+
+/* ==========================================================================
+   자정 실플레이 R7(2026-12-31) — 320×568 소형 세로 폰(아이폰 SE 1세대·5 등)
+   R6까지는 360×640 이상만 맞춰져 있어 320×568에서는 타이틀이 643px(진행·완주,
+   빈 기록 628px)·인트로 ① 601px(⑤ 581px)·클리어 591px로 568px 화면을 13~75px 넘겼다.
+   폭 340px 이하·높이 620px 이하에서만 부차 정보와 여백을 접는다:
+   · 타이틀: 사실 칩 줄을 접고 모드 카드를 2열로, 버튼·여백을 조인다
+   · 인트로: 점 표시를 접고 하단(안내+출격)을 한 줄로
+   · 클리어: 배지·제목·요약을 줄이고 버튼 3개를 한 줄(줄바꿈 허용)로
+   ========================================================================== */
+@media (max-width:340px) and (max-height:620px){
+  /* 타이틀 */
+  .screen[data-screen="title"]{padding-bottom:4px}
+  .screen[data-screen="title"] .t-copy .facts{display:none}
+  .screen[data-screen="title"] .t-cta{margin-top:8px}
+  .screen[data-screen="title"] .t-cta .btn.xl{padding:10px 12px;font-size:13.5px}
+  .screen[data-screen="title"] .t-modes{grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}
+  .screen[data-screen="title"] .mode-card{padding:6px 8px;border-radius:12px}
+  .screen[data-screen="title"] .mode-card b{font-size:10.5px}
+  .screen[data-screen="title"] .mode-card span{font-size:8.5px}
+  .screen[data-screen="title"] .t-best{margin-top:6px;font-size:9.5px;line-height:1.4}
+
+  /* 인트로 */
+  .intro-wrap{padding:12px 12px 12px}
+  .intro-dots{display:none}
+  .intro-tip{margin-bottom:10px}
+  .intro-foot{flex-direction:row;align-items:center;gap:8px}
+  .intro-foot .btn{width:auto}
+
+  /* 클리어 */
+  .clear-wrap{padding:8px 0}
+  .clear-badge{width:64px;height:64px;border-radius:18px;font-size:28px;margin-bottom:8px}
+  .clear-wrap h2{font-size:21px;margin-bottom:6px}
+  .clear-conc{font-size:12px;line-height:1.5;margin-bottom:10px}
+  .clear-rows{margin-bottom:12px;gap:6px}
+  .clear-rows div{padding:5px 10px;min-width:0}
+  .clear-rows b{font-size:15px}
+  .clear-actions{flex-direction:row;flex-wrap:wrap;width:auto;gap:6px}
+  .clear-actions .btn{width:auto;min-height:40px;padding:8px 12px;font-size:13px}
+  .clear-actions .btn.xl{padding:8px 14px}
+}
+
+/* ==========================================================================
+   자정 실플레이 R7(2026-12-31) — 초저높이 가로(568×320)
+   (max-height:416px) 구획을 568×320에 적용하면 타이틀이 364px로 44px 넘쳐
+   '무한 확장'·기록 줄이 화면 밖으로 밀렸고, 미션 카드는 229px(오답 피드백 시 268px)로
+   캔버스 211px 밖으로 잘렸다. 높이 340px 이하·폭 480px 이상에서만(640×360·667×375는
+   기존 416px 구획 그대로) 한 단계 더 압축한다: 사실 칩·하단 안내를 접고,
+   터치 높이를 줄이며, 미션 카드의 도형 조작관과 보기를 작게 해 카드+피드백을 캔버스 안에.
+   인트로·클리어는 416px 구획만으로 이미 한 화면(0px)에 들어온다.
+   ========================================================================== */
+@media (max-height:340px) and (min-width:480px){
+  .screen[data-screen="title"] .t-top{padding:0}
+  .screen[data-screen="title"] .t-top .back{min-height:28px;padding:2px 10px;font-size:11px}
+  .screen[data-screen="title"] .t-top .icon-btn{width:30px;height:30px;font-size:12px}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 2px;font-size:8.5px}
+  .screen[data-screen="title"] .t-copy h1{font-size:22px}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:3px;font-size:9.5px;line-height:1.3}
+  .screen[data-screen="title"] .t-copy .facts{display:none}
+  .screen[data-screen="title"] .t-copy .diff-pick{margin-top:3px}
+  .screen[data-screen="title"] .dp-chip{min-height:28px;padding:2px 9px}
+  .screen[data-screen="title"] .t-cta{margin-top:4px}
+  .screen[data-screen="title"] .t-cta .btn.xl{min-height:30px;padding:4px 12px;font-size:12px}
+  .screen[data-screen="title"] .t-modes{margin-top:4px;gap:4px}
+  .screen[data-screen="title"] .mode-card{min-height:28px;padding:3px 8px;border-radius:10px}
+  .screen[data-screen="title"] .mode-card b{font-size:9.5px}
+  .screen[data-screen="title"] .mode-card span{font-size:8px}
+  .screen[data-screen="title"] .t-best{margin-top:3px;font-size:8.5px;line-height:1.35}
+  .screen[data-screen="title"] .t-art{max-height:calc(100dvh - 34px)}
+
+  /* 미션 카드 — 캔버스 안에 카드+피드백이 들어가게(기본은 카드 229px로 상단이 잘렸고,
+     오답 피드백이 붙으면 268px까지 커졌다). 이 구역에서는 장식용 하단 조작 안내를 접어
+     캔버스를 211→232px로 키우고, 도형 조작관 SVG 96→52px·버튼·건너뛰기·보기 높이를 줄인다. */
+  .controls{display:none}
+  .mission{padding:2px 8px 3px}
+  .m-head{margin-bottom:1px}
+  .m-tag{font-size:10.5px;padding:1px 7px}
+  .m-code{font-size:10px}
+  .m-close{min-height:26px;padding:2px 8px;font-size:10px}
+  .m-q{font-size:11.5px;margin-bottom:2px;line-height:1.28}
+  #m-fig{margin:1px 0 !important;gap:6px !important}
+  #m-fig svg{width:52px !important;height:52px !important}
+  #m-fig button{min-width:26px !important;min-height:26px !important;font-size:11px !important;padding:0 3px;border-radius:7px !important}
+  #m-fig span{font-size:10px !important;min-width:0 !important}
+  .m-opts{gap:4px}
+  .m-opt{min-height:36px !important;font-size:11px;padding:2px 3px}
+  .m-fb{font-size:10px;padding:2px 5px;margin-top:2px;line-height:1.25}
 }

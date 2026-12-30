@@ -317,8 +317,10 @@
     /* 캔버스 높이 상한은 실제로 남은 가용 높이 — 음수·0이 되지 않게만 막는다 */
     var ch = Math.max(fullBleed ? 240 : 140, (el.cabinet.clientHeight || 520) - 8);
     /* 가로로 눕힌 작은 화면(740×420·844×390 등)은 0.5625 세로 틀에 가두지 않고
-       캔버스를 넓게 쓴다 — 1280×720 같은 짧은 가로 PC와 같은 wide 배치 */
-    var wideLand = !fullBleed && vw >= 640 && vw > vh * 1.3;
+       캔버스를 넓게 쓴다 — 1280×720 같은 짧은 가로 PC와 같은 wide 배치.
+       R7: 폭 하한 640→480 — 568×320(아이폰 SE 1세대 가로)에서 9:16 세로 틀이
+       95×169로 쪼그라들고 미션 카드가 79px 폭으로 무너지던 것을 와이드로 */
+    var wideLand = !fullBleed && vw >= 480 && vw > vh * 1.3;
     var asp, w, h;
     if (fullBleed) {
       /* CSS(park.css @media ≤600px 세로)에서 cabinet 패딩·화면 좌우 패딩이 0이므로

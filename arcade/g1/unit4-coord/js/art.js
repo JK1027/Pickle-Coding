@@ -577,11 +577,26 @@
       ctx.stroke();
     }
 
-    /* 그래프 제목 */
-    ctx.font = '900 ' + Math.max(11, Math.min(15, G.u * 0.22)).toFixed(1) + 'px "Pretendard","Noto Sans KR",sans-serif';
+    /* 그래프 제목 — 왼쪽 위 세로축 이름과 겹치면 제목 상자를 오른쪽으로 밀어 피한다.
+       568×320·640×360·667×375처럼 판이 작아 글자가 판 폭을 거의 채우면
+       '수조의 물 높이' 제목 상자가 '물 높이(cm)'를 덮어 축 이름을 읽을 수 없었다 */
+    var tfs = Math.max(11, Math.min(15, G.u * 0.22));
+    ctx.font = '900 ' + tfs.toFixed(1) + 'px "Pretendard","Noto Sans KR",sans-serif';
     ctx.save();
     var tw = ctx.measureText(g.title || '').width;
-    A.roundRect(ctx, G.px + G.pw / 2 - tw / 2 - 10, G.py + 9, tw + 20, Math.max(11, Math.min(15, G.u * 0.22)) * 1.6, 9);
+    var boxW = tw + 20, boxH = tfs * 1.6;
+    var minLeft = G.px + 6;
+    if (opts && opts.yLabel) {
+      var afs2 = Math.max(11, Math.min(17, G.u * 0.30)) - 1;
+      ctx.save();
+      ctx.font = '900 ' + afs2.toFixed(1) + 'px "Pretendard","Noto Sans KR",sans-serif';
+      minLeft = Math.max(minLeft, G.ox + 11 + ctx.measureText(opts.yLabel).width + 6);
+      ctx.restore();
+    }
+    var boxX = G.px + G.pw / 2 - boxW / 2;
+    if (boxX < minLeft) boxX = minLeft;
+    if (boxX + boxW > G.px + G.pw - 4) boxX = Math.max(G.px + 4, G.px + G.pw - 4 - boxW);
+    A.roundRect(ctx, boxX, G.py + 9, boxW, boxH, 9);
     ctx.fillStyle = 'rgba(255,255,255,0.82)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(47,159,224,0.30)';
@@ -590,7 +605,7 @@
     ctx.fillStyle = 'rgba(16,86,120,0.85)';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(g.title || '', G.px + G.pw / 2, G.py + 9 + Math.max(11, Math.min(15, G.u * 0.22)) * 0.8);
+    ctx.fillText(g.title || '', boxX + boxW / 2, G.py + 9 + boxH / 2);
     ctx.restore();
     ctx.restore();
   };
@@ -614,7 +629,7 @@
       var c = cv.getContext('2d');
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       A.drawGrid(c, G, opts.graph ? { graph: true, yLabel: opts.yLabel } : { quads: !!opts.quads });
-      if (opts.graph && opts.graphObj) A.drawGraph(c, G, opts.graphObj, {});
+      if (opts.graph && opts.graphObj) A.drawGraph(c, G, opts.graphObj, { yLabel: opts.yLabel });
       A._boards2[key] = cv;
       var keys = Object.keys(A._boards2);
       if (keys.length > 3) delete A._boards2[keys[0]];

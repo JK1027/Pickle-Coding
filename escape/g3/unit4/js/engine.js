@@ -1013,6 +1013,28 @@
         });
         pick = best;
       }
+      /* ±36px 밀기로도 0이 안 되는 자리(568×320에서 '창밖의 배'가 '항로 일지' 버튼을 144px²,
+         '시온의 「꼭대기」 메모'가 '해도 장부' 버튼을 10px² 덮던 곳)는 지금 자리 둘레
+         ±120px을 6px 간격으로 훑고, 그래도 겹치면 ±24px을 2px 간격으로 좁혀 찾는다.
+         화면 안(inView)이고 겹침이 가장 적으면서 가장 가까운 자리를 고른다. */
+      if (pick.a > 0) {
+        const scan = (cx, cy, span, step) => {
+          let best = { lx: pick.lx, ly: pick.ly, r: pick.r, a: pick.a, d: 0 };
+          for (let dy = -span; dy <= span; dy += step) {
+            for (let dx = -span; dx <= span; dx += step) {
+              const lx = cx + dx, ly = cy + dy;
+              const r = { x: bx + lx, y: by + ly, w: tagW, h: tagH };
+              if (!inView(r)) continue;
+              const a = area(r);
+              const d = Math.abs(dx) + Math.abs(dy);
+              if (a < best.a - 0.5 || (Math.abs(a - best.a) <= 0.5 && d < best.d)) best = { lx, ly, r, a, d };
+            }
+          }
+          return best;
+        };
+        pick = scan(pick.lx, pick.ly, 120, 6);
+        if (pick.a > 0) pick = scan(pick.lx, pick.ly, 24, 2);
+      }
       tag.style.left = pick.lx + "px";
       tag.style.top = pick.ly + "px";
       tag.style.transform = "none";
@@ -5218,10 +5240,12 @@
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
-    /* 웹폰트가 늦게 도착하면 글자 폭이 바뀌어 핫스팟 라벨이 겹칠 수 있다 — 글꼴을 다 받은 뒤 다시 배치 */
+    /* 웹폰트가 늦게 도착하면 글자 폭이 바뀌어 핫스팟 라벨이 겹칠 수 있다 — 글꼴을 다 받은 뒤 다시 배치.
+       게임 화면이 활성일 때만 돈다(타이틀·엔딩에서는 다시 놓을 핫스팟이 없다). */
     if (document.fonts) {
-      if (document.fonts.ready) document.fonts.ready.then(() => relayout());
-      if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => relayout());
+      const relayoutInGame = () => { if ($("screen-game").classList.contains("active")) relayout(); };
+      if (document.fonts.ready) document.fonts.ready.then(relayoutInGame);
+      if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", relayoutInGame);
     }
   }
 

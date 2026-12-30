@@ -442,7 +442,10 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   z-index: 18; width: 46px; height: 76px;
   border: 1px solid var(--line); background: rgba(5,8,12,.55);
   color: #e2d8c7; font-size: 25px; line-height: 1;
-  cursor: pointer; backdrop-filter: blur(6px); transition: all .22s;
+  cursor: pointer; backdrop-filter: blur(6px);
+  /* 장면 프레임 모드에서 위치·높이가 바뀐다 — transition:all로 좌표를 늘이지 않는다.
+     전환 중간 좌표를 layoutHotspots가 장애물로 재면 이름표가 화살표와 겹친다 */
+  transition: background .22s, color .22s, border-color .22s, box-shadow .22s;
 }
 .nav-arrow.left { left: 0; border-radius: 0 12px 12px 0; border-left: 0; }
 .nav-arrow.right { right: 0; border-radius: 12px 0 0 12px; border-right: 0; }
@@ -470,7 +473,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   color: #ffe0c2; border-radius: 999px; padding: 11px 20px;
   font-size: 13px; cursor: pointer; backdrop-filter: blur(8px);
   box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 0 1px rgba(255,220,180,.05) inset;
-  transition: all .2s;
+  /* 장면 프레임 모드에서 위치가 바뀐다 — transition:all로 좌표를 늘이지 않는다 */
+  transition: background .2s, color .2s, border-color .2s, box-shadow .2s;
 }
 .puzzle-fab:hover { background: linear-gradient(180deg, rgba(60,39,20,.95), rgba(20,14,9,.96)); transform: translateX(-50%) translateY(-2px); }
 .puzzle-fab .ico { color: var(--amber); }
@@ -2508,19 +2512,30 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .dlg-cue { font-size: 9.5px; }
 }
 
-/* 5) 퍼즐 시트 머리말·닫기 고정 — 다단계 기믹이 입력 칸을 새로 만들면 revealPuzzleInputs가
-      그 칸을 보이게 카드를 내리는데, 그만큼 제목(.modal-head)과 닫기(×)가 카드 위로 밀려
-      잘렸다(1280×800·1024×768·1366×768·844×390·640×360·568×320 등 전 해상도에서 확인).
-      → 닫기(×)를 머리말 안으로 옮겨(HTML) 머리말을 카드 위 sticky로 고정한다. */
-.puzzle-card { padding-top: 0; }
-.puzzle-card .modal-head {
+/* 5) 모든 시트 모달 머리말·닫기 고정 — 6회차에 퍼즐 시트에만 적용했던 것을 설정·힌트·해설·처음부터
+      확인·2단계 암호 시트로 넓힌다(2026-12-30 7회차). 카드를 내리면 제목(.modal-head)과 닫기(×)가
+      위로 밀려 사라지던 곳: 설정(1024×600 61px·800×600 146px·844×390 288px·360×640 90px·375×667 65px·
+      320×568 156px·740×360 318px·640×360 318px·667×375 303px·568×320 358px), 힌트(844×390 35px·
+      740/640×360 65px·667×375 50px·568×320 105px), 해설(844×390 52px·740/640×360 82px·667×375 67px·
+      568×320 146px — 해설 시트에는 닫기 ×도 없었다).
+      → 닫기(×)를 머리말 안으로 옮겨(HTML) 머리말을 카드 위 sticky로 고정하고, 해설 시트에 닫기 ×를 새로 둔다. */
+.modal-card { padding-top: 0; }
+.modal-head {
   position: sticky; top: 0; z-index: 4;
-  margin-top: 0; margin-bottom: 8px;
+  margin: 0 0 14px;
   padding: 20px 50px 10px 0;
   background: linear-gradient(180deg, #10141a 84%, rgba(16,20,26,.94) 94%, rgba(16,20,26,0));
 }
-.puzzle-card .modal-head .close-x { top: 10px; right: 0; z-index: 5; }
+.modal-head .close-x {
+  position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 5;
+}
+.modal-head .close-x:hover { transform: translateY(-50%); }
+@media (max-width: 720px) {
+  .modal-head { margin: 0 0 12px; padding: 18px 48px 10px 0; }
+}
 @media (max-height: 560px) {
-  .puzzle-card .modal-head { padding: 8px 46px 4px 0; margin-bottom: 4px; }
-  .puzzle-card .modal-head .close-x { top: 2px; }
+  .modal-head { margin: 0 0 6px; padding: 8px 44px 4px 0; }
+  .modal-head .modal-icon { width: 34px; height: 34px; font-size: 15px; }
+  .modal-head h3 { font-size: 15px; }
+  .modal-head .sub { font-size: 8.5px; letter-spacing: .24em; margin-top: 0; }
 }

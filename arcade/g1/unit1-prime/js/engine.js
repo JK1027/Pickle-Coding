@@ -685,8 +685,10 @@
     var w = global.innerWidth || 0, h = global.innerHeight || 0;
     /* [R7-D] 가로 폰(예: 740×360, 667×375)도 와이드 캔버스로 — 예전에는 768미만이라
        세로 틀(AR 0.5~0.68)이 높이에 눌려 캔버스가 100px 폭까지 쪼그라들었다.
+       [R7] 568×320(iPhone SE 1세대 가로)도 포함: 예전에는 540미만 경계 밖이라
+       AR 1.35의 206×153 캔버스로 쪼그라들었다 → 266×153 와이드 캔버스.
        좁은 화면의 CSS(768px 이하 모바일 모드)는 그대로 둔다 */
-    return (w >= 1024 && w > h) || (w >= 640 && w > h * 1.3);
+    return (w >= 1024 && w > h) || (w >= 540 && w > h * 1.3);
   }
   function sizeCabinet() {
     if (!el.cabinet || screen !== 'play') return;
@@ -3473,13 +3475,34 @@
   }
 
   /* ------------------------------------------------------------------ boss */
+  /* [R7] 보스 캔버스 배치 — 짧은 가로 캔버스(높이 <340: 740×420 H=253 · 844×390 H=223 ·
+     667×375 H=208 · 915×412 H=245 · 568×320 H=153)에서 반경·중심을 계산한다.
+     예전에는 updateBoss가 반경을 52px 하한으로 매 프레임 덮어써, 요청 칩(-1.82r)이
+     상단 보스 바 라벨·타이머와 겹치고 코어가 사슬 패널을 덮었다. 이제
+     상단 라벨 아래(topLimit)와 하단 사슬 패널 위(bottomLimit) 사이에
+     칩(-1.82r)부터 남은 소인수 점(+1.32r)까지 들어가는 반경·중심을 쓴다.
+     높이 <200(568×320)은 사슬 패널을 보스 구간에서 접어(drawChain) 보스가 쓸
+     자리를 확보한다. */
+  function bossLayout() {
+    var r = H < 340 ? clamp(H * 0.115, 16, 34) : clamp(Math.min(W, H) * 0.185, 52, 128);
+    if (H >= 340) return { r: r, y: H * 0.42 };
+    var barFs = clamp(W * 0.026, 11, 15);
+    var topLimit = 12 + feedShift() + 9 + 12 + barFs * 0.55 + 3;   /* 보스 바 라벨 아래 여유 */
+    var bottomLimit = H - (H < 200 ? 0 : chainPillH(true)) - 12 - 5; /* 사슬 패널(있으면) 위 */
+    var bob = H * 0.012;   /* updateBoss의 상하 흔들림 폭 */
+    var minY = topLimit + r * 1.82 + bob;
+    var maxY = bottomLimit - r * 1.32 - bob;
+    var y = maxY >= minY ? clamp(H * 0.42, minY, maxY) : (minY + maxY) / 2;
+    return { r: r, y: y };
+  }
   function startBoss() {
     if (!S.stage || !S.stage.boss) return;
     var floors = D.bossFloors(S.stage);
     if (!floors || !floors.length) { stageClear(); return; } /* 층이 없으면 매 프레임 재호출되는 소프트락 방지 */
+    var bl = bossLayout();
     S.boss = {
       name: S.stage.boss.name, floors: floors, idx: 0, state: 'live',
-      x: W / 2, y: H * 0.42, r: H <= 380 ? clamp(H * 0.145, 36, 52) : clamp(Math.min(W, H) * 0.185, 52, 128),
+      x: W / 2, y: bl.y, r: bl.r,
       t: 0, life: 1, maxLife: 1, hitT: 0, hurtT: 0, shieldFlash: 0, stroke: 0,
       crack: 0, entering: 1, enterT: 1, flash: 0,
       heat: 0, rage: 0, recoil: 0, recoilAng: 0, weak: false, halfWarned: false,
@@ -3743,7 +3766,7 @@
       b.barK = fin(b.barK, barTarget) < barTarget
         ? Math.min(barTarget, fin(b.barK, 0) + dt * 2.6) : barTarget;
     }
-    b.r = clamp(Math.min(W, H) * 0.185, 52, 128);
+    b.r = bossLayout().r;   /* [R7] 짧은 가로 캔버스에서도 상단 바·하단 사슬과 겹치지 않는 반경 */
     if (b.state === 'down') {
       /* 격파 붕괴 — 연쇄 폭발하며 가라앉는다 (pending이 끝나면 stageClear) */
       b.downT = fin(b.downT, 0) + dt;
@@ -3772,12 +3795,7 @@
     var sway = (0.62 + b.idx * 0.08 + b.heat * 0.55) * (b.weak ? 0.55 : 1);
     b.movePh = fin(b.movePh, fin(S.elapsed, 0) * 0.62) + dt * sway;
     b.x = W / 2 + Math.sin(b.movePh) * W * Math.min(0.27, 0.19 + b.idx * 0.035);
-    var bossBaseY = H * 0.42;
-    if (H <= 380) {
-      var minBossY = Math.max(46, 36 + b.r * 1.4);
-      var maxBossY = Math.max(minBossY, H - chainPillH(S.chainFx || true) - 20 - b.r * 1.35);
-      bossBaseY = clamp(bossBaseY, minBossY, maxBossY);
-    }
+    var bossBaseY = bossLayout().y;   /* [R7] 높이 <340은 칩·코어·점이 모두 들어가는 중심으로 */
     b.y = bossBaseY + Math.sin(fin(S.elapsed, 0) * (1.15 + b.heat * 0.7)) * H * 0.012;
     if (b.enterT > 0) b.enterT = Math.max(0, b.enterT - dt);
     b.entering = clamp(fin(b.enterT, 0), 0, 1);
@@ -5281,7 +5299,9 @@
        보스 구간 사슬 패널(최하단) 위를 침범하지 않게 축소·클램프한다 */
     var topLimit = (!S.boss && S.chainFx)
       ? 16 + feedShift() + chainPillH(S.chainFx) : 10;   /* [R4-A] 패널 높이 단일 출처 */
-    var botLimit = S.boss ? H - chainPillH(S.chainFx || true) - 18 : Math.min(H - 10, coachTopY);
+    /* [R7] 높이 <200(568×320) 보스 구간은 사슬 패널을 접으므로(drawChain) 바닥 한계도 그만큼 올린다 —
+       예전에는 보이지도 않는 패널 자리를 비워 두느라 배너가 보스 바 라벨 위로 밀려 올라갔다 */
+    var botLimit = S.boss ? H - (H < 200 ? 0 : chainPillH(S.chainFx || true)) - 18 : Math.min(H - 10, coachTopY);
     /* [R6] 주 배너 자리 — 짧은 가로 캔버스에서는 고정 비율(0.36H)이 사슬 패널 안으로
        들어가버려(740×420 H=253: 패널 10~80, 주 배너 64~118) 패널 바로 아래에서 시작한다 */
     if (S.boss) baseY = H * 0.70;
@@ -5362,8 +5382,12 @@
       }
       c.restore();
     }
-    /* 콤보 */
-    if (S.combo >= 3) {
+    /* 콤보 — [R7] 짧은 가로 캔버스 보스 구간(높이 <340)에서는 요청 칩·보스 바와
+       겹쳐 캔버스 콤보 글자를 접는다(HUD 콤보 칩이 배율·피버를 계속 보여 준다).
+       그 밖의 보스 구간에서도 요청 칩과 겹치면(보스 흔들림 폭까지 넓혀 판정)
+       캔버스 콤보를 건너뛰고, 일반 구간에서는 예전처럼 그린다. */
+    var compactBoss = compactC && H < 340 && S.phase === 'boss' && !!S.boss;
+    if (S.combo >= 3 && !compactBoss) {
       c.save();
       /* [C] 벤 직후 펀치(comboPulse) + 피버 호흡 + 만료 임박 시 깜빡임 */
       var punch = (S.comboPulse || 0) * (REDUCED ? 0.06 : 0.22);   /* [R3-D] 펀치·호흡 완화 — 숫자 자체가 흔들리지 않게 */
@@ -5374,11 +5398,14 @@
       /* [R6] 짧은 가로 캔버스 — 콤보 글자가 폭(440~620px)만 보고 31px까지 커져
          오른쪽 콤보가 가운데 주 배너를 덮었다(1024×600·740×420 실측) */
       if (compactC) comboFs = Math.min(comboFs, Math.max(13, H * 0.045));
-      /* [R1-C] 사슬 알약(상단 중앙, 피드까지 겹치면 더 아래)과 콤보
-         숫자가 같은 자리를 덮지 않게 알약 아래로 비킨다 */
       var comboY = H * 0.17;
       var chainBot = chainBottomY();
       if (chainBot) comboY = Math.min(Math.max(comboY, chainBot + comboFs * 0.95), H * 0.46);
+      if (compactC && S.phase === 'boss' && S.boss) {
+        /* [R7] 보스 바 라벨·타이머(y≈33) 바로 밑으로 내려 겹침을 없앤다 */
+        var barBot = 12 + feedShift() + 9 + 12 + clamp(W * 0.026, 11, 15) * 0.6 + 2;
+        comboY = Math.max(comboY, barBot + comboFs * 0.72 + 2);
+      }
       c.translate(W - 20, comboY);
       c.scale(pulse, pulse);
       c.textAlign = 'right'; c.textBaseline = 'middle';
@@ -5391,6 +5418,17 @@
         drawOverlay._comboTw = c.measureText(comboTxt).width;
       }
       var comboTw = drawOverlay._comboTw;
+      /* [R7] 보스 요청 칩과 겹치면 이 프레임은 콤보 글자를 그리지 않는다(HUD 칩이 대신) */
+      var comboSkip = false;
+      if (S.boss && S.boss._chipBox) {
+        var cbox = S.boss._chipBox;
+        var bsway = W * Math.min(0.27, 0.19 + S.boss.idx * 0.035);
+        var cbl = W - 20 - comboTw - 12, cbr = W - 10;
+        var cbt = comboY - comboFs * 0.72, cbb = comboY + comboFs * 0.9;
+        comboSkip = cbr > cbox.l - bsway - 4 && cbl < cbox.r + bsway + 4 &&
+                    cbb > cbox.t - 4 && cbt < cbox.b + 4;
+      }
+      if (!comboSkip) {
       /* [C5] 밝은 수정·사슬 패널 위에서도 읽히게 어두운 알약을 깐다 */
       c.fillStyle = 'rgba(6,16,30,.62)';
       rr(c, -comboTw - 12, -comboFs * 0.72, comboTw + 22, comboFs * 1.62, 12);
@@ -5407,6 +5445,7 @@
       c.fillRect(-comboTw, comboFs * 0.62, comboTw, 3);
       c.fillStyle = urgent ? 'rgba(255,120,120,.95)' : 'rgba(255,214,110,.95)';
       c.fillRect(-comboTw, comboFs * 0.62, comboTw * comboK, 3);
+      }
       c.restore();
     }
     /* [B4] 첫 플레이 코칭 — 단계별 두 줄을 알약 배경 위에. 좁은 화면에서는 글자를 줄여 맞춘다 */
@@ -5688,7 +5727,16 @@
       c.fillStyle = b.cur.kind === 'factor' ? 'rgba(255,244,214,.98)' : relMeta(b.cur.kind).col;
       c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText(txt, chipLx, -r * 1.82 + tagFs2 * 0.95);
+      /* [R7] 콤보 글자가 이 칩과 겹치는지 판정하도록 캔버스 좌표를 남긴다(drawOverlay) */
+      var chipTx = x + Math.cos(fin(b.recoilAng, 0)) * rec * 9;
+      var chipTy = y - enter * 40 + Math.sin(fin(b.recoilAng, 0)) * rec * 9;
+      b._chipBox = {
+        l: chipTx + (chipLx - tw / 2 - 10) * bossScale, r: chipTx + (chipLx + tw / 2 + 10) * bossScale,
+        t: chipTy - r * 1.82 * bossScale, b: chipTy + (-r * 1.82 + tagFs2 * 1.9) * bossScale
+      };
       c.restore();
+    } else {
+      b._chipBox = null;
     }
     /* 아래 — 남은 소인수 점 (개수만, 색 힌트는 ①에서만) */
     var needKey = b.remaining + '/' + needCount(b.need || {});
@@ -5711,9 +5759,12 @@
         c.stroke();
       }
     }
-    /* [A3] 관계 층은 두 수의 소인수분해를 보스 아래에 상시 표시 — 일반 수정과 같은 재료로
-       개수 비교를 할 수 있게 한다(답인 곱 자체는 코어 숫자가 이미 보여 주는 값). */
-    if (b.cur && b.cur.kind !== 'factor' && b.state === 'live') {
+    /* [R7] 짧은 가로 캔버스에서는 이 안내 알약이 하단 사슬 패널과 겹치면 생략한다
+       (요청 칩에 규칙이 있고, 남은 소인수 점이 그 자리를 쓴다) */
+    var relPillBottom = b.y + r * 1.48 + clamp(r * 0.20, 10, 15) * 1.8 + 2;
+    var relPillTop = H - (H < 200 ? 0 : chainPillH(true)) - 12;
+    if (b.cur && b.cur.kind !== 'factor' && b.state === 'live' &&
+        (H >= 340 || relPillBottom <= relPillTop)) {
       var facTxt = '각각 소인수분해해 보세요';
       c.save();
       var facFs = clamp(r * 0.20, 10, 15);
@@ -5809,6 +5860,10 @@
   function drawChain(c) {
     var fx = S && S.chainFx;
     if (!fx || !fx.total) return;
+    /* [R7] 초소형 가로 캔버스(높이 <200: 568×320) 보스 구간 — 사슬 패널(70px)이
+       캔버스 절반을 덮어 보스가 설 자리가 없다. 보스 구간에서만 접고,
+       남은 소인수 점·코어 숫자·요청 칩이 같은 정보를 나른다. */
+    if (H < 200 && S.phase === 'boss') return;
     var alpha = Math.min(clamp(fx.t / 0.15, 0, 1), clamp((fx.life - fx.t) / 0.4, 0, 1));
     if (alpha <= 0) return;
     var pillH = chainPillH(fx), k = pillH / 92;   /* 짧은 캔버스 축소 비율 */
@@ -6032,9 +6087,19 @@
       (breaking
         ? (b.idx + 1 >= b.floors.length ? '  · 코어 붕괴 중' : '  · 다음 방패 충전 중')
         : (b.final ? '  · 최종 층' : '') + (b.weak ? '  · 약점!' : (heat > 0.55 ? '  · 과열!' : '')));
-    /* [C5] 긴 라벨이 오른쪽 남은 시간·층 핍과 겹치지 않게 먼저 글자를 줄인다 */
-    while (bossFs > 10 && c.measureText(label).width > w - 118) {
+    /* [C5] 긴 라벨이 오른쪽 남은 시간·층 핍과 겹치지 않게 먼저 글자를 줄인다
+       [R7] 좁은 캔버스(568×320 W≈266)에서 '보스 · '를 빼고, 남은 시간 폭을 뺀
+       자리로 먼저 줄인 뒤 그래도 길면 말줄임한다 — 예전에는 최소 10px에서 멈춰
+       라벨이 '26초'와 겹쳤다. */
+    if (W < 300) label = label.replace(/^최종 보스 · /, '').replace(/^보스 · /, '');
+    var timeReserve = bossFs * 3.6 + 12;   /* '26초' + 여백 */
+    while (bossFs > 10 && c.measureText(label).width > w - timeReserve - 10) {
       bossFs -= 0.5; c.font = '900 ' + bossFs + 'px ' + FONT;
+    }
+    if (c.measureText(label).width > w - timeReserve - 10) {
+      var lshort = label;
+      while (lshort.length > 4 && c.measureText(lshort + '…').width > w - timeReserve - 10) lshort = lshort.slice(0, -1);
+      label = lshort + '…';
     }
     c.lineWidth = 3.5; c.strokeStyle = 'rgba(4,12,26,.8)';
     c.strokeText(label, x, y + h + 12);
@@ -6043,7 +6108,7 @@
     var pipR = 4, pipGap = 13;
     var pipX = x + c.measureText(label).width + 14;
     /* [C5] 남은 시간 글자와 겹칠 자리면 핍은 생략한다(층 수는 라벨에 이미 있다) */
-    var pipN = (pipX + b.floors.length * pipGap < x + w - 46) ? b.floors.length : 0;
+    var pipN = (pipX + b.floors.length * pipGap < x + w - timeReserve) ? b.floors.length : 0;
     for (var i = 0; i < pipN; i++) {
       /* [A3] 층 핍 색 = 그 층의 규칙(∩ 파랑·∪ 보라·factor 금빛) — 다음 층 규칙을 미리 본다 */
       var fk = b.floors[i] && b.floors[i].kind;

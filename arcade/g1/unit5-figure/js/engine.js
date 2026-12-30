@@ -437,8 +437,10 @@
     var used = (hudEl ? hudEl.offsetHeight : 44) + (headEl ? headEl.offsetHeight : 46) +
       (ctlEl ? ctlEl.offsetHeight : 18) + (fullBleed ? 14 : 26);
     /* 가로로 눕힌 작은 화면(740×420·844×390·667×375 등)은 0.5625 세로 틀에 가두지 않고 캔버스를 넓게 쓴다.
-       667×375처럼 남은 높이가 220px도 안 되는 화면은 하한을 낮춰 캔버스가 도구 칩을 덮지 않게 한다 */
-    var wideLand = vw >= 640 && vw > vh * 1.3;
+       667×375처럼 남은 높이가 220px도 안 되는 화면은 하한을 낮춰 캔버스가 도구 칩을 덮지 않게 한다.
+       [R7] 568×320처럼 폭 640 미만의 아주 낮은 가로 폰도 wideLand로 본다 — 종전에는 0.5625 세로 틀에
+       하한 220px이 걸려 240×220 캔버스가 남은 자리(175px)를 넘어 프롬프트·도구 칩 위로 22px 넘쳐 겹쳤다. */
+    var wideLand = (vw >= 640 && vw > vh * 1.3) || (vh <= 360 && vw > vh * 1.3);
     var ch = Math.max(wideLand ? 160 : 220, shellH - used);
     var asp, w, h;
     if (fullBleed) {

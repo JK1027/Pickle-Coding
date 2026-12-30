@@ -847,6 +847,9 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .screen[data-screen="clear"] .clear-actions{gap:6px}
   .screen[data-screen="clear"] .clear-actions .btn{padding:6px 12px;font-size:12px;border-radius:10px;min-height:0}
   .screen[data-screen="clear"] .clear-actions .btn.xl{padding:6px 14px;font-size:12.5px}
+  /* [R7] 915×412 등 높이 401~420 가로 — 기본 max-height:88dvh(412에서 361px)가 카드 내용
+     364px보다 3px 짧아 맨 아래 안내 문장이 잘려 스크롤됐다. 이 구획에서만 92dvh로 늘린다. */
+  .pause-card{max-height:92dvh}
 }
 /* 아주 낮은 가로 화면(667×375 등) — 한 화면에 들어오도록 한 겹 더 조인다 */
 @media (max-height:400px) and (orientation:landscape){
@@ -888,4 +891,18 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .mode-card{padding:8px 11px}
   .t-best{margin-top:6px}
   .t-art{max-height:360px;min-height:170px}
+}
+
+/* [R7] 아주 낮은 가로 폰(높이 ≤340px: 568×320)
+   1) 타이틀: 336px(320 대비 +16px)로 맨 아래 '이 기기 기록 지우기'가 잘렸다 → 설명 한 줄(lead)을 접어 317px.
+   2) 플레이: HUD가 두 줄(79px)로 접혀 캔버스 자리를 먹었다 → 아이콘·간격을 조여 한 줄로. */
+@media (max-height:340px) and (orientation:landscape){
+  .screen[data-screen="title"] .t-copy .lead{display:none}
+  .screen[data-screen="play"] .hud{gap:3px;padding:3px 6px;margin-bottom:2px}
+  .screen[data-screen="play"] .hud .icon-btn{width:30px;height:30px;min-width:30px;min-height:30px;font-size:12px}
+  .screen[data-screen="play"] .hud .dots{display:none}
+  .screen[data-screen="play"] .hearts{font-size:11px}
+  .screen[data-screen="play"] .score{font-size:12px}
+  .screen[data-screen="play"] .chip-pill{padding:0 4px;font-size:11px}
+  .screen[data-screen="play"] .chip-pill b,.screen[data-screen="play"] .chip-pill i{font-size:11px}
 }

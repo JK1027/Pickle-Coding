@@ -2562,7 +2562,7 @@ body.rot-hint .rotate-hint .rh-ico{font-size:34px;line-height:1;transform:rotate
   .screen[data-screen="title"] .mode-card span{font-size:8.5px;line-height:1.3}
   .screen[data-screen="title"] .t-best{margin-top:3px;font-size:9.5px;gap:3px}
   .screen[data-screen="title"] .rec-chip{font-size:9px;padding:1px 6px}
-  .screen[data-screen="title"] .t-reset{min-height:0;padding:2px;margin-top:0;font-size:9px}
+  .screen[data-screen="title"] .t-reset{min-height:0;padding:1px 2px;margin-top:0;font-size:9px}
 
   /* ---- 인트로: 한 화면 ---- */
   .screen[data-screen="intro"]{padding-top:4px;padding-bottom:4px}
@@ -2631,4 +2631,71 @@ body.rot-hint .rotate-hint .rh-ico{font-size:34px;line-height:1;transform:rotate
   .feed:not(.good) .nline.big{width:min(100%,300px) !important;margin:3px auto 0 !important}
   .feed .boss-retry{margin-top:4px;padding:4px 10px;min-height:34px;font-size:11.5px}
   .feed .fd-x{top:4px;right:4px}
+}
+
+/* ==========================================================================
+   v45: R7 — 1024×600·667×375 타이틀 기록 칩 2줄 오버플로 해소
+   1) 1024×600에서 기록이 2줄(최고·진행/클리어·이어하기 지점·누적 약점)로 쌓이면
+      타이틀이 629~682px로 넘쳐 하단 '이 기기 기록 지우기'·약점 칩이 화면 밖으로
+      잘렸다(기록이 없을 때만 600px). 낮은 PC 창(900px↑·660px↓) 타이틀을 압축한다.
+   2) 667×375·640×360(높이 ≤400px 가로) 타이틀은 빈 기록에서도 9~18px, 기록이
+      있으면 30~66px 넘쳤다. 압축 블록을 하나 더 둔다.
+   3) 844×390은 기록이 있으면 1px 넘쳐(391/390) t-reset 세로 여백을 1px 줄인다.
+   ========================================================================== */
+@media (min-width:900px) and (max-height:660px){
+  .screen[data-screen="title"] .t-top{padding:3px 0 0}
+  .screen[data-screen="title"] .t-top .back{min-height:30px;padding:3px 10px;font-size:11.5px}
+  .screen[data-screen="title"] .t-top .icon-btn{width:30px;height:30px;font-size:13px}
+  .screen[data-screen="title"] .t-main{padding:2px 0;gap:20px}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 3px;font-size:10px}
+  .screen[data-screen="title"] .t-copy h1{font-size:clamp(30px,3vw,40px)}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:5px;font-size:12px;line-height:1.42;max-width:34em}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:5px;gap:4px}
+  .screen[data-screen="title"] .t-copy .facts span{padding:2px 8px;font-size:10px}
+  .screen[data-screen="title"] .diff-pick{margin-top:5px;gap:6px}
+  .screen[data-screen="title"] .dp-chip{min-height:30px;padding:3px 10px;font-size:12.5px}
+  .screen[data-screen="title"] .t-cta{margin-top:6px;gap:6px}
+  .screen[data-screen="title"] .t-cta .btn.xl{padding:7px 18px;font-size:13.5px;border-radius:12px}
+  .screen[data-screen="title"] .t-cta-note{margin-top:3px;font-size:10px}
+  .screen[data-screen="title"] .stage-rail{margin-top:5px;gap:4px}
+  .screen[data-screen="title"] .sr-btn{padding:3px 4px}
+  .screen[data-screen="title"] .t-modes{margin-top:5px;gap:6px}
+  .screen[data-screen="title"] .mode-card{padding:5px 10px}
+  .screen[data-screen="title"] .mode-card b{font-size:12px}
+  .screen[data-screen="title"] .mode-card span{font-size:9.5px;line-height:1.3}
+  .screen[data-screen="title"] .t-best{margin-top:4px;font-size:10px;gap:3px}
+  .screen[data-screen="title"] .rec-chip{padding:1px 7px;font-size:9.5px}
+  .screen[data-screen="title"] .t-reset{margin-top:0;padding:1px 2px;font-size:10px}
+  .screen[data-screen="title"] .t-keys{display:none}
+  .screen[data-screen="title"] .t-art{max-height:330px}
+}
+@media (max-height:400px) and (min-width:640px){
+  .screen[data-screen="title"] .t-top{padding:1px 0 0}
+  .screen[data-screen="title"] .t-top .back{min-height:26px;padding:2px 8px;font-size:10.5px}
+  .screen[data-screen="title"] .t-top .icon-btn{width:28px !important;height:28px !important;font-size:12px}
+  .screen[data-screen="title"] .t-main{padding:0}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 1px;font-size:8.5px;line-height:1.15}
+  .screen[data-screen="title"] .t-copy h1{font-size:23px}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:3px;font-size:9.5px;line-height:1.32}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:3px;gap:2px}
+  .screen[data-screen="title"] .t-copy .facts span{padding:1px 6px;font-size:8.5px}
+  .screen[data-screen="title"] .diff-pick{margin-top:3px;gap:4px}
+  .screen[data-screen="title"] .dp-k{font-size:9px}
+  .screen[data-screen="title"] .dp-chip{min-height:26px;padding:2px 8px;font-size:10.5px}
+  .screen[data-screen="title"] .dp-chip em{font-size:8.5px}
+  .screen[data-screen="title"] .dp-note{font-size:8.5px}
+  .screen[data-screen="title"] .t-cta{margin-top:4px;gap:4px}
+  .screen[data-screen="title"] .t-cta .btn{padding:4px 12px;font-size:12px;min-height:30px;border-radius:10px}
+  .screen[data-screen="title"] .t-cta .btn.xl{padding:4px 12px;font-size:12px;border-radius:10px}
+  .screen[data-screen="title"] .stage-rail{margin-top:3px;gap:3px}
+  .screen[data-screen="title"] .sr-btn{padding:2px 3px}
+  .screen[data-screen="title"] .sr-btn b{font-size:10px}
+  .screen[data-screen="title"] .sr-btn span{font-size:8px}
+  .screen[data-screen="title"] .t-modes{margin-top:3px;gap:4px}
+  .screen[data-screen="title"] .mode-card{padding:3px 8px}
+  .screen[data-screen="title"] .mode-card b{font-size:10.5px}
+  .screen[data-screen="title"] .mode-card span{font-size:8px;line-height:1.25}
+  .screen[data-screen="title"] .t-best{margin-top:2px;font-size:8.5px;gap:2px}
+  .screen[data-screen="title"] .rec-chip{padding:1px 5px;font-size:8.5px}
+  .screen[data-screen="title"] .t-reset{padding:1px 2px;font-size:8.5px}
 }

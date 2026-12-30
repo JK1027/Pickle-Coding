@@ -856,7 +856,7 @@
      · 캠페인 전용(stageIdx 기준). 타임어택·무한은 기존 규칙 그대로다 */
   var STAGE_FEATURES = [
     { icon: '🧭', title: '기본 돌파',
-      intro: '새 요소는 없습니다. 함정도 나오지 않으니 <b>두 게이트 식 중 더 큰 쪽</b>을 고르는 데만 집중하세요.' },
+      intro: '새 요소는 없습니다. 톱니·전기 가시 같은 지형 함정도 나오지 않으니 <b>두 게이트 식 중 더 큰 쪽</b>을 고르는 데만 집중하세요.' },
     { icon: '⚠', title: '함정 예고 구간',
       intro: '회전 톱니·전기 가시가 등장합니다. <b>왼쪽/오른쪽·도착까지 남은 초</b> 예고와 붉은 띠를 보고 반대 레인으로 피하세요. 지금 위험한 레인에 서 있으면 초록 안전 레인이 함께 표시됩니다.' },
     { icon: '🛟', title: '구조 캡슐',
@@ -14126,7 +14126,10 @@
         show('report');
       }
     });
-    el.clearHome.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); show('title'); });
+    /* R7: '아케이드 홈'은 글자 그대로 아케이드 허브(g1)로 나간다 — 예전에는 게임 타이틀로
+       돌아가, 같은 이름의 리포트 버튼(../)과 가는 곳이 달랐다. 타이틀로는 '스테이지 선택'
+       (리포트)·'← 나가기'(인트로)·일시정지의 '나가기'가 간다. */
+    el.clearHome.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); global.location.href = '../'; });
     if (el.clearRetry) el.clearRetry.addEventListener('click', function () {
       if (!S) return show('title');
       SFX.unlock(); SFX.play('click');

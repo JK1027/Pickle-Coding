@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fff3c9'/%3E%3Cpath d='M7 11.5 L16 7 L25 11.5 V20.5 L16 25 L7 20.5 Z' fill='none' stroke='%230f9c86' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M7 11.5 L16 16 L25 11.5 M16 16 V25' fill='none' stroke='%230f9c86' stroke-width='1.4' opacity='.55'/%3E%3Ccircle cx='16' cy='16' r='2.2' fill='%23e0961a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../css/arcade.css?v=3">
 <link rel="stylesheet" href="./park.css?v=13">
-<link rel="stylesheet" href="./css/theme.css?v=33">
+<link rel="stylesheet" href="./css/theme.css?v=34">
 <style>
   /* ================= 세로 아케이드 캐비닛 셸 ================= */
   :root{--zgreen:#2f9fe0;--zpurple:#8f7be8;--zred:#e2576f}
@@ -110,7 +110,7 @@
   /* 가로로 눕힌 휴대폰 — 높이가 짧은 가로 화면(844×390·740×360·667×375 등).
      한 줄로 쌓으면 캔버스가 164px까지 줄어들어 조작이 안 되므로,
      캔버스를 왼쪽에 크게 두고 주문 줄·조작 바를 오른쪽 단에 세로로 모은다. */
-  @media (min-width:640px) and (max-height:560px){
+  @media (min-width:500px) and (max-height:560px){
     body.playing .app{max-width:100%}
     .screen[data-screen="play"]{padding:0 clamp(6px,1.2vw,14px) max(6px,env(safe-area-inset-bottom))}
     .screen[data-screen="play"] .stage{
@@ -147,7 +147,7 @@
   /* 가로로 짧은 화면(740×420·844×390 등) — 높이 480px 이하.
      타이틀·인트로를 한 화면에 넣고, 플레이 HUD·조작 바를 한 줄 높이로 압축한다.
      (theme.css 다음에 오는 인라인 규칙이라 같은 특이성으로도 theme 규칙을 덮는다) */
-  @media (max-height:480px) and (min-width:640px){
+  @media (max-height:480px) and (min-width:500px){
     /* 플레이 */
     .screen[data-screen="play"] .hud{min-height:46px;padding:2px 8px !important;margin-bottom:2px !important;gap:3px}
     .hud .icon-btn{width:36px;height:36px;font-size:14px}
@@ -167,9 +167,15 @@
     .pour-row .btn{font-size:11.5px;padding:0 3px}
     .pour-row .btn small{display:none}
     .piece-row{gap:4px}
-    .piece{min-height:38px;padding:2px 5px;border-radius:9px}
-    .piece .pc-lb{font-size:11px}
-    .pc-ctl button{width:36px;height:36px;font-size:14px}
+    /* 전개도 조각 카드: 한 줄(flex)로 두면 224~308px 오른쪽 단에서 −/+ 버튼에 자리를 다 뺏겨
+       568×320·640×360·667×375는 조각 이름이 0px, 740×420·844×390·915×412는 '옆면 (직…'로
+       잘렸다. 좁은 세로 폰과 같이 이름 줄 위·−/+ 줄 아래 두 줄로 접는다. */
+    .piece{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"ic lb" "ctl ctl";align-items:center;row-gap:1px;column-gap:3px;min-height:0;padding:2px 4px;border-radius:9px}
+    .pc-ic{grid-area:ic}
+    .piece .pc-lb{grid-area:lb;text-align:left;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .pc-ctl{grid-area:ctl;justify-content:center;gap:4px}
+    .pc-ctl button{width:32px;height:30px;font-size:13px;border-radius:7px}
+    .pc-ctl b{font-size:12px;min-width:12px}
     .area-row{height:40px}
     .area-chip{height:38px;font-size:12px}
     .btn.big{min-height:38px;padding:6px 10px;font-size:13px;border-radius:10px}
@@ -226,6 +232,27 @@
     .intro-foot{margin-top:5px;gap:6px}
     .intro-foot .btn{min-height:34px;padding:5px 18px;font-size:13px}
     .intro-meta{font-size:10px}
+  }
+
+  /* 초저높이 가로(568×320 등, 높이 ≤340px) — 568×320에서 타이틀 +15px·클리어 +10px 넘침을
+     남기지 않도록 압축 규칙을 한 단계 더 조인다. */
+  @media (max-height:340px) and (min-width:500px){
+    .t-copy h1{font-size:24px}
+    .t-copy .lead{margin-top:2px}
+    .t-copy .facts{margin-top:2px}
+    .t-copy .diff-pick{margin-top:2px}
+    .dp-chip{padding:3px 8px}
+    .t-cta{margin-top:3px}
+    .t-modes{margin-top:2px}
+    .t-modes .mode-card{min-height:30px;padding:3px 7px}
+    .t-best{margin-top:1px}
+    .t-reset{min-height:20px}
+    .clear-badge{width:38px;height:38px;border-radius:12px;font-size:18px;box-shadow:0 3px 0 #e0a300}
+    .clear-wrap h2{font-size:18px}
+    .clear-rows{gap:3px;margin:3px 0 1px}
+    .clear-rows .cr{padding:3px 8px}
+    .clear-actions{margin-top:2px}
+    .clear-actions .btn{min-height:34px;padding:5px 8px}
   }
 
   /* 넓은 화면 도움말 — 행이 많아 세로로 길어지므로 두 단으로 나눠 한 화면에 넣는다 */

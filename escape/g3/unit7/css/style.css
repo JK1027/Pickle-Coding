@@ -446,7 +446,10 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   z-index: 18; width: 46px; height: 76px;
   border: 1px solid var(--line); background: rgba(5,8,12,.55);
   color: #e2d8c7; font-size: 25px; line-height: 1;
-  cursor: pointer; backdrop-filter: blur(6px); transition: all .22s;
+  /* 위치(top/bottom)가 장면 프레임 모드에서 바뀌는 요소 — transition:all이면 좌표가 .22초 늦게 도착해
+     방을 옮긴 직후 핫스팟 배치가 화살표의 옛 자리를 장애물로 잰다. 색·테두리만 전환한다. */
+  cursor: pointer; backdrop-filter: blur(6px);
+  transition: background .22s, color .22s, border-color .22s, opacity .22s, box-shadow .22s;
 }
 .nav-arrow.left { left: 0; border-radius: 0 12px 12px 0; border-left: 0; }
 .nav-arrow.right { right: 0; border-radius: 12px 0 0 12px; border-right: 0; }
@@ -476,7 +479,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   color: #ffe0c2; border-radius: 999px; padding: 11px 20px; min-height: 44px;
   font-size: 13px; cursor: pointer; backdrop-filter: blur(8px);
   box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 0 1px rgba(255,220,180,.05) inset;
-  transition: all .2s;
+  /* 좌표(left/right/top/bottom)가 화면 규칙에 따라 바뀐다 — transition:all로 위치까지 늘이지 않는다 */
+  transition: background .2s, color .2s, border-color .2s, box-shadow .2s, transform .2s;
 }
 .puzzle-fab:hover { background: linear-gradient(180deg, rgba(60,39,20,.95), rgba(20,14,9,.96)); transform: translateX(-50%) translateY(-2px); }
 .puzzle-fab .ico { color: var(--amber); }
@@ -2744,18 +2748,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
       그 칸을 보이게 카드를 내리는데, 그만큼 제목(.modal-head)과 닫기(×)가 카드 위로 밀려
       잘렸다(1280×800·1024×768·1366×768·844×390·640×360·568×320 등 전 해상도에서 확인).
       → 닫기(×)를 머리말 안으로 옮겨(HTML) 머리말을 카드 위 sticky로 고정한다. */
-.puzzle-card { padding-top: 0; }
-.puzzle-card .modal-head {
-  position: sticky; top: 0; z-index: 4;
-  margin-top: 0; margin-bottom: 8px;
-  padding: 20px 50px 10px 0;
-  background: linear-gradient(180deg, #10141a 84%, rgba(16,20,26,.94) 94%, rgba(16,20,26,0));
-}
-.puzzle-card .modal-head .close-x { top: 10px; right: 0; z-index: 5; }
-@media (max-height: 560px) {
-  .puzzle-card .modal-head { padding: 8px 46px 4px 0; margin-bottom: 4px; }
-  .puzzle-card .modal-head .close-x { top: 2px; }
-}
+/* 7회차에서 퍼즐뿐 아니라 모든 시트로 넓혔다 — 파일 끝 '자정 실플레이 7회차 보강' 참고. */
 
 /* 6) 좁은 세로(320×568)에서 긴 방 주제가 9px 넘쳐 말줄임 되던 곳 — 방 이름 옆 여유를 넓히고
    글자를 줄인다(350px 이하에서는 한 단계 더). */
@@ -2772,4 +2765,69 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .dialogue { padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); gap: 8px; }
   .portrait { width: 46px; min-width: 46px; height: 62px; }
   .dlg-text { font-size: 12px; line-height: 1.5; }
+}
+
+
+/* ═══════════════════════ 자정 실플레이 7회차 보강 (2026-12-30) ═══════════════════════ */
+
+/* 1) 모든 시트 머리말·닫기 고정 — 퍼즐만 머리말이 남고 단서·설정·암호·처음부터·해설 시트는
+      머리말이 카드와 함께 스크롤돼, 시트를 내리면 제목(.modal-head)과 닫기(×)가 카드 위로
+      밀려 사라졌다(844×390·740×360·640×360·667×375·568×320 단서·설정, 360×640·375×667·
+      320×568·1024×600·800×600 설정, 360×640·320×568 해설). 320×568 등 해설이 스크롤되는
+      화면에서는 해설 시트에 닫기 × 자체가 없었다.
+      → 모든 시트 머리말을 카드 위 sticky로 두고, 닫기(×)를 머리말 안으로 옮겨(HTML) 제목과
+      함께 남게 한다. 카드 위 여백은 머리말이 든다(--pad-x는 카드 좌우 여백과 같은 값). */
+.modal-card { --pad-x: 24px; padding-top: 0; }
+.modal-head,
+.puzzle-card .modal-head {
+  position: sticky; top: 0; z-index: 4;
+  margin: 0 calc(-1 * var(--pad-x)) 16px;
+  padding: 18px 62px 6px var(--pad-x);
+  background: linear-gradient(180deg, #10141a 0, #10141a 84%, rgba(16,20,26,.96) 93%, rgba(16,20,26,0) 100%);
+}
+.modal-head .close-x,
+.puzzle-card .modal-head .close-x {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  margin: 0; z-index: 2;
+}
+@media (max-width: 720px) {
+  .modal-card { --pad-x: 16px; }
+  .modal-head,
+  .puzzle-card .modal-head { padding: 12px 52px 4px var(--pad-x); margin-bottom: 12px; }
+  .modal-head .close-x,
+  .puzzle-card .modal-head .close-x { right: 6px; }
+}
+/* 넓고 낮은 노트북(높이 561~650px · 1024×600·800×600 등)은 머리말을 한 단계 접는다 */
+@media (max-height: 650px) and (min-width: 721px) {
+  .modal-head,
+  .puzzle-card .modal-head { padding: 14px 52px 4px var(--pad-x); margin-bottom: 12px; }
+  .modal-head .modal-icon,
+  .puzzle-card .modal-head .modal-icon { width: 34px; height: 34px; font-size: 15px; }
+  .modal-head h3,
+  .puzzle-card .modal-head h3 { font-size: 16px; }
+  .modal-head .sub,
+  .puzzle-card .modal-head .sub { font-size: 9px; margin-top: 1px; }
+}
+@media (max-height: 560px) {
+  .modal-card { --pad-x: 14px; }
+  .modal-head,
+  .puzzle-card .modal-head { padding: 10px 50px 4px var(--pad-x); margin-bottom: 8px; }
+  .modal-head .modal-icon,
+  .puzzle-card .modal-head .modal-icon { width: 32px; height: 32px; font-size: 15px; }
+  .modal-head h3,
+  .puzzle-card .modal-head h3 { font-size: 15px; }
+  .modal-head .sub,
+  .puzzle-card .modal-head .sub { font-size: 8.5px; letter-spacing: .24em; margin-top: 0; }
+  .modal-head .close-x,
+  .puzzle-card .modal-head .close-x { right: 4px; }
+}
+
+/* 2) 320×568 오답 피드백(.fb) — 초상 40px과 13px 글자 탓에 41~47자 피드백 5개가 3줄로 넘쳤다
+      (s1r2 '2는 편차 절댓값의…' 47자, s1r5 '1.41은 소수…' 46자, s1r5 '분산은 편차 제곱…' 45자,
+       s1r3 '실의 두 매듭…' 44자, s2r2 '8은 분산이에요…' 41자). 340px 이하에서만 초상·여백·글자를
+      조금 줄여 두 줄 안에 넣는다(360·390 폭은 그대로 — 이미 0건). */
+@media (max-width: 340px) {
+  .fb { padding: 8px 9px; gap: 8px; }
+  .fb-portrait { width: 32px; height: 40px; }
+  .fb-text { font-size: 12px; line-height: 1.5; letter-spacing: -.01em; }
 }

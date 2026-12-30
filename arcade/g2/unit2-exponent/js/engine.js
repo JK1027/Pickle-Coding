@@ -66,16 +66,32 @@
   /* 저장값의 객체 자리 검사 — 배열·문자열·숫자가 들어와도 버티게(손상된 저장값은 빈 객체로) */
   function plainObj(v) { return (v && typeof v === 'object' && !Array.isArray(v)) ? v : null; }
   /* 오개념 횟수는 양의 정수만 남긴다 — 문자열 'abc'가 그대로 들어오면 writeBest의
-     save.misses[코드] += 가 TypeError로 멈춰 그 판의 기록·진행이 통째로 저장되지 않았다 */
+     save.misses[코드] += 가 TypeError로 멈춰 그 판의 기록·진행이 통째로 저장되지 않았다.
+     아는 오개념 코드만 남긴다 — 손상된 'constructor'·'__proto__'·모르는 열쇠가 기록실
+     오개념 줄에 원시 코드 그대로 보이지 않게(형제 단원 R7과 같은 기준, 상한 9999). */
   function cleanMisses(v) {
     var out = {};
     if (!plainObj(v)) return out;
     Object.keys(v).forEach(function (k) {
-      if (k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+      if (!Object.prototype.hasOwnProperty.call(D.codes, k)) return;
       var n = parseInt(v[k], 10);
-      if (isFinite(n) && n > 0) out[k] = n;
+      if (isFinite(n) && n > 0) out[k] = Math.min(n, 9999);
     });
     return out;
+  }
+  /* 모드별 최고 기록 정제 — 손상된 저장값의 문자열 점수('abc'점)·이상한 등급·범위 밖
+     정답률이 타이틀·기록실·인증서에 그대로 나오지 않게 숫자·등급·비율만 남긴다 */
+  function cleanMode(v) {
+    var o = plainObj(v);
+    if (!o) return {};
+    var score = parseInt(o.score, 10);
+    if (!isFinite(score) || score <= 0) return {};
+    score = Math.min(score, 9999999);
+    var grade = String(o.grade || '');
+    if (!/^[SABC]$/.test(grade)) grade = '';
+    var acc = Number(o.accuracy);
+    if (!isFinite(acc) || acc < 0 || acc > 1) acc = 0;
+    return { score: score, grade: grade, accuracy: acc };
   }
   function loadSave() {
     var raw = window.ArcadeSave.read(KEY, null);
@@ -96,10 +112,10 @@
         clearedBy: clearedBy,
         level: lvRaw,
         levelPicked: !!raw.levelPicked,
-        best: plainObj(raw.best) || {},
-        timeattack: plainObj(raw.timeattack) || {},
-        endless: plainObj(raw.endless) || {},
-        challenge: plainObj(raw.challenge) || {},
+        best: cleanMode(raw.best),
+        timeattack: cleanMode(raw.timeattack),
+        endless: cleanMode(raw.endless),
+        challenge: cleanMode(raw.challenge),
         misses: cleanMisses(raw.misses),
         updatedAt: typeof raw.updatedAt === 'string' ? raw.updatedAt : ''
       };
@@ -140,7 +156,8 @@
     for (var i = b.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = b[i]; b[i] = b[j]; b[j] = t; }
     return b;
   }
-  function codeInfo(c) { return D.codes[c] || { label: c || '오답', note: '' }; }
+  /* 모르는 코드는 원시 열쇠를 화면에 내보내지 않는다 */
+  function codeInfo(c) { return (c && Object.prototype.hasOwnProperty.call(D.codes, c)) ? D.codes[c] : { label: '오답', note: '' }; }
   /* 라운드 정답 표기 — lane·fuse·laser 는 out/card, plate(동류항)는 ok 에만 있다 */
   function ansLabel(rd) { return (rd && (rd.out || rd.card || rd.ok)) || ''; }
 
@@ -447,7 +464,10 @@
     var fullBleed = vw <= 600 && vh >= vw;
     var maxW = Math.max(280, document.documentElement.clientWidth - 12);
     var cw = Math.min(el.cabinet.clientWidth || 360, maxW);
-    var ch = Math.max(240, (el.cabinet.clientHeight || 520) - 6);
+    /* R7: 비-풀블리드에서 캔버스 높이 하한 240은 실제 남은 높이보다 클 때(568×320
+       cabinet 178px·640×360 217px) 캔버스가 접시·주문 칸 위로 31px 넘쳐 주문 식을
+       덮고 화면 밖으로 잘렸다 → 하한 140으로 낮춰 남은 높이 안에 들어오게 한다 */
+    var ch = Math.max(fullBleed ? 240 : 140, (el.cabinet.clientHeight || 520) - 6);
     var asp, w, h;
     if (fullBleed) {
       /* CSS(@media ≤600px 세로)에서 cabinet 패딩·화면 좌우 패딩이 0이므로
@@ -457,7 +477,8 @@
       asp = w / h;
     } else {
       if (vw >= 1024) asp = clamp(cw / ch, 1.28, 1.72);
-      else if (vw >= 640 && vw > vh * 1.3) asp = clamp(cw / ch, 1.30, 1.90);   /* 가로로 눕힌 휴대폰 — 캔버스를 넓게(형제 단원 기준) */
+      /* R7: 폭 하한 640→480 — 568×320(구형 가로폰)도 9:16·1.42 틀 대신 넓은 캔버스로 */
+      else if (vw >= 480 && vw > vh * 1.3) asp = clamp(cw / ch, 1.30, 1.90);   /* 가로로 눕힌 휴대폰 — 캔버스를 넓게(형제 단원 기준) */
       else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.42 : 0.78;
       else if (vw > vh && vh < 500) asp = (cw / ch > 1.15) ? 1.42 : 0.78;
       else asp = 0.5625;
@@ -2855,9 +2876,9 @@
     var b = save.best || {};
     var parts = [];
     if (b.score) parts.push('수업 최고 <b>' + esc(b.score) + '점</b>' + (b.grade ? ' · ' + esc(b.grade) : ''));
-    if (save.timeattack && save.timeattack.score) parts.push('타임어택 <b>' + esc(save.timeattack.score) + '</b>');
-    if (save.endless && save.endless.score) parts.push('무한 <b>' + esc(save.endless.score) + '</b>');
-    if (save.challenge && save.challenge.score) parts.push('챌린지 <b>' + esc(save.challenge.score) + '</b>');
+    if (save.timeattack && save.timeattack.score) parts.push('타임어택 <b>' + esc(save.timeattack.score) + '점</b>');
+    if (save.endless && save.endless.score) parts.push('무한 <b>' + esc(save.endless.score) + '점</b>');
+    if (save.challenge && save.challenge.score) parts.push('챌린지 <b>' + esc(save.challenge.score) + '점</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요';
     /* 이어하기는 '중간까지 깬 진행'이 있을 때만 — 종전에는 기록이 전혀 없는 첫 방문과
        완주 뒤에도 버튼이 떠서, 누르면 1스테이지 인트로가 열렸다(형제 단원 R6과 같은 기준). */

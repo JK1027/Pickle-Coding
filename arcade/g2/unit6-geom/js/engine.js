@@ -478,6 +478,22 @@
   }
 
   function curStage() { var list = stageList(); return list[S ? S.stageIdx : 0] || list[0]; }
+  /* 개념 카드 — 캠페인은 그 스테이지의 개념 그대로. 비캠페인(타임어택·무한·챌린지)은
+     문항을 매번 새로 생성하므로 S.stageIdx가 늘 0이라, 푸는 동안 1스테이지(이등변삼각형)
+     개념만 고정으로 보였다. 지금 문항의 유형에 맞는 개념을 골라 보여준다. */
+  function roundConcept() {
+    if (mode === 'campaign') return curStage().concept || '';
+    var round = S && S.round;
+    var stp = (round && round.steps && round.steps[0]) || (S && S.step) || null;
+    if (!stp) return '';
+    var list = D.STAGES || [];
+    if (stp.type === 'fold') return list[0] ? list[0].concept : '';
+    if (stp.type === 'verdict' || stp.type === 'piece') return list[1] ? list[1].concept : '';
+    if (stp.type === 'compass') return stp.center === 'incent' ? (list[3] ? list[3].concept : '') : (list[2] ? list[2].concept : '');
+    if (stp.type === 'stamp') return list[4] ? list[4].concept : '';
+    if (stp.type === 'value') return '평행사변형에서 <b>이웃한 두 각의 합은 180°</b>입니다.';
+    return curStage().concept || '';
+  }
   function stageName() {
     if (mode === 'campaign') return curStage().name;
     if (mode === 'timeattack') return '60초 타임어택';
@@ -1050,7 +1066,7 @@
       '<div class="pk-stat"><span>최고 콤보</span><b>' + Math.max(S.maxCombo, (run && run.maxCombo) || 0) + '</b></div>' +
       '<div class="pk-stat"><span>목재</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.side_concept.innerHTML =
-      '<div class="pk-f"><b>' + (st.concept || '') + '</b></div>' +
+      '<div class="pk-f"><b>' + roundConcept() + '</b></div>' +
       '<div class="pk-f"><b>이번 작업 · ' + esc(round ? round.q : '') + '</b></div>';
     var codes = Object.keys(S.stageStats.misses).map(function (k) { return { k: k, c: S.stageStats.misses[k] }; })
       .sort(function (a, b) { return b.c - a.c; }).slice(0, 3);

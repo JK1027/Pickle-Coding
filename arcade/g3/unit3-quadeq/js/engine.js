@@ -1048,7 +1048,15 @@
       addMiss('time-out', '시간 초과 — 게이트가 닫혔어요', hint);
       if (S.step.type === 'run') revealRun();
       else if (S.step.type === 'signal') revealSignal();
-      else { S.leverTarget = 1; S.formulaOn = true; S.sub.lock = true; S.pendingAdvance = 0.9; }
+      else {
+        /* R7: 레버 시간 초과도 러너·신호등처럼 라운드를 실패로 닫는다 — 종전에는 레버를 자동으로
+           당긴 뒤 pendingAdvance로 다음 러너 스텝을 열어, 시간 초과로 도로를 잃고도 러너 스텝을
+           풀면 그 라운드가 '통과한 게이트'로 집계됐다(같은 시간 초과인데 러너·신호등은 실패 처리) */
+        S.leverTarget = 1; S.formulaOn = true;   /* 정답 공개 — 공식 차선이 열린다 */
+        var nxtStep = S.round && S.round.steps ? S.round.steps[S.stepIdx + 1] : null;
+        renderFeed('good', '정답 확인', (S.step.note || '') + '  ' + ((nxtStep && nxtStep.note) || ''), '');
+        finishStep(false, 1.9);
+      }
     } else if (S.timeLeft < 3.2) {
       var tick = Math.floor(S.timeLeft * 2);
       if (tick !== S._lastTick) { S._lastTick = tick; SFX.play(S.timeLeft < 1.6 ? 'urgent' : 'tick'); }
@@ -1465,7 +1473,9 @@
     el.clear_rows.innerHTML =
       '<div><span>점수</span><b>' + S.score + '</b></div>' +
       '<div><span>정답률</span><b>' + Math.round(acc * 100) + '<em>%</em></b></div>' +
-      '<div><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
+      /* R7: '최고 콤보'는 이어지는 리포트·사이드 패널과 같은 판 전체 최고(run.maxCombo) 기준 —
+         종전에는 그 스테이지의 S.maxCombo만 보여 2단계 ③·④ 클리어 4 vs 리포트 5처럼 어긋났다 */
+      '<div><span>최고 콤보</span><b>' + Math.max((run && run.maxCombo) || 0, S.maxCombo || 0) + '</b></div>' +
       '<div><span>게이트</span><b>' + S.solved + '<em>개</em></b></div>';
     el.btn_clear_next.textContent = last ? '수업 리포트 →' : '다음 스테이지 →';
     el.btn_clear_next.dataset.last = last ? '1' : '0';

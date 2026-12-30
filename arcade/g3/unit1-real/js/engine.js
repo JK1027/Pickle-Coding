@@ -990,7 +990,10 @@
     el.clear_rows.innerHTML =
       '<div><span>점수</span><b>' + S.score + '</b></div>' +
       '<div><span>정답률</span><b>' + Math.round(acc * 100) + '<em>%</em></b></div>' +
-      '<div><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
+      /* 최고 콤보는 판 전체(run.maxCombo) 기준 — 스테이지마다 S.maxCombo가 0으로
+         시작해 마지막 스테이지 값만 보이면 바로 이어지는 리포트·일시정지 창
+         (run.maxCombo)과 숫자가 어긋났다(1단계 완주 클리어 2 vs 리포트 4) */
+      '<div><span>최고 콤보</span><b>' + ((run && run.maxCombo) || S.maxCombo) + '</b></div>' +
       '<div><span>출하</span><b>' + S.solved + '<em>대</em></b></div>';
     el.btn_clear_next.textContent = last ? '수업 리포트 →' : '다음 스테이지 →';
     el.btn_clear_next.dataset.last = last ? '1' : '0';

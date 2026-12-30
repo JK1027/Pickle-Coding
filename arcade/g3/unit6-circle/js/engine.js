@@ -1240,7 +1240,10 @@
       '<div><span>난이도</span><b>' + tierInfo().name + '<em>' + tierInfo().tag + '</em></b></div>' +
       '<div><span>점수</span><b>' + S.score + '</b></div>' +
       '<div><span>정답률</span><b>' + Math.round(acc * 100) + '<em>%</em></b></div>' +
-      '<div><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
+      /* 최고 콤보는 판 전체(run.maxCombo) 기준 — S.maxCombo는 스테이지마다 0에서 다시 시작해
+         클리어 화면이 그 스테이지 값만 보이면 바로 이어지는 리포트·사이드 패널·인증서의
+         판 전체 최고 콤보(runMaxCombo)와 숫자가 어긋났다(1단계 ②③④ 클리어 2·3·3 vs 리포트 3) */
+      '<div><span>최고 콤보</span><b>' + runMaxCombo() + '</b></div>' +
       '<div><span>맞힌 문제</span><b>' + S.stageStats.correct + '<em>개</em></b></div>';
     el.btn_clear_next.textContent = last ? '수업 리포트 →' : '다음 스테이지 →';
     el.btn_clear_next.dataset.last = last ? '1' : '0';

@@ -442,7 +442,10 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   z-index: 18; width: 46px; height: 76px;
   border: 1px solid var(--line); background: rgba(5,8,12,.55);
   color: #e2d8c7; font-size: 25px; line-height: 1;
-  cursor: pointer; backdrop-filter: blur(6px); transition: all .22s;
+  cursor: pointer; backdrop-filter: blur(6px);
+  /* 위치·높이가 장면 프레임 모드에서 바뀐다 — 크기·좌표를 transition:all로 늘이지 않는다.
+     전환 중간 좌표를 layoutHotspots가 장애물로 재면 이름표가 화살표와 겹친다 */
+  transition: background .22s, color .22s, border-color .22s, box-shadow .22s;
 }
 .nav-arrow.left { left: 0; border-radius: 0 12px 12px 0; border-left: 0; }
 .nav-arrow.right { right: 0; border-radius: 12px 0 0 12px; border-right: 0; }
@@ -470,7 +473,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   color: #ffe0c2; border-radius: 999px; padding: 11px 20px;
   font-size: 13px; cursor: pointer; backdrop-filter: blur(8px);
   box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 0 1px rgba(255,220,180,.05) inset;
-  transition: all .2s;
+  /* 위치·변형이 장면 프레임 모드에서 바뀐다 — 좌표를 transition:all로 늘이지 않는다 */
+  transition: background .2s, color .2s, border-color .2s, box-shadow .2s;
 }
 .puzzle-fab:hover { background: linear-gradient(180deg, rgba(60,39,20,.95), rgba(20,14,9,.96)); transform: translateX(-50%) translateY(-2px); }
 .puzzle-fab .ico { color: var(--amber); }
@@ -2498,3 +2502,34 @@ body.stage2 { --amber: #9fa4c8; --amber-bright: #d6d9f2; --amber-soft: rgba(159,
       320×568 s1r3 '1×1 정사각형 종이'↔'수직선 벽' 156px² 등 17곳)을 막는다 — 링은 장식이므로
       포인터를 받지 않는다(버튼 본체는 그대로 44px로 누를 수 있다). */
 .hotspot::before { pointer-events: none; }
+
+/* ═══════════════════════ 자정 실플레이 7회차 보강 (2026-12-30) ═══════════════════════ */
+
+/* 1) 모달 머리말·닫기 고정 — 설정(1024×600·800×600 62px, 844×390 289px, 360×640 91px, 320×568 157px,
+      740×360·640×360 319px, 568×320 359px), 단서(568×320 64px), 해설(844×390 107px, 320×568 117px,
+      740/640×360 137px, 568×320 177px) 시트를 스크롤하면 제목과 닫기(×)가 카드 위로 밀려 사라졌다.
+      → 모든 모달의 머리말을 카드 위 sticky로 두고, 닫기(×)도 머리말 안으로 옮겨(HTML) 함께 고정한다.
+      (6회차에 퍼즐 시트에만 적용했던 것을 단서·해설·설정·재시작·암호로 넓히고, 해설에는 닫기 ×를 새로 둔다) */
+.modal-card { padding-top: 0; }
+.modal-card > .modal-head {
+  position: sticky; top: 0; z-index: 4;
+  margin: 0 -24px 16px;
+  padding: 22px 60px 12px 24px;
+  background: linear-gradient(180deg, #10141a 86%, rgba(16,20,26,.97) 94%, rgba(16,20,26,0));
+}
+.modal-card > .modal-head .close-x {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  width: 44px; height: 44px; z-index: 2;
+}
+.modal-card > .modal-head .close-x:hover { transform: translateY(-50%); }
+@media (max-width: 720px) {
+  .modal-card > .modal-head { margin: 0 -16px 14px; padding: 18px 56px 10px 16px; }
+  .modal-card > .modal-head .close-x { right: 6px; }
+}
+@media (max-height: 560px) {
+  .modal-card > .modal-head { margin: 0 -14px 8px; padding: 8px 52px 6px 14px; }
+  .modal-card > .modal-head .close-x { right: 4px; top: 50%; }
+  .modal-card > .modal-head .modal-icon { width: 34px; height: 34px; font-size: 15px; }
+  .modal-card > .modal-head h3 { font-size: 16px; }
+  .modal-card > .modal-head .sub { font-size: 8.5px; letter-spacing: .24em; margin-top: 0; }
+}

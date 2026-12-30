@@ -440,7 +440,10 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   z-index: 18; width: 46px; height: 76px;
   border: 1px solid var(--line); background: rgba(5,8,12,.55);
   color: #e2d8c7; font-size: 25px; line-height: 1;
-  cursor: pointer; backdrop-filter: blur(6px); transition: all .22s;
+  /* 위치(top/bottom)가 장면 프레임 모드에서 바뀌는 요소 — transition:all이면 좌표가 .22초 늦게 도착해
+     방을 옮긴 직후 핫스팟 배치가 화살표의 옛 자리를 장애물로 잰다. 색·테두리만 전환한다. */
+  cursor: pointer; backdrop-filter: blur(6px);
+  transition: background .22s, color .22s, border-color .22s, opacity .22s, box-shadow .22s;
 }
 .nav-arrow.left { left: 0; border-radius: 0 12px 12px 0; border-left: 0; }
 .nav-arrow.right { right: 0; border-radius: 12px 0 0 12px; border-right: 0; }
@@ -468,7 +471,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   color: #ffe0c2; border-radius: 999px; padding: 11px 20px;
   font-size: 13px; cursor: pointer; backdrop-filter: blur(8px);
   box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 0 1px rgba(255,220,180,.05) inset;
-  transition: all .2s;
+  /* 좌표(left/right/top/bottom)가 화면 규칙에 따라 바뀐다 — transition:all로 위치까지 늘이지 않는다 */
+  transition: background .2s, color .2s, border-color .2s, box-shadow .2s, transform .2s;
 }
 .puzzle-fab:hover { background: linear-gradient(180deg, rgba(60,39,20,.95), rgba(20,14,9,.96)); transform: translateX(-50%) translateY(-2px); }
 .puzzle-fab .ico { color: var(--amber); }
@@ -2491,9 +2495,11 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
   .recap summary { min-height: 44px; display: flex; align-items: center; }
 }
 
-/* 낮은 가로 화면 — 토스트가 HUD 를 덮지 않게 HUD 아래에 붙인다 */
+/* 낮은 가로 화면 — 토스트가 HUD 를 덮지 않게 HUD 아래에 붙인다.
+   세로형 규칙(max-width:720px)의 bottom:132px이 남으면 top과 함께 높이가 늘어나
+   568×320·640×360·667×375에서 토스트 상자가 115px로 부풀어 방 이름표를 덮는다. bottom을 푼다. */
 @media (max-height: 560px) {
-  .toasts { top: calc(var(--hud-h, 95px) + 8px); }
+  .toasts { top: calc(var(--hud-h, 95px) + 8px); bottom: auto; }
   /* 반신이 대사창에 얼굴을 가리지 않게 대사창 높이만큼 올린다 */
   .standing { bottom: calc(var(--dlg-h, 130px) + 6px); height: calc(min(34vh, 176px) * var(--bust-scale, 1)); }
   .standing { bottom: calc(var(--dlg-h, 130px) + 6px); height: calc(min(34dvh, 176px) * var(--bust-scale, 1)); }
@@ -2528,26 +2534,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
       가로채지 않게 링은 클릭을 받지 않는다. */
 .hotspot::before { pointer-events: none; }
 
-/* 3) 퍼즐 시트 머리말 고정 — 카드를 내려 다음 단계·입력 칸을 보면 방 이름·제목(.modal-head)과
-      닫기(×)가 카드 위로 밀려 잘리고, 제목이 보이지 않았다. (×는 머리말 안으로 옮겨 함께 남는다)
-      모든 높이에서 퍼즐 카드가 스크롤될 수 있어(1280×800에서도 s1r1은 883px) 상시 sticky로 둔다. */
-.puzzle-card { padding-top: 0; }
-.puzzle-card .modal-head {
-  position: sticky; top: 0; z-index: 4;
-  margin-top: 0; margin-bottom: 10px;
-  padding: 14px 50px 8px 0;
-  background: linear-gradient(180deg, #10141a 84%, rgba(16,20,26,.94) 94%, rgba(16,20,26,0));
-}
-.puzzle-card .modal-head h3 { font-size: 17px; }
-.puzzle-card .modal-head .sub { font-size: 9.5px; letter-spacing: .26em; margin-top: 0; }
-.puzzle-card .modal-head .close-x {
-  position: absolute; top: 10px; right: 0; margin: 0; z-index: 5;
-}
-@media (max-height: 560px) {
-  .puzzle-card .modal-head { padding: 10px 46px 6px 0; margin-bottom: 6px; }
-  .puzzle-card .modal-head .close-x { top: 6px; }
-  .puzzle-card .modal-head h3 { font-size: 15.5px; }
-}
+/* 3) 시트 머리말 고정 — 7회차에서 퍼즐뿐 아니라 모든 시트로 넓혔다(파일 끝 7회차 보강 참고). */
 
 /* 4) 낮은 가로 휴대폰(740×360·667×375·640×360·568×320) HUD 압축 — HUD가 93~117px로 두꺼워
       '장치 열기' 버튼이 다음 방 화살표(740×360 34px²·667×375 336px²·640×360 576px²·568×320 1216px²)와
@@ -2618,4 +2605,50 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
    '호의 교차'(cross) 버튼 위에 걸치던 것(137px²)을 줄이려 이름표를 조금 조인다. */
 @media (max-width: 340px) {
   .hotspot .tag { font-size: 9px; padding: 2px 6px; }
+}
+
+/* ═══════════════════════ 자정 실플레이 7회차 보강 (2026-12-30) ═══════════════════════ */
+
+/* 1) 모든 시트 머리말·닫기 고정 — 퍼즐만 머리말이 남고 단서·설정·암호·처음부터·해설 시트는
+      머리말이 카드와 함께 스크롤돼, 시트를 내리면 제목(.modal-head)과 닫기(×)가 카드 위로
+      밀려 사라졌다(844×390·740×360·640×360·667×375·568×320 단서·설정, 360×640·320×568·
+      800×600 설정). 320×568처럼 해설이 스크롤되는 화면에서는 해설 시트에 닫기 × 자체가 없었다.
+      → 모든 시트 머리말을 카드 위 sticky로 두고, 닫기(×)를 머리말 안으로 옮겨(HTML) 제목과
+      함께 남게 한다. 카드 위 여백은 머리말이 든다(--pad-x는 카드 좌우 여백과 같은 값). */
+.modal-card { --pad-x: 24px; padding-top: 0; }
+.modal-head {
+  position: sticky; top: 0; z-index: 4;
+  margin: 0 calc(-1 * var(--pad-x)) 16px;
+  padding: 18px 62px 6px var(--pad-x);
+  background: linear-gradient(180deg, #10141a 0, #10141a 84%, rgba(16,20,26,.96) 93%, rgba(16,20,26,0) 100%);
+}
+.modal-head .close-x,
+.puzzle-card .modal-head .close-x {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  margin: 0; z-index: 2;
+}
+@media (max-width: 720px) {
+  .modal-card { --pad-x: 16px; }
+  .modal-head { padding: 12px 52px 4px var(--pad-x); margin-bottom: 12px; }
+  .modal-head .close-x,
+  .puzzle-card .modal-head .close-x { right: 6px; }
+  .modal-head .modal-icon { width: 36px; height: 36px; font-size: 16px; }
+  .modal-head h3 { font-size: 17px; }
+  .modal-head .sub { font-size: 9px; margin-top: 1px; }
+}
+/* 넓고 낮은 노트북(높이 561~650px · 1024×600·800×600 등)은 머리말을 한 단계 접는다 */
+@media (max-height: 650px) and (min-width: 721px) {
+  .modal-head { padding: 14px 52px 4px var(--pad-x); margin-bottom: 12px; }
+  .modal-head .modal-icon { width: 34px; height: 34px; font-size: 15px; }
+  .modal-head h3 { font-size: 16px; }
+  .modal-head .sub { font-size: 9px; margin-top: 1px; }
+}
+@media (max-height: 560px) {
+  .modal-card { --pad-x: 14px; }
+  .modal-head { padding: 10px 50px 4px var(--pad-x); margin-bottom: 8px; }
+  .modal-head .modal-icon { width: 32px; height: 32px; font-size: 15px; }
+  .modal-head h3 { font-size: 15px; }
+  .modal-head .sub { font-size: 8.5px; letter-spacing: .24em; margin-top: 0; }
+  .modal-head .close-x,
+  .puzzle-card .modal-head .close-x { right: 4px; }
 }

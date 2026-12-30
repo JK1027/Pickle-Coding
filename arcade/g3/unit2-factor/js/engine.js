@@ -2814,9 +2814,11 @@
     el.btn_clear_home.addEventListener('click', function () {
       if (screen !== 'clear') return;
       SFX.play('click');
-      /* 마지막 스테이지 클리어 뒤 '수업 리포트'를 거치지 않고 홈으로 나가도 완주 최고 기록을 남긴다 */
+      /* [R7] '아케이드 홈'은 타이틀이 아니라 중3 허브(../)로 간다 — 다른 단원과 같다.
+         마지막 스테이지 클리어 뒤 '수업 리포트'를 거치지 않고 허브로 나가도 완주 최고 기록을 남긴다 */
       if (S && run && mode === 'campaign' && run.cleared) writeFinalBest();
-      paintTitle(); show('title');
+      else if (run) flushMisses();
+      window.location.href = '../';
     });
 
     el.btn_report_again.addEventListener('click', function () {
@@ -2824,7 +2826,7 @@
       if (mm === 'campaign') openIntro(0); else newRun(mm);
     });
     el.btn_report_stage.addEventListener('click', function () { paintTitle(); show('title'); });
-    el.btn_report_home.addEventListener('click', function () { paintTitle(); show('title'); });
+    el.btn_report_home.addEventListener('click', function () { SFX.play('click'); window.location.href = '../'; });
 
     /* 캔버스 입력 — 첫 번째 포인터만 판정에 쓴다(멀티터치에서 두 번째 손가락이
        끌고 있던 조각을 빼앗거나 좌표를 흔들지 않게 pointerId를 추적). */

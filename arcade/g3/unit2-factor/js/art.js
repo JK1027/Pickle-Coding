@@ -256,23 +256,61 @@
       ctx.fill();
       ctx.restore();
     }
+    var labelBox = null;
     if (o.label) {
       var size = o.size || h * 0.46;
       var m = A.measure(ctx, o.label, size);
       var fit = Math.min(1, (w - 16) / Math.max(1, m.w));
       A.text(ctx, o.label, o.x, o.y, size * fit, '#3a2a05');
+      /* [R7] 글자 상자(여백 포함) — 균열 선이 (x + 1)(x + 2)의 ')( ' 같은 글자와 겹치지 않게 이 상자 안 구간은 긋지 않는다 */
+      var fs = size * fit, lpad = Math.max(2, fs * 0.16);
+      labelBox = {
+        x0: o.x - m.w * fit / 2 - lpad, x1: o.x + m.w * fit / 2 + lpad,
+        y0: o.y - fs * 0.68 - lpad, y1: o.y + fs * 0.60 + lpad
+      };
     }
-    /* 금 간 표시 */
+    /* 금 간 표시 — 위·아래 가장자리에서 글자 상자 앞까지 갔다가 아래에서 다시 이어진다 */
     if (o.crack > 0) {
       ctx.save();
       ctx.globalAlpha = Math.min(1, o.crack);
       ctx.strokeStyle = 'rgba(120,86,40,0.55)';
       ctx.lineWidth = Math.max(1.2, h * 0.02);
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      var cpts = [
+        [o.x - w * 0.14, y + h * 0.03],
+        [o.x + w * 0.02, o.y + h * 0.02],
+        [o.x - w * 0.03, y + h * 0.62],
+        [o.x + w * 0.14, y + h * 0.97]
+      ];
+      var bx = labelBox || { x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9 };
       ctx.beginPath();
-      ctx.moveTo(o.x - w * 0.10, y + h * 0.12);
-      ctx.lineTo(o.x + w * 0.02, o.y + h * 0.02);
-      ctx.lineTo(o.x - w * 0.03, y + h * 0.62);
-      ctx.lineTo(o.x + w * 0.12, y + h * 0.88);
+      var openPen = false;
+      for (var ci = 0; ci < cpts.length - 1; ci++) {
+        var ax = cpts[ci][0], ay = cpts[ci][1], ex2 = cpts[ci + 1][0], ey2 = cpts[ci + 1][1];
+        var cdx = ex2 - ax, cdy = ey2 - ay, ct0 = 0, ct1 = 1, hit = true;
+        var cp = [-cdx, cdx, -cdy, cdy], cq = [ax - bx.x0, bx.x1 - ax, ay - bx.y0, bx.y1 - ay];
+        for (var ck = 0; ck < 4; ck++) {
+          if (cp[ck] === 0) { if (cq[ck] < 0) { hit = false; break; } }
+          else {
+            var cr = cq[ck] / cp[ck];
+            if (cp[ck] < 0) { if (cr > ct1) { hit = false; break; } if (cr > ct0) ct0 = cr; }
+            else { if (cr < ct0) { hit = false; break; } if (cr < ct1) ct1 = cr; }
+          }
+        }
+        var spans = [];
+        if (!hit || ct0 >= ct1) spans.push([0, 1]);
+        else {
+          if (ct0 > 1e-4) spans.push([0, ct0]);
+          if (ct1 < 1 - 1e-4) spans.push([ct1, 1]);
+        }
+        for (var cs = 0; cs < spans.length; cs++) {
+          var ta = spans[cs][0], tb = spans[cs][1];
+          var px0 = ax + cdx * ta, py0 = ay + cdy * ta, px1 = ax + cdx * tb, py1 = ay + cdy * tb;
+          if (!openPen || ta > 1e-4) ctx.moveTo(px0, py0);
+          ctx.lineTo(px1, py1);
+          openPen = tb >= 1 - 1e-4;
+        }
+      }
       ctx.stroke();
       ctx.restore();
     }

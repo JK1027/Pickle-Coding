@@ -288,9 +288,12 @@
       noteH = out.notes.h;
       var gh = rest.h - noteH - gap;
       var gs = Math.min(rest.w, gh);
+      /* 아주 낮은 캔버스(568×320·640×360)에서 최소 120px을 강제하면 그래프가 캔버스 밑으로
+         잘려 x축·눈금이 사라졌다 — 들어갈 수 있는 크기(gh−4)까지 함께 줄여 온전히 보이게 한다 */
+      var gsz = Math.max(48, Math.min(gs, gh - 4));
       out.graph = {
-        x: rest.x + (rest.w - gs) / 2, y: rest.y + noteH + gap + (gh - gs) / 2 + 2,
-        w: gs, h: Math.max(120, Math.min(gs, gh - 4))
+        x: rest.x + (rest.w - gsz) / 2, y: rest.y + noteH + gap + Math.max(0, (gh - gsz) / 2),
+        w: gsz, h: gsz
       };
       out.rails = []; out.plates = []; out.pairCards = [];
       return out;
@@ -315,10 +318,16 @@
 
     /* pair — 두 카드 + 두 램프 */
     if (kind === 'pair' || kind === 'verdict') {
-      var railH = clamp(rest.h * 0.185, 34, 106);
-      var cH0 = clamp(rest.h * 0.46, 118 * K, 244 * K);
+      /* 낮은 가로(568×320·640×360·667×375)에서 카드 하한(118K) 때문에 자리가 모자라면
+         레일만 12~26px로 찌그러져 식 판이 잘렸다 — 남은 높이를 레일·카드에 같은 비율로
+         나눠 둘 다 읽을 수 있는 크기로 줄인다 */
+      var railH = clamp(rest.h * 0.185, 24, 106);
+      var cH0 = clamp(rest.h * 0.46, 72 * K, 244 * K);
       var needH = railH * 2 + gap * 3 + cH0;
-      if (needH > rest.h) { railH *= (rest.h - cH0 - gap * 3) / (railH * 2); }
+      if (needH > rest.h) {
+        var fitP = Math.max(0.35, (rest.h - gap * 3) / (railH * 2 + cH0));
+        railH *= fitP; cH0 *= fitP;
+      }
       var deckH2 = railH * 2 + gap * 3 + cH0;
       var y02 = rest.y + Math.max(0, (rest.h - deckH2) / 2);
       out.rails = [
@@ -328,7 +337,7 @@
       var cy = y02 + railH * 2 + gap * 2;
       var ch = rest.h - (cy - rest.y);
       out.pairCards = [];
-      var cH = Math.min(Math.max(96 * K, Math.min(ch * 0.92, cH0)), 244 * K);
+      var cH = Math.min(Math.max(48, Math.min(ch * 0.92, cH0)), 244 * K);
       var cyy = cy + Math.max(0, (ch - cH) / 2);
       if (kind === 'pair') {
         var cw = (rest.w - gap) / 2;
@@ -486,8 +495,11 @@
       rr(ctx, r.x + (r.w - w) / 2, midY - r.h * 0.34, w, r.h * 0.68, 10);
       ctx.fill(); ctx.stroke();
       mtx(ctx, o.result, r.x + r.w / 2, midY + 1, Math.min(19, r.h * 0.42), col, 900, 'center', 'middle');
-    } else {
-      mtx(ctx, o.label === undefined ? '소거 슬롯' : o.label, r.x + r.w / 2, midY + 1, Math.min(10, r.h * 0.34), 'rgba(150,120,40,.65)', 800, 'center', 'middle');
+    } else if (o.label !== null) {
+      /* 두 레일 사이 간격(4~9px)에서는 글자가 1~3px로 찌그러져 얼룩처럼 보였다 —
+         8px 이상 들어갈 때만 라벨을 그린다 */
+      var lfs = Math.min(10, r.h * 0.34);
+      if (lfs >= 8) mtx(ctx, o.label === undefined ? '소거 슬롯' : o.label, r.x + r.w / 2, midY + 1, lfs, 'rgba(150,120,40,.65)', 800, 'center', 'middle');
     }
     ctx.restore();
   }

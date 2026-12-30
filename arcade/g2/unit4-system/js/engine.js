@@ -1181,7 +1181,8 @@
       var eq = i === 0 ? S.round.sys.e1 : S.round.sys.e2;
       A.drawRail(ctx, L.rails[i], eq, { state: 'idle', t: t });
     }
-    A.drawSlotLine(ctx, { x: L.rails[0].x + L.rails[0].w * 0.05, y: L.rails[0].y + L.rails[0].h, w: L.rails[0].w * 0.9, h: L.rails[1].y - (L.rails[0].y + L.rails[0].h) }, { label: '검문 램프' });
+    var slH = L.rails[1].y - (L.rails[0].y + L.rails[0].h);
+    A.drawSlotLine(ctx, { x: L.rails[0].x + L.rails[0].w * 0.05, y: L.rails[0].y + L.rails[0].h, w: L.rails[0].w * 0.9, h: slH }, { label: '검문 램프' });
     var eqs = [S.round.sys.e1, S.round.sys.e2];
 
     if (S.pair.phase === 'idle') {
@@ -1191,7 +1192,10 @@
           state: 'idle', t: t, lamps: null, key: String(j + 1), eqs: eqs, hits: S.hit
         });
       }
-      A.mtx(ctx, '두 램프가 모두 ✓ 인 카드가 해예요', L.rest.x + L.rest.w / 2, L.pairCards[0].y - 6, 9.5, '#a8b6c8', 700, 'center');
+      /* 안내 문구는 둘째 레일과 카드 사이에 들어갈 자리가 있을 때만 — 낮은 가로에서
+         레일 밑선과 카드 윗선에 겹쳐 잘리던 것 */
+      var capRoom = L.pairCards[0].y - (L.rails[1].y + L.rails[1].h);
+      if (capRoom >= 15) A.mtx(ctx, '두 램프가 모두 ✓ 인 카드가 해예요', L.rest.x + L.rest.w / 2, L.pairCards[0].y - 6, Math.min(9.5, capRoom - 5), '#a8b6c8', 700, 'center');
     } else {
       var wide = {
         x: L.pairCards[0].x, y: L.pairCards[0].y,
@@ -1206,9 +1210,13 @@
   /* ② 판정 카드 */
   function renderCardStep(L) {
     var st = S.step;
-    /* 순서쌍이 함께 제시된 문항은 레일 위에 카드를 올려 둔다 */
-    var pairH = st.pairShown ? Math.max(84, Math.min(112, L.rest.h * 0.34)) : 0;
-    if (st.pairShown) {
+    /* 순서쌍이 함께 제시된 문항은 레일 위에 카드를 올려 둔다.
+       높은 화면은 84~112px, 낮은 가로는 46px까지 줄여 선택지 판(two plates)이 같이 읽힐 자리를
+       남긴다(640×360·667×375). 캔버스가 아주 낮아(568×320) 판 카드를 올릴 자리가 없으면
+       판 카드는 생략하고 선택지 판이 높이를 모두 쓰게 한다 — 문제 문장은 위 프롬프트에 있다. */
+    var showPair = !!(st.pairShown && L.rest.h >= 108);
+    var pairH = showPair ? Math.max(46, Math.min(112, L.rest.h * 0.34)) : 0;
+    if (showPair) {
       var pc = { x: L.rest.x + L.rest.w * 0.18, y: L.rest.y + 2, w: L.rest.w * 0.64, h: pairH, idx: 0 };
       var evaluated = S.plates.phase !== 'idle';
       A.drawPairCard(ctx, pc, st.pairShown, {
@@ -1217,7 +1225,7 @@
         eqs: [S.round.sys.e1, S.round.sys.e2]
       });
     }
-    var y0 = st.pairShown ? L.rest.y + pairH + 8 : L.rest.y;
+    var y0 = showPair ? L.rest.y + pairH + Math.min(8, Math.max(4, L.rest.h * 0.05)) : L.rest.y;
     var avail = L.rest.y + L.rest.h - y0;
     var n = st.opts.length;
     var gap = Math.min(9, avail * 0.05);

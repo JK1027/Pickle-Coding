@@ -1155,3 +1155,47 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .help-note{font-size:9px;line-height:1.28}
   .help-card .btn{margin-top:4px;padding:5px 10px;font-size:11.5px}
 }
+
+/* ==========================================================================
+   R7 — 아주 작은 세로(320×568) — 아트 150px·3줄 소개 때문에 타이틀이 31~46px 넘쳐
+   '이 기기 기록 지우기'가 잘리고 아트 그림자가 킥커 줄을 덮었다. 아트·소개를 줄이고
+   인트로 3단계(10px 넘침)와 도움말(내부 스크롤 23px)도 함께 조여 한 화면에.
+   ========================================================================== */
+@media (max-width:340px) and (max-height:620px) and (orientation:portrait){
+  .screen[data-screen="title"] .t-main{gap:8px;padding:2px 0}
+  .screen[data-screen="title"] .t-art{height:92px}
+  .screen[data-screen="title"] .t-copy h1{font-size:22px}
+  .screen[data-screen="title"] .t-copy .lead{-webkit-line-clamp:2;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:5px}
+  .screen[data-screen="title"] .diff-pick{margin-top:5px}
+  .screen[data-screen="title"] .t-cta{margin-top:7px}
+  .screen[data-screen="title"] .t-modes{margin-top:5px;gap:4px}
+  .screen[data-screen="title"] .mode-card{padding:5px 9px}
+  .screen[data-screen="title"] .t-best{margin-top:5px}
+  /* 인트로 — 3단계가 10px 넘쳐 '출발' 버튼이 화면 밖으로 조금 나갔다 */
+  .screen[data-screen="intro"] .intro-wrap{padding:11px 12px 10px;border-radius:18px}
+  .screen[data-screen="intro"] .intro-badge{font-size:30px}
+  .screen[data-screen="intro"] .intro-wrap h2{font-size:19px;margin:0 0 7px}
+  .screen[data-screen="intro"] .intro-concept{font-size:12.5px;padding:6px 9px;margin:0 0 7px;line-height:1.45}
+  .screen[data-screen="intro"] .intro-text{font-size:12px;margin:0 0 8px;line-height:1.55}
+  .screen[data-screen="intro"] .intro-tip{font-size:11px;padding:6px 8px;margin-bottom:7px;line-height:1.4}
+  .screen[data-screen="intro"] .intro-foot{gap:7px}
+  .screen[data-screen="intro"] .intro-foot .btn{padding:8px 14px;font-size:13px}
+  /* 도움말 — 본문이 23px 넘쳐 스크롤해야 마지막 안내가 보이던 것 */
+  .help{padding:8px}
+  .help-card{padding:12px;border-radius:18px}
+  .help-card h3{font-size:15px}
+  .help-card .sub{margin-bottom:6px;font-size:10.5px}
+  .help-row{padding:3px 0;font-size:10.5px}
+  .help-row kbd{font-size:9.5px;padding:1px 5px}
+  .help-note{font-size:10px;line-height:1.4;margin-top:5px}
+  .help-card .btn{margin-top:8px;padding:8px 12px;font-size:12.5px}
+}
+
+/* R7 — 아주 낮은 가로(568×320) 타이틀: 기록이 가득 찬 상태(두 난이도 최고·완주·모드 기록)에서
+   '이 기기 기록 지우기'가 5px 넘쳐 잘리던 것을 한 줄 기록·링크를 조여 해소 */
+@media (max-height:340px) and (orientation:landscape){
+  .screen[data-screen="title"] .t-cta{margin-top:4px}
+  .screen[data-screen="title"] .t-best{font-size:8.5px;line-height:1.25;margin-top:3px}
+  .screen[data-screen="title"] .t-reset{font-size:8.5px;line-height:1.1;padding:0}
+}

@@ -396,6 +396,7 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   content: ""; position: absolute; inset: -7px; border-radius: 50%;
   border: 1px solid rgba(232,160,106,.3);
   animation: pulse 3.2s ease-out infinite;
+  pointer-events: none; /* 장식용 펄스 링(-7px 바깥)이 이웃 핫스팟·이름표 탭을 가로채지 않게 */
 }
 @keyframes pulse {
   0% { transform: scale(.8); opacity: .9; }
@@ -405,6 +406,9 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 .hotspot .ico { font-size: 15px; color: #f4ecdd; text-shadow: 0 1px 4px #000; }
 .hotspot .tag {
   position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%);
+  /* JS가 겹침을 피해 --tag-dx/--tag-dy로 민다. translate는 transform과 따로 합성되므로
+     위·아래·좌우·모서리 정렬 transform 규칙을 건드리지 않고 자리만 옮길 수 있다. */
+  translate: var(--tag-dx, 0px) var(--tag-dy, 0px);
   white-space: nowrap; font-size: 11px; color: #f2eadb;
   background: rgba(4,7,11,.9); border: 1px solid var(--line);
   padding: 3px 9px; border-radius: 6px;
@@ -442,7 +446,10 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   z-index: 18; width: 46px; height: 76px;
   border: 1px solid var(--line); background: rgba(5,8,12,.55);
   color: #e2d8c7; font-size: 25px; line-height: 1;
-  cursor: pointer; backdrop-filter: blur(6px); transition: all .22s;
+  cursor: pointer; backdrop-filter: blur(6px);
+  /* 위치·높이가 바뀌는 요소다(장면 프레임 모드) — 좌표를 transition:all로 늘이지 않는다.
+     전환 중간 좌표를 layoutHotspots가 장애물로 재면 이름표가 화살표 위에 놓인다 */
+  transition: background .22s, color .22s, border-color .22s, box-shadow .22s;
 }
 .nav-arrow.left { left: 0; border-radius: 0 12px 12px 0; border-left: 0; }
 .nav-arrow.right { right: 0; border-radius: 12px 0 0 12px; border-right: 0; }
@@ -470,7 +477,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   color: #ffe0c2; border-radius: 999px; padding: 11px 20px;
   font-size: 13px; cursor: pointer; backdrop-filter: blur(8px);
   box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 0 1px rgba(255,220,180,.05) inset;
-  transition: all .2s;
+  /* 위치·변형이 장면 프레임 모드에서 바뀐다 — 좌표를 transition:all로 늘이지 않는다 */
+  transition: background .2s, color .2s, border-color .2s, box-shadow .2s;
 }
 .puzzle-fab:hover { background: linear-gradient(180deg, rgba(60,39,20,.95), rgba(20,14,9,.96)); transform: translateX(-50%) translateY(-2px); }
 .puzzle-fab .ico { color: var(--amber); }
@@ -2236,19 +2244,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
    (740×360·640×360 17px, 568×320 57px, 667×375 2px, 320×568 1px). 높이 650px 이하나
    폭 720px 이하에서는 퍼즐 머리말을 카드 위 sticky로 고정하고, 닫기(×)도 머리말 안으로
    옮겨(HTML) 함께 남게 한다. */
-@media (max-height: 650px), (max-width: 720px) {
-  .puzzle-card .modal-head {
-    position: sticky; top: 0; z-index: 4;
-    margin-top: -6px; margin-bottom: 4px;
-    padding: 6px 52px 6px 0;
-    background: linear-gradient(180deg, #0e1218 82%, rgba(14,18,24,.94) 94%, transparent);
-  }
-  .puzzle-card .modal-head h3 { font-size: 16px; }
-  .puzzle-card .modal-head .sub { font-size: 10px; letter-spacing: .24em; margin-top: 0; }
-  .puzzle-card .modal-icon { width: 34px; height: 34px; font-size: 15px; }
-  .puzzle-card .modal-head .close-x { top: 0; right: 0; }
-}
-
+/* (7회차에서 모달 머리말 sticky를 모든 모달로 넓혔다 — 파일 끝 7회차 보강 1 참고) */
 /* 좁은 세로(320×568)에서 긴 방 주제('머리말 · 빈 줄 하나')가 5px 넘쳐 말줄임 되던 곳 —
    방 이름 옆 여유를 넓히고 글자를 줄인다(350px 이하에서는 한 단계 더). */
 @media (max-width: 400px) {
@@ -2257,4 +2253,72 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
 }
 @media (max-width: 350px) {
   .room-topic { font-size: 8.5px; }
+}
+
+/* ══════════════════════════ 자정 실플레이 7회차 보강 — 2026-12-30 ══════════════════════════ */
+
+/* 1) 모달 머리말·닫기 고정 (모든 모달)
+   단서·설정·암호·새로 시작 시트는 머리말이 카드와 함께 스크롤돼, 낮은 화면에서 시트를 내리면
+   제목과 닫기(×)가 카드 위로 밀려 사라졌다(844×390 설정 215px·740×360 245px·568×320 285px·
+   320×568 75px·360×640 9px, 닫기는 화면 밖). 머리말을 카드 위 sticky로 두고 닫기(×)를
+   머리말 안으로 옮겨(HTML) 제목과 함께 남게 한다. 카드 위 여백은 머리말이 들고 있는다. */
+.modal-card { --pad-x: 24px; padding-top: 0; }
+.modal-head {
+  position: sticky; top: 0; z-index: 4;
+  margin: 0 calc(-1 * var(--pad-x)) 16px;
+  padding: 18px 62px 6px var(--pad-x);
+  background: linear-gradient(180deg, #10141a 0, #10141a 84%, rgba(16,20,26,.96) 93%, rgba(16,20,26,0) 100%);
+}
+.modal-head .close-x { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 2; }
+@media (max-width: 720px) {
+  .modal-card { --pad-x: 16px; }
+  .modal-head { padding: 12px 52px 4px var(--pad-x); margin-bottom: 12px; }
+  .modal-head .close-x { right: 6px; }
+  .modal-head .modal-icon { width: 34px; height: 34px; font-size: 15px; }
+  .modal-head h3 { font-size: 16px; }
+  .modal-head .sub { font-size: 9px; margin-top: 1px; }
+}
+/* 넓고 낮은 노트북(높이 561~650px · 1024×600·800×600 등)은 예전 퍼즐 시트처럼 머리말을 한 단계 접는다 */
+@media (max-height: 650px) and (min-width: 721px) {
+  .modal-head { padding: 14px 52px 4px var(--pad-x); margin-bottom: 12px; }
+  .modal-head .modal-icon { width: 34px; height: 34px; font-size: 15px; }
+  .modal-head h3 { font-size: 16px; }
+  .modal-head .sub { font-size: 9px; margin-top: 1px; }
+}
+@media (max-height: 560px) {
+  .modal-card { --pad-x: 14px; }
+  .modal-head { padding: 10px 50px 4px var(--pad-x); margin-bottom: 8px; }
+  .modal-head .modal-icon { width: 32px; height: 32px; font-size: 15px; }
+  .modal-head h3 { font-size: 15px; }
+  .modal-head .sub { font-size: 8.5px; letter-spacing: .24em; margin-top: 0; }
+  .modal-head .close-x { right: 4px; }
+}
+
+/* 2) 아주 좁은 세로(320×568) — HUD 오른쪽 버튼이 두 줄로 쌓여 HUD가 117px로 두꺼웠고,
+   장면 자리가 그만큼 줄어 이름표가 UI로 밀렸다. 오른쪽 버튼을 가로로 펴 HUD를 95px로 낮춘다. */
+@media (max-width: 340px) {
+  .hud { padding: 8px 10px 6px; gap: 8px; align-items: center; }
+  .hud-right { flex-direction: row; gap: 4px; }
+  .hud-right .icon-btn { padding: 0 8px; }
+  .hud-left { max-width: 52%; }
+  .room-kicker { font-size: 9px; letter-spacing: .1em; gap: 3px; }
+  .room-title { font-size: 16px; margin: 1px 0 0; }
+  /* 320×568 한 줄 HUD에서 왼쪽 칸이 좁아져 긴 방 주제('경우의 수 세기 · 마지막 자물쇠')가 잘렸다(10px)
+     → 말줄임 대신 두 줄까지 보여 준다(HUD 87→95px, 6회차 117px보다 낮다) */
+  .room-topic {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    white-space: normal; overflow: hidden; text-overflow: clip; line-height: 1.3;
+  }
+  .hud-center { padding-top: 0; align-items: center; gap: 4px; }
+  .progress { width: 78px; }
+  .hud-meta { gap: 5px; font-size: 8.5px; flex-wrap: nowrap; justify-content: center; }
+  .frag-dots { display: none; }
+  .hotspot .tag { font-size: 10px; padding: 2px 6px; }
+  /* 3) 320×568 대사 말풍선 — 가장 긴 줄(46~51자)이 3줄로 넘쳤다(5곳/429) → 초상·여백·글자를 줄여 두 줄 */
+  .dialogue { padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); gap: 8px; }
+  .portrait { width: 44px; min-width: 44px; height: 60px; }
+  .dlg-text { font-size: 11px; line-height: 1.45; letter-spacing: -.01em; }
+  .dlg-name > span:first-child { font-size: 12px; }
+  .dlg-role { font-size: 10px; }
+  .dlg-cue { font-size: 10px; }
 }

@@ -436,12 +436,15 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
 }
 
 /* 방 이동 */
+/* 위치(top)가 장면 프레임 모드에서 바뀌는 요소 — transition:all이면 좌표가 .22초 늦게 도착해
+   방을 옮긴 직후 핫스팟 배치가 화살표의 옛 자리를 장애물로 잰다. 색·테두리만 전환한다. */
 .nav-arrow {
   position: absolute; top: 50%; transform: translateY(-50%);
   z-index: 18; width: 46px; height: 76px;
   border: 1px solid var(--line); background: rgba(5,8,12,.55);
   color: #e2d8c7; font-size: 25px; line-height: 1;
-  cursor: pointer; backdrop-filter: blur(6px); transition: all .22s;
+  cursor: pointer; backdrop-filter: blur(6px);
+  transition: background .22s, color .22s, border-color .22s, opacity .22s, box-shadow .22s;
 }
 .nav-arrow.left { left: 0; border-radius: 0 12px 12px 0; border-left: 0; }
 .nav-arrow.right { right: 0; border-radius: 12px 0 0 12px; border-right: 0; }
@@ -469,7 +472,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   color: #ffe0c2; border-radius: 999px; padding: 11px 20px;
   font-size: 13px; cursor: pointer; backdrop-filter: blur(8px);
   box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 0 1px rgba(255,220,180,.05) inset;
-  transition: all .2s;
+  /* 좌표(top/left/right)가 화면 규칙에 따라 바뀐다 — transition:all로 위치까지 늘이지 않는다 */
+  transition: background .2s, color .2s, border-color .2s, box-shadow .2s, transform .2s;
 }
 .puzzle-fab:hover { background: linear-gradient(180deg, rgba(60,39,20,.95), rgba(20,14,9,.96)); transform: translateX(-50%) translateY(-2px); }
 .puzzle-fab .ico { color: var(--amber); }
@@ -1311,7 +1315,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
    위치(top)는 애니메이션하지 않고 색·테두리만 전환한다. */
 .stage.scene-fit .nav-arrow { transition: background .22s, color .22s, border-color .22s, opacity .22s, box-shadow .22s; }
 .stage.scene-fit .bg-layer { transform: none; }
-.stage.scene-fit .guide-fab { bottom: calc(var(--dlg-h, 132px) + 104px); right: 10px; }
+.stage.scene-fit .guide-fab { bottom: calc(var(--dlg-h, 132px) + 72px); right: 10px; }
 .stage.scene-fit .standing {
   top: auto;
   bottom: calc(var(--dlg-h, 132px) + 2px);
@@ -2282,26 +2286,7 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
       가로채지 않게 링은 클릭을 받지 않는다. */
 .hotspot::before { pointer-events: none; }
 
-/* 3) 낮은 화면 퍼즐 시트 머리말 고정 — 카드를 내려 다음 단계·입력 칸을 보면 방 이름·제목
-      (.modal-head)과 닫기(×)가 카드 위로 밀려 잘리고, 화면에 보이지 않아 닫을 수도 없었다.
-      → 퍼즐 머리말을 카드 위에 sticky로 고정하고, 닫기(×)도 머리말 안으로 옮겨 함께 남게 한다. */
-@media (max-height: 760px) {
-  .puzzle-card { padding-top: 0; }
-  .puzzle-card .modal-head {
-    position: sticky; top: 0; z-index: 4;
-    margin-top: 0; margin-bottom: 4px;
-    padding: 14px 50px 8px 0;
-    background: linear-gradient(180deg, #10141a 84%, rgba(16,20,26,.94) 94%, rgba(16,20,26,0));
-  }
-  .puzzle-card .modal-head h3 { font-size: 16px; }
-  .puzzle-card .modal-head .sub { font-size: 10px; letter-spacing: .24em; margin-top: 0; }
-  .puzzle-card .modal-icon { width: 34px; height: 34px; font-size: 15px; }
-  .puzzle-card .modal-head .close-x { top: 10px; right: 0; z-index: 5; }
-}
-@media (max-height: 560px) {
-  .puzzle-card .modal-head { padding: 10px 46px 6px 0; }
-  .puzzle-card .modal-head .close-x { top: 6px; }
-}
+/* 3) 낮은 화면 퍼즐 시트 머리말 고정 — 7회차에서 모든 시트로 넓혔다(파일 끝 7회차 보강 참고). */
 
 /* 4) 낮은 가로 휴대폰(740×360·667×375·640×360·568×320) HUD 압축 — HUD가 86~93px로 두꺼워
       '장치 열기' 버튼(99~92px 아래)이 다음 방 화살표(129~142px)·대화 다시 보기(130px)와
@@ -2360,4 +2345,128 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
       화살표 왼쪽으로 비켜 둔다. */
 @media (max-width: 340px) {
   .stage.scene-fit .guide-fab { right: 56px; }
+}
+
+/* ═══════════════════════ 자정 실플레이 7회차 보강 (2026-12-30) ═══════════════════════ */
+
+/* 1) 모든 시트 머리말·닫기 고정 — 단서·설정·암호·처음부터·해설 시트는 머리말이 카드와 함께
+      스크롤돼, 낮은 화면에서 시트를 내리면 제목과 닫기(×)가 카드 위로 밀려 사라졌다
+      (844×390 설정 664→376 · 740×360 664→346 · 568×320 664→306 · 360×640 677→587 ·
+       1024×600·800×600 587→526, 320×568 단서 닫기 11px 잘림). 머리말을 카드 위 sticky로 두고
+      닫기(×)를 머리말 안으로 옮겨(HTML) 제목과 함께 남게 한다. 카드 위 여백은 머리말이 든다. */
+.modal-card { --pad-x: 24px; padding-top: 0; }
+.modal-head {
+  position: sticky; top: 0; z-index: 4;
+  margin: 0 calc(-1 * var(--pad-x)) 16px;
+  padding: 18px 62px 6px var(--pad-x);
+  background: linear-gradient(180deg, #10141a 0, #10141a 84%, rgba(16,20,26,.96) 93%, rgba(16,20,26,0) 100%);
+}
+.modal-head .close-x { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 2; }
+@media (max-width: 720px) {
+  .modal-card { --pad-x: 16px; }
+  .modal-head { padding: 12px 52px 4px var(--pad-x); margin-bottom: 12px; }
+  .modal-head .close-x { right: 6px; }
+  .modal-head .modal-icon { width: 34px; height: 34px; font-size: 15px; }
+  .modal-head h3 { font-size: 16px; }
+  .modal-head .sub { font-size: 9px; margin-top: 1px; }
+}
+/* 넓고 낮은 노트북(높이 561~650px · 1024×600·800×600 등)은 머리말을 한 단계 접는다 */
+@media (max-height: 650px) and (min-width: 721px) {
+  .modal-head { padding: 14px 52px 4px var(--pad-x); margin-bottom: 12px; }
+  .modal-head .modal-icon { width: 34px; height: 34px; font-size: 15px; }
+  .modal-head h3 { font-size: 16px; }
+  .modal-head .sub { font-size: 9px; margin-top: 1px; }
+}
+@media (max-height: 560px) {
+  .modal-card { --pad-x: 14px; }
+  .modal-head { padding: 10px 50px 4px var(--pad-x); margin-bottom: 8px; }
+  .modal-head .modal-icon { width: 32px; height: 32px; font-size: 15px; }
+  .modal-head h3 { font-size: 15px; }
+  .modal-head .sub { font-size: 8.5px; letter-spacing: .24em; margin-top: 0; }
+  .modal-head .close-x { right: 4px; }
+}
+
+/* 2) 320×568처럼 아주 좁은 세로형 휴대폰 —
+   · HUD 105px·방 주제 '이차방정식과 그 해 · 대입' 말줄임(107>97px) → 오른쪽 버튼을 한 줄로 펴고
+     방 주제를 두 줄까지 보여 준다.
+   · 대사 말풍선 3줄 5곳(378줄 중)·오답 피드백 3줄 4곳(72줄 중) → 초상·여백·글자를 줄여 두 줄. */
+@media (max-width: 340px) {
+  .hud { padding: 8px 10px 6px; gap: 8px; align-items: center; }
+  .hud-right { flex-direction: row; gap: 4px; }
+  .hud-right .icon-btn { padding: 0 8px; }
+  .hud-left { max-width: 52%; }
+  .room-kicker { font-size: 9px; letter-spacing: .1em; gap: 3px; }
+  .room-title { font-size: 16px; margin: 1px 0 0; }
+  .room-topic {
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    white-space: normal; overflow: hidden; text-overflow: clip; line-height: 1.3;
+  }
+  .hud-center { padding-top: 0; align-items: center; gap: 4px; }
+  .progress { width: 78px; }
+  .hud-meta { gap: 4px; font-size: 8.5px; flex-wrap: nowrap; justify-content: center; }
+  #progressLabel { white-space: nowrap; }   /* '진행 3 / 5'가 두 줄로 쪼개지지 않게 */
+  .frag-dots { display: none; }
+  .hotspot .tag { font-size: 10px; padding: 2px 6px; }
+  .dialogue { padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); gap: 8px; }
+  .portrait { width: 44px; min-width: 44px; height: 60px; }
+  .dlg-text { font-size: 11px; line-height: 1.45; letter-spacing: -.01em; }
+  .dlg-name > span:first-child { font-size: 12px; }
+  .dlg-role { font-size: 10px; }
+  .dlg-cue { font-size: 10px; }
+  .fb { padding: 8px 10px; gap: 8px; }
+  .fb-portrait { width: 30px; height: 38px; }
+  .fb-text { font-size: 11px; line-height: 1.45; }
+}
+
+/* 3) 터치 태블릿(1024×768·1280×720·1366×768·1024×600 등)의 타이틀 — 터치 44px 하한 때문에
+      버튼·스위치가 커져, 2단계 해금 상태(1단계 완주·진엔딩 뒤: 시작 + 2단계 버튼)나 이어하기가
+      있는 상태에서 카드가 풋터를 7~19px 덮었다. 44px 하한은 지키고 여백만 조인다. */
+@media (hover: none) and (min-width: 721px) and (min-height: 561px) and (max-height: 800px) {
+  .title-inner { padding-top: 10px; padding-bottom: 46px; }
+  .title-en { margin-bottom: 6px; }
+  .title-lead { font-size: 14px; margin-bottom: 4px; }
+  .title-sub { margin-bottom: 8px; }
+  .title-card { padding: 12px 18px 12px; }
+  .field-row { margin-bottom: 8px; }
+  .toggles { margin-bottom: 8px; }
+  .title-actions { gap: 6px; }
+  .title-hint { margin-top: 6px; }
+  .continue-note { margin-top: 4px; }
+  body:has(#continueBtn:not([hidden])) .title-inner { padding-top: 8px; padding-bottom: 46px; }
+  body:has(#continueBtn:not([hidden])) .game-title { font-size: clamp(34px, 5vw, 54px); }
+  body:has(#continueBtn:not([hidden])) .title-en { margin-bottom: 6px; }
+  body:has(#continueBtn:not([hidden])) .title-lead { font-size: 14px; margin-bottom: 4px; }
+  body:has(#continueBtn:not([hidden])) .title-sub { margin-bottom: 8px; }
+  body:has(#continueBtn:not([hidden])) .title-card { padding: 12px 18px 12px; }
+  body:has(#continueBtn:not([hidden])) .field-row { margin-bottom: 8px; }
+  body:has(#continueBtn:not([hidden])) .toggles { margin-bottom: 8px; }
+  body:has(#continueBtn:not([hidden])) .title-actions { gap: 5px; }
+  body:has(#continueBtn:not([hidden])) .title-hint { margin-top: 6px; }
+  body:has(#continueBtn:not([hidden])) .continue-note { margin-top: 4px; }
+  body:has(#continueBtn:not([hidden])) #startBtn { padding: 10px 16px; }
+  body:has(#continueBtn:not([hidden])) #continueBtn,
+  body:has(#continueBtn:not([hidden])) #stage2Btn { padding: 8px 12px; }
+}
+@media (hover: none) and (min-width: 721px) and (min-height: 561px) and (max-height: 650px) {
+  .title-inner { padding-top: 8px; padding-bottom: 42px; }
+  .game-title { font-size: clamp(30px, 4.2vw, 42px); }
+  .title-lead { font-size: 13px; margin-bottom: 2px; }
+  .title-sub { margin-bottom: 6px; }
+  .title-card { padding: 10px 18px 10px; }
+  .field-row { margin-bottom: 6px; }
+  .toggles { margin-bottom: 6px; }
+  .title-actions { gap: 4px; }
+  .title-hint { margin-top: 4px; font-size: 10px; line-height: 1.4; }
+  .continue-note { margin-top: 3px; }
+  body:has(#continueBtn:not([hidden])) .title-inner { padding-top: 8px; padding-bottom: 42px; }
+  body:has(#continueBtn:not([hidden])) .game-title { font-size: clamp(28px, 4vw, 36px); }
+  body:has(#continueBtn:not([hidden])) .title-lead { font-size: 12px; line-height: 1.4; margin-bottom: 2px; }
+  body:has(#continueBtn:not([hidden])) .title-sub { margin-bottom: 6px; }
+  body:has(#continueBtn:not([hidden])) .title-card { padding: 8px 18px 8px; }
+  body:has(#continueBtn:not([hidden])) .field-row { margin-bottom: 5px; }
+  body:has(#continueBtn:not([hidden])) .toggles { margin-bottom: 5px; }
+  body:has(#continueBtn:not([hidden])) .title-hint { margin-top: 4px; font-size: 10px; }
+  body:has(#continueBtn:not([hidden])) #startBtn { padding: 9px 16px; }
+  body:has(#continueBtn:not([hidden])) #continueBtn,
+  body:has(#continueBtn:not([hidden])) #stage2Btn { padding: 8px 12px; }
 }

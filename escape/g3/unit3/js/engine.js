@@ -4945,10 +4945,12 @@
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
-    /* 웹폰트가 늦게 도착하면 글자 폭이 바뀌어 핫스팟 라벨이 겹칠 수 있다 — 글꼴을 다 받은 뒤 다시 배치 */
+    /* 웹폰트가 늦게 도착하면 글자 폭이 바뀌어 핫스팟 라벨이 겹칠 수 있다 — 글꼴을 다 받은 뒤 다시 배치.
+       타이틀·엔딩 화면에서는 핫스팟이 없고, 숨은 게임 화면의 치수를 재면 낭비이므로 게임 화면일 때만 돈다. */
     if (document.fonts) {
-      if (document.fonts.ready) document.fonts.ready.then(() => relayout());
-      if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", () => relayout());
+      const refont = () => { if ($("screen-game").classList.contains("active")) relayout(); };
+      if (document.fonts.ready) document.fonts.ready.then(refont);
+      if (document.fonts.addEventListener) document.fonts.addEventListener("loadingdone", refont);
     }
   }
 

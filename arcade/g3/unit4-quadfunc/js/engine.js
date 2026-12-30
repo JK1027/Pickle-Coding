@@ -1110,10 +1110,13 @@
 
   function renderAim(L, st) {
     var on = !!(S.aim && S.aim.leverOn && !S.aim.done);
+    var done = !!(S.aim && S.aim.done);
     var targets = st.targets.map(function (tp) {
       var hot = on && onCurve(tp);
-      var hide = (hot || (S.aim && S.aim.done)) ? undefined : tp.hide;
-      return { x: tp.x, y: tp.y, on: hot, hit: (S.aim && S.aim.done) ? 1 : 0, label: hide };
+      /* 숨김 표적은 정답을 낸 뒤(done)에만 실제 좌표를 드러낸다 — 예전에는 표적이 금빛으로 켜지는
+         순간(hot) 숨김을 풀어 발사 전에 '(2, ?)' 대신 '(2, 8)' 정답을 라벨로 보여 줬다. */
+      var hide = (done || !tp.hide) ? undefined : tp.hide;
+      return { x: tp.x, y: tp.y, on: hot, hit: done ? 1 : 0, label: hide };
     });
     var showTargets = !(st.lever && !S.aim.leverOn);
     var eqShow = (S.t - S.aim.eqAt < 0.16) ? S.aim.eqPrev : S.aim.eqCur;

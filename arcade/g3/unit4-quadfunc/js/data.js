@@ -168,9 +168,10 @@
             type: 'pick', code: 'quadratic-vs-linear',
             ask: '이차함수인 카드를 고르세요',
             opts: [
-              { label: 'y = x² + 2x', ok: true, plot: { kind: 'parab', a: 1, p: 0, q: 0 } },
-              { label: 'y = 2x + 1', code: 'quadratic-vs-linear', plot: { kind: 'line', a: 2, b: 1 } },
-              { label: 'y = 3x − 2', code: 'quadratic-vs-linear', plot: { kind: 'line', a: 3, b: -2 } }
+              /* 미니 그래프를 붙이면 정답(x²항이 있는 카드)만 포물선이라 읽지도 않고 정답이 새어 나간다 — 식만 보여 준다 */
+              { label: 'y = x² + 2x', ok: true },
+              { label: 'y = 2x + 1', code: 'quadratic-vs-linear' },
+              { label: 'y = 3x − 2', code: 'quadratic-vs-linear' }
             ],
             note: 'x²항이 있어야 이차함수예요. y = 2x + 1과 y = 3x − 2는 일차함수예요.',
             steps: 'y = x² + 2x  →  x²항 있음 ✓  →  이차함수'
@@ -457,9 +458,10 @@
             type: 'pick', code: 'quadratic-vs-linear',
             ask: '이차함수인 카드를 고르세요',
             opts: [
-              { label: 'y = x² + 1', ok: true, plot: { kind: 'parab', a: 1, p: 0, q: 1 } },
-              { label: 'y = 2x + 1', code: 'quadratic-vs-linear', plot: { kind: 'line', a: 2, b: 1 } },
-              { label: 'y = x − 3', code: 'quadratic-vs-linear', plot: { kind: 'line', a: 1, b: -3 } }
+              /* 미니 그래프를 붙이면 정답(x²항이 있는 카드)만 포물선이라 읽지도 않고 정답이 새어 나간다 — 식만 보여 준다 */
+              { label: 'y = x² + 1', ok: true },
+              { label: 'y = 2x + 1', code: 'quadratic-vs-linear' },
+              { label: 'y = x − 3', code: 'quadratic-vs-linear' }
             ],
             note: 'x²항이 있어야 이차함수예요. y = 2x + 1과 y = x − 3은 일차함수예요.',
             steps: 'y = x² + 1  →  x²항 있음 ✓  →  이차함수'

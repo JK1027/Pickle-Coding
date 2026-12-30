@@ -2020,9 +2020,10 @@
     var chRaw = (fin(el.cabinet.clientHeight, 0) || 520) - (fill ? 0 : 6);
     var ch = Math.max(fill ? 240 : 140, chRaw);
     var asp;
-    /* 가로로 눕힌 작은 화면(740×420·844×390 등)은 0.5625 세로 틀에 가두지 않고
-       캔버스를 넓게 쓴다 — 1280×720 같은 짧은 가로 PC와 같은 wide 배치 */
-    var wideLand = !fill && vw >= 640 && vw > vh * 1.3;
+    /* 가로로 눕힌 작은 화면(740×420·844×390·568×320 등)은 0.5625 세로 틀에 가두지 않고
+       캔버스를 넓게 쓴다 — 1280×720 같은 짧은 가로 PC와 같은 wide 배치. R7에서 폭 하한을
+       640→480으로 넓혀 568×320(구형 가로폰)도 wide 배치·압축 CSS와 짝을 이루게 했다 */
+    var wideLand = !fill && vw >= 480 && vw > vh * 1.3;
     if (fill) asp = clamp(cw / ch, 0.45, 1.6);
     else if (vw >= 1024) asp = clamp(cw / ch, 1.28, 1.72);
     else if (wideLand) asp = clamp(cw / ch, 1.30, 1.90);

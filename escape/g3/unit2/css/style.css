@@ -440,7 +440,10 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   z-index: 18; width: 46px; height: 76px;
   border: 1px solid var(--line); background: rgba(5,8,12,.55);
   color: #e2d8c7; font-size: 25px; line-height: 1;
-  cursor: pointer; backdrop-filter: blur(6px); transition: all .22s;
+  cursor: pointer; backdrop-filter: blur(6px);
+  /* 장면 프레임 모드에서 위치·높이가 바뀐다 — transition:all로 좌표를 늘이지 않는다.
+     전환 중간 좌표를 layoutHotspots가 장애물로 재면 이름표가 화살표와 겹친다 */
+  transition: background .22s, color .22s, border-color .22s, box-shadow .22s;
 }
 .nav-arrow.left { left: 0; border-radius: 0 12px 12px 0; border-left: 0; }
 .nav-arrow.right { right: 0; border-radius: 12px 0 0 12px; border-right: 0; }
@@ -468,7 +471,8 @@ body.stage2 .bg-layer { filter: brightness(calc(var(--bright) * .92)) saturate(.
   color: #ffe0c2; border-radius: 999px; padding: 11px 20px; min-height: 40px;
   font-size: 13px; cursor: pointer; backdrop-filter: blur(8px);
   box-shadow: 0 10px 30px rgba(0,0,0,.55), 0 0 0 1px rgba(255,220,180,.05) inset;
-  transition: all .2s;
+  /* 장면 프레임 모드에서 위치가 바뀐다 — transition:all로 좌표를 늘이지 않는다 */
+  transition: background .2s, color .2s, border-color .2s, box-shadow .2s;
 }
 .puzzle-fab:hover { background: linear-gradient(180deg, rgba(60,39,20,.95), rgba(20,14,9,.96)); transform: translateX(-50%) translateY(-2px); }
 .puzzle-fab .ico { color: var(--amber); }
@@ -2433,3 +2437,43 @@ body.stage2 .bg-ambient { filter: blur(26px) brightness(.3) saturate(.6) hue-rot
       이웃 이름표 가장자리·다른 버튼 옆을 누를 때 링이 달린 옆 물건이 열릴 수 있어 포인터를 받지 않게 한다.
       (버튼 본체 44px는 그대로 누를 수 있다. 16해상도×11방 이름표 점 표본 가로챔 0 확인) */
 .hotspot::before { pointer-events: none; }
+
+/* ═══════════════════════ 자정 실플레이 7회차 보강 (2026-12-30) ═══════════════════════ */
+
+/* 1) 모달 머리말·닫기 고정 — 시트를 내리면 제목(.modal-head)과 닫기(×)가 카드 위로 밀려 사라졌다
+      (설정: 1024×600 61px·800×600 61px·844×390 288px·360×640 90px·375×667 65px·320×568 156px·
+      740×360 318px·640×360 318px·667×375 303px·568×320 358px, 힌트: 844×390 35px·740×360 65px·
+      640×360 65px·667×375 50px·568×320 127px, 해설: 740×360 18px·568×320 58px — 해설 시트에는 닫기 ×도 없었다).
+      머리말을 카드 위 sticky로 두고 닫기(×)를 머리말 안으로 옮긴다(HTML). 카드 위 여백은 머리말이 안고 간다. */
+.modal-card { padding-top: 0; }
+.modal-head {
+  position: sticky; top: 0; z-index: 4;
+  margin: 0 0 16px;
+  padding: 22px 50px 12px 0;
+  background: linear-gradient(180deg, #10141a 86%, rgba(16,20,26,.97) 94%, rgba(16,20,26,0));
+}
+.modal-head .close-x,
+.puzzle-card .modal-head .close-x {
+  position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 2;
+}
+@media (max-width: 720px) {
+  .modal-head { margin: 0 0 14px; padding: 18px 48px 10px 0; }
+}
+@media (max-height: 560px) {
+  .modal-head { margin: 0 0 8px; padding: 8px 44px 6px 0; }
+  .modal-head .modal-icon { width: 34px; height: 34px; font-size: 15px; }
+  .modal-head h3 { font-size: 16px; }
+  .modal-head .sub { font-size: 8.5px; letter-spacing: .24em; margin-top: 0; }
+}
+
+/* 2) 320×568 방 주제 말줄임 — 「다항식의 곱셈 · 겹친 자리」·「인수분해 · 마지막 세 자리」가 한 줄에
+      담기지 않아 끝 낱말이 잘렸다(107px vs 96px). 좁은 폭에서는 주제를 두 줄로 내려 뜻을 다 보여 주고,
+      머리줄(1단계 / ROOM 02 / 06)을 한 줄로 조여 HUD 높이는 늘리지 않는다. */
+@media (max-width: 340px) {
+  .room-kicker { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; letter-spacing: .04em; font-size: 8px; gap: 4px; }
+  .room-topic {
+    font-size: 9.5px; line-height: 1.25;
+    white-space: normal; overflow: visible; text-overflow: clip;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  }
+}

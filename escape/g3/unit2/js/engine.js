@@ -5154,10 +5154,12 @@
     window.addEventListener("resize", onResize);
     window.addEventListener("orientationchange", () => setTimeout(relayout, 240));
     if (window.visualViewport) window.visualViewport.addEventListener("resize", onResize);
-    /* 웹 글꼴이 늦게 바뀌면 핫스팟 라벨 너비가 달라진다 — 다시 놓아 라벨이 화면 밖으로 잘리지 않게 */
+    /* 웹 글꼴이 늦게 바뀌면 핫스팟 라벨 너비가 달라진다 — 다시 놓아 라벨이 화면 밖으로 잘리지 않게.
+       게임 화면이 활성일 때만 돈다(타이틀·엔딩에서는 다시 놓을 핫스팟이 없다). */
     if (document.fonts) {
-      try { document.fonts.addEventListener("loadingdone", () => relayout()); } catch (e) {}
-      if (document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(() => relayout());
+      const relayoutInGame = () => { if ($("screen-game").classList.contains("active")) relayout(); };
+      try { document.fonts.addEventListener("loadingdone", relayoutInGame); } catch (e) {}
+      if (document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(relayoutInGame);
     }
   }
 

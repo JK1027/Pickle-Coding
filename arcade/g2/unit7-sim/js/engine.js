@@ -1153,7 +1153,7 @@
     el.clear_rows.innerHTML =
       '<div><span>점수</span><b>' + S.score + '</b></div>' +
       '<div><span>정답률</span><b>' + Math.round(acc * 100) + '<em>%</em></b></div>' +
-      '<div><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
+      '<div><span>최고 콤보</span><b>' + Math.max(S.maxCombo, (run && run.maxCombo) || 0) + '</b></div>' +
       '<div><span>다리 조각</span><b>' + S.planks + '<em>/' + S.planksTotal + '</em></b></div>';
     el.btn_clear_next.textContent = last ? '수업 리포트 →' : '다음 스테이지 →';
     el.btn_clear_next.dataset.last = last ? '1' : '0';

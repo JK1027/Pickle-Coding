@@ -278,8 +278,15 @@
        높이 때문에 캔버스가 cabinet 밖으로 삐져나와 프롬프트·칩을 덮었다 — 비율을
        화면에 맞추고 최소 높이는 들어갈 수 있는 높이(ch)를 넘지 않는 선에서만 지킨다 */
     var land = vw > vh && vh <= 520;
-    var wideLand = vw >= 640 && vw > vh * 1.3;
-    var ch = Math.max(land ? 110 : 220, shellH - used);
+    /* R7: 568×320처럼 폭 640 미만·높이 360 이하인 아주 낮은 가로 폰도 와이드
+       캔버스(1.90 비율)로 본다 — 1.80 상한에 걸려 355×197로 줄어 있던 캔버스가
+       568×320에서도 가로를 더 쓴다 */
+    var wideLand = (vw >= 640 || (vw >= 480 && vh <= 360)) && vw > vh * 1.3;
+    /* cabinet은 flex:1로 남은 높이를 그대로 갖는다 — hud·prompt·칩 사이 여유를
+       26px로 짐작해 빼던 종전 계산은 가로 화면에서 캔버스를 실제 남은 공간보다
+       18px 작게 잡았다(568×320 197→209, 740×420 297→311). */
+    var avail = cabH > 60 ? cabH - 4 : (shellH - used);
+    var ch = Math.max(land ? 110 : 220, avail);
     var asp, w, h;
     if (fullBleed) {
       w = Math.max(200, Math.floor(Math.min(cabW || vw, vw)));
@@ -973,14 +980,16 @@
     }
     var bb = B;
     if (S.boss) {
-      var sh = clamp(B.h * 0.098, 32, 52);
+      /* R7: 낮은 보드(568×320 보스전 B.h≈192)에서는 문지기 띠를 32px 고정으로 두면
+         착지 수직선이 들어갈 자리가 사라졌다 — 보드 높이에 비례해 줄어든다 */
+      var sh = clamp(B.h * 0.098, Math.min(32, B.h * 0.115), 52);
       bb = { x: B.x, y: B.y + sh + 5, w: B.w, h: B.h - sh - 5 };
     }
     A.drawBoard(ctx, bb, {});
     S.hit = [];
 
     /* 피드백 배너가 놓이는 아래 띄를 비워 둔다 — 레버·착지 버튼을 가리지 않게 */
-    var feedH = clamp(bb.h * 0.072, 28, 52);
+    var feedH = clamp(bb.h * 0.072, Math.min(28, bb.h * 0.115), 52);
     var content = { x: bb.x, y: bb.y, w: bb.w, h: bb.h - feedH };
 
     var kind = stepKind();
@@ -990,7 +999,7 @@
     }
 
     if (S.boss) {
-      var strip = { x: B.x + B.w * 0.015, y: B.y + B.h * 0.012, w: B.w * 0.97, h: clamp(B.h * 0.098, 32, 52) };
+      var strip = { x: B.x + B.w * 0.015, y: B.y + B.h * 0.012, w: B.w * 0.97, h: clamp(B.h * 0.098, Math.min(32, B.h * 0.115), 52) };
       A.drawBossStrip(ctx, strip, S.boss, S.t);
     }
     if (!S.step) { ctx.restore(); return; }

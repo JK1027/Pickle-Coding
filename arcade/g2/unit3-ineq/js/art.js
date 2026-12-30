@@ -304,7 +304,13 @@
     var inner = { x: b.x + pad, y: b.y + pad, w: b.w - pad * 2, h: b.h - pad * 2 };
     var headH = 14;
     inner.y += headH; inner.h -= headH;
-    var cardH = clamp(inner.h * (tall ? 0.165 : 0.20), 40, 88);
+    /* R7: 낮은 캔버스(보스 strips가 있는 5스테이지 · 568×320 등)에서는 고정 최소값
+       (카드 40 · 착지 버튼 46 · 레버 62)이 남은 높이를 넘어 field.h가 음수가 됐다 —
+       수직선 둥근 상자의 반지름이 -4.2px이 되어 rr()의 arcTo가 매 프레임 예외를 던지고
+       렌더 루프가 멈추었다(568×320 보스 스테이지: 캔버스가 얼고 입력 불가).
+       최소값은 남은 높이에 맞춰 줄어든다. */
+    var cardMin = Math.min(40, inner.h * (kind === 'land' ? 0.28 : 0.36));
+    var cardH = clamp(inner.h * (tall ? 0.165 : 0.20), cardMin, 88);
     var gap = clamp(inner.h * 0.02, 4, 10);
     var card = { x: inner.x, y: inner.y, w: inner.w, h: cardH };
     var rest = { x: inner.x, y: card.y + cardH + gap, w: inner.w, h: inner.h - cardH - gap };
@@ -312,16 +318,24 @@
     var out = { inner: inner, card: card, rest: rest };
 
     if (kind === 'lever') {
-      var leverH = clamp(rest.h * 0.30, 62, 104);
-      out.field = { x: rest.x, y: rest.y, w: rest.w, h: rest.h - leverH - gap };
+      var leverMin = Math.min(62, Math.max(20, rest.h * 0.52));
+      var leverH = clamp(rest.h * 0.30, leverMin, 104);
+      out.field = { x: rest.x, y: rest.y, w: rest.w, h: Math.max(8, rest.h - leverH - gap) };
       out.lever = { x: rest.x + rest.w * 0.02, y: rest.y + rest.h - leverH, w: rest.w * 0.96, h: leverH };
       var gw = Math.min(out.field.w * 0.70, out.field.h * 1.02);
       out.gates = [{ x: out.field.x + (out.field.w - gw) / 2, y: out.field.y + out.field.h * 0.04, w: gw, h: out.field.h * 0.86 }];
     } else if (kind === 'land') {
-      var btnH = clamp(rest.h * 0.23, 46, 74);
-      out.field = { x: rest.x, y: rest.y, w: rest.w, h: rest.h - btnH - gap };
-      out.dropBtn = { x: rest.x + rest.w * 0.14, y: rest.y + rest.h - btnH, w: rest.w * 0.72, h: btnH };
-      out.line = { x: out.field.x + out.field.w * 0.015, y: out.field.y + out.field.h * 0.20, w: out.field.w * 0.97, h: out.field.h * 0.64 };
+      var shortL = rest.h < 110;
+      var btnMin = Math.min(46, Math.max(22, rest.h * 0.40));
+      var btnH = clamp(rest.h * (shortL ? 0.36 : 0.23), btnMin, 74);
+      out.field = { x: rest.x, y: rest.y, w: rest.w, h: Math.max(8, rest.h - btnH - gap) };
+      out.dropBtn = { x: rest.x + rest.w * (shortL ? 0.18 : 0.14), y: rest.y + rest.h - btnH, w: rest.w * (shortL ? 0.64 : 0.72), h: btnH };
+      /* 낮은 캔버스에서는 수직선 상자가 field를 거의 다 쓴다 — 종전 field의 20%~84%
+         높이만 쓰던 상자 밖으로 눈금 숫자가 흘러나와 착지 버튼에 가리었다
+         (640×360·667×375·740×420·844×390). */
+      out.line = shortL
+        ? { x: out.field.x + out.field.w * 0.015, y: out.field.y + out.field.h * 0.04, w: out.field.w * 0.97, h: out.field.h * 0.94 }
+        : { x: out.field.x + out.field.w * 0.015, y: out.field.y + out.field.h * 0.20, w: out.field.w * 0.97, h: out.field.h * 0.64 };
       out.gates = [];
     } else {
       var gGap = clamp(rest.w * 0.055, 8, 30);
@@ -586,10 +600,20 @@
     var t = o.t || 0;
     var lo = o.range[0], hi = o.range[1];
     var n = hi - lo;
-    var y = r.y + r.h * 0.74;
     var x0 = r.x + 20, x1 = r.x + r.w - 22;
     var step = (x1 - x0) / n;
     function px(v) { return x0 + (v - lo) * step; }
+
+    /* R7: 눈금 숫자 크기·축 높이 — 낮은 캔버스(r.h<92)에서는 축을 위로 올리고 숫자를
+       줄여서 눈금 숫자가 상자 아래 착지 버튼에 가리지 않게 한다. 종전에는 축을 0.74h에
+       두고 숫자를 축 아래 12+fs에 그려, 740×420(상자 42px)에서도 숫자 줄이 버튼 뒤로
+       숨었다. */
+    var fs = Math.max(10, Math.min(16, step * 0.46));
+    var tight = r.h < 92;
+    if (tight) fs = clamp(Math.floor(r.h * 0.26), 8, Math.min(fs, 13));
+    var y = tight
+      ? clamp(r.y + r.h - (14 + fs), r.y + r.h * 0.30, r.y + r.h * 0.74)
+      : r.y + r.h * 0.74;
 
     ctx.save();
     /* 착지대 배경 */
@@ -609,8 +633,9 @@
       var bx = px(o.shadeBoundary);
       var sx = o.dir === 'right' ? bx : x0 - 6;
       var ex = o.dir === 'right' ? x1 + 6 : bx;
+      var shT = Math.max(r.y + 2, y - 15), shB = Math.min(r.y + r.h - 2, y + 15);
       ctx.fillStyle = 'rgba(120,220,255,.32)';
-      ctx.fillRect(Math.min(sx, ex), y - 15, Math.abs(ex - sx), 30);
+      ctx.fillRect(Math.min(sx, ex), shT, Math.abs(ex - sx), Math.max(0, shB - shT));
     }
 
     /* 축 */
@@ -626,7 +651,6 @@
     /* 눈금 — 경계 힌트(금색 눈금·빨간 점선)는 1단계이거나 1회 오답 후에만 보여 준다.
        showBoundary가 false인 2단계 첫 시도에는 모든 눈금을 같은 회색으로 그린다. */
     var showBoundary = o.showBoundary !== false;
-    var fs = Math.max(10, Math.min(16, step * 0.46));
     for (var v = lo; v <= hi; v++) {
       var x = px(v);
       var isB = showBoundary && v === o.boundary;
@@ -635,7 +659,7 @@
       ctx.beginPath();
       ctx.moveTo(x, y - 8); ctx.lineTo(x, y + 8);
       ctx.stroke();
-      mtx(ctx, String(v).replace('-', '−'), x, y + 12 + fs, fs, isB ? GOLD_D : SOFT, isB ? 900 : 700, 'center');
+      mtx(ctx, String(v).replace('-', '−'), x, y + (tight ? 8 : 12) + fs + (tight ? 2 : 0), fs, isB ? GOLD_D : SOFT, isB ? 900 : 700, 'center');
     }
 
     /* 목표 경계 표시 (점선) */
@@ -660,16 +684,40 @@
       if (!(hasNail && o.state === 'ok')) {
         ctx.save();
         var rnH = Math.min(r.h * 0.52, step * 2.2);
-        drawRunner(ctx, mx, y - 6 + bob, rnH, { t: t, alpha: 1, glow: true });
         var lbl = String(o.marker).replace('-', '−');
-        var lw = Math.max(24, fs * 2.4);
-        ctx.fillStyle = 'rgba(255,255,255,.97)';
-        ctx.strokeStyle = 'rgba(210,224,238,.95)';
-        ctx.lineWidth = 1.4;
-        var labY = Math.max(r.y + 8, y - rnH - 40);
-        rr(ctx, mx - lw / 2, labY, lw, fs + 8, 6);
-        ctx.fill(); ctx.stroke();
-        mtx(ctx, lbl, mx, labY + (fs + 8) / 2 + 1, fs, INK, 800, 'center', 'middle');
+        /* 축 위 공간이 좁은 낮은 캔버스에서는 러너를 그만큼 줄인다 */
+        var topRoom = y - r.y;
+        if (tight && rnH > topRoom - 4) rnH = Math.max(0, topRoom - 4);
+        if (rnH >= 10) {
+          drawRunner(ctx, mx, y - 6 + bob, rnH, { t: t, alpha: 1, glow: true });
+          if (tight) {
+            /* R7: 위쪽 배지 자리가 없어 축 위에 금색 숫자 토큰을 놓고 그 위에 러너를 세운다 */
+            var tw = Math.max(18, fs * 2.2), th = fs + 3;
+            ctx.fillStyle = '#ffe08a';
+            ctx.strokeStyle = 'rgba(196,141,0,.75)';
+            ctx.lineWidth = 1.3;
+            rr(ctx, mx - tw / 2, y - th / 2, tw, th, Math.min(6, th / 2));
+            ctx.fill(); ctx.stroke();
+            mtx(ctx, lbl, mx, y + 1, fs, '#5a3a00', 900, 'center', 'middle');
+          } else {
+            var lw = Math.max(24, fs * 2.4);
+            ctx.fillStyle = 'rgba(255,255,255,.97)';
+            ctx.strokeStyle = 'rgba(210,224,238,.95)';
+            ctx.lineWidth = 1.4;
+            var labY = Math.max(r.y + 8, y - rnH - 40);
+            rr(ctx, mx - lw / 2, labY, lw, fs + 8, 6);
+            ctx.fill(); ctx.stroke();
+            mtx(ctx, lbl, mx, labY + (fs + 8) / 2 + 1, fs, INK, 800, 'center', 'middle');
+          }
+        } else {
+          /* 아주 좁은 캔버스: 러너 대신 눈금 위 삼각형 마커만 */
+          var tr = Math.max(6, fs * 0.8);
+          ctx.beginPath();
+          ctx.moveTo(mx, y - 2); ctx.lineTo(mx - tr * 0.8, y - 2 - tr * 1.25); ctx.lineTo(mx + tr * 0.8, y - 2 - tr * 1.25);
+          ctx.closePath();
+          ctx.fillStyle = '#ffc53d'; ctx.fill();
+          ctx.strokeStyle = 'rgba(196,141,0,.7)'; ctx.lineWidth = 1.2; ctx.stroke();
+        }
         ctx.restore();
       }
       if (hasNail) drawNail(ctx, mx, y, !!o.include, o.state === 'ok' ? 'ok' : 'bad', t, Math.max(6, Math.min(11, step * 0.22)));

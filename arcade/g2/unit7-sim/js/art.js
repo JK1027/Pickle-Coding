@@ -174,12 +174,18 @@
        상자들이 서로 넘치지 않게 bb.h에 맞춰 낮춘다 — 전에는 하한 합(15+46+32+42+18+여백)이
        캔버스 높이 250 안팎을 넘어 fig가 하한 80으로 밀리며 tool 상자를 9~22px 덮었다.
        통상 크기(1024×600 이상, 세로 풀블리드)에서는 비율 값이 하한보다 커 변화 없음. */
-    var headH = clamp(bb.h * 0.041, 13, 26);
-    var shelH = clamp(bb.h * (tall ? 0.140 : 0.180), 32, 124);
+    /* R7: 568×320(캔버스 401×211, 보드 높이 198px)처럼 아주 낮은 판에서는 상자 최소
+       높이 합이 보드 높이를 넘어 fig가 tool을 22px 덮었다(fig 70 고정 + 하한 합 116 +
+       여백·패딩 26 = 212 > 198). 보드 높이가 220px 미만일 때만 머리·계곡 띠·도구 상자·간격의
+       하한과 비율을 한 겹 낮춰 fig에 71px을 내주고, 문제 카드(24)·해설 띠(14)·fig 최소 70은
+       유지한다 — 통상 크기(640×360 이상 보드 236px+)에서는 이 분기에 닿지 않아 변화 없다. */
+    var short = bb.h < 220;
+    var headH = clamp(bb.h * 0.041, short ? bb.h * 0.055 : 13, 26);
+    var shelH = clamp(bb.h * (tall ? 0.140 : (short ? 0.150 : 0.180)), short ? bb.h * 0.120 : 32, 124);
     var probH = clamp(bb.h * (tall ? 0.112 : 0.100), 24, 74);
-    var toolH = clamp(bb.h * (tall ? 0.196 : 0.158), 32, 96);
+    var toolH = clamp(bb.h * (tall ? 0.196 : (short ? 0.140 : 0.158)), short ? bb.h * 0.135 : 32, 96);
     var notesH = clamp(bb.h * 0.062, 14, 42);
-    var gap = clamp(bb.h * 0.011, 2.5, 9);
+    var gap = clamp(bb.h * (short ? 0.008 : 0.011), short ? bb.h * 0.007 : 2.5, 9);
     var y = iy;
     var head = { x: ix, y: y, w: iw, h: headH };
     y += headH;
@@ -828,8 +834,21 @@
 
     /* 슬라이더 */
     var ty = sb.y + sb.h * 0.36, th = clamp(sb.h * 0.20, 3.5, 7);
-    mono(ctx, '×' + fmt1(showM) + '배', sb.x + sb.w, sb.y - clamp(fb.h * 0.05, 4, 8),
-      clamp(fb.h * 0.085, 9, 14), done ? '#a97500' : '#2f5b7a', 900, 'right');
+    /* R7: 판이 좀은 568×320에서 슬라이더 배수 라벨(×1배)이 오른쪽 계기판의
+       '판이 1배로 늘어나요' 글자 위에 겹쳤다 — 넓은 판(narrow 아님)에서 라벨이
+       계기판 영역을 침범하면 계기판 왼쪽(장면 오른쪽 끝)으로 옮긴다 */
+    var slTxt = '×' + fmt1(showM) + '배';
+    var slSize = clamp(fb.h * 0.085, 9, 14);
+    var slX = sb.x + sb.w;
+    if (!narrow) {
+      ctx.save();
+      ctx.font = '900 ' + Math.round(slSize) + 'px ' + MONO;
+      var slW = ctx.measureText(slTxt).width;
+      ctx.restore();
+      if (slX - slW < cx0 + cw0 - 1) slX = cx0 - 6;
+    }
+    mono(ctx, slTxt, slX, sb.y - clamp(fb.h * 0.05, 4, 8),
+      slSize, done ? '#a97500' : '#2f5b7a', 900, 'right');
     rr(ctx, sb.x, ty - th / 2, sb.w, th, th / 2);
     var tg = ctx.createLinearGradient(sb.x, 0, sb.x + sb.w, 0);
     tg.addColorStop(0, '#dbe9f4'); tg.addColorStop(1, '#bcd8ea');

@@ -333,7 +333,12 @@
       (ctlEl ? ctlEl.offsetHeight : 18) + 26;
     /* 하한 220px은 가로로 눕힌 휴대폰(640×360·568×320)에서 실제 cabinet(198·158px)보다
        커져 캔버스가 아래 조작 칩을 8~28px 가리던 것 → 140px로 둔다 */
-    var ch = Math.max(140, shellH - used);
+    /* R7: 가로 화면의 cabinet은 flex:1로 남은 높이를 그대로 갖는데, 종전 shellH-used
+       (+26 여유) 계산은 캔버스를 실제 남은 공간보다 18px 작게 잡았다 — 568×320
+       197→211, 640×360 237→251, 740×420 297→311. 가로 화면은 cabinet client 높이에서
+       4px(패딩 2px+여유 2px)만 남기고 캔버스를 채운다. 세로·풀블리드는 그대로. */
+    var avail = (vw > vh && cabH > 60) ? cabH - 4 : (shellH - used);
+    var ch = Math.max(140, avail);
     var asp, w, h;
     if (fullBleed) {
       /* CSS(@media ≤600px 세로)에서 cabinet 패딩·화면 좌우 패딩이 0이고
@@ -348,7 +353,7 @@
       /* 낮은 가로(740×420·844×390·667×375 등) — CSS에서 크롬을 압축해 남은 높이로
          캔버스를 키우고, 가로가 남으면 1.4~1.9 사이의 와이드 판으로 채운다(전에는
          1.40 고정 + 높이 197~242px이라 667×375에서 캔버스가 276×197밖에 안 됐다) */
-      else if (vw > vh && vh <= 520) asp = (cw / ch > 1.15) ? clamp(cw / ch, 1.40, 1.90) : 0.86;
+      else if (vw > vh && vh <= 520) asp = (cw / ch > 1.15) ? clamp(cw / ch, 1.40, 1.90) : 0.86;   /* 568×320도 가로를 채워 401×211 */
       else if (vw >= 768) asp = (cw / ch > 1.15) ? 1.40 : 0.86;
       else if (vw > vh && vh < 500) asp = (cw / ch > 1.15) ? 1.40 : 0.86;
       else asp = 0.575;

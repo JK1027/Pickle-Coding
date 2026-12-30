@@ -1163,3 +1163,57 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .help-note{font-size:10.5px;line-height:1.42;margin-top:6px}
   .help-card .btn{margin-top:8px;padding:9px 14px;font-size:13px}
 }
+
+/* ==========================================================================
+   R7 — 568×320 초저높이 가로 + 320×568 초소형 세로
+   · 568×320: 타이틀 323px('기록 지우기' 잘림)·도움말 323px·클리어 324px(카드 아래 잘림)
+   · 320×568: 타이틀 587px(위 '← 아케이드'·소리·? 버튼 -5~-7px 잘림), 인트로 574~601px,
+     도움말 카드 528px(창 521px)
+   ========================================================================== */
+@media (max-height:340px) and (orientation:landscape){
+  .screen[data-screen="title"]{padding-bottom:1px}
+  .screen[data-screen="title"] .t-top{padding:2px 0 0}
+  .screen[data-screen="title"] .t-main{padding:0;gap:10px}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 3px}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:4px}
+  .screen[data-screen="title"] .t-cta{margin-top:4px}
+  .screen[data-screen="title"] .t-modes{margin-top:4px}
+  .screen[data-screen="title"] .t-best{margin-top:2px}
+  .screen[data-screen="title"] .t-reset{padding:0;margin-top:0}
+  .screen[data-screen="clear"]{margin:2px 0 2px;padding-bottom:2px}
+  .screen[data-screen="clear"] .clear-wrap{padding:8px 18px 8px}
+  .screen[data-screen="clear"] .clear-badge{width:48px;height:48px;font-size:24px;margin-bottom:3px}
+  .screen[data-screen="clear"] .clear-actions .btn{padding:7px 12px}
+  .help{padding:4px}
+  .help-card{padding:8px 16px;border-radius:18px}
+  .help-row{padding:1px 0}
+  .help-note{margin-top:2px;line-height:1.3}
+  .help-card .btn{margin-top:4px;padding:6px 12px}
+}
+
+@media (max-width:340px){
+  .screen[data-screen="title"] .t-art{max-height:96px;box-shadow:0 0 0 4px #fff,0 0 0 5px var(--pk-line),0 10px 20px rgba(31,71,110,.16)}
+  .screen[data-screen="title"] .t-copy h1{font-size:23px}
+  .screen[data-screen="title"] .t-copy .lead{font-size:11px;line-height:1.4}
+  .screen[data-screen="title"] .t-best{margin-top:3px;line-height:1.3}
+  .screen[data-screen="title"] .t-reset{margin-top:1px;padding:0}
+  .screen[data-screen="intro"] .intro-wrap{padding:10px 12px 10px;border-radius:18px}
+  .screen[data-screen="intro"] .intro-art{width:38px;right:6px;top:6px}
+  .screen[data-screen="intro"] .intro-top{padding-right:46px;margin-bottom:4px}
+  .screen[data-screen="intro"] .intro-dots{margin-bottom:4px}
+  .screen[data-screen="intro"] .intro-badge{font-size:20px;margin-bottom:1px}
+  .screen[data-screen="intro"] .intro-wrap h2{font-size:18px;margin:0 0 4px}
+  .screen[data-screen="intro"] .intro-concept{font-size:11px;padding:5px 8px;margin:0 0 5px;line-height:1.4}
+  .screen[data-screen="intro"] .intro-text{font-size:11px;margin:0 0 5px;line-height:1.45}
+  .screen[data-screen="intro"] .intro-tip{font-size:10.5px;padding:5px 8px;margin-bottom:5px;line-height:1.35}
+  .screen[data-screen="intro"] .intro-meta{font-size:10px}
+  .screen[data-screen="intro"] .intro-foot{gap:5px}
+  .screen[data-screen="intro"] .intro-foot .btn{padding:7px 14px;font-size:12.5px}
+  .help{padding:6px}
+  .help-card{padding:10px 12px;border-radius:18px}
+  .help-card h3{font-size:15px;margin-bottom:1px}
+  .help-card .sub{font-size:10px;margin-bottom:5px}
+  .help-row{padding:3px 0;font-size:11px}
+  .help-note{margin-top:4px;font-size:10px;line-height:1.4}
+  .help-card .btn{margin-top:6px;padding:7px 12px;font-size:12.5px}
+}

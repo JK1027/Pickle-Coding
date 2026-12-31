@@ -89,6 +89,7 @@
       level: run.level === 2 ? 2 : 1,
       score: cleanInt(run.score, 9999999),
       maxCombo: cleanInt(run.maxCombo, 999),
+      elapsed: cleanInt(run.elapsed, 999999),   /* R8: 이어하기에서도 리포트 '걸린 시간'이 누적되게 */
       stat: { total: total, firstTry: firstTry, misses: cleanMisses(st.misses), rows: rows },
       accrued: cleanMisses(run.accrued)
     };
@@ -1290,6 +1291,7 @@
       level: level,
       score: S.score || 0,
       maxCombo: S.maxCombo || 0,
+      elapsed: Math.round(S.elapsed || 0),
       stat: {
         total: S.stat.total, firstTry: S.stat.firstTry,
         misses: Object.assign({}, S.stat.misses),
@@ -1391,6 +1393,7 @@
       if (chk && chk.stageIdx === idx && chk.level === level) {
         S.score = chk.score;
         S.maxCombo = chk.maxCombo;
+        S.elapsed = chk.elapsed || 0;   /* R8: 이어하기 뒤에도 리포트 '걸린 시간' 누적 유지 */
         S.runStartStage = chk.startStage;
         S.stat = JSON.parse(JSON.stringify(chk.stat));
         S.stat.rows.forEach(function (r, i) {
@@ -1486,7 +1489,7 @@
           ' <em>vs</em> ' + D.gateLabel(first.R, st.start) + '</b></div>' +
         '<div><span>보스</span><b>' + st.boss.name.replace(/^보스 · |^최종 보스 · /, '') +
           ' · 실드 ' + st.boss.hp + '겹</b></div>' +
-        '<div class="ip-wide"><span>주의할 함정</span><b>' + traps.join(' · ') + '</b></div>';
+        '<div class="ip-wide"><span>주의할 오개념</span><b>' + traps.join(' · ') + '</b></div>';
     }
     /* C(심층3): data.js ① 팁의 '쏘면 +1씩'은 현행 보너스(최대 +2·우열 불변)와
        어긋나고 '화면 드래그'도 캔버스 밖에서는 안 먹는다 — 표시만 바로잡는다(data 무수정). */
@@ -3223,7 +3226,7 @@
         ? '<b class="cm-h">이번 스테이지에서 헷갈린 개념</b>' + stageMisses.slice(0, 2).map(function (m) {
             return '<p><b>' + m.label + '</b> ×' + m.count + ' — ' + m.note + '</p>';
           }).join('')
-        : '<b class="cm-h">🎉 이번 스테이지 오개념 없음</b><p>함정에 한 번도 걸리지 않았어요. 이 감각 그대로 다음 스테이지로!</p>';
+        : '<b class="cm-h">🎉 이번 스테이지 오개념 없음</b><p>오개념을 한 번도 고르지 않았어요. 이 감각 그대로 다음 스테이지로!</p>';
       el.clearMiss.classList.toggle('clean', !stageMisses.length);
     }
     var nxt = stagesOf()[S.stageIdx + 1];
@@ -3414,7 +3417,11 @@
          같은 리포트의 '정답률 n%'·교사용 한 줄과 정면으로 어긋났다.
          실제 정답률을 함께 보여 준다. */
       else if (!S.stat.total) goalBits.push('이번 판은 문항을 만나지 못했어요. 게이트가 오기 전에 레인을 먼저 잡아 두세요.');
-      else if (acc >= 0.9) goalBits.push('오개념 없이 완주했어요. 다음엔 <b>' + (level === 1 ? '2단계(도전)' : '콤보를 끊지 않기') + '</b>에 도전해 보세요.');
+      /* R8: 클리어 화면에서 연 중간 리포트(!S.done)는 판이 아직 끝나지 않았는데
+         '완주했어요'가 떴다 — 지금까지의 성과로 맞게 적는다 */
+      else if (acc >= 0.9) goalBits.push(S.done
+        ? '오개념 없이 완주했어요. 다음엔 <b>' + (level === 1 ? '2단계(도전)' : '콤보를 끊지 않기') + '</b>에 도전해 보세요.'
+        : '지금까지 오개념 없이 잘 왔어요. 다음 스테이지에서도 이 감각 그대로 가 보세요.');
       else goalBits.push('정답률 <b>' + Math.round(acc * 100) + '%</b> — 오개념 기록은 없지만 첫 시도에 못 넘긴 게이트가 있어요. 다음엔 <b>레인을 먼저 잡고</b> 쏴 보세요.');
       el.reportGoal.innerHTML = goalBits.join('<br>');
     }
@@ -5547,7 +5554,7 @@
     { badge: '②', title: '뺄셈은 방향 뒤집기', rows: [['−(−a) = +a', '두 번 뒤집기'], ['−(+a) = −a', '한 번 뒤집기'], ['a − (−b) = a + b', '부호가 바뀈다']] },
     { badge: '③', title: '곱셈·나눗셈의 부호', rows: [['(−)×(−) = (+)', '음수끼리'], ['(−)÷(−) = (+)', '나눗셈도 같다'], ['÷(1/2) = ×2', '역수 곱']] },
     { badge: '④', title: '혼합계산 순서', rows: [['× ÷ 먼저', '그다음 + −'], ['(−2)² = +4', '괄호까지 제곱'], ['−2² = −4', '앞 부호는 남는다']] },
-    { badge: '⑤', title: '함정 총정리', rows: [['(−2)² ≠ −2²', '4 vs −4'], ['−1/2 < −1/3', '수직선 오른쪽이 크다'], ['0 × a = 0', '결과는 0 · 분대 1명만 남아요']] }
+    { badge: '⑤', title: '오개념 총정리', rows: [['(−2)² ≠ −2²', '4 vs −4'], ['−1/2 < −1/3', '수직선 오른쪽이 크다'], ['0 × a = 0', '결과는 0 · 분대 1명만 남아요']] }
   ];
   var guideSig = -1, progSig = '', tierSig = '', runSig = '';
 

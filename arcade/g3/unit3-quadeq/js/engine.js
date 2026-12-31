@@ -61,6 +61,8 @@
       stage: 0, cleared: false, best: {},   /* 하위 호환 요약 — 난이도별 값에서 syncSummary()가 다시 계산한다 */
       stageLv: { 1: 0, 2: 0 }, clearedLv: { 1: false, 2: false },
       bestLv: { 1: {}, 2: {} }, stageBestLv: { 1: {}, 2: {} },
+      /* R8: 단계별 누적 걸린 시간(ms) — 이어하기로 돌아와도 '걸린 시간'이 이어진다 */
+      elapsedLv: { 1: 0, 2: 0 },
       plays: 0, ta: {}, endless: {}, challenge: {}, misses: {}, updatedAt: ''
     };
   }
@@ -90,11 +92,24 @@
   /* 손상·구버전 저장값 방어 — 배열·null·문자열·숫자가 들어와도 읽는 쪽(기록실·리포트)이
      깨지지 않게 모양을 맞춘다. 예전에는 updatedAt이 숫자면 기록실이 slice에서 멈췄다. */
   function plainObj(v) { return (v && typeof v === 'object' && !Array.isArray(v)) ? v : null; }
-  var SCORE_CAP = 9999999, COUNT_CAP = 99999, MISS_CAP = 9999;
+  /* R8: 저장값은 자기 키(hasOwnProperty)만 읽는다 — '__proto__'·'constructor'·'hasOwnProperty'
+     같은 열쇠가 섞여도 진행·기록으로 새지 않게 */
+  function own(o, k) { return !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k); }
+  /* 키 순서와 무관하게 비교용 문자열 — 정제 결과가 저장된 원본과 같은지(즉시 재저장 필요 여부) 판단 */
+  function stableStr(v) {
+    if (v === undefined) return 'null';
+    if (v === null || typeof v !== 'object') return JSON.stringify(v);
+    if (Array.isArray(v)) return '[' + v.map(stableStr).join(',') + ']';
+    return '{' + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ':' + stableStr(v[k]); }).join(',') + '}';
+  }
+  /* R8: 손상 저장값 상한 — 1e15·'9e99' 같은 점수·문항 수·판 수·시간이 그대로 화면에
+     찍히던 것. 정상 플레이(최고 ~수천 점·타임어택 ~20문항)는 닿지 않는 선에서 자른다 */
+  var SCORE_CAP = 9999999, SOLVED_CAP = 9999, PLAYS_CAP = 99999, MISS_CAP = 9999, ELAPSED_CAP = 21600000;
+  function clampInt(v, cap) { return Math.floor(numOf(v, cap)); }
   /* 숫자로 읽히는 값(숫자·숫자 문자열)만 남긴다 — true·배열·객체가 숫자로 둔갑하지 않게.
      거대 수(1e15)·소수·음수는 상한·0으로 다진다(자정 R5 — 손상 저장값의 1e15점·1e12문항이 기록실에 그대로 찍혔다) */
   function numOf(v, cap) {
-    var max = cap === undefined ? COUNT_CAP : cap;
+    var max = cap === undefined ? SOLVED_CAP : cap;
     if (typeof v === 'number') return (isFinite(v) && v > 0) ? Math.min(max, Math.floor(v)) : 0;
     if (typeof v === 'string') {
       if (!/^\d+$/.test(v.trim())) return 0;
@@ -116,7 +131,7 @@
     var out = {}, o = plainObj(v);
     if (!o) return out;
     Object.keys(o).forEach(function (k) {
-      if (!Object.prototype.hasOwnProperty.call(D.CODES, k)) return;
+      if (!Object.prototype.hasOwnProperty.call(D.CODES, k) || !own(o, k)) return;
       var n = numOf(o[k], MISS_CAP);
       if (n > 0) out[k] = n;
     });
@@ -125,61 +140,89 @@
   function bestOfRaw(v) {
     var o = plainObj(v);
     if (!o) return {};
-    var acc = (typeof o.accuracy === 'number' && isFinite(o.accuracy)) ? Math.max(0, Math.min(1, o.accuracy)) : 0;
-    var sc = numOf(o.score, SCORE_CAP);
+    var acc = (own(o, 'accuracy') && typeof o.accuracy === 'number' && isFinite(o.accuracy)) ? Math.max(0, Math.min(1, o.accuracy)) : 0;
+    var sc = numOf(own(o, 'score') ? o.score : 0, SCORE_CAP);
+    /* R8: 점수가 없으면 빈 기록({})으로 둔다 — 예전에는 {score:0,grade:'-',accuracy:0,tier:1}을 남겨
+       정상 저장과 매번 달라져 재저장(updatedAt 갱신)이 반복됐다 */
+    if (sc <= 0) return {};
     /* 점수 0에 등급만 'S'인 손상 저장값이 기록실에 '0점 S'로 찍히지 않게 — 점수가 있을 때만 등급 */
-    return { score: sc, grade: sc > 0 ? cleanGrade(o.grade) : '-', accuracy: acc, tier: o.tier === 2 ? 2 : 1 };
+    return { score: sc, grade: cleanGrade(own(o, 'grade') ? o.grade : ''), accuracy: acc, tier: own(o, 'tier') && o.tier === 2 ? 2 : 1 };
   }
   function stageBestMap(v) {
     var out = {}, o = plainObj(v);
     if (!o) return out;
     Object.keys(o).forEach(function (k) {
-      if (!/^\d+$/.test(k) || parseInt(k, 10) >= D.STAGES.length) return;
+      if (!/^\d{1,2}$/.test(k) || !own(o, k)) return;
+      var idx = parseInt(k, 10);
+      if (idx >= D.STAGES.length) return;   /* 0..스테이지 수-1 만 */
       var e = plainObj(o[k]);
       if (!e) return;
-      var sc = numOf(e.score, SCORE_CAP);
+      var sc = numOf(own(e, 'score') ? e.score : 0, SCORE_CAP);
       if (sc <= 0) return;
-      out[k] = { score: sc, grade: cleanGrade(e.grade) };
+      out[String(idx)] = { score: sc, grade: cleanGrade(own(e, 'grade') ? e.grade : '') };
     });
     return out;
   }
   function loadSave() {
-    var raw = plainObj(window.ArcadeSave.read(KEY, null));
+    var stored = window.ArcadeSave.read(KEY, null);
+    var raw = plainObj(stored);
     save = defaultSave();
     if (raw) {
       save.version = SAVE_VERSION;
-      save.tier = raw.tier === 2 ? 2 : 1;
-      save.tierPicked = raw.tierPicked === true;
-      save.plays = numOf(raw.plays, COUNT_CAP);
-      var taO = plainObj(raw.ta) || plainObj(raw.timeattack);
-      var taScore = taO ? numOf(taO.score, SCORE_CAP) : 0;
-      save.ta = taO ? {
-        score: taScore, grade: taScore > 0 ? cleanGrade(taO.grade) : '-',
-        accuracy: (typeof taO.accuracy === 'number' && isFinite(taO.accuracy)) ? Math.max(0, Math.min(1, taO.accuracy)) : 0,
-        solved: numOf(taO.solved, COUNT_CAP)
+      save.tierPicked = own(raw, 'tierPicked') && raw.tierPicked === true;
+      save.tier = (save.tierPicked && own(raw, 'tier') && raw.tier === 2) ? 2 : 1;
+      save.plays = clampInt(own(raw, 'plays') ? raw.plays : 0, PLAYS_CAP);
+      var taO = plainObj(own(raw, 'ta') ? raw.ta : (own(raw, 'timeattack') ? raw.timeattack : null));
+      var taScore = taO ? numOf(own(taO, 'score') ? taO.score : 0, SCORE_CAP) : 0;
+      var taSolved = taO ? numOf(own(taO, 'solved') ? taO.solved : 0, SOLVED_CAP) : 0;
+      save.ta = (taO && (taScore > 0 || taSolved > 0)) ? {
+        score: taScore, grade: taScore > 0 ? cleanGrade(own(taO, 'grade') ? taO.grade : '') : '-',
+        accuracy: (own(taO, 'accuracy') && typeof taO.accuracy === 'number' && isFinite(taO.accuracy)) ? Math.max(0, Math.min(1, taO.accuracy)) : 0,
+        solved: taSolved
       } : {};
-      var enO = plainObj(raw.endless);
-      save.endless = enO ? { score: numOf(enO.score, SCORE_CAP), solved: numOf(enO.solved, COUNT_CAP) } : {};
-      var chO = plainObj(raw.challenge);
-      save.challenge = chO ? { score: numOf(chO.score, SCORE_CAP), solved: numOf(chO.solved, COUNT_CAP) } : {};
-      save.misses = missMap(raw.misses);
-      /* updatedAt은 기록실에서 날짜만 잘라 쓴다 — 날짜 모양 문자열만 남긴다 */
-      save.updatedAt = /^\d{4}-\d{2}-\d{2}/.test(strOf(raw.updatedAt)) ? strOf(raw.updatedAt).slice(0, 32) : '';
-      var sl = plainObj(raw.stageLv), cl = plainObj(raw.clearedLv), bl = plainObj(raw.bestLv), sbl = plainObj(raw.stageBestLv);
+      var enO = plainObj(own(raw, 'endless') ? raw.endless : null);
+      var enScore = enO ? numOf(own(enO, 'score') ? enO.score : 0, SCORE_CAP) : 0;
+      var enSolved = enO ? numOf(own(enO, 'solved') ? enO.solved : 0, SOLVED_CAP) : 0;
+      save.endless = (enO && (enScore > 0 || enSolved > 0)) ? { score: enScore, solved: enSolved } : {};
+      var chO = plainObj(own(raw, 'challenge') ? raw.challenge : null);
+      var chScore = chO ? numOf(own(chO, 'score') ? chO.score : 0, SCORE_CAP) : 0;
+      var chSolved = chO ? numOf(own(chO, 'solved') ? chO.solved : 0, SOLVED_CAP) : 0;
+      save.challenge = (chO && (chScore > 0 || chSolved > 0)) ? { score: chScore, solved: chSolved } : {};
+      save.misses = missMap(own(raw, 'misses') ? raw.misses : null);
+      /* R8: 단계별 누적 걸린 시간 — 0..6시간 정수만 */
+      var elRaw = own(raw, 'elapsedLv') ? plainObj(raw.elapsedLv) : null;
+      ['1', '2'].forEach(function (k) {
+        save.elapsedLv[k] = elRaw ? clampInt(own(elRaw, k) ? elRaw[k] : 0, ELAPSED_CAP) : 0;
+      });
+      /* updatedAt은 기록실에서 날짜만 잘라 쓴다 — nowIso()와 같은 ISO 형식만 남긴다.
+         '2026-12-27<script>…'처럼 날짜 뒤에 다른 글자가 붙은 값은 버린다 */
+      save.updatedAt = (own(raw, 'updatedAt') && typeof raw.updatedAt === 'string' && raw.updatedAt.length <= 40 &&
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/.test(raw.updatedAt)) ? raw.updatedAt : '';
+      var sl = own(raw, 'stageLv') ? plainObj(raw.stageLv) : null;
+      var cl = own(raw, 'clearedLv') ? plainObj(raw.clearedLv) : null;
+      var bl = own(raw, 'bestLv') ? plainObj(raw.bestLv) : null;
+      var sbl = own(raw, 'stageBestLv') ? plainObj(raw.stageBestLv) : null;
       if (sl) {
         ['1', '2'].forEach(function (k) {
-          save.stageLv[k] = lvlOf(sl[k]);
+          save.stageLv[k] = lvlOf(own(sl, k) ? sl[k] : 0);
           /* 클리어 여부는 진짜 true일 때만 — 'yes'·1 같은 값이 '진행 2/5 (완주)'로 어긋나지 않게 */
-          save.clearedLv[k] = !!(cl && cl[k] === true);
-          save.bestLv[k] = bestOfRaw(bl && bl[k]);
-          save.stageBestLv[k] = stageBestMap(sbl && sbl[k]);
+          save.clearedLv[k] = !!(cl && own(cl, k) && cl[k] === true);
+          save.bestLv[k] = bestOfRaw(bl && own(bl, k) ? bl[k] : null);
+          save.stageBestLv[k] = stageBestMap(sbl && own(sbl, k) ? sbl[k] : null);
         });
+        /* 난이도별 값과 어긋난 옛 최상위 요약값(stage·cleared·best)이 더 크면 그때 고른 단계에 합친다 */
+        var kLeg = save.tier === 2 ? '2' : '1';
+        var legStage = clampInt(own(raw, 'stage') ? raw.stage : 0, D.STAGES.length);
+        if (legStage > Math.max(save.stageLv['1'], save.stageLv['2'])) save.stageLv[kLeg] = legStage;
+        if (own(raw, 'cleared') && raw.cleared === true && !save.clearedLv['1'] && !save.clearedLv['2']) save.clearedLv[kLeg] = true;
+        var legBest = bestOfRaw(own(raw, 'best') ? raw.best : null);
+        if (legBest.score && !save.bestLv['1'].score && !save.bestLv['2'].score) save.bestLv[kLeg] = legBest;
       } else {
-        var k0 = (raw.tierPicked === true && raw.tier === 2) ? '2' : '1';
-        save.stageLv[k0] = lvlOf(raw.stage);
-        save.clearedLv[k0] = raw.cleared === true;
-        save.bestLv[k0] = bestOfRaw(raw.best);
-        save.stageBestLv[k0] = stageBestMap(raw.stageBest);
+        var k0 = save.tier === 2 ? '2' : '1';
+        save.stageLv[k0] = lvlOf(own(raw, 'stage') ? raw.stage : 0);
+        save.clearedLv[k0] = own(raw, 'cleared') && raw.cleared === true;
+        save.bestLv[k0] = bestOfRaw(own(raw, 'best') ? raw.best : null);
+        save.stageBestLv[k0] = stageBestMap(own(raw, 'stageBest') ? raw.stageBest : null);
       }
       /* 클리어했는데 진행도가 덜 찬 저장은 '진행 2/5 (완주)'처럼 어긋나 보이지 않게 끝까지 맞춘다 */
       ['1', '2'].forEach(function (k) {
@@ -189,6 +232,12 @@
     /* 기본은 1단계(쉬움) — 타이틀에서 2단계를 직접 고른 기록(tierPicked)이 있을 때만 2단계로 기억한다. */
     tier = (save.tierPicked && save.tier === 2) ? 2 : 1;
     syncSummary();
+    /* R8: 정제한 결과가 저장된 원본과 다르면(범위 밖 진행도·상한 넘은 점수·프로토타입 열쇠·낡은 형식)
+       바로 다시 써 둔다 — 화면만 정리되고 저장·허브 요약에는 손상값이 남던 것.
+       정상 저장은 키 순서와 무관하게 같으므로 다시 쓰지 않는다(updatedAt 유지) */
+    var hasStored = false;
+    try { hasStored = window.localStorage.getItem(KEY) !== null; } catch (e0) { hasStored = false; }
+    if (hasStored && stableStr(stored) !== stableStr(save)) writeSave();
   }
   function writeSave() {
     save.version = SAVE_VERSION;
@@ -229,7 +278,8 @@
   function elapsed() {
     if (!run) return 0;
     var p = run.pauseStart ? now() - run.pauseStart : 0;
-    return Math.max(0, now() - run.startAt - run.pauseMs - p);
+    /* R8: 이어하기로 돌아온 판은 앞서 깬 스테이지들의 누적 시간(priorMs)을 더한다 */
+    return Math.max(0, now() - run.startAt - run.pauseMs - p + (run.priorMs || 0));
   }
   function shuffle(a) {
     var b = a.slice();
@@ -388,13 +438,20 @@
   /* ------------------------------------------------------------------ 시작 */
   function newRun(m, stageIdx) {
     mode = m;
+    /* R8: 이어하기(진행 중인 다음 스테이지부터)는 앞서 깬 스테이지들의 누적 시간을 물려받는다.
+       1스테이지부터 새로 시작하는 판('출발'·'다시 플레이')은 누적을 0에서 새로 센다. */
+    var prior = 0, si = stageIdx || 0;
+    if (m === 'campaign') {
+      if (si > 0) prior = clampInt(save.elapsedLv[lvKey()], ELAPSED_CAP);
+      else save.elapsedLv[lvKey()] = 0;
+    }
     run = {
-      mode: m, startAt: now(), pauseMs: 0, pauseStart: 0, stages: [], misses: {},
+      mode: m, startAt: now(), pauseMs: 0, pauseStart: 0, priorMs: prior, stages: [], misses: {},
       attempts: 0, correct: 0, firstTry: 0, total: 0, cleared: false, carry: 0, elapsedMs: 0, maxCombo: 0
     };
-    save.plays = (save.plays || 0) + 1;
+    save.plays = Math.min(PLAYS_CAP, (save.plays || 0) + 1);
     writeSave();
-    startStage(stageIdx || 0);
+    startStage(si);
   }
 
   function startStage(idx) {
@@ -694,6 +751,10 @@
     if (!r) return;
     /* 라운드가 이미 끝난 뒤(시간 초과·정답 공개·게이트 확정)에 도착한 러너는 판정하지 않는다 */
     if (!S || S.sub.phase !== 'run') { r.state = r.ok ? 'pass' : 'gone'; return; }
+    /* R8: 도로 정지 연출 중(무한·챌린지 도로 0)에 도착한 러너는 판정하지 않는다 —
+       오답 러너와 맞은 러너를 거의 동시에 보내면 정지 연출 0.7초 사이에 맞은 러너가
+       점수(+90)·콤보를 올려 챌린지 실패 판이 '정답률 0% · 90점 · 최고 콤보 1'로 찍혔다 */
+    if (S.lineOut) { r.state = r.ok ? 'pass' : 'gone'; return; }
     if (r.ok) {
       var before = S.doorsOpen;
       r.state = 'pass';
@@ -1398,14 +1459,14 @@
     });
     el.side_progress.innerHTML = '<div class="pk-dots">' + prog + '</div>' +
       '<div class="pk-prog-top"><b>' + (mode === 'campaign' ? S.solved + '/' + S.totalRounds : S.solved) + '</b><span>통과한 게이트</span></div>';
-    var acc0 = S.stageStats.attempts ? Math.round(S.stageStats.correct / S.stageStats.attempts * 100) : 0;
+    var acc0 = (run && run.attempts) ? Math.round(run.correct / run.attempts * 100) : null;
     el.side_run.innerHTML =
       '<div class="pk-stat"><span>점수</span><b>' + S.score + '</b></div>' +
-      '<div class="pk-stat"><span>정답률</span><b>' + (S.stageStats.attempts ? acc0 + '%' : '—') + '</b></div>' +
+      '<div class="pk-stat"><span>정답률</span><b>' + (acc0 === null ? '—' : acc0 + '%') + '</b></div>' +
       /* R6: '이번 판 기록'의 최고 콤보는 판 전체(run.maxCombo) 기준 — 스테이지가 바뀌면
          S.maxCombo가 0으로 새로 시작해 클리어 화면(4연속) 뒤 ② 시작에서 0으로 보였다.
-         '이 스테이지 다시'는 restartStage가 run.maxCombo를 되돌리므로 그대로 따라간다 */
-      '<div class="pk-stat"><span>최고 콤보</span><b>' + Math.max((run && run.maxCombo) || 0, S.maxCombo || 0) + '</b></div>' +
+         R8: 정답률도 리포트·클리어 카드와 같은 판(run) 전체 기준으로 통일 */
+      '<div class="pk-stat"><span>최고 콤보</span><b>' + comboBest() + '</b></div>' +
       '<div class="pk-stat"><span>도로</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.side_concept.innerHTML =
       '<div class="pk-f"><b>' + (st.concept || '') + '</b></div>' +
@@ -1444,6 +1505,12 @@
 
   /* ------------------------------------------------------------------ 클리어 */
   function accNow() { return S && S.stageStats.attempts ? S.stageStats.correct / S.stageStats.attempts : 1; }
+  /* R8: 정답률은 판 전체(run, 이어하기로 물려받은 시도 포함) 기준 — 클리어 화면·사이드 패널이
+     스테이지 한 판만의 정답률을 보여, ②에서 한 번 틀린 뒤 ②를 깨면 클리어 100% vs 리포트 88%처럼
+     서로 다른 값으로 찍히던 것 통일 */
+  function runAcc() { return (run && run.attempts) ? run.correct / run.attempts : 0; }
+  /* 판 전체 기준 최고 콤보 — 클리어 카드·사이드 패널·리포트가 모두 같은 값을 쓴다 */
+  function comboBest() { return Math.max((run && run.maxCombo) || 0, (S && S.maxCombo) || 0); }
 
   function stageClear() {
     if (!S || S.phase === 'clear') return;
@@ -1457,14 +1524,18 @@
     });
     var lv = lvKey();
     save.stageLv[lv] = Math.max(progStage(), S.stageIdx + 1);
+    /* R8: 클리어 화면·사이드 패널·이어지는 리포트가 모두 같은 판 전체(run) 정답률을 쓴다 */
+    var acc = run.attempts ? runAcc() : accNow();
+    /* R8: 지금까지의 누적 걸린 시간을 단계별로 남기고, 클리어 화면 체류 시간은 빼고 여기서 멈춘다 */
+    run.elapsedMs = Math.round(Math.min(ELAPSED_CAP, elapsed()));
+    save.elapsedLv[lv] = run.elapsedMs;
     if (S.stageIdx + 1 >= stageList().length) { save.clearedLv[lv] = true; run.cleared = true; writeFinalBest(); }
     var prev = save.stageBestLv[lv][S.stageIdx];
-    if (!prev || S.score > prev.score) save.stageBestLv[lv][S.stageIdx] = { score: S.score, grade: gradeOf(accNow(), S.score) };
+    if (!prev || S.score > prev.score) save.stageBestLv[lv][S.stageIdx] = { score: S.score, grade: gradeOf(acc, S.score) };
     flushMisses();   /* 스테이지 클리어 화면에서 창을 닫거나 이탈해도 그때까지 틀린 오개념은 기록실에 남긴다 */
     writeSave();
     var last = S.stageIdx + 1 >= stageList().length;
     run.carry = S.score;
-    var acc = accNow();
     el.clear_badge.textContent = last ? '★' : curStage().badge;
     el.clear_title.textContent = last ? '3단원 클리어 — 게이트 러너 완주!' : '스테이지 클리어';
     el.clear_conc.innerHTML = last
@@ -1475,7 +1546,7 @@
       '<div><span>정답률</span><b>' + Math.round(acc * 100) + '<em>%</em></b></div>' +
       /* R7: '최고 콤보'는 이어지는 리포트·사이드 패널과 같은 판 전체 최고(run.maxCombo) 기준 —
          종전에는 그 스테이지의 S.maxCombo만 보여 2단계 ③·④ 클리어 4 vs 리포트 5처럼 어긋났다 */
-      '<div><span>최고 콤보</span><b>' + Math.max((run && run.maxCombo) || 0, S.maxCombo || 0) + '</b></div>' +
+      '<div><span>최고 콤보</span><b>' + comboBest() + '</b></div>' +
       '<div><span>게이트</span><b>' + S.solved + '<em>개</em></b></div>';
     el.btn_clear_next.textContent = last ? '수업 리포트 →' : '다음 스테이지 →';
     el.btn_clear_next.dataset.last = last ? '1' : '0';
@@ -1501,7 +1572,7 @@
       firstTry: S.stageStats.firstTry, total: S.stageStats.total,
       attempts: S.stageStats.attempts, correct: S.stageStats.correct
     });
-    run.elapsedMs = mode === 'timeattack' ? S.limitT * 1000 : elapsed();
+    run.elapsedMs = mode === 'timeattack' ? Math.round(S.limitT * 1000) : Math.round(Math.min(ELAPSED_CAP, elapsed()));
     var acc = run.attempts ? run.correct / run.attempts : 0;
     var grade = gradeOf(acc, S.score);
     if (mode === 'timeattack') {
@@ -1606,7 +1677,7 @@
       extra: [
         { label: '난이도', value: tierInfo().name + ' ' + tierInfo().tag },
         { label: '통과한 게이트', value: (run.correct || 0) + '개' },
-        { label: '최고 콤보', value: (run.maxCombo || (S ? S.maxCombo : 0)) + '연속' },
+        { label: '최고 콤보', value: comboBest() + '연속' },
         { label: '남은 도로', value: (S && mode !== 'timeattack' ? S.energy + '/' + S.maxEnergy : '—') }
       ]
       });
@@ -1629,12 +1700,21 @@
     var isNew = !!run.newBest;
     /* 첫 0점 판에서 '이 모드 최고 0점'으로 보이지 않게 — 기록이 없으면 없다고 쓴다.
        캠페인은 5스테이지를 다 돌아야 최고 기록(bestLv)으로 저장되므로, 스테이지 중간 리포트의
-       아직 저장되지 않은 부분 점수를 '이 모드 최고'라고 부르지 않는다 */
+       아직 저장되지 않은 부분 점수를 '이 모드 최고'라고 부르지 않는다.
+       R8: 점수 0점이어도 통과 문항이 있으면 기록이다(타임어택: 1문항 맞힘 + 감점으로 최종 0점 →
+       기록실에는 '0점 · 게이트 1개 통과'가 저장되는데 리포트는 '아직 기록이 없어요'라고 했다).
+       기록 유무를 점수·통과 문항 수 둘 다로 판단한다 */
     var midCampaign = (run.mode === 'campaign' && !run.cleared);
+    var modeSolved = run.mode === 'timeattack' ? (save.ta.solved || 0)
+      : (run.mode === 'endless' ? (save.endless.solved || 0) : (save.challenge.solved || 0));
+    var hasModeRec = modeBest > 0 || modeSolved > 0;
+    var solvedLabel = (run.mode === 'challenge' ? modeSolved + '문항' : '게이트 ' + modeSolved + '개') + ' 통과';
     var bestShow = Math.max(modeBest, score);
     var bestTxt = midCampaign
       ? (score > 0 ? '이번 판 ' + score + '점 · 5스테이지를 완주하면 최고 기록으로 저장돼요' : '아직 이 모드 기록이 없어요')
-      : (bestShow > 0 ? '이 모드 최고 ' + bestShow + '점' : '아직 이 모드 기록이 없어요');
+      : (modeBest > 0 ? '이 모드 최고 ' + bestShow + '점'
+        : (modeSolved > 0 ? '이 모드 최고 0점 · ' + solvedLabel : '아직 이 모드 기록이 없어요'));
+    var comboShown = comboBest();
     el.report_cert.innerHTML =
       '<div class="cert">' +
         (isNew ? '<span class="cert-new">NEW BEST</span>' : '') +
@@ -1644,7 +1724,7 @@
         '<div class="cert-rows">' +
           '<div><span>정답률</span><b>' + Math.round(acc * 100) + '%</b></div>' +
           '<div><span>첫 시도 정답</span><b>' + run.firstTry + '/' + run.total + '</b></div>' +
-          '<div><span>최고 콤보</span><b>' + (run.maxCombo || (S ? S.maxCombo : 0)) + '</b></div>' +
+          '<div><span>최고 콤보</span><b>' + comboShown + '</b></div>' +
         '</div>' +
         '<div class="cert-foot">' + new Date().toLocaleDateString('ko-KR') + ' · ' + tierInfo().name + '(' + tierInfo().tag + ') · 이 기기에만 저장됨</div>' +
         '<div class="cert-best">' + bestTxt + '</div>' +
@@ -1652,13 +1732,22 @@
     el.record_ribbon.classList.toggle('on', !!isNew);
     if (el.btn_report_stage) el.btn_report_stage.textContent = run.mode === 'campaign' ? '스테이지 선택' : '타이틀로';
     var bestParts = [];
-    if (midCampaign) {
-      bestParts.push('진행 ' + progStage() + '/' + stageList().length);
-      bestParts.push(curBest().score ? tierInfo().name + ' 수업 최고 ' + curBest().score + '점' : '5스테이지를 완주하면 수업 최고 기록이 저장돼요');
+    var modeName = run.mode === 'timeattack' ? '타임어택' : (run.mode === 'endless' ? '무한 러너' : '챌린지');
+    if (run.mode === 'campaign') {
+      if (midCampaign) {
+        bestParts.push('진행 ' + progStage() + '/' + stageList().length);
+        bestParts.push(curBest().score ? tierInfo().name + ' 수업 최고 ' + curBest().score + '점' : '5스테이지를 완주하면 수업 최고 기록이 저장돼요');
+      } else {
+        bestParts.push(bestTxt, '진행 ' + progStage() + '/' + stageList().length);
+      }
+    } else if (!hasModeRec) {
+      bestParts.push(modeName + ' 아직 기록이 없어요 — 한 문제라도 맞히면 기록돼요');
+    } else if (modeBest <= 0) {
+      bestParts.push(modeName + ' 0점 · ' + solvedLabel + ' · 진행 ' + progStage() + '/' + stageList().length);
     } else {
-      bestParts.push(bestTxt, '진행 ' + progStage() + '/' + stageList().length);
+      bestParts.push(modeName + ' 최고 ' + modeBest + '점 · 진행 ' + progStage() + '/' + stageList().length
+        + (curBest().score ? ' · 수업 모드 최고 ' + curBest().score + '점' : ''));
     }
-    if (run.mode !== 'campaign') bestParts.push(curBest().score ? '수업 모드 최고 ' + curBest().score + '점' : '수업 모드 기록 없음');
     bestParts.push(tierInfo().name + '(' + tierInfo().tag + ')');
     el.report_best.textContent = bestParts.join(' · ');
   }
@@ -1703,7 +1792,9 @@
     var b = curBest();
     if (b && b.score) parts.push('최고 <b>' + b.score + '점</b> · ' + esc(b.grade || '-') + '등급');
     if (progStage() > 0) parts.push('진행 <b>' + progStage() + '/' + stageList().length + '</b>' + (progCleared() ? ' (완주)' : ''));
-    if (save.ta && save.ta.score) parts.push('타임어택 <b>' + save.ta.score + '점</b>');
+    /* R8: 타임어택은 0점이어도 통과 문항이 있으면 기록이다 — 기록실에는 '0점 · 게이트 1개 통과'로
+       보이는데 타이틀 요약은 점수만 보아 항목이 통째로 빠지던 것 */
+    if (save.ta && (save.ta.score || save.ta.solved)) parts.push('타임어택 <b>' + esc(save.ta.score || 0) + '점</b>' + (save.ta.score ? '' : ' (게이트 ' + esc(save.ta.solved) + '개)'));
     if (save.endless && save.endless.score) parts.push('무한 <b>' + save.endless.score + '점</b>');
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + save.challenge.solved + '문항</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 게이트로 달려 보세요.';
@@ -1838,8 +1929,14 @@
       });
       /* 버린 시도의 최고 콤보가 판 최고 콤보(run.maxCombo)로 남지 않게 */
       run.maxCombo = S.runMaxBase || 0;
-      /* 비캠페인 '처음부터 다시'는 걸린 시간도 처음으로 */
-      if (mode !== 'campaign') { run.startAt = now(); run.pauseMs = 0; run.pauseStart = 0; run.elapsedMs = 0; }
+      /* R8: 버린 시도의 시간은 세지 않는다 — 캠페인 '이 스테이지 다시'는 앞서 깬 스테이지들의
+         누적만 이어받고, 비캠페인 '처음부터 다시'는 걸린 시간도 처음으로 */
+      if (mode === 'campaign') {
+        run.priorMs = clampInt(save.elapsedLv[lvKey()], ELAPSED_CAP);
+        run.startAt = now(); run.pauseMs = 0; run.pauseStart = 0;
+      } else {
+        run.startAt = now(); run.pauseMs = 0; run.pauseStart = 0; run.elapsedMs = 0;
+      }
     }
     var idx = S.stageIdx;
     var carry = S.scoreBase;
@@ -2215,16 +2312,18 @@
       if (on && on.dataset.screen !== 'clear') return;
       SFX.unlock(); SFX.play('click');
       if (el.btn_clear_next.dataset.last === '1') {
-        run.elapsedMs = elapsed();
         writeFinalBest(); renderReport(); show('report');
       } else {
         mode = 'campaign';
+        /* R8: 스테이지가 바뀌는 순간부터 다음 구간의 시간을 재고, 앞 구간 누적은 priorMs로
+           이어받는다 — 클리어 화면을 읽는 동안의 시간이 '걸린 시간'에 섞이지 않게 */
+        run.priorMs = clampInt(save.elapsedLv[lvKey()], ELAPSED_CAP);
+        run.startAt = now(); run.pauseMs = 0; run.pauseStart = 0;
         startStage(S.stageIdx + 1);
       }
     });
     el.btn_clear_report.addEventListener('click', function () {
       SFX.unlock(); SFX.play('click');
-      run.elapsedMs = elapsed();
       writeFinalBest(); renderReport(); show('report');
     });
     el.btn_clear_home.addEventListener('click', function () { flushMisses(); window.location.href = '../'; });

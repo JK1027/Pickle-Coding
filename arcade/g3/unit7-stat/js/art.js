@@ -217,7 +217,10 @@
     inner.h -= feedH;
     var gap = clamp(inner.h * 0.018, 4, 9);
     var plates = (kind === 'plates');
-    var pH = clamp(inner.h * (plates ? 0.135 : 0.12), plates ? 40 : 34, plates ? 62 : 58);
+    /* R8: 아주 낮은 판(568×320 보스 568×320 등 inner.h<128)에서는 문제 카드 최소 높이를 40→34로 낮춰
+       고르기 카드에 세로 공간을 돌려준다 */
+    var tinyP = plates && inner.h < 128;
+    var pH = clamp(inner.h * (plates ? 0.135 : 0.12), plates ? (tinyP ? 34 : 40) : 34, plates ? 62 : 58);
     var problem = { x: inner.x, y: inner.y, w: inner.w, h: pH };
     var rest = { x: inner.x, y: inner.y + pH + gap, w: inner.w, h: inner.h - pH - gap };
     var out = { inner: inner, problem: problem, rest: rest, kind: kind, gap: gap };
@@ -270,13 +273,19 @@
     /* R6: 낮은 가로(844×390·667×375·568×320)에서 plot 최소 96px이 rest.h(127·115·75)를 먹어
        판정 카드가 17~27px로 눌려 라벨이 잘렸다 — 최소값을 rest.h의 42%로 낮춰 카드 자리를 지킨다 */
     var plotH = hasPlot ? clamp(rest.h * 0.53, Math.min(96, rest.h * 0.42), rest.h * 0.62) : 0;
-    out.plot = hasPlot ? { x: rest.x, y: rest.y, w: rest.w, h: plotH } : null;
-    var pa = { x: rest.x, y: rest.y + (hasPlot ? plotH + gap : 0), w: rest.w, h: rest.h - (hasPlot ? plotH + gap : 0) };
     var n = Math.max(2, opt.n || 2);
     var cols = opt.cols || ((n <= 3) ? n : Math.ceil(n / 2));
     if (!wide && opt.stack && n === 2) cols = 1;
     var rows = Math.ceil(n / cols);
     var g2 = Math.max(5, gap);
+    /* R8: 568×320 보스 고르기 카드가 25px(글자 10px)로 눌리던 것 — 카드에 최소 36px를 보장하고
+       그림 판을 그만큼 줄인다(그림은 작은 판 전용 압축 배치가 이미 있다) */
+    if (hasPlot && !opt.big && rest.h < 100) {
+      var needH = 36 * rows + g2 * (rows - 1);
+      if (rest.h - plotH - gap < needH) plotH = Math.max(22, rest.h - gap - needH);
+    }
+    out.plot = hasPlot ? { x: rest.x, y: rest.y, w: rest.w, h: plotH } : null;
+    var pa = { x: rest.x, y: rest.y + (hasPlot ? plotH + gap : 0), w: rest.w, h: rest.h - (hasPlot ? plotH + gap : 0) };
     var cw = (pa.w - g2 * (cols - 1)) / cols;
     var maxH = (pa.h - g2 * (rows - 1)) / rows;
     var chh = Math.min(maxH, clamp(pa.h * (rows === 1 ? 0.82 : 0.47), 46, opt.big ? 280 : 150));
@@ -1499,8 +1508,11 @@
     ctx.strokeStyle = 'rgba(232,222,196,.9)'; ctx.lineWidth = 1.3; ctx.stroke();
     ctx.restore();
     /* R7: 판 높이 52 미만(568×320 r.h 42, 보스 31)에서는 제목·'도장 자리' 글자가
-       STAMP 상자·도장과 겹치고 점 구름이 판 밖으로 나갔다 — 제목을 거두고 상자를 판 높이에 맞춰 채운다 */
-    var compactCr = r.h < 52;
+       STAMP 상자·도장과 겹치고 점 구름이 판 밖으로 나갔다 — 제목을 거두고 상자를 판 높이에 맞춰 채운다.
+       R8: 640×360(r.h 52.8)·667×375(58.9)·740×360(53)에서 제목이 남아 있어 도장(폭 140px·높이 ~41px)이
+       'POINT-CLOUD RADAR · 산점도'를 덮었다 → 판 높이 64 미만은 같은 압축 배치로 제목을 거두고,
+       64 이상은 제목 아래에 도장 상자를 놓고 도장 크기를 그 상자 안에 맞춰 제목을 절대 덮지 않게 한다 */
+    var compactCr = r.h < 64;
     if (!compactCr) mtx(ctx, 'POINT-CLOUD RADAR · 산점도', r.x + 10, r.y + 13, 8.5, '#b7a67c', 700);
     var wide = r.w / r.h > 1.45;
     var box = null, srect;
@@ -1510,11 +1522,13 @@
         box = { x: r.x + 10, y: r.y + 4, w: colW, h: r.h - 8 };
         srect = { x: r.x + colW + 16, y: r.y + 4, w: r.w - colW - 24, h: r.h - 8 };
       } else {
-        box = { x: r.x + 12, y: r.y + r.h * 0.30, w: colW, h: Math.min(r.h * 0.40, 60) };
+        var areaY = r.y + 19, areaH = r.h - 19 - 6;
+        var bh = Math.min(areaH, 60);
+        box = { x: r.x + 12, y: areaY + (areaH - bh) / 2, w: colW, h: bh };
         srect = { x: r.x + colW + 12, y: r.y + 6, w: r.w - colW - 20, h: r.h - 10 };
       }
     } else {
-      srect = { x: r.x + 2, y: r.y + 6, w: r.w - 4, h: r.h - 10 };
+      srect = { x: r.x + 2, y: r.y + (compactCr ? 4 : 14), w: r.w - 4, h: r.h - (compactCr ? 8 : 18) };
     }
     var g = scatterGeom(srect);
     drawScatterInner(ctx, g, st.scatter, {});
@@ -1527,12 +1541,13 @@
         ctx.restore();
         mtx(ctx, 'STAMP', box.x + box.w / 2, box.y + box.h / 2 + 3, 8.5, 'rgba(170,156,120,.8)', 800, 'center', 'middle');
       }
-      if (!compactCr) mtx(ctx, '도장 자리', box.x + box.w / 2, box.y + box.h + 14, 8, 'rgba(170,156,120,.8)', 700, 'center');
+      if (!compactCr && box.y + box.h + 14 <= r.y + r.h - 2) mtx(ctx, '도장 자리', box.x + box.w / 2, box.y + box.h + 13, 8, 'rgba(170,156,120,.8)', 700, 'center');
     }
     var cx = box ? box.x + box.w / 2 : g.cx;
-    /* 도장도 판 높이 안에 들어오게 — 낮은 판에서 19px 도장(높이 41px)이 판 위 문제 카드·아래 카드로 삐져나왔다
-       (기울어진 도장의 세로 반높이 ≈ size×1.35) */
-    var sz = Math.min(clamp(r.w * 0.058, 12, 19), Math.max(8.5, (r.h - 6) / 2.8));
+    /* 도장도 판 높이 안에 들어오게 — 낮은 판에서 19px 도장(높이 41px)이 판 위 문제 카드·아래 카드로 삐져나왔다.
+       R8: 제목이 있는 판은 제목 아래 상자 높이(box.h) 안에도 들어오게 상한을 하나 더 건다(긴 이름표의 기울어진 폭 포함) */
+    var szMax = Math.min((r.h - 6) / 2.8, box ? (box.h - 3) / 2.5 : 99);
+    var sz = Math.min(clamp(r.w * 0.058, 12, 19), Math.max(8.5, szMax));
     var cy0 = box ? box.y + box.h / 2 : g.cy;
     var cy = box ? clamp(cy0, r.y + sz * 1.35 + 1, r.y + r.h - sz * 1.35 - 1) : cy0;
     if (sv.stamp) {
@@ -1668,7 +1683,11 @@
     ctx.restore();
 
     var key = String(i + 1);
-    var kx = pr.x + 8, ky = pr.y + 8, ks = clamp(pr.h * 0.24, 13, 18);
+    /* R8: 아주 낮은 고르기 카드(568×320 보스 25px·640×360 보스 27px)에서 번호 배지와 10px 글자가
+       카드를 꽉 채워 읽기 어려웠다 — 작은 카드는 배지를 줄이고 글자를 키워 카드 높이에 맞춘다 */
+    var tinyCard = pr.h < 40;
+    var ks = clamp(pr.h * 0.24, tinyCard ? 11 : 13, 18);
+    var kx = pr.x + (tinyCard ? 6 : 8), ky = pr.y + (tinyCard ? 6 : 8);
     ctx.save();
     rr(ctx, kx, ky, ks, ks, ks * 0.32);
     ctx.fillStyle = state === 'ok' ? '#c9f2e2' : (state === 'bad' ? '#ffd3dd' : '#fff3d0');
@@ -1691,8 +1710,8 @@
     /* 라벨 — 카드 안에 맞춰 줄바꿈 */
     var pad = Math.min(10, pr.w * 0.07);
     var maxW = pr.w - pad * 2;
-    var areaTop = pr.y + pr.h * 0.30, areaH = pr.h * 0.66;
-    var fs = clamp(Math.min(pr.h * 0.27, pr.w * 0.15), 10, 15.5);
+    var areaTop = pr.y + pr.h * (tinyCard ? 0.08 : 0.30), areaH = pr.h * (tinyCard ? 0.86 : 0.66);
+    var fs = tinyCard ? clamp(Math.min(pr.h * 0.42, pr.w * 0.15), 10, 13.5) : clamp(Math.min(pr.h * 0.27, pr.w * 0.15), 10, 15.5);
     var lines;
     for (; fs > 8; fs -= 0.5) {
       lines = wrapLines(ctx, label, maxW, fs, 900);

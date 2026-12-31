@@ -8067,7 +8067,10 @@
       '<div><span>누적 점수</span><b>' + fmtNum(S.score) + '<em>점</em></b></div>' +
       '<div><span>첫 시도 정답</span><b>' + ss.firstTry + '/' + ss.total + '<em>' + pctOf(acc) + '%</em></b></div>' +
       '<div><span>서빙 완료</span><b>' + ss.correct + '/' + ss.total + '</b></div>' +
-      '<div><span>최대 콤보</span><b>' + S.maxCombo + '<em>연속</em></b></div>' +
+      /* 최대 콤보는 판 전체 기준 — S.maxCombo는 스테이지마다 0에서 다시 시작해
+         ①에서 12연속을 이어도 ② 클리어에는 그 스테이지의 11연속만 찍혀,
+         바로 이어지는 리포트·일시정지(run.maxCombo)와 숫자가 어긋났다 */
+      '<div><span>최대 콤보</span><b>' + Math.max(S.maxCombo || 0, run ? (run.maxCombo || 0) : 0) + '<em>연속</em></b></div>' +
       '<div><span>공방 성장 (누적)</span><b>Lv.' + (S.shop ? S.shop.level : 1) + '<em>🪙' + fmtNum(S.shop ? S.shop.coins : 0) + '</em></b></div>';
     /* 이번 스테이지 돌아보기 — 걸린 주문 수·극복·놓침을 갈라 보여 준다.
        예전엔 시도 횟수 합계만 있어 한 주문에서 세 번 틀린 것과 세 주문에서

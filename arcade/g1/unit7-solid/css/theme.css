@@ -667,6 +667,31 @@ body.paused .combo-pop{display:none}
   .pause-note{margin:4px 0 0;font-size:10.5px}
 }
 
+/* ==========================================================================
+   R8 — '기억할 것' 한 줄이 붙은 클리어 화면(③~⑥)
+   · 넓은 화면: 기억할 것 행을 라벨·내용 한 줄로 합쳐 높이를 줄인다
+     (1024×600·1280×720 +6~8px, 740×420·844×390 +5px 넘침 해소).
+   · 좁은 세로(≤380px): 320×568 +47px·360×640 +5px 넘침 — 여백·배지·버튼을 조인다.
+   · 아주 좁은 320px: 기억할 것 내용은 두 줄로 두고 글자를 조금 줄인다.
+   ========================================================================== */
+.clear-rows .cr.cr-wide{grid-column:1/-1;display:flex;align-items:center;gap:6px}
+.clear-rows .cr.cr-wide span{display:inline-block;flex:0 0 auto;margin:0}
+.clear-rows .cr.cr-wide b{font-family:inherit;font-size:12.5px;line-height:1.35;min-width:0}
+@media (max-width:343px){
+  .clear-rows .cr.cr-wide{display:block;padding:4px 8px}
+  .clear-rows .cr.cr-wide span{display:block;font-size:11px;margin-bottom:1px}
+  .clear-rows .cr.cr-wide b{display:block;font-size:12px}
+}
+@media (max-width:380px){
+  .clear-wrap{padding:6px 0 10px;gap:5px}
+  .clear-badge{width:46px;height:46px;border-radius:14px;font-size:21px}
+  .clear-wrap h2{margin:4px 0 2px}
+  .clear-rows{margin:4px 0 2px}
+  .clear-actions{margin-top:4px;gap:5px}
+  .clear-actions .btn{min-height:38px;padding:7px 12px;font-size:13px;border-radius:12px}
+  .clear-actions .btn.xl{min-height:42px}
+}
+
 /* 모션 최소화 선호 시 반복 애니메이션 정지 */
 @media (prefers-reduced-motion:reduce){
   .fever-badge.on,.hud-extra.hot,.spin-tip i,.combo-chip.pop{animation:none}

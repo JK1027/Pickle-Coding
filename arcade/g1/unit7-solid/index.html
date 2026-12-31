@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23fff3c9'/%3E%3Cpath d='M7 11.5 L16 7 L25 11.5 V20.5 L16 25 L7 20.5 Z' fill='none' stroke='%230f9c86' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M7 11.5 L16 16 L25 11.5 M16 16 V25' fill='none' stroke='%230f9c86' stroke-width='1.4' opacity='.55'/%3E%3Ccircle cx='16' cy='16' r='2.2' fill='%23e0961a'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../../css/arcade.css?v=3">
 <link rel="stylesheet" href="./park.css?v=13">
-<link rel="stylesheet" href="./css/theme.css?v=34">
+<link rel="stylesheet" href="./css/theme.css?v=35">
 <style>
   /* ================= 세로 아케이드 캐비닛 셸 ================= */
   :root{--zgreen:#2f9fe0;--zpurple:#8f7be8;--zred:#e2576f}
@@ -153,7 +153,8 @@
     .hud .icon-btn{width:36px;height:36px;font-size:14px}
     .hud-stage b{font-size:14px}
     .hud-stage span{font-size:11px}
-    .prompt{padding:1px 8px;font-size:11.5px;line-height:1.25;min-height:0;max-height:30px}
+    /* 두 줄 주문(#01 + 긴 주문)이 30px에서 꼬리 2px 잘리던 것 — 두 줄을 담을 높이 34px */
+    .prompt{padding:1px 8px;font-size:11.5px;line-height:1.25;min-height:0;max-height:34px}
     .workbar{height:15px}
     .workbar .wb-track{height:7px}
     .cut-row{height:38px}
@@ -234,6 +235,22 @@
     .intro-meta{font-size:10px}
   }
 
+  /* 낮은 가로(≤400px: 640×360·667×375·568×320) — '기억할 것' 한 줄이 붙은 클리어 화면이
+     +19~45px 넘쳐 버튼이 화면 아래로 잘리던 것을 한 화면에 넣는다. */
+  @media (max-height:400px) and (min-width:500px){
+    .clear-wrap{gap:2px;padding:2px 0}
+    .clear-badge{width:36px;height:36px;border-radius:12px;font-size:17px;box-shadow:0 3px 0 #e0a300}
+    .clear-wrap h2{font-size:18px;margin:0}
+    .clear-conc{font-size:11px;line-height:1.3}
+    .clear-rows{gap:3px;margin:3px 0 1px}
+    .clear-rows .cr{padding:3px 7px}
+    .clear-rows .cr.cr-wide{padding:3px 7px}
+    .clear-rows .cr span{font-size:10.5px}
+    .clear-rows .cr b{font-size:12px}
+    .clear-actions{margin-top:2px}
+    .clear-actions .btn{min-height:36px;padding:5px 8px;font-size:12px}
+  }
+
   /* 초저높이 가로(568×320 등, 높이 ≤340px) — 568×320에서 타이틀 +15px·클리어 +10px 넘침을
      남기지 않도록 압축 규칙을 한 단계 더 조인다. */
   @media (max-height:340px) and (min-width:500px){
@@ -247,12 +264,26 @@
     .t-modes .mode-card{min-height:30px;padding:3px 7px}
     .t-best{margin-top:1px}
     .t-reset{min-height:20px}
-    .clear-badge{width:38px;height:38px;border-radius:12px;font-size:18px;box-shadow:0 3px 0 #e0a300}
-    .clear-wrap h2{font-size:18px}
-    .clear-rows{gap:3px;margin:3px 0 1px}
-    .clear-rows .cr{padding:3px 8px}
+    .clear-wrap{gap:2px;padding:0}
+    .clear-badge{width:32px;height:32px;border-radius:10px;font-size:15px;box-shadow:0 2px 0 #e0a300}
+    .clear-wrap h2{font-size:17px;margin:0}
+    .clear-conc{font-size:10.5px;line-height:1.25}
+    .clear-rows{gap:2px;margin:2px 0 1px}
+    .clear-rows .cr{padding:2px 6px}
+    .clear-rows .cr.cr-wide{padding:2px 6px}
+    .clear-rows .cr span{font-size:10px}
+    .clear-rows .cr b{font-size:11.5px}
     .clear-actions{margin-top:2px}
-    .clear-actions .btn{min-height:34px;padding:5px 8px}
+    .clear-actions .btn{min-height:34px;padding:4px 8px}
+  }
+
+  /* 아주 좁은 폰 + 피버: HUD 한 줄에 FEVER 배지·목숨/시간·점수·버튼이 다 들어오면
+     단계 배지가 1px로 눌려 잘린다(320×568) — 피버 중에만 '1·2단계' 칩을 접고 여백을 줄인다 */
+  @media (max-width:360px){
+    body.fever .hud{padding:3px 3px !important;gap:2px}
+  }
+  @media (max-width:340px){
+    body.fever .hud-lv{display:none}
   }
 
   /* 넓은 화면 도움말 — 행이 많아 세로로 길어지므로 두 단으로 나눠 한 화면에 넣는다 */
@@ -540,6 +571,6 @@
 <script src="./js/data.js?v=12"></script>
 <script src="./js/render3d.js?v=6"></script>
 <script src="./js/audio.js?v=10"></script>
-<script src="./js/engine.js?v=106"></script>
+<script src="./js/engine.js?v=107"></script>
 </body>
 </html>

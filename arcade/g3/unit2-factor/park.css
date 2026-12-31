@@ -1156,3 +1156,112 @@ sup{line-height:0}
   .intro-meta{font-size:10.5px}
   .intro-foot .btn{padding:9px 16px;font-size:13.5px}
 }
+
+/* ==========================================================================
+   R8 — 가득 찬 기록 타이틀(양 단계 완주·타임어택·무한·챌린지) 세로 넘침 해소
+   타이틀 기록에 '무한 N점'이 더해지고 두 단계를 모두 완주하면 360×800(+33)·390×800(+18)·
+   375×812(+4)·320×480(+78)·360×520(+38)·561×521(+66)·600×568(+19)·600×720(+66/129)·
+   700×700(+59)·768×568(+16)·768×700(+51/66)·790×700(+53/68)·800×700(+32/47)·
+   1024×500(+37)·1024×680(+12)·1280×680(+33)px가 넘쳤다.
+   ========================================================================== */
+/* (1) 휴대폰 세로 중간 높이(781~880px) — 기록이 두 줄로 늘어난 만큼 숨통 */
+@media (max-width:560px) and (orientation:portrait) and (min-height:781px) and (max-height:880px){
+  .screen[data-screen="title"]{padding-bottom:8px}
+  .screen[data-screen="title"] .t-main{gap:4px}
+  .screen[data-screen="title"] .t-art{max-height:104px}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:8px}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:8px;gap:5px}
+  .screen[data-screen="title"] .diff-pick{margin-top:6px}
+  .screen[data-screen="title"] .t-cta{margin-top:10px}
+  .screen[data-screen="title"] .t-modes{margin-top:8px}
+  .screen[data-screen="title"] .t-best{margin-top:8px}
+  .screen[data-screen="title"] .t-reset{margin-top:0;padding:2px 0}
+}
+/* (2) 아주 낮은 휴대폰 세로(≤560px) — 320×480·360×520 */
+@media (max-width:560px) and (orientation:portrait) and (max-height:560px){
+  .screen[data-screen="title"]{padding-bottom:6px}
+  .screen[data-screen="title"] .t-top{padding:6px 0 0}
+  .screen[data-screen="title"] .t-main{gap:4px}
+  .screen[data-screen="title"] .t-art{height:96px;width:auto;max-width:100%;max-height:none;min-height:0;aspect-ratio:16/9;justify-self:center}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 4px;font-size:9.5px}
+  .screen[data-screen="title"] .t-copy h1{font-size:clamp(24px,7vw,30px)}
+  .screen[data-screen="title"] .t-copy .lead{display:none}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:6px;gap:4px}
+  .screen[data-screen="title"] .t-copy .facts span{font-size:10px;padding:2px 8px}
+  .screen[data-screen="title"] .diff-pick{margin-top:6px}
+  .screen[data-screen="title"] .dp-note{display:none}
+  .screen[data-screen="title"] .t-cta{margin-top:8px;gap:6px}
+  .screen[data-screen="title"] .t-cta .btn.xl{padding:9px 14px;font-size:13.5px}
+  .screen[data-screen="title"] .t-modes{margin-top:6px;gap:6px}
+  .screen[data-screen="title"] .mode-card{padding:6px 9px;border-radius:13px}
+  .screen[data-screen="title"] .mode-card b{font-size:11.5px}
+  .screen[data-screen="title"] .mode-card span{font-size:9px}
+  .screen[data-screen="title"] .t-best{margin-top:6px;font-size:10px;line-height:1.45}
+  .screen[data-screen="title"] .t-reset{margin-top:0;padding:2px 0;font-size:10px}
+}
+/* (2b) 490px 이하 — 320×480: 사실 칩 두 줄을 접는다 */
+@media (max-width:560px) and (orientation:portrait) and (max-height:500px){
+  .screen[data-screen="title"] .t-copy .facts{display:none}
+}
+/* (3) 561~980px 폭 중간 높이 창(481~800px) — 1024×600 압축과 같은 결 */
+@media (min-width:561px) and (max-width:980px) and (min-height:481px) and (max-height:940px){
+  .screen[data-screen="title"] .t-top{padding:6px 0 2px}
+  .screen[data-screen="title"] .t-main{padding:4px 0 4px;gap:clamp(12px,2.4vw,26px)}
+  .screen[data-screen="title"] .t-art{max-height:min(300px, calc(100dvh - 104px));min-height:0}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 5px;font-size:9.5px;letter-spacing:.08em}
+  .screen[data-screen="title"] .t-copy h1{font-size:clamp(26px,4.2vw,38px)}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:7px;font-size:12px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:7px;gap:5px}
+  .screen[data-screen="title"] .t-copy .facts span{font-size:10.5px;padding:3px 8px}
+  .screen[data-screen="title"] .diff-pick{margin-top:6px;gap:5px}
+  .screen[data-screen="title"] .dp-chip{padding:5px 10px}
+  .screen[data-screen="title"] .dp-chip b{font-size:12px}
+  .screen[data-screen="title"] .dp-chip em{font-size:9.5px}
+  .screen[data-screen="title"] .dp-note{display:none}
+  .screen[data-screen="title"] .t-cta{margin-top:8px;gap:7px}
+  .screen[data-screen="title"] .t-cta .btn.xl{padding:9px 16px;font-size:13.5px;border-radius:11px}
+  .screen[data-screen="title"] .t-modes{margin-top:6px;gap:6px;max-width:none}
+  .screen[data-screen="title"] .mode-card{padding:6px 10px;border-radius:13px;box-shadow:0 3px 0 #ffe6b0}
+  .screen[data-screen="title"] .mode-card b{font-size:12px;line-height:1.3}
+  .screen[data-screen="title"] .mode-card span{font-size:9.5px}
+  .screen[data-screen="title"] .t-best{margin-top:5px;font-size:10px;line-height:1.4}
+  .screen[data-screen="title"] .t-reset{margin-top:0;padding:2px 0;font-size:10px}
+}
+/* (3b) 그중 더 낮은 창(481~620px) — 561×521·600×568·768×568 */
+@media (min-width:561px) and (max-width:980px) and (min-height:481px) and (max-height:620px){
+  .screen[data-screen="title"] .t-copy .lead{display:none}
+  .screen[data-screen="title"] .t-copy .facts{display:none}
+  .screen[data-screen="title"] .t-art{max-height:min(230px, calc(100dvh - 92px))}
+  .screen[data-screen="title"] .t-best{font-size:9.5px}
+}
+/* (4) PC(≥981px) 중간 높이 창(661~760px) — 1024×680·1280×680 */
+@media (min-width:981px) and (min-height:661px) and (max-height:760px){
+  .screen[data-screen="title"] .t-top{padding:8px 0 2px}
+  .screen[data-screen="title"] .t-main{padding:4px 0 4px}
+  .screen[data-screen="title"] .t-art{max-height:min(340px, calc(100dvh - 170px))}
+  .screen[data-screen="title"] .t-copy h1{font-size:clamp(32px,4.4vw,46px)}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:10px;font-size:13px;line-height:1.55}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:10px}
+  .screen[data-screen="title"] .diff-pick{margin-top:8px}
+  .screen[data-screen="title"] .t-cta{margin-top:12px}
+  .screen[data-screen="title"] .t-modes{margin-top:8px}
+  .screen[data-screen="title"] .t-best{margin-top:8px}
+  .screen[data-screen="title"] .t-reset{margin-top:2px}
+}
+/* (5) PC(≥981px) 낮은 창(481~520px) — 1024×500 */
+@media (min-width:981px) and (min-height:481px) and (max-height:540px){
+  .screen[data-screen="title"] .t-top{padding:4px 0 0}
+  .screen[data-screen="title"] .t-main{padding:2px 0 2px}
+  .screen[data-screen="title"] .t-art{max-height:min(300px, calc(100dvh - 110px))}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 4px;font-size:9.5px}
+  .screen[data-screen="title"] .t-copy h1{font-size:clamp(28px,3.6vw,36px)}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:6px;font-size:11.5px;line-height:1.45;-webkit-line-clamp:2}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:6px}
+  .screen[data-screen="title"] .diff-pick{margin-top:6px}
+  .screen[data-screen="title"] .t-cta{margin-top:8px}
+  .screen[data-screen="title"] .t-cta .btn.xl{padding:9px 18px;font-size:13.5px}
+  .screen[data-screen="title"] .t-modes{margin-top:6px;gap:7px}
+  .screen[data-screen="title"] .mode-card{padding:6px 10px}
+  .screen[data-screen="title"] .t-best{margin-top:5px}
+  .screen[data-screen="title"] .t-reset{margin-top:0}
+}

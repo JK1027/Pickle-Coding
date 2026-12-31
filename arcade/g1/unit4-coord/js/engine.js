@@ -1967,6 +1967,11 @@
 
   function drawAim() {
     if (!G) return;
+    /* 상황 그래프 문항은 좌표를 조준하는 게 아니라 ①②③ 구간 표식 중 하나를 탭으로 고른다.
+       그런데도 조준점(십자선·남은 시간 링·'구간 표식' 칩)을 원점에 그려, 문항이 시작될
+       때마다 원점 'O' 라벨과 x축 눈금 1을 덮었다(R7 후속 메모). 그래프 판에서는 조준 표시를
+       모두 걷고 표식만 보여 준다 — 남은 시간은 위쪽 타이머 막대와 판 테두리 경고가 알린다. */
+    if (S && S.graph) return;
     var ax = clamp(S.aimX, Math.ceil(G.xMin), Math.floor(G.xMax));
     var ay = clamp(S.aimY, Math.ceil(G.yMin), Math.floor(G.yMax));
     var px = A.wx(G, ax), py = A.wy(G, ay);
@@ -2026,8 +2031,13 @@
     if (!S.hint) {
       var chipX = px + G.u * 0.34;
       var chipY = py + G.u * 0.40;
+      var chipRight = false;
       if (S.drag) { chipX = px + G.u * 0.40; chipY = py - G.u * 0.60; }
-      chip(ctx, chipX, chipY, aimLabel(ax, ay), 'rgba(255,255,255,0.96)', '#0e5f83', true);
+      /* 문항은 늘 조준점을 원점(0,0)에서 시작한다. 그 자리에서 칩을 오른쪽 아래에 두면
+         x축 눈금 '1'을 덮어 눈금을 셀 수 없었다(모든 해상도·격자 판 공통) — 원점일 때는
+         제2사분면 쪽 빈 격자(왼쪽 위)로 보내고, 칩의 오른쪽 끝을 조준점에 맞춘다. */
+      if (ax === 0 && ay === 0) { chipX = px - G.u * 0.34; chipY = py - G.u * 0.50; chipRight = true; }
+      chip(ctx, chipX, chipY, aimLabel(ax, ay), 'rgba(255,255,255,0.96)', '#0e5f83', true, chipRight);
     }
   }
 
@@ -2046,7 +2056,7 @@
   var MONO = 'ui-monospace,SFMono-Regular,Menlo,monospace';
   var SANS = '"Pretendard","Noto Sans KR",sans-serif';
 
-  function chip(ctx, x, y, text, bg, fg, bold) {
+  function chip(ctx, x, y, text, bg, fg, bold, right) {
     var fs = Math.max(9.5, Math.min(14, G.u * 0.26));
     var font = (bold ? '900 ' : '800 ') + fs.toFixed(1) + 'px ' + MONO;
     if (ctx.font !== font) ctx.font = font;
@@ -2055,7 +2065,8 @@
     var tw = chip._w[ck];
     if (tw === undefined) { tw = chip._w[ck] = ctx.measureText(text).width; }
     var w = tw + fs * 1.1, h = fs * 1.75;
-    var cx = x, cy = y;
+    /* right: x를 칩의 왼쪽 끝이 아니라 오른쪽 끝으로 본다(조준점 왼쪽에 붙일 때) */
+    var cx = right ? x - w : x, cy = y;
     if (cx + w > G.px + G.pw - 4) cx = G.px + G.pw - 4 - w;
     if (cx < G.px + 4) cx = G.px + 4;
     if (cy - h < G.py + 4) cy = G.py + 4 + h;
@@ -2245,7 +2256,10 @@
     el.clear_rows.innerHTML =
       '<div><span>점수</span><b>' + S.score + '</b></div>' +
       '<div><span>정답률</span><b>' + Math.round(acc * 100) + '<em>%</em></b></div>' +
-      '<div><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
+      /* 최고 콤보는 판 전체 기준 — 스테이지마다 S.maxCombo가 새로 시작하므로
+         여기서 S.maxCombo만 쓰면 사이드 패널·리포트의 판 전체 최고 콤보와 어긋났다
+         (R8 실플레이: ③ 클리어 8 vs 리포트 9, ⑤ 클리어 6 vs 리포트 9) */
+      '<div><span>최고 콤보</span><b>' + Math.max((run && run.maxCombo) || 0, S.maxCombo || 0) + '</b></div>' +
       '<div><span>격추</span><b>' + S.kills + '<em>기</em></b></div>';
     el.btn_clear_next.textContent = last ? '수업 리포트 →' : '다음 스테이지 →';
     el.btn_clear_next.dataset.last = last ? '1' : '0';

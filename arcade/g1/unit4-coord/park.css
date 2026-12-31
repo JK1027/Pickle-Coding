@@ -868,6 +868,14 @@ input,select,textarea{font-size:16px}
   .intro-text{font-size:11px;line-height:1.45;margin-bottom:5px}
   .intro-tip{font-size:11px;line-height:1.38;padding:5px 8px;margin-bottom:5px;border-radius:12px}
   .intro-foot .btn{padding:6px 14px;min-height:36px;font-size:13px}
+  /* R8: 568×320 일시정지 카드가 282px(최대 높이 88dvh=281.6px)라 마지막 '🔊 소리' 버튼이
+     카드 스크롤 밖에 반쯤 걸렸다 → 버튼 40→32px·간격 5→4px·여백 축소로 스크롤 없이 한 화면 */
+  .pause{padding:8px}
+  .pause-card{padding:10px 14px 9px;border-radius:18px}
+  .pause-card h3{font-size:15px;margin:0 0 1px}
+  .pause-card .sub{margin:0 0 6px;font-size:10.5px}
+  .pause-actions{gap:4px}
+  .pause-actions .btn{padding:5px 10px;font-size:12.5px;min-height:32px}
 }
 @media (max-width:560px) and (max-height:700px){
   .clear-wrap{padding:12px 0}

@@ -1433,7 +1433,9 @@
     el.side_guide.innerHTML =
       '<div class="pk-kv"><span>문항</span><b>' + (mode === 'campaign' ? (S.roundIdx + 1) + '/' + S.totalRounds : S.solved + 1) + '</b></div>' +
       '<div class="pk-kv"><span>스텝</span><b>' + (S.stepIdx + 1) + '/' + (round ? round.steps.length : 1) + '</b></div>';
-    var acc0 = S.stageStats.attempts ? Math.round(S.stageStats.correct / S.stageStats.attempts * 100) : 100;
+    /* 사이드 패널도 리포트·클리어 카드와 같은 판(run) 전체 기준 — 이번 스테이지만의 값이면
+       앞 스테이지에서 틀린 뒤 다음 스테이지에서 100%로 보이는 등 서로 어긋났다(정답률·최고 콤보 모두) */
+    var acc0 = Math.round((run && run.attempts ? run.correct / run.attempts : 1) * 100);
     var prog = '';
     D.STAGES.forEach(function (s, i) {
       var cls = '';
@@ -1445,7 +1447,7 @@
     el.side_run.innerHTML =
       '<div class="pk-stat"><span>점수</span><b>' + S.score + '</b></div>' +
       '<div class="pk-stat"><span>정답률</span><b>' + acc0 + '%</b></div>' +
-      '<div class="pk-stat"><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
+      '<div class="pk-stat"><span>최고 콤보</span><b>' + comboBest() + '</b></div>' +
       '<div class="pk-stat"><span>레일</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.side_concept.innerHTML =
       '<div class="pk-f pk-con"><b>' + (st.concept || '') + '</b></div>' +
@@ -1540,6 +1542,10 @@
   function accNow() {
     return S && S.stageStats.attempts ? S.stageStats.correct / S.stageStats.attempts : 1;
   }
+  /* 판 전체 기준 최고 콤보 — 스테이지가 바뀌어도 이어 세고, 클리어 카드·사이드 패널·리포트가
+     모두 같은 값을 쓴다(예전에는 클리어 카드·사이드가 이번 스테이지 S.maxCombo만 보여
+     "최고 콤보 0" vs 리포트 4연속처럼 어긋났다) */
+  function comboBest() { return Math.max((run && run.maxCombo) || 0, (S && S.maxCombo) || 0); }
 
   function stageClear() {
     if (!S || S.phase === 'clear') return;
@@ -1564,7 +1570,10 @@
     writeSave();
     var last = S.stageIdx + 1 >= D.STAGES.length;
     run.carry = S.score;
-    var acc = accNow();
+    /* 클리어 카드의 정답률도 사이드 패널·이어지는 리포트와 같은 판(run) 전체 기준 —
+       예전에는 이번 스테이지 값(accNow)이라 ②에서 한 번 틀린 뒤 ③을 다 맞히면 클리어 100%
+       vs 사이드·리포트 93%로 어긋났다. 최고 콤보·점수처럼 판 전체 기준으로 맞춘다. */
+    var acc = run.attempts ? run.correct / run.attempts : accNow();
     el.clear_badge.textContent = last ? '★' : curStage().badge;
     el.clear_title.textContent = last ? '4단원 클리어 — 관제소 완전 해독!' : '스테이지 클리어';
     el.clear_conc.innerHTML = last
@@ -1573,7 +1582,7 @@
     el.clear_rows.innerHTML =
       '<div><span>점수</span><b>' + S.score + '</b></div>' +
       '<div><span>정답률</span><b>' + Math.round(acc * 100) + '<em>%</em></b></div>' +
-      '<div><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
+      '<div><span>최고 콤보</span><b>' + comboBest() + '</b></div>' +
       '<div><span>봉인</span><b>' + S.solved + '<em>개</em></b></div>';
     el.btn_clear_next.textContent = last ? '수업 리포트 →' : '다음 스테이지 →';
     el.btn_clear_next.dataset.last = last ? '1' : '0';
@@ -1721,7 +1730,7 @@
       extra: [
         { label: '난이도', value: levelInfo().name + ' ' + levelInfo().tag },
         { label: '봉인한 해', value: run.correct + '개' },
-        { label: '최고 콤보', value: (run.maxCombo || 0) + '연속' },
+        { label: '최고 콤보', value: comboBest() + '연속' },
         { label: '남은 레일', value: (S && mode !== 'timeattack' ? S.energy + '/' + S.maxEnergy : '—') }
       ]
     });
@@ -1750,7 +1759,7 @@
         '<div class="cert-rows">' +
           '<div><span>정답률</span><b>' + Math.round(acc * 100) + '%</b></div>' +
           '<div><span>첫 시도 정답</span><b>' + run.firstTry + '/' + run.total + '</b></div>' +
-          '<div><span>최고 콤보</span><b>' + (run.maxCombo || 0) + '</b></div>' +
+          '<div><span>최고 콤보</span><b>' + comboBest() + '</b></div>' +
         '</div>' +
         '<div class="cert-foot">' + new Date().toLocaleDateString('ko-KR') + ' · 이 기기에만 저장됨</div>' +
         '<div class="cert-best">' + certBest + '</div>' +

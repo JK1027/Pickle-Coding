@@ -491,10 +491,16 @@
       ctx.fillStyle = 'rgba(255,255,255,.97)';
       ctx.strokeStyle = o.good ? 'rgba(78,203,113,.8)' : (o.zero ? 'rgba(196,141,0,.75)' : 'rgba(226,87,111,.75)');
       ctx.lineWidth = 1.6;
+      /* 결과 칩('2x = 8'·'0 = −1') 최소 높이 17px — 낮은 가로(568×320·640×360·667×375·
+         740×420·844×390)에서 소거 슬롯이 9~20px로 줄어 글자가 3.8~6.8px 얼룩이 됐다.
+         모자라는 높이는 칩을 두 레일 사이에 반만 걸치게 그려(레일의 식 글자·번호 배지는
+         가리지 않고 황동 레일 선 가운데만 잠깐 덮는다) 어느 화면에서도 약 10px로 읽히게 한다 */
+      var chipH = Math.max(17, r.h * 0.68);
+      var chipFs = Math.min(19, Math.max(r.h * 0.42, Math.min(10.5, chipH * 0.58)));
       var w = Math.min(r.w * 0.9, measure(ctx, o.result, 20, 900, true) + 36);
-      rr(ctx, r.x + (r.w - w) / 2, midY - r.h * 0.34, w, r.h * 0.68, 10);
+      rr(ctx, r.x + (r.w - w) / 2, midY - chipH / 2, w, chipH, Math.min(10, chipH * 0.45));
       ctx.fill(); ctx.stroke();
-      mtx(ctx, o.result, r.x + r.w / 2, midY + 1, Math.min(19, r.h * 0.42), col, 900, 'center', 'middle');
+      mtx(ctx, o.result, r.x + r.w / 2, midY + 0.5, chipFs, col, 900, 'center', 'middle');
     } else if (o.label !== null) {
       /* 두 레일 사이 간격(4~9px)에서는 글자가 1~3px로 찌그러져 얼룩처럼 보였다 —
          8px 이상 들어갈 때만 라벨을 그린다 */

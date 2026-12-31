@@ -1099,8 +1099,9 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .screen[data-screen="clear"] .clear-actions .btn.xl{padding:7px 14px;font-size:13px}
 }
 
-/* 낮은 데스크톱 창(1024×600 등) — 타이틀을 압축해 스크롤을 없앤다 */
-@media (min-width:1024px) and (max-height:660px){
+/* 낮은 데스크톱 창(1024×600·1280×680 등) — 타이틀을 압축해 스크롤을 없앤다
+   (기록이 가득 찬 타이틀은 압축 전 약 695px가 필요해 높이 661~700 창에서도 넘쳤다) */
+@media (min-width:1024px) and (max-height:700px){
   .t-top{padding:8px 0 0}
   .t-main{padding:4px 0 2px}
   .t-copy h1{font-size:40px}
@@ -1113,6 +1114,10 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .mode-card{padding:8px 11px}
   .t-best{margin-top:6px}
   .t-art{max-height:360px;min-height:170px}
+  /* 기록이 가득 찬 타이틀(두 난이도 최고·완주·모드 기록 → t-best 2줄)에서 내용 568px + 하단
+     여백 22px = 614px가 돼 '이 기기 기록 지우기' 아래가 14px 잘렸다 — 이 창에서는 하단
+     여백을 4px로 줄여 한 화면에 들어오게 한다 */
+  .screen[data-screen="title"]{padding-bottom:4px}
   .screen[data-screen="clear"]{margin:2px 0 2px;padding-bottom:2px}
   .screen[data-screen="clear"] .clear-wrap{padding:18px 26px 16px}
 }
@@ -1198,4 +1203,56 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .screen[data-screen="title"] .t-cta{margin-top:4px}
   .screen[data-screen="title"] .t-best{font-size:8.5px;line-height:1.25;margin-top:3px}
   .screen[data-screen="title"] .t-reset{font-size:8.5px;line-height:1.1;padding:0}
+}
+
+/* ==========================================================================
+   R8 — 중간 높이 창(높이 521~705px)의 가득 찬 기록 타이틀
+   기존 압축은 높이 ≤520 가로(740×420 등)와 ≥1024·≤700(1024×600 등)에만 있어,
+   그 사이 창(600×568 +160px·768×600 +108px·1024×568 +28px·1280×540 +38px
+   ·1024×680 +9px 등)에서 기록이 가득 차면 '이 기기 기록 지우기'가 화면 밖으로
+   나갔다. ≤520 가로 압축과 같은 결로 한 겹 조여 어느 창에서도 한 화면에 들어오게 한다.
+   · A: 태블릿 폭 561~1023 · 높이 521~710 (561~700은 745까지)
+   · B: 1024 이상 · 높이 521~579 (580 이상은 바로 위 1024 압축만으로 들어감)
+   ========================================================================== */
+@media (min-width:561px) and (max-width:1023px) and (min-height:521px) and (max-height:710px),
+       (min-width:561px) and (max-width:700px) and (min-height:711px) and (max-height:745px),
+       (min-width:1024px) and (min-height:521px) and (max-height:579px){
+  .screen[data-screen="title"]{padding-bottom:6px}
+  .screen[data-screen="title"] .t-top{padding:6px 0 0}
+  .screen[data-screen="title"] .t-main{padding:2px 0;gap:14px}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 4px;font-size:9.5px}
+  .screen[data-screen="title"] .t-copy h1{font-size:28px;line-height:1;margin:0}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:6px;font-size:11px;line-height:1.42;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:6px;gap:4px}
+  .screen[data-screen="title"] .t-copy .facts span{font-size:9.5px;padding:2px 6px}
+  .screen[data-screen="title"] .diff-pick{margin-top:6px;gap:4px}
+  .screen[data-screen="title"] .dp-k{display:none}
+  .screen[data-screen="title"] .dp-chip{padding:3px 8px}
+  .screen[data-screen="title"] .dp-chip b{font-size:10.5px}
+  .screen[data-screen="title"] .dp-chip em{font-size:8.5px}
+  .screen[data-screen="title"] .dp-note{display:none}
+  .screen[data-screen="title"] .t-cta{margin-top:8px;gap:5px}
+  .screen[data-screen="title"] .t-cta .btn.xl{padding:7px 12px;font-size:12.5px;border-radius:10px}
+  .screen[data-screen="title"] .t-cta .btn.xl .k{display:none}
+  .screen[data-screen="title"] #btn-continue{padding:7px 10px;font-size:11.5px;border-radius:10px}
+  .screen[data-screen="title"] .t-modes{grid-template-columns:1fr 1fr;gap:4px;margin-top:6px;max-width:none}
+  .screen[data-screen="title"] .mode-card{padding:5px 8px;border-radius:12px}
+  .screen[data-screen="title"] .mode-card b{font-size:11px}
+  .screen[data-screen="title"] .mode-card span{font-size:9px}
+  .screen[data-screen="title"] .t-best{margin-top:5px;font-size:10px;line-height:1.35}
+  .screen[data-screen="title"] .t-reset{margin-top:0;padding:1px 0;font-size:9.5px}
+  .screen[data-screen="title"] .t-art{max-height:280px;min-height:0}
+}
+/* 1024~1060px 폭 좁은 데스크톱 창(1024×580~600) — 1024 압축만으로는 6~16px 모자라
+   제목을 줄이지 않고 여백·모드 카드 패딩만 조금 더 조인다 */
+@media (min-width:1024px) and (max-width:1060px) and (min-height:580px) and (max-height:600px){
+  .screen[data-screen="title"] .t-top{padding:4px 0 0}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:6px}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:6px}
+  .screen[data-screen="title"] .diff-pick{margin-top:6px}
+  .screen[data-screen="title"] .t-cta{margin-top:8px}
+  .screen[data-screen="title"] .t-modes{margin-top:6px}
+  .screen[data-screen="title"] .mode-card{padding:7px 11px}
+  .screen[data-screen="title"] .t-best{margin-top:4px}
 }

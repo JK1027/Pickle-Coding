@@ -66,6 +66,16 @@
 
   /* ------------------------------------------------------------------ save */
   function lvKey() { return level === 2 ? '2' : '1'; }
+  /* [R8] 저장값은 자기 키(hasOwnProperty)만 읽는다 — 프로토타입 이름이 섞여도 코드·진행으로 새지 않게 */
+  function own(o, k) { return !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k); }
+  function stagesCountFor(k) { return D.stagesFor(k === '2' ? 2 : 1).length; }
+  /* [R8] 손상 저장값 상한 정제 — stageLv["1"]=999 같은 값이 진행 5/5 로 잘려 보여도
+     저장·허브 요약에는 999 가 그대로 남았다. 0..그 단계의 스테이지 수로 잘라 저장한다 */
+  function cleanStage(v, k) {
+    var n = parseInt(v, 10);
+    if (!isFinite(n) || n < 0) n = 0;
+    return Math.min(stagesCountFor(k), n);
+  }
   function cleanBest(b) {
     /* [R4] 손상 저장값의 문자열 점수('9999')·배열은 기록으로 받지 않는다 — 숫자만 통과 */
     if (!b || typeof b !== 'object' || Array.isArray(b)) return blankBest();
@@ -93,7 +103,7 @@
   function curBest() { return save.bestLv[lvKey()] || {}; }
   /* 허브가 읽는 평면 stage·cleared·best 를 두 단계 중 더 나은 값으로 맞춘다 */
   function syncFlat() {
-    save.stage = Math.max(save.stageLv['1'] || 0, save.stageLv['2'] || 0);
+    save.stage = Math.max(cleanStage(save.stageLv['1'], '1'), cleanStage(save.stageLv['2'], '2'));
     save.cleared = !!(save.clearedLv['1'] || save.clearedLv['2']);
     var a = save.bestLv['1'] || {}, b = save.bestLv['2'] || {};
     save.best = ((b.score || 0) > (a.score || 0)) ? b : a;
@@ -102,6 +112,7 @@
     var raw = window.ArcadeSave.read(KEY, null);
     /* 기본값으로 시작한다 — '기록 지우기' 뒤에는 저장값이 없어도 메모리의 옛 기록까지 비운다 */
     save = defaultSave();
+    var dirty = false;   /* [R8] 정제한 값이 원본과 다르면 바로 다시 써 둔다 */
     if (raw && typeof raw === 'object') {
       save.timeattack = cleanBest(raw.timeattack);
       save.endless = cleanBest(raw.endless);
@@ -112,18 +123,29 @@
       save.updatedAt = (typeof raw.updatedAt === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(raw.updatedAt)) ? raw.updatedAt.slice(0, 40) : '';
       var oldBest = cleanBest(raw.best);
       if (raw.stageLv && typeof raw.stageLv === 'object' && !Array.isArray(raw.stageLv)) {
-        /* v3 — 단계별 저장을 그대로 읽는다 */
+        /* v3 — 단계별 저장을 그대로 읽는다 (자기 키만, 진행은 0..스테이지 수로 자른다) */
         ['1', '2'].forEach(function (k) {
-          save.stageLv[k] = Math.max(0, parseInt(raw.stageLv[k], 10) || 0);
-          save.clearedLv[k] = !!(raw.clearedLv && raw.clearedLv[k] === true);   /* [R4] 'yes' 같은 참 같은 값은 완주로 치지 않는다 */
-          save.bestLv[k] = cleanBest(raw.bestLv && raw.bestLv[k]);
+          var has = own(raw.stageLv, k);
+          var sv = has ? cleanStage(raw.stageLv[k], k) : 0;
+          if (has && raw.stageLv[k] !== sv) dirty = true;
+          save.stageLv[k] = sv;
+          var hasC = own(raw.clearedLv, k);
+          save.clearedLv[k] = !!(hasC && raw.clearedLv[k] === true);   /* [R4] 'yes' 같은 참 같은 값은 완주로 치지 않는다 */
+          if (hasC && raw.clearedLv[k] !== save.clearedLv[k]) dirty = true;
+          var bRaw = own(raw.bestLv, k) ? raw.bestLv[k] : null;
+          save.bestLv[k] = cleanBest(bRaw);
+          if (bRaw && typeof bRaw === 'object' && !Array.isArray(bRaw)
+            && (bRaw.score !== save.bestLv[k].score || bRaw.grade !== save.bestLv[k].grade || bRaw.accuracy !== save.bestLv[k].accuracy)) dirty = true;
         });
       } else if (raw.prog && typeof raw.prog === 'object' && !Array.isArray(raw.prog)) {
         /* v2(prog) → 진행은 단계별로 옮기고, 공용 best 는 지금 단계 것으로 */
         ['1', '2'].forEach(function (k) {
+          if (!own(raw.prog, k)) return;
           var p = raw.prog[k];
-          if (p && typeof p === 'object') {
-            save.stageLv[k] = Math.max(0, parseInt(p.stage, 10) || 0);
+          if (p && typeof p === 'object' && !Array.isArray(p)) {
+            var sv2 = cleanStage(p.stage, k);
+            if (p.stage !== sv2) dirty = true;
+            save.stageLv[k] = sv2;
             save.clearedLv[k] = p.cleared === true;
           }
         });
@@ -132,16 +154,22 @@
       } else {
         /* v1(평면) → 지금 단계의 진행·기록으로 옮겨 받는다 */
         var k1 = save.level === 2 ? '2' : '1';
-        save.stageLv[k1] = Math.max(0, parseInt(raw.stage, 10) || 0);
+        var sv1 = cleanStage(raw.stage, k1);
+        if (raw.stage !== sv1) dirty = true;
+        save.stageLv[k1] = sv1;
         save.clearedLv[k1] = raw.cleared === true;
         if (oldBest.score) save.bestLv[k1] = oldBest;
       }
+      /* 완주 기록이 있으면 진행도 끝까지 — 손상값 때문에 '진행 2/5 (완주)'처럼 어긋나 보이지 않게 */
+      ['1', '2'].forEach(function (k) {
+        if (save.clearedLv[k] && save.stageLv[k] < stagesCountFor(k)) { save.stageLv[k] = stagesCountFor(k); dirty = true; }
+      });
     }
     level = levelFromSave(save);
     syncFlat();
     /* 옛 저장을 옮긴 김에, 허브가 읽는 최상위 요약(stage·cleared·best)이 빠졌거나 낡은 저장도
        바로 다시 써 둔다 — 허브가 '시작 전'으로 보이지 않게 */
-    if (raw && typeof raw === 'object' && (raw.version !== SAVE_VERSION
+    if (raw && typeof raw === 'object' && (dirty || raw.version !== SAVE_VERSION
       || raw.stage !== save.stage || raw.cleared !== save.cleared
       || !raw.best || raw.best.score !== save.best.score
       || raw.best.grade !== save.best.grade || raw.best.accuracy !== save.best.accuracy)) writeSave();
@@ -423,12 +451,15 @@
     if (headEl) headEl.style.width = chromeW === '' ? '' : chromeW + 'px';
     if (ctlEl) ctlEl.style.width = chromeW === '' ? '' : chromeW + 'px';
 
+    var oldB = B, oldW = view.w, oldH = view.h, oldTall = view.tall;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     el.cv.width = Math.round(w * dpr);
     el.cv.height = Math.round(h * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     view.w = w; view.h = h; view.dpr = dpr; view.tall = h > w * 1.08; view.full = fullBleed;
     B = boardRect(w, h);
+    /* [R8] 보드 크기가 바뀌면(회전·창 크기 변경) 낙하 중인 자료 위치를 새 보드로 옮긴다 */
+    if (S && oldB && (oldW !== w || oldH !== h)) remapFileChip(oldB, oldTall);
     if (A.buildStatic) A.buildStatic(w, h, view.tall, B, dpr);   /* 배경+보드 정적 레이어 */
     if (tctx) sizeTitle();
     if (S) S.redraw = true;   /* 멈춘 중에 창 크기가 바뀌어도 화면이 비지 않게 */
@@ -764,11 +795,42 @@
     SFX.play('drop');
   }
 
-  function activeRect() {
+  function activeFor(bx) {
     /* 보스 띠가 있으면 그 아래가 무대 */
-    if (!S.boss) return B;
-    var sh = B.h * 0.125;
-    return { x: B.x, y: B.y + sh, w: B.w, h: B.h - sh };
+    if (!S || !S.boss) return bx;
+    var sh = bx.h * 0.125;
+    return { x: bx.x, y: bx.y + sh, w: bx.w, h: bx.h - sh };
+  }
+  function activeRect() { return activeFor(B); }
+  function fileFloorY(act, tall) {
+    if (S.stem) return act.y + act.h * 0.86;
+    return A.layoutBins(act, S.bins, 'cols', tall).baseY - 4;
+  }
+  /* [R8] 회전·창 크기 변경 때 내려오는 자료를 새 보드에 비율로 옮긴다 —
+     예전에는 옛 좌표가 그대로 남아, 세로(390×844)에서 가로(844×390)로 돌리면
+     아직 바닥에 닿지 않은 자료가 새 바닥보다 아래에 있어 그 자리에서 '놓침'으로 처리됐다 */
+  function remapFileChip(oldB, oldTall) {
+    if (!S || S.phase !== 'run' || !S.task || S.task.kind !== 'file' || !S.chip || !S.bins || !S.bins.length) return;
+    var oa = activeFor(oldB), na = activeFor(B);
+    if (!(oa.w > 0 && oa.h > 0 && na.w > 0 && na.h > 0)) return;
+    var otop = oa.y + oa.h * 0.19, ntop = na.y + na.h * 0.19;
+    var ofloor = fileFloorY(oa, oldTall), nfloor = fileFloorY(na, view.tall);
+    if (ofloor > otop && nfloor > ntop) {
+      var p = clamp((S.chip.y - otop) / (ofloor - otop), 0, 0.97);
+      S.chip.y = ntop + p * (nfloor - ntop);
+    } else {
+      S.chip.y = ntop;
+    }
+    S.chip.x = na.x + na.w / 2;
+    S.chip.size = Math.max(30, Math.min(na.w * 0.12, na.h * 0.1, 62));
+    var sx = na.w / oa.w, sy = na.h / oa.h;
+    (S.flies || []).forEach(function (f) {
+      f.x = na.x + (f.x - oa.x) * sx; f.tx = na.x + (f.tx - oa.x) * sx;
+      f.y = na.y + (f.y - oa.y) * sy; f.ty = na.y + (f.ty - oa.y) * sy;
+    });
+    S.texts = (S.texts || []).map(function (t) {
+      return { x: na.x + (t.x - oa.x) * sx, y: na.y + (t.y - oa.y) * sy, s: t.s, color: t.color, size: t.size, t: t.t };
+    });
   }
 
   function binLayout() {
@@ -1871,7 +1933,7 @@
     var stp = progStage(), clr = progCleared();
     var parts = [];
     if (best) parts.push('최고 <b>' + esc(best.score) + '점</b> · ' + esc(best.grade || '-') + '등급');
-    if (stp > 0) parts.push('진행 <b>' + stp + '/' + stageCount() + '</b>' + (clr ? ' (완주)' : ''));
+    if (stp > 0) parts.push('진행 <b>' + stp + '/' + stageCount() + '</b>' + ((clr && stp >= stageCount()) ? ' (완주)' : ''));
     if (ta) parts.push('타임어택 <b>' + esc(ta.score) + '점</b>');
     if (en) parts.push('무한 <b>' + esc(en.score) + '점</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 보고서를 적발해 보세요.';

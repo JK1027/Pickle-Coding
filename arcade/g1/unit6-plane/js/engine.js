@@ -233,6 +233,12 @@
     return Math.max(0, Date.now() - run.startAt - (run.pauseMs || 0) -
       (run.pauseStart ? Math.max(0, Date.now() - run.pauseStart) : 0));
   }
+  /* 판 전체 최고 콤보 — 스테이지마다 S.maxCombo가 0에서 다시 시작하므로, 클리어 화면·
+     사이드 '이번 판 기록'도 리포트 인증 카드(run.maxCombo)와 같은 판 기준 최고를 보여 준다.
+     (R8 실플레이: ①~④ 3연속 뒤 ⑤에서 매 미션 한 번씩 틀리면 클리어 1 vs 리포트 3) */
+  function runMaxCombo() {
+    return Math.max(S ? (S.maxCombo || 0) : 0, (run && run.maxCombo) || 0);
+  }
   function pauseMeta() {
     if (!el.pause_meta) return;
     if (!S) { el.pause_meta.textContent = ''; return; }
@@ -373,9 +379,29 @@
     view.u = Math.min(view.rx, view.ry);
     view.sq = 0.58;
 
-    if (S && (oldRx !== view.rx || oldRy !== view.ry)) scaleWorld(oldCx, oldCy, oldRx, oldRy);
+    /* R8: 리사이즈 전에 어느 터의 활성 반경(0.30u) 밖이었는지 기억해 둔다 —
+       화면 비율이 바뀌며 플레이어가 터 안으로 밀려들어 가만히 있어도 미션이 열리던 것 방지 */
+    var nearBefore = null;
+    var viewChanged = S && (oldRx !== view.rx || oldRy !== view.ry);
+    if (viewChanged) nearBefore = S.plots.map(function (p) { return Math.hypot(p.x - S.player.x, p.y - S.player.y) < oldU * 0.30; });
+    if (viewChanged) scaleWorld(oldCx, oldCy, oldRx, oldRy);
     if (S) placePlots();
+    if (viewChanged) rearmAfterResize(nearBefore);
     if (tctx && el.cv_title) sizeTitle();
+  }
+
+  /* 회전·창 크기 변경으로 rx/ry 비율이 달라지면 방을 짓고 한 걸음 물러난 자리(0.36u)가
+     새 비율에서는 활성 반경(0.30u) 안으로 들어온다(R8: 390×844에서 방을 짓고 320×568로
+     줄이면 r0 거리 0.36u→0.27u). 그대로 두면 서 있기만 해도 업그레이드 미션이 저절로
+     열렸다. 리사이즈 전에 반경 밖이던 터는 다시 비활성(armed=false)으로 돌려, 한 발
+     물러났다 돌아와야 열리게 한다. 리사이즈 전에 이미 안에 있던 터(게이지 채우는 중·
+     미션 중)는 그대로 둔다. */
+  function rearmAfterResize(nearBefore) {
+    if (!S || !nearBefore) return;
+    S.plots.forEach(function (p, i) {
+      if (nearBefore[i]) return;
+      if (Math.hypot(p.x - S.player.x, p.y - S.player.y) < view.u * 0.30) p.armed = false;
+    });
   }
 
   function scaleWorld(ocx, ocy, orx, ory) {
@@ -2288,11 +2314,14 @@
       '<div class="pk-stat"><span>지은 방</span><b>' + builtRooms() + '<small>채</small></b></div>' +
       '<div class="pk-stat"><span>감시탑</span><b>' + builtTowers() + '<small>기</small></b></div>' +
       '<div class="pk-stat"><span>한 내각</span><b>' + Math.round((sides - 2) * 180 / sides) + '<small>°</small></b></div>';
-    var acc = S.stageStats.attempts ? Math.round(S.stageStats.correct / S.stageStats.attempts * 100) : 0;
+    /* '이번 판 기록'은 판(run) 전체 기준 — 리포트의 정답률·최고 콤보와 같은 값이어야 한다.
+       R8: 전에는 이 스테이지 통계(S.stageStats·S.maxCombo)를 읽어, 다음 스테이지에
+       들어가면 ①에서 세운 정답률·최고 콤보가 사이드 카드에서 0으로 사라졌다 */
+    var rAcc = (run && run.attempts) ? Math.round(run.correct / run.attempts * 100) : 0;
     el.side_run.innerHTML =
-      '<div class="pk-kv"><span>정답률</span><b>' + acc + '<small>%</small></b></div>' +
+      '<div class="pk-kv"><span>정답률</span><b>' + rAcc + '<small>%</small></b></div>' +
       '<div class="pk-kv"><span>연속 정답</span><b>' + S.combo + '</b></div>' +
-      '<div class="pk-kv"><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
+      '<div class="pk-kv"><span>최고 콤보</span><b>' + runMaxCombo() + '</b></div>' +
       '<div class="pk-kv"><span>점수</span><b>' + S.score + '</b></div>';
     // 시설 도감
     el.side_facil.innerHTML = S.plots.map(function (p) {
@@ -2417,7 +2446,7 @@
     el.clear_rows.innerHTML =
       '<div><span>점수</span><b>' + S.score + '</b></div>' +
       '<div><span>정답률</span><b>' + Math.round(acc * 100) + '<em>%</em></b></div>' +
-      '<div><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
+      '<div><span>최고 콤보</span><b>' + runMaxCombo() + '</b></div>' +
       '<div><span>쉘터</span><b>정' + korNum(S.platform.sides) + '각형</b></div>';
     el.btn_clear_next.textContent = last ? '수업 리포트 →' : '다음 스테이지 →';
     el.btn_clear_next.dataset.last = last ? '1' : '0';
@@ -2572,7 +2601,7 @@
         '<div class="cert-rows">' +
           '<div><span>정답률</span><b>' + Math.round(acc * 100) + '%</b></div>' +
           '<div><span>첫 시도 정답</span><b>' + run.firstTry + '/' + run.total + '</b></div>' +
-          '<div><span>최고 콤보</span><b>' + ((run && run.maxCombo) || (S ? S.maxCombo : 0)) + '</b></div>' +
+          '<div><span>최고 콤보</span><b>' + runMaxCombo() + '</b></div>' +
         '</div>' +
         '<div class="cert-foot">' + new Date().toLocaleDateString('ko-KR') + ' · 이 기기에만 저장됨</div>' +
         '<div class="cert-best">' + (bestShown > 0 ? '개인 최고 ' + bestShown + '점' : '아직 기록 없음') + '</div>' +
@@ -3040,6 +3069,15 @@
       newRun(m, 0);
     });
     el.btn_report_stage.addEventListener('click', function () {
+      /* R8: 중간 리포트의 '이어서 짓기'는 같은 판(run)을 그대로 이어 간다.
+         전에는 새 run을 열어, 이어하기 뒤 리포트의 점수·첫 시도 정답·걸린 시간이
+         앞 구간을 버리고 이어서 한 구간만으로 다시 세어졌다(① 완주 뒤 ②~⑤를 이으면
+         걸린 시간 8초+39초가 39초로, 16/16이 14/14로 표시). */
+      if (mode === 'campaign' && run && run.mode === 'campaign' && !run.cleared && S) {
+        pendingNext = true;
+        openIntro(Math.min(progStage(), stageCount() - 1), carryScore || S.score || 0);
+        return;
+      }
       pendingNext = false;
       if (mode === 'campaign') openIntro((run && run.cleared) ? 0 : Math.min(progStage(), stageCount() - 1), 0);
       else exitToTitle();   /* 모드 선택 — 끝난 판의 S를 남기지 않고 타이틀로 */

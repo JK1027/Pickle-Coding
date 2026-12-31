@@ -906,3 +906,30 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .screen[data-screen="play"] .chip-pill{padding:0 4px;font-size:11px}
   .screen[data-screen="play"] .chip-pill b,.screen[data-screen="play"] .chip-pill i{font-size:11px}
 }
+
+/* [R8] 320×568(폭 ≤340 세로) — 360×640 압축(max-height:680)을 적용해도 타이틀이 622px
+   (완주 기록이 있으면 640px)라 568px 화면에서 '이 기기 기록 지우기'가 화면 밖이었다.
+   폭 340 이하 세로에서만 그림·여백·글자를 한 겹 더 조여 모든 기록 상태를 568px 안에 넣는다. */
+@media (max-width:340px){
+  .screen[data-screen="title"] .t-top{padding:2px 0 0}
+  .screen[data-screen="title"] .t-top .icon-btn{width:34px;height:34px;min-width:34px;min-height:34px}
+  .screen[data-screen="title"] a.back{min-height:34px;padding:4px 10px;font-size:11.5px}
+  .screen[data-screen="title"] .t-art{max-height:78px;min-height:0;margin-bottom:2px}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 2px;font-size:10.5px}
+  .screen[data-screen="title"] .t-copy h1{font-size:22px}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:4px;font-size:11.5px;line-height:1.4}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:4px;gap:3px}
+  .screen[data-screen="title"] .t-copy .facts span{font-size:10.5px;padding:1px 6px}
+  .screen[data-screen="title"] .diff-pick{margin-top:4px;gap:5px}
+  .screen[data-screen="title"] .dp-chip{min-height:0;padding:4px 9px}
+  .screen[data-screen="title"] .dp-chip b{font-size:12px}
+  .screen[data-screen="title"] .dp-chip em{font-size:11px}
+  .screen[data-screen="title"] .t-cta{margin-top:5px;gap:6px}
+  .screen[data-screen="title"] .t-cta .btn.xl{padding:7px 12px;font-size:13px;border-radius:11px}
+  .screen[data-screen="title"] .t-modes{margin-top:4px;gap:5px}
+  .screen[data-screen="title"] .mode-card{padding:4px 7px;border-radius:11px}
+  .screen[data-screen="title"] .mode-card b{font-size:11.5px}
+  .screen[data-screen="title"] .mode-card span{font-size:8px;line-height:1.3}
+  .screen[data-screen="title"] .t-best{margin-top:4px;font-size:10.5px;line-height:1.35}
+  .screen[data-screen="title"] .t-reset{min-height:0;margin-top:0;padding:2px 0;font-size:11px}
+}

@@ -60,7 +60,9 @@
     var o = {}, ks = Object.keys(v);
     for (var i = 0; i < ks.length && i < 512; i++) {
       var k = ks[i], n = Math.round(Number(v[k]));
-      if (D.codes[k] && isFinite(n) && n > 0) o[k] = Math.min(9999, n);
+      /* hasOwnProperty로 코드표에 실제 있는 키만 받는다 — 'constructor'·'toString' 같은
+         프로토타입 이름이 저장값에 끼어도 코드로 통과하던 구멍(R8) */
+      if (Object.prototype.hasOwnProperty.call(D.codes, k) && isFinite(n) && n > 0) o[k] = Math.min(9999, n);
     }
     return o;
   }
@@ -912,6 +914,8 @@
         toast('작도대 붕괴! 이 스테이지를 처음부터 다시 시작해요 (−300점)');
         run.carry = Math.max(0, S.score - 300);
         dropStageStats();
+        /* 버린 시도의 최고 콤보는 리포트 집계에서 빼 준다('이 스테이지 처음부터'와 같은 규칙) */
+        if (run.stageBase) run.maxCombo = run.stageBase.maxCombo || 0;
         var idx = S.stageIdx;
         S.phase = 'clear';
         setTimeout(function () { if (screen === 'play' && S && S.phase === 'clear') startStage(idx); }, 650);
@@ -1181,10 +1185,13 @@
       '<div class="pk-stat"><span>작도 진행</span><b>' + Math.round(pct * 100) + '<small>%</small></b></div>' +
       '<div class="pk-stat"><span>연속 정답</span><b>' + S.combo + '<small>연속</small></b></div>' +
       (S.boss ? '<div class="pk-stat"><span>결계</span><b>' + S.boss.cores + '<small>/' + S.boss.maxCores + '</small></b></div>' : '');
-    var acc = S.stageStats.attempts ? Math.round(S.stageStats.correct / S.stageStats.attempts * 100) : 0;
+    /* '이번 판 기록' — 정답률도 리포트·인증 카드와 같은 판 전체(run) 기준으로 센다.
+       예전에는 스테이지 통계(S.stageStats)만 보여 스테이지가 바뀔 때마다 0%에서 다시 쌓였다(R8) */
+    var acc = (run && run.attempts) ? Math.round(run.correct / run.attempts * 100) : 0;
+    var sideMaxCombo = Math.max((run && run.maxCombo) || 0, S.maxCombo || 0);
     el.side_run.innerHTML =
       '<div class="pk-kv"><span>정답률</span><b>' + acc + '<small>%</small></b></div>' +
-      '<div class="pk-kv"><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
+      '<div class="pk-kv"><span>최고 콤보</span><b>' + sideMaxCombo + '</b></div>' +
       '<div class="pk-kv"><span>점수</span><b>' + S.score + '</b></div>' +
       '<div class="pk-kv"><span>' + (mode === 'timeattack' ? '남은 시간' : '남은 수정') + '</span><b>' + (mode === 'timeattack' ? Math.ceil(S.timeLeft) + '초' : S.energy + '/' + S.maxEnergy) + '</b></div>';
 
@@ -1774,10 +1781,14 @@
     el.clear_conc.innerHTML = last
       ? '다섯 스테이지를 모두 통과했어요. <b>점·선·면과 각</b>에서 <b>삼각형의 작도와 합동 조건</b>까지 손으로 확인했습니다.'
       : '결정 <b>' + S.kills + '개</b>를 파열하고 다음 구역이 열렸어요.<br><span style="font-size:12.5px;color:#7d8da6">방금 확인한 개념 — ' + esc(curStage().concept) + '</span>';
+    /* 최고 콤보는 판 전체 기준(run.maxCombo) — 스테이지마다 S.maxCombo가 0에서 다시 시작해
+       클리어 화면·사이드 패널은 이번 스테이지 값(예: 7), 바로 뒤 리포트는 판 전체 값(9)로
+       어긋났다(R8). 리포트 extra와 같은 값으로 맞춘다 */
+    var runMaxCombo = Math.max((run && run.maxCombo) || 0, S.maxCombo || 0);
     el.clear_rows.innerHTML =
       '<div><span>점수</span><b>' + S.score + '</b></div>' +
       '<div><span>정답률</span><b>' + Math.round(acc * 100) + '<em>%</em></b></div>' +
-      '<div><span>최고 콤보</span><b>' + S.maxCombo + '</b></div>' +
+      '<div><span>최고 콤보</span><b>' + runMaxCombo + '</b></div>' +
       '<div><span>파열</span><b>' + S.kills + '<em>개</em></b></div>';
     el.btn_clear_next.textContent = last ? '수업 리포트 →' : '다음 스테이지 →';
     el.btn_clear_next.dataset.last = last ? '1' : '0';
@@ -1882,6 +1893,10 @@
       teacher = '이번 판에는 결정을 파열하지 못했어요. 발광기를 <b>끌어</b> 방향을 먼저 맞춰 보게 하세요.';
     } else if (misses.length) {
       teacher = '오늘은 <b>' + esc(misses[0].label) + '</b> 하나만 다시 짚어 주세요. ' + esc(misses[0].note || '');
+    } else if (run.firstTry < run.total) {
+      /* 오개념 없이 시간 초과만으로 놓친 문항이 있을 때 — 정답률이 100%가 아닌데
+         '모든 결정을 한 번에 맞혔어요'가 뜨던 문구 불일치(R8) */
+      teacher = '시간 초과로 놓친 결정이 <b>' + (run.total - run.firstTry) + '개</b> 있어요. 관계의 자리를 먼저 정하고 조준하면 더 빨라집니다.';
     } else {
       teacher = '모든 결정을 한 번에 맞혔어요. <b>맞꼭지각·동위각</b>을 학생이 직접 그려 설명하게 해 보세요.';
     }

@@ -70,7 +70,10 @@
         if (prev) {
           ctx.beginPath();
           ctx.fillStyle = color || INK;
-          ctx.arc(prev.x + prev.w / 2, y - size * 0.72, Math.max(1.7, size * 0.075), 0, Math.PI * 2);
+          /* 앞선 0.72는 숫자 윗선(캡 높이)과 같은 높이라 점이 글자에 묻혀 '0.8̇'이 '0.8'로
+             보였다 — 선택지 2.4(0.8×3)와 8/3(0.8̇×3)이 둘 다 보기에 있어 정답이 가려지는
+             결함. 캡 높이 위로 띄워 점이 확실히 보이게 한다 */
+          ctx.arc(prev.x + prev.w / 2, y - size * 0.98, Math.max(1.8, size * 0.08), 0, Math.PI * 2);
           ctx.fill();
         }
         continue;
@@ -827,38 +830,83 @@
       L.hintY = L.submit.y + L.submit.h + 22;
     } else {
       /* ── 가로: 왼쪽 소수·분수 조립 · 오른쪽 분모 카드·키패드 ──
-         낮은 가로(캔버스 높이 250~300)에서 소수 패널·분수 슬롯·분모 카드·키패드가 서로
-         겹치던 것을 높이에 맞춰 줄인다(inner.h ≥ 260인 1024×600·1280×720은 종전 그대로) */
-      var smallW = inner.h < 260;
-      var pctH = clamp(inner.h * (smallW ? 0.13 : 0.16), smallW ? 30 : 52, 74);
-      L.pct = { x: inner.x + inner.w * 0.07, y: inner.y + inner.h * (smallW ? 0.04 : 0.08), w: inner.w * 0.36, h: pctH };
-      var slotW2 = clamp(Math.min(inner.w * 0.085, inner.h * 0.22), smallW ? 38 : 56, 82);
-      var cx2 = inner.x + inner.w * 0.22;
-      var cy2 = inner.y + inner.h * (smallW ? 0.52 : 0.50);
-      var slotGap = smallW ? 8 : 12;
-      L.num = { x: cx2 - slotW2 / 2, y: cy2 - slotW2 - slotGap, w: slotW2, h: slotW2 };
-      L.den = { x: cx2 - slotW2 / 2, y: cy2 + slotGap, w: slotW2, h: slotW2 };
-      L.barY = cy2;
-      L.numLabel = { x: cx2, y: L.num.y - 10 };
-      /* 분모 카드 — 분수 오른쪽에 세로로 */
-      var cw2 = clamp(inner.w * 0.085, 54, 76), ch2 = cw2 * 0.5, gap2 = smallW ? 5 : 12;
-      var cxCard = inner.x + inner.w * 0.37;
-      var cyCard = cy2 - (ch2 * 3 + gap2 * 2) / 2;
-      L.cards = [0, 1, 2].map(function (i) { return { x: cxCard, y: cyCard + i * (ch2 + gap2), w: cw2, h: ch2 }; });
-      /* 키패드 */
-      var kCols2 = 6, kgap2 = smallW ? 5 : 8;
-      var keyAreaW = inner.w * (smallW ? 0.42 : 0.4);
-      var keyW2 = Math.min((keyAreaW - kgap2 * (kCols2 - 1)) / kCols2, 66);
-      var keyH2 = Math.min(keyW2 * 0.86, 48);
-      var kx2 = inner.x + inner.w * 0.55;
-      var ky2 = inner.y + inner.h * 0.30;
-      for (var k = 0; k < 10; k++) {
-        L.keys.push({ id: String(k), x: kx2 + (k % kCols2) * (keyW2 + kgap2), y: ky2 + Math.floor(k / kCols2) * (keyH2 + kgap2), w: keyW2, h: keyH2 });
+         낮은 가로(568×320~915×412: inner.h < 260)에서는 소수 패널 아래로 분수 슬롯·분모
+         카드·키패드를 높이에 맞춰 놓는다. 예전에는 슬롯 윗면이 소수 패널을 덮고
+         (568×320에서 7px), '분자'·'분모 카드' 라벨이 패널·'= ?' 글자와 겹쳤으며 분모
+         카드와 키패드가 6px 겹쳤다. 키패드는 4열×3행으로 넓혀 14×12px였던 키를
+         33×28px 이상으로 키운다. inner.h ≥ 260(1024×600·1280×720)은 종전 배치에
+         키패드만 4열×3행으로 넓힌다(1024×600 키 23×20 → 40×35). */
+      var shortW = inner.h < 260;
+      if (shortW) {
+        var gapY = inner.h < 160 ? 6 : 8;
+        var pctH = clamp(inner.h * 0.15, 24, 44);
+        L.pct = { x: inner.x + inner.w * 0.03, y: inner.y + inner.h * 0.015, w: inner.w * 0.34, h: pctH };
+        var pctBot = L.pct.y + L.pct.h;
+        var numTop = pctBot + 16;                 /* 슬롯 위 '분자' 라벨 자리 */
+        var slotMax = clamp(inner.h * 0.26, 34, 56);
+        var slotRoom = inner.h - (numTop - inner.y) - 16;   /* 아래 '분모' 라벨 자리 */
+        var slotW2 = Math.max(26, Math.min(slotMax, Math.floor((slotRoom - gapY * 2) / 2)));
+        var cx2 = inner.x + inner.w * 0.14;
+        var cy2 = numTop + slotW2 + gapY;
+        L.num = { x: cx2 - slotW2 / 2, y: cy2 - slotW2 - gapY, w: slotW2, h: slotW2 };
+        L.den = { x: cx2 - slotW2 / 2, y: cy2 + gapY, w: slotW2, h: slotW2 };
+        L.barY = cy2;
+        L.numLabel = { x: cx2, y: L.num.y - 10 };
+        /* 분모 카드 — 분수 오른쪽. 카드 더미 위 '분모 카드' 라벨이 소수 패널을 넘지 않게 */
+        var cw2 = clamp(inner.w * 0.17, 44, 64), ch2 = cw2 * 0.5, gap2 = inner.h < 160 ? 4 : 6;
+        var cxCard = cx2 + slotW2 / 2 + 8;
+        var cardH2 = ch2 * 3 + gap2 * 2;
+        var cyCard = Math.max(cy2, pctBot + 16 + cardH2 / 2);
+        var cardTop2 = cyCard - cardH2 / 2;
+        L.cards = [0, 1, 2].map(function (i) { return { x: cxCard, y: cardTop2 + i * (ch2 + gap2), w: cw2, h: ch2 }; });
+        /* 키패드 4열×3행 — 0~9 행 우선, 마지막 줄에 지우기 */
+        var kCols2 = 4, kgap2 = 5;
+        var kx2 = Math.max(cxCard + cw2 + 10, inner.x + inner.w * 0.44);
+        var keyAreaW = inner.x + inner.w - kx2;
+        var keyW2 = Math.min((keyAreaW - kgap2 * (kCols2 - 1)) / kCols2, 66);
+        var subH2 = clamp(inner.h * 0.16, 28, 44);
+        var keyRoom = inner.h - 4 - 6 - subH2 - kgap2 * 2;
+        var keyH2 = Math.max(18, Math.min(keyW2 * 0.86, keyRoom / 3));
+        var ky2 = inner.y + 2;
+        for (var k = 0; k < 10; k++) {
+          L.keys.push({ id: String(k), x: kx2 + (k % kCols2) * (keyW2 + kgap2), y: ky2 + Math.floor(k / kCols2) * (keyH2 + kgap2), w: keyW2, h: keyH2 });
+        }
+        L.keys.push({ id: 'del', x: kx2 + 2 * (keyW2 + kgap2), y: ky2 + 2 * (keyH2 + kgap2), w: keyW2, h: keyH2 });
+        var kyEnd2 = ky2 + 3 * keyH2 + 2 * kgap2;
+        L.submit = { x: kx2, y: kyEnd2 + 6, w: Math.min(keyAreaW, 380), h: subH2 };
+        L.hintY = inner.y + inner.h + 20;
+        L.labelGap = 7;
+      } else {
+        var pctH2 = clamp(inner.h * 0.16, 52, 74);
+        L.pct = { x: inner.x + inner.w * 0.07, y: inner.y + inner.h * 0.08, w: inner.w * 0.36, h: pctH2 };
+        var slotW3 = clamp(Math.min(inner.w * 0.085, inner.h * 0.22), 56, 82);
+        var cx3 = inner.x + inner.w * 0.22;
+        var cy3 = inner.y + inner.h * 0.50;
+        L.num = { x: cx3 - slotW3 / 2, y: cy3 - slotW3 - 12, w: slotW3, h: slotW3 };
+        L.den = { x: cx3 - slotW3 / 2, y: cy3 + 12, w: slotW3, h: slotW3 };
+        L.barY = cy3;
+        L.numLabel = { x: cx3, y: L.num.y - 10 };
+        /* 분모 카드 — 분수 오른쪽에 세로로 */
+        var cw3 = clamp(inner.w * 0.085, 54, 76), ch3 = cw3 * 0.5, gap3 = 12;
+        var cxCard3 = inner.x + inner.w * 0.37;
+        var cyCard3 = cy3 - (ch3 * 3 + gap3 * 2) / 2;
+        L.cards = [0, 1, 2].map(function (i) { return { x: cxCard3, y: cyCard3 + i * (ch3 + gap3), w: cw3, h: ch3 }; });
+        /* 키패드 — 6열×2행(23×20px)에서 4열×3행으로 넓혀 손가락으로도 누르기 쉽게 */
+        var kCols3 = 4, kgap3 = 8;
+        var kx3 = inner.x + inner.w * 0.55;
+        var keyAreaW3 = inner.w * 0.42;
+        var keyW3 = Math.min((keyAreaW3 - kgap3 * (kCols3 - 1)) / kCols3, 66);
+        var keyH3 = Math.min(keyW3 * 0.86, 48);
+        var ky3 = inner.y + inner.h * 0.30;
+        for (var k3 = 0; k3 < 10; k3++) {
+          L.keys.push({ id: String(k3), x: kx3 + (k3 % kCols3) * (keyW3 + kgap3), y: ky3 + Math.floor(k3 / kCols3) * (keyH3 + kgap3), w: keyW3, h: keyH3 });
+        }
+        L.keys.push({ id: 'del', x: kx3 + 2 * (keyW3 + kgap3), y: ky3 + 2 * (keyH3 + kgap3), w: keyW3, h: keyH3 });
+        var kyEnd3 = ky3 + 3 * keyH3 + 2 * kgap3;
+        L.submit = { x: kx3, y: kyEnd3 + 16, w: Math.min(keyAreaW3, 380), h: Math.max(44, Math.min(54, inner.h * 0.09)) };
+        L.hintY = Math.max(kyEnd3 + 16 + 70, inner.y + inner.h * 0.82);
+        L.labelGap = 9;
       }
-      L.keys.push({ id: 'del', x: kx2 + 5 * (keyW2 + kgap2), y: ky2 + (keyH2 + kgap2), w: keyW2, h: keyH2 });
-      var kyEnd2 = ky2 + 2 * (keyH2 + kgap2);
-      L.submit = { x: kx2, y: kyEnd2 + 16, w: Math.min(keyAreaW, 380), h: Math.max(44, Math.min(54, inner.h * 0.09)) };
-      L.hintY = Math.max(kyEnd2 + 16 + 70, inner.y + inner.h * 0.82);
     }
     return L;
   }
@@ -930,7 +978,7 @@
     /* 분모 카드 9 · 90 · 99 */
     if (L.cards && L.cards.length) {
       var c0 = L.cards[0];
-      mtx(ctx, '분모 카드', c0.x + c0.w / 2, c0.y - 9, Math.max(8, c0.h * 0.22), '#b6c4d4', 700, 'center');
+      mtx(ctx, '분모 카드', c0.x + c0.w / 2, c0.y - (L.labelGap || 9), Math.max(8, c0.h * 0.22), '#b6c4d4', 700, 'center');
     }
     for (var i = 0; i < 3; i++) {
       var r = L.cards[i];

@@ -1136,6 +1136,9 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 
 /* 소형 세로(320×568 등 ≤600 높이) 인트로 — 한 화면에 들어오게 압축 */
 @media (max-width:560px) and (max-height:600px) and (orientation:portrait){
+  /* 가득 찬 기록(완주+타임어택·챌린지+다음 목표) 타이틀에서 화면 아래 여백 16px 때문에
+     문서가 579px로 11px 스크롤되던 것 — 타이틀 아래 여백만 4px로 줄여 568에 맞춘다 */
+  .screen[data-screen="title"]{padding-bottom:4px}
   .screen[data-screen="intro"]{margin:2px 0 4px;padding-bottom:8px}
   .screen[data-screen="intro"] .intro-wrap{padding:11px 13px 10px;border-radius:18px}
   .screen[data-screen="intro"] .intro-art{width:44px;right:8px;top:6px}

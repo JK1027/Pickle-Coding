@@ -76,9 +76,12 @@
   /* 손상·옛 저장값 정제 — 저장값 안의 문자열이 제목·기록실 innerHTML로 들어가 태그·이벤트로
      해석되거나(저장값 XSS) 'undefined점'·'<img>등급' 같은 글자가 찍히지 않게
      숫자는 숫자로, 등급은 S/A/B/C만, 시각은 ISO만 남기고 나머지는 버린다. */
+  /* 손상 저장값 상한 — 20자리 점수('99999999999999999999')가 제목·기록실에 그대로 찍혀
+     한 줄을 넘치게 하지 않게 숫자 필드를 7자리(형제 단원과 같은 9999999)로 자른다 */
+  var NUM_CAP = 9999999;
   function toNum(v) {
     var n = (typeof v === 'number') ? v : parseInt(v, 10);
-    return (isFinite(n) && n > 0) ? Math.floor(n) : 0;
+    return (isFinite(n) && n > 0) ? Math.min(Math.floor(n), NUM_CAP) : 0;
   }
   function toRate(v) {
     var n = (typeof v === 'number') ? v : Number(v);
@@ -1506,7 +1509,10 @@
     var last = S.stageIdx + 1 >= D.stages.length;
     run.carry = S.score;
     run.carryCombo = S.combo;              /* 스테이지가 바뀌어도 연속 정답 콤보는 판 전체 기준으로 이어 간다 */
-    var acc = accNow();
+    /* 클리어 카드의 정답률도 바로 옆 사이드 패널·이어지는 리포트와 같은 판(run) 전체 기준 —
+       예전에는 이번 스테이지 값(accNow)이라 ②에서 한 번 틀린 뒤 ③을 다 맞히면 클리어 100%
+       vs 사이드·리포트 86%로 어긋났다. 최고 콤보·점수처럼 판 전체 기준으로 맞춘다. */
+    var acc = (run.attempts ? run.correct / run.attempts : accNow());
     el.clear_badge.textContent = last ? '★' : curStage().badge;
     el.clear_title.textContent = last ? '최종 검수 완료 — Ⅰ단원 클리어!' : '스테이지 클리어';
     el.clear_conc.innerHTML = last

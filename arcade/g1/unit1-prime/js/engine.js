@@ -2919,6 +2919,44 @@
     clsSet(document.body, 'fever2', S.fever >= 2);
     if (el.comboChip) el.comboChip.classList.toggle('fever', S.fever >= 1);
   }
+  /* [R8] 콤보 마일스톤('N 콤보!') 자리 — drawOverlay의 콤보 글자 배치와 같은 식으로
+     실제 콤보 글자·게이지 바 아래를 돌려준다. 자리가 없으면 null(생략).
+     예전 고정 앵커(H*0.17+60)는 짧은 가로 캔버스에서 보스 코어·요청 칩 한가운데
+     (740×420·844×390·568×320)에, 세로 보스에서도 흔들리는 칩 위에 떨어졌다 */
+  function comboMilestoneAnchor() {
+    if (!S || !(W > 0) || !(H > 0)) return null;
+    var compact = H < 460;
+    var comboFs = clamp(W * 0.05, 20, 34);
+    if (compact) comboFs = Math.min(comboFs, Math.max(13, H * 0.045));
+    /* 높이<340 보스 구간은 캔버스 콤보 글자를 이미 접는다 — 마일스톤도 같이 접는다 */
+    if (compact && H < 340 && S.phase === 'boss' && S.boss) return null;
+    var comboY = H * 0.17;
+    var chainBot = chainBottomY();
+    if (chainBot) comboY = Math.min(Math.max(comboY, chainBot + comboFs * 0.95), H * 0.46);
+    if (compact && S.phase === 'boss' && S.boss) {
+      var barBot = 12 + feedShift() + 9 + 12 + clamp(W * 0.026, 11, 15) * 0.6 + 2;
+      comboY = Math.max(comboY, barBot + comboFs * 0.72 + 2);
+    }
+    var fs = Math.max(16, W < 420 ? 12 : 13), h = fs + 11;
+    var y = comboY + comboFs * 0.72 + 6 + h / 2;
+    var tw = floatMeasure(S.combo + ' 콤보!', fs);
+    var half = Math.min(W / 2, tw / 2 + 16);
+    var x = Math.max(half, W - 16 - half);
+    var box = { l: x - tw / 2 - 9, r: x + tw / 2 + 9, t: y - h / 2, b: y + h / 2 };
+    /* 보스 요청 칩(흔들림 폭 포함)과 겹치면 생략 — 콤보 수는 콤보 글자가 계속 보여 준다 */
+    if (S.boss && S.boss._chipBox) {
+      var cbox = S.boss._chipBox;
+      var bsway = W * Math.min(0.27, 0.19 + S.boss.idx * 0.035);
+      if (box.r > cbox.l - bsway - 4 && box.l < cbox.r + bsway + 4 &&
+          box.b > cbox.t - 4 && box.t < cbox.b + 4) return null;
+    }
+    /* 다른 플로트 알약과 겹치면 생략(레인 이동을 하지 않는 고정 앵커라서) */
+    for (var i = 0; i < S.floats.length; i++) {
+      var o = S.floats[i];
+      if (Math.abs(o.x - x) < (o.w + tw) / 2 + 18 && Math.abs(o.y - y) < (o.h + h) / 2 + 4) return null;
+    }
+    return { x: x, y: y, ringX: x, ringY: comboY };
+  }
   function addCombo(n) {
     if (!S) return;
     adaptGood();   /* [R3-E] 정답 베기(보스 포함)마다 연속 성공 적응 */
@@ -2940,8 +2978,12 @@
       SFX.play('fever', { n: S.combo, tier: tier, delay: sndDelay || 0 });
     } else if (S.combo > 1 && S.combo % 5 === 0) {
       /* [C] 5콤보마다 마일스톤 — 팝업 슬롯을 쓰지 않고 콤보 숫자 아래에 띄운다 */
-      floatText(W - 74, H * 0.17 + 60 /* [C5] 콤보 글자+게이지 바 아래 */, S.combo + ' 콤보!', '#ffe08a', 16, { lane: false, life: 1.0, vy: -30, drift: -8 });   /* [R1-D] HUD 고정 앵커 — 레인 이동·콤보 알약 침범 금지 */
-      ring(W - 74, H * 0.17, '255,214,110', 10, 40);
+      /* [R8] 고정 앵커 → 실제 콤보 글자 자리 기준(comboMilestoneAnchor), 자리가 없으면 생략 */
+      var msAnchor = comboMilestoneAnchor();
+      if (msAnchor) {
+        floatText(msAnchor.x, msAnchor.y, S.combo + ' 콤보!', '#ffe08a', 16, { lane: false, life: 1.0, vy: -30, drift: -8 });   /* [R1-D] HUD 고정 앵커 — 레인 이동·콤보 알약 침범 금지 */
+        ring(msAnchor.ringX, msAnchor.ringY, '255,214,110', 10, 40);
+      }
       SFX.play('combo', { n: S.combo, delay: (sndDelay || 0) * 0.6 });   /* [D2] 실제 콤보 수 → audio가 5음계 음정으로 변환 */
     }
     syncFever();
@@ -3085,7 +3127,14 @@
     var half = Math.min(W / 2, w / 2 + 16);   /* 알약 패딩 포함 실측 절반 폭 */
     x = clamp(x, half, Math.max(half, W - half));
     var h = fs + 11;
-    y = clamp(y, h / 2 + 4, Math.max(h / 2 + 4, H - h / 2 - 4));
+    /* [R8] 허용 띠(opt.minY/opt.maxY) — 보스 라벨은 요청 칩 아래·코어 위 빈 띠에만
+       머문다. 예전에는 레인 스태킹이 위로만 쌓아 칩 위(보스 바·최상단)까지 올라갔다 */
+    var boundMin = (typeof opt.minY === 'number' && isFinite(opt.minY)) ? opt.minY : h / 2 + 4;
+    boundMin = Math.max(boundMin, h / 2 + 4);
+    var boundMax = (typeof opt.maxY === 'number' && isFinite(opt.maxY)) ? opt.maxY : H - h / 2 - 4;
+    boundMax = Math.min(boundMax, H - h / 2 - 4);
+    if (boundMax < boundMin) boundMax = boundMin;
+    y = clamp(y, boundMin, Math.max(boundMin, boundMax));
     /* [R1-D] 같은 문구가 같은 자리에서 반복되면(톡!·조준 안내) 쌓지 않고 수명만 되살린다 */
     for (var d = 0; d < S.floats.length; d++) {
       var dup = S.floats[d];
@@ -3100,15 +3149,27 @@
        다중 베기에서 이웃 수정 라벨(간격 ~0.19W)끼리 뭉개지던 것을 막는다. */
     if (opt.lane !== false) {
       var step = h + 5, cand = [y, y - step, y - step * 2, y - step * 3, y + step];   /* 아래로는 한 줄만 — 숫자 쪽으로 더 내려가지 않는다 */
+      var placedFree = false;
       for (var ci = 0; ci < cand.length; ci++) {
         var cy = cand[ci];
-        if (cy < h / 2 + 4 || cy > H - h / 2 - 4) continue;
+        if (cy < boundMin - 0.01 || cy > boundMax + 0.01) continue;
         var hit = false;
         for (var j = 0; j < S.floats.length; j++) {
           var o = S.floats[j];
           if (Math.abs(o.x - x) < (o.w + w) / 2 + 18 && Math.abs(o.y - cy) < (o.h + h) / 2 + 4) { hit = true; break; }
         }
-        if (!hit) { y = cy; break; }
+        if (!hit) { y = cy; placedFree = true; break; }
+      }
+      /* [R8] 띠 안에 빈 줄이 없으면(보스 라벨: 칩~코어 사이가 1~3줄뿐) 겹쳐 그리지 않고
+         겹치는 옛 알약을 빠르게 지운다 — 새 결과가 가장 최근 정보이고, 보스 층 파괴
+         순간 이전 라벨과 나란히 겹쳐 읽히지 않던 문제(R7 메모)를 막는다 */
+      if (!placedFree && opt.evict) {
+        for (var ei = 0; ei < S.floats.length; ei++) {
+          var eo = S.floats[ei];
+          if (Math.abs(eo.x - x) < (eo.w + w) / 2 + 18 && Math.abs(eo.y - y) < (eo.h + h) / 2 + 4) {
+            eo.life = Math.min(eo.life, 0.06);   /* 남은 수명 0.06초 — 다음 프레임부터 거의 투명, 곷 사라진다 */
+          }
+        }
       }
     }
     /* [R1-D] 수명은 글자 수 비례 — 짧은 감탄은 짧게, 나눗셈·규칙 문구는 읽을 시간을 준다 */
@@ -3137,10 +3198,16 @@
     var y = b.y - clear - h / 2;
     if (boss) {
       /* 보스 요청 칩(윗면 -1.82r, 높이 tagFs*1.9) 아래 빈 띠에 넣는다. 작은 보스는
-         띠가 좁아 팁을 살짝 덮을 수 있으나 코어 숫자(윗면 -0.45r)와는 멀다. */
+         띠가 좁아 팁을 살짝 덮을 수 있으나 코어 숫자(윗면 -0.45r)와는 멀다.
+         [R8] 띠 경계를 floatText에 넘겨 레인 스태킹이 칩 위로 올라가거나 코어를
+         더 덮지 않게 하고, 빈 줄이 없으면 옛 라벨을 지운다(evict) */
       var chipBot = b.y - b.r * 1.82 + clamp(b.r * 0.24, 11, 16) * 1.9;
-      if (y - h / 2 < chipBot + 4) y = chipBot + 4 + h / 2;
-      floatText(b.x, y, text, col, size, { vy: -14, drift: -4, followX: b });   /* 칩 쪽으로 기어오르지 않게 거의 고정 */
+      var bossMin = chipBot + 4 + h / 2;
+      var bossMax = b.y - b.r * 0.45 - h / 2 - 2;
+      if (bossMax < bossMin) bossMax = bossMin;
+      if (y < bossMin) y = bossMin;
+      if (y > bossMax) y = bossMax;
+      floatText(b.x, y, text, col, size, { vy: -14, drift: -4, followX: b, minY: bossMin, maxY: bossMax, evict: true });   /* 칩 쪽으로 기어오르지 않게 거의 고정 */
       return;
     }
     var topLimit = (S && S.chainFx && Math.abs(b.x - W / 2) < W * 0.44)
@@ -3162,6 +3229,21 @@
     if (b.kind && b.kind !== 'plain') clear = b.r * 1.26 + 8;        /* [R4-D] 규칙줄 알약 아랫면 */
     if (boss) clear = b.r * (b.cur && b.cur.kind !== 'factor' ? 1.86 : 1.48) + 6;   /* 분해 알약 / 점 아래 */
     var y = Math.min(b.y + clear + h / 2, H - h / 2 - 6);
+    if (boss) {
+      /* [R8] 아래 라벨(방패가 흔들린다!)이 보스 구간 하단 사슬 패널에 반쯤 가려지던 것 —
+         규칙 알약(각각 소인수분해해 보세요)/남은 점 아랫면과 사슬 패널 윗면 사이에
+         자리가 있을 때만 그 사이에 그리고, 자리가 없으면 생략한다(흔들림·링·남은 점이
+         같은 신호를 내고, 그 자리는 배너가 쓴다) — 1280×720·1024×600·높이<340 전부 */
+      if (H < 340) return;
+      var panelTop = H - chainPillH(true) - 12;
+      var pillShown = b.cur && b.cur.kind !== 'factor' && b.state === 'live';
+      var topY = pillShown
+        ? b.y + b.r * 1.48 + clamp(b.r * 0.20, 10, 15) * 1.8 + 6
+        : b.y + b.r * 1.32 + 8;
+      var wantY = Math.max(y, topY + h / 2);
+      if (wantY > panelTop - 6 - h / 2) return;
+      y = wantY;
+    }
     floatText(b.x, y, text, col, size, { vy: -26, drift: -6, followX: b });   /* 수정 쪽으로 파고들지 않게 */
   }
   /* 배너(pops) — 종류별 고정 레인 + 최소 읽기 시간 + 신선도 대기열.

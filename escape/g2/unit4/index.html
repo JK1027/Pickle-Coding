@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>빈 페이지 · S2-EP04 두 사람의 해 — 중2 수학 4단원 방탈출</title>
-<meta name="description" content="중학교 2학년 수학 4단원(연립일차방정식)을 방탈출로 익히는 웹 게임. 두 등대의 교차판, 가감 접시, 두 사람의 해. 두 개의 엔딩.">
+<title>마법 아카데미 · 시간 미궁 · EP12 두 룬의 약속 — 중2 수학 4단원 방탈출</title>
+<meta name="description" content="중학교 2학년 수학 4단원(연립일차방정식)을 방탈출로 익히는 웹 게임. 얼어붙은 쌍둥이 자물쇠실, 두 룬 교차판, 가감 접시, 두 룬의 약속. 두 개의 엔딩.">
 <meta name="theme-color" content="#070d12">
-<meta property="og:title" content="빈 페이지 — S2-EP04 두 사람의 해">
-<meta property="og:description" content="자정, 좌표의 바다 두 등대 사이. 두 불빛이 만나는 한 점. 두리는 두 집에 다 돌아갈 수 있는가.">
+<meta property="og:title" content="마법 아카데미 · 시간 미궁 — EP12 두 룬의 약속">
+<meta property="og:description" content="시계탑 아래 얼어붙은 쌍둥이 자물쇠실. 불 룬과 물 룬이 두 조건을 동시에 지켜야 문이 열린다. 베일의 함정 각인을 간파하라.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://jk1027.github.io/Pickle-Coding/escape/g2/unit4/assets/img/title.jpg">
 <meta property="og:url" content="https://jk1027.github.io/Pickle-Coding/escape/g2/unit4/">
@@ -37,8 +37,8 @@
     <div class="intro-grain"></div>
     <div class="intro-flicker"></div>
     <div class="intro-copy">
-      <div class="intro-kicker" id="introKicker">22:40 · 새벽중학교 보존서고</div>
-      <div class="intro-line" id="introLine">네 번째 장이, 위쪽부터 백지가 되어 간다.</div>
+      <div class="intro-kicker" id="introKicker">ARCANA ACADEMY · 시계탑 아래 · 시칸 12 쌍둥이 자물쇠실</div>
+      <div class="intro-line" id="introLine">열두 번째 시칸, 쌍둥이 자물쇠실. 두 룬의 약속이 얼어 있다.</div>
     </div>
     <div class="intro-controls">
       <button type="button" class="intro-btn" id="introSound"><span class="ico">🔇</span><span>소리 켜기</span></button>
@@ -56,10 +56,10 @@
     <div class="grain"></div>
 
     <div class="title-inner">
-      <div class="kicker">빈 페이지 · 4장 · 좌표의 바다 두 등대 사이</div>
-      <h1 class="game-title">빈 <span class="accent">페이지</span></h1>
-      <div class="title-en">THE BLANK PAGE · S2-EP04 · 연립일차방정식</div>
-      <p class="title-lead">자정, 좌표의 바다. 두 등대의 불빛이 물 위 한 점에서 만난다.<br>배는 그 점으로 갈 수 없다. 물이 거기서만 잔잔하다.<br>두 규칙을 동시에 지키는 자리를 찾는 사람만, 길을 만든다.</p>
+      <div class="kicker">아르카나 아카데미 · 시계탑 아래 시칸 12 「두 룬의 약속」</div>
+      <h1 class="game-title">두 룬의 <span class="accent">약속</span></h1>
+      <div class="title-en">ARCANA ACADEMY · THE HOUR MAZE · EP12 · 연립일차방정식</div>
+      <p class="title-lead">시계탑 아래, 얼어붙은 쌍둥이 자물쇠실.<br>겉봉인 다섯 고리, 속봉인의 함정 각인. 그리고 두 식을 함께 만족하는 한 짝.<br>눈으로 읽고, 손으로 새기고, 입으로 이름을 불러야 두 룬이 한 점에서 만난다.</p>
       <p class="title-sub">중2 수학 4단원 · <b>연립일차방정식</b></p>
 
       <div class="title-card">
@@ -75,7 +75,7 @@
         </div>
 
         <div class="title-actions">
-          <button type="button" class="btn-primary" id="startBtn">1단계 · 다섯 개의 자물쇠</button>
+          <button type="button" class="btn-primary" id="startBtn">1단계 · 겉봉인 다섯 고리</button>
           <button type="button" class="btn-ghost wide" id="continueBtn" hidden>이어하기</button>
           <button type="button" class="btn-ghost wide stage2-btn" id="stage2Btn"><span class="lock-mini">▸</span> 2단계 입장 · 암호</button>
         </div>
@@ -85,7 +85,7 @@
     </div>
 
     <div class="title-foot">
-      <span>빈 페이지 · S2-EP04</span>
+      <span>마법 아카데미 · 시간 미궁 · EP12</span>
       <a href="../../#grade2">← 중2 방탈출 목록</a>
     </div>
   </section>
@@ -118,15 +118,15 @@
       <header class="hud">
         <div class="hud-left">
           <div class="room-kicker"><span class="dot"></span><span id="stageChip">1단계</span><span class="sep">/</span><span id="roomKicker">ROOM 01 / 05</span></div>
-          <h2 class="room-title" id="roomTitle">등대 아래</h2>
+          <h2 class="room-title" id="roomTitle">쌍둥이 문턱</h2>
           <div class="room-topic" id="roomTopic">연립일차방정식과 그 해</div>
         </div>
         <div class="hud-center">
           <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
           <div class="hud-meta">
             <span id="progressLabel">진행 0 / 5</span>
-            <span class="frag" id="fragChip" aria-label="자물쇠 조각 0/5"><span class="frag-dots" id="fragDots"></span><span id="fragLabel">0/5</span></span>
-            <span class="clock-chip" id="clockChip">22:50</span>
+            <span class="frag" id="fragChip" aria-label="겉봉인 조각 0/5"><span class="frag-dots" id="fragDots"></span><span id="fragLabel">0/5</span></span>
+            <span class="clock-chip" id="clockChip">겉봉인 ①</span>
           </div>
         </div>
         <div class="hud-right">
@@ -135,12 +135,12 @@
         </div>
       </header>
 
-      <button type="button" class="puzzle-fab" id="puzzleFab"><span class="ico">▣</span><span id="puzzleFabText">장치 열기</span></button>
+      <button type="button" class="puzzle-fab" id="puzzleFab"><span class="ico">▣</span><span id="puzzleFabText">겉봉인 열기</span></button>
 
       <div class="dialogue hidden" id="dialogue" tabindex="0" role="button" aria-label="대화 계속">
         <div class="portrait" id="portrait"></div>
         <div class="dlg-body">
-          <div class="dlg-name"><span id="dlgName">한소율</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
+          <div class="dlg-name"><span id="dlgName">다온</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
           <div class="dlg-text" id="dlgText"></div>
           <div class="dlg-cue" id="dlgCue">클릭하여 계속</div>
         </div>
@@ -162,12 +162,12 @@
     <div class="end-scroll">
       <div class="end-inner">
         <div class="end-label" id="endLabel">NORMAL ENDING</div>
-        <h1 class="end-title" id="endTitle">두 불빛이 만나는 자리</h1>
+        <h1 class="end-title" id="endTitle">반쯤 녹은 약속</h1>
         <div class="end-name" id="endName"></div>
         <div class="stats" id="endStats"></div>
 
         <div class="letter">
-          <h4 id="letterTitle">두리의 쪽지</h4>
+          <h4 id="letterTitle">묵 할아버지의 쪽지</h4>
           <p id="letterBody"></p>
         </div>
 
@@ -177,7 +177,7 @@
           <div class="pc-kicker">STAGE 2 · ENTRY CODE</div>
           <div class="pc-title">2단계 입장 암호</div>
           <div class="pc-code" id="passwordCode">S2-DOOR4-0</div>
-          <p class="pc-desc">다른 기기(학교 컴퓨터·태블릿)에서 이 암호를 입력하면 1단계를 건너뛰고 <b>다시 읽는 밤</b>으로 바로 들어갑니다.</p>
+          <p class="pc-desc">다른 기기(학교 컴퓨터·태블릿)에서 이 암호를 입력하면 1단계를 건너뛰고 <b>속봉인 네 겹</b>으로 바로 들어갑니다.</p>
           <div class="pc-actions">
             <button type="button" class="btn-ghost" id="copyCode">암호 복사</button>
             <button type="button" class="btn-primary small" id="toStage2Btn">2단계로 들어가기</button>
@@ -197,7 +197,7 @@
           <button type="button" class="btn-primary" id="againBtn">다시 하기</button>
           <button type="button" class="btn-ghost" id="endTitleBtn">타이틀로</button>
         </div>
-        <p class="end-foot">빈 페이지 · S2-EP04</p>
+        <p class="end-foot">마법 아카데미 · 시간 미궁 · EP12</p>
       </div>
     </div>
   </section>
@@ -208,8 +208,8 @@
       <div class="modal-head">
         <div class="modal-icon" id="puzzleIcon">▣</div>
         <div>
-          <h3 id="puzzleTitle">기록 장치</h3>
-          <div class="sub" id="puzzleSub">RECORD DEVICE</div>
+          <h3 id="puzzleTitle">봉인 장치</h3>
+          <div class="sub" id="puzzleSub">SEAL DEVICE</div>
         </div>
         <button type="button" class="close-x" data-close aria-label="닫기">×</button>
       </div>
@@ -322,7 +322,7 @@
         </div>
         <button type="button" class="close-x" data-close aria-label="닫기">×</button>
       </div>
-      <p class="modal-lead" id="restartLead">이어서 할 기록이 남아 있습니다. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.</p>
+      <p class="modal-lead" id="restartLead">이어서 할 기록이 남아 있습니다. 새로 시작하면 1단계의 겉봉인·단서 기록이 지워집니다.</p>
       <div class="modal-actions">
         <button type="button" class="btn-ghost" id="restartNewBtn">새로 시작</button>
         <button type="button" class="btn-primary" id="restartContinueBtn">이어하기</button>
@@ -351,7 +351,7 @@
       <div class="lock-msg" id="passwordMsg" role="status" aria-live="polite"></div>
       <div class="modal-actions">
         <button type="button" class="btn-ghost" data-close>닫기</button>
-        <button type="button" class="btn-primary" id="passwordSubmit">장 펼치기</button>
+        <button type="button" class="btn-primary" id="passwordSubmit">봉인 풀기</button>
       </div>
     </div>
   </div>
@@ -374,8 +374,8 @@
   <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 </div>
 
-<script src="./js/data.js?v=11"></script>
+<script src="./js/data.js?v=12"></script>
 <script src="./js/audio.js?v=8"></script>
-<script src="./js/engine.js?v=16"></script>
+<script src="./js/engine.js?v=17"></script>
 </body>
 </html>

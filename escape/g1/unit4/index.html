@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>여덟 번째 문 · EP04 빈 좌표 — 중1 수학 4단원 방탈출</title>
-<meta name="description" content="중학교 1학년 수학 4단원(좌표평면과 그래프)을 좌표의 바다 미스터리 방탈출로 익히는 웹 게임. 격자 지도 클릭과 항로 그래프 판독으로 자물쇠를 여는 이야기.">
+<title>마법 아카데미 · 시간 미궁 · EP04 별자리 좌표 지도 — 중1 수학 4단원 방탈출</title>
+<meta name="description" content="중학교 1학년 수학 4단원(좌표평면과 그래프)을 마법 아카데미 별빛 관측 돔 방탈출로 익히는 웹 게임. 별자리 격자 클릭과 별빛 그래프 판독으로 겉봉인과 속봉인을 여는 이야기.">
 <meta name="theme-color" content="#070a0c">
-<meta property="og:title" content="여덟 번째 문 — EP04 빈 좌표">
-<meta property="og:description" content="좌표가 없으면 섬도 사라지는 구름 바다. 항로도가 가리키는 빈 자리에 시계탑 그림자만 비친다.">
+<meta property="og:title" content="마법 아카데미 · 시간 미궁 — EP04 별자리 좌표 지도">
+<meta property="og:description" content="시계탑 아래 얼어붙은 별빛 관측 돔. 천장의 별자리 지도에서 빈 좌표 (4, 12)만 비어 있다. 별은 도망가지 않는다. 아직 찍히지 않았을 뿐이다.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://jk1027.github.io/Pickle-Coding/escape/g1/unit4/assets/img/title.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,8 +37,8 @@
     <div class="intro-grain"></div>
     <div class="intro-flicker"></div>
     <div class="intro-copy">
-      <div class="intro-kicker" id="introKicker">05:40 · 오르도 항 · 폐허</div>
-      <div class="intro-line" id="introLine">좌표가 없으면, 섬도 사라진다.</div>
+      <div class="intro-kicker" id="introKicker">ARCANA ACADEMY · 시계탑 위층 · 시칸 04 별빛 관측 돔</div>
+      <div class="intro-line" id="introLine">별은 도망가지 않는다. 아직 찍히지 않았을 뿐이다.</div>
     </div>
     <div class="intro-controls">
       <button type="button" class="intro-btn" id="introSound"><span class="ico">🔇</span><span>소리 켜기</span></button>
@@ -56,16 +56,16 @@
     <div class="grain"></div>
 
     <div class="title-inner">
-      <div class="kicker">좌표의 바다 · 같은 새벽 5시 40분</div>
-      <h1 class="game-title">빈 <span class="accent">좌표</span></h1>
-      <div class="title-en">THE EIGHTH DOOR · EP04 · 좌표평면과 그래프</div>
-      <p class="title-lead">새벽 5시 40분, 오르도 항이 항로도에서 지워지기까지 20분.<br>항로도가 가리키는 자리에 섬은 없다 — 구름 위에 시계탑 그림자만 비친다.<br>격자에 점을 찍고, 항로 그래프를 읽어 일곱 자물쇠를 열어라.</p>
+      <div class="kicker">아르카나 아카데미 · 시계탑 아래 시칸 04 「별빛 관측 돔」</div>
+      <h1 class="game-title">마법 <span class="accent">아카데미</span></h1>
+      <div class="title-en">ARCANA ACADEMY · THE HOUR MAZE · EP04</div>
+      <p class="title-lead">시계탑 아래, 12년 전 그날의 별빛이 얼어붙은 별빛 관측 돔.<br>겉봉인 일곱 별, 속봉인의 함정 각인. 그리고 천장에 비어 있는 좌표 (4, 12).<br>눈으로 읽고, 손으로 찍고, 입으로 이름을 불러야 별자리가 깨어난다.</p>
       <p class="title-sub">중1 수학 4단원 · <b>좌표평면과 그래프</b></p>
 
       <div class="title-card">
         <div class="field-row">
-          <label for="playerName">기록자 이름 (비워 두면 기본 이름)</label>
-          <input id="playerName" class="name-input" maxlength="14" placeholder="이름을 입력하세요 (선택)" autocomplete="off" spellcheck="false">
+          <label for="playerName">견습생 이름 (비워 두면 기본 이름)</label>
+          <input id="playerName" class="name-input" maxlength="14" placeholder="예: 다온" autocomplete="off" spellcheck="false">
         </div>
 
         <div class="toggles">
@@ -75,7 +75,7 @@
         </div>
 
         <div class="title-actions">
-          <button type="button" class="btn-primary" id="startBtn">1단계 · 오르도 항</button>
+          <button type="button" class="btn-primary" id="startBtn">1단계 · 겉봉인 일곱 별</button>
           <button type="button" class="btn-ghost wide" id="continueBtn" hidden>이어하기</button>
           <button type="button" class="btn-ghost wide" id="endingBtn" hidden>엔딩 다시 보기</button>
           <button type="button" class="btn-ghost wide stage2-btn" id="stage2Btn" aria-haspopup="dialog"><span class="lock-mini">▸</span> 2단계 입장 · 암호</button>
@@ -86,7 +86,7 @@
     </div>
 
     <div class="title-foot">
-      <span>여덟 번째 문 · EP04</span>
+      <span>마법 아카데미 · 시간 미궁 · EP04</span>
       <a href="../../#grade1">← 중1 방탈출 목록</a>
     </div>
   </section>
@@ -125,15 +125,15 @@
       <header class="hud">
         <div class="hud-left">
           <div class="room-kicker"><span class="dot"></span><span id="stageChip">STAGE 1</span><span class="sep">/</span><span id="roomKicker">ROOM 01 / 07</span></div>
-          <h2 class="room-title" id="roomTitle">오르도 항 폐허</h2>
+          <h2 class="room-title" id="roomTitle">별자리 표지석</h2>
           <div class="room-topic" id="roomTopic">순서쌍 · 좌표는 위치</div>
         </div>
         <div class="hud-center">
           <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
           <div class="hud-meta">
             <span id="progressLabel">진행 0 / 7</span>
-            <span class="frag" id="fragChip" aria-label="열쇠 조각"><span class="frag-dots" id="fragDots"></span><span id="fragLabel">0/4</span></span>
-            <span class="clock-chip" id="clockChip">05:40</span>
+            <span class="frag" id="fragChip" aria-label="별빛 조각"><span class="frag-dots" id="fragDots"></span><span id="fragLabel">0/4</span></span>
+            <span class="clock-chip" id="clockChip">겉봉인 ①</span>
           </div>
         </div>
         <div class="hud-right">
@@ -142,11 +142,11 @@
         </div>
       </header>
 
-      <button type="button" class="puzzle-fab" id="puzzleFab" aria-haspopup="dialog"><span class="ico">▣</span><span id="puzzleFabText">장치 열기</span></button>
+      <button type="button" class="puzzle-fab" id="puzzleFab" aria-haspopup="dialog"><span class="ico">▣</span><span id="puzzleFabText">겉봉인 열기</span></button>
 
       <div class="dialogue hidden" id="dialogue" tabindex="0" aria-label="대화. Enter 또는 Space를 누르면 다음 대사로 넘어갑니다.">
         <div class="dlg-body">
-          <div class="dlg-name"><span id="dlgName">기록자</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
+          <div class="dlg-name"><span id="dlgName">다온</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
           <div class="dlg-text" id="dlgText"></div>
           <div class="dlg-foot">
             <div class="dlg-cue" id="dlgCue" aria-hidden="true">클릭하여 계속</div>
@@ -169,12 +169,12 @@
     <div class="end-scroll">
       <div class="end-inner">
         <div class="end-label" id="endLabel">ENDING</div>
-        <h1 class="end-title" id="endTitle">여정의 끝</h1>
+        <h1 class="end-title" id="endTitle">반쯤 그려진 별자리</h1>
         <div class="end-name" id="endName"></div>
         <div class="stats" id="endStats"></div>
 
         <div class="letter">
-          <h4 id="letterTitle">남은 기록</h4>
+          <h4 id="letterTitle">마루 교수의 관측 과제 쪽지</h4>
           <p id="letterBody"></p>
         </div>
 
@@ -184,7 +184,7 @@
           <div class="pc-kicker">STAGE 2 · ENTRY CODE</div>
           <div class="pc-title">2단계 입장 암호</div>
           <div class="pc-code" id="passwordCode">— — —</div>
-          <p class="pc-desc">다른 기기(학교 컴퓨터·태블릿)에서 이 암호를 입력하면 1단계를 건너뛰고 <b>2단계</b>로 바로 들어갑니다.</p>
+          <p class="pc-desc">다른 기기(아카데미 컴퓨터·태블릿)에서 이 암호를 입력하면 1단계를 건너뛰고 <b>속봉인</b>으로 바로 들어갑니다.</p>
           <div class="pc-actions">
             <button type="button" class="btn-ghost" id="copyCode">암호 복사</button>
             <button type="button" class="btn-primary small" id="toStage2Btn">2단계로 들어가기</button>
@@ -204,7 +204,7 @@
           <button type="button" class="btn-primary" id="againBtn">다시 하기</button>
           <button type="button" class="btn-ghost" id="endTitleBtn">타이틀로</button>
         </div>
-        <p class="end-foot">여덟 번째 문 · EP04</p>
+        <p class="end-foot">마법 아카데미 · 시간 미궁 · EP04</p>
       </div>
     </div>
   </section>
@@ -215,8 +215,8 @@
       <div class="modal-head">
         <div class="modal-icon" id="puzzleIcon">◈</div>
         <div>
-          <h3 id="puzzleTitle">장치</h3>
-          <div class="sub" id="puzzleSub">SHIP DEVICE</div>
+          <h3 id="puzzleTitle">겉봉인</h3>
+          <div class="sub" id="puzzleSub">SEAL DEVICE</div>
         </div>
         <button type="button" class="close-x" data-close aria-label="닫기">×</button>
       </div>
@@ -333,7 +333,7 @@
         </div>
         <button type="button" class="close-x" data-close aria-label="닫기">×</button>
       </div>
-      <p class="modal-lead" id="restartLead">이어서 할 기록이 남아 있습니다. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.</p>
+      <p class="modal-lead" id="restartLead">이어서 할 기록이 남아 있습니다. 새로 시작하면 1단계의 봉인·단서 기록이 지워집니다.</p>
       <div class="modal-actions">
         <button type="button" class="btn-ghost" id="restartNewBtn">새로 시작</button>
         <button type="button" class="btn-primary" id="restartContinueBtn">이어하기</button>
@@ -386,8 +386,8 @@
   <noscript><p style="position:fixed;inset:auto 0 0 0;padding:16px;background:#111;color:#eee;font-family:sans-serif">이 게임은 자바스크립트가 필요합니다.</p></noscript>
 </div>
 
-<script src="./js/data.js?v=22"></script>
+<script src="./js/data.js?v=23"></script>
 <script src="./js/audio.js?v=6"></script>
-<script src="./js/engine.js?v=40"></script>
+<script src="./js/engine.js?v=41"></script>
 </body>
 </html>

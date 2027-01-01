@@ -697,3 +697,84 @@ body.paused .combo-pop{display:none}
   .fever-badge.on,.hud-extra.hot,.spin-tip i,.combo-chip.pop{animation:none}
   .screen{animation:none}
 }
+
+/* ==========================================================================
+   R9 — 타이틀 '가득 찬 기록'+중간 높이 창 넘침 해소
+   실측(전 → 후): 600×700 790→700, 768×700 793→700, 640×761 791→761,
+   600×761 790→761, 561×521 522→521, 430×660 799→660, 360×660 721→660,
+   600×500 522→500, 360×481 558→481, 1024×481 551→481, 1280×500 551→500,
+   900×500 573→500, 1600×560 584→560.
+   · 641~799px 높이의 한 줄 타이틀(≤820px): 아트를 남은 높이에 맞춰 줄인다
+     (≤640px은 기존 규칙이 아트를 숨긴다 — 그 경계 바로 위에서 아트가 230px로
+     되살아나며 +79~158px 넘쳤다).
+   · 481~575px 높이(≤820px): ≤480px 가로 규칙과 같은 압축 타이틀을 이어 준다
+     (480px 이하에만 있던 압축 규칙이 481px부터 꺼지며 +22~77px 넘쳤다).
+   · 481~575px 높이(PC 2열, ≥821px): 아트·글자를 줄여 두 열을 한 화면에 넣는다
+     (≥1500px은 타이틀 글자가 더 커 595px 높이까지).
+   ========================================================================== */
+@media (max-width:820px) and (min-height:641px) and (max-height:799px){
+  .screen[data-screen="title"] .t-art{width:clamp(40px, calc(100dvh - 601px), 230px);height:auto;max-height:none}
+  .screen[data-screen="title"] .t-art-tag{display:none}
+  .screen[data-screen="title"] .t-best{margin-top:6px}
+  .screen[data-screen="title"] .t-reset{min-height:36px;padding:4px 6px}
+}
+@media (max-width:420px) and (min-height:641px) and (max-height:720px){
+  .screen[data-screen="title"] .t-art{width:clamp(40px, calc(100dvh - 601px), 132px);height:auto;max-height:none}
+}
+@media (max-width:820px) and (min-height:481px) and (max-height:575px){
+  .screen[data-screen="title"] .t-top{padding:4px 0 0}
+  .screen[data-screen="title"] .t-top .back{min-height:34px;padding:4px 12px;font-size:12px}
+  .screen[data-screen="title"] .t-top .icon-btn{width:34px;height:34px;min-width:34px;min-height:34px;font-size:13px}
+  .screen[data-screen="title"] .t-art{display:none}
+  .screen[data-screen="title"] .t-main{grid-template-columns:1fr;gap:6px;align-items:start;padding:0}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 2px;font-size:10px}
+  .screen[data-screen="title"] .t-copy h1{font-size:28px;line-height:1.02}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:4px;font-size:11.5px;line-height:1.4}
+  .screen[data-screen="title"] .t-copy .lead br{display:none}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:4px;gap:4px}
+  .screen[data-screen="title"] .t-copy .facts span{font-size:10px;padding:1px 7px}
+  .screen[data-screen="title"] .t-copy .diff-pick{margin-top:4px;gap:5px}
+  .screen[data-screen="title"] .dp-k{display:none}
+  .screen[data-screen="title"] .dp-chip{padding:4px 9px;min-height:32px}
+  .screen[data-screen="title"] .dp-chip b{font-size:11.5px}
+  .screen[data-screen="title"] .dp-chip em{font-size:10px}
+  .screen[data-screen="title"] .dp-note{display:none}
+  .screen[data-screen="title"] .t-cta{margin-top:5px;gap:6px}
+  .screen[data-screen="title"] .t-cta .btn.xl{min-height:36px;padding:5px 16px;font-size:13.5px;border-radius:11px}
+  .screen[data-screen="title"] .t-modes{margin-top:4px;gap:4px;grid-template-columns:repeat(3,1fr);max-width:100%}
+  .screen[data-screen="title"] .t-modes .mode-card{padding:4px 7px;min-height:34px;border-radius:10px}
+  .screen[data-screen="title"] .t-modes .mode-card.ta{grid-column:auto}
+  .screen[data-screen="title"] .mode-card b{font-size:11px}
+  .screen[data-screen="title"] .mode-card span{font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .screen[data-screen="title"] .t-best{margin-top:3px;font-size:11px;line-height:1.4}
+  .screen[data-screen="title"] .t-reset{min-height:26px;margin-top:0;padding:2px 6px;font-size:11px}
+}
+@media (min-width:821px) and (min-height:481px) and (max-height:575px),
+       (min-width:1500px) and (min-height:576px) and (max-height:595px){
+  .screen[data-screen="title"]{padding-bottom:8px}
+  .screen[data-screen="title"] .t-top{padding:4px 0 0}
+  .screen[data-screen="title"] .t-top .back{min-height:34px;padding:4px 12px;font-size:12px}
+  .screen[data-screen="title"] .t-top .icon-btn{width:34px;height:34px;min-width:34px;min-height:34px;font-size:13px}
+  .screen[data-screen="title"] .t-main{padding:0;gap:14px}
+  .screen[data-screen="title"] .t-art{max-height:min(44vh,320px)}
+  .screen[data-screen="title"] .t-copy .kicker{margin:0 0 2px;font-size:10px}
+  .screen[data-screen="title"] .t-copy h1{font-size:clamp(30px,3vw,42px);line-height:1}
+  .screen[data-screen="title"] .t-copy .lead{margin-top:4px;font-size:11.5px;line-height:1.4}
+  .screen[data-screen="title"] .t-copy .facts{margin-top:5px;gap:4px}
+  .screen[data-screen="title"] .t-copy .facts span{font-size:10px;padding:1px 7px}
+  .screen[data-screen="title"] .diff-pick{margin-top:5px;gap:5px}
+  .screen[data-screen="title"] .dp-k{display:none}
+  .screen[data-screen="title"] .dp-note{display:none}
+  .screen[data-screen="title"] .dp-chip{padding:3px 9px;min-height:0}
+  .screen[data-screen="title"] .dp-chip b{font-size:11.5px}
+  .screen[data-screen="title"] .dp-chip em{font-size:10px}
+  .screen[data-screen="title"] .t-cta{margin-top:6px;gap:6px}
+  .screen[data-screen="title"] .t-cta .btn.xl{min-height:38px;padding:6px 16px;font-size:13.5px;border-radius:11px}
+  .screen[data-screen="title"] .t-cta .btn.xl .k{display:none}
+  .screen[data-screen="title"] .t-modes{margin-top:5px;gap:5px}
+  .screen[data-screen="title"] .t-modes .mode-card{padding:5px 9px;min-height:36px;border-radius:11px}
+  .screen[data-screen="title"] .mode-card b{font-size:11.5px}
+  .screen[data-screen="title"] .mode-card span{font-size:10px}
+  .screen[data-screen="title"] .t-best{margin-top:5px;font-size:11px;line-height:1.4}
+  .screen[data-screen="title"] .t-reset{min-height:26px;margin-top:0;padding:2px 6px;font-size:11px}
+}

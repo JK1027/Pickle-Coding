@@ -188,12 +188,13 @@
     }
     syncCompat();
     /* R8: 정제한 결과가 저장된 원본과 다르면(범위 밖 진행도·상한 넘은 점수·프로토타입 열쇠 등)
-       바로 다시 써 둔다 — 화면만 정리되고 저장·허브 요약에는 손상값이 남던 것 */
-    if (isPlain(raw)) {
-      var rawStr = '';
-      try { rawStr = localStorage.getItem(KEY) || ''; } catch (e0) { rawStr = ''; }
-      if (rawStr && JSON.stringify(save) !== rawStr) writeSave();
-    }
+       바로 다시 써 둔다 — 화면만 정리되고 저장·허브 요약에는 손상값이 남던 것
+       R9: 최상위가 객체가 아닌 값(배열·문자열·숫자·null·boolean)이나 깨진 JSON으로 저장된
+       경우도 기본값으로 정리한 뒤 그대로 다시 저장한다 — 전에는 isPlain(raw)일 때만 다시 써서
+       화면만 초기 상태이고 저장소에는 깨진 원문이 그대로 남았다 */
+    var rawStr = '';
+    try { rawStr = localStorage.getItem(KEY) || ''; } catch (e0) { rawStr = ''; }
+    if (rawStr && JSON.stringify(save) !== rawStr) writeSave();
   }
   /* 옛 기록·허브 호환용 최상위 요약(stage·cleared·best) — 허브와 구버전은 난이도별
      값이 아니라 이 세 칸만 읽는다. 두 난이도(stageLv·clearedLv·bestLv)를 합쳐
@@ -1371,8 +1372,12 @@
     save.stageLv[lk] = Math.max(save.stageLv[lk] || 0, S.stageIdx + 1);
     var acc = runAcc();
     /* R8: 지금까지의 누적 걸린 시간을 단계별로 남긴다 — 타이틀에서 이어하기로 돌아와도
-       마지막 구간만 재지 않고 앞서 깬 스테이지들의 시간까지 합쳐 보여 준다 */
-    save.elapsedLv[lk] = Math.round(Math.min(ELAPSED_CAP, elapsed()));
+       마지막 구간만 재지 않고 앞서 깬 스테이지들의 시간까지 합쳐 보여 준다
+       R9: '걸린 시간'은 스테이지 클리어 순간의 값으로 고정한다 — 전에는 리포트를 열 때
+       다시 elapsed()를 재서 클리어 화면을 읽는 동안의 시간까지 '걸린 시간'에 섞였다 */
+    var clearedMs = Math.round(Math.min(ELAPSED_CAP, elapsed()));
+    run.elapsedMs = clearedMs;
+    save.elapsedLv[lk] = clearedMs;
     if (S.stageIdx + 1 >= stages().length) { save.clearedLv[lk] = true; run.cleared = true; writeFinalBest(); }
     var sb = save.stageBestLv[lk] || (save.stageBestLv[lk] = {});
     var prev = sb[S.stageIdx];
@@ -2211,7 +2216,7 @@
       var on = document.querySelector('.screen.on');
       if (on && on.dataset.screen !== 'clear') return;
       if (el.btn_clear_next.dataset.last === '1') {
-        run.elapsedMs = elapsed();
+        run.elapsedMs = run.elapsedMs || elapsed();   /* 클리어 순간에 잰 값(R9) — 없을 때만 지금 잰다 */
         writeFinalBest(); renderReport(); show('report');
       } else {
         mode = 'campaign';
@@ -2223,7 +2228,7 @@
       }
     });
     el.btn_clear_report.addEventListener('click', function () {
-      run.elapsedMs = elapsed();
+      run.elapsedMs = run.elapsedMs || elapsed();   /* 클리어 순간에 잰 값(R9) */
       writeFinalBest(); renderReport(); show('report');
     });
     el.btn_clear_home.addEventListener('click', function () { window.location.href = '../'; });

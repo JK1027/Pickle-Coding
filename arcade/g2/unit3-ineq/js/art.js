@@ -571,26 +571,37 @@
 
     mtx(ctx, rhs, sx + preW + signW, readY, fs, INK, 900, 'left', 'middle');
 
-    /* 손잡이 트랙 */
-    var ly = r.y + r.h * 0.78;
+    /* 힌트 — 손잡이·트랙이 글자를 가리지 않도록 힌트 줄을 먼저 잡는다 */
+    var hintCol = flipped ? MINT_D : GOLD_D;
+    var hintTxt = o.hint || (flipped ? '뒤집힘 — 게이트를 통과하세요' : '아래로 스와이프 · Space');
+    var hintFs = Math.max(9, Math.min(12.5, r.h * 0.155));
+    var hintBase = r.y + r.h * 0.985;
+
+    /* 손잡이 트랙 — 판독 줄(readY ± fs/2)과 힌트 줄 사이의 띠 안에 들어오게 위치·반지를 맞춘다.
+       전에는 0.78h 고정이라 힌트 첫 글자 위로 손잡이가 겹쳤다(320×568 '양수 게이트 — …'). */
+    var bandTop = readY + fs * 0.5 + Math.max(1.5, fs * 0.10);
+    var bandBot = hintBase - hintFs - Math.max(1.5, r.h * 0.03);
+    var knobR = Math.max(8, r.h * 0.14);
+    var bandMaxR = Math.max(3.5, (bandBot - bandTop) / 2);
+    if (knobR > bandMaxR) knobR = bandMaxR;
+    var ly = clamp(r.y + r.h * 0.78, bandTop + knobR, bandBot - knobR);
     var lw = r.w * 0.74, lx = cx - lw / 2;
+    var trackH = Math.min(8, knobR * 1.1);
     ctx.save();
     ctx.fillStyle = 'rgba(210,224,238,.85)';
-    rr(ctx, lx, ly - 4, lw, 8, 4); ctx.fill();
+    rr(ctx, lx, ly - trackH / 2, lw, trackH, trackH / 2); ctx.fill();
     var kx = lx + lw * clamp(k, 0, 1);
     ctx.fillStyle = '#fff';
     ctx.strokeStyle = '#ffc53d';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(kx, ly, Math.max(8, r.h * 0.14), 0, Math.PI * 2);
+    ctx.lineWidth = Math.min(2.5, Math.max(1.6, knobR * 0.4));
+    ctx.beginPath(); ctx.arc(kx, ly, knobR, 0, Math.PI * 2);
     ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#ffb703';
-    ctx.beginPath(); ctx.arc(kx, ly, Math.max(4, r.h * 0.07), 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(kx, ly, Math.max(2.2, knobR * 0.42), 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
     /* 힌트 */
-    var hintCol = flipped ? MINT_D : GOLD_D;
-    var hintTxt = o.hint || (flipped ? '뒤집힘 — 게이트를 통과하세요' : '아래로 스와이프 · Space');
-    txt(ctx, hintTxt, cx, r.y + r.h * 0.985, Math.max(9, Math.min(12.5, r.h * 0.155)), hintCol, 800, 'center', 'bottom');
+    txt(ctx, hintTxt, cx, hintBase, hintFs, hintCol, 800, 'center', 'bottom');
     ctx.restore();
   }
 

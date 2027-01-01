@@ -441,7 +441,8 @@
            거듭제곱+나눗셈 2단계 혼합((−3)²÷(−9))은 뺐다. 실드 10겹은 그대로. */
         boss: [
           { q: '(−2)² − 2²', a: 0, opts: [{ v: 8, code: 'pow-sign' }, { v: -8, code: 'pow-sign' }, { v: 4, code: 'pow-sign' }] },
-          { q: '−3 − (−5)', a: 2, opts: [{ v: -8, code: 'minus-minus' }, { v: 8, code: 'minus-minus' }, { v: -2, code: 'minus-minus' }] },
+          /* R9: 1단계 ② 보스 첫 문제와 글자·정답·선택지가 똑같던 '−3 − (−5)'를 새 문항으로 */
+          { q: '−4 − (−7)', a: 3, opts: [{ v: -11, code: 'minus-minus' }, { v: 11, code: 'minus-minus' }, { v: -3, code: 'minus-minus' }] },
           { q: '−5 + 2', a: -3, opts: [{ v: 3, code: 'neg-add-sign' }, { v: -7, code: 'neg-add-sign' }, { v: 7, code: 'neg-add-sign' }] },
           { q: '−4와 −1 중 더 큰 수', a: -1, opts: [{ v: -4, code: 'neg-compare' }, { v: 4, code: 'neg-compare' }, { v: 1, code: 'neg-compare' }] },
           { q: '(−3) × 4', a: -12, opts: [{ v: 12, code: 'neg-mult-sign' }, { v: -7, code: 'neg-mult-sign' }, { v: 7, code: 'neg-mult-sign' }] },

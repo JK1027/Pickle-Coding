@@ -60,11 +60,24 @@
   }
   function cleanGrade(v) { return /^[SABC]$/.test(v) ? v : ''; }
   function cleanAcc(v) { v = Number(v); return isFinite(v) ? Math.min(1, Math.max(0, v)) : 0; }
+  /* R9: hasOwnProperty·toString·valueOf·constructor 처럼 Object.prototype에 이미 있는
+     이름은 코드 형식(/^[a-z][a-z0-9-]*$/i)을 통과해 저장에 남고, MISS[code] 조회가
+     상속된 함수를 돌려줘 타이틀 '누적 약점 · undefined ×5'가 떴다.
+     오개념 코드로 쓸 수 없는 프로토타입 이름을 먼저 막는다. */
+  var PROTO_MISS_KEYS = {
+    'constructor': 1, 'hasownproperty': 1, 'isprototypeof': 1, 'propertyisenumerable': 1,
+    'tolocalestring': 1, 'tostring': 1, 'valueof': 1,
+    '__definegetter__': 1, '__definesetter__': 1, '__lookupgetter__': 1, '__lookupsetter__': 1
+  };
+  function badMissKey(k) {
+    k = String(k).toLowerCase();
+    return k === '__proto__' || k === 'prototype' || !!PROTO_MISS_KEYS[k];
+  }
   function cleanMisses(m) {
     var out = {};
     if (!m || typeof m !== 'object' || Array.isArray(m)) return out;
     Object.keys(m).forEach(function (k) {
-      if (!/^[a-z][a-z0-9-]*$/i.test(k)) return;  /* __proto__ 등 위험 키 제외 */
+      if (!/^[a-z][a-z0-9-]*$/i.test(k) || badMissKey(k)) return;  /* __proto__·프로토타입 이름 등 위험 키 제외 */
       var n = cleanInt(m[k], 9999);
       if (n > 0) out[k] = n;
     });
@@ -1255,7 +1268,7 @@
   function accrueMisses(map) {
     Object.keys(map).forEach(function (k) {
       var n = cleanInt(map[k], 9999);
-      if (n > 0 && /^[a-z][a-z0-9-]*$/i.test(k)) save.misses[k] = Math.min(9999, (save.misses[k] || 0) + n);
+      if (n > 0 && /^[a-z][a-z0-9-]*$/i.test(k) && !badMissKey(k)) save.misses[k] = Math.min(9999, (save.misses[k] || 0) + n);
     });
   }
   /* D(심층3): 오개념 누적은 '아직 반영 안 한 차이'만 반영한다.
@@ -3385,6 +3398,14 @@
     } catch (e) {
       el.reportMount.innerHTML = '<div class="report"><div class="rep-head"><h2>' + d.title + '</h2></div>' +
         '<p>등급 <b>' + grade + '</b> · 정답률 <b>' + Math.round(acc * 100) + '%</b> · 점수 <b>' + S.score.toLocaleString() + '</b></p></div>';
+    }
+    /* R9: 공용 report.js의 빈 오개념 문구('아직 걸린 함정이 없어요. 스테이지를 끝까지 밀면…')는
+       이 단원 용어(오개념)와 타임어택·무한 모드에 맞지 않는다 — 리포트를 낸 뒤 이 단원 말로 바꾼다. */
+    if (!misses.length && el.reportMount) {
+      var noneMsg = el.reportMount.querySelector('.rep-misses .rep-none');
+      if (noneMsg) noneMsg.textContent = mode === 'campaign'
+        ? '이번 판에는 한 번도 오개념을 고르지 않았어요. 이 감각 그대로 다음 스테이지에도 도전해 보세요.'
+        : '이번 판에는 한 번도 오개념을 고르지 않았어요.';
     }
     el.ribbon.classList.toggle('on', !!isNew);
     var headEl = el.reportMount.querySelector('.rep-head');
@@ -14332,7 +14353,8 @@
     }
     var weak = Object.keys(save.misses || {}).sort(function (a, b) { return save.misses[b] - save.misses[a]; })[0];
     if (weak && save.misses[weak] > 0) {
-      var wm = EXTRA_MISS[weak] || MISS[weak];
+      var wm = (Object.prototype.hasOwnProperty.call(EXTRA_MISS, weak) && EXTRA_MISS[weak]) ||
+        (Object.prototype.hasOwnProperty.call(MISS, weak) && MISS[weak]) || null;
       if (wm) chips.push('<span class="rec-chip weak">누적 약점 · <b>' + wm.label + '</b> ×' + save.misses[weak] + '</span>');
     }
     el.titleBest.innerHTML = chips.length ? chips.join('') : '아직 기록이 없어요 · 첫 판을 열어 보세요';

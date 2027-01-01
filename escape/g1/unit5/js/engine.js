@@ -1,6 +1,6 @@
 /* ==========================================================================
-   engine.js — EP05 진행 엔진 (0.5도의 탑)
-   화면 · 인트로 · 방 이동 · 대화 · 퍼즐(거울 각/컴퍼스 작도/합동 판정/마지막)
+   engine.js — EP05 「각의 문, 평행의 복도」 진행 엔진 (마법 아카데미 · 시간 미궁)
+   화면 · 인트로 · 방 이동 · 대화 · 퍼즐(거울 각/컴퍼스 작도/합동 판정)
    · 단서 · 저장 · 두 엔딩 · 2단계 암호
    ========================================================================== */
 
@@ -8,6 +8,7 @@
   "use strict";
 
   const SAVE_KEY = "eighthDoor.ep05.v1";
+  const DEFAULT_NAME = "다온";
   const $ = (id) => document.getElementById(id);
   const pad = (n) => String(n).padStart(2, "0");
   const esc = (s) => String(s == null ? "" : s)
@@ -507,7 +508,7 @@
     if (state.unlocked && $("showCodeBtn")) $("showCodeBtn").textContent = GAME.meta.password;
     const s2 = $("stage2Btn");
     if (s2) s2.innerHTML = state.unlocked
-      ? '<span class="lock-mini">▸</span> 2단계 · 잠긴 도면 보관소'
+      ? '<span class="lock-mini">▸</span> 2단계 · 속봉인'
       : '<span class="lock-mini">▸</span> 2단계 입장 · 암호';
   }
 
@@ -552,7 +553,7 @@
     const titleOn = $("screen-title");
     if (titleOn) { titleOn.classList.add("has-continue"); titleOn.classList.remove("has-ending"); }
     btn.textContent = `이어하기 · ${DIFF_LABEL[target]} ${room ? room.name : ""}`;
-    note.textContent = `${state.name || "최도경"} · 자물쇠 ${solvedCount(target)}/${sd.rooms.length}`;
+    note.textContent = `${state.name || DEFAULT_NAME} · 봉인 ${solvedCount(target)}/${sd.rooms.length}`;
   }
 
   /* ───────────────────────── 시작 · 이어하기 ───────────────────────── */
@@ -636,12 +637,13 @@
       const g = gateState(room);
       fab.classList.toggle("locked", !g.ready);
       if (g.ready) {
-        $("puzzleFabText").textContent = "장치 열기";
-        fab.setAttribute("aria-label", "장치 열기");
+        const sealLabel = state.stage === 1 ? "겉봉인 열기" : "속봉인 열기";
+        $("puzzleFabText").textContent = sealLabel;
+        fab.setAttribute("aria-label", sealLabel);
       } else {
-        /* 상단 💡“단서”(힌트)와 이름이 겹치지 않게, 장치 잠금 표기는 “조사”로 */
+        /* 상단 💡“단서”(힌트)와 이름이 겹치지 않게, 봉인 잠금 표기는 “조사”로 */
         $("puzzleFabText").textContent = `조사 ${g.total - g.missing.length}/${g.total}`;
-        fab.setAttribute("aria-label", `현장 조사 ${g.total}곳 중 ${g.total - g.missing.length}곳 확인 · 장치를 열려면 남은 곳을 살펴보세요`);
+        fab.setAttribute("aria-label", `현장 조사 ${g.total}곳 중 ${g.total - g.missing.length}곳 확인 · 봉인을 열려면 남은 곳을 살펴보세요`);
       }
     }
     fab.hidden = false;
@@ -1166,7 +1168,7 @@
     if (h.need && !hasItem(h.need)) {
       const lines = h.needLines && h.needLines.length
         ? h.needLines
-        : [{ who: "jeongsik", text: "지금은 열리지 않습니다. 다른 것부터 찾아보죠." }];
+        : [{ who: "jeongsik", text: "지금은 열리지 않아. 다른 것부터 찾아보자." }];
       say(lines);
       toast(`${subjParticle(`『${itemDef(h.need).name}』`)} 필요하다`, "warn");
       return;
@@ -1179,7 +1181,7 @@
     if (btn) { btn.classList.add("done"); btn.classList.remove("usable"); }
     if (fresh && h.found) {
       const key = clueIds(room).includes(h.id);
-      toast((key ? "핵심 단서 기록 · " : "단서 기록 · ") + h.found, key ? "clue" : "");
+      toast((key ? "핵심 단서 발견 · " : "단서 발견 · ") + h.found, key ? "clue" : "");
       Sound.sfx.pen();
     }
     if (fresh && h.give) giveItem(h.give);
@@ -1196,7 +1198,7 @@
       } else {
         nudgeRoomId = null;
         renderHotspots(room);
-        toast("단서를 모두 찾았다 · 장치를 열 수 있어");
+        toast("단서를 모두 찾았다 · 봉인을 열 수 있어");
         Sound.sfx.unlock();
       }
     }
@@ -1215,7 +1217,7 @@
     $("progressLabel").textContent = `진행 ${n} / ${total}`;
     $("progressFill").style.width = (n / total * 100) + "%";
 
-    /* 열쇠 조각 5 — 1단계를 끝내면 1, 일반 엔딩에서 2, 2단계를 지나며 3·4, 진엔딩에서 5 */
+    /* 각인 조각 5 — 1단계를 끝내면 1, 일반 엔딩에서 2, 2단계를 지나며 3·4, 진엔딩에서 5 */
     const fragTotal = 5;
     const fragNow = state.stage === 1
       ? (n >= total ? 1 : 0) + (prog(1).endingSeen ? 1 : 0)
@@ -1228,7 +1230,7 @@
       dots.appendChild(s);
     }
     $("fragLabel").textContent = `${Math.min(fragNow, fragTotal)}/${fragTotal}`;
-    $("fragChip").setAttribute("aria-label", `열쇠 조각 · ${Math.min(fragNow, fragTotal)}/${fragTotal}`);
+    $("fragChip").setAttribute("aria-label", `각인 조각 · ${Math.min(fragNow, fragTotal)}/${fragTotal}`);
 
     updateFab(room);
     renderInventory();
@@ -1262,7 +1264,7 @@
     if (target < 0 || target >= stageData().rooms.length) return;
     if (delta > 0 && !roomSolved(currentRoom())) {
       Sound.sfx.wrong();
-      toast("아직 이 방의 장치가 열리지 않았다.", "warn");
+      toast("아직 이 방의 봉인이 열리지 않았다.", "warn");
       return;
     }
     enterRoom(target, { transition: true, label: delta > 0 ? "다음 구역으로" : "이전 구역으로" });
@@ -1443,7 +1445,7 @@
     const ch = GAME.characters[key];
     const name = who === "you"
       ? (state.name || (ch ? ch.name : "나"))
-      : (ch ? ch.name : "작도의 성");
+      : (ch ? ch.name : "룬의 목소리");
     const img = ch && ch.img
       ? `<span class="fb-portrait" style="background-image:url('${ch.img}')"></span>`
       : `<span class="fb-mono" aria-hidden="true">${esc((name || "?").slice(0, 1))}</span>`;
@@ -1623,7 +1625,7 @@
     }
 
     if (pz.type === "construct" && !hasItem("compass")) {
-      body.insertAdjacentHTML("beforeend", "<p class=\"puzzle-question\">컴퍼스가 없어 작도를 시작할 수 없습니다. 작도실에서 컴퍼스를 먼저 챙기세요.</p>");
+      body.insertAdjacentHTML("beforeend", "<p class=\"puzzle-question\">컴퍼스가 없어 작도를 시작할 수 없습니다. 빛줄기 복도에서 컴퍼스를 먼저 챙기세요.</p>");
       openModal("puzzleModal");
       return;
     }
@@ -1641,7 +1643,7 @@
       congruence: renderCongruence,
       final: renderFinal,
     }[pz.type];
-    if (!render) { body.insertAdjacentHTML("beforeend", "<p>이 장치는 아직 준비 중입니다.</p>"); openModal("puzzleModal"); return; }
+    if (!render) { body.insertAdjacentHTML("beforeend", "<p>이 봉인은 아직 준비 중입니다.</p>"); openModal("puzzleModal"); return; }
     render(body, pz, room, () => completePuzzle(room));
     openModal("puzzleModal");
   }
@@ -1660,7 +1662,7 @@
     flashBurst();
     const ok = document.createElement("div");
     ok.className = "ok-flash";
-    ok.textContent = "장치가 열렸다";
+    ok.textContent = "봉인이 열렸다";
     $("puzzleBody").appendChild(ok);
     setTimeout(() => {
       closeModal("puzzleModal");
@@ -3774,8 +3776,8 @@
     if (state.stage === 1 && stageComplete(1) && !endingShown) {
       endingShown = true;
       playTransition(
-        { kicker: "FINALE · 06:19", name: "0.5도 기울어진 채로", topic: "일반 엔딩 · 열쇠 조각 5" },
-        "조각 4",
+        { kicker: "FINALE · 겉봉인 일곱 각", name: "반쯤 열린 각의 문", topic: "일반 엔딩 · 각인 조각" },
+        "겉봉인 해제",
         null,
         () => showEnding("normal")
       );
@@ -3784,7 +3786,7 @@
     if (state.stage === 2 && stageComplete(2) && !endingShown) {
       endingShown = true;
       playTransition(
-        { kicker: "TRUE · 06:20", name: "문의 각", topic: "진엔딩 · 잠긴 도면 보관소", trueStage: true },
+        { kicker: "TRUE · 속봉인 해제", name: "틈이 연 문", topic: "진엔딩 · 각인 완성", trueStage: true },
         "진엔딩",
         null,
         () => showEnding("true")
@@ -3953,7 +3955,7 @@
     $("endBg").style.backgroundImage = `url("${end.bg}")`;
     $("endLabel").textContent = end.label;
     $("endTitle").textContent = end.title;
-    $("endName").innerHTML = `<b>${esc(state.name || "건축가")}</b> · ${esc(GAME.meta.title)} ${kind === "true" ? "진엔딩" : "일반 엔딩"}`;
+    $("endName").innerHTML = `<b>${esc(state.name || DEFAULT_NAME)}</b> · ${esc(GAME.meta.title)} ${kind === "true" ? "진엔딩" : "일반 엔딩"}`;
     $("endStats").innerHTML = `
       <div class="stat"><div class="k">경과 시간</div><div class="v">${fmtTime(state.elapsed)}</div></div>
       <div class="stat"><div class="k">단서</div><div class="v">${hints}</div></div>
@@ -3968,10 +3970,10 @@
     $("passwordCode").textContent = GAME.meta.password;
     const tnote = $("trueNote");
     tnote.hidden = kind !== "true";
-    tnote.innerHTML = `<div class="tn-kicker">이면 · 잠긴 도면 보관소</div><p>${esc(end.note)}</p>${
+    tnote.innerHTML = `<div class="tn-kicker">속봉인 너머 · 각의 문의 이면</div><p>${esc(end.note)}</p>${
       state.traps.length
         ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}${state.traps.length > 4 ? `<br><span class="dim">… 그 밖에 밟은 함정 ${state.traps.length - 4}개</span>` : ""}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
-        : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">각도는 언제나 검산에서 이깁니다.</span></div>`
+        : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">각은 언제나 검산에서 이깁니다.</span></div>`
     }`;
 
     const note = $("endingNote");
@@ -4000,7 +4002,7 @@
     $("toStage2Btn").onclick = () => {
       stopEndingFilm();
       closeAllModals();
-      startStage(2, { label: "2단계 · 잠긴 도면 보관소" });
+      startStage(2, { label: "2단계 · 속봉인" });
     };
 
     showScreen("screen-ending");
@@ -4047,7 +4049,7 @@
   }
   function openStage2() {
     if (state.unlocked) {
-      startStage(2, { resume: stage2HasProgress() && !state.trueSeen, label: "2단계 · 잠긴 도면 보관소" });
+      startStage(2, { resume: stage2HasProgress() && !state.trueSeen, label: "2단계 · 속봉인" });
     } else {
       openPassword();
     }
@@ -4112,7 +4114,7 @@
     });
     const beginStage1 = () => {
       const name = ($("playerName").value || "").trim();
-      state.name = name || "최도경";
+      state.name = name || DEFAULT_NAME;
       Sound.unlockAudio();
       applySound();
       startStage(1);
@@ -4122,7 +4124,7 @@
       if (hasProgress(1) && !stageComplete(1)) {
         const p1 = prog(1);
         const room = GAME.stages[1].rooms[Math.min(p1.room || 0, GAME.stages[1].rooms.length - 1)];
-        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "최도경"} · 자물쇠 ${solvedCount(1)}/${GAME.stages[1].rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || DEFAULT_NAME} · 봉인 ${solvedCount(1)}/${GAME.stages[1].rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 봉인·단서 기록이 지워집니다.`;
         /* 첫 초점은 '새로 시작'이 아니라 '이어하기'에 바로 — 열자마자 Enter가 '새로 시작'에 닿지 않게 */
         openModal("restartModal", $("restartContinueBtn"));
         return;
@@ -4405,7 +4407,7 @@
       if (bg) { const im = new Image(); im.decoding = "async"; im.src = bg; }
     });
     bind();
-    $("playerName").value = state.name && state.name !== "최도경" ? state.name : "";
+    $("playerName").value = state.name && state.name !== DEFAULT_NAME ? state.name : "";
     applyBright();
     Sound.setSfx(state.sfx);
     Sound.setVolume(state.vol);

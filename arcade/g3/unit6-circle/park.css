@@ -1565,3 +1565,21 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .records-actions{margin-top:0;gap:3px}
   .records-actions .btn{padding:clamp(4px,1.2vh,7px) 8px;font-size:clamp(10px,2.5vh,12px);border-radius:8px}
 }
+/* 320×568·320×480 아주 작은 세로 — 인트로 카드가 화면을 넘던 것(320×568 +34px)
+   (≤680 높이 모바일 블록은 타이틀·클리어·도움말만 압축하고 인트로는 비어 있었다) */
+@media (max-width:360px) and (max-height:600px){
+  .screen[data-screen="intro"]{margin:2px 0 4px;padding-bottom:4px}
+  .screen[data-screen="intro"] .intro-wrap{padding:11px 12px 10px;border-radius:18px}
+  .intro-top{margin-bottom:4px}
+  .intro-top .btn.small{min-height:26px;padding:2px 8px;font-size:10.5px}
+  .intro-top .istep{font-size:10px}
+  .intro-dots{margin-bottom:4px}
+  .intro-badge{font-size:21px;margin-bottom:0}
+  .intro-wrap h2{font-size:18px;margin:0 0 4px}
+  .intro-concept{font-size:11px;margin:0 0 5px;padding:5px 8px;line-height:1.42}
+  .intro-text{font-size:10.5px;margin:0 0 6px;line-height:1.5}
+  .intro-tip{font-size:10px;padding:5px 8px;margin-bottom:7px;border-radius:10px;line-height:1.42;gap:6px}
+  .intro-foot{flex-direction:row;align-items:center;gap:6px}
+  .intro-foot .btn{width:auto;padding:7px 14px;font-size:12.5px}
+  .intro-meta{text-align:left;font-size:9.5px;line-height:1.3}
+}

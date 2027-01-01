@@ -1,7 +1,7 @@
 /* ==========================================================================
-   engine.js — EP01 「1시의 교실」 진행 엔진
+   engine.js — EP01 「소수 씨앗 항아리」 진행 엔진 (마법 아카데미 · 시간 미궁)
    화면 · 인트로 영상 · 방 이동 · 대화
-   · 퍼즐(소수 카드 다이얼 / 약수 블록 / 검산 입력 / 마지막 자물쇠 / 멈춘 시계)
+   · 퍼즐(소수 카드 다이얼 / 양분관 밸브 / 약수 블록 / 검산 입력 / 쌍둥이 종의 문 / 부러진 톱니)
    · 단서 · 저장 · 두 엔딩 · 2단계 암호
    ========================================================================== */
 
@@ -9,8 +9,8 @@
   "use strict";
 
   const SAVE_KEY = "seventhDoor.ep01.v2"; /* 이름은 바꾸지 않는다 — 저장된 진행 기록이 사라진다 */
-  const DEFAULT_NAME = "소율";
-  const ANON_NAMES = [DEFAULT_NAME, "탐정", "이름 없는 기록자"];
+  const DEFAULT_NAME = "다온";
+  const ANON_NAMES = [DEFAULT_NAME, "탐정", "이름 없는 견습생"];
   const isAnonName = (n) => !n || ANON_NAMES.includes(n);
   const $ = (id) => document.getElementById(id);
   const pad = (n) => String(n).padStart(2, "0");
@@ -661,7 +661,7 @@
     if (state.unlocked && $("showCodeBtn")) $("showCodeBtn").textContent = GAME.meta.password;
     const s2 = $("stage2Btn");
     if (s2) s2.innerHTML = state.unlocked
-      ? '<span class="lock-mini">▸</span> 2단계 · 1시 1초의 교실'
+      ? '<span class="lock-mini">▸</span> 2단계 · 속봉인'
       : '<span class="lock-mini">▸</span> 2단계 입장 · 암호';
   }
 
@@ -686,7 +686,7 @@
     /* 이어하기가 함께 서는 3버튼 타이틀은 CSS가 여백을 줄여 풋터와 겹치지 않게 한다 */
     if (titleEl) titleEl.classList.add("has-continue");
     btn.textContent = `이어하기 · ${DIFF_LABEL[target.stage]} ${room ? room.name : ""}`;
-    note.textContent = `${state.name || DEFAULT_NAME} · ${target.stage === 1 ? "자물쇠" : "수리"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
+    note.textContent = `${state.name || DEFAULT_NAME} · ${target.stage === 1 ? "겉봉인" : "속봉인"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
   }
 
   /* ───────────────────────── 시작 · 이어하기 ───────────────────────── */
@@ -1330,7 +1330,7 @@
     if (missingClues(room).length) return;
     nudgeRoomId = null;
     renderHotspots(room);
-    toast("단서를 모두 찾았다 · 자물쇠를 열 수 있어");
+    toast("단서를 모두 찾았다 · 봉인을 열 수 있어");
     Sound.sfx.unlock();
   }
 
@@ -1456,7 +1456,7 @@
       dots.appendChild(s);
     }
     $("fragLabel").textContent = `${fragNow}/${fragTotal}`;
-    $("fragChip").setAttribute("aria-label", state.stage === 1 ? "열쇠 조각" : "수리 기록");
+    $("fragChip").setAttribute("aria-label", state.stage === 1 ? "톱니 조각" : "속봉인 기록");
 
     const fab = $("puzzleFab");
     if (roomSolved(room)) {
@@ -1464,7 +1464,7 @@
       $("puzzleFabText").textContent = "해설 다시 보기";
     } else {
       fab.classList.remove("solved");
-      $("puzzleFabText").textContent = room.fabLabel || (state.stage === 1 ? "자물쇠 열기" : "장치 열기");
+      $("puzzleFabText").textContent = room.fabLabel || (state.stage === 1 ? "겉봉인 열기" : "속봉인 열기");
     }
     fab.hidden = false;
     renderInventory();
@@ -1498,7 +1498,7 @@
     if (target < 0 || target >= stageData().rooms.length) return;
     if (delta > 0 && !roomSolved(currentRoom())) {
       Sound.sfx.wrong();
-      toast("아직 이 방의 자물쇠가 열리지 않았다.", "warn");
+      toast("아직 이 방의 봉인이 열리지 않았다.", "warn");
       return;
     }
     enterRoom(target, { transition: true, label: delta > 0 ? "다음 방으로" : "이전 방으로" });
@@ -1641,7 +1641,7 @@
   /* ───────────────────────── 공통 피드백 ───────────────────────── */
   function feedbackBlock(who, text) {
     const ch = GAME.characters[who];
-    const name = ch ? ch.name : "기록의 목소리";
+    const name = ch ? ch.name : "룬의 목소리";
     const img = ch ? `<span class="fb-portrait" style="background-image:url('${ch.img}')"></span>` : "";
     return `<div class="fb" role="status" aria-live="polite">${img}<div class="fb-body"><div class="fb-name">${esc(name)}</div><div class="fb-text">${esc(text)}</div></div></div>`;
   }
@@ -1700,7 +1700,7 @@
     }
     const paint = () => {
       const left = Math.max(0, Math.ceil((coolUntil - Date.now()) / 1000));
-      note.textContent = left > 0 ? `자물쇠가 스스로 잠겼다 · ${left}초 뒤에 다시` : "";
+      note.textContent = left > 0 ? `봉인이 스스로 잠겼다 · ${left}초 뒤에 다시` : "";
     };
     paint();
     if (coolTimer) clearInterval(coolTimer);
@@ -1900,7 +1900,7 @@
       clockFinal: renderClockFinal,
       levers: renderLevers,
     }[pz.type];
-    if (!render) { body.innerHTML += "<p>이 자물쇠는 아직 준비 중입니다.</p>"; return; }
+    if (!render) { body.innerHTML += "<p>이 봉인은 아직 준비 중입니다.</p>"; return; }
     render(body, pz, room, () => completePuzzle(room));
     openModal("puzzleModal");
   }
@@ -1912,8 +1912,8 @@
     toast(`아직 단서가 ${missing.length}개 남았다 · 방 안을 먼저 살펴보자`, "warn");
     const left = missing.length;
     say([
-      { who: "soyul", text: "잠깐. 이 자물쇠, 아직 열면 안 되겠어." },
-      { who: "harin", text: `아직 확인하지 않은 단서가 ${left}개 남았어요. 이 방 안의 물건부터 보고 오세요.` },
+      { who: "soyul", text: "잠깐. 이 봉인, 아직 열면 안 되겠어." },
+      { who: "harin", text: `아직 확인 안 한 단서가 ${left}개 남았어. 이 방 안의 물건부터 보고 오자.` },
     ]);
   }
 
@@ -1939,7 +1939,7 @@
     flashBurst();
     const ok = document.createElement("div");
     ok.className = "ok-flash";
-    ok.textContent = "자물쇠가 열렸다";
+    ok.textContent = "봉인이 열렸다";
     $("puzzleBody").appendChild(ok);
     if (room.puzzle.reward) giveItem(room.puzzle.reward);
     setTimeout(() => {
@@ -2222,7 +2222,7 @@
     btn.addEventListener("click", () => {
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
-        setFeedback(body, "soyul", "빈칸이 있어. 금고는 모든 칸이 맞아야 열려.");
+        setFeedback(body, "soyul", "빈칸이 있어. 봉인은 모든 칸이 맞아야 열려.");
         Sound.sfx.wrong(); focusWrongField(body, pz.fields, vals); return;
       }
       const trap = findTrap(pz.fields, vals);
@@ -2238,7 +2238,7 @@
         focusWrongField(body, pz.fields, vals); return;
       }
       if (pz.line && !picked) {
-        setFeedback(body, "harin", "마지막 줄을 아직 고르지 않았어요. 이 문은, 적어야 닫혀요.");
+        setFeedback(body, "harin", "마지막 줄을 아직 고르지 않았어. 빈 각인판은, 문장을 새겨야 깨어나.");
         Sound.sfx.wrong(); return;
       }
       if (pz.line && !picked.ok) {
@@ -2460,7 +2460,7 @@
       }
       if (pz.first) {
         const vals = readFields(body);
-        if (vals.first === "") { setFeedback(body, "harin", "첫 칸이 비어 있어요. 소수의 개수부터."); Sound.sfx.wrong(); focusFirst(); return; }
+        if (vals.first === "") { setFeedback(body, "harin", "첫 칸이 비어 있어. 소수 씨앗의 개수부터."); Sound.sfx.wrong(); focusFirst(); return; }
         if (!numEq(vals.first, pz.first.answer)) {
           const t = findFirstTrap(pz.first, vals.first);
           if (t) { fail(t.who, t.text); focusFirst(); return; }
@@ -2687,7 +2687,7 @@
       b.addEventListener("click", () => {
         const vals = readFields(countWrap);
         const inp = countWrap.querySelector("input");
-        if (vals.count === "") { setFeedback(body, "harin", "개수가 비어 있어요. 하나씩 세어 보세요."); Sound.sfx.wrong(); selectInput(inp); return; }
+        if (vals.count === "") { setFeedback(body, "harin", "개수가 비어 있어. 하나씩 세어 보자."); Sound.sfx.wrong(); selectInput(inp); return; }
         if (!numEq(vals.count, pz.answer)) {
           let t = null;
           for (const k of Object.keys(pz.countTraps || {})) if (numEq(vals.count, k)) t = pz.countTraps[k];
@@ -2717,7 +2717,7 @@
       if (kbMode) setTimeout(() => { const inp = afterWrap.querySelector("input"); if (inp) try { inp.focus({ preventScroll: true }); } catch (e) {} }, 140);
       const actions = document.createElement("div");
       actions.className = "puzzle-actions";
-      const b = submitButton("수리 일지 채우기");
+      const b = submitButton("각인판 채우기");
       actions.appendChild(b);
       afterWrap.appendChild(actions);
       /* 새로 열린 칸을 모달 아래 sticky 버튼 뒤에 묻히지 않게 보이는 자리로 */
@@ -2752,7 +2752,7 @@
 
   function openToolView(room, h) {
     if (h.openTool !== "sieve") return;
-    $("toolTitle").textContent = `${room.name} · 칠판`;
+    $("toolTitle").textContent = `${room.name} · 분류판`;
     $("toolSub").textContent = "PRIME SIEVE · CLUE";
     $("toolIcon").textContent = "◫";
     const body = $("toolBody");
@@ -2760,7 +2760,7 @@
 
     const lead = document.createElement("p");
     lead.className = "tool-lead";
-    lead.innerHTML = "칠판에 1부터 20까지의 수가 격자로 적혀 있다. 소지품의 <b>소수 거름망</b>을 얹어 보자.";
+    lead.innerHTML = "분류판에 1부터 20까지 소수 씨앗의 수가 격자로 적혀 있다. 소지품의 <b>소수 거름망</b>을 얹어 보자.";
     body.appendChild(lead);
 
     const wrap = document.createElement("div");
@@ -2770,8 +2770,8 @@
         <div class="sieve-card" id="sieveCard" aria-hidden="true"></div>
       </div>
       <div class="sieve-tray">
-        <button type="button" class="sieve-mini" id="sieveMini" aria-label="소수 거름망을 칠판 위로 끌어다 놓기"></button>
-        <span class="sieve-hint" id="sieveHint">거름망을 칠판 위로 끌거나, 눌러서 얹으세요.</span>
+        <button type="button" class="sieve-mini" id="sieveMini" aria-label="소수 거름망을 분류판 위로 끌어다 놓기"></button>
+        <span class="sieve-hint" id="sieveHint">거름망을 분류판 위로 끌거나, 눌러서 얹으세요.</span>
       </div>
       <div class="sieve-caption" id="sieveCaption"></div>`;
     body.appendChild(wrap);
@@ -2801,7 +2801,7 @@
       placed = true;
       card.classList.add("on");
       mini.classList.add("grabbed");
-      wrap.querySelector("#sieveHint").textContent = "거름망이 칠판에 딱 맞았다.";
+      wrap.querySelector("#sieveHint").textContent = "거름망이 분류판에 딱 맞았다.";
       Sound.sfx.paper();
       if (Sound.sfx.dialSnap) Sound.sfx.dialSnap();
       haptic(18);
@@ -2858,7 +2858,7 @@
       if (inside || !moved) placeSieve();
       else {
         mini.classList.remove("grabbed");
-        wrap.querySelector("#sieveHint").textContent = "칠판 위에 놓아야 해요. 다시 끌어 보세요.";
+        wrap.querySelector("#sieveHint").textContent = "분류판 위에 놓아야 해요. 다시 끌어 보세요.";
       }
     });
     mini.addEventListener("pointercancel", () => {
@@ -2935,7 +2935,7 @@
       b.className = "lever";
       b.dataset.n = n;
       b.setAttribute("aria-pressed", "false");
-      b.setAttribute("aria-label", `${n}번 회로 스위치 — 눌러서 올리거나, 위아래로 끌기`);
+      b.setAttribute("aria-label", `${n}번 양분관 밸브 — 눌러서 열거나, 위아래로 끌기`);
       b.innerHTML = `<span class="lv-no">${n}</span><span class="lv-lamp"></span><span class="lv-body"><span class="lv-knob"></span></span>`;
       b.addEventListener("click", (e) => { if (e.detail === 0) setLever(n, !on.has(n)); });
       /* 위로 끌면 올리고, 아래로 끌면 내린다 — 손가락으로 차단기를 직접 올리는 느낌 */
@@ -2974,13 +2974,13 @@
 
     const meter = document.createElement("div");
     meter.className = "fuse-meter";
-    meter.innerHTML = `<div class="fm-note"><span class="fm-led"></span><span>올린 회로 <b id="leverCount">0</b> / ${pz.count}</span></div><div>전원 · <b id="leverPower">OFF</b></div>`;
+    meter.innerHTML = `<div class="fm-note"><span class="fm-led"></span><span>연 밸브 <b id="leverCount">0</b> / ${pz.count}</span></div><div>양분 · <b id="leverPower">OFF</b></div>`;
     body.appendChild(meter);
     const countEl = meter.querySelector("#leverCount");
 
     const actions = document.createElement("div");
     actions.className = "puzzle-actions";
-    const btn = submitButton("전원 넣기");
+    const btn = submitButton("양분 흘려보내기");
     actions.appendChild(btn);
     body.appendChild(actions);
 
@@ -2989,7 +2989,7 @@
     }
 
     btn.addEventListener("click", () => {
-      if (!on.size) { setFeedback(body, "soyul", "아직 아무 회로도 올리지 않았어."); Sound.sfx.wrong(); return; }
+      if (!on.size) { setFeedback(body, "soyul", "아직 아무 밸브도 열지 않았어."); Sound.sfx.wrong(); return; }
       const bad = [...on].find((n) => !pz.answer.includes(n));
       if (bad != null) {
         markWrong(room);
@@ -3034,23 +3034,23 @@
       const tx = 60 + Math.sin(a) * 33, ty = 60 - Math.cos(a) * 33;
       return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="cd-tick"/><text x="${tx.toFixed(1)}" y="${(ty + 4).toFixed(1)}" class="cd-num">${i}</text>`;
     }).join("");
-    const [clockH = "04", clockM = "00"] = String(room.clock || "04:00:01").split(":");
+    const [clockH = "—", clockM = "—"] = String(room.clock || "—:—").split(":");
     const clock = document.createElement("div");
     clock.className = "clock-ui";
     clock.innerHTML = `<div class="clock-top">
       <div class="clock-face"><span class="cf-hour">${esc(clockH)}</span><span class="cf-colon">:</span><span class="cf-min">${esc(clockM)}</span><span class="cf-colon">:</span><span class="cf-sec">01</span></div>
-      <div class="clock-dial" id="clockDial" role="slider" tabindex="0" aria-label="초침 다이얼 — 끌어 돌려 초를 맞추기" aria-valuemin="${pz.clock.min}" aria-valuemax="${pz.clock.max}" aria-valuenow="${pz.clock.start}">
+      <div class="clock-dial" id="clockDial" role="slider" tabindex="0" aria-label="톱니 다이얼 — 끌어 돌려 눈금을 맞추기" aria-valuemin="${pz.clock.min}" aria-valuemax="${pz.clock.max}" aria-valuenow="${pz.clock.start}">
         <svg viewBox="0 0 120 120" aria-hidden="true">
           <circle cx="60" cy="60" r="54" class="cd-ring"/>
           ${ticks}
           <circle cx="60" cy="60" r="6" class="cd-hub"/>
           <line id="clockHand" x1="60" y1="60" x2="60" y2="20" class="cd-hand"/>
         </svg>
-        <span class="cd-label">초침 · 끌어서 회전</span>
+        <span class="cd-label">톱니 눈금 · 끌어서 회전</span>
       </div>
       </div>
       <div class="clock-prompt">${esc(pz.clock.prompt)}</div>
-      <div class="clock-controls"><button type="button" class="ax-btn" data-d="-1">1초 빼기</button><span class="clock-offset">초침 <b>01</b>초</span><button type="button" class="ax-btn" data-d="1">1초 더하기</button></div>`;
+      <div class="clock-controls"><button type="button" class="ax-btn" data-d="-1">한 칸 빼기</button><span class="clock-offset">눈금 <b>01</b>칸</span><button type="button" class="ax-btn" data-d="1">한 칸 더하기</button></div>`;
     body.appendChild(clock);
 
     let offset = pz.clock.start;
@@ -3145,13 +3145,13 @@
 
     const actions = document.createElement("div");
     actions.className = "puzzle-actions";
-    const btn = submitButton("시계를 멈춘다");
+    const btn = submitButton("톱니를 제자리로");
     actions.appendChild(btn);
     body.appendChild(actions);
 
     btn.addEventListener("click", () => {
       const vals = readFields(body);
-      if (pz.fields.some((f) => vals[f.key] === "")) { setFeedback(body, "soyul", "두 종의 시간부터. 빈칸이 있어."); Sound.sfx.wrong(); focusWrongField(body, pz.fields, vals); return; }
+      if (pz.fields.some((f) => vals[f.key] === "")) { setFeedback(body, "soyul", "두 종의 박자부터. 빈칸이 있어."); Sound.sfx.wrong(); focusWrongField(body, pz.fields, vals); return; }
       const t = findTrap(pz.fields, vals);
       if (t) { markWrong(room); recordTrap(room, t.who, t.text); Sound.sfx.wrong(); shakeCard(); setFeedback(body, t.who, t.text); focusWrongField(body, pz.fields, vals); return; }
       if (!pz.fields.every((f) => numEq(vals[f.key], f.answer))) {
@@ -3169,10 +3169,10 @@
           setFeedback(body, clockTrap.who, clockTrap.text);
         } else {
           const msg = offset === pz.clock.start
-            ? "초침이 아직 1초에 걸려 있어요. 1초를 빼야 해요."
+            ? "초침이 아직 1 눈금에 걸려 있어. 0으로 되돌려야 해."
             : offset > pz.clock.start
-              ? "초침이 1초보다 더 앞쪽이에요. 문이 더 열리는 쪽이니 0초로 되돌려야 해요."
-              : "초침을 0초에 맞춰야 문이 닫혀요.";
+              ? "초침이 1 눈금보다 더 앞에 있어. 더 가면 각인이 깊어지니 0으로 되돌려야 해."
+              : "초침을 0 눈금에 맞춰야 톱니가 제자리에 들어가.";
           recordTrap(room, "harin", msg);
           setFeedback(body, "harin", msg);
         }
@@ -3180,7 +3180,7 @@
         if (fix) try { fix.focus({ preventScroll: true }); } catch (e) {}
         return;
       }
-      if (!picked) { setFeedback(body, "harin", "마지막 장을 아직 고르지 않았어요. 이 일지는, 적어야 끝나요."); Sound.sfx.wrong(); const firstOpt = list.querySelector(".opt"); if (firstOpt) try { firstOpt.focus({ preventScroll: true }); } catch (e) {} return; }
+      if (!picked) { setFeedback(body, "harin", "마지막 줄을 아직 고르지 않았어. 빈 각인판은, 문장을 새겨야 깨어나."); Sound.sfx.wrong(); const firstOpt = list.querySelector(".opt"); if (firstOpt) try { firstOpt.focus({ preventScroll: true }); } catch (e) {} return; }
       if (!picked.ok) {
         markWrong(room); recordTrap(room, picked.who, picked.feedback);
         Sound.sfx.wrong(); shakeCard(); setFeedback(body, picked.who, picked.feedback);
@@ -3203,8 +3203,8 @@
     if (state.stage === 1 && stageComplete(1) && !state.runNormalSeen && !endingShown) {
       endingShown = true;
       playTransition(
-        { kicker: "FINALE · 04:00", name: "별관 복도 끝", topic: "없던 문이 열린다 · 조각 1" },
-        "첫 번째 문",
+        { kicker: "FINALE · 겉봉인 다섯 고리", name: "룬 온실 제단", topic: "속봉인이 드러난다 · 반쯤 녹은 봄" },
+        "첫 번째 겉봉인",
         null,
         () => showEnding("normal")
       );
@@ -3213,7 +3213,7 @@
     if (state.stage === 2 && stageComplete(2) && !state.runTrueSeen && !endingShown) {
       endingShown = true;
       playTransition(
-        { kicker: "TRUE · 04:00:00", name: "멈춘 시계탑", topic: "1초를 빼면, 문이 닫힌다", trueStage: true },
+        { kicker: "TRUE · 속봉인 해제", name: "대종의 첫 번째 톱니", topic: "봄이 돌아오다", trueStage: true },
         "진엔딩",
         null,
         () => showEnding("true")
@@ -3291,7 +3291,7 @@
     return { hints, wrong };
   }
 
-  /* ─────────── 엔딩 보이스 — 하린의 쪽지 / 수리 일지의 마지막 장을 목소리로 ─────────── */
+  /* ─────────── 엔딩 보이스 — 마루 교수의 과제 쪽지 / 빈 각인판에 새겨진 마지막 한 줄을 목소리로 ─────────── */
   const endVoiceTimer = { id: 0 };
   function endingVoiceUrl(kind) { return kind === "true" ? VOICE["ending-true"] : VOICE["ending-normal"]; }
   function updateEndVoiceBtn() {
@@ -3443,7 +3443,7 @@
     $("passwordCode").textContent = GAME.meta.password;
     const tnote = $("trueNote");
     tnote.hidden = kind !== "true";
-    tnote.innerHTML = `<div class="tn-kicker">이면 · 1초가 넘친 이유</div><p>${esc(end.note)}</p>${
+    tnote.innerHTML = `<div class="tn-kicker">속봉인 너머 · 진실</div><p>${esc(end.note)}</p>${
       state.traps.length
         ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}${state.traps.length > 4 ? `<br><span class="dim">… 그 밖에 밟은 함정 ${state.traps.length - 4}개</span>` : ""}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
         : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">기록은 언제나 검산에서 이깁니다.</span></div>`
@@ -3476,7 +3476,7 @@
     $("toStage2Btn").onclick = () => {
       stopEndingFilm();
       closeAllModals();
-      startStage(2, { resume: stage2HasProgress() && !stageComplete(2), label: "2단계 · 1시 1초의 교실" });
+      startStage(2, { resume: stage2HasProgress() && !stageComplete(2), label: "2단계 · 속봉인" });
     };
 
     updateEndVoiceBtn();
@@ -3513,7 +3513,7 @@
   }
   function openStage2() {
     if (state.unlocked) {
-      startStage(2, { resume: stage2HasProgress() && !stageComplete(2), label: "2단계 · 1시 1초의 교실" });
+      startStage(2, { resume: stage2HasProgress() && !stageComplete(2), label: "2단계 · 속봉인" });
     } else {
       openPassword();
     }
@@ -3590,7 +3590,7 @@
       if (hasStage1 && !stageComplete(1)) {
         const sd1 = GAME.stages[1];
         const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
-        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || DEFAULT_NAME} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || DEFAULT_NAME} · 봉인 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 봉인·단서 기록이 지워집니다.`;
         /* 첫 초점은 '새로 시작'이 아니라 '이어하기'에 바로 — 열자마자 Enter가 '새로 시작'에 닿지 않게 */
         openModal("restartModal", $("restartContinueBtn"));
         return;

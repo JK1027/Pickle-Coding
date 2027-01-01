@@ -54,7 +54,7 @@ python3 scripts/extract_scripts.py --check        # 동기화·불변값 검사 
 | 중2 6단원 | 마법 아카데미 · 시간 미궁 · EP14 | 세 탑의 중심 | 도형의 성질 | 5/4 | `S2-DOOR6-65` | `blankPage.ep06.v1` | [g2-unit6.md](./g2-unit6.md) |
 | 중2 7단원 | 마법 아카데미 · 시간 미궁 · EP15 | 거울 속의 탑 | 도형의 닮음과 피타고라스 정리 | 6/5 | `S2-DOOR7-13` | `blankPage.ep07.v1` | [g2-unit7.md](./g2-unit7.md) |
 | 중2 8단원 | 마법 아카데미 · 시간 미궁 · EP16 | 운명의 주사위 | 경우의 수와 확률 | 5/4 | `S2-DOOR8-6` | `blankPage.ep08.v1` | [g2-unit8.md](./g2-unit8.md) |
-| 중3 1단원 | 아직 쓰이지 않은 · S3-EP01 | 값을 매길 수 없는 손님 | Ⅰ. 실수와 그 계산 | 6/5 | `S3-CH1-6` | `ninthChapter.ep01.v1` | [g3-unit1.md](./g3-unit1.md) |
+| 중3 1단원 | 마법 아카데미 · 시간 미궁 · EP17 | 제곱근의 관문 | 제곱근과 실수 | 6/5 | `S3-CH1-6` | `ninthChapter.ep01.v1` | [g3-unit1.md](./g3-unit1.md) |
 | 중3 2단원 | 아직 쓰이지 않은 · S3-EP02 | 1초의 부품 | 다항식의 곱셈과 인수분해 | 6/5 | `S3-CH2-5` | `ninthChapter.ep02.v1` | [g3-unit2.md](./g3-unit2.md) |
 | 중3 3단원 | 아직 쓰이지 않은 · S3-EP03 | 해가 없는 이름 | 이차방정식 | 6/5 | `S3-CH3-1` | `ninthChapter.ep03.v1` | [g3-unit3.md](./g3-unit3.md) |
 | 중3 4단원 | 아직 쓰이지 않은 · S3-EP04 | 꼭짓점 항로 | 이차함수 | 6/5 | `S3-CH4-4` | `ninthChapter.ep04.v1` | [g3-unit4.md](./g3-unit4.md) |

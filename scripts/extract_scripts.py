@@ -884,7 +884,7 @@ class Renderer:
         g, u = self.g, self.u
         source = f"escape/g{g}/unit{u}/js/data.js"
         pm = unit_page_meta(g, u)
-        series = "아직 쓰이지 않은" if g == 3 else (self.meta.get("title") or "")
+        series = ("마법 아카데미 · 시간 미궁" if str(self.meta.get("title") or "").startswith("마법 아카데미") else "아직 쓰이지 않은") if g == 3 else (self.meta.get("title") or "")
         ep_code = pm["ep_code"] or self.meta.get("episode") or self.meta.get("ep") or f"EP{u:02d}"
         ep_title = pm["ep_title"]
         unit_name = self.meta.get("unit") or ""
@@ -948,7 +948,7 @@ def build_unit_doc(g: int, u: int) -> tuple[str, dict]:
     meta = G.get("meta") or {}
     return r.document(), {
         "g": g, "u": u, "key": f"g{g}-unit{u}",
-        "series": ("아직 쓰이지 않은" if g == 3 else (meta.get("title") or "")),
+        "series": (("마법 아카데미 · 시간 미궁" if str(meta.get("title") or "").startswith("마법 아카데미") else "아직 쓰이지 않은") if g == 3 else (meta.get("title") or "")),
         "episode": pm["ep_code"] or meta.get("episode") or meta.get("ep") or f"EP{u:02d}",
         "ep_title": pm["ep_title"],
         "unit": meta.get("unit") or "",

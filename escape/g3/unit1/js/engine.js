@@ -1,6 +1,6 @@
 /* ==========================================================================
-   engine.js — S3-EP01 「값을 매길 수 없는 손님」 진행 엔진
-   화면 · 인트로 · 방 이동 · 대화 · 검산 장치(수직선·저울·뒤집힘 판·마지막 줄)
+   engine.js — EP17 「제곱근의 관문」 진행 엔진 (마법 아카데미 · 시간 미궁)
+   화면 · 인트로 · 방 이동 · 대화 · 검산 장치(근호 덮개 돌·접는 자·관문 다이얼·마지막 각인)
    · 단서 · 저장 · 두 엔딩(컷신) · 2단계 암호
    ========================================================================== */
 
@@ -514,7 +514,7 @@
     const room = sd.rooms[Math.min(target.p.room || 0, sd.rooms.length - 1)];
     btn.hidden = false; note.hidden = false;
     btn.textContent = `이어하기 · ${DIFF_LABEL[target.stage]} ${room ? room.name : ""}`;
-    note.textContent = `${state.name || "기록자"} · 진행 ${solvedCount(target.stage)}/${sd.rooms.length}`;
+    note.textContent = `${state.name || "다온"} · 진행 ${solvedCount(target.stage)}/${sd.rooms.length}`;
   }
 
   /* ───────────────────────── 시작 · 이어하기 ───────────────────────── */
@@ -546,7 +546,7 @@
   }
   function beginStage1Start() {
     const name = ($("playerName").value || "").trim();
-    state.name = name || "기록자";
+    state.name = name || "다온";
     Sound.unlockAudio();
     applySound();
     startStage(1);
@@ -623,11 +623,12 @@
       const g = gateState(room);
       fab.classList.toggle("locked", !g.ready);
       if (g.ready) {
-        $("puzzleFabText").textContent = "장치 열기";
-        fab.setAttribute("aria-label", "장치 열기");
+        const sealLabel = state.stage === 1 ? "겉봉인 열기" : "속봉인 열기";
+        $("puzzleFabText").textContent = sealLabel;
+        fab.setAttribute("aria-label", sealLabel);
       } else {
         $("puzzleFabText").textContent = `단서 ${g.total - g.missing.length}/${g.total}`;
-        fab.setAttribute("aria-label", `현장 단서 ${g.total}곳 중 ${g.total - g.missing.length}곳 확인 · 장치를 열려면 남은 곳을 살펴보세요`);
+        fab.setAttribute("aria-label", `현장 단서 ${g.total}곳 중 ${g.total - g.missing.length}곳 확인 · 봉인을 열려면 남은 곳을 살펴보세요`);
       }
     }
     fab.hidden = false;
@@ -947,7 +948,7 @@
       const base = [
         { cls: "", x: nx - tagW / 2, y: ny + h / 2 + 8 },
         { cls: "tag-up", x: nx - tagW / 2, y: ny - h / 2 - 8 - tagH },
-        /* 좌우 라벨은 버튼 테두리(1px) 바깥으로 한 칸 더 붙어 실제 위치가 계산값보다 1px 바깥이다 —
+        /* 좌우 라벨은 버튼 가장자리(1px) 바깥으로 한 칸 더 붙어 실제 위치가 계산값보다 1px 바깥이다 —
            그 1px을 반영하지 않으면 버튼·화살표와 1px 걸친 자리를 0으로 잘못 재어 고르는 일이 생긴다 */
         { cls: "tag-right", x: nx + w / 2 + 9, y: ny - tagH / 2 },
         { cls: "tag-left", x: nx - w / 2 - 9 - tagW, y: ny - tagH / 2 }
@@ -962,7 +963,7 @@
       };
       base.forEach((c) => consider(c.cls, c.x, c.y, 0, 0));
       /* 네 자리가 모두 막히면 네 자리 각각을 밀어 본다 — 한 자리만 밀던 이전 방식은 다른 자리가
-         더 나은 자리를 놓쳤다(568×320 s2r1 '뒤집힌 활자면'·'유담의 연필 계산' 라벨 552px² 겹침). */
+         더 나은 자리를 놓쳤다(568×320 s2r1 '뒤집힌 활자면'·'12년 전 견습생의 계산' 라벨 552px² 겹침). */
       if (!pick || pick.a > 0) {
         const shifts = [3, -3, 6, -6, 9, -9, 12, -12, 15, -15, 18, -18, 21, -21, 24, -24, 27, -27, 30, -30, 33, -33, 36, -36];
         base.forEach((c) => shifts.forEach((s) => {
@@ -985,7 +986,7 @@
       takenLabels.push(pick.r);
     });
 
-    /* 실제 CSS 배치(테두리·변형·폰트 폭) 기준으로 한 번 더 확인한다 — 모델과 실제 사각형이 몇 px
+    /* 실제 CSS 배치(가장자리·변형·폰트 폭) 기준으로 한 번 더 확인한다 — 모델과 실제 사각형이 몇 px
        어긋나 라벨이 옆 라벨·버튼을 조금 덮는 경우를 margin 보정으로 마무리한다.
        재는 동안에는 라벨 transform 전환을 꺼 둔다 — 전환 중간 위치가 재지면 보정이 어긋난다. */
     placed.forEach((it) => { if (it.tag) it.tag.style.transition = "none"; });
@@ -1076,7 +1077,7 @@
     save();
     if (btn) btn.classList.add("done");
     if (fresh && h.found) {
-      toast((key ? "핵심 단서 기록 · " : "단서 기록 · ") + h.found, key ? "clue" : "");
+      toast((key ? "핵심 단서 확인 · " : "단서 확인 · ") + h.found, key ? "clue" : "");
       Sound.sfx.pen();
     }
     updateFab(room);
@@ -1087,7 +1088,7 @@
       } else {
         nudgeRoomId = null;
         renderHotspots(room);
-        toast("단서를 모두 찾았다 · 장치가 열린다");
+        toast("단서를 모두 찾았다 · 봉인이 열린다");
         Sound.sfx.unlock();
       }
     }
@@ -1116,7 +1117,7 @@
       dots.appendChild(s);
     }
     $("fragLabel").textContent = `${fragNow}/${fragTotal}`;
-    const fragName = state.stage === 1 ? "자물쇠" : "고친 표시";
+    const fragName = state.stage === 1 ? "겉봉인 조각" : "속봉인 조각";
     $("fragChip").setAttribute("aria-label", `${fragName} ${fragNow}/${fragTotal}`);
 
     updateFab(room);
@@ -1150,17 +1151,17 @@
     if (target < 0 || target >= stageData().rooms.length) return;
     if (delta > 0 && !roomCleared(currentRoom())) {
       Sound.sfx.wrong();
-      toast(currentRoom().puzzle ? "아직 이 방의 장치가 열리지 않았다." : "아직 이 방의 단서를 다 보지 않았다.", "warn");
+      toast(currentRoom().puzzle ? "아직 이 방의 봉인이 열리지 않았다." : "아직 이 방의 단서를 다 보지 않았다.", "warn");
       return;
     }
-    enterRoom(target, { transition: true, label: delta > 0 ? "다음 기록으로" : "이전 기록으로" });
+    enterRoom(target, { transition: true, label: delta > 0 ? "다음 방으로" : "이전 방으로" });
   }
 
   /* ───────────────────────── 대화 ───────────────────────── */
   function portraitFor(who) {
     const p = $("portrait");
     const ch = GAME.characters[who];
-    if (ch) {
+    if (ch && ch.img) {
       p.classList.remove("off");
       p.style.backgroundImage = `url("${ch.img}")`;
     } else {
@@ -1191,7 +1192,7 @@
     const img = $("standingImg");
     if (!wrap || !img) return;
     const ch = GAME.characters[who];
-    if (!ch || !ch.bust) return;   /* 나레이션 동안에는 마지막 인물을 그대로 둔다 */
+    if (!ch || !ch.bust) { if (ch && ch.noStand) wrap.classList.remove("on"); return; }   /* 초상 없는 인물은 빈 자리로, 나레이션은 마지막 인물 유지 */
     if (img.dataset.who !== who) {
       img.dataset.who = who;
       img.alt = ch.name + " 반신";
@@ -1422,14 +1423,14 @@
       const g = gateState(room);
       if (g.ready) {
         toast("이 방의 단서를 다 봤다 · 오른쪽 화살표로 다음 방");
-        say([{ who: "chaewon", text: "여긴 다 봤어. 오른쪽 화살표로 다음 방에 가." }]);
+        say([{ who: "hangyeol", text: "여긴 다 봤어. 오른쪽 화살표로 다음 방에 가." }]);
       } else {
         Sound.sfx.wrong();
         toast(`아직 살펴보지 않은 곳 · ${g.missing.length}곳`, "warn");
         renderHotspots(room);
         say(room.gate && room.gate.nudge && room.gate.nudge.length
           ? room.gate.nudge
-          : [{ who: "chaewon", text: "아직 주변을 다 살펴보지 않았어. 단서부터 확인해." }]);
+          : [{ who: "hangyeol", text: "아직 주변을 다 살펴보지 않았어. 단서부터 확인해." }]);
       }
       updateFab(room);
       return;
@@ -1445,7 +1446,7 @@
       renderHotspots(room);
       say(room.gate && room.gate.nudge && room.gate.nudge.length
         ? room.gate.nudge
-        : [{ who: "chaewon", text: "아직 주변을 다 살펴보지 않았어. 단서부터 확인해." }]);
+        : [{ who: "hangyeol", text: "아직 주변을 다 살펴보지 않았어. 단서부터 확인해." }]);
       updateFab(room);
       return;
     }
@@ -1472,7 +1473,7 @@
       multi: renderGadget,
       gadget: renderGadget,
     }[pz.type];
-    if (!render) { body.innerHTML += "<p>이 장치를 이 화면에서는 열 수 없습니다. 화면을 새로 고친 뒤 다시 시도해 주세요.</p>"; return; }
+    if (!render) { body.innerHTML += "<p>이 봉인을 이 화면에서는 열 수 없습니다. 화면을 새로 고친 뒤 다시 시도해 주세요.</p>"; return; }
     render(body, pz, room, () => completePuzzle(room));
     openModal("puzzleModal");
   }
@@ -1494,7 +1495,7 @@
     flashBurst();
     const ok = document.createElement("div");
     ok.className = "ok-flash";
-    ok.textContent = state.stage === 1 ? "자물쇠가 열렸다" : "고친 표시가 남았다";
+    ok.textContent = "봉인이 열렸다";
     $("puzzleBody").appendChild(ok);
     setTimeout(() => {
       closeModal("puzzleModal");
@@ -1906,7 +1907,7 @@
     btn.addEventListener("click", () => {
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
-        setFeedback(body, "chaewon", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
+        setFeedback(body, "hangyeol", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
         Sound.sfx.wrong(); focusEmptyField(body, pz.fields, vals); return;
       }
       const trap = findTrap(pz.fields, vals);
@@ -1919,7 +1920,7 @@
       const allRight = pz.fields.every((f) => fieldOk(f, vals[f.key]));
       if (!allRight) {
         markWrong(room);
-        const w = pz.wrong || { who: "chaewon", text: "…잠깐. 다시 세어 봐." };
+        const w = pz.wrong || { who: "hangyeol", text: "…잠깐. 다시 세어 봐." };
         recordTrap(room, w.who, w.text);
         Sound.sfx.wrong(); shakeCard(); setFeedback(body, w.who, w.text);
         focusWrongField(body, pz.fields, vals, fieldOk);
@@ -1996,7 +1997,7 @@
     btn.addEventListener("click", () => {
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
-        setFeedback(body, "chaewon", "빈칸이 있어. 폭과 칸 수를 먼저 적어.");
+        setFeedback(body, "hangyeol", "빈칸이 있어. 폭과 칸 수를 먼저 적어.");
         Sound.sfx.wrong(); return;
       }
       const trap = findTrap(pz.fields, vals);
@@ -2007,11 +2008,11 @@
       const fieldsOk = pz.fields.every((f) => fieldOk(f, vals[f.key]));
       if (!fieldsOk) {
         markWrong(room);
-        const w = pz.wrong || { who: "chaewon", text: "숫자를 다시 세." };
+        const w = pz.wrong || { who: "hangyeol", text: "숫자를 다시 세." };
         recordTrap(room, w.who, w.text); Sound.sfx.wrong(); shakeCard(); setFeedback(body, w.who, w.text); return;
       }
       if (!picked) {
-        setFeedback(body, "chaewon", "가장 높은 계급을 아직 고르지 않았어. 막대를 눌러 확인하고 골라.");
+        setFeedback(body, "hangyeol", "가장 높은 계급을 아직 고르지 않았어. 막대를 눌러 확인하고 골라.");
         Sound.sfx.wrong(); return;
       }
       if (!picked.ok) {
@@ -2113,7 +2114,7 @@
       const vals = {};
       inputs.forEach(({ d, inp }) => (vals[d.key] = inp.value.trim()));
       if (inputs.some(({ d }) => vals[d.key] === "")) {
-        setFeedback(body, "chaewon", "세 문 모두 답을 넣어야 해. 하나씩.");
+        setFeedback(body, "hangyeol", "세 문 모두 답을 넣어야 해. 하나씩.");
         Sound.sfx.wrong(); return;
       }
       for (const { d } of inputs) {
@@ -2131,7 +2132,7 @@
       const allOk = inputs.every(({ d }) => numEq(vals[d.key], d.answer));
       if (!allOk) {
         markWrong(room);
-        const w = pz.wrong || { who: "chaewon", text: "…잠깐. 문마다 묻는 게 달라." };
+        const w = pz.wrong || { who: "hangyeol", text: "…잠깐. 문마다 묻는 게 달라." };
         recordTrap(room, w.who, w.text); Sound.sfx.wrong(); shakeCard(); setFeedback(body, w.who, w.text); return;
       }
       if (pz.followUp && !followPicked) {
@@ -2194,7 +2195,7 @@
     const runRowFallback = () => {
       const n = Number(rowInput.value.trim());
       if (!n || n < 1 || n > rows.length) {
-        setFeedback(body, "chaewon", "1번부터 6번까지야. 시간대 순서대로야.");
+        setFeedback(body, "hangyeol", "1번부터 6번까지야. 시간대 순서대로야.");
         return;
       }
       auditRow(n - 1);
@@ -2223,7 +2224,7 @@
         return;
       }
       if (r.odd) {
-        audit.innerHTML = `<b>${esc(r.label)}</b> · 이 테이프의 시각은 <b>${esc(r.stamp)}</b>. 상자 라벨(05:00)과 다르다.`;
+        audit.innerHTML = `<b>${esc(r.label)}</b> · 이 기록 띠의 시각은 <b>${esc(r.stamp)}</b>. 상자 라벨(05:00)과 다르다.`;
         tr.classList.add("audited", "bad");
         return;
       }
@@ -2289,7 +2290,7 @@
           if (!fb) {
             for (const k of Object.keys(pz.repairTraps || {})) if (numEq(v, k)) fb = pz.repairTraps[k];
           }
-          if (!fb) fb = { who: "chaewon", text: "190 ÷ 1,000이 0.09가 되려면, 도수는 90이어야 해." };
+          if (!fb) fb = { who: "hangyeol", text: "190 ÷ 1,000이 0.09가 되려면, 도수는 90이어야 해." };
           recordTrap(room, fb.who, fb.text);
           Sound.sfx.wrong(); shakeCard(); setFeedback(body, fb.who, fb.text);
         }
@@ -2361,7 +2362,7 @@
     const boxBtn = document.createElement("button");
     boxBtn.type = "button";
     boxBtn.className = "btn-ghost small sum-btn";
-    boxBtn.textContent = "05:00 상자 열기 · 테이프 10개";
+    boxBtn.textContent = "05:00 상자 열기 · 기록 띠 10개";
     wrap.appendChild(boxBtn);
 
     wrap.querySelectorAll(".cell-btn").forEach((cell) => {
@@ -2401,7 +2402,7 @@
       btn.addEventListener("click", () => {
         const vals = readFields(fieldWrap);
         if (pz.fields.some((f) => vals[f.key] === "")) {
-          setFeedback(body, "chaewon", "세 칸을 다 채워. 04:00, 05:00, 그리고 그 비율.");
+          setFeedback(body, "hangyeol", "세 칸을 다 채워. 04:00, 05:00, 그리고 그 비율.");
           Sound.sfx.wrong(); return;
         }
         const trap = findTrap(pz.fields, vals);
@@ -2412,7 +2413,7 @@
         const allOk = pz.fields.every((f) => fieldOk(f, vals[f.key]));
         if (!allOk) {
           markWrong(room);
-          const w = pz.wrong || { who: "chaewon", text: "다시 세." };
+          const w = pz.wrong || { who: "hangyeol", text: "다시 세." };
           recordTrap(room, w.who, w.text); Sound.sfx.wrong(); shakeCard(); setFeedback(body, w.who, w.text); return;
         }
         btn.disabled = true; Sound.sfx.pickup(); done();
@@ -2431,12 +2432,12 @@
         chip.type = "button";
         chip.className = "tape-chip";
         chip.innerHTML = `<span class="reel"></span><span class="tape-no">#${t.no}</span>`;
-        chip.setAttribute("aria-label", `${t.no}번 테이프`);
+        chip.setAttribute("aria-label", `${t.no}번 기록 띠`);
         chip.addEventListener("click", () => {
           Sound.sfx.click();
           grid.querySelectorAll(".tape-chip").forEach((x) => x.classList.remove("on"));
           chip.classList.add("on");
-          audit.innerHTML = `#${t.no} · 테이프에 찍힌 시각 <b>${esc(t.stamp)}</b>${t.odd ? " — 상자 라벨과 다르다." : ""}`;
+          audit.innerHTML = `#${t.no} · 기록 띠에 찍힌 시각 <b>${esc(t.stamp)}</b>${t.odd ? " — 상자 라벨과 다르다." : ""}`;
           if (t.odd) {
             chip.classList.add("odd");
             found.odd = true;
@@ -2444,7 +2445,7 @@
             prog().tapeFoundNo = t.no;
             save();
             Sound.sfx.pickup();
-            setFeedback(body, "chaewon", "찾았어. 7번. 04:00:01. …상자 라벨은 상자의 것이지, 테이프의 것이 아니야.");
+            setFeedback(body, "hangyeol", "찾았어. 7번. 04:00:01. …상자 라벨은 상자의 것이지, 기록 띠의 것이 아니야.");
             showFields();
           }
         });
@@ -2453,7 +2454,7 @@
       tapeWrap.appendChild(grid);
       const fallback = document.createElement("div");
       fallback.className = "tape-fallback";
-      fallback.innerHTML = `<label class="inline-num">테이프 번호 <input type="text" inputmode="numeric" maxlength="2" aria-label="테이프 번호"></label>`;
+      fallback.innerHTML = `<label class="inline-num">기록 띠 번호 <input type="text" inputmode="numeric" maxlength="2" aria-label="기록 띠 번호"></label>`;
       const fb = document.createElement("button");
       fb.type = "button"; fb.className = "btn-ghost small"; fb.textContent = "찾기";
       fallback.appendChild(fb);
@@ -2463,7 +2464,7 @@
         const n = Number(inp.value.trim());
         if (!n) return;
         const t = pz.tapes.find((x) => x.no === n);
-        if (!t) { setFeedback(body, "chaewon", "1번부터 10번까지야."); return; }
+        if (!t) { setFeedback(body, "hangyeol", "1번부터 10번까지야."); return; }
         const chip = grid.querySelectorAll(".tape-chip")[n - 1];
         if (chip) chip.click();
       });
@@ -2555,7 +2556,7 @@
         showAfter();
       } else if (pz.nearTrap && origin > 0 && origin <= pz.nearTrap && !nearShown) {
         nearShown = true;
-        setFeedback(body, "chaewon", "0과 0에 가까운 수는 달라. 1은 0이 아니야.");
+        setFeedback(body, "hangyeol", "0과 0에 가까운 수는 달라. 1은 0이 아니야.");
       }
     }
 
@@ -2639,7 +2640,7 @@
     btn.addEventListener("click", () => {
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
-        setFeedback(body, "chaewon", "평균부터. 2, 4, 6, 8을 전부 더해.");
+        setFeedback(body, "hangyeol", "평균부터. 2, 4, 6, 8을 전부 더해.");
         Sound.sfx.wrong(); return;
       }
       const trap = findTrap(pz.fields, vals);
@@ -2700,15 +2701,15 @@
       writerWrap.dataset.open = "1";
       const q = document.createElement("div");
       q.className = "puzzle-question small";
-      q.textContent = "이 줄을 쓴 사람은?";
+      q.textContent = "이 각인을 새긴 이는?";
       writerWrap.appendChild(q);
       const wl = document.createElement("div");
       wl.className = "opt-list compact writer-list";
       writerWrap.appendChild(wl);
       const writers = [
-        { text: "하린", who: "yeoreum", feedback: "회장님이 3년 동안 내 이름을 불렀어. …이번엔, 내가 쓸 거야." },
-        { text: "한여름", ok: true },
-        { text: "이름을 남기지 않는다", who: "chaewon", feedback: "이름이 없는 기록은, 다시 잃어버립니다. 쓴 사람을 남기십시오." },
+        { text: "별하", who: "harin", feedback: "…이번엔, 내가 이름을 부를 차례야." },
+        { text: "초대 교장", ok: true },
+        { text: "이름을 남기지 않는다", who: "hangyeol", feedback: "이름 없는 각인은 다시 잊힌다. 새긴 이를 남겨라." },
       ];
       writers.forEach((w) => {
         const b = document.createElement("button");
@@ -2837,8 +2838,8 @@
     function fail(w) {
       /* 선택지의 오답 문구는 feedback, 함정 표의 문구는 text 에 있다 */
       const msgText = w && (w.feedback || w.text);
-      const msg = msgText ? { who: (w.who || "chaewon"), text: msgText }
-        : (pz.wrong || { who: "chaewon", text: "다시 봐." });
+      const msg = msgText ? { who: (w.who || "hangyeol"), text: msgText }
+        : (pz.wrong || { who: "hangyeol", text: "다시 봐." });
       recordTrap(room, msg.who, msg.text);
       Sound.sfx.wrong();
       shakeCard();
@@ -2958,7 +2959,7 @@
       btn.addEventListener("click", () => {
         const vals = readFields(stepWrap);
         if (step.fields.some((f) => vals[f.key] === "")) {
-          setFeedback(body, "chaewon", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
+          setFeedback(body, "hangyeol", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
           Sound.sfx.wrong();
           focusEmptyField(stepWrap, step.fields, vals);
           return;
@@ -2993,10 +2994,10 @@
       const btn = row.querySelector("button");
       const submit = () => {
         const raw = input.value.trim();
-        if (!raw) { setFeedback(body, "chaewon", "x와 부등호를 함께 적어라. 예: x>1."); Sound.sfx.wrong(); return; }
+        if (!raw) { setFeedback(body, "hangyeol", "x와 부등호를 함께 적어라. 예: x>1."); Sound.sfx.wrong(); return; }
         const got = parseIneq(raw);
         if (!got) {
-          setFeedback(body, "chaewon", "그 형태는 읽을 수 없다. 'x'와 부등호, 수를 함께 적어라. 예: x>1.");
+          setFeedback(body, "hangyeol", "그 형태는 읽을 수 없다. 'x'와 부등호, 수를 함께 적어라. 예: x>1.");
           Sound.sfx.wrong();
           return;
         }
@@ -3135,13 +3136,13 @@
         const wantDir = want.op.indexOf("<") === 0 ? "left" : "right";
         const wantFilled = want.op.length > 1;
         if (numEq(st.v, want.v) && st.dir === wantDir && st.filled !== wantFilled) {
-          fail({ who: "chaewon", text: wantFilled
+          fail({ who: "hangyeol", text: wantFilled
             ? "경계를 포함해야 한다. '크거나 같다', '작거나 같다'면 채운 점이다."
             : "경계를 포함하지 않는다. '크다', '작다'면 빈 점이다." });
           return;
         }
         if (numEq(st.v, want.v) && st.dir !== wantDir) {
-          fail({ who: "chaewon", text: "방향이 반대다. 3보다 큰 수가 해인가, 작은 수가 해인가." });
+          fail({ who: "hangyeol", text: "방향이 반대다. 3보다 큰 수가 해인가, 작은 수가 해인가." });
           return;
         }
         fail(step.wrong);
@@ -3185,7 +3186,7 @@
       }
       btn.addEventListener("click", () => {
         if (!picked.size) {
-          setFeedback(body, "chaewon", "아직 아무것도 칠하지 않았다.");
+          setFeedback(body, "hangyeol", "아직 아무것도 칠하지 않았다.");
           Sound.sfx.wrong();
           return;
         }
@@ -3197,13 +3198,13 @@
           next(460);
           return;
         }
-        if (picked.has(0)) { fail({ who: "duri", text: "0은 자연수가 아니에요. 자연수는 1부터예요." }); return; }
+        if (picked.has(0)) { fail({ who: "hangyeol", text: "0은 자연수가 아니에요. 자연수는 1부터예요." }); return; }
         const top = targets[targets.length - 1];
-        if (!picked.has(top)) { fail({ who: "chaewon", text: `경계 ${top}을 포함해야 한다. ${top}을 넣으면 참이다.` }); return; }
+        if (!picked.has(top)) { fail({ who: "hangyeol", text: `경계 ${top}을 포함해야 한다. ${top}을 넣으면 참이다.` }); return; }
         const over = [...picked].find((v) => v > top);
-        if (over != null) { fail({ who: "chaewon", text: `${over}는 해가 아니다. 식에 넣어 보면 넘는다.` }); return; }
+        if (over != null) { fail({ who: "hangyeol", text: `${over}는 해가 아니다. 식에 넣어 보면 넘는다.` }); return; }
         const miss = targets.find((v) => !picked.has(v));
-        if (miss != null) { fail({ who: "chaewon", text: `${miss}가 빠졌다. ${miss}도 해다.` }); return; }
+        if (miss != null) { fail({ who: "hangyeol", text: `${miss}가 빠졌다. ${miss}도 해다.` }); return; }
         fail(step.wrong);
       });
       paint();
@@ -3287,7 +3288,7 @@
       wrap.appendChild(actions);
 
       btn.addEventListener("click", () => {
-        if (total() > limit) { fail(step.over || { who: "duri", text: "넘었습니다. 다시 계산해요." }); return; }
+        if (total() > limit) { fail(step.over || { who: "hangyeol", text: "넘었습니다. 다시 계산해요." }); return; }
         if (n === step.answer) {
           btn.disabled = true;
           Sound.sfx.pickup();
@@ -3369,8 +3370,8 @@
           next(460);
           return;
         }
-        if (st.a !== 1) { fail({ who: "chaewon", text: "x의 계수가 아직 1이 아니다. 나누거나 뒤집어서 1로 만들어라." }); return; }
-        if (st.op === want.op && !numEq(st.b, want.b)) { fail({ who: "chaewon", text: "부호가 틀렸다. 양변의 부호를 함께 바꿔라." }); return; }
+        if (st.a !== 1) { fail({ who: "hangyeol", text: "x의 계수가 아직 1이 아니다. 나누거나 뒤집어서 1로 만들어라." }); return; }
+        if (st.op === want.op && !numEq(st.b, want.b)) { fail({ who: "hangyeol", text: "부호가 틀렸다. 양변의 부호를 함께 바꿔라." }); return; }
         fail(step.wrong);
       });
       paint();
@@ -3530,7 +3531,7 @@
         btn.disabled = true;
         ship.classList.add('ok');
         Sound.sfx.pickup();
-        if (step.done) setFeedback(body, step.done.who || 'chaewon', step.done.text || '두 규칙을 다 지켰다.');
+        if (step.done) setFeedback(body, step.done.who || 'hangyeol', step.done.text || '두 규칙을 다 지켰다.');
         setTimeout(() => next(520), 620);
       }
       function stepTo(dx, dy) {
@@ -3566,7 +3567,7 @@
       btn.addEventListener('click', () => {
         if (solved) return;
         if (bothOk()) { win(); return; }
-        fail(step.soft || step.wrong || { who: 'chaewon', text: '한 규칙만 지켰어. 둘 다 지켜야 해.' });
+        fail(step.soft || step.wrong || { who: 'hangyeol', text: '한 규칙만 지켰어. 둘 다 지켜야 해.' });
       });
       paint();
     }
@@ -3658,7 +3659,7 @@
           msg.textContent = 'x도 y도 남았다. 하나가 사라져야 풀 수 있다. 카드 하나의 부호를 바꿔 보자.';
           out.appendChild(msg);
           Sound.sfx.wrong();
-          if (step.combineWrong) setFeedback(body, step.combineWrong.who || 'chaewon', step.combineWrong.text);
+          if (step.combineWrong) setFeedback(body, step.combineWrong.who || 'hangyeol', step.combineWrong.text);
           return;
         }
         Sound.sfx.chime();
@@ -3682,7 +3683,7 @@
           const vals = readFields(fwrap);
           const val = vals[fields[0].key];
           if (val === '' || parsePair(val) == null) {
-            setFeedback(body, 'chaewon', '순서쌍으로 적어라. 예: (4, 2).');
+            setFeedback(body, 'hangyeol', '순서쌍으로 적어라. 예: (4, 2).');
             Sound.sfx.wrong();
             return;
           }
@@ -3836,22 +3837,22 @@
       });
       btn.addEventListener("click", () => {
         if (k !== target) {
-          fail(step.scaleWrong || { who: "chaewon", text: `손잡이가 ${k}배다. ${target}배로 맞춰야 이 방의 종이가 된다.` });
+          fail(step.scaleWrong || { who: "hangyeol", text: `손잡이가 ${k}배다. ${target}배로 맞춰야 이 방의 종이가 된다.` });
           return;
         }
         const total = sw * sh * k * k;
         if (!filled.size) {
-          setFeedback(body, "chaewon", "아직 아무것도 세지 않았다. 종이를 타일로 덮어라.");
+          setFeedback(body, "hangyeol", "아직 아무것도 세지 않았다. 종이를 타일로 덮어라.");
           Sound.sfx.wrong();
           return;
         }
         if (filled.size !== total) {
-          fail(step.wrong || { who: "chaewon", text: "아직 다 세지 않았다. 종이 전체를 덮어야 한다." });
+          fail(step.wrong || { who: "hangyeol", text: "아직 다 세지 않았다. 종이 전체를 덮어야 한다." });
           return;
         }
         btn.disabled = true;
         Sound.sfx.pickup();
-        if (step.done) setFeedback(body, step.done.who || "chaewon", step.done.text || "");
+        if (step.done) setFeedback(body, step.done.who || "hangyeol", step.done.text || "");
         next(560);
       });
       paint();
@@ -3943,19 +3944,19 @@
         if (c === step.c && c * c === sum) {
           btn.disabled = true;
           Sound.sfx.pickup();
-          if (step.done) setFeedback(body, step.done.who || "chaewon", step.done.text || "");
+          if (step.done) setFeedback(body, step.done.who || "hangyeol", step.done.text || "");
           next(560);
           return;
         }
         if (c === a + b) {
-          fail({ who: "chaewon", text: `${a}와 ${b}를 그냥 더했다. 저울은 길이가 아니라 넓이를 잰다. 각각 제곱해서 더해라.` });
+          fail({ who: "hangyeol", text: `${a}와 ${b}를 그냥 더했다. 저울은 길이가 아니라 넓이를 잰다. 각각 제곱해서 더해라.` });
           return;
         }
         if (c * c < sum) {
-          fail({ who: "chaewon", text: `c² = ${c * c}은 ${a * a} + ${b * b} = ${sum}보다 작다. 오른쪽이 가볍다.` });
+          fail({ who: "hangyeol", text: `c² = ${c * c}은 ${a * a} + ${b * b} = ${sum}보다 작다. 오른쪽이 가볍다.` });
           return;
         }
-        fail(step.wrong || { who: "chaewon", text: `c² = ${c * c}은 ${sum}보다 크다. 오른쪽이 무겁다.` });
+        fail(step.wrong || { who: "hangyeol", text: `c² = ${c * c}은 ${sum}보다 크다. 오른쪽이 무겁다.` });
       });
       paint();
     }
@@ -3973,7 +3974,7 @@
         const vals = readFields(stepWrap);
         const v = vals.v || "";
         if (!v) {
-          setFeedback(body, "chaewon", "수를 적어야 해. 두 개면 ±를 체크해.");
+          setFeedback(body, "hangyeol", "수를 적어야 해. 두 개면 ±를 체크해.");
           Sound.sfx.wrong();
           focusTo(stepWrap, "v");
           return;
@@ -3984,12 +3985,12 @@
           if (step.traps) {
             for (const k of Object.keys(step.traps)) { if (pmEq(v, k)) { t = step.traps[k]; break; } }
           }
-          fail(t || step.wrong || { who: "chaewon", text: "개수를 다시 봐. 두 개인지 하나인지." }, "v");
+          fail(t || step.wrong || { who: "hangyeol", text: "개수를 다시 봐. 두 개인지 하나인지." }, "v");
           return;
         }
         btn.disabled = true;
         Sound.sfx.pickup();
-        if (step.done) setFeedback(body, step.done.who || "chaewon", step.done.text || "");
+        if (step.done) setFeedback(body, step.done.who || "hangyeol", step.done.text || "");
         next(520);
       });
     }
@@ -4005,14 +4006,14 @@
       const paper = document.createElement("div");
       paper.className = "rf-paper";
       paper.setAttribute("role", "group");
-      paper.setAttribute("aria-label", "활자면의 줄 · 낱자를 눌러 지붕의 범위를 정합니다");
+      paper.setAttribute("aria-label", "새김 벽의 줄 · 낱자를 눌러 덮개 돌의 범위를 정합니다");
       wrap.appendChild(paper);
 
       const ctl = document.createElement("div");
       ctl.className = "rf-ctl";
-      ctl.innerHTML = `<button type="button" class="si-btn" data-d="-1" aria-label="지붕 좁히기">◀</button>
-        <span class="sg-cap">지붕 띠</span>
-        <button type="button" class="si-btn" data-d="1" aria-label="지붕 넓히기">▶</button>`;
+      ctl.innerHTML = `<button type="button" class="si-btn" data-d="-1" aria-label="덮개 돌 좁히기">◀</button>
+        <span class="sg-cap">덮개 돌</span>
+        <button type="button" class="si-btn" data-d="1" aria-label="덮개 돌 넓히기">▶</button>`;
       wrap.appendChild(ctl);
 
       const read = document.createElement("div");
@@ -4021,12 +4022,12 @@
 
       const q = document.createElement("div");
       q.className = "puzzle-question small";
-      q.textContent = step.prompt || "띠를 밀어 지붕의 범위를 정하세요.";
+      q.textContent = step.prompt || "덮개 돌을 밀어 근호의 범위를 정하세요.";
       wrap.appendChild(q);
 
       const actions = document.createElement("div");
       actions.className = "puzzle-actions";
-      const btn = submitButton("이 지붕으로 검산");
+      const btn = submitButton("이 덮개 돌로 검산");
       actions.appendChild(btn);
       wrap.appendChild(actions);
 
@@ -4057,7 +4058,7 @@
           b.className = "rf-tok" + (Number.isFinite(Number(t)) ? " num" : " op");
           b.dataset.i = i;
           b.textContent = t;
-          b.setAttribute("aria-label", `지붕을 ${t}까지 덮기`);
+          b.setAttribute("aria-label", `덮개 돌을 ${t}까지 덮기`);
           b.addEventListener("click", () => {
             Sound.sfx.pen();
             extent = i + 1;
@@ -4071,7 +4072,7 @@
         const rest = tokens.slice(extent);
         const cv = evalTokens(cov);
         const rv = rest.length ? evalTokens(rest) : null;
-        read.innerHTML = `<span class="rf-cap">지붕이 덮은 것</span><b class="rf-expr">${esc(cov.join(" "))}</b>`
+        read.innerHTML = `<span class="rf-cap">덮개 돌이 덮은 것</span><b class="rf-expr">${esc(cov.join(" "))}</b>`
           + (cv != null ? `<span class="rf-val">= ${cv}</span>` : "")
           + (rest.length ? `<span class="rf-rest">밖에 남은 것 ${esc(rest.join(" "))}${rv != null ? ` = ${rv}` : ""}</span>` : `<span class="rf-rest ok">남은 것 없음</span>`);
         const leftBtn = ctl.querySelector('[data-d="-1"]');
@@ -4103,12 +4104,12 @@
       });
       btn.addEventListener("click", () => {
         if (extent < tokens.length) {
-          fail({ who: "chaewon", text: step.message || "지붕이 아직 다 덮지 않았어. 띠를 끝까지 밀어." });
+          fail({ who: "hangyeol", text: step.message || "덮개 돌이 아직 다 덮지 않았어. 덮개 돌을 끝까지 밀어." });
           return;
         }
         btn.disabled = true;
         Sound.sfx.pickup();
-        if (step.done) setFeedback(body, step.done.who || "chaewon", step.done.text || "");
+        if (step.done) setFeedback(body, step.done.who || "hangyeol", step.done.text || "");
         next(560);
       });
       paint();
@@ -4128,7 +4129,7 @@
           <div class="fd-strip" aria-hidden="true"><span class="fd-tip"></span><span class="fd-num">접은 자</span></div>
         </div>
         <div class="fd-ctl">
-          <button type="button" class="btn-ghost small" data-act="fold">정사각형을 대각선으로 접기</button>
+          <button type="button" class="btn-ghost small" data-act="fold">얼음판을 대각선으로 접기</button>
           <button type="button" class="btn-ghost small" data-act="lay" disabled>자를 수직선에 대기</button>
         </div>
         <div class="fd-line" role="slider" tabindex="0" aria-label="수직선 · 자 끝에 점을 찍습니다" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0">
@@ -4172,7 +4173,7 @@
       }
       function place(clientX) {
         if (!folded) {
-          setFeedback(body, "chaewon", "먼저 종이를 접어 자를 만들어. 접지 않으면 옮길 길이가 없어.");
+          setFeedback(body, "hangyeol", "먼저 얼음판을 접어 자를 만들어. 접지 않으면 옮길 길이가 없어.");
           Sound.sfx.wrong();
           wrap.querySelector('[data-act="fold"]').focus();
           return;
@@ -4228,24 +4229,24 @@
       wrap.querySelector('[data-act="check"]').addEventListener("click", (e) => {
         const btn = e.currentTarget;
         if (!laid) {
-          fail({ who: "chaewon", text: step.wrongFar || "자를 수직선에 대지 않았어. 자 끝이 어디에 닿는지 먼저 봐." });
+          fail({ who: "hangyeol", text: step.wrongFar || "자를 수직선에 대지 않았어. 자 끝이 어디에 닿는지 먼저 봐." });
           return;
         }
         if (dot == null) {
-          setFeedback(body, "chaewon", "아직 점을 안 찍었어. 수직선을 눌러 자 끝에 점을 찍어.");
+          setFeedback(body, "hangyeol", "아직 점을 안 찍었어. 수직선을 눌러 자 끝에 점을 찍어.");
           Sound.sfx.wrong();
           return;
         }
         if (Math.abs(dot - root2) > 0.12) {
           /* 자를 대고 찍었는데 자리만 틀린 경우 — '대지 않았다'는 wrongFar 문구를 그대로 쓰면
              방금 자를 댄 사람에게 앞뒤가 맞지 않는다. 자리만 다시 보라는 문구를 따로 둔다. */
-          fail({ who: "chaewon", text: step.wrongDot || "자 끝은 거기 없어. 접은 자를 수직선에 대고 다시 봐." });
+          fail({ who: "hangyeol", text: step.wrongDot || "자 끝은 거기 없어. 접은 자를 수직선에 대고 다시 봐." });
           return;
         }
         dotEl.classList.add("gold");
         btn.disabled = true;
         Sound.sfx.pickup();
-        if (step.done) setFeedback(body, step.done.who || "chaewon", step.done.text || "");
+        if (step.done) setFeedback(body, step.done.who || "hangyeol", step.done.text || "");
         next(620);
       });
     }
@@ -4275,7 +4276,7 @@
         if (!b) return;
         v = Math.max(0, Math.min(max, v + Number(b.dataset.d)));
         num.textContent = String(v);
-        read.textContent = `금고 번호 ${v}`;
+        read.textContent = `관문 번호 ${v}`;
         Sound.sfx.lockClick();
         const fb = body.querySelector(".fb");
         if (fb) fb.remove();
@@ -4284,12 +4285,12 @@
         if (!step.answer) { next(400); return; }
         if (!numEq(v, step.answer)) {
           const t = step.traps && step.traps[String(v)];
-          fail(t || step.wrong || { who: "chaewon", text: "그 번호가 아니야. 정리한 식의 계수를 다시 봐." });
+          fail(t || step.wrong || { who: "hangyeol", text: "그 번호가 아니야. 정리한 식의 계수를 다시 봐." });
           return;
         }
         e.currentTarget.disabled = true;
         Sound.sfx.pickup();
-        if (step.done) setFeedback(body, step.done.who || "chaewon", step.done.text || "");
+        if (step.done) setFeedback(body, step.done.who || "hangyeol", step.done.text || "");
         next(560);
       });
     }
@@ -4311,7 +4312,7 @@
       endingShown = true;
       playTransition(
         Object.assign({}, stageData(1).finale),
-        "마지막 자물쇠",
+        "마지막 봉인",
         null,
         () => showEnding("normal")
       );
@@ -4328,7 +4329,7 @@
       return;
     }
     if (!stageComplete() && stageData().rooms[prog().room + 1]) {
-      toast("오른쪽 화살표 → 다음 기록으로");
+      toast("오른쪽 화살표 → 다음 방으로");
       updateNav();
     }
   }
@@ -4532,7 +4533,7 @@
     $("endBg").style.backgroundImage = `url("${end.bg}")`;
     $("endLabel").textContent = end.label;
     $("endTitle").textContent = end.title;
-    $("endName").innerHTML = `<b>${esc(state.name || "기록자")}</b> · ${esc(GAME.meta.title)} ${kind === "true" ? "진엔딩" : "일반 엔딩"}`;
+    $("endName").innerHTML = `<b>${esc(state.name || "다온")}</b> · ${esc(GAME.meta.title)} ${kind === "true" ? "진엔딩" : "일반 엔딩"}`;
     $("endStats").innerHTML = `
       <div class="stat"><div class="k">기록 시간</div><div class="v">${fmtTime(state.elapsed)}</div></div>
       <div class="stat"><div class="k">첫 시도 정답률</div><div class="v">${pct}%</div></div>
@@ -4637,14 +4638,14 @@
     const ok = raw !== "" && key(raw) === key(want);
     const msg = $("passwordMsg");
     if (!ok) {
-      msg.textContent = "그 줄은 아직 찍히지 않았어.";
+      msg.textContent = "그 봉인은 아직 얼어 있다.";
       msg.classList.remove("ok");
       Sound.sfx.wrong();
       const card = $("passwordModal").querySelector(".modal-card");
       card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
       return;
     }
-    msg.textContent = "장이 열린다.";
+    msg.textContent = "속봉인이 풀린다.";
     msg.classList.add("ok");
     state.unlocked = true;
     save();
@@ -4675,8 +4676,8 @@
         const p1 = prog(1);
         const sd1 = GAME.stages[1];
         const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
-        const typed = ($("playerName").value || "").trim() || state.name || "기록자";
-        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${typed} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        const typed = ($("playerName").value || "").trim() || state.name || "다온";
+        $("restartLead").textContent = `이어서 할 실습이 있습니다 · ${typed} · 겉봉인 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 겉봉인·단서 기록이 지워집니다.`;
         /* 첫 초점은 '새로 시작'이 아니라 '이어하기' — Enter 한 번에 기록이 지워지지 않게 */
         openModal("restartModal", "#restartContinueBtn");
         return;
@@ -4910,7 +4911,7 @@
     buildMotes();
     buildAmbient();
     bind();
-    $("playerName").value = state.name && state.name !== "기록자" ? state.name : "";
+    $("playerName").value = state.name && state.name !== "다온" ? state.name : "";
     applyBright();
     Sound.setSfx(state.sfx);
     Sound.setVolume(state.vol);

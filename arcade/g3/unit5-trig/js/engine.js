@@ -125,7 +125,8 @@
     if (!isPlain(v)) return {};
     var o = {};
     var sc = numOr0(own(v, 'score') ? v.score : null, SCORE_CAP), so = numOr0(own(v, 'solved') ? v.solved : null, SOLVED_CAP);
-    if (sc) o.score = sc;
+    /* [R9] score 열쇠가 있으면 0점도 남긴다 — 타임어택·무한의 0점 첫 기록을 기록으로 알아보게 */
+    if (own(v, 'score')) o.score = sc;
     if (so) o.solved = so;
     /* 점수 없는 등급은 버린다 — 0점인데 등급 배지만 붙어 보이는 손상 저장 방지 */
     var gr = cleanGrade(own(v, 'grade') ? v.grade : null); if (gr && sc) o.grade = gr;
@@ -210,9 +211,11 @@
     /* [R8] 정제한 결과가 저장된 원문과 다르면(상한 넘은 점수·거대 수·음수·배열/문자열·프로토타입 열쇠)
        곧바로 다시 저장한다 — 화면만 정리되고 저장소에는 손상값이 그대로 남던 것. 정상 저장은
        내용이 같아 재기록하지 않는다(updatedAt 유지). */
-    var rawStr = '';
-    try { rawStr = window.localStorage.getItem(KEY) || ''; } catch (e0) { rawStr = ''; }
-    if (rawStr && (!isPlain(raw) || canon(save) !== canon(raw))) writeSave();
+    /* [R9] 빈 문자열('') 저장값도 손상값이다 — getItem이 null이 아닌데 내용이 비면 저장이
+       있었다고 보고 기본값으로 다시 쓴다(종전에는 rawStr이 ''라 재기록을 빠져나갔다). */
+    var rawHad = false, rawStr = '';
+    try { rawStr = window.localStorage.getItem(KEY); rawHad = rawStr !== null; rawStr = rawStr || ''; } catch (e0) { rawHad = false; rawStr = ''; }
+    if (rawHad && (!isPlain(raw) || canon(save) !== canon(raw))) writeSave();
   }
   /* 하위 호환 요약값 — 중3 허브(hub.js)와 옛 기록이 읽는 최상위 stage·cleared·best 를
      난이도별 값(stageLv·clearedLv·bestLv)에서 항상 다시 계산해 채운다. 예전에는 저장값에 이 세 값이 없어
@@ -1664,9 +1667,22 @@
     var acc = run.attempts ? run.correct / run.attempts : 0;
     var grade = gradeOf(acc, S.score);
     if (mode === 'timeattack') {
-      if (S.score > (save.ta.score || 0)) { save.ta = { score: S.score, grade: grade, accuracy: acc, solved: S.solved }; run.newBest = true; }
+      /* [R9] 기록이 아직 없으면 0점으로 끝난 판도 첫 기록으로 남긴다(0점에는 등급 없음 —
+         리포트·타이틀이 '아직 기록 없음' 대신 0점 기록을 보여 주게) */
+      var prevTa = own(save.ta, 'score') ? save.ta.score : -1;
+      if (prevTa < 0 || S.score > prevTa) {
+        if (S.score > 0) save.ta = { score: S.score, grade: grade, accuracy: acc, solved: S.solved };
+        else { save.ta = { score: 0, accuracy: acc }; if (S.solved) save.ta.solved = S.solved; }
+        run.newBest = S.score > 0;
+      }
     } else if (mode === 'endless') {
-      if (S.score > (save.endless.score || 0)) { save.endless = { score: S.score, solved: S.solved }; run.newBest = true; }
+      /* [R9] 무한도 0점 첫 기록을 남긴다 — 에너지를 다 잃고 0점으로 끝난 첫 판 */
+      var prevEn = own(save.endless, 'score') ? save.endless.score : -1;
+      if (prevEn < 0 || S.score > prevEn) {
+        if (S.score > 0) save.endless = { score: S.score, solved: S.solved };
+        else { save.endless = { score: 0 }; if (S.solved) save.endless.solved = S.solved; }
+        run.newBest = S.score > 0;
+      }
     } else if (mode === 'challenge') {
       if (S.solved > (save.challenge.solved || 0) || S.score > (save.challenge.score || 0)) {
         run.newBest = true;
@@ -1800,9 +1816,15 @@
     /* 저장된 최고가 없을 때: 이번 판 점수가 있으면 '이번 판 N점', 정말 0점이면 기록이 있는 척하지 않는다.
        캠페인은 5스테이지를 다 돌아야 최고 기록(bestLv)으로 저장되므로, 스테이지 중간 리포트의
        아직 저장되지 않은 부분 점수를 '이 모드 최고'라고 부르지 않는다 */
+    /* [R9] 0점 완주도 타임어택·무한은 첫 기록으로 남는다(own 'score' 키 존재) — 기록 유무를 따로 본다.
+       기록이 정말 없는 판(챌린지 첫 실수·캠페인 미완주 0점)만 '아직 기록 없음'으로 보여 준다 */
+    var hasRec = run.mode === 'campaign' ? ((curBest().score || 0) > 0)
+      : run.mode === 'timeattack' ? own(save.ta, 'score')
+        : run.mode === 'endless' ? own(save.endless, 'score')
+          : ((save.challenge.solved || 0) > 0 || (save.challenge.score || 0) > 0);
     var bestLabel = midCampaign
       ? (score > 0 ? '이번 판 ' + score + '점 · 5스테이지를 완주하면 최고 기록으로 저장돼요' : '아직 이 모드 기록이 없어요')
-      : (modeBest > 0 ? '이 모드 최고 ' + bestShown + '점' : (score > 0 ? '이번 판 ' + score + '점' : ''));
+      : ((hasRec || score > 0) ? '이 모드 최고 ' + bestShown + '점' : '');
     var maxCombo = runMaxCombo();
     if (!misses.length) {
       var mm = el.report_mount.querySelector('.rep-misses');
@@ -1812,7 +1834,7 @@
           : '이번 판에는 표적을 맞히지 못했어요. 표적이 지나가기 전에 발사하는 연습부터 다시 시작해요.') + '</p>';
       }
     }
-    var isNew = !!run.newBest && !midCampaign;
+    var isNew = !!run.newBest && !midCampaign && score > 0;   /* 0점 첫 기록에는 NEW BEST 배지를 달지 않는다 */
     el.report_cert.innerHTML =
       '<div class="cert">' +
         (isNew ? '<span class="cert-new">NEW BEST</span>' : '') +
@@ -1890,8 +1912,9 @@
     var cb = curBest(), ps = progStage(), pc = progCleared();
     if (cb && cb.score) parts.push('최고 <b>' + esc(cb.score) + '점</b> · ' + esc(cb.grade || '-') + '등급');
     if (ps > 0) parts.push('진행 <b>' + ps + '/' + stageList().length + '</b>' + (pc ? ' (완주)' : ''));
-    if (save.ta && save.ta.score) parts.push('타임어택 <b>' + esc(save.ta.score) + '점</b>');
-    if (save.endless && save.endless.score) parts.push('무한 <b>' + esc(save.endless.score) + '점</b>');
+    /* [R9] 0점 완주도 타임어택·무한은 기록으로 남는다(own 'score' 키 존재) — 타이틀에 그대로 표시 */
+    if (save.ta && own(save.ta, 'score')) parts.push('타임어택 <b>' + esc(save.ta.score) + '점</b>');
+    if (save.endless && own(save.endless, 'score')) parts.push('무한 <b>' + esc(save.endless.score) + '점</b>');
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + esc(save.challenge.solved) + '문항</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 표적을 노려 보세요.';
     /* 완주 뒤에는 이어할 스테이지가 없어 '이어하기'를 내린다. 진행이 5/5까지 찼는데 완주 표시만 빠진

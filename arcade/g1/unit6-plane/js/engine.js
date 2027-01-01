@@ -109,11 +109,12 @@
   function cleanSlot(v) {
     v = plainObj(v);
     var o = {}, sc = own(v, 'score') ? numOf(v.score) : NaN, ac = own(v, 'accuracy') ? numOf(v.accuracy) : NaN;
-    /* 상한이 없으면 손상된 거대 점수(1e15·'9e99')가 표시와 재저장을 계속 부풀린다 */
-    if (sc === sc) o.score = Math.min(SCORE_CAP, Math.max(0, Math.round(sc)));
+    /* 상한이 없으면 손상된 거대 점수(1e15·'9e99')가 표시와 재저장을 계속 부풀린다.
+       음수는 손상값으로 보고 버린다(0점 완주 기록은 score:0으로 정상 저장된다) */
+    if (sc === sc && sc >= 0) o.score = Math.min(SCORE_CAP, Math.max(0, Math.round(sc)));
     /* 점수 없는 등급은 버린다 — 등급은 S/A/B/C만 인정(손상된 '<i' 같은 값 차단) */
     if (o.score > 0 && own(v, 'grade') && /^[SABC]$/.test(v.grade)) o.grade = v.grade;
-    if (ac === ac) o.accuracy = Math.max(0, Math.min(1, ac));
+    if (o.score !== undefined && ac === ac) o.accuracy = Math.max(0, Math.min(1, ac));
     return o;
   }
   function cleanMisses(v) {
@@ -2550,8 +2551,9 @@
   }
 
   function bestOf(kind) {
-    if (kind === 'timeattack') return (save.timeattack && save.timeattack.score) ? save.timeattack : null;
-    if (kind === 'endless') return (save.endless && save.endless.score) ? save.endless : null;
+    /* [R9] 0점으로 끝난 타임어택·무한도 첫 기록으로 저장되므로 숫자 점수(0 포함)가 있으면 기록이다 */
+    if (kind === 'timeattack') return (save.timeattack && own(save.timeattack, 'score')) ? save.timeattack : null;
+    if (kind === 'endless') return (save.endless && own(save.endless, 'score')) ? save.endless : null;
     var cb = curBest();
     return cb.score ? cb : null;
   }
@@ -2581,9 +2583,18 @@
     var grade = gradeOf(acc, score);
     var isNew = false;
     if (run.mode === 'timeattack') {
-      if (score > (save.timeattack.score || 0)) { save.timeattack = { score: score, grade: grade, accuracy: acc }; isNew = score > 0; }
+      var hasTa = own(save.timeattack, 'score');
+      if (!hasTa || score > (save.timeattack.score || 0)) {
+        /* [R9] 0점 완주도 첫 기록으로 남긴다 — 타이틀·리포트가 '아직 기록 없음' 대신 0점 기록을 보여 주게(0점에는 등급 없음) */
+        save.timeattack = (score > 0) ? { score: score, grade: grade, accuracy: acc } : { score: 0, accuracy: acc };
+        isNew = score > 0;
+      }
     } else if (run.mode === 'endless') {
-      if (score > (save.endless.score || 0)) { save.endless = { score: score }; isNew = score > 0; }
+      var hasEn = own(save.endless, 'score');
+      if (!hasEn || score > (save.endless.score || 0)) {
+        save.endless = { score: score };
+        isNew = score > 0;
+      }
     } else if (run.mode === 'campaign') {
       var cb = curBest();
       if (score > (cb.score || 0)) { save.bestLv[lvKey()] = { score: score, grade: grade, accuracy: acc }; isNew = score > 0; }
@@ -2663,7 +2674,7 @@
           '<div><span>최고 콤보</span><b>' + runMaxCombo() + '</b></div>' +
         '</div>' +
         '<div class="cert-foot">' + new Date().toLocaleDateString('ko-KR') + ' · 이 기기에만 저장됨</div>' +
-        '<div class="cert-best">' + (bestShown > 0 ? '개인 최고 ' + bestShown + '점' : '아직 기록 없음') + '</div>' +
+        '<div class="cert-best">' + ((bb || score > 0) ? '개인 최고 ' + bestShown + '점' : '아직 기록 없음') + '</div>' +
       '</div>';
     el.record_ribbon.classList.toggle('on', !!isNew);
     el.report_best.textContent = bb
@@ -2717,8 +2728,9 @@
     }
     if (el.fact_time) el.fact_time.textContent = level === 1 ? '약 10~15분' : '약 15~20분';
     var best = curBest().score ? curBest() : null;
-    var ta = save.timeattack && save.timeattack.score ? save.timeattack : null;
-    var en = save.endless && save.endless.score ? save.endless : null;
+    /* [R9] 0점으로 끝난 판도 기록으로 남으므로 숫자 점수(0 포함)가 있으면 표시한다 */
+    var ta = (save.timeattack && own(save.timeattack, 'score')) ? save.timeattack : null;
+    var en = (save.endless && own(save.endless, 'score')) ? save.endless : null;
     var parts = [];
     if (best) parts.push('최고 <b>' + best.score + '점</b> · ' + esc(best.grade || '-') + '등급');
     if (progStage() > 0) parts.push('진행 <b>' + progStage() + '/' + stageCount() + '</b>' + (progCleared() ? ' (완주)' : ''));

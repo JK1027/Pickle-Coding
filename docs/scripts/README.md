@@ -46,7 +46,7 @@ python3 scripts/extract_scripts.py --check        # 동기화·불변값 검사 
 | 중1 6단원 | 마법 아카데미 · 시간 미궁 · EP06 | 부채꼴 마법진 | 평면도형 | 5/4 | `DOOR6-108` | `eighthDoor.ep06.v1` | [g1-unit6.md](./g1-unit6.md) |
 | 중1 7단원 | 마법 아카데미 · 시간 미궁 · EP07 | 유리 회전체의 오르골 | 입체도형 | 5/5 | `DOOR7-20` | `eighthDoor.ep07.v1` | [g1-unit7.md](./g1-unit7.md) |
 | 중1 8단원 | 마법 아카데미 · 시간 미궁 · EP08 | 얼음 두께 관측 일지 | 자료의 정리와 해석 | 6/4 | `DOOR8-05` | `eighthDoor.ep08.v1` | [g1-unit8.md](./g1-unit8.md) |
-| 중2 1단원 | 빈 페이지 · EP01 | 끝나지 않는 영수증 | 유리수와 순환소수 | 5/3 | `S2-DOOR1-33` | `blankPage.ep01.v1` | [g2-unit1.md](./g2-unit1.md) |
+| 중2 1단원 | 마법 아카데미 · 시간 미궁 · EP01 | 끝나지 않는 복도 | 유리수와 순환소수 | 5/3 | `S2-DOOR1-33` | `blankPage.ep01.v1` | [g2-unit1.md](./g2-unit1.md) |
 | 중2 2단원 | 마법 아카데미 · 시간 미궁 · EP10 | 겹쳐 새긴 룬 | 식의 계산 | 5/3 | `S2-DOOR2-1` | `blankPage.ep02.v1` | [g2-unit2.md](./g2-unit2.md) |
 | 중2 3단원 | 빈 페이지 · S2-EP03 | 얼마까지 버티는가 | 일차부등식 | 5/4 | `S2-DOOR3-4` | `blankPage.ep03.v1` | [g2-unit3.md](./g2-unit3.md) |
 | 중2 4단원 | 빈 페이지 · S2-EP04 | 두 사람의 해 | 연립일차방정식 | 5/4 | `S2-DOOR4-6` | `blankPage.ep04.v1` | [g2-unit4.md](./g2-unit4.md) |

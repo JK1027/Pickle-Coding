@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>빈 페이지 · EP05 기울어진 항로 — 중2 수학 5단원 방탈출</title>
-<meta name="description" content="중학교 2학년 수학 5단원(일차함수)을 바다 미스터리 방탈출로 익히는 웹 게임. 기울기 레일, 두 점 자, 그리고 두 개의 엔딩.">
+<title>마법 아카데미 · 시간 미궁 · EP13 움직이는 발판 — 중2 수학 5단원 방탈출</title>
+<meta name="description" content="중학교 2학년 수학 5단원(일차함수)을 마법 아카데미 방탈출로 익히는 웹 게임. 흐르는 회랑의 기울기 발판, 두 점 자, 그리고 두 개의 엔딩.">
 <meta name="theme-color" content="#0b0906">
-<meta property="og:title" content="빈 페이지 — EP05 기울어진 항로">
-<meta property="og:description" content="자정까지, 기울어진 바다를 건너라. 중2 수학 5단원 일차함수.">
+<meta property="og:title" content="마법 아카데미 · 시간 미궁 — EP13 움직이는 발판">
+<meta property="og:description" content="흐르는 회랑에서, 발판이 오르내린다. 기울기와 절편으로 두 발판이 만나는 자리를 읽어라. 중2 수학 5단원 일차함수.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://jk1027.github.io/Pickle-Coding/escape/g2/unit5/assets/img/title.jpg">
 <meta property="og:image:width" content="1200">
@@ -40,8 +40,8 @@
     <div class="intro-flicker"></div>
     <div class="intro-tape"></div>
     <div class="intro-copy">
-      <div class="intro-kicker" id="introKicker">23:00 · 좌표의 바다 · 기운 항로</div>
-      <div class="intro-line" id="introLine">바다가 기울었다.</div>
+      <div class="intro-kicker" id="introKicker">ARCANA ACADEMY · 시계탑 중층 시칸 13 흐르는 회랑</div>
+      <div class="intro-line" id="introLine">발판이 오르내린다.</div>
     </div>
     <div class="intro-controls">
       <button type="button" class="intro-btn" id="introSound"><span class="ico">🔇</span><span>소리 켜기</span></button>
@@ -59,16 +59,16 @@
     <div class="grain"></div>
 
     <div class="title-inner">
-      <div class="kicker">빈 페이지 · 시즌 2 · 5장</div>
-      <h1 class="game-title">기울어진 <span class="accent">항로</span></h1>
-      <div class="title-en">THE BLANK PAGE · EP05 · 일차함수</div>
-      <p class="title-lead">자정까지, 물이 기울어 있다. 배는 식을 따라서만 움직인다.<br>손잡이는 두 개. 기울기와 절편. 잘못 맞추면 바다 밖으로 흘러간다.<br>끝까지 이어진 길만, 부두에 닿는다.</p>
+      <div class="kicker">아르카나 아카데미 · 시계탑 중층 시칸 13 「흐르는 회랑」</div>
+      <h1 class="game-title">움직이는 <span class="accent">발판</span></h1>
+      <div class="title-en">ARCANA ACADEMY · THE HOUR MAZE · EP13 · 일차함수</div>
+      <p class="title-lead">발판은 정해진 빠르기로 오르내린다. 높이는 식 y = ax + b를 따른다.<br>손잡이는 둘. 기울기와 절편. 잘못 맞추면 발판은 물길 밖으로 밀려난다.<br>끝까지 이어진 발판만, 회랑의 끝에 닿는다.</p>
       <p class="title-sub">중2 수학 5단원 · <b>일차함수</b></p>
 
       <div class="title-card">
         <div class="field-row">
-          <label for="playerName">읽는 사람 이름 (또는 번호)</label>
-          <input id="playerName" class="name-input" maxlength="14" placeholder="예: 강태오" autocomplete="off" spellcheck="false">
+          <label for="playerName">견습생 이름 (또는 번호)</label>
+          <input id="playerName" class="name-input" maxlength="14" placeholder="예: 다온" autocomplete="off" spellcheck="false">
         </div>
 
         <div class="toggles">
@@ -78,7 +78,7 @@
         </div>
 
         <div class="title-actions">
-          <button type="button" class="btn-primary" id="startBtn">1단계 · 다섯 개의 자물쇠</button>
+          <button type="button" class="btn-primary" id="startBtn">1단계 · 겉봉인 다섯 고리</button>
           <button type="button" class="btn-ghost wide" id="continueBtn" hidden>이어하기</button>
           <button type="button" class="btn-ghost wide stage2-btn" id="stage2Btn"><span class="lock-mini">▸</span> 2단계 입장 · 암호</button>
         </div>
@@ -89,7 +89,7 @@
     </div>
 
     <div class="title-foot">
-      <span>빈 페이지 · EP05</span>
+      <span>마법 아카데미 · 시간 미궁 · EP13</span>
       <a href="../../#grade2">← 중2 방탈출 목록</a>
     </div>
   </section>
@@ -121,16 +121,16 @@
 
       <header class="hud">
         <div class="hud-left">
-          <div class="room-kicker"><span class="dot"></span><span id="stageChip">STAGE 1</span><span class="sep">/</span><span id="roomKicker">ROOM 00 / 04</span></div>
-          <h2 class="room-title" id="roomTitle">항로 입구</h2>
-          <div class="room-topic" id="roomTopic">함수 · 함숫값</div>
+          <div class="room-kicker"><span class="dot"></span><span id="stageChip">STAGE 1</span><span class="sep">/</span><span id="roomKicker">ROOM 01 / 05</span></div>
+          <h2 class="room-title" id="roomTitle">흐르는 회랑 입구</h2>
+          <div class="room-topic" id="roomTopic">함수 · 함숫값 · 첫 발판</div>
         </div>
         <div class="hud-center">
           <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
           <div class="hud-meta">
             <span id="progressLabel">진행 0 / 5</span>
-            <span class="frag" id="fragChip" aria-label="읽은 페이지"><span class="frag-dots" id="fragDots"></span><span id="fragLabel">0/5</span></span>
-            <span class="clock-chip" id="clockChip">23:00</span>
+            <span class="frag" id="fragChip" aria-label="읽은 봉인"><span class="frag-dots" id="fragDots"></span><span id="fragLabel">0/5</span></span>
+            <span class="clock-chip" id="clockChip">겉봉인 ①</span>
           </div>
         </div>
         <div class="hud-right">
@@ -139,7 +139,7 @@
         </div>
       </header>
 
-      <button type="button" class="puzzle-fab" id="puzzleFab"><span class="ico">▣</span><span id="puzzleFabText">자물쇠 열기</span></button>
+      <button type="button" class="puzzle-fab" id="puzzleFab"><span class="ico">▣</span><span id="puzzleFabText">봉인 열기</span></button>
 
       <aside class="inventory" id="inventory" hidden aria-label="소지품">
         <div class="inv-head"><span class="inv-kicker">소지품</span><span class="inv-count" id="invCount">0</span></div>
@@ -150,7 +150,7 @@
       <div class="dialogue hidden" id="dialogue" tabindex="0" role="button" aria-label="대화 계속">
         <div class="portrait" id="portrait"></div>
         <div class="dlg-body">
-          <div class="dlg-name"><span id="dlgName">강태오</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
+          <div class="dlg-name"><span id="dlgName">다온</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
           <div class="dlg-text" id="dlgText"></div>
           <div class="dlg-cue" id="dlgCue">클릭하여 계속</div>
         </div>
@@ -175,12 +175,12 @@
     <div class="end-scroll">
       <div class="end-inner">
         <div class="end-label" id="endLabel">NORMAL ENDING</div>
-        <h1 class="end-title" id="endTitle">닿은 자리</h1>
+        <h1 class="end-title" id="endTitle">반쯤 이어진 발판</h1>
         <div class="end-name" id="endName"></div>
         <div class="stats" id="endStats"></div>
 
         <div class="letter">
-          <h4 id="letterTitle">시온의 쪽지</h4>
+          <h4 id="letterTitle">마루 교수의 실습 쪽지</h4>
           <p id="letterBody"></p>
           <div class="hand-line" id="handLine" hidden></div>
         </div>
@@ -191,7 +191,7 @@
           <div class="pc-kicker">STAGE 2 · ENTRY CODE</div>
           <div class="pc-title">2단계 입장 암호</div>
           <div class="pc-code" id="passwordCode">S2-DOOR5-•</div>
-          <p class="pc-desc">다른 기기(학교 컴퓨터·태블릿)에서 이 암호를 입력하면 1단계를 건너뛰고 <b>기운 바다</b>로 바로 들어갑니다.</p>
+          <p class="pc-desc">다른 기기(학교 컴퓨터·태블릿)에서 이 암호를 입력하면 1단계를 건너뛰고 <b>속봉인</b>으로 바로 들어갑니다.</p>
           <div class="pc-actions">
             <button type="button" class="btn-ghost" id="copyCode">암호 복사</button>
             <button type="button" class="btn-primary small" id="toStage2Btn">2단계로 들어가기</button>
@@ -211,7 +211,7 @@
           <button type="button" class="btn-primary" id="againBtn">다시 하기</button>
           <button type="button" class="btn-ghost" id="endTitleBtn">타이틀로</button>
         </div>
-        <p class="end-foot">빈 페이지 · EP05</p>
+        <p class="end-foot">마법 아카데미 · 시간 미궁 · EP13</p>
       </div>
     </div>
   </section>
@@ -223,7 +223,7 @@
         <button type="button" class="close-x" data-close aria-label="닫기">×</button>
         <div class="modal-icon" id="puzzleIcon">▣</div>
         <div>
-          <h3 id="puzzleTitle">자물쇠</h3>
+          <h3 id="puzzleTitle">봉인</h3>
           <div class="sub" id="puzzleSub">LOCK DEVICE</div>
         </div>
       </div>
@@ -368,8 +368,8 @@
   <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 </div>
 
-<script src="./js/data.js?v=10"></script>
+<script src="./js/data.js?v=11"></script>
 <script src="./js/audio.js?v=5"></script>
-<script src="./js/engine.js?v=19"></script>
+<script src="./js/engine.js?v=20"></script>
 </body>
 </html>

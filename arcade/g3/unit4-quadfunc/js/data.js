@@ -367,7 +367,7 @@
             ask: 'a = 1 고정 · <b>p · q 손잡이</b>로 표준형 포물선을 표적에 맞추세요',
             a: 1, p: 2, q: -3, aLock: true, pLock: false, qLock: false,
             aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
-            targets: [{ x: 2, y: -3, hide: '꼭짓점 ?' }, { x: 3, y: -2 }, { x: 1, y: -2 }],
+            targets: [{ x: 2, y: -3, hide: '꼭짓점 ?' }, { x: 3, y: -2, hide: '(?, ?)' }, { x: 1, y: -2, hide: '(?, ?)' }],
             gx: [-2, 4], gy: [-4, 2],
             note: 'x² − 4x에 4를 더하고 빼요. 1 − 4 = −3 → (x − 2)² − 3.',
             steps: 'x² − 4x + 1 = (x² − 4x + 4) − 4 + 1 = (x − 2)² − 3'
@@ -378,10 +378,10 @@
           step: {
             type: 'aim', code: 'coef-complete',
             lever: { general: 'y = 2x² + 4x + 1', std: 'y = 2(x + 1)² − 1' },
-            ask: '<b>세 손잡이</b>로 표준형 포물선을 표적에 맞추세요 — (−1, ?)과 (0, 1)',
+            ask: '<b>세 손잡이</b>로 표준형 포물선을 표적에 맞춰 꼭짓점을 읽으세요',
             a: 2, p: -1, q: -1, aLock: false, pLock: false, qLock: false,
             aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
-            targets: [{ x: -1, y: -1, hide: '꼭짓점 ?' }, { x: 0, y: 1 }, { x: -2, y: 1 }],
+            targets: [{ x: -1, y: -1, hide: '꼭짓점 ?' }, { x: 0, y: 1, hide: '(?, ?)' }, { x: -2, y: 1, hide: '(?, ?)' }],
             gx: [-4, 3], gy: [-3, 4],
             note: 'a로 먼저 묶어요. 2(x² + 2x + 1) − 2 + 1 = 2(x + 1)² − 1. 꼭짓점 (−1, −1).',
             steps: '2x² + 4x + 1 = 2(x + 1)² − 1  →  꼭짓점 (−1, −1)'
@@ -395,7 +395,7 @@
             ask: '<b>세 손잡이</b>로 표준형 포물선을 표적에 맞춰 꼭짓점의 y를 읽으세요',
             a: -1, p: 2, q: 4, aLock: false, pLock: false, qLock: false,
             aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
-            targets: [{ x: 2, y: 4, hide: '꼭짓점 ?' }, { x: 3, y: 3 }, { x: 1, y: 3 }],
+            targets: [{ x: 2, y: 4, hide: '꼭짓점 ?' }, { x: 3, y: 3, hide: '(?, ?)' }, { x: 1, y: 3, hide: '(?, ?)' }],
             gx: [-2, 5], gy: [-2, 6],
             note: '−로 묶어 −(x − 2)² + 4. a < 0이니 꼭짓점의 y = 4가 최댓값이에요.',
             steps: '−x² + 4x = −(x² − 4x + 4) + 4 = −(x − 2)² + 4  →  최댓값 4'
@@ -409,7 +409,7 @@
             ask: '<b>세 손잡이</b>로 표준형 포물선을 표적에 맞춰 꼭짓점의 y를 읽으세요',
             a: 1, p: 1, q: 2, aLock: false, pLock: false, qLock: false,
             aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
-            targets: [{ x: 1, y: 2, hide: '꼭짓점 ?' }, { x: 2, y: 3 }, { x: 0, y: 3 }],
+            targets: [{ x: 1, y: 2, hide: '꼭짓점 ?' }, { x: 2, y: 3, hide: '(?, ?)' }, { x: 0, y: 3, hide: '(?, ?)' }],
             gx: [-3, 4], gy: [-1, 5],
             note: '(x − 1)² + 2이므로 a > 0, 최솟값은 q = 2. 상수항 3을 그대로 쓰지 않아요.',
             steps: 'x² − 2x + 3 = (x − 1)² + 2  →  최솟값 2'
@@ -642,7 +642,7 @@
             ask: 'a = 1 고정 · <b>p · q 손잡이</b>로 표준형 포물선을 표적에 맞추세요',
             a: 1, p: 2, q: 0, aLock: true, pLock: false, qLock: false,
             aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
-            targets: [{ x: 2, y: 0, hide: '꼭짓점 ?' }, { x: 3, y: 1 }],
+            targets: [{ x: 2, y: 0, hide: '꼭짓점 ?' }, { x: 3, y: 1, hide: '(?, ?)' }],
             gx: [-2, 5], gy: [-2, 4],
             note: '완전제곱식 (x − 2)² = x² − 4x + 4 그대로예요. 꼭짓점은 (2, 0).',
             steps: 'x² − 4x + 4 = (x − 2)²  →  꼭짓점 (2, 0)'
@@ -655,7 +655,7 @@
             ask: '<b>p · q 손잡이</b>로 표준형 포물선을 표적에 맞춰 꼭짓점의 y를 읽으세요',
             a: -1, p: -1, q: 4, aLock: true, pLock: false, qLock: false,
             aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
-            targets: [{ x: -1, y: 4, hide: '꼭짓점 ?' }, { x: 0, y: 3 }],
+            targets: [{ x: -1, y: 4, hide: '꼭짓점 ?' }, { x: 0, y: 3, hide: '(?, ?)' }],
             gx: [-4, 2], gy: [-1, 6],
             note: 'a < 0이면 위로 볼록 — 꼭짓점의 y인 4가 최댓값이에요.',
             steps: 'y = −(x + 1)² + 4  →  꼭짓점 (−1, 4)  →  최댓값 4'
@@ -995,7 +995,7 @@
           ask: 'a = 1 고정 · <b>p · q 손잡이</b>로 표준형 포물선을 표적에 맞추세요',
           a: 1, p: 3, q: -4, aLock: true, pLock: false, qLock: false,
           aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
-          targets: [{ x: 3, y: -4, hide: '꼭짓점 ?' }, { x: 4, y: -3 }],
+          targets: [{ x: 3, y: -4, hide: '꼭짓점 ?' }, { x: 4, y: -3, hide: '(?, ?)' }],
           gx: [-1, 6], gy: [-5, 2],
           note: 'x² − 6x에 9를 더하고 빼요. 5 − 9 = −4 → (x − 3)² − 4.',
           steps: 'x² − 6x + 5 = (x − 3)² − 4'

@@ -60,6 +60,6 @@ python3 scripts/extract_scripts.py --check        # 동기화·불변값 검사 
 | 중3 4단원 | 마법 아카데미 · 시간 미궁 · EP20 | 포물선의 도약 | 이차함수 | 6/5 | `S3-CH4-4` | `ninthChapter.ep04.v1` | [g3-unit4.md](./g3-unit4.md) |
 | 중3 5단원 | 마법 아카데미 · 시간 미궁 · EP21 | 별빛의 삼각비 | 삼각비 | 6/5 | `S3-CH5-5` | `ninthChapter.ep05.v1` | [g3-unit5.md](./g3-unit5.md) |
 | 중3 6단원 | 마법 아카데미 · 시간 미궁 · EP22 | 원주각의 시계탑 | 원의 성질 | 6/5 | `S3-CH6-40` | `ninthChapter.ep06.v1` | [g3-unit6.md](./g3-unit6.md) |
-| 중3 7단원 | 아직 쓰이지 않은 · S3-EP07 | 표본에 없는 사람 | 통계 | 6/5 | `S3-CH7-2` | `ninthChapter.ep07.v1` | [g3-unit7.md](./g3-unit7.md) |
+| 중3 7단원 | 마법 아카데미 · 시간 미궁 · EP23 | 대종의 마지막 시험 | 통계 | 6/5 | `S3-CH7-2` | `ninthChapter.ep07.v1` | [g3-unit7.md](./g3-unit7.md) |
 
 - 총 **23개 단원** (중1 8 · 중2 8 · 중3 7)

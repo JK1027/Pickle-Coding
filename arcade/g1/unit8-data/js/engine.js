@@ -891,6 +891,7 @@
 
   function tryFile(i, L) {
     if (!S.chip || S.chip.state !== 'run') {
+      S.kbFocus = -1;   /* [R9] 자료가 없거나 오답 반동 중 누른 번호는 포커스 점선도 남기지 않는다 */
       SFX.play('tick');
       return;
     }
@@ -927,7 +928,7 @@
 
   function fileMiss(v, i) {
     var bin = S.bins[i];
-    if (S.chip && S.chip.triedBins && S.chip.triedBins[i]) { SFX.play('tick'); return; }
+    if (S.chip && S.chip.triedBins && S.chip.triedBins[i]) { S.kbFocus = -1; SFX.play('tick'); return; }
     var code = 'class-misplace';
     var home = -1;
     S.bins.forEach(function (b, k) { if (v >= b.from && v < b.to) home = k; });
@@ -958,6 +959,7 @@
       loseEnergy();
       renderFeed('bad', '정답 공개 — 표시된 칸에 넣어 보세요', D.codes[code].note);
     } else if (S.fileGuide >= 0) {
+      S.kbFocus = -1;   /* [R9] 공개된 뒤 다른 칸을 눌러도 파란 점선 포커스가 돌아오지 않게 */
       renderFeed('bad', '표시된 칸이에요 — ' + (S.bins[S.fileGuide].label || ''), D.codes[code].note);
     } else {
       /* [R6] 타임어택 도움말 '오답 −3초·−30점 · 힌트 −2초' — 카드 첫 오답과 같은 힌트 벌점을
@@ -976,7 +978,7 @@
   /* ------------------------------------------------------------------ 카드 */
   function tryCard(i, spotRect) {
     var task = S.task;
-    if (i !== task.answer && S.sub.tried[i]) { SFX.play('tick'); return; }   /* 이미 틀린 곳 재탭은 무벌점 */
+    if (i !== task.answer && S.sub.tried[i]) { S.kbFocus = -1; SFX.play('tick'); return; }   /* 이미 틀린 곳 재탭은 무벌점 */
     if (i === task.answer) {
       S.marks = { ok: i };
       S.guideSpot = -1;
@@ -1041,6 +1043,7 @@
     var code = (task && task.code && D.codes[task.code]) ? task.code : 'wrong-spot';
     if (S.sub.revealed) {
       /* 정답 공개 뒤 다른 곳을 누른 것은 추가 벌점 없이 안내만 — 시도·오답 집계에 넣지 않는다 */
+      S.kbFocus = -1;   /* [R9] 공개된 뒤 다른 곳을 눌러도 파란 점선 포커스가 돌아오지 않게 */
       SFX.play('tick');
       renderFeed('bad', '표시된 곳이 정답이에요 — 눌러서 확인하세요', (D.codes[code] || D.codes['wrong-spot']).note || '');
       return;
@@ -1427,6 +1430,9 @@
   var KB_LABELS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='];
   function drawKbOverlay(binL) {
     if (!S.kbMode || S.sub.phase !== 'run') return;
+    /* [R9] 정답이 공개된 동안(노란 공개 테두리·점선)에는 파란 점선 포커스 테두리를 그리지 않는다 —
+       공개 뒤 틀린 번호를 다시 누르면 공개 점선 옆에 파란 점선이 남아 보이던 것 */
+    var guided = (S.fileGuide >= 0) || (S.guideSpot >= 0) || !!S.sub.revealed;
     var rects = [];
     if (S.task && S.task.kind === 'file') {
       var L = binL || binLayout();
@@ -1441,7 +1447,7 @@
       ctx.fillStyle = i === S.kbFocus ? '#1b6ea8' : 'rgba(27,110,168,.82)';
       A.rr(ctx, r.x + 2, r.y + 2, bs, bs, 5); ctx.fill();
       A.txt(ctx, KB_LABELS[i], r.x + 2 + bs / 2, r.y + 2 + bs * 0.72, bs * 0.68, '#ffffff', 900, 'center');
-      if (i === S.kbFocus) {
+      if (i === S.kbFocus && !guided) {
         ctx.strokeStyle = '#1b6ea8'; ctx.lineWidth = 3;
         if (ctx.setLineDash) ctx.setLineDash([6, 4]);
         A.rr(ctx, r.x - 2, r.y - 2, r.w + 4, r.h + 4, 9); ctx.stroke();
@@ -2165,6 +2171,8 @@
       /* 방향키 포커스 이동 + Enter/Space 선택 — 잎 10개 이상이어도 전부 도달 가능 */
       if (k.indexOf('arrow') === 0) {
         e.preventDefault();
+        /* [R9] 정답 공개 뒤에는 방향키 포커스를 움직이지 않는다(공개된 칸을 번호키로 바로 고르게) */
+        if (S.guideSpot >= 0 || S.fileGuide >= 0 || S.sub.revealed) { S.kbFocus = -1; return; }
         kbModeGlobal = true; S.kbMode = true;
         moveKbFocus(k.slice(5));
         return;

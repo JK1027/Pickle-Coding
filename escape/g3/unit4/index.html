@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>꼭짓점 항로 · S3-EP04 — 중3 수학 4단원 방탈출</title>
-<meta name="description" content="중학교 3학년 수학 4단원(이차함수)을 방탈출로 익히는 웹 게임. 해도를 접어 대칭축을 찾고, 수면 거울로 a의 부호를 읽고, 일반형을 완전제곱으로 접는다. 두 개의 엔딩.">
+<title>마법 아카데미 · 시간 궁 · EP20 포물선의 도약 — 중3 수학 4단원 방탈출</title>
+<meta name="description" content="중학교 3학년 수학 4단원(이차함수)을 마법 아카데미 포물선 도약대 방탈출로 익히는 웹 게임. 폭 다이얼로 y=ax²의 폭과 방향을 정하고, 궤도판을 접어 대칭축을 찾고, 빛 우물 거울로 a의 부호를 읽고, 일반형을 완전제곱으로 조판한다. 두 개의 엔딩.">
 <meta name="theme-color" content="#070a10">
-<meta property="og:title" content="꼭짓점 항로 — S3-EP04">
-<meta property="og:description" content="좌표의 바다, 기운 항로. 누나의 마지막 항로가 정점에서 끊겨 있다. 꼭짓점은 끝이 아니라 가장 높은 곳이다.">
+<meta property="og:title" content="마법 아카데미 · 시간 궁 — EP20 포물선의 도약">
+<meta property="og:description" content="시계탑 심층, 얼어붙은 포물선 도약대. 꼭짓점에서 멈춘 빛줄기를 이어 꼭짓점 너머 내려오는 구간을 그려 스무 번째 톱니를 돌려라.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://jk1027.github.io/Pickle-Coding/escape/g3/unit4/assets/img/title.jpg">
-<meta property="og:image:alt" content="꼭짓점 항로 — 좌표의 바다 위로 그어진 금빛 포물선">
+<meta property="og:image:alt" content="포물선의 도약 — 얼어붙은 도약대 위로 휘어 오른 금빛 빛줄기">
 <meta property="og:url" content="https://jk1027.github.io/Pickle-Coding/escape/g3/unit4/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -39,8 +39,8 @@
     <div class="intro-grain"></div>
     <div class="intro-flicker"></div>
     <div class="intro-copy">
-      <div class="intro-kicker" id="introKicker">03:05 · 해도실</div>
-      <div class="intro-line" id="introLine">강태오, 스물넷. 항로사. 창밖의 바다가 다시 기울었다.</div>
+      <div class="intro-kicker" id="introKicker">ARCANA ACADEMY · 시계탑 심층 · 시칸 20 포물선의 도약</div>
+      <div class="intro-line" id="introLine">꼭짓점에서 멈춘 빛줄기. 정의역은 실수 전체다 — 꼭짓점 너머에도 선은 이어진다.</div>
     </div>
     <div class="intro-controls">
       <button type="button" class="intro-btn" id="introSound"><span class="ico">🔇</span><span>소리 켜기</span></button>
@@ -58,16 +58,16 @@
     <div class="grain"></div>
 
     <div class="title-inner">
-      <div class="kicker">아직 쓰이지 않은 · 4장 · 좌표의 바다</div>
-      <h1 class="game-title">꼭짓점 <span class="accent">항로</span></h1>
-      <div class="title-en">THE VERTEX ROUTE · S3-EP04</div>
-      <p class="title-lead">새벽, 좌표의 바다. 누나의 마지막 항로가 정점에서 끊겨 있다.<br>꼭짓점은 끝이 아니라 가장 높은 곳이고,<br>가장 높은 곳을 지나면 다시 내려오는 길이 있다.</p>
+      <div class="kicker">아르카나 아카데미 · 시계탑 심층 시칸 20 「포물선의 도약」</div>
+      <h1 class="game-title">포물선의 <span class="accent">도약</span></h1>
+      <div class="title-en">ARCANA ACADEMY · THE HOUR MAZE · EP20 · 이차함수</div>
+      <p class="title-lead">시계탑 심층, 얼어붙은 포물선 도약대.<br>겉봉인 다섯 고리, 속봉인의 함정 각인. 그리고 12년 전 잘린 바늘 조각.<br>눈으로 읽고, 손으로 궤도를 새기고, 입으로 이름을 불러야 스무 번째 톱니가 돈다.</p>
       <p class="title-sub">중3 수학 4단원 · <b>이차함수</b></p>
 
       <div class="title-card">
         <div class="field-row">
-          <label for="playerName">이름 (또는 번호)</label>
-          <input id="playerName" class="name-input" maxlength="14" placeholder="예: 2학년 3반 7번" autocomplete="off" spellcheck="false">
+          <label for="playerName">견습생 이름 (비워 두면 기본 이름)</label>
+          <input id="playerName" class="name-input" maxlength="14" placeholder="예: 다온" autocomplete="off" spellcheck="false">
         </div>
 
         <div class="toggles">
@@ -77,17 +77,17 @@
         </div>
 
         <div class="title-actions">
-          <button type="button" class="btn-primary" id="startBtn">1단계 · 다섯 개의 자물쇠</button>
+          <button type="button" class="btn-primary" id="startBtn">1단계 · 겉봉인 다섯 고리</button>
           <button type="button" class="btn-ghost wide" id="continueBtn" hidden>이어하기</button>
           <button type="button" class="btn-ghost wide stage2-btn" id="stage2Btn"><span class="lock-mini">▸</span> 2단계 입장 · 암호</button>
         </div>
         <div class="continue-note" id="continueNote" hidden></div>
-        <p class="title-hint">1단계를 마치면 <b>일반 엔딩</b>과 <b>2단계 입장 암호</b>가 열립니다. 다른 기기에서도 암호로 바로 들어갈 수 있어요.</p>
+        <p class="title-hint">1단계를 마치면 <b>일반 엔딩</b>과 <b>2단계 입장 암호</b>가 열립니다. 도약대 아래 <b>속봉인</b>에서 진엔딩이 이어집니다.</p>
       </div>
     </div>
 
     <div class="title-foot">
-      <span>꼭짓점 항로 · S3-EP04</span>
+      <span>마법 아카데미 · 시간 궁 · EP20 · 포물선의 도약</span>
       <a href="../../#grade3">← 중3 방탈출 목록</a>
     </div>
   </section>
@@ -120,15 +120,15 @@
       <header class="hud">
         <div class="hud-left">
           <div class="room-kicker"><span class="dot"></span><span id="stageChip">1단계</span><span class="sep">/</span><span id="roomKicker">ROOM 01 / 05</span></div>
-          <h2 class="room-title" id="roomTitle">해도실</h2>
-          <div class="room-topic" id="roomTopic">1번 도면 · 끊긴 항로</div>
+          <h2 class="room-title" id="roomTitle">도약대 어귀</h2>
+          <div class="room-topic" id="roomTopic">도약대 규칙 · 곡선 조각 4</div>
         </div>
         <div class="hud-center">
           <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
           <div class="hud-meta">
             <span id="progressLabel">진행 0 / 5</span>
-            <span class="frag" id="fragChip" aria-label="색인 카드 0/5"><span class="frag-dots" id="fragDots"></span><span id="fragLabel">0/5</span></span>
-            <span class="clock-chip" id="clockChip">03:10</span>
+            <span class="frag" id="fragChip" aria-label="겉봉인 조각 0/5"><span class="frag-dots" id="fragDots"></span><span id="fragLabel">0/5</span></span>
+            <span class="clock-chip" id="clockChip">문턱</span>
           </div>
         </div>
         <div class="hud-right">
@@ -137,12 +137,12 @@
         </div>
       </header>
 
-      <button type="button" class="puzzle-fab" id="puzzleFab"><span class="ico">▣</span><span id="puzzleFabText">장치 열기</span></button>
+      <button type="button" class="puzzle-fab" id="puzzleFab"><span class="ico">▣</span><span id="puzzleFabText">겉봉인 열기</span></button>
 
       <div class="dialogue hidden" id="dialogue" tabindex="0" role="button" aria-label="대화 계속">
         <div class="portrait" id="portrait"></div>
         <div class="dlg-body">
-          <div class="dlg-name"><span id="dlgName">강태오</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
+          <div class="dlg-name"><span id="dlgName">다온</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
           <div class="dlg-text" id="dlgText"></div>
           <div class="dlg-cue" id="dlgCue">클릭하여 계속</div>
         </div>
@@ -164,12 +164,12 @@
     <div class="end-scroll">
       <div class="end-inner">
         <div class="end-label" id="endLabel">NORMAL ENDING</div>
-        <h1 class="end-title" id="endTitle">취소선이 그어진 줄</h1>
+        <h1 class="end-title" id="endTitle">반쯤 그은 궤도</h1>
         <div class="end-name" id="endName"></div>
         <div class="stats" id="endStats"></div>
 
         <div class="letter">
-          <h4 id="letterTitle">취소선이 그어진 줄</h4>
+          <h4 id="letterTitle">반쯤 그은 궤도</h4>
           <p id="letterBody"></p>
         </div>
 
@@ -179,7 +179,7 @@
           <div class="pc-kicker">STAGE 2 · ENTRY CODE</div>
           <div class="pc-title">2단계 입장 암호</div>
           <div class="pc-code" id="passwordCode">S3-????-?</div>
-          <p class="pc-desc">다른 기기(학교 컴퓨터·태블릿)에서 이 암호를 입력하면 1단계를 건너뛰고 <b>유담의 계산</b>으로 바로 들어갑니다.</p>
+          <p class="pc-desc">다른 기기(학교 컴퓨터·태블릿)에서 이 암호를 입력하면 1단계를 건너뛰고 <b>속봉인</b>으로 바로 들어갑니다.</p>
           <div class="pc-actions">
             <button type="button" class="btn-ghost" id="copyCode">암호 복사</button>
             <button type="button" class="btn-primary small" id="toStage2Btn">2단계로 들어가기</button>
@@ -199,7 +199,7 @@
           <button type="button" class="btn-primary" id="againBtn">다시 하기</button>
           <button type="button" class="btn-ghost" id="endTitleBtn">타이틀로</button>
         </div>
-        <p class="end-foot">꼭짓점 항로 · S3-EP04</p>
+        <p class="end-foot">마법 아카데미 · 시간 궁 · EP20 · 포물선의 도약</p>
       </div>
     </div>
   </section>
@@ -211,8 +211,8 @@
         <button type="button" class="close-x" data-close aria-label="닫기">×</button>
         <div class="modal-icon" id="puzzleIcon">▣</div>
         <div>
-          <h3 id="puzzleTitle">기록 장치</h3>
-          <div class="sub" id="puzzleSub">RECORD DEVICE</div>
+          <h3 id="puzzleTitle">봉인 장치</h3>
+          <div class="sub" id="puzzleSub">SEAL DEVICE</div>
         </div>
       </div>
       <div class="puzzle-body" id="puzzleBody"></div>
@@ -353,7 +353,7 @@
       <div class="lock-msg" id="passwordMsg" role="status" aria-live="polite"></div>
       <div class="modal-actions">
         <button type="button" class="btn-ghost" data-close>닫기</button>
-        <button type="button" class="btn-primary" id="passwordSubmit">장 펼치기</button>
+        <button type="button" class="btn-primary" id="passwordSubmit">봉인 열기</button>
       </div>
     </div>
   </div>
@@ -376,8 +376,8 @@
   <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 </div>
 
-<script src="./js/data.js?v=12"></script>
+<script src="./js/data.js?v=13"></script>
 <script src="./js/audio.js?v=5"></script>
-<script src="./js/engine.js?v=12"></script>
+<script src="./js/engine.js?v=13"></script>
 </body>
 </html>

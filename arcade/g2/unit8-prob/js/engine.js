@@ -165,6 +165,11 @@
       : {};
   }
   function loadSave() {
+    /* R9: 원본 문자열이 아예 없는 첫 방문과, 깨진 JSON·빈 문자열·'null'처럼 ArcadeSave.read가
+       null을 돌려주는 손상값을 구분한다 — 종전에는 둘 다 raw===null 이라 손상값이 저장소에
+       그대로 남았다(읽기만 실패하고 다시 쓰지 않음) */
+    var rawStr0 = null;
+    try { rawStr0 = localStorage.getItem(KEY); } catch (e00) { rawStr0 = null; }
     var raw = window.ArcadeSave.read(KEY, null);
     save = defaultSave();
     if (isPlain(raw)) {
@@ -223,11 +228,7 @@
     /* R8: 정제한 결과가 저장된 원본과 다르면(범위 밖 진행도·상한 넘은 점수·프로토타입 열쇠·낡은 형식)
        바로 다시 써 둔다 — 화면만 정리되고 저장·허브 요약에는 손상값이 남던 것.
        정상 저장은 키 순서와 무관하게 같으므로 다시 쓰지 않는다(updatedAt 유지) */
-    if (raw !== null && raw !== undefined) {
-      var rawStr = '';
-      try { rawStr = localStorage.getItem(KEY) || ''; } catch (e0) { rawStr = ''; }
-      if (rawStr && stableStr(raw) !== stableStr(save)) writeSave();
-    }
+    if (rawStr0 !== null && stableStr(raw) !== stableStr(save)) writeSave();
   }
   function writeSave() {
     save.version = SAVE_VERSION;
@@ -1441,12 +1442,19 @@
     var grade = gradeOf(acc, S.score);
     /* 최고 점수를 '실제로 경신했을 때'만 run.newRecord — 같은 점수(동점)로 다시 하면
        신기록 배지가 뜨지 않는다. */
+    /* R9: 0점으로 끝난 첫 판도 타임어택·무한은 기록으로 남긴다 — 종전에는 solved>0 인 0점만
+       남아, 한 문제도 못 맞히고 끝난 첫 판은 기록실·타이틀·리포트가 모두 '아직 기록 없음'이었고
+       같은 0점인데 저장 여부가 갈렸다(0점에는 등급 없음·신기록 리본 없음) */
+    var taRec = own(save.ta, 'score') || own(save.ta, 'solved') || (save.ta.score || 0) > 0 || (save.ta.solved || 0) > 0;
+    var enRec = own(save.endless, 'score') || own(save.endless, 'solved') || (save.endless.score || 0) > 0 || (save.endless.solved || 0) > 0;
     if (mode === 'timeattack') {
       var prevTa = save.ta.score || 0, prevTaS = save.ta.solved || 0;
       /* score 를 경신했을 때만 grade·accuracy 를 이번 판 값으로 바꾸고, 점수는 그대로인데
          통과 문항 수만 늘었으면 solved 만 올린다(점수가 낮은 판의 등급·정답률로 최고 기록을 덮지 않게) */
       if (S.score > prevTa) {
         save.ta = { score: S.score, grade: grade, accuracy: acc, solved: Math.max(S.solved, prevTaS) };
+      } else if (!taRec) {
+        save.ta = { score: 0, solved: S.solved || 0 };
       } else if (S.solved > prevTaS) {
         save.ta.solved = S.solved;
       }
@@ -1455,6 +1463,8 @@
       var prevEn = save.endless.score || 0, prevEnS = save.endless.solved || 0;
       if (S.score > prevEn || S.solved > prevEnS) {
         save.endless = { score: Math.max(S.score, prevEn), solved: Math.max(S.solved, prevEnS) };
+      } else if (!enRec) {
+        save.endless = { score: 0, solved: S.solved || 0 };
       }
       if (S.score > prevEn && S.score > 0) run.newRecord = true;
     } else if (mode === 'challenge') {
@@ -1569,11 +1579,12 @@
        했다). 기록 유무를 점수·통과 문항 수 둘 다로 판단한다 */
     var modeSolved = run.mode === 'timeattack' ? (save.ta.solved || 0)
       : (run.mode === 'endless' ? (save.endless.solved || 0) : (save.challenge.solved || 0));
-    var hasModeRec = modeBest > 0 || modeSolved > 0;
+    /* R9: 타임어택·무한은 0점 첫 판도 score 키가 있는 기록으로 남는다(챌린지 0점은 기록 없음) */
+    var hasModeRec = modeBest > 0 || modeSolved > 0 ||
+      (run.mode === 'timeattack' && (own(save.ta, 'score') || own(save.ta, 'solved'))) ||
+      (run.mode === 'endless' && (own(save.endless, 'score') || own(save.endless, 'solved')));
     var solvedLabel = (run.mode === 'challenge' ? modeSolved + '문항' : '갈림길 ' + modeSolved + '개') + ' 통과';
     var isNew = !!run.newRecord && score > 0;   /* 동점은 신기록이 아니다 */
-    /* 저장된 최고가 없는 첫 0점 판(타임어택 시간 종료·무한 터널 소진·챌린지 첫 실수)은
-       '이 모드 최고 0점'처럼 기록이 있는 척하지 않는다 */
     var bestShown = Math.max(modeBest, score);
     /* 캠페인은 5스테이지를 다 돌아야 최고 기록(bestLv)으로 저장된다 — 스테이지 중간 리포트에서는
        아직 저장되지 않은 부분 점수를 '이 모드 최고'라고 부르지 않는다(타이틀·기록실에는 기록이 없다) */
@@ -1581,7 +1592,8 @@
     var certBest = midCampaign
       ? (score > 0 ? '이번 판 ' + score + '점 · 5스테이지를 완주하면 최고 기록으로 저장돼요' : '아직 이 모드 기록이 없어요')
       : (modeBest > 0 ? '이 모드 최고 ' + bestShown + '점'
-        : (modeSolved > 0 ? '이 모드 최고 0점 · ' + solvedLabel : '아직 이 모드 기록이 없어요'));
+        : (modeSolved > 0 ? '이 모드 최고 0점 · ' + solvedLabel
+          : (hasModeRec ? '이 모드 최고 0점' : '아직 이 모드 기록이 없어요')));
     var modeName = run.mode === 'timeattack' ? '타임어택' : (run.mode === 'endless' ? '무한 터널' : '챌린지');
     var comboShown = comboBest();
     el.report_cert.innerHTML =
@@ -1611,7 +1623,7 @@
     } else if (!hasModeRec) {
       el.report_best.textContent = modeName + ' 아직 기록이 없어요 — 한 문제라도 맞히면 기록돼요.';
     } else if (modeBest <= 0) {
-      el.report_best.textContent = modeName + ' 0점 · ' + solvedLabel + ' · 진행 ' + progStage() + '/' + list.length;
+      el.report_best.textContent = modeName + ' 0점' + (modeSolved > 0 ? ' · ' + solvedLabel : '') + ' · 진행 ' + progStage() + '/' + list.length;
     } else {
       el.report_best.textContent = modeName + ' 최고 ' + modeBest + '점 · 진행 ' + progStage() + '/' + list.length
         + (curBest().score ? ' · 수업 모드 최고 ' + curBest().score + '점' : '');
@@ -1654,13 +1666,22 @@
     var parts = [];
     var cb = curBest(), ob = otherBest();
     var otherLv = level === 1 ? D.levelInfo(2) : D.levelInfo(1);
-    if (cb && cb.score) parts.push(levelInfo().name + ' 최고 <b>' + esc(cb.score) + '점</b> · ' + esc(cb.grade || '-') + '등급');
-    if (progStage() > 0) parts.push(levelInfo().name + ' 진행 <b>' + progStage() + '/' + stageList().length + '</b>' + (progCleared() ? ' (완주)' : ''));
-    if (ob && ob.score) parts.push(otherLv.name + ' 최고 <b>' + esc(ob.score) + '점</b>' + (ob.grade ? ' · ' + esc(ob.grade) + '등급' : ''));
-    /* R8: 타임어택은 0점이어도 통과 문항이 있으면 기록이다 — 기록실에는 '0점 · 갈림길 1개 통과'로
-       보이는데 타이틀 요약은 점수만 보아 항목이 통째로 빠지던 것. 무한 터널 점수도 함께 보인다 */
-    if (save.ta && (save.ta.score || save.ta.solved)) parts.push('타임어택 <b>' + esc(save.ta.score || 0) + '점</b>' + (save.ta.score ? '' : ' (' + esc(save.ta.solved) + '문항)'));
-    if (save.endless && save.endless.score) parts.push('무한 <b>' + esc(save.endless.score) + '점</b>');
+    /* R9: 가득 찬 기록(양 단계 9,999,999 + 0점 타임어택 등)이 320×568·390×844에서 3줄이 되어
+       문서가 8~15px 넘쳤다 — 같은 정보를 짧게(등급 앞 '· '와 진행 앞 단계 이름 반복 제거) */
+    var cbTop = !!(cb && cb.score);
+    if (cbTop) parts.push(levelInfo().name + ' 최고 <b>' + esc(cb.score) + '점</b> ' + esc(cb.grade || '-') + '등급');
+    if (progStage() > 0) parts.push((cbTop ? '' : levelInfo().name + ' ') + '진행 <b>' + progStage() + '/' + stageList().length + '</b>' + (progCleared() ? ' (완주)' : ''));
+    if (ob && ob.score) parts.push(otherLv.name + ' 최고 <b>' + esc(ob.score) + '점</b>' + (ob.grade ? ' ' + esc(ob.grade) + '등급' : ''));
+    /* R9: 타임어택·무한은 0점 첫 판도 기록이다(기록실 '갈림길 N개 통과'와 같은 문구) —
+       종전 타이틀만 '(N문항)'으로 달라 R8 메모의 잔여 결함이었다. 무한 기록은 0점도 표시 */
+    var taScore = save.ta ? (save.ta.score || 0) : 0, taSolved = save.ta ? (save.ta.solved || 0) : 0;
+    if (save.ta && (own(save.ta, 'score') || taScore > 0 || taSolved > 0)) {
+      parts.push('타임어택 <b>' + esc(taScore) + '점</b>' + (taScore > 0 ? '' : (taSolved > 0 ? ' · 갈림길 ' + esc(taSolved) + '개 통과' : '')));
+    }
+    var enScore = save.endless ? (save.endless.score || 0) : 0, enSolved = save.endless ? (save.endless.solved || 0) : 0;
+    if (save.endless && (own(save.endless, 'score') || enScore > 0 || enSolved > 0)) {
+      parts.push('무한 <b>' + esc(enScore) + '점</b>' + (enScore > 0 ? '' : (enSolved > 0 ? ' · 갈림길 ' + esc(enSolved) + '개 통과' : '')));
+    }
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + esc(save.challenge.solved) + '문항</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 갈림길을 지나 보세요.';
     /* 완주한 뒤에는 이어할 스테이지가 없으므로 '이어하기'를 내린다(둘 다 첫 스테이지로 열림).
@@ -1747,9 +1768,12 @@
     if (el.btn_resume && el.btn_resume.focus) { try { el.btn_resume.focus({ preventScroll: true }); } catch (e1) { /* 구형 브라우저 */ } }
     el.pause_stage.textContent = levelInfo().name + ' · ' + stageBadge() + ' ' + stageName();
     el.pause_score.textContent = S.score + '점';
+    /* R9: 일시정지 카드도 클리어·사이드·리포트와 같은 판(run) 전체 기준 — 종전에는 지금 콤보
+       S.combo만 보여 스테이지가 바뀌면 0으로, 리포트 '최고 콤보 4연속'과 어긋나 보였다 */
+    var pauseAcc = Math.round((run && run.attempts ? run.correct / run.attempts : 1) * 100);
     el.pause_rows.innerHTML =
-      '<div><span>갈림길</span><b>' + S.solved + (mode === 'campaign' ? '/' + S.totalRounds : '') + '</b></div>' +
-      '<div><span>콤보</span><b>' + S.combo + '</b></div>' +
+      '<div><span>정답률</span><b>' + pauseAcc + '%</b></div>' +
+      '<div><span>최고 콤보</span><b>' + comboBest() + '</b></div>' +
       '<div><span>터널</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.btn_pause_sound.textContent = SFX.enabled() ? '소리 끄기' : '소리 켜기';
     /* 타임어택·무한·챌린지는 스테이지가 하나뿐이라 다시 시작 = 처음부터 다시 */

@@ -1295,3 +1295,21 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .screen[data-screen="title"] .t-cta{margin-top:4px}
   .screen[data-screen="title"] .t-art{width:min(100%,calc(100dvh - 48px))}
 }
+
+/* ==========================================================================
+   R9 — 모바일 세로 하단 조작 칩 터치 높이(33px → 42px)와 태블릿 기록실 +2px
+   · ≤560px 세로의 두 칸 칩이 33px이라 권장 터치 높이(40px+)에 못 미쳤다(R8 메모).
+     세로에서만 칩에 최소 높이를 주고, 캔버스는 cabinet 의 남은 높이를 그대로 쓴다.
+     낮은 가로(740×420·844×390·568×320)의 압축 칩은 화면 높이가 빠듯해 그대로 둔다.
+   · 768×1024 기록실 문서 높이 1026px(+2px) — 태블릿 폭에서 아래 여백을 14px 줄여 1px 여유를 확보한다.
+   ========================================================================== */
+@media (max-width:560px) and (orientation:portrait){
+  .screen[data-screen="play"] .chips .chip{min-height:42px}
+}
+@media (min-width:768px) and (max-width:1023px){
+  .records-wrap{padding-bottom:16px}
+}
+/* R9 — 좁은 세로(≤340px)의 681~842 높이(320×700 등)에서 가득 찬 기록이 3줄로 1px 넘치던 것 */
+@media (max-width:340px) and (min-height:681px) and (max-height:842px){
+  .screen[data-screen="title"] .t-best{font-size:10px;line-height:1.5}
+}

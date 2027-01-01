@@ -1085,8 +1085,12 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .screen[data-screen="clear"] .clear-actions .btn.xl{padding:7px 14px;font-size:13px}
 }
 
-/* 낮은 데스크톱 창(1024×600 등) — 타이틀을 압축해 스크롤을 없앤다 */
+/* 낮은 데스크톱 창(1024×600 등) — 타이틀을 압축해 스크롤을 없앤다
+   v32(R9): 가득 찬 기록(양 단계 완주 + 타임어택·무한 9,999,999점 + 챌린지 9,999문항)은
+   기록 줄이 두 줄로 늘어 1024×600에서 문서가 614px(14px 스크롤)까지 넘쳤다 →
+   타이틀 아래 여백을 8px로 줄이고 기록 줄을 조금 조여 600px 안에 맞춘다 */
 @media (min-width:1024px) and (max-height:660px){
+  .screen[data-screen="title"]{padding-bottom:8px}
   .t-top{padding:8px 0 0}
   .t-main{padding:4px 0 2px}
   .t-copy h1{font-size:40px}
@@ -1097,7 +1101,7 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .t-cta .btn.xl{padding:11px 20px;font-size:14px}
   .t-modes{margin-top:8px}
   .mode-card{padding:8px 11px}
-  .t-best{margin-top:6px}
+  .t-best{margin-top:5px;line-height:1.5}
   .t-art{max-height:360px;min-height:170px}
 }
 

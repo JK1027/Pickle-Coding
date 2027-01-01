@@ -484,7 +484,7 @@
       },
       {
         prompt: '<span class="pl">0.4̇ + 0.2̇</span> 계산 결과는?',
-        choices: ['2/3', '0.6', '1/3', '6/10'], answer: 0,
+        choices: ['2/3', '0.6', '1/3', '0.66'], answer: 0,
         explain: '4/9 + 2/9 = 6/9 = 2/3. 0.6은 어림값이에요.',
         code: 'cycle-add-decimal'
       },
@@ -521,7 +521,7 @@
       },
       {
         prompt: '<span class="pl">0.6̇</span>을 바르게 나타낸 분수는?',
-        choices: ['2/3', '6/10', '3/5', '1/6'], answer: 0,
+        choices: ['2/3', '6/10', '1/3', '1/6'], answer: 0,
         explain: '0.6̇ = 6/9 = 2/3. 분모는 9, 약분하면 2/3예요.',
         code: 'cycle-to-frac-denom'
       },

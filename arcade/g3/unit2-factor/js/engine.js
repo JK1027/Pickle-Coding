@@ -237,10 +237,12 @@
     syncCompat();
     /* [R8] 정제한 결과가 저장된 원문과 다르면(상한 넘은 점수·거대 수·음수·배열/문자열·프로토타입 열쇠)
        곧바로 다시 저장한다 — 화면만 정리되고 저장소에는 손상값이 그대로 남던 것. 정상 저장은
-       내용이 같아 재기록하지 않는다(updatedAt 유지). */
-    var rawStr = '';
-    try { rawStr = window.localStorage.getItem(KEY) || ''; } catch (e0) { rawStr = ''; }
-    if (rawStr && (!isPlain(raw) || canon(save) !== canon(raw))) writeSave();
+       내용이 같아 재기록하지 않는다(updatedAt 유지).
+       [R9] 빈 문자열('') 저장값도 손상값이다 — getItem이 null이 아닌데 내용이 비면 저장이
+       있었다고 보고 기본값으로 다시 쓴다(종전에는 rawStr이 ''라 재기록을 빠져나갔다). */
+    var rawHad = false, rawStr = '';
+    try { rawStr = window.localStorage.getItem(KEY); rawHad = rawStr !== null; rawStr = rawStr || ''; } catch (e0) { rawHad = false; rawStr = ''; }
+    if (rawHad && (!isPlain(raw) || canon(save) !== canon(raw))) writeSave();
   }
   /* 하위 호환 요약값 — 중3 허브(hub.js)와 옛 기록이 읽는 최상위 stage·cleared·best를
      난이도별 값(stageLv·clearedLv·bestLv)에서 항상 다시 계산해 채운다.
@@ -1252,15 +1254,28 @@
     run.elapsedMs = atClear ? run.clearedAtMs : elapsed();
     var acc = run.attempts ? run.correct / run.attempts : 0;
     var grade = gradeOf(acc, S.score);
+    /* [R9] 0점으로 끝난 첫 판도 타임어택·무한은 기록으로 남긴다 — 종전에는 한 문제도 못 맞히고
+       끝난 첫 판이 저장되지 않아 리포트·타이틀·기록실이 모두 '아직 기록 없음'이었다.
+       첫 기록이 0점이면 등급 없이 {score:0, solved}만 남기고 신기록 리본은 띄우지 않는다. */
+    var taHas = own(save.timeattack, 'score') || own(save.timeattack, 'solved');
+    var enHas = own(save.endless, 'score') || own(save.endless, 'solved');
     if (mode === 'timeattack') {
       if (S.score > (save.timeattack.score || 0)) {
-        save.timeattack = { score: S.score, grade: grade, accuracy: acc, solved: S.solved };
+        save.timeattack = { score: S.score, grade: grade, accuracy: acc, solved: Math.max(S.solved, save.timeattack.solved || 0) };
         run.newBest = true;
+      } else if (!taHas) {
+        save.timeattack = { score: 0, solved: S.solved || 0 };
+      } else if (S.solved > (save.timeattack.solved || 0)) {
+        save.timeattack.solved = S.solved;
       }
     } else if (mode === 'endless') {
       if (S.score > (save.endless.score || 0)) {
-        save.endless = { score: S.score, grade: grade, solved: S.solved, accuracy: acc };
+        save.endless = { score: S.score, grade: grade, solved: Math.max(S.solved, save.endless.solved || 0), accuracy: acc };
         run.newBest = true;
+      } else if (!enHas) {
+        save.endless = { score: 0, solved: S.solved || 0 };
+      } else if (S.solved > (save.endless.solved || 0)) {
+        save.endless.solved = S.solved;
       }
     } else if (mode === 'challenge') {
       var cleared = reason !== 'energy' && S.solved >= S.rounds.length;
@@ -1417,11 +1432,14 @@
     var modeBest = run.mode === 'campaign' ? (curBest().score || 0)
       : (run.mode === 'timeattack' ? (save.timeattack.score || 0)
         : (run.mode === 'endless' ? (save.endless.score || 0) : (save.challenge.score || 0)));
-    /* 저장된 최고 없이 0점으로 끝난 첫 판(타임어택 시간 종료·챌린지 첫 실수)이나 수업 모드 중간
-       리포트는 '개인 최고 0점'·'모드 최고 0점'처럼 기록이 있는 척하지 않는다. */
+    /* [R9] 타임어택·무한은 0점 첫 판도 기록이다(score 키가 있으면 기록 있음). 챌린지 0점과
+       수업 모드 중간 리포트는 종전처럼 '개인 최고 0점'·'모드 최고 0점'처럼 기록이 있는 척하지 않는다. */
+    var taRec = own(save.timeattack, 'score') || own(save.timeattack, 'solved');
+    var enRec = own(save.endless, 'score') || own(save.endless, 'solved');
+    var hasModeRec = run.mode === 'timeattack' ? taRec : (run.mode === 'endless' ? enRec : false);
     var bestShown = Math.max(modeBest || 0, score);
     var bestLine = midCampaign ? ('지금까지 ' + score + '점 · 완주하면 최고 기록에 저장')
-      : (bestShown > 0 ? ((run.mode === 'campaign' ? '개인 최고 ' : '모드 최고 ') + bestShown + '점') : '아직 기록 없음');
+      : ((bestShown > 0 || hasModeRec) ? ((run.mode === 'campaign' ? '개인 최고 ' : '모드 최고 ') + bestShown + '점') : '아직 기록 없음');
     el.report_cert.innerHTML =
       '<div class="cert">' +
         (isNew ? '<span class="cert-new">NEW BEST</span>' : '') +
@@ -1449,11 +1467,13 @@
     } else if (run.mode === 'timeattack') {
       el.report_best.textContent = bestShown > 0
         ? '⏱ 타임어택 최고 ' + bestShown + '점 · ' + (save.timeattack.grade || '-') + '등급 · 이번 판 정답률 ' + Math.round(acc * 100) + '%'
-        : '아직 저장된 타임어택 기록이 없어요 — 문제를 맞히면 점수가 기록돼요.';
+        : (taRec ? '⏱ 타임어택 최고 0점 · 이번 판 정답률 ' + Math.round(acc * 100) + '%'
+          : '아직 저장된 타임어택 기록이 없어요 — 문제를 맞히면 점수가 기록돼요.');
     } else if (run.mode === 'endless') {
       el.report_best.textContent = bestShown > 0
         ? '∞ 무한 성형 최고 ' + bestShown + '점 · 검산 ' + (save.endless.solved || 0) + '문항'
-        : '아직 저장된 무한 성형 기록이 없어요 — 문제를 맞히면 점수가 기록돼요.';
+        : (enRec ? '∞ 무한 성형 최고 0점 · 검산 ' + (save.endless.solved || 0) + '문항'
+          : '아직 저장된 무한 성형 기록이 없어요 — 문제를 맞히면 점수가 기록돼요.');
     } else {
       el.report_best.textContent = (save.challenge.solved || 0) > 0
         ? '★ 챌린지 최고 ' + save.challenge.solved + '문제' + (save.challenge.cleared ? ' · 5문제 완주' : ' · 함정 5문제 · 실수 1회면 종료')
@@ -2483,11 +2503,13 @@
 
   function syncSideRun() {
     if (!S || !el.side_run) return;
-    /* [R8] 사이드 '이번 판 기록'의 정답률 — 스테이지 한 판만의 값이 아니라 리포트와 같은 판(run) 전체 기준 */
+    /* [R8] 사이드 '이번 판 기록'의 정답률 — 스테이지 한 판만의 값이 아니라 리포트와 같은 판(run) 전체 기준
+       [R9] R8 메모의 '최고 콤보 부재' — 클리어·리포트와 같은 runMaxCombo()로 최고 콤보 행을 더한다 */
     var acc = (run && run.attempts) ? Math.round(run.correct / run.attempts * 100) : null;
     el.side_run.innerHTML =
       '<div class="pk-stat"><span>점수</span><b>' + S.score + '</b></div>' +
       '<div class="pk-stat"><span>콤보</span><b>' + S.combo + '<small>연속</small></b></div>' +
+      '<div class="pk-stat"><span>최고 콤보</span><b>' + runMaxCombo() + '<small>연속</small></b></div>' +
       '<div class="pk-stat"><span>정답률</span><b>' + (acc === null ? '—' : acc + '<small>%</small>') + '</b></div>' +
       '<div class="pk-stat"><span>남은 수정</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
   }
@@ -2647,10 +2669,12 @@
     syncModalInert();
     el.pause_stage.textContent = tierInfo().name + ' · ' + stageBadge() + ' ' + stageName();
     el.pause_score.textContent = S.score + '점';
-    /* [R8] 정답률은 리포트와 같은 판(run) 전체 기준 */
+    /* [R8] 정답률은 리포트와 같은 판(run) 전체 기준
+       [R9] 콤보도 지금 콤보(S.combo)만 보여 스테이지가 바뀌면 0처럼 어긋났다 — 클리어·사이드·
+       리포트와 같은 판 전체 최고 콤보(runMaxCombo)로 맞춘다 */
     el.pause_rows.innerHTML =
       '<div><span>검산</span><b>' + S.solved + '</b></div>' +
-      '<div><span>콤보</span><b>' + S.combo + '</b></div>' +
+      '<div><span>최고 콤보</span><b>' + runMaxCombo() + '</b></div>' +
       '<div><span>정답률</span><b>' + ((run && run.attempts) ? Math.round(run.correct / run.attempts * 100) + '%' : '—') + '</b></div>';
     el.btn_pause_sound.textContent = SFX.enabled() ? '소리 끄기' : '소리 켜기';
     /* 무한·챌린지·타임어택은 스테이지가 하나라 '이 스테이지 다시'가 어색하다 */
@@ -2756,8 +2780,18 @@
     var b = curBest();
     if (b.score) parts.push('최고 <b>' + esc(b.score) + '점</b> · ' + esc(b.grade || '-') + '등급');
     if (progStage() > 0) parts.push('진행 <b>' + progStage() + '/' + stageList().length + '</b>' + (progCleared() ? ' (완주)' : ''));
-    if (save.timeattack && save.timeattack.score) parts.push('타임어택 <b>' + esc(save.timeattack.score) + '점</b>');
-    if (save.endless && save.endless.score) parts.push('무한 <b>' + esc(save.endless.score) + '점</b>');
+    /* [R9] 타임어택·무한은 0점 첫 판도 기록이다 — 점수 0을 기록 없음으로 보고 타이틀에서 빼지
+       않는다. 무한 기록은 0점도 표시하고, 0점에 통과 문항이 있으면 기록실과 같은 'N문항'을 덧붙인다. */
+    var taScore = save.timeattack ? (save.timeattack.score || 0) : 0;
+    var taSolved = save.timeattack ? (save.timeattack.solved || 0) : 0;
+    if (save.timeattack && (own(save.timeattack, 'score') || taScore > 0 || taSolved > 0)) {
+      parts.push('타임어택 <b>' + esc(taScore) + '점</b>' + (taScore > 0 ? '' : (taSolved > 0 ? ' · ' + esc(taSolved) + '문항' : '')));
+    }
+    var enScore = save.endless ? (save.endless.score || 0) : 0;
+    var enSolved = save.endless ? (save.endless.solved || 0) : 0;
+    if (save.endless && (own(save.endless, 'score') || enScore > 0 || enSolved > 0)) {
+      parts.push('무한 <b>' + esc(enScore) + '점</b>' + (enScore > 0 ? '' : (enSolved > 0 ? ' · ' + esc(enSolved) + '문항' : '')));
+    }
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + esc(save.challenge.solved) + '문제</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 식 카드를 부숴 보세요.';
     /* 완주한 뒤에는 이어할 스테이지가 없으므로 '이어하기'를 내린다(누르면 ⑤ 보스가 다시 열렸다).

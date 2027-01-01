@@ -905,9 +905,12 @@ input,select,textarea{font-size:16px}
 /* ==========================================================================
    R9: 중간 폭(561~1023px)·낮은 창 타이틀 — 2열 타이틀이 화면을 넘었고, 기록이 가득 차면
    더 넘쳤다(실측 561×521 802·600×568 803·600×700 803·768×700 736 vs 화면 높이).
+   좁은 중간 폭(561~620px)은 기본 2열 높이가 803px라 761~860px 창에서도 넘쳤다
+   (600×761 803·600×800 803) — 이 구간만 860px까지 압축을 넓힌다.
    높이 521px 이상만 — 낮은 가로 휴대폰(≤420px)의 기존 압축 규칙과 겹치지 않는다.
    ========================================================================== */
-@media (min-width:561px) and (max-width:1023px) and (min-height:521px) and (max-height:760px){
+@media (min-width:561px) and (max-width:1023px) and (min-height:521px) and (max-height:760px),
+       (min-width:561px) and (max-width:620px) and (min-height:761px) and (max-height:860px){
   .screen[data-screen="title"]{padding-bottom:8px}
   .screen[data-screen="title"] .t-top{padding:6px 0 0}
   .screen[data-screen="title"] .t-main{padding:4px 0 2px;gap:18px}

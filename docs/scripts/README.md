@@ -40,7 +40,7 @@ python3 scripts/extract_scripts.py --check        # 동기화·불변값 검사 
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 중1 1단원 | 마법 아카데미 · 시간 미궁 · EP01 | 소수 씨앗 항아리 | 소인수분해 | 5/3 | `DOOR1-12` | `seventhDoor.ep01.v2` | [g1-unit1.md](./g1-unit1.md) |
 | 중1 2단원 | 여덟 번째 문 · EP02 | 부호의 시장 | 정수와 유리수 | 6/4 | `DOOR2-0` | `seventhDoor.ep02.v1` | [g1-unit2.md](./g1-unit2.md) |
-| 중1 3단원 | 여덟 번째 문 · EP03 | 이름의 서고 | 문자와 식 | 6/4 | `DOOR3-4` | `eighthDoor.ep03.v1` | [g1-unit3.md](./g1-unit3.md) |
+| 중1 3단원 | 마법 아카데미 · 시간 미궁 · EP03 | 이름 잃은 룬 조각 | 문자와 식 | 6/4 | `DOOR3-4` | `eighthDoor.ep03.v1` | [g1-unit3.md](./g1-unit3.md) |
 | 중1 4단원 | 마법 아카데미 · 시간 미궁 · EP04 | 별자리 좌표 지도 | 좌표평면과 그래프 | 7/4 | `DOOR4-12` | `eighthDoor.ep04.v1` | [g1-unit4.md](./g1-unit4.md) |
 | 중1 5단원 | 여덟 번째 문 · EP05 | 0.5도의 탑 | 기본 도형과 작도 | 7/4 | `DOOR5-70` | `eighthDoor.ep05.v1` | [g1-unit5.md](./g1-unit5.md) |
 | 중1 6단원 | 여덟 번째 문 · EP06 | 1초의 방 | 평면도형의 성질 | 5/4 | `DOOR6-108` | `eighthDoor.ep06.v1` | [g1-unit6.md](./g1-unit6.md) |

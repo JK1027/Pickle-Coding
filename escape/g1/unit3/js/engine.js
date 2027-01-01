@@ -1,6 +1,6 @@
 /* ==========================================================================
-   engine.js — EP03 진행 엔진 (이름의 서고)
-   화면 · 인트로 · 방 이동 · 대화 · 퍼즐(문장 카드/검산/양팔저울/마지막)
+   engine.js — EP03 진행 엔진 (이름 잃은 룬 조각 · 마법 아카데미 · 시간 미궁)
+   화면 · 인트로 · 방 이동 · 대화 · 퍼즐(문장 조각/검산/양팔저울/마지막)
    · 단서 · 저장 · 두 엔딩 · 2단계 암호
    ========================================================================== */
 
@@ -489,7 +489,7 @@
     if (row) row.hidden = !state.unlocked;
     const s2 = $("stage2Btn");
     if (s2) s2.innerHTML = state.unlocked
-      ? `<span class="lock-mini">▸</span> 2단계${state.trueSeen ? " 다시 하기" : ""} · 제0서가`
+      ? `<span class="lock-mini">▸</span> 2단계${state.trueSeen ? " 다시 하기" : ""} · 속봉인`
       : '<span class="lock-mini">▸</span> 2단계 입장 · 암호';
   }
 
@@ -529,7 +529,7 @@
     btn.hidden = false;
     note.hidden = false;
     btn.textContent = `이어하기 · ${DIFF_LABEL[target]} ${room ? room.name : ""}`;
-    note.textContent = `${state.name || "기록자"} · 자물쇠 ${solvedCount(target)}/${sd.rooms.length}`;
+    note.textContent = `${state.name || "견습생"} · 봉인 ${solvedCount(target)}/${sd.rooms.length}`;
     syncTitleControls();
   }
 
@@ -935,7 +935,7 @@
         if (!rectsOverlap(ra, rb)) continue;
         /* 두 버튼을 좌우로 완전히 떼어 놓는 자리 — 중심 거리가 (반지름 합 + 6) 이상이어야 한다.
            예전에는 가로 겹침(ox)만큼만 밀어서, 세로로 1px 걸친 두 버튼이 옆으로는 오히려 더 겹쳤고
-           (360×640 색인실 '백지 책등'·'미상 카드'), 오른쪽만 먼저 보다 '서준의 수첩'이
+           (360×640 분류대 '빈 이름표 걸이'·'이름 잃은 조각'), 오른쪽만 먼저 보다 '12년 전 정리 일지'가
            '대화 다시 보기' 버튼 밑으로 들어가 눌리지 않았다. */
         const sep = (a.w + b.w) / 2 + 6;
         const clampX = (x) => Math.round(Math.min(Math.max(x, b.w / 2 + 8), W - b.w / 2 - 8));
@@ -1200,7 +1200,7 @@
     if (h.need && !hasItem(h.need)) {
       const lines = h.needLines && h.needLines.length
         ? h.needLines
-        : [{ who: "minjun", text: "지금은 열리지 않습니다. 다른 것부터 찾아보죠." }];
+        : [{ who: "minjun", text: "지금은 열리지 않아. 다른 것부터 찾아보자." }];
       say(lines);
       const needName = itemDef(h.need).name;
       const needPart = subjParticle(needName).slice(needName.length);
@@ -1251,7 +1251,7 @@
     $("progressLabel").textContent = `진행 ${n} / ${total}`;
     $("progressFill").style.width = (n / total * 100) + "%";
 
-    /* 열쇠 조각 3 — 1단계를 끝내면 2, 제0서가까지 끝내면 3 */
+    /* 톱니 조각 3 — 1단계를 끝내면 2, 속봉인까지 끝내면 3 */
     const fragTotal = 3;
     const fragNow = state.stage === 1
       ? (n >= total ? 1 : 0) + (prog(1).endingSeen ? 1 : 0)
@@ -1264,7 +1264,7 @@
       dots.appendChild(s);
     }
     $("fragLabel").textContent = `${Math.min(fragNow, fragTotal)}/${fragTotal}`;
-    $("fragChip").setAttribute("aria-label", `열쇠 조각 ${Math.min(fragNow, fragTotal)}/${fragTotal}`);
+    $("fragChip").setAttribute("aria-label", `톱니 조각 ${Math.min(fragNow, fragTotal)}/${fragTotal}`);
 
     updateFab(room);
     renderInventory();
@@ -1464,7 +1464,7 @@
   /* ───────────────────────── 공통 피드백 ───────────────────────── */
   function feedbackBlock(who, text) {
     const ch = GAME.characters[who];
-    const name = ch ? ch.name : "서고의 목소리";
+    const name = ch ? ch.name : "룬의 목소리";
     const img = ch ? `<span class="fb-portrait" style="background-image:url('${ch.img}')"></span>` : "";
     return `<div class="fb" role="status" aria-live="polite">${img}<div class="fb-body"><div class="fb-name">${esc(name)}</div><div class="fb-text">${esc(text)}</div></div></div>`;
   }
@@ -1588,7 +1588,7 @@
       renderHotspots(room);
       say(room.gate && room.gate.nudge && room.gate.nudge.length
         ? room.gate.nudge
-        : [{ who: "minjun", text: "아직 주변을 다 살펴보지 않았습니다. 단서부터 확인하죠." }]);
+        : [{ who: "minjun", text: "아직 주변을 다 살펴보지 않았어. 단서부터 확인하자." }]);
       updateFab(room);
       return;
     }
@@ -1751,7 +1751,7 @@
     /* 입력 형식 안내 — 무엇을 어떻게 적는지 칸 옆에서 바로 보이게 */
     const guide = document.createElement("div");
     guide.className = "input-guide";
-    guide.textContent = "숫자만 적으세요 · 단위(살·개·cm)는 빼고 · 분수는 3/4처럼 적어도 됩니다";
+    guide.textContent = "숫자만 적으세요 · 단위(년·개·cm)는 빼고 · 분수는 3/4처럼 적어도 됩니다";
     container.appendChild(guide);
     return grid;
   }
@@ -2583,8 +2583,8 @@
     if (state.stage === 1 && stageComplete(1) && !endingShown) {
       endingShown = true;
       playTransition(
-        { kicker: "FINALE · 05:40", name: "이름을 부르면, 남는다", topic: "일반 엔딩 · 열쇠 조각 3" },
-        "조각 3",
+        { kicker: "FINALE · 겉봉인 여섯 고리", name: "이름 각인실 돌 단", topic: "속봉인이 드러난다 · 반쯤 녹은 정리실" },
+        "세 번째 겉봉인",
         null,
         () => showEnding("normal")
       );
@@ -2593,7 +2593,7 @@
     if (state.stage === 2 && stageComplete(2) && !endingShown) {
       endingShown = true;
       playTransition(
-        { kicker: "TRUE · 05:56", name: "이름은, 값이 아니야", topic: "진엔딩 · 제0서가", trueStage: true },
+        { kicker: "TRUE · 속봉인 해제", name: "대종의 세 번째 톱니", topic: "이름이 돌아오다", trueStage: true },
         "진엔딩",
         null,
         () => showEnding("true")
@@ -2759,9 +2759,9 @@
     $("endBg").style.backgroundImage = `url("${end.bg}")`;
     $("endLabel").textContent = end.label;
     $("endTitle").textContent = end.title;
-    $("endName").innerHTML = `<b>${esc(state.name || "기록자")}</b> · ${esc(GAME.meta.title)} ${kind === "true" ? "진엔딩" : "일반 엔딩"}`;
+    $("endName").innerHTML = `<b>${esc(state.name || "견습생")}</b> · ${esc(GAME.meta.title)} ${kind === "true" ? "진엔딩" : "일반 엔딩"}`;
     $("endStats").innerHTML = `
-      <div class="stat"><div class="k">서고 시간</div><div class="v">${fmtTime(state.elapsed)}</div></div>
+      <div class="stat"><div class="k">실습 시간</div><div class="v">${fmtTime(state.elapsed)}</div></div>
       <div class="stat"><div class="k">단서</div><div class="v">${hints}</div></div>
       <div class="stat"><div class="k">오답</div><div class="v">${wrong}</div></div>
       <div class="stat"><div class="k">등급</div><div class="v rank">${rank}</div></div>`;
@@ -2774,10 +2774,10 @@
     $("passwordCode").textContent = GAME.meta.password;
     const tnote = $("trueNote");
     tnote.hidden = kind !== "true";
-    tnote.innerHTML = `<div class="tn-kicker">이면 · 제0서가</div><p>${esc(end.note)}</p>${
+    tnote.innerHTML = `<div class="tn-kicker">속봉인 너머 · 진실</div><p>${esc(end.note)}</p>${
       state.traps.length
         ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}${state.traps.length > 4 ? `<br><span class="dim">… 그 밖에 밟은 함정 ${state.traps.length - 4}개</span>` : ""}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
-        : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">부호는 언제나 검산에서 이깁니다.</span></div>`
+        : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">정답은 언제나 검산에서 이깁니다.</span></div>`
     }`;
 
     const note = $("endingNote");
@@ -2806,7 +2806,7 @@
       stopEndingFilm();
       closeAllModals();
       /* 2단계를 진행하다 1단계를 다시 깨고 일반 엔딩에 온 경우, 진행 기록이 있으면 이어서 가야 한다.
-         (예전에는 늘 새로 시작해서 방·자물쇠·단서 기록이 확인 없이 지워졌다) — 타이틀의 '2단계' 입장과 같은 규칙 */
+         (예전에는 늘 새로 시작해서 방·봉인·단서 기록이 확인 없이 지워졌다) — 타이틀의 '2단계' 입장과 같은 규칙 */
       openStage2();
     };
 
@@ -2842,7 +2842,7 @@
   function openStage2() {
     if (state.unlocked) {
       const resuming = stage2HasProgress() && !state.trueSeen;
-      startStage(2, { resume: resuming, newJourney: !resuming && state.trueSeen, label: "2단계 · 제0서가" });
+      startStage(2, { resume: resuming, newJourney: !resuming && state.trueSeen, label: "2단계 · 속봉인" });
     } else {
       openPassword();
     }
@@ -2903,7 +2903,7 @@
       save();
     });
     const beginStage1 = (name) => {
-      state.name = name || "서기관";
+      state.name = name || "견습생";
       Sound.unlockAudio();
       applySound();
       startStage(1);
@@ -2916,7 +2916,7 @@
       if (hasStage1 && !stageComplete(1)) {
         const sd1 = GAME.stages[1];
         const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
-        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "기록자"} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${state.name || "견습생"} · 봉인 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 봉인·단서 기록이 지워집니다.`;
         Sound.sfx.click();
         /* 첫 초점은 '새로 시작'이 아니라 '이어하기'에 둔다.
            openModal의 기본 첫 초점(90ms)은 '새로 시작'으로 잡혔다가 150ms에 옮겨졌는데,
@@ -3197,7 +3197,7 @@
       const el = $(id);
       if (el) el.textContent = GAME.meta.password;
     });
-    $("playerName").value = state.name && state.name !== "서기관" && state.name !== "기록자" ? state.name : "";
+    $("playerName").value = state.name && state.name !== "견습생" ? state.name : "";
     applyBright();
     Sound.setSfx(state.sfx);
     Sound.setVolume(state.vol);

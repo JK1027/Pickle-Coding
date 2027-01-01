@@ -269,11 +269,13 @@
   }
   function stripTags(s) { return String(s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(); }
   function now() { return Date.now(); }
+  /* R9: 걸린 시간은 '실제로 판을 플레이한 시간'만 센다 — update()가 도는 동안(일시정지·
+     클리어 화면·인트로 체류가 아닐 때) run.activeMs에 적립한 몫과, 이어하기로 돌아온 판이
+     물려받은 앞 구간 누적(priorMs)을 더한다. 전에는 벽시계(startAt)로 재서 클리어 화면을
+     읽는 3초가 리포트 '걸린 시간'에 섞였다(클리어 9.2초 → 리포트 12초) */
   function elapsed() {
     if (!run) return 0;
-    var p = run.pauseStart ? now() - run.pauseStart : 0;
-    /* R8: 이어하기로 돌아온 판은 앞서 깬 스테이지들의 누적 시간(priorMs)을 더한다 */
-    return Math.max(0, now() - run.startAt - run.pauseMs - p + (run.priorMs || 0));
+    return Math.min(ELAPSED_CAP, Math.round((run.priorMs || 0) + (run.activeMs || 0) * 1000));
   }
   function savedElapsed() { return Math.min(ELAPSED_CAP, Math.max(0, parseInt(save && save.elapsedLv && save.elapsedLv[lvKey()], 10) || 0)); }
   function cardsOf(st) { return st ? (st.cards || st.opts || []) : []; }
@@ -443,7 +445,8 @@
       else save.elapsedLv[lvKey()] = 0;
     }
     run = {
-      mode: m, startAt: now(), pauseMs: 0, pauseStart: 0, priorMs: prior, stages: [], misses: {},
+      mode: m, startAt: now(), pauseMs: 0, pauseStart: 0, priorMs: prior, activeMs: 0, stageBaseMs: 0,
+      stages: [], misses: {},
       attempts: 0, correct: 0, firstTry: 0, total: 0, cleared: false, carry: 0, elapsedMs: 0,
       solvedBefore: 0, newRecord: false, maxCombo: 0
     };
@@ -460,6 +463,8 @@
     else if (mode === 'challenge') energy = 1;
     else if (mode === 'timeattack') energy = 0;
     if (mode === 'campaign' && st.boss) energy = level === 1 ? 6 : 5;
+    /* R9: '이 스테이지 다시'로 버릴 때 되돌릴 이 스테이지 시작 시점의 플레이 시간 */
+    if (run) run.stageBaseMs = run.activeMs || 0;
 
     S = {
       mode: mode,
@@ -908,6 +913,9 @@
     }
     if (!S.step) return;
     if (S.readyT > 0) { S.readyT -= dt; return; }
+    /* R9: 실제 플레이 시간 누적 — 시작 배너·문항 준비 시간과 타임어택 시작 유예는 세지 않는다.
+       일시정지·클리어 화면·인트로 체류 동안에는 update()가 돌지 않아 여기 쌓이지 않는다 */
+    if (run && !(mode === 'timeattack' && S.limitT < 0)) run.activeMs = (run.activeMs || 0) + dt;
     if (S.sel.phase !== 'idle') return;
     if (S.drag) return;
     S.timeLeft -= dt;
@@ -1183,8 +1191,9 @@
     save.stageLv[lk] = Math.max(save.stageLv[lk] || 0, S.stageIdx + 1);
     /* R8: 지금까지의 누적 걸린 시간을 단계별로 남긴다 — 타이틀에서 이어하기로 돌아와도
        마지막 구간만 재지 않고 앞서 깬 스테이지들의 시간까지 합쳐 보여 준다 */
+    run.elapsedMs = elapsed();
     save.elapsedLv = cleanElapsed(save.elapsedLv);
-    save.elapsedLv[lk] = Math.round(Math.min(ELAPSED_CAP, elapsed()));
+    save.elapsedLv[lk] = Math.min(ELAPSED_CAP, run.elapsedMs);
     var acc = runAcc();
     if (S.stageIdx >= lastIdx) { save.clearedLv[lk] = true; run.cleared = true; writeFinalBest(); }
     var sb = save.stageBestLv[lk] || (save.stageBestLv[lk] = {});
@@ -1255,19 +1264,26 @@
     /* 최고 점수를 '실제로 경신했을 때'만 run.newRecord — 같은 점수(동점)로 다시 하면
        신기록 배지가 뜨지 않는다. */
     if (mode === 'timeattack') {
-      var prevTa = save.ta.score || 0;
-      if (S.score > prevTa) {
-        save.ta = { score: S.score, grade: grade, accuracy: acc, solved: Math.max(S.solved, save.ta.solved || 0) };
-        if (S.score > 0) run.newRecord = true;
+      /* R9: 0점으로 끝난 판도 첫 기록으로 남긴다 — 리포트·타이틀이 '아직 기록 없음' 대신
+         0점 기록을 보여 주게(0점에는 등급 없음 — 저장 레코드에 grade를 넣지 않는다) */
+      var prevTa = own(save.ta, 'score') ? save.ta.score : -1;
+      if (prevTa < 0 || S.score > prevTa) {
+        save.ta = (S.score > 0)
+          ? { score: S.score, grade: grade, accuracy: acc, solved: Math.max(S.solved, save.ta.solved || 0) }
+          : { score: 0, accuracy: acc, solved: S.solved };
+        run.newRecord = S.score > 0;
       } else if (S.solved > (save.ta.solved || 0)) {
         save.ta.solved = S.solved;   /* 점수는 예전 최고, 통과 문항만 늘었다 — 등급·정답률은 최고 점수 판 그대로 */
       }
     } else if (mode === 'endless') {
-      var prevEn = save.endless.score || 0;
-      if (S.score > prevEn || S.solved > (save.endless.solved || 0)) {
-        save.endless = { score: Math.max(S.score, prevEn), solved: Math.max(S.solved, save.endless.solved || 0) };
+      /* R9: 무한도 0점 첫 판을 기록으로 남기고, 점수 최고가 그대로면 통과 문항만 갱신한다 */
+      var prevEn = own(save.endless, 'score') ? save.endless.score : -1;
+      if (prevEn < 0 || S.score > prevEn) {
+        save.endless = { score: S.score, solved: S.solved };
+        run.newRecord = S.score > 0;
+      } else if (S.solved > (save.endless.solved || 0)) {
+        save.endless.solved = S.solved;
       }
-      if (S.score > prevEn && S.score > 0) run.newRecord = true;
     } else if (mode === 'challenge') {
       var prevCh = save.challenge.score || 0, prevChS = save.challenge.solved || 0;
       if (S.solved > prevChS || S.score > prevCh) {
@@ -1402,8 +1418,14 @@
        처럼 기록이 있는 척하지 않는다. 수업 모드 중간 리포트는 아직 최고 기록으로 저장되지
        않으므로 지금까지의 점수로 따로 적는다. */
     var bestShown = Math.max(modeBest, score);
+    /* R9: 0점 완주도 타임어택·무한은 첫 기록으로 남으므로(score 키 존재) 기록 유무를 따로 본다.
+       기록이 정말 없는 판(챌린지 첫 실수 등)만 '아직 기록 없음'으로 보여 준다 */
+    var hasRec = run.mode === 'campaign' ? ((curBest().score || 0) > 0)
+      : run.mode === 'timeattack' ? own(save.ta, 'score')
+        : run.mode === 'endless' ? own(save.endless, 'score')
+          : ((save.challenge.solved || 0) > 0 || (save.challenge.score || 0) > 0);
     var bestLine = midCampaign ? ('지금까지 ' + score + '점 · 완주하면 최고 기록에 저장')
-      : (bestShown > 0 ? ('이 모드 최고 ' + bestShown + '점') : '아직 이 모드 기록이 없어요');
+      : ((hasRec || score > 0) ? ('이 모드 최고 ' + bestShown + '점') : '아직 이 모드 기록이 없어요');
     var progLine = '진행 ' + progStage() + '/' + stageList().length + ' · 수업 모드 최고 ' + (curBest().score ? curBest().score + '점' : '기록 없음');
     el.report_cert.innerHTML =
       '<div class="cert">' +
@@ -1469,8 +1491,9 @@
     if (cb && cb.score) parts.push(levelInfo().name + ' 최고 <b>' + esc(cb.score) + '점</b> · ' + esc(cb.grade || '-') + '등급');
     if (progStage() > 0) parts.push(levelInfo().name + ' 진행 <b>' + progStage() + '/' + stageList().length + '</b>' + (progCleared() ? ' (완주)' : ''));
     if (ob && ob.score) parts.push(otherLv.name + ' 최고 <b>' + esc(ob.score) + '점</b>' + (ob.grade ? ' · ' + esc(ob.grade) + '등급' : ''));
-    if (save.ta && save.ta.score) parts.push('타임어택 <b>' + esc(save.ta.score) + '점</b>');
-    if (save.endless && save.endless.score) parts.push('무한 <b>' + esc(save.endless.score) + '점</b>');
+    /* R9: 0점 완주도 타임어택·무한은 기록으로 남는다(own 'score' 키 존재) — 타이틀에 그대로 표시 */
+    if (save.ta && own(save.ta, 'score')) parts.push('타임어택 <b>' + esc(save.ta.score) + '점</b>');
+    if (save.endless && own(save.endless, 'score')) parts.push('무한 <b>' + esc(save.endless.score) + '점</b>');
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + esc(save.challenge.solved) + '문항</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 다리 조각을 놓아 보세요.';
     /* 이어하기는 진행 중인 스테이지가 있을 때만 · 완주한 단계는 숨김(출발과 같은 곳으로 가게 됨) */
@@ -1549,9 +1572,12 @@
     syncModalInert();   /* 일시정지 창 뒤 플레이 화면을 inert로 잠근다 */
     el.pause_stage.textContent = levelInfo().name + ' · ' + stageBadge() + ' ' + stageName();
     el.pause_score.textContent = S.score + '점';
+    /* R9: 일시정지 카드도 클리어·사이드·리포트와 같은 판(run) 전체 기준 — 정답률·최고 콤보를
+       판 전체 값으로 보여 준다(전에는 지금 콤보 S.combo만 있어 화면마다 달라 보였다) */
     el.pause_rows.innerHTML =
       '<div><span>다리 조각</span><b>' + S.solved + (mode === 'campaign' ? '/' + S.totalRounds : '') + '</b></div>' +
-      '<div><span>콤보</span><b>' + S.combo + '</b></div>' +
+      '<div><span>정답률</span><b>' + ((run && run.attempts) ? Math.round(runAcc() * 100) + '%' : '—') + '</b></div>' +
+      '<div><span>최고 콤보</span><b>' + comboBest() + '</b></div>' +
       '<div><span>판재</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.btn_pause_sound.textContent = SFX.enabled() ? '소리 끄기' : '소리 켜기';
     /* 무한·챌린지·타임어택은 스테이지가 하나라 '이 스테이지 다시'가 어색하다 */
@@ -1661,14 +1687,15 @@
     el.feed.className = 'feed';
     if (mode === 'campaign') {
       run.carry = carry;
-      /* R8: '이 스테이지 다시' — 이 스테이지에서 보낸 시간은 세지 않고, 앞서 깬 스테이지들의
-         누적(elapsedLv)만 물려받는다 */
+      /* R9: '이 스테이지 다시' — 이 스테이지에서 보낸 플레이 시간(activeMs)은 버리고, 앞서 깬
+         스테이지들의 누적(elapsedLv)만 priorMs로 물려받는다 */
       run.priorMs = savedElapsed();
+      run.activeMs = 0; run.elapsedMs = 0;
       run.startAt = now(); run.pauseMs = 0; run.pauseStart = 0;
       startStage(idx);
     } else {
       /* '처음부터 다시' — 걸린 시간도 다시 시작 */
-      if (run) { run.startAt = now(); run.pauseMs = 0; run.pauseStart = 0; run.priorMs = 0; run.elapsedMs = 0; }
+      if (run) { run.startAt = now(); run.pauseMs = 0; run.pauseStart = 0; run.priorMs = 0; run.activeMs = 0; run.elapsedMs = 0; }
       startStage(0);
     }
   }
@@ -2024,9 +2051,10 @@
         writeFinalBest(); renderReport(); show('report');
       } else {
         mode = 'campaign';
-        /* R8: 스테이지가 바뀌는 순간부터 다음 구간의 시간을 재고, 앞 구간 누적은 priorMs로
-           이어받는다 — 클리어 화면을 읽는 동안의 시간이 '걸린 시간'에 섞이지 않게 */
+        /* R9: 스테이지가 바뀌면 앞 구간 누적(elapsedLv)만 priorMs로 이어받고 이번 구간의
+           플레이 시간(activeMs)은 0에서 새로 센다 — 클리어 화면 체류는 activeMs에 없다 */
         run.priorMs = savedElapsed();
+        run.activeMs = 0; run.elapsedMs = 0;
         run.startAt = now(); run.pauseMs = 0; run.pauseStart = 0;
         startStage(S.stageIdx + 1);
       }

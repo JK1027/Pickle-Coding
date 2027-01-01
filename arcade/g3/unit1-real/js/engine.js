@@ -164,7 +164,15 @@
   }
 
   function loadSave() {
-    var raw = window.ArcadeSave.read(KEY, null);
+    /* R9: 저장된 원문을 그대로 읽어 파싱한다 — 깨진 JSON·'null'·문자열·배열도 '손상'으로 알아채
+       즉시 다시 쓴다(전에는 read()가 null로 돌려줘 재저장 조건을 빠져나갔다).
+       위험한 열쇠(__proto__·constructor·prototype)는 clone으로 한 번 씻어 내고, 정제 결과는
+       아래에서 자기 키만 읽어(own) 새 객체로 만든다. */
+    var rawStr = '';
+    try { rawStr = window.localStorage.getItem(KEY) || ''; } catch (e0) { rawStr = ''; }
+    var rawOrig = null;
+    if (rawStr) { try { rawOrig = JSON.parse(rawStr); } catch (e1) { rawOrig = null; } }
+    var raw = window.ArcadeSave.clone(rawOrig);
     save = defaultSave();
     if (isPlain(raw)) {
       save.version = SAVE_VERSION;
@@ -211,14 +219,10 @@
     syncSummary();
     /* 기본은 1단계(쉬움) — 타이틀에서 2단계를 직접 고른 기록(tierPicked)이 있을 때만 2단계로 기억한다. */
     tier = (save.tierPicked && save.tier === 2) ? 2 : 1;
-    /* R8: 정제한 결과가 저장된 원본과 다르면(범위 밖 진행도·상한 넘은 점수·프로토타입 열쇠·낡은 형식)
-       바로 다시 써 둔다 — 화면만 정리되고 저장·허브 요약에는 손상값이 남던 것.
+    /* R8/R9: 정제한 결과가 저장된 원본과 다르면(범위 밖 진행도·상한 넘은 점수·프로토타입 열쇠·낡은 형식·
+       깨진 JSON·'null'·배열·문자열) 바로 다시 써 둔다 — 화면만 정리되고 저장·허브 요약에는 손상값이 남던 것.
        정상 저장은 키 순서와 무관하게 같으므로 다시 쓰지 않는다(updatedAt 유지) */
-    if (raw !== null && raw !== undefined) {
-      var rawStr = '';
-      try { rawStr = localStorage.getItem(KEY) || ''; } catch (e0) { rawStr = ''; }
-      if (rawStr && stableStr(raw) !== stableStr(save)) writeSave();
-    }
+    if (rawStr && (rawOrig === null || typeof rawOrig !== 'object' || Array.isArray(rawOrig) || stableStr(rawOrig) !== stableStr(save))) writeSave();
   }
   /* 하위 호환 요약값 — 중3 허브(hub.js)와 옛 기록이 읽는 최상위 stage·cleared·best 를
      난이도별 값(stageLv·clearedLv·bestLv)에서 항상 다시 계산해 채운다(예전에는 stageLv만 써서
@@ -1091,9 +1095,22 @@
     var acc = run.attempts ? run.correct / run.attempts : 0;
     var grade = gradeOf(acc, S.score);
     if (mode === 'timeattack') {
-      if (S.score > (save.ta.score || 0)) { save.ta = { score: S.score, grade: grade, accuracy: acc, solved: S.solved }; run.newBest = true; }
+      /* R9: 기록이 아직 없으면 0점으로 끝난 판도 첫 기록으로 남긴다(0점에는 등급 없음 —
+         리포트·타이틀이 '아직 기록 없음' 대신 0점 기록을 보여 주게) */
+      var prevTa = own(save.ta, 'score') ? save.ta.score : -1;
+      if (prevTa < 0 || S.score > prevTa) {
+        save.ta = S.score > 0 ? { score: S.score, grade: grade, accuracy: acc, solved: S.solved }
+          : { score: 0, accuracy: acc, solved: S.solved };
+        run.newBest = S.score > 0;
+      }
     } else if (mode === 'endless') {
-      if (S.score > (save.endless.score || 0)) { save.endless = { score: S.score, grade: grade, solved: S.solved }; run.newBest = true; }
+      /* R9: 무한도 0점 첫 기록을 남긴다 — 하트를 다 잃고 0점으로 끝난 첫 판 */
+      var prevEn = own(save.endless, 'score') ? save.endless.score : -1;
+      if (prevEn < 0 || S.score > prevEn) {
+        save.endless = S.score > 0 ? { score: S.score, grade: grade, solved: S.solved }
+          : { score: 0, solved: S.solved };
+        run.newBest = S.score > 0;
+      }
     } else if (mode === 'challenge') {
       var cleared = S.rounds.length >= 5 && reason !== 'energy';
       if ((save.challenge.score || 0) < S.score || (save.challenge.solved || 0) < S.solved || (cleared && !save.challenge.cleared)) run.newBest = true;
@@ -1155,7 +1172,7 @@
       if (!Object.prototype.hasOwnProperty.call(D.codes, k)) return;
       var n = Math.max(0, parseInt(run.misses[k], 10) || 0);
       var d = n - (run.missMark[k] || 0);
-      if (d > 0) { save.misses[k] = Math.min(99999, (save.misses[k] || 0) + d); changed = true; }
+      if (d > 0) { save.misses[k] = Math.min(9999, (save.misses[k] || 0) + d); changed = true; }
       run.missMark[k] = n;
     });
     if (changed) writeSave();
@@ -1244,17 +1261,21 @@
     }
 
     var score = S ? S.score : 0;
-    var isNew = !!run.newBest;
+    var isNew = !!run.newBest && score > 0;   /* 0점 첫 기록에는 NEW BEST 배지를 달지 않는다 */
     var modeBest = run.mode === 'campaign' ? (curBest().score || 0)
       : (run.mode === 'timeattack' ? (save.ta.score || 0)
         : (run.mode === 'endless' ? (save.endless.score || 0) : (save.challenge.score || 0)));
-    /* 저장된 최고가 없는 첫 0점 판(타임어택 시간 종료·무한 드릴 소진·챌린지 첫 실수)은
-       '개인 최고 0점'·'타임어택 최고 0점 · -등급'처럼 기록이 있는 척하지 않는다 */
+    /* R9: 0점 완주도 타임어택·무한은 첫 기록으로 남는다(own 'score' 키 존재) — 기록 유무를 따로 본다.
+       기록이 정말 없는 판(챌린지 첫 실수)만 '아직 기록 없음'으로 보여 준다 */
+    var hasRec = run.mode === 'campaign' ? (curBest().score || 0) > 0
+      : run.mode === 'timeattack' ? own(save.ta, 'score')
+        : run.mode === 'endless' ? own(save.endless, 'score')
+          : ((save.challenge.solved || 0) > 0 || (save.challenge.score || 0) > 0);
     var bestShown = Math.max(modeBest, score);
     /* 중간 캠페인 리포트는 저장되지 않은 부분 점수를 최고 기록처럼 보여 주지 않는다 */
     var certBest = midCampaign
       ? (score > 0 ? '이번 판 ' + score + '점 · 5스테이지 완주하면 최고 기록으로 저장돼요' : '아직 개인 최고 기록이 없어요')
-      : (bestShown > 0 ? '개인 최고 ' + bestShown + '점' : '아직 개인 최고 기록이 없어요');
+      : ((hasRec || score > 0) ? '개인 최고 ' + bestShown + '점' : '아직 개인 최고 기록이 없어요');
     var modeName = run.mode === 'timeattack' ? '타임어택' : (run.mode === 'endless' ? '무한 채굴' : '챌린지');
     el.report_cert.innerHTML =
       '<div class="cert">' +
@@ -1278,10 +1299,10 @@
         : curBest().score
           ? '최고 기록 ' + curBest().score + '점 · ' + (curBest().grade || '-') + '등급 · 진행 ' + progStage() + '/' + stageList().length + ' · ' + tierInfo().name + '(' + tierInfo().tag + ')'
           : '아직 수업 모드 최고 기록이 없어요 — 5스테이지를 모두 마치면 기록돼요. 진행 ' + progStage() + '/' + stageList().length + ' · ' + tierInfo().name + '(' + tierInfo().tag + ')';
-    } else if (modeBest <= 0) {
+    } else if (!hasRec && score <= 0) {
       el.report_best.textContent = modeName + ' 아직 기록이 없어요 — 한 문제라도 맞히면 기록돼요.';
     } else if (run.mode === 'timeattack') {
-      el.report_best.textContent = '타임어택 최고 ' + modeBest + '점 · ' + (save.ta.grade || '-') + '등급 · 이번 판 정답률 ' + Math.round(acc * 100) + '%';
+      el.report_best.textContent = '타임어택 최고 ' + modeBest + '점' + (modeBest > 0 ? ' · ' + (save.ta.grade || '-') + '등급' : '') + ' · 이번 판 정답률 ' + Math.round(acc * 100) + '%';
     } else if (run.mode === 'endless') {
       el.report_best.textContent = '무한 채굴 최고 ' + modeBest + '점 · 출하 ' + (save.endless.solved || 0) + '대';
     } else {
@@ -2881,7 +2902,7 @@
           ' · 2단계 진행 ' + (save.stageLv['2'] || 0) + '/' + stageList().length + (save.clearedLv['2'] ? ' (완주)' : '') + '</p></div>' +
         '<div class="rec-card"><h4>60초 타임어택</h4><div class="big"><b>' + (ta.score || 0) + '</b><span>점</span>' +
           (ta.grade ? '<span class="grade">' + esc(ta.grade) + '</span>' : '') + '</div>' +
-          '<p>정답률 ' + (ta.accuracy ? Math.round(ta.accuracy * 100) + '%' : '—') + '</p></div>' +
+          '<p>' + (typeof ta.accuracy === 'number' ? '정답률 ' + Math.round(ta.accuracy * 100) + '%' : '정답률 —') + '</p></div>' +
         '<div class="rec-card"><h4>무한 채굴</h4><div class="big"><b>' + (en.score || 0) + '</b><span>점</span></div>' +
           '<p>출하 ' + (en.solved || 0) + '대</p></div>' +
         '<div class="rec-card"><h4>챌린지</h4><div class="big"><b>' + (ch.solved || 0) + '</b><span>문제</span></div>' +
@@ -3083,8 +3104,10 @@
     var b = curBest();
     if (b.score) parts.push('최고 <b>' + b.score + '점</b> · ' + esc(b.grade || '-') + '등급');
     if (progStage() > 0) parts.push('진행 <b>' + progStage() + '/' + stageList().length + '</b>' + (progCleared() ? ' (완주)' : ''));
-    if (save.ta && save.ta.score) parts.push('타임어택 <b>' + save.ta.score + '점</b>');
-    if (save.endless && save.endless.score) parts.push('무한 <b>' + save.endless.score + '점</b>');
+    /* R9: 0점 완주도 타임어택·무한은 기록으로 남는다(own 'score' 키 존재) — 타이틀에 그대로 표시하고,
+       빠져 있던 무한 기록도 함께 보여 준다 */
+    if (save.ta && own(save.ta, 'score')) parts.push('타임어택 <b>' + save.ta.score + '점</b>');
+    if (save.endless && own(save.endless, 'score')) parts.push('무한 <b>' + save.endless.score + '점</b>');
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + save.challenge.solved + '문제</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 카드를 채굴해 보세요.';
     /* 완주한 뒤에는 이어할 스테이지가 없으므로 '이어하기'를 내린다(둘 다 첫 스테이지로 열림) */

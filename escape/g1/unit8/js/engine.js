@@ -1,13 +1,16 @@
 /* ==========================================================================
-   engine.js — EP08 진행 엔진
-   화면 · 인트로 · 방 이동 · 대화 · 퍼즐(선택/표 검산/히스토그램/세 문/축/마지막 줄)
+   engine.js — EP08 「얼음 두께 관측 일지」 진행 엔진 (마법 아카데미 · 시간 미궁)
+   화면 · 인트로 · 방 이동 · 대화 · 퍼즐(선택/표 검산/히스토그램/세 문/축/마지막 줄/관측 카드)
    · 단서 · 저장 · 두 엔딩 · 2단계 암호
    ========================================================================== */
 
 (() => {
   "use strict";
 
-  const SAVE_KEY = "eighthDoor.ep08.v1";
+  const SAVE_KEY = "eighthDoor.ep08.v1"; /* 이름은 바꾸지 않는다 — 저장된 진행 기록이 사라진다 */
+  const DEFAULT_NAME = "다온";
+  const ANON_NAMES = [DEFAULT_NAME, "탐정", "이름 없는 견습생", "기록자", "견습생"];
+  const isAnonName = (n) => !n || ANON_NAMES.includes(n);
   const $ = (id) => document.getElementById(id);
   const pad = (n) => String(n).padStart(2, "0");
   const esc = (s) => String(s == null ? "" : s)
@@ -205,7 +208,7 @@
   function startClock() { state.stageStartedAt = Date.now(); }
 
   /* ───────────────────────── 유틸 ───────────────────────── */
-  /* 1,095처럼 자릿수를 끊어 보여 준다 */
+  /* 1095처럼 자릿수를 끊어 보여 준다 */
   function fmtInt(n) {
     return String(Number(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }
@@ -216,10 +219,10 @@
     const s = total % 60;
     return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${pad(m)}:${pad(s)}`;
   }
-  /* 플레이어 이름은 언제나 이 이름으로 일관되게 쓴다 (비어 있으면 '기록자') */
+  /* 플레이어 이름은 언제나 이 이름으로 일관되게 쓴다 (비어 있으면 기본 이름 다온) */
   function displayName() {
     const n = (state.name || "").trim();
-    return n && n !== "이름 없는 기록자" ? n : "기록자";
+    return n && !isAnonName(n) ? n : DEFAULT_NAME;
   }
   /* 대본·해설 속 {name} 자리표시자를 실제 이름으로 바꾼다 */
   function fillName(text) {
@@ -495,7 +498,7 @@
     buildTransitionPapers();
     Sound.sfx.paper();
     tr.timers.push(setTimeout(() => Sound.sfx.footsteps(3, 0.32, 0.12), 120));
-    /* 구역을 넘는 동안 BGM을 살짝 내려 문·발소리가 묻히지 않게 한다 */
+    /* 방을 넘는 동안 BGM을 살짝 내려 문·발소리가 묻히지 않게 한다 */
     Sound.duck && Sound.duck(1700, 0.6);
     tr.timers.push(setTimeout(() => Sound.sfx.doorCreak(), 780));
     tr.timers.push(setTimeout(() => { if (onSwap) onSwap(); }, 560));
@@ -576,7 +579,7 @@
     if (codeBtn) codeBtn.textContent = state.unlocked ? GAME.meta.password : "암호";
     const s2 = $("stage2Btn");
     if (s2) s2.innerHTML = state.unlocked
-      ? '<span class="lock-mini">▸</span> 2단계 · 기록되지 않은 방'
+      ? '<span class="lock-mini">▸</span> 2단계 · 속봉인'
       : '<span class="lock-mini">▸</span> 2단계 입장 · 암호';
   }
 
@@ -602,7 +605,7 @@
     /* 이어하기가 함께 서는 3버튼 타이틀은 CSS가 여백을 줄여 푸터·화면 밖으로 밀리지 않게 한다 */
     if (titleEl) titleEl.classList.add("has-continue");
     btn.textContent = `이어하기 · ${DIFF_LABEL[target.stage]} ${room ? room.name : ""}`;
-    note.textContent = `${displayName()} · ${target.stage === 1 ? "자물쇠" : "기록"} ${solvedCount(target.stage)}/${sd.rooms.length}`;
+    note.textContent = `${displayName()} · 봉인 ${solvedCount(target.stage)}/${sd.rooms.length}`;
   }
 
   /* ───────────────────────── 시작 · 이어하기 ───────────────────────── */
@@ -659,7 +662,7 @@
   function currentRoom() { return stageData().rooms[prog().room]; }
   function roomSolved(room) { return !!prog().solved[room.id]; }
 
-  /* 현장 단서 게이트 — 핵심 단서를 살펴보기 전에는 기록 장치가 열리지 않는다 */
+  /* 현장 단서 게이트 — 핵심 단서를 살펴보기 전에는 봉인이 열리지 않는다 */
   function clueIds(room) {
     const ids = (room.gate && room.gate.clues) || [];
     return ids.filter((id) => room.hotspots.some((h) => h.id === id));
@@ -685,11 +688,12 @@
       const g = gateState(room);
       fab.classList.toggle("locked", !g.ready);
       if (g.ready) {
-        $("puzzleFabText").textContent = "기록 장치 열기";
-        fab.setAttribute("aria-label", "기록 장치 열기");
+        const sealLabel = state.stage === 1 ? "겉봉인 열기" : "속봉인 열기";
+        $("puzzleFabText").textContent = sealLabel;
+        fab.setAttribute("aria-label", sealLabel);
       } else {
         $("puzzleFabText").textContent = `단서 ${g.total - g.missing.length}/${g.total}`;
-        fab.setAttribute("aria-label", `현장 단서 ${g.total}곳 중 ${g.total - g.missing.length}곳 확인 · 장치를 열려면 남은 곳을 살펴보세요`);
+        fab.setAttribute("aria-label", `현장 단서 ${g.total}곳 중 ${g.total - g.missing.length}곳 확인 · 봉인을 열려면 남은 곳을 살펴보세요`);
       }
     }
     fab.hidden = false;
@@ -753,7 +757,7 @@
   }
 
   /* ───────────── 핫스팟 안전 배치 ─────────────
-     방 배경 위 좌표(%)를 기본으로 두되, 대사창·HUD·장치 버튼·구역 화살표가
+     방 배경 위 좌표(%)를 기본으로 두되, 대사창·HUD·봉인 버튼·방 화살표가
      덮는 영역만큼만 최소로 밀어낸다. 그래서 어느 화면 크기에서도
      버튼과 라벨이 배경 그림이나 UI에 가려지지 않는다. */
   function uiMetrics() {
@@ -1156,7 +1160,7 @@
     save();
     if (btn) btn.classList.add("done");
     if (fresh && h.found) {
-      toast((key ? "핵심 단서 자동 기록 · " : "단서 자동 기록 · ") + h.found, key ? "clue" : "");
+      toast((key ? "핵심 단서 발견 · " : "단서 발견 · ") + h.found, key ? "clue" : "");
       Sound.sfx.pen();
     }
     updateFab(room);
@@ -1166,7 +1170,7 @@
       } else {
         nudgeRoomId = null;
         renderHotspots(room);
-        toast("단서를 모두 찾았다 · 기록 장치가 열린다");
+        toast("단서를 모두 찾았다 · 봉인이 열린다");
         Sound.sfx.unlock();
       }
     }
@@ -1186,7 +1190,7 @@
     $("progressFill").style.width = (n / total * 100) + "%";
 
     /* 조각 총수 = 실제 획득 가능 수와 일치시킨다.
-       1단계: 방 6개 해결(6) + 마지막 방 완성 시 일곱째(1) + 일반 엔딩에서 여덟째(1) = 8/8 도달 가능.
+       1단계: 방 6개 해결(6) + 마지막 방 완성 시 일곱째(1) + 일반 엔딩에서 여덟째(1) = 여덟 번째 톱니 조각 8/8 도달 가능.
        2단계: 방 수만큼. */
     const fragTotal = state.stage === 1 ? stageData().rooms.length + 2 : stageData().rooms.length;
     const fragNow = Math.min(fragTotal,
@@ -1199,10 +1203,10 @@
       dots.appendChild(s);
     }
     $("fragLabel").textContent = `${fragNow}/${fragTotal}`;
-    const fragName = state.stage === 1 ? "열쇠 조각" : "기록 조각";
+    const fragName = state.stage === 1 ? "톱니 조각" : "속봉인 조각";
     /* 조각은 방을 풀면 자동으로 모인다 — 손에 들고 따로 쓰는 물건이 아님을 안내와 일치시킨다 */
     $("fragChip").setAttribute("aria-label", `${fragName} ${fragNow}/${fragTotal} · 방을 풀면 자동으로 모입니다`);
-    $("fragChip").title = `${fragName}는 방을 풀면 자동으로 모입니다. 따로 사용할 필요는 없습니다.`;
+    $("fragChip").title = `${fragName}은 방을 풀면 자동으로 모입니다. 따로 사용할 필요는 없습니다.`;
 
     updateFab(room);
   }
@@ -1234,10 +1238,10 @@
     if (target < 0 || target >= stageData().rooms.length) return;
     if (delta > 0 && !roomSolved(currentRoom())) {
       Sound.sfx.wrong();
-      toast("아직 이 방의 기록 장치가 열리지 않았다.", "warn");
+      toast("아직 이 방의 봉인이 열리지 않았다.", "warn");
       return;
     }
-    enterRoom(target, { transition: true, label: delta > 0 ? "다음 기록으로" : "이전 기록으로" });
+    enterRoom(target, { transition: true, label: delta > 0 ? "다음 방으로" : "이전 방으로" });
   }
 
   /* ───────────────────────── 대화 ───────────────────────── */
@@ -1295,6 +1299,7 @@
     return ch ? ch.name : "나레이션";
   }
   function roleFor(line) {
+    if (line.who === "you") return line.tag || "1학년 견습생 · 손(각인)";
     const ch = GAME.characters[line.who];
     return line.tag || (ch ? ch.role : "");
   }
@@ -1467,7 +1472,7 @@
   /* ───────────────────────── 공통 피드백 ───────────────────────── */
   function feedbackBlock(who, text) {
     const ch = GAME.characters[who];
-    const name = ch ? ch.name : "기록의 목소리";
+    const name = ch ? ch.name : "봉인의 목소리";
     const img = ch ? `<span class="fb-portrait" style="background-image:url('${ch.img}')"></span>` : "";
     return `<div class="fb" role="status" aria-live="polite">${img}<div class="fb-body"><div class="fb-name">${esc(name)}</div><div class="fb-text">${esc(fillName(text))}</div></div></div>`;
   }
@@ -1612,7 +1617,7 @@
     }
     puzzleCtx = { room, pz };
     $("puzzleTitle").textContent = pz.title;
-    $("puzzleSub").textContent = pz.sub || "RECORD DEVICE";
+    $("puzzleSub").textContent = pz.sub || "SEAL DEVICE";
     $("puzzleIcon").textContent = pz.icon || "▣";
     const body = $("puzzleBody");
     body.innerHTML = "";
@@ -1632,7 +1637,7 @@
       final: renderFinal,
       multi: renderMulti,
     }[pz.type];
-    if (!render) { body.innerHTML += "<p>이 기록 장치를 이 화면에서는 열 수 없습니다. 화면을 새로 고친 뒤 다시 시도해 주세요.</p>"; return; }
+    if (!render) { body.innerHTML += "<p>이 봉인을 이 화면에서는 열 수 없습니다. 화면을 새로 고친 뒤 다시 시도해 주세요.</p>"; return; }
     render(body, pz, room, () => completePuzzle(room));
     openModal("puzzleModal");
     /* 첫 화면 초점 이동으로 입력 칸이 붙박이 검산 줄 뒤에 깔리면 그만큼만 올린다 */
@@ -1655,7 +1660,7 @@
     flashBurst();
     const ok = document.createElement("div");
     ok.className = "ok-flash";
-    ok.textContent = "기록 장치가 열렸다";
+    ok.textContent = "봉인이 열렸다";
     $("puzzleBody").appendChild(ok);
     setTimeout(() => {
       closeModal("puzzleModal");
@@ -1848,7 +1853,7 @@
     btn.addEventListener("click", () => {
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
-        setFeedback(body, "soyul", "빈칸이 있어요. 모든 칸을 채워야 검산할 수 있어요.");
+        setFeedback(body, "soyul", "빈칸이 있어. 모든 칸을 채워야 검산할 수 있어.");
         Sound.sfx.wrong(); focusEmptyField(document); return;
       }
       const trap = findTrap(pz.fields, vals);
@@ -1937,7 +1942,7 @@
     btn.addEventListener("click", () => {
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
-        setFeedback(body, "taeo", "빈칸이 있어. 폭과 칸 수를 먼저 적어.");
+        setFeedback(body, "minjun", "빈칸이 있어. 폭과 칸 수를 먼저 적어.");
         Sound.sfx.wrong(); focusEmptyField(document); return;
       }
       const trap = findTrap(pz.fields, vals);
@@ -2062,7 +2067,7 @@
       const vals = {};
       inputs.forEach(({ d, inp }) => (vals[d.key] = inp.value.trim()));
       if (inputs.some(({ d }) => vals[d.key] === "")) {
-        setFeedback(body, "soyul", "세 문 모두 답을 넣어야 해요. 하나씩.");
+        setFeedback(body, "soyul", "세 문 모두 답을 넣어야 해. 하나씩.");
         Sound.sfx.wrong(); focusEmptyField(document); return;
       }
       for (const { d } of inputs) {
@@ -2096,7 +2101,7 @@
 
   /* ───────────────────────── 퍼즐: table (위조 찾기) ───────────────────────── */
   function tableHTML(rows, total, unit, opts = {}) {
-    let html = `<div class="table-wrap"><table class="data-table"><thead><tr><th>시간대</th><th>도수(${unit})</th><th>상대도수</th></tr></thead><tbody>`;
+    let html = `<div class="table-wrap"><table class="data-table"><thead><tr><th>계급</th><th>도수(${unit})</th><th>상대도수</th></tr></thead><tbody>`;
     rows.forEach((r, i) => {
       if (r.blank) {
         html += `<tr class="row blank" data-i="${i}"><td>${esc(r.label)}</td><td><button type="button" class="cell-btn blank-cell" data-i="${i}">—</button></td><td><button type="button" class="cell-btn blank-cell" data-i="${i}">—</button></td></tr>`;
@@ -2153,7 +2158,7 @@
     const runRowFallback = () => {
       const n = Number(rowInput.value.trim());
       if (!n || n < 1 || n > rows.length) {
-        setFeedback(body, "soyul", "1번부터 6번까지예요. 시간대 순서대로예요.");
+        setFeedback(body, "soyul", "1번부터 6번까지야. 계급 순서대로야.");
         return;
       }
       auditRow(n - 1);
@@ -2177,12 +2182,12 @@
       if (!r) return;
       Sound.sfx.pen();
       if (r.blank) {
-        audit.innerHTML = `<b>${esc(r.label)}</b> · 기록 없음. 도수도 상대도수도 적혀 있지 않다.`;
+        audit.innerHTML = `<b>${esc(r.label)}</b> · 관측 없음. 도수도 상대도수도 적혀 있지 않다.`;
         tr.classList.add("audited");
         return;
       }
       if (r.odd) {
-        audit.innerHTML = `<b>${esc(r.label)}</b> · 이 테이프의 시각은 <b>${esc(r.stamp)}</b>. 상자 라벨과 비교해 보세요.`;
+        audit.innerHTML = `<b>${esc(r.label)}</b> · 이 카드에 적힌 두께는 <b>${esc(r.stamp)}</b>. 상자 라벨과 비교해 보세요.`;
         tr.classList.add("audited");
         return;
       }
@@ -2204,7 +2209,7 @@
             openRepair();
           } else {
             /* 탐색성 지목은 오답으로 집계하지 않는다 */
-            setFeedback(body, "soyul", "그 칸은 계산값과 표의 값을 다시 비교해 봐요. 소수 셋째 자리까지.");
+            setFeedback(body, "soyul", "그 칸은 계산값과 표의 값을 다시 비교해 봐. 소수 셋째 자리까지.");
             Sound.sfx.click();
           }
         });
@@ -2221,7 +2226,7 @@
       field.innerHTML = "<span>실제 도수</span>";
       const input = document.createElement("input");
       input.type = "text"; input.inputMode = "numeric"; input.maxLength = 4; input.placeholder = "?";
-      input.setAttribute("aria-label", "05:00의 실제 도수");
+      input.setAttribute("aria-label", "잘못된 칸의 실제 도수");
       if (input) { input.addEventListener("input", () => { input.value = cleanNumText(input.value, false); }); }
       input.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submitRepair(); } });
       field.appendChild(input);
@@ -2235,7 +2240,7 @@
       function repairOkText() {
         const bad = rows.find((r) => r.tamper);
         const label = bad ? bad.label : "표";
-        return `표가 고쳐졌다. ${label} = ${pz.repairAnswer}일. 합계 ${fmtInt(pz.total)}일, 상대도수의 합 1.000.`;
+        return `표가 고쳐졌다. ${label} = ${pz.repairAnswer}${pz.unitLabel || "일"}. 합계 ${fmtInt(pz.total)}${pz.unitLabel || "일"}, 상대도수의 합 1.000.`;
       }
       function submitRepair() {
         const v = input.value.trim();
@@ -2328,13 +2333,13 @@
     const audit = document.createElement("div");
     audit.className = "audit-line";
     audit.setAttribute("aria-live", "polite");
-    audit.textContent = "칸을 눌러 계산해 보세요. 그리고 상자를 열어 테이프를 하나씩 확인하세요.";
+    audit.textContent = "칸을 눌러 계산해 보세요. 그리고 상자를 열어 관측 카드를 하나씩 확인하세요.";
     wrap.appendChild(audit);
 
     const boxBtn = document.createElement("button");
     boxBtn.type = "button";
     boxBtn.className = "btn-ghost small sum-btn";
-    boxBtn.textContent = "05:00 상자 열기 · 테이프 10개";
+    boxBtn.textContent = "50~60mm 상자 열기 · 관측 카드 10장";
     wrap.appendChild(boxBtn);
 
     wrap.querySelectorAll(".cell-btn").forEach((cell) => {
@@ -2364,14 +2369,14 @@
       buildFields(fieldWrap, pz.fields);
       const actions = document.createElement("div");
       actions.className = "puzzle-actions";
-      const btn = submitButton("기록 고치기");
+      const btn = submitButton("장부 고치기");
       actions.appendChild(btn);
       fieldWrap.appendChild(actions);
       focusNewControl(fieldWrap);
       btn.addEventListener("click", () => {
         const vals = readFields(fieldWrap);
         if (pz.fields.some((f) => vals[f.key] === "")) {
-          setFeedback(body, "taeo", "세 칸을 다 채워. 04:00, 05:00, 그리고 그 비율.");
+          setFeedback(body, "minjun", "세 칸을 다 채워. 40~50mm, 50~60mm, 그리고 그 비율.");
           Sound.sfx.wrong(); return;
         }
         const trap = findTrap(pz.fields, vals);
@@ -2383,7 +2388,7 @@
         const allOk = pz.fields.every((f) => numEq(vals[f.key], f.answer));
         if (!allOk) {
           markWrong(room);
-          const w = pz.wrong || { who: "taeo", text: "다시 세." };
+          const w = pz.wrong || { who: "minjun", text: "다시 세." };
           recordTrap(room, w.who, w.text); Sound.sfx.wrong(); shakeCard(); setFeedback(body, w.who, w.text); focusWrongField(document, pz.fields, vals); return;
         }
         btn.disabled = true; Sound.sfx.pickup(); done();
@@ -2402,18 +2407,18 @@
         chip.type = "button";
         chip.className = "tape-chip";
         chip.innerHTML = `<span class="reel"></span><span class="tape-no">#${t.no}</span>`;
-        chip.setAttribute("aria-label", `${t.no}번 테이프`);
+        chip.setAttribute("aria-label", `${t.no}번 관측 카드`);
         chip.addEventListener("click", () => {
           Sound.sfx.click();
           grid.querySelectorAll(".tape-chip").forEach((x) => x.classList.remove("on"));
           chip.classList.add("on");
-          /* 시각만 보여 준다 — 이 테이프가 단서인지는 '지목'으로 제출할 때만 판정한다 */
-          audit.innerHTML = `#${t.no} · 테이프에 찍힌 시각 <b>${esc(t.stamp)}</b> · 상자 라벨과 비교해 보세요. `;
+          /* 적힌 두께만 보여 준다 — 이 카드가 단서인지는 '지목'으로 제출할 때만 판정한다 */
+          audit.innerHTML = `#${t.no} · 카드에 적힌 두께 <b>${esc(t.stamp)}</b> · 상자 라벨과 비교해 보세요. `;
           if (!found.odd) {
             const claim = document.createElement("button");
             claim.type = "button";
             claim.className = "btn-ghost small";
-            claim.textContent = "이 테이프를 단서로 지목";
+            claim.textContent = "이 카드를 단서로 지목";
             claim.addEventListener("click", () => {
               if (t.odd) {
                 chip.classList.add("odd");
@@ -2422,11 +2427,11 @@
                 prog().tapeFoundNo = t.no;
                 save();
                 Sound.sfx.pickup();
-                setFeedback(body, "taeo", "찾았어. " + t.no + "번. " + t.stamp + ". …상자 라벨은 상자의 것이지, 테이프의 것이 아니야.");
+                setFeedback(body, "minjun", "찾았어. " + t.no + "번. " + t.stamp + ". …상자 라벨은 상자의 것이지, 카드에 적힌 두께가 그 관측의 것이야.");
                 showFields();
               } else {
                 /* 탐색성 지목은 오답으로 집계하지 않는다 */
-                setFeedback(body, "taeo", "그 테이프의 시각과 상자 라벨을 다시 비교해 봐.");
+                setFeedback(body, "minjun", "그 카드에 적힌 두께와 상자 라벨을 다시 비교해 봐.");
                 Sound.sfx.click();
               }
             });
@@ -2438,7 +2443,7 @@
       tapeWrap.appendChild(grid);
       const fallback = document.createElement("div");
       fallback.className = "tape-fallback";
-      fallback.innerHTML = `<label class="inline-num">테이프 번호 <input type="text" inputmode="numeric" maxlength="2" aria-label="테이프 번호"></label>`;
+      fallback.innerHTML = `<label class="inline-num">카드 번호 <input type="text" inputmode="numeric" maxlength="2" aria-label="카드 번호"></label>`;
       const fb = document.createElement("button");
       fb.type = "button"; fb.className = "btn-ghost small"; fb.textContent = "찾기";
       fallback.appendChild(fb);
@@ -2448,7 +2453,7 @@
         const n = Number(inp.value.trim());
         if (!n) return;
         const t = pz.tapes.find((x) => x.no === n);
-        if (!t) { setFeedback(body, "taeo", "1번부터 10번까지야."); return; }
+        if (!t) { setFeedback(body, "minjun", "1번부터 10번까지야."); return; }
         const chip = grid.querySelectorAll(".tape-chip")[n - 1];
         if (chip) chip.click();
       };
@@ -2648,7 +2653,7 @@
     btn.addEventListener("click", () => {
       const vals = readFields(body);
       if (pz.fields.some((f) => vals[f.key] === "")) {
-        setFeedback(body, "soyul", "평균부터요. 2, 4, 6, 8을 전부 더해요.");
+        setFeedback(body, "soyul", "평균부터야. 2, 4, 6, 8을 전부 더해.");
         Sound.sfx.wrong(); return;
       }
       const trap = findTrap(pz.fields, vals);
@@ -2663,7 +2668,7 @@
       }
       resetStreak(room);   /* 평균을 맞힌 순간 '연속' 오답은 끊긴다 */
       if (!picked) {
-        setFeedback(body, "harin", "마지막 줄을 아직 고르지 않았어요. 이 문은, 적어야 닫혀요.");
+        setFeedback(body, "minjun", "마지막 줄을 아직 고르지 않았어. 이 문은, 적어야 열려.");
         Sound.sfx.wrong(); return;
       }
       if (!picked.ok) {
@@ -2718,9 +2723,9 @@
       wl.className = "opt-list compact writer-list";
       writerWrap.appendChild(wl);
       const writers = [
-        { text: "하린", who: "yeoreum", feedback: "회장님이 3년 동안 내 이름을 불렀어. …이번엔, 내가 쓸 거야." },
-        { text: "한여름", ok: true },
-        { text: "이름을 남기지 않는다", who: "minjun", feedback: "이름이 없는 기록은, 다시 잃어버립니다. 쓴 사람을 남기십시오." },
+        { text: "해든", who: "minjun", feedback: "…아니야. 나는 읽었을 뿐이야. 마지막 칸에 적은 건 다온이야." },
+        { text: "다온", ok: true },
+        { text: "이름을 남기지 않는다", who: "minjun", feedback: "이름이 없는 기록은 다시 잃어버려. 적은 사람을 남겨야 해." },
       ];
       shuffledOptions(writers).forEach((w) => {
         const b = document.createElement("button");
@@ -2784,7 +2789,7 @@
       stepWrap.appendChild(lead);
 
       if (step.table) {
-        let html = `<div class="table-wrap"><table class="data-table compare"><thead><tr><th></th><th>이상 발생</th><th>전체</th><th>상대도수</th></tr></thead><tbody>`;
+        let html = `<div class="table-wrap"><table class="data-table compare"><thead><tr><th></th><th>해당 관측</th><th>전체</th><th>상대도수</th></tr></thead><tbody>`;
         step.table.forEach((r) => {
           html += `<tr><td>${esc(r.label)}</td><td>${r.freq}</td><td>${r.total}</td><td>?</td></tr>`;
         });
@@ -2870,8 +2875,8 @@
     if (state.stage === 1 && stageComplete(1) && !endingShown) {
       endingShown = true;
       playTransition(
-        { kicker: "FINALE · 07:20", name: "여덟 번째 새벽", topic: "문을 닫는다 · 책이 남는다" },
-        "여덟째 열쇠",
+        { kicker: "FINALE · 겉봉인 여섯 쪽", name: "반쯤 녹은 관측실", topic: "여덟 번째 톱니가 천천히 돈다" },
+        "여덟 번째 톱니 조각",
         null,
         () => showEnding("normal")
       );
@@ -2880,7 +2885,7 @@
     if (state.stage === 2 && stageComplete(2) && !endingShown) {
       endingShown = true;
       playTransition(
-        { kicker: "TRUE · 04:00", name: "기록되지 않은 1분", topic: "이야기를 열어 두다", trueStage: true },
+        { kicker: "TRUE · 속봉인 해제", name: "여덟 번째 톱니", topic: "봉인 해제 · 1학년의 마지막 실습", trueStage: true },
         "진엔딩",
         null,
         () => showEnding("true")
@@ -2888,7 +2893,7 @@
       return;
     }
     if (!stageComplete() && stageData().rooms[prog().room + 1]) {
-      toast("오른쪽 화살표 → 다음 기록으로");
+      toast("오른쪽 화살표 → 다음 방으로");
       updateNav();
     }
   }
@@ -3047,9 +3052,9 @@
     $("endBg").style.backgroundImage = `url("${end.bg}")`;
     $("endLabel").textContent = end.label;
     $("endTitle").textContent = end.title;
-    $("endName").innerHTML = `<b>${esc(displayName())}</b> · ${esc(GAME.meta.title)} ${kind === "true" ? "진엔딩" : "일반 엔딩"}`;
+    $("endName").innerHTML = `<b>${esc(displayName())}</b> · ${esc(GAME.meta.title)} EP08 ${kind === "true" ? "진엔딩" : "일반 엔딩"}`;
     $("endStats").innerHTML = `
-      <div class="stat"><div class="k">기록 시간</div><div class="v">${fmtTime(elapsed)}</div></div>
+      <div class="stat"><div class="k">실습 시간</div><div class="v">${fmtTime(elapsed)}</div></div>
       <div class="stat"><div class="k">단서</div><div class="v">${hints}</div></div>
       <div class="stat"><div class="k">오답</div><div class="v">${wrong}</div></div>
       <div class="stat"><div class="k">등급</div><div class="v rank">${rank}</div></div>
@@ -3063,10 +3068,10 @@
     $("passwordCode").textContent = GAME.meta.password;
     const tnote = $("trueNote");
     tnote.hidden = kind !== "true";
-    tnote.innerHTML = `<div class="tn-kicker">이면 · 기록되지 않은 1분</div><p>${esc(end.note)}</p>${
+    tnote.innerHTML = `<div class="tn-kicker">속봉인 너머 · 얼음 두께 관측 일지</div><p>${esc(end.note)}</p>${
       state.traps.length
-        ? `<div class="trap-recap"><b>이번 여정에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}${state.traps.length > 4 ? `<br><span class="dim">… 그 밖에 밟은 함정 ${state.traps.length - 4}개</span>` : ""}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
-        : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">기록은 언제나 검산에서 이깁니다.</span></div>`
+        ? `<div class="trap-recap"><b>이번 실습에서 밟은 함정 ${state.traps.length}개</b><br>${state.traps.slice(-4).map((t) => `· ${esc(GAME.characters[t.who] ? GAME.characters[t.who].name : "")} — ${esc(t.text)}`).join("<br>")}${state.traps.length > 4 ? `<br><span class="dim">… 그 밖에 밟은 함정 ${state.traps.length - 4}개</span>` : ""}<br><span class="dim">틀린 답도 단서가 됩니다.</span></div>`
+        : `<div class="trap-recap"><b>함정을 하나도 밟지 않았습니다.</b><br><span class="dim">검산은 언제나 이깁니다.</span></div>`
     }`;
 
     const note = $("endingNote");
@@ -3097,7 +3102,7 @@
     $("toStage2Btn").onclick = () => {
       stopEndingFilm();
       closeAllModals();
-      startStage(2, { label: "2단계 · 기록되지 않은 방", fromStage1: true });
+      startStage(2, { label: "2단계 · 속봉인", fromStage1: true });
     };
 
     if (currentRoom()) updateHud(currentRoom());
@@ -3135,18 +3140,18 @@
   function openStage2() {
     if (!state.unlocked) { openPassword(); return; }
     if (stage2HasProgress() && !stageComplete(2)) {
-      startStage(2, { resume: true, label: "2단계 · 기록되지 않은 방" });   /* 진행 중 기록은 지우지 않고 이어간다 */
+      startStage(2, { resume: true, label: "2단계 · 속봉인" });   /* 진행 중 기록은 지우지 않고 이어간다 */
       return;
     }
     if (stageComplete(2)) {
       /* 완성된 2단계 기록을 확인 없이 지우지 않는다 */
       pendingRestartStage = 2;
-      $("restartLead").textContent = `2단계 기록이 완성되어 있습니다 · ${displayName()} · 기록 ${solvedCount(2)}/${stageData(2).rooms.length}. 새로 시작하면 2단계의 기록·단서·오답 집계가 지워집니다.`;
+      $("restartLead").textContent = `2단계 기록이 완성되어 있습니다 · ${displayName()} · 봉인 ${solvedCount(2)}/${stageData(2).rooms.length}. 새로 시작하면 2단계의 봉인·단서·오답 집계가 지워집니다.`;
       $("restartContinueBtn").textContent = "기록 유지하고 닫기";
       openModal("restartModal");
       return;
     }
-    startStage(2, { label: "2단계 · 기록되지 않은 방" });
+    startStage(2, { label: "2단계 · 속봉인" });
   }
   function openPassword() {
     $("passwordInput").value = "";
@@ -3197,7 +3202,7 @@
     });
     const beginNewStage1 = () => {
       const name = ($("playerName").value || "").trim();
-      state.name = name || "기록자";
+      state.name = name || DEFAULT_NAME;
       Sound.unlockAudio();
       applySound();
       startStage(1);
@@ -3211,7 +3216,7 @@
         const room = sd1.rooms[Math.min(p1.room || 0, sd1.rooms.length - 1)];
         pendingRestartStage = 1;
         $("restartContinueBtn").textContent = "이어하기";
-        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${displayName()} · 자물쇠 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.`;
+        $("restartLead").textContent = `이어서 할 기록이 있습니다 · ${displayName()} · 봉인 ${solvedCount(1)}/${sd1.rooms.length}${room ? " (" + room.name + ")" : ""}. 새로 시작하면 1단계의 봉인·단서 기록이 지워집니다.`;
         /* 첫 초점은 '새로 시작'이 아니라 '이어하기' — 버튼의 data-autofocus로 열 때부터 바로 잡는다
            (예전에는 첫 버튼인 '새로 시작'에 초점이 갔다가 50ms 뒤에 옮겨가, 그 사이 Enter가 기록을 지울 수 있었다) */
         openModal("restartModal");
@@ -3225,7 +3230,7 @@
     });
     $("restartNewBtn").addEventListener("click", () => {
       closeModal("restartModal");
-      if (pendingRestartStage === 2) startStage(2, { label: "2단계 · 기록되지 않은 방" });
+      if (pendingRestartStage === 2) startStage(2, { label: "2단계 · 속봉인" });
       else beginNewStage1();
     });
     $("continueBtn").addEventListener("click", continueGame);
@@ -3457,7 +3462,7 @@
     buildMotes();
     buildAmbient();
     bind();
-    $("playerName").value = state.name && state.name !== "기록자" && state.name !== "이름 없는 기록자" ? state.name : "";
+    $("playerName").value = state.name && !isAnonName(state.name) ? state.name : "";
     applyBright();
     Sound.setSfx(state.sfx);
     Sound.setVolume(state.vol);

@@ -643,7 +643,7 @@ class Renderer:
         if p.get("bars"):
             out.append(f"- 막대: {self.scalar(p['bars'])}")
         if p.get("tapes"):
-            out.append(f"- 테이프: {self.scalar(p['tapes'])}")
+            out.append(f"- 관측 카드: {self.scalar(p['tapes'])}")
         if p.get("planks"):
             out.append("- 판자: " + self.scalar(p["planks"]))
         if p.get("tiles"):

@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>빈 페이지 · S2-EP07 같은 이름의 두 사람 — 중2 수학 7단원 방탈출</title>
-<meta name="description" content="중학교 2학년 수학 7단원(도형의 닮음과 피타고라스 정리)을 방탈출로 익히는 웹 게임. 확대 격자, 피타고라스 타일 저울, 같은 이름의 두 사람. 두 개의 엔딩.">
+<title>마법 아카데미 · 시간 미궁 · EP15 거울 속의 탑 — 중2 수학 7단원 방탈출</title>
+<meta name="description" content="중학교 2학년 수학 7단원(도형의 닮음과 피타고라스 정리)을 방탈출로 익히는 웹 게임. 얼어붙은 거울 홀, 거울 격자, 피타고라스 타일 저울, 거울 속의 탑. 두 개의 엔딩.">
 <meta name="theme-color" content="#070d12">
-<meta property="og:title" content="빈 페이지 — S2-EP07 같은 이름의 두 사람">
-<meta property="og:description" content="자정, 이름의 서고 3층 거울 서가. 같은 얼굴이 둘 있다. 다인은 자기 이름을 되찾을 수 있는가.">
+<meta property="og:title" content="마법 아카데미 · 시간 미궁 — EP15 거울 속의 탑">
+<meta property="og:description" content="시계탑 아래 얼어붙은 거울 홀. 거울에 비친 탑은 실제 탑을 닮았을 뿐, 같은 것이 아니다. 베일의 함정 각인을 간파하라.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://jk1027.github.io/Pickle-Coding/escape/g2/unit7/assets/img/title.jpg">
 <meta property="og:url" content="https://jk1027.github.io/Pickle-Coding/escape/g2/unit7/">
@@ -37,8 +37,8 @@
     <div class="intro-grain"></div>
     <div class="intro-flicker"></div>
     <div class="intro-copy">
-      <div class="intro-kicker" id="introKicker">21:02 · 이름의 서고</div>
-      <div class="intro-line" id="introLine">일곱 번째 장이 백지가 되었다. 오늘은 민준이 읽는다.</div>
+      <div class="intro-kicker" id="introKicker">ARCANA ACADEMY · 시계탑 아래 · 시칸 15 거울 홀</div>
+      <div class="intro-line" id="introLine">열다섯 번째 시칸, 거울 홀. 거울 속 탑이 실제 탑보다 크게 비친다.</div>
     </div>
     <div class="intro-controls">
       <button type="button" class="intro-btn" id="introSound"><span class="ico">🔇</span><span>소리 켜기</span></button>
@@ -56,10 +56,10 @@
     <div class="grain"></div>
 
     <div class="title-inner">
-      <div class="kicker">빈 페이지 · 7장 · 이름의 서고 3층 거울 서가</div>
-      <h1 class="game-title">빈 <span class="accent">페이지</span></h1>
-      <div class="title-en">THE BLANK PAGE · S2-EP07 · 도형의 닮음과 피타고라스 정리</div>
-      <p class="title-lead">자정, 이름의 서고 3층. 거울 서가에는 같은 얼굴이 둘 있다.<br>다인은 자기가 언니의 복사본이라고 믿는다.<br>닮음과 같음을 구별하는 사람만, 이름을 되찾는다.</p>
+      <div class="kicker">아르카나 아카데미 · 시계탑 아래 시칸 15 「거울 속의 탑」</div>
+      <h1 class="game-title">거울 속의 <span class="accent">탑</span></h1>
+      <div class="title-en">ARCANA ACADEMY · THE HOUR MAZE · EP15 · 도형의 닮음과 피타고라스 정리</div>
+      <p class="title-lead">시계탑 아래, 얼어붙은 거울 홀.<br>거울에 비친 탑은 실제 탑을 닮았을 뿐, 같은 것이 아니다.<br>겉봉인 여섯 고리와 속봉인의 함정 각인 — 닮음과 같음을 가려야 열다섯 번째 톱니가 돈다.</p>
       <p class="title-sub">중2 수학 7단원 · <b>도형의 닮음과 피타고라스 정리</b></p>
 
       <div class="title-card">
@@ -75,7 +75,7 @@
         </div>
 
         <div class="title-actions">
-          <button type="button" class="btn-primary" id="startBtn">1단계 · 여섯 개의 자물쇠</button>
+          <button type="button" class="btn-primary" id="startBtn">1단계 · 겉봉인 여섯 고리</button>
           <button type="button" class="btn-ghost wide" id="continueBtn" hidden>이어하기</button>
           <button type="button" class="btn-ghost wide stage2-btn" id="stage2Btn"><span class="lock-mini">▸</span> 2단계 입장 · 암호</button>
         </div>
@@ -85,7 +85,7 @@
     </div>
 
     <div class="title-foot">
-      <span>빈 페이지 · S2-EP07</span>
+      <span>마법 아카데미 · 시간 미궁 · EP15</span>
       <a href="../../#grade2">← 중2 방탈출 목록</a>
     </div>
   </section>
@@ -118,15 +118,15 @@
       <header class="hud">
         <div class="hud-left">
           <div class="room-kicker"><span class="dot"></span><span id="stageChip">1단계</span><span class="sep">/</span><span id="roomKicker">ROOM 01 / 06</span></div>
-          <h2 class="room-title" id="roomTitle">3층 계단</h2>
-          <div class="room-topic" id="roomTopic">닮은 도형</div>
+          <h2 class="room-title" id="roomTitle">거울 문턱</h2>
+          <div class="room-topic" id="roomTopic">닮음의 뜻</div>
         </div>
         <div class="hud-center">
           <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
           <div class="hud-meta">
             <span id="progressLabel">진행 0 / 6</span>
-            <span class="frag" id="fragChip" aria-label="자물쇠 조각 0/6"><span class="frag-dots" id="fragDots"></span><span id="fragLabel">0/6</span></span>
-            <span class="clock-chip" id="clockChip">21:30</span>
+            <span class="frag" id="fragChip" aria-label="겉봉인 조각 0/6"><span class="frag-dots" id="fragDots"></span><span id="fragLabel">0/6</span></span>
+            <span class="clock-chip" id="clockChip">겉봉인 ①</span>
           </div>
         </div>
         <div class="hud-right">
@@ -135,12 +135,12 @@
         </div>
       </header>
 
-      <button type="button" class="puzzle-fab" id="puzzleFab"><span class="ico">▣</span><span id="puzzleFabText">장치 열기</span></button>
+      <button type="button" class="puzzle-fab" id="puzzleFab"><span class="ico">▣</span><span id="puzzleFabText">겉봉인 열기</span></button>
 
       <div class="dialogue hidden" id="dialogue" tabindex="0" role="button" aria-label="대화 계속">
         <div class="portrait" id="portrait"></div>
         <div class="dlg-body">
-          <div class="dlg-name"><span id="dlgName">정민준</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
+          <div class="dlg-name"><span id="dlgName">다온</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
           <div class="dlg-text" id="dlgText"></div>
           <div class="dlg-cue" id="dlgCue">클릭하여 계속</div>
         </div>
@@ -162,12 +162,12 @@
     <div class="end-scroll">
       <div class="end-inner">
         <div class="end-label" id="endLabel">NORMAL ENDING</div>
-        <h1 class="end-title" id="endTitle">이름표 한 장</h1>
+        <h1 class="end-title" id="endTitle">반쯤 비친 탑</h1>
         <div class="end-name" id="endName"></div>
         <div class="stats" id="endStats"></div>
 
         <div class="letter">
-          <h4 id="letterTitle">다인의 이름표</h4>
+          <h4 id="letterTitle">마루 교수의 거울 실습 쪽지</h4>
           <p id="letterBody"></p>
         </div>
 
@@ -177,7 +177,7 @@
           <div class="pc-kicker">STAGE 2 · ENTRY CODE</div>
           <div class="pc-title">2단계 입장 암호</div>
           <div class="pc-code" id="passwordCode">S2-????-?</div>
-          <p class="pc-desc">다른 기기(학교 컴퓨터·태블릿)에서 이 암호를 입력하면 1단계를 건너뛰고 <b>다시 읽는 밤</b>으로 바로 들어갑니다.</p>
+          <p class="pc-desc">다른 기기(학교 컴퓨터·태블릿)에서 이 암호를 입력하면 1단계를 건너뛰고 <b>속봉인 다섯 겹</b>으로 바로 들어갑니다.</p>
           <div class="pc-actions">
             <button type="button" class="btn-ghost" id="copyCode">암호 복사</button>
             <button type="button" class="btn-primary small" id="toStage2Btn">2단계로 들어가기</button>
@@ -197,7 +197,7 @@
           <button type="button" class="btn-primary" id="againBtn">다시 하기</button>
           <button type="button" class="btn-ghost" id="endTitleBtn">타이틀로</button>
         </div>
-        <p class="end-foot">빈 페이지 · S2-EP07</p>
+        <p class="end-foot">마법 아카데미 · 시간 미궁 · EP15</p>
       </div>
     </div>
   </section>
@@ -208,8 +208,8 @@
       <div class="modal-head">
         <div class="modal-icon" id="puzzleIcon">▣</div>
         <div>
-          <h3 id="puzzleTitle">기록 장치</h3>
-          <div class="sub" id="puzzleSub">RECORD DEVICE</div>
+          <h3 id="puzzleTitle">봉인 장치</h3>
+          <div class="sub" id="puzzleSub">SEAL DEVICE</div>
         </div>
         <button type="button" class="close-x" data-close aria-label="닫기">×</button>
       </div>
@@ -321,7 +321,7 @@
         </div>
         <button type="button" class="close-x" data-close aria-label="닫기">×</button>
       </div>
-      <p class="modal-lead" id="restartLead">이어서 할 기록이 남아 있습니다. 새로 시작하면 1단계의 자물쇠·단서 기록이 지워집니다.</p>
+      <p class="modal-lead" id="restartLead">이어서 할 기록이 남아 있습니다. 새로 시작하면 1단계의 겉봉인·단서 기록이 지워집니다.</p>
       <div class="modal-actions">
         <button type="button" class="btn-ghost" id="restartNewBtn">새로 시작</button>
         <button type="button" class="btn-primary" id="restartContinueBtn">이어하기</button>
@@ -350,7 +350,7 @@
       <div class="lock-msg" id="passwordMsg" role="status" aria-live="polite"></div>
       <div class="modal-actions">
         <button type="button" class="btn-ghost" data-close>닫기</button>
-        <button type="button" class="btn-primary" id="passwordSubmit">장 펼치기</button>
+        <button type="button" class="btn-primary" id="passwordSubmit">봉인 풀기</button>
       </div>
     </div>
   </div>
@@ -373,8 +373,8 @@
   <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 </div>
 
-<script src="./js/data.js?v=15"></script>
+<script src="./js/data.js?v=16"></script>
 <script src="./js/audio.js?v=15"></script>
-<script src="./js/engine.js?v=20"></script>
+<script src="./js/engine.js?v=21"></script>
 </body>
 </html>

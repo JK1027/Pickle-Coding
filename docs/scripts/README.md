@@ -52,7 +52,7 @@ python3 scripts/extract_scripts.py --check        # 동기화·불변값 검사 
 | 중2 4단원 | 마법 아카데미 · 시간 미궁 · EP12 | 두 룬의 약속 | 연립일차방정식 | 5/4 | `S2-DOOR4-6` | `blankPage.ep04.v1` | [g2-unit4.md](./g2-unit4.md) |
 | 중2 5단원 | 마법 아카데미 · 시간 미궁 · EP13 | 움직이는 발판 | 일차함수 | 5/3 | `S2-DOOR5-2` | `blankPage.ep05.v1` | [g2-unit5.md](./g2-unit5.md) |
 | 중2 6단원 | 마법 아카데미 · 시간 미궁 · EP14 | 세 탑의 중심 | 도형의 성질 | 5/4 | `S2-DOOR6-65` | `blankPage.ep06.v1` | [g2-unit6.md](./g2-unit6.md) |
-| 중2 7단원 | 빈 페이지 · S2-EP07 | 같은 이름의 두 사람 | 도형의 닮음과 피타고라스 정리 | 6/5 | `S2-DOOR7-13` | `blankPage.ep07.v1` | [g2-unit7.md](./g2-unit7.md) |
+| 중2 7단원 | 마법 아카데미 · 시간 미궁 · EP15 | 거울 속의 탑 | 도형의 닮음과 피타고라스 정리 | 6/5 | `S2-DOOR7-13` | `blankPage.ep07.v1` | [g2-unit7.md](./g2-unit7.md) |
 | 중2 8단원 | 마법 아카데미 · 시간 미궁 · EP16 | 운명의 주사위 | 경우의 수와 확률 | 5/4 | `S2-DOOR8-6` | `blankPage.ep08.v1` | [g2-unit8.md](./g2-unit8.md) |
 | 중3 1단원 | 아직 쓰이지 않은 · S3-EP01 | 값을 매길 수 없는 손님 | Ⅰ. 실수와 그 계산 | 6/5 | `S3-CH1-6` | `ninthChapter.ep01.v1` | [g3-unit1.md](./g3-unit1.md) |
 | 중3 2단원 | 아직 쓰이지 않은 · S3-EP02 | 1초의 부품 | 다항식의 곱셈과 인수분해 | 6/5 | `S3-CH2-5` | `ninthChapter.ep02.v1` | [g3-unit2.md](./g3-unit2.md) |

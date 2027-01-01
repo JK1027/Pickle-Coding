@@ -126,7 +126,36 @@
   }
   function strOf(v) { return typeof v === 'string' ? v : ''; }
   /* 등급은 실제로 나오는 S/A/B/C만 — 손상 저장값의 HTML·문자가 등급 자리에 찍히지 않게 */
-  function cleanGrade(g) { return (g === 'S' || g === 'A' || g === 'B' || g === 'C') ? g : '-'; }
+  function cleanGradeOpt(g) { return (g === 'S' || g === 'A' || g === 'B' || g === 'C') ? g : ''; }
+  function cleanGrade(g) { return cleanGradeOpt(g) || '-'; }
+  function cleanAcc(v) { return (typeof v === 'number' && isFinite(v)) ? Math.max(0, Math.min(1, v)) : 0; }
+  /* 숫자로 읽히는 진짜 값인가 — '9e99'·-5·true 같은 잡값은 0으로 둔갑시키지 않는다(0점 기록으로 오인 방지) */
+  function numOk(v) {
+    if (typeof v === 'number') return isFinite(v) && v >= 0;
+    return typeof v === 'string' && /^\d+$/.test(v.trim());
+  }
+  /* R9: 타임어택·무한·챌린지 기록 정제 — 아는 칸(score·solved·accuracy·grade)만 자기 키로 옮긴다.
+     0점으로 끝난 타임어택·무한도 첫 기록으로 남으므로(own 'score' 또는 'solved' 키 존재)
+     점수 0 기록을 빈 기록({})으로 버리지 않는다. 0점 기록에는 등급이 없다(grade 없음). */
+  function cleanStat(v, kind) {
+    var o = plainObj(v);
+    if (!o) return {};
+    var hasScore = own(o, 'score') && numOk(o.score), hasSolved = own(o, 'solved') && numOk(o.solved);
+    var sc = hasScore ? numOf(o.score, SCORE_CAP) : 0;
+    var sv = hasSolved ? numOf(o.solved, SOLVED_CAP) : 0;
+    if (kind === 'challenge') {
+      if (sc <= 0 && sv <= 0) return {};
+      return { score: sc, solved: sv };
+    }
+    if (!hasScore && !hasSolved) return {};
+    var out = { score: sc, solved: sv };
+    if (kind === 'timeattack') out.accuracy = own(o, 'accuracy') ? cleanAcc(o.accuracy) : 0;
+    if (own(o, 'grade')) {
+      var g = cleanGradeOpt(o.grade);
+      if (g && sc > 0) out.grade = g;
+    }
+    return out;
+  }
   function missMap(v) {
     var out = {}, o = plainObj(v);
     if (!o) return out;
@@ -172,22 +201,9 @@
       save.tierPicked = own(raw, 'tierPicked') && raw.tierPicked === true;
       save.tier = (save.tierPicked && own(raw, 'tier') && raw.tier === 2) ? 2 : 1;
       save.plays = clampInt(own(raw, 'plays') ? raw.plays : 0, PLAYS_CAP);
-      var taO = plainObj(own(raw, 'ta') ? raw.ta : (own(raw, 'timeattack') ? raw.timeattack : null));
-      var taScore = taO ? numOf(own(taO, 'score') ? taO.score : 0, SCORE_CAP) : 0;
-      var taSolved = taO ? numOf(own(taO, 'solved') ? taO.solved : 0, SOLVED_CAP) : 0;
-      save.ta = (taO && (taScore > 0 || taSolved > 0)) ? {
-        score: taScore, grade: taScore > 0 ? cleanGrade(own(taO, 'grade') ? taO.grade : '') : '-',
-        accuracy: (own(taO, 'accuracy') && typeof taO.accuracy === 'number' && isFinite(taO.accuracy)) ? Math.max(0, Math.min(1, taO.accuracy)) : 0,
-        solved: taSolved
-      } : {};
-      var enO = plainObj(own(raw, 'endless') ? raw.endless : null);
-      var enScore = enO ? numOf(own(enO, 'score') ? enO.score : 0, SCORE_CAP) : 0;
-      var enSolved = enO ? numOf(own(enO, 'solved') ? enO.solved : 0, SOLVED_CAP) : 0;
-      save.endless = (enO && (enScore > 0 || enSolved > 0)) ? { score: enScore, solved: enSolved } : {};
-      var chO = plainObj(own(raw, 'challenge') ? raw.challenge : null);
-      var chScore = chO ? numOf(own(chO, 'score') ? chO.score : 0, SCORE_CAP) : 0;
-      var chSolved = chO ? numOf(own(chO, 'solved') ? chO.solved : 0, SOLVED_CAP) : 0;
-      save.challenge = (chO && (chScore > 0 || chSolved > 0)) ? { score: chScore, solved: chSolved } : {};
+      save.ta = cleanStat(own(raw, 'ta') ? raw.ta : (own(raw, 'timeattack') ? raw.timeattack : null), 'timeattack');
+      save.endless = cleanStat(own(raw, 'endless') ? raw.endless : null, 'endless');
+      save.challenge = cleanStat(own(raw, 'challenge') ? raw.challenge : null, 'challenge');
       save.misses = missMap(own(raw, 'misses') ? raw.misses : null);
       /* R8: 단계별 누적 걸린 시간 — 0..6시간 정수만 */
       var elRaw = own(raw, 'elapsedLv') ? plainObj(raw.elapsedLv) : null;
@@ -1576,11 +1592,21 @@
     var acc = run.attempts ? run.correct / run.attempts : 0;
     var grade = gradeOf(acc, S.score);
     if (mode === 'timeattack') {
-      if (S.score > (save.ta.score || 0)) { save.ta = { score: S.score, grade: grade, accuracy: acc, solved: Math.max(S.solved, save.ta.solved || 0) }; run.newBest = true; }
-      else if (S.solved > (save.ta.solved || 0)) save.ta.solved = S.solved;   /* 점수는 예전 최고, 통과 문항만 늘었다 */
+      /* R9: 기록이 아직 없으면 0점으로 끝난 판도 첫 기록으로 남긴다(0점에는 등급 없음 —
+         리포트·타이틀이 '아직 기록 없음' 대신 0점 기록을 보여 주게). 0점 첫 기록에는 NEW BEST 없음 */
+      var prevTa = own(save.ta, 'score') ? save.ta.score : -1;
+      if (prevTa < 0 || S.score > prevTa) {
+        save.ta = S.score > 0 ? { score: S.score, grade: grade, accuracy: acc, solved: Math.max(S.solved, save.ta.solved || 0) }
+          : { score: 0, accuracy: acc, solved: S.solved };
+        run.newBest = S.score > 0;
+      } else if (S.solved > (save.ta.solved || 0)) save.ta.solved = S.solved;   /* 점수는 예전 최고, 통과 문항만 늘었다 */
     } else if (mode === 'endless') {
-      if (S.score > (save.endless.score || 0)) { save.endless = { score: S.score, solved: Math.max(S.solved, save.endless.solved || 0) }; run.newBest = true; }
-      else if (S.solved > (save.endless.solved || 0)) save.endless.solved = S.solved;
+      /* R9: 무한도 0점 첫 기록을 남긴다 — 도로를 다 잃고 0점으로 끝난 첫 판 */
+      var prevEn = own(save.endless, 'score') ? save.endless.score : -1;
+      if (prevEn < 0 || S.score > prevEn) {
+        save.endless = { score: S.score, solved: S.solved };
+        run.newBest = S.score > 0;
+      } else if (S.solved > (save.endless.solved || 0)) save.endless.solved = S.solved;
     } else if (mode === 'challenge') {
       if (S.solved > (save.challenge.solved || 0) || S.score > (save.challenge.score || 0)) {
         if (S.score > (save.challenge.score || 0) || S.solved > (save.challenge.solved || 0)) run.newBest = true;
@@ -1688,32 +1714,38 @@
     }
     var score = S ? S.score : 0;
     var modeBest = bestOf(run.mode);
-    /* 오답이 하나도 없던 판은 함정 카드 대신 그 판에 한 일을 남긴다 */
+    /* 오답이 하나도 없던 판은 함정 카드 대신 그 판에 한 일을 남긴다.
+       R9: 시간만 흘러보내 마치지 못한 게이트가 있으면(firstTry < total) '함정에 걸리지 않았어요'라고
+       단정하지 않는다 — 0/1을 '함정에 걸리지 않았어요'라고 쓸 수 없어 실제 수만 적는다 */
     if (!misses.length) {
       var mm = el.report_mount.querySelector('.rep-misses');
       if (mm) {
-        mm.innerHTML = '<p class="rep-none">' + (run.total
-          ? '이번 판에는 함정에 걸리지 않았어요 — 게이트 ' + run.total + '개 중 ' + run.firstTry + '개를 첫 시도에 통과했습니다.'
-          : '이번 판에는 게이트를 통과하지 못했어요. 해를 대입해 확인하는 것부터 다시 시작해요.') + '</p>';
+        mm.innerHTML = '<p class="rep-none">' + (!run.total
+          ? '이번 판에는 게이트를 통과하지 못했어요. 해를 대입해 확인하는 것부터 다시 시작해요.'
+          : (run.firstTry >= run.total
+            ? '이번 판에는 함정에 걸리지 않았어요 — 게이트 ' + run.total + '개를 모두 첫 시도에 통과했습니다.'
+            : '이번 판에는 게이트 ' + run.total + '개 중 ' + run.firstTry + '개를 첫 시도에 통과했어요.')) + '</p>';
       }
     }
-    var isNew = !!run.newBest;
+    var isNew = !!run.newBest && score > 0;   /* 0점 첫 기록에는 NEW BEST 배지를 달지 않는다 */
     /* 첫 0점 판에서 '이 모드 최고 0점'으로 보이지 않게 — 기록이 없으면 없다고 쓴다.
        캠페인은 5스테이지를 다 돌아야 최고 기록(bestLv)으로 저장되므로, 스테이지 중간 리포트의
        아직 저장되지 않은 부분 점수를 '이 모드 최고'라고 부르지 않는다.
        R8: 점수 0점이어도 통과 문항이 있으면 기록이다(타임어택: 1문항 맞힘 + 감점으로 최종 0점 →
        기록실에는 '0점 · 게이트 1개 통과'가 저장되는데 리포트는 '아직 기록이 없어요'라고 했다).
-       기록 유무를 점수·통과 문항 수 둘 다로 판단한다 */
+       R9: 0점 완주도 타임어택·무한은 첫 기록으로 남으므로(own 'score' 키 존재) 기록 유무를 따로 본다.
+       기록이 정말 없는 판(챌린지 첫 실수 등)만 '아직 기록 없음'으로 보여 준다 */
     var midCampaign = (run.mode === 'campaign' && !run.cleared);
     var modeSolved = run.mode === 'timeattack' ? (save.ta.solved || 0)
       : (run.mode === 'endless' ? (save.endless.solved || 0) : (save.challenge.solved || 0));
-    var hasModeRec = modeBest > 0 || modeSolved > 0;
+    var hasModeRec = run.mode === 'timeattack' ? own(save.ta, 'score')
+      : (run.mode === 'endless' ? own(save.endless, 'score')
+        : ((save.challenge.solved || 0) > 0 || (save.challenge.score || 0) > 0));
     var solvedLabel = (run.mode === 'challenge' ? modeSolved + '문항' : '게이트 ' + modeSolved + '개') + ' 통과';
     var bestShow = Math.max(modeBest, score);
     var bestTxt = midCampaign
       ? (score > 0 ? '이번 판 ' + score + '점 · 5스테이지를 완주하면 최고 기록으로 저장돼요' : '아직 이 모드 기록이 없어요')
-      : (modeBest > 0 ? '이 모드 최고 ' + bestShow + '점'
-        : (modeSolved > 0 ? '이 모드 최고 0점 · ' + solvedLabel : '아직 이 모드 기록이 없어요'));
+      : ((hasModeRec || score > 0) ? '이 모드 최고 ' + bestShow + '점' : '아직 이 모드 기록이 없어요');
     var comboShown = comboBest();
     el.report_cert.innerHTML =
       '<div class="cert">' +
@@ -1743,7 +1775,7 @@
     } else if (!hasModeRec) {
       bestParts.push(modeName + ' 아직 기록이 없어요 — 한 문제라도 맞히면 기록돼요');
     } else if (modeBest <= 0) {
-      bestParts.push(modeName + ' 0점 · ' + solvedLabel + ' · 진행 ' + progStage() + '/' + stageList().length);
+      bestParts.push(modeName + ' 최고 0점 · ' + solvedLabel + ' · 진행 ' + progStage() + '/' + stageList().length);
     } else {
       bestParts.push(modeName + ' 최고 ' + modeBest + '점 · 진행 ' + progStage() + '/' + stageList().length
         + (curBest().score ? ' · 수업 모드 최고 ' + curBest().score + '점' : ''));
@@ -1792,10 +1824,10 @@
     var b = curBest();
     if (b && b.score) parts.push('최고 <b>' + b.score + '점</b> · ' + esc(b.grade || '-') + '등급');
     if (progStage() > 0) parts.push('진행 <b>' + progStage() + '/' + stageList().length + '</b>' + (progCleared() ? ' (완주)' : ''));
-    /* R8: 타임어택은 0점이어도 통과 문항이 있으면 기록이다 — 기록실에는 '0점 · 게이트 1개 통과'로
-       보이는데 타이틀 요약은 점수만 보아 항목이 통째로 빠지던 것 */
-    if (save.ta && (save.ta.score || save.ta.solved)) parts.push('타임어택 <b>' + esc(save.ta.score || 0) + '점</b>' + (save.ta.score ? '' : ' (게이트 ' + esc(save.ta.solved) + '개)'));
-    if (save.endless && save.endless.score) parts.push('무한 <b>' + save.endless.score + '점</b>');
+    /* R9: 0점 완주도 타임어택·무한은 기록으로 남는다(own 'score' 키 존재) — 타이틀에 그대로 표시하고,
+       빠져 있던 무한 기록도 함께 보여 준다 */
+    if (save.ta && own(save.ta, 'score')) parts.push('타임어택 <b>' + esc(save.ta.score) + '점</b>');
+    if (save.endless && own(save.endless, 'score')) parts.push('무한 <b>' + esc(save.endless.score) + '점</b>');
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + save.challenge.solved + '문항</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 게이트로 달려 보세요.';
     /* 완주한 뒤에는 이어하기를 숨긴다 — 누르면 첫 스테이지가 열려 '이어하기'가 오해를 산다.
@@ -1844,7 +1876,7 @@
           '<span class="grade">' + esc(cb.grade || '-') + '</span></div>' +
           '<p>' + tierInfo().name + '(' + tierInfo().tag + ') · 정답률 ' + (cb.accuracy ? Math.round(cb.accuracy * 100) : 0) + '% · 진행 ' + progStage() + '/' + stageList().length + (progCleared() ? ' (완주)' : '') + '</p></div>' +
         '<div class="rec-card"><h4>⏱ 60초 타임어택</h4><div class="big"><b>' + (save.ta.score || 0) + '</b><span>점</span>' +
-          '<span class="grade">' + esc(save.ta.grade || '-') + '</span></div>' +
+          (save.ta.grade ? '<span class="grade">' + esc(save.ta.grade) + '</span>' : '') + '</div>' +
           '<p>게이트 ' + (save.ta.solved || 0) + '개 통과</p></div>' +
         '<div class="rec-card"><h4>∞ 무한 러너</h4><div class="big"><b>' + (save.endless.score || 0) + '</b><span>점</span></div>' +
           '<p>게이트 ' + (save.endless.solved || 0) + '개 통과</p></div>' +
@@ -1879,7 +1911,10 @@
     if (el.btn_pause_restart) el.btn_pause_restart.textContent = mode === 'campaign' ? '이 스테이지 다시' : '처음부터 다시';
     el.pause_rows.innerHTML =
       '<div><span>게이트</span><b>' + S.solved + (mode === 'campaign' ? '/' + S.totalRounds : '') + '</b></div>' +
-      '<div><span>콤보</span><b>' + S.combo + '</b></div>' +
+      /* R9: 일시정지 카드도 클리어·사이드·리포트와 같은 판(run) 전체 기준 — 정답률·최고 콤보를
+         판 전체 값으로 보여 준다(전에는 지금 콤보 S.combo만 있어 화면마다 달라 보였다) */
+      '<div><span>정답률</span><b>' + ((run && run.attempts) ? Math.round(runAcc() * 100) + '%' : '—') + '</b></div>' +
+      '<div><span>최고 콤보</span><b>' + comboBest() + '</b></div>' +
       '<div><span>도로</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.btn_pause_sound.textContent = SFX.enabled() ? '소리 끄기' : '소리 켜기';
     /* 키보드 사용자가 일시정지 창 안에서 바로 조작하게 '계속하기'로 포커스를 옮긴다 */

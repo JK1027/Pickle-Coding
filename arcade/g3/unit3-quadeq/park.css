@@ -741,7 +741,7 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .pause-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .pause-card h3{margin:0 0 4px;font-size:24px;letter-spacing:-.02em;color:var(--pk-ink)}
 .pause-sub{margin:0 0 14px;font-size:12.5px;color:var(--pk-dim);line-height:1.55}
-.pause-rows{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}
+.pause-rows{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
 .pause-rows div{background:#f7fbff;border:1.5px solid #e3ecf5;border-radius:13px;padding:8px 10px}
 .pause-rows span{display:block;font-size:10px;color:var(--pk-dim);margin-bottom:2px}
 .pause-rows b{font-family:var(--mono);font-size:15px;color:var(--pk-ink)}
@@ -992,6 +992,11 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .screen[data-screen="title"] .mode-card span{font-size:8.5px}
   .screen[data-screen="title"] .t-best{margin-top:5px;font-size:9.5px}
   .screen[data-screen="title"] .t-reset{margin-top:0;padding:2px 0;font-size:9.5px}
+  /* R9: 일시정지 카드에 정답률·최고 콤보가 더해져 4칸 — 좁은 세로에서 라벨·값이 두 줄로 접히지 않게 */
+  .pause-rows{gap:4px;margin-bottom:8px}
+  .pause-rows div{padding:5px 6px}
+  .pause-rows span{font-size:9px}
+  .pause-rows b{font-size:13px}
   /* 클리어 — 아래 '아케이드 홈' 버튼까지 한 화면에 */
   .screen[data-screen="clear"]{margin:0 0 2px}
   .screen[data-screen="clear"] .clear-wrap{padding:10px 12px 12px;border-radius:20px}
@@ -1156,11 +1161,12 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
   .pause-top .istep{font-size:10px}
   .pause-card h3{margin:0 0 2px;font-size:18px}
   .pause-sub{margin:0 0 7px;font-size:11px;line-height:1.4}
-  .pause-rows{gap:6px;margin-bottom:8px}
-  .pause-rows div{padding:4px 8px;border-radius:10px}
-  .pause-rows span{font-size:9px;margin-bottom:0}
-  .pause-rows b{font-size:13px}
-  .pause-actions{gap:5px}
+  /* R9: 일시정지 카드 4칸(게이트·정답률·최고 콤보·도로) — 낮은 가로에서 네 칸 한 줄로 */
+  .pause-rows{grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px}
+  .pause-rows div{padding:4px 6px;border-radius:10px}
+  .pause-rows span{font-size:8.5px;margin-bottom:0}
+  .pause-rows b{font-size:12px}
+  .pause-actions{gap:4px}
   .pause-actions .btn{min-height:32px;padding:6px 12px;font-size:12.5px;border-radius:11px}
   .pause-actions .btn.xl{padding:7px 12px;font-size:13.5px}
 }

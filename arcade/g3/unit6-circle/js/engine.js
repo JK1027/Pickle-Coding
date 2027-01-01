@@ -174,8 +174,10 @@
       var taO = plainObj(own(raw, 'ta') ? raw.ta : (own(raw, 'timeattack') ? raw.timeattack : null));
       var taScore = taO ? numOf(own(taO, 'score') ? taO.score : 0, SCORE_CAP) : 0;
       var taSolved = taO ? numOf(own(taO, 'solved') ? taO.solved : 0, SOLVED_CAP) : 0;
-      /* R8: 점수·문항이 모두 0인 빈 기록은 저장 형태도 비워 둔다('9e99'·1e15는 상한 안으로 다진다) */
-      save.ta = (taO && (taScore > 0 || taSolved > 0)) ? {
+      /* R9: 0점으로 끝난 첫 판도 타임어택·무한은 기록이다 — score·solved 열쇠가 있으면 0이어도 남긴다
+         (빈 객체 {}만 기록 없음). '9e99'·1e15 같은 손상 수는 상한 안으로 다진다 */
+      var taRec = !!(taO && (own(taO, 'score') || own(taO, 'solved')));
+      save.ta = taRec ? {
         score: taScore, grade: taScore ? cleanGrade(own(taO, 'grade') ? taO.grade : '') : '',
         accuracy: (own(taO, 'accuracy') && typeof taO.accuracy === 'number' && isFinite(taO.accuracy)) ? Math.max(0, Math.min(1, taO.accuracy)) : 0,
         solved: taSolved
@@ -183,7 +185,8 @@
       var enO = plainObj(own(raw, 'endless') ? raw.endless : null);
       var enScore = enO ? numOf(own(enO, 'score') ? enO.score : 0, SCORE_CAP) : 0;
       var enSolved = enO ? numOf(own(enO, 'solved') ? enO.solved : 0, SOLVED_CAP) : 0;
-      save.endless = (enO && (enScore > 0 || enSolved > 0)) ? { score: enScore, solved: enSolved } : {};
+      var enRec = !!(enO && (own(enO, 'score') || own(enO, 'solved')));
+      save.endless = enRec ? { score: enScore, solved: enSolved } : {};
       var chO = plainObj(own(raw, 'challenge') ? raw.challenge : null);
       var chScore = chO ? numOf(own(chO, 'score') ? chO.score : 0, SCORE_CAP) : 0;
       var chSolved = chO ? numOf(own(chO, 'solved') ? chO.solved : 0, SOLVED_CAP) : 0;
@@ -1327,14 +1330,25 @@
     var grade = gradeOf(acc, S.score);
     var solvedNow = S.stageStats.correct;
     if (mode === 'timeattack') {
-      if (S.score > (save.ta.score || 0)) { save.ta = { score: S.score, grade: grade, accuracy: acc, solved: run.correct }; run.newBest = true; }
-      /* R8: 점수는 감점으로 0이 됐지만 맞힌 문항이 있으면 기록으로 남긴다 — 기록실·리포트·타이틀이
-         '기록 없음'과 '문제 N개 맞힘'으로 서로 어긋나지 않게 */
-      else if (S.score === 0 && !(save.ta.score > 0) && run.correct > (save.ta.solved || 0)) {
-        save.ta = { score: 0, grade: '', accuracy: acc, solved: run.correct }; run.newBest = true;
+      /* R9: 0점으로 끝난 첫 판도 기록으로 남긴다 — 종전에는 맞힌 문항이 있는 0점만 저장하고 0문항은
+         버려 리포트·타이틀이 '아직 기록 없음'이었다. 0점 레코드에는 등급을 넣지 않고 NEW BEST도 띄우지 않는다 */
+      var taHas = own(save.ta, 'score') || own(save.ta, 'solved');
+      if (!taHas || S.score > (save.ta.score || 0)) {
+        save.ta = { score: S.score, grade: S.score ? grade : '', accuracy: acc, solved: run.correct };
+        run.newBest = S.score > 0;
+      } else if (S.score === (save.ta.score || 0) && run.correct > (save.ta.solved || 0)) {
+        save.ta.solved = run.correct;   /* 점수는 예전 최고, 맞힌 문항만 늘었다 — 점수 0이면 정답률도 갱신 */
+        if (!S.score) save.ta.accuracy = acc;
       }
     } else if (mode === 'endless') {
-      if (S.score > (save.endless.score || 0)) { save.endless = { score: S.score, solved: run.correct }; run.newBest = true; }
+      /* R9: 무한도 0점 첫 판을 기록으로 남기고, 점수 최고가 그대로면 맞힌 문항만 늘린다 */
+      var enHas = own(save.endless, 'score') || own(save.endless, 'solved');
+      if (!enHas || S.score > (save.endless.score || 0)) {
+        save.endless = { score: S.score, solved: run.correct };
+        run.newBest = S.score > 0;
+      } else if (S.score === (save.endless.score || 0) && run.correct > (save.endless.solved || 0)) {
+        save.endless.solved = run.correct;
+      }
     } else if (mode === 'challenge') {
       if (solvedNow > (save.challenge.solved || 0) || S.score > (save.challenge.score || 0)) {
         save.challenge = {
@@ -1509,13 +1523,17 @@
        기록 유무를 점수·맞힌 문항 수 둘 다로 판단한다 */
     var modeSolved = run.mode === 'timeattack' ? (save.ta.solved || 0)
       : (run.mode === 'endless' ? (save.endless.solved || 0) : (save.challenge.solved || 0));
-    var hasModeRec = modeBest > 0 || modeSolved > 0;
+    /* R9: 타임어택·무한은 0점 첫 판도 기록이다(score·solved 열쇠 존재) — 점수 0이어도 기록 있음으로 본다.
+       챌린지는 한 문제도 못 맞히면 기록이 없다 */
+    var hasModeRec = run.mode === 'timeattack' ? (own(save.ta, 'score') || own(save.ta, 'solved') || modeBest > 0 || modeSolved > 0)
+      : (run.mode === 'endless' ? (own(save.endless, 'score') || own(save.endless, 'solved') || modeBest > 0 || modeSolved > 0)
+        : (modeBest > 0 || modeSolved > 0));
     var solvedLabel = (run.mode === 'challenge' ? modeSolved + '문항' : '문제 ' + modeSolved + '개') + ' 맞힘';
     var bestShow = Math.max(modeBest, score);
     var bestTxt = midCampaign
       ? (score > 0 ? '이번 판 ' + score + '점 · 5스테이지를 완주하면 최고 기록으로 저장돼요' : '아직 이 모드 기록이 없어요')
       : (modeBest > 0 ? '이 모드 최고 ' + bestShow + '점'
-        : (modeSolved > 0 ? '이 모드 최고 0점 · ' + solvedLabel : '아직 이 모드 기록이 없어요'));
+        : (hasModeRec ? ('이 모드 최고 0점' + (modeSolved > 0 ? ' · ' + solvedLabel : '')) : '아직 이 모드 기록이 없어요'));
     if (!misses.length) {
       var mm = el.report_mount.querySelector('.rep-misses');
       if (mm) {
@@ -1555,7 +1573,7 @@
     } else if (!hasModeRec) {
       bestParts.push(modeName + ' 아직 기록이 없어요 — 한 문제라도 맞히면 기록돼요');
     } else if (modeBest <= 0) {
-      bestParts.push(modeName + ' 0점 · ' + solvedLabel + ' · 진행 ' + progStage() + '/' + stageList().length);
+      bestParts.push(modeName + ' 0점' + (modeSolved > 0 ? ' · ' + solvedLabel : '') + ' · 진행 ' + progStage() + '/' + stageList().length);
     } else {
       bestParts.push(modeName + ' 최고 ' + modeBest + '점 · 진행 ' + progStage() + '/' + stageList().length
         + (curBest().score ? ' · 수업 모드 최고 ' + curBest().score + '점' : ''));
@@ -1612,10 +1630,10 @@
     var cb = curBest();
     if (cb && cb.score) parts.push(tierInfo().name + ' 최고 <b>' + cb.score + '점</b>' + (cb.grade ? ' · ' + esc(cb.grade) + '등급' : ''));
     if (progStage() > 0) parts.push('진행 <b>' + progStage() + '/' + stageList().length + '</b>' + (progCleared() ? ' (완주)' : ''));
-    /* R8: 타임어택은 0점이어도 맞힌 문항이 있으면 기록이다 — 기록실에는 '0점 · 문제 1개 맞힘'으로
-       보이는데 타이틀 요약은 점수만 보아 항목이 통째로 빠지던 것 */
-    if (save.ta && (save.ta.score || save.ta.solved)) parts.push('타임어택 <b>' + esc(save.ta.score || 0) + '점</b>' + (save.ta.score ? '' : ' (문제 ' + esc(save.ta.solved) + '개)'));
-    if (save.endless && save.endless.score) parts.push('무한 <b>' + save.endless.score + '점</b>');
+    /* R9: 타임어택·무한은 0점 첫 판도 기록(score·solved 열쇠 존재) — 타이틀에서 빠뜨리지 않고
+       0점으로 표시하며, 0점이라도 맞힌 문항이 있으면 기록실처럼 문제 수를 덧붙인다 */
+    if (save.ta && (own(save.ta, 'score') || own(save.ta, 'solved'))) parts.push('타임어택 <b>' + esc(save.ta.score || 0) + '점</b>' + (save.ta.score ? '' : (save.ta.solved > 0 ? ' (문제 ' + esc(save.ta.solved) + '개)' : '')));
+    if (save.endless && (own(save.endless, 'score') || own(save.endless, 'solved'))) parts.push('무한 <b>' + esc(save.endless.score || 0) + '점</b>' + (save.endless.score ? '' : (save.endless.solved > 0 ? ' (문제 ' + esc(save.endless.solved) + '개)' : '')));
     if (save.challenge && save.challenge.solved) parts.push('챌린지 <b>' + save.challenge.solved + '문제</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 레이저를 쏘아 보세요.';
     /* 완주한 뒤에는 이어하기를 숨긴다 — 누르면 첫 스테이지가 열려 '이어하기'가 오해를 산다 */
@@ -1698,9 +1716,12 @@
     el.pause_stage.textContent = tierInfo().name + ' · ' + stageBadge() + ' ' + stageName();
     el.pause_score.textContent = S.score + '점';
     if (el.btn_pause_restart) el.btn_pause_restart.textContent = mode === 'campaign' ? '이 스테이지 다시' : '처음부터 다시';
+    /* R9: 일시정지 카드도 클리어·사이드·리포트와 같은 판(run) 전체 기준 — 정답률·최고 콤보를
+       판 전체 값으로 보여 준다(전에는 지금 콤보 S.combo만 있어 화면마다 달라 보였다) */
     el.pause_rows.innerHTML =
       '<div><span>맞힌 문제</span><b>' + S.stageStats.correct + (mode === 'campaign' || mode === 'challenge' ? '/' + S.rounds.length : '') + '</b></div>' +
-      '<div><span>콤보</span><b>' + S.combo + '</b></div>' +
+      '<div><span>정답률</span><b>' + ((run && run.attempts) ? Math.round(runAcc() * 100) + '%' : '—') + '</b></div>' +
+      '<div><span>최고 콤보</span><b>' + runMaxCombo() + '</b></div>' +
       '<div><span>남은 원</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.btn_pause_sound.textContent = SFX.enabled() ? '소리 끄기' : '소리 켜기';
     /* 키보드 사용자가 일시정지 창 안에서 바로 조작하게 '계속하기'로 포커스를 옮긴다 */

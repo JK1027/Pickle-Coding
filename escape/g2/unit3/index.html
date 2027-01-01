@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>빈 페이지 · S2-EP03 얼마까지 버티는가 — 중2 수학 3단원 방탈출</title>
-<meta name="description" content="중학교 2학년 수학 3단원(일차부등식)을 방탈출로 익히는 웹 게임. 무게를 재는 다리, 뒤집히는 판, 수직선에 칠하는 해. 두 개의 엔딩.">
+<title>마법 아카데미 · 시간 미궁 · EP11 한계의 다리 — 중2 수학 3단원 방탈출</title>
+<meta name="description" content="중학교 2학년 수학 3단원(일차부등식)을 마법 아카데미 균열 위 돌다리 방탈출로 익히는 웹 게임. 한계 이하를 읽는 부등식, 한계 저울, 기울임 판, 그리고 두 개의 엔딩.">
 <meta name="theme-color" content="#070d12">
-<meta property="og:title" content="빈 페이지 — S2-EP03 얼마까지 버티는가">
-<meta property="og:description" content="자정, 작도의 성 부두. 4번 다리가 짐을 못 견딘다. 난간의 6은 무엇을 뜻하는가.">
+<meta property="og:title" content="마법 아카데미 · 시간 미궁 — EP11 한계의 다리">
+<meta property="og:description" content="시계탑 아래 얼어붙은 균열 위 돌다리. 한계 이하의 무게를 부등식으로 읽어 열한 번째 톱니를 돌려라.">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://jk1027.github.io/Pickle-Coding/escape/g2/unit3/assets/img/title.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,8 +36,8 @@
     <div class="intro-grain"></div>
     <div class="intro-flicker"></div>
     <div class="intro-copy">
-      <div class="intro-kicker" id="introKicker">23:00 · 작도의 성 동쪽 부두</div>
-      <div class="intro-line" id="introLine">어제 저녁, 4번 다리가 반쯤 휘었다.</div>
+      <div class="intro-kicker" id="introKicker">ARCANA ACADEMY · 시계탑 아래 · 시칸 11 한계의 다리</div>
+      <div class="intro-line" id="introLine">한계는 넘지 않으려고 있는 돌이 아니라, 어디까지 건너도 되는지 알려 주는 수다.</div>
     </div>
     <div class="intro-controls">
       <button type="button" class="intro-btn" id="introSound"><span class="ico">🔇</span><span>소리 켜기</span></button>
@@ -55,16 +55,16 @@
     <div class="grain"></div>
 
     <div class="title-inner">
-      <div class="kicker">빈 페이지 · 3장 · 작도의 성 적재 부두</div>
-      <h1 class="game-title">빈 <span class="accent">페이지</span></h1>
-      <div class="title-en">THE BLANK PAGE · S2-EP03 · 일차부등식</div>
-      <p class="title-lead">자정, 작도의 성 부두. 어제 휘었던 4번 다리 위에 짐이 쌓인다.<br>난간에는 숫자 하나가 새겨져 있다. 6.<br>한계를 숫자로 아는 사람만, 이 다리를 건널 수 있다.</p>
+      <div class="kicker">아르카나 아카데미 · 시계탑 아래 시칸 11 「한계의 다리」</div>
+      <h1 class="game-title">한계의 <span class="accent">다리</span></h1>
+      <div class="title-en">ARCANA ACADEMY · THE HOUR MAZE · EP11 · 일차부등식</div>
+      <p class="title-lead">시계탑 아래, 균열 위에 얼어붙은 돌다리.<br>겉봉인 다섯 고리, 속봉인의 함정 각인. 그리고 한계를 읽는 일차부등식.<br>눈으로 읽고, 손으로 새기고, 입으로 이름을 불러야 열한 번째 톱니가 돈다.</p>
       <p class="title-sub">중2 수학 3단원 · <b>일차부등식</b></p>
 
       <div class="title-card">
         <div class="field-row">
-          <label for="playerName">이름 (또는 번호)</label>
-          <input id="playerName" class="name-input" maxlength="14" placeholder="예: 2학년 3반 7번" autocomplete="off" spellcheck="false">
+          <label for="playerName">견습생 이름 (비워 두면 기본 이름)</label>
+          <input id="playerName" class="name-input" maxlength="14" placeholder="예: 다온" autocomplete="off" spellcheck="false">
         </div>
 
         <div class="toggles">
@@ -74,17 +74,17 @@
         </div>
 
         <div class="title-actions">
-          <button type="button" class="btn-primary" id="startBtn">1단계 · 다섯 개의 자물쇠</button>
+          <button type="button" class="btn-primary" id="startBtn">1단계 · 겉봉인 다섯 고리</button>
           <button type="button" class="btn-ghost wide" id="continueBtn" hidden>이어하기</button>
           <button type="button" class="btn-ghost wide stage2-btn" id="stage2Btn"><span class="lock-mini">▸</span> 2단계 입장 · 암호</button>
         </div>
         <div class="continue-note" id="continueNote" hidden></div>
-        <p class="title-hint">1단계를 마치면 <b>일반 엔딩</b>과 <b>2단계 입장 암호</b>가 열립니다. 다른 기기에서도 암호로 바로 들어갈 수 있어요.</p>
+        <p class="title-hint">1단계를 마치면 <b>일반 엔딩</b>과 <b>2단계 입장 암호</b>가 열립니다. 다리 아래 <b>속봉인</b>에서 진엔딩이 이어집니다.</p>
       </div>
     </div>
 
     <div class="title-foot">
-      <span>빈 페이지 · S2-EP03</span>
+      <span>마법 아카데미 · 시간 미궁 · EP11</span>
       <a href="../../#grade2">← 중2 방탈출 목록</a>
     </div>
   </section>
@@ -117,15 +117,15 @@
       <header class="hud">
         <div class="hud-left">
           <div class="room-kicker"><span class="dot"></span><span id="stageChip">1단계</span><span class="sep">/</span><span id="roomKicker">ROOM 01 / 05</span></div>
-          <h2 class="room-title" id="roomTitle">부두 입구</h2>
-          <div class="room-topic" id="roomTopic">부등식과 그 해</div>
+          <h2 class="room-title" id="roomTitle">다리 어귀</h2>
+          <div class="room-topic" id="roomTopic">부등식과 그 해 · 한계의 규칙</div>
         </div>
         <div class="hud-center">
           <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
           <div class="hud-meta">
             <span id="progressLabel">진행 0 / 5</span>
-            <span class="frag" id="fragChip" aria-label="자물쇠 조각 0/5"><span class="frag-dots" id="fragDots"></span><span id="fragLabel">0/5</span></span>
-            <span class="clock-chip" id="clockChip">23:10</span>
+            <span class="frag" id="fragChip" aria-label="겉봉인 조각 0/5"><span class="frag-dots" id="fragDots"></span><span id="fragLabel">0/5</span></span>
+            <span class="clock-chip" id="clockChip">겉봉인 ①</span>
           </div>
         </div>
         <div class="hud-right">
@@ -134,12 +134,12 @@
         </div>
       </header>
 
-      <button type="button" class="puzzle-fab" id="puzzleFab"><span class="ico">▣</span><span id="puzzleFabText">장치 열기</span></button>
+      <button type="button" class="puzzle-fab" id="puzzleFab"><span class="ico">▣</span><span id="puzzleFabText">겉봉인 열기</span></button>
 
       <div class="dialogue hidden" id="dialogue" tabindex="0" role="button" aria-label="대화 계속">
         <div class="portrait" id="portrait"></div>
         <div class="dlg-body">
-          <div class="dlg-name"><span id="dlgName">최도경</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
+          <div class="dlg-name"><span id="dlgName">다온</span><span class="dlg-role" id="dlgRole"></span><span class="line"></span></div>
           <div class="dlg-text" id="dlgText"></div>
           <div class="dlg-cue" id="dlgCue">클릭하여 계속</div>
         </div>
@@ -160,13 +160,13 @@
     </div>
     <div class="end-scroll">
       <div class="end-inner">
-        <div class="end-label" id="endLabel">NORMAL ENDING</div>
-        <h1 class="end-title" id="endTitle">휜 다리, 곧은 자</h1>
+        <div class="end-label" id="endLabel">NORMAL ENDING · 일반 엔딩</div>
+        <h1 class="end-title" id="endTitle">반쯤 녹은 돌다리</h1>
         <div class="end-name" id="endName"></div>
         <div class="stats" id="endStats"></div>
 
         <div class="letter">
-          <h4 id="letterTitle">노을의 쪽지</h4>
+          <h4 id="letterTitle">마루 교수의 한계 실습 쪽지</h4>
           <p id="letterBody"></p>
         </div>
 
@@ -176,7 +176,7 @@
           <div class="pc-kicker">STAGE 2 · ENTRY CODE</div>
           <div class="pc-title">2단계 입장 암호</div>
           <div class="pc-code" id="passwordCode">S2-????-?</div>
-          <p class="pc-desc">다른 기기(학교 컴퓨터·태블릿)에서 이 암호를 입력하면 1단계를 건너뛰고 <b>다시 읽는 밤</b>으로 바로 들어갑니다.</p>
+          <p class="pc-desc">다른 기기(아카데미 컴퓨터·태블릿)에서 이 암호를 입력하면 1단계를 건너뛰고 <b>속봉인</b>으로 바로 들어갑니다.</p>
           <div class="pc-actions">
             <button type="button" class="btn-ghost" id="copyCode">암호 복사</button>
             <button type="button" class="btn-primary small" id="toStage2Btn">2단계로 들어가기</button>
@@ -196,7 +196,7 @@
           <button type="button" class="btn-primary" id="againBtn">다시 하기</button>
           <button type="button" class="btn-ghost" id="endTitleBtn">타이틀로</button>
         </div>
-        <p class="end-foot">빈 페이지 · S2-EP03</p>
+        <p class="end-foot">마법 아카데미 · 시간 미궁 · EP11 · 한계의 다리</p>
       </div>
     </div>
   </section>
@@ -208,8 +208,8 @@
         <button type="button" class="close-x" data-close aria-label="닫기">×</button>
         <div class="modal-icon" id="puzzleIcon">▣</div>
         <div>
-          <h3 id="puzzleTitle">기록 장치</h3>
-          <div class="sub" id="puzzleSub">RECORD DEVICE</div>
+          <h3 id="puzzleTitle">봉인</h3>
+          <div class="sub" id="puzzleSub">SEAL DEVICE</div>
         </div>
       </div>
       <div class="puzzle-body" id="puzzleBody"></div>
@@ -354,8 +354,8 @@
   <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 </div>
 
-<script src="./js/data.js?v=12"></script>
+<script src="./js/data.js?v=13"></script>
 <script src="./js/audio.js?v=5"></script>
-<script src="./js/engine.js?v=15"></script>
+<script src="./js/engine.js?v=16"></script>
 </body>
 </html>

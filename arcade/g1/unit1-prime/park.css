@@ -2119,3 +2119,104 @@ button:not(.icon-btn){min-height:44px}
 @media (max-width:1023px) and (max-height:340px){
   .screen[data-screen="clear"]{padding-bottom:2px}
 }
+
+/* ==========================================================================
+   [R9] 자정 실플레이 9회차 개선 — '가득 찬 기록'(양 단계 완주 + 타임어택·무한·
+   챌린지 최고 + 가장 긴 다음 목표) 타이틀의 세로 넘침 해소.
+   · 561~1023 × 501~760 (561×521 +353·600×568 +290·600×700 +158·768×700 +158):
+     R6의 2단 그리드가 높이 ≤500에만 걸려 있어 이 중간 창은 세로로 쌓인 채였다.
+     같은 2단 그리드(장식 캔버스 접음)를 이 높이대에도 적용한다.
+   · 1024+ × ≤560 (1024×500 +34): 낮은 PC 압축을 한 단계 더.
+   · ≤560 × ≤600 (320×568 +108): 아트 접기·설명 2줄·모드 카드 3열.
+   · 561~1023 × ≤360 (568×320 +27): 난이도 안내 숨김·상단 여백.
+   ========================================================================== */
+@media (min-width:561px) and (max-width:1023px) and (min-height:501px) and (max-height:760px){
+  .screen[data-screen="title"]{padding-bottom:10px}
+  .screen[data-screen="title"] .t-top{padding:4px 0 0}
+  .screen[data-screen="title"] .t-main{display:block;padding:2px 0 0}
+  .screen[data-screen="title"] .t-art{display:none}
+  .screen[data-screen="title"] .t-copy{
+    display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);
+    column-gap:clamp(14px,3.4vw,30px);align-items:start;
+  }
+  .screen[data-screen="title"] .t-copy .kicker{display:none}
+  .screen[data-screen="title"] .t-copy .facts{display:none}
+  .screen[data-screen="title"] .t-copy h1{grid-column:1;grid-row:1;font-size:clamp(28px,4.4vw,36px);line-height:1.02;margin:0}
+  .screen[data-screen="title"] .t-copy h1 .sub{display:inline;margin-left:.28em}
+  .screen[data-screen="title"] .t-copy .lead{grid-column:1;grid-row:2;font-size:12px;line-height:1.5;margin:6px 0 0;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .screen[data-screen="title"] .t-copy .diff-pick{grid-column:1;grid-row:3;margin-top:8px;flex-wrap:wrap;gap:5px}
+  .screen[data-screen="title"] .t-copy .dp-chip{padding:5px 11px}
+  .screen[data-screen="title"] .t-copy .dp-chip b{font-size:12px}
+  .screen[data-screen="title"] .t-copy .dp-note{font-size:10px;line-height:1.3;flex:1 1 100%}
+  .screen[data-screen="title"] .t-copy .t-next{grid-column:1;grid-row:4;margin-top:8px;padding:6px 10px;font-size:11.5px;line-height:1.45}
+  .screen[data-screen="title"] .t-copy .t-cta{grid-column:1;grid-row:5;margin-top:8px;gap:7px}
+  .screen[data-screen="title"] .t-copy .t-cta .btn.xl{padding:9px 16px;font-size:13.5px;border-radius:12px}
+  .screen[data-screen="title"] .t-copy .t-first{grid-column:1;grid-row:6;margin-top:6px;padding:5px 9px;gap:6px;font-size:10.5px;line-height:1.35}
+  .screen[data-screen="title"] .t-copy .t-first span{flex:1 1 100px}
+  .screen[data-screen="title"] .t-copy .t-first button{min-height:34px;padding:3px 9px;font-size:11px}
+  .screen[data-screen="title"] .t-copy .t-sec-label{grid-column:2;grid-row:1;margin:0;font-size:10.5px}
+  .screen[data-screen="title"] .t-copy .t-sec-label span{display:inline}
+  .screen[data-screen="title"] .t-copy .t-modes{grid-column:2;grid-row:2;margin-top:4px;grid-template-columns:1fr 1fr 1fr;gap:6px;max-width:none}
+  .screen[data-screen="title"] .t-copy .mode-card{padding:6px 8px;border-radius:12px;min-height:0}
+  .screen[data-screen="title"] .t-copy .mode-card b{font-size:11.5px;padding-right:0}
+  .screen[data-screen="title"] .t-copy .mode-card span{font-size:9px}
+  .screen[data-screen="title"] .t-copy .mode-card .mode-meta{display:none}
+  .screen[data-screen="title"] .t-copy .mode-card .mode-tag{display:none}
+  .screen[data-screen="title"] .t-copy .t-road-label{grid-column:2;grid-row:3;margin:10px 0 0;font-size:10.5px}
+  .screen[data-screen="title"] .t-copy .t-road-label span{display:inline}
+  .screen[data-screen="title"] .t-copy .t-road{grid-column:2;grid-row:4;margin-top:4px;gap:2px;max-width:none}
+  .screen[data-screen="title"] .t-copy .t-road .road{padding:4px 2px;min-height:0;border-radius:10px}
+  .screen[data-screen="title"] .t-copy .t-road .road b{font-size:13px}
+  .screen[data-screen="title"] .t-copy .t-road .road span{font-size:8px}
+  .screen[data-screen="title"] .t-copy .t-road .road em{display:none}
+  .screen[data-screen="title"] .t-copy .t-road .road .road-state{font-size:8px}
+  .screen[data-screen="title"] .t-copy .t-best{grid-column:2;grid-row:5;margin-top:6px;font-size:10.5px;line-height:1.45}
+  .screen[data-screen="title"] .t-copy .t-reset{grid-column:2;grid-row:6;margin-top:2px;font-size:10.5px;min-height:28px}
+}
+@media (min-width:1024px) and (max-height:560px){
+  .screen[data-screen="title"] .t-top{padding:2px 0 0}
+  .screen[data-screen="title"] .t-main{padding:2px 0 2px}
+  .screen[data-screen="title"] .t-copy h1{font-size:28px}
+  .screen[data-screen="title"] .t-copy .diff-pick{margin-top:4px}
+  .screen[data-screen="title"] .t-copy .dp-chip{padding:4px 10px}
+  .screen[data-screen="title"] .t-copy .dp-note{display:none}
+  .screen[data-screen="title"] .t-copy .t-next{margin-top:4px;padding:4px 9px;font-size:11px;line-height:1.4}
+  .screen[data-screen="title"] .t-copy .t-cta{margin-top:6px}
+  .screen[data-screen="title"] .t-copy .t-cta .btn.xl{padding:8px 18px;font-size:13.5px}
+  .screen[data-screen="title"] .t-copy .t-modes{gap:5px}
+  .screen[data-screen="title"] .t-copy .mode-card{padding:5px 8px}
+  .screen[data-screen="title"] .t-copy .mode-card b{font-size:11.5px}
+  .screen[data-screen="title"] .t-copy .mode-card span{font-size:9px}
+  .screen[data-screen="title"] .t-copy .mode-card .mode-meta{margin-top:2px;padding-top:2px;font-size:9px}
+  .screen[data-screen="title"] .t-copy .t-road{margin-top:4px;gap:4px}
+  .screen[data-screen="title"] .t-copy .t-road .road{padding:3px 3px 2px}
+  .screen[data-screen="title"] .t-copy .t-best{margin-top:4px;font-size:10px;line-height:1.4}
+  .screen[data-screen="title"] .t-copy .t-reset{min-height:24px;font-size:10px}
+}
+@media (max-width:560px) and (max-height:600px){
+  .screen[data-screen="title"] .t-art{display:none}
+  .screen[data-screen="title"] .t-copy h1{font-size:22px}
+  .screen[data-screen="title"] .t-copy .lead{font-size:10.5px;line-height:1.4;margin-top:4px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .screen[data-screen="title"] .t-copy .t-next{margin-top:4px;padding:4px 8px;font-size:10.5px;line-height:1.35}
+  .screen[data-screen="title"] .t-copy .t-cta{margin-top:5px;gap:5px}
+  .screen[data-screen="title"] .t-copy .t-cta .btn.xl{min-height:38px;padding:6px 12px;font-size:12.5px}
+  .screen[data-screen="title"] .t-copy .t-modes{grid-template-columns:1fr 1fr 1fr;gap:4px}
+  .screen[data-screen="title"] .t-copy .t-modes .mode-card{grid-column:auto}
+  .screen[data-screen="title"] .t-copy .mode-card{padding:4px 5px}
+  .screen[data-screen="title"] .t-copy .mode-card b{font-size:9.5px;padding-right:0}
+  .screen[data-screen="title"] .t-copy .mode-card span{display:none}
+  .screen[data-screen="title"] .t-copy .mode-card .mode-meta{display:none}
+  .screen[data-screen="title"] .t-copy .mode-card .mode-tag{display:none}
+  .screen[data-screen="title"] .t-copy .t-road-label{margin-top:5px}
+  .screen[data-screen="title"] .t-copy .t-best{margin-top:3px}
+  .screen[data-screen="title"] .t-copy .t-reset{margin-top:1px}
+}
+@media (min-width:561px) and (max-width:1023px) and (max-height:360px){
+  .screen[data-screen="title"] .t-top{padding-top:0}
+  .screen[data-screen="title"] .t-top .icon-btn{height:34px}
+  .screen[data-screen="title"] .t-copy .dp-note{display:none}
+  .screen[data-screen="title"] .t-copy .t-cta .btn.xl{padding:4px 12px}
+  .screen[data-screen="title"] .t-copy .t-next{margin-top:2px}
+}

@@ -55,6 +55,19 @@
      v2(평면 stage·cleared·best)는 골라 둔 단계 자리로 옮겨 온다.
      허브(arcade/g1)가 읽는 평면 stage·cleared·best는 두 단계를 합친 요약이다. */
   var SAVE_VERSION = 3;
+  /* [R9] 손상 저장값 상한 — 1e15·'9e99'·'99999999999' 같은 값이 화면·저장에 그대로 남지 않게
+     정상 플레이(최고 수만 점·콤보 수십·시간 6시간 미만)는 닿지 않는 선에서 자른다 */
+  var SCORE_CAP = 9999999, COMBO_CAP = 9999, WAVES_CAP = 9999, MISS_CAP = 9999, ELAPSED_CAP = 21600000;
+  /* [R9] 저장값은 자기 키(hasOwnProperty)만 읽는다 — '__proto__'·'constructor'·'hasOwnProperty'
+     열쇠가 섞여도 진행·기록으로 새지 않게 */
+  function own(o, k) { return !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k); }
+  /* 키 순서와 무관한 비교용 문자열 — 정제 결과가 저장된 원본과 같은지(즉시 재저장 필요 여부) 판단 */
+  function stableStr(v) {
+    if (v === undefined) return 'null';
+    if (v === null || typeof v !== 'object') return JSON.stringify(v);
+    if (Array.isArray(v)) return '[' + v.map(stableStr).join(',') + ']';
+    return '{' + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ':' + stableStr(v[k]); }).join(',') + '}';
+  }
   function blankBest() { return { score: 0, grade: '', accuracy: 0, combo: 0, stage: 0 }; }
   var DEFAULTS = {
     version: SAVE_VERSION,
@@ -71,11 +84,13 @@
     challenge: { score: 0, grade: '', rounds: 0 },
     misses: {},
     lastPrime: 2,
-    updatedAt: ''
+    updatedAt: '',
+    elapsedLv: { '1': 0, '2': 0 }   /* [R9] 단계별 누적 걸린 시간(ms) — 이어하기로 돌아와도 리포트 '걸린 시간'이 이어진다 */
   };
   /* 원본 그대로 읽어 sanitizeSave가 v2(평면)·v3(단계별)를 구분하게 한다 —
      DEFAULTS와 합치면 빈 stageLv가 생겨 v2의 평면 stage를 못 알아본다 */
-  var save = sanitizeSave(SAVE.read(SAVE_KEY, null));
+  var rawStoredSave = SAVE.read(SAVE_KEY, null);
+  var save = sanitizeSave(rawStoredSave);
   /* [C4] 저장 복원 방어 — 공통 merge는 typeof만 검사하므로 stage=2.5(STAGES[2.5]=undefined로
      enterStage에서 예외), 음수·소수 점수, 문자열 misses(누적 시 문자열 결합→리포트 NaN)가
      옛 버전·손상된 저장값에서 그대로 들어올 수 있다. 읽을 때마다 범위를 강제한다. */
@@ -85,52 +100,67 @@
   function sanitizeBest(r, dst) {
     if (!r || typeof r !== 'object' || Array.isArray(r)) return dst;
     function num(v, lo, hi) { return (typeof v === 'number' && isFinite(v)) ? Math.min(hi, Math.max(lo, v)) : lo; }
-    dst.score = Math.floor(num(r.score, 0, 1e9));
-    dst.accuracy = num(r.accuracy, 0, 1);
-    if (['S', 'A', 'B', 'C'].indexOf(r.grade) >= 0) dst.grade = r.grade;
-    dst.combo = Math.floor(num(r.combo, 0, 1e6));
-    dst.stage = Math.floor(num(r.stage, 0, D.STAGES.length - 1));
+    dst.score = Math.floor(num(own(r, 'score') ? r.score : 0, 0, SCORE_CAP));
+    dst.accuracy = num(own(r, 'accuracy') ? r.accuracy : 0, 0, 1);
+    if (own(r, 'grade') && ['S', 'A', 'B', 'C'].indexOf(r.grade) >= 0) dst.grade = r.grade;
+    dst.combo = Math.floor(num(own(r, 'combo') ? r.combo : 0, 0, COMBO_CAP));
+    dst.stage = Math.floor(num(own(r, 'stage') ? r.stage : 0, 0, D.STAGES.length - 1));
     return dst;
   }
   function sanitizeSave(src) {
     var out = JSON.parse(JSON.stringify(DEFAULTS));
     if (!src || typeof src !== 'object' || Array.isArray(src)) return out;
     function num(v, lo, hi) { return (typeof v === 'number' && isFinite(v)) ? Math.min(hi, Math.max(lo, v)) : lo; }
-    out.level = src.level === 2 ? 2 : 1;
-    out.levelPicked = !!src.levelPicked;
-    if (src.stageLv && typeof src.stageLv === 'object' && !Array.isArray(src.stageLv)) {
+    out.level = (own(src, 'level') && src.level === 2) ? 2 : 1;
+    out.levelPicked = own(src, 'levelPicked') && src.levelPicked === true;
+    var sl = own(src, 'stageLv') ? src.stageLv : null;
+    if (sl && typeof sl === 'object' && !Array.isArray(sl)) {
+      var cl = own(src, 'clearedLv') ? src.clearedLv : null;
+      var bl = own(src, 'bestLv') ? src.bestLv : null;
       ['1', '2'].forEach(function (k) {
-        out.stageLv[k] = Math.floor(num(src.stageLv[k], 0, D.STAGES.length - 1));
-        out.clearedLv[k] = !!(src.clearedLv && src.clearedLv[k]);
-        out.bestLv[k] = sanitizeBest(src.bestLv && src.bestLv[k], blankBest());
+        out.stageLv[k] = Math.floor(num(own(sl, k) ? sl[k] : 0, 0, D.STAGES.length - 1));
+        out.clearedLv[k] = !!(cl && own(cl, k) && cl[k] === true);
+        out.bestLv[k] = sanitizeBest(bl && own(bl, k) ? bl[k] : null, blankBest());
       });
     } else {
       /* v2 이전 저장 — 골라 둔 단계(기본 1단계) 자리로 옮긴다 */
-      var k0 = (src.levelPicked && src.level === 2) ? '2' : '1';
-      out.stageLv[k0] = Math.floor(num(src.stage, 0, D.STAGES.length - 1));
-      out.clearedLv[k0] = !!src.cleared;
-      out.bestLv[k0] = sanitizeBest(src.best, blankBest());
+      var k0 = (out.levelPicked && out.level === 2) ? '2' : '1';
+      out.stageLv[k0] = Math.floor(num(own(src, 'stage') ? src.stage : 0, 0, D.STAGES.length - 1));
+      out.clearedLv[k0] = own(src, 'cleared') && src.cleared === true;
+      out.bestLv[k0] = sanitizeBest(own(src, 'best') ? src.best : null, blankBest());
     }
     ['timeattack', 'endless', 'challenge'].forEach(function (k) {
-      var r = src[k];
+      var r = own(src, k) ? src[k] : null;
       if (!r || typeof r !== 'object' || Array.isArray(r)) return;
-      out[k].score = Math.floor(num(r.score, 0, 1e9));
-      out[k].accuracy = num(r.accuracy, 0, 1);
-      if (['S', 'A', 'B', 'C'].indexOf(r.grade) >= 0) out[k].grade = r.grade;
+      out[k].score = Math.floor(num(own(r, 'score') ? r.score : 0, 0, SCORE_CAP));
+      if (k !== 'challenge') out[k].accuracy = num(own(r, 'accuracy') ? r.accuracy : 0, 0, 1);
+      if (own(r, 'grade') && ['S', 'A', 'B', 'C'].indexOf(r.grade) >= 0) out[k].grade = r.grade;
     });
-    var endless = (src.endless && typeof src.endless === 'object') ? src.endless : {};
-    var challenge = (src.challenge && typeof src.challenge === 'object') ? src.challenge : {};
-    out.endless.waves = Math.floor(num(endless.waves, 0, 1e6));
-    out.challenge.rounds = Math.floor(num(challenge.rounds, 0, 5));
-    if (src.misses && typeof src.misses === 'object' && !Array.isArray(src.misses)) {
+    var endless = (own(src, 'endless') && src.endless && typeof src.endless === 'object' && !Array.isArray(src.endless)) ? src.endless : {};
+    var challenge = (own(src, 'challenge') && src.challenge && typeof src.challenge === 'object' && !Array.isArray(src.challenge)) ? src.challenge : {};
+    out.endless.waves = Math.floor(num(own(endless, 'waves') ? endless.waves : 0, 0, WAVES_CAP));
+    out.challenge.rounds = Math.floor(num(own(challenge, 'rounds') ? challenge.rounds : 0, 0, 5));
+    if (own(src, 'misses') && src.misses && typeof src.misses === 'object' && !Array.isArray(src.misses)) {
       Object.keys(src.misses).forEach(function (k) {
-        if (!MISS[k]) return;   /* [R2-E] 옛 버전·손상된 알 수 없는 코드는 리포트에 올리지 않는다 */
-        var v = Math.floor(num(src.misses[k], 0, 1e6));
+        /* [R2-E] 옛 버전·손상된 알 수 없는 코드는 리포트에 올리지 않는다.
+           [R9] MISS의 자기 키만 — 'constructor'·'hasOwnProperty'·'__proto__'는 MISS[name]이
+           함수로 truthy라 예전 검사를 통과해 기록 객체에 새어 들었다 */
+        if (!own(MISS, k) || !own(src.misses, k)) return;
+        var v = Math.floor(num(src.misses[k], 0, MISS_CAP));
         if (v > 0) out.misses[k] = v;
       });
     }
-    if ([2, 3, 5, 7, 11].indexOf(src.lastPrime) >= 0) out.lastPrime = src.lastPrime;
-    if (typeof src.updatedAt === 'string') out.updatedAt = src.updatedAt.slice(0, 40);
+    if (own(src, 'lastPrime') && [2, 3, 5, 7, 11].indexOf(src.lastPrime) >= 0) out.lastPrime = src.lastPrime;
+    if (own(src, 'updatedAt') && typeof src.updatedAt === 'string') {
+      var ua = src.updatedAt.slice(0, 40);
+      /* 기록실이 날짜만 잘라 쓰므로 ISO 날짜·시각 모양이고 실제로 읽히는 값만 남긴다 */
+      out.updatedAt = (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?(\.\d+)?([+-]\d{2}:\d{2}|Z)?$/.test(ua) && isFinite(Date.parse(ua))) ? ua : '';
+    }
+    /* [R9] 단계별 누적 걸린 시간 — 0..6시간 정수만 */
+    var el = own(src, 'elapsedLv') && src.elapsedLv && typeof src.elapsedLv === 'object' && !Array.isArray(src.elapsedLv) ? src.elapsedLv : null;
+    ['1', '2'].forEach(function (k) {
+      out.elapsedLv[k] = Math.floor(num(el && own(el, k) ? el[k] : 0, 0, ELAPSED_CAP));
+    });
     /* 허브 요약은 항상 두 단계에서 다시 계산한다 */
     out.stage = Math.max(out.stageLv['1'] || 0, out.stageLv['2'] || 0);
     out.cleared = !!(out.clearedLv['1'] || out.clearedLv['2']);
@@ -139,6 +169,16 @@
     return out;
   }
   save = sanitizeSave(save);
+  /* [R9] 정제한 결과가 저장된 원본과 다르면(상한 넘은 점수·거대 수·문자열·프로토타입 열쇠·범위 밖
+     진행도·낡은 형식) 바로 다시 써 둔다 — 화면만 정리되고 저장·허브 요약에는 손상값이 남던 것.
+     정상 저장은 키 순서와 무관하게 같으므로 다시 쓰지 않는다(updatedAt 유지) */
+  try {
+    if (rawStoredSave !== null && rawStoredSave !== undefined &&
+        global.localStorage && global.localStorage.getItem(SAVE_KEY) !== null &&
+        stableStr(rawStoredSave) !== stableStr(save)) {
+      SAVE.write(SAVE_KEY, save);
+    }
+  } catch (e0) {}
 
   /* --------------------------------------------------- 난이도 1단계 / 2단계
      기본은 1단계(쉬움) — 칩을 눌러 2단계를 직접 고른 기기만 2단계를 기억한다
@@ -977,15 +1017,24 @@
   function startCampaign(idx, fresh) {
     stroke = null;   /* [C4] 이전 판 스와이프가 새 판으로 넘어가지 않게 */
     var prev = (!fresh && S && S.mode === 'campaign' && !S.done) ? S : null;
+    var idx0 = clamp(Math.floor(fin(idx, 0)), 0, D.STAGES.length - 1);
+    var lk0 = lvKey();
+    var priorSec = 0;
+    if (!prev) {
+      /* [R9] 이어하기 걸린 시간 누적 — ①을 깬 뒤 타이틀·새로고침을 거쳐 이어 가거나
+         '이 스테이지 다시'로 다시 시작하면 이미 깬 구간들의 누적(elapsedLv)을 이어받는다.
+         ①부터 새 판·전 구간 완주 뒤 복습은 0에서 새로 센다 */
+      if (idx0 > 0 && !progCleared()) priorSec = clamp(fin(save.elapsedLv[lk0], 0), 0, ELAPSED_CAP) / 1000;
+      else save.elapsedLv[lk0] = 0;
+    }
     S = newRun('campaign');
     /* [R5-B] 이어서 진행(prev 이월)이면 처음 시작한 구간을 그대로 들고 간다.
        중간 구간부터 새로 시작하면 그 구간만으로 S를 받을 수 없다. */
-    S.campaignStart = prev ? (prev.campaignStart || 0)
-      : clamp(Math.floor(fin(idx, 0)), 0, D.STAGES.length - 1);
+    S.campaignStart = prev ? (prev.campaignStart || 0) : idx0;
     S._carriedScore = prev ? (prev.score || 0) : 0; /* [R5-A] 인트로에서 누적/새 판을 구분 */
     /* [R3-E] 첫 판 보호는 ①단계 진입 시점에 한 번만 판정한다 — 스테이지를 넘기면
        (prev 이월) 워밍업·쉴드는 다시 생기지 않는다 */
-    S.adapt.firstRun = !prev && isFirstPlay() && idx === 0;
+    S.adapt.firstRun = !prev && isFirstPlay() && idx0 === 0;
     S.adapt.shield = S.adapt.firstRun;
     if (prev) {
       S.score = prev.score;
@@ -999,6 +1048,8 @@
       S.passedTraps = prev.passedTraps || 0;
       S.stat = prev.stat;
       S._missAccrued = prev._missAccrued || {};   /* [C4] 이미 저장에 합산한 오개념은 다음 스테이지에서 다시 세지 않는다 */
+    } else {
+      S.elapsed = priorSec;   /* [R9] 이어하기 누적 시간(초)에서 이어 시작 */
     }
     enterStage(idx);
     beginStageIntro(idx);
@@ -3182,6 +3233,23 @@
       drift: (typeof opt.drift === 'number' && isFinite(opt.drift)) ? opt.drift : -16 });
     if (S.floats.length > 16) S.floats.shift();   /* [R1-D] 상한 26→16: 오래된 것부터 비워 화면을 비운다 */
   }
+  /* [R9] 초저높이 가로 캔버스(높이 <200: 568×320, 캔버스 295×170) 보스 구간의 아래 띠 —
+     남은 점 아래·하단 배너 위. 요청 칩과 코어 사이에는 자리가 없어(4~5px) 위 대신 이 띠에
+     hit 라벨과 '방패가 흔들린다!'를 차례로 넣는다(한 줄만 들어가므로 새 문구가 옛 알약을
+     밀어낸다 — hit 결과는 코어 숫자·남은 점이 계속 보여 주고, 옛 알약은 0.06초 페이드).
+     배너는 캔버스 아래에 붙이고 제목 14px·보조 줄 간격 14px로 줄인다 — 이 상수는
+     drawOverlay가 같은 값을 쓰는 단일 출처(바꾸면 양쪽이 함께 바뀐다) */
+  var BOSS_LOW_BANNER_FS = 14, BOSS_LOW_BANNER_SUBSTEP = 14;
+  function bossLowBannerH() { return BOSS_LOW_BANNER_FS * 1.44 + BOSS_LOW_BANNER_SUBSTEP; }
+  function floatBossLow(b, text, col, size) {
+    var fs = size || 13, h = fs + 11;
+    var dotsR = Math.max(3, b.r * 0.07);
+    var minY = b.y + b.r * 1.32 + dotsR + 1 + h / 2;
+    var maxY = H - 1 - bossLowBannerH() - 1 - h / 2;
+    if (maxY < minY) { var mid = (minY + maxY) / 2; minY = maxY = mid; }
+    /* vy 0 — 띠가 좁아 위로 오르면 남은 점·코어를 덮는다. 자리 고정 */
+    floatText(b.x, minY, text, col, size, { vy: 0, drift: 0, followX: b, minY: minY, maxY: maxY, evict: true });
+  }
   /* 수정 위 앵커 — 팁(-1.12r)·소수 왕관(-1.44r)·관계 이름표(중심 -1.30r) 중 가장 높은
      장애물 위로 알약 아랫면을 띄운다. 이후 라벨은 솟는 수정을 위로만 따라가고
      (래칫, updateFx) 수정이 떨어질 때는 제자리에 머물러 숫자가 관통하지 않는다.
@@ -3197,6 +3265,9 @@
     else if (b.kind && b.kind !== 'plain') clear = b.r * 1.30 + Math.max(10, b.r * 0.27) * 0.72 + 6;   /* 이름표 알약 윗면 */
     var y = b.y - clear - h / 2;
     if (boss) {
+      /* [R9] 초저높이(높이 <200: 568×320) — 칩~코어 사이 띠가 4~5px뿐이라 hit 라벨(높이 26px)이
+         코어 숫자를 통째로 덮었다. 남은 점 아래·하단 배너 위 전용 띠에 배치한다 */
+      if (H < 200) { floatBossLow(b, text, col, size); return; }
       /* 보스 요청 칩(윗면 -1.82r, 높이 tagFs*1.9) 아래 빈 띠에 넣는다. 작은 보스는
          띠가 좁아 팁을 살짝 덮을 수 있으나 코어 숫자(윗면 -0.45r)와는 멀다.
          [R8] 띠 경계를 floatText에 넘겨 레인 스태킹이 칩 위로 올라가거나 코어를
@@ -3230,6 +3301,9 @@
     if (boss) clear = b.r * (b.cur && b.cur.kind !== 'factor' ? 1.86 : 1.48) + 6;   /* 분해 알약 / 점 아래 */
     var y = Math.min(b.y + clear + h / 2, H - h / 2 - 6);
     if (boss) {
+      /* [R9] 초저높이 — 위 띠(칩~코어)가 없어 남은 점 아래 전용 띠에 넣는다. '방패가 흔들린다!'도
+         여기로 들어와 같은 자리면 옛 hit 알약을 밀어낸다(한 줄만 들어간다) */
+      if (H < 200) { floatBossLow(b, text, col, size); return; }
       /* [R8] 아래 라벨(방패가 흔들린다!)이 보스 구간 하단 사슬 패널에 반쯤 가려지던 것 —
          규칙 알약(각각 소인수분해해 보세요)/남은 점 아랫면과 사슬 패널 윗면 사이에
          자리가 있을 때만 그 사이에 그리고, 자리가 없으면 생략한다(흔들림·링·남은 점이
@@ -3566,7 +3640,11 @@
      높이 <200(568×320)은 사슬 패널을 보스 구간에서 접어(drawChain) 보스가 쓸
      자리를 확보한다. */
   function bossLayout() {
-    var r = H < 340 ? clamp(H * 0.115, 16, 34) : clamp(Math.min(W, H) * 0.185, 52, 128);
+    /* [R9] 초저높이(높이 <200: 568×320, 캔버스 295×170) — 반경을 살짝 줄여(19.6→18.5)
+       남은 점 아래·하단 배너 위에 hit 라벨·'방패가 흔들린다!' 띠(약 26px)를 만든다.
+       요청 칩과 코어 사이 간격(1.37r−칩높이)은 3~4px 그대로라 칩↔코어는 겹치지 않는다 */
+    var r = H < 200 ? clamp(H * 0.109, 16, 22)
+      : (H < 340 ? clamp(H * 0.115, 16, 34) : clamp(Math.min(W, H) * 0.185, 52, 128));
     if (H >= 340) return { r: r, y: H * 0.42 };
     var barFs = clamp(W * 0.026, 11, 15);
     var topLimit = 12 + feedShift() + 9 + 12 + barFs * 0.55 + 3;   /* 보스 바 라벨 아래 여유 */
@@ -5304,6 +5382,12 @@
       subFs = Math.min(subFs, Math.max(9.5, H * 0.04));
       subStep = Math.min(subStep, Math.max(20, H * 0.10));
     }
+    /* [R9] 초저높이(568×320) 보스 배너 — 캔버스 아래에 붙이고 제목·보조 줄 간격을 줄여
+       그 위에 hit 라벨·'방패가 흔들린다!' 띠를 확보한다(floatBossLow와 같은 값 — 단일 출처) */
+    if (compactC && S.boss && H < 200) {
+      fs2 = Math.min(fs2, BOSS_LOW_BANNER_FS);
+      subStep = Math.min(subStep, BOSS_LOW_BANNER_SUBSTEP);
+    }
     var bfsMin = compactC ? 12 : 15, sfsMin = compactC ? 8 : 10;
     var baseY;
     var mets = [], mainH = fs2 * 1.44 + subStep, mi, mo;
@@ -5330,7 +5414,11 @@
           var maxSubW = Math.max(80, (W - 52) / slotSc);
           /* 한 줄을 축소 하한(10px)까지 줄여도 안 들어갈 때만 접는다 —
              들어가는 화면(데스크톱 등)은 예전처럼 한 줄 + 약간 축소 그대로 */
-          if (c.measureText(String(mo.sub)).width * (10 / subFs) > maxSubW) {
+          if (compactC && S.boss && H < 200) {
+            /* [R9] 초저높이 보스 배너는 두 줄로 접으면 배너가 위로 자라 플로트 띠를 덮는다 —
+               한 줄 유지(아래에서 말줄임) */
+            mo._subLines = [String(mo.sub)];
+          } else if (c.measureText(String(mo.sub)).width * (10 / subFs) > maxSubW) {
             var swords = String(mo.sub).split(' ');
             var sline = '', sout = [];
             for (var wi = 0; wi < swords.length; wi++) {
@@ -5361,6 +5449,15 @@
       while (bfs > bfsMin && mo._titleW * (bfs / fs2) * slotSc > W - 52) bfs -= 1;
       var sfs = subFs;
       while (sfs > sfsMin && mo._subW * (sfs / subFs) * slotSc > W - 52) sfs -= 0.5;
+      if (compactC && S.boss && H < 200 && mo._subLines.length === 1 && mo._subW * (sfs / subFs) > W - 52) {
+        /* [R9] 한 줄로 줄여도 넘치면 말줄임 — 배너 높이를 고정해 플로트 띠와 겹치지 않게.
+           다음 프레임의 sfs 축소 루프가 같은 값을 고르도록 기준 크기(subFs)로 환산해 저장한다 */
+        c.font = '800 ' + sfs + 'px ' + FONT;
+        var subTxt = mo._subLines[0];
+        while (subTxt.length > 4 && c.measureText(subTxt + '…').width > W - 52) subTxt = subTxt.slice(0, -1);
+        mo._subLines[0] = subTxt + '…';
+        mo._subW = c.measureText(mo._subLines[0]).width * (subFs / sfs);
+      }
       var boxW = Math.max(mo._titleW * (bfs / fs2), mo._subW * (sfs / subFs)) + 36;
       /* 상자는 제목 중심 기준 위/아래 실제 extent — 보조 문구가 있으면
          아래로 길어지므로 레인 간격 계산에 그대로 반영한다 */
@@ -5382,11 +5479,12 @@
     var topLimit = (!S.boss && S.chainFx)
       ? 16 + feedShift() + chainPillH(S.chainFx) : 10;   /* [R4-A] 패널 높이 단일 출처 */
     /* [R7] 높이 <200(568×320) 보스 구간은 사슬 패널을 접으므로(drawChain) 바닥 한계도 그만큼 올린다 —
-       예전에는 보이지도 않는 패널 자리를 비워 두느라 배너가 보스 바 라벨 위로 밀려 올라갔다 */
-    var botLimit = S.boss ? H - (H < 200 ? 0 : chainPillH(S.chainFx || true)) - 18 : Math.min(H - 10, coachTopY);
+       예전에는 보이지도 않는 패널 자리를 비워 두느라 배너가 보스 바 라벨 위로 밀려 올라갔다
+       [R9] 그 사슬 자리까지 써서 배너를 캔버스 아래에 붙인다(H−1) — 그 위에 플로트 띠 */
+    var botLimit = S.boss ? ((compactC && H < 200) ? H - 1 : H - chainPillH(S.chainFx || true) - 18) : Math.min(H - 10, coachTopY);
     /* [R6] 주 배너 자리 — 짧은 가로 캔버스에서는 고정 비율(0.36H)이 사슬 패널 안으로
        들어가버려(740×420 H=253: 패널 10~80, 주 배너 64~118) 패널 바로 아래에서 시작한다 */
-    if (S.boss) baseY = H * 0.70;
+    if (S.boss) baseY = (compactC && H < 200) ? (H - 1 - mainH / 2) : H * 0.70;
     else if (compactC && S.chainFx) baseY = topLimit + mainH / 2 + 2;
     else baseY = H * 0.36;
     for (mi = 0; mi < mets.length; mi++) {
@@ -5842,11 +5940,13 @@
       }
     }
     /* [R7] 짧은 가로 캔버스에서는 이 안내 알약이 하단 사슬 패널과 겹치면 생략한다
-       (요청 칩에 규칙이 있고, 남은 소인수 점이 그 자리를 쓴다) */
+       (요청 칩에 규칙이 있고, 남은 소인수 점이 그 자리를 쓴다)
+       [R9] 초저높이(높이 <200: 568×320)에서도 생략 — 그 자리를 hit 라벨·'방패가 흔들린다!' 띠가
+       쓴다(안내는 요청 칩과 남은 소인수 점·코어 숫자가 대신한다) */
     var relPillBottom = b.y + r * 1.48 + clamp(r * 0.20, 10, 15) * 1.8 + 2;
     var relPillTop = H - (H < 200 ? 0 : chainPillH(true)) - 12;
     if (b.cur && b.cur.kind !== 'factor' && b.state === 'live' &&
-        (H >= 340 || relPillBottom <= relPillTop)) {
+        (H >= 340 || (H >= 200 && relPillBottom <= relPillTop))) {
       var facTxt = '각각 소인수분해해 보세요';
       c.save();
       var facFs = clamp(r * 0.20, 10, 15);
@@ -7729,6 +7829,9 @@
       accrueNewMisses();   /* [C4] 클리어 화면에서 나가도 오개념 기록이 남게 */
       var lk = lvKey();
       save.stageLv[lk] = Math.max(save.stageLv[lk] || 0, Math.min(D.STAGES.length - 1, S.stageIdx + 1));
+      /* [R9] 이어하기 걸린 시간 누적 — 이번 구간까지의 누적 시간(ms)을 단계별로 남긴다.
+         클리어 화면 체류는 S.elapsed가 게임 시간이라 이미 빠지고, 다음 구간·이어하기가 이어받는다 */
+      save.elapsedLv[lk] = clamp(Math.round(fin(S.elapsed, 0) * 1000), 0, ELAPSED_CAP);
       if (S.stageIdx >= D.STAGES.length - 1) { save.clearedLv[lk] = true; save.stageLv[lk] = D.STAGES.length - 1; S.finishedAll = true; }
       saveNow();
       if (S.stageIdx >= D.STAGES.length - 1) { endRun('campaign'); return; }
@@ -7736,10 +7839,11 @@
       el.clearBadge.textContent = st.badge;
       el.clearTitle.textContent = st.name + ' 클리어';
       el.clearConc.innerHTML = st.recap;
-      var row = statRow();
+      /* [R9] 첫 베기 정답은 그 스테이지 한 판(row)이 아니라 판(run) 전체 기준 —
+         바로 이어지는 중간 리포트·사이드 패널(② 1회 오답 뒤 클리어 21/21 vs 리포트 41/43)과 같은 값 */
       el.clearRows.innerHTML =
         '<div><span>누적 점수</span><b>' + comma(S.score) + '</b></div>' +
-        '<div><span>첫 베기 정답</span><b>' + row.firstTry + '<em>/' + row.total + '</em></b></div>' +
+        '<div><span>첫 베기 정답</span><b>' + S.stat.firstTry + '<em>/' + S.stat.total + '</em></b></div>' +
         '<div><span>최대 콤보</span><b>' + S.maxCombo + '</b></div>' +
         '<div><span>남은 하트</span><b>' + Math.max(0, S.hearts) + '<em>/' + S.maxHearts + '</em></b></div>';
       el.clearNext.textContent = '다음 스테이지 →';
@@ -8180,7 +8284,8 @@
       totalRounds: S.stat.total,
       /* [R12] 타임어택은 벽시계로 흐른 실제 경과를 적는다 — 오답 차감(S.taPenalty)을
          빼지 않으면 차감이 있어도 '걸린 시간'이 늘 1분 00초로 나왔다 */
-      elapsedMs: (mode === 'timeattack' ? Math.max(0, 60 - S.taLeft - fin(S.taPenalty, 0)) : S.elapsed) * 1000,
+      /* [R9] 이어하기 누적(elapsedLv)이 S.elapsed에 실려 있어 이어서 해도 전체 걸린 시간이 나온다 — 상한 6시간 */
+      elapsedMs: (mode === 'timeattack' ? Math.max(0, 60 - S.taLeft - fin(S.taPenalty, 0)) : Math.min(ELAPSED_CAP / 1000, S.elapsed)) * 1000,
       stages: S.stat.rows.filter(function (r) { return r.total > 0; }),
       extra: [
         { label: '최종 점수', value: comma(S.score) + '<em>점</em>' },

@@ -32,6 +32,7 @@
 .mode-card:hover{border-color:#bcd6ef;transform:translateY(-1px)}
 .mode-card b{font-size:12.5px}
 .mode-card span{font-size:12px;color:var(--pk-dim)}
+.mode-card .mc-short{display:none}
 .mode-card.ta{grid-column:1/-1;background:linear-gradient(180deg,#fffaea,#fff3cf);border-color:#f2d98a}
 .t-best{font-size:12px;color:var(--pk-dim);margin:10px 0 0;line-height:1.6}
 .t-best b{color:#c48d00}
@@ -721,7 +722,9 @@ body.paused .combo-pop{display:none}
 @media (max-width:420px) and (min-height:641px) and (max-height:720px){
   .screen[data-screen="title"] .t-art{width:clamp(40px, calc(100dvh - 601px), 132px);height:auto;max-height:none}
 }
-@media (max-width:820px) and (min-height:481px) and (max-height:575px){
+@media (max-width:820px) and (min-height:481px) and (max-height:575px),
+       (max-width:340px) and (min-height:576px) and (max-height:595px),
+       (max-width:499px) and (max-height:480px){
   .screen[data-screen="title"] .t-top{padding:4px 0 0}
   .screen[data-screen="title"] .t-top .back{min-height:34px;padding:4px 12px;font-size:12px}
   .screen[data-screen="title"] .t-top .icon-btn{width:34px;height:34px;min-width:34px;min-height:34px;font-size:13px}
@@ -777,4 +780,16 @@ body.paused .combo-pop{display:none}
   .screen[data-screen="title"] .mode-card span{font-size:10px}
   .screen[data-screen="title"] .t-best{margin-top:5px;font-size:11px;line-height:1.4}
   .screen[data-screen="title"] .t-reset{min-height:26px;margin-top:0;padding:2px 6px;font-size:11px}
+}
+/* ==========================================================================
+   R10 — 좁은 압축 타이틀 두 가지
+   · 폭 <500px + 높이 ≤480px: ≤480px 가로 압축 규칙(min-width:500px)과 481~575px 압축 규칙
+     (min-height:481px) 사이 맵에 빠져 타이틀이 +42~82px 넘쳤다(320×480 +79, 360×480 +82,
+     430×480 +58, 320×450 +109). 위 481~575px 압축 블록의 미디어에 이 구간을 이어 붙여 해소.
+   · 좁은 압축 3열(≤499px·높이≤575px)에서 '60초 동안 최대한 많이 출고'가 127px 첫 칸을 차지해
+     칸 너비가 127/86/82px로 어긋난 것 → 짧은 부제 '60초 최대 출고'로 바꿔 세 칸을 1fr 균등으로.
+   ========================================================================== */
+@media (max-width:499px) and (max-height:575px){
+  .screen[data-screen="title"] .mode-card .mc-long{display:none}
+  .screen[data-screen="title"] .mode-card .mc-short{display:inline}
 }

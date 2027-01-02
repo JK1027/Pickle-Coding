@@ -73,6 +73,8 @@
   function now() { return performance.now(); }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  /* R10: 기록·점수 숫자 표기 통일 — 리포트 인증서(toLocaleString)와 같은 천 단위 쉼표 */
+  function fmtN(n) { var v = Math.round(+n); return (isFinite(v) ? v : 0).toLocaleString(); }
   /* 그라데이션 객체 캐시 — 좌표·색이 같은 그라데이션을 매 프레임 새로 만들지 않는다
      (다른 단원과 같은 프레임 비용 다이어트). 좌표는 호출쪽에서 정수로 양자화해 키를 만든다. */
   var _gcache = (typeof WeakMap !== 'undefined') ? new WeakMap() : null;
@@ -149,6 +151,10 @@
     out.score = cleanInt(o.score);
     out.grade = cleanGrade(o.grade);
     if (o.accuracy !== undefined && isFinite(+o.accuracy)) out.accuracy = Math.max(0, Math.min(1, +o.accuracy));
+    /* R10: 점수 0인데 등급만 남은 손상값(예: {score:-3, grade:'s'} → 0점 S등급)과
+       등급 없이 정확도만 남은 값은 기록으로 치지 않는다 — 0점 S등급이 수업 최고로 보이거나
+       accuracy:1이 다음 판의 신기록 판정(정확도 개선)을 영영 막았다 */
+    if (out.score <= 0 || out.grade === '-') { out.score = 0; out.grade = '-'; out.accuracy = 0; }
     return out;
   }
   /* 누적 경과 시간 — 이번 세션 경과(일시정지 제외) + 이어하기 전까지 깬 스테이지들의 누적 */
@@ -1865,8 +1871,8 @@
     var bits = [];
     if (cb0.grade && cb0.grade !== '-') bits.push('수업 ' + esc(String(cb0.grade)) + '등급');
     /* R9: 0점으로 끝난 판도 기록이다(taPlayed·endlessPlayed) — 60초를 채웠는데 '아직 기록이 없어요'로 보이지 않게 */
-    if ((ST.save.best.ta || 0) > 0 || ST.save.best.taPlayed) bits.push('60초 ' + (Math.round(+ST.save.best.ta) || 0) + '점');
-    if ((ST.save.best.endless || 0) > 0 || ST.save.best.endlessPlayed) bits.push('무한 ' + (Math.round(+ST.save.best.endless) || 0) + '점');
+    if ((ST.save.best.ta || 0) > 0 || ST.save.best.taPlayed) bits.push('60초 ' + fmtN(ST.save.best.ta) + '점');
+    if ((ST.save.best.endless || 0) > 0 || ST.save.best.endlessPlayed) bits.push('무한 ' + fmtN(ST.save.best.endless) + '점');
     /* ①만 깨고 멈춘 기기에도 진행도(이어하기)가 있는데 "아직 기록이 없어요"라고
        보이던 것 — 점수 기록이 없어도 진행 중인 스테이지를 알려 준다 */
     var lvNow = levelInfo().name;
@@ -2132,7 +2138,7 @@
   }
 
   function updateHud() {
-    $('hud-score').textContent = ST.score;
+    $('hud-score').textContent = fmtN(ST.score);
     var chip = $('combo-chip');
     chip.setAttribute('data-lv', String(Math.min(3, Math.floor(ST.combo / 2))));
     chip.innerHTML = '콤보 <b>×' + ST.combo + '</b>';
@@ -2386,9 +2392,9 @@
     var grade = (cb.grade && cb.grade !== '-') ? cb.grade : '–';
     $('side-best').innerHTML =
       '<div class="sbestrow" data-hl="' + (grade !== '–') + '"><span>수업 최고</span><b>' + esc(String(grade)) + '</b></div>' +
-      '<div class="sbestrow" data-hl="' + (((best.ta || 0) > 0) || !!best.taPlayed) + '"><span>60초</span><b>' + (best.ta || 0) + '</b></div>' +
-      '<div class="sbestrow" data-hl="' + (((best.endless || 0) > 0) || !!best.endlessPlayed) + '"><span>무한</span><b>' + (best.endless || 0) + '</b></div>' +
-      '<p class="snote">' + esc(levelInfo().name) + ' 최고 점수 ' + (cb.score || 0) + '점</p>';
+      '<div class="sbestrow" data-hl="' + (((best.ta || 0) > 0) || !!best.taPlayed) + '"><span>60초</span><b>' + fmtN(best.ta || 0) + '</b></div>' +
+      '<div class="sbestrow" data-hl="' + (((best.endless || 0) > 0) || !!best.endlessPlayed) + '"><span>무한</span><b>' + fmtN(best.endless || 0) + '</b></div>' +
+      '<p class="snote">' + esc(levelInfo().name) + ' 최고 점수 ' + fmtN(cb.score || 0) + '점</p>';
 
     var r = ST.round;
     var info = (r && MODE_INFO[r.mode]) || MODE_INFO.spin;
@@ -2843,7 +2849,7 @@
       bits.push('목숨 ' + Math.max(0, ST.lives));
     }
     bits.push('콤보 ×' + ST.combo);
-    bits.push('점수 ' + ST.score);
+    bits.push('점수 ' + fmtN(ST.score));
     $('pause-stats').innerHTML = bits.map(function (b) { return '<span>' + esc(b) + '</span>'; }).join('');
     $('btn-restart').textContent = ST.mode === 'lesson' ? '이 스테이지 처음부터' : '이 모드 처음부터';
     $('pause-ov').classList.add('on');
@@ -2931,7 +2937,7 @@
     $('clear-conc').innerHTML = st.concept;
     $('clear-rows').innerHTML =
       '<div class="cr"><span>첫 시도 출고</span><b>' + (ps ? ps.firstTry : 0) + ' / ' + (ps ? ps.total : 0) + '</b></div>' +
-      '<div class="cr"><span>누적 점수</span><b>' + ST.score + '</b></div>' +
+      '<div class="cr"><span>누적 점수</span><b>' + fmtN(ST.score) + '</b></div>' +
       '<div class="cr"><span>최고 콤보</span><b>×' + Math.max(1, ST.bestCombo) + '</b></div>' +
       '<div class="cr"><span>걸린 시간</span><b>' + global.ArcadeReport.fmtTime(elapsedNow) + '</b></div>' +
       (st.credit ? '<div class="cr cr-wide"><span>기억할 것</span><b>' + st.credit + '</b></div>' : '');
@@ -2963,7 +2969,7 @@
       '<div class="cert">' +
         (d.isNew ? '<div class="cert-new">NEW</div>' : '') +
         '<div class="cert-top">' + (d.tag || '60초 러시') + '</div>' +
-        '<div class="cert-grade"' + (d.grade ? ' data-grade="' + d.grade + '"' : '') + '>' + d.grade + '</div>' +
+        (d.grade ? '<div class="cert-grade" data-grade="' + d.grade + '">' + d.grade + '</div>' : '') +
         '<div class="cert-score">' + d.score.toLocaleString() + '<span>점</span></div>' +
         '<div class="cert-rows">' +
           '<div><span>최대 콤보</span><b>×' + d.combo + '</b></div>' +
@@ -2977,6 +2983,21 @@
           ? ('개인 최고 ' + d.best.toLocaleString() + '점' + (d.isNew ? ' · 방금 갱신!' : ''))
           : (d.played ? '개인 최고 0점' : '아직 개인 최고 기록이 없어요')) + '</div>' +
       '</div>';
+  }
+  /* R10: 0점으로 끝난 타임어택·무한은 등급 배지를 달지 않는다(중1 1·4단원과 같은 모양) —
+     공용 리포트 머리 .grade-badge를 지우고, 시도가 0건이면 '첫 시도 정답 0/0'을 '—'로 바꾼다 */
+  function maskZeroReport(attempts) {
+    var m = $('report-mount'); if (!m) return;
+    var gb = m.querySelector('.grade-badge');
+    if (gb) { gb.style.display = 'none'; gb.setAttribute('aria-hidden', 'true'); gb.setAttribute('data-grade', '-'); gb.textContent = ''; }
+    if (attempts > 0) return;
+    var cards = m.querySelectorAll('.rep-stat');
+    for (var i = 0; i < cards.length; i++) {
+      var lab = cards[i].querySelector('span');
+      if (lab && lab.textContent === '첫 시도 정답') { var bEl = cards[i].querySelector('b'); if (bEl) bEl.textContent = '—'; break; }
+    }
+    var vs = m.querySelectorAll('.rep-bar .v');
+    for (var j = 0; j < vs.length; j++) vs[j].textContent = '—';
   }
   function mountCertOf(grade, isNew, tag, bestScore, accOverride, played) {
     mountCert({
@@ -3057,7 +3078,7 @@
     $('btn-teacher').style.display = '';
     ST.lastReport = 'lesson';
     var recTxt = (cb.grade && cb.grade !== '-') ? (levelInfo().name + ' ' + cb.grade + '등급') : (levelInfo().name + ' 아직 기록 없음');
-    var endTxt = (best.endless || 0) > 0 ? ('무한 벨트 ' + best.endless + '점')
+    var endTxt = (best.endless || 0) > 0 ? ('무한 벨트 ' + fmtN(best.endless) + '점')
       : (best.endlessPlayed ? '무한 벨트 최고 0점' : '무한 벨트 아직 기록 없음');
     $('report-best').textContent = '이 기기 최고 기록 · ' + recTxt + ' / ' + endTxt;
     $('record-ribbon').classList.toggle('on', isNew);
@@ -3086,16 +3107,19 @@
       clearedLabel: '무한 벨트 ' + correct + '주문 출고',
       elapsedMs: runElapsed(),
       stages: [], misses: missArr(),
-      teacherLine: '무한 벨트 ' + ST.score + '점' + (isNew ? ' — 개인 최고 기록 갱신!' : '.') + ' ' + correct + '주문 출고 · 최고 콤보 ×' + ST.bestCombo + '. 같은 개념을 더 빠르게 다시 쓰는 연습입니다.',
+      teacherLine: '무한 벨트 ' + fmtN(ST.score) + '점' + (isNew ? ' — 개인 최고 기록 갱신!' : '.') + ' ' + correct + '주문 출고 · 최고 콤보 ×' + ST.bestCombo + '. 같은 개념을 더 빠르게 다시 쓰는 연습입니다.',
       modeLabel: '무한 벨트 · 콤보 ×' + ST.bestCombo,
       unitLabel: '7단원 · 입체도형의 성질',
       title: '무한 벨트 결과'
     };
     global.ArcadeReport.mount($('report-mount'), data);
-    mountCertOf(data.grade, isNew, '무한 벨트', best.endless || 0, data.accuracy, true);
+    /* R10: 0점 무한은 등급 없음 — 리포트 배지·인증서 등급 자리 제거, 시도 0건이면 '0/1' 대신 '—' */
+    var zeroRun = !(ST.score > 0);
+    if (zeroRun) maskZeroReport(attempts);
+    mountCertOf(zeroRun ? '' : data.grade, isNew, '무한 벨트', best.endless || 0, data.accuracy, true);
     ST.lastReport = 'endless';
     $('btn-teacher').style.display = '';
-    $('report-best').textContent = (best.endless || 0) > 0 ? ('무한 벨트 최고 ' + best.endless + '점') : '무한 벨트 최고 0점';
+    $('report-best').textContent = (best.endless || 0) > 0 ? ('무한 벨트 최고 ' + fmtN(best.endless) + '점') : '무한 벨트 최고 0점';
     $('record-ribbon').classList.toggle('on', isNew);
     show('report');
   }
@@ -3159,9 +3183,12 @@
       unitLabel: '7단원 · 입체도형의 성질',
       title: '60초 러시 리포트'
     });
-    mountCertOf(grade, isNew, '60초 러시', best.ta || 0, acc, true);
+    /* R10: 0점 60초 러시는 등급 없음 — 리포트 배지·인증서 등급 자리 제거, 시도 0건이면 '0/0' 대신 '—' */
+    var zeroRun = !(ST.score > 0);
+    if (zeroRun) maskZeroReport(attempts);
+    mountCertOf(zeroRun ? '' : grade, isNew, '60초 러시', best.ta || 0, acc, true);
     $('btn-teacher').style.display = '';
-    $('report-best').textContent = (best.ta || 0) > 0 ? ('60초 러시 최고 ' + best.ta.toLocaleString() + '점') : '60초 러시 최고 0점';
+    $('report-best').textContent = (best.ta || 0) > 0 ? ('60초 러시 최고 ' + fmtN(best.ta) + '점') : '60초 러시 최고 0점';
     $('record-ribbon').classList.toggle('on', isNew);
     ST.lastReport = 'ta';
     show('report');

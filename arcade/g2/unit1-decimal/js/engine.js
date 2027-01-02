@@ -285,11 +285,20 @@
     }).join('');
   }
   function now() { return Date.now(); }
+  /* [R10] 타임어택 '걸린 시간'은 벽시계 — update의 dt가 0.05에서 잘려 저프레임 기기(10fps)에서는
+     limitT·activeMs가 실제의 절반만 흘렀다(실측 10fps: 14초 동안 6초). 60초 마감(taEnd)과 같은
+     벽시계 기준(S.taStart, 일시정지 동안 미룬 몫 포함)으로 잰다. 시작 유예·일시정지는 taStart·taEnd
+     가 이미 반영하므로 60초를 넘기지 않는다 */
+  function taElapsedMs() {
+    if (!S || !S.taStart) return 0;
+    return Math.max(0, Math.min(60000, Math.round(performance.now() - S.taStart)));
+  }
   /* [R9] 판에 실제로 플레이한 시간만 센다 — 일시정지·클리어 화면·인트로 체류는 update()가
      돌지 않아 activeMs에 들어가지 않는다. 이어하기로 돌아온 판은 앞서 깬 구간의 누적
      (priorMs = save.elapsedLv)을 물려받는다 */
   function elapsed() {
     if (!run) return 0;
+    if (run.mode === 'timeattack') return taElapsedMs();
     return Math.min(ELAPSED_CAP, Math.round((run.priorMs || 0) + (run.activeMs || 0) * 1000));
   }
 
@@ -450,6 +459,8 @@
     else if (mode === 'timeattack') energy = 0;
     if (mode === 'campaign' && st.boss) energy = level === 1 ? 5 : 4;
     var bossHp = (level === 1 && st.bossHp) ? st.bossHp : 3;
+    /* [R10] 타임어택 60초 시계의 벽시계 기준점 — 시작 유예(TA_GRACE) 뒤부터 60초 */
+    var taBase = mode === 'timeattack' ? performance.now() + TA_GRACE * 1000 : 0;
 
     S = {
       mode: mode,
@@ -470,6 +481,7 @@
       sub: { phase: 'run', wrongs: 0, doneT: 0 },
       stageStats: { attempts: 0, correct: 0, firstTry: 0, total: 0, misses: {} },
       timeLeft: 0, clock: 0, limitT: mode === 'timeattack' ? -TA_GRACE : 0, _qTick: -1, _taTick: -1, _qTickOff: false,
+      taStart: taBase, taEnd: taBase ? taBase + 60000 : 0, taPauseAt: 0,
       hit: [], flies: [], texts: [], sparks: [], binBounce: [0, 0], shots: [], stampT: 0,
       card: null, bins: [0, 0], scan: null, hl: -1, drag: null,
       waveQueue: [], genSeq: 0, nextPreview: null,
@@ -1031,7 +1043,9 @@
     /* 60초 타임어택 — 준비 시간·전환·게이트 통과 대기까지 포함해 실제 60초로 흐른다 */
     var taGrace = false;
     if (mode === 'timeattack') {
-      S.limitT += dt;
+      /* [R10] 60초 시계는 dt 누적이 아니라 벽시계(S.taStart) — dt가 0.05에서 잘려 10fps 기기에서는
+         시계가 절반 속도로 흘러 60초가 실제로는 2분 가까이 이어졌다. 유예 동안은 음수(→ taGrace) */
+      if (S.taStart) S.limitT = (performance.now() - S.taStart) / 1000;
       if (S.limitT >= 60) { endRun('time'); return; }
       var taSec = Math.min(60, Math.ceil(60 - S.limitT));
       if (taSec <= 10 && taSec > 0 && S._taTick !== taSec) { S._taTick = taSec; SFX.play('tick'); }
@@ -1591,7 +1605,8 @@
         var done = mode === 'campaign' ? S.solved : Math.min(5, Math.floor(S.solved / 4) + 1);
         return '<i class="' + (i < done ? 'done' : (i === done ? 'on' : '')) + '"></i>';
       }).join('') + '</div>' +
-      '<div class="pk-stat"><span>정답률</span><b>' + (run && run.attempts ? Math.round(run.correct / run.attempts * 100) : 100) + '<small>%</small></b></div>';
+      /* [R10] 아직 답하지 않은 판에 '정답률 100%'를 띄우지 않는다 — '—'로 */
+      '<div class="pk-stat"><span>정답률</span><b>' + (run && run.attempts ? Math.round(run.correct / run.attempts * 100) + '<small>%</small>' : '—') + '</b></div>';
     el.side_run.innerHTML =
       '<div class="pk-stat"><span>최고 콤보</span><b>' + comboBest() + '<small>연속</small></b></div>' +
       '<div class="pk-stat"><span>점수</span><b>' + S.score + '<small>점</small></b></div>' +
@@ -1932,6 +1947,29 @@
         { label: '남은 라인', value: (S && mode !== 'timeattack' ? S.energy + '/' + S.maxEnergy : '—') }
       ]
     });
+    var score0 = S ? S.score : 0;
+    /* [R10] 0점으로 끝난 타임어택·무한·챌린지는 등급이 없다 — 점수 없이 'C' 등급이 리포트 머리·
+       인증 카드에 찍혔다(저장 기록에는 넣지 않았는데 화면만 남아 있었음) */
+    var noGrade = run.mode !== 'campaign' && score0 <= 0;
+    if (noGrade) {
+      /* 공용 report.js는 등급을 못 받으면 'C'로 채우므로, 마운트 뒤 배지를 치운다(공용 파일은 그대로) */
+      var gb = el.report_mount.querySelector('.grade-badge');
+      if (gb) { gb.style.display = 'none'; gb.setAttribute('aria-hidden', 'true'); gb.setAttribute('data-grade', '-'); gb.textContent = ''; }
+    }
+    /* [R10] 한 번도 통과하지 못한 판(0점 타임어택·무한 등)의 '첫 시도 정답 0/0'은 '—'로 — 분모 0을 보여 주지 않는다 */
+    if (!run.total) {
+      var statCards = el.report_mount.querySelectorAll('.rep-stat');
+      for (var cI = 0; cI < statCards.length; cI++) {
+        var lab = statCards[cI].querySelector('span');
+        if (lab && lab.textContent === '첫 시도 정답') {
+          var bEl = statCards[cI].querySelector('b');
+          if (bEl) bEl.textContent = '—';
+          break;
+        }
+      }
+      var barVs = el.report_mount.querySelectorAll('.rep-bar .v');
+      for (var bI = 0; bI < barVs.length; bI++) barVs[bI].textContent = '—';
+    }
     /* 리포트 하단 버튼 문구 — 비캠페인 리포트(타임어택·무한·챌린지)에서도 '스테이지 선택'이라고
        적혀 있었는데 실제로는 타이틀로 간다. 캠페인 리포트만 '스테이지 선택' 유지 */
     if (el.btn_report_stage) el.btn_report_stage.textContent = run.mode === 'campaign' ? '스테이지 선택' : '타이틀로';
@@ -1951,11 +1989,13 @@
       '<div class="cert">' +
         (isNew ? '<span class="cert-new">NEW BEST</span>' : '') +
         '<div class="cert-top"><span>PICKLE ARCADE · G2 UNIT 1</span><span>소수 검수 컨베이어</span></div>' +
-        '<div class="cert-grade" data-grade="' + grade + '">' + grade + '</div>' +
+        (noGrade
+          ? '<div class="cert-grade" data-grade="-" aria-label="등급 없음">–</div>'
+          : '<div class="cert-grade" data-grade="' + grade + '">' + grade + '</div>') +
         '<div class="cert-score">' + score + '<span>점</span></div>' +
         '<div class="cert-rows">' +
           '<div><span>정답률</span><b>' + Math.round(acc * 100) + '%</b></div>' +
-          '<div><span>첫 시도 정답</span><b>' + run.firstTry + '/' + run.total + '</b></div>' +
+          '<div><span>첫 시도 정답</span><b>' + (run.total ? run.firstTry + '/' + run.total : '—') + '</b></div>' +
           '<div><span>최고 콤보</span><b>' + comboBest() + '</b></div>' +
         '</div>' +
         '<div class="cert-foot">' + new Date().toLocaleDateString('ko-KR') + ' · 이 기기에만 저장됨</div>' +
@@ -1963,7 +2003,8 @@
       '</div>';
     el.record_ribbon.classList.toggle('on', !!isNew);
     if (run.mode === 'campaign') {
-      el.report_best.textContent = '최고 기록 ' + (curBest().score || 0) + '점 · ' + (curBest().grade || '-') + '등급 · 진행 ' + savedStageFor(level) + '/' + D.stages.length;
+      /* [R10] 등급이 비어 있으면(손상 저장값 정제 등) '-등급'을 찍지 않고 점수만 보여 준다 */
+      el.report_best.textContent = '최고 기록 ' + (curBest().score || 0) + '점' + (curBest().grade ? ' · ' + curBest().grade + '등급' : '') + ' · 진행 ' + savedStageFor(level) + '/' + D.stages.length;
     } else if (!hasRec && modeBest <= 0) {
       /* 기록이 정말 없을 때만 — 0점 완주 기록(타임어택·무한)은 아래에서 '최고 0점'으로 보여 준다 */
       el.report_best.textContent = (run.mode === 'timeattack' ? '타임어택' : (run.mode === 'endless' ? '무한 검수' : '챌린지'))
@@ -2015,7 +2056,8 @@
   function paintTitle() {
     var parts = [];
     var cbT = curBest();
-    if (cbT && cbT.score) parts.push(levelInfo().name + ' 최고 <b>' + cbT.score + '점</b> · ' + esc(cbT.grade || '-') + '등급');
+    /* [R10] 등급이 비어 있으면(손상 저장값 정제 등) '-등급'을 찍지 않고 점수만 보여 준다 */
+    if (cbT && cbT.score) parts.push(levelInfo().name + ' 최고 <b>' + cbT.score + '점</b>' + (cbT.grade ? ' · ' + esc(cbT.grade) + '등급' : ''));
     var cst = savedStageFor(level);
     var lvCleared = savedClearedFor(level);
     if (cst > 0) parts.push('진행 <b>' + cst + '/' + D.stages.length + '</b>' + (lvCleared ? ' (완주)' : ''));
@@ -2072,7 +2114,7 @@
     var cb = curBest(), ob = otherBest();
     var otherLv = D.levelInfo(level === 1 ? 2 : 1);
     var otherBits = [];
-    if (ob && ob.score) otherBits.push(otherLv.name + ' 최고 ' + ob.score + '점 · ' + esc(ob.grade || '-') + '등급');
+    if (ob && ob.score) otherBits.push(otherLv.name + ' 최고 ' + ob.score + '점' + (ob.grade ? ' · ' + esc(ob.grade) + '등급' : ''));
     var oStage = savedStageFor(otherLv.id);
     if (oStage > 0) otherBits.push('진행 ' + oStage + '/' + D.stages.length + (savedClearedFor(otherLv.id) ? ' (완주)' : ''));
     var otherLine = otherBits.length ? ('<p class="rec-other">' + otherBits.join(' · ') + '</p>') : '';
@@ -2107,6 +2149,8 @@
     if (screen !== 'play' || !S || S.phase !== 'run' || S.paused) return;
     S.paused = true;
     run.pauseStart = now();
+    /* [R10] 일시정지 동안 타임어택 벽시계는 멈춰 있어야 한다 — 멈춘 시각을 적어 두고 재개 때 마감을 미룬다 */
+    if (mode === 'timeattack' && S.taEnd) S.taPauseAt = performance.now();
     el.pause.classList.add('on');
     syncModalInert();
     el.pause_stage.textContent = stageBadge() + ' ' + stageName();
@@ -2115,7 +2159,7 @@
        판 전체 값으로 보여 준다(전에는 지금 콤보 S.combo만 있어 화면마다 달라 보였다) */
     el.pause_rows.innerHTML =
       '<div><span>검수</span><b>' + S.solved + (mode === 'campaign' ? '/' + S.totalRounds : '') + '</b></div>' +
-      '<div><span>정답률</span><b>' + Math.round((run && run.attempts ? run.correct / run.attempts : 1) * 100) + '%</b></div>' +
+      '<div><span>정답률</span><b>' + (run && run.attempts ? Math.round(run.correct / run.attempts * 100) + '%' : '—') + '</b></div>' +
       '<div><span>최고 콤보</span><b>' + comboBest() + '</b></div>' +
       '<div><span>라인</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.btn_pause_sound.textContent = SFX.enabled() ? '소리 끄기' : '소리 켜기';
@@ -2130,6 +2174,10 @@
     if (!S || !S.paused) return;
     S.paused = false;
     if (run.pauseStart) { run.pauseMs += now() - run.pauseStart; run.pauseStart = 0; }
+    if (mode === 'timeattack' && S.taPauseAt) {
+      var taHold = performance.now() - S.taPauseAt;
+      S.taStart += taHold; S.taEnd += taHold; S.taPauseAt = 0;
+    }
     el.pause.classList.remove('on');
     syncModalInert();
     /* 일시정지 창 안에 있던 포커스가 사라진 버튼에 남아 엉뚱한 곳이 눌리지 않게 내려놓는다 */

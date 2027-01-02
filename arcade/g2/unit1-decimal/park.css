@@ -408,6 +408,7 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 .cert-grade[data-grade="S"]{color:#b8860b}
 .cert-grade[data-grade="B"]{color:#5b6b85;text-shadow:none}
 .cert-grade[data-grade="C"]{color:#7d8da6;text-shadow:none}
+.cert-grade[data-grade="-"]{color:#9aa8b8;text-shadow:none}
 .cert-score{position:relative;font-size:clamp(30px,8vw,40px);font-weight:900;letter-spacing:-.03em;color:var(--pk-ink);margin-top:2px}
 .cert-score span{font-size:13px;color:var(--pk-soft);margin-left:5px;font-weight:600}
 .cert-rows{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}

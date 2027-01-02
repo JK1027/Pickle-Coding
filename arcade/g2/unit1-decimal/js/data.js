@@ -1,8 +1,8 @@
 /* ==========================================================================
    arcade/g2/unit1-decimal/js/data.js — 「소수 검수 컨베이어」
    중2 수학 Ⅰ단원 · 유리수와 순환소수
-   · 5스테이지 15문항 (판정 6 · 순환마디 3 · 분수 조립 4 · 보스 3)
-   · 오개념 코드 10종 (arcade/docs/grade2-plan.md 3.1)
+   · 5스테이지 21문항 (2단계 도전: 5·5·4·4·3 / 1단계 쉬움: 5·5·4·4·2)
+   · 오개념 코드 11종 (arcade/docs/grade2-plan.md 3.1)
    ========================================================================== */
 (function (global) {
   'use strict';
@@ -54,17 +54,17 @@
     }
   };
 
-  /* --------------------------------------------------------------- 문제 15 */
+  /* --------------------------------------------------------------- 문제 21 */
   var STAGES = [
     {
       badge: '①',
       name: '검수 입문',
       short: '검수 입문',
       concept: '유한소수와 순환소수는 분모의 소인수로 갈린다',
-      text: '벨트 위로 분수 카드가 흘러옵니다. <b>카드를 눌러 스캔</b>하면 분모가 소인수로 쪼개져요. <b>2와 5만 남으면 유한</b>, 다른 소수가 남으면 <b>순환</b> 칸으로 던지세요.',
-      tip: '스캔은 <b>길게 누르기</b>(1.3초) 또는 <b>S</b>. 판정은 <b>←/Enter = 유한</b>, <b>→/Space = 순환</b>.',
+      text: '벨트 위로 분수 카드가 흘러옵니다. <b>카드를 눌러 스캔</b>하면 분모의 소인수만 뜹니다. <b>2와 5만 남았는지 직접 판단</b>해 유한·순환 칸으로 던지세요. 스캔 없이 바로 맞히면 <b>직관 보너스 +45점!</b>',
+      tip: '스캔은 <b>길게 누르기</b>(1.25초) 또는 <b>S</b> — 소인수만 알려 줘요. 판정은 <b>←/Enter = 유한</b>, <b>→/Space = 순환</b>.',
       rule: '분모가 2와 5만으로 이루어지면 유한소수',
-      guide: ['① 유한/순환 구별', '② 분모를 소인수로 스캔', '③ 초록 램프 = 유한'],
+      guide: ['① 분모 소인수 확인', '② 2와 5만 남으면 유한', '③ 노스캔 즉답 +45점'],
       rounds: [
         {
           kind: 'classify', n: 3, d: 8, answer: 'finite',
@@ -80,6 +80,16 @@
           kind: 'classify', n: 7, d: 20, answer: 'finite',
           prompt: '<span class="pl">벨트 위</span> <b>7/20</b> — 유한소수일까, 순환소수일까?',
           code: 'denom-2-5-miss'
+        },
+        {
+          kind: 'classify', n: 11, d: 16, answer: 'finite',
+          prompt: '<span class="pl">벨트 위</span> <b>11/16</b> — 유한소수일까, 순환소수일까?',
+          code: 'denom-2-5-miss'
+        },
+        {
+          kind: 'classify', n: 7, d: 15, answer: 'cycle',
+          prompt: '<span class="pl">벨트 위</span> <b>7/15</b> — 유한소수일까, 순환소수일까?',
+          code: 'denom-extra-prime'
         }
       ]
     },
@@ -88,25 +98,35 @@
       name: '약분 먼저',
       short: '약분 먼저',
       concept: '약분한 뒤의 분모로 판정한다',
-      text: '이 구역에는 <b>약분해야 보이는 카드</b>가 섞여 있습니다. 스캔하면 <b>약분한 분수</b>와 그 분모의 소인수가 함께 뜹니다. 겉으로 보이는 분모에 속지 마세요.',
-      tip: '6/15는 분모 15만 보면 3이 남지만, <b>6/15 = 2/5</b>라서 유한소수예요.',
+      text: '이 구역에는 <b>공약수 봉인 카드</b>가 흘러옵니다. 봉인 배지(<b>÷g</b>)를 탭하거나 <b>R</b> 키를 누르면 약분되어 <b>+20점 보너스</b>와 함께 기약분수로 변신합니다. 봉인을 안 풀고 바로 던져도 판정은 돼요.',
+      tip: '6/15는 분모 15만 보면 3이 남지만, <b>÷3 봉인을 풀면 2/5</b>라서 유한소수예요.',
       rule: '약분 → 분모의 소인수 확인 → 판정',
-      guide: ['① 약분한 분수 확인', '② 남은 소인수 세기', '③ 겉분모 함정 주의'],
+      guide: ['① 봉인(÷g) 탭 또는 R', '② 약분 보너스 +20점', '③ 기약분수로 판정'],
       rounds: [
         {
-          kind: 'classify', n: 6, d: 15, answer: 'finite',
+          kind: 'classify', n: 6, d: 15, answer: 'finite', seal: true,
           prompt: '<span class="pl">약분 함정</span> <b>6/15</b> — 약분하고 나면?',
           code: 'reduce-skip'
         },
         {
-          kind: 'classify', n: 9, d: 24, answer: 'finite',
+          kind: 'classify', n: 9, d: 24, answer: 'finite', seal: true,
           prompt: '<span class="pl">약분 함정</span> <b>9/24</b> — 약분하고 나면?',
           code: 'reduce-skip'
         },
         {
-          kind: 'classify', n: 4, d: 14, answer: 'cycle',
+          kind: 'classify', n: 4, d: 14, answer: 'cycle', seal: true,
           prompt: '<span class="pl">약분 함정</span> <b>4/14</b> — 약분하고 나면?',
           code: 'denom-extra-prime'
+        },
+        {
+          kind: 'classify', n: 15, d: 40, answer: 'finite', seal: true,
+          prompt: '<span class="pl">약분 함정</span> <b>15/40</b> — 약분하고 나면?',
+          code: 'reduce-skip'
+        },
+        {
+          kind: 'classify', n: 14, d: 35, answer: 'finite', seal: true,
+          prompt: '<span class="pl">약분 함정</span> <b>14/35</b> — 약분하고 나면?',
+          code: 'reduce-skip'
         }
       ]
     },
@@ -115,10 +135,10 @@
       name: '순환마디 읽기',
       short: '순환마디',
       concept: '되풀이되는 부분에만, 자릿수만큼 점을 찍는다',
-      text: '라인 끝 <b>순환마디 포탑</b>입니다. 소수 표기에서 <b>되풀이되는 자리</b>를 탭해 점을 찍으세요. 두 자리가 되풀이되면 점도 두 개입니다.',
+      text: '라인 끝 <b>순환마디 포탑</b>입니다. 소수 표기에서 <b>되풀이되는 자리</b>를 탭해 점을 찍고 확인하세요. 포탑이 도트 탄환을 쏴 표적을 맞힙니다.',
       tip: '0.1666…은 6만 되풀이돼요. 1에는 점을 찍지 않습니다. → <b>0.16̇</b>',
       rule: '되풀이되는 자리만, 자릿수만큼 점',
-      guide: ['① 되풀이 부분 찾기', '② 자릿수만큼 점 찍기', '③ 확인'],
+      guide: ['① 되풀이 부분 찾기', '② 자릿수만큼 점 찍기', '③ 포탑으로 발사!'],
       rounds: [
         {
           kind: 'cycle', digits: ['3', '3', '3'], dots: [0],
@@ -137,6 +157,12 @@
           notation: '0.2̇7̇',
           prompt: '<span class="pl">0.272727…</span> 되풀이되는 자리에 점을 찍으세요',
           code: 'cycle-dot-count'
+        },
+        {
+          kind: 'cycle', digits: ['8', '3', '3'], dots: [1],
+          notation: '0.83̇',
+          prompt: '<span class="pl">0.8333…</span> 되풀이되는 자리에 점을 찍으세요',
+          code: 'cycle-dot-span'
         }
       ]
     },
@@ -164,6 +190,11 @@
           kind: 'frac', digits: ['2', '7'], dots: [0, 1], value: [3, 11],
           prompt: '<span class="pl">0.2̇7̇</span> 분수로 조립하세요',
           code: 'nines-count'
+        },
+        {
+          kind: 'frac', digits: ['1', '6'], dots: [1], value: [1, 6],
+          prompt: '<span class="pl">0.16̇</span> 분수로 조립하세요',
+          code: 'cycle-sub-miss'
         }
       ]
     },
@@ -171,32 +202,33 @@
       badge: '⑤',
       name: '최종 검수 · 포탑 보스',
       short: '최종 검수',
-      concept: '판정·표기·분수를 섞어서',
-      text: '포탑이 라인을 막고 있습니다. <b>문제당 조작은 하나</b> — 조립이거나 고르기. 실수하면 <b>라인 한 칸</b>이 꺼집니다.',
-      tip: '0.5̇ + 0.3̇은 소수로 더하면 0.8이 아니라 <b>8/9</b>. 분수로 바꿔 계산하세요.',
+      concept: '위장 분수 → 포탑 반격 → 분수 포격',
+      text: '포탑이 라인을 막고 있습니다. <b>3페이즈 직접 조작 보스전</b> — 1실드 위장 분수 판정, 2실드 순환마디 포탑 반격, 3실드 분수 조립 포격으로 실드를 깨세요.',
+      tip: '0.5̇ + 0.3̇은 소수로 더하면 0.8이 아니라 <b>8/9</b>. 분수로 바꿔 조립하세요.',
       rule: '실수 1회 = 라인 1칸 손실',
-      guide: ['① 섞인 3문제', '② 실수 1회당 라인 1칸', '③ 포탑 실드 3겹'],
+      guide: ['① 3페이즈 직접 조작', '② 실수 1회당 라인 1칸', '③ 포탑 실드 3겹'],
       boss: true,
+      bossHp: 3,
       rounds: [
+        {
+          kind: 'classify', n: 12, d: 30, answer: 'finite', seal: true,
+          bossPhase: '1실드 · 위장 분수',
+          prompt: '<span class="pl">보스 1실드 · 위장 분수</span> <b>12/30</b> — 약분해 판정하세요',
+          code: 'reduce-skip'
+        },
+        {
+          kind: 'cycle', digits: ['4', '5', '4'], dots: [0, 1],
+          notation: '0.4̇5̇', bossPhase: '2실드 · 포탑 반격',
+          prompt: '<span class="pl">보스 2실드 · 0.454545…</span> 포탑으로 점을 쏴 반격하세요',
+          code: 'cycle-dot-count'
+        },
         {
           kind: 'frac', digits: ['5'], dots: [0], value: [8, 9],
           /* 합 문항: 조립대 패널에도 0.5̇ + 0.3̇ 두 항을 그대로 그린다(terms) */
           terms: [{ digits: ['5'], dots: [0] }, { digits: ['3'], dots: [0] }],
-          expr: '0.5̇ + 0.3̇',
-          prompt: '<span class="pl">0.5̇ + 0.3̇</span> 분수로 조립하세요',
+          expr: '0.5̇ + 0.3̇', bossPhase: '3실드 · 분수 포격',
+          prompt: '<span class="pl">보스 3실드 · 0.5̇ + 0.3̇</span> 분수로 조립해 실드를 깨세요',
           code: 'cycle-add-decimal'
-        },
-        {
-          kind: 'choice', prompt: '<span class="pl">0.8̇ × 3</span> 계산 결과는?',
-          choices: ['8/3', '2.4', '8/9', '2.7'], answer: 0,
-          explain: '8/9 × 3 = 8/3 = 2.6̇. 소수 2.4로 어림하면 어긋나요.',
-          code: 'cycle-add-decimal'
-        },
-        {
-          kind: 'choice', prompt: '다음 중 <b>유한소수</b>로 나타낼 수 있는 분수는?',
-          choices: ['1/25', '1/6', '7/12', '5/18'], answer: 0,
-          explain: '25 = 5×5. 나머지는 분모에 3이 섞여 있어요.',
-          code: 'denom-extra-prime'
         }
       ]
     }
@@ -204,11 +236,11 @@
 
   /* ------------------------------------------------------- 1단계(쉬움) 사본
      1단계는 "개념 하나 확인" 수준의 문항만 쓰고, 카드 이동·제한 시간이 넉넉하며
-     보스 실드는 2겹이다. 2단계는 위 STAGES 원본 그대로(기존 문항·속도·제한·실드 3겹).
+     보스 실드는 2겹이다(문항 2개와 일치). 2단계는 위 STAGES 원본 그대로.
      easyOf 에 어느 스테이지의 사본인지 남겨 두어 리포트·디버그에서 구분한다. */
   var EASY = {
     0: {
-      tip: '분모가 작아도 원리는 같아요. <b>2와 5만 남으면 유한</b>, 다른 소수가 남으면 <b>순환</b>이에요.',
+      tip: '스캔은 <b>분모의 소인수만</b> 보여 줘요. <b>2와 5만 남으면 유한</b>, 다른 소수가 남으면 <b>순환</b>이에요. 노스캔 즉답 +45점!',
       rounds: [
         {
           kind: 'classify', n: 1, d: 4, answer: 'finite',
@@ -224,31 +256,51 @@
           kind: 'classify', n: 1, d: 8, answer: 'finite',
           prompt: '<span class="pl">벨트 위</span> <b>1/8</b> — 유한소수일까, 순환소수일까?',
           code: 'denom-2-5-miss'
+        },
+        {
+          kind: 'classify', n: 3, d: 5, answer: 'finite',
+          prompt: '<span class="pl">벨트 위</span> <b>3/5</b> — 유한소수일까, 순환소수일까?',
+          code: 'denom-2-5-miss'
+        },
+        {
+          kind: 'classify', n: 5, d: 6, answer: 'cycle',
+          prompt: '<span class="pl">벨트 위</span> <b>5/6</b> — 유한소수일까, 순환소수일까?',
+          code: 'denom-extra-prime'
         }
       ]
     },
     1: {
-      tip: '2/4는 <b>2/4 = 1/2</b>처럼 약분이 먼저예요. 약분한 분모에 2와 5만 남으면 유한소수예요.',
+      tip: '3/6은 <b>봉인(÷3)을 풀면 1/2</b>! 약분한 분모에 2와 5만 남으면 유한소수예요.',
       rounds: [
         {
-          kind: 'classify', n: 2, d: 4, answer: 'finite',
-          prompt: '<span class="pl">약분 확인</span> <b>2/4</b> — 약분하고 나면?',
+          kind: 'classify', n: 3, d: 6, answer: 'finite', seal: true,
+          prompt: '<span class="pl">약분 확인</span> <b>3/6</b> — 약분하고 나면?',
           code: 'reduce-skip'
         },
         {
-          kind: 'classify', n: 2, d: 6, answer: 'cycle',
-          prompt: '<span class="pl">약분 확인</span> <b>2/6</b> — 약분하고 나면?',
+          kind: 'classify', n: 3, d: 15, answer: 'finite', seal: true,
+          prompt: '<span class="pl">약분 확인</span> <b>3/15</b> — 약분하고 나면?',
           code: 'reduce-skip'
         },
         {
-          kind: 'classify', n: 3, d: 9, answer: 'cycle',
-          prompt: '<span class="pl">약분 확인</span> <b>3/9</b> — 약분하고 나면?',
+          kind: 'classify', n: 2, d: 14, answer: 'cycle', seal: true,
+          prompt: '<span class="pl">약분 확인</span> <b>2/14</b> — 약분하고 나면?',
+          code: 'denom-extra-prime'
+        },
+        {
+          kind: 'classify', n: 6, d: 12, answer: 'finite', seal: true,
+          prompt: '<span class="pl">약분 확인</span> <b>6/12</b> — 약분하고 나면?',
           code: 'reduce-skip'
+        },
+        {
+          kind: 'classify', n: 5, d: 15, answer: 'cycle', seal: true,
+          prompt: '<span class="pl">약분 확인</span> <b>5/15</b> — 약분하고 나면?',
+          code: 'denom-extra-prime'
         }
       ]
     },
     2: {
-      tip: '한 자리만 되풀이되면 점도 <b>한 개</b>. 0.333…은 <b>0.3̇,</b> 0.2727…은 <b>0.2̇7̇</b>이에요.',
+      tip: '한 자리만 되풀이되면 점도 <b>한 개</b>. 0.333…은 <b>0.3̇</b>, 0.2727…은 <b>0.2̇7̇</b>이에요.',
       rounds: [
         {
           kind: 'cycle', digits: ['3', '3', '3'], dots: [0],
@@ -267,6 +319,12 @@
           notation: '0.2̇7̇',
           prompt: '<span class="pl">0.272727…</span> 되풀이되는 자리에 점을 찍으세요',
           code: 'cycle-dot-count'
+        },
+        {
+          kind: 'cycle', digits: ['1', '6', '6'], dots: [1],
+          notation: '0.16̇',
+          prompt: '<span class="pl">0.1666…</span> 되풀이되는 자리에 점을 찍으세요',
+          code: 'cycle-dot-span'
         }
       ]
     },
@@ -287,29 +345,29 @@
           kind: 'frac', digits: ['1'], dots: [0], value: [1, 9],
           prompt: '<span class="pl">0.1̇</span> 분수로 조립하세요',
           code: 'cycle-to-frac-denom'
+        },
+        {
+          kind: 'frac', digits: ['5'], dots: [0], value: [5, 9],
+          prompt: '<span class="pl">0.5̇</span> 분수로 조립하세요',
+          code: 'cycle-to-frac-denom'
         }
       ]
     },
     4: {
       bossHp: 2,
-      guide: ['① 섞인 3문제', '② 실수 1회당 라인 1칸', '③ 포탑 실드 2겹'],
-      tip: '0.5̇은 <b>5/9</b>. 유한소수로 나타낼 수 있는 분수는 분모에 <b>2와 5만</b> 남아요.',
+      guide: ['① 2페이즈 직접 조작', '② 실수 1회당 라인 1칸', '③ 포탑 실드 2겹'],
+      tip: '3/15는 약분하면 <b>1/5</b>(유한). 0.5̇은 분모 <b>9</b> 카드와 <b>5</b>로 조립해요.',
       rounds: [
         {
+          kind: 'classify', n: 3, d: 15, answer: 'finite', seal: true,
+          bossPhase: '1실드 · 위장 분수',
+          prompt: '<span class="pl">보스 1실드 · 위장 분수</span> <b>3/15</b> — 약분해 판정하세요',
+          code: 'reduce-skip'
+        },
+        {
           kind: 'frac', digits: ['5'], dots: [0], value: [5, 9],
-          prompt: '<span class="pl">0.5̇</span> 분수로 조립하세요',
-          code: 'cycle-to-frac-denom'
-        },
-        {
-          kind: 'choice', prompt: '다음 중 <b>유한소수</b>로 나타낼 수 있는 분수는?',
-          choices: ['1/4', '1/3', '5/6', '4/9'], answer: 0,
-          explain: '4 = 2×2. 분모의 소인수가 2와 5뿐이면 유한소수예요.',
-          code: 'denom-extra-prime'
-        },
-        {
-          kind: 'choice', prompt: '<span class="pl">0.3̇</span>을 분수로 바르게 나타낸 것은?',
-          choices: ['1/3', '3/10', '3/100', '1/30'], answer: 0,
-          explain: '0.3̇ = 3/9 = 1/3. 순환마디 한 자리면 분모는 9예요.',
+          bossPhase: '2실드 · 분수 포격',
+          prompt: '<span class="pl">보스 2실드 · 0.5̇</span> 분수로 조립해 실드를 깨세요',
           code: 'cycle-to-frac-denom'
         }
       ]
@@ -389,8 +447,9 @@
     var code;
     if (info.reduced) code = 'reduce-skip';
     else code = info.finite ? 'denom-2-5-miss' : 'denom-extra-prime';
+    var seal = !!(info.reduced && Math.random() < 0.7);
     return {
-      kind: 'classify', n: n, d: d, answer: answer, code: code,
+      kind: 'classify', n: n, d: d, answer: answer, code: code, seal: seal,
       prompt: '<span class="pl">벨트 위</span> <b>' + n + '/' + d + '</b> — 유한소수일까, 순환소수일까?'
     };
   }
@@ -627,6 +686,19 @@
     return genChoice();
   }
 
+  /* 모드별 웨이브 생성기 — 조작 전환 피로를 줄이고 컨베이어 리듬을 유지한다
+     · timeattack: 분류 5연속 → 순환마디 포탑 1회 (60초 컨베이어 러시)
+     · endless / challenge: 분류 4연속 → 포탑 2연속 → 분수 조립 1회 */
+  function genForMode(m, seqIdx, prog, easy) {
+    if (m === 'timeattack') {
+      return (seqIdx % 6 < 5) ? genClassify(prog, easy) : genCycle(easy);
+    }
+    var k = seqIdx % 7;
+    if (k < 4) return genClassify(prog, easy);
+    if (k < 6) return genCycle(easy);
+    return genFrac(easy);
+  }
+
   /* 화면에 보여줄 소수 표기 — 캔버스가 직접 그린다 */
   function decView(t) {
     return { lead: '0.', digits: t.digits.slice(), dots: t.dots.slice(), trail: t.notation ? '' : '…' };
@@ -649,7 +721,7 @@
     },
     gen: {
       classify: genClassify, cycle: genCycle, frac: genFrac, choice: genChoice,
-      round: genRound, forStage: genForStage
+      round: genRound, forStage: genForStage, forMode: genForMode
     }
   };
 })(window);

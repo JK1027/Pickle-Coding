@@ -280,6 +280,9 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 .chip.ok b,.chip.right b{color:#0f7f6a;border-color:#9fe4d2}
 .chip.bad{border-color:#ffc2cd;background:linear-gradient(180deg,#fff8f9,#ffeef2);box-shadow:0 4px 0 #ffd4dd;animation:chipShake .32s ease}
 .chip.bad b{color:#c23a55;border-color:#ffc2cd}
+.chip.unseal{border-color:#f2b52c;background:linear-gradient(180deg,#fff1b0,#ffd65a);box-shadow:0 4px 0 #d99a00,0 8px 16px rgba(224,163,0,.22)}
+.chip.unseal b{color:#3a2500;border-color:#e0a300;width:auto;min-width:22px;padding:0 4px}
+.chip.unseal span{color:#3a2500}
 .chip[disabled]{cursor:default;opacity:.92}
 @keyframes chipShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}60%{transform:translateX(3px)}}
 .chips.done .chip:not(.ok):not(.bad){opacity:.55}

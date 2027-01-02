@@ -131,6 +131,24 @@
           noise({ dur: 0.09, gain: 0.07, freq: 1500, q: 1.2 });
           tone({ type: 'triangle', freq: 520, slide: 392, dur: 0.18, gain: 0.045 });
           break;
+        case 'quick':
+          /* 노스캔 직관 즉답 — 맑은 3음 아르페지오 */
+          noise({ dur: 0.06, gain: 0.05, freq: 3000, q: 1.6 });
+          [784, 1046.5, 1318.5].forEach(function (f, i) {
+            tone({ type: 'triangle', freq: f, dur: 0.14, gain: 0.042, delay: i * 0.045 });
+          });
+          break;
+        case 'unseal':
+          /* 공약수 봉인 해제 — 톡 끊어지는 2음 스냅 */
+          noise({ dur: 0.06, gain: 0.06, freq: 2400, q: 1.5 });
+          tone({ type: 'sine', freq: 587.3, slide: 880, dur: 0.08, gain: 0.042 });
+          tone({ type: 'triangle', freq: 1174.7, dur: 0.11, gain: 0.036, delay: 0.05 });
+          break;
+        case 'impact':
+          /* 포탑 도트탄 착탄 */
+          noise({ dur: 0.12, gain: 0.09, freq: 1850, q: 1.2 });
+          tone({ type: 'triangle', freq: 880, slide: 520, dur: 0.14, gain: 0.048 });
+          break;
         case 'wrong':
           tone({ type: 'sawtooth', freq: 300, slide: 140, dur: 0.20, gain: 0.05 });
           tone({ type: 'sine', freq: 140, slide: 80, dur: 0.30, gain: 0.07, delay: 0.03 });

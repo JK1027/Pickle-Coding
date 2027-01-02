@@ -422,7 +422,7 @@
     ctx.fillStyle = 'rgba(255,255,255,.96)';
     rr(ctx, x, y, w, h, Math.min(16, h * 0.3)); ctx.fill();
     noShadow(ctx);
-    ctx.strokeStyle = state === 2 ? '#ffd0d9' : (state === 1 ? '#bfe9cf' : '#dfe8f2');
+    ctx.strokeStyle = state === 1 ? '#b8dcff' : '#dfe8f2';
     ctx.lineWidth = 1.6; ctx.stroke();
     ctx.restore();
   }
@@ -430,7 +430,8 @@
     opts = opts || {};
     var x = rect.x, y = rect.y, w = rect.w, h = rect.h;
     var fs = Math.max(10, Math.min(15, w * 0.045));
-    var state = !info ? 0 : (info.extra && info.extra.length ? 2 : 1);
+    /* 스캔은 정답색(초록/빨강)을 노출하지 않고 중립 파랑 톤으로 소인수만 보여 준다 */
+    var state = info ? 1 : 0;
     if (opts.alpha === undefined) {
       var dpr = dprOf(ctx);
       var pad = 24;
@@ -458,19 +459,19 @@
       return;
     }
     ctx.save();
-    /* 분해 결과 */
+    /* 분해 결과 (중립 표시 — 유한/순환 판단은 학생이 직접 한다) */
     var label = info.reduced
-      ? info.rn + '/' + info.rd + '  (' + info.factors.join(' · ') + ')'
-      : info.rd + ' = ' + (info.factors.join(' · ') || '1');
-    mtx(ctx, info.reduced ? '약분' : '분모', x + w * 0.055, y + h * 0.34, fs * 0.78, '#9aabc0', 800);
-    mtx(ctx, label, x + w * 0.055, y + h * 0.68, fs * 0.98, info.finite ? '#1f8f78' : '#c23a55', 900);
-    /* 램프 */
+      ? info.rn + '/' + info.rd + '  (분모 ' + (info.factors.join('·') || '1') + ')'
+      : '분모 ' + info.rd + ' = ' + (info.factors.join('·') || '1');
+    mtx(ctx, info.reduced ? '약분' : '소인수', x + w * 0.055, y + h * 0.34, fs * 0.78, '#7d98b5', 800);
+    mtx(ctx, label, x + w * 0.055, y + h * 0.68, fitSize(ctx, label, w * 0.74, fs * 0.96, 900, 9), '#1e4e79', 900);
+    /* 중립 스캔 완료 램프 */
     var lx = x + w - h * 0.36, ly = y + h * 0.5;
     ctx.beginPath();
-    ctx.fillStyle = info.finite ? 'rgba(78,203,113,.18)' : 'rgba(226,87,111,.14)';
+    ctx.fillStyle = 'rgba(77,171,247,.16)';
     ctx.arc(lx, ly, h * 0.3, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath();
-    ctx.fillStyle = info.finite ? '#4ecb71' : '#ff8fa3';
+    ctx.fillStyle = '#4dabf7';
     ctx.arc(lx, ly, h * 0.16, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
@@ -531,6 +532,115 @@
     ctx.restore();
   }
 
+  /* ------------------------------------------------------ 공약수 봉인 배지 */
+  function drawSealBadge(ctx, cardRect, gcdVal, t) {
+    var w = cardRect.w, h = cardRect.h, x = cardRect.x, y = cardRect.y;
+    ctx.save();
+    /* 카드 모서리 금색 봉인 띠 */
+    rr(ctx, x, y, w, h, Math.min(16, w * 0.14));
+    ctx.clip();
+    ctx.fillStyle = 'rgba(255,197,61,.26)';
+    ctx.translate(x + w * 0.85, y + h * 0.15);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillRect(-w * 0.7, -5, w * 1.4, 10);
+    ctx.restore();
+
+    /* 탭 가능한 ÷g 약분 알약 */
+    var bw = Math.max(54, w * 0.88);
+    var bh = Math.max(22, Math.min(30, h * 0.28));
+    var bx = x + (w - bw) / 2;
+    var by = y + h - bh * 0.52;
+    var pulse = 0.5 + 0.5 * Math.sin((t || 0) * 5.2);
+    ctx.save();
+    shadow(ctx, 'rgba(224,163,0,.35)', 10 + pulse * 4, 4);
+    var g = ctx.createLinearGradient(0, by, 0, by + bh);
+    g.addColorStop(0, '#ffe88a');
+    g.addColorStop(1, '#ffc133');
+    ctx.fillStyle = g;
+    rr(ctx, bx, by, bw, bh, bh / 2);
+    ctx.fill();
+    noShadow(ctx);
+    ctx.strokeStyle = '#c48d00';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    var fs = fitSize(ctx, '÷' + gcdVal + ' 약분', bw - 10, Math.min(12.5, bh * 0.52), 900, 8.5);
+    txt(ctx, '÷' + gcdVal + ' 약분', bx + bw / 2, by + bh / 2 + 0.5, fs, '#3a2500', 900, 'center', 'middle');
+    ctx.restore();
+    return { id: 'seal', x: bx - 4, y: by - 4, w: bw + 8, h: bh + 8 };
+  }
+
+  /* --------------------------------------------------------- 예고 카드 큐 */
+  function drawPreviewCard(ctx, L, nextTask, t) {
+    if (!nextTask || nextTask.kind !== 'classify') return;
+    if (!L || !L.inner || L.inner.h < 240 || L.inner.w < 300) return;
+    var ps = clamp(L.cardS * 0.62, 34, 62);
+    var rightLimit = L.belt.x + L.belt.w - 4;
+    var px = Math.min(L.entryX + L.cardS * 0.68, rightLimit - ps);
+    var py = L.belt.y - ps + L.belt.h * 0.16;
+    if (px < L.entryX + L.cardS * 0.22) return;
+    ctx.save();
+    ctx.globalAlpha = 0.72;
+    drawCard(ctx, { x: px, y: py + Math.sin((t || 0) * 2.2) * 1.5, w: ps, h: ps }, nextTask.n, nextTask.d, { state: 'run' });
+    ctx.globalAlpha = 0.85;
+    mtx(ctx, 'NEXT', px + ps / 2, py - 5, Math.max(7, Math.min(9.5, ps * 0.19)), '#7d98b5', 800, 'center', 'bottom');
+    ctx.restore();
+  }
+
+  /* --------------------------------------------------------- 스파크 파티클 */
+  function drawSparks(ctx, sparks) {
+    if (!sparks || !sparks.length) return;
+    ctx.save();
+    for (var i = 0; i < sparks.length; i++) {
+      var s = sparks[i];
+      var k = clamp(1 - s.t / s.dur, 0, 1);
+      ctx.globalAlpha = k;
+      ctx.fillStyle = s.color || '#ffc53d';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, Math.max(1.2, s.r * k), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------------- 포탑 도트탄 발사 */
+  function drawShots(ctx, shots) {
+    if (!shots || !shots.length) return;
+    ctx.save();
+    for (var i = 0; i < shots.length; i++) {
+      var sh = shots[i];
+      var k = clamp(sh.t / sh.dur, 0, 1);
+      var e = 1 - Math.pow(1 - k, 2);
+      var cx = lerp(sh.sx, sh.tx, e);
+      var cy = lerp(sh.sy, sh.ty, e);
+      var tk = Math.max(0, e - 0.24);
+      var px = lerp(sh.sx, sh.tx, tk);
+      var py = lerp(sh.sy, sh.ty, tk);
+      /* 빔 꼬리 */
+      ctx.strokeStyle = 'rgba(226,87,111,' + (0.35 + 0.5 * (1 - k)).toFixed(3) + ')';
+      ctx.lineWidth = Math.max(3, 7 * (1 - k * 0.4));
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(cx, cy);
+      ctx.stroke();
+      /* 탄두 */
+      ctx.fillStyle = '#fff5f7';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = ROSE;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      /* 조준 링 */
+      ctx.strokeStyle = 'rgba(226,87,111,' + (0.28 + 0.45 * k).toFixed(3) + ')';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(sh.tx, sh.ty, 14 - k * 8, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   /* --------------------------------------------------------------- bins */
   function drawBins(ctx, rects, counts, opts) {
     opts = opts || {};
@@ -540,8 +650,11 @@
     var colsD = [MINT_D, '#c07a10'];
     var icons = ['✓', '∞'];
     for (var i = 0; i < 2; i++) {
-      var r = rects[i];
-      var active = opts.hl === i;
+      var br = rects[i];
+      var bnc = (opts.bounce && opts.bounce[i]) ? opts.bounce[i] : 0;
+      var dy = bnc > 0 ? -Math.sin(bnc * Math.PI) * 7 : 0;
+      var r = dy ? { x: br.x, y: br.y + dy, w: br.w, h: br.h } : br;
+      var active = opts.hl === i || bnc > 0.15;
       var bad = opts.bad === i;
       var brad = Math.min(20, r.w * 0.1);
       plateShadow(ctx, r.x, r.y, r.w, r.h, brad, active ? 8 : 6, bad ? 'rgba(226,87,111,.20)' : 'rgba(31,71,110,.11)');
@@ -558,7 +671,8 @@
 
       /* 입구 슬롯 */
       var mw = r.w * 0.62, mh = Math.max(7, r.h * 0.10);
-      ctx.fillStyle = bad ? 'rgba(226,87,111,.16)' : (i === 0 ? 'rgba(47,191,160,.16)' : 'rgba(240,168,58,.18)');
+      var slotAlpha = active ? 0.34 : 0.16;
+      ctx.fillStyle = bad ? 'rgba(226,87,111,.16)' : (i === 0 ? 'rgba(47,191,160,' + slotAlpha + ')' : 'rgba(240,168,58,' + (slotAlpha + 0.02) + ')');
       rr(ctx, r.x + (r.w - mw) / 2, r.y + r.h * 0.10, mw, mh, mh / 2);
       ctx.fill();
       ctx.strokeStyle = i === 0 ? 'rgba(47,191,160,.45)' : 'rgba(224,163,0,.45)';
@@ -700,9 +814,11 @@
 
     mtx(ctx, '0.', startX, cy, size, INK, 900, 'left', 'middle');
     var px = startX + leadW;
+    var digitPts = [];
     for (var i = 0; i < totalDigits; i++) {
       var marked = !!state.dots[i];
       var r = { x: px, y: top, w: plateW, h: plateH };
+      digitPts.push({ x: r.x + r.w / 2, y: r.y - plateW * 0.14 });
       /* 순환점은 판 위(-plateW*0.14)에 찍힌다 — 점 자체를 탭해도 그 자리가 눌리게
          터치 영역을 위로 plateW*0.28 만큼 넓힌다(예전에는 점을 탭하면 반응이 없었다) */
       hit.push({ id: 'digit', i: i, x: r.x, y: r.y - plateW * 0.28, w: r.w, h: r.h + plateW * 0.28 });
@@ -747,7 +863,7 @@
     var btn = { x: tray.x + (tray.w - btnW) / 2, y: tray.y + tray.h + Math.max(16, tray.h * 0.09), w: btnW, h: btnH };
     hit.push({ id: 'confirm', x: btn.x, y: btn.y, w: btn.w, h: btn.h });
     drawBtn(ctx, btn, '확인', 'check', state.nudge ? 1 : 0);
-    return { hit: hit, confirm: btn };
+    return { hit: hit, confirm: btn, digitPts: digitPts };
   }
 
   function drawBtnBg(ctx, r, label) {
@@ -1010,6 +1126,26 @@
     hit.push({ id: 'submit', x: L.submit.x, y: L.submit.y, w: L.submit.w, h: L.submit.h });
     drawBtn(ctx, L.submit, '조립 · 확인', 'check', state.nudge ? 1 : 0);
 
+    /* 혼합순환소수 빼기 가이드 (정답 숫자는 숨기고 [전체] − [안 되풀이] 구조만 시각화) */
+    var hasNonRepeat = !task.terms && task.dots && task.dots.length > 0 && task.dots[0] > 0;
+    if (hasNonRepeat && inner.h >= 240) {
+      var allStr = (task.digits || []).join('');
+      var nonStr = (task.digits || []).slice(0, task.dots[0]).join('');
+      var gText = '분자: [전체 ' + allStr + '] − [안 되풀이 ' + nonStr + '] = ?';
+      var gW = Math.min(L.wide ? inner.w * 0.44 : inner.w * 0.9, 320);
+      var gH = 26;
+      var gx = L.wide ? inner.x + inner.w * 0.04 : inner.x + (inner.w - gW) / 2;
+      var gy = L.wide ? Math.min(L.den.y + L.den.h + 26, inner.y + inner.h - gH - 42) : (p.y + p.h + 4);
+      if (!L.wide || gy > L.den.y + L.den.h + 18) {
+        ctx.save();
+        ctx.fillStyle = '#eef7ff';
+        rr(ctx, gx, gy, gW, gH, gH / 2); ctx.fill();
+        ctx.strokeStyle = '#b8dcff'; ctx.lineWidth = 1.4; ctx.stroke();
+        mtx(ctx, gText, gx + gW / 2, gy + gH / 2 + 1, fitSize(ctx, gText, gW - 14, 11, 800, 8.5), '#1e4e79', 800, 'center', 'middle');
+        ctx.restore();
+      }
+    }
+
     /* 개념 힌트 */
     var hintLines = ['순환마디 1자리 → 9 · 2자리 → 99', '되풀이 안 하는 자리가 앞에 있으면 → 90'];
     var hy = L.hintY || (inner.y + inner.h * 0.9);
@@ -1258,7 +1394,7 @@
     ctx.strokeStyle = '#d8cfff'; ctx.lineWidth = 1.8; ctx.stroke();
     ctx.restore();
   }
-  function drawBossStrip(ctx, rect, boss, t) {
+  function drawBossStrip(ctx, rect, boss, t, phaseLabel) {
     var dpr = dprOf(ctx);
     var pad = 26;
     var rx = Math.floor(rect.x - pad), ry = Math.floor(rect.y - pad);
@@ -1271,6 +1407,20 @@
     var fs = Math.max(10, Math.min(14, h * 0.3));
     var padX = Math.max(10, w * 0.03);
     txt(ctx, '순환마디 포탑', rect.x + padX, rect.y + h * 0.38, fs, '#6b4fc4', 900);
+    if (phaseLabel && w > 310) {
+      var titleW = measure(ctx, '순환마디 포탑', fs, 900);
+      var px0 = rect.x + padX + titleW + 8;
+      var pfs = Math.max(8.5, Math.min(10.5, fs * 0.8));
+      var pw = measure(ctx, phaseLabel, pfs, 800) + 12;
+      if (px0 + pw < rect.x + w * 0.60) {
+        ctx.save();
+        ctx.fillStyle = '#efeaff';
+        rr(ctx, px0, rect.y + h * 0.16, pw, Math.max(16, h * 0.28), 8); ctx.fill();
+        ctx.strokeStyle = '#d3c6fb'; ctx.lineWidth = 1; ctx.stroke();
+        txt(ctx, phaseLabel, px0 + pw / 2, rect.y + h * 0.30 + 0.5, pfs, '#5b3fc0', 800, 'center', 'middle');
+        ctx.restore();
+      }
+    }
 
     /* 실드 — 1단계(쉬움)는 2겹, 2단계(도전)는 3겹 */
     var pipN = Math.max(1, boss.max || 3);
@@ -1314,7 +1464,8 @@
     drawMarked: drawMarked, drawBackdrop: drawBackdrop, drawBoard: drawBoard, deckHeader: deckHeader,
     drawFraction: drawFraction, drawDecimal: drawDecimal, decWidth: decWidth,
     drawBelt: drawBelt, drawScanner: drawScanner, drawBoss: drawBoss, drawTurret: drawTurret,
-    drawScanPanel: drawScanPanel, drawCard: drawCard, drawBins: drawBins, classifyLayout: classifyLayout,
+    drawScanPanel: drawScanPanel, drawCard: drawCard, drawSealBadge: drawSealBadge, drawPreviewCard: drawPreviewCard,
+    drawSparks: drawSparks, drawShots: drawShots, drawBins: drawBins, classifyLayout: classifyLayout,
     decimalLayout: decimalLayout, drawDecimalTray: drawDecimalTray,
     fracLayout: fracLayout, drawFracBench: drawFracBench,
     choiceLayout: choiceLayout, drawChoiceQuestion: drawChoiceQuestion, drawChoices: drawChoices,

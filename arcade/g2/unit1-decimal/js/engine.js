@@ -16,6 +16,7 @@
      첫 문제를 읽는 동안 1초 이상을 그냥 잃는다. 형제 단원과 같은 1.55초,
      모션 줄이기 설정이면 0.95초. 유예 동안에는 60초로 보이고 시계는 멈춰 있다. */
   var TA_GRACE = (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 0.95 : 1.55;
+  var REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   function $(id) { return document.getElementById(id); }
   var el = {};
@@ -469,8 +470,10 @@
       sub: { phase: 'run', wrongs: 0, doneT: 0 },
       stageStats: { attempts: 0, correct: 0, firstTry: 0, total: 0, misses: {} },
       timeLeft: 0, clock: 0, limitT: mode === 'timeattack' ? -TA_GRACE : 0, _qTick: -1, _taTick: -1, _qTickOff: false,
-      hit: [], flies: [], texts: [], stampT: 0,
+      hit: [], flies: [], texts: [], sparks: [], binBounce: [0, 0], shots: [], stampT: 0,
       card: null, bins: [0, 0], scan: null, hl: -1, drag: null,
+      waveQueue: [], genSeq: 0, nextPreview: null,
+      digitPts: [], turretOrigin: null,
       dots: {}, pop: {}, nudge: 0,
       num: '', den: 0, hint: '',
       sel: -1, ok: -1, bad: -1,
@@ -561,10 +564,11 @@
   }
 
   function startRound(i) {
+    var prevKind = (S && S.task) ? S.task.kind : '';
     S.roundIdx = i;
     S.roundT = 0;
     S.sub = { phase: 'run', wrongs: 0, doneT: 0 };
-    S.flies = []; S.texts = []; S.stampT = 0;
+    S.flies = []; S.texts = []; S.sparks = []; S.shots = []; S.stampT = 0;
     S.hl = -1; S.drag = null; S.scan = null; S.nudge = 0;
     S.dots = {}; S.pop = {}; S.num = ''; S.den = 0; S.hint = ''; S.sel = -1; S.ok = -1; S.bad = -1;
     clearFeed();
@@ -576,11 +580,20 @@
     }
     S.task = task;
     task.plain = stripTags(task.prompt);
+    /* 예고 카드 계산 — 다음 라운드가 classify 일 때만 표시 */
+    var nextT = null;
+    if (mode === 'campaign') nextT = S.rounds[i + 1] || null;
+    else nextT = (S.waveQueue && S.waveQueue[0]) || null;
+    S.nextPreview = (nextT && nextT.kind === 'classify') ? nextT : null;
     /* 1단계(쉬움)는 제한 시간을 넉넉하게(판정 ×1.5, 표기·분수·보기 ×1.4). 2단계는 기존 그대로. */
     var tierMult = level === 1 ? 1.4 : 1;
     if (task.kind === 'classify') {
       S.clock = classifyClock(task);
-      S.card = { p: 0, scan: 0, scanned: false, state: 'run', auto: false, hold: false, tx: 0, ty: 0 };
+      var g = D.util.gcd(task.n, task.d);
+      S.card = {
+        p: 0, scan: 0, scanned: false, state: 'run', auto: false, hold: false, tx: 0, ty: 0,
+        sealed: !!(task.seal && g > 1), gcd: g, shownN: task.n, shownD: task.d, unsealed: false
+      };
       S.cardRect = null;
     } else if (task.kind === 'cycle') {
       S.clock = (mode === 'timeattack' ? 16 : (mode === 'challenge' ? 18 : 24)) * tierMult;
@@ -591,7 +604,7 @@
     }
     S.timeLeft = S.clock;
     S._qTick = -1; S._qTickOff = false;
-    S.readyT = task.kind === 'classify' ? 0.9 : 0.5;
+    S.readyT = task.kind === 'classify' ? (prevKind === 'classify' ? 0.25 : 0.75) : 0.45;
     setPrompt(task.prompt);
     syncHud(); syncSide(); syncChips();
     if (task.kind === 'cycle' || task.kind === 'frac') SFX.play('paper');
@@ -607,10 +620,20 @@
     return base;
   }
 
-  function nextGenerated() {
+  function pullWaveTask() {
     var prog = Math.min(2, Math.floor(S.solved / 4));
-    var stageForGen = mode === 'campaign' ? S.stageIdx : Math.min(4, Math.floor(S.solved / 3));
-    var task = D.gen.forStage(stageForGen, prog, level === 1);
+    S.waveQueue = S.waveQueue || [];
+    while (S.waveQueue.length < 2) {
+      var seq = S.genSeq || 0;
+      S.genSeq = seq + 1;
+      var gen = D.gen.forMode ? D.gen.forMode(mode, seq, prog, level === 1) : D.gen.forStage(Math.min(4, Math.floor(S.solved / 3)), prog, level === 1);
+      S.waveQueue.push(gen);
+    }
+    return S.waveQueue.shift();
+  }
+
+  function nextGenerated() {
+    var task = pullWaveTask();
     S.rounds.push(task);
     startRound(S.rounds.length - 1);
   }
@@ -631,10 +654,48 @@
   }
 
   /* ------------------------------------------------------------------ 판정 */
-  function roundSolved() {
+  function spawnText(x, y, s, color, size) {
+    if (!S) return;
+    S.texts.push({ x: x, y: y, s: s, color: color || '#1f8f78', size: size || 15, t: 0 });
+  }
+  function spawnSparks(x, y, color, count) {
+    if (!S || REDUCED_MOTION) return;
+    var n = count || 12;
+    for (var i = 0; i < n; i++) {
+      var a = (Math.PI * 2 * i) / n + (Math.random() - 0.5) * 0.45;
+      var sp = 55 + Math.random() * 110;
+      S.sparks.push({
+        x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20,
+        r: 2.5 + Math.random() * 2.5, color: color || '#ffc53d', t: 0, dur: 0.36 + Math.random() * 0.22
+      });
+    }
+  }
+  function unsealCard(fromScan) {
+    if (!S || !S.task || S.task.kind !== 'classify' || !S.card || !S.card.sealed) return false;
+    var info = D.util.scanInfo(S.task.n, S.task.d);
+    if (!info.reduced) return false;
+    var g = S.card.gcd || D.util.gcd(S.task.n, S.task.d);
+    S.card.sealed = false;
+    S.card.unsealed = true;
+    S.card.shownN = info.rn;
+    S.card.shownD = info.rd;
+    var cx = S.cardRect ? S.cardRect.x + S.cardRect.w / 2 : view.w * 0.5;
+    var cy = S.cardRect ? S.cardRect.y + S.cardRect.h / 2 : view.h * 0.45;
+    spawnSparks(cx, cy, '#ffc53d', 12);
+    if (!fromScan) {
+      addScore(20);
+      var gained = S.feverT > 0 ? 40 : 20;
+      spawnText(cx, cy - 26, '약분 ÷' + g + ' (+' + gained + ')', '#c48d00', 15);
+      SFX.play('unseal');
+      syncHud(); syncSide(); syncChips();
+    }
+    return true;
+  }
+
+  function roundSolved(delay) {
     if (!S || S.sub.phase === 'done') return;
     S.sub.phase = 'done';
-    S.sub.doneT = 0.9;
+    S.sub.doneT = delay !== undefined ? delay : 0.72;
     S.solved++;
     var st = S.stageStats;
     st.total++;
@@ -650,6 +711,8 @@
       S.boss.hp = Math.max(0, S.boss.hp - 1);
       S.boss.hit = 0.35;
       SFX.play('bossHit');
+      spawnSparks(view.w * 0.5, B ? B.y + 34 : 60, '#8b7cf0', 16);
+      spawnText(view.w * 0.5, B ? B.y + 54 : 80, S.boss.hp === 0 ? '보스 격파!' : '실드 파괴!', '#6b4fc4', 17);
       var sBoss = S;
       if (S.boss.hp === 0) setTimeout(function () { if (S === sBoss && S.boss) SFX.play('bossDown'); }, 220);
     }
@@ -673,7 +736,9 @@
 
   function addScore(base) {
     var mult = S.feverT > 0 ? 2 : 1;
-    S.score += Math.round(base * mult);
+    var pts = Math.round(base * mult);
+    S.score += pts;
+    return pts;
   }
   function comboBonus(per) { return Math.min(S.combo, 12) * per; }
   function triggerFever() {
@@ -734,21 +799,26 @@
     var info = D.util.scanInfo(t.n, t.d);
     var ok = (side === 0) === (t.answer === 'finite');
     if (ok) {
+      var noScan = !S.card.scanned;
       S.card.state = 'ok';
       var binRects = classifyHitBins();
       var br = binRects[side] || { x: view.w * 0.3, y: view.h * 0.7, w: 10, h: 10 };
       var from = S.cardRect ? { x: S.cardRect.x + S.cardRect.w / 2, y: S.cardRect.y + S.cardRect.h / 2 }
         : { x: view.w * 0.6, y: view.h * 0.5 };
-      S.flies.push({ x: from.x, y: from.y, t: 0, dur: 0.36, side: side, tx: br.x + br.w / 2, ty: br.y + br.h * 0.4, n: t.n, d: t.d });
+      S.flies.push({ x: from.x, y: from.y, t: 0, dur: 0.30, side: side, tx: br.x + br.w / 2, ty: br.y + br.h * 0.4, n: S.card.shownN, d: S.card.shownD });
       S.bins[side]++;
-      addScore(95 + comboBonus(9));
+      S.binBounce[side] = 1.0;
+      var earned = addScore(95 + comboBonus(9) + (noScan ? 45 : 0));
       S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
       if (run) run.maxCombo = Math.max(run.maxCombo || 0, S.maxCombo);
       if (S.combo >= 3 && S.feverT <= 0) triggerFever();
-      SFX.play(side === 0 ? 'good' : 'cycle');
+      spawnText(from.x, from.y - 18, '+' + earned + (noScan ? ' 직관!' : ''), noScan ? '#1f8f78' : '#2f7fb8', noScan ? 16 : 14);
+      spawnSparks(br.x + br.w / 2, br.y + br.h * 0.22, side === 0 ? '#2fbfa0' : '#f0a83a', 14);
+      SFX.play(noScan ? 'quick' : (side === 0 ? 'good' : 'cycle'));
       bumpPill();
+      var nextIsClassify = !!(S.nextPreview && S.nextPreview.kind === 'classify');
       S.card = null;
-      roundSolved();
+      roundSolved(nextIsClassify ? 0.42 : 0.70);
     } else {
       var code = t.code || (t.answer === 'finite' ? 'denom-2-5-miss' : 'denom-extra-prime');
       var title = side === 0 ? '유한 칸에 넣었지만 — 아니에요' : '순환 칸에 넣었지만 — 아니에요';
@@ -791,24 +861,40 @@
     syncChips();
   }
 
-  function submitCycle() {
+  function finishCycleSolved() {
+    if (!S || !S.task || S.task.kind !== 'cycle' || S.sub.phase === 'done') return;
+    S.ok = 1;
+    var earned = addScore(120 + comboBonus(10));
+    S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
+    if (run) run.maxCombo = Math.max(run.maxCombo || 0, S.maxCombo);
+    if (S.combo >= 3 && S.feverT <= 0) triggerFever();
+    S.flash = 0.36; S.flashColor = '#ffe9a8';
+    S.stampT = 0.85;
+    spawnText(view.w / 2, view.h * 0.30, '+' + earned + ' 명중!', '#c23a55', 16);
+    SFX.play('impact');
+    bumpPill();
+    renderFeed('good', '순환마디 완성 — ' + S.task.notation, '되풀이되는 자리에만 점을 찍었어요.', '');
+    roundSolved(0.76);
+  }
+
+  function submitCycle(instant) {
     if (!S || S.task.kind !== 'cycle' || S.sub.phase !== 'run') return;
     var pick = Object.keys(S.dots).map(Number).sort(function (a, b) { return a - b; });
     if (!pick.length) { S.nudge = 0.5; toast('점을 찍을 자리를 먼저 탭하세요'); return; }
     var want = S.task.dots.slice().sort(function (a, b) { return a - b; });
     var same = pick.length === want.length && pick.every(function (v, i) { return v === want[i]; });
     if (same) {
-      S.ok = 1;
-      addScore(120 + comboBonus(10));
-      S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
-      if (run) run.maxCombo = Math.max(run.maxCombo || 0, S.maxCombo);
-      if (S.combo >= 3 && S.feverT <= 0) triggerFever();
-      S.flash = 0.36; S.flashColor = '#ffe9a8';
-      S.stampT = 0.9;
-      SFX.play('fire');
-      bumpPill();
-      renderFeed('good', '순환마디 완성 — ' + S.task.notation, '되풀이되는 자리에만 점을 찍었어요.', '');
-      roundSolved();
+      if (REDUCED_MOTION || instant || !S.digitPts || !S.digitPts.length) {
+        finishCycleSolved();
+      } else {
+        var orig = S.turretOrigin || { x: view.w / 2, y: view.h * 0.72 };
+        S.shots = pick.map(function (idx) {
+          var tp = S.digitPts[idx] || { x: view.w / 2, y: view.h * 0.36 };
+          return { sx: orig.x, sy: orig.y, tx: tp.x, ty: tp.y, t: 0, dur: 0.26 };
+        });
+        S.sub.phase = 'firing';
+        SFX.play('fire');
+      }
     } else {
       var code = 'cycle-digit';
       var nn = pick.length, ww = want.length;
@@ -855,12 +941,14 @@
     if (n * tv[1] === tv[0] * S.den) {
       var rr = D.util.reduce(n, S.den);
       S.ok = 1;
-      addScore(145 + comboBonus(11));
+      var earned = addScore(145 + comboBonus(11));
       S.combo++; S.maxCombo = Math.max(S.maxCombo, S.combo);
       if (run) run.maxCombo = Math.max(run.maxCombo || 0, S.maxCombo);
       if (S.combo >= 3 && S.feverT <= 0) triggerFever();
       S.flash = 0.36; S.flashColor = '#c9ffe9';
       S.stampT = 0.9;
+      spawnText(view.w / 2, view.h * 0.34, '+' + earned + ' 조립!', '#1f8f78', 16);
+      spawnSparks(view.w / 2, view.h * 0.40, '#2fbfa0', 14);
       SFX.play('assemble');
       bumpPill();
       renderFeed('good', '분수 완성 — ' + rr[0] + '/' + rr[1],
@@ -956,8 +1044,12 @@
     if (S.boss && S.boss.hit > 0) S.boss.hit = Math.max(0, S.boss.hit - dt * 2);
     if (S.nudge > 0) S.nudge = Math.max(0, S.nudge - dt);
 
-    S.texts.forEach(function (x) { x.t += dt; x.y -= dt * 26; });
-    S.texts = S.texts.filter(function (x) { return x.t < 1.0; });
+    S.texts.forEach(function (x) { x.t += dt; x.y -= dt * 34; });
+    S.texts = S.texts.filter(function (x) { return x.t < 1.05; });
+    S.sparks.forEach(function (s) { s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 180 * dt; });
+    S.sparks = S.sparks.filter(function (s) { return s.t < s.dur; });
+    S.binBounce[0] = Math.max(0, S.binBounce[0] - dt * 3.4);
+    S.binBounce[1] = Math.max(0, S.binBounce[1] - dt * 3.4);
     S.flies.forEach(function (f) { f.t += dt; });
     S.flies = S.flies.filter(function (f) { return f.t < f.dur; });
     Object.keys(S.pop).forEach(function (k) { S.pop[k] = Math.max(0, S.pop[k] - dt); });
@@ -972,6 +1064,19 @@
     /* [R9] 실제 플레이 시간 누적 — 타임어택 시작 유예(1.55초)는 제외해 리포트 '걸린 시간'이
        60초 안팎으로 남는다(예전에는 startAt을 유예만큼 미뤄 같은 효과) */
     if (run) run.activeMs = (run.activeMs || 0) + dt;
+    if (S.sub.phase === 'firing') {
+      var allHit = true;
+      S.shots.forEach(function (sh) {
+        sh.t += dt;
+        if (sh.t < sh.dur) allHit = false;
+      });
+      if (allHit) {
+        S.shots.forEach(function (sh) { spawnSparks(sh.tx, sh.ty, '#e2576f', 12); });
+        S.shots = [];
+        finishCycleSolved();
+      }
+      return;
+    }
     if (S.sub.phase === 'done') {
       S.sub.doneT -= dt;
       if (S.sub.doneT <= 0) nextRound();
@@ -986,10 +1091,12 @@
       if (!S.card) return;
       var scanning = S.card.hold || S.card.auto;
       if (S.card.scan < 1 && scanning) {
-        S.card.scan = Math.min(1, S.card.scan + dt / 1.25);
+        var scanDur = S.feverT > 0 ? 0.62 : 1.25;
+        S.card.scan = Math.min(1, S.card.scan + dt / scanDur);
         if (S.card.scan >= 1) {
           S.card.scanned = true;
           S.card.hold = false; S.card.auto = false;
+          if (S.card.sealed) unsealCard(true);
           SFX.play('scanDone');
           syncHud(); syncChips();
         }
@@ -997,7 +1104,8 @@
         /* 살짝만 남긴다 — 손을 떼도 진행은 유지 */
         S.card.scan = Math.max(0, S.card.scan - dt * 0.02);
       }
-      var speed = scanning ? 0.22 : (S.feverT > 0 ? 1.25 : 1);
+      /* 피버 중에는 벨트를 가속하지 않고 오히려 약간 여유롭게(0.92배) 유지 */
+      var speed = scanning ? 0.22 : (S.feverT > 0 ? 0.92 : 1);
       S.card.p += (dt / S.clock) * speed;
       S.timeLeft = Math.max(0, (1 - S.card.p) * S.clock);
       if (S.card.p >= 1) {
@@ -1098,7 +1206,7 @@
 
     if (S.boss) {
       var strip = { x: B.x + B.w * 0.015, y: B.y + B.h * 0.012, w: B.w * 0.97, h: (S._stripH || 60) - 6 };
-      A.drawBossStrip(ctx, strip, S.boss, S.t);
+      A.drawBossStrip(ctx, strip, S.boss, S.t, S.task && S.task.bossPhase);
     }
 
     if (S.task) {
@@ -1171,7 +1279,7 @@
     ctx.lineWidth = 2; ctx.stroke();
     /* 램프 */
     if (gateRoom && !(S.card && S.card.scanned)) A.mtx(ctx, 'SCAN GATE', archX, hy - cs * 0.24, Math.max(7, cs * 0.13), '#9fb6cd', 800, 'center', 'bottom');
-    var lampCol = info ? (info.finite ? '#4ecb71' : '#ff8fa3') : (scanning ? '#ffc53d' : '#cbd9e8');
+    var lampCol = info ? '#4dabf7' : (scanning ? '#ffc53d' : '#cbd9e8');
     ctx.beginPath();
     ctx.fillStyle = lampCol;
     ctx.arc(archX + archW * 0.72, hy - cs * 0.05, Math.max(2.6, cs * 0.045), 0, Math.PI * 2);
@@ -1200,7 +1308,12 @@
 
 
     /* 벨트 */
-    A.drawBelt(ctx, L.belt, S.t, { speed: S.card && (S.card.hold || S.card.auto) ? 12 : (S.feverT > 0 ? 78 : 48) });
+    A.drawBelt(ctx, L.belt, S.t, { speed: S.card && (S.card.hold || S.card.auto) ? 12 : (S.feverT > 0 ? 58 : 48) });
+
+    /* 다음 카드 예고 대기열 */
+    if (S.nextPreview && S.nextPreview.kind === 'classify' && (!S.card || S.card.p > 0.08)) {
+      A.drawPreviewCard(ctx, L, S.nextPreview, S.t);
+    }
 
     /* 카드 */
     if (S.card) {
@@ -1208,43 +1321,39 @@
       var rect = { x: cx - cs / 2, y: L.cardY, w: cs, h: cs };
       S.cardRect = rect;
       var sc = S.card.scan > 0 && S.card.scan < 1 ? 1 + Math.sin(S.t * 18) * 0.012 : 1;
-      A.drawCard(ctx, rect, t.n, t.d, { state: S.card.state, scale: sc });
+      A.drawCard(ctx, rect, S.card.shownN, S.card.shownD, { state: S.card.state, scale: sc });
       S.hit.push({ id: 'card', x: rect.x, y: rect.y, w: rect.w, h: rect.h });
-      /* 스캔 결과 — 카드 바로 위에 분해 칩 */
+      if (S.card.sealed && S.card.gcd > 1 && S.card.state === 'run') {
+        var sealHit = A.drawSealBadge(ctx, rect, S.card.gcd, S.t);
+        if (sealHit) S.hit.push(sealHit);
+      }
+      /* 스캔 결과 — 정답색(초록/빨강) 없이 중립 파랑 톤으로 분모 소인수만 표시 */
       if (S.card.scanned && info) {
         var txt1 = info.reduced
-          ? (t.n + '/' + t.d + ' = ' + info.rn + '/' + info.rd)
-          : ('분모 ' + info.rd + ' = ' + (info.factors.join(' · ') || '1'));
-        var fs2 = Math.max(10, Math.min(15, cs * 0.24));
-        /* 카드 위가 스캔 패널에 닿는 낮은 와이드 화면(1280×720 등)에서는 카드 아래 벨트 위에 붙이고,
-           '남은 소인수'는 벨트 밖으로 나가지 않게 같은 알약 안에 이어 쓴다 */
+          ? (t.n + '/' + t.d + ' = ' + info.rn + '/' + info.rd + ' (분모 ' + (info.factors.join('·') || '1') + ')')
+          : ('분모 ' + info.rd + ' = ' + (info.factors.join('·') || '1'));
+        var fs2 = Math.max(10, Math.min(14, cs * 0.22));
         var chipAbove = rect.y - fs2 * 2.6;
         var chipBelow = chipAbove < panel.y + panel.h + 8;
-        var extraTag = info.extra.length ? ('남은 소인수 ' + info.extra.join(' · ')) : '';
-        if (chipBelow && extraTag) { txt1 += ' · ' + extraTag; extraTag = ''; }
         var tw = A.measure(ctx, txt1, fs2, 900) + fs2 * 1.8;
-        var bx2 = cx - tw / 2, by2 = chipBelow ? (rect.y + rect.h + 6) : chipAbove;
+        var bx2 = clamp(cx - tw / 2, L.inner.x + 2, L.inner.x + L.inner.w - tw - 2);
+        var by2 = chipBelow ? (rect.y + rect.h + 6) : chipAbove;
         ctx.save();
-        A.shadow(ctx, 'rgba(31,71,110,.16)', 12, 4);
-        ctx.fillStyle = info.finite ? '#f2fff9' : '#fff6f8';
+        A.shadow(ctx, 'rgba(31,71,110,.14)', 10, 4);
+        ctx.fillStyle = '#eef7ff';
         A.rr(ctx, bx2, by2, tw, fs2 * 1.9, fs2 * 0.95); ctx.fill();
         A.noShadow(ctx);
-        ctx.strokeStyle = info.finite ? '#8fe0c8' : '#ffb3c1';
+        ctx.strokeStyle = '#9fd0f8';
         ctx.lineWidth = 1.6; ctx.stroke();
         ctx.restore();
-        A.txt(ctx, txt1, cx, by2 + fs2 * 1.32, fs2, info.finite ? '#1f8f78' : '#c23a55', 900, 'center');
-        if (extraTag) {
-          A.txt(ctx, extraTag, cx, by2 - fs2 * 0.5, Math.max(8, fs2 * 0.8), '#c23a55', 800, 'center');
-        }
+        A.txt(ctx, txt1, bx2 + tw / 2, by2 + fs2 * 1.32, fs2, '#1e4e79', 900, 'center');
       } else if ((S.roundT || 0) < 6.5 && S.card.state === 'run') {
-        /* 카드 위 안내 문장 — 낮은 가로 화면에서는 카드 윗변과 스캔 패널 사이가 10px 안팎이라
-           문장이 SCAN 바를 덮었다. 위에 그릴 자리가 있을 때만 띄운다(하단 칩에 스캔 버튼이 있다) */
         var hintY3 = rect.y - 12, hintFs = Math.max(9, cs * 0.18);
         if (hintY3 - hintFs > panel.y + panel.h + 1) {
           var pulse = 0.6 + 0.4 * Math.sin(S.t * 4);
           ctx.save();
           ctx.globalAlpha = pulse;
-          A.txt(ctx, '길게 눌러 스캔', cx, hintY3, hintFs, '#2f7fb8', 900, 'center');
+          A.txt(ctx, S.card.sealed ? '÷' + S.card.gcd + ' 약분 · 길게 스캔' : '길게 눌러 스캔', cx, hintY3, hintFs, '#2f7fb8', 900, 'center');
           ctx.restore();
         }
       }
@@ -1269,14 +1378,14 @@
     });
 
     /* 칸 */
-    A.drawBins(ctx, L.bins, S.bins, { hl: S.hl, bad: -1 });
+    A.drawBins(ctx, L.bins, S.bins, { hl: S.hl, bad: -1, bounce: S.binBounce });
     S.hit.push({ id: 'bin', i: 0, bin: 0, x: L.bins[0].x, y: L.bins[0].y, w: L.bins[0].w, h: L.bins[0].h });
     S.hit.push({ id: 'bin', i: 1, bin: 1, x: L.bins[1].x, y: L.bins[1].y, w: L.bins[1].w, h: L.bins[1].h });
 
     /* 끌어서 던지는 카드 */
-    if (S.drag && S.drag.active) {
+    if (S.drag && S.drag.active && S.card) {
       A.drawCard(ctx, { x: S.drag.x - cs * 0.45, y: S.drag.y - cs * 0.45, w: cs * 0.9, h: cs * 0.9 },
-        t.n, t.d, { rot: 0.06, alpha: 0.92 });
+        S.card.shownN, S.card.shownD, { rot: 0.06, alpha: 0.92 });
     }
   }
 
@@ -1286,6 +1395,8 @@
     var out = A.drawDecimalTray(ctx, L, S.task, {
       dots: S.dots, pop: S.pop, ok: S.ok, bad: S.bad, nudge: S.nudge
     }, S.t);
+    S.digitPts = out.digitPts || [];
+    S.turretOrigin = { x: L.tray.x + L.tray.w / 2, y: L.tray.y + L.tray.h + 18 };
     /* 포탑 조준선 */
     ctx.save();
     ctx.globalAlpha = 0.3;
@@ -1310,7 +1421,8 @@
       var cx0 = L.tray.x + L.tray.w / 2;
       var th = Math.min(room - 40, 170);
       var ty = innerBottom - th - 26;
-      A.drawTurret(ctx, cx0 - th * 0.34, ty, th, { t: S.t, bob: true });
+      var tb = A.drawTurret(ctx, cx0 - th * 0.34, ty, th, { t: S.t, bob: true });
+      if (tb) S.turretOrigin = { x: tb.x + tb.w / 2, y: tb.y + tb.h * 0.20 };
       A.mtx(ctx, 'CYCLE TURRET', cx0, innerBottom - 8, Math.max(8, Math.min(11, L.tray.w * 0.028)), '#9aabc0', 800, 'center');
     }
     S.hit = out.hit;
@@ -1342,10 +1454,18 @@
   }
 
   function drawFX() {
+    A.drawShots(ctx, S.shots);
+    A.drawSparks(ctx, S.sparks);
     S.texts.forEach(function (x) {
-      var a = 1 - clamp(x.t / 1.0, 0, 1);
+      var a = 1 - clamp(x.t / 1.05, 0, 1);
       ctx.save();
       ctx.globalAlpha = a;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255,255,255,.92)';
+      ctx.font = '900 ' + x.size + 'px "Pretendard","Noto Sans KR",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.strokeText(x.s, x.x, x.y);
       A.txt(ctx, x.s, x.x, x.y, x.size, x.color, 900, 'center');
       ctx.restore();
     });
@@ -1490,16 +1610,26 @@
   function syncChips() {
     if (!S || !el.chips) return;
     var kind = S.task ? S.task.kind : '';
-    var sig = kind + '|' + (S.card ? (S.card.scanned ? 1 : 0) : -1) + '|' + S.den + '|' + S.num + '|' + Object.keys(S.dots).length;
+    var sealed = !!(S.card && S.card.sealed);
+    var sig = kind + '|' + (S.card ? (S.card.scanned ? 1 : 0) : -1) + '|' + (sealed ? 1 : 0) + '|' + S.den + '|' + S.num + '|' + Object.keys(S.dots).length;
     if (sig === S.chipsSig) { updateChipStates(); return; }
     S.chipsSig = sig;
     var html = '';
     if (kind === 'classify') {
-      el.chips.className = 'chips on three';
-      html =
-        '<button class="chip scan" data-act="scan" type="button"><b>⌕</b><span>' + (S.card && S.card.scanned ? '스캔 완료' : '스캔 (S)') + '</span></button>' +
-        '<button class="chip" data-act="finite" type="button"><b>←</b><span>유한</span></button>' +
-        '<button class="chip" data-act="cycle" type="button"><b>→</b><span>순환</span></button>';
+      if (sealed) {
+        el.chips.className = 'chips on';
+        html =
+          '<button class="chip unseal" data-act="unseal" type="button"><b>÷' + S.card.gcd + '</b><span>약분 (R)</span></button>' +
+          '<button class="chip scan" data-act="scan" type="button"><b>⌕</b><span>' + (S.card && S.card.scanned ? '스캔 완료' : '스캔 (S)') + '</span></button>' +
+          '<button class="chip" data-act="finite" type="button"><b>←</b><span>유한</span></button>' +
+          '<button class="chip" data-act="cycle" type="button"><b>→</b><span>순환</span></button>';
+      } else {
+        el.chips.className = 'chips on three';
+        html =
+          '<button class="chip scan" data-act="scan" type="button"><b>⌕</b><span>' + (S.card && S.card.scanned ? '스캔 완료' : '스캔 (S)') + '</span></button>' +
+          '<button class="chip" data-act="finite" type="button"><b>←</b><span>유한</span></button>' +
+          '<button class="chip" data-act="cycle" type="button"><b>→</b><span>순환</span></button>';
+      }
     } else if (kind === 'cycle') {
       el.chips.className = 'chips on';
       html =
@@ -1551,6 +1681,7 @@
     if (!S || S.paused || S.phase !== 'run' || (S.readyT || 0) > 0) return;
     SFX.unlock();
     if (act === 'scan') return startScanAuto();
+    if (act === 'unseal') return unsealCard(false);
     if (act === 'finite') return answerClassify(0);
     if (act === 'cycle') return answerClassify(1);
     if (act === 'confirm') return submitCycle();
@@ -1922,7 +2053,7 @@
   /* 스테이지 막대의 분모 — 수업 모드 점수는 스테이지를 지날수록 쌓이므로(이월)
      스테이지마다 '그 스테이지까지의 최대 도달 점수'(완벽 플레이 기준)로 나눈다.
      5200 하나로 나누면 초반 스테이지 막대가 10% 안팎으로 납작했다. */
-  var STAGE_BAR_MAX = [620, 1710, 2980, 4550, 6410];
+  var STAGE_BAR_MAX = [1150, 2600, 3950, 5600, 6900];
   function stageBarMax(i) {
     return STAGE_BAR_MAX[Math.max(0, Math.min(STAGE_BAR_MAX.length - 1, i))];
   }
@@ -2168,6 +2299,7 @@
     if (S.readyT > 0) return;
 
     if (S.task.kind === 'classify') {
+      if (h && h.id === 'seal') { unsealCard(false); return; }
       if (h && h.id === 'bin') { answerClassify(h.bin); return; }
       /* 스캔이 끝난 카드도 눌러서 칸으로 끌어 던질 수 있다 — 예전에는 !scanned 일 때만
          press를 시작해 '스캔 → 카드를 칸으로 밀기'가 먹히지 않았다. */
@@ -2211,7 +2343,14 @@
         if (S.card) { S.card.hold = false; S.card.auto = false; }
         S.drag = { active: true, id: e.pointerId, x: p.x, y: p.y };
       }
-      if (S.drag && S.drag.active) { S.drag.x = p.x; S.drag.y = p.y; }
+      if (S.drag && S.drag.active) {
+        S.drag.x = p.x; S.drag.y = p.y;
+        var hb = hitAt(p.x, p.y);
+        if (hb && hb.id === 'bin') S.hl = hb.bin;
+        else if (dx <= -45) S.hl = 0;
+        else if (dx >= 45) S.hl = 1;
+        else S.hl = -1;
+      }
       return;
     }
     if (S.task && S.task.kind === 'classify') {
@@ -2235,8 +2374,11 @@
       if (S.drag && S.drag.active) {
         if (S.drag.id !== undefined && e.pointerId !== undefined && e.pointerId !== S.drag.id) return;
         var h = hitAt(p.x, p.y);
+        var fdx = p.x - S.press.x, fdy = p.y - S.press.y;
         S.drag = null;
+        S.hl = -1;
         if (h && h.id === 'bin') answerClassify(h.bin);
+        else if (Math.abs(fdx) >= 45 && Math.abs(fdx) >= Math.abs(fdy) * 0.7) answerClassify(fdx < 0 ? 0 : 1);
         S.press = null;
         return;
       }
@@ -2361,6 +2503,7 @@
         if (k === 'ArrowLeft' || k === 'Enter') { e.preventDefault(); answerClassify(0); return; }
         if (k === 'ArrowRight' || k === ' ') { e.preventDefault(); answerClassify(1); return; }
         if (lk === 's') { e.preventDefault(); startScanAuto(); return; }
+        if (lk === 'r') { e.preventDefault(); unsealCard(false); return; }
       } else if (S.task.kind === 'cycle') {
         if (/^[1-3]$/.test(k)) { e.preventDefault(); toggleDot(parseInt(k, 10) - 1); return; }
         if (k === 'Enter' || k === ' ') { e.preventDefault(); submitCycle(); return; }
@@ -2580,10 +2723,19 @@
     answer: function () {
       if (!S || !S.task) return;
       if (S.task.kind === 'classify') answerClassify(S.task.answer === 'finite' ? 0 : 1);
-      else if (S.task.kind === 'cycle') { S.dots = {}; S.task.dots.forEach(function (i) { S.dots[i] = 1; }); submitCycle(); }
+      else if (S.task.kind === 'cycle') { S.dots = {}; S.task.dots.forEach(function (i) { S.dots[i] = 1; }); submitCycle(true); }
       else if (S.task.kind === 'frac') { S.num = String(S.task.value[0]); S.den = S.task.value[1]; submitFrac(); }
       else if (S.task.kind === 'choice') pickChoice(S.task.answer);
-    }
+    },
+    unseal: function () { return unsealCard(false); },
+    setDrag: function (active, x, y, hl) {
+      if (!S) return;
+      S.drag = active ? { active: true, id: 1, x: x, y: y } : null;
+      if (hl !== undefined) S.hl = hl;
+    },
+    fever: function () { return S ? S.feverT : 0; },
+    hasTexts: function () { return S ? S.texts.length : 0; },
+    hl: function () { return S ? S.hl : -1; }
   };
 
   /* 허브의 '바로 도전' 카드: ?mode=ta / ?mode=endless / ?mode=challenge */

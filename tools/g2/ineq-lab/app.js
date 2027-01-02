@@ -82,11 +82,20 @@
     return String(v).replace("-", MINUS);
   }
   /* 한국어 조사: 숫자를 읽었을 때 받침이 있는지 (0·1·3·6·7·8 = 영·일·삼·육·칠·팔) */
-  function hasBatchim(f) {
-    var d = Math.abs(f.n) % 10;
+  function hasFinalNum(v) {
+    var d = Math.abs(v) % 10;
     return d === 0 || d === 1 || d === 3 || d === 6 || d === 7 || d === 8;
   }
+  function hasBatchim(f) { return hasFinalNum(f.n); }
   function josa(f, withB, withoutB) { return hasBatchim(f) ? withB : withoutB; }
+  /* '로/으로': ㄹ 받침(1·7·8)은 '로', 그 외 받침(0·3·6)만 '으로' — "7로" "8로" "−1로" "3으로" */
+  function ro(v) {
+    var d = Math.abs(typeof v === "number" ? v : v.n) % 10;
+    return (d === 0 || d === 3 || d === 6) ? "으로" : "로";
+  }
+  /* 받침에 따른 '이/가', '을/를' (숫자 인자) */
+  function iga(v) { return hasFinalNum(v) ? "이" : "가"; }
+  function eul(v) { return hasFinalNum(v) ? "을" : "를"; }
   function coefStr(f) {
     if (f.d === 1) {
       if (f.n === 1) return "";
@@ -132,6 +141,7 @@
   var aRange = $("aRange"), bRange = $("bRange"), cRange = $("cRange"), dRange = $("dRange");
   var aOut = $("aOut"), bOut = $("bOut"), cOut = $("cOut"), dOut = $("dOut");
   var opK = $("opK"), opMsg = $("opMsg");
+  var opSign = $("opSign"), opQuick = $("opQuick");
   var opAdd = $("opAdd"), opSub = $("opSub"), opMul = $("opMul"), opDiv = $("opDiv");
   var moveBtn = $("moveBtn"), undoBtn = $("undoBtn"), resetBtn = $("resetBtn");
   var maskBtn = $("maskBtn"), sfxBtn = $("sfxBtn");
@@ -247,7 +257,7 @@
   function flipBadgeText(kind, k, oldSym, newSym) {
     var how = kind === "mul"
       ? "양변에 " + fstr(k) + josa(k, "을", "를") + " 곱했더니 "
-      : "양변을 " + fstr(k) + josa(k, "으로", "로") + " 나눴더니 ";
+      : "양변을 " + fstr(k) + ro(k) + " 나눴더니 ";
     var ex2 = fmul(F(2, 1), k), ex5 = fmul(F(5, 1), k);
     return "<b>부등호 반전!</b> " + how + SYM[oldSym] + "가 " + SYM[newSym] +
       "로 뒤집혔어요. <b>2 &lt; 5</b>에 ×(" + fstr(k) + ")를 하면 <b>" + fstr(ex2) + " &gt; " + fstr(ex5) +
@@ -288,7 +298,7 @@
       };
       desc = kind === "mul"
         ? "양변에 " + fstr(k) + josa(k, "을", "를") + " 곱하기"
-        : "양변을 " + fstr(k) + josa(k, "으로", "로") + " 나누기";
+        : "양변을 " + fstr(k) + ro(k) + " 나누기";
       if (flip) badge = flipBadgeText(kind, k, oldSym, next.sym);
     }
     pushStep(next, desc, flip, badge);
@@ -439,6 +449,28 @@
   opK.addEventListener("keydown", function (e) {
     if (e.key === "Enter") { e.preventDefault(); applyOp("mul"); }
   });
+  /* iOS 숫자 키보드에는 빼기(−) 키가 없으므로 ± 부호 전환 버튼과 −1·−2 빠른 입력 제공 */
+  if (opSign) {
+    opSign.addEventListener("click", function () {
+      var raw = String(opK.value == null ? "" : opK.value).trim().replace(/\u2212/g, "-");
+      var f = parseFractionText(raw);
+      if (!f) { showOpMsg("k에 숫자를 넣어 주세요."); opK.focus(); return; }
+      clearOpMsg();
+      if (f.n === 0) { opK.value = "0"; opK.focus(); return; }
+      opK.value = raw.charAt(0) === "-" ? raw.slice(1).replace(/^\+/, "") : "-" + raw.replace(/^\+/, "");
+      SFX.click();
+      opK.focus();
+    });
+  }
+  if (opQuick) {
+    opQuick.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest("button[data-k]") : null;
+      if (!b) return;
+      opK.value = b.getAttribute("data-k");
+      clearOpMsg();
+      SFX.click();
+    });
+  }
 
   maskBtn.addEventListener("click", function () {
     masked = !masked;
@@ -687,9 +719,9 @@
         symHtml + "</span> " + numStr(q1);
       flipNote.className = "flip-note " + (m < 0 ? "warn" : "good");
       if (m < 0) {
-        flipNote.innerHTML = "음수를 곱했어요! 0을 기준으로 대칭 이동해서 큰 수 " + numStr(fq) + "가 " +
-          numStr(q1) + "로, 작은 수 " + numStr(fp) + "가 " + numStr(p1) +
-          "로 가서 부등호가 <b>" + "&lt;에서 &gt;로 뒤집혔습니다.</b>";
+        flipNote.innerHTML = "음수를 곱했어요! 0을 기준으로 대칭 이동해서 큰 수 " + numStr(fq) + iga(fq) + " " +
+          numStr(q1) + ro(q1) + ", 작은 수 " + numStr(fp) + iga(fp) + " " + numStr(p1) +
+          ro(p1) + " 가서 부등호가 <b>" + "&lt;에서 &gt;로 뒤집혔습니다.</b>";
       } else {
         flipNote.innerHTML = "양수를 곱했어요. 두 수 모두 0에서 같은 방향으로 멀어져서 <b>부등호 &lt;가 그대로</b>입니다.";
       }
@@ -700,8 +732,8 @@
       flipNote.textContent = "아래 버튼을 눌러 대칭 이동을 시작하세요.";
     }
     flipCanvas.setAttribute("aria-label",
-      "p = " + numStr(fp) + ", q = " + numStr(fq) + "에 " + numStr(fmVal) +
-      "을 곱했을 때 수직선에서 0을 기준으로 대칭 이동하는 모습" +
+      "p = " + numStr(fp) + ", q = " + numStr(fq) + "에 " + numStr(fmVal) + eul(fmVal) +
+      " 곱했을 때 수직선에서 0을 기준으로 대칭 이동하는 모습" +
       (flipPhase === 1 ? " (이동 완료: " + numStr(fp * fmVal) + (fmVal < 0 ? " > " : " < ") + numStr(fq * fmVal) + ")" : ""));
   }
 
@@ -893,7 +925,7 @@
       qRange.value = fq;
     }
     fp = v;
-    flipClamp.textContent = v !== raw ? "p < q가 되도록 p를 " + v + "로 맞췄어요." : (fq !== oldFq ? "p < q가 되도록 q를 " + fq + "로 올렸어요." : "");
+    flipClamp.textContent = v !== raw ? "p < q가 되도록 p를 " + numStr(v) + ro(v) + " 맞췄어요." : (fq !== oldFq ? "p < q가 되도록 q를 " + numStr(fq) + ro(fq) + " 올렸어요." : "");
     resetFlipState();
   });
   qRange.addEventListener("input", function () {
@@ -905,7 +937,7 @@
       pRange.value = fp;
     }
     fq = v;
-    flipClamp.textContent = v !== raw ? "p < q가 되도록 q를 " + v + "로 맞췄어요." : (fp !== oldFp ? "p < q가 되도록 p를 " + fp + "로 내렸어요." : "");
+    flipClamp.textContent = v !== raw ? "p < q가 되도록 q를 " + numStr(v) + ro(v) + " 맞췄어요." : (fp !== oldFp ? "p < q가 되도록 p를 " + numStr(fp) + ro(fp) + " 내렸어요." : "");
     resetFlipState();
   });
   mSeg.addEventListener("click", function (e) {

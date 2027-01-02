@@ -357,18 +357,18 @@
             <span class="pill-note wrap answer" id="theoryPill">수학적 확률 1/6 (≈ 16.67%)</span>
           </div>
           <div class="stage sim-stage">
-            <canvas id="simCanvas" class="mask-blur" width="700" height="340" role="img" aria-label="시행 횟수에 따른 상대도수 꺾은선 그래프"></canvas>
+            <canvas id="simCanvas" width="700" height="340" role="img" aria-label="시행 횟수에 따른 상대도수 꺾은선 그래프"></canvas>
           </div>
           <p class="stage-note">가로축은 시행 횟수(로그 눈금), 세로축은 상대도수입니다. 주황 점선이 수학적 확률, 파란 선이 실제 시행의 상대도수입니다.</p>
 
           <div class="readout five">
             <div class="stat accent"><small>전체 시행 횟수</small><b id="simN">0회</b></div>
-            <div class="stat"><small>사건이 일어난 횟수</small><b id="simHit" class="answer">0회</b></div>
-            <div class="stat good"><small>상대도수 (실험값)</small><b id="simRel" class="answer">—</b></div>
+            <div class="stat"><small>사건이 일어난 횟수</small><b id="simHit">0회</b></div>
+            <div class="stat good"><small>상대도수 (실험값)</small><b id="simRel">—</b></div>
             <div class="stat"><small>수학적 확률 (이론)</small><b id="simTheory" class="answer">1/6</b></div>
             <div class="stat warn"><small>차이 |실험 − 이론|</small><b id="simDiff" class="answer">—</b></div>
           </div>
-          <div class="formula mini answer" id="simNote" aria-live="polite">아직 시행하지 않았습니다. ＋1회·＋10회·＋100회·＋1,000회 버튼으로 실제 무작위 시행을 시작하세요.</div>
+          <div class="formula mini" id="simNote" aria-live="polite">아직 시행하지 않았습니다. ＋1회·＋10회·＋100회·＋1,000회 버튼으로 실제 무작위 시행을 시작하세요.</div>
         </div>
       </div>
     </section>
@@ -404,6 +404,6 @@
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
 <script src="../../js/mask.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

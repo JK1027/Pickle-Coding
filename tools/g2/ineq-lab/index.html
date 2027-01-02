@@ -47,7 +47,14 @@
   @keyframes badgePop{0%{transform:scale(.94);opacity:.35}55%{transform:scale(1.025)}100%{transform:scale(1);opacity:1}}
 
   /* ── 연산 버튼 ───────────────────────────────────────── */
-  .op-k-row{display:grid;grid-template-columns:78px minmax(0,1fr);gap:8px;align-items:center}
+  .op-k-row{display:grid;grid-template-columns:98px minmax(0,1fr);gap:8px;align-items:center}
+  .op-k-input{display:grid;grid-template-columns:minmax(0,1fr) 34px;gap:4px;align-items:stretch;min-width:0}
+  .op-k-input input{min-width:0;width:100%;-moz-appearance:textfield;appearance:textfield}
+  .op-k-input input::-webkit-outer-spin-button,.op-k-input input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .op-sign{padding:0;min-height:36px;font-size:16px;font-weight:900;line-height:1;font-family:var(--sans)}
+  .op-quick{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:6px}
+  .op-quick .qlabel{font-size:11px;font-weight:800;color:var(--muted)}
+  .op-quick .op-btn{padding:5px 10px;font-size:12px;min-height:34px}
   .op-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .op-btn{
     padding:8px 6px;border-radius:11px;border:1px solid #cfe1f8;background:#eef5fe;color:#1a56a3;
@@ -126,12 +133,17 @@
   /* ── 수업용 가리기 ───────────────────────────────────── */
   .masked .answer{color:transparent!important;text-shadow:none!important;background:linear-gradient(#dfeaf0,#dfeaf0);border-radius:7px;user-select:none}
   .masked .answer *{color:transparent!important}
+  /* 가리기 중에는 부등호 반전 강조(주황 배경·번호·태그·결과 색)를 일반 행과 똑같이 유지해 누설 차단 */
+  body.masked .steps li.is-flip{background:#f7fbfc;border-color:#e3eff4}
+  body.masked .steps li.is-flip .no{background:#1c63bd}
+  body.masked .steps li.is-flip .res{color:#0d3f7a}
+  body.masked .flip-tag{display:none!important}
 
   @media (max-width:420px){
     .ineq-board{gap:8px;padding:11px 10px}
     .ineq-board .side{font-size:22px}
     .ineq-sym{font-size:21px;border-radius:12px}
-    .op-k-row{grid-template-columns:70px minmax(0,1fr);gap:6px}
+    .op-k-row{grid-template-columns:92px minmax(0,1fr);gap:6px}
     .op-grid{gap:5px}
     .op-btn{font-size:12px;padding:8px 4px}
     .steps li{padding:7px 9px}
@@ -224,13 +236,23 @@
           <div class="control">
             <div class="control-head"><label for="opK">양변에 적용할 수 k <span style="font-weight:700;color:var(--muted)">(음수도 됩니다)</span></label></div>
             <div class="op-k-row">
-              <input type="number" id="opK" min="-10" max="10" step="1" value="3" inputmode="numeric" aria-label="양변에 적용할 수 k">
+              <div class="op-k-input">
+                <input type="number" id="opK" min="-10" max="10" step="1" value="3" aria-label="양변에 적용할 수 k">
+                <button type="button" class="op-btn op-sign" id="opSign" aria-label="k의 부호 바꾸기 (양수 ↔ 음수)" title="부호 바꾸기">±</button>
+              </div>
               <div class="op-grid">
                 <button type="button" class="op-btn" id="opAdd">＋k 더하기</button>
                 <button type="button" class="op-btn" id="opSub">−k 빼기</button>
                 <button type="button" class="op-btn neg" id="opMul">×k 곱하기</button>
                 <button type="button" class="op-btn neg" id="opDiv">÷k 나누기</button>
               </div>
+            </div>
+            <div class="op-quick" id="opQuick" role="group" aria-label="k 빠른 입력">
+              <span class="qlabel">빠른 입력</span>
+              <button type="button" class="op-btn" data-k="-1">−1</button>
+              <button type="button" class="op-btn" data-k="-2">−2</button>
+              <button type="button" class="op-btn" data-k="2">2</button>
+              <button type="button" class="op-btn" data-k="3">3</button>
             </div>
             <p class="hint">k에 <b>−2</b>처럼 음수를 넣고 <b>×k 곱하기</b>·<b>÷k 나누기</b>를 누르면 <b>부등호가 뒤집힙니다</b>.</p>
             <p class="hint op-msg" id="opMsg" aria-live="polite"></p>
@@ -366,6 +388,6 @@
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
 <script src="../../js/mask.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

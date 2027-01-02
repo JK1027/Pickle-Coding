@@ -75,7 +75,40 @@
     if (!isFinite(n)) return "—";
     var r = Math.round(n * 100) / 100;
     if (Object.is(r, -0)) r = 0;
-    return String(r);
+    return String(r).replace("-", "−");
+  }
+  function gcd(x, y) { x = Math.abs(x); y = Math.abs(y); while (y) { var t = x % y; x = y; y = t; } return x || 1; }
+  /* 유리수 num/den → { text: 기약분수 또는 유한소수, approx: 순환소수의 ≈ 근삿값 } — system-lab의 ratInfo() 방식 */
+  function ratInfo(num, den) {
+    if (!den) return { text: "—", approx: "" };
+    if (den < 0) { num = -num; den = -den; }
+    var g = gcd(num, den);
+    var n = num / g, d = den / g;
+    if (d === 1) return { text: fmt(n), approx: "" };
+    var dd = d, twos = 0, fives = 0;
+    while (dd % 2 === 0) { dd /= 2; twos++; }
+    while (dd % 5 === 0) { dd /= 5; fives++; }
+    if (dd === 1) {
+      var digits = Math.max(twos, fives);
+      var s = (n / d).toFixed(digits);
+      if (s.indexOf(".") >= 0) s = s.replace(/0+$/, "").replace(/\.$/, "");
+      return { text: s.replace("-", "−"), approx: "" };
+    }
+    return { text: (n + "/" + d).replace("-", "−"), approx: (n / d).toFixed(2).replace("-", "−") };
+  }
+  /* 한국어 조사 — 숫자(또는 식) 끝소리의 받침 여부: 0·1·3·6·7·8(영·일·삼·육·칠·팔), x(엑스)는 받침 없음 */
+  function lastDigit(ch) { return "0123456789".indexOf(ch); }
+  function hasBatchimStr(s) {
+    var ch = String(s).replace(/\s+$/, "").slice(-1);
+    if (ch === "x") return false;
+    var d = lastDigit(ch);
+    return d === 0 || d === 1 || d === 3 || d === 6 || d === 7 || d === 8;
+  }
+  function josaStr(s, withB, withoutB) { return hasBatchimStr(s) ? withB : withoutB; }
+  /* '로/으로' — ㄹ 받침(1·7·8)은 '로', 그 외 받침(0·3·6)만 '으로' */
+  function roJosa(s) {
+    var d = lastDigit(String(s).slice(-1));
+    return (d === 0 || d === 3 || d === 6) ? "으로" : "로";
   }
   function poly(terms) {
     var s = "";
@@ -85,8 +118,8 @@
       var neg = c < 0, ac = Math.abs(Math.round(c * 100) / 100);
       var coef = (v !== "" && ac === 1) ? "" : fmt(ac);
       var piece = coef + v;
-      if (!s) s = (neg ? "-" : "") + piece;
-      else s += (neg ? " - " : " + ") + piece;
+      if (!s) s = (neg ? "−" : "") + piece;
+      else s += (neg ? " − " : " + ") + piece;
     });
     return s || "0";
   }
@@ -99,6 +132,10 @@
     a2Out.textContent = fmt(a2); b2Out.textContent = fmt(b2);
     aRange.value = a; bRange.value = b; a2Range.value = a2; b2Range.value = b2;
 
+    /* 슬라이더 눈금(a: 0.1, b: 0.5)을 정수로 바꿔 정확한 유리수로 계산 */
+    var A = Math.round(a * 10), B = Math.round(b * 10);
+    var A2 = Math.round(a2 * 10), B2 = Math.round(b2 * 10);
+
     var expr = lineExpr(a, b);
     /* a = 0이면 일차함수가 아니라 상수함수 y = b */
     if (a === 0) {
@@ -108,36 +145,42 @@
     } else {
       linFormula.textContent = expr + "   (기울기 " + fmt(a) + ", y절편 " + fmt(b) + ")";
       stALabel.textContent = "기울기 a";
-      stXLabel.textContent = "x절편 (−b/a, 0)";
+      stXLabel.textContent = "x절편 (−b/a)";
     }
 
     stA.textContent = fmt(a);
-    stB.textContent = "(0, " + fmt(b) + ")";
+    /* y절편은 '수' b, 그래프가 y축과 만나는 점은 (0, b) — 둘을 구분해 표기 */
+    stB.textContent = fmt(b) + " (점 (0, " + fmt(b) + "))";
     if (a === 0) {
       /* b ≠ 0이면 x축과 나란해 만나지 않음(없음), b = 0이면 그래프가 x축 자체(모든 x) */
       stX.textContent = b === 0 ? "모든 수 (x축)" : "없음";
-      stSlope.textContent = b === 0 ? "x축과 일치하는 직선 (y = 0)" : "x가 변해도 y는 " + fmt(b) + "로 일정";
+      stSlope.textContent = b === 0 ? "x축과 일치하는 직선 (y = 0)" : "x가 변해도 y는 " + fmt(b) + roJosa(fmt(b)) + " 일정";
     } else {
-      var xint = -b / a;
-      stX.textContent = "(" + fmt(xint) + ", 0)";
+      var xr = ratInfo(-B, A);
+      stX.textContent = xr.text + (xr.approx ? " ≈ " + xr.approx : "") + " (점 (" + xr.text + ", 0))";
       if (a > 0) stSlope.textContent = "x가 1 커지면 y는 " + fmt(a) + " 증가";
       else stSlope.textContent = "x가 1 커지면 y는 " + fmt(Math.abs(a)) + " 감소";
     }
 
     if (compare) {
       var t;
-      if (Math.abs(a - a2) < 1e-9) {
-        if (Math.abs(b - b2) < 1e-9) {
-          t = "두 직선 " + lineExpr(a, b) + "과 " + lineExpr(a2, b2) + "은 기울기와 절편이 모두 같아 일치합니다(같은 직선).";
+      if (A === A2) {
+        if (B === B2) {
+          var e1 = lineExpr(a, b), e2 = lineExpr(a2, b2);
+          t = "두 직선 " + e1 + josaStr(e1, "과", "와") + " " + e2 + josaStr(e2, "은", "는") + " 기울기와 절편이 모두 같아 일치합니다(같은 직선).";
         } else {
-          t = "두 직선은 기울기가 " + fmt(a) + "로 같고 절편이 달라 평행합니다 — 아무리 늘여도 만나지 않습니다.";
+          t = "두 직선은 기울기가 " + fmt(a) + roJosa(fmt(a)) + " 같고 절편이 달라 평행합니다 — 아무리 늘여도 만나지 않습니다.";
         }
         if (a === 0) t += " (기울기 0인 상수함수 y = b는 일차함수가 아닙니다.)";
       } else {
-        var ix = (b2 - b) / (a - a2);
-        var iy = a * ix + b;
-        t = "두 직선은 점 (" + fmt(ix) + ", " + fmt(iy) + ")에서 만납니다.";
-        if (Math.abs(a * a2 + 1) < 1e-6) {
+        var rx = ratInfo(B2 - B, A - A2);
+        var ry = ratInfo(A * (B2 - B) + B * (A - A2), 10 * (A - A2));
+        t = "두 직선은 점 (" + rx.text + ", " + ry.text + ")에서 만납니다.";
+        var ap = [];
+        if (rx.approx) ap.push("x ≈ " + rx.approx);
+        if (ry.approx) ap.push("y ≈ " + ry.approx);
+        if (ap.length) t += " (" + ap.join(", ") + ")";
+        if (A * A2 === -100) {
           t += " 기울기의 곱이 " + fmt(a) + " × " + fmt(a2) + " = −1이라 두 직선은 수직으로 만납니다. (심화)";
         }
         if (a === 0 || a2 === 0) t += " (기울기 0인 직선은 상수함수 y = b로, 일차함수가 아닙니다.)";
@@ -185,6 +228,8 @@
       if (gx === 0 || gx % step !== 0) continue;
       var tx = X(gx);
       if (tx < 10 || tx > W - 10) continue;
+      /* x절편 점·라벨 자리에 겹치는 눈금 숫자는 건너뜀 */
+      if (a !== 0 && Math.abs(tx - X(-b / a)) < 20) continue;
       ctx.fillText(String(gx), tx, Math.min(H - 15, Y(0) + 5));
     }
     ctx.textAlign = "right"; ctx.textBaseline = "middle";
@@ -212,8 +257,8 @@
     ctx.restore();
   }
 
-  function txt(text, x, y, color, align) {
-    ctx.font = '800 11.5px "Noto Sans KR",system-ui,sans-serif';
+  function txt(text, x, y, color, align, font) {
+    ctx.font = font || '800 11.5px "Noto Sans KR",system-ui,sans-serif';
     ctx.textAlign = align || "left";
     ctx.textBaseline = "middle";
     ctx.lineJoin = "round";
@@ -234,6 +279,48 @@
 
     if (compare) drawLine(a2, b2, "#2f7fe0", 3.2, [9, 6]);
     drawLine(a, b, "#0b8a7a", 3.9, []);
+
+    var FONT = '800 11.5px "Noto Sans KR",system-ui,sans-serif';
+    /* 절편 라벨 자리를 먼저 정해 두고(삼각형 라벨과 겹침 회피), 그대로 그린다 */
+    var yInt = [X(0), Y(b)];
+    var yVis = yInt[1] >= 4 && yInt[1] <= H - 4;
+    var ylY = yInt[1] < 24 ? yInt[1] + 17 : yInt[1] - 14;
+    var ylab = "(0, " + fmt(b) + ")";
+    var yLabEnd = yInt[0] - 9;
+    var taken = [];
+    if (yVis) {
+      ctx.font = FONT;
+      var yw = ctx.measureText(ylab).width;
+      taken.push({ x1: yLabEnd - yw - 3, x2: yLabEnd + 3, y1: ylY - 9, y2: ylY + 9 });
+    }
+    var xInfo = null;
+    if (a !== 0) {
+      var xint = -b / a, xPix = X(xint);
+      if (xPix >= 8 && xPix <= W - 8 && Math.abs(xint) <= xHalf) {
+        var xr = ratInfo(-Math.round(b * 10), Math.round(a * 10));
+        var xlab = "(" + xr.text + ", 0)";
+        ctx.font = FONT;
+        var xw = ctx.measureText(xlab).width;
+        var xly = a > 0 ? Y(0) + 18 : Y(0) - 16;
+        var xl, xa;
+        if (xint < 0) { xl = xPix - 8; xa = "right"; } else { xl = xPix + 8; xa = "left"; }
+        if (xa === "left" && xl + xw > W - 6) { xl = xPix - 8; xa = "right"; }
+        if (xa === "right" && xl - xw < 6) { xl = xPix + 8; xa = "left"; }
+        var ax1 = xa === "left" ? xl : xl - xw, ax2 = xa === "left" ? xl + xw : xl;
+        /* 라벨 블록의 세로 범위 (a>0이면 ≈ 근삿값이 아래, a<0이면 위) */
+        var xry1 = a > 0 ? xly - 9 : xly - (xr.approx ? 20 : 9);
+        var xry2 = a > 0 ? xly + (xr.approx ? 20 : 9) : xly + 9;
+        taken.push({ x1: ax1 - 4, x2: ax2 + 4, y1: xry1 - 2, y2: xry2 + 2 });
+        xInfo = { xPix: xPix, xr: xr, xlab: xlab, xl: xl, xa: xa, xly: xly };
+      }
+    }
+    function hitsTaken(c1, c2, y) {
+      for (var i = 0; i < taken.length; i++) {
+        var rc = taken[i];
+        if (!(c2 < rc.x1 || c1 > rc.x2 || y + 9 < rc.y1 || y - 9 > rc.y2)) return true;
+      }
+      return false;
+    }
 
     /* 기울기 삼각형 (x가 1만큼 늘 때) */
     if (a !== 0) {
@@ -263,38 +350,65 @@
         if (unit < 16) {
           txt("기울기 = " + fmt(a), pB[0] + 7, (pB[1] + pC[1]) / 2, "#a4610a", "left");
         } else {
-          txt("Δx = 1", (pA[0] + pB[0]) / 2, pB[1] + 14, "#a4610a", "center");
-          txt("Δy = " + fmt(a), pB[0] + 7, (pB[1] + pC[1]) / 2, "#a4610a", "left");
+          ctx.font = FONT;
+          var dxLab = "Δx = 1", dyLab = "Δy = " + fmt(a);
+          var dxW = ctx.measureText(dxLab).width, dyW = ctx.measureText(dyLab).width;
+          var dyY = (pB[1] + pC[1]) / 2;
+          if (a < 0) {
+            /* a < 0이면 삼각형이 밑변 아래로 그려지므로 Δx 라벨은 위쪽(pB[1] - 12)에 두고,
+               y절편·x절편 라벨과 겹치지 않는 가로 자리를 골라 배치 */
+            var dY = pB[1] - 12;
+            var rowRight = -Infinity;
+            for (var ri = 0; ri < taken.length; ri++) {
+              var rr = taken[ri];
+              if (!(dY + 9 < rr.y1 || dY - 9 > rr.y2)) rowRight = Math.max(rowRight, rr.x2);
+            }
+            var cands = [{ x: Math.max(rowRight + 8, pA[0] + 10), a: "left" }];
+            cands.push({ x: pA[0] + 10, a: "left" });
+            cands.push({ x: pB[0] + 6, a: "left" });
+            cands.push({ x: pA[0] - 4, a: "right" });
+            cands.push({ x: (pA[0] + pB[0]) / 2, a: "center" });
+            var pick = null;
+            for (var ci = 0; ci < cands.length; ci++) {
+              var cd = cands[ci];
+              var c1 = cd.a === "left" ? cd.x : cd.a === "center" ? cd.x - dxW / 2 : cd.x - dxW;
+              var c2 = c1 + dxW;
+              if (c1 < 4 || c2 > W - 4) continue;
+              if (hitsTaken(c1, c2, dY)) continue;
+              pick = { x: cd.x, a: cd.a, c1: c1, c2: c2 };
+              break;
+            }
+            if (!pick) {
+              var fx = Math.max(6, Math.min(W - 6 - dxW, pA[0] + 6));
+              pick = { x: fx, a: "left", c1: fx, c2: fx + dxW };
+            }
+            txt(dxLab, pick.x, dY, "#a4610a", pick.a);
+          } else {
+            var dXc = (pA[0] + pB[0]) / 2, dXy = pB[1] + 14;
+            txt(dxLab, dXc, dXy, "#a4610a", "center");
+          }
+          /* Δy 라벨: 절편 라벨과 겹치면 왼쪽에 */
+          var dxR = pB[0] + 7, dxAl = "left";
+          if (hitsTaken(dxR, dxR + dyW, dyY)) { dxR = pB[0] - 6; dxAl = "right"; }
+          txt(dyLab, dxR, dyY, "#a4610a", dxAl);
         }
         ctx.restore();
       }
     }
 
-    /* y절편 */
-    var yInt = [X(0), Y(b)];
-    if (yInt[1] >= 4 && yInt[1] <= H - 4) {
+    /* y절편 (그래프가 y축과 만나는 점) */
+    if (yVis) {
       ctx.beginPath(); ctx.arc(yInt[0], yInt[1], 6.5, 0, Math.PI * 2);
       ctx.fillStyle = "#f59f00"; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; ctx.stroke();
-      var ylY = yInt[1] < 24 ? yInt[1] + 17 : yInt[1] - 14;
-      txt("(0, " + fmt(b) + ")", yInt[0] - 9, ylY, "#a4610a", "right");
+      txt(ylab, yLabEnd, ylY, "#a4610a", "right");
     }
-    /* x절편 */
-    if (a !== 0) {
-      var xint = -b / a;
-      var xPix = X(xint);
-      if (xPix >= 8 && xPix <= W - 8 && Math.abs(xint) <= xHalf) {
-        ctx.beginPath(); ctx.arc(xPix, Y(0), 6.5, 0, Math.PI * 2);
-        ctx.fillStyle = "#0b8a7a"; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; ctx.stroke();
-        var xl, xa, xly;
-        if (a > 0) {
-          xly = Y(0) + 18;
-          if (xint < 0) { xl = xPix - 8; xa = "right"; } else { xl = xPix + 8; xa = "left"; }
-        } else {
-          xly = Y(0) - 16;
-          if (xint < 0) { xl = xPix - 8; xa = "right"; } else { xl = xPix + 8; xa = "left"; }
-        }
-        if (xl > W - 70) { xl = xPix - 8; xa = "right"; }
-        txt("(" + fmt(xint) + ", 0)", xl, xly, "#0b6b60", xa);
+    /* x절편 (그래프가 x축과 만나는 점 — 기약분수로 정확히) */
+    if (xInfo) {
+      ctx.beginPath(); ctx.arc(xInfo.xPix, Y(0), 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#0b8a7a"; ctx.fill(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; ctx.stroke();
+      txt(xInfo.xlab, xInfo.xl, xInfo.xly, "#0b6b60", xInfo.xa);
+      if (xInfo.xr.approx) {
+        txt("≈ " + xInfo.xr.approx, xInfo.xl, xInfo.xly + (a > 0 ? 13 : -13), "#0b6b60", xInfo.xa, '800 10.5px "Noto Sans KR",system-ui,sans-serif');
       }
     }
   }

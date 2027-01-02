@@ -148,8 +148,11 @@
     return out;
   }
   function loadSave() {
-    var rawStr = '';
-    try { rawStr = window.localStorage.getItem(KEY) || ''; } catch (e0) { rawStr = ''; }
+    /* R10: 저장값이 아예 없던 첫 방문(rawStr === null)과 빈 문자열('')·깨진 JSON처럼
+       읽지 못한 손상값을 구분한다 — 종전에는 ''도 rawStr이 빈 값이라 아래 재저장 조건에
+       걸리지 않아 손상값이 저장소에 그대로 남았다 */
+    var rawStr = null;
+    try { rawStr = window.localStorage.getItem(KEY); } catch (e0) { rawStr = null; }
     var raw = null;
     try { raw = window.ArcadeSave.read(KEY, null); } catch (e1) { raw = null; }
     save = JSON.parse(JSON.stringify(DEFAULT_SAVE));
@@ -195,7 +198,7 @@
     /* R9: 정제 결과가 저장된 원본과 다르면(상한 넘은 점수·프로토타입 열쇠·모르는 열쇠·낡은 형식·
        깨진 JSON/배열/문자열/null) 바로 다시 써 둔다. 정상 저장은 키 순서와 무관하게 같으므로
        다시 쓰지 않는다(updatedAt 유지). 저장값이 아예 없던 첫 방문은 건드리지 않는다 */
-    if (rawStr && (raw === null || typeof raw !== 'object' || stableStr(raw) !== stableStr(save))) writeSave();
+    if (rawStr !== null && (raw === null || typeof raw !== 'object' || stableStr(raw) !== stableStr(save))) writeSave();
   }
   function writeSave() {
     save.version = VER;
@@ -220,7 +223,7 @@
      (종전에는 끝 숫자만 보고 'a^5예요'·'x^4예요'로 잘못 적었다). */
   function withCopula(s) {
     var t = String(s);
-    if (/\^[0-9]$/.test(t)) return t + '이에요';
+    if (/\^[0-9]+$/.test(t)) return t + '이에요';
     var last = t.charAt(t.length - 1);
     if (/[0-9]/.test(last)) return t + (/[2459]/.test(last) ? '예요' : '이에요');
     if (/[a-z]/i.test(last)) return t + '예요';
@@ -507,20 +510,8 @@
     if (!S) { show('title'); paintTitleBest(); return; }
     SFX.play('click');
     if (mode === 'campaign' && run && run.mode === 'campaign') {
-      /* 다시 시작한 판은 새로 센다 — 버린 판의 주문 수는 리포트 분모에서 뺀다 */
-      var ss = run.stageStats['s' + S.stageIdx];
-      if (ss) {
-        run.firstTry = Math.max(0, run.firstTry - ss.firstTry);
-        run.total = Math.max(0, run.total - ss.total);
-        run.correct = Math.max(0, run.correct - (ss.correct || 0));
-        delete run.stageStats['s' + S.stageIdx];
-      }
-      /* 버린 판에서 쌓인 오개념도 되돌린다 — 이어서 하는 판의 리포트에 남지 않게 */
-      if (S.missBase) run.misses = JSON.parse(JSON.stringify(S.missBase));
-      /* 버린 판의 콤보도 되돌린다 — 재시작 전의 연속 정답이 리포트 최고 콤보를 부풀리지 않게 */
-      run.maxCombo = run.stageEntryMaxCombo || 0;
-      /* R9: 버린 시도에서 보낸 플레이 시간도 되돌린다 — 이 스테이지 시작 시점(stageBaseMs)으로 */
-      run.elapsedMs = run.stageBaseMs || 0;
+      /* 다시 시작한 판은 새로 센다 — 버린 판의 주문 수·시도 횟수는 리포트 분모에서 뺀다 */
+      rollbackStageRun();
       startStage(S.stageIdx);
     } else {
       /* 타임어택·무한·챌린지 '이 판 처음부터' — 버린 판에서 틀린 오개념은 기록실에 남긴다 */
@@ -677,9 +668,32 @@
     }
   }
 
+  /* R10: 스테이지를 버리고 다시 시작할 때(또는 0정답 재도전) 그 스테이지에서 쌓인 판 집계·오개념을
+     진입 시점으로 되돌린다 — 첫 시도 정답·주문 수·조리 수·시도 횟수(attempts)·콤보·걸린 시간.
+     전에는 attempts를 되돌리지 않아 재시작 뒤에도 버린 판의 오답 시도가 남았다 */
+  function rollbackStageRun() {
+    if (!S || !run) return;
+    var ss = run.stageStats['s' + S.stageIdx];
+    if (ss) {
+      run.firstTry = Math.max(0, run.firstTry - ss.firstTry);
+      run.total = Math.max(0, run.total - ss.total);
+      run.correct = Math.max(0, run.correct - (ss.correct || 0));
+      delete run.stageStats['s' + S.stageIdx];
+    }
+    run.attempts = Math.max(0, run.stageEntryAttempts || 0);
+    /* 버린 판에서 쌓인 오개념도 되돌린다 — 이어서 하는 판의 리포트에 남지 않게 */
+    if (S.missBase) run.misses = JSON.parse(JSON.stringify(S.missBase));
+    /* 버린 판의 콤보도 되돌린다 — 재시작 전의 연속 정답이 리포트 최고 콤보를 부풀리지 않게 */
+    run.maxCombo = run.stageEntryMaxCombo || 0;
+    /* R9: 버린 시도에서 보낸 플레이 시간도 되돌린다 — 이 스테이지 시작 시점(stageBaseMs)으로 */
+    run.elapsedMs = run.stageBaseMs || 0;
+  }
+
   function startStage(idx) {
     var st = stagesNow()[idx];
     if (run) run.stageEntryMaxCombo = run.maxCombo || 0;   /* 이 스테이지를 시작할 때의 판 콤보 — 재시작 롤백 기준 */
+    /* R10: '이 스테이지 처음부터'로 버릴 때 되돌릴 이 스테이지 진입 시점의 시도 횟수 */
+    if (run) run.stageEntryAttempts = run.attempts || 0;
     /* R9: '이 스테이지 처음부터'로 버릴 때 되돌릴 이 스테이지 시작 시점의 플레이 시간 */
     if (run) run.stageBaseMs = run.elapsedMs || 0;
     S = {
@@ -1177,7 +1191,9 @@
         if (inBox(p, pb)) { openParen(); e.preventDefault(); return; }
       }
       t = hitPiece(p.x, p.y);
-      if (t) { R.drag = { t: t, pid: e.pointerId, x: p.x, y: p.y, moved: 0, ox: t.x, oy: t.y }; R.sel = t; t.state = 'drag'; SFX.play('grab'); }
+      /* R10: 탭 폴백에서 먼저 고른 카드(R.sel)를 살리려고 누른 카드로 R.sel을 덮지 않는다 */
+      if (t) { R.drag = { t: t, pid: e.pointerId, x: p.x, y: p.y, moved: 0, ox: t.x, oy: t.y }; t.state = 'drag'; SFX.play('grab'); }
+      else R.sel = null;
       e.preventDefault();
       return;
     }
@@ -1564,10 +1580,23 @@
       doPlateGroup(t, other);
       return;
     }
-    if (d.moved <= 8) { toast('같은 항끼리 끌어 겹쳐 보세요'); }
+    if (d.moved <= 8) {
+      /* R10: ①②와 같은 두 번 탭 폴백 — 같은 문자(동류항) 카드를 골라 둔 채 다른 같은 항을
+         탭하면 한 접시에 담긴다(터치·키보드). 전에는 탭으로 R.sel을 쓰지 않아 아무 일도
+         일어나지 않았다 */
+      if (R.sel && R.sel !== t && R.sel.state === 'bench' && letterOf(R.sel.label) === letterOf(t.label)) {
+        var pick = R.sel; R.sel = null;
+        doPlateGroup(pick, t);
+        return;
+      }
+      R.sel = t;
+      SFX.play('grab');
+      toast('같은 항끼리 끌어 겹쳐 보세요');
+    }
   }
 
   function doPlateGroup(a, b) {
+    if (R.sel === a || R.sel === b) R.sel = null;
     var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
     a.state = 'gone'; b.state = 'gone';
     R.groups.push({ label: joinTerms(a.label, b.label), x: mx, y: my, w: R.G.cardH * 2.2, h: R.G.cardH, pop: 0 });
@@ -2728,16 +2757,33 @@
     show('intro');
   }
 
-  function gradeOf(acc) {
-    if (acc >= 0.92) return 'S';
-    if (acc >= 0.78) return 'A';
-    if (acc >= 0.6) return 'B';
+  function gradeOf(acc, score) {
+    if (mode === 'campaign') {
+      if (acc >= 0.92) return 'S';
+      if (acc >= 0.78) return 'A';
+      if (acc >= 0.6) return 'B';
+      return 'C';
+    }
+    /* R10: 비캠페인(타임어택·무한·챌린지)은 안내 문구 '점수 등급'과 다른 단원처럼 점수 기준 —
+       전에는 정답률(firstTry/total)로만 매겨 60초 타임어택이 오답 0인데도 S를 받지 못했다 */
+    if (score >= 2600) return 'S';
+    if (score >= 1700) return 'A';
+    if (score >= 900) return 'B';
     return 'C';
   }
 
   function stageClear() {
     var st = stagesNow()[S.stageIdx];
     var ss = stageStat();
+    /* R10: 캠페인에서 이 스테이지에 한 문제도 맞히지 못했으면(무입력 방치 등) 강제 클리어 대신
+       이 스테이지를 처음부터 다시 연다 — 전에는 0정답으로도 '스테이지 클리어'·진행도가 저장됐다 */
+    if (mode === 'campaign' && !ss.correct) {
+      rollbackStageRun();
+      SFX.play('wrong');
+      toast('한 문제도 맞히지 못했어요 — 이 스테이지를 다시 시작해요');
+      startStage(S.stageIdx);
+      return;
+    }
     run.cleared = S.stageIdx >= stagesNow().length - 1;
     var acc = ss.total ? ss.firstTry / ss.total : 0;
     /* 기록실에 남기는 '수업 모드 최고'는 이 판 전체 기준 — 스테이지 하나의 정답률·등급을
@@ -2754,7 +2800,7 @@
     save.elapsedLv[level] = Math.round(Math.min(ELAPSED_CAP, run ? run.elapsedMs : 0));
     S.fever = 0;
     SFX.play('clear');
-    writeBest('best', S.score, gradeOf(runAcc), runAcc);
+    writeBest('best', S.score, gradeOf(runAcc, S.score), runAcc);
 
     el.clear_badge.textContent = st.badge;
     el.clear_title.textContent = (S.stageIdx >= stagesNow().length - 1 ? '모든 주문 완료!' : '스테이지 클리어');
@@ -2840,13 +2886,20 @@
        타임어택 시간 초과 때 0/0으로 비던 것도 진행 중 주문을 1개로 세어 0/1이 된다. */
     if (R && !R.done && S && S.roundIdx >= 0) {
       R.done = true;
-      run.total++;
-      var lastSt = stageStat();
-      lastSt.total++;
+      /* R10: 60초 타임어택이 시간 만료로 끝날 때 화면에 떠 있던 미완료 주문은, 오답 시도가
+         없으면 실패 분모(run.total)에 넣지 않는다 — 전에는 시간이 다 되어 끝난 판에서 남은
+         주문 1개를 무조건 실패로 세어, 무실수로 잘 풀다 시간이 끝나도 정답률이 깎이고
+         S등급을 받을 수 없었다. 오답을 낸 적 있는 주문은 그대로 실패로 센다 */
+      var countPending = !(mode === 'timeattack' && !R.mistakes);
+      if (countPending) {
+        run.total++;
+        var lastSt = stageStat();
+        lastSt.total++;
+      }
     }
     var denom = run.total || run.attempts || 0;
     var acc = denom ? run.firstTry / denom : 0;
-    var grade = gradeOf(acc);
+    var grade = gradeOf(acc, S.score);
     if (mode === 'timeattack') writeBest('timeattack', S.score, grade, acc);
     else if (mode === 'endless') writeBest('endless', S.score, grade, acc);
     else if (mode === 'challenge') writeBest('challenge', S.score, grade, acc);
@@ -3295,16 +3348,21 @@
   }
 
   function loop(ts) {
-    if (!lastTs) lastTs = ts;
-    var dt = Math.min(0.05, (ts - lastTs) / 1000);
-    lastTs = ts;
-    if (screen === 'play') {
-      if (!paused) { update(dt); tick(); }
-      render();
-    } else if (screen === 'title') {
-      paintTitle();
-    }
+    /* 한 프레임에서 예외가 나도 루프가 영원히 멈추지 않게 다음 프레임을 먼저 예약한다 */
     requestAnimationFrame(loop);
+    try {
+      if (!lastTs) lastTs = ts;
+      var dt = Math.min(0.05, (ts - lastTs) / 1000);
+      lastTs = ts;
+      if (screen === 'play') {
+        if (!paused) { update(dt); tick(); }
+        render();
+      } else if (screen === 'title') {
+        paintTitle();
+      }
+    } catch (err) {
+      window.__arcLoopErr = String(err && err.message || err);
+    }
   }
 
   function boot() {

@@ -123,6 +123,8 @@
     var out = {};
     if (!isPlain(o)) return out;
     Object.keys(o).forEach(function (k) {
+      /* R10: '1abc'·' 1'처럼 parseInt가 숫자로 읽어 버리는 열쇠가 다른 칸을 덮어쓰지 않게 숫자 열쇠만 */
+      if (!/^\d+$/.test(k)) return;
       var i = parseInt(k, 10);
       if (!(i >= 0 && i < D.stages.length)) return;
       var b = o[k];
@@ -172,8 +174,11 @@
     return out;
   }
   function loadSave() {
-    var raw = null, rawStr = '';
-    try { rawStr = window.localStorage.getItem(KEY) || ''; } catch (e0) { rawStr = ''; }
+    /* R10: 저장값이 아예 없던 첫 방문(rawStr === null)과 빈 문자열('')·깨진 JSON처럼
+       읽지 못한 손상값을 구분한다 — 종전에는 ''도 rawStr이 빈 값이라 아래 재저장 조건에
+       걸리지 않아 손상값이 저장소에 그대로 남았다 */
+    var raw = null, rawStr = null;
+    try { rawStr = window.localStorage.getItem(KEY); } catch (e0) { rawStr = null; }
     try { raw = window.ArcadeSave.read(KEY, null); } catch (e1) { raw = null; } /* 저장소가 깨져도 부트는 계속 */
     save = defaultSave();
     /* 이 단원은 공용 merge를 쓰지 않고 원본 JSON을 직접 읽는다(기본값에 null 체크포인트가 없다).
@@ -232,7 +237,7 @@
     /* [R9] 정제 결과가 저장된 원본과 다르면(상한 넘은 점수·프로토타입 열쇠·낡은 형식·깨진 JSON)
        바로 다시 써 둔다 — 화면만 정리되고 저장·허브 요약에는 손상값이 남던 것.
        정상 저장은 키 순서와 무관하게 같으므로 다시 쓰지 않는다(updatedAt 유지) */
-    if (rawStr && (raw === null || typeof raw !== 'object' || stableStr(raw) !== stableStr(save))) writeSave();
+    if (rawStr !== null && (raw === null || typeof raw !== 'object' || stableStr(raw) !== stableStr(save))) writeSave();
   }
   /* 하위 호환 요약값 — 최상위 stage·cleared·best만 읽는 예전 허브·버전을 위해
      난이도별 저장(stageBy·clearedBy·bestLv)에서 항상 다시 합쳐 쓴다:
@@ -998,6 +1003,11 @@
       if (S.card.p >= 1) {
         var t = S.task;
         var info = D.util.scanInfo(t.n, t.d);
+        /* R10: 시간 초과로 끝난 문제도 '검수한 문제(run.total)'·스테이지 분모에 넣는다 —
+           전에는 오답 시도(attempts)만 오르고 total은 그대로라 리포트 '첫 시도 정답 x/y'가
+           시간 초과 문제를 빼고 작게 잡혔다 */
+        S.stageStats.total++;
+        if (run) run.total++;
         addMiss('timeout', '게이트를 통과했어요',
           '카드 ' + t.n + '/' + t.d + ' — ' + (info.reduced ? '약분하면 ' + info.rn + '/' + info.rd + ', ' : '') +
           '분모 ' + info.rd + '의 소인수는 ' + (info.factors.join('·') || '—') + '. ' + (D.codes.timeout ? D.codes.timeout.note : ''));
@@ -1016,6 +1026,9 @@
         if (S._qTick !== qSec) { S._qTick = qSec; SFX.play('tick'); }
       }
       if (S.timeLeft <= 0) {
+        /* R10: 시간 초과 문제도 total(검수한 문제)에 포함 — 게이트 통과와 같은 기준 */
+        S.stageStats.total++;
+        if (run) run.total++;
         addMiss('timeout', '시간 초과 — 정답을 확인하세요', revealHint());
         S._qTickOff = true;                 /* 정답을 보여 준 유예 시간에는 초읽기 소리를 끈다 */
         S.timeLeft = 0;
@@ -1555,6 +1568,10 @@
   /* ------------------------------------------------------------------ 클리어 */
   function stageClear() {
     if (!S || S.phase === 'clear') return;
+    /* R10: 캠페인에서 한 문제도 통과하지 못한 채 스테이지가 끝나면(전부 시간 초과 등)
+       클리어 보너스·진행 저장 대신 이 스테이지를 처음부터 다시 연다 — 전에는 0문제로도
+       +180점 보너스와 '스테이지 클리어'가 저장돼 진행도가 올라갔다 */
+    if (mode === 'campaign' && S.solved === 0) { retryStageZero(); return; }
     S.phase = 'clear';
     SFX.play('clear');
     S.score += 180 + Math.max(0, S.energy) * 25;
@@ -1574,6 +1591,10 @@
     save.elapsedLv[lvKey()] = Math.min(ELAPSED_CAP, run.elapsedMs);
     var prev = curStageBest()[S.stageIdx];
     if (!prev || S.score > prev.score) curStageBest()[S.stageIdx] = { score: S.score, grade: gradeOf(accNow(), S.score) };
+    /* R10: 클리어 시점에 그때까지 쌓인 오개념(run.misses)을 저장에 반영한다 — 전에는
+       writeFinalBest(최종 리포트·나가기) 때까지 저장되지 않아, 다음 스테이지로 넘어간 뒤
+       탭을 닫으면 앞 스테이지의 오개념이 통째로 사라졌다 */
+    flushMisses();
     writeSave();
     var last = S.stageIdx + 1 >= D.stages.length;
     run.carry = S.score;
@@ -1596,6 +1617,35 @@
     el.btn_clear_next.dataset.last = last ? '1' : '0';
     el.btn_clear_report.style.display = last ? 'none' : '';
     show('clear');
+  }
+
+  /* R10: 0문제로 끝난 스테이지 재도전 — 버린 판의 집계·오개념을 되돌리고 같은 스테이지를
+     새 판처럼 다시 시작한다('이 스테이지 다시'와 같은 되돌림, 진행도·기록은 저장하지 않는다) */
+  function retryStageZero() {
+    var st = S.stageStats;
+    if (run) {
+      run.attempts = Math.max(0, run.attempts - st.attempts);
+      run.correct = Math.max(0, run.correct - st.correct);
+      run.firstTry = Math.max(0, run.firstTry - st.firstTry);
+      run.total = Math.max(0, run.total - st.total);
+      Object.keys(st.misses).forEach(function (k) {
+        run.misses[k] = (run.misses[k] || 0) - st.misses[k];
+        if (run.misses[k] <= 0) delete run.misses[k];
+      });
+    }
+    var idx = S.stageIdx;
+    S.phase = 'clear';
+    if (run) {
+      run.carry = S.scoreBase;
+      run.maxCombo = run.maxComboBase || 0;
+      run.activeMs = run.stageBaseMs || 0;
+      run.elapsedMs = 0;
+    }
+    document.body.classList.remove('fever');
+    el.feed.className = 'feed';
+    SFX.play('timeout');
+    toast('한 문제도 통과하지 못했어요 — 이 스테이지를 다시 시작합니다');
+    startStage(idx);
   }
 
   function accNow() {
@@ -1930,9 +1980,12 @@
     syncModalInert();
     el.pause_stage.textContent = stageBadge() + ' ' + stageName();
     el.pause_score.textContent = S.score + '점';
+    /* R9·R10: 일시정지 카드도 클리어·사이드·리포트와 같은 판(run) 전체 기준 — 정답률·최고 콤보를
+       판 전체 값으로 보여 준다(전에는 지금 콤보 S.combo만 있어 화면마다 달라 보였다) */
     el.pause_rows.innerHTML =
       '<div><span>검수</span><b>' + S.solved + (mode === 'campaign' ? '/' + S.totalRounds : '') + '</b></div>' +
-      '<div><span>콤보</span><b>' + S.combo + '</b></div>' +
+      '<div><span>정답률</span><b>' + Math.round((run && run.attempts ? run.correct / run.attempts : 1) * 100) + '%</b></div>' +
+      '<div><span>최고 콤보</span><b>' + comboBest() + '</b></div>' +
       '<div><span>라인</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.btn_pause_sound.textContent = SFX.enabled() ? '소리 끄기' : '소리 켜기';
     /* 타임어택·무한·챌린지는 스테이지가 아니라 판 전체를 새로 시작한다 */
@@ -2272,7 +2325,7 @@
         } else if (focusedControl()) return;   /* 포커스된 모드 카드·사운드·도움말 버튼은 그 버튼이 눌리게 */
         e.preventDefault();
         SFX.unlock();
-        openIntro(resumeIdx());
+        openIntro(0);   /* 타이틀 Enter(검수 시작·처음부터 다시 도전)는 1스테이지부터 — 이어하기만 resumeIdx() */
         return;
       }
       if (screen === 'intro' && k === 'Enter') {
@@ -2297,10 +2350,12 @@
       if (screen !== 'play' || !S || S.paused || !S.task || S.sub.phase !== 'run') return;
       if (S.readyT > 0) return;           /* 문제가 준비되기 전 키 입력은 받지 않는다 */
 
-      /* 하단 칩 버튼에 포커스가 남아 있으면 Enter·Space는 그 버튼의 클릭에 양보한다 —
-         칩을 누른 뒤 이어 친 키가 칩 클릭과 게임 동작으로 두 번 처리되지 않게 */
+      /* 하단 칩 버튼이나 HUD 버튼(✕ 일시정지·⏸ 등)에 포커스가 남아 있으면 Enter·Space는
+         그 버튼의 클릭에 양보한다 — 칩을 누른 뒤 이어 친 키가 칩 클릭과 게임 동작으로 두 번
+         처리되지 않게, HUD 버튼에서 Enter를 눌렀을 때 답이 제출되지 않게 */
       var aeC = document.activeElement;
-      if ((k === 'Enter' || k === ' ') && aeC && aeC !== document.body && el.chips && el.chips.contains(aeC) && aeC.getClientRects().length) return;
+      if ((k === 'Enter' || k === ' ') && aeC && aeC !== document.body && aeC.getClientRects().length &&
+        ((el.chips && el.chips.contains(aeC)) || (aeC.closest && aeC.closest('.hud')))) return;
 
       if (S.task.kind === 'classify') {
         if (k === 'ArrowLeft' || k === 'Enter') { e.preventDefault(); answerClassify(0); return; }
@@ -2309,7 +2364,7 @@
       } else if (S.task.kind === 'cycle') {
         if (/^[1-3]$/.test(k)) { e.preventDefault(); toggleDot(parseInt(k, 10) - 1); return; }
         if (k === 'Enter' || k === ' ') { e.preventDefault(); submitCycle(); return; }
-        if (k === 'Backspace') { e.preventDefault(); S.dots = {}; return; }
+        if (k === 'Backspace') { e.preventDefault(); S.dots = {}; syncChips(); SFX.play('dotOff'); return; }
       } else if (S.task.kind === 'frac') {
         if (/^[0-9]$/.test(k)) { e.preventDefault(); fracType(k); return; }
         if (k === 'Backspace') { e.preventDefault(); fracType('del'); return; }
@@ -2405,14 +2460,17 @@
     bindInput();
     A.load(function () {});
 
-    el.btn_start.addEventListener('click', function () { SFX.unlock(); openIntro(resumeIdx()); });
+    /* R10: 타이틀 '검수 시작'(출발)과 기록실 '수업 모드 시작'은 1스테이지부터 — 진행 중 이어서
+       하려면 '이어하기'(btn_continue)만 resumeIdx()로 이어 간다. 전에는 셋 다 이어하기라
+       '검수 시작'을 눌러도 중간 스테이지로 건너뛰었다 */
+    el.btn_start.addEventListener('click', function () { SFX.unlock(); openIntro(0); });
     el.btn_continue.addEventListener('click', function () { SFX.unlock(); openIntro(resumeIdx()); });
     el.btn_timeattack.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
     el.btn_endless.addEventListener('click', function () { SFX.unlock(); newRun('endless', 0); });
     el.btn_challenge.addEventListener('click', function () { SFX.unlock(); newRun('challenge', 0); });
     el.btn_records.addEventListener('click', function () { SFX.unlock(); openRecords(); });
     el.btn_records_back.addEventListener('click', function () { show('title'); });
-    el.btn_records_campaign.addEventListener('click', function () { SFX.unlock(); openIntro(resumeIdx()); });
+    el.btn_records_campaign.addEventListener('click', function () { SFX.unlock(); openIntro(0); });
     el.btn_records_ta.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
     el.btn_records_clear.addEventListener('click', function () {
       if (!window.confirm('이 기기의 기록(최고 점수·오개념)을 지울까요?')) return;

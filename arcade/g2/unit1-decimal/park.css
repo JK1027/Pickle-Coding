@@ -665,25 +665,6 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .screen,.feed,.clear-badge,.record-ribbon,.cert-new,.chip-pill,.pause-card{animation:none!important}
 }
 
-/* ==========================================================================
-   unit8 전용 — 관제 보드 · 적발 도장 · 왜곡 보스
-   ========================================================================== */
-.t-copy h1 .sub{background-image:linear-gradient(100deg,#7a5cf0,#2f9fe0 52%,#2fbfa0)}
-.prompt b{color:#1c63b8}
-.timerbar i{background:linear-gradient(90deg,#8fe0ff,#2f9fe0)}
-.boss-tag{border-color:#d8cfff;color:#5b4bc4;background:rgba(255,255,255,.95)}
-.boss-tag i{color:#7a5cf0}
-body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px rgba(255,197,61,.38),0 20px 40px rgba(224,163,0,.22)}
-.clear-gems img{height:auto}
-@media (max-width:560px){
-  .clear-gems img{width:44px !important;height:auto}
-}
-
-/* 클리어 화면 캐릭터 줄 정렬 */
-.clear-gems{align-items:center;margin-bottom:-18px}
-.clear-gems img:nth-child(1){width:58px;height:60px}
-.clear-gems img:nth-child(2){width:42px;height:58px;margin-bottom:0}
-
 /* 사이드 패널 긴 문장 줄바꿈 */
 .side-panel .pk-f{display:block;overflow-wrap:anywhere;line-height:1.42}
 .side-panel .pk-f b{display:block;font-size:10.5px;white-space:normal}
@@ -775,7 +756,8 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .pause-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .pause-card h3{margin:0 0 4px;font-size:24px;letter-spacing:-.02em;color:var(--pk-ink)}
 .pause-sub{margin:0 0 14px;font-size:12.5px;color:var(--pk-dim);line-height:1.55}
-.pause-rows{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}
+/* R9: 일시정지 카드 4칸(검수·정답률·최고 콤보·라인) — 좁은 화면에서도 한 줄로 */
+.pause-rows{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px}
 .pause-rows div{background:#f7fbff;border:1.5px solid #e3ecf5;border-radius:13px;padding:8px 10px}
 .pause-rows span{display:block;font-size:10px;color:var(--pk-dim);margin-bottom:2px}
 .pause-rows b{font-family:var(--mono);font-size:15px;color:var(--pk-ink)}

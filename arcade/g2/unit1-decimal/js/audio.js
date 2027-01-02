@@ -18,7 +18,13 @@
     try {
       if (global.navigator && navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
     } catch (e0) {}
-    if (ac) { if (ac.state === 'suspended') ac.resume(); return ac; }
+    if (ac) {
+      /* iOS의 'interrupted'(전화·시리 뒤)도 suspended처럼 깨운다 */
+      if ((ac.state === 'suspended' || ac.state === 'interrupted') && ac.resume) {
+        try { var pr = ac.resume(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+      }
+      return ac;
+    }
     var AC = global.AudioContext || global.webkitAudioContext;
     if (!AC) { acFailed = true; return null; }
     try {
@@ -220,7 +226,7 @@
         if (ac && ac.state === 'running') { try { var sp = ac.suspend(); if (sp && sp.catch) sp.catch(function () {}); } catch (e) {} }
       } else {
         hidden = false;
-        if (ac && ac.state === 'suspended') { try { var rp = ac.resume(); if (rp && rp.catch) rp.catch(function () {}); } catch (e) {} }
+        if (ac && (ac.state === 'suspended' || ac.state === 'interrupted')) { try { var rp = ac.resume(); if (rp && rp.catch) rp.catch(function () {}); } catch (e) {} }
         if (enabled && armed) masterGainTo(0.40, 0.08);
       }
     });

@@ -31,9 +31,9 @@ escape/g2/unit1/
 ├── js/audio.js          # 합성 효과음 + BGM
 └── assets/
     ├── img/             # 배경 5종 · 타이틀 · 엔딩
-    ├── characters/      # 채원 반신, 은솔 종이 인형
+    ├── characters/      # 캐릭터 초상화 자산 (실사용은 unit2·unit3 공용 자산 참조)
     ├── cutscene/        # 엔딩 컷
-    └── audio/bgm.mp3    # 「영수증 행진곡」 96 BPM
+    └── audio/bgm.mp3    # 배경음 96 BPM
 ```
 
 ## 실행

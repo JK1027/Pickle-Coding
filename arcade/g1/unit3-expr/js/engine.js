@@ -4384,7 +4384,10 @@
     var rule = RECAP_RULE[rd.code] || '';
     var core;
     if (rd.k === 'scale') {
-      var ops = (rd.steps || []).map(function (st) { return st.op; }).join(' → ');
+      /* R10: 대체 풀이 경로(paths[1])로 풀었으면 그 경로의 연산을 적는다 —
+         예전엔 기본 경로(rd.steps)를 읽어, ÷2를 먼저 한 학생의 한 줄 정리에
+         하지 않은 '−3 → ÷2'가 남았다(87812bd8이 진행 이름표만 고치고 여기를 빠뜨림) */
+      var ops = scaleSteps().map(function (st) { return st.op; }).join(' → ');
       core = rd.ex + ' → ' + rd.out + (ops ? ' (양변에 ' + ops + ')' : '');
       rule = '양변에 같은 연산을 하면 등식이 유지돼요';
     } else if (rd.k === 'merge') {
@@ -7866,10 +7869,12 @@
       setHtml(el.side_progress, progTop);
     }
     if (el.side_run) {
-      var acc = run && run.total ? pctOf(run.firstTry / run.total) : 0;
+      /* R10: 아직 마무리한 주문이 없으면 0%가 아니라 '—' — 풀기 전 '첫 시도 정답 0%'는
+         0점을 받은 것처럼 읽혔다 */
+      var accTxt = run && run.total ? pctOf(run.firstTry / run.total) + '<small>%</small>' : '—';
       setHtml(el.side_run,
         '<div class="pk-stat"><span>서빙</span><b>' + (run ? run.correct : 0) + '</b></div>' +
-        '<div class="pk-stat"><span>첫 시도 정답</span><b>' + acc + '<small>%</small></b></div>' +
+        '<div class="pk-stat"><span>첫 시도 정답</span><b>' + accTxt + '</b></div>' +
         '<div class="pk-stat"><span>현재 콤보</span><b>' + S.combo + '<small>연속</small></b></div>' +
         '<div class="pk-stat"><span>최대 콤보</span><b>' + Math.max(S.maxCombo || 0, run ? (run.maxCombo || 0) : 0) + '</b></div>');
       /* 공방 레벨·누적 코인은 공방 박스가 맡는다 — 여기서 반복하지 않는다 */
@@ -8457,7 +8462,9 @@
       } else if (top && denom) {
         var fIdx = top.stageIdx >= 0 ? top.stageIdx : stageOfCode(top.code), fSt = STG()[fIdx];
         reportFocus = { stage: fIdx };
-        el.report_next_text.innerHTML = '<b>' + esc(top.label) + '</b>에 걸린 주문을 ' + top.orders
+        /* R10: 라벨이 '…를 혼동' 같은 서술형이라 '…에 걸린'을 붙이면 '혼동에 걸린'이 된다 —
+           라벨과 '이 함정'을 갈라 적는다 */
+        el.report_next_text.innerHTML = '<b>' + esc(top.label) + '</b> — 이 함정에 걸린 주문을 ' + top.orders
           + '개 → <b>0개</b>로 줄이기. ' + esc(top.note) + ' 실제로 걸렸던 <b>'
           + esc(fSt.badge + ' ' + fSt.short) + '</b> 스테이지에서 집중 복습하면 돼요.'
           + (run.recovered && run.recovered[top.code]

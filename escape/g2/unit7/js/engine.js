@@ -2540,7 +2540,7 @@
       wl.className = "opt-list compact writer-list";
       writerWrap.appendChild(wl);
       const writers = [
-        { text: "가면 시험관 베일", who: "yeoreum", feedback: "…아니야. 베일 씨가 이 문장을 쓴 건 아니잖아." },
+        { text: "가면 시험관 베일", who: "yeoreum", feedback: "…아니야. 베일 시험관님이 이 문장을 쓴 건 아니잖아." },
         { text: "12년 전의 견습생", ok: true },
         { text: "이름을 남기지 않는다", who: "duri", feedback: "…이름 없는 기록은 다시 잃어버려. 쓴 사람을 남겨야 해." },
       ];

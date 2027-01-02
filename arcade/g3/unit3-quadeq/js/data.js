@@ -67,7 +67,7 @@
     },
     'sqrt-square-value': {
       label: '제곱근 대신 제곱한 수를 씀',
-      note: 'x² = k의 해는 k가 아니라 ±√k예요. √를 잃으면 k를 제곱한 수가 돼요.',
+      note: 'x² = k의 해는 k가 아니라 ±√k예요. √를 빼먹으면 제곱하기 전의 수 k가 그대로 나와요.',
       line: '오늘은 <b>x²=k의 해는 ±√k</b>라는 것만 확인해 주세요.'
     },
     'complete-square-sign': {

@@ -117,13 +117,19 @@
   }
   /* 등급은 S/A/B/C 넷만 인정 — 손상된 태그 문자열·다른 글자는 버린다 */
   function cleanGrade(v) { return (typeof v === 'string' && /^[SABC]$/.test(v)) ? v : ''; }
+  function isNonNegNum(v) {
+    if (v === null || v === undefined || typeof v === 'boolean' || typeof v === 'object') return false;
+    if (typeof v !== 'number' && !(typeof v === 'string' && v.trim() !== '')) return false;
+    var n = Number(v);
+    return isFinite(n) && n >= 0;
+  }
   function cleanStat(v) {
     if (!isPlain(v)) return {};
     var o = {};
     /* 아는 칸만, 자기 키만 옮긴다 — 임의의 열쇠(hasOwnProperty 등)·태그 문자열은 버린다 */
-    if (own(v, 'score')) o.score = numOr0(v.score, SCORE_CAP);
+    if (own(v, 'score') && isNonNegNum(v.score)) o.score = numOr0(v.score, SCORE_CAP);
     if (own(v, 'solved')) o.solved = numOr0(v.solved, SOLVED_CAP);
-    if (own(v, 'grade')) { var g = cleanGrade(v.grade); if (g) o.grade = g; }
+    if (own(v, 'grade')) { var g = cleanGrade(v.grade); if (g && o.score > 0) o.grade = g; }
     if (own(v, 'accuracy')) o.accuracy = cleanAcc(v.accuracy);
     if (own(v, 'cleared')) o.cleared = v.cleared === true;   /* 'yes' 같은 참 같은 값은 완주로 치지 않는다 */
     return o;
@@ -168,8 +174,8 @@
        즉시 다시 쓴다(전에는 read()가 null로 돌려줘 재저장 조건을 빠져나갔다).
        위험한 열쇠(__proto__·constructor·prototype)는 clone으로 한 번 씻어 내고, 정제 결과는
        아래에서 자기 키만 읽어(own) 새 객체로 만든다. */
-    var rawStr = '';
-    try { rawStr = window.localStorage.getItem(KEY) || ''; } catch (e0) { rawStr = ''; }
+    var rawHad = false, rawStr = '';
+    try { var s0 = window.localStorage.getItem(KEY); rawHad = s0 !== null; rawStr = s0 || ''; } catch (e0) { rawHad = false; rawStr = ''; }
     var rawOrig = null;
     if (rawStr) { try { rawOrig = JSON.parse(rawStr); } catch (e1) { rawOrig = null; } }
     var raw = window.ArcadeSave.clone(rawOrig);
@@ -188,7 +194,8 @@
       ['1', '2'].forEach(function (k) { save.elapsedLv[k] = elRaw ? clampInt(own(elRaw, k) ? elRaw[k] : 0, ELAPSED_CAP) : 0; });
       /* 마지막 저장 시각은 ISO 형식만 보관 — 숫자·태그 문자열이 그대로 남지 않게 */
       save.updatedAt = (own(raw, 'updatedAt') && typeof raw.updatedAt === 'string' && raw.updatedAt.length <= 40 &&
-        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/.test(raw.updatedAt)) ? raw.updatedAt : '';
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/.test(raw.updatedAt) &&
+        isFinite(Date.parse(raw.updatedAt))) ? raw.updatedAt : '';
       if (isPlain(raw.stageLv)) {
         ['1', '2'].forEach(function (k) {
           var stLen = D.stagesFor ? D.stagesFor(k === '1' ? 1 : 2).length : D.stages.length;
@@ -203,7 +210,7 @@
         var kLeg = (save.tierPicked && save.tier === 2) ? '2' : '1';
         var legStage = Math.min(D.stages.length, Math.floor(numOr0(own(raw, 'stage') ? raw.stage : 0, D.stages.length)));
         if (legStage > Math.max(save.stageLv['1'], save.stageLv['2'])) save.stageLv[kLeg] = legStage;
-        if (own(raw, 'cleared') && raw.cleared === true && !save.clearedLv['1'] && !save.clearedLv['2']) save.clearedLv[kLeg] = true;
+        if (own(raw, 'cleared') && raw.cleared === true && !save.clearedLv['1'] && !save.clearedLv['2']) { save.clearedLv[kLeg] = true; save.stageLv[kLeg] = D.stages.length; }
         var legBest = cleanBest(own(raw, 'best') ? raw.best : null);
         if (legBest.score && !save.bestLv['1'].score && !save.bestLv['2'].score) save.bestLv[kLeg] = legBest;
       } else {
@@ -222,7 +229,7 @@
     /* R8/R9: 정제한 결과가 저장된 원본과 다르면(범위 밖 진행도·상한 넘은 점수·프로토타입 열쇠·낡은 형식·
        깨진 JSON·'null'·배열·문자열) 바로 다시 써 둔다 — 화면만 정리되고 저장·허브 요약에는 손상값이 남던 것.
        정상 저장은 키 순서와 무관하게 같으므로 다시 쓰지 않는다(updatedAt 유지) */
-    if (rawStr && (rawOrig === null || typeof rawOrig !== 'object' || Array.isArray(rawOrig) || stableStr(rawOrig) !== stableStr(save))) writeSave();
+    if (rawHad && (!rawStr || rawOrig === null || typeof rawOrig !== 'object' || Array.isArray(rawOrig) || stableStr(rawOrig) !== stableStr(save))) writeSave();
   }
   /* 하위 호환 요약값 — 중3 허브(hub.js)와 옛 기록이 읽는 최상위 stage·cleared·best 를
      난이도별 값(stageLv·clearedLv·bestLv)에서 항상 다시 계산해 채운다(예전에는 stageLv만 써서
@@ -1878,6 +1885,11 @@
     }
     if (screen !== 'play' || !S) return;
     if (S.paused) return;
+    /* 플레이 중 HUD 버튼(일시정지·홈 등)에 포커스가 있을 때 Enter/Space는 기본 클릭에 양보한다 */
+    if (k === 'Enter' || k === ' ' || k === 'Spacebar') {
+      var hudF = document.activeElement;
+      if (hudF && hudF.closest && hudF.closest('.hud')) return;
+    }
     /* 시작 배너 준비 유예 중에는 게임 키를 받지 않는다 — 배너를 읽기 전에 오답·시간 손해를 보지 않게 */
     if (inStartGrace()) {
       var gk = (typeof k === 'string') ? k.toLowerCase() : '';
@@ -2991,11 +3003,11 @@
     el.pause_stage.textContent = tierInfo().name + ' · ' + stageBadge() + ' ' + stageName();
     el.pause_score.textContent = S.score + '점';
     if (el.btn_pause_restart) el.btn_pause_restart.textContent = mode === 'campaign' ? '이 스테이지 다시' : '이 판 다시';
-    var acc = (run && run.attempts) ? run.correct / run.attempts : 1;
+    var acc = (run && run.attempts) ? Math.round(run.correct / run.attempts * 100) + '%' : '—';
     el.pause_rows.innerHTML =
       '<div><span>출하</span><b>' + S.solved + '</b></div>' +
       '<div><span>최고 콤보</span><b>' + comboBest() + '</b></div>' +
-      '<div><span>정답률</span><b>' + Math.round(acc * 100) + '%</b></div>';
+      '<div><span>정답률</span><b>' + acc + '</b></div>';
     el.btn_pause_sound.textContent = SFX.enabled() ? '소리 끄기' : '소리 켜기';
     /* 끌던 수직선 손잡이·카드가 일시정지 중에 손에 묶인 채 남지 않게 놓아 둔다 —
        재개 뒤 버튼을 누르지 않아도 따라오던 것 */
@@ -3126,7 +3138,7 @@
   /* ------------------------------------------------------------------ 사운드 */
   function toggleSound() {
     var on = SFX.toggle();
-    if (on && screen === 'play') SFX.startBgm();
+    if (on && screen === 'play' && !(S && S.paused)) SFX.startBgm();
     el.btn_sound.textContent = on ? '🔊' : '🔇';
     if (el.btn_pause_sound) el.btn_pause_sound.textContent = on ? '소리 끄기' : '소리 켜기';
     toast(on ? '소리 켜짐' : '소리 꺼짐');
@@ -3227,7 +3239,7 @@
 
     el.btn_start.addEventListener('click', function () {
       SFX.unlock(); SFX.play('click');
-      openIntro(startIdx());
+      openIntro(0);
     });
     el.btn_continue.addEventListener('click', function () {
       SFX.unlock(); SFX.play('click');
@@ -3235,6 +3247,7 @@
     });
     el.btn_intro_back.addEventListener('click', function () { SFX.play('click'); paintTitle(); show('title'); });
     el.btn_intro_go.addEventListener('click', function () {
+      if (now() - navAt < 350) return;
       var idx = parseInt(el.btn_intro_go.dataset.idx, 10) || 0;
       SFX.unlock(); SFX.play('click');
       newRun('campaign', idx);
@@ -3244,7 +3257,7 @@
     el.btn_challenge.addEventListener('click', function () { SFX.unlock(); newRun('challenge'); });
     el.btn_records.addEventListener('click', function () { SFX.play('click'); openRecords(); });
     el.btn_records_back.addEventListener('click', function () { SFX.play('click'); paintTitle(); show('title'); });
-    el.btn_records_campaign.addEventListener('click', function () { openIntro(startIdx()); });
+    el.btn_records_campaign.addEventListener('click', function () { openIntro(0); });
     el.btn_records_ta.addEventListener('click', function () { newRun('timeattack'); });
     el.btn_records_clear.addEventListener('click', function () {
       if (!window.confirm('이 기기의 채굴 기록을 지울까요?')) return;

@@ -117,7 +117,7 @@
   function bgmTick() {
     if (!bgm.playing || !enabled) return;
     var c = ensure(); if (!c) return;
-    if (c.state === 'suspended') return;
+    if (c.state !== 'running') return;
     if (bgm.nextT < c.currentTime - 0.5) bgm.nextT = c.currentTime + 0.05;
     var guard = 0;
     while (bgm.nextT < c.currentTime + 0.35 && guard < 6) {

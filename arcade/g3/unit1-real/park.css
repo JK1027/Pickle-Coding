@@ -567,9 +567,10 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .hud-stage span{display:none}
   .hud-stage b{font-size:13px}
   .hud-lv{font-size:8.5px;padding:1px 4px;border-radius:7px}
-  .hud-res{order:8;margin-left:0;gap:4px}
+  .hud-res{order:8;margin-left:auto;gap:4px}
   .hearts{order:9}
   .score{order:10}
+  .hud #btn-pause{order:11}
   .hearts{font-size:10.5px}
   .score{font-size:11.5px}
   .chip-pill{padding:1px 5px;font-size:10.5px}
@@ -1069,5 +1070,39 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 }
 @media (max-width:560px) and (min-width:361px) and (min-height:781px) and (max-height:900px){
   .screen[data-screen="title"] .t-art{max-height:132px}
+}
+
+/* 모바일 세로 풀블리드 (≤600px, portrait) — engine.js layout()의 fullBleed와 동일 기준 */
+@media (max-width:600px) and (orientation:portrait){
+  .screen[data-screen="play"]{
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) max(4px,env(safe-area-inset-bottom)) env(safe-area-inset-left) !important;
+  }
+  .screen[data-screen="play"] .play-shell{padding:0}
+  .screen[data-screen="play"] .stage{gap:3px}
+  .screen[data-screen="play"] .cabinet{flex:1 1 0 !important;padding:0 !important}
+  .screen[data-screen="play"] .canvas-wrap,
+  body.fever .screen[data-screen="play"] .canvas-wrap{
+    border-radius:0 !important;
+    box-shadow:none !important;
+  }
+  .screen[data-screen="play"] #cv{border-radius:0 !important}
+  .screen[data-screen="play"] .hud{
+    width:100% !important;max-width:none;min-width:0;
+    margin:0 0 2px !important;border-radius:0;
+    border-top:0 !important;border-left:0 !important;border-right:0 !important;
+    padding:5px max(9px,env(safe-area-inset-right)) 5px max(9px,env(safe-area-inset-left)) !important;
+    box-shadow:0 3px 0 #eaf2fb,0 6px 14px rgba(31,71,110,.10) !important;
+  }
+  .screen[data-screen="play"] .play-head{width:100% !important;padding:0}
+  .screen[data-screen="play"] .prompt{padding:0 max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left))}
+  .screen[data-screen="play"] .timerbar{width:calc(100% - 16px);max-width:none}
+  .screen[data-screen="play"] .controls{width:100% !important;padding:2px max(4px,env(safe-area-inset-right)) 0 max(4px,env(safe-area-inset-left));box-sizing:border-box}
+  .screen[data-screen="play"] .canvas-wrap::after{
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:3;
+    box-shadow:inset 0 0 0 2px rgba(255,197,61,0);transition:box-shadow .45s ease;
+  }
+  body.fever .screen[data-screen="play"] .canvas-wrap::after{
+    box-shadow:inset 0 0 0 3px #ffc53d,inset 0 0 22px rgba(255,197,61,.32);
+  }
 }
 

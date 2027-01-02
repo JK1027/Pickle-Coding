@@ -1009,7 +1009,7 @@
         if (ci !== null && ci !== undefined && st.cards[ci] !== undefined) pv[s] = st.cards[ci];
       }
       var bh = clamp(r.h * 0.20, 10, 28);
-      var raise = Math.min(70, Math.max(bh + 6, ax.ay - r.y - (shortF ? 16 : 18)));
+      var raise = Math.min(70, Math.max(bh + 6, ax.ay - r.y - (shortF ? 16 : 42)));
       var top = ax.ay - raise, midY = top + bh / 2;
       ctx.save();
       ctx.globalAlpha = 0.95;

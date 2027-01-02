@@ -12,7 +12,8 @@
   var MASTER_ON = 0.38;
 
   try {
-    if (localStorage.getItem(STORE_LOCAL) === '0' || localStorage.getItem(STORE) === '0') enabled = false;
+    var g = localStorage.getItem(STORE);
+    if (g === '0' || (g === null && localStorage.getItem(STORE_LOCAL) === '0')) enabled = false;
   } catch (e) {}
 
   var acFailed = false;   /* 생성 실패를 매 효과음마다 재시도하지 않는다 */

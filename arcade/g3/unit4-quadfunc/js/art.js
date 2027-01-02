@@ -25,9 +25,10 @@
   function setDpr(d) { if (d > 0) _dpr = d; }
   var CACHE = {}, CACHE_N = 0;
   function cacheGet(key, wCss, hCss, paint) {
-    var c = CACHE[key];
-    if (c) return c;
     var d = _dpr || 1;
+    var k = d + '|' + key;
+    var c = CACHE[k];
+    if (c) return c;
     var cv = document.createElement('canvas');
     cv.width = Math.max(1, Math.ceil(wCss * d));
     cv.height = Math.max(1, Math.ceil(hCss * d));
@@ -35,7 +36,7 @@
     x.setTransform(d, 0, 0, d, 0, 0);
     paint(x, wCss, hCss);
     if (CACHE_N > 60) { CACHE = {}; CACHE_N = 0; }
-    CACHE[key] = cv; CACHE_N++;
+    CACHE[k] = cv; CACHE_N++;
     return cv;
   }
   /* 캔버스 문맥마다 한 번 만든 그라데이션 재사용 */
@@ -69,12 +70,12 @@
   /* 손잡이 손잡이(노브) 스프라이트 — 그림자·방사형 그라데이션을 한 번만 그려 둔다 */
   var HANDLE = {};
   function handleSprite(key, lock, hr) {
-    var id = key + '|' + (lock ? 1 : 0) + '|' + hr.toFixed(1);
+    var d = Math.max(1, Math.min(2, _dpr || 1));
+    var id = d + '|' + key + '|' + (lock ? 1 : 0) + '|' + hr.toFixed(1);
     if (HANDLE[id]) return HANDLE[id];
     var col = KNOB_COL[key] || KNOB_COL.a;
     var pad = Math.ceil(hr * 0.95);
     var half = hr + pad;
-    var d = Math.max(1, Math.min(2, _dpr || 1));
     var cv = document.createElement('canvas');
     cv.width = cv.height = Math.ceil(half * 2 * d);
     var x = cv.getContext('2d');
@@ -893,7 +894,7 @@
       var nT = Math.round((vmax - vmin) / k.step);
       /* 손잡이 홈·눈금은 정적 — 크기별로 한 번만 그린다 */
       var tp = 9;
-      var trk = cacheGet('ktrk|' + Math.round(colW * 10) + '|' + Math.round(usable) + '|' + nT + '|' + (k.lock ? 1 : 0),
+      var trk = cacheGet('ktrk|' + Math.round(colW * 10) + '|' + Math.round(usable) + '|' + vmin + '|' + nT + '|' + (k.lock ? 1 : 0),
         trackW + tp * 2, usable + tp * 2, function (x) {
           x.save();
           x.fillStyle = k.lock ? 'rgba(206,220,234,.85)' : 'rgba(220,234,247,.98)';

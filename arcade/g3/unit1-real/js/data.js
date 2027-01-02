@@ -194,7 +194,7 @@
             { label: '√18', code: 'radical-not-simplified' },
             { label: '3√2', ok: true },
             { label: '3', note: '√18은 3이 아니라 3√2예요. 18=9×2니까요.' },
-            { label: '9√2', note: '3×6=18이 아니라 근호 안 3×6=18, 그 18을 정리해요.' }
+            { label: '9√2', note: '근호 안 3×6=18에서 제곱수 9를 꺼내면 9가 아니라 √9 = 3이 나와 3√2예요.' }
           ],
           good: '√3 × √6 = √18 = 3√2'
         },
@@ -556,7 +556,14 @@
     var d = Math.abs(num) % 10;
     return d === 0 || d === 1 || d === 3 || d === 6 || d === 7 || d === 8;
   }
-  function josa(v, withB, noB) { return hasBachi(v) ? withB : noB; }
+  function josa(v, withB, noB) {
+    if (!hasBachi(v)) return noB;
+    if (withB === '으로' && noB === '로') {
+      var d = Math.abs(Number(v)) % 10;
+      if (d === 1 || d === 7 || d === 8) return noB;
+    }
+    return withB;
+  }
 
   /* ------------------------------------------------------------- 생성기 */
 

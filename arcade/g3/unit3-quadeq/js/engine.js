@@ -193,8 +193,11 @@
     return out;
   }
   function loadSave() {
-    var stored = window.ArcadeSave.read(KEY, null);
-    var raw = plainObj(stored);
+    var rawStr = null;
+    try { rawStr = window.localStorage.getItem(KEY); } catch (e0) { rawStr = null; }
+    var rawOrig = null;
+    if (rawStr) { try { rawOrig = JSON.parse(rawStr); } catch (e1) { rawOrig = null; } }
+    var raw = plainObj(window.ArcadeSave.clone(rawOrig));
     save = defaultSave();
     if (raw) {
       save.version = SAVE_VERSION;
@@ -213,7 +216,8 @@
       /* updatedAt은 기록실에서 날짜만 잘라 쓴다 — nowIso()와 같은 ISO 형식만 남긴다.
          '2026-12-27<script>…'처럼 날짜 뒤에 다른 글자가 붙은 값은 버린다 */
       save.updatedAt = (own(raw, 'updatedAt') && typeof raw.updatedAt === 'string' && raw.updatedAt.length <= 40 &&
-        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/.test(raw.updatedAt)) ? raw.updatedAt : '';
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/.test(raw.updatedAt) &&
+        isFinite(Date.parse(raw.updatedAt))) ? raw.updatedAt : '';
       var sl = own(raw, 'stageLv') ? plainObj(raw.stageLv) : null;
       var cl = own(raw, 'clearedLv') ? plainObj(raw.clearedLv) : null;
       var bl = own(raw, 'bestLv') ? plainObj(raw.bestLv) : null;
@@ -251,9 +255,7 @@
     /* R8: 정제한 결과가 저장된 원본과 다르면(범위 밖 진행도·상한 넘은 점수·프로토타입 열쇠·낡은 형식)
        바로 다시 써 둔다 — 화면만 정리되고 저장·허브 요약에는 손상값이 남던 것.
        정상 저장은 키 순서와 무관하게 같으므로 다시 쓰지 않는다(updatedAt 유지) */
-    var hasStored = false;
-    try { hasStored = window.localStorage.getItem(KEY) !== null; } catch (e0) { hasStored = false; }
-    if (hasStored && stableStr(stored) !== stableStr(save)) writeSave();
+    if (rawStr !== null && (!rawStr || rawOrig === null || typeof rawOrig !== 'object' || Array.isArray(rawOrig) || stableStr(rawOrig) !== stableStr(save))) writeSave();
   }
   function writeSave() {
     save.version = SAVE_VERSION;
@@ -770,7 +772,7 @@
     /* R8: 도로 정지 연출 중(무한·챌린지 도로 0)에 도착한 러너는 판정하지 않는다 —
        오답 러너와 맞은 러너를 거의 동시에 보내면 정지 연출 0.7초 사이에 맞은 러너가
        점수(+90)·콤보를 올려 챌린지 실패 판이 '정답률 0% · 90점 · 최고 콤보 1'로 찍혔다 */
-    if (S.lineOut) { r.state = r.ok ? 'pass' : 'gone'; return; }
+    if (S.lineOut || S.sub.lock) { r.state = r.ok ? 'pass' : 'gone'; return; }
     if (r.ok) {
       var before = S.doorsOpen;
       r.state = 'pass';
@@ -850,7 +852,8 @@
       addScore(120 + comboBonus(10));
       S.flash = 0.34; S.flashColor = '#ffe9a8';
       SFX.play('confirm');
-      setTimeout(function () { SFX.play('gate'); }, 90);
+      var curS = S;
+      setTimeout(function () { if (screen === 'play' && S === curS && !S.paused) SFX.play('gate'); }, 90);
       finishStep(true, 0.85);
       /* R6: 확정 점수(+120)를 HUD·사이드에 바로 반영(다음 스텝으로 이어지는 라운드에서 다음 동기화까지 옛 값으로 남던 것) */
       syncHud(); syncSide();
@@ -1002,11 +1005,11 @@
       st.attempts++;
       if (run) run.attempts++;
     }
-    if (S.boss) {
+    if (ok && S.boss) {
       S.boss.hp = Math.max(0, S.boss.hp - 1);
       S.boss.hit = 0.35;
       SFX.play('bossHit');
-      if (S.boss.hp === 0) setTimeout(function () { if (S && S.boss) SFX.play('bossDown'); }, 200);
+      if (S.boss.hp === 0) { var curB = S; setTimeout(function () { if (screen === 'play' && S === curB && S.boss && !S.paused) SFX.play('bossDown'); }, 200); }
     }
     S.sub.phase = 'done';
     S.sub.ok = !!ok;
@@ -2104,6 +2107,11 @@
       }
       /* Enter·Space 연타 가드 — 화면이 바뀌거나 새 문항·새 스텝이 빈 직후의 연타는
          다음 화면의 버튼이나 안 연 게이트를 그냥 넘지 못하게 */
+      /* 플레이 중 HUD 버튼(일시정지·홈 등)에 포커스가 있을 때 Enter/Space는 기본 클릭에 양보한다 */
+      if (screen === 'play' && S && !S.paused && (k === 'Enter' || k === ' ' || k === 'Spacebar')) {
+        var hudF = document.activeElement;
+        if (hudF && hudF.closest && hudF.closest('.hud')) return;
+      }
       if (k === 'Enter' || k === ' ' || k === 'Spacebar') {
         if (now() - navAt < 420 || (screen === 'play' && now() - stepAt < 300)) { e.preventDefault(); return; }
       }
@@ -2120,7 +2128,7 @@
           return;
         }
         e.preventDefault(); SFX.unlock();
-        openIntro(startIdx());
+        openIntro(0);
         return;
       }
       if (screen === 'intro' && k === 'Enter') {
@@ -2308,7 +2316,7 @@
 
     el.btn_start.addEventListener('click', function () {
       SFX.unlock(); SFX.play('click');
-      openIntro(startIdx());
+      openIntro(0);
     });
     el.btn_continue.addEventListener('click', function () {
       SFX.unlock(); SFX.play('click');
@@ -2319,7 +2327,7 @@
     el.btn_challenge.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); newRun('challenge', 0); });
     el.btn_records.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); openRecords(); });
     el.btn_records_back.addEventListener('click', function () { SFX.play('click'); show('title'); });
-    el.btn_records_campaign.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); openIntro(startIdx()); });
+    el.btn_records_campaign.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); openIntro(0); });
     el.btn_records_ta.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); newRun('timeattack', 0); });
     el.btn_records_clear.addEventListener('click', function () {
       if (!window.confirm('이 기기의 기록(최고 점수·진행·이어하기·오개념·난이도 선택)을 모두 지울까요?')) return;
@@ -2372,7 +2380,7 @@
     el.btn_report_again.addEventListener('click', function () {
       var mm = (run && run.mode) || 'campaign';
       SFX.unlock(); SFX.play('click');
-      if (mm === 'campaign') openIntro(startIdx()); else newRun(mm, 0);
+      if (mm === 'campaign') openIntro(0); else newRun(mm, 0);
     });
     el.btn_report_stage.addEventListener('click', function () { SFX.play('click'); paintTitle(); show('title'); });
     el.btn_report_home.addEventListener('click', function () { window.location.href = '../'; });
@@ -2421,7 +2429,7 @@
     }
     document.addEventListener('visibilitychange', function () {
       lastTs = 0;
-      if (document.hidden && screen === 'play' && S && S.phase === 'run' && !S.paused) openPause();
+      if (document.hidden && screen === 'play' && S && S.phase === 'run' && !S.paused) { flushMisses(); openPause(); }
     });
     /* 새로고침·창 닫기·다른 주소로 이동할 때도 아직 세이브에 넣지 않은 오개념을 남긴다 */
     window.addEventListener('pagehide', function () { if (run) flushMisses(); });

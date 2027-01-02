@@ -159,8 +159,8 @@
   function cleanMode(o) {
     if (!isPlain(o)) return {};
     var out = {};
-    var sc = cleanNum(own(o, 'score') ? o.score : null, 0, SCORE_CAP); if (sc !== null) out.score = Math.round(sc);
-    var sv = cleanNum(own(o, 'solved') ? o.solved : null, 0, SOLVED_CAP); if (sv !== null) out.solved = Math.floor(sv);
+    var scRaw = toNum(own(o, 'score') ? o.score : null); if (scRaw !== null && scRaw >= 0) out.score = Math.min(SCORE_CAP, Math.round(scRaw));
+    var svRaw = toNum(own(o, 'solved') ? o.solved : null); if (svRaw !== null && svRaw >= 0) out.solved = Math.min(SOLVED_CAP, Math.floor(svRaw));
     var ac = cleanNum(own(o, 'accuracy') ? o.accuracy : null, 0, 1); if (ac !== null) out.accuracy = ac;
     var gr = cleanGrade(own(o, 'grade') ? o.grade : null); if (gr && out.score > 0) out.grade = gr;
     if (own(o, 'cleared') && o.cleared === true) out.cleared = true;
@@ -193,7 +193,11 @@
   }
 
   function loadSave() {
-    var raw = window.ArcadeSave.read(KEY, null);
+    var rawHad = false, rawStr = '';
+    try { var s0 = window.localStorage.getItem(KEY); rawHad = s0 !== null; rawStr = s0 || ''; } catch (e0) { rawHad = false; rawStr = ''; }
+    var rawOrig = null;
+    if (rawStr) { try { rawOrig = JSON.parse(rawStr); } catch (e1) { rawOrig = null; } }
+    var raw = window.ArcadeSave.clone(rawOrig);
     save = defaultSave();
     if (isPlain(raw)) {
       save.tier = (own(raw, 'tier') && raw.tier === 2) ? 2 : 1;
@@ -240,9 +244,7 @@
        내용이 같아 재기록하지 않는다(updatedAt 유지).
        [R9] 빈 문자열('') 저장값도 손상값이다 — getItem이 null이 아닌데 내용이 비면 저장이
        있었다고 보고 기본값으로 다시 쓴다(종전에는 rawStr이 ''라 재기록을 빠져나갔다). */
-    var rawHad = false, rawStr = '';
-    try { rawStr = window.localStorage.getItem(KEY); rawHad = rawStr !== null; rawStr = rawStr || ''; } catch (e0) { rawHad = false; rawStr = ''; }
-    if (rawHad && (!isPlain(raw) || canon(save) !== canon(raw))) writeSave();
+    if (rawHad && (!rawStr || !isPlain(rawOrig) || canon(save) !== canon(rawOrig))) writeSave();
   }
   /* 하위 호환 요약값 — 중3 허브(hub.js)와 옛 기록이 읽는 최상위 stage·cleared·best를
      난이도별 값(stageLv·clearedLv·bestLv)에서 항상 다시 계산해 채운다.
@@ -1170,7 +1172,7 @@
     S.flash = 0.5; S.flashCol = '#ffd166';
     SFX.play('correct');
     if (mode === 'campaign' && curStage().boss) SFX.play('bossHit');
-    setTimeout(function () { if (screen === 'play') SFX.play('tower'); }, 120);
+    setTimeout(function () { if (screen === 'play' && S && !S.paused) SFX.play('tower'); }, 120);
     bumpFever();
     if (S.combo >= 3) comboPop('COMBO ' + S.combo);
     feed('good', '정답', '<b>' + supHtml(task.out) + '</b> — ' + esc(task.fb || ''));
@@ -1468,7 +1470,7 @@
       '</div>';
     el.record_ribbon.classList.toggle('on', !!isNew);
     /* [R6] 타임어택·무한·챌린지 리포트에는 스테이지가 없다 — 버튼 문구를 실제 동작(타이틀로)에 맞춘다 */
-    if (el.btn_report_stage) el.btn_report_stage.textContent = run.mode === 'campaign' ? '스테이지 선택' : '타이틀로';
+    if (el.btn_report_stage) el.btn_report_stage.textContent = '타이틀로';
     if (run.mode === 'campaign') {
       var cb = curBest();
       var progLine = '진행 ' + progStage() + '/' + stageList().length + ' · ' + tierInfo().name + '(' + tierInfo().tag + ')';
@@ -1546,7 +1548,7 @@
     cr.lifted = true; cr.liftT = 0;
     S.st.card.show = cr.after;
     SFX.play('crane');
-    setTimeout(function () { SFX.play('lift'); }, 230);
+    setTimeout(function () { if (screen === 'play' && S && !S.paused) SFX.play('lift'); }, 230);
     if (el.feed) { clearTimeout(feed._t); el.feed.className = 'feed'; el.feed.innerHTML = ''; }
     floatText('공통인수 ' + cr.lift + ' 들어 올림', view.w * 0.46, view.h * 0.34, '#a97500');
     burstParticles(cr.hookX, cr.hookY + cr.s * 0.3, 8);
@@ -1577,7 +1579,7 @@
     }
     st.rem = q;
     SFX.play('slot');
-    setTimeout(function () { SFX.play('merge'); }, 90);
+    setTimeout(function () { if (screen === 'play' && S && !S.paused) SFX.play('merge'); }, 90);
     if (slot) burstParticles(slot.x, slot.y, 8, '#ffd166');
     if (st.picked.length >= st.slots.length) {
       roundWon();
@@ -1984,6 +1986,11 @@
     }
     if (screen !== 'play' || !S) return;
     if (S.paused) return;
+    /* 플레이 중 HUD 버튼(일시정지·홈 등)에 포커스가 있을 때 Enter/Space는 기본 클릭에 양보한다 */
+    if (k === 'Enter' || k === ' ' || k === 'Spacebar') {
+      var hudF = document.activeElement;
+      if (hudF && hudF.closest && hudF.closest('.hud')) return;
+    }
     /* Enter·Space 연타 가드 — 화면 전환·새 문항 직후의 연타가 답을 대신 제출하지 않게 */
     if (k === 'Enter' || k === ' ' || k === 'Spacebar') {
       if (now() - navAt < 420 || now() - taskAt < 260) { e.preventDefault(); return; }
@@ -2584,6 +2591,7 @@
     Array.prototype.forEach.call(el.chips.querySelectorAll('.chip'), function (btn) {
       btn.addEventListener('click', function () {
         var d = defs[parseInt(btn.dataset.i, 10)];
+        try { btn.blur(); } catch (e) {}
         if (d && d.act && !inputLocked()) { SFX.play('click'); d.act(); }
       });
     });
@@ -2867,7 +2875,7 @@
 
     el.btn_start.addEventListener('click', function () {
       SFX.unlock(); SFX.play('click');
-      openIntro(progStage() && progStage() < stageList().length ? progStage() : 0);
+      openIntro(0);
     });
     el.btn_continue.addEventListener('click', function () {
       SFX.unlock(); SFX.play('click');
@@ -2887,7 +2895,7 @@
     el.btn_challenge.addEventListener('click', function () { SFX.unlock(); newRun('challenge'); });
     el.btn_records.addEventListener('click', function () { SFX.play('click'); openRecords(); });
     el.btn_records_back.addEventListener('click', function () { SFX.play('click'); paintTitle(); show('title'); });
-    el.btn_records_campaign.addEventListener('click', function () { openIntro(progStage() && progStage() < stageList().length ? progStage() : 0); });
+    el.btn_records_campaign.addEventListener('click', function () { openIntro(0); });
     el.btn_records_ta.addEventListener('click', function () { newRun('timeattack'); });
     el.btn_records_clear.addEventListener('click', function () {
       if (!window.confirm('이 기기의 성형 기록을 지울까요?')) return;

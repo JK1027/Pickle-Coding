@@ -270,6 +270,7 @@
     return String(s === null || s === undefined ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
+  function escKeepB(s) { return esc(s).replace(/&lt;b&gt;/g, '<b>').replace(/&lt;\/b&gt;/g, '</b>'); }
   function stripTags(s) { return String(s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(); }
   /* 숫자 뒤 조사 — 마지막 자리 수의 읽기(영·일·삼·육·칠·팔에 받침)로 고른다.
      2 예요, 4 예요, 8 이에요, 10 이에요 처럼 숫자마다 달라지는 '이에요/예요', '을/를', '과/와'를 고른다 */
@@ -717,7 +718,7 @@
     var f = el.feed;
     if (!f) return;
     f.className = 'feed on' + (kind === 'good' ? ' good' : '');
-    f.innerHTML = '<span class="ft">' + title + (code ? ' · ' + code : '') + '</span><span class="fb">' + note + '</span>';
+    f.innerHTML = '<span class="ft">' + esc(title) + (code ? ' · ' + esc(code) : '') + '</span><span class="fb">' + escKeepB(note) + '</span>';
     placeToast();
     clearTimeout(renderFeed._t);
     renderFeed._t = setTimeout(function () { f.className = 'feed'; placeToast(); }, 3600);
@@ -1682,7 +1683,7 @@
     var saved = run.missSavedCounts || (run.missSavedCounts = {});
     var changed = false;
     Object.keys(run.misses || {}).forEach(function (k) {
-      if (D.CODES && !D.CODES[k]) return;
+      if (D.CODES && !own(D.CODES, k)) return;
       var cur = Math.max(0, parseInt(run.misses[k], 10) || 0);
       var d = cur - (saved[k] || 0);
       if (d > 0) {
@@ -2277,7 +2278,7 @@
         }
         e.preventDefault(); SFX.unlock();
         if (!guardNav(320)) return;
-        openIntro(progStage() >= stageList().length ? 0 : progStage());
+        openIntro(0);
         return;
       }
       if (screen === 'intro' && (k === 'Enter' || k === ' ' || k === 'Spacebar')) {
@@ -2300,6 +2301,11 @@
         return;
       }
       if (screen !== 'play' || !canAct()) return;
+      /* 플레이 중 HUD 버튼(일시정지·홈 등)에 포커스가 있을 때 Enter/Space는 기본 클릭에 양보한다 */
+      if (k === 'Enter' || k === ' ' || k === 'Spacebar') {
+        var hudF = document.activeElement;
+        if (hudF && hudF.closest && hudF.closest('.hud')) return;
+      }
       var st = S.step, sv = S.sv;
       if (st.type === 'balance') {
         if (k === 'ArrowUp') { e.preventDefault(); setMean(sv.mean + (st.unit || 1)); return; }
@@ -2516,7 +2522,7 @@
 
     el.btn_start.addEventListener('click', function () {
       SFX.unlock();
-      openIntro(progStage() >= stageList().length ? 0 : progStage());
+      openIntro(0);
     });
     el.btn_continue.addEventListener('click', function () {
       SFX.unlock();
@@ -2527,7 +2533,7 @@
     el.btn_challenge.addEventListener('click', function () { SFX.unlock(); newRun('challenge', 0); });
     el.btn_records.addEventListener('click', function () { SFX.unlock(); openRecords(); });
     el.btn_records_back.addEventListener('click', function () { paintTitle(); show('title'); });
-    el.btn_records_campaign.addEventListener('click', function () { SFX.unlock(); openIntro(progStage() >= stageList().length ? 0 : progStage()); });
+    el.btn_records_campaign.addEventListener('click', function () { SFX.unlock(); openIntro(0); });
     el.btn_records_ta.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
     el.btn_records_clear.addEventListener('click', function () {
       if (!window.confirm('이 기기의 관측 기록을 지울까요?')) return;

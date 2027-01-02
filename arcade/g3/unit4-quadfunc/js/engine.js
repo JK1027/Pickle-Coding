@@ -102,13 +102,19 @@
   /* 등급은 S·A·B·C 넷만 인정 — 손상된 태그 문자열·다른 글자는 버린다 */
   function cleanGrade(v) { return (typeof v === 'string' && /^[SABC]$/.test(v)) ? v : ''; }
   function hasCode(k) { return !!(D.CODES && Object.prototype.hasOwnProperty.call(D.CODES, k)); }
+  function isNonNegNum(v) {
+    if (v === null || v === undefined || typeof v === 'boolean' || typeof v === 'object') return false;
+    if (typeof v !== 'number' && !(typeof v === 'string' && v.trim() !== '')) return false;
+    var n = Number(v);
+    return isFinite(n) && n >= 0;
+  }
   function cleanStat(v) {
     if (!isPlain(v)) return {};
     var o = {};
     /* 아는 칸만, 자기 키만 옮긴다 — 정상 저장값의 score·solved·grade·accuracy는 그대로 보존 */
-    if (own(v, 'score')) o.score = numOr0(v.score, SCORE_CAP);
+    if (own(v, 'score') && isNonNegNum(v.score)) o.score = numOr0(v.score, SCORE_CAP);
     if (own(v, 'solved')) o.solved = numOr0(v.solved, SOLVED_CAP);
-    if (own(v, 'grade')) { var g = cleanGrade(v.grade); if (g) o.grade = g; }
+    if (own(v, 'grade')) { var g = cleanGrade(v.grade); if (g && o.score > 0) o.grade = g; }
     if (own(v, 'accuracy')) o.accuracy = cleanAcc(v.accuracy);
     return o;
   }
@@ -142,8 +148,8 @@
       if (!safeKey(k) || !own(v, k) || !hasCode(k)) return;   /* 모르는 코드는 기록실에 원시 코드가 새지 않게 버린다 */
       var raw = v[k];
       if (typeof raw !== 'number' && typeof raw !== 'string') return;
-      var n = parseInt(raw, 10);
-      if (isFinite(n) && n > 0) o[k] = Math.min(n, MISS_CAP);
+      var n = numOr0(raw, MISS_CAP);
+      if (n > 0) o[k] = n;
     });
     return o;
   }
@@ -153,8 +159,8 @@
        즉시 다시 쓴다(전에는 read()가 null로 돌려줘 재저장 조건을 빠져나갔다).
        위험한 열쇠(__proto__·constructor·prototype)는 clone으로 한 번 씻어 내고, 정제 결과는
        아래에서 자기 키만 읽어(own) 새 객체로 만든다. */
-    var rawStr0 = '';
-    try { rawStr0 = window.localStorage.getItem(KEY) || ''; } catch (e0) { rawStr0 = ''; }
+    var rawHad = false, rawStr0 = '';
+    try { var s0 = window.localStorage.getItem(KEY); rawHad = s0 !== null; rawStr0 = s0 || ''; } catch (e0) { rawHad = false; rawStr0 = ''; }
     var rawOrig = null;
     if (rawStr0) { try { rawOrig = JSON.parse(rawStr0); } catch (e1) { rawOrig = null; } }
     var raw = window.ArcadeSave.clone(rawOrig);
@@ -173,7 +179,8 @@
       ['1', '2'].forEach(function (k) { save.elapsedLv[k] = elRaw ? numOr0(own(elRaw, k) ? elRaw[k] : 0, ELAPSED_CAP) : 0; });
       /* 마지막 저장 시각은 ISO 형식만 보관 — 숫자·태그 문자열이 기록실에 그대로 남지 않게 */
       save.updatedAt = (own(raw, 'updatedAt') && typeof raw.updatedAt === 'string' && raw.updatedAt.length <= 40 &&
-        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/.test(raw.updatedAt)) ? raw.updatedAt : '';
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/.test(raw.updatedAt) &&
+        isFinite(Date.parse(raw.updatedAt))) ? raw.updatedAt : '';
       if (isPlain(raw.stageLv)) {
         ['1', '2'].forEach(function (k) {
           var stLen = stageListLen(k);
@@ -207,7 +214,7 @@
     /* R8/R9: 정제한 결과가 저장된 원본과 다르면(범위 밖 진행도·상한 넘은 점수·프로토타입 열쇠·낡은 형식·
        깨진 JSON·'null'·배열·문자열) 바로 다시 써 둔다 — 화면만 정리되고 저장·허브 요약에는 손상값이 남던 것.
        정상 저장은 키 순서와 무관하게 같으므로 다시 쓰지 않는다(updatedAt 유지) */
-    if (rawStr0 && (rawOrig === null || typeof rawOrig !== 'object' || Array.isArray(rawOrig) || stableStr(rawOrig) !== stableStr(save))) writeSave();
+    if (rawHad && (!rawStr0 || rawOrig === null || typeof rawOrig !== 'object' || Array.isArray(rawOrig) || stableStr(rawOrig) !== stableStr(save))) writeSave();
   }
   /* 단계별 스테이지 수 — 1·2단계 모두 5스테이지라 같지만 난이도별 목록에서 잡는다 */
   function stageListLen(k) {
@@ -282,6 +289,7 @@
     return String(s === null || s === undefined ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
+  function escKeepB(s) { return esc(s).replace(/&lt;b&gt;/g, '<b>').replace(/&lt;\/b&gt;/g, '</b>'); }
   function stripTags(s) { return String(s || '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(); }
   function now() { return Date.now(); }
   function elapsed() {
@@ -331,7 +339,7 @@
   function sizeTitle() {
     if (!el.cv_title) return;
     var box = el.cv_title.parentNode.getBoundingClientRect();
-    var w = Math.round(box.width || 320), h = Math.round(box.height || 320);
+    var w = Math.round(box.width), h = Math.round(box.height);
     if (!w || !h) return;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     if (A.setDpr) A.setDpr(dpr);
@@ -729,7 +737,7 @@
     /* 피드백 배너가 떠 있는 동안에는 토스트가 배너 글자 위로 겹치지 않게 위로 비켜 둔다(body.feed-on) */
     f.className = 'feed on' + (kind === 'good' ? ' good' : '');
     document.body.classList.add('feed-on');
-    f.innerHTML = '<span class="ft">' + title + (code ? ' · ' + code : '') + '</span><span class="fb">' + note + '</span>';
+    f.innerHTML = '<span class="ft">' + esc(title) + (code ? ' · ' + esc(code) : '') + '</span><span class="fb">' + escKeepB(note) + '</span>';
     clearTimeout(renderFeed._t);
     renderFeed._t = setTimeout(function () { f.className = 'feed'; document.body.classList.remove('feed-on'); }, 3600);
   }
@@ -1859,6 +1867,7 @@
     el.pause_score.textContent = S.score + '점';
     el.pause_rows.innerHTML =
       '<div><span>꿰뚫음</span><b>' + S.solved + (mode === 'campaign' ? '/' + S.totalRounds : '') + '</b></div>' +
+      '<div><span>정답률</span><b>' + (run && run.attempts ? Math.round(runAcc() * 100) + '%' : '—') + '</b></div>' +
       '<div><span>최고 콤보</span><b>' + comboBest() + '</b></div>' +
       '<div><span>코어</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.btn_pause_sound.textContent = SFX.enabled() ? '소리 끄기' : '소리 켜기';
@@ -2270,11 +2279,11 @@
       if (ab) {
         if (screen === 'title' && ab.closest && ab.closest('#diff-pick')) {
           /* 이미 고른 칩이면 출발, 아직 안 고른 칩이면 기본 클릭으로 단계만 바꾼다 */
-          if (k === 'Enter' && +ab.getAttribute('data-level') === tier) { e.preventDefault(); SFX.unlock(); openIntro(startIdx()); }
+          if (k === 'Enter' && +ab.getAttribute('data-level') === tier) { e.preventDefault(); SFX.unlock(); openIntro(0); }
           return;
         } else if (screen === 'play') {
-          /* 카드 고르기 칩에 포커스가 있으면 그 카드를 고른다(기본 클릭과 같은 동작).
-             발사·손잡이 칩이나 HUD 버튼에 남은 포커스는 아래 게임 키 처리를 따른다 */
+          /* 카드 고르기 칩이나 HUD 버튼(일시정지·홈 등)에 포커스가 있으면 기본 클릭에 양보한다 */
+          if (ab.closest && ab.closest('.hud')) return;
           if (ab.closest && ab.closest('#chips') && (ab.getAttribute('data-act') || '').indexOf('opt') === 0) return;
         } else {
           return;   /* 타이틀 모드 카드·도움말·소리·기록 지우기, 인트로 나가기, 클리어·기록실·리포트 버튼 */
@@ -2282,7 +2291,7 @@
       }
       if (screen === 'title' && k === 'Enter') {
         e.preventDefault(); SFX.unlock();
-        openIntro(startIdx());
+        openIntro(0);
         return;
       }
       if (screen === 'intro' && (k === 'Enter' || k === ' ' || k === 'Spacebar')) {
@@ -2435,7 +2444,7 @@
 
     el.btn_start.addEventListener('click', function () {
       SFX.unlock();
-      openIntro(startIdx());
+      openIntro(0);
     });
     el.btn_continue.addEventListener('click', function () {
       SFX.unlock();
@@ -2446,7 +2455,7 @@
     el.btn_challenge.addEventListener('click', function () { SFX.unlock(); newRun('challenge', 0); });
     el.btn_records.addEventListener('click', function () { SFX.unlock(); openRecords(); });
     el.btn_records_back.addEventListener('click', function () { show('title'); });
-    el.btn_records_campaign.addEventListener('click', function () { SFX.unlock(); openIntro(startIdx()); });
+    el.btn_records_campaign.addEventListener('click', function () { SFX.unlock(); openIntro(0); });
     el.btn_records_ta.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
     el.btn_records_clear.addEventListener('click', function () {
       if (!window.confirm('이 기기의 조준 기록을 지울까요?')) return;
@@ -2499,7 +2508,7 @@
     el.btn_report_again.addEventListener('click', function () {
       var mm = (run && run.mode) || 'campaign';
       SFX.unlock();
-      if (mm === 'campaign') openIntro(startIdx()); else newRun(mm, 0);
+      if (mm === 'campaign') openIntro(0); else newRun(mm, 0);
     });
     el.btn_report_stage.addEventListener('click', function () { paintTitle(); show('title'); });
     el.btn_report_home.addEventListener('click', function () { flushMisses(); window.location.href = '../'; });

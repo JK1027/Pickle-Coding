@@ -37,7 +37,8 @@
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function lerp(a, b, k) { return a + (b - a) * k; }
   function rr(ctx, x, y, w, h, r) {
-    r = Math.min(r, w / 2, h / 2);
+    /* 음수 반지름·음수 폭이 들어와도 arcTo가 역방향 호를 그리지 않게 0 이상으로 자른다 */
+    r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2));
     ctx.beginPath();
     ctx.moveTo(x + r, y);
     ctx.arcTo(x + w, y, x + w, y + h, r);

@@ -160,8 +160,8 @@
     /* 저장된 원문을 그대로 읽어 파싱한다 — 깨진 JSON·문자열·배열도 '손상'으로 알아채 즉시 다시 쓴다.
        위험한 열쇠(__proto__·constructor·prototype)는 clone으로 한 번 씻어 내고, 정제 결과는
        아래에서 자기 키만 읽어(own) 새 객체로 만든다. */
-    var rawStr = '';
-    try { rawStr = window.localStorage.getItem(KEY) || ''; } catch (e0) { rawStr = ''; }
+    var rawStr = null;
+    try { rawStr = window.localStorage.getItem(KEY); } catch (e0) { rawStr = null; }
     var rawOrig = null;
     if (rawStr) { try { rawOrig = JSON.parse(rawStr); } catch (e1) { rawOrig = null; } }
     var raw = window.ArcadeSave.clone(rawOrig);
@@ -222,7 +222,7 @@
     /* [R9] 정제 결과가 저장된 원문과 다르면(상한 넘은 점수·프로토타입 열쇠·낡은 형식·깨진 JSON·
        배열·문자열) 로드 즉시 다시 써 둔다 — 화면만 정리되고 저장소에는 손상값이 남던 것.
        정상 저장은 키 순서와 무관하게 같으므로 다시 쓰지 않는다(updatedAt 유지) */
-    if (rawStr && (rawOrig === null || typeof rawOrig !== 'object' || Array.isArray(rawOrig) || stableStr(rawOrig) !== stableStr(save))) writeSave();
+    if (rawStr !== null && (rawOrig === null || typeof rawOrig !== 'object' || Array.isArray(rawOrig) || stableStr(rawOrig) !== stableStr(save))) writeSave();
   }
   /* 하위 호환 요약값 — 최상위 stage·cleared·best만 읽는 예전 허브·버전을 위해
      난이도별 저장(stageBy·clearedBy·bestLv)에서 항상 다시 합쳐 쓴다:
@@ -287,6 +287,9 @@
     syncModalInert();   /* 화면을 옮기며 모달이 함께 닫히면 배경 잠금도 푼다 */
     if (name === 'play') layout();
     else document.body.classList.remove('fever');
+    /* [R9] 타이틀로 돌아올 때 미리보기 캔버스를 다시 잰다 — 숨은 동안의 sizeTitle은 건너뛰므로
+       (320×320 덮어쓰기 방지) 화면이 보이기 시작한 이 순간이 재계산 자리다 */
+    if (name === 'title') sizeTitle();
     window.scrollTo(0, 0);
   }
   function toast(msg) {
@@ -319,9 +322,13 @@
   /* ---------------------------------------------------------------- 레이아웃 */
   function sizeTitle() {
     if (!el.cv_title) return;
+    /* [R9] 타이틀이 아닌 화면에 있거나 상자가 숨은(0) 상태에서는 미리보기 캔버스를 다시 잡지
+       않는다 — 전에는 숨은 상자를 320×320으로 읽어, 플레이 중 레이아웃이 바뀔 때마다
+       타이틀 캔버스가 320×320으로 덮어씌워졌고 타이틀로 돌아오면 찌그러졌다 */
+    if (screen !== 'title') return;
     var box = el.cv_title.parentNode.getBoundingClientRect();
-    var w = Math.round(box.width || 320), h = Math.round(box.height || 320);
-    if (!w || !h) return;
+    var w = Math.round(box.width), h = Math.round(box.height);
+    if (w <= 0 || h <= 0) return;
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     el.cv_title.width = Math.round(w * dpr);
     el.cv_title.height = Math.round(h * dpr);
@@ -1677,6 +1684,14 @@
     if (!S || S.phase === 'clear') return;
     S.phase = 'clear';
     SFX.play(reason === 'line' ? 'hurt' : 'clear');
+    /* 무한·챌린지에서 트랙이 소진돼 그 라운드가 정답 확인 전에 끝나면, 오답 시도(attempts)는
+       addMiss가 이미 셌는데 문항 수(total)에는 그 라운드가 빠져 있었다 — 챌린지 첫 오답이
+       '0/0'·분모 누락으로 보이던 것. 오답이 난 진행 중 라운드를 한 번만 총 문항에 넣는다 */
+    if (!S.roundCounted && S.roundWrong) {
+      S.roundCounted = true;
+      S.stageStats.total++;
+      if (run) run.total++;
+    }
     run.stages.push({
       badge: stageBadge(), name: stageName(),
       firstTry: S.stageStats.firstTry,
@@ -1757,7 +1772,7 @@
       if (!Object.prototype.hasOwnProperty.call(D.CODES, k)) return;
       var n = Math.max(0, parseInt(run.misses[k], 10) || 0);
       var d = n - (run.missMark[k] || 0);
-      if (d > 0) { save.misses[k] = Math.min(99999, (save.misses[k] || 0) + d); changed = true; }
+      if (d > 0) { save.misses[k] = Math.min(9999, (save.misses[k] || 0) + d); changed = true; }
       run.missMark[k] = n;
     });
     if (changed) writeSave();

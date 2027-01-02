@@ -691,9 +691,12 @@
       ctx.fill(); ctx.stroke();
       var fs = Math.max(8.5, Math.min(14 * K, rowH * 0.56));
       txt(ctx, i === 0 ? '①' : '②', r.x + 16, ry + rowH / 2 + 1, fs + 1, res === false ? ROSE : (res ? MINT_D : DIM), 900, 'center', 'middle');
-      var eqTxt = o.eqs ? substLine(o.eqs[i], pair, res === null || res === undefined) : (i === 0 ? '식 ① 검문' : '식 ② 검문');
+      var eqTxt = o.eqs ? substLine(o.eqs[i], pair, res === null || res === undefined, res === false) : (i === 0 ? '식 ① 검문' : '식 ② 검문');
       var mark = res === true ? ' ✓' : res === false ? ' ✗' : '';
-      mtx(ctx, eqTxt + mark, r.x + 26, ry + rowH / 2 + 1, fs, res === false ? '#a3344a' : (res ? '#1f7a3d' : SOFT), 800, 'left', 'middle');
+      /* 오답 램프는 '1 − 2 = −1 ≠ 1'까지 길어져 좁은 카드에서 넘칠 수 있다 — 줄 부 높이에 맞춰 글자만 줄인다 */
+      var efs2 = fs;
+      while (efs2 > 7 && measure(ctx, eqTxt + mark, efs2, 800, true) > rowW - 24) efs2 -= 0.5;
+      mtx(ctx, eqTxt + mark, r.x + 26, ry + rowH / 2 + 1, efs2, res === false ? '#a3344a' : (res ? '#1f7a3d' : SOFT), 800, 'left', 'middle');
       ctx.restore();
     }
     /* 선택 키 */
@@ -711,17 +714,20 @@
     ctx.restore();
   }
 
-  /* 대입한 식 — 2x+3y=12 , (3,2) → 6 + 6 = 12 (검문 전에는 6 + 6 = ?) */
-  function substLine(e, p, hide) {
+  /* 대입한 식 — 2x+3y=12 , (3,2) → 6 + 6 = 12 (검문 전에는 6 + 6 = ?, 오답 램프는
+     1 − 2 = −1 ≠ 1 처럼 계산한 좌변 값과 식의 우변을 나란히 보여 준다) */
+  function substLine(e, p, hide, bad) {
     var vx = e.a * p.x, vy = e.b * p.y;
+    function neg(v) { return v < 0 ? '−' + Math.abs(v) : String(v); }
     var s = '';
-    if (e.a !== 0) s += (vx < 0 ? '−' + Math.abs(vx) : String(vx));
+    if (e.a !== 0) s += neg(vx);
     if (e.b !== 0) {
       if (s) s += vy < 0 ? ' − ' + Math.abs(vy) : ' + ' + vy;
-      else s += (vy < 0 ? '−' + Math.abs(vy) : String(vy));
+      else s += neg(vy);
     }
     if (hide) return s + ' = ?';
-    return s + ' = ' + (e.c < 0 ? '−' + Math.abs(e.c) : e.c);
+    if (bad) return s + ' = ' + neg(vx + vy) + ' ≠ ' + neg(e.c);
+    return s + ' = ' + neg(e.c);
   }
 
   /* 판정 카드 — 긴 문장 */
@@ -778,7 +784,10 @@
     o = o || {};
     var lo = o.range ? o.range[0] : 0, hi = o.range ? o.range[1] : 6;
     var span = Math.max(1, hi - lo);
-    var padL = Math.max(18, r.w * 0.075), padR = 10, padT = 10, padB = Math.max(16, r.h * 0.09);
+    /* [R9] 오른쪽·위 여백을 화살표 끝과 x·y 라벨이 들어갈 만큼 넓힌다 — 전에는 padR·padT가
+       10이라 축 화살표가 판 밖으로 2px 삐져나오고 x·y 글자가 상자 밖에 그려졌다 */
+    var padL = Math.max(18, r.w * 0.075), padR = Math.min(24, Math.max(14, r.w * 0.11));
+    var padT = Math.min(24, Math.max(16, r.h * 0.12)), padB = Math.max(16, r.h * 0.09);
     var gx = r.x + padL, gy = r.y + r.h - padB;
     var gw = r.w - padL - padR, gh = r.h - padT - padB;
     var cell = Math.min(gw / span, gh / span);
@@ -809,12 +818,12 @@
     /* 축 */
     ctx.strokeStyle = 'rgba(91,107,131,.85)';
     ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.moveTo(px(0) - 4, py(0)); ctx.lineTo(px(hi) + 8, py(0)); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(px(0), py(0) + 4); ctx.lineTo(px(0), py(hi) - 8); ctx.stroke();
-    /* 화살표 */
+    ctx.beginPath(); ctx.moveTo(px(0) - 4, py(0)); ctx.lineTo(px(hi) + 6, py(0)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(px(0), py(0) + 4); ctx.lineTo(px(0), py(hi) - 6); ctx.stroke();
+    /* 화살표 — 끝을 조금 당겨 판 안쪽에 들어오게 한다 */
     ctx.fillStyle = 'rgba(91,107,131,.85)';
-    ctx.beginPath(); ctx.moveTo(px(hi) + 12, py(0)); ctx.lineTo(px(hi) + 6, py(0) - 4); ctx.lineTo(px(hi) + 6, py(0) + 4); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(px(0), py(hi) - 12); ctx.lineTo(px(0) - 4, py(hi) - 6); ctx.lineTo(px(0) + 4, py(hi) - 6); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(px(hi) + 10, py(0)); ctx.lineTo(px(hi) + 4, py(0) - 4); ctx.lineTo(px(hi) + 4, py(0) + 4); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(px(0), py(hi) - 10); ctx.lineTo(px(0) - 4, py(hi) - 4); ctx.lineTo(px(0) + 4, py(hi) - 4); ctx.closePath(); ctx.fill();
     /* 눈금 숫자 */
     var fs = Math.max(7, Math.min(11, cell * 0.42));
     if (o.minimal) fs = Math.max(6.5, Math.min(8, cell * 0.34));
@@ -826,8 +835,8 @@
       mtx(ctx, String(v2), px(0) - 5, py(v2) + 1, fs, DIM, 700, 'right', 'middle');
     }
     mtx(ctx, 'O', px(0) - 5, py(0) + fs + 3, fs, DIM, 800, 'right');
-    mtx(ctx, 'x', px(hi) + 10, py(0) + fs + 2, fs + 1, SOFT, 900, 'left');
-    mtx(ctx, 'y', px(0) + 4, py(hi) - 10, fs + 1, SOFT, 900, 'left');
+    mtx(ctx, 'x', px(hi) + 6, py(0) + fs + 2, fs + 1, SOFT, 900, 'left');
+    mtx(ctx, 'y', px(0) + 4, py(hi) - 6, fs + 1, SOFT, 900, 'left');
     ctx.restore();
 
     /* 두 직선 */

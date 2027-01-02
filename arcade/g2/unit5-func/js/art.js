@@ -176,7 +176,10 @@
   }
   function drawBoardCached(ctx, b) {
     var dpr = dprOf(ctx);
-    var bw = Math.ceil(b.w * dpr) + 4, bh = Math.ceil(b.h * dpr) + 14;
+    /* [R9] 판 아래 부드러운 그림자 두 장은 판 밖으로 10px까지 내려간다 — 캐시 높이를
+       +14 기기 픽셀(고정)로 두면 dpr=2에서 7px밖에 안 돼 그림자 밑두리가 잘렸다.
+       그림자 두께를 dpr로 곱해(14 CSS px) 잡는다 */
+    var bw = Math.ceil(b.w * dpr) + 4, bh = Math.ceil((b.h + 14) * dpr) + 2;
     var key = [bw, bh, Math.round(b.x * dpr), Math.round(b.y * dpr), Math.round(b.w * dpr), Math.round(b.h * dpr), dpr].join('|');
     if (LAYER.boardKey !== key || !LAYER.board) {
       var c = newLayer(bw, bh), x = c.getContext('2d');
@@ -423,7 +426,10 @@
 
     /* 눈금 숫자 */
     var fs = Math.max(6.5, Math.min(10.5, g.cell * 0.40));
+    /* [R9] x축·y축 칸 수를 따로 보고 홀수 눈금을 건너뛴다 — 전에는 x축 너비만 보고 판단해
+       x는 넓고 y는 좁은 레이더에서도 y축 홀수 눈금이 빠졌다 */
     var dense = (g.gx[1] - g.gx[0]) > 9;
+    var denseY = (g.gy[1] - g.gy[0]) > 9;
     for (var vx = Math.ceil(g.gx[0]); vx <= Math.floor(g.gx[1]); vx++) {
       if (vx === 0) continue;
       if (dense && vx % 2 !== 0) continue;
@@ -433,7 +439,7 @@
     }
     for (var vy = Math.ceil(g.gy[0]); vy <= Math.floor(g.gy[1]); vy++) {
       if (vy === 0) continue;
-      if (dense && vy % 2 !== 0) continue;
+      if (denseY && vy % 2 !== 0) continue;
       var ty = g.py(vy);
       if (ty < g.plot.y + fs * 0.7 || ty > g.plot.y + g.plot.h - fs * 0.2) continue;
       mtx(ctx, String(vy), (hasY ? g.px(0) : g.plot.x) - 4, ty + 1, fs, 'rgba(90,115,145,.85)', 700, 'right', 'middle');
@@ -697,7 +703,10 @@
       var x = kx + k.col * (colW + gap);
       var cx = x + colW / 2;
       var labH = 13;
-      var top = ty0 + labH, bot = ty0 + trackH;
+      var badgeH = 13;
+      /* [R9] 트랙 끝을 값 배지 높이만큼 올려 둔다 — 전에는 배지가 콘솔 판 밖으로 10px
+         삐져나와 판 아래 여백·피드백 자리까지 덮었다 */
+      var top = ty0 + labH, bot = ty0 + trackH - badgeH - 2;
       var usable = Math.max(18, bot - top - 10);
       var midY = top + 5;
       var vmin = k.range[0], vmax = k.range[1];
@@ -771,9 +780,9 @@
       ctx.fillStyle = k.lock ? 'rgba(240,245,250,.98)' : 'rgba(255,252,240,.98)';
       ctx.strokeStyle = k.lock ? 'rgba(190,205,222,.95)' : 'rgba(255,214,120,.95)';
       ctx.lineWidth = 1.2;
-      rr(ctx, cx - vibW / 2, bot - 1, vibW, 13, 5);
+      rr(ctx, cx - vibW / 2, bot + 2, vibW, badgeH, 5);
       ctx.fill(); ctx.stroke();
-      mtx(ctx, (k.lock ? '🔒' : '') + vs, cx, bot + 5.5, Math.max(8, Math.min(10.5, vibW * 0.32)), k.lock ? DIM : '#8a6100', 900, 'center', 'middle');
+      mtx(ctx, (k.lock ? '🔒' : '') + vs, cx, bot + 2 + badgeH / 2 + 0.5, Math.max(8, Math.min(10.5, vibW * 0.32)), k.lock ? DIM : '#8a6100', 900, 'center', 'middle');
       ctx.restore();
 
       if (o.hits) o.hits.push({

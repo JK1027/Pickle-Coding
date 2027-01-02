@@ -142,7 +142,7 @@
       }
       o[k] = Math.floor(numOr0(v[k], COUNT_CAP));
     });
-    if (gradeVal(v.grade)) o.grade = v.grade;
+    if (gradeVal(v.grade) && o.score > 0) o.grade = v.grade;   /* 점수 없는 등급·0점 등급은 버린다 */
     if (v.accuracy !== undefined) o.accuracy = Math.min(1, numOr0(v.accuracy));
     return o;
   }
@@ -169,7 +169,7 @@
     Object.keys(v).forEach(function (k) {
       if (!/^\d+$/.test(k) || +k >= D.STAGES.length) return;   /* 0..4 스테이지 밖의 열쇠는 버린다 */
       var b = cleanBest(v[k]);
-      if (b.score) o[k] = b;
+      if (b.score) o[String(+k)] = b;   /* '01'·'1' 같은 같은 스테이지 열쇠는 '1'로 모은다 */
     });
     return o;
   }
@@ -669,7 +669,8 @@
     var f = el.feed;
     if (!f) return;
     f.className = 'feed on' + (kind === 'good' ? ' good' : '');
-    f.innerHTML = '<span class="ft">' + title + (code ? ' · ' + code : '') + '</span><span class="fb">' + note + '</span>';
+    /* 제목·안내에 '<' '>' 수식이 들어와도 HTML 태그로 먹히지 않게 전부 esc()로 넣는다 */
+    f.innerHTML = '<span class="ft">' + esc(title) + (code ? ' · ' + esc(code) : '') + '</span><span class="fb">' + esc(note) + '</span>';
     clearTimeout(renderFeed._t);
     renderFeed._t = setTimeout(function () { f.className = 'feed'; }, 3600);
   }
@@ -778,6 +779,10 @@
 
   function fireMulti(st) {
     if (S.multi.phase !== 'idle') return;
+    /* 아무 카드도 고르지 않고 발사하면 감점 대신 안내만 띄운다 — 첫 발사가 그냥 오답이 되지 않게 */
+    var anySel = false;
+    for (var a0 = 0; a0 < S.multi.sel.length; a0++) if (S.multi.sel[a0]) { anySel = true; break; }
+    if (!anySel) { toast('일차함수 카드를 하나 이상 고르세요'); return; }
     var bad = -1, missing = false;
     for (var i = 0; i < st.opts.length; i++) {
       if (S.multi.sel[i] && !st.opts[i].ok) bad = i;
@@ -1857,9 +1862,12 @@
     syncModalInert();
     el.pause_stage.textContent = stageBadge() + ' ' + stageName();
     el.pause_score.textContent = S.score + '점';
+    /* [R9] 일시정지 카드도 클리어·사이드·리포트와 같은 판(run) 전체 기준 — 정답률·최고 콤보를
+       판 전체 값으로 보여 준다(전에는 지금 콤보 S.combo만 있어 화면마다 달라 보였다) */
+    var pauseAcc = Math.round((run && run.attempts ? run.correct / run.attempts : 1) * 100);
     el.pause_rows.innerHTML =
-      '<div><span>꿰뚫음</span><b>' + S.solved + (mode === 'campaign' ? '/' + S.totalRounds : '') + '</b></div>' +
-      '<div><span>콤보</span><b>' + S.combo + '</b></div>' +
+      '<div><span>정답률</span><b>' + pauseAcc + '%</b></div>' +
+      '<div><span>최고 콤보</span><b>' + runMaxCombo() + '</b></div>' +
       '<div><span>코어</span><b>' + (mode === 'timeattack' ? '—' : S.energy + '/' + S.maxEnergy) + '</b></div>';
     el.btn_pause_sound.textContent = SFX.enabled() ? '소리 끄기' : '소리 켜기';
     if (el.btn_pause_restart) el.btn_pause_restart.textContent = mode === 'campaign' ? '이 스테이지 다시' : '처음부터 다시';
@@ -1874,15 +1882,17 @@
     if (run.pauseStart) { run.pauseMs += now() - run.pauseStart; run.pauseStart = 0; }
     el.pause.classList.remove('on');
     syncModalInert();                  /* 다시 시작·나가기(noFlush) 경로에서도 배경 잠금은 반드시 푼다 */
-    /* 일시정지 창 안에 있던 포커스가 사라진 버튼에 남아 엉뚱한 곳이 눌리지 않게 내려놓는다 */
+    /* 일시정지 창 안에 있던 포커스가 사라진 버튼에 남아 엉뚱한 곳이 눌리지 않게 내려놓는다.
+       열었던 HUD 버튼(⏸·✕)으로 되돌리지도 않는다 — 준비 시간(readyT)에 Enter/Space가 그 버튼을
+       눌러 일시정지가 다시 열린다(unit6-geom 방식) */
     try { if (document.activeElement && el.pause.contains(document.activeElement)) document.activeElement.blur(); } catch (e) {}
+    modalFocus = null;
     lastTs = 0;
     /* 일시정지 중에 미뤄 둔 전환(오답 확인·정답 공개·코어 소진 종료)을 재개하자마자 실행.
        다시 시작·나가기에서는 버린다(noFlush). */
     var q = S._defer;
     S._defer = null;
     if (q && !noFlush) q.forEach(function (f) { f(); });
-    if (!noFlush) restoreFocus();
   }
 
   /* ------------------------------------------------------------------ 모달 포커스
@@ -2183,7 +2193,7 @@
         if (focusedControl()) return;         /* 포커스된 모드 카드·사운드·도움말 버튼은 그 버튼이 눌리게 */
         e.preventDefault(); SFX.unlock();
         if (now() - lastNavTs < 180) return;   /* 두 번 눌러도 전환 직후 바로 넘어가지 않게 */
-        openIntro(startIdx());
+        openIntro(0);   /* 출발 = 첫 스테이지부터 (이어하기는 startIdx) */
         return;
       }
       if (screen === 'intro' && k === 'Enter') {
@@ -2202,7 +2212,10 @@
         return;
       }
       if (screen !== 'play' || !S || S.paused || !S.step || S.sub.phase !== 'run') return;
-      if ((S.readyT || 0) > 0) return;   /* 문제 준비 유예 — 캔버스·칩과 같은 기준 */
+      if ((S.readyT || 0) > 0) {   /* 문제 준비 유예 — 캔버스·칩과 같은 기준. Enter·Space의 버튼 기본 동작도 막는다 */
+        if (k === 'Enter' || k === ' ') e.preventDefault();
+        return;
+      }
       /* 문항이 막 바뀐 순간의 Enter·Space는 앞 화면(인트로·클리어)에서 눌린 것일 수 있어 한 박자 쉰다 —
          바로 발사되면 조준도 못 해 본 오답(코어 −1)이 된다 */
       if ((k === 'Enter' || k === ' ') && S.stepAt && now() - S.stepAt < 260) return;
@@ -2329,18 +2342,18 @@
 
     el.btn_start.addEventListener('click', function () {
       SFX.unlock();
-      openIntro(startIdx());
+      openIntro(0);   /* 출발 — 언제나 첫 스테이지부터 */
     });
     el.btn_continue.addEventListener('click', function () {
       SFX.unlock();
-      openIntro(startIdx());
+      openIntro(startIdx());   /* 이어하기 — 진행 중인 다음 스테이지부터 */
     });
     el.btn_timeattack.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
     el.btn_endless.addEventListener('click', function () { SFX.unlock(); newRun('endless', 0); });
     el.btn_challenge.addEventListener('click', function () { SFX.unlock(); newRun('challenge', 0); });
     el.btn_records.addEventListener('click', function () { SFX.unlock(); openRecords(); });
     el.btn_records_back.addEventListener('click', function () { show('title'); });
-    el.btn_records_campaign.addEventListener('click', function () { SFX.unlock(); openIntro(startIdx()); });
+    el.btn_records_campaign.addEventListener('click', function () { SFX.unlock(); openIntro(0); });   /* 기록실의 수업 모드 버튼도 출발과 같이 1스테이지부터 */
     el.btn_records_ta.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
     el.btn_records_clear.addEventListener('click', function () {
       if (!window.confirm('이 기기의 기록(최고 점수·오개념)을 지울까요? 되돌릴 수 없어요.')) return;

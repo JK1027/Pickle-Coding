@@ -811,4 +811,8 @@ body.paused .combo-pop{display:none}
   .intro-foot{margin-top:5px;gap:6px}
   .intro-foot .btn{min-height:34px;padding:5px 18px;font-size:13px}
   .intro-meta{font-size:10px}
+  /* 클리어 — 이 폭에서는 같은 압축값이 480px 높이에서 6px 넘쳤다(320×480·320×450): 여백만 조인다
+     (인라인 index.html .clear-wrap 이 더 뒤에 있어서는 같은 특이성으로 이기지 못한다 → 화면 셀렉터로 특이성을 올림) */
+  .screen[data-screen="clear"] .clear-wrap{gap:2px;padding:2px 0}
+  .screen[data-screen="clear"] .clear-rows{margin:3px 0 1px}
 }

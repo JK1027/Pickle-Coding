@@ -1293,13 +1293,13 @@
     wrap.dataset.who = who;
   }
   function nameFor(line) {
-    if (line.who === "you") return displayName();
+    if (line.who === "you" || line.who === (GAME.meta.hero || "dogyeong")) return displayName();
     if (line.who === "narr") return "나레이션";
     const ch = GAME.characters[line.who];
     return ch ? ch.name : "나레이션";
   }
   function roleFor(line) {
-    if (line.who === "you") return line.tag || "1학년 견습생 · 손(각인)";
+    if (line.who === "you" || line.who === (GAME.meta.hero || "dogyeong")) return line.tag || "1학년 견습생 · 손(각인)";
     const ch = GAME.characters[line.who];
     return line.tag || (ch ? ch.role : "");
   }

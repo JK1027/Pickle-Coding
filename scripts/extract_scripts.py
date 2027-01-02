@@ -542,7 +542,10 @@ class Renderer:
             if p.get(key):
                 out.append(f"- {key}: {strip_html(str(p[key]))}")
         if p.get("need"):
-            out.append(f"- 필요 아이템: {self.item_name(p['need'])}")
+            if isinstance(p["need"], int) and not isinstance(p["need"], bool):
+                out.append(f"- 필요 장수: {p['need']}장")
+            else:
+                out.append(f"- 필요 아이템: {self.item_name(p['need'])}")
         if p.get("needLines"):
             out.append("- 필요 아이템 안내:")
             out += self.lines_md(p["needLines"])

@@ -1516,7 +1516,11 @@
           ' <em>vs</em> ' + D.gateLabel(first.R, st.start) + '</b></div>' +
         '<div><span>보스</span><b>' + st.boss.name.replace(/^보스 · |^최종 보스 · /, '') +
           ' · 실드 ' + st.boss.hp + '겹</b></div>' +
-        '<div class="ip-wide"><span>주의할 오개념</span><b>' + traps.join(' · ') + '</b></div>';
+        /* R10: 오개념 이름의 '−(' 자리에서 줄이 갈라지던 문제(320·740 폭에서 '−' / '(−a)의 부호'처럼
+           수식 중간 줄바꿈) — U+2060 WORD JOINER로 그 자리만 줄바꿈을 막는다. 폭·줄 수 변화 없음 */
+        '<div class="ip-wide"><span>주의할 오개념</span><b>' + traps.map(function (t) {
+          return String(t).replace(/−\(/g, '−\u2060(').replace(/\(−/g, '(\u2060−');
+        }).join(' · ') + '</b></div>';
     }
     /* C(심층3): data.js ① 팁의 '쏘면 +1씩'은 현행 보너스(최대 +2·우열 불변)와
        어긋나고 '화면 드래그'도 캔버스 밖에서는 안 먹는다 — 표시만 바로잡는다(data 무수정). */
@@ -14290,7 +14294,8 @@
     if (next === level) {
       if (!quiet) { save.level = next; saveNow(); } refreshDiffUI();  /* E: quiet 딥링크는 저장 안 함 */
       /* A(10x r5): 이미 고른 칩을 다시 눌러도 무반응이면 안 먹은 줄 안다 */
-      if (!quiet) { try { SFX.play('click'); } catch (e) {} toast('이미 ' + levelInfo().name + '(' + levelInfo().tag + ')예요 — ' + diffNoteText()); }
+      /* R10: tag '쉬움'·'도전' 둘 다 받침으로 끝나 '이에요'가 맞다('예요'는 조사 오류) */
+      if (!quiet) { try { SFX.play('click'); } catch (e) {} toast('이미 ' + levelInfo().name + '(' + levelInfo().tag + ')이에요 — ' + diffNoteText()); }
       return;
     }
     level = next;

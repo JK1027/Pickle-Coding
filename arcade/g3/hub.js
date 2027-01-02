@@ -26,6 +26,16 @@
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
   function num(v) { v = parseInt(v, 10); return isFinite(v) && v > 0 ? v : 0; }
   function obj(v) { return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; }
+  function hasOwn(o, k) { return !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k); }
+  /* 모드 기록에 score 열쇠가 있는지 — 0점도 기록이다. 단, 숫자로 읽히는 0 이상의 값만
+     인정해 음수·문자 같은 손상값(-5·'abc')은 기록으로 치지 않는다 */
+  function scoreOk(o) {
+    if (!hasOwn(o, 'score')) return false;
+    var v = o.score, n = NaN;
+    if (typeof v === 'number') n = v;
+    else if (typeof v === 'string' && v.replace(/\s+/g, '') !== '') n = Number(v);
+    return isFinite(n) && n >= 0;
+  }
   /* 저장값에서 온 문자열(등급·오개념 등)을 innerHTML에 넣기 전에 이스케이프한다 */
   function esc(s) {
     return String(s === undefined || s === null ? '' : s)
@@ -55,23 +65,41 @@
   }
 
   /* ---------------------------------------------------------------- 상태 */
-  /* 중3 공통 저장값:
+  /* 중3 공통 저장값(1)·난이도 분리 저장값(2):
      { version, stage(0-based · 다음에 할 스테이지), cleared, plays,
        best:{score,grade,accuracy}, ta:{score,grade,accuracy,solved},
-       endless:{}, challenge:{}, stageBest:{}, misses:{}, updatedAt } */
+       endless:{}, challenge:{}, stageBest:{}, misses:{}, updatedAt }
+     진행도(stageLv·stageBy) · 클리어(clearedLv·clearedBy) · 최고 기록(bestLv)이 최상위 요약값과
+     어긋나 있어도 양 난이도 최대 / OR / 최고 점수 객체로 합쳐 읽는다. */
   function state(n, raw) {
     var out = {
       unit: n, stars: 0, played: false, cleared: false, progress: '시작 전',
-      next: 1, best: {}, ta: {}, en: {}, taScore: 0, enScore: 0, save: null
+      next: 1, best: {}, ta: {}, en: {}, taScore: 0, enScore: 0, taPlayed: false, enPlayed: false, save: null
     };
     if (!raw) return out;
-    var b = obj(raw.best), ta = obj(raw.ta || raw.timeattack), en = obj(raw.endless);
+    var ta = obj(raw.ta || raw.timeattack), en = obj(raw.endless), ch = obj(raw.challenge);
+    var stageLv = obj(raw.stageLv), stageBy = obj(raw.stageBy);
+    var clearedLv = obj(raw.clearedLv), clearedBy = obj(raw.clearedBy);
+    var bestLv = obj(raw.bestLv);
     var stage = Math.max(0, Math.min(STAGES, parseInt(raw.stage, 10) || 0));
-    var cleared = !!raw.cleared;
-    var played = cleared || stage > 0 || num(b.score) > 0 || num(ta.score) > 0 || num(en.score) > 0;
+    ['1', '2'].forEach(function (lv) {
+      var a = Math.min(STAGES, Math.max(0, parseInt(stageLv[lv], 10) || 0));
+      var c = Math.min(STAGES, Math.max(0, parseInt(stageBy[lv], 10) || 0));
+      if (a > stage) stage = a;
+      if (c > stage) stage = c;
+    });
+    var cleared = !!raw.cleared || !!clearedLv['1'] || !!clearedLv['2'] || !!clearedBy['1'] || !!clearedBy['2'];
+    var b = obj(raw.best);
+    ['1', '2'].forEach(function (lv) {
+      var cand = obj(bestLv[lv]);
+      if (num(cand.score) > num(b.score)) b = cand;
+    });
+    var taPlayed = scoreOk(ta), enPlayed = scoreOk(en), chPlayed = num(ch.solved) > 0 || num(ch.score) > 0;
+    var played = cleared || stage > 0 || num(b.score) > 0 || taPlayed || enPlayed || chPlayed;
 
     out.save = raw; out.best = b; out.ta = ta; out.en = en;
     out.played = played; out.cleared = cleared;
+    out.taPlayed = taPlayed; out.enPlayed = enPlayed;
     out.taScore = num(ta.score); out.enScore = num(en.score);
     /* 별: 첫 판 1 · 세 번째 스테이지부터 2 · 보스 클리어 3 */
     out.stars = cleared ? 3 : (stage >= 3 ? 2 : (played ? 1 : 0));
@@ -120,8 +148,9 @@
 
     $$('[data-rec]').forEach(function (el) {
       var n = num(el.getAttribute('data-rec'));
-      var v = st[n] ? num(st[n].taScore) : 0;
-      if (v > 0) { el.textContent = '최고 ' + v + '점'; el.classList.remove('none'); }
+      var s = st[n];
+      var v = s ? num(s.taScore) : 0;
+      if (v > 0 || (s && s.taPlayed)) { el.textContent = '최고 ' + v + '점'; el.classList.remove('none'); }
       else { el.textContent = '기록 없음'; el.classList.add('none'); }
     });
 
@@ -155,14 +184,20 @@
         '<p class="rec-empty">아직 기록이 없어요 — 첫 판을 시작해 보세요.</p></div>';
     }
     var b = st.best;
-    var acc = pct(b.accuracy);
+    var hasBest = num(b.score) > 0;
+    var accVal = null;
+    if (hasBest && hasOwn(b, 'accuracy')) accVal = pct(b.accuracy);
+    else if (st.taPlayed && hasOwn(st.ta, 'accuracy')) accVal = pct(st.ta.accuracy);
+    else if (st.enPlayed && hasOwn(st.en, 'accuracy')) accVal = pct(st.en.accuracy);
+    var taShown = num(st.taScore) > 0 || st.taPlayed;
+    var enShown = num(st.enScore) > 0 || st.enPlayed;
     var rows = '';
-    rows += cell('최고 점수', num(b.score) ? num(b.score) : '—', num(b.score) ? '점' : '');
+    rows += cell('최고 점수', hasBest ? num(b.score) : '—', hasBest ? '점' : '');
     rows += cell('등급', (b.grade && b.grade !== '-') ? esc(b.grade) : '—');
-    rows += cell('정확도', acc ? acc : '—', acc ? '%' : '');
+    rows += cell('정확도', accVal === null ? '—' : accVal, accVal === null ? '' : '%');
     rows += cell('진행', st.progress);
-    rows += cell('60초 타임어택', num(st.taScore) || '—', num(st.taScore) ? '점' : '');
-    rows += cell('무한 모드', num(st.enScore) || '—', num(st.enScore) ? '점' : '');
+    rows += cell('60초 타임어택', taShown ? num(st.taScore) : '—', taShown ? '점' : '');
+    rows += cell('무한 모드', enShown ? num(st.enScore) : '—', enShown ? '점' : '');
     rows += cell('마지막 플레이', fmtDate(st.save && st.save.updatedAt), '', true);
     return '<div class="rec-unit" style="--accent:' + m.accent + ';--accent-soft:' + m.soft + '">' + head +
       '<div class="rec-grid">' + rows + '</div></div>';

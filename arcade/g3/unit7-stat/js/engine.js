@@ -1468,13 +1468,15 @@
         (needSqrt ? chip('√ 제곱근', 'sqrt', '√') : '') +
         chip('답 확정', 'confirm', '✓', ' scan');
     } else if (st.type === 'five') {
-      cls = 'chips on five';
+      var allFilled = sv.placed.every(function (c) { return c !== null && c !== undefined; });
+      var showConfirm = allFilled && !sv.revealed;
+      cls = 'chips on ' + (showConfirm ? 'five wrapc' : 'five');
       sig = 'five|' + S.roundIdx + '|' + sv.revealed + '|' + sv.placed.join(',') + '|' + sv.sel;
       var names = ['최솟값', 'Q1', '중앙값', 'Q3', '최댓값'];
       html = names.map(function (nm, i) {
         var filled = sv.placed[i] !== null && sv.placed[i] !== undefined;
         return '<button class="chip' + (filled ? ' ok' : '') + '" data-act="slot' + i + '" type="button"><b>' + (i + 1) + '</b><span>' + nm + '</span></button>';
-      }).join('');
+      }).join('') + (showConfirm ? chip('상자 확정', 'confirm', '✓', ' scan') : '');
     } else if (st.type === 'iqr') {
       cls = 'chips on five';
       sig = 'iqr|' + S.roundIdx + '|' + sv.revealed;
@@ -1561,6 +1563,12 @@
 
   function stageClear() {
     if (!S || S.phase === 'clear') return;
+    if (mode === 'campaign' && (!S.stageStats || S.stageStats.correct <= 0)) {
+      SFX.play('wrong');
+      restartStage();
+      toast('한 문제도 맞히지 못했어요 — 이 스테이지를 다시 시작해요');
+      return;
+    }
     S.phase = 'clear';
     if (SFX.bgmStop) SFX.bgmStop();
     SFX.play('clear');

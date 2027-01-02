@@ -1157,7 +1157,7 @@
     var avail = [];
     for (var i = 0; i < st.cards.length; i++) {
       if (used[i]) continue;
-      if (placed[slot] === i) continue;   /* 이 자리에 있던 카드는 다시 트레이로 돌아온다 */
+      if (sv.sel !== null && sv.sel !== undefined && i === sv.sel) continue;   /* 지금 넣으려는 카드는 제외하고 기존 자리에 있던 카드는 트레이로 돌아온다 */
       avail.push(st.cards[i]);
     }
     avail.sort(function (x, y) { return x - y; });

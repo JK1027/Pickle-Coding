@@ -990,7 +990,7 @@
       run.drawn.push({ deg: Math.round(drawn * 2) / 2, target: S.target, ok: !!(ok && S.sub.wrongs === 0 && !timedOut), timeout: timedOut });
       if (run.drawn.length > 12) run.drawn = run.drawn.slice(-12);
     }
-    if (S.boss) {
+    if (ok && S.boss) {
       S.boss.hp = Math.max(0, S.boss.hp - 1);
       S.boss.hit = 0.35;
       SFX.play('bossHit');
@@ -1264,6 +1264,12 @@
 
   function stageClear() {
     if (!S || S.phase === 'clear') return;
+    if (mode === 'campaign' && (!S.stageStats || S.stageStats.correct <= 0)) {
+      SFX.play('wrong');
+      restartStage();
+      toast('한 문제도 맞히지 못했어요 — 이 스테이지를 다시 시작해요');
+      return;
+    }
     S.phase = 'clear';
     SFX.play('clear');
     S.score += 180 + Math.max(0, S.energy) * 25;

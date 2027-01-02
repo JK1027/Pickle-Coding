@@ -977,7 +977,7 @@
   function roundSolved(ok, delay) {
     if (!S || S.sub.closed) return;
     S.sub.closed = true;
-    S.solved++;
+    if (ok) S.solved++;
     var st = S.stageStats;
     var tries = Math.max(1, S.sub.wrongs + (ok ? 1 : 0));
     st.total++;
@@ -990,7 +990,7 @@
       if (ok) run.correct++;
       if (ok && S.sub.wrongs === 0) run.firstTry++;
     }
-    if (S.boss) {
+    if (ok && S.boss) {
       S.boss.hp = Math.max(0, S.boss.hp - 1);
       S.boss.hit = 0.35;
       SFX.play('bossHit');
@@ -1564,7 +1564,7 @@
     el.side_guide_stage.textContent = mode === 'campaign' ? st.badge + ' ' + st.name : stageName();
     var round = S.round;
     el.side_guide.innerHTML =
-      '<div class="pk-kv"><span>문항</span><b>' + (mode === 'campaign' ? (S.roundIdx + 1) + '/' + S.totalRounds : S.solved + 1) + '</b></div>' +
+      '<div class="pk-kv"><span>문항</span><b>' + (mode === 'campaign' ? (S.roundIdx + 1) + '/' + S.totalRounds : ((run ? run.total : 0) + 1)) + '</b></div>' +
       '<div class="pk-kv"><span>미션</span><b>' + esc(shapeLabel(S.step)) + '</b></div>' +
       '<div class="pk-kv"><span>콤보</span><b>' + S.combo + '</b></div>';
     var prog = '';
@@ -1599,6 +1599,12 @@
      아니므로 클리어 카드·스테이지 최고 등급이 바로 이어지는 리포트와 어긋나지 않는다. */
   function stageClear() {
     if (!S || S.phase === 'clear') return;
+    if (mode === 'campaign' && (!S.stageStats || S.stageStats.correct <= 0)) {
+      SFX.play('wrong');
+      restartStage();
+      toast('한 문제도 맞히지 못했어요 — 이 스테이지를 다시 시작해요');
+      return;
+    }
     S.phase = 'clear';
     SFX.play('clear');
     S.score += 180 + Math.max(0, S.energy) * 25;

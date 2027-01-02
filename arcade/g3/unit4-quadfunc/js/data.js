@@ -276,7 +276,7 @@
             a: 1, p: -3, q: 0, aLock: true, pLock: false, qLock: false,
             aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
             dragMove: true, showAxis: true,
-            targets: [{ x: -3, y: 0, hide: '꼭짓점 ?' }],
+            targets: [{ x: -3, y: 0, hide: '꼭짓점 ?' }, { x: -2, y: 1 }],
             gx: [-5, 4], gy: [-3, 4],
             note: '괄호가 0이 되는 x가 −3이에요. 꼭짓점은 (−3, 0).',
             steps: '(x + 3)² = 0  →  x = −3  →  꼭짓점 (−3, 0)'
@@ -286,10 +286,10 @@
           id: 9, q: 'y = 2(x − 2)² + 1의 꼭짓점은?',
           step: {
             type: 'aim', code: 'vertex-read',
-            ask: '<b>a · p · q 세 손잡이</b>를 맞춰 꼭짓점 표적과 (3, 3)을 꿰뚫으세요',
+            ask: '<b>a · p · q 세 손잡이</b>를 맞춰 꼭짓점 표적과 양옆 표적을 꿰뚫으세요',
             a: 2, p: 2, q: 1, aLock: false, pLock: false, qLock: false,
             aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
-            targets: [{ x: 2, y: 1, hide: '꼭짓점 ?' }, { x: 3, y: 3 }],
+            targets: [{ x: 2, y: 1, hide: '꼭짓점 ?' }, { x: 3, y: 3 }, { x: 1, y: 3 }],
             gx: [-2, 5], gy: [-3, 6],
             note: '식에서 p와 q를 그대로 읽어요 — p = 2, q = 1. 꼭짓점은 (2, 1).',
             steps: 'y = 2(x − 2)² + 1  →  꼭짓점 (2, 1)'
@@ -556,7 +556,7 @@
             a: 1, p: -1, q: 0, aLock: true, pLock: false, qLock: false,
             aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
             dragMove: true, showAxis: true,
-            targets: [{ x: -1, y: 0, hide: '꼭짓점 ?' }],
+            targets: [{ x: -1, y: 0, hide: '꼭짓점 ?' }, { x: 0, y: 1 }],
             gx: [-4, 3], gy: [-3, 4],
             note: '괄호가 0이 되는 x가 −1이에요. 꼭짓점은 (−1, 0).',
             steps: '(x + 1)² = 0  →  x = −1  →  꼭짓점 (−1, 0)'
@@ -742,10 +742,10 @@
       q: fmtQuad(a, p, q) + '의 꼭짓점은?',
       step: {
         type: 'aim', code: 'vertex-read',
-        ask: '<b>세 손잡이</b>로 꼭짓점 표적과 옆 표적을 꿰뚫으세요',
+        ask: '<b>세 손잡이</b>로 꼭짓점 표적과 양옆 표적을 꿰뚫으세요',
         a: a, p: p, q: q, aLock: false, pLock: false, qLock: false,
         aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
-        targets: [{ x: p, y: q, hide: '꼭짓점 ?' }, { x: p + 1, y: a + q }],
+        targets: [{ x: p, y: q, hide: '꼭짓점 ?' }, { x: p + 1, y: a + q }, { x: p - 1, y: a + q }],
         gx: [Math.min(-3, p - 2), Math.max(3, p + 3)],
         gy: [Math.min(-3, Math.min(q, a + q) - 2), Math.max(4, Math.max(q, a + q) + 3)],
         note: 'p는 괄호 안, q는 괄호 밖 — 꼭짓점은 (' + neg(p) + ', ' + neg(q) + ')예요.',
@@ -979,7 +979,7 @@
           a: 1, p: -2, q: 0, aLock: true, pLock: false, qLock: false,
           aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
           dragMove: true, showAxis: true,
-          targets: [{ x: -2, y: 0, hide: '꼭짓점 ?' }],
+          targets: [{ x: -2, y: 0, hide: '꼭짓점 ?' }, { x: -1, y: 1 }],
           gx: [-5, 4], gy: [-3, 4],
           note: '괄호가 0이 되는 x가 −2예요. 꼭짓점은 (−2, 0).',
           steps: '(x + 2)² = 0  →  x = −2  →  꼭짓점 (−2, 0)'
@@ -1060,7 +1060,7 @@
           a: 1, p: -2, q: 0, aLock: true, pLock: false, qLock: false,
           aRange: [-3, 3], pRange: [-4, 4], qRange: [-4, 4],
           dragMove: true, showAxis: true,
-          targets: [{ x: -2, y: 0, hide: '꼭짓점 ?' }],
+          targets: [{ x: -2, y: 0, hide: '꼭짓점 ?' }, { x: -1, y: 1 }],
           gx: [-4, 3], gy: [-3, 4],
           note: '괄호가 0이 되는 x가 −2예요. 꼭짓점은 (−2, 0).',
           steps: '(x + 2)² = 0  →  x = −2  →  꼭짓점 (−2, 0)'

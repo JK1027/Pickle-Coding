@@ -1006,6 +1006,12 @@
 
   function stageClear() {
     if (!S || S.phase === 'cleared') return;
+    if (mode === 'campaign' && (!S.stageStats || S.stageStats.correct <= 0)) {
+      SFX.play('wrong');
+      restartStage();
+      toast('한 문제도 맞히지 못했어요 — 이 스테이지를 다시 시작해요');
+      return;
+    }
     if (S.paused) closePause(true);
     S.phase = 'cleared';
     SFX.play('clear');

@@ -1530,6 +1530,12 @@
 
   function stageClear() {
     if (!S || S.phase === 'clear') return;
+    if (mode === 'campaign' && (!S.stageStats || S.stageStats.correct <= 0)) {
+      SFX.play('wrong');
+      restartStage();
+      toast('한 문제도 맞히지 못했어요 — 이 스테이지를 다시 시작해요');
+      return;
+    }
     S.phase = 'clear';
     SFX.play('clear');
     S.score += 180 + Math.max(0, S.energy) * 25;

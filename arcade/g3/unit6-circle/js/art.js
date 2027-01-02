@@ -1138,7 +1138,7 @@
       var ang = lerp(230, 310, e);
       var p = pt(g.cx, g.cy, g.R, ang);
       ctx.save();
-      ctx.beginPath(); ctx.arc(g.cx, g.cy, g.R, -rad(230), -rad(310), false);
+      ctx.beginPath(); ctx.arc(g.cx, g.cy, g.R, -rad(230), -rad(310), true);
       ctx.strokeStyle = 'rgba(255,197,61,.85)'; ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.stroke();
       ctx.beginPath(); ctx.arc(p.x, p.y, 13, 0, PI * 2);
       ctx.fillStyle = 'rgba(255,197,61,.25)'; ctx.fill();

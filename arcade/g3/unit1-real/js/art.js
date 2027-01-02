@@ -428,7 +428,7 @@
     /* 나무 모서리 장식 */
     ctx.fillStyle = 'rgba(196,140,70,.55)';
     var cw = Math.min(10, w * 0.07);
-    [[L + 3, T + 3], [w - cw - 3, T + 3], [L + 3, h - cw - 3], [w - cw - 3, h - cw - 3]].forEach(function (p) {
+    [[L + 3, T + 3], [L + w - cw - 3, T + 3], [L + 3, T + h - cw - 3], [L + w - cw - 3, T + h - cw - 3]].forEach(function (p) {
       ctx.beginPath(); ctx.arc(p[0] + cw / 2, p[1] + cw / 2, cw * 0.34, 0, Math.PI * 2); ctx.fill();
     });
 

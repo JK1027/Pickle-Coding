@@ -127,6 +127,21 @@
     return null;
   }
 
+  /* 좌변('x = ')과 우변 분수('(4 ± √12) / 2')가 섞인 식은 '=' 앞을 분자 밖으로 분리한다 */
+  function splitEqFrac(s) {
+    var f = splitFrac(s);
+    if (!f) return null;
+    var depth = 0, eq = -1;
+    for (var i = 0; i < f[0].length; i++) {
+      var c = f[0][i];
+      if (c === '(') depth++;
+      else if (c === ')') depth--;
+      else if (c === '=' && depth === 0) { eq = i; break; }
+    }
+    if (eq < 0) return null;
+    return { pre: f[0].slice(0, eq + 1) + ' ', num: f[0].slice(eq + 1).replace(/^\s+/, ''), den: f[1] };
+  }
+
   function tokens(s) {
     var out = [], buf = '';
     function push() { if (buf) { out.push({ t: buf, k: 'p' }); buf = ''; } }
@@ -199,6 +214,12 @@
   }
 
   function mathWidth(ctx, s, size, weight) {
+    var ef = splitEqFrac(s);
+    if (ef) {
+      var preW = mathWidth(ctx, ef.pre, size, weight);
+      var fracW = Math.max(mathWidth(ctx, ef.num, size * 0.92, weight), mathWidth(ctx, ef.den, size * 0.92, weight)) + size * 0.16;
+      return preW + fracW;
+    }
     var f = splitFrac(s);
     if (f) {
       return Math.max(mathWidth(ctx, f[0], size * 0.92, weight), mathWidth(ctx, f[1], size * 0.92, weight)) + size * 0.16;
@@ -216,6 +237,29 @@
     if (maxW > 0) {
       var guard = 0;
       while (size > 9 && mathWidth(ctx, s, size, weight) > maxW && guard++ < 40) size *= 0.94;
+    }
+    var ef = splitEqFrac(s);
+    if (ef) {
+      var preToks = tokens(ef.pre), preW = 0;
+      preToks.forEach(function (t) { preW += tokenWidth(ctx, t, size, weight); });
+      var eNumW = mathWidth(ctx, ef.num, size * 0.92, weight);
+      var eDenW = mathWidth(ctx, ef.den, size * 0.92, weight);
+      var fracW = Math.max(eNumW, eDenW) + size * 0.14;
+      var allW = preW + fracW;
+      var allLeft = cx - allW / 2;
+      drawTokens(ctx, preToks, allLeft, cy, size, color, weight);
+      var fCx = allLeft + preW + fracW / 2;
+      drawMath(ctx, ef.num, fCx, cy - size * 0.52, size * 0.92, { color: color, weight: weight });
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = Math.max(1.4, size * 0.075);
+      ctx.beginPath();
+      ctx.moveTo(allLeft + preW + size * 0.02, cy + size * 0.02);
+      ctx.lineTo(allLeft + allW - size * 0.02, cy + size * 0.02);
+      ctx.stroke();
+      ctx.restore();
+      drawMath(ctx, ef.den, fCx, cy + size * 0.54, size * 0.92, { color: color, weight: weight });
+      return allW;
     }
     var f = splitFrac(s);
     if (f) {

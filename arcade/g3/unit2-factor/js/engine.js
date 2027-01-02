@@ -1192,6 +1192,12 @@
 
   function stageClear() {
     if (!S || S.phase === 'cleared') return;
+    if (mode === 'campaign' && (!S.stageStats || S.stageStats.correct <= 0)) {
+      SFX.play('wrong');
+      restartStage();
+      toast('한 문제도 맞히지 못했어요 — 이 스테이지를 다시 시작해요');
+      return;
+    }
     S.phase = 'cleared';
     SFX.play('clear');
     S.score += 180 + Math.max(0, S.energy) * 25;
@@ -1242,7 +1248,13 @@
     /* [R8] 스테이지 클리어 화면에서 '수업 리포트'로 들어오면 그 화면을 읽은 시간은 빼고
        클리어한 순간까지의 누적 시간(elapsedLv)을 쓴다 */
     var atClear = (S.phase === 'cleared' && run.clearedAtMs !== null && run.clearedAtMs !== undefined);
+    var wasRun = S.phase === 'run';
     S.phase = 'cleared';
+    /* 진행 중(오답 1회 이상)인 문항에서 시간·에너지가 바닥나 끝났으면 분모(total)에 한 번만 포함한다 */
+    if ((reason === 'time' || reason === 'energy') && wasRun && S.sub && S.sub.wrongs > 0) {
+      run.total++;
+      S.stageStats.total++;
+    }
     SFX.play(reason === 'energy' ? 'hurt' : 'clear');
     if (mode !== 'campaign') {
       run.stages.push({

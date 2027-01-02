@@ -8,7 +8,7 @@
 
 | 프로젝트 | 경로 | 설명 |
 | --- | --- | --- |
-| 🚪 수학 방탈출 3시즌 23편 | [`escape/`](./escape/) | 중1 『여덟 번째 문』 8편 · 중2 『빈 페이지』 8편 · 중3 『아직 쓰이지 않은』 7편. 원본은 [`escape/g1/`](./escape/g1/) ~ [`escape/g3/`](./escape/g3/) 아래 `unit*` 폴더 |
+| 🚪 수학 방탈출 3시즌 23시칸 | [`escape/`](./escape/) | 리부트 v2 「마법 아카데미 · 시간 미궁」 — 중1 『봉인 해제』 8편(EP01~08) · 중2 『가면의 시험관』 8편(EP09~16) · 중3 『부러진 바늘의 진실』 7편(EP17~23). 원본은 [`escape/g1/`](./escape/g1/) ~ [`escape/g3/`](./escape/g3/) 아래 `unit*` 폴더. 정본은 [`docs/reboot-v2-world.md`](./docs/reboot-v2-world.md) |
 | 🎮 수학 아케이드 23게임 | [`arcade/`](./arcade/) | 중1 어드벤처 파크 8게임 [`arcade/g1/`](./arcade/g1/) · 중2 2학년 파크 8게임 [`arcade/g2/`](./arcade/g2/) · 중3 3학년 파크 7게임 [`arcade/g3/`](./arcade/g3/) (피클2 담당) |
 | 🧰 수학도구 32종 | [`tools/`](./tools/) | 직접 만지며 실험하는 인터랙티브 수학 도구. 공통 8종(학습·실험 4종 + 수업 진행 4종: 수업 타이머, 발표자·모둠 뽑기, 모둠 점수판·OX 퀴즈판, 사다리타기) + 중1 8개 단원별 도구 8종 + 중2 8종 + 중3 8종. 도구 추가 방법은 [`tools/README.md`](./tools/README.md) |
 | 📖 설정집 | [`docs/`](./docs/) | 세계관·인물·핵심 규칙·수학 의도. 중1은 [`docs/episodes/`](./docs/episodes/), 중2는 [`docs/math2/`](./docs/math2/), 중3은 [`docs/math3/`](./docs/math3/) |
@@ -16,43 +16,47 @@
 | 🛠️ 스크립트 | [`scripts/`](./scripts/) | `extract_scripts.py`(대사집 생성·`--check` 싱크 검사) · `invariants.json`(암호·SAVE_KEY 등 불변값) |
 | 프로젝트 허브 | [`index.html`](./index.html) | 방탈출·아케이드·수학도구 세 트랙으로 들어가는 포털 |
 
-### 방탈출 — 중1 『여덟 번째 문』 (8편)
+### 방탈출 — 리부트 v2 「마법 아카데미 · 시간 미궁」
+
+> 12년 전 멈춘 대종 아래 얼어붙은 23개 시칸(時칸). 세 견습생 다온(손)·해든(눈)·별하(입)가 수식으로 얼음을 녹이고 봉인을 푼다. 각 편은 겉봉인(1단계) → 일반 엔딩 → 속봉인(2단계) → 진엔딩. 정본은 [`docs/reboot-v2-world.md`](./docs/reboot-v2-world.md).
+
+### 방탈출 — 중1 『봉인 해제』 (8편)
 
 | 화 | 단원 | 제목 | 경로 |
 | --- | --- | --- | --- |
-| EP01 | 소인수분해 | 1시의 교실 | [`escape/g1/unit1/`](./escape/g1/unit1/) |
-| EP02 | 정수와 유리수 | 부호의 시장 | [`escape/g1/unit2/`](./escape/g1/unit2/) |
-| EP03 | 문자와 식 | 이름의 서고 | [`escape/g1/unit3/`](./escape/g1/unit3/) |
-| EP04 | 좌표평면과 그래프 | 빈 좌표 | [`escape/g1/unit4/`](./escape/g1/unit4/) |
-| EP05 | 기본 도형과 작도 | 0.5도의 탑 | [`escape/g1/unit5/`](./escape/g1/unit5/) |
-| EP06 | 평면도형의 성질 | 1초의 방 | [`escape/g1/unit6/`](./escape/g1/unit6/) |
-| EP07 | 입체도형의 성질 | 뿔의 방 | [`escape/g1/unit7/`](./escape/g1/unit7/) |
-| EP08 | 자료의 정리와 해석 | 기록의 문 | [`escape/g1/unit8/`](./escape/g1/unit8/) |
+| EP01 | 소인수분해 | 소수 씨앗 항아리 | [`escape/g1/unit1/`](./escape/g1/unit1/) |
+| EP02 | 정수와 유리수 | 얼음과 불의 수직선 | [`escape/g1/unit2/`](./escape/g1/unit2/) |
+| EP03 | 문자와 식 | 이름 잃은 룬 조각 | [`escape/g1/unit3/`](./escape/g1/unit3/) |
+| EP04 | 좌표평면과 그래프 | 별자리 좌표 지도 | [`escape/g1/unit4/`](./escape/g1/unit4/) |
+| EP05 | 기본 도형과 작도 | 각의 문, 평행의 복도 | [`escape/g1/unit5/`](./escape/g1/unit5/) |
+| EP06 | 평면도형 | 부채꼴 마법진 | [`escape/g1/unit6/`](./escape/g1/unit6/) |
+| EP07 | 입체도형 | 유리 회전체의 오르골 | [`escape/g1/unit7/`](./escape/g1/unit7/) |
+| EP08 | 자료의 정리와 해석 | 얼음 두께 관측 일지 | [`escape/g1/unit8/`](./escape/g1/unit8/) |
 
-### 방탈출 — 중2 『빈 페이지』 (8편)
-
-| 화 | 단원 | 제목 | 경로 |
-| --- | --- | --- | --- |
-| S2-EP01 | 유리수와 순환소수 | 끝나지 않는 영수증 | [`escape/g2/unit1/`](./escape/g2/unit1/) |
-| S2-EP02 | Ⅱ. 식의 계산 | 이름을 세는 법 | [`escape/g2/unit2/`](./escape/g2/unit2/) |
-| S2-EP03 | 일차부등식 | 얼마까지 버티는가 | [`escape/g2/unit3/`](./escape/g2/unit3/) |
-| S2-EP04 | 연립일차방정식 | 두 사람의 해 | [`escape/g2/unit4/`](./escape/g2/unit4/) |
-| S2-EP05 | 일차함수 | 기울어진 항로 | [`escape/g2/unit5/`](./escape/g2/unit5/) |
-| S2-EP06 | 삼각형과 사각형의 성질 | 세 집에 똑같이 가까운 자리 | [`escape/g2/unit6/`](./escape/g2/unit6/) |
-| S2-EP07 | 도형의 닮음과 피타고라스 정리 | 같은 이름의 두 사람 | [`escape/g2/unit7/`](./escape/g2/unit7/) |
-| S2-EP08 | 경우의 수와 확률 | 마지막 문장 | [`escape/g2/unit8/`](./escape/g2/unit8/) |
-
-### 방탈출 — 중3 『아직 쓰이지 않은』 (7편)
+### 방탈출 — 중2 『가면의 시험관』 (8편)
 
 | 화 | 단원 | 제목 | 경로 |
 | --- | --- | --- | --- |
-| S3-EP01 | Ⅰ. 실수와 그 계산 | 값을 매길 수 없는 손님 | [`escape/g3/unit1/`](./escape/g3/unit1/) |
-| S3-EP02 | 다항식의 곱셈과 인수분해 | 1초의 부품 | [`escape/g3/unit2/`](./escape/g3/unit2/) |
-| S3-EP03 | 이차방정식 | 해가 없는 이름 | [`escape/g3/unit3/`](./escape/g3/unit3/) |
-| S3-EP04 | 이차함수 | 꼭짓점 항로 | [`escape/g3/unit4/`](./escape/g3/unit4/) |
-| S3-EP05 | 삼각비 | 닿을 수 없는 높이 | [`escape/g3/unit5/`](./escape/g3/unit5/) |
-| S3-EP06 | 원의 성질 | 중심을 잃은 도시 | [`escape/g3/unit6/`](./escape/g3/unit6/) |
-| S3-EP07 | 통계 | 표본에 없는 사람 | [`escape/g3/unit7/`](./escape/g3/unit7/) |
+| EP09 | 유리수와 순환소수 | 끝나지 않는 복도 | [`escape/g2/unit1/`](./escape/g2/unit1/) |
+| EP10 | 식의 계산 | 겹쳐 새긴 룬 | [`escape/g2/unit2/`](./escape/g2/unit2/) |
+| EP11 | 일차부등식 | 한계의 다리 | [`escape/g2/unit3/`](./escape/g2/unit3/) |
+| EP12 | 연립일차방정식 | 두 룬의 약속 | [`escape/g2/unit4/`](./escape/g2/unit4/) |
+| EP13 | 일차함수 | 움직이는 발판 | [`escape/g2/unit5/`](./escape/g2/unit5/) |
+| EP14 | 도형의 성질 | 세 탑의 중심 | [`escape/g2/unit6/`](./escape/g2/unit6/) |
+| EP15 | 도형의 닮음과 피타고라스 정리 | 거울 속의 탑 | [`escape/g2/unit7/`](./escape/g2/unit7/) |
+| EP16 | 경우의 수와 확률 | 운명의 주사위 | [`escape/g2/unit8/`](./escape/g2/unit8/) |
+
+### 방탈출 — 중3 『부러진 바늘의 진실』 (7편)
+
+| 화 | 단원 | 제목 | 경로 |
+| --- | --- | --- | --- |
+| EP17 | 제곱근과 실수 | 제곱근의 관문 | [`escape/g3/unit1/`](./escape/g3/unit1/) |
+| EP18 | 다항식의 곱셈과 인수분해 | 인수분해의 열쇠 | [`escape/g3/unit2/`](./escape/g3/unit2/) |
+| EP19 | 이차방정식 | 균형의 이차 방정식 | [`escape/g3/unit3/`](./escape/g3/unit3/) |
+| EP20 | 이차함수 | 포물선의 도약 | [`escape/g3/unit4/`](./escape/g3/unit4/) |
+| EP21 | 삼각비 | 별빛의 삼각비 | [`escape/g3/unit5/`](./escape/g3/unit5/) |
+| EP22 | 원의 성질 | 원주각의 시계탑 | [`escape/g3/unit6/`](./escape/g3/unit6/) |
+| EP23 | 통계 | 대종의 마지막 시험 | [`escape/g3/unit7/`](./escape/g3/unit7/) |
 
 > 기존 URL(`math1-unit1/` ~ `math3-unit7/`)의 리다이렉트 폴더 23개는 2026-12-25 삭제했습니다. 이제 `escape/g1~g3/unit*` 새 경로로 바로 접속합니다. `SAVE_KEY`는 바꾸지 않아 기존 플레이 세이브는 그대로 유지됩니다.
 
@@ -108,7 +112,7 @@
 
 ### 설정집과 자동 대사집
 
-- **설정집**(`docs/episodes/*.md`, `docs/math2/episodes/*.md`, `docs/math3/ep*.md` + `world-bible.md`·`characters/`)은 세계관·인물·핵심 규칙·수학 의도를 담은 사람이 쓰는 문서입니다.
+- **설정집**(`docs/episodes/*.md`, `docs/math2/episodes/*.md`, `docs/math3/ep*.md`)은 세계관·인물·핵심 규칙·수학 의도를 담은 사람이 쓰는 문서입니다. 리부트 v2 정본은 [`docs/reboot-v2-world.md`](./docs/reboot-v2-world.md)이며, 옛 `docs/world-bible.md`·`docs/math2/world-bible.md`·`docs/math3/world-bible.md`와 `docs/index.html`·`docs/story-reboot-canon.md`는 구버전 아카이브로 표기했다.
 - **자동 대사집**(`docs/scripts/g1-unit1.md` ~ `g3-unit7.md`)은 각 단원 `js/data.js`만을 원본으로 `scripts/extract_scripts.py`가 플레이 순서(인트로 → 1단계 방 → 일반 엔딩 → 2단계 방 → 진엔딩)대로 펼친 읽기 전용 문서입니다. **직접 수정하지 않습니다.**
 - 바꾸는 방법과 역할 분리·같은 커밋 동시 수정 규칙은 [`docs/scripts/README.md`](./docs/scripts/README.md)에 있습니다.
 
@@ -124,9 +128,9 @@ python3 scripts/extract_scripts.py --check    # data.js ↔ docs/scripts ↔ 설
 ├── index.html                  # 프로젝트 허브(방탈출·아케이드·수학도구 세 트랙)
 ├── escape/
 │   ├── index.html              # 방탈출 허브(중1·중2·중3 학년 탭)
-│   ├── g1/unit1/ ~ unit8/      # 중1 『여덟 번째 문』 EP01~EP08
-│   ├── g2/unit1/ ~ unit8/      # 중2 『빈 페이지』 S2-EP01~EP08
-│   └── g3/unit1/ ~ unit7/      # 중3 『아직 쓰이지 않은』 S3-EP01~EP07
+│   ├── g1/unit1/ ~ unit8/      # 중1 『봉인 해제』 EP01~EP08 (리부트 v2)
+│   ├── g2/unit1/ ~ unit8/      # 중2 『가면의 시험관』 EP09~EP16 (리부트 v2)
+│   └── g3/unit1/ ~ unit7/      # 중3 『부러진 바늘의 진실』 EP17~EP23 (리부트 v2)
 │       ├── index.html
 │       ├── css/style.css
 │       ├── js/data.js          # 스토리·방·퍼즐·단서·해설 데이터 (단일 원본)
@@ -142,8 +146,9 @@ python3 scripts/extract_scripts.py --check    # data.js ↔ docs/scripts ↔ 설
 │   ├── g2/<도구>/              # 중2 도구 8종 — 1~8단원 순서(decimal-lab, exponent-lab, ineq-lab, system-lab, linear-lab, triangle-quad-lab, similarity-lab, prob-lab)
 │   └── g3/<도구>/              # 중3 도구 8종 — 1~7단원 + 피타고라스 정리 순서(sqrt-lab, factor-lab, quadeq-lab, parabola-lab, trig-lab, pythagoras-lab, circle-lab, stat3-lab)
 ├── docs/
-│   ├── world-bible.md · characters/ · episodes/   # 중1 설정집
-│   ├── math2/ · math3/                             # 중2·중3 설정집
+│   ├── reboot-v2-world.md                      # 리부트 v2 정본 기획안
+│   ├── episodes/ · characters/                 # 중1 설정집 (world-bible.md는 구버전 아카이브)
+│   ├── math2/ · math3/                         # 중2·중3 설정집 (world-bible.md는 구버전 아카이브)
 │   ├── scripts/                # 자동 추출 대사집 23편 + README
 │   └── quality/                # 완성도·인과 보강 기록
 ├── scripts/

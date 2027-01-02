@@ -565,7 +565,7 @@ class Renderer:
             "type", "title", "sub", "icon", "lead", "promptLine", "prompt", "question", "dataNote", "note",
             "findPrompt", "repairPrompt", "lampLabel", "boxLabel", "counterLabel", "countLabel", "dialLabel",
             "unitLabel", "ruleTip", "preQuestion", "emptyText", "need", "needLines", "combine", "requireBefore",
-            "wrong", "solveLines", "explanation", "reward", "rewardLine", "hints",
+            "wrong", "wrongCommon", "solveLines", "explanation", "reward", "rewardLine", "hints",
         }
         out.append("")
         out.append("**기믹 · 조건 · 정답**")
@@ -695,10 +695,25 @@ class Renderer:
         out.append("")
         out.append("**오답 피드백**")
         out.append("")
+        wrong_is_map = isinstance(p.get("wrong"), dict) and "text" not in p.get("wrong", {})
         if p.get("wrong"):
-            out += self.line_md(p["wrong"], "> ")
+            if wrong_is_map:
+                # 이야기별 오답이 키로 묶인 형태(예: graphmatch) — 키별로 펼친다
+                out.append("- **wrong**:")
+                for kk, vv in p["wrong"].items():
+                    if isinstance(vv, dict) and "text" in vv:
+                        out.append(f"  - `{kk}` → **{self.who(vv.get('who'))}** — {strip_html(vv['text'])}")
+                    else:
+                        out.append(f"  - `{kk}` → {self.scalar(vv)}")
+            else:
+                out += self.line_md(p["wrong"], "> ")
+        if p.get("wrongCommon"):
+            out.append("")
+            out.append("공통 오답 피드백:")
+            out.append("")
+            out += self.line_md(p["wrongCommon"], "> ")
         trap_keys = [k for k in p.keys() if k.endswith("Traps") or k in ("traps", "angleTraps", "wrongPairs", "wrongPair", "wrongX", "nearTrap", "missing", "short", "over", "under", "emptyHint", "swapHint", "pickHint", "followUp")]
-        if not trap_keys:
+        if not trap_keys and not wrong_is_map and not p.get("wrongCommon"):
             out.append("(없음)")
         for k in trap_keys:
             v = p.get(k)

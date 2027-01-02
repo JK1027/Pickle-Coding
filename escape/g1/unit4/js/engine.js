@@ -2883,7 +2883,7 @@
           if (matched === pz.stories.length) showFields();
           else setFeedback(fbBox, "jeongho", `‘${s.text}’ — 맞아. ${matched}/4.`);
         } else {
-          const w = pz.wrong[sel.id] || pz.wrong.st1;
+          const w = pz.wrong[sel.id] || pz.wrongCommon || pz.wrong.st1;
           bad(room, w.who, w.text, fbBox);
         }
       });

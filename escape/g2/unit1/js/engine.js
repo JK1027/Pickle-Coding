@@ -1,5 +1,5 @@
 /* ==========================================================================
-   engine.js — 마법 아카데미 · 시간 미궁 EP01 「끝나지 않는 복도」 진행 엔진
+   engine.js — 마법 아카데미 · 시간 미궁 EP09 「끝나지 않는 복도」 진행 엔진
    화면 · 인트로 · 방 이동 · 대화 · 퍼즐(분수 입력 / 연필 소묘 / 되풀이 물레 /
    9·99·90 접시 / 원판) · 단서 · 저장 · 두 엔딩 컷신 · 2단계 암호
    ========================================================================== */
@@ -1345,13 +1345,13 @@
     wrap.dataset.who = who;
   }
   function nameFor(line) {
-    if (line.who === "you") return state.name || DEFAULT_NAME;
+    if (line.who === "you" || line.who === (GAME.meta.hero || "chaewon")) return state.name || DEFAULT_NAME;
     if (line.who === "narr") return "나레이션";
     const ch = GAME.characters[line.who];
     return ch ? ch.name : "나레이션";
   }
   function roleFor(line) {
-    if (line.who === "you") return line.tag || "2학년 견습생 · 손(각인)";
+    if (line.who === "you" || line.who === (GAME.meta.hero || "chaewon")) return line.tag || "2학년 견습생 · 손(각인)";
     const ch = GAME.characters[line.who];
     return line.tag || (ch ? ch.role : "");
   }

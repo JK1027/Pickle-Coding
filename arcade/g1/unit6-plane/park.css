@@ -420,6 +420,7 @@ body.fever .hud-squad b{color:#8a6100 !important}
 .cert-grade[data-grade="S+"]{color:#b8860b !important;text-shadow:0 2px 0 #fff !important}
 .cert-grade[data-grade="B"]{color:#5b6b85 !important;text-shadow:none}
 .cert-grade[data-grade="C"]{color:#7d8da6 !important;text-shadow:none}
+.cert-grade[data-grade="-"]{color:#9aa8b8 !important;text-shadow:none}
 .cert-score{color:var(--pk-ink) !important}
 .cert-score span{color:var(--pk-soft) !important}
 .cert-rows div{background:#fff !important;border:1.5px solid #ffe6b0 !important;border-radius:12px !important}

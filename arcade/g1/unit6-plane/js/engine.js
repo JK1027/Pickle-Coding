@@ -272,8 +272,20 @@
       run.pauseStart = 0;
     }
   }
+  /* [R10] 타임어택 경과는 벽시계 — update의 dt가 0.05에서 잘려 저프레임 기기(20fps 미만)에서는
+     activeMs가 실제보다 적게 쌓였다(실측 10fps: 실제 45초 → 23초, 13fps: 30초).
+     60초 시계(taEnd)와 같은 벽시계 기준(taStart·taPauseMs)으로 잰다. 최대 60초 */
+  function taElapsedMs() {
+    if (!S || !S.taStart) return 0;
+    var nowMs = performance.now();
+    var pz = S.taPauseMs || 0;
+    if (paused && S.taPauseAt) pz += Math.max(0, nowMs - Math.max(S.taPauseAt, S.taStart));
+    return clamp(Math.round(nowMs - S.taStart - pz), 0, 60000);
+  }
   function runElapsedMs() {
     if (!run) return 0;
+    /* [R10] 타임어택은 벽시계 경과(일시정지·시작 유예 제외)로 — 저사양 기기에서도 실제 걸린 시간 */
+    if (run.mode === 'timeattack' && S && S.taStart) return taElapsedMs();
     /* [R9] 이어하기로 돌아온 판의 priorMs(앞서 깬 스테이지 누적)와 이번 판 activeMs를 더한다 */
     var ms = Math.round((run.priorMs || 0) + (run.activeMs || 0) * 1000);
     if (ms > 0) return Math.min(ELAPSED_CAP, ms);
@@ -314,7 +326,13 @@
     /* 타임어택은 벽시계로 재므로 멈춘 동안의 시간만큼 마감 시각을 미룬다 */
     if (S && mode === 'timeattack' && S.taEnd) {
       if (paused && !was) S.taPauseAt = performance.now();
-      else if (!paused && was && S.taPauseAt) { S.taEnd += performance.now() - S.taPauseAt; S.taPauseAt = 0; }
+      else if (!paused && was && S.taPauseAt) {
+        var taNow = performance.now();
+        S.taEnd += taNow - S.taPauseAt;
+        /* [R10] '걸린 시간'은 벽시계 경과 − 멈춘 시간. 시작 유예(taStart 전)에 걸쳐 멈춘 몫은 빼지 않는다 */
+        S.taPauseMs = (S.taPauseMs || 0) + Math.max(0, taNow - Math.max(S.taPauseAt, S.taStart || 0));
+        S.taPauseAt = 0;
+      }
     }
     if (paused && !was) pauseClockOn();
     else if (!paused && was) pauseClockOff();
@@ -589,13 +607,16 @@
   function startStage(idx) {
     var st = stageList()[idx] || stageList()[0];
     var cfgHp = mode === 'endless' ? 3 : (mode === 'timeattack' ? 3 : 6);
+    var ta0 = mode === 'timeattack' ? performance.now() + Math.round(TA_GRACE * 1000) : 0;
     S = {
       mode: mode,
       stageIdx: mode === 'campaign' ? idx : 0,
       phase: 'run',
       t: 0, timeScale: 1,
       timeLeft: mode === 'timeattack' ? 60 : 0, lastSec: 99,
-      taEnd: mode === 'timeattack' ? performance.now() + Math.round(TA_GRACE * 1000) + 60000 : 0, taPauseAt: 0,
+      /* [R10] taStart — 60초 시계가 시작되는 벽시계 시각(유예 뒤). 리포트 '걸린 시간'을
+         프레임 dt 합이 아니라 이 벽시계로 잰다(taPauseMs에 멈춘 구간을 모은다) */
+      taEnd: ta0 + 60000, taStart: ta0, taPauseAt: 0, taPauseMs: 0,
       hp: cfgHp, maxHp: cfgHp,
       score: (mode === 'campaign' && run && run.carry) ? run.carry : 0, combo: 0, maxCombo: 0, feverT: 0,
       res: { star: 0, wood: 0, gem: 0 },
@@ -2641,6 +2662,10 @@
         ? '지금까지 모든 미션을 한 번에 맞혔어요. 다음 스테이지에서도 <b>개념을 확인</b>하며 방을 이어 지어 보세요.'
         : '모든 미션을 한 번에 맞혔어요. <b>정다각형의 한 내각</b>을 학생에게 설명해 보게 하면 좋습니다.';
     }
+    /* [R10] 0점으로 끝난 타임어택·무한은 등급이 없다 — 점수가 없는데 인증 카드·리포트 배지에
+       'C' 등급이 찍혔다(저장 기록에는 R9부터 등급을 넣지 않았는데 화면만 남아 있었음) */
+    var score = S ? S.score : 0;
+    var noGrade = (run.mode !== 'campaign' && score <= 0);
     window.ArcadeReport.mount(el.report_mount, {
       title: run.mode === 'campaign' ? (midReport ? '수업 중간 리포트' : '수업 마무리 리포트') : (run.mode === 'timeattack' ? '60초 타임어택 리포트' : '무한 확장 리포트'),
       unitLabel: '6단원 · 평면도형의 성질',
@@ -2660,18 +2685,24 @@
         { label: '감시탑', value: builtTowers() + '기' }
       ].concat(run.hints ? [{ label: '공식 힌트', value: run.hints + '회' }] : [])
     });
+    if (noGrade) {
+      /* 공용 report.js는 빈 등급을 'C'로 채우므로, 마운트 뒤 배지를 치운다(공용 파일은 그대로) */
+      var gb = el.report_mount.querySelector('.grade-badge');
+      if (gb) { gb.style.display = 'none'; gb.setAttribute('aria-hidden', 'true'); gb.textContent = ''; }
+    }
     // 인증 카드
-    var score = S ? S.score : 0;
     var isNew = lastIsNew;
     var bb = bestOf(run.mode);
-    /* 저장된 최고는 점수가 0이면 없다(bestOf가 null). 0점으로 끝난 첫 판에
-       '이 모드 첫 기록이에요'·'개인 최고 0점'이 뜨지 않게 나눈다. */
+    /* [R9] 0점으로 끝난 타임어택·무한도 첫 기록으로 저장되므로(bestOf가 0점 기록을 돌려준다)
+       '개인 최고 0점'·'타임어택 최고 0점'이 그대로 보이고, 등급만 noGrade로 감춘다 */
     var bestShown = bb ? Math.max(bb.score || 0, score) : score;
     el.report_cert.innerHTML =
       '<div class="cert' + (isNew ? ' has-new' : '') + '">' +
         (isNew ? '<span class="cert-new">NEW BEST</span>' : '') +
         '<div class="cert-top"><span>PICKLE ARCADE · UNIT 6</span><span>평면도형 쉘터</span></div>' +
-        '<div class="cert-grade" data-grade="' + grade + '">' + grade + '</div>' +
+        (noGrade
+          ? '<div class="cert-grade" data-grade="-" aria-label="등급 없음">–</div>'
+          : '<div class="cert-grade" data-grade="' + grade + '">' + grade + '</div>') +
         '<div class="cert-score">' + score + '<span>점</span></div>' +
         '<div class="cert-rows">' +
           '<div><span>정답률</span><b>' + Math.round(acc * 100) + '%</b></div>' +

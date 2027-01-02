@@ -1948,7 +1948,11 @@
   function renderReport() {
     if (!run) return;
     var acc = run.attempts ? run.correct / run.attempts : 0;
-    var grade = gradeOf(acc, S ? S.score : 0, run.mode);
+    var score = S ? S.score : 0;
+    var grade = gradeOf(acc, score, run.mode);
+    /* [R10] 0점으로 끝난 타임어택·무한은 등급이 없다 — 저장 기록에는 R9부터 등급을 넣지 않았는데
+       리포트 머리·인증 카드에만 'C'가 찍혀 서로 어긋났다(다른 단원 R10과 같은 규칙) */
+    var noGrade = run.mode !== 'campaign' && score <= 0;
     var misses = Object.keys(run.misses).filter(function (k) { return k !== 'timeout'; }).map(function (k) {
       var c = D.codes[k] || { label: k, note: '', tag: '' };
       /* 공용 리포트가 code 칸을 찍더라도 개발용 키가 드러나지 않게 짧은 개념 이름을 넘긴다 */
@@ -1990,7 +1994,25 @@
         { label: '수정 수리', value: (run.repairs || 0) ? (run.repairs + '회') : '없음' }
       ]
     });
-    var score = S ? S.score : 0;
+    /* [R10] 공용 report.js는 빈 등급을 'C'로 채우므로 마운트 뒤 해당 배지만 치운다(공용 파일은 그대로) */
+    if (noGrade) {
+      var gb = el.report_mount.querySelector('.grade-badge');
+      if (gb) { gb.style.display = 'none'; gb.setAttribute('aria-hidden', 'true'); gb.setAttribute('data-grade', '-'); gb.textContent = ''; }
+    }
+    /* [R10] 한 문항도 판정하지 않은 판(0점 타임어택)은 '첫 시도 정답 0/0' 분모를 보여 주지 않는다 — '—'로 */
+    if (!run.attempts) {
+      var statCards = el.report_mount.querySelectorAll('.rep-stat');
+      for (var cI = 0; cI < statCards.length; cI++) {
+        var lab = statCards[cI].querySelector('span');
+        if (lab && lab.textContent === '첫 시도 정답') {
+          var bEl = statCards[cI].querySelector('b');
+          if (bEl) bEl.textContent = '—';
+          break;
+        }
+      }
+      var barVs = el.report_mount.querySelectorAll('.rep-bar .v');
+      for (var bI = 0; bI < barVs.length; bI++) barVs[bI].textContent = '—';
+    }
     var bestCombo = Math.max(run.maxCombo || 0, S ? S.maxCombo : 0);
     var isNew = !!run.newBest;
     var bestSlot = bestOf(run.mode);
@@ -2000,11 +2022,13 @@
       '<div class="cert"' + (isNew ? ' data-new="1"' : '') + '>' +
         (isNew ? '<span class="cert-new">NEW BEST</span>' : '') +
         '<div class="cert-top"><span>PICKLE ARCADE · UNIT 5</span><span>레이저 작도</span></div>' +
-        '<div class="cert-grade" data-grade="' + esc(grade) + '">' + esc(grade) + '</div>' +
+        (noGrade
+          ? '<div class="cert-grade" data-grade="-" aria-label="등급 없음">–</div>'
+          : '<div class="cert-grade" data-grade="' + esc(grade) + '">' + esc(grade) + '</div>') +
         '<div class="cert-score">' + esc(score) + '<span>점</span></div>' +
         '<div class="cert-rows">' +
           '<div><span>정답률</span><b>' + Math.round(acc * 100) + '%</b></div>' +
-          '<div><span>첫 시도 정답</span><b>' + run.firstTry + '/' + run.total + '</b></div>' +
+          '<div><span>첫 시도 정답</span><b>' + (run.attempts ? (run.firstTry + '/' + run.total) : '—') + '</b></div>' +
           '<div><span>최고 콤보</span><b>' + bestCombo + '</b></div>' +
         '</div>' +
         '<div class="cert-foot">' + levelInfo().name + '(' + levelInfo().tag + ') · ' + new Date().toLocaleDateString('ko-KR') + ' · 이 기기에만 저장됨</div>' +
@@ -2014,7 +2038,7 @@
     var bm = bestOf(run.mode);
     /* R9: 0점 기록도 저장되어 있으면 '기록 없음'이 아니라 0점 기록으로 보여 준다 */
     el.report_best.textContent = (typeof bm.score === 'number')
-      ? ('최고 기록 ' + bm.score + '점' + (bm.score > 0 ? ' · ' + (bm.grade || '-') + '등급' : '') +
+      ? ('최고 기록 ' + bm.score + '점' + (bm.score > 0 && bm.grade ? ' · ' + bm.grade + '등급' : '') +
         (run.mode === 'campaign' ? (' · 진행 ' + Math.min(progStage(), stages().length) + '/' + stages().length) : ''))
       : '이 모드의 최고 기록은 아직 없어요';
   }
@@ -2028,7 +2052,8 @@
     var en = (save.endless && typeof save.endless.score === 'number') ? save.endless : null;
     var ps = progStage(), pcl = progCleared();
     var parts = [];
-    if (best) parts.push('최고 <b>' + esc(best.score) + '점</b> · ' + esc(best.grade || '-') + '등급');
+    /* R10: 등급이 비어 있으면(손상 저장값 정제 등) '-등급'을 찍지 않고 점수만 보여 준다 */
+    if (best) parts.push('최고 <b>' + esc(best.score) + '점</b>' + (best.grade ? ' · ' + esc(best.grade) + '등급' : ''));
     if (pcl || ps > 0) parts.push('진행 <b>' + Math.min(ps, stages().length) + '/' + stages().length + '</b>' + (pcl ? ' (완주)' : ''));
     /* R10: 다른 단원과 같은 '점' 단위 — '타임어택 0'만으로는 점수인지 횟수인지 읽히지 않는다 */
     if (ta) parts.push('타임어택 <b>' + esc(ta.score) + '점</b>');

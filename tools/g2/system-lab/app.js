@@ -93,6 +93,11 @@
     return String(r);
   }
   function nstr(n) { return fmt(n).replace("-", "−"); }
+  /* 숫자 뒤 '로/으로': 읽는 소리에 받침이 있는 0·3·6만 '으로', ㄹ 받침(1·7·8)을 포함한 나머지는 '로' */
+  function roJosa(n) {
+    var d = Math.abs(Math.round(n)) % 10;
+    return (d === 0 || d === 3 || d === 6) ? "으로" : "로";
+  }
   function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a || 1; }
   function ratInfo(num, den) {
     if (den === 0) return { text: "—", approx: "" };
@@ -221,7 +226,7 @@
         var g = gcd(gcd(A, B), C);
         if (g > 1) {
           A /= g; B /= g; C /= g;
-          prep.push(mark + "의 양변을 " + g + "로 나누면 " + eqStr(A, B, C));
+          prep.push(mark + "의 양변을 " + g + roJosa(g) + " 나누면 " + eqStr(A, B, C));
         }
       }
       out.push({ a: A, b: B, c: C });
@@ -258,8 +263,8 @@
     }
     if (other.n === 0) return lhs + " = " + fStr(C);
     var rhsAfter = fDiv(fSub(C, num), other);
-    if (num.n === 0 && other.d === 1 && Math.abs(other.n) === 1) {
-      /* 이미 ov = 값 꼴이면 그대로 */
+    if (num.n === 0 && other.d === 1 && other.n === 1) {
+      /* 이미 ov = 값 꼴이면 그대로. other.n === -1이면 '−ov = C → ov = −C' 로 풀어야 한다 */
       return signedCoefVar(other, ov) + " = " + fStr(rhsAfter);
     }
     return lhs + " = " + fStr(C) + " → " + ov + " = " + fStr(rhsAfter);
@@ -360,7 +365,8 @@
       /* 두 식이 각각 x = k, y = k 꼴 (가감법 없이 바로 해) */
       var xv = fDiv(F(e1.a !== 0 ? e1.c : e2.c), F(e1.a !== 0 ? e1.a : e2.a));
       var yv = fDiv(F(e1.b !== 0 ? e1.c : e2.c), F(e1.b !== 0 ? e1.b : e2.b));
-      add.push("①은 x만, ②는 y만 남아 있어 바로 해를 구할 수 있습니다: x = " + fStr(xv) + ", y = " + fStr(yv));
+      add.push((e1.a !== 0 ? "①은 x만, ②는 y만" : "①은 y만, ②는 x만") +
+        " 남아 있어 바로 해를 구할 수 있습니다: x = " + fStr(xv) + ", y = " + fStr(yv));
       if (sol) add.push("해는 x = " + fStr(sol.x) + ", y = " + fStr(sol.y) + "입니다.");
       else add.push("두 직선은 만나지 않습니다 → 해가 없습니다.");
     } else {
@@ -395,10 +401,23 @@
       } else {
         var vOther = F(R, coefOther);
         if (!(coefOther === 1)) add.push(solveVarStep(F(coefOther), plan.other, F(R)));
-        /* 다른 문자 구하기: 계수가 0이 아닌 식에 대입 */
-        var useEq = (plan.v === "y" ? e1.b !== 0 : e1.a !== 0) ? e1 : e2;
-        var useMark = (useEq === e1) ? "①" : "②";
-        add.push(useMark + "에 " + plan.other + " = " + fStr(vOther) + " 대입 → " + substText(useEq, plan.other, vOther) + ".");
+        /* 남은 문자(plan.v) 구하기 — 대입은 그 문자가 실제로 있는 식에만 한다.
+           ① plan.v만 남은 식(예: ① x = 2)이 있으면 그 식에서 바로 값을 읽는다.
+           ② 아니면 plan.v와 plan.other가 모두 0이 아닌 식을 우선해 plan.other 값을 대입한다. */
+        var hasVar = function (e, v) { return v === "x" ? e.a !== 0 : e.b !== 0; };
+        var useEq = null, useMark = "";
+        if (hasVar(e1, plan.v) && !hasVar(e1, plan.other)) { useEq = e1; useMark = "①"; }
+        else if (hasVar(e2, plan.v) && !hasVar(e2, plan.other)) { useEq = e2; useMark = "②"; }
+        else if (hasVar(e1, plan.other) && hasVar(e1, plan.v)) { useEq = e1; useMark = "①"; }
+        else if (hasVar(e2, plan.other) && hasVar(e2, plan.v)) { useEq = e2; useMark = "②"; }
+        else if (hasVar(e1, plan.other)) { useEq = e1; useMark = "①"; }
+        else if (hasVar(e2, plan.other)) { useEq = e2; useMark = "②"; }
+        if (useEq && !hasVar(useEq, plan.other)) {
+          var coefV = plan.v === "x" ? useEq.a : useEq.b;
+          add.push(useMark + "에서 바로 " + plan.v + " = " + fStr(fDiv(F(useEq.c), F(coefV))) + "입니다.");
+        } else if (useEq) {
+          add.push(useMark + "에 " + plan.other + " = " + fStr(vOther) + " 대입 → " + substText(useEq, plan.other, vOther) + ".");
+        }
         if (sol) add.push("해는 x = " + fStr(sol.x) + ", y = " + fStr(sol.y) + "입니다.");
       }
     }
@@ -515,6 +534,26 @@
   }
 
   /* ── 해 예측 → 확인 ── */
+  /* 입력 문자열을 정확한 유리수로: 정수 · 소수(1.5, -2) · 분수(1/3, -2/3) 지원 (유니코드 − · 전각 ／ 허용) */
+  function parseGuess(str) {
+    var s = String(str == null ? "" : str).trim()
+      .replace(/[\u2212\u2013\u2014]/g, "-").replace(/[／∕⁄]/g, "/").replace(/\s+/g, "");
+    if (!s) return null;
+    var m = s.match(/^([+-]?)(\d+)\/(\d+)$/);
+    if (m) {
+      var den = parseInt(m[3], 10);
+      if (!den) return null;
+      var num = parseInt(m[2], 10) * (m[1] === "-" ? -1 : 1);
+      return F(num, den);
+    }
+    m = s.match(/^([+-]?)(\d+)(?:\.(\d+))?$/);
+    if (!m) return null;
+    var whole = parseInt(m[2], 10), frac = m[3] || "";
+    var place = Math.pow(10, frac.length);
+    var top = whole * place + (frac ? parseInt(frac, 10) : 0);
+    if (m[1] === "-") top = -top;
+    return F(top, place);
+  }
   function checkGuess() {
     var res = analyze();
     if (res.type !== "unique") {
@@ -523,15 +562,14 @@
       guessMsg.textContent = "이 연립방정식은 해가 하나가 아닙니다(" + (res.type === "none" ? "해 없음" : "무수히 많음") + "). 풀이 과정을 확인해 보세요.";
       return;
     }
-    var gx = parseFloat(guessX.value), gy = parseFloat(guessY.value);
-    if (!isFinite(gx) || !isFinite(gy)) {
+    var gx = parseGuess(guessX.value), gy = parseGuess(guessY.value);
+    if (!gx || !gy) {
       SFX.click();
       guessMsg.className = "guess-msg";
-      guessMsg.textContent = "x와 y에 숫자를 넣고 확인을 눌러 보세요.";
+      guessMsg.textContent = "x와 y에 숫자나 분수(예: 1/3, -2/3)를 넣고 확인을 눌러 보세요.";
       return;
     }
-    var rx = res.Nx / res.D, ry = res.Ny / res.D;
-    if (Math.abs(gx - rx) < 1e-9 && Math.abs(gy - ry) < 1e-9) {
+    if (fEq(gx, F(res.Nx, res.D)) && fEq(gy, F(res.Ny, res.D))) {
       SFX.correct();
       guessMsg.className = "guess-msg ok";
       guessMsg.textContent = "정답! (" + ratInfo(res.Nx, res.D).text + ", " + ratInfo(res.Ny, res.D).text + ") — 두 식을 모두 만족합니다.";
@@ -728,6 +766,7 @@
       S = keep;
       return s;
     },
-    check: function () { return checkLine(); }
+    check: function () { return checkLine(); },
+    parseGuess: function (s) { var r = parseGuess(s); return r ? fStr(r) : null; }
   };
 })();

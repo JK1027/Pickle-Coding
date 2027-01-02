@@ -46,11 +46,15 @@
 
   /* ───────── 공통 도우미 ───────── */
   function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
-  /* 숫자 뒤 조사 (읽는 소리의 받침 기준): 0·3·6은 받침이 있어 '으로/을/이', 나머지는 '로/를/가' */
+  /* 숫자 뒤 조사 (읽는 소리의 받침 기준)
+     - 을/이: 받침이 있는 0·1·3·6·7·8은 '을/이', 나머지는 '를/가'
+     - 로: 받침이 있어도 ㄹ 받침(1·7·8)은 '로' — '으로'는 0·3·6일 때만
+     - 와/과: 받침이 있으면 '과'(ㄹ 포함), 없으면 '와' */
   function hasFinal(n) { return [0, 1, 3, 6, 7, 8].indexOf(Math.abs(n) % 10) >= 0; }
-  function ro(n) { return hasFinal(n) ? "으로" : "로"; }
+  function ro(n) { var d = Math.abs(n) % 10; return (d === 0 || d === 3 || d === 6) ? "으로" : "로"; }
   function eul(n) { return hasFinal(n) ? "을" : "를"; }
   function iga(n) { return hasFinal(n) ? "이" : "가"; }
+  function waGwa(n) { return hasFinal(n) ? "과" : "와"; }
   function gcd(a, b) {
     a = Math.abs(a); b = Math.abs(b);
     while (b) { var t = a % b; a = b; b = t; }
@@ -383,7 +387,7 @@
     var el = $("remChain"), note = $("rcNote");
     if (a.rq === 1) {
       el.innerHTML = '<span class="rc-chip zero">0</span>' +
-        '<span class="rc-loop-tag" style="color:#1c63bd">분모가 1 → 나눗셈 없이 정수 ' + a.qint + '</span>';
+        '<span class="rc-loop-tag answer" style="color:#1c63bd">분모가 1 → 나눗셈 없이 정수 ' + a.qint + '</span>';
       note.textContent = "정수 — 나머지 0";
       return;
     }
@@ -409,13 +413,13 @@
     }
     if (truncated) html += '<span class="rc-more">…</span>';
     if (isTerm) {
-      html += '<span class="rc-loop-tag" style="color:#1a6d47">나머지가 0 → 여기서 끝 (유한소수)</span>';
+      html += '<span class="rc-loop-tag answer" style="color:#1a6d47">나머지가 0 → 여기서 끝 (유한소수)</span>';
       note.textContent = "나머지가 0 → 끝";
     } else if (truncated) {
-      html += '<span class="rc-loop-tag">나머지 추적을 ' + MAX_CHAIN + '단계까지 표시했어요 (순환마디 ' + a.cycleLen + '자리)</span>';
+      html += '<span class="rc-loop-tag answer">나머지 추적을 ' + MAX_CHAIN + '단계까지 표시했어요 (순환마디 ' + a.cycleLen + '자리)</span>';
       note.textContent = "순환마디 " + a.cycleLen + "자리";
     } else {
-      html += '<span class="rc-loop-tag">↺ 나머지 ' + last + ', 앞에서 또 나옴 → 순환마디 “' + a.cycStr + '” 반복</span>';
+      html += '<span class="rc-loop-tag answer">↺ 나머지 ' + last + ', 앞에서 또 나옴 → 순환마디 “' + a.cycStr + '” 반복</span>';
       note.textContent = "나머지 반복 ↺ 순환마디 " + (a.cycStr.length > 16 ? a.cycStr.slice(0, 16) + "…" : a.cycStr);
     }
     el.innerHTML = html;
@@ -533,11 +537,11 @@
       var mixed = "";
       if (r.rn > r.rd) {
         var w = Math.floor(r.rn / r.rd), rr = r.rn % r.rd;
-        mixed = " · 대분수로는 " + w + "와 " + fracHTML(rr, r.rd);
+        mixed = " · 대분수로는 " + w + waGwa(w) + " " + fracHTML(rr, r.rd);
       }
       var red = r.g > 1
         ? "분자 " + r.D + ", 분모 " + r.den + eul(r.den) + " 최대공약수 <b>" + r.g + "</b>" + ro(r.g) + " 약분"
-        : "분모 " + r.den + "과 분자가 이미 서로소";
+        : "분모 " + r.den + waGwa(r.den) + " 분자가 이미 서로소";
       $("rResult").innerHTML = '<span class="v-badge frac">기약분수</span><span class="v-dec">' + fracHTML(r.rn, r.rd) + '</span>' +
         '<span class="v-sub">' + inputHTML + ' → ' + red + mixed + '</span>';
     }
@@ -581,7 +585,7 @@
         ' = ' + nine + ' × ' + r.p10m + ' ← 순환마디 ' + r.k + '자리(' + nine + ') × 비순환부 ' + r.m + '자리(' + r.p10m + ')';
     }
     var extra = "";
-    if (/^9+$/.test(v)) extra += "<br><b>모든 자리가 9인 순환소수</b>는 소수점 아래 자리가 하나 더 많은 유한소수와 같아요. 예) 0.˙9 = 1.";
+    if (/^9+$/.test(v)) extra += "<br><b>모든 자리가 9인 순환소수</b>는 소수점 아래 자리가 하나 더 많은 유한소수와 같아요. 예) 0." + dotsHTML("9") + " = 1.";
     if (/^0+$/.test(v)) extra += "<br>순환마디가 0뿐이면 실제로는 유한소수예요.";
     $("denomNote").innerHTML = dn + extra;
 

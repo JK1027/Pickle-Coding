@@ -576,6 +576,11 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .hud-stage span{font-size:13px}
   .prompt{font-size:16px;max-height:44px}
   .pad-hint{font-size:12px;min-height:18px}
+  /* [R10] 768 태블릿 — '이어하기'가 뜨면 t-copy 열(약 364px)에서 버튼 두 개가 줄바꿈됐다.
+     여백·글자를 조금 줄여 한 줄에 나란히 둔다 */
+  .t-cta{flex-wrap:nowrap;gap:8px}
+  .t-cta .btn.xl{padding:13px 16px;font-size:15px}
+  .t-cta .btn:not(.lime){padding:13px 14px;font-size:14px}
 }
 
 /* --------------------------------------------------- 모바일 (767px 이하) */
@@ -594,6 +599,11 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .t-copy .lead{font-size:13px;margin-top:12px}
   .t-copy .facts{margin-top:12px}
   .t-cta{margin-top:16px}
+  /* [R10] 390×844·412×915 — 진행 중(이어하기 노출)일 때 '작도 시작'+'이어하기'가 두 줄로
+     접혀 타이틀이 42px 넘치고 '이 기기 기록 지우기'가 화면 밖으로 잘렸다. 한 줄 고정 */
+  .t-cta{flex-wrap:nowrap;gap:7px}
+  .t-cta .btn.xl{padding:13px 15px;font-size:14.5px}
+  .t-cta .btn:not(.lime){padding:13px 12px;font-size:13.5px}
   .diff-pick{margin-top:11px;gap:6px}
   .dp-note{display:none}
   .dp-chip{padding:6px 11px}
@@ -852,6 +862,9 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   /* [R7] 915×412 등 높이 401~420 가로 — 기본 max-height:88dvh(412에서 361px)가 카드 내용
      364px보다 3px 짧아 맨 아래 안내 문장이 잘려 스크롤됐다. 이 구획에서만 92dvh로 늘린다. */
   .pause-card{max-height:92dvh}
+  /* [R10] 낮은 가로 — 보스 배지가 캔버스 왼쪽 위의 장면 설명("주어진 길이 5, 6" 등)을
+     덮었다(568×320·740×420·844×390). 배지를 캔버스 오른쪽 위 여백으로 옮긴다 */
+  .boss-tag{left:auto;right:8px;top:6px;font-size:11px;padding:2px 8px;gap:4px}
 }
 /* 아주 낮은 가로 화면(667×375 등) — 한 화면에 들어오도록 한 겹 더 조인다 */
 @media (max-height:400px) and (orientation:landscape){
@@ -878,6 +891,10 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
   .pause-actions{gap:5px}
   .pause-actions .btn{padding:7px 12px;font-size:12.5px;border-radius:11px}
   .pause-note{margin:6px 0 0;font-size:11px;line-height:1.35}
+  /* [R10] 아주 낮은 가로(높이 ≤400) — 오른쪽 위 여백도 좁아(568×320 73px) 이름표를 접어
+     '◆◆◆ 3/3'만 남긴다. 장면 설명·그림을 덮지 않는다 */
+  .boss-tag span{display:none}
+  .boss-tag{padding:2px 6px;font-size:10px;right:4px;top:4px}
 }
 /* 낮은 데스크톱 창(1024×600 등) — 타이틀을 압축해 스크롤을 없앤다 */
 @media (min-width:1024px) and (max-height:660px){

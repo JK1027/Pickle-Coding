@@ -1231,10 +1231,11 @@
       (S.boss ? '<div class="pk-stat"><span>결계</span><b>' + S.boss.cores + '<small>/' + S.boss.maxCores + '</small></b></div>' : '');
     /* '이번 판 기록' — 정답률도 리포트·인증 카드와 같은 판 전체(run) 기준으로 센다.
        예전에는 스테이지 통계(S.stageStats)만 보여 스테이지가 바뀔 때마다 0%에서 다시 쌓였다(R8) */
-    var acc = (run && run.attempts) ? Math.round(run.correct / run.attempts * 100) : 0;
+    /* R10: 아직 한 문항도 판정하지 않았을 때 '0%'로 보이지 않게 '—' — 첫 정답 뒤부터 비율을 보여 준다 */
+    var accTxt = (run && run.attempts) ? (Math.round(run.correct / run.attempts * 100) + '<small>%</small>') : '—';
     var sideMaxCombo = Math.max((run && run.maxCombo) || 0, S.maxCombo || 0);
     el.side_run.innerHTML =
-      '<div class="pk-kv"><span>정답률</span><b>' + acc + '<small>%</small></b></div>' +
+      '<div class="pk-kv"><span>정답률</span><b>' + accTxt + '</b></div>' +
       '<div class="pk-kv"><span>최고 콤보</span><b>' + sideMaxCombo + '</b></div>' +
       '<div class="pk-kv"><span>점수</span><b>' + S.score + '</b></div>' +
       '<div class="pk-kv"><span>' + (mode === 'timeattack' ? '남은 시간' : '남은 수정') + '</span><b>' + (mode === 'timeattack' ? Math.ceil(S.timeLeft) + '초' : S.energy + '/' + S.maxEnergy) + '</b></div>';
@@ -2029,8 +2030,9 @@
     var parts = [];
     if (best) parts.push('최고 <b>' + esc(best.score) + '점</b> · ' + esc(best.grade || '-') + '등급');
     if (pcl || ps > 0) parts.push('진행 <b>' + Math.min(ps, stages().length) + '/' + stages().length + '</b>' + (pcl ? ' (완주)' : ''));
-    if (ta) parts.push('타임어택 <b>' + esc(ta.score) + '</b>');
-    if (en) parts.push('무한 <b>' + esc(en.score) + '</b>');
+    /* R10: 다른 단원과 같은 '점' 단위 — '타임어택 0'만으로는 점수인지 횟수인지 읽히지 않는다 */
+    if (ta) parts.push('타임어택 <b>' + esc(ta.score) + '점</b>');
+    if (en) parts.push('무한 <b>' + esc(en.score) + '점</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 결정을 파열해 보세요.';
     /* 이어하기는 '진행 중인 스테이지'가 있을 때만 — 시작(①)과 역할을 나눈다.
        아직 시작 전이거나 완주했으면 시작 버튼과 같은 곳으로 가므로 중복 노출하지 않는다 */

@@ -269,7 +269,7 @@
 
   function bgTick() {
     var c = ac;
-    if (!c || !bg.on || bg.paused || !enabled) return;
+    if (!c || !bg.on || bg.paused || !enabled || bg.hidden) return;
     if (bg.next < c.currentTime) bg.next = c.currentTime + 0.02;
     var ahead = c.currentTime + 0.24;
     var guard = 0;

@@ -2069,6 +2069,7 @@
     wrap.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
     document.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;   /* Ctrl+R 새로고침 등 브라우저 단축키를 가로채지 않는다 */
       if (e.repeat) return;   /* 키를 누르고 있을 때 Esc 일시정지가 오가거나 Enter가 화면을 건너뛰지 않게 */
       var k = e.key.toLowerCase();
       if (k === 'm') { toggleSound(); return; }

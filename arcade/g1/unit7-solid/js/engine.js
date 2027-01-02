@@ -107,7 +107,8 @@
     pieces: {}, coeff: 0, areaOpts: null,
     timer: null,
     stats: { orders: 0, shipped: 0, firstTry: 0, attempts: 0, correct: 0, misses: {}, perStage: [], startedAt: 0, endedAt: 0 },
-    save: null, lastReport: 'lesson', lastQuickKey: ''
+    save: null, lastReport: 'lesson', lastQuickKey: '',
+    bestDone: false, bestNew: false
   };
 
   /* ---------------------------------------------------------------- 장면 */
@@ -1886,6 +1887,7 @@
   function startLesson(resume) {
     ST.mode = 'lesson';
     ST.ending = false;
+    ST.bestDone = false; ST.bestNew = false;   /* 새 판 — 최종 기록 확정을 다시 한다 */
     ST.timer = null;   /* 피버·판정 대기 중 나갔다 새로 시작할 때 이전 예약 타이머가 다음 판에 끼어들지 않게 */
     resetFever();
     ST.pauseMs = 0; ST.skipMs = 0;
@@ -2558,6 +2560,9 @@
        시간 초과가 영영 걸리지 않고 0.0초에 멈춘 채 주문이 끝나지 않았다 */
     if (!r || (ST.phase !== 'work' && ST.phase !== 'folded') || ST.ending) return;
     ST.phase = 'fail';
+    /* 꾹 붓기·+1컵 애니메이션이 남은 채 반송되면 실패 화면에서도 물·컵 기울기가 계속 움직였다 */
+    stopPour();
+    pourAnimStop();
     ST.areaOpts = null;
     ST.lastAdvAt = now();
     /* 시간 초과는 개념 오해가 아니라 속도 문제 — MISS의 'slow'(작업 시간 초과)로 남긴다.
@@ -2917,6 +2922,9 @@
     var elapsedNow = runElapsed();
     ST.save.elapsedLv[lk] = Math.round(Math.min(ELAPSED_CAP, elapsedNow));
     writeSave();
+    /* 마지막 스테이지 완주 순간 최고 기록을 확정한다 — '수업 마무리 리포트'를 열지 않고
+       홈으로 나가거나 탭을 닫아도 bestLv·요약 best가 남게(4·8단원과 동일 패턴) */
+    if (ST.mode === 'lesson' && ST.stageIdx >= STAGES.length - 1) writeFinalBest();
     A.clear();
     $('clear-badge').textContent = st.badge;
     $('clear-title').textContent = st.name.replace(/^[^·]*·\s*/, '') + ' 클리어';
@@ -2981,14 +2989,47 @@
     });
   }
 
-  function showReport() {
+  /* 수업 모드 판 전체 집계 — 튜토리얼(0번)을 뺀 스테이지에서 첫 시도 정답/문항 수와 등급·정답률 */
+  function lessonTally() {
     var st = ST.stats;
-    st.endedAt = now();
     var nonTut = st.perStage.filter(function (p) { return p.idx > 0; });
     var pool = nonTut.length ? nonTut : st.perStage;
     var ntFirst = pool.reduce(function (a, p) { return a + p.firstTry; }, 0);
     var ntTotal = pool.reduce(function (a, p) { return a + p.total; }, 0);
-    var grade = gradeFor(ntFirst, ntTotal, st.misses);
+    return { firstTry: ntFirst, total: ntTotal, accuracy: ntTotal ? ntFirst / ntTotal : 0,
+      grade: gradeFor(ntFirst, ntTotal, st.misses) };
+  }
+  /* 수업 최고 기록 확정 — 마지막 스테이지 클리어(stageClear)와 리포트(showReport)가 같은 계산을 쓴다.
+     한 번 확정한 판은 다시 계산하지 않고 그 결과(신기록 여부)를 그대로 돌려준다 — 기록을 이미
+     갱신한 뒤 리포트에서 다시 계산하면 같은 정답률이라 '신기록' 표시가 꺼지고, 반대로 점수가
+     더 높은 판이 뒤늦게 덮어써지는 역전도 막는다. */
+  function writeFinalBest() {
+    if (ST.bestDone) return ST.bestNew;
+    ST.bestDone = true;
+    var t = lessonTally();
+    var cb = curBest();
+    var prevAcc = cb.accuracy || 0;
+    var hasRec = !!cb.grade && cb.grade !== '-';
+    /* 첫 판이라도 0점(모든 주문 시간 초과)·0%면 신기록으로 표시하지 않는다 —
+       예전에는 'NEW · 개인 최고 0점 · 방금 갱신!'이 뜨고 C등급이 기록으로 저장됐다 */
+    var isNew = (t.accuracy > prevAcc || !hasRec) && (t.accuracy > 0 || ST.score > 0);
+    /* 정답률·등급이 그대로여도 점수가 더 높으면 최고 점수는 갱신한다 —
+       예전에는 isNew일 때만 score를 저장해, 같은 정답률로 더 빠르게 완주한 판의 점수가 버려졌다 */
+    var bestScoreNow = Math.max(cb.score || 0, ST.score);
+    if (isNew || bestScoreNow > (cb.score || 0)) {
+      if (isNew) { cb.accuracy = t.accuracy; cb.grade = t.grade; }
+      cb.score = bestScoreNow;
+      ST.save.bestLv[lvKey()] = cb;
+      writeSave();
+    }
+    ST.bestNew = isNew;
+    return isNew;
+  }
+  function showReport() {
+    var st = ST.stats;
+    st.endedAt = now();
+    var tally = lessonTally();
+    var grade = tally.grade, ntFirst = tally.firstTry, ntTotal = tally.total;
     var misses = missArr();
     var cleared = STAGES[Math.min(ST.stageIdx, STAGES.length - 1)];
     /* 리포트는 이번 판에 실제로 진행한 스테이지만 보여 준다 — 이어하기로 ②부터 시작하면
@@ -2997,7 +3038,7 @@
     var playedTotal = st.perStage.reduce(function (a, p) { return a + (p.total || 0); }, 0);
     var data = {
       grade: grade,
-      accuracy: ntTotal ? ntFirst / ntTotal : 0,
+      accuracy: tally.accuracy,
       firstTry: ntFirst, totalRounds: ntTotal,
       clearedLabel: cleared.badge + ' ' + cleared.name,
       elapsedMs: runElapsed(st.endedAt),
@@ -3010,20 +3051,7 @@
     };
     var best = ST.save.best;
     var cb = curBest();
-    var prevAcc = cb.accuracy || 0;
-    var hasRec = !!cb.grade && cb.grade !== '-';
-    /* 첫 판이라도 0점(모든 주문 시간 초과)·0%면 신기록으로 표시하지 않는다 —
-       예전에는 'NEW · 개인 최고 0점 · 방금 갱신!'이 뜨고 C등급이 기록으로 저장됐다 */
-    var isNew = (data.accuracy > prevAcc || !hasRec) && (data.accuracy > 0 || ST.score > 0);
-    /* 정답률·등급이 그대로여도 점수가 더 높으면 최고 점수는 갱신한다 —
-       예전에는 isNew일 때만 score를 저장해, 같은 정답률로 더 빠르게 완주한 판의 점수가 버려졌다 */
-    var bestScoreNow = Math.max(cb.score || 0, ST.score);
-    if (isNew || bestScoreNow > (cb.score || 0)) {
-      if (isNew) { cb.accuracy = data.accuracy; cb.grade = data.grade; }
-      cb.score = bestScoreNow;
-      ST.save.bestLv[lvKey()] = cb;
-      writeSave();
-    }
+    var isNew = writeFinalBest();
     global.ArcadeReport.mount($('report-mount'), data);
     mountCertOf(grade, isNew, '수업 모드', cb.score || 0);
     $('btn-teacher').style.display = '';
@@ -3291,13 +3319,17 @@
       if (ST.mode === 'timeattack' && !ST.taDone) {
         /* taEnd에는 시작 유예가 더해져 있어 첫 1.55초 동안은 61초대 — 60초로 잘라 보여 준다 */
         ST.tl = clamp(ST.taEnd - now(), 0, 60000);
+        /* taEnd가 지난 프레임에서는 timeAttackEnd가 리포트로 전환하며 tension(false)를 이미 걸었다 —
+           같은 프레임에서 다시 tension(true)를 걸면 종료 직후 긴장 레이어가 재점등된다 */
         if (ST.taEnd - now() <= 0) { ST.tl = 0; timeAttackEnd(); }
-        /* 막판 12초는 배경음에 긴장 레이어, 5초부터 초읽기, 3초부터는 더 쨍하게 */
-        if (A.tension) A.tension(ST.tl < 12000);
-        var tsec = Math.ceil(ST.tl / 1000);
-        if (tsec !== ST.lastSec) {
-          ST.lastSec = tsec;
-          if (tsec <= 5 && tsec > 0) { if (tsec <= 3) A.finalTick(); else A.tickLow(); }
+        else {
+          /* 막판 12초는 배경음에 긴장 레이어, 5초부터 초읽기, 3초부터는 더 쨍하게 */
+          if (A.tension) A.tension(ST.tl < 12000);
+          var tsec = Math.ceil(ST.tl / 1000);
+          if (tsec !== ST.lastSec) {
+            ST.lastSec = tsec;
+            if (tsec <= 5 && tsec > 0) { if (tsec <= 3) A.finalTick(); else A.tickLow(); }
+          }
         }
       }
       /* 게이지 UI */
@@ -3539,6 +3571,20 @@
     $$('.spin-card').forEach(function (b, i) { b.classList.toggle('on', i === ST.sel); });
   }
 
+  /* 회전체 평면 카드 전환 — 클릭·숫자 키가 같은 초기화를 쓴다.
+     자동 회전(sc.auto) 도중 카드를 바꾸면 이전 평면 기준 회전이 이어지며 새 평면이 완성되던 것과,
+     숫자 키로 바꿀 때 spinVel·spinNeed가 남던 것을 함께 정리한다 */
+  function selectSpinPlane(i) {
+    ST.sel = i;
+    sc.auto = null;
+    sc.spinA = 0; sc.spinVel = 0;
+    sc.kind = spinSolidKind();
+    sc.mesh = R.meshOf(sc.kind);
+    layoutScene(sceneRegion('spin'));
+    sc.spinNeed = spinNeedOf(ST.round);
+    markCutButtons(); A.select(i); renderTarget();
+  }
+
   /* ================================================================ 키 입력 */
   var KEYS = {};
 
@@ -3567,13 +3613,7 @@
       var act = b.getAttribute('data-act');
       if (act === 'plane') {
         if (ST.phase !== 'work' || !ST.round || ST.round.mode !== 'spin') return;
-        ST.sel = parseInt(b.getAttribute('data-i'), 10) || 0;
-        sc.spinA = 0; sc.spinVel = 0;
-        sc.kind = spinSolidKind();
-        sc.mesh = R.meshOf(sc.kind);
-        layoutScene(sceneRegion('spin'));
-        sc.spinNeed = spinNeedOf(ST.round);
-        markCutButtons(); A.select(ST.sel); renderTarget();
+        selectSpinPlane(parseInt(b.getAttribute('data-i'), 10) || 0);
         return;
       }
       if (act === 'cut') {
@@ -3625,6 +3665,7 @@
     });
 
     document.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;   /* Ctrl+R 새로고침 등 브라우저 단축키를 가로채지 않는다 */
       /* 포커스된 버튼·링크는 Enter/Space 기본 클릭에 맡긴다 —
          예전에는 난이도 칩에서 Enter를 누르면 칩 선택과 함께 입장까지 돼 버렸다. */
       var te = e.target;
@@ -3680,8 +3721,7 @@
           e.preventDefault(); return;
         }
         if (ST.round.mode === 'spin' && ST.phase === 'work' && i < ST.round.planes.length) {
-          ST.sel = i; sc.spinA = 0; sc.kind = spinSolidKind(); sc.mesh = R.meshOf(sc.kind);
-          layoutScene(sceneRegion('spin')); markCutButtons(); A.select(i); renderTarget();
+          selectSpinPlane(i);
           e.preventDefault(); return;
         }
         if (ST.round.mode === 'slice' && ST.phase === 'work' && i < sc.cands.length) {

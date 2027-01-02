@@ -68,6 +68,7 @@
   var screen = 'title';     // title | intro | play | clear | report
   var mode = 'campaign';    // campaign | timeattack | endless
   var paused = false;
+  var pausedDirty = true;   /* 멈춘 동안에는 마지막 한 프레임만 그리고 캔버스를 쉬게 한다 */
   var carryScore = 0, pendingCarry = 0, pendingNext = false;
   var lastIsNew = false;
   var S = null;
@@ -309,6 +310,7 @@
   function setPaused(v) {
     var was = paused;
     paused = !!v;
+    if (paused !== was) pausedDirty = true;   /* 멈춤·재개 순간 한 프레임은 다시 그린다 */
     /* 타임어택은 벽시계로 재므로 멈춘 동안의 시간만큼 마감 시각을 미룬다 */
     if (S && mode === 'timeattack' && S.taEnd) {
       if (paused && !was) S.taPauseAt = performance.now();
@@ -434,6 +436,7 @@
     if (S) placePlots();
     if (viewChanged) rearmAfterResize(nearBefore);
     if (tctx && el.cv_title) sizeTitle();
+    if (screen === 'play') pausedDirty = true;   /* 멈춘 화면이라도 크기가 바뀌면 한 번은 다시 그린다 */
   }
 
   /* 회전·창 크기 변경으로 rx/ry 비율이 달라지면 방을 짓고 한 걸음 물러난 자리(0.36u)가
@@ -841,13 +844,15 @@
   function answer(di) {
     var m = S && S.mission;
     if (!m || m.locked || m.resolved || paused || S.collapsing) return;
+    /* 이미 오답으로 비활성화된 보기(키보드 1~4 포함)는 다시 채점하지 않는다 */
+    var btn = el.m_opts && el.m_opts.children[di];
+    if (!btn || btn.disabled) return;
     var orig = m.order[di];
     var correct = orig === m.quest.a;
     m.answeredAt = Date.now();
     /* 닫기(✕)로 건너뛴 미션은 문제 수에 넣지 않는다 — '첫 시도 정답 x/y'의 분모가 부풀지 않게 */
     if (!m.counted) { m.counted = true; S.stageStats.total++; run.total++; }
     S.stageStats.attempts++; run.attempts++;
-    var btn = el.m_opts.children[di];
     if (correct) {
       m.resolved = true; m.locked = true;
       if (btn) btn.classList.add('good');
@@ -1616,7 +1621,7 @@
   function drawPlatformLayer(g) {
     if (S.platform.morph > 0) { drawPlatform(g); return; }
     var r0 = view.u * 0.60;
-    var key = [S.platform.sides, view.w, view.h, view.dpr, Math.round(view.u), view.tall ? 1 : 0].join('|');
+    var key = [S.platform.sides, view.w, view.h, view.dpr, Math.round(view.u), view.tall ? 1 : 0, A.spr.tent.ok ? 1 : 0].join('|');
     var x0 = view.cx - r0 * 1.12, y0 = view.cy - r0 * 1.02;
     var ww = r0 * 2.24, hh = r0 * 1.9;
     if (_platCv.key !== key || !_platCv.cv) {
@@ -2899,6 +2904,7 @@
     });
 
     document.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;   /* Ctrl+R 새로고침 등 브라우저 단축키를 가로채지 않는다 */
       var k = e.key.toLowerCase();
       if (e.repeat) return;   /* 키를 누르고 있을 때 Esc 일시정지가 오가거나 Enter가 화면을 건너뛰지 않게 */
       if (k === 'm') { toggleSound(); return; }
@@ -3013,7 +3019,12 @@
     var dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
     if (screen === 'play' && S) {
-      if (paused) render(0); else update(dt);
+      if (!paused) { update(dt); pausedDirty = true; }
+      else if (pausedDirty) {
+        /* 멈춘 화면은 한 번만 그린다 — 일시정지 중 매 프레임 렌더를 줄인다 */
+        pausedDirty = false;
+        render(0);
+      }
     } else if (screen === 'title' && tctx && el.cv_title) {
       var w = el.cv_title._w || 320, h = el.cv_title._h || 320;
       A.drawTitle(tctx, w, h, ts / 1000);

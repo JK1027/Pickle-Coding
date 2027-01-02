@@ -294,7 +294,8 @@
     }
     bg.paused = false;
     fadeMus(CONF.level, 0.4);
-    driveOn(bg.drive);
+    /* 씬을 새로 열 때도 지금 긴장 상태를 버스에 그대로 반영한다(상태는 바꾸지 않는다) */
+    applyDrive(bg.drive);
   }
 
   function stopMusic(fast) {
@@ -330,8 +331,8 @@
     }
   }
 
-  function driveOn(on) {
-    bg.drive = !!on;
+  /* 긴장 레이어 버스 게인만 맞춘다 — 상태(bg.drive)는 건드리지 않는다. startScene 초기 적용용 */
+  function applyDrive(on) {
     if (!ac || !drvBus) return;
     var t = ac.currentTime;
     try {
@@ -339,6 +340,15 @@
       drvBus.gain.setValueAtTime(drvBus.gain.value, t);
       drvBus.gain.linearRampToValueAtTime(on ? 1 : 0, t + 0.5);
     } catch (e) {}
+  }
+
+  function driveOn(on) {
+    on = !!on;
+    /* 같은 상태를 매 프레임 다시 걸면 첫 램프가 끝나기 전에 매번 취소·재예약돼
+       게인이 영영 목표치에 닿지 않는다 — 바뀔 때만 램프를 건다 */
+    if (bg.drive === on) return;
+    bg.drive = on;
+    applyDrive(on);
   }
 
   /* 큰 소리(클리어·보스 격파)가 날 때 배경음만 잠깐 눌러 준다 */

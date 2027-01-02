@@ -325,8 +325,11 @@
     var blabel = prodBaseLabel(bh1, bh2);
     var num1 = isNumBase(b1), num2 = isNumBase(b2);
     var p1 = Math.pow(+b1, n), p2 = Math.pow(+b2, n);
-    var p1HTML = num1 ? (bh1 + su(n) + " = " + p1) : (bh1 + su(n));
-    var p2HTML = num2 ? (bh2 + su(n) + " = " + p2) : (bh2 + su(n));
+    /* n = 1이면 지수 1을 쓰지 않는다 — a¹b¹·2x¹ 대신 ab·2x */
+    var pw1 = basePow(bh1, n), pw2 = basePow(bh2, n);
+    var p1HTML = num1 ? (n > 1 ? pw1 + " = " + p1 : String(p1)) : pw1;
+    var p2HTML = num2 ? (n > 1 ? pw2 + " = " + p2 : String(p2)) : pw2;
+    var parenExpr = "(" + blabel + ")" + (n > 1 ? su(n) : "");
 
     var copies = "", i;
     for (i = 0; i < n; i++) {
@@ -334,7 +337,7 @@
       copies += xlGroup("(" + blabel + ") 복사 " + (i + 1), xlRow(blk(b1, "t1") + blk(b2, "t2")));
     }
     var html = "";
-    html += xlStep("1", "주어진 식 — (" + blabel + ")" + su(n),
+    html += xlStep("1", "주어진 식 — " + parenExpr,
       '<div class="xl-gcap" style="margin-bottom:6px">(' + blabel + ")를 " + n + "번 곱한다</div>" +
       '<div class="xl-groups">' + copies + "</div>");
     html += xlArrow("인수끼리 모으면 — " + bh1 + "는 " + n + "개, " + bh2 + "는 " + n + "개");
@@ -348,26 +351,26 @@
 
     /* 식과 결과 */
     var bothLetters = !num1 && !num2;
-    var expr = "(" + blabel + ")" + su(n);
+    var expr = parenExpr;
     var resultHTML, ansChain;
     if (bothLetters) {
-      resultHTML = bh1 + su(n) + bh2 + su(n);
-      ansChain = bh1 + su(n) + " × " + bh2 + su(n) + " = " + resultHTML;
+      resultHTML = pw1 + pw2;
+      ansChain = pw1 + " × " + pw2 + " = " + resultHTML;
     } else if (num1 && !num2) {
-      resultHTML = p1 + bh2 + su(n);
-      ansChain = bh1 + su(n) + " × " + bh2 + su(n) + " = " + resultHTML;
+      resultHTML = p1 + pw2;
+      ansChain = pw1 + " × " + pw2 + " = " + resultHTML;
     } else if (!num1 && num2) {
-      resultHTML = p2 + bh1 + su(n);
-      ansChain = bh1 + su(n) + " × " + bh2 + su(n) + " = " + resultHTML;
+      resultHTML = p2 + pw1;
+      ansChain = pw1 + " × " + pw2 + " = " + resultHTML;
     } else {
       resultHTML = String(p1 * p2);
-      ansChain = bh1 + su(n) + " × " + bh2 + su(n) + " = " + p1 + " × " + p2 + " = " + resultHTML;
+      ansChain = pw1 + " × " + pw2 + (n > 1 ? " = " + p1 + " × " + p2 : "") + " = " + resultHTML;
     }
 
     lawSt1.innerHTML = expr;
-    lawSt2l.innerHTML = "첫째 인수 " + bh1 + su(n);
+    lawSt2l.innerHTML = "첫째 인수 " + pw1;
     lawSt2.innerHTML = p1HTML;
-    lawSt3l.innerHTML = "둘째 인수 " + bh2 + su(n);
+    lawSt3l.innerHTML = "둘째 인수 " + pw2;
     lawSt3.innerHTML = p2HTML;
     lawSt4l.textContent = "계산 결과";
     lawSt4.innerHTML = resultHTML;
@@ -381,6 +384,14 @@
     else if (L.mode === "power") renderPower();
     else if (L.mode === "div") renderDiv();
     else renderProduct();
+    /* (ab)ⁿ 모드에서 #lawSt4는 '계산 결과'이므로 가리기 대상(.answer)으로 전환 */
+    var prodMode = L.mode === "product";
+    if (!prodMode && lawSt4.hasAttribute("data-prev-aria-hidden")) {
+      /* 가리기 중에 .answer에서 빠진 경우에는 남아 있던 aria 숨김을 해제 */
+      lawSt4.removeAttribute("aria-hidden");
+      lawSt4.removeAttribute("data-prev-aria-hidden");
+    }
+    lawSt4.classList.toggle("answer", prodMode);
     if (window.ToolMask && ToolMask.sync) ToolMask.sync();
   }
 

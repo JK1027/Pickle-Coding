@@ -583,10 +583,14 @@
     if (window.ToolMask) ToolMask.aria(isoCanvas, isoAria); else isoCanvas.setAttribute("aria-label", masked ? "가려진 그림" : isoAria);
 
     if (masked) {
-      stIsoApex.textContent = "?"; stIsoBase.textContent = "?"; stIsoSum.textContent = "?"; stIsoBis.textContent = "?";
+      /* 꼭지각은 슬라이더로 주어진 값이므로 그대로 보여 주고, 두 밑각·합·이등분선 성질만 가린다 */
+      stIsoApex.textContent = isoApex + "°"; stIsoBase.textContent = "?"; stIsoSum.textContent = "?"; stIsoBis.textContent = "?";
       isoPill.textContent = "🙈 가리기 켜짐";
       isoNote.textContent = "가리기 켜짐 — 꼭지각을 보고 두 밑각의 크기와 꼭지각의 이등분선이 밑변과 어떤 관계인지 먼저 말해 보세요.";
-      isoProps.querySelectorAll(".prop").forEach(function (el) { el.className = "prop q"; el.querySelector(".mk").textContent = "?"; });
+      isoProps.querySelectorAll(".prop").forEach(function (el) {
+        el.className = "prop" + (el.getAttribute("data-i") === "4" ? " wide q" : " q");
+        el.querySelector(".mk").textContent = "?";
+      });
     } else {
       stIsoApex.textContent = isoApex + "°";
       stIsoBase.textContent = btStr;
@@ -667,7 +671,7 @@
 
     /* 각도 라벨 */
     var baseVal = masked ? "?" : degStr(900 - isoApex * 5);
-    var apexVal = masked ? "?" : isoApex + "°";
+    var apexVal = isoApex + "°"; /* 꼭지각은 주어진 값 — 가리기 중에도 표시 */
     if (apexOutside) {
       paintText(ctx, apexVal, pA.x + fs * 0.8, pA.y - fs * 1.35, { color: "#14498f", size: fs + 1, weight: 900, align: "left", W: W, H: H });
     } else {
@@ -787,6 +791,7 @@
     var angA = angleAt(B, A, D), angB = angleAt(A, B, C), angC = angleAt(D, C, B), angD = angleAt(C, D, A);
     var oppAngEq = Math.abs(angA - angC) < 0.25 && Math.abs(angB - angD) < 0.25;
     var adjSideEq = eq(sAB, sBC);
+    var allSideEq = eq(sAB, sBC) && eq(sBC, sCD) && eq(sCD, sDA);
     var rightAngleAll = Math.abs(angA - 90) < 0.25 && Math.abs(angB - 90) < 0.25 && Math.abs(angC - 90) < 0.25;
 
     var key, name;
@@ -802,7 +807,7 @@
       V: V, p: p, q: q, thetaDeg: thetaDeg, tPct: tPct,
       sAB: sAB, sBC: sBC, sCD: sCD, sDA: sDA, dAC: dAC, dBD: dBD,
       par1: par1, par2: par2, diagEq: diagEq, diagPerp: diagPerp, diagBisect: diagBisect,
-      oppSideEq: oppSideEq, oppAngEq: oppAngEq, adjSideEq: adjSideEq, rightAngleAll: rightAngleAll,
+      oppSideEq: oppSideEq, oppAngEq: oppAngEq, adjSideEq: adjSideEq, allSideEq: allSideEq, rightAngleAll: rightAngleAll,
       angA: angA, angB: angB, angC: angC, angD: angD,
       key: key, name: name, isoscelesTrap: key === "trap" && diagEq
     };
@@ -878,7 +883,7 @@
         quadNote.textContent = "평행사변형 — 두 쌍의 대변이 평행해요. 두 쌍의 대변·대각의 크기가 각각 같고, 두 대각선이 서로 이등분해요.";
       } else {
         quadNote.textContent = "사다리꼴 — 한 쌍의 대변이 평행한 사각형이에요(평행사변형도 사다리꼴에 포함됩니다). 지금은 AB와 DC 한 쌍만 평행해서 평행사변형은 아니에요." +
-          (g.isoscelesTrap ? " 또 두 대각선의 길이가 같아 이등변사다리꼴이에요." : "");
+          (g.isoscelesTrap ? " 또 두 대각선의 길이가 같아 등변사다리꼴이에요." : "");
       }
     }
     quadDraw(g);
@@ -956,8 +961,8 @@
       if (Math.abs(g.angB - 90) < 0.25) rightAngle(pB, pC, pA, 10);
       if (Math.abs(g.angC - 90) < 0.25) rightAngle(pC, pD, pB, 10);
       if (Math.abs(g.angD - 90) < 0.25) rightAngle(pD, pA, pC, 10);
-      /* 이웃한 두 변(AB=BC)이 같으면 네 변에 빗금 (평행 표시와 겹치지 않게 0.7 지점) */
-      if (g.adjSideEq) {
+      /* 네 변의 길이가 모두 같을 때만(마름모·정사각형) 네 변에 빗금 — 사다리꼴에서 우연히 AB=BC가 되는 경우 잘못 표시하지 않도록 */
+      if (g.allSideEq) {
         sideTick(pA, pB, 1, 0.7); sideTick(pB, pC, 1, 0.7); sideTick(pC, pD, 1, 0.7); sideTick(pD, pA, 1, 0.7);
       }
       /* 두 대각선 길이 같음: 대각선 40% 지점에 두 줄 빗금 (교점 M과 겹치지 않게) */
@@ -970,7 +975,10 @@
     var aMA = Math.atan2(A.y - M.y, A.x - M.x), aMB = Math.atan2(B.y - M.y, B.x - M.x);
     var dd = shortDiff(aMA, aMB);
     var thR = clamp(sc * 0.34, 14, 22);
-    strokeArcMath(ctx, pM, thR, aMA, aMA + dd, "rgba(28,99,189,.85)", 1.9);
+    /* θ = 90°(두 대각선 수직)이고 가리기가 꺼져 있으면 교점 M의 직각 기호와 겹치므로 원호를 생략 */
+    if (!(g.diagPerp && !masked)) {
+      strokeArcMath(ctx, pM, thR, aMA, aMA + dd, "rgba(28,99,189,.85)", 1.9);
+    }
     var bisA = aMA + dd / 2;
     var thLp = { x: pM.x + Math.cos(bisA) * (thR + fs * 1.05), y: pM.y - Math.sin(bisA) * (thR + fs * 1.05) };
     paintText(ctx, masked ? "?" : degStr(Math.round(g.thetaDeg * 10)), thLp.x, thLp.y, { color: "#1a56a3", size: fs, weight: 900, align: "center", W: W, H: H });
@@ -1084,4 +1092,16 @@
   window.addEventListener("resize", resizeAll);
 
   resizeAll();
+
+  /* 검증용 최소 훅(화면·동작에 영향 없음) */
+  window.__triQuadLab = {
+    quadGeom: quadGeom,
+    quad: function (p, q, theta, t) {
+      quadState = { p: p, q: q, theta: theta, t: t };
+      quadUpdate();
+      return quadGeom(p, q, theta, t);
+    },
+    geom: function () { var s = quadState; return quadGeom(s.p, s.q, s.theta, s.t); },
+    iso: function (apex) { isoApex = apex; isoUpdate(); return { base: degStr(900 - isoApex * 5) }; }
+  };
 })();

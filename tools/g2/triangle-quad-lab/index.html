@@ -108,6 +108,9 @@
   /* ── 사각형 프리셋 버튼 ─────────────────────────────── */
   .seg.seg5 button{flex:1 1 30%;font-size:12px;padding:8px 4px}
   .sfx-btn{min-height:44px;min-width:44px;white-space:nowrap}
+  /* 가리기 중 프리셋 선택 상자: 닫힌 상태의 선택값은 가리고, 펼친 목록은 읽을 수 있게 */
+  body.masked select.answer{color:transparent!important}
+  body.masked select.answer option{color:#1e293b!important;background:#fff!important}
   .sfx-btn[aria-pressed="false"]{color:#8a4a08;border-color:#f3bf74;background:#fff7ea}
   @media (max-width:620px){
     .seg button,.btn-sm,.mask-btn{min-height:44px}
@@ -170,7 +173,7 @@
         <div class="controls">
           <div class="control">
             <div class="control-head"><label for="triPreset">삼각형 고르기</label></div>
-            <select id="triPreset">
+            <select id="triPreset" class="answer">
               <option value="0" selected>예각삼각형</option>
               <option value="1">직각삼각형 (∠A = 90°)</option>
               <option value="2">둔각삼각형 (∠A가 둔각)</option>
@@ -266,7 +269,7 @@
           <div class="control">
             <div class="control-head"><span class="clabel">수업용 가리기</span></div>
             <button type="button" class="btn btn-ghost btn-sm mask-btn" aria-pressed="false" id="isoMaskBtn">🙈 각도·성질 판정 가리기</button>
-            <p class="hint">켜면 각도와 성질 판정이 ‘?’로 가려집니다.</p>
+            <p class="hint">켜면 두 밑각과 성질 판정이 ‘?’로 가려집니다. 꼭지각은 그대로 보여요.</p>
           </div>
 
           <div class="control">
@@ -290,7 +293,7 @@
           <p class="stage-note" id="isoNote"></p>
 
           <div class="readout">
-            <div class="stat accent"><small>꼭지각 ∠A</small><b id="stIsoApex" class="answer">70°</b></div>
+            <div class="stat accent"><small>꼭지각 ∠A</small><b id="stIsoApex">70°</b></div>
             <div class="stat"><small>두 밑각 ∠B = ∠C</small><b id="stIsoBase" class="answer">55°</b></div>
             <div class="stat"><small>∠B + ∠C</small><b id="stIsoSum" class="answer">110°</b></div>
             <div class="stat"><small>꼭지각의 이등분선 AD</small><b id="stIsoBis" class="answer xs">밑변 수직이등분 ✓</b></div>
@@ -321,20 +324,20 @@
           </div>
 
           <div class="control">
-            <div class="control-head"><label for="pRange">대각선 AC의 길이 p</label><span class="val" id="pOut">10</span></div>
+            <div class="control-head"><label for="pRange">대각선 AC의 길이 p</label><span class="val answer" id="pOut">10</span></div>
             <input type="range" id="pRange" min="4" max="12" step="0.5" value="10" aria-label="대각선 AC의 길이">
           </div>
           <div class="control">
-            <div class="control-head"><label for="qRange">대각선 BD의 길이 q</label><span class="val" id="qOut">7</span></div>
+            <div class="control-head"><label for="qRange">대각선 BD의 길이 q</label><span class="val answer" id="qOut">7</span></div>
             <input type="range" id="qRange" min="4" max="12" step="0.5" value="7" aria-label="대각선 BD의 길이">
           </div>
           <div class="control">
-            <div class="control-head"><label for="thRange">두 대각선이 이루는 각 θ</label><span class="val" id="thOut">70°</span></div>
+            <div class="control-head"><label for="thRange">두 대각선이 이루는 각 θ</label><span class="val answer" id="thOut">70°</span></div>
             <input type="range" id="thRange" min="30" max="150" step="5" value="70" aria-label="두 대각선이 이루는 각">
             <p class="hint">p = q이면 대각선 길이가 같아요. θ = 90°이면 대각선이 수직이에요.</p>
           </div>
           <div class="control">
-            <div class="control-head"><label for="tRange">아랫변 : 윗변의 비</label><span class="val" id="tOut">50 : 50</span></div>
+            <div class="control-head"><label for="tRange">아랫변 : 윗변의 비</label><span class="val answer" id="tOut">50 : 50</span></div>
             <input type="range" id="tRange" min="25" max="75" step="5" value="50" aria-label="아랫변과 윗변의 비">
             <p class="hint"><b>50 : 50</b>(서로 같음)이면 두 쌍의 대변이 평행한 <b>평행사변형</b>, 다르면 한 쌍만 평행한 <b>사다리꼴</b>(평행사변형 아님)이에요.</p>
           </div>
@@ -402,8 +405,8 @@
         <li><b>이등변삼각형</b> 두 변의 길이가 같으면 두 밑각의 크기가 같고, 꼭지각의 이등분선은 밑변을 수직으로 이등분합니다. 이 직선은 밑변의 중선·높이와 모두 같은 직선입니다.</li>
         <li><b>평행사변형</b> 두 쌍의 대변이 각각 평행 → 두 쌍의 대변의 길이가 같고, 두 쌍의 대각의 크기가 같으며, 두 대각선이 서로 이등분합니다.</li>
         <li><b>직사각형 · 마름모 · 정사각형</b> 직사각형은 평행사변형 중 한 내각이 90°인 것(두 대각선의 길이가 같음), 마름모는 이웃한 두 변의 길이가 같은 것(두 대각선이 수직으로 만나고 내각을 이등분함)입니다. 정사각형은 직사각형이면서 마름모인 사각형입니다.</li>
-        <li><b>사다리꼴</b> 한 쌍의 대변이 평행한 사각형입니다. 따라서 <b>평행사변형·직사각형·마름모·정사각형도 모두 사다리꼴에 포함</b>됩니다(두 쌍의 대변이 평행해도 한 쌍의 대변이 평행하다고 할 수 있으므로). 이등변사다리꼴처럼 두 대각선의 길이가 같은 경우도 있어요.</li>
-        <li><b>가리기</b> 각 실험실의 ‘🙈 가리기’를 켜면 각도·길이·성질 판정이 ‘?’로 가려져 학생에게 먼저 답을 물어볼 수 있습니다.</li>
+        <li><b>사다리꼴</b> 한 쌍의 대변이 평행한 사각형입니다. 따라서 <b>평행사변형·직사각형·마름모·정사각형도 모두 사다리꼴에 포함</b>됩니다(두 쌍의 대변이 평행해도 한 쌍의 대변이 평행하다고 할 수 있으므로). 등변사다리꼴처럼 두 대각선의 길이가 같은 경우도 있어요.</li>
+        <li><b>가리기</b> 각 실험실의 ‘🙈 가리기’를 켜면 각도·길이·성질 판정이 ‘?’로 가려져 학생에게 먼저 답을 물어볼 수 있습니다. (이등변삼각형 실험실에서는 슬라이더로 주어진 꼭지각만 그대로 보입니다.)</li>
       </ul>
     </section>
 
@@ -425,6 +428,6 @@
 <script src="../../js/registry.js"></script>
 <script src="../../js/shell.js"></script>
 <script src="../../js/mask.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>

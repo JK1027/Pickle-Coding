@@ -58,7 +58,8 @@
   var maskBtn = document.getElementById("maskBtn");
   var sfxBtn = document.getElementById("sfxBtn");
 
-  var A = { x: 0, y: 0 }, B = { x: 6, y: 0 }, C = { x: 2, y: 4 };
+  /* 정수 변 삼각형: AB = 6, BC = 5, CA = 5 (예: k = 2 → 10, 10, 12로 반올림 모순 없음) */
+  var A = { x: 0, y: 0 }, B = { x: 6, y: 0 }, C = { x: 3, y: 4 };
   var DX = 10.5;
   var k = 1.5, masked = false;
   var W = 0, H = 0, DPR = 1, unit = 20, ox = 0, oy = 0;
@@ -300,7 +301,7 @@
     {
       id: "aa", label: "AA? 두 각이 같음",
       cond: "∠A = ∠A′ = 40°, ∠B = ∠B′ = 70°",
-      answer: true, name: "AA 닮음", angleA: 40,
+      answer: true, name: "AA 닮음", angleA: 40, angleB: 70,
       sidesA: [4.1, 6, 6], sidesB: [6.15, 9, 9],
       reason: "두 쌍의 대응각의 크기가 같으므로 <b>AA 닮음</b>입니다. 두 각이 같으면 세 번째 각도 자동으로 같아져요. (닮음비 1 : 1.5)"
     },
@@ -339,15 +340,17 @@
     ceYes.disabled = ceChoice !== null;
     ceNo.disabled = ceChoice !== null;
     if (ceChoice === null) {
-      ceVerdict.className = "ce-verdict answer";
+      ceVerdict.className = "ce-verdict";
       ceVerdict.innerHTML = "위 조건을 보고 먼저 예측해 보세요. 두 삼각형은 항상 닮음일까요?";
     } else {
       var ok = ceChoice === c.answer;
-      ceVerdict.className = "ce-verdict answer " + (ok ? "ok" : "bad");
+      ceVerdict.className = "ce-verdict " + (ok ? "ok" : "bad");
       ceVerdict.innerHTML = (ok ? "✓ 예측이 맞았어요! " : "✗ 예측과 달라요. ") +
         "<b>" + c.name + "</b>" + '<span class="ce-reason">' + c.reason + "</span>";
     }
-    var note = "왼쪽 △ABC(초록)와 오른쪽 △A′B′C′(파랑)를 같은 비율로 그렸습니다. 변 옆 숫자는 변의 길이입니다.";
+    var note = ceChoice === null
+      ? "왼쪽 △ABC(초록)와 오른쪽 △A′B′C′(파랑)를 같은 비율로 그렸습니다. 조건을 보고 예측한 뒤 변의 길이가 표시됩니다."
+      : "왼쪽 △ABC(초록)와 오른쪽 △A′B′C′(파랑)를 같은 비율로 그렸습니다. 변 옆 숫자는 변의 길이입니다.";
     ceNote.textContent = note;
     var ariaFull = "두 삼각형의 그림. " + c.cond + (ceChoice === null ? "" : ". " + c.name);
     if (window.ToolMask) ToolMask.aria(ceCanvas, ariaFull); else ceCanvas.setAttribute("aria-label", ariaFull);
@@ -385,11 +388,14 @@
       return { w: maxX, h: maxY };
     }
     var b1 = bounds(t1), b2 = bounds(t2);
-    var padX = 16, padTop = 26, padBot = 16;
+    var padX = 16, padTop = 26, padBot = 28;
     var panelW = (ceW - padX * 3) / 2;
     var panelH = ceH - padTop - padBot;
-    var sc = Math.min(panelW / Math.max(b1.w, b2.w), panelH / Math.max(b1.h, b2.h));
+    /* 양옆에 꼭짓점 이름(A′·B′ 등)이 들어갈 여백을 남겨 잘리지 않게 한다 */
+    var sc = Math.min((panelW - 24) / Math.max(b1.w, b2.w), panelH / Math.max(b1.h, b2.h));
     sc = Math.min(sc, 42);
+    /* 예측 전에는 조건에 주어지지 않은 변의 길이를 숨기고, 예측한 뒤 공개 */
+    var showSides = ceChoice !== null;
 
     function panelOrigin(idx, t, b) {
       var x0 = padX + idx * (panelW + padX);
@@ -398,7 +404,7 @@
       var offY = (panelH - b.h * sc) / 2;
       return { x: x0 + (panelW - b.w * sc) / 2, y: y0 - offY };
     }
-    function drawOne(t, b, idx, stroke, fill, names, sides, angA) {
+    function drawOne(t, b, idx, stroke, fill, names, sides, angA, angB) {
       var o = panelOrigin(idx, t, b);
       function P(p) { return { x: o.x + p.x * sc, y: o.y - p.y * sc }; }
       var pA = P(t.A), pB = P(t.B), pC = P(t.C);
@@ -411,30 +417,36 @@
         g.lineWidth = 4; g.strokeStyle = "rgba(255,255,255,.95)";
         g.strokeText(txt, x, y); g.fillStyle = col; g.fillText(txt, x, y);
       }
-      /* 변 길이 */
-      var edges = [[pA, pB, sides[2]], [pB, pC, sides[0]], [pC, pA, sides[1]]];
-      edges.forEach(function (e) {
-        var mx = (e[0].x + e[1].x) / 2, my = (e[0].y + e[1].y) / 2;
-        var dx = mx - cen.x, dy = my - cen.y, len = Math.hypot(dx, dy) || 1;
-        label(fmt(e[2]), mx + dx / len * 15, my + dy / len * 15, "#35506a");
-      });
+      /* 변 길이 (예측 후에만 공개) */
+      if (showSides && sides) {
+        var edges = [[pA, pB, sides[2]], [pB, pC, sides[0]], [pC, pA, sides[1]]];
+        edges.forEach(function (e) {
+          var mx = (e[0].x + e[1].x) / 2, my = (e[0].y + e[1].y) / 2;
+          var dx = mx - cen.x, dy = my - cen.y, len = Math.hypot(dx, dy) || 1;
+          label(fmt(e[2]), mx + dx / len * 15, my + dy / len * 15, "#35506a");
+        });
+      }
       /* 꼭짓점 이름 */
       [[pA, names[0]], [pB, names[1]], [pC, names[2]]].forEach(function (v) {
         var dx = v[0].x - cen.x, dy = v[0].y - cen.y, len = Math.hypot(dx, dy) || 1;
         label(v[1], v[0].x + dx / len * 16, v[0].y + dy / len * 16, "#1f3348");
       });
-      /* ∠A (있으면) */
-      if (angA != null) {
-        var ux = pB.x - pA.x, uy = pB.y - pA.y;
-        var vx = pC.x - pA.x, vy = pC.y - pA.y;
+      /* 각의 크기 라벨(주어진 각만) — 꼭짓점에서 두 변 사이 이등분선 방향 */
+      function angleLabel(pV, pP, pQ, deg) {
+        if (deg == null) return;
+        var ux = pP.x - pV.x, uy = pP.y - pV.y;
+        var vx = pQ.x - pV.x, vy = pQ.y - pV.y;
         var lu = Math.hypot(ux, uy) || 1, lv = Math.hypot(vx, vy) || 1;
         var bx = ux / lu + vx / lv, by = uy / lu + vy / lv;
         var lb = Math.hypot(bx, by) || 1;
-        label(angA + "°", pA.x + bx / lb * 28, pA.y + by / lb * 28, stroke);
+        var r = Math.min(28, Math.max(18, sc * 0.8));
+        label(deg + "°", pV.x + bx / lb * r, pV.y + by / lb * r, stroke);
       }
+      angleLabel(pA, pB, pC, angA);
+      angleLabel(pB, pA, pC, angB);
     }
-    drawOne(t1, b1, 0, "#0b8a7a", "rgba(14,159,142,.14)", ["A", "B", "C"], c.sidesA, c.angleA);
-    drawOne(t2, b2, 1, "#2f7fe0", "rgba(47,127,224,.10)", ["A′", "B′", "C′"], c.sidesB, c.angleA);
+    drawOne(t1, b1, 0, "#0b8a7a", "rgba(14,159,142,.14)", ["A", "B", "C"], c.sidesA, c.angleA, c.angleB);
+    drawOne(t2, b2, 1, "#2f7fe0", "rgba(47,127,224,.10)", ["A′", "B′", "C′"], c.sidesB, c.angleA, c.angleB);
   }
 
   ceCaseSeg.addEventListener("click", function (e) {

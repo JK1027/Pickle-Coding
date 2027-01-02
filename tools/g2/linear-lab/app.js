@@ -140,8 +140,8 @@
     /* a = 0이면 일차함수가 아니라 상수함수 y = b */
     if (a === 0) {
       linFormula.textContent = expr + " — 상수함수 (a = 0이므로 일차함수가 아님)";
-      stALabel.textContent = "기울기 a (상수함수)";
-      stXLabel.textContent = "x절편 (a = 0)";
+      stALabel.textContent = masked ? "기울기 a" : "기울기 a (상수함수)";
+      stXLabel.textContent = masked ? "x절편 (−b/a)" : "x절편 (a = 0)";
     } else {
       linFormula.textContent = expr + "   (기울기 " + fmt(a) + ", y절편 " + fmt(b) + ")";
       stALabel.textContent = "기울기 a";

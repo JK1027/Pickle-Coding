@@ -689,8 +689,9 @@
         ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
         var rx = ratInfo(res.Nx, res.D), ry = ratInfo(res.Ny, res.D);
         var txt = "(" + rx.text + ", " + ry.text + ")";
-        if (px > W - 110) label(txt, px - 12, py - 16, "#a4610a", "right");
-        else label(txt, px + 12, py - 16, "#a4610a", "left");
+        var ly = py < 26 ? py + 20 : py - 16;
+        if (px > W - 110) label(txt, px - 12, ly, "#a4610a", "right");
+        else label(txt, px + 12, ly, "#a4610a", "left");
       }
     }
   }
@@ -713,6 +714,7 @@
   ids.forEach(function (k) {
     ranges[k].addEventListener("input", function () {
       S[k] = parseFloat(ranges[k].value);
+      guessMsg.textContent = "";
       update();
     });
     ranges[k].addEventListener("change", function () { SFX.tick(); });

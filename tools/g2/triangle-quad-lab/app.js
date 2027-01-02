@@ -247,8 +247,9 @@
       stAngA.textContent = degStr(ta); stAngB.textContent = degStr(tb); stAngC.textContent = degStr(tc);
       stOPos.textContent = type === "right" ? "빗변 " + oppSide(rightV) + " 중점" : (type === "acute" ? "삼각형 내부" : "삼각형 외부");
       stRad.textContent = fmt1(g.R) + " · " + fmt1(g.r);
-      if (ta <= 900) {
-        relBOC.textContent = "∠BOC = 2∠A = " + degStr(2 * ta);
+      if (ta <= 900 || (type === "right" && rightV === "A")) {
+        var dispTa = (type === "right" && rightV === "A") ? 900 : ta;
+        relBOC.textContent = "∠BOC = 2∠A = " + degStr(2 * dispTa);
         relBOCSub.textContent = "같은 호 BC에 대한 원주각 ∠A의 2배가 중심각 ∠BOC예요.";
       } else {
         relBOC.textContent = "∠BOC = 360° − 2∠A = " + degStr(3600 - 2 * ta);
@@ -401,7 +402,7 @@
     if (showO && showI && dOIpx < 6) {
       ctx.beginPath(); ctx.arc(pO.x, pO.y, 9, 0, Math.PI * 2);
       ctx.lineWidth = 3; ctx.strokeStyle = "#e8890c"; ctx.stroke();
-      paintText(ctx, "O = I", pO.x, pO.y - 24, { color: "#a4610a", size: fsBig, weight: 900, align: "center", W: W, H: H });
+      if (!masked) paintText(ctx, "O = I", pO.x, pO.y - 24, { color: "#a4610a", size: fsBig, weight: 900, align: "center", W: W, H: H });
     } else if (showO && showI) {
       var uOI = norm(sub(pI, pO));
       paintText(ctx, "O", pO.x - uOI.x * 18, pO.y - uOI.y * 18, { color: "#a4570a", size: fsBig + 1, weight: 900, align: "center", W: W, H: H });

@@ -50,7 +50,7 @@
   function su(n) { return "<sup>" + n + "</sup>"; }
   function fmtNum(n) { return n < 0 ? "−" + Math.abs(n) : String(n); }
   function basePow(bh, e) { return e === 1 ? bh : bh + su(e); }
-  var SUPU = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "−": "⁻" };
+  var SUPU = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", "−": "⁻", "m": "ᵐ", "n": "ⁿ" };
   function supU(s) {
     return String(s).split("").map(function (c) { return SUPU[c] || c; }).join("");
   }

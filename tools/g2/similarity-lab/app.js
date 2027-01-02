@@ -128,7 +128,7 @@
     if (isCong) {
       crit.push({ t: "SSS 합동", d: "세 변의 길이가 각각 같습니다. AB = A′B′ = <b>" + fmt(S.AB) + "</b>, BC = B′C′ = <b>" + fmt(S.BC) + "</b>, CA = C′A′ = <b>" + fmt(S.CA) + "</b>" });
       crit.push({ t: "SAS 합동", d: "AB = A′B′ = " + fmt(S.AB) + ", ∠A = ∠A′ = " + fmt(S.aA) + "°, CA = C′A′ = " + fmt(S.CA) + " — 두 변과 그 끼인각이 같습니다." });
-      crit.push({ t: "ASA 합동", d: "∠A = ∠A′ = " + fmt(S.aA) + "°, AB = A′B′ = " + fmt(S.AB) + ", ∠B = ∠B′ = " + fmt(S.aB) + " — 한 변과 그 양 끝각이 같습니다." });
+      crit.push({ t: "ASA 합동", d: "∠A = ∠A′ = " + fmt(S.aA) + "°, AB = A′B′ = " + fmt(S.AB) + ", ∠B = ∠B′ = " + fmt(S.aB) + "° — 한 변과 그 양 끝각이 같습니다." });
     } else {
       crit.push({ t: "합동 확인", d: "닮음비 k를 <b>1</b>로 맞추면 △ABC와 △A′B′C′가 완전히 포개져 합동(SSS·SAS·ASA 합동)이 됩니다. 지금은 k = " + fmt(k) + "이라 합동은 아닙니다." });
     }
@@ -388,7 +388,7 @@
       return { w: maxX, h: maxY };
     }
     var b1 = bounds(t1), b2 = bounds(t2);
-    var padX = 16, padTop = 26, padBot = 28;
+    var padX = 24, padTop = 26, padBot = 28;
     var panelW = (ceW - padX * 3) / 2;
     var panelH = ceH - padTop - padBot;
     /* 양옆에 꼭짓점 이름(A′·B′ 등)이 들어갈 여백을 남겨 잘리지 않게 한다 */

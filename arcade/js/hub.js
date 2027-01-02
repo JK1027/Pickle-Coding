@@ -21,19 +21,85 @@
   /* ------------------------------------------------------------------ util */
   function $(sel, root) { return (root || document).querySelector(sel); }
   function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
-  function num(v) { v = parseInt(v, 10); return isFinite(v) && v > 0 ? v : 0; }
+  function own(o, k) { return !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k); }
+  var SCORE_CAP = 9999999;   /* 손상 저장값 상한 — 정상 기록(수만 점)은 닿지 않는 선 */
+  /* 숫자로 읽히는 값만 수로 보고 [1..SCORE_CAP] 범위로 자른다.
+     '9e99'·1e15 같은 과학적 표기·상한 초과 손상값은 상한으로, 'abc'·true·배열·객체는 0(없음)으로 */
+  function num(v) {
+    var n = NaN;
+    if (typeof v === 'number') n = v;
+    else if (typeof v === 'string' && v.replace(/\s+/g, '') !== '') n = Number(v);
+    if (!isFinite(n) || n <= 0) return 0;
+    n = Math.floor(n);
+    return n > SCORE_CAP ? SCORE_CAP : n;
+  }
   function obj(v) { return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; }
+  function isGrade(g) { return g === 'S' || g === 'A' || g === 'B' || g === 'C'; }
   /* 저장값에서 온 문자열(등급·오개념 등)을 innerHTML에 넣기 전에 이스케이프한다 */
   function esc(s) {
     return String(s === undefined || s === null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
-  /* 정확도는 게임이 0~1 소수로 저장한다 → % 로 표시 */
+  /* 정확도는 게임이 0~1 소수로 저장한다 → % 로 표시. 0~100을 넘는 손상값은 100으로 */
   function pct(v) {
     var n = Number(v);
     if (!isFinite(n) || n <= 0) return 0;
-    return Math.round(n <= 1 ? n * 100 : n);
+    n = Math.round(n <= 1 ? n * 100 : n);
+    return n > 100 ? 100 : n;
+  }
+
+  /* 타임어택·무한 기록 한 칸 — 단원마다 저장 모양이 달라도 같은 기준으로 읽는다.
+     · 1·2·4~6·8단원: timeattack{score,grade,accuracy} · 3단원: timeattack / ta 두 이름 모두 가능
+     · 7단원: best.ta·best.endless 숫자 + best.taPlayed·best.endlessPlayed
+     played = 한 판을 끝냈는지. R9: 0점으로 끝난 첫 완주도 기록이라 played가 true다 */
+  function recOf(v, flag) {
+    var out = { score: 0, played: false, hasAcc: false, acc: 0 };
+    if (typeof v === 'number' || typeof v === 'string') {
+      out.score = num(v);
+      out.played = out.score > 0 || !!flag;
+      return out;
+    }
+    if (!v || typeof v !== 'object' || Array.isArray(v)) { out.played = !!flag; return out; }
+    out.score = num(v.score);
+    if (own(v, 'accuracy')) {
+      var a = Number(v.accuracy);
+      if (isFinite(a) && a >= 0) { out.hasAcc = true; out.acc = Math.min(1, a); }
+    }
+    var gradeOk = typeof v.grade === 'string' && isGrade(v.grade);
+    var extra = num(v.waves) + num(v.wave) + num(v.served) + num(v.survive) + num(v.rounds) +
+      num(v.combo) + num(v.solved) + num(v.correct) + num(v.gates) + num(v.stage);
+    /* 0점 객체라도 실제로 한 판 끝낸 기록일 때만 기록으로 친다 —
+       한 번도 안 한 모드의 기본값 {score:0, grade:'', accuracy:0}까지 '0점' 기록으로 보이면 안 된다.
+       played·taPlayed·endlessPlayed 표시, 또는 점수 말의 기록 요소(등급·정답률>0·웨이브·통과 수)로 가린다 */
+    out.played = out.score > 0 || !!flag || v.played === true || v.taPlayed === true || v.endlessPlayed === true ||
+      (own(v, 'score') && (gradeOk || out.acc > 0 || extra > 0));
+    return out;
+  }
+  /* 저장값에서 모드 기록 칸을 고른다 — 단원마다 키 이름이 timeattack/ta · endless/en 로 갈린다.
+     둘 다 있으면 점수가 크거나, 한 판 한 기록(played)인 쪽을 고른다 */
+  function slotOf(s, kind) {
+    var keys = kind === 'ta' ? ['timeattack', 'ta'] : ['endless', 'en'];
+    var best = null, bestRec = null;
+    for (var i = 0; i < keys.length; i++) {
+      if (!own(s, keys[i])) continue;
+      var v = s[keys[i]];
+      if (v === null || v === undefined) continue;
+      if (typeof v === 'object' && !Array.isArray(v) || typeof v === 'number' || typeof v === 'string') {
+        var r = recOf(v);
+        if (bestRec === null || r.score > bestRec.score || (r.score === bestRec.score && r.played && !bestRec.played)) {
+          best = v; bestRec = r;
+        }
+      }
+    }
+    return best;
+  }
+  /* 저장값 하나에서 두 모드 기록을 읽는다 — 최상위 taPlayed·endlessPlayed 표시도 함께 본다 */
+  function modesOf(s) {
+    return {
+      ta: recOf(slotOf(s, 'ta'), own(s, 'taPlayed') && s.taPlayed === true),
+      en: recOf(slotOf(s, 'en'), own(s, 'endlessPlayed') && s.endlessPlayed === true)
+    };
   }
 
   function readSave(key) {
@@ -57,131 +123,66 @@
   }
 
   function fmtDate(iso) {
-    if (!iso) return '—';
+    if (!iso || typeof iso !== 'string') return '—';   /* 숫자·객체 손상값은 날짜가 아니다 */
     var d = new Date(iso);
     if (isNaN(d.getTime())) return '—';
     return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   }
 
   /* ---------------------------------------------------------------- 상태 */
-  /* 1단원 저장값: { stage(0-based 최고 도달), cleared, best{score,grade,accuracy}, timeattack{score}, endless{score}, updatedAt } */
-  function state1(s) {
-    var out = { unit: 1, stars: 0, played: false, progress: '시작 전', best: {}, ta: 0, en: 0, taScore: 0, enScore: 0, save: null };
-    if (!s) return out;
-    var b = obj(s.best), ta = obj(s.timeattack), en = obj(s.endless);
-    var played = !!s.cleared || num(s.stage) > 0 || num(b.score) > 0 || num(ta.score) > 0 || num(en.score) > 0;
-    out.save = s; out.best = b; out.ta = ta; out.en = en; out.played = played;
-    out.taScore = num(ta.score); out.enScore = num(en.score);
-    out.stars = s.cleared ? 3 : (num(s.stage) >= 3 ? 2 : (played ? 1 : 0));   /* 다른 21개 게임과 같은 기준 — 세 번째 스테이지부터 별 2개 */
-    out.progress = s.cleared ? '클리어' : (played ? Math.min(META[1].stages, num(s.stage) + 1) + '/' + META[1].stages : '시작 전');
-    out.next = s.cleared ? 0 : Math.min(META[1].stages, num(s.stage) + 1);
-    return out;
-  }
-
-  /* 2단원 저장값: { stage(0-based 최고 도달), cleared, best{score,grade,accuracy}, timeattack{...}, endless{...}, updatedAt } */
-  function state2(s) {
-    var out = { unit: 2, stars: 0, played: false, progress: '시작 전', best: {}, ta: {}, en: {}, save: null };
-    if (!s) return out;
-    var b = obj(s.best), ta = obj(s.timeattack), en = obj(s.endless);
-    var played = !!s.cleared || num(s.stage) > 0 || num(b.score) > 0 || num(ta.score) > 0 || num(en.score) > 0;
-    out.save = s; out.best = b; out.ta = ta; out.en = en; out.played = played;
-    out.stars = s.cleared ? 3 : (num(s.stage) >= 3 ? 2 : (played ? 1 : 0));   /* 다른 21개 게임과 같은 기준 — 세 번째 스테이지부터 별 2개 */
-    out.progress = s.cleared ? '클리어' : (played ? Math.min(META[2].stages, num(s.stage) + 1) + '/' + META[2].stages : '시작 전');
-    out.next = s.cleared ? 0 : Math.min(META[2].stages, num(s.stage) + 1);
-    out.taScore = num(ta.score); out.enScore = num(en.score);
-    return out;
-  }
-
-  /* 3단원 저장값: { stage(다음 스테이지), cleared, best{score,grade,accuracy}, timeattack{...}, endless{...}, misses, updatedAt } */
-  function state3(s) {
-    var out = { unit: 3, stars: 0, played: false, progress: '시작 전', best: {}, ta: {}, en: {}, save: null, taScore: 0, enScore: 0 };
-    if (!s) return out;
-    var b = obj(s.best), ta = obj(s.timeattack), en = obj(s.endless);
-    var stage = num(s.stage);
-    var played = !!s.cleared || stage > 0 || num(b.score) > 0 || num(ta.score) > 0 || num(en.score) > 0;
-    out.save = s; out.best = b; out.ta = ta; out.en = en; out.played = played;
-    out.taScore = num(ta.score); out.enScore = num(en.score);
-    out.stars = s.cleared ? 3 : (stage >= 3 ? 2 : (played ? 1 : 0));
-    out.progress = s.cleared ? '클리어' : (played ? Math.min(META[3].stages, Math.max(1, stage + 1)) + '/' + META[3].stages : '시작 전');
-    out.next = s.cleared ? 0 : Math.min(META[3].stages, Math.max(1, stage + 1));
-    return out;
-  }
-
-  /* 5단원 저장값: { stage(0-based 다음 스테이지), cleared, best{score,grade,accuracy}, timeattack{...}, endless{...}, misses, updatedAt } */
-  function state5(s) {
-    var out = { unit: 5, stars: 0, played: false, progress: '시작 전', best: {}, ta: {}, en: {}, save: null, taScore: 0, enScore: 0 };
-    if (!s) return out;
-    var b = obj(s.best), ta = obj(s.timeattack), en = obj(s.endless);
-    var stage = num(s.stage);
-    var played = !!s.cleared || stage > 0 || num(b.score) > 0 || num(ta.score) > 0 || num(en.score) > 0;
-    out.save = s; out.best = b; out.ta = ta; out.en = en; out.played = played;
-    out.taScore = num(ta.score); out.enScore = num(en.score);
-    out.stars = s.cleared ? 3 : (stage >= 3 ? 2 : (played ? 1 : 0));
-    out.progress = s.cleared ? '클리어' : (played ? Math.min(META[5].stages, Math.max(1, stage + 1)) + '/' + META[5].stages : '시작 전');
-    out.next = s.cleared ? 0 : Math.min(META[5].stages, Math.max(1, stage + 1));
-    return out;
-  }
-
-  /* 6단원 저장값: { stage(0-based 다음 스테이지), cleared, best{score,grade,accuracy}, timeattack{score,grade,accuracy}, endless{score}, misses, updatedAt } */
-  function state6(s) {
-    var out = { unit: 6, stars: 0, played: false, progress: '시작 전', best: {}, ta: {}, en: {}, save: null, taScore: 0, enScore: 0 };
-    if (!s) return out;
-    var b = obj(s.best), ta = obj(s.timeattack), en = obj(s.endless);
-    var stage = num(s.stage);
-    var played = !!s.cleared || stage > 0 || num(b.score) > 0 || num(ta.score) > 0 || num(en.score) > 0;
-    out.save = s; out.best = b; out.ta = ta; out.en = en; out.played = played;
-    out.taScore = num(ta.score); out.enScore = num(en.score);
-    out.stars = s.cleared ? 3 : (stage >= 3 ? 2 : (played ? 1 : 0));
-    out.progress = s.cleared ? '클리어' : (played ? Math.min(META[6].stages, Math.max(1, stage + 1)) + '/' + META[6].stages : '시작 전');
-    out.next = s.cleared ? 0 : Math.min(META[6].stages, Math.max(1, stage + 1));
-    return out;
-  }
-
-  /* 7단원 저장값: { stage(1-based 이어하기 지점, 클리어 후 7), best{score,grade,accuracy,endless,ta}, updatedAt } */
-  function state7(s) {
-    var out = { unit: 7, stars: 0, played: false, progress: '시작 전', best: {}, ta: 0, en: 0, save: null };
+  /* 단원 저장값을 허브 표시용으로 읽는다. 단원마다 진행도(stage)의 뜻만 다르다.
+     · reach(1·2단원): stage = 0-based 최고 도달 — 다음에 할 자리(stage+1)
+     · next(3~6·8단원): stage = 0-based 다음 스테이지 — 시작 전 0, 진행도는 최소 1/5
+     · one(7단원): stage = 1-based 이어하기 지점 — 클리어 후 stages+1
+     타임어택·무한 기록은 0점으로 끝난 한 판도 기록이다(taPlayed·endlessPlayed·played). */
+  function makeState(n, s, kind) {
+    var m = META[n], out = {
+      unit: n, stars: 0, played: false, cleared: false, progress: '시작 전', next: 1, best: {}, ta: {}, en: {},
+      taScore: 0, enScore: 0, taPlayed: false, enPlayed: false, taAcc: null, enAcc: null, save: null
+    };
     if (!s) return out;
     var b = obj(s.best);
     var stage = num(s.stage);
-    var played = stage > 1 || (num(b.score) + num(b.ta) + num(b.endless)) > 0;
-    var cleared = stage > META[7].stages;
-    out.save = s; out.best = b; out.ta = num(b.ta); out.en = num(b.endless); out.played = played;
-    out.taScore = num(b.ta); out.enScore = num(b.endless);
-    out.stars = cleared ? 3 : (stage >= 4 ? 2 : (played ? 1 : 0));
-    out.progress = cleared ? '클리어' : (played ? Math.min(META[7].stages, Math.max(1, stage)) + '/' + META[7].stages : '시작 전');
-    out.next = cleared ? 0 : Math.min(META[7].stages, Math.max(1, stage));
-    return out;
-  }
-
-  /* 4단원 저장값: { stage(0-based 다음 스테이지), cleared, best{score,grade,accuracy}, timeattack{...}, endless{...}, misses, updatedAt } */
-  function state4(s) {
-    var out = { unit: 4, stars: 0, played: false, progress: '시작 전', best: {}, ta: {}, en: {}, save: null, taScore: 0, enScore: 0 };
-    if (!s) return out;
-    var b = obj(s.best), ta = obj(s.timeattack), en = obj(s.endless);
-    var stage = num(s.stage);
-    var played = !!s.cleared || stage > 0 || num(b.score) > 0 || num(ta.score) > 0 || num(en.score) > 0;
+    var ta, en, basePlayed;
+    if (kind === 'one') {
+      /* 7단원은 타임어택·무한 기록이 best 안의 숫자(ta·endless) + played 표시(taPlayed·endlessPlayed) */
+      ta = recOf(own(b, 'ta') ? b.ta : null, own(b, 'taPlayed') && b.taPlayed === true);
+      en = recOf(own(b, 'endless') ? b.endless : null, own(b, 'endlessPlayed') && b.endlessPlayed === true);
+      out.cleared = stage > m.stages;
+      basePlayed = stage > 1 || num(b.score) > 0;
+    } else {
+      var md = modesOf(s);   /* timeattack/ta·endless/en 이름이 달라도 둘 다 읽는다 */
+      ta = md.ta; en = md.en;
+      out.cleared = s.cleared === true;   /* 손상된 문자열·숫자 truthy는 완주로 치지 않는다 */
+      basePlayed = stage > 0 || num(b.score) > 0;
+    }
+    var played = out.cleared || basePlayed || ta.played || en.played;
     out.save = s; out.best = b; out.ta = ta; out.en = en; out.played = played;
-    out.taScore = num(ta.score); out.enScore = num(en.score);
-    out.stars = s.cleared ? 3 : (stage >= 3 ? 2 : (played ? 1 : 0));
-    out.progress = s.cleared ? '클리어' : (played ? Math.min(META[4].stages, Math.max(1, stage + 1)) + '/' + META[4].stages : '시작 전');
-    out.next = s.cleared ? 0 : Math.min(META[4].stages, Math.max(1, stage + 1));
+    out.taScore = ta.score; out.enScore = en.score;
+    out.taPlayed = ta.played; out.enPlayed = en.played;
+    out.taAcc = ta.hasAcc ? ta.acc : null; out.enAcc = en.hasAcc ? en.acc : null;
+    out.stars = out.cleared ? 3 : (stage >= (kind === 'one' ? 4 : 3) ? 2 : (played ? 1 : 0));   /* 다른 21개 게임과 같은 기준 — 세 번째 스테이지부터 별 2개 */
+    if (kind === 'one') {
+      out.progress = out.cleared ? '클리어' : (played ? Math.min(m.stages, Math.max(1, stage)) + '/' + m.stages : '시작 전');
+      out.next = out.cleared ? 0 : Math.min(m.stages, Math.max(1, stage));
+    } else {
+      var nxt = Math.min(m.stages, kind === 'reach' ? stage + 1 : Math.max(1, stage + 1));
+      out.progress = out.cleared ? '클리어' : (played ? nxt + '/' + m.stages : '시작 전');
+      out.next = out.cleared ? 0 : nxt;
+    }
     return out;
   }
-
-  /* 8단원 저장값: { stage(0-based 다음 스테이지), cleared, best{score,grade,accuracy}, timeattack{score,grade}, endless{score}, misses, updatedAt } */
-  function state8(s) {
-    var out = { unit: 8, stars: 0, played: false, progress: '시작 전', best: {}, ta: {}, en: {}, save: null, taScore: 0, enScore: 0 };
-    if (!s) return out;
-    var b = obj(s.best), ta = obj(s.timeattack), en = obj(s.endless);
-    var stage = num(s.stage);
-    var played = !!s.cleared || stage > 0 || num(b.score) > 0 || num(ta.score) > 0 || num(en.score) > 0;
-    out.save = s; out.best = b; out.ta = ta; out.en = en; out.played = played;
-    out.taScore = num(ta.score); out.enScore = num(en.score);
-    out.stars = s.cleared ? 3 : (stage >= 3 ? 2 : (played ? 1 : 0));
-    out.progress = s.cleared ? '클리어' : (played ? Math.min(META[8].stages, Math.max(1, stage + 1)) + '/' + META[8].stages : '시작 전');
-    out.next = s.cleared ? 0 : Math.min(META[8].stages, Math.max(1, stage + 1));
-    return out;
-  }
+  /* 1·2단원 저장값: { stage(0-based 최고 도달), cleared, best{score,grade,accuracy}, timeattack{...}, endless{...}, updatedAt } */
+  function state1(s) { return makeState(1, s, 'reach'); }
+  function state2(s) { return makeState(2, s, 'reach'); }
+  /* 3·4·5·6·8단원 저장값: { stage(0-based 다음 스테이지), cleared, best{...}, timeattack{...}, endless{...}, misses, updatedAt } */
+  function state3(s) { return makeState(3, s, 'next'); }
+  function state4(s) { return makeState(4, s, 'next'); }
+  function state5(s) { return makeState(5, s, 'next'); }
+  function state6(s) { return makeState(6, s, 'next'); }
+  /* 7단원 저장값: { stage(1-based 이어하기 지점, 클리어 후 7), best{score,grade,accuracy,endless,ta,taPlayed,endlessPlayed}, updatedAt } */
+  function state7(s) { return makeState(7, s, 'one'); }
+  function state8(s) { return makeState(8, s, 'next'); }
 
   function readStates() {
     return {
@@ -230,8 +231,10 @@
 
     $$('[data-rec]').forEach(function (el) {
       var n = num(el.getAttribute('data-rec'));
-      var v = st[n] ? num(st[n].taScore) : 0;
-      if (v > 0) { el.textContent = '최고 ' + v + '점'; el.classList.remove('none'); }
+      var s = st[n];
+      var v = s ? num(s.taScore) : 0;
+      /* R9: 0점으로 끝난 타임어택도 기록이다 — '기록 없음'이 아니라 '최고 0점' */
+      if (v > 0 || (s && s.taPlayed)) { el.textContent = '최고 ' + v + '점'; el.classList.remove('none'); }
       else { el.textContent = '기록 없음'; el.classList.add('none'); }
     });
 
@@ -239,9 +242,9 @@
       var n = num(el.getAttribute('data-best'));
       var s = st[n];
       var score = s ? num(s.best.score) : 0;
-      var grade = s && s.best ? String(s.best.grade || '') : '';
+      var grade = (s && s.best && isGrade(s.best.grade)) ? String(s.best.grade) : '';   /* 손상된 등급 문자열은 배지로 안 보인다 */
       if (score > 0) {
-        el.innerHTML = score + '<em>점</em>' + (grade && grade !== '-' ? ' <em>' + esc(grade) + '</em>' : '');
+        el.innerHTML = score + '<em>점</em>' + (grade ? ' <em>' + esc(grade) + '</em>' : '');
       } else { el.textContent = '—'; }
     });
 
@@ -265,14 +268,22 @@
         '<p class="rec-empty">아직 기록이 없어요 — 첫 판을 시작해 보세요.</p></div>';
     }
     var b = st.best;
-    var acc = pct(b.accuracy);
+    var hasBest = num(b.score) > 0;
+    /* 정확도 — 수업 최고가 있으면 그 값, 없으면 타임어택·무한 기록의 정확도.
+       기록이 있으면 0%도 '0%'로 보존하고 기록이 없을 때만 — */
+    var accVal = null;
+    if (hasBest && own(b, 'accuracy')) accVal = pct(b.accuracy);
+    else if (st.taPlayed && st.taAcc !== null) accVal = pct(st.taAcc);
+    else if (st.enPlayed && st.enAcc !== null) accVal = pct(st.enAcc);
+    var taShown = num(st.taScore) > 0 || st.taPlayed;   /* 0점 기록도 값이 있다 */
+    var enShown = num(st.enScore) > 0 || st.enPlayed;
     var rows = '';
-    rows += cell('최고 점수', num(b.score) ? num(b.score) : '—', num(b.score) ? '점' : '');
-    rows += cell('등급', (b.grade && b.grade !== '-') ? esc(b.grade) : '—');
-    rows += cell('정확도', acc ? acc : '—', acc ? '%' : '');
+    rows += cell('최고 점수', hasBest ? num(b.score) : '—', hasBest ? '점' : '');
+    rows += cell('등급', hasBest && isGrade(b.grade) ? esc(b.grade) : '—');
+    rows += cell('정확도', accVal === null ? '—' : accVal, accVal === null ? '' : '%');
     rows += cell('진행', st.progress);
-    rows += cell('60초 타임어택', num(st.taScore) || '—', num(st.taScore) ? '점' : '');
-    rows += cell('무한 모드', num(st.enScore) || '—', num(st.enScore) ? '점' : '');
+    rows += cell('60초 타임어택', taShown ? num(st.taScore) : '—', taShown ? '점' : '');
+    rows += cell('무한 모드', enShown ? num(st.enScore) : '—', enShown ? '점' : '');
     rows += cell('마지막 플레이', fmtDate(st.save && st.save.updatedAt), '', true);
     return '<div class="rec-unit" style="--accent:' + m.accent + ';--accent-soft:' + m.soft + '">' + head +
       '<div class="rec-grid">' + rows + '</div></div>';

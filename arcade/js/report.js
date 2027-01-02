@@ -15,7 +15,11 @@
     return esc(s).replace(/&lt;(\/?)(b|em|small)&gt;/g, '<$1$2>');
   }
 
-  function pct(v) { return Math.round(Math.max(0, Math.min(1, v)) * 100); }
+  function pct(v) {
+    /* NaN·문자열·undefined는 0으로 — 정답률 자리에 'NaN%'가 찍히지 않게 */
+    var n = Number(v) || 0;
+    return Math.round(Math.max(0, Math.min(1, n)) * 100);
+  }
 
   function fmtTime(ms) {
     if (!ms || ms < 0) return '—';

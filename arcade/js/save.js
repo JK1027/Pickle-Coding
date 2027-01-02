@@ -69,7 +69,9 @@
       var raw = localStorage.getItem(k);
       if (!raw) return d;
       var parsed = JSON.parse(raw);
-      if (d === null) return parsed;
+      /* 기본값 없이 읽을 때도 clone을 거친다 — 프로토타입 열쇠(__proto__·constructor·prototype)를
+         어느 깊이에서든 걷어낸 값만 돌려준다 */
+      if (d === null) return clone(parsed);
       return merge(d, parsed);
     } catch (e) {
       return d;

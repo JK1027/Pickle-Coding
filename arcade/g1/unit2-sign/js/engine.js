@@ -41,8 +41,8 @@
     clearedLv: { '1': false, '2': false },
     bestLv: { '1': emptyBest(), '2': emptyBest() },
     runLv: { '1': null, '2': null },   /* D(심층3): 단계별 이어하기 체크포인트(스테이지 시작 시점 누적 점수·통계) */
-    timeattack: { score: 0, grade: '', accuracy: 0 },
-    endless: { score: 0, grade: '', waves: 0, accuracy: 0 },
+    timeattack: { score: 0, grade: '', accuracy: 0, played: false },   /* [R9] played — 0점으로 끝난 한 판도 기록 */
+    endless: { score: 0, grade: '', waves: 0, accuracy: 0, played: false },
     misses: {},
     rev: 0,                   /* D(심층3): 다른 탭의 저장을 알아채는 세대 번호 */
     updatedAt: ''
@@ -123,13 +123,18 @@
   function cleanTa(r) {
     if (!r || typeof r !== 'object' || Array.isArray(r)) r = {};
     var o = { score: cleanInt(r.score, 9999999), grade: cleanGrade(r.grade), accuracy: cleanAcc(r.accuracy) };
-    if (!o.score) { o.grade = ''; o.accuracy = 0; }
+    /* [R9] 0점으로 끝난 한 판도 기록(played) — 한 판 한 기기면 0% 정확도도 보존하고, 등급은 점수 0이면 없다 */
+    o.played = (r.played === true) || o.score > 0;
+    if (!o.score) o.grade = '';
+    if (!o.played) o.accuracy = 0;
     return o;
   }
   function cleanEndless(r) {
     if (!r || typeof r !== 'object' || Array.isArray(r)) r = {};
     var o = { score: cleanInt(r.score, 9999999), grade: cleanGrade(r.grade), accuracy: cleanAcc(r.accuracy), waves: cleanInt(r.waves, 9999) };
-    if (!o.score) { o.grade = ''; o.accuracy = 0; o.waves = 0; }
+    o.played = (r.played === true) || o.score > 0;
+    if (!o.score) o.grade = '';
+    if (!o.played) { o.accuracy = 0; o.waves = 0; }
     return o;
   }
   function sanitizeSave(sv) {
@@ -1210,6 +1215,12 @@
         }
         if (k === 'endless') dst[k].waves = Math.max(dst[k].waves || 0, src[k].waves || 0);
       }
+      /* [R9] 다른 탭이 0점으로 끝낸 한 판도 기록(played)은 합치고, 같은 점수면 정확도·웨이브 큰 쪽 */
+      if (src[k].played && !dst[k].played) dst[k].played = true;
+      if (src[k].played && src[k].score === dst[k].score) {
+        if ((src[k].accuracy || 0) > (dst[k].accuracy || 0)) dst[k].accuracy = src[k].accuracy;
+        if (k === 'endless') dst[k].waves = Math.max(dst[k].waves || 0, src[k].waves || 0);
+      }
     });
     Object.keys(src.misses).forEach(function (k) {
       dst.misses[k] = Math.max(dst.misses[k] || 0, src.misses[k]);
@@ -1454,11 +1465,14 @@
     el.hudBadge.textContent = S.stage.badge;
     el.hudName.textContent = S.stage.name;
     document.body.classList.remove('fever');
-    save.stageLv[curKey()] = Math.max(save.stageLv[curKey()] || 0, idx);
-    /* D(심층3): 실제 출격할 때만 이어하기 지점을 옮긴다 —
-       인트로만 보고 나가면 기존 체크포인트가 그대로 남는다 */
-    if (doCheckpoint) snapshotRun(idx);
-    saveNow();
+    /* [P1-2] 진행도(stageLv) 상향·저장은 실제 출격(doCheckpoint)할 때만 —
+       인트로만 열고 나가거나 딥링크(?stage=N)로 인트로를 연 것만으로 다음 스테이지가
+       열리고 저장되던 것. 이어하기 지점(snapshotRun)과 같은 시점에 옮긴다 */
+    if (doCheckpoint) {
+      save.stageLv[curKey()] = Math.max(save.stageLv[curKey()] || 0, idx);
+      snapshotRun(idx);
+      saveNow();
+    }
     syncHUD();
   }
 
@@ -3292,13 +3306,19 @@
       }
       save.runLv[k] = null;  /* 판이 끝났으니 이어하기 지점은 닫는다 */
     } else if (mode === 'timeattack') {
-      if (isNew) save.timeattack = { score: S.score, grade: grade, accuracy: acc };
-      else if (isTie && acc > save.timeattack.accuracy) { save.timeattack.accuracy = acc; save.timeattack.grade = grade; }
+      /* [R9] 0점으로 끝난 첫 완주도 기록(played) — 종전에는 score>0일 때만 저장해
+         60초를 끝내고도 타이틀·리포트·허브가 '기록 없음'이었다. 0점에는 등급 없음 */
+      var ta0 = save.timeattack;
+      if (isNew) save.timeattack = { score: S.score, grade: S.score > 0 ? grade : '', accuracy: acc, played: true };
+      else if (!ta0.played) save.timeattack = { score: 0, grade: '', accuracy: acc, played: true };
+      else if (S.score === (ta0.score || 0) && acc > (ta0.accuracy || 0)) { ta0.accuracy = acc; if (ta0.score > 0) ta0.grade = grade; }
     } else {
-      if (isNew) save.endless = { score: S.score, grade: grade, waves: S.ri + 1, accuracy: acc };
-      else if (isTie) {
-        if (acc > save.endless.accuracy) { save.endless.accuracy = acc; save.endless.grade = grade; }
-        save.endless.waves = Math.max(save.endless.waves || 0, S.ri + 1);
+      var en0 = save.endless;
+      if (isNew) save.endless = { score: S.score, grade: S.score > 0 ? grade : '', waves: S.ri + 1, accuracy: acc, played: true };
+      else if (!en0.played) save.endless = { score: 0, grade: '', waves: S.ri + 1, accuracy: acc, played: true };
+      else {
+        if (isTie && acc > (en0.accuracy || 0)) { en0.accuracy = acc; if (en0.score > 0) en0.grade = grade; }
+        en0.waves = Math.max(en0.waves || 0, S.ri + 1);
       }
     }
     flushMisses();
@@ -3407,6 +3427,11 @@
         ? '이번 판에는 한 번도 오개념을 고르지 않았어요. 이 감각 그대로 다음 스테이지에도 도전해 보세요.'
         : '이번 판에는 한 번도 오개념을 고르지 않았어요.';
     }
+    /* [R9] 0점으로 끝난 타임어택·무한에는 등급 배지 없음 */
+    if (mode !== 'campaign' && !(S.score > 0) && el.reportMount) {
+      var gb0 = el.reportMount.querySelector('.grade-badge');
+      if (gb0) { gb0.style.display = 'none'; gb0.setAttribute('aria-hidden', 'true'); gb0.setAttribute('data-grade', '-'); gb0.textContent = ''; }
+    }
     el.ribbon.classList.toggle('on', !!isNew);
     var headEl = el.reportMount.querySelector('.rep-head');
     if (headEl) headEl.appendChild(el.ribbon);
@@ -3414,8 +3439,8 @@
     var best = [];
     if (pBest().score) best.push('스테이지(' + levelInfo().name + ') ' + pBest().score.toLocaleString() + '점' + (pBest().grade ? ' (' + pBest().grade + ')' : '') +
       (pBest().startStage > 0 && stagesOf()[pBest().startStage] ? ' · ' + stagesOf()[pBest().startStage].badge + '부터 시작' : ''));
-    if (save.timeattack.score) best.push('타임어택 ' + save.timeattack.score.toLocaleString() + '점' + (save.timeattack.grade ? ' (' + save.timeattack.grade + ')' : ''));
-    if (save.endless.score) best.push('무한 ' + save.endless.score.toLocaleString() + '점' + (save.endless.grade ? ' (' + save.endless.grade + ')' : ''));
+    if (save.timeattack.score || save.timeattack.played) best.push('타임어택 ' + (save.timeattack.score || 0).toLocaleString() + '점' + (save.timeattack.score > 0 && save.timeattack.grade ? ' (' + save.timeattack.grade + ')' : ''));
+    if (save.endless.score || save.endless.played) best.push('무한 ' + (save.endless.score || 0).toLocaleString() + '점' + (save.endless.score > 0 && save.endless.grade ? ' (' + save.endless.grade + ')' : ''));
     el.reportBest.textContent = best.length ? '이 기기 최고 기록 — ' + best.join(' · ') : '';
     el.reportStage.style.display = '';
     el.reportStage.textContent = mode === 'campaign' ? '스테이지 선택' : '모드 선택';
@@ -3464,17 +3489,20 @@
   function certHtml(mode, grade, acc, isNew) {
     var best = mode === 'timeattack' ? save.timeattack : (mode === 'endless' ? save.endless : pBest());
     var tag = mode === 'timeattack' ? '60S ATTACK' : (mode === 'endless' ? 'ENDLESS' : 'CAMPAIGN');
+    /* [R9] 0점으로 끝난 타임어택·무한에는 등급 배지 없음 — 점수 기록도 '이 모드 최고 0점'으로 */
+    var noGrade = mode !== 'campaign' && !(S.score > 0);
     return '' +
       '<div class="cert">' + (isNew ? '<span class="cert-new">NEW</span>' : '') +
       '<div class="cert-top"><span>Pickle Arcade · Unit 02</span><span>' + tag + '</span></div>' +
-      '<div class="cert-grade" data-grade="' + grade + '">' + grade + '</div>' +
+      (noGrade ? '<div class="cert-grade" aria-label="등급 없음">–</div>'
+        : '<div class="cert-grade" data-grade="' + grade + '">' + grade + '</div>') +
       '<div class="cert-score">' + S.score.toLocaleString() + '<span>점</span></div>' +
       '<div class="cert-rows">' +
       '<div><span>정답률</span><b>' + Math.round(acc * 100) + '%</b></div>' +
       '<div><span>' + (mode === 'timeattack' ? '게이트' : (mode === 'endless' ? '웨이브' : '스테이지')) + '</span><b>' + (mode === 'timeattack' ? S.stat.total : (mode === 'endless' ? (S.ri + 1) : (S.stageIdx + 1))) + '</b></div>' +
       '<div><span>최고 점수</span><b>' + (best.score || 0).toLocaleString() + '</b></div>' +
       '</div>' +
-      '<div class="cert-best">개인 최고 기록 · ' + (best.grade || '—') + '</div>' +
+      '<div class="cert-best">' + (noGrade ? '이 모드 최고 0점' : '개인 최고 기록 · ' + (best.grade || '—')) + '</div>' +
       '<div class="cert-foot">' + levelInfo().name + '(' + levelInfo().tag + ') · 정수와 유리수 · 부호 게이트 · ' + new Date().toLocaleDateString('ko-KR') + '</div>' +
       '</div>';
   }
@@ -13767,6 +13795,8 @@
     });
 
     document.addEventListener('keydown', function (e) {
+      /* [P1-7] Ctrl·Cmd·Alt 조합(새로고침·복사·탭 전환 등 브라우저 단축키)은 가로채지 않는다 */
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (wrongHold) {  /* G: 카드에서는 Enter/Space=확인, 카운트다운 중에는 전부 잠금(Esc로 건너뛰기 불가) */
         if (e.key === 'm' || e.key === 'M') { toggleSound(); return; }  /* C(심층3): 소리는 카드 중에도 */
         /* D: Tab 포커스가 카드 밖으로 새지 않게 가둔다. A(10x r2): 카드는
@@ -14359,11 +14389,12 @@
     }
     el.titleBest.innerHTML = chips.length ? chips.join('') : '아직 기록이 없어요 · 첫 판을 열어 보세요';
     /* D(심층3): 모드 카드에 종료 규칙을 함께 — 기록이 있어도 규칙이 사라지지 않게 */
-    if (el.taSub) el.taSub.textContent = save.timeattack.score > 0
-      ? '최고 ' + save.timeattack.score.toLocaleString() + '점' + (save.timeattack.grade ? ' · ' + save.timeattack.grade + '등급' : '') + ' · 시간 끝나면 지금 게이트까지 · 오답 카드 −3초'
+    /* [R9] 타임어택·무한은 0점으로 끝난 한 판도 기록(played) — '최고 0점'으로 보이고 등급은 없다 */
+    if (el.taSub) el.taSub.textContent = (save.timeattack.score > 0 || save.timeattack.played)
+      ? '최고 ' + (save.timeattack.score || 0).toLocaleString() + '점' + (save.timeattack.score > 0 && save.timeattack.grade ? ' · ' + save.timeattack.grade + '등급' : '') + ' · 시간 끝나면 지금 게이트까지 · 오답 카드 −3초'
       : '60초 · 시간 끝나면 지금 게이트까지 · 오답 카드 −3초 · 카드 중 시간 정지';
-    if (el.endSub) el.endSub.textContent = save.endless.score > 0
-      ? '최고 ' + save.endless.score.toLocaleString() + '점 · 웨이브 ' + (save.endless.waves || 0) + '까지 · 하트 3개'
+    if (el.endSub) el.endSub.textContent = (save.endless.score > 0 || save.endless.played)
+      ? '최고 ' + (save.endless.score || 0).toLocaleString() + '점 · 웨이브 ' + (save.endless.waves || 0) + '까지 · 하트 3개'
       : '하트 3개 · 오답/충돌/전멸 시 −1 · 실드는 하트도 방어';
 
     /* 버튼 위계: 진행 중이면 이어하기가 주 버튼(금색·Enter), 시작하기는 '처음부터'로 강등 */

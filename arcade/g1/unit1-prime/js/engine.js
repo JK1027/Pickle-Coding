@@ -79,8 +79,8 @@
     stage: 0,                 /* 허브 요약 — 두 단계 중 더 나아간 진행도 */
     cleared: false,           /* 허브 요약 — 둘 중 하나라도 완주하면 true */
     best: blankBest(),        /* 허브 요약 — 두 단계 중 높은 캠페인 최고 기록 */
-    timeattack: { score: 0, grade: '', accuracy: 0 },
-    endless: { score: 0, grade: '', waves: 0, accuracy: 0 },
+    timeattack: { score: 0, grade: '', accuracy: 0, played: false },   /* [R9] played — 0점으로 끝난 한 판도 기록 */
+    endless: { score: 0, grade: '', waves: 0, accuracy: 0, played: false },
     challenge: { score: 0, grade: '', rounds: 0 },
     misses: {},
     lastPrime: 2,
@@ -133,8 +133,13 @@
       var r = own(src, k) ? src[k] : null;
       if (!r || typeof r !== 'object' || Array.isArray(r)) return;
       out[k].score = Math.floor(num(own(r, 'score') ? r.score : 0, 0, SCORE_CAP));
-      if (k !== 'challenge') out[k].accuracy = num(own(r, 'accuracy') ? r.accuracy : 0, 0, 1);
-      if (own(r, 'grade') && ['S', 'A', 'B', 'C'].indexOf(r.grade) >= 0) out[k].grade = r.grade;
+      if (k !== 'challenge') {
+        out[k].accuracy = num(own(r, 'accuracy') ? r.accuracy : 0, 0, 1);
+        /* [R9] played — 0점으로 끝난 한 판도 기록이다. 점수>0인 옛 저장값은 한 판 한 것으로 본다 */
+        out[k].played = (own(r, 'played') && r.played === true) || out[k].score > 0;
+      }
+      /* [R9] 0점에는 등급 없음 — 점수 0 기록에 등급이 남아 배지로 보이지 않게 */
+      if (out[k].score > 0 && own(r, 'grade') && ['S', 'A', 'B', 'C'].indexOf(r.grade) >= 0) out[k].grade = r.grade;
     });
     var endless = (own(src, 'endless') && src.endless && typeof src.endless === 'object' && !Array.isArray(src.endless)) ? src.endless : {};
     var challenge = (own(src, 'challenge') && src.challenge && typeof src.challenge === 'object' && !Array.isArray(src.challenge)) ? src.challenge : {};
@@ -925,8 +930,8 @@
   /* [B4] 이 기기에서 아직 아무 기록도 없는 첫 플레이인가 */
   function isFirstPlay() {
     return !save.cleared && !(save.stage > 0) &&
-      !(save.best && save.best.score > 0) && !(save.timeattack && save.timeattack.score > 0) &&
-      !(save.endless && save.endless.score > 0) && !(save.challenge && save.challenge.score > 0);
+      !(save.best && save.best.score > 0) && !(save.timeattack && (save.timeattack.score > 0 || save.timeattack.played === true)) &&
+      !(save.endless && (save.endless.score > 0 || save.endless.played === true)) && !(save.challenge && save.challenge.score > 0);
   }
   /* [B4] 첫 플레이 코칭 두 줄 — 첫 베기 → 칼날 교체까지 단계별로, 그 뒤엔 사라진다.
      판정·속도는 건드리지 않는 표시 전용. 숙련자의 모드 플레이에는 띄우지 않는다. */
@@ -1019,15 +1024,18 @@
     var prev = (!fresh && S && S.mode === 'campaign' && !S.done) ? S : null;
     var idx0 = clamp(Math.floor(fin(idx, 0)), 0, D.STAGES.length - 1);
     var lk0 = lvKey();
-    var priorSec = 0;
+    var priorSec = 0, freshElapsed = false;
     if (!prev) {
       /* [R9] 이어하기 걸린 시간 누적 — ①을 깬 뒤 타이틀·새로고침을 거쳐 이어 가거나
          '이 스테이지 다시'로 다시 시작하면 이미 깬 구간들의 누적(elapsedLv)을 이어받는다.
-         ①부터 새 판·전 구간 완주 뒤 복습은 0에서 새로 센다 */
+         ①부터 새 판·전 구간 완주 뒤 복습은 0에서 새로 센다
+         [P1-1] 0 초기화는 인트로 진입이 아니라 실제 출격(startFromIntro) 때 — 인트로만 열었다
+         뒤로 나가도 쌓아 둔 누적 시간이 지워지지 않게 */
       if (idx0 > 0 && !progCleared()) priorSec = clamp(fin(save.elapsedLv[lk0], 0), 0, ELAPSED_CAP) / 1000;
-      else save.elapsedLv[lk0] = 0;
+      else freshElapsed = true;
     }
     S = newRun('campaign');
+    S.elapsedFresh = freshElapsed;   /* [P1-1] 출격 때 elapsedLv를 0으로 — 인트로 진입만으로는 바꾸지 않는다 */
     /* [R5-B] 이어서 진행(prev 이월)이면 처음 시작한 구간을 그대로 들고 간다.
        중간 구간부터 새로 시작하면 그 구간만으로 S를 받을 수 없다. */
     S.campaignStart = prev ? (prev.campaignStart || 0) : idx0;
@@ -7880,6 +7888,10 @@
       });
       ['timeattack', 'endless', 'challenge'].forEach(function (k) {
         if (ext[k].score > save[k].score) save[k] = ext[k];
+        /* [R9] 다른 탭이 0점으로 끝낸 한 판도 기록(played)은 합친다 */
+        if (k !== 'challenge' && ext[k].played && !save[k].played) save[k].played = true;
+        /* 같은 점수면 정확도가 높은 쪽을 남긴다 — 0%도 기록이다 */
+        if (k !== 'challenge' && ext[k].score === save[k].score && ext[k].played && (ext[k].accuracy || 0) > (save[k].accuracy || 0)) save[k] = ext[k];
       });
       Object.keys(ext.misses).forEach(function (k) {
         save.misses[k] = Math.max(save.misses[k] || 0, ext.misses[k]);
@@ -7962,11 +7974,22 @@
       if (isNew) { cb.score = S.score; cb.grade = grade; cb.accuracy = acc; cb.combo = S.maxCombo; cb.stage = S.stageIdx; }
       else if (!cb.grade) { cb.grade = grade; cb.accuracy = acc; }
     } else if (mode === 'timeattack') {
-      isNew = S.score > (save.timeattack.score || 0);
-      if (isNew) save.timeattack = { score: S.score, grade: grade, accuracy: acc };
+      /* [R9] 0점으로 끝난 첫 완주도 기록(played) — 종전에는 score>0일 때만 저장해
+         60초를 끝내고도 타이틀·리포트·허브가 '기록 없음'이었다. 0점에는 등급 없음 */
+      var ta0 = save.timeattack;
+      isNew = S.score > (ta0.score || 0);
+      if (isNew) save.timeattack = { score: S.score, grade: S.score > 0 ? grade : '', accuracy: acc, played: true };
+      else if (!ta0.played) save.timeattack = { score: 0, grade: '', accuracy: acc, played: true };
+      else if (S.score === (ta0.score || 0) && acc > (ta0.accuracy || 0)) ta0.accuracy = acc;   /* 0점 동점 — 0%도 보존 */
     } else if (mode === 'endless') {
-      isNew = S.score > (save.endless.score || 0);
-      if (isNew) save.endless = { score: S.score, grade: grade, waves: S.wave, accuracy: acc };
+      var en0 = save.endless;
+      isNew = S.score > (en0.score || 0);
+      if (isNew) save.endless = { score: S.score, grade: S.score > 0 ? grade : '', waves: S.wave, accuracy: acc, played: true };
+      else if (!en0.played) save.endless = { score: 0, grade: '', waves: S.wave, accuracy: acc, played: true };
+      else if (S.score === (en0.score || 0)) {
+        if (acc > (en0.accuracy || 0)) en0.accuracy = acc;
+        en0.waves = Math.max(en0.waves || 0, S.wave || 0);
+      }
     } else if (mode === 'challenge') {
       isNew = S.score > (save.challenge.score || 0);
       if (isNew) save.challenge = { score: S.score, grade: grade, rounds: S.finishedAll ? 5 : S.roundIdx };
@@ -8069,8 +8092,16 @@
     if (isNew && prev > 0) return { label: '이전 최고보다', value: '+' + comma(diff) + '점', short: '이전 최고 ' + comma(prev) + '점을 ' + comma(diff) + '점 경신했어요' };
     if (isNew) return { label: '기록', value: '첫 기록', short: '이 모드의 첫 기록이 저장됐어요' };
     /* [R3] 저장된 최고가 없는데 0점으로 끝난 첫 판(함정 1라운드에서 바로 종료 등) —
-       예전에는 '최고 기록까지 0점'·'개인 최고 0점까지 0점 남았어요'가 떴다 */
-    if (prev <= 0) return { label: '기록', value: '아직 없음', short: '아직 저장된 최고 기록이 없어요' };
+       예전에는 '최고 기록까지 0점'·'개인 최고 0점까지 0점 남았어요'가 떴다
+       [R9] 타임어택·무한은 0점으로 끝난 첫 완주도 기록(played)이다 — '이 모드 최고 0점'.
+       기록이 정말 없을 때(0점 챌린지 등)만 '아직 없음' */
+    if (prev <= 0) {
+      var recNow = bestOf(mode) || {};
+      if (recNow.played === true || (recNow.score || 0) > 0) {
+        return { label: '이 모드 최고', value: comma(recNow.score || 0) + '점', short: '이 모드 최고 ' + comma(recNow.score || 0) + '점' };
+      }
+      return { label: '기록', value: '아직 없음', short: '아직 저장된 최고 기록이 없어요' };
+    }
     if (diff === 0 && prev > 0) return { label: '최고 기록', value: '동점', short: '개인 최고 ' + comma(prev) + '점과 동점이에요' };
     return { label: '최고 기록까지', value: comma(Math.max(0, -diff)) + '점', short: '개인 최고 ' + comma(prev) + '점까지 ' + comma(Math.max(0, -diff)) + '점 남았어요' };
   }
@@ -8375,9 +8406,12 @@
     ];
     el.reportBest.innerHTML = '<span class="best-chips-label">이 기기 최고 기록</span>' + rows.map(function (r) {
       var rec = r[2] || {};
-      var cls = 'best-chip' + (r[0] === mode ? ' on' : '') + (rec.score ? '' : ' empty');
-      var body = rec.score
-        ? '<b>' + comma(rec.score) + '점</b>' + (rec.grade ? '<em>' + escHtml(rec.grade) + '</em>' : '')
+      /* [R9] 0점으로 끝난 한 판도 타임어택·무한은 기록(played) — '0점'으로 보이고 등급은 없다 */
+      var hasRec = (rec.score || 0) > 0 || rec.played === true;
+      var recGrade = (rec.score || 0) > 0 && rec.grade ? rec.grade : '';
+      var cls = 'best-chip' + (r[0] === mode ? ' on' : '') + (hasRec ? '' : ' empty');
+      var body = hasRec
+        ? '<b>' + comma(rec.score || 0) + '점</b>' + (recGrade ? '<em>' + escHtml(recGrade) + '</em>' : '')
         : '<b>아직 없음</b>';
       return '<span class="' + cls + '"><span>' + r[1] + '</span>' + body + '</span>';
     }).join('');
@@ -8388,11 +8422,20 @@
     var mount = el.reportMount;
     if (!mount) return;
     var guide = gradeGuide(mode, acc, S.score, grade);
+    /* [R9] 0점으로 끝난 타임어택·무한에는 등급 배지 없음 — 등급 칩도 켜지 않는다 */
+    var noGrade = (mode === 'timeattack' || mode === 'endless') && !(S.score > 0);
 
     var badge = mount.querySelector('.grade-badge');
     if (badge) {
-      badge.setAttribute('aria-label', '등급 ' + grade);
-      badge.setAttribute('title', guide.basis + (guide.next ? ' · ' + guide.next : ''));
+      if (noGrade) {
+        badge.style.display = 'none';
+        badge.setAttribute('aria-hidden', 'true');
+        badge.setAttribute('data-grade', '-');
+        badge.textContent = '';
+      } else {
+        badge.setAttribute('aria-label', '등급 ' + grade);
+        badge.setAttribute('title', guide.basis + (guide.next ? ' · ' + guide.next : ''));
+      }
     }
     var head = mount.querySelector('.rep-head');
     if (head && !head.querySelector('.grade-guide')) {
@@ -8405,7 +8448,7 @@
       ladder.className = 'grade-ladder';
       ladder.setAttribute('aria-label', '등급 기준');
       ladder.innerHTML = guide.ladder.map(function (st) {
-        return '<span class="gl-chip' + (st.on ? ' on' : '') + '" data-grade="' + st.g + '">' +
+        return '<span class="gl-chip' + (st.on && !noGrade ? ' on' : '') + '" data-grade="' + st.g + '">' +
           '<b>' + st.g + '</b><span>' + escHtml(st.cond) + '</span></span>';
       }).join('');
       head.appendChild(ladder);
@@ -8531,10 +8574,13 @@
     var tag = MODES[mode].tag;
     var guide = gradeGuide(mode, acc, S.score, grade);
     delta = delta || recordDelta(mode, isNew, info || {});
+    /* [R9] 0점 타임어택·무한에는 등급 배지 없음 — 인증서에도 등급 글자를 띄우지 않는다 */
+    var noGrade = (mode === 'timeattack' || mode === 'endless') && !(S.score > 0);
     return '' +
       '<div class="cert"' + (isNew ? ' data-new="1"' : '') + '>' + (isNew ? '<span class="cert-new">NEW</span>' : '') +
       '<div class="cert-top"><span>Pickle Arcade · Unit 01</span><span>' + tag + '</span></div>' +
-      '<div class="cert-grade" data-grade="' + grade + '" aria-label="등급 ' + grade + '">' + grade + '</div>' +
+      (noGrade ? '<div class="cert-grade" aria-label="등급 없음">–</div>'
+        : '<div class="cert-grade" data-grade="' + grade + '" aria-label="등급 ' + grade + '">' + grade + '</div>') +
       '<div class="cert-score">' + comma(S.score) + '<span>점</span></div>' +
       '<p class="cert-grade-note">' + escHtml(guide.basis) +
       (guide.next ? ' · ' + escHtml(guide.next) : '') + '</p>' +
@@ -8545,7 +8591,7 @@
       '<div><span>최고 점수</span><b>' + comma(best.score || 0) + '</b></div>' +
       '</div>' +
       '<div class="cert-best">' + escHtml(delta.short) +
-      (best.grade ? ' · 최고 등급 ' + escHtml(best.grade) : '') + '</div>' +
+      ((best.score || 0) > 0 && best.grade ? ' · 최고 등급 ' + escHtml(best.grade) : '') + '</div>' +
       '<div class="cert-foot">소인수분해 · 소수 칼날 슬라이스 · ' + new Date().toLocaleDateString('ko-KR') + '</div>' +
       '</div>';
   }
@@ -8691,6 +8737,8 @@
     });
 
     document.addEventListener('keydown', function (e) {
+      /* [P1-7] Ctrl·Cmd·Alt 조합(새로고침·복사·탭 전환 등 브라우저 단축키)은 가로채지 않는다 */
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.isComposing || e.keyCode === 229) return;   /* [C3] 한글 입력 조합 중 Enter는 베기가 아니다 */
       if (wrongState) {
         if (e.key === 'Tab') { trapTab(e, el.wrong); return; }
@@ -9023,6 +9071,8 @@
     /* [C4] 인트로 화면에서만 — Enter 키다운 핸들러와 포커스된 출격 버튼의
        기본 click이 겹치면 큐가 리셋돼 같은 수정이 중복 등장하던 문제 */
     if (screen !== 'intro' || !S || !S.stage) return;
+    /* [P1-1] 0에서 새로 세는 판의 elapsedLv 초기화는 실제 출격 때 — 인트로 진입·뒤로 가기만으로 지우지 않는다 */
+    if (S.mode === 'campaign' && S.elapsedFresh) { save.elapsedLv[lvKey()] = 0; S.elapsedFresh = false; }
     stroke = null;
     SFX.unlock(); SFX.play('start');
     S.queue = stageQueue(S.stage.list);
@@ -9104,8 +9154,9 @@
     var best = curBest();
     var lvName = levelInfo().name;
     if (best.score > 0) parts.push(lvName + ' 스테이지 ' + comma(best.score) + '점' + (best.grade ? ' (' + escHtml(best.grade) + ')' : ''));
-    if (save.timeattack.score > 0) parts.push('타임어택 ' + comma(save.timeattack.score) + '점' + (save.timeattack.grade ? ' (' + escHtml(save.timeattack.grade) + ')' : ''));
-    if (save.endless.score > 0) parts.push('무한 ' + comma(save.endless.score) + '점' + (save.endless.grade ? ' (' + escHtml(save.endless.grade) + ')' : ''));
+    /* [R9] 타임어택·무한은 0점으로 끝난 한 판도 기록(played) — 타이틀에 '0점'으로 보이고 등급은 없다 */
+    if (save.timeattack.score > 0 || save.timeattack.played) parts.push('타임어택 ' + comma(save.timeattack.score || 0) + '점' + (save.timeattack.score > 0 && save.timeattack.grade ? ' (' + escHtml(save.timeattack.grade) + ')' : ''));
+    if (save.endless.score > 0 || save.endless.played) parts.push('무한 ' + comma(save.endless.score || 0) + '점' + (save.endless.score > 0 && save.endless.grade ? ' (' + escHtml(save.endless.grade) + ')' : ''));
     if (save.challenge && save.challenge.score > 0) parts.push('챌린지 ' + comma(save.challenge.score) + '점' + (save.challenge.grade ? ' (' + escHtml(save.challenge.grade) + ')' : ''));
     /* [R7-E] ①~④까지만 깨고 멈춘 기기에도 진행도가 있는데 "아직 기록이 없어요"라고
        보이지 않게 — 점수 기록이 없어도 진행 중인 구간을 알려 준다 */
@@ -9158,18 +9209,20 @@
     var modeGoal = { timeattack: 'S등급 15,000점부터', endless: 'S등급 20,000점부터', challenge: '완주해야 등급이 열려요' };
     (el.modeMeta || []).forEach(function (m) {
       var rec = modeRec[m.getAttribute('data-mode-meta')];
-      m.textContent = rec && rec.score > 0
-        ? '최고 ' + comma(rec.score) + '점' + (rec.grade ? ' · ' + rec.grade + '등급' : '')
+      var has = rec && ((rec.score || 0) > 0 || rec.played === true);
+      m.textContent = has
+        ? '최고 ' + comma(rec.score || 0) + '점' + ((rec.score || 0) > 0 && rec.grade ? ' · ' + rec.grade + '등급' : '')
         : modeGoal[m.getAttribute('data-mode-meta')];
     });
     (el.modeTag || []).forEach(function (t) {
       var mode = t.getAttribute('data-mode-tag');
       var rec = modeRec[mode];
+      var has = rec && ((rec.score || 0) > 0 || rec.played === true);
       var ready = mode === 'challenge' ? pCleared : (pCleared || pStage >= 2);
-      t.textContent = rec && rec.score > 0 ? '기록 갱신'
+      t.textContent = has ? ((rec.score || 0) > 0 ? '기록 갱신' : '다시 도전')
         : ready ? (mode === 'challenge' ? '추천' : '지금 도전')
         : (mode === 'challenge' ? '완주 뒤 추천' : '①② 뒤 추천');
-      t.classList.toggle('later', !(rec && rec.score > 0) && !ready);
+      t.classList.toggle('later', !has && !ready);
     });
 
     /* [C2+R5-A] 타이틀 로드맵 — 완료/지금/잠김을 글자로도 표시(색만으로 구분하지 않음)하고,

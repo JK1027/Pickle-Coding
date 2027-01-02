@@ -1948,7 +1948,14 @@
     if (mis.kind === 'graph') return null;   /* 그래프는 제목·표식이 이미 안내한다 */
     var r = mis.m.rule;
     if (!r) return null;
-    if (r.type === 'point') return { tag: '좌표', val: ptTxt(r.p[0], r.p[1]) };
+    if (r.type === 'point') {
+      /* [R10] 목표 판은 문제가 좌표를 그대로 말해 주는 문항(①·② '좌표 (2, 3)에 착륙')에만
+         띄운다. ④·⑤의 'y = 2x에서 x = 2일 때의 점'처럼 식에서 좌표를 구해야 하는 문항은
+         판의 '(2, 4)'가 정답을 그대로 알려 주는 셈이라 판을 띄우지 않는다 */
+      var coordTxt = ptTxt(r.p[0], r.p[1]);
+      var askTxt = String((mis.m && mis.m.ask) || '').replace(/\s+/g, ' ');
+      return askTxt.indexOf(coordTxt) >= 0 ? { tag: '좌표', val: coordTxt } : null;
+    }
     if (r.type === 'reflect') {
       var ax = r.axis === 'x' ? 'x축' : (r.axis === 'y' ? 'y축' : '원점');
       return { tag: ax + ' 대칭', val: ptTxt(r.from[0], r.from[1]) };
@@ -2516,6 +2523,26 @@
     }
     /* 0점으로 끝난 타임어택·무한은 등급 배지를 달지 않는다(NEW BEST도 없음) */
     var noGrade = run.mode !== 'campaign' && score <= 0;
+    /* [R10] 공용 리포트 머리의 등급 배지도 같은 규칙으로 지운다 — 인증서에는 등급이 없는데
+       리포트만 'C'를 그려 서로 어긋났다(1·2단원 처리와 같은 모양) */
+    if (noGrade && el.report_mount) {
+      var gb0 = el.report_mount.querySelector('.grade-badge');
+      if (gb0) { gb0.style.display = 'none'; gb0.setAttribute('aria-hidden', 'true'); gb0.setAttribute('data-grade', '-'); gb0.textContent = ''; }
+    }
+    /* [R10] 한 번도 쏘지 않은 판(0점 타임어택 등)은 '0/0' 분모를 보여 주지 않는다 — '—'로 */
+    if (!run.attempts && el.report_mount) {
+      var statCards = el.report_mount.querySelectorAll('.rep-stat');
+      for (var cI = 0; cI < statCards.length; cI++) {
+        var lab = statCards[cI].querySelector('span');
+        if (lab && lab.textContent === '첫 시도 정답') {
+          var bEl = statCards[cI].querySelector('b');
+          if (bEl) bEl.textContent = '—';
+          break;
+        }
+      }
+      var barVs = el.report_mount.querySelectorAll('.rep-bar .v');
+      for (var bI = 0; bI < barVs.length; bI++) barVs[bI].textContent = '—';
+    }
     el.report_cert.innerHTML =
       '<div class="cert"' + (isNew ? ' data-new="1"' : '') + '>' +
         (isNew ? '<span class="cert-new">NEW BEST</span>' : '') +
@@ -2524,7 +2551,7 @@
         '<div class="cert-score">' + esc(score) + '<span>점</span></div>' +
         '<div class="cert-rows">' +
           '<div><span>정답률</span><b>' + Math.round(acc * 100) + '%</b></div>' +
-          '<div><span>첫 시도 정답</span><b>' + run.firstTry + '/' + run.total + '</b></div>' +
+          '<div><span>첫 시도 정답</span><b>' + (run.attempts ? run.firstTry + '/' + run.total : '—') + '</b></div>' +
           '<div><span>최고 콤보</span><b>' + runCombo + '</b></div>' +
         '</div>' +
         '<div class="cert-foot">' + new Date().toLocaleDateString('ko-KR') + ' · 이 기기에만 저장됨</div>' +
@@ -2541,10 +2568,10 @@
     el.report_best.textContent = run.mode === 'campaign'
       ? (midCampaign
         ? ('진행 ' + progStage() + '/' + stageList().length + ' · ' + levelInfo().name + '(' + levelInfo().tag + ')'
-          + (mb.score > 0 ? ' · 최고 기록 ' + mb.score + '점 · ' + (mb.grade || '-') + '등급' : ' · 5스테이지를 모두 마치면 최고 기록으로 저장돼요'))
-        : (levelInfo().name + ' 최고 기록 ' + (mb.score || 0) + '점 · ' + (mb.grade || '-') + '등급 · 진행 ' + progStage() + '/' + stageList().length))
+          + (mb.score > 0 ? ' · 최고 기록 ' + mb.score + '점' + (mb.grade ? ' · ' + mb.grade + '등급' : '') : ' · 5스테이지를 모두 마치면 최고 기록으로 저장돼요'))
+        : (levelInfo().name + ' 최고 기록 ' + (mb.score || 0) + '점' + (mb.grade ? ' · ' + mb.grade + '등급' : '') + ' · 진행 ' + progStage() + '/' + stageList().length))
       : ((run.mode === 'timeattack' ? '타임어택' : '무한 관제') + (noRec ? ' 아직 기록이 없어요'
-        : ' 최고 기록 ' + mb.score + '점' + (mb.score > 0 ? ' · ' + (mb.grade || '-') + '등급' : '')));
+        : ' 최고 기록 ' + mb.score + '점' + (mb.score > 0 && mb.grade ? ' · ' + mb.grade + '등급' : '')));
   }
 
   /* ---------------------------------------------------------------- 타이틀 */
@@ -2590,7 +2617,8 @@
     var ta = save.timeattack && (save.timeattack.played || save.timeattack.score > 0) ? save.timeattack : null;
     var en = save.endless && (save.endless.played || save.endless.score > 0) ? save.endless : null;
     var parts = [];
-    if (best) parts.push(levelInfo().name + ' 최고 <b>' + esc(best.score) + '점</b> · ' + esc(best.grade || '-') + '등급');
+    /* [R10] 등급이 비어 있으면(손상 저장값 정제 등) '-등급'을 찍지 않고 점수만 보여 준다 */
+    if (best) parts.push(levelInfo().name + ' 최고 <b>' + esc(best.score) + '점</b>' + (best.grade ? ' · ' + esc(best.grade) + '등급' : ''));
     if (progStage() > 0) parts.push('진행 <b>' + progStage() + '/' + stageList().length + '</b>' + (progCleared() ? ' (완주)' : ''));
     if (ta) parts.push('타임어택 <b>' + esc(ta.score) + '점</b>');
     if (en) parts.push('무한 <b>' + esc(en.score) + '점</b>');

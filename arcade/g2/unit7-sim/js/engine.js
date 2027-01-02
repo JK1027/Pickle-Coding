@@ -185,8 +185,10 @@
       save.challenge = cleanMode(own(raw, 'challenge') ? raw.challenge : null, ['score', 'solved']);
       save.misses = cleanMisses(own(raw, 'misses') ? raw.misses : null);
       save.elapsedLv = cleanElapsed(own(raw, 'elapsedLv') ? raw.elapsedLv : null);
-      /* 기록실이 slice(5,16)로 '월-일 시:분'을 보여 준다 — ISO 날짜 모양이 아니면 버린다 */
-      save.updatedAt = (typeof raw.updatedAt === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(raw.updatedAt)) ? raw.updatedAt : '';
+      /* 기록실이 slice(5,16)로 '월-일 시:분'을 보여 준다 — nowIso()와 같은 전체 ISO 형식만 남긴다.
+         '2026-12-27<script>…'처럼 날짜 뒤에 다른 글자가 붙은 값은 버린다 */
+      save.updatedAt = (typeof raw.updatedAt === 'string' && raw.updatedAt.length <= 40 &&
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:?\d{2})$/.test(raw.updatedAt)) ? raw.updatedAt : '';
       if (isPlain(raw.stageLv)) {
         ['1', '2'].forEach(function (k) {
           save.stageLv[k] = own(raw.stageLv, k) ? stageCap(raw.stageLv[k]) : 0;
@@ -215,9 +217,10 @@
     /* R8: 정제한 결과가 저장된 원본과 다르면(범위 밖 진행도·상한 넘은 점수·프로토타입 열쇠·
        배열/문자열 같은 깨진 저장) 바로 다시 써 둔다 — 화면만 정리되고 저장·허브 요약에는
        손상값이 남던 것. 정상 저장은 내용이 같아 재기록하지 않는다(updatedAt 유지). */
-    var rawStr = '';
-    try { rawStr = window.localStorage.getItem(KEY) || ''; } catch (e0) { rawStr = ''; }
-    if (rawStr && (!isPlain(raw) || canon(save) !== canon(raw))) writeSave();
+    /* R9: 빈 문자열("") 저장값도 손상이다 — getItem 결과가 null(첫 방문)일 때만 건너뛴다 */
+    var rawStr = null;
+    try { rawStr = window.localStorage.getItem(KEY); } catch (e0) { rawStr = null; }
+    if (rawStr !== null && (!isPlain(raw) || canon(save) !== canon(raw))) writeSave();
   }
   /* 하위 호환 요약값 — 중2 허브(hub.js)와 옛 기록이 읽는 최상위 stage·cleared·best를
      난이도별 값(stageLv·clearedLv·bestLv)에서 항상 다시 계산해 채운다.
@@ -295,7 +298,12 @@
     }
     document.body.classList.toggle('playing', name === 'play');
     if (name === 'play') layout();
-    else document.body.classList.remove('fever');
+    else {
+      document.body.classList.remove('fever');
+      /* R9: 타이틀 미리보기 캔버스는 화면이 보일 때만 실제 상자를 잴 수 있다 — 플레이·기록실·리포트에서
+         창을 회전·확대한 뒤 타이틀로 돌아오면 숨은 상태에서 잡힌 옛 크기로 그려져 그림이 찌그러졌다 */
+      if (name === 'title') sizeTitle();
+    }
     window.scrollTo(0, 0);
   }
   function toast(msg) {
@@ -737,7 +745,7 @@
     var f = el.feed;
     if (!f) return;
     f.className = 'feed on' + (kind === 'good' ? ' good' : '');
-    f.innerHTML = '<span class="ft">' + title + (code ? ' · ' + code : '') + '</span><span class="fb">' + note + '</span>';
+    f.innerHTML = '<span class="ft">' + esc(title) + (code ? ' · ' + esc(code) : '') + '</span><span class="fb">' + esc(note) + '</span>';
     clearTimeout(renderFeed._t);
     renderFeed._t = setTimeout(function () { f.className = 'feed'; }, 3600);
   }
@@ -783,7 +791,7 @@
       S.sel.anim = 0;
       if (st.type === 'bridge') {
         SFX.play('clack');
-        setTimeout(function () { if (S && S.sub.phase === 'run') SFX.play('brace'); }, 260);
+        setTimeout(function () { if (S && S.phase === 'run' && S.sub.phase === 'run' && !S.paused) SFX.play('brace'); }, 260);
       } else if (st.type === 'gauge') {
         SFX.play('gauge');
       } else if (st.type === 'judge') {
@@ -823,7 +831,7 @@
       S.sel.phase = 'ok';
       S.sel.anim = 0;
       SFX.play('stretch');
-      setTimeout(function () { if (S && S.sub.phase === 'run') SFX.play('gauge'); }, 320);
+      setTimeout(function () { if (S && S.phase === 'run' && S.sub.phase === 'run' && !S.paused) SFX.play('gauge'); }, 320);
       goodScore(120, 9);
       nailIt();
       if (!S.sub.counted) { S.sub.counted = true; countSolve(); }

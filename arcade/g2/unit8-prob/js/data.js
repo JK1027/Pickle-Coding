@@ -829,6 +829,8 @@
     }
     return a;
   }
+  /* R9: 확률의 답은 기약분수로 통일한다 — 2/4·4/6·4/10을 그대로 두지 않고 gcd로 약분 */
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = b; b = a % b; a = t; } return a || 1; }
 
   /* grid — 빠짐없이 세기 (easy=true 이면 1단계용: 주사위 한 개·동전 한 개·1~6 짝수/3의 배수) */
   function genGrid(level, easy) {
@@ -1025,30 +1027,34 @@
       var eN = pick([4, 5]);
       var eOk = [];
       for (var ei = 2; ei <= eN; ei += 2) eOk.push(ei);
+      /* R9: 2/4를 그대로 두지 않고 기약분수(1/2)로 — 패드에도 약분 전·후 숫자를 모두 둔다 */
+      var eG = gcd(eOk.length, eN), eRn = eOk.length / eG, eRd = eN / eG;
       return {
         q: '1~' + eN + ' 카드 중 짝수가 나올 확률',
         steps: [{
           type: 'ratio', ask: '1~' + eN + ' 카드 중 짝수가 나올 확률 — 짝수 칸 ' + eOk.length + '개를 전체 ' + eN + '칸 위에 올리세요',
           total: eN, hit: eOk.length, cols: eN, lanes: lanesOf(eN, eOk),
-          answer: [eOk.length, eN], pad: eN === 4 ? [1, 2, 3, 4] : [1, 2, 3, 5],
+          answer: [eRn, eRd], pad: pad4([eRn, eRd], [eOk.length, eN, 3]),
           code: 'prob-num-denom',
-          note: '짝수는 ' + eOk.join('·') + ' ' + eOk.length + '가지, 전체는 ' + eN + '가지예요.',
-          steps: eOk.length + ' ÷ ' + eN
+          note: '짝수는 ' + eOk.join('·') + ' ' + eOk.length + '가지, 전체는 ' + eN + '가지예요.' + (eG > 1 ? ' ' + eOk.length + '/' + eN + ' = ' + eRn + '/' + eRd + '.' : ''),
+          steps: eOk.length + ' ÷ ' + eN + ' = ' + eRn + '/' + eRd
         }]
       };
     }
     if (t === 0) {
       var k = pick([3, 4, 5]), ok = [], i;
       for (i = k; i <= 6; i++) ok.push(i);
+      /* R9: 4/6·3/6·2/6을 기약분수(2/3·1/2·1/3)로 통일하고, 패드에는 약분 전 숫자도 남긴다 */
+      var g0 = gcd(ok.length, 6), r0n = ok.length / g0, r0d = 6 / g0;
       return {
         q: '주사위에서 ' + k + ' 이상이 나올 확률',
         steps: [{
           type: 'ratio', ask: '주사위에서 ' + k + ' 이상이 나올 확률 — 사건 칸을 분자에 올리세요',
           total: 6, hit: ok.length, cols: 6, lanes: lanesOf(6, ok),
-          answer: [ok.length, 6], pad: pad4([ok.length, 6], [ok.length - 1, 12, ok.length + 1, 18]),
+          answer: [r0n, r0d], pad: pad4([r0n, r0d], [ok.length, 6, r0d + 1, 12]),
           code: 'prob-num-denom',
-          note: k + ' 이상은 ' + ok.join('·') + euroP(ok[ok.length - 1]) + ' ' + ok.length + '가지, 전체 6가지예요.',
-          steps: ok.length + ' ÷ 6'
+          note: k + ' 이상은 ' + ok.join('·') + euroP(ok[ok.length - 1]) + ' ' + ok.length + '가지, 전체 6가지예요. ' + ok.length + '/6 = ' + r0n + '/' + r0d + '.',
+          steps: ok.length + ' ÷ 6 = ' + r0n + '/' + r0d
         }]
       };
     }
@@ -1069,16 +1075,19 @@
     }
     var N = pick([5, 8, 10]);
     var hit = ri(1, N - 1);
+    /* R9: 2/8·4/10 같은 미약분 분수를 기약분수(1/4·2/5)로 통일 — 패드에 약분 전 숫자도 남긴다 */
+    var nG = gcd(hit, N), nR = hit / nG, nD = N / nG;
+    var cardFrac = nR + '/' + nD;
     return {
       q: '카드 ' + N + '장 중 ' + hit + '장이 당첨',
       steps: [{
         type: 'ratio', ask: '카드 ' + N + '장 중 ' + hit + '장이 당첨 — 당첨될 확률을 카드로 만드세요',
         total: N, hit: hit, cols: N > 6 ? 5 : N,
         lanes: lanesOf(N, (function () { var o = []; for (var j = 1; j <= hit; j++) o.push(j); return o; })()),
-        answer: [hit, N], pad: pad4([hit, N], [N - hit, N + hit, hit + 1, N - 1, hit * 2, N + 2]),
+        answer: [nR, nD], pad: pad4([nR, nD], [hit, N, N - hit, hit + 1, N - 1, hit * 2, N + 2]),
         code: 'count-vs-rate',
-        note: '전체 ' + N + '장 중 ' + hit + '장이에요. ' + hit + '/' + N + '.',
-        steps: hit + ' ÷ ' + N + ' = ' + hit + '/' + N
+        note: '전체 ' + N + '장 중 ' + hit + '장이에요. ' + hit + '/' + N + (nG > 1 ? ' = ' + cardFrac : '') + '.',
+        steps: hit + ' ÷ ' + N + ' = ' + cardFrac
       }]
     };
   }
@@ -1115,22 +1124,10 @@
     return genGauge(level);
   }
 
-  /* 타임어택 — 캠페인 ①~④에서 함정 문제를 뺀 문항을 무작위로
-     easy=true 이면 1단계(쉬움) 캠페인 풀에서 고른다 */
-  function taPool(easy) {
-    var out = [];
-    stagesFor(easy ? 1 : 2).slice(0, 4).forEach(function (st) {
-      st.rounds.forEach(function (r) {
-        if (r.steps.length === 1 && r.steps[0].type !== 'stamp') out.push(r);
-      });
-    });
-    return shuffle(out);
-  }
-
   global.PROB = {
     GAME: GAME, CODES: CODES, STAGES: STAGES, STAGES_EASY: STAGES_EASY, TOTAL: TOTAL,
     stagesFor: stagesFor, levelInfo: levelInfo, levels: LEVELS,
     lanesOf: lanesOf, diceCells: diceCells, diceLanes: diceLanes,
-    genRound: genRound, taPool: taPool, shuffle: shuffle
+    genRound: genRound, shuffle: shuffle
   };
 })(window);

@@ -160,8 +160,8 @@
   function loadSave() {
     /* R9: 저장된 원문을 그대로 읽어 파싱한다 — 깨진 JSON·'null'도 '손상'으로 알아채 즉시 다시 쓴다.
        위험한 열쇠(__proto__·constructor·prototype)는 아래에서 자기 키(own)만 읽어 걸러 낸다. */
-    var rawStr = '';
-    try { rawStr = window.localStorage.getItem(KEY) || ''; } catch (e0) { rawStr = ''; }
+    var rawStr = null;
+    try { rawStr = window.localStorage.getItem(KEY); } catch (e0) { rawStr = null; }
     var raw = null;
     if (rawStr) { try { raw = JSON.parse(rawStr); } catch (e1) { raw = null; } }
     save = defaultSave();
@@ -211,8 +211,9 @@
     syncSummary();
     /* R8/R9: 정제한 결과가 저장된 원본과 다르면(범위 밖 진행도·상한 넘은 점수·프로토타입 열쇠·낡은 형식·
        깨진 JSON·null·배열·문자열) 바로 다시 써 둔다 — 화면만 정리되고 저장·허브 요약에는 손상값이 남던 것.
-       정상 저장은 키 순서와 무관하게 같으므로 다시 쓰지 않는다(updatedAt 유지) */
-    if (rawStr && (raw === null || typeof raw !== 'object' || Array.isArray(raw) || stableStr(raw) !== stableStr(save))) writeSave();
+       정상 저장은 키 순서와 무관하게 같으므로 다시 쓰지 않는다(updatedAt 유지).
+       빈 문자열("") 저장값도 손상이다 — getItem 결과가 null(첫 방문)일 때만 건너뛴다 */
+    if (rawStr !== null && (raw === null || typeof raw !== 'object' || Array.isArray(raw) || stableStr(raw) !== stableStr(save))) writeSave();
   }
   /* 하위 호환 요약값 — 최상위 stage·cleared·best만 읽는 예전 허브·버전을 위해
      난이도별 저장(stageLv·clearedLv·bestLv)에서 항상 다시 합쳐 쓴다:
@@ -1849,7 +1850,7 @@
         if (focusedControl(document.querySelector('.screen.on'))) return;
         e.preventDefault();
         SFX.unlock();
-        openIntro(startIdx());
+        openIntro(0);   /* 출발 = 첫 스테이지부터 (이어하기는 startIdx) */
         return;
       }
       if (screen === 'intro' && k === 'Enter') {
@@ -1951,18 +1952,18 @@
 
     el.btn_start.addEventListener('click', function () {
       SFX.unlock();
-      openIntro(startIdx());
+      openIntro(0);   /* 출발 — 언제나 첫 스테이지부터 */
     });
     el.btn_continue.addEventListener('click', function () {
       SFX.unlock();
-      openIntro(startIdx());
+      openIntro(startIdx());   /* 이어하기 — 진행 중인 다음 스테이지부터 */
     });
     el.btn_timeattack.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
     el.btn_endless.addEventListener('click', function () { SFX.unlock(); newRun('endless', 0); });
     el.btn_challenge.addEventListener('click', function () { SFX.unlock(); newRun('challenge', 0); });
     el.btn_records.addEventListener('click', function () { SFX.unlock(); openRecords(); });
     el.btn_records_back.addEventListener('click', function () { show('title'); });
-    el.btn_records_campaign.addEventListener('click', function () { SFX.unlock(); openIntro(startIdx()); });
+    el.btn_records_campaign.addEventListener('click', function () { SFX.unlock(); openIntro(0); });
     el.btn_records_ta.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
     el.btn_records_clear.addEventListener('click', function () {
       if (!window.confirm('이 기기의 기록(최고 점수·오개념)을 지울까요?')) return;

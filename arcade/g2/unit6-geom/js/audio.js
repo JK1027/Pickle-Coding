@@ -225,7 +225,7 @@
       } else {
         hidden = false;
         if (enabled) masterGainTo(MASTER_V, 0.08);
-        if (ac && ac.state === 'suspended') { try { var rp = ac.resume(); if (rp && rp.catch) rp.catch(function () {}); } catch (e) {} }
+        if (ac && (ac.state === 'suspended' || ac.state === 'interrupted')) { try { var rp = ac.resume(); if (rp && rp.catch) rp.catch(function () {}); } catch (e) {} }
       }
     });
   } catch (e) {}

@@ -239,12 +239,6 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 .feed b{color:#8a2b40}
 .feed.good b{color:#1f7a3d}
 
-.boss-tag{position:absolute;left:10px;top:8px;z-index:4;display:none;align-items:center;gap:6px;font-size:10.5px;font-weight:800;
-  color:#a3344a;background:rgba(255,255,255,.94);border:1.5px solid #ffd0d9;border-radius:999px;padding:4px 11px;
-  box-shadow:0 4px 12px rgba(226,87,111,.18)}
-.boss-tag.on{display:inline-flex}
-.boss-tag i{font-style:normal;color:#e2576f;font-family:var(--mono);letter-spacing:-1px}
-
 /* ------------------------------------------------------------- 조작 안내 */
 .controls{flex:0 0 auto;display:flex;flex-direction:column;gap:2px;padding-top:1px;margin:0 auto;width:100%}
 .pad-hint{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;font-size:10px;color:var(--pk-dim);height:16px}
@@ -641,8 +635,6 @@ body.fever .timerbar i{background:linear-gradient(90deg,#ffd76a,#ffb302)}
 .t-copy h1 .sub{background-image:linear-gradient(100deg,#7a5cf0,#2f9fe0 52%,#2fbfa0)}
 .prompt b{color:#1c63b8}
 .timerbar i{background:linear-gradient(90deg,#8fe0ff,#2f9fe0)}
-.boss-tag{border-color:#d8cfff;color:#5b4bc4;background:rgba(255,255,255,.95)}
-.boss-tag i{color:#7a5cf0}
 body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px rgba(255,197,61,.38),0 20px 40px rgba(224,163,0,.22)}
 .clear-gems img{height:auto}
 @media (max-width:560px){
@@ -737,8 +729,6 @@ body.fever .canvas-wrap{box-shadow:0 0 0 8px #fff,0 0 0 9px #ffe6a8,0 0 0 13px r
 .t-copy .kicker{color:#0f8f6b}
 .t-copy .facts span{border-color:#d8efe6}
 .prompt b{color:#0f7f66}
-.boss-tag{border-color:#ffd98a;color:#8a6100;background:rgba(255,255,255,.95)}
-.boss-tag i{color:#c48d00}
 .timerbar i{background:linear-gradient(90deg,#93f0d3,#25b591)}
 .mode-card:nth-child(4){background:linear-gradient(180deg,#f4fffb,#eafaf4);border-color:#c9eddf;box-shadow:0 4px 0 #c9eddf}
 .mode-card:nth-child(4):hover{border-color:var(--pk-gold);box-shadow:0 5px 0 #ffd166}

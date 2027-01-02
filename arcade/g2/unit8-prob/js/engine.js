@@ -23,7 +23,7 @@
     'title-best', 'btn-reset', 'btn-sound', 'btn-how', 'btn-intro-back', 'intro-step', 'intro-dots',
     'intro-badge', 'intro-name', 'intro-concept', 'intro-text', 'intro-tip', 'intro-rounds', 'btn-intro-go',
     'cv', 'wrap', 'cabinet', 'prompt', 'timerbar', 'timerfill', 'hud-badge', 'hud-name', 'hud-dots', 'hud-time',
-    'res-kills', 'res-combo', 'pill-combo', 'hud-energy', 'hud-score', 'feed', 'boss-tag', 'boss-hp',
+    'res-kills', 'res-combo', 'pill-combo', 'hud-energy', 'hud-score', 'feed',
     'side-guide-stage', 'side-guide', 'side-progress', 'side-run', 'side-concept', 'side-codes',
     'clear-badge', 'clear-title', 'clear-conc', 'clear-rows', 'btn-clear-next', 'btn-clear-report',
     'btn-clear-home', 'combo-pop', 'toast', 'help', 'btn-help-close', 'btn-home', 'btn-pause',
@@ -104,18 +104,32 @@
   }
   /* 등급은 실제로 나오는 네 글자만 — 손상 저장값의 긴 HTML·문자가 '등급' 자리에 그대로 찍히는 것 방지 */
   function cleanGrade(g) { return (g === 'S' || g === 'A' || g === 'B' || g === 'C') ? g : ''; }
+  /* R9: 숫자로 읽히는 값(유한한 숫자·숫자 문자열)만 수로 본다 — true/배열/객체/'12abc' 같은
+     오독을 막고, 음수·문자 점수가 0점으로 깎여 '0점 기록'으로 둔갑하지 않게 한다 */
+  function numOnly(v) {
+    if (typeof v === 'number') return isFinite(v) ? v : NaN;
+    if (typeof v === 'string' && v.replace(/\s+/g, '') !== '') { var n = Number(v); return isFinite(n) ? n : NaN; }
+    return NaN;
+  }
   function cleanStat(v, nums) {
     if (!isPlain(v)) return {};
     var o = {};
     /* R8: 아는 수치 열쇠만 — 모르는 열쇠·hasOwnProperty·HTML 문자열이 기록 객체에 남지 않게 */
     (nums || []).forEach(function (k) {
       if (!own(v, k) || v[k] === undefined) return;
-      o[k] = clampInt(v[k], k === 'score' ? SCORE_CAP : SOLVED_CAP);
+      /* R9: 0 이상의 유한한 수만 남긴다 — 음수·문자 점수는 그 칸을 버린다(0점 완주 기록은 살림) */
+      var n = numOnly(v[k]);
+      if (n !== n || n < 0) return;
+      o[k] = Math.min(k === 'score' ? SCORE_CAP : SOLVED_CAP, Math.round(n));
     });
-    if (own(v, 'accuracy') && v.accuracy !== undefined) o.accuracy = Math.min(1, numOr0(v.accuracy));
+    if (own(v, 'accuracy') && v.accuracy !== undefined) {
+      var av = numOnly(v.accuracy);
+      if (av === av) o.accuracy = Math.min(1, Math.max(0, av));
+    }
     if (own(v, 'grade') && v.grade !== undefined) {
       var g0 = cleanGrade(v.grade);
-      if (g0 && (o.score === undefined || o.score > 0)) o.grade = g0;   /* 점수 없는 등급은 버린다 */
+      /* R9: 점수가 양수인 기록에만 등급을 붙인다 — 점수 없는 등급('{grade:"S"}')은 버린다 */
+      if (g0 && o.score !== undefined && o.score > 0) o.grade = g0;
     }
     return o;
   }
@@ -215,11 +229,12 @@
         save.bestLv[k0] = cleanBest(own(raw, 'best') ? raw.best : null);
         save.stageBestLv[k0] = cleanStageBest(own(raw, 'stageBest') ? raw.stageBest : null, sLen0);
       }
+      /* R9: 완주 표시와 진행도를 양방향으로 맞춘다 — 클리어인데 진행이 덜 찼으면 끝까지 채우고,
+         진행도가 단계 수만큼 찼는데(>= lenC) 완주가 아니면 완주로 — '5/5'인데 '이어하기'가 남는 어긋남 방지 */
       ['1', '2'].forEach(function (k) {
-        if (save.clearedLv[k]) {
-          var lenC = D.stagesFor(k === '1' ? 1 : 2).length;
-          if (save.stageLv[k] < lenC) save.stageLv[k] = lenC;
-        }
+        var lenC = D.stagesFor(k === '1' ? 1 : 2).length;
+        if (save.clearedLv[k] && save.stageLv[k] < lenC) save.stageLv[k] = lenC;
+        if (save.stageLv[k] >= lenC) save.clearedLv[k] = true;
       });
     }
     syncSummary();
@@ -310,6 +325,7 @@
          정답 직후 Esc→나가기 또는 터널 소진 뒤 700ms 안에 새 판을 시작하면 새 S도 seq가 1부터
          시작해 옛 예약(다음 스텝·판 종료)이 새 판의 첫 문항을 건너뛰거나 새 판을 바로 끝냈다. */
       if (!S || S !== owner || S.seq !== seq) return;
+      if (S.phase !== 'run' || screen !== 'play') return;   /* R9: 판이 끝났거나(타임어택 종료·챌린지 실패) 플레이 화면을 벗어난 뒤의 지연 콜백 차단 */
       if (S.sub && S.sub.phase !== 'run') return;
       if (S.paused) { setTimeout(fire, 140); return; }
       fn();
@@ -447,8 +463,8 @@
     var rounds = [];
     if (mode === 'campaign') rounds = st.rounds.slice();
     /* 타임어택·챌린지 문항은 nextGenerated()가 그때그때 만들어 S.rounds에 쌓는다 —
-       종전처럼 D.taPool()을 미리 채워 두어도 시작(nextGenerated)이 새 문항을 뒤에 붙이고
-       그 문항부터 소비해 미리 채운 배열은 한 번도 쓰이지 않았다 */
+       종전처럼 문항 풀을 미리 채워 두어도 시작(nextGenerated)이 새 문항을 뒤에 붙이고
+       그 문항부터 소비해 미리 채운 배열은 한 번도 쓰이지 않았다(미사용 taPool 제거) */
 
     S = {
       mode: mode,
@@ -596,6 +612,7 @@
       inState.pick = { num: '', den: '' };
       inState.slot = 'num';
       inState.keyBuf = '';
+      inState.keySlot = '';
     } else if (st.type === 'gauge') {
       inState.val = 0;
     } else if (st.type === 'stamp') {
@@ -844,13 +861,13 @@
     if (!S || !S.step || S.step.type !== 'ratio' || S.sub.phase !== 'run') return;
     if (S.in.state !== 'idle') return;
     S.in.slot = v;
-    S.in.keyBuf = '';
+    S.in.keyBuf = ''; S.in.keySlot = '';
     SFX.play('tick');
   }
   function tapNum(v) {
     if (!S || !S.step || S.step.type !== 'ratio' || S.sub.phase !== 'run') return;
     if (S.in.state !== 'idle') return;
-    S.in.keyBuf = '';
+    S.in.keyBuf = ''; S.in.keySlot = '';
     if (S.in.slot === 'num') {
       S.in.pick.num = String(v);
       S.in.slot = S.in.pick.den === '' ? 'den' : 'num';
@@ -1183,7 +1200,6 @@
     el.hud_badge.textContent = stageBadge();
     el.hud_name.textContent = stageName();
     if (el.hud_time) el.hud_time.classList.add('on');
-    if (el.boss_tag) el.boss_tag.classList.remove('on');
     var dots = stageList().map(function (s, i) {
       var on = mode === 'campaign' && i <= S.stageIdx;
       return '<i class="' + (on ? 'on' : '') + '"></i>';
@@ -1422,6 +1438,15 @@
       if (run) { run.total++; run.correct++; run.attempts += 1; if (S.sub.wrongs === 0) run.firstTry++; }
       S.sub.phase = 'done';
     }
+    /* R9: 오답으로 시도(attempts·오개념)는 셌는데 아직 정답 확인 전인 라운드가 60초와 함께 끝나면
+       total에서 빠졌다 — 「정답률 33%」인데 「첫 시도 정답 2/4」로 분모가 어긋나지 않게 한 번 포함한다
+       (시도 수는 addMiss가 이미 셌다) */
+    if (reason === 'time' && S.sub && S.sub.phase === 'run' && S.round && !S.roundRevealed && S.sub.wrongs > 0) {
+      S.roundRevealed = true;
+      S.sub.phase = 'done';
+      S.stageStats.total++;
+      if (run) run.total++;
+    }
     S.phase = 'clear';
     SFX.play(reason === 'line' ? 'hurt' : 'clear');
     /* 무한·챌린지에서 남은 터널이 다해 끝난 판은, 판을 멈춘 마지막 오답이 아직 total에 들어가지 않았다 —
@@ -1567,7 +1592,7 @@
       teacherLine: teacher,
       extra: [
         { label: '난이도', value: levelInfo().name + ' ' + levelInfo().tag },
-        { label: '지난 갈림길', value: run.total + '개' },
+        { label: '지난 갈림길', value: run.correct + '개' },
         { label: '최고 콤보', value: comboBest() + '연속' },
         { label: '남은 터널', value: (S && mode !== 'timeattack' ? S.energy + '/' + S.maxEnergy : '—') }
       ]
@@ -1913,7 +1938,6 @@
     el.feed.className = 'feed';
     el.chips.innerHTML = '';
     document.body.classList.remove('fever');
-    if (el.boss_tag) el.boss_tag.classList.remove('on');
     paintTitle();
     show('title');
   }
@@ -2108,36 +2132,53 @@
         return;
       }
       if (st.type === 'ratio') {
-        if (k === 'Tab') { e.preventDefault(); S.in.slot = S.in.slot === 'num' ? 'den' : 'num'; return; }
-        if (k === 'Backspace') { e.preventDefault(); S.in.pick[S.in.slot] = ''; S.in.keyBuf = ''; return; }
+        if (k === 'Tab') { e.preventDefault(); S.in.keyBuf = ''; S.in.keySlot = ''; S.in.slot = S.in.slot === 'num' ? 'den' : 'num'; return; }
+        if (k === 'Backspace') { e.preventDefault(); S.in.pick[S.in.slot] = ''; S.in.keyBuf = ''; S.in.keySlot = ''; return; }
         if (k === 'Enter') {
           e.preventDefault();
-          /* 두 자리 카드와 앞자리가 겹치는 한 자리 카드(예: 1과 10·11, 3과 36)를 기다리던 중 Enter를 누르면
-             그 한 자리 카드로 확정한다 — 한 자리 카드만으로도 답을 만들 수 있게 */
-          if (S.in.keyBuf && st.pad.map(function (v) { return String(v); }).indexOf(S.in.keyBuf) >= 0) {
-            var kb0 = S.in.keyBuf; S.in.keyBuf = ''; tapNum(kb0);
-          }
+          /* R9: 숫자 카드는 친 즉시 슬롯에 올라가고 keyBuf는 두 자리 카드 교체용 기억일 뿐이다 —
+             여기서 다시 tapNum하면 같은 값이 반대쪽 슬롯에 또 들어가 1/1처럼 둔갑한다. 기억만 지우고 확인 */
+          S.in.keyBuf = ''; S.in.keySlot = '';
           confirmRatio(); return;
         }
         if (/^[0-9]$/.test(k)) {
           e.preventDefault();
           /* 두 자리 숫자 카드(12·36 등)도 키보드로 고를 수 있게 숫자를 이어 받는다.
-             한 자리만으로 카드가 정해지면 바로 올리고, 더 긴 카드의 앞자리이면 잠시 기다린다. */
+             R9: 한 자리 카드와 두 자리 카드가 함께 있을 때(1·12) 1을 보류만 두면 다음 6에서 1이
+             증발했다 — 1은 즉시 현재 슬롯에 올리고(keySlot에 기억), 1.2초 안에 이어 친 숫자가
+             두 자리 카드와 맞으면 직전 슬롯을 그 두 자리 값으로 바꾼다. */
           var tnow = now();
-          var prevBuf = (S.in.keyBuf && (tnow - (S.in.keyAt || 0) < 1200)) ? S.in.keyBuf : '';
+          var fresh = !!S.in.keyBuf && (tnow - (S.in.keyAt || 0) < 1200);
+          var prevBuf = fresh ? S.in.keyBuf : '';
           var buf = prevBuf + k;
           var padStrs = st.pad.map(function (v) { return String(v); });
           var exact = padStrs.indexOf(buf) >= 0, more = false, pi;
           for (pi = 0; pi < padStrs.length; pi++) {
             if (padStrs[pi].length > buf.length && padStrs[pi].indexOf(buf) === 0) more = true;
           }
+          /* 직전에 올린 한 자리 값을 두 자리 카드로 교체 */
+          if (fresh && S.in.keySlot && exact) {
+            S.in.pick[S.in.keySlot] = buf;
+            var replMore = more, replSlot = S.in.keySlot;
+            S.in.keyBuf = ''; S.in.keySlot = '';
+            if (replMore) { S.in.keyBuf = buf; S.in.keyAt = tnow; S.in.keySlot = replSlot; }
+            SFX.play('slide');
+            return;
+          }
           S.in.keyAt = tnow;
-          if (exact && !more) { S.in.keyBuf = ''; tapNum(buf); return; }
-          if (more) { S.in.keyBuf = buf; return; }
-          S.in.keyBuf = '';
+          S.in.keyBuf = ''; S.in.keySlot = '';
+          if (exact) {
+            /* 한 자리만으로 카드가 정해지거나(exact && !more) 더 긴 카드의 앞자리이기도 하면(exact && more)
+               지금 슬롯에 올린다 — 겹칠 때는 keySlot에 기억해 두고 다음 숫자를 기다린다 */
+            var slotNow = S.in.slot;
+            tapNum(buf);
+            if (more) { S.in.keyBuf = buf; S.in.keyAt = tnow; S.in.keySlot = slotNow; }
+            return;
+          }
+          if (more) { S.in.keyBuf = buf; S.in.keyAt = tnow; return; }   /* 아직 카드가 아님 — 기억만 */
           if (padStrs.indexOf(k) >= 0) { tapNum(k); return; }
           for (pi = 0; pi < padStrs.length; pi++) {
-            if (padStrs[pi].length > 1 && padStrs[pi].indexOf(k) === 0) { S.in.keyBuf = k; break; }
+            if (padStrs[pi].length > 1 && padStrs[pi].indexOf(k) === 0) { S.in.keyBuf = k; S.in.keyAt = tnow; break; }
           }
           return;
         }

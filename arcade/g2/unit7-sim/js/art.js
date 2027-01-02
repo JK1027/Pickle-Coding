@@ -899,11 +899,14 @@
 
     for (var k = 0; k < 2; k++) {
       var bx = pad.x + k * (gw + gap);
-      var cx = bx + gw / 2, baseY = pad.y + pad.h * 0.90, topY = pad.y + pad.h * 0.06;
+      /* R9: 두 닮은 삼각형은 크기가 달라야 한다 — 종전에는 둘 다 같은 크기라 '닮음'이 아니라 합동처럼 보였다.
+         왼쪽 큰 삼각형(기준)과 같은 밑변 위에 오른쪽을 0.64배로 줄여 세운다 */
+      var sc = k ? 0.64 : 1;
+      var cx = bx + gw / 2, baseY = pad.y + pad.h * 0.90, sh = pad.h * 0.84 * sc;
       var P = {
-        A: { x: cx + gw * 0.04, y: topY },
-        B: { x: bx + gw * 0.04, y: baseY },
-        C: { x: bx + gw * 0.94, y: baseY }
+        A: { x: cx + gw * 0.04 * sc, y: baseY - sh },
+        B: { x: cx - gw * 0.46 * sc, y: baseY },
+        C: { x: cx + gw * 0.44 * sc, y: baseY }
       };
       poly(ctx, [P.A, P.B, P.C]);
       var g = ctx.createLinearGradient(P.A.x, P.A.y, P.B.x, P.C.y);
@@ -924,20 +927,20 @@
          SAS에서 3·4 사이가 90°인데 끼인각은 50°로 보이는 모순을 만들었다. */
       if (cond === 'sss') {
         mtx(ctx, String(lbl[2]), (P.B.x + P.C.x) / 2, baseY + fs * 1.3, fs, '#3a6a86', 900, 'center');
-        mtx(ctx, String(lbl[0]), (P.A.x + P.B.x) / 2 - fs * 1.3, pad.y + pad.h * 0.52, fs, '#3a6a86', 900, 'center');
-        mtx(ctx, String(lbl[1]), (P.A.x + P.C.x) / 2 + fs * 1.3, pad.y + pad.h * 0.52, fs, '#3a6a86', 900, 'center');
+        mtx(ctx, String(lbl[0]), (P.A.x + P.B.x) / 2 - fs * 1.3, (P.A.y + P.B.y) / 2 + pad.h * 0.04 * sc, fs, '#3a6a86', 900, 'center');
+        mtx(ctx, String(lbl[1]), (P.A.x + P.C.x) / 2 + fs * 1.3, (P.A.y + P.C.y) / 2 + pad.h * 0.04 * sc, fs, '#3a6a86', 900, 'center');
         tick(ctx, P.B, P.C, 2, '#c48d00', fs * 0.55);
         tick(ctx, P.A, P.B, 1, '#c48d00', fs * 0.55);
         tick(ctx, P.A, P.C, 3, '#c48d00', fs * 0.55);
       } else if (cond === 'sas') {
-        mtx(ctx, String(lbl[0]), (P.A.x + P.B.x) / 2 - fs * 1.3, pad.y + pad.h * 0.52, fs, '#3a6a86', 900, 'center');
-        mtx(ctx, String(lbl[1]), (P.A.x + P.C.x) / 2 + fs * 1.3, pad.y + pad.h * 0.52, fs, '#3a6a86', 900, 'center');
+        mtx(ctx, String(lbl[0]), (P.A.x + P.B.x) / 2 - fs * 1.3, (P.A.y + P.B.y) / 2 + pad.h * 0.04 * sc, fs, '#3a6a86', 900, 'center');
+        mtx(ctx, String(lbl[1]), (P.A.x + P.C.x) / 2 + fs * 1.3, (P.A.y + P.C.y) / 2 + pad.h * 0.04 * sc, fs, '#3a6a86', 900, 'center');
         tick(ctx, P.A, P.B, 2, '#c48d00', fs * 0.55);
         tick(ctx, P.A, P.C, 3, '#c48d00', fs * 0.55);
-        angleArc(ctx, P.A, P.B, P.C, Math.min(gw, pad.h) * 0.22, '#7a5cf0', String(st.angle || 50) + '°', fs * 0.95);
+        angleArc(ctx, P.A, P.B, P.C, Math.min(gw, pad.h) * 0.22 * sc, '#7a5cf0', String(st.angle || 50) + '°', fs * 0.95);
       } else {
-        angleArc(ctx, P.A, P.B, P.C, Math.min(gw, pad.h) * 0.22, '#7a5cf0', String((st.angles || [50, 60])[0]) + '°', fs * 0.95);
-        angleArc(ctx, P.B, P.A, P.C, Math.min(gw, pad.h) * 0.26, '#c48d00', String((st.angles || [50, 60])[1]) + '°', fs * 0.95);
+        angleArc(ctx, P.A, P.B, P.C, Math.min(gw, pad.h) * 0.22 * sc, '#7a5cf0', String((st.angles || [50, 60])[0]) + '°', fs * 0.95);
+        angleArc(ctx, P.B, P.A, P.C, Math.min(gw, pad.h) * 0.26 * sc, '#c48d00', String((st.angles || [50, 60])[1]) + '°', fs * 0.95);
       }
       dot(ctx, P.A.x, P.A.y, 2.8, '#2f7fa0');
       dot(ctx, P.B.x, P.B.y, 2.8, '#2f7fa0');

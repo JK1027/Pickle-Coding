@@ -551,7 +551,7 @@
 
     /* 안내 라벨 */
     var lab = '버팀대 ' + Math.min(braces, total) + ' / ' + total;
-    var lw = clamp(r.x + r.w * 0.185, 74, 118), lh2 = clamp(r.h * 0.155, 13, 19);
+    var lw = clamp(r.w * 0.185, 74, 118), lh2 = clamp(r.h * 0.155, 13, 19);
     rr(ctx, r.x + 7, r.y + 5, lw, lh2, lh2 / 2);
     ctx.fillStyle = 'rgba(255,255,255,.88)'; ctx.fill();
     ctx.strokeStyle = 'rgba(255,224,168,.95)'; ctx.lineWidth = 1; ctx.stroke();
@@ -710,7 +710,9 @@
     if (k > 0.001) {
       var f = ease(k);
       var A2 = { x: P.A.x, y: P.A.y };
-      var C2 = { x: lerp(P.C.x, midBC.x, f), y: lerp(P.C.y, midBC.y, f) };
+      /* R9: 접는 선(밑변 수직이등분선)을 축으로 C가 B 자리에 겹쳐야 한다 — 종전에는 midBC로 접혀
+         밑변 중점에 멈췄다(이등변삼각형의 두 밑각이 겹치는 그림이 안 됨) */
+      var C2 = { x: lerp(P.C.x, P.B.x, f), y: lerp(P.C.y, P.B.y, f) };
       ctx.save();
       ctx.globalAlpha = 0.55 + 0.35 * f;
       poly(ctx, [A2, midBC, C2]);

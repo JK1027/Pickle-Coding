@@ -3249,11 +3249,19 @@
      drawOverlay가 같은 값을 쓰는 단일 출처(바꾸면 양쪽이 함께 바뀐다) */
   var BOSS_LOW_BANNER_FS = 14, BOSS_LOW_BANNER_SUBSTEP = 14;
   function bossLowBannerH() { return BOSS_LOW_BANNER_FS * 1.44 + BOSS_LOW_BANNER_SUBSTEP; }
+  /* [R10] 높이 200~340 보스 배너 — 보조 문구 최대 두 줄(넘치면 둘째 줄 말줄임). 그만큼 배너가
+     위로 자라므로 플로트 띠의 바닥 한계도 두 줄 높이를 뺀다(한 줄 배너 높이 + 줄 하나 = 44.5px) */
+  function bossLowBannerH2() { return bossLowBannerH() + BOSS_LOW_BANNER_SUBSTEP * 0.74; }
   function floatBossLow(b, text, col, size) {
     var fs = size || 13, h = fs + 11;
     var dotsR = Math.max(3, b.r * 0.07);
-    var minY = b.y + b.r * 1.32 + dotsR + 1 + h / 2;
-    var maxY = H - 1 - bossLowBannerH() - 1 - h / 2;
+    /* [R10] 보스는 매 프레임 H*0.012만큼 위아래로 떠다닌다(bob) — 그 순간의 b.y로 띠를 잡으면
+       보스가 위로 떠오를 때 남은 점이 라벨 윗면을 3~5px 덮었다(740×420 실측 5.4px·568 3.4px).
+       흔들림의 중심(bossLayout().y)으로 자리를 잡아 가장 높이 올랐을 때도 점 아래로 비킨다 */
+    var baseY = (S && S.boss === b && typeof bossLayout === 'function') ? bossLayout().y : b.y;
+    var bobR = (S && S.boss === b) ? H * 0.012 : 0;   /* updateBoss의 상하 흔들림 폭 */
+    var minY = baseY + bobR + b.r * 1.32 + dotsR + 1 + h / 2;
+    var maxY = H - 1 - (H < 200 ? bossLowBannerH() : bossLowBannerH2()) - 1 - h / 2;
     if (maxY < minY) { var mid = (minY + maxY) / 2; minY = maxY = mid; }
     /* vy 0 — 띠가 좁아 위로 오르면 남은 점·코어를 덮는다. 자리 고정 */
     floatText(b.x, minY, text, col, size, { vy: 0, drift: 0, followX: b, minY: minY, maxY: maxY, evict: true });
@@ -3274,8 +3282,11 @@
     var y = b.y - clear - h / 2;
     if (boss) {
       /* [R9] 초저높이(높이 <200: 568×320) — 칩~코어 사이 띠가 4~5px뿐이라 hit 라벨(높이 26px)이
-         코어 숫자를 통째로 덮었다. 남은 점 아래·하단 배너 위 전용 띠에 배치한다 */
-      if (H < 200) { floatBossLow(b, text, col, size); return; }
+         코어 숫자를 통째로 덮었다. 남은 점 아래·하단 배너 위 전용 띠에 배치한다
+         [R10] 높이 200~340(667×375·844×390·915×412·740×420)도 칩~코어 띠가 19px 이하로
+         hit 라벨(26px)이 안 들어가 코어 상단을 11~16.5px 덮었다 — 같은 전용 띠를 쓴다
+         (보스 구간에서 사슬 패널을 접어 drawChain, 배너는 캔버스 아래에 붙인다) */
+      if (H < 340) { floatBossLow(b, text, col, size); return; }
       /* 보스 요청 칩(윗면 -1.82r, 높이 tagFs*1.9) 아래 빈 띠에 넣는다. 작은 보스는
          띠가 좁아 팁을 살짝 덮을 수 있으나 코어 숫자(윗면 -0.45r)와는 멀다.
          [R8] 띠 경계를 floatText에 넘겨 레인 스태킹이 칩 위로 올라가거나 코어를
@@ -3310,13 +3321,14 @@
     var y = Math.min(b.y + clear + h / 2, H - h / 2 - 6);
     if (boss) {
       /* [R9] 초저높이 — 위 띠(칩~코어)가 없어 남은 점 아래 전용 띠에 넣는다. '방패가 흔들린다!'도
-         여기로 들어와 같은 자리면 옛 hit 알약을 밀어낸다(한 줄만 들어간다) */
-      if (H < 200) { floatBossLow(b, text, col, size); return; }
+         여기로 들어와 같은 자리면 옛 hit 알약을 밀어낸다(한 줄만 들어간다)
+         [R10] 높이 200~340도 같은 띠 — 예전에는 이 높이에서 '방패가 흔들린다!'·페널티 라벨을
+         아예 생략했는데, 이제 전용 띠(최소 32px)에 뜬다 */
+      if (H < 340) { floatBossLow(b, text, col, size); return; }
       /* [R8] 아래 라벨(방패가 흔들린다!)이 보스 구간 하단 사슬 패널에 반쯤 가려지던 것 —
          규칙 알약(각각 소인수분해해 보세요)/남은 점 아랫면과 사슬 패널 윗면 사이에
          자리가 있을 때만 그 사이에 그리고, 자리가 없으면 생략한다(흔들림·링·남은 점이
-         같은 신호를 내고, 그 자리는 배너가 쓴다) — 1280×720·1024×600·높이<340 전부 */
-      if (H < 340) return;
+         같은 신호를 내고, 그 자리는 배너가 쓴다) — 1280×720·1024×600 */
       var panelTop = H - chainPillH(true) - 12;
       var pillShown = b.cur && b.cur.kind !== 'factor' && b.state === 'live';
       var topY = pillShown
@@ -3653,10 +3665,25 @@
        요청 칩과 코어 사이 간격(1.37r−칩높이)은 3~4px 그대로라 칩↔코어는 겹치지 않는다 */
     var r = H < 200 ? clamp(H * 0.109, 16, 22)
       : (H < 340 ? clamp(H * 0.115, 16, 34) : clamp(Math.min(W, H) * 0.185, 52, 128));
-    if (H >= 340) return { r: r, y: H * 0.42 };
+    /* [R10] 높이 ≥340(1024×600 H=370·1280×720 H=510) — 기본 y=H*0.42로는 요청 칩 윗면
+       (y−1.82r)이 상단 보스 바 라벨(베이스라인 y+h+12)과 겹쳤다(1024×600 실측 칩 28 vs
+       라벨 25~41, 1280×720 칩 39 vs 바 여유 47). 칩이 보스 바 아래(topLimit)에 오도록
+       y를 아래로 내리고, 남은 점이 사슬 패널 위에 들어가는지로 한 번 더 조인다 */
+    if (H >= 340) {
+      var barFs0 = clamp(W * 0.026, 11, 15);
+      var topL0 = 12 + feedShift() + 9 + 12 + barFs0 * 0.55 + 3;
+      var bob0 = H * 0.012;
+      var yHi = topL0 + r * 1.82 + bob0;
+      var yLo = Math.max(yHi, H * 0.42);
+      /* 아래로 내려간 만큼 남은 점(+1.32r+r*0.07)이 하단 사슬 패널 위에 남는지 확인 */
+      var botL0 = H - chainPillH(true) - 12;
+      var yMax0 = botL0 - (r * 1.32 + r * 0.07) - bob0;
+      if (yLo > yMax0) yLo = Math.max(H * 0.42, Math.min(yLo, yMax0));
+      return { r: r, y: yLo };
+    }
     var barFs = clamp(W * 0.026, 11, 15);
     var topLimit = 12 + feedShift() + 9 + 12 + barFs * 0.55 + 3;   /* 보스 바 라벨 아래 여유 */
-    var bottomLimit = H - (H < 200 ? 0 : chainPillH(true)) - 12 - 5; /* 사슬 패널(있으면) 위 */
+    var bottomLimit = H - (H < 340 ? 0 : chainPillH(true)) - 12 - 5; /* 사슬 패널(있으면) 위 — 높이 <340은 보스 구간에서 접는다 */
     var bob = H * 0.012;   /* updateBoss의 상하 흔들림 폭 */
     var minY = topLimit + r * 1.82 + bob;
     var maxY = bottomLimit - r * 1.32 - bob;
@@ -5391,8 +5418,10 @@
       subStep = Math.min(subStep, Math.max(20, H * 0.10));
     }
     /* [R9] 초저높이(568×320) 보스 배너 — 캔버스 아래에 붙이고 제목·보조 줄 간격을 줄여
-       그 위에 hit 라벨·'방패가 흔들린다!' 띠를 확보한다(floatBossLow와 같은 값 — 단일 출처) */
-    if (compactC && S.boss && H < 200) {
+       그 위에 hit 라벨·'방패가 흔들린다!' 띠를 확보한다(floatBossLow와 같은 값 — 단일 출처)
+       [R10] 높이 200~340(667×375·844×390·915×412·740×420)도 같은 압축 배너를 캔버스 아래에
+       붙인다 — 사슬 패널을 접고 그 자리를 배너·플로트 띠가 나눠 쓴다 */
+    if (compactC && S.boss && H < 340) {
       fs2 = Math.min(fs2, BOSS_LOW_BANNER_FS);
       subStep = Math.min(subStep, BOSS_LOW_BANNER_SUBSTEP);
     }
@@ -5442,6 +5471,13 @@
                 sout[sj + 1] = '· ' + sout[sj + 1];
               }
             }
+            /* [R10] 높이 200~340 보스 배너는 두 줄이 상한(그 위 플로트 띠 자리) — 셋째 줄부터는
+               둘째 줄 끝에 말줄임으로 접어 넣는다(한 줄당 폭은 maxSubW 그대로) */
+            if (compactC && S.boss && H < 340 && sout.length > 2) {
+              var srest = sout.slice(1).join(' ');
+              while (srest.length > 4 && c.measureText(srest + '…').width > maxSubW) srest = srest.slice(0, -1);
+              sout = [sout[0], srest + '…'];
+            }
             mo._subLines = sout.length ? sout : [''];
           } else {
             mo._subLines = [String(mo.sub)];
@@ -5489,10 +5525,14 @@
     /* [R7] 높이 <200(568×320) 보스 구간은 사슬 패널을 접으므로(drawChain) 바닥 한계도 그만큼 올린다 —
        예전에는 보이지도 않는 패널 자리를 비워 두느라 배너가 보스 바 라벨 위로 밀려 올라갔다
        [R9] 그 사슬 자리까지 써서 배너를 캔버스 아래에 붙인다(H−1) — 그 위에 플로트 띠 */
-    var botLimit = S.boss ? ((compactC && H < 200) ? H - 1 : H - chainPillH(S.chainFx || true) - 18) : Math.min(H - 10, coachTopY);
+    var botLimit = S.boss ? ((compactC && H < 340) ? H - 1 : H - chainPillH(S.chainFx || true) - 18) : Math.min(H - 10, coachTopY);
+    /* [R10] 높이 200~340 보스 배너는 두 줄이면 아래쪽(boxBot)이 위쪽보다 길어(H-1-mainH/2로 두면
+       캔버스 아래로 4px 넘침) 실제 아랫면 boxBot 기준으로 바닥에 붙인다. 한 줄이면 boxBot=mainH/2 */
+    var lowBoxBot = mainH / 2;
+    for (mi = 0; mi < mets.length; mi++) { if (mets[mi].lane === 0) { lowBoxBot = mets[mi].boxBot; break; } }
     /* [R6] 주 배너 자리 — 짧은 가로 캔버스에서는 고정 비율(0.36H)이 사슬 패널 안으로
        들어가버려(740×420 H=253: 패널 10~80, 주 배너 64~118) 패널 바로 아래에서 시작한다 */
-    if (S.boss) baseY = (compactC && H < 200) ? (H - 1 - mainH / 2) : H * 0.70;
+    if (S.boss) baseY = (compactC && H < 340) ? (H - 1 - lowBoxBot) : H * 0.70;
     else if (compactC && S.chainFx) baseY = topLimit + mainH / 2 + 2;
     else baseY = H * 0.36;
     for (mi = 0; mi < mets.length; mi++) {
@@ -5950,11 +5990,11 @@
     /* [R7] 짧은 가로 캔버스에서는 이 안내 알약이 하단 사슬 패널과 겹치면 생략한다
        (요청 칩에 규칙이 있고, 남은 소인수 점이 그 자리를 쓴다)
        [R9] 초저높이(높이 <200: 568×320)에서도 생략 — 그 자리를 hit 라벨·'방패가 흔들린다!' 띠가
-       쓴다(안내는 요청 칩과 남은 소인수 점·코어 숫자가 대신한다) */
-    var relPillBottom = b.y + r * 1.48 + clamp(r * 0.20, 10, 15) * 1.8 + 2;
-    var relPillTop = H - (H < 200 ? 0 : chainPillH(true)) - 12;
-    if (b.cur && b.cur.kind !== 'factor' && b.state === 'live' &&
-        (H >= 340 || (H >= 200 && relPillBottom <= relPillTop))) {
+       쓴다(안내는 요청 칩과 남은 소인수 점·코어 숫자가 대신한다)
+       [R10] 높이 <340(667×375·844×390·915×412·740×420)도 보스 구간에서 사슬 패널을 접고
+       그 자리를 hit 라벨 띠·배너가 쓰므로 알약을 생략한다(740×420에서는 점 아래 148~166px에
+       그려져 hit 라벨 띠 148~206px와 겹쳤다) */
+    if (b.cur && b.cur.kind !== 'factor' && b.state === 'live' && H >= 340) {
       var facTxt = '각각 소인수분해해 보세요';
       c.save();
       var facFs = clamp(r * 0.20, 10, 15);
@@ -6052,8 +6092,10 @@
     if (!fx || !fx.total) return;
     /* [R7] 초소형 가로 캔버스(높이 <200: 568×320) 보스 구간 — 사슬 패널(70px)이
        캔버스 절반을 덮어 보스가 설 자리가 없다. 보스 구간에서만 접고,
-       남은 소인수 점·코어 숫자·요청 칩이 같은 정보를 나른다. */
-    if (H < 200 && S.phase === 'boss') return;
+       남은 소인수 점·코어 숫자·요청 칩이 같은 정보를 나른다.
+       [R10] 높이 200~340(667×375·844×390·915×412·740×420)도 같은 이유로 보스 구간에서 접는다 —
+       패널 내용(관계 이름·규칙)은 요청 칩이 그대로 보여 주고, 그 자리는 플로트 띠·압축 배너가 쓴다 */
+    if (H < 340 && S.phase === 'boss') return;
     var alpha = Math.min(clamp(fx.t / 0.15, 0, 1), clamp((fx.life - fx.t) / 0.4, 0, 1));
     if (alpha <= 0) return;
     var pillH = chainPillH(fx), k = pillH / 92;   /* 짧은 캔버스 축소 비율 */
@@ -7510,8 +7552,8 @@
           el.toast.style.setProperty('--toast-w', w + 'px');
         }
         var lift = 10;   /* 캔버스 하단 안쪽 — 칼날 바·힌트 줄 위로 내려가지 않는다 */
-        if (S && S.phase === 'boss' && S.chainFx) {
-          lift += chainPillH(S.chainFx) + 10;   /* [R4-A] 보스 사슬 패널(하단) 위로 비킨다 */
+        if (S && S.phase === 'boss' && S.chainFx && H >= 340) {
+          lift += chainPillH(S.chainFx) + 10;   /* [R4-A] 보스 사슬 패널(하단) 위로 비킨다 — 높이<340은 접힘(R10) */
         }
         var bottom = vh - r.bottom + lift;
         var th = el.toast.offsetHeight || 40;

@@ -17,8 +17,11 @@
 
   /* --------------------------------------------------------------- 배경 */
   A.bg = { wide: img(BASE + 'bg-wide.jpg'), tall: img(BASE + 'bg-tall.jpg'), okW: false, okT: false };
+  /* 배경 이미지는 와이드·세로가 따로 늦게 도착한다 — 둘 다 기다리지 않고 지금
+     방향 이미지가 올 때마다 정적 배경을 다시 구워, 먼저 온 쪽 화면이 대체
+     그라디언트로 굳어 있지 않게 한다 */
   function bgReady() {
-    if (A.bg.okW && A.bg.okT && A.onReady) { try { A.onReady(); } catch (e) {} }
+    if (A.onReady) { try { A.onReady(); } catch (e) {} }
   }
   A.bg.wide.onload = function () { A.bg.okW = true; bgReady(); };
   A.bg.tall.onload = function () { A.bg.okT = true; bgReady(); };

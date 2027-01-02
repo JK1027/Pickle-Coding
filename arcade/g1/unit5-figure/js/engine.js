@@ -184,8 +184,6 @@
     save.cleared = !!(save.clearedLv['1'] || save.clearedLv['2']);
     save.best = ((b2.score || 0) > (b1.score || 0)) ? b2 : b1;
   }
-  /* 타이틀 '작도 시작'·Enter가 여는 첫 스테이지 — 완주한 단계면 ①부터 다시 */
-  function titleStartIdx() { return (progCleared() || progStage() >= stages().length) ? 0 : progStage(); }
   function diffNoteText() {
     return easyK()
       ? '개념 확인 문항 · 한 문항 1.5배 시간 · 수정 +1'
@@ -1328,6 +1326,9 @@
     if (run) run.gameMs = (run.gameMs || 0) + Math.min(0.25, rd) * 1000;
     S.t += dt;
     if (S.flash > 0) S.flash -= dt * 2.8;
+    /* 보스 결계 플래시 감쇠 — 예전에는 0.7으로 켜 두기만 하고 줄이지 않아
+       첫 코어를 부순 뒤 보스 링이 마지막 코어까지 계속 밝게 남았다 */
+    if (S.boss && S.boss.flash > 0) S.boss.flash = Math.max(0, S.boss.flash - dt * 2.4);
     if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 26);
     if (S.hpFx > 0) S.hpFx -= dt * 1.6;
     if (S.feverT > 0) {
@@ -1960,7 +1961,8 @@
     if (!run.attempts) {
       teacher = '이번 판에는 결정을 파열하지 못했어요. 발광기를 <b>끌어</b> 방향을 먼저 맞춰 보게 하세요.';
     } else if (misses.length) {
-      teacher = '오늘은 <b>' + esc(misses[0].label) + '</b> 하나만 다시 짚어 주세요. ' + esc(misses[0].note || '');
+      /* ArcadeReport가 본문 전체를 한 번 이스케이프(rich)한 뒤 <b>만 되살린다 — 여기서 esc하면 두 번 이스케이프돼 &quot;가 그대로 보인다 */
+      teacher = '오늘은 <b>' + misses[0].label + '</b> 하나만 다시 짚어 주세요. ' + (misses[0].note || '');
     } else if (run.firstTry < run.total) {
       /* 오개념 없이 시간 초과만으로 놓친 문항이 있을 때 — 정답률이 100%가 아닌데
          '모든 결정을 한 번에 맞혔어요'가 뜨던 문구 불일치(R8) */
@@ -2030,9 +2032,14 @@
     if (ta) parts.push('타임어택 <b>' + esc(ta.score) + '</b>');
     if (en) parts.push('무한 <b>' + esc(en.score) + '</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 결정을 파열해 보세요.';
-    el.btn_continue.style.display = (pcl || ps > 0) ? '' : 'none';
-    /* 다섯 스테이지를 완주한 기기에서는 '이어하기'가 ① 인트로로 돌아가므로 이름을 바꾼다 */
-    if (el.btn_continue) el.btn_continue.textContent = (pcl && ps >= stages().length) ? '처음부터 다시' : '이어하기';
+    /* 이어하기는 '진행 중인 스테이지'가 있을 때만 — 시작(①)과 역할을 나눈다.
+       아직 시작 전이거나 완주했으면 시작 버튼과 같은 곳으로 가므로 중복 노출하지 않는다 */
+    var inProgress = ps > 0 && ps < stages().length && !pcl;
+    el.btn_continue.style.display = inProgress ? '' : 'none';
+    if (el.btn_continue) {
+      var pst = inProgress ? stages()[ps] : null;
+      el.btn_continue.textContent = pst ? pst.badge + ' ' + pst.short + ' 이어하기' : '이어하기';
+    }
   }
 
   /* ---------------------------------------------------------------- 난이도 칩
@@ -2192,6 +2199,8 @@
       return !!(t && t.closest && t.closest('button, a, input, select, textarea, [role="radio"]'));
     }
     document.addEventListener('keydown', function (e) {
+      /* Ctrl/⌘/Alt 조합은 브라우저 단축키에 양보한다(Ctrl+M·Ctrl+H 등 가로채지 않게) */
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       var k = e.key.toLowerCase();
       if (k === 'm') { if (!e.repeat) toggleSound(); return; }
       /* 도움말 창이 떠 있으면 Esc·?·H로 닫는 것 말고는 뒤 화면으로 새지 않게 */
@@ -2223,7 +2232,7 @@
         if (k === 'enter') {
           if (isInteractive(e.target)) return;
           e.preventDefault();
-          if (navOk) { SFX.unlock(); openIntro(titleStartIdx()); }
+          if (navOk) { SFX.unlock(); openIntro(0); }
         }
         return;
       }
@@ -2329,8 +2338,14 @@
     paintTitle();
     bindInput();
 
-    el.btn_start.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); openIntro(titleStartIdx()); });
-    el.btn_continue.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); openIntro(titleStartIdx()); });
+    /* 시작은 언제나 ①스테이지부터, 이어하기는 진행 중인 스테이지로 — 예전에는
+       두 버튼이 같은 곳(titleStartIdx)으로 가 진행 중에는 '시작'도 곧바로 이어하기였다 */
+    el.btn_start.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); openIntro(0); });
+    el.btn_continue.addEventListener('click', function () {
+      SFX.unlock(); SFX.play('click');
+      var ps = progStage();
+      openIntro((ps > 0 && ps < stages().length && !progCleared()) ? ps : 0);
+    });
     el.btn_timeattack.addEventListener('click', function () { SFX.unlock(); newRun('timeattack', 0); });
     el.btn_endless.addEventListener('click', function () { SFX.unlock(); newRun('endless', 0); });
     el.btn_reset.addEventListener('click', function () {

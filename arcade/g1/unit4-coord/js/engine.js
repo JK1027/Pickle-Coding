@@ -112,6 +112,8 @@
     b.score = Math.floor(numOr(own(r, 'score') ? r.score : 0, 0, SCORE_CAP, 0));
     b.accuracy = numOr(own(r, 'accuracy') ? r.accuracy : 0, 0, 1, 0);
     if (own(r, 'grade') && ['S', 'A', 'B', 'C'].indexOf(r.grade) >= 0) b.grade = r.grade;
+    /* R9: 타임어택·무한의 0점 첫 완주 기록 표시 — 점수 0과 '아직 안 함'을 가른다 */
+    if (own(r, 'played') && r.played === true) b.played = true;
     return b;
   }
   function syncSummary(o) {
@@ -1535,6 +1537,7 @@
   }
   /* 사분면 이름 잠깐 보기 — 키보드 Q와 문구 안의 버튼(터치) 둘 다 이 함수를 부른다 */
   function doQuadPeek() {
+    if (!quadPeekAvail()) return;
     if (!S || screen !== 'play' || paused || helpOpen || !S.miss) return;
     if (S.quadPeekT > 0) return;
     if (S.quadPeeks <= 0) { toast('사분면 이름 보기는 이번 스테이지에서 다 썼어요'); return; }
@@ -2410,10 +2413,16 @@
     var score = S ? S.score : 0;
     var grade = gradeOf(acc, score);
     var target = bestOfMode(run.mode);
-    /* 동점은 신기록이 아니다 — 최고점을 넘었을 때만 NEW BEST */
+    /* 동점은 신기록이 아니다 — 최고점을 넘었을 때만 NEW BEST.
+       0점은 NEW BEST도 등급도 없다 */
     run.newBest = score > 0 && score > (target.score || 0);
     if (run.newBest) {
       target.score = score; target.grade = grade; target.accuracy = acc;
+      if (run.mode !== 'campaign') target.played = true;
+    } else if (run.mode !== 'campaign' && !(target.played || target.score > 0)) {
+      /* R9: 기록이 아직 없을 때 0점으로 끝난 타임어택·무한도 첫 완주 기록으로 남긴다 —
+         타이틀·리포트가 '아직 기록이 없어요' 대신 0점 기록을 보여 주게(등급 없음) */
+      target.score = 0; target.grade = ''; target.accuracy = acc; target.played = true;
     }
     /* 캠페인은 스테이지 클리어 때마다 이미 누적했다 — 여기서 또 더하면 두 배가 된다.
        타임어택·무한은 클리어 단계가 없으니 종료 시점에 한 번만 누적한다. */
@@ -2496,19 +2505,22 @@
        '개인 최고'라고 부르지 않는다(타이틀·허브 기록에는 그 점수가 없다) */
     var mbNow = bestOfMode();
     var bestShown = Math.max(mbNow.score || 0, score);
+    var hasRecNow = !!(mbNow && (mbNow.played || mbNow.score > 0));
     var certBest;
     if (midCampaign) {
       certBest = mbNow.score > 0
         ? '이번 판 ' + esc(score) + '점 · 최고 기록 ' + esc(mbNow.score) + '점'
         : (score > 0 ? '이번 판 ' + esc(score) + '점 · 5스테이지를 모두 마치면 최고 기록으로 저장돼요' : '아직 개인 최고 기록이 없어요');
     } else {
-      certBest = bestShown > 0 ? '개인 최고 ' + esc(bestShown) + '점' : '아직 개인 최고 기록이 없어요';
+      certBest = (hasRecNow || score > 0) ? '개인 최고 ' + esc(bestShown) + '점' : '아직 개인 최고 기록이 없어요';
     }
+    /* 0점으로 끝난 타임어택·무한은 등급 배지를 달지 않는다(NEW BEST도 없음) */
+    var noGrade = run.mode !== 'campaign' && score <= 0;
     el.report_cert.innerHTML =
       '<div class="cert"' + (isNew ? ' data-new="1"' : '') + '>' +
         (isNew ? '<span class="cert-new">NEW BEST</span>' : '') +
         '<div class="cert-top"><span>PICKLE ARCADE · UNIT 4</span><span>좌표 레이더</span></div>' +
-        '<div class="cert-grade" data-grade="' + esc(grade) + '">' + esc(grade) + '</div>' +
+        (noGrade ? '' : '<div class="cert-grade" data-grade="' + esc(grade) + '">' + esc(grade) + '</div>') +
         '<div class="cert-score">' + esc(score) + '<span>점</span></div>' +
         '<div class="cert-rows">' +
           '<div><span>정답률</span><b>' + Math.round(acc * 100) + '%</b></div>' +
@@ -2522,16 +2534,17 @@
     /* 타임어택·무한 관제 리포트에는 스테이지가 없다 — 버튼 동작(타이틀로)에 맞춰 문구를 바꾼다 */
     if (el.btn_report_stage) el.btn_report_stage.textContent = run.mode === 'campaign' ? '스테이지 선택' : '타이틀로';
     var mb = mbNow;
-    /* 저장된 최고 기록이 없는 첫 0점 판(타임어택 시간 종료·무한 관제 조기 종료)은
-       '0점 · -등급'·'개인 최고 0점'처럼 기록이 있는 척하지 않는다 */
-    var noRec = !(mb && mb.score > 0);
+    /* R9: 0점 완주도 타임어택·무한은 첫 기록으로 남는다(played) — 기록이 저장돼
+       있으면 '최고 기록 0점'을 보여 주고(0점에는 등급 없음), 아직 한 판도 안 했을
+       때만 '아직 기록이 없어요'라고 적는다 */
+    var noRec = !(mb && (mb.played || mb.score > 0));
     el.report_best.textContent = run.mode === 'campaign'
       ? (midCampaign
         ? ('진행 ' + progStage() + '/' + stageList().length + ' · ' + levelInfo().name + '(' + levelInfo().tag + ')'
           + (mb.score > 0 ? ' · 최고 기록 ' + mb.score + '점 · ' + (mb.grade || '-') + '등급' : ' · 5스테이지를 모두 마치면 최고 기록으로 저장돼요'))
         : (levelInfo().name + ' 최고 기록 ' + (mb.score || 0) + '점 · ' + (mb.grade || '-') + '등급 · 진행 ' + progStage() + '/' + stageList().length))
       : ((run.mode === 'timeattack' ? '타임어택' : '무한 관제') + (noRec ? ' 아직 기록이 없어요'
-        : ' 최고 기록 ' + mb.score + '점 · ' + (mb.grade || '-') + '등급'));
+        : ' 최고 기록 ' + mb.score + '점' + (mb.score > 0 ? ' · ' + (mb.grade || '-') + '등급' : '')));
   }
 
   /* ---------------------------------------------------------------- 타이틀 */
@@ -2572,16 +2585,23 @@
     /* 현재 고른 단계의 기록만 보여 준다 — 1단계와 2단계는 진행·최고 기록이 따로다 */
     var cb = curBest();
     var best = cb && cb.score ? cb : null;
-    var ta = save.timeattack && save.timeattack.score ? save.timeattack : null;
-    var en = save.endless && save.endless.score ? save.endless : null;
+    /* R9: 0점으로 끝난 타임어택·무한도 첫 완주 기록으로 남는다(played) —
+       0점 기록도 '타임어택 0점'·'무한 0점'으로 보여 준다 */
+    var ta = save.timeattack && (save.timeattack.played || save.timeattack.score > 0) ? save.timeattack : null;
+    var en = save.endless && (save.endless.played || save.endless.score > 0) ? save.endless : null;
     var parts = [];
     if (best) parts.push(levelInfo().name + ' 최고 <b>' + esc(best.score) + '점</b> · ' + esc(best.grade || '-') + '등급');
     if (progStage() > 0) parts.push('진행 <b>' + progStage() + '/' + stageList().length + '</b>' + (progCleared() ? ' (완주)' : ''));
     if (ta) parts.push('타임어택 <b>' + esc(ta.score) + '점</b>');
     if (en) parts.push('무한 <b>' + esc(en.score) + '점</b>');
     el.title_best.innerHTML = parts.length ? parts.join(' · ') : '아직 기록이 없어요 — 첫 표적을 격추해 보세요.';
-    el.btn_continue.style.display = progStage() > 0 ? '' : 'none';
-    el.btn_continue.textContent = progCleared() && progStage() >= stageList().length ? '처음부터' : '이어하기';
+    /* 이어하기는 '진행 중인 스테이지'가 있을 때만 — 시작(①)과 역할을 나눈다.
+       아직 시작 전이거나 다섯 스테이지를 완주했으면 시작 버튼과 같은 곳으로
+       가므로 중복 노출하지 않는다 */
+    var inProgress = progStage() > 0 && progStage() < stageList().length;
+    el.btn_continue.style.display = inProgress ? '' : 'none';
+    el.btn_continue.textContent = inProgress && stageList()[progStage()]
+      ? stageList()[progStage()].badge + ' ' + stageList()[progStage()].short + ' 이어하기' : '이어하기';
     refreshDiffUI();
   }
 
@@ -2698,6 +2718,8 @@
       return tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || t.getAttribute('role') === 'radio';
     }
     document.addEventListener('keydown', function (e) {
+      /* Ctrl/⌘/Alt 조합은 브라우저 단축키에 양보한다(Ctrl+M·Ctrl+H 등 가로채지 않게) */
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       var k = e.key.toLowerCase();
       var isEnter = (k === 'enter' || k === ' ');
       var onCtrl = isControl(e.target);
@@ -2735,7 +2757,7 @@
         if (onCtrl) return;                      /* 포커스된 버튼(난이도 칩·모드 카드)의 기본 클릭에 양보 */
         e.preventDefault();
         if (nowMs() < keyLockUntil) return;
-        openIntro(progStage() >= stageList().length ? 0 : progStage());
+        openIntro(0);
         return;
       }
       if (screen === 'intro' && k === 'enter') {
@@ -2835,8 +2857,14 @@
     bindInput();
     try { if (SFX.bgm) SFX.bgm('title'); } catch (e) {}
 
-    el.btn_start.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); openIntro(progStage() >= stageList().length ? 0 : progStage()); });
-    el.btn_continue.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); openIntro(progStage() >= stageList().length ? 0 : progStage()); });
+    /* 시작은 언제나 ①스테이지부터, 이어하기는 진행 중인 스테이지로 — 예전에는
+       두 버튼이 같은 곳(progStage())으로 가 진행 중에는 '시작'도 곧바로 이어하기였다 */
+    el.btn_start.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); openIntro(0); });
+    el.btn_continue.addEventListener('click', function () {
+      SFX.unlock(); SFX.play('click');
+      var ps = progStage();
+      openIntro((ps > 0 && ps < stageList().length) ? ps : 0);
+    });
     el.btn_timeattack.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); newRun('timeattack', 0); });
     el.btn_endless.addEventListener('click', function () { SFX.unlock(); SFX.play('click'); newRun('endless', 0); });
     el.btn_reset.addEventListener('click', function () {

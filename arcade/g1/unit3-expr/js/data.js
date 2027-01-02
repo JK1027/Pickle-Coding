@@ -76,7 +76,7 @@
       { k: 'pick', ex: '(a + b) ÷ 3', ask: '나눗셈을 분수로 쓰면?', out: '(a+b)/3', code: 'paren-miss',
         opts: [{ t: '(a+b)/3', ok: 1 }, { t: 'a + b/3', c: 'paren-miss' }, { t: '3/(a+b)', c: 'div-order' }, { t: '(a+b) − 3', c: 'op-swap' }] },
       { k: 'pick', ex: 'a × 1/2', ask: '곱셈 기호를 생략하면?', out: 'a/2', code: 'sym-keep',
-        opts: [{ t: 'a/2', ok: 1 }, { t: '2a', c: 'op-swap' }, { t: 'a − 1/2', c: 'sym-keep' }, { t: '1/2a', c: 'coef-order' }] },
+        opts: [{ t: 'a/2', ok: 1 }, { t: '2a', c: 'op-swap' }, { t: 'a − 1/2', c: 'op-swap' }, { t: '1/2a', c: 'div-order' }] },
       { k: 'pick', ex: 'a × b ÷ 2', ask: '곱셈·나눗셈 기호를 생략하면?', out: 'ab/2', code: 'div-order',
         opts: [{ t: 'ab/2', ok: 1 }, { t: 'a/(2b)', c: 'div-order' }, { t: '2ab', c: 'mul-div' }, { t: 'ab − 2', c: 'op-swap' }] }
     ]
@@ -183,6 +183,7 @@
         steps: [{ op: '−1', l: 'x/3', r: '2' }, { op: '×3', l: 'x', r: '6' }], paths: [[{op:'−1',l:'x/3',r:'2'},{op:'×3',l:'x',r:'6'}],[{op:'×3',l:'x + 3',r:'9'},{op:'−3',l:'x',r:'6'}]], chips: ['−1', '+1', '×3', '÷3'] },
       { k: 'scale', ex: '4x + 1 = x + 10', ask: '양변에 x가 있어요. 세 번의 연산!', l: '4x + 1', r: 'x + 10', out: 'x = 3', code: 'wrong-op',
         steps: [{ op: '−x', l: '3x + 1', r: '10' }, { op: '−1', l: '3x', r: '9' }, { op: '÷3', l: 'x', r: '3' }],
+        paths: [[{ op: '−x', l: '3x + 1', r: '10' }, { op: '−1', l: '3x', r: '9' }, { op: '÷3', l: 'x', r: '3' }], [{ op: '−1', l: '4x', r: 'x + 9' }, { op: '−x', l: '3x', r: '9' }, { op: '÷3', l: 'x', r: '3' }]],
         chips: ['−x', '+x', '−1', '÷3'] },
       { k: 'scale', ex: '3(x − 1) = 9', ask: '먼저 3으로 나누면 빨라요', l: '3(x − 1)', r: '9', out: 'x = 4', code: 'wrong-inverse',
         steps: [{ op: '÷3', l: 'x − 1', r: '3' }, { op: '+1', l: 'x', r: '4' }], chips: ['÷3', '×3', '−1', '+1'] },
@@ -217,6 +218,7 @@
         steps: [{ op: '+5', l: 'x', r: '3' }], chips: ['+5', '−5', '×5', '÷5'] },
       { k: 'scale', ex: '5x − 2 = 3x + 6', ask: '양변에 x가 있어요. 세 번의 연산!', l: '5x − 2', r: '3x + 6', out: 'x = 4', code: 'wrong-op',
         steps: [{ op: '−3x', l: '2x − 2', r: '6' }, { op: '+2', l: '2x', r: '8' }, { op: '÷2', l: 'x', r: '4' }],
+        paths: [[{ op: '−3x', l: '2x − 2', r: '6' }, { op: '+2', l: '2x', r: '8' }, { op: '÷2', l: 'x', r: '4' }], [{ op: '+2', l: '5x', r: '3x + 8' }, { op: '−3x', l: '2x', r: '8' }, { op: '÷2', l: 'x', r: '4' }]],
         chips: ['−3x', '+3x', '+2', '÷2'] },
       { k: 'pick', ex: '연속한 두 자연수가 있고, 작은 수가 x다. 두 수의 합은 27.', ask: '식으로 세우면?', out: '2x + 1 = 27', code: 'story-order', wide: 1,
         opts: [{ t: '2x + 1 = 27', ok: 1 }, { t: 'x + 1 = 27', c: 'story-order' }, { t: '2x = 27', c: 'story-order' }, { t: 'x + 2 = 27', c: 'story-order' }] },

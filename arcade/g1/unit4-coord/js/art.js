@@ -114,7 +114,11 @@
   A.buildPanelBg = function (G, useTall, dpr) {
     dpr = dpr || 1;
     var pw = Math.max(60, Math.round(G.pw)), ph = Math.max(60, Math.round(G.ph));
-    var key = pw + 'x' + ph + '@' + dpr + (useTall ? 't' : 'w');
+    var im = useTall ? A.bg.tall : A.bg.wide;
+    var ok = useTall ? A.bg.okT : A.bg.okW;
+    /* 배경 이미지가 늦게 로드되면(ok 0→1) 그 전에 구워 둔 판은 대체 그라디언트로
+       굳어 있다 — 캐시 키에 ok를 넣어 이미지가 준비된 뒤 한 번 다시 굽게 한다 */
+    var key = pw + 'x' + ph + '@' + dpr + (useTall ? 't' : 'w') + (ok ? '1' : '0');
     /* 레이더 판(격자 화면)과 상황 그래프 화면은 패널 크기가 달라 키가 다르다.
        타임어택처럼 두 화면이 번갈아 나오는 모드에서 매번 다시 긁지 않도록 2장까지
        들고 있는다(서로 다른 크기는 최근 2개만 유지). */
@@ -123,9 +127,6 @@
       A._board = hit.cv; A._boardPad = hit.pad; A._boardDpr = hit.dpr; A._boardKey = key;
       return;
     }
-
-    var im = useTall ? A.bg.tall : A.bg.wide;
-    var ok = useTall ? A.bg.okT : A.bg.okW;
     var bez = Math.max(9, Math.min(pw, ph) * 0.019);
     var pad = Math.ceil(bez + 34);            /* 그림자·베젤이 잘리지 않을 여유 */
     var W = pw + pad * 2, H = ph + pad * 2;

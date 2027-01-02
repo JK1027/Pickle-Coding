@@ -20,6 +20,12 @@
     try {
       if (global.navigator && navigator.userActivation && !navigator.userActivation.hasBeenActive) return null;
     } catch (e0) {}
+    /* 브라우저가 오디오 장치를 회수·종료하면 ac.state === 'closed'가 된다 — 닫힌 컨텍스트를
+       계속 돌려주면 이후 모든 소리가 조용해지므로 버리고 새로 만든다 */
+    if (ac && ac.state === 'closed') {
+      ac = null; master = null; limiter = null; bgmGain = null;
+      voices = 0; _noiseBufs = {}; _noiseN = 0;
+    }
     if (ac) {
       /* iOS의 'interrupted'(전화·시리 뒤)도 suspended처럼 깨운다 */
       if (!BGM.hidden && (ac.state === 'suspended' || ac.state === 'interrupted') && ac.resume) {
@@ -95,15 +101,24 @@
     osc.start(t0); osc.stop(t0 + dur + 0.04);
   }
 
+  /* 잡음 버퍼 캐시 — 같은 길이·감쇠 모양의 잡음을 매번 새로 만들지 않는다(최근 16개) */
+  var _noiseBufs = {}, _noiseN = 0;
   function noise(o) {
     if (!enabled) return;
+    if (voices >= MAX_VOICES) return; /* tone()과 같은 보이스 상한 — 겹칠 때 찢어짐·폭주 방지 */
     var c = ensure(); if (!c) return;
     var t0 = o.at !== undefined ? o.at : c.currentTime + (o.delay || 0);
     var dur = o.dur || 0.18;
     var len = Math.max(1, Math.floor(c.sampleRate * dur));
-    var buf = c.createBuffer(1, len, c.sampleRate);
-    var d = buf.getChannelData(0);
-    for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, o.pow || 2.4);
+    var nk = c.sampleRate + ':' + len + ':' + (o.pow || 2.4);
+    var buf = _noiseBufs[nk];
+    if (!buf) {
+      buf = c.createBuffer(1, len, c.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, o.pow || 2.4);
+      if (_noiseN >= 16) { _noiseBufs = {}; _noiseN = 0; }
+      _noiseBufs[nk] = buf; _noiseN++;
+    }
     var src = c.createBufferSource(); src.buffer = buf;
     var f = c.createBiquadFilter();
     f.type = o.filter || 'bandpass';
@@ -111,6 +126,8 @@
     f.Q.value = o.q || 0.9;
     var g = c.createGain(); g.gain.value = o.gain === undefined ? 0.16 : o.gain;
     src.connect(f); f.connect(g); g.connect(o.dst || master);
+    voices++;
+    src.onended = function () { voices = Math.max(0, voices - 1); };
     src.start(t0); src.stop(t0 + dur + 0.02);
   }
 

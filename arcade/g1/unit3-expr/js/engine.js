@@ -1574,7 +1574,7 @@
     }
     if (rd.k === 'scale') {
       var eq = R.cur ? R.cur.l + ' = ' + R.cur.r : rd.ex;
-      var step = rd.steps && rd.steps[R.step];
+      var step = scaleSteps()[R.step];
       var next = step ? ' → ' + step.l + ' = ' + step.r : '';
       if (code === 'sign-flip') {
         return '지금 저울 ' + eq + '에서 내 칩 ' + chosen + josa(chosen, 'un') + ' 부호가 달라 붙은 수를 없애지 못해요. '
@@ -2975,7 +2975,7 @@
   /* scale 진행 안내 — x만 남기기까지 몇 단계인지 항상 숫자로 보여준다 */
   function scaleRemain() {
     if (!R || R.d.k !== 'scale') return 0;
-    return Math.max(0, R.d.steps.length - R.step);
+    return Math.max(0, scaleSteps().length - R.step);
   }
   function scaleHint() {
     var left = scaleRemain();
@@ -4312,6 +4312,17 @@
 
   function nextRound() {
     if (mode === 'campaign') {
+      /* 보스전은 '정답 접시 수 = 보스 체력'이다. 주문을 실패(놓침·시간 초과)하면
+         보스 HP가 줄지 않은 채 그대로 다음 주문으로 넘어가, 실패가 있어도 마지막
+         주문 뒤에 HP가 남은 상태로 stageClear()가 불렸다. 실패한 주문 수만큼 같은
+         주문을 보충 주문으로 뒤에 붙여, 보스 HP가 0이 된(모든 주문을 정답으로
+         서빙한) 뒤에만 격파 연출과 함께 클리어되게 한다. */
+      if (S.boss && !S.boss.dead && R && R.done && (R.missed || R.timeout)) {
+        var re = {}, rk;
+        for (rk in R.d) if (Object.prototype.hasOwnProperty.call(R.d, rk)) re[rk] = R.d[rk];
+        re._retry = 1;
+        S.rounds.push(re);
+      }
       if (S.roundIdx + 1 >= S.rounds.length) { stageClear(); return; }
       startRound(S.roundIdx + 1);
     } else {
@@ -7042,7 +7053,7 @@
     var pans = panCenters() || [];
     var radii = panRadii();
     var panW = sc.w * 0.30;
-    var done = R.step >= R.d.steps.length;
+    var done = R.step >= scaleSteps().length;
     var xSide = R.cur.l === 'x' ? -1 : (R.cur.r === 'x' ? 1 : 0);
 
     if (morph && pans.length === 2) {
@@ -7295,7 +7306,11 @@
 
     /* 단계 진행 표시 — 완료한 연산은 이름표로 남고(양변에 뭘 했는지
        복습), 지금·남은 단계는 번호로. 남은 수는 문구로도 숫자로 */
-    var total = R.d.steps.length;
+    /* 대체 풀이 경로(paths[1])로 풀고 있으면 그 경로의 단계 이름표를 보여 준다 —
+       예전엔 기본 경로(R.d.steps)의 op를 읽어, ÷2를 먼저 한 학생에게 '−3 ✓'처럼
+       실제로 하지 않은 연산이 완료 이름표로 남았다 */
+    var pathSteps = scaleSteps();
+    var total = pathSteps.length;
     var left = scaleRemain();
     var progTxt = done ? 'x만 남았어요 ✓'
       : (left === 1 ? '마지막 1단계!' : 'x까지 ' + left + '단계');
@@ -7306,7 +7321,7 @@
     var segW = [];
     var segsW = 0;
     for (var i = 0; i < total; i++) {
-      var lbl = i < R.step ? (R.d.steps[i].op + ' ✓') : String(i + 1);
+      var lbl = i < R.step ? (pathSteps[i].op + ' ✓') : String(i + 1);
       var wSeg = i < R.step ? Math.max(30, ctx.measureText(lbl).width + 16) : 22;
       segW.push(wSeg);
       segsW += wSeg + (i ? segGap : 0);
@@ -7338,7 +7353,7 @@
       ctx.fill();
       ctx.font = A.fontStr(fs * 0.92, 900);
       ctx.fillStyle = j < R.step ? '#ffffff' : (j === R.step ? '#5a3d00' : '#5d6b82');
-      ctx.fillText(j < R.step ? (R.d.steps[j].op + ' ✓') : String(j + 1),
+      ctx.fillText(j < R.step ? (pathSteps[j].op + ' ✓') : String(j + 1),
         sx0 + segW[j] / 2, sy0 + segH / 2 + 0.5);
       sx0 += segW[j] + segGap;
     }
@@ -8193,6 +8208,11 @@
     el.btn_clear_next.textContent = last ? '수업 리포트 보기' : STG()[S.stageIdx + 1].badge + ' ' + STG()[S.stageIdx + 1].short + josaRo(STG()[S.stageIdx + 1].short) + ' →';
     if (el.btn_clear_report) el.btn_clear_report.style.display = last ? 'none' : '';
     show('clear');
+    /* R9: 클리어 화면에 머무는 동안은 플레이 시간이 아니다 — show('clear')가 화면을
+       옮기며 시계를 풀어 주므로 그 뒤에 멈춰 둔다(여기서 멈추지 않으면 이 화면에서
+       '수업 리포트 보기'를 누르는 순간 endRun()이 체류 시간까지 '플레이 시간'에
+       더했다). 다음 스테이지 startStage()는 startAt·pauseMs를 새로 잡아 무관하다 */
+    pauseClockOn();
   }
 
   function gradeOf(acc) {
